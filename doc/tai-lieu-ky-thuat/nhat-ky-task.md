@@ -9,42 +9,41 @@ khớp theo `key` ở đầu tiêu đề).
 
 ```
 
-## san-xuat-cau-hoi-chia-phan-3011 | Sản xuất gia công: viết lại câu hỏi gửi phòng Sản xuất theo bảy phần của câu hỏi lớn, có sẵn phần tự trả lời
+## san-xuat-cau-hoi-chia-phan-3011 | Sản xuất gia công: bộ ba tài liệu gửi phòng Sản xuất — kế hoạch gợi ý, câu hỏi Sản phẩm, câu hỏi Kho
 - status: xong
 - date: 2026-11-30
 - list: Sản xuất
 - pic: NSU209
 **Bối cảnh:** bản câu hỏi cũ là một danh sách phẳng 71 câu, khó gửi và khó trả lời. Chủ dự án góp ý qua nhiều lượt trong ngày:
 viết gọn, có mục lục, đánh số; phòng Sản xuất mới gửi biểu mẫu chứ chưa gửi số liệu thật nên không hỏi kiểu *sheet trống thì dữ
-liệu ở đâu*; câu hỏi nhẹ, mỗi câu một ý; phải nêu rõ mục đích là trả lời một câu hỏi lớn gồm bảy phần; team DX tự trả lời trước
-những gì đã biết, nhưng vẫn nhờ họ xác nhận và viết rõ thêm; điều chưa biết thì ghi chưa rõ và nhờ họ trả lời; câu trả lời viết
-đủ rõ, có nguồn, không trỏ sang tệp khác; câu hỏi in đậm, câu trả lời in nghiêng. Thêm một tệp để biết quy trình đã cải thiện tới
-đâu, phòng muốn làm gì trước, khối lượng bao nhiêu, đầu mối là ai và xác nhận bằng hình thức nào.
+liệu ở đâu*; câu hỏi nhẹ, mỗi câu một ý; team DX tự trả lời trước những gì đã biết nhưng vẫn nhờ họ xác nhận và viết rõ thêm; có
+nguồn, không trỏ sang tệp khác; câu hỏi in đậm, câu trả lời in nghiêng; và quan trọng nhất là phải xác định mục đích làm việc
+trước rồi mới tới quá trình. Sau đó giao ba agent độc lập rà lại 260 câu so với mục đích để tìm chỗ dư.
 
 **Đã làm:**
-- Hai tệp câu hỏi, Sản phẩm (119 câu) và Kho (97 câu), mỗi tệp chia đúng bảy phần của câu hỏi lớn: định nghĩa, cấu trúc
-  dữ liệu, thông tin đang ghi ở đâu, quy trình liên quan, báo cáo liên quan, giá trị, nguyên tắc; thêm hai mục phụ là khó khăn
-  khi làm bằng sheet và chuẩn bị khi lên phần mềm.
-- Dưới mỗi câu có phần team DX đang hiểu kèm nguồn (tệp và sheet của biểu mẫu, hoặc khảo sát tháng 10) và một dòng để phòng Sản
-  xuất xác nhận, viết rõ thêm. Sản phẩm: 72 câu đã ghi cách hiểu, 47 câu chưa rõ. Kho: 61 câu đã ghi cách hiểu,
-  36 câu chưa rõ.
-- Tệp thứ ba, Kế hoạch gợi ý và cách làm việc (44 câu, 5 câu có gợi ý của team DX, không ghi phần team DX đang hiểu):
-  bảng tám phần sẽ làm kèm sheet được thay và điều kiện coi là xong, hỏi hướng đó có ổn không; xong một phần thì bỏ hẳn sheet
-  hay chạy song song; bảy bước làm việc cho mỗi phần (hỏi đáp, viết lại và xác nhận, chốt phạm vi, làm phần mềm, người của phòng
-  dùng thử theo quy trình hiện tại và ghi chỗ vướng, gỡ chỗ vướng, chốt); bảng 13 quy trình để phòng tự đánh giá bằng chữ và mẫu
-  mô tả chi tiết một quy trình (từng bước, ai làm, mở tệp và sheet nào, sửa cột nào, gửi cho ai, mất bao lâu); khối lượng hằng
-  tháng; bảng đầu mối từng phần kèm người thay khi vắng hoặc nghỉ việc, người dùng thử, và cách xác nhận bằng văn bản.
-- Mục báo cáo ở hai tệp đầu có bảng các báo cáo thấy trong biểu mẫu kèm nơi nằm và cách hiểu (Sản phẩm 8 dòng, Kho 11 dòng).
-- Nêu những chỗ biểu mẫu ghi khác nhau để phòng Sản xuất xác nhận: bộ phận khai mã, ba cách tính giá trị tồn, ba cách tính tồn
-  có thể sản xuất, hai cách tính tỷ lệ hao hụt, nhiều nơi ghi tỷ lệ hao hụt cho phép.
-- Thêm bản mô tả sản phẩm: gom câu trả lời thành bảng có cột xác nhận, cập nhật sau mỗi vòng hỏi.
-- Xưng hô trong câu hỏi: anh chị và team DX. Bỏ bản năm tệp dài dòng của buổi sáng cùng ngày.
+- Bộ ba tài liệu, tổng 145 câu (bản trước 260 câu):
+  - Kế hoạch gợi ý và cách làm việc (27 câu), đọc trước: mục đích làm việc, bốn nguyên tắc, vì sao bắt đầu từ Sản phẩm và
+    Kho, bảng phòng ban tham gia; bảng 13 quy trình để phòng tự đánh giá bằng chữ và mẫu mô tả chi tiết cho các quy trình chưa có
+    ở hai tệp kia; khó khăn và mong muốn; bảng khối lượng; tám việc sẽ làm kèm sheet được thay; bảy bước làm việc cho mỗi việc
+    (có bước người của phòng dùng thử theo quy trình hiện tại và ghi chỗ vướng); bảng đầu mối, người thay, người dùng thử, cách
+    xác nhận bằng văn bản; danh sách tài liệu nhờ gửi thêm.
+  - Câu hỏi Sản phẩm (63 câu, 42 câu đã ghi cách hiểu) và câu hỏi Kho (55 câu, 39 câu đã ghi cách hiểu),
+    mỗi tệp chia bảy nội dung: định nghĩa, cấu trúc dữ liệu, nơi ghi, quy trình, báo cáo, giá trị, nguyên tắc; mục 8 là bảng
+    những điều đã ghi nhận từ khảo sát tháng 10.
+- Theo kết quả rà của ba agent: mỗi ý chỉ hỏi một lần ở một tệp (bỏ các câu trùng giữa ba tệp); câu về mong muốn phần mềm chuyển
+  về tệp kế hoạch; bảy câu báo cáo gộp thành ba cột đánh dấu trong bảng báo cáo; các lời nhờ gửi tệp gom thành một danh sách;
+  điều phòng đã tự trả lời ở khảo sát gom thành bảng kiểm một lần; các việc làm sau chỉ hỏi mức khung; phần giá và giá trị tồn
+  giữ đủ và thêm câu còn thiếu (giá vốn gắn với cái gì, dòng xuất có mang giá không, giá bán thành phẩm sau phối, giá bình quân
+  tính lúc nào, có phải khớp Misa không).
+- Sửa nguyên tắc thứ tư thành *ra đúng con số theo cách tính anh chị đã chốt*, vì chính biểu mẫu có hai ba cách tính khác nhau.
+- Nêu những chỗ biểu mẫu ghi khác nhau để phòng Sản xuất xác nhận: bộ phận khai mã, tiền tố mã định mức, ba cách tính giá trị
+  tồn, ba cách tính tồn có thể sản xuất, hai cách tính tỷ lệ hao hụt, hai cách theo dõi hàng lỗi.
+- Bản mô tả sản phẩm giữ lại, chưa gửi ở vòng này; dựng lại sau khi phòng Sản xuất trả lời.
 
-**Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất; phần Kho chưa có bản mô tả tương ứng.
+**Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất.
 
-Tài liệu: `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/01-san-pham.md` ·
-`doc/erp/san-xuat/chuc-nang/cau-hoi/02-kho.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/03-ke-hoach-va-cach-lam-viec.md` ·
-`doc/erp/san-xuat/chuc-nang/cau-hoi/00-ban-mo-ta-san-pham.md`.
+Tài liệu: `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/03-ke-hoach-va-cach-lam-viec.md` ·
+`doc/erp/san-xuat/chuc-nang/cau-hoi/01-san-pham.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/02-kho.md`.
 
 ## <key> | <tiêu đề hiển thị>
 - status: dang-lam | xong | huy
