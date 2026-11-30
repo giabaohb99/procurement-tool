@@ -2,14 +2,27 @@
 
 | | |
 |---|---|
-| Bản | 0.6 |
+| Bản | 0.7 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
 | CR liên quan | — |
 
-Mục đích: hiểu cách phòng Sản xuất đang quản lý sản phẩm để làm phần mềm cho đúng. **Không cần gửi số liệu thật**, chỉ cần mô tả
-cách làm. Trả lời ngắn cũng được; câu nào chưa tiện trả lời có thể để trống, sẽ trao đổi ở vòng sau.
+**Mục đích.** Team DX cần trả lời được một câu hỏi lớn: *phòng Sản xuất định nghĩa và quản lý sản phẩm như thế nào?* Cụ thể:
+
+1. Sản phẩm, hàng hóa, vật tư bao bì, bán thành phẩm, nguyên liệu được định nghĩa ra sao.
+2. Mỗi loại gồm những thông tin gì.
+3. Mỗi thông tin đang ghi ở tệp, sheet nào.
+4. Có những quy trình nào liên quan.
+5. Có những báo cáo nào liên quan.
+6. Giá trị của sản phẩm (giá, giá vốn) được xác định thế nào.
+7. Những nguyên tắc phải tuân theo.
+
+Câu trả lời team DX đang có nằm ở [bản mô tả sản phẩm](00-ban-mo-ta-san-pham.md). Sau mỗi vòng trao đổi team DX cập nhật bản mô
+tả, anh chị đọc và xác nhận trên đó. Nếu anh chị sửa thẳng được bản mô tả thì không cần trả lời từng câu dưới đây; các câu hỏi chỉ
+để gợi ý những chỗ team DX còn chưa rõ.
+
+**Không cần gửi số liệu thật**, chỉ cần mô tả cách làm. Câu nào chưa tiện trả lời có thể để trống, sẽ trao đổi ở vòng sau.
 
 ## Mục lục
 
@@ -39,27 +52,17 @@ cách làm. Trả lời ngắn cũng được; câu nào chưa tiện trả lờ
 
 ## 1. Một mã hàng hóa được cấu thành từ gì
 
-Team DX đang hiểu một mã hàng hóa (thành phẩm) được cấu thành như bảng dưới.
+Cách trả lời nhanh nhất: mở [bản mô tả sản phẩm](00-ban-mo-ta-san-pham.md) và ghi vào cột *Xác nhận* của các bảng.
 
-| # | Thành phần | Loại mã thấy trong biểu mẫu | Team DX đang hiểu |
-|---|---|---|---|
-| a | Bán thành phẩm (ruột) | `BTPR`, `BTPM`, `BTPNK` | Phần thuốc hoặc phân bên trong, phối từ nguyên liệu hoặc mua sẵn |
-| b | Nguyên liệu | `NLT`, `NLNK`, `NA` | Đầu vào để phối bán thành phẩm |
-| c | Vật tư bao bì | chai, nắp, nhãn / túi, thùng, nhãn dán thùng, hộp, vật tư khác | Phần bao gói của một thành phẩm |
-| d | Phí gia công | `PPT`, `PĐG` | Phí phối trộn, phí sang chai đóng gói do nơi gia công thu |
-| đ | Thông tin pháp lý | tên pháp lý, đăng ký | Điều kiện để được sản xuất và bán |
-| e | Nơi gia công | nhà cung cấp gia công | Nơi phối và đóng gói |
-
-- **1.1** Bảng trên đã đúng và đủ chưa? Một mã hàng hóa còn được cấu thành từ thành phần nào khác?
-- **1.2** Mỗi thành phần trong bảng đang ghi ở tệp và sheet nào? (ghi thêm một cột vào bảng là được)
+- **1.1** Bản mô tả mục 1 (định nghĩa): định nghĩa nào chưa đúng với cách phòng Sản xuất đang gọi?
+- **1.2** Bản mô tả mục 3 (quan hệ): một mã hàng hóa còn được cấu thành từ thành phần nào khác chưa kể?
 - **1.3** Các thành phần nối với mã hàng hóa bằng gì: qua bảng định mức, hay ghi thẳng trên dòng của mã hàng hóa?
-- **1.4** Vật tư bao bì hiện chia thành mấy phân loại? Team DX đang thấy: chai, nắp, nhãn / túi, thùng, nhãn dán thùng, hộp, xô, can,
-  lon, cốc đong, seal.
-- **1.5** Mỗi phân loại vật tư bao bì đang ghi những cột thông tin gì?
-- **1.6** Nhờ cho một dòng ví dụ của chai, một dòng của nhãn, một dòng của thùng (số liệu giả cũng được).
-- **1.7** Nguyên liệu và bán thành phẩm hiện chia thành mấy phân loại?
-- **1.8** Mỗi phân loại nguyên liệu, bán thành phẩm đang ghi những cột thông tin gì? Nhờ cho một dòng ví dụ.
-- **1.9** Một dòng mã hàng hóa đang ghi những cột thông tin gì? Nhờ cho một dòng ví dụ.
+- **1.4** Bản mô tả mục 2.1 (mã hàng hóa): thông tin nào sai, thông tin nào còn thiếu?
+- **1.5** Vật tư bao bì hiện chia thành mấy phân loại?
+- **1.6** Bản mô tả mục 2.2 (vật tư bao bì): mỗi phân loại còn thông tin riêng nào chưa kể?
+- **1.7** Bản mô tả mục 2.3 và 2.4 (bán thành phẩm, nguyên liệu): thông tin nào sai, thông tin nào còn thiếu?
+- **1.8** Với mỗi bảng ở mục 2 của bản mô tả, team DX đã ghi tệp và sheet nơi mình thấy. Nơi ghi đó đã đúng chưa?
+- **1.9** Nhờ điền cho mỗi bảng một dòng ví dụ (số liệu giả cũng được).
 - **1.10** Trong các thông tin trên, phần nào phòng Sản xuất tự nhập, phần nào lấy từ phòng khác (Thu mua, Pháp lý, Thiết kế, Kế
   toán, Lab)?
 - **1.11** Phần nào thuộc diện bảo mật, không chia sẻ rộng?
@@ -72,11 +75,10 @@ Các tệp đã nhận là biểu mẫu, chưa có số liệu thật — như v
 - **2.2** Ai mở tệp này thường xuyên nhất?
 - **2.3** Các sheet tên *Data ...* (thu mua, pháp lý, NLBTP, TP, VTBB, NCC GC, HH) là nơi nhập trực tiếp, hay lấy từ tệp khác về?
 - **2.4** Nếu lấy từ tệp khác, mỗi loại do bộ phận nào giữ bản gốc? (chỉ cần tên bộ phận)
-- **2.5** Sheet *Nháp chung* và *Admin* dùng làm gì?
-- **2.6** Sheet *Data đồng bộ NCC GC* dùng vào lúc nào?
-- **2.7** Định mức được quản ở tệp nào?
-- **2.8** Khi cần tra đầy đủ về một sản phẩm, anh chị thường phải mở những tệp nào?
-- **2.9** Trong các tệp đã gửi, sheet nào để nhập liệu, sheet nào để tra, sheet nào để in? (đánh dấu trên mục lục là được)
+- **2.5** Sheet *Data đồng bộ NCC GC* dùng vào lúc nào?
+- **2.6** Định mức được quản ở tệp nào?
+- **2.7** Khi cần tra đầy đủ về một sản phẩm, anh chị thường phải mở những tệp nào?
+- **2.8** Trong các tệp đã gửi, sheet nào để nhập liệu, sheet nào để tra, sheet nào để in? (đánh dấu trên mục lục là được)
 
 ## 3. Giá và giá vốn của sản phẩm
 
