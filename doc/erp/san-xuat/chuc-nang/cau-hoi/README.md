@@ -2,36 +2,38 @@
 
 | | |
 |---|---|
-| Bản | 0.9 |
+| Bản | 1.0 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
 | CR liên quan | — |
 
-Câu hỏi gom theo phần, chia ba vòng hỏi đáp, câu đánh số theo mục (ví dụ 3.2 = mục 3, câu 2). Mỗi câu hỏi một ý, không đòi số
-liệu thật. Gửi vòng 1 của phần Sản phẩm trước; vòng sau chỉnh lại theo câu trả lời của vòng trước.
+Câu hỏi lớn: *phòng Sản xuất định nghĩa và quản lý sản phẩm như thế nào?* Chia bảy phần: định nghĩa, cấu trúc dữ liệu, nơi ghi,
+quy trình, báo cáo, giá trị, nguyên tắc.
 
-Câu hỏi lớn của phần Sản phẩm và câu trả lời team DX đang có nằm ở [`00-ban-mo-ta-san-pham.md`](00-ban-mo-ta-san-pham.md): định nghĩa, cấu trúc dữ liệu từng loại, nơi ghi, quy trình, báo cáo,
-giá, nguyên tắc. Sau mỗi vòng team DX cập nhật bản mô tả, phòng Sản xuất đọc và xác nhận trên đó.
+| Tệp | Nội dung |
+|---|---|
+| [`01-san-pham.md`](01-san-pham.md) | Câu hỏi phần Sản phẩm, 119 câu, chia đúng bảy phần của câu hỏi lớn và thêm hai mục phụ. Câu hỏi in đậm; dưới mỗi câu là phần in nghiêng ghi cách team DX đang hiểu kèm nguồn (sheet nào, hay khảo sát tháng 10), hoặc *Chưa rõ*. Tệp tự đủ nghĩa, gửi riêng được. |
+| [`00-ban-mo-ta-san-pham.md`](00-ban-mo-ta-san-pham.md) | Bản mô tả sản phẩm: team DX gom câu trả lời thành bảng có cột xác nhận. Cập nhật sau mỗi vòng để phòng Sản xuất đọc và xác nhận lần cuối. |
+| [`02-kho.md`](02-kho.md) | Câu hỏi phần Kho, 85 câu, chia ba vòng. Chưa có phần tự trả lời; gửi sau phần Sản phẩm. |
 
-Tệp câu hỏi Sản phẩm có sẵn phần *Team DX đang hiểu* dưới từng câu: 64 trên 115 câu đã tự trả lời từ khảo sát tháng 10 và biểu mẫu, phòng Sản xuất chỉ cần xác nhận hoặc sửa; 51 câu còn *Chưa rõ*.
+**Phần Sản phẩm theo mục**
 
-| Tệp | Vòng 1 | Vòng 2 | Vòng 3 | Tổng |
+| Mục | Nội dung | Số câu | Team DX tự trả lời | Chưa rõ |
 |---|---|---|---|---|
-| [`01-san-pham.md`](01-san-pham.md) | mục 1–6, 63 câu | mục 7–11, 31 câu | mục 12–15, 21 câu | 115 |
-| [`02-kho.md`](02-kho.md) | mục 1–6, 47 câu | mục 7–10, 19 câu | mục 11–13, 19 câu | 85 |
+| 1 | Định nghĩa | 10 | 9 | 1 |
+| 2 | Cấu trúc dữ liệu của từng loại | 16 | 10 | 6 |
+| 3 | Thông tin đang ghi ở đâu | 10 | 8 | 2 |
+| 4 | Quy trình liên quan | 17 | 12 | 5 |
+| 5 | Báo cáo liên quan | 8 | 2 | 6 |
+| 6 | Giá trị và giá | 16 | 10 | 6 |
+| 7 | Nguyên tắc | 26 | 16 | 10 |
+| 8 | Khó khăn khi làm bằng sheet | 11 | 5 | 6 |
+| 9 | Chuẩn bị khi lên phần mềm | 5 | 0 | 5 |
+| | **Tổng** | **119** | **72** | **47** |
 
-**Phần Sản phẩm**
+Quy ước viết câu hỏi gửi phòng ban: mỗi câu một ý, giọng nhẹ, không đòi số liệu thật; câu trả lời của team DX viết đủ để người
+đọc biết mình hiểu đúng hay sai và ghi rõ nguồn; không trỏ sang tệp khác.
 
-- Vòng 1 — hiểu cách làm hiện tại: một mã hàng hóa được cấu thành từ gì · thông tin đang ghi ở đâu · giá và giá vốn của sản
-  phẩm · các bước khi có sản phẩm mới · báo cáo và bảng tra đang dùng · khó khăn khi làm bằng sheet.
-- Vòng 2 — làm rõ từng phần: mã hàng và việc đổi bao bì · định mức · mã của nhà cung cấp · thông tin mô tả của từng loại hàng ·
-  ai được xem và sửa.
-- Vòng 3 — chi tiết: quy tắc đặt mã · cách tính · khảo sát công nghệ, cọc nhãn, mẫu tặng · chuẩn bị dữ liệu.
-
-**Phần Kho**
-
-- Vòng 1 — hiểu cách làm hiện tại: ai quản kho và kho nằm ở đâu · nhập kho · xuất kho · chuyển kho · báo cáo kho đang dùng ·
-  khó khăn khi làm bằng sheet.
-- Vòng 2 — làm rõ cách tính tồn: tồn theo dõi theo gì · sổ nội bộ và sổ thuế · tồn có thể sản xuất và xuất âm · giá tồn.
-- Vòng 3 — chi tiết: hao hụt và đối chiếu với nơi gia công · duyệt phiếu, chốt kỳ, mức tồn · chuẩn bị dữ liệu.
+Gợi ý chia vòng gửi: vòng 1 gửi mục 1, 2, 3; vòng 2 gửi mục 4, 5, 6; vòng 3 gửi mục 7, 8, 9. Gửi cả tệp một lần cũng được vì
+phần lớn câu chỉ cần xác nhận.

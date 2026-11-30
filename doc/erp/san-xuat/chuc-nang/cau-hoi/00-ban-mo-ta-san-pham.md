@@ -136,7 +136,7 @@ Team DX đang đếm được 9 quy trình.
 
 ## 5. Báo cáo liên quan
 
-Danh sách 8 báo cáo, bảng tra team DX thấy trong biểu mẫu nằm ở [câu hỏi mục 5](01-san-pham.md#5-báo-cáo-và-bảng-tra-đang-dùng).
+Danh sách 8 báo cáo, bảng tra team DX thấy trong biểu mẫu nằm ở [câu hỏi mục 5](01-san-pham.md#5-báo-cáo-liên-quan).
 Sau vòng 1 team DX chép bản đã sửa về đây, kèm báo cáo nào quan trọng và dùng để quyết việc gì.
 
 ## 6. Giá trị và giá
