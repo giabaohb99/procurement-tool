@@ -15,4 +15,4 @@ Từ 30/11/2026 các câu hỏi được gom theo phần trong thư mục [`cau-
 | A. Câu hỏi chặn | mục 2, 6, 7 của [`cau-hoi/01-san-pham.md`](cau-hoi/01-san-pham.md) và của [`cau-hoi/02-kho.md`](cau-hoi/02-kho.md) |
 | B. Sản phẩm | [`cau-hoi/01-san-pham.md`](cau-hoi/01-san-pham.md) |
 | C. Kho | [`cau-hoi/02-kho.md`](cau-hoi/02-kho.md) |
-| D. Sổ Quản lý nhãn mác | mục 5 và mục 9 của [`cau-hoi/01-san-pham.md`](cau-hoi/01-san-pham.md) |
+| D. Sổ Quản lý nhãn mác | mục 3 và mục 5 của [`cau-hoi/01-san-pham.md`](cau-hoi/01-san-pham.md) |

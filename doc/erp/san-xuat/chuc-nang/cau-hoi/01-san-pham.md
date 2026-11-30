@@ -2,21 +2,18 @@
 
 | | |
 |---|---|
-| Bản | 1.2 |
+| Bản | 2.0 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
 | CR liên quan | — |
 
-**Bộ tài liệu và mục đích chung.** Tài liệu này thuộc bộ ba tài liệu team DX gửi phòng Sản xuất: kế hoạch gợi ý và cách làm việc
-(nên đọc trước, vì ghi rõ mục đích và cách làm), câu hỏi phần Sản phẩm, câu hỏi phần Kho. Mục đích chung: team DX hiểu đúng cách
-anh chị đang làm trước khi làm phần mềm, để phần mềm thay được sheet mà không làm đổi cách làm việc của anh chị ngoài ý muốn.
+**Bộ tài liệu.** Team DX là nhóm chuyển đổi số của công ty, phụ trách làm phần mềm quản lý nội bộ. Tài liệu này thuộc bộ ba tài
+liệu team DX gửi phòng Sản xuất: kế hoạch gợi ý và cách làm việc (nên đọc trước, vì ghi rõ mục đích và cách làm), câu hỏi phần Sản
+phẩm, câu hỏi phần Kho.
 
-Sản phẩm và Kho là hai phần team DX đánh giá làm được đầu tiên và là nền cho các quy trình khác. Hai phần này có nhiều phòng ban
-cùng tham gia; câu nào thuộc phòng khác, anh chị chỉ cần ghi tên phòng và người nên gặp, team DX sẽ hỏi trực tiếp.
-
-**Mục đích của tài liệu này.** Team DX cần trả lời được một câu hỏi lớn: *phòng Sản xuất định nghĩa và quản lý sản phẩm như thế nào?* Câu hỏi lớn
-chia thành bảy phần, mỗi phần là một mục của tài liệu này:
+**Mục đích của tài liệu này.** Team DX cần trả lời được một câu hỏi lớn: *phòng Sản xuất định nghĩa và quản lý sản phẩm như thế
+nào?* Câu hỏi lớn chia thành bảy nội dung, mỗi nội dung là một mục:
 
 1. Sản phẩm, hàng hóa, vật tư bao bì, bán thành phẩm, nguyên liệu được **định nghĩa** ra sao.
 2. Mỗi loại gồm những thông tin gì (**cấu trúc dữ liệu**).
@@ -26,19 +23,21 @@ chia thành bảy phần, mỗi phần là một mục của tài liệu này:
 6. **Giá trị** của sản phẩm (giá, giá vốn) được xác định thế nào.
 7. Những **nguyên tắc** phải tuân theo.
 
-Hai mục cuối (8, 9) hỏi thêm về khó khăn hiện tại và việc chuẩn bị khi lên phần mềm.
-
-Câu hỏi in đậm. Dưới mỗi câu, phần chữ nghiêng là cách team DX đang hiểu và nguồn. Trong 119 câu, team DX tự trả lời được
-72 câu từ khảo sát tháng 10 và từ các biểu mẫu; còn 47 câu chưa rõ.
+Sản phẩm là phần team DX đánh giá làm được đầu tiên và là nền cho kho, đơn hàng, giá vốn. Vòng này hỏi kỹ phần mã hàng, định mức
+vật tư bao bì và giá; các việc làm sau (công thức, định mức bán thành phẩm, định mức thuế) chỉ hỏi ở mức khung, sẽ hỏi kỹ khi tới
+lượt.
 
 **Trả lời xong thì được gì.** Team DX gom câu trả lời thành bản mô tả sản phẩm và gửi lại để anh chị xác nhận. Bản đã xác nhận
 là căn cứ để làm phần mềm phần Sản phẩm: phần mềm làm đúng theo những gì ghi trong đó; điều nào chưa xác nhận thì chưa làm.
 
-**Cách trả lời.**
+**Cách trả lời.** Câu hỏi in đậm. Dưới mỗi câu, phần chữ nghiêng là cách team DX đang hiểu và nguồn. Trong 63 câu, team DX đã
+ghi cách hiểu cho 42 câu; còn 21 câu chưa rõ.
 
 - Câu có *Team DX đang hiểu*: nhờ anh chị ghi đúng hay chưa đúng, và viết rõ thêm những chỗ team DX hiểu chưa đủ. Phần này team DX
   đọc từ biểu mẫu và khảo sát nên có thể thiếu hoặc khác với cách làm thật.
 - Câu ghi *Chưa rõ*: nhờ anh chị viết câu trả lời. Chưa tiện trả lời thì để trống, sẽ trao đổi ở vòng sau.
+- Câu nào thuộc phòng ban khác, anh chị chỉ cần ghi tên phòng và người nên gặp; team DX sẽ hỏi trực tiếp.
+- Mục 8 là những điều team DX đã ghi nhận từ khảo sát tháng 10; anh chị chỉ cần sửa dòng nào không còn đúng.
 - **Không cần gửi số liệu thật**, chỉ cần mô tả cách làm.
 
 ## Mục lục
@@ -50,8 +49,7 @@ là căn cứ để làm phần mềm phần Sản phẩm: phần mềm làm đ�
 5. [Báo cáo liên quan](#5-báo-cáo-liên-quan)
 6. [Giá trị và giá](#6-giá-trị-và-giá)
 7. [Nguyên tắc](#7-nguyên-tắc)
-8. [Khó khăn khi làm bằng sheet](#8-khó-khăn-khi-làm-bằng-sheet)
-9. [Chuẩn bị khi lên phần mềm](#9-chuẩn-bị-khi-lên-phần-mềm)
+8. [Điều đã ghi nhận từ khảo sát tháng 10](#8-điều-đã-ghi-nhận-từ-khảo-sát-tháng-10)
 
 ## 1. Định nghĩa
 
@@ -73,16 +71,25 @@ là căn cứ để làm phần mềm phần Sản phẩm: phần mềm làm đ�
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **1.3 Bán thành phẩm là gì, có mấy loại?**
+- **1.3 Thương hiệu, khách hàng và công ty nội bộ quan hệ với nhau thế nào?**
+  > *Team DX đang hiểu: Thương hiệu không trùng với công ty. Ví dụ một thương hiệu đặt hàng, nhưng hàng thuộc một công ty khác và
+  > hóa đơn xuất cho công ty đó. Đơn của thương hiệu nào thì thương hiệu đó nắm và duyệt chi phí. Một thương hiệu thuộc một công
+  > ty hay nhiều công ty, và khách hàng trong tên mã hàng hóa là ai, thì chưa rõ.*
+  >
+  > *Nguồn: khảo sát tháng 10.*
+
+  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
+
+- **1.4 Bán thành phẩm là gì, có mấy loại?**
   > *Team DX đang hiểu: Bán thành phẩm (ruột) là phần thuốc hoặc phân đã phối xong, sẵn sàng sang chai. Có bốn loại mã: `BTPR`
-  > ruột tự phối hoặc nhập về; `BTPM` ruột mua thẳng từ nơi gia công; `BTPNK` bán thành phẩm nhập khẩu; `BTPCT` mã ghi công nợ khi
-  > nơi gia công bán gộp ruột với phần họ không tách được (thùng, chai, phí đóng gói).*
+  > ruột tự phối hoặc nhập về; `BTPM` ruột mua thẳng từ nơi gia công (sổ có ghi dự kiến bỏ loại này năm 2027); `BTPNK` bán thành
+  > phẩm nhập khẩu; `BTPCT` mã ghi công nợ khi nơi gia công bán gộp ruột với phần họ không tách được (thùng, chai, phí đóng gói).*
   >
   > *Nguồn: tệp QUY TRÌNH SẢN XUẤT › 2. QT khai báo SX; sổ Quản lý nhãn mác › QUY TẮC ĐẶT MÃ (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **1.4 Nguyên liệu là gì, có mấy loại?**
+- **1.5 Nguyên liệu là gì, có mấy loại?**
   > *Team DX đang hiểu: Nguyên liệu là đầu vào để phối bán thành phẩm, có hàm lượng hoạt chất. Có ba loại mã: `NLT` nguyên liệu kỹ
   > thuật; `NLNK` nguyên liệu nhập khẩu; `NA` phụ gia được che tên thật (chỉ hiện Phụ gia NA0001).*
   >
@@ -90,7 +97,7 @@ là căn cứ để làm phần mềm phần Sản phẩm: phần mềm làm đ�
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **1.5 Vật tư bao bì gồm những phân loại nào?**
+- **1.6 Vật tư bao bì gồm những phân loại nào?**
   > *Team DX đang hiểu: 11 phân loại, nhận ra bằng tiền tố mã: chai (`C..`), nắp (`NAP`), nhãn / túi (`N..`), thùng (`TH.`), nhãn
   > dán thùng (`NDT`), hộp (`HOP`), xô (`XO`), can (`CAN`), lon (`LON`), cốc đong (`COC`), seal (`SEAL`).*
   >
@@ -98,7 +105,7 @@ là căn cứ để làm phần mềm phần Sản phẩm: phần mềm làm đ�
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **1.6 Dòng V và màu của ruột nghĩa là gì?**
+- **1.7 Dòng V và màu của ruột nghĩa là gì?**
   > *Team DX đang hiểu: Dòng V (V1 đến V6) là các biến thể của cùng một tên pháp lý, khác nhau ở phụ gia và định vị. Màu gồm màu
   > gốc của công thức và màu thực tế sau khi pha theo yêu cầu khách; có màu độc quyền theo khách hàng. Cùng một ruột, Kinh doanh
   > và nơi gia công có thể gọi bằng dòng V khác nhau, nên có bảng quy đổi.*
@@ -107,7 +114,7 @@ là căn cứ để làm phần mềm phần Sản phẩm: phần mềm làm đ�
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **1.7 Định mức là gì, có mấy loại?**
+- **1.8 Định mức là gì, có mấy loại?**
   > *Team DX đang hiểu: Định mức là lượng cần dùng cho một sản phẩm; lệnh sản xuất = định mức nhân số lượng đặt. Có ba loại: định
   > mức bán thành phẩm (nguyên liệu cho 1.000 kg hoặc 1.000 lít ruột), định mức vật tư bao bì (bao bì cho 1 thành phẩm), định mức
   > thành phẩm (gộp ruột + bao bì + phí gia công cho 1 thành phẩm).*
@@ -116,7 +123,7 @@ là căn cứ để làm phần mềm phần Sản phẩm: phần mềm làm đ�
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **1.8 Cấu thành nội bộ và cấu thành thuế là gì?**
+- **1.9 Cấu thành nội bộ và cấu thành thuế là gì?**
   > *Team DX đang hiểu: Cấu thành ghi bên nào chuẩn bị gì cho một thành phẩm. Bộ nội bộ phản ánh thực tế vận hành (ai mang gì sang
   > nơi gia công). Bộ thuế phản ánh hồ sơ kế toán của từng công ty nội bộ (công ty nào đứng ra cấu thành, hóa đơn đi thế nào). Một
   > thành phẩm có thể có cả hai bộ định mức.*
@@ -125,52 +132,59 @@ là căn cứ để làm phần mềm phần Sản phẩm: phần mềm làm đ�
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **1.9 Nhà cung cấp và nơi gia công khác nhau thế nào?**
-  > *Team DX đang hiểu: Nhà cung cấp chỉ bán nguyên liệu, bán thành phẩm, bao bì. Nơi gia công (NCC GC) là nhà máy phối và đóng
-  > gói phân bón, thuốc bảo vệ thực vật.*
+- **1.10 Hàng mua thành phẩm trọn gói có mã hàng hóa, định mức và giá vốn như hàng gia công không?**
+  > *Team DX đang hiểu: Team DX mới biết một điều: mua thành phẩm trọn gói thì không lập định mức bán thành phẩm. Mã hàng hóa,
+  > định mức vật tư bao bì và giá vốn của loại hàng này có khác hàng gia công không thì chưa rõ.*
   >
-  > *Nguồn: khảo sát tháng 10.*
+  > *Nguồn: tệp QUY TRÌNH SẢN XUẤT › 8. QT QL NLBTP (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **1.10 Còn khái niệm nào anh chị hay dùng khi nói về sản phẩm mà team DX chưa kể ở trên?**
+- **1.11 Một đơn vị có khi nào vừa là nhà cung cấp vừa là nơi gia công không?**
+  > *Chưa rõ. Nhờ anh chị trả lời.*
+
+  Anh chị trả lời: ………………………………
+
+- **1.12 Phí phạt, Chiết khấu, BTPNL trong sổ khai báo là loại mã gì? Có quản như một mặt hàng không?**
+  > *Chưa rõ. Nhờ anh chị trả lời.*
+
+  Anh chị trả lời: ………………………………
+
+- **1.13 Còn khái niệm nào anh chị hay dùng khi nói về sản phẩm mà team DX chưa kể ở trên?**
   > *Chưa rõ. Nhờ anh chị bổ sung.*
 
   Anh chị trả lời: ………………………………
 
 ## 2. Cấu trúc dữ liệu của từng loại
 
-- **2.1 Một mã hàng hóa được cấu thành từ những thành phần nào?**
+- **2.1 Một mã hàng hóa được cấu thành từ những thành phần nào, và nối với nhau bằng gì?**
   > *Team DX đang hiểu: Một mã hàng hóa = một ruột (bán thành phẩm) + một bộ vật tư bao bì (chai, nắp, nhãn, thùng...) + phí gia
-  > công (phí phối trộn `PPT`, phí sang chai đóng gói `PĐG`). Ruột lại phối từ nhiều nguyên liệu. Đi kèm là tên pháp lý và nơi gia
-  > công.*
+  > công (phí phối trộn `PPT`, phí sang chai đóng gói `PĐG`). Ruột lại phối từ nhiều nguyên liệu. Các thành phần nối với mã hàng
+  > hóa qua định mức thành phẩm (mã hàng hóa → mã định mức vật tư bao bì + mã ruột + mã định mức bán thành phẩm). Riêng sổ Quản lý
+  > nhãn mác ghi thẳng các mã bao bì trên dòng của mã hàng hóa.*
   >
-  > *Nguồn: tệp 4. BDM thành phẩm › BDM TP; tệp 1. ĐẦU VÀO GIÁ VỐN › BDM TP (biểu mẫu).*
+  > *Nguồn: tệp 4. BDM thành phẩm › BDM TP; sổ Quản lý nhãn mác › Bang chi tiet dinh muc (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **2.2 Các thành phần nối với mã hàng hóa bằng gì?**
-  > *Team DX đang hiểu: Nối qua định mức thành phẩm: mã hàng hóa → mã định mức vật tư bao bì + mã ruột + mã định mức bán thành
-  > phẩm. Riêng sổ Quản lý nhãn mác ghi thẳng các mã bao bì (chai, nhãn, túi, thùng, nhãn dán thùng, nắp, hộp) trên dòng của mã
-  > hàng hóa.*
-  >
-  > *Nguồn: sheet BDM TP; sổ Quản lý nhãn mác › Bang chi tiet dinh muc (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **2.3 Một mã hàng hóa đang ghi những thông tin gì?**
+- **2.2 Một mã hàng hóa đang ghi những thông tin gì?**
   > *Team DX đang hiểu: Gồm sáu nhóm:*
   > - *mã, tên hàng hóa; thương hiệu, khách hàng;*
   > - *tên pháp lý, tên nhãn hiệu, dòng sản phẩm (phân bón, thuốc trừ sâu...), mô tả ruột (màu, dạng);*
   > - *quy cách sản phẩm (số + đơn vị g / ml), đơn vị tính (chai, gói, xô, can), quy cách thùng, hộp, bao;*
   > - *nơi gia công mặc định;*
   > - *công ty phân phối, công ty xuất hóa đơn đầu ra, công ty nhận hóa đơn đầu vào;*
-  > - *tình trạng sản phẩm (đã in, chưa in, tạm ngưng, bỏ nhãn, mua thành phẩm), trạng thái nơi gia công duyệt nhãn, lưu ý độc
-  >   quyền.*
+  > - *tình trạng (đã in, chưa in, tạm ngưng, bỏ nhãn, mua thành phẩm), trạng thái nơi gia công duyệt nhãn, lưu ý độc quyền.*
   >
   > *Nguồn: sổ Quản lý nhãn mác › DANH SÁCH TỔNG; tệp XUẤT NHẬP TỒN NL, BTP › QUẢN LÝ NHÃN MÁC (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
+
+- **2.3 Mỗi loại mã có những tình trạng nào? Mã ngưng dùng thì xử lý ra sao?**
+  > *Chưa rõ. Team DX mới thấy cột tình trạng trên sổ nhãn mác (đã in, chưa in, tạm ngưng, bỏ nhãn, mua thành phẩm) nhưng chưa rõ
+  > đó là tình trạng của nhãn hay của sản phẩm; vật tư bao bì, bán thành phẩm, nguyên liệu có tình trạng gì thì chưa thấy.*
+
+  Anh chị trả lời: ………………………………
 
 - **2.4 Mỗi phân loại vật tư bao bì đang ghi những thông tin gì?**
   > *Team DX đang hiểu: Chia theo nhóm:*
@@ -185,7 +199,15 @@ là căn cứ để làm phần mềm phần Sản phẩm: phần mềm làm đ�
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **2.5 Một mã bán thành phẩm đang ghi những thông tin gì?**
+- **2.5 Vật tư bao bì nào dùng chung cho nhiều mã hàng hóa, vật tư nào riêng cho một mã?**
+  > *Team DX đang hiểu: Nhãn, nhãn dán thùng và hộp riêng lấy 4 số cuối của mã hàng hóa, nên team DX hiểu là riêng cho từng mã
+  > hàng hóa. Chai, nắp, thùng dùng chung cho nhiều mã. Một ruột dùng cho khoảng bao nhiêu mã hàng hóa thì chưa rõ.*
+  >
+  > *Nguồn: sổ Quản lý nhãn mác › QUY TẮC ĐẶT MÃ (biểu mẫu).*
+
+  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
+
+- **2.6 Một mã bán thành phẩm đang ghi những thông tin gì?**
   > *Team DX đang hiểu: Mã, tên, loại mã, đơn vị tính; nhóm (thuốc bảo vệ thực vật / phân bón); tên pháp lý và thành phần đăng ký;
   > dòng V, màu, dạng ruột, dạng theo quy định (EC, SC, WP...), độ trong; tỷ trọng sau phối; mã công thức Lab.*
   >
@@ -193,21 +215,11 @@ là căn cứ để làm phần mềm phần Sản phẩm: phần mềm làm đ�
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **2.6 Một mã nguyên liệu đang ghi những thông tin gì?**
+- **2.7 Một mã nguyên liệu đang ghi những thông tin gì?**
   > *Team DX đang hiểu: Mã, tên, loại mã, đơn vị tính; hoạt chất và số CAS; hàm lượng trên nhãn (số + đơn vị %, g/l, g/kg); dạng,
   > màu, xuất xứ. Hàm lượng thực tế không ghi ở danh mục mà ghi theo từng lô nhập, sau khi test.*
   >
   > *Nguồn: tệp DRIVE ĐẦU VÀO SX › Data NL/BTP; tệp XUẤT NHẬP TỒN NL, BTP › 3. BDM BTP (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **2.7 Một bảng định mức bán thành phẩm gồm những gì?**
-  > *Team DX đang hiểu: Đầu phiếu có mã định mức, phiên bản, ngày cập nhật, mã công thức Lab, mã bán thành phẩm, tên pháp lý, dòng
-  > V, màu, tỷ trọng, đơn vị chuẩn bị nguyên liệu, người duyệt, ngày duyệt. Mỗi hoạt chất một dòng: hàm lượng sản phẩm, hàm lượng
-  > yêu cầu sản xuất, sai số phối chế, mã nguyên liệu, hàm lượng trên nhãn và hàm lượng thực tế của nguyên liệu, lượng cần trên
-  > 1.000 (tự tính).*
-  >
-  > *Nguồn: tệp XUẤT NHẬP TỒN NL, BTP › 3. BDM BTP (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
@@ -221,53 +233,52 @@ là căn cứ để làm phần mềm phần Sản phẩm: phần mềm làm đ�
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **2.9 Một bảng định mức thành phẩm gồm những gì?**
-  > *Team DX đang hiểu: Đầu phiếu có mã định mức, phiên bản, mã đơn đầu tiên dùng định mức này, mã hàng hóa, thương hiệu, thể tích
-  > trên nhãn, quy cách thùng, dòng V + màu của ruột, mã định mức vật tư bao bì, mã ruột, mã định mức bán thành phẩm; thêm một bộ
-  > mã riêng cho thuế. Dòng chi tiết: loại thành phần, bên cung ứng (công ty hay nơi gia công), mã vật tư, đơn vị tính, số lượng
-  > trên 1 thành phẩm.*
+- **2.9 Bảng định mức bán thành phẩm và bảng định mức thành phẩm gồm những gì?**
+  > *Team DX đang hiểu: Hai bảng:*
+  > - *Định mức bán thành phẩm: đầu phiếu có mã định mức, phiên bản, mã công thức Lab, mã bán thành phẩm, tên pháp lý, dòng V,
+  >   màu, tỷ trọng, người duyệt; mỗi hoạt chất một dòng gồm hàm lượng sản phẩm, hàm lượng yêu cầu sản xuất, mã nguyên liệu, hàm
+  >   lượng của nguyên liệu, lượng cần trên 1.000.*
+  > - *Định mức thành phẩm: đầu phiếu có mã định mức, phiên bản, mã hàng hóa, thể tích trên nhãn, quy cách thùng, mã định mức vật
+  >   tư bao bì, mã ruột, mã định mức bán thành phẩm, thêm một bộ mã riêng cho thuế; mỗi dòng gồm loại thành phần, bên cung ứng
+  >   (công ty hay nơi gia công), mã vật tư, số lượng trên 1 thành phẩm.*
   >
-  > *Nguồn: tệp 4. BDM thành phẩm › BDM TP (biểu mẫu).*
+  > *Nguồn: tệp XUẤT NHẬP TỒN NL, BTP › 3. BDM BTP; tệp 4. BDM thành phẩm › BDM TP (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **2.10 Bảng đồng bộ mã DEGO – mã nơi gia công gồm những gì?**
-  > *Team DX đang hiểu: Mỗi dòng là một cặp: mã và tên của DEGO (lấy từ Misa), mã và tên phía nơi gia công (họ cung cấp), tên nơi
-  > gia công, phân loại (vật tư bao bì hay nguyên liệu / bán thành phẩm).*
-  >
-  > *Nguồn: tệp DRIVE ĐẦU VÀO SX › Data đồng bộ NCC GC (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **2.11 Một mã của DEGO có khi nào ứng với hai mã của cùng một nơi gia công không, và ngược lại?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **2.12 Đơn vị tính của DEGO và của nơi gia công có khi nào khác nhau không (ví dụ cái và kg)?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **2.13 Cùng một mã hàng hóa có khi nào làm ở hai nơi gia công không? Khi đó định mức có khác nhau không?**
-  > *Chưa rõ. Team DX mới thấy định mức thành phẩm có ghi bên chuẩn bị từng dòng theo nơi gia công, nên có thể có.*
-
-  Anh chị trả lời: ………………………………
-
-- **2.14 Định mức bán thành phẩm ghi đủ mọi thành phần (dung môi, phụ gia, chất mang) hay chỉ hoạt chất chính?**
+- **2.10 Định mức bán thành phẩm ghi đủ mọi thành phần (dung môi, phụ gia, chất mang) hay chỉ hoạt chất chính?**
   > *Chưa rõ. Biểu mẫu 3. BDM BTP chỉ thấy mỗi hoạt chất một dòng.*
 
   Anh chị trả lời: ………………………………
 
-- **2.15 Thông tin nào đang chọn từ danh sách có sẵn, thông tin nào gõ tay? Khi cần thêm giá trị mới vào danh sách thì ai thêm?**
-  > *Chưa rõ. Team DX mới thấy dòng đầu mỗi sheet ghi cột nào Click chọn, cột nào Nhập tay, và danh sách chọn nằm ở sheet Admin
-  > của tệp DRIVE ĐẦU VÀO SX.*
+- **2.11 Định mức thành phẩm ghi lượng ruột theo số trên nhãn hay theo lượng đóng thực tế?**
+  > *Chưa rõ. Biểu mẫu có bảng thể tích chốt đóng (ví dụ nhãn 450 ml thì chốt đóng 440 ml; có chỗ khác lại ghi 435 ml) nhưng chưa
+  > ghi định mức lấy số nào.*
 
   Anh chị trả lời: ………………………………
 
-- **2.16 Nhờ cho một dòng ví dụ của mỗi loại: một mã hàng hóa, một chai, một nhãn, một thùng, một bán thành phẩm, một nguyên liệu
-  (số liệu giả cũng được).**
-  > *Chưa rõ. Team DX chưa có dòng ví dụ nào được phép dùng.*
+- **2.12 Bảng đối chiếu mã DEGO với mã của nơi gia công gồm những gì, dùng khi nào, ai cập nhật?**
+  > *Team DX đang hiểu: Mỗi dòng là một cặp: mã và tên của DEGO (lấy từ Misa), mã và tên phía nơi gia công (họ cung cấp), tên nơi
+  > gia công, phân loại (vật tư bao bì hay nguyên liệu / bán thành phẩm). Dùng khi đối chiếu tồn kho và công nợ, vì số liệu họ gửi
+  > mang mã của họ. QLDL nhập và giữ; hiện mới có một nơi gia công; với nơi gia công mới phải thống nhất trước đơn hàng đầu tiên.*
+  >
+  > *Nguồn: tệp DRIVE ĐẦU VÀO SX › Data đồng bộ NCC GC; tệp CHECKLIST NCC GC MỚI (biểu mẫu).*
+
+  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
+
+- **2.13 Một mã của DEGO có khi nào ứng với hai mã của cùng một nơi gia công không, và ngược lại?**
+  > *Chưa rõ. Nhờ anh chị trả lời.*
+
+  Anh chị trả lời: ………………………………
+
+- **2.14 Đơn vị tính của DEGO và của nơi gia công có khi nào khác nhau không (ví dụ cái và kg)?**
+  > *Chưa rõ. Nhờ anh chị trả lời.*
+
+  Anh chị trả lời: ………………………………
+
+- **2.15 Cùng một mã hàng hóa có khi nào làm ở hai nơi gia công không? Khi đó định mức có khác nhau không? Đổi nơi gia công thì xử
+  lý thế nào?**
+  > *Chưa rõ. Team DX mới thấy định mức thành phẩm có ghi bên chuẩn bị từng dòng theo nơi gia công, nên có thể có.*
 
   Anh chị trả lời: ………………………………
 
@@ -290,39 +301,24 @@ Các tệp đã nhận là biểu mẫu, chưa có số liệu thật — như v
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **3.2 Tệp DRIVE ĐẦU VÀO SX dùng cho việc gì trong công việc hằng ngày?**
-  > *Team DX đang hiểu: Là nơi nhập mã mới sau khi đã khai báo xong, và là danh mục chung để các sổ khác lấy về; cũng là nơi tra
-  > để kiểm trùng trước khi khai mã mới.*
+- **3.2 Tệp DRIVE ĐẦU VÀO SX dùng cho việc gì? Các sheet Data ... trong đó là nơi nhập trực tiếp hay lấy từ tệp khác về?**
+  > *Team DX đang hiểu: Là nơi nhập mã mới sau khi đã khai báo xong, là danh mục chung để các sổ khác lấy về, và là nơi tra để
+  > kiểm trùng trước khi khai mã mới. Các sheet Data vừa nhập vừa lấy về: dòng đầu mỗi sheet ghi nguồn của từng cột (Lấy từ Misa,
+  > Lấy từ thu mua, Nhập tay, Click chọn, Công thức).*
   >
-  > *Nguồn: khảo sát tháng 10; tệp QUY TRÌNH SẢN XUẤT › 2. QT khai báo SX (biểu mẫu).*
+  > *Nguồn: khảo sát tháng 10; tệp DRIVE ĐẦU VÀO SX (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **3.3 Các sheet tên Data ... trong tệp đó là nơi nhập trực tiếp, hay lấy từ tệp khác về?**
-  > *Team DX đang hiểu: Cả hai. Dòng đầu mỗi sheet ghi nguồn của từng cột: Lấy từ Misa, Lấy từ thu mua, Nhập tay, Click chọn, Công
-  > thức.*
-  >
-  > *Nguồn: tệp DRIVE ĐẦU VÀO SX (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **3.4 Mỗi loại dữ liệu do bộ phận nào giữ bản gốc?**
+- **3.3 Mỗi loại dữ liệu do bộ phận nào giữ bản gốc?**
   > *Team DX đang hiểu: Mã hàng hóa — Thiết kế (sổ nhãn mác, các sổ khác chỉ lấy về để tra); vật tư bao bì — Điều phối VTBB;
-  > nguyên liệu, bán thành phẩm — Thu mua và Điều phối NL/BTP; tên pháp lý — Pháp lý; nơi gia công và bảng đồng bộ mã — QLDL.*
+  > nguyên liệu, bán thành phẩm — Thu mua và Điều phối NL/BTP; tên pháp lý — Pháp lý; nơi gia công và bảng đối chiếu mã — QLDL.*
   >
   > *Nguồn: sổ Quản lý nhãn mác; tệp QUY TRÌNH SẢN XUẤT › 2. QT khai báo SX (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **3.5 Các bảng định mức đang được quản ở đâu, do ai?**
-  > *Team DX đang hiểu: Định mức bán thành phẩm ở sổ của Điều phối NL/BTP; định mức vật tư bao bì ở sổ của Điều phối VTBB; định
-  > mức thành phẩm ở Drive công việc của QLDL, lập trên cơ sở hai bảng kia.*
-  >
-  > *Nguồn: khảo sát tháng 10.*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **3.6 Giá và giá vốn đang được quản ở tệp nào?**
+- **3.4 Giá và giá vốn đang được quản ở tệp nào?**
   > *Team DX đang hiểu: Ở bộ Drive QL Giá vốn: tệp 1. ĐẦU VÀO GIÁ VỐN (giá nhập kho, bảng giá nơi gia công, phí phối, phí đóng
   > gói, định mức thành phẩm) và tệp 2. DUYỆT ĐƠN HÀNG BTP VÀ TP (GV) (mẫu duyệt giá). Khảo sát ghi chuyên viên Giá vốn dùng sổ
   > Quản lý giá vốn 2026 để tính giá vốn thành phẩm và lưu giá của mọi nơi gia công.*
@@ -331,29 +327,19 @@ Các tệp đã nhận là biểu mẫu, chưa có số liệu thật — như v
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **3.7 Sheet Data đồng bộ NCC GC dùng vào lúc nào?**
-  > *Team DX đang hiểu: Dùng khi đối chiếu tồn kho và công nợ với nơi gia công, vì số liệu họ gửi mang mã của họ, phải đổi sang mã
-  > DEGO mới so được. QLDL nhập và giữ; hiện mới có một nơi gia công.*
-  >
-  > *Nguồn: tệp DRIVE ĐẦU VÀO SX › Data đồng bộ NCC GC (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **3.8 Khi cần tra đầy đủ về một sản phẩm, anh chị phải mở những tệp nào?**
-  > *Team DX đang hiểu: Ít nhất năm tệp: sổ Quản lý nhãn mác, XUẤT NHẬP TỒN - VTBB, XUẤT NHẬP TỒN NL, BTP, Drive của QLDL, Drive
-  > giá vốn.*
-  >
-  > *Nguồn: team DX suy ra từ các biểu mẫu, chưa ai xác nhận.*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **3.9 Danh mục mã được chép ở nhiều tệp (các sheet DATA 1, Data 1 (mới), DATA MỚI, Quản lý nhãn mác trong tệp của Pháp lý, Điều
+- **3.5 Danh mục mã được chép ở nhiều tệp (các sheet DATA 1, Data 1 (mới), DATA MỚI, Quản lý nhãn mác trong tệp của Pháp lý, Điều
   phối, Giá vốn, hai tệp xuất nhập tồn). Các bản chép này tự cập nhật theo bản gốc hay phải chép tay?**
   > *Chưa rõ. Nhờ anh chị trả lời.*
 
   Anh chị trả lời: ………………………………
 
-- **3.10 Trong các tệp đã gửi, sheet nào để nhập liệu, sheet nào để tra, sheet nào để in?**
+- **3.6 Sheet Bang chi tiet dinh muc của sổ nhãn mác hiện còn được cập nhật không? Nó và sheet BDM VTBB, bản nào là bản đang
+  dùng?**
+  > *Chưa rõ. Nhờ anh chị trả lời.*
+
+  Anh chị trả lời: ………………………………
+
+- **3.7 Trong các tệp đã gửi, sheet nào để nhập liệu, sheet nào để tra, sheet nào để in?**
   > *Chưa rõ. Team DX mới phân loại được một phần; nhờ anh chị đánh dấu trên mục lục của từng tệp.*
 
   Anh chị trả lời: ………………………………
@@ -361,9 +347,10 @@ Các tệp đã nhận là biểu mẫu, chưa có số liệu thật — như v
 ## 4. Quy trình liên quan
 
 - **4.1 Có những quy trình nào liên quan tới sản phẩm?**
-  > *Team DX đang hiểu: Chín quy trình: (1) khai báo mã mới; (2) đưa công thức mới và test mẫu; (3) lập định mức bán thành phẩm;
-  > (4) lập định mức vật tư bao bì; (5) lập định mức thành phẩm; (6) lập định mức thuế; (7) khảo sát công nghệ; (8) cọc nhãn; (9)
-  > mẫu cho tặng.*
+  > *Team DX đang hiểu: Sáu quy trình chính: (1) khai báo mã mới; (2) đưa công thức mới và test mẫu; (3) lập định mức bán thành
+  > phẩm; (4) lập định mức vật tư bao bì; (5) lập định mức thành phẩm; (6) lập định mức thuế. Ngoài ra có ba sổ theo dõi phụ: khảo
+  > sát công nghệ, cọc nhãn, mẫu cho tặng (sẽ hỏi ở vòng sau). Trong tệp QUY TRÌNH SẢN XUẤT, các việc này nằm ở quy trình số 2, 7,
+  > 8 và 9.*
   >
   > *Nguồn: tệp QUY TRÌNH SẢN XUẤT (các sheet 2, 2.1, 7, 8, 9); hai tệp xuất nhập tồn (biểu mẫu).*
 
@@ -379,25 +366,15 @@ Các tệp đã nhận là biểu mẫu, chưa có số liệu thật — như v
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **4.3 Đưa công thức mới và test mẫu diễn ra thế nào?**
-  > *Team DX đang hiểu: Điều phối NL/BTP ghi yêu cầu công thức mới → Lab phối mẫu → QLSX duyệt công thức → gửi mẫu hoặc nguyên
-  > liệu cho nơi gia công phối thử → Lab test ngoại dạng (1–2 ngày) và hàm lượng (đến 14 ngày) → mẫu đạt thì chốt công thức với
-  > nơi gia công → cập nhật danh sách dòng công thức, khai mã bán thành phẩm, lập định mức.*
+- **4.3 Một sản phẩm mới bắt đầu từ đâu, và các mã được khai theo thứ tự nào?**
+  > *Team DX đang hiểu: Bắt đầu từ yêu cầu của Kinh doanh hoặc của QLSX. Thứ tự khai các mã (nguyên liệu, bán thành phẩm, vật tư
+  > bao bì, hàng hóa) thì chưa rõ; biểu mẫu chỉ ghi mỗi loại mã do một bộ phận khai.*
   >
-  > *Nguồn: tệp XUẤT NHẬP TỒN NL, BTP › 2. Theo dõi công thức mới, 2.1 Theo dõi test mẫu (biểu mẫu); khảo sát tháng 10.*
+  > *Nguồn: tệp XUẤT NHẬP TỒN NL, BTP › 2. Theo dõi công thức mới (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **4.4 Lập định mức bán thành phẩm diễn ra thế nào?**
-  > *Team DX đang hiểu: Điều phối NL/BTP lấy công thức kỹ thuật từ Drive của Lab → tra định mức cũ theo tên pháp lý + dòng V +
-  > màu, có rồi thì dùng lại → lập định mức, mỗi hoạt chất một dòng → sheet tự kiểm sai số trong khung cho phép → QLSX ký duyệt →
-  > gửi QLDL để lập định mức thành phẩm. Mua thành phẩm trọn gói thì bỏ qua bước này.*
-  >
-  > *Nguồn: khảo sát tháng 10; tệp XUẤT NHẬP TỒN NL, BTP › 3. BDM BTP (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **4.5 Lập định mức vật tư bao bì diễn ra thế nào?**
+- **4.4 Lập định mức vật tư bao bì diễn ra thế nào?**
   > *Team DX đang hiểu: Thiết kế gắn mã bao bì vào mockup khi khai mã hàng hóa → Điều phối VTBB khai mã vật tư mới nếu chưa có →
   > xác định bên chuẩn bị từng vật tư (công ty mang sang hay nơi gia công tự lo) → tra định mức cũ, khác quy cách hoặc đổi chất
   > liệu thì lập mới → QLSX duyệt, in phiếu trình ký → gửi mã định mức cho QLDL.*
@@ -406,107 +383,56 @@ Các tệp đã nhận là biểu mẫu, chưa có số liệu thật — như v
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **4.6 Lập định mức thành phẩm diễn ra thế nào?**
-  > *Team DX đang hiểu: QLDL nhận yêu cầu khi có đơn mới → nhận mã định mức bán thành phẩm và mã định mức vật tư bao bì → tra định
-  > mức thành phẩm cũ theo tên pháp lý + quy cách → chưa có thì lập: thêm dòng ruột và dòng phí gia công, mỗi dòng ghi bên cung
-  > ứng → lập cả bộ nội bộ và bộ thuế → QLSX duyệt → gửi bản gốc cho Kế toán.*
+- **4.5 Các quy trình còn lại diễn ra thế nào? (mức khung; team DX sẽ hỏi kỹ khi tới lượt làm)**
+  > *Team DX đang hiểu: Team DX hiểu ngắn gọn:*
+  > - *Công thức mới và test mẫu: Điều phối NL/BTP ghi yêu cầu → Lab phối mẫu → QLSX duyệt → nơi gia công phối thử → Lab test
+  >   ngoại dạng và hàm lượng → đạt thì chốt công thức, khai mã bán thành phẩm.*
+  > - *Định mức bán thành phẩm: Điều phối NL/BTP lấy công thức từ Lab, tra định mức cũ, lập mỗi hoạt chất một dòng, QLSX ký. Mua
+  >   thành phẩm trọn gói thì bỏ qua.*
+  > - *Định mức thành phẩm: QLDL ghép định mức bán thành phẩm với định mức vật tư bao bì, thêm phí gia công, ghi bên cung ứng từng
+  >   dòng; lập cả bộ nội bộ và bộ thuế; QLSX duyệt.*
+  > - *Định mức thuế: lập theo mã và tên trên hóa đơn của công ty đứng ra cấu thành; QLSX và kế toán trưởng ký; làm trước khi đưa
+  >   vào sản xuất; nơi gia công tự cấu thành thì DEGO không làm.*
   >
-  > *Nguồn: khảo sát tháng 10; tệp 4. BDM thành phẩm › BDM TP (biểu mẫu).*
+  > *Nguồn: tệp XUẤT NHẬP TỒN NL, BTP › 2, 2.1, 3. BDM BTP; tệp 4. BDM thành phẩm; tệp QUY TRÌNH SẢN XUẤT › 7. QT BĐM thuế (biểu
+  > mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **4.7 Lập định mức thuế diễn ra thế nào?**
-  > *Team DX đang hiểu: Đối chiếu tên pháp lý + công ty cấu thành với danh sách định mức thuế đã có → Pháp lý xác nhận đơn vị cấu
-  > thành và công ty nhận hóa đơn → lập định mức theo mã và tên trên hóa đơn của công ty đó → QLSX và kế toán trưởng ký → QLDL gửi
-  > bản gốc cho Kế toán của đúng công ty. Làm trước khi đưa vào sản xuất. Nếu nơi gia công tự cấu thành thì DEGO không làm.*
-  >
-  > *Nguồn: tệp QUY TRÌNH SẢN XUẤT › 7. QT BĐM thuế (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **4.8 Khảo sát công nghệ diễn ra thế nào?**
-  > *Team DX đang hiểu: Kinh doanh gửi yêu cầu khảo sát (vật tư nào, ruột nào, nơi gia công nào) → Điều phối VTBB kiểm hiện trạng
-  > vật tư và ruột → gửi mẫu cho nơi gia công (11 bộ với một nơi, 4–5 bộ với các nơi khác) → họ chạy thử, trả kết quả trong 10–14
-  > ngày → QLSX đánh giá, duyệt → phản hồi Kinh doanh. Bắt buộc với chai, nhãn, túi, thùng, nhãn dán thùng, can, xô.*
-  >
-  > *Nguồn: tệp XUẤT NHẬP TỒN - VTBB › KHẢO SÁT CÔNG NGHỆ VTBB (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **4.9 Cọc nhãn diễn ra thế nào?**
-  > *Team DX đang hiểu: Nơi gia công duyệt nhãn và báo số tiền cọc → Kinh doanh chốt sản phẩm, sản lượng dự kiến → QLDL làm hợp
-  > đồng hoặc phụ lục cọc và chuyển cọc → Điều phối VTBB theo dõi sản lượng, điều kiện hoàn cọc và tồn nhãn → đủ điều kiện thì
-  > QLDL thanh lý, hoàn cọc. Sổ theo dõi theo mã hàng hóa + mã nhãn.*
-  >
-  > *Nguồn: tệp XUẤT NHẬP TỒN - VTBB › CỌC NHÃN VTBB (biểu mẫu); khảo sát tháng 10.*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **4.10 Mẫu cho tặng được xử lý thế nào?**
-  > *Team DX đang hiểu: Điều phối VTBB tiếp nhận, ghi thông số (mã và tên phía nhà cung cấp đặt, chất liệu, hình dạng, màu, số
-  > lượng) → QLSX giao việc cần làm với mẫu (test, chụp, lưu, gửi) → ghi kết quả và đánh giá lợi ích. Mẫu không dùng cho sản xuất,
-  > không tính chi phí, không quản tồn.*
-  >
-  > *Nguồn: tệp XUẤT NHẬP TỒN - VTBB › MẪU CHO TẶNG VTBB (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **4.11 Một sản phẩm mới thường bắt đầu từ đâu?**
-  > *Team DX đang hiểu: Từ yêu cầu của Kinh doanh hoặc của QLSX.*
-  >
-  > *Nguồn: tệp XUẤT NHẬP TỒN NL, BTP › 2. Theo dõi công thức mới (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **4.12 Khi có sản phẩm mới, các mã được khai theo thứ tự nào (nguyên liệu, bán thành phẩm, vật tư bao bì, hàng hóa)?**
-  > *Chưa rõ. Biểu mẫu chỉ ghi mỗi loại mã do một bộ phận khai, chưa ghi thứ tự.*
+- **4.6 Khi sản phẩm đang bán đổi chai, đổi nhãn hoặc đổi thùng, lúc nào khai mã hàng hóa mới, lúc nào chỉ lên phiên bản định
+  mức?**
+  > *Chưa rõ. Team DX mới biết vật tư đổi chất liệu, kích thước, màu, hình dạng thì khai mã vật tư mới và định mức vật tư bao bì
+  > lên phiên bản mới. Còn khi nào phải khai mã hàng hóa mới thì biểu mẫu ghi cả hai cách mà chưa ghi ranh giới. Nhờ anh chị cho
+  > một hai ví dụ gần đây.*
 
   Anh chị trả lời: ………………………………
 
-- **4.13 Khi sản phẩm đang bán đổi chai, đổi nhãn hoặc đổi nơi gia công, anh chị xử lý thế nào?**
-  > *Team DX đang hiểu: Vật tư đổi chất liệu, kích thước, màu, hình dạng thì khai mã vật tư mới; định mức vật tư bao bì lên phiên
-  > bản mới, có ghi lý do thay đổi. Đổi nơi gia công thì chưa rõ.*
-  >
-  > *Nguồn: tệp XUẤT NHẬP TỒN - VTBB › BDM VTBB; tệp QUY TRÌNH SẢN XUẤT › 2. QT khai báo SX (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **4.14 Kế toán tạo mã trên Misa thường mất bao lâu?**
-  > *Chưa rõ. Khảo sát ghi chưa có quy định về thời gian.*
-
-  Anh chị trả lời: ………………………………
-
-- **4.15 Từ lúc có yêu cầu đến lúc đủ mã và định mức để đặt gia công thường mất bao lâu?**
+- **4.7 Có hay khai trùng mã, hoặc không tìm ra mã đã có không?**
   > *Chưa rõ. Nhờ anh chị trả lời.*
 
   Anh chị trả lời: ………………………………
 
-- **4.16 Số bộ mẫu gửi khảo sát công nghệ do ai quyết định? Kết quả khảo sát dùng được trong bao lâu?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **4.17 Mẫu cho tặng nếu đạt và được dùng thật thì chuyển thành mã chính thức thế nào?**
+- **4.8 Từ lúc có yêu cầu đến lúc đủ mã và định mức để đặt gia công thường mất bao lâu?**
   > *Chưa rõ. Nhờ anh chị trả lời.*
 
   Anh chị trả lời: ………………………………
 
 ## 5. Báo cáo liên quan
 
-Dưới đây là các báo cáo, bảng tra liên quan tới sản phẩm team DX thấy trong biểu mẫu, kèm cách team DX đang hiểu.
+Dưới đây là các báo cáo, bảng tra liên quan tới sản phẩm team DX thấy trong biểu mẫu. Ba cột cuối nhờ anh chị đánh dấu.
 
-| # | Báo cáo / bảng tra | Nằm ở | Team DX hiểu nó dùng để |
-|---|---|---|---|
-| a | Danh sách mã hàng hóa | Sổ *Quản lý nhãn mác* › *DANH SÁCH TỔNG* | Tra một mã thuộc thương hiệu nào, làm ở đâu, còn bán hay đã ngưng |
-| b | Bảng chi tiết định mức | Sổ *Quản lý nhãn mác* › *Bang chi tiet dinh muc* | Xem một thành phẩm dùng chai, nắp, nhãn, thùng nào |
-| c | Tình trạng nhãn | Sổ *Quản lý nhãn mác* | Thiết kế và Kinh doanh biết nhãn nào đã in, chưa in, tạm ngưng, độc quyền |
-| d | Phiếu định mức in ký | *XUẤT NHẬP TỒN - VTBB* › *9. Phiếu BDM VTBB TP* | Bản in có chữ ký để lưu và gửi nơi gia công |
-| đ | Tính lượng nguyên liệu và giá bán thành phẩm | *XUẤT NHẬP TỒN NL, BTP* › *3.1* | Tính cần bao nhiêu nguyên liệu cho một mẻ và giá thành bán thành phẩm |
-| e | Theo dõi công thức mới, test mẫu | *XUẤT NHẬP TỒN NL, BTP* › *2*, *2.1* | Biết công thức nào đang thử, mẫu đạt hay chưa |
-| g | Dữ liệu vật tư bao bì cho Kinh doanh | Quy trình 9, mục H | Kinh doanh tra bao bì, kích thước nhãn, giá thấp nhất / cao nhất 5 lần mua gần nhất |
-| h | Sổ khảo sát công nghệ, cọc nhãn, mẫu cho tặng | *XUẤT NHẬP TỒN - VTBB* | Theo dõi vật tư nào chạy được ở nơi gia công nào, tiền cọc nhãn, mẫu tặng |
+| # | Báo cáo / bảng tra | Nằm ở | Team DX hiểu nó dùng để | Dùng thường xuyên | Thiếu là không làm việc được | Đang phải làm tay |
+|---|---|---|---|---|---|---|
+| a | Danh sách mã hàng hóa | Sổ *Quản lý nhãn mác* › *DANH SÁCH TỔNG* | Tra một mã thuộc thương hiệu nào, làm ở đâu, còn bán hay đã ngưng | | | |
+| b | Bảng chi tiết định mức | Sổ *Quản lý nhãn mác* › *Bang chi tiet dinh muc* | Xem một thành phẩm dùng chai, nắp, nhãn, thùng nào | | | |
+| c | Tình trạng nhãn | Sổ *Quản lý nhãn mác* | Thiết kế và Kinh doanh biết nhãn nào đã in, chưa in, tạm ngưng, độc quyền | | | |
+| d | Phiếu định mức in ký | *XUẤT NHẬP TỒN - VTBB* › *9. Phiếu BDM VTBB TP* | Bản in có chữ ký để lưu và gửi nơi gia công | | | |
+| đ | Tính lượng nguyên liệu và giá bán thành phẩm | *XUẤT NHẬP TỒN NL, BTP* › *3.1* | Tính cần bao nhiêu nguyên liệu cho một mẻ và giá thành bán thành phẩm | | | |
+| e | Theo dõi công thức mới, test mẫu | *XUẤT NHẬP TỒN NL, BTP* › *2*, *2.1* | Biết công thức nào đang thử, mẫu đạt hay chưa | | | |
+| g | Dữ liệu vật tư bao bì cho Kinh doanh | Quy trình 9, mục H | Kinh doanh tra bao bì, kích thước nhãn, giá thấp nhất / cao nhất 5 lần mua gần nhất | | | |
+| h | Sổ khảo sát công nghệ, cọc nhãn, mẫu cho tặng | *XUẤT NHẬP TỒN - VTBB* | Theo dõi vật tư nào chạy được ở nơi gia công nào, tiền cọc nhãn, mẫu tặng | | | |
 
-- **5.1 Cách hiểu ở bảng trên có đúng không? Dòng nào hiểu sai xin sửa giúp.**
+- **5.1 Cách hiểu ở bảng trên có đúng không? Nhờ anh chị sửa dòng hiểu sai và đánh dấu ba cột cuối.**
   > *Team DX đang hiểu: Như tám dòng của bảng; cột Nằm ở là nguồn.*
   >
   > *Nguồn: các biểu mẫu đã nhận.*
@@ -518,36 +444,8 @@ Dưới đây là các báo cáo, bảng tra liên quan tới sản phẩm team 
 
   Anh chị trả lời: ………………………………
 
-- **5.3 Báo cáo nào anh chị dùng thường xuyên nhất?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **5.4 Báo cáo nào quan trọng nhất, thiếu là không làm việc được?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **5.5 Mỗi báo cáo quan trọng dùng để quyết định việc gì (đặt hàng, duyệt định mức, báo giá, trả lời Kinh doanh)?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **5.6 Báo cáo nào phải gửi cho phòng khác hoặc Ban giám đốc? Gửi định kỳ thế nào?**
-  > *Team DX đang hiểu: Mới biết hai luồng: kết quả khảo sát giá gửi Kinh doanh qua Drive Dự trù kinh doanh; giá vốn thực tế gửi
-  > Kế toán khi hàng về kho. Các báo cáo khác thì chưa rõ.*
-  >
-  > *Nguồn: khảo sát tháng 10.*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **5.7 Báo cáo nào đang phải làm tay và tốn nhiều thời gian?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **5.8 Có báo cáo nào anh chị muốn có mà hiện chưa làm được?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
+- **5.3 Báo cáo nào phải gửi cho phòng khác hoặc Ban giám đốc? Gửi định kỳ thế nào?**
+  > *Chưa rõ. Team DX mới biết hai luồng: kết quả khảo sát giá gửi Kinh doanh, và giá vốn thực tế gửi Kế toán khi hàng về kho.*
 
   Anh chị trả lời: ………………………………
 
@@ -573,19 +471,19 @@ Dưới đây là các báo cáo, bảng tra liên quan tới sản phẩm team 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
 - **6.3 Giá của từng khoản lấy từ đâu?**
-  > *Team DX đang hiểu: Nguyên liệu, bán thành phẩm lấy giá nhập kho theo từng lô. Vật tư bao bì lấy giá nhập kho, đã gồm VAT và
-  > vận chuyển, trích theo mã đơn mua trên Misa. Phí gia công lấy từ bảng giá nơi gia công theo hợp đồng; phí phối theo tên pháp
-  > lý + dòng V + màu; phí đóng gói theo khoảng thể tích.*
+  > *Team DX đang hiểu: Nguyên liệu, bán thành phẩm lấy giá nhập kho theo từng lô. Vật tư bao bì lấy giá nhập kho, trích theo mã
+  > đơn mua trên Misa. Phí gia công lấy từ bảng giá nơi gia công theo hợp đồng; phí phối theo tên pháp lý + dòng V + màu; phí đóng
+  > gói theo khoảng thể tích.*
   >
   > *Nguồn: tệp 1. ĐẦU VÀO GIÁ VỐN › Giá Nhập kho NLBTP, Giá Nhập kho VTBB, Bảng giá NCC GC, Phí phối, Phí đóng gói (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **6.4 Còn khoản nào khác ảnh hưởng tới giá vốn (chiết khấu, phạt, hao hụt, lưu kho)?**
-  > *Team DX đang hiểu: Chiết khấu và phạt từ nơi gia công tính theo lệnh sản xuất (số lượng × đơn giá công nợ × tỷ lệ). Phí lưu
-  > kho và tỷ lệ hao hụt ghi theo từng nơi gia công. Hao hụt và phí lưu kho có cộng vào giá vốn không thì chưa rõ.*
+- **6.4 Hao hụt, phí lưu kho, chiết khấu, tiền phạt có được cộng vào giá vốn không?**
+  > *Team DX đang hiểu: Chiết khấu và phạt từ nơi gia công tính theo lệnh sản xuất (số lượng × đơn giá công nợ × tỷ lệ). Hao hụt
+  > và phí lưu kho có cộng vào giá vốn không thì chưa rõ.*
   >
-  > *Nguồn: tệp 1. ĐẦU VÀO GIÁ VỐN › sheet chi phí khác từ nơi gia công, Data NCC GC, chính sách nơi gia công (biểu mẫu).*
+  > *Nguồn: tệp 1. ĐẦU VÀO GIÁ VỐN › sheet chi phí khác từ nơi gia công (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
@@ -595,79 +493,28 @@ Dưới đây là các báo cáo, bảng tra liên quan tới sản phẩm team 
 
   Anh chị trả lời: ………………………………
 
-- **6.6 Có phân biệt giá dự kiến và giá thực tế không?**
-  > *Team DX đang hiểu: Có. Giá vốn tính ở ba lúc: khi khảo sát hoặc khi giá thay đổi (gửi Kinh doanh); khi có đơn (giá đổi thì
-  > báo lại Kinh doanh); khi hàng sản xuất xong về kho (giá thực tế, gửi Kế toán trong ngày).*
-  >
-  > *Nguồn: khảo sát tháng 10.*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **6.7 Giá vốn tính trước hay sau VAT?**
-  > *Chưa rõ. Giá nhập vật tư bao bì ghi đã gồm VAT, còn mẫu duyệt giá thành phẩm cộng VAT ở cuối.*
+- **6.6 Giá vốn tính trước hay sau VAT?**
+  > *Chưa rõ. Giá nhập vật tư bao bì ghi đã gồm VAT và vận chuyển, còn mẫu duyệt giá thành phẩm cộng VAT ở cuối.*
 
   Anh chị trả lời: ………………………………
 
-- **6.8 Giá đã chốt có được điều chỉnh không? Điều chỉnh thế nào?**
+- **6.7 Một con số giá vốn gắn với cái gì: mã hàng hóa, nơi gia công, phiên bản định mức, hay từng đơn?**
+  > *Team DX đang hiểu: Khảo sát ghi giá vốn được tính ở ba lúc (khi khảo sát, khi có đơn, khi hàng về kho), nên team DX hiểu giá
+  > vốn gắn với từng đơn; phí gia công thì theo từng nơi gia công. Có giữ một giá vốn chuẩn cho mỗi mã hàng hóa hay không thì chưa
+  > rõ.*
+  >
+  > *Nguồn: khảo sát tháng 10; tệp 1. ĐẦU VÀO GIÁ VỐN › Bảng giá NCC GC (biểu mẫu).*
+
+  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
+
+- **6.8 Giá đã chốt có được điều chỉnh không? Điều chỉnh thế nào, trong trường hợp nào?**
   > *Team DX đang hiểu: Có. Khi có giá mới thì không xóa dòng cũ: ghi ngày kết thúc cho dòng cũ, chuyển sang Ngưng áp dụng - có
-  > giá mới, rồi thêm dòng giá mới.*
+  > giá mới, rồi thêm dòng giá mới. Thường điều chỉnh khi nơi gia công báo giá mới, giá nhập nguyên liệu hoặc vật tư bao bì thay
+  > đổi, hoặc phát sinh chi phí từ nơi gia công (phải có biên bản hoặc thỏa thuận trước).*
   >
   > *Nguồn: tệp 1. ĐẦU VÀO GIÁ VỐN › hướng dẫn sử dụng (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **6.9 Thường điều chỉnh trong trường hợp nào?**
-  > *Team DX đang hiểu: Nơi gia công báo giá mới; giá nhập nguyên liệu, vật tư bao bì thay đổi; phát sinh chi phí từ nơi gia công
-  > (phải có biên bản hoặc thỏa thuận trước).*
-  >
-  > *Nguồn: tệp 1. ĐẦU VÀO GIÁ VỐN › hướng dẫn sử dụng (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **6.10 Ai tính giá vốn, ai duyệt?**
-  > *Team DX đang hiểu: Chuyên viên Giá vốn tính và chịu trách nhiệm về kết quả; QLDL cung cấp số liệu (giá ruột, giá vật tư bao
-  > bì, định mức thành phẩm, phí gia công, chi phí phát sinh); QLSX duyệt.*
-  >
-  > *Nguồn: khảo sát tháng 10.*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **6.11 Sau khi điều chỉnh giá, các đơn và hàng tồn đã có trước đó tính theo giá cũ hay giá mới?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **6.12 Giá có phụ thuộc vào kho không: cùng một mã nằm ở hai kho (hai nơi gia công) có giá khác nhau không?**
-  > *Chưa rõ. Team DX mới biết phí gia công khác nhau theo nơi gia công; giá vật tư có tính riêng theo kho không thì chưa rõ.*
-
-  Anh chị trả lời: ………………………………
-
-- **6.13 Giá trị hàng tồn hiện tính theo giá nào?**
-  > *Team DX đang hiểu: Đang thấy ba cách ở ba nơi: sổ nguyên liệu – bán thành phẩm tính bình quân gia quyền (tổng thành tiền chia
-  > tổng số lượng); sổ vật tư bao bì ghi trung bình cộng giá các lần nhập; báo cáo vật tư bao bì dùng giá thấp nhất / cao nhất.
-  > Cách nào là chuẩn?*
-  >
-  > *Nguồn: tệp XUẤT NHẬP TỒN NL, BTP; tệp XUẤT NHẬP TỒN - VTBB › mục lục; tệp BC VTBB (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **6.14 Có trường hợp giá trị hàng tồn bị ghi giảm không (hàng lỗi, hết hạn, tồn lâu)? Khi đó ghi nhận thế nào?**
-  > *Chưa rõ. Biểu mẫu có kho hàng lỗi riêng tại mỗi nơi gia công, chưa thấy cách ghi giảm giá trị.*
-
-  Anh chị trả lời: ………………………………
-
-- **6.15 Các sheet giá và giá vốn do ai giữ? Ai được xem?**
-  > *Team DX đang hiểu: Chuyên viên Giá vốn giữ. Kinh doanh xem kết quả khảo sát trên Drive Dự trù kinh doanh; Kế toán nhận giá
-  > vốn thực tế. Ai khác được xem thì chưa rõ.*
-  >
-  > *Nguồn: khảo sát tháng 10.*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **6.16 Định mức thành phẩm ghi lượng ruột theo số trên nhãn hay theo lượng đóng thực tế?**
-  > *Chưa rõ. Biểu mẫu có bảng thể tích chốt đóng (ví dụ nhãn 450 ml thì chốt đóng 440 ml) nhưng chưa ghi định mức lấy số nào.*
-
-  Anh chị trả lời: ………………………………
 
 ## 7. Nguyên tắc
 
@@ -699,20 +546,7 @@ Dưới đây là các báo cáo, bảng tra liên quan tới sản phẩm team 
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **7.4 Ai duyệt mã mới? Ai chịu trách nhiệm khi trùng mã hoặc sai quy tắc?**
-  > *Team DX đang hiểu: QLSX duyệt mã do các nhóm của phòng Sản xuất khai; quản lý Thu mua duyệt mã do Thu mua khai. Người khai
-  > báo tự chịu trách nhiệm cuối về trùng mã và sai quy tắc. Mã phải có trên Misa rồi mới dùng trên đơn, phiếu kho, định mức.*
-  >
-  > *Nguồn: khảo sát tháng 10.*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **7.5 Khi lên phần mềm, anh chị muốn tạo mã ở phần mềm rồi chuyển sang Misa, hay vẫn tạo ở Misa trước?**
-  > *Chưa rõ. Hiện nay Kế toán tạo mã trên Misa trước, rồi phòng Sản xuất lấy về danh mục.*
-
-  Anh chị trả lời: ………………………………
-
-- **7.6 Mã của các bảng định mức đặt thế nào?**
+- **7.4 Mã của các bảng định mức đặt thế nào?**
   > *Team DX đang hiểu: Hai số cuối là số phiên bản. Trên sổ đang dùng: định mức vật tư bao bì `VT_` + mã hàng hóa + số (ví dụ
   > `VT_HH4995_01`); định mức thành phẩm `BĐMTP_` + mã hàng hóa + số; định mức bán thành phẩm ghép viết tắt tên pháp lý + mã màu +
   > dòng V + số (ví dụ `ABB_TI_V1_01`). Quy trình thì ghi tiền tố `BDMBTP_`, `BDMVT_`, `BDMTP_`. Anh chị đang dùng cách nào?*
@@ -721,239 +555,57 @@ Dưới đây là các báo cáo, bảng tra liên quan tới sản phẩm team 
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **7.7 Khi nào một bảng định mức phải lên phiên bản mới? Bản cũ xử lý thế nào?**
-  > *Team DX đang hiểu: Định mức bán thành phẩm lên phiên bản khi đổi dạng, đổi hàm lượng nguyên liệu, đổi tỷ trọng, hoặc dùng lô
-  > nguyên liệu có hàm lượng thực tế khác. Định mức vật tư bao bì lên phiên bản khi khác quy cách hoặc đổi vật tư, có ghi lý do.
-  > Trước khi lập mới phải tra bản cũ, có rồi thì dùng lại. Bản cũ không xóa, không sửa đè; đơn cũ vẫn theo phiên bản lúc sản
-  > xuất.*
+- **7.5 Khi nào một bảng định mức phải lên phiên bản mới? Bản cũ xử lý thế nào? Có khi nào hai phiên bản cùng dùng một lúc
+  không?**
+  > *Team DX đang hiểu: Định mức vật tư bao bì lên phiên bản khi khác quy cách hoặc đổi vật tư, có ghi lý do. Định mức bán thành
+  > phẩm lên phiên bản khi đổi dạng, đổi hàm lượng nguyên liệu, đổi tỷ trọng, hoặc dùng lô nguyên liệu có hàm lượng thực tế khác;
+  > vì vậy hai lô nguyên liệu khác hàm lượng (ví dụ 95% và 97,8%) có hai phiên bản cùng dùng. Trước khi lập mới phải tra bản cũ,
+  > có rồi thì dùng lại. Bản cũ không xóa, không sửa đè; đơn cũ vẫn theo phiên bản lúc sản xuất.*
   >
   > *Nguồn: tệp XUẤT NHẬP TỒN NL, BTP › 3. BDM BTP; tệp XUẤT NHẬP TỒN - VTBB › BDM VTBB; quy trình (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **7.8 Một thành phẩm có khi nào có hai định mức cùng dùng một lúc không?**
-  > *Team DX đang hiểu: Có với bán thành phẩm: hai lô nguyên liệu có hàm lượng thực tế khác nhau (ví dụ 95% và 97,8%) thì mỗi lô
-  > một phiên bản định mức, lượng nguyên liệu cần dùng khác nhau.*
-  >
-  > *Nguồn: tệp XUẤT NHẬP TỒN NL, BTP › 3. BDM BTP (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **7.9 Khi đổi bao bì của sản phẩm đang bán, lúc nào khai mã hàng hóa mới, lúc nào chỉ lên phiên bản định mức?**
-  > *Chưa rõ. Biểu mẫu ghi cả hai cách (khai mã hàng hóa mới hoặc lập định mức vật tư bao bì phiên bản mới) nhưng chưa ghi ranh
-  > giới. Nhờ anh chị cho một hai ví dụ gần đây.*
-
-  Anh chị trả lời: ………………………………
-
-- **7.10 Mã có đuôi như `HH0223.1` nghĩa là gì?**
-  > *Team DX đang hiểu: Với nhãn, đuôi `.1`, `.2` dùng khi một mã hàng hóa có nhiều nhãn (ví dụ `NHD0013.1`). Với mã hàng hóa thì
-  > chưa rõ.*
-  >
-  > *Nguồn: sổ Quản lý nhãn mác › QUY TẮC ĐẶT MÃ (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **7.11 Ai lập, ai duyệt từng loại định mức?**
-  > *Team DX đang hiểu: Định mức bán thành phẩm: Điều phối NL/BTP lập và chịu trách nhiệm, QLSX ký duyệt. Định mức vật tư bao bì:
-  > Điều phối VTBB lập. Định mức thành phẩm: QLDL lập. QLSX duyệt cả ba.*
-  >
-  > *Nguồn: khảo sát tháng 10.*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **7.12 Định mức thuế: ai lập, lập khi nào, sản phẩm nào cũng có không?**
-  > *Team DX đang hiểu: Điều phối NL/BTP, Điều phối VTBB và QLDL lập; QLSX và kế toán trưởng ký; làm trước khi đưa vào sản xuất;
-  > mỗi công ty nội bộ một bộ. Chỉ làm khi công ty nội bộ đứng ra cấu thành hoặc chuẩn bị một phần; nơi gia công tự cấu thành thì
-  > không làm.*
+- **7.6 Định mức thuế: sản phẩm nào cũng phải có không?**
+  > *Team DX đang hiểu: Chỉ làm khi công ty nội bộ đứng ra cấu thành hoặc chuẩn bị một phần; nơi gia công tự cấu thành thì không
+  > làm. Mỗi công ty nội bộ một bộ.*
   >
   > *Nguồn: tệp QUY TRÌNH SẢN XUẤT › 7. QT BĐM thuế (biểu mẫu).*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **7.13 Hao hụt ghi trên định mức hay tính riêng?**
-  > *Team DX đang hiểu: Tính riêng theo từng nơi gia công, tỷ lệ theo loại hàng (ruột, chai / túi / can, nhãn, thùng), không ghi
-  > trên dòng định mức. Đa số đang ghi theo thực tế.*
+- **7.7 Thông tin nào về sản phẩm thuộc diện bảo mật? Kinh doanh, Kế toán, Thu mua được xem những gì?**
+  > *Team DX đang hiểu: Bảo mật: bảng quy đổi dòng công thức giữa Kinh doanh và nơi gia công (sheet có ghi rõ là bảo mật), và tên
+  > thật của phụ gia mã `NA`. Kinh doanh xem kết quả khảo sát giá, dòng công thức phía Kinh doanh, dữ liệu vật tư bao bì. Kế toán
+  > nhận mã mới đã duyệt, giá vốn thực tế, bộ định mức thuế. Lượng nguyên liệu trong định mức và giá có bảo mật không, Thu mua
+  > được xem gì, phần dữ liệu nào không được đưa ra ngoài phòng thì chưa rõ.*
   >
-  > *Nguồn: tệp 1. ĐẦU VÀO GIÁ VỐN › Data NCC GC (biểu mẫu).*
+  > *Nguồn: tệp XUẤT NHẬP TỒN NL, BTP › 1.1 DS và dòng công thức BTP; tệp QUY TRÌNH SẢN XUẤT › 9. QT QL VTBB (biểu mẫu); khảo sát
+  > tháng 10.*
 
   Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
 
-- **7.14 Sai số hàm lượng khi test mẫu tính thế nào, bao nhiêu thì đạt?**
-  > *Team DX đang hiểu: So hàm lượng test với hàm lượng trên giấy đăng ký. Khung cho phép theo quy định Nhà nước, từ ±15% với hàm
-  > lượng thấp (đến 2,5%) đến ±2,5% với hàm lượng trên 50%. Nội bộ chặt hơn: hàm lượng yêu cầu sản xuất chỉ được lệch tối đa 50%
-  > của ngưỡng đó.*
-  >
-  > *Nguồn: tệp XUẤT NHẬP TỒN NL, BTP › QUY TẮC, 2.1 Theo dõi test mẫu (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **7.15 Thuốc dạng lỏng thì định mức tính theo lít hay theo kg? Tỷ trọng do ai cung cấp?**
-  > *Chưa rõ. Team DX mới biết định mức ghi cho 1.000 kg hoặc 1.000 lít, có dùng tỷ trọng sau phối để đổi; thuốc bảo vệ thực vật
-  > tính theo hàm lượng, phân bón tính theo tỷ trọng.*
-
-  Anh chị trả lời: ………………………………
-
-- **7.16 Phân bón và thuốc bảo vệ thực vật có dùng chung một mẫu định mức bán thành phẩm không?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **7.17 Thông tin nào về sản phẩm thuộc diện bảo mật?**
-  > *Team DX đang hiểu: Bảng quy đổi dòng công thức giữa Kinh doanh và nơi gia công (sheet có ghi rõ là bảo mật), và tên thật của
-  > phụ gia mã `NA`. Lượng nguyên liệu trong định mức và giá có bảo mật không thì chưa rõ.*
-  >
-  > *Nguồn: tệp XUẤT NHẬP TỒN NL, BTP › 1.1 DS và dòng công thức BTP (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **7.18 Kinh doanh, Kế toán, Thu mua được xem những gì về sản phẩm?**
-  > *Team DX đang hiểu: Kinh doanh xem kết quả khảo sát giá, dòng công thức phía Kinh doanh, dữ liệu vật tư bao bì. Kế toán nhận
-  > mã mới đã duyệt, giá vốn thực tế, bộ định mức thuế. Thu mua thì chưa rõ.*
-  >
-  > *Nguồn: khảo sát tháng 10; tệp QUY TRÌNH SẢN XUẤT › 9. QT QL VTBB (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **7.19 Ai được sửa thông tin của một mã sau khi mã đã được tạo?**
+- **7.8 Ai được sửa thông tin của một mã sau khi mã đã được tạo?**
   > *Chưa rõ. Team DX mới biết Trưởng phòng là chủ mọi Drive và cấp quyền cho từng người.*
 
   Anh chị trả lời: ………………………………
 
-- **7.20 Các chữ ký trên phiếu định mức: khi lên phần mềm anh chị muốn duyệt trên phần mềm, hay vẫn in ra ký?**
-  > *Chưa rõ. Hiện phiếu có các ô ký: kế toán trưởng, duyệt bao bì, duyệt pháp lý, duyệt giá.*
-
-  Anh chị trả lời: ………………………………
-
-- **7.21 Nơi gia công đang nhận định mức bằng cách nào?**
+- **7.9 Nơi gia công đang nhận định mức bằng cách nào?**
   > *Chưa rõ. Team DX mới biết đơn đặt hàng và mockup gửi nơi gia công qua Zalo.*
 
   Anh chị trả lời: ………………………………
 
-- **7.22 Bảng đồng bộ mã với nơi gia công do ai cập nhật, cập nhật khi nào?**
-  > *Team DX đang hiểu: QLDL nhập và giữ. Với nơi gia công mới, phải thống nhất cách đồng bộ mã trước đơn hàng đầu tiên. Khảo sát
-  > ghi mã bao bì hai bên chưa đồng bộ nên đang làm tiếp việc này, kèm hình ảnh, video, thông số cho từng bao bì.*
-  >
-  > *Nguồn: khảo sát tháng 10; tệp CHECKLIST NCC GC MỚI (biểu mẫu).*
+## 8. Điều đã ghi nhận từ khảo sát tháng 10
 
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
+Các điều dưới đây phòng Sản xuất đã trả lời trong khảo sát tháng 10. Team DX ghi lại để anh chị kiểm một lần; dòng nào không còn
+đúng thì sửa vào cột cuối, dòng đúng thì để trống.
 
-- **7.23 Cọc nhãn đang áp dụng với những nơi gia công nào? Tiền cọc tính theo từng mã nhãn hay theo hợp đồng?**
-  > *Team DX đang hiểu: Sổ ghi ba nơi gia công có chính sách cọc nhãn, quy trình ghi thêm một nơi nữa; nhờ anh chị cho danh sách
-  > đang áp dụng. Sổ cọc theo dõi theo mã hàng hóa + mã nhãn; hợp đồng hoặc phụ lục cọc do QLDL làm.*
-  >
-  > *Nguồn: tệp XUẤT NHẬP TỒN - VTBB › CỌC NHÃN VTBB (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **7.24 Nhóm mã `BTPM` có kế hoạch thay đổi trong năm 2027 không?**
-  > *Chưa rõ. Sổ có ghi dự kiến bỏ năm 2027.*
-
-  Anh chị trả lời: ………………………………
-
-- **7.25 Phí phạt, Chiết khấu, BTPNL trong sổ khai báo có phải loại mã dùng thường xuyên không?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **7.26 Phòng Thu mua đã nhập định mức bao bì trên ERP. Phòng Sản xuất dùng chung bản đó được không, hay cần duyệt lại?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-## 8. Khó khăn khi làm bằng sheet
-
-- **8.1 Khi quản lý mã hàng và định mức trên sheet, việc nào tốn thời gian nhất?**
-  > *Team DX đang hiểu: Nhập tay lặp lại số liệu đơn hàng, tồn kho, giá, công nợ qua nhiều tệp, vì đầu ra của bộ phận này là đầu
-  > vào của bộ phận khác.*
-  >
-  > *Nguồn: khảo sát tháng 10.*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **8.2 Có hay gặp trường hợp cùng một thông tin nhưng hai nơi ghi khác nhau không?**
-  > *Team DX đang hiểu: Có. Hay lệch nhất giữa nơi gia công và Sản xuất (không dùng chung một bộ dữ liệu), và giữa Sản xuất với Kế
-  > toán. Mã bao bì của công ty và của nơi gia công chưa đồng bộ nên dễ lấy nhầm bao bì khi đóng hàng.*
-  >
-  > *Nguồn: khảo sát tháng 10.*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **8.3 Có hay khai trùng mã, hoặc không tìm ra mã đã có không?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **8.4 Khi một người sửa sheet, người khác có biết ai sửa, sửa lúc nào không?**
-  > *Team DX đang hiểu: Quy định là mỗi bộ phận tự ghi lịch sử sửa đổi vào sheet mình quản. Vì bên này sửa có thể làm hỏng dữ liệu
-  > bên kia mà họ không biết, nên mỗi bộ phận phải nhập tay lại ở tệp của mình.*
-  >
-  > *Nguồn: khảo sát tháng 10; tệp QUY TRÌNH SẢN XUẤT › 2. QT khai báo SX (biểu mẫu).*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **8.5 Sheet có hay bị chậm, lỗi công thức hoặc mất dữ liệu không?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **8.6 Việc cho ai xem, ai sửa trên sheet hiện có đủ dùng không?**
-  > *Chưa rõ. Team DX mới biết Trưởng phòng là chủ mọi Drive và cấp quyền cho từng người.*
-
-  Anh chị trả lời: ………………………………
-
-- **8.7 Thông tin nào hay phải hỏi lại phòng khác vì trên sheet không có hoặc chưa tin được?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **8.8 Người mới vào mất bao lâu để dùng được bộ sheet này?**
-  > *Chưa rõ. Khảo sát có ghi vướng mắc lớn nhất của phòng là thiếu người làm thay.*
-
-  Anh chị trả lời: ………………………………
-
-- **8.9 Nếu được đổi một điều trong cách làm hiện tại, anh chị muốn đổi điều gì trước?**
-  > *Team DX đang hiểu: Đồng bộ dữ liệu giữa các bộ phận bằng phần mềm thay cho Drive.*
-  >
-  > *Nguồn: khảo sát tháng 10.*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **8.10 Anh chị đã có ý tưởng giải quyết nào chưa, kể cả ý chưa làm được?**
-  > *Team DX đang hiểu: Đang đồng bộ mã với nơi gia công, gắn hình ảnh, video, thông số kỹ thuật cho từng bao bì để khỏi lấy nhầm.
-  > Ý tưởng khác thì chưa rõ.*
-  >
-  > *Nguồn: khảo sát tháng 10.*
-
-  Anh chị xác nhận (đúng / chưa đúng) và viết rõ thêm: ………………………………
-
-- **8.11 Điều gì ở cách làm bằng sheet anh chị muốn giữ lại khi lên phần mềm?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-## 9. Chuẩn bị khi lên phần mềm
-
-- **9.1 Khi lên phần mềm, dữ liệu thật anh chị muốn tự nhập, hay cấp tệp để team DX nạp?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **9.2 Phần dữ liệu nào không được đưa ra ngoài phòng?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **9.3 Nên bắt đầu với nhóm sản phẩm nào trước (một thương hiệu, một nơi gia công)?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **9.4 Sheet Bang chi tiet dinh muc của sổ nhãn mác hiện còn được cập nhật không?**
-  > *Chưa rõ. Nhờ anh chị trả lời.*
-
-  Anh chị trả lời: ………………………………
-
-- **9.5 Nhờ gửi mẫu in phiếu định mức đang dùng (bản trống).**
-  > *Chưa rõ. Team DX mới có mẫu 9. Phiếu BDM VTBB TP; nhờ gửi thêm mẫu phiếu định mức bán thành phẩm và thành phẩm nếu có.*
-
-  Anh chị trả lời: ………………………………
+| # | Điều đã ghi nhận | Nếu không còn đúng, nhờ sửa lại |
+|---|---|---|
+| 1 | Nhà cung cấp chỉ bán nguyên liệu, bán thành phẩm, bao bì. Nơi gia công là nhà máy phối và đóng gói. | |
+| 2 | Định mức bán thành phẩm do Điều phối NL/BTP lập (lấy công thức từ Drive của Lab) và chịu trách nhiệm, QLSX ký duyệt. Định mức vật tư bao bì do Điều phối VTBB lập. Định mức thành phẩm do QLDL lập trên cơ sở hai bảng kia. | |
+| 3 | Mã mới: QLSX duyệt mã do các nhóm của phòng khai; người khai báo tự chịu trách nhiệm cuối về trùng mã và sai quy tắc; mã phải có trên Misa rồi mới dùng. | |
+| 4 | Giá vốn tính ở ba lúc: khi khảo sát hoặc khi giá thay đổi (gửi Kinh doanh); khi có đơn (giá đổi thì báo lại Kinh doanh); khi hàng sản xuất xong về kho (giá thực tế, gửi Kế toán trong ngày). | |
+| 5 | Chuyên viên Giá vốn tính giá vốn và chịu trách nhiệm về kết quả; QLDL cung cấp số liệu; QLSX duyệt. | |
+| 6 | Chuyên viên Giá vốn giữ sổ giá vốn. Kinh doanh xem kết quả khảo sát giá trên Drive Dự trù kinh doanh. | |
+| 7 | Trưởng phòng là chủ mọi Drive làm việc và cấp quyền cho từng người. | |
