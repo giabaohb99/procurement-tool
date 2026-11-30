@@ -30,7 +30,7 @@ def cancel_pr(db: Session, pid: int, reason: str, user_id: int) -> PurchaseReque
 #  bao-CR-554 — trả về được từ Chờ duyệt, và từ Đã duyệt / Đã điều phối khi chưa dòng nào lên ĐMH
 #  (đại ca chốt 02/10/2026). Trước đây quản lý trả về phiếu đã có ĐMH vẫn lọt: dòng bị kéo về
 #  `no_po` trong khi đơn vẫn còn.
-#  duoc-CR-803: thêm nhánh thứ ba — phiếu Đang mua hàng mà các ĐMH chưa nhận hàng / chưa có chứng từ tiền thì
+#  duoc-CR-803: thêm nhánh thứ ba — phiếu Đang xử lý / Đang mua hàng mà các ĐMH chưa nhận hàng / chưa có chứng từ tiền thì
 #  trả về được, nhưng CHỈ để sửa Công ty nhận hóa đơn (`invoice_company_return_service`).
 def can_return_requester(db: Session, pr: PurchaseRequest) -> bool:
     if pr.status == "submitted":
@@ -44,7 +44,7 @@ def return_pr(db: Session, pid: int, reason: str, user_id: int) -> PurchaseReque
     """Trả phiếu về "Bị trả lại" (rejected) — người tạo SỬA & GỬI DUYỆT LẠI được (đồng bộ YCKS).
     Xóa nhân sự phụ trách + reset trạng thái mọi dòng về `no_po` (CR-074).
 
-    duoc-CR-803: phiếu Đang mua hàng → trả về kiểu sửa công ty (giữ ĐMH, giữ dòng). Phiếu đang chờ duyệt
+    duoc-CR-803: phiếu Đang xử lý / Đang mua hàng → trả về kiểu sửa công ty (giữ ĐMH, giữ dòng). Phiếu đang chờ duyệt
     lại của đợt sửa công ty mà bị trả tiếp thì cũng GIỮ kiểu đó — kéo dòng về `no_po` lúc này là mất dấu
     các ĐMH đang sống."""
     pr = get_pr(db, pid)

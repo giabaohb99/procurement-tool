@@ -99,8 +99,12 @@ def _item(db, it, pay_by_del: dict, inv_by_code: dict | None = None,
     return {**_item_identity(it, inv_by_code, pr_expected),
             **_item_quantities(it, qty_order),
             **_item_status(it),
-            # Giao thiếu: tổng SL đã nhận < SL đặt (dùng cho badge cảnh báo ở FE)
-            "is_short_delivery": bool(qty_order > 0 and float(it.qty_received or 0) + 0.001 < qty_order),
+            # Giao thiếu: ĐÃ nhận một phần (0 < SL nhận < SL đặt) — badge cảnh báo ở FE. Chưa nhận gì thì không
+            # phải giao thiếu (duoc-CR-803 lượt 4): trước đây mọi dòng mới đều mang badge này.
+            "is_short_delivery": bool(0 < float(it.qty_received or 0) and float(it.qty_received or 0) + 0.001 < qty_order),
+            # Đang giao: đã nhập Ngày nhận ở một lần giao nhưng chưa có SL nhận (badge ở FE, thay chỗ Giao thiếu).
+            "is_delivering": bool(float(it.qty_received or 0) <= 0
+                                  and any((d.received_date or "").strip() for d in dels)),
             # Tiền theo DÒNG: đặt hàng (SL đặt) · tiền hàng đã nhận (có công nợ) · đã trả · còn lại
             "order_total": round(qty_order * float(it.price or 0) * (1 + float(it.vat or 0) / 100), 2),
             "goods_total": round(sum(x["goods_total"] for x in del_out), 2),

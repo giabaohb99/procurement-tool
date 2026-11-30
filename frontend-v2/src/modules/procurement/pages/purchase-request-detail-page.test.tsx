@@ -509,6 +509,13 @@ describe('PurchaseRequestDetailPage — trả về chỉ sửa công ty nhận h
     expect(within(dialog).getByRole('button', { name: 'Xác nhận' })).toBeInTheDocument()
   })
 
+  it('returning a processing request shows the same company-only warning', async () => {
+    build(buildRequest({ status: 'processing', can_return: true }))
+    await userEvent.click(screen.getByRole('button', { name: 'Trả về' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/chỉ để người lập sửa Công ty nhận hóa đơn/)).toBeInTheDocument()
+  })
+
   it('returning a submitted request shows the plain dialog without the warning', async () => {
     build(buildRequest({ status: 'submitted', can_return: true }))
     await userEvent.click(screen.getByRole('button', { name: 'Trả về' }))

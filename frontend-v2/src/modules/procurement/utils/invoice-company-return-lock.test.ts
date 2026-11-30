@@ -4,6 +4,7 @@ import { ACTIONS, type PermissionAction } from '@/core/authorization/permission-
 import {
   buildPrReturnLockNotice,
   isInvoiceCompanyOnly,
+  isInvoiceCompanyReturnStatus,
   isMisaEditableWhilePrReturned,
   isOrderLockedByPrReturn,
   isPoActionOpenWhilePrReturned,
@@ -11,7 +12,7 @@ import {
 } from './invoice-company-return-lock'
 
 /**
- * duoc-CR-803 — YCMH Đang mua hàng trả về chỉ để sửa Công ty nhận hóa đơn. Bốn luật nhỏ này quyết
+ * duoc-CR-803 — YCMH Đang xử lý / Đang mua hàng trả về chỉ để sửa Công ty nhận hóa đơn. Bốn luật nhỏ này quyết
  * định cả hai màn (YCMH chỉ mở ô công ty, ĐMH chỉ còn xem + in), sai một chữ là người dùng bấm
  * vào một loạt nút ăn lỗi 400 của backend.
  */
@@ -26,6 +27,19 @@ describe('isInvoiceCompanyOnly', () => {
     expect(isInvoiceCompanyOnly({})).toBe(false)
     expect(isInvoiceCompanyOnly(null)).toBe(false)
     expect(isInvoiceCompanyOnly(undefined)).toBe(false)
+  })
+})
+
+describe('isInvoiceCompanyReturnStatus', () => {
+  it('covers processing and purchasing, the two stages that already have purchase orders', () => {
+    expect(isInvoiceCompanyReturnStatus('processing')).toBe(true)
+    expect(isInvoiceCompanyReturnStatus('purchasing')).toBe(true)
+  })
+
+  it('leaves every other stage to the plain return', () => {
+    for (const status of ['submitted', 'approved', 'dispatched', 'purchased', 'completed', '', null, undefined]) {
+      expect(isInvoiceCompanyReturnStatus(status)).toBe(false)
+    }
   })
 })
 

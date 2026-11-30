@@ -139,6 +139,72 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-803-luot-4 | Chỉ nhập Ngày nhận mà chưa nhập số lượng thì dòng đơn mua hàng chỉ chuyển sang Đang giao
+- status: xong
+- date: 2026-11-30
+- pic: NSU231
+- tag: Được
+
+**Bối cảnh:** anh Được chốt sau ca kiểm thử trên dev: ở lần giao, nếu chỉ nhập ngày mà chưa nhập số lượng nhận thì dòng chỉ cập nhật trạng thái Đang giao. Khi soát còn phát hiện huy hiệu **Giao thiếu** đang hiện trên mọi dòng chưa nhận gì, vì máy chủ so số đã nhận (0) với số đặt.
+
+**Đã làm**
+- Lần giao có Ngày nhận mà số lượng nhận bằng 0 thì dòng đơn mua hàng tính là Đang giao thay vì Chưa giao. Trạng thái đơn, tiến độ dòng, phiếu nhập kho, tồn kho, công nợ không đổi, và yêu cầu mua hàng vẫn trả về sửa Công ty nhận hóa đơn được.
+- Huy hiệu Giao thiếu chỉ hiện khi đã nhận một phần; ca chỉ có ngày hiện huy hiệu **Đang giao** ở cả giao diện cũ lẫn giao diện mới (bảng dòng, thẻ dòng trên điện thoại, hộp chi tiết dòng).
+- Cập nhật tài liệu chức năng đơn mua hàng và tài liệu API.
+
+**Kiểm:** 3 bài kiểm backend mới (chỉ có ngày, không có lần giao, nhận một phần) cùng 177 bài kiểm đơn mua hàng liên quan xanh; bài chụp kết quả serializer thêm khóa mới kèm mã CR; ruff 0 lỗi. Giao diện mới: 58 bài kiểm thẻ dòng, bảng dòng, màn chi tiết đơn xanh, eslint 0 lỗi, typecheck chỉ còn lỗi ở một tệp chưa commit của người khác.
+
+**Kết quả:** đã lên dev ngày 30/11/2026 (commit c09cb593), chưa lên prod.
+
+**Còn lại:** người kiểm thử chạy lại các ca trên dev.
+
+Mã nguồn: `purchase_order/delivery_service.py` (`_fill_item_totals`), `purchase_order/serializer.py` (`is_delivering`), `frontend-v2/.../purchase-order-item-card.tsx`, `purchase-order-items-table.tsx`, `frontend/src/pages/PurchaseOrderDetail.tsx`
+Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
+
+## duoc-CR-803-luot-3 | Gỡ nhận hàng hoặc hủy dòng đã nhận thì tiến độ dòng và trạng thái đơn mua hàng lùi lại
+- status: xong
+- date: 2026-11-30
+- pic: NSU231
+- tag: Được
+
+**Bối cảnh:** khi soát trên dev, người kiểm thử nhập nhận hàng cho một dòng của đơn mua hàng rồi xóa lần giao đó, sau đó hủy dòng. Dòng vẫn kẹt ở **Đã nhận hàng**, đơn vẫn ở **Đã nhận một phần**, và nút **Trả về** của yêu cầu mua hàng (trả về sửa Công ty nhận hóa đơn) biến mất vì luật chặn đọc thấy dòng đã nhận hàng.
+
+**Đã làm**
+- Tiến độ dòng đơn mua hàng vẫn chỉ tự tiến, nhưng thêm một ngoại lệ: dòng đã từ mốc Đã nhận hàng trở lên mà số lượng nhận về 0 thì lùi về bước cao nhất còn đủ điều kiện, thường là Đã đặt hàng. Không mở lùi rộng hơn vì đo trên dev có 18 dòng cũ thiếu ô sẽ bị kéo lùi ngầm.
+- Trạng thái nhận hàng của đơn không còn cộng dòng Hủy đơn; bấm Hủy đơn một dòng thì đơn tính lại ngay.
+- Cập nhật tài liệu chức năng đơn mua hàng.
+
+**Kiểm:** 5 bài kiểm mới tái hiện đúng các ca của người kiểm thử (nhận một phần, xóa lần giao, hủy dòng đã nhận, dòng hủy không giữ đơn đã nhận đủ, dòng cũ thiếu ngày chứng từ không bị lùi) cùng 398 bài kiểm thu mua, công nợ, tiến độ liên quan xanh, gồm bài chụp số câu truy vấn của tiền đơn mua hàng; ruff 0 lỗi.
+
+**Kết quả:** đã lên dev ngày 30/11/2026 (commit c09cb593), chưa lên prod.
+
+**Còn lại:** người kiểm thử chạy lại các ca trên dev.
+
+Mã nguồn: `purchase_order/progress_service.py` (`_should_roll_back_receipt`), `purchase_order/delivery_service.py` (`refresh_po_receipt_status`)
+Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
+
+## duoc-CR-803-luot-2 | Trả về sửa Công ty nhận hóa đơn mở thêm cho yêu cầu mua hàng Đang xử lý
+- status: xong
+- date: 2026-11-30
+- pic: NSU231
+- tag: Được
+
+**Bối cảnh:** sau khi tính năng trả về chỉ để sửa Công ty nhận hóa đơn lên dev, anh Được yêu cầu phiếu **Đang xử lý** (đã có đơn mua hàng nhưng chưa đơn nào nhập Mã đơn MISA) cũng được trả về theo cách đó. Trước đây phiếu ở mốc này không trả về được theo cả hai đường: trả về thường bị chặn vì đã có dòng lên đơn mua hàng, còn trả về sửa công ty chỉ nhận phiếu Đang mua hàng.
+
+**Đã làm**
+- Máy chủ nhận phiếu Đang xử lý cho kiểu trả về sửa công ty, cùng điều kiện như phiếu Đang mua hàng: đơn mua hàng liên quan chưa có dòng nhận hàng, chưa có yêu cầu thanh toán, chưa phát sinh công nợ. Duyệt lại thì phiếu tự về đúng mốc cũ theo Mã đơn MISA của các đơn.
+- Hộp nhập lý do trả về ở cả hai giao diện hiện cùng câu nhắc cho cả hai mốc; câu nhắc đổi thành **Phiếu đã có đơn mua hàng** cho khớp.
+- Cập nhật bài hướng dẫn sử dụng (bốn bài, script seed cũ nay tự nâng chữ của bài đã seed bản 28/11 nên chạy lại trên dev là đủ), cẩm nang quy trình thu mua, tài liệu chức năng yêu cầu mua hàng, đơn mua hàng và tài liệu API.
+
+**Kiểm:** 30 bài kiểm backend của CR xanh (thêm ba bài cho mốc Đang xử lý: trả về được, có dòng nhận hàng thì chặn, duyệt lại về đúng Đang xử lý) cùng 163 bài kiểm trả về / điều phối liên quan; ruff 0 lỗi. Giao diện mới: 41 bài kiểm của màn yêu cầu mua hàng và tệp khóa trả về xanh, eslint 0 lỗi, typecheck chỉ còn lỗi ở một tệp chưa commit của người khác. Script seed hướng dẫn chạy trên local đổi đúng 4 bài, chạy lại lần hai không đổi gì, và chữ sau khi nâng trùng khít bản chèn mới.
+
+**Kết quả:** đã lên dev ngày 30/11/2026 cùng lượt 3 và 4; chạy lại script seed hướng dẫn trên dev đổi đúng 4 bài (chạy lần hai không đổi gì), kho tìm kiếm trợ giúp đủ 204/204 bài, phát hành phiên bản 16 của skill cẩm nang thu mua. Chưa lên prod.
+
+Deploy: dev 30/11/2026, commit c09cb593
+
+Mã nguồn: `purchase_request/invoice_company_return_service.py` (`INVOICE_COMPANY_RETURN_STATUSES`), `frontend-v2/.../invoice-company-return-lock.ts` (`isInvoiceCompanyReturnStatus`), `frontend/src/pages/PurchaseRequestDetail.tsx`, `backend/scripts/seed_help_tra_ve_sua_cong_ty_cr803.py` (`UPGRADE_PROCESS` / `UPGRADE_APPROVE` / `UPGRADE_PO`)
+Tham chiếu: bài kiểm `test/backend/test_tra_ve_sua_cong_ty_hoa_don_cr803.py`
+
 ## duoc-CR-803 | Trả yêu cầu mua hàng Đang mua hàng về để chỉ sửa Công ty nhận hóa đơn
 - status: xong
 - date: 2026-11-28

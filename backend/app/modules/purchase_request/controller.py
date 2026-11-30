@@ -318,9 +318,9 @@ def cancel_pr(pid: int, data: ReasonIn, background_tasks: BackgroundTasks, db: S
 def return_pr(pid: int, data: ReasonIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db), user=Depends(require("purchase_request", "read"))):
     """Trả YCMH về người yêu cầu để sửa.
 
-    Chỉ khi phiếu chờ duyệt, hoặc đã duyệt mà chưa dòng nào lên đơn mua. duoc-CR-803: phiếu Đang mua hàng mà các
-    ĐMH chưa nhận hàng / chưa có chứng từ tiền thì trả về CHỈ để sửa Công ty nhận hóa đơn, các ĐMH bị khóa tới khi
-    duyệt lại. Quyền: quản lý (Hủy) hoặc người duyệt trong phạm vi."""
+    Chỉ khi phiếu chờ duyệt, hoặc đã duyệt mà chưa dòng nào lên đơn mua. duoc-CR-803: phiếu Đang xử lý / Đang
+    mua hàng mà các ĐMH chưa nhận hàng / chưa có chứng từ tiền thì trả về CHỈ để sửa Công ty nhận hóa đơn, các ĐMH
+    bị khóa tới khi duyệt lại. Quyền: quản lý (Hủy) hoặc người duyệt trong phạm vi."""
     pr = service.get_pr(db, pid)
     if not _can_return_requester(db, user, pr):   # bao-CR-554: cùng cờ với nút trên giao diện
         if pr.status in service.INVOICE_COMPANY_RETURN_STATUSES:

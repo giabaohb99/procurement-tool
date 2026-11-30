@@ -13,7 +13,7 @@ from app.modules.payable import service as pay_service
 
 from .model import PODelivery, POItem, PurchaseOrder
 from .base_service import (DELIV_DEFECT, DELIV_PENDING, DELIV_RECEIVED, DELIV_SHORT, LINE_FULL, LINE_NOT_DELIVERED,
-                           LINE_PARTIAL, _days, _pdate, _supplier_map, deliveries_of, items_of, rate_of)
+                           LINE_PARTIAL, PROG_CANCELLED, _days, _pdate, _supplier_map, deliveries_of, items_of, rate_of)
 
 
 def _save_deliveries(db: Session, po: PurchaseOrder, item: POItem, delivs, user_id: int,
@@ -164,8 +164,12 @@ def _recompute_delivery(db: Session, po: PurchaseOrder, it: POItem, d: PODeliver
     return recv
 
 
-def _fill_item_totals(it: POItem, recv_sum: float, qty_order: float, vat: float, rate: float) -> None:
-    """Số đã nhận / còn lại, thành tiền (nguyên tệ + quy đổi) và trạng thái giao của một dòng."""
+def _fill_item_totals(it: POItem, recv_sum: float, qty_order: float, vat: float, rate: float,
+                      has_received_date: bool = False) -> None:
+    """Số đã nhận / còn lại, thành tiền (nguyên tệ + quy đổi) và trạng thái giao của một dòng.
+
+    `has_received_date`: có lần giao đã nhập Ngày nhận. Chưa có SL nhận mà đã có ngày thì dòng là Đang giao, không
+    phải Chưa giao (duoc-CR-803 lượt 4, anh Được chốt 30/11/2026); đơn và tiến độ dòng KHÔNG đổi vì chưa có hàng."""
     it.qty_received = round(recv_sum, 3)
     it.qty_remaining = round(qty_order - recv_sum, 3)
     # Thành tiền đơn hàng = SL THỰC NHẬN × đơn giá × (1+VAT) (đã chốt) — NGUYÊN TỆ
@@ -174,7 +178,7 @@ def _fill_item_totals(it: POItem, recv_sum: float, qty_order: float, vat: float,
     # Mã B-06, xem PO_ITEM_LINE_STATUS. Là HÀM của hai con số nên `LINE_FULL` không phải
     # trạng thái kết: tăng SL đặt của một dòng đã đủ là nó tự lùi về `LINE_PARTIAL`.
     if recv_sum <= 0:
-        it.line_status = LINE_NOT_DELIVERED
+        it.line_status = LINE_PARTIAL if has_received_date else LINE_NOT_DELIVERED
     elif recv_sum + 0.001 < qty_order:
         it.line_status = LINE_PARTIAL
     else:
@@ -192,14 +196,17 @@ def _recompute_item(db: Session, po: PurchaseOrder, it: POItem, ctx: _EffectsCon
     base_price = float(it.price or 0) * rate
 
     recv_sum = 0.0
+    has_received_date = False
     for d in deliveries_of(db, it.id):
         recv_sum += _recompute_delivery(db, po, it, d, base_price, vat, ctx)
-    _fill_item_totals(it, recv_sum, qty_order, vat, rate)
+        has_received_date = has_received_date or bool((d.received_date or "").strip())
+    _fill_item_totals(it, recv_sum, qty_order, vat, rate, has_received_date)
     return qty_order, recv_sum
 
 
 def _set_po_status_by_receipt(po: PurchaseOrder, total_order: float, total_received: float) -> None:
-    """Trạng thái PO theo tiến độ nhận (không hạ cấp khi chưa duyệt)."""
+    """Trạng thái PO theo tiến độ nhận (không hạ cấp khi chưa duyệt). Hai tổng KHÔNG tính dòng Hủy đơn (duoc-CR-803
+    lượt 3): dòng hủy dù đã nhận một phần không được giữ đơn ở Đã nhận một phần mãi."""
     if po.status in ("approved", "partial", "received") and total_order > 0:
         if total_received <= 0:
             po.status = "approved"
@@ -207,6 +214,14 @@ def _set_po_status_by_receipt(po: PurchaseOrder, total_order: float, total_recei
             po.status = "partial"
         else:
             po.status = "received"
+
+
+def refresh_po_receipt_status(db: Session, po: PurchaseOrder) -> None:
+    """Chỉ tính lại trạng thái nhận hàng của đơn từ số đã lưu trên dòng (không đụng kho / công nợ) — dùng khi đổi
+    tiến độ dòng bằng nút (Hủy đơn) mà không lưu cả đơn. Caller commit."""
+    live = [it for it in items_of(db, po.id) if it.progress_status != PROG_CANCELLED]
+    _set_po_status_by_receipt(po, sum(float(it.qty_order or 0) for it in live),
+                              sum(float(it.qty_received or 0) for it in live))
 
 
 def recompute_effects(db: Session, po: PurchaseOrder, user_id: int):
@@ -226,9 +241,10 @@ def recompute_effects(db: Session, po: PurchaseOrder, user_id: int):
 
     total_order = total_received = 0.0
     for it in items_of(db, po.id):
-        qty_order, recv_sum = _recompute_item(db, po, it, ctx)
-        total_order += qty_order
-        total_received += recv_sum
+        qty_order, recv_sum = _recompute_item(db, po, it, ctx)   # dòng hủy vẫn tính lại kho / công nợ của nó
+        if it.progress_status != PROG_CANCELLED:
+            total_order += qty_order
+            total_received += recv_sum
 
     # CR-268 — nhận hàng sinh/cập nhật công nợ xong thì TỰ ĐỘNG đối trừ tiền treo
     # (phiếu THANH TOÁN TRƯỚC gắn đúng đơn này, đã chi). Phải chạy TRƯỚC

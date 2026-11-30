@@ -107,6 +107,8 @@ export interface PurchaseOrderItem {
   pause_reason?: string
   status_before_pause?: string
   is_short_delivery?: boolean
+  /** duoc-CR-803: đã nhập Ngày nhận ở một lần giao nhưng chưa có SL nhận. */
+  is_delivering?: boolean
   order_total?: number
   goods_total?: number
   paid_total?: number

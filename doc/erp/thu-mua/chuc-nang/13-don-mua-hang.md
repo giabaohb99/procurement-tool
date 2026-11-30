@@ -32,7 +32,7 @@ Bảng DB: `tab_purchase_order` (header), `tab_po_item` (dòng hàng), `tab_po_d
 
 Luồng trạng thái chính: `draft` → `submitted` → `approved` → `partial` → `received` → `completed`. Ngoài ra từ `partial` cũng có thể chuyển thẳng sang `completed` (nút Hoàn thành khi muốn chốt đơn dù chưa nhận đủ).
 
-Trạng thái `partial` và `received` được cập nhật tự động sau mỗi lần lưu khi đơn đang ở `approved/partial/received`. Đơn ở `completed` hoặc `cancelled` không cho phép sửa; dùng "Nhân bản" để tạo đơn Nháp mới.
+Trạng thái `partial` và `received` được cập nhật tự động sau mỗi lần lưu khi đơn đang ở `approved/partial/received` (lùi được về `approved` khi gỡ hết SL nhận). Tổng SL đặt / SL nhận dùng để tính **không cộng dòng Hủy đơn**, và bấm Hủy đơn một dòng cũng tính lại ngay (duoc-CR-803 lượt 3, 30/11/2026): trước đó dòng đã nhận một phần rồi bị hủy giữ đơn ở `partial` mãi. Đơn ở `completed` hoặc `cancelled` không cho phép sửa; dùng "Nhân bản" để tạo đơn Nháp mới.
 
 Nút "Mở lại" (`reopen`) chuyển đơn từ `completed` về trạng thái theo tiến độ nhận thực tế: `received` (đã nhận đủ), `partial` (đã nhận một phần), hoặc `approved` (chưa nhận gì) — không hạ về `draft`. Endpoint: `POST /{id}/reopen`; chỉ áp dụng cho đơn `completed`, hiển thị nút trên trang chi tiết.
 
@@ -98,7 +98,7 @@ Mã: `purchase_order/reprice_service.py`; giao diện `frontend-v2/src/modules/p
 
 ### Đơn tạm khóa khi YCMH trả về sửa công ty (duoc-CR-803)
 
-YCMH nguồn (cùng `pr_code`) đang **Đang mua hàng** được trả về CHỈ để sửa Công ty nhận hóa đơn (luật trả về, điều kiện, duyệt lại: [12-yeu-cau-mua-hang.md](12-yeu-cau-mua-hang.md), mục *Trả về phiếu Đang mua hàng để sửa Công ty nhận hóa đơn*) thì **mọi ĐMH chưa hủy** của phiếu đó khóa ghi tới khi TBP duyệt lại. Cả hai giao diện; bài HDSD: mục *Đơn tạm khóa khi yêu cầu mua hàng được trả về sửa công ty* của bài *Đơn mua hàng (PO)*.
+YCMH nguồn (cùng `pr_code`) đang **Đang xử lý** hoặc **Đang mua hàng** được trả về CHỈ để sửa Công ty nhận hóa đơn (luật trả về, điều kiện, duyệt lại: [12-yeu-cau-mua-hang.md](12-yeu-cau-mua-hang.md), mục *Trả về phiếu đã có đơn mua hàng để sửa Công ty nhận hóa đơn*) thì **mọi ĐMH chưa hủy** của phiếu đó khóa ghi tới khi TBP duyệt lại. Cả hai giao diện; bài HDSD: mục *Đơn tạm khóa khi yêu cầu mua hàng được trả về sửa công ty* của bài *Đơn mua hàng (PO)*.
 
 - Chi tiết đơn trả thêm `locked_by_pr_return`; giao diện hiện khung báo đơn đang tạm khóa kèm mã YCMH và câu *Vẫn nhập lại được Mã đơn MISA nếu đã lập lại đơn trên MISA dưới công ty mới.*; còn lại chỉ xem và in.
 - **Ngoại lệ duy nhất: Mã đơn MISA** (`edit_service.update_misa_code_only`). Đổi pháp nhân thường kéo theo lập lại đơn trên MISA, nên màn Sửa ĐMH (cả hai giao diện) gửi Lưu khi đơn đang khóa thì máy chủ CHỈ ghi `misa_code`, mọi trường khác bỏ qua (không báo lỗi); vẫn áp `block_clear_misa_in_use` (không xóa trắng mã khi dòng đã tiến qua bước cần mã); nhật ký *Nhập lại Mã đơn MISA khi đơn đang khóa*. Đường AI / nhập liệu gọi thẳng `update_po` thì vẫn bị chặn 400, không lặng lẽ bỏ thay đổi.
@@ -112,9 +112,11 @@ Mã: `purchase_request/invoice_company_return_service.py` (`is_po_locked_by_pr_r
 
 | Giá trị | Ý nghĩa |
 |---------|---------|
-| `Chưa giao` | SL đã nhận = 0 |
-| `Đang giao` | SL đã nhận > 0 và < SL đặt |
+| `Chưa giao` | SL đã nhận = 0 và chưa lần giao nào nhập Ngày nhận |
+| `Đang giao` | SL đã nhận > 0 và < SL đặt; **hoặc** SL đã nhận = 0 nhưng đã có lần giao nhập Ngày nhận (duoc-CR-803 lượt 4, anh Được chốt 30/11/2026) |
 | `Đủ` | SL đã nhận >= SL đặt |
+
+Chỉ nhập Ngày nhận mà chưa nhập SL nhận thì **chỉ** dòng thành Đang giao: trạng thái đơn, tiến độ dòng, phiếu nhập kho, tồn kho, công nợ đều không đổi vì chưa có hàng. Huy hiệu cạnh cột Đã nhận ở cả hai giao diện đọc hai cờ của máy chủ: `is_short_delivery` (**Giao thiếu**, chỉ khi 0 < SL nhận < SL đặt; trước lượt 4 cờ này bật cả khi SL nhận = 0 nên mọi dòng chưa nhận đều mang chữ Giao thiếu) và `is_delivering` (**Đang giao**, đã có Ngày nhận, SL nhận = 0).
 
 ### Trạng thái lần giao (`PODelivery.status` — tự động)
 
@@ -624,7 +626,7 @@ Mỗi dòng = một sản phẩm/hàng hóa trong đơn. Bảng tóm tắt hiể
 - Bắt buộc: — (hệ thống/nghiệp vụ quản lý)
 - Nguồn dữ liệu / liên kết: Giá trị chuỗi theo máy trạng thái — xem mục H
 - Người sửa: Hệ thống (tự động); người dùng có quyền `purchase_order:write` chỉ đặt được "Tạm ngưng" / "Hủy đơn" / "Tiếp tục" qua endpoint riêng
-- Logic đặc biệt: Máy trạng thái tiến độ riêng của dòng hàng — **khác hoàn toàn với `status` của phiếu PO**. Sau mỗi lần lưu đơn (`PATCH`), backend gọi `apply_auto_progress` để tự động nâng dòng lên bước cao nhất thỏa điều kiện cộng dồn (forward-only, không hạ ngược). Trả về trong response `_item()` dưới key `progress_status`. Khi dòng bị tạm ngưng / hủy: `progress_status` trước đó được snapshot vào `status_before_pause` để phục hồi sau, lý do ghi vào `pause_reason`. Xem mục H để biết đầy đủ máy trạng thái, điều kiện từng bước, và cơ chế liên kết ngược về YCMH.
+- Logic đặc biệt: Máy trạng thái tiến độ riêng của dòng hàng — **khác hoàn toàn với `status` của phiếu PO**. Sau mỗi lần lưu đơn (`PATCH`), backend gọi `apply_auto_progress` để tự động nâng dòng lên bước cao nhất thỏa điều kiện cộng dồn (chỉ tiến; ngoại lệ duy nhất: dòng mất hết SL nhận thì lùi, xem mục H). Trả về trong response `_item()` dưới key `progress_status`. Khi dòng bị tạm ngưng / hủy: `progress_status` trước đó được snapshot vào `status_before_pause` để phục hồi sau, lý do ghi vào `pause_reason`. Xem mục H để biết đầy đủ máy trạng thái, điều kiện từng bước, và cơ chế liên kết ngược về YCMH.
 
 ### 23. Ngày KT xác nhận thanh toán (`pay_confirm_date`)
 
@@ -1068,6 +1070,8 @@ Sau mỗi lần lưu đơn (`PATCH`), backend chạy `apply_auto_progress`:
 4. Nếu có bất kỳ dòng nào đổi bước, commit và kích hoạt đồng bộ sang YCMH (`_sync_pr`).
 
 Logic là **forward-only**: chỉ tiến lên, không hạ ngược dù dữ liệu thay đổi (ví dụ xóa `invoice_no` sau khi dòng đã đạt bước 3 không kéo dòng về bước 2).
+
+**Ngoại lệ duy nhất — gỡ hết nhận hàng thì lùi** (duoc-CR-803 lượt 3, 30/11/2026, `_should_roll_back_receipt`): dòng đang ở `received` trở lên mà SL nhận về 0 (xóa hết lần giao, hoặc sửa SL nhận về 0) thì lùi về bước cao nhất còn thỏa — thường là `ordered` (còn mã MISA). Trước đó dòng kẹt ở *Đã nhận hàng*, luật chặn trả về YCMH sửa công ty nhận hóa đơn đọc thấy "đã nhận hàng" nên nút Trả về biến mất. Không mở lùi rộng hơn: đo dev ngày 30/11/2026 thấy 18 dòng cũ thiếu ô (11 dòng `doc_sent` thiếu ngày giao chứng từ, 7 dòng `ordered` thiếu mã MISA) sẽ bị kéo lùi ngầm ở lần lưu đơn kế tiếp.
 
 Ngoài ra, khi người dùng cập nhật thủ công qua endpoint `POST /{pid}/items/{item_id}/progress` (chỉ dùng cho "Tạm ngưng", "Hủy đơn", "__resume__"), hệ thống cũng gọi `_sync_pr` sau khi cập nhật.
 

@@ -1,11 +1,11 @@
 import type { PermissionAction } from '@/core/authorization/permission-types'
 
 /**
- * duoc-CR-803 — YCMH đang mua hàng được TRẢ VỀ chỉ để sửa Công ty nhận hóa đơn.
+ * duoc-CR-803 — YCMH Đang xử lý / Đang mua hàng được TRẢ VỀ chỉ để sửa Công ty nhận hóa đơn.
  *
  * Phiếu về Bị trả lại (rồi Chờ duyệt khi gửi lại) nhưng các ĐMH của nó vẫn còn nguyên. Trong
  * lúc đó backend chỉ nhận ô `company_id` khi lưu phiếu và khóa MỌI đường ghi của các ĐMH liên
- * quan; duyệt lại phiếu thì công ty mới chép xuống đơn và phiếu về Đang mua hàng. Giao diện
+ * quan; duyệt lại phiếu thì công ty mới chép xuống đơn và phiếu về lại mốc cũ. Giao diện
  * chỉ là lớp khóa cho êm tay — chặn thật nằm ở backend.
  */
 
@@ -13,9 +13,20 @@ import type { PermissionAction } from '@/core/authorization/permission-types'
 export const INVOICE_COMPANY_ONLY_NOTICE =
   'Phiếu được trả về chỉ để sửa Công ty nhận hóa đơn. Các đơn mua hàng liên quan đang tạm khóa tới khi phiếu được duyệt lại.'
 
-/** Dòng thêm vào hộp lý do khi bấm Trả về trên phiếu Đang mua hàng. */
+/** Dòng thêm vào hộp lý do khi bấm Trả về trên phiếu đã có đơn mua hàng (Đang xử lý / Đang mua hàng). */
 export const PURCHASING_RETURN_NOTICE =
-  'Phiếu đang mua hàng: trả về chỉ để người lập sửa Công ty nhận hóa đơn, các ô khác giữ nguyên. Các đơn mua hàng liên quan sẽ tạm khóa tới khi phiếu được duyệt lại.'
+  'Phiếu đã có đơn mua hàng: trả về chỉ để người lập sửa Công ty nhận hóa đơn, các ô khác giữ nguyên. Các đơn mua hàng liên quan sẽ tạm khóa tới khi phiếu được duyệt lại.'
+
+/**
+ * Mốc YCMH mà Trả về là trả riêng kiểu sửa công ty — khớp `INVOICE_COMPANY_RETURN_STATUSES` ở
+ * backend (`invoice_company_return_service.py`). Mốc Đang xử lý mở thêm ngày 30/11/2026.
+ */
+const INVOICE_COMPANY_RETURN_STATUSES: ReadonlySet<string> = new Set(['processing', 'purchasing'])
+
+/** Bấm Trả về ở mốc này là trả riêng kiểu chỉ sửa Công ty nhận hóa đơn (đơn mua hàng tạm khóa). */
+export function isInvoiceCompanyReturnStatus(status: string | null | undefined): boolean {
+  return INVOICE_COMPANY_RETURN_STATUSES.has(status ?? '')
+}
 
 /** Phiếu đang ở chế độ chỉ sửa Công ty nhận hóa đơn. Backend cũ không gửi khóa thì coi như KHÔNG. */
 export function isInvoiceCompanyOnly(

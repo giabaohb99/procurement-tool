@@ -280,8 +280,8 @@ export default function PurchaseRequestDetail() {
   const returnResolution = resolveReturnAction(canReturnToRequester, !isNew && !!pr.can_return_dept)
   const runReturn = (target: ReturnTarget) => {
     if (target === 'department') setTransferMode('return')
-    // duoc-CR-803: phiếu Đang mua hàng trả về thì chỉ sửa được Công ty nhận hóa đơn, đơn mua hàng tạm khóa
-    else if (pr.status === 'purchasing') setPromptAction({ type: 'return', title: 'Trả về', message: 'Phiếu đang mua hàng: trả về lần này chỉ cho người yêu cầu sửa Công ty nhận hóa đơn, các đơn mua hàng liên quan sẽ tạm khóa tới khi phiếu được duyệt lại. Lý do trả về:' })
+    // duoc-CR-803: phiếu Đang xử lý / Đang mua hàng trả về thì chỉ sửa được Công ty nhận hóa đơn, đơn mua hàng tạm khóa
+    else if (pr.status === 'processing' || pr.status === 'purchasing') setPromptAction({ type: 'return', title: 'Trả về', message: 'Phiếu đã có đơn mua hàng: trả về lần này chỉ cho người yêu cầu sửa Công ty nhận hóa đơn, các đơn mua hàng liên quan sẽ tạm khóa tới khi phiếu được duyệt lại. Lý do trả về:' })
     else setPromptAction({ type: 'return', title: 'Trả về', message: 'Lý do trả về (để người yêu cầu sửa & gửi duyệt lại):' })
   }
   // Nút "Tạo ĐMH" chỉ hiện cho phòng thu mua / quản lý / admin (và có quyền tạo ĐMH)
