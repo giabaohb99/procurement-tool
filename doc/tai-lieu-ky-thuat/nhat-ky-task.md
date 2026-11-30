@@ -169,6 +169,8 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 Mã nguồn: `purchase_request/lifecycle_service.py` (`previous_handler_dept`, `transfer_handler_dept`), migration `prtrail803`, `frontend/src/components/ReturnChoiceModal.tsx`, `TransferDeptModal.tsx`, `frontend-v2/.../return-action.ts`, `return-choice-dialog.tsx`, `transfer-dept-dialog.tsx`
 Tham chiếu: bài kiểm `test/backend/test_tra_ve_phong_xu_ly_truoc_cr803.py`
+Commit: c9782290, 79d405e4 (sổ nhật ký)
+Deploy: dev 30/11/2026, commit 63852e25 (migration prtrail803)
 
 ## duoc-CR-803-luot-8 | Cập nhật hướng dẫn sử dụng và cẩm nang trợ lý AI theo các lượt sửa thu mua ngày 30/11
 - status: xong
@@ -188,6 +190,8 @@ Tham chiếu: bài kiểm `test/backend/test_tra_ve_phong_xu_ly_truoc_cr803.py`
 **Kết quả:** đã lên dev ngày 30/11/2026: script seed đổi đúng 5 bài (chạy lần hai không đổi gì), kho tìm kiếm trợ giúp đủ, phát hành phiên bản 18 của cẩm nang quy trình thu mua. Chưa lên prod.
 
 Mã nguồn: `backend/scripts/seed_help_trang_thai_nhan_hang_cr803.py`, `app/modules/ai_skill/seed_handbook/10-quy-trinh-thu-mua.md`, `doc/erp/tro-ly-ai/tai-lieu-ky-thuat/02-danh-sach-api-tool.md`
+Commit: 061fe576, 01c65a19 (sổ nhật ký)
+Deploy: dev 30/11/2026, commit f6c3c668
 
 ## duoc-CR-803-luot-7 | Đổi Phòng xử lý thì danh sách Trưởng phòng phê duyệt của yêu cầu mua hàng đổi theo
 - status: xong
@@ -208,6 +212,8 @@ Mã nguồn: `backend/scripts/seed_help_trang_thai_nhan_hang_cr803.py`, `app/mod
 
 Mã nguồn: `core/approver_candidates.py` (`list_candidates_for_row_with_overrides`), `purchase_request/controller.py` (`approver_candidates_`, `submit_pr`), `frontend/src/components/approverCandidates.ts`, `frontend/src/pages/PurchaseRequestDetail.tsx`, `frontend-v2/.../use-approver-candidates.ts`, `purchase-request-detail-page.tsx`
 Tham chiếu: bài kiểm `test/backend/test_nguoi_duyet_theo_phong_xu_ly_cr803.py`
+Commit: d4bf2ff8
+Deploy: dev 30/11/2026, commit c029134a
 
 ## duoc-CR-803-luot-6 | Cột ID ở danh sách yêu cầu mua hàng, đơn mua hàng và mở tab mới từ các liên kết trong phiếu
 - status: xong
@@ -226,6 +232,8 @@ Tham chiếu: bài kiểm `test/backend/test_nguoi_duyet_theo_phong_xu_ly_cr803.
 **Kiểm:** giao diện mới: bài kiểm danh sách yêu cầu mua hàng (thêm bài cho cột ID) và đơn mua hàng xanh, eslint 0 lỗi, typecheck chỉ còn lỗi ở một tệp chưa commit của người khác; giao diện cũ: typecheck không có lỗi nào ở hai tệp vừa sửa.
 
 Mã nguồn: `frontend-v2/.../purchase-request-list-page.tsx`, `purchase-order-list-page.tsx`, `frontend/src/pages/PurchaseRequestDetail.tsx`, `PurchaseOrderDetail.tsx`
+Commit: 8451363c, ba83de9d (ID trong hộp ĐMH liên quan), 520fd466 (căn trái)
+Deploy: dev 30/11/2026, commit d9e897a2
 
 ## duoc-CR-803-luot-5 | Yêu cầu mua hàng chỉ lên Đã mua hàng khi đã đủ mã MISA và đã nhận đủ hàng
 - status: xong
@@ -244,6 +252,8 @@ Mã nguồn: `frontend-v2/.../purchase-request-list-page.tsx`, `purchase-order-l
 
 Mã nguồn: `purchase_request/line_status_service.py` (`recompute_status`, `_is_line_fully_received`), `backend/scripts/recompute_pr_purchased_cr803.py`
 Tham chiếu: bài kiểm `test/backend/test_trang_thai_ba_moc_ticket22.py`, `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
+Commit: 7501fdc4, f52f5517 (mã nhật ký của script)
+Deploy: dev 30/11/2026, commit bce3ad39
 
 ## duoc-CR-803-luot-4 | Chỉ nhập Ngày nhận mà chưa nhập số lượng thì dòng đơn mua hàng chỉ chuyển sang Đang giao
 - status: xong
@@ -266,6 +276,8 @@ Tham chiếu: bài kiểm `test/backend/test_trang_thai_ba_moc_ticket22.py`, `te
 
 Mã nguồn: `purchase_order/delivery_service.py` (`_fill_item_totals`), `purchase_order/serializer.py` (`is_delivering`), `frontend-v2/.../purchase-order-item-card.tsx`, `purchase-order-items-table.tsx`, `frontend/src/pages/PurchaseOrderDetail.tsx`
 Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
+Commit: 41f2870c
+Deploy: dev 30/11/2026, commit c09cb593
 
 ## duoc-CR-803-luot-3 | Gỡ nhận hàng hoặc hủy dòng đã nhận thì tiến độ dòng và trạng thái đơn mua hàng lùi lại
 - status: xong
@@ -288,6 +300,8 @@ Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr8
 
 Mã nguồn: `purchase_order/progress_service.py` (`_should_roll_back_receipt`), `purchase_order/delivery_service.py` (`refresh_po_receipt_status`)
 Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
+Commit: cdda6b1e, 59fa8d16 (đơn một dòng)
+Deploy: dev 30/11/2026, commit d3a103b9
 
 ## duoc-CR-803-luot-2 | Trả về sửa Công ty nhận hóa đơn mở thêm cho yêu cầu mua hàng Đang xử lý
 - status: xong
@@ -310,6 +324,7 @@ Deploy: dev 30/11/2026, commit c09cb593
 
 Mã nguồn: `purchase_request/invoice_company_return_service.py` (`INVOICE_COMPANY_RETURN_STATUSES`), `frontend-v2/.../invoice-company-return-lock.ts` (`isInvoiceCompanyReturnStatus`), `frontend/src/pages/PurchaseRequestDetail.tsx`, `backend/scripts/seed_help_tra_ve_sua_cong_ty_cr803.py` (`UPGRADE_PROCESS` / `UPGRADE_APPROVE` / `UPGRADE_PO`)
 Tham chiếu: bài kiểm `test/backend/test_tra_ve_sua_cong_ty_hoa_don_cr803.py`
+Commit: 9f007bd9
 
 ## duoc-CR-803 | Trả yêu cầu mua hàng Đang mua hàng về để chỉ sửa Công ty nhận hóa đơn
 - status: xong
