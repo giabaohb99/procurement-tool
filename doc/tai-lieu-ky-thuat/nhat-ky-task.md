@@ -16,28 +16,35 @@ khớp theo `key` ở đầu tiêu đề).
 - pic: NSU209
 **Bối cảnh:** bản câu hỏi cũ là một danh sách phẳng 71 câu, khó gửi và khó trả lời. Chủ dự án góp ý qua nhiều lượt trong ngày:
 viết gọn, có mục lục, đánh số; phòng Sản xuất mới gửi biểu mẫu chứ chưa gửi số liệu thật nên không hỏi kiểu *sheet trống thì dữ
-liệu ở đâu*; câu hỏi nhẹ, mỗi câu một ý; phải nêu rõ mục đích là trả lời một câu hỏi lớn (phòng Sản xuất định nghĩa và quản lý
-sản phẩm thế nào) gồm bảy phần; team DX tự trả lời trước những gì đã biết để họ chỉ cần xác nhận; câu trả lời viết đủ rõ, có
-nguồn, không trỏ sang tệp khác; câu hỏi in đậm, câu trả lời in nghiêng.
+liệu ở đâu*; câu hỏi nhẹ, mỗi câu một ý; phải nêu rõ mục đích là trả lời một câu hỏi lớn gồm bảy phần; team DX tự trả lời trước
+những gì đã biết, nhưng vẫn nhờ họ xác nhận và viết rõ thêm; điều chưa biết thì ghi chưa rõ và nhờ họ trả lời; câu trả lời viết
+đủ rõ, có nguồn, không trỏ sang tệp khác; câu hỏi in đậm, câu trả lời in nghiêng. Thêm một tệp để biết quy trình đã cải thiện tới
+đâu, phòng muốn làm gì trước, khối lượng bao nhiêu, đầu mối là ai và xác nhận bằng hình thức nào.
 
 **Đã làm:**
-- Tệp câu hỏi Sản phẩm (119 câu) chia đúng bảy phần của câu hỏi lớn: định nghĩa, cấu trúc dữ liệu của từng loại, thông tin đang
-  ghi ở đâu, quy trình liên quan, báo cáo liên quan, giá trị và giá, nguyên tắc; thêm hai mục phụ là khó khăn khi làm bằng sheet
-  và chuẩn bị khi lên phần mềm.
-- Dưới mỗi câu có phần team DX đang hiểu kèm nguồn (tệp và sheet của biểu mẫu, hoặc khảo sát tháng 10): 72 câu tự trả lời
-  được, 47 câu ghi chưa rõ. Phòng Sản xuất chỉ cần sửa chỗ sai và trả lời các câu chưa rõ.
-- Mục giá hỏi giá vốn gồm những khoản nào, lấy giá từ đâu, có điều chỉnh không, ai điều chỉnh, có phụ thuộc kho không, giá trị
-  hàng tồn tính theo giá nào. Mục báo cáo có bảng tám báo cáo thấy trong biểu mẫu kèm nơi nằm và cách hiểu.
-- Nêu một chỗ hai biểu mẫu ghi khác nhau về bộ phận khai mã (quy trình khai báo và bản quy tắc đặt mã 31/03/2026) để phòng
-  Sản xuất xác nhận.
+- Hai tệp câu hỏi, Sản phẩm (119 câu) và Kho (97 câu), mỗi tệp chia đúng bảy phần của câu hỏi lớn: định nghĩa, cấu trúc
+  dữ liệu, thông tin đang ghi ở đâu, quy trình liên quan, báo cáo liên quan, giá trị, nguyên tắc; thêm hai mục phụ là khó khăn
+  khi làm bằng sheet và chuẩn bị khi lên phần mềm.
+- Dưới mỗi câu có phần team DX đang hiểu kèm nguồn (tệp và sheet của biểu mẫu, hoặc khảo sát tháng 10) và một dòng để phòng Sản
+  xuất xác nhận, viết rõ thêm. Sản phẩm: 72 câu đã ghi cách hiểu, 47 câu chưa rõ. Kho: 61 câu đã ghi cách hiểu,
+  36 câu chưa rõ.
+- Tệp thứ ba, Kế hoạch gợi ý và cách làm việc (40 câu, 5 câu có gợi ý của team DX, không ghi phần team DX đang hiểu):
+  bảng tám phần sẽ làm kèm sheet được thay và điều kiện coi là xong, hỏi hướng đó có ổn không; xong một phần thì bỏ hẳn sheet
+  hay chạy song song; bảy bước làm việc cho mỗi phần (hỏi đáp, viết lại và xác nhận, chốt phạm vi, làm phần mềm, người của phòng
+  dùng thử theo quy trình hiện tại và ghi chỗ vướng, gỡ chỗ vướng, chốt); bảng 13 quy trình để phòng tự đánh giá bằng chữ và mẫu
+  mô tả chi tiết một quy trình (từng bước, ai làm, mở tệp và sheet nào, sửa cột nào, gửi cho ai, mất bao lâu); khối lượng hằng
+  tháng; bảng đầu mối từng phần kèm người thay khi vắng hoặc nghỉ việc, người dùng thử, và cách xác nhận bằng văn bản.
+- Mục báo cáo ở hai tệp đầu có bảng các báo cáo thấy trong biểu mẫu kèm nơi nằm và cách hiểu (Sản phẩm 8 dòng, Kho 11 dòng).
+- Nêu những chỗ biểu mẫu ghi khác nhau để phòng Sản xuất xác nhận: bộ phận khai mã, ba cách tính giá trị tồn, ba cách tính tồn
+  có thể sản xuất, hai cách tính tỷ lệ hao hụt, nhiều nơi ghi tỷ lệ hao hụt cho phép.
 - Thêm bản mô tả sản phẩm: gom câu trả lời thành bảng có cột xác nhận, cập nhật sau mỗi vòng hỏi.
-- Phần Kho (85 câu, ba vòng) đã viết lại câu hỏi nhẹ, có mục báo cáo và khó khăn; chưa có phần tự trả lời.
 - Xưng hô trong câu hỏi: anh chị và team DX. Bỏ bản năm tệp dài dòng của buổi sáng cùng ngày.
 
-**Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất; phần Kho chưa có phần tự trả lời.
+**Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất; phần Kho chưa có bản mô tả tương ứng.
 
 Tài liệu: `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/01-san-pham.md` ·
-`doc/erp/san-xuat/chuc-nang/cau-hoi/00-ban-mo-ta-san-pham.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/02-kho.md`.
+`doc/erp/san-xuat/chuc-nang/cau-hoi/02-kho.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/03-ke-hoach-va-cach-lam-viec.md` ·
+`doc/erp/san-xuat/chuc-nang/cau-hoi/00-ban-mo-ta-san-pham.md`.
 
 ## <key> | <tiêu đề hiển thị>
 - status: dang-lam | xong | huy
