@@ -137,3 +137,13 @@ def test_partial_qty_is_short_not_delivering(db, seed):
     _save(db, po, items, RECEIVE_3)
     out = _item_out(db, po)
     assert (out["is_delivering"], out["is_short_delivery"]) == (False, True)
+
+
+def test_cancelling_the_only_received_line_drops_po_back_to_approved(db, seed):
+    """Đơn MỘT dòng (đúng PO02391 trên dev): hủy dòng đã nhận thì không còn dòng sống nào — đơn vẫn phải về Đã duyệt."""
+    _, po, items = _world(db, seed, po_codes=("SP01",))
+    _save(db, po, items, RECEIVE_3)
+    assert db.get(PurchaseOrder, po.id).status == "partial"
+    po_service.set_item_progress(db, po.id, items[0].id, "cancelled", "NCC ngưng giao", 1)
+    db.expire_all()
+    assert db.get(PurchaseOrder, po.id).status == "approved"

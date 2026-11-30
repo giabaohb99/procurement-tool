@@ -207,8 +207,10 @@ def _recompute_item(db: Session, po: PurchaseOrder, it: POItem, ctx: _EffectsCon
 def _set_po_status_by_receipt(po: PurchaseOrder, total_order: float, total_received: float) -> None:
     """Trạng thái PO theo tiến độ nhận (không hạ cấp khi chưa duyệt). Hai tổng KHÔNG tính dòng Hủy đơn (duoc-CR-803
     lượt 3): dòng hủy dù đã nhận một phần không được giữ đơn ở Đã nhận một phần mãi."""
-    if po.status in ("approved", "partial", "received") and total_order > 0:
-        if total_received <= 0:
+    if po.status in ("approved", "partial", "received"):
+        # Mọi dòng đều Hủy đơn (vd đơn MỘT dòng bị hủy) thì tổng = 0 → coi như chưa nhận, về Đã duyệt. Trước đây nhánh
+        # này bỏ qua nên đơn kẹt Đã nhận một phần (ca kiểm thử PO02391 trên dev, 30/11/2026).
+        if total_order <= 0 or total_received <= 0:
             po.status = "approved"
         elif total_received + 0.001 < total_order:
             po.status = "partial"
