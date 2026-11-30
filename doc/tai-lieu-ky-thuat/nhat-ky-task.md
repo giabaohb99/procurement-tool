@@ -117,7 +117,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 ## thu-mua-thay-doi-khi-co-kho-3011 | Thu mua: kế hoạch thay đổi theo từng quy trình khi nhận hàng chuyển về thủ kho và có đối chiếu ba bên
 - status: xong
 - date: 2026-11-30
-- list: Sản xuất
+- list: Sản xuất - Thu mua
 - pic: NSU209
 **Bối cảnh:** chủ dự án nêu hướng: nhận hàng phải nằm ở thủ kho, Thu mua không nhập tồn kho, tiền đi sau khi đối chiếu ba
 bên (đơn mua hàng, phiếu nhập kho, hóa đơn); cần biết trước từng quy trình của Thu mua sẽ đổi gì.
@@ -142,7 +142,7 @@ Tài liệu: `doc/erp/thu-mua/plans/261130-thu-mua-thay-doi-khi-co-kho-va-san-xu
 ## san-xuat-lo-trinh-ban-3-3011 | Sản xuất gia công: lộ trình bản 3 — cách chạy mỗi phase, dữ liệu ban đầu, tác động lên phân hệ Thu mua
 - status: xong
 - date: 2026-11-30
-- list: Sản xuất
+- list: Sản xuất - Thu mua
 - pic: NSU209
 **Bối cảnh:** sau khi có bộ ba tài liệu câu hỏi, chủ dự án hỏi: khi đã có Sản phẩm và Kho mà chưa có dữ liệu thì làm gì
 tiếp, có phải đồng bộ tồn kho xong mới làm việc khác không, và lo phải sửa nhiều ở phân hệ Thu mua để dùng chung với Sản
@@ -170,7 +170,7 @@ Tài liệu: `doc/erp/san-xuat/plans/261126-lo-trinh-san-xuat-gia-cong/plan.md`.
 ## san-xuat-cau-hoi-chia-phan-3011 | Sản xuất gia công: bộ ba tài liệu gửi phòng Sản xuất — kế hoạch gợi ý, câu hỏi Sản phẩm, câu hỏi Kho
 - status: xong
 - date: 2026-11-30
-- list: Sản xuất
+- list: Sản xuất - Thu mua
 - pic: NSU209
 **Bối cảnh:** bản câu hỏi cũ là một danh sách phẳng 71 câu, khó gửi và khó trả lời. Chủ dự án góp ý qua nhiều lượt trong ngày:
 viết gọn, có mục lục, đánh số; phòng Sản xuất mới gửi biểu mẫu chứ chưa gửi số liệu thật nên không hỏi kiểu *sheet trống thì dữ
