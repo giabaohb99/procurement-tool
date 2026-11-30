@@ -55,8 +55,9 @@ vi.mock('../hooks/use-purchase-request-support', () => ({
   useRelatedPurchaseOrders: () => ({ data: { items: [] } }),
   usePurchaseRequestWarehouses: () => ({ data: { items: [] } }),
 }))
+const approverState = vi.hoisted(() => ({ items: [] as { employee_id: number; code: string; name: string }[] }))
 vi.mock('../hooks/use-approver-candidates', () => ({
-  useApproverCandidates: () => ({ data: { items: [] } }),
+  useApproverCandidates: () => ({ data: { items: approverState.items } }),
 }))
 vi.mock('@/modules/hr/hooks/use-companies', () => ({
   useCompanies: () => ({ data: { total: 0, items: [] } }),
@@ -479,6 +480,20 @@ describe('PurchaseRequestDetailPage — trả về chỉ sửa công ty nhận h
     await userEvent.click(screen.getByRole('button', { name: 'Gửi duyệt' }))
     expect(state.save).toHaveBeenCalledTimes(1)
     expect(state.runAction).toHaveBeenCalledWith({ action: 'submit' })
+  })
+
+  it('drops a chosen approver who can no longer approve, so the saved request never carries a bare id', async () => {
+    //  duoc-CR-803 lượt 7 (PYC30112603 trên dev): người 27 duyệt được phòng cũ, không có trong danh sách theo phòng mới.
+    approverState.items = [{ employee_id: 5, code: 'NSU001', name: 'Trưởng phòng mới' }]
+    try {
+      build(buildRequest({ status: 'rejected', requester: 'Người YC', approver_employee_id: 27,
+                           approver_employee_name: 'Đoàn Minh Khôi', head_of_dept_id: 5 }))
+      await userEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+      expect(state.save).toHaveBeenCalled()
+      expect(JSON.stringify(state.save.mock.calls.at(-1))).not.toContain('"approver_employee_id":27')
+    } finally {
+      approverState.items = []
+    }
   })
 
   it('a normal returned request without an approver is still blocked on send', async () => {

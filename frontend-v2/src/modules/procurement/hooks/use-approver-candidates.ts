@@ -21,9 +21,10 @@ export function useApproverCandidates(
   enabled: boolean,
 ) {
   return useQuery({
-    queryKey: queryKeys.procurement.approverCandidates(doc, id, id ? {} : { ...scope }),
+    //  duoc-CR-803 lượt 7: chứng từ đã lưu cũng hỏi kèm các ô đang sửa — đổi Phòng xử lý là danh sách đổi theo.
+    queryKey: queryKeys.procurement.approverCandidates(doc, id, { ...scope }),
     queryFn: () =>
-      id ? fetchApproverCandidates(doc, id) : fetchDraftApproverCandidates(doc, scope),
+      id ? fetchApproverCandidates(doc, id, scope) : fetchDraftApproverCandidates(doc, scope),
     //  bao-CR-785: đơn tạo thẳng (không YCMH nguồn) chưa có phòng ban vẫn phải hỏi — backend tính theo
     //  người đang lập; trước đây chặn ở đây nên ô báo "Chưa có ai duyệt được" (v1 vẫn hỏi).
     enabled,

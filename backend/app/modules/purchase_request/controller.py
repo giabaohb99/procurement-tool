@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, BackgroundTasks
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.core.bulk_delete import ensure_all_draft
@@ -151,12 +153,21 @@ def approver_candidates_meta(department: str = "", department_id: int = 0, compa
 
 
 @router.get("/{pid}/approver-candidates")
-def approver_candidates_(pid: int, db: Session = Depends(get_db),
+def approver_candidates_(pid: int, handler_dept_id: int | None = None, department_id: int | None = None,
+                         department: Annotated[str | None, Query(max_length=255)] = None,
+                         company_id: int | None = None,
+                         head_of_dept_id: int | None = None, db: Session = Depends(get_db),
                          user=Depends(require("purchase_request", "read"))):
-    """bao-CR-499 — người duyệt được ĐÚNG chứng từ này (hỏi apply_scope hành động approve)."""
-    from app.core.approver_candidates import list_candidates_for_row
+    """bao-CR-499 — người duyệt được ĐÚNG chứng từ này (hỏi apply_scope hành động approve).
+
+    duoc-CR-803 lượt 7: nhận thêm các ô đang sửa trên form (phòng xử lý, phòng ban, công ty, TBP) để danh sách đổi
+    theo ngay khi người dùng đổi Phòng xử lý, chưa cần Lưu. Không truyền thì tính theo dữ liệu đã lưu như cũ."""
+    from app.core.approver_candidates import list_candidates_for_row_with_overrides
     row = _in_scope(db, pid, user, "read")
-    return success({"items": list_candidates_for_row(db, PurchaseRequest, "purchase_request", row)})   # bao-CR-552
+    overrides = {"handler_dept_id": handler_dept_id, "department_id": department_id, "department": department,
+                 "company_id": company_id, "head_of_dept_id": head_of_dept_id}
+    return success({"items": list_candidates_for_row_with_overrides(db, PurchaseRequest, "purchase_request", row,
+                                                                    overrides)})   # bao-CR-552
 
 
 @router.get("/meta/dept-head")
@@ -467,6 +478,13 @@ def submit_pr(pid: int, background_tasks: BackgroundTasks, db: Session = Depends
     #  vững nếu sau này ai đổi luật mặc định — phiếu không người duyệt là phiếu không ai được báo.
     if not pr.approver_employee_id:
         raise HTTPException(400, "Phiếu chưa có Trưởng phòng phê duyệt — chọn người duyệt rồi gửi lại")
+    #  duoc-CR-803 lượt 7: người duyệt phải duyệt được phiếu theo phòng xử lý / phòng ban HIỆN TẠI. Đổi Phòng xử lý mà
+    #  giữ người của phòng cũ thì người đó nhận chuông nhưng bấm Duyệt bị chặn vì ngoài phạm vi.
+    from app.core.approver_candidates import list_candidates_for_row
+    if int(pr.approver_employee_id) not in {c["employee_id"] for c in
+                                            list_candidates_for_row(db, PurchaseRequest, "purchase_request", pr)}:
+        raise HTTPException(400, "Trưởng phòng phê duyệt đã chọn không duyệt được phiếu ở phòng xử lý hiện tại — "
+                                 "chọn lại người duyệt rồi gửi lại")
     # CR-082: chốt cờ Đơn gấp trước khi gửi duyệt — phiếu cũ (tạo trước luật này) hoặc phiếu
     # sửa dòng bằng đường khác vẫn được đánh dấu đúng, và thông báo duyệt đi kèm mức ưu tiên thật.
     if not service.is_invoice_company_return(pr):   # duoc-CR-803: dòng không đổi, cờ gấp chép xuống ĐMH đang khóa

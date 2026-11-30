@@ -29,8 +29,12 @@ export interface ApproverCandidatesResult {
   default_handler_dept_name?: string
 }
 
-export function fetchApproverCandidates(doc: ApproverDocPath, id: number) {
-  return apiGet<ApproverCandidatesResult>(`/api/${doc}/${id}/approver-candidates`)
+/**
+ * Chứng từ đã lưu. `scope` = các ô đang sửa trên form (duoc-CR-803 lượt 7): YCMH tính danh sách theo các ô này
+ * để đổi Phòng xử lý là đổi người duyệt được; YCBG / ĐMH chưa dùng thì backend bỏ qua.
+ */
+export function fetchApproverCandidates(doc: ApproverDocPath, id: number, scope?: ApproverDraftScope) {
+  return apiGet<ApproverCandidatesResult>(`/api/${doc}/${id}/approver-candidates`, scope ? { params: scope } : undefined)
 }
 
 export function fetchDraftApproverCandidates(doc: ApproverDocPath, scope: ApproverDraftScope) {

@@ -107,6 +107,25 @@ def list_candidates_for_row(db: Session, model, entity: str, row) -> list[dict]:
     return candidates_for_row(db, model, entity, row.id, (get_head_of_dept_id(db, row),))
 
 
+def list_candidates_for_row_with_overrides(db: Session, model, entity: str, row, overrides: dict) -> list[dict]:
+    """Như `list_candidates_for_row` nhưng tính theo các ô ĐANG SỬA trên form (phòng xử lý, phòng ban, công ty, TBP)
+    thay cho giá trị đã lưu — đổi trong savepoint rồi rollback, không ghi gì.
+
+    duoc-CR-803 lượt 7: trước đây phiếu đã lưu chỉ hỏi theo dữ liệu đã lưu, nên đổi Phòng xử lý trên form mà danh sách
+    người duyệt không đổi theo; chọn người của phòng cũ rồi Lưu là phiếu mang người không duyệt được (ô hiện số id)."""
+    changes = {k: v for k, v in overrides.items() if hasattr(row, k) and v is not None and getattr(row, k) != v}
+    if not changes:
+        return list_candidates_for_row(db, model, entity, row)
+    sp = db.begin_nested()
+    try:
+        for key, value in changes.items():
+            setattr(row, key, value)
+        db.flush()
+        return list_candidates_for_row(db, model, entity, row)
+    finally:
+        sp.rollback()   # trả bản ghi về giá trị đã lưu (đối tượng bị expire, lần đọc sau nạp lại)
+
+
 def list_candidates_for_draft(db: Session, model, entity: str, fields: dict,
                               head_of_dept_id: int = 0) -> list[dict]:
     """Ô "Trưởng phòng phê duyệt" của màn TẠO MỚI: người duyệt được + Trưởng bộ phận (ô TBP đang
