@@ -36,6 +36,8 @@ mật, nên không hỏi kiểu *sheet trống thì dữ liệu ở đâu*; câu
 - Thêm bản mô tả sản phẩm: nêu câu hỏi lớn (phòng Sản xuất định nghĩa và quản lý sản phẩm thế nào) và câu trả lời đang có,
   gồm định nghĩa, cấu trúc dữ liệu từng loại kèm nơi ghi, quan hệ, chín quy trình, giá, nguyên tắc; mỗi dòng có cột xác
   nhận. Sau mỗi vòng hỏi thì cập nhật bản này để phòng Sản xuất đọc và xác nhận. Đầu tệp câu hỏi ghi rõ mục đích.
+- Tệp câu hỏi Sản phẩm thêm phần tự trả lời dưới từng câu, ghi nguồn (khảo sát tháng 10 hoặc biểu mẫu): 67 trên 118 câu
+  đã có câu trả lời để phòng Sản xuất xác nhận, 51 câu còn chưa rõ.
 - Bỏ bản năm tệp dài dòng của buổi sáng cùng ngày.
 
 **Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất.
