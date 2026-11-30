@@ -327,7 +327,7 @@ function PurchaseRequestListContent() {
           ]
         : []),
       //  Cột ID như bản cũ: người kiểm thử gõ thẳng /…/{id} ở tab mới (góp ý UIUX, duoc-CR-803).
-      { key: 'id', header: 'ID', width: 80, sortable: true, align: 'right', cell: (pr) => pr.id },
+      { key: 'id', header: 'ID', width: 80, sortable: true, cell: (pr) => pr.id },
       {
         key: 'code',
         header: 'Mã PYC',
