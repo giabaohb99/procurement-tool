@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { fmtDateTime, fmtDate, fmtDateStr } from '../utils/datetime'
 import { toast } from '../components/toast'
@@ -1082,11 +1082,11 @@ export default function PurchaseRequestDetail() {
                       <label>Từ yêu cầu báo giá</label>
                       {can('survey_request', 'read') && pr.survey_request_id
                         ? <div style={{ display: 'flex', alignItems: 'center', minHeight: 38 }}>
-                            <span className="clickable" style={{ color: 'var(--teal)', fontWeight: 500, cursor: 'pointer' }}
-                              title="Mở phiếu yêu cầu báo giá nguồn"
-                              onClick={() => navigate(`/survey-requests/${pr.survey_request_id}`)}>
+                            {/*  Link thật: chuột giữa / Ctrl + bấm mở tab mới, không mất phiếu đang xem (duoc-CR-803). */}
+                            <Link to={`/survey-requests/${pr.survey_request_id}`} style={{ color: 'var(--teal)', fontWeight: 500 }}
+                              title="Mở phiếu yêu cầu báo giá nguồn">
                               <i className="ti ti-external-link" style={{ marginRight: 4 }} />{pr.survey_request_code}
-                            </span>
+                            </Link>
                           </div>
                         : <input value={pr.survey_request_code} disabled />}
                     </div>
@@ -1533,8 +1533,9 @@ export default function PurchaseRequestDetail() {
                   {pos.map((po: any) => (
                     <tr key={po.id}>
                       <td>
-                        <span className="clickable" style={{ color: 'var(--teal)', fontWeight: 500, cursor: 'pointer' }}
-                          onClick={() => navigate(`/purchase-orders/${po.id}`)}>{po.code || `#${po.id}`}</span>
+                        <Link to={`/purchase-orders/${po.id}`} style={{ color: 'var(--teal)', fontWeight: 500 }}>
+                          {po.code || `#${po.id}`}
+                        </Link>
                       </td>
                       <td>{po.supplier_name || po.supplier_code || ''}</td>
                       <td style={{ textAlign: 'right' }}>{fmtVNDBlank(po.amount)}</td>
@@ -1545,7 +1546,7 @@ export default function PurchaseRequestDetail() {
               </table>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-              <button className="btn ghost" onClick={() => navigate(`/purchase-orders?pr_code=${encodeURIComponent(pr.code)}`)}><i className="ti ti-external-link" />Mở trang Đơn mua hàng</button>
+              <Link className="btn ghost" to={`/purchase-orders?pr_code=${encodeURIComponent(pr.code)}`}><i className="ti ti-external-link" />Mở trang Đơn mua hàng</Link>
               <button className="btn" onClick={() => setShowPoModal(false)}>Đóng</button>
             </div>
           </div>

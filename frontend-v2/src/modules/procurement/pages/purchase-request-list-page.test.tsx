@@ -278,6 +278,14 @@ describe('PurchaseRequestListPage — nút đầu trang theo bản v1', () => {
     }
   })
 
+  it('shows an ID column so testers can type /purchase-requests/{id} in a new tab', () => {
+    build()
+
+    expect(screen.getByRole('columnheader', { name: /^ID/ })).toBeInTheDocument()
+    const table = screen.getByRole('table')
+    expect(within(table).getByRole('cell', { name: '2' })).toBeInTheDocument()
+  })
+
   it('names the create button Thêm, not Thêm mới', () => {
     build()
 
