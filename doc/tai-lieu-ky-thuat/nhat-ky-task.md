@@ -114,6 +114,26 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-803-luot-4 | Chỉ nhập Ngày nhận mà chưa nhập số lượng thì dòng đơn mua hàng chỉ chuyển sang Đang giao
+- status: xong
+- date: 2026-11-30
+- pic: NSU231
+- tag: Được
+
+**Bối cảnh:** anh Được chốt sau ca kiểm thử trên dev: ở lần giao, nếu chỉ nhập ngày mà chưa nhập số lượng nhận thì dòng chỉ cập nhật trạng thái Đang giao. Khi soát còn phát hiện huy hiệu **Giao thiếu** đang hiện trên mọi dòng chưa nhận gì, vì máy chủ so số đã nhận (0) với số đặt.
+
+**Đã làm**
+- Lần giao có Ngày nhận mà số lượng nhận bằng 0 thì dòng đơn mua hàng tính là Đang giao thay vì Chưa giao. Trạng thái đơn, tiến độ dòng, phiếu nhập kho, tồn kho, công nợ không đổi, và yêu cầu mua hàng vẫn trả về sửa Công ty nhận hóa đơn được.
+- Huy hiệu Giao thiếu chỉ hiện khi đã nhận một phần; ca chỉ có ngày hiện huy hiệu **Đang giao** ở cả giao diện cũ lẫn giao diện mới (bảng dòng, thẻ dòng trên điện thoại, hộp chi tiết dòng).
+- Cập nhật tài liệu chức năng đơn mua hàng và tài liệu API.
+
+**Kiểm:** 3 bài kiểm backend mới (chỉ có ngày, không có lần giao, nhận một phần) cùng 177 bài kiểm đơn mua hàng liên quan xanh; bài chụp kết quả serializer thêm khóa mới kèm mã CR; ruff 0 lỗi. Giao diện mới: 58 bài kiểm thẻ dòng, bảng dòng, màn chi tiết đơn xanh, eslint 0 lỗi, typecheck chỉ còn lỗi ở một tệp chưa commit của người khác.
+
+**Còn lại:** đẩy lên dev cùng lượt 2, 3 và để người kiểm thử chạy lại các ca trên PO02389.
+
+Mã nguồn: `purchase_order/delivery_service.py` (`_fill_item_totals`), `purchase_order/serializer.py` (`is_delivering`), `frontend-v2/.../purchase-order-item-card.tsx`, `purchase-order-items-table.tsx`, `frontend/src/pages/PurchaseOrderDetail.tsx`
+Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
+
 ## duoc-CR-803-luot-3 | Gỡ nhận hàng hoặc hủy dòng đã nhận thì tiến độ dòng và trạng thái đơn mua hàng lùi lại
 - status: xong
 - date: 2026-11-30

@@ -660,6 +660,15 @@ export function PurchaseOrderItemsTable({
                 Giao thiếu
               </Badge>
             )}
+            {item.is_delivering && (
+              <Badge
+                variant="secondary"
+                className="mt-1 border-0 bg-info/10 text-info"
+                title="Đã nhập Ngày nhận, chưa nhập SL nhận"
+              >
+                Đang giao
+              </Badge>
+            )}
           </div>
         )
 

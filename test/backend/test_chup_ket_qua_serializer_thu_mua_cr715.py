@@ -448,6 +448,8 @@ EXPECTED_PO_ITEM = {'id': 1,
  'status_before_pause': 'ordered',
  'status_before_pause_label': 'Đã đặt hàng',
  'is_short_delivery': True,
+ #  duoc-CR-803 lượt 4: khóa mới, đã nhập Ngày nhận mà chưa có SL nhận.
+ 'is_delivering': False,
  'order_total': 135.0,
  'goods_total': 1000.55,
  'paid_total': 400.0,

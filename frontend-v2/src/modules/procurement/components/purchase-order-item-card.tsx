@@ -104,8 +104,8 @@ export function PurchaseOrderItemCard({
       )}
 
       {/*  Tiến độ giao chỉ có nghĩa khi đã nhận ít nhất một đợt — "0/10" trên mọi
-           dòng mới là nhiễu. Giao thiếu thì luôn hiện vì đó là việc phải xử lý. */}
-      {((item.qty_received ?? 0) > 0 || item.is_short_delivery) && (
+           dòng mới là nhiễu. Đang giao (đã có Ngày nhận, chưa có SL) cũng hiện. */}
+      {((item.qty_received ?? 0) > 0 || item.is_short_delivery || item.is_delivering) && (
         <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           <span className="tabular-nums">
             Nhận {formatQuantity(item.qty_received ?? 0)}/{formatQuantity(item.qty_order)}
@@ -113,6 +113,11 @@ export function PurchaseOrderItemCard({
           {item.is_short_delivery && (
             <Badge variant="secondary" className="border-0 bg-warning/10 text-warning">
               Giao thiếu
+            </Badge>
+          )}
+          {item.is_delivering && (
+            <Badge variant="secondary" className="border-0 bg-info/10 text-info">
+              Đang giao
             </Badge>
           )}
         </span>

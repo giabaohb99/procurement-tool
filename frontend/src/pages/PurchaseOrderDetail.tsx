@@ -1583,6 +1583,9 @@ export default function PurchaseOrderDetail() {
                           {it.is_short_delivery && (
                             <span className="badge" style={{ marginLeft: 4, background: '#fef3c7', color: '#b45309', fontSize: 10, padding: '1px 5px' }} title="Tổng SL đã nhận nhỏ hơn SL đặt">Giao thiếu</span>
                           )}
+                          {it.is_delivering && (
+                            <span className="badge" style={{ marginLeft: 4, background: '#e0f2fe', color: '#0369a1', fontSize: 10, padding: '1px 5px' }} title="Đã nhập Ngày nhận, chưa nhập SL nhận">Đang giao</span>
+                          )}
                         </div>
                       </td>
                       {!isNew && (
@@ -2258,6 +2261,9 @@ export default function PurchaseOrderDetail() {
                   SL đặt {fmt(items[editingItemIdx].qty_order)} · Đã nhận {fmt(items[editingItemIdx].qty_received || 0)} · Còn lại {fmt((Number(items[editingItemIdx].qty_order) || 0) - (Number(items[editingItemIdx].qty_received) || 0))}
                   {items[editingItemIdx].is_short_delivery && (
                     <span className="badge" style={{ marginLeft: 6, background: '#fef3c7', color: '#b45309', fontSize: 10, padding: '1px 5px' }}>Giao thiếu</span>
+                  )}
+                  {items[editingItemIdx].is_delivering && (
+                    <span className="badge" style={{ marginLeft: 6, background: '#e0f2fe', color: '#0369a1', fontSize: 10, padding: '1px 5px' }}>Đang giao</span>
                   )}
                 </div>
               </div>

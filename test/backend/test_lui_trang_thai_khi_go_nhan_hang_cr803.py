@@ -6,6 +6,7 @@ Ca kiểm thử trên dev 30/11/2026 (PO02377 / PYC-TEST803-A):
      sửa công ty nhận hóa đơn đọc thấy "đã nhận hàng" và nút Trả về biến mất;
   3. Hủy đơn dòng đã nhận → trước đây đơn KẸT ở Đã nhận một phần vì tổng nhận vẫn cộng dòng đã hủy.
 Lùi chỉ áp khi dòng mất HẾT SL nhận; dữ liệu cũ thiếu ô khác (ngày giao chứng từ, mã MISA) không bị kéo lùi.
+Lượt 4: chỉ nhập Ngày nhận mà chưa có SL thì dòng Đang giao; đơn, tiến độ, luật trả về YCMH không đổi.
 """
 from app.modules.purchase_order import service as po_service
 from app.modules.purchase_order.model import POItem, PurchaseOrder
@@ -103,3 +104,36 @@ def test_line_with_receipt_but_missing_document_date_is_not_rolled_back(db, seed
     db.commit()
     _save(db, po, items, RECEIVE_3)
     assert db.get(POItem, items[0].id).progress_status == "doc_sent"
+
+
+#  ── Lượt 4 (anh Được chốt 30/11/2026): chỉ nhập Ngày nhận, chưa nhập SL → Đang giao, không gì khác đổi ──
+
+def _item_out(db, po):
+    from app.modules.purchase_order import serializer as po_ser
+    return po_ser._out(db, db.get(PurchaseOrder, po.id))["items"][0]
+
+
+def test_received_date_without_qty_marks_line_delivering_only(db, seed):
+    pr, po, items = _world(db, seed, po_codes=("SP01",))
+    _save(db, po, items, [DeliveryIn(received_date="2026-11-30")])
+    line = db.get(POItem, items[0].id)
+    assert (line.line_status, line.progress_status, float(line.qty_received)) == ("partial", "ordered", 0)
+    assert db.get(PurchaseOrder, po.id).status == "approved"
+    out = _item_out(db, po)
+    assert (out["is_delivering"], out["is_short_delivery"], out["line_status_label"]) == (True, False, "Đang giao")
+    #  Chưa có hàng thì YCMH vẫn trả về sửa công ty nhận hóa đơn được.
+    assert pr_service.find_invoice_company_return_blocker(db, db.get(PurchaseRequest, pr.id)) == ""
+
+
+def test_no_delivery_is_neither_short_nor_delivering(db, seed):
+    _, po, items = _world(db, seed, po_codes=("SP01",))
+    _save(db, po, items, [])
+    out = _item_out(db, po)
+    assert (out["is_delivering"], out["is_short_delivery"], out["line_status"]) == (False, False, "not_delivered")
+
+
+def test_partial_qty_is_short_not_delivering(db, seed):
+    _, po, items = _world(db, seed, po_codes=("SP01",))
+    _save(db, po, items, RECEIVE_3)
+    out = _item_out(db, po)
+    assert (out["is_delivering"], out["is_short_delivery"]) == (False, True)

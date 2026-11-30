@@ -164,8 +164,12 @@ def _recompute_delivery(db: Session, po: PurchaseOrder, it: POItem, d: PODeliver
     return recv
 
 
-def _fill_item_totals(it: POItem, recv_sum: float, qty_order: float, vat: float, rate: float) -> None:
-    """Số đã nhận / còn lại, thành tiền (nguyên tệ + quy đổi) và trạng thái giao của một dòng."""
+def _fill_item_totals(it: POItem, recv_sum: float, qty_order: float, vat: float, rate: float,
+                      has_received_date: bool = False) -> None:
+    """Số đã nhận / còn lại, thành tiền (nguyên tệ + quy đổi) và trạng thái giao của một dòng.
+
+    `has_received_date`: có lần giao đã nhập Ngày nhận. Chưa có SL nhận mà đã có ngày thì dòng là Đang giao, không
+    phải Chưa giao (duoc-CR-803 lượt 4, anh Được chốt 30/11/2026); đơn và tiến độ dòng KHÔNG đổi vì chưa có hàng."""
     it.qty_received = round(recv_sum, 3)
     it.qty_remaining = round(qty_order - recv_sum, 3)
     # Thành tiền đơn hàng = SL THỰC NHẬN × đơn giá × (1+VAT) (đã chốt) — NGUYÊN TỆ
@@ -174,7 +178,7 @@ def _fill_item_totals(it: POItem, recv_sum: float, qty_order: float, vat: float,
     # Mã B-06, xem PO_ITEM_LINE_STATUS. Là HÀM của hai con số nên `LINE_FULL` không phải
     # trạng thái kết: tăng SL đặt của một dòng đã đủ là nó tự lùi về `LINE_PARTIAL`.
     if recv_sum <= 0:
-        it.line_status = LINE_NOT_DELIVERED
+        it.line_status = LINE_PARTIAL if has_received_date else LINE_NOT_DELIVERED
     elif recv_sum + 0.001 < qty_order:
         it.line_status = LINE_PARTIAL
     else:
@@ -192,9 +196,11 @@ def _recompute_item(db: Session, po: PurchaseOrder, it: POItem, ctx: _EffectsCon
     base_price = float(it.price or 0) * rate
 
     recv_sum = 0.0
+    has_received_date = False
     for d in deliveries_of(db, it.id):
         recv_sum += _recompute_delivery(db, po, it, d, base_price, vat, ctx)
-    _fill_item_totals(it, recv_sum, qty_order, vat, rate)
+        has_received_date = has_received_date or bool((d.received_date or "").strip())
+    _fill_item_totals(it, recv_sum, qty_order, vat, rate, has_received_date)
     return qty_order, recv_sum
 
 

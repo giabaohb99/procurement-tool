@@ -112,9 +112,11 @@ Mã: `purchase_request/invoice_company_return_service.py` (`is_po_locked_by_pr_r
 
 | Giá trị | Ý nghĩa |
 |---------|---------|
-| `Chưa giao` | SL đã nhận = 0 |
-| `Đang giao` | SL đã nhận > 0 và < SL đặt |
+| `Chưa giao` | SL đã nhận = 0 và chưa lần giao nào nhập Ngày nhận |
+| `Đang giao` | SL đã nhận > 0 và < SL đặt; **hoặc** SL đã nhận = 0 nhưng đã có lần giao nhập Ngày nhận (duoc-CR-803 lượt 4, anh Được chốt 30/11/2026) |
 | `Đủ` | SL đã nhận >= SL đặt |
+
+Chỉ nhập Ngày nhận mà chưa nhập SL nhận thì **chỉ** dòng thành Đang giao: trạng thái đơn, tiến độ dòng, phiếu nhập kho, tồn kho, công nợ đều không đổi vì chưa có hàng. Huy hiệu cạnh cột Đã nhận ở cả hai giao diện đọc hai cờ của máy chủ: `is_short_delivery` (**Giao thiếu**, chỉ khi 0 < SL nhận < SL đặt; trước lượt 4 cờ này bật cả khi SL nhận = 0 nên mọi dòng chưa nhận đều mang chữ Giao thiếu) và `is_delivering` (**Đang giao**, đã có Ngày nhận, SL nhận = 0).
 
 ### Trạng thái lần giao (`PODelivery.status` — tự động)
 

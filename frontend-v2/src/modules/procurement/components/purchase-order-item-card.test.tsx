@@ -93,9 +93,18 @@ describe('PurchaseOrderItemCard', () => {
     expect(screen.queryByText(/Nhận /)).toBeNull()
     unmount()
 
-    renderCard({ item: item({ qty_received: 0, is_short_delivery: true }) })
-    expect(screen.getByText('Nhận 0/12.000')).toBeInTheDocument()
+    //  duoc-CR-803: máy chủ chỉ báo Giao thiếu khi đã nhận MỘT PHẦN (SL nhận > 0).
+    renderCard({ item: item({ qty_received: 5, is_short_delivery: true }) })
+    expect(screen.getByText('Nhận 5/12.000')).toBeInTheDocument()
     expect(screen.getByText('Giao thiếu')).toBeInTheDocument()
+  })
+
+  it('shows "Đang giao" when only the received date is entered, without the short-delivery flag', () => {
+    renderCard({ item: item({ qty_received: 0, is_delivering: true }) })
+    expect(screen.getByText('Nhận 0/12.000')).toBeInTheDocument()
+    //  Ô tiến độ của bộ dựng mẫu cũng ghi "Đang giao" — nhắm đúng huy hiệu giao hàng.
+    expect(screen.getByText('Đang giao', { selector: '[data-slot="badge"]' })).toBeInTheDocument()
+    expect(screen.queryByText('Giao thiếu')).toBeNull()
   })
 
   it('shows the VND conversion only when the page passes one (import orders)', () => {
