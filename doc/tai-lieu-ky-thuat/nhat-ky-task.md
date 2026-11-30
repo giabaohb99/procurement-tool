@@ -9,6 +9,26 @@ khớp theo `key` ở đầu tiêu đề).
 
 ```
 
+## san-xuat-cau-hoi-chia-phan-3011 | Sản xuất gia công: chia lại câu hỏi gửi phòng Sản xuất theo phần, đánh trọng tâm
+- status: xong
+- date: 2026-11-30
+- list: Sản xuất
+- pic: NSU209
+**Bối cảnh:** bản câu hỏi cũ là một danh sách phẳng 71 câu, khó gửi và khó trả lời. Chủ dự án yêu cầu chia theo mục, đánh trọng
+tâm, tập trung phần Sản phẩm trước, và hỏi rõ hiện trạng: một sản phẩm gồm những dữ liệu gì, nằm ở tệp hay sheet nào, ai làm gì.
+
+**Đã làm:**
+- Tách câu hỏi thành thư mục riêng, năm tệp theo phần để gửi từng đợt: ba tệp Sản phẩm (hiện trạng dữ liệu và thao tác; quyết
+  định cấu trúc và quyền hạn; quy tắc và dữ liệu nạp), hai tệp Kho.
+- Thêm phần xác nhận hiện trạng dựa trên tệp đầu vào của phòng Sản xuất: bảng mười hai nhóm dữ liệu của một sản phẩm kèm sheet
+  đang giữ, số dòng thấy được, người nhập và điều cần xác nhận; bảng bảy quy trình cần đánh dấu đúng, sai, thiếu.
+- Câu quyết định cấu trúc viết dạng chọn A hoặc B kèm phương án đề xuất; phần quy tắc có sẵn đề xuất để chỉ cần gật hoặc sửa.
+- Thêm câu về bảng mã của nhà cung cấp (dùng để nhận hàng, đối chiếu tồn) và thuộc tính theo loại hàng.
+
+**Chưa làm:** chủ dự án đọc và xác nhận từng tệp trước khi gửi; chưa gửi phòng Sản xuất.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md` · `doc/erp/san-xuat/chuc-nang/90-phu-luc-cau-hoi-phong-san-xuat.md`.
+
 ## <key> | <tiêu đề hiển thị>
 - status: dang-lam | xong | huy
 - date: YYYY-MM-DD           (tùy chọn — thành ngày bắt đầu của task)
