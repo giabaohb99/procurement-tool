@@ -2,28 +2,29 @@
 
 | | |
 |---|---|
-| Bản | 1.1 |
+| Bản | 1.2 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
 | CR liên quan | — |
 
-Hai câu hỏi lớn: *phòng Sản xuất định nghĩa và quản lý sản phẩm như thế nào?* và *phòng Sản xuất quản lý kho như thế nào?* Mỗi
-câu chia bảy phần: định nghĩa, cấu trúc dữ liệu, nơi ghi, quy trình, báo cáo, giá trị, nguyên tắc; thêm hai mục phụ là khó khăn
-khi làm bằng sheet và chuẩn bị khi lên phần mềm.
+| Tệp | Câu hỏi lớn | Số câu |
+|---|---|---|
+| [`01-san-pham.md`](01-san-pham.md) | Phòng Sản xuất định nghĩa và quản lý sản phẩm như thế nào? | 119 |
+| [`02-kho.md`](02-kho.md) | Phòng Sản xuất quản lý kho như thế nào? | 97 |
+| [`03-quy-trinh-uu-tien-dau-moi.md`](03-quy-trinh-uu-tien-dau-moi.md) | Quy trình đã cải thiện tới đâu, muốn làm gì trước, khối lượng bao nhiêu, đầu mối là ai và xác nhận bằng hình thức nào? | 46 |
+| [`00-ban-mo-ta-san-pham.md`](00-ban-mo-ta-san-pham.md) | Bản mô tả sản phẩm: team DX gom câu trả lời thành bảng có cột xác nhận, cập nhật sau mỗi vòng. | — |
 
-| Tệp | Nội dung |
-|---|---|
-| [`01-san-pham.md`](01-san-pham.md) | Câu hỏi phần Sản phẩm, 119 câu. Gửi trước. |
-| [`02-kho.md`](02-kho.md) | Câu hỏi phần Kho, 97 câu. Gửi sau khi phần Sản phẩm có trả lời. |
-| [`00-ban-mo-ta-san-pham.md`](00-ban-mo-ta-san-pham.md) | Bản mô tả sản phẩm: team DX gom câu trả lời thành bảng có cột xác nhận. Cập nhật sau mỗi vòng để phòng Sản xuất đọc và xác nhận lần cuối. |
+Hai tệp Sản phẩm và Kho chia bảy phần: định nghĩa, cấu trúc dữ liệu, nơi ghi, quy trình, báo cáo, giá trị, nguyên tắc; thêm hai
+mục phụ là khó khăn khi làm bằng sheet và chuẩn bị khi lên phần mềm. Tệp thứ ba dùng để ước lượng khối lượng và lập kế hoạch.
 
-Trong hai tệp câu hỏi: câu hỏi in đậm; dưới mỗi câu là phần in nghiêng ghi cách team DX đang hiểu kèm nguồn (tệp và sheet của
-biểu mẫu, hoặc khảo sát tháng 10), hoặc *Chưa rõ*. Mỗi tệp tự đủ nghĩa, gửi riêng được.
+Cách trình bày chung: câu hỏi in đậm; dưới mỗi câu là phần in nghiêng ghi cách team DX đang hiểu kèm nguồn (tệp và sheet của biểu
+mẫu, hoặc khảo sát tháng 10), hoặc *Chưa rõ*; cuối mỗi câu có một dòng để phòng Sản xuất xác nhận và viết rõ thêm. Mỗi tệp tự đủ
+nghĩa, gửi riêng được.
 
 **Phần Sản phẩm theo mục**
 
-| Mục | Nội dung | Số câu | Team DX tự trả lời | Chưa rõ |
+| Mục | Nội dung | Số câu | Team DX đã ghi cách hiểu | Chưa rõ |
 |---|---|---|---|---|
 | 1 | Định nghĩa | 10 | 9 | 1 |
 | 2 | Cấu trúc dữ liệu của từng loại | 16 | 10 | 6 |
@@ -38,7 +39,7 @@ biểu mẫu, hoặc khảo sát tháng 10), hoặc *Chưa rõ*. Mỗi tệp t�
 
 **Phần Kho theo mục**
 
-| Mục | Nội dung | Số câu | Team DX tự trả lời | Chưa rõ |
+| Mục | Nội dung | Số câu | Team DX đã ghi cách hiểu | Chưa rõ |
 |---|---|---|---|---|
 | 1 | Định nghĩa | 11 | 8 | 3 |
 | 2 | Cấu trúc dữ liệu kho | 14 | 11 | 3 |
@@ -51,8 +52,20 @@ biểu mẫu, hoặc khảo sát tháng 10), hoặc *Chưa rõ*. Mỗi tệp t�
 | 9 | Chuẩn bị khi lên phần mềm | 5 | 0 | 5 |
 | | **Tổng** | **97** | **61** | **36** |
 
-Quy ước viết câu hỏi gửi phòng ban: mỗi câu một ý, giọng nhẹ, không đòi số liệu thật; câu trả lời của team DX viết đủ để người
-đọc biết mình hiểu đúng hay sai và ghi rõ nguồn; không trỏ sang tệp khác.
+**Quy trình, ưu tiên, đầu mối theo mục**
 
-Gợi ý chia vòng gửi cho mỗi phần: vòng 1 gửi mục 1, 2, 3; vòng 2 gửi mục 4, 5, 6; vòng 3 gửi mục 7, 8, 9. Gửi cả tệp một lần
-cũng được vì phần lớn câu chỉ cần xác nhận.
+| Mục | Nội dung | Số câu | Team DX đã ghi cách hiểu | Chưa rõ |
+|---|---|---|---|---|
+| 1 | Mức hoàn thiện của từng quy trình | 7 | 2 | 5 |
+| 2 | Mô tả chi tiết quy trình đã chốt | 5 | 4 | 1 |
+| 3 | Phần mềm anh chị mong muốn | 10 | 3 | 7 |
+| 4 | Thứ tự ưu tiên | 7 | 2 | 5 |
+| 5 | Khối lượng công việc | 8 | 4 | 4 |
+| 6 | Đầu mối và cách xác nhận | 9 | 4 | 5 |
+| | **Tổng** | **46** | **19** | **27** |
+
+Quy ước viết câu hỏi gửi phòng ban: mỗi câu một ý, giọng nhẹ, không đòi số liệu thật; điều đã biết thì ghi cách hiểu và nhờ xác
+nhận, viết rõ thêm; điều chưa biết thì ghi *Chưa rõ* và nhờ trả lời; ghi rõ nguồn; không trỏ sang tệp khác.
+
+Gợi ý thứ tự gửi: tệp thứ ba gửi cùng lúc với phần Sản phẩm vì nó quyết định kế hoạch; phần Kho gửi sau khi phần Sản phẩm có trả
+lời.
