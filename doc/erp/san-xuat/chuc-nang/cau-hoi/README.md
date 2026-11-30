@@ -2,41 +2,41 @@
 
 | | |
 |---|---|
-| Bản | 0.2 |
+| Bản | 0.3 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
 | CR liên quan | — |
 
-Thư mục này giữ các câu hỏi gửi phòng Sản xuất, **mỗi tệp một phần để gửi từng đợt**. Bản 0.1 (26/11/2026) là một danh sách phẳng 71 câu; bản này giữ đủ nội dung nhưng chia theo khu vực và đánh trọng tâm: hỏi trước những chỗ quyết định cấu trúc dữ liệu (sai là phải làm lại), phần quy tắc thì đưa sẵn phương án để chỉ cần gật hoặc sửa.
+Câu hỏi gom theo phần, mỗi phần chia mục, câu đánh số theo mục (ví dụ 3.2 = mục 3, câu 2). Gửi phần Sản phẩm trước.
 
-## Các tệp
+| Tệp | Số mục | Số câu |
+|---|---|---|
+| [`01-san-pham.md`](01-san-pham.md) | 11 | 58 |
+| [`02-kho.md`](02-kho.md) | 9 | 44 |
 
-| Tệp | Nội dung | Số câu | Đợt gửi |
-|---|---|---|---|
-| [`01-san-pham-hien-trang.md`](01-san-pham-hien-trang.md) | Sản phẩm: một sản phẩm gồm những dữ liệu gì, nằm ở sheet nào, ai làm gì theo thứ tự nào | 19 | Đợt 1, gửi đầu tiên |
-| [`02-san-pham-cau-truc-va-quyen-han.md`](02-san-pham-cau-truc-va-quyen-han.md) | Sản phẩm: bảy câu chọn A / B quyết định cấu trúc dữ liệu, bảng quyền hạn | 10 | Đợt 1, gửi cùng tệp 01 |
-| [`03-san-pham-quy-tac-va-du-lieu.md`](03-san-pham-quy-tac-va-du-lieu.md) | Sản phẩm: quy tắc đặt mã, định mức, công thức (đã có phương án đề xuất) và dữ liệu cần trước khi chạy | 25 | Đợt 2 |
-| [`11-kho-hien-trang-va-cau-truc.md`](11-kho-hien-trang-va-cau-truc.md) | Kho: ai quản tồn, hàng đi thế nào, chín câu chọn A / B quyết định cấu trúc | 15 | Đợt 3, sau khi phần Sản phẩm có trả lời |
-| [`12-kho-quy-tac-va-du-lieu.md`](12-kho-quy-tac-va-du-lieu.md) | Kho: hao hụt, Min / MOQ, phí lưu kho, duyệt phiếu, chốt kỳ; số dư đầu kỳ, danh mục kho, mẫu biên bản | 20 | Đợt 4 |
+**Phần Sản phẩm**
 
-Trước khi gửi: chủ dự án đọc từng tệp và xác nhận; câu nào đã tự trả lời được thì ghi luôn câu trả lời và bỏ khỏi bản gửi.
+1. Dữ liệu sản phẩm đang lưu ở đâu
+2. Quy trình thao tác
+3. Mã hàng và phiên bản
+4. Định mức
+5. Mã của nhà cung cấp
+6. Thuộc tính sản phẩm
+7. Quyền hạn và bảo mật
+8. Quy tắc đặt mã
+9. Công thức và cách tính
+10. Khảo sát, cọc nhãn, mẫu tặng
+11. Dữ liệu nạp ban đầu
 
-## Cách dùng
+**Phần Kho**
 
-**Thứ tự gửi:** các tệp Sản phẩm gửi trước. Các tệp Kho gửi sau khi phần Sản phẩm có trả lời, vì kho đọc mã hàng và định mức từ
-phần Sản phẩm.
-
-**Có sáu loại câu, trả lời theo đúng kiểu ghi ở cột *Cách trả lời*:**
-
-| Loại | Hỏi để làm gì | Cách trả lời | Khi nào cần |
-|---|---|---|---|
-| H — Hiện trạng dữ liệu | Xác nhận một sản phẩm gồm những dữ liệu gì, đang nằm ở tệp / sheet nào, ai nhập | Đúng / Sai, sai thì sửa ngay trên bảng | Trước khi thiết kế |
-| T — Hiện trạng thao tác | Xác nhận ai làm gì theo thứ tự nào; cái nào là dữ liệu, cái nào là việc phải làm | Đúng / Sai / Thiếu bước nào | Trước khi thiết kế |
-| S — Quyết định cấu trúc | Chốt chỗ không sửa rẻ được về sau | Chọn A hoặc B, kèm một ví dụ thật nếu câu có ghi | Trước khi thiết kế |
-| Q — Quyền hạn | Ai tạo, sửa, duyệt, xem từng loại dữ liệu; ai xem được công thức và giá | Điền bảng vai trò × dữ liệu | Trước khi thiết kế |
-| R — Quy tắc nghiệp vụ | Chốt cách tính, cách đặt tên, cách duyệt | Đồng ý phương án đề xuất, hoặc ghi cách đúng | Trước khi làm tính năng đó |
-| D — Dữ liệu và vận hành | Nguồn nạp, số dư, mẫu in | Gửi tệp hoặc chỉ nguồn | Trước ngày chạy thật |
-
-Trả lời câu nào thì ghi câu trả lời và ngày ngay dưới câu đó, rồi sửa tài liệu chức năng tương ứng
-([`11`](../11-san-pham.md), [`12`](../12-kho.md)).
+1. Ai quản kho, kho nằm ở đâu
+2. Nhập, xuất, lưu chuyển
+3. Tồn kho đếm theo gì
+4. Sổ nội bộ, sổ thuế
+5. Tồn có thể sản xuất, xuất âm
+6. Giá tồn
+7. Hao hụt và đối chiếu với nhà cung cấp
+8. Duyệt phiếu, chốt kỳ, mức tồn
+9. Dữ liệu ban đầu
