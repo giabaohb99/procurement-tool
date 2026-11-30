@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 1.0 |
+| Bản | 1.1 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
@@ -41,10 +41,10 @@ ghi sẵn cách hiểu cho 19 câu; còn 27 câu chưa rõ.
 ## 1. Mức hoàn thiện của từng quy trình
 
 Bảng dưới là 13 quy trình trong tệp *QUY TRÌNH SẢN XUẤT* (bản team DX đang giữ ghi ngày 09/07/2026). Cột *Team DX thấy trên biểu
-mẫu* là nhận xét sau khi đọc; hai cột cuối nhờ anh chị điền. Mức đánh giá gợi ý: **A** đã chốt và đang chạy ổn; **B** đang chạy
-nhưng còn sửa; **C** mới có khung, chưa chạy thật; **D** chưa làm.
+mẫu* là nhận xét sau khi đọc; hai cột cuối nhờ anh chị điền. Cột đánh giá ghi bằng chữ, ví dụ: *đã chốt và đang chạy ổn*, *đang
+chạy nhưng còn sửa*, *mới có khung, chưa chạy thật*, *chưa làm*.
 
-| # | Quy trình | Chủ trì | Team DX thấy trên biểu mẫu | Anh chị đánh giá (A / B / C / D) | Bản mới nhất ngày |
+| # | Quy trình | Chủ trì | Team DX thấy trên biểu mẫu | Anh chị đánh giá hiện nay | Bản mới nhất ngày |
 |---|---|---|---|---|---|
 | 1 | Làm việc với nơi gia công mới | QLDL | Ghi đã hoàn thành; có checklist | | |
 | 2 | Khai báo dữ liệu sản xuất (mã hàng, nơi gia công, quy tắc mã) | QLDL | Ghi cần kiểm lại | | |
@@ -102,7 +102,7 @@ nhưng còn sửa; **C** mới có khung, chưa chạy thật; **D** chưa làm.
 
 ## 2. Mô tả chi tiết quy trình đã chốt
 
-Với mỗi quy trình anh chị đánh giá mức **A** hoặc **B** ở mục 1, nhờ mô tả theo mẫu dưới đây, càng chi tiết càng tốt.
+Với mỗi quy trình ở mục 1 mà anh chị đánh giá là đã chốt hoặc đang chạy, nhờ mô tả theo mẫu dưới đây, càng chi tiết càng tốt.
 
 **Mẫu mô tả một quy trình**
 
