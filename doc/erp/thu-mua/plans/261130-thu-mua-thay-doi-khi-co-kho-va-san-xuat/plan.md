@@ -31,6 +31,9 @@ chịu trách nhiệm*, chia ba nấc (nấc 1 vá nhanh, nấc 2 kho đúng chu
 Tệp đó nói *chuẩn là gì và ERP đang lệch ở đâu*; tệp này nói tiếp **từng quy trình của Thu mua sẽ đổi ra sao**, chuyển theo
 thứ tự nào, khớp với phase nào của Sản xuất.
 
+**Chủ dự án chốt 30/11/2026: chưa vá, chưa sửa gì ở Thu mua; tệp này chỉ để ghi lại.** Kể cả bước 0 (vá nhanh) ở mục 5
+cũng chưa làm cho tới khi có lệnh.
+
 Tệp này chưa phải thiết kế kỹ thuật. Nó liệt kê thay đổi *có thể có* theo từng quy trình, mức ảnh hưởng, thứ tự chuyển và
 những câu phải hỏi trước khi làm. Đi cùng [lộ trình Sản xuất gia công](../../../san-xuat/plans/261126-lo-trinh-san-xuat-gia-cong/plan.md)
 (mục 6).
@@ -107,7 +110,7 @@ Không đổi một lần. Mỗi bước dùng được ngay và lùi lại đư
 
 | Bước | Làm gì | Thu mua thấy gì | Nấc ở `doc/plans/01` | Gắn với phase Sản xuất |
 |---|---|---|---|---|
-| 0 | Vá nhanh trong cách làm cũ: chặn ghi số nhận khi đơn chưa duyệt, số lượng chấp nhận sau kiểm, nhật ký sửa số nhận, báo cáo hàng về chưa có hóa đơn | Gần như không đổi | Nấc 1 (kiểm lại việc nào đã làm; cột số lượng chấp nhận hiện chưa có trong mã) | Làm được ngay, không chờ ai |
+| 0 | Vá nhanh trong cách làm cũ: chặn ghi số nhận khi đơn chưa duyệt, số lượng chấp nhận sau kiểm, nhật ký sửa số nhận, báo cáo hàng về chưa có hóa đơn | Gần như không đổi | Nấc 1 (kiểm lại việc nào đã làm; cột số lượng chấp nhận hiện chưa có trong mã) | Không phụ thuộc phase nào; chưa làm, chờ lệnh |
 | A | Tách khóa quyền nhận hàng khỏi quyền sửa đơn mua hàng; tạo vai trò thủ kho | Chưa đổi gì, Thu mua vẫn giữ quyền nhận hàng | Nấc 2.1 | Phase 2 |
 | B | Phiếu nhập kho thành chứng từ thật; màn *Hàng chờ nhận* cho thủ kho. Kho nào bật thì ở đơn mua hàng các ô nhận hàng của kho đó thành chỉ đọc | Với kho đã bật: thôi ghi số nhận, chỉ theo dõi | Nấc 2.1, 2.2, 2.3 | Phase 2 (vật tư bao bì); phase 4 thêm lô, hạn dùng, Lab |
 | C | Chứng từ hóa đơn và màn đối chiếu ba bên, **chỉ cảnh báo, chưa chặn** | Thấy dòng nào lệch; việc thanh toán vẫn như cũ | Nấc 3.1, 3.3 | Sau bước B, độc lập với phase Sản xuất |
