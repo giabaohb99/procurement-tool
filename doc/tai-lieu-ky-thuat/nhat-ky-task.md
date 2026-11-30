@@ -9,21 +9,24 @@ khớp theo `key` ở đầu tiêu đề).
 
 ```
 
-## san-xuat-cau-hoi-chia-phan-3011 | Sản xuất gia công: gom lại câu hỏi gửi phòng Sản xuất theo phần, đánh số theo mục
+## san-xuat-cau-hoi-chia-phan-3011 | Sản xuất gia công: gom lại câu hỏi gửi phòng Sản xuất theo phần, chia ba vòng hỏi
 - status: xong
 - date: 2026-11-30
 - list: Sản xuất
 - pic: NSU209
-**Bối cảnh:** bản câu hỏi cũ là một danh sách phẳng 71 câu, khó gửi và khó trả lời. Chủ dự án yêu cầu chia theo mục, đánh trọng
-tâm, tập trung phần Sản phẩm trước, hỏi rõ hiện trạng (một sản phẩm gồm những dữ liệu gì, nằm ở tệp hay sheet nào, ai làm gì), và
-viết gọn: gom theo phần, có mục lục, câu đánh số.
+**Bối cảnh:** bản câu hỏi cũ là một danh sách phẳng 71 câu, khó gửi và khó trả lời. Chủ dự án yêu cầu chia theo mục, tập trung phần
+Sản phẩm trước, viết gọn có mục lục và đánh số. Góp ý tiếp theo: phòng Sản xuất mới gửi biểu mẫu, chưa gửi số liệu thật vì bảo
+mật, nên không hỏi kiểu *sheet trống thì dữ liệu ở đâu*; câu hỏi phải nhẹ, mỗi câu một ý, hỏi nhiều vòng; bổ sung phần báo cáo
+(nằm ở đâu, cái nào quan trọng) và phần khó khăn khi làm bằng sheet kèm ý tưởng giải quyết.
 
 **Đã làm:**
-- Tách câu hỏi thành thư mục riêng, hai tệp theo phần: Sản phẩm (11 mục, 58 câu) và Kho (9 mục, 44 câu). Mỗi tệp có mục lục, câu
-  đánh số theo mục (ví dụ 3.2), ghi rõ mục nào cần trả lời trước khi thiết kế.
-- Phần Sản phẩm mở đầu bằng hiện trạng dựa trên tệp đầu vào của phòng Sản xuất: dữ liệu sản phẩm đang lưu ở sheet nào, quy trình
-  thao tác; tiếp theo là mã hàng và phiên bản, định mức, mã của nhà cung cấp, thuộc tính, quyền hạn.
-- Phần Kho mở đầu bằng ai quản kho, có kho tổng không, quy trình nhập, xuất, lưu chuyển.
+- Thư mục câu hỏi còn hai tệp: Sản phẩm (14 mục, 101 câu) và Kho (13 mục, 83 câu), có mục lục, câu đánh số theo mục.
+- Chia ba vòng hỏi: vòng 1 hiểu cách làm hiện tại (gửi trước), vòng 2 làm rõ từng phần, vòng 3 chi tiết khi bắt đầu làm.
+- Bỏ các câu hỏi về sheet trống và các câu bắt lỗi biểu mẫu; tách câu ghép thành câu nhỏ; đầu tệp ghi rõ không cần số liệu thật.
+- Thêm mục báo cáo ở cả hai phần: bảng các báo cáo thấy trong biểu mẫu, nằm ở tệp nào, đang hiểu dùng để làm gì; kèm câu hỏi
+  cái nào dùng nhiều, cái nào quan trọng, dùng để quyết việc gì, cái nào làm tay, còn thiếu báo cáo nào.
+- Thêm mục khó khăn khi làm bằng sheet ở cả hai phần: việc tốn thời gian, số liệu lệch, trùng mã, ai sửa, ý tưởng giải quyết,
+  điều muốn giữ lại.
 - Bỏ bản năm tệp dài dòng của buổi sáng cùng ngày.
 
 **Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất.

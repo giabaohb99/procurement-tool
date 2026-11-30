@@ -2,41 +2,31 @@
 
 | | |
 |---|---|
-| Bản | 0.3 |
+| Bản | 0.4 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
 | CR liên quan | — |
 
-Câu hỏi gom theo phần, mỗi phần chia mục, câu đánh số theo mục (ví dụ 3.2 = mục 3, câu 2). Gửi phần Sản phẩm trước.
+Câu hỏi gom theo phần, chia ba vòng hỏi đáp, câu đánh số theo mục (ví dụ 3.2 = mục 3, câu 2). Mỗi câu hỏi một ý, không đòi số
+liệu thật. Gửi vòng 1 của phần Sản phẩm trước; vòng sau chỉnh lại theo câu trả lời của vòng trước.
 
-| Tệp | Số mục | Số câu |
-|---|---|---|
-| [`01-san-pham.md`](01-san-pham.md) | 11 | 58 |
-| [`02-kho.md`](02-kho.md) | 9 | 44 |
+| Tệp | Vòng 1 | Vòng 2 | Vòng 3 | Tổng |
+|---|---|---|---|---|
+| [`01-san-pham.md`](01-san-pham.md) | mục 1–5, 46 câu | mục 6–10, 34 câu | mục 11–14, 21 câu | 101 |
+| [`02-kho.md`](02-kho.md) | mục 1–6, 45 câu | mục 7–10, 19 câu | mục 11–13, 19 câu | 83 |
 
 **Phần Sản phẩm**
 
-1. Dữ liệu sản phẩm đang lưu ở đâu
-2. Quy trình thao tác
-3. Mã hàng và phiên bản
-4. Định mức
-5. Mã của nhà cung cấp
-6. Thuộc tính sản phẩm
-7. Quyền hạn và bảo mật
-8. Quy tắc đặt mã
-9. Công thức và cách tính
-10. Khảo sát, cọc nhãn, mẫu tặng
-11. Dữ liệu nạp ban đầu
+- Vòng 1 — hiểu cách làm hiện tại: một sản phẩm gồm những thông tin gì · thông tin đang ghi ở đâu · các bước khi có sản phẩm mới ·
+  báo cáo và bảng tra đang dùng · khó khăn khi làm bằng sheet.
+- Vòng 2 — làm rõ từng phần: mã hàng và việc đổi bao bì · định mức · mã của nhà cung cấp · thông tin mô tả của từng loại hàng ·
+  ai được xem và sửa.
+- Vòng 3 — chi tiết: quy tắc đặt mã · cách tính · khảo sát công nghệ, cọc nhãn, mẫu tặng · chuẩn bị dữ liệu.
 
 **Phần Kho**
 
-1. Ai quản kho, kho nằm ở đâu
-2. Nhập, xuất, lưu chuyển
-3. Tồn kho đếm theo gì
-4. Sổ nội bộ, sổ thuế
-5. Tồn có thể sản xuất, xuất âm
-6. Giá tồn
-7. Hao hụt và đối chiếu với nhà cung cấp
-8. Duyệt phiếu, chốt kỳ, mức tồn
-9. Dữ liệu ban đầu
+- Vòng 1 — hiểu cách làm hiện tại: ai quản kho và kho nằm ở đâu · nhập kho · xuất kho · chuyển kho · báo cáo kho đang dùng ·
+  khó khăn khi làm bằng sheet.
+- Vòng 2 — làm rõ cách tính tồn: tồn theo dõi theo gì · sổ nội bộ và sổ thuế · tồn có thể sản xuất và xuất âm · giá tồn.
+- Vòng 3 — chi tiết: hao hụt và đối chiếu với nơi gia công · duyệt phiếu, chốt kỳ, mức tồn · chuẩn bị dữ liệu.
