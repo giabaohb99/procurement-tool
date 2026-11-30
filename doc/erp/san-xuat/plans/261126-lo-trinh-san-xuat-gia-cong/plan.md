@@ -1,6 +1,6 @@
 ---
 title: "Lộ trình phân hệ Sản xuất gia công: làm phần nào trước"
-description: "Thứ tự các phase (không ước thời gian) và mô tả hai module viết chi tiết trước: Sản phẩm và Kho — chức năng, cách dùng, thay sheet nào, báo cáo nào"
+description: "Thứ tự các phase (không ước thời gian), cách chạy mỗi phase theo bảy bước, dữ liệu ban đầu, tác động lên phân hệ Thu mua, và mô tả hai module viết chi tiết trước: Sản phẩm và Kho — chức năng, cách dùng, thay sheet nào, báo cáo nào"
 status: in-progress
 priority: P1
 branch: erp-v2
@@ -14,11 +14,19 @@ created: 2026-11-26
 |---|---|---|---|---|
 | 1 | 26/11/2026 | NSU209 (A1 Điều phối) | Nháp | — |
 | 2 | 26/11/2026 | NSU209 (A1 Điều phối) | **Chủ dự án đã duyệt thứ tự phase** (26/11/2026) | — |
+| 3 | 30/11/2026 | NSU209 (A1 Điều phối) | **Chủ dự án giữ thứ tự phase** (30/11/2026); thêm cách chạy mỗi phase (mục 2.1), dữ liệu ban đầu và hai luồng song song (mục 2.2), tác động lên phân hệ Thu mua (mục 6) | — |
 
 Tệp này trả lời ba câu: **làm phần nào trước**, **hai module Sản phẩm và Kho gồm những chức năng gì, dùng ra sao**, và
 **thay được sheet nào, báo cáo nào** của phòng Sản xuất. Không ước thời gian. Chi tiết từng tính năng (mã SX-SP, SX-KHO) ở
 [`chuc-nang/11-san-pham.md`](../../chuc-nang/11-san-pham.md) và [`chuc-nang/12-kho.md`](../../chuc-nang/12-kho.md); bảng
 tổng ở [`chuc-nang/01`](../../chuc-nang/01-yeu-cau-chuc-nang.md).
+
+Bản 3 trả lời thêm hai câu: **mỗi phase chạy theo cách nào và khi nào coi là xong** (mục 2.1, 2.2), và **phân hệ Thu mua đang
+chạy phải sửa những gì để dùng chung với Sản xuất** (mục 6).
+
+**Mục đích** (chủ dự án chốt 30/11/2026): đưa công việc và quy trình của phòng Sản xuất từ các sheet lên phần mềm, từng việc
+một. Việc này không chỉ giúp người quản lý nắm công việc và nhân sự tốt hơn, mà còn giúp người trực tiếp làm đỡ vất vả hơn.
+Mọi phase và mọi tính năng đều soi lại với mục đích này trước khi làm.
 
 ## 1. Nguyên tắc xếp thứ tự
 
@@ -33,7 +41,7 @@ tổng ở [`chuc-nang/01`](../../chuc-nang/01-yeu-cau-chuc-nang.md).
 
 | Phase | Làm gì | Module | Cần phase trước | Xong khi |
 |---|---|---|---|---|
-| **0. Chuẩn bị** | Phòng Sản xuất chốt câu hỏi chặn ([`01`](../../chuc-nang/01-yeu-cau-chuc-nang.md) mục 4); nạp thử dữ liệu thật từ sổ Quản lý nhãn mác lên dev (11.150 mã hàng hóa, 4.189 định mức bao bì) | Sản phẩm | — | Có câu trả lời về lô, tồn theo thương hiệu, tồn nội bộ / thuế, quy tắc mã; dữ liệu thật nạp được, đếm lỗi |
+| **0. Chuẩn bị** | Phòng Sản xuất trả lời bộ ba tài liệu câu hỏi ([`chuc-nang/cau-hoi/`](../../chuc-nang/cau-hoi/README.md), bản 2.0, 145 câu: kế hoạch và cách làm việc, Sản phẩm, Kho); nạp thử dữ liệu thật từ sổ Quản lý nhãn mác lên dev (11.150 mã hàng hóa, 4.189 định mức bao bì) | Sản phẩm | — | Có câu trả lời về lô, tồn theo thương hiệu, tồn nội bộ / thuế, quy tắc mã; dữ liệu thật nạp được, đếm lỗi |
 | **1. Sản phẩm lõi** | Danh mục mã hàng theo loại, thuộc tính, quy tắc sinh mã, ánh xạ mã DEGO - mã NCC, định mức bao bì có số lượng và đủ loại thành phần | Sản phẩm | 0 | Thiết kế và Điều phối VTBB khai mã, khai định mức trên ERP thay sổ nhãn mác |
 | **2. Kho lõi (VTBB)** | Danh mục kho (kể cả kho tại NCC gia công), loại giao dịch, nhập, xuất ngoài sản xuất, chuyển kho, tồn ba nhóm, sổ giao dịch, giá trị tồn, Min / MOQ | Kho | 1 | Tồn VTBB trên ERP khớp sheet *TỒN KHO* của tệp Xuất nhập tồn VTBB |
 | **3. Sản phẩm mở rộng (BOM đầy đủ)** | Công thức BTP, test mẫu, BĐM BTP, BĐM thành phẩm gộp (ruột + bao bì + phí gia công), bên cung ứng, phiên bản, duyệt định mức | Sản phẩm | 1 | Lượng nguyên liệu tính theo hàm lượng khớp sheet *BDM BTP*; định mức có phiên bản và người duyệt |
@@ -47,6 +55,59 @@ tổng ở [`chuc-nang/01`](../../chuc-nang/01-yeu-cau-chuc-nang.md).
 Phase 1–4 là hai module viết chi tiết trước (Sản phẩm, Kho), mô tả ở mục 3 và 4. Phase 5–8 mới có nguồn nghiên cứu
 ([`nghien-cuu/15`](../../nghien-cuu/15-tong-hop-13-quy-trinh-san-xuat.md) … [`19`](../../nghien-cuu/19-dieu-phoi-thanh-pham-va-su-co.md)),
 chưa viết tài liệu chức năng.
+
+### 2.1 Mỗi phase chạy theo bảy bước
+
+Bốn nguyên tắc làm việc với phòng Sản xuất (chủ dự án duyệt 30/11/2026, ghi ở mục 1 của
+[`cau-hoi/03`](../../chuc-nang/cau-hoi/03-ke-hoach-va-cach-lam-viec.md)):
+
+1. Phần mềm làm theo cách phòng Sản xuất đang làm; chỗ nào cần đổi thì hai bên bàn và phòng đồng ý trước.
+2. Chỉ làm theo nội dung đã xác nhận bằng văn bản; chưa xác nhận thì chưa làm.
+3. Mỗi việc làm xong là dùng được ngay.
+4. Đạt khi phần mềm ra đúng con số theo cách tính phòng đã chốt và người dùng thử không còn vướng.
+
+Mỗi phase đi đủ bảy bước, không nhảy bước:
+
+| Bước | Làm gì | Ai làm | Kết quả |
+|---|---|---|---|
+| 1. Hỏi đáp | Gửi câu hỏi của phase, có thể nhiều vòng | Team DX hỏi, phòng Sản xuất trả lời | Bản trả lời bằng văn bản |
+| 2. Viết lại và xác nhận | Team DX viết lại cách hiểu thành bản mô tả, phòng đọc và xác nhận từng dòng | Team DX, đầu mối của phòng | Bản mô tả đã xác nhận |
+| 3. Chốt phạm vi | Liệt kê tính năng làm trong phase, tiêu chí chấp nhận, sheet sẽ thay | Team DX, chủ dự án | Danh sách tính năng và bộ ca đối chứng |
+| 4. Làm phần mềm | Viết mã, bài kiểm, lên dev | Team DX | Bản chạy được trên dev |
+| 5. Dùng thử | Người của phòng làm việc thật theo quy trình hiện tại trên phần mềm, song song với sheet | Người dùng thử của phòng | Sổ ghi chỗ vướng |
+| 6. Gỡ chỗ vướng | Sửa từng chỗ vướng, ghi cách giải quyết | Team DX | Sổ chỗ vướng đóng hết |
+| 7. Chốt | Số liệu hai bên khớp ổn định thì bỏ sheet của phase đó | Chủ dự án, đầu mối của phòng | Phase xong |
+
+### 2.2 Dữ liệu ban đầu và hai luồng chạy song song
+
+**Làm xong mã mà chưa có dữ liệu thì phase chưa xong.** Cột *Xong khi* ở bảng mục 2 đều là điều kiện về số liệu (tồn khớp
+sheet, người của phòng khai mã trên ERP thay cho sổ), nên phải có bước nạp dữ liệu và chạy song song.
+
+Dữ liệu phải nạp cho phase 1 và 2, theo thứ tự: danh mục dùng chung → mã hàng theo loại → định mức vật tư bao bì → bảng đối
+chiếu mã với nơi gia công → danh mục kho → tồn đầu kỳ (SX-SP-54, SX-KHO-07). Mỗi bước có báo cáo dòng lỗi.
+
+**Không chờ khớp số mới làm việc kế.** Khớp số là điều kiện để *chốt* phase và bỏ sheet, không phải điều kiện để *bắt đầu*
+phase sau. Hai luồng chạy cùng lúc:
+
+| Thời điểm | Phòng Sản xuất | Team DX |
+|---|---|---|
+| Đang hỏi đáp phase 1, 2 | Trả lời bộ ba tài liệu câu hỏi | Viết lại, xin xác nhận, chốt phạm vi |
+| Phần mềm phase 1, 2 lên dev | Nạp dữ liệu, dùng thử, chạy song song với sheet một kỳ | Gỡ chỗ vướng; bắt đầu hỏi đáp phase 3 |
+| Số liệu phase 1, 2 khớp ổn định | Bỏ sheet của phase 1, 2 | Làm phần mềm phase 3; hỏi đáp phase 4 |
+| Cứ thế cho các phase sau | Dùng thử phase vừa xong | Hỏi đáp phase kế |
+
+**Một chỗ bắt buộc khớp trước:** phần nào tự trừ kho (xuất theo định mức ở phase 4, đơn hàng ở phase 5) chỉ đưa vào dùng
+thật khi tồn đầu kỳ của các kho liên quan đã khớp, nếu không số trừ ra sẽ sai ngay từ đầu.
+
+**Thứ tự sau Sản phẩm lõi và Kho lõi:** giữ 3 → 4 → 5. Sản phẩm và Kho mỗi module có hai nửa (phase 1 và 3; phase 2 và
+4); đơn hàng gia công đứng sau cả hai nửa sau vì một đơn cần định mức đầy đủ để tính lượng xuất và cần kho nguyên liệu, bán
+thành phẩm để trừ. Phương án *đơn hàng rút gọn làm trước* (đơn chỉ theo dõi tiến độ và duyệt, kho chỉ tự trừ vật tư bao bì)
+đã cân nhắc và không chọn, vì phòng Sản xuất phải ghi hai nơi lâu hơn, đi ngược mục đích. Xem lại khi phòng Sản xuất trả
+lời câu 5.1 của tệp kế hoạch.
+
+**Chưa chốt — ai nạp dữ liệu thật.** Phòng Sản xuất mới gửi biểu mẫu, số liệu thật họ giữ vì bảo mật. Hai cách: (a) phòng
+tự nạp bằng chức năng nhập Excel theo tệp mẫu, team DX không thấy số liệu; (b) phòng giao tệp cho team DX nạp. Hướng
+nghiêng: cách (a), team DX làm sẵn chức năng nhập và báo cáo dòng lỗi.
 
 ## 3. Module Sản phẩm
 
@@ -187,20 +248,100 @@ chỉ còn một nơi.
 3. **Bài kiểm tự động** cho mỗi công thức và mỗi luật chặn (xuất âm kho, dựng lại tồn từ sổ giao dịch phải khớp).
 4. **Người dùng chạy thử trên dev**, rồi chạy song song với Google Sheets; số tồn hai bên khớp ổn định thì mới bỏ sheet.
 
-## 6. Quyết định của chủ dự án (26/11/2026)
+## 6. Tác động lên phân hệ Thu mua
+
+Sản xuất và Thu mua dùng chung mã hàng, kho, nhà cung cấp, định mức và giá. Mục này liệt kê những chỗ Thu mua đang chạy
+phải sửa, để biết trước khối lượng và không làm hỏng việc hằng ngày của phòng Thu mua.
+
+### 6.1 Hai bên đang nối với nhau ở đâu
+
+Kiểm trên mã nhánh `erp-v2` ngày 30/11/2026:
+
+- **Kho hiện có rất mỏng.** Module `inventory` chỉ có tồn theo *công ty + kho + mã hàng* (một số `qty`, đơn giá bình quân,
+  giá trị) và sổ phát sinh hai loại `gr` (nhận hàng), `adjust` (điều chỉnh tay). Chưa có phiếu xuất, chuyển kho, lô, hạn
+  dùng, thương hiệu.
+- **Thu mua chỉ ghi vào kho ở đúng một chỗ:** lần giao của đơn mua hàng (`purchase_order/delivery_service.py`) sinh phiếu
+  nhập ngầm và dòng phát sinh `gr`. Sửa giá hoặc gỡ nhận hàng thì hàm `recompute_effects` ghi lại đúng dòng đó.
+- **Dùng chung:** mã hàng `tab_product` (mã bất biến, nối bảy bảng chứng từ); nhà cung cấp `tab_supplier`; kho
+  `tab_warehouse` (YCMH và ĐMH đã có `warehouse_code`); định mức bao bì và cụm Giá nguyên vật liệu sản xuất
+  (`packaging_cost`, `product_price`); công nợ `payable` (chỉ sinh từ ĐMH).
+
+Vì điểm ghi kho chỉ có một, phần phải sửa ở Thu mua hẹp và khoanh được; phần lớn việc của Sản xuất là **thêm mới bên
+cạnh**, không sửa luồng YCMH → YCBG → ĐMH → thanh toán.
+
+### 6.2 Các chỗ phải sửa
+
+| # | Điểm nối | Sản xuất cần thêm | Phase | Thu mua bị ảnh hưởng thế nào | Mức |
+|---|---|---|---|---|---|
+| 1 | Danh mục mã hàng | Loại mã, vòng đời, thuộc tính theo phân loại (bảng riêng), sinh mã theo quy tắc | 1 | Chỉ thêm trường và bảng; YCMH, YCBG, ĐMH chọn mã như cũ | Thấp |
+| 2 | Định mức bao bì, cụm Giá NVL | Số lượng trên dòng, thêm loại thành phần, nhiều mã cùng loại, bên cung ứng | 1 | Công thức chi phí đổi sang *Σ giá × số lượng*, kết quả cũ giữ nguyên; mẫu nhập Excel và API danh mục đổi sang dạng dòng | Vừa |
+| 3 | Nhận hàng ĐMH vào kho | Kho có loại và gắn nơi gia công; tồn thêm chiều thương hiệu; danh mục loại giao dịch | 2 | Khóa tồn đổi nên phải chuyển dữ liệu `tab_inventory`; lần giao cần biết thương hiệu (mặc định *Dùng chung*) | Vừa |
+| 4 | Giá nhập kho | Sheet lấy giá đã gồm VAT và vận chuyển | 2 | Phải chốt giá ghi vào sổ phát sinh là giá nào; hiện ghi đơn giá gốc của dòng ĐMH, chưa cộng VAT, tiền vận chuyển đi riêng sang công nợ | Vừa — chờ trả lời mục 6 tệp câu hỏi Kho |
+| 5 | YCMH sinh từ kho và từ đơn gia công | Đề xuất đặt theo Min / MOQ thành YCMH nháp; bung định mức thành nhu cầu mua | 2, 5 | Thêm nguồn sinh YCMH; luồng duyệt và xử lý của Thu mua không đổi | Thấp |
+| 6 | Khai mã mới có duyệt | Phiếu khai báo mã, duyệt theo loại mã | 3 | Hiện tạo mã là dùng ngay; nếu bắt duyệt thì người Thu mua khai nguyên liệu, bán thành phẩm phải chờ | Vừa — chỉ áp cho loại mã của Sản xuất |
+| 7 | Phiên bản và duyệt định mức | Số phiên bản, bản hiện hành, trạng thái duyệt | 3 | Mọi truy vấn của cụm Giá NVL phải thêm điều kiện bản hiện hành; phải chuyển dữ liệu | **Cao** — thay đổi lớn nhất ở cụm giá |
+| 8 | Nhận nguyên liệu, bán thành phẩm theo lô | Số lô, ngày sản xuất, hạn dùng, hàm lượng thực, kết quả Lab; nhập tạm chờ kiểm | 4 | Màn nhận hàng thêm trường; hàng chờ Lab chưa tính vào tồn dùng được | **Cao** — đổi màn Thu mua dùng hằng ngày |
+| 9 | Sửa giá ĐMH sau khi đã nhận hàng | Phiếu xuất mang đơn giá, kỳ kho đã chốt | 4 | Hiện sửa giá thì bình quân tính lại từ sổ phát sinh; khi đã có xuất kho và chốt kỳ thì sửa giá ngược phải có luật (chặn theo kỳ, hoặc ghi dòng chênh lệch) | **Cao** — cần thiết kế riêng |
+| 10 | Hồ sơ nhà cung cấp | Chính sách hao hụt, phí lưu kho, đánh giá nơi gia công | 4, 8 | Chỉ thêm trường | Thấp |
+| 11 | Công nợ | Khoản ngoài ĐMH: phí lưu kho, phí phối, phạt, bồi thường hao hụt | 7 | `payable` chỉ sinh từ ĐMH; phải thêm nguồn công nợ khác và màn đối chiếu | **Cao** |
+
+### 6.3 Nhận định
+
+- **Phase 1 và 2 gần như chỉ thêm**, Thu mua không đổi cách dùng; chỗ đáng lưu ý duy nhất là khóa tồn thêm thương hiệu
+  (dòng 3) và giá nhập kho (dòng 4).
+- **Phần sửa nặng dồn về bốn chỗ ở các phase sau:** phiên bản định mức (phase 3), màn nhận hàng theo lô và sửa giá sau
+  nhận hàng (phase 4), công nợ ngoài ĐMH (phase 7). Có thời gian để thiết kế kỹ trước khi tới.
+
+### 6.4 Luật giữ Thu mua an toàn
+
+1. **Bật theo nhóm hàng hoặc loại kho.** Trường và bước mới ở màn Thu mua chỉ hiện khi dòng hàng thuộc nhóm của Sản xuất
+   (nguyên liệu, bán thành phẩm, vật tư bao bì) hoặc kho nhận là kho gia công; chứng từ khác chạy đúng như hôm nay.
+2. **Chỉ thêm cột và bảng**, không đổi nghĩa cột đang dùng; mã hàng giữ luật bất biến.
+3. **Một lớp ghi kho duy nhất.** Thu mua tiếp tục ghi qua lần giao ĐMH; phiếu kho mới của Sản xuất đi qua cùng lớp ghi sổ
+   phát sinh, không mở đường ghi thứ hai.
+4. **Mỗi phase liệt kê tệp Thu mua bị đụng** ở bước chốt phạm vi và chạy lại cổng kiểm của Thu mua (ĐMH, nhận hàng, giá
+   NVL, công nợ) trước khi lên dev.
+5. **Việc đụng cụm Giá NVL báo trước cho người đang làm cụm đó** (mục 7 dòng 4).
+
+Việc nên làm sớm: trước khi viết mã phase 2, viết một bản thiết kế ngắn cho ba điểm nối (khóa tồn thêm thương hiệu, giá
+nhập kho, sửa giá sau nhận hàng), vì ba điểm này quyết định cấu trúc sổ phát sinh dùng cho mọi phase sau.
+
+## 7. Quyết định của chủ dự án
+
+**Ngày 26/11/2026**
 
 | # | Việc | Quyết định |
 |---|---|---|
 | 1 | Thứ tự phase ở mục 2 | **Duyệt.** |
 | 2 | Viết chi tiết trước hai module Sản phẩm và Kho | **Duyệt**: dùng tài liệu đã viết ([`11`](../../chuc-nang/11-san-pham.md), [`12`](../../chuc-nang/12-kho.md)), bổ sung thêm phần cách dùng, sheet thay thế, báo cáo (đã thêm 26/11) |
-| 3 | Bản câu hỏi cho phòng Sản xuất | Gom vào phụ lục [`chuc-nang/90`](../../chuc-nang/90-phu-luc-cau-hoi-phong-san-xuat.md) (71 câu, 10 câu chặn ở mục A) |
+| 3 | Bản câu hỏi cho phòng Sản xuất | Gom vào phụ lục [`chuc-nang/90`](../../chuc-nang/90-phu-luc-cau-hoi-phong-san-xuat.md) (71 câu, 10 câu chặn ở mục A). Đã thay bằng dòng 5. |
 | 4 | Mở rộng định mức bao bì (thêm *Hộp*, *Vật tư khác*, số lượng trên dòng) trong đợt tối ưu duoc-CR-784 | Chủ dự án tự trao đổi với người làm cụm đó sau; chưa giao |
 
-Việc tiếp theo: viết tiêu chí chấp nhận và bộ ca đối chứng cho lát cắt đầu (phase 0 + 1 + 2, VTBB) khi chủ dự án bảo.
+**Ngày 30/11/2026**
 
-## 7. Liên kết
+| # | Việc | Quyết định |
+|---|---|---|
+| 5 | Bộ câu hỏi gửi phòng Sản xuất | Ba tài liệu bản 2.0, tổng 145 câu, ở [`chuc-nang/cau-hoi/`](../../chuc-nang/cau-hoi/README.md): kế hoạch và cách làm việc (đọc trước), Sản phẩm, Kho. Chủ dự án đang đọc và cho đồng nghiệp xem thử; chưa gửi phòng Sản xuất |
+| 6 | Mục đích và bốn nguyên tắc làm việc | **Duyệt** (đầu tệp và mục 2.1) |
+| 7 | Cách chạy mỗi phase | **Duyệt** bảy bước ở mục 2.1: hỏi đáp, viết lại và xác nhận, chốt phạm vi, làm phần mềm, dùng thử, gỡ chỗ vướng, chốt |
+| 8 | Thứ tự sau Sản phẩm lõi và Kho lõi | **Giữ 3 → 4 → 5**; không làm đơn hàng rút gọn trước. Xem lại khi phòng Sản xuất trả lời câu 5.1 |
+| 9 | Nạp dữ liệu và làm việc kế | Chạy hai luồng song song như mục 2.2; khớp số là điều kiện chốt phase, không phải điều kiện bắt đầu phase sau |
 
-- Câu hỏi cho phòng Sản xuất: [`chuc-nang/90`](../../chuc-nang/90-phu-luc-cau-hoi-phong-san-xuat.md)
+**Còn chờ chủ dự án quyết**
+
+| # | Việc | Hướng nghiêng |
+|---|---|---|
+| a | Ai nạp dữ liệu thật của phòng Sản xuất (mục 2.2) | Phòng tự nạp bằng chức năng nhập Excel |
+| b | Có viết trước bản thiết kế ba điểm nối với Thu mua không (mục 6.4) | Có, trước khi viết mã phase 2 |
+| c | Bản mô tả sản phẩm [`cau-hoi/00`](../../chuc-nang/cau-hoi/00-ban-mo-ta-san-pham.md) giữ hay bỏ | Giữ, dựng lại sau khi phòng Sản xuất trả lời |
+
+Việc tiếp theo: chủ dự án đọc xong bộ ba tài liệu thì gửi phòng Sản xuất; trong lúc chờ trả lời, viết bản thiết kế ba điểm
+nối với Thu mua (nếu duyệt dòng b) và tiêu chí chấp nhận, bộ ca đối chứng cho lát cắt đầu (phase 0 + 1 + 2, VTBB).
+
+## 8. Liên kết
+
+- Bộ ba tài liệu gửi phòng Sản xuất (bản 2.0): [`chuc-nang/cau-hoi/`](../../chuc-nang/cau-hoi/README.md)
+- Câu hỏi cho phòng Sản xuất (bản cũ, giữ làm lối vào): [`chuc-nang/90`](../../chuc-nang/90-phu-luc-cau-hoi-phong-san-xuat.md)
 - Danh sách tính năng: [`chuc-nang/01`](../../chuc-nang/01-yeu-cau-chuc-nang.md), [`11`](../../chuc-nang/11-san-pham.md), [`12`](../../chuc-nang/12-kho.md)
 - Nguồn dữ liệu thật: [`nghien-cuu/21`](../../nghien-cuu/21-so-quan-ly-nhan-mac-ida-group.md)
 - 13 quy trình con và tên gọi chuỗi cung ứng: [`nghien-cuu/15`](../../nghien-cuu/15-tong-hop-13-quy-trinh-san-xuat.md)
