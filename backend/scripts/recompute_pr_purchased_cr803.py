@@ -52,7 +52,7 @@ def main() -> None:
             print("Chạy thử xong, chưa ghi gì.")
             return
         for pr in changed:
-            record(db, 0, ENTITY, pr.id, "status",
+            record(db, 0, ENTITY, pr.id, "update",
                    "Tính lại theo luật mới: Đã mua hàng cần nhận đủ hàng (duoc-CR-803)", commit=False)
         real_commit()
         print("Đã ghi.")
