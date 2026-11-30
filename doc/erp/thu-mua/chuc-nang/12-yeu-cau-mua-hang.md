@@ -23,7 +23,9 @@ Ghi nhận nhu cầu mua vật tư, hàng hóa, dịch vụ từ các bộ phậ
 | `submitted` | Chờ duyệt | Đã gửi, đợi TP/QL | Duyệt, Trả về, Từ chối phiếu (nếu có `approve`) |
 | `approved` | Đã duyệt | Trưởng bộ phận đã duyệt, **chờ thu mua điều phối**. Phiếu CHƯA có NSTM phụ trách và CHƯA tạo được ĐMH | **Duyệt** (lần 2 — Admin/QL thu mua), Trả về, Từ chối phiếu (nếu có `cancel`) |
 | `dispatched` | Đã điều phối | Thu mua đã duyệt lần 2; hệ thống đã tự động phân bổ NSTM — mốc bắt đầu làm việc thật (tạo được ĐMH) | Tạo ĐMH, Trả về, Từ chối phiếu, Hoàn thành (nếu có `cancel`) |
-| `processing` | Đang xử lý | Ít nhất 1 dòng đã bắt đầu xử lý | Trả về, Từ chối phiếu, Hoàn thành (nếu có `cancel`) |
+| `processing` | Đang xử lý | Đã có ĐMH (kể cả Nháp) nhưng chưa đơn nào được duyệt **và** nhập Mã đơn MISA | Trả về, Từ chối phiếu, Hoàn thành (nếu có `cancel`) |
+| `purchasing` | Đang mua hàng | Có ĐMH đã duyệt + có Mã MISA, nhưng chưa phủ hết mã hàng **hoặc** chưa nhận đủ hàng | Trả về, Từ chối phiếu, Hoàn thành (nếu có `cancel`) |
+| `purchased` | Đã mua hàng | Mọi mã hàng (trừ dòng Hủy) có ĐMH đã duyệt + Mã MISA (luật bao-CR-292) **và** mọi dòng đã nhận đủ số đã đặt, đúng hai số của cột Tiến độ nhận / đặt (cộng thêm ở duoc-CR-803 lượt 5, anh Được chốt 30/11/2026; trước đó phiếu một ĐMH lên Đã mua hàng ngay lúc nhập MISA dù chưa nhận gì). Phiếu cũ tính lại bằng `backend/scripts/recompute_pr_purchased_cr803.py` | Từ chối phiếu, Hoàn thành (nếu có `cancel`) |
 | `completed` | Hoàn thành | Tất cả dòng Hoàn thành hoặc đánh dấu thủ công | (chỉ xem) |
 | `rejected` | Bị trả lại | Phiếu bị trả về để sửa lại; người tạo/người yêu cầu được sửa như Nháp | Lưu, Gửi duyệt lại, Xóa (nếu có `delete`) |
 | `cancelled` | Đã từ chối | Phiếu bị từ chối hoàn toàn (khóa); vẫn xóa được (nếu có `delete`) | Xóa |

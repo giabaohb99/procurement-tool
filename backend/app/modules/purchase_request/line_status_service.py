@@ -99,6 +99,12 @@ def order_progress(db: Session, pr_code: str) -> dict:
     return out
 
 
+def _is_line_fully_received(item) -> bool:
+    """Dòng YCMH đã nhận đủ số đã đặt — đúng hai số của cột Tiến độ nhận / đặt (`sync_from_purchase_orders` ghi)."""
+    ordered = float(item.qty_ordered or 0)
+    return ordered > 0 and float(item.qty_received or 0) + 0.001 >= ordered
+
+
 def recompute_status(db: Session, pr: PurchaseRequest) -> None:
     """Tự suy trạng thái phiếu từ trạng thái các dòng (chỉ khi đã điều phối trở đi).
 
@@ -109,8 +115,11 @@ def recompute_status(db: Session, pr: PurchaseRequest) -> None:
     bao-CR-292 (ticket 22): 'Đang xử lý' tách thành BA mốc theo mã đơn MISA + độ phủ mã hàng
     (luật chốt với khách 05/09/2026, phải khớp nhãn tiến độ dòng của luồng gộp — doc/erp/12 P6-13):
       - processing  "Đang xử lý"  : đã có ĐMH (kể cả đơn Nháp) nhưng CHƯA đơn nào nhập MISA;
-      - purchasing  "Đang mua hàng": có ĐMH nhập MISA nhưng mới phủ MỘT PHẦN mã hàng;
-      - purchased   "Đã mua hàng" : MỌI mã hàng (trừ dòng Hủy) đều có ĐMH đã nhập MISA.
+      - purchasing  "Đang mua hàng": có ĐMH nhập MISA, nhưng chưa phủ hết mã hàng HOẶC chưa nhận đủ hàng;
+      - purchased   "Đã mua hàng" : MỌI mã hàng (trừ dòng Hủy) đều có ĐMH đã nhập MISA, VÀ mọi dòng đã NHẬN ĐỦ
+                                    số đã đặt (cột Tiến độ nhận / đặt).
+    duoc-CR-803 lượt 5 (anh Được chốt 30/11/2026): điều kiện nhận đủ CỘNG THÊM vào luật MISA cũ, không thay. Trước
+    đó phiếu một ĐMH lên Đã mua hàng ngay lúc nhập mã MISA dù chưa nhận cái nào.
     Mốc lên 'processing' cũng ĐỔI theo khách: trước đây phải có dòng ĐÃ ĐẶT HÀNG, nay chỉ cần
     NSTM đã tạo ĐMH ('not_ordered' trở đi) là phiếu rời 'dispatched'."""
     # Gọi công tắc QUA cửa `service` (không import thẳng tên): bài kiểm monkeypatch `service.dispatch_enabled`.
@@ -132,15 +141,15 @@ def recompute_status(db: Session, pr: PurchaseRequest) -> None:
         pr.status = "completed"
     elif any(s != LINE_STATUS_NO_PO for s in active):
         # Đã có ít nhất một dòng được lập ĐMH → nằm trong cụm ba mốc "đang xử lý".
-        active_codes = {i.product_code for i in items
-                        if (i.line_status or LINE_STATUS_NO_PO) != LINE_STATUS_CANCELLED}
+        active_items = [i for i in items if (i.line_status or LINE_STATUS_NO_PO) != LINE_STATUS_CANCELLED]
+        active_codes = {i.product_code for i in active_items}
         covered = _misa_covered_codes(db, pr.code) & active_codes
         if not covered:
             pr.status = "processing"
-        elif active_codes - covered:
-            pr.status = "purchasing"
-        else:
+        elif not (active_codes - covered) and all(_is_line_fully_received(i) for i in active_items):
             pr.status = "purchased"
+        else:
+            pr.status = "purchasing"
     else:
         pr.status = "dispatched"   # chưa dòng nào có ĐMH → vẫn ở mốc đã điều phối
     db.commit()
