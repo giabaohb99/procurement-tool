@@ -151,7 +151,9 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 **Kiểm:** 3 bài kiểm backend mới (chỉ có ngày, không có lần giao, nhận một phần) cùng 177 bài kiểm đơn mua hàng liên quan xanh; bài chụp kết quả serializer thêm khóa mới kèm mã CR; ruff 0 lỗi. Giao diện mới: 58 bài kiểm thẻ dòng, bảng dòng, màn chi tiết đơn xanh, eslint 0 lỗi, typecheck chỉ còn lỗi ở một tệp chưa commit của người khác.
 
-**Còn lại:** đẩy lên dev cùng lượt 2, 3 và để người kiểm thử chạy lại các ca trên PO02389.
+**Kết quả:** đã lên dev ngày 30/11/2026 (commit c09cb593), chưa lên prod.
+
+**Còn lại:** người kiểm thử chạy lại các ca trên dev.
 
 Mã nguồn: `purchase_order/delivery_service.py` (`_fill_item_totals`), `purchase_order/serializer.py` (`is_delivering`), `frontend-v2/.../purchase-order-item-card.tsx`, `purchase-order-items-table.tsx`, `frontend/src/pages/PurchaseOrderDetail.tsx`
 Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
@@ -171,7 +173,9 @@ Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr8
 
 **Kiểm:** 5 bài kiểm mới tái hiện đúng các ca của người kiểm thử (nhận một phần, xóa lần giao, hủy dòng đã nhận, dòng hủy không giữ đơn đã nhận đủ, dòng cũ thiếu ngày chứng từ không bị lùi) cùng 398 bài kiểm thu mua, công nợ, tiến độ liên quan xanh, gồm bài chụp số câu truy vấn của tiền đơn mua hàng; ruff 0 lỗi.
 
-**Còn lại:** đẩy lên dev và để người kiểm thử chạy lại ba ca trên PO02389.
+**Kết quả:** đã lên dev ngày 30/11/2026 (commit c09cb593), chưa lên prod.
+
+**Còn lại:** người kiểm thử chạy lại các ca trên dev.
 
 Mã nguồn: `purchase_order/progress_service.py` (`_should_roll_back_receipt`), `purchase_order/delivery_service.py` (`refresh_po_receipt_status`)
 Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
@@ -191,7 +195,9 @@ Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr8
 
 **Kiểm:** 30 bài kiểm backend của CR xanh (thêm ba bài cho mốc Đang xử lý: trả về được, có dòng nhận hàng thì chặn, duyệt lại về đúng Đang xử lý) cùng 163 bài kiểm trả về / điều phối liên quan; ruff 0 lỗi. Giao diện mới: 41 bài kiểm của màn yêu cầu mua hàng và tệp khóa trả về xanh, eslint 0 lỗi, typecheck chỉ còn lỗi ở một tệp chưa commit của người khác. Script seed hướng dẫn chạy trên local đổi đúng 4 bài, chạy lại lần hai không đổi gì, và chữ sau khi nâng trùng khít bản chèn mới.
 
-**Còn lại:** đẩy lên dev, chạy lại script seed hướng dẫn, nạp lại kho tìm kiếm trợ giúp, phát hành phiên bản mới của skill cẩm nang thu mua.
+**Kết quả:** đã lên dev ngày 30/11/2026 cùng lượt 3 và 4; chạy lại script seed hướng dẫn trên dev đổi đúng 4 bài (chạy lần hai không đổi gì), kho tìm kiếm trợ giúp đủ 204/204 bài, phát hành phiên bản 16 của skill cẩm nang thu mua. Chưa lên prod.
+
+Deploy: dev 30/11/2026, commit c09cb593
 
 Mã nguồn: `purchase_request/invoice_company_return_service.py` (`INVOICE_COMPANY_RETURN_STATUSES`), `frontend-v2/.../invoice-company-return-lock.ts` (`isInvoiceCompanyReturnStatus`), `frontend/src/pages/PurchaseRequestDetail.tsx`, `backend/scripts/seed_help_tra_ve_sua_cong_ty_cr803.py` (`UPGRADE_PROCESS` / `UPGRADE_APPROVE` / `UPGRADE_PO`)
 Tham chiếu: bài kiểm `test/backend/test_tra_ve_sua_cong_ty_hoa_don_cr803.py`
