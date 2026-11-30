@@ -9,42 +9,6 @@ khớp theo `key` ở đầu tiêu đề).
 
 ```
 
-## san-xuat-cau-hoi-chia-phan-3011 | Sản xuất gia công: bộ ba tài liệu gửi phòng Sản xuất — kế hoạch gợi ý, câu hỏi Sản phẩm, câu hỏi Kho
-- status: xong
-- date: 2026-11-30
-- list: Sản xuất
-- pic: NSU209
-**Bối cảnh:** bản câu hỏi cũ là một danh sách phẳng 71 câu, khó gửi và khó trả lời. Chủ dự án góp ý qua nhiều lượt trong ngày:
-viết gọn, có mục lục, đánh số; phòng Sản xuất mới gửi biểu mẫu chứ chưa gửi số liệu thật nên không hỏi kiểu *sheet trống thì dữ
-liệu ở đâu*; câu hỏi nhẹ, mỗi câu một ý; team DX tự trả lời trước những gì đã biết nhưng vẫn nhờ họ xác nhận và viết rõ thêm; có
-nguồn, không trỏ sang tệp khác; câu hỏi in đậm, câu trả lời in nghiêng; và quan trọng nhất là phải xác định mục đích làm việc
-trước rồi mới tới quá trình. Sau đó giao ba agent độc lập rà lại 260 câu so với mục đích để tìm chỗ dư.
-
-**Đã làm:**
-- Bộ ba tài liệu, tổng 145 câu (bản trước 260 câu):
-  - Kế hoạch gợi ý và cách làm việc (27 câu), đọc trước: mục đích làm việc, bốn nguyên tắc, vì sao bắt đầu từ Sản phẩm và
-    Kho, bảng phòng ban tham gia; bảng 13 quy trình để phòng tự đánh giá bằng chữ và mẫu mô tả chi tiết cho các quy trình chưa có
-    ở hai tệp kia; khó khăn và mong muốn; bảng khối lượng; tám việc sẽ làm kèm sheet được thay; bảy bước làm việc cho mỗi việc
-    (có bước người của phòng dùng thử theo quy trình hiện tại và ghi chỗ vướng); bảng đầu mối, người thay, người dùng thử, cách
-    xác nhận bằng văn bản; danh sách tài liệu nhờ gửi thêm.
-  - Câu hỏi Sản phẩm (63 câu, 42 câu đã ghi cách hiểu) và câu hỏi Kho (55 câu, 39 câu đã ghi cách hiểu),
-    mỗi tệp chia bảy nội dung: định nghĩa, cấu trúc dữ liệu, nơi ghi, quy trình, báo cáo, giá trị, nguyên tắc; mục 8 là bảng
-    những điều đã ghi nhận từ khảo sát tháng 10.
-- Theo kết quả rà của ba agent: mỗi ý chỉ hỏi một lần ở một tệp (bỏ các câu trùng giữa ba tệp); câu về mong muốn phần mềm chuyển
-  về tệp kế hoạch; bảy câu báo cáo gộp thành ba cột đánh dấu trong bảng báo cáo; các lời nhờ gửi tệp gom thành một danh sách;
-  điều phòng đã tự trả lời ở khảo sát gom thành bảng kiểm một lần; các việc làm sau chỉ hỏi mức khung; phần giá và giá trị tồn
-  giữ đủ và thêm câu còn thiếu (giá vốn gắn với cái gì, dòng xuất có mang giá không, giá bán thành phẩm sau phối, giá bình quân
-  tính lúc nào, có phải khớp Misa không).
-- Sửa nguyên tắc thứ tư thành *ra đúng con số theo cách tính anh chị đã chốt*, vì chính biểu mẫu có hai ba cách tính khác nhau.
-- Nêu những chỗ biểu mẫu ghi khác nhau để phòng Sản xuất xác nhận: bộ phận khai mã, tiền tố mã định mức, ba cách tính giá trị
-  tồn, ba cách tính tồn có thể sản xuất, hai cách tính tỷ lệ hao hụt, hai cách theo dõi hàng lỗi.
-- Bản mô tả sản phẩm giữ lại, chưa gửi ở vòng này; dựng lại sau khi phòng Sản xuất trả lời.
-
-**Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất.
-
-Tài liệu: `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/03-ke-hoach-va-cach-lam-viec.md` ·
-`doc/erp/san-xuat/chuc-nang/cau-hoi/01-san-pham.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/02-kho.md`.
-
 ## <key> | <tiêu đề hiển thị>
 - status: dang-lam | xong | huy
 - date: YYYY-MM-DD           (tùy chọn — thành ngày bắt đầu của task)
@@ -149,6 +113,70 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+
+## san-xuat-lo-trinh-ban-3-3011 | Sản xuất gia công: lộ trình bản 3 — cách chạy mỗi phase, dữ liệu ban đầu, tác động lên phân hệ Thu mua
+- status: xong
+- date: 2026-11-30
+- list: Sản xuất
+- pic: NSU209
+**Bối cảnh:** sau khi có bộ ba tài liệu câu hỏi, chủ dự án hỏi: khi đã có Sản phẩm và Kho mà chưa có dữ liệu thì làm gì
+tiếp, có phải đồng bộ tồn kho xong mới làm việc khác không, và lo phải sửa nhiều ở phân hệ Thu mua để dùng chung với Sản
+xuất.
+
+**Đã làm** (tệp lộ trình lên bản 3):
+- Ghi mục đích đã chốt ở đầu tệp; thêm mục 2.1 bốn nguyên tắc và bảy bước chạy mỗi phase (hỏi đáp, viết lại và xác nhận,
+  chốt phạm vi, làm phần mềm, dùng thử, gỡ chỗ vướng, chốt).
+- Thêm mục 2.2: làm xong mã mà chưa nạp dữ liệu thì phase chưa xong; thứ tự nạp dữ liệu phase 1 và 2; hai luồng chạy song
+  song (phòng Sản xuất nạp dữ liệu và dùng thử, team DX hỏi đáp phase kế); phần nào tự trừ kho thì tồn đầu kỳ phải khớp
+  trước khi dùng thật; giữ thứ tự 3 → 4 → 5, không làm đơn hàng rút gọn trước.
+- Thêm mục 6 tác động lên phân hệ Thu mua, kiểm trên mã: Thu mua chỉ ghi vào kho ở đúng một chỗ (lần giao của đơn mua
+  hàng), nên phần phải sửa hẹp và khoanh được. Bảng 11 điểm nối theo phase và mức ảnh hưởng; bốn chỗ sửa nặng là phiên bản
+  định mức (phase 3), nhận hàng theo lô và sửa giá sau nhận hàng (phase 4), công nợ ngoài đơn mua hàng (phase 7). Kèm năm
+  luật giữ Thu mua an toàn.
+- Ghi các quyết định ngày 30/11 và ba việc còn chờ quyết: ai nạp dữ liệu thật, có viết trước bản thiết kế ba điểm nối với
+  Thu mua không, bản mô tả sản phẩm giữ hay bỏ.
+- Chuyển mục nhật ký của bộ ba tài liệu ra khỏi khung mẫu ở đầu sổ (bị chèn nhầm vào trong khung).
+
+**Chưa làm:** bản thiết kế ba điểm nối với Thu mua (khóa tồn thêm thương hiệu, giá nhập kho, sửa giá sau nhận hàng), chờ
+duyệt.
+
+Tài liệu: `doc/erp/san-xuat/plans/261126-lo-trinh-san-xuat-gia-cong/plan.md`.
+
+## san-xuat-cau-hoi-chia-phan-3011 | Sản xuất gia công: bộ ba tài liệu gửi phòng Sản xuất — kế hoạch gợi ý, câu hỏi Sản phẩm, câu hỏi Kho
+- status: xong
+- date: 2026-11-30
+- list: Sản xuất
+- pic: NSU209
+**Bối cảnh:** bản câu hỏi cũ là một danh sách phẳng 71 câu, khó gửi và khó trả lời. Chủ dự án góp ý qua nhiều lượt trong ngày:
+viết gọn, có mục lục, đánh số; phòng Sản xuất mới gửi biểu mẫu chứ chưa gửi số liệu thật nên không hỏi kiểu *sheet trống thì dữ
+liệu ở đâu*; câu hỏi nhẹ, mỗi câu một ý; team DX tự trả lời trước những gì đã biết nhưng vẫn nhờ họ xác nhận và viết rõ thêm; có
+nguồn, không trỏ sang tệp khác; câu hỏi in đậm, câu trả lời in nghiêng; và quan trọng nhất là phải xác định mục đích làm việc
+trước rồi mới tới quá trình. Sau đó giao ba agent độc lập rà lại 260 câu so với mục đích để tìm chỗ dư.
+
+**Đã làm:**
+- Bộ ba tài liệu, tổng 145 câu (bản trước 260 câu):
+  - Kế hoạch gợi ý và cách làm việc (27 câu), đọc trước: mục đích làm việc, bốn nguyên tắc, vì sao bắt đầu từ Sản phẩm và
+    Kho, bảng phòng ban tham gia; bảng 13 quy trình để phòng tự đánh giá bằng chữ và mẫu mô tả chi tiết cho các quy trình chưa có
+    ở hai tệp kia; khó khăn và mong muốn; bảng khối lượng; tám việc sẽ làm kèm sheet được thay; bảy bước làm việc cho mỗi việc
+    (có bước người của phòng dùng thử theo quy trình hiện tại và ghi chỗ vướng); bảng đầu mối, người thay, người dùng thử, cách
+    xác nhận bằng văn bản; danh sách tài liệu nhờ gửi thêm.
+  - Câu hỏi Sản phẩm (63 câu, 42 câu đã ghi cách hiểu) và câu hỏi Kho (55 câu, 39 câu đã ghi cách hiểu),
+    mỗi tệp chia bảy nội dung: định nghĩa, cấu trúc dữ liệu, nơi ghi, quy trình, báo cáo, giá trị, nguyên tắc; mục 8 là bảng
+    những điều đã ghi nhận từ khảo sát tháng 10.
+- Theo kết quả rà của ba agent: mỗi ý chỉ hỏi một lần ở một tệp (bỏ các câu trùng giữa ba tệp); câu về mong muốn phần mềm chuyển
+  về tệp kế hoạch; bảy câu báo cáo gộp thành ba cột đánh dấu trong bảng báo cáo; các lời nhờ gửi tệp gom thành một danh sách;
+  điều phòng đã tự trả lời ở khảo sát gom thành bảng kiểm một lần; các việc làm sau chỉ hỏi mức khung; phần giá và giá trị tồn
+  giữ đủ và thêm câu còn thiếu (giá vốn gắn với cái gì, dòng xuất có mang giá không, giá bán thành phẩm sau phối, giá bình quân
+  tính lúc nào, có phải khớp Misa không).
+- Sửa nguyên tắc thứ tư thành *ra đúng con số theo cách tính anh chị đã chốt*, vì chính biểu mẫu có hai ba cách tính khác nhau.
+- Nêu những chỗ biểu mẫu ghi khác nhau để phòng Sản xuất xác nhận: bộ phận khai mã, tiền tố mã định mức, ba cách tính giá trị
+  tồn, ba cách tính tồn có thể sản xuất, hai cách tính tỷ lệ hao hụt, hai cách theo dõi hàng lỗi.
+- Bản mô tả sản phẩm giữ lại, chưa gửi ở vòng này; dựng lại sau khi phòng Sản xuất trả lời.
+
+**Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/03-ke-hoach-va-cach-lam-viec.md` ·
+`doc/erp/san-xuat/chuc-nang/cau-hoi/01-san-pham.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/02-kho.md`.
 
 ## duoc-CR-803-luot-9 | Nút Trả về của yêu cầu mua hàng trả về phòng xử lý trước đó thay vì về thẳng phòng thu mua
 - status: xong
