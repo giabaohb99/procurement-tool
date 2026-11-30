@@ -9,42 +9,35 @@ khớp theo `key` ở đầu tiêu đề).
 
 ```
 
-## san-xuat-cau-hoi-chia-phan-3011 | Sản xuất gia công: gom lại câu hỏi gửi phòng Sản xuất theo phần, chia ba vòng hỏi
+## san-xuat-cau-hoi-chia-phan-3011 | Sản xuất gia công: viết lại câu hỏi gửi phòng Sản xuất theo bảy phần của câu hỏi lớn, có sẵn phần tự trả lời
 - status: xong
 - date: 2026-11-30
 - list: Sản xuất
 - pic: NSU209
-**Bối cảnh:** bản câu hỏi cũ là một danh sách phẳng 71 câu, khó gửi và khó trả lời. Chủ dự án yêu cầu chia theo mục, tập trung phần
-Sản phẩm trước, viết gọn có mục lục và đánh số. Góp ý tiếp theo: phòng Sản xuất mới gửi biểu mẫu, chưa gửi số liệu thật vì bảo
-mật, nên không hỏi kiểu *sheet trống thì dữ liệu ở đâu*; câu hỏi phải nhẹ, mỗi câu một ý, hỏi nhiều vòng; bổ sung phần báo cáo
-(nằm ở đâu, cái nào quan trọng) và phần khó khăn khi làm bằng sheet kèm ý tưởng giải quyết.
+**Bối cảnh:** bản câu hỏi cũ là một danh sách phẳng 71 câu, khó gửi và khó trả lời. Chủ dự án góp ý qua nhiều lượt trong ngày:
+viết gọn, có mục lục, đánh số; phòng Sản xuất mới gửi biểu mẫu chứ chưa gửi số liệu thật nên không hỏi kiểu *sheet trống thì dữ
+liệu ở đâu*; câu hỏi nhẹ, mỗi câu một ý; phải nêu rõ mục đích là trả lời một câu hỏi lớn (phòng Sản xuất định nghĩa và quản lý
+sản phẩm thế nào) gồm bảy phần; team DX tự trả lời trước những gì đã biết để họ chỉ cần xác nhận; câu trả lời viết đủ rõ, có
+nguồn, không trỏ sang tệp khác; câu hỏi in đậm, câu trả lời in nghiêng.
 
 **Đã làm:**
-- Thư mục câu hỏi còn hai tệp: Sản phẩm (15 mục, 115 câu) và Kho (13 mục, 85 câu), có mục lục, câu đánh số theo mục.
-- Chia ba vòng hỏi: vòng 1 hiểu cách làm hiện tại (gửi trước), vòng 2 làm rõ từng phần, vòng 3 chi tiết khi bắt đầu làm.
-- Bỏ các câu hỏi về sheet trống và các câu bắt lỗi biểu mẫu; tách câu ghép thành câu nhỏ; đầu tệp ghi rõ không cần số liệu thật.
-- Thêm mục báo cáo ở cả hai phần: bảng các báo cáo thấy trong biểu mẫu, nằm ở tệp nào, đang hiểu dùng để làm gì; kèm câu hỏi
-  cái nào dùng nhiều, cái nào quan trọng, dùng để quyết việc gì, cái nào làm tay, còn thiếu báo cáo nào.
-- Thêm mục khó khăn khi làm bằng sheet ở cả hai phần: việc tốn thời gian, số liệu lệch, trùng mã, ai sửa, ý tưởng giải quyết,
-  điều muốn giữ lại.
-- Mục 1 phần Sản phẩm hỏi theo cấu thành của một mã hàng hóa: gồm những thành phần nào, mỗi thành phần ghi ở sheet nào, vật
-  tư bao bì chia mấy phân loại, mỗi phân loại ghi những cột gì, kèm một dòng ví dụ.
-- Thêm mục giá và giá vốn ở vòng 1: giá vốn gồm những khoản nào, lấy giá từ đâu, có được điều chỉnh không, ai điều chỉnh,
-  có phụ thuộc kho không, giá trị hàng tồn tính theo giá nào. Phần Kho thêm hai câu về thông tin và giá trên phiếu nhập,
-  phiếu chuyển kho.
-- Xưng hô trong câu hỏi: anh chị và team DX.
-- Thêm bản mô tả sản phẩm: nêu câu hỏi lớn (phòng Sản xuất định nghĩa và quản lý sản phẩm thế nào) và câu trả lời đang có,
-  gồm định nghĩa, cấu trúc dữ liệu từng loại kèm nơi ghi, quan hệ, chín quy trình, giá, nguyên tắc; mỗi dòng có cột xác
-  nhận. Sau mỗi vòng hỏi thì cập nhật bản này để phòng Sản xuất đọc và xác nhận. Đầu tệp câu hỏi ghi rõ mục đích.
-- Tệp câu hỏi Sản phẩm thêm phần tự trả lời dưới từng câu, ghi nguồn (khảo sát tháng 10 hoặc biểu mẫu): 64 trên 115 câu
-  đã có câu trả lời để phòng Sản xuất xác nhận, 51 câu còn chưa rõ. Câu trả lời viết chi tiết ngay dưới câu hỏi,
-  không trỏ sang tệp khác, để gửi riêng tệp này vẫn đọc hiểu được.
-- Bỏ bản năm tệp dài dòng của buổi sáng cùng ngày.
+- Tệp câu hỏi Sản phẩm (119 câu) chia đúng bảy phần của câu hỏi lớn: định nghĩa, cấu trúc dữ liệu của từng loại, thông tin đang
+  ghi ở đâu, quy trình liên quan, báo cáo liên quan, giá trị và giá, nguyên tắc; thêm hai mục phụ là khó khăn khi làm bằng sheet
+  và chuẩn bị khi lên phần mềm.
+- Dưới mỗi câu có phần team DX đang hiểu kèm nguồn (tệp và sheet của biểu mẫu, hoặc khảo sát tháng 10): 72 câu tự trả lời
+  được, 47 câu ghi chưa rõ. Phòng Sản xuất chỉ cần sửa chỗ sai và trả lời các câu chưa rõ.
+- Mục giá hỏi giá vốn gồm những khoản nào, lấy giá từ đâu, có điều chỉnh không, ai điều chỉnh, có phụ thuộc kho không, giá trị
+  hàng tồn tính theo giá nào. Mục báo cáo có bảng tám báo cáo thấy trong biểu mẫu kèm nơi nằm và cách hiểu.
+- Nêu một chỗ hai biểu mẫu ghi khác nhau về bộ phận khai mã (quy trình khai báo và bản quy tắc đặt mã 31/03/2026) để phòng
+  Sản xuất xác nhận.
+- Thêm bản mô tả sản phẩm: gom câu trả lời thành bảng có cột xác nhận, cập nhật sau mỗi vòng hỏi.
+- Phần Kho (85 câu, ba vòng) đã viết lại câu hỏi nhẹ, có mục báo cáo và khó khăn; chưa có phần tự trả lời.
+- Xưng hô trong câu hỏi: anh chị và team DX. Bỏ bản năm tệp dài dòng của buổi sáng cùng ngày.
 
-**Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất.
+**Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất; phần Kho chưa có phần tự trả lời.
 
 Tài liệu: `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/01-san-pham.md` ·
-`doc/erp/san-xuat/chuc-nang/cau-hoi/02-kho.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/00-ban-mo-ta-san-pham.md`.
+`doc/erp/san-xuat/chuc-nang/cau-hoi/00-ban-mo-ta-san-pham.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/02-kho.md`.
 
 ## <key> | <tiêu đề hiển thị>
 - status: dang-lam | xong | huy
