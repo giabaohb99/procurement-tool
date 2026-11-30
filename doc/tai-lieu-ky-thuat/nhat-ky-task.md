@@ -222,6 +222,38 @@ Tài liệu: `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md` · `doc/erp/san-xuat
 
 Mã nguồn: `purchase_request/lifecycle_service.py` (`previous_handler_dept`, `transfer_handler_dept`), migration `prtrail803`, `frontend/src/components/ReturnChoiceModal.tsx`, `TransferDeptModal.tsx`, `frontend-v2/.../return-action.ts`, `return-choice-dialog.tsx`, `transfer-dept-dialog.tsx`
 Tham chiếu: bài kiểm `test/backend/test_tra_ve_phong_xu_ly_truoc_cr803.py`
+Commit: c9782290, 79d405e4 (sổ nhật ký)
+Deploy: dev 30/11/2026, commit 63852e25 (migration prtrail803)
+
+### duoc-CR-803-luot-9-1 | Lưu các phòng xử lý phiếu đã đi qua
+- status: xong
+- date: 2026-11-30
+Thêm cột lưu chồng phòng xử lý đã đi qua, tối đa 20 bước; chuyển phòng thì ghi phòng đang giữ vào.
+Mã nguồn: `purchase_request/model.py` (`handler_dept_trail`), migration `prtrail803`
+
+### duoc-CR-803-luot-9-2 | Trả về đi phòng xử lý trước đó
+- status: xong
+- date: 2026-11-30
+Nút Trả về đường phòng ban lấy phòng gần nhất còn hoạt động: phòng thứ 3 về phòng thứ 2, bấm tiếp về phòng thứ 1; phiếu chưa chuyển lần nào vẫn về phòng thu mua như cũ. Chuông báo người lập ghi đúng tên phòng nhận lại.
+Mã nguồn: `purchase_request/lifecycle_service.py` (`previous_handler_dept`, `transfer_handler_dept`), `purchase_request/controller.py` (`return_dept_`)
+
+### duoc-CR-803-luot-9-3 | Hai giao diện ghi rõ tên phòng sẽ nhận lại
+- status: xong
+- date: 2026-11-30
+Hộp chọn đường trả về và hộp nhập lý do ở giao diện cũ lẫn mới ghi Trả về kèm tên phòng, theo tên máy chủ trả sẵn; yêu cầu báo giá giữ chữ cũ.
+Mã nguồn: `frontend/src/components/ReturnChoiceModal.tsx`, `TransferDeptModal.tsx`, `frontend-v2/.../return-action.ts`, `return-choice-dialog.tsx`, `transfer-dept-dialog.tsx`
+
+### duoc-CR-803-luot-9-4 | Hướng dẫn sử dụng, cẩm nang và tài liệu
+- status: xong
+- date: 2026-11-30
+Thêm mục vào bài Lập bộ tài khoản phòng tự mua hàng, cập nhật cẩm nang thu mua (phiên bản 19 trên dev), tài liệu chức năng yêu cầu mua hàng và tài liệu API.
+Mã nguồn: `backend/scripts/seed_help_trang_thai_nhan_hang_cr803.py`
+
+### duoc-CR-803-luot-9-5 | Bài kiểm
+- status: xong
+- date: 2026-11-30
+Thêm bài kiểm trả về từng bước, phiếu chưa có lịch sử, bỏ qua phòng đã ngừng, trần số bước; bài chụp kết quả của máy chủ thêm khóa mới mà số câu truy vấn giữ nguyên; thêm bài kiểm giao diện cho nhãn.
+Mã nguồn: `test/backend/test_tra_ve_phong_xu_ly_truoc_cr803.py`, `return-action.test.ts`
 
 ## duoc-CR-803-luot-8 | Cập nhật hướng dẫn sử dụng và cẩm nang trợ lý AI theo các lượt sửa thu mua ngày 30/11
 - status: xong
@@ -241,6 +273,26 @@ Tham chiếu: bài kiểm `test/backend/test_tra_ve_phong_xu_ly_truoc_cr803.py`
 **Kết quả:** đã lên dev ngày 30/11/2026: script seed đổi đúng 5 bài (chạy lần hai không đổi gì), kho tìm kiếm trợ giúp đủ, phát hành phiên bản 18 của cẩm nang quy trình thu mua. Chưa lên prod.
 
 Mã nguồn: `backend/scripts/seed_help_trang_thai_nhan_hang_cr803.py`, `app/modules/ai_skill/seed_handbook/10-quy-trinh-thu-mua.md`, `doc/erp/tro-ly-ai/tai-lieu-ky-thuat/02-danh-sach-api-tool.md`
+Commit: 061fe576, 01c65a19 (sổ nhật ký)
+Deploy: dev 30/11/2026, commit f6c3c668
+
+### duoc-CR-803-luot-8-1 | Hướng dẫn sử dụng: năm bài thu mua
+- status: xong
+- date: 2026-11-30
+Script seed mới sửa hai bài Trạng thái yêu cầu mua hàng theo luật Đã mua hàng mới, thêm mục trạng thái giao và gỡ nhận hàng vào bài Đơn mua hàng, thêm dòng Trưởng phòng phê duyệt và mẹo mở tab mới vào hai bài Yêu cầu mua hàng; chạy trên dev đổi đúng 5 bài.
+Mã nguồn: `backend/scripts/seed_help_trang_thai_nhan_hang_cr803.py`
+
+### duoc-CR-803-luot-8-2 | Cẩm nang quy trình thu mua cho trợ lý AI
+- status: xong
+- date: 2026-11-30
+Thêm các mục trạng thái giao và gỡ nhận hàng, người duyệt theo Phòng xử lý (kèm cách giải thích ô hiện trơ một con số), mở tab mới và cột ID; phát hành phiên bản 18 trên dev cho trợ lý web, bot và cổng MCP.
+Mã nguồn: `app/modules/ai_skill/seed_handbook/10-quy-trinh-thu-mua.md`
+
+### duoc-CR-803-luot-8-3 | Tài liệu công cụ AI
+- status: xong
+- date: 2026-11-30
+Ghi rõ công cụ đọc chứng từ thu mua giữ nguyên mã nhưng ý nghĩa nhãn đã đổi, sửa chú thích trong mã công cụ; phát hiện một bài kiểm danh sách skill đỏ có sẵn, không thuộc CR này.
+Mã nguồn: `doc/erp/tro-ly-ai/tai-lieu-ky-thuat/02-danh-sach-api-tool.md`, `assistant/tools/procurement_doc_tool.py`
 
 ## duoc-CR-803-luot-7 | Đổi Phòng xử lý thì danh sách Trưởng phòng phê duyệt của yêu cầu mua hàng đổi theo
 - status: xong
@@ -261,6 +313,32 @@ Mã nguồn: `backend/scripts/seed_help_trang_thai_nhan_hang_cr803.py`, `app/mod
 
 Mã nguồn: `core/approver_candidates.py` (`list_candidates_for_row_with_overrides`), `purchase_request/controller.py` (`approver_candidates_`, `submit_pr`), `frontend/src/components/approverCandidates.ts`, `frontend/src/pages/PurchaseRequestDetail.tsx`, `frontend-v2/.../use-approver-candidates.ts`, `purchase-request-detail-page.tsx`
 Tham chiếu: bài kiểm `test/backend/test_nguoi_duyet_theo_phong_xu_ly_cr803.py`
+Commit: d4bf2ff8
+Deploy: dev 30/11/2026, commit c029134a
+
+### duoc-CR-803-luot-7-1 | Máy chủ tính danh sách người duyệt theo ô đang sửa
+- status: xong
+- date: 2026-11-30
+Đường lấy danh sách Trưởng phòng phê duyệt của phiếu đã lưu nhận thêm Phòng xử lý, phòng ban, công ty, Trưởng bộ phận đang sửa trên form và tính thử trên bản tạm, không ghi gì; trước đây chỉ tính theo dữ liệu đã lưu nên đổi Phòng xử lý mà danh sách không đổi.
+Mã nguồn: `core/approver_candidates.py` (`list_candidates_for_row_with_overrides`), `purchase_request/controller.py` (`approver_candidates_`)
+
+### duoc-CR-803-luot-7-2 | Gửi duyệt chặn người duyệt không hợp lệ
+- status: xong
+- date: 2026-11-30
+Gửi duyệt báo lỗi rõ khi người đã chọn không duyệt được phiếu theo phòng xử lý hiện tại, thay vì để người đó nhận chuông rồi bấm Duyệt bị chặn.
+Mã nguồn: `purchase_request/controller.py` (`submit_pr`)
+
+### duoc-CR-803-luot-7-3 | Hai giao diện tự bỏ chọn người không còn trong danh sách
+- status: xong
+- date: 2026-11-30
+Giao diện cũ và mới gửi kèm các ô đang sửa khi lấy danh sách, và người đã chọn mà không còn trong danh sách thì tự bỏ chọn, ô về mặc định Trưởng bộ phận; phiếu đang mang người không hợp lệ (ô hiện trơ số id 27) mở ra sửa cũng được dọn.
+Mã nguồn: `frontend/src/components/approverCandidates.ts`, `frontend/src/pages/PurchaseRequestDetail.tsx`, `frontend-v2/.../use-approver-candidates.ts`, `purchase-request-detail-page.tsx`
+
+### duoc-CR-803-luot-7-4 | Bài kiểm
+- status: xong
+- date: 2026-11-30
+Thêm bài kiểm máy chủ cho danh sách theo ô đang sửa và chốt gửi duyệt, sửa bài kiểm cũ chọn người không có quyền duyệt làm người duyệt; thêm bài kiểm giao diện bỏ chọn người không hợp lệ, đã thử tắt bản sửa thì bài đỏ.
+Mã nguồn: `test/backend/test_nguoi_duyet_theo_phong_xu_ly_cr803.py`, `test_truong_phong_phe_duyet_chon_duoc_cr499.py`
 
 ## duoc-CR-803-luot-6 | Cột ID ở danh sách yêu cầu mua hàng, đơn mua hàng và mở tab mới từ các liên kết trong phiếu
 - status: xong
@@ -279,6 +357,32 @@ Tham chiếu: bài kiểm `test/backend/test_nguoi_duyet_theo_phong_xu_ly_cr803.
 **Kiểm:** giao diện mới: bài kiểm danh sách yêu cầu mua hàng (thêm bài cho cột ID) và đơn mua hàng xanh, eslint 0 lỗi, typecheck chỉ còn lỗi ở một tệp chưa commit của người khác; giao diện cũ: typecheck không có lỗi nào ở hai tệp vừa sửa.
 
 Mã nguồn: `frontend-v2/.../purchase-request-list-page.tsx`, `purchase-order-list-page.tsx`, `frontend/src/pages/PurchaseRequestDetail.tsx`, `PurchaseOrderDetail.tsx`
+Commit: 8451363c, ba83de9d (ID trong hộp ĐMH liên quan), 520fd466 (căn trái)
+Deploy: dev 30/11/2026, commit d9e897a2
+
+### duoc-CR-803-luot-6-1 | Cột ID ở danh sách yêu cầu mua hàng và đơn mua hàng của giao diện mới
+- status: xong
+- date: 2026-11-30
+Thêm cột ID bấm xếp được ở đầu hai danh sách của giao diện mới để người kiểm thử gõ thẳng đường dẫn phiếu ở tab mới; giao diện cũ đã có sẵn cột này.
+Mã nguồn: `frontend-v2/.../purchase-request-list-page.tsx`, `purchase-order-list-page.tsx`
+
+### duoc-CR-803-luot-6-2 | Liên kết thật trong phiếu của giao diện cũ để mở tab mới
+- status: xong
+- date: 2026-11-30
+Mã yêu cầu báo giá nguồn, mã đơn mua hàng liên quan, nút Mở trang Đơn mua hàng trên yêu cầu mua hàng và biểu tượng mở yêu cầu trên đơn mua hàng đổi từ chữ bấm sang liên kết thật, bấm chuột giữa hoặc Ctrl kèm chuột trái là mở tab mới.
+Mã nguồn: `frontend/src/pages/PurchaseRequestDetail.tsx`, `PurchaseOrderDetail.tsx`
+
+### duoc-CR-803-luot-6-3 | ID của đơn mua hàng trong hộp Đơn mua hàng liên quan
+- status: xong
+- date: 2026-11-30
+Thêm cột ID vào hộp Đơn mua hàng liên quan của giao diện cũ và dòng ID vào thẻ đơn mua hàng ở khối Chứng từ liên quan của giao diện mới, theo góp ý thêm cùng ngày.
+Mã nguồn: `frontend/src/pages/PurchaseRequestDetail.tsx`, `frontend-v2/.../linked-purchase-order-card.tsx`
+
+### duoc-CR-803-luot-6-4 | Căn trái cột ID
+- status: xong
+- date: 2026-11-30
+Cột ID căn trái cho đồng bộ với cột ID của giao diện cũ, ở hộp đơn mua hàng liên quan và hai danh sách của giao diện mới.
+Mã nguồn: `frontend/src/pages/PurchaseRequestDetail.tsx`, `purchase-request-list-page.tsx`, `purchase-order-list-page.tsx`
 
 ## duoc-CR-803-luot-5 | Yêu cầu mua hàng chỉ lên Đã mua hàng khi đã đủ mã MISA và đã nhận đủ hàng
 - status: xong
@@ -297,6 +401,32 @@ Mã nguồn: `frontend-v2/.../purchase-request-list-page.tsx`, `purchase-order-l
 
 Mã nguồn: `purchase_request/line_status_service.py` (`recompute_status`, `_is_line_fully_received`), `backend/scripts/recompute_pr_purchased_cr803.py`
 Tham chiếu: bài kiểm `test/backend/test_trang_thai_ba_moc_ticket22.py`, `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
+Commit: 7501fdc4, f52f5517 (mã nhật ký của script)
+Deploy: dev 30/11/2026, commit bce3ad39
+
+### duoc-CR-803-luot-5-1 | Luật mới cho mốc Đã mua hàng của yêu cầu mua hàng
+- status: xong
+- date: 2026-11-30
+Đã mua hàng giờ cần đủ mã MISA như cũ cộng thêm mọi dòng đã nhận đủ số đã đặt theo cột Tiến độ nhận / đặt; chưa đủ thì vẫn Đang mua hàng, xóa lần giao làm thiếu hàng thì tự lùi lại.
+Mã nguồn: `purchase_request/line_status_service.py` (`recompute_status`, `_is_line_fully_received`)
+
+### duoc-CR-803-luot-5-2 | Script tính lại các phiếu cũ
+- status: xong
+- date: 2026-11-30
+Viết script tính lại các phiếu đang Đã mua hàng theo luật mới, có chế độ chạy thử và ghi nhật ký từng phiếu đổi; chạy trên dev đổi 4 phiếu về Đang mua hàng, prod chờ lệnh.
+Mã nguồn: `backend/scripts/recompute_pr_purchased_cr803.py`
+
+### duoc-CR-803-luot-5-3 | Sửa mã hành động trong nhật ký của script
+- status: xong
+- date: 2026-11-30
+Lần chạy đầu ghi nhật ký bằng mã hành động chưa khai trong danh mục nên hiện nhóm Không rõ; đổi sang mã Cập nhật và sửa lại 6 dòng đã ghi trên local và dev.
+Mã nguồn: `backend/scripts/recompute_pr_purchased_cr803.py`
+
+### duoc-CR-803-luot-5-4 | Tài liệu, cẩm nang và bài kiểm
+- status: xong
+- date: 2026-11-30
+Bảng trạng thái trong tài liệu chức năng yêu cầu mua hàng bổ sung hai mốc còn thiếu; cập nhật cẩm nang thu mua, tài liệu API; sửa bài kiểm ba mốc của ticket 22 theo luật mới và thêm bài đi trọn luồng qua đơn mua hàng.
+Mã nguồn: `doc/erp/thu-mua/chuc-nang/12-yeu-cau-mua-hang.md`, `test/backend/test_trang_thai_ba_moc_ticket22.py`
 
 ## duoc-CR-803-luot-4 | Chỉ nhập Ngày nhận mà chưa nhập số lượng thì dòng đơn mua hàng chỉ chuyển sang Đang giao
 - status: xong
@@ -319,6 +449,32 @@ Tham chiếu: bài kiểm `test/backend/test_trang_thai_ba_moc_ticket22.py`, `te
 
 Mã nguồn: `purchase_order/delivery_service.py` (`_fill_item_totals`), `purchase_order/serializer.py` (`is_delivering`), `frontend-v2/.../purchase-order-item-card.tsx`, `purchase-order-items-table.tsx`, `frontend/src/pages/PurchaseOrderDetail.tsx`
 Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
+Commit: 41f2870c
+Deploy: dev 30/11/2026, commit c09cb593
+
+### duoc-CR-803-luot-4-1 | Chỉ nhập Ngày nhận thì dòng đơn mua hàng là Đang giao
+- status: xong
+- date: 2026-11-30
+Lần giao có Ngày nhận mà số lượng nhận bằng 0 thì dòng tính là Đang giao thay vì Chưa giao; trạng thái đơn, tiến độ dòng, kho và công nợ không đổi vì chưa có hàng.
+Mã nguồn: `purchase_order/delivery_service.py` (`_fill_item_totals`)
+
+### duoc-CR-803-luot-4-2 | Sửa huy hiệu Giao thiếu hiện trên mọi dòng chưa nhận
+- status: xong
+- date: 2026-11-30
+Máy chủ so số đã nhận với số đặt nên dòng chưa nhận gì cũng mang chữ Giao thiếu; nay chỉ bật khi đã nhận một phần, và thêm cờ Đang giao cho ca chỉ có ngày.
+Mã nguồn: `purchase_order/serializer.py` (`is_short_delivery`, `is_delivering`)
+
+### duoc-CR-803-luot-4-3 | Hai giao diện hiện huy hiệu Đang giao
+- status: xong
+- date: 2026-11-30
+Giao diện cũ (bảng dòng, hộp chi tiết dòng) và giao diện mới (bảng dòng, thẻ dòng trên điện thoại) hiện huy hiệu Đang giao cạnh cột Đã nhận.
+Mã nguồn: `frontend-v2/.../purchase-order-items-table.tsx`, `purchase-order-item-card.tsx`, `frontend/src/pages/PurchaseOrderDetail.tsx`
+
+### duoc-CR-803-luot-4-4 | Bài kiểm
+- status: xong
+- date: 2026-11-30
+Thêm bài kiểm máy chủ cho ca chỉ có ngày, không có lần giao, nhận một phần; sửa bài chụp kết quả của máy chủ thêm khóa mới; thêm bài kiểm giao diện cho huy hiệu.
+Mã nguồn: `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`, `purchase-order-item-card.test.tsx`
 
 ## duoc-CR-803-luot-3 | Gỡ nhận hàng hoặc hủy dòng đã nhận thì tiến độ dòng và trạng thái đơn mua hàng lùi lại
 - status: xong
@@ -341,6 +497,32 @@ Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr8
 
 Mã nguồn: `purchase_order/progress_service.py` (`_should_roll_back_receipt`), `purchase_order/delivery_service.py` (`refresh_po_receipt_status`)
 Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
+Commit: cdda6b1e, 59fa8d16 (đơn một dòng)
+Deploy: dev 30/11/2026, commit d3a103b9
+
+### duoc-CR-803-luot-3-1 | Xóa lần giao thì tiến độ dòng đơn mua hàng lùi lại
+- status: xong
+- date: 2026-11-30
+Dòng đang từ mốc Đã nhận hàng trở lên mà số lượng nhận về 0 thì tự lùi về bước cao nhất còn đủ điều kiện, thường là Đã đặt hàng; trước đây dòng kẹt ở Đã nhận hàng làm nút Trả về của yêu cầu mua hàng biến mất. Chỉ lùi đúng ca này vì đo trên dev có 18 dòng cũ thiếu ô sẽ bị kéo lùi ngầm nếu mở rộng.
+Mã nguồn: `purchase_order/progress_service.py` (`_should_roll_back_receipt`)
+
+### duoc-CR-803-luot-3-2 | Trạng thái nhận hàng của đơn không tính dòng Hủy đơn
+- status: xong
+- date: 2026-11-30
+Tổng số đặt và số nhận dùng để tính trạng thái đơn bỏ qua dòng Hủy đơn, và bấm Hủy đơn một dòng thì đơn tính lại ngay; trước đây dòng đã nhận một phần rồi bị hủy giữ đơn ở Đã nhận một phần mãi.
+Mã nguồn: `purchase_order/delivery_service.py` (`refresh_po_receipt_status`)
+
+### duoc-CR-803-luot-3-3 | Đơn mà mọi dòng đều hủy cũng về Đã duyệt
+- status: xong
+- date: 2026-11-30
+Khi soát ca kiểm thử trên PO02391 phát hiện đơn chỉ có một dòng bị hủy vẫn kẹt Đã nhận một phần vì tổng số đặt bằng 0 làm hàm tính bỏ qua; nay đơn về Đã duyệt.
+Mã nguồn: `purchase_order/delivery_service.py` (`_set_po_status_by_receipt`)
+
+### duoc-CR-803-luot-3-4 | Bài kiểm tái hiện ca kiểm thử trên dev
+- status: xong
+- date: 2026-11-30
+Viết bài kiểm tái hiện đúng các ca người kiểm thử báo: nhận một phần, xóa lần giao, hủy dòng đã nhận, dòng hủy không giữ đơn đã nhận đủ, đơn một dòng, dòng cũ thiếu ngày chứng từ không bị lùi.
+Mã nguồn: `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
 
 ## duoc-CR-803-luot-2 | Trả về sửa Công ty nhận hóa đơn mở thêm cho yêu cầu mua hàng Đang xử lý
 - status: xong
@@ -363,6 +545,31 @@ Deploy: dev 30/11/2026, commit c09cb593
 
 Mã nguồn: `purchase_request/invoice_company_return_service.py` (`INVOICE_COMPANY_RETURN_STATUSES`), `frontend-v2/.../invoice-company-return-lock.ts` (`isInvoiceCompanyReturnStatus`), `frontend/src/pages/PurchaseRequestDetail.tsx`, `backend/scripts/seed_help_tra_ve_sua_cong_ty_cr803.py` (`UPGRADE_PROCESS` / `UPGRADE_APPROVE` / `UPGRADE_PO`)
 Tham chiếu: bài kiểm `test/backend/test_tra_ve_sua_cong_ty_hoa_don_cr803.py`
+Commit: 9f007bd9
+
+### duoc-CR-803-luot-2-1 | Máy chủ mở trả về sửa công ty cho mốc Đang xử lý
+- status: xong
+- date: 2026-11-30
+Phiếu Đang xử lý (đã có đơn mua hàng nhưng chưa nhập Mã đơn MISA) trả về sửa Công ty nhận hóa đơn được, cùng điều kiện như phiếu Đang mua hàng; duyệt lại thì phiếu tự về đúng mốc cũ.
+Mã nguồn: `purchase_request/invoice_company_return_service.py` (`INVOICE_COMPANY_RETURN_STATUSES`)
+
+### duoc-CR-803-luot-2-2 | Câu nhắc trong hộp trả về của hai giao diện
+- status: xong
+- date: 2026-11-30
+Hộp nhập lý do trả về ở giao diện cũ và giao diện mới hiện cùng câu nhắc cho cả hai mốc, đổi chữ thành Phiếu đã có đơn mua hàng.
+Mã nguồn: `frontend-v2/.../invoice-company-return-lock.ts` (`isInvoiceCompanyReturnStatus`), `frontend/src/pages/PurchaseRequestDetail.tsx`
+
+### duoc-CR-803-luot-2-3 | Nâng chữ hướng dẫn sử dụng đã seed và cập nhật cẩm nang
+- status: xong
+- date: 2026-11-30
+Script seed hướng dẫn của bản 28/11 nay tự nâng chữ của các bài đã seed lên bản mới, chạy lại trên dev là đủ, bản nâng trùng khít bản chèn mới; cẩm nang thu mua, tài liệu chức năng và tài liệu API cập nhật theo.
+Mã nguồn: `backend/scripts/seed_help_tra_ve_sua_cong_ty_cr803.py` (`UPGRADE_PROCESS` / `UPGRADE_APPROVE` / `UPGRADE_PO`)
+
+### duoc-CR-803-luot-2-4 | Bài kiểm và lên dev
+- status: xong
+- date: 2026-11-30
+Thêm ba bài kiểm cho mốc Đang xử lý (trả về được, có dòng nhận hàng thì chặn, duyệt lại về đúng Đang xử lý); lên dev, chạy lại seed hướng dẫn và phát hành phiên bản mới của cẩm nang thu mua.
+Mã nguồn: `test/backend/test_tra_ve_sua_cong_ty_hoa_don_cr803.py`
 
 ## duoc-CR-803 | Trả yêu cầu mua hàng Đang mua hàng về để chỉ sửa Công ty nhận hóa đơn
 - status: xong
@@ -390,6 +597,42 @@ Tham chiếu: bài kiểm `test/backend/test_tra_ve_sua_cong_ty_hoa_don_cr803.py
 Mã nguồn: `purchase_request/invoice_company_return_service.py`, `core/pr_return_codes.py`, migration `prret803`, `purchase_order/controller.py` (`_in_scope`), `frontend-v2/.../invoice-company-return-lock.ts`, `frontend/src/pages/PurchaseRequestDetail.tsx`, `PurchaseOrderDetail.tsx`, `backend/scripts/seed_help_tra_ve_sua_cong_ty_cr803.py`
 Tham chiếu: bài kiểm `test/backend/test_tra_ve_sua_cong_ty_hoa_don_cr803.py`
 Deploy: dev 28/11/2026, commit 84c1f6cf
+
+### duoc-CR-803-1 | Máy chủ nhận trả về cho yêu cầu mua hàng Đang mua hàng
+- status: xong
+- date: 2026-11-28
+Nút Trả về nhận thêm phiếu Đang mua hàng khi mọi dòng của các đơn mua hàng liên quan chưa nhận hàng, các đơn chưa có yêu cầu thanh toán chưa hủy và chưa phát sinh công nợ; vướng chỗ nào thì báo rõ mã chứng từ đó. Phiếu về Bị trả lại kèm kiểu trả về riêng, giữ nguyên người phụ trách mua, trạng thái dòng và các đơn.
+Mã nguồn: `purchase_request/invoice_company_return_service.py`, `core/pr_return_codes.py`, migration `prret803`
+
+### duoc-CR-803-2 | Khóa sửa phiếu và khóa ghi các đơn mua hàng liên quan
+- status: xong
+- date: 2026-11-28
+Trong lúc trả về, người yêu cầu chỉ sửa được ô Công ty nhận hóa đơn; xóa, hủy, đổi cờ gấp, phân bổ, điều phối, sửa trạng thái dòng đều bị chặn. Mọi thao tác ghi trên các đơn mua hàng cùng mã yêu cầu bị khóa, kể cả đính kèm, tiến độ tự chạy và các đường của trợ lý AI; chỉ còn xem và in.
+Mã nguồn: `purchase_order/controller.py` (`_in_scope`), `purchase_order/edit_service.py`, `attachment/controller.py`
+
+### duoc-CR-803-3 | Duyệt lại thì chép công ty mới xuống đơn mua hàng và mở khóa
+- status: xong
+- date: 2026-11-28
+Trưởng phòng duyệt lại như thường thì công ty mới được chép xuống mọi đơn mua hàng còn hiệu lực và sổ giá đang mở, khóa được gỡ, phiếu tự về mốc cũ mà không qua điều phối; người phụ trách nhận chuông báo. Lúc duyệt máy chủ soát lại yêu cầu thanh toán và công nợ để không lọt chứng từ gõ tay trong lúc khóa; bấm Duyệt khi phiếu còn Bị trả lại và bấm Từ chối phiếu trong lúc trả về đều bị chặn.
+Mã nguồn: `purchase_request/controller.py` (`_approve_invoice_company_change`), `invoice_company_return_service.apply_invoice_company_approval`
+
+### duoc-CR-803-4 | Hai giao diện: dòng báo trên yêu cầu và đơn, chỉ mở ô công ty
+- status: xong
+- date: 2026-11-28
+Giao diện cũ và giao diện mới hiện dòng báo trên yêu cầu mua hàng và đơn mua hàng đang khóa, chỉ mở ô Công ty nhận hóa đơn, khóa các nút ghi của đơn mua hàng.
+Mã nguồn: `frontend-v2/.../invoice-company-return-lock.ts`, `purchase-request-detail-page.tsx`, `purchase-order-detail-page.tsx`, `frontend/src/pages/PurchaseRequestDetail.tsx`, `PurchaseOrderDetail.tsx`
+
+### duoc-CR-803-5 | Đơn mua hàng đang khóa vẫn nhập lại được Mã đơn MISA
+- status: xong
+- date: 2026-11-28
+Theo góp ý cùng ngày, màn Sửa đơn mua hàng của cả hai giao diện mở riêng ô Mã đơn MISA kèm nút Lưu khi đơn đang khóa, vì đổi công ty thường phải lập lại đơn trên MISA; các ô khác vẫn khóa, đường của trợ lý AI vẫn chặn hẳn. Chuông duyệt đổi công ty nhắc người phụ trách nhập lại mã.
+Mã nguồn: `purchase_order/edit_service.py` (`update_misa_code_only`)
+
+### duoc-CR-803-6 | Hướng dẫn sử dụng, cẩm nang và tài liệu
+- status: xong
+- date: 2026-11-28
+Viết hướng dẫn sử dụng vào 4 bài trên Trung tâm trợ giúp bằng script seed riêng, chạy lại không sinh trùng; cập nhật cẩm nang quy trình thu mua và tài liệu chức năng yêu cầu mua hàng, đơn mua hàng, tài liệu API.
+Mã nguồn: `backend/scripts/seed_help_tra_ve_sua_cong_ty_cr803.py`
 
 ## bao-CR-802 | HDSD: cách sửa giá thứ hai của đơn mua hàng (Sửa giá trong bảng)
 - status: xong
