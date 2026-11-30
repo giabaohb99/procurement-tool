@@ -28,10 +28,12 @@ những gì đã biết, nhưng vẫn nhờ họ xác nhận và viết rõ thê
 - Dưới mỗi câu có phần team DX đang hiểu kèm nguồn (tệp và sheet của biểu mẫu, hoặc khảo sát tháng 10) và một dòng để phòng Sản
   xuất xác nhận, viết rõ thêm. Sản phẩm: 72 câu đã ghi cách hiểu, 47 câu chưa rõ. Kho: 61 câu đã ghi cách hiểu,
   36 câu chưa rõ.
-- Tệp thứ ba, Quy trình – ưu tiên – đầu mối (46 câu, 19 câu đã ghi cách hiểu hoặc đề xuất): bảng 13 quy trình để phòng
-  Sản xuất tự đánh giá mức hoàn thiện; mẫu mô tả chi tiết một quy trình (từng bước, ai làm, mở tệp và sheet nào, sửa cột nào, gửi
-  cho ai, mất bao lâu) kèm một ví dụ đã điền; phần mềm mong muốn; thứ tự ưu tiên kèm lộ trình tám bước đề xuất; khối lượng hằng
-  tháng; bảng đầu mối từng mảng kèm người thay khi vắng hoặc nghỉ việc, và cách xác nhận bằng văn bản.
+- Tệp thứ ba, Kế hoạch gợi ý và cách làm việc (40 câu, 5 câu có gợi ý của team DX, không ghi phần team DX đang hiểu):
+  bảng tám phần sẽ làm kèm sheet được thay và điều kiện coi là xong, hỏi hướng đó có ổn không; xong một phần thì bỏ hẳn sheet
+  hay chạy song song; bảy bước làm việc cho mỗi phần (hỏi đáp, viết lại và xác nhận, chốt phạm vi, làm phần mềm, người của phòng
+  dùng thử theo quy trình hiện tại và ghi chỗ vướng, gỡ chỗ vướng, chốt); bảng 13 quy trình để phòng tự đánh giá bằng chữ và mẫu
+  mô tả chi tiết một quy trình (từng bước, ai làm, mở tệp và sheet nào, sửa cột nào, gửi cho ai, mất bao lâu); khối lượng hằng
+  tháng; bảng đầu mối từng phần kèm người thay khi vắng hoặc nghỉ việc, người dùng thử, và cách xác nhận bằng văn bản.
 - Mục báo cáo ở hai tệp đầu có bảng các báo cáo thấy trong biểu mẫu kèm nơi nằm và cách hiểu (Sản phẩm 8 dòng, Kho 11 dòng).
 - Nêu những chỗ biểu mẫu ghi khác nhau để phòng Sản xuất xác nhận: bộ phận khai mã, ba cách tính giá trị tồn, ba cách tính tồn
   có thể sản xuất, hai cách tính tỷ lệ hao hụt, nhiều nơi ghi tỷ lệ hao hụt cho phép.
@@ -41,7 +43,7 @@ những gì đã biết, nhưng vẫn nhờ họ xác nhận và viết rõ thê
 **Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất; phần Kho chưa có bản mô tả tương ứng.
 
 Tài liệu: `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/01-san-pham.md` ·
-`doc/erp/san-xuat/chuc-nang/cau-hoi/02-kho.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/03-quy-trinh-uu-tien-dau-moi.md` ·
+`doc/erp/san-xuat/chuc-nang/cau-hoi/02-kho.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/03-ke-hoach-va-cach-lam-viec.md` ·
 `doc/erp/san-xuat/chuc-nang/cau-hoi/00-ban-mo-ta-san-pham.md`.
 
 ## <key> | <tiêu đề hiển thị>
