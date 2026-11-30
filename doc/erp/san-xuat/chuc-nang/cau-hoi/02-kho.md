@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.4 |
+| Bản | 0.6 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận; gửi sau khi phần Sản phẩm có trả lời |
@@ -54,6 +54,7 @@ làm. Trả lời ngắn cũng được; câu nào chưa tiện trả lời có 
 - **2.5** Hàng về thiếu, thừa hoặc lỗi thì xử lý ra sao?
 - **2.6** Thành phẩm nằm tại kho nơi gia công được tính là tồn của DEGO từ lúc nào?
 - **2.7** Hàng cho tặng khi nhập kho ghi giá thế nào?
+- **2.8** Một phiếu nhập kho hiện ghi những thông tin gì về hàng (mã, số lượng, lô) và về giá (đơn giá, thành tiền)?
 
 ## 3. Xuất kho
 
@@ -72,12 +73,13 @@ làm. Trả lời ngắn cũng được; câu nào chưa tiện trả lời có 
 - **4.3** Có chuyển giữa các thương hiệu không? Khi đó ai quyết định?
 - **4.4** Có trường hợp chuyển chỉ trên số liệu (hàng không di chuyển) không? Khi đó có cần phiếu in không?
 - **4.5** Xuất bán nội bộ giữa các thương hiệu thì giá do ai quyết?
+- **4.6** Khi chuyển kho, giá trị của hàng chuyển đi được tính theo giá nào?
 
 ## 5. Báo cáo kho đang dùng
 
-Dưới đây là các báo cáo kho chúng tôi thấy trong biểu mẫu, kèm cách chúng tôi đang hiểu.
+Dưới đây là các báo cáo kho team DX thấy trong biểu mẫu, kèm cách team DX đang hiểu.
 
-| # | Báo cáo | Nằm ở | Chúng tôi hiểu nó dùng để |
+| # | Báo cáo | Nằm ở | Team DX hiểu nó dùng để |
 |---|---|---|---|
 | a | Xuất nhập tồn vật tư bao bì theo tháng, quý, khoảng tùy chọn | Tệp *BC VTBB* | Xem đầu kỳ, nhập, xuất, tồn cuối theo loại hàng, thương hiệu, kho |
 | b | Bảng tổng quan (dashboard) và ô kiểm tra dữ liệu | Tệp *BC VTBB* | Xem nhanh giá trị tồn; các ô kiểm tra bằng 0 thì số liệu mới tin được |
@@ -166,7 +168,7 @@ Dưới đây là các báo cáo kho chúng tôi thấy trong biểu mẫu, kèm
 
 - **13.1** Số dư đầu kỳ khi lên phần mềm nên lấy tại ngày nào?
 - **13.2** Số dư đó lấy từ nguồn nào là chuẩn?
-- **13.3** Anh chị muốn tự nhập số dư, hay cấp tệp để nhóm phần mềm nạp?
+- **13.3** Anh chị muốn tự nhập số dư, hay cấp tệp để team DX nạp?
 - **13.4** Nhờ gửi danh sách kho đang dùng (tên kho, ai giữ).
 - **13.5** Nhờ gửi mẫu *Biên bản xác nhận tồn kho cuối kỳ* và *Biên bản kiểm tra và giải trình chênh lệch* (bản trống).
-- **13.6** Chúng tôi đã nhận hai tệp xuất nhập tồn đánh số 3. và 4.; nếu có tệp 1. và 2. nhờ gửi thêm biểu mẫu.
+- **13.6** Team DX đã nhận hai tệp xuất nhập tồn đánh số 3. và 4.; nếu có tệp 1. và 2. nhờ gửi thêm biểu mẫu.

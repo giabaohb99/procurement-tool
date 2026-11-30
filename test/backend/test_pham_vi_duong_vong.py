@@ -205,6 +205,12 @@ DB_GET_TRONG_CONTROLLER: dict[str, list[tuple[str, str]]] = {
                        "trạng thái đơn để chặn thêm/gỡ tệp khi đơn đã gửi duyệt; cả ba chỗ gọi "
                        "(upload · register · xóa) đều chạy SAU `_check(..., \"manage\", entity_id)` "
                        "nên quyền + phạm vi của tờ đơn đã được hỏi; không trả dữ liệu đơn ra ngoài"),
+        (OK_KHONG_CAN, "L173 `PODelivery` (duoc-CR-803) — `_block_po_locked_by_pr_return` chỉ tra lần giao để "
+                       "biết thuộc ĐMH nào; ba chỗ gọi (upload · register · xóa) đều chạy SAU "
+                       "`_check(..., \"manage\", entity_id)`; không trả dữ liệu ra ngoài"),
+        (OK_KHONG_CAN, "L175 `PurchaseOrder` (duoc-CR-803) — cùng hàm, chỉ đọc để hỏi `ensure_po_not_locked` "
+                       "(ĐMH khóa theo YCMH đang trả về sửa công ty nhận hóa đơn thì chặn 400); quyền + phạm vi "
+                       "đã hỏi ở `_check` trước đó"),
         (OK_DA_KIEM, "L174 `Comment` — ngay sau là `resolve_doc` (quyền + phạm vi, 2 tầng)"),
         (OK_DA_KIEM, "L194 `ForumPost` — ngay sau là `forum.service.can_view` (luật audience)"),
         (OK_DA_KIEM, "L290 `FileLink` (sắp thứ tự) — `_check(..., \"manage\", entity_id)` ở đầu "
@@ -529,7 +535,9 @@ def test_a1_bang_65_lan_db_get_trong_controller_da_phan_loai_du():
     #    (kiểm người tạo / phạm vi ngay sau) và tệp của lô đã qua `_own_batch`.
     #  99 → 100 (duoc-CR-719): `leave/encashment_controller.py` +1 — `_get_or_404` nới cho `read` khi có việc duyệt treo
     #    (cùng khuôn `comp_request_controller`).
-    assert sum(that.values()) == 100, f"tổng phải là 100, đang là {sum(that.values())}"
+    #  100 → 102 (duoc-CR-803, khai ở đợt rà trước prod 2.29.0): `attachment/controller.py` +2 —
+    #    `_block_po_locked_by_pr_return` tra lần giao và ĐMH chỉ để chặn thêm / gỡ tệp khi ĐMH đang khóa, sau `_check`.
+    assert sum(that.values()) == 102, f"tổng phải là 102, đang là {sum(that.values())}"
 
 
 def test_a1b_moi_dong_deu_co_nhan_hop_le_va_ly_do_that():
