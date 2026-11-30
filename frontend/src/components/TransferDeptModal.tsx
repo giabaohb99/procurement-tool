@@ -14,12 +14,14 @@ interface TransferDeptModalProps {
   options: { value: string; label: string }[]    // mọi phòng đang hoạt động
   currentDeptId: number                          // phòng ĐANG xử lý (bao-CR-524: backend trả id thật)
   requestingDeptId: number                       // phòng lập phiếu
+  /** duoc-CR-803: tên phòng mà Trả về sẽ trả phiếu về (YCMH trả về phòng xử lý TRƯỚC ĐÓ). Trống = chữ cũ "phòng thu mua". */
+  returnTargetName?: string
   onConfirm: (handlerDeptId: number, reason: string) => void
   onCancel: () => void
 }
 
 export default function TransferDeptModal({
-  open, mode, docLabel, options, currentDeptId, requestingDeptId, onConfirm, onCancel,
+  open, mode, docLabel, options, currentDeptId, requestingDeptId, returnTargetName, onConfirm, onCancel,
 }: TransferDeptModalProps) {
   const [deptId, setDeptId] = useState('')
   const [reason, setReason] = useState('')
@@ -59,11 +61,13 @@ export default function TransferDeptModal({
         <div className="confirm-modal-icon" style={{ color: isTransfer ? '#3b82f6' : '#f59e0b' }}>
           <i className={isTransfer ? 'ti ti-transfer' : 'ti ti-corner-up-left'} />
         </div>
-        <h3 className="confirm-modal-title">{isTransfer ? 'Chuyển phòng xử lý' : 'Trả về phòng thu mua'}</h3>
+        <h3 className="confirm-modal-title">{isTransfer ? 'Chuyển phòng xử lý' : returnTargetName ? `Trả về ${returnTargetName}` : 'Trả về phòng thu mua'}</h3>
         <p className="confirm-modal-message" style={{ marginBottom: 12 }}>
           {isTransfer
             ? `Đẩy cả ${docLabel} này sang phòng khác xử lý. Người phụ trách hiện tại ở mọi dòng sẽ được gỡ để phòng nhận phân công lại. Không chuyển một phần dòng.`
-            : `Trả cả ${docLabel} này về phòng thu mua mặc định xử lý. Người phụ trách hiện tại ở mọi dòng sẽ được gỡ.`}
+            : returnTargetName
+              ? `Trả cả ${docLabel} này về phòng ${returnTargetName} (phòng xử lý trước đó). Người phụ trách hiện tại ở mọi dòng sẽ được gỡ.`
+              : `Trả cả ${docLabel} này về phòng thu mua mặc định xử lý. Người phụ trách hiện tại ở mọi dòng sẽ được gỡ.`}
         </p>
         {isTransfer && (
           <div style={{ marginBottom: 12 }}>

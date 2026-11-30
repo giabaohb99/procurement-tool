@@ -1008,7 +1008,9 @@ export default function PurchaseRequestDetail() {
         onCancel={() => setPromptAction(null)}
       />
 
-      <ReturnChoiceModal open={returnChoiceOpen} docLabel="yêu cầu mua hàng" onClose={() => setReturnChoiceOpen(false)} onPick={runReturn} />
+      {/*  duoc-CR-803 lượt 9: đường phòng ban trả về phòng xử lý TRƯỚC ĐÓ — backend trả sẵn tên phòng đó. */}
+      <ReturnChoiceModal open={returnChoiceOpen} docLabel="yêu cầu mua hàng" departmentTargetName={pr.return_dept_target_name || ''}
+        onClose={() => setReturnChoiceOpen(false)} onPick={runReturn} />
       <TransferDeptModal
         open={!!transferMode}
         mode={transferMode || 'transfer'}
@@ -1016,6 +1018,7 @@ export default function PurchaseRequestDetail() {
         options={handlerDeptOptions}
         currentDeptId={Number(pr.handler_dept_id) || 0}
         requestingDeptId={Number(pr.department_id) || 0}
+        returnTargetName={pr.return_dept_target_name || ''}
         onConfirm={(deptId, reason) => {
           const mode = transferMode
           setTransferMode(null)

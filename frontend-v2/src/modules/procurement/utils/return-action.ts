@@ -27,3 +27,16 @@ export const RETURN_TARGET_LABELS: Record<ReturnTarget, { title: string; descrip
     description: 'Phiếu giữ nguyên trạng thái, gỡ nhân sự thu mua đang phụ trách; phòng thu mua mặc định nhận lại phiếu.',
   },
 }
+
+/**
+ * duoc-CR-803 lượt 9 — chữ của đường phòng ban. YCMH trả về phòng xử lý TRƯỚC ĐÓ (backend trả sẵn tên ở
+ * `return_dept_target_name`); không có tên (YCBG, backend cũ) thì giữ chữ cũ "phòng thu mua".
+ */
+export function departmentReturnLabels(targetName?: string): { title: string; description: string } {
+  const name = (targetName ?? '').trim()
+  if (!name) return RETURN_TARGET_LABELS.department
+  return {
+    title: `Trả về ${name}`,
+    description: `Phiếu giữ nguyên trạng thái, gỡ nhân sự thu mua đang phụ trách; phòng ${name} (phòng xử lý trước đó) nhận lại phiếu.`,
+  }
+}

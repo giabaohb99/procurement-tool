@@ -203,7 +203,13 @@ def _out_action_flags(db: Session, pr, user, d: dict) -> None:
                                   and holds_handling_dept(get_perm_profile(db, user), "purchase_request", pr,
                                                           get_central_dept_id(db)))
     # bao-CR-524: "Trả về thu mua" chỉ có nghĩa khi phiếu đang ở phòng KHÁC phòng thu mua mặc định.
-    d["can_return_dept"] = bool(d["can_transfer_dept"] and not is_central_dept(db, pr.handler_dept_id))
+    #  duoc-CR-803 lượt 9: Trả về (đường phòng ban) đi phòng xử lý TRƯỚC ĐÓ; chưa chuyển lần nào thì phòng thu mua mặc
+    #  định như cũ — nên mở khi có phòng trước, hoặc phiếu đang ở phòng khác phòng thu mua.
+    #  Chỉ tra khi người xem chuyển phòng được — người khác không thấy nút, khỏi thêm câu truy vấn.
+    prev_dept_id = service.previous_handler_dept(db, pr)[0] if d["can_transfer_dept"] else 0
+    d["can_return_dept"] = bool(d["can_transfer_dept"]
+                                and (prev_dept_id or not is_central_dept(db, pr.handler_dept_id)))
+    d["return_dept_target_name"] = service.handler_dept_name_of(db, prev_dept_id) if d["can_return_dept"] else ""
     # Duyệt bước 1: cũng phải tính ở server vì có quyền `approve` chưa chắc đúng PHẠM VI —
     # Admin thu mua (phạm vi 'proc') có approve để duyệt điều phối nhưng không duyệt bước 1.
     # CR-071: ô TBP (`head_of_dept_id`) CHỈ để lưu + in, KHÔNG khóa quyền duyệt — chọn ai

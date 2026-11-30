@@ -92,6 +92,10 @@ hỏi thuộc bộ phận Thu mua. Cần các bước thao tác chi tiết thì 
   chọn mà không còn duyệt được thì tự bỏ chọn, ô về Trưởng bộ phận. ***Gửi duyệt*** chặn khi người đã chọn không duyệt
   được phiếu: *Trưởng phòng phê duyệt đã chọn không duyệt được phiếu ở phòng xử lý hiện tại — chọn lại người duyệt rồi
   gửi lại*. Ô hiện trơ một con số (vd *27*) là phiếu cũ lưu nhầm người của phòng khác: mở Sửa là ô tự dọn, chọn lại.
+- **Trả về phòng xử lý trước đó** (YCMH, từ 30/11/2026, duoc-CR-803): phiếu đã duyệt / đã điều phối được chuyển phòng xử
+  lý nhiều lần thì nút ***Trả về***, đường phòng ban, trả phiếu về **phòng xử lý ngay trước** phòng đang giữ (phòng thứ 3
+  về phòng thứ 2, bấm tiếp về phòng thứ 1), không về thẳng phòng thu mua; hộp chọn ghi rõ *Trả về {tên phòng}*. Phiếu
+  chưa chuyển phòng lần nào thì vẫn về phòng thu mua mặc định. YCBG giữ cách cũ (về phòng thu mua).
 - **Mở tab mới, cột ID**: chuột giữa hoặc Ctrl + bấm vào phiếu ở danh sách, vào mã ĐMH / mã YCBG trong phiếu để mở tab
   mới mà không mất phiếu đang xem (cả hai giao diện). Cột **ID** ở đầu danh sách YCMH / ĐMH, trong hộp *Đơn mua hàng
   liên quan* (giao diện cũ) và thẻ ĐMH ở *Chứng từ liên quan* (giao diện mới) là số của phiếu trên đường dẫn.

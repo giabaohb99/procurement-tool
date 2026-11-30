@@ -151,6 +151,24 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-803-luot-9 | Nút Trả về của yêu cầu mua hàng trả về phòng xử lý trước đó thay vì về thẳng phòng thu mua
+- status: xong
+- date: 2026-11-30
+- pic: NSU231
+- tag: Được
+
+**Bối cảnh:** người kiểm thử báo: phiếu yêu cầu mua hàng đã duyệt hoặc đã điều phối được chuyển phòng xử lý nhiều lần thì nút Trả về chỉ có đường về thẳng phòng thu mua, khó dùng. Anh Được chọn hướng trả về phòng xử lý trước đó một bước, chỉ làm cho yêu cầu mua hàng.
+
+**Đã làm**
+- Phiếu nhớ các phòng xử lý đã đi qua (cột mới, tối đa 20 bước). Chuyển phòng thì ghi phòng đang giữ vào; Trả về lấy phòng gần nhất còn hoạt động, phòng thứ 3 về phòng thứ 2, bấm tiếp về phòng thứ 1. Phiếu chưa chuyển lần nào vẫn về phòng thu mua như cũ.
+- Cả hai giao diện: hộp chọn đường trả về và hộp nhập lý do ghi rõ tên phòng sẽ nhận lại phiếu. Yêu cầu báo giá giữ nguyên chữ cũ.
+- Cập nhật hướng dẫn sử dụng (thêm vào script seed của lượt 8, bài Lập bộ tài khoản phòng tự mua hàng), cẩm nang quy trình thu mua, tài liệu chức năng và tài liệu API.
+
+**Kiểm:** 4 bài kiểm backend mới (trả về từng bước, phiếu chưa có lịch sử về phòng thu mua, bỏ qua phòng đã ngừng hoạt động, trần số bước) cùng 184 bài kiểm chuyển phòng, trả về, serializer liên quan xanh; bài chụp serializer thêm khóa mới kèm mã CR, số câu truy vấn giữ nguyên nhờ chỉ tra phòng trước khi người xem chuyển phòng được; ruff 0 lỗi. Giao diện mới: 40 bài kiểm hộp trả về, màn yêu cầu mua hàng và yêu cầu báo giá xanh, eslint và typecheck sạch; giao diện cũ: typecheck không lỗi ở các tệp vừa sửa.
+
+Mã nguồn: `purchase_request/lifecycle_service.py` (`previous_handler_dept`, `transfer_handler_dept`), migration `prtrail803`, `frontend/src/components/ReturnChoiceModal.tsx`, `TransferDeptModal.tsx`, `frontend-v2/.../return-action.ts`, `return-choice-dialog.tsx`, `transfer-dept-dialog.tsx`
+Tham chiếu: bài kiểm `test/backend/test_tra_ve_phong_xu_ly_truoc_cr803.py`
+
 ## duoc-CR-803-luot-8 | Cập nhật hướng dẫn sử dụng và cẩm nang trợ lý AI theo các lượt sửa thu mua ngày 30/11
 - status: xong
 - date: 2026-11-30

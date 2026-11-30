@@ -129,28 +129,71 @@ def validate_transfer_target(db: Session, ticket, handler_dept_id: int, reason: 
         raise HTTPException(400, "Phòng đích không tồn tại hoặc đã ngừng hoạt động")
 
 
+HANDLER_TRAIL_LIMIT = 20   # trần số bước nhớ trong `handler_dept_trail` (cột JSON phải có trần kích thước)
+
+
+def _handler_trail(pr: PurchaseRequest) -> list[int]:
+    """Chồng phòng xử lý đã đi qua (cũ → mới), bỏ giá trị rác / 0."""
+    out = []
+    for raw in pr.handler_dept_trail or []:
+        try:
+            dept_id = int(raw or 0)
+        except (TypeError, ValueError):
+            continue
+        if dept_id:
+            out.append(dept_id)
+    return out
+
+
+def previous_handler_dept(db: Session, pr: PurchaseRequest) -> tuple[int, int]:
+    """duoc-CR-803 lượt 9 — `(id phòng, vị trí trong chồng)` mà nút Trả về (đường phòng ban) sẽ trả phiếu về: phòng
+    xử lý GẦN NHẤT trước phòng đang giữ, còn hoạt động và khác phòng đang giữ. Không có thì `(0, -1)` = phòng thu mua
+    mặc định như luật cũ (bao-CR-524)."""
+    from app.modules.department.model import Department
+    current = normalize_handler_dept_id(db, pr.handler_dept_id)
+    trail = _handler_trail(pr)
+    for index in range(len(trail) - 1, -1, -1):
+        dept_id = trail[index]
+        if dept_id == current:
+            continue
+        dep = db.get(Department, dept_id)
+        if dep and dep.is_active:
+            return dept_id, index
+    return 0, -1
+
+
 def transfer_handler_dept(db: Session, pid: int, handler_dept_id: int, reason: str,
-                          user_id: int) -> PurchaseRequest:
-    """Đẩy YCMH sang phòng xử lý khác (hoặc TRẢ VỀ THU MUA khi `handler_dept_id` = 0 — bao-CR-524:
-    đích là phòng thu mua mặc định, ghi id thật).
+                          user_id: int, *, back: bool = False) -> PurchaseRequest:
+    """Đẩy YCMH sang phòng xử lý khác (hoặc TRẢ VỀ khi `back`).
 
     Gỡ NSTM khỏi mọi dòng, đổi phòng, đưa phiếu về "Đã duyệt (chưa điều phối)" để phòng
     nhận điều phối lại. GIỮ `line_status` (đã kiểm là `no_po`/`cancelled`) và GIỮ cụm NCC.
-    Không chuyển một phần dòng."""
+    Không chuyển một phần dòng.
+
+    duoc-CR-803 lượt 9: chuyển phòng thì đẩy phòng đang giữ vào `handler_dept_trail`; `back=True` (nút Trả về) bỏ qua
+    `handler_dept_id` truyền vào, đích là `previous_handler_dept` — phòng xử lý trước đó, chồng rút về trước vị trí đó;
+    chồng rỗng thì về phòng thu mua mặc định như bao-CR-524."""
     pr = get_pr(db, pid)
     if not can_transfer_dept(db, pr):
         raise HTTPException(400, "Chỉ chuyển được khi phiếu vừa duyệt/điều phối và chưa dòng nào có ĐMH")
+    trail = _handler_trail(pr)
+    if back:
+        handler_dept_id, index = previous_handler_dept(db, pr)
+        trail = trail[:index] if index >= 0 else []
     validate_transfer_target(db, pr, handler_dept_id, reason)
     old_id = int(pr.handler_dept_id or 0)
     new_id = normalize_handler_dept_id(db, handler_dept_id)
+    if not back and old_id:
+        trail = (trail + [normalize_handler_dept_id(db, old_id)])[-HANDLER_TRAIL_LIMIT:]
     for it in items_of(db, pid):
         it.assignee = ""
     pr.assignee_id = 0
     pr.handler_dept_id = new_id
+    pr.handler_dept_trail = trail
     pr.status = "approved"
     pr.updated_by = user_id
     db.commit()
-    action = "return_dept" if not int(handler_dept_id or 0) else "transfer_dept"
+    action = "return_dept" if back else "transfer_dept"
     old_name = dept_name_of(db, old_id, pr.department)
     new_name = dept_name_of(db, new_id, pr.department)
     record(db, user_id, ENTITY, pid, action, f"{reason.strip()} · {old_name} -> {new_name}")

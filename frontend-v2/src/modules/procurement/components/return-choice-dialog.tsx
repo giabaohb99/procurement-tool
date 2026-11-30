@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 
-import { RETURN_TARGET_LABELS, type ReturnTarget } from '../utils/return-action'
+import { departmentReturnLabels, RETURN_TARGET_LABELS, type ReturnTarget } from '../utils/return-action'
 
 /**
  * Hộp hỏi "Trả về đâu?" — bao-CR-498. Chỉ mở khi phiếu đang mở CẢ HAI đường trả
@@ -20,11 +20,19 @@ interface ReturnChoiceDialogProps {
   open: boolean
   /** Tên chứng từ để đọc trong câu: "yêu cầu mua hàng", "yêu cầu báo giá". */
   docLabel: string
+  /** duoc-CR-803: tên phòng mà đường phòng ban trả về (YCMH: phòng xử lý trước đó). Trống = chữ cũ. */
+  departmentTargetName?: string
   onOpenChange: (open: boolean) => void
   onPick: (target: ReturnTarget) => void
 }
 
-export function ReturnChoiceDialog({ open, docLabel, onOpenChange, onPick }: ReturnChoiceDialogProps) {
+export function ReturnChoiceDialog({
+  open,
+  docLabel,
+  departmentTargetName,
+  onOpenChange,
+  onPick,
+}: ReturnChoiceDialogProps) {
   function pick(target: ReturnTarget) {
     onOpenChange(false)
     onPick(target)
@@ -41,7 +49,10 @@ export function ReturnChoiceDialog({ open, docLabel, onOpenChange, onPick }: Ret
         </DialogHeader>
         <div className="grid gap-2">
           {(['requester', 'department'] as const).map((target) => {
-            const meta = RETURN_TARGET_LABELS[target]
+            const meta =
+              target === 'department'
+                ? departmentReturnLabels(departmentTargetName)
+                : RETURN_TARGET_LABELS[target]
             const Icon = target === 'requester' ? UserRoundPen : Building2
             return (
               <button

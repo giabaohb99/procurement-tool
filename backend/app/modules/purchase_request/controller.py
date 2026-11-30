@@ -359,12 +359,14 @@ def _ensure_holds_handling_dept(db: Session, user, pr) -> None:
 
 
 def _transfer_dept(db: Session, pid: int, data: TransferDeptIn, background_tasks: BackgroundTasks,
-                   user, *, target: int, message: str):
+                   user, *, target: int, message: str, back: bool = False):
     pr = _in_scope(db, pid, user, "approve")
     _ensure_holds_handling_dept(db, user, pr)
     old_assignees = [it.assignee for it in service.items_of(db, pid) if (it.assignee or "").strip()]
-    pr = service.transfer_handler_dept(db, pid, target, data.reason, user.id)
-    where = "phòng thu mua" if not int(target or 0) else "phòng xử lý khác"   # bao-CR-524
+    pr = service.transfer_handler_dept(db, pid, target, data.reason, user.id, back=back)
+    #  duoc-CR-803 lượt 9: Trả về đi phòng xử lý trước đó — chuông nêu đúng tên phòng nhận lại phiếu.
+    where = f"phòng {service.handler_dept_name_of(db, pr.handler_dept_id)}" if back else "phòng xử lý khác"
+    message = f"Đã trả phiếu về {where}" if back else message
     link = f"/purchase-requests/{pr.id}"
     reason = data.reason.strip()
     service.notify_users(db, [pr.created_by or user.id], f"{pr.code} — Chuyển {where}",
@@ -390,10 +392,12 @@ def transfer_dept_(pid: int, data: TransferDeptIn, background_tasks: BackgroundT
 @router.post("/{pid}/return-dept")
 def return_dept_(pid: int, data: TransferDeptIn, background_tasks: BackgroundTasks,
                  db: Session = Depends(get_db), user=Depends(require("purchase_request", "approve"))):
-    """bao-CR-414 GĐ5 — TRẢ VỀ THU MUA: cùng điều kiện với chuyển phòng, đích là phòng thu mua
-    mặc định (bao-CR-524: ghi id thật của PBA017, không còn `0` = "Thu mua chung" ảo). Khác "Trả
-    về (Bị trả lại)": phiếu KHÔNG mất trạng thái đã duyệt."""
-    return _transfer_dept(db, pid, data, background_tasks, user, target=0,
+    """Trả phiếu về PHÒNG XỬ LÝ TRƯỚC ĐÓ (đường phòng ban của nút Trả về).
+
+    bao-CR-414 GĐ5 — cùng điều kiện với chuyển phòng; khác "Trả về (Bị trả lại)": phiếu KHÔNG mất trạng thái đã duyệt.
+    duoc-CR-803 lượt 9: đích là phòng xử lý gần nhất trước phòng đang giữ (`handler_dept_trail`); phiếu chưa chuyển
+    phòng lần nào thì về phòng thu mua mặc định như bao-CR-524. Tham số `handler_dept_id` của thân bị bỏ qua."""
+    return _transfer_dept(db, pid, data, background_tasks, user, target=0, back=True,
                           message="Đã trả phiếu về phòng thu mua")
 
 

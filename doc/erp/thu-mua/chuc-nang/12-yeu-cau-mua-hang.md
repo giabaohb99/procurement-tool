@@ -70,6 +70,17 @@ Mã: `purchase_request/invoice_company_return_service.py`; migration `prret803`.
 
 ---
 
+### Trả về phòng xử lý trước đó (duoc-CR-803 lượt 9)
+
+Nút **Trả về** của YCMH đã duyệt / đã điều phối có đường phòng ban (bao-CR-414 / 498 / 524). Từ 30/11/2026 (anh Được chốt theo góp ý kiểm thử) đường này trả phiếu về **phòng xử lý ngay trước** phòng đang giữ, không về thẳng phòng thu mua mặc định: phiếu đi thu mua → phòng 2 → phòng 3 thì Trả về ở phòng 3 về phòng 2, bấm tiếp về thu mua.
+
+- **Lưu vết:** cột `handler_dept_trail` (JSON, tối đa 20 bước, migration `prtrail803`). `transfer-dept` đẩy phòng đang giữ vào; `return-dept` lấy phòng gần nhất còn hoạt động và khác phòng đang giữ (`previous_handler_dept`), rút chồng về trước vị trí đó.
+- **Phiếu cũ / chưa chuyển lần nào:** chồng rỗng nên Trả về đi phòng thu mua mặc định như cũ; phiếu đang ở chính phòng thu mua mà chồng rỗng thì không có đường phòng ban.
+- **Giao diện:** hộp chọn và hộp lý do ghi *Trả về {tên phòng}* theo `return_dept_target_name` của chi tiết phiếu. Chỉ YCMH; YCBG giữ cách cũ.
+- Bài kiểm: `test/backend/test_tra_ve_phong_xu_ly_truoc_cr803.py`.
+
+---
+
 ## A. Thông tin chung (header phiếu)
 
 ### 1. Mã phiếu yêu cầu (`code`)

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import (BigInteger, Boolean, DateTime, Index, Integer, Numeric,
+from sqlalchemy import (JSON, BigInteger, Boolean, DateTime, Index, Integer, Numeric,
                         SmallInteger, String, Text)
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -43,6 +43,10 @@ class PurchaseRequest(Base, AuditMixin):
     # từ phiếu này. bao-CR-524: phiếu không nhờ phòng nào mang id PHÒNG THU MUA MẶC ĐỊNH (mã
     # PBA017, `core/central_purchasing`); `0` = "Thu mua chung" cũ, vẫn đọc như phòng đó.
     handler_dept_id: Mapped[int] = mapped_column(BigInteger, default=0, index=True)
+    # duoc-CR-803 lượt 9: CHỒNG các phòng xử lý phiếu đã đi qua (id phòng, cũ → mới, tối đa 20). Chuyển phòng xử lý
+    # thì đẩy phòng đang giữ vào; nút Trả về (đường phòng ban) lấy phòng gần nhất ra — phòng thứ 3 trả về phòng thứ 2
+    # thay vì về thẳng phòng thu mua. Rỗng / NULL (phiếu cũ, chưa chuyển lần nào) thì Trả về đi phòng thu mua như cũ.
+    handler_dept_trail: Mapped[list | None] = mapped_column(JSON, nullable=True)
     department: Mapped[str] = mapped_column(String(255), default="")       # BẢN CHỤP tên phòng ban (sẽ xóa — N-008)
     head_of_dept: Mapped[str] = mapped_column(String(255), default="")     # trưởng bộ phận (TÊN — dùng để in)
     # CR-071: TBP trên phiếu CHỌN được (phòng có phó phòng / quyền trưởng phòng cùng ký), neo

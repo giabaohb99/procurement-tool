@@ -7,6 +7,8 @@
   - Lượt 3 + 4: ở lần giao chỉ nhập Ngày nhận mà chưa nhập SL thì dòng **Đang giao**; huy hiệu Giao thiếu chỉ khi đã nhận
     một phần; xóa lần giao / Hủy đơn một dòng thì tiến độ dòng và trạng thái đơn lùi theo. Chèn mục vào bài *Đơn mua
     hàng (PO)* ngay sau danh sách ô của *4. Khai báo Lần giao hàng*.
+  - Lượt 9: nút Trả về (đường phòng ban) của YCMH trả về PHÒNG XỬ LÝ TRƯỚC ĐÓ thay vì về thẳng phòng thu mua. Thêm một
+    mục vào danh sách *Chuyển đi giữa chừng* của bài *Lập bộ tài khoản phòng tự mua hàng*.
   - Lượt 7: ô Trưởng phòng phê duyệt đổi theo Phòng xử lý, Gửi duyệt chặn người không duyệt được. Lượt 6: mở tab mới
     bằng chuột giữa / Ctrl, cột ID. Thêm một dòng vào bảng *Bước 1* và một mẹo trước *IV. Điều hướng* của hai bài
     *Yêu cầu mua hàng* (người yêu cầu, bản TBP — hai bài khác khuôn bảng: `td-q` có `<p>` và bảng trơn).
@@ -80,6 +82,15 @@ TAB_TIP_NEW = ("<p><strong>Mẹo mở tab mới:</strong> bấm <strong>chuột 
                "đang xem vẫn giữ nguyên. Cột <strong>ID</strong> ở đầu danh sách là số của phiếu trên đường dẫn.</p>"
                + TAB_TIP_OLD)
 
+#  --- Bài *Lập bộ tài khoản phòng tự mua hàng* (lượt 9) ---
+TRANSFER_OLD = ("Mua được nửa phiếu rồi mới muốn nhờ thì tách các dòng chưa mua sang một phiếu mới.</li>")
+TRANSFER_NEW = TRANSFER_OLD + (
+    "\n<li><strong>Trả về phòng xử lý trước đó</strong> (Yêu cầu mua hàng, từ 30/11/2026): phiếu đã chuyển qua nhiều "
+    "phòng thì nút <strong>Trả về</strong>, đường phòng ban, trả phiếu về <strong>phòng xử lý ngay trước</strong> phòng "
+    "đang giữ (phòng thứ 3 trả về phòng thứ 2, bấm tiếp thì về phòng thứ 1), không về thẳng phòng thu mua. Hộp chọn và "
+    "hộp nhập lý do ghi rõ tên phòng sẽ nhận lại. Phiếu chưa chuyển phòng lần nào thì vẫn trả về phòng thu mua mặc "
+    "định. Yêu cầu báo giá giữ cách cũ.</li>")
+
 #  (thẻ cha, tiêu đề bài, [cặp cũ → mới], dấu nhận, câu neo, đoạn chèn ngay sau câu neo) — không chèn thì neo rỗng
 EDITS = [
     (REQUESTER, "Trạng thái yêu cầu mua hàng", STATUS_PAIRS, "", "", ""),
@@ -87,6 +98,8 @@ EDITS = [
     (STAFF, "Đơn mua hàng (PO)", [], PO_MARKER, PO_ANCHOR, PO_HTML),
     (REQUESTER, "Yêu cầu mua hàng", [(TAB_TIP_OLD, TAB_TIP_NEW)], ROW_MARKER, REQ_ROW_ANCHOR, REQ_ROW_HTML),
     (APPROVER, "Yêu cầu mua hàng (TBP)", [(TAB_TIP_OLD, TAB_TIP_NEW)], ROW_MARKER, TBP_ROW_ANCHOR, TBP_ROW_HTML),
+    #  Bài này nằm dưới thư mục CON (không phải thẻ gốc) → `None` = tìm thẳng theo tiêu đề, phải duy nhất.
+    (None, "Lập bộ tài khoản phòng tự mua hàng", [(TRANSFER_OLD, TRANSFER_NEW)], "", "", ""),
 ]
 
 
@@ -98,10 +111,14 @@ def main() -> None:
     touched = []
     try:
         for parent_title, title, pairs, marker, anchor, html in EDITS:
-            parent = (db.query(HelpArticle)
-                      .filter(HelpArticle.parent_id.is_(None), HelpArticle.title == parent_title).first())
-            row = parent and (db.query(HelpArticle)
-                              .filter(HelpArticle.parent_id == parent.id, HelpArticle.title == title).first())
+            if parent_title is None:
+                found = db.query(HelpArticle).filter(HelpArticle.title == title).all()
+                row = found[0] if len(found) == 1 else None
+            else:
+                parent = (db.query(HelpArticle)
+                          .filter(HelpArticle.parent_id.is_(None), HelpArticle.title == parent_title).first())
+                row = parent and (db.query(HelpArticle)
+                                  .filter(HelpArticle.parent_id == parent.id, HelpArticle.title == title).first())
             if not row:
                 print(f"BỎ QUA '{title}': không thấy bài dưới thẻ '{parent_title}' trên hệ này")
                 continue

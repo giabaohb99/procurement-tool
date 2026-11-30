@@ -204,6 +204,8 @@ export interface PurchaseRequestDetail {
   /** bao-CR-414 GĐ5: được đẩy cả phiếu sang phòng khác / trả về phòng thu mua (bao-CR-524). */
   can_transfer_dept?: boolean
   can_return_dept?: boolean
+  /** duoc-CR-803: tên phòng mà nút Trả về (đường phòng ban) trả phiếu về — phòng xử lý trước đó. */
+  return_dept_target_name?: string
   /** bao-CR-414 GĐ5: id phòng LẬP phiếu — backend luôn trả, chỉ hộp chuyển phòng cần tới. */
   department_id?: number
 

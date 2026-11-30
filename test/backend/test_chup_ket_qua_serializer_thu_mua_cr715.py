@@ -117,6 +117,8 @@ EXPECTED_PR_OUT = {'id': 1,
  'can_dispatch': False,
  'can_transfer_dept': False,
  'can_return_dept': False,
+ #  duoc-CR-803 lượt 9: tên phòng mà nút Trả về (đường phòng ban) sẽ trả phiếu về.
+ 'return_dept_target_name': '',
  'can_approve': True,
  'can_return': True,
  'return_mode': 0,  # duoc-CR-803
@@ -270,6 +272,8 @@ EXPECTED_PR_OUT_ANON = {'id': 1,
  'can_dispatch': False,
  'can_transfer_dept': False,
  'can_return_dept': False,
+ #  duoc-CR-803 lượt 9: tên phòng mà nút Trả về (đường phòng ban) sẽ trả phiếu về.
+ 'return_dept_target_name': '',
  'can_approve': False,
  'can_return': False,
  'return_mode': 0,  # duoc-CR-803

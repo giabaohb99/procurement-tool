@@ -30,6 +30,8 @@ interface TransferDeptDialogProps {
   currentDeptId: number
   /** Phòng lập phiếu. */
   requestingDeptId: number
+  /** duoc-CR-803: tên phòng mà Trả về sẽ trả phiếu về (YCMH: phòng xử lý trước đó). Trống = chữ cũ "phòng thu mua". */
+  returnTargetName?: string
   pending?: boolean
   onOpenChange: (open: boolean) => void
   /** `handlerDeptId` = 0 khi trả về phòng thu mua. Lý do đã cắt khoảng trắng. */
@@ -54,6 +56,7 @@ export function TransferDeptDialog({
   pending,
   onOpenChange,
   onConfirm,
+  returnTargetName,
 }: TransferDeptDialogProps) {
   const [deptId, setDeptId] = useState('')
   const [reason, setReason] = useState('')
@@ -75,11 +78,19 @@ export function TransferDeptDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isTransfer ? 'Chuyển phòng xử lý' : 'Trả về phòng thu mua'}</DialogTitle>
+          <DialogTitle>
+            {isTransfer
+              ? 'Chuyển phòng xử lý'
+              : returnTargetName
+                ? `Trả về ${returnTargetName}`
+                : 'Trả về phòng thu mua'}
+          </DialogTitle>
           <DialogDescription>
             {isTransfer
               ? `Đẩy cả ${docLabel} này sang phòng khác xử lý. Người phụ trách hiện tại ở mọi dòng sẽ được gỡ để phòng nhận phân công lại. Không chuyển một phần dòng.`
-              : `Trả cả ${docLabel} này về phòng thu mua mặc định xử lý. Người phụ trách hiện tại ở mọi dòng sẽ được gỡ.`}
+              : returnTargetName
+                ? `Trả cả ${docLabel} này về phòng ${returnTargetName} (phòng xử lý trước đó). Người phụ trách hiện tại ở mọi dòng sẽ được gỡ.`
+                : `Trả cả ${docLabel} này về phòng thu mua mặc định xử lý. Người phụ trách hiện tại ở mọi dòng sẽ được gỡ.`}
           </DialogDescription>
         </DialogHeader>
 

@@ -1524,9 +1524,11 @@ export function PurchaseRequestDetailPage() {
         onConfirm={(value) => settleExpectedDateReason(value)}
       />
 
+      {/*  duoc-CR-803 lượt 9: đường phòng ban trả về phòng xử lý TRƯỚC ĐÓ — backend trả sẵn tên phòng. */}
       <ReturnChoiceDialog
         open={returnChoiceOpen}
         docLabel="yêu cầu mua hàng"
+        departmentTargetName={data.return_dept_target_name}
         onOpenChange={setReturnChoiceOpen}
         onPick={runReturn}
       />
@@ -1537,6 +1539,7 @@ export function PurchaseRequestDetailPage() {
         departments={departmentsData?.items ?? []}
         currentDeptId={data.handler_dept_id || 0}
         requestingDeptId={data.department_id ?? 0}
+        returnTargetName={data.return_dept_target_name}
         pending={transferDept.isPending}
         onOpenChange={(open) => !open && setTransferMode(null)}
         onConfirm={async (handlerDeptId, transferReason) => {

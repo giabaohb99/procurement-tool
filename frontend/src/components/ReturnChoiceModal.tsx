@@ -18,20 +18,26 @@ const OPTIONS: { target: ReturnTarget; icon: string; title: string; description:
     description: 'Phiếu giữ nguyên trạng thái, gỡ nhân sự thu mua đang phụ trách; phòng thu mua mặc định nhận lại phiếu.' },
 ]
 
-export default function ReturnChoiceModal({ open, docLabel, onClose, onPick }: {
+export default function ReturnChoiceModal({ open, docLabel, departmentTargetName, onClose, onPick }: {
   open: boolean
   docLabel: string
+  /** duoc-CR-803: tên phòng mà đường phòng ban trả về (YCMH: phòng xử lý TRƯỚC ĐÓ). Trống = chữ cũ "phòng thu mua". */
+  departmentTargetName?: string
   onClose: () => void
   onPick: (target: ReturnTarget) => void
 }) {
   if (!open) return null
+  const options = OPTIONS.map((o) => (o.target === 'department' && departmentTargetName
+    ? { ...o, title: `Trả về ${departmentTargetName}`,
+        description: `Phiếu giữ nguyên trạng thái, gỡ nhân sự thu mua đang phụ trách; phòng ${departmentTargetName} (phòng xử lý trước đó) nhận lại phiếu.` }
+    : o))
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.45)', zIndex: 5000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 16, width: 460, maxWidth: '100%', boxShadow: '0 20px 60px rgba(15,23,42,.35)', padding: '20px 22px' }}>
         <h3 style={{ margin: '0 0 6px', fontSize: 16.5, color: '#0f172a', fontWeight: 700 }}>Trả {docLabel} về đâu?</h3>
         <div style={{ fontSize: 13.5, color: '#475569', marginBottom: 14 }}>Phiếu này đang mở cả hai đường trả. Chọn một đường, bước sau sẽ hỏi lý do.</div>
         <div style={{ display: 'grid', gap: 8 }}>
-          {OPTIONS.map((o) => (
+          {options.map((o) => (
             <button key={o.target} type="button" className="btn ghost"
               style={{ display: 'flex', alignItems: 'flex-start', gap: 10, textAlign: 'left', padding: '10px 12px', height: 'auto' }}
               onClick={() => { onClose(); onPick(o.target) }}>
