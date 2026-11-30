@@ -32,7 +32,7 @@ Bảng DB: `tab_purchase_order` (header), `tab_po_item` (dòng hàng), `tab_po_d
 
 Luồng trạng thái chính: `draft` → `submitted` → `approved` → `partial` → `received` → `completed`. Ngoài ra từ `partial` cũng có thể chuyển thẳng sang `completed` (nút Hoàn thành khi muốn chốt đơn dù chưa nhận đủ).
 
-Trạng thái `partial` và `received` được cập nhật tự động sau mỗi lần lưu khi đơn đang ở `approved/partial/received` (lùi được về `approved` khi gỡ hết SL nhận). Tổng SL đặt / SL nhận dùng để tính **không cộng dòng Hủy đơn**, và bấm Hủy đơn một dòng cũng tính lại ngay (duoc-CR-803 lượt 3, 30/11/2026): trước đó dòng đã nhận một phần rồi bị hủy giữ đơn ở `partial` mãi. Đơn ở `completed` hoặc `cancelled` không cho phép sửa; dùng "Nhân bản" để tạo đơn Nháp mới.
+Trạng thái `partial` và `received` được cập nhật tự động sau mỗi lần lưu khi đơn đang ở `approved/partial/received` (lùi được về `approved` khi gỡ hết SL nhận). Tổng SL đặt / SL nhận dùng để tính **không cộng dòng Hủy đơn**, và bấm Hủy đơn một dòng cũng tính lại ngay (duoc-CR-803 lượt 3, 30/11/2026): trước đó dòng đã nhận một phần rồi bị hủy giữ đơn ở `partial` mãi. Mọi dòng đều Hủy đơn (vd đơn một dòng) thì đơn về `approved`. Đơn ở `completed` hoặc `cancelled` không cho phép sửa; dùng "Nhân bản" để tạo đơn Nháp mới.
 
 Nút "Mở lại" (`reopen`) chuyển đơn từ `completed` về trạng thái theo tiến độ nhận thực tế: `received` (đã nhận đủ), `partial` (đã nhận một phần), hoặc `approved` (chưa nhận gì) — không hạ về `draft`. Endpoint: `POST /{id}/reopen`; chỉ áp dụng cho đơn `completed`, hiển thị nút trên trang chi tiết.
 

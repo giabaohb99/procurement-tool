@@ -177,7 +177,7 @@ Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr8
 
 **Đã làm**
 - Tiến độ dòng đơn mua hàng vẫn chỉ tự tiến, nhưng thêm một ngoại lệ: dòng đã từ mốc Đã nhận hàng trở lên mà số lượng nhận về 0 thì lùi về bước cao nhất còn đủ điều kiện, thường là Đã đặt hàng. Không mở lùi rộng hơn vì đo trên dev có 18 dòng cũ thiếu ô sẽ bị kéo lùi ngầm.
-- Trạng thái nhận hàng của đơn không còn cộng dòng Hủy đơn; bấm Hủy đơn một dòng thì đơn tính lại ngay.
+- Trạng thái nhận hàng của đơn không còn cộng dòng Hủy đơn; bấm Hủy đơn một dòng thì đơn tính lại ngay. Đơn mà mọi dòng đều đã hủy (ví dụ đơn chỉ có một dòng, như PO02391 người kiểm thử dùng trên dev) cũng về Đã duyệt, vá thêm cùng ngày sau khi soát ca này.
 - Cập nhật tài liệu chức năng đơn mua hàng.
 
 **Kiểm:** 5 bài kiểm mới tái hiện đúng các ca của người kiểm thử (nhận một phần, xóa lần giao, hủy dòng đã nhận, dòng hủy không giữ đơn đã nhận đủ, dòng cũ thiếu ngày chứng từ không bị lùi) cùng 398 bài kiểm thu mua, công nợ, tiến độ liên quan xanh, gồm bài chụp số câu truy vấn của tiền đơn mua hàng; ruff 0 lỗi.
