@@ -8,7 +8,11 @@
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
 | CR liên quan | — |
 
-**Mục đích.** Team DX gợi ý một hướng làm phần mềm cho phòng Sản xuất và cần anh chị cho biết hướng đó có ổn không, để ước lượng
+**Bộ tài liệu và mục đích chung.** Tài liệu này thuộc bộ ba tài liệu team DX gửi phòng Sản xuất: câu hỏi phần Sản phẩm, câu hỏi phần
+Kho, kế hoạch gợi ý và cách làm việc. Mục đích chung: team DX hiểu đúng cách anh chị đang làm trước khi làm phần mềm, để phần mềm
+thay được sheet mà không làm đổi cách làm việc của anh chị ngoài ý muốn.
+
+**Mục đích của tài liệu này.** Team DX gợi ý một hướng làm phần mềm cho phòng Sản xuất và cần anh chị cho biết hướng đó có ổn không, để ước lượng
 khối lượng công việc và lập kế hoạch. Tài liệu có sáu mục:
 
 1. **Các phần sẽ làm và thứ tự**: đi theo hướng này có ổn không.
@@ -17,6 +21,10 @@ khối lượng công việc và lập kế hoạch. Tài liệu có sáu mục:
 4. **Hiện trạng quy trình**: từng quy trình đã cải thiện và cập nhật tới đâu; quy trình đã chốt thì chạy chi tiết ra sao.
 5. **Khối lượng** công việc hằng tháng.
 6. **Đầu mối** của từng phần, người thay khi vắng hoặc nghỉ việc, và **cách xác nhận**.
+
+**Trả lời xong thì được gì.** Team DX lập kế hoạch chính thức và gửi lại để Trưởng phòng xác nhận trước khi bắt đầu: làm phần nào
+trước, mỗi phần thay sheet nào, chạy song song bao lâu, ai là đầu mối, ai dùng thử, xác nhận bằng cách nào, kèm ước lượng khối
+lượng công việc.
 
 **Cách trả lời.**
 
