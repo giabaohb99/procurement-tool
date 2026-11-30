@@ -36,6 +36,11 @@ export function LinkedPurchaseOrderCard({ order }: { order: LinkedPurchaseOrder 
           {order.code}
           <ExternalLink className="size-3.5" />
         </Link>
+        {/*  ID để người kiểm thử gõ thẳng /purchase-orders/{id} ở tab mới (góp ý UIUX, duoc-CR-803). */}
+        <span className="tabular-nums">
+          <span aria-hidden="true">· </span>
+          ID {order.id}
+        </span>
         {order.order_date && (
           <span>
             <span aria-hidden="true">· </span>
