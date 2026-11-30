@@ -423,7 +423,7 @@ function PurchaseOrderListContent() {
           ]
         : []),
       //  Cột ID như bản cũ: người kiểm thử gõ thẳng /…/{id} ở tab mới (góp ý UIUX, duoc-CR-803).
-      { key: 'id', header: 'ID', width: 80, sortable: true, align: 'right', cell: (po) => po.id },
+      { key: 'id', header: 'ID', width: 80, sortable: true, cell: (po) => po.id },
       {
         key: 'code',
         header: 'Mã ĐMH',
