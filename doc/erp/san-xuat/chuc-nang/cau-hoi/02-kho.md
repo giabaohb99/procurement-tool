@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.4 |
+| Bản | 0.5 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận; gửi sau khi phần Sản phẩm có trả lời |
@@ -75,9 +75,9 @@ làm. Trả lời ngắn cũng được; câu nào chưa tiện trả lời có 
 
 ## 5. Báo cáo kho đang dùng
 
-Dưới đây là các báo cáo kho chúng tôi thấy trong biểu mẫu, kèm cách chúng tôi đang hiểu.
+Dưới đây là các báo cáo kho team DX thấy trong biểu mẫu, kèm cách team DX đang hiểu.
 
-| # | Báo cáo | Nằm ở | Chúng tôi hiểu nó dùng để |
+| # | Báo cáo | Nằm ở | Team DX hiểu nó dùng để |
 |---|---|---|---|
 | a | Xuất nhập tồn vật tư bao bì theo tháng, quý, khoảng tùy chọn | Tệp *BC VTBB* | Xem đầu kỳ, nhập, xuất, tồn cuối theo loại hàng, thương hiệu, kho |
 | b | Bảng tổng quan (dashboard) và ô kiểm tra dữ liệu | Tệp *BC VTBB* | Xem nhanh giá trị tồn; các ô kiểm tra bằng 0 thì số liệu mới tin được |
@@ -166,7 +166,7 @@ Dưới đây là các báo cáo kho chúng tôi thấy trong biểu mẫu, kèm
 
 - **13.1** Số dư đầu kỳ khi lên phần mềm nên lấy tại ngày nào?
 - **13.2** Số dư đó lấy từ nguồn nào là chuẩn?
-- **13.3** Anh chị muốn tự nhập số dư, hay cấp tệp để nhóm phần mềm nạp?
+- **13.3** Anh chị muốn tự nhập số dư, hay cấp tệp để team DX nạp?
 - **13.4** Nhờ gửi danh sách kho đang dùng (tên kho, ai giữ).
 - **13.5** Nhờ gửi mẫu *Biên bản xác nhận tồn kho cuối kỳ* và *Biên bản kiểm tra và giải trình chênh lệch* (bản trống).
-- **13.6** Chúng tôi đã nhận hai tệp xuất nhập tồn đánh số 3. và 4.; nếu có tệp 1. và 2. nhờ gửi thêm biểu mẫu.
+- **13.6** Team DX đã nhận hai tệp xuất nhập tồn đánh số 3. và 4.; nếu có tệp 1. và 2. nhờ gửi thêm biểu mẫu.

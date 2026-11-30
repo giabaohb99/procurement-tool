@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.4 |
+| Bản | 0.5 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
@@ -39,7 +39,7 @@ cách làm. Trả lời ngắn cũng được; câu nào chưa tiện trả lờ
 ## 1. Một sản phẩm gồm những thông tin gì
 
 - **1.1** Khi nói *một sản phẩm*, anh chị thường nghĩ tới mã nào trước: mã hàng hóa, mã bán thành phẩm, hay tên thương mại?
-- **1.2** Chúng tôi đang hiểu một sản phẩm gồm: mã hàng hóa, bán thành phẩm bên trong, vật tư bao bì (chai, nắp, nhãn, thùng), thông
+- **1.2** Team DX đang hiểu một sản phẩm gồm: mã hàng hóa, bán thành phẩm bên trong, vật tư bao bì (chai, nắp, nhãn, thùng), thông
   tin pháp lý, nơi gia công, định mức, giá. Hiểu vậy đã đúng chưa?
 - **1.3** Còn thông tin nào khác anh chị hay phải tra khi làm việc với một sản phẩm?
 - **1.4** Trong các thông tin trên, phần nào phòng Sản xuất tự nhập?
@@ -77,9 +77,9 @@ Các tệp đã nhận là biểu mẫu, chưa có số liệu thật — như v
 
 ## 4. Báo cáo và bảng tra đang dùng
 
-Dưới đây là các báo cáo, bảng tra liên quan tới sản phẩm chúng tôi thấy trong biểu mẫu, kèm cách chúng tôi đang hiểu.
+Dưới đây là các báo cáo, bảng tra liên quan tới sản phẩm team DX thấy trong biểu mẫu, kèm cách team DX đang hiểu.
 
-| # | Báo cáo / bảng tra | Nằm ở | Chúng tôi hiểu nó dùng để |
+| # | Báo cáo / bảng tra | Nằm ở | Team DX hiểu nó dùng để |
 |---|---|---|---|
 | a | Danh sách mã hàng hóa | Sổ *Quản lý nhãn mác* › *DANH SÁCH TỔNG* | Tra một mã thuộc thương hiệu nào, làm ở đâu, còn bán hay đã ngưng |
 | b | Bảng chi tiết định mức | Sổ *Quản lý nhãn mác* › *Bang chi tiet dinh muc* | Xem một thành phẩm dùng chai, nắp, nhãn, thùng nào |
@@ -190,7 +190,7 @@ Dưới đây là các báo cáo, bảng tra liên quan tới sản phẩm chún
 
 ## 14. Chuẩn bị dữ liệu khi lên phần mềm
 
-- **14.1** Khi lên phần mềm, dữ liệu thật anh chị muốn tự nhập, hay cấp tệp để nhóm phần mềm nạp?
+- **14.1** Khi lên phần mềm, dữ liệu thật anh chị muốn tự nhập, hay cấp tệp để team DX nạp?
 - **14.2** Phần dữ liệu nào không được đưa ra ngoài phòng?
 - **14.3** Nên bắt đầu với nhóm sản phẩm nào trước (một thương hiệu, một nơi gia công)?
 - **14.4** Sheet *Bang chi tiet dinh muc* của sổ nhãn mác hiện còn cập nhật không?
