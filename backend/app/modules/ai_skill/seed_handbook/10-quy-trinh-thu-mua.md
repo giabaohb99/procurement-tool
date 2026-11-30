@@ -80,6 +80,21 @@ hỏi thuộc bộ phận Thu mua. Cần các bước thao tác chi tiết thì 
   được duyệt và nhập Mã đơn MISA; **Đang mua hàng** = có ĐMH đã duyệt + Mã MISA nhưng chưa phủ hết mã hàng hoặc chưa
   nhận đủ hàng; **Đã mua hàng** = mọi mã hàng có ĐMH đã duyệt + Mã MISA **và** mọi dòng đã nhận đủ số đã đặt (cột
   *Tiến độ nhận / đặt*, từ 30/11/2026). Người hỏi vì sao phiếu đủ MISA vẫn Đang mua hàng: vì chưa nhận đủ hàng.
+- **Trạng thái giao của dòng ĐMH và khi gỡ nhận hàng** (từ 30/11/2026, duoc-CR-803, cả hai giao diện): lần giao chỉ có
+  ***Ngày nhận*** mà chưa có SL thực nhận → dòng hiện huy hiệu **Đang giao**; đơn, tiến độ dòng, kho, công nợ chưa đổi.
+  Nhận một phần (0 < SL nhận < SL đặt) → huy hiệu **Giao thiếu**, dòng *Đã nhận hàng*, đơn *Đã nhận một phần*; dòng chưa
+  nhận gì không còn mang chữ Giao thiếu. Xóa lần giao (thùng rác rồi ***Lưu đơn***) làm dòng mất hết SL nhận → tiến độ
+  tự lùi về *Đã đặt hàng*, đơn về *Đã duyệt*, YCMH lùi theo (nút Trả về sửa công ty dùng lại được nếu chưa vướng
+  chứng từ). ***Hủy*** một dòng → trạng thái nhận hàng của đơn bỏ dòng đó; mọi dòng đều hủy thì đơn về *Đã duyệt*; hàng
+  đã nhận của dòng hủy vẫn giữ phiếu nhập kho và công nợ.
+- **Ô Trưởng phòng phê duyệt của YCMH đổi theo Phòng xử lý** (từ 30/11/2026, duoc-CR-803): danh sách chỉ gồm người
+  duyệt được phiếu theo Bộ phận yêu cầu và Phòng xử lý đang chọn, đổi ngay khi đổi phòng (chưa cần Lưu); người đã
+  chọn mà không còn duyệt được thì tự bỏ chọn, ô về Trưởng bộ phận. ***Gửi duyệt*** chặn khi người đã chọn không duyệt
+  được phiếu: *Trưởng phòng phê duyệt đã chọn không duyệt được phiếu ở phòng xử lý hiện tại — chọn lại người duyệt rồi
+  gửi lại*. Ô hiện trơ một con số (vd *27*) là phiếu cũ lưu nhầm người của phòng khác: mở Sửa là ô tự dọn, chọn lại.
+- **Mở tab mới, cột ID**: chuột giữa hoặc Ctrl + bấm vào phiếu ở danh sách, vào mã ĐMH / mã YCBG trong phiếu để mở tab
+  mới mà không mất phiếu đang xem (cả hai giao diện). Cột **ID** ở đầu danh sách YCMH / ĐMH, trong hộp *Đơn mua hàng
+  liên quan* (giao diện cũ) và thẻ ĐMH ở *Chứng từ liên quan* (giao diện mới) là số của phiếu trên đường dẫn.
 - **YCMH Đang xử lý / Đang mua hàng chọn nhầm Công ty nhận hóa đơn: trả về CHỈ để sửa ô đó** (từ 28/11/2026, duoc-CR-803,
   cả hai giao diện; mốc **Đang xử lý** mở thêm từ 30/11/2026): quản lý có quyền Hủy phiếu hoặc người duyệt trong phạm vi
   bấm ***Trả về*** (nhập lý do) trên phiếu **Đang xử lý** hoặc **Đang mua hàng** (đã có ĐMH). Chỉ được khi mọi dòng của các ĐMH cùng mã PYC (trừ đơn hủy) **chưa nhận hàng** và các ĐMH đó **chưa có YCTT**
