@@ -8,10 +8,11 @@ from app.core.audit import record
 from app.core.status_codes import PO_PROGRESS_STATUS
 from app.core.text_limits import column_limit, ensure_max_length
 
+from .delivery_service import refresh_po_receipt_status
 from .model import POItem, PurchaseOrder
 from app.modules.product_price.ledger_sync_service import sync_po_price_ledger   # duoc-CR-784: sổ giá
-from .base_service import (ENTITY, PROG_CANCELLED, PROG_COMPLETED, PROG_NOT_ORDERED, PROG_PAUSED, _sync_pr,
-                           deliveries_of, get_po)
+from .base_service import (ENTITY, PROG_CANCELLED, PROG_COMPLETED, PROG_NOT_ORDERED, PROG_PAUSED, PROG_RECEIVED,
+                           _sync_pr, deliveries_of, get_po)
 
 
 # ───────────────────────── Máy trạng thái TIẾN ĐỘ của DÒNG ĐMH (progress_status) ─────────────────────────
@@ -88,12 +89,28 @@ def highest_satisfied_step(db: Session, po: PurchaseOrder, item: POItem) -> int:
     return ti
 
 
+_RECEIVED_STEP = PROGRESS_ORDER.index(PROG_RECEIVED)
+
+
+def _should_roll_back_receipt(item: POItem, cur: int, target: int) -> bool:
+    """duoc-CR-803 lượt 3: dòng đã qua mốc Đã nhận hàng mà SL nhận về 0 (xóa hết lần giao) thì LÙI theo dữ liệu.
+
+    Chỉ lùi đúng ca này. Cho lùi tự do thì dữ liệu cũ thiếu ô (đo dev 30/11/2026: 11 dòng Đã gửi ĐMH cho KT thiếu
+    ngày giao chứng từ, 7 dòng Đã đặt hàng thiếu mã MISA) bị kéo lùi ngầm ở lần lưu đơn kế tiếp."""
+    return target < cur and cur >= _RECEIVED_STEP and float(item.qty_received or 0) <= 0
+
+
 def auto_advance_line(db: Session, po: PurchaseOrder, item: POItem) -> bool:
-    """Chỉ TIẾN (forward-only). Bỏ qua dòng ở điểm cuối/tạm ngưng. Trả True nếu có đổi."""
+    """Tự TIẾN theo dữ liệu; chỉ LÙI khi dòng mất hết SL nhận (`_should_roll_back_receipt`).
+
+    Bỏ qua dòng ở điểm cuối / tạm ngưng. Trả True nếu có đổi."""
     if item.progress_status in (PROG_COMPLETED, PROG_CANCELLED, PROG_PAUSED):
         return False
     cur = PROGRESS_ORDER.index(item.progress_status) if item.progress_status in PROGRESS_ORDER else 0
     target = highest_satisfied_step(db, po, item)
+    if _should_roll_back_receipt(item, cur, target):
+        item.progress_status = PROGRESS_ORDER[target]
+        return True
     if target > cur:
         item.progress_status = PROGRESS_ORDER[target]
         if item.progress_status == PROG_COMPLETED:
@@ -159,6 +176,7 @@ def set_item_progress(db: Session, pid: int, item_id: int, target: str, reason: 
         raise HTTPException(400, "Trạng thái không hợp lệ.")
 
     item.updated_by = user_id
+    refresh_po_receipt_status(db, po)   # duoc-CR-803 lượt 3: hủy dòng đã nhận thì đơn tính lại mốc nhận hàng
     db.commit()
     label = "Tiếp tục" if target == "__resume__" else PO_PROGRESS_STATUS.label_of(target, target)
     record(db, user_id, ENTITY, pid, "item_progress", f"{item.product_name}: {label}")

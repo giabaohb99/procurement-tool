@@ -114,6 +114,26 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-803-luot-3 | Gỡ nhận hàng hoặc hủy dòng đã nhận thì tiến độ dòng và trạng thái đơn mua hàng lùi lại
+- status: xong
+- date: 2026-11-30
+- pic: NSU231
+- tag: Được
+
+**Bối cảnh:** khi soát trên dev, người kiểm thử nhập nhận hàng cho một dòng của đơn mua hàng rồi xóa lần giao đó, sau đó hủy dòng. Dòng vẫn kẹt ở **Đã nhận hàng**, đơn vẫn ở **Đã nhận một phần**, và nút **Trả về** của yêu cầu mua hàng (trả về sửa Công ty nhận hóa đơn) biến mất vì luật chặn đọc thấy dòng đã nhận hàng.
+
+**Đã làm**
+- Tiến độ dòng đơn mua hàng vẫn chỉ tự tiến, nhưng thêm một ngoại lệ: dòng đã từ mốc Đã nhận hàng trở lên mà số lượng nhận về 0 thì lùi về bước cao nhất còn đủ điều kiện, thường là Đã đặt hàng. Không mở lùi rộng hơn vì đo trên dev có 18 dòng cũ thiếu ô sẽ bị kéo lùi ngầm.
+- Trạng thái nhận hàng của đơn không còn cộng dòng Hủy đơn; bấm Hủy đơn một dòng thì đơn tính lại ngay.
+- Cập nhật tài liệu chức năng đơn mua hàng.
+
+**Kiểm:** 5 bài kiểm mới tái hiện đúng các ca của người kiểm thử (nhận một phần, xóa lần giao, hủy dòng đã nhận, dòng hủy không giữ đơn đã nhận đủ, dòng cũ thiếu ngày chứng từ không bị lùi) cùng 398 bài kiểm thu mua, công nợ, tiến độ liên quan xanh, gồm bài chụp số câu truy vấn của tiền đơn mua hàng; ruff 0 lỗi.
+
+**Còn lại:** đẩy lên dev và để người kiểm thử chạy lại ba ca trên PO02389.
+
+Mã nguồn: `purchase_order/progress_service.py` (`_should_roll_back_receipt`), `purchase_order/delivery_service.py` (`refresh_po_receipt_status`)
+Tham chiếu: bài kiểm `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
+
 ## duoc-CR-803-luot-2 | Trả về sửa Công ty nhận hóa đơn mở thêm cho yêu cầu mua hàng Đang xử lý
 - status: xong
 - date: 2026-11-30
