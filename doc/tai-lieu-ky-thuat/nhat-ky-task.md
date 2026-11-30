@@ -597,6 +597,7 @@ Mã nguồn: `test/backend/test_tra_ve_sua_cong_ty_hoa_don_cr803.py`
 Mã nguồn: `purchase_request/invoice_company_return_service.py`, `core/pr_return_codes.py`, migration `prret803`, `purchase_order/controller.py` (`_in_scope`), `frontend-v2/.../invoice-company-return-lock.ts`, `frontend/src/pages/PurchaseRequestDetail.tsx`, `PurchaseOrderDetail.tsx`, `backend/scripts/seed_help_tra_ve_sua_cong_ty_cr803.py`
 Tham chiếu: bài kiểm `test/backend/test_tra_ve_sua_cong_ty_hoa_don_cr803.py`
 Deploy: dev 28/11/2026, commit 84c1f6cf
+Deploy: prod 30/11/2026 bản 2.29.0 (main 0ea532d2), gồm cả chín lượt: migration `prret803` và `prtrail803` (thêm hai cột cho bảng yêu cầu mua hàng); script `recompute_pr_purchased_cr803.py` xét 410 phiếu Đã mua hàng, lùi 40 phiếu chưa nhận đủ về Đang mua hàng (có ghi nhật ký từng phiếu), giữ 370; seed HDSD hai script của CR, phát hành bản cẩm nang quy trình thu mua mới. Sau khi lên: không lỗi trong log api, hai trang trả 200.
 
 ### duoc-CR-803-1 | Máy chủ nhận trả về cho yêu cầu mua hàng Đang mua hàng
 - status: xong
@@ -657,6 +658,7 @@ devhelp hiện đủ mục mới.
 Mã nguồn: `backend/scripts/seed_help_sua_gia_trong_bang_cr802.py`, `backend/app/modules/ai_skill/seed_handbook/10-quy-trinh-thu-mua.md`,
 `doc/erp/thu-mua/chuc-nang/13-don-mua-hang.md`.
 Deploy: dev 27/11/2026 (seed, `reindex_help_rag.py --purge-orphans`, cẩm nang quy-trinh-thu-mua phiên bản 14). Prod chưa chạy.
+Deploy: prod 30/11/2026 bản 2.29.0 (main 0ea532d2): script seed chèn mục Sửa giá trong bảng vào 2 bài, nạp lại kho tìm kiếm trợ giúp.
 
 ## bao-CR-801 | Bảng giá nguyên liệu: bấm mã xem lịch sử mua hàng của nguyên liệu
 - status: xong
@@ -688,6 +690,7 @@ Deploy: dev 28/11/2026 (erp-v2 ba7cbe9b, api + hai giao diện). Thử bằng t�
 lần mua của 73 mã nguyên liệu; chọn một mã thì ra các lần mua của mã đó kèm điểm biểu đồ, xuất được; cùng mã đó ở lịch sử
 VTBB vẫn ra rỗng; người không có quyền bị chặn. Bài kiểm chạy lại sau khi gộp: backend 851 bài quanh cụm giá đạt. Đã seed lại
 HDSD cụm giá và nạp lại chỉ mục trên dev. Chưa bấm thử trên trình duyệt (khung trình duyệt hết phiên đăng nhập). Prod chưa.
+Deploy: prod 30/11/2026 bản 2.29.0 (main 0ea532d2): lên cùng gói với duoc-CR-803 và bao-CR-802; seed lại HDSD cụm giá, kho tìm kiếm trợ giúp đủ 194 / 194 bài.
 
 ## bao-CR-800 | Giá nguyên vật liệu sản xuất: Bảng giá nguyên liệu có quyền riêng và dữ liệu thật
 - status: xong
