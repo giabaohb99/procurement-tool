@@ -165,6 +165,8 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 **Kiểm:** 4 bài kiểm backend mới (trả về từng bước, phiếu chưa có lịch sử về phòng thu mua, bỏ qua phòng đã ngừng hoạt động, trần số bước) cùng 184 bài kiểm chuyển phòng, trả về, serializer liên quan xanh; bài chụp serializer thêm khóa mới kèm mã CR, số câu truy vấn giữ nguyên nhờ chỉ tra phòng trước khi người xem chuyển phòng được; ruff 0 lỗi. Giao diện mới: 40 bài kiểm hộp trả về, màn yêu cầu mua hàng và yêu cầu báo giá xanh, eslint và typecheck sạch; giao diện cũ: typecheck không lỗi ở các tệp vừa sửa.
 
+**Kết quả:** đã lên dev ngày 30/11/2026 (migration `prtrail803`), bài hướng dẫn được cập nhật, phát hành phiên bản 19 của cẩm nang quy trình thu mua. Chưa lên prod.
+
 Mã nguồn: `purchase_request/lifecycle_service.py` (`previous_handler_dept`, `transfer_handler_dept`), migration `prtrail803`, `frontend/src/components/ReturnChoiceModal.tsx`, `TransferDeptModal.tsx`, `frontend-v2/.../return-action.ts`, `return-choice-dialog.tsx`, `transfer-dept-dialog.tsx`
 Tham chiếu: bài kiểm `test/backend/test_tra_ve_phong_xu_ly_truoc_cr803.py`
 
