@@ -12,7 +12,7 @@
 |---|---|---|
 | [`01-san-pham.md`](01-san-pham.md) | Phòng Sản xuất định nghĩa và quản lý sản phẩm như thế nào? | 119 |
 | [`02-kho.md`](02-kho.md) | Phòng Sản xuất quản lý kho như thế nào? | 97 |
-| [`03-ke-hoach-va-cach-lam-viec.md`](03-ke-hoach-va-cach-lam-viec.md) | Hướng làm team DX gợi ý có ổn không: các phần và thứ tự, xong một phần thì thay sheet nào, cách làm việc cho mỗi phần, hiện trạng quy trình, khối lượng, đầu mối và cách xác nhận. | 40 |
+| [`03-ke-hoach-va-cach-lam-viec.md`](03-ke-hoach-va-cach-lam-viec.md) | Hướng làm team DX gợi ý có ổn không: các phần và thứ tự, xong một phần thì thay sheet nào, cách làm việc cho mỗi phần, hiện trạng quy trình, khối lượng, đầu mối và cách xác nhận. | 44 |
 | [`00-ban-mo-ta-san-pham.md`](00-ban-mo-ta-san-pham.md) | Bản mô tả sản phẩm: team DX gom câu trả lời thành bảng có cột xác nhận, cập nhật sau mỗi vòng. | — |
 
 Hai tệp Sản phẩm và Kho chia bảy phần: định nghĩa, cấu trúc dữ liệu, nơi ghi, quy trình, báo cáo, giá trị, nguyên tắc; thêm hai
@@ -57,13 +57,14 @@ nghĩa, gửi riêng được.
 
 | Mục | Nội dung | Số câu | Có gợi ý của team DX | Câu để trống cho phòng trả lời |
 |---|---|---|---|---|
-| 1 | Các phần sẽ làm và thứ tự | 6 | 0 | 6 |
-| 2 | Xong một phần thì thay sheet nào | 7 | 2 | 5 |
-| 3 | Cách làm việc cho mỗi phần | 8 | 2 | 6 |
-| 4 | Hiện trạng quy trình | 6 | 0 | 6 |
-| 5 | Khối lượng công việc | 8 | 0 | 8 |
-| 6 | Đầu mối và cách xác nhận | 5 | 1 | 4 |
-| | **Tổng** | **40** | **5** | **35** |
+| 1 | Mục đích làm việc | 4 | 0 | 4 |
+| 2 | Các phần sẽ làm và thứ tự | 6 | 0 | 6 |
+| 3 | Xong một phần thì thay sheet nào | 7 | 2 | 5 |
+| 4 | Cách làm việc cho mỗi phần | 8 | 2 | 6 |
+| 5 | Hiện trạng quy trình | 6 | 0 | 6 |
+| 6 | Khối lượng công việc | 8 | 0 | 8 |
+| 7 | Đầu mối và cách xác nhận | 5 | 1 | 4 |
+| | **Tổng** | **44** | **5** | **39** |
 
 Quy ước viết câu hỏi gửi phòng ban: mỗi câu một ý, giọng nhẹ, không đòi số liệu thật; điều đã biết thì ghi cách hiểu và nhờ xác
 nhận, viết rõ thêm; điều chưa biết thì ghi *Chưa rõ* và nhờ trả lời; ghi rõ nguồn; không trỏ sang tệp khác.

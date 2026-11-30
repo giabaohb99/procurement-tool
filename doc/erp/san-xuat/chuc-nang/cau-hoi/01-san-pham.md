@@ -2,15 +2,18 @@
 
 | | |
 |---|---|
-| Bản | 1.1 |
+| Bản | 1.2 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
 | CR liên quan | — |
 
-**Bộ tài liệu và mục đích chung.** Tài liệu này thuộc bộ ba tài liệu team DX gửi phòng Sản xuất: câu hỏi phần Sản phẩm, câu hỏi phần
-Kho, kế hoạch gợi ý và cách làm việc. Mục đích chung: team DX hiểu đúng cách anh chị đang làm trước khi làm phần mềm, để phần mềm
-thay được sheet mà không làm đổi cách làm việc của anh chị ngoài ý muốn.
+**Bộ tài liệu và mục đích chung.** Tài liệu này thuộc bộ ba tài liệu team DX gửi phòng Sản xuất: kế hoạch gợi ý và cách làm việc
+(nên đọc trước, vì ghi rõ mục đích và cách làm), câu hỏi phần Sản phẩm, câu hỏi phần Kho. Mục đích chung: team DX hiểu đúng cách
+anh chị đang làm trước khi làm phần mềm, để phần mềm thay được sheet mà không làm đổi cách làm việc của anh chị ngoài ý muốn.
+
+Sản phẩm và Kho là hai phần team DX đánh giá làm được đầu tiên và là nền cho các quy trình khác. Hai phần này có nhiều phòng ban
+cùng tham gia; câu nào thuộc phòng khác, anh chị chỉ cần ghi tên phòng và người nên gặp, team DX sẽ hỏi trực tiếp.
 
 **Mục đích của tài liệu này.** Team DX cần trả lời được một câu hỏi lớn: *phòng Sản xuất định nghĩa và quản lý sản phẩm như thế nào?* Câu hỏi lớn
 chia thành bảy phần, mỗi phần là một mục của tài liệu này:
