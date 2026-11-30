@@ -151,6 +151,26 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-803-luot-7 | Đổi Phòng xử lý thì danh sách Trưởng phòng phê duyệt của yêu cầu mua hàng đổi theo
+- status: xong
+- date: 2026-11-30
+- pic: NSU231
+- tag: Được
+
+**Bối cảnh:** người kiểm thử báo trên dev (PYC30112603): sửa yêu cầu mua hàng đã lưu, đổi Phòng xử lý từ Dego Organic sang Sản xuất - Thu mua, ô Trưởng phòng phê duyệt vẫn liệt kê người của phòng cũ nên vẫn chọn được anh Khôi; bấm Lưu rồi tải lại thì ô hiện số 27.
+
+**Nguyên nhân:** phiếu đã lưu hỏi danh sách người duyệt theo dữ liệu ĐÃ LƯU, không theo ô đang sửa, nên đổi Phòng xử lý mà danh sách không đổi. Máy chủ lưu người được chọn mà không kiểm. Tải lại thì danh sách tính theo phòng mới, anh Khôi (mã nhân sự id 27) không còn trong đó, ô chọn không tìm được tên nên hiện trơ số id.
+
+**Đã làm**
+- Máy chủ: đường lấy danh sách người duyệt của phiếu đã lưu nhận thêm các ô đang sửa và tính thử trên bản tạm, không ghi gì. Gửi duyệt chặn khi người đã chọn không duyệt được phiếu theo phòng hiện tại, báo rõ phải chọn lại.
+- Cả hai giao diện: danh sách đổi theo ngay khi đổi Phòng xử lý, phòng ban, công ty hay Trưởng bộ phận; người đã chọn mà không còn trong danh sách thì tự bỏ chọn, ô về mặc định Trưởng bộ phận. Phiếu đang mang người không hợp lệ (như PYC30112603) mở ra sửa cũng được dọn như vậy.
+- Cập nhật tài liệu API.
+
+**Kiểm:** 2 bài kiểm backend mới (danh sách theo ô đang sửa mà không ghi gì, gửi duyệt chặn người không duyệt được) cùng 467 bài kiểm người duyệt, gửi duyệt, luồng thu mua liên quan xanh; bài kiểm cũ chọn nhân sự thu mua không có quyền duyệt làm người duyệt được sửa kèm mã CR; ruff 0 lỗi. Giao diện mới: thêm bài kiểm bỏ chọn người không hợp lệ (đã thử tắt bản sửa thì bài đỏ), 73 bài kiểm màn chi tiết yêu cầu mua hàng, yêu cầu báo giá, đơn mua hàng xanh, eslint và typecheck sạch.
+
+Mã nguồn: `core/approver_candidates.py` (`list_candidates_for_row_with_overrides`), `purchase_request/controller.py` (`approver_candidates_`, `submit_pr`), `frontend/src/components/approverCandidates.ts`, `frontend/src/pages/PurchaseRequestDetail.tsx`, `frontend-v2/.../use-approver-candidates.ts`, `purchase-request-detail-page.tsx`
+Tham chiếu: bài kiểm `test/backend/test_nguoi_duyet_theo_phong_xu_ly_cr803.py`
+
 ## duoc-CR-803-luot-6 | Cột ID ở danh sách yêu cầu mua hàng, đơn mua hàng và mở tab mới từ các liên kết trong phiếu
 - status: xong
 - date: 2026-11-30

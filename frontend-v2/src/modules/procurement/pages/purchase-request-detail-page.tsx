@@ -269,6 +269,22 @@ export function PurchaseRequestDetailPage() {
     },
     editing,
   )
+  //  duoc-CR-803 lượt 7: đổi Phòng xử lý (hay phòng ban / công ty) mà người đã chọn không còn duyệt được phiếu thì
+  //  bỏ chọn — ô về mặc định Trưởng bộ phận. Trước đây người đó ở lại, Lưu xong tải lại thì ô hiện trơ số id.
+  //  Chỉnh state NGAY LÚC RENDER khi danh sách đổi (khuôn React khuyên, tránh setState trong effect).
+  //  So theo NỘI DUNG (chuỗi id), không theo tham chiếu mảng — mảng mới cùng nội dung không được kích lại.
+  const approverItems = approverData?.items
+  //  Kèm cờ đang sửa: bấm Sửa khi danh sách đã nạp sẵn cũng phải kiểm lại.
+  const approverItemsKey = `${editing}|${approverItems?.map((candidate) => candidate.employee_id).join(',') ?? ''}`
+  const [checkedApproverKey, setCheckedApproverKey] = useState('')
+  if (approverItemsKey !== checkedApproverKey) {
+    setCheckedApproverKey(approverItemsKey)
+    const chosen = draft?.approver_employee_id
+    if (editing && draft && chosen && approverItems?.length &&
+        !approverItems.some((candidate) => candidate.employee_id === chosen)) {
+      setDraft({ ...draft, approver_employee_id: 0, approver_employee_name: '' })
+    }
+  }
   const [reasonFor, setReasonFor] = useState<ReasonAction | null>(null)
   const [reason, setReason] = useState('')
   /** Hộp từ chối mở từ nút *Từ chối* chặng muộn — v1 hỏi câu ngắn hơn ở đó. */

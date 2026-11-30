@@ -123,7 +123,18 @@ export default function PurchaseRequestDetail() {
   const [approverCands, setApproverCands] = useState<any[]>([])
   useEffect(() => {
     if (!(isNew || ['draft', 'rejected'].includes(pr.status))) { setApproverCands([]); return }
-    loadApproverCandidates(API, isNew ? 0 : Number(id), pr).then(setApproverCands)
+    let stale = false   // đổi phòng liên tiếp: bỏ câu trả lời của lần hỏi cũ về muộn
+    loadApproverCandidates(API, isNew ? 0 : Number(id), pr).then((items) => {
+      if (stale) return
+      setApproverCands(items)
+      // duoc-CR-803 lượt 7: người đã chọn không còn duyệt được phiếu theo phòng mới thì bỏ chọn (ô về mặc định
+      // TBP). Trước đây người đó ở lại, Lưu xong tải lại thì ô hiện trơ số id vì không còn trong danh sách.
+      if (items.length) {
+        setPr((p: any) => (p.approver_employee_id && !items.some((c: any) => c.employee_id === Number(p.approver_employee_id))
+          ? { ...p, approver_employee_id: 0, approver_employee_name: '' } : p))
+      }
+    })
+    return () => { stale = true }
   }, [id, isNew, pr.status, pr.department, pr.department_id, pr.company_id, pr.handler_dept_id, pr.head_of_dept_id])
   const [empLoaded, setEmpLoaded] = useState(false)   // bao-CR-376: DS nhân sự đã trả lời xong (kể cả 403/lỗi)
   const [assignableStaff, setAssignableStaff] = useState<any[]>([])   // bao-CR-486: NSTM theo phòng xử lý

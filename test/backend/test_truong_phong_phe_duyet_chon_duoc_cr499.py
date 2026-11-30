@@ -65,8 +65,10 @@ def test_schemas_accept_the_chosen_approver():
     assert POUpdate(approver_employee_id=7).approver_employee_id == 7
 
 
-def test_pr_chosen_approver_is_notified_on_submit_and_not_printed_before_approval(db, seed, captured):
+def test_pr_chosen_approver_is_notified_on_submit_and_not_printed_before_approval(db, seed, captured, cap_quyen):
     dept = _dept(db, seed)
+    #  duoc-CR-803 lượt 7: Gửi duyệt chặn người không duyệt được phiếu — người được chọn phải có quyền duyệt thật.
+    cap_quyen(seed.u_nstm_id, "purchase_request", scope="all", read=True, approve=True)
     pr = pr_service.create_pr(db, PRCreate(company_id=seed.company_id, requester="Người YC",
                                            requester_id=seed.emp_req_id, department=dept.name,
                                            head_of_dept_id=seed.emp_tp_id,
