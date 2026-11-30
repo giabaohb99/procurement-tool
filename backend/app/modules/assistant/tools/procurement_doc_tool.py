@@ -53,9 +53,9 @@ _STATUS_LABELS: dict[str, dict[str, str]] = {
         "draft": "Nháp", "submitted": "Chờ duyệt", "approved": "Đã duyệt",
         "dispatched": "Đã điều phối", "rejected": "Bị trả lại", "cancelled": "Đã từ chối",
         # bao-CR-292 tách "Đang xử lý" thành ba mốc theo độ phủ mã đơn MISA:
-        # processing (có ĐMH, chưa đơn nào nhập MISA) -> purchasing (MISA phủ MỘT PHẦN mã
-        # hàng) -> purchased (phủ ĐỦ). Thiếu hai mã sau thì `_label` trả về chính mã tiếng
-        # Anh và trợ lý đọc "purchasing" cho người dùng nghe.
+        # processing (có ĐMH, chưa đơn nào nhập MISA) -> purchasing (có MISA, chưa phủ hết
+        # mã hàng hoặc chưa nhận đủ) -> purchased (phủ ĐỦ MISA và nhận đủ — duoc-CR-803 lượt 5).
+        # Thiếu hai mã sau thì `_label` trả về chính mã tiếng Anh và trợ lý đọc "purchasing".
         "processing": "Đang xử lý", "purchasing": "Đang mua hàng",
         "purchased": "Đã mua hàng", "completed": "Hoàn thành",
     },

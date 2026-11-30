@@ -151,6 +151,23 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-803-luot-8 | Cập nhật hướng dẫn sử dụng và cẩm nang trợ lý AI theo các lượt sửa thu mua ngày 30/11
+- status: xong
+- date: 2026-11-30
+- pic: NSU231
+- tag: Được
+
+**Bối cảnh:** sau các lượt 3 đến 7 trong ngày (trạng thái giao, lùi trạng thái khi gỡ nhận hàng, luật Đã mua hàng mới, cột ID và mở tab mới, người duyệt đổi theo Phòng xử lý), cần cập nhật hướng dẫn sử dụng và phần tri thức mà trợ lý AI, bot và cổng MCP đọc.
+
+**Đã làm**
+- Hướng dẫn sử dụng: script seed mới sửa 5 bài: hai bài Trạng thái yêu cầu mua hàng (luật Đã mua hàng cần đủ mã MISA và nhận đủ hàng), bài Đơn mua hàng thêm mục trạng thái giao của dòng và khi gỡ nhận hàng, hai bài Yêu cầu mua hàng thêm dòng Trưởng phòng phê duyệt vào bảng nhập liệu và mẹo mở tab mới, cột ID.
+- Cẩm nang quy trình thu mua (trợ lý web, bot, cổng MCP đọc qua công cụ đọc cẩm nang): thêm ba mục trạng thái giao và gỡ nhận hàng, người duyệt theo Phòng xử lý (kèm cách giải thích ô hiện trơ một con số), mở tab mới và cột ID.
+- Tài liệu danh sách công cụ AI: ghi rõ công cụ đọc chứng từ thu mua giữ nguyên mã nhưng ý nghĩa nhãn đã đổi; sửa chú thích trong mã công cụ.
+
+**Kiểm:** script seed chạy trên local đổi đúng 5 bài, chạy lần hai không đổi gì; 134 bài kiểm cẩm nang và công cụ trợ lý xanh, một bài còn đỏ là lỗi có sẵn của phần danh sách skill (đỏ cả khi bỏ thay đổi của lượt này, không thuộc CR này); ruff 0 lỗi.
+
+Mã nguồn: `backend/scripts/seed_help_trang_thai_nhan_hang_cr803.py`, `app/modules/ai_skill/seed_handbook/10-quy-trinh-thu-mua.md`, `doc/erp/tro-ly-ai/tai-lieu-ky-thuat/02-danh-sach-api-tool.md`
+
 ## duoc-CR-803-luot-7 | Đổi Phòng xử lý thì danh sách Trưởng phòng phê duyệt của yêu cầu mua hàng đổi theo
 - status: xong
 - date: 2026-11-30

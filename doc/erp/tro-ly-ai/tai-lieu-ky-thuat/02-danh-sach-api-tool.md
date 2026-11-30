@@ -366,6 +366,10 @@ chi tiết, con người tự bấm Duyệt ở đó.
 - [SỬA 17/11/2026, duoc-CR-775] Trường `buyer` (NSPT) của ĐMH — ở tool này lẫn ở `pending_procurement_approvals` — là
   `"Mã · Tên"` tra theo hồ sơ nhân sự (`nspt_id`, `purchase_progress/nspt_people.py`), khớp cột NSPT của màn Tiến độ;
   đơn chưa liên kết hồ sơ thì là chữ đã lưu trên đơn.
+- [SỬA 30/11/2026, duoc-CR-803] Ý nghĩa nhãn đổi theo luật mới, tool KHÔNG đổi mã: trạng thái YCMH **Đã mua hàng** nay cần
+  đủ mã MISA **và** mọi dòng nhận đủ số đã đặt (trước chỉ cần đủ MISA); trường `delivery` của dòng ĐMH ra **Đang giao**
+  cả khi lần giao mới có Ngày nhận mà chưa có SL nhận; tiến độ dòng ĐMH và trạng thái đơn LÙI khi xóa lần giao làm mất
+  hết SL nhận hoặc khi Hủy đơn dòng. Trợ lý giải thích theo cẩm nang `quy-trinh-thu-mua` (phiên bản mới cùng ngày).
 - Quyền: `entity` + `read`, lấy phiếu qua `apply_scope` (mã đúng nhưng ngoài phạm vi =
   "không tìm thấy", không lộ tồn tại); thiếu `supplier.read` thì ẩn NCC kèm ghi chú
   (kể cả `suggested_supplier` của YCMH); YCMH đã xóa mềm coi như không tồn tại.
