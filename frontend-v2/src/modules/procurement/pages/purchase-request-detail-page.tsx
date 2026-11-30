@@ -121,6 +121,7 @@ import {
   INVOICE_COMPANY_ONLY_NOTICE,
   PURCHASING_RETURN_NOTICE,
   isInvoiceCompanyOnly,
+  isInvoiceCompanyReturnStatus,
   validateInvoiceCompanyOnly,
 } from '../utils/invoice-company-return-lock'
 import { fillApproverDefaults, resolveShownDeptHead } from '../utils/dept-head-display'
@@ -1379,8 +1380,8 @@ export function PurchaseRequestDetailPage() {
                   ? REASON_ACTIONS[reasonFor].description
                   : ''}
             </DialogDescription>
-            {/*  duoc-CR-803: trả phiếu Đang mua hàng là trả riêng — chỉ sửa công ty, khóa ĐMH. */}
-            {reasonFor === 'return' && data.status === 'purchasing' && (
+            {/*  duoc-CR-803: trả phiếu Đang xử lý / Đang mua hàng là trả riêng — chỉ sửa công ty, khóa ĐMH. */}
+            {reasonFor === 'return' && isInvoiceCompanyReturnStatus(data.status) && (
               <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                 {PURCHASING_RETURN_NOTICE}
               </p>

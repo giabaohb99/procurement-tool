@@ -1,13 +1,15 @@
 """YCMH — trả về CHỈ để sửa Công ty nhận hóa đơn (duoc-CR-803).
 
-Luật anh Được chốt 28/11/2026:
-  - Chỉ phiếu **Đang mua hàng** (`purchasing`) mới trả về kiểu này.
+Luật anh Được chốt 28/11/2026 (mở thêm mốc Đang xử lý ngày 30/11/2026):
+  - Chỉ phiếu **Đang xử lý** (`processing`, đã có ĐMH nhưng chưa nhập MISA) hoặc **Đang mua hàng**
+    (`purchasing`) mới trả về kiểu này.
   - Mọi dòng của các ĐMH liên quan (cùng `pr_code`, chưa hủy) phải CHƯA nhận hàng; dòng nào đã nhận
     là chặn. ĐMH đã có Yêu cầu thanh toán / công nợ (vd tạm ứng trước) cũng chặn, vì đổi pháp nhân
     lúc đó lệch với chứng từ tiền.
   - Trả về xong: người yêu cầu chỉ sửa được Công ty nhận hóa đơn; các ĐMH liên quan bị khóa mọi thao
-    tác ghi. Gửi duyệt → trưởng phòng duyệt như thường → đổi công ty trên các ĐMH, mở khóa, phiếu tự về
-    lại mốc Đang mua hàng (không qua điều phối lại, giữ nguyên NSTM và trạng thái dòng).
+    tác ghi. Gửi duyệt → trưởng phòng duyệt như thường → đổi công ty trên các ĐMH, mở khóa, phiếu tự suy
+    lại mốc Đang xử lý / Đang mua hàng từ dòng + mã MISA (không qua điều phối lại, giữ nguyên NSTM và
+    trạng thái dòng).
 
 Phiếu nằm ở `rejected` / `submitted` như trả về thường để dùng lại đường gửi duyệt, chuông báo và hộp
 việc chờ duyệt; cột `return_mode` là thứ phân biệt hai kiểu.
@@ -23,7 +25,7 @@ from app.core.status_codes import PO_PROGRESS_STATUS
 from .base_service import ENTITY, get_pr, items_of
 from .model import PurchaseRequest
 
-INVOICE_COMPANY_RETURN_STATUSES = ("purchasing",)
+INVOICE_COMPANY_RETURN_STATUSES = ("processing", "purchasing")
 # Tiến độ dòng ĐMH từ mốc "Đã nhận hàng" trở đi (bộ PO_PROGRESS_STATUS) — có là không cho trả về.
 _ORDERED_PROGRESS = PO_PROGRESS_STATUS.ordered_values
 _PO_PROGRESS_RECEIVED = _ORDERED_PROGRESS[_ORDERED_PROGRESS.index("received"):]
@@ -52,7 +54,8 @@ def find_invoice_company_return_blocker(db: Session, pr: PurchaseRequest) -> str
     Số truy vấn cố định (không lặp theo đơn): 1 lần lấy ĐMH, 1 lần soi dòng ĐMH, 1 lần soi dòng YCMH,
     2 lần soi chứng từ tiền."""
     if pr.status not in INVOICE_COMPANY_RETURN_STATUSES:
-        return "Chỉ trả về sửa công ty nhận hóa đơn được phiếu đang ở trạng thái Đang mua hàng"
+        return ("Chỉ trả về sửa công ty nhận hóa đơn được phiếu đang ở trạng thái Đang xử lý "
+                "hoặc Đang mua hàng")
     return _find_po_document_blocker(db, pr)
 
 
@@ -93,7 +96,7 @@ def _find_po_document_blocker(db: Session, pr: PurchaseRequest) -> str:
 
 
 def return_for_invoice_company(db: Session, pid: int, reason: str, user_id: int) -> PurchaseRequest:
-    """Trả phiếu Đang mua hàng về người yêu cầu, chỉ để sửa Công ty nhận hóa đơn.
+    """Trả phiếu Đang xử lý / Đang mua hàng về người yêu cầu, chỉ để sửa Công ty nhận hóa đơn.
 
     KHÁC trả về thường: giữ nguyên NSTM, trạng thái dòng và các ĐMH; chỉ đổi phiếu sang Bị trả lại
     kèm `return_mode`. Các ĐMH tự khóa vì `is_po_locked_by_pr_return` đọc cột này."""

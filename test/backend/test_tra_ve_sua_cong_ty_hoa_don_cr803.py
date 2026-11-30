@@ -1,8 +1,8 @@
-"""duoc-CR-803 — trả YCMH Đang mua hàng về người yêu cầu CHỈ để sửa Công ty nhận hóa đơn.
+"""duoc-CR-803 — trả YCMH Đang xử lý / Đang mua hàng về người yêu cầu CHỈ để sửa Công ty nhận hóa đơn.
 
-Luật anh Được chốt 28/11/2026: chỉ phiếu Đang mua hàng; mọi dòng ĐMH liên quan chưa nhận hàng; ĐMH đã có
-YCTT / công nợ cũng chặn. Trả về xong chỉ sửa được công ty, các ĐMH khóa mọi thao tác ghi; trưởng phòng duyệt
-lại thì công ty chép xuống ĐMH, mở khóa, phiếu về lại mốc Đang mua hàng.
+Luật anh Được chốt 28/11/2026: chỉ phiếu Đang mua hàng (30/11/2026 mở thêm Đang xử lý); mọi dòng ĐMH liên quan
+chưa nhận hàng; ĐMH đã có YCTT / công nợ cũng chặn. Trả về xong chỉ sửa được công ty, các ĐMH khóa mọi thao tác
+ghi; trưởng phòng duyệt lại thì công ty chép xuống ĐMH, mở khóa, phiếu tự suy lại mốc từ dòng + mã MISA.
 """
 from types import SimpleNamespace
 
@@ -115,7 +115,7 @@ def test_payable_blocks_return(db, seed):
     assert pr_service.find_invoice_company_return_blocker(db, pr) != ""
 
 
-@pytest.mark.parametrize("status", ["processing", "purchased", "completed"])
+@pytest.mark.parametrize("status", ["purchased", "completed"])
 def test_only_purchasing_status_can_use_invoice_company_return(db, seed, status):
     pr, _, _ = _world_pr(db, seed, status=status)
     with pytest.raises(HTTPException) as error:
@@ -123,6 +123,44 @@ def test_only_purchasing_status_can_use_invoice_company_return(db, seed, status)
     assert error.value.status_code == 400
     db.refresh(pr)
     assert pr.return_mode == 0
+
+
+def _world_processing_pr(db, seed):
+    """Mốc Đang xử lý: đã có ĐMH (nháp) nhưng chưa đơn nào nhập MISA (mở thêm ngày 30/11/2026)."""
+    pr, po, other = _world_pr(db, seed, status="processing")
+    po.status, po.misa_code = "draft", ""
+    db.commit()
+    return pr, po, other
+
+
+def test_processing_pr_returns_for_invoice_company(db, seed):
+    pr, po, _ = _world_processing_pr(db, seed)
+    assert pr_ctl._out(db, pr, USER)["can_return"] is True
+    _return(db, pr)
+    db.refresh(pr)
+    assert (pr.status, pr.return_mode) == ("rejected", PrReturnMode.INVOICE_COMPANY)
+    assert {it.line_status for it in pr_service.items_of(db, pr.id)} == {"ordered", "no_po"}
+    assert po_ser._out(db, po)["locked_by_pr_return"] is True
+
+
+def test_processing_pr_with_received_line_is_blocked(db, seed):
+    pr, _, _ = _world_pr(db, seed, status="processing", progress="received")
+    with pytest.raises(HTTPException) as error:
+        _return(db, pr)
+    assert error.value.status_code == 400 and "nhận hàng" in error.value.detail
+
+
+def test_processing_pr_approval_goes_back_to_processing(db, seed):
+    pr, po, other = _world_processing_pr(db, seed)
+    _return(db, pr)
+    pr_ctl.update_pr(pr.id, PRUpdate(company_id=other.id), db=db, user=USER)
+    pr_service.set_status(db, pr.id, "submitted", USER.id)
+    pr_ctl.approve_pr(pr.id, ApproveIn(), BackgroundTasks(), db=db, user=USER)
+    db.refresh(pr)
+    db.refresh(po)
+    assert po.company_id == other.id
+    assert (pr.status, pr.return_mode) == ("processing", 0)
+    assert po_ser._out(db, po)["locked_by_pr_return"] is False
 
 
 def test_update_only_changes_invoice_company(db, seed):

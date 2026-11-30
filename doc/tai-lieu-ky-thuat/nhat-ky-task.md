@@ -114,6 +114,26 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-803-luot-2 | Trả về sửa Công ty nhận hóa đơn mở thêm cho yêu cầu mua hàng Đang xử lý
+- status: xong
+- date: 2026-11-30
+- pic: NSU231
+- tag: Được
+
+**Bối cảnh:** sau khi tính năng trả về chỉ để sửa Công ty nhận hóa đơn lên dev, anh Được yêu cầu phiếu **Đang xử lý** (đã có đơn mua hàng nhưng chưa đơn nào nhập Mã đơn MISA) cũng được trả về theo cách đó. Trước đây phiếu ở mốc này không trả về được theo cả hai đường: trả về thường bị chặn vì đã có dòng lên đơn mua hàng, còn trả về sửa công ty chỉ nhận phiếu Đang mua hàng.
+
+**Đã làm**
+- Máy chủ nhận phiếu Đang xử lý cho kiểu trả về sửa công ty, cùng điều kiện như phiếu Đang mua hàng: đơn mua hàng liên quan chưa có dòng nhận hàng, chưa có yêu cầu thanh toán, chưa phát sinh công nợ. Duyệt lại thì phiếu tự về đúng mốc cũ theo Mã đơn MISA của các đơn.
+- Hộp nhập lý do trả về ở cả hai giao diện hiện cùng câu nhắc cho cả hai mốc; câu nhắc đổi thành **Phiếu đã có đơn mua hàng** cho khớp.
+- Cập nhật bài hướng dẫn sử dụng (bốn bài, script seed cũ nay tự nâng chữ của bài đã seed bản 28/11 nên chạy lại trên dev là đủ), cẩm nang quy trình thu mua, tài liệu chức năng yêu cầu mua hàng, đơn mua hàng và tài liệu API.
+
+**Kiểm:** 30 bài kiểm backend của CR xanh (thêm ba bài cho mốc Đang xử lý: trả về được, có dòng nhận hàng thì chặn, duyệt lại về đúng Đang xử lý) cùng 163 bài kiểm trả về / điều phối liên quan; ruff 0 lỗi. Giao diện mới: 41 bài kiểm của màn yêu cầu mua hàng và tệp khóa trả về xanh, eslint 0 lỗi, typecheck chỉ còn lỗi ở một tệp chưa commit của người khác. Script seed hướng dẫn chạy trên local đổi đúng 4 bài, chạy lại lần hai không đổi gì, và chữ sau khi nâng trùng khít bản chèn mới.
+
+**Còn lại:** đẩy lên dev, chạy lại script seed hướng dẫn, nạp lại kho tìm kiếm trợ giúp, phát hành phiên bản mới của skill cẩm nang thu mua.
+
+Mã nguồn: `purchase_request/invoice_company_return_service.py` (`INVOICE_COMPANY_RETURN_STATUSES`), `frontend-v2/.../invoice-company-return-lock.ts` (`isInvoiceCompanyReturnStatus`), `frontend/src/pages/PurchaseRequestDetail.tsx`, `backend/scripts/seed_help_tra_ve_sua_cong_ty_cr803.py` (`UPGRADE_PROCESS` / `UPGRADE_APPROVE` / `UPGRADE_PO`)
+Tham chiếu: bài kiểm `test/backend/test_tra_ve_sua_cong_ty_hoa_don_cr803.py`
+
 ## duoc-CR-803 | Trả yêu cầu mua hàng Đang mua hàng về để chỉ sửa Công ty nhận hóa đơn
 - status: xong
 - date: 2026-11-28

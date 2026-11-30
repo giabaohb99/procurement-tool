@@ -98,7 +98,7 @@ Mã: `purchase_order/reprice_service.py`; giao diện `frontend-v2/src/modules/p
 
 ### Đơn tạm khóa khi YCMH trả về sửa công ty (duoc-CR-803)
 
-YCMH nguồn (cùng `pr_code`) đang **Đang mua hàng** được trả về CHỈ để sửa Công ty nhận hóa đơn (luật trả về, điều kiện, duyệt lại: [12-yeu-cau-mua-hang.md](12-yeu-cau-mua-hang.md), mục *Trả về phiếu Đang mua hàng để sửa Công ty nhận hóa đơn*) thì **mọi ĐMH chưa hủy** của phiếu đó khóa ghi tới khi TBP duyệt lại. Cả hai giao diện; bài HDSD: mục *Đơn tạm khóa khi yêu cầu mua hàng được trả về sửa công ty* của bài *Đơn mua hàng (PO)*.
+YCMH nguồn (cùng `pr_code`) đang **Đang xử lý** hoặc **Đang mua hàng** được trả về CHỈ để sửa Công ty nhận hóa đơn (luật trả về, điều kiện, duyệt lại: [12-yeu-cau-mua-hang.md](12-yeu-cau-mua-hang.md), mục *Trả về phiếu đã có đơn mua hàng để sửa Công ty nhận hóa đơn*) thì **mọi ĐMH chưa hủy** của phiếu đó khóa ghi tới khi TBP duyệt lại. Cả hai giao diện; bài HDSD: mục *Đơn tạm khóa khi yêu cầu mua hàng được trả về sửa công ty* của bài *Đơn mua hàng (PO)*.
 
 - Chi tiết đơn trả thêm `locked_by_pr_return`; giao diện hiện khung báo đơn đang tạm khóa kèm mã YCMH và câu *Vẫn nhập lại được Mã đơn MISA nếu đã lập lại đơn trên MISA dưới công ty mới.*; còn lại chỉ xem và in.
 - **Ngoại lệ duy nhất: Mã đơn MISA** (`edit_service.update_misa_code_only`). Đổi pháp nhân thường kéo theo lập lại đơn trên MISA, nên màn Sửa ĐMH (cả hai giao diện) gửi Lưu khi đơn đang khóa thì máy chủ CHỈ ghi `misa_code`, mọi trường khác bỏ qua (không báo lỗi); vẫn áp `block_clear_misa_in_use` (không xóa trắng mã khi dòng đã tiến qua bước cần mã); nhật ký *Nhập lại Mã đơn MISA khi đơn đang khóa*. Đường AI / nhập liệu gọi thẳng `update_po` thì vẫn bị chặn 400, không lặng lẽ bỏ thay đổi.
