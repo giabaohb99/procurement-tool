@@ -12,7 +12,7 @@ Từ 30/11/2026 các câu hỏi được gom theo phần trong thư mục [`cau-
 
 | Mục của bản 0.1 | Nay nằm ở |
 |---|---|
-| A. Câu hỏi chặn | vòng 2 của [`cau-hoi/01-san-pham.md`](cau-hoi/01-san-pham.md) (mục 6 đến 10) và của [`cau-hoi/02-kho.md`](cau-hoi/02-kho.md) (mục 7 đến 10) |
+| A. Câu hỏi chặn | vòng 2 của [`cau-hoi/01-san-pham.md`](cau-hoi/01-san-pham.md) (mục 7 đến 11) và của [`cau-hoi/02-kho.md`](cau-hoi/02-kho.md) (mục 7 đến 10) |
 | B. Sản phẩm | [`cau-hoi/01-san-pham.md`](cau-hoi/01-san-pham.md) |
 | C. Kho | [`cau-hoi/02-kho.md`](cau-hoi/02-kho.md) |
-| D. Sổ Quản lý nhãn mác | mục 4 và mục 14 của [`cau-hoi/01-san-pham.md`](cau-hoi/01-san-pham.md) |
+| D. Sổ Quản lý nhãn mác | mục 5 và mục 15 của [`cau-hoi/01-san-pham.md`](cau-hoi/01-san-pham.md) |

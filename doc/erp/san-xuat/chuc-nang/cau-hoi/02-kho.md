@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.5 |
+| Bản | 0.6 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận; gửi sau khi phần Sản phẩm có trả lời |
@@ -54,6 +54,7 @@ làm. Trả lời ngắn cũng được; câu nào chưa tiện trả lời có 
 - **2.5** Hàng về thiếu, thừa hoặc lỗi thì xử lý ra sao?
 - **2.6** Thành phẩm nằm tại kho nơi gia công được tính là tồn của DEGO từ lúc nào?
 - **2.7** Hàng cho tặng khi nhập kho ghi giá thế nào?
+- **2.8** Một phiếu nhập kho hiện ghi những thông tin gì về hàng (mã, số lượng, lô) và về giá (đơn giá, thành tiền)?
 
 ## 3. Xuất kho
 
@@ -72,6 +73,7 @@ làm. Trả lời ngắn cũng được; câu nào chưa tiện trả lời có 
 - **4.3** Có chuyển giữa các thương hiệu không? Khi đó ai quyết định?
 - **4.4** Có trường hợp chuyển chỉ trên số liệu (hàng không di chuyển) không? Khi đó có cần phiếu in không?
 - **4.5** Xuất bán nội bộ giữa các thương hiệu thì giá do ai quyết?
+- **4.6** Khi chuyển kho, giá trị của hàng chuyển đi được tính theo giá nào?
 
 ## 5. Báo cáo kho đang dùng
 

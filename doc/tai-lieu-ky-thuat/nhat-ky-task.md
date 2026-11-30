@@ -20,13 +20,19 @@ mật, nên không hỏi kiểu *sheet trống thì dữ liệu ở đâu*; câu
 (nằm ở đâu, cái nào quan trọng) và phần khó khăn khi làm bằng sheet kèm ý tưởng giải quyết.
 
 **Đã làm:**
-- Thư mục câu hỏi còn hai tệp: Sản phẩm (14 mục, 101 câu) và Kho (13 mục, 83 câu), có mục lục, câu đánh số theo mục.
+- Thư mục câu hỏi còn hai tệp: Sản phẩm (15 mục, 119 câu) và Kho (13 mục, 85 câu), có mục lục, câu đánh số theo mục.
 - Chia ba vòng hỏi: vòng 1 hiểu cách làm hiện tại (gửi trước), vòng 2 làm rõ từng phần, vòng 3 chi tiết khi bắt đầu làm.
 - Bỏ các câu hỏi về sheet trống và các câu bắt lỗi biểu mẫu; tách câu ghép thành câu nhỏ; đầu tệp ghi rõ không cần số liệu thật.
 - Thêm mục báo cáo ở cả hai phần: bảng các báo cáo thấy trong biểu mẫu, nằm ở tệp nào, đang hiểu dùng để làm gì; kèm câu hỏi
   cái nào dùng nhiều, cái nào quan trọng, dùng để quyết việc gì, cái nào làm tay, còn thiếu báo cáo nào.
 - Thêm mục khó khăn khi làm bằng sheet ở cả hai phần: việc tốn thời gian, số liệu lệch, trùng mã, ai sửa, ý tưởng giải quyết,
   điều muốn giữ lại.
+- Mục 1 phần Sản phẩm hỏi theo cấu thành của một mã hàng hóa: gồm những thành phần nào, mỗi thành phần ghi ở sheet nào, vật
+  tư bao bì chia mấy phân loại, mỗi phân loại ghi những cột gì, kèm một dòng ví dụ.
+- Thêm mục giá và giá vốn ở vòng 1: giá vốn gồm những khoản nào, lấy giá từ đâu, có được điều chỉnh không, ai điều chỉnh,
+  có phụ thuộc kho không, giá trị hàng tồn tính theo giá nào. Phần Kho thêm hai câu về thông tin và giá trên phiếu nhập,
+  phiếu chuyển kho.
+- Xưng hô trong câu hỏi: anh chị và team DX.
 - Bỏ bản năm tệp dài dòng của buổi sáng cùng ngày.
 
 **Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất.

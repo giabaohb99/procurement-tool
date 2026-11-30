@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.4 |
+| Bản | 0.6 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
@@ -13,13 +13,13 @@ liệu thật. Gửi vòng 1 của phần Sản phẩm trước; vòng sau chỉ
 
 | Tệp | Vòng 1 | Vòng 2 | Vòng 3 | Tổng |
 |---|---|---|---|---|
-| [`01-san-pham.md`](01-san-pham.md) | mục 1–5, 46 câu | mục 6–10, 34 câu | mục 11–14, 21 câu | 101 |
-| [`02-kho.md`](02-kho.md) | mục 1–6, 45 câu | mục 7–10, 19 câu | mục 11–13, 19 câu | 83 |
+| [`01-san-pham.md`](01-san-pham.md) | mục 1–6, 64 câu | mục 7–11, 34 câu | mục 12–15, 21 câu | 119 |
+| [`02-kho.md`](02-kho.md) | mục 1–6, 47 câu | mục 7–10, 19 câu | mục 11–13, 19 câu | 85 |
 
 **Phần Sản phẩm**
 
-- Vòng 1 — hiểu cách làm hiện tại: một sản phẩm gồm những thông tin gì · thông tin đang ghi ở đâu · các bước khi có sản phẩm mới ·
-  báo cáo và bảng tra đang dùng · khó khăn khi làm bằng sheet.
+- Vòng 1 — hiểu cách làm hiện tại: một mã hàng hóa được cấu thành từ gì · thông tin đang ghi ở đâu · giá và giá vốn của sản
+  phẩm · các bước khi có sản phẩm mới · báo cáo và bảng tra đang dùng · khó khăn khi làm bằng sheet.
 - Vòng 2 — làm rõ từng phần: mã hàng và việc đổi bao bì · định mức · mã của nhà cung cấp · thông tin mô tả của từng loại hàng ·
   ai được xem và sửa.
 - Vòng 3 — chi tiết: quy tắc đặt mã · cách tính · khảo sát công nghệ, cọc nhãn, mẫu tặng · chuẩn bị dữ liệu.
