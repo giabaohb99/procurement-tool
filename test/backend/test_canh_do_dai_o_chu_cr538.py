@@ -179,6 +179,10 @@ TARGETS.update({
 
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
+    #  bao-CR-794 / duoc-CR-797 (sửa giá ĐMH sau duyệt), khai muộn 30/11 khi bài canh đỏ: dòng chỉ mang id + số (giá, SL, VAT);
+    #  `PriceAdjustIn.reason` không vào cột chữ nào của ĐMH, chỉ ghép vào `tab_audit_log.message` (Text, không trần)
+    "purchase_order.PriceAdjustIn", "purchase_order.PriceAdjustLineIn",
+    "purchase_order.RepriceIn", "purchase_order.RepriceLineIn",
     "packaging_cost.PurgeBody",   # duoc-CR-784 phase 07: chỉ mang cờ `include_edited` (xóa dữ liệu theo lô nhập) — không có cột chữ
     #  duoc-CR-761: khung giờ tròn (số, ràng 0..24 ở schema) + chép tuần (chỉ id người / ngày / cờ ghi đè) — không có cột chữ
     "work_schedule.SegmentIn", "work_schedule.ShiftCopyWeek",

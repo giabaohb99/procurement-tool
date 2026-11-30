@@ -10,7 +10,8 @@ from app.core.logging_policy import SKIP_PATH_PREFIXES
 from app.modules.notification.model import EmailLog
 from hdld_factory import client_as  # noqa: F401
 
-NOW = datetime(2026, 11, 3, 9, 0)
+#  Mốc phải bám giờ thật: thẻ đếm của `/stats` lấy 7 ngày tính từ `utcnow()`. Mốc cứng 03/11/2026 làm bài đỏ từ 10/11 trở đi.
+NOW = datetime.utcnow().replace(hour=9, minute=0, second=0, microsecond=0)
 
 
 def _log(db, **kw):
