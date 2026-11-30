@@ -51,6 +51,14 @@ def _set_lines(db, pr, status: str, codes=None):
     db.commit()
 
 
+def _set_qty(db, pr, *, ordered: float, received: float, codes=None):
+    """Hai số của cột Tiến độ nhận / đặt (bình thường do `sync_from_purchase_orders` ghi từ ĐMH)."""
+    for it in S.items_of(db, pr.id):
+        if codes is None or it.product_code in codes:
+            it.qty_ordered, it.qty_received = ordered, received
+    db.commit()
+
+
 @pytest.fixture()
 def toggle_on(monkeypatch):
     monkeypatch.setattr(S, "dispatch_enabled", lambda: True)
@@ -80,21 +88,42 @@ class TestBaMocTicket22:
         S.recompute_status(db, pr)
         assert pr.status == "purchasing"
 
-    def test_misa_phu_du_la_purchased(self, db, seed, toggle_on):
-        """Mọi mã hàng đều có ĐMH nhập MISA → Đã mua hàng."""
+    def test_misa_phu_du_ma_chua_nhan_van_la_purchasing(self, db, seed, toggle_on):
+        """duoc-CR-803 lượt 5: mọi mã hàng có ĐMH nhập MISA nhưng CHƯA nhận đủ → vẫn Đang mua hàng."""
         pr = _make_pr(db, seed, "PYC-T22-03")
         _make_po(db, seed, pr.code, ["SP-A"], misa="MISA-001")
         _make_po(db, seed, pr.code, ["SP-B"], misa="MISA-002")
         _set_lines(db, pr, S.LINE_STATUS_ORDERED)
+        _set_qty(db, pr, ordered=10, received=4)
+        S.recompute_status(db, pr)
+        assert pr.status == "purchasing"
+
+    def test_misa_phu_du_va_nhan_du_la_purchased(self, db, seed, toggle_on):
+        """Mọi mã hàng có ĐMH nhập MISA VÀ mọi dòng nhận đủ số đã đặt → Đã mua hàng."""
+        pr = _make_pr(db, seed, "PYC-T22-03B")
+        _make_po(db, seed, pr.code, ["SP-A"], misa="MISA-001")
+        _make_po(db, seed, pr.code, ["SP-B"], misa="MISA-002")
+        _set_lines(db, pr, S.LINE_STATUS_RECEIVED)
+        _set_qty(db, pr, ordered=10, received=10)
         S.recompute_status(db, pr)
         assert pr.status == "purchased"
+
+    def test_nhan_du_ma_chua_phu_het_misa_van_la_purchasing(self, db, seed, toggle_on):
+        """Điều kiện nhận đủ CỘNG THÊM vào luật MISA, không thay: thiếu MISA một mã thì vẫn Đang mua hàng."""
+        pr = _make_pr(db, seed, "PYC-T22-03C")
+        _make_po(db, seed, pr.code, ["SP-A"], misa="MISA-001")
+        _set_lines(db, pr, S.LINE_STATUS_RECEIVED)
+        _set_qty(db, pr, ordered=10, received=10)
+        S.recompute_status(db, pr)
+        assert pr.status == "purchasing"
 
     def test_dong_huy_khong_doi_phai_phu(self, db, seed, toggle_on):
         """Mã hàng của dòng Hủy đơn không cần phủ MISA — phần còn lại đủ là 'purchased'."""
         pr = _make_pr(db, seed, "PYC-T22-04")
         _make_po(db, seed, pr.code, ["SP-A"], misa="MISA-001")
-        _set_lines(db, pr, S.LINE_STATUS_ORDERED, ["SP-A"])
+        _set_lines(db, pr, S.LINE_STATUS_RECEIVED, ["SP-A"])
         _set_lines(db, pr, S.LINE_STATUS_CANCELLED, ["SP-B"])
+        _set_qty(db, pr, ordered=10, received=10, codes=["SP-A"])   # dòng hủy SP-B chưa nhận gì vẫn không cản
         S.recompute_status(db, pr)
         assert pr.status == "purchased"
 

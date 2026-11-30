@@ -147,3 +147,23 @@ def test_cancelling_the_only_received_line_drops_po_back_to_approved(db, seed):
     po_service.set_item_progress(db, po.id, items[0].id, "cancelled", "NCC ngưng giao", 1)
     db.expire_all()
     assert db.get(PurchaseOrder, po.id).status == "approved"
+
+
+#  ── Lượt 5 (anh Được chốt 30/11/2026): Đã mua hàng = đủ MISA (luật cũ) CỘNG nhận đủ số đã đặt ──
+
+def test_pr_full_misa_stays_purchasing_until_every_line_is_fully_received(db, seed):
+    pr, po, items = _world(db, seed)   # ĐMH có MISA phủ cả SP01 lẫn SP02
+    assert db.get(PurchaseRequest, pr.id).status == "purchasing"
+    full = [DeliveryIn(received_qty=10, received_date="2026-11-30")]
+
+    def save_both(sp01, sp02):
+        po_service.update_po(db, po.id, POUpdate(items=[
+            POItemIn(id=items[0].id, product_code="SP01", product_name="SP01", qty_order=10, price=1, deliveries=sp01),
+            POItemIn(id=items[1].id, product_code="SP02", product_name="SP02", qty_order=10, price=1, deliveries=sp02),
+        ]), 1)
+        db.expire_all()
+        return db.get(PurchaseRequest, pr.id).status
+
+    assert save_both(full, RECEIVE_3) == "purchasing"   # SP02 mới nhận 3/10
+    assert save_both(full, full) == "purchased"          # nhận đủ cả hai dòng
+    assert save_both(full, []) == "purchasing"           # xóa lần giao SP02 → lùi lại

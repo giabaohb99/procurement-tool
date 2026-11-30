@@ -148,6 +148,41 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-803-luot-6 | Cột ID ở danh sách yêu cầu mua hàng, đơn mua hàng và mở tab mới từ các liên kết trong phiếu
+- status: xong
+- date: 2026-11-30
+- pic: NSU231
+- tag: Được
+
+**Bối cảnh:** góp ý giao diện của người kiểm thử: cần cột ID để gõ thẳng đường dẫn phiếu ở tab mới, và muốn bấm chuột giữa hoặc Ctrl kèm chuột trái để mở tab mới mà không mất phiếu yêu cầu đang xem.
+
+**Đã làm**
+- Rà lại thì hai màn danh sách của cả giao diện cũ lẫn giao diện mới đã mở tab mới được bằng chuột giữa và Ctrl kèm chuột trái; giao diện cũ cũng đã có sẵn cột ID (người dùng có thể đã tắt ở menu Cột).
+- Giao diện mới: thêm cột ID, bấm xếp được, ở đầu danh sách yêu cầu mua hàng và đơn mua hàng.
+- Giao diện cũ: các chỗ chuyển trang trong phiếu trước đây là chữ bấm nên chỉ mở trong tab đang xem; nay đổi thành liên kết thật để mở tab mới được: mã yêu cầu báo giá nguồn và mã đơn mua hàng liên quan trên yêu cầu mua hàng, nút Mở trang Đơn mua hàng, biểu tượng mở yêu cầu mua hàng trên đơn mua hàng.
+
+**Kiểm:** giao diện mới: bài kiểm danh sách yêu cầu mua hàng (thêm bài cho cột ID) và đơn mua hàng xanh, eslint 0 lỗi, typecheck chỉ còn lỗi ở một tệp chưa commit của người khác; giao diện cũ: typecheck không có lỗi nào ở hai tệp vừa sửa.
+
+Mã nguồn: `frontend-v2/.../purchase-request-list-page.tsx`, `purchase-order-list-page.tsx`, `frontend/src/pages/PurchaseRequestDetail.tsx`, `PurchaseOrderDetail.tsx`
+
+## duoc-CR-803-luot-5 | Yêu cầu mua hàng chỉ lên Đã mua hàng khi đã đủ mã MISA và đã nhận đủ hàng
+- status: xong
+- date: 2026-11-30
+- pic: NSU231
+- tag: Được
+
+**Bối cảnh:** khi kiểm thử trên dev, phiếu yêu cầu mua hàng chỉ có một đơn mua hàng lên **Đã mua hàng** ngay lúc nhập Mã đơn MISA, trong khi cột tiến độ nhận vẫn là 0. Anh Được chốt: giữ điều kiện đủ mã MISA cũ và cộng thêm điều kiện mọi dòng đã nhận đủ số đã đặt; chưa đủ thì phiếu vẫn là **Đang mua hàng**. Phiếu cũ tính lại hết.
+
+**Đã làm**
+- Máy chủ tính trạng thái phiếu theo luật mới: Đã mua hàng cần cả đủ mã MISA lẫn nhận đủ hàng theo đúng hai số của cột Tiến độ nhận / đặt; xóa lần giao làm thiếu hàng thì phiếu tự lùi về Đang mua hàng. Hệ quả kèm theo: phiếu đủ mã MISA mà chưa nhận hàng vẫn ở Đang mua hàng nên nút trả về sửa Công ty nhận hóa đơn dùng được, không cần mở thêm cho Đã mua hàng.
+- Viết script tính lại các phiếu đang ở Đã mua hàng (có chế độ chạy thử, ghi nhật ký từng phiếu đổi). Luật mới chặt hơn nên chỉ có chiều lùi về Đang mua hàng.
+- Cập nhật tài liệu chức năng yêu cầu mua hàng (bảng trạng thái bổ sung hai mốc còn thiếu), cẩm nang quy trình thu mua, tài liệu API.
+
+**Kiểm:** bài kiểm ba mốc của ticket 22 sửa theo luật mới (thêm ca đủ MISA chưa nhận, đủ MISA nhận đủ, nhận đủ mà thiếu MISA) cùng một bài đi trọn luồng qua đơn mua hàng; 414 bài kiểm yêu cầu mua hàng, đơn mua hàng, báo cáo liên quan xanh; ruff 0 lỗi. Script chạy trên local đổi 2 phiếu, chạy lần hai không còn phiếu nào.
+
+Mã nguồn: `purchase_request/line_status_service.py` (`recompute_status`, `_is_line_fully_received`), `backend/scripts/recompute_pr_purchased_cr803.py`
+Tham chiếu: bài kiểm `test/backend/test_trang_thai_ba_moc_ticket22.py`, `test/backend/test_lui_trang_thai_khi_go_nhan_hang_cr803.py`
+
 ## duoc-CR-803-luot-4 | Chỉ nhập Ngày nhận mà chưa nhập số lượng thì dòng đơn mua hàng chỉ chuyển sang Đang giao
 - status: xong
 - date: 2026-11-30

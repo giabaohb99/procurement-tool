@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { askConfirm, askPrompt } from '../components/confirm'
 import { useAuth } from '../auth/AuthContext'
@@ -1290,8 +1290,9 @@ export default function PurchaseOrderDetail() {
                   {(() => {
                     const prId = prList.find((p) => p.code === po.pr_code)?.id
                     return prId ? (
-                      <i className="ti ti-external-link clickable" title="Mở phiếu yêu cầu mua hàng"
-                        style={{ color: 'var(--teal)' }} onClick={() => navigate(`/purchase-requests/${prId}`)} />
+                      <Link to={`/purchase-requests/${prId}`} title="Mở phiếu yêu cầu mua hàng" style={{ color: 'var(--teal)' }}>
+                        <i className="ti ti-external-link" />
+                      </Link>
                     ) : null
                   })()}
                 </label>

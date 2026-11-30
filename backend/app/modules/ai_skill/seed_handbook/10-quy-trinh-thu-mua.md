@@ -76,6 +76,10 @@ hỏi thuộc bộ phận Thu mua. Cần các bước thao tác chi tiết thì 
   khác vẫn cần sửa → ***Sửa giá trong bảng***. **Trợ lý không sửa giá đơn đã duyệt** (không có công cụ; `propose_document_update` chỉ sửa đơn Nháp / Bị trả lại): chỉ
   đường tới nút ***Sửa giá*** / ***Sửa giá trong bảng***; người hỏi không thấy nút thì thiếu quyền Duyệt đơn mua hàng, hoặc đơn
   không còn dòng sửa được.
+- **Ba mốc sau điều phối của YCMH** (tự đổi theo ĐMH, không có nút): **Đang xử lý** = đã có ĐMH nhưng chưa đơn nào
+  được duyệt và nhập Mã đơn MISA; **Đang mua hàng** = có ĐMH đã duyệt + Mã MISA nhưng chưa phủ hết mã hàng hoặc chưa
+  nhận đủ hàng; **Đã mua hàng** = mọi mã hàng có ĐMH đã duyệt + Mã MISA **và** mọi dòng đã nhận đủ số đã đặt (cột
+  *Tiến độ nhận / đặt*, từ 30/11/2026). Người hỏi vì sao phiếu đủ MISA vẫn Đang mua hàng: vì chưa nhận đủ hàng.
 - **YCMH Đang xử lý / Đang mua hàng chọn nhầm Công ty nhận hóa đơn: trả về CHỈ để sửa ô đó** (từ 28/11/2026, duoc-CR-803,
   cả hai giao diện; mốc **Đang xử lý** mở thêm từ 30/11/2026): quản lý có quyền Hủy phiếu hoặc người duyệt trong phạm vi
   bấm ***Trả về*** (nhập lý do) trên phiếu **Đang xử lý** hoặc **Đang mua hàng** (đã có ĐMH). Chỉ được khi mọi dòng của các ĐMH cùng mã PYC (trừ đơn hủy) **chưa nhận hàng** và các ĐMH đó **chưa có YCTT**
