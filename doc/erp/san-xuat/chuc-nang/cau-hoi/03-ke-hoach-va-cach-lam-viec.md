@@ -36,8 +36,9 @@ lượng công việc.
 
 ## 1. Mục đích làm việc
 
-**Team DX muốn đạt được gì.** Đưa công việc của phòng Sản xuất từ các sheet lên phần mềm, từng phần một, để: mỗi số liệu chỉ nhập
-một lần và mọi bộ phận dùng chung; không còn phải chép qua nhiều tệp; ai làm gì, lúc nào đều tra lại được.
+**Team DX muốn đạt được gì.** Đưa công việc và quy trình của phòng Sản xuất từ các sheet lên phần mềm, từng phần một. Việc này
+không chỉ giúp người quản lý nắm công việc và nhân sự tốt hơn, mà còn giúp người trực tiếp làm đỡ vất vả hơn: mỗi số liệu chỉ
+nhập một lần và mọi bộ phận dùng chung; không còn phải chép qua nhiều tệp; ai làm gì, lúc nào đều tra lại được.
 
 **Bốn nguyên tắc team DX giữ.**
 
