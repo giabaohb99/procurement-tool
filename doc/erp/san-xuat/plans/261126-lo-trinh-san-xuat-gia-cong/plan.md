@@ -253,6 +253,11 @@ chỉ còn một nơi.
 Sản xuất và Thu mua dùng chung mã hàng, kho, nhà cung cấp, định mức và giá. Mục này liệt kê những chỗ Thu mua đang chạy
 phải sửa, để biết trước khối lượng và không làm hỏng việc hằng ngày của phòng Thu mua.
 
+Thay đổi theo từng quy trình của Thu mua (nhận hàng chuyển về thủ kho, đối chiếu ba bên, công nợ, thanh toán) và thứ tự
+chuyển an toàn viết riêng ở
+[`thu-mua/plans/261130`](../../../thu-mua/plans/261130-thu-mua-thay-doi-khi-co-kho-va-san-xuat/plan.md). Luồng chuẩn
+và ba nấc nâng kho, công nợ đã nghiên cứu ở [`doc/plans/01`](../../../../plans/01-luong-chuan-mua-hang-kho-san-xuat.md).
+
 ### 6.1 Hai bên đang nối với nhau ở đâu
 
 Kiểm trên mã nhánh `erp-v2` ngày 30/11/2026:
@@ -326,6 +331,7 @@ nhập kho, sửa giá sau nhận hàng), vì ba điểm này quyết định c�
 | 7 | Cách chạy mỗi phase | **Duyệt** bảy bước ở mục 2.1: hỏi đáp, viết lại và xác nhận, chốt phạm vi, làm phần mềm, dùng thử, gỡ chỗ vướng, chốt |
 | 8 | Thứ tự sau Sản phẩm lõi và Kho lõi | **Giữ 3 → 4 → 5**; không làm đơn hàng rút gọn trước. Xem lại khi phòng Sản xuất trả lời câu 5.1 |
 | 9 | Nạp dữ liệu và làm việc kế | Chạy hai luồng song song như mục 2.2; khớp số là điều kiện chốt phase, không phải điều kiện bắt đầu phase sau |
+| 10 | Ai nhận hàng và ghi tồn | **Hướng** (chưa chốt chi tiết): nhận hàng thuộc về thủ kho, Thu mua không nhập tồn kho, tiền đi sau khi đối chiếu ba bên (đơn mua hàng, phiếu nhập kho, hóa đơn). Thay đổi theo từng quy trình Thu mua ở [`thu-mua/plans/261130`](../../../thu-mua/plans/261130-thu-mua-thay-doi-khi-co-kho-va-san-xuat/plan.md) |
 
 **Còn chờ chủ dự án quyết**
 

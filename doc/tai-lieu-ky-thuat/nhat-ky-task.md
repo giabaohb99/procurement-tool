@@ -114,6 +114,31 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## thu-mua-thay-doi-khi-co-kho-3011 | Thu mua: kế hoạch thay đổi theo từng quy trình khi nhận hàng chuyển về thủ kho và có đối chiếu ba bên
+- status: xong
+- date: 2026-11-30
+- list: Sản xuất
+- pic: NSU209
+**Bối cảnh:** chủ dự án nêu hướng: nhận hàng phải nằm ở thủ kho, Thu mua không nhập tồn kho, tiền đi sau khi đối chiếu ba
+bên (đơn mua hàng, phiếu nhập kho, hóa đơn); cần biết trước từng quy trình của Thu mua sẽ đổi gì.
+
+**Đã làm** (kế hoạch mới ở phân hệ Thu mua, trạng thái nháp):
+- Ghi hiện trạng kiểm trên mã: người thu mua tự ghi số nhận trên lần giao của đơn mua hàng; một lần lưu sinh cùng lúc
+  phiếu nhập kho ngầm, tồn kho, công nợ hàng, công nợ vận chuyển, tiến độ dòng, trạng thái yêu cầu mua hàng, lịch sử mua;
+  hóa đơn chỉ là hai ô chữ; số nhận được đọc ở hơn 30 tệp mã.
+- Hướng đích ba chứng từ ba người, kèm hai trường hợp phải thiết kế riêng: kho đặt tại nơi gia công và hàng không vào kho.
+- Bảng 16 quy trình của Thu mua: hôm nay, sau khi đổi, mức ảnh hưởng. Năm chỗ mức cao: đơn mua hàng, nhận hàng, hóa đơn
+  và đối chiếu ba bên, công nợ, sửa giá sau nhận hàng; phần không đổi là khảo sát, luồng duyệt, hợp đồng, mẫu in.
+- Thứ tự chuyển sáu bước, bật theo từng kho để chạy song song, khớp với ba nấc của tài liệu luồng chuẩn ngày 23/10 và với
+  phase của lộ trình Sản xuất; điều kiện trước khi bật là kiểm kê chốt số dư đầu kỳ.
+- Mười hai câu phải hỏi Kế toán, Thu mua, Sản xuất, có đối chiếu mã câu hỏi cũ; bảng rủi ro và cách giảm.
+- Nối liên kết ở lộ trình Sản xuất (mục 6 và dòng quyết định 10) và mục lục phân hệ Thu mua.
+
+**Chưa làm:** chưa hỏi Kế toán và Thu mua; chưa viết thiết kế kỹ thuật; chưa cấp số CR.
+
+Tài liệu: `doc/erp/thu-mua/plans/261130-thu-mua-thay-doi-khi-co-kho-va-san-xuat/plan.md` ·
+`doc/plans/01-luong-chuan-mua-hang-kho-san-xuat.md`.
+
 ## san-xuat-lo-trinh-ban-3-3011 | Sản xuất gia công: lộ trình bản 3 — cách chạy mỗi phase, dữ liệu ban đầu, tác động lên phân hệ Thu mua
 - status: xong
 - date: 2026-11-30
