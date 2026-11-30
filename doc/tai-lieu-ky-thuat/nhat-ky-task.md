@@ -20,7 +20,7 @@ mật, nên không hỏi kiểu *sheet trống thì dữ liệu ở đâu*; câu
 (nằm ở đâu, cái nào quan trọng) và phần khó khăn khi làm bằng sheet kèm ý tưởng giải quyết.
 
 **Đã làm:**
-- Thư mục câu hỏi còn hai tệp: Sản phẩm (15 mục, 118 câu) và Kho (13 mục, 85 câu), có mục lục, câu đánh số theo mục.
+- Thư mục câu hỏi còn hai tệp: Sản phẩm (15 mục, 115 câu) và Kho (13 mục, 85 câu), có mục lục, câu đánh số theo mục.
 - Chia ba vòng hỏi: vòng 1 hiểu cách làm hiện tại (gửi trước), vòng 2 làm rõ từng phần, vòng 3 chi tiết khi bắt đầu làm.
 - Bỏ các câu hỏi về sheet trống và các câu bắt lỗi biểu mẫu; tách câu ghép thành câu nhỏ; đầu tệp ghi rõ không cần số liệu thật.
 - Thêm mục báo cáo ở cả hai phần: bảng các báo cáo thấy trong biểu mẫu, nằm ở tệp nào, đang hiểu dùng để làm gì; kèm câu hỏi
@@ -36,8 +36,9 @@ mật, nên không hỏi kiểu *sheet trống thì dữ liệu ở đâu*; câu
 - Thêm bản mô tả sản phẩm: nêu câu hỏi lớn (phòng Sản xuất định nghĩa và quản lý sản phẩm thế nào) và câu trả lời đang có,
   gồm định nghĩa, cấu trúc dữ liệu từng loại kèm nơi ghi, quan hệ, chín quy trình, giá, nguyên tắc; mỗi dòng có cột xác
   nhận. Sau mỗi vòng hỏi thì cập nhật bản này để phòng Sản xuất đọc và xác nhận. Đầu tệp câu hỏi ghi rõ mục đích.
-- Tệp câu hỏi Sản phẩm thêm phần tự trả lời dưới từng câu, ghi nguồn (khảo sát tháng 10 hoặc biểu mẫu): 67 trên 118 câu
-  đã có câu trả lời để phòng Sản xuất xác nhận, 51 câu còn chưa rõ.
+- Tệp câu hỏi Sản phẩm thêm phần tự trả lời dưới từng câu, ghi nguồn (khảo sát tháng 10 hoặc biểu mẫu): 64 trên 115 câu
+  đã có câu trả lời để phòng Sản xuất xác nhận, 51 câu còn chưa rõ. Câu trả lời viết chi tiết ngay dưới câu hỏi,
+  không trỏ sang tệp khác, để gửi riêng tệp này vẫn đọc hiểu được.
 - Bỏ bản năm tệp dài dòng của buổi sáng cùng ngày.
 
 **Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất.

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.8 |
+| Bản | 0.9 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
@@ -18,14 +18,16 @@
 6. Giá trị của sản phẩm (giá, giá vốn) được xác định thế nào.
 7. Những nguyên tắc phải tuân theo.
 
-Câu trả lời team DX đang có nằm ở [bản mô tả sản phẩm](00-ban-mo-ta-san-pham.md) và ngay dưới từng câu hỏi. Trong 118 câu, team DX đã
-tự trả lời 67 câu từ khảo sát tháng 10 và từ các biểu mẫu; còn 51 câu chưa rõ.
+Dưới mỗi câu hỏi team DX đã ghi sẵn cách mình đang hiểu. Trong 115 câu, team DX tự trả lời được 64 câu từ khảo sát tháng 10 và
+từ các biểu mẫu; còn 51 câu chưa rõ.
 
 **Cách trả lời.**
 
-- Câu có *Team DX đang hiểu* hoặc *Team DX đã trả lời*: đúng thì không cần ghi gì; sai hoặc thiếu thì sửa ngay bên dưới.
+- Câu có *Team DX đang hiểu*: đúng thì không cần ghi gì; sai hoặc thiếu thì sửa ngay bên dưới.
 - Câu ghi *Chưa rõ*: nhờ anh chị trả lời. Chưa tiện trả lời thì để trống, sẽ trao đổi ở vòng sau.
 - **Không cần gửi số liệu thật**, chỉ cần mô tả cách làm.
+
+Sau mỗi vòng, team DX gom lại thành [bản mô tả sản phẩm](00-ban-mo-ta-san-pham.md) để anh chị đọc và xác nhận lần cuối.
 
 ## Mục lục
 
@@ -55,38 +57,72 @@ tự trả lời 67 câu từ khảo sát tháng 10 và từ các biểu mẫu; 
 
 ## 1. Một mã hàng hóa được cấu thành từ gì
 
-Cách trả lời nhanh nhất: mở [bản mô tả sản phẩm](00-ban-mo-ta-san-pham.md) và ghi vào cột *Xác nhận* của các bảng.
-
-- **1.1** Bản mô tả mục 1 (định nghĩa): định nghĩa nào chưa đúng với cách phòng Sản xuất đang gọi?
-  > **Team DX đã trả lời** ở bản mô tả sản phẩm, mục 1, bảy định nghĩa.
-- **1.2** Bản mô tả mục 3 (quan hệ): một mã hàng hóa còn được cấu thành từ thành phần nào khác chưa kể?
-  > **Team DX đã trả lời** ở bản mô tả sản phẩm, mục 3: ruột + bộ vật tư bao bì + phí gia công, kèm thông tin pháp lý và nơi gia
-  > công.
+- **1.1** Phòng Sản xuất định nghĩa sản phẩm, bán thành phẩm, nguyên liệu, vật tư bao bì, định mức như thế nào?
+  > **Team DX đang hiểu** (từ khảo sát và biểu mẫu):
+  > - **Sản phẩm** là một mã hàng hóa (`HH`): một mã là một sản phẩm bán được, xác định bởi thương hiệu + khách hàng + tên nhãn
+  >   hiệu + tên pháp lý + quy cách + quy cách thùng.
+  > - **Tên pháp lý** là tên trên giấy đăng ký lưu hành. Một tên pháp lý có nhiều tên nhãn hiệu; mỗi tên nhãn hiệu + quy cách là
+  >   một mã hàng hóa.
+  > - **Bán thành phẩm** (ruột) là phần thuốc hoặc phân đã phối xong, sẵn sàng sang chai. Một tên pháp lý có nhiều mã bán thành
+  >   phẩm, khác nhau ở dòng V, màu, dạng.
+  > - **Nguyên liệu** là đầu vào để phối bán thành phẩm, có hàm lượng hoạt chất.
+  > - **Vật tư bao bì** là phần bao gói: chai, nắp, nhãn, túi, thùng, hộp...
+  > - **Định mức** là lượng cần dùng cho một sản phẩm. Lệnh sản xuất = định mức nhân số lượng đặt.
+  > - **Nhà cung cấp** chỉ bán nguyên liệu, bán thành phẩm, bao bì; **nơi gia công** là nhà máy phối và đóng gói.
+- **1.2** Một mã hàng hóa được cấu thành từ những thành phần nào?
+  > **Team DX đang hiểu** (từ biểu mẫu): một mã hàng hóa = một bán thành phẩm (ruột) + một bộ vật tư bao bì (chai, nắp, nhãn,
+  > thùng...) + phí gia công (phí phối trộn, phí sang chai đóng gói). Một bán thành phẩm lại phối từ nhiều nguyên liệu. Đi kèm
+  > là tên pháp lý và nơi gia công.
 - **1.3** Các thành phần nối với mã hàng hóa bằng gì: qua bảng định mức, hay ghi thẳng trên dòng của mã hàng hóa?
-  > **Team DX đang hiểu** (từ biểu mẫu): nối qua định mức thành phẩm (mã hàng hóa → định mức vật tư bao bì + mã ruột + định mức bán
-  > thành phẩm). Riêng sổ *Quản lý nhãn mác* ghi thẳng các mã bao bì trên dòng của mã hàng hóa.
-- **1.4** Bản mô tả mục 2.1 (mã hàng hóa): thông tin nào sai, thông tin nào còn thiếu?
-  > **Team DX đã trả lời** ở bản mô tả sản phẩm, mục 2.1.
+  > **Team DX đang hiểu** (từ biểu mẫu): nối qua định mức thành phẩm (mã hàng hóa → định mức vật tư bao bì + mã ruột + định mức
+  > bán thành phẩm). Riêng sổ *Quản lý nhãn mác* ghi thẳng các mã bao bì trên dòng của mã hàng hóa.
+- **1.4** Một mã hàng hóa đang ghi những thông tin gì?
+  > **Team DX đang hiểu** (từ biểu mẫu):
+  > - mã hàng hóa, tên hàng hóa;
+  > - thương hiệu, khách hàng;
+  > - tên pháp lý, tên nhãn hiệu, mô tả ruột (màu, dạng);
+  > - quy cách sản phẩm (số + đơn vị g / ml), đơn vị tính (chai, gói, xô, can);
+  > - quy cách thùng, quy cách hộp, quy cách bao;
+  > - nơi gia công mặc định;
+  > - công ty phân phối, công ty xuất hóa đơn, công ty nhận hóa đơn;
+  > - tình trạng in nhãn, trạng thái duyệt nhãn;
+  > - tình trạng sản phẩm (đang bán, tạm ngưng, ngưng).
 - **1.5** Vật tư bao bì hiện chia thành mấy phân loại?
   > **Team DX đang hiểu** (từ biểu mẫu): 11 phân loại theo tiền tố mã: chai, nắp, nhãn / túi, thùng, nhãn dán thùng, hộp, xô, can,
   > lon, cốc đong, seal.
-- **1.6** Bản mô tả mục 2.2 (vật tư bao bì): mỗi phân loại còn thông tin riêng nào chưa kể?
-  > **Team DX đã trả lời** ở bản mô tả sản phẩm, mục 2.2, chia ba nhóm: chai – nắp – xô – can – cốc; nhãn – túi – bao – nhãn dán
-  > thùng; thùng – hộp.
-- **1.7** Bản mô tả mục 2.3 và 2.4 (bán thành phẩm, nguyên liệu): thông tin nào sai, thông tin nào còn thiếu?
-  > **Team DX đã trả lời** ở bản mô tả sản phẩm, mục 2.3 và 2.4.
-- **1.8** Với mỗi bảng ở mục 2 của bản mô tả, team DX đã ghi tệp và sheet nơi mình thấy. Nơi ghi đó đã đúng chưa?
-  > **Team DX đã trả lời** ở bản mô tả sản phẩm, đầu mỗi bảng ở mục 2 có dòng *Team DX thấy ở*.
-- **1.9** Nhờ điền cho mỗi bảng một dòng ví dụ (số liệu giả cũng được).
+- **1.6** Mỗi phân loại vật tư bao bì đang ghi những thông tin gì?
+  > **Team DX đang hiểu** (từ biểu mẫu):
+  > - Mọi vật tư: mã, tên, tên trên hóa đơn, phân loại, đơn vị tính.
+  > - Chai, nắp, xô, can, cốc đong: chất liệu, hình dạng, kích thước (cao x đường kính), trọng lượng, cổ chai, màu, nhận diện
+  >   riêng (logo, garanti), kích thước nhãn phù hợp, nhà cung cấp tham khảo.
+  > - Nhãn, túi, bao, nhãn dán thùng: chất liệu, thương hiệu / khách hàng, kích thước nhãn gồm mép dán, mã hàng hóa dùng nhãn
+  >   này, tên pháp lý, thể tích / trọng lượng, nơi gia công nhận vật tư.
+  > - Thùng, hộp: quy cách sản phẩm, thương hiệu, kích thước phủ bì, kích thước lọt lòng, trọng lượng, số lớp, cán màng, màu.
+- **1.7** Bán thành phẩm và nguyên liệu đang ghi những thông tin gì?
+  > **Team DX đang hiểu** (từ biểu mẫu):
+  > - Bán thành phẩm: mã, tên, loại mã (`BTPR`, `BTPM`, `BTPNK`), đơn vị tính; nhóm (thuốc bảo vệ thực vật / phân bón); tên pháp
+  >   lý, thành phần đăng ký; dòng V, màu, dạng ruột, dạng theo quy định (EC, SC, WP...), độ trong; tỷ trọng sau phối; mã công
+  >   thức Lab.
+  > - Nguyên liệu: mã, tên, loại mã (`NLT`, `NLNK`, `NA`), đơn vị tính; hoạt chất, số CAS; hàm lượng trên nhãn (số + đơn vị %,
+  >   g/l, g/kg); dạng, màu, xuất xứ. Hàm lượng thực tế ghi theo từng lô nhập, không ghi ở danh mục.
+- **1.8** Mỗi loại thông tin trên đang ghi ở tệp và sheet nào?
+  > **Team DX đang hiểu** (từ biểu mẫu):
+  > - Mã hàng hóa: sổ *Quản lý nhãn mác* › *DANH SÁCH TỔNG*; tệp *DRIVE ĐẦU VÀO SX* › *Data HH*.
+  > - Vật tư bao bì: tệp *XUẤT NHẬP TỒN - VTBB* › *KHAI BÁO VTBB*, *DATA 2*; tệp *DRIVE ĐẦU VÀO SX* › *Data VTBB*.
+  > - Bán thành phẩm: tệp *XUẤT NHẬP TỒN NL, BTP* › *1.1 DS và dòng công thức BTP*; tệp *DRIVE ĐẦU VÀO SX* › *Data NLBTP*.
+  > - Nguyên liệu: tệp *DRIVE ĐẦU VÀO SX* › *Data NLBTP*.
+  > - Định mức: *3. BDM BTP*, *BDM VTBB*, *BDM TP*; sổ *Quản lý nhãn mác* › *Bang chi tiet dinh muc*.
+- **1.9** Nhờ cho một dòng ví dụ của mỗi loại: một mã hàng hóa, một chai, một nhãn, một thùng, một bán thành phẩm, một nguyên liệu
+  (số liệu giả cũng được).
   > **Chưa rõ**, nhờ anh chị trả lời. Ghi chú: team DX chưa có dòng ví dụ nào được phép dùng.
 - **1.10** Trong các thông tin trên, phần nào phòng Sản xuất tự nhập, phần nào lấy từ phòng khác (Thu mua, Pháp lý, Thiết kế, Kế
   toán, Lab)?
   > **Team DX đang hiểu** (từ khảo sát và biểu mẫu): mã hàng hóa do Thiết kế; nguyên liệu, `BTPR`, `BTPNK` do Thu mua; `BTPM` do
-  > Điều phối NL/BTP; vật tư bao bì do Điều phối VTBB (mockup do Thiết kế); `BTPCT`, phí phối, phí đóng gói do QLDL; tên pháp lý do
-  > Pháp lý; Kế toán tạo mã trên Misa.
+  > Điều phối NL/BTP; vật tư bao bì do Điều phối VTBB (mockup do Thiết kế); `BTPCT`, phí phối, phí đóng gói do QLDL; tên pháp lý
+  > do Pháp lý; Kế toán tạo mã trên Misa.
 - **1.11** Phần nào thuộc diện bảo mật, không chia sẻ rộng?
-  > **Team DX đang hiểu** (từ biểu mẫu): bảng quy đổi dòng công thức Kinh doanh – nơi gia công, và tên thật của phụ gia mã `NA`. Giá
-  > có bảo mật không thì chưa rõ.
+  > **Team DX đang hiểu** (từ biểu mẫu): bảng quy đổi dòng công thức Kinh doanh – nơi gia công, và tên thật của phụ gia mã `NA`.
+  > Giá có bảo mật không thì chưa rõ.
 
 ## 2. Thông tin đang ghi ở đâu
 
@@ -311,18 +347,14 @@ Dưới đây là các báo cáo, bảng tra liên quan tới sản phẩm team 
 
 ## 10. Thông tin mô tả của từng loại hàng
 
-- **10.1** Với chai, anh chị thường cần ghi những thông tin gì (dung tích, màu, chất liệu...)?
-  > **Team DX đã trả lời** ở bản mô tả sản phẩm, mục 2.2 dòng b, c.
-- **10.2** Với nắp, nhãn, thùng thì sao?
-  > **Team DX đã trả lời** ở bản mô tả sản phẩm, mục 2.2 dòng b đến e.
-- **10.3** Với nguyên liệu và bán thành phẩm thì sao?
-  > **Team DX đã trả lời** ở bản mô tả sản phẩm, mục 2.3 và 2.4.
-- **10.4** Thông tin nào đang chọn từ danh sách có sẵn, thông tin nào gõ tay?
+Danh sách thông tin của từng loại hàng đã nêu ở câu 1.4, 1.6, 1.7.
+
+- **10.1** Thông tin nào đang chọn từ danh sách có sẵn, thông tin nào gõ tay?
   > **Chưa rõ**, nhờ anh chị trả lời. Ghi chú: dòng đầu mỗi sheet có ghi cột nào *Click chọn*, cột nào *Nhập tay*, team DX chưa tổng
   > hợp hết.
-- **10.5** Khi cần thêm một giá trị mới vào danh sách (ví dụ một màu mới), ai là người thêm?
+- **10.2** Khi cần thêm một giá trị mới vào danh sách (ví dụ một màu mới), ai là người thêm?
   > **Chưa rõ**, nhờ anh chị trả lời.
-- **10.6** Kích thước lọt lòng của thùng do ai cung cấp?
+- **10.3** Kích thước lọt lòng của thùng do ai cung cấp?
   > **Team DX đang hiểu** (từ biểu mẫu): sổ ghi cần làm lại với Thiết kế để lấy số này.
 
 ## 11. Ai được xem và sửa

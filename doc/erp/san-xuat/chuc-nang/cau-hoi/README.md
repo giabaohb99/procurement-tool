@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.8 |
+| Bản | 0.9 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
@@ -14,11 +14,11 @@ liệu thật. Gửi vòng 1 của phần Sản phẩm trước; vòng sau chỉ
 Câu hỏi lớn của phần Sản phẩm và câu trả lời team DX đang có nằm ở [`00-ban-mo-ta-san-pham.md`](00-ban-mo-ta-san-pham.md): định nghĩa, cấu trúc dữ liệu từng loại, nơi ghi, quy trình, báo cáo,
 giá, nguyên tắc. Sau mỗi vòng team DX cập nhật bản mô tả, phòng Sản xuất đọc và xác nhận trên đó.
 
-Tệp câu hỏi Sản phẩm có sẵn phần *Team DX đang hiểu* dưới từng câu: 67 trên 118 câu đã tự trả lời từ khảo sát tháng 10 và biểu mẫu, phòng Sản xuất chỉ cần xác nhận hoặc sửa; 51 câu còn *Chưa rõ*.
+Tệp câu hỏi Sản phẩm có sẵn phần *Team DX đang hiểu* dưới từng câu: 64 trên 115 câu đã tự trả lời từ khảo sát tháng 10 và biểu mẫu, phòng Sản xuất chỉ cần xác nhận hoặc sửa; 51 câu còn *Chưa rõ*.
 
 | Tệp | Vòng 1 | Vòng 2 | Vòng 3 | Tổng |
 |---|---|---|---|---|
-| [`01-san-pham.md`](01-san-pham.md) | mục 1–6, 63 câu | mục 7–11, 34 câu | mục 12–15, 21 câu | 118 |
+| [`01-san-pham.md`](01-san-pham.md) | mục 1–6, 63 câu | mục 7–11, 31 câu | mục 12–15, 21 câu | 115 |
 | [`02-kho.md`](02-kho.md) | mục 1–6, 47 câu | mục 7–10, 19 câu | mục 11–13, 19 câu | 85 |
 
 **Phần Sản phẩm**
