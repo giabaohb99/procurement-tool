@@ -9,6 +9,28 @@ khớp theo `key` ở đầu tiêu đề).
 
 ```
 
+## san-xuat-cau-hoi-chia-phan-3011 | Sản xuất gia công: gom lại câu hỏi gửi phòng Sản xuất theo phần, đánh số theo mục
+- status: xong
+- date: 2026-11-30
+- list: Sản xuất
+- pic: NSU209
+**Bối cảnh:** bản câu hỏi cũ là một danh sách phẳng 71 câu, khó gửi và khó trả lời. Chủ dự án yêu cầu chia theo mục, đánh trọng
+tâm, tập trung phần Sản phẩm trước, hỏi rõ hiện trạng (một sản phẩm gồm những dữ liệu gì, nằm ở tệp hay sheet nào, ai làm gì), và
+viết gọn: gom theo phần, có mục lục, câu đánh số.
+
+**Đã làm:**
+- Tách câu hỏi thành thư mục riêng, hai tệp theo phần: Sản phẩm (11 mục, 58 câu) và Kho (9 mục, 44 câu). Mỗi tệp có mục lục, câu
+  đánh số theo mục (ví dụ 3.2), ghi rõ mục nào cần trả lời trước khi thiết kế.
+- Phần Sản phẩm mở đầu bằng hiện trạng dựa trên tệp đầu vào của phòng Sản xuất: dữ liệu sản phẩm đang lưu ở sheet nào, quy trình
+  thao tác; tiếp theo là mã hàng và phiên bản, định mức, mã của nhà cung cấp, thuộc tính, quyền hạn.
+- Phần Kho mở đầu bằng ai quản kho, có kho tổng không, quy trình nhập, xuất, lưu chuyển.
+- Bỏ bản năm tệp dài dòng của buổi sáng cùng ngày.
+
+**Chưa làm:** chủ dự án đọc và xác nhận trước khi gửi; chưa gửi phòng Sản xuất.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md` · `doc/erp/san-xuat/chuc-nang/cau-hoi/01-san-pham.md` ·
+`doc/erp/san-xuat/chuc-nang/cau-hoi/02-kho.md`.
+
 ## <key> | <tiêu đề hiển thị>
 - status: dang-lam | xong | huy
 - date: YYYY-MM-DD           (tùy chọn — thành ngày bắt đầu của task)
