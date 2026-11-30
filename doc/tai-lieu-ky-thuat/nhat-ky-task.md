@@ -166,6 +166,8 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 **Kiểm:** script seed chạy trên local đổi đúng 5 bài, chạy lần hai không đổi gì; 134 bài kiểm cẩm nang và công cụ trợ lý xanh, một bài còn đỏ là lỗi có sẵn của phần danh sách skill (đỏ cả khi bỏ thay đổi của lượt này, không thuộc CR này); ruff 0 lỗi.
 
+**Kết quả:** đã lên dev ngày 30/11/2026: script seed đổi đúng 5 bài (chạy lần hai không đổi gì), kho tìm kiếm trợ giúp đủ, phát hành phiên bản 18 của cẩm nang quy trình thu mua. Chưa lên prod.
+
 Mã nguồn: `backend/scripts/seed_help_trang_thai_nhan_hang_cr803.py`, `app/modules/ai_skill/seed_handbook/10-quy-trinh-thu-mua.md`, `doc/erp/tro-ly-ai/tai-lieu-ky-thuat/02-danh-sach-api-tool.md`
 
 ## duoc-CR-803-luot-7 | Đổi Phòng xử lý thì danh sách Trưởng phòng phê duyệt của yêu cầu mua hàng đổi theo
