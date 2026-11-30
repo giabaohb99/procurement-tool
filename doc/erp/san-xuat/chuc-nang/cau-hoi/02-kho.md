@@ -2,13 +2,20 @@
 
 | | |
 |---|---|
-| Bản | 1.1 |
+| Bản | 1.2 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận; gửi sau khi phần Sản phẩm có trả lời |
 | CR liên quan | — |
 
-**Mục đích.** Team DX cần trả lời được một câu hỏi lớn: *phòng Sản xuất quản lý kho như thế nào?* Câu hỏi lớn chia thành bảy phần,
+**Bộ tài liệu và mục đích chung.** Tài liệu này thuộc bộ ba tài liệu team DX gửi phòng Sản xuất: kế hoạch gợi ý và cách làm việc
+(nên đọc trước, vì ghi rõ mục đích và cách làm), câu hỏi phần Sản phẩm, câu hỏi phần Kho. Mục đích chung: team DX hiểu đúng cách
+anh chị đang làm trước khi làm phần mềm, để phần mềm thay được sheet mà không làm đổi cách làm việc của anh chị ngoài ý muốn.
+
+Sản phẩm và Kho là hai phần team DX đánh giá làm được đầu tiên và là nền cho các quy trình khác. Hai phần này có nhiều phòng ban
+cùng tham gia; câu nào thuộc phòng khác, anh chị chỉ cần ghi tên phòng và người nên gặp, team DX sẽ hỏi trực tiếp.
+
+**Mục đích của tài liệu này.** Team DX cần trả lời được một câu hỏi lớn: *phòng Sản xuất quản lý kho như thế nào?* Câu hỏi lớn chia thành bảy phần,
 mỗi phần là một mục của tài liệu này:
 
 1. Kho, tồn kho, giao dịch kho được **định nghĩa** ra sao.
@@ -23,6 +30,9 @@ Hai mục cuối (8, 9) hỏi thêm về khó khăn hiện tại và việc chu�
 
 Câu hỏi in đậm. Dưới mỗi câu, phần chữ nghiêng là cách team DX đang hiểu và nguồn. Trong 97 câu, team DX tự trả lời được
 61 câu từ khảo sát tháng 10 và từ các biểu mẫu; còn 36 câu chưa rõ.
+
+**Trả lời xong thì được gì.** Team DX gom câu trả lời thành bản mô tả kho và gửi lại để anh chị xác nhận. Bản đã xác nhận là căn
+cứ để làm phần mềm phần Kho: phần mềm làm đúng theo những gì ghi trong đó; điều nào chưa xác nhận thì chưa làm.
 
 **Cách trả lời.**
 

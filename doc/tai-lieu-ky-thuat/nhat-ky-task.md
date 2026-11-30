@@ -28,7 +28,7 @@ những gì đã biết, nhưng vẫn nhờ họ xác nhận và viết rõ thê
 - Dưới mỗi câu có phần team DX đang hiểu kèm nguồn (tệp và sheet của biểu mẫu, hoặc khảo sát tháng 10) và một dòng để phòng Sản
   xuất xác nhận, viết rõ thêm. Sản phẩm: 72 câu đã ghi cách hiểu, 47 câu chưa rõ. Kho: 61 câu đã ghi cách hiểu,
   36 câu chưa rõ.
-- Tệp thứ ba, Kế hoạch gợi ý và cách làm việc (40 câu, 5 câu có gợi ý của team DX, không ghi phần team DX đang hiểu):
+- Tệp thứ ba, Kế hoạch gợi ý và cách làm việc (44 câu, 5 câu có gợi ý của team DX, không ghi phần team DX đang hiểu):
   bảng tám phần sẽ làm kèm sheet được thay và điều kiện coi là xong, hỏi hướng đó có ổn không; xong một phần thì bỏ hẳn sheet
   hay chạy song song; bảy bước làm việc cho mỗi phần (hỏi đáp, viết lại và xác nhận, chốt phạm vi, làm phần mềm, người của phòng
   dùng thử theo quy trình hiện tại và ghi chỗ vướng, gỡ chỗ vướng, chốt); bảng 13 quy trình để phòng tự đánh giá bằng chữ và mẫu

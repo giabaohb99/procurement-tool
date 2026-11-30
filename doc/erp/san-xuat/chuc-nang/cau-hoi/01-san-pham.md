@@ -2,13 +2,20 @@
 
 | | |
 |---|---|
-| Bản | 1.1 |
+| Bản | 1.2 |
 | Ngày | 30/11/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
 | CR liên quan | — |
 
-**Mục đích.** Team DX cần trả lời được một câu hỏi lớn: *phòng Sản xuất định nghĩa và quản lý sản phẩm như thế nào?* Câu hỏi lớn
+**Bộ tài liệu và mục đích chung.** Tài liệu này thuộc bộ ba tài liệu team DX gửi phòng Sản xuất: kế hoạch gợi ý và cách làm việc
+(nên đọc trước, vì ghi rõ mục đích và cách làm), câu hỏi phần Sản phẩm, câu hỏi phần Kho. Mục đích chung: team DX hiểu đúng cách
+anh chị đang làm trước khi làm phần mềm, để phần mềm thay được sheet mà không làm đổi cách làm việc của anh chị ngoài ý muốn.
+
+Sản phẩm và Kho là hai phần team DX đánh giá làm được đầu tiên và là nền cho các quy trình khác. Hai phần này có nhiều phòng ban
+cùng tham gia; câu nào thuộc phòng khác, anh chị chỉ cần ghi tên phòng và người nên gặp, team DX sẽ hỏi trực tiếp.
+
+**Mục đích của tài liệu này.** Team DX cần trả lời được một câu hỏi lớn: *phòng Sản xuất định nghĩa và quản lý sản phẩm như thế nào?* Câu hỏi lớn
 chia thành bảy phần, mỗi phần là một mục của tài liệu này:
 
 1. Sản phẩm, hàng hóa, vật tư bao bì, bán thành phẩm, nguyên liệu được **định nghĩa** ra sao.
@@ -24,14 +31,15 @@ Hai mục cuối (8, 9) hỏi thêm về khó khăn hiện tại và việc chu�
 Câu hỏi in đậm. Dưới mỗi câu, phần chữ nghiêng là cách team DX đang hiểu và nguồn. Trong 119 câu, team DX tự trả lời được
 72 câu từ khảo sát tháng 10 và từ các biểu mẫu; còn 47 câu chưa rõ.
 
+**Trả lời xong thì được gì.** Team DX gom câu trả lời thành bản mô tả sản phẩm và gửi lại để anh chị xác nhận. Bản đã xác nhận
+là căn cứ để làm phần mềm phần Sản phẩm: phần mềm làm đúng theo những gì ghi trong đó; điều nào chưa xác nhận thì chưa làm.
+
 **Cách trả lời.**
 
 - Câu có *Team DX đang hiểu*: nhờ anh chị ghi đúng hay chưa đúng, và viết rõ thêm những chỗ team DX hiểu chưa đủ. Phần này team DX
   đọc từ biểu mẫu và khảo sát nên có thể thiếu hoặc khác với cách làm thật.
 - Câu ghi *Chưa rõ*: nhờ anh chị viết câu trả lời. Chưa tiện trả lời thì để trống, sẽ trao đổi ở vòng sau.
 - **Không cần gửi số liệu thật**, chỉ cần mô tả cách làm.
-
-Sau mỗi vòng, team DX gom lại thành [bản mô tả sản phẩm](00-ban-mo-ta-san-pham.md) để anh chị đọc và xác nhận lần cuối.
 
 ## Mục lục
 
