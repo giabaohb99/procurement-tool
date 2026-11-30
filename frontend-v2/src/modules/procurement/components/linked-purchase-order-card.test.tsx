@@ -39,6 +39,12 @@ describe('LinkedPurchaseOrderCard', () => {
     expect(screen.getByText('1.500.000 đ')).toBeInTheDocument()
   })
 
+  it('shows the order ID so a tester can type /purchase-orders/{id} in a new tab', () => {
+    renderCard(order())
+
+    expect(screen.getByText(/ID 91/)).toBeInTheDocument()
+  })
+
   it('falls back to the supplier code, then to "Chưa có NCC"', () => {
     const { rerender } = renderCard(order({ supplier_name: '' }))
     expect(screen.getByText('NCC-A')).toBeInTheDocument()

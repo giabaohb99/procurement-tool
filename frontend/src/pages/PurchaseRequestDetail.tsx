@@ -1523,6 +1523,7 @@ export default function PurchaseRequestDetail() {
               <table className="items-table" style={{ width: '100%' }}>
                 <thead>
                   <tr>
+                    <th style={{ textAlign: 'right', width: 70 }}>ID</th>
                     <th style={{ textAlign: 'left' }}>Mã PO</th>
                     <th style={{ textAlign: 'left' }}>NCC</th>
                     <th style={{ textAlign: 'right' }}>Tổng tiền</th>
@@ -1532,6 +1533,8 @@ export default function PurchaseRequestDetail() {
                 <tbody>
                   {pos.map((po: any) => (
                     <tr key={po.id}>
+                      {/*  ID để người kiểm thử gõ thẳng /purchase-orders/{id} ở tab mới (góp ý UIUX, duoc-CR-803). */}
+                      <td style={{ textAlign: 'right', color: 'var(--muted)' }}>{po.id}</td>
                       <td>
                         <Link to={`/purchase-orders/${po.id}`} style={{ color: 'var(--teal)', fontWeight: 500 }}>
                           {po.code || `#${po.id}`}

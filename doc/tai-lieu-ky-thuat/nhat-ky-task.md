@@ -155,6 +155,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 **Đã làm**
 - Rà lại thì hai màn danh sách của cả giao diện cũ lẫn giao diện mới đã mở tab mới được bằng chuột giữa và Ctrl kèm chuột trái; giao diện cũ cũng đã có sẵn cột ID (người dùng có thể đã tắt ở menu Cột).
 - Giao diện mới: thêm cột ID, bấm xếp được, ở đầu danh sách yêu cầu mua hàng và đơn mua hàng.
+- Thêm ID của đơn mua hàng vào hộp **Đơn mua hàng liên quan** trên yêu cầu mua hàng (giao diện cũ, cột đầu bảng) và vào thẻ đơn mua hàng ở khối **Chứng từ liên quan** (giao diện mới), theo góp ý thêm cùng ngày.
 - Giao diện cũ: các chỗ chuyển trang trong phiếu trước đây là chữ bấm nên chỉ mở trong tab đang xem; nay đổi thành liên kết thật để mở tab mới được: mã yêu cầu báo giá nguồn và mã đơn mua hàng liên quan trên yêu cầu mua hàng, nút Mở trang Đơn mua hàng, biểu tượng mở yêu cầu mua hàng trên đơn mua hàng.
 
 **Kiểm:** giao diện mới: bài kiểm danh sách yêu cầu mua hàng (thêm bài cho cột ID) và đơn mua hàng xanh, eslint 0 lỗi, typecheck chỉ còn lỗi ở một tệp chưa commit của người khác; giao diện cũ: typecheck không có lỗi nào ở hai tệp vừa sửa.
