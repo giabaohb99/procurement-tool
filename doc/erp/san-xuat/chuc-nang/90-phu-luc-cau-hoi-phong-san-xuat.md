@@ -8,11 +8,11 @@
 | Trạng thái | Đã chuyển sang thư mục `cau-hoi/` (30/11/2026) |
 | CR liên quan | — |
 
-Từ 30/11/2026 các câu hỏi được gom theo phần trong thư mục [`cau-hoi/`](cau-hoi/README.md) (hai tệp: Sản phẩm, Kho; chia ba vòng hỏi, câu đánh số theo mục). Tệp này giữ lại làm lối vào cho các liên kết cũ.
+Từ 30/11/2026 các câu hỏi được gom theo phần trong thư mục [`cau-hoi/`](cau-hoi/README.md) (hai tệp: Sản phẩm, Kho; mỗi tệp chia bảy phần của câu hỏi lớn, câu đánh số theo mục). Tệp này giữ lại làm lối vào cho các liên kết cũ.
 
 | Mục của bản 0.1 | Nay nằm ở |
 |---|---|
-| A. Câu hỏi chặn | mục 2, 6, 7 của [`cau-hoi/01-san-pham.md`](cau-hoi/01-san-pham.md) và vòng 2 của [`cau-hoi/02-kho.md`](cau-hoi/02-kho.md) (mục 7 đến 10) |
+| A. Câu hỏi chặn | mục 2, 6, 7 của [`cau-hoi/01-san-pham.md`](cau-hoi/01-san-pham.md) và của [`cau-hoi/02-kho.md`](cau-hoi/02-kho.md) |
 | B. Sản phẩm | [`cau-hoi/01-san-pham.md`](cau-hoi/01-san-pham.md) |
 | C. Kho | [`cau-hoi/02-kho.md`](cau-hoi/02-kho.md) |
 | D. Sổ Quản lý nhãn mác | mục 5 và mục 9 của [`cau-hoi/01-san-pham.md`](cau-hoi/01-san-pham.md) |
