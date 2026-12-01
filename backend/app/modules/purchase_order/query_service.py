@@ -7,7 +7,8 @@ from app.modules.payable.model import Payable
 from app.modules.supplier.model import Supplier
 
 from .model import PODelivery, POItem, PurchaseOrder
-from .base_service import ENTITY, FILTERABLE, PROG_COMPLETED, normalize_rate
+from .base_service import (ENTITY, FILTERABLE, PROG_CANCELLED, PROG_COMPLETED, PROG_NOT_ORDERED, PROG_PAUSED,
+                           normalize_rate)
 
 
 # bao-CR-321 — mặc định của ba điều khoản in trên Đơn đặt hàng (mục 2 và mục 5 của
@@ -317,6 +318,25 @@ def has_completed_item(db: Session, po_id: int) -> bool:
     """Đơn có dòng đã Hoàn thành chưa — có thì không được hủy đơn."""
     return db.query(POItem).filter(POItem.po_id == po_id,
                                    POItem.progress_status == PROG_COMPLETED).first() is not None
+
+
+#  bao-CR-804: dòng còn ở trạng thái này thì nhân viên thu mua (không có quyền duyệt ĐMH) vẫn hủy được đơn.
+#  Dòng Tạm ngưng chỉ tính khi bị tạm ngưng từ lúc chưa đặt hàng (ô trước tạm ngưng trống hoặc Chưa đặt hàng).
+_UNORDERED_PROGRESS = ("", PROG_NOT_ORDERED, PROG_CANCELLED)
+
+
+def is_line_unordered(item) -> bool:
+    """Dòng chưa đặt hàng (kể cả Hủy đơn, hoặc Tạm ngưng từ lúc chưa đặt) — bao-CR-804."""
+    status = item.progress_status or ""
+    if status == PROG_PAUSED:
+        return (item.status_before_pause or "") in ("", PROG_NOT_ORDERED)
+    return status in _UNORDERED_PROGRESS
+
+
+def ordered_items_of(db: Session, po_id: int) -> list:
+    """Các dòng đã qua mốc Chưa đặt hàng — có dòng nào thì nhân viên thu mua không hủy được đơn (bao-CR-804)."""
+    items = db.query(POItem).filter(POItem.po_id == po_id).order_by(POItem.id).all()
+    return [it for it in items if not is_line_unordered(it)]
 
 
 def items_unsorted_of(db: Session, po_id: int) -> list:

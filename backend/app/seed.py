@@ -371,7 +371,8 @@ STD_ROLES = {
         # quyền ghi thì mục menu mới hiện (mục này gác bằng `manage`, chỉ `read` là menu ẩn);
         # xóa để lại cho quản lý vì dòng đã dùng trong đơn thì xóa là mất nhãn chi phí cũ.
         "purchase_cost_type": (["read", "create", "write"], "all"),
-        "purchase_order": (["read", "create", "write", "delete", "print", "export"], "assigned"),   # chỉ đơn mình tạo/NSPT là mình; xóa được đơn NHÁP của mình
+        #  bao-CR-804: thêm "cancel" — chỉ hủy được đơn CHƯA ĐẶT HÀNG (chặn ở `purchase_order/controller.cancel_po`).
+        "purchase_order": (["read", "create", "write", "delete", "cancel", "print", "export"], "assigned"),   # chỉ đơn mình tạo/NSPT là mình; xóa được đơn NHÁP của mình
         "inventory": (["read"], "company"),
         "payable": (["read"], "company"),
         "payment_request": (["read", "create", "write", "print", "export"], "company"),   # bao-CR-525
@@ -411,7 +412,7 @@ STD_ROLES = {
         "ticket": (["read", "create", "write"], "own"),
         "survey": (["read", "create", "write"], "all"),
         "purchase_cost_type": (["read", "create", "write"], "all"),
-        "purchase_order": (["read", "create", "write", "delete", "print", "export"], "dept_proc"),
+        "purchase_order": (["read", "create", "write", "delete", "cancel", "print", "export"], "dept_proc"),   # bao-CR-804: hủy đơn chưa đặt hàng
         "inventory": (["read"], "company"),
         "payable": (["read"], "company"),
         "payment_request": (["read", "create", "write", "print", "export"], "company"),   # như pur_staff (bao-CR-525)

@@ -6,6 +6,7 @@ from app.core.auth import get_perm_profile, require, user_has_permission
 from app.core.base_controller import apply_sort_from_request, pagination
 from app.core.database import get_db
 from app.core.response import success
+from app.core.status_codes import PO_PROGRESS_STATUS
 from app.core.scoping import apply_scope
 from app.modules.notification.service import trigger_notification
 
@@ -473,6 +474,15 @@ def cancel_po(pid: int, data: RejectIn, db: Session = Depends(get_db),
     # Có sản phẩm nào đã Hoàn thành → KHÔNG cho hủy
     if service.has_completed_item(db, pid):
         raise HTTPException(400, "Đơn có sản phẩm đã Hoàn thành — không thể hủy")
+    # bao-CR-804: người có quyền Hủy mà KHÔNG có quyền Duyệt ĐMH (ba vai trò nhân viên thu mua) chỉ hủy được
+    # đơn chưa đặt hàng — mọi dòng còn Chưa đặt hàng, đã Hủy đơn, hoặc Tạm ngưng từ lúc chưa đặt.
+    if not user_has_permission(db, user, "purchase_order", "approve"):
+        ordered = service.ordered_items_of(db, pid)
+        if ordered:
+            names = ", ".join(f"{it.product_code} ({PO_PROGRESS_STATUS.label_of(it.progress_status or '')})" for it in ordered[:5])
+            more = f" và {len(ordered) - 5} dòng khác" if len(ordered) > 5 else ""
+            raise HTTPException(400, "Bạn chỉ hủy được đơn khi mọi dòng còn Chưa đặt hàng hoặc đã Hủy đơn. "
+                                     f"Dòng đã đặt hàng: {names}{more}. Nhờ quản lý thu mua hủy giúp.")
     return success(_out(db, service.set_status(db, pid, "cancelled", user.id, data.reason)), "Đã hủy đơn")
 
 

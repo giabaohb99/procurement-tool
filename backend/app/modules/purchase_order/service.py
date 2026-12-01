@@ -56,4 +56,4 @@ from .query_service import (DEFAULT_INSPECTION_DAYS, DEFAULT_RETURN_DAYS, DEFAUL
                             build_list_query, build_line_query, received_by_warehouse, pr_ids_by_code,
                             delivery_payables_of, invoice_names_by_code, latest_approved_actor, company_by_id,
                             supplier_by_code, warehouse_by_code, warehouses_by_codes, live_pr_by_code,
-                            has_completed_item, items_unsorted_of)
+                            has_completed_item, items_unsorted_of, ordered_items_of)

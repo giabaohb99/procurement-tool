@@ -114,6 +114,32 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-804 | Nhân viên thu mua được hủy đơn mua hàng chưa đặt hàng
+- status: dang-lam
+- date: 2026-12-01
+- list: Thu mua
+**Bối cảnh:** trên prod chỉ quản trị hệ thống, quản lý thu mua, admin thu mua, quản lý thu mua phòng có quyền Hủy đơn mua
+hàng. Chủ dự án chốt cho nhân viên thu mua tự hủy đơn mình phụ trách, bắt buộc lý do, nhưng chỉ khi đơn chưa đặt hàng.
+
+**Đã làm:**
+- Máy chủ: người có quyền Hủy mà không có quyền Duyệt đơn mua hàng chỉ hủy được khi mọi dòng còn **Chưa đặt hàng**, đã
+  **Hủy đơn**, hoặc **Tạm ngưng** từ lúc chưa đặt; có dòng đã đặt trở đi thì báo lỗi kèm mã hàng. Quản lý, admin thu mua
+  giữ luật cũ.
+- Bật quyền Hủy cho ba vai trò: Nhân viên thu mua, Nhân viên thu mua nhà máy, Nhân viên thu mua phòng (migration
+  `stfcancel804`, phạm vi giữ như cũ: chỉ đơn mình phụ trách hoặc của phòng).
+- Ẩn nút Hủy trên cả hai giao diện theo cùng luật.
+- Sửa câu về nút Hủy trong bài hướng dẫn Đơn mua hàng; cập nhật tài liệu chức năng và tài liệu API.
+
+**Kiểm:** 9 ca mới (ba ca hủy được, ba ca bị chặn, quản lý vẫn hủy đơn đã đặt, không quyền thì 403, migration chạy lại vô
+hại và lùi được) cùng 1705 bài kiểm backend liên quan xanh; giao diện mới kiểm kiểu sạch, 2066 bài xanh; giao diện cũ
+đúng 4 lỗi nền.
+
+**Còn lại:** lên dev, lên prod (cần duyệt).
+
+Mã nguồn: `purchase_order/controller.py` (`cancel_po`), `purchase_order/query_service.py` (`is_line_unordered`,
+`ordered_items_of`), migration `stfcancel804`, `seed.py`, `frontend-v2/.../purchase-order-detail-page.tsx`,
+`frontend/src/pages/PurchaseOrderDetail.tsx`, `backend/scripts/seed_help_nstm_huy_don_cr804.py`
+
 ## thu-mua-thay-doi-khi-co-kho-3011 | Thu mua: kế hoạch thay đổi theo từng quy trình khi nhận hàng chuyển về thủ kho và có đối chiếu ba bên
 - status: xong
 - date: 2026-11-30

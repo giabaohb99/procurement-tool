@@ -561,6 +561,17 @@ export function isDeliveryStage(status: string): boolean {
   return ['approved', 'partial', 'received'].includes(status)
 }
 
+/**
+ * bao-CR-804: dòng CHƯA ĐẶT HÀNG — Chưa đặt hàng, Hủy đơn, hoặc Tạm ngưng từ lúc chưa đặt.
+ * Người có quyền Hủy mà không có quyền Duyệt ĐMH (nhân viên thu mua) chỉ hủy được đơn khi
+ * mọi dòng đều như vậy. Backend chặn y hệt (`query_service.is_line_unordered`).
+ */
+export function isLineUnordered(item: PurchaseOrderItem): boolean {
+  const status = item.progress_status ?? ''
+  if (status === 'paused') return ['', 'not_ordered'].includes(item.status_before_pause ?? '')
+  return ['', 'not_ordered', 'cancelled'].includes(status)
+}
+
 /** Dòng đã chốt -> khóa hẳn dòng đó. */
 export function isLineLocked(item: PurchaseOrderItem): boolean {
   // B-06: cột lưu MÃ, xem PO_PROGRESS_STATUS trong shared/constants/statuses.ts

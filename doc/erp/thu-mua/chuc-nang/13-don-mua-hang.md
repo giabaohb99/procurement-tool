@@ -12,7 +12,7 @@ Bảng DB: `tab_purchase_order` (header), `tab_po_item` (dòng hàng), `tab_po_d
 
 - NSPT / Người tạo đơn (`purchase_order:create`, `purchase_order:write`): tạo đơn, nhập thông tin header và dòng hàng, gửi duyệt, nhân bản, ghi nhận lần giao.
 - TP/QL / Người duyệt (`purchase_order:approve`): duyệt đơn hoặc từ chối.
-- Người hủy (`purchase_order:cancel`): hủy đơn khi đã duyệt hoặc đang giao.
+- Người hủy (`purchase_order:cancel`): hủy đơn khi đã duyệt hoặc đang giao, bắt buộc nhập lý do; đơn có dòng *Hoàn thành* thì không hủy được. Từ bao-CR-804 (01/12/2026) ba vai trò nhân viên thu mua (Nhân viên thu mua, Nhân viên thu mua nhà máy, Nhân viên thu mua phòng) cũng có quyền này, nhưng người có quyền Hủy mà **không có quyền Duyệt** chỉ hủy được khi **mọi dòng** còn *Chưa đặt hàng*, đã *Hủy đơn*, hoặc *Tạm ngưng* từ lúc chưa đặt (`status_before_pause` trống hoặc `not_ordered`). Có dòng *Đã đặt hàng* trở đi thì máy chủ trả 400 kèm mã hàng của dòng đó, giao diện ẩn nút. Quản lý, admin thu mua (có quyền Duyệt) giữ luật cũ.
 - Người in (`purchase_order:print`): truy cập trang in A4.
 
 ## Vòng đời trạng thái

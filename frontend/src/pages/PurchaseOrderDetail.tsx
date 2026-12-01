@@ -57,6 +57,12 @@ const POPUP_TEXT = { minHeight: 40, fontSize: 14 }
 // tay chỉ còn Tạm ngưng / Hủy đơn / Tiếp tục. B-06: khóa là MÃ, nhãn ở `statusLabels.ts`.
 const PG_PAUSED = 'paused'
 const PG_CANCELLED = 'cancelled'
+// bao-CR-804: dòng chưa đặt hàng (Chưa đặt hàng, Hủy đơn, Tạm ngưng từ lúc chưa đặt). Không có quyền Duyệt
+// (nhân viên thu mua) thì chỉ hủy được đơn khi mọi dòng như vậy — backend chặn y hệt.
+const isLineUnordered = (it: any) =>
+  (it.progress_status || '') === PG_PAUSED
+    ? ['', 'not_ordered'].includes(it.status_before_pause || '')
+    : ['', 'not_ordered', PG_CANCELLED].includes(it.progress_status || '')
 const PG_COLOR: Record<string, string> = {
   not_ordered: '#94a3b8', ordered: '#2563eb', received: '#0891b2',
   doc_pending: '#db2777', doc_sent: '#7c3aed',
@@ -1197,7 +1203,7 @@ export default function PurchaseOrderDetail() {
             )}
           </div>
         )}
-        {!isNew && ['approved', 'partial', 'received'].includes(po.status) && can('purchase_order', 'cancel') && !items.some((it: any) => it.progress_status === 'completed') && (
+        {!isNew && ['approved', 'partial', 'received'].includes(po.status) && can('purchase_order', 'cancel') && !items.some((it: any) => it.progress_status === 'completed') && (can('purchase_order', 'approve') || items.every(isLineUnordered)) && (
           <button className="btn ghost" style={{ color: 'var(--red)', borderColor: 'var(--red)' }} onClick={async () => { const r = await askPrompt({ title: 'Hủy đơn', message: 'Lý do hủy đơn (bắt buộc — khóa đơn, không sửa lại được):', confirmText: 'Hủy đơn' }); if (r !== null) { if (!r.trim()) { toast.error('Vui lòng nhập lý do hủy'); return } action('cancel', { reason: r }) } }}><i className="ti ti-ban" />Hủy</button>
         )}
         {!isNew && canDelete && can('purchase_order', 'delete') && (

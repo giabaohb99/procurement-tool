@@ -148,6 +148,7 @@ import {
 import { summarizeShipping } from '../utils/purchase-order-shipping'
 import {
   isDeliveryStage,
+  isLineUnordered,
   isImportOrder,
   isLineLocked,
   isPurchaseOrderApproved,
@@ -824,7 +825,9 @@ export function PurchaseOrderDetailPage() {
     !isNew &&
       isDeliveryStage(data.status) &&
       canOrder('cancel') &&
-      !data.items.some((item) => item.progress_status === 'completed') && {
+      !data.items.some((item) => item.progress_status === 'completed') &&
+      /* bao-CR-804: không có quyền Duyệt (nhân viên thu mua) thì chỉ hủy đơn chưa đặt hàng. */
+      (can('purchase_order', 'approve') || data.items.every(isLineUnordered)) && {
         key: 'cancel',
         group: 'utility',
         node: (
