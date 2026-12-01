@@ -115,7 +115,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 ---
 
 ## bao-CR-804 | Nhân viên thu mua được hủy đơn mua hàng chưa đặt hàng
-- status: dang-lam
+- status: xong
 - date: 2026-12-01
 - list: Thu mua
 **Bối cảnh:** trên prod chỉ quản trị hệ thống, quản lý thu mua, admin thu mua, quản lý thu mua phòng có quyền Hủy đơn mua
@@ -135,6 +135,8 @@ hại và lùi được) cùng 1705 bài kiểm backend liên quan xanh; giao di
 đúng 4 lỗi nền.
 
 **Kết quả:** đã lên dev ngày 01/12/2026: migration `stfcancel804` bật quyền Hủy cho `pur_staff`, `pur_dept_staff` (vai trò nhà máy chỉ có trên prod); bài hướng dẫn Đơn mua hàng đã đổi câu; deverp, devthumua trả 200.
+Thử trên dev bằng tài khoản nhân viên thu mua thật (giao dịch lùi lại): đơn có dòng Đã đặt hàng bị chặn đúng câu báo, đơn chưa đặt hủy được, thiếu lý do bị chặn, quản lý vẫn hủy được đơn đã đặt.
+Đã lên prod 2.30.0 ngày 01/12/2026 (main df9e25b1): migration `stfcancel804` bật quyền Hủy cho cả ba vai trò; bài hướng dẫn #10 đã đổi câu; health 200, không lỗi trong log.
 
 **Còn lại:** lên prod (cần duyệt); bấm thử bằng tài khoản nhân viên thu mua trên dev.
 
