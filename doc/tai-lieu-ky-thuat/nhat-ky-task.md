@@ -134,11 +134,15 @@ hàng. Chủ dự án chốt cho nhân viên thu mua tự hủy đơn mình ph�
 hại và lùi được) cùng 1705 bài kiểm backend liên quan xanh; giao diện mới kiểm kiểu sạch, 2066 bài xanh; giao diện cũ
 đúng 4 lỗi nền.
 
-**Còn lại:** lên dev, lên prod (cần duyệt).
+**Kết quả:** đã lên dev ngày 01/12/2026: migration `stfcancel804` bật quyền Hủy cho `pur_staff`, `pur_dept_staff` (vai trò nhà máy chỉ có trên prod); bài hướng dẫn Đơn mua hàng đã đổi câu; deverp, devthumua trả 200.
+
+**Còn lại:** lên prod (cần duyệt); bấm thử bằng tài khoản nhân viên thu mua trên dev.
 
 Mã nguồn: `purchase_order/controller.py` (`cancel_po`), `purchase_order/query_service.py` (`is_line_unordered`,
 `ordered_items_of`), migration `stfcancel804`, `seed.py`, `frontend-v2/.../purchase-order-detail-page.tsx`,
 `frontend/src/pages/PurchaseOrderDetail.tsx`, `backend/scripts/seed_help_nstm_huy_don_cr804.py`
+Commit: a2fef2ff
+Deploy: dev 01/12/2026, commit a2fef2ff (migration stfcancel804)
 
 ## thu-mua-thay-doi-khi-co-kho-3011 | Thu mua: kế hoạch thay đổi theo từng quy trình khi nhận hàng chuyển về thủ kho và có đối chiếu ba bên
 - status: xong
