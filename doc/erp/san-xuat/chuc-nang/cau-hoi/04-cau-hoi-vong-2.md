@@ -10,7 +10,7 @@
 
 Cảm ơn anh chị đã trả lời 200/201 câu ở vòng 1. Team DX đã ghi nhận hết (bản tổng hợp:
 [`../../nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md`](../../nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md)).
-Vòng này chỉ còn **18 câu**, là những chỗ hai câu trả lời đang khác nhau hoặc team DX chưa hiểu chắc. Mỗi câu một ý; anh chị chọn
+Vòng này chỉ còn **19 câu**, là những chỗ hai câu trả lời đang khác nhau hoặc team DX chưa hiểu chắc. Mỗi câu một ý; anh chị chọn
 một phương án, hoặc ghi cách khác. Không cần gửi số liệu.
 
 ## 1. Mã hàng
@@ -105,6 +105,13 @@ Câu này khác phiếu gửi nơi gia công (không ghi giá).
 Vòng 1 anh chị liệt kê 16 cột. Team DX đề xuất bắt buộc: nhà cung cấp, ngày nhập, phân loại nhập, kho, thương hiệu, mã vật tư, số
 lượng, đơn vị tính. Các cột còn lại không bắt buộc.
 - Đồng ý / Thêm bớt cột: ………………………………
+
+**3.10 Số tồn đầu kỳ khi bắt đầu dùng phần mềm lấy ở mốc nào?**
+Vòng 1 anh chị đã chốt: tồn kho, định mức, dữ liệu đầu vào phải đưa vào phần mềm, anh chị cấp tệp, team DX nạp. Còn thiếu mốc lấy
+số tồn đầu kỳ.
+- a) Ngày đầu tháng bắt đầu dùng phần mềm, lấy số sau kỳ đối chiếu với nơi gia công của tháng trước
+- b) Một ngày cụ thể, anh chị ghi giúp: ………………………………
+- c) Cách khác: ………………………………
 
 ## 4. Báo cáo
 

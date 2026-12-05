@@ -22004,9 +22004,10 @@ Deploy: prod 17/11/2026 bản 2.24.0 (main a4f25399, dump prod_truoc_release_202
 
 **Đã làm**
 - Đọc đủ 201 câu trả lời từ bảng xuất ngày 05/12/2026, gom thành văn bản số 22: nguyên tắc làm việc phòng đã chốt, quy mô thật (47 đến 100 đơn mỗi tháng, khoảng 1.400 mã hàng hóa và 3.000 mã vật tư bao bì đang dùng, khoảng 15 nơi gia công, 13 người dùng), điều đã chốt của Sản phẩm và của Kho, 12 chỗ mâu thuẫn kèm hướng đề xuất, việc team DX tự đọc trên Drive, nhận xét về cách hỏi và bảng ảnh hưởng tới thiết kế.
-- Soạn 18 câu hỏi vòng 2, mỗi câu một ý, có phương án để chọn: mã tạo ở phần mềm hay Misa trước, ai duyệt mã mới, mã hậu tố, quy đổi đơn vị tính, giá vốn một mức, phí vận chuyển, hàng lỗi, trạng thái xuất theo đơn, nhập tạm chưa có hóa đơn, cách tính giá trị tồn, tồn có thể sản xuất, giá hóa đơn nội bộ, giá trị tồn thành phẩm, nhịp khóa sổ, cột bắt buộc khi nhập vật tư, chọn 3 báo cáo làm trước.
+- Soạn 19 câu hỏi vòng 2, mỗi câu một ý, có phương án để chọn: mã tạo ở phần mềm hay Misa trước, ai duyệt mã mới, mã hậu tố, quy đổi đơn vị tính, giá vốn một mức, phí vận chuyển, hàng lỗi, trạng thái xuất theo đơn, nhập tạm chưa có hóa đơn, cách tính giá trị tồn, tồn có thể sản xuất, giá hóa đơn nội bộ, giá trị tồn thành phẩm, nhịp khóa sổ, cột bắt buộc khi nhập vật tư, mốc lấy số tồn đầu kỳ, chọn 3 báo cáo làm trước.
+- Dựng bản đồ gọn của sản phẩm (văn bản số 23): tám khối dữ liệu (danh mục mã, công thức, định mức, nơi gia công, giá, tồn kho, chất lượng, nhãn mác), 15 quy trình tạo hoặc dùng các khối đó, và đối chiếu ERP hiện đã có tới đâu ở từng khối.
 - Tài liệu Sản phẩm và Kho lên bản 0.3, thêm mục kết quả vòng 1 ghi rõ những điểm đè lên thân tài liệu; mục lục phân hệ và mục lục thư mục câu hỏi thêm hai tệp mới.
 
 **Còn lại:** chủ dự án đọc và xác nhận câu hỏi vòng 2 trước khi gửi; tài liệu phòng gửi ngày 04/12 (dòng ví dụ, mẫu in, biên bản, danh sách kho, quy trình mới nhất) chưa đọc.
 
-Tham chiếu: doc/erp/san-xuat/nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md, doc/erp/san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md
+Tham chiếu: doc/erp/san-xuat/nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md, doc/erp/san-xuat/nghien-cuu/23-ban-do-san-pham-du-lieu-va-quy-trinh.md, doc/erp/san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md
