@@ -91,8 +91,21 @@ Luật theo loại:
 | Giữ tồn kho, có giá | Được | **Không** | Được |
 | Mang giá trị thuộc tính | Tự do trong phạm vi | Thuộc tính tầng 1 | Thuộc tính tầng 2 của cha |
 
-Chuyển loại: sản phẩm đơn chưa phát sinh chứng từ được đổi thành *có biến thể*; đã có chứng từ hoặc tồn thì không đổi,
-muốn gom thì tạo sản phẩm cha mới rồi gán mã cũ làm biến thể (đổi loại 1 sang 3, giữ nguyên mã, tồn, lịch sử).
+### 4.2a Đổi loại về sau
+
+Một nút *Tách thành sản phẩm có biến thể* chạy trọn trong một giao dịch:
+
+| Trường hợp | Làm gì | Mã, tồn, lịch sử |
+|---|---|---|
+| Sản phẩm đơn **chưa** có chứng từ, chưa có tồn | Đổi thẳng loại 1 sang 2, rồi thêm biến thể | Không có gì phải giữ |
+| Sản phẩm đơn **đã** có chứng từ hoặc tồn (thường gặp) | Tạo dòng mới loại 2 làm cha; mã cũ đổi loại 1 sang 3, `parent_id` trỏ cha, thành biến thể đầu tiên; thêm biến thể khác | Mã cũ giữ nguyên, tồn và lịch sử không đụng |
+| Gom nhiều sản phẩm đơn đã có (chai 300 ml, chai 500 ml) | Tạo một cha, gán cả hai mã làm biến thể | Như trên |
+| Ngược lại, biến thể tách ra đứng riêng | Bỏ `parent_id`, loại 3 sang 1 | Như trên |
+
+Thuộc tính đi theo khi tách: bộ thuộc tính (`tab_product_attribute_set`) chuyển từ mã cũ lên cha; thuộc tính chọn làm
+tầng sản phẩm thì **chép giá trị lên cha** rồi bỏ ở mã cũ; thuộc tính tầng biến thể ở lại mã cũ; người làm phải điền đủ
+trục cho mã cũ trước khi lưu (L5). Biến thể tách ra đứng riêng thì chép các giá trị thừa hưởng từ cha xuống mã đó.
+Mọi bước ghi vào `tab_attribute_value_log`.
 
 ### 4.3 `tab_attribute_group`: nhóm thuộc tính
 
