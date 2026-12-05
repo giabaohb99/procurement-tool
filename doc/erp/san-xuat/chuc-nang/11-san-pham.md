@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.2 |
-| Ngày | 26/11/2026 |
+| Bản | 0.3 |
+| Ngày | 05/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | — |
@@ -913,7 +913,21 @@ Tên bảng dưới đây là **đề xuất** để dễ hình dung, trừ nh�
 
 ## 11. Câu hỏi cần phòng Sản xuất chốt
 
-Danh sách câu hỏi của phần Sản phẩm đã gom về [`90-phu-luc-cau-hoi-phong-san-xuat.md`](90-phu-luc-cau-hoi-phong-san-xuat.md) mục B.
+Vòng 1 (gửi 30/11/2026) phòng Sản xuất đã trả lời 200/201 câu; tổng hợp, mâu thuẫn và ảnh hưởng tới thiết kế ở
+[`nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md`](../nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md). Câu còn hỏi lại ở [`cau-hoi/04-cau-hoi-vong-2.md`](cau-hoi/04-cau-hoi-vong-2.md).
+
+**Kết quả vòng 1 đè lên thân tài liệu này** ở các điểm sau (thân sửa dần khi làm từng tính năng):
+
+- §3.1, §4.1: tên nội bộ không gồm tên pháp lý; thêm ô mã và tên thuế tương ứng; mã có hậu tố là mã riêng có mã gốc.
+- §4.3: nhiều phiên bản định mức dùng song song, chọn theo lô; định mức khác nhau theo nơi gia công. Đổi gì trong định mức thì
+  lập định mức mới, đổi gì trong tên hàng hóa thì khai mã mới.
+- §4.4: đối chiếu mã với nơi gia công là nhiều - nhiều, có quy đổi đơn vị tính.
+- §4.6: chỉ QLSX sửa mã đã tạo, người khai gửi yêu cầu; sửa chỉ để chữa sai sót. Ai duyệt mã HH mới còn hỏi lại (vòng 2 câu 1.3).
+- §2.2: bảng quy đổi dòng công thức không còn bảo mật; Kinh doanh xem theo người được thương hiệu chỉ định.
+- §12.3, §12.5: sheet *Bang chi tiet dinh muc* và báo cáo tình trạng nhãn không dùng nữa.
+- Mã tạo ở phần mềm hay Misa trước, giá vốn một mức hay hai: còn hỏi lại (vòng 2 câu 1.1, 2.1).
+
+Danh sách câu hỏi cũ (bản 0.1) giữ ở [`90-phu-luc-cau-hoi-phong-san-xuat.md`](90-phu-luc-cau-hoi-phong-san-xuat.md) mục B.
 
 ## 12. Phase, cách dùng, sheet thay thế, báo cáo
 

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.2 |
-| Ngày | 26/11/2026 |
+| Bản | 0.3 |
+| Ngày | 05/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | — |
@@ -1039,7 +1039,22 @@ Ngày, mã sự cố, mã hàng, NCC GC, kho xuất, kho nhập, số lượng, 
 
 ## 9. Câu hỏi cần phòng Sản xuất chốt
 
-Danh sách câu hỏi của phần Kho đã gom về [`90-phu-luc-cau-hoi-phong-san-xuat.md`](90-phu-luc-cau-hoi-phong-san-xuat.md) mục C.
+Vòng 1 (gửi 30/11/2026) phòng Sản xuất đã trả lời đủ phần Kho; tổng hợp, mâu thuẫn và ảnh hưởng tới thiết kế ở
+[`nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md`](../nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md). Câu còn hỏi lại ở [`cau-hoi/04-cau-hoi-vong-2.md`](cau-hoi/04-cau-hoi-vong-2.md).
+
+**Kết quả vòng 1 đè lên thân tài liệu này** ở các điểm sau (thân sửa dần khi làm từng tính năng):
+
+- §2.1: không có kho tổng; KHO SX_VTBB là kho vật tư bao bì tách khỏi NL / BTP; gộp kho trùng Agri Future.
+- §2.2: khóa tồn gồm kho, công ty sở hữu hóa đơn, thương hiệu, mã (NL / BTP thêm lô).
+- §2.3, SX-KHO-26: hàng lỗi là tình trạng trong cùng kho (còn hỏi lại vòng 2 câu 3.1).
+- SX-KHO-34: tồn Sản xuất và Kinh doanh gộp một sổ chung. SX-KHO-35: phần mềm giữ cả tồn nội bộ và tồn thuế.
+- SX-KHO-19: chặn hẳn giao dịch làm tồn âm, không chỉ cảnh báo. Vật tư trừ theo số thành phẩm thực nhận.
+- §3.9: đối chiếu 1 lần mỗi tháng; khóa sổ sau khi đối chiếu khớp, QLSX mở lại, lưu lịch sử. Vật tư dư để lại nơi gia công.
+- SX-KHO-33: giá nhập đã gồm VAT, chưa gồm vận chuyển; giá tồn theo kho + thương hiệu + mã, NL / BTP thêm giá theo lô; phiếu xuất
+  và chuyển không in giá; phí lưu kho không vào giá trị tồn; không ghi giảm giá trị hàng lỗi, tồn lâu.
+- Vật tư bao bì không theo lô. Mức tồn tối thiểu do Kinh doanh đưa ra.
+
+Danh sách câu hỏi cũ (bản 0.1) giữ ở [`90-phu-luc-cau-hoi-phong-san-xuat.md`](90-phu-luc-cau-hoi-phong-san-xuat.md) mục C.
 
 ## 10. Phase, cách dùng, sheet thay thế, báo cáo
 

@@ -21994,3 +21994,19 @@ Mã nguồn: `frontend-v2/src/shared/conditional-filter/ui/value-input.tsx`, `fr
 Kiểm: `frontend-v2/src/shared/conditional-filter/ui/value-input.test.tsx`, `frontend-v2/src/modules/procurement/pages/purchase-request-list-page.test.tsx`.
 Deploy: dev 17/11/2026 (erp-v2 e9216729: dựng api + giao diện ERP, seed bài HDSD #741, nạp lại chỉ mục trợ lý).
 Deploy: prod 17/11/2026 bản 2.24.0 (main a4f25399, dump prod_truoc_release_20261117_1707.sql.gz).
+
+## nc-22-ket-qua-phong-van-vong-1-sx | Tổng hợp kết quả phỏng vấn vòng 1 phòng Sản xuất phần Sản phẩm và Kho, soạn câu hỏi vòng 2
+- status: xong
+- date: 2026-12-05
+- tag: Nghiên cứu, Sản xuất
+
+**Bối cảnh:** phòng Sản xuất trả lời bộ câu hỏi bản 2.0 trên trang hỏi đáp (200/201 câu có trả lời, 158 câu xác nhận hoàn tất). Được giao tổng hợp phần Sản phẩm và Kho sau vòng 1, bổ sung tài liệu và xem còn cần hỏi thêm gì.
+
+**Đã làm**
+- Đọc đủ 201 câu trả lời từ bảng xuất ngày 05/12/2026, gom thành văn bản số 22: nguyên tắc làm việc phòng đã chốt, quy mô thật (47 đến 100 đơn mỗi tháng, khoảng 1.400 mã hàng hóa và 3.000 mã vật tư bao bì đang dùng, khoảng 15 nơi gia công, 13 người dùng), điều đã chốt của Sản phẩm và của Kho, 12 chỗ mâu thuẫn kèm hướng đề xuất, việc team DX tự đọc trên Drive, nhận xét về cách hỏi và bảng ảnh hưởng tới thiết kế.
+- Soạn 18 câu hỏi vòng 2, mỗi câu một ý, có phương án để chọn: mã tạo ở phần mềm hay Misa trước, ai duyệt mã mới, mã hậu tố, quy đổi đơn vị tính, giá vốn một mức, phí vận chuyển, hàng lỗi, trạng thái xuất theo đơn, nhập tạm chưa có hóa đơn, cách tính giá trị tồn, tồn có thể sản xuất, giá hóa đơn nội bộ, giá trị tồn thành phẩm, nhịp khóa sổ, cột bắt buộc khi nhập vật tư, chọn 3 báo cáo làm trước.
+- Tài liệu Sản phẩm và Kho lên bản 0.3, thêm mục kết quả vòng 1 ghi rõ những điểm đè lên thân tài liệu; mục lục phân hệ và mục lục thư mục câu hỏi thêm hai tệp mới.
+
+**Còn lại:** chủ dự án đọc và xác nhận câu hỏi vòng 2 trước khi gửi; tài liệu phòng gửi ngày 04/12 (dòng ví dụ, mẫu in, biên bản, danh sách kho, quy trình mới nhất) chưa đọc.
+
+Tham chiếu: doc/erp/san-xuat/nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md, doc/erp/san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md
