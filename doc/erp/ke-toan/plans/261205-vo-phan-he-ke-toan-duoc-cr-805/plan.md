@@ -6,7 +6,7 @@
 | Ngày | 05/12/2026 |
 | Người phụ trách | Anh Được (agent lập) |
 | Trạng thái | Nháp |
-| Trạng thái kế hoạch | đang làm (đợt này chỉ P1) |
+| Trạng thái kế hoạch | đang làm (P1 xong 05/12/2026) |
 | CR liên quan | duoc-CR-805-vo-phan-he-ke-toan |
 
 ## Bối cảnh
@@ -30,7 +30,7 @@ với ERP.
 
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
-| [P1](phase-01-vo-phan-he-ke-toan.md) | Thẻ Kế toán + cụm menu Phân quyền kết nối + 4 khóa quyền, các màn để trống | **Đợt này** |
+| [P1](phase-01-vo-phan-he-ke-toan.md) | Thẻ Kế toán + cụm menu Phân quyền kết nối + 4 khóa quyền, các màn để trống | **Xong** 05/12/2026 |
 | [P2](phase-02-csdl-vpn.md) | 6 bảng VPN + bộ mã trạng thái + phạm vi dữ liệu | Chưa làm |
 | [P3](phase-03-api-vpn.md) | API máy chủ, quyền kết nối, thiết bị, phiên; luật cấp quyền; thu hồi khi nghỉ việc | Chưa làm |
 | [P4](phase-04-giao-dien-vpn.md) | Màn ma trận quyền, máy chủ, thiết bị, phiên, Tổng quan | Chưa làm |

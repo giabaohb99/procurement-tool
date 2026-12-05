@@ -176,6 +176,12 @@ BB3_PUBLIC_CO_LY_DO = {
                           "`tab_po_cost_type` không có cột pháp nhân hay phòng ban, mã là "
                           "duy nhất toàn hệ vì cột `tab_po_cost.cost_type` của MỌI đơn trỏ "
                           "vào; ai SỬA gác bằng purchase_cost_type.write",
+    #  duoc-CR-805: bốn khóa VPN của phân hệ Kế toán — PUBLIC TẠM ở đợt vỏ, P2 đổi sang cột thật và gỡ bốn dòng này.
+    "vpn_access": "đợt vỏ duoc-CR-805: chưa có bảng nào, khóa chỉ gác mục menu; P2 lọc theo pháp nhân + phòng ban "
+                  "của nhân viên được cấp quyền",
+    "vpn_server": "đợt vỏ duoc-CR-805: chưa có bảng; P2 lọc theo phạm vi pháp nhân / phòng ban khai trên máy chủ",
+    "vpn_device": "đợt vỏ duoc-CR-805: chưa có bảng; P2 lọc theo pháp nhân + phòng ban của chủ thiết bị",
+    "vpn_session": "đợt vỏ duoc-CR-805: chưa có bảng; P2 lọc theo pháp nhân + phòng ban của người nối",
 }
 
 

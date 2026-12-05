@@ -4,7 +4,7 @@
 |---|---|
 | Bản | 1.0 |
 | Ngày | 05/12/2026 |
-| Trạng thái | Chưa làm, **đợt này** |
+| Trạng thái | **Xong** 05/12/2026 |
 | Ưu tiên | Cao |
 | Kế hoạch | [plan.md](plan.md) |
 
@@ -85,11 +85,11 @@ KIEM_TAI_LIEU_ROOT=$PWD python backend/scripts/kiem_tai_lieu.py
 
 ## Xong khi
 
-- [ ] Admin thấy thẻ Kế toán, vào được cả 5 trang.
-- [ ] Người không có khóa VPN nào thì không thấy thẻ (hoặc thấy nhưng thanh bên trống, theo luật ẩn sẵn có).
-- [ ] Màn Phân quyền tài khoản có nhóm "Kế toán" với 4 khóa, tick được.
-- [ ] Quản lý thu mua KHÔNG tự có 4 khóa mới.
-- [ ] Mọi cổng kiểm xanh.
+- [x] Admin thấy thẻ Kế toán, vào được cả 5 trang.
+- [x] Người không có khóa VPN nào thì không thấy thẻ (hoặc thấy nhưng thanh bên trống, theo luật ẩn sẵn có).
+- [x] Màn Phân quyền tài khoản có nhóm "Kế toán" với 4 khóa, tick được.
+- [x] Quản lý thu mua KHÔNG tự có 4 khóa mới.
+- [x] Mọi cổng kiểm xanh (trừ 4 bài bot biên bản họp đỏ sẵn, một lỗi tsc ở tệp chưa vào git của người khác).
 
 ## Rủi ro
 

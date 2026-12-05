@@ -170,6 +170,18 @@ export const appRoutes = {
     paymentRequestPrint: (id: number | string) => `/print/payment-request/${id}`,
   },
   /**
+   * Kế toán (duoc-CR-805). Cụm Phân quyền kết nối = quyền VPN vào máy chủ kế toán,
+   * dời từ dego-ketoan; đợt vỏ chỉ có trang trống.
+   */
+  accounting: {
+    root: '/accounting',
+    /** Ma trận nhân viên x máy chủ: ai được nối VPN tới máy chủ nào. */
+    vpnAccess: '/accounting/vpn-access',
+    vpnServers: '/accounting/vpn-servers',
+    vpnDevices: '/accounting/vpn-devices',
+    vpnSessions: '/accounting/vpn-sessions',
+  },
+  /**
    * Phân hệ HỖ TRỢ — phiếu hỗ trợ (ticket). Danh sách đứng ở gốc `/support`;
    * chi tiết là `/support/tickets/:id` để link thông báo kiểu cũ `/tickets/12`
    * dịch được sang (xem `notification-link.ts`).

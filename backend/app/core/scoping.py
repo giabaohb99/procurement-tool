@@ -371,6 +371,16 @@ SCOPE_FIELDS = {
     "ai_skill":         {"company": "company_id", "dept_id": "owner_department_id", "owner": "created_by"},
     #  ai-CR-212: phát / thu hồi khóa AI hộ — lọc trên HỒ SƠ NHÂN SỰ của chủ khóa (như `employee`).
     "ai_mcp_key_admin": {"company": "company_id", "dept_id": "department_id", "self": "id"},
+
+    # --- Kế toán › Phân quyền kết nối (duoc-CR-805) ---
+    #  PUBLIC ở ĐÂY là TẠM THỜI: đợt vỏ (P1) chưa có bảng nào, khóa chỉ dùng để gác mục menu, chưa có đường API nào đọc
+    #  dữ liệu qua `apply_scope`. P2 (doc/erp/ke-toan/plans/261205-vo-phan-he-ke-toan-duoc-cr-805/phase-02-csdl-vpn.md)
+    #  đổi sang cột thật: quyền / thiết bị / phiên lọc theo pháp nhân + phòng ban của NHÂN VIÊN, máy chủ lọc theo phạm vi
+    #  khai trên máy chủ. Khi đổi thì gỡ bốn dòng miễn trừ BB-3 tương ứng ở `test_pham_vi_luat_bat_bien.py`.
+    "vpn_access":       PUBLIC,
+    "vpn_server":       PUBLIC,
+    "vpn_device":       PUBLIC,
+    "vpn_session":      PUBLIC,
 }
 
 #  duoc-CR-757 (N1): entity mà ô "Phòng ban được xem" phải AND thêm công ty HIỆN TẠI của người xem, vì id phòng có thể dùng

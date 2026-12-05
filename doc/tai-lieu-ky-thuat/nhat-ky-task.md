@@ -114,6 +114,40 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805 | Kế toán: dựng vỏ phân hệ và cụm menu Phân quyền kết nối, bước đầu dời dego-ketoan vào ERP
+- status: xong
+- date: 2026-12-05
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** hệ dego-ketoan đang chạy riêng để cấp quyền VPN cho nhân viên nối vào máy chủ phần mềm kế toán, và tự giữ
+một bản nhân sự, công ty, phòng ban, vai trò trùng với ERP. Đã chốt dời hệ này vào ERP thành phân hệ **Kế toán**, dùng
+lại nhân sự của ERP, giữ nguyên app máy bàn của nhân viên, phần đồng bộ dữ liệu làm sau. Đợt này chỉ dựng vỏ.
+
+**Đã làm**
+- Đọc hệ dego-ketoan (bảng dữ liệu, luật cấp quyền, cách gọi NetBird, giao kèo của app máy bàn) và viết kế hoạch năm
+  phase: vỏ phân hệ, bảng dữ liệu VPN, API và luật cấp quyền, màn hình, đồng bộ với dego-ketoan.
+- Thêm thẻ **Kế toán** trên màn chọn phân hệ, đứng ngay sau Tài chính. Thanh bên có *Tổng quan* và cụm **Phân quyền kết
+  nối** gồm *Quyền kết nối*, *Máy chủ kế toán*, *Thiết bị*, *Phiên kết nối*; bốn mục đang mở ra trang báo màn đang dựng và
+  chỉ đường sang trang quản trị VPN cũ.
+- Thêm bốn khóa quyền mới cho bốn mục trên, có nhóm **Kế toán** riêng ở màn Phân quyền tài khoản. Bốn khóa được loại khỏi
+  danh sách Quản lý thu mua tự nhận, nên phải tick tay cho người cần.
+- Tạo đủ bốn tài liệu bắt buộc của phân hệ ở trạng thái nháp.
+
+**Kiểm:** 745 bài kiểm phân quyền backend xanh (bộ khai đủ phạm vi, luật bất biến, đồng bộ khóa giữa hai đầu, ma trận cấp
+bậc); 4 bài đỏ có sẵn ở bài kiểm bot (biên bản họp) đã thử lại trên mã trước khi sửa, vẫn đỏ, không liên quan. Giao diện mới
+kiểm kiểu sạch (chỉ còn một lỗi ở tệp chưa đưa vào git của người khác), lint 0 lỗi, 541 bài kiểm giao diện của các thư mục
+liên quan xanh. Đã mở thử trên máy local bằng tài khoản quản trị: thẻ, menu và năm trang hiện đúng.
+
+**Kết quả:** đã đẩy lên nhánh erp-v2, chưa lên prod.
+
+**Còn lại:** P2 đến P4 (bảng dữ liệu, API, màn thật); P5 đồng bộ chờ chốt chiều đồng bộ và bên nào gọi NetBird. Khi lên
+prod phải tick tay bốn khóa mới cho quản trị và kế toán trưởng.
+
+Mã nguồn: `backend/app/core/permissions.py`, `backend/app/core/scoping.py`, `backend/app/seed.py`,
+`frontend-v2/src/modules/accounting/`, `module-registry.ts`, `app-routes.ts`, `permission-types.ts`, `permission-groups.ts`,
+`notification-link.ts`
+Tham chiếu: `doc/erp/ke-toan/plans/261205-vo-phan-he-ke-toan-duoc-cr-805/plan.md`
+
 ## bao-CR-804 | Nhân viên thu mua được hủy đơn mua hàng chưa đặt hàng
 - status: xong
 - date: 2026-12-01

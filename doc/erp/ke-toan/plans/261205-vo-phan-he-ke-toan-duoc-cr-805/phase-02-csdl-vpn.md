@@ -98,6 +98,10 @@ Việc này cần thêm `ENTITY_MODEL_PATHS` cho 4 khóa, và bài kiểm `test_
 
 ## Xong khi
 
+- [ ] **Trước khi có bảng nào:** gỡ 4 dòng `PUBLIC` của `vpn_*` ở `scoping.py` sang cột thật, gỡ 4 dòng miễn trừ BB-3 ở
+  `test_pham_vi_luat_bat_bien.py`, khai `entity_models.py` + `test/backend/scope_factory.py`. Còn `PUBLIC` mà có bảng là
+  ai có `vpn_access.read` cũng thấy ma trận quyền của mọi pháp nhân (rà mã duoc-CR-805).
+- [ ] Khai query key của phân hệ ở `frontend-v2/src/shared/constants/query-keys.ts` khi có hook gọi API đầu tiên.
 - [ ] `alembic upgrade head` chạy sạch, `alembic heads` chỉ một đầu.
 - [ ] Bài kiểm phạm vi: người phạm vi `dept` chỉ thấy quyền của nhân viên phòng mình.
 - [ ] `gen_status_ts --check` sạch.

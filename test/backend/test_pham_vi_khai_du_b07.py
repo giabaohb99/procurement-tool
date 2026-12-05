@@ -210,9 +210,11 @@ def test_du_55_entity():
     đang có chuyển sang khóa mới bằng migration `permsplit792`; vẫn KHÔNG nằm trong `_SYS_ENTITIES`.
     87 → 88 ngày 27/11/2026 (bao-CR-800, chủ dự án yêu cầu): giá nguyên liệu cấp quyền riêng (`packaging_material_price`) —
     company đo trên sổ giá như các khóa có giá của cụm; migration `matprice800` chép Xem / Xuất từ `packaging_price_list`.
+    88 → 92 ngày 05/12/2026 (duoc-CR-805): phân hệ Kế toán, cụm Phân quyền kết nối — `vpn_access` · `vpn_server` ·
+    `vpn_device` · `vpn_session`. PUBLIC tạm ở đợt vỏ (chưa có bảng), đổi sang cột thật ở P2; nằm trong `_SYS_ENTITIES`.
     """
-    assert len(ENTITIES) == 88
-    assert len(SCOPE_FIELDS) == 88
+    assert len(ENTITIES) == 92
+    assert len(SCOPE_FIELDS) == 92
 
 
 # ── 2. Không dựng nổi điều kiện thì chặn ────────────────────────────────────────

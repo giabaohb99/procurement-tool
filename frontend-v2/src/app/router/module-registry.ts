@@ -1,3 +1,4 @@
+import { accountingModule } from '@/modules/accounting/routes'
 import { aiModule } from '@/modules/ai/routes'
 import { appearanceModule } from '@/modules/appearance/routes'
 import { approvalModule } from '@/modules/approval/routes'
@@ -38,6 +39,7 @@ export const allModules: ErpModule[] = [
   customerModule,
   inventoryModule,
   financeModule,
+  accountingModule,
   workModule,
   documentModule,
   //  HỒ SƠ tạm ẩn — không đăng ký thì không có thẻ, không có mục thanh bên, và
