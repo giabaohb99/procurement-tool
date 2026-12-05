@@ -22011,3 +22011,18 @@ Deploy: prod 17/11/2026 bản 2.24.0 (main a4f25399, dump prod_truoc_release_202
 **Còn lại:** chủ dự án đọc và xác nhận câu hỏi vòng 2 trước khi gửi; tài liệu phòng gửi ngày 04/12 (dòng ví dụ, mẫu in, biên bản, danh sách kho, quy trình mới nhất) chưa đọc.
 
 Tham chiếu: doc/erp/san-xuat/nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md, doc/erp/san-xuat/nghien-cuu/23-ban-do-san-pham-du-lieu-va-quy-trinh.md, doc/erp/san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md
+
+## nc-23-thiet-ke-luu-san-pham-bien-the | Phác thảo cấu trúc bảng lưu sản phẩm có biến thể, thuộc tính, nhóm thuộc tính và mẫu
+- status: đang làm
+- date: 2026-12-05
+- tag: Nghiên cứu, Mặt hàng
+
+**Bối cảnh:** chủ dự án cần bản phác thảo cơ sở dữ liệu lưu sản phẩm có biến thể để sau này bán hàng, gồm thuộc tính, nhóm thuộc tính, mẫu thuộc tính và giá trị gắn theo loại đối tượng; tham khảo các hệ mã nguồn mở lớn.
+
+**Đã làm**
+- So cách Saleor, ERPNext, Akeneo PIM tổ chức sản phẩm cha, biến thể, mẫu bộ thuộc tính, trục biến thể, nhóm thuộc tính và cách lưu giá trị.
+- Soạn bản phác thảo: giữ bảng sản phẩm hiện có là biến thể, thêm bảng sản phẩm cha ở trên; thêm nhóm thuộc tính, phạm vi dùng của thuộc tính theo loại đối tượng, mẫu thuộc tính chép vào sản phẩm khi tạo, bộ thuộc tính riêng của từng sản phẩm cha làm ràng buộc cho biến thể, và một bảng giá trị chung theo loại đối tượng cùng mã dòng; kèm tám luật kiểm khi ghi, ví dụ chạy, danh sách thứ không được làm thuộc tính và bảng so với thiết kế đã duyệt.
+
+**Còn lại:** chủ dự án chốt bốn điểm ở mục 9 của tài liệu.
+
+Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/02-thiet-ke-luu-san-pham-thuoc-tinh-bien-the.md
