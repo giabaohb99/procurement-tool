@@ -1,62 +1,61 @@
-# Thiết kế lưu sản phẩm: sản phẩm cha, biến thể, thuộc tính, nhóm thuộc tính, mẫu
+# Thiết kế lưu sản phẩm: sản phẩm, biến thể, thuộc tính, nhóm thuộc tính, mẫu
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 05/12/2026 | NSU209 (A1 Điều phối) | Nháp phác thảo, chờ chủ dự án chốt mục 9 | D-025 |
+| 0.2 | 05/12/2026 | NSU209 (A1 Điều phối) | Nháp phác thảo, chờ chủ dự án chốt mục 9 | D-025 |
 
 Bản phác thảo cấu trúc cơ sở dữ liệu cho sản phẩm có **biến thể** (để sau này bán hàng), kèm **thuộc tính**, **nhóm thuộc
 tính**, **mẫu thuộc tính**, và giá trị thuộc tính gắn theo kiểu `source_type` + `source_id`. Tham khảo Saleor, ERPNext,
 Akeneo PIM. Đọc trước: luật bất biến ở [mo-hinh-du-lieu-san-pham.md](mo-hinh-du-lieu-san-pham.md) mục 1, 10, 11 và
-thiết kế thuộc tính đã chốt ở [01-thuoc-tinh-theo-phan-loai.md](01-thuoc-tinh-theo-phan-loai.md). Bản này **mở rộng** hai
-tài liệu đó, không đi ngược; chỗ nào thay đổi ghi ở mục 8.
+thiết kế thuộc tính đã chốt ở [01-thuoc-tinh-theo-phan-loai.md](01-thuoc-tinh-theo-phan-loai.md). Chỗ nào thay đổi so
+với hai tài liệu đó ghi ở mục 8.
+
+Bản 0.2 bỏ bảng `tab_product_family` của bản 0.1 theo góp ý của chủ dự án: sản phẩm và biến thể nằm **chung một bảng
+`tab_product`**, phân biệt bằng cột loại; sản phẩm không có biến thể vẫn giao dịch và giữ tồn trực tiếp.
 
 ## 1. Bốn ý chính
 
-1. **`tab_product` giữ nguyên là biến thể (SKU).** Không thêm bảng biến thể bên dưới. Thêm bảng **sản phẩm cha**
-   `tab_product_family` ở TRÊN, mỗi SKU trỏ lên bằng một cột `family_id` để trống được. SKU không có cha là *sản phẩm đơn*.
-2. **Thuộc tính là dữ liệu, giá trị lưu một bảng chung** `tab_attribute_value` theo `source_type` + `source_id`. Cùng một
-   bảng lưu thuộc tính cho sản phẩm cha, biến thể, thương hiệu, nhà cung cấp...
-3. **Thuộc tính khai phạm vi dùng** (`tab_attribute_scope`): *Màu* dùng được cho sản phẩm cha và biến thể, không dùng
-   được cho nhà cung cấp. **Nhóm thuộc tính** để gom và hiện trên màn (Kích thước, Bao bì, Pháp lý...).
-4. **Mẫu thuộc tính** (`tab_attribute_template`) là bộ thuộc tính dựng sẵn theo loại sản phẩm. Chọn mẫu thì bộ thuộc tính
-   được **chép** vào sản phẩm mới. Biến thể chỉ được mang thuộc tính mà sản phẩm cha đã khai cho tầng biến thể: cha không
-   có *Chiều cao* thì con cũng không có.
+1. **Một bảng `tab_product`, thêm cột `product_kind`** (cách của ERPNext): *sản phẩm đơn* (không biến thể, giao dịch và
+   giữ tồn trực tiếp), *sản phẩm có biến thể* (chỉ gom và trưng bày, không giữ tồn), *biến thể* (trỏ lên cha bằng
+   `parent_id`, giao dịch và giữ tồn). Mọi mã đang có là sản phẩm đơn, nên bảy bảng chứng từ nối bằng `product_code` không
+   phải sửa dòng nào.
+2. **Danh mục** dùng phân loại sẵn có (`tab_item_group`), nối bằng `item_group_id` như kế hoạch M1.
+3. **Thuộc tính là dữ liệu, giá trị lưu một bảng chung** `tab_attribute_value` theo `source_type` + `source_id`. Thuộc tính
+   khai **phạm vi dùng**: *Màu* dùng cho sản phẩm, không dùng cho nhà cung cấp. **Nhóm thuộc tính** để gom trên màn.
+4. **Mẫu thuộc tính** là bộ dựng sẵn theo loại sản phẩm, chọn thì bộ thuộc tính được **chép** vào sản phẩm mới. Biến thể
+   chỉ được mang thuộc tính mà sản phẩm cha đã khai cho tầng biến thể: cha không có *Chiều cao* thì con cũng không có.
 
 ## 2. Các hệ lớn làm thế nào
 
 | Ý | Saleor | ERPNext | Akeneo PIM | Bên mình chọn |
 |---|---|---|---|---|
-| Sản phẩm cha / biến thể | `Product` / `ProductVariant`; chỉ biến thể bán được | `Item` mẫu (`has_variants`) / `Item` biến thể (`variant_of`), cùng một bảng | `ProductModel` (1 đến 2 tầng) / `Product` | Cha `tab_product_family` / biến thể `tab_product` (bảng cũ) |
-| Mẫu bộ thuộc tính | `ProductType`: hai danh sách, thuộc tính tầng sản phẩm và tầng biến thể | Bảng *thuộc tính biến thể* khai trên Item mẫu | `Family` + `FamilyVariant` (thuộc tính nào ở tầng nào, trục nào) | `tab_attribute_template` + dòng mẫu có cột `level` |
-| Trục biến thể | `variant_selection` trên thuộc tính tầng biến thể | Mọi thuộc tính khai trên mẫu đều là trục | `axes` của FamilyVariant | Cờ `is_variant_axis` |
+| Sản phẩm / biến thể | Hai bảng `Product` / `ProductVariant`. Chỉ biến thể bán và giữ tồn; sản phẩm không biến thể vẫn ngầm có **một biến thể mặc định** | **Một bảng** `Item`: cờ `has_variants` cho sản phẩm cha, `variant_of` trỏ lên cha; Item thường bán thẳng | `ProductModel` / `Product` | **Một bảng** như ERPNext, cột `product_kind` + `parent_id` |
+| Mẫu bộ thuộc tính | `ProductType`: hai danh sách, thuộc tính tầng sản phẩm và tầng biến thể | Bảng thuộc tính biến thể khai trên Item cha | `Family` + `FamilyVariant` | `tab_attribute_template` + dòng mẫu có cột `level` |
+| Trục biến thể | `variant_selection` | Mọi thuộc tính khai trên cha | `axes` | Cờ `is_variant_axis` |
 | Nhóm thuộc tính | Không có | Không có | `AttributeGroup` | `tab_attribute_group` |
-| Thuộc tính dùng cho đối tượng khác | `Attribute.type`: loại sản phẩm hoặc loại trang | Chỉ cho Item | Chỉ cho sản phẩm | `tab_attribute_scope` theo `source_type` |
-| Lưu giá trị | Bảng gán riêng từng loại đối tượng | Bảng con trên Item | Cột JSON trên sản phẩm | Một bảng chung `tab_attribute_value`, cột theo kiểu |
-| Sinh biến thể | Tay | Sinh tổ hợp tự động, mã ghép từ viết tắt | Tay hoặc nhập | Sinh tổ hợp được, **mã cấp theo luật đặt mã, không ghép từ thuộc tính** |
+| Thuộc tính cho đối tượng khác | Loại sản phẩm hoặc loại trang | Chỉ Item | Chỉ sản phẩm | `tab_attribute_scope` theo `source_type` |
+| Lưu giá trị | Bảng gán riêng từng loại | Bảng con trên Item | Cột JSON | Một bảng chung, cột theo kiểu |
+| Sinh biến thể | Tay | Sinh tổ hợp, mã ghép từ viết tắt | Tay hoặc nhập | Sinh tổ hợp được, **mã cấp theo luật đặt mã** |
 
-Lấy của Saleor: chỉ biến thể là đơn vị giao dịch, sản phẩm đơn là cha có một con. Lấy của Akeneo: nhóm thuộc tính, và
-khai rõ thuộc tính ở tầng cha hay tầng con (giá trị tầng cha con thừa hưởng, không sửa ở con). Lấy của ERPNext: sinh tổ
-hợp biến thể từ trục. Không lấy JSON của Akeneo (không lọc, không đánh chỉ mục được, trái mục 11 tài liệu mô hình).
+Chọn một bảng như ERPNext vì hai lẽ: sản phẩm đơn bán thẳng được mà không cần biến thể ngầm, và hạt giao dịch vẫn là một
+dòng `tab_product` duy nhất (luật bất biến không đổi). Lấy của Akeneo nhóm thuộc tính và luật giá trị tầng cha con thừa
+hưởng. Không lấy JSON (không lọc, không đánh chỉ mục được).
 
 ## 3. Sơ đồ bảng
 
 ```mermaid
 erDiagram
+    tab_item_group ||--o{ tab_product : "danh mục (item_group_id)"
+    tab_product ||--o{ tab_product : "biến thể (parent_id)"
     tab_attribute_group ||--o{ tab_attribute : "gom"
     tab_attribute ||--o{ tab_attribute_option : "giá trị chọn"
     tab_attribute ||--o{ tab_attribute_scope : "dùng cho source_type"
     tab_attribute_template ||--o{ tab_attribute_template_item : "gồm"
-    tab_attribute ||--o{ tab_attribute_template_item : ""
     tab_item_group }o--o| tab_attribute_template : "mẫu mặc định"
-    tab_product_family }o--o| tab_attribute_template : "tạo từ mẫu"
-    tab_product_family ||--o{ tab_family_attribute : "bộ thuộc tính của cha"
-    tab_attribute ||--o{ tab_family_attribute : ""
-    tab_product_family ||--o{ tab_product : "biến thể (family_id)"
+    tab_product ||--o{ tab_product_attribute_set : "bộ thuộc tính của sản phẩm cha"
     tab_attribute ||--o{ tab_attribute_value : ""
     tab_attribute_value }o--|| ANY_SOURCE : "source_type + source_id"
 ```
-
-`ANY_SOURCE` là sản phẩm cha, biến thể, thương hiệu, nhà cung cấp... tùy `source_type`.
 
 ## 4. Cấu trúc từng bảng
 
@@ -67,23 +66,38 @@ AuditMixin, ngưng dùng bằng `is_active` chứ không xóa.
 
 | Bộ mã | Giá trị |
 |---|---|
-| `SourceType` | 1 sản phẩm cha (`tab_product_family`) · 2 biến thể / SKU (`tab_product`) · 3 thương hiệu (`tab_brand`) · 4 nhà cung cấp · 5 phân loại (`tab_item_group`). Thêm loại mới là thêm một số, không đổi số cũ |
-| `AttributeDataType` | 1 text · 2 number · 3 range · 4 select · 5 multi_select · 6 bool · 7 ref · 8 date (giữ như mục 5.1 tài liệu 01, thêm date) |
-| `AttributeLevel` | 1 tầng cha (giá trị chung, con thừa hưởng) · 2 tầng biến thể (mỗi con một giá trị) |
+| `ProductKind` | 1 sản phẩm đơn (mặc định, mọi mã cũ) · 2 sản phẩm có biến thể · 3 biến thể |
+| `SourceType` | 1 sản phẩm (`tab_product`, mọi loại) · 2 thương hiệu (`tab_brand`) · 3 nhà cung cấp · 4 phân loại (`tab_item_group`). Thêm loại mới là thêm một số |
+| `AttributeDataType` | 1 text · 2 number · 3 range · 4 select · 5 multi_select · 6 bool · 7 ref · 8 date |
+| `AttributeLevel` | 1 tầng sản phẩm (giá trị chung, biến thể thừa hưởng) · 2 tầng biến thể (mỗi biến thể một giá trị) |
 
-### 4.2 `tab_attribute_group`: nhóm thuộc tính
+### 4.2 `tab_product`: thêm bốn cột, không bỏ cột nào
 
 | Cột | Kiểu | Ghi chú |
 |---|---|---|
-| code | VARCHAR(50) unique | `kich_thuoc`, `bao_bi`, `phap_ly`, `cong_thuc` |
-| name | VARCHAR(255) | Nhãn hiện trên màn |
-| sort_order | INT | Thứ tự khối trên form |
-| is_active | BOOL | |
+| item_group_id | BIGINT, chỉ mục | Danh mục; đúng M1 của tài liệu mô hình |
+| product_kind | SMALLINT, mặc định 1 | `ProductKind` |
+| parent_id | BIGINT NULL, chỉ mục | Chỉ có khi `product_kind = 3`, trỏ tới dòng `product_kind = 2` |
+| variant_key | VARCHAR(255) NULL | Chuỗi chuẩn hóa từ giá trị các trục, ví dụ `dung_tich=300-300;mui=buoi`. Unique `(parent_id, variant_key)` chặn hai biến thể trùng tổ hợp |
 
-Nhóm chỉ để gom và xếp trên màn, không mang luật. Luật *dùng cho đối tượng nào* nằm ở thuộc tính (mục 4.4), vì cùng một
-nhóm *Kích thước* có thuộc tính dùng cho nhà cung cấp (khổ in tối đa) lẫn thuộc tính không dùng được.
+Luật theo loại:
 
-### 4.3 `tab_attribute`: từ điển thuộc tính
+| | Sản phẩm đơn (1) | Có biến thể (2) | Biến thể (3) |
+|---|---|---|---|
+| Có `product_code` | Có | Có | Có |
+| Chọn được trên chứng từ (YCMH, ĐMH, nhận hàng, đơn bán) | Được | **Không** | Được |
+| Giữ tồn kho, có giá | Được | **Không** | Được |
+| Mang giá trị thuộc tính | Tự do trong phạm vi | Thuộc tính tầng 1 | Thuộc tính tầng 2 của cha |
+
+Chuyển loại: sản phẩm đơn chưa phát sinh chứng từ được đổi thành *có biến thể*; đã có chứng từ hoặc tồn thì không đổi,
+muốn gom thì tạo sản phẩm cha mới rồi gán mã cũ làm biến thể (đổi loại 1 sang 3, giữ nguyên mã, tồn, lịch sử).
+
+### 4.3 `tab_attribute_group`: nhóm thuộc tính
+
+`code` (`kich_thuoc`, `bao_bi`, `phap_ly`), `name`, `sort_order`, `is_active`. Chỉ để gom và xếp khối trên form, không
+mang luật.
+
+### 4.4 `tab_attribute`: từ điển thuộc tính
 
 | Cột | Kiểu | Ghi chú |
 |---|---|---|
@@ -92,73 +106,42 @@ nhóm *Kích thước* có thuộc tính dùng cho nhà cung cấp (khổ in t�
 | group_id | BIGINT | Trỏ `tab_attribute_group` |
 | data_type | SMALLINT | `AttributeDataType` |
 | base_unit | VARCHAR(25) | ml, g, cm; số luôn lưu theo đơn vị gốc |
-| ref_entity | VARCHAR(50) | Chỉ khi `data_type = ref`: `brand`, `supplier`, `company`, `product`; khai trong sổ đăng ký ở mã |
-| is_filterable | BOOL | Hiện ở bộ lọc danh sách |
+| ref_entity | VARCHAR(50) | Chỉ khi `data_type = ref`: `brand`, `supplier`, `company`, `product` |
+| is_filterable | BOOL | |
 | sort_order, is_active | | |
 
-### 4.4 `tab_attribute_option`: giá trị chọn sẵn
+### 4.5 `tab_attribute_option`: giá trị chọn sẵn
 
 `attribute_id`, `code` (cố định), `label` (sửa được), `sort_order`, `is_active`. Giữ như tài liệu 01.
 
-### 4.5 `tab_attribute_scope`: thuộc tính dùng được cho đối tượng nào
+### 4.6 `tab_attribute_scope`: thuộc tính dùng được cho đối tượng nào
 
-| Cột | Kiểu | Ghi chú |
-|---|---|---|
-| attribute_id | BIGINT | |
-| source_type | SMALLINT | `SourceType` |
-| | | Unique `(attribute_id, source_type)` |
+`attribute_id`, `source_type`; unique cặp này. *Màu sắc* có dòng 1 (sản phẩm), không có dòng 3 nên không gắn được cho nhà
+cung cấp. *Dải thể tích chiết rót* chỉ có dòng 3.
 
-Ví dụ: *Màu sắc* có hai dòng (1 sản phẩm cha, 2 biến thể), không có dòng 4 nên không gắn được cho nhà cung cấp. *Dải
-thể tích đóng gói* chỉ có dòng 4 (nhà cung cấp gia công). Chọn bảng con thay vì một cột bitmask để đọc và lọc dễ, thêm
-loại đối tượng mới không phải đổi cột.
+### 4.7 `tab_attribute_template` và `tab_attribute_template_item`: mẫu
 
-### 4.6 `tab_attribute_template` và `tab_attribute_template_item`: mẫu
+`tab_attribute_template`: `code`, `name` (`TP_MY_PHAM`, `VTBB_CHAI`, `NCC_GIA_CONG`), `source_type`, `is_active`.
 
-`tab_attribute_template`
-
-| Cột | Kiểu | Ghi chú |
-|---|---|---|
-| code, name | | `TP_MY_PHAM` *Thành phẩm mỹ phẩm*, `VTBB_CHAI` *Chai, nắp*, `NCC_GIA_CONG` |
-| source_type | SMALLINT | Mẫu này dùng khi tạo loại đối tượng nào (sản phẩm cha, nhà cung cấp...) |
-| is_active | BOOL | |
-
-`tab_attribute_template_item`
+`tab_attribute_template_item`:
 
 | Cột | Kiểu | Ghi chú |
 |---|---|---|
 | template_id, attribute_id | BIGINT | Unique cặp này |
-| level | SMALLINT | `AttributeLevel`; chỉ có nghĩa với mẫu của sản phẩm cha |
+| level | SMALLINT | `AttributeLevel`; chỉ có nghĩa khi dùng cho sản phẩm có biến thể |
 | is_variant_axis | BOOL | Chỉ khi `level = 2` |
-| is_required | BOOL | Mặc định không (theo chốt 2 của tài liệu 01) |
+| is_required | BOOL | Mặc định không |
 | default_option_id | BIGINT | Giá trị gợi ý |
 | sort_order | INT | |
 
-`tab_item_group` thêm cột `default_template_id`: chọn phân loại *Chai* thì mẫu `VTBB_CHAI` được chọn sẵn, người dùng đổi
-được. Mẫu không bắt theo phân loại: một mẫu dùng cho nhiều phân loại, một phân loại có thể chọn mẫu khác.
+`tab_item_group` thêm `default_template_id`: chọn danh mục *Chai* thì mẫu `VTBB_CHAI` được chọn sẵn, đổi được.
 
-### 4.7 `tab_product_family`: sản phẩm cha (tầng trên SKU)
+### 4.8 `tab_product_attribute_set`: bộ thuộc tính của từng sản phẩm
 
-| Cột | Kiểu | Ghi chú |
-|---|---|---|
-| code | VARCHAR(50) unique | Mã họ, không đụng `product_code` |
-| name | VARCHAR(255) | *Dầu gội bưởi* |
-| item_group_id | BIGINT | |
-| template_id | BIGINT | Mẫu đã dùng lúc tạo, chỉ để tra lại |
-| description | TEXT | Thông tin cấp họ (mô tả chung, ảnh để bảng ảnh riêng) |
-| is_active | BOOL | |
-
-`tab_product` thêm đúng hai cột, cả hai để trống được, không bảng chứng từ nào phải sửa:
-
-| Cột | Kiểu | Ghi chú |
-|---|---|---|
-| family_id | BIGINT NULL, có chỉ mục | Trống = sản phẩm đơn |
-| variant_key | VARCHAR(255) NULL | Chuỗi chuẩn hóa từ giá trị các trục, ví dụ `dung_tich=300-300;mui=buoi`. Unique `(family_id, variant_key)` để chặn hai SKU trùng tổ hợp |
-
-### 4.8 `tab_family_attribute`: bộ thuộc tính thật của từng sản phẩm cha
-
-Cùng cột với `tab_attribute_template_item` nhưng thay `template_id` bằng `family_id`. Đây là **chỗ ràng buộc biến thể**:
-biến thể chỉ được mang thuộc tính có dòng ở đây với `level = 2`. Lúc tạo sản phẩm cha từ mẫu, các dòng mẫu được chép sang;
-sửa mẫu về sau không động tới sản phẩm đã tạo (luật 5 của tài liệu 01), muốn áp lại thì bấm *Áp mẫu*.
+Cùng cột với `tab_attribute_template_item`, thay `template_id` bằng `product_id`. Có cho sản phẩm loại 1 và 2, không có cho
+biến thể (biến thể dùng bộ của cha). Đây là **chỗ ràng buộc biến thể**: biến thể chỉ được mang thuộc tính có dòng ở bộ của
+cha với `level = 2`. Tạo sản phẩm từ mẫu thì chép dòng mẫu sang; sửa mẫu về sau không động tới sản phẩm đã tạo, muốn áp
+lại thì bấm *Áp mẫu*.
 
 ### 4.9 `tab_attribute_value`: giá trị, một bảng cho mọi đối tượng
 
@@ -174,102 +157,91 @@ sửa mẫu về sau không động tới sản phẩm đã tạo (luật 5 củ
 | value_option_id | BIGINT, mặc định 0 | select; multi_select là nhiều dòng |
 | value_ref_id | BIGINT | ref |
 
-Khóa và chỉ mục:
+- Unique `(source_type, source_id, attribute_id, value_option_id)`.
+- Chỉ mục `(source_type, source_id)` để nạp cả bộ; `(attribute_id, value_num)`, `(attribute_id, value_option_id)`,
+  `(attribute_id, value_ref_id)` để lọc.
+- Bảng lịch sử `tab_attribute_value_log` giữ luật đổi quy cách ở mục 4a tài liệu 01.
 
-- Unique `(source_type, source_id, attribute_id, value_option_id)`: thuộc tính một giá trị có đúng một dòng
-  (`value_option_id = 0` hoặc một lựa chọn), multi_select mỗi lựa chọn một dòng.
-- Chỉ mục `(source_type, source_id)` để nạp cả bộ của một đối tượng; `(attribute_id, value_num)`,
-  `(attribute_id, value_option_id)`, `(attribute_id, value_ref_id)` để lọc.
-
-Bảng lịch sử `tab_attribute_value_log` (source_type, source_id, attribute_id, giá trị cũ, giá trị mới, ai, lúc nào) giữ
-luật đổi quy cách ở mục 4a tài liệu 01.
-
-## 5. Luật kiểm khi ghi giá trị
+## 5. Luật kiểm khi ghi
 
 Mọi nơi ghi (form, nhập Excel, MCP, script) đi qua **một service** `set_attribute_values(source_type, source_id, values)`.
-Service kiểm theo thứ tự:
 
 | # | Luật | Ví dụ bị chặn |
 |---|---|---|
 | L1 | Thuộc tính phải có dòng phạm vi cho `source_type` này | Gắn *Màu* cho nhà cung cấp |
-| L2 | Giá trị phải đúng kiểu; số quy về đơn vị gốc; select phải là lựa chọn đang dùng của đúng thuộc tính | Gõ chữ vào *Dung tích* |
-| L3 | Biến thể có cha: thuộc tính phải có trong `tab_family_attribute` của cha với `level = 2` | Cha không khai *Chiều cao* thì con không gắn được *Chiều cao* |
-| L4 | Thuộc tính `level = 1` chỉ ghi ở cha; con đọc thừa hưởng, không ghi đè | Sửa *Thương hiệu* trên từng con |
-| L5 | Biến thể phải có đủ giá trị các trục; tổ hợp trục không trùng con khác cùng cha (`variant_key`) | Hai SKU cùng 300 ml mùi bưởi |
-| L6 | SKU không có cha (sản phẩm đơn): chỉ kiểm L1, L2; gắn thêm, bớt thuộc tính tự do như tài liệu 01 | |
-| L7 | Bỏ thuộc tính khỏi cha khi còn con mang giá trị: chặn, báo số con đang dùng | |
-| L8 | Thuộc tính, lựa chọn đang có giá trị: chỉ ngưng dùng, không xóa (`reference_guard`) | |
+| L2 | Đúng kiểu; số quy về đơn vị gốc; select phải là lựa chọn đang dùng của đúng thuộc tính | Gõ chữ vào *Dung tích* |
+| L3 | Biến thể: thuộc tính phải có trong bộ của cha với `level = 2` | Cha không khai *Chiều cao* thì con không gắn được |
+| L4 | Thuộc tính `level = 1` chỉ ghi ở cha; biến thể đọc thừa hưởng, không ghi đè | Sửa *Thương hiệu* trên từng biến thể |
+| L5 | Biến thể phải đủ giá trị các trục; tổ hợp trục không trùng biến thể khác cùng cha | Hai biến thể cùng 300 ml mùi bưởi |
+| L6 | Sản phẩm đơn: chỉ kiểm L1, L2; thêm bớt thuộc tính tự do như tài liệu 01 | |
+| L7 | Bỏ thuộc tính khỏi bộ của cha khi còn biến thể mang giá trị: chặn, báo số biến thể đang dùng | |
+| L8 | Thuộc tính, lựa chọn đang có giá trị: chỉ ngưng dùng, không xóa | |
+| L9 | Sản phẩm loại 2 không được chọn trên chứng từ, không có dòng tồn, không có giá: ô chọn mã ở mọi chứng từ lọc `product_kind <> 2` | Đặt mua *Dầu gội bưởi* chung chung |
 
-Không có khóa ngoại thật cho `source_id` (kiểu đa hình). Bù lại bằng: chỉ ghi qua service, đối tượng nguồn chỉ ngưng dùng
-chứ không xóa, và một script soát dòng mồ côi chạy theo lịch. Repo vốn đã nối bằng chuỗi mã không khóa ngoại nên không lạ.
+Không có khóa ngoại thật cho `source_id` (kiểu đa hình); bù bằng: chỉ ghi qua service, đối tượng nguồn chỉ ngưng dùng
+chứ không xóa, script soát dòng mồ côi chạy theo lịch.
 
 ## 6. Ví dụ chạy
 
-**Thành phẩm có biến thể.** Tạo sản phẩm cha *Dầu gội bưởi*, chọn mẫu `TP_MY_PHAM`:
+**Bán thẳng, không biến thể.** Chai `CPT0234`, hay một thành phẩm chỉ có một quy cách: sản phẩm đơn (loại 1), chọn mẫu,
+điền thuộc tính, nhập kho và bán trên chính mã đó. Đây là trường hợp của mọi mã hiện có.
+
+**Có biến thể.** Tạo *Dầu gội bưởi* loại 2, chọn mẫu `TP_MY_PHAM`:
 
 | Thuộc tính | Tầng | Trục | Giá trị |
 |---|---|---|---|
-| Thương hiệu (ref brand) | cha | | Dego Organic |
-| Dòng sản phẩm | cha | | Chăm sóc tóc |
+| Thương hiệu (ref brand) | sản phẩm | | Dego Organic |
+| Dòng sản phẩm | sản phẩm | | Chăm sóc tóc |
 | Dung tích (range, ml) | biến thể | có | 300 / 500 |
 | Mùi (select) | biến thể | có | Bưởi |
 | Số đăng ký lưu hành (text) | biến thể | | mỗi quy cách một số |
 
-Chọn trục 300 và 500 ml, hệ sinh hai biến thể; mỗi biến thể là một dòng `tab_product` với mã cấp theo luật đặt mã
-(`HH0223`, `HH0224`), không ghép từ thuộc tính. Mã hậu tố kiểu `HH0223.1` là biến thể thứ ba cùng cha, chỉ khác ở thuộc
-tính không phải trục (ví dụ đổi nhà gia công) — câu 1.4 vòng 2 sẽ chốt luật này.
+Chọn trục 300 và 500 ml, hệ sinh hai dòng `tab_product` loại 3 có `parent_id` trỏ về *Dầu gội bưởi*, mã cấp theo luật đặt
+mã (`HH0223`, `HH0224`). Nhập kho, bán, tồn đều trên hai mã này.
 
-**Vật tư bao bì không cần cha.** Chai `CPT0234` tạo thẳng là sản phẩm đơn, chọn mẫu `VTBB_CHAI`: cổ 44, 500 ml, 45 g,
-tròn, trắng, PET. Giữ nguyên cách tài liệu 01 đã chốt; về sau muốn gom *chai tròn PET các dung tích* thì thêm cha rồi gán
-`family_id`, không đổi mã.
-
-**Thuộc tính cho đối tượng khác.** Nhà cung cấp gia công mẫu `NCC_GIA_CONG`: *Dải thể tích chiết rót* (range),
-*Công nghệ đóng gói* (multi_select). Thương hiệu: *Màu nhận diện* (select). Cùng bảng giá trị, cùng bộ lọc.
+**Thuộc tính cho đối tượng khác.** Nhà cung cấp gia công mẫu `NCC_GIA_CONG`: *Dải thể tích chiết rót*, *Công nghệ đóng
+gói*. Thương hiệu: *Màu nhận diện*. Cùng bảng giá trị, cùng bộ lọc.
 
 ## 7. Cái gì KHÔNG để làm thuộc tính
 
-Thuộc tính chỉ là thông tin **mô tả**. Những thứ có luật nghiệp vụ riêng, có lịch sử, hoặc là khóa nối thì là cột hay bảng
-riêng (đúng tám khối ở [bản đồ sản phẩm](../../san-xuat/nghien-cuu/23-ban-do-san-pham-du-lieu-va-quy-trinh.md)):
+Thuộc tính chỉ là thông tin **mô tả**. Thứ có luật nghiệp vụ riêng, có lịch sử, hoặc là khóa nối thì là cột hay bảng riêng
+(tám khối ở [bản đồ sản phẩm](../../san-xuat/nghien-cuu/23-ban-do-san-pham-du-lieu-va-quy-trinh.md)):
 
 | Không làm thuộc tính | Để ở đâu |
 |---|---|
-| Mã, tên, tên hóa đơn, tên pháp lý, đơn vị tính | Cột của `tab_product` (mục 4c tài liệu 01) |
+| Mã, tên, tên hóa đơn, tên pháp lý, đơn vị tính, danh mục | Cột của `tab_product` |
 | Giá, giá vốn | Bảng giá có hiệu lực riêng; cấm cột giá trên sản phẩm |
-| Tồn kho, lô, tình trạng lỗi | Bảng tồn; thương hiệu trong khóa tồn là cột của dòng tồn, không đọc từ thuộc tính |
+| Tồn kho, lô, tình trạng lỗi | Bảng tồn; thương hiệu trong khóa tồn là cột của dòng tồn |
 | Định mức, công thức | Bảng định mức có phiên bản |
 | Mã của nơi gia công, quy đổi đơn vị theo nơi gia công | Bảng đối chiếu mã theo nhà cung cấp |
 | Trạng thái duyệt mã | Cột SMALLINT trên dòng mã |
 
-Lớp bán hàng sau này (kênh bán, giá bán, ảnh theo kênh) thêm bảng nối vào `tab_product` hoặc `tab_product_family`, không
-đổi gì ở thiết kế này.
+Lớp bán hàng sau này (kênh bán, giá bán, ảnh theo kênh) thêm bảng nối vào `tab_product`, không đổi thiết kế này.
 
 ## 8. So với thiết kế đã duyệt
 
 | Tài liệu cũ | Bản này |
 |---|---|
-| `tab_item_group_attribute` (bộ gợi ý theo phân loại) | Thay bằng mẫu `tab_attribute_template`; phân loại trỏ tới mẫu mặc định. Hành vi giữ nguyên: chép lúc tạo, sửa được từng mã |
-| `tab_product_attribute` (giá trị chỉ cho SKU) | Tổng quát thành `tab_attribute_value` theo `source_type`; SKU là `source_type = 2` |
-| Họ sản phẩm *hoãn đến khi có hai mã chung họ*, nối bằng `family_code` | Làm cùng đợt, nối bằng `family_id` theo luật 4.1 tài liệu mô hình (trỏ dòng bảng khác thì dùng ID). Điều kiện kích hoạt coi như đã đủ: mã hậu tố HH và nhu cầu bán hàng |
-| Không có nhóm thuộc tính, không có phạm vi | Thêm `tab_attribute_group`, `tab_attribute_scope` |
+| Họ sản phẩm là bảng riêng `tab_product_family` ở trên, hoãn tới khi cần | Bỏ bảng riêng. Sản phẩm cha là dòng `tab_product` loại 2, biến thể là loại 3 trỏ `parent_id`, cùng bảng như ERPNext. Không trái luật cấm *thêm `tab_product_variant`*: hạt giao dịch vẫn là một dòng `tab_product`, mã cũ không đổi |
+| `tab_item_group_attribute` (bộ gợi ý theo phân loại) | Thay bằng mẫu; phân loại trỏ tới mẫu mặc định. Hành vi giữ nguyên |
+| `tab_product_attribute` (giá trị chỉ cho mã) | Tổng quát thành `tab_attribute_value` theo `source_type` |
+| Không có nhóm thuộc tính, phạm vi | Thêm `tab_attribute_group`, `tab_attribute_scope` |
 
-Luật bất biến của `tab_product` giữ nguyên hết: vẫn là SKU, `product_code` không đổi, không thêm bảng biến thể bên dưới,
-không cột giá.
+Việc phải làm thêm vì có loại 2: mọi ô chọn mã trên chứng từ (YCMH, ĐMH, nhận hàng, khảo sát, kho) lọc bỏ loại 2 (L9),
+và báo cáo tồn, lịch sử mua có thể gom theo `parent_id`.
 
 ## 9. Cần chốt
 
-1. Gắn **phạm vi** ở từng thuộc tính (đề xuất) hay ở nhóm thuộc tính?
-2. Thuộc tính tầng cha có cho **con ghi đè** không? Đề xuất không (giống Akeneo), cần khác thì tách thành thuộc tính tầng
-   biến thể.
-3. Mã hậu tố `HH0223.1` là biến thể cùng cha (đề xuất) hay sản phẩm riêng? Chờ câu 1.4 vòng 2.
-4. Đợt đầu làm những `source_type` nào: đề xuất sản phẩm cha, biến thể, nhà cung cấp; thương hiệu và phân loại để sau.
+1. Phạm vi dùng gắn ở từng thuộc tính (đề xuất) hay ở nhóm thuộc tính?
+2. Biến thể có được ghi đè giá trị tầng sản phẩm không? Đề xuất không.
+3. Mã hậu tố `HH0223.1` là biến thể cùng cha (đề xuất) hay sản phẩm đơn riêng? Chờ câu 1.4 vòng 2.
+4. Danh mục dùng `tab_item_group` phẳng như hiện nay, hay cần cây nhiều tầng cho bán hàng (thêm `parent_id` vào
+   `tab_item_group`)?
 
 ## 10. Nguồn tham khảo
 
-- Saleor: tài liệu *Products*, *Product types*, *Attributes* tại docs.saleor.io (mô hình Product, ProductVariant,
-  ProductType với hai danh sách thuộc tính, `variant_selection`).
-- ERPNext: tài liệu *Item Variants*, *Item Attribute* tại docs.erpnext.com (Item mẫu `has_variants`, `variant_of`, sinh
-  biến thể theo tổ hợp).
-- Akeneo PIM: tài liệu *Families*, *Family variants*, *Attribute groups* tại help.akeneo.com (thuộc tính theo tầng, trục
-  biến thể, giá trị tầng cha thừa hưởng).
+- Saleor: tài liệu *Products*, *Product types*, *Attributes* tại docs.saleor.io.
+- ERPNext: tài liệu *Item Variants*, *Item Attribute* tại docs.erpnext.com (Item `has_variants`, `variant_of`).
+- Akeneo PIM: tài liệu *Families*, *Family variants*, *Attribute groups* tại help.akeneo.com.
 - Nội bộ: [mo-hinh-du-lieu-san-pham.md](mo-hinh-du-lieu-san-pham.md), [01-thuoc-tinh-theo-phan-loai.md](01-thuoc-tinh-theo-phan-loai.md),
   [nghiên cứu mặt hàng ERPNext](../nghien-cuu/00-nghien-cuu-mat-hang-erpnext.md).

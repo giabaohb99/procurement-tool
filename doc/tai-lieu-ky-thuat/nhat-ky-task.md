@@ -22021,7 +22021,7 @@ Tham chiếu: doc/erp/san-xuat/nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-k
 
 **Đã làm**
 - So cách Saleor, ERPNext, Akeneo PIM tổ chức sản phẩm cha, biến thể, mẫu bộ thuộc tính, trục biến thể, nhóm thuộc tính và cách lưu giá trị.
-- Soạn bản phác thảo: giữ bảng sản phẩm hiện có là biến thể, thêm bảng sản phẩm cha ở trên; thêm nhóm thuộc tính, phạm vi dùng của thuộc tính theo loại đối tượng, mẫu thuộc tính chép vào sản phẩm khi tạo, bộ thuộc tính riêng của từng sản phẩm cha làm ràng buộc cho biến thể, và một bảng giá trị chung theo loại đối tượng cùng mã dòng; kèm tám luật kiểm khi ghi, ví dụ chạy, danh sách thứ không được làm thuộc tính và bảng so với thiết kế đã duyệt.
+- Soạn bản phác thảo (bản 0.2 theo góp ý của chủ dự án): sản phẩm và biến thể chung một bảng sản phẩm hiện có, phân biệt bằng cột loại (sản phẩm đơn bán và giữ tồn thẳng, sản phẩm có biến thể chỉ để gom, biến thể trỏ lên cha), danh mục dùng phân loại sẵn có; thêm nhóm thuộc tính, phạm vi dùng của thuộc tính theo loại đối tượng, mẫu thuộc tính chép vào sản phẩm khi tạo, bộ thuộc tính riêng của từng sản phẩm cha làm ràng buộc cho biến thể, và một bảng giá trị chung theo loại đối tượng cùng mã dòng; kèm tám luật kiểm khi ghi, ví dụ chạy, danh sách thứ không được làm thuộc tính và bảng so với thiết kế đã duyệt.
 
 **Còn lại:** chủ dự án chốt bốn điểm ở mục 9 của tài liệu.
 
