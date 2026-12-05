@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.2 | 05/12/2026 | NSU209 (A1 Điều phối) | Nháp phác thảo, chờ chủ dự án chốt mục 9 | D-025 |
+| 0.3 | 05/12/2026 | NSU209 (A1 Điều phối) | Nháp phác thảo, chờ chủ dự án chốt mục 9 | D-025 |
 
 Bản phác thảo cấu trúc cơ sở dữ liệu cho sản phẩm có **biến thể** (để sau này bán hàng), kèm **thuộc tính**, **nhóm thuộc
 tính**, **mẫu thuộc tính**, và giá trị thuộc tính gắn theo kiểu `source_type` + `source_id`. Tham khảo Saleor, ERPNext,
@@ -53,6 +53,8 @@ erDiagram
     tab_attribute_template ||--o{ tab_attribute_template_item : "gồm"
     tab_item_group }o--o| tab_attribute_template : "mẫu mặc định"
     tab_product ||--o{ tab_product_attribute_set : "bộ thuộc tính của sản phẩm cha"
+    tab_product ||--o{ tab_product_supplier_code : "mã bên nhà cung cấp"
+    tab_supplier ||--o{ tab_product_supplier_code : ""
     tab_attribute ||--o{ tab_attribute_value : ""
     tab_attribute_value }o--|| ANY_SOURCE : "source_type + source_id"
 ```
@@ -162,6 +164,28 @@ lại thì bấm *Áp mẫu*.
   `(attribute_id, value_ref_id)` để lọc.
 - Bảng lịch sử `tab_attribute_value_log` giữ luật đổi quy cách ở mục 4a tài liệu 01.
 
+### 4.10 `tab_product_supplier_code`: mã hàng theo nhà cung cấp
+
+Một mã của mình mang nhiều mã ở nhiều nhà cung cấp: `SP0001` là `Item0001` ở NCC A, `sanpham001` ở NCC B. Tương đương
+*Item Supplier* của ERPNext. Dùng khi đọc báo giá, hóa đơn, bảng đối chiếu tồn của nhà cung cấp và khi in đơn gửi họ.
+
+| Cột | Kiểu | Ghi chú |
+|---|---|---|
+| product_id | BIGINT, chỉ mục | Chỉ mã loại 1 hoặc 3 (mã giao dịch được) |
+| supplier_id | BIGINT | Trỏ `tab_supplier` |
+| supplier_item_code | VARCHAR(100) | Mã bên nhà cung cấp |
+| supplier_item_name | VARCHAR(255) | Tên bên nhà cung cấp, tên trên hóa đơn của họ |
+| supplier_unit | VARCHAR(25) | Đơn vị tính bên họ |
+| conversion_factor | DECIMAL(18,6), mặc định 1 | 1 đơn vị bên họ bằng bao nhiêu đơn vị của mình (1 kg = 250 cái thì ghi 250) |
+| is_default | BOOL | Mã ưu tiên khi một mã của mình có nhiều mã ở cùng nhà cung cấp |
+| status | SMALLINT | 1 chờ duyệt · 2 đã duyệt · 3 ngưng dùng (cặp mã do QLDL nhập, người chốt duyệt) |
+| note | VARCHAR(500) | |
+
+- Unique `(supplier_id, supplier_item_code, product_id)`: cho phép nhiều - nhiều đúng như kết quả vòng 1 (một mã bên họ ứng
+  nhiều mã của mình và ngược lại).
+- Chỉ mục `(supplier_id, supplier_item_code)` để tra ngược khi nạp tệp của nhà cung cấp.
+- Ai ghi hệ số quy đổi: chờ câu 1.5 vòng 2.
+
 ## 5. Luật kiểm khi ghi
 
 Mọi nơi ghi (form, nhập Excel, MCP, script) đi qua **một service** `set_attribute_values(source_type, source_id, values)`.
@@ -213,7 +237,7 @@ Thuộc tính chỉ là thông tin **mô tả**. Thứ có luật nghiệp vụ 
 | Giá, giá vốn | Bảng giá có hiệu lực riêng; cấm cột giá trên sản phẩm |
 | Tồn kho, lô, tình trạng lỗi | Bảng tồn; thương hiệu trong khóa tồn là cột của dòng tồn |
 | Định mức, công thức | Bảng định mức có phiên bản |
-| Mã của nơi gia công, quy đổi đơn vị theo nơi gia công | Bảng đối chiếu mã theo nhà cung cấp |
+| Mã, tên, đơn vị, hệ số quy đổi bên nhà cung cấp | `tab_product_supplier_code` (mục 4.10) |
 | Trạng thái duyệt mã | Cột SMALLINT trên dòng mã |
 
 Lớp bán hàng sau này (kênh bán, giá bán, ảnh theo kênh) thêm bảng nối vào `tab_product`, không đổi thiết kế này.
