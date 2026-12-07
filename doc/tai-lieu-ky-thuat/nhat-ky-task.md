@@ -22149,3 +22149,19 @@ Tham chiếu: doc/erp/san-xuat/nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-k
 **Còn lại:** chủ dự án chốt bốn điểm ở mục 9 của tài liệu.
 
 Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/02-thiet-ke-luu-san-pham-thuoc-tinh-bien-the.md
+
+## nc-24-quy-doi-don-vi-thuc-te-nganh-bien-the | Thiết kế hệ số quy đổi đơn vị và nghiên cứu thực tế ngành về mã vật tư bao bì, thành phẩm, biến thể
+- status: xong
+- date: 2026-12-07
+- tag: Nghiên cứu, Mặt hàng
+
+**Bối cảnh:** chủ dự án chốt thuộc tính đo lường nhập số và chọn đơn vị, cần bản thiết kế hệ số quy đổi; hỏi thêm chỗ quản lý số lô và thực tế ngành quản mã vật tư bao bì, mã hàng hóa, khi nào cần biến thể.
+
+**Đã làm**
+- Thiết kế quy đổi ba tầng: đơn vị vật lý chung toàn hệ (nhóm đơn vị và tỷ lệ so với đơn vị gốc), quy đổi theo từng mã hàng (thùng, can, bao, kèm mã vạch tầng đóng gói), quy đổi theo nhà cung cấp; thuộc tính đo lường lưu theo đơn vị gốc và nhớ đơn vị người nhập; luật bốn số trên dòng chứng từ mới.
+- Nghiên cứu thực tế ngành: loại vật tư kiểu SAP, vật tư bao bì mỗi quy cách một mã mô tả bằng đặc tính, luật đổi mã khi không còn dùng thay được, mã GTIN theo chuẩn GS1, biến thể chỉ cần ở phía bán hàng; áp cho từng nhóm mã của DEGO.
+- Bản thiết kế lưu sản phẩm cập nhật đơn vị gốc của thuộc tính, đơn vị người nhập và đơn vị bên nhà cung cấp trỏ về bảng đơn vị.
+
+**Còn lại:** chủ dự án chốt đơn vị gốc mỗi nhóm, người khai quy đổi theo mã, thứ tự dọn đơn vị tính đang trống.
+
+Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md, doc/erp/mat-hang/nghien-cuu/01-thuc-te-nganh-ma-vtbb-thanh-pham-bien-the.md

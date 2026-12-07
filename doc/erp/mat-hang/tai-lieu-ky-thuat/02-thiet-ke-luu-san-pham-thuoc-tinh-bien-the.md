@@ -120,7 +120,7 @@ mang luật.
 | name | VARCHAR(255) | |
 | group_id | BIGINT | Trỏ `tab_attribute_group` |
 | data_type | SMALLINT | `AttributeDataType` |
-| base_unit | VARCHAR(25) | ml, g, cm; số luôn lưu theo đơn vị gốc |
+| base_unit_id | BIGINT | Đơn vị gốc, trỏ `tab_unit`; số luôn lưu theo đơn vị này. Chủ dự án chốt 07/12/2026: nhập số + chọn đơn vị, xem [tài liệu 03](03-thiet-ke-don-vi-va-he-so-quy-doi.md) |
 | ref_entity | VARCHAR(50) | Chỉ khi `data_type = ref`: `brand`, `supplier`, `company`, `product` |
 | is_filterable | BOOL | |
 | sort_order, is_active | | |
@@ -168,6 +168,7 @@ lại thì bấm *Áp mẫu*.
 | value_text | VARCHAR(500) | text |
 | value_num | DECIMAL(18,4) | number, bool (0/1), cận dưới của range |
 | value_num_max | DECIMAL(18,4) | cận trên của range |
+| value_unit_id | BIGINT | Đơn vị người nhập đã chọn, để hiện lại đúng (gõ 5 l lưu 5000 ml, hiện *5 l*) |
 | value_date | DATE | date |
 | value_option_id | BIGINT, mặc định 0 | select; multi_select là nhiều dòng |
 | value_ref_id | BIGINT | ref |
@@ -188,7 +189,7 @@ Một mã của mình mang nhiều mã ở nhiều nhà cung cấp: `SP0001` là
 | supplier_id | BIGINT | Trỏ `tab_supplier` |
 | supplier_item_code | VARCHAR(100) | Mã bên nhà cung cấp |
 | supplier_item_name | VARCHAR(255) | Tên bên nhà cung cấp, tên trên hóa đơn của họ |
-| supplier_unit | VARCHAR(25) | Đơn vị tính bên họ |
+| supplier_unit_id | BIGINT | Đơn vị tính bên họ, trỏ `tab_unit` |
 | conversion_factor | DECIMAL(18,6), mặc định 1 | 1 đơn vị bên họ bằng bao nhiêu đơn vị của mình (1 kg = 250 cái thì ghi 250) |
 | is_default | BOOL | Mã ưu tiên khi một mã của mình có nhiều mã ở cùng nhà cung cấp |
 | status | SMALLINT | 1 chờ duyệt · 2 đã duyệt · 3 ngưng dùng (cặp mã do QLDL nhập, người chốt duyệt) |
