@@ -157,6 +157,28 @@ export interface VpnActivityPage {
   filters: { people: VpnFilterOption[]; servers: VpnFilterOption[] }
 }
 
+/** Phiên đang nối ở khối "Đang kết nối" của trang Tổng quan. */
+export interface VpnActiveSession {
+  id: number
+  server_name: string
+  connected_at: string
+  client_ip: string
+  device_name: string
+  person: VpnPerson | null
+}
+
+/**
+ * Số liệu trang Tổng quan (`GET /api/vpn/overview`). Khối nào người xem KHÔNG có quyền đọc khóa tương ứng thì máy chủ
+ * bỏ hẳn khóa — luôn đọc kèm `?.`, đừng hiểu thiếu khóa là số 0.
+ */
+export interface VpnOverview {
+  servers?: { total: number; active: number }
+  access?: { people: number; grants: number; pending: number; rejected: number }
+  sync?: { enabled: boolean; two_way: boolean; last_received_at: string }
+  devices?: { total: number }
+  sessions?: { active_count: number; app_online: number; logins_today: number; active: VpnActiveSession[] }
+}
+
 export interface VpnPage<T> {
   items: T[]
   total: number

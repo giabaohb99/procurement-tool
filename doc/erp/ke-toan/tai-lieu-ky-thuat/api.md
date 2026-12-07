@@ -25,6 +25,7 @@ Mã backend: `vpn`
 | GET | `/api/vpn/access/matrix` | Ma trận quyền kết nối: mỗi dòng một người dùng webvpn, mỗi cột một máy chủ (chỉ đọc). | `vpn_access.read` | `apply_scope` trên nhân sự ERP của người dùng webvpn | tự dò: v2 `accounting` |
 | GET | `/api/vpn/activity` | Dòng thời gian hoạt động của mọi người: kết nối máy chủ + đăng nhập / đăng xuất app, mới nhất trước. | `vpn_session.read` | `apply_scope` trên cả phiên kết nối lẫn phiên app; ô lọc chỉ liệt kê người / máy chủ có hoạt động trong phạm vi | tự dò: v2 `accounting` |
 | GET | `/api/vpn/devices` | Thiết bị VPN (máy của nhân viên đã ghi danh NetBird), lần thấy gần nhất trước. | `vpn_device.read` | `apply_scope` (như trên) | tự dò: v2 `accounting` |
+| GET | `/api/vpn/overview` | Số liệu trang Tổng quan Kế toán: máy chủ, người có quyền, thiết bị, đang kết nối, tình trạng đồng bộ webvpn. | một trong: `vpn_access.read` / `vpn_server.read` / `vpn_device.read` / `vpn_session.read` | mỗi khối gác bằng quyền đọc của khóa đó (thiếu quyền = bỏ hẳn khóa), số lọc `apply_scope` của khóa đó; máy chủ không lọc | tự dò: v2 `accounting` |
 | GET | `/api/vpn/people/{remote_user_id}` | Chi tiết một nhân sự trên webvpn: quyền theo máy chủ, máy chủ đang kết nối, lịch sử đăng nhập app (thiết bị, IP), lịch sử kết nối máy chủ, danh sách thiết bị, tổng hợp IP. | `vpn_access.read` | `get_scoped` (ngoài phạm vi → 404); phần phiên / thiết bị theo phạm vi khóa của nó | tự dò: v2 `accounting` |
 | GET | `/api/vpn/servers` | Danh sách máy chủ kế toán (bản gương webvpn) kèm tên miền, phạm vi pháp nhân / phòng ban, số người có quyền. | `vpn_server.read` | không lọc (`PUBLIC` có lý do) | tự dò: v2 `accounting` |
 | GET | `/api/vpn/sessions` | Phiên kết nối VPN, mới nhất trước; `status` lọc theo bộ mã `vpn_session_status` (0 = tất cả). | `vpn_session.read` | `apply_scope` (như trên) | chưa màn nào gọi (màn Phiên kết nối dùng `/api/vpn/activity` từ 07/12/2026) |
@@ -64,6 +65,7 @@ máy chủ), `date_from` / `date_to` dạng `yyyy-mm-dd` tính theo **ngày Vi�
 | 07/12/2026 | duoc-CR-805 | Thêm `GET /api/vpn/people/{remote_user_id}`: chi tiết một nhân sự (quyền, đang kết nối, lịch sử đăng nhập app, lịch sử kết nối, thiết bị, IP) |
 | 07/12/2026 | duoc-CR-805 | Thêm 4 đường đọc `GET /api/vpn/servers`, `/access/matrix` (lọc công ty / phòng ban / máy chủ), `/devices`, `/sessions` |
 | 07/12/2026 | duoc-CR-805 | Đồng bộ HAI CHIỀU: ERP gửi lệnh `access_grant.set` sang webvpn (§7); thêm `GET /api/vpn/sync-mode`; `PUT /api/vpn/access` trả 409 khi một chiều |
+| 07/12/2026 | duoc-CR-805 | Thêm `GET /api/vpn/overview`: số liệu trang Tổng quan (máy chủ, người có quyền, đang kết nối, đăng nhập hôm nay, thiết bị, đồng bộ webvpn) |
 | 07/12/2026 | duoc-CR-805 | Thêm `GET /api/vpn/activity`: dòng thời gian Hoạt động của mọi người (màn Phiên kết nối); `GET /api/vpn/sessions` không còn màn gọi |
 | 07/12/2026 | duoc-CR-805 | Sau rà mã: bắt buộc `occurred_at` (chốt thứ tự), chạy lại sự kiện cùng mã khi lần trước lỗi, chặn thân > 2MB, lọc ô bí mật khỏi sổ, không đồng bộ người dùng |
 

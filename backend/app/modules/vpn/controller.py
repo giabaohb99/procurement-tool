@@ -10,13 +10,13 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.core.auth import get_perm_profile, require
+from app.core.auth import get_perm_profile, require, require_any
 from app.core.base_controller import pagination
 from app.core.database import get_db
 from app.core.response import error, success
 from app.core.scoping import get_scoped
 
-from . import activity_service, read_service
+from . import activity_service, overview_service, read_service
 from .outbound_push import is_two_way, push_in_background
 from .sync_source import SOURCE_WEBVPN
 from .write_service import VpnWriteNotFound, set_access
@@ -148,3 +148,17 @@ def get_vpn_activity(remote_user_id: int = Query(0, ge=0), server_id: int = Quer
                                           server_id=server_id, date_from=date_from, date_to=date_to,
                                           offset=pg["offset"], limit=pg["limit"])
     return success({**data, "page": pg["page"], "page_size": pg["page_size"]})
+
+
+_ANY_VPN_READ = require_any(("vpn_access", "read"), ("vpn_server", "read"), ("vpn_device", "read"),
+                            ("vpn_session", "read"))
+
+
+@router.get("/overview")
+def get_vpn_overview(user=Depends(_ANY_VPN_READ), db: Session = Depends(get_db)):
+    """Số liệu trang Tổng quan Kế toán: máy chủ, người có quyền, thiết bị, đang kết nối, tình trạng đồng bộ webvpn.
+
+    Cần quyền đọc ít nhất một khóa `vpn_*`. Mỗi khối gác bằng quyền đọc của chính khóa đó, thiếu quyền thì BỎ HẲN khóa
+    (`servers` · `access` + `sync` · `devices` · `sessions`); số trong khối lọc theo phạm vi của khóa đó.
+    """
+    return success(overview_service.get_overview(db, user, get_perm_profile(db, user)))

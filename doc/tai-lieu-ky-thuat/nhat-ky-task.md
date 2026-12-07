@@ -114,6 +114,29 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-tong-quan | Kế toán: làm lại trang Tổng quan phân hệ theo trang chủ webvpn
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** trang Tổng quan phân hệ Kế toán mới chỉ có bốn thẻ lối vào, chưa có số liệu. Được giao làm lại cho dùng được.
+
+**Đã làm**
+- Dải số liệu đầu trang: máy chủ đang chạy, nhân sự có quyền (kèm số quyền đang bật), đang kết nối (kèm số người đang mở
+  ứng dụng), lượt đăng nhập hôm nay, thiết bị; bấm thẻ mở màn tương ứng.
+- Khối **Đang kết nối**: ai đang nối máy chủ nào, IP, thiết bị, nối từ bao lâu; bấm tên mở chi tiết người đó.
+- Khối **Đồng bộ webvpn**: chế độ (tắt, một chiều, hai chiều), lần cuối nhận thay đổi từ webvpn, số ô quyền đã sửa trên
+  ERP mà chưa sang webvpn và số ô bị webvpn từ chối.
+- Khối **Hoạt động gần đây**: tám dòng mới nhất, cùng khuôn dòng thời gian của màn Phiên kết nối. Trang tự làm mới mỗi 30
+  giây.
+- Mỗi thẻ và khối chỉ hiện khi người xem có quyền đọc phần đó; số đếm theo phạm vi dữ liệu của người xem.
+
+**Kiểm:** 2 bài kiểm mới (thiếu quyền thì không có khối chứ không phải số 0; phạm vi công ty chỉ đếm người cùng công ty);
+kiểm kiểu, lint sạch; 17 bài kiểm giao diện phân hệ Kế toán xanh; mở trang trên máy local thấy đủ các khối.
+
+Mã nguồn: `backend/app/modules/vpn/overview_service.py`, `controller.py` (`GET /api/vpn/overview`),
+`frontend-v2/src/modules/accounting/pages/accounting-dashboard-page.tsx`, `test/backend/test_vpn_tong_quan_cr805.py`
+
 ## duoc-CR-805-hai-chieu | Kế toán: đồng bộ hai chiều quyền kết nối giữa ERP và webvpn, chọn được một chiều hoặc hai chiều
 - status: xong
 - date: 2026-12-07
