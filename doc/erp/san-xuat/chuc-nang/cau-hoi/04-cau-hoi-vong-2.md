@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Bản | 3.2 |
+| Bản | 3.3 |
 | Ngày | 07/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
-| Trạng thái | Nháp, chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
+| Trạng thái | Nháp, chủ dự án gửi cấp trên duyệt trước, sau đó mới gửi các bộ phận |
 | CR liên quan | — |
 
 Cảm ơn anh chị đã trả lời 200/201 câu ở vòng 1 (bản tổng hợp:
@@ -28,7 +28,7 @@ thì không hỏi lại; câu nào hỏi tiếp một ý của vòng 1 thì có 
 | Mục | Nội dung | Số câu |
 |---|---|---|
 | [1](#1-cấu-trúc-sản-phẩm) | Cấu trúc sản phẩm: thông tin của một mã nằm ở đâu, gồm những gì | 6 |
-| [2](#2-đơn-vị-tính-và-quy-đổi) | Đơn vị tính và quy đổi: đơn vị đếm tồn, đơn vị mua, đóng gói, số lẻ, hệ số đổi | 10 |
+| [2](#2-đơn-vị-tính-và-quy-đổi) | Đơn vị tính và quy đổi: đơn vị đếm tồn, số lẻ, hệ số đổi, đổi khi nhập kho, tính ruột từ thành phẩm | 16 |
 | [3](#3-trạng-thái-của-mã) | Trạng thái của mã: từ lúc khai tới lúc ngưng, mã có vấn đề khi đang sản xuất | 4 |
 | [4](#4-cấu-trúc-giá) | Cấu trúc giá: phần vòng 1 còn thiếu | 4 |
 | [5](#5-kho) | Kho: tạo kho mới, chuyển kho, kiểm kê, người duyệt phiếu | 4 |
@@ -36,7 +36,7 @@ thì không hỏi lại; câu nào hỏi tiếp một ý của vòng 1 thì có 
 | [7](#7-các-quy-trình-có-dùng-dữ-liệu-sản-phẩm) | Các quy trình: phần trước và sau khi nhập dữ liệu | 7 |
 | [8](#8-báo-cáo) | Báo cáo cần nhất | 1 |
 | [9](#9-hướng-dẫn-người-mới) | Hướng dẫn người mới | 2 |
-| | **Tổng** | **44** |
+| | **Tổng** | **50** |
 
 ---
 
@@ -88,60 +88,98 @@ Phần mềm sẽ lưu tồn của mỗi mã theo **một đơn vị chính**, c
 số. Mục này để biết anh chị đang dùng những đơn vị nào và đang đổi bằng cách nào. Vòng 1 câu SP-4.2 cho biết đơn vị tính của mã
 được lấy về từ Misa sau khi Kế toán tạo mã; câu SP-2.14 cho biết đơn vị của mình và của nơi gia công có lúc khác nhau.
 
+### Đơn vị tính
+
 **2.1 Danh sách đơn vị tính anh chị đang dùng nằm ở đâu? Ai được thêm đơn vị mới? Có quy định cách viết tên đơn vị không?**
 Ví dụ để hiểu câu hỏi: cùng một đơn vị có chỗ ghi *Cái*, chỗ ghi *cái*, chỗ ghi *c*.
 
 Trả lời: ………………………………
 
 **2.2 Với từng nhóm mã (nguyên liệu, bán thành phẩm, vật tư bao bì, thành phẩm), anh chị đếm tồn theo đơn vị nào? Có mã nào
-cùng nhóm mà đếm theo đơn vị khác không? Đơn vị đếm tồn có luôn trùng với đơn vị trên Misa không?**
+cùng nhóm mà đếm theo đơn vị khác không?**
 Ví dụ để hiểu câu hỏi: nguyên liệu lỏng có mã đếm theo kg, có mã đếm theo lít.
 
 Trả lời: ………………………………
 
-**2.3 Một mã đang dùng những đơn vị nào khi mua, khi lưu kho, khi gửi nơi gia công, khi bán? Hệ số đổi giữa các đơn vị đang ghi
-ở đâu, ai ghi?**
-Ví dụ để hiểu câu hỏi: một mã mua theo cuộn nhưng lưu kho theo cái, thì số cái trong một cuộn đang ghi ở đâu?
-
-Trả lời: ………………………………
-
-**2.4 Số lượng trong một đơn vị đóng gói (thùng, cuộn, bao, can) có cố định theo mã không, hay thay đổi theo nhà cung cấp, theo
-từng lần mua? Khi nhà cung cấp đổi quy cách đóng gói thì anh chị xử lý thế nào?**
-Ví dụ để hiểu câu hỏi: lần trước một thùng có 24 chai, lần này một thùng có 20 chai.
-
-Trả lời: ………………………………
-
-**2.5 Đơn vị nào được ghi số lẻ, đơn vị nào chỉ được ghi số nguyên? Khi phải làm tròn thì làm tròn thế nào, ai quyết định?**
+**2.3 Đơn vị nào được ghi số lẻ, đơn vị nào chỉ được ghi số nguyên? Khi phải làm tròn thì làm tròn thế nào, ai quyết định?**
 Ví dụ để hiểu câu hỏi: ghi 12,5 kg được, còn 12,5 cái thì không.
 
 Trả lời: ………………………………
 
-**2.6 Nguyên liệu mua theo thể tích mà dùng theo khối lượng (hoặc ngược lại) thì anh chị đổi bằng số nào? Số đó lấy từ đâu, ai
-cung cấp?**
-Ví dụ để hiểu câu hỏi: mua theo lít, định mức lại ghi theo gam.
-
-Trả lời: ………………………………
-
-**2.7 Trong định mức, mỗi loại vật tư ghi theo đơn vị nào? Khi đơn vị trong định mức khác đơn vị đếm tồn thì ai đổi, đổi lúc
-nào?**
-Ví dụ để hiểu câu hỏi: định mức ghi số gam cho một chai, kho lại đếm tồn theo kg.
-
-Trả lời: ………………………………
-
-**2.8 Khi đối chiếu tồn hoặc giao nhận với nơi gia công mà hai bên dùng đơn vị khác nhau, ai đổi số, đổi theo hệ số nào, hệ số
-đó ghi ở đâu?**
-
-Trả lời: ………………………………
-
-**2.9 Các thông số đo của mã (dung tích, khối lượng tịnh, kích thước chai, kích thước thùng) đang ghi theo đơn vị nào? Cùng một
+**2.4 Các thông số đo của mã (dung tích, khối lượng tịnh, kích thước chai, kích thước thùng) đang ghi theo đơn vị nào? Cùng một
 thông số có lúc ghi đơn vị này, lúc ghi đơn vị khác không?**
 Ví dụ để hiểu câu hỏi: dung tích có mã ghi ml, có mã ghi lít; chiều cao chai có chỗ ghi cm, có chỗ ghi mm.
 
 Trả lời: ………………………………
 
-**2.10 Trên phần mềm thu mua hiện có nhiều mã chưa ghi đơn vị tính. Khi bổ sung, nhóm mã nào thì ai là người xác nhận đơn vị
+**2.5 Trên phần mềm thu mua hiện có nhiều mã chưa ghi đơn vị tính. Khi bổ sung, nhóm mã nào thì ai là người xác nhận đơn vị
 đúng?**
 Ví dụ để hiểu câu hỏi: vật tư bao bì do một người xác nhận, nguyên liệu do người khác xác nhận.
+
+Trả lời: ………………………………
+
+### Quy đổi
+
+**2.6 Một mã đang dùng những đơn vị nào khi mua, khi lưu kho, khi gửi nơi gia công, khi bán? Hệ số đổi giữa các đơn vị đang ghi
+ở đâu, ai ghi?**
+Ví dụ để hiểu câu hỏi: một mã mua theo cuộn nhưng lưu kho theo cái, thì số cái trong một cuộn đang ghi ở đâu?
+
+Trả lời: ………………………………
+
+**2.7 Số lượng trong một đơn vị đóng gói (thùng, cuộn, bao, can) có cố định theo mã không, hay thay đổi theo nhà cung cấp, theo
+từng lần mua?**
+Ví dụ để hiểu câu hỏi: cùng một mã chai, nhà cung cấp A đóng 24 chai một thùng, nhà cung cấp B đóng 20 chai một thùng.
+
+Trả lời: ………………………………
+
+**2.8 Trên Misa, một mã có khai nhiều đơn vị kèm hệ số đổi không, hay chỉ một đơn vị? Khi hóa đơn ghi đơn vị khác đơn vị trên
+Misa thì Kế toán nhập thế nào?**
+Ví dụ để hiểu câu hỏi: mã trên Misa là cái, hóa đơn của nhà cung cấp ghi kg.
+
+Trả lời: ………………………………
+
+**2.9 Khi nhập kho mà hóa đơn hoặc phiếu giao ghi theo đơn vị của nhà cung cấp, ai đổi sang đơn vị của mình, đổi lúc nào? Đơn
+giá đổi theo thế nào và làm tròn đơn giá ra sao?**
+Ví dụ để hiểu câu hỏi: hóa đơn ghi 20 kg nhãn, giá theo kg; sổ kho ghi theo cái nên cần cả số cái lẫn giá một cái.
+
+Trả lời: ………………………………
+
+**2.10 Khi số đếm thực tế lệch với số tính theo hệ số thì anh chị xử lý chênh lệch thế nào? Ghi theo số nào?**
+Ví dụ để hiểu câu hỏi: hệ số ghi 1 kg nhãn bằng 250 cái, đếm thực tế được 245 cái.
+
+Trả lời: ………………………………
+
+**2.11 Nguyên liệu mua theo thể tích mà dùng theo khối lượng (hoặc ngược lại) thì anh chị đổi bằng số nào? Số đó lấy từ đâu, ai
+cung cấp?**
+Ví dụ để hiểu câu hỏi: mua theo lít, định mức lại ghi theo gam.
+
+Trả lời: ………………………………
+
+**2.12 Từ số thành phẩm cần làm, anh chị tính ra lượng ruột và lượng vật tư cần gửi đi như thế nào? Có cộng phần hao hụt vào
+lúc tính không?**
+Vòng 1 câu KHO-4.10 ghi có bước quy đổi nhu cầu ruột từ quy cách và số lượng; câu này hỏi cách tính.
+Ví dụ để hiểu câu hỏi: đơn 1.000 chai 500 ml thì cần bao nhiêu kg ruột, bao nhiêu nắp, bao nhiêu nhãn.
+
+Trả lời: ………………………………
+
+**2.13 Trong định mức, mỗi loại vật tư ghi theo đơn vị nào? Khi đơn vị trong định mức khác đơn vị đếm tồn thì ai đổi, đổi lúc
+nào?**
+Ví dụ để hiểu câu hỏi: định mức ghi số gam cho một chai, kho lại đếm tồn theo kg.
+
+Trả lời: ………………………………
+
+**2.14 Khi đối chiếu tồn hoặc giao nhận với nơi gia công mà hai bên dùng đơn vị khác nhau, ai đổi số, đổi theo hệ số nào, hệ số
+đó ghi ở đâu?**
+
+Trả lời: ………………………………
+
+**2.15 Khi hệ số đổi của một mã thay đổi thì số đang tồn, đơn đang chạy và số liệu các tháng trước được xử lý thế nào?**
+Ví dụ để hiểu câu hỏi: nhà cung cấp đổi từ 24 chai một thùng sang 20 chai một thùng, trong kho vẫn còn thùng loại cũ.
+
+Trả lời: ………………………………
+
+**2.16 Khi xem tồn kho hoặc báo cáo, anh chị muốn thấy số theo đơn vị nào? Có cần thấy cùng lúc hai đơn vị không?**
+Ví dụ để hiểu câu hỏi: xem tồn chai theo thùng và chai lẻ, như 10 thùng 5 chai.
 
 Trả lời: ………………………………
 
