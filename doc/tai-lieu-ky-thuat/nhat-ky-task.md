@@ -136,10 +136,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 qua id) cùng các bài canh phạm vi xanh; giao diện kiểm kiểu, lint, 122 bài kiểm xanh. Mở thử trên máy local với dữ liệu
 webvpn đã nạp: một người có 3 máy chủ, 1 thiết bị, 2 IP, lịch sử đăng nhập hiện đúng giờ Việt Nam.
 
+**Lượt bố trí lại (cùng ngày, theo góp ý *"bố trí layout lại"*, *"lịch sử kết nối tham khảo UI bên webvpn"*):** bỏ năm
+tab và các bảng to, dựng theo trang nhân sự của webvpn — hàng trên là thẻ hồ sơ (vòng tên lớn, ba số tóm tắt, email, công
+ty, phòng ban) cạnh thẻ **Quyền truy cập máy chủ** (công tắc từng máy chủ, chấm xanh và IP khi đang kết nối); hàng dưới là
+thẻ **Hoạt động** dạng dòng thời gian gộp kết nối máy chủ với đăng nhập / đăng xuất app y như webvpn (chấm màu theo trạng
+thái, động từ đứng đầu dòng như *Đang kết nối*, *Bị buộc ngắt*, *Đăng xuất do mất kết nối*, dòng dưới là giờ, IP, thiết
+bị, nút *Xem thêm*), cột phải là thẻ Thiết bị và thẻ Địa chỉ IP. Bỏ dòng "ghi danh lúc" của thiết bị vì đó là giờ ERP nạp
+dữ liệu, không phải giờ ghi danh thật bên webvpn. Thêm 5 bài kiểm cho phần dựng dòng thời gian.
+
 **Kết quả:** đã đẩy lên nhánh erp-v2, chạy trên máy local.
 
 Mã nguồn: `backend/app/modules/vpn/read_service.py` (`person_detail`), `backend/app/modules/vpn/controller.py`,
-`frontend-v2/src/modules/accounting/pages/vpn-person-detail-page.tsx`, `config/vpn-person-columns.tsx`, `utils/vpn-format.ts`
+`frontend-v2/src/modules/accounting/pages/vpn-person-detail-page.tsx`, `components/vpn-activity-card.tsx`,
+`components/vpn-person-*-card.tsx`, `utils/vpn-activity.ts`, `utils/vpn-format.ts`
 
 ## duoc-CR-805-man-chi-xem | Kế toán: bốn màn xem dữ liệu quyền kết nối, máy chủ, thiết bị, phiên
 - status: xong

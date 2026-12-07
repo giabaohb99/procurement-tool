@@ -108,6 +108,8 @@ export interface VpnPersonAppSession {
   client_ip: string
   status: number
   status_label: string
+  /** Bộ mã `vpn_logout_reason`: 1 đăng xuất · 2 thoát app · 3 mất kết nối; null khi còn mở. */
+  logout_reason: number | null
   logout_reason_label: string
   logged_in_at: string
   logged_out_at: string
@@ -120,7 +122,6 @@ export interface VpnPersonDevice {
   virtual_ip: string
   netbird_peer_id: string
   last_seen: string
-  registered_at: string
 }
 
 export interface VpnPersonIp {

@@ -227,6 +227,7 @@ def person_detail(db: Session, user, profile: dict, person: VpnRemoteUser) -> di
         out["app_sessions"] = [
             {"id": a.id, "device_name": a.device_name, "client_ip": a.client_ip, "status": a.status,
              "status_label": _label(vc.VpnAppSessionStatus, vc.VPN_APP_SESSION_STATUS_LABELS, a.status),
+             "logout_reason": a.logout_reason,
              "logout_reason_label": _label(vc.VpnLogoutReason, vc.VPN_LOGOUT_REASON_LABELS, a.logout_reason),
              "logged_in_at": utc_text(a.logged_in_at), "logged_out_at": utc_text(a.logged_out_at),
              "last_heartbeat_at": utc_text(a.last_heartbeat_at)} for a in app_sessions]
@@ -235,8 +236,8 @@ def person_detail(db: Session, user, profile: dict, person: VpnRemoteUser) -> di
         devices = (apply_scope(db.query(VpnDevice), VpnDevice, "vpn_device", user, profile)
                    .filter(VpnDevice.remote_user_id == person.id).order_by(VpnDevice.id.desc()).all())
         out["devices"] = [{"id": d.id, "device_name": d.device_name, "virtual_ip": d.virtual_ip,
-                           "netbird_peer_id": d.netbird_peer_id, "last_seen": utc_text(d.last_seen),
-                           "registered_at": utc_text(d.created_at)} for d in devices]
+                           "netbird_peer_id": d.netbird_peer_id, "last_seen": utc_text(d.last_seen)}
+                          for d in devices]
     return out
 
 
