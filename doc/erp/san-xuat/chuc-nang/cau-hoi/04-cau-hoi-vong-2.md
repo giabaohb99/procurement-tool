@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 4.1 |
+| Bản | 4.2 |
 | Ngày | 07/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp, chủ dự án gửi cấp trên duyệt trước, sau đó mới gửi các bộ phận |
@@ -11,9 +11,10 @@
 Cảm ơn anh chị đã trả lời 200/201 câu ở vòng 1 (bản tổng hợp:
 [`../../nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md`](../../nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md)).
 
-Trước khi soạn vòng 2, team DX đã đọc tệp **QUY TRÌNH SẢN XUẤT** (19 sheet quy trình), **Drive đầu vào SX** (Admin, Data VTBB,
-Data HH, Data đồng bộ NCC GC), hai tệp **xuất nhập tồn** (NL/BTP và VTBB), tệp **Quản lý nhãn mác** và tệp **Đối chiếu tồn kho**.
-Câu nào đã có đáp án trong các tệp đó thì đã bỏ. Câu còn lại nêu luôn điều team đã đọc được, anh chị chỉ cần trả lời phần còn
+Trước khi soạn vòng 2, nhóm chuyển đổi số (DX) đã đọc tệp **QUY TRÌNH SẢN XUẤT** (19 sheet quy trình), **Drive dữ liệu đầu vào sản xuất** (các sheet
+Admin, vật tư bao bì, hàng hóa, đồng bộ mã với nơi gia công), hai tệp **xuất nhập tồn** (nguyên liệu và bán thành phẩm; vật
+tư bao bì), tệp **Quản lý nhãn mác** và tệp **Đối chiếu tồn kho**.
+Câu nào đã có đáp án trong các tệp đó thì đã bỏ. Câu còn lại nêu luôn điều nhóm đã đọc được, anh chị chỉ cần trả lời phần còn
 thiếu.
 
 **Cách đọc và trả lời**
@@ -48,22 +49,22 @@ thiếu.
 
 ## 1. Cấu trúc sản phẩm
 
-**Mục tiêu:** mỗi mã có **một trang thông tin duy nhất** trên phần mềm, thay cho việc thông tin nằm rải ở Data HH, sổ nhãn mác,
+**Mục tiêu:** mỗi mã có **một trang thông tin duy nhất** trên phần mềm, thay cho việc thông tin nằm rải ở sheet hàng hóa, sổ nhãn mác,
 định mức và sổ tồn. Khai một lần, các màn khác tự lấy. Các mã cùng một sản phẩm (khác quy cách) được gom lại, thông tin chung
 chỉ nhập một lần.
 
-**Team DX đã đọc:** quy tắc đặt mã và tên từng loại (sheet *2. QT KHAI BÁO SX* và *QUY TẮC ĐẶT MÃ*), danh sách cột của Data
-VTBB, Data HH, Data NL/BTP, phòng nào giữ sheet nào (mục lục Drive đầu vào).
+**Đã đọc:** quy tắc đặt mã và tên từng loại (sheet *2. Quy trình khai báo sản xuất* và *QUY TẮC ĐẶT MÃ*), danh sách cột của các sheet
+vật tư bao bì, hàng hóa, nguyên liệu và bán thành phẩm, phòng nào giữ sheet nào (mục lục Drive dữ liệu đầu vào).
 
 Góp ý cho mục tiêu: ………………………………
 
-**1.1 Sheet Data HH trên Drive đầu vào hiện có mã, tên, tên pháp lý. Quy cách sản phẩm, quy cách thùng, đơn vị tính của mã hàng
+**1.1 Sheet hàng hóa (Data HH) trên Drive dữ liệu đầu vào hiện có mã, tên, tên pháp lý. Quy cách sản phẩm, quy cách thùng, đơn vị tính của mã hàng
 hóa đang ghi ở sheet DANH SÁCH TỔNG của tệp Quản lý nhãn mác. Từ nay sheet nào là nơi gốc của các thông tin đó?**
 Mục đích: lấy đúng nguồn khi chuyển mã hàng hóa lên phần mềm.
 
 Trả lời: ………………………………
 
-**1.2 Danh mục chai, túi nhãn, thùng trong tệp Quản lý nhãn mác và sheet Data VTBB trên Drive đầu vào có còn dùng song song không?
+**1.2 Danh mục chai, túi nhãn, thùng trong tệp Quản lý nhãn mác và sheet vật tư bao bì (Data VTBB) trên Drive dữ liệu đầu vào có còn dùng song song không?
 Khi thêm một mã vật tư mới thì ghi vào đâu trước?**
 Mục đích: chọn đúng một nguồn để nạp danh mục vật tư bao bì.
 
@@ -75,7 +76,7 @@ Ví dụ để hiểu câu hỏi: tệp khai ghi *Chai PET tròn*, Misa ghi *Cha
 
 Trả lời: ………………………………
 
-**1.4 Các cột thông số chai, nắp ở Data VTBB (hình dạng, kích thước, trọng lượng, cổ chai, màu) hiện gần như để trống. Khi khai
+**1.4 Các cột thông số chai, nắp ở sheet vật tư bao bì (Data VTBB), gồm hình dạng, kích thước, trọng lượng, cổ chai, màu, hiện gần như để trống. Khi khai
 mã mới, cột nào phải có ngay, cột nào được để trống?**
 Mục đích: phần mềm chặn lưu khi thiếu đúng những cột bắt buộc, không bắt nhập thừa.
 
@@ -112,8 +113,8 @@ Trả lời: ………………………………
 mềm tự đổi về đơn vị chính bằng hệ số khai sẵn, không ai phải đổi tay. Thông số đo (dung tích, khối lượng, kích thước) nhập số
 và chọn đơn vị trong đúng nhóm (dung tích chọn ml hoặc lít; khối lượng chọn g hoặc kg; kích thước chọn mm, cm hoặc m).
 
-**Team DX đã đọc:** danh sách 18 đơn vị ở sheet Admin (Admin giữ, viết hoa chữ cái đầu). Các sheet đang ghi lẫn nhiều cách
-(Gram / gr / g, Lít / L / lit, Chai / chai) và có đơn vị chưa có trong danh sách (Hộp, Túi, Viên, Tank). Team DX sẽ gộp các
+**Đã đọc:** danh sách 18 đơn vị ở sheet Admin (Admin giữ, viết hoa chữ cái đầu). Các sheet đang ghi lẫn nhiều cách
+(Gram / gr / g, Lít / L / lit, Chai / chai) và có đơn vị chưa có trong danh sách (Hộp, Túi, Viên, Tank). Nhóm chuyển đổi số sẽ gộp các
 cách viết về đúng danh sách Admin khi chuyển dữ liệu; anh chị thấy chỗ nào không gộp được thì ghi ở dòng góp ý.
 
 Góp ý cho mục tiêu: ………………………………
@@ -187,8 +188,8 @@ Trả lời: ………………………………
 đúng người, báo Kế toán tạo trên Misa và theo dõi tới khi xong. Mỗi mã có trạng thái rõ; mã chưa được dùng thì phần mềm chặn
 lên đơn mới và báo người liên quan.
 
-**Team DX đã đọc:** các bước khai ở sheet *2. QT KHAI BÁO SX*; người khai từng nhóm mã; mã do Thu mua khai trình Quản lý Thu mua,
-các bên khác trình QLSX; sửa mã chỉ QLSX làm khi khai sai; thay đổi thật thì khai mã mới hoặc lập định mức mới.
+**Đã đọc:** các bước khai ở sheet *2. Quy trình khai báo sản xuất*; người khai từng nhóm mã; mã do Thu mua khai trình Quản lý Thu mua,
+các bên khác trình Quản lý sản xuất; sửa mã chỉ Quản lý sản xuất làm khi khai sai; thay đổi thật thì khai mã mới hoặc lập định mức mới.
 
 Góp ý cho mục tiêu: ………………………………
 
@@ -197,7 +198,7 @@ Mục đích: phần mềm tự cấp số tiếp theo, tránh hai người lấ
 
 Trả lời: ………………………………
 
-**3.2 Mã hàng hóa do Thiết kế khai: sau bước kiểm của Pháp lý chung và Điều phối VTBB, ai là người duyệt cuối?**
+**3.2 Mã hàng hóa do Thiết kế khai: sau bước kiểm của Pháp lý chung và Điều phối vật tư bao bì, ai là người duyệt cuối?**
 Mục đích: chuyển duyệt đúng người. Sheet quy trình chưa ghi người duyệt mã hàng hóa.
 
 Trả lời: ………………………………
@@ -221,14 +222,14 @@ Ví dụ để hiểu câu hỏi: chai đổi chất liệu trong lúc có 3 đ�
 
 Trả lời: ………………………………
 
-**3.6 Sheet pháp lý đang có năm trạng thái (Đang KD, Chưa KD, Ngưng KD, Ngưng sử dụng, Cập nhật khi có nhu cầu); sổ nhãn mác có
+**3.6 Sheet pháp lý đang có năm trạng thái (Đang kinh doanh, Chưa kinh doanh, Ngưng kinh doanh, Ngưng sử dụng, Cập nhật khi có nhu cầu); sổ nhãn mác có
 cột tình trạng sản phẩm ghi chữ tự do. Mã ở trạng thái nào thì không được lên đơn gia công mới? Ai đổi trạng thái?**
 Mục đích: phần mềm chặn lên đơn đúng những trạng thái đó.
 
 Trả lời: ………………………………
 
 **3.7 Khi một đơn đang chạy gặp sự cố (giấy tờ pháp lý hết hạn, công thức không đạt), ai quyết định ngưng hay cho chạy tiếp?**
-Mục đích: gửi việc quyết định đúng người. Sheet *11. QT xử lý sự cố trong SX* chưa có cột người duyệt.
+Mục đích: gửi việc quyết định đúng người. Sheet *11. Quy trình xử lý sự cố trong sản xuất* chưa có cột người duyệt.
 
 Trả lời: ………………………………
 
@@ -258,16 +259,16 @@ Trả lời: ………………………………
 **Mục tiêu:** định mức bán thành phẩm, vật tư bao bì, thành phẩm được lập và ký duyệt trên phần mềm. Mỗi đơn gia công dùng đúng
 một định mức; định mức cũ được đánh dấu ngưng; số vật tư cần gửi tự tính từ định mức.
 
-**Team DX đã đọc:** cách lập ba loại định mức, người lập, biểu mẫu, bước in và ký (sheet *7. QT BĐM THUẾ*, QT 8 mục A, QT 9 mục A).
+**Đã đọc:** cách lập ba loại định mức, người lập, biểu mẫu, bước in và ký (sheet *7. Quy trình bảng định mức thuế*, quy trình số 8 mục A, số 9 mục A).
 
 Góp ý cho mục tiêu: ………………………………
 
 **4.1 Mã của một định mức đặt theo quy tắc nào? Ghi một mã giả làm ví dụ.**
-Mục đích: phần mềm tự cấp mã định mức. Ghi chú đầu sheet *2. QT KHAI BÁO SX* còn ghi *xem lại quy tắc đặt mã các BĐM*.
+Mục đích: phần mềm tự cấp mã định mức. Ghi chú đầu sheet *2. Quy trình khai báo sản xuất* còn ghi *xem lại quy tắc đặt mã các bảng định mức*.
 
 Trả lời: ………………………………
 
-**4.2 Định mức bán thành phẩm và định mức vật tư bao bì: sheet quy trình ghi QLSX ký, sheet 14. Mẫu biểu ghi Trưởng nhóm Điều phối
+**4.2 Định mức bán thành phẩm và định mức vật tư bao bì: sheet quy trình ghi Quản lý sản xuất ký, sheet 14. Mẫu biểu ghi Trưởng nhóm Điều phối
 duyệt. Hiện nay ai ký?**
 Mục đích: chuyển duyệt đúng người.
 
@@ -292,12 +293,12 @@ Trả lời: ………………………………
 **Mục tiêu:** giá vốn của mỗi mã tính trên phần mềm từ giá nguyên liệu, vật tư, phí phối, phí gia công; mỗi lần duyệt được lưu
 lại để so; khi giá đầu vào đổi thì phần mềm chỉ ra mã nào cần tính lại.
 
-**Team DX đã đọc:** ba lúc tính giá (sheet *3. QT KHẢO SÁT VÀ TÍNH GIÁ VỐN*), nơi lưu giá đã duyệt (Drive giá vốn), công thức giá
-bán thành phẩm (QT 8 mục J), giá tồn tính bình quân gia quyền liên hoàn.
+**Đã đọc:** ba lúc tính giá (sheet *3. Quy trình khảo sát và tính giá vốn*), nơi lưu giá đã duyệt (Drive giá vốn), công thức giá
+bán thành phẩm (quy trình số 8 mục J), giá tồn tính bình quân gia quyền liên hoàn.
 
 Góp ý cho mục tiêu: ………………………………
 
-**5.1 Sheet 1. Quy tắc tính GV ở Drive giá vốn đã chốt chưa? Giá vốn kinh doanh cộng thêm những khoản nào so với giá vốn sản xuất?**
+**5.1 Sheet *1. Quy tắc tính giá vốn* ở Drive giá vốn đã chốt chưa? Giá vốn kinh doanh cộng thêm những khoản nào so với giá vốn sản xuất?**
 Mục đích: dựng đúng công thức hai mức giá. Vòng 1 câu SP-6.5 ghi hai giá *sắp tới sẽ được thống nhất*.
 
 Trả lời: ………………………………
@@ -313,13 +314,13 @@ Mục đích: biết phần mềm tự tính lại hàng loạt, hay chỉ nhắ
 Trả lời: ………………………………
 
 **5.4 Hao hụt khi phối có được cộng vào giá bán thành phẩm không?**
-Mục đích: dựng đúng công thức giá bán thành phẩm. QT 8 mục J có cộng hao hụt khi phối, còn vòng 1 câu SP-6.4 ghi hao hụt không vào
+Mục đích: dựng đúng công thức giá bán thành phẩm. Quy trình số 8 mục J có cộng hao hụt khi phối, còn vòng 1 câu SP-6.4 ghi hao hụt không vào
 giá vốn.
 
 Trả lời: ………………………………
 
 **5.5 Giá trên phiếu nhập kho có gồm phí vận chuyển không?**
-Mục đích: dựng đúng giá nhập kho. Cột giá ở sheet NHẬP KHO VTBB ghi *gồm VAT và vận chuyển*, còn vòng 1 câu KHO-6.1 ghi chưa gồm
+Mục đích: dựng đúng giá nhập kho. Cột giá ở sheet *Nhập kho vật tư bao bì* ghi *gồm VAT và vận chuyển*, còn vòng 1 câu KHO-6.1 ghi chưa gồm
 vận chuyển.
 
 Trả lời: ………………………………
@@ -343,12 +344,12 @@ Trả lời: ………………………………
 **Mục tiêu:** danh sách kho trên phần mềm khớp thực tế; mỗi loại phiếu kho có người lập, người duyệt và người duyệt thay rõ ràng;
 chuyển hàng giữa hai công ty nội bộ thì phần mềm tự lập đủ chứng từ.
 
-**Team DX đã đọc:** luật mỗi nơi gia công hai kho (kho thường, kho XL) và cách tạo kho mới (sheet *2. QT KHAI BÁO SX* mục 3.7);
-chứng từ chuyển kho cùng công ty và khác công ty (QT 8 mục D, QT 9 mục E).
+**Đã đọc:** luật mỗi nơi gia công hai kho (kho thường, kho xử lý) và cách tạo kho mới (sheet *2. Quy trình khai báo sản xuất* mục 3.7);
+chứng từ chuyển kho cùng công ty và khác công ty (quy trình số 8 mục D, số 9 mục E).
 
 Góp ý cho mục tiêu: ………………………………
 
-**6.1 Sheet Admin đánh dấu KHO SX_VTBB là BỎ, trong khi vòng 1 câu KHO-1.1 coi đây là kho vật tư bao bì. Kho này còn dùng không?
+**6.1 Sheet Admin đánh dấu kho *KHO SX_VTBB* (kho vật tư bao bì sản xuất) là BỎ, trong khi vòng 1 câu KHO-1.1 coi đây là kho vật tư bao bì. Kho này còn dùng không?
 Nếu bỏ thì hàng đang ghi về kho nào?**
 Mục đích: lập danh sách kho đúng trước khi nạp số tồn.
 
@@ -360,8 +361,8 @@ Ví dụ để hiểu câu hỏi: chuyển 100 kg bán thành phẩm từ công 
 
 Trả lời: ………………………………
 
-**6.3 Sheet 14. Mẫu biểu ghi Trưởng nhóm Điều phối duyệt phần lớn phiếu nguyên liệu, bán thành phẩm, vật tư bao bì; bảng bước QT 8,
-QT 9 lại ghi QLSX. Hiện nay ai duyệt? Khi người đó vắng thì ai duyệt thay?**
+**6.3 Sheet 14. Mẫu biểu ghi Trưởng nhóm Điều phối duyệt phần lớn phiếu nguyên liệu, bán thành phẩm, vật tư bao bì; bảng bước của quy trình
+số 8 và số 9 lại ghi Quản lý sản xuất. Hiện nay ai duyệt? Khi người đó vắng thì ai duyệt thay?**
 Mục đích: chuyển duyệt đúng người, có người duyệt thay để phiếu không bị treo.
 
 Trả lời: ………………………………
@@ -384,8 +385,8 @@ Trả lời: ………………………………
 **Mục tiêu:** lập phiếu nhập trên phần mềm theo từng loại nhập; phần mềm theo dõi hàng đang chờ hóa đơn, chờ kết quả kiểm nghiệm,
 và chuyển chứng từ cho Kế toán không cần gửi ảnh qua nhóm.
 
-**Team DX đã đọc:** mười loại nhập ở sheet Admin; các bước nhập mua, nhập sau phối, nhập thành phẩm, kiểm nghiệm trước nhập (QT 8
-mục E, QT 9 mục F, QT 4).
+**Đã đọc:** mười loại nhập ở sheet Admin; các bước nhập mua, nhập sau phối, nhập thành phẩm, kiểm nghiệm trước nhập (quy trình
+số 8 mục E, số 9 mục F, số 4).
 
 Góp ý cho mục tiêu: ………………………………
 
@@ -424,13 +425,13 @@ Trả lời: ………………………………
 **Mục tiêu:** từ đơn thành phẩm và định mức, phần mềm tự tính lượng ruột và vật tư cần gửi; theo dõi từng dòng xuất qua các trạng
 thái tới khi trừ tồn thực tế; báo trước khi tồn không đủ.
 
-**Team DX đã đọc:** các bước xuất (QT 8 mục F, QT 9 mục G); sheet XUẤT KHO VTBB SX tự trích vật tư theo định mức; sheet 6.1 tính
+**Đã đọc:** các bước xuất (quy trình số 8 mục F, số 9 mục G); sheet *Xuất kho vật tư bao bì sản xuất* tự trích vật tư theo định mức; sheet 6.1 tính
 ruột bằng quy cách nhân số lượng nhân tỷ trọng.
 
 Góp ý cho mục tiêu: ………………………………
 
-**8.1 Đang có ba bộ trạng thái xuất theo đơn khác nhau: sheet 6.1 (Xuất SX tạm, Xuất hoàn thành, Hủy đơn, Chưa đủ BTP, BTP NCC -
-không tồn kho, Đơn hàng đã trừ thực tế); sheet Admin (Chưa xuất, Xuất tạm, Xuất sản xuất, Hủy - không xuất); sheet DATA 1 cũ. Bộ
+**8.1 Đang có ba bộ trạng thái xuất theo đơn khác nhau: sheet 6.1 (Xuất sản xuất tạm, Xuất hoàn thành, Hủy đơn, Chưa đủ bán thành
+phẩm, Bán thành phẩm của nơi gia công không tồn kho, Đơn hàng đã trừ thực tế); sheet Admin (Chưa xuất, Xuất tạm, Xuất sản xuất, Hủy - không xuất); sheet DATA 1 cũ. Bộ
 nào đang dùng thật?**
 Mục đích: dựng đúng một bộ trạng thái trên phần mềm.
 
@@ -466,18 +467,18 @@ Trả lời: ………………………………
 **Mục tiêu:** xem được ngay tồn thực tế, tồn tạm, tồn lỗi, tồn có thể sản xuất của mỗi mã ở mỗi kho, không cần cộng sheet;
 nguyên liệu, bán thành phẩm, thành phẩm theo dõi được theo lô; truy ra lô thành phẩm dùng lô nguyên liệu nào.
 
-**Team DX đã đọc:** các cột tồn ở sheet TỒN KHO (đầu kỳ, nhập, xuất, tồn theo thực tế / tạm / lỗi; tồn có thể SX); cột số lô, NSX,
-HSD ở sổ nhập, xuất, tồn nguyên liệu và bán thành phẩm.
+**Đã đọc:** các cột tồn ở sheet TỒN KHO (đầu kỳ, nhập, xuất, tồn theo thực tế / tạm / lỗi; tồn có thể sản xuất); cột số lô,
+ngày sản xuất, hạn sử dụng ở sổ nhập, xuất, tồn nguyên liệu và bán thành phẩm.
 
 Góp ý cho mục tiêu: ………………………………
 
 **9.1 Hàng lỗi đang ghi theo ba cách: cột tồn lỗi trên cùng dòng mã (sheet TỒN KHO), kho tên nơi gia công kèm chữ lỗi (sheet LỊCH
-SỬ TỪ SỰ CỐ), và kho XL riêng (danh sách kho Admin). Trên phần mềm anh chị muốn dùng cách nào?**
+SỬ TỪ SỰ CỐ), và kho xử lý riêng (danh sách kho Admin). Trên phần mềm anh chị muốn dùng cách nào?**
 Mục đích: chọn một cách ghi hàng lỗi duy nhất.
 
 Trả lời: ………………………………
 
-**9.2 Cột số lô, NSX, HSD đã có nhưng hầu như để trống. Số lô lấy từ phiếu kiểm nghiệm của nhà cung cấp hay công ty tự đặt? Vì sao
+**9.2 Cột số lô, ngày sản xuất, hạn sử dụng đã có nhưng hầu như để trống. Số lô lấy từ phiếu kiểm nghiệm của nhà cung cấp hay công ty tự đặt? Vì sao
 hiện ít điền?**
 Mục đích: biết phần mềm bắt nhập lô ở bước nào thì làm được.
 
@@ -513,8 +514,8 @@ Trả lời: ………………………………
 **Mục tiêu:** phần mềm chốt số tồn tại ngày đối chiếu, so với số nơi gia công gửi theo bảng mã đã đồng bộ, tô các dòng lệch, lập
 biên bản xác nhận tồn, và khóa sổ kỳ khi đã khớp.
 
-**Team DX đã đọc:** các bước đối chiếu (QT 6 bước A.6, QT 8 mục G, QT 9 mục H); tệp *7. Đối chiếu tồn kho* (nhận tồn từ nơi gia
-công, đối chiếu VTBB, BTP, thành phẩm, hàng lỗi, lịch sử xử lý lệch); mẫu biên bản xác nhận tồn; đối chiếu công nợ hạn trước ngày
+**Đã đọc:** các bước đối chiếu (quy trình số 6 bước A.6, số 8 mục G, số 9 mục H); tệp *7. Đối chiếu tồn kho* (nhận tồn từ nơi gia
+công, đối chiếu vật tư bao bì, bán thành phẩm, thành phẩm, hàng lỗi, lịch sử xử lý lệch); mẫu biên bản xác nhận tồn; đối chiếu công nợ hạn trước ngày
 20 tháng sau.
 
 Góp ý cho mục tiêu: ………………………………
@@ -584,8 +585,8 @@ Trả lời: ………………………………
 
 **Mục tiêu:** người mới vào phòng tự làm được trên phần mềm nhờ hướng dẫn ngay trong màn hình, ít phải hỏi người cũ.
 
-**Team DX đã đọc:** tài liệu sẵn có gồm tệp QUY TRÌNH SẢN XUẤT, sheet *16. Thuật ngữ, viết tắt*, sheet *HƯỚNG DẪN* ở tệp xuất nhập
-tồn VTBB, sheet *SƠ ĐỒ SX & MTCV* (team DX sẽ xin riêng).
+**Đã đọc:** tài liệu sẵn có gồm tệp QUY TRÌNH SẢN XUẤT, sheet *16. Thuật ngữ, viết tắt*, sheet *HƯỚNG DẪN* ở tệp xuất nhập
+tồn vật tư bao bì, sheet *Sơ đồ sản xuất và mô tả công việc* (nhóm sẽ xin riêng).
 
 Góp ý cho mục tiêu: ………………………………
 
@@ -609,7 +610,7 @@ hỏi lại. Chi tiết đối chiếu ở [`../../nghien-cuu/24-doi-chieu-cau-h
 | Mã | Chỗ chưa khớp | Câu hỏi |
 |---|---|---|
 | M1 | Mã khai trên phần mềm trước (vòng 1 KH-3.7) hay tạo trên Misa trước rồi chép về (quy trình khai báo) | 3.4 |
-| M2 | Mã hàng hóa do QLSX duyệt (vòng 1) hay qua Pháp lý chung và Điều phối VTBB (quy trình) | 3.2 |
+| M2 | Mã hàng hóa do Quản lý sản xuất duyệt (vòng 1) hay qua Pháp lý chung và Điều phối vật tư bao bì (quy trình) | 3.2 |
 | M3 | Giá vốn sẽ thống nhất một mức (vòng 1) nhưng biểu mẫu vẫn có giá vốn sản xuất, kinh doanh, tính thuế | 5.1, 5.2 |
 | M4 | Hàng lỗi là tình trạng trong cùng kho (vòng 1) nhưng sheet đang ghi theo ba cách | 9.1 |
 | M5 | Trạng thái xuất theo đơn: vòng 1, sheet 6.1 và sheet Admin ghi ba bộ khác nhau | 8.1 |
@@ -617,13 +618,13 @@ hỏi lại. Chi tiết đối chiếu ở [`../../nghien-cuu/24-doi-chieu-cau-h
 | M7 | Giá tồn *trung bình cộng* (vòng 1) | Đã rõ: sheet giá tồn ghi bình quân gia quyền liên hoàn, không hỏi lại |
 | M8 | Tồn có thể sản xuất có tính tồn tạm không | 9.4 |
 | M9 | Đơn giá trên phiếu xuất bán nội bộ | 6.2 |
-| M10 | Câu SP-2.2 hiểu khác nhau | Đã giải thích ngày 04/12; team DX tự đọc Data HH, không hỏi lại |
+| M10 | Câu SP-2.2 hiểu khác nhau | Đã giải thích ngày 04/12; nhóm chuyển đổi số tự đọc sheet hàng hóa, không hỏi lại |
 | M11 | Thành phẩm có giá trị tồn trong sổ Sản xuất không | 9.6 |
 | M12 | Phí vận chuyển có vào giá bán thành phẩm không | 5.6 |
 | M13 | Hao hụt khi phối: vòng 1 nói không vào giá vốn, quy trình cộng vào giá bán thành phẩm | 5.4 |
 | M14 | Giá nhập kho: vòng 1 nói chưa gồm vận chuyển, cột giá phiếu nhập ghi gồm vận chuyển | 5.5 |
-| M15 | KHO SX_VTBB: vòng 1 coi là kho vật tư bao bì, sheet Admin đánh dấu BỎ | 6.1 |
-| M16 | Người duyệt phiếu kho và định mức: quy trình ghi QLSX, sheet mẫu biểu ghi Trưởng nhóm Điều phối | 4.2, 6.3 |
+| M15 | Kho *KHO SX_VTBB*: vòng 1 coi là kho vật tư bao bì, sheet Admin đánh dấu BỎ | 6.1 |
+| M16 | Người duyệt phiếu kho và định mức: quy trình ghi Quản lý sản xuất, sheet mẫu biểu ghi Trưởng nhóm Điều phối | 4.2, 6.3 |
 | M17 | Vòng 1 nói chặn xuất âm, sổ tồn đang có dòng âm | 8.5 |
 | M18 | Vòng 1 nói Misa là gốc, khi đối chiếu đang so với hai sổ Misa (Thuế, Nội bộ) | 10.5 |
 | M19 | Vòng 1 nói cột tình trạng ở sổ nhãn mác không dùng, cột này vẫn đang được ghi | 3.6 |
