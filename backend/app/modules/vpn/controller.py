@@ -10,9 +10,11 @@ from sqlalchemy.orm import Session
 from app.core.auth import get_perm_profile, require
 from app.core.base_controller import pagination
 from app.core.database import get_db
-from app.core.response import success
+from app.core.response import error, success
+from app.core.scoping import get_scoped
 
 from . import read_service
+from .model import VpnRemoteUser
 
 router = APIRouter(prefix="/api/vpn", tags=["Kế toán - VPN"])
 
@@ -47,6 +49,21 @@ def get_vpn_access_matrix(
                                       only_granted=only_granted, offset=pg["offset"], limit=pg["limit"],
                                       company_id=company_id, department_id=department_id)
     return success({**data, "page": pg["page"], "page_size": pg["page_size"]})
+
+
+@router.get("/people/{remote_user_id}")
+def get_vpn_person(remote_user_id: int, user=Depends(require("vpn_access", "read")), db: Session = Depends(get_db)):
+    """Chi tiết một nhân sự trên webvpn: quyền theo máy chủ, máy chủ đang kết nối, lịch sử đăng nhập app (thiết bị, IP),
+    lịch sử kết nối máy chủ, danh sách thiết bị, tổng hợp IP.
+
+    Quyền `vpn_access.read`; người ngoài phạm vi → 404 (`get_scoped`). Phần phiên chỉ có khi có `vpn_session.read`, phần
+    thiết bị khi có `vpn_device.read` (thiếu quyền thì trả `null`), và mỗi phần vẫn lọc phạm vi theo khóa của nó.
+    """
+    profile = get_perm_profile(db, user)
+    person = get_scoped(db, VpnRemoteUser, "vpn_access", remote_user_id, user, profile)
+    if person is None:
+        return error("Không tìm thấy nhân sự hoặc ngoài phạm vi được xem", code="not_found", status_code=404)
+    return success(read_service.person_detail(db, user, profile, person))
 
 
 @router.get("/devices")

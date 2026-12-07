@@ -12,17 +12,11 @@ import { VpnPersonCell } from '../components/vpn-person-cell'
 import { getVpnSection } from '../config/vpn-sections'
 import { useVpnSessions } from '../hooks/use-vpn'
 import type { VpnSession } from '../types/vpn'
+import { formatDuration } from '../utils/vpn-format'
 
 /** Mã "tất cả trạng thái" của ô lọc — `0` không phải mã trạng thái nào (bộ mã bắt đầu từ 1). */
 const ALL_STATUS = '0'
 const ACTIVE_STATUS = 1
-
-function formatDuration(seconds: number | null): string {
-  if (seconds == null) return ''
-  const h = Math.floor(seconds / 3600)
-  const m = Math.floor((seconds % 3600) / 60)
-  return h ? `${h} giờ ${m} phút` : `${m} phút`
-}
 
 /** Phiên kết nối VPN — bản gương webvpn, chỉ xem (duoc-CR-805). Ngắt phiên vẫn làm ở webvpn. */
 export function VpnSessionListPage() {

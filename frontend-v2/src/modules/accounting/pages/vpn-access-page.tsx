@@ -1,6 +1,8 @@
 import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
+import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
@@ -12,17 +14,10 @@ import { Switch } from '@/shared/ui/switch'
 import { getVpnSection } from '../config/vpn-sections'
 import { useVpnAccessMatrix } from '../hooks/use-vpn'
 import type { VpnAccessRow, VpnFilterOption } from '../types/vpn'
+import { getInitials } from '../utils/vpn-format'
 
 /** Giá trị "không lọc" của ô chọn — Select của shadcn không nhận chuỗi rỗng; `0` không phải id nào. */
 const ALL = '0'
-
-/** Chữ cái đầu của họ và tên cho vòng tròn đại diện (y như webvpn). */
-function initials(fullName: string): string {
-  const parts = fullName.split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  if (parts.length === 1) return parts[0][0].toUpperCase()
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-}
 
 interface FilterSelectProps {
   value: string
@@ -60,6 +55,7 @@ const toOptions = (items: VpnFilterOption[] | undefined) =>
  */
 export function VpnAccessPage() {
   const { title, description } = getVpnSection('access')
+  const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [companyId, setCompanyId] = useState(ALL)
   const [departmentId, setDepartmentId] = useState(ALL)
@@ -94,7 +90,7 @@ export function VpnAccessPage() {
         cell: (r) => (
           <div className="flex min-w-0 items-center gap-2">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-              {initials(r.full_name)}
+              {getInitials(r.full_name)}
             </span>
             <div className="min-w-0">
               <div className="truncate">{r.full_name}</div>
@@ -137,6 +133,8 @@ export function VpnAccessPage() {
         onRefresh={() => refetch()}
         emptyMessage={filtered ? 'Không có nhân sự nào khớp bộ lọc.' : 'Chưa có nhân sự nào đồng bộ từ webvpn.'}
         storageKey="accounting.vpn-access"
+        onRowClick={(r) => navigate(appRoutes.accounting.vpnPerson(r.remote_user_id))}
+        getRowHref={(r) => appRoutes.accounting.vpnPerson(r.remote_user_id)}
         filtersActive={filtered}
         onResetFilters={() => {
           setSearch('')

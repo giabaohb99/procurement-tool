@@ -17,7 +17,8 @@ from app.modules.company.model import Company
 from app.modules.department.model import Department
 from app.modules.employee.model import Employee
 
-from .model import VpnAccess, VpnDevice, VpnLink, VpnRemoteOrg, VpnRemoteUser, VpnServer, VpnServerDomain, VpnSession
+from .model import (VpnAccess, VpnAppSession, VpnDevice, VpnLink, VpnRemoteOrg, VpnRemoteUser, VpnServer,
+                    VpnServerDomain, VpnSession)
 
 
 def utc_text(value: datetime | None) -> str:
@@ -160,3 +161,88 @@ def list_sessions(db: Session, user, profile: dict, *, status: int, offset: int,
          "disconnected_at": utc_text(r.disconnected_at), "duration_seconds": r.duration_seconds,
          "client_ip": r.client_ip, "device_name": r.device_name, "person": people.get(r.remote_user_id)}
         for r in rows]}
+
+
+#  Trần mỗi danh sách của trang chi tiết một người: lịch sử dài hơn thì xem ở màn Phiên kết nối (có phân trang).
+PERSON_HISTORY_LIMIT = 200
+
+
+def _can_read(profile: dict, entity: str) -> bool:
+    return bool((profile.get("perms_union") or {}).get(entity, {}).get("read"))
+
+
+def _ip_summary(sessions: list, app_sessions: list) -> list[dict]:
+    """Gom IP truy cập từ phiên app + phiên kết nối: mỗi IP một dòng, lần cuối thấy, số lần, các thiết bị đã dùng IP đó."""
+    seen: dict[str, dict] = {}
+    for ip, at, device in ([(s.client_ip, s.connected_at, s.device_name) for s in sessions]
+                           + [(a.client_ip, a.logged_in_at, a.device_name) for a in app_sessions]):
+        if not ip:
+            continue
+        item = seen.setdefault(ip, {"ip": ip, "count": 0, "last_seen": None, "devices": set()})
+        item["count"] += 1
+        if at and (item["last_seen"] is None or at > item["last_seen"]):
+            item["last_seen"] = at
+        if device:
+            item["devices"].add(device)
+    rows = sorted(seen.values(), key=lambda x: x["last_seen"] or datetime.min, reverse=True)
+    return [{"ip": r["ip"], "count": r["count"], "last_seen": utc_text(r["last_seen"]),
+             "devices": sorted(r["devices"])} for r in rows]
+
+
+def person_detail(db: Session, user, profile: dict, person: VpnRemoteUser) -> dict:
+    """Trang chi tiết một người dùng webvpn: quyền theo máy chủ, đang kết nối, lịch sử đăng nhập app, lịch sử kết nối,
+    thiết bị, IP. Phần phiên / thiết bị CHỈ trả khi người xem có quyền đọc khóa tương ứng (`null` = không có quyền),
+    và vẫn đi qua `apply_scope` của khóa đó."""
+    servers = {s.id: s for s in _server_rows(db)}
+    grants = db.query(VpnAccess).filter(VpnAccess.remote_user_id == person.id, VpnAccess.is_deleted.is_(False)).all()
+    by_server = {g.server_id: g for g in grants}
+    access = [{"server_id": s.id, "server_name": s.name, "allowed": bool(by_server.get(s.id) and by_server[s.id].is_allowed),
+               "granted_at": utc_text(by_server[s.id].granted_at) if s.id in by_server else ""}
+              for s in servers.values()]
+    out = {"person": _people(db, [person.id]).get(person.id), "remote_role": person.remote_role,
+           "remote_role_label": vc.VPN_REMOTE_ROLE_LABELS.get(vc.VpnRemoteRole(person.remote_role), "")
+           if person.remote_role in {int(r) for r in vc.VpnRemoteRole} else "",
+           "access": access, "active_sessions": None, "sessions": None, "app_sessions": None, "devices": None,
+           "ips": None}
+
+    sessions, app_sessions = [], []
+    if _can_read(profile, "vpn_session"):
+        sessions = (apply_scope(db.query(VpnSession), VpnSession, "vpn_session", user, profile)
+                    .filter(VpnSession.remote_user_id == person.id)
+                    .order_by(VpnSession.connected_at.desc(), VpnSession.id.desc()).limit(PERSON_HISTORY_LIMIT).all())
+        app_sessions = (apply_scope(db.query(VpnAppSession), VpnAppSession, "vpn_session", user, profile)
+                        .filter(VpnAppSession.remote_user_id == person.id)
+                        .order_by(VpnAppSession.logged_in_at.desc(), VpnAppSession.id.desc())
+                        .limit(PERSON_HISTORY_LIMIT).all())
+
+        def session_row(s):
+            return {"id": s.id, "server_name": servers[s.server_id].name if s.server_id in servers else "",
+                    "status": s.status, "status_label": _label(vc.VpnSessionStatus, vc.VPN_SESSION_STATUS_LABELS, s.status),
+                    "connected_at": utc_text(s.connected_at), "disconnected_at": utc_text(s.disconnected_at),
+                    "last_heartbeat_at": utc_text(s.last_heartbeat_at), "duration_seconds": s.duration_seconds,
+                    "client_ip": s.client_ip, "client_virtual_ip": s.client_virtual_ip, "device_name": s.device_name}
+
+        out["sessions"] = [session_row(s) for s in sessions]
+        out["active_sessions"] = [r for r in out["sessions"] if r["status"] == int(vc.VpnSessionStatus.ACTIVE)]
+        out["app_sessions"] = [
+            {"id": a.id, "device_name": a.device_name, "client_ip": a.client_ip, "status": a.status,
+             "status_label": _label(vc.VpnAppSessionStatus, vc.VPN_APP_SESSION_STATUS_LABELS, a.status),
+             "logout_reason_label": _label(vc.VpnLogoutReason, vc.VPN_LOGOUT_REASON_LABELS, a.logout_reason),
+             "logged_in_at": utc_text(a.logged_in_at), "logged_out_at": utc_text(a.logged_out_at),
+             "last_heartbeat_at": utc_text(a.last_heartbeat_at)} for a in app_sessions]
+        out["ips"] = _ip_summary(sessions, app_sessions)
+    if _can_read(profile, "vpn_device"):
+        devices = (apply_scope(db.query(VpnDevice), VpnDevice, "vpn_device", user, profile)
+                   .filter(VpnDevice.remote_user_id == person.id).order_by(VpnDevice.id.desc()).all())
+        out["devices"] = [{"id": d.id, "device_name": d.device_name, "virtual_ip": d.virtual_ip,
+                           "netbird_peer_id": d.netbird_peer_id, "last_seen": utc_text(d.last_seen),
+                           "registered_at": utc_text(d.created_at)} for d in devices]
+    return out
+
+
+def _label(enum_cls, labels: dict, value) -> str:
+    """Nhãn của một mã; mã lạ / NULL thì chuỗi rỗng (không ném lỗi giữa trang chi tiết)."""
+    try:
+        return labels.get(enum_cls(value), "") if value is not None else ""
+    except ValueError:
+        return ""

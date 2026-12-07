@@ -114,6 +114,33 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-chi-tiet-nhan-su | Kế toán: trang chi tiết một nhân sự VPN (đăng nhập, máy chủ đang kết nối, thiết bị, IP)
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** được giao thêm: bấm vào một nhân sự trên màn Quyền kết nối thì xem được người đó đăng nhập trên thiết bị nào,
+đang kết nối máy chủ nào, danh sách thiết bị và các IP đã dùng.
+
+**Đã làm**
+- Bấm một dòng trên ma trận Quyền kết nối thì mở trang chi tiết của người đó (bấm Ctrl hoặc chuột giữa để mở thẻ mới).
+- Đầu trang: tên, mã nhân viên, email, công ty, phòng ban, vai trò bên webvpn, trạng thái tài khoản; bốn thẻ số (máy chủ có
+  quyền, đang kết nối, thiết bị, số IP đã dùng).
+- Năm thẻ tab: **Máy chủ** (quyền từng máy chủ và đang kết nối từ IP nào), **Lịch sử đăng nhập** app (giờ vào / ra, lý do
+  thoát, thiết bị, IP), **Lịch sử kết nối** máy chủ (bắt đầu, kết thúc, thời lượng, IP, thiết bị), **Thiết bị**, **Địa chỉ
+  IP** (mỗi IP một dòng: lần cuối thấy, số lần, các thiết bị đã dùng IP đó). Mỗi danh sách lấy tối đa 200 lần gần nhất.
+- Người xem ngoài phạm vi thì không mở được trang (kể cả gõ thẳng đường dẫn); người không có quyền xem phiên / thiết bị thì
+  các tab đó báo chưa được cấp quyền.
+
+**Kiểm:** 3 bài kiểm backend mới (đủ các phần và gom IP đúng, thiếu quyền thì phần đó trống, ngoài phạm vi không lấy được
+qua id) cùng các bài canh phạm vi xanh; giao diện kiểm kiểu, lint, 122 bài kiểm xanh. Mở thử trên máy local với dữ liệu
+webvpn đã nạp: một người có 3 máy chủ, 1 thiết bị, 2 IP, lịch sử đăng nhập hiện đúng giờ Việt Nam.
+
+**Kết quả:** đã đẩy lên nhánh erp-v2, chạy trên máy local.
+
+Mã nguồn: `backend/app/modules/vpn/read_service.py` (`person_detail`), `backend/app/modules/vpn/controller.py`,
+`frontend-v2/src/modules/accounting/pages/vpn-person-detail-page.tsx`, `config/vpn-person-columns.tsx`, `utils/vpn-format.ts`
+
 ## duoc-CR-805-man-chi-xem | Kế toán: bốn màn xem dữ liệu quyền kết nối, máy chủ, thiết bị, phiên
 - status: xong
 - date: 2026-12-07

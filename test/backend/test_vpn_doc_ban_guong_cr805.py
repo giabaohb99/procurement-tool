@@ -61,3 +61,54 @@ def test_danh_sach_may_chu_dem_nguoi_co_quyen_va_pham_vi(db, world):
     servers = read_service.list_servers(db)
     assert len(servers) == 1
     assert servers[0]["allowed_count"] == 3 and servers[0]["scopes"][0]["name"] == "Kế toán"
+
+
+# ── Chi tiết một nhân sự ────────────────────────────────────────────────────
+
+def _with_history(db, server, user):
+    from datetime import datetime
+
+    from app.modules.vpn.model import VpnAppSession, VpnDevice, VpnSession
+    db.add_all([
+        VpnSession(remote_user_id=user.id, employee_id=user.employee_id, company_id=user.company_id, server_id=server.id,
+                   status=1, connected_at=datetime(2026, 12, 7, 1, 0), client_ip="1.1.1.1", device_name="may-a"),
+        VpnSession(remote_user_id=user.id, employee_id=user.employee_id, company_id=user.company_id, server_id=server.id,
+                   status=2, connected_at=datetime(2026, 12, 6, 1, 0), client_ip="2.2.2.2", device_name="may-b"),
+        VpnAppSession(remote_user_id=user.id, employee_id=user.employee_id, company_id=user.company_id, status=2,
+                      logged_in_at=datetime(2026, 12, 7, 0, 59), client_ip="1.1.1.1", device_name="may-a"),
+        VpnDevice(remote_user_id=user.id, employee_id=user.employee_id, company_id=user.company_id, device_name="may-a"),
+    ])
+    db.commit()
+
+
+def test_chi_tiet_nhan_su_du_phan_va_gom_ip(db, world):
+    from app.modules.vpn.read_service import person_detail
+    server, users = _seed(db, world)
+    _with_history(db, server, users["a1"])
+    actor = world.actor("a2")
+    for entity in ("vpn_access", "vpn_session", "vpn_device"):
+        world.grant("a2", entity, scope="all")
+    d = person_detail(db, actor.user, actor.profile(), users["a1"])
+    assert [s["status"] for s in d["active_sessions"]] == [1]
+    assert len(d["sessions"]) == 2 and len(d["app_sessions"]) == 1 and len(d["devices"]) == 1
+    ips = {i["ip"]: i for i in d["ips"]}
+    assert ips["1.1.1.1"]["count"] == 2 and ips["1.1.1.1"]["devices"] == ["may-a"]
+    assert d["ips"][0]["ip"] == "1.1.1.1"   # mới nhất lên đầu
+
+
+def test_chi_tiet_thieu_quyen_doc_phien_thiet_bi_thi_phan_do_rong(db, world):
+    from app.modules.vpn.read_service import person_detail
+    server, users = _seed(db, world)
+    _with_history(db, server, users["a1"])
+    actor = world.grant("a2", "vpn_access", scope="all")
+    d = person_detail(db, actor.user, actor.profile(), users["a1"])
+    assert d["sessions"] is None and d["devices"] is None and d["ips"] is None
+    assert any(a["allowed"] for a in d["access"])
+
+
+def test_chi_tiet_nguoi_ngoai_pham_vi_khong_lay_duoc_qua_id(db, world):
+    from app.core.scoping import get_scoped
+    _, users = _seed(db, world)
+    actor = world.grant("a2", "vpn_access", scope="dept")
+    assert get_scoped(db, VpnRemoteUser, "vpn_access", users["b1"].id, actor.user, actor.profile()) is None
+    assert get_scoped(db, VpnRemoteUser, "vpn_access", users["a1"].id, actor.user, actor.profile()) is not None

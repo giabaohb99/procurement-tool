@@ -23,11 +23,12 @@ Mã backend: `vpn`
 | POST | `/api/sync/webvpn/events` | Nhận một lô sự kiện thay đổi từ webvpn và áp vào bản gương VPN của ERP. | công khai | — | Máy chủ webvpn (dego-ketoan) |
 | GET | `/api/vpn/access/matrix` | Ma trận quyền kết nối: mỗi dòng một người dùng webvpn, mỗi cột một máy chủ (chỉ đọc). | `vpn_access.read` | `apply_scope` trên nhân sự ERP của người dùng webvpn | tự dò: v2 `accounting` |
 | GET | `/api/vpn/devices` | Thiết bị VPN (máy của nhân viên đã ghi danh NetBird), lần thấy gần nhất trước. | `vpn_device.read` | `apply_scope` (như trên) | tự dò: v2 `accounting` |
+| GET | `/api/vpn/people/{remote_user_id}` | Chi tiết một nhân sự trên webvpn: quyền theo máy chủ, máy chủ đang kết nối, lịch sử đăng nhập app (thiết bị, IP), lịch sử kết nối máy chủ, danh sách thiết bị, tổng hợp IP. | `vpn_access.read` | `get_scoped` (ngoài phạm vi → 404); phần phiên / thiết bị theo phạm vi khóa của nó | tự dò: v2 `accounting` |
 | GET | `/api/vpn/servers` | Danh sách máy chủ kế toán (bản gương webvpn) kèm tên miền, phạm vi pháp nhân / phòng ban, số người có quyền. | `vpn_server.read` | không lọc (`PUBLIC` có lý do) | tự dò: v2 `accounting` |
 | GET | `/api/vpn/sessions` | Phiên kết nối VPN, mới nhất trước; `status` lọc theo bộ mã `vpn_session_status` (0 = tất cả). | `vpn_session.read` | `apply_scope` (như trên) | tự dò: v2 `accounting` |
 
 Cửa nhận ghi *công khai* ở cột Quyền vì không có vé người dùng; nó gác bằng chữ ký HMAC + cầu dao (§3, §6.1).
-Bốn đường `GET /api/vpn/*` là bản CHỈ ĐỌC cho bốn màn Kế toán (07/12/2026); đường sửa (chiều ERP gửi sang webvpn) làm
+Các đường `GET /api/vpn/*` là bản CHỈ ĐỌC cho các màn Kế toán (07/12/2026); đường sửa (chiều ERP gửi sang webvpn) làm
 sau, xem [phase 03](../plans/261205-vo-phan-he-ke-toan-duoc-cr-805/phase-03-api-vpn.md).
 
 ## 2. Dữ liệu vào / ra chính
@@ -53,6 +54,7 @@ Chưa có (P3).
 |---|---|---|
 | 05/12/2026 | duoc-CR-805 | Tạo tệp, chưa có đường |
 | 07/12/2026 | duoc-CR-805 | Thêm cửa nhận `POST /api/sync/webvpn/events` |
+| 07/12/2026 | duoc-CR-805 | Thêm `GET /api/vpn/people/{remote_user_id}`: chi tiết một nhân sự (quyền, đang kết nối, lịch sử đăng nhập app, lịch sử kết nối, thiết bị, IP) |
 | 07/12/2026 | duoc-CR-805 | Thêm 4 đường đọc `GET /api/vpn/servers`, `/access/matrix` (lọc công ty / phòng ban / máy chủ), `/devices`, `/sessions` |
 | 07/12/2026 | duoc-CR-805 | Sau rà mã: bắt buộc `occurred_at` (chốt thứ tự), chạy lại sự kiện cùng mã khi lần trước lỗi, chặn thân > 2MB, lọc ô bí mật khỏi sổ, không đồng bộ người dùng |
 

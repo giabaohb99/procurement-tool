@@ -586,6 +586,7 @@ export const queryKeys = {
       ['accounting', 'vpn', 'access-matrix', params ?? {}] as const,
     vpnDevices: (params?: Record<string, unknown>) => ['accounting', 'vpn', 'devices', params ?? {}] as const,
     vpnSessions: (params?: Record<string, unknown>) => ['accounting', 'vpn', 'sessions', params ?? {}] as const,
+    vpnPerson: (remoteUserId: number) => ['accounting', 'vpn', 'people', remoteUserId] as const,
   },
   finance: {
     all: ['finance'] as const,

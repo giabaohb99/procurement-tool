@@ -4,6 +4,7 @@ import { queryKeys } from '@/shared/constants/query-keys'
 import {
   fetchVpnAccessMatrix,
   fetchVpnDevices,
+  fetchVpnPerson,
   fetchVpnServers,
   fetchVpnSessions,
   type VpnAccessMatrixParams,
@@ -36,5 +37,13 @@ export function useVpnSessions(params: { page: number; page_size: number; status
     queryKey: queryKeys.accounting.vpnSessions({ ...params }),
     queryFn: () => fetchVpnSessions(params),
     placeholderData: keepPreviousData,
+  })
+}
+
+export function useVpnPerson(remoteUserId: number) {
+  return useQuery({
+    queryKey: queryKeys.accounting.vpnPerson(remoteUserId),
+    queryFn: () => fetchVpnPerson(remoteUserId),
+    enabled: remoteUserId > 0,
   })
 }

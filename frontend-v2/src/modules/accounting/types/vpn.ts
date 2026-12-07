@@ -87,6 +87,61 @@ export interface VpnSession {
   person: VpnPerson | null
 }
 
+/** Chi tiết một nhân sự webvpn (`GET /api/vpn/people/{id}`). Phần `null` = người xem không có quyền đọc khóa đó. */
+export interface VpnPersonSession {
+  id: number
+  server_name: string
+  status: number
+  status_label: string
+  connected_at: string
+  disconnected_at: string
+  last_heartbeat_at: string
+  duration_seconds: number | null
+  client_ip: string
+  client_virtual_ip: string
+  device_name: string
+}
+
+export interface VpnPersonAppSession {
+  id: number
+  device_name: string
+  client_ip: string
+  status: number
+  status_label: string
+  logout_reason_label: string
+  logged_in_at: string
+  logged_out_at: string
+  last_heartbeat_at: string
+}
+
+export interface VpnPersonDevice {
+  id: number
+  device_name: string
+  virtual_ip: string
+  netbird_peer_id: string
+  last_seen: string
+  registered_at: string
+}
+
+export interface VpnPersonIp {
+  ip: string
+  count: number
+  last_seen: string
+  devices: string[]
+}
+
+export interface VpnPersonDetail {
+  person: VpnPerson
+  remote_role: number
+  remote_role_label: string
+  access: { server_id: number; server_name: string; allowed: boolean; granted_at: string }[]
+  active_sessions: VpnPersonSession[] | null
+  sessions: VpnPersonSession[] | null
+  app_sessions: VpnPersonAppSession[] | null
+  devices: VpnPersonDevice[] | null
+  ips: VpnPersonIp[] | null
+}
+
 export interface VpnPage<T> {
   items: T[]
   total: number

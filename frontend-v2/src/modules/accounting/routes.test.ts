@@ -34,8 +34,18 @@ describe('phân hệ Kế toán — menu và phân quyền', () => {
     expect(overview?.entities).toEqual(['vpn_access', 'vpn_server', 'vpn_device', 'vpn_session'])
   })
 
-  it('mọi route đều có mục menu gác cùng đường dẫn', () => {
-    const navPaths = new Set(accountingModule.nav.map((item) => item.path))
-    for (const route of accountingModule.routes) expect(navPaths).toContain(route.path)
+  it('mọi route đều nằm dưới một mục menu có khóa quyền (route chi tiết đi theo tiền tố của danh sách)', () => {
+    const navPaths = accountingModule.nav
+      .filter((item) => item.path !== appRoutes.accounting.root)
+      .map((item) => item.path)
+    for (const route of accountingModule.routes) {
+      const path = route.path ?? ''
+      if (path === appRoutes.accounting.root) continue
+      expect(navPaths.some((g) => path === g || path.startsWith(`${g}/`)), path).toBe(true)
+    }
+  })
+
+  it('trang chi tiết nhân sự nằm dưới mục Quyền kết nối (gác bằng vpn_access)', () => {
+    expect(appRoutes.accounting.vpnPerson(7).startsWith(`${appRoutes.accounting.vpnAccess}/`)).toBe(true)
   })
 })

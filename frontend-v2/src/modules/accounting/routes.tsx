@@ -53,6 +53,11 @@ export const accountingModule: ErpModule = {
       path: appRoutes.accounting.vpnAccess,
       lazy: async () => ({ Component: (await import('./pages/vpn-access-page')).VpnAccessPage }),
     },
+    //  Chi tiết một nhân sự: nằm DƯỚI `vpnAccess` nên mục menu Quyền kết nối gác luôn (khớp tiền tố dài nhất).
+    {
+      path: appRoutes.accounting.vpnPerson(':remoteUserId'),
+      lazy: async () => ({ Component: (await import('./pages/vpn-person-detail-page')).VpnPersonDetailPage }),
+    },
     {
       path: appRoutes.accounting.vpnServers,
       lazy: async () => ({ Component: (await import('./pages/vpn-server-list-page')).VpnServerListPage }),
