@@ -6,7 +6,7 @@
 | Ngày | 07/12/2026 |
 | Người phụ trách | Anh Được (agent lập) |
 | Trạng thái | Nháp |
-| Trạng thái kế hoạch | đang làm (P1 xong 05/12, P2 xong 07/12/2026) |
+| Trạng thái kế hoạch | đang làm (P1 xong 05/12, P2 + cửa nhận webhook của P5 xong 07/12/2026) |
 | CR liên quan | duoc-CR-805-vo-phan-he-ke-toan |
 
 ## Bối cảnh
@@ -26,6 +26,8 @@ với ERP.
 | Q4 | Dựng trước trong ERP; **đồng bộ dữ liệu với dego-ketoan làm sau** (P5) |
 | Q5 | Đợt đầu **chỉ làm vỏ phân hệ** (P1) |
 | Q6 | 07/12: **đồng bộ HAI CHIỀU, webvpn là CHÍNH, ERP là PHỤ** (*"tạm coi bên erp là phụ webvpn là chính"*). Hai bên cùng sửa thì giữ bản webvpn. Bảng ERP là **bản gương** kèm dấu vết đồng bộ; luật cấp quyền và lời gọi NetBird ở lại webvpn. Q2 vì thế hiểu là: nhân sự ERP là đích **ánh xạ** của người dùng webvpn, không thay thế bảng người dùng bên đó |
+| Q7 | 07/12: **ERP nhận đồng bộ bằng webhook** — webvpn có thay đổi thì bắn sang, ERP không đi hỏi định kỳ (đối chiếu trọn chỉ là lưới an toàn) |
+| Q8 | 07/12: **chỉ đồng bộ phần quản lý máy chủ, KHÔNG đồng bộ người dùng** (*"ko động bộ user tại user bên erp có rồi"*). Bảng gương người dùng / tổ chức webvpn chỉ còn vai trò ánh xạ id; thành viên tổ chức của người dùng bị bỏ qua |
 
 ## Các giai đoạn
 
@@ -35,7 +37,7 @@ với ERP.
 | [P2](phase-02-csdl-vpn.md) | 11 bảng gương VPN có dấu vết đồng bộ + 9 bộ mã + phạm vi dữ liệu | **Xong** 07/12/2026 |
 | [P3](phase-03-api-vpn.md) | API đọc bản gương + ghi ý muốn sửa (đánh dấu chờ đẩy); khớp nhân sự ERP | Chưa làm |
 | [P4](phase-04-giao-dien-vpn.md) | Màn ma trận quyền, máy chủ, thiết bị, phiên, Tổng quan | Chưa làm |
-| [P5](phase-05-dong-bo-dego-ketoan.md) | Đồng bộ hai chiều với dego-ketoan (kéo, đẩy, xung đột), nạp dữ liệu đầu | Chưa làm |
+| [P5](phase-05-dong-bo-dego-ketoan.md) | Đồng bộ hai chiều: **cửa nhận webhook** (xong 07/12), đối chiếu trọn, đẩy sang, nạp dữ liệu đầu | Đang làm |
 
 Thứ tự bắt buộc: P1 → P2 → P3 → P4 → P5. Không có phase nào chạy song song (cùng đụng các sổ đăng ký quyền).
 

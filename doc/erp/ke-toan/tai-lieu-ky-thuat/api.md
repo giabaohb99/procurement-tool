@@ -2,39 +2,139 @@
 
 | | |
 |---|---|
-| Bản | 1.0 |
-| Ngày | 05/12/2026 |
+| Bản | 1.1 |
+| Ngày | 07/12/2026 |
 | Người phụ trách | Anh Được |
 | Trạng thái | Nháp |
 | CR liên quan | duoc-CR-805-vo-phan-he-ke-toan |
 
-Mã backend: chưa có (P3 sẽ tạo gói `vpn`, tiền tố `/api/vpn`)
+Mã backend: `vpn`
 
 **Tra tham số đầy đủ:** trang `/api/docs` (chỉ mở ở dev `https://deverp.degoholding.vn/api/docs` và local
-`http://localhost:8000/api/docs`; prod tắt), nhóm (tag) `Kế toán - VPN` khi P3 xong. Tệp này giữ phần Swagger không nói
-được: **quyền, phạm vi, luật nghiệp vụ, ai gọi**.
+`http://localhost:8000/api/docs`; prod tắt), nhóm (tag) `Kế toán - VPN`. Tệp này giữ phần Swagger không nói được:
+**quyền, phạm vi, luật nghiệp vụ, ai gọi**.
 
 **Phong bì chung:** mọi đường trả `{success, message, data}`; lỗi trả `{success: false, error: {code, message, details}}`.
 
 ## 1. Bảng đường API
 
-Đợt vỏ (duoc-CR-805 P1) chưa có đường API nào. Danh sách dự kiến ở phase 03 của
-[kế hoạch](../plans/261205-vo-phan-he-ke-toan-duoc-cr-805/phase-03-api-vpn.md).
+| Phương thức | Đường | Mục đích | Quyền (`entity.action`) | Phạm vi | Ai gọi |
+|---|---|---|---|---|---|
+| POST | `/api/sync/webvpn/events` | Nhận một lô sự kiện thay đổi từ webvpn và áp vào bản gương VPN của ERP. | công khai | — | Máy chủ webvpn (dego-ketoan) |
+
+Cửa nhận ghi *công khai* ở cột Quyền vì không có vé người dùng; nó gác bằng chữ ký HMAC + cầu dao (§3, §6.1).
+Đường đọc / sửa bản gương cho màn ERP làm ở P3 (xem
+[phase 03](../plans/261205-vo-phan-he-ke-toan-duoc-cr-805/phase-03-api-vpn.md)).
 
 ## 2. Dữ liệu vào / ra chính
 
-Chưa có.
+Xem §6 (hợp đồng cửa nhận).
 
 ## 3. Lỗi riêng của phân hệ
 
-Chưa có.
+| Mã HTTP | Khi nào | Câu báo |
+|---|---|---|
+| 401 `sync_unauthorized` | Sai chữ ký, lệch giờ quá 5 phút, sai `X-Sync-Source`, cầu dao `sync_webvpn_enabled` tắt, chưa cấu hình khóa | Lý do ngắn, cố ý không nói sai ở đâu. KHÔNG ghi gì xuống DB |
+| 400 `sync_bad_body` | Thân không phải JSON, thiếu mảng `events`, mảng rỗng, quá 200 sự kiện | |
+| 411 / 413 | Thiếu `Content-Length` / thân quá 2MB — chặn TRƯỚC khi đọc thân | Chia lô nhỏ hơn |
+| 200, từng sự kiện `status = 4` | Một sự kiện sai dữ liệu (chữ trạng thái lạ, chuỗi dài quá cột, thiếu `remote_id`) | Câu lỗi nguyên văn trong `message` và trong sổ đồng bộ |
 
 ## 4. Bộ lọc danh sách
 
-Chưa có.
+Chưa có (P3).
 
 ## 5. Thay đổi gần đây
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
 | 05/12/2026 | duoc-CR-805 | Tạo tệp, chưa có đường |
+| 07/12/2026 | duoc-CR-805 | Thêm cửa nhận `POST /api/sync/webvpn/events` |
+| 07/12/2026 | duoc-CR-805 | Sau rà mã: bắt buộc `occurred_at` (chốt thứ tự), chạy lại sự kiện cùng mã khi lần trước lỗi, chặn thân > 2MB, lọc ô bí mật khỏi sổ, không đồng bộ người dùng |
+
+## 6. Hợp đồng cửa nhận — dành cho bên viết webvpn
+
+Webvpn là bên CHÍNH. Mỗi khi một dòng đổi bên đó (tạo, sửa, xóa), webvpn bắn sự kiện sang ERP. ERP áp vào bản gương;
+hai bên cùng sửa thì bản webvpn thắng.
+
+### 6.1. Ký
+
+```
+X-Sync-Source:    webvpn
+X-Sync-Timestamp: <giây Unix lúc gửi>
+X-Sync-Signature: hex(HMAC-SHA256(SYNC_WEBVPN_SECRET, "<timestamp>./api/sync/webvpn/events.<nguyên văn body>"))
+```
+
+Ký trên đúng chuỗi body gửi đi (đừng ký một bản JSON rồi gửi bản khác). Đồng hồ hai máy lệch quá 5 phút là bị từ chối.
+Khóa đặt ở `.env` hai đầu (ERP: `SYNC_WEBVPN_SECRET` hoặc màn Cấu hình hệ thống), dev khác prod.
+
+### 6.2. Thân yêu cầu
+
+```json
+{"events": [
+  {"event_id": "chuỗi duy nhất ≤ 64 ký tự", "occurred_at": "2026-12-07T01:00:00Z",
+   "entity": "server", "action": "upsert", "remote_id": 7,
+   "data": {"id": 7, "name": "MISA Cty A", "host": "10.0.0.7", "port": 1433, "status": "active",
+            "updated_at": "2026-12-07T00:59:00"}}
+]}
+```
+
+- Tối đa **200 sự kiện** và **2MB** một lần, bắt buộc header `Content-Length`. `action`: `upsert` (tạo hoặc sửa, gửi
+  NGUYÊN dòng) hoặc `delete`.
+- **`occurred_at` BẮT BUỘC**, giờ UTC tới **micro giây** (lúc thay đổi được commit bên webvpn). ERP dùng nó chốt thứ tự:
+  sự kiện cũ hơn bản đã áp bị bỏ qua (`status = 5`), nên lệnh tạo cũ gửi lại sau lệnh xóa không làm dòng sống lại.
+- `event_id` chống trùng. Mỗi lần dòng đổi phải là mã MỚI. Gửi lại CÙNG mã: lần trước thành công / bỏ qua thì ERP trả lại
+  kết quả cũ (`status = 5`, đúng `local_id`); lần trước LỖI hoặc còn treo quá 5 phút thì ERP chạy lại.
+- `remote_id` = id của dòng bên webvpn. Bảng nối (không có id riêng) để `null`, khóa nằm trong `data`.
+- `data` đặt tên cột y như model webvpn. Khóa thừa bị bỏ qua. **Đừng gửi `password_hash`, token, khóa NetBird**; lỡ gửi
+  thì khóa có chữ `password` / `hash` / `token` / `secret` / `key` bị bỏ trước khi ghi sổ đồng bộ.
+- **Không đồng bộ người dùng** (anh Được chốt 07/12/2026, ERP dùng nhân sự của mình): sự kiện `user` / `company` /
+  `department` chỉ để ERP biết id webvpn ứng với nhân sự / pháp nhân / phòng ban nào (khớp theo mã NV / mã công ty / mã
+  phòng, lùi về email / mã số thuế); `user_company`, `user_department`, `company_department` được nhận rồi bỏ qua.
+- Giờ: chuỗi ISO; không múi giờ thì hiểu là UTC (như cột DATETIME bên webvpn).
+- Không cần đúng thứ tự: quyền tới trước người dùng thì ERP dựng dòng tạm, sự kiện người dùng tới sau điền vào.
+- Xóa dây chuyền (ON DELETE CASCADE) bên webvpn KHÔNG cần gửi từng dòng con: ERP tự xóa theo khi nhận `delete` của
+  người dùng / máy chủ / công ty / phòng ban.
+
+### 6.3. Loại sự kiện và khóa `data` ERP đọc
+
+| `entity` | Bảng webvpn | Khóa trong `data` |
+|---|---|---|
+| `company` | `companies` | `code`, `name`, `tax_code`, `status` (`active` / `inactive`) |
+| `department` | `departments` | `code`, `name` |
+| `user` | `users` | `employee_code`, `full_name`, `email`, `phone`, `title`, `role` (**TÊN** vai trò: `admin` / `director` / `chief_accountant` / `manager` / `staff`), `status` (`active` / `inactive` / `suspended`) |
+| `server` | `servers` | `name`, `host`, `port`, `status`, `description`, `netbird_dst_group_id`, `netbird_src_group_id`, `netbird_policy_id`, `netbird_peer_id`, `dns_label` |
+| `server_domain` | `server_domains` | `server_id`, `name`, `is_primary`, `is_auto`, `netbird_zone_id`, `netbird_record_id` |
+| `access_grant` | `access_grants` | `employee_id`, `server_id`, `allowed`, `granted_by`, `granted_at` |
+| `device` | `devices` | `employee_id`, `netbird_peer_id`, `device_name`, `virtual_ip`, `last_seen` |
+| `session` | `sessions` | `employee_id`, `server_id`, `status` (`active` / `ended` / `killed`), `connected_at`, `disconnected_at`, `last_heartbeat_at`, `duration_seconds`, `client_ip`, `client_virtual_ip`, `server_virtual_ip`, `netbird_peer_id`, `device_name` |
+| `app_session` | `app_sessions` | `employee_id`, `device_name`, `client_ip`, `status` (`active` / `ended` / `lost`), `logout_reason` (`explicit` / `app_exit` / `lost_connection` / null), `logged_in_at`, `logged_out_at`, `last_heartbeat_at` |
+| `blocked_ip` | `blocked_ips` | `ip`, `reason`, `blocked_by` |
+| `peer_server_label` | `peer_server_labels` | `netbird_peer_id`, `labeled_by` |
+| `server_company` / `server_department` | bảng nối | `server_id` + `company_id` / `department_id` |
+| `user_company` / `user_department` / `company_department` | bảng nối | ERP nhận rồi bỏ qua (`status = 5`) |
+
+Mọi bảng có `updated_at` thì gửi kèm (ERP giữ làm mốc). `employee_id` / `granted_by` / `blocked_by` / `labeled_by` là id
+**người dùng webvpn**; `employee_id` của quyền / thiết bị / phiên và `server_id` của quyền / phiên / tên miền là BẮT BUỘC
+(thiếu thì sự kiện lỗi, không chèn dòng mồ côi). Phiên chỉ đổi nhịp tim (`last_heartbeat_at`) thì ERP bỏ qua — không cần bắn mỗi 5 giây.
+
+### 6.4. Câu trả lời và gửi lại
+
+```json
+{"success": true, "message": "Đã xử lý 2 sự kiện", "data": {"results": [
+  {"event_id": "…", "status": 3, "local_id": 41, "sync_log_id": 9001, "message": "Đã tạo"},
+  {"event_id": "…", "status": 4, "local_id": 0, "sync_log_id": 9002, "message": "Giá trị lạ status='paused' …"}
+]}}
+```
+
+| `status` | Nghĩa | Bên gửi làm gì |
+|---|---|---|
+| 3 | Đã áp | xong |
+| 5 | Bỏ qua (trùng `event_id`, không có gì đổi, hoặc giữ bản ERP đang chờ đẩy) | xong |
+| 4 | Lỗi dữ liệu / lỗi hệ thống | sửa rồi gửi lại với `event_id` MỚI; lỗi hệ thống thì gửi lại y nguyên |
+| HTTP 401 / 400 / 5xx / mất kết nối | Cả lô chưa vào | gửi lại cả lô, giãn cách tăng dần (vd 10 giây, 1 phút, 5 phút…) |
+
+Cửa nhận không bảo đảm nhận được mọi thứ (webvpn hoặc ERP có thể sập lúc bắn). P5 thêm một lượt **đối chiếu trọn**
+định kỳ để vá chỗ hở; webhook là đường chính, đối chiếu là lưới an toàn.
+
+Mã nguồn: `backend/app/modules/vpn/webhook_controller.py`, `inbound_service.py`, `inbound_mappers.py`, `inbound_refs.py`,
+`matching.py`, `sync_source.py`. Bài kiểm: `test/backend/test_vpn_webhook_cr805.py`.

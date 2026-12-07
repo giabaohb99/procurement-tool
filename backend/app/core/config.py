@@ -315,6 +315,13 @@ class Settings(BaseSettings):
     # Khóa ký chung hai bên (mục 6 của mo-ta-ky-thuat.md). KHÔNG commit, KHÁC NHAU
     # giữa dev và prod. Rỗng = coi như chưa cấu hình, mọi lời gọi sang app cũ dừng.
     SYNC_SHARED_SECRET: str = ""
+    # --- Đồng bộ hai chiều với webvpn (dego-ketoan), webvpn là bên CHÍNH (duoc-CR-805) ---
+    # Cầu dao, mặc định TẮT: bật là mở cửa nhận /api/sync/webvpn/events.
+    SYNC_WEBVPN_ENABLED: bool = False
+    # Khóa ký HMAC chung hai đầu. KHÔNG commit, KHÁC NHAU giữa dev và prod.
+    SYNC_WEBVPN_SECRET: str = ""
+    # Gốc API webvpn cho chiều ERP -> webvpn (P5), vd https://apivpn.degoholding.vn (không có dấu / cuối).
+    SYNC_WEBVPN_API_BASE: str = ""
     # Gốc API của app cũ, vd https://api.degoholding.vn (không có dấu / cuối).
     SYNC_LEGACY_API_BASE: str = ""
     # Công ty mặc định cho bản ghi nhập từ app cũ khi không suy ra được.
