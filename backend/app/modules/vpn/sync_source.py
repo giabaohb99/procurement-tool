@@ -11,6 +11,8 @@ Ba khóa cấu hình (sửa nóng trên màn Cấu hình hệ thống, rơi về
 from app.modules.sync_log.registry import SyncSource, register_source
 
 SOURCE_WEBVPN = "webvpn"
+#: Lượt nạp ảnh chụp trọn (lượt nạp đầu, sau này là lượt đối chiếu) — `vpn/snapshot_loader.py`.
+JOB_LOAD_SNAPSHOT = "load_snapshot"
 
 #: Mã loại sự kiện webvpn gửi sang (tên bảng webvpn ở số ít) → nhãn trên màn Sổ đồng bộ.
 WEBVPN_ENTITY_LABELS = {
@@ -44,6 +46,7 @@ register_source(SyncSource(
     secret_setting="sync_webvpn_secret",
     base_url_setting="sync_webvpn_api_base",
     entities=WEBVPN_ENTITY_LABELS,
+    jobs={JOB_LOAD_SNAPSHOT: "Nạp ảnh chụp dữ liệu webvpn"},
     extra_warnings={
         WARN_CONFLICT: "Hai bên cùng sửa, giữ bản webvpn",
         WARN_STUB_PARENT: "Bản ghi cha chưa về, đã dựng dòng tạm",

@@ -4,7 +4,7 @@
 |---|---|
 | Bản | 2.0 |
 | Ngày | 07/12/2026 |
-| Trạng thái | Đang làm — cửa nhận webhook xong 07/12/2026 |
+| Trạng thái | Đang làm — cửa nhận webhook xong 07/12/2026; gạt công tắc trên ERP (ghi + chờ đẩy) xong 07/12/2026, chưa có lượt đẩy |
 | Phụ thuộc | P3 (P4 làm song song được) |
 | Kế hoạch | [plan.md](plan.md) |
 
@@ -23,7 +23,7 @@ Bản 2.0 theo Q6: **webvpn chính, ERP phụ**, hai chiều. Cột dấu vết 
 |---|---|---|
 | **Nhận (webvpn → ERP), đường chính** | **Webhook**: webvpn bắn lô sự kiện sang `POST /api/sync/webvpn/events`, ký HMAC. **XONG 07/12/2026** (anh Được: *"bên erp phải viết 1 cái webhook để nhận được cái đồng bộ á"*) | Hợp đồng cho bên gửi: [api.md §6](../../tai-lieu-ky-thuat/api.md). Áp theo bảng luật phase 02 §2: chống trùng `event_id`, dựng dòng tạm khi cha chưa về, hồi sinh dòng đã xóa, gộp dòng ERP chưa có `remote_id`, xung đột thì webvpn thắng kèm cờ, xóa cha thì tự xóa dây chuyền |
 | Đối chiếu trọn (lưới an toàn) | Việc nền Celery (vd mỗi đêm + bấm tay) gọi API đọc của webvpn, ký HMAC | Vá sự kiện bị mất khi một bên sập. Bảng có `updated_at` kéo theo con trỏ; bảng không có (quyền, liên kết, phiên đang mở) kéo TRỌN rồi so `remote_hash`. Lượt trọn không thấy dòng = webvpn đã xóa → xóa mềm. Dùng lại đúng `inbound_service.apply_event` của cửa nhận |
-| Đẩy sang (ERP → webvpn) | Việc nền quét dòng `sync_state = 2` + yêu cầu chờ trong sổ (ngắt phiên, nhân sự nghỉ), gọi API ghi của webvpn | Webvpn nhận thì trả id mới (dòng tạo từ ERP) → điền `remote_id`, `sync_state = 1`. Từ chối → `sync_state = 3`, câu lỗi nguyên văn vào sổ |
+| Đẩy sang (ERP → webvpn) | Việc nền quét dòng `sync_state = 2` (ô quyền do ERP tạo — `remote_id` NULL — mà đang TẮT thì bỏ qua, coi như đã khớp: bên kia vốn không có quyền đó) + yêu cầu chờ trong sổ (ngắt phiên, nhân sự nghỉ), gọi API ghi của webvpn | Webvpn nhận thì trả id mới (dòng tạo từ ERP) → điền `remote_id`, `sync_state = 1`. Từ chối → `sync_state = 3`, câu lỗi nguyên văn vào sổ |
 | Xung đột | Theo bảng §2 phase 02: cả hai cùng đổi → webvpn thắng | Ghi sổ dòng cảnh báo kèm bản ERP bị bỏ, để người dùng ERP biết |
 
 Sổ: nguồn mới `webvpn` ở `sync_log/registry.py` (công tắc bật / tắt, địa chỉ, khóa ký riêng). Việc nền khai
@@ -31,8 +31,16 @@ Sổ: nguồn mới `webvpn` ở `sync_log/registry.py` (công tắc bật / t�
 
 ## Nạp dữ liệu đầu
 
-Lượt kéo TRỌN đầu tiên chính là lượt nạp (không viết script riêng): chạy tay với `--dry-run` in số dòng sẽ tạo và số người
-không khớp nhân sự ERP, rồi chạy thật. Người không khớp vẫn vào bảng gương (`employee_id = 0`), danh sách để gán tay ở P3.
+**Đã làm 07/12/2026 vào ERP LOCAL** (anh Được chốt: đọc webvpn prod chỉ đọc, nạp vào máy local). Hai bước:
+
+1. Xuất CHỈ ĐỌC bên webvpn: `backend/scripts/xuat_anh_chup_webvpn.py` chạy trong container `dego-ketoan-backend` trên VPS
+   180.93.2.176 (phiên DB `READ ONLY`, dùng cấu hình DB của chính webvpn, không lấy mật khẩu / token). Ra tệp JSON ảnh chụp.
+2. Nạp vào ERP: `python -m scripts.nap_vpn_tu_webvpn <tệp> --dry-run` rồi chạy thật. Dùng đúng lõi áp sự kiện của webhook
+   (`vpn/snapshot_loader.py`), mọi dòng mang mốc `exported_at` nên webhook thật tới sau luôn thắng. Nạp lại vô hại.
+
+Kết quả lần đầu: 13 công ty + 17 phòng ban (30/30 khớp ERP), 46 người dùng (35 khớp nhân sự trong DB local mẫu), 3 máy chủ,
+4 tên miền, 3 liên kết phạm vi, 68 quyền kết nối, 6 thiết bị, 43 phiên, 39 phiên app; 0 lỗi, 0 dòng tạm; số dòng khớp
+nguồn từng bảng. Tệp ảnh chụp đã xóa. Chưa nạp dev / prod (chưa deploy bảng VPN lên đó).
 
 ## Việc phía repo dego-ketoan
 
@@ -45,6 +53,8 @@ không khớp nhân sự ERP, rồi chạy thật. Người không khớp vẫn 
 - Lệnh tạo nhận mã sự kiện (`event_id` của sổ ERP) và chạy lại vô hại: cùng mã thì trả id đã tạo (luật 3, phase 02 §2).
 - Một tài khoản máy riêng cho ERP bên webvpn, để `granted_by` / `blocked_by` / nhật ký bên kia ghi đúng "ERP", kèm mã người
   dùng ERP thật trong yêu cầu.
+- Đổi mã nhân viên / email của người dùng webvpn sang đúng mã nhân sự ERP (`NSU…`) và email công việc trên hồ sơ ERP
+  (quyết định Q9). Đổi xong thì bắn sự kiện `user` (hoặc nạp lại ảnh chụp) là ERP tự khớp lại và chụp lại pháp nhân.
 - Nên sửa luôn ba lỗi luật cấp quyền đã thấy khi đọc mã (05/12): thu hẹp phạm vi máy chủ thu hồi cả quyền cấp tay; bật lại
   nhân viên đã ngừng thì quyền tự sống lại; nhập nhân sự bằng Excel không áp quyền mặc định.
 

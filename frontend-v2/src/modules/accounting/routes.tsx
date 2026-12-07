@@ -9,8 +9,8 @@ import { VPN_ENTITIES, VPN_NAV_GROUP, VPN_SECTIONS } from './config/vpn-sections
  *
  * Cụm đầu tiên là **Phân quyền kết nối**: dời hệ cấp quyền VPN NetBird của
  * dego-ketoan (nhân viên nối vào máy chủ phần mềm kế toán) vào ERP. Kế hoạch đủ
- * năm phase ở `doc/erp/ke-toan/plans/261205-vo-phan-he-ke-toan-duoc-cr-805/`;
- * đợt này là vỏ — bốn mục mở ra trang trống.
+ * năm phase ở `doc/erp/ke-toan/plans/261205-vo-phan-he-ke-toan-duoc-cr-805/`.
+ * Bốn màn hiện CHỈ XEM bản gương đồng bộ từ webvpn (bên chính).
  *
  * Tách riêng khỏi phân hệ Tài chính (Công nợ, YCTT): anh Được chốt 05/12/2026.
  * Không khai `entity` ở tầng module: gác theo TỪNG mục, giống Tài chính.
@@ -48,13 +48,27 @@ export const accountingModule: ErpModule = {
         Component: (await import('./pages/accounting-dashboard-page')).AccountingDashboardPage,
       }),
     },
-    //  Đợt vỏ: bốn mục dùng chung một trang trống. P4 thay từng route bằng màn thật.
-    ...VPN_SECTIONS.map((s) => ({
-      path: s.path,
-      lazy: async () => {
-        const { VpnPlaceholderPage } = await import('./pages/vpn-placeholder-page')
-        return { element: <VpnPlaceholderPage section={s.key} /> }
-      },
-    })),
+    //  Bản CHỈ XEM bản gương webvpn (07/12/2026). Sửa vẫn làm ở webvpn tới khi có chiều ERP gửi sang.
+    {
+      path: appRoutes.accounting.vpnAccess,
+      lazy: async () => ({ Component: (await import('./pages/vpn-access-page')).VpnAccessPage }),
+    },
+    //  Chi tiết một nhân sự: nằm DƯỚI `vpnAccess` nên mục menu Quyền kết nối gác luôn (khớp tiền tố dài nhất).
+    {
+      path: appRoutes.accounting.vpnPerson(':remoteUserId'),
+      lazy: async () => ({ Component: (await import('./pages/vpn-person-detail-page')).VpnPersonDetailPage }),
+    },
+    {
+      path: appRoutes.accounting.vpnServers,
+      lazy: async () => ({ Component: (await import('./pages/vpn-server-list-page')).VpnServerListPage }),
+    },
+    {
+      path: appRoutes.accounting.vpnDevices,
+      lazy: async () => ({ Component: (await import('./pages/vpn-device-list-page')).VpnDeviceListPage }),
+    },
+    {
+      path: appRoutes.accounting.vpnSessions,
+      lazy: async () => ({ Component: (await import('./pages/vpn-session-list-page')).VpnSessionListPage }),
+    },
   ],
 }

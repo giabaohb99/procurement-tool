@@ -114,6 +114,123 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-gat-cong-tac | Kế toán: gạt công tắc bật / tắt quyền kết nối máy chủ trên ERP
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** dữ liệu quyền kết nối đã nằm trong cơ sở dữ liệu ERP nhưng công tắc trên màn còn khóa. Được giao mở để bật /
+tắt quyền máy chủ của từng người ngay trên ERP.
+
+**Đã làm**
+- Thêm đường API ghi: gạt một ô là lưu ngay vào ERP, ghi nhật ký nghiệp vụ (bật / tắt quyền máy chủ nào cho ai) và đánh dấu
+  **chờ gửi sang webvpn**. Chỉ người có quyền sửa Quyền kết nối mới gạt được, và chỉ với nhân sự trong phạm vi của mình.
+- Công tắc ở ma trận Quyền kết nối và ở thẻ quyền của trang chi tiết nhân sự đều dùng chung một thành phần: gạt xong có
+  thông báo, ô vừa đổi có **chấm vàng** "đã đổi trên ERP, chờ gửi sang webvpn"; chặn bấm đúp liên tiếp.
+- Webvpn vẫn là bên chính: ứng dụng VPN của nhân viên đọc quyền bên webvpn nên gạt trên ERP chưa đổi quyền thật cho tới khi
+  có chiều ERP gửi sang. Webvpn gửi lại bản không đổi thì ERP giữ ô vừa gạt; webvpn cũng đổi thì bản webvpn thắng.
+
+**Kiểm:** 5 bài kiểm mới (bật tạo dòng chờ gửi và ghi nhật ký, gạt trùng không ghi thêm, ngoài phạm vi hay chỉ có quyền xem
+thì không gạt được, webvpn gửi bản không đổi thì giữ ô vừa gạt) cùng các bài canh mã hành động, độ dài chữ, phạm vi: 206 bài
+xanh. Gạt thử trên máy local: bật rồi tắt MISA 1444 cho một người, có thông báo, chấm vàng, hai dòng nhật ký; đã dọn dòng thử.
+
+**Còn lại:** chiều ERP gửi sang webvpn để quyền thật đổi theo.
+
+Mã nguồn: `backend/app/modules/vpn/write_service.py`, `backend/app/modules/vpn/controller.py` (`PUT /api/vpn/access`),
+`core/action_catalog.py`, `frontend-v2/src/modules/accounting/components/vpn-access-switch.tsx`,
+`test/backend/test_vpn_ghi_quyen_cr805.py`
+
+## duoc-CR-805-chi-tiet-nhan-su | Kế toán: trang chi tiết một nhân sự VPN (đăng nhập, máy chủ đang kết nối, thiết bị, IP)
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** được giao thêm: bấm vào một nhân sự trên màn Quyền kết nối thì xem được người đó đăng nhập trên thiết bị nào,
+đang kết nối máy chủ nào, danh sách thiết bị và các IP đã dùng.
+
+**Đã làm**
+- Bấm một dòng trên ma trận Quyền kết nối thì mở trang chi tiết của người đó (bấm Ctrl hoặc chuột giữa để mở thẻ mới).
+- Đầu trang: tên, mã nhân viên, email, công ty, phòng ban, vai trò bên webvpn, trạng thái tài khoản; bốn thẻ số (máy chủ có
+  quyền, đang kết nối, thiết bị, số IP đã dùng).
+- Năm thẻ tab: **Máy chủ** (quyền từng máy chủ và đang kết nối từ IP nào), **Lịch sử đăng nhập** app (giờ vào / ra, lý do
+  thoát, thiết bị, IP), **Lịch sử kết nối** máy chủ (bắt đầu, kết thúc, thời lượng, IP, thiết bị), **Thiết bị**, **Địa chỉ
+  IP** (mỗi IP một dòng: lần cuối thấy, số lần, các thiết bị đã dùng IP đó). Mỗi danh sách lấy tối đa 200 lần gần nhất.
+- Người xem ngoài phạm vi thì không mở được trang (kể cả gõ thẳng đường dẫn); người không có quyền xem phiên / thiết bị thì
+  các tab đó báo chưa được cấp quyền.
+
+**Kiểm:** 3 bài kiểm backend mới (đủ các phần và gom IP đúng, thiếu quyền thì phần đó trống, ngoài phạm vi không lấy được
+qua id) cùng các bài canh phạm vi xanh; giao diện kiểm kiểu, lint, 122 bài kiểm xanh. Mở thử trên máy local với dữ liệu
+webvpn đã nạp: một người có 3 máy chủ, 1 thiết bị, 2 IP, lịch sử đăng nhập hiện đúng giờ Việt Nam.
+
+**Lượt bố trí lại (cùng ngày, theo góp ý *"bố trí layout lại"*, *"lịch sử kết nối tham khảo UI bên webvpn"*):** bỏ năm
+tab và các bảng to, dựng theo trang nhân sự của webvpn — hàng trên là thẻ hồ sơ (vòng tên lớn, ba số tóm tắt, email, công
+ty, phòng ban) cạnh thẻ **Quyền truy cập máy chủ** (công tắc từng máy chủ, chấm xanh và IP khi đang kết nối); hàng dưới là
+thẻ **Hoạt động** dạng dòng thời gian gộp kết nối máy chủ với đăng nhập / đăng xuất app y như webvpn (chấm màu theo trạng
+thái, động từ đứng đầu dòng như *Đang kết nối*, *Bị buộc ngắt*, *Đăng xuất do mất kết nối*, dòng dưới là giờ, IP, thiết
+bị, nút *Xem thêm*), cột phải là thẻ Thiết bị và thẻ Địa chỉ IP. Bỏ dòng "ghi danh lúc" của thiết bị vì đó là giờ ERP nạp
+dữ liệu, không phải giờ ghi danh thật bên webvpn. Thêm 5 bài kiểm cho phần dựng dòng thời gian. Ba ô lọc Công ty / Phòng ban / Quyền VPN của
+màn Quyền kết nối đổi sang ô chọn có ô tìm bên trong (dùng lại ô chọn có tìm dùng chung).
+
+**Kết quả:** đã đẩy lên nhánh erp-v2, chạy trên máy local.
+
+Mã nguồn: `backend/app/modules/vpn/read_service.py` (`person_detail`), `backend/app/modules/vpn/controller.py`,
+`frontend-v2/src/modules/accounting/pages/vpn-person-detail-page.tsx`, `components/vpn-activity-card.tsx`,
+`components/vpn-person-*-card.tsx`, `utils/vpn-activity.ts`, `utils/vpn-format.ts`
+
+## duoc-CR-805-man-chi-xem | Kế toán: bốn màn xem dữ liệu quyền kết nối, máy chủ, thiết bị, phiên
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** dữ liệu webvpn đã nạp vào ERP nhưng bốn màn Kế toán còn là trang đang dựng nên chưa xem được. Được giao
+làm màn xem, giao diện làm lại theo đúng trang quản trị VPN cũ cho người dùng quen tay, bỏ băng thông báo trên đầu màn.
+
+**Đã làm**
+- Thêm bốn đường API chỉ đọc cho máy chủ, ma trận quyền kết nối, thiết bị và phiên kết nối. Quyền, thiết bị, phiên lọc theo
+  pháp nhân và phòng ban của nhân sự ERP, nên trưởng phòng chỉ thấy người phòng mình.
+- Màn **Quyền kết nối** dựng theo bố cục webvpn: cột mã nhân viên, họ tên kèm vòng chữ cái đầu, công ty, phòng ban, mỗi
+  máy chủ một công tắc; lọc theo tên, công ty, phòng ban và "có quyền máy chủ nào". Công tắc đang khóa, chỉ thể hiện trạng
+  thái, vì ERP chưa có chiều gửi thay đổi sang webvpn. Người webvpn chưa khớp nhân sự ERP được ghi rõ.
+- Màn **Máy chủ kế toán** theo bố cục webvpn (tên, địa chỉ tên miền, trạng thái, thiết bị), thêm phạm vi truy cập và số
+  người có quyền. Thêm màn **Thiết bị** và **Phiên kết nối** (lọc theo trạng thái phiên).
+
+**Kiểm:** 3 bài kiểm mới cho đường đọc (trưởng phòng chỉ thấy phòng mình, người chưa khớp chỉ người xem toàn hệ thấy, số
+đếm máy chủ đúng); kiểm kiểu, lint, bài kiểm phân hệ sạch. Mở thử trên máy local (`npm run dev`, cổng 5174) bằng tài khoản
+quản trị: 46 nhân sự × 3 máy chủ MISA, 32 / 2 / 33 người có quyền, khớp dữ liệu webvpn.
+
+**Kết quả:** đã đẩy lên nhánh erp-v2, chạy trên máy local.
+
+**Còn lại:** bật công tắc cấp / thu hồi khi làm chiều ERP gửi sang webvpn.
+
+Mã nguồn: `backend/app/modules/vpn/read_service.py`, `backend/app/modules/vpn/controller.py`,
+`frontend-v2/src/modules/accounting/pages/`, `test/backend/test_vpn_doc_ban_guong_cr805.py`
+
+## duoc-CR-805-nap-du-lieu | Kế toán: kéo dữ liệu quản lý máy chủ đang có của webvpn về ERP
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** sau khi có cửa nhận webhook, được giao lên VPS kéo dữ liệu đang có của hệ quản trị VPN cũ (webvpn) về ERP,
+chỉ phần quản lý máy chủ, không đồng bộ người dùng. Đã chốt: đọc webvpn trên VPS prod ở chế độ **chỉ đọc**, nạp vào **ERP
+máy local** (dev và prod chưa có bảng VPN).
+
+**Đã làm**
+- Viết script xuất chỉ đọc chạy bên webvpn: dùng chính cấu hình kết nối của webvpn nên không phải in mật khẩu cơ sở dữ liệu
+  ra đâu, phiên đặt chế độ chỉ đọc, không lấy mật khẩu hay token.
+- Viết script nạp vào ERP dùng **đúng lõi áp sự kiện của webhook**, có chế độ chạy thử; mọi dòng mang mốc giờ xuất nên
+  webhook thật tới sau luôn thắng, nạp lại nhiều lần cũng vô hại.
+- Đã nạp vào ERP local: 3 máy chủ, 4 tên miền, 3 liên kết phạm vi, 68 quyền kết nối, 6 thiết bị, 43 phiên kết nối, 39 phiên
+  mở app; cùng 46 người dùng và 30 công ty / phòng ban của webvpn để ánh xạ sang nhân sự ERP (30/30 tổ chức khớp).
+
+**Kiểm:** số dòng từng bảng khớp nguồn; 0 lỗi, không phải dựng dòng tạm; chạy lại lần hai thì mọi dòng đều bỏ qua. 6 bài
+kiểm mới cho bộ nạp (chạy thử lùi sạch, nạp lại vô hại, ảnh chụp cũ không đè webhook mới, dòng lỗi không kéo hỏng lượt).
+Tệp ảnh chụp (có email, số điện thoại) đã xóa ở cả máy và container.
+
+**Còn lại:** deploy bảng VPN lên dev rồi nạp tương tự nếu cần; lượt đối chiếu định kỳ và chiều ERP đẩy sang webvpn.
+
+Mã nguồn: `backend/scripts/xuat_anh_chup_webvpn.py`, `backend/scripts/nap_vpn_tu_webvpn.py`,
+`backend/app/modules/vpn/snapshot_loader.py`, `test/backend/test_vpn_nap_anh_chup_cr805.py`
+
 ## duoc-CR-805-webhook | Kế toán: cửa nhận webhook để webvpn đẩy thay đổi sang ERP
 - status: xong
 - date: 2026-12-07
