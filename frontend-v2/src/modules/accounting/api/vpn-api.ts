@@ -24,6 +24,8 @@ export interface VpnAccessMatrixParams {
   only_granted?: boolean
   company_id?: number
   department_id?: number
+  /** Cần `server_id`: true = chỉ người đang kết nối tới máy đó, false = chỉ người không kết nối. */
+  connected?: boolean
 }
 
 export function fetchVpnAccessMatrix(params: VpnAccessMatrixParams): Promise<VpnAccessMatrix> {

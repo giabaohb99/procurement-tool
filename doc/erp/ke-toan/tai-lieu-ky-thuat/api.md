@@ -23,7 +23,7 @@ Mã backend: `vpn`
 | POST | `/api/sync/webvpn/events` | Nhận một lô sự kiện thay đổi từ webvpn và áp vào bản gương VPN của ERP. | công khai | — | Máy chủ webvpn (dego-ketoan) |
 | PUT | `/api/vpn/access` | Bật / tắt quyền nối một máy chủ kế toán cho một nhân sự (công tắc ở ma trận Quyền kết nối). | `vpn_access.write` | `get_scoped` action write (ngoài phạm vi → 404) | tự dò: v2 `accounting` |
 | PUT | `/api/vpn/access/bulk` | Cấp / thu quyền kết nối HÀNG LOẠT: mọi cặp người × máy chủ đã chọn ở ma trận Quyền kết nối. | `vpn_access.write` (+ `vpn_access.approve` khi `allow_out_of_scope`) | phạm vi GHI từng người (`get_scoped`); người ngoài phạm vi bị bỏ qua, đếm `not_found`; ≤ 200 người, ≤ 500 ô; một chiều → 409 | v2 `accounting` thanh chọn của màn Quyền kết nối |
-| GET | `/api/vpn/access/matrix` | Ma trận quyền kết nối: mỗi dòng một người dùng webvpn, mỗi cột một máy chủ (chỉ đọc). | `vpn_access.read` | `apply_scope` trên nhân sự ERP của người dùng webvpn | tự dò: v2 `accounting` |
+| GET | `/api/vpn/access/matrix` | Ma trận quyền kết nối: mỗi dòng một người dùng webvpn, mỗi cột một máy chủ (chỉ đọc). Kèm `server_id` và có `vpn_session.read` thì mỗi dòng có `session` (phiên đang mở tới máy đó); `connected=true/false` lọc người đang / không kết nối tới máy đó. | `vpn_access.read` | `apply_scope` trên nhân sự ERP của người dùng webvpn | tự dò: v2 `accounting` |
 | GET | `/api/vpn/activity` | Dòng thời gian hoạt động của mọi người: kết nối máy chủ + đăng nhập / đăng xuất app, mới nhất trước. | `vpn_session.read` | `apply_scope` trên cả phiên kết nối lẫn phiên app; ô lọc chỉ liệt kê người / máy chủ có hoạt động trong phạm vi | tự dò: v2 `accounting` |
 | GET | `/api/vpn/blocked-ips` | Danh sách IP đang bị chặn đăng nhập VPN (bản gương webvpn), mới nhất trước. | `vpn_session.read` | không lọc (danh sách IP chặn toàn hệ); người chỉ có phạm vi `own` → 403 | tự dò: v2 `accounting` |
 | POST | `/api/vpn/blocked-ips` | Chặn một địa chỉ IP: webvpn từ chối đăng nhập / kết nối từ IP đó. | `vpn_session.write` | không lọc; gửi lệnh sang webvpn | tự dò: v2 `accounting` |
@@ -81,6 +81,7 @@ máy chủ), `date_from` / `date_to` dạng `yyyy-mm-dd` tính theo **ngày Vi�
 | 07/12/2026 | duoc-CR-805 | Thêm cửa nhận `POST /api/sync/webvpn/events` |
 | 07/12/2026 | duoc-CR-805 | Thêm `PUT /api/vpn/access`: gạt công tắc quyền kết nối — ghi ERP, chờ gửi sang webvpn |
 | 07/12/2026 | duoc-CR-805 | Thêm `GET /api/vpn/people/{remote_user_id}`: chi tiết một nhân sự (quyền, đang kết nối, lịch sử đăng nhập app, lịch sử kết nối, thiết bị, IP) |
+| 07/12/2026 | duoc-CR-805 | `/access/matrix` thêm `session` (phiên đang mở tới máy `server_id`) và bộ lọc `connected` để tab Người có quyền của máy chủ bày phiên và nút Ngắt trong cùng một bảng, bỏ chế độ Đang kết nối riêng |
 | 07/12/2026 | duoc-CR-805 | Thêm 4 đường đọc `GET /api/vpn/servers`, `/access/matrix` (lọc công ty / phòng ban / máy chủ), `/devices`, `/sessions` |
 | 07/12/2026 | duoc-CR-805 | Đồng bộ HAI CHIỀU: ERP gửi lệnh `access_grant.set` sang webvpn (§7); thêm `GET /api/vpn/sync-mode`; `PUT /api/vpn/access` trả 409 khi một chiều |
 | 07/12/2026 | duoc-CR-805 | Thêm thao tác gửi lệnh sang webvpn: ngắt phiên, chặn / bỏ chặn IP (`/blocked-ips`), thêm / sửa / ngừng / xóa máy chủ, thêm / đặt chính / gỡ tên miền; `GET /api/vpn/orgs`; `PUT /api/vpn/access` gửi NGAY, trả `push`, nhận `allow_out_of_scope` |

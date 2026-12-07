@@ -114,6 +114,37 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-nguoi-co-quyen-chi-tiet-nhan-su | Kế toán: một bảng Người có quyền của máy chủ và bố cục lại trang chi tiết nhân sự VPN
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** tab **Người có quyền** của trang máy chủ đang chia hai chế độ Tất cả và Đang kết nối, mỗi chế độ một bảng
+khác nhau; Được muốn gom về một bảng, không chia tab, và có thêm bộ lọc. Trang chi tiết một nhân sự VPN thì bố cục
+lệch, thẻ Quyền truy cập rộng mà trống, ba thẻ nhỏ rời nhau ở cột phải.
+
+**Đã làm**
+- Tab Người có quyền còn một bảng duy nhất: cột **Phiên** hiện nhãn Đang kết nối, IP, thiết bị, giờ nối và nút
+  **Ngắt** cho người đang nối tới máy đó. Thêm ba ô lọc Công ty, Phòng ban, Phiên (Đang kết nối / Không kết nối); ô
+  Phiên chỉ hiện với người đọc được phiên kết nối. Máy chủ trả kèm phiên đang mở của từng người, lọc theo phạm vi xem
+  phiên nên không lộ ai ngoài phạm vi đang nối.
+- Trang chi tiết nhân sự dùng thẻ danh tính ngang chung ở đầu (tên, vai trò, trạng thái, mã NV, công ty, phòng ban,
+  email, số máy chủ được phép, thiết bị, IP); mã NV, công ty, phòng ban, email có nút chép. Bên dưới, Hoạt động chiếm
+  hai phần ba bên trái; cột phải là một thẻ gộp ba khúc Máy chủ, Thiết bị, Địa chỉ IP (Được: *"gom lại được hong"*).
+  Đã thử bản hai cột và bản một cột dọc trước đó, Được đều chê.
+- Nhiều máy chủ: danh sách xếp máy đang kết nối lên đầu, rồi máy có quyền, rồi máy không quyền; quá sáu máy thì có ô tìm;
+  mỗi khúc của thẻ gộp cao tối đa khoảng sáu dòng rồi cuộn trong khúc; tiêu đề ghi số được phép trên tổng.
+- Chip chép được tách thành thành phần dùng chung cho trang chi tiết máy chủ và trang chi tiết nhân sự.
+
+**Kiểm:** 6 bài kiểm máy chủ mới (dòng kèm phiên đang mở, thiếu quyền đọc phiên thì không lộ, phiên ngoài phạm vi không
+hiện, không truyền máy chủ thì không có phiên, lọc đang / không kết nối, lọc đang kết nối khi thiếu quyền trả rỗng); 5
+bài kiểm giao diện cho thứ tự và tìm máy chủ. Bài kiểm VPN phía máy chủ 134 bài, vitest kế toán 76 bài xanh; ruff, kiểm
+kiểu, lint sạch. Đo tốc độ màn Quyền kết nối khi Được báo chậm: các đường API 10 đến 50 mili giây, chỉ đường thiết bị
+đọc sống từ NetBird mất 0,3 đến 1,3 giây; cái chậm trùng lúc api tự khởi động lại và đang chạy bộ kiểm.
+Mã nguồn: `backend/app/modules/vpn/read_service.py`, `controller.py`,
+`frontend-v2/src/modules/accounting/components/vpn-server-people-tab.tsx`, `vpn-person-side-card.tsx`,
+`vpn-copy-chip.tsx`, `pages/vpn-person-detail-page.tsx`, `utils/vpn-person-access-order.ts`
+
 ## duoc-CR-805-tong-quan-nhan-vien | Kế toán: Tổng quan riêng cho nhân viên và cụm tải app VPN
 - status: xong
 - date: 2026-12-07

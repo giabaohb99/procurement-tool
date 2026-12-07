@@ -58,9 +58,19 @@ export interface VpnAccessCell {
   granted_at: string
 }
 
+/** Phiên ĐANG MỞ mới nhất của một người tới máy chủ đang lọc (`server_id`) — giờ UTC kèm `Z`. */
+export interface VpnAccessRowSession {
+  id: number
+  connected_at: string
+  client_ip: string
+  device_name: string
+}
+
 export interface VpnAccessRow extends VpnPerson {
   /** Khóa là id máy chủ (chuỗi). Không có khóa = chưa từng được cấp. */
   cells: Record<string, VpnAccessCell>
+  /** Chỉ có khi gọi kèm `server_id` và người xem đọc được phiên; `null` = không đang kết nối tới máy đó. */
+  session?: VpnAccessRowSession | null
 }
 
 export interface VpnFilterOption {

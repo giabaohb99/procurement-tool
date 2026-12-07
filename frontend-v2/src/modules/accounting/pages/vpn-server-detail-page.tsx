@@ -5,10 +5,10 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { VPN_ACTIVE_STATUS_CODE } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
-import { CopyButton } from '@/shared/ui/copy-button'
 import { PageContainer } from '@/shared/ui/page-container'
 import { type IdentityChip, RecordIdentityCard } from '@/shared/ui/record-identity-card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+import { VpnCopyChip } from '../components/vpn-copy-chip'
 import { VpnServerDomainsCard } from '../components/vpn-server-domains-card'
 import { VpnServerInfoCard } from '../components/vpn-server-info-card'
 import { VpnServerPeopleTab } from '../components/vpn-server-people-tab'
@@ -16,25 +16,6 @@ import { VpnServerRowActions } from '../components/vpn-server-row-actions'
 import { VpnServerScopeCard } from '../components/vpn-server-scope-card'
 import { useVpnServers } from '../hooks/use-vpn'
 import { useVpnPeers } from '../hooks/use-vpn-admin'
-
-/** Chip địa chỉ CHÉP ĐƯỢC (tên miền, IP:cổng) — người dùng hay cần dán vào MISA / app VPN. */
-function CopyChip({
-  icon: Icon,
-  value,
-  label,
-}: {
-  icon: typeof Globe
-  value: string
-  label: string
-}) {
-  return (
-    <span className="inline-flex h-6 items-center gap-1 rounded-md border pr-0.5 pl-2 font-mono text-xs">
-      <Icon className="size-3 text-muted-foreground" aria-hidden />
-      {value}
-      <CopyButton value={value} label={label} className="size-5 [&_svg]:size-3" />
-    </span>
-  )
-}
 
 function BackLink() {
   return (
@@ -128,8 +109,10 @@ export function VpnServerDetailPage() {
         chips={statusChip}
         chipsSuffix={
           <>
-            {primaryDomain && <CopyChip icon={Globe} value={primaryDomain} label="tên miền" />}
-            <CopyChip icon={Network} value={address} label="địa chỉ" />
+            {primaryDomain && (
+              <VpnCopyChip mono icon={Globe} value={primaryDomain} label="tên miền" />
+            )}
+            <VpnCopyChip mono icon={Network} value={address} label="địa chỉ" />
             {counts.map(({ icon: Icon, text }) => (
               <span
                 key={text}

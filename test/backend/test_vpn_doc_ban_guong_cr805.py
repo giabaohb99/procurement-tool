@@ -63,6 +63,71 @@ def test_danh_sach_may_chu_dem_nguoi_co_quyen_va_pham_vi(db, world):
     assert servers[0]["allowed_count"] == 3 and servers[0]["scopes"][0]["name"] == "Kế toán"
 
 
+# ── Tab Người có quyền của trang máy chủ: phiên đang mở nằm trên dòng ─────
+
+def _matrix(db, actor, server, **kw):
+    params = {"search": "", "server_id": server.id, "only_granted": False, "offset": 0, "limit": 50, **kw}
+    return read_service.access_matrix(db, actor.user, actor.profile(), **params)
+
+
+def _sessions(matrix):
+    return {r["full_name"]: r["session"] for r in matrix["items"]}
+
+
+def test_dong_kem_phien_dang_mo_toi_may_do(db, world):
+    server, users = _seed(db, world)
+    _with_history(db, server, users["a1"])   # a1: một phiên đang mở + một phiên đã đóng
+    actor = world.grant("a2", "vpn_access", scope="all")
+    world.grant("a2", "vpn_session", scope="all")
+    sessions = _sessions(_matrix(db, actor, server))
+    assert sessions["Nhân sự a1"]["client_ip"] == "1.1.1.1"   # phiên đã đóng không tính
+    assert sessions["Nhân sự b1"] is None
+
+
+def test_thieu_quyen_doc_phien_thi_khong_lo_ai_dang_ket_noi(db, world):
+    server, users = _seed(db, world)
+    _with_history(db, server, users["a1"])
+    actor = world.grant("a2", "vpn_access", scope="all")
+    assert all(s is None for s in _sessions(_matrix(db, actor, server)).values())
+
+
+def test_phien_ngoai_pham_vi_doc_phien_khong_hien(db, world):
+    server, users = _seed(db, world)
+    _with_history(db, server, users["a1"])
+    _with_history(db, server, users["b1"])   # b1 ở công ty B cũng đang nối
+    actor = world.grant("a2", "vpn_access", scope="all")
+    world.grant("a2", "vpn_session", scope="dept")   # a2 chỉ được xem phiên của phòng mình (A.kt)
+    sessions = _sessions(_matrix(db, actor, server))
+    assert sessions["Nhân sự a1"] is not None and sessions["Nhân sự b1"] is None
+
+
+def test_loc_dang_ket_noi_va_khong_ket_noi(db, world):
+    server, users = _seed(db, world)
+    _with_history(db, server, users["a1"])
+    actor = world.grant("a2", "vpn_access", scope="all")
+    world.grant("a2", "vpn_session", scope="all")
+    assert _names(_matrix(db, actor, server, connected=True)) == {"Nhân sự a1"}
+    assert _names(_matrix(db, actor, server, connected=False)) == {"Nhân sự a3", "Nhân sự b1"}
+    assert _matrix(db, actor, server, connected=None)["total"] == 3
+
+
+def test_loc_dang_ket_noi_khi_thieu_quyen_doc_phien_tra_rong(db, world):
+    server, users = _seed(db, world)
+    _with_history(db, server, users["a1"])
+    actor = world.grant("a2", "vpn_access", scope="all")
+    assert _matrix(db, actor, server, connected=True)["total"] == 0
+
+
+def test_khong_truyen_may_chu_thi_khong_co_phien(db, world):
+    server, users = _seed(db, world)
+    _with_history(db, server, users["a1"])
+    actor = world.grant("a2", "vpn_access", scope="all")
+    world.grant("a2", "vpn_session", scope="all")
+    matrix = read_service.access_matrix(db, actor.user, actor.profile(), search="", server_id=0, only_granted=False,
+                                        offset=0, limit=50)
+    assert all(r["session"] is None for r in matrix["items"])
+
+
 # ── Chi tiết một nhân sự ────────────────────────────────────────────────────
 
 def _with_history(db, server, user):

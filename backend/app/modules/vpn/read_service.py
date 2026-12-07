@@ -8,7 +8,7 @@ Giờ trong bản gương là UTC (như webvpn) → trả kèm hậu tố `Z` đ
 from collections import defaultdict
 from datetime import datetime
 
-from sqlalchemy import func, or_
+from sqlalchemy import false, func, or_
 from sqlalchemy.orm import Session
 
 from app.core import vpn_codes as vc
@@ -104,8 +104,15 @@ def _filter_options(db: Session, scoped) -> dict:
 
 
 def access_matrix(db: Session, user, profile: dict, *, search: str, server_id: int, only_granted: bool,
-                  offset: int, limit: int, company_id: int = 0, department_id: int = 0) -> dict:
-    """Ma trận người dùng webvpn × máy chủ. Dòng lọc theo phạm vi `vpn_access` trên nhân sự ERP của người đó."""
+                  offset: int, limit: int, company_id: int = 0, department_id: int = 0,
+                  connected: bool | None = None) -> dict:
+    """Ma trận người dùng webvpn × máy chủ. Dòng lọc theo phạm vi `vpn_access` trên nhân sự ERP của người đó.
+
+    Có `server_id` và người xem đọc được `vpn_session`: mỗi dòng kèm `session` = phiên ĐANG MỞ mới nhất của người đó
+    tới máy này (lọc phạm vi `vpn_session`) — tab Người có quyền của trang máy chủ bày luôn trong một bảng, có nút Ngắt.
+    `connected` (cần `server_id`) = True chỉ người đang nối tới máy đó, False chỉ người không nối. Thiếu quyền đọc phiên
+    thì `session` luôn None và `connected=True` trả rỗng (không lộ ai đang nối qua đường này).
+    """
     query = apply_scope(db.query(VpnRemoteUser), VpnRemoteUser, "vpn_access", user, profile)
     options = _filter_options(db, query)
     if company_id:
@@ -113,28 +120,45 @@ def access_matrix(db: Session, user, profile: dict, *, search: str, server_id: i
     if department_id:
         query = query.filter(VpnRemoteUser.employee_id.in_(
             db.query(Employee.id).filter(Employee.department_id == department_id)))
-    if search:
-        like = f"%{search.strip()}%"
-        query = query.filter(or_(VpnRemoteUser.full_name.ilike(like), VpnRemoteUser.employee_code.ilike(like),
-                                 VpnRemoteUser.email.ilike(like)))
     if server_id or only_granted:
         granted = db.query(VpnAccess.remote_user_id).filter(VpnAccess.is_allowed.is_(True),
                                                             VpnAccess.is_deleted.is_(False))
         if server_id:
             granted = granted.filter(VpnAccess.server_id == server_id)
         query = query.filter(VpnRemoteUser.id.in_(granted))
+    active = None
+    if server_id and _can_read(profile, "vpn_session"):
+        active = apply_scope(db.query(VpnSession), VpnSession, "vpn_session", user, profile).filter(
+            VpnSession.server_id == server_id, VpnSession.status == int(vc.VpnSessionStatus.ACTIVE))
+        if connected is not None:
+            online_users = VpnRemoteUser.id.in_(active.with_entities(VpnSession.remote_user_id))
+            query = query.filter(online_users if connected else ~online_users)
+    elif connected:
+        query = query.filter(false())
+    if search:
+        like = f"%{search.strip()}%"
+        query = query.filter(or_(VpnRemoteUser.full_name.ilike(like), VpnRemoteUser.employee_code.ilike(like),
+                                 VpnRemoteUser.email.ilike(like)))
     total = query.count()
     rows = query.order_by(VpnRemoteUser.full_name, VpnRemoteUser.id).offset(offset).limit(limit).all()
     ids = [r.id for r in rows]
     cells = defaultdict(dict)
+    sessions: dict[int, dict] = {}
     if ids:
         for a in db.query(VpnAccess).filter(VpnAccess.remote_user_id.in_(ids), VpnAccess.is_deleted.is_(False)).all():
             cells[a.remote_user_id][str(a.server_id)] = {"allowed": a.is_allowed, "sync_state": a.sync_state,
                                                         "granted_at": utc_text(a.granted_at)}
+        if active is not None:
+            for s in active.filter(VpnSession.remote_user_id.in_(ids)).order_by(
+                    VpnSession.connected_at.desc(), VpnSession.id.desc()).all():
+                sessions.setdefault(s.remote_user_id, {
+                    "id": s.id, "connected_at": utc_text(s.connected_at), "client_ip": s.client_ip,
+                    "device_name": s.device_name})
     people = _people(db, ids)
     servers = [{"id": s.id, "name": s.name, "port": s.port, "status": s.status} for s in _server_rows(db)]
     return {"servers": servers, "total": total, "filters": options,
-            "items": [{**people.get(i, {"remote_user_id": i}), "cells": cells[i]} for i in ids]}
+            "items": [{**people.get(i, {"remote_user_id": i}), "cells": cells[i], "session": sessions.get(i)}
+                      for i in ids]}
 
 
 def list_devices(db: Session, user, profile: dict, *, offset: int, limit: int) -> dict:

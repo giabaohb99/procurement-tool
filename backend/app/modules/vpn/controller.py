@@ -46,6 +46,7 @@ def get_vpn_access_matrix(
     only_granted: bool = Query(False),
     company_id: int = Query(0, ge=0),
     department_id: int = Query(0, ge=0),
+    connected: bool | None = Query(None),
     user=Depends(require("vpn_access", "read")),
     db: Session = Depends(get_db),
     pg: dict = Depends(pagination),
@@ -54,11 +55,13 @@ def get_vpn_access_matrix(
 
     Quyền `vpn_access.read`; dòng lọc theo phạm vi trên nhân sự ERP của người đó (người chưa khớp nhân sự chỉ phạm vi
     `all` thấy). `server_id` / `only_granted` = chỉ người đang được bật quyền (trên máy chủ đó); `company_id` /
-    `department_id` = pháp nhân / phòng ban ERP. Trả kèm `filters` (lựa chọn lọc trong phạm vi được xem).
+    `department_id` = pháp nhân / phòng ban ERP. Trả kèm `filters` (lựa chọn lọc trong phạm vi được xem). Có `server_id`
+    và quyền `vpn_session.read`: mỗi dòng kèm `session` (phiên đang mở tới máy đó);
+    `connected` = true / false lọc người đang / không kết nối tới máy đó.
     """
     data = read_service.access_matrix(db, user, get_perm_profile(db, user), search=search, server_id=server_id,
                                       only_granted=only_granted, offset=pg["offset"], limit=pg["limit"],
-                                      company_id=company_id, department_id=department_id)
+                                      company_id=company_id, department_id=department_id, connected=connected)
     return success({**data, "page": pg["page"], "page_size": pg["page_size"]})
 
 
