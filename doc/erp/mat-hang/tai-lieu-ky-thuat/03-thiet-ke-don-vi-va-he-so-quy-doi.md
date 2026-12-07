@@ -116,5 +116,5 @@ chứng từ cũ. Chứng từ thu mua đang chạy không sửa trong đợt n�
 ## 7. Cần chốt
 
 1. Đơn vị gốc mỗi nhóm (máy dùng để lưu, người dùng không thấy): g, ml, mm, cái. Chủ dự án chốt 07/12/2026: người nhập tự chọn đơn vị theo dữ liệu phòng gửi.
-2. Ai được khai quy đổi tầng 2 cho từng mã: người khai mã (đề xuất) hay chỉ QLSX? Ai ghi hệ số tầng 3: chờ câu 1.7 vòng 2.
+2. Ai được khai quy đổi tầng 2 cho từng mã: người khai mã (đề xuất) hay chỉ QLSX? Ai ghi hệ số tầng 3: chờ câu 2.3, 2.4 vòng 2. Đơn vị đếm tồn từng nhóm mã, số lẻ, tỷ trọng, đơn vị trong định mức, đơn vị thông số đo: chờ mục 2 vòng 2 ([`04-cau-hoi-vong-2.md`](../../san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md)).
 3. Dọn ĐVT cho 94 % mã đang trống làm trước, cùng đợt với cột loại sản phẩm?
