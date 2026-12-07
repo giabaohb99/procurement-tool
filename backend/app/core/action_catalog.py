@@ -338,6 +338,13 @@ _PERMISSION = (
     #  duoc-CR-805: gạt công tắc ở ma trận Quyền kết nối (bản gương webvpn) — ghi ERP, chờ gửi sang webvpn.
     ActionCode("vpn_access_grant", "Bật quyền kết nối máy chủ kế toán", ACTION_GROUP_PERMISSION),
     ActionCode("vpn_access_revoke", "Tắt quyền kết nối máy chủ kế toán", ACTION_GROUP_PERMISSION),
+    #  duoc-CR-805: thao tác quản trị VPN gửi lệnh sang webvpn (ngắt phiên, chặn IP, tên miền máy chủ).
+    ActionCode("vpn_session_kill", "Ngắt phiên kết nối VPN", ACTION_GROUP_PERMISSION),
+    ActionCode("vpn_ip_block", "Chặn địa chỉ IP kết nối VPN", ACTION_GROUP_PERMISSION),
+    ActionCode("vpn_ip_unblock", "Bỏ chặn địa chỉ IP kết nối VPN", ACTION_GROUP_PERMISSION),
+    ActionCode("vpn_domain_attach", "Thêm tên miền máy chủ kế toán", ACTION_GROUP_EDIT),
+    ActionCode("vpn_domain_primary", "Đặt tên miền chính máy chủ kế toán", ACTION_GROUP_EDIT),
+    ActionCode("vpn_domain_detach", "Gỡ tên miền máy chủ kế toán", ACTION_GROUP_EDIT),
 )
 
 #  =====================================================================

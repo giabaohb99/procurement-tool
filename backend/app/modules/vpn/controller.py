@@ -6,7 +6,7 @@ webvpn (bên chính) cho tới khi làm chiều ERP đẩy sang (phase 03 / 05 c
 """
 from datetime import date
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -17,13 +17,17 @@ from app.core.response import error, success
 from app.core.scoping import get_scoped
 
 from . import activity_service, overview_service, read_service
-from .outbound_push import is_two_way, push_in_background
+from .outbound_push import is_two_way, push_pending
 from .sync_source import SOURCE_WEBVPN
 from .write_service import VpnWriteNotFound, set_access
 from app.modules.sync_log.registry import get_source
-from .model import VpnRemoteUser
+from .model import VpnAccess, VpnRemoteUser
 
 router = APIRouter(prefix="/api/vpn", tags=["Kế toán - VPN"])
+
+#  Trang Tổng quan + chế độ đồng bộ: ai đọc được một khóa `vpn_*` bất kỳ cũng cần (nút thao tác của mọi màn khóa theo nó).
+_ANY_VPN_READ = require_any(("vpn_access", "read"), ("vpn_server", "read"), ("vpn_device", "read"),
+                            ("vpn_session", "read"))
 
 
 @router.get("/servers")
@@ -77,36 +81,49 @@ class VpnAccessToggle(BaseModel):
     remote_user_id: int = Field(gt=0)
     server_id: int = Field(gt=0)
     allowed: bool
+    #  Cấp cho người NGOÀI phạm vi pháp nhân / phòng ban của máy chủ — cần thêm quyền `vpn_access.approve`.
+    allow_out_of_scope: bool = False
 
 
 @router.put("/access")
-def put_vpn_access(body: VpnAccessToggle, background: BackgroundTasks,
-                   user=Depends(require("vpn_access", "write")), db: Session = Depends(get_db)):
+def put_vpn_access(body: VpnAccessToggle, user=Depends(require("vpn_access", "write")), db: Session = Depends(get_db)):
     """Bật / tắt quyền nối một máy chủ kế toán cho một nhân sự (công tắc ở ma trận Quyền kết nối).
 
-    Quyền `vpn_access.write`, chỉ với người trong phạm vi GHI (`get_scoped` action write; ngoài phạm vi → 404). Ghi vào ERP
-    và đánh dấu CHỜ GỬI sang webvpn — quyền thật trên ứng dụng VPN chỉ đổi khi có chiều ERP gửi sang (phase 05).
-    Trả ô vừa ghi `{allowed, sync_state, granted_at}`. Chế độ MỘT chiều (tắt "Hai chiều") → 409 `vpn_one_way`.
-    Ghi xong gửi ngay sang webvpn ở nền (vòng `vpn.push_pending` mỗi phút vá khi lỗi).
+    Quyền `vpn_access.write`, chỉ với người trong phạm vi GHI (`get_scoped` action write; ngoài phạm vi → 404);
+    `allow_out_of_scope` cần thêm `vpn_access.approve` (thiếu → 403). Ghi ERP rồi gửi NGAY sang webvpn, trả
+    `{allowed, sync_state, granted_at, push: {status, code, message}}` — `status` là `applied` (webvpn đã áp),
+    `rejected` (webvpn từ chối, ô trả về giá trị cũ; `code = out_of_scope_grant` khi người đó ngoài phạm vi máy chủ),
+    `failed` (không gọi được webvpn, vòng `vpn.push_pending` mỗi phút gửi lại) hoặc `skipped`.
+    Chế độ MỘT chiều (tắt "Hai chiều") → 409 `vpn_one_way`.
     """
     if not is_two_way():
         return error("Đang đồng bộ một chiều (webvpn → ERP): bật Đồng bộ hai chiều ở Cấu hình hệ thống để sửa quyền "
                      "trên ERP", code="vpn_one_way", status_code=409)
+    profile = get_perm_profile(db, user)
+    if body.allow_out_of_scope and not read_service._can(profile, "vpn_access", "approve"):
+        return error("Cần quyền duyệt Quyền kết nối để cấp cho người ngoài phạm vi máy chủ", code="forbidden",
+                     status_code=403)
     try:
-        row = set_access(db, user, get_perm_profile(db, user), remote_user_id=body.remote_user_id,
-                         server_id=body.server_id, allowed=body.allowed)
+        row = set_access(db, user, profile, remote_user_id=body.remote_user_id, server_id=body.server_id,
+                         allowed=body.allowed)
     except VpnWriteNotFound:
         return error("Không tìm thấy nhân sự / máy chủ hoặc ngoài phạm vi được sửa", code="not_found", status_code=404)
-    background.add_task(push_in_background)
+    row_id = row.id
+    stats = push_pending(db, only_row_id=row_id, allow_out_of_scope=body.allow_out_of_scope)
+    push = stats["rows"].get(row_id) or {"status": "skipped", "code": "", "message": ""}
+    db.expire_all()
+    row = db.get(VpnAccess, row_id)
+    messages = {"applied": "Webvpn đã áp", "rejected": f"Webvpn từ chối: {push['message']}",
+                "failed": "Đã lưu, chưa gửi được sang webvpn — hệ thống sẽ gửi lại"}
     return success({"allowed": row.is_allowed, "sync_state": row.sync_state,
-                    "granted_at": read_service.utc_text(row.granted_at)},
-                   message="Đã lưu, chờ gửi sang webvpn")
+                    "granted_at": read_service.utc_text(row.granted_at), "push": push},
+                   message=messages.get(push["status"], "Đã lưu"))
 
 
 @router.get("/sync-mode")
-def get_vpn_sync_mode(user=Depends(require("vpn_access", "read"))):
+def get_vpn_sync_mode(user=Depends(_ANY_VPN_READ)):
     """Chế độ đồng bộ với webvpn: `enabled` (cầu dao nhận), `two_way` (ERP được sửa và gửi sang). Giao diện dùng để khóa /
-    mở công tắc quyền kết nối. Quyền `vpn_access.read`."""
+    mở công tắc quyền kết nối và các nút thao tác. Cần quyền đọc một khóa `vpn_*` bất kỳ."""
     source = get_source(SOURCE_WEBVPN)
     return success({"enabled": bool(source and source.is_enabled()), "two_way": is_two_way()})
 
@@ -148,10 +165,6 @@ def get_vpn_activity(remote_user_id: int = Query(0, ge=0), server_id: int = Quer
                                           server_id=server_id, date_from=date_from, date_to=date_to,
                                           offset=pg["offset"], limit=pg["limit"])
     return success({**data, "page": pg["page"], "page_size": pg["page_size"]})
-
-
-_ANY_VPN_READ = require_any(("vpn_access", "read"), ("vpn_server", "read"), ("vpn_device", "read"),
-                            ("vpn_session", "read"))
 
 
 @router.get("/overview")

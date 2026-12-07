@@ -11,7 +11,9 @@ import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { cn } from '@/shared/utils/cn'
 import { VpnActivityTimeline } from '../components/vpn-activity-timeline'
+import { VpnBlockedIpDialog } from '../components/vpn-blocked-ip-dialog'
 import { VpnFilterSelect } from '../components/vpn-filter-select'
+import { VpnKillActivityAction } from '../components/vpn-kill-session-button'
 import { getVpnSection } from '../config/vpn-sections'
 import { useVpnActivity } from '../hooks/use-vpn'
 import { toVpnActivityItems } from '../utils/vpn-activity'
@@ -21,7 +23,8 @@ import { VPN_FILTER_ALL, toVpnFilterOptions } from '../utils/vpn-filter-options'
  * Hoạt động — dòng thời gian của MỌI người trong phạm vi được xem, khuôn y trang Hoạt động của webvpn (anh Được
  * 07/12/2026): lọc Nhân sự · Máy chủ · Từ ngày · Đến ngày, mỗi dòng "Tên — động từ máy chủ · thời gian truy cập",
  * dòng dưới giờ · IP. Máy chủ gộp + xếp + phân trang sẵn (`GET /api/vpn/activity`); lọc máy chủ thì không còn dòng
- * đăng nhập app (app không gắn máy chủ nào).
+ * đăng nhập app (app không gắn máy chủ nào). Người có `vpn_session.write` ngắt được phiên đang mở và quản lý IP bị
+ * chặn (duoc-CR-805).
  */
 export function VpnActivityPage() {
   const { title, description } = getVpnSection('sessions')
@@ -68,23 +71,26 @@ export function VpnActivityPage() {
       </p>
     )
   } else {
-    body = <VpnActivityTimeline items={items} />
+    body = <VpnActivityTimeline items={items} renderAction={(item) => <VpnKillActivityAction item={item} />} />
   }
 
   return (
     <PageContainer>
       <PageHeader title={title} description={description} />
       <Card className="gap-0 py-0">
-        <CardHeader className="flex flex-row items-center justify-between gap-2 border-b px-4 py-3 [.border-b]:pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b px-4 py-3 [.border-b]:pb-3">
+          <CardTitle className="flex shrink-0 items-center gap-2 text-base">
             <History className="size-4 text-muted-foreground" aria-hidden />
             Hoạt động
             {data && !rangeInvalid && <span className="text-sm font-normal text-muted-foreground">({data.total})</span>}
           </CardTitle>
-          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching || rangeInvalid}>
-            <RefreshCw className={cn('size-4', isFetching && 'animate-spin')} aria-hidden />
-            Làm mới
-          </Button>
+          <div className="ml-auto flex items-center gap-2">
+            <VpnBlockedIpDialog />
+            <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching || rangeInvalid}>
+              <RefreshCw className={cn('size-4', isFetching && 'animate-spin')} aria-hidden />
+              Làm mới
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="px-4 pb-3">
           <div className="flex flex-wrap items-end gap-3 border-b py-3">

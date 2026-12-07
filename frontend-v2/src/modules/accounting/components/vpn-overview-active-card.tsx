@@ -5,6 +5,8 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { formatDateTime, formatRelativeTime } from '@/shared/utils/format-date'
 import type { VpnActiveSession } from '../types/vpn'
+import { getVpnSessionLabel } from '../utils/vpn-session-label'
+import { VpnKillSessionButton } from './vpn-kill-session-button'
 
 interface VpnOverviewActiveCardProps {
   sessions: VpnActiveSession[]
@@ -14,7 +16,8 @@ interface VpnOverviewActiveCardProps {
 
 /**
  * Khối "Đang kết nối" của trang Tổng quan — như bảng thiết bị trực tuyến ở trang chủ webvpn: ai đang nối máy chủ nào, từ
- * bao lâu, IP nào. Bấm tên mở chi tiết người đó. Máy chủ chỉ trả 10 phiên mới nhất; `total` là số thật.
+ * bao lâu, IP nào. Bấm tên mở chi tiết người đó. Máy chủ chỉ trả 10 phiên mới nhất; `total` là số thật. Người có
+ * `vpn_session.write` thấy thêm nút Ngắt ở từng dòng.
  */
 export function VpnOverviewActiveCard({ sessions, total, isLoading }: VpnOverviewActiveCardProps) {
   return (
@@ -66,6 +69,10 @@ export function VpnOverviewActiveCard({ sessions, total, isLoading }: VpnOvervie
                 <span className="shrink-0 text-xs text-muted-foreground" title={formatDateTime(s.connected_at)}>
                   {formatRelativeTime(s.connected_at)}
                 </span>
+                <VpnKillSessionButton
+                  sessionId={s.id}
+                  label={getVpnSessionLabel(s.person, s.server_name)}
+                />
               </li>
             ))}
           </ul>

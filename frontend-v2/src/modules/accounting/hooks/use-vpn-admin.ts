@@ -1,0 +1,70 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { usePermission } from '@/core/authorization/use-permission'
+import type { PermissionAction, PermissionEntity } from '@/core/authorization/permission-types'
+import { queryKeys } from '@/shared/constants/query-keys'
+import {
+  addVpnServerDomain,
+  blockVpnIp,
+  createVpnServer,
+  deleteVpnServer,
+  fetchVpnBlockedIps,
+  fetchVpnOrgs,
+  killVpnSession,
+  removeVpnServerDomain,
+  setVpnServerPrimaryDomain,
+  unblockVpnIp,
+  updateVpnServer,
+} from '../api/vpn-admin-api'
+import type { VpnServerUpdateBody } from '../types/vpn'
+import { invalidateVpnMirror } from './invalidate-vpn-mirror'
+import { useVpnSyncMode } from './use-vpn'
+
+export const VPN_ONE_WAY_HINT = 'Đang đồng bộ một chiều (webvpn → ERP)'
+
+/**
+ * Cổng của một nút thao tác: `visible` = có quyền (không có thì đừng vẽ nút), `disabled` = có quyền nhưng đang đồng bộ
+ * MỘT chiều, `hint` = câu giải thích khi khóa. Chưa nạp xong chế độ đồng bộ thì cũng khóa — khỏi bấm vào một lệnh 409.
+ */
+export function useVpnActionGate(entity: PermissionEntity, action: PermissionAction) {
+  const { can } = usePermission()
+  const { data: mode } = useVpnSyncMode()
+  const twoWay = Boolean(mode?.two_way)
+  return { visible: can(entity, action), disabled: !twoWay, hint: mode && !twoWay ? VPN_ONE_WAY_HINT : undefined }
+}
+
+export function useVpnBlockedIps(enabled = true) {
+  return useQuery({ queryKey: queryKeys.accounting.vpnBlockedIps(), queryFn: fetchVpnBlockedIps, enabled })
+}
+
+export function useVpnOrgs(enabled = true) {
+  return useQuery({ queryKey: queryKeys.accounting.vpnOrgs(), queryFn: fetchVpnOrgs, enabled, staleTime: 60_000 })
+}
+
+/** Khuôn chung: gọi lệnh, thành công thì nạp lại bản gương hai lượt. Lỗi đã có `httpClient` tự toast. */
+function useVpnCommand<TVars>(mutationFn: (vars: TVars) => Promise<unknown>) {
+  const queryClient = useQueryClient()
+  return useMutation({ mutationFn, onSuccess: () => invalidateVpnMirror(queryClient) })
+}
+
+export const useKillVpnSession = () => useVpnCommand(killVpnSession)
+export const useBlockVpnIp = () => useVpnCommand(blockVpnIp)
+export const useUnblockVpnIp = () => useVpnCommand(unblockVpnIp)
+export const useCreateVpnServer = () => useVpnCommand(createVpnServer)
+export const useDeleteVpnServer = () => useVpnCommand(deleteVpnServer)
+
+export const useUpdateVpnServer = () =>
+  useVpnCommand(({ id, body }: { id: number; body: VpnServerUpdateBody }) => updateVpnServer(id, body))
+
+export const useAddVpnServerDomain = () =>
+  useVpnCommand(({ serverId, label }: { serverId: number; label: string }) => addVpnServerDomain(serverId, label))
+
+export const useSetVpnServerPrimaryDomain = () =>
+  useVpnCommand(({ serverId, domainId }: { serverId: number; domainId: number }) =>
+    setVpnServerPrimaryDomain(serverId, domainId),
+  )
+
+export const useRemoveVpnServerDomain = () =>
+  useVpnCommand(({ serverId, domainId }: { serverId: number; domainId: number }) =>
+    removeVpnServerDomain(serverId, domainId),
+  )

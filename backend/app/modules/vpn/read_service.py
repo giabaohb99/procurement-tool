@@ -68,7 +68,7 @@ def list_servers(db: Session) -> list[dict]:
     if ids:
         for d in db.query(VpnServerDomain).filter(VpnServerDomain.server_id.in_(ids),
                                                   VpnServerDomain.is_deleted.is_(False)).all():
-            domains[d.server_id].append({"name": d.name, "is_primary": d.is_primary})
+            domains[d.server_id].append({"id": d.id, "name": d.name, "is_primary": d.is_primary})
         links = db.query(VpnLink).filter(VpnLink.kind == int(vc.VpnLinkKind.SERVER_ORG), VpnLink.left_id.in_(ids),
                                          VpnLink.is_deleted.is_(False)).all()
         orgs = {o.id: o for o in db.query(VpnRemoteOrg).filter(
@@ -76,7 +76,7 @@ def list_servers(db: Session) -> list[dict]:
         for link in links:
             org = orgs.get(link.right_id)
             if org:
-                scopes[link.left_id].append({"kind": org.kind, "kind_label": vc.VPN_ORG_KIND_LABELS.get(
+                scopes[link.left_id].append({"id": org.id, "kind": org.kind, "kind_label": vc.VPN_ORG_KIND_LABELS.get(
                     vc.VpnOrgKind(org.kind), ""), "name": org.name, "code": org.code})
     allowed = dict(db.query(VpnAccess.server_id, func.count(VpnAccess.id)).filter(
         VpnAccess.is_allowed.is_(True), VpnAccess.is_deleted.is_(False)).group_by(VpnAccess.server_id).all())
@@ -167,8 +167,12 @@ def list_sessions(db: Session, user, profile: dict, *, status: int, offset: int,
 PERSON_HISTORY_LIMIT = 200
 
 
+def _can(profile: dict, entity: str, action: str) -> bool:
+    return bool((profile.get("perms_union") or {}).get(entity, {}).get(action))
+
+
 def _can_read(profile: dict, entity: str) -> bool:
-    return bool((profile.get("perms_union") or {}).get(entity, {}).get("read"))
+    return _can(profile, entity, "read")
 
 
 def _ip_summary(sessions: list, app_sessions: list) -> list[dict]:

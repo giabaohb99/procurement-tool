@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 1.2 |
+| Bản | 1.3 |
 | Ngày | 07/12/2026 |
 | Người phụ trách | Anh Được |
 | Trạng thái | Nháp |
@@ -24,12 +24,23 @@ Mã backend: `vpn`
 | PUT | `/api/vpn/access` | Bật / tắt quyền nối một máy chủ kế toán cho một nhân sự (công tắc ở ma trận Quyền kết nối). | `vpn_access.write` | `get_scoped` action write (ngoài phạm vi → 404) | tự dò: v2 `accounting` |
 | GET | `/api/vpn/access/matrix` | Ma trận quyền kết nối: mỗi dòng một người dùng webvpn, mỗi cột một máy chủ (chỉ đọc). | `vpn_access.read` | `apply_scope` trên nhân sự ERP của người dùng webvpn | tự dò: v2 `accounting` |
 | GET | `/api/vpn/activity` | Dòng thời gian hoạt động của mọi người: kết nối máy chủ + đăng nhập / đăng xuất app, mới nhất trước. | `vpn_session.read` | `apply_scope` trên cả phiên kết nối lẫn phiên app; ô lọc chỉ liệt kê người / máy chủ có hoạt động trong phạm vi | tự dò: v2 `accounting` |
+| GET | `/api/vpn/blocked-ips` | Danh sách IP đang bị chặn đăng nhập VPN (bản gương webvpn), mới nhất trước. | `vpn_session.read` | không lọc (danh sách IP chặn toàn hệ) | tự dò: v2 `accounting` |
+| POST | `/api/vpn/blocked-ips` | Chặn một địa chỉ IP: webvpn từ chối đăng nhập / kết nối từ IP đó. | `vpn_session.write` | không lọc; gửi lệnh sang webvpn | tự dò: v2 `accounting` |
+| DELETE | `/api/vpn/blocked-ips/{block_id}` | Bỏ chặn một địa chỉ IP. | `vpn_session.write` | không lọc; gửi lệnh sang webvpn | tự dò: v2 `accounting` |
 | GET | `/api/vpn/devices` | Thiết bị VPN (máy của nhân viên đã ghi danh NetBird), lần thấy gần nhất trước. | `vpn_device.read` | `apply_scope` (như trên) | tự dò: v2 `accounting` |
+| GET | `/api/vpn/orgs` | Công ty / phòng ban bên webvpn (bản gương) cho ô chọn phạm vi máy chủ. | `vpn_server.read` | không lọc (danh mục tổ chức webvpn) | tự dò: v2 `accounting` |
 | GET | `/api/vpn/overview` | Số liệu trang Tổng quan Kế toán: máy chủ, người có quyền, thiết bị, đang kết nối, tình trạng đồng bộ webvpn. | một trong: `vpn_access.read` / `vpn_server.read` / `vpn_device.read` / `vpn_session.read` | mỗi khối gác bằng quyền đọc của khóa đó (thiếu quyền = bỏ hẳn khóa), số lọc `apply_scope` của khóa đó; máy chủ không lọc | tự dò: v2 `accounting` |
 | GET | `/api/vpn/people/{remote_user_id}` | Chi tiết một nhân sự trên webvpn: quyền theo máy chủ, máy chủ đang kết nối, lịch sử đăng nhập app (thiết bị, IP), lịch sử kết nối máy chủ, danh sách thiết bị, tổng hợp IP. | `vpn_access.read` | `get_scoped` (ngoài phạm vi → 404); phần phiên / thiết bị theo phạm vi khóa của nó | tự dò: v2 `accounting` |
 | GET | `/api/vpn/servers` | Danh sách máy chủ kế toán (bản gương webvpn) kèm tên miền, phạm vi pháp nhân / phòng ban, số người có quyền. | `vpn_server.read` | không lọc (`PUBLIC` có lý do) | tự dò: v2 `accounting` |
+| POST | `/api/vpn/servers` | Thêm máy chủ kế toán: webvpn tạo nhóm / chính sách NetBird và tự cấp quyền cho người thuộc phạm vi. | `vpn_server.create` | không lọc (`PUBLIC`); gửi lệnh sang webvpn | tự dò: v2 `accounting` |
+| PATCH | `/api/vpn/servers/{server_id}` | Sửa máy chủ kế toán (tên, địa chỉ, cổng, mô tả, trạng thái, phạm vi công ty / phòng ban). | `vpn_server.write` | không lọc (`PUBLIC`); gửi lệnh sang webvpn | tự dò: v2 `accounting` |
+| DELETE | `/api/vpn/servers/{server_id}` | Xóa máy chủ kế toán (webvpn dọn NetBird, xóa quyền / phiên / tên miền của máy). | `vpn_server.delete` | không lọc (`PUBLIC`); gửi lệnh sang webvpn | tự dò: v2 `accounting` |
+| POST | `/api/vpn/servers/{server_id}/domains` | Thêm tên miền cho máy chủ (nhãn, webvpn tạo bản ghi DNS). | `vpn_server.write` | không lọc (`PUBLIC`); gửi lệnh sang webvpn | tự dò: v2 `accounting` |
+| DELETE | `/api/vpn/servers/{server_id}/domains/{domain_id}` | Gỡ một tên miền khỏi máy chủ (webvpn xóa bản ghi DNS). | `vpn_server.write` | không lọc (`PUBLIC`); gửi lệnh sang webvpn | tự dò: v2 `accounting` |
+| POST | `/api/vpn/servers/{server_id}/domains/{domain_id}/primary` | Đặt một tên miền làm tên hiển thị chính của máy chủ. | `vpn_server.write` | không lọc (`PUBLIC`); gửi lệnh sang webvpn | tự dò: v2 `accounting` |
 | GET | `/api/vpn/sessions` | Phiên kết nối VPN, mới nhất trước; `status` lọc theo bộ mã `vpn_session_status` (0 = tất cả). | `vpn_session.read` | `apply_scope` (như trên) | chưa màn nào gọi (màn Phiên kết nối dùng `/api/vpn/activity` từ 07/12/2026) |
-| GET | `/api/vpn/sync-mode` | Chế độ đồng bộ với webvpn: `enabled` (cầu dao nhận), `two_way` (ERP được sửa và gửi sang). | `vpn_access.read` | không lọc (cờ hệ thống) | tự dò: v2 `accounting` |
+| POST | `/api/vpn/sessions/{session_id}/kill` | Ngắt một phiên kết nối đang mở (webvpn gỡ đường nối NetBird của phiên đó). | `vpn_session.write` | `get_scoped` action write (ngoài phạm vi → 404); gửi lệnh sang webvpn | tự dò: v2 `accounting` |
+| GET | `/api/vpn/sync-mode` | Chế độ đồng bộ với webvpn: `enabled` (cầu dao nhận), `two_way` (ERP được sửa và gửi sang). | một trong: `vpn_access.read` / `vpn_server.read` / `vpn_device.read` / `vpn_session.read` | không lọc (cờ hệ thống) | tự dò: v2 `accounting` |
 
 Cửa nhận ghi *công khai* ở cột Quyền vì không có vé người dùng; nó gác bằng chữ ký HMAC + cầu dao (§3, §6.1).
 Các đường `GET /api/vpn/*` đọc bản gương; `PUT /api/vpn/access` ghi ERP rồi gửi lệnh sang webvpn ngay ở nền (vòng định kỳ mỗi phút vá chỗ hở) — hợp đồng lệnh ở §7. Chế độ MỘT chiều (tắt ô **Đồng bộ hai chiều với webvpn** ở Cấu hình) thì `PUT` trả 409.
@@ -46,6 +57,9 @@ Xem §6 (hợp đồng cửa nhận).
 | 400 `sync_bad_body` | Thân không phải JSON, thiếu mảng `events`, mảng rỗng, quá 200 sự kiện | |
 | 411 / 413 | Thiếu `Content-Length` / thân quá 2MB — chặn TRƯỚC khi đọc thân | Chia lô nhỏ hơn |
 | 409 `vpn_one_way` | `PUT /api/vpn/access` khi đang đồng bộ một chiều | Bật Đồng bộ hai chiều ở Cấu hình hệ thống, hoặc sửa quyền ở webvpn |
+| 502 `vpn_unavailable` | Thao tác gửi lệnh (ngắt phiên, chặn IP, máy chủ, tên miền) mà không gọi được webvpn | Lệnh CHƯA chạy, bấm lại sau |
+| 422 `vpn_rejected` | Webvpn nhận lệnh nhưng từ chối; lý do của webvpn trong `message`, mã trong `details.code` (`not_found`, `conflict`, `bad_request`, `validation_error`, `out_of_scope_grant`, lỗi NetBird) | Ví dụ thêm tên miền khi máy chủ chưa gắn thiết bị |
+| 403 `forbidden` | `PUT /api/vpn/access` có `allow_out_of_scope` mà thiếu `vpn_access.approve` | |
 | 422 `vpn_bad_range` | `GET /api/vpn/activity` có Từ ngày sau Đến ngày | |
 | 200, từng sự kiện `status = 4` | Một sự kiện sai dữ liệu (chữ trạng thái lạ, chuỗi dài quá cột, thiếu `remote_id`) | Câu lỗi nguyên văn trong `message` và trong sổ đồng bộ |
 
@@ -65,6 +79,7 @@ máy chủ), `date_from` / `date_to` dạng `yyyy-mm-dd` tính theo **ngày Vi�
 | 07/12/2026 | duoc-CR-805 | Thêm `GET /api/vpn/people/{remote_user_id}`: chi tiết một nhân sự (quyền, đang kết nối, lịch sử đăng nhập app, lịch sử kết nối, thiết bị, IP) |
 | 07/12/2026 | duoc-CR-805 | Thêm 4 đường đọc `GET /api/vpn/servers`, `/access/matrix` (lọc công ty / phòng ban / máy chủ), `/devices`, `/sessions` |
 | 07/12/2026 | duoc-CR-805 | Đồng bộ HAI CHIỀU: ERP gửi lệnh `access_grant.set` sang webvpn (§7); thêm `GET /api/vpn/sync-mode`; `PUT /api/vpn/access` trả 409 khi một chiều |
+| 07/12/2026 | duoc-CR-805 | Thêm thao tác gửi lệnh sang webvpn: ngắt phiên, chặn / bỏ chặn IP (`/blocked-ips`), thêm / sửa / ngừng / xóa máy chủ, thêm / đặt chính / gỡ tên miền; `GET /api/vpn/orgs`; `PUT /api/vpn/access` gửi NGAY, trả `push`, nhận `allow_out_of_scope` |
 | 07/12/2026 | duoc-CR-805 | Thêm `GET /api/vpn/overview`: số liệu trang Tổng quan (máy chủ, người có quyền, đang kết nối, đăng nhập hôm nay, thiết bị, đồng bộ webvpn) |
 | 07/12/2026 | duoc-CR-805 | Thêm `GET /api/vpn/activity`: dòng thời gian Hoạt động của mọi người (màn Phiên kết nối); `GET /api/vpn/sessions` không còn màn gọi |
 | 07/12/2026 | duoc-CR-805 | Sau rà mã: bắt buộc `occurred_at` (chốt thứ tự), chạy lại sự kiện cùng mã khi lần trước lỗi, chặn thân > 2MB, lọc ô bí mật khỏi sổ, không đồng bộ người dùng |
@@ -164,18 +179,33 @@ Webvpn phải đặt `ERP_SYNC_MODE=two_way`; đặt `one_way` thì webvpn trả
 
 - **Gọi:** `POST {sync_webvpn_api_base}/erp-sync/commands`, ký y như §6.1 nhưng `X-Sync-Source: erp`, đường ký là
   `/erp-sync/commands`. Tối đa 100 lệnh một lô.
+- **Loại lệnh** (webvpn chạy qua đúng service của nó; kết quả `applied` kèm id vừa tạo / vừa đụng):
+
+  | `type` | `data` (id webvpn) | Khóa kết quả thêm |
+  |---|---|---|
+  | `access_grant.set` | `user_id, server_id, allowed, allow_out_of_scope?` | `grant_id, allowed` |
+  | `session.kill` | `session_id` | `session_id` |
+  | `server.create` | `name, host, port?, description?, company_ids (≥1), department_ids?` | `server_id` |
+  | `server.update` | `server_id` + trường cần đổi (`status` = `active` / `inactive`, phạm vi thay toàn bộ) | `server_id` |
+  | `server.delete` | `server_id` | `server_id` |
+  | `server_domain.attach` / `set_primary` / `detach` | `server_id, label` / `server_id, domain_id` | `server_id, domain_id` |
+  | `blocked_ip.block` / `unblock` | `ip, reason?` / `block_id` | `block_id` |
+
+  Ô quyền gửi NỀN theo lô (dưới đây); các lệnh còn lại gửi NGAY một lệnh và chờ kết quả (`command_client.send_command`),
+  `command_id = erp-<type>-<ngẫu nhiên>`. ERP không tự sửa bản gương sau các lệnh này — chờ sự kiện webvpn bắn về.
 - **Thân:** `{"commands": [{"command_id": "erp-access-<id dòng>-r<local_rev>", "type": "access_grant.set",
   "data": {"user_id": <id người dùng webvpn>, "server_id": <id máy chủ webvpn>, "allowed": true|false}}]}`.
   `command_id` cố định theo phiên bản của ô nên gửi lại sau lỗi mạng không áp hai lần (webvpn nhớ lệnh đã chạy).
 - **Trả:** `{"results": [{"command_id", "status": "applied" | "rejected" | "error", "grant_id", "message"}]}`.
   `applied` → ô về *đã khớp* (điền `remote_id` từ `grant_id` nếu ô do ERP tạo); `rejected` (ngoài phạm vi, máy chủ
-  ngừng…) → *webvpn từ chối hẳn*, không thử lại; `error` / lỗi mạng / HTTP khác 200 → *gửi lỗi*, vòng sau thử lại.
+  ngừng…) → *webvpn từ chối hẳn*, ô TRẢ VỀ giá trị cũ, không thử lại; `error` / lỗi mạng / HTTP khác 200 → *gửi lỗi*, vòng sau thử lại.
 - **Chốt bằng so-rồi-đổi** trên `local_rev`: người dùng gạt tiếp lúc lệnh đang bay thì ô vẫn chờ gửi bản mới.
 - Webvpn áp xong sẽ bắn lại sự kiện `access_grant` qua cửa nhận §6 — ERP nhận ra bản vọng lại nên không báo xung đột.
 - Ô do ERP tạo (chưa có ở webvpn) mà đang TẮT thì không gửi, coi như đã khớp.
-- Đi gửi: ngay sau khi gạt (nền của `PUT`) + Celery beat `vpn-push-pending` mỗi phút. Mỗi lệnh một dòng sổ đồng bộ chiều
+- Đi gửi: NGAY trong `PUT /api/vpn/access` (người gạt thấy liền kết quả) + Celery beat `vpn-push-pending` mỗi phút vá ô gửi lỗi. Mỗi lệnh một dòng sổ đồng bộ chiều
   gửi đi.
 
-Mã nguồn: `backend/app/modules/vpn/outbound_push.py`, `tasks.py`. Bài kiểm: `test/backend/test_vpn_gui_lenh_cr805.py`.
+Mã nguồn: `backend/app/modules/vpn/command_client.py`, `outbound_push.py`, `admin_service.py`, `admin_controller.py`, `tasks.py`.
+Bài kiểm: `test/backend/test_vpn_gui_lenh_cr805.py`, `test_vpn_thao_tac_quan_tri_cr805.py`.
 Bên webvpn (repo dego-ketoan): `app/controllers/erp_sync_controller.py`, `app/services/erp_sync_command_service.py`,
 hàng đợi gửi `app/services/erp_sync_capture.py` + `app/core/erp_sync_dispatcher.py`.

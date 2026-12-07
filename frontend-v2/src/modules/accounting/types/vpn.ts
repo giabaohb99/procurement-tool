@@ -15,10 +15,19 @@ export interface VpnPerson {
 }
 
 export interface VpnServerScope {
+  /** Id công ty / phòng ban BẢN GƯƠNG — cùng bộ id với `GET /api/vpn/orgs`. */
+  id: number
+  /** Bộ mã `vpn_org_kind`: 1 công ty · 2 phòng ban. */
   kind: number
   kind_label: string
   name: string
   code: string
+}
+
+export interface VpnServerDomain {
+  id: number
+  name: string
+  is_primary: boolean
 }
 
 export interface VpnServer {
@@ -31,7 +40,7 @@ export interface VpnServer {
   status_label: string
   description: string
   has_peer: boolean
-  domains: { name: string; is_primary: boolean }[]
+  domains: VpnServerDomain[]
   scopes: VpnServerScope[]
   allowed_count: number
   active_session_count: number
@@ -184,4 +193,45 @@ export interface VpnPage<T> {
   total: number
   page: number
   page_size: number
+}
+
+/** IP đang bị chặn đăng nhập VPN (`GET /api/vpn/blocked-ips`, bản gương webvpn), mới nhất trước. */
+export interface VpnBlockedIp {
+  id: number
+  ip: string
+  reason: string
+  blocked_at: string
+}
+
+export interface VpnOrgOption {
+  id: number
+  name: string
+  code: string
+}
+
+/** Công ty / phòng ban bên webvpn cho ô chọn phạm vi máy chủ (`GET /api/vpn/orgs`). */
+export interface VpnOrgs {
+  companies: VpnOrgOption[]
+  departments: VpnOrgOption[]
+}
+
+/** Thân `POST /api/vpn/servers`. Webvpn bắt buộc ít nhất một công ty; phòng ban trống = cả công ty dùng chung. */
+export interface VpnServerCreateBody {
+  name: string
+  host: string
+  port: number | null
+  description: string
+  company_ids: number[]
+  department_ids: number[]
+}
+
+/** Thân `PATCH /api/vpn/servers/{id}` — chỉ trường gửi lên mới đổi; danh sách phạm vi gửi lên là THAY TOÀN BỘ. */
+export type VpnServerUpdateBody = Partial<VpnServerCreateBody> & { status?: number }
+
+/** Kết quả gửi sang webvpn của một lần gạt quyền (`PUT /api/vpn/access`). */
+export interface VpnAccessPush {
+  status: 'applied' | 'rejected' | 'failed' | 'skipped'
+  /** Mã lỗi của webvpn khi `rejected` (vd `out_of_scope_grant`); rỗng ở các trường hợp khác. */
+  code: string
+  message: string
 }

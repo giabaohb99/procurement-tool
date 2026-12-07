@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { VpnActivityEvent, VpnPersonAppSession, VpnPersonSession } from '../types/vpn'
-import { buildVpnActivity, toVpnActivityItems } from './vpn-activity'
+import { buildVpnActivity, isVpnKillableItem, parseVpnConnectSessionId, toVpnActivityItems } from './vpn-activity'
 
 const session = (over: Partial<VpnPersonSession>): VpnPersonSession => ({
   id: 1,
@@ -106,5 +106,33 @@ describe('toVpnActivityItems', () => {
   it('returns an empty list for missing data', () => {
     expect(toVpnActivityItems(undefined)).toEqual([])
     expect(toVpnActivityItems(null)).toEqual([])
+  })
+})
+
+describe('kill target of a connection line', () => {
+  it('reads the mirror session id only from a well-formed connect key', () => {
+    expect(parseVpnConnectSessionId('connect-42')).toBe(42)
+    //  Khóa của dòng app / khóa lạ / id 0 / số khổng lồ: không được đoán ra một id để ngắt nhầm phiên.
+    for (const key of ['login-42', 'logout-42', 'connect-', 'connect-0', 'connect-4x', ' connect-4', 'connect-99999999999999999999', '', null, undefined]) {
+      expect(parseVpnConnectSessionId(key)).toBeUndefined()
+    }
+  })
+
+  it('offers the kill button only on live connections with a known session', () => {
+    const [live, ended, login, oddKey] = toVpnActivityItems([
+      { key: 'connect-7', kind: 'connect', at: '', status: 1, logout_reason: 0, logout_reason_label: '', server_name: 'A', duration_seconds: null, client_ip: '', device_name: '', person: null },
+      { key: 'connect-8', kind: 'connect', at: '', status: 2, logout_reason: 0, logout_reason_label: '', server_name: 'A', duration_seconds: 10, client_ip: '', device_name: '', person: null },
+      { key: 'login-9', kind: 'login', at: '', status: 1, logout_reason: 0, logout_reason_label: '', server_name: '', duration_seconds: null, client_ip: '', device_name: '', person: null },
+      { key: 'weird', kind: 'connect', at: '', status: 1, logout_reason: 0, logout_reason_label: '', server_name: 'A', duration_seconds: null, client_ip: '', device_name: '', person: null },
+    ])
+    expect(live.sessionId).toBe(7)
+    expect([live, ended, login, oddKey].map(isVpnKillableItem)).toEqual([true, false, false, false])
+  })
+
+  it('carries the session id on the per-person timeline too', () => {
+    const [live] = buildVpnActivity([session({ id: 5, status: 1 })], [])
+    const [appLine] = buildVpnActivity([], [app({ status: 1, logged_out_at: '' })])
+    expect([live.sessionId, isVpnKillableItem(live)]).toEqual([5, true])
+    expect(isVpnKillableItem(appLine)).toBe(false)
   })
 })

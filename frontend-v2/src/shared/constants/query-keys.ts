@@ -581,6 +581,8 @@ export const queryKeys = {
   /** Kế toán › Phân quyền kết nối — bản gương VPN của webvpn (duoc-CR-805). */
   accounting: {
     all: ['accounting'] as const,
+    /** Tiền tố mọi khóa bản gương VPN — thao tác gửi lệnh sang webvpn làm mất hiệu lực cả cụm. */
+    vpnAll: () => ['accounting', 'vpn'] as const,
     vpnServers: () => ['accounting', 'vpn', 'servers'] as const,
     vpnAccessMatrix: (params?: Record<string, unknown>) =>
       ['accounting', 'vpn', 'access-matrix', params ?? {}] as const,
@@ -589,6 +591,8 @@ export const queryKeys = {
     vpnPerson: (remoteUserId: number) => ['accounting', 'vpn', 'people', remoteUserId] as const,
     vpnSyncMode: () => ['accounting', 'vpn', 'sync-mode'] as const,
     vpnOverview: () => ['accounting', 'vpn', 'overview'] as const,
+    vpnBlockedIps: () => ['accounting', 'vpn', 'blocked-ips'] as const,
+    vpnOrgs: () => ['accounting', 'vpn', 'orgs'] as const,
   },
   finance: {
     all: ['finance'] as const,

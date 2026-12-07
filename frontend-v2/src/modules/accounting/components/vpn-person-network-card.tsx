@@ -1,10 +1,13 @@
 import { Globe, Laptop } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { formatDateTime } from '@/shared/utils/format-date'
+import { useVpnBlockedIps } from '../hooks/use-vpn-admin'
 import type { VpnPersonDevice, VpnPersonIp } from '../types/vpn'
+import { normalizeVpnIp } from '../utils/vpn-ip'
+import { VpnBlockIpButton } from './vpn-block-ip-button'
 
 function Section({ icon: Icon, title, count, children }: {
   icon: LucideIcon
@@ -33,8 +36,13 @@ interface VpnPersonNetworkCardsProps {
   ips: VpnPersonIp[] | null | undefined
 }
 
-/** Cột phải của trang chi tiết: thẻ Thiết bị + thẻ Địa chỉ IP (mỗi IP: lần cuối, số lần, thiết bị đã dùng). */
+/**
+ * Cột phải của trang chi tiết: thẻ Thiết bị + thẻ Địa chỉ IP (mỗi IP: lần cuối, số lần, thiết bị đã dùng). Mỗi IP có nút
+ * Chặn (người có `vpn_session.write`) hoặc nhãn "Đã chặn" — đối chiếu danh sách chặn, chỉ nạp khi đọc được phiên.
+ */
 export function VpnPersonNetworkCards({ devices, ips }: VpnPersonNetworkCardsProps) {
+  const { data: blockedRows } = useVpnBlockedIps(Array.isArray(ips) && ips.length > 0)
+  const blocked = useMemo(() => new Set((blockedRows ?? []).map((b) => normalizeVpnIp(b.ip))), [blockedRows])
   return (
     <div className="space-y-4">
       <Section icon={Laptop} title="Thiết bị" count={devices ? devices.length : null}>
@@ -65,9 +73,12 @@ export function VpnPersonNetworkCards({ devices, ips }: VpnPersonNetworkCardsPro
           <ul>
             {ips.map((i) => (
               <li key={i.ip} className="border-b py-2.5 last:border-b-0">
-                <div className="flex items-baseline justify-between gap-2">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-medium tabular-nums">{i.ip}</span>
-                  <span className="text-xs text-muted-foreground">{i.count} lần</span>
+                  <span className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">{i.count} lần</span>
+                    <VpnBlockIpButton ip={i.ip} blocked={blocked.has(normalizeVpnIp(i.ip))} />
+                  </span>
                 </div>
                 <div className="truncate text-xs text-muted-foreground">
                   Lần cuối {formatDateTime(i.last_seen)}

@@ -114,6 +114,41 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-thao-tac | Kế toán: thao tác quản trị VPN ngay trên ERP (ngắt phiên, máy chủ, chặn IP, cấp ngoài phạm vi)
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phân hệ Kế toán trên ERP mới chỉ xem được dữ liệu webvpn, ngoài công tắc quyền thì mọi thao tác vẫn phải
+làm ở webvpn. Được giao thêm thao tác quản trị; chọn đủ bốn nhóm: ngắt phiên, quản lý máy chủ, cấp quyền ngoài phạm vi,
+chặn IP.
+
+**Đã làm**
+- Mỗi thao tác gửi ngay một lệnh sang webvpn và chờ kết quả: người bấm thấy liền đã xong hay lý do webvpn từ chối
+  (ví dụ thêm tên miền khi máy chủ chưa gắn thiết bị). Webvpn vẫn là bên quyết định, chạy đúng luật và gọi NetBird như
+  thao tác trên web quản trị của nó; dữ liệu trên ERP đổi theo sau vài giây qua cửa nhận.
+- Màn Máy chủ kế toán: thêm máy chủ, sửa (tên, địa chỉ, cổng, mô tả, phạm vi công ty / phòng ban), ngừng hoặc mở lại,
+  thêm / đặt chính / gỡ tên miền, xóa.
+- Màn Phiên kết nối và khối Đang kết nối ở Tổng quan: nút Ngắt cho phiên đang mở. Màn Phiên kết nối có hộp IP bị chặn
+  (chặn, bỏ chặn); trang chi tiết nhân sự có nút Chặn cạnh từng IP.
+- Công tắc quyền: gửi ngay khi gạt và báo kết quả; webvpn từ chối thì ô trả về như cũ, chấm đỏ. Người ngoài phạm vi máy
+  chủ thì người có quyền duyệt Quyền kết nối được hỏi lại rồi mới cấp.
+- Nút chỉ hiện với người có quyền tương ứng và khóa khi đang đồng bộ một chiều; chặn bấm đúp. Bên webvpn (repo
+  dego-ketoan, chưa commit) thêm 10 loại lệnh nhận từ ERP kèm bài kiểm.
+
+**Kiểm:** 7 bài kiểm mới phía ERP (ngắt phiên gửi đúng mã webvpn, ngoài phạm vi ghi thì không gửi, webvpn từ chối thì
+báo lý do, lỗi mạng, một chiều, đổi mã phạm vi máy chủ, ô quyền bị từ chối trả về giá trị cũ và lần gửi lại mang cờ ngoài
+phạm vi); 334 bài kiểm VPN và bài canh xanh; ruff, kiểm kiểu, lint sạch; 43 bài kiểm giao diện phân hệ Kế toán xanh; 16
+bài kiểm mới bên webvpn. Thử thật trên local với cả hai hệ: chặn rồi bỏ chặn IP, thêm, ngừng, xóa máy chủ đều khớp hai
+bên.
+
+**Còn lại:** nút Ngắt và hộp hỏi ngoài phạm vi chưa bấm được trên dữ liệu thật (local không có phiên đang mở, webvpn local
+không từ chối ngoài phạm vi); gắn thiết bị NetBird cho máy chủ vẫn làm ở webvpn; commit phần webvpn.
+
+Mã nguồn: `backend/app/modules/vpn/command_client.py`, `admin_service.py`, `admin_controller.py`, `outbound_push.py`,
+`frontend-v2/src/modules/accounting/components/vpn-server-form-dialog.tsx`, `vpn-blocked-ip-dialog.tsx`,
+`vpn-kill-session-button.tsx`, `test/backend/test_vpn_thao_tac_quan_tri_cr805.py`
+
 ## duoc-CR-805-tong-quan | Kế toán: làm lại trang Tổng quan phân hệ theo trang chủ webvpn
 - status: xong
 - date: 2026-12-07

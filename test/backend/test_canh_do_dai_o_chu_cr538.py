@@ -182,6 +182,12 @@ TARGETS.update({
 NO_TARGET = {
     #  duoc-CR-805: gạt công tắc quyền kết nối — chỉ mang id người, id máy chủ, cờ bật / tắt; không có cột chữ.
     "vpn.VpnAccessToggle",
+    #  duoc-CR-805: thao tác quản trị VPN — KHÔNG ghi bảng ERP nào, chỉ gửi lệnh sang webvpn (bản gương đổi theo qua
+    #  cửa nhận). Trần độ dài khai theo cột webvpn (tên / địa chỉ / mô tả 255, nhãn tên miền 63, IP 45, lý do chặn 255).
+    "vpn.BlockIpBody",
+    "vpn.DomainBody",
+    "vpn.ServerCreateBody",
+    "vpn.ServerUpdateBody",
     #  bao-CR-794 / duoc-CR-797 (sửa giá ĐMH sau duyệt), khai muộn 30/11 khi bài canh đỏ: dòng chỉ mang id + số (giá, SL, VAT);
     #  `PriceAdjustIn.reason` không vào cột chữ nào của ĐMH, chỉ ghép vào `tab_audit_log.message` (Text, không trần)
     "purchase_order.PriceAdjustIn", "purchase_order.PriceAdjustLineIn",

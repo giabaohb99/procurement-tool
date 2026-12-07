@@ -7,6 +7,7 @@ import { cn } from '@/shared/utils/cn'
 import type { VpnPersonAppSession, VpnPersonSession } from '../types/vpn'
 import { buildVpnActivity } from '../utils/vpn-activity'
 import { VpnActivityTimeline } from './vpn-activity-timeline'
+import { VpnKillActivityAction } from './vpn-kill-session-button'
 
 const PAGE = 15
 
@@ -44,7 +45,10 @@ export function VpnActivityCard({ sessions, appSessions, isLoading, className }:
           <p className="py-8 text-center text-sm text-muted-foreground">Chưa có hoạt động nào được ghi nhận.</p>
         ) : (
           <>
-            <VpnActivityTimeline items={items.slice(0, shown)} />
+            <VpnActivityTimeline
+              items={items.slice(0, shown)}
+              renderAction={(item) => <VpnKillActivityAction item={item} />}
+            />
             {items.length > shown && (
               <div className="pt-3 text-center">
                 <Button variant="outline" size="sm" onClick={() => setShown((n) => n + PAGE)}>

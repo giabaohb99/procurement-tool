@@ -1,6 +1,7 @@
 import { apiGet, apiPut } from '@/core/api'
 import type {
   VpnAccessMatrix,
+  VpnAccessPush,
   VpnActivityPage,
   VpnDevice,
   VpnOverview,
@@ -9,7 +10,7 @@ import type {
   VpnServer,
 } from '../types/vpn'
 
-/** Đường ĐỌC bản gương VPN (duoc-CR-805). Sửa vẫn làm ở webvpn — chưa có đường ghi. */
+/** Đường ĐỌC bản gương VPN (duoc-CR-805). Đường GHI (gửi lệnh sang webvpn) nằm ở `vpn-admin-api.ts`. */
 
 export function fetchVpnServers(): Promise<VpnServer[]> {
   return apiGet<VpnServer[]>('/api/vpn/servers')
@@ -41,10 +42,20 @@ export interface VpnAccessToggleResult {
   allowed: boolean
   sync_state: number
   granted_at: string
+  /** Kết quả gửi NGAY sang webvpn — `rejected` thì ô đã trả về giá trị cũ. */
+  push: VpnAccessPush
 }
 
-/** Bật / tắt quyền một máy chủ cho một người — ghi ERP, chờ gửi sang webvpn. */
-export function putVpnAccess(body: { remote_user_id: number; server_id: number; allowed: boolean }) {
+export interface VpnAccessToggleBody {
+  remote_user_id: number
+  server_id: number
+  allowed: boolean
+  /** Cấp cho người NGOÀI phạm vi pháp nhân / phòng ban của máy chủ — cần thêm quyền `vpn_access.approve`. */
+  allow_out_of_scope?: boolean
+}
+
+/** Bật / tắt quyền một máy chủ cho một người — ghi ERP rồi gửi ngay sang webvpn, đọc kết quả ở `push`. */
+export function putVpnAccess(body: VpnAccessToggleBody) {
   return apiPut<VpnAccessToggleResult>('/api/vpn/access', body)
 }
 

@@ -13,6 +13,7 @@ import {
   type VpnAccessMatrixParams,
   type VpnActivityParams,
 } from '../api/vpn-api'
+import { invalidateVpnMirror } from './invalidate-vpn-mirror'
 
 /** Hook đọc bản gương VPN (duoc-CR-805). Danh sách phân trang giữ trang cũ trong lúc nạp trang mới. */
 
@@ -54,17 +55,13 @@ export function useVpnPerson(remoteUserId: number) {
   })
 }
 
-/** Gạt công tắc quyền kết nối. Xong thì nạp lại mọi khóa VPN (ma trận, chi tiết người, số đếm máy chủ). */
+/**
+ * Gạt công tắc quyền kết nối. Xong thì nạp lại mọi khóa VPN (ma trận, chi tiết người, số đếm máy chủ) ngay và thêm
+ * một lượt sau vài giây — webvpn báo bản gương về qua webhook.
+ */
 export function useSetVpnAccess() {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: putVpnAccess,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.accounting.all })
-      //  Lệnh sang webvpn chạy NỀN ngay sau khi lưu: nạp lại sau vài giây để chấm "chờ gửi" tự tắt khi webvpn đã nhận.
-      setTimeout(() => void queryClient.invalidateQueries({ queryKey: queryKeys.accounting.all }), 3000)
-    },
-  })
+  return useMutation({ mutationFn: putVpnAccess, onSuccess: () => invalidateVpnMirror(queryClient) })
 }
 
 export function useVpnSyncMode() {

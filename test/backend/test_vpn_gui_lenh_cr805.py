@@ -11,7 +11,7 @@ import pytest
 from app.core.config import settings
 from app.core.vpn_codes import VpnSyncState
 from app.modules.sync_log.model import SyncLog
-from app.modules.vpn import outbound_push
+from app.modules.vpn import command_client, outbound_push
 from app.modules.vpn.model import VpnAccess, VpnRemoteUser, VpnServer
 
 
@@ -40,7 +40,7 @@ def _answer(monkeypatch, make_result, sent: list | None = None):
         if sent is not None:
             sent.append((url, headers, body))
         return httpx.Response(200, json={"results": [make_result(c) for c in body["commands"]]})
-    monkeypatch.setattr(outbound_push.httpx, "post", fake_post)
+    monkeypatch.setattr(command_client.httpx, "post", fake_post)
 
 
 def test_webvpn_ap_xong_thi_da_khop_va_dien_id(db, two_way, monkeypatch):
@@ -72,7 +72,7 @@ def test_loi_mang_thi_cho_thu_lai(db, two_way, monkeypatch):
 
     def boom(*a, **k):
         raise httpx.ConnectError("không tới")
-    monkeypatch.setattr(outbound_push.httpx, "post", boom)
+    monkeypatch.setattr(command_client.httpx, "post", boom)
     outbound_push.push_pending(db)
     db.refresh(row)
     assert row.sync_state == VpnSyncState.PUSH_FAILED
