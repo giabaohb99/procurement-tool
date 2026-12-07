@@ -53,6 +53,8 @@ nguồn từng bảng. Tệp ảnh chụp đã xóa. Chưa nạp dev / prod (ch�
 - Lệnh tạo nhận mã sự kiện (`event_id` của sổ ERP) và chạy lại vô hại: cùng mã thì trả id đã tạo (luật 3, phase 02 §2).
 - Một tài khoản máy riêng cho ERP bên webvpn, để `granted_by` / `blocked_by` / nhật ký bên kia ghi đúng "ERP", kèm mã người
   dùng ERP thật trong yêu cầu.
+- Đổi mã nhân viên / email của người dùng webvpn sang đúng mã nhân sự ERP (`NSU…`) và email công việc trên hồ sơ ERP
+  (quyết định Q9). Đổi xong thì bắn sự kiện `user` (hoặc nạp lại ảnh chụp) là ERP tự khớp lại và chụp lại pháp nhân.
 - Nên sửa luôn ba lỗi luật cấp quyền đã thấy khi đọc mã (05/12): thu hẹp phạm vi máy chủ thu hồi cả quyền cấp tay; bật lại
   nhân viên đã ngừng thì quyền tự sống lại; nhập nhân sự bằng Excel không áp quyền mặc định.
 

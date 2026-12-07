@@ -28,6 +28,7 @@ với ERP.
 | Q6 | 07/12: **đồng bộ HAI CHIỀU, webvpn là CHÍNH, ERP là PHỤ** (*"tạm coi bên erp là phụ webvpn là chính"*). Hai bên cùng sửa thì giữ bản webvpn. Bảng ERP là **bản gương** kèm dấu vết đồng bộ; luật cấp quyền và lời gọi NetBird ở lại webvpn. Q2 vì thế hiểu là: nhân sự ERP là đích **ánh xạ** của người dùng webvpn, không thay thế bảng người dùng bên đó |
 | Q7 | 07/12: **ERP nhận đồng bộ bằng webhook** — webvpn có thay đổi thì bắn sang, ERP không đi hỏi định kỳ (đối chiếu trọn chỉ là lưới an toàn) |
 | Q8 | 07/12: **chỉ đồng bộ phần quản lý máy chủ, KHÔNG đồng bộ người dùng** (*"ko động bộ user tại user bên erp có rồi"*). Bảng gương người dùng / tổ chức webvpn chỉ còn vai trò ánh xạ id; thành viên tổ chức của người dùng bị bỏ qua |
+| Q9 | 07/12: **webvpn sẽ dùng chung mã nhân viên và email với ERP** (*"sau này bên web vpn sẽ có 1 data chung về mã nhân viên cũng như gmail"*). Hiện mã hai bên khác hệ (webvpn `NV0xx`, ERP `NSUxxx`) nên 35/46 người khớp nhờ email, 11 người chưa khớp; KHÔNG thêm khớp theo họ tên hay nút gán tay — khi webvpn đổi sang mã chung thì bộ khớp sẵn có (mã trước, email sau) tự khớp đủ |
 
 ## Các giai đoạn
 
