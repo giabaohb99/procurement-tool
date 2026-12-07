@@ -1,46 +1,54 @@
-# P5: Đồng bộ với dego-ketoan (chốt sau)
+# P5: Đồng bộ hai chiều với webvpn (dego-ketoan)
 
 | | |
 |---|---|
-| Bản | 1.0 |
-| Ngày | 05/12/2026 |
-| Trạng thái | Chốt sau (quyết định Q4) |
-| Phụ thuộc | P4 + trả lời câu hỏi treo 1 đến 4 của [plan.md](plan.md) |
+| Bản | 2.0 |
+| Ngày | 07/12/2026 |
+| Trạng thái | Chưa làm |
+| Phụ thuộc | P3 (P4 làm song song được) |
+| Kế hoạch | [plan.md](plan.md) |
 
-Phase này mới là phase làm cho ERP có hiệu lực thật. Ghi sẵn phương án đề nghị để lúc chốt khỏi soi lại từ đầu.
+Bản 2.0 theo Q6: **webvpn chính, ERP phụ**, hai chiều. Cột dấu vết và bảng luật xử lý một dòng khi kéo về đã chốt ở
+[phase 02 §2](phase-02-csdl-vpn.md); phase này viết mã chạy luật đó.
 
 ## Ràng buộc
 
-- App máy bàn **không đổi** (Q3). App gọi `apivpn.degoholding.vn` với đường dẫn, cookie `refresh_token` (Path `/auth`) và
-  dạng lỗi riêng, đã đóng cứng trong tệp exe. Mọi đồng bộ phải đi giữa **hai máy chủ**, không đi qua app.
-- dego-ketoan nối và ngắt NetBird lúc nhân viên bấm Kết nối; nó cần thấy đúng `access_grants.allowed` của nó.
-- Nhân viên khớp hai bên theo **mã NV** (`users.employee_code` ↔ `tab_employee.code`), dự phòng theo email.
+- App máy bàn **không đổi** (Q3): đồng bộ chỉ đi giữa hai máy chủ.
+- Webvpn tự lo NetBird như hiện nay; ERP không gọi NetBird.
+- Khớp bản ghi bằng id webvpn (`remote_id`); khớp người với nhân sự ERP theo mã NV, lùi về email.
 
-## Phương án đề nghị: ERP là nguồn của cấu hình, dego-ketoan là nguồn của phiên
+## Kênh
 
-| Dữ liệu | Chiều | Cách |
+| Chiều | Cách | Ghi chú |
 |---|---|---|
-| Máy chủ, phạm vi, tên miền | ERP → dego | ERP gọi API ký HMAC (`core/sync_signature.py`) sang dego mỗi khi sửa; dego tự lo NetBird như hiện nay |
-| Quyền kết nối | ERP → dego | như trên, theo từng ô |
-| Nhân sự (người mới, nghỉ việc, đổi phòng) | ERP → dego | cùng kênh; dego bỏ màn Nhân sự / Phòng ban / Công ty |
-| Phiên, thiết bị | dego → ERP | việc nền Celery mỗi phút kéo về, hoặc dego đẩy sang. Chỉ đọc ở ERP |
-| Ngắt phiên từ ERP | ERP → dego | gọi API kill của dego |
+| Kéo về (webvpn → ERP) | Việc nền Celery mỗi phút gọi API đọc của webvpn, ký HMAC (`core/sync_signature.py`) | Bảng có `updated_at` (máy chủ, tên miền, người dùng, tổ chức, thiết bị, IP chặn, nhãn peer) kéo dần theo con trỏ; bảng không có (quyền, liên kết, phiên đang mở) kéo TRỌN rồi so `remote_hash`. Lượt trọn không thấy dòng nào = webvpn đã xóa → xóa mềm. Phiên đã đóng kéo theo id tăng dần |
+| Đẩy sang (ERP → webvpn) | Việc nền quét dòng `sync_state = 2` + yêu cầu chờ trong sổ (ngắt phiên, nhân sự nghỉ), gọi API ghi của webvpn | Webvpn nhận thì trả id mới (dòng tạo từ ERP) → điền `remote_id`, `sync_state = 1`. Từ chối → `sync_state = 3`, câu lỗi nguyên văn vào sổ |
+| Xung đột | Theo bảng §2 phase 02: cả hai cùng đổi → webvpn thắng | Ghi sổ dòng cảnh báo kèm bản ERP bị bỏ, để người dùng ERP biết |
 
-Mỗi lượt ghi vào sổ đồng bộ (`sync_log`, thêm nguồn `dego_ketoan` ở `sync_log/registry.py`) để màn **Sổ đồng bộ** của
-Quản trị soi được lỗi. Việc nền mới phải khai `job_run/registry.py`.
+Sổ: nguồn mới `webvpn` ở `sync_log/registry.py` (công tắc bật / tắt, địa chỉ, khóa ký riêng). Việc nền khai
+`job_run/registry.py`. Màn **Sổ đồng bộ** của Quản trị soi được lỗi.
 
-## Nạp dữ liệu đầu (làm một lần, trước khi bật đồng bộ)
+## Nạp dữ liệu đầu
 
-Script `backend/scripts/nap_vpn_tu_dego_ketoan.py`: đọc DB `dego_ketoan`, ghi vào 6 bảng VPN kèm `legacy_id`. Có
-`--dry-run` (in số dòng khớp / không khớp nhân viên). Nhân viên không khớp mã thì in danh sách để người sửa tay, không tự tạo.
+Lượt kéo TRỌN đầu tiên chính là lượt nạp (không viết script riêng): chạy tay với `--dry-run` in số dòng sẽ tạo và số người
+không khớp nhân sự ERP, rồi chạy thật. Người không khớp vẫn vào bảng gương (`employee_id = 0`), danh sách để gán tay ở P3.
 
 ## Việc phía repo dego-ketoan
 
-- Thêm đường nhận đồng bộ có ký HMAC.
-- Khóa các màn sửa trên webvpn (chỉ còn xem), để tránh hai nơi cùng sửa.
+- Thêm đường đọc cho ERP: từng bảng, lọc `updated_since` cho bảng có `updated_at`, trả đủ trường của bản gương; ký HMAC.
+- Thêm đường ghi cho ERP: máy chủ, phạm vi, tên miền, quyền (kèm cờ ngoài phạm vi), thiết bị, IP chặn, nhãn peer, ngắt
+  phiên, ngừng người dùng. Chạy đúng luật webvpn hiện có (phạm vi, NetBird), trả id.
+- Lệnh tạo nhận mã sự kiện (`event_id` của sổ ERP) và chạy lại vô hại: cùng mã thì trả id đã tạo (luật 3, phase 02 §2).
+- Một tài khoản máy riêng cho ERP bên webvpn, để `granted_by` / `blocked_by` / nhật ký bên kia ghi đúng "ERP", kèm mã người
+  dùng ERP thật trong yêu cầu.
+- Nên sửa luôn ba lỗi luật cấp quyền đã thấy khi đọc mã (05/12): thu hẹp phạm vi máy chủ thu hồi cả quyền cấp tay; bật lại
+  nhân viên đã ngừng thì quyền tự sống lại; nhập nhân sự bằng Excel không áp quyền mặc định.
 
 ## Câu hỏi phải chốt trước khi làm
 
-Xem mục "Câu hỏi còn treo" của `plan.md`. Thêm hai câu:
-1. Có cần xem phiên gần thời gian thực ở ERP (vài giây) không, hay một phút là đủ?
-2. Tên DB thật của dego-ketoan trên VPS (`server/.env` không có trong repo) là gì?
+1. Ai làm phía repo dego-ketoan (đường đọc / ghi cho ERP)?
+2. Xem phiên gần thời gian thực ở ERP (vài giây) có cần không, hay một phút là đủ?
+3. Tên DB thật của dego-ketoan trên VPS (`server/.env` không có trong repo)?
+4. Webvpn có dọn phiên cũ sau một thời gian không? ERP giữ lịch sử phiên bao lâu (PCN-KT-06)?
+5. Lệnh cấp quyền từ ERP đứng tên ai bên webvpn: tài khoản máy ERP, hay tài khoản webvpn của chính người bấm (khi đã khớp)?
+   Luật "trưởng phòng chỉ cấp cho phòng mình" bên webvpn xét theo người đứng tên.

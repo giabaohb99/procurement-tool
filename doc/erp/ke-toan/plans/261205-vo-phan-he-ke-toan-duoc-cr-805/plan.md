@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Bản | 1.0 |
-| Ngày | 05/12/2026 |
+| Bản | 1.1 |
+| Ngày | 07/12/2026 |
 | Người phụ trách | Anh Được (agent lập) |
 | Trạng thái | Nháp |
-| Trạng thái kế hoạch | đang làm (P1 xong 05/12/2026) |
+| Trạng thái kế hoạch | đang làm (P1 xong 05/12, P2 xong 07/12/2026) |
 | CR liên quan | duoc-CR-805-vo-phan-he-ke-toan |
 
 ## Bối cảnh
@@ -16,7 +16,7 @@ máy chủ FastAPI (`apivpn.degoholding.vn`) + web quản trị (`webvpn.degohol
 **Phân quyền kết nối** (ma trận nhân viên x máy chủ). Hệ này tự giữ nhân sự / công ty / phòng ban / vai trò riêng, trùng
 với ERP.
 
-## Anh đã chốt (05/12/2026)
+## Anh đã chốt (05/12 và 07/12/2026)
 
 | # | Quyết định |
 |---|---|
@@ -25,16 +25,17 @@ với ERP.
 | Q3 | **App máy bàn giữ nguyên, không đụng**: app vẫn gọi backend dego-ketoan như hiện nay |
 | Q4 | Dựng trước trong ERP; **đồng bộ dữ liệu với dego-ketoan làm sau** (P5) |
 | Q5 | Đợt đầu **chỉ làm vỏ phân hệ** (P1) |
+| Q6 | 07/12: **đồng bộ HAI CHIỀU, webvpn là CHÍNH, ERP là PHỤ** (*"tạm coi bên erp là phụ webvpn là chính"*). Hai bên cùng sửa thì giữ bản webvpn. Bảng ERP là **bản gương** kèm dấu vết đồng bộ; luật cấp quyền và lời gọi NetBird ở lại webvpn. Q2 vì thế hiểu là: nhân sự ERP là đích **ánh xạ** của người dùng webvpn, không thay thế bảng người dùng bên đó |
 
 ## Các giai đoạn
 
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
 | [P1](phase-01-vo-phan-he-ke-toan.md) | Thẻ Kế toán + cụm menu Phân quyền kết nối + 4 khóa quyền, các màn để trống | **Xong** 05/12/2026 |
-| [P2](phase-02-csdl-vpn.md) | 6 bảng VPN + bộ mã trạng thái + phạm vi dữ liệu | Chưa làm |
-| [P3](phase-03-api-vpn.md) | API máy chủ, quyền kết nối, thiết bị, phiên; luật cấp quyền; thu hồi khi nghỉ việc | Chưa làm |
+| [P2](phase-02-csdl-vpn.md) | 11 bảng gương VPN có dấu vết đồng bộ + 9 bộ mã + phạm vi dữ liệu | **Xong** 07/12/2026 |
+| [P3](phase-03-api-vpn.md) | API đọc bản gương + ghi ý muốn sửa (đánh dấu chờ đẩy); khớp nhân sự ERP | Chưa làm |
 | [P4](phase-04-giao-dien-vpn.md) | Màn ma trận quyền, máy chủ, thiết bị, phiên, Tổng quan | Chưa làm |
-| [P5](phase-05-dong-bo-dego-ketoan.md) | Đồng bộ hai chiều với dego-ketoan, nạp dữ liệu đầu | Chốt sau |
+| [P5](phase-05-dong-bo-dego-ketoan.md) | Đồng bộ hai chiều với dego-ketoan (kéo, đẩy, xung đột), nạp dữ liệu đầu | Chưa làm |
 
 Thứ tự bắt buộc: P1 → P2 → P3 → P4 → P5. Không có phase nào chạy song song (cùng đụng các sổ đăng ký quyền).
 
@@ -57,7 +58,8 @@ Thứ tự bắt buộc: P1 → P2 → P3 → P4 → P5. Không có phase nào c
 
 ## Câu hỏi còn treo
 
-1. P5 đồng bộ chiều nào: ERP là nguồn của máy chủ + quyền (đẩy sang dego) hay ngược lại? Đề nghị: ERP là nguồn.
-2. Ai làm NetBird (tạo nhóm / chính sách khi thêm máy chủ): ERP gọi thẳng, hay chỉ đẩy dữ liệu để dego-ketoan tự làm?
+1. ~~P5 đồng bộ chiều nào~~ — đã chốt Q6: hai chiều, webvpn chính.
+2. ~~Ai làm NetBird~~ — theo Q6: webvpn làm, ERP chỉ đẩy dữ liệu sang.
 3. Có lúc nào app máy bàn chuyển sang gọi ERP và tắt backend dego-ketoan không, hay giữ hai hệ lâu dài?
-4. IP bị chặn, nhãn peer, bản phát hành app: dời sang ERP hay để lại dego-ketoan?
+4. ~~IP bị chặn, nhãn peer~~ — P2 làm bảng gương cho cả hai. Bản phát hành app vẫn để lại webvpn.
+5. Webvpn phải thêm đường API cho ERP kéo / đẩy (repo dego-ketoan). Ai làm phía đó, và có sửa luôn ba lỗi luật cấp quyền đã thấy (phase 05) không?

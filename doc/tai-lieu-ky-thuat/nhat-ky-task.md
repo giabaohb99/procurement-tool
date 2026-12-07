@@ -114,6 +114,51 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-p2 | Kế toán: bảng dữ liệu bản gương VPN để đồng bộ hai chiều với webvpn
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** sau khi dựng vỏ phân hệ Kế toán, đã chốt đồng bộ **hai chiều** giữa ERP và hệ quản trị VPN cũ (webvpn),
+trong đó **webvpn là bên chính, ERP là bên phụ**: hai bên cùng sửa một dòng thì giữ bản webvpn. Lượt này dựng phần cơ sở
+dữ liệu cho việc đó, chưa có đường API và chưa chạy đồng bộ.
+
+**Đã làm**
+- Đọc lại từng bảng của webvpn và dựng **11 bảng bản gương** trong ERP: máy chủ, tên miền, quyền kết nối, thiết bị, phiên
+  kết nối, phiên mở app, IP bị chặn, nhãn peer, người dùng webvpn, công ty / phòng ban webvpn, và một bảng gộp mọi liên kết
+  nhiều-nhiều (thay năm bảng nối bên kia).
+- Mỗi dòng mang đủ **dấu vết đồng bộ**: id bên webvpn, mã băm dữ liệu bên kia lần kéo cuối (để biết bên kia có đổi, kể cả
+  bảng không có cột giờ sửa), giờ sửa bên kia, lần khớp cuối, trạng thái *đã khớp / chờ đẩy / đẩy lỗi / webvpn từ chối hẳn*,
+  lúc người dùng ERP sửa, **số phiên bản** (để lượt đồng bộ không nuốt mất lần sửa chen giữa lúc lệnh đang bay), và dòng sổ
+  đồng bộ gần nhất. Xóa là **xóa mềm** ở cả hai chiều.
+- Người dùng, công ty, phòng ban bên webvpn có bảng gương riêng kèm cột **ánh xạ** sang nhân sự ERP, nên người bên webvpn
+  chưa có trong ERP vẫn đồng bộ được quyền của họ. Không chép mật khẩu, token hay khóa NetBird.
+- Mười bộ mã trạng thái dạng số kèm bảng dịch chữ của webvpn (vd *active*, *ended*, *suspended*), đã sinh sang giao diện.
+- Bộ lọc phạm vi: quyền, thiết bị, phiên lọc theo pháp nhân và phòng ban **hiện tại** của nhân sự ERP; người chưa khớp nhân
+  sự chỉ người xem toàn hệ thấy; danh mục máy chủ không lọc theo pháp nhân (một máy chủ dùng chung nhiều công ty), khóa này
+  chỉ cấp cho kế toán trưởng / quản trị.
+- Hàng đợi đẩy sang webvpn dùng lại sổ đồng bộ sẵn có, không dựng bảng mới. Viết bảng luật xử lý từng trường hợp khi kéo
+  một dòng về (có xung đột thì webvpn thắng và ghi sổ) để phase đồng bộ làm theo.
+- Agent rà mã độc lập tìm ra hai lỗi chặn và đã sửa: thiếu trạng thái **tạm khóa** của người dùng webvpn (kéo về sẽ hiện
+  là đang dùng, đẩy ngược là mở khóa tài khoản) và thiếu số phiên bản để chốt khớp an toàn. Các điểm còn lại ghi thành
+  mười luật đồng bộ trong thiết kế cho phase 05 làm theo.
+- Viết lại kế hoạch phase 02, 03, 05 cho khớp quyết định mới.
+
+**Kiểm:** migration chạy lên, lùi, lên lại sạch trên MySQL máy local, một đầu migration, so model với cơ sở dữ liệu không lệch
+dòng nào; 42 bài kiểm mới (bảng dịch phủ đủ chữ webvpn kể cả tạm khóa, khóa khớp cho nhiều dòng chưa đẩy nhưng cấm trùng id, phạm vi bốn
+bậc trên ba bảng, đổi phòng thì phạm vi theo phòng mới, dòng xóa mềm không hiện) cùng 952 bài kiểm canh phạm vi / bộ mã xanh;
+ruff sạch; giao diện kiểm kiểu sạch.
+
+**Kết quả:** đã đẩy lên nhánh erp-v2; bảng chưa có dữ liệu.
+
+**Còn lại:** phase 03 (API đọc bản gương, ghi ý muốn sửa) và phase 05 (chạy đồng bộ) — phase 05 cần phía webvpn thêm đường
+API cho ERP đọc / ghi, chưa chốt ai làm.
+
+Mã nguồn: `backend/app/modules/vpn/model.py`, `backend/app/modules/vpn/sync_mixin.py`, `backend/app/core/vpn_codes.py`,
+migration `vpnmirror805`, `core/scoping.py`, `core/entity_models.py`, `frontend-v2/src/shared/constants/statuses.ts`,
+`test/backend/test_vpn_bang_guong_cr805.py`
+Tham chiếu: `doc/erp/ke-toan/plans/261205-vo-phan-he-ke-toan-duoc-cr-805/phase-02-csdl-vpn.md`
+
 ## duoc-CR-805 | Kế toán: dựng vỏ phân hệ và cụm menu Phân quyền kết nối, bước đầu dời dego-ketoan vào ERP
 - status: xong
 - date: 2026-12-05
