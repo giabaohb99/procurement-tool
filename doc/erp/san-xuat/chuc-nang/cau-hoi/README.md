@@ -15,7 +15,7 @@ Bộ ba tài liệu gửi phòng Sản xuất, tổng 145 câu. Thứ tự đọ
 | [`03-ke-hoach-va-cach-lam-viec.md`](03-ke-hoach-va-cach-lam-viec.md) | Đọc trước. Nêu mục đích làm việc và bốn nguyên tắc; hỏi quy trình đã ổn định tới đâu, khó khăn và mong muốn, khối lượng, thứ tự các việc, xong một việc thì thay sheet nào, cách làm việc bảy bước, đầu mối và cách xác nhận. | 27 |
 | [`01-san-pham.md`](01-san-pham.md) | Trả lời câu hỏi lớn: phòng Sản xuất định nghĩa và quản lý sản phẩm như thế nào? | 63 |
 | [`02-kho.md`](02-kho.md) | Trả lời câu hỏi lớn: phòng Sản xuất quản lý kho như thế nào? | 55 |
-| [`04-cau-hoi-vong-2.md`](04-cau-hoi-vong-2.md) | Vòng 2 bản 2.0 (07/12/2026): 27 câu mở, tập trung dữ liệu của một sản phẩm (tệp, sheet, cột, liên kết mã, tạo và đổi mã) và tồn kho (tệp theo dõi, nhập xuất, lô, đối chiếu, tồn đầu kỳ). Kết quả vòng 1 ở [`22`](../../nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md). | 27 |
+| [`04-cau-hoi-vong-2.md`](04-cau-hoi-vong-2.md) | Vòng 2 bản 2.1 (07/12/2026): 20 câu mở, mỗi câu có ví dụ cách trả lời, không hỏi lại câu vòng 1 đã trả lời rõ, tập trung dữ liệu của một sản phẩm (tệp, sheet, cột, liên kết mã, tạo và đổi mã) và tồn kho (tệp theo dõi, nhập xuất, lô, đối chiếu, tồn đầu kỳ). Kết quả vòng 1 ở [`22`](../../nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md). | 20 |
 | [`00-ban-mo-ta-san-pham.md`](00-ban-mo-ta-san-pham.md) | Bản mô tả sản phẩm (chưa gửi ở vòng này): team DX gom câu trả lời thành bảng có cột xác nhận, dựng lại sau khi phòng Sản xuất trả lời. | — |
 
 Hai tệp Sản phẩm và Kho chia bảy nội dung: định nghĩa, cấu trúc dữ liệu, nơi ghi, quy trình, báo cáo, giá trị, nguyên tắc; mục 8
