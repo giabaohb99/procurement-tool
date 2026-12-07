@@ -76,6 +76,7 @@ REGISTRY = {
     "sync_webvpn_enabled": ("bool", "SYNC_WEBVPN_ENABLED"),
     "sync_webvpn_api_base": ("str", "SYNC_WEBVPN_API_BASE"),
     "sync_webvpn_two_way": ("bool", "SYNC_WEBVPN_TWO_WAY"),
+    "webvpn_app_download_url": ("str", "WEBVPN_APP_DOWNLOAD_URL"),
     #  Cụm POS365 (Điểm cà phê).
     "pos365_base_url": ("str", "POS365_BASE_URL"),
     "pos365_username": ("str", "POS365_USERNAME"),

@@ -4,12 +4,12 @@ import { queryKeys } from '@/shared/constants/query-keys'
 import {
   fetchVpnAccessMatrix,
   fetchVpnActivity,
-  fetchVpnDevices,
   fetchVpnOverview,
   fetchVpnPerson,
   fetchVpnServers,
   fetchVpnSyncMode,
   putVpnAccess,
+  putVpnAccessBulk,
   type VpnAccessMatrixParams,
   type VpnActivityParams,
 } from '../api/vpn-api'
@@ -25,14 +25,6 @@ export function useVpnAccessMatrix(params: VpnAccessMatrixParams) {
   return useQuery({
     queryKey: queryKeys.accounting.vpnAccessMatrix({ ...params }),
     queryFn: () => fetchVpnAccessMatrix(params),
-    placeholderData: keepPreviousData,
-  })
-}
-
-export function useVpnDevices(params: { page: number; page_size: number }) {
-  return useQuery({
-    queryKey: queryKeys.accounting.vpnDevices({ ...params }),
-    queryFn: () => fetchVpnDevices(params),
     placeholderData: keepPreviousData,
   })
 }
@@ -64,6 +56,12 @@ export function useSetVpnAccess() {
   return useMutation({ mutationFn: putVpnAccess, onSuccess: () => invalidateVpnMirror(queryClient) })
 }
 
+/** Cấp / thu quyền hàng loạt — xong thì nạp lại bản gương như gạt lẻ. */
+export function useSetVpnAccessBulk() {
+  const queryClient = useQueryClient()
+  return useMutation({ mutationFn: putVpnAccessBulk, onSuccess: () => invalidateVpnMirror(queryClient) })
+}
+
 export function useVpnSyncMode() {
   return useQuery({ queryKey: queryKeys.accounting.vpnSyncMode(), queryFn: fetchVpnSyncMode, staleTime: 60_000 })
 }
@@ -73,6 +71,8 @@ export function useVpnOverview() {
   return useQuery({
     queryKey: queryKeys.accounting.vpnOverview(),
     queryFn: fetchVpnOverview,
-    refetchInterval: 30_000,
+    //  15 giây cho bảng Giám sát truy cập (webvpn tự nạp 5 giây, nhưng ERP là bản gương nhận qua webhook nên nhanh hơn
+    //  cũng không mới hơn bao nhiêu).
+    refetchInterval: 15_000,
   })
 }

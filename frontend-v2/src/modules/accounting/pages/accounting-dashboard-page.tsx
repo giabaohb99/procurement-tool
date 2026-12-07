@@ -1,35 +1,44 @@
-import { History, KeyRound, Laptop, LogIn, PlugZap, Server } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { KeyRound, Laptop, LogIn, PlugZap, Server } from 'lucide-react'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { ModuleDashboard } from '@/shared/ui/module-dashboard'
 import { StatCard } from '@/shared/ui/stat-card'
-import { VpnActivityTimeline } from '../components/vpn-activity-timeline'
-import { VpnOverviewActiveCard } from '../components/vpn-overview-active-card'
-import { VpnOverviewSyncCard } from '../components/vpn-overview-sync-card'
-import { VPN_SECTIONS } from '../config/vpn-sections'
-import { useVpnActivity, useVpnOverview } from '../hooks/use-vpn'
-import { toVpnActivityItems } from '../utils/vpn-activity'
+import { VpnAccessMonitorCard } from '../components/vpn-access-monitor-card'
+import { VpnActivityPanel } from '../components/vpn-activity-panel'
+import { VpnAppDownloadCard } from '../components/vpn-app-download-card'
+import { VpnPersonalOverview } from '../components/vpn-personal-overview'
+import { useVpnOverview } from '../hooks/use-vpn'
 
-const RECENT_ACTIVITY = 8
+//  Khối Hoạt động ở Tổng quan mở 10 dòng / trang (webvpn 15, nhưng ô chọn cỡ trang chung chỉ có 10 · 20 · 50 · 100).
+const RECENT_ACTIVITY_PAGE_SIZE = 10
 
 /**
  * Tổng quan phân hệ Kế toán (duoc-CR-805, làm lại 07/12/2026 theo trang chủ webvpn): dải số liệu (máy chủ, người có
- * quyền, đang kết nối, đăng nhập hôm nay, thiết bị), khối Đang kết nối, Đồng bộ webvpn, Hoạt động gần đây, rồi lối vào
- * các màn. Thẻ / khối nào người xem không đọc được khóa tương ứng thì không hiện (máy chủ bỏ hẳn khóa đó).
+ * quyền, đang kết nối, đăng nhập hôm nay, thiết bị), Giám sát truy cập (ai đang nối, ngắt ngay trên dòng), Hoạt động (lọc
+ * nhân sự / máy chủ / khoảng ngày + phân trang như webvpn, dùng chung `VpnActivityPanel` với màn Phiên kết nối),
+ * ô tải app nằm cuối dải số liệu (anh Được 07/12/2026: "dời cục download lên cụm trên"). Bỏ ô lối tắt cuối trang (menu bên trái đã có đủ) và khối Đồng bộ webvpn (anh Được 07/12/2026). Thẻ / khối nào
+ * người xem không đọc được khóa tương ứng thì không hiện (máy chủ bỏ hẳn khóa đó).
+ *
+ * Nhân viên chỉ có phạm vi của mình (máy chủ trả `mode = personal`) thấy bản riêng `VpnPersonalOverview`: chỉ tài khoản
+ * của chính họ + cụm tải app, không có số của cả công ty, không có lối vào các màn quản trị. Cả hai bản đều có cụm tải
+ * app nhân viên (anh Được 07/12/2026).
  */
 export function AccountingDashboardPage() {
   const { can } = usePermission()
-  const { data, isLoading } = useVpnOverview()
+  const { data, isLoading, isFetching, refetch } = useVpnOverview()
   const canSessions = can('vpn_session', 'read')
-  const recent = useVpnActivity({ page: 1, page_size: RECENT_ACTIVITY }, canSessions)
+  const personal = data?.mode === 'personal'
   const sessions = data?.sessions
 
-  const stats = (
+  //  Chưa biết chế độ thì chưa dựng gì — tránh nhá thẻ số liệu quản trị trước mặt nhân viên rồi mới đổi.
+  const stats = isLoading ? (
+    <p className="py-12 text-center text-sm text-muted-foreground">Đang tải…</p>
+  ) : personal ? (
+    <VpnPersonalOverview data={data} isLoading={isLoading} />
+  ) : (
     <>
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
         {can('vpn_server', 'read') && (
           <StatCard icon={Server} label="Máy chủ đang chạy" loading={isLoading} value={data?.servers?.active ?? 0}
             hint={`trên ${data?.servers?.total ?? 0} máy chủ`} to={appRoutes.accounting.vpnServers} />
@@ -50,51 +59,28 @@ export function AccountingDashboardPage() {
           <StatCard icon={Laptop} label="Thiết bị" loading={isLoading} value={data?.devices?.total ?? 0}
             hint="máy đã ghi danh VPN" to={appRoutes.accounting.vpnDevices} />
         )}
+        <VpnAppDownloadCard app={data?.app} compact />
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
-        {canSessions && (
-          <div className="space-y-4 lg:col-span-2">
-            <VpnOverviewActiveCard sessions={sessions?.active ?? []} total={sessions?.active_count ?? 0}
-              isLoading={isLoading} />
-            <Card className="gap-0 py-0">
-              <CardHeader className="flex flex-row items-center justify-between border-b px-4 py-3 [.border-b]:pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <History className="size-4 text-muted-foreground" aria-hidden />
-                  Hoạt động gần đây
-                </CardTitle>
-                <Link to={appRoutes.accounting.vpnSessions} className="text-sm text-primary hover:underline">
-                  Xem tất cả
-                </Link>
-              </CardHeader>
-              <CardContent className="px-4">
-                {recent.isLoading ? (
-                  <p className="py-8 text-center text-sm text-muted-foreground">Đang tải…</p>
-                ) : recent.data?.items.length ? (
-                  <VpnActivityTimeline items={toVpnActivityItems(recent.data.items)} />
-                ) : (
-                  <p className="py-8 text-center text-sm text-muted-foreground">Chưa có hoạt động nào được ghi nhận.</p>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        )}
-        {data?.sync && data.access && <VpnOverviewSyncCard sync={data.sync} access={data.access} />}
-      </div>
+      {canSessions && (
+        <div className="space-y-4">
+          <VpnAccessMonitorCard sessions={sessions?.active ?? []} total={sessions?.active_count ?? 0}
+            isLoading={isLoading} isFetching={isFetching} onRefresh={() => refetch()} />
+          <VpnActivityPanel defaultPageSize={RECENT_ACTIVITY_PAGE_SIZE} />
+        </div>
+      )}
     </>
   )
 
   return (
     <ModuleDashboard
       title="Kế toán"
-      description="Phân quyền kết nối tới máy chủ kế toán: ai được nối máy chủ nào, ai đang kết nối, tình trạng đồng bộ webvpn."
+      description={
+        personal
+          ? 'Kết nối VPN của bạn tới máy chủ kế toán: máy chủ được phép, lịch sử kết nối, thiết bị, và ứng dụng để cài.'
+          : 'Phân quyền kết nối tới máy chủ kế toán: ai được nối máy chủ nào, ai đang kết nối, lịch sử truy cập.'
+      }
       stats={stats}
-      shortcuts={VPN_SECTIONS.filter((s) => can(s.entity, 'read')).map((s) => ({
-        label: s.title,
-        description: s.description,
-        path: s.path,
-        icon: s.icon,
-      }))}
     />
   )
 }

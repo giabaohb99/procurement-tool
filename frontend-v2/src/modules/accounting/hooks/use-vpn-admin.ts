@@ -7,11 +7,14 @@ import {
   addVpnServerDomain,
   blockVpnIp,
   createVpnServer,
+  deleteVpnPeer,
   deleteVpnServer,
   fetchVpnBlockedIps,
   fetchVpnOrgs,
+  fetchVpnPeers,
   killVpnSession,
   removeVpnServerDomain,
+  renameVpnPeer,
   setVpnServerPrimaryDomain,
   unblockVpnIp,
   updateVpnServer,
@@ -41,6 +44,11 @@ export function useVpnOrgs(enabled = true) {
   return useQuery({ queryKey: queryKeys.accounting.vpnOrgs(), queryFn: fetchVpnOrgs, enabled, staleTime: 60_000 })
 }
 
+/** Thiết bị NetBird đọc sống — gọi thẳng webvpn nên chỉ nạp khi mở màn, không giữ lâu. */
+export function useVpnPeers(enabled = true) {
+  return useQuery({ queryKey: queryKeys.accounting.vpnPeers(), queryFn: fetchVpnPeers, enabled, staleTime: 10_000 })
+}
+
 /** Khuôn chung: gọi lệnh, thành công thì nạp lại bản gương hai lượt. Lỗi đã có `httpClient` tự toast. */
 function useVpnCommand<TVars>(mutationFn: (vars: TVars) => Promise<unknown>) {
   const queryClient = useQueryClient()
@@ -68,3 +76,9 @@ export const useRemoveVpnServerDomain = () =>
   useVpnCommand(({ serverId, domainId }: { serverId: number; domainId: number }) =>
     removeVpnServerDomain(serverId, domainId),
   )
+
+export const useRenameVpnPeer = () =>
+  useVpnCommand(({ peerId, name }: { peerId: string; name: string }) => renameVpnPeer(peerId, name))
+
+export const useDeleteVpnPeer = () =>
+  useVpnCommand(({ peerId, name }: { peerId: string; name: string }) => deleteVpnPeer(peerId, name))

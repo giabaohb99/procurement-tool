@@ -27,6 +27,7 @@ const server = (over: Partial<VpnServer> = {}): VpnServer => ({
   status_label: '',
   description: 'Kế toán',
   has_peer: true,
+  netbird_peer_id: 'peer-1',
   domains: [],
   scopes: [scope(3, C), scope(7, D), scope(4, C)],
   allowed_count: 0,

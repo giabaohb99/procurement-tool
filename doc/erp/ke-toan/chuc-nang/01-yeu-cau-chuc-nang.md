@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 1.2 |
+| Bản | 1.4 |
 | Ngày | 07/12/2026 |
 | Người phụ trách | Anh Được |
 | Trạng thái | Nháp |
@@ -24,11 +24,11 @@ Bản nháp: mới có vỏ phân hệ. Luật chi tiết của từng chức n�
 
 | Mã | Chức năng | Ai dùng | Màn / nơi dùng | Trạng thái | CR |
 |---|---|---|---|---|---|
-| CN-KT-01 | Quyền kết nối: ma trận nhân viên x máy chủ, bật / tắt từng ô (gửi sang webvpn khi đồng bộ hai chiều), chi tiết từng người, cấp ngoài phạm vi | Kế toán trưởng, trưởng phòng (cấp ngoài phạm vi cần quyền duyệt) | `/accounting/vpn-access` | Có | duoc-CR-805 |
-| CN-KT-02 | Máy chủ kế toán: thêm / sửa / ngừng, phạm vi pháp nhân / phòng ban, tên miền | Kế toán trưởng | `/accounting/vpn-servers` | Có (gắn thiết bị NetBird cho máy chủ vẫn làm ở webvpn) | duoc-CR-805 |
-| CN-KT-03 | Thiết bị VPN của nhân viên | Kế toán trưởng | `/accounting/vpn-devices` | Có (chỉ xem) | duoc-CR-805 |
+| CN-KT-01 | Quyền kết nối: ma trận nhân viên x máy chủ, bật / tắt từng ô (gửi sang webvpn khi đồng bộ hai chiều), tick chọn nhiều người rồi cấp / thu quyền hàng loạt cho một hoặc mọi máy chủ, chi tiết từng người, cấp ngoài phạm vi | Kế toán trưởng, trưởng phòng (cấp ngoài phạm vi cần quyền duyệt) | `/accounting/vpn-access` | Có | duoc-CR-805 |
+| CN-KT-02 | Máy chủ kế toán: danh sách, thêm, ngừng / mở lại, xóa; bấm một máy mở trang chi tiết y webvpn — thẻ Thông tin sửa tại chỗ (tên, thiết bị NetBird chọn từ danh sách sống, địa chỉ tự điền theo IP thiết bị, cổng SQL, ghi chú), thẻ Phạm vi truy cập (tab Công ty / Phòng ban, mỗi tab tự lưu), thẻ Tên miền (gán nhãn, đặt hiển thị, gỡ), cảnh báo Mất thiết bị; chia hai tab Thông tin (gồm cả Tên miền) · Người có quyền (bảng người đang được bật quyền vào máy, tìm + phân trang, chế độ Đang kết nối có nút Ngắt, thu quyền tại chỗ) | Kế toán trưởng | `/accounting/vpn-servers`, `/accounting/vpn-servers/:id` | Có | duoc-CR-805 |
+| CN-KT-03 | Thiết bị: y trang Thiết bị webvpn, đọc sống NetBird (tên, loại máy chủ / thiết bị, người dùng, IP, Online / Offline, OS, phiên bản, lần cuối online); lọc tìm tên / tên máy / IP, loại, trạng thái, OS, phiên bản; đổi tên, xóa thiết bị (gửi lệnh sang webvpn) | Kế toán trưởng (người chỉ có phạm vi của mình xem thiết bị của mình ở Tổng quan) | `/accounting/vpn-devices` | Có | duoc-CR-805 |
 | CN-KT-04 | Phiên kết nối: dòng thời gian Hoạt động của mọi người (kết nối máy chủ, đăng nhập / đăng xuất app), lọc nhân sự / máy chủ / khoảng ngày; ngắt phiên đang nối; chặn / bỏ chặn địa chỉ IP | Kế toán trưởng, trưởng phòng | `/accounting/vpn-sessions` | Có | duoc-CR-805 |
-| CN-KT-05 | Tổng quan phân hệ: số máy chủ đang chạy, nhân sự có quyền, đang kết nối, đăng nhập hôm nay, thiết bị; khối Đang kết nối, Đồng bộ webvpn (chế độ, lần nhận cuối, ô chờ gửi / bị từ chối), Hoạt động gần đây; tự làm mới 30 giây | Ai có một khóa `vpn_*` bất kỳ (mỗi khối theo quyền của khóa đó) | `/accounting` | Có | duoc-CR-805 |
+| CN-KT-05 | Tổng quan phân hệ: số máy chủ đang chạy, nhân sự có quyền, đang kết nối, đăng nhập hôm nay, thiết bị; ô tải app nhân viên (bộ cài Windows do webvpn phát) cuối dải số liệu; khối Giám sát truy cập (ai đang nối, ngắt ngay trên dòng); khối Hoạt động có lọc nhân sự / máy chủ / khoảng ngày + phân trang; tự làm mới 15 giây. Nhân viên chỉ có phạm vi của mình thấy bản riêng: hồ sơ VPN, máy chủ được phép, hoạt động, thiết bị / IP của chính mình + cụm tải app | Ai có một khóa `vpn_*` bất kỳ (mỗi khối theo quyền của khóa đó) | `/accounting` | Có | duoc-CR-805 |
 | CN-KT-06 | Đồng bộ với webvpn: một chiều (webvpn → ERP, công tắc ERP khóa) hoặc hai chiều (sửa quyền ở ERP gửi sang webvpn); webvpn là bên chính, xung đột thì webvpn thắng | Quản trị hệ thống (ô **Đồng bộ hai chiều với webvpn** ở Cấu hình) | `/system/settings` | Có | duoc-CR-805 |
 
 ## 3. Chi tiết từng chức năng

@@ -120,6 +120,7 @@ from app.modules.legacy_datxe.controller import router as legacy_datxe_router
 from app.modules.vpn.webhook_controller import router as vpn_webhook_router  # duoc-CR-805
 from app.modules.vpn.controller import router as vpn_router  # duoc-CR-805: đọc bản gương VPN
 from app.modules.vpn.admin_controller import router as vpn_admin_router  # duoc-CR-805: thao tác gửi lệnh sang webvpn
+from app.modules.vpn.peer_controller import router as vpn_peer_router  # duoc-CR-805: thiết bị NetBird đọc sống
 from app.modules.agent_hub.controller import router as agent_hub_router  # ai-CR-036
 from app.modules.product.controller import router as product_router
 from app.modules.purchase_history.controller import router as purchase_history_router
@@ -529,6 +530,7 @@ app.include_router(legacy_datxe_router)
 app.include_router(vpn_webhook_router)
 app.include_router(vpn_router)
 app.include_router(vpn_admin_router)
+app.include_router(vpn_peer_router)
 if settings.agent_is_erp:
     #  ai-CR-119: ERP đã tách — bot, Trợ lý, MCP sống ở dịch vụ AI; ERP chỉ mở cổng B và chuyển tiếp.
     from app.modules.agent_gateway.controller import router as agent_gateway_router  # noqa: E402

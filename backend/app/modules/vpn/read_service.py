@@ -68,7 +68,8 @@ def list_servers(db: Session) -> list[dict]:
     if ids:
         for d in db.query(VpnServerDomain).filter(VpnServerDomain.server_id.in_(ids),
                                                   VpnServerDomain.is_deleted.is_(False)).all():
-            domains[d.server_id].append({"id": d.id, "name": d.name, "is_primary": d.is_primary})
+            domains[d.server_id].append({"id": d.id, "name": d.name, "is_primary": d.is_primary,
+                                         "is_auto": bool(d.is_auto)})
         links = db.query(VpnLink).filter(VpnLink.kind == int(vc.VpnLinkKind.SERVER_ORG), VpnLink.left_id.in_(ids),
                                          VpnLink.is_deleted.is_(False)).all()
         orgs = {o.id: o for o in db.query(VpnRemoteOrg).filter(
@@ -85,6 +86,7 @@ def list_servers(db: Session) -> list[dict]:
     return [{"id": s.id, "remote_id": s.remote_id, "name": s.name, "host": s.host, "port": s.port,
              "status": s.status, "status_label": vc.VPN_ACTIVE_STATUS_LABELS.get(vc.VpnActiveStatus(s.status), ""),
              "description": s.description, "has_peer": bool(s.netbird_peer_id),
+             "netbird_peer_id": s.netbird_peer_id or "",
              "domains": domains[s.id], "scopes": scopes[s.id],
              "allowed_count": int(allowed.get(s.id, 0)), "active_session_count": int(active.get(s.id, 0)),
              "sync_state": s.sync_state, "synced_at": utc_text(s.synced_at)} for s in servers]

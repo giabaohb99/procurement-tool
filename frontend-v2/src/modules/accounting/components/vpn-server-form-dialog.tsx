@@ -43,7 +43,9 @@ interface VpnServerFormDialogProps {
  */
 export function VpnServerFormDialog({ server, onClose }: VpnServerFormDialogProps) {
   const editing = Boolean(server)
-  const [initial] = useState<VpnServerFormValues>(() => (server ? vpnServerToForm(server) : emptyVpnServerForm()))
+  const [initial] = useState<VpnServerFormValues>(() =>
+    server ? vpnServerToForm(server) : emptyVpnServerForm(),
+  )
   const [values, setValues] = useState(initial)
   const [error, setError] = useState('')
   const { data: orgs, isLoading: orgsLoading } = useVpnOrgs()
@@ -106,7 +108,12 @@ export function VpnServerFormDialog({ server, onClose }: VpnServerFormDialogProp
                 Tên máy chủ
                 <RequiredMark hint="Bắt buộc" />
               </Label>
-              <Input id="vpn-server-name" value={values.name} onChange={(e) => set('name', e.target.value)} maxLength={255} />
+              <Input
+                id="vpn-server-name"
+                value={values.name}
+                onChange={(e) => set('name', e.target.value)}
+                maxLength={255}
+              />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="vpn-server-host">

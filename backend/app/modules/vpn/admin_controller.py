@@ -18,6 +18,7 @@ from app.core.database import get_db
 from app.core.response import error, success
 
 from . import admin_service
+from .overview_service import is_personal_view
 from .command_client import VpnOneWay, VpnRejected, VpnUnavailable
 from .write_service import VpnWriteNotFound
 
@@ -70,7 +71,12 @@ class BlockIpBody(BaseModel):
 
 @router.get("/blocked-ips")
 def get_vpn_blocked_ips(user=Depends(require("vpn_session", "read")), db: Session = Depends(get_db)):
-    """Danh sách IP đang bị chặn đăng nhập VPN (bản gương webvpn), mới nhất trước. Quyền `vpn_session.read`."""
+    """Danh sách IP đang bị chặn đăng nhập VPN (bản gương webvpn), mới nhất trước. Quyền `vpn_session.read`.
+
+    Danh sách là của CẢ công ty nên người chỉ có phạm vi của mình (Tổng quan bản nhân viên) bị chặn 403.
+    """
+    if is_personal_view(get_perm_profile(db, user)):
+        return error("Danh sách IP bị chặn chỉ dành cho người quản lý phiên kết nối", code="forbidden", status_code=403)
     return success(admin_service.list_blocked_ips(db))
 
 
@@ -109,7 +115,10 @@ class ServerUpdateBody(BaseModel):
     description: str | None = Field(default=None, max_length=255)
     #  Bộ mã `vpn_active_status`: 1 đang dùng · 2 ngừng (webvpn thu hồi mọi quyền và ngắt phiên của máy đó).
     status: int | None = Field(default=None, ge=1, le=2)
-    company_ids: list[int] | None = Field(default=None, min_length=1, max_length=MAX_SCOPE_IDS)
+    #  Mã peer NetBird của máy MISA (ô Thiết bị ở trang chi tiết); chuỗi rỗng = bỏ gắn.
+    netbird_peer_id: str | None = Field(default=None, max_length=255)
+    #  Rỗng được (gỡ hết công ty = máy "chưa phân loại", như webvpn) — chỉ khi TẠO webvpn mới bắt ít nhất một công ty.
+    company_ids: list[int] | None = Field(default=None, max_length=MAX_SCOPE_IDS)
     department_ids: list[int] | None = Field(default=None, max_length=MAX_SCOPE_IDS)
 
 
@@ -138,7 +147,7 @@ def post_vpn_server(body: ServerCreateBody, user=Depends(require("vpn_server", "
 @router.patch("/servers/{server_id}")
 def patch_vpn_server(server_id: int, body: ServerUpdateBody, user=Depends(require("vpn_server", "write")),
                      db: Session = Depends(get_db)):
-    """Sửa máy chủ kế toán (tên, địa chỉ, cổng, mô tả, trạng thái, phạm vi công ty / phòng ban).
+    """Sửa máy chủ kế toán (tên, thiết bị NetBird, địa chỉ, cổng, mô tả, trạng thái, phạm vi công ty / phòng ban).
 
     Quyền `vpn_server.write`. Ngừng máy chủ = webvpn thu hồi mọi quyền vào máy và ngắt phiên đang mở; đổi phạm vi =
     webvpn thu hồi người rơi ra và tự cấp cho người mới vào.

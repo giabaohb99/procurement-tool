@@ -1,11 +1,11 @@
 import { apiGet, apiPut } from '@/core/api'
 import type {
+  VpnAccessBulkBody,
+  VpnAccessBulkResult,
   VpnAccessMatrix,
   VpnAccessPush,
   VpnActivityPage,
-  VpnDevice,
   VpnOverview,
-  VpnPage,
   VpnPersonDetail,
   VpnServer,
 } from '../types/vpn'
@@ -28,10 +28,6 @@ export interface VpnAccessMatrixParams {
 
 export function fetchVpnAccessMatrix(params: VpnAccessMatrixParams): Promise<VpnAccessMatrix> {
   return apiGet<VpnAccessMatrix>('/api/vpn/access/matrix', { params })
-}
-
-export function fetchVpnDevices(params: { page: number; page_size: number }): Promise<VpnPage<VpnDevice>> {
-  return apiGet<VpnPage<VpnDevice>>('/api/vpn/devices', { params })
 }
 
 export function fetchVpnPerson(remoteUserId: number): Promise<VpnPersonDetail> {
@@ -57,6 +53,11 @@ export interface VpnAccessToggleBody {
 /** Bật / tắt quyền một máy chủ cho một người — ghi ERP rồi gửi ngay sang webvpn, đọc kết quả ở `push`. */
 export function putVpnAccess(body: VpnAccessToggleBody) {
   return apiPut<VpnAccessToggleResult>('/api/vpn/access', body)
+}
+
+/** Cấp / thu quyền HÀNG LOẠT (ma trận Quyền kết nối) — mỗi ô đi đúng đường của một lần gạt. Quyền `vpn_access.write`. */
+export function putVpnAccessBulk(body: VpnAccessBulkBody) {
+  return apiPut<VpnAccessBulkResult>('/api/vpn/access/bulk', body)
 }
 
 /** Chế độ đồng bộ với webvpn: `two_way` = ERP được sửa quyền và gửi sang; tắt = một chiều, công tắc khóa. */

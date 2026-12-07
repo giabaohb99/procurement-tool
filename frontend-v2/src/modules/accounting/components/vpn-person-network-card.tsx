@@ -2,6 +2,7 @@ import { Globe, Laptop } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { type ReactNode, useMemo } from 'react'
 
+import { usePermission } from '@/core/authorization/use-permission'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { formatDateTime } from '@/shared/utils/format-date'
 import { useVpnBlockedIps } from '../hooks/use-vpn-admin'
@@ -41,7 +42,10 @@ interface VpnPersonNetworkCardsProps {
  * Chặn (người có `vpn_session.write`) hoặc nhãn "Đã chặn" — đối chiếu danh sách chặn, chỉ nạp khi đọc được phiên.
  */
 export function VpnPersonNetworkCards({ devices, ips }: VpnPersonNetworkCardsProps) {
-  const { data: blockedRows } = useVpnBlockedIps(Array.isArray(ips) && ips.length > 0)
+  const { can } = usePermission()
+  //  Chỉ người được chặn / bỏ chặn mới cần biết IP nào đang bị chặn (nút Chặn chỉ hiện với họ) — nhân viên xem trang
+  //  của chính mình thì không tải danh sách IP bị chặn của cả công ty.
+  const { data: blockedRows } = useVpnBlockedIps(Array.isArray(ips) && ips.length > 0 && can('vpn_session', 'write'))
   const blocked = useMemo(() => new Set((blockedRows ?? []).map((b) => normalizeVpnIp(b.ip))), [blockedRows])
   return (
     <div className="space-y-4">

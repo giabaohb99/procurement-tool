@@ -1,5 +1,5 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/core/api'
-import type { VpnBlockedIp, VpnOrgs, VpnServerCreateBody, VpnServerUpdateBody } from '../types/vpn'
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/core/api'
+import type { VpnBlockedIp, VpnOrgs, VpnPeer, VpnServerCreateBody, VpnServerUpdateBody } from '../types/vpn'
 
 /**
  * Đường GHI của phân hệ Kế toán — mỗi lệnh gửi ĐỒNG BỘ sang webvpn (hệ gốc) rồi mới trả lời. Lỗi chung: 409
@@ -57,4 +57,19 @@ export function setVpnServerPrimaryDomain(serverId: number, domainId: number) {
 
 export function removeVpnServerDomain(serverId: number, domainId: number) {
   return apiDelete<null>(`/api/vpn/servers/${serverId}/domains/${domainId}`)
+}
+
+/** Thiết bị NetBird đọc sống từ webvpn (cả công ty). Quyền `vpn_device.read`; phạm vi của mình → 403. */
+export function fetchVpnPeers(): Promise<VpnPeer[]> {
+  return apiGet<VpnPeer[]>('/api/vpn/peers')
+}
+
+/** Đổi tên thiết bị NetBird (≤ 200 ký tự). Quyền `vpn_device.write`. */
+export function renameVpnPeer(peerId: string, name: string) {
+  return apiPut<null>(`/api/vpn/peers/${encodeURIComponent(peerId)}/name`, { name })
+}
+
+/** Xóa thiết bị khỏi NetBird — máy phải enroll lại. `name` chỉ để ghi nhật ký. Quyền `vpn_device.delete`. */
+export function deleteVpnPeer(peerId: string, name: string) {
+  return apiDelete<null>(`/api/vpn/peers/${encodeURIComponent(peerId)}`, { params: { name } })
 }

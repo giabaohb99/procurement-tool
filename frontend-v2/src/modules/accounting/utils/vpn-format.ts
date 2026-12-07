@@ -15,3 +15,13 @@ export function formatDuration(seconds: number | null | undefined): string {
   const m = Math.floor((seconds % 3600) / 60)
   return h ? `${h} giờ ${m} phút` : `${m} phút`
 }
+
+/**
+ * Số giây một phiên ĐANG MỞ đã kéo dài tới `now` (ms) — cột "Thời gian truy cập" ở Giám sát truy cập. Giờ bắt đầu hỏng
+ * hoặc rỗng → `null` (ô để trống, không hiện "0 phút" sai). Đồng hồ máy người xem chạy chậm hơn máy chủ → 0, không âm.
+ */
+export function getOpenSessionSeconds(connectedAt: string, now: number): number | null {
+  const start = Date.parse(connectedAt)
+  if (!connectedAt || Number.isNaN(start)) return null
+  return Math.max(0, Math.floor((now - start) / 1000))
+}

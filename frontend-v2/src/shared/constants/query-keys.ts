@@ -586,13 +586,14 @@ export const queryKeys = {
     vpnServers: () => ['accounting', 'vpn', 'servers'] as const,
     vpnAccessMatrix: (params?: Record<string, unknown>) =>
       ['accounting', 'vpn', 'access-matrix', params ?? {}] as const,
-    vpnDevices: (params?: Record<string, unknown>) => ['accounting', 'vpn', 'devices', params ?? {}] as const,
     vpnActivity: (params?: Record<string, unknown>) => ['accounting', 'vpn', 'activity', params ?? {}] as const,
     vpnPerson: (remoteUserId: number) => ['accounting', 'vpn', 'people', remoteUserId] as const,
     vpnSyncMode: () => ['accounting', 'vpn', 'sync-mode'] as const,
     vpnOverview: () => ['accounting', 'vpn', 'overview'] as const,
     vpnBlockedIps: () => ['accounting', 'vpn', 'blocked-ips'] as const,
     vpnOrgs: () => ['accounting', 'vpn', 'orgs'] as const,
+    /** Thiết bị NetBird đọc sống từ webvpn — nằm dưới `vpnAll` để đổi tên / xóa xong tự nạp lại. */
+    vpnPeers: () => ['accounting', 'vpn', 'peers'] as const,
   },
   finance: {
     all: ['finance'] as const,

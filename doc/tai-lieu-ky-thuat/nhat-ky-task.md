@@ -114,6 +114,94 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-tong-quan-nhan-vien | Kế toán: Tổng quan riêng cho nhân viên và cụm tải app VPN
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** nhân viên được cấp quyền vào màn Kế toán mở trang Tổng quan sẽ thấy số liệu chung của cả công ty, trong
+khi họ chỉ cần biết việc của chính mình. Được giao thêm cụm tải app nhân viên giống trang tải của webvpn, và trang Tổng
+quan của nhân viên chỉ hiện những gì liên quan tới người đó.
+
+**Đã làm**
+- Người xem mà mọi vai trò cho đọc Quyền kết nối, Thiết bị, Phiên kết nối đều ở phạm vi của mình (và không có quyền xem
+  Máy chủ kế toán) thì thấy bản Tổng quan riêng: hồ sơ VPN của chính mình, máy chủ được phép vào (không có công tắc),
+  hoạt động kết nối và đăng nhập app, thiết bị, địa chỉ IP, kèm cụm tải app. Không có số của cả công ty, không có lối
+  vào các màn quản trị. Chưa có tài khoản VPN thì hiện câu hướng dẫn kèm cụm tải app.
+- Cụm tải app (bản quản trị và bản nhân viên đều có): tên app, nút Tải xuống cho Windows trỏ thẳng bộ cài mới nhất do
+  webvpn phát, ba bước cài. Link lấy từ ô mới **Link tải app nhân viên** ở Cấu hình hệ thống; để trống thì dùng địa chỉ
+  gốc API webvpn cộng đuôi tải bộ cài. Chưa cấu hình gì thì báo cần hỏi quản trị thay vì để nút chết.
+- Gọn lại Tổng quan bản quản trị (anh Được: *"có mấy cụm ko cần thiết á, làm lại UI cho anh"*): bỏ dãy ô lối tắt cuối
+  trang vì menu bên trái đã có đủ; cụm tải app bỏ ba bước cài; sau đó bỏ luôn khối Đồng bộ webvpn (anh Được: *"bỏ cụm
+  này nha"*); máy chủ vẫn trả số đồng bộ trong `/api/vpn/overview`, chỉ giao diện không bày. Cụm tải
+  app ở bản quản trị dời lên thành ô cuối của dải số liệu đầu trang (anh Được: *"dời cục download lên cụm trên nha"*),
+  Giám sát truy cập và Hoạt động nhờ đó chiếm trọn bề ngang; bản nhân viên giữ thẻ tải app đầy đủ.
+- Màn **Thiết bị** làm lại theo đúng trang Thiết bị của webvpn (anh Được: *"follow theo UI như webvpn á nha"*): cột
+  Tên, Loại, Người dùng, IP, Trạng thái, OS, Version, Last seen; menu cuối dòng Đổi tên và Xóa thiết bị. Dữ liệu đọc
+  sống từ NetBird qua webvpn chứ không lấy bản gương, vì bản gương không có trạng thái online, hệ điều hành và phiên
+  bản app. Thanh lọc đủ bộ (anh Được: *"có các bộ lọc đầy đủ nha"*): tìm tên / tên máy / IP, loại máy (mặc định Thiết
+  bị như webvpn), trạng thái, hệ điều hành, phiên bản, nút Xóa lọc. Người chỉ có phạm vi của mình không xem được danh
+  sách cả công ty (màn báo xem thiết bị của mình ở Tổng quan).
+- Màn **Quyền kết nối** có cấp / thu quyền **hàng loạt** (anh Được: *"có ô select để làm chức năng bulk action, cấp
+  phép đồng loạt thay vì click từng cái"*): cột tick chọn (giữ qua các trang; không tô nền dòng vì làm mờ công tắc), có người được chọn thì
+  hiện thanh nổi ở đáy màn (hàng lọc giữ nguyên; làm lại sau khi anh Được chê bản đầu đổi chỗ hàng lọc là *"hơi tệ"*):
+  số người đã chọn, Bỏ chọn, ô chọn nhiều máy chủ có tìm kiếm (mặc định chọn hết; anh Được đổi từ chip sang ô chọn vì
+  máy chủ sẽ nhiều thêm), bấm ô tick không mở trang chi tiết (sửa ở bảng dùng chung), nút Thu quyền và Cấp quyền, hỏi lại
+  trước khi gửi. Mỗi ô đi
+  đúng đường của một lần gạt (phạm vi ghi, nhật ký, chờ gửi) rồi gửi sang webvpn theo lô 100 lệnh; câu báo đếm số ô đã
+  cấp / vốn đã có / bị từ chối và kể tên người, máy chủ, lý do. Người có quyền duyệt được hỏi tiếp để cấp lại riêng các ô
+  bị từ chối vì ngoài phạm vi máy chủ. Tối đa 200 người, 500 ô một lượt.
+- **Máy chủ kế toán** có trang chi tiết y trang chi tiết máy chủ của webvpn (anh Được: *"nhấn vào xem chi tiết được
+  luôn, anh muốn đồng bộ y chang chức năng đó mà sao làm rời rạc vậy"*): bấm một dòng là mở. Thẻ Thông tin sửa tại chỗ
+  (tên, thiết bị NetBird chọn từ danh sách sống, chọn máy thì tự điền địa chỉ theo IP, cổng SQL, ghi chú, nút Lưu chỉ
+  sáng khi có thay đổi và chỉ gửi trường đã đổi); thẻ Phạm vi truy cập hai tab Công ty / Phòng ban, mỗi tab tự lưu; thẻ
+  Tên miền (mật danh) với ô nhãn kèm đuôi vùng DNS, nhãn Hiển thị / Tự động, Đặt hiển thị, gỡ; cảnh báo Mất thiết bị
+  khi máy trỏ tới thiết bị không còn trong NetBird. Hộp Sửa và hộp Tên miền cũ bỏ; menu cuối dòng còn Ngừng / Mở lại /
+  Xóa, hộp thoại chỉ còn để Thêm máy chủ. Làm lại bố cục lượt hai (anh Được: *"làm lại UI xíu, ghi chú nên là
+  textarea"*): khối đầu trang có tên miền chính · địa chỉ:cổng, số người có quyền, số đang kết nối; cột trái Thông tin
+  (ô xếp hai cột, ghi chú nhiều dòng có đếm ký tự, nút ở chân thẻ) rồi Tên miền, cột phải Phạm vi truy cập. Đầu trang
+  dùng thẻ danh tính chung, tên miền và địa chỉ:cổng có nút chép. Thêm thẻ **Người có quyền truy cập** (anh Được: *"hiện
+  danh sách user nào đang được truy cập server"*): ai đang được bật quyền vào máy, nhãn Đang kết nối, bấm tên mở chi
+  tiết nhân sự, công tắc thu quyền ngay tại chỗ. Lượt hai (anh Được: *"nhiều user thì sao"*): tìm và phân trang ngay ở
+  máy chủ, 10 người một trang, nút lọc nhanh Đang kết nối (kèm IP, thiết bị của phiên). Lượt ba, anh Được chốt bố cục
+  chia tab: dưới thẻ danh tính là hai tab Thông tin (cột trái thẻ Thông tin rồi Tên miền, cột phải Phạm vi truy cập —
+  tên miền gộp vào đây theo ý anh Được), Người có quyền (bảng
+  rộng Mã NV, Họ tên, Công ty, Phòng ban, Trạng thái, công tắc quyền; tìm và phân trang tại máy chủ; chế độ Đang kết
+  nối dùng lại bảng Giám sát truy cập lọc theo máy này, có nút Ngắt); tab nằm trên URL (`?tab=`).
+- Bên webvpn (repo dego-ketoan, chưa commit): thêm đường đọc `GET /erp-sync/peers` ký HMAC, chạy cả khi một chiều, và
+  hai lệnh `peer.rename`, `peer.delete` đi qua đúng dịch vụ NetBird của trang Thiết bị.
+- Khối Hoạt động gần đây (8 dòng cố định) đổi thành khối **Hoạt động có thanh lọc** như trang chủ webvpn (anh Được:
+  *"làm như appvpn nha, kiểu như là có thể filter á"*): lọc nhân sự, máy chủ, từ ngày, đến ngày, phân trang 10 dòng,
+  nút Ngắt trên dòng kết nối đang mở. Khối này tách thành thành phần dùng chung với màn Phiên kết nối nên hai nơi luôn
+  giống nhau.
+- Khối **Giám sát truy cập** (anh Được: *"có thêm phần giám sát truy cập chứ nhỉ, ở trang đó anh có thể ngắt trực tiếp
+  luôn"*) thay khối Đang kết nối, theo bảng cùng tên ở trang chủ webvpn: mã NV kèm nhãn Online, họ tên và phòng ban, máy
+  chủ, IP truy cập và thiết bị, thời gian truy cập tự nhảy, nút Ngắt trên từng dòng cho người có quyền ghi phiên. Luôn
+  hiện kể cả khi không ai đang nối, có nút Làm mới, trang tự nạp lại mỗi 15 giây, bày tối đa 50 phiên.
+- Danh sách IP bị chặn là của cả công ty: trang chi tiết nhân sự chỉ tải khi người xem được chặn IP, và đường đọc danh
+  sách trả 403 cho người chỉ có phạm vi của mình.
+
+**Kiểm:** 3 bài kiểm mới phía máy chủ (nhân viên chỉ thấy của mình và có link tải, chưa có tài khoản VPN vẫn có link
+tải, có một vai trò rộng hơn phạm vi của mình thì xem bản quản trị); 3 bài kiểm giao diện cho cụm tải app; bài kiểm VPN,
+cấu hình và bài canh xanh, thêm bài kiểm nhân viên không đọc được danh sách IP bị chặn; ruff, kiểm kiểu, lint sạch. Mở thử trên trình duyệt cả hai bản và bấm Ngắt trên một phiên giả ở bản gương local: hộp hỏi lại hiện đúng người,
+lệnh sang webvpn local, webvpn từ chối vì không có phiên đó và ERP báo đúng lý do (phiên giả đã xóa); tài khoản quản trị và một
+nhân viên được gán tạm vai trò chỉ xem của mình (vai trò tạm đã gỡ). Màn Thiết bị: 3 bài kiểm máy chủ (đọc sống ký đúng
+và chỉ giữ cột của trang, phạm vi của mình bị 403 còn webvpn hỏng báo 502, đổi tên / xóa gửi đúng lệnh), 2 bài kiểm lệnh
+bên webvpn, bài kiểm bộ lọc giao diện; mở trên trình duyệt thấy đúng hai thiết bị và một máy chủ Online như webvpn, lọc
+Máy chủ / Online / Xóa lọc chạy đúng; KHÔNG bấm Đổi tên / Xóa thật vì webvpn local nối NetBird thật. Cấp quyền hàng loạt: 5 bài kiểm máy chủ (đủ cặp và bấm
+lại không gửi lại, bị từ chối thì trả ô về và báo tên, người ngoài phạm vi bị bỏ qua, lô 150 ô chia 100 + 50, trần đầu
+vào và một chiều 409), 5 bài kiểm câu báo; trên trình duyệt tick hai người, cấp MISA 1444 rồi thu lại, webvpn local áp
+cả hai lượt, dữ liệu trả về như cũ. Trang chi tiết máy chủ: bài kiểm máy chủ gửi thiết bị và gỡ hết công ty, 9 bài kiểm
+giao diện cho thẻ Thông tin (chỉ gửi trường đổi, chặn cổng gõ vào ô địa chỉ, nhãn thiết bị, suy đuôi vùng DNS); trên
+trình duyệt sửa ghi chú MISA 1433, webvpn local áp và bản gương đổi theo, rồi xóa ghi chú trả về như cũ.
+
+**Còn lại:** trên local địa chỉ gốc API webvpn là địa chỉ nội bộ Docker nên nút tải không bấm được từ trình duyệt; ở
+prod địa chỉ gốc là tên miền công khai nên dùng được ngay, miễn webvpn prod đã có bộ cài.
+
+Mã nguồn: `backend/app/modules/vpn/overview_service.py`, `backend/app/core/app_settings.py`,
+`backend/app/modules/setting/service.py`, `frontend-v2/src/modules/accounting/components/vpn-personal-overview.tsx`,
+`vpn-app-download-card.tsx`, `pages/accounting-dashboard-page.tsx`, `test/backend/test_vpn_tong_quan_cr805.py`
+
 ## duoc-CR-805-thao-tac | Kế toán: thao tác quản trị VPN ngay trên ERP (ngắt phiên, máy chủ, chặn IP, cấp ngoài phạm vi)
 - status: xong
 - date: 2026-12-07

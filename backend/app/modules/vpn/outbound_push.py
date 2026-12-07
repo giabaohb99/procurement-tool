@@ -39,8 +39,9 @@ def _finish_row(db: Session, row_id: int, rev: int, **values) -> bool:
     return bool(result.rowcount)
 
 
-def push_pending(db: Session, *, only_row_id: int | None = None, allow_out_of_scope: bool = False) -> dict:
-    """Gửi một lô ô quyền đang chờ (hoặc đúng một ô `only_row_id`).
+def push_pending(db: Session, *, only_row_id: int | None = None, only_row_ids: list[int] | None = None,
+                 allow_out_of_scope: bool = False) -> dict:
+    """Gửi một lô ô quyền đang chờ (hoặc đúng một ô `only_row_id`, hoặc đúng các ô `only_row_ids` — tối đa `BATCH_SIZE`).
 
     Trả `{sent, applied, rejected, failed, skipped, rows}`; `rows[id dòng] = {status, code, message}` cho đường API báo
     ngay kết quả cho người vừa gạt.
@@ -53,6 +54,8 @@ def push_pending(db: Session, *, only_row_id: int | None = None, allow_out_of_sc
     query = db.query(VpnAccess).filter(VpnAccess.sync_state.in_(PENDING_STATES), VpnAccess.is_deleted.is_(False))
     if only_row_id:
         query = query.filter(VpnAccess.id == only_row_id)
+    if only_row_ids is not None:
+        query = query.filter(VpnAccess.id.in_(only_row_ids or [0]))
     rows = query.order_by(VpnAccess.local_changed_at, VpnAccess.id).limit(BATCH_SIZE).all()
     plan, commands = [], []
     for row in rows:

@@ -142,3 +142,76 @@ def test_o_quyen_bi_tu_choi_ngoai_pham_vi_thi_tra_ve_gia_tri_cu(db, two_way, mon
     outbound_push.push_pending(db, only_row_id=row.id, allow_out_of_scope=True)
     db.refresh(row)
     assert sent[-1]["data"]["allow_out_of_scope"] is True and row.sync_state == VpnSyncState.SYNCED
+
+
+def test_nhan_vien_pham_vi_cua_minh_khong_xem_duoc_ip_bi_chan_ca_cong_ty(db, world):
+    from app.modules.vpn.admin_controller import get_vpn_blocked_ips
+    own = world.grant("a1", "vpn_session", scope="own")
+    assert get_vpn_blocked_ips(user=own.user, db=db).status_code == 403
+    boss = world.grant("a2", "vpn_session", scope="company")
+    assert get_vpn_blocked_ips(user=boss.user, db=db).status_code == 200
+
+
+# ── Màn Thiết bị đọc sống NetBird qua webvpn (theo trang Thiết bị webvpn) ──────
+
+def test_thiet_bi_doc_song_ky_hmac_va_chi_giu_cot_cua_trang_thiet_bi(db, world, two_way, monkeypatch):
+    from app.modules.vpn import peer_service
+    from app.modules.vpn.peer_controller import get_vpn_peers
+    seen = {}
+
+    def fake_get(url, headers, timeout):
+        seen.update(url=url, headers=headers)
+        return httpx.Response(200, json={"peers": [
+            {"id": "p1", "name": "DegoMarketing", "ip": "100.85.27.15", "connected": False, "os": "Windows 11",
+             "version": "0.74.7", "is_server": False, "groups": [{"name": "srv-1"}], "secret": "x"},
+            {"name": "khong co id"},
+        ]})
+    monkeypatch.setattr(peer_service.httpx, "get", fake_get)
+    boss = world.grant("a2", "vpn_device", scope="company")
+    resp = get_vpn_peers(user=boss.user, db=db)
+    rows = json.loads(resp.body)["data"]
+    assert seen["url"] == "http://webvpn.test/erp-sync/peers" and seen["headers"]["X-Sync-Source"] == "erp"
+    assert len(rows) == 1 and rows[0]["name"] == "DegoMarketing" and rows[0]["is_server"] is False
+    assert "groups" not in rows[0] and "secret" not in rows[0]
+
+
+def test_thiet_bi_nhan_vien_pham_vi_cua_minh_bi_403_va_webvpn_hong_la_502(db, world, two_way, monkeypatch):
+    from app.modules.vpn import peer_service
+    from app.modules.vpn.peer_controller import get_vpn_peers
+    monkeypatch.setattr(peer_service.httpx, "get", lambda *a, **k: pytest.fail("không được gọi webvpn"))
+    own = world.grant("a1", "vpn_device", scope="own")
+    assert get_vpn_peers(user=own.user, db=db).status_code == 403
+
+    def boom(*a, **k):
+        raise httpx.ConnectError("down")
+    monkeypatch.setattr(peer_service.httpx, "get", boom)
+    boss = world.grant("a2", "vpn_device", scope="company")
+    resp = get_vpn_peers(user=boss.user, db=db)
+    assert resp.status_code == 502 and json.loads(resp.body)["error"]["code"] == "vpn_unavailable"
+
+
+def test_doi_ten_va_xoa_thiet_bi_gui_lenh_peer(db, world, two_way, monkeypatch):
+    from app.modules.vpn import peer_service
+    sent = []
+    _answer(monkeypatch, _applied({"peer_id": "p1"}), sent)
+    actor = world.grant("a2", "vpn_device", scope="all", actions=("read", "write", "delete"))
+    peer_service.rename_peer(db, actor.user, "p1", "May ke toan")
+    peer_service.delete_peer(db, actor.user, "p1", "May ke toan")
+    assert [(c["type"], c["data"]) for c in sent] == [
+        ("peer.rename", {"peer_id": "p1", "name": "May ke toan"}), ("peer.delete", {"peer_id": "p1"})]
+
+
+def test_trang_chi_tiet_may_chu_gui_thiet_bi_va_go_het_cong_ty(db, world, two_way, monkeypatch):
+    from app.modules.vpn.admin_controller import ServerUpdateBody
+    server = VpnServer(name="MISA", remote_id=5)
+    db.add(server)
+    db.commit()
+    sent = []
+    _answer(monkeypatch, _applied(), sent)
+    user = world.grant("a2", "vpn_server").user
+    body = ServerUpdateBody(netbird_peer_id="peer-abc", host="100.85.220.34", company_ids=[])
+    admin_service.update_server(db, user, server.id, body.model_dump(exclude_unset=True))
+    assert sent[0]["data"] == {"server_id": 5, "netbird_peer_id": "peer-abc", "host": "100.85.220.34",
+                               "company_ids": []}
+    with pytest.raises(ValueError):
+        ServerUpdateBody(netbird_peer_id="x" * 256)

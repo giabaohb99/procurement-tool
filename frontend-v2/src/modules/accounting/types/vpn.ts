@@ -28,6 +28,8 @@ export interface VpnServerDomain {
   id: number
   name: string
   is_primary: boolean
+  /** Tên miền webvpn tự sinh theo tên máy (nhãn "Tự động"). */
+  is_auto: boolean
 }
 
 export interface VpnServer {
@@ -40,6 +42,8 @@ export interface VpnServer {
   status_label: string
   description: string
   has_peer: boolean
+  /** Mã peer NetBird của máy MISA (ô Thiết bị ở trang chi tiết); rỗng = chưa gắn. */
+  netbird_peer_id: string
   domains: VpnServerDomain[]
   scopes: VpnServerScope[]
   allowed_count: number
@@ -74,13 +78,22 @@ export interface VpnAccessMatrix {
   page_size: number
 }
 
-export interface VpnDevice {
-  id: number
-  device_name: string
-  virtual_ip: string
-  netbird_peer_id: string
-  last_seen: string
-  person: VpnPerson | null
+/**
+ * Thiết bị NetBird đọc SỐNG từ webvpn (`GET /api/vpn/peers`) — đúng các cột trang Thiết bị của webvpn. `is_server` =
+ * admin đánh dấu là máy chủ hoặc đã khai báo ở Máy chủ kế toán. `user_*` là chủ sở hữu bên NetBird, thường rỗng.
+ */
+export interface VpnPeer {
+  id: string
+  name: string | null
+  hostname: string | null
+  ip: string | null
+  connected: boolean | null
+  os: string | null
+  version: string | null
+  last_seen: string | null
+  user_name: string | null
+  user_email: string | null
+  is_server: boolean
 }
 
 /** Chi tiết một nhân sự webvpn (`GET /api/vpn/people/{id}`). Phần `null` = người xem không có quyền đọc khóa đó. */
@@ -180,7 +193,18 @@ export interface VpnActiveSession {
  * Số liệu trang Tổng quan (`GET /api/vpn/overview`). Khối nào người xem KHÔNG có quyền đọc khóa tương ứng thì máy chủ
  * bỏ hẳn khóa — luôn đọc kèm `?.`, đừng hiểu thiếu khóa là số 0.
  */
+/** Cụm tải app nhân viên ở Tổng quan — `download_url` rỗng = máy chủ chưa cấu hình link. */
+export interface VpnAppDownload {
+  name: string
+  download_url: string
+}
+
 export interface VpnOverview {
+  /** `personal`: nhân viên chỉ có phạm vi của mình → chỉ có `me` + `app`; `admin`: các khối số liệu như cũ. */
+  mode: 'admin' | 'personal'
+  app: VpnAppDownload
+  /** Tài khoản webvpn của chính người xem (chế độ `personal`); `null` = chưa khớp tài khoản. */
+  me?: VpnPersonDetail | null
   servers?: { total: number; active: number }
   access?: { people: number; grants: number; pending: number; rejected: number }
   sync?: { enabled: boolean; two_way: boolean; last_received_at: string }
@@ -226,9 +250,41 @@ export interface VpnServerCreateBody {
 }
 
 /** Thân `PATCH /api/vpn/servers/{id}` — chỉ trường gửi lên mới đổi; danh sách phạm vi gửi lên là THAY TOÀN BỘ. */
-export type VpnServerUpdateBody = Partial<VpnServerCreateBody> & { status?: number }
+export type VpnServerUpdateBody = Partial<VpnServerCreateBody> & { status?: number; netbird_peer_id?: string }
 
 /** Kết quả gửi sang webvpn của một lần gạt quyền (`PUT /api/vpn/access`). */
+/** Thân `PUT /api/vpn/access/bulk` — cấp / thu mọi cặp người × máy chủ đã chọn (≤ 200 người, ≤ 500 ô). */
+export interface VpnAccessBulkBody {
+  remote_user_ids: number[]
+  server_ids: number[]
+  allowed: boolean
+  allow_out_of_scope?: boolean
+}
+
+/** Một ô cấp / thu hàng loạt không thành: bị webvpn từ chối (`rejected`) hoặc chưa gửi được (`failed`). */
+export interface VpnAccessBulkError {
+  remote_user_id: number
+  server_id: number
+  person: string
+  employee_code: string
+  server: string
+  status: 'rejected' | 'failed'
+  code: string
+  message: string
+}
+
+export interface VpnAccessBulkResult {
+  total: number
+  applied: number
+  rejected: number
+  failed: number
+  /** Ô vốn đã đúng giá trị và đã khớp webvpn — không gửi gì. */
+  unchanged: number
+  /** Người ngoài phạm vi được sửa hoặc máy chủ không còn — bỏ qua. */
+  not_found: number
+  errors: VpnAccessBulkError[]
+}
+
 export interface VpnAccessPush {
   status: 'applied' | 'rejected' | 'failed' | 'skipped'
   /** Mã lỗi của webvpn khi `rejected` (vd `out_of_scope_grant`); rỗng ở các trường hợp khác. */

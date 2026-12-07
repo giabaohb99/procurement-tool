@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 1.3 |
+| Bản | 1.5 |
 | Ngày | 07/12/2026 |
 | Người phụ trách | Anh Được |
 | Trạng thái | Nháp |
@@ -22,14 +22,18 @@ Mã backend: `vpn`
 |---|---|---|---|---|---|
 | POST | `/api/sync/webvpn/events` | Nhận một lô sự kiện thay đổi từ webvpn và áp vào bản gương VPN của ERP. | công khai | — | Máy chủ webvpn (dego-ketoan) |
 | PUT | `/api/vpn/access` | Bật / tắt quyền nối một máy chủ kế toán cho một nhân sự (công tắc ở ma trận Quyền kết nối). | `vpn_access.write` | `get_scoped` action write (ngoài phạm vi → 404) | tự dò: v2 `accounting` |
+| PUT | `/api/vpn/access/bulk` | Cấp / thu quyền kết nối HÀNG LOẠT: mọi cặp người × máy chủ đã chọn ở ma trận Quyền kết nối. | `vpn_access.write` (+ `vpn_access.approve` khi `allow_out_of_scope`) | phạm vi GHI từng người (`get_scoped`); người ngoài phạm vi bị bỏ qua, đếm `not_found`; ≤ 200 người, ≤ 500 ô; một chiều → 409 | v2 `accounting` thanh chọn của màn Quyền kết nối |
 | GET | `/api/vpn/access/matrix` | Ma trận quyền kết nối: mỗi dòng một người dùng webvpn, mỗi cột một máy chủ (chỉ đọc). | `vpn_access.read` | `apply_scope` trên nhân sự ERP của người dùng webvpn | tự dò: v2 `accounting` |
 | GET | `/api/vpn/activity` | Dòng thời gian hoạt động của mọi người: kết nối máy chủ + đăng nhập / đăng xuất app, mới nhất trước. | `vpn_session.read` | `apply_scope` trên cả phiên kết nối lẫn phiên app; ô lọc chỉ liệt kê người / máy chủ có hoạt động trong phạm vi | tự dò: v2 `accounting` |
-| GET | `/api/vpn/blocked-ips` | Danh sách IP đang bị chặn đăng nhập VPN (bản gương webvpn), mới nhất trước. | `vpn_session.read` | không lọc (danh sách IP chặn toàn hệ) | tự dò: v2 `accounting` |
+| GET | `/api/vpn/blocked-ips` | Danh sách IP đang bị chặn đăng nhập VPN (bản gương webvpn), mới nhất trước. | `vpn_session.read` | không lọc (danh sách IP chặn toàn hệ); người chỉ có phạm vi `own` → 403 | tự dò: v2 `accounting` |
 | POST | `/api/vpn/blocked-ips` | Chặn một địa chỉ IP: webvpn từ chối đăng nhập / kết nối từ IP đó. | `vpn_session.write` | không lọc; gửi lệnh sang webvpn | tự dò: v2 `accounting` |
 | DELETE | `/api/vpn/blocked-ips/{block_id}` | Bỏ chặn một địa chỉ IP. | `vpn_session.write` | không lọc; gửi lệnh sang webvpn | tự dò: v2 `accounting` |
-| GET | `/api/vpn/devices` | Thiết bị VPN (máy của nhân viên đã ghi danh NetBird), lần thấy gần nhất trước. | `vpn_device.read` | `apply_scope` (như trên) | tự dò: v2 `accounting` |
+| GET | `/api/vpn/devices` | Thiết bị VPN (máy của nhân viên đã ghi danh NetBird), lần thấy gần nhất trước. | `vpn_device.read` | `apply_scope` (như trên) | không còn màn gọi (màn Thiết bị đổi sang `/peers`) |
+| GET | `/api/vpn/peers` | Danh sách thiết bị NetBird đọc sống từ webvpn: tên, loại (máy chủ / thiết bị), người dùng, IP, trạng thái, OS, phiên bản, lần cuối online. | `vpn_device.read` | không lọc (cả công ty); người chỉ có phạm vi `own` → 403; webvpn / NetBird không trả lời → 502 | v2 `accounting` màn Thiết bị |
+| PUT | `/api/vpn/peers/{peer_id}/name` | Đổi tên một thiết bị NetBird (lệnh `peer.rename` sang webvpn). | `vpn_device.write` | không lọc; phạm vi `own` → 403; gửi lệnh sang webvpn | v2 `accounting` màn Thiết bị |
+| DELETE | `/api/vpn/peers/{peer_id}` | Xóa thiết bị khỏi NetBird (lệnh `peer.delete`); máy phải enroll lại mới kết nối được. | `vpn_device.delete` | không lọc; phạm vi `own` → 403; gửi lệnh sang webvpn | v2 `accounting` màn Thiết bị |
 | GET | `/api/vpn/orgs` | Công ty / phòng ban bên webvpn (bản gương) cho ô chọn phạm vi máy chủ. | `vpn_server.read` | không lọc (danh mục tổ chức webvpn) | tự dò: v2 `accounting` |
-| GET | `/api/vpn/overview` | Số liệu trang Tổng quan Kế toán: máy chủ, người có quyền, thiết bị, đang kết nối, tình trạng đồng bộ webvpn. | một trong: `vpn_access.read` / `vpn_server.read` / `vpn_device.read` / `vpn_session.read` | mỗi khối gác bằng quyền đọc của khóa đó (thiếu quyền = bỏ hẳn khóa), số lọc `apply_scope` của khóa đó; máy chủ không lọc | tự dò: v2 `accounting` |
+| GET | `/api/vpn/overview` | Số liệu trang Tổng quan Kế toán: máy chủ, người có quyền, thiết bị, đang kết nối, tình trạng đồng bộ webvpn. | một trong: `vpn_access.read` / `vpn_server.read` / `vpn_device.read` / `vpn_session.read` | mỗi khối gác bằng quyền đọc của khóa đó (thiếu quyền = bỏ hẳn khóa), số lọc `apply_scope` của khóa đó; máy chủ không lọc. Mọi quyền đọc `vpn_*` chỉ ở phạm vi `own` (không có `vpn_server`) → `mode = personal`, chỉ trả `me` (tài khoản webvpn của chính mình) + `app` (link tải app) | tự dò: v2 `accounting` |
 | GET | `/api/vpn/people/{remote_user_id}` | Chi tiết một nhân sự trên webvpn: quyền theo máy chủ, máy chủ đang kết nối, lịch sử đăng nhập app (thiết bị, IP), lịch sử kết nối máy chủ, danh sách thiết bị, tổng hợp IP. | `vpn_access.read` | `get_scoped` (ngoài phạm vi → 404); phần phiên / thiết bị theo phạm vi khóa của nó | tự dò: v2 `accounting` |
 | GET | `/api/vpn/servers` | Danh sách máy chủ kế toán (bản gương webvpn) kèm tên miền, phạm vi pháp nhân / phòng ban, số người có quyền. | `vpn_server.read` | không lọc (`PUBLIC` có lý do) | tự dò: v2 `accounting` |
 | POST | `/api/vpn/servers` | Thêm máy chủ kế toán: webvpn tạo nhóm / chính sách NetBird và tự cấp quyền cho người thuộc phạm vi. | `vpn_server.create` | không lọc (`PUBLIC`); gửi lệnh sang webvpn | tự dò: v2 `accounting` |
@@ -82,6 +86,9 @@ máy chủ), `date_from` / `date_to` dạng `yyyy-mm-dd` tính theo **ngày Vi�
 | 07/12/2026 | duoc-CR-805 | Thêm thao tác gửi lệnh sang webvpn: ngắt phiên, chặn / bỏ chặn IP (`/blocked-ips`), thêm / sửa / ngừng / xóa máy chủ, thêm / đặt chính / gỡ tên miền; `GET /api/vpn/orgs`; `PUT /api/vpn/access` gửi NGAY, trả `push`, nhận `allow_out_of_scope` |
 | 07/12/2026 | duoc-CR-805 | Thêm `GET /api/vpn/overview`: số liệu trang Tổng quan (máy chủ, người có quyền, đang kết nối, đăng nhập hôm nay, thiết bị, đồng bộ webvpn) |
 | 07/12/2026 | duoc-CR-805 | Thêm `GET /api/vpn/activity`: dòng thời gian Hoạt động của mọi người (màn Phiên kết nối); `GET /api/vpn/sessions` không còn màn gọi |
+| 07/12/2026 | duoc-CR-805 | `PATCH /api/vpn/servers/{id}` nhận thêm `netbird_peer_id` (ô Thiết bị ở trang chi tiết máy chủ) và cho gỡ hết công ty (`company_ids: []`); `GET /api/vpn/servers` trả thêm `netbird_peer_id` và `domains[].is_auto` |
+| 07/12/2026 | duoc-CR-805 | Thêm `PUT /api/vpn/access/bulk`: cấp / thu quyền hàng loạt, mỗi ô đi đúng đường gạt lẻ, gửi webvpn theo lô 100 lệnh, trả số đếm + mọi ô lỗi kèm id |
+| 07/12/2026 | duoc-CR-805 | Màn Thiết bị theo trang Thiết bị webvpn: thêm `GET /api/vpn/peers` (đọc sống NetBird qua `GET {webvpn}/erp-sync/peers` ký HMAC), `PUT /api/vpn/peers/{peer_id}/name`, `DELETE /api/vpn/peers/{peer_id}` (lệnh `peer.rename` / `peer.delete`) |
 | 07/12/2026 | duoc-CR-805 | Sau rà mã: bắt buộc `occurred_at` (chốt thứ tự), chạy lại sự kiện cùng mã khi lần trước lỗi, chặn thân > 2MB, lọc ô bí mật khỏi sổ, không đồng bộ người dùng |
 
 ## 6. Hợp đồng cửa nhận — dành cho bên viết webvpn
@@ -190,6 +197,7 @@ Webvpn phải đặt `ERP_SYNC_MODE=two_way`; đặt `one_way` thì webvpn trả
   | `server.delete` | `server_id` | `server_id` |
   | `server_domain.attach` / `set_primary` / `detach` | `server_id, label` / `server_id, domain_id` | `server_id, domain_id` |
   | `blocked_ip.block` / `unblock` | `ip, reason?` / `block_id` | `block_id` |
+  | `peer.rename` / `peer.delete` | `peer_id, name` / `peer_id` (mã peer NetBird) | `peer_id` |
 
   Ô quyền gửi NỀN theo lô (dưới đây); các lệnh còn lại gửi NGAY một lệnh và chờ kết quả (`command_client.send_command`),
   `command_id = erp-<type>-<ngẫu nhiên>`. ERP không tự sửa bản gương sau các lệnh này — chờ sự kiện webvpn bắn về.
@@ -205,7 +213,13 @@ Webvpn phải đặt `ERP_SYNC_MODE=two_way`; đặt `one_way` thì webvpn trả
 - Đi gửi: NGAY trong `PUT /api/vpn/access` (người gạt thấy liền kết quả) + Celery beat `vpn-push-pending` mỗi phút vá ô gửi lỗi. Mỗi lệnh một dòng sổ đồng bộ chiều
   gửi đi.
 
-Mã nguồn: `backend/app/modules/vpn/command_client.py`, `outbound_push.py`, `admin_service.py`, `admin_controller.py`, `tasks.py`.
+- **Đọc sống thiết bị** (không phải lệnh, chạy cả khi một chiều): `GET {sync_webvpn_api_base}/erp-sync/peers`, ký như
+  trên với đường ký `/erp-sync/peers` và thân rỗng. Trả `{"peers": [{id, name, hostname, ip, connected, os, version,
+  last_seen, user_name, user_email, is_server}]}`; `is_server` = admin đánh dấu máy chủ hoặc peer nằm trong nhóm
+  `srv-<id>`. NetBird lỗi → 502 `netbird_unavailable`.
+
+Mã nguồn: `backend/app/modules/vpn/command_client.py`, `outbound_push.py`, `admin_service.py`, `admin_controller.py`,
+`peer_service.py`, `peer_controller.py`, `tasks.py`.
 Bài kiểm: `test/backend/test_vpn_gui_lenh_cr805.py`, `test_vpn_thao_tac_quan_tri_cr805.py`.
 Bên webvpn (repo dego-ketoan): `app/controllers/erp_sync_controller.py`, `app/services/erp_sync_command_service.py`,
 hàng đợi gửi `app/services/erp_sync_capture.py` + `app/core/erp_sync_dispatcher.py`.

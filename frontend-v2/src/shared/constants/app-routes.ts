@@ -180,6 +180,8 @@ export const appRoutes = {
     /** Chi tiết một nhân sự webvpn: đăng nhập, máy chủ đang nối, thiết bị, IP. Nằm DƯỚI `vpnAccess` nên cùng khóa gác. */
     vpnPerson: (remoteUserId: number | string) => `/accounting/vpn-access/${remoteUserId}`,
     vpnServers: '/accounting/vpn-servers',
+    /** Chi tiết một máy chủ — nằm DƯỚI `vpnServers` nên mục menu Máy chủ kế toán gác luôn. */
+    vpnServer: (serverId: number | string) => `/accounting/vpn-servers/${serverId}`,
     vpnDevices: '/accounting/vpn-devices',
     vpnSessions: '/accounting/vpn-sessions',
   },

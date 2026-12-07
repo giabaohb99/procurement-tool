@@ -2,13 +2,17 @@ import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { DataTable, type DataTableColumn, createSelectionColumn } from '@/shared/data-table'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
+import { useRowSelection } from '@/shared/hooks/use-row-selection'
 import { Input } from '@/shared/ui/input'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
+import { cn } from '@/shared/utils/cn'
+import { VpnAccessBulkBar } from '../components/vpn-access-bulk-bar'
 import { VpnAccessSwitch } from '../components/vpn-access-switch'
 import { VpnFilterSelect } from '../components/vpn-filter-select'
 import { getVpnSection } from '../config/vpn-sections'
@@ -21,17 +25,29 @@ import { VPN_FILTER_ALL, toVpnFilterOptions } from '../utils/vpn-filter-options'
  * Phân quyền kết nối — ma trận nhân viên × máy chủ, bố cục y như trang quản trị webvpn (anh Được 07/12/2026: *"làm UI
  * lại"*): Mã NV · Họ tên · Công ty · Phòng ban, mỗi máy chủ một công tắc. Gạt = ghi ERP + chờ gửi sang webvpn (chấm
  * vàng); quyền thật trên app VPN đổi khi có chiều ERP gửi sang (phase 05 của kế hoạch duoc-CR-805).
+ *
+ * Người có `vpn_access.write` thấy cột tick chọn: tick người (giữ qua các trang; không tô nền dòng vì làm mờ công tắc) thì hiện thanh NỔI
+ * cấp / thu quyền HÀNG LOẠT `VpnAccessBulkBar` ở đáy màn, hàng lọc giữ nguyên (anh Được 07/12/2026: "cấp phép đồng loạt thay vì click từng cái").
  */
 export function VpnAccessPage() {
   const { title, description } = getVpnSection('access')
   const navigate = useNavigate()
+  const { can } = usePermission()
+  const canBulk = can('vpn_access', 'write')
+  const { selectedIds, toggleRow, toggleAllOnPage, clear } = useRowSelection()
   const [search, setSearch] = useState('')
   const [companyId, setCompanyId] = useState(VPN_FILTER_ALL)
   const [departmentId, setDepartmentId] = useState(VPN_FILTER_ALL)
   const [serverId, setServerId] = useState(VPN_FILTER_ALL)
   const [pageSize, setPageSize] = useState(20)
   const debounced = useDebouncedValue(search.trim())
-  const [page, setPage] = usePageResetOnFilterChange([debounced, companyId, departmentId, serverId, pageSize])
+  const [page, setPage] = usePageResetOnFilterChange([
+    debounced,
+    companyId,
+    departmentId,
+    serverId,
+    pageSize,
+  ])
   const { data, isLoading, isError, refetch } = useVpnAccessMatrix({
     page,
     page_size: pageSize,
@@ -42,8 +58,24 @@ export function VpnAccessPage() {
   })
 
   const servers = data?.servers
+  const idsOnPage = useMemo(() => (data?.items ?? []).map((r) => r.remote_user_id), [data?.items])
+  const allOnPageSelected = idsOnPage.length > 0 && idsOnPage.every((id) => selectedIds.has(id))
+  const someOnPageSelected = idsOnPage.some((id) => selectedIds.has(id))
   const columns = useMemo<DataTableColumn<VpnAccessRow>[]>(
     () => [
+      ...(canBulk
+        ? [
+            createSelectionColumn<VpnAccessRow>({
+              getRowId: (r) => r.remote_user_id,
+              selectedIds,
+              onToggleRow: toggleRow,
+              onToggleAllOnPage: () => toggleAllOnPage(idsOnPage),
+              allOnPageSelected,
+              someOnPageSelected,
+              getRowLabel: (r) => r.full_name,
+            }),
+          ]
+        : []),
       {
         key: 'code',
         header: 'Mã NV',
@@ -63,7 +95,11 @@ export function VpnAccessPage() {
             </span>
             <div className="min-w-0">
               <div className="truncate">{r.full_name}</div>
-              {!r.matched && <div className="truncate text-xs text-amber-600 dark:text-amber-400">Chưa khớp nhân sự ERP</div>}
+              {!r.matched && (
+                <div className="truncate text-xs text-amber-600 dark:text-amber-400">
+                  Chưa khớp nhân sự ERP
+                </div>
+              )}
             </div>
           </div>
         ),
@@ -87,12 +123,25 @@ export function VpnAccessPage() {
         ),
       })),
     ],
-    [servers],
+    [
+      servers,
+      canBulk,
+      selectedIds,
+      toggleRow,
+      toggleAllOnPage,
+      idsOnPage,
+      allOnPageSelected,
+      someOnPageSelected,
+    ],
   )
 
-  const filtered = Boolean(debounced) || companyId !== VPN_FILTER_ALL || departmentId !== VPN_FILTER_ALL || serverId !== VPN_FILTER_ALL
+  const filtered =
+    Boolean(debounced) ||
+    companyId !== VPN_FILTER_ALL ||
+    departmentId !== VPN_FILTER_ALL ||
+    serverId !== VPN_FILTER_ALL
   return (
-    <PageContainer fill>
+    <PageContainer fill className={cn(selectedIds.size > 0 && 'pb-20 lg:pb-20')}>
       <PageHeader title={title} description={description} />
       <DataTable
         fillHeight
@@ -103,7 +152,9 @@ export function VpnAccessPage() {
         isLoading={isLoading}
         isError={isError}
         onRefresh={() => refetch()}
-        emptyMessage={filtered ? 'Không có nhân sự nào khớp bộ lọc.' : 'Chưa có nhân sự nào đồng bộ từ webvpn.'}
+        emptyMessage={
+          filtered ? 'Không có nhân sự nào khớp bộ lọc.' : 'Chưa có nhân sự nào đồng bộ từ webvpn.'
+        }
         storageKey="accounting.vpn-access"
         onRowClick={(r) => navigate(appRoutes.accounting.vpnPerson(r.remote_user_id))}
         getRowHref={(r) => appRoutes.accounting.vpnPerson(r.remote_user_id)}
@@ -117,7 +168,10 @@ export function VpnAccessPage() {
         toolbar={
           <>
             <div className="relative w-72">
-              <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Search
+                className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
               <Input
                 className="pl-9"
                 placeholder="Tìm kiếm theo mã NV, họ tên..."
@@ -147,7 +201,10 @@ export function VpnAccessPage() {
               onChange={setServerId}
               allLabel="Tất cả Quyền VPN"
               searchPlaceholder="Tìm máy chủ…"
-              options={(servers ?? []).map((s) => ({ value: String(s.id), label: `Có quyền ${s.name}` }))}
+              options={(servers ?? []).map((s) => ({
+                value: String(s.id),
+                label: `Có quyền ${s.name}`,
+              }))}
             />
           </>
         }
@@ -160,7 +217,9 @@ export function VpnAccessPage() {
           unitLabel: 'nhân sự',
         }}
       />
+      {selectedIds.size > 0 && (
+        <VpnAccessBulkBar selectedIds={[...selectedIds]} servers={servers ?? []} onClear={clear} />
+      )}
     </PageContainer>
   )
 }
-

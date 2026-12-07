@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatDuration, getInitials } from './vpn-format'
+import { formatDuration, getInitials, getOpenSessionSeconds } from './vpn-format'
 
 describe('getInitials', () => {
   it('takes the first letter of the family name and of the given name', () => {
@@ -25,5 +25,22 @@ describe('formatDuration', () => {
     expect(formatDuration(null)).toBe('')
     expect(formatDuration(undefined)).toBe('')
     expect(formatDuration(-5)).toBe('')
+  })
+})
+
+describe('getOpenSessionSeconds', () => {
+  const now = Date.parse('2026-12-07T07:00:00Z')
+
+  it('counts seconds from a UTC start up to now', () => {
+    expect(getOpenSessionSeconds('2026-12-07T06:00:00Z', now)).toBe(3600)
+  })
+
+  it('returns null for an empty or broken start so the cell stays blank instead of a wrong "0 phút"', () => {
+    expect(getOpenSessionSeconds('', now)).toBeNull()
+    expect(getOpenSessionSeconds('not-a-date', now)).toBeNull()
+  })
+
+  it('never goes negative when the viewer clock is behind the server', () => {
+    expect(getOpenSessionSeconds('2026-12-07T07:05:00Z', now)).toBe(0)
   })
 })

@@ -7,7 +7,7 @@ webvpn (bên chính) cho tới khi làm chiều ERP đẩy sang (phase 03 / 05 c
 from datetime import date
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_perm_profile, require, require_any
@@ -16,7 +16,7 @@ from app.core.database import get_db
 from app.core.response import error, success
 from app.core.scoping import get_scoped
 
-from . import activity_service, overview_service, read_service
+from . import access_bulk_service, activity_service, overview_service, read_service
 from .outbound_push import is_two_way, push_pending
 from .sync_source import SOURCE_WEBVPN
 from .write_service import VpnWriteNotFound, set_access
@@ -120,6 +120,50 @@ def put_vpn_access(body: VpnAccessToggle, user=Depends(require("vpn_access", "wr
                    message=messages.get(push["status"], "Đã lưu"))
 
 
+class VpnAccessBulk(BaseModel):
+    remote_user_ids: list[int] = Field(min_length=1, max_length=200)
+    server_ids: list[int] = Field(min_length=1, max_length=50)
+    allowed: bool
+    allow_out_of_scope: bool = False
+
+    @field_validator("remote_user_ids", "server_ids")
+    @classmethod
+    def check_ids(cls, value: list[int]) -> list[int]:
+        if any(i <= 0 for i in value):
+            raise ValueError("Mã phải là số dương")
+        return list(dict.fromkeys(value))
+
+    @model_validator(mode="after")
+    def check_pairs(self):
+        if len(self.remote_user_ids) * len(self.server_ids) > access_bulk_service.MAX_PAIRS:
+            raise ValueError(f"Tối đa {access_bulk_service.MAX_PAIRS} ô một lượt (số người × số máy chủ)")
+        return self
+
+
+@router.put("/access/bulk")
+def put_vpn_access_bulk(body: VpnAccessBulk, user=Depends(require("vpn_access", "write")),
+                        db: Session = Depends(get_db)):
+    """Cấp / thu quyền kết nối HÀNG LOẠT: mọi cặp người × máy chủ đã chọn ở ma trận Quyền kết nối.
+
+    Quyền `vpn_access.write`; người ngoài phạm vi GHI bị bỏ qua (đếm `not_found`), không chặn cả lượt. `allow_out_of_scope`
+    cần thêm `vpn_access.approve` (thiếu → 403). Tối đa 200 người, 500 ô. Trả `{total, applied, rejected, failed, unchanged,
+    not_found, errors: [{remote_user_id, server_id, person, employee_code, server, status, code, message}]}`. Một chiều → 409 `vpn_one_way`.
+    """
+    if not is_two_way():
+        return error("Đang đồng bộ một chiều (webvpn → ERP): bật Đồng bộ hai chiều ở Cấu hình hệ thống để sửa quyền "
+                     "trên ERP", code="vpn_one_way", status_code=409)
+    profile = get_perm_profile(db, user)
+    if body.allow_out_of_scope and not read_service._can(profile, "vpn_access", "approve"):
+        return error("Cần quyền duyệt Quyền kết nối để cấp cho người ngoài phạm vi máy chủ", code="forbidden",
+                     status_code=403)
+    summary = access_bulk_service.bulk_set_access(
+        db, user, profile, remote_user_ids=body.remote_user_ids, server_ids=body.server_ids, allowed=body.allowed,
+        allow_out_of_scope=body.allow_out_of_scope)
+    verb = "cấp" if body.allowed else "thu"
+    return success(summary, message=f"Đã {verb} {summary['applied']} ô, webvpn từ chối {summary['rejected']}, "
+                                    f"chưa gửi được {summary['failed']}, không đổi {summary['unchanged']}")
+
+
 @router.get("/sync-mode")
 def get_vpn_sync_mode(user=Depends(_ANY_VPN_READ)):
     """Chế độ đồng bộ với webvpn: `enabled` (cầu dao nhận), `two_way` (ERP được sửa và gửi sang). Giao diện dùng để khóa /
@@ -173,5 +217,9 @@ def get_vpn_overview(user=Depends(_ANY_VPN_READ), db: Session = Depends(get_db))
 
     Cần quyền đọc ít nhất một khóa `vpn_*`. Mỗi khối gác bằng quyền đọc của chính khóa đó, thiếu quyền thì BỎ HẲN khóa
     (`servers` · `access` + `sync` · `devices` · `sessions`); số trong khối lọc theo phạm vi của khóa đó.
+
+    `mode`: `admin` như trên; `personal` khi mọi vai trò cho đọc `vpn_access` / `vpn_device` / `vpn_session` đều ở phạm
+    vi `own` và không có `vpn_server` — chỉ trả `me` (tài khoản webvpn của chính người xem, `null` khi chưa khớp). Cả hai
+    chế độ đều có `app` (`name`, `download_url` bộ cài app nhân viên; rỗng = chưa cấu hình).
     """
     return success(overview_service.get_overview(db, user, get_perm_profile(db, user)))

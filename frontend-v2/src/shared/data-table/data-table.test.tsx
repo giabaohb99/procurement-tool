@@ -523,3 +523,32 @@ describe('DataTable — sortKey và cột ID sắp xếp được', () => {
     expect(onSortChange).not.toHaveBeenCalled()
   })
 })
+
+describe('DataTable — bấm vào ô tick chọn', () => {
+  //  Lỗi thật 07/12/2026 (màn Quyền kết nối): bấm hụt ô vuông một chút, trúng phần đệm của ô "Chọn", là bảng mở
+  //  trang chi tiết thay vì chọn dòng.
+  it('bấm phần đệm của ô "Chọn" không gọi onRowClick; bấm ô khác vẫn gọi', async () => {
+    const user = userEvent.setup()
+    const onRowClick = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { container } = render(
+      <QueryClientProvider client={client}>
+        <DataTable
+          columns={[
+            { key: 'select', header: 'Chọn', cell: () => <span>ô</span> },
+            { key: 'name', header: 'Tên', cell: (r: Row) => r.name },
+          ]}
+          rows={ROWS}
+          getRowId={(r: Row) => r.id}
+          onRowClick={onRowClick}
+        />
+      </QueryClientProvider>,
+    )
+    const selectCell = container.querySelector('tbody [data-column-key="select"]')
+    expect(selectCell).not.toBeNull()
+    await user.click(selectCell as HTMLElement)
+    expect(onRowClick).not.toHaveBeenCalled()
+    await user.click(screen.getByText('Nguyễn Văn A'))
+    expect(onRowClick).toHaveBeenCalledTimes(1)
+  })
+})

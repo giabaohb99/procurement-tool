@@ -143,6 +143,10 @@ FIELDS = [
     {"key": "sync_webvpn_api_base", "group": "sync", "type": "str",
      "label": "Địa chỉ gốc API webvpn",
      "hint": "Ví dụ https://apivpn.degoholding.vn — không kèm đuôi đường dẫn. Dùng cho chiều ERP gửi sang."},
+    {"key": "webvpn_app_download_url", "group": "sync", "type": "str",
+     "label": "Link tải app nhân viên (VPN kế toán)",
+     "hint": "Hiện ở nút Tải xuống cho Windows trên trang Tổng quan Kế toán. Trống thì lấy địa chỉ gốc API webvpn ở "
+             "trên + /app-install/download (bộ cài mới nhất webvpn phát)."},
     {"key": "legacy_firebase_db_url", "group": "sync", "type": "str",
      "label": "Địa chỉ Firebase Realtime Database của app cũ",
      "hint": "Nơi đọc danh mục xe / tài xế của app cũ. Thiếu ô này hoặc thiếu khóa bên dưới thì "

@@ -91,7 +91,7 @@ def unblock_ip(db: Session, user, block_id: int) -> None:
 
 def _server_data(db: Session, fields: dict) -> dict:
     """Trường biểu mẫu ERP → dữ liệu lệnh webvpn (đổi id phạm vi, đổi mã trạng thái sang chữ của webvpn)."""
-    data = {k: v for k, v in fields.items() if k in ("name", "host", "port", "description")}
+    data = {k: v for k, v in fields.items() if k in ("name", "host", "port", "description", "netbird_peer_id")}
     if "company_ids" in fields:
         data["company_ids"] = _org_remote_ids(db, fields["company_ids"], vc.VpnOrgKind.COMPANY)
     if "department_ids" in fields:

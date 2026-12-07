@@ -1,22 +1,20 @@
 import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
+import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { VPN_ACTIVE_STATUS_CODE } from '@/shared/constants/statuses'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
-import { VpnServerDomainsDialog } from '../components/vpn-server-domains-dialog'
 import { VpnServerFormDialog } from '../components/vpn-server-form-dialog'
 import { VpnServerRowActions } from '../components/vpn-server-row-actions'
 import { getVpnSection } from '../config/vpn-sections'
 import { useVpnServers } from '../hooks/use-vpn'
 import { useVpnActionGate } from '../hooks/use-vpn-admin'
 import type { VpnServer } from '../types/vpn'
-
-/** Hộp đang mở: thêm mới (`server` null), sửa, hoặc tên miền của một máy. Mỗi lúc một hộp. */
-type OpenDialog = { kind: 'form'; serverId: number | null } | { kind: 'domains'; serverId: number } | null
 
 /** Địa chỉ hiển thị: tên miền chính nếu có (như webvpn), không thì host:cổng. */
 function addressOf(server: VpnServer): string {
@@ -29,15 +27,15 @@ function addressOf(server: VpnServer): string {
  * Máy chủ kế toán — bố cục theo trang quản trị webvpn (Tên · Địa chỉ · Trạng thái · Thiết bị), thêm phạm vi truy cập và
  * số người có quyền để khỏi phải sang ma trận đếm (duoc-CR-805). Danh mục nhỏ nên không phân trang.
  * Người có quyền thêm / sửa / xóa máy chủ — mỗi thao tác gửi đồng bộ sang webvpn, bản gương đổi theo sau vài giây.
+ * Bấm một dòng mở trang chi tiết (như webvpn): sửa thông tin, thiết bị, phạm vi, tên miền đều làm ở đó; hộp thoại chỉ
+ * còn dùng để THÊM máy chủ.
  */
 export function VpnServerListPage() {
   const { title, description } = getVpnSection('servers')
   const { data, isLoading, isError, refetch } = useVpnServers()
   const create = useVpnActionGate('vpn_server', 'create')
-  const [dialog, setDialog] = useState<OpenDialog>(null)
-  //  Hộp đọc máy chủ từ danh sách đang nạp (theo id), nên lượt nạp lại sau webhook cập nhật luôn nội dung hộp.
-  const dialogServer = dialog?.serverId ? data?.find((s) => s.id === dialog.serverId) : undefined
-  const close = () => setDialog(null)
+  const navigate = useNavigate()
+  const [creating, setCreating] = useState(false)
 
   const columns = useMemo<DataTableColumn<VpnServer>[]>(
     () => [
@@ -93,13 +91,7 @@ export function VpnServerListPage() {
         align: 'right',
         hideable: false,
         stickyRight: true,
-        cell: (s) => (
-          <VpnServerRowActions
-            server={s}
-            onEdit={(row) => setDialog({ kind: 'form', serverId: row.id })}
-            onDomains={(row) => setDialog({ kind: 'domains', serverId: row.id })}
-          />
-        ),
+        cell: (s) => <VpnServerRowActions server={s} />,
       },
     ],
     [],
@@ -113,7 +105,7 @@ export function VpnServerListPage() {
         actions={
           create.visible && (
             <span title={create.hint}>
-              <Button type="button" disabled={create.disabled} onClick={() => setDialog({ kind: 'form', serverId: null })}>
+              <Button type="button" disabled={create.disabled} onClick={() => setCreating(true)}>
                 <Plus aria-hidden />
                 Thêm máy chủ
               </Button>
@@ -132,11 +124,10 @@ export function VpnServerListPage() {
         onRefresh={() => refetch()}
         emptyMessage="Chưa có máy chủ nào."
         storageKey="accounting.vpn-servers"
+        onRowClick={(s) => navigate(appRoutes.accounting.vpnServer(s.id))}
+        getRowHref={(s) => appRoutes.accounting.vpnServer(s.id)}
       />
-      {dialog?.kind === 'form' && (dialog.serverId === null || dialogServer) && (
-        <VpnServerFormDialog server={dialogServer} onClose={close} />
-      )}
-      {dialog?.kind === 'domains' && dialogServer && <VpnServerDomainsDialog server={dialogServer} onClose={close} />}
+      {creating && <VpnServerFormDialog onClose={() => setCreating(false)} />}
     </PageContainer>
   )
 }

@@ -9,6 +9,7 @@ from datetime import datetime, time
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core import app_settings
 from app.core import vpn_codes as vc
 from app.core.scoping import apply_scope
 from app.core.vn_time import VN_OFFSET, vn_today
@@ -16,13 +17,18 @@ from app.modules.sync_log.constants import SyncDirection
 from app.modules.sync_log.model import SyncLog
 from app.modules.sync_log.registry import get_source
 
-from .model import VpnAccess, VpnAppSession, VpnDevice, VpnServer, VpnSession
+from . import read_service
+from .model import VpnAccess, VpnAppSession, VpnDevice, VpnRemoteUser, VpnServer, VpnSession
 from .outbound_push import is_two_way
 from .read_service import _can_read, _names, _people, utc_text
 from .sync_source import SOURCE_WEBVPN
 
-#  Khối "Đang kết nối" chỉ bày bấy nhiêu dòng; đủ hơn thì xem ở màn Phiên kết nối.
-ACTIVE_SESSION_LIMIT = 10
+#  Bảng "Giám sát truy cập" bày tối đa bấy nhiêu phiên đang mở; quá số này thì xem ở màn Phiên kết nối.
+ACTIVE_SESSION_LIMIT = 50
+#  Tên app nhân viên — trùng `VITE_APP_NAME` của webvpn (trang /download bên đó).
+APP_NAME = "Dego Ketoan"
+#  Khóa lọc theo nhân sự (`self` trong SCOPE_FIELDS) — phạm vi `own` trên các khóa này = chỉ của chính mình.
+PERSONAL_ENTITIES = ("vpn_access", "vpn_device", "vpn_session")
 PENDING_STATES = (int(vc.VpnSyncState.PENDING_PUSH), int(vc.VpnSyncState.PUSH_FAILED))
 
 
@@ -75,9 +81,48 @@ def _sessions_block(db: Session, user, profile: dict) -> dict:
     }
 
 
+def _app_block() -> dict:
+    """Cụm tải app nhân viên — bộ cài Windows do webvpn phát (`GET /app-install/download`, công khai)."""
+    url = (app_settings.get("webvpn_app_download_url") or "").strip()
+    base = (app_settings.get("sync_webvpn_api_base") or "").strip().rstrip("/")
+    if not url and base:
+        url = f"{base}/app-install/download"
+    return {"name": APP_NAME, "download_url": url}
+
+
+def is_personal_view(profile: dict) -> bool:
+    """Người xem chỉ được xem CỦA MÌNH: không có khóa quản trị `vpn_server`, và mọi vai trò cho đọc một khóa
+    `vpn_access` / `vpn_device` / `vpn_session` đều ở phạm vi `own` (lọc theo nhân sự của chính người đó)."""
+    if _can_read(profile, "vpn_server"):
+        return False
+    scopes = [perms[entity].get("scope") for grant in profile.get("grants") or []
+              for entity in PERSONAL_ENTITIES
+              if (perms := grant.get("perms") or {}).get(entity, {}).get("read")]
+    return bool(scopes) and all(s == "own" for s in scopes)
+
+
+def _me_block(db: Session, user, profile: dict) -> dict | None:
+    """Tài khoản webvpn của chính người xem (khớp theo nhân sự ERP), dạng trang chi tiết một người nhưng chỉ giữ máy
+    chủ ĐƯỢC PHÉP. Chưa khớp (chưa có tài khoản webvpn, hoặc tài khoản ERP không gắn nhân sự) → `None`."""
+    employee_id = getattr(user, "employee_id", 0) or 0
+    if not employee_id:
+        return None
+    person = (db.query(VpnRemoteUser).filter(VpnRemoteUser.employee_id == employee_id,
+                                             VpnRemoteUser.is_deleted.is_(False))
+              .order_by(VpnRemoteUser.id.desc()).first())
+    if person is None:
+        return None
+    detail = read_service.person_detail(db, user, profile, person)
+    detail["access"] = [a for a in detail["access"] if a["allowed"]]
+    return detail
+
+
 def get_overview(db: Session, user, profile: dict) -> dict:
-    """Các khối số liệu người xem có quyền: `servers`, `access` + `sync`, `devices`, `sessions`."""
-    out: dict = {}
+    """Trang Tổng quan. `mode` = `personal` (nhân viên chỉ có phạm vi của mình → khối `me` + cụm tải app) hoặc
+    `admin` (các khối số liệu người xem có quyền: `servers`, `access` + `sync`, `devices`, `sessions`, + cụm tải app)."""
+    if is_personal_view(profile):
+        return {"mode": "personal", "me": _me_block(db, user, profile), "app": _app_block()}
+    out: dict = {"mode": "admin", "app": _app_block()}
     if _can_read(profile, "vpn_server"):
         out["servers"] = _servers_block(db)
     if _can_read(profile, "vpn_access"):

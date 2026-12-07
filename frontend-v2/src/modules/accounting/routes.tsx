@@ -62,6 +62,11 @@ export const accountingModule: ErpModule = {
       path: appRoutes.accounting.vpnServers,
       lazy: async () => ({ Component: (await import('./pages/vpn-server-list-page')).VpnServerListPage }),
     },
+    //  Chi tiết máy chủ theo trang chi tiết webvpn (Thông tin · Phạm vi truy cập · Tên miền), anh Được 07/12/2026.
+    {
+      path: appRoutes.accounting.vpnServer(':serverId'),
+      lazy: async () => ({ Component: (await import('./pages/vpn-server-detail-page')).VpnServerDetailPage }),
+    },
     {
       path: appRoutes.accounting.vpnDevices,
       lazy: async () => ({ Component: (await import('./pages/vpn-device-list-page')).VpnDeviceListPage }),
