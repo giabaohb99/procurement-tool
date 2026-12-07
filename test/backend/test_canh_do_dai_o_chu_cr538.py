@@ -35,6 +35,7 @@ MODULES = ["survey", "survey_request", "purchase_request", "purchase_order", "pa
            "ai_skill",       # bao-CR-621 (17/10): Kho skill AI — 5 model, trần 50..500
            "usage_profile",  # duoc-CR-641 (khai ở bao-CR-647) — xem dòng dưới
            "product_price", "packaging_cost",   # duoc-CR-784: sổ giá / báo giá / ngưỡng + định mức bao bì
+           "vpn",            # duoc-CR-805: bản gương VPN webvpn — đường ghi duy nhất là gạt công tắc (chỉ id + cờ)
            "ai_plan"]        # kh-AI1-3: đề xuất kế hoạch AI — `reject_reason` 500, kế hoạch JSON chặn ở service.normalize
 #  ↑ usage_profile: duoc-CR-641 (khai ở bao-CR-647): hồ sơ cách làm việc — UiEvent.route_pattern, UsageDaily.first_route 120
 #  ↑ work_schedule: duoc-CR-589 (05/10) — Lịch làm việc, `name` 150 / `note` 500
@@ -179,6 +180,8 @@ TARGETS.update({
 
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
+    #  duoc-CR-805: gạt công tắc quyền kết nối — chỉ mang id người, id máy chủ, cờ bật / tắt; không có cột chữ.
+    "vpn.VpnAccessToggle",
     #  bao-CR-794 / duoc-CR-797 (sửa giá ĐMH sau duyệt), khai muộn 30/11 khi bài canh đỏ: dòng chỉ mang id + số (giá, SL, VAT);
     #  `PriceAdjustIn.reason` không vào cột chữ nào của ĐMH, chỉ ghép vào `tab_audit_log.message` (Text, không trần)
     "purchase_order.PriceAdjustIn", "purchase_order.PriceAdjustLineIn",

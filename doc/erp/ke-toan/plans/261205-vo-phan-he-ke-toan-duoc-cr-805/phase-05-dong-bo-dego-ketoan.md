@@ -4,7 +4,7 @@
 |---|---|
 | Bản | 2.0 |
 | Ngày | 07/12/2026 |
-| Trạng thái | Đang làm — cửa nhận webhook xong 07/12/2026 |
+| Trạng thái | Đang làm — cửa nhận webhook xong 07/12/2026; gạt công tắc trên ERP (ghi + chờ đẩy) xong 07/12/2026, chưa có lượt đẩy |
 | Phụ thuộc | P3 (P4 làm song song được) |
 | Kế hoạch | [plan.md](plan.md) |
 
@@ -23,7 +23,7 @@ Bản 2.0 theo Q6: **webvpn chính, ERP phụ**, hai chiều. Cột dấu vết 
 |---|---|---|
 | **Nhận (webvpn → ERP), đường chính** | **Webhook**: webvpn bắn lô sự kiện sang `POST /api/sync/webvpn/events`, ký HMAC. **XONG 07/12/2026** (anh Được: *"bên erp phải viết 1 cái webhook để nhận được cái đồng bộ á"*) | Hợp đồng cho bên gửi: [api.md §6](../../tai-lieu-ky-thuat/api.md). Áp theo bảng luật phase 02 §2: chống trùng `event_id`, dựng dòng tạm khi cha chưa về, hồi sinh dòng đã xóa, gộp dòng ERP chưa có `remote_id`, xung đột thì webvpn thắng kèm cờ, xóa cha thì tự xóa dây chuyền |
 | Đối chiếu trọn (lưới an toàn) | Việc nền Celery (vd mỗi đêm + bấm tay) gọi API đọc của webvpn, ký HMAC | Vá sự kiện bị mất khi một bên sập. Bảng có `updated_at` kéo theo con trỏ; bảng không có (quyền, liên kết, phiên đang mở) kéo TRỌN rồi so `remote_hash`. Lượt trọn không thấy dòng = webvpn đã xóa → xóa mềm. Dùng lại đúng `inbound_service.apply_event` của cửa nhận |
-| Đẩy sang (ERP → webvpn) | Việc nền quét dòng `sync_state = 2` + yêu cầu chờ trong sổ (ngắt phiên, nhân sự nghỉ), gọi API ghi của webvpn | Webvpn nhận thì trả id mới (dòng tạo từ ERP) → điền `remote_id`, `sync_state = 1`. Từ chối → `sync_state = 3`, câu lỗi nguyên văn vào sổ |
+| Đẩy sang (ERP → webvpn) | Việc nền quét dòng `sync_state = 2` (ô quyền do ERP tạo — `remote_id` NULL — mà đang TẮT thì bỏ qua, coi như đã khớp: bên kia vốn không có quyền đó) + yêu cầu chờ trong sổ (ngắt phiên, nhân sự nghỉ), gọi API ghi của webvpn | Webvpn nhận thì trả id mới (dòng tạo từ ERP) → điền `remote_id`, `sync_state = 1`. Từ chối → `sync_state = 3`, câu lỗi nguyên văn vào sổ |
 | Xung đột | Theo bảng §2 phase 02: cả hai cùng đổi → webvpn thắng | Ghi sổ dòng cảnh báo kèm bản ERP bị bỏ, để người dùng ERP biết |
 
 Sổ: nguồn mới `webvpn` ở `sync_log/registry.py` (công tắc bật / tắt, địa chỉ, khóa ký riêng). Việc nền khai

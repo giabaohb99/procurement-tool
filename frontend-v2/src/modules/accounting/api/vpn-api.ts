@@ -1,4 +1,4 @@
-import { apiGet } from '@/core/api'
+import { apiGet, apiPut } from '@/core/api'
 import type { VpnAccessMatrix, VpnDevice, VpnPage, VpnPersonDetail, VpnServer, VpnSession } from '../types/vpn'
 
 /** Đường ĐỌC bản gương VPN (duoc-CR-805). Sửa vẫn làm ở webvpn — chưa có đường ghi. */
@@ -35,4 +35,15 @@ export function fetchVpnSessions(params: {
 
 export function fetchVpnPerson(remoteUserId: number): Promise<VpnPersonDetail> {
   return apiGet<VpnPersonDetail>(`/api/vpn/people/${remoteUserId}`)
+}
+
+export interface VpnAccessToggleResult {
+  allowed: boolean
+  sync_state: number
+  granted_at: string
+}
+
+/** Bật / tắt quyền một máy chủ cho một người — ghi ERP, chờ gửi sang webvpn. */
+export function putVpnAccess(body: { remote_user_id: number; server_id: number; allowed: boolean }) {
+  return apiPut<VpnAccessToggleResult>('/api/vpn/access', body)
 }

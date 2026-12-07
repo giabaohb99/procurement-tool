@@ -114,6 +114,32 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-gat-cong-tac | Kế toán: gạt công tắc bật / tắt quyền kết nối máy chủ trên ERP
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** dữ liệu quyền kết nối đã nằm trong cơ sở dữ liệu ERP nhưng công tắc trên màn còn khóa. Được giao mở để bật /
+tắt quyền máy chủ của từng người ngay trên ERP.
+
+**Đã làm**
+- Thêm đường API ghi: gạt một ô là lưu ngay vào ERP, ghi nhật ký nghiệp vụ (bật / tắt quyền máy chủ nào cho ai) và đánh dấu
+  **chờ gửi sang webvpn**. Chỉ người có quyền sửa Quyền kết nối mới gạt được, và chỉ với nhân sự trong phạm vi của mình.
+- Công tắc ở ma trận Quyền kết nối và ở thẻ quyền của trang chi tiết nhân sự đều dùng chung một thành phần: gạt xong có
+  thông báo, ô vừa đổi có **chấm vàng** "đã đổi trên ERP, chờ gửi sang webvpn"; chặn bấm đúp liên tiếp.
+- Webvpn vẫn là bên chính: ứng dụng VPN của nhân viên đọc quyền bên webvpn nên gạt trên ERP chưa đổi quyền thật cho tới khi
+  có chiều ERP gửi sang. Webvpn gửi lại bản không đổi thì ERP giữ ô vừa gạt; webvpn cũng đổi thì bản webvpn thắng.
+
+**Kiểm:** 5 bài kiểm mới (bật tạo dòng chờ gửi và ghi nhật ký, gạt trùng không ghi thêm, ngoài phạm vi hay chỉ có quyền xem
+thì không gạt được, webvpn gửi bản không đổi thì giữ ô vừa gạt) cùng các bài canh mã hành động, độ dài chữ, phạm vi: 206 bài
+xanh. Gạt thử trên máy local: bật rồi tắt MISA 1444 cho một người, có thông báo, chấm vàng, hai dòng nhật ký; đã dọn dòng thử.
+
+**Còn lại:** chiều ERP gửi sang webvpn để quyền thật đổi theo.
+
+Mã nguồn: `backend/app/modules/vpn/write_service.py`, `backend/app/modules/vpn/controller.py` (`PUT /api/vpn/access`),
+`core/action_catalog.py`, `frontend-v2/src/modules/accounting/components/vpn-access-switch.tsx`,
+`test/backend/test_vpn_ghi_quyen_cr805.py`
+
 ## duoc-CR-805-chi-tiet-nhan-su | Kế toán: trang chi tiết một nhân sự VPN (đăng nhập, máy chủ đang kết nối, thiết bị, IP)
 - status: xong
 - date: 2026-12-07

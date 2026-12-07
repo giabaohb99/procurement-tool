@@ -197,7 +197,8 @@ def person_detail(db: Session, user, profile: dict, person: VpnRemoteUser) -> di
     grants = db.query(VpnAccess).filter(VpnAccess.remote_user_id == person.id, VpnAccess.is_deleted.is_(False)).all()
     by_server = {g.server_id: g for g in grants}
     access = [{"server_id": s.id, "server_name": s.name, "allowed": bool(by_server.get(s.id) and by_server[s.id].is_allowed),
-               "granted_at": utc_text(by_server[s.id].granted_at) if s.id in by_server else ""}
+               "granted_at": utc_text(by_server[s.id].granted_at) if s.id in by_server else "",
+               "sync_state": by_server[s.id].sync_state if s.id in by_server else int(vc.VpnSyncState.SYNCED)}
               for s in servers.values()]
     out = {"person": _people(db, [person.id]).get(person.id), "remote_role": person.remote_role,
            "remote_role_label": vc.VPN_REMOTE_ROLE_LABELS.get(vc.VpnRemoteRole(person.remote_role), "")

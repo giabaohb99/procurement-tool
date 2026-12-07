@@ -135,7 +135,7 @@ export interface VpnPersonDetail {
   person: VpnPerson
   remote_role: number
   remote_role_label: string
-  access: { server_id: number; server_name: string; allowed: boolean; granted_at: string }[]
+  access: { server_id: number; server_name: string; allowed: boolean; granted_at: string; sync_state: number }[]
   active_sessions: VpnPersonSession[] | null
   sessions: VpnPersonSession[] | null
   app_sessions: VpnPersonAppSession[] | null

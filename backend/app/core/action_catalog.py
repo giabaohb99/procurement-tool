@@ -335,6 +335,9 @@ _PERMISSION = (
     ActionCode("reset_password", "Đặt lại mật khẩu", ACTION_GROUP_PERMISSION),
     ActionCode("activate", "Mở khóa tài khoản", ACTION_GROUP_PERMISSION),
     ActionCode("deactivate", "Khóa tài khoản", ACTION_GROUP_PERMISSION),
+    #  duoc-CR-805: gạt công tắc ở ma trận Quyền kết nối (bản gương webvpn) — ghi ERP, chờ gửi sang webvpn.
+    ActionCode("vpn_access_grant", "Bật quyền kết nối máy chủ kế toán", ACTION_GROUP_PERMISSION),
+    ActionCode("vpn_access_revoke", "Tắt quyền kết nối máy chủ kế toán", ACTION_GROUP_PERMISSION),
 )
 
 #  =====================================================================

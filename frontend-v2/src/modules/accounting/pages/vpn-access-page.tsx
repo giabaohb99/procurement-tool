@@ -10,7 +10,7 @@ import { Input } from '@/shared/ui/input'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { SearchSelect } from '@/shared/ui/search-select'
-import { Switch } from '@/shared/ui/switch'
+import { VpnAccessSwitch } from '../components/vpn-access-switch'
 import { getVpnSection } from '../config/vpn-sections'
 import { useVpnAccessMatrix } from '../hooks/use-vpn'
 import type { VpnAccessRow, VpnFilterOption } from '../types/vpn'
@@ -52,8 +52,8 @@ const toOptions = (items: VpnFilterOption[] | undefined) =>
 
 /**
  * Phân quyền kết nối — ma trận nhân viên × máy chủ, bố cục y như trang quản trị webvpn (anh Được 07/12/2026: *"làm UI
- * lại"*): Mã NV · Họ tên · Công ty · Phòng ban, mỗi máy chủ một công tắc. Dữ liệu là bản gương đồng bộ từ webvpn nên công
- * tắc KHÓA (chỉ thể hiện trạng thái) cho tới khi ERP có chiều gửi sang (phase 03 / 05 của kế hoạch duoc-CR-805).
+ * lại"*): Mã NV · Họ tên · Công ty · Phòng ban, mỗi máy chủ một công tắc. Gạt = ghi ERP + chờ gửi sang webvpn (chấm
+ * vàng); quyền thật trên app VPN đổi khi có chiều ERP gửi sang (phase 05 của kế hoạch duoc-CR-805).
  */
 export function VpnAccessPage() {
   const { title, description } = getVpnSection('access')
@@ -109,10 +109,13 @@ export function VpnAccessPage() {
         width: 120,
         align: 'center',
         cell: (r) => (
-          <Switch
-            checked={Boolean(r.cells[String(s.id)]?.allowed)}
-            disabled
-            aria-label={`Quyền ${s.name} của ${r.full_name}`}
+          <VpnAccessSwitch
+            remoteUserId={r.remote_user_id}
+            serverId={s.id}
+            serverName={s.name}
+            personName={r.full_name}
+            allowed={Boolean(r.cells[String(s.id)]?.allowed)}
+            syncState={r.cells[String(s.id)]?.sync_state}
           />
         ),
       })),

@@ -1,8 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
-import { Switch } from '@/shared/ui/switch'
 import { cn } from '@/shared/utils/cn'
 import { formatDateTime } from '@/shared/utils/format-date'
 import type { VpnPersonDetail } from '../types/vpn'
+import { VpnAccessSwitch } from './vpn-access-switch'
 
 interface VpnPersonAccessCardProps {
   detail: VpnPersonDetail | undefined
@@ -11,7 +11,7 @@ interface VpnPersonAccessCardProps {
 
 /**
  * Thẻ "Quyền truy cập máy chủ" — như webvpn: mỗi máy chủ một dòng có công tắc; thêm chấm xanh + IP khi người đó ĐANG
- * kết nối máy chủ đó. Công tắc khóa (bản gương, chưa có chiều ERP gửi sang).
+ * kết nối máy chủ đó. Gạt công tắc = ghi ERP + chờ gửi sang webvpn (dùng chung `VpnAccessSwitch` với ma trận).
  */
 export function VpnPersonAccessCard({ detail, className }: VpnPersonAccessCardProps) {
   const active = detail?.active_sessions ?? []
@@ -42,7 +42,14 @@ export function VpnPersonAccessCard({ detail, className }: VpnPersonAccessCardPr
                   </div>
                 </div>
               </div>
-              <Switch checked={a.allowed} disabled aria-label={`Quyền ${a.server_name}`} />
+              <VpnAccessSwitch
+                remoteUserId={detail?.person.remote_user_id ?? 0}
+                serverId={a.server_id}
+                serverName={a.server_name}
+                personName={detail?.person.full_name ?? ''}
+                allowed={a.allowed}
+                syncState={a.sync_state}
+              />
             </div>
           )
         })}

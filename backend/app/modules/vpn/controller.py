@@ -5,6 +5,7 @@ của người dùng webvpn (xem `core/scoping.py`), máy chủ là danh mục `
 webvpn (bên chính) cho tới khi làm chiều ERP đẩy sang (phase 03 / 05 của kế hoạch).
 """
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_perm_profile, require
@@ -14,6 +15,7 @@ from app.core.response import error, success
 from app.core.scoping import get_scoped
 
 from . import read_service
+from .write_service import VpnWriteNotFound, set_access
 from .model import VpnRemoteUser
 
 router = APIRouter(prefix="/api/vpn", tags=["Kế toán - VPN"])
@@ -64,6 +66,30 @@ def get_vpn_person(remote_user_id: int, user=Depends(require("vpn_access", "read
     if person is None:
         return error("Không tìm thấy nhân sự hoặc ngoài phạm vi được xem", code="not_found", status_code=404)
     return success(read_service.person_detail(db, user, profile, person))
+
+
+class VpnAccessToggle(BaseModel):
+    remote_user_id: int = Field(gt=0)
+    server_id: int = Field(gt=0)
+    allowed: bool
+
+
+@router.put("/access")
+def put_vpn_access(body: VpnAccessToggle, user=Depends(require("vpn_access", "write")), db: Session = Depends(get_db)):
+    """Bật / tắt quyền nối một máy chủ kế toán cho một nhân sự (công tắc ở ma trận Quyền kết nối).
+
+    Quyền `vpn_access.write`, chỉ với người trong phạm vi GHI (`get_scoped` action write; ngoài phạm vi → 404). Ghi vào ERP
+    và đánh dấu CHỜ GỬI sang webvpn — quyền thật trên ứng dụng VPN chỉ đổi khi có chiều ERP gửi sang (phase 05).
+    Trả ô vừa ghi `{allowed, sync_state, granted_at}`.
+    """
+    try:
+        row = set_access(db, user, get_perm_profile(db, user), remote_user_id=body.remote_user_id,
+                         server_id=body.server_id, allowed=body.allowed)
+    except VpnWriteNotFound:
+        return error("Không tìm thấy nhân sự / máy chủ hoặc ngoài phạm vi được sửa", code="not_found", status_code=404)
+    return success({"allowed": row.is_allowed, "sync_state": row.sync_state,
+                    "granted_at": read_service.utc_text(row.granted_at)},
+                   message="Đã lưu, chờ gửi sang webvpn")
 
 
 @router.get("/devices")

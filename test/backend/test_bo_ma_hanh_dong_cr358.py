@@ -68,6 +68,8 @@ DYNAMIC_ACTION_SITES: dict[str, tuple[str, ...]] = {
     #  `f"tool:{name}"` của công cụ trợ lý (HỌ mã) + thao tác chủ khóa kết nối AI (ai-CR-221).
     "modules/agent_hub/erp.py::audit": ("tool:list_purchase_orders", "key_reveal", "key_enable", "key_disable"),
     "modules/category_assignee/service.py::bulk_upsert": ("create", "update"),
+    #  duoc-CR-805: gạt công tắc quyền kết nối máy chủ kế toán — bật hay tắt theo giá trị gạt.
+    "modules/vpn/write_service.py::set_access": ("vpn_access_grant", "vpn_access_revoke"),
     #  duoc-CR-761: xếp ca theo ngày — đặt / áp hàng loạt / chép tuần ghi `update`, gỡ ca về mẫu tuần ghi `delete`.
     "modules/work_schedule/shift_controller.py::_finish": ("update", "delete"),
     #  bao-CR-621: nhập gói skill — tạo mới hay thay gói cho skill trùng tên.

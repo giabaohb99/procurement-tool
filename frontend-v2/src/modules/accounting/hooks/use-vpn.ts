@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/shared/constants/query-keys'
 import {
@@ -7,6 +7,7 @@ import {
   fetchVpnPerson,
   fetchVpnServers,
   fetchVpnSessions,
+  putVpnAccess,
   type VpnAccessMatrixParams,
 } from '../api/vpn-api'
 
@@ -45,5 +46,14 @@ export function useVpnPerson(remoteUserId: number) {
     queryKey: queryKeys.accounting.vpnPerson(remoteUserId),
     queryFn: () => fetchVpnPerson(remoteUserId),
     enabled: remoteUserId > 0,
+  })
+}
+
+/** Gạt công tắc quyền kết nối. Xong thì nạp lại mọi khóa VPN (ma trận, chi tiết người, số đếm máy chủ). */
+export function useSetVpnAccess() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: putVpnAccess,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.accounting.all }),
   })
 }
