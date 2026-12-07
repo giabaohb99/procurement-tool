@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { VpnPersonAppSession, VpnPersonSession } from '../types/vpn'
-import { buildVpnActivity } from './vpn-activity'
+import type { VpnActivityEvent, VpnPersonAppSession, VpnPersonSession } from '../types/vpn'
+import { buildVpnActivity, toVpnActivityItems } from './vpn-activity'
 
 const session = (over: Partial<VpnPersonSession>): VpnPersonSession => ({
   id: 1,
@@ -63,5 +63,48 @@ describe('buildVpnActivity', () => {
     expect(buildVpnActivity(null, undefined)).toEqual([])
     const items = buildVpnActivity([session({ id: 2, connected_at: '' }), session({ id: 3 })], [])
     expect(items.map((i) => i.key)).toEqual(['s-3', 's-2'])
+  })
+})
+
+describe('toVpnActivityItems', () => {
+  const event = (over: Partial<VpnActivityEvent>): VpnActivityEvent => ({
+    key: 'connect-1',
+    kind: 'connect',
+    at: '2026-12-05T01:00:00Z',
+    status: 2,
+    logout_reason: 0,
+    logout_reason_label: '',
+    server_name: 'MISA 1433',
+    duration_seconds: 3300,
+    client_ip: '1.1.1.1',
+    device_name: '',
+    person: null,
+    ...over,
+  })
+
+  it('keeps the server order instead of re-sorting (the server already paginated the merged list)', () => {
+    const items = toVpnActivityItems([
+      event({ key: 'old', at: '2026-12-01T00:00:00Z' }),
+      event({ key: 'new', at: '2026-12-09T00:00:00Z' }),
+    ])
+    expect(items.map((i) => i.key)).toEqual(['old', 'new'])
+  })
+
+  it('uses the same verbs and colours as the per-person timeline', () => {
+    const [ended, killed, login, lost] = toVpnActivityItems([
+      event({}),
+      event({ key: 'k', status: 3 }),
+      event({ key: 'l', kind: 'login', server_name: '', duration_seconds: null }),
+      event({ key: 'o', kind: 'logout', logout_reason: 3 }),
+    ])
+    expect([ended.verb, ended.tone, ended.target]).toEqual(['Đã ngắt kết nối', 'done', 'MISA 1433'])
+    expect([killed.verb, killed.tone]).toEqual(['Bị buộc ngắt', 'alert'])
+    expect([login.verb, login.target, login.durationSeconds]).toEqual(['Đăng nhập ứng dụng', '', null])
+    expect([lost.verb, lost.tone, lost.target]).toEqual(['Đăng xuất do mất kết nối', 'alert', ''])
+  })
+
+  it('returns an empty list for missing data', () => {
+    expect(toVpnActivityItems(undefined)).toEqual([])
+    expect(toVpnActivityItems(null)).toEqual([])
   })
 })

@@ -114,6 +114,40 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-hai-chieu | Kế toán: đồng bộ hai chiều quyền kết nối giữa ERP và webvpn, chọn được một chiều hoặc hai chiều
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** công tắc quyền kết nối trên ERP đã gạt được nhưng quyền thật bên webvpn chưa đổi theo. Được giao làm đồng
+bộ hai chiều thật giữa ERP và webvpn, có chế độ chọn một chiều hoặc hai chiều.
+
+**Đã làm**
+- Bên ERP: gạt công tắc xong thì ERP gửi lệnh bật / tắt quyền sang webvpn ngay ở nền, mỗi phút có một vòng gửi lại các ô
+  còn treo khi webvpn sập hay mạng chập chờn. Mỗi lệnh mang mã cố định theo phiên bản của ô nên gửi lại không chạy hai lần;
+  người dùng gạt tiếp lúc lệnh đang bay thì ô vẫn chờ gửi bản mới chứ không bị đánh dấu khớp oan. Webvpn từ chối hẳn thì
+  thôi thử lại; lỗi mạng thì vòng sau thử lại. Mỗi lệnh ghi một dòng sổ đồng bộ.
+- Thêm ô **Đồng bộ hai chiều với webvpn** ở Cấu hình hệ thống: tắt là một chiều (chỉ nhận từ webvpn, công tắc trên ERP
+  khóa, gọi API ghi trả lỗi rõ lý do), bật là hai chiều.
+- Bên webvpn (repo dego-ketoan, chưa commit): mọi thay đổi máy chủ, quyền, thiết bị, phiên được ghi vào hàng đợi trong
+  cùng giao dịch rồi một luồng nền gửi sang cửa nhận của ERP; thêm cửa nhận lệnh từ ERP và cấu hình chế độ tắt / một
+  chiều / hai chiều.
+- Màn Phiên kết nối đổi thành dòng thời gian Hoạt động của mọi người như trang webvpn: tên người, kết nối hay ngắt máy chủ
+  nào kèm thời gian truy cập, đăng nhập / đăng xuất ứng dụng, giờ và IP; lọc theo nhân sự, máy chủ, từ ngày, đến ngày
+  (tính theo ngày Việt Nam). Ô lọc chỉ liệt kê người và máy chủ trong phạm vi được xem.
+
+**Kiểm:** 6 bài kiểm gửi lệnh (áp xong, bị từ chối, lỗi mạng rồi thử lại, gạt chen giữa, ô ERP tạo đang tắt, chế độ một
+chiều) và 6 bài kiểm màn Hoạt động (gộp đúng thứ tự, phạm vi công ty không lộ cả ở ô lọc, lọc máy chủ, ngày giờ Việt Nam,
+phân trang không lặp dòng, lọc theo người); ruff, kiểm kiểu, lint sạch; 17 bài kiểm giao diện phân hệ Kế toán xanh. Thử
+thật trên máy local với cả hai hệ chạy: gạt tắt trên ERP thì quyền bên webvpn tắt theo; bật, cấp mới và thu hồi quyền bằng
+API của webvpn thì ERP đổi theo sau vài giây và màn chi tiết nhân sự hiện đúng.
+
+**Còn lại:** đối chiếu trọn định kỳ giữa hai bên; commit phần webvpn; màn đang mở chưa tự làm mới khi webvpn đổi.
+
+Mã nguồn: `backend/app/modules/vpn/outbound_push.py`, `tasks.py`, `activity_service.py`, `controller.py`,
+`frontend-v2/src/modules/accounting/pages/vpn-activity-page.tsx`, `test/backend/test_vpn_gui_lenh_cr805.py`,
+`test/backend/test_vpn_hoat_dong_cr805.py`
+
 ## duoc-CR-805-gat-cong-tac | Kế toán: gạt công tắc bật / tắt quyền kết nối máy chủ trên ERP
 - status: xong
 - date: 2026-12-07

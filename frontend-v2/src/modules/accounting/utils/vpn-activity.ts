@@ -3,7 +3,7 @@ import {
   VPN_LOGOUT_REASON_CODE,
   VPN_SESSION_STATUS_CODE,
 } from '@/shared/constants/statuses'
-import type { VpnPersonAppSession, VpnPersonSession } from '../types/vpn'
+import type { VpnActivityEvent, VpnPerson, VpnPersonAppSession, VpnPersonSession } from '../types/vpn'
 
 /** Sắc thái chấm màu của một dòng hoạt động — y như webvpn: xanh = đang / vào, đỏ = bị ngắt / mất kết nối, xám = đã kết thúc. */
 export type VpnActivityTone = 'live' | 'alert' | 'done'
@@ -22,17 +22,27 @@ export interface VpnActivityItem {
   at: string
   ip: string
   device: string
+  /** Người làm — chỉ màn Hoạt động chung (nhiều người) mới có; trang chi tiết một người để trống. */
+  person?: VpnPerson | null
+}
+
+function connectTone(status: number): VpnActivityTone {
+  return status === VPN_SESSION_STATUS_CODE.ACTIVE ? 'live' : status === VPN_SESSION_STATUS_CODE.KILLED ? 'alert' : 'done'
+}
+
+const CONNECT_VERB: Record<VpnActivityTone, string> = {
+  live: 'Đang kết nối',
+  alert: 'Bị buộc ngắt',
+  done: 'Đã ngắt kết nối',
 }
 
 function connectItem(s: VpnPersonSession): VpnActivityItem {
-  const tone: VpnActivityTone =
-    s.status === VPN_SESSION_STATUS_CODE.ACTIVE ? 'live' : s.status === VPN_SESSION_STATUS_CODE.KILLED ? 'alert' : 'done'
-  const verb = tone === 'live' ? 'Đang kết nối' : tone === 'alert' ? 'Bị buộc ngắt' : 'Đã ngắt kết nối'
+  const tone = connectTone(s.status)
   return {
     key: `s-${s.id}`,
     kind: 'connect',
     tone,
-    verb,
+    verb: CONNECT_VERB[tone],
     target: s.server_name,
     durationSeconds: s.duration_seconds,
     at: s.connected_at,
@@ -41,7 +51,7 @@ function connectItem(s: VpnPersonSession): VpnActivityItem {
   }
 }
 
-function logoutVerb(a: VpnPersonAppSession): { verb: string; tone: VpnActivityTone } {
+function logoutVerb(a: Pick<VpnPersonAppSession, 'logout_reason' | 'status'>): { verb: string; tone: VpnActivityTone } {
   if (a.logout_reason === VPN_LOGOUT_REASON_CODE.LOST_CONNECTION || a.status === VPN_APP_SESSION_STATUS_CODE.LOST) {
     return { verb: 'Đăng xuất do mất kết nối', tone: 'alert' }
   }
@@ -85,4 +95,22 @@ export function buildVpnActivity(
   }
   const time = (s: string) => (s ? Date.parse(s) || 0 : 0)
   return items.sort((x, y) => time(y.at) - time(x.at))
+}
+
+/**
+ * Dòng của màn Hoạt động chung — máy chủ đã gộp và xếp sẵn (`GET /api/vpn/activity`), ở đây chỉ dịch sang cùng
+ * khuôn hiển thị với trang chi tiết một người (cùng động từ, cùng màu chấm). GIỮ thứ tự máy chủ trả, không xếp lại.
+ */
+export function toVpnActivityItems(events: VpnActivityEvent[] | null | undefined): VpnActivityItem[] {
+  return (events ?? []).map((e) => {
+    const common = { key: e.key, at: e.at, ip: e.client_ip, device: e.device_name, person: e.person }
+    if (e.kind === 'connect') {
+      const tone = connectTone(e.status)
+      return { ...common, kind: 'connect', tone, verb: CONNECT_VERB[tone], target: e.server_name, durationSeconds: e.duration_seconds }
+    }
+    if (e.kind === 'login') {
+      return { ...common, kind: 'login', tone: 'live', verb: 'Đăng nhập ứng dụng', target: '', durationSeconds: null }
+    }
+    return { ...common, kind: 'logout', ...logoutVerb(e), target: '', durationSeconds: null }
+  })
 }

@@ -74,19 +74,6 @@ export interface VpnDevice {
   person: VpnPerson | null
 }
 
-export interface VpnSession {
-  id: number
-  status: number
-  status_label: string
-  server_name: string
-  connected_at: string
-  disconnected_at: string
-  duration_seconds: number | null
-  client_ip: string
-  device_name: string
-  person: VpnPerson | null
-}
-
 /** Chi tiết một nhân sự webvpn (`GET /api/vpn/people/{id}`). Phần `null` = người xem không có quyền đọc khóa đó. */
 export interface VpnPersonSession {
   id: number
@@ -141,6 +128,33 @@ export interface VpnPersonDetail {
   app_sessions: VpnPersonAppSession[] | null
   devices: VpnPersonDevice[] | null
   ips: VpnPersonIp[] | null
+}
+
+/** Một dòng màn Hoạt động (`GET /api/vpn/activity`) — đã gộp sẵn ở máy chủ, mới nhất trước. */
+export interface VpnActivityEvent {
+  key: string
+  /** `connect` = phiên kết nối máy chủ · `login` / `logout` = mở / thoát app máy bàn. */
+  kind: 'connect' | 'login' | 'logout'
+  at: string
+  /** Mã trạng thái của phiên tương ứng: `vpn_session_status` (connect) hoặc `vpn_app_session_status` (login / logout). */
+  status: number
+  /** Bộ mã `vpn_logout_reason`; 0 khi không phải dòng đăng xuất. */
+  logout_reason: number
+  logout_reason_label: string
+  server_name: string
+  duration_seconds: number | null
+  client_ip: string
+  device_name: string
+  person: VpnPerson | null
+}
+
+export interface VpnActivityPage {
+  items: VpnActivityEvent[]
+  total: number
+  page: number
+  page_size: number
+  /** Lựa chọn ô lọc — chỉ người / máy chủ có hoạt động trong phạm vi được xem. */
+  filters: { people: VpnFilterOption[]; servers: VpnFilterOption[] }
 }
 
 export interface VpnPage<T> {

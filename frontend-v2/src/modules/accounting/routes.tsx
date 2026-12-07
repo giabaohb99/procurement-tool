@@ -68,7 +68,8 @@ export const accountingModule: ErpModule = {
     },
     {
       path: appRoutes.accounting.vpnSessions,
-      lazy: async () => ({ Component: (await import('./pages/vpn-session-list-page')).VpnSessionListPage }),
+      //  Phiên kết nối = dòng thời gian Hoạt động khuôn webvpn (anh Được 07/12/2026: một màn thôi, thay bảng phiên cũ).
+      lazy: async () => ({ Component: (await import('./pages/vpn-activity-page')).VpnActivityPage }),
     },
   ],
 }

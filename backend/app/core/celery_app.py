@@ -71,6 +71,7 @@ celery_app.conf.update(
         "app.modules.sync_log.tasks",       # Chuông 08:00 cho dòng sổ đồng bộ lỗi quá 24h (bao-CR-449)
         "app.modules.customs.tasks",        # Dọn nhật ký từng dòng lô hải quan 02:45 (bao-CR-698)
         "app.modules.job_run.tasks",        # Dọn sổ việc chạy ngầm 04:55 (bao-CR-703)
+        "app.modules.vpn.tasks",            # Gửi lại ô quyền kết nối còn chờ sang webvpn mỗi phút (duoc-CR-805)
         # "app.tasks.alerts",           # Phase 2 — cảnh báo theo lịch
         # "app.tasks.report_tasks",     # Phase 3 — refresh báo cáo
     ],
@@ -104,6 +105,12 @@ celery_app.conf.update(
     # Lịch beat — giờ Hà Nội (enable_utc=False). Sao lưu CSDL: xem _backup_schedule.
     beat_schedule={
         **_backup_schedule,
+        #  duoc-CR-805: vá chỗ hở của chiều ERP -> webvpn (đường chính là gửi ngay khi gạt công tắc).
+        "vpn-push-pending": {
+            "task": "vpn.push_pending",
+            "schedule": crontab(minute="*"),
+            "options": {"expires": 50},
+        },
         "cleanup-notifications": {
             "task": "notification.cleanup",
             "schedule": crontab(hour=2, minute=30),  # 02:30 VN, mỗi ngày

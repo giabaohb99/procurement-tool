@@ -322,6 +322,8 @@ class Settings(BaseSettings):
     SYNC_WEBVPN_SECRET: str = ""
     # Gốc API webvpn cho chiều ERP -> webvpn (P5), vd https://apivpn.degoholding.vn (không có dấu / cuối).
     SYNC_WEBVPN_API_BASE: str = ""
+    # Hai chiều: ERP được sửa quyền kết nối rồi gửi lệnh sang webvpn. Tắt = một chiều (chỉ nhận từ webvpn).
+    SYNC_WEBVPN_TWO_WAY: bool = False
     # Gốc API của app cũ, vd https://api.degoholding.vn (không có dấu / cuối).
     SYNC_LEGACY_API_BASE: str = ""
     # Công ty mặc định cho bản ghi nhập từ app cũ khi không suy ra được.
