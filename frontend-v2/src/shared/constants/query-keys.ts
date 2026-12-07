@@ -578,6 +578,15 @@ export const queryKeys = {
     itemGroups: () => ['inventory', 'item-groups'] as const,
     products: (search: string) => ['inventory', 'products', search] as const,
   },
+  /** Kế toán › Phân quyền kết nối — bản gương VPN của webvpn (duoc-CR-805). */
+  accounting: {
+    all: ['accounting'] as const,
+    vpnServers: () => ['accounting', 'vpn', 'servers'] as const,
+    vpnAccessMatrix: (params?: Record<string, unknown>) =>
+      ['accounting', 'vpn', 'access-matrix', params ?? {}] as const,
+    vpnDevices: (params?: Record<string, unknown>) => ['accounting', 'vpn', 'devices', params ?? {}] as const,
+    vpnSessions: (params?: Record<string, unknown>) => ['accounting', 'vpn', 'sessions', params ?? {}] as const,
+  },
   finance: {
     all: ['finance'] as const,
     payables: (params?: Record<string, unknown>) => ['finance', 'payables', params ?? {}] as const,

@@ -114,6 +114,34 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-man-chi-xem | Kế toán: bốn màn xem dữ liệu quyền kết nối, máy chủ, thiết bị, phiên
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** dữ liệu webvpn đã nạp vào ERP nhưng bốn màn Kế toán còn là trang đang dựng nên chưa xem được. Được giao
+làm màn xem, giao diện làm lại theo đúng trang quản trị VPN cũ cho người dùng quen tay, bỏ băng thông báo trên đầu màn.
+
+**Đã làm**
+- Thêm bốn đường API chỉ đọc cho máy chủ, ma trận quyền kết nối, thiết bị và phiên kết nối. Quyền, thiết bị, phiên lọc theo
+  pháp nhân và phòng ban của nhân sự ERP, nên trưởng phòng chỉ thấy người phòng mình.
+- Màn **Quyền kết nối** dựng theo bố cục webvpn: cột mã nhân viên, họ tên kèm vòng chữ cái đầu, công ty, phòng ban, mỗi
+  máy chủ một công tắc; lọc theo tên, công ty, phòng ban và "có quyền máy chủ nào". Công tắc đang khóa, chỉ thể hiện trạng
+  thái, vì ERP chưa có chiều gửi thay đổi sang webvpn. Người webvpn chưa khớp nhân sự ERP được ghi rõ.
+- Màn **Máy chủ kế toán** theo bố cục webvpn (tên, địa chỉ tên miền, trạng thái, thiết bị), thêm phạm vi truy cập và số
+  người có quyền. Thêm màn **Thiết bị** và **Phiên kết nối** (lọc theo trạng thái phiên).
+
+**Kiểm:** 3 bài kiểm mới cho đường đọc (trưởng phòng chỉ thấy phòng mình, người chưa khớp chỉ người xem toàn hệ thấy, số
+đếm máy chủ đúng); kiểm kiểu, lint, bài kiểm phân hệ sạch. Mở thử trên máy local (`npm run dev`, cổng 5174) bằng tài khoản
+quản trị: 46 nhân sự × 3 máy chủ MISA, 32 / 2 / 33 người có quyền, khớp dữ liệu webvpn.
+
+**Kết quả:** đã đẩy lên nhánh erp-v2, chạy trên máy local.
+
+**Còn lại:** bật công tắc cấp / thu hồi khi làm chiều ERP gửi sang webvpn.
+
+Mã nguồn: `backend/app/modules/vpn/read_service.py`, `backend/app/modules/vpn/controller.py`,
+`frontend-v2/src/modules/accounting/pages/`, `test/backend/test_vpn_doc_ban_guong_cr805.py`
+
 ## duoc-CR-805-nap-du-lieu | Kế toán: kéo dữ liệu quản lý máy chủ đang có của webvpn về ERP
 - status: xong
 - date: 2026-12-07

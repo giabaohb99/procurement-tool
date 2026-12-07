@@ -36,7 +36,7 @@ với ERP.
 | [P1](phase-01-vo-phan-he-ke-toan.md) | Thẻ Kế toán + cụm menu Phân quyền kết nối + 4 khóa quyền, các màn để trống | **Xong** 05/12/2026 |
 | [P2](phase-02-csdl-vpn.md) | 11 bảng gương VPN có dấu vết đồng bộ + 9 bộ mã + phạm vi dữ liệu | **Xong** 07/12/2026 |
 | [P3](phase-03-api-vpn.md) | API đọc bản gương + ghi ý muốn sửa (đánh dấu chờ đẩy); khớp nhân sự ERP | Chưa làm |
-| [P4](phase-04-giao-dien-vpn.md) | Màn ma trận quyền, máy chủ, thiết bị, phiên, Tổng quan | Chưa làm |
+| [P4](phase-04-giao-dien-vpn.md) | Màn ma trận quyền, máy chủ, thiết bị, phiên, Tổng quan | Bản chỉ xem xong 07/12 (bố cục như webvpn); công tắc bật / tắt chờ chiều gửi sang |
 | [P5](phase-05-dong-bo-dego-ketoan.md) | Đồng bộ hai chiều: **cửa nhận webhook** (xong 07/12), đối chiếu trọn, đẩy sang, nạp dữ liệu đầu | Đang làm |
 
 Thứ tự bắt buộc: P1 → P2 → P3 → P4 → P5. Không có phase nào chạy song song (cùng đụng các sổ đăng ký quyền).

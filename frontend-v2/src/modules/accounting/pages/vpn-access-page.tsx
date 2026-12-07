@@ -1,0 +1,192 @@
+import { Search } from 'lucide-react'
+import { useMemo, useState } from 'react'
+
+import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
+import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
+import { Input } from '@/shared/ui/input'
+import { PageContainer } from '@/shared/ui/page-container'
+import { PageHeader } from '@/shared/ui/page-header'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { Switch } from '@/shared/ui/switch'
+import { getVpnSection } from '../config/vpn-sections'
+import { useVpnAccessMatrix } from '../hooks/use-vpn'
+import type { VpnAccessRow, VpnFilterOption } from '../types/vpn'
+
+/** Giá trị "không lọc" của ô chọn — Select của shadcn không nhận chuỗi rỗng; `0` không phải id nào. */
+const ALL = '0'
+
+/** Chữ cái đầu của họ và tên cho vòng tròn đại diện (y như webvpn). */
+function initials(fullName: string): string {
+  const parts = fullName.split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '?'
+  if (parts.length === 1) return parts[0][0].toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+}
+
+interface FilterSelectProps {
+  value: string
+  onChange: (value: string) => void
+  allLabel: string
+  options: { value: string; label: string }[]
+  className?: string
+}
+
+function FilterSelect({ value, onChange, allLabel, options, className }: FilterSelectProps) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className={className}>
+        <SelectValue placeholder={allLabel} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL}>{allLabel}</SelectItem>
+        {options.map((o) => (
+          <SelectItem key={o.value} value={o.value}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+const toOptions = (items: VpnFilterOption[] | undefined) =>
+  (items ?? []).map((o) => ({ value: String(o.id), label: o.name }))
+
+/**
+ * Phân quyền kết nối — ma trận nhân viên × máy chủ, bố cục y như trang quản trị webvpn (anh Được 07/12/2026: *"làm UI
+ * lại"*): Mã NV · Họ tên · Công ty · Phòng ban, mỗi máy chủ một công tắc. Dữ liệu là bản gương đồng bộ từ webvpn nên công
+ * tắc KHÓA (chỉ thể hiện trạng thái) cho tới khi ERP có chiều gửi sang (phase 03 / 05 của kế hoạch duoc-CR-805).
+ */
+export function VpnAccessPage() {
+  const { title, description } = getVpnSection('access')
+  const [search, setSearch] = useState('')
+  const [companyId, setCompanyId] = useState(ALL)
+  const [departmentId, setDepartmentId] = useState(ALL)
+  const [serverId, setServerId] = useState(ALL)
+  const [pageSize, setPageSize] = useState(20)
+  const debounced = useDebouncedValue(search.trim())
+  const [page, setPage] = usePageResetOnFilterChange([debounced, companyId, departmentId, serverId, pageSize])
+  const { data, isLoading, isError, refetch } = useVpnAccessMatrix({
+    page,
+    page_size: pageSize,
+    search: debounced || undefined,
+    company_id: Number(companyId) || undefined,
+    department_id: Number(departmentId) || undefined,
+    server_id: Number(serverId) || undefined,
+  })
+
+  const servers = data?.servers
+  const columns = useMemo<DataTableColumn<VpnAccessRow>[]>(
+    () => [
+      {
+        key: 'code',
+        header: 'Mã NV',
+        width: 110,
+        hideable: false,
+        cell: (r) => <span className="font-medium">{r.employee_code}</span>,
+      },
+      {
+        key: 'name',
+        header: 'Họ tên',
+        width: 240,
+        hideable: false,
+        cell: (r) => (
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+              {initials(r.full_name)}
+            </span>
+            <div className="min-w-0">
+              <div className="truncate">{r.full_name}</div>
+              {!r.matched && <div className="truncate text-xs text-amber-600 dark:text-amber-400">Chưa khớp nhân sự ERP</div>}
+            </div>
+          </div>
+        ),
+      },
+      { key: 'company', header: 'Công ty', width: 260, wrap: true, cell: (r) => r.company_name },
+      { key: 'department', header: 'Phòng ban', width: 180, cell: (r) => r.department_name },
+      ...(servers ?? []).map<DataTableColumn<VpnAccessRow>>((s) => ({
+        key: `server_${s.id}`,
+        header: s.name,
+        width: 120,
+        align: 'center',
+        cell: (r) => (
+          <Switch
+            checked={Boolean(r.cells[String(s.id)]?.allowed)}
+            disabled
+            aria-label={`Quyền ${s.name} của ${r.full_name}`}
+          />
+        ),
+      })),
+    ],
+    [servers],
+  )
+
+  const filtered = Boolean(debounced) || companyId !== ALL || departmentId !== ALL || serverId !== ALL
+  return (
+    <PageContainer fill>
+      <PageHeader title={title} description={description} />
+      <DataTable
+        fillHeight
+        idColumn={false}
+        columns={columns}
+        rows={data?.items}
+        getRowId={(r) => r.remote_user_id}
+        isLoading={isLoading}
+        isError={isError}
+        onRefresh={() => refetch()}
+        emptyMessage={filtered ? 'Không có nhân sự nào khớp bộ lọc.' : 'Chưa có nhân sự nào đồng bộ từ webvpn.'}
+        storageKey="accounting.vpn-access"
+        filtersActive={filtered}
+        onResetFilters={() => {
+          setSearch('')
+          setCompanyId(ALL)
+          setDepartmentId(ALL)
+          setServerId(ALL)
+        }}
+        toolbar={
+          <>
+            <div className="relative w-72">
+              <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input
+                className="pl-9"
+                placeholder="Tìm kiếm theo mã NV, họ tên..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <FilterSelect
+              className="w-56"
+              value={companyId}
+              onChange={setCompanyId}
+              allLabel="Tất cả Công ty"
+              options={toOptions(data?.filters?.companies)}
+            />
+            <FilterSelect
+              className="w-48"
+              value={departmentId}
+              onChange={setDepartmentId}
+              allLabel="Tất cả Phòng ban"
+              options={toOptions(data?.filters?.departments)}
+            />
+            <FilterSelect
+              className="w-48"
+              value={serverId}
+              onChange={setServerId}
+              allLabel="Tất cả Quyền VPN"
+              options={(servers ?? []).map((s) => ({ value: String(s.id), label: `Có quyền ${s.name}` }))}
+            />
+          </>
+        }
+        pagination={{
+          page,
+          pageSize,
+          total: data?.total ?? 0,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+          unitLabel: 'nhân sự',
+        }}
+      />
+    </PageContainer>
+  )
+}
