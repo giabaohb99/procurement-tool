@@ -114,6 +114,32 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-nap-du-lieu | Kế toán: kéo dữ liệu quản lý máy chủ đang có của webvpn về ERP
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** sau khi có cửa nhận webhook, được giao lên VPS kéo dữ liệu đang có của hệ quản trị VPN cũ (webvpn) về ERP,
+chỉ phần quản lý máy chủ, không đồng bộ người dùng. Đã chốt: đọc webvpn trên VPS prod ở chế độ **chỉ đọc**, nạp vào **ERP
+máy local** (dev và prod chưa có bảng VPN).
+
+**Đã làm**
+- Viết script xuất chỉ đọc chạy bên webvpn: dùng chính cấu hình kết nối của webvpn nên không phải in mật khẩu cơ sở dữ liệu
+  ra đâu, phiên đặt chế độ chỉ đọc, không lấy mật khẩu hay token.
+- Viết script nạp vào ERP dùng **đúng lõi áp sự kiện của webhook**, có chế độ chạy thử; mọi dòng mang mốc giờ xuất nên
+  webhook thật tới sau luôn thắng, nạp lại nhiều lần cũng vô hại.
+- Đã nạp vào ERP local: 3 máy chủ, 4 tên miền, 3 liên kết phạm vi, 68 quyền kết nối, 6 thiết bị, 43 phiên kết nối, 39 phiên
+  mở app; cùng 46 người dùng và 30 công ty / phòng ban của webvpn để ánh xạ sang nhân sự ERP (30/30 tổ chức khớp).
+
+**Kiểm:** số dòng từng bảng khớp nguồn; 0 lỗi, không phải dựng dòng tạm; chạy lại lần hai thì mọi dòng đều bỏ qua. 6 bài
+kiểm mới cho bộ nạp (chạy thử lùi sạch, nạp lại vô hại, ảnh chụp cũ không đè webhook mới, dòng lỗi không kéo hỏng lượt).
+Tệp ảnh chụp (có email, số điện thoại) đã xóa ở cả máy và container.
+
+**Còn lại:** deploy bảng VPN lên dev rồi nạp tương tự nếu cần; lượt đối chiếu định kỳ và chiều ERP đẩy sang webvpn.
+
+Mã nguồn: `backend/scripts/xuat_anh_chup_webvpn.py`, `backend/scripts/nap_vpn_tu_webvpn.py`,
+`backend/app/modules/vpn/snapshot_loader.py`, `test/backend/test_vpn_nap_anh_chup_cr805.py`
+
 ## duoc-CR-805-webhook | Kế toán: cửa nhận webhook để webvpn đẩy thay đổi sang ERP
 - status: xong
 - date: 2026-12-07

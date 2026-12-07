@@ -24,7 +24,8 @@ sang nhân sự ERP. Tách riêng khỏi phân hệ Tài chính (Công nợ, Yê
 | API đọc bản gương, ghi ý muốn sửa (chờ đẩy), khớp nhân sự ERP | Chưa làm | P3 |
 | Màn ma trận quyền, máy chủ, thiết bị, phiên | Chưa làm | P4 |
 | Cửa nhận webhook `POST /api/sync/webvpn/events` (webvpn bắn thay đổi sang) | Xong, cầu dao mặc định TẮT; webvpn chưa bắn | P5 |
-| Đối chiếu trọn, chiều ERP đẩy sang webvpn | Chưa làm | P5 |
+| Nạp ảnh chụp dữ liệu webvpn (script xuất chỉ đọc + script nạp) | Xong; đã nạp vào ERP local 07/12/2026 | P5 |
+| Đối chiếu trọn định kỳ, chiều ERP đẩy sang webvpn | Chưa làm | P5 |
 
 Trong lúc chưa xong P5, việc cấp quyền thật vẫn làm ở trang quản trị VPN cũ (webvpn.degoholding.vn); app kết nối của
 nhân viên không đổi.

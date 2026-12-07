@@ -31,8 +31,16 @@ Sổ: nguồn mới `webvpn` ở `sync_log/registry.py` (công tắc bật / t�
 
 ## Nạp dữ liệu đầu
 
-Lượt kéo TRỌN đầu tiên chính là lượt nạp (không viết script riêng): chạy tay với `--dry-run` in số dòng sẽ tạo và số người
-không khớp nhân sự ERP, rồi chạy thật. Người không khớp vẫn vào bảng gương (`employee_id = 0`), danh sách để gán tay ở P3.
+**Đã làm 07/12/2026 vào ERP LOCAL** (anh Được chốt: đọc webvpn prod chỉ đọc, nạp vào máy local). Hai bước:
+
+1. Xuất CHỈ ĐỌC bên webvpn: `backend/scripts/xuat_anh_chup_webvpn.py` chạy trong container `dego-ketoan-backend` trên VPS
+   180.93.2.176 (phiên DB `READ ONLY`, dùng cấu hình DB của chính webvpn, không lấy mật khẩu / token). Ra tệp JSON ảnh chụp.
+2. Nạp vào ERP: `python -m scripts.nap_vpn_tu_webvpn <tệp> --dry-run` rồi chạy thật. Dùng đúng lõi áp sự kiện của webhook
+   (`vpn/snapshot_loader.py`), mọi dòng mang mốc `exported_at` nên webhook thật tới sau luôn thắng. Nạp lại vô hại.
+
+Kết quả lần đầu: 13 công ty + 17 phòng ban (30/30 khớp ERP), 46 người dùng (35 khớp nhân sự trong DB local mẫu), 3 máy chủ,
+4 tên miền, 3 liên kết phạm vi, 68 quyền kết nối, 6 thiết bị, 43 phiên, 39 phiên app; 0 lỗi, 0 dòng tạm; số dòng khớp
+nguồn từng bảng. Tệp ảnh chụp đã xóa. Chưa nạp dev / prod (chưa deploy bảng VPN lên đó).
 
 ## Việc phía repo dego-ketoan
 
