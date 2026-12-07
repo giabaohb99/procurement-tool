@@ -5,6 +5,7 @@ import {
   fetchVpnAccessMatrix,
   fetchVpnActivity,
   fetchVpnDevices,
+  fetchVpnOverview,
   fetchVpnPerson,
   fetchVpnServers,
   fetchVpnSyncMode,
@@ -68,4 +69,13 @@ export function useSetVpnAccess() {
 
 export function useVpnSyncMode() {
   return useQuery({ queryKey: queryKeys.accounting.vpnSyncMode(), queryFn: fetchVpnSyncMode, staleTime: 60_000 })
+}
+
+/** Tổng quan tự làm mới mỗi 30 giây: số "đang kết nối" là thứ người ta mở trang này để xem. */
+export function useVpnOverview() {
+  return useQuery({
+    queryKey: queryKeys.accounting.vpnOverview(),
+    queryFn: fetchVpnOverview,
+    refetchInterval: 30_000,
+  })
 }

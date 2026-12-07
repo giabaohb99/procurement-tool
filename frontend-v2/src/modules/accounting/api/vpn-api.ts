@@ -3,6 +3,7 @@ import type {
   VpnAccessMatrix,
   VpnActivityPage,
   VpnDevice,
+  VpnOverview,
   VpnPage,
   VpnPersonDetail,
   VpnServer,
@@ -65,4 +66,9 @@ export interface VpnActivityParams {
 /** Dòng thời gian Hoạt động của mọi người trong phạm vi được xem (quyền `vpn_session.read`). */
 export function fetchVpnActivity(params: VpnActivityParams): Promise<VpnActivityPage> {
   return apiGet<VpnActivityPage>('/api/vpn/activity', { params })
+}
+
+/** Số liệu trang Tổng quan Kế toán — mỗi khối chỉ có khi người xem đọc được khóa của nó. */
+export function fetchVpnOverview(): Promise<VpnOverview> {
+  return apiGet<VpnOverview>('/api/vpn/overview')
 }
