@@ -75,6 +75,8 @@ EXEMPT_RULES: tuple[PathRule, ...] = (
     PathRule("/api/agent-gw", prefix=True),
     #  App đặt xe / duyệt dấu cũ đẩy sự kiện sang, ký HMAC (`core/sync_signature.py`); một máy chủ gửi thay cả công ty.
     PathRule("/api/sync/datxe", prefix=True),
+    #  Webvpn (dego-ketoan) đẩy lô sự kiện đồng bộ sang, ký HMAC; một máy chủ gửi thay cả phòng kế toán (duoc-CR-805).
+    PathRule("/api/sync/webvpn", prefix=True),
     #  Cổng MCP đã có trần riêng ở Redis theo khóa + theo IP + lượt khóa sai (ai-CR-209, chỉnh ở màn cấu hình MCP);
     #  xác thực bằng khóa MCP chứ không phải vé JWT nên ở đây chỉ đếm được theo IP chung văn phòng; và máy khách MCP
     #  cần câu 429 dạng lỗi JSON-RPC, không phải phong bì `{success, error}`.

@@ -23,7 +23,8 @@ sang nhân sự ERP. Tách riêng khỏi phân hệ Tài chính (Công nợ, Yê
 | Bảng gương VPN (11 bảng, dấu vết đồng bộ hai chiều, webvpn là chính) | Xong, chưa có dữ liệu | P2 |
 | API đọc bản gương, ghi ý muốn sửa (chờ đẩy), khớp nhân sự ERP | Chưa làm | P3 |
 | Màn ma trận quyền, máy chủ, thiết bị, phiên | Chưa làm | P4 |
-| Đồng bộ hai chiều với webvpn | Chưa làm | P5 |
+| Cửa nhận webhook `POST /api/sync/webvpn/events` (webvpn bắn thay đổi sang) | Xong, cầu dao mặc định TẮT; webvpn chưa bắn | P5 |
+| Đối chiếu trọn, chiều ERP đẩy sang webvpn | Chưa làm | P5 |
 
 Trong lúc chưa xong P5, việc cấp quyền thật vẫn làm ở trang quản trị VPN cũ (webvpn.degoholding.vn); app kết nối của
 nhân viên không đổi.

@@ -403,6 +403,10 @@ BB4_CONTROLLER_MIEN_TRU = {
     "legacy_datxe/controller.py": "webhook app đặt xe cũ — không phiên, không vai trò; gác bằng "
                                   "chữ ký HMAC `verify_signature` (SYNC_SHARED_SECRET) + ghim "
                                   "nguồn SOURCE_DATXE, sai chữ ký thì 401 không ghi gì",
+    "vpn/webhook_controller.py": "webhook webvpn (duoc-CR-805) — máy gọi máy, không phiên, không vai trò; gác "
+                                 "bằng chữ ký HMAC `verify_signature` (sync_webvpn_secret) + ghim nguồn "
+                                 "SOURCE_WEBVPN + cầu dao sync_webvpn_enabled, sai chữ ký thì 401 không ghi gì. "
+                                 "Chỉ GHI bản gương, không trả dữ liệu ERP nào ra ngoài",
     #  ai-CR-169 (13/10): product/ supplier/ controller nay gọi get_scoped / apply_scope ở đường xóa — rút khỏi danh sách.
     "category_assignee/controller.py": "category_assignee — PUBLIC",
     "seal_clerk/controller.py": "phân công VĂN THƯ theo công ty — danh mục cấu hình admin "

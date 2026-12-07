@@ -9,13 +9,14 @@ trùng dải số, còn bảng liên kết thì không có id riêng bên kia (k
 from datetime import datetime
 
 from sqlalchemy import BigInteger, DateTime, Integer, SmallInteger, String
+from sqlalchemy.dialects.mysql import DATETIME as MYSQL_DATETIME
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.vpn_codes import VpnSyncState
 
 
 class VpnSyncMixin:
-    """Tám cột cho biết dòng gương đang khớp webvpn tới đâu."""
+    """Mười cột cho biết dòng gương đang khớp webvpn tới đâu."""
 
     #  SHA-256 (hex) phần dữ liệu nghiệp vụ bên webvpn ở lần kéo cuối. Bảng webvpn không có `updated_at` (quyền kết nối,
     #  phiên, bảng nối) thì đây là cách DUY NHẤT biết dòng bên kia có đổi. Rỗng = dòng do ERP tạo, chưa từng thấy bên kia.
@@ -37,3 +38,12 @@ class VpnSyncMixin:
     local_rev: Mapped[int] = mapped_column(Integer, default=0)
     #  Dòng `tab_sync_log` gần nhất của bản ghi này — màn hình bấm sang đọc nguyên văn lỗi. 0 = chưa có.
     last_sync_log_id: Mapped[int] = mapped_column(BigInteger, default=0)
+    #  Mốc `occurred_at` (giờ UTC, tới MICRO giây) của sự kiện webvpn đã áp gần nhất — CHỐT THỨ TỰ. Sự kiện cũ hơn mốc này
+    #  bị bỏ qua: webhook không bảo đảm thứ tự, và lần gửi lại của sự kiện lỗi luôn tới muộn. Dòng đã xóa vẫn giữ mốc nên
+    #  một lệnh "cấp quyền" cũ tới sau lệnh xóa không làm dòng sống lại (rà mã cửa nhận duoc-CR-805, lỗi chặn số 2).
+    #  DATETIME(6) trên MySQL: hai thay đổi trong cùng một giây vẫn phân được trước sau.
+    remote_event_at: Mapped[datetime | None] = mapped_column(
+        DateTime().with_variant(MYSQL_DATETIME(fsp=6), "mysql"), nullable=True)
+    #  Băm bản ERP ĐÃ ĐẨY sang ở lượt đẩy gần nhất (P5 điền). Webvpn gửi lại đúng bản đó (câu xác nhận) trong lúc người
+    #  dùng ERP đã sửa tiếp thì KHÔNG phải xung đột, bản ERP mới hơn vẫn chờ đẩy. Rỗng = chưa đẩy lần nào.
+    pushed_hash: Mapped[str] = mapped_column(String(64), default="")

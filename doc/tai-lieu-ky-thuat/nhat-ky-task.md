@@ -114,6 +114,50 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-webhook | Kế toán: cửa nhận webhook để webvpn đẩy thay đổi sang ERP
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** sau khi có bảng bản gương VPN, đã chốt ERP phải có một **webhook** để nhận đồng bộ: hệ quản trị VPN cũ
+(webvpn, bên chính) có thay đổi gì thì tự bắn sang ERP, thay vì ERP định kỳ đi hỏi.
+
+**Đã làm**
+- Mở cửa nhận `POST /api/sync/webvpn/events`. Cửa này là **máy gọi máy**, không có người đăng nhập, nên gác bằng **chữ ký
+  HMAC** dùng chung khóa với webvpn, cùng khuôn cửa nhận của app đặt xe cũ: chữ ký sai, lệch giờ quá 5 phút, sai nguồn
+  hoặc cầu dao đang tắt thì trả 401 và **không ghi gì** vào cơ sở dữ liệu.
+- Thêm ba ô ở màn **Cấu hình hệ thống**: công tắc bật đồng bộ webvpn (mặc định tắt), mã ký chung, địa chỉ API webvpn.
+- Một lần gọi nhận tối đa **200 sự kiện**. Mỗi sự kiện được ghi vào sổ đồng bộ **trước** khi áp; gửi trùng mã sự kiện thì bỏ
+  qua; một sự kiện hỏng không làm hỏng cả lô, câu trả lời báo kết quả từng sự kiện để webvpn gửi lại đúng cái lỗi.
+- Áp sự kiện theo đúng bảng luật đã chốt: sự kiện tới **sai thứ tự** (quyền tới trước người dùng) thì dựng dòng tạm rồi
+  điền sau; webvpn hoàn tác xóa thì **hồi sinh** đúng dòng cũ; dòng ERP vừa tạo chưa sang thì **gộp** chứ không đẻ dòng
+  thứ hai; hai bên cùng sửa thì **giữ bản webvpn** và gắn cờ xung đột kèm danh sách ô bị đè; webvpn xóa người dùng / máy chủ
+  thì ERP **tự xóa dây chuyền** quyền, thiết bị, phiên theo; người dùng webvpn được **khớp sang nhân sự ERP** theo mã nhân
+  viên rồi tới email.
+- Chữ trạng thái lạ hay chuỗi dài quá cột thì sự kiện báo lỗi chứ không âm thầm rơi về mặc định hay bị cắt.
+- Agent rà mã độc lập tìm ra hai lỗi chặn và đã sửa: gửi lại cùng mã sự kiện sau khi lần trước lỗi thì từng bị bỏ qua mất
+  (nay chạy lại bằng dòng sổ mới), và sự kiện cũ tới muộn từng đè được dữ liệu mới hơn (nay mỗi dòng nhớ **mốc giờ sự
+  kiện** tới micro giây, cũ hơn thì bỏ qua; migration `vpnorder805`). Sửa thêm: chặn thân yêu cầu quá 2MB trước khi đọc,
+  lọc ô bí mật khỏi sổ đồng bộ, bắt buộc có id người / máy chủ, gỡ liên kết lạ không dựng dòng tạm, trùng mã trả đúng id.
+- Theo yêu cầu mới: **không đồng bộ người dùng** — ERP dùng nhân sự của mình; dữ liệu người dùng / công ty / phòng ban của
+  webvpn chỉ dùng để biết id bên đó ứng với ai bên ERP, thành viên tổ chức của người dùng bị bỏ qua.
+- Viết **hợp đồng cho bên làm webvpn**: cách ký, khuôn thân yêu cầu, 16 loại sự kiện và các ô cần gửi, ý nghĩa câu trả
+  lời, cách gửi lại.
+
+**Kiểm:** 35 bài kiểm mới cho cửa nhận; thử phá cố ý ba luật (giữ bản ERP đang chờ đẩy, xóa dây chuyền, chốt thứ tự) thì
+bài kiểm đỏ đúng chỗ. 2370 bài kiểm backend liên quan xanh. Bắn thử một lô có chữ ký vào MySQL máy local: tạo, cập nhật dòng tạm, gắn liên kết, xóa dây chuyền đều đúng, chữ
+tiếng Việt có dấu giữ nguyên, đã dọn sạch dữ liệu thử. Các bộ bài kiểm canh phạm vi, trần lượt gọi, cấu hình, sổ đồng bộ,
+cửa nhận đặt xe xanh; ruff sạch. Bài kiểm email và biên bản họp đỏ sẵn từ trước, không liên quan.
+
+**Kết quả:** đã đẩy lên nhánh erp-v2; cầu dao mặc định tắt nên chưa nhận gì. Webvpn chưa có phần bắn sự kiện.
+
+**Còn lại:** phía webvpn viết phần bắn webhook theo hợp đồng (chưa chốt ai làm); ERP còn lượt đối chiếu trọn định kỳ làm
+lưới an toàn và chiều đẩy từ ERP sang webvpn.
+
+Mã nguồn: `backend/app/modules/vpn/webhook_controller.py`, `inbound_service.py`, `inbound_mappers.py`, `inbound_refs.py`,
+`matching.py`, `sync_source.py`; `core/config.py`, `core/app_settings.py`, `core/rate_limit.py`, `setting/service.py`, `main.py`
+Tham chiếu: `doc/erp/ke-toan/tai-lieu-ky-thuat/api.md` §6
+
 ## duoc-CR-805-p2 | Kế toán: bảng dữ liệu bản gương VPN để đồng bộ hai chiều với webvpn
 - status: xong
 - date: 2026-12-07

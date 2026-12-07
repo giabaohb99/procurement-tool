@@ -42,6 +42,8 @@ là PHỤ**. Bảng ERP vì thế là **bản gương** của webvpn kèm dấu 
 | `local_changed_at` | DATETIME NULL | lúc người dùng ERP sửa (ngoài lượt đồng bộ) — để hiển thị, không dùng phân xử |
 | `local_rev` | INT | số phiên bản ERP, +1 mỗi lần người dùng ERP sửa. **Thẻ so-rồi-đổi**: đẩy bản ở phiên bản N, xong chỉ `UPDATE … SET sync_state = 1 WHERE id = ? AND local_rev = N`; người dùng sửa chen lúc lệnh đang bay thì câu đó không trúng, bản mới vẫn chờ đẩy. Lượt kéo chép đè cũng ràng `local_rev` đã đọc |
 | `last_sync_log_id` | BIGINT | dòng sổ `tab_sync_log` gần nhất của bản ghi này (màn hình bấm sang xem lỗi) |
+| `remote_event_at` | DATETIME(6) NULL | `occurred_at` của sự kiện webvpn đã áp gần nhất — **chốt thứ tự**: sự kiện cũ hơn bị bỏ qua; dòng đã xóa giữ mốc nên lệnh tạo cũ tới muộn không hồi sinh nó (migration `vpnorder805`) |
+| `pushed_hash` | CHAR(64) | băm bản ERP đã đẩy lần cuối (P5 điền); webvpn gửi lại đúng bản đó trong lúc ERP đã sửa tiếp thì không phải xung đột |
 
 **Luật xử lý khi kéo một dòng về** (P5 viết mã, ghi trước ở đây để bảng đủ cột):
 
@@ -52,7 +54,7 @@ là PHỤ**. Bảng ERP vì thế là **bản gương** của webvpn kèm dấu 
 | chờ đẩy / đẩy lỗi | giống (webvpn chưa đổi) | giữ bản ERP, lượt đẩy sau gửi tiếp |
 | chờ đẩy / đẩy lỗi | khác (cả hai cùng đổi) | **xung đột: webvpn thắng**, chép đè, ghi sổ cảnh báo kèm bản ERP bị bỏ |
 | (không có dòng) | — | tạo dòng mới `sync_state = 1` |
-| có dòng, lượt kéo TRỌN không thấy | — | webvpn đã xóa: xóa mềm. **Trừ** dòng ERP tạo chưa từng sang (`remote_hash` rỗng, chờ đẩy) — không thì một ô vừa cấp bị xóa trước khi kịp đẩy |
+| có dòng, lượt kéo TRỌN không thấy | — | webvpn đã xóa: xóa mềm. **Trừ** dòng ERP tạo chưa từng sang (`remote_id` NULL, chờ đẩy; dòng TẠM do cửa nhận dựng có `remote_id` nhưng `remote_hash` rỗng) — không thì một ô vừa cấp bị xóa trước khi kịp đẩy |
 
 **Mười luật đi kèm** (rà mã 07/12/2026; P5 phải theo):
 
