@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.0 | 05/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án đọc | — |
+| 1.1 | 07/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án đọc | — |
 
 Bản rút gọn để đọc nhanh: một sản phẩm của phòng Sản xuất gồm những khối dữ liệu nào, quy trình nào tạo ra hoặc dùng khối đó,
 và ERP hiện đã có tới đâu. Chi tiết ở [`../chuc-nang/11-san-pham.md`](../chuc-nang/11-san-pham.md),
@@ -39,6 +39,16 @@ Mã hàng hóa HH (thành phẩm)
 | 8 | Nhãn mác và sổ phụ | Mockup gắn mã, cọc nhãn, mẫu cho tặng (không quản tồn), khảo sát vật tư hợp công nghệ nơi gia công | Sổ nhãn mác, Drive khảo sát | **Chưa** |
 
 Ngoài tám khối còn danh mục dùng chung đã có sẵn: kho, đơn vị tính, thương hiệu, nhóm hàng, công ty.
+
+**Bổ sung theo tài liệu phòng 07/12/2026** (chi tiết ở
+[`25-tong-hop-tai-lieu-phong-san-xuat-0712.md`](25-tong-hop-tai-lieu-phong-san-xuat-0712.md) mục 3):
+
+| Khối | Mới có |
+|---|---|
+| 1 Danh mục mã | Mẫu khai *21.MẪU KHAI BÁO* có ô chọn theo nhóm mã, tên ghép tự động từ thuộc tính; chỉ mã, tên, ĐVT lên cả Drive và Misa. Mẫu chưa có bảng cho mã HH; ĐVT vẫn gõ tay, chưa có quy đổi |
+| 3 Định mức | Quy tắc mã định mức BTP, VTBB, TP và lệnh sản xuất đã sửa; *BĐM VTBB* có dữ liệu thật gồm ĐVT thành phẩm, dung tích, số mỗi hộp, số mỗi thùng (quy cách thùng nằm trên định mức); mỗi dòng định mức có số chuẩn, % hao hụt, số gồm hao hụt |
+| 5 Giá | Bảng giá vốn kinh doanh có công thức tính lượng: số thành phẩm = số thùng × quy cách; lượng BTP = số thành phẩm × dung tích × (1 + % hao hụt); vật tư cộng 2 %, thùng làm tròn lên; giá VTBB = giá cao nhất 3 lần mua gần nhất + VAT + 2 % |
+| 6 Tồn kho | Mẫu biên bản xác nhận tồn từng nơi gia công, biên bản hao hụt, chi phí hao hụt; lịch kỳ đối chiếu tồn hạn ngày 05 tháng sau |
 
 ## 2. Quy trình đụng tới sản phẩm
 

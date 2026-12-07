@@ -1,5 +1,11 @@
 # Nhóm C — Giá vốn, mua NL/BTP/VTBB, công nợ, tồn kho (phòng Sản xuất DEGO Holding)
 
+> **Cập nhật 07/12/2026:** tài liệu này kiểm kê bộ nhận ngày 26/11. Bản 07/12 **đánh lại số tệp** của *Drive QL Giá vốn*
+> (2. Duyệt đơn hàng thành 5, 3. KD chính sách thành 2, 4. Khảo sát giá vốn thành 3), thêm tệp *0. Hướng dẫn*, *4. Bảng giá
+> vốn kinh doanh* (công thức tính lượng và giá thành phẩm), *6. Báo cáo giá vốn gửi Kế toán*; tệp khảo sát giá vốn làm lại
+> gần hết. Thay đổi từng tệp ở [`25-tong-hop-tai-lieu-phong-san-xuat-0712.md`](25-tong-hop-tai-lieu-phong-san-xuat-0712.md)
+> mục 3.4, 4.2, 4.3; tên và số tệp dưới đây là của bản 26/11.
+
 Nguồn: 9 tệp Excel trong `D:\New folder\thuthapykien\tailieusanxuat\` (4 tệp Drive QL Giá vốn, 4 tệp Drive QLDL (mới), BC VTBB.xlsx). Đọc bằng openpyxl (read_only, data_only; một số sheet đọc thêm công thức). Tổng **119 sheet** đã đọc. Ảnh / hình vẽ: đã mở zip kiểm `xl/drawings/*.xml` của các tệp lớn: không có hình chụp, không có hộp chữ (`<a:t>`), không có tệp `xl/media`; các sheet trống là trống thật. Phần lớn tệp là **xuất từ Google Sheets** (công thức `__xludf.DUMMYFUNCTION`, `FILTER`, `XLOOKUP`), nhiều sheet là **mẫu thiết kế có 2–10 dòng ví dụ**, chưa phải sổ vận hành thật (trừ BC VTBB và vài bảng danh mục).
 
 Viết tắt dùng trong tài liệu nguồn: NL = nguyên liệu, BTP = bán thành phẩm (ruột), BTPCT = BTP cấu thành, TP = thành phẩm, VTBB = vật tư bao bì, NCC GC = nhà cung cấp gia công (nhà máy: Hà Long, Yamato, Đại Tâm, An Nông, Âu Việt, ADU, Agri Future, Basel...), KD = Kinh doanh, ĐP TP / ĐP NL-BTP / ĐP VTBB = điều phối thành phẩm / nguyên liệu-BTP / bao bì, GV = bộ phận Giá vốn (kế toán giá vốn), QLDL = Quản lý dữ liệu, QLSX = Quản lý sản xuất, BDM / BĐM = bảng định mức, LSX = lệnh sản xuất, NDT = nhãn dán thùng, ĐMH = đơn mua hàng Misa, UNC = ủy nhiệm chi, TM = tiền mặt, GVSX / GVKD = giá vốn sản xuất / giá vốn kinh doanh, Dòng V (V1..V5) = dòng công thức kỹ thuật của thuốc.

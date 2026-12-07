@@ -10,6 +10,9 @@ với tài liệu phòng đã có: tệp QUY TRÌNH SẢN XUẤT (bản chữ �
 xuất nhập tồn, tệp Quản lý nhãn mác, tệp Đối chiếu tồn kho. Số câu trong hai phần dưới là số của bản 3.3. Phần A đọc theo quy
 trình viết sẵn; phần B đọc theo dữ liệu trong sheet. Hai phần có chỗ đề xuất khác nhau, bản 4.0 đã chọn một.
 
+Sau khi phòng gửi bản tài liệu 07/12/2026, một số câu vòng 2 (bản 4.2) đã có trả lời một phần trong tài liệu: xem
+[`25-tong-hop-tai-lieu-phong-san-xuat-0712.md`](25-tong-hop-tai-lieu-phong-san-xuat-0712.md) mục 5.
+
 Dùng lại được cho thiết kế: danh sách đơn vị tính đang dùng và cách viết lệch (B mục C), cột chính từng sheet (B mục B), các chỗ
 quy trình hay sheet khác câu trả lời vòng 1 (A mục C, B mục D).
 
