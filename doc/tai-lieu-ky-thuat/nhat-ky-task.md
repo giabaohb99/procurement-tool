@@ -22165,3 +22165,20 @@ Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/02-thiet-ke-luu-san-pham-thuoc-
 **Còn lại:** chủ dự án chốt đơn vị gốc mỗi nhóm, người khai quy đổi theo mã, thứ tự dọn đơn vị tính đang trống.
 
 Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md, doc/erp/mat-hang/nghien-cuu/01-thuc-te-nganh-ma-vtbb-thanh-pham-bien-the.md
+
+## nc-25-quy-mo-chi-muc-api-san-pham | Ước tính quy mô 100 nghìn mã, thiết kế chỉ mục và API sản phẩm gọi theo tầng
+- status: xong
+- date: 2026-12-07
+- tag: Nghiên cứu, Mặt hàng
+
+**Bối cảnh:** chủ dự án đặt giả định 100 nghìn mã vật tư và hàng hóa có lẫn dữ liệu rác, cần biết các bảng liên quan lớn cỡ nào, đánh chỉ mục ra sao cho đúng, và API sản phẩm chỉ trả thông tin cơ bản, cần thêm mới gọi thêm.
+
+**Đã làm**
+- Ước tính số dòng và dung lượng từng bảng (sản phẩm, giá trị thuộc tính, lịch sử, mã theo nhà cung cấp, quy đổi, tồn, tồn theo lô, biến động kho), kết luận quy mô vẫn nhỏ và tốc độ phụ thuộc hình dạng câu truy vấn.
+- Cách xử lý bốn loại dữ liệu rác, gồm mã trùng đã có chứng từ thì ngưng dùng và trỏ mã thay thế, thêm cột chữ tìm kiếm bỏ dấu.
+- Mười hai câu truy vấn hay chạy kèm chỉ mục và kết quả kiểm tra kế hoạch truy vấn phải đạt; soát mã hiện tại thấy ô tìm mã quét cả bảng hai lần mỗi phím gõ và ô chọn mã kéo theo câu đếm tổng, câu lấy ảnh không cần.
+- Thiết kế API năm tầng: lựa chọn, tra theo lô mã, danh sách, chi tiết, phần kèm gọi khi mở tab, gộp có chủ ý bằng tham số include; kèm cách đo thật trên dữ liệu thử trước khi viết migration.
+
+**Còn lại:** chạy bộ đo trên máy local khi chủ dự án đồng ý.
+
+Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/04-quy-mo-chi-muc-va-api-theo-tang.md

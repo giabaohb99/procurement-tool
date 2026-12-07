@@ -51,6 +51,7 @@ nối bảy bảng chứng từ, không đổi, không tái dùng.
 | [tai-lieu-ky-thuat/01-thuoc-tinh-theo-phan-loai.md](tai-lieu-ky-thuat/01-thuoc-tinh-theo-phan-loai.md) | Thuộc tính theo phân loại mặt hàng, phân tích từ danh mục VTBB đang dùng | chưa ghi (đầu tệp: bản 1.1, 02/11/2026, chưa làm) |
 | [tai-lieu-ky-thuat/02-thiet-ke-luu-san-pham-thuoc-tinh-bien-the.md](tai-lieu-ky-thuat/02-thiet-ke-luu-san-pham-thuoc-tinh-bien-the.md) | Phác thảo bảng: sản phẩm cha, biến thể, thuộc tính, nhóm thuộc tính, mẫu, giá trị theo source_type | Nháp |
 | [tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md](tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md) | Đơn vị tính và hệ số quy đổi ba tầng: chung, theo mã, theo nhà cung cấp | Nháp |
+| [tai-lieu-ky-thuat/04-quy-mo-chi-muc-va-api-theo-tang.md](tai-lieu-ky-thuat/04-quy-mo-chi-muc-va-api-theo-tang.md) | Quy mô 100 nghìn mã: kích thước bảng, dữ liệu rác, chỉ mục từng câu truy vấn, API gọi theo tầng | Nháp |
 | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) | Bảng đường API dựng tự động từ mã | Nháp |
 | [tai-lieu-ky-thuat/mo-hinh-du-lieu-san-pham.md](tai-lieu-ky-thuat/mo-hinh-du-lieu-san-pham.md) | Mô hình dữ liệu sản phẩm: luật bất biến, thuộc tính động, họ sản phẩm, kế hoạch chuyển dữ liệu | chưa ghi |
 
