@@ -12,9 +12,7 @@ import { useVpnActivity } from '../hooks/use-vpn'
 import { toVpnActivityItems } from '../utils/vpn-activity'
 import { VPN_FILTER_ALL, toVpnFilterOptions } from '../utils/vpn-filter-options'
 import { VpnActivityTimeline } from './vpn-activity-timeline'
-import { VpnBlockedIpDialog } from './vpn-blocked-ip-dialog'
 import { VpnFilterSelect } from './vpn-filter-select'
-import { VpnKillActivityAction } from './vpn-kill-session-button'
 
 interface VpnActivityPanelProps {
   /** Số dòng mỗi trang lúc mở: màn Phiên kết nối 50, trang Tổng quan 15 (như webvpn). */
@@ -26,8 +24,8 @@ interface VpnActivityPanelProps {
  * Khối "Hoạt động" có thanh lọc — khuôn y khối Hoạt động ở trang chủ webvpn (anh Được 07/12/2026): lọc Nhân sự · Máy
  * chủ · Từ ngày · Đến ngày, phân trang, mỗi dòng "Tên — động từ máy chủ · thời gian truy cập", dòng dưới giờ · IP.
  * Dùng chung cho màn Phiên kết nối và trang Tổng quan. Máy chủ gộp + xếp + phân trang sẵn (`GET /api/vpn/activity`);
- * lọc máy chủ thì không còn dòng đăng nhập app (app không gắn máy chủ nào). Người có `vpn_session.write` ngắt được
- * phiên đang mở và quản lý IP bị chặn (duoc-CR-805).
+ * lọc máy chủ thì không còn dòng đăng nhập app (app không gắn máy chủ nào). Dòng chỉ để xem, không nút thao tác — y
+ * webvpn (anh Được 07/12/2026); ngắt phiên / chặn IP làm ở khối Giám sát truy cập.
  */
 export function VpnActivityPanel({ defaultPageSize = 50, className }: VpnActivityPanelProps) {
   const [personId, setPersonId] = useState(VPN_FILTER_ALL)
@@ -73,7 +71,7 @@ export function VpnActivityPanel({ defaultPageSize = 50, className }: VpnActivit
       </p>
     )
   } else {
-    body = <VpnActivityTimeline items={items} renderAction={(item) => <VpnKillActivityAction item={item} />} />
+    body = <VpnActivityTimeline items={items} />
   }
 
   return (
@@ -85,7 +83,6 @@ export function VpnActivityPanel({ defaultPageSize = 50, className }: VpnActivit
           {data && !rangeInvalid && <span className="text-sm font-normal text-muted-foreground">({data.total})</span>}
         </CardTitle>
         <div className="ml-auto flex items-center gap-2">
-          <VpnBlockedIpDialog />
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching || rangeInvalid}>
             <RefreshCw className={cn('size-4', isFetching && 'animate-spin')} aria-hidden />
             Làm mới

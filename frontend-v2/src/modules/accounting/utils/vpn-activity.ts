@@ -24,23 +24,6 @@ export interface VpnActivityItem {
   device: string
   /** Người làm — chỉ màn Hoạt động chung (nhiều người) mới có; trang chi tiết một người để trống. */
   person?: VpnPerson | null
-  /** Id phiên kết nối BẢN GƯƠNG (dòng `connect`) — để nút Ngắt gọi `POST /api/vpn/sessions/{id}/kill`. */
-  sessionId?: number
-}
-
-/**
- * Lấy id phiên bản gương từ khóa dòng Hoạt động (`connect-<id>`, `activity_service.py`). Khóa lạ / không phải dòng kết
- * nối / id không dương = `undefined` — thà không hiện nút Ngắt còn hơn ngắt nhầm phiên.
- */
-export function parseVpnConnectSessionId(key: string | null | undefined): number | undefined {
-  const match = /^connect-(\d+)$/.exec(key ?? '')
-  const id = match ? Number(match[1]) : 0
-  return Number.isSafeInteger(id) && id > 0 ? id : undefined
-}
-
-/** Dòng kết nối đang mở và biết id phiên — chỉ những dòng này mới có nút Ngắt. */
-export function isVpnKillableItem(item: VpnActivityItem): item is VpnActivityItem & { sessionId: number } {
-  return item.kind === 'connect' && item.tone === 'live' && typeof item.sessionId === 'number' && item.sessionId > 0
 }
 
 function connectTone(status: number): VpnActivityTone {
@@ -65,7 +48,6 @@ function connectItem(s: VpnPersonSession): VpnActivityItem {
     at: s.connected_at,
     ip: s.client_ip,
     device: s.device_name,
-    sessionId: s.id,
   }
 }
 
@@ -131,7 +113,6 @@ export function toVpnActivityItems(events: VpnActivityEvent[] | null | undefined
         verb: CONNECT_VERB[tone],
         target: e.server_name,
         durationSeconds: e.duration_seconds,
-        sessionId: parseVpnConnectSessionId(e.key),
       }
     }
     if (e.kind === 'login') {

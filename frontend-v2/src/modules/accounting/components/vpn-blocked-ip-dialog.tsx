@@ -106,7 +106,7 @@ function BlockedIpRow({ row, canWrite, disabled }: { row: VpnBlockedIp; canWrite
 }
 
 /**
- * Nút "IP bị chặn (n)" ở đầu màn Phiên kết nối + hộp quản lý (duoc-CR-805): danh sách IP webvpn đang chặn, mỗi dòng có
+ * Nút "IP bị chặn (n)" ở đầu khối Giám sát truy cập (Tổng quan) + hộp quản lý (duoc-CR-805): danh sách IP webvpn đang chặn, mỗi dòng có
  * "Bỏ chặn"; người có `vpn_session.write` thấy thêm form "Chặn IP". Danh sách là bản gương — đổi xong vài giây mới
  * thấy (hook đã nạp lại hai lượt).
  */

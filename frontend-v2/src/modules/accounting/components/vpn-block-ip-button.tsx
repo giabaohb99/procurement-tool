@@ -13,8 +13,9 @@ interface VpnBlockIpButtonProps {
 }
 
 /**
- * Nút "Chặn" một IP ở thẻ Địa chỉ IP của trang chi tiết người (duoc-CR-805). Lý do để trống — muốn ghi lý do thì chặn ở
- * hộp "IP bị chặn" của màn Phiên kết nối. Không có `vpn_session.write` thì không vẽ nút.
+ * Nút "Chặn" IP trên từng dòng của khối Giám sát truy cập (duoc-CR-805, anh Được 07/12/2026: "chặn ip trên từng row").
+ * webvpn có sẵn lệnh `POST /blocked-ips` nhưng chưa có màn (AUTH-15), nên đây là chỗ bấm. Lý do để trống — muốn ghi lý
+ * do / bỏ chặn thì dùng hộp "IP bị chặn" ở đầu khối. Không có `vpn_session.write` thì không vẽ nút.
  */
 export function VpnBlockIpButton({ ip, blocked }: VpnBlockIpButtonProps) {
   const gate = useVpnActionGate('vpn_session', 'write')

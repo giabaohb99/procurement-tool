@@ -114,6 +114,29 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-chan-ip-giam-sat | Kế toán: chặn IP trên từng dòng Giám sát truy cập, dòng Hoạt động chỉ để xem như webvpn, đưa phần đồng bộ của webvpn lên VPS
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** Được thấy khúc Địa chỉ IP ở trang chi tiết nhân sự có nút chặn IP mà webvpn không có, rồi chốt chặn IP
+trên từng dòng và dựng giống webvpn. Đọc mã webvpn: dòng Hoạt động không có nút nào, nút Ngắt chỉ nằm ở bảng Giám sát
+truy cập, chặn IP có API nhưng chưa có màn (mục AUTH-15 của webvpn).
+
+**Đã làm**
+- Bỏ nút **Chặn** ở khúc Địa chỉ IP của trang chi tiết nhân sự, khúc này chỉ để xem.
+- Dòng Hoạt động (Tổng quan, Phiên kết nối, chi tiết nhân sự) chỉ để xem, bỏ cả nút **Ngắt** cho giống webvpn.
+- Bảng **Giám sát truy cập** ở Tổng quan: mỗi dòng có nút **Chặn** IP cạnh nút **Ngắt**, IP đã chặn hiện nhãn **Đã chặn**;
+  nút **IP bị chặn** (bỏ chặn, chặn có lý do) dời lên đầu khối này. Chỉ người có quyền ghi phiên kết nối mới thấy nút.
+- Phần đồng bộ phía webvpn (hàng đợi gửi, cửa nhận lệnh từ ERP, chế độ tắt / một chiều / hai chiều) được commit vào repo
+  dego-ketoan và đưa lên VPS theo lệnh của Được, chế độ để tắt nên webvpn chạy như cũ cho tới khi ERP có cửa nhận.
+
+**Kiểm:** kiểm kiểu, lint sạch; 73 bài kiểm giao diện phân hệ Kế toán xanh; 23 bài kiểm của webvpn xanh. Sau khi lên VPS:
+container khỏe, migration webvpn chạy xong, apivpn và webvpn trả 200, nhật ký không có lỗi.
+Mã nguồn: `frontend-v2/src/modules/accounting/components/vpn-access-monitor-card.tsx`, `vpn-activity-panel.tsx`,
+`vpn-activity-card.tsx`, `vpn-person-network-card.tsx`, `hooks/use-vpn-admin.ts`, `utils/vpn-activity.ts`
+Commit: dego-ketoan `4f1dfbd`
+
 ## duoc-CR-805-nguoi-co-quyen-chi-tiet-nhan-su | Kế toán: một bảng Người có quyền của máy chủ và bố cục lại trang chi tiết nhân sự VPN
 - status: xong
 - date: 2026-12-07

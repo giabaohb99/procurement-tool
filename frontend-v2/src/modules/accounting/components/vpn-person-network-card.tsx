@@ -1,15 +1,11 @@
 import { Globe, Laptop } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { type ReactNode, useMemo } from 'react'
+import type { ReactNode } from 'react'
 
-import { usePermission } from '@/core/authorization/use-permission'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { cn } from '@/shared/utils/cn'
 import { formatDateTime } from '@/shared/utils/format-date'
-import { useVpnBlockedIps } from '../hooks/use-vpn-admin'
 import type { VpnPersonDevice, VpnPersonIp } from '../types/vpn'
-import { normalizeVpnIp } from '../utils/vpn-ip'
-import { VpnBlockIpButton } from './vpn-block-ip-button'
 
 function Section({
   icon: Icon,
@@ -74,20 +70,10 @@ export function VpnPersonDeviceList({
 }
 
 /**
- * Danh sách IP của một người (lần cuối, số lần, thiết bị đã dùng; `null` = thiếu quyền đọc phiên). Mỗi IP có nút Chặn
- * (người có `vpn_session.write`) hoặc nhãn "Đã chặn" — đối chiếu danh sách chặn, chỉ nạp khi cần.
+ * Danh sách IP của một người (lần cuối, số lần, thiết bị đã dùng; `null` = thiếu quyền đọc phiên). Chỉ xem, không có nút
+ * Chặn — webvpn không chặn IP ở chỗ này (anh Được 07/12/2026); quản lý IP bị chặn ở hộp "IP bị chặn" của khối Hoạt động.
  */
 export function VpnPersonIpList({ items: ips, compact }: VpnPersonListProps<VpnPersonIp>) {
-  const { can } = usePermission()
-  //  Chỉ người được chặn / bỏ chặn mới cần biết IP nào đang bị chặn (nút Chặn chỉ hiện với họ) — nhân viên xem trang
-  //  của chính mình thì không tải danh sách IP bị chặn của cả công ty.
-  const { data: blockedRows } = useVpnBlockedIps(
-    Array.isArray(ips) && ips.length > 0 && can('vpn_session', 'write'),
-  )
-  const blocked = useMemo(
-    () => new Set((blockedRows ?? []).map((b) => normalizeVpnIp(b.ip))),
-    [blockedRows],
-  )
   if (ips === null)
     return <Empty compact={compact} text="Bạn chưa được cấp quyền xem phiên kết nối." />
   if (!ips?.length) return <Empty compact={compact} text="Chưa ghi nhận IP nào." />
@@ -97,10 +83,7 @@ export function VpnPersonIpList({ items: ips, compact }: VpnPersonListProps<VpnP
         <li key={i.ip} className="border-b py-2.5 last:border-b-0">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium tabular-nums">{i.ip}</span>
-            <span className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">{i.count} lần</span>
-              <VpnBlockIpButton ip={i.ip} blocked={blocked.has(normalizeVpnIp(i.ip))} />
-            </span>
+            <span className="text-xs text-muted-foreground">{i.count} lần</span>
           </div>
           <div className="truncate text-xs text-muted-foreground">
             Lần cuối {formatDateTime(i.last_seen)}

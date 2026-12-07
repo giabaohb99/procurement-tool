@@ -44,6 +44,12 @@ nguồn từng bảng. Tệp ảnh chụp đã xóa. Chưa nạp dev / prod (ch�
 
 ## Việc phía repo dego-ketoan
 
+**Đã commit + đẩy 07/12/2026** (`4f1dfbd` trên `main` của dego-ketoan): hàng đợi gửi, cửa nhận lệnh, chế độ
+`ERP_SYNC_MODE`, migration `c9e1a2b3d4f5`. Đẩy `main` KHÔNG tự deploy (chỉ tag `v*` mới chạy CI phát hành app). Đã lên VPS
+07/12/2026 (anh Được bảo): build lại riêng `backend`, migration chạy khi khởi động, `ERP_SYNC_MODE` chưa đặt nên là
+`off` — webvpn chạy như cũ, không gửi không nhận. Bật đồng bộ khi ERP prod có cửa nhận: đặt `ERP_SYNC_*` trong
+`server/.env` rồi khởi động lại `backend`.
+
 - **Bắn webhook sang ERP** mỗi khi một dòng đổi (sau khi commit), theo hợp đồng api.md §6; gửi lại có giãn cách khi
   lỗi. Nên dùng hàng đợi gửi trong DB webvpn (ghi sự kiện cùng giao dịch với dòng đổi) để không mất sự kiện khi sập giữa
   chừng.

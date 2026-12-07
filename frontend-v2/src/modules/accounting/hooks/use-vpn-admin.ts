@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import type { PermissionAction, PermissionEntity } from '@/core/authorization/permission-types'
@@ -20,6 +21,7 @@ import {
   updateVpnServer,
 } from '../api/vpn-admin-api'
 import type { VpnServerUpdateBody } from '../types/vpn'
+import { normalizeVpnIp } from '../utils/vpn-ip'
 import { invalidateVpnMirror } from './invalidate-vpn-mirror'
 import { useVpnSyncMode } from './use-vpn'
 
@@ -38,6 +40,16 @@ export function useVpnActionGate(entity: PermissionEntity, action: PermissionAct
 
 export function useVpnBlockedIps(enabled = true) {
   return useQuery({ queryKey: queryKeys.accounting.vpnBlockedIps(), queryFn: fetchVpnBlockedIps, enabled })
+}
+
+/**
+ * Tập IP đang bị chặn (đã chuẩn hóa) để đối chiếu từng dòng Hoạt động. Chỉ người được chặn / bỏ chặn (`vpn_session.write`)
+ * mới nạp — nhân viên thường không tải danh sách IP bị chặn của cả công ty.
+ */
+export function useVpnBlockedIpSet(enabled: boolean): ReadonlySet<string> {
+  const { can } = usePermission()
+  const { data } = useVpnBlockedIps(enabled && can('vpn_session', 'write'))
+  return useMemo(() => new Set((data ?? []).map((b) => normalizeVpnIp(b.ip))), [data])
 }
 
 export function useVpnOrgs(enabled = true) {

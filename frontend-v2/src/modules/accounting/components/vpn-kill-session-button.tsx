@@ -4,8 +4,6 @@ import { toast } from 'sonner'
 
 import { ConfirmIconButton } from '@/shared/ui/confirm-icon-button'
 import { useKillVpnSession, useVpnActionGate } from '../hooks/use-vpn-admin'
-import { type VpnActivityItem, isVpnKillableItem } from '../utils/vpn-activity'
-import { getVpnSessionLabel } from '../utils/vpn-session-label'
 
 interface VpnKillSessionButtonProps {
   /** Id phiên BẢN GƯƠNG. */
@@ -51,10 +49,4 @@ export function VpnKillSessionButton({ sessionId, label }: VpnKillSessionButtonP
       />
     </span>
   )
-}
-
-/** Ô thao tác cuối dòng Hoạt động: chỉ dòng kết nối ĐANG mở và biết id phiên mới có nút Ngắt. */
-export function VpnKillActivityAction({ item }: { item: VpnActivityItem }) {
-  if (!isVpnKillableItem(item)) return null
-  return <VpnKillSessionButton sessionId={item.sessionId} label={getVpnSessionLabel(item.person, item.target)} />
 }

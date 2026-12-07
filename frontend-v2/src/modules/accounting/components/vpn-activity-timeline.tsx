@@ -1,5 +1,4 @@
 import { LogIn, LogOut, Plug, PlugZap, Unplug, WifiOff } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -22,8 +21,6 @@ function iconOf(item: VpnActivityItem) {
 
 interface VpnActivityTimelineProps {
   items: VpnActivityItem[]
-  /** Chỗ cắm nút thao tác cuối dòng (vd Ngắt phiên) — trang quyết định dòng nào có nút; danh sách chỉ bày. */
-  renderAction?: (item: VpnActivityItem) => ReactNode
 }
 
 /**
@@ -31,7 +28,7 @@ interface VpnActivityTimelineProps {
  * thái, động từ đứng đầu, dòng dưới là giờ · IP · thiết bị. Dòng có `person` (màn Hoạt động chung) thì mở đầu bằng tên
  * người — bấm sang trang chi tiết người đó. Dùng chung cho thẻ ở trang chi tiết một người và màn Hoạt động.
  */
-export function VpnActivityTimeline({ items, renderAction }: VpnActivityTimelineProps) {
+export function VpnActivityTimeline({ items }: VpnActivityTimelineProps) {
   return (
     <ul>
       {items.map((item) => {
@@ -68,7 +65,6 @@ export function VpnActivityTimeline({ items, renderAction }: VpnActivityTimeline
                 {item.device && ` · ${item.device}`}
               </p>
             </div>
-            {renderAction?.(item)}
           </li>
         )
       })}
