@@ -371,6 +371,18 @@ SCOPE_FIELDS = {
     "ai_skill":         {"company": "company_id", "dept_id": "owner_department_id", "owner": "created_by"},
     #  ai-CR-212: phát / thu hồi khóa AI hộ — lọc trên HỒ SƠ NHÂN SỰ của chủ khóa (như `employee`).
     "ai_mcp_key_admin": {"company": "company_id", "dept_id": "department_id", "self": "id"},
+
+    # --- Kế toán › Phân quyền kết nối (duoc-CR-805 P2) — bản gương VPN của webvpn ---
+    #  Quyền / thiết bị / phiên (cả phiên app, cùng khóa `vpn_session`) lọc theo NHÂN SỰ ERP của người dùng webvpn, khuôn
+    #  quỹ phép: `company_id` + `employee_id` là ẢNH CHỤP từ `tab_vpn_remote_user` mỗi lượt đồng bộ; bậc `dept` nối qua
+    #  `tab_employee` lấy phòng HIỆN TẠI. Người webvpn chưa khớp nhân sự ERP (`employee_id = 0`) chỉ phạm vi `all` thấy.
+    "vpn_access":       {"company": "company_id", "self": "employee_id", "dept_via_employee": "employee_id"},
+    "vpn_device":       {"company": "company_id", "self": "employee_id", "dept_via_employee": "employee_id"},
+    "vpn_session":      {"company": "company_id", "self": "employee_id", "dept_via_employee": "employee_id"},
+    #  Máy chủ PUBLIC có chủ ý: một máy chủ dùng chung NHIỀU pháp nhân / phòng ban (qua `tab_vpn_link` kind 2), không có
+    #  một cột nào để lọc. Chốt ở cửa: khóa `vpn_server` chỉ cấp cho kế toán trưởng / quản trị (nằm trong
+    #  `_SYS_ENTITIES`); người chỉ có `vpn_access` thấy máy chủ qua cột của ma trận quyền, không qua khóa này.
+    "vpn_server":       PUBLIC,
 }
 
 #  duoc-CR-757 (N1): entity mà ô "Phòng ban được xem" phải AND thêm công ty HIỆN TẠI của người xem, vì id phòng có thể dùng

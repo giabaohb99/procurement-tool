@@ -176,6 +176,10 @@ BB3_PUBLIC_CO_LY_DO = {
                           "`tab_po_cost_type` không có cột pháp nhân hay phòng ban, mã là "
                           "duy nhất toàn hệ vì cột `tab_po_cost.cost_type` của MỌI đơn trỏ "
                           "vào; ai SỬA gác bằng purchase_cost_type.write",
+    #  duoc-CR-805 P2: ba khóa VPN còn lại (`vpn_access`, `vpn_device`, `vpn_session`) đã lọc theo cột thật.
+    "vpn_server": "máy chủ kế toán (duoc-CR-805) — một máy chủ dùng chung nhiều pháp nhân / phòng ban qua "
+                  "`tab_vpn_link`, bảng `tab_vpn_server` không có cột nào để lọc. Khóa chỉ cấp cho kế toán trưởng / "
+                  "quản trị (nằm trong `_SYS_ENTITIES`); người chỉ có `vpn_access` thấy máy chủ qua ma trận quyền",
 }
 
 

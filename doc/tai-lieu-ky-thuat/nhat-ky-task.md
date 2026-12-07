@@ -114,6 +114,85 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-p2 | Kế toán: bảng dữ liệu bản gương VPN để đồng bộ hai chiều với webvpn
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** sau khi dựng vỏ phân hệ Kế toán, đã chốt đồng bộ **hai chiều** giữa ERP và hệ quản trị VPN cũ (webvpn),
+trong đó **webvpn là bên chính, ERP là bên phụ**: hai bên cùng sửa một dòng thì giữ bản webvpn. Lượt này dựng phần cơ sở
+dữ liệu cho việc đó, chưa có đường API và chưa chạy đồng bộ.
+
+**Đã làm**
+- Đọc lại từng bảng của webvpn và dựng **11 bảng bản gương** trong ERP: máy chủ, tên miền, quyền kết nối, thiết bị, phiên
+  kết nối, phiên mở app, IP bị chặn, nhãn peer, người dùng webvpn, công ty / phòng ban webvpn, và một bảng gộp mọi liên kết
+  nhiều-nhiều (thay năm bảng nối bên kia).
+- Mỗi dòng mang đủ **dấu vết đồng bộ**: id bên webvpn, mã băm dữ liệu bên kia lần kéo cuối (để biết bên kia có đổi, kể cả
+  bảng không có cột giờ sửa), giờ sửa bên kia, lần khớp cuối, trạng thái *đã khớp / chờ đẩy / đẩy lỗi / webvpn từ chối hẳn*,
+  lúc người dùng ERP sửa, **số phiên bản** (để lượt đồng bộ không nuốt mất lần sửa chen giữa lúc lệnh đang bay), và dòng sổ
+  đồng bộ gần nhất. Xóa là **xóa mềm** ở cả hai chiều.
+- Người dùng, công ty, phòng ban bên webvpn có bảng gương riêng kèm cột **ánh xạ** sang nhân sự ERP, nên người bên webvpn
+  chưa có trong ERP vẫn đồng bộ được quyền của họ. Không chép mật khẩu, token hay khóa NetBird.
+- Mười bộ mã trạng thái dạng số kèm bảng dịch chữ của webvpn (vd *active*, *ended*, *suspended*), đã sinh sang giao diện.
+- Bộ lọc phạm vi: quyền, thiết bị, phiên lọc theo pháp nhân và phòng ban **hiện tại** của nhân sự ERP; người chưa khớp nhân
+  sự chỉ người xem toàn hệ thấy; danh mục máy chủ không lọc theo pháp nhân (một máy chủ dùng chung nhiều công ty), khóa này
+  chỉ cấp cho kế toán trưởng / quản trị.
+- Hàng đợi đẩy sang webvpn dùng lại sổ đồng bộ sẵn có, không dựng bảng mới. Viết bảng luật xử lý từng trường hợp khi kéo
+  một dòng về (có xung đột thì webvpn thắng và ghi sổ) để phase đồng bộ làm theo.
+- Agent rà mã độc lập tìm ra hai lỗi chặn và đã sửa: thiếu trạng thái **tạm khóa** của người dùng webvpn (kéo về sẽ hiện
+  là đang dùng, đẩy ngược là mở khóa tài khoản) và thiếu số phiên bản để chốt khớp an toàn. Các điểm còn lại ghi thành
+  mười luật đồng bộ trong thiết kế cho phase 05 làm theo.
+- Viết lại kế hoạch phase 02, 03, 05 cho khớp quyết định mới.
+
+**Kiểm:** migration chạy lên, lùi, lên lại sạch trên MySQL máy local, một đầu migration, so model với cơ sở dữ liệu không lệch
+dòng nào; 42 bài kiểm mới (bảng dịch phủ đủ chữ webvpn kể cả tạm khóa, khóa khớp cho nhiều dòng chưa đẩy nhưng cấm trùng id, phạm vi bốn
+bậc trên ba bảng, đổi phòng thì phạm vi theo phòng mới, dòng xóa mềm không hiện) cùng 952 bài kiểm canh phạm vi / bộ mã xanh;
+ruff sạch; giao diện kiểm kiểu sạch.
+
+**Kết quả:** đã đẩy lên nhánh erp-v2; bảng chưa có dữ liệu.
+
+**Còn lại:** phase 03 (API đọc bản gương, ghi ý muốn sửa) và phase 05 (chạy đồng bộ) — phase 05 cần phía webvpn thêm đường
+API cho ERP đọc / ghi, chưa chốt ai làm.
+
+Mã nguồn: `backend/app/modules/vpn/model.py`, `backend/app/modules/vpn/sync_mixin.py`, `backend/app/core/vpn_codes.py`,
+migration `vpnmirror805`, `core/scoping.py`, `core/entity_models.py`, `frontend-v2/src/shared/constants/statuses.ts`,
+`test/backend/test_vpn_bang_guong_cr805.py`
+Tham chiếu: `doc/erp/ke-toan/plans/261205-vo-phan-he-ke-toan-duoc-cr-805/phase-02-csdl-vpn.md`
+
+## duoc-CR-805 | Kế toán: dựng vỏ phân hệ và cụm menu Phân quyền kết nối, bước đầu dời dego-ketoan vào ERP
+- status: xong
+- date: 2026-12-05
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** hệ dego-ketoan đang chạy riêng để cấp quyền VPN cho nhân viên nối vào máy chủ phần mềm kế toán, và tự giữ
+một bản nhân sự, công ty, phòng ban, vai trò trùng với ERP. Đã chốt dời hệ này vào ERP thành phân hệ **Kế toán**, dùng
+lại nhân sự của ERP, giữ nguyên app máy bàn của nhân viên, phần đồng bộ dữ liệu làm sau. Đợt này chỉ dựng vỏ.
+
+**Đã làm**
+- Đọc hệ dego-ketoan (bảng dữ liệu, luật cấp quyền, cách gọi NetBird, giao kèo của app máy bàn) và viết kế hoạch năm
+  phase: vỏ phân hệ, bảng dữ liệu VPN, API và luật cấp quyền, màn hình, đồng bộ với dego-ketoan.
+- Thêm thẻ **Kế toán** trên màn chọn phân hệ, đứng ngay sau Tài chính. Thanh bên có *Tổng quan* và cụm **Phân quyền kết
+  nối** gồm *Quyền kết nối*, *Máy chủ kế toán*, *Thiết bị*, *Phiên kết nối*; bốn mục đang mở ra trang báo màn đang dựng và
+  chỉ đường sang trang quản trị VPN cũ.
+- Thêm bốn khóa quyền mới cho bốn mục trên, có nhóm **Kế toán** riêng ở màn Phân quyền tài khoản. Bốn khóa được loại khỏi
+  danh sách Quản lý thu mua tự nhận, nên phải tick tay cho người cần.
+- Tạo đủ bốn tài liệu bắt buộc của phân hệ ở trạng thái nháp.
+
+**Kiểm:** 745 bài kiểm phân quyền backend xanh (bộ khai đủ phạm vi, luật bất biến, đồng bộ khóa giữa hai đầu, ma trận cấp
+bậc); 4 bài đỏ có sẵn ở bài kiểm bot (biên bản họp) đã thử lại trên mã trước khi sửa, vẫn đỏ, không liên quan. Giao diện mới
+kiểm kiểu sạch (chỉ còn một lỗi ở tệp chưa đưa vào git của người khác), lint 0 lỗi, 541 bài kiểm giao diện của các thư mục
+liên quan xanh. Đã mở thử trên máy local bằng tài khoản quản trị: thẻ, menu và năm trang hiện đúng.
+
+**Kết quả:** đã đẩy lên nhánh erp-v2, chưa lên prod.
+
+**Còn lại:** P2 đến P4 (bảng dữ liệu, API, màn thật); P5 đồng bộ chờ chốt chiều đồng bộ và bên nào gọi NetBird. Khi lên
+prod phải tick tay bốn khóa mới cho quản trị và kế toán trưởng.
+
+Mã nguồn: `backend/app/core/permissions.py`, `backend/app/core/scoping.py`, `backend/app/seed.py`,
+`frontend-v2/src/modules/accounting/`, `module-registry.ts`, `app-routes.ts`, `permission-types.ts`, `permission-groups.ts`,
+`notification-link.ts`
+Tham chiếu: `doc/erp/ke-toan/plans/261205-vo-phan-he-ke-toan-duoc-cr-805/plan.md`
+
 ## bao-CR-804 | Nhân viên thu mua được hủy đơn mua hàng chưa đặt hàng
 - status: xong
 - date: 2026-12-01

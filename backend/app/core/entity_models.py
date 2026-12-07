@@ -59,6 +59,11 @@ ENTITY_MODEL_PATHS: dict[str, tuple[str, str]] = {
     "packaging_last_price": ("app.modules.product_price.model", "ProductPriceLedger"),
     "packaging_history": ("app.modules.product_price.model", "ProductPriceLedger"),
     "packaging_material_price": ("app.modules.product_price.model", "ProductPriceLedger"),
+    #  duoc-CR-805 P2: bản gương VPN của webvpn. `vpn_session` đo trên phiên KẾT NỐI; phiên app cùng cột nên cùng luật.
+    #  `vpn_server` khai `PUBLIC` nên không có mặt ở đây.
+    "vpn_access": ("app.modules.vpn.model", "VpnAccess"),
+    "vpn_device": ("app.modules.vpn.model", "VpnDevice"),
+    "vpn_session": ("app.modules.vpn.model", "VpnSession"),
 }
 
 

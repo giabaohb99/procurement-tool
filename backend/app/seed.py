@@ -281,7 +281,10 @@ _SYS_ENTITIES = {"user", "role", "setting", "backup", "help_article", "mailbox",
                  #  là Quản lý thu mua tự nhiên có quyền đó ngoài ý muốn, giống
                  #  hệt bài học `employee_sensitive`. Vai trò cần quản trị thư mục
                  #  khai tay bên dưới với scope "company", không "all".
-                 "doc_folder"}
+                 "doc_folder",
+                 #  duoc-CR-805: Kế toán › Phân quyền kết nối — ai được nối VPN vào máy chủ kế toán, ngắt phiên,
+                 #  sửa máy chủ. Việc của kế toán trưởng / quản trị, Quản lý thu mua không tự có; tick tay.
+                 "vpn_access", "vpn_server", "vpn_device", "vpn_session"}
 _PUR_MANAGER_PERMS = {e: (_ALL_ACTIONS, "all") for e in ENTITIES if e not in _SYS_ENTITIES}
 
 STD_ROLES = {

@@ -199,6 +199,16 @@ ENTITIES = [
     # Phát / thu hồi khóa kết nối AI (MCP) HỘ người khác (ai-CR-212, doc/erp/21 §5.3). Phạm vi tính trên hồ sơ nhân
     # sự của CHỦ KHÓA (pháp nhân + phòng ban); bảng khóa nằm ở DB dịch vụ AI, hỏi phạm vi qua cổng B.
     "ai_mcp_key_admin",
+    # Phân hệ Kế toán, cụm Phân quyền kết nối (duoc-CR-805): dời hệ cấp quyền VPN NetBird của dego-ketoan vào ERP.
+    # Kế hoạch: doc/erp/ke-toan/plans/261205-vo-phan-he-ke-toan-duoc-cr-805/. Đợt vỏ (P1) chỉ dùng để gác menu.
+    # `vpn_access`: ai được nối tới máy chủ kế toán nào; `approve` = cấp ngoài phạm vi máy chủ.
+    "vpn_access",
+    # `vpn_server`: máy chủ kế toán (host, cổng, phạm vi pháp nhân / phòng ban, tên miền).
+    "vpn_server",
+    # `vpn_device`: máy của nhân viên đã ghi danh vào NetBird.
+    "vpn_device",
+    # `vpn_session`: phiên kết nối VPN; `delete` = ngắt phiên đang nối.
+    "vpn_session",
 ]
 
 #  `import` (duoc-CR-660, Đ-13c): NHẬP file hàng loạt vào danh mục — tách khỏi `create`/`write`
@@ -301,6 +311,10 @@ ENTITY_LABELS = {
     "agent_ops": "Trợ lý Telegram › Nhận tin vận hành của bot",
     "ai_skill": "Kho skill AI",
     "ai_mcp_key_admin": "Trợ lý AI › Phát / thu hồi khóa kết nối AI hộ nhân sự",
+    "vpn_access": "Kế toán › Quyền kết nối máy chủ kế toán",
+    "vpn_server": "Kế toán › Máy chủ kế toán",
+    "vpn_device": "Kế toán › Thiết bị VPN",
+    "vpn_session": "Kế toán › Phiên kết nối VPN",
 }
 
 ACTION_LABELS = {
