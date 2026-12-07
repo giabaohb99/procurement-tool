@@ -24,7 +24,7 @@ danh mục đó thuộc tài liệu của Thu mua và Mặt hàng, không thuộ
 |---|---|---|
 | Nghiên cứu nghiệp vụ chuẩn (Thông tư 99/2025) | Đã có tài liệu | [`10`](nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md), bản 1.0 21/10/2026 |
 | Khảo sát hiện trạng Phòng Sản xuất | Đã có tài liệu | [`02`](nghien-cuu/02-phan-tich-khao-sat-hien-trang-san-xuat.md) … [`08`](nghien-cuu/08-san-xuat-cau-tra-loi-trich-duoc-2610.md); còn câu chưa thống nhất |
-| Tài liệu yêu cầu (danh sách tính năng) | Đang làm: Sản phẩm (54 tính năng) và Kho (50 tính năng) đã viết 26/11/2026; đơn hàng, sự cố, phần còn lại chưa | [`01`](chuc-nang/01-yeu-cau-chuc-nang.md), [`11`](chuc-nang/11-san-pham.md), [`12`](chuc-nang/12-kho.md); còn chờ trả lời 15 câu ở [`10`](nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md) §14 (việc SX1-1) |
+| Tài liệu yêu cầu (danh sách tính năng) | Đang làm: Sản phẩm (54 tính năng) và Kho (50 tính năng) đã viết 26/11/2026, Giá (34 tính năng) 07/12/2026; đơn hàng, sự cố, phần còn lại chưa | [`01`](chuc-nang/01-yeu-cau-chuc-nang.md), [`11`](chuc-nang/11-san-pham.md), [`12`](chuc-nang/12-kho.md), [`13`](chuc-nang/13-gia-von.md); còn chờ trả lời 15 câu ở [`10`](nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md) §14 (việc SX1-1) |
 | Mã nguồn (BOM, đơn gia công, lệnh sản xuất, phiếu kho sản xuất) | Chưa làm | [Kế hoạch theo module](../../plans/00-ke-hoach-theo-module.md) §12 |
 
 ## Ba điều quan trọng nhất
@@ -42,6 +42,7 @@ danh mục đó thuộc tài liệu của Thu mua và Mặt hàng, không thuộ
 | Danh sách tính năng (đọc đầu tiên) | [`chuc-nang/01-yeu-cau-chuc-nang.md`](chuc-nang/01-yeu-cau-chuc-nang.md) |
 | Sản phẩm: mã hàng, quy tắc, công thức, định mức / BOM | [`chuc-nang/11-san-pham.md`](chuc-nang/11-san-pham.md) |
 | Kho: nhập, xuất, tồn, kho tại NCC gia công, đối chiếu | [`chuc-nang/12-kho.md`](chuc-nang/12-kho.md) |
+| Giá: giá vốn, bảng giá nơi gia công, duyệt giá, giá tính thuế | [`chuc-nang/13-gia-von.md`](chuc-nang/13-gia-von.md) |
 | Chạy tốt cỡ nào, ai được xem gì | [`chuc-nang/02-yeu-cau-phi-chuc-nang.md`](chuc-nang/02-yeu-cau-phi-chuc-nang.md) |
 | Gọi API nào | [`tai-lieu-ky-thuat/api.md`](tai-lieu-ky-thuat/api.md) (chưa có đường nào) |
 | Thiết kế, bảng dữ liệu, bẫy | chưa có; ràng buộc thiết kế ở [`10`](nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md) §13.3 |
@@ -67,6 +68,7 @@ danh mục đó thuộc tài liệu của Thu mua và Mặt hàng, không thuộ
 | [`chuc-nang/02-yeu-cau-phi-chuc-nang.md`](chuc-nang/02-yeu-cau-phi-chuc-nang.md) | Yêu cầu phi chức năng PCN-SX-01..16 (phần lớn chưa có) | Nháp 0.2 |
 | [`chuc-nang/11-san-pham.md`](chuc-nang/11-san-pham.md) | Sản phẩm: mã hàng, quy tắc mã, công thức BTP, định mức / BOM ba tầng, tiêu chí đánh giá; 54 tính năng SX-SP | Nháp 0.4 (07/12/2026, thêm tài liệu phòng 07/12) |
 | [`chuc-nang/12-kho.md`](chuc-nang/12-kho.md) | Kho: loại kho, loại tồn, nhập / xuất / chuyển, xuất theo đơn và BĐM, đối chiếu NCC GC, báo cáo; 50 tính năng SX-KHO | Nháp 0.4 (07/12/2026, thêm tài liệu phòng 07/12) |
+| [`chuc-nang/13-gia-von.md`](chuc-nang/13-gia-von.md) | Giá: bảng giá nơi gia công, biểu phí phối và đóng gói, nguồn giá, khảo sát và duyệt giá, giá BTP và TP, bảng giá Kinh doanh, phiếu duyệt giá ba mức, báo Kế toán; 34 tính năng SX-GV | Nháp 0.1 (07/12/2026) |
 | [`chuc-nang/cau-hoi/`](chuc-nang/cau-hoi/README.md) | Bộ ba tài liệu gửi phòng Sản xuất, tổng 145 câu: Kế hoạch gợi ý và cách làm việc (27 câu, đọc trước, nêu mục đích và bốn nguyên tắc), Sản phẩm (63 câu), Kho (55 câu). Hai tệp sau chia bảy nội dung (định nghĩa, cấu trúc dữ liệu, nơi ghi, quy trình, báo cáo, giá trị, nguyên tắc), dưới mỗi câu có cách team DX đang hiểu kèm nguồn và một dòng để phòng Sản xuất xác nhận, viết rõ thêm. Tệp `chuc-nang/90-phu-luc-cau-hoi-phong-san-xuat.md` giữ làm lối vào cho liên kết cũ. |
 | [`plans/261126-lo-trinh-san-xuat-gia-cong/plan.md`](plans/261126-lo-trinh-san-xuat-gia-cong/plan.md) | Lộ trình phase (đã duyệt thứ tự 26/11/2026, giữ thứ tự 30/11/2026); cách chạy mỗi phase theo bảy bước, dữ liệu ban đầu và hai luồng song song, tác động lên phân hệ Thu mua; module Sản phẩm và Kho: chức năng, cách dùng, sheet thay thế, báo cáo | Đang làm |
 | [`nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md`](nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md) | Thuật ngữ, quan hệ với Tồn kho / Mua hàng / Bán hàng / Kế toán, quy trình chuẩn, hạch toán giá thành theo Thông tư 99/2025, dở dang, phân bổ chi phí chung, giá chuẩn / thực tế, hàng lỗi, gia công ngoài, đối chiếu mã ERP, 15 câu phải chốt | Tài liệu nghiên cứu (bản 1.0, 21/10/2026) |
