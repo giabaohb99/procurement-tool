@@ -40,7 +40,12 @@ Sổ: nguồn mới `webvpn` ở `sync_log/registry.py` (công tắc bật / t�
 
 Kết quả lần đầu: 13 công ty + 17 phòng ban (30/30 khớp ERP), 46 người dùng (35 khớp nhân sự trong DB local mẫu), 3 máy chủ,
 4 tên miền, 3 liên kết phạm vi, 68 quyền kết nối, 6 thiết bị, 43 phiên, 39 phiên app; 0 lỗi, 0 dòng tạm; số dòng khớp
-nguồn từng bảng. Tệp ảnh chụp đã xóa. Chưa nạp dev / prod (chưa deploy bảng VPN lên đó).
+nguồn từng bảng. Tệp ảnh chụp đã xóa.
+
+**Nạp DEV 07/12/2026** (anh Được bảo, sau khi dựng dev ở `7733868b`): cùng hai bước, ảnh chụp mới 10:40 UTC; số dòng như
+trên, 0 lỗi, dòng sổ đồng bộ #110133. Chỉ **1/46** người khớp nhân sự: DB dev có email nhân sự khác prod (46 email webvpn
+chỉ trùng 1). Sẽ tự khớp đủ khi nạp prod hoặc khi webvpn dùng mã NV chung (Q9). Chưa nạp prod. Đồng bộ webvpn ↔ dev chưa
+bật (cầu dao `SYNC_WEBVPN_ENABLED` tắt) — dữ liệu dev đứng yên ở mốc ảnh chụp.
 
 ## Việc phía repo dego-ketoan
 
