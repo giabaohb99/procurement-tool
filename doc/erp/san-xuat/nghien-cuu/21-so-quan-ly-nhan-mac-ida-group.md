@@ -9,7 +9,7 @@ Nguồn: tệp `QUẢN LÝ NHÃN MÁC IDA GROUP.xlsx` (23 sheet, 9 MB), sổ c�
 
 ## 1. Vì sao tệp này quan trọng
 
-Khác với các tệp quy trình của phòng Sản xuất (dữ liệu mô phỏng, xem [`15`](15-tong-hop-13-quy-trinh-san-xuat.md)), đây là
+Khác với các tệp quy trình của phòng Sản xuất (dữ liệu mô phỏng, xem [bản đồ tệp](ban-do-tep/README.md)), đây là
 **sổ đang dùng thật, có dữ liệu thật nhiều năm** (nhập kho nhãn từ 2018–2021, tồn kho tới 2024, quy tắc mã cập nhật
 31/03/2026). Nó là **nguồn gốc** của ba thứ mà phần Sản phẩm cần:
 

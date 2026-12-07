@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.4 |
+| Bản | 0.5 |
 | Ngày | 07/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
@@ -13,6 +13,10 @@
 Tài liệu này mô tả phần **Sản phẩm** của phân hệ Sản xuất gia công trên ERP DEGO Holding: danh mục mã hàng (nguyên liệu, bán thành phẩm, vật tư bao bì, thành phẩm), các quy tắc đặt mã và khai báo, công thức bán thành phẩm, ba tầng bảng định mức (BĐM BTP, BĐM VTBB, BĐM thành phẩm) cùng bản định mức thuế, và các tiêu chí đánh giá gắn với sản phẩm (test mẫu, sai số hàm lượng, sai số chiết rót, KCS). Kèm theo là ba sổ phụ gắn với mã hàng: khảo sát vật tư bao bì phù hợp công nghệ của nhà cung cấp gia công, cọc nhãn, mẫu cho tặng.
 
 Nguồn là các tệp Google Sheets của phòng Sản xuất (bản tải về dạng Excel). Các tệp này là **quy trình làm việc và biểu mẫu**, số liệu bên trong là **mô phỏng**; tài liệu chỉ rút ra cấu trúc trường, cách tính và quy định, không coi số dòng là dữ liệu thật. Mỗi tính năng đều ghi rõ ERP **đã có** gì và **chưa có** gì (đối chiếu mã nhánh `erp-v2`).
+
+Bản 0.5 (07/12/2026) sửa theo đợt rà soát lại giá, sản phẩm, kho: thêm hình thức cung ứng và sở hữu, ba bên cấu thành, tiền
+tố mã còn thiếu, khóa phiên bản BĐM TP, quy tắc số lượng gửi nơi gia công (mục 4.9), trạng thái kinh doanh (mục 4.10), sửa diễn
+giải CPNK. Bảng điểm rà soát ở [`nghien-cuu/26`](../nghien-cuu/26-ra-soat-lai-gia-san-pham-kho-0712.md).
 
 Bối cảnh cần nhớ khi đọc: DEGO **không tự sản xuất**. DEGO mua nguyên liệu (NL), bán thành phẩm (BTP), vật tư bao bì (VTBB) rồi gửi sang nhà cung cấp gia công (NCC GC); NCC GC phối BTP, sang chai, đóng gói ra thành phẩm (TP, trên sổ gọi là hàng hóa HH). Có đơn NCC lo gần hết (DEGO chỉ mang nhãn), có đơn DEGO mang gần hết (NCC chỉ thu phí đóng gói). Vì vậy định mức ở đây không chỉ là *cần bao nhiêu vật tư* mà còn là *bên nào chuẩn bị vật tư đó* và *hóa đơn đi đường nào*.
 
@@ -57,16 +61,34 @@ Bối cảnh cần nhớ khi đọc: DEGO **không tự sản xuất**. DEGO mua
 | Nguyên liệu nhập khẩu | `NLNK` | Nguyên liệu mua từ nước ngoài. | Thu mua |
 | Nguyên liệu kỹ thuật | `NLT` | Nguyên liệu kỹ thuật (tech) có hàm lượng hoạt chất, vd *Abamectin 95% TC*. Là đầu vào để phối BTP. | Thu mua, ĐP NL/BTP |
 | Nguyên liệu mã hóa | `NA` | Phụ gia được **che tên thật**, tên hiển thị chỉ là *Phụ gia NA0001*. Gắn với cấp bảo mật công thức. | Thu mua, Lab |
-| BTP ruột | `BTPR` | Ruột sản phẩm đã phối xong, sẵn sàng sang chai. BTPR = BTP nhập khẩu + chi phí nhập khẩu, hoặc = NL kỹ thuật + phí phối trộn. | Thu mua (Lab, ĐP NL/BTP) |
+| BTP ruột | `BTPR` | Ruột sản phẩm đã phối xong, sẵn sàng sang chai. BTPR = BTPNK + phần CPNK phân bổ về lô (tệp 13 mục 4.6), hoặc = NL kỹ thuật + phí phối trộn. | Thu mua (Lab, ĐP NL/BTP) |
 | BTP mua | `BTPM` | Ruột mua thẳng từ NCC GC. Sổ ghi *dự kiến bỏ năm 2027*. | ĐP NL/BTP |
 | BTP nhập khẩu | `BTPNK` | BTP mua nước ngoài, dùng ghi công nợ NCC nước ngoài (chưa gồm VAT, phí dịch vụ, thuế khác). | Thu mua |
 | BTP cấu thành | `BTPCT` | Mã ghi công nợ NCC GC khi NCC bán gộp ruột + phần NCC không tách được (thùng, chai, phí đóng gói). Dùng để cấu thành giá vốn TP. | QLDL |
-| BTP từ R&D | theo Lab | BTP phân bón do Lab phối; mã theo quy tắc riêng của Lab. | Lab |
-| Vật tư bao bì | `C..`, `NAP`, `N..`, `TH.`, `NDT`, `HOP`, `XO`, `CAN`, `LON`, `COC`, `SEAL` | Chai, nắp, túi / nhãn, thùng, nhãn dán thùng, hộp, xô, can, lon, cốc đong, seal... | ĐP VTBB |
-| Chi phí nhập khẩu | `CPNK` | Tổng chi phí một đơn nhập khẩu (VAT, phí dịch vụ, thuế khác). | Thu mua |
-| Phí gia công phối trộn | `PPT` | Phí NCC thu để phối NL thành BTP ruột. | QLDL |
+| BTP từ R&D | theo Lab | BTP phân bón do Lab phối; mã gặp trên sổ dạng *mã công thức + dòng V + ngày*, chưa theo tiền tố nào. | Lab |
+| BTP cấu thành của một nơi gia công | `BTPPE` | Gặp trên sổ QLDL (khoảng 150 mã): BTP cấu thành của một nơi gia công, **số tự tăng**, không theo 4 số cuối mã HH như BTPCT. Giữ loại riêng hay quy về BTPCT: vòng 3. | QLDL |
+| BTP từ nguyên liệu | `BTPNL` | Loại khai báo gặp trên sổ QLDL, chưa có định nghĩa. | QLDL |
+| Vật tư bao bì | `C..`, `NAP`, `N..`, `TH.`, `NDT`, `HOP`, `XO`, `CAN`, `LON`, `COC`, `SEAL`; thêm theo sổ: `NHP`, `BAO`, `TEM`, `TUI`, `VT`, `BON`, `HA`, `THA`, `NHO` / `NHN`; chai `CET`, `CNT`, `CHV`, `CEV`, `CTT`; xô `XOT`; khối *VTBB khác* | Chai, nắp, túi / nhãn, thùng, nhãn dán thùng, hộp, xô, can, lon, cốc đong, seal, tem, bao, nhãn phụ... Danh sách tiền tố đầy đủ chưa có ở quy tắc; khi chuyển dữ liệu giữ nguyên tiền tố đang có, khai thêm vào danh mục loại. | ĐP VTBB |
+| Chi phí nhập khẩu | `CPNK` | Mã phi kho, bằng tổng chi phí nhập khẩu của một đơn theo từng lần nhận: cước, hải quan, VAT nhập khẩu, đường bộ, lưu kho cảng, lãi trả chậm, phí khác (tệp 13 mục 4.6). Bản 0.4 ghi *(VAT, phí dịch vụ, thuế khác)* là nhầm sang phần BTPNK **chưa gồm**. Giá CPNK không nhập tay, lấy từ phân bổ chi phí lần nhận để không cộng hai lần. | Thu mua |
+| Phí phạt, chiết khấu | `PT..`, `PCK..` (+ 2 chữ viết tắt nơi gia công + số) | Loại khai báo *Phí phạt*, *Chiết khấu* trên sổ QLDL; dùng in phiếu chiết khấu, phiếu phạt. Không phải mặt hàng. | QLDL |
+| Phí gia công phối trộn | `PPT` | Phí NCC thu để phối NL thành BTP ruột. Một nơi gia công dùng `PPTBS01..03` theo dải lít (0-500, 500-1.000, trên 1.000). | QLDL |
 | Phí sang chai đóng gói | `PĐG` | Phí NCC thu để đưa ruột vào bao bì thành TP, theo dải thể tích. | QLDL |
 | Hàng hóa (thành phẩm) | `HH` | Một mã = một sản phẩm bán được: thương hiệu + khách hàng + nhãn hiệu + tên pháp lý + quy cách + quy cách thùng. | Thiết kế |
+
+**Hình thức cung ứng và hình thức sở hữu** (cột *HÌNH THỨC* và *Hình thức sở hữu* của sheet pháp lý sản phẩm):
+
+- Hình thức cung ứng: **Tự cấu thành** (DEGO lập định mức, mang vật tư sang nơi gia công) hoặc **Mua thành phẩm** (nơi gia công
+  bán trọn gói; không lập BĐM BTP, mục 5.3 bước 1).
+- Hình thức sở hữu tên pháp lý: thuê đại trà, thuê tên độc quyền, nhận ủy quyền của khách (có hoặc không gia hạn), sở hữu, độc
+  quyền phân phối, mua hàng thành phẩm.
+- Mỗi tên pháp lý ghi tới ba nhà cung cấp (NCC1..3), mỗi nhà có phân loại.
+- Gắn với tên pháp lý hay với từng mã HH, một tên có thể vừa tự cấu thành vừa mua thành phẩm không: vòng 3.
+
+**Phân loại sản phẩm** có ba nhóm chứ không phải hai: thuốc BVTV (T), phân bón (P) và **chế phẩm** (diệt côn trùng, sinh học).
+Mỗi nơi gia công có *nhóm sản phẩm được phép sản xuất*. Chế phẩm tính định mức theo hàm lượng hay tỷ trọng: vòng 3.
+
+**Mã phía nơi gia công**: ngoài cặp VTBB và NL / BTP, sổ công nợ và tồn của nơi gia công còn có mã thành phẩm, mã BTP, mã hàng
+hóa, mã NL của chính họ (dạng tiền tố + viết tắt nơi gia công + số). Bảng đồng bộ mã (mục 4.4) cần đủ các phân loại này.
 
 ### 3.2 Tên pháp lý và tên thương mại
 
@@ -96,6 +118,12 @@ Bối cảnh cần nhớ khi đọc: DEGO **không tự sản xuất**. DEGO mua
 - **BĐM VTBB**: cần những vật tư bao bì nào cho **1 đơn vị thành phẩm** (1 chai, 1 gói, 1 xô, 1 can).
 - **BĐM thành phẩm (BĐM TP)**: gộp ruột + bao bì + phí gia công cho 1 đơn vị thành phẩm, kèm bên cung ứng từng dòng.
 - **Cấu thành**: mô tả bên nào chuẩn bị gì, vd *IDA: chai, nhãn, thùng, lấy nhãn chính dán thùng, túi PE / Hà Long: BTP, phí đóng gói*.
+- **Ba bên cấu thành nội bộ**: sổ điều phối ghi cấu thành nội bộ theo **BÊN MÌNH / KHÁCH HÀNG / NCC** (khách có thể mang nguyên
+  liệu, vật tư sang: *NVL khách mang qua*); cấu thành thuế chỉ có **BÊN MÌNH / NCC**. BĐM VTBB có hai cột *DEGO* (các thương hiệu,
+  công ty mang VTBB sang nơi gia công) và *NCC* (nơi gia công tự chuẩn bị). Vật tư của khách không có giá vốn (tệp 13 mục 4.8) và
+  tồn có theo dõi riêng hay không là câu vòng 3.
+- **HH chung ruột**: nhiều mã HH dùng chung một BTP ruột (sổ ghi *Chung ruột HH...* đè vào cột dòng V). Quan hệ HH với BTP ruột
+  là nhiều - một; ERP trỏ hai HH về cùng mã BTP ruột, không ghi chữ vào cột dòng V.
 - **Cấu thành nội bộ và cấu thành thuế**: cùng một thành phẩm có thể có hai bộ định mức. Bộ **nội bộ** phản ánh thực tế vận hành (ai mang gì sang NCC). Bộ **thuế** phản ánh hồ sơ kế toán thuế của từng công ty nội bộ (công ty nào là đơn vị cấu thành, hóa đơn đầu vào là gì, luồng hóa đơn NCC → đơn vị cấu thành → đơn vị nhận hóa đơn → đơn vị bán). Mỗi công ty nội bộ (IDA, ABA, DEGO...) có một bộ BĐM thuế riêng. Sổ ghi mục tiêu: sau khi đồng bộ mã Thuế - Nội bộ thì chỉ còn một bảng dùng chung.
 
 ---
@@ -138,6 +166,16 @@ Quy tắc phụ:
 5. **ĐVT** viết hoa chữ đầu, chọn từ danh mục: Cái, Bộ, Kg, Lít, Ml, Gram, Cuộn, Bịch, Can, Thùng, Lon, Bao, Xô, Chai, Gói, Pallet, Lô, M2.
 6. **Không khai trùng**: thông tin trùng mã cũ thì không khai báo, phản hồi cho người yêu cầu.
 7. **Đổi thuộc tính vật lý là mã mới**: VTBB đổi chất liệu, kích thước, màu, hình dạng thì khai mã mới; NL đổi hàm lượng thì khai mã mới; BTP đổi dạng, dòng V, màu, hàm lượng thì khai mã mới.
+8. **Mã màu** trên sổ có thêm `CH`, `TX` ngoài chín mã ở quy tắc 3; danh mục màu còn có *Xám*. Danh mục *độ trong* và *hình dạng
+   VTBB* dùng chung (SX-SP-06). Tên BTP có ghi độ trong hay không: chưa thống nhất giữa các sổ.
+9. **Quy cách là số + ĐVT chọn**, không tách từ chuỗi: sổ đang tách số khỏi chuỗi quy cách bằng hàm thay ký tự nên *0.5L* thành 5.
+   ĐVT có thêm *Mẻ* (phối theo mẻ).
+10. **Viết tắt trong tên** như *CTY.*, *TH.* trùng chữ đầu với tiền tố thùng `TH`; khi sinh mã từ tên phải tách theo ô, không dò
+    chữ đầu. Tên HH đôi khi có tiền tố *TP -*: bỏ khi chuyển dữ liệu.
+11. **Mã lệch định dạng** trên sổ (ví dụ mã PĐG 5 số, mã NDT có hậu tố, mã bắt đầu `BAO` nhưng là nhãn): khi chuyển dữ liệu đưa
+    vào danh sách cần sửa, không tự đổi.
+12. **Tên nhãn khi đổi mã đơn vị**: HH đổi mã đơn vị xuất hóa đơn (I..IX) thì mã HH mới nhưng tên nhãn hiệu có thể giữ cũ; ERP giữ
+    tên nhãn là trường riêng, không suy từ tên HH.
 
 ### 4.2 Quy tắc mã chứng từ định mức
 
@@ -149,7 +187,10 @@ Quy tắc phụ:
 | Lệnh sản xuất BTP | `LSX_` + mã yêu cầu phối + `_` + số thứ tự | — | `LSX_APBTP200520602_03` |
 | Lệnh sản xuất TP | `LSX_` + mã đơn đặt hàng + `_` + số thứ tự | — | `LSX_TP200520602_01` |
 
-Tiền tố lệch nhau giữa quy trình và sổ; cần chốt một kiểu (câu hỏi 3 ở mục 11). Bản quy trình 07/12/2026 sửa đủ quy tắc cho 14 loại
+Tiền tố lệch nhau giữa quy trình và sổ; cần chốt một kiểu (câu hỏi 3 ở mục 11). Trên sổ VTBB, mã BĐM VTBB sinh bằng công thức
+ghép `VT_` + mã HH + `_01` với **hậu tố gõ cứng**: mọi phiên bản đều ra `_01`. Định mức nhãn thùng và thùng gõ cứng 0,025 (= 1/40)
+thay vì 1 / quy cách thùng; sheet *DATA 2* mà công thức trỏ tới không có trong tệp. ERP **tự cấp số phiên bản** và tính định mức
+thùng từ quy cách thùng của định mức. Bản quy trình 07/12/2026 sửa đủ quy tắc cho 14 loại
 mã chứng từ (đặt hàng, sự cố, yêu cầu phối, khảo sát, mua vật tư, định mức, lệnh sản xuất, số Misa); bảng đủ ở
 [`nghien-cuu/25`](../nghien-cuu/25-tong-hop-tai-lieu-phong-san-xuat-0712.md) mục 3.2.
 
@@ -158,7 +199,7 @@ mã chứng từ (đặt hàng, sự cố, yêu cầu phối, khảo sát, mua v
 1. Hai số cuối của mã BĐM là **số phiên bản**: `_01`, `_02`...
 2. **BĐM BTP ra phiên bản mới** khi: khác dạng BTP (lỏng / rắn), đổi hàm lượng nguyên liệu (thuốc), đổi tỷ trọng (phân), hoặc dùng lô nguyên liệu có hàm lượng thực tế khác (vd cùng *ASUPERGRAS 200SL V2 đỏ*: `_01` dùng NL thực tế 95% cần 210,53 kg; `_02` dùng NL thực tế 97,8% cần 204,50 kg).
 3. **BĐM VTBB ra phiên bản mới** khi: khác quy cách sản phẩm hoặc đổi chất liệu / mã VTBB (kể cả thay vật tư giữa chừng trong sản xuất). Ghi lý do ở cột *Ghi chú khác (lý do thay đổi)*.
-4. **BĐM TP**: số phiên bản tăng theo từng tổ hợp (mã HH + mã BĐM VTBB) khác nhau. Ghi **mã đơn hàng đầu tiên phát sinh BĐM** để biết phiên bản bắt đầu dùng từ đơn nào.
+4. **BĐM TP**: số phiên bản tăng theo từng tổ hợp (mã HH + mã BĐM VTBB) khác nhau. Ghi **mã đơn hàng đầu tiên phát sinh BĐM** để biết phiên bản bắt đầu dùng từ đơn nào. Vì chỉ đổi khi BĐM VTBB đổi, mà BĐM VTBB luôn `_01` (mục 4.2), BĐM TP trên sổ **không bao giờ lên `_02`**. ERP lấy khóa phiên bản BĐM TP là **(mã HH, BĐM VTBB, BTP ruột, BĐM BTP, mã PĐG, nơi gia công)**: đổi một trong các thành phần là phiên bản mới. Chỉ đổi BTP ruột hoặc phí có cần phiên bản mới không: vòng 3.
 5. Trước khi lập mới phải **tra BĐM cũ** theo tên pháp lý (BTP) hoặc tên pháp lý + quy cách (VTBB, TP); đã có thì dùng lại, không lập mới.
 6. BĐM phải **theo thực tế**: thay NL / BTP / VTBB trong sản xuất thì lập BĐM mới và gửi QLDL.
 7. Phiên bản cũ **không xóa, không sửa đè**; đơn hàng cũ vẫn trỏ về phiên bản lúc sản xuất.
@@ -200,6 +241,9 @@ ngày 26/11/2026 và là **dữ liệu thật**: 11.150 mã HH, bản quy tắc 
 4. Thay bao bì hoặc đổi quy cách thì khai **mã HH mới** hoặc lập **BĐM VTBB phiên bản mới** (cần chốt ranh giới, câu hỏi 8).
 5. Nhãn phải được **NCC duyệt** trước khi in (nhóm *Duyệt nhãn - In ấn VTBB*); trên đơn hàng có cột trạng thái NCC duyệt nhãn.
 6. Lưu ý độc quyền ghi ngay trên hồ sơ (vd nhãn đang để dòng chữ độc quyền).
+7. **Đơn vị sản xuất in trên nhãn, ngày sản xuất in trên bao bì** (kể cả trường hợp lùi ngày sản xuất) và **dòng hóa đơn nhiều
+   chặng** đang ghi rải ở sổ điều phối. Thuộc hồ sơ nhãn (cố định theo mã HH) hay thuộc từng đơn: vòng 3. ERP tạm để trên đơn, có
+   giá trị mặc định lấy từ hồ sơ HH.
 
 ### 4.8 Quy tắc chất lượng gắn với sản phẩm
 
@@ -232,6 +276,31 @@ Quy định nội bộ ghi cạnh bảng định mức: hàm lượng yêu cầu
 Sổ còn có *Danh sách sản phẩm đang đóng tối ưu thể tích*: sản phẩm, NCC áp dụng, thông tin Sản xuất chốt với NCC (vd *97,5% theo thể tích chai*), thông tin Kinh doanh nắm, ghi chú (vd NCC đang đóng đủ 450 ml thì phần chênh đưa vào chi phí Kinh doanh).
 
 **(c) Xác định ngày sản xuất của BTP**: NCC cung cấp NSX của BTP thì lấy theo NCC; NCC không cung cấp thì lấy NSX của BTP theo NSX của nguyên liệu và báo NCC đóng NSX theo yêu cầu của DEGO. Ngày sản xuất trên bao bì nguyên liệu phải trước hoặc bằng ngày nhận hóa đơn nguyên liệu.
+
+### 4.9 Quy tắc số lượng gửi nơi gia công theo đơn
+
+Các sổ đang dùng **bốn công thức khác nhau** cho số thành phẩm cần làm và số vật tư cần gửi:
+
+| Nơi | Công thức đang dùng |
+|---|---|
+| Lệnh sản xuất, bung BĐM | số Kinh doanh đặt + số mẫu Lab |
+| Xuất BTP theo đơn (tệp 12 SX-KHO-16) | số thành phẩm (gồm khuyến mãi) + 1 |
+| Xuất VTBB theo đơn | số thành phẩm × quy cách + 2 (ví dụ dữ liệu: đặt 200, gửi 202) |
+| Hợp đồng gia công | thêm khuyến mãi bằng hàng (ví dụ 10 %) |
+
+Đề xuất **một công thức**: số thành phẩm cần làm = số Kinh doanh đặt + khuyến mãi bằng hàng + mẫu Lab + dư phòng; số vật tư gửi
+= số thành phẩm cần làm × định mức × (1 + % hao hụt của nơi gia công cho nhóm vật tư đó). Vật tư đếm cái **làm tròn lên** số
+nguyên (sổ đang để số lẻ, ví dụ 5,05 thùng). Mỗi số hạng là một ô riêng trên đơn để đối chiếu sau. Dư phòng là số cố định hay
+theo %: vòng 3. Phần xuất kho dùng công thức này ở tệp 12 SX-KHO-15, SX-KHO-16.
+
+### 4.10 Quy tắc trạng thái kinh doanh và hạn pháp lý
+
+1. Sheet pháp lý có năm *hiện trạng kinh doanh*: Đang kinh doanh, Chưa kinh doanh, **Ngưng kinh doanh** (ghi chú: sau 6 tháng
+   không có đơn), Ngưng sử dụng, Cập nhật khi có nhu cầu. Ai được đổi, mã ở trạng thái nào bị chặn lên đơn đã hỏi ở vòng 2 (câu
+   3.6); *Ngưng kinh doanh* có tự chuyển sau 6 tháng không đơn hay không: vòng 3.
+2. Cảnh báo pháp lý: giấy còn hạn **trên 180 ngày** mới được lên đơn mới thoải mái; dưới mức đó cảnh báo. Ngày hết hạn trên sổ
+   tính bằng ngày hiệu lực + 365 gõ cứng; ERP lấy ngày hết hạn ghi trên giấy.
+3. Mã ở trạng thái *Ngưng* vẫn hiện trên chứng từ cũ (SX-SP-18).
 
 ---
 
@@ -297,7 +366,7 @@ Sổ còn có *Danh sách sản phẩm đang đóng tối ưu thể tích*: sả
 | 5 | QLSX | Duyệt (người duyệt, ngày duyệt); in *Phiếu BĐM VTBB thành phẩm* trình ký. |
 | 6 | ĐP VTBB | Gửi mã BĐM VTBB cho QLDL. Thay vật tư trong sản xuất thì lập BĐM mới gửi QLDL. |
 
-- **Sheet**: *BDM VTBB* (đầu vào: ngày cập nhật, mã đơn đặt hàng đại diện, mã BĐM, mã HH; tự chạy: tên HH, tên pháp lý, ĐVT thành phẩm), *9. Phiếu BDM VTBB TP* (mẫu in ký duyệt).
+- **Sheet**: *BDM VTBB* (đầu vào: ngày cập nhật, mã đơn đặt hàng đại diện, mã BĐM, mã HH; tự chạy: tên HH, tên pháp lý, ĐVT thành phẩm, trọng lượng thành phẩm, số thành phẩm mỗi hộp, mỗi thùng; cột cấu thành *DEGO* và *NCC*; ghi chú lý do thay đổi; dòng vật tư: nhóm, mã, tên, ĐVT, định mức trên 1 TP; **người duyệt, ngày duyệt**), *9. Phiếu BDM VTBB TP* (mẫu in ký duyệt, có cột **luồng hóa đơn**). Mã BĐM và định mức thùng đang gõ cứng (mục 4.2).
 - **Quy định**: chú ý **tên VTBB trên hóa đơn** và các VTBB **không lấy được hóa đơn**; với một số NCC, ĐP VTBB chỉ báo số lượng cần in, Thiết kế tự làm với NCC.
 
 ### 5.5 Lập BĐM thành phẩm
@@ -401,7 +470,7 @@ Cột *ERP đã có*: **Có** = dùng được ngay; **Một phần** = có nề
 | SX-SP-15 | Bảng dòng công thức KD - NCC | Quy đổi dòng V + màu Kinh doanh gọi sang dòng V + màu NCC gọi, theo từng NCC. | 1.1 DS và dòng công thức BTP; QUY TẮC (*Đồng bộ dòng công thức*) | **Chưa** | Cao — tránh đóng sai công thức |
 | SX-SP-16 | Quản lý nhãn mác | Tình trạng in nhãn, trạng thái NCC duyệt nhãn, ghi chú độc quyền, sáu mã bao bì gắn với HH. | QUẢN LÝ NHÃN MÁC | **Chưa** | Trung bình |
 | SX-SP-17 | Bảo mật công thức và nguyên liệu mã hóa | Ai được xem công thức NCC, lượng NL trong BĐM BTP, tên thật của mã `NA`. | 1.1 (ghi *BẢO MẬT*); QT2 (mã NA) | **Một phần** — có phân quyền theo entity (vd `packaging_cost.read`); chưa có quyền theo trường. | Cao — yêu cầu bắt buộc trước khi nhập công thức |
-| SX-SP-18 | Trạng thái vòng đời mã | Đang kinh doanh, chưa kinh doanh, ngưng sử dụng; dự kiến bỏ (vd BTPM năm 2027). | Data 1 (cột *Trạng thái* của tên pháp lý); QT2 | **Một phần** — `is_active` hai trạng thái. | Thấp |
+| SX-SP-18 | Trạng thái vòng đời mã | Năm hiện trạng kinh doanh của tên pháp lý (mục 4.10), cảnh báo giấy còn dưới 180 ngày; trạng thái mã; dự kiến bỏ (vd BTPM năm 2027). | Data 1 (cột *Trạng thái* của tên pháp lý); Data pháp lý; QT2 | **Một phần** — `is_active` hai trạng thái. | Trung bình — chặn lên đơn |
 
 ### 6.3 Nhóm C — Công thức BTP
 
@@ -424,10 +493,10 @@ Cột *ERP đã có*: **Có** = dùng được ngay; **Một phần** = có nề
 | SX-SP-28 | BĐM VTBB | Định mức bao bì trên 1 thành phẩm theo mã HH. | BDM VTBB; QT7 khối B | **Một phần** — `tab_packaging_bom` + `tab_packaging_bom_part`, màn *Định mức bao bì* `/procurement/packaging-cost/boms`, nhập Excel. Mới 5 loại thành phần, mỗi loại 1 mã, định mức ngầm định. | Cao — mở rộng từ cái đã có |
 | SX-SP-29 | Mở rộng loại thành phần và nhiều mã cùng loại | Thêm xô, can, lon, túi / gói, bao, hộp, cốc đong, seal, tem, màng co, túi PE, tag, tấm lót; cho phép hai nhãn, hai tem trên một sản phẩm. | BDM VTBB (cột *Nhóm*); BDM TP; QT7 khối B | **Một phần** — thêm loại = thêm thành viên `PackagingRole`; nhiều mã cùng loại bị chặn bởi ràng buộc duy nhất `(bom_id, part_type)`. | Cao |
 | SX-SP-30 | Định mức số lượng trên từng dòng | Mỗi dòng có số lượng trên 1 thành phẩm (1; 1 / quy cách thùng; thể tích trên nhãn) và ĐVT. | BDM VTBB (cột *Định mức / thành phẩm*); BDM TP (cột *Chi tiết sử dụng / 1 TP*) | **Một phần** — không có cột số lượng; công thức cứng: chai, nắp, nhãn = 1; nhãn thùng, thùng = 1 / `carton_qty`. | Cao |
-| SX-SP-31 | Bên cung ứng từng thành phần và cấu thành | Mỗi dòng ghi CTY hay NCC; đầu phiếu ghi cấu thành theo từng bên (thương hiệu / công ty nào mang gì). | BDM VTBB (cột *DEGO*, *NCC*); BDM TP (cột *Phân loại*, *Cấu thành*) | **Chưa** — ngầm định công ty mua hết. | Cao — quyết định xuất kho và giá vốn |
+| SX-SP-31 | Bên cung ứng từng thành phần và cấu thành | Mỗi dòng ghi bên cung ứng: công ty (thương hiệu / công ty nào mang sang), **khách hàng** hay NCC; cấu thành thuế chỉ công ty hay NCC; đầu phiếu ghi cấu thành theo từng bên. | BDM VTBB (cột *DEGO*, *NCC*); BDM TP (cột *Phân loại*, *Cấu thành*) | **Chưa** — ngầm định công ty mua hết. | Cao — quyết định xuất kho và giá vốn |
 | SX-SP-32 | BĐM thành phẩm gộp | Một BĐM cho 1 thành phẩm gồm dòng BTP ruột + các dòng VTBB + dòng phí gia công; trỏ về BĐM BTP và BĐM VTBB nguồn. | BDM TP; QT7 khối C | **Chưa** | Cao |
 | SX-SP-33 | Dòng phí gia công trong BĐM | Dòng *Phí sang chai đóng gói* (mã PĐG theo dải thể tích, số lượng 1 / TP), phí phối trộn theo ml / kg. | BDM TP; Phiếu in LSX (mục II. Chi phí) | **Chưa** | Trung bình |
-| SX-SP-34 | Phiên bản BĐM | Số phiên bản, lý do thay đổi, đơn đầu tiên áp dụng, phiên bản hiện hành, không sửa đè bản đã duyệt. | BDM BTP (`_01`, `_02`); BDM VTBB (ghi chú thay đổi); BDM TP (mã đơn đầu tiên) | **Chưa** — `fg_code` duy nhất, một định mức mỗi mã HH; lịch sử chỉ xem qua nhật ký thao tác. | Cao |
+| SX-SP-34 | Phiên bản BĐM | Số phiên bản (hệ thống tự cấp), lý do thay đổi, đơn đầu tiên áp dụng, phiên bản hiện hành, không sửa đè bản đã duyệt; khóa phiên bản BĐM TP gồm BĐM VTBB, BTP ruột, BĐM BTP, mã PĐG, nơi gia công (mục 4.3). | BDM BTP (`_01`, `_02`); BDM VTBB (ghi chú thay đổi); BDM TP (mã đơn đầu tiên) | **Chưa** — `fg_code` duy nhất, một định mức mỗi mã HH; lịch sử chỉ xem qua nhật ký thao tác. | Cao |
 | SX-SP-35 | Duyệt BĐM | Trạng thái nháp / chờ duyệt / đã duyệt / ngưng; người duyệt, ngày duyệt; phiếu ký nhiều ô (bao bì, pháp lý, giá, kế toán trưởng). | Cả ba sheet BĐM (cột *Người duyệt*, *Ngày duyệt*); 9. Phiếu BDM VTBB TP | **Chưa** — có vết người tạo / sửa (`AuditMixin`), không có bước duyệt. ERP có sẵn module `approval` dùng cho chứng từ khác. | Cao |
 | SX-SP-36 | BĐM thuế và cấu thành thuế | Bộ định mức thứ hai theo từng công ty nội bộ, kèm luồng hóa đơn; liên kết với bộ nội bộ. | QT7; BDM TP (cột Z-AB); phiếu BĐM (*Số BĐM CCT BTP*, *Số BĐM CCT TP*, *Luồng hóa đơn*) | **Chưa** | Trung bình — cần phòng Sản xuất + Kế toán chốt định nghĩa trước |
 | SX-SP-37 | In phiếu BĐM ký duyệt | Mẫu in *Bảng định mức VTBB thành phẩm* (và BĐM BTP, BĐM TP): đầu phiếu, bảng vật tư, luồng hóa đơn, ô ký. | 9. Phiếu BDM VTBB TP | **Chưa** — cụm giá NVL có trang in cho lịch sử giá và tác động giá, chưa có in định mức. | Trung bình |
@@ -435,7 +504,7 @@ Cột *ERP đã có*: **Có** = dùng được ngay; **Một phần** = có nề
 | SX-SP-39 | Tra ngược mã vật tư dùng ở sản phẩm nào | Chọn một mã VTBB / NL, xem các thành phẩm và BĐM đang dùng. | QT9 mục H (*sản phẩm áp dụng*, *lịch sử sử dụng theo BĐM*) | **Có** (bao bì) — màn *Tác động giá* `/procurement/packaging-cost`, chỉ mục `ix_pbom_part_code`. Chưa có cho NL → BTP → TP. | Trung bình |
 | SX-SP-40 | Chi phí định mức của 1 thành phẩm | Cộng giá × định mức của mọi dòng do công ty cung ứng; tách phần NCC lo. | 1. ĐẦU VÀO GIÁ VỐN (BDM TP + giá nhập kho) | **Một phần** — `cost_service.py` tính chi phí bao bì / chai và / thùng theo 5 loại; màn *Giá theo sản phẩm* `/procurement/packaging-cost/products`. | Trung bình — phần mở rộng thuộc Giá vốn |
 | SX-SP-41 | Cảnh báo dữ liệu định mức | HH chưa có BĐM duyệt; dòng thiếu mã; thiếu giá; thiếu quy cách thùng; lệch ĐVT; cùng một mã dùng cho hai loại (vd nhãn chính làm nhãn thùng); BĐM dùng mã đã ngưng. | Lỗi thấy trong dữ liệu mẫu | **Một phần** — `CostWarning`: thiếu giá chai, thiếu mã thành phần, thiếu giá thành phần, thiếu quy cách thùng; cảnh báo lệch ĐVT ở sổ giá. | Trung bình |
-| SX-SP-42 | Bung BĐM cho lệnh sản xuất và xuất kho | Từ mã BĐM TP + số lượng thành phẩm ra danh sách NVL, VTBB, phí theo bên cung ứng. | LSX TP; Phiếu in LSX; XK SX BTP; XK SX VTBB | **Chưa** | Cao — nhưng thuộc phần Đơn hàng gia công và Kho; ở đây chỉ cấp hàm bung |
+| SX-SP-42 | Bung BĐM cho lệnh sản xuất và xuất kho | Từ mã BĐM TP + số lượng thành phẩm (một công thức, mục 4.9) ra danh sách NVL, VTBB, phí theo bên cung ứng; vật tư đếm cái làm tròn lên. | LSX TP; Phiếu in LSX; XK SX BTP; XK SX VTBB | **Chưa** | Cao — nhưng thuộc phần Đơn hàng gia công và Kho; ở đây chỉ cấp hàm bung |
 
 ### 6.5 Nhóm E — Tiêu chí đánh giá, khảo sát, sổ phụ
 
@@ -559,7 +628,9 @@ Quy ước: *Đầu vào* là thứ người dùng nhập hoặc hệ thống l�
 - Liên kết: phân quyền ERP (thêm entity mới cho công thức).
 
 **SX-SP-18 Trạng thái vòng đời mã**
-- Giá trị: nháp, đang dùng, ngưng dùng, (với tên pháp lý) đang kinh doanh / chưa kinh doanh / ngưng sử dụng.
+- Giá trị: nháp, đang dùng, ngưng dùng; với tên pháp lý năm hiện trạng ở mục 4.10 (đang kinh doanh, chưa kinh doanh, ngưng kinh
+  doanh, ngưng sử dụng, cập nhật khi có nhu cầu).
+- Cảnh báo: giấy pháp lý còn dưới 180 ngày; tên pháp lý không có đơn 6 tháng (gợi ý chuyển *Ngưng kinh doanh*, chờ vòng 3).
 - Ràng buộc: mã ngưng dùng không chọn được trên chứng từ mới nhưng vẫn hiện trên chứng từ cũ.
 
 ### 7.3 Nhóm C — Công thức BTP
@@ -703,9 +774,9 @@ Quy ước: *Đầu vào* là thứ người dùng nhập hoặc hệ thống l�
 - Đã có trên ERP: (2), (4), thiếu giá, lệch ĐVT ở sổ giá.
 
 **SX-SP-42 Bung BĐM cho lệnh sản xuất và xuất kho**
-- Đầu vào: mã BĐM TP (đúng phiên bản), số thành phẩm (= số KD đặt + số mẫu Lab), NCC GC.
+- Đầu vào: mã BĐM TP (đúng phiên bản), số thành phẩm theo công thức mục 4.9 (số KD đặt + khuyến mãi bằng hàng + mẫu Lab + dư phòng, mỗi số một ô), NCC GC.
 - Đầu ra: danh sách dòng `Tổng cần = Số thành phẩm × Số lượng trên 1 TP`, tách CTY / NCC; số thùng = số thành phẩm / quy cách thùng.
-- Ghi chú: BĐM **không có cột hao hụt**; hao hụt cho phép nằm ở chính sách NCC (SX-SP-51). Lệnh sản xuất và phiếu xuất kho là của phần Đơn hàng gia công và Kho.
+- Ghi chú: BĐM **không có cột hao hụt**; hao hụt cho phép nằm ở chính sách NCC (SX-SP-51), theo **NCC × thương hiệu × nhóm VTBB** (khối 2 sheet *THÔNG TIN* của sổ VTBB). Vật tư đếm cái làm tròn lên số nguyên. Lệnh sản xuất và phiếu xuất kho là của phần Đơn hàng gia công và Kho.
 
 ### 7.5 Nhóm E — Tiêu chí đánh giá, khảo sát, sổ phụ
 
@@ -836,8 +907,8 @@ Tên bảng dưới đây là **đề xuất** để dễ hình dung, trừ nh�
 | Thuộc tính theo phân loại (**đã thiết kế, chưa làm**) | `tab_attribute`, `tab_attribute_option`, `tab_item_group_attribute`, `tab_product_attribute` | Dùng cho SX-SP-02, 03, 04; không thêm cột cứng vào `tab_product`. |
 | Hồ sơ thành phẩm (HH) | mã HH, tên HH, thương hiệu, khách hàng, công ty phân phối, công ty xuất hóa đơn, công ty nhận hóa đơn, NCC sản xuất mặc định, dòng sản phẩm, tên pháp lý, tên nhãn hiệu, mô tả ruột, quy cách (số + đơn vị), ĐVT chính, quy cách thùng, quy cách hộp, quy cách bao, tình trạng in nhãn, trạng thái duyệt nhãn, lưu ý | Hiện rải ở `tab_product.hh_*` và `tab_packaging_bom.fg_*`. |
 | Danh mục dùng chung | ĐVT (`tab_unit`, **đã có**), phân loại (`tab_item_group`, **đã có**), thương hiệu (`tab_brand`, **đã có**), màu (tên, mã 2 ký tự), hình dạng, dạng ruột, dạng theo quy định, độ trong, dòng V, hoạt chất (tên, số CAS) | |
-| Tên pháp lý | tên, phân loại, thành phần đăng ký, trạng thái, đơn vị đăng ký, bên nhận thuê tên, đơn vị có hợp quy, ngày hiệu lực, ngày hết hạn | Chủ dữ liệu là phần Pháp lý; ở đây chỉ tham chiếu. |
-| Mã hàng phía NCC | NCC GC, mã DEGO, mã NCC, tên NCC, phân loại | `tab_product_supplier` (dự kiến CN-MH-14). |
+| Tên pháp lý | tên, phân loại (thuốc / phân / chế phẩm), thành phần đăng ký, hiện trạng kinh doanh, hình thức cung ứng, hình thức sở hữu, NCC1..3 kèm phân loại, đơn vị đăng ký, bên nhận thuê tên, đơn vị có hợp quy, ngày hiệu lực, ngày hết hạn | Chủ dữ liệu là phần Pháp lý; ở đây chỉ tham chiếu. |
+| Mã hàng phía NCC | NCC GC, mã DEGO, mã NCC, tên NCC, phân loại (VTBB, NL, BTP, TP, HH) | `tab_product_supplier` (dự kiến CN-MH-14). Ánh xạ nhiều - một: một mã NCC có thể mang cả trạng thái (lỗi, đổ thu). |
 | Phiếu khai báo mã | mã phiếu, loại mã, nội dung, lý do, người khai, trạng thái, người duyệt, ngày duyệt, ngày gửi kế toán, ngày có trên Misa | |
 
 ### 9.2 Công thức
@@ -856,8 +927,8 @@ Tên bảng dưới đây là **đề xuất** để dễ hình dung, trừ nh�
 | Thực thể | Đầu phiếu | Dòng |
 |---|---|---|
 | BĐM BTP | mã BĐM, phiên bản, ngày cập nhật, mã công thức Lab, mã BTP, tên pháp lý, dòng V, màu, thành phần, tỷ trọng, đơn vị chuẩn bị NL, ghi chú cách tính, trạng thái, người duyệt, ngày duyệt | hoạt chất, hàm lượng SP, hàm lượng YCSX, sai số phối chế, mã NL, hàm lượng nhãn NL, hàm lượng thực tế NL, lượng trên 1.000 |
-| BĐM VTBB | mã BĐM, phiên bản, ngày cập nhật, mã đơn đại diện, mã HH, ĐVT thành phẩm, trọng lượng / thể tích, số trên hộp, số trên thùng, cấu thành (công ty / NCC), lý do thay đổi, trạng thái, người duyệt, ngày duyệt | nhóm vật tư, mã VTBB, ĐVT, định mức trên 1 thành phẩm |
-| BĐM TP | mã BĐM, phiên bản, mã đơn đầu tiên, mã HH, phân loại P/T, thương hiệu, thể tích trên nhãn + đơn vị, quy cách thùng, quy cách hộp, mã SP gốc, màu, cấu thành, mã BĐM VTBB, mã BTP ruột, mã BĐM BTP; bộ thuế: mã BĐM VTBB thuế, mã BTP ruột thuế, mã BĐM TP thuế; duyệt, ngày duyệt | loại thành phần, bên cung ứng, mã vật tư, ĐVT, số lượng trên 1 thành phẩm |
+| BĐM VTBB | mã BĐM, phiên bản, ngày cập nhật, mã đơn đại diện, mã HH, ĐVT thành phẩm, trọng lượng / thể tích, số trên hộp, số trên thùng, cấu thành (cột DEGO / cột NCC), lý do thay đổi, trạng thái, người duyệt, ngày duyệt, luồng hóa đơn (trên phiếu in) | nhóm vật tư, mã VTBB, ĐVT, định mức trên 1 thành phẩm |
+| BĐM TP | mã BĐM, phiên bản, mã đơn đầu tiên, mã HH, phân loại P/T / chế phẩm, thương hiệu, thể tích trên nhãn + đơn vị, quy cách thùng, quy cách hộp, mã SP gốc, màu, cấu thành, mã BĐM VTBB, mã BTP ruột, mã BĐM BTP; bộ thuế: mã BĐM VTBB thuế, mã BTP ruột thuế, mã BĐM TP thuế; duyệt, ngày duyệt | loại thành phần, bên cung ứng, mã vật tư, ĐVT, số lượng trên 1 thành phẩm |
 
 ### 9.4 Đề xuất mở rộng định mức bao bì của ERP thành BOM đầy đủ
 
@@ -950,6 +1021,12 @@ Vòng 1 (gửi 30/11/2026) phòng Sản xuất đã trả lời 200/201 câu; t�
   tham số theo dạng (bảng có *từ ngày*, *đến ngày*); bảng giá vốn dùng 2 % chung cho vật tư.
 - Mã BTPM dự kiến bỏ năm 2027: chưa rõ mã cũ chuyển thành gì. Ví dụ mẫu khai BTPM vẫn ghi mã `BTPR0001`; checklist bàn giao
   dùng mã `NL0045` sai quy tắc NLT / NLNK / NA.
+
+**Rà soát lại 07/12/2026** (bảng điểm ở [`nghien-cuu/26`](../nghien-cuu/26-ra-soat-lai-gia-san-pham-kho-0712.md)): các điểm
+còn để ngỏ của phần Sản phẩm gửi ở [`cau-hoi/05-cau-hoi-vong-3.md`](cau-hoi/05-cau-hoi-vong-3.md) mục 3: hình thức cung ứng và sở
+hữu gắn vào đâu, tồn vật tư của khách, tiền tố BTPPE / PPTBS / mã phân bón, danh sách tiền tố VTBB, phiên bản BĐM khi chuyển dữ
+liệu và khi chỉ đổi BTP hoặc phí, công thức số lượng gửi, đơn vị sản xuất trên nhãn, nhóm chế phẩm, tự chuyển *Ngưng kinh
+doanh*, HH chung ruột.
 
 Danh sách câu hỏi cũ (bản 0.1) giữ ở [`90-phu-luc-cau-hoi-phong-san-xuat.md`](90-phu-luc-cau-hoi-phong-san-xuat.md) mục B.
 
@@ -1046,4 +1123,5 @@ Sổ *QUẢN LÝ NHÃN MÁC IDA GROUP* của Thiết kế nhận ngày 26/11/202
 | `QUY TRÌNH SẢN XUẤT 09.07.2026.xlsx` | 1. QT làm việc với NCC mới; 2. QT khai báo SX; 2.1 QT khai báo mã yêu cầu đặt; 7. QT BĐM thuế; 8. QT QL NLBTP; 9. QT QL VTBB; 19. Tiêu chí đánh giá NCC GC (qua ghi chú nhóm A) |
 | `DRIVE ĐẦU VÀO SX 11.09.2026 (chốt).xlsx` | Admin, Data NL/BTP, Data VTBB, Data đồng bộ NCC GC, Data QLDL, Data HH (qua ghi chú nhóm A) |
 | `CHECKLIST NCC GC MỚI.xlsx`, `ĐÁNH GIÁ ĐỊNH KÌ NCC GC.xlsx` | Mẫu 01, Mẫu 02; bảng tiêu chí và thang điểm (qua ghi chú nhóm B) |
+| Đợt rà soát 07/12/2026 | Báo cáo rà soát Sản phẩm và sổ VTBB bản 07/12 (sheet BDM VTBB, ĐIỀU PHỐI, DATA MỚI); bảng điểm ở [`nghien-cuu/26`](../nghien-cuu/26-ra-soat-lai-gia-san-pham-kho-0712.md); bản chép từng tệp ở [`nghien-cuu/ban-do-tep`](../nghien-cuu/ban-do-tep/README.md) |
 | Mã ERP nhánh `erp-v2` | `backend/app/modules/product`, `catalog`, `packaging_cost`, `product_price`; `backend/app/core/packaging_price_codes.py`; `doc/erp/mat-hang/`; `doc/erp/thu-mua/chuc-nang/21-tac-dong-gia-bao-bi.md` |

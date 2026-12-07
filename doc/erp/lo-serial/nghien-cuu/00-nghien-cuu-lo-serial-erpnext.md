@@ -221,9 +221,9 @@ Tìm các tên `lot_no`, `lot_code`, `batch_no`, `expiry_date`, `mfg_date`, `she
 
 ### 4.3. Thứ làm ngoài ERP
 
-- Sheet **Kết quả KCS Kho Dr Xanh**: mỗi lần nhận thành phẩm, kho ghi ngày nhận, mã và tên hàng, số yêu cầu và số thực nhận, **ngày sản xuất, số lô, hạn dùng**, phụ kiện, ngoại dạng, chứng từ NCC, số đạt và không đạt ([08 câu C54](../../san-xuat/nghien-cuu/08-san-xuat-cau-tra-loi-trich-duoc-2610.md)).
-- **Sự cố sau sản xuất**: Kinh doanh gửi ảnh, mã, **ngày sản xuất**, số lượng; người xử lý sự cố đưa phương án; Kinh doanh **thu hồi hàng** ([07 mục 6](../../san-xuat/nghien-cuu/07-san-xuat-khao-sat-tra-loi-chung-2610.md)). Không có lô trên hệ thống thì không trả lời được câu *lô đó đã bán cho ai*.
-- **Xuất kho mẫu cho Lab** đi qua MISA, do Kinh doanh xuất ([08 câu C63](../../san-xuat/nghien-cuu/08-san-xuat-cau-tra-loi-trich-duoc-2610.md)).
+- Sheet **Kết quả KCS Kho Dr Xanh**: mỗi lần nhận thành phẩm, kho ghi ngày nhận, mã và tên hàng, số yêu cầu và số thực nhận, **ngày sản xuất, số lô, hạn dùng**, phụ kiện, ngoại dạng, chứng từ NCC, số đạt và không đạt (08 câu C54 của khảo sát Sản xuất 10/2026).
+- **Sự cố sau sản xuất**: Kinh doanh gửi ảnh, mã, **ngày sản xuất**, số lượng; người xử lý sự cố đưa phương án; Kinh doanh **thu hồi hàng** (07 mục 6 của khảo sát Sản xuất 10/2026). Không có lô trên hệ thống thì không trả lời được câu *lô đó đã bán cho ai*.
+- **Xuất kho mẫu cho Lab** đi qua MISA, do Kinh doanh xuất (08 câu C63 của khảo sát Sản xuất 10/2026).
 
 ---
 
@@ -231,7 +231,7 @@ Tìm các tên `lot_no`, `lot_code`, `batch_no`, `expiry_date`, `mfg_date`, `she
 
 ### 5.1. Câu A3 đang ở đâu
 
-Câu A3 (*có theo dõi lô và hạn dùng không, khách có đòi truy xuất ngược không*) có ở [san-xuat/00 mục 14](../../san-xuat/nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md), là câu S2 ở doc 01 và câu C5 ở [kế hoạch theo module](../../../plans/00-ke-hoach-theo-module.md). Doc 01 việc 2.10 chỉ làm lô *nếu* A3 là có. Khảo sát 24/10 ([02 mục 7](../../san-xuat/nghien-cuu/02-phan-tich-khao-sat-hien-trang-san-xuat.md)) ghi *chưa ai nói*, đã đặt câu hỏi lại H-J cho CV Điều phối NL/BTP và Kế toán. Khảo sát 26/10 cũng chưa trả lời thẳng câu này.
+Câu A3 (*có theo dõi lô và hạn dùng không, khách có đòi truy xuất ngược không*) có ở [san-xuat/00 mục 14](../../san-xuat/nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md), là câu S2 ở doc 01 và câu C5 ở [kế hoạch theo module](../../../plans/00-ke-hoach-theo-module.md). Doc 01 việc 2.10 chỉ làm lô *nếu* A3 là có. Khảo sát 24/10 (02 mục 7 của khảo sát Sản xuất 10/2026) ghi *chưa ai nói*, đã đặt câu hỏi lại H-J cho CV Điều phối NL/BTP và Kế toán. Khảo sát 26/10 cũng chưa trả lời thẳng câu này.
 
 **Nhưng câu trả lời gián tiếp đã có:** kho đang ghi số lô, ngày sản xuất, hạn dùng cho từng lần nhận thành phẩm (mục 4.3), và luật bắt buộc in chúng trên nhãn (mục 5.2). Câu còn phải hỏi không phải là *có cần không* mà là **áp tới đâu** (mục 9).
 

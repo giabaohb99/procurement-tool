@@ -16,6 +16,7 @@ Bộ ba tài liệu gửi phòng Sản xuất, tổng 145 câu. Thứ tự đọ
 | [`01-san-pham.md`](01-san-pham.md) | Trả lời câu hỏi lớn: phòng Sản xuất định nghĩa và quản lý sản phẩm như thế nào? | 63 |
 | [`02-kho.md`](02-kho.md) | Trả lời câu hỏi lớn: phòng Sản xuất quản lý kho như thế nào? | 55 |
 | [`04-cau-hoi-vong-2.md`](04-cau-hoi-vong-2.md) | Vòng 2 bản 4.2 (07/12/2026): 71 câu ngắn, mỗi câu một ý kèm dòng mục đích; mỗi mục mở đầu bằng mục tiêu để phòng góp ý. Mười hai mục theo việc: cấu trúc sản phẩm, đơn vị tính và quy đổi, khai mã và trạng thái, định mức, giá vốn, kho, nhập kho, xuất theo đơn, tồn và lô, đối chiếu và chốt sổ, báo cáo, hướng dẫn người mới; phụ lục gom 19 chỗ chưa khớp kèm số câu. Đã bỏ câu có đáp án trong tài liệu phòng ([`24`](../../nghien-cuu/24-doi-chieu-cau-hoi-vong-2-voi-tai-lieu-phong.md)). | 71 |
+| [`05-cau-hoi-vong-3.md`](05-cau-hoi-vong-3.md) | Vòng 3 bản 1.0 (07/12/2026): 56 câu ngắn sau đợt rà soát lại giá, sản phẩm, kho; chỉ gồm câu chưa có ở vòng 2 và chưa có đáp án trong sổ vật tư bao bì. Sáu mục: giá hàng nhập khẩu và các khoản cộng vào giá, duyệt giá và bảng giá, sản phẩm và định mức, kho, báo cáo, khó khăn khi dùng sheet. Chủ dự án gửi cấp trên duyệt trước. | 56 |
 | [`00-ban-mo-ta-san-pham.md`](00-ban-mo-ta-san-pham.md) | Bản mô tả sản phẩm (chưa gửi ở vòng này): team DX gom câu trả lời thành bảng có cột xác nhận, dựng lại sau khi phòng Sản xuất trả lời. | — |
 
 Hai tệp Sản phẩm và Kho chia bảy nội dung: định nghĩa, cấu trúc dữ liệu, nơi ghi, quy trình, báo cáo, giá trị, nguyên tắc; mục 8
