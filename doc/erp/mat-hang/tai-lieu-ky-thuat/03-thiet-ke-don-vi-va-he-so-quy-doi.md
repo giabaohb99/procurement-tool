@@ -86,6 +86,27 @@ Lưu ý hiện trạng: nghiên cứu mặt hàng đếm được **94 %** mã �
   trùng; màn hiện lại đúng đơn vị đã nhập (gõ 5 l thì lưu 5000 ml, hiện lại *5 l*).
 - Ví dụ: Dung tích 5 l → `value_num = 5000`, `value_unit_id = L`; 10 gal → `value_num = 37854,11784`, `value_unit_id = GAL`.
 
+## 5a. Đơn vị gốc là gì, thuộc tính nào quy đổi được
+
+**Đơn vị gốc chỉ là đơn vị máy dùng để lưu, người dùng không thấy và không phải chọn.** Người nhập chọn đơn vị nào cũng
+được (dữ liệu phòng gửi ghi cm thì chọn cm, ghi m thì chọn m); máy đổi về đơn vị gốc để lưu, nhờ vậy *chai cao 20 cm* và
+*chai cao 210 mm* so được với nhau và lọc *cao từ 19 đến 22 cm* ra cả hai. Chọn mm hay cm làm gốc chỉ là việc kỹ thuật,
+kết quả như nhau; mặc định chọn đơn vị nhỏ nhất thường dùng (g, ml, mm, cái) để ít số lẻ.
+
+**Thuộc tính quy đổi được** là thuộc tính kiểu số hoặc khoảng **có khai `base_unit_id`**. Nhóm của đơn vị gốc quyết định ô
+chọn đơn vị liệt kê gì:
+
+| Thuộc tính | data_type | base_unit_id | Ô chọn đơn vị | Quy đổi |
+|---|---|---|---|---|
+| Dung tích | range | ml | ml, l, gal | Có |
+| Chiều cao, kích thước thùng | number | mm | mm, cm, m | Có |
+| Trọng lượng | number | g | g, kg | Có |
+| Số lớp carton | number | (trống) | Không hiện | Không, số đếm trơn |
+| Màu, size, cổ chai | select | (trống) | Không hiện | Không, chọn trong danh sách |
+| Ghi chú quy cách | text | (trống) | Không hiện | Không |
+
+Đổi đơn vị gốc của thuộc tính đã có giá trị thì bị chặn (phải đổi kèm toàn bộ giá trị), nên khai đúng ngay lúc tạo thuộc tính.
+
 ## 6. Luật cho chứng từ mới (Sản xuất, kho, bán)
 
 Mỗi dòng chứng từ lưu **bốn số**: `unit_id` + `qty` (theo đơn vị giao dịch), `conversion_factor`, `stock_qty` = `qty ×
@@ -94,6 +115,6 @@ chứng từ cũ. Chứng từ thu mua đang chạy không sửa trong đợt n�
 
 ## 7. Cần chốt
 
-1. Danh sách đơn vị gốc mỗi nhóm: g, ml, mm, cái (đề xuất). Chiều dài lấy mm hay cm?
+1. Đơn vị gốc mỗi nhóm (máy dùng để lưu, người dùng không thấy): g, ml, mm, cái. Chủ dự án chốt 07/12/2026: người nhập tự chọn đơn vị theo dữ liệu phòng gửi.
 2. Ai được khai quy đổi tầng 2 cho từng mã: người khai mã (đề xuất) hay chỉ QLSX? Ai ghi hệ số tầng 3: chờ câu 1.5 vòng 2.
 3. Dọn ĐVT cho 94 % mã đang trống làm trước, cùng đợt với cột loại sản phẩm?

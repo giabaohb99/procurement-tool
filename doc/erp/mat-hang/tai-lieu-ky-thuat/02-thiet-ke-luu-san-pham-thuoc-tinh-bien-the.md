@@ -240,6 +240,31 @@ mã (`HH0223`, `HH0224`). Nhập kho, bán, tồn đều trên hai mã này.
 **Thuộc tính cho đối tượng khác.** Nhà cung cấp gia công mẫu `NCC_GIA_CONG`: *Dải thể tích chiết rót*, *Công nghệ đóng
 gói*. Thương hiệu: *Màu nhận diện*. Cùng bảng giá trị, cùng bộ lọc.
 
+## 6a. Hiệu năng khi dữ liệu nhiều
+
+Lo ngại chính của kiểu lưu thuộc tính một bảng chung là phải nối nhiều bảng khi đọc. Cách giữ nhanh:
+
+**Quy mô.** Vòng 1 cho số: khoảng 1.400 mã hàng hóa và 3.000 mã vật tư bao bì đang dùng, cộng nguyên liệu, bán thành phẩm,
+dưới 10.000 mã. Mỗi mã khoảng 10 thuộc tính thì `tab_attribute_value` cỡ 100 nghìn dòng; gấp mười lần vẫn là bảng nhỏ với
+MySQL khi có đúng chỉ mục.
+
+| Việc | Cách đọc | Số câu truy vấn |
+|---|---|---|
+| Mở một mã | Một câu theo chỉ mục `(source_type, source_id)` | 1 |
+| Danh sách 50 mã có cột thuộc tính | Một câu `source_id IN (50 id)`, gom trong service; cấm đọc từng mã một | 2 (danh sách + thuộc tính) |
+| Lọc theo thuộc tính | Mỗi điều kiện một `EXISTS` theo chỉ mục `(attribute_id, value_num)` hoặc `(attribute_id, value_option_id)` | 1 |
+| Chọn mã trên chứng từ, tự điền | Chỉ đọc cột của `tab_product` và chuỗi `specs` suy diễn, không nối bảng thuộc tính | 1 |
+| Chứng từ đã lập | Đọc bản chụp trên dòng chứng từ, không nối danh mục | 0 câu thêm |
+| Báo cáo nặng, tìm toàn văn | Bảng phẳng dựng sẵn `tab_product_attr_flat` (mỗi mã một dòng, mỗi thuộc tính hay lọc một cột), cập nhật trong cùng service ghi giá trị; chỉ dựng khi đo thấy chậm | 1 |
+
+Luật giữ nhanh:
+
+- Thứ hay dùng để lọc, nối, phân quyền (mã, tên, loại, phân loại, đơn vị, cha) là **cột thật**, không bao giờ là thuộc tính.
+- Chuỗi `specs` trên `tab_product` là bản suy diễn từ thuộc tính (*Chai PET tròn 28 500 ml trắng*), ghi lại mỗi lần sửa thuộc
+  tính; màn danh sách và ô chọn mã đọc chuỗi này.
+- Trước khi nạp dữ liệu thật, dựng dữ liệu thử 100 nghìn mã, 1,5 triệu dòng giá trị, đo ba việc: mở một mã, trang danh sách
+  50 dòng có ba bộ lọc thuộc tính, xuất Excel 10 nghìn dòng. Ngưỡng đạt: dưới 300 ms cho hai việc đầu.
+
 ## 7. Cái gì KHÔNG để làm thuộc tính
 
 Thuộc tính chỉ là thông tin **mô tả**. Thứ có luật nghiệp vụ riêng, có lịch sử, hoặc là khóa nối thì là cột hay bảng riêng
