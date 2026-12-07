@@ -117,8 +117,8 @@ Docstring tiếng Việt cho mọi đường mới; dựng lại `api.md` bằng
 
 | # | Câu | Nguồn trả lời | Ảnh hưởng |
 |---|---|---|---|
-| 1 | Ai duyệt cặp mã nhà cung cấp, ai ghi hệ số quy đổi | Vòng 2 câu A3.2, A3.3 | Quyền ở P3 |
-| 2 | Mã hậu tố là biến thể hay phiên bản định mức | Vòng 2 câu A4.3 | Không chặn đợt 1 |
+| 1 | Ai duyệt cặp mã nhà cung cấp, ai ghi hệ số quy đổi | Hệ số: vòng 2 câu 1.7; cặp mã nhà cung cấp chưa có câu, hỏi phòng Thu mua | Quyền ở P3 |
+| 2 | Mã hậu tố là biến thể hay phiên bản định mức | Vòng 2 câu 6.2 | Không chặn đợt 1 |
 | 3 | Phòng nào duyệt đơn vị đề xuất ở P5 | Chủ dự án | P5 |
 
 ## 6. Ước lượng
