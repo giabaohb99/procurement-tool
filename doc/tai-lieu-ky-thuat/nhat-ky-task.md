@@ -22494,3 +22494,21 @@ Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/04-quy-mo-chi-muc-va-api-theo-t
 **Còn lại:** chủ dự án duyệt kế hoạch và đọc câu hỏi trước khi gửi phòng.
 
 Tham chiếu: doc/erp/mat-hang/plans/261207-dot-1-nen-san-pham/plan.md, doc/erp/san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md
+
+## nc-27-ban-do-tep-va-ra-soat-gia-san-pham-kho | Dựng bản đồ tệp Sheets phòng Sản xuất, rà soát lại Giá, Sản phẩm, Kho và dọn thư mục nghiên cứu
+- status: xong
+- date: 2026-12-07
+- tag: Sản xuất, Tài liệu
+
+**Bối cảnh:** tài liệu Giá vốn bỏ sót chi phí nhập khẩu nên chủ dự án yêu cầu rà soát lại Sản phẩm, Kho và Giá dựa trên công thức thật của các tệp Sheets, đồng thời gỡ bớt tài liệu nghiên cứu cũ cho dễ tìm.
+
+**Đã làm**
+- Viết script dựng bản đồ tệp: từ bản xuất của 30 tệp Sheets, ghi mỗi sheet nhận dữ liệu từ đâu và cấp cho đâu, kèm căn cứ (công thức, tệp hướng dẫn, chữ chú, đoán theo cột khóa chung), cột nào nhập tay hay tính; tên người được che, không ghi số liệu. Chữ chú trỏ tới sheet 1.x được xếp vào mục nguồn đã bỏ theo chủ dự án.
+- Đọc thêm tệp xuất nhập tồn vật tư bao bì và đưa vào bản đồ.
+- Gộp bốn bản rà soát cùng tệp vật tư bao bì thành 161 điểm; sửa tài liệu Giá vốn (thêm giá vốn hàng nhập khẩu, giá trị tồn và phí lưu kho, chi phí sự cố, sửa phiếu duyệt giá theo mẫu thật, gỡ mâu thuẫn mục 4.4), tài liệu Sản phẩm và tài liệu Kho (hàng nhập khẩu, kiểm kê theo pháp nhân, cọc nhãn); soạn 56 câu hỏi vòng 3.
+- Gỡ 18 tài liệu khảo sát tháng 10–11 và ba tệp dữ liệu cũ đã được thay bằng tài liệu chức năng và bản đồ; sửa các liên kết trỏ tới chúng.
+
+**Còn lại:** chủ dự án đọc câu hỏi vòng 3 và gửi cấp trên duyệt; 14 điểm rà soát còn để ngỏ thuộc phần Đơn hàng, Sự cố, NCC gia công chưa viết.
+
+Tham chiếu: doc/erp/san-xuat/nghien-cuu/ban-do-tep/README.md, doc/erp/san-xuat/nghien-cuu/26-ra-soat-lai-gia-san-pham-kho-0712.md, doc/erp/san-xuat/chuc-nang/cau-hoi/05-cau-hoi-vong-3.md
+Mã nguồn: backend/scripts/dung_mo_hinh_tep_san_xuat.py

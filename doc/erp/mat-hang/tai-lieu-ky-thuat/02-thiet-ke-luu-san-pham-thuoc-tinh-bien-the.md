@@ -268,7 +268,7 @@ Luật giữ nhanh:
 ## 7. Cái gì KHÔNG để làm thuộc tính
 
 Thuộc tính chỉ là thông tin **mô tả**. Thứ có luật nghiệp vụ riêng, có lịch sử, hoặc là khóa nối thì là cột hay bảng riêng
-(tám khối ở [bản đồ sản phẩm](../../san-xuat/nghien-cuu/23-ban-do-san-pham-du-lieu-va-quy-trinh.md)):
+(tám khối dữ liệu sản phẩm, xem [tài liệu Sản phẩm của Sản xuất](../../san-xuat/chuc-nang/11-san-pham.md)):
 
 | Không làm thuộc tính | Để ở đâu |
 |---|---|

@@ -52,9 +52,8 @@ Mọi phase và mọi tính năng đều soi lại với mục đích này trư�
 | **8. NCC gia công và báo cáo tổng** | Đưa NCC vào hợp tác, đánh giá định kỳ, ngưng hợp tác, bảng định mức thuế, vận chuyển, báo cáo điều hành | NCC gia công, Báo cáo | 5, 6 | — |
 | **Chen được bất kỳ lúc nào** | **Pháp lý sản phẩm**: hồ sơ ủy quyền, giấy đăng ký, hợp quy, cảnh báo hết hạn 180 ngày | Pháp lý (mới, đứng riêng) | 1 | Nạp 369 dòng hồ sơ thật, có danh sách sắp hết hạn |
 
-Phase 1–4 là hai module viết chi tiết trước (Sản phẩm, Kho), mô tả ở mục 3 và 4. Phase 5–8 mới có nguồn nghiên cứu
-([`nghien-cuu/15`](../../nghien-cuu/15-tong-hop-13-quy-trinh-san-xuat.md) … [`19`](../../nghien-cuu/19-dieu-phoi-thanh-pham-va-su-co.md)),
-chưa viết tài liệu chức năng.
+Phase 1–4 là hai module viết chi tiết trước (Sản phẩm, Kho), mô tả ở mục 3 và 4. Phase 5–8 mới có nguồn là các tệp Sheets của phòng (tra trong
+[bản đồ tệp](../../nghien-cuu/ban-do-tep/README.md)), chưa viết tài liệu chức năng.
 
 ### 2.1 Mỗi phase chạy theo bảy bước
 
@@ -350,5 +349,5 @@ nối với Thu mua (nếu duyệt dòng b) và tiêu chí chấp nhận, bộ c
 - Câu hỏi cho phòng Sản xuất (bản cũ, giữ làm lối vào): [`chuc-nang/90`](../../chuc-nang/90-phu-luc-cau-hoi-phong-san-xuat.md)
 - Danh sách tính năng: [`chuc-nang/01`](../../chuc-nang/01-yeu-cau-chuc-nang.md), [`11`](../../chuc-nang/11-san-pham.md), [`12`](../../chuc-nang/12-kho.md)
 - Nguồn dữ liệu thật: [`nghien-cuu/21`](../../nghien-cuu/21-so-quan-ly-nhan-mac-ida-group.md)
-- 13 quy trình con và tên gọi chuỗi cung ứng: [`nghien-cuu/15`](../../nghien-cuu/15-tong-hop-13-quy-trinh-san-xuat.md)
+- Bản đồ tệp Sheets của phòng (sheet nào nhận dữ liệu từ đâu, đi tới đâu): [`nghien-cuu/ban-do-tep`](../../nghien-cuu/ban-do-tep/README.md)
 - Đợt tối ưu bảng Giá nguyên vật liệu sản xuất: [`thu-mua/plans/261125`](../../../thu-mua/plans/261125-toi-uu-bang-gia-nvl-duoc-cr-784/plan.md)
