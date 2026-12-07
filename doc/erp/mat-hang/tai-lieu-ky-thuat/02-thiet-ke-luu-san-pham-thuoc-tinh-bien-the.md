@@ -293,6 +293,26 @@ Lớp bán hàng sau này (kênh bán, giá bán, ảnh theo kênh) thêm bảng
 Việc phải làm thêm vì có loại 2: mọi ô chọn mã trên chứng từ (YCMH, ĐMH, nhận hàng, khảo sát, kho) lọc bỏ loại 2 (L9),
 và báo cáo tồn, lịch sử mua có thể gom theo `parent_id`.
 
+## 8a. Ảnh hưởng tới phân hệ Thu mua đang chạy
+
+Soát mã `erp-v2` ngày 07/12/2026. Bản cũ `thumua.degoholding.vn` và bản mới `erp.degoholding.vn` dùng **chung một cơ sở dữ
+liệu**, nên mọi thay đổi bảng ảnh hưởng cả hai.
+
+| Nhóm | Chỗ | Ảnh hưởng | Phải làm |
+|---|---|---|---|
+| Không ảnh hưởng | Bảy bảng chứng từ nối bằng `product_code` (YCMH, ĐMH, nhận hàng, tồn, luân chuyển, lịch sử mua, phương án khảo sát) | Không đổi cột, không đổi mã | Không |
+| Không ảnh hưởng | Chứng từ đã lập | Đọc bản chụp trên dòng | Không |
+| Không ảnh hưởng | Đọc `specs`, `invoice_name`, `name` theo `code IN (...)` ở ĐMH, báo cáo, lịch sử mua | Cột giữ nguyên | Không |
+| Không ảnh hưởng | Mã đang có | Thành sản phẩm đơn (`product_kind = 1`), chạy y như cũ | Không |
+| Phải giữ đồng bộ | Cột chữ `item_group`: phạm vi quyền giá NVL (`packaging_cost/material_scope.py`), lọc tồn theo phân loại (`inventory/controller.py`), `sync_phanloai.py` | Đang so bằng **tên phân loại** | Giữ cột chữ, lưu mã thì ghi cả `item_group` lẫn `item_group_id`; đổi tên phân loại thì cập nhật cột chữ của các mã |
+| Phải giữ đồng bộ | Cột chữ `unit` | Ô tự điền đơn vị khi chọn mã ở YCMH, ĐMH | Giữ cột chữ, đồng bộ với `stock_unit_id` |
+| Sửa kèm | Hai cổng kiểm mã trên dòng YCMH (`purchase_request/line_status_service.py`, `purchase_request/option_service.py`) | Đang kiểm *có trong danh mục* và *đang dùng* | Thêm: chặn mã loại 2 (sản phẩm có biến thể, không giao dịch) |
+| Sửa kèm | Hai nơi tự tạo mã khi nhập tệp (`import_tool/po_import.py`, `import_tool/catalog_import.py`) | Tạo mã chỉ với cột cũ | Điền `product_kind = 1`, `item_group_id` theo tên phân loại |
+| Sửa kèm | Ô chọn mã bản cũ (`frontend/src/components/ProductPicker.tsx`, đang đóng băng) và công cụ MCP tìm mã | Gọi đường danh sách, sẽ thấy cả mã loại 2 | Đường danh sách nhận thêm tham số lọc loại; máy chủ vẫn chặn ở cổng kiểm nên chọn nhầm cũng không lưu được |
+| Giữ nguyên hành vi | Ô tìm ở đường danh sách | Vẫn tìm kiểu chứa chữ như cũ | Tìm toàn văn chỉ áp cho đường `options` mới, không đổi kết quả tìm của bản cũ |
+| Có lợi | Dọn đơn vị tính cho mã đang trống | Ô tự điền đơn vị có giá trị | Chứng từ cũ không đổi (bản chụp) |
+| Triển khai | Migration thêm cột có mặc định | Bảng 7,5 nghìn dòng, chạy tức thì | Lên prod theo luật xác nhận trước khi đẩy |
+
 ## 9. Cần chốt
 
 1. Phạm vi dùng gắn ở từng thuộc tính (đề xuất) hay ở nhóm thuộc tính?

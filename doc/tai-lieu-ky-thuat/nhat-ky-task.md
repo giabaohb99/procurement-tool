@@ -22316,3 +22316,35 @@ Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/02-thiet-ke-luu-san-pham-thuoc-
 **Còn lại:** chủ dự án chốt đơn vị gốc mỗi nhóm, người khai quy đổi theo mã, thứ tự dọn đơn vị tính đang trống.
 
 Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md, doc/erp/mat-hang/nghien-cuu/01-thuc-te-nganh-ma-vtbb-thanh-pham-bien-the.md
+
+## nc-25-quy-mo-chi-muc-api-san-pham | Ước tính quy mô 100 nghìn mã, thiết kế chỉ mục và API sản phẩm gọi theo tầng
+- status: xong
+- date: 2026-12-07
+- tag: Nghiên cứu, Mặt hàng
+
+**Bối cảnh:** chủ dự án đặt giả định 100 nghìn mã vật tư và hàng hóa có lẫn dữ liệu rác, cần biết các bảng liên quan lớn cỡ nào, đánh chỉ mục ra sao cho đúng, và API sản phẩm chỉ trả thông tin cơ bản, cần thêm mới gọi thêm.
+
+**Đã làm**
+- Ước tính số dòng và dung lượng từng bảng (sản phẩm, giá trị thuộc tính, lịch sử, mã theo nhà cung cấp, quy đổi, tồn, tồn theo lô, biến động kho), kết luận quy mô vẫn nhỏ và tốc độ phụ thuộc hình dạng câu truy vấn.
+- Cách xử lý bốn loại dữ liệu rác, gồm mã trùng đã có chứng từ thì ngưng dùng và trỏ mã thay thế, thêm cột chữ tìm kiếm bỏ dấu.
+- Mười hai câu truy vấn hay chạy kèm chỉ mục và kết quả kiểm tra kế hoạch truy vấn phải đạt; soát mã hiện tại thấy ô tìm mã quét cả bảng hai lần mỗi phím gõ và ô chọn mã kéo theo câu đếm tổng, câu lấy ảnh không cần.
+- Thiết kế API năm tầng: lựa chọn, tra theo lô mã, danh sách, chi tiết, phần kèm gọi khi mở tab, gộp có chủ ý bằng tham số include; kèm cách đo thật trên dữ liệu thử trước khi viết migration.
+
+**Còn lại:** chạy bộ đo trên máy local khi chủ dự án đồng ý.
+
+Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/04-quy-mo-chi-muc-va-api-theo-tang.md
+
+## nc-26-ke-hoach-dot-1-va-cau-hoi-vong-2-mo | Kế hoạch đợt 1 nền sản phẩm và soạn lại câu hỏi vòng 2 phòng Sản xuất thành câu mở
+- status: xong
+- date: 2026-12-07
+- tag: Kế hoạch, Mặt hàng, Sản xuất
+
+**Bối cảnh:** chủ dự án duyệt hướng thiết kế sản phẩm mới, cần kế hoạch đợt 1; đồng thời muốn vòng 2 hỏi sâu vào việc dữ liệu một sản phẩm gồm những tệp, sheet nào và tồn kho ghi thế nào, bằng câu mở thay cho câu đúng hoặc sai.
+
+**Đã làm**
+- Kế hoạch đợt 1 sáu bước: thêm cột loại mã, danh mục theo id, đơn vị tồn, chữ tìm kiếm và hai bảng mới quy đổi theo mã, mã theo nhà cung cấp; luật ghi song song cột chữ cũ và bốn chỗ sửa kèm ở Thu mua; đường API lựa chọn, tra theo lô mã, quy đổi, mã nhà cung cấp; hai tab mới trên màn sản phẩm; dọn đơn vị tồn cho mã đang trống qua đề xuất và duyệt; bài kiểm, tài liệu, lên dev; kèm rủi ro và ước lượng.
+- Soạn lại câu hỏi vòng 2 bản 2.0: 27 câu mở chia hai phần, dữ liệu sản phẩm (tệp và sheet đang dùng, cột khai cho từng loại mã, điểm phân biệt hai mã, thông tin chung của dòng sản phẩm, liên kết mã, mã nơi gia công, đơn vị, tạo và đổi mã, mã hậu tố) và tồn kho (tệp theo dõi, cột của một dòng tồn, danh sách kho, nhập, xuất, hàng lỗi, lô, đối chiếu, tồn có thể sản xuất, tồn đầu kỳ, báo cáo cần nhất).
+
+**Còn lại:** chủ dự án duyệt kế hoạch và đọc câu hỏi trước khi gửi phòng.
+
+Tham chiếu: doc/erp/mat-hang/plans/261207-dot-1-nen-san-pham/plan.md, doc/erp/san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md
