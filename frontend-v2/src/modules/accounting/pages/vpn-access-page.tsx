@@ -9,7 +9,7 @@ import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-fil
 import { Input } from '@/shared/ui/input'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { SearchSelect } from '@/shared/ui/search-select'
 import { Switch } from '@/shared/ui/switch'
 import { getVpnSection } from '../config/vpn-sections'
 import { useVpnAccessMatrix } from '../hooks/use-vpn'
@@ -23,25 +23,27 @@ interface FilterSelectProps {
   value: string
   onChange: (value: string) => void
   allLabel: string
+  searchPlaceholder: string
   options: { value: string; label: string }[]
   className?: string
 }
 
-function FilterSelect({ value, onChange, allLabel, options, className }: FilterSelectProps) {
+/**
+ * Ô lọc có ô tìm bên trong (anh Được 07/12/2026) — dùng lại `SearchSelect` chung. Dòng đầu "Tất cả …" để bỏ lọc;
+ * nút xóa trên ô cũng về "Tất cả".
+ */
+function FilterSelect({ value, onChange, allLabel, searchPlaceholder, options, className }: FilterSelectProps) {
   return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className={className}>
-        <SelectValue placeholder={allLabel} />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL}>{allLabel}</SelectItem>
-        {options.map((o) => (
-          <SelectItem key={o.value} value={o.value}>
-            {o.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <SearchSelect
+      className={className}
+      value={value}
+      onChange={(next) => onChange(next || ALL)}
+      clearable={value !== ALL}
+      placeholder={allLabel}
+      searchPlaceholder={searchPlaceholder}
+      emptyMessage="Không có lựa chọn nào khớp."
+      options={[{ value: ALL, label: allLabel }, ...options]}
+    />
   )
 }
 
@@ -158,6 +160,7 @@ export function VpnAccessPage() {
               value={companyId}
               onChange={setCompanyId}
               allLabel="Tất cả Công ty"
+              searchPlaceholder="Tìm công ty…"
               options={toOptions(data?.filters?.companies)}
             />
             <FilterSelect
@@ -165,6 +168,7 @@ export function VpnAccessPage() {
               value={departmentId}
               onChange={setDepartmentId}
               allLabel="Tất cả Phòng ban"
+              searchPlaceholder="Tìm phòng ban…"
               options={toOptions(data?.filters?.departments)}
             />
             <FilterSelect
@@ -172,6 +176,7 @@ export function VpnAccessPage() {
               value={serverId}
               onChange={setServerId}
               allLabel="Tất cả Quyền VPN"
+              searchPlaceholder="Tìm máy chủ…"
               options={(servers ?? []).map((s) => ({ value: String(s.id), label: `Có quyền ${s.name}` }))}
             />
           </>

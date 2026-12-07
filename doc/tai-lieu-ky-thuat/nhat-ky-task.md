@@ -142,7 +142,8 @@ ty, phòng ban) cạnh thẻ **Quyền truy cập máy chủ** (công tắc từ
 thẻ **Hoạt động** dạng dòng thời gian gộp kết nối máy chủ với đăng nhập / đăng xuất app y như webvpn (chấm màu theo trạng
 thái, động từ đứng đầu dòng như *Đang kết nối*, *Bị buộc ngắt*, *Đăng xuất do mất kết nối*, dòng dưới là giờ, IP, thiết
 bị, nút *Xem thêm*), cột phải là thẻ Thiết bị và thẻ Địa chỉ IP. Bỏ dòng "ghi danh lúc" của thiết bị vì đó là giờ ERP nạp
-dữ liệu, không phải giờ ghi danh thật bên webvpn. Thêm 5 bài kiểm cho phần dựng dòng thời gian.
+dữ liệu, không phải giờ ghi danh thật bên webvpn. Thêm 5 bài kiểm cho phần dựng dòng thời gian. Ba ô lọc Công ty / Phòng ban / Quyền VPN của
+màn Quyền kết nối đổi sang ô chọn có ô tìm bên trong (dùng lại ô chọn có tìm dùng chung).
 
 **Kết quả:** đã đẩy lên nhánh erp-v2, chạy trên máy local.
 
