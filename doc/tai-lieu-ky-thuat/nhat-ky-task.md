@@ -22299,3 +22299,18 @@ Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy
 **Còn lại:** chạy bộ đo trên máy local khi chủ dự án đồng ý.
 
 Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/04-quy-mo-chi-muc-va-api-theo-tang.md
+
+## nc-26-ke-hoach-dot-1-va-cau-hoi-vong-2-mo | Kế hoạch đợt 1 nền sản phẩm và soạn lại câu hỏi vòng 2 phòng Sản xuất thành câu mở
+- status: xong
+- date: 2026-12-07
+- tag: Kế hoạch, Mặt hàng, Sản xuất
+
+**Bối cảnh:** chủ dự án duyệt hướng thiết kế sản phẩm mới, cần kế hoạch đợt 1; đồng thời muốn vòng 2 hỏi sâu vào việc dữ liệu một sản phẩm gồm những tệp, sheet nào và tồn kho ghi thế nào, bằng câu mở thay cho câu đúng hoặc sai.
+
+**Đã làm**
+- Kế hoạch đợt 1 sáu bước: thêm cột loại mã, danh mục theo id, đơn vị tồn, chữ tìm kiếm và hai bảng mới quy đổi theo mã, mã theo nhà cung cấp; luật ghi song song cột chữ cũ và bốn chỗ sửa kèm ở Thu mua; đường API lựa chọn, tra theo lô mã, quy đổi, mã nhà cung cấp; hai tab mới trên màn sản phẩm; dọn đơn vị tồn cho mã đang trống qua đề xuất và duyệt; bài kiểm, tài liệu, lên dev; kèm rủi ro và ước lượng.
+- Soạn lại câu hỏi vòng 2 bản 2.0: 27 câu mở chia hai phần, dữ liệu sản phẩm (tệp và sheet đang dùng, cột khai cho từng loại mã, điểm phân biệt hai mã, thông tin chung của dòng sản phẩm, liên kết mã, mã nơi gia công, đơn vị, tạo và đổi mã, mã hậu tố) và tồn kho (tệp theo dõi, cột của một dòng tồn, danh sách kho, nhập, xuất, hàng lỗi, lô, đối chiếu, tồn có thể sản xuất, tồn đầu kỳ, báo cáo cần nhất).
+
+**Còn lại:** chủ dự án duyệt kế hoạch và đọc câu hỏi trước khi gửi phòng.
+
+Tham chiếu: doc/erp/mat-hang/plans/261207-dot-1-nen-san-pham/plan.md, doc/erp/san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md

@@ -1,130 +1,178 @@
-# CÂU HỎI VÒNG 2: SẢN PHẨM VÀ KHO
+# CÂU HỎI VÒNG 2: DỮ LIỆU SẢN PHẨM VÀ TỒN KHO
 
 | | |
 |---|---|
-| Bản | 1.0 |
-| Ngày | 05/12/2026 |
+| Bản | 2.0 |
+| Ngày | 07/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp, chủ dự án đọc và xác nhận trước khi gửi phòng Sản xuất |
 | CR liên quan | — |
 
-Cảm ơn anh chị đã trả lời 200/201 câu ở vòng 1. Team DX đã ghi nhận hết (bản tổng hợp:
+Cảm ơn anh chị đã trả lời 200/201 câu ở vòng 1 (bản tổng hợp:
 [`../../nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md`](../../nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md)).
-Vòng này chỉ còn **19 câu**, là những chỗ hai câu trả lời đang khác nhau hoặc team DX chưa hiểu chắc. Mỗi câu một ý; anh chị chọn
-một phương án, hoặc ghi cách khác. Không cần gửi số liệu.
 
-## 1. Mã hàng
+Vòng 1 phần lớn là câu xác nhận *đúng / chưa đúng*. Vòng này team DX cần hiểu **dữ liệu của một sản phẩm thật sự nằm ở đâu và
+gồm những gì**, để dựng lại trên phần mềm cho đúng cách anh chị đang làm. Vì vậy cả 27 câu đều là **câu mở**.
 
-**1.1 Mã mới tạo ở đâu trước?**
-Vòng 1 có hai câu trả lời: *tạo trên phần mềm trước rồi mới tạo Misa*, và *khi lệch số thì Misa là gốc*.
-- a) Khai và duyệt mã trên phần mềm trước, sau đó mới tạo trên Misa
-- b) Tạo trên Misa trước, phần mềm lấy mã về
-- c) Cách khác: ………………………………
+**Cách trả lời**
 
-**1.2 Loại mã nào chỉ dùng trong Sản xuất, không cần tạo trên Misa?**
-Vòng 1 anh chị cho biết có hình thức khai mã *chỉ dùng trong sản xuất, không qua Misa*.
-Anh chị ghi giúp loại mã hoặc ví dụ: ………………………………
+- Không trả lời *đúng*, *sai*, *có*, *không*. Viết lại cách anh chị **đang làm thật**, ngắn gọn, gạch đầu dòng là đủ.
+- Câu hỏi về tệp: ghi **tên tệp và tên sheet (tab)** đúng như trên Drive, kèm đường dẫn nếu tiện.
+- Cần ví dụ thì dùng **dòng giả** (mã giả, số giả). Không cần gửi số liệu thật.
+- Câu nào không thuộc phần mình phụ trách thì ghi tên người trả lời thay.
 
-**1.3 Mã hàng hóa mới: ai kiểm, ai duyệt?**
-Vòng 1 ghi QLSX duyệt. Trước đó team DX ghi nhận Pháp lý chung và Điều phối VTBB cũng duyệt.
-- a) Chỉ QLSX duyệt
-- b) Pháp lý chung và Điều phối VTBB kiểm trước, QLSX duyệt cuối
-- c) Cách khác: ………………………………
+---
 
-**1.4 Khi nào tạo mã có hậu tố (ví dụ HH0223.1), khi nào tạo mã HH mới hẳn?**
-Vòng 1 ghi: đổi bất kỳ điều gì trong tên hàng hóa thì khai mã HH mới.
-Anh chị ghi giúp một ví dụ dùng mã hậu tố: ………………………………
+## Phần A. Dữ liệu của một sản phẩm
 
-**1.5 Một mã của công ty ứng với mã của nơi gia công mà khác đơn vị tính (ví dụ cái và kg): ai ghi hệ số quy đổi?**
-- a) QLDL ghi khi nhập bảng đối chiếu mã
-- b) Điều phối của loại hàng đó ghi
-- c) Cách khác: ………………………………
+### A1. Các tệp đang dùng
 
-## 2. Giá vốn
+**A1.1 Liệt kê tất cả tệp, sheet đang chứa thông tin về mã hàng (hàng hóa, vật tư bao bì, nguyên liệu, bán thành phẩm).**
+Team DX đang biết: Data HH, Data VTBB, Data NLBTP (Drive Đầu vào SX); 18. TT SP (tệp Quy trình Sản xuất); BDM BTP, BDM VTBB,
+BDM TP; Sổ quản lý nhãn mác. Anh chị bổ sung tệp còn thiếu và gạch tệp đã bỏ.
+Với mỗi tệp ghi: tên tệp, tên sheet, tệp đó dùng để làm gì.
+*Ví dụ cách trả lời: Data VTBB, sheet DM CHAI: danh sách mã chai, nắp và đặc điểm từng mã.*
 
-**2.1 Giá vốn sản xuất và giá vốn kinh doanh**
-Vòng 1 ghi *sắp thống nhất một giá vốn chung*, và ghi *giá vốn kinh doanh là giá vốn cộng thêm chi phí Kinh doanh tự chọn*. Team
-DX hiểu như sau, anh chị xác nhận giúp:
-*Chỉ có một giá vốn (không gồm hao hụt, lưu kho, chiết khấu, phạt). Kinh doanh tự chọn thêm khoản muốn cộng để xem, phần đó không
-làm đổi giá vốn.*
-- Đúng / Chưa đúng, ghi rõ: ………………………………
+Trả lời: ………………………………
 
-**2.2 Phí vận chuyển có tính vào giá bán thành phẩm không? Ai chốt?**
-- a) Có tính
-- b) Không tính, ghi thành khoản riêng
-- c) Chưa chốt, người chốt là: ………………………………
+**A1.2 Mỗi tệp ở câu A1.1: ai tạo dòng mới, ai được sửa, sửa vào lúc nào?**
+*Ví dụ: Data HH: QLDL thêm dòng khi có mã mới được duyệt; Pháp lý sửa cột tên pháp lý khi có công bố mới.*
 
-## 3. Kho
+Trả lời: ………………………………
 
-**3.1 Hàng lỗi**
-Vòng 1 ghi *hàng lỗi là một loại tồn trong cùng kho*, nhưng chính sách kho nơi gia công lại có *mã kho thường và mã kho lỗi*.
-- a) Một kho, hàng lỗi chỉ là tình trạng; mã kho lỗi của nơi gia công chỉ dùng khi đối chiếu số với họ
-- b) Hàng lỗi để ở kho lỗi riêng
-- c) Cách khác: ………………………………
+**A1.3 Cùng một thông tin (tên, quy cách, thương hiệu...) mà hai tệp ghi khác nhau thì anh chị tin tệp nào? Vì sao?**
 
-**3.2 Trạng thái của một dòng xuất theo đơn**
-Vòng 1 ghi: xuất tạm, xuất sản xuất, xuất hoàn thành hoặc hủy. Sheet Admin ghi: chưa xuất, xuất tạm, xuất sản xuất, hủy.
-Team DX đề xuất năm trạng thái: **chưa xuất, xuất tạm, xuất sản xuất, hoàn thành, hủy**.
-- Đồng ý / Không đồng ý, ghi rõ: ………………………………
+Trả lời: ………………………………
 
-**3.3 Hàng mua về chưa có hóa đơn thì ghi thế nào?**
-Vòng 1 ghi *phải có hóa đơn mới nhập kho*, nhưng có loại *nhập tạm (mua về chưa kiểm duyệt)*.
-- a) Nhập tạm chỉ ghi số lượng, chưa có giá; có hóa đơn thì chuyển sang nhập mua và ghi giá
-- b) Chưa có hóa đơn thì chưa ghi gì
-- c) Cách khác: ………………………………
+### A2. Một mã gồm những thông tin gì
 
-**3.4 Giá trị tồn tính theo cách nào?**
-Ví dụ: lần 1 nhập 100 cái giá 10.000 đ, lần 2 nhập 300 cái giá 14.000 đ.
-- a) 13.000 đ: lấy tổng tiền chia tổng số lượng (bình quân theo số lượng)
-- b) 12.000 đ: cộng hai đơn giá rồi chia 2
-- c) Cách khác: ………………………………
+**A2.1 Khai một mã hàng hóa (HH) mới: anh chị điền những cột nào? Chia hai nhóm: bắt buộc điền ngay, và điền dần về sau.**
+Ghi tên cột đúng như trong tệp.
 
-**3.5 Tồn có thể sản xuất có tính phần tồn tạm không?**
-Vòng 1 ghi: tồn có thể sản xuất là tồn thực tế đã trừ đơn dự trù, đơn đang sản xuất; tùy trường hợp cho dùng cả tồn tạm.
-- a) Không tính tồn tạm; phần mềm hiện tồn tạm ở cột riêng để Điều phối tự quyết
-- b) Có tính tồn tạm
-- c) Cách khác: ………………………………
+Trả lời: ………………………………
 
-**3.6 Hóa đơn xuất bán nội bộ giữa hai thương hiệu ghi giá nào?**
-Câu này khác phiếu gửi nơi gia công (không ghi giá).
-- a) Giá vốn của hàng đó
-- b) Giá Kế toán lấy trên Misa
-- c) Cách khác: ………………………………
+**A2.2 Như câu A2.1 cho mã vật tư bao bì (chai, nắp, nhãn, thùng, túi).** Loại nào có cột riêng thì ghi riêng loại đó.
 
-**3.7 Thành phẩm có tính giá trị tồn trên phần mềm của phòng Sản xuất không?**
-- a) Có
-- b) Không, phần giá trị thành phẩm để Kế toán
-- c) Cách khác: ………………………………
+Trả lời: ………………………………
 
-**3.8 Khóa sổ kho làm theo nhịp nào?**
-- a) Mỗi tháng, sau khi đối chiếu với nơi gia công xong
-- b) Khi nào đối chiếu khớp thì khóa, không theo lịch
-- c) Cách khác: ………………………………
+**A2.3 Như câu A2.1 cho mã nguyên liệu và mã bán thành phẩm.**
 
-**3.9 Dòng nhập kho vật tư bao bì: cột nào bắt buộc?**
-Vòng 1 anh chị liệt kê 16 cột. Team DX đề xuất bắt buộc: nhà cung cấp, ngày nhập, phân loại nhập, kho, thương hiệu, mã vật tư, số
-lượng, đơn vị tính. Các cột còn lại không bắt buộc.
-- Đồng ý / Thêm bớt cột: ………………………………
+Trả lời: ………………………………
 
-**3.10 Số tồn đầu kỳ khi bắt đầu dùng phần mềm lấy ở mốc nào?**
-Vòng 1 anh chị đã chốt: tồn kho, định mức, dữ liệu đầu vào phải đưa vào phần mềm, anh chị cấp tệp, team DX nạp. Còn thiếu mốc lấy
-số tồn đầu kỳ.
-- a) Ngày đầu tháng bắt đầu dùng phần mềm, lấy số sau kỳ đối chiếu với nơi gia công của tháng trước
-- b) Một ngày cụ thể, anh chị ghi giúp: ………………………………
-- c) Cách khác: ………………………………
+**A2.4 Hai mã vật tư bao bì cùng loại (ví dụ hai mã chai) khác nhau ở những điểm nào thì anh chị coi là hai mã khác nhau?**
+*Ví dụ: chai khác nhau khi khác dung tích, cổ chai, màu, chất liệu, hình dạng.*
 
-## 4. Báo cáo
+Trả lời: ………………………………
 
-**4.1 Chọn 3 báo cáo cần làm trước nhất**
-Vòng 1 anh chị đánh dấu cả 11 báo cáo kho và 7 báo cáo sản phẩm là *dùng thường xuyên*. Để xếp thứ tự làm, anh chị chọn giúp 3
-báo cáo cần nhất (ghi chữ cái):
-- Kho: a. Tồn tức thời · b. Tồn theo kỳ · c. Xuất nhập tồn theo tháng, quý · d. Bảng tổng quan · đ. Tồn kho Kinh doanh ·
-  e. Báo cáo cho Kinh doanh · g. Tồn lâu, chi phí lưu kho · h. Đề xuất đặt hàng · i. Báo cáo NL, BTP · k. Đối chiếu nơi gia công ·
-  l. Biên bản xác nhận tồn
-- Sản phẩm: a. Danh sách mã hàng hóa · d. Phiếu định mức in ký · đ. Tính lượng nguyên liệu và giá BTP · e. Theo dõi công thức,
-  test mẫu · g. Dữ liệu vật tư bao bì cho Kinh doanh · h. Khảo sát công nghệ, cọc nhãn, mẫu tặng
+**A2.5 Thông tin nào là chung cho cả một dòng sản phẩm (dùng cho mọi dung tích, mọi mùi), không riêng từng mã HH?**
+*Ví dụ: thương hiệu, công dụng, tên pháp lý chung, hình ảnh chung.*
 
-3 báo cáo chọn: ………………………………
+Trả lời: ………………………………
 
-**4.2 Các báo cáo anh chị muốn thêm (QLDL, giá vốn, Điều phối NL/BTP, Pháp lý, sự cố, dự chi) đang có sẵn ở Drive nào?**
-Anh chị dán giúp đường dẫn, team DX tự đọc: ………………………………
+### A3. Liên kết giữa các mã
+
+**A3.1 Một mã HH nối với mã bán thành phẩm (ruột), mã vật tư bao bì, mã nguyên liệu bằng cách nào: ghi ở tệp nào, cột nào?**
+*Ví dụ: BDM TP, mỗi dòng có cột Mã HH, Mã BTP, các cột Mã chai, Mã nắp, Mã nhãn.*
+
+Trả lời: ………………………………
+
+**A3.2 Mỗi nơi gia công gọi mã của mình bằng mã gì? Bảng đối chiếu mã DEGO với mã nơi gia công đang để ở tệp nào, gồm những
+cột gì, ai giữ?**
+Nếu một mã của mình ứng với nhiều mã bên họ (hoặc ngược lại), cho một ví dụ bằng mã giả.
+
+Trả lời: ………………………………
+
+**A3.3 Một mã có những đơn vị tính nào (khi mua, khi lưu kho, khi gửi nơi gia công, khi bán)? Đổi qua lại thế nào, ghi hệ số
+ở đâu, ai ghi?**
+*Ví dụ: nguyên liệu mua theo can 20 lít, tồn theo kg, 1 can = 22 kg, Điều phối NL ghi ở cột Quy đổi của Data NLBTP.*
+
+Trả lời: ………………………………
+
+### A4. Tạo mã và đổi mã
+
+**A4.1 Kể lại từng bước một lần tạo mã HH mới, từ lúc có ý tưởng tới lúc mã dùng được trên đơn: ai làm, làm trên tệp nào,
+ai duyệt, và mã được tạo trên Misa ở bước nào.**
+
+Trả lời: ………………………………
+
+**A4.2 Những thay đổi nào bắt buộc tạo mã mới? Những thay đổi nào giữ mã cũ và chỉ sửa thông tin?**
+Mỗi trường hợp cho một ví dụ.
+
+Trả lời: ………………………………
+
+**A4.3 Mã có hậu tố (ví dụ HH0223.1) khác mã gốc HH0223 ở điểm nào? Hai mã đó tồn kho riêng hay chung? Khách hàng có thấy
+khác không?**
+
+Trả lời: ………………………………
+
+**A4.4 Có loại mã nào chỉ dùng trong Sản xuất, không tạo trên Misa? Kể tên loại mã và lý do.**
+
+Trả lời: ………………………………
+
+---
+
+## Phần B. Tồn kho
+
+### B1. Tồn kho đang ghi ở đâu
+
+**B1.1 Liệt kê các tệp, sheet đang theo dõi nhập, xuất, tồn (vật tư bao bì, nguyên liệu, bán thành phẩm, thành phẩm). Mỗi tệp
+ghi: theo dõi loại hàng nào, kho nào, ai cập nhật, cập nhật lúc nào.**
+
+Trả lời: ………………………………
+
+**B1.2 Một dòng tồn trong tệp gồm những cột nào? Chép lại tiêu đề các cột và điền một dòng giả làm ví dụ.**
+
+Trả lời: ………………………………
+
+**B1.3 Liệt kê các kho đang có (kho của mình, kho tại từng nơi gia công, kho lỗi...). Mỗi kho ghi: ai giữ số, hàng thuộc công ty
+nào, thương hiệu nào.**
+
+Trả lời: ………………………………
+
+### B2. Nhập và xuất
+
+**B2.1 Hàng nhập kho có những trường hợp nào? Mỗi trường hợp cần giấy tờ gì, ai ghi vào tệp, ai duyệt?**
+Riêng trường hợp hàng mua về chưa có hóa đơn: anh chị ghi thế nào cho tới khi có hóa đơn?
+
+Trả lời: ………………………………
+
+**B2.2 Hàng xuất kho có những trường hợp nào? Với xuất theo đơn thành phẩm: một dòng xuất đi qua những trạng thái nào, ai đổi
+trạng thái, khi nào?**
+
+Trả lời: ………………………………
+
+**B2.3 Hàng lỗi, hư hỏng được ghi thế nào: chuyển sang kho khác, đổi tình trạng trong cùng kho, hay cách khác? Hàng lỗi sau đó
+được xử lý ra sao?**
+
+Trả lời: ………………………………
+
+### B3. Lô và hạn dùng
+
+**B3.1 Những loại hàng nào anh chị đang ghi số lô, hạn dùng? Số lô lấy từ đâu (nhà cung cấp in sẵn, nơi gia công đặt, mình tự
+đặt) và ghi ở tệp nào, cột nào?**
+
+Trả lời: ………………………………
+
+**B3.2 Khi cần tìm một lô thành phẩm làm từ lô nguyên liệu nào (hoặc ngược lại), hiện anh chị tìm bằng cách nào?**
+
+Trả lời: ………………………………
+
+### B4. Đối chiếu, chốt số, bắt đầu dùng phần mềm
+
+**B4.1 Kể lại các bước đối chiếu tồn với nơi gia công mỗi kỳ: dùng tệp nào, so những cột nào, lệch thì xử lý thế nào, xong
+thì chốt số ra sao.**
+
+Trả lời: ………………………………
+
+**B4.2 Tồn có thể sản xuất hiện anh chị tính thế nào? Ghi cách tính bằng lời.**
+*Ví dụ: tồn thực tế trừ phần đã giữ cho đơn dự trù và đơn đang sản xuất.*
+
+Trả lời: ………………………………
+
+**B4.3 Khi bắt đầu dùng phần mềm, số tồn đầu kỳ nên lấy ở mốc nào, từ tệp nào? Vì sao chọn mốc đó?**
+
+Trả lời: ………………………………
+
+**B4.4 Ba báo cáo tồn kho, sản phẩm anh chị cần nhất là gì? Mỗi báo cáo ghi: ai xem, xem lúc nào, để quyết định việc gì.**
+
+Trả lời: ………………………………
