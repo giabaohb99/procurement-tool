@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 4.0 |
+| Bản | 4.1 |
 | Ngày | 07/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp, chủ dự án gửi cấp trên duyệt trước, sau đó mới gửi các bộ phận |
@@ -31,17 +31,18 @@ thiếu.
 |---|---|---|
 | [1](#1-cấu-trúc-sản-phẩm) | Cấu trúc sản phẩm: thông tin của một mã lấy từ đâu, gồm những gì | 8 |
 | [2](#2-đơn-vị-tính-và-quy-đổi) | Đơn vị tính và quy đổi | 10 |
-| [3](#3-khai-mã-sửa-mã-và-trạng-thái-của-mã) | Khai mã, sửa mã, trạng thái của mã | 9 |
+| [3](#3-khai-mã-sửa-mã-và-trạng-thái-của-mã) | Khai mã, sửa mã, trạng thái của mã | 10 |
 | [4](#4-định-mức) | Định mức | 4 |
-| [5](#5-giá-vốn) | Giá vốn | 6 |
+| [5](#5-giá-vốn) | Giá vốn | 7 |
 | [6](#6-kho-và-người-duyệt-phiếu-kho) | Kho và người duyệt phiếu kho | 5 |
 | [7](#7-nhập-kho) | Nhập kho | 5 |
 | [8](#8-xuất-vật-tư-theo-đơn-thành-phẩm) | Xuất vật tư theo đơn thành phẩm | 5 |
-| [9](#9-tồn-kho-lô-và-hàng-lỗi) | Tồn kho, lô và hàng lỗi | 5 |
+| [9](#9-tồn-kho-lô-và-hàng-lỗi) | Tồn kho, lô và hàng lỗi | 6 |
 | [10](#10-đối-chiếu-tồn-với-nơi-gia-công-và-chốt-sổ) | Đối chiếu tồn với nơi gia công và chốt sổ | 7 |
 | [11](#11-báo-cáo-và-việc-hay-phải-làm-lại) | Báo cáo và việc hay phải làm lại | 2 |
 | [12](#12-hướng-dẫn-người-mới) | Hướng dẫn người mới | 2 |
-| | **Tổng** | **68** |
+| | **Tổng** | **71** |
+| [Phụ lục](#phụ-lục-những-chỗ-chưa-khớp-và-câu-hỏi-tương-ứng) | Những chỗ chưa khớp giữa vòng 1, quy trình và sheet, kèm số câu hỏi | |
 
 ---
 
@@ -207,37 +208,44 @@ Ví dụ để hiểu câu hỏi: mã bán thành phẩm R&D do Lab đặt.
 
 Trả lời: ………………………………
 
-**3.4 Khi khai mã mới để thay mã cũ, các đơn đang chạy chuyển sang mã mới hay giữ mã cũ tới hết đơn?**
+**3.4 Khi dùng phần mềm, mã được khai và duyệt trên phần mềm trước, Kế toán tạo trên Misa sau, rồi phần mềm ghi lại mã Misa. Cách
+này có vướng ở loại mã nào không?**
+Mục đích: chốt phần mềm là nơi gốc của danh mục mã. Vòng 1 câu KH-3.7 nói tạo trên phần mềm trước; quy trình khai báo hiện chép
+từ Misa ngược về Drive.
+
+Trả lời: ………………………………
+
+**3.5 Khi khai mã mới để thay mã cũ, các đơn đang chạy chuyển sang mã mới hay giữ mã cũ tới hết đơn?**
 Mục đích: phần mềm biết có tự đổi mã trên đơn đang chạy hay không.
 Ví dụ để hiểu câu hỏi: chai đổi chất liệu trong lúc có 3 đơn đang chạy.
 
 Trả lời: ………………………………
 
-**3.5 Sheet pháp lý đang có năm trạng thái (Đang KD, Chưa KD, Ngưng KD, Ngưng sử dụng, Cập nhật khi có nhu cầu); sổ nhãn mác có
+**3.6 Sheet pháp lý đang có năm trạng thái (Đang KD, Chưa KD, Ngưng KD, Ngưng sử dụng, Cập nhật khi có nhu cầu); sổ nhãn mác có
 cột tình trạng sản phẩm ghi chữ tự do. Mã ở trạng thái nào thì không được lên đơn gia công mới? Ai đổi trạng thái?**
 Mục đích: phần mềm chặn lên đơn đúng những trạng thái đó.
 
 Trả lời: ………………………………
 
-**3.6 Khi một đơn đang chạy gặp sự cố (giấy tờ pháp lý hết hạn, công thức không đạt), ai quyết định ngưng hay cho chạy tiếp?**
+**3.7 Khi một đơn đang chạy gặp sự cố (giấy tờ pháp lý hết hạn, công thức không đạt), ai quyết định ngưng hay cho chạy tiếp?**
 Mục đích: gửi việc quyết định đúng người. Sheet *11. QT xử lý sự cố trong SX* chưa có cột người duyệt.
 
 Trả lời: ………………………………
 
-**3.7 Trong lúc một mã đang bị tạm ngưng, đơn mới của mã đó bị chặn ở bước nào?**
+**3.8 Trong lúc một mã đang bị tạm ngưng, đơn mới của mã đó bị chặn ở bước nào?**
 Mục đích: biết phần mềm chặn ngay lúc nhận đơn từ Kinh doanh, hay lúc gửi đơn cho nơi gia công.
 Ví dụ để hiểu câu hỏi: Kinh doanh vẫn gửi đơn mới trong lúc giấy đăng ký sản phẩm đang chờ gia hạn.
 
 Trả lời: ………………………………
 
-**3.8 Vật tư bao bì ngưng dùng mà còn tồn thì đi theo nhánh nào: dùng cho hết, hủy, hay lập Phiếu đề nghị đưa vào chi phí? Ai ký
+**3.9 Vật tư bao bì ngưng dùng mà còn tồn thì đi theo nhánh nào: dùng cho hết, hủy, hay lập Phiếu đề nghị đưa vào chi phí? Ai ký
 quyết định?**
 Mục đích: phần mềm đưa ra đúng các lựa chọn xử lý khi đánh dấu ngưng dùng.
 Ví dụ để hiểu câu hỏi: nhãn đổi mẫu mới, kho còn nhiều nhãn mẫu cũ.
 
 Trả lời: ………………………………
 
-**3.9 Có khi nào xóa hẳn một mã không? Nếu có, trong trường hợp nào và ai được xóa?**
+**3.10 Có khi nào xóa hẳn một mã không? Nếu có, trong trường hợp nào và ai được xóa?**
 Mục đích: biết phần mềm có cần nút xóa mã, hay chỉ cần đánh dấu ngưng.
 Ví dụ để hiểu câu hỏi: mã khai nhầm, mã khai trùng với mã đã có.
 
@@ -316,7 +324,13 @@ vận chuyển.
 
 Trả lời: ………………………………
 
-**5.6 Một giá vốn khảo sát đã duyệt được dùng cho đơn trong bao lâu thì phải khảo sát lại?**
+**5.6 Phí xe chở nguyên liệu, bán thành phẩm từ kho này sang kho nơi gia công được tính vào giá bán thành phẩm, hay ghi thành chi
+phí của thương hiệu?**
+Mục đích: dựng đúng giá bán thành phẩm. Vòng 1 câu SP-6.2 ghi khoản này chưa chốt.
+
+Trả lời: ………………………………
+
+**5.7 Một giá vốn khảo sát đã duyệt được dùng cho đơn trong bao lâu thì phải khảo sát lại?**
 Mục đích: phần mềm nhắc khảo sát lại khi giá quá hạn.
 Ví dụ để hiểu câu hỏi: khảo sát tháng 3, tới tháng 8 mới có đơn.
 
@@ -486,6 +500,12 @@ Mục đích: chọn mốc nạp tồn đầu kỳ sau một lần đối chiế
 
 Trả lời: ………………………………
 
+**9.6 Sổ của phòng Sản xuất có cần theo dõi giá trị tồn (số tiền) của thành phẩm không, hay chỉ theo dõi số lượng?**
+Mục đích: biết phần mềm có tính giá trị tồn thành phẩm cho phòng hay để phần đó cho Kế toán. Vòng 1 câu KHO-6.6 mới trả lời ai
+quản tồn thành phẩm.
+
+Trả lời: ………………………………
+
 ---
 
 ## 10. Đối chiếu tồn với nơi gia công và chốt sổ
@@ -578,3 +598,32 @@ Trả lời: ………………………………
 Mục đích: viết hướng dẫn kỹ ở đúng những việc đó.
 
 Trả lời: ………………………………
+
+---
+
+## Phụ lục: những chỗ chưa khớp và câu hỏi tương ứng
+
+Bảng này gom những chỗ câu trả lời vòng 1, quy trình viết sẵn và các sheet đang nói khác nhau, để anh chị thấy vì sao có câu
+hỏi lại. Chi tiết đối chiếu ở [`../../nghien-cuu/24-doi-chieu-cau-hoi-vong-2-voi-tai-lieu-phong.md`](../../nghien-cuu/24-doi-chieu-cau-hoi-vong-2-voi-tai-lieu-phong.md).
+
+| Mã | Chỗ chưa khớp | Câu hỏi |
+|---|---|---|
+| M1 | Mã khai trên phần mềm trước (vòng 1 KH-3.7) hay tạo trên Misa trước rồi chép về (quy trình khai báo) | 3.4 |
+| M2 | Mã hàng hóa do QLSX duyệt (vòng 1) hay qua Pháp lý chung và Điều phối VTBB (quy trình) | 3.2 |
+| M3 | Giá vốn sẽ thống nhất một mức (vòng 1) nhưng biểu mẫu vẫn có giá vốn sản xuất, kinh doanh, tính thuế | 5.1, 5.2 |
+| M4 | Hàng lỗi là tình trạng trong cùng kho (vòng 1) nhưng sheet đang ghi theo ba cách | 9.1 |
+| M5 | Trạng thái xuất theo đơn: vòng 1, sheet 6.1 và sheet Admin ghi ba bộ khác nhau | 8.1 |
+| M6 | Phải có hóa đơn mới nhập kho (vòng 1) nhưng có loại nhập tạm | 7.3 |
+| M7 | Giá tồn *trung bình cộng* (vòng 1) | Đã rõ: sheet giá tồn ghi bình quân gia quyền liên hoàn, không hỏi lại |
+| M8 | Tồn có thể sản xuất có tính tồn tạm không | 9.4 |
+| M9 | Đơn giá trên phiếu xuất bán nội bộ | 6.2 |
+| M10 | Câu SP-2.2 hiểu khác nhau | Đã giải thích ngày 04/12; team DX tự đọc Data HH, không hỏi lại |
+| M11 | Thành phẩm có giá trị tồn trong sổ Sản xuất không | 9.6 |
+| M12 | Phí vận chuyển có vào giá bán thành phẩm không | 5.6 |
+| M13 | Hao hụt khi phối: vòng 1 nói không vào giá vốn, quy trình cộng vào giá bán thành phẩm | 5.4 |
+| M14 | Giá nhập kho: vòng 1 nói chưa gồm vận chuyển, cột giá phiếu nhập ghi gồm vận chuyển | 5.5 |
+| M15 | KHO SX_VTBB: vòng 1 coi là kho vật tư bao bì, sheet Admin đánh dấu BỎ | 6.1 |
+| M16 | Người duyệt phiếu kho và định mức: quy trình ghi QLSX, sheet mẫu biểu ghi Trưởng nhóm Điều phối | 4.2, 6.3 |
+| M17 | Vòng 1 nói chặn xuất âm, sổ tồn đang có dòng âm | 8.5 |
+| M18 | Vòng 1 nói Misa là gốc, khi đối chiếu đang so với hai sổ Misa (Thuế, Nội bộ) | 10.5 |
+| M19 | Vòng 1 nói cột tình trạng ở sổ nhãn mác không dùng, cột này vẫn đang được ghi | 3.6 |
