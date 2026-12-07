@@ -1,8 +1,8 @@
-# CÂU HỎI VÒNG 2: SẢN PHẨM, GIÁ, KHO VÀ CÁC QUY TRÌNH
+# CÂU HỎI VÒNG 2: SẢN PHẨM, ĐƠN VỊ, GIÁ, KHO VÀ CÁC VIỆC HẰNG NGÀY
 
 | | |
 |---|---|
-| Bản | 3.3 |
+| Bản | 4.0 |
 | Ngày | 07/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp, chủ dự án gửi cấp trên duyệt trước, sau đó mới gửi các bộ phận |
@@ -11,72 +11,95 @@
 Cảm ơn anh chị đã trả lời 200/201 câu ở vòng 1 (bản tổng hợp:
 [`../../nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md`](../../nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md)).
 
-Phần mềm là công cụ để anh chị làm việc hằng ngày. Để làm đúng và **hướng dẫn được cách dùng**, team DX cần hiểu ba điều: dữ liệu
-gồm những gì, mỗi việc bắt đầu từ đâu và trước khi nhập anh chị phải làm gì, nhập xong thì ai dùng tiếp. Câu vòng 1 đã trả lời rõ
-thì không hỏi lại; câu nào hỏi tiếp một ý của vòng 1 thì có ghi số câu để đối chiếu.
+Trước khi soạn vòng 2, team DX đã đọc tệp **QUY TRÌNH SẢN XUẤT** (19 sheet quy trình), **Drive đầu vào SX** (Admin, Data VTBB,
+Data HH, Data đồng bộ NCC GC), hai tệp **xuất nhập tồn** (NL/BTP và VTBB), tệp **Quản lý nhãn mác** và tệp **Đối chiếu tồn kho**.
+Câu nào đã có đáp án trong các tệp đó thì đã bỏ. Câu còn lại nêu luôn điều team đã đọc được, anh chị chỉ cần trả lời phần còn
+thiếu.
 
-**Cách trả lời**
+**Cách đọc và trả lời**
 
-- Không trả lời *đúng*, *sai*, *có*, *không*. Viết lại cách anh chị **đang làm thật**, gạch đầu dòng ngắn là đủ.
-- Nhắc tới tệp thì ghi **tên tệp và tên sheet** đúng như trên Drive.
-- Phần nào đã ghi trong tệp **QUY TRÌNH SẢN XUẤT** thì chỉ cần ghi tên sheet, không phải viết lại.
-- Cần ví dụ thì dùng **mã giả, số giả**. Không cần gửi số liệu thật.
-- Câu nào không thuộc phần mình phụ trách thì ghi tên người trả lời thay.
+- Mỗi mục mở đầu bằng **Mục tiêu**: điều phần mềm sẽ làm cho phòng. Anh chị góp ý thẳng vào mục tiêu ở dòng *Góp ý cho mục
+  tiêu*: đúng chưa, còn thiếu gì, phần mềm nên làm thêm gì để đỡ việc cho phòng.
+- Mỗi câu có dòng **Mục đích** để anh chị biết câu trả lời sẽ dùng vào việc gì.
+- Phần lớn câu trả lời được bằng một hai dòng. Viết theo cách **đang làm thật**, không cần trả lời *đúng* hay *sai*.
+- **Ví dụ** chỉ để hiểu câu hỏi, không phải gợi ý đáp án. Cần minh họa thì dùng mã giả, số giả.
+- Câu không thuộc phần mình thì ghi tên bộ phận trả lời thay (Kế toán, Thu mua, Lab).
 
 ## Mục lục
 
 | Mục | Nội dung | Số câu |
 |---|---|---|
-| [1](#1-cấu-trúc-sản-phẩm) | Cấu trúc sản phẩm: thông tin của một mã nằm ở đâu, gồm những gì | 6 |
-| [2](#2-đơn-vị-tính-và-quy-đổi) | Đơn vị tính và quy đổi: đơn vị đếm tồn, số lẻ, hệ số đổi, đổi khi nhập kho, tính ruột từ thành phẩm | 16 |
-| [3](#3-trạng-thái-của-mã) | Trạng thái của mã: từ lúc khai tới lúc ngưng, mã có vấn đề khi đang sản xuất | 4 |
-| [4](#4-cấu-trúc-giá) | Cấu trúc giá: phần vòng 1 còn thiếu | 4 |
-| [5](#5-kho) | Kho: tạo kho mới, chuyển kho, kiểm kê, người duyệt phiếu | 4 |
-| [6](#6-tồn-kho) | Tồn kho: nhập tạm, hàng lỗi, lô, tồn tạm, tồn đầu kỳ | 6 |
-| [7](#7-các-quy-trình-có-dùng-dữ-liệu-sản-phẩm) | Các quy trình: phần trước và sau khi nhập dữ liệu | 7 |
-| [8](#8-báo-cáo) | Báo cáo cần nhất | 1 |
-| [9](#9-hướng-dẫn-người-mới) | Hướng dẫn người mới | 2 |
-| | **Tổng** | **50** |
+| [1](#1-cấu-trúc-sản-phẩm) | Cấu trúc sản phẩm: thông tin của một mã lấy từ đâu, gồm những gì | 8 |
+| [2](#2-đơn-vị-tính-và-quy-đổi) | Đơn vị tính và quy đổi | 10 |
+| [3](#3-khai-mã-sửa-mã-và-trạng-thái-của-mã) | Khai mã, sửa mã, trạng thái của mã | 9 |
+| [4](#4-định-mức) | Định mức | 4 |
+| [5](#5-giá-vốn) | Giá vốn | 6 |
+| [6](#6-kho-và-người-duyệt-phiếu-kho) | Kho và người duyệt phiếu kho | 5 |
+| [7](#7-nhập-kho) | Nhập kho | 5 |
+| [8](#8-xuất-vật-tư-theo-đơn-thành-phẩm) | Xuất vật tư theo đơn thành phẩm | 5 |
+| [9](#9-tồn-kho-lô-và-hàng-lỗi) | Tồn kho, lô và hàng lỗi | 5 |
+| [10](#10-đối-chiếu-tồn-với-nơi-gia-công-và-chốt-sổ) | Đối chiếu tồn với nơi gia công và chốt sổ | 7 |
+| [11](#11-báo-cáo-và-việc-hay-phải-làm-lại) | Báo cáo và việc hay phải làm lại | 2 |
+| [12](#12-hướng-dẫn-người-mới) | Hướng dẫn người mới | 2 |
+| | **Tổng** | **68** |
 
 ---
 
 ## 1. Cấu trúc sản phẩm
 
-**1.1 Thông tin của một mã hàng hóa đang nằm ở những sheet nào? Mỗi sheet giữ phần thông tin nào của mã đó?**
-Ví dụ để hiểu câu hỏi: tên của mã ghi ở một sheet, định mức của mã ghi ở sheet khác; anh chị liệt kê hết các sheet có thông tin
-của mã.
+**Mục tiêu:** mỗi mã có **một trang thông tin duy nhất** trên phần mềm, thay cho việc thông tin nằm rải ở Data HH, sổ nhãn mác,
+định mức và sổ tồn. Khai một lần, các màn khác tự lấy. Các mã cùng một sản phẩm (khác quy cách) được gom lại, thông tin chung
+chỉ nhập một lần.
+
+**Team DX đã đọc:** quy tắc đặt mã và tên từng loại (sheet *2. QT KHAI BÁO SX* và *QUY TẮC ĐẶT MÃ*), danh sách cột của Data
+VTBB, Data HH, Data NL/BTP, phòng nào giữ sheet nào (mục lục Drive đầu vào).
+
+Góp ý cho mục tiêu: ………………………………
+
+**1.1 Sheet Data HH trên Drive đầu vào hiện có mã, tên, tên pháp lý. Quy cách sản phẩm, quy cách thùng, đơn vị tính của mã hàng
+hóa đang ghi ở sheet DANH SÁCH TỔNG của tệp Quản lý nhãn mác. Từ nay sheet nào là nơi gốc của các thông tin đó?**
+Mục đích: lấy đúng nguồn khi chuyển mã hàng hóa lên phần mềm.
 
 Trả lời: ………………………………
 
-**1.2 Thông tin của một mã vật tư bao bì đang nằm ở những sheet nào? Mỗi sheet giữ phần thông tin nào của mã đó?**
-Ví dụ để hiểu câu hỏi: lấy một mã chai, xem đặc điểm của chai ghi ở đâu, chai dùng cho mã hàng hóa nào ghi ở đâu, tồn của chai
-ghi ở đâu.
+**1.2 Danh mục chai, túi nhãn, thùng trong tệp Quản lý nhãn mác và sheet Data VTBB trên Drive đầu vào có còn dùng song song không?
+Khi thêm một mã vật tư mới thì ghi vào đâu trước?**
+Mục đích: chọn đúng một nguồn để nạp danh mục vật tư bao bì.
 
 Trả lời: ………………………………
 
-**1.3 Cùng một thông tin về mã mà hai sheet ghi khác nhau thì anh chị tin sheet nào? Vì sao?**
-Vòng 1 câu KHO-3.4 đã chốt số tồn lệch thì Misa là gốc. Câu này hỏi thông tin của mã, không hỏi số tồn.
-Ví dụ để hiểu câu hỏi: tên của một mã ở Data HH khác tên ở sổ quản lý nhãn mác.
+**1.3 Khi tên một mã trên Misa khác tên trên Drive thì sửa bên nào cho khớp?**
+Mục đích: biết tên nào là tên chính của mã trên phần mềm, tên nào là tên phụ.
+Ví dụ để hiểu câu hỏi: tệp khai ghi *Chai PET tròn*, Misa ghi *Chai nhựa PET*.
 
 Trả lời: ………………………………
 
-**1.4 Khi khai một mã mới, ô thông tin nào phải điền ngay, ô nào điền dần về sau? Ghi riêng cho ba nhóm: mã hàng hóa; mã vật tư bao
-bì; mã nguyên liệu và bán thành phẩm.**
-Vòng 1 câu SP-2.2, SP-2.4, SP-2.6, SP-2.7 anh chị trả lời *xem Drive*; team DX sẽ tự đọc các cột trên Drive. Câu này chỉ hỏi ô
-nào bắt buộc lúc khai.
-Ví dụ để hiểu câu hỏi: có ô phải có ngay thì mới tạo được mã, có ô chờ bộ phận khác xong việc rồi mới điền.
+**1.4 Các cột thông số chai, nắp ở Data VTBB (hình dạng, kích thước, trọng lượng, cổ chai, màu) hiện gần như để trống. Khi khai
+mã mới, cột nào phải có ngay, cột nào được để trống?**
+Mục đích: phần mềm chặn lưu khi thiếu đúng những cột bắt buộc, không bắt nhập thừa.
 
 Trả lời: ………………………………
 
-**1.5 Hai mã vật tư cùng loại khác nhau ở những đặc điểm nào thì anh chị coi là hai mã khác nhau? Ghi cho từng loại: chai, nắp,
-nhãn, thùng, túi.**
-Ví dụ để hiểu câu hỏi: hai chai giống hệt nhau, chỉ khác màu, thì là một mã hay hai mã?
+**1.5 Hai vật tư giống hệt nhau, chỉ khác nhà cung cấp, là một mã hay hai mã?**
+Mục đích: biết khi nào phần mềm báo trùng mã, và mã bên nhà cung cấp gắn vào mã nào.
+Ví dụ để hiểu câu hỏi: cùng một chai PET 500 ml màu trắng, mua của hai nhà cung cấp.
 
 Trả lời: ………………………………
 
 **1.6 Một sản phẩm có nhiều quy cách thì thông tin nào dùng chung cho mọi quy cách, thông tin nào riêng từng mã hàng hóa?**
-Ví dụ để hiểu câu hỏi: cùng một dầu gội có chai 300 ml và chai 500 ml là hai mã hàng hóa; có những thông tin giống nhau ở cả hai
-mã.
+Mục đích: gom các mã cùng sản phẩm, thông tin chung nhập một lần.
+Ví dụ để hiểu câu hỏi: cùng một dầu gội có chai 300 ml và chai 500 ml là hai mã hàng hóa.
+
+Trả lời: ………………………………
+
+**1.7 Mã có hậu tố (ví dụ HH0223.1) được tạo trong trường hợp nào?**
+Mục đích: biết hậu tố là một phiên bản của mã gốc hay là một mã khác hẳn. Quy trình khai báo chưa nhắc tới mã hậu tố.
+
+Trả lời: ………………………………
+
+**1.8 Mã có hậu tố và mã gốc tồn kho riêng hay chung?**
+Mục đích: biết phần mềm tính tồn cho từng mã hay gộp.
+Ví dụ để hiểu câu hỏi: kho còn 100 chai HH0223 và 50 chai HH0223.1.
 
 Trả lời: ………………………………
 
@@ -84,295 +107,474 @@ Trả lời: ………………………………
 
 ## 2. Đơn vị tính và quy đổi
 
-Phần mềm sẽ lưu tồn của mỗi mã theo **một đơn vị chính**, các đơn vị khác (mua, gửi gia công, bán) đổi về đơn vị chính bằng hệ
-số. Mục này để biết anh chị đang dùng những đơn vị nào và đang đổi bằng cách nào. Vòng 1 câu SP-4.2 cho biết đơn vị tính của mã
-được lấy về từ Misa sau khi Kế toán tạo mã; câu SP-2.14 cho biết đơn vị của mình và của nơi gia công có lúc khác nhau.
+**Mục tiêu:** mỗi mã đếm tồn theo **một đơn vị chính**. Mua, nhận hàng, gửi gia công, đối chiếu theo đơn vị nào cũng được, phần
+mềm tự đổi về đơn vị chính bằng hệ số khai sẵn, không ai phải đổi tay. Thông số đo (dung tích, khối lượng, kích thước) nhập số
+và chọn đơn vị trong đúng nhóm (dung tích chọn ml hoặc lít; khối lượng chọn g hoặc kg; kích thước chọn mm, cm hoặc m).
 
-### Đơn vị tính
+**Team DX đã đọc:** danh sách 18 đơn vị ở sheet Admin (Admin giữ, viết hoa chữ cái đầu). Các sheet đang ghi lẫn nhiều cách
+(Gram / gr / g, Lít / L / lit, Chai / chai) và có đơn vị chưa có trong danh sách (Hộp, Túi, Viên, Tank). Team DX sẽ gộp các
+cách viết về đúng danh sách Admin khi chuyển dữ liệu; anh chị thấy chỗ nào không gộp được thì ghi ở dòng góp ý.
 
-**2.1 Danh sách đơn vị tính anh chị đang dùng nằm ở đâu? Ai được thêm đơn vị mới? Có quy định cách viết tên đơn vị không?**
-Ví dụ để hiểu câu hỏi: cùng một đơn vị có chỗ ghi *Cái*, chỗ ghi *cái*, chỗ ghi *c*.
+Góp ý cho mục tiêu: ………………………………
 
-Trả lời: ………………………………
-
-**2.2 Với từng nhóm mã (nguyên liệu, bán thành phẩm, vật tư bao bì, thành phẩm), anh chị đếm tồn theo đơn vị nào? Có mã nào
-cùng nhóm mà đếm theo đơn vị khác không?**
-Ví dụ để hiểu câu hỏi: nguyên liệu lỏng có mã đếm theo kg, có mã đếm theo lít.
-
-Trả lời: ………………………………
-
-**2.3 Đơn vị nào được ghi số lẻ, đơn vị nào chỉ được ghi số nguyên? Khi phải làm tròn thì làm tròn thế nào, ai quyết định?**
-Ví dụ để hiểu câu hỏi: ghi 12,5 kg được, còn 12,5 cái thì không.
+**2.1 Nguyên liệu và bán thành phẩm đang ghi tồn lúc bằng Kg, lúc bằng Lít, có khi trong cùng một sheet. Chọn Kg hay Lít theo
+quy tắc nào?**
+Mục đích: chọn đúng đơn vị chính cho từng mã nguyên liệu, bán thành phẩm.
+Ví dụ để hiểu câu hỏi: cùng là thuốc dạng lỏng, mã này ghi tồn 200 Lít, mã kia ghi 180 Kg.
 
 Trả lời: ………………………………
 
-**2.4 Các thông số đo của mã (dung tích, khối lượng tịnh, kích thước chai, kích thước thùng) đang ghi theo đơn vị nào? Cùng một
-thông số có lúc ghi đơn vị này, lúc ghi đơn vị khác không?**
-Ví dụ để hiểu câu hỏi: dung tích có mã ghi ml, có mã ghi lít; chiều cao chai có chỗ ghi cm, có chỗ ghi mm.
+**2.2 Đơn vị nào được ghi số lẻ, đơn vị nào chỉ được số nguyên? Số lẻ ghi tới mấy chữ số sau dấu phẩy?**
+Mục đích: phần mềm chặn số lẻ ở đơn vị đếm, làm tròn đúng ở đơn vị cân đo.
+Ví dụ để hiểu câu hỏi: 12,5 Kg; 12,5 Cái.
 
 Trả lời: ………………………………
 
-**2.5 Trên phần mềm thu mua hiện có nhiều mã chưa ghi đơn vị tính. Khi bổ sung, nhóm mã nào thì ai là người xác nhận đơn vị
-đúng?**
-Ví dụ để hiểu câu hỏi: vật tư bao bì do một người xác nhận, nguyên liệu do người khác xác nhận.
+**2.3 Nhóm vật tư nào mua theo một đơn vị nhưng kho đếm theo đơn vị khác? Số quy đổi giữa hai đơn vị đó đang ghi ở đâu?**
+Mục đích: khai hệ số đổi cho đúng những mã cần.
+Ví dụ để hiểu câu hỏi: nhãn mua theo kg, kho đếm theo cái.
 
 Trả lời: ………………………………
 
-### Quy đổi
-
-**2.6 Một mã đang dùng những đơn vị nào khi mua, khi lưu kho, khi gửi nơi gia công, khi bán? Hệ số đổi giữa các đơn vị đang ghi
-ở đâu, ai ghi?**
-Ví dụ để hiểu câu hỏi: một mã mua theo cuộn nhưng lưu kho theo cái, thì số cái trong một cuộn đang ghi ở đâu?
+**2.4 Số lượng trong một kiện của nhà cung cấp (chai một kiện, nhãn một cuộn) có cố định theo mã không, hay đổi theo nhà cung cấp,
+theo từng lần mua?**
+Mục đích: biết hệ số khai một lần theo mã, hay khai riêng cho từng nhà cung cấp.
 
 Trả lời: ………………………………
 
-**2.7 Số lượng trong một đơn vị đóng gói (thùng, cuộn, bao, can) có cố định theo mã không, hay thay đổi theo nhà cung cấp, theo
-từng lần mua?**
-Ví dụ để hiểu câu hỏi: cùng một mã chai, nhà cung cấp A đóng 24 chai một thùng, nhà cung cấp B đóng 20 chai một thùng.
+**2.5 (Kế toán) Trên Misa, một mã có khai nhiều đơn vị kèm hệ số đổi không? Khi hóa đơn ghi đơn vị khác đơn vị trên Misa thì
+nhập thế nào?**
+Mục đích: số lượng trên phần mềm và trên Misa không lệch nhau vì khác đơn vị.
 
 Trả lời: ………………………………
 
-**2.8 Trên Misa, một mã có khai nhiều đơn vị kèm hệ số đổi không, hay chỉ một đơn vị? Khi hóa đơn ghi đơn vị khác đơn vị trên
-Misa thì Kế toán nhập thế nào?**
-Ví dụ để hiểu câu hỏi: mã trên Misa là cái, hóa đơn của nhà cung cấp ghi kg.
+**2.6 Phiếu nhập kho hiện chỉ có một cột đơn vị. Khi hóa đơn ghi theo đơn vị của nhà cung cấp, ai đổi sang đơn vị kho, đổi lúc
+nào? Đơn giá đổi theo cách nào?**
+Mục đích: phần mềm tự đổi cả số lượng lẫn đơn giá khi lập phiếu nhập.
+Ví dụ để hiểu câu hỏi: hóa đơn ghi 20 kg nhãn và giá theo kg, sổ kho đếm nhãn theo cái.
 
 Trả lời: ………………………………
 
-**2.9 Khi nhập kho mà hóa đơn hoặc phiếu giao ghi theo đơn vị của nhà cung cấp, ai đổi sang đơn vị của mình, đổi lúc nào? Đơn
-giá đổi theo thế nào và làm tròn đơn giá ra sao?**
-Ví dụ để hiểu câu hỏi: hóa đơn ghi 20 kg nhãn, giá theo kg; sổ kho ghi theo cái nên cần cả số cái lẫn giá một cái.
-
-Trả lời: ………………………………
-
-**2.10 Khi số đếm thực tế lệch với số tính theo hệ số thì anh chị xử lý chênh lệch thế nào? Ghi theo số nào?**
+**2.7 Khi đếm thực tế lệch với số tính theo hệ số thì sổ kho ghi theo số nào?**
+Mục đích: biết khi nhập kho phần mềm lấy số tính, hay cho sửa theo số đếm.
 Ví dụ để hiểu câu hỏi: hệ số ghi 1 kg nhãn bằng 250 cái, đếm thực tế được 245 cái.
 
 Trả lời: ………………………………
 
-**2.11 Nguyên liệu mua theo thể tích mà dùng theo khối lượng (hoặc ngược lại) thì anh chị đổi bằng số nào? Số đó lấy từ đâu, ai
-cung cấp?**
-Ví dụ để hiểu câu hỏi: mua theo lít, định mức lại ghi theo gam.
+**2.8 Tỷ trọng dùng để đổi Lít sang Kg lấy từ Lab hay từ số nơi gia công báo? Mỗi lô có tỷ trọng riêng không?**
+Mục đích: biết tỷ trọng khai một lần theo mã, hay ghi theo từng lô.
 
 Trả lời: ………………………………
 
-**2.12 Từ số thành phẩm cần làm, anh chị tính ra lượng ruột và lượng vật tư cần gửi đi như thế nào? Có cộng phần hao hụt vào
-lúc tính không?**
-Vòng 1 câu KHO-4.10 ghi có bước quy đổi nhu cầu ruột từ quy cách và số lượng; câu này hỏi cách tính.
-Ví dụ để hiểu câu hỏi: đơn 1.000 chai 500 ml thì cần bao nhiêu kg ruột, bao nhiêu nắp, bao nhiêu nhãn.
+**2.9 Định mức bán thành phẩm ghi kg nguyên liệu trên 1.000 kg bán thành phẩm. Khi bán thành phẩm tồn bằng Lít thì phép đổi sang
+Kg đang làm ở sheet nào?**
+Mục đích: phần mềm tự đổi khi tính lượng nguyên liệu cần.
 
 Trả lời: ………………………………
 
-**2.13 Trong định mức, mỗi loại vật tư ghi theo đơn vị nào? Khi đơn vị trong định mức khác đơn vị đếm tồn thì ai đổi, đổi lúc
-nào?**
-Ví dụ để hiểu câu hỏi: định mức ghi số gam cho một chai, kho lại đếm tồn theo kg.
-
-Trả lời: ………………………………
-
-**2.14 Khi đối chiếu tồn hoặc giao nhận với nơi gia công mà hai bên dùng đơn vị khác nhau, ai đổi số, đổi theo hệ số nào, hệ số
-đó ghi ở đâu?**
-
-Trả lời: ………………………………
-
-**2.15 Khi hệ số đổi của một mã thay đổi thì số đang tồn, đơn đang chạy và số liệu các tháng trước được xử lý thế nào?**
-Ví dụ để hiểu câu hỏi: nhà cung cấp đổi từ 24 chai một thùng sang 20 chai một thùng, trong kho vẫn còn thùng loại cũ.
-
-Trả lời: ………………………………
-
-**2.16 Khi xem tồn kho hoặc báo cáo, anh chị muốn thấy số theo đơn vị nào? Có cần thấy cùng lúc hai đơn vị không?**
-Ví dụ để hiểu câu hỏi: xem tồn chai theo thùng và chai lẻ, như 10 thùng 5 chai.
+**2.10 Bảng đồng bộ mã với nơi gia công chưa có cột hệ số đổi. Khi nơi gia công báo tồn theo thùng hoặc lít còn mình ghi theo cái
+hoặc kg, ai đổi số, dùng hệ số nào?**
+Mục đích: thêm cột hệ số vào bảng nối mã với nơi gia công để phần mềm tự đổi khi đối chiếu.
 
 Trả lời: ………………………………
 
 ---
 
-## 3. Trạng thái của mã
+## 3. Khai mã, sửa mã và trạng thái của mã
 
-Vòng 1 câu SP-2.3 anh chị trả lời không cần quan tâm cột tình trạng trong sổ quản lý nhãn mác. Mục này không hỏi cột đó, mà hỏi
-**tình trạng thật** của một mã trong công việc, vì phần mềm cần biết mã nào được lên đơn, mã nào phải chặn.
+**Mục tiêu:** khai mã trên phần mềm thay cho mẫu khai báo và nhóm Zalo: phần mềm tự cấp số thứ tự, tự báo trùng, chuyển duyệt
+đúng người, báo Kế toán tạo trên Misa và theo dõi tới khi xong. Mỗi mã có trạng thái rõ; mã chưa được dùng thì phần mềm chặn
+lên đơn mới và báo người liên quan.
 
-**3.1 Một mã hàng hóa hoặc vật tư bao bì, từ lúc khai tới lúc không dùng nữa, đi qua những tình trạng nào? Ai đổi tình trạng,
-đổi khi nào?**
-Ví dụ để hiểu câu hỏi: mã vừa khai chưa duyệt, mã đang dùng, mã tạm dừng chờ xử lý, mã không dùng nữa.
+**Team DX đã đọc:** các bước khai ở sheet *2. QT KHAI BÁO SX*; người khai từng nhóm mã; mã do Thu mua khai trình Quản lý Thu mua,
+các bên khác trình QLSX; sửa mã chỉ QLSX làm khi khai sai; thay đổi thật thì khai mã mới hoặc lập định mức mới.
+
+Góp ý cho mục tiêu: ………………………………
+
+**3.1 Số thứ tự 4 số trong mã (ví dụ NLT0012) lấy từ đâu: người khai tự xem số cuối trên Drive, hay có người cấp?**
+Mục đích: phần mềm tự cấp số tiếp theo, tránh hai người lấy trùng số.
 
 Trả lời: ………………………………
 
-**3.2 Một mã đang có đơn gia công chạy mà phát hiện vấn đề thì xử lý thế nào? Ai quyết định dừng hay chạy tiếp? Trong lúc chờ,
-mã đó có được lên đơn mới không?**
-Ví dụ để hiểu câu hỏi: công bố của sản phẩm hết hạn, nhãn in sai thông tin pháp lý, nguyên liệu không đạt kiểm nghiệm.
+**3.2 Mã hàng hóa do Thiết kế khai: sau bước kiểm của Pháp lý chung và Điều phối VTBB, ai là người duyệt cuối?**
+Mục đích: chuyển duyệt đúng người. Sheet quy trình chưa ghi người duyệt mã hàng hóa.
 
 Trả lời: ………………………………
 
-**3.3 Một mã vật tư bao bì không dùng nữa mà vẫn còn tồn thì xử lý số tồn đó thế nào? Ai quyết định?**
+**3.3 Những loại mã nào không gửi Kế toán tạo trên Misa?**
+Mục đích: phần mềm bỏ bước chờ Misa cho đúng những loại mã đó. Vòng 1 câu SP-4.2 có nói một loại mã chỉ dùng trong Sản xuất.
+Ví dụ để hiểu câu hỏi: mã bán thành phẩm R&D do Lab đặt.
+
+Trả lời: ………………………………
+
+**3.4 Khi khai mã mới để thay mã cũ, các đơn đang chạy chuyển sang mã mới hay giữ mã cũ tới hết đơn?**
+Mục đích: phần mềm biết có tự đổi mã trên đơn đang chạy hay không.
+Ví dụ để hiểu câu hỏi: chai đổi chất liệu trong lúc có 3 đơn đang chạy.
+
+Trả lời: ………………………………
+
+**3.5 Sheet pháp lý đang có năm trạng thái (Đang KD, Chưa KD, Ngưng KD, Ngưng sử dụng, Cập nhật khi có nhu cầu); sổ nhãn mác có
+cột tình trạng sản phẩm ghi chữ tự do. Mã ở trạng thái nào thì không được lên đơn gia công mới? Ai đổi trạng thái?**
+Mục đích: phần mềm chặn lên đơn đúng những trạng thái đó.
+
+Trả lời: ………………………………
+
+**3.6 Khi một đơn đang chạy gặp sự cố (giấy tờ pháp lý hết hạn, công thức không đạt), ai quyết định ngưng hay cho chạy tiếp?**
+Mục đích: gửi việc quyết định đúng người. Sheet *11. QT xử lý sự cố trong SX* chưa có cột người duyệt.
+
+Trả lời: ………………………………
+
+**3.7 Trong lúc một mã đang bị tạm ngưng, đơn mới của mã đó bị chặn ở bước nào?**
+Mục đích: biết phần mềm chặn ngay lúc nhận đơn từ Kinh doanh, hay lúc gửi đơn cho nơi gia công.
+Ví dụ để hiểu câu hỏi: Kinh doanh vẫn gửi đơn mới trong lúc giấy đăng ký sản phẩm đang chờ gia hạn.
+
+Trả lời: ………………………………
+
+**3.8 Vật tư bao bì ngưng dùng mà còn tồn thì đi theo nhánh nào: dùng cho hết, hủy, hay lập Phiếu đề nghị đưa vào chi phí? Ai ký
+quyết định?**
+Mục đích: phần mềm đưa ra đúng các lựa chọn xử lý khi đánh dấu ngưng dùng.
 Ví dụ để hiểu câu hỏi: nhãn đổi mẫu mới, kho còn nhiều nhãn mẫu cũ.
 
 Trả lời: ………………………………
 
-**3.4 Có khi nào xóa hẳn một mã không? Nếu có, trong trường hợp nào và ai được xóa?**
+**3.9 Có khi nào xóa hẳn một mã không? Nếu có, trong trường hợp nào và ai được xóa?**
+Mục đích: biết phần mềm có cần nút xóa mã, hay chỉ cần đánh dấu ngưng.
 Ví dụ để hiểu câu hỏi: mã khai nhầm, mã khai trùng với mã đã có.
 
 Trả lời: ………………………………
 
 ---
 
-## 4. Cấu trúc giá
+## 4. Định mức
 
-Vòng 1 (SP-6.1 đến SP-6.8) anh chị đã trả lời công thức giá vốn, nguồn lấy giá từng khoản, giá sau VAT, ba lúc tính giá. Mục này
-chỉ hỏi những chỗ còn thiếu.
+**Mục tiêu:** định mức bán thành phẩm, vật tư bao bì, thành phẩm được lập và ký duyệt trên phần mềm. Mỗi đơn gia công dùng đúng
+một định mức; định mức cũ được đánh dấu ngưng; số vật tư cần gửi tự tính từ định mức.
 
-**4.1 Giá vốn sản xuất và giá vốn kinh doanh đã thống nhất thành một chưa? Nếu chưa, hai giá khác nhau ở những khoản nào?**
-Vòng 1 câu SP-6.5 ghi *sắp tới sẽ được thống nhất*.
+**Team DX đã đọc:** cách lập ba loại định mức, người lập, biểu mẫu, bước in và ký (sheet *7. QT BĐM THUẾ*, QT 8 mục A, QT 9 mục A).
 
-Trả lời: ………………………………
+Góp ý cho mục tiêu: ………………………………
 
-**4.2 Khi giá một nguyên liệu hoặc vật tư bao bì thay đổi, những mã hàng hóa nào phải tính lại giá vốn? Ai tính lại, trong bao
-lâu, báo cho ai?**
-Ví dụ để hiểu câu hỏi: giá một mã chai tăng, chai đó đang dùng cho nhiều mã hàng hóa.
+**4.1 Mã của một định mức đặt theo quy tắc nào? Ghi một mã giả làm ví dụ.**
+Mục đích: phần mềm tự cấp mã định mức. Ghi chú đầu sheet *2. QT KHAI BÁO SX* còn ghi *xem lại quy tắc đặt mã các BĐM*.
 
 Trả lời: ………………………………
 
-**4.3 Giá vốn của một mã sau mỗi lần tính được lưu ở đâu? Có giữ lại các lần tính trước để so sánh không?**
+**4.2 Định mức bán thành phẩm và định mức vật tư bao bì: sheet quy trình ghi QLSX ký, sheet 14. Mẫu biểu ghi Trưởng nhóm Điều phối
+duyệt. Hiện nay ai ký?**
+Mục đích: chuyển duyệt đúng người.
 
 Trả lời: ………………………………
 
-**4.4 Phí vận chuyển được tính vào đâu: vào giá vốn, vào giá bán, hay ghi thành khoản riêng? Ai chốt?**
-Vòng 1 câu KHO-6.1 ghi giá nhập kho chưa gồm phí vận chuyển.
+**4.3 Một mã hàng hóa có nhiều định mức thành phẩm còn dùng thì ai chọn định mức cho một đơn, chọn ở bước nào?**
+Mục đích: phần mềm hỏi chọn định mức đúng lúc, đúng người.
+Ví dụ để hiểu câu hỏi: cùng một mã hàng hóa có định mức làm ở hai nơi gia công.
 
 Trả lời: ………………………………
 
----
-
-## 5. Kho
-
-Vòng 1 anh chị đã trả lời các loại kho (KHO-1.1), thông tin của một kho (KHO-2.2), chính sách kho nơi gia công (KHO-2.8), khóa
-sổ (KHO-7.6), và gửi danh sách kho ngày 04/12. Mục này hỏi những việc chưa có.
-
-**5.1 Khi bắt đầu làm với một nơi gia công mới, kho của họ được tạo thế nào? Ai tạo, cần thông tin gì, ai duyệt?**
-Ví dụ để hiểu câu hỏi: kho thường và kho hàng lỗi của nơi gia công mới.
-
-Trả lời: ………………………………
-
-**5.2 Chuyển kho giữa hai công ty nội bộ khác nhau cần làm thêm những gì so với chuyển kho trong cùng một công ty?**
-Vòng 1 câu KHO-4.4 đã chốt chuyển thương hiệu hoặc công ty phải có phiếu chuyển có duyệt; còn thiếu chứng từ đi kèm.
-Ví dụ để hiểu câu hỏi: hóa đơn, phiếu xuất trên Misa, biên bản giao nhận.
-
-Trả lời: ………………………………
-
-**5.3 Anh chị có kiểm kê kho không? Nếu có: kho nào, bao lâu một lần, ai đếm, đếm xong lệch số thì xử lý thế nào?**
-Ví dụ để hiểu câu hỏi: kiểm kê khác đối chiếu với nơi gia công; kiểm kê là đếm hàng thật trên kệ.
-
-Trả lời: ………………………………
-
-**5.4 Ngoài QLSX, còn ai duyệt phiếu kho? Phiếu nào cần thêm người duyệt, và khi QLSX vắng thì ai duyệt thay?**
-Vòng 1 câu KHO-7.4 ghi Điều phối lập phiếu, QLSX duyệt.
-Ví dụ để hiểu câu hỏi: phiếu có giá trị lớn, phiếu chuyển sang công ty khác.
+**4.4 Lượng ghi trong định mức vật tư bao bì đã cộng hao hụt chưa, hay hao hụt tính riêng theo % hao hụt của nơi gia công?**
+Mục đích: phần mềm không cộng hao hụt hai lần.
+Ví dụ để hiểu câu hỏi: định mức ghi 1 nhãn cho 1 chai.
 
 Trả lời: ………………………………
 
 ---
 
-## 6. Tồn kho
+## 5. Giá vốn
 
-**6.1 Hàng mua về mà chưa có hóa đơn thì anh chị ghi gì, ghi ở đâu? Khi có hóa đơn thì làm tiếp những gì?**
-Vòng 1 câu KHO-6.2 ghi phải có hóa đơn mới nhập kho, còn câu KHO-1.7 có loại *nhập tạm (mua về chưa kiểm duyệt)*.
+**Mục tiêu:** giá vốn của mỗi mã tính trên phần mềm từ giá nguyên liệu, vật tư, phí phối, phí gia công; mỗi lần duyệt được lưu
+lại để so; khi giá đầu vào đổi thì phần mềm chỉ ra mã nào cần tính lại.
 
-Trả lời: ………………………………
+**Team DX đã đọc:** ba lúc tính giá (sheet *3. QT KHẢO SÁT VÀ TÍNH GIÁ VỐN*), nơi lưu giá đã duyệt (Drive giá vốn), công thức giá
+bán thành phẩm (QT 8 mục J), giá tồn tính bình quân gia quyền liên hoàn.
 
-**6.2 Hàng lỗi, hư hỏng thực tế anh chị ghi thế nào trong sổ kho?**
-Vòng 1 câu KHO-1.4 ghi hàng lỗi là một loại tồn trong cùng kho, nhưng chính sách kho của nơi gia công có mã kho thường và mã kho
-lỗi riêng.
+Góp ý cho mục tiêu: ………………………………
 
-Trả lời: ………………………………
-
-**6.3 Nguyên liệu, bán thành phẩm, thành phẩm: số lô lấy từ đâu, ghi ở tệp nào, cột nào? Hạn dùng ghi thế nào?**
-Vòng 1 câu KHO-2.9 đã chốt vật tư bao bì không cần số lô, nên câu này không hỏi vật tư bao bì.
+**5.1 Sheet 1. Quy tắc tính GV ở Drive giá vốn đã chốt chưa? Giá vốn kinh doanh cộng thêm những khoản nào so với giá vốn sản xuất?**
+Mục đích: dựng đúng công thức hai mức giá. Vòng 1 câu SP-6.5 ghi hai giá *sắp tới sẽ được thống nhất*.
 
 Trả lời: ………………………………
 
-**6.4 Khi cần biết một lô thành phẩm làm từ lô nguyên liệu nào (hoặc ngược lại), hiện anh chị tìm bằng cách nào? Mất khoảng bao
-lâu?**
-Ví dụ để hiểu câu hỏi: khách báo một lô thành phẩm có vấn đề, cần biết lô đó dùng nguyên liệu của lần nhập nào.
+**5.2 Giá vốn tính thuế trên Phiếu duyệt giá khác giá vốn nội bộ ở những khoản nào?**
+Mục đích: biết có cần tính một mức giá thứ ba hay không.
 
 Trả lời: ………………………………
 
-**6.5 Khi tính tồn có thể sản xuất, trường hợp nào được tính cả phần tồn tạm? Ai quyết định?**
-Vòng 1 câu KHO-7.1 ghi tồn có thể sản xuất là tồn thực tế trừ đơn dự trù, đơn đang sản xuất, tùy trường hợp tính cả tồn tạm.
+**5.3 Khi giá nhập một mã vật tư tăng, các mã hàng hóa dùng vật tư đó được tính lại giá vốn ngay, hay chỉ tính lại khi có đơn mới?**
+Mục đích: biết phần mềm tự tính lại hàng loạt, hay chỉ nhắc khi có đơn.
 
 Trả lời: ………………………………
 
-**6.6 Khi bắt đầu dùng phần mềm, số tồn đầu kỳ nên lấy ở mốc ngày nào, từ tệp nào? Vì sao chọn mốc đó?**
-Vòng 1 câu KH-6.4 anh chị đã chốt tồn kho phải đưa vào phần mềm; còn thiếu mốc lấy số.
+**5.4 Hao hụt khi phối có được cộng vào giá bán thành phẩm không?**
+Mục đích: dựng đúng công thức giá bán thành phẩm. QT 8 mục J có cộng hao hụt khi phối, còn vòng 1 câu SP-6.4 ghi hao hụt không vào
+giá vốn.
 
 Trả lời: ………………………………
 
----
-
-## 7. Các quy trình có dùng dữ liệu sản phẩm
-
-Vòng 1 câu KH-2.4 anh chị cho biết các quy trình đang chạy đúng như bản đã ban hành. Mục này không hỏi lại các bước trong quy
-trình, mà hỏi **phần trước và sau** khi nhập dữ liệu, là phần team DX cần để làm màn hình và viết hướng dẫn sử dụng.
-
-Mỗi quy trình dưới đây trả lời năm ý:
-- **a)** Việc gì xảy ra thì bắt đầu? Ai gửi yêu cầu, gửi qua đâu?
-- **b)** Trước khi nhập vào sheet, anh chị phải chuẩn bị, kiểm tra gì, cần giấy tờ gì?
-- **c)** Nhập xong thì ai dùng kết quả tiếp theo? Báo cho họ bằng cách nào?
-- **d)** Bước nào hay sai hoặc hay phải làm lại?
-- **e)** Khi làm trên phần mềm, ai sẽ là người nhập chính, ai duyệt?
-
-**7.1 Khai mã mới.**
-Vòng 1 anh chị đã trả lời: các bước theo sheet *2. QT KHAI BÁO SX* (SP-4.2); thứ tự khai nguyên liệu, rồi bán thành phẩm, rồi
-thành phẩm (SP-4.3); QLSX duyệt (SP-8-3); có loại mã chỉ dùng trong Sản xuất, bỏ bước tạo trên Misa (SP-4.2). Câu này chỉ hỏi
-năm ý a đến e; mỗi loại mã làm khác nhau thì ghi riêng, và ghi thêm đó là những loại mã nào không cần tạo trên Misa.
+**5.5 Giá trên phiếu nhập kho có gồm phí vận chuyển không?**
+Mục đích: dựng đúng giá nhập kho. Cột giá ở sheet NHẬP KHO VTBB ghi *gồm VAT và vận chuyển*, còn vòng 1 câu KHO-6.1 ghi chưa gồm
+vận chuyển.
 
 Trả lời: ………………………………
 
-**7.2 Sửa thông tin mã, tạo mã có hậu tố.**
-Vòng 1 anh chị đã trả lời: chỉ QLSX được sửa, người khai gửi yêu cầu, chỉ sửa khi có sai sót; có thay đổi thì khai mã mới hoặc
-định mức mới (SP-7.8, SP-4.6); mã hậu tố là một mã riêng có ghi mã gốc. Câu này hỏi năm ý a đến e, và thêm: mã có hậu tố (ví
-dụ HH0223.1) khác mã gốc ở điểm nào, hai mã tồn kho riêng hay chung.
-
-Trả lời: ………………………………
-
-**7.3 Lập định mức (vật tư bao bì, bán thành phẩm, thành phẩm, thuế).** Định mức nào làm khác nhau thì ghi riêng.
-
-Trả lời: ………………………………
-
-**7.4 Khảo sát và duyệt giá vốn.**
-
-Trả lời: ………………………………
-
-**7.5 Nhập kho.** Nhập mua, nhập sau phối, nhập tạm làm khác nhau thì ghi riêng.
-
-Trả lời: ………………………………
-
-**7.6 Xuất vật tư theo đơn thành phẩm.** Ghi thêm: một dòng xuất đi qua những trạng thái nào, ai đổi trạng thái, đổi khi nào. Vòng 1
-câu KHO-1.8 và sheet Admin ghi danh sách trạng thái khác nhau.
-
-Trả lời: ………………………………
-
-**7.7 Đối chiếu tồn với nơi gia công và chốt số cuối tháng.**
+**5.6 Một giá vốn khảo sát đã duyệt được dùng cho đơn trong bao lâu thì phải khảo sát lại?**
+Mục đích: phần mềm nhắc khảo sát lại khi giá quá hạn.
+Ví dụ để hiểu câu hỏi: khảo sát tháng 3, tới tháng 8 mới có đơn.
 
 Trả lời: ………………………………
 
 ---
 
-## 8. Báo cáo
+## 6. Kho và người duyệt phiếu kho
 
-**8.1 Ba báo cáo về sản phẩm hoặc tồn kho anh chị cần nhất là báo cáo nào? Mỗi báo cáo ghi: ai xem, xem lúc nào, xem để quyết định
+**Mục tiêu:** danh sách kho trên phần mềm khớp thực tế; mỗi loại phiếu kho có người lập, người duyệt và người duyệt thay rõ ràng;
+chuyển hàng giữa hai công ty nội bộ thì phần mềm tự lập đủ chứng từ.
+
+**Team DX đã đọc:** luật mỗi nơi gia công hai kho (kho thường, kho XL) và cách tạo kho mới (sheet *2. QT KHAI BÁO SX* mục 3.7);
+chứng từ chuyển kho cùng công ty và khác công ty (QT 8 mục D, QT 9 mục E).
+
+Góp ý cho mục tiêu: ………………………………
+
+**6.1 Sheet Admin đánh dấu KHO SX_VTBB là BỎ, trong khi vòng 1 câu KHO-1.1 coi đây là kho vật tư bao bì. Kho này còn dùng không?
+Nếu bỏ thì hàng đang ghi về kho nào?**
+Mục đích: lập danh sách kho đúng trước khi nạp số tồn.
+
+Trả lời: ………………………………
+
+**6.2 Phiếu xuất bán nội bộ và hóa đơn giữa hai công ty nội bộ ghi đơn giá nào?**
+Mục đích: phần mềm tự điền đơn giá khi lập phiếu chuyển giữa hai công ty.
+Ví dụ để hiểu câu hỏi: chuyển 100 kg bán thành phẩm từ công ty này sang công ty kia.
+
+Trả lời: ………………………………
+
+**6.3 Sheet 14. Mẫu biểu ghi Trưởng nhóm Điều phối duyệt phần lớn phiếu nguyên liệu, bán thành phẩm, vật tư bao bì; bảng bước QT 8,
+QT 9 lại ghi QLSX. Hiện nay ai duyệt? Khi người đó vắng thì ai duyệt thay?**
+Mục đích: chuyển duyệt đúng người, có người duyệt thay để phiếu không bị treo.
+
+Trả lời: ………………………………
+
+**6.4 Loại phiếu kho nào cần thêm người ký ngoài phòng Sản xuất?**
+Mục đích: thêm bước ký cho đúng loại phiếu.
+Ví dụ để hiểu câu hỏi: lệnh sản xuất bán thành phẩm có ô Giám đốc ký.
+
+Trả lời: ………………………………
+
+**6.5 Kho của công ty (không phải kho nơi gia công) có kiểm kê định kỳ không? Kho nào, bao lâu một lần, ai đếm?**
+Mục đích: biết có cần màn kiểm kê cho kho công ty, ngoài phần đối chiếu với nơi gia công.
+
+Trả lời: ………………………………
+
+---
+
+## 7. Nhập kho
+
+**Mục tiêu:** lập phiếu nhập trên phần mềm theo từng loại nhập; phần mềm theo dõi hàng đang chờ hóa đơn, chờ kết quả kiểm nghiệm,
+và chuyển chứng từ cho Kế toán không cần gửi ảnh qua nhóm.
+
+**Team DX đã đọc:** mười loại nhập ở sheet Admin; các bước nhập mua, nhập sau phối, nhập thành phẩm, kiểm nghiệm trước nhập (QT 8
+mục E, QT 9 mục F, QT 4).
+
+Góp ý cho mục tiêu: ………………………………
+
+**7.1 Ngày ghi trên dòng nhập kho là ngày hàng tới kho, ngày trên hóa đơn, hay ngày lập phiếu?**
+Mục đích: phần mềm lấy đúng ngày để tính tồn theo kỳ.
+Ví dụ để hiểu câu hỏi: hàng tới ngày 28, hóa đơn ngày 02 tháng sau.
+
+Trả lời: ………………………………
+
+**7.2 Khi biên bản cân tổng khối lượng lệch với số trên phiếu xuất của bên bán, sổ tồn ghi theo số nào?**
+Mục đích: phần mềm cho ghi số nào và có giữ cả số còn lại không.
+Ví dụ để hiểu câu hỏi: phiếu ghi 1.000 kg, cân được 992 kg.
+
+Trả lời: ………………………………
+
+**7.3 Hàng nhập tạm khi có hóa đơn thì sửa dòng nhập tạm thành nhập mua, hay ghi thêm một dòng mới?**
+Mục đích: phần mềm biết chuyển trạng thái phiếu cũ hay lập phiếu mới.
+
+Trả lời: ………………………………
+
+**7.4 Khi kết quả hàm lượng về không đạt mà lô đã nhập kho, anh chị chuyển lô đó sang tồn lỗi bằng phiếu nào?**
+Mục đích: có sẵn đúng loại phiếu chuyển. Kết quả hàm lượng về sau khoảng 14 ngày.
+
+Trả lời: ………………………………
+
+**7.5 Đơn thành phẩm nhận làm nhiều đợt thì mỗi đợt lập một phiếu đề nghị nhập kho, hay gộp một phiếu khi nhận đủ?**
+Mục đích: phần mềm cho nhận từng phần trên cùng một đơn hay không.
+Ví dụ để hiểu câu hỏi: đơn 2.000 chai, nơi gia công giao 1.200 chai rồi 800 chai.
+
+Trả lời: ………………………………
+
+---
+
+## 8. Xuất vật tư theo đơn thành phẩm
+
+**Mục tiêu:** từ đơn thành phẩm và định mức, phần mềm tự tính lượng ruột và vật tư cần gửi; theo dõi từng dòng xuất qua các trạng
+thái tới khi trừ tồn thực tế; báo trước khi tồn không đủ.
+
+**Team DX đã đọc:** các bước xuất (QT 8 mục F, QT 9 mục G); sheet XUẤT KHO VTBB SX tự trích vật tư theo định mức; sheet 6.1 tính
+ruột bằng quy cách nhân số lượng nhân tỷ trọng.
+
+Góp ý cho mục tiêu: ………………………………
+
+**8.1 Đang có ba bộ trạng thái xuất theo đơn khác nhau: sheet 6.1 (Xuất SX tạm, Xuất hoàn thành, Hủy đơn, Chưa đủ BTP, BTP NCC -
+không tồn kho, Đơn hàng đã trừ thực tế); sheet Admin (Chưa xuất, Xuất tạm, Xuất sản xuất, Hủy - không xuất); sheet DATA 1 cũ. Bộ
+nào đang dùng thật?**
+Mục đích: dựng đúng một bộ trạng thái trên phần mềm.
+
+Trả lời: ………………………………
+
+**8.2 Dòng xuất chuyển từ xuất tạm sang xuất hoàn thành vào lúc nào?**
+Mục đích: phần mềm đổi trạng thái và trừ tồn đúng lúc.
+Ví dụ để hiểu câu hỏi: lúc nơi gia công báo có hàng, lúc lập lệnh sản xuất, hay lúc kho nhận đủ thành phẩm.
+
+Trả lời: ………………………………
+
+**8.3 Khi tính lượng vật tư và ruột cần gửi cho một đơn, anh chị có cộng % hao hụt của nơi gia công không? Cộng ở bước nào?**
+Mục đích: phần mềm tính đúng số cần gửi.
+Ví dụ để hiểu câu hỏi: định mức ra 1.000 nhãn, nơi gia công có tỷ lệ hao hụt nhãn 2%.
+
+Trả lời: ………………………………
+
+**8.4 Khi xuất hoàn thành, lượng vật tư trừ khỏi tồn là số thành phẩm thực nhận nhân định mức, hay số nơi gia công báo đã dùng?**
+Mục đích: phần mềm trừ tồn theo đúng số.
+Ví dụ để hiểu câu hỏi: nhận 980 chai, nơi gia công báo đã dùng 1.000 nhãn.
+
+Trả lời: ………………………………
+
+**8.5 Sổ tồn đang có dòng tồn âm. Khi tồn không đủ mà đơn vẫn cần chạy, anh chị đang xử lý thế nào?**
+Mục đích: biết phần mềm chặn cứng khi tồn không đủ, hay cho xuất kèm người duyệt. Vòng 1 câu KHO-7.1 ghi chặn xuất âm.
+
+Trả lời: ………………………………
+
+---
+
+## 9. Tồn kho, lô và hàng lỗi
+
+**Mục tiêu:** xem được ngay tồn thực tế, tồn tạm, tồn lỗi, tồn có thể sản xuất của mỗi mã ở mỗi kho, không cần cộng sheet;
+nguyên liệu, bán thành phẩm, thành phẩm theo dõi được theo lô; truy ra lô thành phẩm dùng lô nguyên liệu nào.
+
+**Team DX đã đọc:** các cột tồn ở sheet TỒN KHO (đầu kỳ, nhập, xuất, tồn theo thực tế / tạm / lỗi; tồn có thể SX); cột số lô, NSX,
+HSD ở sổ nhập, xuất, tồn nguyên liệu và bán thành phẩm.
+
+Góp ý cho mục tiêu: ………………………………
+
+**9.1 Hàng lỗi đang ghi theo ba cách: cột tồn lỗi trên cùng dòng mã (sheet TỒN KHO), kho tên nơi gia công kèm chữ lỗi (sheet LỊCH
+SỬ TỪ SỰ CỐ), và kho XL riêng (danh sách kho Admin). Trên phần mềm anh chị muốn dùng cách nào?**
+Mục đích: chọn một cách ghi hàng lỗi duy nhất.
+
+Trả lời: ………………………………
+
+**9.2 Cột số lô, NSX, HSD đã có nhưng hầu như để trống. Số lô lấy từ phiếu kiểm nghiệm của nhà cung cấp hay công ty tự đặt? Vì sao
+hiện ít điền?**
+Mục đích: biết phần mềm bắt nhập lô ở bước nào thì làm được.
+
+Trả lời: ………………………………
+
+**9.3 Khi cần biết một lô thành phẩm làm từ lô nguyên liệu nào, hiện anh chị tìm bằng cách nào? Mất khoảng bao lâu?**
+Mục đích: biết truy lô cần nhanh tới mức nào.
+Ví dụ để hiểu câu hỏi: khách báo một lô thành phẩm có vấn đề.
+
+Trả lời: ………………………………
+
+**9.4 Tồn tạm được tính vào tồn có thể sản xuất trong trường hợp nào? Ai quyết định?**
+Mục đích: phần mềm tính đúng tồn có thể sản xuất.
+Ví dụ để hiểu câu hỏi: hàng đã về đủ, chỉ còn chờ hóa đơn.
+
+Trả lời: ………………………………
+
+**9.5 Sổ tồn đang mở kỳ từ 01/06/2026. Khi chuyển sang phần mềm, nên lấy số chốt cuối tháng nào làm tồn đầu kỳ?**
+Mục đích: chọn mốc nạp tồn đầu kỳ sau một lần đối chiếu đã khớp.
+
+Trả lời: ………………………………
+
+---
+
+## 10. Đối chiếu tồn với nơi gia công và chốt sổ
+
+**Mục tiêu:** phần mềm chốt số tồn tại ngày đối chiếu, so với số nơi gia công gửi theo bảng mã đã đồng bộ, tô các dòng lệch, lập
+biên bản xác nhận tồn, và khóa sổ kỳ khi đã khớp.
+
+**Team DX đã đọc:** các bước đối chiếu (QT 6 bước A.6, QT 8 mục G, QT 9 mục H); tệp *7. Đối chiếu tồn kho* (nhận tồn từ nơi gia
+công, đối chiếu VTBB, BTP, thành phẩm, hàng lỗi, lịch sử xử lý lệch); mẫu biên bản xác nhận tồn; đối chiếu công nợ hạn trước ngày
+20 tháng sau.
+
+Góp ý cho mục tiêu: ………………………………
+
+**10.1 Số tồn đem đối chiếu là số tại ngày nào: ngày cuối tháng, hay ngày nơi gia công gửi số?**
+Mục đích: phần mềm chốt số đúng ngày đó.
+Ví dụ để hiểu câu hỏi: nơi gia công gửi số ngày 05, hàng vẫn ra vào từ ngày 01 tới ngày 05.
+
+Trả lời: ………………………………
+
+**10.2 Biên bản xác nhận tồn kho của tháng trước phải ký xong trước ngày mấy?**
+Mục đích: phần mềm nhắc khi sắp tới hạn. Đối chiếu công nợ có hạn ngày 20, đối chiếu tồn chưa có hạn.
+
+Trả lời: ………………………………
+
+**10.3 Khi đối chiếu, anh chị so từng dòng theo mã và kho, theo mã, kho và thương hiệu, hay thêm cả số lô?**
+Mục đích: phần mềm ghép dòng đúng khóa.
+Ví dụ để hiểu câu hỏi: nơi gia công chỉ có một dòng tổng cho một mã, sổ của mình chia ba thương hiệu.
+
+Trả lời: ………………………………
+
+**10.4 Lệch bao nhiêu thì phải lập Biên bản kiểm tra và giải trình: mọi mức lệch, hay có ngưỡng?**
+Mục đích: phần mềm chỉ bắt lập biên bản cho dòng vượt ngưỡng.
+Ví dụ để hiểu câu hỏi: lệch 3 nhãn trên 20.000 nhãn.
+
+Trả lời: ………………………………
+
+**10.5 Khi Drive, Misa Nội bộ và Misa Thuế ra ba số khác nhau, sửa nguồn nào trước?**
+Mục đích: biết sổ nào là gốc. Vòng 1 câu KHO-3.4 ghi *Misa là gốc*, nhưng đang có hai sổ Misa.
+
+Trả lời: ………………………………
+
+**10.6 Khi hai bên chốt số mà phần lệch không phải hao hụt, anh chị ghi vào sổ bằng loại nhập hay xuất nào?**
+Mục đích: có sẵn đúng loại phiếu điều chỉnh.
+Ví dụ để hiểu câu hỏi: đếm dư 50 chai so với sổ.
+
+Trả lời: ………………………………
+
+**10.7 Sổ tồn khóa riêng từng nơi gia công khi nơi đó đã khớp, hay khóa chung cả tháng khi mọi nơi đã khớp?**
+Mục đích: phần mềm khóa sổ đúng phạm vi.
+Ví dụ để hiểu câu hỏi: 14 nơi đã ký biên bản, 1 nơi còn đang giải trình.
+
+Trả lời: ………………………………
+
+---
+
+## 11. Báo cáo và việc hay phải làm lại
+
+**Mục tiêu:** làm trước những báo cáo phòng cần nhất, và để phần mềm tự kiểm ở đúng những bước hay sai.
+
+Góp ý cho mục tiêu: ………………………………
+
+**11.1 Ba báo cáo về sản phẩm hoặc tồn kho anh chị cần nhất là báo cáo nào? Mỗi báo cáo ghi: ai xem, xem lúc nào, xem để quyết định
 việc gì.**
-Vòng 1 anh chị đánh dấu cả 11 báo cáo kho và 7 báo cáo sản phẩm là dùng thường xuyên; câu này để xếp thứ tự làm.
+Mục đích: xếp thứ tự làm báo cáo. Vòng 1 anh chị đánh dấu cả 18 báo cáo là dùng thường xuyên.
+
+Trả lời: ………………………………
+
+**11.2 Trong mọi việc ở mục 3 tới mục 10, ba bước nào anh chị hay phải làm lại nhất? Vì sao hay sai?**
+Mục đích: phần mềm đặt bước tự kiểm ở đúng những chỗ đó.
 
 Trả lời: ………………………………
 
 ---
 
-## 9. Hướng dẫn người mới
+## 12. Hướng dẫn người mới
 
-**9.1 Người mới vào phòng được hướng dẫn làm các việc ở mục 7 bằng cách nào? Ai hướng dẫn? Có tài liệu hướng dẫn nào đang dùng
-không?**
-Team DX muốn dùng lại tài liệu sẵn có khi viết hướng dẫn cho phần mềm.
+**Mục tiêu:** người mới vào phòng tự làm được trên phần mềm nhờ hướng dẫn ngay trong màn hình, ít phải hỏi người cũ.
+
+**Team DX đã đọc:** tài liệu sẵn có gồm tệp QUY TRÌNH SẢN XUẤT, sheet *16. Thuật ngữ, viết tắt*, sheet *HƯỚNG DẪN* ở tệp xuất nhập
+tồn VTBB, sheet *SƠ ĐỒ SX & MTCV* (team DX sẽ xin riêng).
+
+Góp ý cho mục tiêu: ………………………………
+
+**12.1 Người mới vào phòng được ai kèm, kèm trong bao lâu thì tự làm được?**
+Mục đích: biết hướng dẫn trên phần mềm cần thay được bao nhiêu phần việc kèm cặp.
 
 Trả lời: ………………………………
 
-**9.2 Người mới thường mất bao lâu để tự làm được? Việc nào người mới hay làm sai nhất?**
+**12.2 Việc nào người mới hay làm sai nhất?**
+Mục đích: viết hướng dẫn kỹ ở đúng những việc đó.
 
 Trả lời: ………………………………

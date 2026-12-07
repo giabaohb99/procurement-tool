@@ -198,7 +198,7 @@ Một mã của mình mang nhiều mã ở nhiều nhà cung cấp: `SP0001` là
 - Unique `(supplier_id, supplier_item_code, product_id)`: cho phép nhiều - nhiều đúng như kết quả vòng 1 (một mã bên họ ứng
   nhiều mã của mình và ngược lại).
 - Chỉ mục `(supplier_id, supplier_item_code)` để tra ngược khi nạp tệp của nhà cung cấp.
-- Ai ghi hệ số quy đổi: chờ câu 1.5 vòng 2.
+- Ai ghi hệ số quy đổi: chờ câu 2.3, 2.4 vòng 2.
 
 ## 5. Luật kiểm khi ghi
 
@@ -317,7 +317,7 @@ liệu**, nên mọi thay đổi bảng ảnh hưởng cả hai.
 
 1. Phạm vi dùng gắn ở từng thuộc tính (đề xuất) hay ở nhóm thuộc tính?
 2. Biến thể có được ghi đè giá trị tầng sản phẩm không? Đề xuất không.
-3. Mã hậu tố `HH0223.1` là biến thể cùng cha (đề xuất) hay sản phẩm đơn riêng? Chờ câu 1.4 vòng 2.
+3. Mã hậu tố `HH0223.1` là biến thể cùng cha (đề xuất) hay sản phẩm đơn riêng? Chờ câu 1.7, 1.8 vòng 2.
 4. Danh mục dùng `tab_item_group` phẳng như hiện nay, hay cần cây nhiều tầng cho bán hàng (thêm `parent_id` vào
    `tab_item_group`)?
 
