@@ -1,27 +1,14 @@
-import { History, LogIn, LogOut, Plug, PlugZap, Unplug, WifiOff } from 'lucide-react'
+import { History } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { cn } from '@/shared/utils/cn'
-import { formatDateTime } from '@/shared/utils/format-date'
 import type { VpnPersonAppSession, VpnPersonSession } from '../types/vpn'
-import { buildVpnActivity, type VpnActivityItem, type VpnActivityTone } from '../utils/vpn-activity'
-import { formatDuration } from '../utils/vpn-format'
+import { buildVpnActivity } from '../utils/vpn-activity'
+import { VpnActivityTimeline } from './vpn-activity-timeline'
 
 const PAGE = 15
-
-const DOT: Record<VpnActivityTone, string> = {
-  live: 'bg-emerald-500',
-  alert: 'bg-destructive',
-  done: 'bg-muted-foreground',
-}
-
-function iconOf(item: VpnActivityItem) {
-  if (item.kind === 'login') return LogIn
-  if (item.kind === 'logout') return item.tone === 'alert' ? WifiOff : LogOut
-  return item.tone === 'live' ? PlugZap : item.tone === 'alert' ? Unplug : Plug
-}
 
 interface VpnActivityCardProps {
   sessions: VpnPersonSession[] | null | undefined
@@ -57,34 +44,7 @@ export function VpnActivityCard({ sessions, appSessions, isLoading, className }:
           <p className="py-8 text-center text-sm text-muted-foreground">Chưa có hoạt động nào được ghi nhận.</p>
         ) : (
           <>
-            <ul>
-              {items.slice(0, shown).map((item) => {
-                const Icon = iconOf(item)
-                return (
-                  <li key={item.key} className="flex gap-3 border-b py-2.5 last:border-b-0">
-                    <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', DOT[item.tone])} aria-hidden />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm">
-                        <Icon className="mr-1 inline size-3.5 text-muted-foreground" aria-hidden />
-                        {item.verb}
-                        {item.target && <span className="font-medium"> {item.target}</span>}
-                        {item.durationSeconds != null && (
-                          <span className="text-muted-foreground">
-                            {' · thời gian truy cập '}
-                            {formatDuration(item.durationSeconds)}
-                          </span>
-                        )}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {formatDateTime(item.at)}
-                        {item.ip && ` · ${item.ip}`}
-                        {item.device && ` · ${item.device}`}
-                      </p>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
+            <VpnActivityTimeline items={items.slice(0, shown)} />
             {items.length > shown && (
               <div className="pt-3 text-center">
                 <Button variant="outline" size="sm" onClick={() => setShown((n) => n + PAGE)}>

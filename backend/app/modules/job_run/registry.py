@@ -18,6 +18,10 @@ class JobInfo:
 
 
 JOBS: dict[str, JobInfo] = {
+    # ── Đồng bộ hệ ngoài ──
+    "vpn.push_pending": JobInfo("Gửi quyền kết nối sang webvpn",
+                                "Mỗi phút gửi lại các ô quyền kết nối máy chủ kế toán đã sửa trên ERP mà chưa sang webvpn.",
+                                "sync", switch="sync_webvpn_two_way"),
     # ── Sao lưu / lưu trữ ──
     "backup.run": JobInfo("Sao lưu cơ sở dữ liệu", "Dump CSDL ERP rồi đẩy lên kho R2, giữ số bản theo cấu hình.", "backup"),
     "audit.archive": JobInfo("Đóng gói nhật ký tháng", "Gói bốn bảng nhật ký của tháng trước lên R2 (không xóa DB).",

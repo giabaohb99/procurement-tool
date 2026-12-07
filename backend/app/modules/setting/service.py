@@ -135,6 +135,11 @@ FIELDS = [
      "label": "Bật đồng bộ với webvpn (quyền kết nối máy chủ kế toán)",
      "hint": "TẮT là đóng ngay cửa nhận của ERP: webvpn bắn sang bị từ chối, không ghi gì. Webvpn là bên "
              "chính, ERP chỉ giữ bản gương, nên tắt không làm mất quyền kết nối của ai."},
+    {"key": "sync_webvpn_two_way", "group": "sync", "type": "bool",
+     "label": "Đồng bộ hai chiều với webvpn",
+     "hint": "BẬT: gạt công tắc quyền kết nối trên ERP sẽ gửi lệnh sang webvpn (webvpn vẫn áp luật của nó và có thể "
+             "từ chối). TẮT: một chiều — ERP chỉ nhận từ webvpn, công tắc trên ERP khóa. Webvpn cũng phải đặt "
+             "ERP_SYNC_MODE=two_way thì mới nhận lệnh."},
     {"key": "sync_webvpn_api_base", "group": "sync", "type": "str",
      "label": "Địa chỉ gốc API webvpn",
      "hint": "Ví dụ https://apivpn.degoholding.vn — không kèm đuôi đường dẫn. Dùng cho chiều ERP gửi sang."},

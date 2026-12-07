@@ -6,7 +6,7 @@
 | Ngày | 07/12/2026 |
 | Người phụ trách | Anh Được (agent lập) |
 | Trạng thái | Nháp |
-| Trạng thái kế hoạch | đang làm (P1 xong 05/12, P2 + cửa nhận webhook của P5 xong 07/12/2026) |
+| Trạng thái kế hoạch | đang làm (P1 xong 05/12, P2 + cửa nhận webhook + nạp dữ liệu + gửi lệnh hai chiều của P5 xong 07/12/2026) |
 | CR liên quan | duoc-CR-805-vo-phan-he-ke-toan |
 
 ## Bối cảnh
@@ -38,7 +38,7 @@ với ERP.
 | [P2](phase-02-csdl-vpn.md) | 11 bảng gương VPN có dấu vết đồng bộ + 9 bộ mã + phạm vi dữ liệu | **Xong** 07/12/2026 |
 | [P3](phase-03-api-vpn.md) | API đọc bản gương + ghi ý muốn sửa (đánh dấu chờ đẩy); khớp nhân sự ERP | Chưa làm |
 | [P4](phase-04-giao-dien-vpn.md) | Màn ma trận quyền, máy chủ, thiết bị, phiên, Tổng quan | Bản chỉ xem xong 07/12 (bố cục như webvpn); công tắc bật / tắt chờ chiều gửi sang |
-| [P5](phase-05-dong-bo-dego-ketoan.md) | Đồng bộ hai chiều: **cửa nhận webhook** (xong 07/12), đối chiếu trọn, đẩy sang, nạp dữ liệu đầu | Đang làm |
+| [P5](phase-05-dong-bo-dego-ketoan.md) | Đồng bộ hai chiều: **cửa nhận webhook**, **nạp dữ liệu đầu**, **gửi lệnh quyền sang webvpn** + chế độ một chiều / hai chiều (xong 07/12, đã thử hai chiều trên local); còn đối chiếu trọn định kỳ | Đang làm |
 
 Thứ tự bắt buộc: P1 → P2 → P3 → P4 → P5. Không có phase nào chạy song song (cùng đụng các sổ đăng ký quyền).
 

@@ -1,5 +1,12 @@
 import { apiGet, apiPut } from '@/core/api'
-import type { VpnAccessMatrix, VpnDevice, VpnPage, VpnPersonDetail, VpnServer, VpnSession } from '../types/vpn'
+import type {
+  VpnAccessMatrix,
+  VpnActivityPage,
+  VpnDevice,
+  VpnPage,
+  VpnPersonDetail,
+  VpnServer,
+} from '../types/vpn'
 
 /** Đường ĐỌC bản gương VPN (duoc-CR-805). Sửa vẫn làm ở webvpn — chưa có đường ghi. */
 
@@ -25,14 +32,6 @@ export function fetchVpnDevices(params: { page: number; page_size: number }): Pr
   return apiGet<VpnPage<VpnDevice>>('/api/vpn/devices', { params })
 }
 
-export function fetchVpnSessions(params: {
-  page: number
-  page_size: number
-  status?: number
-}): Promise<VpnPage<VpnSession>> {
-  return apiGet<VpnPage<VpnSession>>('/api/vpn/sessions', { params })
-}
-
 export function fetchVpnPerson(remoteUserId: number): Promise<VpnPersonDetail> {
   return apiGet<VpnPersonDetail>(`/api/vpn/people/${remoteUserId}`)
 }
@@ -46,4 +45,24 @@ export interface VpnAccessToggleResult {
 /** Bật / tắt quyền một máy chủ cho một người — ghi ERP, chờ gửi sang webvpn. */
 export function putVpnAccess(body: { remote_user_id: number; server_id: number; allowed: boolean }) {
   return apiPut<VpnAccessToggleResult>('/api/vpn/access', body)
+}
+
+/** Chế độ đồng bộ với webvpn: `two_way` = ERP được sửa quyền và gửi sang; tắt = một chiều, công tắc khóa. */
+export function fetchVpnSyncMode() {
+  return apiGet<{ enabled: boolean; two_way: boolean }>('/api/vpn/sync-mode')
+}
+
+export interface VpnActivityParams {
+  page: number
+  page_size: number
+  remote_user_id?: number
+  server_id?: number
+  /** `yyyy-mm-dd`, ngày Việt Nam — máy chủ tự đổi sang UTC. */
+  date_from?: string
+  date_to?: string
+}
+
+/** Dòng thời gian Hoạt động của mọi người trong phạm vi được xem (quyền `vpn_session.read`). */
+export function fetchVpnActivity(params: VpnActivityParams): Promise<VpnActivityPage> {
+  return apiGet<VpnActivityPage>('/api/vpn/activity', { params })
 }

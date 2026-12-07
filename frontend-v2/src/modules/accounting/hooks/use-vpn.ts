@@ -3,12 +3,14 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { queryKeys } from '@/shared/constants/query-keys'
 import {
   fetchVpnAccessMatrix,
+  fetchVpnActivity,
   fetchVpnDevices,
   fetchVpnPerson,
   fetchVpnServers,
-  fetchVpnSessions,
+  fetchVpnSyncMode,
   putVpnAccess,
   type VpnAccessMatrixParams,
+  type VpnActivityParams,
 } from '../api/vpn-api'
 
 /** Hook đọc bản gương VPN (duoc-CR-805). Danh sách phân trang giữ trang cũ trong lúc nạp trang mới. */
@@ -33,11 +35,13 @@ export function useVpnDevices(params: { page: number; page_size: number }) {
   })
 }
 
-export function useVpnSessions(params: { page: number; page_size: number; status?: number }) {
+/** `enabled = false` khi khoảng ngày ngược — khỏi gọi một lượt chắc chắn 422. */
+export function useVpnActivity(params: VpnActivityParams, enabled = true) {
   return useQuery({
-    queryKey: queryKeys.accounting.vpnSessions({ ...params }),
-    queryFn: () => fetchVpnSessions(params),
+    queryKey: queryKeys.accounting.vpnActivity({ ...params }),
+    queryFn: () => fetchVpnActivity(params),
     placeholderData: keepPreviousData,
+    enabled,
   })
 }
 
@@ -54,6 +58,14 @@ export function useSetVpnAccess() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: putVpnAccess,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.accounting.all }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.accounting.all })
+      //  Lệnh sang webvpn chạy NỀN ngay sau khi lưu: nạp lại sau vài giây để chấm "chờ gửi" tự tắt khi webvpn đã nhận.
+      setTimeout(() => void queryClient.invalidateQueries({ queryKey: queryKeys.accounting.all }), 3000)
+    },
   })
+}
+
+export function useVpnSyncMode() {
+  return useQuery({ queryKey: queryKeys.accounting.vpnSyncMode(), queryFn: fetchVpnSyncMode, staleTime: 60_000 })
 }

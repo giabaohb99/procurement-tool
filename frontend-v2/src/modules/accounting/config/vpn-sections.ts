@@ -56,7 +56,7 @@ export const VPN_SECTIONS: readonly VpnSection[] = [
   {
     key: 'sessions',
     title: 'Phiên kết nối',
-    description: 'Ai đang nối vào máy chủ nào, từ lúc nào; ngắt phiên khi cần.',
+    description: 'Dòng thời gian của mọi người: kết nối máy chủ, đăng nhập và đăng xuất ứng dụng VPN.',
     path: appRoutes.accounting.vpnSessions,
     icon: PlugZap,
     entity: 'vpn_session',

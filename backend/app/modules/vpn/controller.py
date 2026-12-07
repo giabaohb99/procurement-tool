@@ -4,7 +4,9 @@ Bốn đường, mỗi đường gác `require(<khóa>, "read")`; quyền / thi�
 của người dùng webvpn (xem `core/scoping.py`), máy chủ là danh mục `PUBLIC` có lý do. Chưa có đường sửa: sửa vẫn làm ở
 webvpn (bên chính) cho tới khi làm chiều ERP đẩy sang (phase 03 / 05 của kế hoạch).
 """
-from fastapi import APIRouter, Depends, Query
+from datetime import date
+
+from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -14,8 +16,11 @@ from app.core.database import get_db
 from app.core.response import error, success
 from app.core.scoping import get_scoped
 
-from . import read_service
+from . import activity_service, read_service
+from .outbound_push import is_two_way, push_in_background
+from .sync_source import SOURCE_WEBVPN
 from .write_service import VpnWriteNotFound, set_access
+from app.modules.sync_log.registry import get_source
 from .model import VpnRemoteUser
 
 router = APIRouter(prefix="/api/vpn", tags=["Kế toán - VPN"])
@@ -75,21 +80,35 @@ class VpnAccessToggle(BaseModel):
 
 
 @router.put("/access")
-def put_vpn_access(body: VpnAccessToggle, user=Depends(require("vpn_access", "write")), db: Session = Depends(get_db)):
+def put_vpn_access(body: VpnAccessToggle, background: BackgroundTasks,
+                   user=Depends(require("vpn_access", "write")), db: Session = Depends(get_db)):
     """Bật / tắt quyền nối một máy chủ kế toán cho một nhân sự (công tắc ở ma trận Quyền kết nối).
 
     Quyền `vpn_access.write`, chỉ với người trong phạm vi GHI (`get_scoped` action write; ngoài phạm vi → 404). Ghi vào ERP
     và đánh dấu CHỜ GỬI sang webvpn — quyền thật trên ứng dụng VPN chỉ đổi khi có chiều ERP gửi sang (phase 05).
-    Trả ô vừa ghi `{allowed, sync_state, granted_at}`.
+    Trả ô vừa ghi `{allowed, sync_state, granted_at}`. Chế độ MỘT chiều (tắt "Hai chiều") → 409 `vpn_one_way`.
+    Ghi xong gửi ngay sang webvpn ở nền (vòng `vpn.push_pending` mỗi phút vá khi lỗi).
     """
+    if not is_two_way():
+        return error("Đang đồng bộ một chiều (webvpn → ERP): bật Đồng bộ hai chiều ở Cấu hình hệ thống để sửa quyền "
+                     "trên ERP", code="vpn_one_way", status_code=409)
     try:
         row = set_access(db, user, get_perm_profile(db, user), remote_user_id=body.remote_user_id,
                          server_id=body.server_id, allowed=body.allowed)
     except VpnWriteNotFound:
         return error("Không tìm thấy nhân sự / máy chủ hoặc ngoài phạm vi được sửa", code="not_found", status_code=404)
+    background.add_task(push_in_background)
     return success({"allowed": row.is_allowed, "sync_state": row.sync_state,
                     "granted_at": read_service.utc_text(row.granted_at)},
                    message="Đã lưu, chờ gửi sang webvpn")
+
+
+@router.get("/sync-mode")
+def get_vpn_sync_mode(user=Depends(require("vpn_access", "read"))):
+    """Chế độ đồng bộ với webvpn: `enabled` (cầu dao nhận), `two_way` (ERP được sửa và gửi sang). Giao diện dùng để khóa /
+    mở công tắc quyền kết nối. Quyền `vpn_access.read`."""
+    source = get_source(SOURCE_WEBVPN)
+    return success({"enabled": bool(source and source.is_enabled()), "two_way": is_two_way()})
 
 
 @router.get("/devices")
@@ -109,4 +128,23 @@ def get_vpn_sessions(status: int = Query(0, ge=0, le=9), user=Depends(require("v
     """
     data = read_service.list_sessions(db, user, get_perm_profile(db, user), status=status,
                                       offset=pg["offset"], limit=pg["limit"])
+    return success({**data, "page": pg["page"], "page_size": pg["page_size"]})
+
+
+@router.get("/activity")
+def get_vpn_activity(remote_user_id: int = Query(0, ge=0), server_id: int = Query(0, ge=0),
+                     date_from: date | None = Query(None), date_to: date | None = Query(None),
+                     user=Depends(require("vpn_session", "read")), db: Session = Depends(get_db),
+                     pg: dict = Depends(pagination)):
+    """Dòng thời gian hoạt động của mọi người: kết nối máy chủ + đăng nhập / đăng xuất app, mới nhất trước.
+
+    Lọc theo người (`remote_user_id`), máy chủ (`server_id` — có thì bỏ sự kiện app), khoảng ngày Việt Nam
+    (`date_from` / `date_to`, tính trọn ngày). Trả kèm `filters` (người / máy chủ có hoạt động trong phạm vi).
+    Quyền `vpn_session.read`, lọc phạm vi trên nhân sự ERP của người dùng webvpn. Từ ngày sau Đến ngày → 422.
+    """
+    if date_from and date_to and date_from > date_to:
+        return error("Từ ngày phải trước hoặc bằng Đến ngày", code="vpn_bad_range", status_code=422)
+    data = activity_service.list_activity(db, user, get_perm_profile(db, user), remote_user_id=remote_user_id,
+                                          server_id=server_id, date_from=date_from, date_to=date_to,
+                                          offset=pg["offset"], limit=pg["limit"])
     return success({**data, "page": pg["page"], "page_size": pg["page_size"]})
