@@ -1,5 +1,11 @@
 # Nhóm B — NCC gia công (GC) và Quản lý dữ liệu (QLDL)
 
+> **Cập nhật 07/12/2026:** tài liệu này kiểm kê bộ *Drive QLDL (mới)* nhận ngày 26/11. Bản phòng gửi ngày 07/12 thêm tệp
+> *0. Hướng dẫn*, xóa phần lớn dữ liệu cũ chỉ để mẫu, thêm biên bản hao hụt, chi phí hao hụt, nhật ký phê duyệt, lịch kỳ đối
+> chiếu, và sheet *BĐM VTBB* nay có dữ liệu thật. Thay đổi từng tệp ở
+> [`25-tong-hop-tai-lieu-phong-san-xuat-0712.md`](25-tong-hop-tai-lieu-phong-san-xuat-0712.md) mục 4.3; số dòng dưới đây là
+> của bản 26/11.
+
 Nguồn: 7 tệp Excel trong `D:\New folder\thuthapykien\tailieusanxuat\` (3 tệp gốc + 4 tệp trong `Drive QLDL (mới)`), tổng **84 sheet**, đọc ngày 26/11/2026 bằng openpyxl (giá trị + công thức + danh sách chọn). Không có chữ nằm trong hình (đã kiểm `xl/drawings`). Script tạm: `D:\tmp\sx-gom\scripts\b_*.py`.
 
 Các tệp là bản xuất từ Google Sheets (còn dấu `__xludf.DUMMYFUNCTION`, `IMPORTRANGE` mất liên kết nên nhiều ô `#REF!` / `#N/A`). Phần lớn sheet là **khung biểu mẫu + 1–10 dòng dữ liệu mẫu**; dữ liệu thật đáng kể chỉ có ở 3 chỗ: *Tồn kho NCC* (59 dòng BTP), *Công nợ TP đóng gói* (khoảng 438 dòng), *NHẬP ĐIỂM* (690 dòng dựng sẵn, chưa chấm).

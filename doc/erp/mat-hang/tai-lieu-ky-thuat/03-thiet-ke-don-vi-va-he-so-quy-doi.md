@@ -107,6 +107,22 @@ chọn đơn vị liệt kê gì:
 
 Đổi đơn vị gốc của thuộc tính đã có giá trị thì bị chặn (phải đổi kèm toàn bộ giá trị), nên khai đúng ngay lúc tạo thuộc tính.
 
+## 5b. Quy cách thùng và lượng cho đơn theo cách phòng đang tính
+
+Nguồn: tài liệu phòng cập nhật 07/12/2026, tổng hợp ở
+[`25-tong-hop-tai-lieu-phong-san-xuat-0712.md`](../../san-xuat/nghien-cuu/25-tong-hop-tai-lieu-phong-san-xuat-0712.md) mục 3.3, 3.4.
+
+| Phòng đang làm | Trong thiết kế này |
+|---|---|
+| Mã hàng hóa có *ĐVT thành phẩm* (Chai), *số thành phẩm mỗi thùng* (40), *số mỗi hộp*; ghi trên định mức vật tư | Tầng 2 của mã hàng hóa: đơn vị tồn *chai*, dòng *thùng* hệ số 40, dòng *hộp* nếu có. Thùng khai `must_be_whole` |
+| Số chai = số thùng × số chai một thùng | `convert_qty` từ thùng sang chai theo tầng 2 |
+| Lượng bán thành phẩm = số chai × dung tích × (1 + % hao hụt) | **Không phải quy đổi đơn vị**: đi qua định mức thành phẩm (dòng bán thành phẩm, lượng trên một chai) và hao hụt của định mức hoặc của đơn |
+| Vật tư cộng 2 % hao hụt, thùng làm tròn lên | Hao hụt thuộc định mức; làm tròn lên áp cho đơn vị `must_be_whole` khi tính lượng cần |
+| Quy cách ghi chữ *Chai · 40/thùng · 250 ml* | Dung tích là thuộc tính đo lường (mục 5a); số chai một thùng là hệ số tầng 2, không ghi lẫn vào tên |
+
+Một mã hàng hóa có thể có nhiều định mức (mã định mức đuôi `_01`, `_02`); số chai một thùng hiện ghi trên từng định mức nên có
+thể khác nhau giữa các định mức của cùng mã. Cần hỏi: số chai một thùng cố định theo mã hàng hóa, hay đổi theo định mức.
+
 ## 6. Luật cho chứng từ mới (Sản xuất, kho, bán)
 
 Mỗi dòng chứng từ lưu **bốn số**: `unit_id` + `qty` (theo đơn vị giao dịch), `conversion_factor`, `stock_qty` = `qty ×
@@ -116,5 +132,5 @@ chứng từ cũ. Chứng từ thu mua đang chạy không sửa trong đợt n�
 ## 7. Cần chốt
 
 1. Đơn vị gốc mỗi nhóm (máy dùng để lưu, người dùng không thấy): g, ml, mm, cái. Chủ dự án chốt 07/12/2026: người nhập tự chọn đơn vị theo dữ liệu phòng gửi.
-2. Ai được khai quy đổi tầng 2 cho từng mã: người khai mã (đề xuất) hay chỉ QLSX? Ai ghi hệ số tầng 3: chờ câu 2.3, 2.4, 2.6, 2.10 vòng 2. Đơn vị đếm tồn từng nhóm mã, số lẻ, tỷ trọng, đơn vị trong định mức, đơn vị thông số đo: chờ mục 2 vòng 2 ([`04-cau-hoi-vong-2.md`](../../san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md)).
+2. Ai được khai quy đổi tầng 2 cho từng mã: người khai mã (đề xuất) hay chỉ QLSX? Ai ghi hệ số tầng 3: chờ câu 2.3, 2.4, 2.6, 2.10 vòng 2 (quy cách thùng của mã hàng hóa đã có từ tài liệu phòng, xem mục 5b). Đơn vị đếm tồn từng nhóm mã, số lẻ, tỷ trọng, đơn vị trong định mức, đơn vị thông số đo: chờ mục 2 vòng 2 ([`04-cau-hoi-vong-2.md`](../../san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md)).
 3. Dọn ĐVT cho 94 % mã đang trống làm trước, cùng đợt với cột loại sản phẩm?

@@ -26,9 +26,10 @@ theo tệp Excel:
 |---|---|---|---|---|
 | 1 | **Sản phẩm**: mã hàng, quy tắc, công thức BTP, định mức / BOM, tiêu chí đánh giá | [`11-san-pham.md`](11-san-pham.md) | SX-SP-01 … SX-SP-54 | Đã viết |
 | 2 | **Kho**: nhập, xuất, chuyển, kho tại NCC GC, tồn, đối chiếu NCC, báo cáo | [`12-kho.md`](12-kho.md) | SX-KHO-01 … SX-KHO-50 | Đã viết |
+| 2a | **Giá**: bảng giá nơi gia công, biểu phí phối và đóng gói, nguồn giá, khảo sát và duyệt giá, giá BTP và TP, bảng giá Kinh doanh, phiếu duyệt giá ba mức, báo Kế toán | [`13-gia-von.md`](13-gia-von.md) | SX-GV-01 … SX-GV-34 | Đã viết (nháp 0.1, 07/12/2026) |
 | 3 | Đơn hàng gia công (điều phối, duyệt 7 bộ phận, lệnh sản xuất) | chưa viết | SX-DH | Nguồn: [`nghien-cuu/16`](../nghien-cuu/16-khung-quy-trinh-va-phap-ly-san-xuat.md), [`19`](../nghien-cuu/19-dieu-phoi-thanh-pham-va-su-co.md) |
 | 4 | Sự cố sản xuất | chưa viết | SX-SC | Nguồn: [`nghien-cuu/19`](../nghien-cuu/19-dieu-phoi-thanh-pham-va-su-co.md) |
-| 5 | Các phần còn lại: NCC gia công, mua và khảo sát giá, giá vốn, công nợ, pháp lý, báo cáo | chưa viết | SX-NCC, SX-MH, SX-GV, SX-CN, SX-PL, SX-BC | Nguồn: [`nghien-cuu/15`](../nghien-cuu/15-tong-hop-13-quy-trinh-san-xuat.md) … [`19`](../nghien-cuu/19-dieu-phoi-thanh-pham-va-su-co.md) |
+| 5 | Các phần còn lại: NCC gia công, mua và khảo sát giá, công nợ, pháp lý, báo cáo | chưa viết | SX-NCC, SX-MH, SX-CN, SX-PL, SX-BC | Nguồn: [`nghien-cuu/15`](../nghien-cuu/15-tong-hop-13-quy-trinh-san-xuat.md) … [`19`](../nghien-cuu/19-dieu-phoi-thanh-pham-va-su-co.md) |
 
 Lý do thứ tự: Kho cần mã hàng để ghi tồn; đơn gia công cần định mức (BOM) để biết xuất bao nhiêu và cần tồn kho để duyệt;
 giá vốn cần BOM và giá mua; sự cố cần đơn hàng và kho lỗi.

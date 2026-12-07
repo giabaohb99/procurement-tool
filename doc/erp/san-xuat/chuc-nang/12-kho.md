@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.3 |
-| Ngày | 05/12/2026 |
+| Bản | 0.4 |
+| Ngày | 07/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | — |
@@ -1053,6 +1053,23 @@ Vòng 1 (gửi 30/11/2026) phòng Sản xuất đã trả lời đủ phần Kho
 - SX-KHO-33: giá nhập đã gồm VAT, chưa gồm vận chuyển; giá tồn theo kho + thương hiệu + mã, NL / BTP thêm giá theo lô; phiếu xuất
   và chuyển không in giá; phí lưu kho không vào giá trị tồn; không ghi giảm giá trị hàng lỗi, tồn lâu.
 - Vật tư bao bì không theo lô. Mức tồn tối thiểu do Kinh doanh đưa ra.
+
+**Tài liệu phòng cập nhật 07/12/2026 đè lên thân tài liệu này** (tổng hợp và nguồn ở
+[`nghien-cuu/25`](../nghien-cuu/25-tong-hop-tai-lieu-phong-san-xuat-0712.md)):
+
+- §3.9, SX-KHO-44: Drive quản lý dữ liệu thêm *Lịch kỳ đối chiếu*: rà hóa đơn hạn ngày 28, đối chiếu tồn với nơi gia công hạn
+  ngày 05 tháng sau, đối chiếu công nợ với Misa hạn ngày 07, lưu lịch sử hạn ngày 10.
+- SX-KHO-42: thêm tệp mẫu *Biên bản xác nhận tồn kho các NCC GC*, mỗi nơi gia công một sheet (9 nơi), chia nhóm NL, VTBB,
+  HH và BTP; cột đơn vị, tồn thực tế, tình trạng. Mẫu ghi *căn cứ lập báo cáo tài chính cuối năm*, lịch lại ghi hằng tháng:
+  cần hỏi kỳ nào ký biên bản.
+- SX-KHO-25, SX-KHO-48: thêm mẫu *Biên bản hao hụt* (số theo chứng từ, số thực tế, hao hụt, tỷ lệ, nguyên nhân, khả năng thu
+  hồi, ý kiến nơi gia công) và *Chi phí hao hụt* (thành tiền = số hao hụt đã xác nhận × đơn giá; bên chịu: nơi gia công, công
+  ty, hay chia hai). Hao hụt BTP theo dạng là bảng tham số có hiệu lực từ ngày, đến ngày.
+- SX-KHO-43: ba sheet phí lưu kho và hao hụt chuyển từ tệp 7 (đối chiếu tồn) sang tệp 8 (đối chiếu công nợ).
+- SX-KHO-01, §7.1: checklist bàn giao có danh sách 7 kho kèm người giữ; thiếu kho xử lý, cần xác nhận là danh sách thật.
+- SX-KHO-13: quy trình thêm checklist kiểm hàng thành phẩm nhận từ nơi gia công.
+- Sheet *XK SX VTBB* và các sheet xuất kho vật tư, xuất kho BTP đã xóa dữ liệu cũ, chỉ để mẫu; các sheet nhập, xuất, tồn của
+  tệp xuất nhập tồn NL / BTP không đổi.
 
 Danh sách câu hỏi cũ (bản 0.1) giữ ở [`90-phu-luc-cau-hoi-phong-san-xuat.md`](90-phu-luc-cau-hoi-phong-san-xuat.md) mục C.
 

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.3 |
-| Ngày | 05/12/2026 |
+| Bản | 0.4 |
+| Ngày | 07/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | — |
@@ -141,13 +141,17 @@ Quy tắc phụ:
 
 ### 4.2 Quy tắc mã chứng từ định mức
 
-| Chứng từ | Quy tắc theo quy trình (QT 2.1) | Thực tế trên sổ | Ví dụ |
+| Chứng từ | Quy tắc theo quy trình (QT 2.1, bản 07/12/2026) | Thực tế trên sổ | Ví dụ |
 |---|---|---|---|
-| BĐM BTP | `BDMBTP_` + viết tắt tên pháp lý + `_` + mã màu + `_` + dòng V + `_` + số thứ tự 2 số | không có tiền tố `BDMBTP_` | `ABB_TI_V1_01`, `ASPG_DO_V2_02`, `CT3.6_XL_V2_01` |
-| BĐM VTBB | `BDMVT_` + mã HH + `_` + số thứ tự | `VT_` + mã HH + `_` + số thứ tự | `VT_HH4995_01` |
-| BĐM TP | `BDMTP_` + mã HH + `_` + số thứ tự | `BĐMTP_` + mã HH + `_` + số thứ tự | `BĐMTP_HH3309_01` |
+| BĐM BTP | `BDMBTP_` + viết tắt tên pháp lý + `_` + mã màu + `_` + dòng V + `_` + số thứ tự 2 số | không có tiền tố `BDMBTP_` | quy trình: `BDMBTP_CT3.6_XL_V2_02`; sổ: `ABB_TI_V1_01`, `ASPG_DO_V2_02` |
+| BĐM VTBB | `BDMVTBB_` + mã HH + `_` + số thứ tự | `VT_` + mã HH + `_` + số thứ tự | quy trình ghi ví dụ `BDMVT_HH4997_01` (lệch chính quy tắc); sổ: `VT_HH4995_01` |
+| BĐM TP | `BDMTP_` + mã HH + `_` + số thứ tự | `BĐMTP_` + mã HH + `_` + số thứ tự | quy trình: `BDMTP_HH4999_01`; sổ: `BĐMTP_HH3309_01` |
+| Lệnh sản xuất BTP | `LSX_` + mã yêu cầu phối + `_` + số thứ tự | — | `LSX_APBTP200520602_03` |
+| Lệnh sản xuất TP | `LSX_` + mã đơn đặt hàng + `_` + số thứ tự | — | `LSX_TP200520602_01` |
 
-Tiền tố lệch nhau giữa quy trình và sổ; cần chốt một kiểu (câu hỏi 3 ở mục 11).
+Tiền tố lệch nhau giữa quy trình và sổ; cần chốt một kiểu (câu hỏi 3 ở mục 11). Bản quy trình 07/12/2026 sửa đủ quy tắc cho 14 loại
+mã chứng từ (đặt hàng, sự cố, yêu cầu phối, khảo sát, mua vật tư, định mức, lệnh sản xuất, số Misa); bảng đủ ở
+[`nghien-cuu/25`](../nghien-cuu/25-tong-hop-tai-lieu-phong-san-xuat-0712.md) mục 3.2.
 
 ### 4.3 Quy tắc phiên bản BĐM
 
@@ -926,6 +930,26 @@ Vòng 1 (gửi 30/11/2026) phòng Sản xuất đã trả lời 200/201 câu; t�
 - §2.2: bảng quy đổi dòng công thức không còn bảo mật; Kinh doanh xem theo người được thương hiệu chỉ định.
 - §12.3, §12.5: sheet *Bang chi tiet dinh muc* và báo cáo tình trạng nhãn không dùng nữa.
 - Mã tạo ở phần mềm hay Misa trước, giá vốn một mức hay hai: còn hỏi lại (vòng 2 câu 1.1, 2.1).
+
+**Tài liệu phòng cập nhật 07/12/2026 đè lên thân tài liệu này** (tổng hợp và nguồn ở
+[`nghien-cuu/25`](../nghien-cuu/25-tong-hop-tai-lieu-phong-san-xuat-0712.md)):
+
+- §4.1, §5.1 bước 3: *Mẫu khai báo* nay là sheet *21.MẪU KHAI BÁO* của quy trình, mỗi nhóm mã một bảng có ô chọn sẵn
+  (BTP thuốc: nhóm, phân loại, tên pháp lý, dòng V, dạng, màu, thành phần; BTP phân bón; NL: hàm lượng + đơn vị hàm lượng;
+  BTPCT; PĐG / PPT). Tên ghép tự động từ các ô chọn. Chỉ **mã, tên, ĐVT** khai lên cả Drive và Misa; thuộc tính khác chỉ lưu
+  trên Drive. Mẫu chưa có bảng cho mã HH.
+- §3.3: mẫu khai chỉ cho chọn dòng V1, V2 và dạng WP, WG, SC, SL; thân tài liệu ghi V1 đến V6, hàng thật có dạng EC, bảng giá
+  vốn dùng *Thường* / *Cải tiến*. Cần hỏi lại danh sách đầy đủ.
+- §4.1 quy tắc 5: ĐVT trên mẫu khai vẫn gõ tay (*ml*, *gram*, *lít*, *Kg/Lit*), chưa chọn từ danh mục; chưa có cột quy đổi.
+- §4.2: quy tắc mã chứng từ đã sửa theo bản 07/12 (bảng trên).
+- §5.4, §9.3: sheet *BĐM VTBB* nay có dữ liệu thật: mỗi định mức ghi ĐVT thành phẩm, trọng lượng / thể tích, số thành phẩm
+  mỗi hộp, mỗi thùng; **quy cách thùng nằm trên định mức, không nằm trên mã**. Cần hỏi: số chai một thùng cố định theo mã HH
+  hay đổi theo phiên bản định mức. Thiết kế đơn vị ở
+  [`mat-hang/03`](../../mat-hang/tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md) mục 5b.
+- §3.5, §4.3: hao hụt có ba chỗ: mỗi dòng định mức có *định mức chuẩn*, *% hao hụt*, *định mức gồm hao hụt*; hao hụt BTP là
+  tham số theo dạng (bảng có *từ ngày*, *đến ngày*); bảng giá vốn dùng 2 % chung cho vật tư.
+- Mã BTPM dự kiến bỏ năm 2027: chưa rõ mã cũ chuyển thành gì. Ví dụ mẫu khai BTPM vẫn ghi mã `BTPR0001`; checklist bàn giao
+  dùng mã `NL0045` sai quy tắc NLT / NLNK / NA.
 
 Danh sách câu hỏi cũ (bản 0.1) giữ ở [`90-phu-luc-cau-hoi-phong-san-xuat.md`](90-phu-luc-cau-hoi-phong-san-xuat.md) mục B.
 
