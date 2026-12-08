@@ -114,6 +114,34 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## san-xuat-don-hang-gia-cong-0812 | Sản xuất gia công: tài liệu chức năng phần Đơn hàng gia công (37 tính năng SX-DH)
+- status: xong
+- date: 2026-12-08
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** phần thứ 5 của lộ trình Sản xuất gia công là đơn đặt thành phẩm gửi nơi gia công: Kinh doanh đặt, Điều phối
+thành phẩm xử lý, bảy bộ phận duyệt (có duyệt đủ vật tư bao bì và nguyên liệu, bán thành phẩm), xuất vật tư theo bảng định
+mức, nhận thành phẩm theo lần, đơn xử lý lại khi có sự cố, hủy đơn. Phần Sản phẩm, Kho, Giá đã viết; phần Đơn hàng còn
+trống.
+
+**Đã làm**
+- Viết tệp 14 theo khuôn tệp 11, 12, 13: phần này là gì, mục đích và người dùng (13 vai trò), khái niệm (các lớp số lượng
+  của đơn, bảy khối duyệt, cấu thành, lệnh sản xuất, lần có hàng, 19 trạng thái trên sổ), quy tắc (mã chứng từ, số lượng,
+  điều kiện đủ duyệt, điều kiện gửi đơn, hạn và cảnh báo, có hàng theo lần, hủy đơn, đơn xử lý lại, chín trạng thái đề xuất,
+  tạm ngưng), quy trình số 4 hiện tại, 37 tính năng chia sáu nhóm, chi tiết tám tính năng chính, dữ liệu chính, liên kết,
+  18 câu hỏi mới, phase gợi ý.
+- Chỗ nối sang Kho (duyệt đủ vật tư, xuất theo đơn và bảng định mức, giữ hàng, trừ theo lần, hoàn giữ khi hủy, KCS) chỉ trỏ
+  sang tệp 12, không viết lại.
+- Ghi các lỗi công thức đang chạy trên sổ điều phối: đủ điều kiện chỉ kiểm sáu bộ phận, số còn lại ngược dấu, số thực sản
+  xuất đếm thừa, hằng số cộng 2 ở sheet xử lý lại, mã trạng thái giao dịch thành phẩm lệch giữa các sheet.
+- Thêm bảng SX-DH và phase 5 vào danh sách tính năng chung; cập nhật README của phân hệ.
+
+**Chưa làm:** 18 câu hỏi ở mục 10 tệp 14 chưa gửi phòng Sản xuất (không sửa bộ câu hỏi vòng 2, vòng 3). Chưa viết được vì
+thiếu nguồn: ý nghĩa 12 trạng thái chỉ có tên, đơn lùi ngày sản xuất (sheet chưa có cột), loại hàng *Đổi trả*, con số dung
+sai thiếu / dư.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/14-don-hang-gia-cong.md`, `doc/erp/san-xuat/chuc-nang/01-yeu-cau-chuc-nang.md`.
+
 ## duoc-CR-805-cap-tai-khoan-vpn | Kế toán: cấp tài khoản app VPN cho nhân sự ngay trên ERP, webvpn không bỏ sự kiện khi ERP tắt lâu
 - status: xong
 - date: 2026-12-08
@@ -22521,7 +22549,7 @@ Deploy: prod 17/11/2026 bản 2.24.0 (main a4f25399, dump prod_truoc_release_202
 Tham chiếu: doc/erp/san-xuat/nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md, doc/erp/san-xuat/nghien-cuu/23-ban-do-san-pham-du-lieu-va-quy-trinh.md, doc/erp/san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md
 
 ## nc-23-thiet-ke-luu-san-pham-bien-the | Phác thảo cấu trúc bảng lưu sản phẩm có biến thể, thuộc tính, nhóm thuộc tính và mẫu
-- status: đang làm
+- status: dang-lam
 - date: 2026-12-05
 - tag: Nghiên cứu, Mặt hàng
 
