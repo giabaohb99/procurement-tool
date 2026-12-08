@@ -49,6 +49,13 @@ bật (cầu dao `SYNC_WEBVPN_ENABLED` tắt) — dữ liệu dev đứng yên �
 
 ## Việc phía repo dego-ketoan
 
+**Đang nối webvpn THẬT với ERP DEV, hai chiều (08/12/2026, anh Được bảo để thử bằng app thật).** Webvpn `d573837` trên VPS
+(`ERP_SYNC_MODE=two_way`, `ERP_SYNC_URL=https://deverp.degoholding.vn`; `.env` cũ sao ở `~/backup-env/` trên VPS); dev bật
+`sync_webvpn_*` ở Cấu hình hệ thống, gốc `https://apivpn.degoholding.vn`. Đã kiểm hai chiều có chữ ký và nạp lại ảnh chụp
+(không lệch). **Thao tác trên deverp là thao tác THẬT**: cấp tài khoản gửi mail thật, gạt quyền đổi quyền VPN thật. Thử
+xong thì tắt: dev tắt `sync_webvpn_enabled` + `sync_webvpn_two_way`, VPS đặt `ERP_SYNC_MODE=off` rồi khởi động lại `backend`.
+Lên prod ERP thì đổi `ERP_SYNC_URL` sang `https://erp.degoholding.vn` với khóa ký MỚI.
+
 **Đã commit + đẩy 07/12/2026** (`4f1dfbd` trên `main` của dego-ketoan): hàng đợi gửi, cửa nhận lệnh, chế độ
 `ERP_SYNC_MODE`, migration `c9e1a2b3d4f5`. Đẩy `main` KHÔNG tự deploy (chỉ tag `v*` mới chạy CI phát hành app). Đã lên VPS
 07/12/2026 (anh Được bảo): build lại riêng `backend`, migration chạy khi khởi động, `ERP_SYNC_MODE` chưa đặt nên là
