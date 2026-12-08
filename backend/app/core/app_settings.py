@@ -77,6 +77,9 @@ REGISTRY = {
     "sync_webvpn_api_base": ("str", "SYNC_WEBVPN_API_BASE"),
     "sync_webvpn_two_way": ("bool", "SYNC_WEBVPN_TWO_WAY"),
     "webvpn_app_download_url": ("str", "WEBVPN_APP_DOWNLOAD_URL"),
+    "vpn_app_mode": ("str", "VPN_APP_MODE"),
+    "vpn_app_pilot_codes": ("str", "VPN_APP_PILOT_CODES"),
+    "netbird_api_base": ("str", "NETBIRD_API_BASE"),
     #  Cụm POS365 (Điểm cà phê).
     "pos365_base_url": ("str", "POS365_BASE_URL"),
     "pos365_username": ("str", "POS365_USERNAME"),
@@ -125,6 +128,8 @@ SECRETS = {
     "sync_shared_secret": "SYNC_SHARED_SECRET",
     "legacy_firebase_secret": "LEGACY_FIREBASE_SECRET",
     "sync_webvpn_secret": "SYNC_WEBVPN_SECRET",
+    "netbird_pat": "NETBIRD_PAT",
+    "vpn_app_release_token": "VPN_APP_RELEASE_TOKEN",
     "pos365_password": "POS365_PASSWORD",
 }
 

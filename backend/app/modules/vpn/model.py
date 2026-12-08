@@ -69,6 +69,9 @@ class VpnRemoteUser(Base, AuditMixin, SoftDeleteMixin, VpnSyncMixin):
     #  ngày ngắt webvpn ERP tự kiểm được mật khẩu cũ (anh Được 08/12/2026: "đồng bộ luôn mk"). Một chiều webvpn → ERP.
     #  KHÔNG API / nhật ký / sổ đồng bộ / trợ lý AI nào được đọc cột này; rỗng = chưa nhận.
     password_hash_enc: Mapped[str] = mapped_column(String(512), default="")
+    #  Phiên bản token của app nhân viên khi ERP trả lời app (`modules/vpn_app`): đăng xuất / đổi mật khẩu tăng số này,
+    #  mọi token cũ (mang `ver` cũ) bị từ chối. Cột của ERP, không đồng bộ.
+    app_token_version: Mapped[int] = mapped_column(Integer, default=0)
 
     __table_args__ = (UniqueConstraint("remote_id", name="uq_vpn_remote_user_remote"),)
 

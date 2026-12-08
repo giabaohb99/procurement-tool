@@ -61,11 +61,26 @@ def list_blocked_ips(db: Session) -> list[dict]:
 
 # ── Phiên kết nối ───────────────────────────────────────────────────────────
 
+class VpnRevokePending(Exception):
+    """Phiên ERP đã đóng nhưng NetBird chưa gỡ được peer — đường hầm có thể còn sống tới lượt đối soát kế tiếp."""
+
+
 def kill_session(db: Session, user, profile: dict, session_id: int) -> None:
     """Ngắt một phiên đang nối (webvpn gỡ quyền NetBird của phiên đó). Phạm vi GHI của `vpn_session`."""
     row = get_scoped(db, VpnSession, "vpn_session", session_id, user, profile, action="write")
-    if row is None or not row.remote_id:
+    if row is None:
         raise VpnWriteNotFound()
+    if not row.remote_id:
+        #  Phiên do ERP mở (app nhân viên trỏ về ERP): ERP tự gỡ peer khỏi nhóm NetBird, không qua webvpn.
+        if row.status != int(vc.VpnSessionStatus.ACTIVE):
+            raise VpnWriteNotFound()
+        from app.modules.vpn_app.session_service import end_session
+        revoked = end_session(db, row, vc.VpnSessionStatus.KILLED)
+        record(db, user.id, "vpn_session", row.id, "vpn_session_kill",
+               f"Ngắt phiên kết nối #{row.id} (phiên ERP)" + ("" if revoked else " — gỡ quyền NetBird hụt"))
+        if not revoked:
+            raise VpnRevokePending()
+        return
     send_command(db, command_type="session.kill", data={"session_id": row.remote_id}, entity="session",
                  local_id=row.id, remote_id=row.remote_id)
     record(db, user.id, "vpn_session", row.id, "vpn_session_kill", f"Ngắt phiên kết nối #{row.remote_id} từ ERP")

@@ -144,6 +144,20 @@ FIELDS = [
     {"key": "sync_webvpn_api_base", "group": "webvpn", "type": "str",
      "label": "Địa chỉ gốc API webvpn",
      "hint": "Ví dụ https://apivpn.degoholding.vn — không kèm đuôi đường dẫn. Dùng cho chiều ERP gửi sang."},
+    {"key": "vpn_app_mode", "group": "webvpn", "type": "select",
+     "label": "ERP trả lời app nhân viên VPN",
+     "options": [{"value": "off", "label": "Tắt (app vẫn dùng webvpn)"},
+                 {"value": "pilot", "label": "Thử — chỉ mã NV trong danh sách thử"},
+                 {"value": "primary", "label": "Chính thức — ERP thay webvpn"}],
+     "hint": "Tắt: các đường /auth, /users/me, /sessions… của app trên ERP trả 503. Thử: chỉ nhân viên có mã ở ô dưới "
+             "đăng nhập được qua ERP. Chính thức: chỉ bật ngày ngắt webvpn, sau khi đã tắt đồng bộ với webvpn."},
+    {"key": "vpn_app_pilot_codes", "group": "webvpn", "type": "str",
+     "label": "Mã NV được thử app qua ERP",
+     "hint": "Mã NV cách nhau bằng dấu phẩy, vd NSU265, NV048. Chỉ dùng khi ô trên đang ở chế độ Thử."},
+    {"key": "netbird_api_base", "group": "webvpn", "type": "str",
+     "label": "Địa chỉ gốc NetBird",
+     "hint": "Ví dụ https://netbird.degoholding.vn — ERP gọi NetBird khi trả lời app nhân viên (ghi danh máy, mở / "
+             "đóng đường nối tới máy chủ). Chỉ cần khi ô ERP trả lời app nhân viên khác Tắt."},
     {"key": "webvpn_app_download_url", "group": "webvpn", "type": "str",
      "label": "Link tải app nhân viên (VPN kế toán)",
      "hint": "Hiện ở nút Tải xuống cho Windows trên trang Tổng quan Kế toán. Trống thì lấy địa chỉ gốc API webvpn ở "
@@ -269,6 +283,12 @@ SECRET_FIELDS = [
     {"key": "sync_webvpn_secret", "group": "webvpn", "label": "Mã ký chung với webvpn",
      "hint": "Hai hệ ký lời gọi của nhau bằng mã này. Đổi ở đây thì phải đổi ĐỒNG THỜI bên webvpn, lệch "
              "nhau là mọi lời gọi qua lại bị từ chối."},
+    {"key": "netbird_pat", "group": "webvpn", "label": "Khóa truy cập NetBird (PAT)",
+     "hint": "Tạo ở NetBird: Team → Service Users → tạo token. Dùng chung khóa với webvpn được; thiếu khóa thì app "
+             "nhân viên qua ERP không ghi danh máy / không nối được máy chủ (báo lỗi 503)."},
+    {"key": "vpn_app_release_token", "group": "webvpn", "label": "Khóa phát hành bản app nhân viên",
+     "hint": "CI của app nhân viên gửi khóa này khi đẩy bản build lên ERP (POST /app-updates, /app-install). Phải trùng "
+             "secret RELEASE_UPLOAD_TOKEN bên GitHub. Để trống = không nhận bản phát hành nào."},
     {"key": "legacy_firebase_secret", "group": "sync",
      "label": "Khóa đọc Firebase của app đặt xe cũ",
      "hint": "Khóa chỉ dùng để ĐỌC danh mục xe / tài xế bên app cũ."},

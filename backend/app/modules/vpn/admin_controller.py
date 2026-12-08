@@ -45,6 +45,9 @@ def _run(action, done_message: str):
     except VpnWriteNotFound:
         return error("Không tìm thấy, ngoài phạm vi được sửa, hoặc chưa đồng bộ sang webvpn", code="not_found",
                      status_code=404)
+    except admin_service.VpnRevokePending:
+        return error("Đã đóng phiên nhưng chưa gỡ được quyền mạng trên NetBird; hệ thống tự gỡ lại trong khoảng 15 giây",
+                     code="vpn_revoke_pending", status_code=502)
     return success(None, message=done_message)
 
 

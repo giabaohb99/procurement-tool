@@ -36,6 +36,7 @@ MODULES = ["survey", "survey_request", "purchase_request", "purchase_order", "pa
            "usage_profile",  # duoc-CR-641 (khai ở bao-CR-647) — xem dòng dưới
            "product_price", "packaging_cost",   # duoc-CR-784: sổ giá / báo giá / ngưỡng + định mức bao bì
            "vpn",            # duoc-CR-805: bản gương VPN webvpn — đường ghi duy nhất là gạt công tắc (chỉ id + cờ)
+           "vpn_app",        # duoc-CR-805 (08/12): ERP trả lời app nhân viên VPN — ghi máy / phiên app, Quên mật khẩu
            "ai_plan"]        # kh-AI1-3: đề xuất kế hoạch AI — `reject_reason` 500, kế hoạch JSON chặn ở service.normalize
 #  ↑ usage_profile: duoc-CR-641 (khai ở bao-CR-647): hồ sơ cách làm việc — UiEvent.route_pattern, UsageDaily.first_route 120
 #  ↑ work_schedule: duoc-CR-589 (05/10) — Lịch làm việc, `name` 150 / `note` 500
@@ -48,6 +49,9 @@ READ_SUFFIXES = ("Out", "Response", "Read", "Detail", "Summary", "Row", "Filter"
 #  đầu phiếu YCMH khác `note` dòng YCMH), nên khai tay. Một trường có ở nhiều model đích thì lấy
 #  trần NHỎ NHẤT. Schema ghi MỚI chưa khai ở đây (hay ở NO_TARGET) làm bài đỏ — buộc người thêm quyết.
 TARGETS: dict[str, list[str]] = {
+    #  duoc-CR-805 (08/12): app nhân viên VPN ghi danh máy (`tab_vpn_device`) và báo mở app (`tab_vpn_app_session`).
+    "vpn_app.DeviceRegisterBody": ["VpnDevice"],
+    "vpn_app.AppSessionStartBody": ["VpnAppSession"],
     "survey.LineApproveItem": ["SurveySupplierLine", "SurveyProductLine"],
     "survey.ProductLineIn": ["SurveyProductLine"],
     "survey.SupplierLineIn": ["SurveySupplierLine"],
@@ -193,6 +197,11 @@ NO_TARGET = {
     "vpn.VpnAccessBulk",
     "vpn.PeerRenameBody",
     "vpn.AccountCreateBody",
+    #  duoc-CR-805 (08/12): app nhân viên VPN gọi thẳng ERP. Đăng nhập / Quên mật khẩu chỉ mang định danh, mật khẩu, mã
+    #  OTP, phiên đặt lại (không ghi cột chữ — mật khẩu thành mã băm); nối máy chủ chỉ mang id; phát hành bản app ghi lên
+    #  R2, không vào bảng. Hai schema có ghi chữ khai ở TARGETS bên dưới.
+    "vpn_app.LoginBody", "vpn_app.ForgotVerifyBody", "vpn_app.ForgotOtpBody", "vpn_app.ForgotResetBody",
+    "vpn_app.SessionConnectBody", "vpn_app.AppSessionEndBody", "vpn_app.ReleaseMeta",
     #  bao-CR-794 / duoc-CR-797 (sửa giá ĐMH sau duyệt), khai muộn 30/11 khi bài canh đỏ: dòng chỉ mang id + số (giá, SL, VAT);
     #  `PriceAdjustIn.reason` không vào cột chữ nào của ĐMH, chỉ ghép vào `tab_audit_log.message` (Text, không trần)
     "purchase_order.PriceAdjustIn", "purchase_order.PriceAdjustLineIn",

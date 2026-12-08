@@ -72,6 +72,7 @@ celery_app.conf.update(
         "app.modules.customs.tasks",        # Dọn nhật ký từng dòng lô hải quan 02:45 (bao-CR-698)
         "app.modules.job_run.tasks",        # Dọn sổ việc chạy ngầm 04:55 (bao-CR-703)
         "app.modules.vpn.tasks",            # Gửi lại ô quyền kết nối còn chờ sang webvpn mỗi phút (duoc-CR-805)
+        "app.modules.vpn_app.tasks",        # Dọn phiên app nhân viên VPN mất tín hiệu mỗi 15 giây (duoc-CR-805)
         # "app.tasks.alerts",           # Phase 2 — cảnh báo theo lịch
         # "app.tasks.report_tasks",     # Phase 3 — refresh báo cáo
     ],
@@ -116,6 +117,12 @@ celery_app.conf.update(
             "task": "vpn.capture_peers",
             "schedule": crontab(minute="*/5"),
             "options": {"expires": 240},
+        },
+        #  duoc-CR-805 (08/12): phiên app nhân viên do ERP mở mà im quá 30 giây thì đóng + gỡ quyền NetBird.
+        "vpn-app-reap-stale-sessions": {
+            "task": "vpn_app.reap_stale_sessions",
+            "schedule": 15.0,
+            "options": {"expires": 12},
         },
         "cleanup-notifications": {
             "task": "notification.cleanup",

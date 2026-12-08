@@ -53,7 +53,7 @@ class EmailLog(Base, AuditMixin):
 
 #  Sự kiện chứa liên kết đặt mật khẩu / thông tin đăng nhập: KHÔNG lưu nội dung, KHÔNG gửi lại (bao-CR-727,
 #  yêu cầu bảo mật). Thêm thư mới có mật khẩu tạm hay liên kết đăng nhập một lần thì khai vào đây.
-SECRET_EMAIL_EVENTS = frozenset({"password_reset", "account_creation"})
+SECRET_EMAIL_EVENTS = frozenset({"password_reset", "account_creation", "vpn_password_otp"})
 #  Trần nội dung lưu (ký tự). Thư của hệ chỉ vài KB; quá trần là thư bất thường, không lưu cho đỡ phình bảng.
 MAX_KEPT_BODY_CHARS = 1_000_000
 

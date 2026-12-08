@@ -8,6 +8,8 @@ cryptography==50.0.2
 pydantic==2.9.2
 pydantic-settings==2.5.2
 passlib==1.7.4
+# duoc-CR-805: kiem mat khau argon2 dong bo tu webvpn khi ERP tra loi thang app nhan vien VPN
+argon2-cffi==23.1.0
 bcrypt==4.0.1
 # bao-CR-725: thay python-jose (2 lo chua co ban va, keo theo ecdsa) bang PyJWT - chi dung HS256
 PyJWT==2.15.1
