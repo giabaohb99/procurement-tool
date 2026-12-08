@@ -66,6 +66,8 @@ describe('VpnAccessMonitorCard', () => {
     expect(screen.getByText('MISA 1444')).toBeInTheDocument()
     expect(screen.getByText('MISA 1455')).toBeInTheDocument()
     expect(screen.getByText('DegoMarketing')).toBeInTheDocument()
+    //  Mỗi máy chủ là một dòng con có nút Ngắt riêng.
+    expect(screen.getAllByRole('button', { name: 'Ngắt' })).toHaveLength(3)
   })
 
   it('offers quick block and disconnect-all per person, and says when someone only opened the app', () => {
