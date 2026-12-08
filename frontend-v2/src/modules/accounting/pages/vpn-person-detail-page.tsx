@@ -3,7 +3,6 @@ import type { LucideIcon } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
-import { Badge } from '@/shared/ui/badge'
 import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { PageContainer } from '@/shared/ui/page-container'
 import { type IdentityChip, RecordIdentityCard } from '@/shared/ui/record-identity-card'
@@ -88,11 +87,6 @@ export function VpnPersonDetailPage() {
             chips={chips}
             chipsSuffix={
               <>
-                {person && !person.matched && (
-                  <Badge variant="outline" className="text-amber-700 dark:text-amber-400">
-                    Chưa khớp nhân sự ERP
-                  </Badge>
-                )}
                 {copyables.map((c) => (
                   <VpnCopyChip
                     key={c.label}

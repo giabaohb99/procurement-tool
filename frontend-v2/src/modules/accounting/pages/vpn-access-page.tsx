@@ -101,11 +101,6 @@ export function VpnAccessPage() {
             </span>
             <div className="min-w-0">
               <div className="truncate">{r.full_name}</div>
-              {!r.matched && (
-                <div className="truncate text-xs text-amber-600 dark:text-amber-400">
-                  Chưa khớp nhân sự ERP
-                </div>
-              )}
             </div>
           </div>
         ),

@@ -43,11 +43,6 @@ export function VpnPersonProfileCard({ detail, className }: VpnPersonProfileCard
           <div className="flex flex-wrap justify-center gap-1">
             {detail?.remote_role_label && <Badge variant="secondary">{detail.remote_role_label}</Badge>}
             {person?.remote_status_label && <Badge variant="outline">{person.remote_status_label}</Badge>}
-            {person && !person.matched && (
-              <Badge variant="outline" className="text-amber-700 dark:text-amber-400">
-                Chưa khớp nhân sự ERP
-              </Badge>
-            )}
           </div>
         </div>
         <div className="grid grid-cols-3 gap-2">
