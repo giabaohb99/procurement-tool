@@ -592,6 +592,7 @@ export const queryKeys = {
     vpnOverview: () => ['accounting', 'vpn', 'overview'] as const,
     vpnBlockedIps: () => ['accounting', 'vpn', 'blocked-ips'] as const,
     vpnOrgs: () => ['accounting', 'vpn', 'orgs'] as const,
+    vpnAccountCandidates: () => ['accounting', 'vpn', 'account-candidates'] as const,
     /** Thiết bị NetBird đọc sống từ webvpn — nằm dưới `vpnAll` để đổi tên / xóa xong tự nạp lại. */
     vpnPeers: () => ['accounting', 'vpn', 'peers'] as const,
   },

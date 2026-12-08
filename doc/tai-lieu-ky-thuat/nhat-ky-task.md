@@ -114,6 +114,37 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-cap-tai-khoan-vpn | Kế toán: cấp tài khoản app VPN cho nhân sự ngay trên ERP, webvpn không bỏ sự kiện khi ERP tắt lâu
+- status: xong
+- date: 2026-12-08
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** Được muốn tạo nhân sự và gán quyền trên ERP là nhân viên đăng nhập được app VPN và vào được máy chủ MISA. Tài
+khoản đăng nhập app nằm bên webvpn và ERP chưa có lệnh tạo người dùng, nên trước đây phải tạo tay bên webvpn. Được cũng
+nhắc mục tiêu của đồng bộ hai chiều: tắt một bên thì bên kia vẫn chạy bình thường.
+
+**Đã làm**
+- Màn **Quyền kết nối** có nút **Cấp tài khoản VPN**: chọn nhân sự (trong phạm vi xem nhân sự của người bấm), ERP gửi mã
+  NV, họ tên, email, công ty, phòng ban sang webvpn. Webvpn tạo tài khoản vai trò Nhân viên, mật khẩu ban đầu là mã NV,
+  tự cấp quyền máy chủ theo công ty và phòng ban, gửi mail đặt mật khẩu. Người mới về ERP sau vài giây và tự khớp nhân
+  sự theo mã NV; gạt thêm máy chủ ở ma trận như cũ.
+- Hồ sơ chưa đủ thì báo lý do và khóa nút: đã có tài khoản, thiếu email, công ty hoặc phòng ban chưa có bên webvpn.
+- Webvpn: lỗi mạng hoặc ERP không trả lời thì cứ thử lại, tối đa năm phút một lần, không bao giờ bỏ sự kiện. Trước đây ERP
+  tắt quá khoảng mười tám phút là webvpn bỏ hẳn các thay đổi đó và ERP thiếu dữ liệu vĩnh viễn.
+- Khai thêm ba mã hành động nhật ký còn thiếu (cấp tài khoản VPN, đổi tên và xóa thiết bị VPN), làm xanh lại bài canh mã
+  hành động.
+
+**Kiểm:** 9 bài kiểm máy chủ ERP mới (gửi đúng id tổ chức bên webvpn, chặn trước khi gửi khi hồ sơ chưa đủ, ngoài phạm vi
+xem thì 404, webvpn từ chối / tắt / một chiều); 2 bài kiểm giao diện (lý do chưa cấp được, bấm đúp chỉ gửi một lệnh — bài
+này bắt được lỗi gửi hai lần và đã sửa); 5 bài kiểm webvpn mới (tạo đúng vai trò, cấp quyền mặc định, mail, chống trùng,
+không bỏ sự kiện khi ERP tắt). Thử thật trên local với cả hai hệ: cấp tài khoản cho NSU090, ERP tự khớp, gạt MISA 1433,
+đăng nhập như app bằng mã NV thấy máy MISA 1433.
+
+**Còn lại:** thử bằng app thật cần webvpn trên VPS lên bản mới và nối với ERP dev hai chiều.
+Mã nguồn: `backend/app/modules/vpn/account_service.py`, `admin_controller.py`, `backend/app/core/action_catalog.py`,
+`frontend-v2/src/modules/accounting/components/vpn-account-create-dialog.tsx`, `pages/vpn-access-page.tsx`,
+`test/backend/test_vpn_cap_tai_khoan_cr805.py`
+
 ## duoc-CR-805-chan-ip-giam-sat | Kế toán: chặn IP trên từng dòng Giám sát truy cập, dòng Hoạt động chỉ để xem như webvpn, đưa phần đồng bộ của webvpn lên VPS
 - status: xong
 - date: 2026-12-07

@@ -5,7 +5,8 @@ Mỗi đường gửi NGAY một lệnh sang webvpn và trả kết quả cho ng
 * 409 `vpn_one_way` — đang đồng bộ một chiều (tắt ô "Đồng bộ hai chiều với webvpn") hoặc chưa cấu hình webvpn;
 * 502 `vpn_unavailable` — không gọi được webvpn, lệnh CHƯA chạy;
 * 422 `vpn_rejected` — webvpn từ chối, câu lý do của webvpn nằm trong `message`, mã lý do trong `details.code`;
-* 404 — không có dòng / ngoài phạm vi / dòng chưa từng đồng bộ sang webvpn.
+* 404 — không có dòng / ngoài phạm vi / dòng chưa từng đồng bộ sang webvpn;
+* 422 `vpn_account_invalid` — hồ sơ nhân sự chưa đủ để cấp tài khoản VPN (đường `/accounts`).
 """
 import ipaddress
 
@@ -17,8 +18,9 @@ from app.core.auth import get_perm_profile, require
 from app.core.database import get_db
 from app.core.response import error, success
 
-from . import admin_service
+from . import account_service, admin_service
 from .overview_service import is_personal_view
+from .account_service import VpnAccountInvalid
 from .command_client import VpnOneWay, VpnRejected, VpnUnavailable
 from .write_service import VpnWriteNotFound
 
@@ -38,6 +40,8 @@ def _run(action, done_message: str):
         return error(f"Chưa gửi được sang webvpn, thử lại sau: {exc}", code="vpn_unavailable", status_code=502)
     except VpnRejected as exc:
         return error(f"Webvpn từ chối: {exc.message}", code="vpn_rejected", status_code=422, details={"code": exc.code})
+    except VpnAccountInvalid as exc:
+        return error(exc.message, code="vpn_account_invalid", status_code=422)
     except VpnWriteNotFound:
         return error("Không tìm thấy, ngoài phạm vi được sửa, hoặc chưa đồng bộ sang webvpn", code="not_found",
                      status_code=404)
@@ -182,3 +186,32 @@ def delete_vpn_server_domain(server_id: int, domain_id: int, user=Depends(requir
                              db: Session = Depends(get_db)):
     """Gỡ một tên miền khỏi máy chủ (webvpn xóa bản ghi DNS). Quyền `vpn_server.write`."""
     return _run(lambda: admin_service.detach_domain(db, user, server_id, domain_id), "Đã gỡ tên miền")
+
+
+# ── Cấp tài khoản app VPN cho nhân sự ERP ───────────────────────────────────
+
+class AccountCreateBody(BaseModel):
+    employee_id: int = Field(ge=1)
+
+
+@router.get("/accounts/candidates")
+def get_vpn_account_candidates(user=Depends(require("vpn_access", "create")), db: Session = Depends(get_db)):
+    """Nhân sự ERP đang làm để chọn cấp tài khoản app VPN, kèm lý do chưa cấp được.
+
+    Quyền `vpn_access.create`; danh sách lọc theo phạm vi XEM `employee` của người bấm. `blocker` rỗng = cấp được;
+    khác rỗng = đã có tài khoản / thiếu email / công ty hoặc phòng ban chưa có bên webvpn.
+    """
+    return success(account_service.list_candidates(db, user, get_perm_profile(db, user)))
+
+
+@router.post("/accounts")
+def post_vpn_account(body: AccountCreateBody, user=Depends(require("vpn_access", "create")),
+                     db: Session = Depends(get_db)):
+    """Cấp tài khoản app VPN cho một nhân sự ERP (webvpn tạo người dùng, cấy quyền mặc định, gửi mail đặt mật khẩu).
+
+    Quyền `vpn_access.create`, nhân sự phải trong phạm vi XEM `employee` (ngoài phạm vi → 404). Hồ sơ chưa đủ → 422
+    `vpn_account_invalid`. Người mới hiện ở ma trận Quyền kết nối sau vài giây (webvpn bắn sự kiện về).
+    """
+    profile = get_perm_profile(db, user)
+    return _run(lambda: account_service.create_account(db, user, profile, body.employee_id),
+                "Đã cấp tài khoản VPN, webvpn đã gửi mail đặt mật khẩu cho nhân sự")

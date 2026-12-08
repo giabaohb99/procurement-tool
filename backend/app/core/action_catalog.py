@@ -342,6 +342,10 @@ _PERMISSION = (
     ActionCode("vpn_session_kill", "Ngắt phiên kết nối VPN", ACTION_GROUP_PERMISSION),
     ActionCode("vpn_ip_block", "Chặn địa chỉ IP kết nối VPN", ACTION_GROUP_PERMISSION),
     ActionCode("vpn_ip_unblock", "Bỏ chặn địa chỉ IP kết nối VPN", ACTION_GROUP_PERMISSION),
+    #  duoc-CR-805 (08/12/2026): ERP gửi lệnh tạo người dùng sang webvpn để nhân sự đăng nhập app VPN.
+    ActionCode("vpn_account_create", "Cấp tài khoản app VPN", ACTION_GROUP_PERMISSION),
+    ActionCode("vpn_peer_rename", "Đổi tên thiết bị VPN", ACTION_GROUP_EDIT),
+    ActionCode("vpn_peer_delete", "Xóa thiết bị VPN", ACTION_GROUP_DELETE),
     ActionCode("vpn_domain_attach", "Thêm tên miền máy chủ kế toán", ACTION_GROUP_EDIT),
     ActionCode("vpn_domain_primary", "Đặt tên miền chính máy chủ kế toán", ACTION_GROUP_EDIT),
     ActionCode("vpn_domain_detach", "Gỡ tên miền máy chủ kế toán", ACTION_GROUP_EDIT),

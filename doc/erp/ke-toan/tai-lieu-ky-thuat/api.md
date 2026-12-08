@@ -24,6 +24,8 @@ Mã backend: `vpn`
 | PUT | `/api/vpn/access` | Bật / tắt quyền nối một máy chủ kế toán cho một nhân sự (công tắc ở ma trận Quyền kết nối). | `vpn_access.write` | `get_scoped` action write (ngoài phạm vi → 404) | tự dò: v2 `accounting` |
 | PUT | `/api/vpn/access/bulk` | Cấp / thu quyền kết nối HÀNG LOẠT: mọi cặp người × máy chủ đã chọn ở ma trận Quyền kết nối. | `vpn_access.write` (+ `vpn_access.approve` khi `allow_out_of_scope`) | phạm vi GHI từng người (`get_scoped`); người ngoài phạm vi bị bỏ qua, đếm `not_found`; ≤ 200 người, ≤ 500 ô; một chiều → 409 | v2 `accounting` thanh chọn của màn Quyền kết nối |
 | GET | `/api/vpn/access/matrix` | Ma trận quyền kết nối: mỗi dòng một người dùng webvpn, mỗi cột một máy chủ (chỉ đọc). Kèm `server_id` và có `vpn_session.read` thì mỗi dòng có `session` (phiên đang mở tới máy đó); `connected=true/false` lọc người đang / không kết nối tới máy đó. | `vpn_access.read` | `apply_scope` trên nhân sự ERP của người dùng webvpn | tự dò: v2 `accounting` |
+| POST | `/api/vpn/accounts` | Cấp tài khoản app VPN cho một nhân sự ERP (webvpn tạo người dùng, cấy quyền mặc định, gửi mail đặt mật khẩu). | `vpn_access.create` | nhân sự trong phạm vi XEM `employee` (`get_scoped`, ngoài → 404); hồ sơ chưa đủ → 422 `vpn_account_invalid`; gửi lệnh `user.create` sang webvpn | v2 `accounting` nút Cấp tài khoản VPN ở màn Quyền kết nối |
+| GET | `/api/vpn/accounts/candidates` | Nhân sự ERP đang làm để chọn cấp tài khoản app VPN, kèm lý do chưa cấp được. | `vpn_access.create` | `apply_scope` trên `employee` (phạm vi XEM nhân sự của người bấm) | v2 `accounting` hộp Cấp tài khoản VPN |
 | GET | `/api/vpn/activity` | Dòng thời gian hoạt động của mọi người: kết nối máy chủ + đăng nhập / đăng xuất app, mới nhất trước. | `vpn_session.read` | `apply_scope` trên cả phiên kết nối lẫn phiên app; ô lọc chỉ liệt kê người / máy chủ có hoạt động trong phạm vi | tự dò: v2 `accounting` |
 | GET | `/api/vpn/blocked-ips` | Danh sách IP đang bị chặn đăng nhập VPN (bản gương webvpn), mới nhất trước. | `vpn_session.read` | không lọc (danh sách IP chặn toàn hệ); người chỉ có phạm vi `own` → 403 | tự dò: v2 `accounting` |
 | POST | `/api/vpn/blocked-ips` | Chặn một địa chỉ IP: webvpn từ chối đăng nhập / kết nối từ IP đó. | `vpn_session.write` | không lọc; gửi lệnh sang webvpn | tự dò: v2 `accounting` |
@@ -84,6 +86,7 @@ máy chủ), `date_from` / `date_to` dạng `yyyy-mm-dd` tính theo **ngày Vi�
 | 07/12/2026 | duoc-CR-805 | `/access/matrix` thêm `session` (phiên đang mở tới máy `server_id`) và bộ lọc `connected` để tab Người có quyền của máy chủ bày phiên và nút Ngắt trong cùng một bảng, bỏ chế độ Đang kết nối riêng |
 | 07/12/2026 | duoc-CR-805 | Thêm 4 đường đọc `GET /api/vpn/servers`, `/access/matrix` (lọc công ty / phòng ban / máy chủ), `/devices`, `/sessions` |
 | 07/12/2026 | duoc-CR-805 | Đồng bộ HAI CHIỀU: ERP gửi lệnh `access_grant.set` sang webvpn (§7); thêm `GET /api/vpn/sync-mode`; `PUT /api/vpn/access` trả 409 khi một chiều |
+| 08/12/2026 | duoc-CR-805 | Thêm `POST /api/vpn/accounts` + `GET /api/vpn/accounts/candidates`: cấp tài khoản app VPN cho nhân sự ERP (lệnh `user.create`, vai trò Nhân viên, mật khẩu ban đầu = mã NV) |
 | 07/12/2026 | duoc-CR-805 | Thêm thao tác gửi lệnh sang webvpn: ngắt phiên, chặn / bỏ chặn IP (`/blocked-ips`), thêm / sửa / ngừng / xóa máy chủ, thêm / đặt chính / gỡ tên miền; `GET /api/vpn/orgs`; `PUT /api/vpn/access` gửi NGAY, trả `push`, nhận `allow_out_of_scope` |
 | 07/12/2026 | duoc-CR-805 | Thêm `GET /api/vpn/overview`: số liệu trang Tổng quan (máy chủ, người có quyền, đang kết nối, đăng nhập hôm nay, thiết bị, đồng bộ webvpn) |
 | 07/12/2026 | duoc-CR-805 | Thêm `GET /api/vpn/activity`: dòng thời gian Hoạt động của mọi người (màn Phiên kết nối); `GET /api/vpn/sessions` không còn màn gọi |
@@ -199,6 +202,7 @@ Webvpn phải đặt `ERP_SYNC_MODE=two_way`; đặt `one_way` thì webvpn trả
   | `server_domain.attach` / `set_primary` / `detach` | `server_id, label` / `server_id, domain_id` | `server_id, domain_id` |
   | `blocked_ip.block` / `unblock` | `ip, reason?` / `block_id` | `block_id` |
   | `peer.rename` / `peer.delete` | `peer_id, name` / `peer_id` (mã peer NetBird) | `peer_id` |
+  | `user.create` | `employee_code, full_name, email, company_ids (≥1), department_ids (≥1), phone?` — vai trò Nhân viên, mật khẩu = mã NV, cấy quyền mặc định, gửi mail cấp tài khoản; trùng email / mã → `conflict` | `user_id` |
 
   Ô quyền gửi NỀN theo lô (dưới đây); các lệnh còn lại gửi NGAY một lệnh và chờ kết quả (`command_client.send_command`),
   `command_id = erp-<type>-<ngẫu nhiên>`. ERP không tự sửa bản gương sau các lệnh này — chờ sự kiện webvpn bắn về.

@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import { Search, UserPlus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -8,15 +8,18 @@ import { DataTable, type DataTableColumn, createSelectionColumn } from '@/shared
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useRowSelection } from '@/shared/hooks/use-row-selection'
+import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { cn } from '@/shared/utils/cn'
 import { VpnAccessBulkBar } from '../components/vpn-access-bulk-bar'
+import { VpnAccountCreateDialog } from '../components/vpn-account-create-dialog'
 import { VpnAccessSwitch } from '../components/vpn-access-switch'
 import { VpnFilterSelect } from '../components/vpn-filter-select'
 import { getVpnSection } from '../config/vpn-sections'
 import { useVpnAccessMatrix } from '../hooks/use-vpn'
+import { useVpnActionGate } from '../hooks/use-vpn-admin'
 import type { VpnAccessRow } from '../types/vpn'
 import { getInitials } from '../utils/vpn-format'
 import { VPN_FILTER_ALL, toVpnFilterOptions } from '../utils/vpn-filter-options'
@@ -34,6 +37,9 @@ export function VpnAccessPage() {
   const navigate = useNavigate()
   const { can } = usePermission()
   const canBulk = can('vpn_access', 'write')
+  //  Cấp tài khoản app VPN cho nhân sự ERP (08/12/2026) — gửi sang webvpn nên cần đồng bộ hai chiều.
+  const createAccount = useVpnActionGate('vpn_access', 'create')
+  const [creatingAccount, setCreatingAccount] = useState(false)
   const { selectedIds, toggleRow, toggleAllOnPage, clear } = useRowSelection()
   const [search, setSearch] = useState('')
   const [companyId, setCompanyId] = useState(VPN_FILTER_ALL)
@@ -142,7 +148,20 @@ export function VpnAccessPage() {
     serverId !== VPN_FILTER_ALL
   return (
     <PageContainer fill className={cn(selectedIds.size > 0 && 'pb-20 lg:pb-20')}>
-      <PageHeader title={title} description={description} />
+      <PageHeader
+        title={title}
+        description={description}
+        actions={
+          createAccount.visible && (
+            <span title={createAccount.hint}>
+              <Button type="button" disabled={createAccount.disabled} onClick={() => setCreatingAccount(true)}>
+                <UserPlus aria-hidden />
+                Cấp tài khoản VPN
+              </Button>
+            </span>
+          )
+        }
+      />
       <DataTable
         fillHeight
         idColumn={false}
@@ -220,6 +239,7 @@ export function VpnAccessPage() {
       {selectedIds.size > 0 && (
         <VpnAccessBulkBar selectedIds={[...selectedIds]} servers={servers ?? []} onClear={clear} />
       )}
+      {creatingAccount && <VpnAccountCreateDialog onClose={() => setCreatingAccount(false)} />}
     </PageContainer>
   )
 }

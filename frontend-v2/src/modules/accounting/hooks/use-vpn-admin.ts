@@ -7,9 +7,11 @@ import { queryKeys } from '@/shared/constants/query-keys'
 import {
   addVpnServerDomain,
   blockVpnIp,
+  createVpnAccount,
   createVpnServer,
   deleteVpnPeer,
   deleteVpnServer,
+  fetchVpnAccountCandidates,
   fetchVpnBlockedIps,
   fetchVpnOrgs,
   fetchVpnPeers,
@@ -52,6 +54,15 @@ export function useVpnBlockedIpSet(enabled: boolean): ReadonlySet<string> {
   return useMemo(() => new Set((data ?? []).map((b) => normalizeVpnIp(b.ip))), [data])
 }
 
+/** Nhân sự ERP để chọn cấp tài khoản VPN — chỉ nạp khi mở hộp (danh sách cả công ty). */
+export function useVpnAccountCandidates(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.accounting.vpnAccountCandidates(),
+    queryFn: fetchVpnAccountCandidates,
+    enabled,
+  })
+}
+
 export function useVpnOrgs(enabled = true) {
   return useQuery({ queryKey: queryKeys.accounting.vpnOrgs(), queryFn: fetchVpnOrgs, enabled, staleTime: 60_000 })
 }
@@ -71,6 +82,7 @@ export const useKillVpnSession = () => useVpnCommand(killVpnSession)
 export const useBlockVpnIp = () => useVpnCommand(blockVpnIp)
 export const useUnblockVpnIp = () => useVpnCommand(unblockVpnIp)
 export const useCreateVpnServer = () => useVpnCommand(createVpnServer)
+export const useCreateVpnAccount = () => useVpnCommand(createVpnAccount)
 export const useDeleteVpnServer = () => useVpnCommand(deleteVpnServer)
 
 export const useUpdateVpnServer = () =>

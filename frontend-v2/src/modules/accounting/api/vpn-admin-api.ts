@@ -1,5 +1,5 @@
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/core/api'
-import type { VpnBlockedIp, VpnOrgs, VpnPeer, VpnServerCreateBody, VpnServerUpdateBody } from '../types/vpn'
+import type { VpnAccountCandidate, VpnBlockedIp, VpnOrgs, VpnPeer, VpnServerCreateBody, VpnServerUpdateBody } from '../types/vpn'
 
 /**
  * Đường GHI của phân hệ Kế toán — mỗi lệnh gửi ĐỒNG BỘ sang webvpn (hệ gốc) rồi mới trả lời. Lỗi chung: 409
@@ -72,4 +72,17 @@ export function renameVpnPeer(peerId: string, name: string) {
 /** Xóa thiết bị khỏi NetBird — máy phải enroll lại. `name` chỉ để ghi nhật ký. Quyền `vpn_device.delete`. */
 export function deleteVpnPeer(peerId: string, name: string) {
   return apiDelete<null>(`/api/vpn/peers/${encodeURIComponent(peerId)}`, { params: { name } })
+}
+
+/** Nhân sự ERP để chọn cấp tài khoản app VPN, kèm lý do chưa cấp được. Quyền `vpn_access.create`. */
+export function fetchVpnAccountCandidates(): Promise<VpnAccountCandidate[]> {
+  return apiGet<VpnAccountCandidate[]>('/api/vpn/accounts/candidates')
+}
+
+/**
+ * Cấp tài khoản app VPN cho một nhân sự ERP: webvpn tạo người dùng vai trò Nhân viên, cấy quyền mặc định, gửi mail đặt
+ * mật khẩu (mật khẩu ban đầu = mã NV). Thêm lỗi 422 `vpn_account_invalid` khi hồ sơ chưa đủ.
+ */
+export function createVpnAccount(employeeId: number) {
+  return apiPost<null>('/api/vpn/accounts', { employee_id: employeeId })
 }

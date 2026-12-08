@@ -244,6 +244,17 @@ export interface VpnOrgOption {
 }
 
 /** Công ty / phòng ban bên webvpn cho ô chọn phạm vi máy chủ (`GET /api/vpn/orgs`). */
+/** Nhân sự ERP để chọn cấp tài khoản app VPN (`GET /api/vpn/accounts/candidates`). `blocker` rỗng = cấp được. */
+export interface VpnAccountCandidate {
+  id: number
+  code: string
+  full_name: string
+  email: string
+  company_name: string
+  department_name: string
+  blocker: string
+}
+
 export interface VpnOrgs {
   companies: VpnOrgOption[]
   departments: VpnOrgOption[]
