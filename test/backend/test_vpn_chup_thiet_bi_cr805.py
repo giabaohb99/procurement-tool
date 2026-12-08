@@ -65,3 +65,28 @@ def test_luot_nen_khong_nem_loi_khi_webvpn_tat(db, webvpn, monkeypatch):
     monkeypatch.setattr("app.core.database.SessionLocal", lambda: db)
     peer_service.capture_in_background()   # không ném
     assert db.query(VpnPeerSnapshot).count() == 0
+
+
+# ── Thiết bị đã đăng nhập ở trang chi tiết nhân sự (08/12/2026) ────────────────
+
+def test_thiet_bi_da_dang_nhap_gom_theo_may_va_ghep_anh_chup(db, webvpn):
+    from datetime import datetime
+    from types import SimpleNamespace as NS
+
+    from app.modules.vpn.login_devices import load_peer_index, summarize_login_devices
+    from app.modules.vpn.read_service import utc_text
+    webvpn([PEER_A])
+    peer_service.capture_peers(db)
+    app = [NS(device_name="degomarketing.netbird.selfhosted", logged_in_at=datetime(2026, 12, 8, 1, 50), client_ip="1.1.1.1"),
+           NS(device_name="DEGOMARKETING.netbird.selfhosted", logged_in_at=datetime(2026, 11, 27, 9), client_ip="2.2.2.2"),
+           NS(device_name="may-cu.netbird.selfhosted", logged_in_at=datetime(2026, 11, 1), client_ip="3.3.3.3"),
+           NS(device_name="", logged_in_at=datetime(2026, 12, 1), client_ip="9.9.9.9")]
+    sess = [NS(device_name="degomarketing.netbird.selfhosted", connected_at=datetime(2026, 12, 8, 2), client_ip="1.1.1.1")]
+    rows = summarize_login_devices(sess, app, load_peer_index(db), utc_text)
+    #  Hai cách viết hoa của cùng một máy là MỘT máy; dòng không tên máy bị bỏ; máy mới dùng nhất đứng đầu.
+    assert [r["name"] for r in rows] == ["DegoMarketing", "may-cu"]
+    first, old = rows
+    assert first["logins"] == 2 and first["ips"] == ["1.1.1.1", "2.2.2.2"] and first["last_seen"] == "2026-12-08T02:00:00Z"
+    assert (first["os"], first["online"], first["virtual_ip"]) == ("Windows 11", True, "100.85.27.15")
+    #  Máy không còn trên NetBird: không đoán Offline.
+    assert old["online"] is None and old["os"] == ""

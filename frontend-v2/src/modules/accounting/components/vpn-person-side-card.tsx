@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { Card } from '@/shared/ui/card'
 import type { VpnPersonDetail } from '../types/vpn'
 import { VpnPersonAccessList } from './vpn-person-access-card'
+import { VpnPersonLoginDeviceList } from './vpn-person-login-device-list'
 import { VpnPersonDeviceList, VpnPersonIpList } from './vpn-person-network-card'
 
 function Block({
@@ -34,9 +35,12 @@ function Block({
 /**
  * Cột phải của trang chi tiết nhân sự VPN: MỘT thẻ gộp ba khúc Máy chủ · Thiết bị · Địa chỉ IP (anh Được 07/12/2026:
  * "chỗ này gom lại được hong") thay cho ba thẻ rời. Thân danh sách dùng chung với các thẻ riêng ở Tổng quan nhân viên.
+ * Khúc Thiết bị là các máy người này ĐÃ ĐĂNG NHẬP (08/12/2026); người xem thiếu quyền đọc phiên thì lùi về danh sách
+ * thiết bị đã ghi danh như cũ.
  */
 export function VpnPersonSideCard({ detail }: { detail: VpnPersonDetail | undefined }) {
   const devices = detail?.devices
+  const loginDevices = detail?.login_devices
   const ips = detail?.ips
   const allowed = detail?.access.filter((a) => a.allowed).length ?? 0
   return (
@@ -48,9 +52,15 @@ export function VpnPersonSideCard({ detail }: { detail: VpnPersonDetail | undefi
       >
         <VpnPersonAccessList detail={detail} />
       </Block>
-      <Block icon={Laptop} title="Thiết bị" count={devices ? devices.length : null}>
-        <VpnPersonDeviceList items={devices} compact />
-      </Block>
+      {loginDevices ? (
+        <Block icon={Laptop} title="Thiết bị đã đăng nhập" count={loginDevices.length}>
+          <VpnPersonLoginDeviceList items={loginDevices} />
+        </Block>
+      ) : (
+        <Block icon={Laptop} title="Thiết bị" count={devices ? devices.length : null}>
+          <VpnPersonDeviceList items={devices} compact />
+        </Block>
+      )}
       <Block icon={Globe} title="Địa chỉ IP" count={ips ? ips.length : null}>
         <VpnPersonIpList items={ips} compact />
       </Block>

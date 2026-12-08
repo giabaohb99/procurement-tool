@@ -60,7 +60,7 @@ export function VpnPersonDetailPage() {
       icon: Server,
       text: `${data?.access.filter((a) => a.allowed).length ?? 0} máy chủ được phép`,
     },
-    { icon: Laptop, text: `${data?.devices?.length ?? 0} thiết bị` },
+    { icon: Laptop, text: `${(data?.login_devices ?? data?.devices)?.length ?? 0} thiết bị` },
     { icon: Globe, text: `${data?.ips?.length ?? 0} IP` },
   ]
 
