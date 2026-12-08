@@ -10,15 +10,13 @@ interface VpnKillSessionButtonProps {
   sessionId: number
   /** "Nguyễn An — MISA": đọc trong câu xác nhận để khỏi ngắt nhầm người. */
   label: string
-  /** Chỉ biểu tượng, không chữ "Ngắt" — nút nhỏ trên nhãn máy chủ của khối Giám sát truy cập. */
-  compact?: boolean
 }
 
 /**
  * Nút "Ngắt" một phiên kết nối đang mở (`POST /api/vpn/sessions/{id}/kill`, duoc-CR-805). Không có `vpn_session.write`
  * thì không vẽ; đang đồng bộ một chiều thì khóa kèm lời giải thích. Chặn bấm đúp bằng `useRef`.
  */
-export function VpnKillSessionButton({ sessionId, label, compact = false }: VpnKillSessionButtonProps) {
+export function VpnKillSessionButton({ sessionId, label }: VpnKillSessionButtonProps) {
   const gate = useVpnActionGate('vpn_session', 'write')
   const kill = useKillVpnSession()
   const busy = useRef(false)
@@ -39,7 +37,7 @@ export function VpnKillSessionButton({ sessionId, label, compact = false }: VpnK
     <span title={gate.hint} className="shrink-0" onClick={(e) => e.stopPropagation()}>
       <ConfirmIconButton
         icon={Unplug}
-        label={compact ? undefined : 'Ngắt'}
+        label="Ngắt"
         title={`Ngắt phiên ${label}`}
         destructive
         className="h-7 px-2 text-xs"
