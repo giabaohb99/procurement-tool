@@ -221,6 +221,20 @@ export interface VpnActivityPage {
 }
 
 /** Phiên đang nối ở khối "Đang kết nối" của trang Tổng quan. */
+/** Một người đang online ở khối Giám sát truy cập (gom theo người, 08/12/2026). */
+export interface VpnOnlinePerson {
+  remote_user_id: number
+  person: VpnPerson | null
+  /** Tên máy NetBird đầy đủ; `device_label` là tên gọn để hiện. */
+  device_name: string
+  device_label: string
+  client_ip: string
+  /** Lúc đăng nhập app (hoặc lúc nối máy chủ sớm nhất nếu không thấy phiên app). */
+  since: string
+  /** Máy chủ đang nối — rỗng = mới mở app, chưa nối máy nào. */
+  servers: { session_id: number; server_name: string; connected_at: string }[]
+}
+
 export interface VpnActiveSession {
   id: number
   server_name: string
@@ -250,7 +264,15 @@ export interface VpnOverview {
   access?: { people: number; grants: number; pending: number; rejected: number }
   sync?: { enabled: boolean; two_way: boolean; last_received_at: string }
   devices?: { total: number }
-  sessions?: { active_count: number; app_online: number; logins_today: number; active: VpnActiveSession[] }
+  sessions?: {
+    active_count: number
+    app_online: number
+    logins_today: number
+    active: VpnActiveSession[]
+    /** Số NGƯỜI đang online (mở app và / hoặc đang nối máy chủ). */
+    online_count: number
+    online: VpnOnlinePerson[]
+  }
 }
 
 export interface VpnPage<T> {

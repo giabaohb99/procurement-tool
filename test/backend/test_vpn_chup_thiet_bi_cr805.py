@@ -90,3 +90,43 @@ def test_thiet_bi_da_dang_nhap_gom_theo_may_va_ghep_anh_chup(db, webvpn):
     assert (first["os"], first["online"], first["virtual_ip"]) == ("Windows 11", True, "100.85.27.15")
     #  Máy không còn trên NetBird: không đoán Offline.
     assert old["online"] is None and old["os"] == ""
+
+
+# ── Giám sát truy cập gom theo người (08/12/2026) ─────────────────────────────
+
+def test_giam_sat_gom_theo_nguoi_dang_mo_app_va_noi_nhieu_may(db, world):
+    from datetime import datetime
+
+    from app.core.vpn_codes import VpnAppSessionStatus, VpnSessionStatus
+    from app.modules.vpn.model import VpnAppSession, VpnRemoteUser, VpnServer, VpnSession
+    from app.modules.vpn.online_service import online_people
+    a = VpnRemoteUser(remote_id=1, full_name="A", employee_id=world.emp["a1"], company_id=world.co["A"])
+    b = VpnRemoteUser(remote_id=2, full_name="B", employee_id=world.emp["a3"], company_id=world.co["A"])
+    s1, s2, s3 = (VpnServer(remote_id=i, name=f"MISA {i}") for i in (1433, 1444, 1455))
+    db.add_all([a, b, s1, s2, s3])
+    db.flush()
+    db.add_all([
+        VpnAppSession(remote_id=10, remote_user_id=a.id, employee_id=a.employee_id, company_id=a.company_id,
+                      device_name="degomarketing.netbird.selfhosted", client_ip="1.1.1.1",
+                      status=int(VpnAppSessionStatus.ACTIVE), logged_in_at=datetime(2026, 12, 8, 1, 50)),
+        *[VpnSession(remote_id=20 + i, remote_user_id=a.id, employee_id=a.employee_id, company_id=a.company_id,
+                     server_id=sv.id, status=int(VpnSessionStatus.ACTIVE), connected_at=datetime(2026, 12, 8, 1, 51),
+                     device_name="degomarketing.netbird.selfhosted", client_ip="1.1.1.1")
+          for i, sv in enumerate((s3, s1, s2))],
+        #  B chỉ mở app, chưa nối máy nào — vẫn là người đang online.
+        VpnAppSession(remote_id=11, remote_user_id=b.id, employee_id=b.employee_id, company_id=b.company_id,
+                      device_name="desktop-x.netbird.selfhosted", client_ip="2.2.2.2",
+                      status=int(VpnAppSessionStatus.ACTIVE), logged_in_at=datetime(2026, 12, 8, 1, 0)),
+        #  Phiên đã đóng không được tính.
+        VpnSession(remote_id=30, remote_user_id=b.id, employee_id=b.employee_id, company_id=b.company_id,
+                   server_id=s1.id, status=int(VpnSessionStatus.ENDED), connected_at=datetime(2026, 12, 7)),
+    ])
+    db.commit()
+    boss = world.grant("a2", "vpn_session", scope="all")
+    data = online_people(db, boss.user, boss.profile())
+    assert data["online_count"] == 2
+    first, second = data["online"]
+    assert first["remote_user_id"] == a.id and first["device_label"] == "degomarketing"
+    assert [s["server_name"] for s in first["servers"]] == ["MISA 1433", "MISA 1444", "MISA 1455"]
+    assert first["since"] == "2026-12-08T01:50:00Z" and first["client_ip"] == "1.1.1.1"
+    assert second["remote_user_id"] == b.id and second["servers"] == []
