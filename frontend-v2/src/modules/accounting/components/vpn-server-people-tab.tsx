@@ -4,9 +4,10 @@ import { Link } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { DataTable, type DataTableColumn, createSelectionColumn } from '@/shared/data-table'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
+import { useRowSelection } from '@/shared/hooks/use-row-selection'
 import { Badge } from '@/shared/ui/badge'
 import { Input } from '@/shared/ui/input'
 import { formatDateTime } from '@/shared/utils/format-date'
@@ -15,6 +16,7 @@ import type { VpnAccessRow, VpnServer } from '../types/vpn'
 import { VPN_FILTER_ALL, toVpnFilterOptions } from '../utils/vpn-filter-options'
 import { getInitials } from '../utils/vpn-format'
 import { getVpnSessionLabel } from '../utils/vpn-session-label'
+import { VpnAccessBulkBar } from './vpn-access-bulk-bar'
 import { VpnAccessSwitch } from './vpn-access-switch'
 import { VpnFilterSelect } from './vpn-filter-select'
 import { VpnKillSessionButton } from './vpn-kill-session-button'
@@ -27,6 +29,9 @@ import { VpnKillSessionButton } from './vpn-kill-session-button'
  * "tất cả và đang kết nối chung 1 table nha", "ko cần chia tab nữa"): máy chủ trả kèm phiên đang mở của từng người tới
  * máy này (IP, thiết bị, giờ nối) nên cột Phiên có nút Ngắt; người không đọc được phiên thì cột luôn trống. Công tắc thu
  * quyền ngay tại chỗ; thêm người thì làm ở Quyền kết nối.
+ *
+ * Người có `vpn_access.write` thấy cột tick chọn (giữ qua các trang) → thanh NỔI cấp / thu quyền HÀNG LOẠT cho đúng máy
+ * này, dùng chung `VpnAccessBulkBar` của ma trận (anh Được 08/12/2026: "chọn nhiều, bulk edit").
  */
 /** Ô lọc Phiên: '1' = đang kết nối, '2' = không kết nối (gửi `connected=true/false`). */
 const SESSION_FILTER_OPTIONS = [
@@ -38,6 +43,8 @@ export function VpnServerPeopleTab({ server }: { server: VpnServer }) {
   const { can } = usePermission()
   //  Thiếu quyền đọc phiên thì máy chủ không trả phiên nào — ô lọc Phiên vô nghĩa, không bày.
   const canReadSessions = can('vpn_session', 'read')
+  const canBulk = can('vpn_access', 'write')
+  const { selectedIds, toggleRow, toggleAllOnPage, clear } = useRowSelection()
   const [search, setSearch] = useState('')
   const [companyId, setCompanyId] = useState(VPN_FILTER_ALL)
   const [departmentId, setDepartmentId] = useState(VPN_FILTER_ALL)
@@ -65,8 +72,24 @@ export function VpnServerPeopleTab({ server }: { server: VpnServer }) {
     companyId !== VPN_FILTER_ALL ||
     departmentId !== VPN_FILTER_ALL ||
     sessionFilter !== VPN_FILTER_ALL
+  const idsOnPage = useMemo(() => (data?.items ?? []).map((r) => r.remote_user_id), [data?.items])
+  const allOnPageSelected = idsOnPage.length > 0 && idsOnPage.every((id) => selectedIds.has(id))
+  const someOnPageSelected = idsOnPage.some((id) => selectedIds.has(id))
   const columns = useMemo<DataTableColumn<VpnAccessRow>[]>(
     () => [
+      ...(canBulk
+        ? [
+            createSelectionColumn<VpnAccessRow>({
+              getRowId: (r) => r.remote_user_id,
+              selectedIds,
+              onToggleRow: toggleRow,
+              onToggleAllOnPage: () => toggleAllOnPage(idsOnPage),
+              allOnPageSelected,
+              someOnPageSelected,
+              getRowLabel: (r) => r.full_name,
+            }),
+          ]
+        : []),
       {
         key: 'code',
         header: 'Mã NV',
@@ -149,78 +172,97 @@ export function VpnServerPeopleTab({ server }: { server: VpnServer }) {
           ) : null,
       },
     ],
-    [server.id, server.name],
+    [
+      server.id,
+      server.name,
+      canBulk,
+      selectedIds,
+      toggleRow,
+      toggleAllOnPage,
+      idsOnPage,
+      allOnPageSelected,
+      someOnPageSelected,
+    ],
   )
 
   return (
-    <DataTable
-      idColumn={false}
-      columns={columns}
-      rows={data?.items}
-      getRowId={(r) => r.remote_user_id}
-      isLoading={isLoading}
-      isError={isError}
-      onRefresh={() => refetch()}
-      emptyMessage={filtered ? 'Không có ai khớp bộ lọc.' : 'Chưa ai được cấp quyền vào máy này.'}
-      storageKey="accounting.vpn-server-people"
-      filtersActive={filtered}
-      onResetFilters={() => {
-        setSearch('')
-        setCompanyId(VPN_FILTER_ALL)
-        setDepartmentId(VPN_FILTER_ALL)
-        setSessionFilter(VPN_FILTER_ALL)
-      }}
-      toolbar={
-        <>
-          <div className="relative w-72">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              className="pl-8"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm theo mã NV, họ tên…"
-              aria-label="Tìm người có quyền"
-            />
-          </div>
-          <VpnFilterSelect
-            className="w-56"
-            value={companyId}
-            onChange={setCompanyId}
-            allLabel="Tất cả Công ty"
-            searchPlaceholder="Tìm công ty…"
-            options={toVpnFilterOptions(data?.filters?.companies)}
-          />
-          <VpnFilterSelect
-            className="w-48"
-            value={departmentId}
-            onChange={setDepartmentId}
-            allLabel="Tất cả Phòng ban"
-            searchPlaceholder="Tìm phòng ban…"
-            options={toVpnFilterOptions(data?.filters?.departments)}
-          />
-          {canReadSessions && (
+    <>
+      <DataTable
+        idColumn={false}
+        columns={columns}
+        rows={data?.items}
+        getRowId={(r) => r.remote_user_id}
+        isLoading={isLoading}
+        isError={isError}
+        onRefresh={() => refetch()}
+        emptyMessage={filtered ? 'Không có ai khớp bộ lọc.' : 'Chưa ai được cấp quyền vào máy này.'}
+        storageKey="accounting.vpn-server-people"
+        filtersActive={filtered}
+        onResetFilters={() => {
+          setSearch('')
+          setCompanyId(VPN_FILTER_ALL)
+          setDepartmentId(VPN_FILTER_ALL)
+          setSessionFilter(VPN_FILTER_ALL)
+        }}
+        toolbar={
+          <>
+            <div className="relative w-72">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                className="pl-8"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm theo mã NV, họ tên…"
+                aria-label="Tìm người có quyền"
+              />
+            </div>
             <VpnFilterSelect
-              className="w-44"
-              value={sessionFilter}
-              onChange={setSessionFilter}
-              allLabel="Tất cả Phiên"
-              searchPlaceholder="Tìm…"
-              options={SESSION_FILTER_OPTIONS}
+              className="w-56"
+              value={companyId}
+              onChange={setCompanyId}
+              allLabel="Tất cả Công ty"
+              searchPlaceholder="Tìm công ty…"
+              options={toVpnFilterOptions(data?.filters?.companies)}
             />
-          )}
-        </>
-      }
-      pagination={{
-        page,
-        pageSize,
-        total: data?.total ?? 0,
-        onPageChange: setPage,
-        onPageSizeChange: setPageSize,
-        unitLabel: 'người',
-      }}
-    />
+            <VpnFilterSelect
+              className="w-48"
+              value={departmentId}
+              onChange={setDepartmentId}
+              allLabel="Tất cả Phòng ban"
+              searchPlaceholder="Tìm phòng ban…"
+              options={toVpnFilterOptions(data?.filters?.departments)}
+            />
+            {canReadSessions && (
+              <VpnFilterSelect
+                className="w-44"
+                value={sessionFilter}
+                onChange={setSessionFilter}
+                allLabel="Tất cả Phiên"
+                searchPlaceholder="Tìm…"
+                options={SESSION_FILTER_OPTIONS}
+              />
+            )}
+          </>
+        }
+        pagination={{
+          page,
+          pageSize,
+          total: data?.total ?? 0,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+          unitLabel: 'người',
+        }}
+      />
+      {selectedIds.size > 0 && (
+        <VpnAccessBulkBar
+          selectedIds={[...selectedIds]}
+          servers={[{ id: server.id, name: server.name }]}
+          onClear={clear}
+        />
+      )}
+    </>
   )
 }
