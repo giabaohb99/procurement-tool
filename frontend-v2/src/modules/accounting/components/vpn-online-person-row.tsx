@@ -118,12 +118,10 @@ export function VpnOnlinePersonRow({
           //  Dòng con là DÒNG THẬT của bảng, thẳng cột với dòng cha (anh Được 08/12/2026: "phần con cũng làm UI hạp với
           //  table"): máy chủ dưới cột Họ tên, giờ nối dưới Thiết bị, trạng thái dưới Máy chủ đang nối, thời gian dưới
           //  Online, nút Ngắt dưới cột thao tác.
-          p.servers.map((s, i) => (
+          p.servers.map((s) => (
             <TableRow key={s.session_id} className="bg-muted/30 hover:bg-muted/40">
+              <TableCell className="border-l-2 border-l-emerald-400/70" />
               <TableCell />
-              <TableCell className="py-2 text-right text-muted-foreground" aria-hidden>
-                {i === p.servers.length - 1 ? '└' : '├'}
-              </TableCell>
               <TableCell className="py-2">
                 <span className="inline-flex items-center gap-1.5 text-sm font-medium">
                   <Server className="size-3.5 text-muted-foreground" aria-hidden />
@@ -158,10 +156,8 @@ export function VpnOnlinePersonRow({
           ))
         ) : (
           <TableRow className="bg-muted/30 hover:bg-muted/30">
+            <TableCell className="border-l-2 border-l-emerald-400/70" />
             <TableCell />
-            <TableCell className="py-2 text-right text-muted-foreground" aria-hidden>
-              └
-            </TableCell>
             <TableCell
               colSpan={VPN_ONLINE_COLUMNS.length - 2}
               className="py-2 text-sm text-muted-foreground"
