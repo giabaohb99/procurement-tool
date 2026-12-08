@@ -140,7 +140,10 @@ này bắt được lỗi gửi hai lần và đã sửa); 5 bài kiểm webvpn 
 không bỏ sự kiện khi ERP tắt). Thử thật trên local với cả hai hệ: cấp tài khoản cho NSU090, ERP tự khớp, gạt MISA 1433,
 đăng nhập như app bằng mã NV thấy máy MISA 1433.
 
-**Còn lại:** thử bằng app thật cần webvpn trên VPS lên bản mới và nối với ERP dev hai chiều.
+**Còn lại:** chưa có lượt đối chiếu trọn định kỳ giữa hai bên.
+Deploy: lên prod bản 2.31.0 ngày 08/12/2026 (gộp `erp-v2` vào `main`, chỉ gồm phân hệ Kế toán và tài liệu). Webvpn nối
+ERP prod hai chiều, nối dev đã tắt. Đã thử trọn trên prod với tài khoản của Được (cấp tài khoản, quyền MISA tự cấp và gạt
+thêm, đăng nhập bằng mã nhân viên) rồi xóa tài khoản thử.
 Mã nguồn: `backend/app/modules/vpn/account_service.py`, `admin_controller.py`, `backend/app/core/action_catalog.py`,
 `frontend-v2/src/modules/accounting/components/vpn-account-create-dialog.tsx`, `pages/vpn-access-page.tsx`,
 `test/backend/test_vpn_cap_tai_khoan_cr805.py`
