@@ -578,6 +578,24 @@ export const queryKeys = {
     itemGroups: () => ['inventory', 'item-groups'] as const,
     products: (search: string) => ['inventory', 'products', search] as const,
   },
+  /** Kế toán › Phân quyền kết nối — bản gương VPN của webvpn (duoc-CR-805). */
+  accounting: {
+    all: ['accounting'] as const,
+    /** Tiền tố mọi khóa bản gương VPN — thao tác gửi lệnh sang webvpn làm mất hiệu lực cả cụm. */
+    vpnAll: () => ['accounting', 'vpn'] as const,
+    vpnServers: () => ['accounting', 'vpn', 'servers'] as const,
+    vpnAccessMatrix: (params?: Record<string, unknown>) =>
+      ['accounting', 'vpn', 'access-matrix', params ?? {}] as const,
+    vpnActivity: (params?: Record<string, unknown>) => ['accounting', 'vpn', 'activity', params ?? {}] as const,
+    vpnPerson: (remoteUserId: number) => ['accounting', 'vpn', 'people', remoteUserId] as const,
+    vpnSyncMode: () => ['accounting', 'vpn', 'sync-mode'] as const,
+    vpnOverview: () => ['accounting', 'vpn', 'overview'] as const,
+    vpnBlockedIps: () => ['accounting', 'vpn', 'blocked-ips'] as const,
+    vpnOrgs: () => ['accounting', 'vpn', 'orgs'] as const,
+    vpnAccountCandidates: () => ['accounting', 'vpn', 'account-candidates'] as const,
+    /** Thiết bị NetBird đọc sống từ webvpn — nằm dưới `vpnAll` để đổi tên / xóa xong tự nạp lại. */
+    vpnPeers: () => ['accounting', 'vpn', 'peers'] as const,
+  },
   finance: {
     all: ['finance'] as const,
     payables: (params?: Record<string, unknown>) => ['finance', 'payables', params ?? {}] as const,

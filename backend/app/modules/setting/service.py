@@ -130,6 +130,23 @@ FIELDS = [
      "label": "Tự tạo xe / tài xế chưa có trong danh mục",
      "hint": "BẬT: tra danh mục không ra thì tự đẻ một dòng mới và gắn cờ cần soát lại trên sổ "
              "đồng bộ. TẮT: để trống ô đó và ghi cảnh báo. Bật rồi phải có người đi soát."},
+    #  duoc-CR-805: đồng bộ hai chiều với webvpn (dego-ketoan). Webvpn là bên CHÍNH.
+    {"key": "sync_webvpn_enabled", "group": "sync", "type": "bool",
+     "label": "Bật đồng bộ với webvpn (quyền kết nối máy chủ kế toán)",
+     "hint": "TẮT là đóng ngay cửa nhận của ERP: webvpn bắn sang bị từ chối, không ghi gì. Webvpn là bên "
+             "chính, ERP chỉ giữ bản gương, nên tắt không làm mất quyền kết nối của ai."},
+    {"key": "sync_webvpn_two_way", "group": "sync", "type": "bool",
+     "label": "Đồng bộ hai chiều với webvpn",
+     "hint": "BẬT: gạt công tắc quyền kết nối trên ERP sẽ gửi lệnh sang webvpn (webvpn vẫn áp luật của nó và có thể "
+             "từ chối). TẮT: một chiều — ERP chỉ nhận từ webvpn, công tắc trên ERP khóa. Webvpn cũng phải đặt "
+             "ERP_SYNC_MODE=two_way thì mới nhận lệnh."},
+    {"key": "sync_webvpn_api_base", "group": "sync", "type": "str",
+     "label": "Địa chỉ gốc API webvpn",
+     "hint": "Ví dụ https://apivpn.degoholding.vn — không kèm đuôi đường dẫn. Dùng cho chiều ERP gửi sang."},
+    {"key": "webvpn_app_download_url", "group": "sync", "type": "str",
+     "label": "Link tải app nhân viên (VPN kế toán)",
+     "hint": "Hiện ở nút Tải xuống cho Windows trên trang Tổng quan Kế toán. Trống thì lấy địa chỉ gốc API webvpn ở "
+             "trên + /app-install/download (bộ cài mới nhất webvpn phát)."},
     {"key": "legacy_firebase_db_url", "group": "sync", "type": "str",
      "label": "Địa chỉ Firebase Realtime Database của app cũ",
      "hint": "Nơi đọc danh mục xe / tài xế của app cũ. Thiếu ô này hoặc thiếu khóa bên dưới thì "
@@ -248,6 +265,9 @@ SECRET_FIELDS = [
     {"key": "sync_shared_secret", "group": "sync", "label": "Mã ký chung với app đặt xe cũ",
      "hint": "Hai hệ ký lời gọi của nhau bằng mã này. Đổi ở đây thì phải đổi ĐỒNG THỜI bên app "
              "cũ, lệch nhau là mọi lời gọi qua lại bị từ chối."},
+    {"key": "sync_webvpn_secret", "group": "sync", "label": "Mã ký chung với webvpn",
+     "hint": "Hai hệ ký lời gọi của nhau bằng mã này. Đổi ở đây thì phải đổi ĐỒNG THỜI bên webvpn, lệch "
+             "nhau là mọi lời gọi qua lại bị từ chối."},
     {"key": "legacy_firebase_secret", "group": "sync",
      "label": "Khóa đọc Firebase của app đặt xe cũ",
      "hint": "Khóa chỉ dùng để ĐỌC danh mục xe / tài xế bên app cũ."},

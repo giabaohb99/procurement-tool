@@ -192,6 +192,11 @@ export const ENTITIES = [
   'ai_skill',
   // Phát / thu hồi khóa kết nối AI hộ nhân sự (ai-CR-212).
   'ai_mcp_key_admin',
+  // Kế toán › Phân quyền kết nối (duoc-CR-805): quyền VPN vào máy chủ kế toán, dời từ dego-ketoan.
+  'vpn_access',
+  'vpn_server',
+  'vpn_device',
+  'vpn_session',
 ] as const
 
 export type PermissionEntity = (typeof ENTITIES)[number]

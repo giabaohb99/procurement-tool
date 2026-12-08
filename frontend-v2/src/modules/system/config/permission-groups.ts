@@ -51,6 +51,8 @@ export const PERMISSION_GROUPS: PermissionGroupDef[] = [
   },
   { id: 'inventory', title: 'Kho', entities: ['warehouse', 'inventory'] },
   { id: 'finance', title: 'Tài chính', entities: ['payable', 'payment', 'payment_request'] },
+  //  duoc-CR-805: cụm Phân quyền kết nối của phân hệ Kế toán.
+  { id: 'accounting', title: 'Kế toán', entities: ['vpn_access', 'vpn_server', 'vpn_device', 'vpn_session'] },
   {
     id: 'document',
     title: 'Văn thư',

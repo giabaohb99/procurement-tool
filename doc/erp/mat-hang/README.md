@@ -36,7 +36,8 @@ nối bảy bảng chứng từ, không đổi, không tái dùng.
 | Gọi API nào | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) · nhóm `product`, `unit`, `item_group`, `brand` trên `/docs` |
 | Thiết kế, bảng dữ liệu, bẫy | [tai-lieu-ky-thuat/mo-hinh-du-lieu-san-pham.md](tai-lieu-ky-thuat/mo-hinh-du-lieu-san-pham.md) (bắt buộc đọc trước khi sửa bảng sản phẩm), [tai-lieu-ky-thuat/01-thuoc-tinh-theo-phan-loai.md](tai-lieu-ky-thuat/01-thuoc-tinh-theo-phan-loai.md) |
 | So sánh, khảo sát, câu hỏi chờ chốt | [nghien-cuu/00-nghien-cuu-mat-hang-erpnext.md](nghien-cuu/00-nghien-cuu-mat-hang-erpnext.md) mục 4, 7 |
-| Kế hoạch đang làm / đã xong | Chưa có thư mục `plans/`; kế hoạch chung ở [doc/plans/12 Mức độ module kho, mặt hàng](../../plans/12-muc-do-module-kho-mat-hang-va-ke-hoach.md) |
+| [nghien-cuu/01-thuc-te-nganh-ma-vtbb-thanh-pham-bien-the.md](nghien-cuu/01-thuc-te-nganh-ma-vtbb-thanh-pham-bien-the.md) | Thực tế ngành: mã VTBB, mã thành phẩm, GTIN, khi nào có biến thể | Nháp |
+| Kế hoạch đang làm / đã xong | [plans/261207-dot-1-nen-san-pham/plan.md](plans/261207-dot-1-nen-san-pham/plan.md) (đợt 1 nền sản phẩm, chờ duyệt); kế hoạch chung ở [doc/plans/12 Mức độ module kho, mặt hàng](../../plans/12-muc-do-module-kho-mat-hang-va-ke-hoach.md) |
 | Kịch bản kiểm thử tay | Chưa có |
 | Hướng dẫn người dùng | Chưa có bài HDSD riêng |
 
@@ -48,7 +49,11 @@ nối bảy bảng chứng từ, không đổi, không tái dùng.
 | [chuc-nang/02-yeu-cau-phi-chuc-nang.md](chuc-nang/02-yeu-cau-phi-chuc-nang.md) | Yêu cầu phi chức năng PCN-MH-01..12 | Nháp |
 | [nghien-cuu/00-nghien-cuu-mat-hang-erpnext.md](nghien-cuu/00-nghien-cuu-mat-hang-erpnext.md) | Mặt hàng ERPNext v16 so với ERP DEGO, fit-gap 38 chức năng, kế hoạch ba nấc | chưa ghi (đầu tệp: bản 1.0, 02/11/2026) |
 | [tai-lieu-ky-thuat/01-thuoc-tinh-theo-phan-loai.md](tai-lieu-ky-thuat/01-thuoc-tinh-theo-phan-loai.md) | Thuộc tính theo phân loại mặt hàng, phân tích từ danh mục VTBB đang dùng | chưa ghi (đầu tệp: bản 1.1, 02/11/2026, chưa làm) |
+| [tai-lieu-ky-thuat/02-thiet-ke-luu-san-pham-thuoc-tinh-bien-the.md](tai-lieu-ky-thuat/02-thiet-ke-luu-san-pham-thuoc-tinh-bien-the.md) | Phác thảo bảng: sản phẩm cha, biến thể, thuộc tính, nhóm thuộc tính, mẫu, giá trị theo source_type | Nháp |
+| [tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md](tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md) | Đơn vị tính và hệ số quy đổi ba tầng: chung, theo mã, theo nhà cung cấp | Nháp |
+| [tai-lieu-ky-thuat/04-quy-mo-chi-muc-va-api-theo-tang.md](tai-lieu-ky-thuat/04-quy-mo-chi-muc-va-api-theo-tang.md) | Quy mô 100 nghìn mã: kích thước bảng, dữ liệu rác, chỉ mục từng câu truy vấn, API gọi theo tầng | Nháp |
 | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) | Bảng đường API dựng tự động từ mã | Nháp |
+| [plans/261207-dot-1-nen-san-pham/plan.md](plans/261207-dot-1-nen-san-pham/plan.md) | Kế hoạch đợt 1: loại mã, đơn vị và quy đổi, mã theo nhà cung cấp, API theo tầng | Chờ duyệt |
 | [tai-lieu-ky-thuat/mo-hinh-du-lieu-san-pham.md](tai-lieu-ky-thuat/mo-hinh-du-lieu-san-pham.md) | Mô hình dữ liệu sản phẩm: luật bất biến, thuộc tính động, họ sản phẩm, kế hoạch chuyển dữ liệu | chưa ghi |
 
 ## Mã nguồn

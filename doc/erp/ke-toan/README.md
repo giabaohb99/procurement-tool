@@ -1,0 +1,57 @@
+# KẾ TOÁN
+
+| | |
+|---|---|
+| Bản | 1.1 |
+| Ngày | 07/12/2026 |
+| Người phụ trách | Anh Được |
+| Trạng thái | Nháp |
+| CR liên quan | duoc-CR-805-vo-phan-he-ke-toan |
+
+## Phân hệ này là gì
+
+Phân hệ Kế toán của ERP v2 (thẻ **Kế toán**, đường `/accounting`). Cụm đầu tiên là **Phân quyền kết nối**: dời hệ cấp quyền
+VPN NetBird của dego-ketoan (nhân viên nối vào máy chủ phần mềm kế toán) vào ERP. Đồng bộ **hai chiều, webvpn là chính,
+ERP là phụ** (chốt 07/12/2026): bảng ERP là bản gương của webvpn, người dùng / công ty / phòng ban bên webvpn được ánh xạ
+sang nhân sự ERP. Tách riêng khỏi phân hệ Tài chính (Công nợ, Yêu cầu thanh toán).
+
+## Tới đâu rồi
+
+| Mảng | Trạng thái | Ghi chú |
+|---|---|---|
+| Vỏ phân hệ: thẻ, menu, 4 khóa quyền VPN | Xong | duoc-CR-805 P1 |
+| Bảng gương VPN (11 bảng, dấu vết đồng bộ hai chiều, webvpn là chính) | Xong, chưa có dữ liệu | P2 |
+| API đọc bản gương, ghi ý muốn sửa (chờ đẩy), khớp nhân sự ERP | Chưa làm | P3 |
+| Màn ma trận quyền (bố cục như webvpn), máy chủ, thiết bị, phiên — bản CHỈ XEM | Xong trên local 07/12/2026 | P4 |
+| Cửa nhận webhook `POST /api/sync/webvpn/events` (webvpn bắn thay đổi sang) | Xong, cầu dao mặc định TẮT; webvpn chưa bắn | P5 |
+| Nạp ảnh chụp dữ liệu webvpn (script xuất chỉ đọc + script nạp) | Xong; đã nạp vào ERP local 07/12/2026 | P5 |
+| Đối chiếu trọn định kỳ, chiều ERP đẩy sang webvpn | Chưa làm | P5 |
+
+Trong lúc chưa xong P5, việc cấp quyền thật vẫn làm ở trang quản trị VPN cũ (webvpn.degoholding.vn); app kết nối của
+nhân viên không đổi.
+
+## Đọc gì trước
+
+| Muốn biết | Đọc |
+|---|---|
+| Làm được gì | [chuc-nang/01-yeu-cau-chuc-nang.md](chuc-nang/01-yeu-cau-chuc-nang.md) |
+| Chạy tốt cỡ nào, ai được xem gì | [chuc-nang/02-yeu-cau-phi-chuc-nang.md](chuc-nang/02-yeu-cau-phi-chuc-nang.md) |
+| Bảng dữ liệu, dấu vết đồng bộ, luật xung đột | [phase 02 của kế hoạch](plans/261205-vo-phan-he-ke-toan-duoc-cr-805/phase-02-csdl-vpn.md) |
+| Gọi API nào | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) (chưa có đường nào) |
+| Kế hoạch đang làm | [plans/261205-vo-phan-he-ke-toan-duoc-cr-805/plan.md](plans/261205-vo-phan-he-ke-toan-duoc-cr-805/plan.md) |
+| Hướng dẫn người dùng | Chưa có (viết ở P4) |
+
+## Mục lục
+
+| Tệp | Nội dung | Trạng thái |
+|---|---|---|
+| [chuc-nang/01-yeu-cau-chuc-nang.md](chuc-nang/01-yeu-cau-chuc-nang.md) | Chức năng CN-KT-01..05 | Nháp |
+| [chuc-nang/02-yeu-cau-phi-chuc-nang.md](chuc-nang/02-yeu-cau-phi-chuc-nang.md) | Yêu cầu phi chức năng | Nháp |
+| [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) | Đường API | Nháp |
+| [plans/261205-vo-phan-he-ke-toan-duoc-cr-805/](plans/261205-vo-phan-he-ke-toan-duoc-cr-805/plan.md) | Kế hoạch dời dego-ketoan, 5 phase | Đang làm |
+
+## Mã nguồn
+
+- Backend: `backend/app/modules/vpn/` (bảng gương + dấu vết đồng bộ), bộ mã `backend/app/core/vpn_codes.py`, khóa quyền `vpn_*` ở `backend/app/core/permissions.py`
+- Giao diện v2: `frontend-v2/src/modules/accounting/`
+- Hệ cũ: repo `dego-ketoan` (máy chủ FastAPI, web quản trị, app máy bàn Go/Wails)

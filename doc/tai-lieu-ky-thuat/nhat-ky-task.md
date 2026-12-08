@@ -114,8 +114,513 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-cap-tai-khoan-vpn | Kế toán: cấp tài khoản app VPN cho nhân sự ngay trên ERP, webvpn không bỏ sự kiện khi ERP tắt lâu
+- status: xong
+- date: 2026-12-08
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** Được muốn tạo nhân sự và gán quyền trên ERP là nhân viên đăng nhập được app VPN và vào được máy chủ MISA. Tài
+khoản đăng nhập app nằm bên webvpn và ERP chưa có lệnh tạo người dùng, nên trước đây phải tạo tay bên webvpn. Được cũng
+nhắc mục tiêu của đồng bộ hai chiều: tắt một bên thì bên kia vẫn chạy bình thường.
+
+**Đã làm**
+- Màn **Quyền kết nối** có nút **Cấp tài khoản VPN**: chọn nhân sự (trong phạm vi xem nhân sự của người bấm), ERP gửi mã
+  NV, họ tên, email, công ty, phòng ban sang webvpn. Webvpn tạo tài khoản vai trò Nhân viên, mật khẩu ban đầu là mã NV,
+  tự cấp quyền máy chủ theo công ty và phòng ban, gửi mail đặt mật khẩu. Người mới về ERP sau vài giây và tự khớp nhân
+  sự theo mã NV; gạt thêm máy chủ ở ma trận như cũ.
+- Hồ sơ chưa đủ thì báo lý do và khóa nút: đã có tài khoản, thiếu email, công ty hoặc phòng ban chưa có bên webvpn.
+- Webvpn: lỗi mạng hoặc ERP không trả lời thì cứ thử lại, tối đa năm phút một lần, không bao giờ bỏ sự kiện. Trước đây ERP
+  tắt quá khoảng mười tám phút là webvpn bỏ hẳn các thay đổi đó và ERP thiếu dữ liệu vĩnh viễn.
+- Khai thêm ba mã hành động nhật ký còn thiếu (cấp tài khoản VPN, đổi tên và xóa thiết bị VPN), làm xanh lại bài canh mã
+  hành động.
+
+**Kiểm:** 9 bài kiểm máy chủ ERP mới (gửi đúng id tổ chức bên webvpn, chặn trước khi gửi khi hồ sơ chưa đủ, ngoài phạm vi
+xem thì 404, webvpn từ chối / tắt / một chiều); 2 bài kiểm giao diện (lý do chưa cấp được, bấm đúp chỉ gửi một lệnh — bài
+này bắt được lỗi gửi hai lần và đã sửa); 5 bài kiểm webvpn mới (tạo đúng vai trò, cấp quyền mặc định, mail, chống trùng,
+không bỏ sự kiện khi ERP tắt). Thử thật trên local với cả hai hệ: cấp tài khoản cho NSU090, ERP tự khớp, gạt MISA 1433,
+đăng nhập như app bằng mã NV thấy máy MISA 1433.
+
+**Còn lại:** thử bằng app thật cần webvpn trên VPS lên bản mới và nối với ERP dev hai chiều.
+Mã nguồn: `backend/app/modules/vpn/account_service.py`, `admin_controller.py`, `backend/app/core/action_catalog.py`,
+`frontend-v2/src/modules/accounting/components/vpn-account-create-dialog.tsx`, `pages/vpn-access-page.tsx`,
+`test/backend/test_vpn_cap_tai_khoan_cr805.py`
+
+## duoc-CR-805-chan-ip-giam-sat | Kế toán: chặn IP trên từng dòng Giám sát truy cập, dòng Hoạt động chỉ để xem như webvpn, đưa phần đồng bộ của webvpn lên VPS
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** Được thấy khúc Địa chỉ IP ở trang chi tiết nhân sự có nút chặn IP mà webvpn không có, rồi chốt chặn IP
+trên từng dòng và dựng giống webvpn. Đọc mã webvpn: dòng Hoạt động không có nút nào, nút Ngắt chỉ nằm ở bảng Giám sát
+truy cập, chặn IP có API nhưng chưa có màn (mục AUTH-15 của webvpn).
+
+**Đã làm**
+- Bỏ nút **Chặn** ở khúc Địa chỉ IP của trang chi tiết nhân sự, khúc này chỉ để xem.
+- Dòng Hoạt động (Tổng quan, Phiên kết nối, chi tiết nhân sự) chỉ để xem, bỏ cả nút **Ngắt** cho giống webvpn.
+- Bảng **Giám sát truy cập** ở Tổng quan: mỗi dòng có nút **Chặn** IP cạnh nút **Ngắt**, IP đã chặn hiện nhãn **Đã chặn**;
+  nút **IP bị chặn** (bỏ chặn, chặn có lý do) dời lên đầu khối này. Chỉ người có quyền ghi phiên kết nối mới thấy nút.
+- Phần đồng bộ phía webvpn (hàng đợi gửi, cửa nhận lệnh từ ERP, chế độ tắt / một chiều / hai chiều) được commit vào repo
+  dego-ketoan và đưa lên VPS theo lệnh của Được, chế độ để tắt nên webvpn chạy như cũ cho tới khi ERP có cửa nhận.
+
+**Kiểm:** kiểm kiểu, lint sạch; 73 bài kiểm giao diện phân hệ Kế toán xanh; 23 bài kiểm của webvpn xanh. Sau khi lên VPS:
+container khỏe, migration webvpn chạy xong, apivpn và webvpn trả 200, nhật ký không có lỗi.
+Mã nguồn: `frontend-v2/src/modules/accounting/components/vpn-access-monitor-card.tsx`, `vpn-activity-panel.tsx`,
+`vpn-activity-card.tsx`, `vpn-person-network-card.tsx`, `hooks/use-vpn-admin.ts`, `utils/vpn-activity.ts`
+Commit: dego-ketoan `4f1dfbd`
+
+## duoc-CR-805-nguoi-co-quyen-chi-tiet-nhan-su | Kế toán: một bảng Người có quyền của máy chủ và bố cục lại trang chi tiết nhân sự VPN
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** tab **Người có quyền** của trang máy chủ đang chia hai chế độ Tất cả và Đang kết nối, mỗi chế độ một bảng
+khác nhau; Được muốn gom về một bảng, không chia tab, và có thêm bộ lọc. Trang chi tiết một nhân sự VPN thì bố cục
+lệch, thẻ Quyền truy cập rộng mà trống, ba thẻ nhỏ rời nhau ở cột phải.
+
+**Đã làm**
+- Tab Người có quyền còn một bảng duy nhất: cột **Phiên** hiện nhãn Đang kết nối, IP, thiết bị, giờ nối và nút
+  **Ngắt** cho người đang nối tới máy đó. Thêm ba ô lọc Công ty, Phòng ban, Phiên (Đang kết nối / Không kết nối); ô
+  Phiên chỉ hiện với người đọc được phiên kết nối. Máy chủ trả kèm phiên đang mở của từng người, lọc theo phạm vi xem
+  phiên nên không lộ ai ngoài phạm vi đang nối.
+- Trang chi tiết nhân sự dùng thẻ danh tính ngang chung ở đầu (tên, vai trò, trạng thái, mã NV, công ty, phòng ban,
+  email, số máy chủ được phép, thiết bị, IP); mã NV, công ty, phòng ban, email có nút chép. Bên dưới, Hoạt động chiếm
+  hai phần ba bên trái; cột phải là một thẻ gộp ba khúc Máy chủ, Thiết bị, Địa chỉ IP (Được: *"gom lại được hong"*).
+  Đã thử bản hai cột và bản một cột dọc trước đó, Được đều chê.
+- Nhiều máy chủ: danh sách xếp máy đang kết nối lên đầu, rồi máy có quyền, rồi máy không quyền; quá sáu máy thì có ô tìm;
+  mỗi khúc của thẻ gộp cao tối đa khoảng sáu dòng rồi cuộn trong khúc; tiêu đề ghi số được phép trên tổng.
+- Chip chép được tách thành thành phần dùng chung cho trang chi tiết máy chủ và trang chi tiết nhân sự.
+
+**Kiểm:** 6 bài kiểm máy chủ mới (dòng kèm phiên đang mở, thiếu quyền đọc phiên thì không lộ, phiên ngoài phạm vi không
+hiện, không truyền máy chủ thì không có phiên, lọc đang / không kết nối, lọc đang kết nối khi thiếu quyền trả rỗng); 5
+bài kiểm giao diện cho thứ tự và tìm máy chủ. Bài kiểm VPN phía máy chủ 134 bài, vitest kế toán 76 bài xanh; ruff, kiểm
+kiểu, lint sạch. Đo tốc độ màn Quyền kết nối khi Được báo chậm: các đường API 10 đến 50 mili giây, chỉ đường thiết bị
+đọc sống từ NetBird mất 0,3 đến 1,3 giây; cái chậm trùng lúc api tự khởi động lại và đang chạy bộ kiểm.
+Mã nguồn: `backend/app/modules/vpn/read_service.py`, `controller.py`,
+`frontend-v2/src/modules/accounting/components/vpn-server-people-tab.tsx`, `vpn-person-side-card.tsx`,
+`vpn-copy-chip.tsx`, `pages/vpn-person-detail-page.tsx`, `utils/vpn-person-access-order.ts`
+
+## duoc-CR-805-tong-quan-nhan-vien | Kế toán: Tổng quan riêng cho nhân viên và cụm tải app VPN
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** nhân viên được cấp quyền vào màn Kế toán mở trang Tổng quan sẽ thấy số liệu chung của cả công ty, trong
+khi họ chỉ cần biết việc của chính mình. Được giao thêm cụm tải app nhân viên giống trang tải của webvpn, và trang Tổng
+quan của nhân viên chỉ hiện những gì liên quan tới người đó.
+
+**Đã làm**
+- Người xem mà mọi vai trò cho đọc Quyền kết nối, Thiết bị, Phiên kết nối đều ở phạm vi của mình (và không có quyền xem
+  Máy chủ kế toán) thì thấy bản Tổng quan riêng: hồ sơ VPN của chính mình, máy chủ được phép vào (không có công tắc),
+  hoạt động kết nối và đăng nhập app, thiết bị, địa chỉ IP, kèm cụm tải app. Không có số của cả công ty, không có lối
+  vào các màn quản trị. Chưa có tài khoản VPN thì hiện câu hướng dẫn kèm cụm tải app.
+- Cụm tải app (bản quản trị và bản nhân viên đều có): tên app, nút Tải xuống cho Windows trỏ thẳng bộ cài mới nhất do
+  webvpn phát, ba bước cài. Link lấy từ ô mới **Link tải app nhân viên** ở Cấu hình hệ thống; để trống thì dùng địa chỉ
+  gốc API webvpn cộng đuôi tải bộ cài. Chưa cấu hình gì thì báo cần hỏi quản trị thay vì để nút chết.
+- Gọn lại Tổng quan bản quản trị (anh Được: *"có mấy cụm ko cần thiết á, làm lại UI cho anh"*): bỏ dãy ô lối tắt cuối
+  trang vì menu bên trái đã có đủ; cụm tải app bỏ ba bước cài; sau đó bỏ luôn khối Đồng bộ webvpn (anh Được: *"bỏ cụm
+  này nha"*); máy chủ vẫn trả số đồng bộ trong `/api/vpn/overview`, chỉ giao diện không bày. Cụm tải
+  app ở bản quản trị dời lên thành ô cuối của dải số liệu đầu trang (anh Được: *"dời cục download lên cụm trên nha"*),
+  Giám sát truy cập và Hoạt động nhờ đó chiếm trọn bề ngang; bản nhân viên giữ thẻ tải app đầy đủ.
+- Màn **Thiết bị** làm lại theo đúng trang Thiết bị của webvpn (anh Được: *"follow theo UI như webvpn á nha"*): cột
+  Tên, Loại, Người dùng, IP, Trạng thái, OS, Version, Last seen; menu cuối dòng Đổi tên và Xóa thiết bị. Dữ liệu đọc
+  sống từ NetBird qua webvpn chứ không lấy bản gương, vì bản gương không có trạng thái online, hệ điều hành và phiên
+  bản app. Thanh lọc đủ bộ (anh Được: *"có các bộ lọc đầy đủ nha"*): tìm tên / tên máy / IP, loại máy (mặc định Thiết
+  bị như webvpn), trạng thái, hệ điều hành, phiên bản, nút Xóa lọc. Người chỉ có phạm vi của mình không xem được danh
+  sách cả công ty (màn báo xem thiết bị của mình ở Tổng quan).
+- Màn **Quyền kết nối** có cấp / thu quyền **hàng loạt** (anh Được: *"có ô select để làm chức năng bulk action, cấp
+  phép đồng loạt thay vì click từng cái"*): cột tick chọn (giữ qua các trang; không tô nền dòng vì làm mờ công tắc), có người được chọn thì
+  hiện thanh nổi ở đáy màn (hàng lọc giữ nguyên; làm lại sau khi anh Được chê bản đầu đổi chỗ hàng lọc là *"hơi tệ"*):
+  số người đã chọn, Bỏ chọn, ô chọn nhiều máy chủ có tìm kiếm (mặc định chọn hết; anh Được đổi từ chip sang ô chọn vì
+  máy chủ sẽ nhiều thêm), bấm ô tick không mở trang chi tiết (sửa ở bảng dùng chung), nút Thu quyền và Cấp quyền, hỏi lại
+  trước khi gửi. Mỗi ô đi
+  đúng đường của một lần gạt (phạm vi ghi, nhật ký, chờ gửi) rồi gửi sang webvpn theo lô 100 lệnh; câu báo đếm số ô đã
+  cấp / vốn đã có / bị từ chối và kể tên người, máy chủ, lý do. Người có quyền duyệt được hỏi tiếp để cấp lại riêng các ô
+  bị từ chối vì ngoài phạm vi máy chủ. Tối đa 200 người, 500 ô một lượt.
+- **Máy chủ kế toán** có trang chi tiết y trang chi tiết máy chủ của webvpn (anh Được: *"nhấn vào xem chi tiết được
+  luôn, anh muốn đồng bộ y chang chức năng đó mà sao làm rời rạc vậy"*): bấm một dòng là mở. Thẻ Thông tin sửa tại chỗ
+  (tên, thiết bị NetBird chọn từ danh sách sống, chọn máy thì tự điền địa chỉ theo IP, cổng SQL, ghi chú, nút Lưu chỉ
+  sáng khi có thay đổi và chỉ gửi trường đã đổi); thẻ Phạm vi truy cập hai tab Công ty / Phòng ban, mỗi tab tự lưu; thẻ
+  Tên miền (mật danh) với ô nhãn kèm đuôi vùng DNS, nhãn Hiển thị / Tự động, Đặt hiển thị, gỡ; cảnh báo Mất thiết bị
+  khi máy trỏ tới thiết bị không còn trong NetBird. Hộp Sửa và hộp Tên miền cũ bỏ; menu cuối dòng còn Ngừng / Mở lại /
+  Xóa, hộp thoại chỉ còn để Thêm máy chủ. Làm lại bố cục lượt hai (anh Được: *"làm lại UI xíu, ghi chú nên là
+  textarea"*): khối đầu trang có tên miền chính · địa chỉ:cổng, số người có quyền, số đang kết nối; cột trái Thông tin
+  (ô xếp hai cột, ghi chú nhiều dòng có đếm ký tự, nút ở chân thẻ) rồi Tên miền, cột phải Phạm vi truy cập. Đầu trang
+  dùng thẻ danh tính chung, tên miền và địa chỉ:cổng có nút chép. Thêm thẻ **Người có quyền truy cập** (anh Được: *"hiện
+  danh sách user nào đang được truy cập server"*): ai đang được bật quyền vào máy, nhãn Đang kết nối, bấm tên mở chi
+  tiết nhân sự, công tắc thu quyền ngay tại chỗ. Lượt hai (anh Được: *"nhiều user thì sao"*): tìm và phân trang ngay ở
+  máy chủ, 10 người một trang, nút lọc nhanh Đang kết nối (kèm IP, thiết bị của phiên). Lượt ba, anh Được chốt bố cục
+  chia tab: dưới thẻ danh tính là hai tab Thông tin (cột trái thẻ Thông tin rồi Tên miền, cột phải Phạm vi truy cập —
+  tên miền gộp vào đây theo ý anh Được), Người có quyền (bảng
+  rộng Mã NV, Họ tên, Công ty, Phòng ban, Trạng thái, công tắc quyền; tìm và phân trang tại máy chủ; chế độ Đang kết
+  nối dùng lại bảng Giám sát truy cập lọc theo máy này, có nút Ngắt); tab nằm trên URL (`?tab=`).
+- Bên webvpn (repo dego-ketoan, chưa commit): thêm đường đọc `GET /erp-sync/peers` ký HMAC, chạy cả khi một chiều, và
+  hai lệnh `peer.rename`, `peer.delete` đi qua đúng dịch vụ NetBird của trang Thiết bị.
+- Khối Hoạt động gần đây (8 dòng cố định) đổi thành khối **Hoạt động có thanh lọc** như trang chủ webvpn (anh Được:
+  *"làm như appvpn nha, kiểu như là có thể filter á"*): lọc nhân sự, máy chủ, từ ngày, đến ngày, phân trang 10 dòng,
+  nút Ngắt trên dòng kết nối đang mở. Khối này tách thành thành phần dùng chung với màn Phiên kết nối nên hai nơi luôn
+  giống nhau.
+- Khối **Giám sát truy cập** (anh Được: *"có thêm phần giám sát truy cập chứ nhỉ, ở trang đó anh có thể ngắt trực tiếp
+  luôn"*) thay khối Đang kết nối, theo bảng cùng tên ở trang chủ webvpn: mã NV kèm nhãn Online, họ tên và phòng ban, máy
+  chủ, IP truy cập và thiết bị, thời gian truy cập tự nhảy, nút Ngắt trên từng dòng cho người có quyền ghi phiên. Luôn
+  hiện kể cả khi không ai đang nối, có nút Làm mới, trang tự nạp lại mỗi 15 giây, bày tối đa 50 phiên.
+- Danh sách IP bị chặn là của cả công ty: trang chi tiết nhân sự chỉ tải khi người xem được chặn IP, và đường đọc danh
+  sách trả 403 cho người chỉ có phạm vi của mình.
+
+**Kiểm:** 3 bài kiểm mới phía máy chủ (nhân viên chỉ thấy của mình và có link tải, chưa có tài khoản VPN vẫn có link
+tải, có một vai trò rộng hơn phạm vi của mình thì xem bản quản trị); 3 bài kiểm giao diện cho cụm tải app; bài kiểm VPN,
+cấu hình và bài canh xanh, thêm bài kiểm nhân viên không đọc được danh sách IP bị chặn; ruff, kiểm kiểu, lint sạch. Mở thử trên trình duyệt cả hai bản và bấm Ngắt trên một phiên giả ở bản gương local: hộp hỏi lại hiện đúng người,
+lệnh sang webvpn local, webvpn từ chối vì không có phiên đó và ERP báo đúng lý do (phiên giả đã xóa); tài khoản quản trị và một
+nhân viên được gán tạm vai trò chỉ xem của mình (vai trò tạm đã gỡ). Màn Thiết bị: 3 bài kiểm máy chủ (đọc sống ký đúng
+và chỉ giữ cột của trang, phạm vi của mình bị 403 còn webvpn hỏng báo 502, đổi tên / xóa gửi đúng lệnh), 2 bài kiểm lệnh
+bên webvpn, bài kiểm bộ lọc giao diện; mở trên trình duyệt thấy đúng hai thiết bị và một máy chủ Online như webvpn, lọc
+Máy chủ / Online / Xóa lọc chạy đúng; KHÔNG bấm Đổi tên / Xóa thật vì webvpn local nối NetBird thật. Cấp quyền hàng loạt: 5 bài kiểm máy chủ (đủ cặp và bấm
+lại không gửi lại, bị từ chối thì trả ô về và báo tên, người ngoài phạm vi bị bỏ qua, lô 150 ô chia 100 + 50, trần đầu
+vào và một chiều 409), 5 bài kiểm câu báo; trên trình duyệt tick hai người, cấp MISA 1444 rồi thu lại, webvpn local áp
+cả hai lượt, dữ liệu trả về như cũ. Trang chi tiết máy chủ: bài kiểm máy chủ gửi thiết bị và gỡ hết công ty, 9 bài kiểm
+giao diện cho thẻ Thông tin (chỉ gửi trường đổi, chặn cổng gõ vào ô địa chỉ, nhãn thiết bị, suy đuôi vùng DNS); trên
+trình duyệt sửa ghi chú MISA 1433, webvpn local áp và bản gương đổi theo, rồi xóa ghi chú trả về như cũ.
+
+**Còn lại:** trên local địa chỉ gốc API webvpn là địa chỉ nội bộ Docker nên nút tải không bấm được từ trình duyệt; ở
+prod địa chỉ gốc là tên miền công khai nên dùng được ngay, miễn webvpn prod đã có bộ cài.
+
+Mã nguồn: `backend/app/modules/vpn/overview_service.py`, `backend/app/core/app_settings.py`,
+`backend/app/modules/setting/service.py`, `frontend-v2/src/modules/accounting/components/vpn-personal-overview.tsx`,
+`vpn-app-download-card.tsx`, `pages/accounting-dashboard-page.tsx`, `test/backend/test_vpn_tong_quan_cr805.py`
+
+## duoc-CR-805-thao-tac | Kế toán: thao tác quản trị VPN ngay trên ERP (ngắt phiên, máy chủ, chặn IP, cấp ngoài phạm vi)
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phân hệ Kế toán trên ERP mới chỉ xem được dữ liệu webvpn, ngoài công tắc quyền thì mọi thao tác vẫn phải
+làm ở webvpn. Được giao thêm thao tác quản trị; chọn đủ bốn nhóm: ngắt phiên, quản lý máy chủ, cấp quyền ngoài phạm vi,
+chặn IP.
+
+**Đã làm**
+- Mỗi thao tác gửi ngay một lệnh sang webvpn và chờ kết quả: người bấm thấy liền đã xong hay lý do webvpn từ chối
+  (ví dụ thêm tên miền khi máy chủ chưa gắn thiết bị). Webvpn vẫn là bên quyết định, chạy đúng luật và gọi NetBird như
+  thao tác trên web quản trị của nó; dữ liệu trên ERP đổi theo sau vài giây qua cửa nhận.
+- Màn Máy chủ kế toán: thêm máy chủ, sửa (tên, địa chỉ, cổng, mô tả, phạm vi công ty / phòng ban), ngừng hoặc mở lại,
+  thêm / đặt chính / gỡ tên miền, xóa.
+- Màn Phiên kết nối và khối Đang kết nối ở Tổng quan: nút Ngắt cho phiên đang mở. Màn Phiên kết nối có hộp IP bị chặn
+  (chặn, bỏ chặn); trang chi tiết nhân sự có nút Chặn cạnh từng IP.
+- Công tắc quyền: gửi ngay khi gạt và báo kết quả; webvpn từ chối thì ô trả về như cũ, chấm đỏ. Người ngoài phạm vi máy
+  chủ thì người có quyền duyệt Quyền kết nối được hỏi lại rồi mới cấp.
+- Nút chỉ hiện với người có quyền tương ứng và khóa khi đang đồng bộ một chiều; chặn bấm đúp. Bên webvpn (repo
+  dego-ketoan, chưa commit) thêm 10 loại lệnh nhận từ ERP kèm bài kiểm.
+
+**Kiểm:** 7 bài kiểm mới phía ERP (ngắt phiên gửi đúng mã webvpn, ngoài phạm vi ghi thì không gửi, webvpn từ chối thì
+báo lý do, lỗi mạng, một chiều, đổi mã phạm vi máy chủ, ô quyền bị từ chối trả về giá trị cũ và lần gửi lại mang cờ ngoài
+phạm vi); 334 bài kiểm VPN và bài canh xanh; ruff, kiểm kiểu, lint sạch; 43 bài kiểm giao diện phân hệ Kế toán xanh; 16
+bài kiểm mới bên webvpn. Thử thật trên local với cả hai hệ: chặn rồi bỏ chặn IP, thêm, ngừng, xóa máy chủ đều khớp hai
+bên.
+
+**Còn lại:** nút Ngắt và hộp hỏi ngoài phạm vi chưa bấm được trên dữ liệu thật (local không có phiên đang mở, webvpn local
+không từ chối ngoài phạm vi); gắn thiết bị NetBird cho máy chủ vẫn làm ở webvpn; commit phần webvpn.
+
+Mã nguồn: `backend/app/modules/vpn/command_client.py`, `admin_service.py`, `admin_controller.py`, `outbound_push.py`,
+`frontend-v2/src/modules/accounting/components/vpn-server-form-dialog.tsx`, `vpn-blocked-ip-dialog.tsx`,
+`vpn-kill-session-button.tsx`, `test/backend/test_vpn_thao_tac_quan_tri_cr805.py`
+
+## duoc-CR-805-tong-quan | Kế toán: làm lại trang Tổng quan phân hệ theo trang chủ webvpn
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** trang Tổng quan phân hệ Kế toán mới chỉ có bốn thẻ lối vào, chưa có số liệu. Được giao làm lại cho dùng được.
+
+**Đã làm**
+- Dải số liệu đầu trang: máy chủ đang chạy, nhân sự có quyền (kèm số quyền đang bật), đang kết nối (kèm số người đang mở
+  ứng dụng), lượt đăng nhập hôm nay, thiết bị; bấm thẻ mở màn tương ứng.
+- Khối **Đang kết nối**: ai đang nối máy chủ nào, IP, thiết bị, nối từ bao lâu; bấm tên mở chi tiết người đó.
+- Khối **Đồng bộ webvpn**: chế độ (tắt, một chiều, hai chiều), lần cuối nhận thay đổi từ webvpn, số ô quyền đã sửa trên
+  ERP mà chưa sang webvpn và số ô bị webvpn từ chối.
+- Khối **Hoạt động gần đây**: tám dòng mới nhất, cùng khuôn dòng thời gian của màn Phiên kết nối. Trang tự làm mới mỗi 30
+  giây.
+- Mỗi thẻ và khối chỉ hiện khi người xem có quyền đọc phần đó; số đếm theo phạm vi dữ liệu của người xem.
+
+**Kiểm:** 2 bài kiểm mới (thiếu quyền thì không có khối chứ không phải số 0; phạm vi công ty chỉ đếm người cùng công ty);
+kiểm kiểu, lint sạch; 17 bài kiểm giao diện phân hệ Kế toán xanh; mở trang trên máy local thấy đủ các khối.
+
+Mã nguồn: `backend/app/modules/vpn/overview_service.py`, `controller.py` (`GET /api/vpn/overview`),
+`frontend-v2/src/modules/accounting/pages/accounting-dashboard-page.tsx`, `test/backend/test_vpn_tong_quan_cr805.py`
+
+## duoc-CR-805-hai-chieu | Kế toán: đồng bộ hai chiều quyền kết nối giữa ERP và webvpn, chọn được một chiều hoặc hai chiều
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** công tắc quyền kết nối trên ERP đã gạt được nhưng quyền thật bên webvpn chưa đổi theo. Được giao làm đồng
+bộ hai chiều thật giữa ERP và webvpn, có chế độ chọn một chiều hoặc hai chiều.
+
+**Đã làm**
+- Bên ERP: gạt công tắc xong thì ERP gửi lệnh bật / tắt quyền sang webvpn ngay ở nền, mỗi phút có một vòng gửi lại các ô
+  còn treo khi webvpn sập hay mạng chập chờn. Mỗi lệnh mang mã cố định theo phiên bản của ô nên gửi lại không chạy hai lần;
+  người dùng gạt tiếp lúc lệnh đang bay thì ô vẫn chờ gửi bản mới chứ không bị đánh dấu khớp oan. Webvpn từ chối hẳn thì
+  thôi thử lại; lỗi mạng thì vòng sau thử lại. Mỗi lệnh ghi một dòng sổ đồng bộ.
+- Thêm ô **Đồng bộ hai chiều với webvpn** ở Cấu hình hệ thống: tắt là một chiều (chỉ nhận từ webvpn, công tắc trên ERP
+  khóa, gọi API ghi trả lỗi rõ lý do), bật là hai chiều.
+- Bên webvpn (repo dego-ketoan, chưa commit): mọi thay đổi máy chủ, quyền, thiết bị, phiên được ghi vào hàng đợi trong
+  cùng giao dịch rồi một luồng nền gửi sang cửa nhận của ERP; thêm cửa nhận lệnh từ ERP và cấu hình chế độ tắt / một
+  chiều / hai chiều.
+- Màn Phiên kết nối đổi thành dòng thời gian Hoạt động của mọi người như trang webvpn: tên người, kết nối hay ngắt máy chủ
+  nào kèm thời gian truy cập, đăng nhập / đăng xuất ứng dụng, giờ và IP; lọc theo nhân sự, máy chủ, từ ngày, đến ngày
+  (tính theo ngày Việt Nam). Ô lọc chỉ liệt kê người và máy chủ trong phạm vi được xem.
+
+**Kiểm:** 6 bài kiểm gửi lệnh (áp xong, bị từ chối, lỗi mạng rồi thử lại, gạt chen giữa, ô ERP tạo đang tắt, chế độ một
+chiều) và 6 bài kiểm màn Hoạt động (gộp đúng thứ tự, phạm vi công ty không lộ cả ở ô lọc, lọc máy chủ, ngày giờ Việt Nam,
+phân trang không lặp dòng, lọc theo người); ruff, kiểm kiểu, lint sạch; 17 bài kiểm giao diện phân hệ Kế toán xanh. Thử
+thật trên máy local với cả hai hệ chạy: gạt tắt trên ERP thì quyền bên webvpn tắt theo; bật, cấp mới và thu hồi quyền bằng
+API của webvpn thì ERP đổi theo sau vài giây và màn chi tiết nhân sự hiện đúng.
+
+**Còn lại:** đối chiếu trọn định kỳ giữa hai bên; commit phần webvpn; màn đang mở chưa tự làm mới khi webvpn đổi.
+
+Mã nguồn: `backend/app/modules/vpn/outbound_push.py`, `tasks.py`, `activity_service.py`, `controller.py`,
+`frontend-v2/src/modules/accounting/pages/vpn-activity-page.tsx`, `test/backend/test_vpn_gui_lenh_cr805.py`,
+`test/backend/test_vpn_hoat_dong_cr805.py`
+
+## duoc-CR-805-gat-cong-tac | Kế toán: gạt công tắc bật / tắt quyền kết nối máy chủ trên ERP
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** dữ liệu quyền kết nối đã nằm trong cơ sở dữ liệu ERP nhưng công tắc trên màn còn khóa. Được giao mở để bật /
+tắt quyền máy chủ của từng người ngay trên ERP.
+
+**Đã làm**
+- Thêm đường API ghi: gạt một ô là lưu ngay vào ERP, ghi nhật ký nghiệp vụ (bật / tắt quyền máy chủ nào cho ai) và đánh dấu
+  **chờ gửi sang webvpn**. Chỉ người có quyền sửa Quyền kết nối mới gạt được, và chỉ với nhân sự trong phạm vi của mình.
+- Công tắc ở ma trận Quyền kết nối và ở thẻ quyền của trang chi tiết nhân sự đều dùng chung một thành phần: gạt xong có
+  thông báo, ô vừa đổi có **chấm vàng** "đã đổi trên ERP, chờ gửi sang webvpn"; chặn bấm đúp liên tiếp.
+- Webvpn vẫn là bên chính: ứng dụng VPN của nhân viên đọc quyền bên webvpn nên gạt trên ERP chưa đổi quyền thật cho tới khi
+  có chiều ERP gửi sang. Webvpn gửi lại bản không đổi thì ERP giữ ô vừa gạt; webvpn cũng đổi thì bản webvpn thắng.
+
+**Kiểm:** 5 bài kiểm mới (bật tạo dòng chờ gửi và ghi nhật ký, gạt trùng không ghi thêm, ngoài phạm vi hay chỉ có quyền xem
+thì không gạt được, webvpn gửi bản không đổi thì giữ ô vừa gạt) cùng các bài canh mã hành động, độ dài chữ, phạm vi: 206 bài
+xanh. Gạt thử trên máy local: bật rồi tắt MISA 1444 cho một người, có thông báo, chấm vàng, hai dòng nhật ký; đã dọn dòng thử.
+
+**Còn lại:** chiều ERP gửi sang webvpn để quyền thật đổi theo.
+
+Mã nguồn: `backend/app/modules/vpn/write_service.py`, `backend/app/modules/vpn/controller.py` (`PUT /api/vpn/access`),
+`core/action_catalog.py`, `frontend-v2/src/modules/accounting/components/vpn-access-switch.tsx`,
+`test/backend/test_vpn_ghi_quyen_cr805.py`
+
+## duoc-CR-805-chi-tiet-nhan-su | Kế toán: trang chi tiết một nhân sự VPN (đăng nhập, máy chủ đang kết nối, thiết bị, IP)
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** được giao thêm: bấm vào một nhân sự trên màn Quyền kết nối thì xem được người đó đăng nhập trên thiết bị nào,
+đang kết nối máy chủ nào, danh sách thiết bị và các IP đã dùng.
+
+**Đã làm**
+- Bấm một dòng trên ma trận Quyền kết nối thì mở trang chi tiết của người đó (bấm Ctrl hoặc chuột giữa để mở thẻ mới).
+- Đầu trang: tên, mã nhân viên, email, công ty, phòng ban, vai trò bên webvpn, trạng thái tài khoản; bốn thẻ số (máy chủ có
+  quyền, đang kết nối, thiết bị, số IP đã dùng).
+- Năm thẻ tab: **Máy chủ** (quyền từng máy chủ và đang kết nối từ IP nào), **Lịch sử đăng nhập** app (giờ vào / ra, lý do
+  thoát, thiết bị, IP), **Lịch sử kết nối** máy chủ (bắt đầu, kết thúc, thời lượng, IP, thiết bị), **Thiết bị**, **Địa chỉ
+  IP** (mỗi IP một dòng: lần cuối thấy, số lần, các thiết bị đã dùng IP đó). Mỗi danh sách lấy tối đa 200 lần gần nhất.
+- Người xem ngoài phạm vi thì không mở được trang (kể cả gõ thẳng đường dẫn); người không có quyền xem phiên / thiết bị thì
+  các tab đó báo chưa được cấp quyền.
+
+**Kiểm:** 3 bài kiểm backend mới (đủ các phần và gom IP đúng, thiếu quyền thì phần đó trống, ngoài phạm vi không lấy được
+qua id) cùng các bài canh phạm vi xanh; giao diện kiểm kiểu, lint, 122 bài kiểm xanh. Mở thử trên máy local với dữ liệu
+webvpn đã nạp: một người có 3 máy chủ, 1 thiết bị, 2 IP, lịch sử đăng nhập hiện đúng giờ Việt Nam.
+
+**Lượt bố trí lại (cùng ngày, theo góp ý *"bố trí layout lại"*, *"lịch sử kết nối tham khảo UI bên webvpn"*):** bỏ năm
+tab và các bảng to, dựng theo trang nhân sự của webvpn — hàng trên là thẻ hồ sơ (vòng tên lớn, ba số tóm tắt, email, công
+ty, phòng ban) cạnh thẻ **Quyền truy cập máy chủ** (công tắc từng máy chủ, chấm xanh và IP khi đang kết nối); hàng dưới là
+thẻ **Hoạt động** dạng dòng thời gian gộp kết nối máy chủ với đăng nhập / đăng xuất app y như webvpn (chấm màu theo trạng
+thái, động từ đứng đầu dòng như *Đang kết nối*, *Bị buộc ngắt*, *Đăng xuất do mất kết nối*, dòng dưới là giờ, IP, thiết
+bị, nút *Xem thêm*), cột phải là thẻ Thiết bị và thẻ Địa chỉ IP. Bỏ dòng "ghi danh lúc" của thiết bị vì đó là giờ ERP nạp
+dữ liệu, không phải giờ ghi danh thật bên webvpn. Thêm 5 bài kiểm cho phần dựng dòng thời gian. Ba ô lọc Công ty / Phòng ban / Quyền VPN của
+màn Quyền kết nối đổi sang ô chọn có ô tìm bên trong (dùng lại ô chọn có tìm dùng chung).
+
+**Kết quả:** đã đẩy lên nhánh erp-v2, chạy trên máy local.
+
+Mã nguồn: `backend/app/modules/vpn/read_service.py` (`person_detail`), `backend/app/modules/vpn/controller.py`,
+`frontend-v2/src/modules/accounting/pages/vpn-person-detail-page.tsx`, `components/vpn-activity-card.tsx`,
+`components/vpn-person-*-card.tsx`, `utils/vpn-activity.ts`, `utils/vpn-format.ts`
+
+## duoc-CR-805-man-chi-xem | Kế toán: bốn màn xem dữ liệu quyền kết nối, máy chủ, thiết bị, phiên
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** dữ liệu webvpn đã nạp vào ERP nhưng bốn màn Kế toán còn là trang đang dựng nên chưa xem được. Được giao
+làm màn xem, giao diện làm lại theo đúng trang quản trị VPN cũ cho người dùng quen tay, bỏ băng thông báo trên đầu màn.
+
+**Đã làm**
+- Thêm bốn đường API chỉ đọc cho máy chủ, ma trận quyền kết nối, thiết bị và phiên kết nối. Quyền, thiết bị, phiên lọc theo
+  pháp nhân và phòng ban của nhân sự ERP, nên trưởng phòng chỉ thấy người phòng mình.
+- Màn **Quyền kết nối** dựng theo bố cục webvpn: cột mã nhân viên, họ tên kèm vòng chữ cái đầu, công ty, phòng ban, mỗi
+  máy chủ một công tắc; lọc theo tên, công ty, phòng ban và "có quyền máy chủ nào". Công tắc đang khóa, chỉ thể hiện trạng
+  thái, vì ERP chưa có chiều gửi thay đổi sang webvpn. Người webvpn chưa khớp nhân sự ERP được ghi rõ.
+- Màn **Máy chủ kế toán** theo bố cục webvpn (tên, địa chỉ tên miền, trạng thái, thiết bị), thêm phạm vi truy cập và số
+  người có quyền. Thêm màn **Thiết bị** và **Phiên kết nối** (lọc theo trạng thái phiên).
+
+**Kiểm:** 3 bài kiểm mới cho đường đọc (trưởng phòng chỉ thấy phòng mình, người chưa khớp chỉ người xem toàn hệ thấy, số
+đếm máy chủ đúng); kiểm kiểu, lint, bài kiểm phân hệ sạch. Mở thử trên máy local (`npm run dev`, cổng 5174) bằng tài khoản
+quản trị: 46 nhân sự × 3 máy chủ MISA, 32 / 2 / 33 người có quyền, khớp dữ liệu webvpn.
+
+**Kết quả:** đã đẩy lên nhánh erp-v2, chạy trên máy local.
+
+**Còn lại:** bật công tắc cấp / thu hồi khi làm chiều ERP gửi sang webvpn.
+
+Mã nguồn: `backend/app/modules/vpn/read_service.py`, `backend/app/modules/vpn/controller.py`,
+`frontend-v2/src/modules/accounting/pages/`, `test/backend/test_vpn_doc_ban_guong_cr805.py`
+
+## duoc-CR-805-nap-du-lieu | Kế toán: kéo dữ liệu quản lý máy chủ đang có của webvpn về ERP
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** sau khi có cửa nhận webhook, được giao lên VPS kéo dữ liệu đang có của hệ quản trị VPN cũ (webvpn) về ERP,
+chỉ phần quản lý máy chủ, không đồng bộ người dùng. Đã chốt: đọc webvpn trên VPS prod ở chế độ **chỉ đọc**, nạp vào **ERP
+máy local** (dev và prod chưa có bảng VPN).
+
+**Đã làm**
+- Viết script xuất chỉ đọc chạy bên webvpn: dùng chính cấu hình kết nối của webvpn nên không phải in mật khẩu cơ sở dữ liệu
+  ra đâu, phiên đặt chế độ chỉ đọc, không lấy mật khẩu hay token.
+- Viết script nạp vào ERP dùng **đúng lõi áp sự kiện của webhook**, có chế độ chạy thử; mọi dòng mang mốc giờ xuất nên
+  webhook thật tới sau luôn thắng, nạp lại nhiều lần cũng vô hại.
+- Đã nạp vào ERP local: 3 máy chủ, 4 tên miền, 3 liên kết phạm vi, 68 quyền kết nối, 6 thiết bị, 43 phiên kết nối, 39 phiên
+  mở app; cùng 46 người dùng và 30 công ty / phòng ban của webvpn để ánh xạ sang nhân sự ERP (30/30 tổ chức khớp).
+
+**Kiểm:** số dòng từng bảng khớp nguồn; 0 lỗi, không phải dựng dòng tạm; chạy lại lần hai thì mọi dòng đều bỏ qua. 6 bài
+kiểm mới cho bộ nạp (chạy thử lùi sạch, nạp lại vô hại, ảnh chụp cũ không đè webhook mới, dòng lỗi không kéo hỏng lượt).
+Tệp ảnh chụp (có email, số điện thoại) đã xóa ở cả máy và container.
+
+**Còn lại:** deploy bảng VPN lên dev rồi nạp tương tự nếu cần; lượt đối chiếu định kỳ và chiều ERP đẩy sang webvpn.
+
+Mã nguồn: `backend/scripts/xuat_anh_chup_webvpn.py`, `backend/scripts/nap_vpn_tu_webvpn.py`,
+`backend/app/modules/vpn/snapshot_loader.py`, `test/backend/test_vpn_nap_anh_chup_cr805.py`
+
+## duoc-CR-805-webhook | Kế toán: cửa nhận webhook để webvpn đẩy thay đổi sang ERP
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** sau khi có bảng bản gương VPN, đã chốt ERP phải có một **webhook** để nhận đồng bộ: hệ quản trị VPN cũ
+(webvpn, bên chính) có thay đổi gì thì tự bắn sang ERP, thay vì ERP định kỳ đi hỏi.
+
+**Đã làm**
+- Mở cửa nhận `POST /api/sync/webvpn/events`. Cửa này là **máy gọi máy**, không có người đăng nhập, nên gác bằng **chữ ký
+  HMAC** dùng chung khóa với webvpn, cùng khuôn cửa nhận của app đặt xe cũ: chữ ký sai, lệch giờ quá 5 phút, sai nguồn
+  hoặc cầu dao đang tắt thì trả 401 và **không ghi gì** vào cơ sở dữ liệu.
+- Thêm ba ô ở màn **Cấu hình hệ thống**: công tắc bật đồng bộ webvpn (mặc định tắt), mã ký chung, địa chỉ API webvpn.
+- Một lần gọi nhận tối đa **200 sự kiện**. Mỗi sự kiện được ghi vào sổ đồng bộ **trước** khi áp; gửi trùng mã sự kiện thì bỏ
+  qua; một sự kiện hỏng không làm hỏng cả lô, câu trả lời báo kết quả từng sự kiện để webvpn gửi lại đúng cái lỗi.
+- Áp sự kiện theo đúng bảng luật đã chốt: sự kiện tới **sai thứ tự** (quyền tới trước người dùng) thì dựng dòng tạm rồi
+  điền sau; webvpn hoàn tác xóa thì **hồi sinh** đúng dòng cũ; dòng ERP vừa tạo chưa sang thì **gộp** chứ không đẻ dòng
+  thứ hai; hai bên cùng sửa thì **giữ bản webvpn** và gắn cờ xung đột kèm danh sách ô bị đè; webvpn xóa người dùng / máy chủ
+  thì ERP **tự xóa dây chuyền** quyền, thiết bị, phiên theo; người dùng webvpn được **khớp sang nhân sự ERP** theo mã nhân
+  viên rồi tới email.
+- Chữ trạng thái lạ hay chuỗi dài quá cột thì sự kiện báo lỗi chứ không âm thầm rơi về mặc định hay bị cắt.
+- Agent rà mã độc lập tìm ra hai lỗi chặn và đã sửa: gửi lại cùng mã sự kiện sau khi lần trước lỗi thì từng bị bỏ qua mất
+  (nay chạy lại bằng dòng sổ mới), và sự kiện cũ tới muộn từng đè được dữ liệu mới hơn (nay mỗi dòng nhớ **mốc giờ sự
+  kiện** tới micro giây, cũ hơn thì bỏ qua; migration `vpnorder805`). Sửa thêm: chặn thân yêu cầu quá 2MB trước khi đọc,
+  lọc ô bí mật khỏi sổ đồng bộ, bắt buộc có id người / máy chủ, gỡ liên kết lạ không dựng dòng tạm, trùng mã trả đúng id.
+- Theo yêu cầu mới: **không đồng bộ người dùng** — ERP dùng nhân sự của mình; dữ liệu người dùng / công ty / phòng ban của
+  webvpn chỉ dùng để biết id bên đó ứng với ai bên ERP, thành viên tổ chức của người dùng bị bỏ qua.
+- Viết **hợp đồng cho bên làm webvpn**: cách ký, khuôn thân yêu cầu, 16 loại sự kiện và các ô cần gửi, ý nghĩa câu trả
+  lời, cách gửi lại.
+
+**Kiểm:** 35 bài kiểm mới cho cửa nhận; thử phá cố ý ba luật (giữ bản ERP đang chờ đẩy, xóa dây chuyền, chốt thứ tự) thì
+bài kiểm đỏ đúng chỗ. 2370 bài kiểm backend liên quan xanh. Bắn thử một lô có chữ ký vào MySQL máy local: tạo, cập nhật dòng tạm, gắn liên kết, xóa dây chuyền đều đúng, chữ
+tiếng Việt có dấu giữ nguyên, đã dọn sạch dữ liệu thử. Các bộ bài kiểm canh phạm vi, trần lượt gọi, cấu hình, sổ đồng bộ,
+cửa nhận đặt xe xanh; ruff sạch. Bài kiểm email và biên bản họp đỏ sẵn từ trước, không liên quan.
+
+**Kết quả:** đã đẩy lên nhánh erp-v2; cầu dao mặc định tắt nên chưa nhận gì. Webvpn chưa có phần bắn sự kiện.
+
+**Còn lại:** phía webvpn viết phần bắn webhook theo hợp đồng (chưa chốt ai làm); ERP còn lượt đối chiếu trọn định kỳ làm
+lưới an toàn và chiều đẩy từ ERP sang webvpn.
+
+Mã nguồn: `backend/app/modules/vpn/webhook_controller.py`, `inbound_service.py`, `inbound_mappers.py`, `inbound_refs.py`,
+`matching.py`, `sync_source.py`; `core/config.py`, `core/app_settings.py`, `core/rate_limit.py`, `setting/service.py`, `main.py`
+Tham chiếu: `doc/erp/ke-toan/tai-lieu-ky-thuat/api.md` §6
+
+## duoc-CR-805-p2 | Kế toán: bảng dữ liệu bản gương VPN để đồng bộ hai chiều với webvpn
+- status: xong
+- date: 2026-12-07
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** sau khi dựng vỏ phân hệ Kế toán, đã chốt đồng bộ **hai chiều** giữa ERP và hệ quản trị VPN cũ (webvpn),
+trong đó **webvpn là bên chính, ERP là bên phụ**: hai bên cùng sửa một dòng thì giữ bản webvpn. Lượt này dựng phần cơ sở
+dữ liệu cho việc đó, chưa có đường API và chưa chạy đồng bộ.
+
+**Đã làm**
+- Đọc lại từng bảng của webvpn và dựng **11 bảng bản gương** trong ERP: máy chủ, tên miền, quyền kết nối, thiết bị, phiên
+  kết nối, phiên mở app, IP bị chặn, nhãn peer, người dùng webvpn, công ty / phòng ban webvpn, và một bảng gộp mọi liên kết
+  nhiều-nhiều (thay năm bảng nối bên kia).
+- Mỗi dòng mang đủ **dấu vết đồng bộ**: id bên webvpn, mã băm dữ liệu bên kia lần kéo cuối (để biết bên kia có đổi, kể cả
+  bảng không có cột giờ sửa), giờ sửa bên kia, lần khớp cuối, trạng thái *đã khớp / chờ đẩy / đẩy lỗi / webvpn từ chối hẳn*,
+  lúc người dùng ERP sửa, **số phiên bản** (để lượt đồng bộ không nuốt mất lần sửa chen giữa lúc lệnh đang bay), và dòng sổ
+  đồng bộ gần nhất. Xóa là **xóa mềm** ở cả hai chiều.
+- Người dùng, công ty, phòng ban bên webvpn có bảng gương riêng kèm cột **ánh xạ** sang nhân sự ERP, nên người bên webvpn
+  chưa có trong ERP vẫn đồng bộ được quyền của họ. Không chép mật khẩu, token hay khóa NetBird.
+- Mười bộ mã trạng thái dạng số kèm bảng dịch chữ của webvpn (vd *active*, *ended*, *suspended*), đã sinh sang giao diện.
+- Bộ lọc phạm vi: quyền, thiết bị, phiên lọc theo pháp nhân và phòng ban **hiện tại** của nhân sự ERP; người chưa khớp nhân
+  sự chỉ người xem toàn hệ thấy; danh mục máy chủ không lọc theo pháp nhân (một máy chủ dùng chung nhiều công ty), khóa này
+  chỉ cấp cho kế toán trưởng / quản trị.
+- Hàng đợi đẩy sang webvpn dùng lại sổ đồng bộ sẵn có, không dựng bảng mới. Viết bảng luật xử lý từng trường hợp khi kéo
+  một dòng về (có xung đột thì webvpn thắng và ghi sổ) để phase đồng bộ làm theo.
+- Agent rà mã độc lập tìm ra hai lỗi chặn và đã sửa: thiếu trạng thái **tạm khóa** của người dùng webvpn (kéo về sẽ hiện
+  là đang dùng, đẩy ngược là mở khóa tài khoản) và thiếu số phiên bản để chốt khớp an toàn. Các điểm còn lại ghi thành
+  mười luật đồng bộ trong thiết kế cho phase 05 làm theo.
+- Viết lại kế hoạch phase 02, 03, 05 cho khớp quyết định mới.
+
+**Kiểm:** migration chạy lên, lùi, lên lại sạch trên MySQL máy local, một đầu migration, so model với cơ sở dữ liệu không lệch
+dòng nào; 42 bài kiểm mới (bảng dịch phủ đủ chữ webvpn kể cả tạm khóa, khóa khớp cho nhiều dòng chưa đẩy nhưng cấm trùng id, phạm vi bốn
+bậc trên ba bảng, đổi phòng thì phạm vi theo phòng mới, dòng xóa mềm không hiện) cùng 952 bài kiểm canh phạm vi / bộ mã xanh;
+ruff sạch; giao diện kiểm kiểu sạch.
+
+**Kết quả:** đã đẩy lên nhánh erp-v2; bảng chưa có dữ liệu.
+
+**Còn lại:** phase 03 (API đọc bản gương, ghi ý muốn sửa) và phase 05 (chạy đồng bộ) — phase 05 cần phía webvpn thêm đường
+API cho ERP đọc / ghi, chưa chốt ai làm.
+
+Mã nguồn: `backend/app/modules/vpn/model.py`, `backend/app/modules/vpn/sync_mixin.py`, `backend/app/core/vpn_codes.py`,
+migration `vpnmirror805`, `core/scoping.py`, `core/entity_models.py`, `frontend-v2/src/shared/constants/statuses.ts`,
+`test/backend/test_vpn_bang_guong_cr805.py`
+Tham chiếu: `doc/erp/ke-toan/plans/261205-vo-phan-he-ke-toan-duoc-cr-805/phase-02-csdl-vpn.md`
+
+## duoc-CR-805 | Kế toán: dựng vỏ phân hệ và cụm menu Phân quyền kết nối, bước đầu dời dego-ketoan vào ERP
+- status: xong
+- date: 2026-12-05
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** hệ dego-ketoan đang chạy riêng để cấp quyền VPN cho nhân viên nối vào máy chủ phần mềm kế toán, và tự giữ
+một bản nhân sự, công ty, phòng ban, vai trò trùng với ERP. Đã chốt dời hệ này vào ERP thành phân hệ **Kế toán**, dùng
+lại nhân sự của ERP, giữ nguyên app máy bàn của nhân viên, phần đồng bộ dữ liệu làm sau. Đợt này chỉ dựng vỏ.
+
+**Đã làm**
+- Đọc hệ dego-ketoan (bảng dữ liệu, luật cấp quyền, cách gọi NetBird, giao kèo của app máy bàn) và viết kế hoạch năm
+  phase: vỏ phân hệ, bảng dữ liệu VPN, API và luật cấp quyền, màn hình, đồng bộ với dego-ketoan.
+- Thêm thẻ **Kế toán** trên màn chọn phân hệ, đứng ngay sau Tài chính. Thanh bên có *Tổng quan* và cụm **Phân quyền kết
+  nối** gồm *Quyền kết nối*, *Máy chủ kế toán*, *Thiết bị*, *Phiên kết nối*; bốn mục đang mở ra trang báo màn đang dựng và
+  chỉ đường sang trang quản trị VPN cũ.
+- Thêm bốn khóa quyền mới cho bốn mục trên, có nhóm **Kế toán** riêng ở màn Phân quyền tài khoản. Bốn khóa được loại khỏi
+  danh sách Quản lý thu mua tự nhận, nên phải tick tay cho người cần.
+- Tạo đủ bốn tài liệu bắt buộc của phân hệ ở trạng thái nháp.
+
+**Kiểm:** 745 bài kiểm phân quyền backend xanh (bộ khai đủ phạm vi, luật bất biến, đồng bộ khóa giữa hai đầu, ma trận cấp
+bậc); 4 bài đỏ có sẵn ở bài kiểm bot (biên bản họp) đã thử lại trên mã trước khi sửa, vẫn đỏ, không liên quan. Giao diện mới
+kiểm kiểu sạch (chỉ còn một lỗi ở tệp chưa đưa vào git của người khác), lint 0 lỗi, 541 bài kiểm giao diện của các thư mục
+liên quan xanh. Đã mở thử trên máy local bằng tài khoản quản trị: thẻ, menu và năm trang hiện đúng.
+
+**Kết quả:** đã đẩy lên nhánh erp-v2, chưa lên prod.
+
+**Còn lại:** P2 đến P4 (bảng dữ liệu, API, màn thật); P5 đồng bộ chờ chốt chiều đồng bộ và bên nào gọi NetBird. Khi lên
+prod phải tick tay bốn khóa mới cho quản trị và kế toán trưởng.
+
+Mã nguồn: `backend/app/core/permissions.py`, `backend/app/core/scoping.py`, `backend/app/seed.py`,
+`frontend-v2/src/modules/accounting/`, `module-registry.ts`, `app-routes.ts`, `permission-types.ts`, `permission-groups.ts`,
+`notification-link.ts`
+Tham chiếu: `doc/erp/ke-toan/plans/261205-vo-phan-he-ke-toan-duoc-cr-805/plan.md`
+
 ## bao-CR-804 | Nhân viên thu mua được hủy đơn mua hàng chưa đặt hàng
-- status: dang-lam
+- status: xong
 - date: 2026-12-01
 - list: Thu mua
 **Bối cảnh:** trên prod chỉ quản trị hệ thống, quản lý thu mua, admin thu mua, quản lý thu mua phòng có quyền Hủy đơn mua
@@ -135,6 +640,8 @@ hại và lùi được) cùng 1705 bài kiểm backend liên quan xanh; giao di
 đúng 4 lỗi nền.
 
 **Kết quả:** đã lên dev ngày 01/12/2026: migration `stfcancel804` bật quyền Hủy cho `pur_staff`, `pur_dept_staff` (vai trò nhà máy chỉ có trên prod); bài hướng dẫn Đơn mua hàng đã đổi câu; deverp, devthumua trả 200.
+Thử trên dev bằng tài khoản nhân viên thu mua thật (giao dịch lùi lại): đơn có dòng Đã đặt hàng bị chặn đúng câu báo, đơn chưa đặt hủy được, thiếu lý do bị chặn, quản lý vẫn hủy được đơn đã đặt.
+Đã lên prod 2.30.0 ngày 01/12/2026 (main df9e25b1): migration `stfcancel804` bật quyền Hủy cho cả ba vai trò; bài hướng dẫn #10 đã đổi câu; health 200, không lỗi trong log.
 
 **Còn lại:** lên prod (cần duyệt); bấm thử bằng tài khoản nhân viên thu mua trên dev.
 
@@ -21992,3 +22499,101 @@ Mã nguồn: `frontend-v2/src/shared/conditional-filter/ui/value-input.tsx`, `fr
 Kiểm: `frontend-v2/src/shared/conditional-filter/ui/value-input.test.tsx`, `frontend-v2/src/modules/procurement/pages/purchase-request-list-page.test.tsx`.
 Deploy: dev 17/11/2026 (erp-v2 e9216729: dựng api + giao diện ERP, seed bài HDSD #741, nạp lại chỉ mục trợ lý).
 Deploy: prod 17/11/2026 bản 2.24.0 (main a4f25399, dump prod_truoc_release_20261117_1707.sql.gz).
+
+## nc-22-ket-qua-phong-van-vong-1-sx | Tổng hợp kết quả phỏng vấn vòng 1 phòng Sản xuất phần Sản phẩm và Kho, soạn câu hỏi vòng 2
+- status: xong
+- date: 2026-12-05
+- tag: Nghiên cứu, Sản xuất
+
+**Bối cảnh:** phòng Sản xuất trả lời bộ câu hỏi bản 2.0 trên trang hỏi đáp (200/201 câu có trả lời, 158 câu xác nhận hoàn tất). Được giao tổng hợp phần Sản phẩm và Kho sau vòng 1, bổ sung tài liệu và xem còn cần hỏi thêm gì.
+
+**Đã làm**
+- Đọc đủ 201 câu trả lời từ bảng xuất ngày 05/12/2026, gom thành văn bản số 22: nguyên tắc làm việc phòng đã chốt, quy mô thật (47 đến 100 đơn mỗi tháng, khoảng 1.400 mã hàng hóa và 3.000 mã vật tư bao bì đang dùng, khoảng 15 nơi gia công, 13 người dùng), điều đã chốt của Sản phẩm và của Kho, 12 chỗ mâu thuẫn kèm hướng đề xuất, việc team DX tự đọc trên Drive, nhận xét về cách hỏi và bảng ảnh hưởng tới thiết kế.
+- Soạn 19 câu hỏi vòng 2, mỗi câu một ý, có phương án để chọn: mã tạo ở phần mềm hay Misa trước, ai duyệt mã mới, mã hậu tố, quy đổi đơn vị tính, giá vốn một mức, phí vận chuyển, hàng lỗi, trạng thái xuất theo đơn, nhập tạm chưa có hóa đơn, cách tính giá trị tồn, tồn có thể sản xuất, giá hóa đơn nội bộ, giá trị tồn thành phẩm, nhịp khóa sổ, cột bắt buộc khi nhập vật tư, mốc lấy số tồn đầu kỳ, chọn 3 báo cáo làm trước.
+- Dựng bản đồ gọn của sản phẩm (văn bản số 23): tám khối dữ liệu (danh mục mã, công thức, định mức, nơi gia công, giá, tồn kho, chất lượng, nhãn mác), 15 quy trình tạo hoặc dùng các khối đó, và đối chiếu ERP hiện đã có tới đâu ở từng khối.
+- Tài liệu Sản phẩm và Kho lên bản 0.3, thêm mục kết quả vòng 1 ghi rõ những điểm đè lên thân tài liệu; mục lục phân hệ và mục lục thư mục câu hỏi thêm hai tệp mới.
+
+**Còn lại:** chủ dự án đọc và xác nhận câu hỏi vòng 2 trước khi gửi; tài liệu phòng gửi ngày 04/12 (dòng ví dụ, mẫu in, biên bản, danh sách kho, quy trình mới nhất) chưa đọc.
+
+Tham chiếu: doc/erp/san-xuat/nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md, doc/erp/san-xuat/nghien-cuu/23-ban-do-san-pham-du-lieu-va-quy-trinh.md, doc/erp/san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md
+
+## nc-23-thiet-ke-luu-san-pham-bien-the | Phác thảo cấu trúc bảng lưu sản phẩm có biến thể, thuộc tính, nhóm thuộc tính và mẫu
+- status: đang làm
+- date: 2026-12-05
+- tag: Nghiên cứu, Mặt hàng
+
+**Bối cảnh:** chủ dự án cần bản phác thảo cơ sở dữ liệu lưu sản phẩm có biến thể để sau này bán hàng, gồm thuộc tính, nhóm thuộc tính, mẫu thuộc tính và giá trị gắn theo loại đối tượng; tham khảo các hệ mã nguồn mở lớn.
+
+**Đã làm**
+- So cách Saleor, ERPNext, Akeneo PIM tổ chức sản phẩm cha, biến thể, mẫu bộ thuộc tính, trục biến thể, nhóm thuộc tính và cách lưu giá trị.
+- Soạn bản phác thảo (bản 0.2 theo góp ý của chủ dự án): sản phẩm và biến thể chung một bảng sản phẩm hiện có, phân biệt bằng cột loại (sản phẩm đơn bán và giữ tồn thẳng, sản phẩm có biến thể chỉ để gom, biến thể trỏ lên cha), danh mục dùng phân loại sẵn có; thêm nhóm thuộc tính, phạm vi dùng của thuộc tính theo loại đối tượng, mẫu thuộc tính chép vào sản phẩm khi tạo, bộ thuộc tính riêng của từng sản phẩm cha làm ràng buộc cho biến thể, và một bảng giá trị chung theo loại đối tượng cùng mã dòng; kèm tám luật kiểm khi ghi, ví dụ chạy, danh sách thứ không được làm thuộc tính và bảng so với thiết kế đã duyệt.
+
+**Còn lại:** chủ dự án chốt bốn điểm ở mục 9 của tài liệu.
+
+Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/02-thiet-ke-luu-san-pham-thuoc-tinh-bien-the.md
+
+## nc-24-quy-doi-don-vi-thuc-te-nganh-bien-the | Thiết kế hệ số quy đổi đơn vị và nghiên cứu thực tế ngành về mã vật tư bao bì, thành phẩm, biến thể
+- status: xong
+- date: 2026-12-07
+- tag: Nghiên cứu, Mặt hàng
+
+**Bối cảnh:** chủ dự án chốt thuộc tính đo lường nhập số và chọn đơn vị, cần bản thiết kế hệ số quy đổi; hỏi thêm chỗ quản lý số lô và thực tế ngành quản mã vật tư bao bì, mã hàng hóa, khi nào cần biến thể.
+
+**Đã làm**
+- Thiết kế quy đổi ba tầng: đơn vị vật lý chung toàn hệ (nhóm đơn vị và tỷ lệ so với đơn vị gốc), quy đổi theo từng mã hàng (thùng, can, bao, kèm mã vạch tầng đóng gói), quy đổi theo nhà cung cấp; thuộc tính đo lường lưu theo đơn vị gốc và nhớ đơn vị người nhập; luật bốn số trên dòng chứng từ mới.
+- Nghiên cứu thực tế ngành: loại vật tư kiểu SAP, vật tư bao bì mỗi quy cách một mã mô tả bằng đặc tính, luật đổi mã khi không còn dùng thay được, mã GTIN theo chuẩn GS1, biến thể chỉ cần ở phía bán hàng; áp cho từng nhóm mã của DEGO.
+- Bản thiết kế lưu sản phẩm cập nhật đơn vị gốc của thuộc tính, đơn vị người nhập và đơn vị bên nhà cung cấp trỏ về bảng đơn vị.
+
+**Còn lại:** chủ dự án chốt đơn vị gốc mỗi nhóm, người khai quy đổi theo mã, thứ tự dọn đơn vị tính đang trống.
+
+Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md, doc/erp/mat-hang/nghien-cuu/01-thuc-te-nganh-ma-vtbb-thanh-pham-bien-the.md
+
+## nc-25-quy-mo-chi-muc-api-san-pham | Ước tính quy mô 100 nghìn mã, thiết kế chỉ mục và API sản phẩm gọi theo tầng
+- status: xong
+- date: 2026-12-07
+- tag: Nghiên cứu, Mặt hàng
+
+**Bối cảnh:** chủ dự án đặt giả định 100 nghìn mã vật tư và hàng hóa có lẫn dữ liệu rác, cần biết các bảng liên quan lớn cỡ nào, đánh chỉ mục ra sao cho đúng, và API sản phẩm chỉ trả thông tin cơ bản, cần thêm mới gọi thêm.
+
+**Đã làm**
+- Ước tính số dòng và dung lượng từng bảng (sản phẩm, giá trị thuộc tính, lịch sử, mã theo nhà cung cấp, quy đổi, tồn, tồn theo lô, biến động kho), kết luận quy mô vẫn nhỏ và tốc độ phụ thuộc hình dạng câu truy vấn.
+- Cách xử lý bốn loại dữ liệu rác, gồm mã trùng đã có chứng từ thì ngưng dùng và trỏ mã thay thế, thêm cột chữ tìm kiếm bỏ dấu.
+- Mười hai câu truy vấn hay chạy kèm chỉ mục và kết quả kiểm tra kế hoạch truy vấn phải đạt; soát mã hiện tại thấy ô tìm mã quét cả bảng hai lần mỗi phím gõ và ô chọn mã kéo theo câu đếm tổng, câu lấy ảnh không cần.
+- Thiết kế API năm tầng: lựa chọn, tra theo lô mã, danh sách, chi tiết, phần kèm gọi khi mở tab, gộp có chủ ý bằng tham số include; kèm cách đo thật trên dữ liệu thử trước khi viết migration.
+
+**Còn lại:** chạy bộ đo trên máy local khi chủ dự án đồng ý.
+
+Tham chiếu: doc/erp/mat-hang/tai-lieu-ky-thuat/04-quy-mo-chi-muc-va-api-theo-tang.md
+
+## nc-26-ke-hoach-dot-1-va-cau-hoi-vong-2-mo | Kế hoạch đợt 1 nền sản phẩm và soạn lại câu hỏi vòng 2 phòng Sản xuất thành câu mở
+- status: xong
+- date: 2026-12-07
+- tag: Kế hoạch, Mặt hàng, Sản xuất
+
+**Bối cảnh:** chủ dự án duyệt hướng thiết kế sản phẩm mới, cần kế hoạch đợt 1; đồng thời muốn vòng 2 hỏi sâu vào việc dữ liệu một sản phẩm gồm những tệp, sheet nào và tồn kho ghi thế nào, bằng câu mở thay cho câu đúng hoặc sai.
+
+**Đã làm**
+- Kế hoạch đợt 1 sáu bước: thêm cột loại mã, danh mục theo id, đơn vị tồn, chữ tìm kiếm và hai bảng mới quy đổi theo mã, mã theo nhà cung cấp; luật ghi song song cột chữ cũ và bốn chỗ sửa kèm ở Thu mua; đường API lựa chọn, tra theo lô mã, quy đổi, mã nhà cung cấp; hai tab mới trên màn sản phẩm; dọn đơn vị tồn cho mã đang trống qua đề xuất và duyệt; bài kiểm, tài liệu, lên dev; kèm rủi ro và ước lượng.
+- Soạn lại câu hỏi vòng 2 bản 2.0: 27 câu mở chia hai phần, dữ liệu sản phẩm (tệp và sheet đang dùng, cột khai cho từng loại mã, điểm phân biệt hai mã, thông tin chung của dòng sản phẩm, liên kết mã, mã nơi gia công, đơn vị, tạo và đổi mã, mã hậu tố) và tồn kho (tệp theo dõi, cột của một dòng tồn, danh sách kho, nhập, xuất, hàng lỗi, lô, đối chiếu, tồn có thể sản xuất, tồn đầu kỳ, báo cáo cần nhất).
+
+**Còn lại:** chủ dự án duyệt kế hoạch và đọc câu hỏi trước khi gửi phòng.
+
+Tham chiếu: doc/erp/mat-hang/plans/261207-dot-1-nen-san-pham/plan.md, doc/erp/san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md
+
+## nc-27-ban-do-tep-va-ra-soat-gia-san-pham-kho | Dựng bản đồ tệp Sheets phòng Sản xuất, rà soát lại Giá, Sản phẩm, Kho và dọn thư mục nghiên cứu
+- status: xong
+- date: 2026-12-07
+- tag: Sản xuất, Tài liệu
+
+**Bối cảnh:** tài liệu Giá vốn bỏ sót chi phí nhập khẩu nên chủ dự án yêu cầu rà soát lại Sản phẩm, Kho và Giá dựa trên công thức thật của các tệp Sheets, đồng thời gỡ bớt tài liệu nghiên cứu cũ cho dễ tìm.
+
+**Đã làm**
+- Viết script dựng bản đồ tệp: từ bản xuất của 30 tệp Sheets, ghi mỗi sheet nhận dữ liệu từ đâu và cấp cho đâu, kèm căn cứ (công thức, tệp hướng dẫn, chữ chú, đoán theo cột khóa chung), cột nào nhập tay hay tính; tên người được che, không ghi số liệu. Chữ chú trỏ tới sheet 1.x được xếp vào mục nguồn đã bỏ theo chủ dự án.
+- Đọc thêm tệp xuất nhập tồn vật tư bao bì và đưa vào bản đồ.
+- Gộp bốn bản rà soát cùng tệp vật tư bao bì thành 161 điểm; sửa tài liệu Giá vốn (thêm giá vốn hàng nhập khẩu, giá trị tồn và phí lưu kho, chi phí sự cố, sửa phiếu duyệt giá theo mẫu thật, gỡ mâu thuẫn mục 4.4), tài liệu Sản phẩm và tài liệu Kho (hàng nhập khẩu, kiểm kê theo pháp nhân, cọc nhãn); soạn 56 câu hỏi vòng 3.
+- Gỡ 18 tài liệu khảo sát tháng 10–11 và ba tệp dữ liệu cũ đã được thay bằng tài liệu chức năng và bản đồ; sửa các liên kết trỏ tới chúng.
+
+**Còn lại:** chủ dự án đọc câu hỏi vòng 3 và gửi cấp trên duyệt; 14 điểm rà soát còn để ngỏ thuộc phần Đơn hàng, Sự cố, NCC gia công chưa viết.
+
+Tham chiếu: doc/erp/san-xuat/nghien-cuu/ban-do-tep/README.md, doc/erp/san-xuat/nghien-cuu/26-ra-soat-lai-gia-san-pham-kho-0712.md, doc/erp/san-xuat/chuc-nang/cau-hoi/05-cau-hoi-vong-3.md
+Mã nguồn: backend/scripts/dung_mo_hinh_tep_san_xuat.py

@@ -876,6 +876,9 @@ export function DataTable<T>({
                     rowClassName?.(row),
                   )}
                   onClick={(event) => {
+                    //  Bấm trúng ô tick chọn (kể cả phần đệm quanh ô vuông) là CHỌN dòng, không phải mở chi tiết
+                    //  (anh Được 07/12/2026, màn Quyền kết nối) — `createSelectionColumn` chỉ chặn nổi bọt trên ô vuông.
+                    if ((event.target as HTMLElement).closest?.('[data-column-key="select"]')) return
                     if (getRowHref && wantsNewTab(event)) {
                       openRowInNewTab(event, getRowHref(row))
                       return
@@ -909,6 +912,7 @@ export function DataTable<T>({
                     return (
                       <TableCell
                         key={column.key}
+                        data-column-key={column.key}
                         style={{
                           width: widthOf(column),
                           left: pinOffset(column.key),

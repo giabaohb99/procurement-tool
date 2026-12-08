@@ -176,6 +176,10 @@ BB3_PUBLIC_CO_LY_DO = {
                           "`tab_po_cost_type` không có cột pháp nhân hay phòng ban, mã là "
                           "duy nhất toàn hệ vì cột `tab_po_cost.cost_type` của MỌI đơn trỏ "
                           "vào; ai SỬA gác bằng purchase_cost_type.write",
+    #  duoc-CR-805 P2: ba khóa VPN còn lại (`vpn_access`, `vpn_device`, `vpn_session`) đã lọc theo cột thật.
+    "vpn_server": "máy chủ kế toán (duoc-CR-805) — một máy chủ dùng chung nhiều pháp nhân / phòng ban qua "
+                  "`tab_vpn_link`, bảng `tab_vpn_server` không có cột nào để lọc. Khóa chỉ cấp cho kế toán trưởng / "
+                  "quản trị (nằm trong `_SYS_ENTITIES`); người chỉ có `vpn_access` thấy máy chủ qua ma trận quyền",
 }
 
 
@@ -399,6 +403,10 @@ BB4_CONTROLLER_MIEN_TRU = {
     "legacy_datxe/controller.py": "webhook app đặt xe cũ — không phiên, không vai trò; gác bằng "
                                   "chữ ký HMAC `verify_signature` (SYNC_SHARED_SECRET) + ghim "
                                   "nguồn SOURCE_DATXE, sai chữ ký thì 401 không ghi gì",
+    "vpn/webhook_controller.py": "webhook webvpn (duoc-CR-805) — máy gọi máy, không phiên, không vai trò; gác "
+                                 "bằng chữ ký HMAC `verify_signature` (sync_webvpn_secret) + ghim nguồn "
+                                 "SOURCE_WEBVPN + cầu dao sync_webvpn_enabled, sai chữ ký thì 401 không ghi gì. "
+                                 "Chỉ GHI bản gương, không trả dữ liệu ERP nào ra ngoài",
     #  ai-CR-169 (13/10): product/ supplier/ controller nay gọi get_scoped / apply_scope ở đường xóa — rút khỏi danh sách.
     "category_assignee/controller.py": "category_assignee — PUBLIC",
     "seal_clerk/controller.py": "phân công VĂN THƯ theo công ty — danh mục cấu hình admin "

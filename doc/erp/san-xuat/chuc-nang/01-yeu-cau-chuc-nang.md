@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.3 |
-| Ngày | 26/11/2026 |
+| Bản | 0.4 |
+| Ngày | 07/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp, chờ phòng Sản xuất chốt câu hỏi |
 | CR liên quan | — |
@@ -25,10 +25,11 @@ theo tệp Excel:
 | Thứ tự làm | Phần | Tệp chi tiết | Mã tính năng | Trạng thái tài liệu |
 |---|---|---|---|---|
 | 1 | **Sản phẩm**: mã hàng, quy tắc, công thức BTP, định mức / BOM, tiêu chí đánh giá | [`11-san-pham.md`](11-san-pham.md) | SX-SP-01 … SX-SP-54 | Đã viết |
-| 2 | **Kho**: nhập, xuất, chuyển, kho tại NCC GC, tồn, đối chiếu NCC, báo cáo | [`12-kho.md`](12-kho.md) | SX-KHO-01 … SX-KHO-50 | Đã viết |
-| 3 | Đơn hàng gia công (điều phối, duyệt 7 bộ phận, lệnh sản xuất) | chưa viết | SX-DH | Nguồn: [`nghien-cuu/16`](../nghien-cuu/16-khung-quy-trinh-va-phap-ly-san-xuat.md), [`19`](../nghien-cuu/19-dieu-phoi-thanh-pham-va-su-co.md) |
-| 4 | Sự cố sản xuất | chưa viết | SX-SC | Nguồn: [`nghien-cuu/19`](../nghien-cuu/19-dieu-phoi-thanh-pham-va-su-co.md) |
-| 5 | Các phần còn lại: NCC gia công, mua và khảo sát giá, giá vốn, công nợ, pháp lý, báo cáo | chưa viết | SX-NCC, SX-MH, SX-GV, SX-CN, SX-PL, SX-BC | Nguồn: [`nghien-cuu/15`](../nghien-cuu/15-tong-hop-13-quy-trinh-san-xuat.md) … [`19`](../nghien-cuu/19-dieu-phoi-thanh-pham-va-su-co.md) |
+| 2 | **Kho**: nhập, xuất, chuyển, kho tại NCC GC, tồn, đối chiếu NCC, trả nhà cung cấp, điều chỉnh, hàng nhập khẩu đi đường, kiểm kê năm, báo cáo | [`12-kho.md`](12-kho.md) | SX-KHO-01 … SX-KHO-55 | Đã viết |
+| 2a | **Giá**: bảng giá nơi gia công, biểu phí phối và đóng gói, nguồn giá, giá vốn hàng nhập khẩu, giá trị tồn VTBB và phí lưu kho, khảo sát và duyệt giá, giá BTP và TP, bảng giá Kinh doanh, phiếu duyệt giá TP và NL / BTP, chi phí sự cố, báo Kế toán | [`13-gia-von.md`](13-gia-von.md) | SX-GV-01 … SX-GV-38 | Đã viết (nháp 0.2, 07/12/2026) |
+| 3 | Đơn hàng gia công (điều phối, duyệt 7 bộ phận, lệnh sản xuất) | chưa viết | SX-DH | Nguồn: tài liệu nghiên cứu số 16 (khung quy trình và pháp lý), số 19 (điều phối thành phẩm và sự cố); bản chép tệp nguồn ở [`ban-do-tep`](../nghien-cuu/ban-do-tep/README.md) |
+| 4 | Sự cố sản xuất | chưa viết | SX-SC | Nguồn: tài liệu nghiên cứu số 19 (điều phối thành phẩm và sự cố) |
+| 5 | Các phần còn lại: NCC gia công, mua và khảo sát giá, công nợ, pháp lý, báo cáo | chưa viết | SX-NCC, SX-MH, SX-CN, SX-PL, SX-BC | Nguồn: tài liệu nghiên cứu số 15 (tổng hợp 13 quy trình) tới số 19 |
 
 Lý do thứ tự: Kho cần mã hàng để ghi tồn; đơn gia công cần định mức (BOM) để biết xuất bao nhiêu và cần tồn kho để duyệt;
 giá vốn cần BOM và giá mua; sự cố cần đơn hàng và kho lỗi.
@@ -73,7 +74,7 @@ thay được và báo cáo ở mục 12.
 | SX-SP-15 | Bảng dòng công thức KD - NCC | Quy đổi dòng V + màu Kinh doanh gọi sang dòng V + màu NCC gọi, theo từng NCC. | Chưa | Cao | 3 |
 | SX-SP-16 | Quản lý nhãn mác | Tình trạng in nhãn, trạng thái NCC duyệt nhãn, ghi chú độc quyền, sáu mã bao bì gắn với HH. | Chưa | Trung bình | sau |
 | SX-SP-17 | Bảo mật công thức và nguyên liệu mã hóa | Ai được xem công thức NCC, lượng NL trong BĐM BTP, tên thật của mã `NA`. | Một phần | Cao | 3 |
-| SX-SP-18 | Trạng thái vòng đời mã | Đang kinh doanh, chưa kinh doanh, ngưng sử dụng; dự kiến bỏ (vd BTPM năm 2027). | Một phần | Thấp | sau |
+| SX-SP-18 | Trạng thái vòng đời mã | Năm hiện trạng kinh doanh của tên pháp lý, cảnh báo giấy còn dưới 180 ngày; dự kiến bỏ (vd BTPM năm 2027). | Một phần | Trung bình | sau |
 | | **Nhóm C — Công thức BTP** | | | | |
 | SX-SP-19 | Danh sách công thức / dòng công thức BTP | Mỗi dòng: tên pháp lý 1, tên pháp lý 2, dòng V áp dụng với KD, màu gốc, màu thực tế, có phụ gia, có pha màu, mô tả phụ gia / pha thêm, mã Lab, mã BTP, công thức áp dụng với NCC, ghi chú, ngày cập nhật. | Chưa | Cao | 3 |
 | SX-SP-20 | Theo dõi công thức mới | Sổ yêu cầu công thức mới: NCC, tên pháp lý, thành phần, nhật ký tiến độ, kết quả, công thức chốt (ngày, mã công thức, mã BĐM). | Chưa | Trung bình | sau |
@@ -88,10 +89,10 @@ thay được và báo cáo ở mục 12.
 | SX-SP-28 | BĐM VTBB | Định mức bao bì trên 1 thành phẩm theo mã HH. | Một phần | Cao | 1 |
 | SX-SP-29 | Mở rộng loại thành phần và nhiều mã cùng loại | Thêm xô, can, lon, túi / gói, bao, hộp, cốc đong, seal, tem, màng co, túi PE, tag, tấm lót; cho phép hai nhãn, hai tem trên một sản phẩm. | Một phần | Cao | 1 |
 | SX-SP-30 | Định mức số lượng trên từng dòng | Mỗi dòng có số lượng trên 1 thành phẩm (1; 1 / quy cách thùng; thể tích trên nhãn) và ĐVT. | Một phần | Cao | 1 |
-| SX-SP-31 | Bên cung ứng từng thành phần và cấu thành | Mỗi dòng ghi CTY hay NCC; đầu phiếu ghi cấu thành theo từng bên (thương hiệu / công ty nào mang gì). | Chưa | Cao | 3 |
+| SX-SP-31 | Bên cung ứng từng thành phần và cấu thành | Mỗi dòng ghi công ty, khách hàng hay NCC; đầu phiếu ghi cấu thành theo từng bên (thương hiệu / công ty nào mang gì). | Chưa | Cao | 3 |
 | SX-SP-32 | BĐM thành phẩm gộp | Một BĐM cho 1 thành phẩm gồm dòng BTP ruột + các dòng VTBB + dòng phí gia công; trỏ về BĐM BTP và BĐM VTBB nguồn. | Chưa | Cao | 3 |
 | SX-SP-33 | Dòng phí gia công trong BĐM | Dòng *Phí sang chai đóng gói* (mã PĐG theo dải thể tích, số lượng 1 / TP), phí phối trộn theo ml / kg. | Chưa | Trung bình | sau |
-| SX-SP-34 | Phiên bản BĐM | Số phiên bản, lý do thay đổi, đơn đầu tiên áp dụng, phiên bản hiện hành, không sửa đè bản đã duyệt. | Chưa | Cao | 3 |
+| SX-SP-34 | Phiên bản BĐM | Số phiên bản tự cấp, lý do thay đổi, đơn đầu tiên áp dụng, phiên bản hiện hành, không sửa đè bản đã duyệt; khóa phiên bản BĐM TP gồm BĐM VTBB, BTP ruột, BĐM BTP, mã PĐG, nơi gia công. | Chưa | Cao | 3 |
 | SX-SP-35 | Duyệt BĐM | Trạng thái nháp / chờ duyệt / đã duyệt / ngưng; người duyệt, ngày duyệt; phiếu ký nhiều ô (bao bì, pháp lý, giá, kế toán trưởng). | Chưa | Cao | 3 |
 | SX-SP-36 | BĐM thuế và cấu thành thuế | Bộ định mức thứ hai theo từng công ty nội bộ, kèm luồng hóa đơn; liên kết với bộ nội bộ. | Chưa | Trung bình | sau |
 | SX-SP-37 | In phiếu BĐM ký duyệt | Mẫu in *Bảng định mức VTBB thành phẩm* (và BĐM BTP, BĐM TP): đầu phiếu, bảng vật tư, luồng hóa đơn, ô ký. | Chưa | Trung bình | sau |
@@ -99,7 +100,7 @@ thay được và báo cáo ở mục 12.
 | SX-SP-39 | Tra ngược mã vật tư dùng ở sản phẩm nào | Chọn một mã VTBB / NL, xem các thành phẩm và BĐM đang dùng. | Có | Trung bình | 1 |
 | SX-SP-40 | Chi phí định mức của 1 thành phẩm | Cộng giá × định mức của mọi dòng do công ty cung ứng; tách phần NCC lo. | Một phần | Trung bình | sau |
 | SX-SP-41 | Cảnh báo dữ liệu định mức | HH chưa có BĐM duyệt; dòng thiếu mã; thiếu giá; thiếu quy cách thùng; lệch ĐVT; cùng một mã dùng cho hai loại (vd nhãn chính làm nhãn thùng); BĐM dùng mã đã ngưng. | Một phần | Trung bình | sau |
-| SX-SP-42 | Bung BĐM cho lệnh sản xuất và xuất kho | Từ mã BĐM TP + số lượng thành phẩm ra danh sách NVL, VTBB, phí theo bên cung ứng. | Chưa | Cao | 3 |
+| SX-SP-42 | Bung BĐM cho lệnh sản xuất và xuất kho | Từ mã BĐM TP + số lượng thành phẩm (một công thức số lượng gửi) ra danh sách NVL, VTBB, phí theo bên cung ứng. | Chưa | Cao | 3 |
 | | **Nhóm E — Tiêu chí đánh giá, khảo sát, sổ phụ** | | | | |
 | SX-SP-43 | Tiêu chuẩn nguyên liệu | Theo mã NL: xuất xứ, ngoại quan, màu, độ tan, độ trong, độ ẩm, pH, hàm lượng, số CAS, thuộc phụ lục nghị định. | Chưa | Trung bình | sau |
 | SX-SP-44 | Phiếu yêu cầu test Lab và kết quả | Yêu cầu test cho mẫu công thức, lô nhập, hàng tồn; kết quả ngoại dạng và hàm lượng; hạn trả kết quả. | Chưa | Cao | sau |
@@ -114,9 +115,9 @@ thay được và báo cáo ở mục 12.
 | SX-SP-53 | Lịch sử thay đổi mã hàng và định mức | Ai sửa gì, khi nào, lý do. | Một phần | Thấp | sau |
 | SX-SP-54 | Chuyển dữ liệu ban đầu từ Google Sheets | Nhập danh mục VTBB, hồ sơ HH, công thức, BĐM hiện có vào ERP một lần, có đối soát. | Một phần | Cao | 1 |
 
-## 3. Kho — 50 tính năng
+## 3. Kho — 55 tính năng
 
-ERP đã có trọn: 0 · có một phần: 10 · chưa có: 40. Chi tiết ở
+ERP đã có trọn: 0 · có một phần: 11 · chưa có: 44. Chi tiết ở
 [`12-kho.md`](12-kho.md) mục 5; cách dùng, sheet thay được và báo cáo ở mục 10.
 
 | Mã | Tính năng | Mô tả ngắn | ERP đã có | Ưu tiên | Phase |
@@ -171,6 +172,11 @@ ERP đã có trọn: 0 · có một phần: 10 · chưa có: 40. Chi tiết ở
 | SX-KHO-48 | Báo cáo hao hụt và lỗi nhập | Tỷ lệ hao hụt so định mức theo loại, theo NCC GC; tỷ lệ lỗi nhập theo NCC bán | Chưa | Trung bình | sau |
 | SX-KHO-49 | Dashboard kho và kiểm tra dữ liệu | Chỉ số chính, tồn theo loại / thương hiệu / kho, ô kiểm tra dữ liệu | Một phần | Thấp | sau |
 | SX-KHO-50 | Báo cáo NL / BTP và sổ theo dõi vấn đề | Lô sắp hết hạn, tồn vượt tối đa, thiếu hóa đơn; sổ vấn đề và hành động | Chưa | Thấp | sau |
+| SX-KHO-51 | Hàng nhập khẩu đi đường và kho cảng | Hai kho ảo *Đi đường*, *Kho cảng* theo lần nhận ĐMH nhập khẩu; giá dự kiến rồi thực tế; tuổi hàng nằm cảng | Chưa | Trung bình | sau |
+| SX-KHO-52 | Hàng của khách và của nơi gia công tại kho nơi gia công | Cờ chủ sở hữu trên dòng giao dịch; tồn của khách chỉ số lượng, không vào giá trị | Chưa | Trung bình | sau |
+| SX-KHO-53 | Xuất trả nhà cung cấp và nhập hàng đổi | Hai loại giao dịch đi cặp, trỏ về lần nhận gốc | Chưa | Cao | 2 |
+| SX-KHO-54 | Phiếu điều chỉnh tồn | Điều chỉnh tăng / giảm có lý do và người duyệt, thay cho sửa thẳng ô số lượng | Một phần | Cao | 2 |
+| SX-KHO-55 | Kiểm kê cuối năm theo pháp nhân | Kỳ kiểm kê, phiếu đếm, biên bản theo công ty nội bộ, sinh phiếu điều chỉnh | Chưa | Trung bình | sau |
 
 ## 4. Câu hỏi chặn cần phòng Sản xuất chốt trước khi thiết kế
 

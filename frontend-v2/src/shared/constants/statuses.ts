@@ -464,6 +464,78 @@ export const USAGE_UNMEASURED_REASON: readonly StatusOption[] = [
   {"value": "3", "label": "Không áp dụng", "sort_order": 3, "is_terminal": false, "is_exception": false},
 ]
 
+/** Trạng thái dùng (webvpn) */
+export const VPN_ACTIVE_STATUS: readonly StatusOption[] = [
+  {"value": "1", "label": "Đang dùng", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Ngừng", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái phiên app kết nối */
+export const VPN_APP_SESSION_STATUS: readonly StatusOption[] = [
+  {"value": "1", "label": "Đang mở", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Đã thoát", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Mất kết nối", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
+/** Loại liên kết webvpn */
+export const VPN_LINK_KIND: readonly StatusOption[] = [
+  {"value": "1", "label": "Người dùng - tổ chức", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Máy chủ - tổ chức", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Công ty - phòng ban", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
+/** Lý do đóng app kết nối */
+export const VPN_LOGOUT_REASON: readonly StatusOption[] = [
+  {"value": "1", "label": "Đăng xuất", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Thoát app", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Mất kết nối", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
+/** Cách khớp sang ERP */
+export const VPN_MATCH_METHOD: readonly StatusOption[] = [
+  {"value": "1", "label": "Chưa khớp", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Khớp theo mã", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Khớp theo email / mã số thuế", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Gán tay", "sort_order": 4, "is_terminal": false, "is_exception": false},
+]
+
+/** Loại tổ chức webvpn */
+export const VPN_ORG_KIND: readonly StatusOption[] = [
+  {"value": "1", "label": "Công ty", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Phòng ban", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
+/** Vai trò bên webvpn */
+export const VPN_REMOTE_ROLE: readonly StatusOption[] = [
+  {"value": "1", "label": "Quản trị", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Giám đốc", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Kế toán trưởng", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Trưởng phòng", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Nhân viên", "sort_order": 5, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái phiên kết nối VPN */
+export const VPN_SESSION_STATUS: readonly StatusOption[] = [
+  {"value": "1", "label": "Đang nối", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Đã ngắt", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Bị ngắt tay", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái đồng bộ webvpn */
+export const VPN_SYNC_STATE: readonly StatusOption[] = [
+  {"value": "1", "label": "Đã khớp webvpn", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Chờ đẩy sang webvpn", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Đẩy sang webvpn lỗi, sẽ thử lại", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Webvpn từ chối, cần sửa", "sort_order": 4, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái tài khoản webvpn */
+export const VPN_USER_STATUS: readonly StatusOption[] = [
+  {"value": "1", "label": "Đang dùng", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Ngừng", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Tạm khóa", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
 /** Loại ngày làm việc */
 export const WORK_DAY_KIND: readonly StatusOption[] = [
   {"value": "1", "label": "Nghỉ", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -637,6 +709,78 @@ export const USAGE_UNMEASURED_REASON_CODE = {
   NOT_APPLICABLE: 3,
 } as const
 
+/** Trạng thái dùng (webvpn) — khóa → mã gửi lên backend. */
+export const VPN_ACTIVE_STATUS_CODE = {
+  ACTIVE: 1,
+  INACTIVE: 2,
+} as const
+
+/** Trạng thái phiên app kết nối — khóa → mã gửi lên backend. */
+export const VPN_APP_SESSION_STATUS_CODE = {
+  ACTIVE: 1,
+  ENDED: 2,
+  LOST: 3,
+} as const
+
+/** Loại liên kết webvpn — khóa → mã gửi lên backend. */
+export const VPN_LINK_KIND_CODE = {
+  USER_ORG: 1,
+  SERVER_ORG: 2,
+  COMPANY_DEPARTMENT: 3,
+} as const
+
+/** Lý do đóng app kết nối — khóa → mã gửi lên backend. */
+export const VPN_LOGOUT_REASON_CODE = {
+  EXPLICIT: 1,
+  APP_EXIT: 2,
+  LOST_CONNECTION: 3,
+} as const
+
+/** Cách khớp sang ERP — khóa → mã gửi lên backend. */
+export const VPN_MATCH_METHOD_CODE = {
+  UNMATCHED: 1,
+  BY_CODE: 2,
+  BY_ALT_KEY: 3,
+  MANUAL: 4,
+} as const
+
+/** Loại tổ chức webvpn — khóa → mã gửi lên backend. */
+export const VPN_ORG_KIND_CODE = {
+  COMPANY: 1,
+  DEPARTMENT: 2,
+} as const
+
+/** Vai trò bên webvpn — khóa → mã gửi lên backend. */
+export const VPN_REMOTE_ROLE_CODE = {
+  ADMIN: 1,
+  DIRECTOR: 2,
+  CHIEF_ACCOUNTANT: 3,
+  MANAGER: 4,
+  STAFF: 5,
+} as const
+
+/** Trạng thái phiên kết nối VPN — khóa → mã gửi lên backend. */
+export const VPN_SESSION_STATUS_CODE = {
+  ACTIVE: 1,
+  ENDED: 2,
+  KILLED: 3,
+} as const
+
+/** Trạng thái đồng bộ webvpn — khóa → mã gửi lên backend. */
+export const VPN_SYNC_STATE_CODE = {
+  SYNCED: 1,
+  PENDING_PUSH: 2,
+  PUSH_FAILED: 3,
+  PUSH_REJECTED: 4,
+} as const
+
+/** Trạng thái tài khoản webvpn — khóa → mã gửi lên backend. */
+export const VPN_USER_STATUS_CODE = {
+  ACTIVE: 1,
+  INACTIVE: 2,
+  SUSPENDED: 3,
+} as const
+
 /** Tra theo tên bộ, cho chỗ dựng ô chọn động. */
 export const STATUS_SETS = {
   ai_channel: AI_CHANNEL,
@@ -686,6 +830,16 @@ export const STATUS_SETS = {
   usage_cohort_kind: USAGE_COHORT_KIND,
   usage_style: USAGE_STYLE,
   usage_unmeasured_reason: USAGE_UNMEASURED_REASON,
+  vpn_active_status: VPN_ACTIVE_STATUS,
+  vpn_app_session_status: VPN_APP_SESSION_STATUS,
+  vpn_link_kind: VPN_LINK_KIND,
+  vpn_logout_reason: VPN_LOGOUT_REASON,
+  vpn_match_method: VPN_MATCH_METHOD,
+  vpn_org_kind: VPN_ORG_KIND,
+  vpn_remote_role: VPN_REMOTE_ROLE,
+  vpn_session_status: VPN_SESSION_STATUS,
+  vpn_sync_state: VPN_SYNC_STATE,
+  vpn_user_status: VPN_USER_STATUS,
   work_day_kind: WORK_DAY_KIND,
   work_event_type: WORK_EVENT_TYPE,
   work_schedule_level: WORK_SCHEDULE_LEVEL,

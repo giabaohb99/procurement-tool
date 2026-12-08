@@ -23,7 +23,7 @@ KINDS = {"them": "Thêm", "sua": "Sửa", "bo": "Bỏ"}
 #  Phân hệ được phép ghi — thêm phân hệ mới thì thêm ở đây (giao diện lọc theo đúng chuỗi này).
 MODULES = [
     "Thu mua", "Nhập khẩu", "Kho", "Tra cứu thị trường", "Nhân sự", "Nghỉ phép", "Đặt xe", "Duyệt dấu", "Văn thư",
-    "Công việc", "Diễn đàn", "Trợ lý AI", "Báo cáo", "Quản trị", "Nền tảng",
+    "Công việc", "Diễn đàn", "Trợ lý AI", "Báo cáo", "Quản trị", "Nền tảng", "Kế toán",
 ]
 #  Đại ca chốt 04/11/2026: phiên bản dạng SỐ 2.X.Y — 2 = ERP v2 (2.0.0 = 11/09/2026), X tăng mỗi đợt prod có tính năng,
 #  Y tăng khi đợt chỉ vá lỗi. Ngày phát hành ghi ở `date` của từng mục.

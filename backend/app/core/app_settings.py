@@ -72,6 +72,11 @@ REGISTRY = {
     "sync_legacy_api_base": ("str", "SYNC_LEGACY_API_BASE"),
     "sync_datxe_auto_create": ("bool", "SYNC_DATXE_AUTO_CREATE"),
     "legacy_firebase_db_url": ("str", "LEGACY_FIREBASE_DB_URL"),
+    #  duoc-CR-805: đồng bộ hai chiều với webvpn (dego-ketoan) — cầu dao sửa nóng như cụm đặt xe.
+    "sync_webvpn_enabled": ("bool", "SYNC_WEBVPN_ENABLED"),
+    "sync_webvpn_api_base": ("str", "SYNC_WEBVPN_API_BASE"),
+    "sync_webvpn_two_way": ("bool", "SYNC_WEBVPN_TWO_WAY"),
+    "webvpn_app_download_url": ("str", "WEBVPN_APP_DOWNLOAD_URL"),
     #  Cụm POS365 (Điểm cà phê).
     "pos365_base_url": ("str", "POS365_BASE_URL"),
     "pos365_username": ("str", "POS365_USERNAME"),
@@ -119,6 +124,7 @@ SECRETS = {
     "gemini_api_key": "GEMINI_API_KEY",
     "sync_shared_secret": "SYNC_SHARED_SECRET",
     "legacy_firebase_secret": "LEGACY_FIREBASE_SECRET",
+    "sync_webvpn_secret": "SYNC_WEBVPN_SECRET",
     "pos365_password": "POS365_PASSWORD",
 }
 
