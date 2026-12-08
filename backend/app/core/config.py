@@ -331,6 +331,11 @@ class Settings(BaseSettings):
     # pilot = chỉ mã NV trong VPN_APP_PILOT_CODES · primary = ngày chuyển, ERP là nguồn. Sửa nóng ở Cấu hình hệ thống.
     VPN_APP_MODE: str = "off"
     VPN_APP_PILOT_CODES: str = ""
+    # NetBird mà ERP gọi khi trả lời app (ghi danh máy, mở / đóng đường nối). PAT là khóa bí mật, nhập ở Cấu hình hệ thống.
+    NETBIRD_API_BASE: str = "https://netbird.degoholding.vn"
+    NETBIRD_PAT: str = ""
+    # Khóa CI gửi kèm (`X-Release-Token`) khi phát hành bản app nhân viên lên ERP. Rỗng = tắt phát hành.
+    VPN_APP_RELEASE_TOKEN: str = ""
     # Gốc API của app cũ, vd https://api.degoholding.vn (không có dấu / cuối).
     SYNC_LEGACY_API_BASE: str = ""
     # Công ty mặc định cho bản ghi nhập từ app cũ khi không suy ra được.

@@ -6,7 +6,7 @@
 | Ngày | 08/12/2026 |
 | Người phụ trách | Anh Được (agent lập) |
 | Trạng thái | Nháp |
-| Trạng thái kế hoạch | đang làm |
+| Trạng thái kế hoạch | đang làm (P1-P5 xong, còn P6-P7) |
 | CR liên quan | duoc-CR-805 |
 
 ## Mục tiêu
@@ -41,11 +41,29 @@ Anh Được 08/12/2026: *"viết api đó bên erp đi để nữa đổi api e
 | Phase | Nội dung | Trạng thái |
 |---|---|---|
 | P1 | Khung `vpn_app` + cầu dao + khuôn lỗi + chặn IP + `/auth/login · refresh · logout` + `/users/me · /users/me/servers` | Xong 08/12 (8 bài kiểm) |
-| P2 | Gọi NetBird từ ERP (khóa PAT ở Cấu hình hệ thống) + `/devices/setup-key · /devices/register` | Đang làm |
-| P3 | `/sessions/connect · disconnect · heartbeat` + việc nền dọn phiên mất tín hiệu | Chưa |
-| P4 | `/app-sessions` (mở, nhịp, kết thúc) | Chưa |
-| P5 | Quên mật khẩu (OTP qua mail ERP) + `/app-updates/latest` + phát bộ cài | Chưa |
+| P2 | Gọi NetBird từ ERP (khóa PAT ở Cấu hình hệ thống) + `/devices/setup-key · /devices/register` | Xong 08/12 |
+| P3 | `/sessions/connect · disconnect · heartbeat` + việc nền dọn phiên mất tín hiệu (15 giây) | Xong 08/12 |
+| P4 | `/app-sessions` (mở, nhịp, kết thúc) | Xong 08/12 (P2-P4: 13 bài kiểm, sau rà mã) |
+| P5 | Quên mật khẩu (OTP qua mail ERP) + `/app-updates/latest` + phát bộ cài (lưu R2) | Xong 08/12 (6 bài kiểm) |
 | P6 | Thử 1 máy qua tên miền thử → chuyển hẳn (`apivpn` → ERP, tắt đồng bộ, `primary`) | Chưa |
+| P7 | Phía QUẢN TRỊ tự chạy không cần webvpn (xem mục dưới) — điều kiện để TẮT HẲN webvpn | Chưa |
+
+## Việc còn lại trước ngày tắt hẳn webvpn (P6 + P7)
+
+17 đường app đã đủ, nhưng các thao tác QUẢN TRỊ trên ERP vẫn đang gửi lệnh sang webvpn (`vpn/command_client.py`).
+Webvpn tắt thì những thao tác này hỏng, nên phải làm P7 trước khi tắt:
+
+- Thêm / sửa / ngừng / xóa máy chủ (tạo nhóm `srv-` / `access-srv-`, chính sách, tên miền DNS NetBird), chặn / bỏ chặn
+  IP, đổi tên / xóa thiết bị NetBird, ngắt phiên gương của webvpn, cấp tài khoản app (lệnh `user.create`).
+- Màn Thiết bị đang chụp NetBird qua webvpn (`vpn/peer_service.list_peers`) → đổi sang gọi NetBird thẳng.
+- Gạt công tắc quyền thì KHÔNG hỏng: ERP ghi bảng của mình trước, app qua ERP đọc chính bảng đó.
+
+P6 cần: khai `netbird_pat` + `vpn_app_release_token` ở Cấu hình; một tên miền thử trỏ vào api ERP; trên prod `email_enabled`
+và SMTP chạy (dev đặt `EMAIL_HARD_OFF` nên không thử được Quên mật khẩu ở dev); CI phát hành lại bản app hiện hành lên
+ERP (hoặc chép `latest.json` + exe từ webvpn lên R2) trước khi đổi `apivpn`.
+
+Lúc thử song song: người thử đổi mật khẩu qua ERP thì lượt đồng bộ sau từ webvpn có thể ghi đè mã băm cũ lên (webvpn
+vẫn là nguồn của cột này) → người thử đổi mật khẩu bên webvpn, không đổi qua ERP.
 
 ## Rủi ro
 

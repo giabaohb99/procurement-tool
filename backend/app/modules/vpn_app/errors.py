@@ -20,6 +20,15 @@ def unauthorized(message: str = "Phiên đăng nhập đã hết hạn, vui lòn
     return VpnAppError(401, "unauthorized", message)
 
 
+#  Nhãn nhóm của mọi router nhánh này — bộ xử lý lỗi chung của ERP dò nhãn để trả đúng khuôn webvpn.
+ROUTE_TAG = "Kế toán - App nhân viên VPN"
+
+
+def is_vpn_app_route(request: Request) -> bool:
+    route = request.scope.get("route")
+    return ROUTE_TAG in (getattr(route, "tags", None) or [])
+
+
 def envelope(status_code: int, error: str, message: str) -> JSONResponse:
     return JSONResponse(status_code=status_code,
                         content={"error": error, "message": message, "status_code": status_code})

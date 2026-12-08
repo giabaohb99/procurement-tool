@@ -168,6 +168,31 @@ sai thiếu / dư.
 
 Tài liệu: `doc/erp/san-xuat/chuc-nang/14-don-hang-gia-cong.md`, `doc/erp/san-xuat/chuc-nang/01-yeu-cau-chuc-nang.md`.
 
+## duoc-CR-805-api-app-nhan-vien | Kế toán: ERP trả lời thẳng app nhân viên VPN, đổi địa chỉ API của app là chạy
+- status: đang làm
+- date: 2026-12-08
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** mục tiêu là có ngày ngắt hẳn webvpn. Dữ liệu (người dùng, quyền, máy chủ, thiết bị, mã băm mật khẩu) đã
+đồng bộ về ERP, nhưng app nhân viên vẫn gọi 17 đường API của webvpn. Được muốn ERP có đủ các đường đó để ngày chuyển chỉ
+cần trỏ địa chỉ API của app về ERP.
+
+**Đã làm**
+- Phân hệ mới trả lời app ở gốc tên miền, đúng đường dẫn, dữ liệu vào ra và khuôn lỗi của webvpn: đăng nhập, làm mới,
+  đăng xuất, hồ sơ, danh sách máy chủ, ghi danh máy NetBird, nối và ngắt máy chủ, phiên mở app, quên mật khẩu bằng mã OTP
+  gửi qua email, hỏi và tải bản cập nhật app.
+- ERP tự gọi NetBird: nối máy chủ là cho máy nhân viên vào nhóm nguồn của máy chủ, ngắt hay mất tín hiệu quá 30 giây là
+  gỡ ra; việc nền chạy mỗi 15 giây, đối soát nhóm NetBird với dữ liệu để vá mọi chỗ gỡ hụt, và cắt ngay phiên của người vừa bị thu quyền. Quản trị ngắt phiên do ERP mở thì ERP tự gỡ, không qua webvpn.
+- Cầu dao ở Cấu hình hệ thống, tab Webvpn: Tắt, Thử (chỉ mã NV trong danh sách) hoặc Chính thức; thêm ô địa chỉ NetBird,
+  khóa NetBird và khóa phát hành bản app. Bản build của app lưu trên R2 để CI đẩy thẳng lên ERP sau ngày chuyển.
+
+**Kiểm:** 27 bài kiểm mới (đăng nhập, ghi danh máy, nối ngắt có gỡ quyền thật, việc nền không đụng phiên của webvpn, quên
+mật khẩu không đổi được khi chưa nhập đúng OTP, OTP không lộ trong phản hồi, phát hành sai khóa hay sai số phiên bản bị
+chặn); bài canh độ dài ô chữ xanh; ruff sạch. **Còn lại:** thử một máy qua tên miền thử, và làm phần quản trị tự chạy
+không cần webvpn (máy chủ, chặn IP, thiết bị) trước khi tắt hẳn webvpn.
+Mã nguồn: `backend/app/modules/vpn_app/`, migration `vpnapp805`, `vpnreset805`
+Tài liệu: `doc/erp/ke-toan/plans/261208-api-app-nhan-vien-tren-erp-duoc-cr-805/plan.md`, `doc/erp/ke-toan/tai-lieu-ky-thuat/api.md` mục 8
+
 ## duoc-CR-805-dong-bo-mat-khau | Kế toán: đồng bộ mã băm mật khẩu VPN về ERP để ngày ngắt webvpn nhân viên vẫn đăng nhập bằng mật khẩu cũ
 - status: xong
 - date: 2026-12-08

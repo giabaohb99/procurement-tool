@@ -119,7 +119,10 @@ from app.modules.sync_log.controller import router as sync_log_router
 from app.modules.legacy_datxe.controller import router as legacy_datxe_router
 from app.modules.vpn.webhook_controller import router as vpn_webhook_router  # duoc-CR-805
 from app.modules.vpn_app.controller import router as vpn_app_router  # duoc-CR-805: ERP trả lời app nhân viên VPN
-from app.modules.vpn_app.errors import VpnAppError, vpn_app_error_handler
+from app.modules.vpn_app.errors import VpnAppError, is_vpn_app_route, vpn_app_error_handler
+from app.modules.vpn_app.errors import envelope as vpn_app_envelope
+from app.modules.vpn_app.session_controller import router as vpn_app_session_router
+from app.modules.vpn_app.release_controller import router as vpn_app_release_router
 from app.modules.vpn.controller import router as vpn_router  # duoc-CR-805: đọc bản gương VPN
 from app.modules.vpn.admin_controller import router as vpn_admin_router  # duoc-CR-805: thao tác gửi lệnh sang webvpn
 from app.modules.vpn.peer_controller import router as vpn_peer_router  # duoc-CR-805: thiết bị NetBird đọc sống
@@ -221,7 +224,17 @@ def build_docs_urls(enabled: bool) -> dict:
 app = FastAPI(title="DEGO ERP API", version="0.1.0", **build_docs_urls(settings.API_DOCS_ENABLED))
 
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+def _rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    """Quá trần gọi: app nhân viên VPN nhận khuôn lỗi webvpn, phần còn lại giữ nguyên câu trả lời của slowapi."""
+    if is_vpn_app_route(request):
+        return vpn_app_envelope(429, "too_many_requests", "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút")
+    return _rate_limit_exceeded_handler(request, exc)
+
+
+app.add_exception_handler(RateLimitExceeded, _rate_limit_handler)
+
 #  duoc-CR-805: lỗi của nhánh app nhân viên VPN theo khuôn webvpn ({error, message}), không theo phong bì ERP.
 app.add_exception_handler(VpnAppError, vpn_app_error_handler)
 
@@ -278,6 +291,8 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     `details` GIỮ NGUYÊN danh sách lỗi Pydantic cho máy đọc."""
     errors = exc.errors()
     models = body_models_of(request.scope.get("route"))
+    if is_vpn_app_route(request):   # app nhân viên VPN đọc khuôn lỗi webvpn, không đọc phong bì ERP
+        return vpn_app_envelope(422, "validation_error", describe_validation_errors(errors, models))
     return error(describe_validation_errors(errors, models), code="validation_error", status_code=422,
                  details=errors)
 
@@ -532,6 +547,8 @@ app.include_router(sync_log_router)
 app.include_router(legacy_datxe_router)
 #  duoc-CR-805: cửa nhận đồng bộ từ webvpn (dego-ketoan, bên CHÍNH) — cũng gác bằng HMAC, không phân quyền người dùng.
 app.include_router(vpn_webhook_router)
+app.include_router(vpn_app_release_router)  # /app-updates, /app-install: máy chủ cập nhật của app nhân viên VPN
+app.include_router(vpn_app_session_router)  # /devices, /sessions, /app-sessions của app nhân viên VPN
 app.include_router(vpn_app_router)  # gốc tên miền: /auth/login, /users/me… (app nhân viên VPN, chỉ chạy khi bật vpn_app_mode)
 app.include_router(vpn_router)
 app.include_router(vpn_admin_router)

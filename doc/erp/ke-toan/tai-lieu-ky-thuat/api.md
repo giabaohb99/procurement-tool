@@ -96,6 +96,7 @@ máy chủ), `date_from` / `date_to` dạng `yyyy-mm-dd` tính theo **ngày Vi�
 | 07/12/2026 | duoc-CR-805 | Thêm `PUT /api/vpn/access/bulk`: cấp / thu quyền hàng loạt, mỗi ô đi đúng đường gạt lẻ, gửi webvpn theo lô 100 lệnh, trả số đếm + mọi ô lỗi kèm id |
 | 07/12/2026 | duoc-CR-805 | Màn Thiết bị theo trang Thiết bị webvpn: thêm `GET /api/vpn/peers` (đọc sống NetBird qua `GET {webvpn}/erp-sync/peers` ký HMAC), `PUT /api/vpn/peers/{peer_id}/name`, `DELETE /api/vpn/peers/{peer_id}` (lệnh `peer.rename` / `peer.delete`) |
 | 07/12/2026 | duoc-CR-805 | Sau rà mã: bắt buộc `occurred_at` (chốt thứ tự), chạy lại sự kiện cùng mã khi lần trước lỗi, chặn thân > 2MB, lọc ô bí mật khỏi sổ, không đồng bộ người dùng |
+| 08/12/2026 | duoc-CR-805 | Thêm 17 đường app nhân viên VPN ở GỐC tên miền (§8) + đường phát hành bản app; `POST /api/vpn/sessions/{id}/kill` tự đóng phiên do ERP mở (gỡ peer NetBird ngay, không qua webvpn) |
 
 ## 6. Hợp đồng cửa nhận — dành cho bên viết webvpn
 
@@ -232,3 +233,45 @@ Mã nguồn: `backend/app/modules/vpn/command_client.py`, `outbound_push.py`, `a
 Bài kiểm: `test/backend/test_vpn_gui_lenh_cr805.py`, `test_vpn_thao_tac_quan_tri_cr805.py`.
 Bên webvpn (repo dego-ketoan): `app/controllers/erp_sync_controller.py`, `app/services/erp_sync_command_service.py`,
 hàng đợi gửi `app/services/erp_sync_capture.py` + `app/core/erp_sync_dispatcher.py`.
+
+## 8. Đường app nhân viên VPN gọi thẳng ERP (thay backend webvpn)
+
+Phân hệ `backend/app/modules/vpn_app/`, router KHÔNG tiền tố `/api` — phục vụ qua một tên miền trỏ thẳng vào api ERP
+(ngày chuyển: `apivpn.degoholding.vn`). Hợp đồng chép từ `dego-ketoan/app-go/api.go` + backend webvpn, **không được lệch**:
+
+- Lỗi `{"error", "message", "status_code"}` ở cấp ngoài cùng (kể cả 422 khuôn dữ liệu, 429 quá trần); 403 `ip_blocked`
+  app hiểu riêng. Thành công trả JSON trần, không bọc `data`. Giờ là UTC có `Z`.
+- Cầu dao `vpn_app_mode` (Cấu hình hệ thống → tab Webvpn): `off` mọi đường trả 503 `vpn_app_disabled` (trừ tải bộ cài
+  và phát hành) · `pilot` chỉ mã NV trong `vpn_app_pilot_codes` · `primary` mọi người.
+- NetBird: `netbird_api_base` + khóa bí mật `netbird_pat` ở cùng tab. Thiếu khóa → 503 `netbird_not_configured`;
+  NetBird lỗi → 502 `netbird_error`.
+
+| Đường | Đăng nhập | Trả về |
+|---|---|---|
+| `POST /auth/login` `{identifier, password}` | Không | `{access_token, token_type}` + cookie `refresh_token` (Path=/auth, 7 ngày); 10 lần / phút |
+| `POST /auth/refresh` | Cookie | Cặp token mới, xoay cookie |
+| `POST /auth/logout` | Có | `{ok}`; tăng `app_token_version` (thu hồi mọi token) |
+| `POST /auth/forgot-password/verify` `{identifier}` | Không | `{reset_token, masked_email, expires_in_minutes}`; OTP 6 số CHỈ gửi qua email; 404 không thấy, 429 quá 3 lượt / giờ / người hoặc 10 / giờ / IP |
+| `POST /auth/forgot-password/verify-otp` `{reset_token, otp}` | Không | `{ok}`; sai → 400 kèm số lần còn; sai 5 lần → 429 và hủy phiên |
+| `POST /auth/forgot-password/reset` `{reset_token, new_password}` | Không | `{ok}`; chỉ chạy khi OTP đã khớp; đăng xuất mọi máy, đóng mọi phiên nối ERP, gửi thư báo |
+| `GET /users/me` | Có | `{id, employee_code, full_name, email, title, phone, status, role}` |
+| `GET /users/me/servers` | Có | Máy chủ được phép kèm `domains`, `dns_name` (tên miền chính) |
+| `POST /devices/setup-key` | Có | 201 `{id, key, name, expires, management_url}` — setup key dùng lại, 30 ngày, tự vào nhóm `employees` |
+| `POST /devices/register` `{netbird_ip, device_name}` | Có | 201 `{id, employee_id, netbird_peer_id, device_name, virtual_ip, last_seen}`; peer là máy chủ (`srv-<id>`) → 400; không thấy peer → 400 mở đầu "Không tìm thấy peer" (app dựa vào tiền tố này để ghi danh lại) |
+| `POST /sessions/connect` `{server_id}` | Có | 201 phiên + `virtual_ip`, `port`; thêm peer vào nhóm nguồn NetBird; 403 không có quyền, 409 đang nối, 400 chưa ghi danh máy |
+| `POST /sessions/{id}/heartbeat` | Có | Phiên; đã bị đóng thì vẫn 200 kèm `status` |
+| `POST /sessions/{id}/disconnect` | Có | Phiên; gỡ peer khỏi nhóm nguồn |
+| `POST /app-sessions` `{device_name}` | Có | 201 `{id, status}` |
+| `POST /app-sessions/{id}/heartbeat` | Có | `{id, status}` |
+| `POST /app-sessions/{id}/end` `{reason: explicit / app_exit}` | Có | `{id, status}` |
+| `GET /app-updates/latest?current=` | Không | 200 `{version, notes, url, sha256}` hoặc 204 khi đang mới nhất |
+| `GET /app-updates/download/{version}`, `GET /app-install/download` | Không | 307 sang link R2 có hạn 1 giờ |
+| `POST /app-updates`, `POST /app-install` (multipart `file, version, sha256, notes`, header `X-Release-Token`) | Khóa phát hành | 201 `{version, sha256, size}`; khóa `vpn_app_release_token` trống = tắt phát hành |
+
+Việc nền `vpn_app.reap_stale_sessions` (15 giây, một lượt một lúc): phiên do ERP mở im quá 30 giây hoặc hết quyền
+(thu quyền, máy chủ ngừng, tài khoản khóa) thì đóng + gỡ peer, phiên app thành `lost`; rồi đối soát nhóm nguồn của mỗi
+máy chủ ERP từng cấp quyền trong 24 giờ (gỡ peer không còn phiên mở, thêm lại peer có phiên ERP đang mở). Chỉ quản dòng
+`remote_id IS NULL`; phiên gương đang mở của webvpn giữ peer lại. Sửa nhóm NetBird đi trong khóa có tên MySQL theo nhóm.
+
+Mã nguồn: `backend/app/modules/vpn_app/`. Bài kiểm: `test/backend/test_vpn_app_dang_nhap_cr805.py`,
+`test_vpn_app_may_va_phien_cr805.py`, `test_vpn_app_quen_mat_khau_cap_nhat_cr805.py`.
