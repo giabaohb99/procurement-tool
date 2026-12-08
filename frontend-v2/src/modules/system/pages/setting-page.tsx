@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Save,
   Send,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Store,
@@ -109,6 +110,14 @@ const TABS: {
     group: 'sync',
     description:
       'Đường nối hai chiều với app đặt xe & duyệt dấu cũ: cầu dao bật tắt, địa chỉ, mã ký chung.',
+  },
+  {
+    value: 'webvpn',
+    label: 'Webvpn (VPN kế toán)',
+    icon: ShieldCheck,
+    group: 'webvpn',
+    description:
+      'Đồng bộ với webvpn cho phân hệ Kế toán: cầu dao, một chiều / hai chiều, địa chỉ API, mã ký chung, link tải app nhân viên. Phía webvpn đặt ERP_SYNC_MODE trong server/.env.',
   },
   {
     value: 'pos365',
