@@ -67,8 +67,8 @@ Thứ tự bắt buộc: P1 → P2 → P3 → P4 → P5. Không có phase nào c
    ngày ngắt hẳn webvpn (cả CSDL lẫn máy chủ API), dùng thẳng ERP. Việc của đợt đó (chưa lập kế hoạch): ERP trả lời đúng
    các đường API mà app đang gọi (đăng nhập, làm mới phiên, quên mật khẩu, máy của tôi, nối / ngắt, nhịp sống, bản cập
    nhật) và trỏ `apivpn.degoholding.vn` về ERP để **app không phải đổi**; chuyển mã NetBird (nhóm, chính sách, DNS, gỡ
-   máy) + dọn phiên chết + chặn IP sang ERP; bảng `tab_vpn_*` thôi là bản gương; **chép mã băm mật khẩu một lần** (bản
-   gương hiện cố ý không chép — không chép thì cả công ty phải đặt lại mật khẩu). Trước đó giữ luật: mọi tính năng mới
+   máy) + dọn phiên chết + chặn IP sang ERP; bảng `tab_vpn_*` thôi là bản gương; mật khẩu: **ĐÃ đồng bộ** mã băm argon2 về ERP
+   từ 08/12/2026 (cột `password_hash_enc`, mã hóa Fernet) — đợt ngắt chỉ cần ERP kiểm argon2 trên cột đó. Trước đó giữ luật: mọi tính năng mới
    làm trên ERP phải gọi qua lệnh sang webvpn, đừng ghi thẳng bản gương.
 4. ~~IP bị chặn, nhãn peer~~ — P2 làm bảng gương cho cả hai. Bản phát hành app vẫn để lại webvpn.
 5. Webvpn phải thêm đường API cho ERP kéo / đẩy (repo dego-ketoan). Ai làm phía đó, và có sửa luôn ba lỗi luật cấp quyền đã thấy (phase 05) không?
