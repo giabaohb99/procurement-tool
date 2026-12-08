@@ -31,7 +31,8 @@ import { VpnKillSessionButton } from './vpn-kill-session-button'
  * quyền ngay tại chỗ; thêm người thì làm ở Quyền kết nối.
  *
  * Người có `vpn_access.write` thấy cột tick chọn (giữ qua các trang) → thanh NỔI cấp / thu quyền HÀNG LOẠT cho đúng máy
- * này, dùng chung `VpnAccessBulkBar` của ma trận (anh Được 08/12/2026: "chọn nhiều, bulk edit").
+ * này, dùng chung `VpnAccessBulkBar` của ma trận (anh Được 08/12/2026: "chọn nhiều, bulk edit"). Chỉ THU quyền
+ * (`revokeOnly`): ai trong danh sách cũng đã có quyền vào máy này.
  */
 /** Ô lọc Phiên: '1' = đang kết nối, '2' = không kết nối (gửi `connected=true/false`). */
 const SESSION_FILTER_OPTIONS = [
@@ -261,6 +262,7 @@ export function VpnServerPeopleTab({ server }: { server: VpnServer }) {
           selectedIds={[...selectedIds]}
           servers={[{ id: server.id, name: server.name }]}
           onClear={clear}
+          revokeOnly
         />
       )}
     </>
