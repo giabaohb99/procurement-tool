@@ -153,7 +153,9 @@ def _deleted_parent(db: Session, mapped: dict) -> str:
 def _upsert_record(db: Session, spec: RecordSpec, remote_id: int, data: dict, occurred_at: datetime) -> Outcome:
     refs = RefResolver(db)
     mapped = spec.mapper(data, refs)
-    new_hash = compute_hash({k: v for k, v in mapped.items() if k not in mp.HASH_EXCLUDED})
+    #  Mật khẩu: cột mã hóa nằm ngoài dấu vân tay, cộng dấu SHA-256 của mã băm gốc để đổi mật khẩu vẫn là "có thay đổi".
+    new_hash = compute_hash({**{k: v for k, v in mapped.items() if k not in mp.HASH_EXCLUDED},
+                             **(mp.password_fingerprint(data) if spec.model is VpnRemoteUser else {})})
     row = _find_by_remote(db, spec, remote_id) or _find_mergeable(db, spec, mapped)
     if _is_stale(row, occurred_at):
         return Outcome(changed=False, local_id=row.id, message="Sự kiện cũ hơn bản đã áp, bỏ qua",

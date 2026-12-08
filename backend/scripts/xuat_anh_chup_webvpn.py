@@ -1,7 +1,7 @@
 """Xuất CHỈ ĐỌC ảnh chụp dữ liệu quản lý máy chủ của webvpn (dego-ketoan) ra JSON (duoc-CR-805).
 
 Script này chạy BÊN WEBVPN, trong container `dego-ketoan-backend` (dùng chính cấu hình DB của nó, không in mật khẩu DB ra
-đâu), KHÔNG chạy trong ERP. Phiên DB đặt `READ ONLY`: lỡ có câu ghi thì MySQL chặn. Không lấy `password_hash`, token, khóa.
+đâu), KHÔNG chạy trong ERP. Phiên DB đặt `READ ONLY`: lỡ có câu ghi thì MySQL chặn. Không lấy token, khóa; `password_hash` (argon2) lấy để ERP cất bản mã hóa (08/12/2026).
 
     ssh -i ~/.ssh/id_ed25519_vps -p 51251 degosysadmin@180.93.2.176 \\
         'docker exec -i dego-ketoan-backend python -' < backend/scripts/xuat_anh_chup_webvpn.py > /tmp/<thư mục riêng>/snapshot.json
@@ -21,8 +21,9 @@ QUERIES = {
     "company": "SELECT id, code, name, tax_code, status, updated_at FROM companies",
     "department": "SELECT id, code, name, updated_at FROM departments",
     #  Người dùng chỉ để ERP ÁNH XẠ id webvpn → nhân sự ERP (không đồng bộ người dùng). Vai trò lấy TÊN.
+    #  `password_hash` (argon2) đi kèm từ 08/12/2026 để ERP cất bản mã hóa (ngày ngắt webvpn kiểm được mật khẩu cũ).
     "user": ("SELECT u.id, u.employee_code, u.full_name, u.email, u.phone, u.title, u.status, r.name AS role, "
-             "u.updated_at FROM users u JOIN roles r ON r.id = u.role_id"),
+             "u.password_hash, u.updated_at FROM users u JOIN roles r ON r.id = u.role_id"),
     "server": ("SELECT id, name, host, port, status, description, netbird_dst_group_id, netbird_src_group_id, "
                "netbird_policy_id, netbird_peer_id, dns_label, updated_at FROM servers"),
     "server_domain": ("SELECT id, server_id, name, is_primary, is_auto, netbird_zone_id, netbird_record_id, updated_at "
