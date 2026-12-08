@@ -119,11 +119,34 @@ def test_chuoi_dai_qua_cot_thi_loi_khong_cat_ngam(client, db):
     assert out["status"] == SyncStatus.FAILED and db.query(VpnServer).count() == 0
 
 
-def test_tai_khoan_tam_khoa_giu_dung_trang_thai_va_khong_chep_mat_khau(client, db):
+def test_tai_khoan_tam_khoa_giu_dung_trang_thai_va_mat_khau_chi_luu_ban_ma_hoa(client, db):
+    from app.core.app_settings import _decrypt
     results(post(client, [ev("user", user_data(status="suspended"), remote_id=3)]))
     row = db.query(VpnRemoteUser).one()
     assert row.remote_status == VpnUserStatus.SUSPENDED
+    #  08/12/2026: mã băm được chép về để ngày ngắt webvpn ERP kiểm được mật khẩu cũ — nhưng CHỈ ở dạng mã hóa Fernet:
+    #  không cột nào chứa mã băm trần, giải mã ra đúng mã băm webvpn gửi.
     assert "argon2" not in json.dumps({c: str(getattr(row, c)) for c in row.__table__.columns.keys()})
+    assert _decrypt(row.password_hash_enc) == "$argon2-khong-duoc-chep"
+    #  Sổ đồng bộ (màn Sổ đồng bộ đọc được) không giữ mã băm.
+    assert all("argon2" not in json.dumps(r.payload or "") for r in db.query(SyncLog).all())
+
+
+def test_doi_mat_khau_ben_webvpn_thi_erp_cap_nhat_su_kien_thieu_ma_bam_thi_giu_ban_cu(client, db):
+    from app.core.app_settings import _decrypt
+    results(post(client, [ev("user", user_data(), remote_id=3)]))
+    same = results(post(client, [ev("user", user_data(), remote_id=3)]))[0]
+    assert same["message"] == "Không có gì thay đổi"
+    changed = results(post(client, [ev("user", user_data(password_hash="$argon2-moi"), remote_id=3)]))[0]
+    assert changed["message"] == "Đã cập nhật"
+    row = db.query(VpnRemoteUser).one()
+    assert _decrypt(row.password_hash_enc) == "$argon2-moi"
+    #  Sự kiện không mang mã băm (snapshot cũ / bên gửi chưa cập nhật) KHÔNG được xóa bản đang có.
+    results(post(client, [ev("user", {k: v for k, v in user_data(full_name="Tên mới").items() if k != "password_hash"},
+                             remote_id=3)]))
+    db.expire_all()
+    row = db.query(VpnRemoteUser).one()
+    assert row.full_name == "Tên mới" and _decrypt(row.password_hash_enc) == "$argon2-moi"
 
 
 # ── Mất thứ tự, khớp nhân sự, chụp lại ──────────────────────────────────────

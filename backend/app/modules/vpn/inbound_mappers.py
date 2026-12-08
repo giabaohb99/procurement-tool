@@ -10,6 +10,7 @@ Luật chung, sai là bản gương hỏng âm thầm:
 * NULL và chuỗi rỗng là một (luật 4 của thiết kế): mọi ô chữ về `""`.
 * Giờ: chuỗi ISO; có múi giờ thì đổi về UTC rồi bỏ múi — bảng gương giữ giờ UTC như webvpn.
 """
+import hashlib
 from datetime import datetime, timezone
 
 from app.core import vpn_codes as vc
@@ -94,9 +95,30 @@ def map_department(data, refs):
             "name": text(data, "name", 255)}
 
 
+def _raw_password_hash(data: dict) -> str:
+    raw = data.get("password_hash")
+    return raw.strip() if isinstance(raw, str) and raw.strip() and len(raw) <= 255 else ""
+
+
+def password_column(data: dict) -> dict:
+    """Mã băm mật khẩu trong sự kiện người dùng → cột ghi xuống (bản MÃ HÓA Fernet). Không có khóa = giữ bản đang có."""
+    raw = _raw_password_hash(data)
+    if not raw:
+        return {}
+    from app.core.app_settings import encrypt
+    return {"password_hash_enc": encrypt(raw)}
+
+
+def password_fingerprint(data: dict) -> dict:
+    """Cộng vào dấu vân tay nội dung: Fernet ra chuỗi khác nhau mỗi lần nên cột mã hóa nằm ngoài dấu vân tay; dùng
+    SHA-256 của mã băm gốc để đổi mật khẩu vẫn được nhận là "có thay đổi"."""
+    raw = _raw_password_hash(data)
+    return {"password_fp": hashlib.sha256(raw.encode()).hexdigest()} if raw else {}
+
+
 def map_user(data, refs):
     #  Webvpn lưu `role_id`; bên gửi phải gửi kèm TÊN vai trò ở khóa `role` (khóa dữ liệu bên đó, không đổi theo nhãn).
-    return {"employee_code": text(data, "employee_code", 50), "full_name": text(data, "full_name", 255),
+    return {**password_column(data), "employee_code": text(data, "employee_code", 50), "full_name": text(data, "full_name", 255),
             "email": text(data, "email", 255), "phone": text(data, "phone", 20), "title": text(data, "title", 100),
             "remote_role": code(vc.REMOTE_ROLE_BY_TEXT, data, "role"),
             "remote_status": code(vc.REMOTE_USER_STATUS_BY_TEXT, data, "status")}
@@ -165,4 +187,4 @@ def map_peer_server_label(data, refs):
 
 
 #: Cột KHÔNG đưa vào mã băm: đổi mỗi 5 giây mà không phải thay đổi nghiệp vụ (luật 6 của thiết kế).
-HASH_EXCLUDED = frozenset({"last_heartbeat_at"})
+HASH_EXCLUDED = frozenset({"last_heartbeat_at", "password_hash_enc"})

@@ -65,6 +65,10 @@ class VpnRemoteUser(Base, AuditMixin, SoftDeleteMixin, VpnSyncMixin):
     employee_id: Mapped[int] = mapped_column(BigInteger, default=0, index=True)  # tab_employee.id; 0 = chưa khớp
     company_id: Mapped[int] = mapped_column(BigInteger, default=0)  # pháp nhân chính của nhân sự ERP, chụp mỗi lượt
     match_method: Mapped[int] = mapped_column(SmallInteger, default=int(VpnMatchMethod.UNMATCHED))
+    #  Mã băm mật khẩu (argon2) của webvpn, MÃ HÓA thêm bằng khóa Fernet của ERP (`app_settings.encrypt`) — chép về để
+    #  ngày ngắt webvpn ERP tự kiểm được mật khẩu cũ (anh Được 08/12/2026: "đồng bộ luôn mk"). Một chiều webvpn → ERP.
+    #  KHÔNG API / nhật ký / sổ đồng bộ / trợ lý AI nào được đọc cột này; rỗng = chưa nhận.
+    password_hash_enc: Mapped[str] = mapped_column(String(512), default="")
 
     __table_args__ = (UniqueConstraint("remote_id", name="uq_vpn_remote_user_remote"),)
 

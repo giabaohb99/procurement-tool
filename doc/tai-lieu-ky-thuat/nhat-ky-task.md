@@ -168,6 +168,28 @@ sai thiếu / dư.
 
 Tài liệu: `doc/erp/san-xuat/chuc-nang/14-don-hang-gia-cong.md`, `doc/erp/san-xuat/chuc-nang/01-yeu-cau-chuc-nang.md`.
 
+## duoc-CR-805-dong-bo-mat-khau | Kế toán: đồng bộ mã băm mật khẩu VPN về ERP để ngày ngắt webvpn nhân viên vẫn đăng nhập bằng mật khẩu cũ
+- status: xong
+- date: 2026-12-08
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** mục tiêu là có ngày ngắt hẳn webvpn và dùng thẳng ERP. Khi đó ERP phải tự kiểm được mật khẩu của nhân viên,
+mà đồng bộ cũ cố ý không chép mật khẩu. Được muốn đồng bộ luôn mật khẩu để ngày chuyển êm nhất.
+
+**Đã làm**
+- Webvpn gửi kèm mã băm mật khẩu (argon2, không phải mật khẩu thật) trong mỗi sự kiện người dùng. Đi một chiều webvpn sang
+  ERP, vì webvpn vẫn là nơi đặt và đổi mật khẩu.
+- ERP cất mã băm sau khi mã hóa thêm một lớp bằng khóa riêng của ERP, ở cột riêng của bảng người dùng VPN. Không đường API,
+  sổ đồng bộ, nhật ký hay trợ lý AI nào đọc cột này. Đổi mật khẩu bên webvpn thì ERP cập nhật theo; sự kiện không mang mã
+  băm thì giữ bản đang có.
+- Script xuất ảnh chụp webvpn lấy kèm mã băm để nạp bù cho mọi người đang có.
+
+**Kiểm:** 2 bài kiểm mới phía ERP (chỉ lưu bản mã hóa và giải mã ra đúng, sổ đồng bộ không giữ mã băm, đổi mật khẩu được
+cập nhật, sự kiện thiếu mã băm không xóa bản cũ); toàn bộ bài kiểm VPN xanh; webvpn 28 bài xanh; ruff sạch.
+Mã nguồn: `backend/app/modules/vpn/inbound_mappers.py`, `inbound_service.py`, `model.py`, migration `vpnpwd805`,
+`backend/scripts/xuat_anh_chup_webvpn.py`
+Commit: dego-ketoan `654afee`
+
 ## duoc-CR-805-chup-thiet-bi | Kế toán: màn Thiết bị đọc ảnh chụp NetBird trong ERP, webvpn tắt vẫn xem được
 - status: xong
 - date: 2026-12-08

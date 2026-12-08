@@ -86,6 +86,7 @@ máy chủ), `date_from` / `date_to` dạng `yyyy-mm-dd` tính theo **ngày Vi�
 | 07/12/2026 | duoc-CR-805 | `/access/matrix` thêm `session` (phiên đang mở tới máy `server_id`) và bộ lọc `connected` để tab Người có quyền của máy chủ bày phiên và nút Ngắt trong cùng một bảng, bỏ chế độ Đang kết nối riêng |
 | 07/12/2026 | duoc-CR-805 | Thêm 4 đường đọc `GET /api/vpn/servers`, `/access/matrix` (lọc công ty / phòng ban / máy chủ), `/devices`, `/sessions` |
 | 07/12/2026 | duoc-CR-805 | Đồng bộ HAI CHIỀU: ERP gửi lệnh `access_grant.set` sang webvpn (§7); thêm `GET /api/vpn/sync-mode`; `PUT /api/vpn/access` trả 409 khi một chiều |
+| 08/12/2026 | duoc-CR-805 | Sự kiện `user` mang `password_hash`; ERP cất bản mã hóa Fernet (`password_hash_enc`), một chiều webvpn → ERP |
 | 08/12/2026 | duoc-CR-805 | `GET /api/vpn/peers` đọc ảnh chụp `tab_vpn_peer` (không còn 502 khi webvpn tắt), trả `{items, captured_at, live, error}` |
 | 08/12/2026 | duoc-CR-805 | Thêm `POST /api/vpn/accounts` + `GET /api/vpn/accounts/candidates`: cấp tài khoản app VPN cho nhân sự ERP (lệnh `user.create`, vai trò Nhân viên, mật khẩu ban đầu = mã NV) |
 | 07/12/2026 | duoc-CR-805 | Thêm thao tác gửi lệnh sang webvpn: ngắt phiên, chặn / bỏ chặn IP (`/blocked-ips`), thêm / sửa / ngừng / xóa máy chủ, thêm / đặt chính / gỡ tên miền; `GET /api/vpn/orgs`; `PUT /api/vpn/access` gửi NGAY, trả `push`, nhận `allow_out_of_scope` |
@@ -130,8 +131,10 @@ Khóa đặt ở `.env` hai đầu (ERP: `SYNC_WEBVPN_SECRET` hoặc màn Cấu 
 - `event_id` chống trùng. Mỗi lần dòng đổi phải là mã MỚI. Gửi lại CÙNG mã: lần trước thành công / bỏ qua thì ERP trả lại
   kết quả cũ (`status = 5`, đúng `local_id`); lần trước LỖI hoặc còn treo quá 5 phút thì ERP chạy lại.
 - `remote_id` = id của dòng bên webvpn. Bảng nối (không có id riêng) để `null`, khóa nằm trong `data`.
-- `data` đặt tên cột y như model webvpn. Khóa thừa bị bỏ qua. **Đừng gửi `password_hash`, token, khóa NetBird**; lỡ gửi
-  thì khóa có chữ `password` / `hash` / `token` / `secret` / `key` bị bỏ trước khi ghi sổ đồng bộ.
+- `data` đặt tên cột y như model webvpn. Khóa thừa bị bỏ qua. **Đừng gửi token, khóa NetBird**. Khóa có chữ `password` /
+  `hash` / `token` / `secret` / `key` luôn bị bỏ trước khi ghi sổ đồng bộ. Riêng sự kiện `user` **gửi kèm `password_hash`**
+  (argon2, từ 08/12/2026): ERP cất bản MÃ HÓA Fernet ở `tab_vpn_remote_user.password_hash_enc` để ngày ngắt webvpn kiểm
+  được mật khẩu cũ; không API nào trả cột đó; sự kiện thiếu khóa này thì ERP giữ bản đang có.
 - **Không đồng bộ người dùng** (anh Được chốt 07/12/2026, ERP dùng nhân sự của mình): sự kiện `user` / `company` /
   `department` chỉ để ERP biết id webvpn ứng với nhân sự / pháp nhân / phòng ban nào (khớp theo mã NV / mã công ty / mã
   phòng, lùi về email / mã số thuế); `user_company`, `user_department`, `company_department` được nhận rồi bỏ qua.
@@ -146,7 +149,7 @@ Khóa đặt ở `.env` hai đầu (ERP: `SYNC_WEBVPN_SECRET` hoặc màn Cấu 
 |---|---|---|
 | `company` | `companies` | `code`, `name`, `tax_code`, `status` (`active` / `inactive`) |
 | `department` | `departments` | `code`, `name` |
-| `user` | `users` | `employee_code`, `full_name`, `email`, `phone`, `title`, `role` (**TÊN** vai trò: `admin` / `director` / `chief_accountant` / `manager` / `staff`), `status` (`active` / `inactive` / `suspended`) |
+| `user` | `users` | `employee_code`, `full_name`, `email`, `phone`, `title`, `role` (**TÊN** vai trò: `admin` / `director` / `chief_accountant` / `manager` / `staff`), `status` (`active` / `inactive` / `suspended`), `password_hash` (argon2, ERP cất bản mã hóa) |
 | `server` | `servers` | `name`, `host`, `port`, `status`, `description`, `netbird_dst_group_id`, `netbird_src_group_id`, `netbird_policy_id`, `netbird_peer_id`, `dns_label` |
 | `server_domain` | `server_domains` | `server_id`, `name`, `is_primary`, `is_auto`, `netbird_zone_id`, `netbird_record_id` |
 | `access_grant` | `access_grants` | `employee_id`, `server_id`, `allowed`, `granted_by`, `granted_at` |
