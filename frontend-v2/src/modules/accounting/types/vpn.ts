@@ -171,6 +171,26 @@ export interface VpnPersonDetail {
   app_sessions: VpnPersonAppSession[] | null
   devices: VpnPersonDevice[] | null
   ips: VpnPersonIp[] | null
+  /** Máy người này đã đăng nhập app / kết nối, ghép ảnh chụp NetBird. `null` = người xem thiếu `vpn_session.read`. */
+  login_devices: VpnLoginDevice[] | null
+}
+
+/** Một máy trong khúc Thiết bị của trang chi tiết nhân sự (gom từ lịch sử phiên, mới dùng nhất trước). */
+export interface VpnLoginDevice {
+  /** Tên máy NetBird đầy đủ, vd `degomarketing.netbird.selfhosted`. */
+  device_name: string
+  /** Tên gọn để hiện (tên trên NetBird nếu có trong ảnh chụp). */
+  name: string
+  os: string
+  version: string
+  virtual_ip: string
+  /** Trực tuyến lúc chụp; `null` = máy không còn trên NetBird hoặc chưa chụp. */
+  online: boolean | null
+  captured_at: string
+  /** Số lần đăng nhập app trên máy này (trong lịch sử gần nhất). */
+  logins: number
+  last_seen: string
+  ips: string[]
 }
 
 /** Một dòng màn Hoạt động (`GET /api/vpn/activity`) — đã gộp sẵn ở máy chủ, mới nhất trước. */

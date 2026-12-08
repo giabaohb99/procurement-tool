@@ -17,6 +17,7 @@ from app.modules.company.model import Company
 from app.modules.department.model import Department
 from app.modules.employee.model import Employee
 
+from .login_devices import friendly_name, load_peer_index, summarize_login_devices
 from .model import (VpnAccess, VpnAppSession, VpnDevice, VpnLink, VpnRemoteOrg, VpnRemoteUser, VpnServer,
                     VpnServerDomain, VpnSession)
 
@@ -234,7 +235,7 @@ def person_detail(db: Session, user, profile: dict, person: VpnRemoteUser) -> di
            "remote_role_label": vc.VPN_REMOTE_ROLE_LABELS.get(vc.VpnRemoteRole(person.remote_role), "")
            if person.remote_role in {int(r) for r in vc.VpnRemoteRole} else "",
            "access": access, "active_sessions": None, "sessions": None, "app_sessions": None, "devices": None,
-           "ips": None}
+           "ips": None, "login_devices": None}
 
     sessions, app_sessions = [], []
     if _can_read(profile, "vpn_session"):
@@ -262,7 +263,12 @@ def person_detail(db: Session, user, profile: dict, person: VpnRemoteUser) -> di
              "logout_reason_label": _label(vc.VpnLogoutReason, vc.VPN_LOGOUT_REASON_LABELS, a.logout_reason),
              "logged_in_at": utc_text(a.logged_in_at), "logged_out_at": utc_text(a.logged_out_at),
              "last_heartbeat_at": utc_text(a.last_heartbeat_at)} for a in app_sessions]
+        #  Thiết bị đã đăng nhập (08/12/2026) + tên gọn của máy trong khúc IP — ghép ảnh chụp NetBird một truy vấn.
+        peers = load_peer_index(db)
         out["ips"] = _ip_summary(sessions, app_sessions)
+        for row in out["ips"]:
+            row["devices"] = sorted({friendly_name(d, peers) for d in row["devices"]})
+        out["login_devices"] = summarize_login_devices(sessions, app_sessions, peers, utc_text)
     if _can_read(profile, "vpn_device"):
         devices = (apply_scope(db.query(VpnDevice), VpnDevice, "vpn_device", user, profile)
                    .filter(VpnDevice.remote_user_id == person.id).order_by(VpnDevice.id.desc()).all())
