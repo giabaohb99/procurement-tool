@@ -1,9 +1,13 @@
+import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
+import { TableCell, TableRow } from '@/shared/ui/table'
+import { cn } from '@/shared/utils/cn'
 import { formatDateTime } from '@/shared/utils/format-date'
+import { VPN_ONLINE_COLUMNS } from '../config/vpn-online-columns'
 import type { VpnOnlinePerson } from '../types/vpn'
-import { formatDuration, getOpenSessionSeconds, getInitials } from '../utils/vpn-format'
+import { formatDuration, getOpenSessionSeconds } from '../utils/vpn-format'
 import { getVpnSessionLabel } from '../utils/vpn-session-label'
 import { VpnBlockIpButton } from './vpn-block-ip-button'
 import { VpnKillAllButton } from './vpn-kill-all-button'
@@ -15,6 +19,8 @@ interface VpnOnlinePersonRowProps {
   now: number
   /** IP của người này đang nằm trong danh sách chặn. */
   blocked: boolean
+  open: boolean
+  onToggle: () => void
 }
 
 /** "HH:MM" theo giờ máy người xem; rỗng nếu không có giờ. */
@@ -26,75 +32,116 @@ function clock(value: string): string {
 }
 
 /**
- * Một người ở khối Giám sát truy cập: DÒNG CHA (tên + mã NV + phòng ban, máy đang dùng · IP · online bao lâu, thao tác
- * nhanh Chặn IP + Ngắt tất cả) và các DÒNG CON — mỗi máy chủ đang nối một dòng có giờ nối, thời gian và nút Ngắt riêng
- * (anh Được 08/12/2026: "hiển thị 1 user kèm máy chủ mà họ truy cập cho dễ nhìn").
+ * Một người ở bảng Giám sát truy cập (anh Được 08/12/2026: "hiển thị theo kiểu table, có đóng mở accordion"): DÒNG CHA
+ * gọn một hàng — Mã NV · Họ tên (+ phòng ban) · Thiết bị · IP · tên các máy chủ đang nối · online bao lâu · thao tác nhanh
+ * Chặn IP + Ngắt tất cả. Bấm dòng (hoặc mũi tên) mở các DÒNG CON: mỗi máy chủ một dòng có giờ nối, thời gian, nút Ngắt.
  */
-export function VpnOnlinePersonRow({ person: p, now, blocked }: VpnOnlinePersonRowProps) {
+export function VpnOnlinePersonRow({
+  person: p,
+  now,
+  blocked,
+  open,
+  onToggle,
+}: VpnOnlinePersonRowProps) {
   const name = p.person?.full_name || p.person?.employee_code || 'Không rõ người dùng'
-  const online = formatDuration(getOpenSessionSeconds(p.since, now))
+  const hasServers = p.servers.length > 0
   return (
-    <li className="px-4 py-3">
-      <div className="flex flex-wrap items-start gap-3">
-        <span className="relative mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-          {getInitials(name)}
-          <span
-            className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-card bg-emerald-500"
+    <>
+      <TableRow
+        className={cn('cursor-pointer', open && 'bg-muted/40')}
+        onClick={onToggle}
+        aria-expanded={open}
+      >
+        <TableCell className="w-8 pl-3">
+          <ChevronRight
+            className={cn('size-4 text-muted-foreground transition-transform', open && 'rotate-90')}
             aria-hidden
           />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            {p.person ? (
-              <Link
-                to={appRoutes.accounting.vpnPerson(p.remote_user_id)}
-                className="font-semibold hover:underline"
-              >
-                {name}
-              </Link>
-            ) : (
-              <span className="font-semibold text-muted-foreground">{name}</span>
-            )}
-            <span className="text-xs text-muted-foreground">
-              {[p.person?.employee_code, p.person?.department_name].filter(Boolean).join(' · ')}
+        </TableCell>
+        <TableCell className="font-medium whitespace-nowrap">
+          <span
+            className="mr-1.5 inline-block size-2 rounded-full bg-emerald-500"
+            aria-label="Online"
+          />
+          {p.person?.employee_code || '—'}
+        </TableCell>
+        <TableCell>
+          {p.person ? (
+            <Link
+              to={appRoutes.accounting.vpnPerson(p.remote_user_id)}
+              className="font-medium hover:underline"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {name}
+            </Link>
+          ) : (
+            <span className="text-muted-foreground">{name}</span>
+          )}
+          {p.person?.department_name && (
+            <div className="text-xs text-muted-foreground">{p.person.department_name}</div>
+          )}
+        </TableCell>
+        <TableCell className="whitespace-nowrap" title={p.device_name}>
+          {p.device_label || '—'}
+        </TableCell>
+        <TableCell className="font-mono text-sm whitespace-nowrap">{p.client_ip || '—'}</TableCell>
+        <TableCell>
+          {hasServers ? (
+            <span className="text-sm">
+              <span className="mr-1.5 inline-flex size-5 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                {p.servers.length}
+              </span>
+              {p.servers.map((s) => s.server_name).join(', ')}
             </span>
+          ) : (
+            <span className="text-sm text-muted-foreground">Chưa nối máy nào</span>
+          )}
+        </TableCell>
+        <TableCell
+          className="whitespace-nowrap text-muted-foreground"
+          title={`Từ ${formatDateTime(p.since)}`}
+        >
+          {formatDuration(getOpenSessionSeconds(p.since, now)) || '—'}
+        </TableCell>
+        <TableCell className="pr-4" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-center justify-end gap-1">
+            {p.client_ip && <VpnBlockIpButton ip={p.client_ip} blocked={blocked} />}
+            <VpnKillAllButton sessionIds={p.servers.map((s) => s.session_id)} personName={name} />
           </div>
-          <div className="text-xs text-muted-foreground">
-            <span title={p.device_name}>{p.device_label || 'Không rõ máy'}</span>
-            {p.client_ip && <span className="font-mono"> · {p.client_ip}</span>}
-            {online && <span title={`Từ ${formatDateTime(p.since)}`}> · online {online}</span>}
-          </div>
-        </div>
-        <div className="ml-auto flex shrink-0 items-center gap-1">
-          {p.client_ip && <VpnBlockIpButton ip={p.client_ip} blocked={blocked} />}
-          <VpnKillAllButton sessionIds={p.servers.map((s) => s.session_id)} personName={name} />
-        </div>
-      </div>
+        </TableCell>
+      </TableRow>
 
-      {p.servers.length === 0 ? (
-        <p className="mt-2 ml-12 text-xs text-muted-foreground">Mở app, chưa nối máy chủ nào</p>
-      ) : (
-        <ul className="mt-2 ml-12 border-l pl-3">
-          {p.servers.map((s) => (
-            <li key={s.session_id} className="flex items-center gap-3 py-1">
-              <span className="min-w-28 text-sm font-medium">{s.server_name || '—'}</span>
-              <span
-                className="text-xs text-muted-foreground"
-                title={formatDateTime(s.connected_at)}
-              >
-                nối {clock(s.connected_at)} ·{' '}
-                {formatDuration(getOpenSessionSeconds(s.connected_at, now))}
-              </span>
-              <span className="ml-auto">
-                <VpnKillSessionButton
-                  sessionId={s.session_id}
-                  label={getVpnSessionLabel(p.person, s.server_name)}
-                />
-              </span>
-            </li>
-          ))}
-        </ul>
+      {open && (
+        <TableRow className="bg-muted/20 hover:bg-muted/20">
+          <TableCell />
+          <TableCell colSpan={VPN_ONLINE_COLUMNS.length - 1} className="py-1 pr-4">
+            {hasServers ? (
+              <ul className="border-l-2 border-emerald-500/40 pl-3">
+                {p.servers.map((s) => (
+                  <li key={s.session_id} className="flex items-center gap-4 py-1">
+                    <span className="min-w-28 text-sm font-medium">{s.server_name || '—'}</span>
+                    <span
+                      className="text-xs text-muted-foreground"
+                      title={formatDateTime(s.connected_at)}
+                    >
+                      nối {clock(s.connected_at)} ·{' '}
+                      {formatDuration(getOpenSessionSeconds(s.connected_at, now))}
+                    </span>
+                    <span className="ml-auto">
+                      <VpnKillSessionButton
+                        sessionId={s.session_id}
+                        label={getVpnSessionLabel(p.person, s.server_name)}
+                      />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="py-1 text-xs text-muted-foreground">Mở app, chưa nối máy chủ nào</p>
+            )}
+          </TableCell>
+        </TableRow>
       )}
-    </li>
+    </>
   )
 }
