@@ -23,7 +23,13 @@ const NAME_MAX = 200
  * Menu "⋯" cuối dòng màn Thiết bị — y trang Thiết bị webvpn: **Đổi tên** (`vpn_device.write`) và **Xóa thiết bị**
  * (`vpn_device.delete`, hỏi lại vì máy phải enroll lại). Đang đồng bộ một chiều thì các mục khóa kèm lời giải thích.
  */
-export function VpnPeerRowActions({ peer }: { peer: VpnPeer }) {
+interface VpnPeerRowActionsProps {
+  peer: VpnPeer
+  /** Đang xem bản chụp vì webvpn không trả lời — đổi tên / xóa phải đi qua NetBird nên khóa. */
+  locked?: boolean
+}
+
+export function VpnPeerRowActions({ peer, locked = false }: VpnPeerRowActionsProps) {
   const write = useVpnActionGate('vpn_device', 'write')
   const remove = useVpnActionGate('vpn_device', 'delete')
   const rename = useRenameVpnPeer()
@@ -32,6 +38,15 @@ export function VpnPeerRowActions({ peer }: { peer: VpnPeer }) {
   const [name, setName] = useState('')
   const busy = useRef(false)
   if (!write.visible && !remove.visible) return null
+  if (locked) {
+    return (
+      <span title="Webvpn đang không trả lời — đổi tên / xóa thiết bị tạm khóa">
+        <Button type="button" variant="ghost" size="icon-sm" disabled aria-label={`Thao tác với ${peer.name || peer.id}`}>
+          <MoreHorizontal aria-hidden />
+        </Button>
+      </span>
+    )
+  }
 
   const label = peer.name || peer.hostname || peer.id
 

@@ -67,9 +67,20 @@ export function useVpnOrgs(enabled = true) {
   return useQuery({ queryKey: queryKeys.accounting.vpnOrgs(), queryFn: fetchVpnOrgs, enabled, staleTime: 60_000 })
 }
 
-/** Thiết bị NetBird đọc sống — gọi thẳng webvpn nên chỉ nạp khi mở màn, không giữ lâu. */
-export function useVpnPeers(enabled = true) {
+/** Màn Thiết bị: ảnh chụp NetBird trong ERP kèm cờ `live` (mỗi lần nạp, máy chủ chụp lại nếu gọi được webvpn). */
+export function useVpnPeerList(enabled = true) {
   return useQuery({ queryKey: queryKeys.accounting.vpnPeers(), queryFn: fetchVpnPeers, enabled, staleTime: 10_000 })
+}
+
+/** Chỉ danh sách thiết bị (ô chọn thiết bị của máy chủ) — cùng khóa truy vấn với `useVpnPeerList`. */
+export function useVpnPeers(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.accounting.vpnPeers(),
+    queryFn: fetchVpnPeers,
+    enabled,
+    staleTime: 10_000,
+    select: (list) => list.items,
+  })
 }
 
 /** Khuôn chung: gọi lệnh, thành công thì nạp lại bản gương hai lượt. Lỗi đã có `httpClient` tự toast. */

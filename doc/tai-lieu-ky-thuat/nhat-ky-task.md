@@ -142,6 +142,29 @@ sai thiếu / dư.
 
 Tài liệu: `doc/erp/san-xuat/chuc-nang/14-don-hang-gia-cong.md`, `doc/erp/san-xuat/chuc-nang/01-yeu-cau-chuc-nang.md`.
 
+## duoc-CR-805-chup-thiet-bi | Kế toán: màn Thiết bị đọc ảnh chụp NetBird trong ERP, webvpn tắt vẫn xem được
+- status: xong
+- date: 2026-12-08
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** màn **Thiết bị** trên dev báo không đọc được thiết bị vì dev đã tắt nối với webvpn; màn này gọi sống sang
+webvpn mỗi lần mở. Được hỏi vì sao không đọc thẳng dữ liệu trong ERP. Soát thì bảng thiết bị đang có là sổ ghi danh của
+webvpn (một máy nhiều dòng, IP cũ, không có trạng thái trực tuyến) nên không dùng thay được.
+
+**Đã làm**
+- ERP tự chụp danh sách thiết bị NetBird vào bảng riêng: mỗi lần mở màn hoặc bấm Làm mới, và mỗi 5 phút ở nền. Máy đã gỡ
+  khỏi NetBird thì bỏ khỏi bảng; webvpn không trả lời thì giữ nguyên lần chụp cũ, không xóa trắng.
+- Màn Thiết bị luôn đọc từ bảng chụp. Webvpn không trả lời thì hiện dòng báo đang xem bản chụp lúc nào, trạng thái trực
+  tuyến là lúc chụp, nút Đổi tên và Xóa thiết bị tạm khóa vì hai việc đó phải đi qua NetBird.
+- Khai bổ sung ba biểu mẫu VPN còn thiếu ở bài canh độ dài ô chữ, làm xanh lại bài canh.
+
+**Kiểm:** 4 bài kiểm máy chủ mới (chụp lại bỏ máy đã gỡ, webvpn tắt giữ bản cũ, giá trị quá dài bị cắt, lượt nền không
+lỗi khi webvpn tắt), sửa 2 bài cũ theo hành vi mới; 2 bài kiểm giao diện cho nút thao tác bị khóa; toàn bộ bài kiểm VPN và
+bài canh xanh; ruff, kiểm kiểu, lint sạch. Thử trên local: webvpn bật chụp được 3 máy, tắt webvpn màn vẫn trả 3 máy kèm
+cờ đang xem bản chụp.
+Mã nguồn: `backend/app/modules/vpn/peer_service.py`, `peer_snapshot_model.py`, `peer_controller.py`, `tasks.py`,
+migration `vpnpeer805`, `frontend-v2/src/modules/accounting/pages/vpn-device-list-page.tsx`, `vpn-peer-row-actions.tsx`
+
 ## duoc-CR-805-cap-tai-khoan-vpn | Kế toán: cấp tài khoản app VPN cho nhân sự ngay trên ERP, webvpn không bỏ sự kiện khi ERP tắt lâu
 - status: xong
 - date: 2026-12-08

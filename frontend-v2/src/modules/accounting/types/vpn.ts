@@ -106,6 +106,17 @@ export interface VpnPeer {
   is_server: boolean
 }
 
+/**
+ * Màn Thiết bị (`GET /api/vpn/peers`): đọc ẢNH CHỤP NetBird trong ERP, chụp lại ngay nếu gọi được webvpn.
+ * `live = false` = webvpn không trả lời, `items` là lần chụp lúc `captured_at` (rỗng nếu chưa chụp lần nào).
+ */
+export interface VpnPeerList {
+  items: VpnPeer[]
+  captured_at: string
+  live: boolean
+  error: string
+}
+
 /** Chi tiết một nhân sự webvpn (`GET /api/vpn/people/{id}`). Phần `null` = người xem không có quyền đọc khóa đó. */
 export interface VpnPersonSession {
   id: number

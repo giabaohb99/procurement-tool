@@ -1,5 +1,5 @@
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/core/api'
-import type { VpnAccountCandidate, VpnBlockedIp, VpnOrgs, VpnPeer, VpnServerCreateBody, VpnServerUpdateBody } from '../types/vpn'
+import type { VpnAccountCandidate, VpnBlockedIp, VpnOrgs, VpnPeerList, VpnServerCreateBody, VpnServerUpdateBody } from '../types/vpn'
 
 /**
  * Đường GHI của phân hệ Kế toán — mỗi lệnh gửi ĐỒNG BỘ sang webvpn (hệ gốc) rồi mới trả lời. Lỗi chung: 409
@@ -60,8 +60,8 @@ export function removeVpnServerDomain(serverId: number, domainId: number) {
 }
 
 /** Thiết bị NetBird đọc sống từ webvpn (cả công ty). Quyền `vpn_device.read`; phạm vi của mình → 403. */
-export function fetchVpnPeers(): Promise<VpnPeer[]> {
-  return apiGet<VpnPeer[]>('/api/vpn/peers')
+export function fetchVpnPeers(): Promise<VpnPeerList> {
+  return apiGet<VpnPeerList>('/api/vpn/peers')
 }
 
 /** Đổi tên thiết bị NetBird (≤ 200 ký tự). Quyền `vpn_device.write`. */

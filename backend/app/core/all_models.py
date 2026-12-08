@@ -125,3 +125,4 @@ from app.modules.capability import model as _capability  # noqa: F401  # duoc-CR
 from app.modules.ai_plan import model as _ai_plan  # noqa: F401  kh-AI1-3
 from app.modules.job_run import model as _job_run  # noqa: F401  bao-CR-703
 from app.modules.vpn import model as _vpn  # noqa: F401  duoc-CR-805 (bản gương VPN của webvpn)
+from app.modules.vpn import peer_snapshot_model as _vpn_peer  # noqa: F401  duoc-CR-805 (ảnh chụp thiết bị NetBird)
