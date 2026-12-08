@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -59,22 +60,31 @@ function renderCard() {
 }
 
 describe('VpnAccessMonitorCard', () => {
-  it('shows one row per person with every server they are connected to', () => {
+  it('lists one row per person with the servers they are on, collapsed by default', () => {
     renderCard()
     expect(screen.getByText('(2 người online · 3 máy chủ đang nối)')).toBeInTheDocument()
-    expect(screen.getByText('MISA 1433')).toBeInTheDocument()
-    expect(screen.getByText('MISA 1444')).toBeInTheDocument()
-    expect(screen.getByText('MISA 1455')).toBeInTheDocument()
-    expect(screen.getByText('DegoMarketing')).toBeInTheDocument()
-    //  Mỗi máy chủ là một dòng con có nút Ngắt riêng.
-    expect(screen.getAllByRole('button', { name: 'Ngắt' })).toHaveLength(3)
+    //  Dòng cha chỉ đếm số máy đang nối; tên từng máy ở dòng con / ô gợi ý.
+    expect(screen.getByText('3 máy chủ')).toHaveAttribute('title', 'MISA 1433, MISA 1444, MISA 1455')
+    expect(screen.getByText('0 máy chủ')).toBeInTheDocument()
+    //  Đóng: chưa có dòng con nên chưa có nút Ngắt từng máy.
+    expect(screen.queryAllByRole('button', { name: 'Ngắt' })).toHaveLength(0)
   })
 
-  it('offers quick block and disconnect-all per person, and says when someone only opened the app', () => {
+  it('opens a person to show one sub-row per server, each with its own disconnect', async () => {
     renderCard()
+    await userEvent.click(screen.getByText('DegoMarketing'))
+    expect(screen.getAllByRole('button', { name: 'Ngắt' })).toHaveLength(3)
+    await userEvent.click(screen.getByText('DegoMarketing'))
+    expect(screen.queryAllByRole('button', { name: 'Ngắt' })).toHaveLength(0)
+  })
+
+  it('opens everyone at once from the header, and quick actions do not toggle the row', async () => {
+    renderCard()
+    await userEvent.click(screen.getByRole('button', { name: 'Mở hết' }))
+    expect(screen.getAllByRole('button', { name: 'Ngắt' })).toHaveLength(3)
+    expect(screen.getByText('Mở app, chưa nối máy chủ nào')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /^Chặn$/ })).toHaveLength(2)
     //  Chỉ người đang nối máy chủ mới có Ngắt tất cả.
     expect(screen.getAllByRole('button', { name: 'Ngắt tất cả' })).toHaveLength(1)
-    expect(screen.getByText('Mở app, chưa nối máy chủ nào')).toBeInTheDocument()
   })
 })

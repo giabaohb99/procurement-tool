@@ -1,11 +1,13 @@
-import { RefreshCw } from 'lucide-react'
+import { ChevronsUpDown, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { cn } from '@/shared/utils/cn'
+import { VPN_ONLINE_COLUMNS } from '../config/vpn-online-columns'
 import { useVpnBlockedIpSet } from '../hooks/use-vpn-admin'
 import type { VpnOnlinePerson } from '../types/vpn'
 import { normalizeVpnIp } from '../utils/vpn-ip'
@@ -27,7 +29,8 @@ interface VpnAccessMonitorCardProps {
 /**
  * Khối "Giám sát truy cập" của trang Tổng quan — GOM THEO NGƯỜI (anh Được 08/12/2026: "user có quyền vào 3 server ...
  * không biết đang đăng nhập vào server nào, ai; có thao tác nhanh chặn"; chốt kiểu "người là dòng cha, máy chủ là dòng
- * con"). Mỗi người đang online (mở app và / hoặc đang nối máy chủ) là một khối `VpnOnlinePersonRow`: dòng cha có tên,
+ * con", rồi "hiển thị kiểu table, có đóng mở accordion"). BẢNG, mỗi người đang online một dòng `VpnOnlinePersonRow`
+ * (bấm để mở / đóng các máy chủ đang nối; ô đầu tiêu đề mở / đóng hết; mặc định đóng): dòng cha có tên,
  * máy, IP, thời gian online, thao tác nhanh **Chặn IP** + **Ngắt tất cả**; mỗi máy chủ đang nối là một dòng con có nút
  * **Ngắt** riêng.
  * Đầu khối: nút **IP bị chặn** (bỏ chặn, chặn có lý do). Dữ liệu là bản gương webvpn — thao tác xong vài giây dòng mới đổi.
@@ -46,6 +49,18 @@ export function VpnAccessMonitorCard({
   }, [])
   const blockedIps = useVpnBlockedIpSet(people.length > 0)
   const sessionCount = people.reduce((n, p) => n + p.servers.length, 0)
+  //  Mặc định ĐÓNG hết cho bảng gọn; dòng cha đã ghi tên các máy chủ đang nối nên không mở vẫn đọc được.
+  const [openIds, setOpenIds] = useState<Set<number>>(new Set())
+  const allOpen = people.length > 0 && people.every((p) => openIds.has(p.remote_user_id))
+  const toggle = (id: number) =>
+    setOpenIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  const toggleAll = () =>
+    setOpenIds(allOpen ? new Set() : new Set(people.map((p) => p.remote_user_id)))
 
   return (
     <Card className="gap-0 py-0">
@@ -85,16 +100,47 @@ export function VpnAccessMonitorCard({
             Không có ai đang mở app hay đang kết nối.
           </p>
         ) : (
-          <ul className="divide-y">
-            {people.map((p) => (
-              <VpnOnlinePersonRow
-                key={p.remote_user_id}
-                person={p}
-                now={now}
-                blocked={blockedIps.has(normalizeVpnIp(p.client_ip))}
-              />
-            ))}
-          </ul>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {VPN_ONLINE_COLUMNS.map((h, i) => (
+                  <TableHead
+                    key={i}
+                    className={cn(
+                      i === 0 && 'w-8 pl-3',
+                      i === VPN_ONLINE_COLUMNS.length - 1 && 'pr-4',
+                    )}
+                  >
+                    {i === 0 ? (
+                      <button
+                        type="button"
+                        className="text-muted-foreground hover:text-foreground"
+                        onClick={toggleAll}
+                        aria-label={allOpen ? 'Đóng hết' : 'Mở hết'}
+                        title={allOpen ? 'Đóng hết' : 'Mở hết'}
+                      >
+                        <ChevronsUpDown className="size-4" aria-hidden />
+                      </button>
+                    ) : (
+                      h
+                    )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {people.map((p) => (
+                <VpnOnlinePersonRow
+                  key={p.remote_user_id}
+                  person={p}
+                  now={now}
+                  blocked={blockedIps.has(normalizeVpnIp(p.client_ip))}
+                  open={openIds.has(p.remote_user_id)}
+                  onToggle={() => toggle(p.remote_user_id)}
+                />
+              ))}
+            </TableBody>
+          </Table>
         )}
         {!isLoading && total > people.length && (
           <p className="border-t py-2 text-center text-xs text-muted-foreground">
