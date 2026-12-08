@@ -295,9 +295,10 @@ export function SettingPage() {
         </div>
       ) : (
         <Tabs value={current?.value} onValueChange={setTab}>
-          {/*  Dải tab cuộn ngang được ở khổ hẹp và tự kéo tab đang chọn vào tầm
-               nhìn — xem `ScrollableTabsList`. */}
-          <ScrollableTabsList value={current?.value ?? ''}>
+          {/*  Dải tab cuộn ngang ở MỌI khổ (có mũi tên hai đầu) và tự kéo tab đang chọn vào tầm nhìn — xem
+               `ScrollableTabsList`. 10 tab dài hơn bề ngang laptop: để `mobile` thì từ `md` dải tràn ra ngoài và kéo
+               cả trang trôi ngang, tiêu đề bị cắt chữ (08/12/2026). */}
+          <ScrollableTabsList value={current?.value ?? ''} scroll="always" surface="canvas">
             {visibleTabs.map((item) => (
               <TabsTrigger key={item.value} value={item.value} className={TAB_TRIGGER_UNDERLINE}>
                 <item.icon className="size-4" />
