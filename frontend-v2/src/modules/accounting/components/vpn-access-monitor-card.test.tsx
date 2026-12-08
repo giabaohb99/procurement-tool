@@ -63,8 +63,9 @@ describe('VpnAccessMonitorCard', () => {
   it('lists one row per person with the servers they are on, collapsed by default', () => {
     renderCard()
     expect(screen.getByText('(2 người online · 3 máy chủ đang nối)')).toBeInTheDocument()
-    expect(screen.getByText('MISA 1433, MISA 1444, MISA 1455')).toBeInTheDocument()
-    expect(screen.getByText('Chưa nối máy nào')).toBeInTheDocument()
+    //  Dòng cha chỉ đếm số máy đang nối; tên từng máy ở dòng con / ô gợi ý.
+    expect(screen.getByText('3 máy chủ')).toHaveAttribute('title', 'MISA 1433, MISA 1444, MISA 1455')
+    expect(screen.getByText('0 máy chủ')).toBeInTheDocument()
     //  Đóng: chưa có dòng con nên chưa có nút Ngắt từng máy.
     expect(screen.queryAllByRole('button', { name: 'Ngắt' })).toHaveLength(0)
   })

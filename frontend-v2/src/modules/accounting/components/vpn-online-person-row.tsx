@@ -87,14 +87,16 @@ export function VpnOnlinePersonRow({
         <TableCell className="font-mono text-sm whitespace-nowrap">{p.client_ip || '—'}</TableCell>
         <TableCell>
           {hasServers ? (
-            <span className="text-sm">
-              <span className="mr-1.5 inline-flex size-5 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                {p.servers.length}
-              </span>
-              {p.servers.map((s) => s.server_name).join(', ')}
+            //  Chỉ SỐ máy đang nối (anh Được 08/12/2026: "count số máy chủ đang kết nối"); tên từng máy ở dòng con, rê chuột
+            //  vào ô cũng thấy.
+            <span
+              className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-sm font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+              title={p.servers.map((s) => s.server_name).join(', ')}
+            >
+              {p.servers.length} máy chủ
             </span>
           ) : (
-            <span className="text-sm text-muted-foreground">Chưa nối máy nào</span>
+            <span className="text-sm text-muted-foreground">0 máy chủ</span>
           )}
         </TableCell>
         <TableCell
