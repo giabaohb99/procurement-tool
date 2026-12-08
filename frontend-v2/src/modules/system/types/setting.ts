@@ -6,6 +6,7 @@ export type SettingGroup =
   | 'storage'
   | 'ai'
   | 'sync'
+  | 'webvpn'
   | 'pos365'
   | 'system'
 

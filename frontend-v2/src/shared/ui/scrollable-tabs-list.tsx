@@ -33,6 +33,11 @@ interface ScrollableTabsListProps {
    * ~720px ở laptop 1280px, xuống hàng thì dải tab cao gấp đôi và tab cuối nằm lẻ loi).
    */
   scroll?: 'mobile' | 'always'
+  /**
+   * Màu nền dưới dải tab — để mũi tên mờ dần đúng màu. Mặc định: `always` → `card` (mặt phẳng trắng), `mobile` →
+   * `canvas` (nền trang). Màn đặt dải `always` thẳng trên nền trang (Cấu hình hệ thống) thì truyền `canvas`.
+   */
+  surface?: 'card' | 'canvas'
 }
 
 /**
@@ -74,8 +79,10 @@ export function ScrollableTabsList({
   className,
   listClassName,
   scroll = 'mobile',
+  surface,
 }: ScrollableTabsListProps) {
   const always = scroll === 'always'
+  const fade = surface ?? (always ? 'card' : 'canvas')
   const scrollerRef = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ left: false, right: false })
 
@@ -167,8 +174,8 @@ export function ScrollableTabsList({
         </TabsList>
       </div>
 
-      {edges.left && <EdgeButton side="left" always={always} onClick={() => nudge(-1)} />}
-      {edges.right && <EdgeButton side="right" always={always} onClick={() => nudge(1)} />}
+      {edges.left && <EdgeButton side="left" always={always} fade={fade} onClick={() => nudge(-1)} />}
+      {edges.right && <EdgeButton side="right" always={always} fade={fade} onClick={() => nudge(1)} />}
     </div>
   )
 }
@@ -188,10 +195,12 @@ export function ScrollableTabsList({
 function EdgeButton({
   side,
   always,
+  fade,
   onClick,
 }: {
   side: 'left' | 'right'
   always: boolean
+  fade: 'card' | 'canvas'
   onClick: () => void
 }) {
   const isLeft = side === 'left'
@@ -208,7 +217,7 @@ function EdgeButton({
         isLeft
           ? 'left-0 justify-start bg-gradient-to-r from-60% to-transparent pl-1'
           : 'right-0 justify-end bg-gradient-to-l from-60% to-transparent pr-1',
-        always ? 'from-card' : 'from-canvas',
+        fade === 'card' ? 'from-card' : 'from-canvas',
       )}
     >
       <Icon className="size-4 text-muted-foreground" aria-hidden="true" />

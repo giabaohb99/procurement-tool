@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Save,
   Send,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Store,
@@ -109,6 +110,14 @@ const TABS: {
     group: 'sync',
     description:
       'Đường nối hai chiều với app đặt xe & duyệt dấu cũ: cầu dao bật tắt, địa chỉ, mã ký chung.',
+  },
+  {
+    value: 'webvpn',
+    label: 'Webvpn (VPN kế toán)',
+    icon: ShieldCheck,
+    group: 'webvpn',
+    description:
+      'Đồng bộ với webvpn cho phân hệ Kế toán: cầu dao, một chiều / hai chiều, địa chỉ API, mã ký chung, link tải app nhân viên. Phía webvpn đặt ERP_SYNC_MODE trong server/.env.',
   },
   {
     value: 'pos365',
@@ -295,9 +304,10 @@ export function SettingPage() {
         </div>
       ) : (
         <Tabs value={current?.value} onValueChange={setTab}>
-          {/*  Dải tab cuộn ngang được ở khổ hẹp và tự kéo tab đang chọn vào tầm
-               nhìn — xem `ScrollableTabsList`. */}
-          <ScrollableTabsList value={current?.value ?? ''}>
+          {/*  Dải tab cuộn ngang ở MỌI khổ (có mũi tên hai đầu) và tự kéo tab đang chọn vào tầm nhìn — xem
+               `ScrollableTabsList`. 10 tab dài hơn bề ngang laptop: để `mobile` thì từ `md` dải tràn ra ngoài và kéo
+               cả trang trôi ngang, tiêu đề bị cắt chữ (08/12/2026). */}
+          <ScrollableTabsList value={current?.value ?? ''} scroll="always" surface="canvas">
             {visibleTabs.map((item) => (
               <TabsTrigger key={item.value} value={item.value} className={TAB_TRIGGER_UNDERLINE}>
                 <item.icon className="size-4" />
