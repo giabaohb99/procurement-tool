@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Server } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -113,37 +113,63 @@ export function VpnOnlinePersonRow({
         </TableCell>
       </TableRow>
 
-      {open && (
-        <TableRow className="bg-muted/20 hover:bg-muted/20">
-          <TableCell />
-          <TableCell colSpan={VPN_ONLINE_COLUMNS.length - 1} className="py-1 pr-4">
-            {hasServers ? (
-              <ul className="border-l-2 border-emerald-500/40 pl-3">
-                {p.servers.map((s) => (
-                  <li key={s.session_id} className="flex items-center gap-4 py-1">
-                    <span className="min-w-28 text-sm font-medium">{s.server_name || '—'}</span>
-                    <span
-                      className="text-xs text-muted-foreground"
-                      title={formatDateTime(s.connected_at)}
-                    >
-                      nối {clock(s.connected_at)} ·{' '}
-                      {formatDuration(getOpenSessionSeconds(s.connected_at, now))}
-                    </span>
-                    <span className="ml-auto">
-                      <VpnKillSessionButton
-                        sessionId={s.session_id}
-                        label={getVpnSessionLabel(p.person, s.server_name)}
-                      />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="py-1 text-xs text-muted-foreground">Mở app, chưa nối máy chủ nào</p>
-            )}
-          </TableCell>
-        </TableRow>
-      )}
+      {open &&
+        (hasServers ? (
+          //  Dòng con là DÒNG THẬT của bảng, thẳng cột với dòng cha (anh Được 08/12/2026: "phần con cũng làm UI hạp với
+          //  table"): máy chủ dưới cột Họ tên, giờ nối dưới Thiết bị, trạng thái dưới Máy chủ đang nối, thời gian dưới
+          //  Online, nút Ngắt dưới cột thao tác.
+          p.servers.map((s, i) => (
+            <TableRow key={s.session_id} className="bg-muted/30 hover:bg-muted/40">
+              <TableCell />
+              <TableCell className="py-2 text-right text-muted-foreground" aria-hidden>
+                {i === p.servers.length - 1 ? '└' : '├'}
+              </TableCell>
+              <TableCell className="py-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-medium">
+                  <Server className="size-3.5 text-muted-foreground" aria-hidden />
+                  {s.server_name || '—'}
+                </span>
+              </TableCell>
+              <TableCell
+                className="py-2 text-sm whitespace-nowrap text-muted-foreground"
+                title={formatDateTime(s.connected_at)}
+              >
+                nối lúc {clock(s.connected_at)}
+              </TableCell>
+              <TableCell />
+              <TableCell className="py-2">
+                <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300">
+                  <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+                  Đang nối
+                </span>
+              </TableCell>
+              <TableCell className="py-2 text-sm whitespace-nowrap text-muted-foreground">
+                {formatDuration(getOpenSessionSeconds(s.connected_at, now)) || '—'}
+              </TableCell>
+              <TableCell className="py-2 pr-4">
+                <div className="flex justify-end">
+                  <VpnKillSessionButton
+                    sessionId={s.session_id}
+                    label={getVpnSessionLabel(p.person, s.server_name)}
+                  />
+                </div>
+              </TableCell>
+            </TableRow>
+          ))
+        ) : (
+          <TableRow className="bg-muted/30 hover:bg-muted/30">
+            <TableCell />
+            <TableCell className="py-2 text-right text-muted-foreground" aria-hidden>
+              └
+            </TableCell>
+            <TableCell
+              colSpan={VPN_ONLINE_COLUMNS.length - 2}
+              className="py-2 text-sm text-muted-foreground"
+            >
+              Mở app, chưa nối máy chủ nào
+            </TableCell>
+          </TableRow>
+        ))}
     </>
   )
 }
