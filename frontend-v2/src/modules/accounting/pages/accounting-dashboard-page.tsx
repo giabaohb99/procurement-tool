@@ -64,7 +64,7 @@ export function AccountingDashboardPage() {
 
       {canSessions && (
         <div className="space-y-4">
-          <VpnAccessMonitorCard sessions={sessions?.active ?? []} total={sessions?.active_count ?? 0}
+          <VpnAccessMonitorCard people={sessions?.online ?? []} total={sessions?.online_count ?? 0}
             isLoading={isLoading} isFetching={isFetching} onRefresh={() => refetch()} />
           <VpnActivityPanel defaultPageSize={RECENT_ACTIVITY_PAGE_SIZE} />
         </div>

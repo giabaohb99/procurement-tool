@@ -18,6 +18,7 @@ from app.modules.sync_log.model import SyncLog
 from app.modules.sync_log.registry import get_source
 
 from . import read_service
+from .online_service import online_people
 from .model import VpnAccess, VpnAppSession, VpnDevice, VpnRemoteUser, VpnServer, VpnSession
 from .outbound_push import is_two_way
 from .read_service import _can_read, _names, _people, utc_text
@@ -72,6 +73,8 @@ def _sessions_block(db: Session, user, profile: dict) -> dict:
     people = _people(db, {r.remote_user_id for r in rows})
     servers = _names(db, VpnServer, {r.server_id for r in rows})
     return {
+        #  Gom theo người cho khối Giám sát truy cập (08/12/2026); `active` giữ cho nơi khác còn đọc.
+        **online_people(db, user, profile),
         "active_count": active.count(),
         "app_online": apps.filter(VpnAppSession.status == int(vc.VpnAppSessionStatus.ACTIVE)).count(),
         "logins_today": apps.filter(VpnAppSession.logged_in_at >= today_start_utc).count(),
