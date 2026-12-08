@@ -144,6 +144,16 @@ FIELDS = [
     {"key": "sync_webvpn_api_base", "group": "webvpn", "type": "str",
      "label": "Địa chỉ gốc API webvpn",
      "hint": "Ví dụ https://apivpn.degoholding.vn — không kèm đuôi đường dẫn. Dùng cho chiều ERP gửi sang."},
+    {"key": "vpn_app_mode", "group": "webvpn", "type": "select",
+     "label": "ERP trả lời app nhân viên VPN",
+     "options": [{"value": "off", "label": "Tắt (app vẫn dùng webvpn)"},
+                 {"value": "pilot", "label": "Thử — chỉ mã NV trong danh sách thử"},
+                 {"value": "primary", "label": "Chính thức — ERP thay webvpn"}],
+     "hint": "Tắt: các đường /auth, /users/me, /sessions… của app trên ERP trả 503. Thử: chỉ nhân viên có mã ở ô dưới "
+             "đăng nhập được qua ERP. Chính thức: chỉ bật ngày ngắt webvpn, sau khi đã tắt đồng bộ với webvpn."},
+    {"key": "vpn_app_pilot_codes", "group": "webvpn", "type": "str",
+     "label": "Mã NV được thử app qua ERP",
+     "hint": "Mã NV cách nhau bằng dấu phẩy, vd NSU265, NV048. Chỉ dùng khi ô trên đang ở chế độ Thử."},
     {"key": "webvpn_app_download_url", "group": "webvpn", "type": "str",
      "label": "Link tải app nhân viên (VPN kế toán)",
      "hint": "Hiện ở nút Tải xuống cho Windows trên trang Tổng quan Kế toán. Trống thì lấy địa chỉ gốc API webvpn ở "

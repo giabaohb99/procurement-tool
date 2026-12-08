@@ -118,6 +118,8 @@ from app.modules.coffee_point.controller import router as coffee_point_router
 from app.modules.sync_log.controller import router as sync_log_router
 from app.modules.legacy_datxe.controller import router as legacy_datxe_router
 from app.modules.vpn.webhook_controller import router as vpn_webhook_router  # duoc-CR-805
+from app.modules.vpn_app.controller import router as vpn_app_router  # duoc-CR-805: ERP trả lời app nhân viên VPN
+from app.modules.vpn_app.errors import VpnAppError, vpn_app_error_handler
 from app.modules.vpn.controller import router as vpn_router  # duoc-CR-805: đọc bản gương VPN
 from app.modules.vpn.admin_controller import router as vpn_admin_router  # duoc-CR-805: thao tác gửi lệnh sang webvpn
 from app.modules.vpn.peer_controller import router as vpn_peer_router  # duoc-CR-805: thiết bị NetBird đọc sống
@@ -220,6 +222,8 @@ app = FastAPI(title="DEGO ERP API", version="0.1.0", **build_docs_urls(settings.
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+#  duoc-CR-805: lỗi của nhánh app nhân viên VPN theo khuôn webvpn ({error, message}), không theo phong bì ERP.
+app.add_exception_handler(VpnAppError, vpn_app_error_handler)
 
 #  Starlette chèn middleware thêm sau vào ĐẦU danh sách, nên cái thêm SAU nằm
 #  NGOÀI. Xếp thế này thì CORS ở ngoài, ghi nhật ký ở trong — và đúng ở đây thứ
@@ -528,6 +532,7 @@ app.include_router(sync_log_router)
 app.include_router(legacy_datxe_router)
 #  duoc-CR-805: cửa nhận đồng bộ từ webvpn (dego-ketoan, bên CHÍNH) — cũng gác bằng HMAC, không phân quyền người dùng.
 app.include_router(vpn_webhook_router)
+app.include_router(vpn_app_router)  # gốc tên miền: /auth/login, /users/me… (app nhân viên VPN, chỉ chạy khi bật vpn_app_mode)
 app.include_router(vpn_router)
 app.include_router(vpn_admin_router)
 app.include_router(vpn_peer_router)

@@ -327,6 +327,10 @@ class Settings(BaseSettings):
     # Link tải app nhân viên (bộ cài Windows) ở trang Tổng quan Kế toán — sửa nóng ở Cấu hình hệ thống. Rỗng = lấy
     # `{SYNC_WEBVPN_API_BASE}/app-install/download`; đặt riêng khi gốc API ở trên là địa chỉ nội bộ trình duyệt không tới.
     WEBVPN_APP_DOWNLOAD_URL: str = ""
+    # duoc-CR-805 (08/12/2026): ERP trả lời thẳng app nhân viên VPN (`modules/vpn_app`). off = mọi đường trả 503 ·
+    # pilot = chỉ mã NV trong VPN_APP_PILOT_CODES · primary = ngày chuyển, ERP là nguồn. Sửa nóng ở Cấu hình hệ thống.
+    VPN_APP_MODE: str = "off"
+    VPN_APP_PILOT_CODES: str = ""
     # Gốc API của app cũ, vd https://api.degoholding.vn (không có dấu / cuối).
     SYNC_LEGACY_API_BASE: str = ""
     # Công ty mặc định cho bản ghi nhập từ app cũ khi không suy ra được.
