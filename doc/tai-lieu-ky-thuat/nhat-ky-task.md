@@ -114,6 +114,32 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## san-xuat-su-co-0812 | Sản xuất gia công: tài liệu chức năng phần Sự cố sản xuất (36 tính năng SX-SC)
+- status: xong
+- date: 2026-12-08
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** phần thứ 6 của lộ trình Sản xuất gia công là sự cố trong sản xuất (quy trình số 11) và sau sản xuất, sau giao
+hàng (quy trình số 12): tiếp nhận, phân nhóm lỗi, phương án (xử lý lại, tiêu hủy, đổ thu, đổi trả, thu hồi), theo dõi, chi phí
+và bên chịu, trách nhiệm nơi gia công, chỉ số và báo cáo. Phần Đơn hàng vừa viết đang chờ phần này cho đơn xử lý lại và nhánh
+hủy chuyển sự cố.
+
+**Đã làm**
+- Viết tệp 15 theo khuôn tệp 14: hai loại sự cố và người chủ trì, sự cố mẹ / con, danh mục nhóm lỗi và 18 loại lỗi chi tiết
+  kèm bộ phận chịu mặc định, bộ phận chịu và đối tượng chịu chi phí, 13 trạng thái hàng lỗi, phương án, yêu cầu bộ phận, cách
+  tính tổn thất và thiệt hại, tiến độ chung; quy tắc mã, tiếp nhận, phương án theo nhóm lỗi, hàng lỗi, yêu cầu xử lý lại, chi
+  phí và bên chịu, hạn, đóng sự cố; 36 tính năng chia sáu nhóm, chi tiết bảy tính năng chính, dữ liệu, liên kết, 20 câu hỏi mới,
+  phase gợi ý.
+- Danh mục lấy thẳng từ tệp gốc (bản đồ tệp không chép danh sách chọn): sổ sự cố bản mới và sổ báo cáo sự cố bộ tệp cũ, gồm
+  cả tham số chấm điểm nơi gia công.
+- Phần ghi sổ hàng lỗi chỉ trỏ sang tệp 12, chi phí sang tệp 13 §4.8; tệp 14 trỏ sang tệp 15 ở đơn xử lý lại và nhánh hủy.
+- Thêm bảng SX-SC và phase 6 vào danh sách tính năng chung; cập nhật README của phân hệ.
+
+**Chưa làm:** 20 câu hỏi ở mục 10 tệp 15 chưa gửi phòng Sản xuất. Thiếu nguồn: người duyệt phương án và chi phí, hạn chuẩn xử
+lý, hồ sơ đổ thu, phí lưu kho hàng lỗi, đền bù hoặc phạt nơi gia công vì sự cố, sổ báo cáo sự cố chỉ có ở bộ tệp cũ.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/15-su-co.md`, `doc/erp/san-xuat/chuc-nang/01-yeu-cau-chuc-nang.md`.
+
 ## san-xuat-don-hang-gia-cong-0812 | Sản xuất gia công: tài liệu chức năng phần Đơn hàng gia công (37 tính năng SX-DH)
 - status: xong
 - date: 2026-12-08

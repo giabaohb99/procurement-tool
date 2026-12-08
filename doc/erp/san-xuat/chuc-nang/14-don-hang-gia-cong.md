@@ -30,7 +30,7 @@ Ranh giới với các phần đã viết:
   tắc số lượng gửi nơi gia công (§4.9).
 - **Giá** ([`13-gia-von.md`](13-gia-von.md)) cấp giá TP tạm, phiếu duyệt giá, mã số chính sách giá (SX-GV-24, 25); quy tắc duyệt
   giá đơn ở §4.5; chi phí hủy đơn và hàng xử lý lại ở §4.8.
-- **Sự cố** (SX-SC, chưa viết) mở yêu cầu xử lý lại; đơn hàng nhận yêu cầu đó và chạy như một đơn.
+- **Sự cố** ([`15-su-co.md`](15-su-co.md)) mở yêu cầu xử lý lại (SX-SC-18); đơn hàng nhận yêu cầu đó và chạy như một đơn.
 
 Nguồn là quy trình số 4 *Quản lý đơn hàng sản xuất gia công* (phần A điều phối, phần B hủy đơn), tệp *Điều phối thành phẩm* (bản
 nháp, các sheet ĐIỀU PHỐI, DUYỆT ĐƠN HÀNG, YÊU CẦU XỬ LÝ LẠI, GỬI ĐƠN NCC, NHẬP-XUẤT TP, họp07.10), tệp *3. Duyệt đơn hàng QLDL*,
@@ -270,7 +270,7 @@ Quy trình số 4 phần B. ĐP TP tiếp nhận yêu cầu từ bộ phận đ�
 
 | Trường hợp | Việc phải làm |
 |---|---|
-| Vật tư lỗi không dùng được, hoặc vấn đề pháp lý, không đủ điều kiện tiếp tục | Không hủy theo nhánh này; chuyển quy trình xử lý sự cố |
+| Vật tư lỗi không dùng được, hoặc vấn đề pháp lý, không đủ điều kiện tiếp tục | Không hủy theo nhánh này; chuyển quy trình xử lý sự cố (tệp 15, phương án ở §4.4, SX-SC-12, 13) |
 | Chưa gửi đơn nơi gia công | Báo nội bộ dừng; ĐP VTBB xử lý VTBB (ngưng mua, điều chuyển, hóa đơn, tồn), ĐP NL/BTP kiểm đã phối BTP chưa để dừng, ngưng mua, điều chuyển; kiểm hiện trạng BĐM và lệnh sản xuất; ghi chi phí cho bộ phận yêu cầu hủy; trình duyệt; sau duyệt chuyển trạng thái *Hủy đơn* |
 | Đã gửi, nơi gia công chấp nhận hủy | Trình duyệt, báo nơi gia công dừng, rồi làm như dòng trên |
 | Đã gửi, nơi gia công không chấp nhận | Trình duyệt, báo Kinh doanh; ghi số đã thực sản xuất; trạng thái *Chờ thông tin từ KD*. Kinh doanh nhận hàng thì đi tiếp từ bước nhập kho; không nhận thì chuyển sự cố |
@@ -436,7 +436,7 @@ do, luồng duyệt, nhật ký thao tác, thông báo).
 |---|---|---|---|---|---|
 | SX-DH-29 | Hủy đơn | Hai nhánh chưa gửi / đã gửi (nơi gia công chấp nhận / không), QLSX duyệt, tổng hợp hiện trạng VTBB, NL / BTP, BĐM, lệnh sản xuất; ghi chi phí cho bộ phận yêu cầu hủy; hoàn giữ hàng (SX-KHO-20); giữ đơn, không xóa (mục 4.7). | QT4 phần B; XK SX BTP (*đổi số lượng về 0*) | **Một phần** — hủy đơn mua hàng có lý do. | Cao |
 | SX-DH-30 | Hủy một phần, giảm số lượng | Giảm số gửi nơi gia công về số đã làm; phần giữ còn lại hoàn về kho; cùng luồng duyệt. | QT4 bước 4.1 | **Chưa** | Trung bình |
-| SX-DH-31 | Đơn xử lý lại | Từ yêu cầu của XLSC; hai khối cần xử lý / sau xử lý; đủ bảy khối duyệt; trạng thái, hạn, tỷ lệ thu hồi; gắn với đơn thường đang chạy; trả kết quả cho Sự cố (mục 4.8). | YÊU CẦU XỬ LÝ LẠI (tệp điều phối, QLDL, giá vốn, sổ VTBB, sổ sự cố) | **Chưa** | Trung bình — đi cùng phần Sự cố |
+| SX-DH-31 | Đơn xử lý lại | Từ yêu cầu của XLSC (tệp 15 SX-SC-18); hai khối cần xử lý / sau xử lý; đủ bảy khối duyệt; trạng thái, hạn, tỷ lệ thu hồi; gắn với đơn thường đang chạy; trả kết quả cho Sự cố (mục 4.8). | YÊU CẦU XỬ LÝ LẠI (tệp điều phối, QLDL, giá vốn, sổ VTBB, sổ sự cố) | **Chưa** | Trung bình — đi cùng phần Sự cố |
 | SX-DH-32 | Tạm ngưng đơn | Tạm ngưng và tiếp tục có lý do, người duyệt; cờ vật tư gắn đơn tạm ngưng; hạn hoàn giữ (mục 4.10). | họp07.10 (*Tạm ngưng*) | **Một phần** — tạm ngưng dòng của đơn mua hàng. | Trung bình |
 | SX-DH-33 | Theo dõi đơn lùi ngày sản xuất | Đơn đổi ngày sản xuất in trên nhãn so với ngày thật: lịch sử từng lần lùi, lý do, người duyệt, để bảo đảm pháp lý. | THEO DÕI ĐƠN HÀNG LÙI DATE (sổ sự cố, chưa có cột) | **Chưa** | Thấp — chờ phòng mô tả |
 
@@ -515,7 +515,7 @@ Quy ước như tệp 11: *Đầu vào* là thứ người dùng nhập hoặc h
   VTBB, ĐP NL/BTP, QLDL; phản hồi của nơi gia công.
 - Đầu ra: đơn *Đã hủy* hoặc *Chờ quyết định* (nơi gia công không chấp nhận); giữ hàng hoàn về; dòng chi phí hủy đơn cho bộ phận
   yêu cầu; nhật ký duyệt.
-- Quy tắc: QLSX duyệt; vật tư lỗi hoặc vấn đề pháp lý thì chuyển sang Sự cố thay vì hủy; đơn đã có lần có hàng thì chỉ hủy phần
+- Quy tắc: QLSX duyệt; vật tư lỗi hoặc vấn đề pháp lý thì chuyển sang Sự cố (tệp 15 SX-SC-13) thay vì hủy; đơn đã có lần có hàng thì chỉ hủy phần
   còn lại (SX-DH-30); không xóa đơn.
 - Liên kết: SX-KHO-20; SX-GV-36; Sự cố.
 
@@ -525,7 +525,7 @@ Quy ước như tệp 11: *Đầu vào* là thứ người dùng nhập hoặc h
 - Đầu ra: đơn loại *xử lý lại* có mã riêng; kết quả trả Sự cố: số sử dụng được, số tiêu hủy, tỷ lệ thu hồi, ngày hoàn thành.
 - Quy tắc: đủ bảy khối duyệt; gắn (không gộp số) với đơn thường cùng mã, cùng nơi gia công đang chạy; trạng thái và hạn theo mục
   4.8.
-- Liên kết: phần Sự cố (SX-SC); SX-KHO-26 (kho lỗi, mã yêu cầu xử lý lại); SX-GV-36.
+- Liên kết: tệp 15 SX-SC-18 (yêu cầu xử lý lại, §4.6); SX-KHO-26 (kho lỗi, mã yêu cầu xử lý lại); SX-GV-36.
 
 ---
 
@@ -561,7 +561,7 @@ không đặt vào bảng đơn mua hàng: hai thứ khác chủ thể (DEGO mua
 | **Sản phẩm (SX-SP)** | Mã đơn đầu tiên phát sinh BĐM; yêu cầu lập BĐM khi có đơn mã mới; kết quả Lab của đơn | Hồ sơ hàng hóa, quy cách thùng, BĐM thành phẩm đúng phiên bản, dòng công thức gửi nơi gia công, cấu thành, hàm bung BĐM, trạng thái duyệt nhãn, cảnh báo mã chưa đủ điều kiện |
 | **Kho (SX-KHO)** | Đơn (mã, nơi gia công, mã hàng, số Kinh doanh đặt, số gửi, ngày cần hàng), số thành phẩm từng lần có hàng, lệnh hủy, lệnh sản xuất | Kết quả duyệt đủ VTBB và NL / BTP, số vật tư đã dùng, phiếu xuất, tồn thành phẩm tại nơi gia công, kết quả KCS |
 | **Giá (SX-GV)** | Đơn, số lượng, nơi gia công, lệnh sản xuất, *Hóa đơn lấy từ NCC*; yêu cầu hủy (để tính chi phí) | Giá TP tạm, phiếu duyệt giá, mã số chính sách giá, kết quả khối Giá vốn |
-| **Sự cố (SX-SC)** | Đơn gặp sự cố, mẫu Lab không đạt, hàng dư không nhận, đơn không hủy được; kết quả đơn xử lý lại | Yêu cầu xử lý lại, sự cố liên quan của mã, kết quả khối Sự cố |
+| **Sự cố (SX-SC, [`15`](15-su-co.md))** | Đơn gặp sự cố, mẫu Lab không đạt, hàng dư không nhận, đơn không hủy được; kết quả đơn xử lý lại | Yêu cầu xử lý lại, sự cố liên quan của mã, kết quả khối Sự cố |
 | **NCC gia công (SX-NCC)** | Đơn chờ theo nơi gia công, số ngày lệch hẹn, tỷ lệ dư / thiếu | Nhóm sản phẩm được phép làm, cờ bắt buộc đủ vật tư, lịch làm việc, lịch nghỉ, hợp đồng, khuyến mãi bằng hàng |
 | **Pháp lý (SX-PL)** | — | Đơn vị trên nhãn, công ty cấu thành, dòng hóa đơn, hạn pháp lý của mã |
 | **Công nợ (SX-CN)** | Lần có hàng, số hóa đơn nơi gia công, *Hóa đơn lấy từ NCC*, chi phí hủy đơn | — |
