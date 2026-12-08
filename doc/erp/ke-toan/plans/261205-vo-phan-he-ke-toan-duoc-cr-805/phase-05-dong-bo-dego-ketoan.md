@@ -49,7 +49,15 @@ bật (cầu dao `SYNC_WEBVPN_ENABLED` tắt) — dữ liệu dev đứng yên �
 
 ## Việc phía repo dego-ketoan
 
-**Đang nối webvpn THẬT với ERP DEV, hai chiều (08/12/2026, anh Được bảo để thử bằng app thật).** Webvpn `d573837` trên VPS
+**LÊN PROD 08/12/2026 (bản 2.31.0, anh Được bảo "lên production test luôn").** Webvpn nối ERP PROD hai chiều
+(`ERP_SYNC_URL=https://erp.degoholding.vn`, khóa ký mới; prod bật `sync_webvpn_*`); nối dev đã TẮT (dev tắt
+`sync_webvpn_enabled` + `sync_webvpn_two_way`). Nạp ảnh chụp vào prod: 37/46 người khớp nhân sự, 0 lỗi (sổ #149273). Thử
+trọn trên prod với NSU265: cấp tài khoản → webvpn tự cấp MISA 1455 → gạt MISA 1433 từ ERP (xác nhận ngoài phạm vi) →
+đăng nhập bằng mã NV thấy hai máy; rồi XÓA tài khoản thử (webvpn + bản gương ERP). Bẫy gặp khi dọn: xóa bằng script chạy
+riêng trong container webvpn KHÔNG bắn sự kiện (bộ bắt thay đổi chỉ gắn trong `create_app`) — phải xóa qua web / API, hoặc
+xếp tay sự kiện xóa vào `erp_sync_outbox`.
+
+*Mục cũ (đã thay bằng mục trên):* nối webvpn THẬT với ERP DEV, hai chiều (08/12/2026, để thử bằng app thật). Webvpn `d573837` trên VPS
 (`ERP_SYNC_MODE=two_way`, `ERP_SYNC_URL=https://deverp.degoholding.vn`; `.env` cũ sao ở `~/backup-env/` trên VPS); dev bật
 `sync_webvpn_*` ở Cấu hình hệ thống, gốc `https://apivpn.degoholding.vn`. Đã kiểm hai chiều có chữ ký và nạp lại ảnh chụp
 (không lệch). **Thao tác trên deverp là thao tác THẬT**: cấp tài khoản gửi mail thật, gạt quyền đổi quyền VPN thật. Thử

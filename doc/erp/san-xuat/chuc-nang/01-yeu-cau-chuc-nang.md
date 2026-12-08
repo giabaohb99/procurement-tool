@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.4 |
-| Ngày | 07/12/2026 |
+| Bản | 0.6 |
+| Ngày | 08/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp, chờ phòng Sản xuất chốt câu hỏi |
 | CR liên quan | — |
@@ -27,14 +27,14 @@ theo tệp Excel:
 | 1 | **Sản phẩm**: mã hàng, quy tắc, công thức BTP, định mức / BOM, tiêu chí đánh giá | [`11-san-pham.md`](11-san-pham.md) | SX-SP-01 … SX-SP-54 | Đã viết |
 | 2 | **Kho**: nhập, xuất, chuyển, kho tại NCC GC, tồn, đối chiếu NCC, trả nhà cung cấp, điều chỉnh, hàng nhập khẩu đi đường, kiểm kê năm, báo cáo | [`12-kho.md`](12-kho.md) | SX-KHO-01 … SX-KHO-55 | Đã viết |
 | 2a | **Giá**: bảng giá nơi gia công, biểu phí phối và đóng gói, nguồn giá, giá vốn hàng nhập khẩu, giá trị tồn VTBB và phí lưu kho, khảo sát và duyệt giá, giá BTP và TP, bảng giá Kinh doanh, phiếu duyệt giá TP và NL / BTP, chi phí sự cố, báo Kế toán | [`13-gia-von.md`](13-gia-von.md) | SX-GV-01 … SX-GV-38 | Đã viết (nháp 0.2, 07/12/2026) |
-| 3 | Đơn hàng gia công (điều phối, duyệt 7 bộ phận, lệnh sản xuất) | chưa viết | SX-DH | Nguồn: tài liệu nghiên cứu số 16 (khung quy trình và pháp lý), số 19 (điều phối thành phẩm và sự cố); bản chép tệp nguồn ở [`ban-do-tep`](../nghien-cuu/ban-do-tep/README.md) |
-| 4 | Sự cố sản xuất | chưa viết | SX-SC | Nguồn: tài liệu nghiên cứu số 19 (điều phối thành phẩm và sự cố) |
+| 3 | **Đơn hàng gia công**: lên đơn, duyệt bảy bộ phận, gửi nơi gia công, lệnh sản xuất, có hàng và nhận theo lần, mẫu Lab, hủy đơn, đơn xử lý lại, báo cáo điều phối | [`14-don-hang-gia-cong.md`](14-don-hang-gia-cong.md) | SX-DH-01 … SX-DH-37 | Đã viết (nháp 0.1, 08/12/2026) |
+| 4 | **Sự cố sản xuất**: tiếp nhận, phân nhóm lỗi, yêu cầu bộ phận, phương án, hàng lỗi theo sự cố, yêu cầu xử lý lại, chi phí và bên chịu, đóng sự cố, báo cáo và bảng điểm nơi gia công | [`15-su-co.md`](15-su-co.md) | SX-SC-01 … SX-SC-36 | Đã viết (nháp 0.1, 08/12/2026) |
 | 5 | Các phần còn lại: NCC gia công, mua và khảo sát giá, công nợ, pháp lý, báo cáo | chưa viết | SX-NCC, SX-MH, SX-CN, SX-PL, SX-BC | Nguồn: tài liệu nghiên cứu số 15 (tổng hợp 13 quy trình) tới số 19 |
 
 Lý do thứ tự: Kho cần mã hàng để ghi tồn; đơn gia công cần định mức (BOM) để biết xuất bao nhiêu và cần tồn kho để duyệt;
 giá vốn cần BOM và giá mua; sự cố cần đơn hàng và kho lỗi.
 
-**Cột Phase** trong hai bảng dưới theo [lộ trình](../plans/261126-lo-trinh-san-xuat-gia-cong/plan.md), thứ tự đã được chủ
+**Cột Phase** trong bốn bảng dưới theo [lộ trình](../plans/261126-lo-trinh-san-xuat-gia-cong/plan.md), thứ tự đã được chủ
 dự án duyệt ngày 26/11/2026:
 
 | Phase | Nghĩa |
@@ -43,7 +43,9 @@ dự án duyệt ngày 26/11/2026:
 | 2 | Kho lõi (VTBB): danh mục kho, loại giao dịch, nhập, xuất ngoài sản xuất, chuyển kho, tồn, sổ giao dịch |
 | 3 | Sản phẩm mở rộng: công thức BTP, BĐM BTP, BĐM thành phẩm, bên cung ứng, phiên bản, duyệt |
 | 4 | Kho cho sản xuất: lô, xuất theo đơn và BĐM, giữ hàng, kho lỗi, tồn theo kỳ, đối chiếu NCC GC |
-| sau | Mở rộng, làm sau phase 4 |
+| 5 | Đơn hàng gia công: một đơn đi trọn từ lên đơn, bảy bộ phận duyệt, gửi nơi gia công, có hàng theo lần (kho tự trừ theo định mức) tới nhập kho thành phẩm; hủy đơn |
+| 6 | Sự cố sản xuất: sự cố gắn được với đơn và kho lỗi, có phương án, chi phí theo bên chịu, ra báo cáo theo khung BC SỰ CỐ SX |
+| sau | Mở rộng, làm sau phase chính của phần đó |
 
 Việc xếp từng tính năng vào phase là **đề xuất**, còn chỉnh được.
 
@@ -178,7 +180,98 @@ ERP đã có trọn: 0 · có một phần: 11 · chưa có: 44. Chi tiết ở
 | SX-KHO-54 | Phiếu điều chỉnh tồn | Điều chỉnh tăng / giảm có lý do và người duyệt, thay cho sửa thẳng ô số lượng | Một phần | Cao | 2 |
 | SX-KHO-55 | Kiểm kê cuối năm theo pháp nhân | Kỳ kiểm kê, phiếu đếm, biên bản theo công ty nội bộ, sinh phiếu điều chỉnh | Chưa | Trung bình | sau |
 
-## 4. Câu hỏi chặn cần phòng Sản xuất chốt trước khi thiết kế
+## 4. Đơn hàng gia công — 37 tính năng
+
+ERP đã có trọn: 0 · có một phần: 13 · chưa có: 24. Chi tiết ở
+[`14-don-hang-gia-cong.md`](14-don-hang-gia-cong.md) mục 6; trạng thái đơn ở mục 4.9, câu hỏi ở mục 10. Phần Đơn hàng chỉ
+trỏ sang Kho cho duyệt đủ vật tư, xuất theo đơn và BĐM, giữ hàng, trừ theo lần (SX-KHO-14 … 20).
+
+| Mã | Tính năng | Mô tả ngắn | ERP đã có | Ưu tiên | Phase |
+|---|---|---|---|---|---|
+| SX-DH-01 | Đơn đặt hàng thành phẩm | Kinh doanh lên đơn một mã: số thùng, ngày cần hàng, nơi gia công mong muốn, loại đơn thường / gấp, vật tư khác, yêu cầu khác | Một phần | Cao | 5 |
+| SX-DH-02 | Mã đơn tự cấp | Mã đơn TP, đơn xử lý lại, lệnh sản xuất theo quy tắc 07/12; không gõ tay | Một phần | Cao | 5 |
+| SX-DH-03 | Tiếp nhận và kiểm đơn | ĐP TP xác nhận, trả Kinh doanh bổ sung có lý do; hạn 3 ngày cập nhật đầu | Một phần | Cao | 5 |
+| SX-DH-04 | Số lượng gửi nơi gia công | Kinh doanh đặt + khuyến mãi bằng hàng + mẫu Lab + dư phòng; chai / gói và thùng + lẻ | Chưa | Cao | 5 |
+| SX-DH-05 | Chặn mã không đủ điều kiện khi lên đơn | Mã chưa duyệt, nhãn chưa duyệt, chưa khảo sát đạt, tạm ngưng, hết hạn pháp lý | Chưa | Cao | 5 |
+| SX-DH-06 | Nơi gia công đề xuất và thực tế | Gợi ý theo mã; cảnh báo sai nơi gia công, mã ngoài nhóm được phép làm | Chưa | Trung bình | sau |
+| SX-DH-07 | Ngày cam kết cho Kinh doanh | Số ngày sản xuất theo nơi gia công và cấu thành; lịch nghỉ từng nơi | Chưa | Trung bình | sau |
+| SX-DH-08 | Luồng duyệt bảy khối | Pháp lý, Sự cố, ĐP NL/BTP, ĐP VTBB, QLDL, Giá vốn song song, QLSX cuối; ngày đủ điều kiện tự ghi; sửa đơn thì duyệt lại | Một phần | Cao | 5 |
+| SX-DH-09 | Khối Pháp lý | NSX in bao bì, đơn vị trên nhãn, công ty cấu thành, công ty nhận hóa đơn, dòng hóa đơn, rủi ro chấp nhận | Chưa | Cao | 5 |
+| SX-DH-10 | Khối Sự cố | Sự cố liên quan, số mẫu; đưa vào điều kiện đủ | Chưa | Trung bình | 5 |
+| SX-DH-11 | Khối duyệt đủ vật tư | Kết quả SX-KHO-14 ghi vào đơn: ngày đủ nội bộ, thuế, mã BĐM, cấu thành | Chưa | Cao | 5 |
+| SX-DH-12 | Khối QLDL | BĐM TP nội bộ và thuế, mã số chính sách giá, Hóa đơn lấy từ NCC | Chưa | Cao | 5 |
+| SX-DH-13 | Khối Giá vốn | Giá TP tạm, giá đơn đã duyệt (SX-GV-24, 25); biên âm thì chặn | Chưa | Cao | 5 |
+| SX-DH-14 | QLSX duyệt cuối | Sau sáu khối; duyệt thêm khi lần đầu đặt với một nơi gia công | Một phần | Cao | 5 |
+| SX-DH-15 | Nhật ký phê duyệt của đơn | Mỗi lần trình, duyệt, trả, hủy, chiết khấu, phạt gắn đơn | Một phần | Trung bình | 5 |
+| SX-DH-16 | Phiếu gửi đơn nơi gia công | Sinh từ đơn đã duyệt, kèm mockup, cấu thành; chặn khi chưa đủ điều kiện gửi | Một phần | Cao | 5 |
+| SX-DH-17 | Lệnh sản xuất thành phẩm | QLDL lập từ BĐM đúng phiên bản, bung vật tư, ràng buộc ngày phiếu xuất | Chưa | Cao | 5 |
+| SX-DH-18 | Trạng thái đơn và cờ việc chờ | Chín trạng thái thay 19 trạng thái trên sổ; tự chuyển theo sự kiện | Chưa | Cao | 5 |
+| SX-DH-19 | Cảnh báo hạn | 3 ngày cập nhật đầu, LƯU Ý / TRỄ ĐƠN sau 3 / 5 ngày, hỏi tiến độ sau 2 ngày làm việc | Một phần | Trung bình | 5 |
+| SX-DH-20 | Phân loại trễ | Chưa gán nơi gia công, nội bộ thiếu VTBB, nội bộ chưa đủ điều kiện, nơi gia công trễ, đúng hẹn | Chưa | Trung bình | 5 |
+| SX-DH-21 | Ngày hẹn và biến động kế hoạch | Ngày đủ nguyên vật liệu, ngày dự kiến có hàng có lịch sử đổi | Chưa | Trung bình | 5 |
+| SX-DH-22 | Báo cáo tiến độ hằng ngày | Hàng sẵn kho, chờ hóa đơn, có lịch sản xuất, đơn trễ; trước 16h30 | Chưa | Trung bình | 5 |
+| SX-DH-23 | Ghi có hàng theo lần | Không giới hạn số lần; sinh xuất thực tế (SX-KHO-18) và nhập TP tại nơi gia công | Một phần | Cao | 5 |
+| SX-DH-24 | Xử lý thiếu, dư | Thiếu: làm tiếp hoặc hủy phần còn; dư: Kinh doanh nhận hoặc chuyển XLSC | Chưa | Trung bình | 5 |
+| SX-DH-25 | Đề nghị nhập kho TP và hóa đơn | Lập từ lần có hàng; cờ chưa lấy hóa đơn | Chưa | Cao | 5 |
+| SX-DH-26 | Lịch nhận hàng và danh sách nhận | Theo nơi gia công, tài xế, biển số; Kho ký nhận | Chưa | Trung bình | 5 |
+| SX-DH-27 | Mẫu Lab của đơn | Đề nghị xuất mẫu, kết quả, hạn trả; không đạt thì mở sự cố | Chưa | Trung bình | 5 |
+| SX-DH-28 | Hoàn thành đơn | Nhận đủ, Lab đạt, có hóa đơn; khóa sửa | Một phần | Cao | 5 |
+| SX-DH-29 | Hủy đơn | Hai nhánh chưa gửi / đã gửi; QLSX duyệt; chi phí cho bộ phận yêu cầu; hoàn giữ hàng; không xóa | Một phần | Cao | 5 |
+| SX-DH-30 | Hủy một phần, giảm số lượng | Giảm số gửi về số đã làm, hoàn giữ phần còn | Chưa | Trung bình | 5 |
+| SX-DH-31 | Đơn xử lý lại | Từ yêu cầu của XLSC; đủ bảy khối; tỷ lệ thu hồi; gắn đơn thường | Chưa | Trung bình | sau |
+| SX-DH-32 | Tạm ngưng đơn | Có lý do, người duyệt; cờ vật tư gắn đơn tạm ngưng | Một phần | Trung bình | 5 |
+| SX-DH-33 | Theo dõi đơn lùi ngày sản xuất | Lịch sử từng lần lùi, lý do, người duyệt | Chưa | Thấp | sau |
+| SX-DH-34 | Bảng theo dõi đơn | Các lớp số lượng, khối đang chờ, trạng thái, phân loại trễ; lọc, ô tổng | Một phần | Cao | 5 |
+| SX-DH-35 | Báo cáo điều phối tháng và năm | Số đơn, sản lượng, % gấp, % dư / thiếu, % trễ; so năm trước | Chưa | Trung bình | sau |
+| SX-DH-36 | Đơn chờ theo nơi gia công | Cấp cho đánh giá nơi gia công | Chưa | Thấp | sau |
+| SX-DH-37 | Đơn của một mã và một thương hiệu | Lịch sử đơn theo mã, theo thương hiệu | Chưa | Thấp | sau |
+
+## 5. Sự cố sản xuất — 36 tính năng
+
+ERP đã có trọn: 0 · có một phần: 6 · chưa có: 30. Chi tiết ở
+[`15-su-co.md`](15-su-co.md) mục 6; danh mục lỗi và trạng thái hàng lỗi ở mục 3, câu hỏi ở mục 10. Phần Sự cố chỉ trỏ
+sang Kho cho sổ chuyển hàng lỗi và tồn lỗi (SX-KHO-25, 26) và sang Đơn hàng cho đơn xử lý lại (SX-DH-31).
+
+| Mã | Tính năng | Mô tả ngắn | ERP đã có | Ưu tiên | Phase |
+|---|---|---|---|---|---|
+| SX-SC-01 | Phiếu sự cố | Nơi yêu cầu, nơi phát sinh, giai đoạn, mã hàng, số lỗi, NSX, lô, HSD, chi tiết, ảnh / video, ưu tiên; người chủ trì theo giai đoạn | Một phần | Cao | 6 |
+| SX-SC-02 | Mã sự cố tự cấp, sự cố mẹ / con | Một quy tắc mã; sự cố con dưới sự cố mẹ | Chưa | Cao | 6 |
+| SX-SC-03 | Khối khách hàng và kho Dr.Xanh | Số đã bán theo lô, tồn tại khách, hóa đơn có thể thu hồi; tồn Dr.Xanh | Chưa | Trung bình | 6 |
+| SX-SC-04 | Truy đơn gốc và lô | Từ mã hàng, lô, NSX, ngày giao tìm đơn, lần có hàng, nơi gia công | Chưa | Cao | 6 |
+| SX-SC-05 | Phân loại nhóm lỗi, loại lỗi | Một danh mục nhóm, loại, giai đoạn, bộ phận chịu mặc định, hướng cải tiến | Chưa | Cao | 6 |
+| SX-SC-06 | Lịch sử lỗi và cảnh báo lặp lại | Hiện sự cố cũ cùng mã, cùng nơi gia công; đánh dấu lặp lại | Chưa | Trung bình | 6 |
+| SX-SC-07 | Mức ảnh hưởng và gắn đơn đang chạy | Ba mức; Cao đưa đơn tạm ngưng; ghi vào khối Sự cố của đơn | Chưa | Cao | 6 |
+| SX-SC-08 | Mở nháp sự cố từ Kho và KCS | Nhập lỗi, KCS không đạt, chênh lệch nhận TP tự sinh nháp | Chưa | Trung bình | 6 |
+| SX-SC-09 | Yêu cầu bộ phận hỗ trợ | Nội dung, hạn hai giai đoạn, kết quả, tệp; đúng / trễ hạn | Một phần | Cao | 6 |
+| SX-SC-10 | Giám định Lab | Mẫu, kết quả, xác định nguồn lỗi | Chưa | Trung bình | 6 |
+| SX-SC-11 | Kiểm hóa đơn và dòng pháp lý | Hóa đơn dính sự cố, việc hủy / điều chỉnh / xuất bổ sung | Chưa | Trung bình | 6 |
+| SX-SC-12 | Phương án xử lý và duyệt | Phương án cho từng phần số lượng; trình duyệt | Một phần | Cao | 6 |
+| SX-SC-13 | Tác động lên đơn đang chạy | Tạm ngưng, hủy, đổi nơi gia công, đổi vật tư và BĐM điều chỉnh | Chưa | Cao | 6 |
+| SX-SC-14 | Thu hồi hàng và biên bản sự việc | Kiểm đếm, thu hồi, biên bản; yêu cầu giao bù cho khách | Chưa | Trung bình | 6 |
+| SX-SC-15 | Nguyên nhân và bộ phận chịu trách nhiệm | 11 bộ phận, bốn nhóm đối tượng, căn cứ | Chưa | Cao | 6 |
+| SX-SC-16 | Ghi hàng lỗi theo sự cố | Mỗi lần chuyển hàng lỗi mang mã sự cố, mã yêu cầu xử lý lại (ghi sổ ở SX-KHO-26) | Chưa | Cao | 6 |
+| SX-SC-17 | Tồn hàng lỗi theo sự cố | Phát sinh, hoàn thành, các trạng thái chờ, tồn lỗi; kiểm tổng | Chưa | Cao | 6 |
+| SX-SC-18 | Yêu cầu xử lý lại | Gửi ĐP TP thành đơn xử lý lại; số đạt, tiêu hủy, tỷ lệ thu hồi, hạn | Chưa | Cao | 6 |
+| SX-SC-19 | Chứng từ kho sinh từ phương án | Nháp đề nghị xuất, nhập, chuyển, xuất bán nội bộ, xuất hóa đơn, hủy | Chưa | Trung bình | 6 |
+| SX-SC-20 | Tiêu hủy và đổ thu BTP | Thủ tục tiêu hủy, đổ thu gắn sự cố | Chưa | Trung bình | 6 |
+| SX-SC-21 | Kết thúc đặc biệt | Khách tự xử lý, trả trừ công nợ | Chưa | Thấp | sau |
+| SX-SC-22 | Chi phí dự kiến gửi Kinh doanh | Các khoản dự kiến, phiếu in, Kinh doanh xác nhận | Chưa | Trung bình | 6 |
+| SX-SC-23 | Chi phí thực tế và phân bổ bên chịu | Các khoản, tổng, phân bổ nhiều bên, hình thức thu, xác nhận, trạng thái | Chưa | Cao | 6 |
+| SX-SC-24 | Tổn thất và thiệt hại | Tổn thất hàng, giá trị tồn lỗi, tổng thiệt hại theo giá vốn | Chưa | Cao | 6 |
+| SX-SC-25 | Chứng từ thanh toán và cấn trừ | Đề nghị thanh toán, biên bản cấn trừ, biên bản thu hồi; sang công nợ | Một phần | Cao | 6 |
+| SX-SC-26 | So sánh chi phí dự kiến và thực tế | Theo sự cố và theo kỳ | Chưa | Thấp | sau |
+| SX-SC-27 | Tiến độ chung và bảng theo dõi | Tiến độ tự tính, số ngày xử lý, tuổi tồn lỗi; lọc | Một phần | Cao | 6 |
+| SX-SC-28 | Cảnh báo hạn | Yêu cầu quá hạn, xử lý lại quá hạn, tồn lỗi lâu, chi phí chưa xác nhận | Một phần | Trung bình | 6 |
+| SX-SC-29 | Đóng sự cố và bài học | Điều kiện đóng; nguyên nhân, loại lỗi, bên chịu, lưu ý cho đơn sau | Chưa | Cao | 6 |
+| SX-SC-30 | Sự cố pháp lý sang sổ pháp lý | Sự cố nhóm Pháp lý vào danh sách việc của Pháp lý | Chưa | Thấp | sau |
+| SX-SC-31 | Báo cáo tổng quan theo kỳ | Tháng / quý / năm / tuần: số sự cố, tỷ lệ lỗi, % hoàn thành, thiệt hại, xu hướng | Chưa | Trung bình | 6 |
+| SX-SC-32 | Báo cáo nhóm lỗi, loại lỗi, tần suất | Tỷ trọng, lặp lại, Pareto, top mã lỗi | Chưa | Trung bình | 6 |
+| SX-SC-33 | Bảng điểm nơi gia công | Bốn tiêu chí có trọng số, xếp hạng, xếp loại A–D, thu hồi chi phí | Chưa | Trung bình | 6 |
+| SX-SC-34 | Báo cáo bộ phận và trách nhiệm chi phí | Theo bộ phận chịu, nhóm đối tượng; bộ phận hỗ trợ đúng / trễ hạn | Chưa | Trung bình | 6 |
+| SX-SC-35 | Báo cáo tồn kho lỗi | Theo kho × trạng thái, giá trị, tuổi tồn, phí lưu kho lỗi | Chưa | Trung bình | 6 |
+| SX-SC-36 | Sản lượng gia công làm mẫu số | Số đơn, sản lượng theo nơi gia công × tháng lấy từ Đơn hàng | Chưa | Trung bình | 6 |
+
+## 6. Câu hỏi chặn cần phòng Sản xuất chốt trước khi thiết kế
 
 Toàn bộ câu hỏi (chặn, Sản phẩm, Kho, sổ nhãn mác) gom ở phụ lục
 [`90-phu-luc-cau-hoi-phong-san-xuat.md`](90-phu-luc-cau-hoi-phong-san-xuat.md). Các câu quyết định cấu trúc dữ liệu, sửa sau

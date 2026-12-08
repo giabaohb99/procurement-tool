@@ -188,6 +188,11 @@ NO_TARGET = {
     "vpn.DomainBody",
     "vpn.ServerCreateBody",
     "vpn.ServerUpdateBody",
+    #  duoc-CR-805: cấp / thu quyền hàng loạt (id + cờ), đổi tên thiết bị NetBird (lệnh peer.rename sang webvpn), cấp tài
+    #  khoản app VPN (chỉ mang id nhân sự) — không ghi cột chữ nào của bảng ERP, webvpn giữ luật độ dài của nó.
+    "vpn.VpnAccessBulk",
+    "vpn.PeerRenameBody",
+    "vpn.AccountCreateBody",
     #  bao-CR-794 / duoc-CR-797 (sửa giá ĐMH sau duyệt), khai muộn 30/11 khi bài canh đỏ: dòng chỉ mang id + số (giá, SL, VAT);
     #  `PriceAdjustIn.reason` không vào cột chữ nào của ĐMH, chỉ ghép vào `tab_audit_log.message` (Text, không trần)
     "purchase_order.PriceAdjustIn", "purchase_order.PriceAdjustLineIn",

@@ -114,6 +114,83 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## san-xuat-su-co-0812 | Sản xuất gia công: tài liệu chức năng phần Sự cố sản xuất (36 tính năng SX-SC)
+- status: xong
+- date: 2026-12-08
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** phần thứ 6 của lộ trình Sản xuất gia công là sự cố trong sản xuất (quy trình số 11) và sau sản xuất, sau giao
+hàng (quy trình số 12): tiếp nhận, phân nhóm lỗi, phương án (xử lý lại, tiêu hủy, đổ thu, đổi trả, thu hồi), theo dõi, chi phí
+và bên chịu, trách nhiệm nơi gia công, chỉ số và báo cáo. Phần Đơn hàng vừa viết đang chờ phần này cho đơn xử lý lại và nhánh
+hủy chuyển sự cố.
+
+**Đã làm**
+- Viết tệp 15 theo khuôn tệp 14: hai loại sự cố và người chủ trì, sự cố mẹ / con, danh mục nhóm lỗi và 18 loại lỗi chi tiết
+  kèm bộ phận chịu mặc định, bộ phận chịu và đối tượng chịu chi phí, 13 trạng thái hàng lỗi, phương án, yêu cầu bộ phận, cách
+  tính tổn thất và thiệt hại, tiến độ chung; quy tắc mã, tiếp nhận, phương án theo nhóm lỗi, hàng lỗi, yêu cầu xử lý lại, chi
+  phí và bên chịu, hạn, đóng sự cố; 36 tính năng chia sáu nhóm, chi tiết bảy tính năng chính, dữ liệu, liên kết, 20 câu hỏi mới,
+  phase gợi ý.
+- Danh mục lấy thẳng từ tệp gốc (bản đồ tệp không chép danh sách chọn): sổ sự cố bản mới và sổ báo cáo sự cố bộ tệp cũ, gồm
+  cả tham số chấm điểm nơi gia công.
+- Phần ghi sổ hàng lỗi chỉ trỏ sang tệp 12, chi phí sang tệp 13 §4.8; tệp 14 trỏ sang tệp 15 ở đơn xử lý lại và nhánh hủy.
+- Thêm bảng SX-SC và phase 6 vào danh sách tính năng chung; cập nhật README của phân hệ.
+
+**Chưa làm:** 20 câu hỏi ở mục 10 tệp 15 chưa gửi phòng Sản xuất. Thiếu nguồn: người duyệt phương án và chi phí, hạn chuẩn xử
+lý, hồ sơ đổ thu, phí lưu kho hàng lỗi, đền bù hoặc phạt nơi gia công vì sự cố, sổ báo cáo sự cố chỉ có ở bộ tệp cũ.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/15-su-co.md`, `doc/erp/san-xuat/chuc-nang/01-yeu-cau-chuc-nang.md`.
+
+## san-xuat-don-hang-gia-cong-0812 | Sản xuất gia công: tài liệu chức năng phần Đơn hàng gia công (37 tính năng SX-DH)
+- status: xong
+- date: 2026-12-08
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** phần thứ 5 của lộ trình Sản xuất gia công là đơn đặt thành phẩm gửi nơi gia công: Kinh doanh đặt, Điều phối
+thành phẩm xử lý, bảy bộ phận duyệt (có duyệt đủ vật tư bao bì và nguyên liệu, bán thành phẩm), xuất vật tư theo bảng định
+mức, nhận thành phẩm theo lần, đơn xử lý lại khi có sự cố, hủy đơn. Phần Sản phẩm, Kho, Giá đã viết; phần Đơn hàng còn
+trống.
+
+**Đã làm**
+- Viết tệp 14 theo khuôn tệp 11, 12, 13: phần này là gì, mục đích và người dùng (13 vai trò), khái niệm (các lớp số lượng
+  của đơn, bảy khối duyệt, cấu thành, lệnh sản xuất, lần có hàng, 19 trạng thái trên sổ), quy tắc (mã chứng từ, số lượng,
+  điều kiện đủ duyệt, điều kiện gửi đơn, hạn và cảnh báo, có hàng theo lần, hủy đơn, đơn xử lý lại, chín trạng thái đề xuất,
+  tạm ngưng), quy trình số 4 hiện tại, 37 tính năng chia sáu nhóm, chi tiết tám tính năng chính, dữ liệu chính, liên kết,
+  18 câu hỏi mới, phase gợi ý.
+- Chỗ nối sang Kho (duyệt đủ vật tư, xuất theo đơn và bảng định mức, giữ hàng, trừ theo lần, hoàn giữ khi hủy, KCS) chỉ trỏ
+  sang tệp 12, không viết lại.
+- Ghi các lỗi công thức đang chạy trên sổ điều phối: đủ điều kiện chỉ kiểm sáu bộ phận, số còn lại ngược dấu, số thực sản
+  xuất đếm thừa, hằng số cộng 2 ở sheet xử lý lại, mã trạng thái giao dịch thành phẩm lệch giữa các sheet.
+- Thêm bảng SX-DH và phase 5 vào danh sách tính năng chung; cập nhật README của phân hệ.
+
+**Chưa làm:** 18 câu hỏi ở mục 10 tệp 14 chưa gửi phòng Sản xuất (không sửa bộ câu hỏi vòng 2, vòng 3). Chưa viết được vì
+thiếu nguồn: ý nghĩa 12 trạng thái chỉ có tên, đơn lùi ngày sản xuất (sheet chưa có cột), loại hàng *Đổi trả*, con số dung
+sai thiếu / dư.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/14-don-hang-gia-cong.md`, `doc/erp/san-xuat/chuc-nang/01-yeu-cau-chuc-nang.md`.
+
+## duoc-CR-805-chup-thiet-bi | Kế toán: màn Thiết bị đọc ảnh chụp NetBird trong ERP, webvpn tắt vẫn xem được
+- status: xong
+- date: 2026-12-08
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** màn **Thiết bị** trên dev báo không đọc được thiết bị vì dev đã tắt nối với webvpn; màn này gọi sống sang
+webvpn mỗi lần mở. Được hỏi vì sao không đọc thẳng dữ liệu trong ERP. Soát thì bảng thiết bị đang có là sổ ghi danh của
+webvpn (một máy nhiều dòng, IP cũ, không có trạng thái trực tuyến) nên không dùng thay được.
+
+**Đã làm**
+- ERP tự chụp danh sách thiết bị NetBird vào bảng riêng: mỗi lần mở màn hoặc bấm Làm mới, và mỗi 5 phút ở nền. Máy đã gỡ
+  khỏi NetBird thì bỏ khỏi bảng; webvpn không trả lời thì giữ nguyên lần chụp cũ, không xóa trắng.
+- Màn Thiết bị luôn đọc từ bảng chụp. Webvpn không trả lời thì hiện dòng báo đang xem bản chụp lúc nào, trạng thái trực
+  tuyến là lúc chụp, nút Đổi tên và Xóa thiết bị tạm khóa vì hai việc đó phải đi qua NetBird.
+- Khai bổ sung ba biểu mẫu VPN còn thiếu ở bài canh độ dài ô chữ, làm xanh lại bài canh.
+
+**Kiểm:** 4 bài kiểm máy chủ mới (chụp lại bỏ máy đã gỡ, webvpn tắt giữ bản cũ, giá trị quá dài bị cắt, lượt nền không
+lỗi khi webvpn tắt), sửa 2 bài cũ theo hành vi mới; 2 bài kiểm giao diện cho nút thao tác bị khóa; toàn bộ bài kiểm VPN và
+bài canh xanh; ruff, kiểm kiểu, lint sạch. Thử trên local: webvpn bật chụp được 3 máy, tắt webvpn màn vẫn trả 3 máy kèm
+cờ đang xem bản chụp.
+Mã nguồn: `backend/app/modules/vpn/peer_service.py`, `peer_snapshot_model.py`, `peer_controller.py`, `tasks.py`,
+migration `vpnpeer805`, `frontend-v2/src/modules/accounting/pages/vpn-device-list-page.tsx`, `vpn-peer-row-actions.tsx`
+
 ## duoc-CR-805-cap-tai-khoan-vpn | Kế toán: cấp tài khoản app VPN cho nhân sự ngay trên ERP, webvpn không bỏ sự kiện khi ERP tắt lâu
 - status: xong
 - date: 2026-12-08
@@ -140,7 +217,10 @@ này bắt được lỗi gửi hai lần và đã sửa); 5 bài kiểm webvpn 
 không bỏ sự kiện khi ERP tắt). Thử thật trên local với cả hai hệ: cấp tài khoản cho NSU090, ERP tự khớp, gạt MISA 1433,
 đăng nhập như app bằng mã NV thấy máy MISA 1433.
 
-**Còn lại:** thử bằng app thật cần webvpn trên VPS lên bản mới và nối với ERP dev hai chiều.
+**Còn lại:** chưa có lượt đối chiếu trọn định kỳ giữa hai bên.
+Deploy: lên prod bản 2.31.0 ngày 08/12/2026 (gộp `erp-v2` vào `main`, chỉ gồm phân hệ Kế toán và tài liệu). Webvpn nối
+ERP prod hai chiều, nối dev đã tắt. Đã thử trọn trên prod với tài khoản của Được (cấp tài khoản, quyền MISA tự cấp và gạt
+thêm, đăng nhập bằng mã nhân viên) rồi xóa tài khoản thử.
 Mã nguồn: `backend/app/modules/vpn/account_service.py`, `admin_controller.py`, `backend/app/core/action_catalog.py`,
 `frontend-v2/src/modules/accounting/components/vpn-account-create-dialog.tsx`, `pages/vpn-access-page.tsx`,
 `test/backend/test_vpn_cap_tai_khoan_cr805.py`
@@ -22518,7 +22598,7 @@ Deploy: prod 17/11/2026 bản 2.24.0 (main a4f25399, dump prod_truoc_release_202
 Tham chiếu: doc/erp/san-xuat/nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md, doc/erp/san-xuat/nghien-cuu/23-ban-do-san-pham-du-lieu-va-quy-trinh.md, doc/erp/san-xuat/chuc-nang/cau-hoi/04-cau-hoi-vong-2.md
 
 ## nc-23-thiet-ke-luu-san-pham-bien-the | Phác thảo cấu trúc bảng lưu sản phẩm có biến thể, thuộc tính, nhóm thuộc tính và mẫu
-- status: đang làm
+- status: dang-lam
 - date: 2026-12-05
 - tag: Nghiên cứu, Mặt hàng
 

@@ -169,13 +169,16 @@ def test_thiet_bi_doc_song_ky_hmac_va_chi_giu_cot_cua_trang_thiet_bi(db, world, 
     monkeypatch.setattr(peer_service.httpx, "get", fake_get)
     boss = world.grant("a2", "vpn_device", scope="company")
     resp = get_vpn_peers(user=boss.user, db=db)
-    rows = json.loads(resp.body)["data"]
+    data = json.loads(resp.body)["data"]
+    rows = data["items"]
     assert seen["url"] == "http://webvpn.test/erp-sync/peers" and seen["headers"]["X-Sync-Source"] == "erp"
+    assert data["live"] is True and data["captured_at"]
     assert len(rows) == 1 and rows[0]["name"] == "DegoMarketing" and rows[0]["is_server"] is False
     assert "groups" not in rows[0] and "secret" not in rows[0]
 
 
-def test_thiet_bi_nhan_vien_pham_vi_cua_minh_bi_403_va_webvpn_hong_la_502(db, world, two_way, monkeypatch):
+def test_thiet_bi_nhan_vien_pham_vi_cua_minh_bi_403_va_webvpn_hong_van_200_khong_co_ban_chup(db, world, two_way,
+                                                                                          monkeypatch):
     from app.modules.vpn import peer_service
     from app.modules.vpn.peer_controller import get_vpn_peers
     monkeypatch.setattr(peer_service.httpx, "get", lambda *a, **k: pytest.fail("không được gọi webvpn"))
@@ -187,7 +190,9 @@ def test_thiet_bi_nhan_vien_pham_vi_cua_minh_bi_403_va_webvpn_hong_la_502(db, wo
     monkeypatch.setattr(peer_service.httpx, "get", boom)
     boss = world.grant("a2", "vpn_device", scope="company")
     resp = get_vpn_peers(user=boss.user, db=db)
-    assert resp.status_code == 502 and json.loads(resp.body)["error"]["code"] == "vpn_unavailable"
+    #  08/12: không còn 502 — màn đọc ảnh chụp; chưa chụp lần nào thì rỗng kèm lý do.
+    data = json.loads(resp.body)["data"]
+    assert resp.status_code == 200 and data["live"] is False and data["items"] == [] and "down" in data["error"]
 
 
 def test_doi_ten_va_xoa_thiet_bi_gui_lenh_peer(db, world, two_way, monkeypatch):

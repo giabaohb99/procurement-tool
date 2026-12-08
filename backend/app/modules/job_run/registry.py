@@ -22,6 +22,9 @@ JOBS: dict[str, JobInfo] = {
     "vpn.push_pending": JobInfo("Gửi quyền kết nối sang webvpn",
                                 "Mỗi phút gửi lại các ô quyền kết nối máy chủ kế toán đã sửa trên ERP mà chưa sang webvpn.",
                                 "sync", switch="sync_webvpn_two_way"),
+    "vpn.capture_peers": JobInfo("Chụp thiết bị NetBird",
+                                 "Mỗi 5 phút chụp danh sách thiết bị NetBird từ webvpn vào ERP để màn Thiết bị xem được cả khi webvpn tắt.",
+                                 "sync", switch="sync_webvpn_enabled"),
     # ── Sao lưu / lưu trữ ──
     "backup.run": JobInfo("Sao lưu cơ sở dữ liệu", "Dump CSDL ERP rồi đẩy lên kho R2, giữ số bản theo cấu hình.", "backup"),
     "audit.archive": JobInfo("Đóng gói nhật ký tháng", "Gói bốn bảng nhật ký của tháng trước lên R2 (không xóa DB).",

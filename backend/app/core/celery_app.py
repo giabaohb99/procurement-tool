@@ -111,6 +111,12 @@ celery_app.conf.update(
             "schedule": crontab(minute="*"),
             "options": {"expires": 50},
         },
+        #  duoc-CR-805 (08/12): chụp danh sách thiết bị NetBird vào ERP để màn Thiết bị xem được cả khi webvpn tắt.
+        "vpn-capture-peers": {
+            "task": "vpn.capture_peers",
+            "schedule": crontab(minute="*/5"),
+            "options": {"expires": 240},
+        },
         "cleanup-notifications": {
             "task": "notification.cleanup",
             "schedule": crontab(hour=2, minute=30),  # 02:30 VN, mỗi ngày

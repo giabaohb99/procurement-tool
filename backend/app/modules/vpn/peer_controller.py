@@ -1,6 +1,6 @@
-"""Màn Thiết bị của Kế toán theo đúng trang Thiết bị của webvpn (duoc-CR-805): đọc sống thiết bị NetBird, đổi tên, xóa.
+"""Màn Thiết bị của Kế toán theo đúng trang Thiết bị của webvpn (duoc-CR-805): ảnh chụp thiết bị NetBird, đổi tên, xóa.
 
-Lỗi chung: 502 `vpn_unavailable` (không gọi được webvpn / NetBird), 409 `vpn_one_way` (đổi tên / xóa khi đồng bộ một
+Lỗi chung (đổi tên / xóa): 502 `vpn_unavailable` (không gọi được webvpn / NetBird), 409 `vpn_one_way` (đổi tên / xóa khi đồng bộ một
 chiều), 422 `vpn_rejected` (webvpn từ chối). Danh sách là của CẢ công ty nên người chỉ có phạm vi của mình bị 403.
 """
 from fastapi import APIRouter, Depends, Query
@@ -13,7 +13,6 @@ from app.core.response import error, success
 
 from . import peer_service
 from .admin_controller import _run
-from .command_client import VpnUnavailable
 from .overview_service import is_personal_view
 
 router = APIRouter(prefix="/api/vpn", tags=["Kế toán - VPN"])
@@ -30,17 +29,15 @@ def _forbidden_personal(db: Session, user):
 
 @router.get("/peers")
 def get_vpn_peers(user=Depends(require("vpn_device", "read")), db: Session = Depends(get_db)):
-    """Danh sách thiết bị NetBird đọc sống từ webvpn: tên, loại (máy chủ / thiết bị), người dùng, IP, trạng thái, OS,
-    phiên bản, lần cuối online.
+    """Danh sách thiết bị NetBird (tên, loại máy chủ / thiết bị, người dùng, IP, trạng thái, OS, phiên bản, lần cuối online)
+    đọc từ ảnh chụp trong ERP, chụp lại ngay nếu gọi được webvpn.
 
-    Quyền `vpn_device.read`; người chỉ có phạm vi của mình → 403. Webvpn / NetBird không trả lời → 502 `vpn_unavailable`.
+    Quyền `vpn_device.read`; người chỉ có phạm vi của mình → 403. Trả `{items, captured_at, live, error}`; webvpn không
+    trả lời thì vẫn 200 với `live = false` và lần chụp gần nhất (không còn 502).
     """
     if (denied := _forbidden_personal(db, user)) is not None:
         return denied
-    try:
-        return success(peer_service.list_peers())
-    except VpnUnavailable as exc:
-        return error(f"Chưa đọc được thiết bị từ webvpn, thử lại sau: {exc}", code="vpn_unavailable", status_code=502)
+    return success(peer_service.get_peer_list(db))
 
 
 class PeerRenameBody(BaseModel):

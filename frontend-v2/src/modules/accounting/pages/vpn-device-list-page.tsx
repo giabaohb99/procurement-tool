@@ -9,7 +9,7 @@ import { formatDateTime } from '@/shared/utils/format-date'
 import { VpnPeerFilters } from '../components/vpn-peer-filters'
 import { VpnPeerRowActions } from '../components/vpn-peer-row-actions'
 import { getVpnSection } from '../config/vpn-sections'
-import { useVpnPeers } from '../hooks/use-vpn-admin'
+import { useVpnPeerList } from '../hooks/use-vpn-admin'
 import type { VpnPeer } from '../types/vpn'
 import {
   VPN_PEER_DEFAULT_FILTERS,
@@ -22,12 +22,17 @@ import {
  * Thiết bị — theo ĐÚNG trang Thiết bị của webvpn (anh Được 07/12/2026: "follow theo UI như webvpn"): ô tìm tên / tên
  * máy / IP, ô lọc Thiết bị · Máy chủ · Tất cả (mặc định Thiết bị), cột Tên · Loại · Người dùng · IP · Trạng thái · OS ·
  * Version · Last seen, menu "⋯" Đổi tên / Xóa thiết bị. Thêm lọc Trạng thái · OS · Version (anh Được: "có các bộ lọc
- * đầy đủ nha"). Dữ liệu đọc SỐNG từ NetBird qua webvpn (`GET /api/vpn/peers`),
- * không phải bản gương, nên trạng thái Online / Offline là thật (duoc-CR-805).
+ * đầy đủ nha"). Dữ liệu là ẢNH CHỤP NetBird trong ERP (`GET /api/vpn/peers`, máy chủ chụp lại mỗi lần nạp nếu gọi
+ * được webvpn và mỗi 5 phút). Webvpn tắt thì vẫn hiện lần chụp gần nhất kèm dòng báo, Đổi tên / Xóa khóa lại vì phải đi
+ * qua NetBird (anh Được 08/12/2026: dữ liệu đã có ở ERP thì đừng phụ thuộc bên kia, duoc-CR-805).
  */
 export function VpnDeviceListPage() {
   const { title } = getVpnSection('devices')
-  const { data, isLoading, isError, error, refetch } = useVpnPeers()
+  const { data: list, isLoading, isError, error, refetch } = useVpnPeerList()
+  const data = list?.items
+  const live = list?.live ?? true
+  //  Webvpn không trả lời VÀ chưa chụp lần nào: không có gì để xem, hiện như lỗi để người dùng bấm Làm mới.
+  const noSnapshot = Boolean(list && !list.live && list.items.length === 0)
   const [filters, setFilters] = useState(VPN_PEER_DEFAULT_FILTERS)
   const forbidden = (error as AxiosError | null)?.response?.status === 403
 
@@ -82,9 +87,15 @@ export function VpnDeviceListPage() {
         width: 150,
         cell: (p) => <span className="text-muted-foreground">{formatDateTime(p.last_seen)}</span>,
       },
-      { key: 'actions', header: '', width: 56, hideable: false, cell: (p) => <VpnPeerRowActions peer={p} /> },
+      {
+        key: 'actions',
+        header: '',
+        width: 56,
+        hideable: false,
+        cell: (p) => <VpnPeerRowActions peer={p} locked={!live} />,
+      },
     ],
-    [],
+    [live],
   )
 
   return (
@@ -95,15 +106,22 @@ export function VpnDeviceListPage() {
           Danh sách thiết bị dành cho người quản lý. Thiết bị của bạn xem ở trang Tổng quan.
         </p>
       ) : (
-        <DataTable
+        <>
+          {list && !live && !noSnapshot && (
+            <p className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+              Không gọi được webvpn nên đang hiện bản chụp lúc {formatDateTime(list.captured_at)}. Trạng thái
+              Online / Offline là lúc chụp; Đổi tên và Xóa thiết bị tạm khóa. Bấm Làm mới để thử lại.
+            </p>
+          )}
+          <DataTable
           fillHeight
           idColumn={false}
           columns={columns}
           rows={rows}
           getRowId={(p) => p.id}
           isLoading={isLoading}
-          isError={isError}
-          errorMessage="Không đọc được thiết bị từ webvpn. Bấm Làm mới để thử lại."
+          isError={isError || noSnapshot}
+          errorMessage="Không đọc được thiết bị từ webvpn và chưa có bản chụp nào. Bấm Làm mới để thử lại."
           onRefresh={() => refetch()}
           emptyMessage={(data?.length ?? 0) > 0 ? 'Không có thiết bị nào khớp bộ lọc.' : 'Chưa có thiết bị nào.'}
           filtersActive={isVpnPeerFiltered(filters)}
@@ -117,7 +135,8 @@ export function VpnDeviceListPage() {
               versionOptions={versionOptions}
             />
           }
-        />
+          />
+        </>
       )}
     </PageContainer>
   )
