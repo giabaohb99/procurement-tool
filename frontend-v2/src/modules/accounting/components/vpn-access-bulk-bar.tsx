@@ -19,6 +19,11 @@ interface VpnAccessBulkBarProps {
   selectedIds: number[]
   servers: { id: number; name: string }[]
   onClear: () => void
+  /**
+   * Chỉ THU quyền, không cấp, không ô chọn máy chủ — tab Người có quyền của MỘT máy chủ (ai trong danh sách cũng đã có
+   * quyền nên "Cấp quyền" vô nghĩa, anh Được 08/12/2026).
+   */
+  revokeOnly?: boolean
 }
 
 function notify(result: VpnAccessBulkResult, allowed: boolean) {
@@ -34,7 +39,12 @@ function notify(result: VpnAccessBulkResult, allowed: boolean) {
  * **Cấp quyền**. Hỏi lại trước khi gửi; webvpn từ chối người ngoài phạm vi máy chủ thì người có quyền duyệt được hỏi tiếp
  * rồi gửi lại riêng các ô đó. Một chiều / quá trần thì hai nút khóa kèm lời giải thích. Chặn bấm chồng bằng `useRef`.
  */
-export function VpnAccessBulkBar({ selectedIds, servers, onClear }: VpnAccessBulkBarProps) {
+export function VpnAccessBulkBar({
+  selectedIds,
+  servers,
+  onClear,
+  revokeOnly = false,
+}: VpnAccessBulkBarProps) {
   const { can } = usePermission()
   const { data: mode } = useVpnSyncMode()
   const mutation = useSetVpnAccessBulk()
@@ -143,36 +153,40 @@ export function VpnAccessBulkBar({ selectedIds, servers, onClear }: VpnAccessBul
         </Button>
       </div>
 
-      <div className="flex items-center gap-2 border-l pl-4 max-md:border-l-0 max-md:pl-0">
-        <span className="text-xs text-muted-foreground">Máy chủ</span>
-        <div className="w-60">
-          <MultiPicker
-            value={targetServers.map((sv) => sv.id)}
-            onChange={pickServers}
-            options={servers.map((sv) => ({ id: sv.id, label: sv.name }))}
-            placeholder="Chọn máy chủ"
-            searchPlaceholder="Tìm máy chủ…"
-            emptyMessage="Không có máy chủ nào khớp."
-            summaryInTrigger
-          />
+      {!revokeOnly && (
+        <div className="flex items-center gap-2 border-l pl-4 max-md:border-l-0 max-md:pl-0">
+          <span className="text-xs text-muted-foreground">Máy chủ</span>
+          <div className="w-60">
+            <MultiPicker
+              value={targetServers.map((sv) => sv.id)}
+              onChange={pickServers}
+              options={servers.map((sv) => ({ id: sv.id, label: sv.name }))}
+              placeholder="Chọn máy chủ"
+              searchPlaceholder="Tìm máy chủ…"
+              emptyMessage="Không có máy chủ nào khớp."
+              summaryInTrigger
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="ml-auto flex items-center gap-2" title={hint}>
         <Button
           type="button"
           size="sm"
-          variant="outline"
+          variant={revokeOnly ? 'destructive' : 'outline'}
           disabled={disabled}
           onClick={() => void run(false)}
         >
           <ShieldOff />
           Thu quyền
         </Button>
-        <Button type="button" size="sm" disabled={disabled} onClick={() => void run(true)}>
-          <KeyRound />
-          Cấp quyền
-        </Button>
+        {!revokeOnly && (
+          <Button type="button" size="sm" disabled={disabled} onClick={() => void run(true)}>
+            <KeyRound />
+            Cấp quyền
+          </Button>
+        )}
       </div>
     </div>
   )
