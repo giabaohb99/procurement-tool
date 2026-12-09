@@ -114,6 +114,33 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## san-xuat-san-pham-ban-0-4-0912 | Sản xuất gia công: kế hoạch Sản phẩm bản 0.4, làm gọn còn 12 bảng, ruột vào định mức
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** sau khi xem bản phác và cấu trúc bảng bản 0.2 (23 bảng), chủ dự án góp ý: bảng hồ sơ thành phẩm riêng khó
+hiểu; chưa cần bộ tính chất theo phân loại; người dùng không cần biết khái niệm thuộc tính, chỉ cần thấy mã có cổ chai, dung
+tích, màu sắc; quy cách thùng chỉ là số điền sẵn, người dùng tự nhập số lượng; lượng ruột và nơi gia công không phải thông
+tin của mã hàng.
+
+**Đã làm**
+- Cấu trúc bản 0.4: 12 bảng chia năm cụm (4 bảng đã có thêm cột, 8 bảng mới). Bỏ bảng hồ sơ thành phẩm: thương hiệu, tên
+  pháp lý, ba nhãn trạng thái nằm ngay trên bảng sản phẩm. Cụm tính chất còn ba bảng (danh sách tính chất, lựa chọn, giá
+  trị), đơn vị cố định theo từng tính chất, không có bộ theo phân loại.
+- Ruột thành một dòng của định mức (lượng cho một thành phẩm, đơn vị, ghi chú dòng công thức, mã hàng cùng ruột). Nơi gia
+  công bỏ khỏi mã hàng: nhà máy đóng hàng ở định mức, danh sách được phép ở tên pháp lý, nơi làm thật chọn trên từng yêu cầu.
+- Quy cách thùng là một số mặc định ở định mức; chứng từ điền sẵn, người dùng sửa quy cách, số thùng, số lẻ của lần đó; dòng
+  chứng từ lưu ba số nhập và tổng theo đơn vị của mã.
+- Luật màn hình: không dùng chữ thuộc tính, các tính chất là ô bình thường trong thông tin của mã; ô số có đơn vị cố định;
+  còn sáu màn. Thêm mục các phần để sau và cách bật lên không đổi bảng đã làm.
+- Dữ liệu mẫu, kịch bản dùng thử và bản phác sửa theo; bản phác đã bỏ tab thuộc tính, tab đơn vị quy đổi, màn cấu hình.
+
+**Chưa làm:** bản phác đang chuyển ruột vào tab định mức; kế hoạch chờ duyệt.
+
+Tài liệu: `doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/phase-01-du-lieu.md`,
+`doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/plan.md`.
+
 ## duoc-CR-806-sua-phieu-dau-cho-duyet | Duyệt dấu: người yêu cầu sửa được phiếu đang chờ duyệt, lưu xong trình duyệt lại từ đầu
 - status: xong
 - date: 2026-12-09
