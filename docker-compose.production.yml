@@ -57,6 +57,7 @@ services:
     networks:
       - dego-db                 # để tới MySQL procurement-mysql:3306
       - procurement-internal    # để web (nginx) proxy /api tới
+      - proxy-tier              # duoc-CR-805: cloudflared gọi thẳng api cho tên miền app nhân viên VPN (đường ở gốc, không qua nginx)
 
   # Forwarder chỉ để truy cập DB 'procurement' từ máy local QUA SSH TUNNEL.
   # Bind 127.0.0.1 trên VPS -> KHÔNG lộ ra internet (UFW/loopback). Muốn tắt: comment cả block.
