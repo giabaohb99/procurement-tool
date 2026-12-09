@@ -25,10 +25,10 @@ paths:
 
 | Nội dung | Chỗ để |
 |---|---|
-| Nguồn tra nghiệp vụ (đã viết, không mở rộng thêm) | `doc/erp/san-xuat/chuc-nang/11` đến `15` |
-| Danh mục màn và luật thao tác chung | `doc/erp/san-xuat/chuc-nang/03-man-hinh-va-thao-tac.md` |
-| Danh mục báo cáo đang dùng trên Sheets và màn thay thế | `doc/erp/san-xuat/chuc-nang/04-danh-muc-bao-cao.md` |
-| Sơ đồ bảng cả phân hệ | `doc/erp/san-xuat/tai-lieu-ky-thuat/01-mo-hinh-du-lieu.md` (trỏ sang Kho, Mặt hàng, không chép) |
+| Nguồn tra nghiệp vụ (đã viết, không mở rộng thêm) | `doc/erp/san-xuat/chuc-nang/`, tệp 11 đến 15 |
+| Danh mục màn và luật thao tác chung | `doc/erp/san-xuat/chuc-nang/`, tệp *03-man-hinh-va-thao-tac* (tạo khi viết giai đoạn đầu) |
+| Danh mục báo cáo đang dùng trên Sheets và màn thay thế | `doc/erp/san-xuat/chuc-nang/`, tệp *04-danh-muc-bao-cao* |
+| Sơ đồ bảng cả phân hệ | `doc/erp/san-xuat/tai-lieu-ky-thuat/`, tệp *01-mo-hinh-du-lieu* (trỏ sang Kho, Mặt hàng, không chép) |
 | Thiết kế bảng riêng của Sản xuất (yêu cầu sản xuất, bước xử lý, giá vốn đơn, công nợ) | `doc/erp/san-xuat/tai-lieu-ky-thuat/` |
 | Thiết kế **phiếu kho và tồn** | `doc/erp/kho/tai-lieu-ky-thuat/` (Kho dùng chung với Thu mua) |
 | Thiết kế **sản phẩm, định mức, tên pháp lý** | `doc/erp/mat-hang/tai-lieu-ky-thuat/` |

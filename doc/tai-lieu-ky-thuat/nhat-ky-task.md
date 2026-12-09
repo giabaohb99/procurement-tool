@@ -114,6 +114,34 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## san-xuat-san-pham-chi-tiet-0912 | Sản xuất gia công: luật tài liệu của phân hệ, kế hoạch chi tiết phần Sản phẩm, dữ liệu mẫu đã ánh xạ
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** hướng làm được chốt lại: thay từng quy trình nhỏ, trước mắt là yêu cầu sản xuất của Kinh doanh; tra cứu pháp
+lý, nhãn chưa nạp được dữ liệu thì dùng ô trạng thái; tồn kho và tiền làm kỹ, hàng ra vào phải có phiếu; màn hình bám các
+sheet đang dùng. Cần luật tài liệu để các phiên làm theo, và chi tiết phần Sản phẩm để làm trước.
+
+**Đã làm**
+- Viết luật tài liệu và thiết kế cho cụm Sản xuất, Kho, Mặt hàng: chỗ để từng loại tài liệu, bộ tệp của một giai đoạn (kế
+  hoạch, dữ liệu, màn hình, kiểm thử, bản phác HTML), màn bám sheet và danh mục báo cáo, tệp gốc và dữ liệu mẫu, tám luật kho
+  và tiền, sáu luật thao tác. Khai vào mục lục quy định và CLAUDE.md.
+- Sao lưu 11 tệp Sheets đang chạy thật ra thư mục ngoài repo; tài liệu chỉ ghi cấu trúc.
+- Kế hoạch phần Sản phẩm: chín chức năng, cấu trúc bảng (loại mã trên bảng sản phẩm, hồ sơ thành phẩm, định mức bao bì thêm
+  loại Hộp và Vật tư khác kèm số lượng, tên pháp lý với giấy tờ, nơi gia công được phép, thương hiệu được dùng, cờ nơi gia
+  công trên nhà cung cấp), bộ mã, ánh xạ từ năm sheet, cách nạp và báo cáo lệch, đường tra cứu thẻ sản phẩm, năm màn kèm bảng
+  đối chiếu cột sheet với ô trên màn, mười bảy bước dùng thử, tám điểm khác với cách làm hiện tại, sáu điều cần chốt.
+- Dữ liệu mẫu dạng JSON: hai mã hàng của thương hiệu nhà, năm vật tư, hai định mức, một tên pháp lý, ví dụ thẻ sản phẩm, bảng
+  ánh xạ từng cột; không có khách hàng, giá bán, tên người.
+- Giao hai phiên khác làm song song: bản phác HTML phần Sản phẩm; danh mục báo cáo trên Sheets và bản đồ các tệp đang chạy.
+
+**Chưa làm:** kế hoạch chờ duyệt; bản phác và danh mục báo cáo do hai phiên kia giao sau; phát hiện hai sheet nguồn ghi khác
+nhau về loại thùng của cùng một mã, chờ Thiết kế xác nhận sheet nào đúng.
+
+Tài liệu: `doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/plan.md`, `.claude/rules/san-xuat-tai-lieu-va-thiet-ke.md`,
+`doc/erp/mat-hang/du-lieu/mau-san-pham-san-xuat.json`.
+
 ## san-xuat-luong-dau-cuoi-0912 | Sản xuất gia công: kế hoạch luồng đầu cuối từ yêu cầu sản xuất tới hàng về kho, hóa đơn, thanh toán
 - status: xong
 - date: 2026-12-09
