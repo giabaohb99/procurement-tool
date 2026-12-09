@@ -114,6 +114,36 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## san-xuat-danh-muc-bao-cao-ban-phac-0912 | Sản xuất gia công: danh mục báo cáo trên Sheets, bản đồ năm tệp đang chạy, bản phác màn Sản phẩm
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** màn hình ERP phải bám các sheet báo cáo phòng Sản xuất đang dùng, nhưng chưa có chỗ nào thống kê đủ các báo cáo
+đó; năm tệp đang chạy thật nhận ngày 08/12 chưa có trong bản đồ tệp; cần một bản phác để hình dung phần Sản phẩm trước khi lập
+trình. Ba việc chia cho ba phiên làm song song.
+
+**Đã làm**
+- Bản đồ năm tệp đang chạy (trang 31 đến 35): Điều phối thành phẩm đủ 45 sheet, bốn tệp Yêu cầu đặt hàng thành phẩm gộp một
+  trang có bảng so sánh, Pháp lý sản phẩm, Pháp lý sản xuất, hai sheet mục lục của tệp Quy trình sản xuất (13 tệp đang sử
+  dụng, 8 điều chỉnh, 9 bỏ). Chỉ ghi tên sheet, tiêu đề cột, công thức, số đếm.
+- Danh mục báo cáo: 196 sheet báo cáo, mỗi sheet một dòng (tệp, bộ phận xem, kỳ, lọc theo gì, cột chính, nguồn số, đang dùng
+  hay chỉ là biểu mẫu, màn thay thế, giai đoạn). Chia theo sáu giai đoạn: 29, 32, 22, 60, 21, 32. Có 24 báo cáo chưa có màn
+  thay thế (15 sheet thuộc công nợ, thanh toán, dự chi) và 21 báo cáo chưa rõ ai dùng.
+- Bản phác HTML phần Sản phẩm, một tệp mở bằng trình duyệt: danh sách hàng hóa, chi tiết thành phẩm sáu tab, định mức bao bì
+  kèm khối chung ruột, khung thẻ sản phẩm cho đơn, hộp đổi trạng thái có nhật ký, vật tư dùng ở đâu, tên pháp lý kèm cảnh báo
+  hạn.
+- Sửa tệp 14 mục 12 theo kết quả bản đồ: sheet điều phối có khoảng 124 cột có nội dung (không phải 265), mười cột cảnh báo
+  mới chỉ có tiêu đề chưa có công thức.
+
+**Chưa làm:** bản phác chờ chủ dự án xem và góp ý (bốn chỗ còn khác tệp màn hình); danh sách 21 báo cáo chưa rõ ai dùng cần
+phòng Sản xuất xác nhận; script dựng bản đồ tệp chưa đọc được công thức mảng, chạy lại sẽ xóa trang 31 đến 35 nên chưa được
+chạy lại; phần công nợ, thanh toán cần viết tài liệu trước khi thiết kế giai đoạn tiền.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/04-danh-muc-bao-cao.md`, `doc/erp/san-xuat/nghien-cuu/ban-do-tep/README.md`,
+`doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/mockup-san-pham.html`.
+Commit: bffa67e54 (bản đồ và danh mục), f83e654cb và 1fa58bb2f (bản phác).
+
 ## san-xuat-san-pham-chi-tiet-0912 | Sản xuất gia công: luật tài liệu của phân hệ, kế hoạch chi tiết phần Sản phẩm, dữ liệu mẫu đã ánh xạ
 - status: xong
 - date: 2026-12-09
