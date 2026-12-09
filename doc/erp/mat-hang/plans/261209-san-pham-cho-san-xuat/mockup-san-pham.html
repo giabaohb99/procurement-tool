@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản phác: Sản phẩm cho Sản xuất gia công</title>
+<style>
+  :root {
+    --background: #ffffff;
+    --foreground: #1b2559;
+    --canvas: #f6f8fb;
+    --card: #ffffff;
+    --primary: #00aeef;
+    --primary-soft: #e6f7fd;
+    --muted: #f6f8fb;
+    --muted-foreground: #64748b;
+    --accent: #eef4fb;
+    --border: #e2e8f0;
+    --destructive: #b91c1c;
+    --success: #16a34a;
+    --warning: #d97706;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 14px; color: var(--foreground); background: var(--canvas);
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .app { display: flex; height: 100vh; }
+
+  /* Thanh trái */
+  .sidebar { width: 232px; flex: none; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+  .brand { padding: 16px 18px; font-weight: 700; font-size: 16px; border-bottom: 1px solid var(--border); }
+  .brand small { display: block; font-weight: 400; font-size: 12px; color: var(--muted-foreground); margin-top: 2px; }
+  .nav { padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; }
+  .nav-group { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted-foreground); padding: 12px 10px 4px; }
+  .nav button { text-align: left; border: 0; background: transparent; padding: 8px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .nav button:hover { background: var(--accent); }
+  .nav button.active { background: var(--primary-soft); color: #0077a6; font-weight: 600; }
+  .nav .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .5; }
+  .sidebar-foot { margin-top: auto; padding: 12px 16px; font-size: 12px; color: var(--muted-foreground); border-top: 1px solid var(--border); }
+
+  /* Vùng chính */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .topbar { height: 52px; flex: none; background: var(--card); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; gap: 8px; color: var(--muted-foreground); }
+  .topbar b { color: var(--foreground); font-weight: 600; }
+  .topbar .crumb-link { cursor: pointer; color: var(--muted-foreground); }
+  .topbar .crumb-link:hover { color: var(--primary); }
+  .banner { margin: 12px 20px 0; padding: 8px 12px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: var(--radius); font-size: 13px; }
+  .content { flex: 1; overflow: auto; padding: 16px 20px 32px; }
+
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+  .page-head h1 { font-size: 20px; margin: 0; }
+  .page-head p { margin: 4px 0 0; color: var(--muted-foreground); font-size: 13px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+  .card-pad { padding: 16px; }
+  .card h3 { margin: 0 0 12px; font-size: 15px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; border-bottom: 1px solid var(--border); }
+  .toolbar .grow { flex: 1; }
+  .input, .select { height: 34px; border: 1px solid var(--border); border-radius: 6px; padding: 0 10px; background: #fff; }
+  .input:focus, .select:focus, textarea:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
+  .input.search { width: 260px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; padding: 0 12px; height: 32px; cursor: pointer; border-right: 1px solid var(--border); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--primary); color: #fff; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 12px 0; }
+  .chip { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 13px; }
+  .chip.on { border-color: var(--primary); background: var(--primary-soft); color: #0077a6; }
+  .chip .n { color: var(--muted-foreground); margin-left: 4px; }
+
+  .btn { height: 34px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--border); background: #fff; cursor: pointer; }
+  .btn:hover { background: var(--accent); }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn.primary:hover { filter: brightness(.95); }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 13px; }
+  .link { color: #0077a6; cursor: pointer; text-decoration: none; }
+  .link:hover { text-decoration: underline; }
+
+  table.grid { width: 100%; border-collapse: collapse; }
+  table.grid th { text-align: left; font-weight: 600; font-size: 13px; color: var(--muted-foreground); background: var(--muted); padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.grid td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  table.grid tbody tr:nth-child(even) td { background: #fbfcfe; }
+  table.grid tbody tr.clickable { cursor: pointer; }
+  table.grid tbody tr.clickable:hover td { background: var(--accent); }
+  table.grid td.num, table.grid th.num { text-align: right; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .muted { color: var(--muted-foreground); }
+  .table-foot { display: flex; justify-content: space-between; padding: 10px 12px; color: var(--muted-foreground); font-size: 13px; }
+  .empty { padding: 28px; text-align: center; color: var(--muted-foreground); }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; border: 1px solid transparent; }
+  .badge.ok { background: #dcfce7; color: #166534; }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .badge.bad { background: #fee2e2; color: #991b1b; }
+  .badge.none { background: #f1f5f9; color: #475569; }
+  .badge.info { background: var(--primary-soft); color: #0077a6; }
+  .badge.click { cursor: pointer; border-color: rgba(0,0,0,.06); }
+  .badge.click:hover { box-shadow: 0 0 0 2px var(--primary-soft); }
+  .badge .lbl { opacity: .7; font-weight: 400; }
+
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); padding: 0 12px; }
+  .tabs button { border: 0; background: transparent; padding: 11px 12px; cursor: pointer; color: var(--muted-foreground); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs button.on { color: var(--foreground); border-bottom-color: var(--primary); font-weight: 600; }
+  .tab-body { padding: 16px; }
+
+  .detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .head-card { padding: 16px; display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
+  .head-card h2 { margin: 0; font-size: 18px; }
+  .head-card .sub { color: var(--muted-foreground); margin-top: 4px; }
+  .head-card .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+
+  dl.kv { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; margin: 0; }
+  dl.kv dt { color: var(--muted-foreground); }
+  dl.kv dd { margin: 0; }
+
+  .note { background: var(--muted); border: 1px dashed var(--border); border-radius: 6px; padding: 10px 12px; color: var(--muted-foreground); font-size: 13px; margin-top: 12px; }
+  .section-title { font-weight: 600; margin: 18px 0 8px; }
+  .section-title:first-child { margin-top: 0; }
+
+  .ord-card { position: sticky; top: 0; }
+  .ord-card .row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
+  .ord-card .row span:first-child { color: var(--muted-foreground); }
+  .ord-card .row span:last-child { text-align: right; }
+  .check { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; font-size: 13px; }
+  .check .mark { width: 18px; height: 18px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; }
+  .mark.ok { background: var(--success); }
+  .mark.warn { background: var(--warning); }
+  .mark.bad { background: var(--destructive); }
+  .calc { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .calc .input { width: 90px; }
+
+  /* Hộp thoại */
+  .overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .overlay.show { display: flex; }
+  .dialog { background: #fff; border-radius: 10px; width: 520px; max-width: calc(100vw - 32px); max-height: calc(100vh - 64px); display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .dialog header { padding: 16px 18px 8px; }
+  .dialog header h3 { margin: 0; font-size: 16px; }
+  .dialog header p { margin: 4px 0 0; color: var(--muted-foreground); font-size: 13px; }
+  .dialog .body { padding: 8px 18px; overflow: auto; }
+  .dialog footer { padding: 12px 18px 16px; display: flex; justify-content: flex-end; gap: 8px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+  .field .select, .field .input { width: 100%; }
+  textarea { width: 100%; min-height: 80px; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; resize: vertical; }
+  .err { color: var(--destructive); font-size: 12px; margin-top: 4px; display: none; }
+  .err.show { display: block; }
+
+  .toast { position: fixed; right: 20px; bottom: 20px; background: var(--foreground); color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transform: translateY(8px); transition: all .2s; pointer-events: none; z-index: 60; }
+  .toast.show { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">DEGO ERP<small>Sản xuất gia công · Sản phẩm</small></div>
+    <nav class="nav" id="nav">
+      <div class="nav-group">Sản phẩm</div>
+      <button data-go="products"><span class="dot"></span>Hàng hóa</button>
+      <button data-go="materials"><span class="dot"></span>Vật tư bao bì</button>
+      <button data-go="legals"><span class="dot"></span>Tên pháp lý</button>
+    </nav>
+    <div class="sidebar-foot">Bản phác tĩnh, mở offline. Không nối API, mọi thay đổi mất khi tải lại trang.</div>
+  </aside>
+  <div class="main">
+    <div class="topbar" id="crumbs"></div>
+    <div class="banner">Bản phác để hình dung màn hình. HH5036, HH5103, tên pháp lý Mekongvil 5SC lấy theo mã thương hiệu nhà; mọi mã có số 9 đứng đầu phần số (HH9xxx, CHT9xxx, NL9xxx...) và các tên có chữ <b>(giả)</b> là dữ liệu giả để bảng nhìn đầy. Ngày tính hạn cố định 09/12/2026.</div>
+    <div class="content" id="view"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== Dữ liệu mẫu ===================== */
+const TODAY = new Date(2026, 11, 9);
+
+const BRANDS = ['IDA Global', 'Thương hiệu mẫu B (giả)'];
+const PROCESSORS = ['Hà Long', 'Basel', 'Thu Loan', 'Nơi gia công mẫu X (giả)'];
+
+const MATERIAL_TYPES = { chai: 'Chai', nap: 'Nắp', nhan: 'Nhãn', hop: 'Hộp', ndt: 'Nhãn dán thùng', thung: 'Thùng', khac: 'Vật tư khác' };
+
+const MATERIALS = [
+  { code: 'CHT0151', name: 'Chai HDPE tròn cổ 45 1 lít 110g trắng', type: 'chai', unit: 'Cái' },
+  { code: 'NAP0157', name: 'Nắp HDPE cổ 45 vàng', type: 'nap', unit: 'Cái' },
+  { code: 'NHG5036', name: 'Nhãn giấy cán bóng', type: 'nhan', unit: 'Cái' },
+  { code: 'NHG5103', name: 'Nhãn giấy cán bóng', type: 'nhan', unit: 'Cái' },
+  { code: 'THC0078', name: 'Thùng dùng chung chai tròn 1 lít x 20', type: 'thung', unit: 'Cái' },
+  { code: 'THC9101', name: 'Thùng xanh lá IDA chai tròn 1 lít x 20 (giả)', type: 'thung', unit: 'Cái' },
+  { code: 'CHT9001', name: 'Chai PET vuông 500 ml (giả)', type: 'chai', unit: 'Cái' },
+  { code: 'NAP9001', name: 'Nắp nhôm cổ 28 (giả)', type: 'nap', unit: 'Cái' },
+  { code: 'NHG9001', name: 'Nhãn giấy decal mẫu (giả)', type: 'nhan', unit: 'Cái' },
+  { code: 'HOP9001', name: 'Hộp giấy đựng chai 500 ml (giả)', type: 'hop', unit: 'Cái' },
+  { code: 'THC9001', name: 'Thùng carton 500 ml x 40 (giả)', type: 'thung', unit: 'Cái' },
+  { code: 'CDO9001', name: 'Cốc đong 20 ml (giả)', type: 'khac', unit: 'Cái' },
+  { code: 'TUI9001', name: 'Túi nhôm 100 g (giả)', type: 'khac', unit: 'Cái' },
+];
+
+const RAW = [
+  { code: 'NL9001', name: 'Hoạt chất mẫu A kỹ thuật (giả)', kind: 'Nguyên liệu', unit: 'Kg' },
+  { code: 'NL9002', name: 'Dung môi mẫu (giả)', kind: 'Nguyên liệu', unit: 'Lít' },
+  { code: 'BTP9001', name: 'Bán thành phẩm nước vàng mẫu (giả)', kind: 'Bán thành phẩm', unit: 'Lít' },
+  { code: 'BTP9002', name: 'Bán thành phẩm bột trắng mẫu (giả)', kind: 'Bán thành phẩm', unit: 'Kg' },
+];
+
+const LEGALS = [
+  {
+    id: 'L1', name: 'Mekongvil 5SC', category: 'Thuốc BVTV', ingredient: 'Hexaconazole 50 g/l',
+    business: 'Đang kinh doanh', ownership: 'Được ủy quyền',
+    docs: [
+      { type: 'Giấy đăng ký thuốc', from: '', to: '2030-08-21', holder: '' },
+      { type: 'Giấy ủy quyền', from: '', to: '2029-06-21', holder: '' },
+      { type: 'Chứng nhận hợp quy', from: '', to: '2031-09-21', holder: '' },
+    ],
+    processors: [
+      { name: 'Hà Long', form: 'Phân phối' },
+      { name: 'Basel', form: 'Phân phối' },
+      { name: 'Thu Loan', form: 'Thuê tên' },
+    ],
+  },
+  {
+    id: 'L2', name: 'Tên pháp lý mẫu A 10EC (giả)', category: 'Thuốc BVTV', ingredient: 'Hoạt chất mẫu A 100 g/l (giả)',
+    business: 'Đang kinh doanh', ownership: 'Đứng tên DEGO',
+    docs: [
+      { type: 'Giấy đăng ký thuốc', from: '2022-03-15', to: '2027-03-15', holder: 'Công ty nội bộ mẫu (giả)' },
+      { type: 'Chứng nhận hợp quy', from: '2023-01-10', to: '2028-01-10', holder: 'Công ty nội bộ mẫu (giả)' },
+    ],
+    processors: [ { name: 'Basel', form: 'Đứng tên' }, { name: 'Nơi gia công mẫu X (giả)', form: 'Phân phối' } ],
+  },
+  {
+    id: 'L3', name: 'Tên pháp lý mẫu B (giả)', category: 'Phân bón', ingredient: 'N 10 %, P 5 % (giả)',
+    business: 'Tạm ngưng kinh doanh', ownership: 'Thuê tên',
+    docs: [
+      { type: 'Quyết định công nhận lưu hành', from: '2021-05-01', to: '2026-11-30', holder: 'Đơn vị đứng tên mẫu (giả)' },
+    ],
+    processors: [ { name: 'Thu Loan', form: 'Thuê tên' } ],
+  },
+];
+
+function bomIda(label, carton) {
+  return [
+    { type: 'chai', code: 'CHT0151', qty: 1, by: 'DEGO' },
+    { type: 'nap', code: 'NAP0157', qty: 1, by: 'DEGO' },
+    { type: 'nhan', code: label, qty: 1, by: 'DEGO' },
+    { type: 'ndt', code: label, qty: 0.05, by: 'DEGO', note: 'Lấy nhãn chính dán thùng; 1 cái mỗi thùng 20 chai' },
+    { type: 'thung', code: carton, qty: 0.05, by: 'DEGO', note: '1 thùng cho 20 chai' },
+  ];
+}
+
+const PRODUCTS = [
+  { code: 'HH5036', name: 'IDA Global - IDA VIL (vàng) - 1L - 20', brand: 'IDA Global', category: 'Thuốc trừ bệnh', legal: 'L1',
+    core: 'Nước vàng', unit: 'Chai', spec: '1L', perCarton: 20, processor: 'Hà Long', business: 'Đang kinh doanh',
+    legalStatus: 'ok', labelStatus: 'ok', bom: bomIda('NHG5036', 'THC0078') },
+  { code: 'HH5103', name: 'IDA Global - IDA VIL (vàng) - 1L - 20 thùng xanh lá', brand: 'IDA Global', category: 'Thuốc trừ bệnh', legal: 'L1',
+    core: 'Nước vàng', unit: 'Chai', spec: '1L', perCarton: 20, processor: 'Hà Long', business: 'Đang kinh doanh',
+    legalStatus: 'ok', labelStatus: 'wait', bom: bomIda('NHG5103', 'THC9101') },
+  { code: 'HH9001', name: 'Sản phẩm mẫu 500 ml (giả)', brand: 'IDA Global', category: 'Thuốc trừ sâu', legal: 'L2',
+    core: 'Nước trắng đục', unit: 'Chai', spec: '500ml', perCarton: 40, processor: 'Basel', business: 'Đang kinh doanh',
+    legalStatus: 'warn', labelStatus: 'ok', bom: [
+      { type: 'chai', code: 'CHT9001', qty: 1, by: 'DEGO' },
+      { type: 'nap', code: 'NAP9001', qty: 1, by: 'Nơi gia công' },
+      { type: 'nhan', code: 'NHG9001', qty: 1, by: 'DEGO' },
+      { type: 'hop', code: 'HOP9001', qty: 1, by: 'DEGO' },
+      { type: 'khac', code: 'CDO9001', qty: 1, by: 'Nơi gia công' },
+      { type: 'thung', code: 'THC9001', qty: 0.025, by: 'DEGO', note: '1 thùng cho 40 chai' },
+    ] },
+  { code: 'HH9002', name: 'Sản phẩm mẫu 500 ml bản xuất khẩu (giả)', brand: 'Thương hiệu mẫu B (giả)', category: 'Thuốc trừ sâu', legal: 'L2',
+    core: 'Nước trắng đục', unit: 'Chai', spec: '500ml', perCarton: 40, processor: 'Nơi gia công mẫu X (giả)', business: 'Đang kinh doanh',
+    legalStatus: 'warn', labelStatus: 'fix', bom: [
+      { type: 'chai', code: 'CHT9001', qty: 1, by: 'DEGO' },
+      { type: 'nap', code: 'NAP9001', qty: 1, by: 'Nơi gia công' },
+      { type: 'thung', code: 'THC9001', qty: 0.025, by: 'DEGO' },
+    ] },
+  { code: 'HH9003', name: 'Phân bón mẫu 100 g (giả)', brand: 'Thương hiệu mẫu B (giả)', category: 'Phân bón', legal: 'L3',
+    core: 'Bột trắng', unit: 'Gói', spec: '100g', perCarton: 100, processor: 'Thu Loan', business: 'Tạm ngưng kinh doanh',
+    legalStatus: 'bad', labelStatus: 'none', bom: [] },
+  { code: 'HH9004', name: 'Sản phẩm mẫu 1 lít mới (giả)', brand: 'IDA Global', category: 'Thuốc trừ bệnh', legal: 'L1',
+    core: 'Nước vàng', unit: 'Chai', spec: '1L', perCarton: 20, processor: 'Basel', business: 'Đang kinh doanh',
+    legalStatus: 'none', labelStatus: 'none', bom: [
+      { type: 'chai', code: 'CHT0151', qty: 1, by: 'DEGO' },
+      { type: 'nap', code: 'NAP0157', qty: 1, by: 'DEGO' },
+    ] },
+];
+
+const LEGAL_STATUS = {
+  ok: { text: 'Đủ pháp lý', cls: 'ok' },
+  warn: { text: 'Sắp hết hạn', cls: 'warn' },
+  bad: { text: 'Hết hạn', cls: 'bad' },
+  wait: { text: 'Chờ bổ sung', cls: 'warn' },
+  none: { text: 'Chưa kiểm', cls: 'none' },
+};
+const LABEL_STATUS = {
+  ok: { text: 'Nơi gia công đã duyệt', cls: 'ok' },
+  wait: { text: 'Chờ nơi gia công duyệt', cls: 'warn' },
+  fix: { text: 'Cần sửa nhãn', cls: 'bad' },
+  none: { text: 'Chưa có nhãn', cls: 'none' },
+};
+const REQUIRED_BOM = ['chai', 'nap', 'nhan', 'ndt', 'thung'];
+
+const LOGS = {
+  HH5036: [ { at: '05/12/2026 09:12', who: 'Tài khoản mẫu (giả)', text: 'Tạo định mức bao bì từ sổ quản lý nhãn mác.' } ],
+  HH5103: [ { at: '05/12/2026 09:14', who: 'Tài khoản mẫu (giả)', text: 'Tạo định mức bao bì từ sổ quản lý nhãn mác.' } ],
+};
+
+/* ===================== Tiện ích ===================== */
+const $ = (sel) => document.querySelector(sel);
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function fmtDate(iso) { if (!iso) return '<span class="muted">chưa nạp</span>'; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
+function daysTo(iso) { const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - TODAY) / 86400000); }
+function fmtQty(n) { return Number.isInteger(n) ? String(n) : String(n).replace('.', ','); }
+function nowText() { const d = new Date(); const p = (x) => String(x).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+function material(code) { return MATERIALS.find((m) => m.code === code); }
+function legalOf(p) { return LEGALS.find((l) => l.id === p.legal); }
+function productsUsing(code) { return PRODUCTS.filter((p) => p.bom.some((b) => b.code === code)); }
+function sameCore(p) { return PRODUCTS.filter((o) => o.code !== p.code && o.legal === p.legal && o.core === p.core && o.spec === p.spec); }
+
+function legalExpiry(l) {
+  const left = Math.min(...l.docs.map((d) => daysTo(d.to)));
+  if (left < 0) return { text: 'Hết hạn', cls: 'bad', left };
+  if (left < 180) return { text: 'Sắp hết hạn', cls: 'warn', left };
+  return { text: 'Còn hạn', cls: 'ok', left };
+}
+function docExpiry(d) {
+  const left = daysTo(d.to);
+  if (left < 0) return `<span class="badge bad">Hết hạn</span>`;
+  if (left < 180) return `<span class="badge warn">Còn ${left} ngày</span>`;
+  return `<span class="badge ok">Còn hạn</span>`;
+}
+function bomStatus(p) {
+  if (!p.bom.length) return { text: 'Chưa có định mức', cls: 'bad' };
+  const missing = REQUIRED_BOM.filter((t) => !p.bom.some((b) => b.type === t));
+  if (missing.length) return { text: `Thiếu ${missing.length} dòng`, cls: 'warn', missing };
+  return { text: 'Đủ định mức', cls: 'ok', missing: [] };
+}
+function badge(st, label, clickAttr) {
+  const extra = clickAttr ? ` click" ${clickAttr} title="Bấm để đổi trạng thái"` : '"';
+  return `<span class="badge ${st.cls}${extra}><span class="lbl">${label}</span>${esc(st.text)}</span>`;
+}
+
+let toastTimer;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
+
+function openDialog(html) { $('#dialog').innerHTML = html; $('#overlay').classList.add('show'); }
+function closeDialog() { $('#overlay').classList.remove('show'); }
+$('#overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') closeDialog(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDialog(); });
+
+/* ===================== Trạng thái màn ===================== */
+const state = {
+  route: 'products', code: null, legalId: null, tab: 'info',
+  kind: 'tp', q: '', brand: '', processor: '', flag: 'all',
+  mq: '', mtype: '', lq: '',
+};
+function go(route, extra = {}) { Object.assign(state, { route }, extra); render(); $('#view').scrollTop = 0; }
+
+function crumbs(parts) {
+  $('#crumbs').innerHTML = parts.map((p, i) => i === parts.length - 1
+    ? `<b>${esc(p.text)}</b>`
+    : `<span class="crumb-link" data-crumb="${i}">${esc(p.text)}</span><span>/</span>`).join(' ');
+  $('#crumbs').querySelectorAll('[data-crumb]').forEach((el) => el.addEventListener('click', () => parts[+el.dataset.crumb].go()));
+}
+function setNav(key) { document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.go === key)); }
+document.querySelectorAll('#nav button').forEach((b) => b.addEventListener('click', () => {
+  if (b.dataset.go === 'materials') go('products', { kind: 'vtbb' });
+  else if (b.dataset.go === 'products') go('products', { kind: 'tp' });
+  else go(b.dataset.go);
+}));
+
+/* ===================== Màn 1 và 4: danh sách hàng hóa ===================== */
+const KINDS = [ ['tp', 'Thành phẩm'], ['vtbb', 'Vật tư bao bì'], ['nl', 'Nguyên liệu, bán thành phẩm'] ];
+
+function kindSwitch() {
+  return `<div class="seg">${KINDS.map(([k, t]) => `<button data-kind="${k}" class="${state.kind === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+}
+
+function renderProducts() {
+  setNav(state.kind === 'vtbb' ? 'materials' : 'products');
+  crumbs([{ text: 'Sản xuất gia công' }, { text: 'Hàng hóa' }]);
+  if (state.kind === 'vtbb') return renderMaterials();
+  if (state.kind === 'nl') return renderRaw();
+
+  const q = state.q.trim().toLowerCase();
+  const flags = {
+    all: () => true,
+    bom: (p) => bomStatus(p).cls !== 'ok',
+    legal: (p) => p.legalStatus !== 'ok',
+    label: (p) => p.labelStatus !== 'ok',
+  };
+  const base = PRODUCTS.filter((p) => (!q || (p.code + ' ' + p.name + ' ' + legalOf(p).name).toLowerCase().includes(q))
+    && (!state.brand || p.brand === state.brand) && (!state.processor || p.processor === state.processor));
+  const rows = base.filter(flags[state.flag]);
+  const chip = (k, t) => `<button class="chip ${state.flag === k ? 'on' : ''}" data-flag="${k}">${t}<span class="n">${base.filter(flags[k]).length}</span></button>`;
+
+  $('#view').innerHTML = `
+    <div class="page-head"><div><h1>Hàng hóa</h1><p>Danh mục mã hàng cho Sản xuất gia công. Bấm một dòng để xem chi tiết.</p></div>
+      <div><button class="btn" id="btn-import">Nạp từ Excel</button> <button class="btn primary" id="btn-new">Thêm mã hàng</button></div></div>
+    <div class="card">
+      <div class="toolbar">${kindSwitch()}
+        <input class="input search" id="q" placeholder="Tìm mã, tên, tên pháp lý" value="${esc(state.q)}">
+        <select class="select" id="f-brand"><option value="">Mọi thương hiệu</option>${BRANDS.map((b) => `<option ${state.brand === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>
+        <select class="select" id="f-proc"><option value="">Mọi nơi gia công</option>${PROCESSORS.map((b) => `<option ${state.processor === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>
+      </div>
+      <div class="chips">${chip('all', 'Tất cả')}${chip('bom', 'Định mức chưa đủ')}${chip('legal', 'Pháp lý cần xem')}${chip('label', 'Nhãn chưa duyệt')}</div>
+      <div style="overflow:auto; margin-top:10px">
+      <table class="grid"><thead><tr>
+        <th>Mã</th><th>Tên hàng</th><th>Thương hiệu</th><th>Phân loại</th><th>Tên pháp lý</th><th>Quy cách</th><th class="num">Quy cách thùng</th><th>Nơi gia công</th><th>Pháp lý</th><th>Nhãn</th><th>Định mức</th>
+      </tr></thead><tbody>
+      ${rows.map((p) => `<tr class="clickable" data-code="${p.code}">
+        <td class="mono">${p.code}</td><td>${esc(p.name)}${p.business !== 'Đang kinh doanh' ? ` <span class="badge none">${esc(p.business)}</span>` : ''}</td><td>${esc(p.brand)}</td><td>${esc(p.category)}</td>
+        <td>${esc(legalOf(p).name)}</td><td>${esc(p.spec)}</td><td class="num">${p.perCarton} ${p.unit.toLowerCase()}</td><td>${esc(p.processor)}</td>
+        <td>${badge(LEGAL_STATUS[p.legalStatus], '', `data-st="legal" data-c="${p.code}"`)}</td>
+        <td>${badge(LABEL_STATUS[p.labelStatus], '', `data-st="label" data-c="${p.code}"`)}</td>
+        <td>${badge(bomStatus(p), '')}</td></tr>`).join('') || `<tr><td colspan="11" class="empty">Không có mã hàng nào khớp bộ lọc.</td></tr>`}
+      </tbody></table></div>
+      <div class="table-foot"><span>${rows.length} mã hàng</span><span>Bấm nhãn Pháp lý hoặc Nhãn để đổi trạng thái tay</span></div>
+    </div>`;
+
+  bindKind();
+  $('#q').addEventListener('input', (e) => { state.q = e.target.value; renderKeepFocus('#q'); });
+  $('#f-brand').addEventListener('change', (e) => { state.brand = e.target.value; render(); });
+  $('#f-proc').addEventListener('change', (e) => { state.processor = e.target.value; render(); });
+  document.querySelectorAll('[data-flag]').forEach((el) => el.addEventListener('click', () => { state.flag = el.dataset.flag; render(); }));
+  document.querySelectorAll('tr[data-code]').forEach((tr) => tr.addEventListener('click', () => go('product', { code: tr.dataset.code, tab: 'info' })));
+  bindStatusBadges();
+  $('#btn-new').addEventListener('click', () => infoDialog('Thêm mã hàng', 'Bản phác chưa vẽ biểu mẫu thêm mã. Màn thật mở biểu mẫu nhiều mục giống màn chi tiết, tab Thông tin.'));
+  $('#btn-import').addEventListener('click', () => infoDialog('Nạp từ Excel', 'Màn thật nhận tệp theo mẫu của sổ quản lý nhãn mác, xem trước các dòng, báo dòng lỗi, rồi mới ghi.'));
+}
+
+function bindKind() { document.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => go('products', { kind: b.dataset.kind }))); }
+function renderKeepFocus(sel) { const pos = $(sel).selectionStart; render(); const el = $(sel); el.focus(); el.setSelectionRange(pos, pos); }
+
+function renderMaterials() {
+  const q = state.mq.trim().toLowerCase();
+  const rows = MATERIALS.filter((m) => (!q || (m.code + ' ' + m.name).toLowerCase().includes(q)) && (!state.mtype || m.type === state.mtype));
+  $('#view').innerHTML = `
+    <div class="page-head"><div><h1>Vật tư bao bì</h1><p>Mỗi vật tư dùng ở bao nhiêu mã thành phẩm. Bấm số để xem danh sách mã.</p></div></div>
+    <div class="card">
+      <div class="toolbar">${kindSwitch()}
+        <input class="input search" id="mq" placeholder="Tìm mã, tên vật tư" value="${esc(state.mq)}">
+        <select class="select" id="f-mtype"><option value="">Mọi loại</option>${Object.entries(MATERIAL_TYPES).filter(([k]) => k !== 'ndt').map(([k, t]) => `<option value="${k}" ${state.mtype === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      </div>
+      <table class="grid"><thead><tr><th>Mã vật tư</th><th>Tên</th><th>Loại</th><th>Đơn vị</th><th class="num">Dùng ở mấy sản phẩm</th></tr></thead><tbody>
+      ${rows.map((m) => { const n = productsUsing(m.code).length; return `<tr>
+        <td class="mono">${m.code}</td><td>${esc(m.name)}</td><td>${MATERIAL_TYPES[m.type]}</td><td>${m.unit}</td>
+        <td class="num">${n ? `<a class="link" data-used="${m.code}">${n} mã</a>` : '<span class="muted">0</span>'}</td></tr>`; }).join('') || `<tr><td colspan="5" class="empty">Không có vật tư nào khớp.</td></tr>`}
+      </tbody></table>
+      <div class="table-foot"><span>${rows.length} vật tư</span><span>Nhãn dán thùng đếm theo mã nhãn dùng làm nhãn dán thùng</span></div>
+    </div>`;
+  bindKind();
+  $('#mq').addEventListener('input', (e) => { state.mq = e.target.value; renderKeepFocus('#mq'); });
+  $('#f-mtype').addEventListener('change', (e) => { state.mtype = e.target.value; render(); });
+  document.querySelectorAll('[data-used]').forEach((a) => a.addEventListener('click', () => usedByDialog(a.dataset.used)));
+}
+
+function usedByDialog(code) {
+  const m = material(code); const list = productsUsing(code);
+  openDialog(`<header><h3>Mã hàng dùng ${esc(code)}</h3><p>${esc(m.name)}</p></header>
+    <div class="body"><table class="grid"><thead><tr><th>Mã hàng</th><th>Tên</th><th>Dùng làm</th><th class="num">SL / thành phẩm</th></tr></thead><tbody>
+    ${list.map((p) => p.bom.filter((b) => b.code === code).map((b) => `<tr class="clickable" data-open="${p.code}"><td class="mono">${p.code}</td><td>${esc(p.name)}</td><td>${MATERIAL_TYPES[b.type]}</td><td class="num">${fmtQty(b.qty)}</td></tr>`).join('')).join('')}
+    </tbody></table><div class="note">Đổi vật tư này (ví dụ đổi mẫu nhãn) sẽ ảnh hưởng tới các mã trên.</div></div>
+    <footer><button class="btn" data-close>Đóng</button></footer>`);
+  $('#dialog [data-close]').addEventListener('click', closeDialog);
+  document.querySelectorAll('#dialog [data-open]').forEach((tr) => tr.addEventListener('click', () => { closeDialog(); go('product', { code: tr.dataset.open, tab: 'bom' }); }));
+}
+
+function renderRaw() {
+  $('#view').innerHTML = `
+    <div class="page-head"><div><h1>Nguyên liệu, bán thành phẩm</h1><p>Đợt đầu chỉ cần danh mục; công thức và định mức bán thành phẩm làm sau.</p></div></div>
+    <div class="card">
+      <div class="toolbar">${kindSwitch()}<input class="input search" placeholder="Tìm mã, tên"></div>
+      <table class="grid"><thead><tr><th>Mã</th><th>Tên</th><th>Loại</th><th>Đơn vị</th></tr></thead><tbody>
+      ${RAW.map((r) => `<tr><td class="mono">${r.code}</td><td>${esc(r.name)}</td><td>${r.kind}</td><td>${r.unit}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="table-foot"><span>${RAW.length} mã (toàn bộ là dữ liệu giả)</span><span></span></div>
+    </div>`;
+  bindKind();
+}
+
+/* ===================== Màn 3: popup đổi trạng thái ===================== */
+function bindStatusBadges() {
+  document.querySelectorAll('[data-st]').forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); statusDialog(el.dataset.c, el.dataset.st); }));
+}
+
+function statusDialog(code, kind) {
+  const p = PRODUCTS.find((x) => x.code === code);
+  const map = kind === 'legal' ? LEGAL_STATUS : LABEL_STATUS;
+  const cur = kind === 'legal' ? p.legalStatus : p.labelStatus;
+  const title = kind === 'legal' ? 'Đổi trạng thái Pháp lý' : 'Đổi trạng thái Nhãn';
+  openDialog(`<header><h3>${title}</h3><p>${esc(p.code)} · ${esc(p.name)}</p></header>
+    <div class="body">
+      <div class="field"><label>Trạng thái hiện tại</label>${badge(map[cur], '')}</div>
+      <div class="field"><label for="st-new">Trạng thái mới</label>
+        <select class="select" id="st-new">${Object.entries(map).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v.text}</option>`).join('')}</select></div>
+      <div class="field"><label for="st-note">Ghi chú (bắt buộc)</label>
+        <textarea id="st-note" placeholder="${kind === 'legal' ? 'Ví dụ: đã nhận bản gia hạn giấy ủy quyền, số ..., hạn mới ...' : 'Ví dụ: nơi gia công đã gửi xác nhận duyệt nhãn qua email ngày ...'}"></textarea>
+        <div class="err" id="st-err">Cần ghi chú lý do đổi.</div></div>
+      <div class="note">Chưa nạp được dữ liệu tra cứu nên người phụ trách tự chuyển. Khi nạp được dữ liệu, ô này tự cập nhật, màn không đổi. Mỗi lần đổi ghi một dòng ở tab Nhật ký.</div>
+    </div>
+    <footer><button class="btn" data-close>Hủy</button><button class="btn primary" id="st-save">Lưu</button></footer>`);
+  $('#dialog [data-close]').addEventListener('click', closeDialog);
+  $('#st-note').focus();
+  $('#st-save').addEventListener('click', () => {
+    const next = $('#st-new').value; const note = $('#st-note').value.trim();
+    if (!note) { $('#st-err').classList.add('show'); return; }
+    const label = kind === 'legal' ? 'Pháp lý' : 'Nhãn';
+    (LOGS[code] = LOGS[code] || []).unshift({ at: nowText(), who: 'Bạn (bản phác)', text: `Đổi trạng thái ${label}: ${map[cur].text} → ${map[next].text}. Ghi chú: ${note}` });
+    if (kind === 'legal') p.legalStatus = next; else p.labelStatus = next;
+    closeDialog(); render(); toast(`Đã đổi trạng thái ${label} của ${code}; xem tab Nhật ký.`);
+  });
+}
+
+function infoDialog(title, text) {
+  openDialog(`<header><h3>${esc(title)}</h3></header><div class="body"><p>${esc(text)}</p></div><footer><button class="btn primary" data-close>Đã hiểu</button></footer>`);
+  $('#dialog [data-close]').addEventListener('click', closeDialog);
+}
+
+/* ===================== Màn 2 và 6: chi tiết thành phẩm ===================== */
+const TABS = [ ['info', 'Thông tin'], ['bom', 'Định mức bao bì'], ['legal', 'Pháp lý'], ['proc', 'Nơi gia công'], ['unit', 'Đơn vị quy đổi'], ['log', 'Nhật ký'] ];
+
+function renderProduct() {
+  const p = PRODUCTS.find((x) => x.code === state.code);
+  const l = legalOf(p);
+  setNav('products');
+  crumbs([{ text: 'Sản xuất gia công' }, { text: 'Hàng hóa', go: () => go('products', { kind: 'tp' }) }, { text: p.code }]);
+  const logCount = (LOGS[p.code] || []).length;
+
+  $('#view').innerHTML = `
+    <div class="detail-layout">
+      <div>
+        <div class="card head-card">
+          <div><h2><span class="mono">${p.code}</span> · ${esc(p.name)}</h2>
+            <div class="sub">${esc(p.brand)} · ${esc(p.category)} · ${esc(p.business)}</div>
+            <div class="badges">
+              ${badge(LEGAL_STATUS[p.legalStatus], 'Pháp lý:', `data-st="legal" data-c="${p.code}"`)}
+              ${badge(LABEL_STATUS[p.labelStatus], 'Nhãn:', `data-st="label" data-c="${p.code}"`)}
+              ${badge(bomStatus(p), 'Định mức:')}
+            </div></div>
+          <div><button class="btn" id="btn-edit">Sửa</button></div>
+        </div>
+        <div class="card">
+          <div class="tabs">${TABS.map(([k, t]) => `<button data-tab="${k}" class="${state.tab === k ? 'on' : ''}">${t}${k === 'log' ? ` (${logCount})` : ''}</button>`).join('')}</div>
+          <div class="tab-body">${tabBody(p, l)}</div>
+        </div>
+      </div>
+      ${orderCard(p, l)}
+    </div>`;
+
+  document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { state.tab = b.dataset.tab; render(); }));
+  bindStatusBadges();
+  document.querySelectorAll('[data-open]').forEach((a) => a.addEventListener('click', () => go('product', { code: a.dataset.open, tab: 'bom' })));
+  document.querySelectorAll('[data-legal]').forEach((a) => a.addEventListener('click', () => go('legal', { legalId: a.dataset.legal })));
+  document.querySelectorAll('[data-used]').forEach((a) => a.addEventListener('click', () => usedByDialog(a.dataset.used)));
+  $('#btn-edit').addEventListener('click', () => infoDialog('Sửa mã hàng', 'Màn thật cho sửa tại chỗ từng tab; đổi tên pháp lý, quy cách thùng hoặc định mức ghi một dòng Nhật ký.'));
+  const c = $('#calc-ct');
+  if (c) c.addEventListener('input', () => { const n = Math.max(0, Number(c.value) || 0); $('#calc-out').textContent = `${(n * p.perCarton).toLocaleString('vi-VN')} ${p.unit.toLowerCase()}`; });
+}
+
+function tabBody(p, l) {
+  if (state.tab === 'info') return `
+    <dl class="kv">
+      <dt>Mã hàng</dt><dd class="mono">${p.code}</dd>
+      <dt>Tên hàng</dt><dd>${esc(p.name)}</dd>
+      <dt>Thương hiệu</dt><dd>${esc(p.brand)}</dd>
+      <dt>Phân loại</dt><dd>${esc(p.category)}</dd>
+      <dt>Tên pháp lý</dt><dd><a class="link" data-legal="${l.id}">${esc(l.name)}</a></dd>
+      <dt>Ruột (công thức, màu)</dt><dd>${esc(p.core)} <span class="muted">· ghi bằng chữ ở đợt đầu</span></dd>
+      <dt>Đơn vị</dt><dd>${p.unit}</dd>
+      <dt>Quy cách</dt><dd>${p.spec}</dd>
+      <dt>Quy cách thùng</dt><dd>${p.perCarton} ${p.unit.toLowerCase()} / thùng</dd>
+      <dt>Nơi gia công mặc định</dt><dd>${esc(p.processor)}</dd>
+      <dt>Trạng thái kinh doanh</dt><dd>${esc(p.business)}</dd>
+    </dl>`;
+
+  if (state.tab === 'bom') {
+    const st = bomStatus(p); const twins = sameCore(p);
+    return `
+      ${p.bom.length ? `<table class="grid"><thead><tr><th>Loại</th><th>Mã vật tư</th><th>Tên vật tư</th><th class="num">SL / 1 thành phẩm</th><th>Bên lo</th><th>Ghi chú</th></tr></thead><tbody>
+      ${p.bom.map((b) => { const m = material(b.code); return `<tr><td>${MATERIAL_TYPES[b.type]}</td><td class="mono"><a class="link" data-used="${b.code}">${b.code}</a></td><td>${esc(m ? m.name : '')}</td><td class="num">${fmtQty(b.qty)}</td><td>${esc(b.by)}</td><td class="muted">${esc(b.note || '')}</td></tr>`; }).join('')}
+      </tbody></table>` : '<div class="empty">Mã này chưa có định mức bao bì.</div>'}
+      ${st.missing && st.missing.length ? `<div class="note">Thiếu dòng bắt buộc: ${st.missing.map((t) => MATERIAL_TYPES[t]).join(', ')}. Hộp và Vật tư khác không bắt buộc.</div>` : ''}
+      <div class="section-title">Chung ruột với</div>
+      ${twins.length ? `<table class="grid"><thead><tr><th>Mã hàng</th><th>Tên</th><th>Khác ở</th></tr></thead><tbody>
+        ${twins.map((o) => `<tr class="clickable" data-open="${o.code}"><td class="mono">${o.code}</td><td>${esc(o.name)}</td><td>${diffBom(p, o)}</td></tr>`).join('')}</tbody></table>
+        <div class="note">Chung ruột = cùng tên pháp lý, cùng ruột, cùng quy cách; chỉ khác bao bì. Khi đặt hàng có thể gộp phần ruột cho các mã này.</div>`
+      : '<div class="muted">Không có mã nào dùng chung ruột.</div>'}`;
+  }
+
+  if (state.tab === 'legal') {
+    const ex = legalExpiry(l);
+    return `
+      <dl class="kv"><dt>Tên pháp lý</dt><dd><a class="link" data-legal="${l.id}">${esc(l.name)}</a></dd>
+        <dt>Hoạt chất</dt><dd>${esc(l.ingredient)}</dd><dt>Hiện trạng</dt><dd>${esc(l.business)}</dd>
+        <dt>Hình thức sở hữu</dt><dd>${esc(l.ownership)}</dd><dt>Cảnh báo hạn</dt><dd><span class="badge ${ex.cls}">${ex.text}</span></dd></dl>
+      <div class="section-title">Giấy tờ</div>
+      ${docsTable(l)}
+      <div class="note">Trạng thái Pháp lý của mã hàng (ở đầu trang) hiện do người phụ trách tự chuyển. Sau khi nạp giấy tờ, trạng thái tự tính từ hạn giấy tờ của tên pháp lý.</div>`;
+  }
+
+  if (state.tab === 'proc') {
+    const allowed = l.processors.some((x) => x.name === p.processor);
+    return `
+      <dl class="kv"><dt>Nơi gia công mặc định</dt><dd>${esc(p.processor)} ${allowed ? '<span class="badge ok">Được phép</span>' : '<span class="badge bad">Không có trong danh sách được phép</span>'}</dd></dl>
+      <div class="section-title">Nơi gia công được phép (theo tên pháp lý ${esc(l.name)})</div>
+      <table class="grid"><thead><tr><th>Nơi gia công</th><th>Hình thức</th><th></th></tr></thead><tbody>
+      ${l.processors.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.form)}</td><td>${x.name === p.processor ? '<span class="badge info">Mặc định của mã này</span>' : ''}</td></tr>`).join('')}
+      </tbody></table>`;
+  }
+
+  if (state.tab === 'unit') return `
+    <table class="grid"><thead><tr><th>Đơn vị</th><th class="num">Bằng</th><th>Đơn vị cơ sở</th><th>Ghi chú</th></tr></thead><tbody>
+      <tr><td>${p.unit}</td><td class="num">1</td><td>${p.unit}</td><td class="muted">Đơn vị cơ sở; tồn kho và đơn ghi theo đơn vị này</td></tr>
+      <tr><td>Thùng</td><td class="num">${p.perCarton}</td><td>${p.unit}</td><td class="muted">Lấy từ quy cách thùng</td></tr>
+    </tbody></table>
+    <div class="note">Phần đơn vị và quy đổi theo kế hoạch đợt 1 nền sản phẩm; đổi quy cách thùng thì dòng Thùng đổi theo.</div>`;
+
+  const logs = LOGS[p.code] || [];
+  return logs.length ? `<table class="grid"><thead><tr><th>Lúc</th><th>Người</th><th>Nội dung</th></tr></thead><tbody>
+    ${logs.map((g) => `<tr><td style="white-space:nowrap">${esc(g.at)}</td><td>${esc(g.who)}</td><td>${esc(g.text)}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="empty">Chưa có thay đổi nào.</div>';
+}
+
+function diffBom(a, b) {
+  const out = [];
+  Object.keys(MATERIAL_TYPES).forEach((t) => {
+    const x = a.bom.filter((r) => r.type === t).map((r) => r.code).join(', ');
+    const y = b.bom.filter((r) => r.type === t).map((r) => r.code).join(', ');
+    if (x !== y) out.push(`${MATERIAL_TYPES[t]}: ${y || 'không có'}`);
+  });
+  return out.length ? esc(out.join('; ')) : '<span class="muted">giống hệt</span>';
+}
+
+function docsTable(l) {
+  return `<table class="grid"><thead><tr><th>Loại giấy</th><th>Ngày hiệu lực</th><th>Ngày hết hạn</th><th>Đơn vị đứng tên</th><th>Hạn</th></tr></thead><tbody>
+    ${l.docs.map((d) => `<tr><td>${esc(d.type)}</td><td>${fmtDate(d.from)}</td><td>${fmtDate(d.to)}</td><td>${d.holder ? esc(d.holder) : '<span class="muted">chưa nạp</span>'}</td><td>${docExpiry(d)}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+function orderCard(p, l) {
+  const st = bomStatus(p); const ex = legalExpiry(l);
+  const allowed = l.processors.some((x) => x.name === p.processor);
+  const checks = [
+    p.business === 'Đang kinh doanh' ? ['ok', 'Mã đang kinh doanh'] : ['bad', `Mã ${p.business.toLowerCase()}: chặn lên đơn`],
+    ex.cls === 'ok' ? ['ok', 'Giấy tờ tên pháp lý còn hạn'] : ex.cls === 'warn' ? ['warn', `Giấy tờ còn ${ex.left} ngày: cảnh báo`] : ['bad', 'Giấy tờ đã hết hạn: chặn lên đơn'],
+    p.labelStatus === 'ok' ? ['ok', 'Nhãn đã được nơi gia công duyệt'] : ['warn', `Nhãn: ${LABEL_STATUS[p.labelStatus].text.toLowerCase()}`],
+    st.cls === 'ok' ? ['ok', 'Có đủ định mức bao bì'] : st.cls === 'warn' ? ['warn', `Định mức ${st.text.toLowerCase()}`] : ['bad', 'Chưa có định mức: chặn lên đơn'],
+    allowed ? ['ok', 'Nơi gia công mặc định được phép'] : ['bad', 'Nơi gia công mặc định không được phép'],
+  ];
+  const blocked = checks.some((c) => c[0] === 'bad');
+  return `<div class="card card-pad ord-card">
+    <h3>Thẻ sản phẩm cho đơn</h3>
+    <div class="muted" style="font-size:13px;margin:-6px 0 10px">Xem trước: chọn mã này ở yêu cầu sản xuất thì đơn tự điền những ô dưới.</div>
+    <div class="row"><span>Mã, tên</span><span>${p.code} · ${esc(p.name)}</span></div>
+    <div class="row"><span>Thương hiệu</span><span>${esc(p.brand)}</span></div>
+    <div class="row"><span>Tên pháp lý</span><span>${esc(l.name)}</span></div>
+    <div class="row"><span>Đơn vị, quy cách</span><span>${p.unit} · ${p.spec}</span></div>
+    <div class="row"><span>Quy cách thùng</span><span>${p.perCarton} ${p.unit.toLowerCase()} / thùng</span></div>
+    <div class="row"><span>Ruột</span><span>${esc(p.core)}</span></div>
+    <div class="row"><span>Nơi gia công</span><span>${esc(p.processor)}${l.processors.length > 1 ? `<br><span class="muted">được phép: ${l.processors.map((x) => esc(x.name)).join(', ')}</span>` : ''}</span></div>
+    <div class="row"><span>Vật tư bao bì</span><span>${p.bom.length ? p.bom.map((b) => `${MATERIAL_TYPES[b.type]} ${b.code} (${esc(b.by)})`).join('<br>') : 'chưa có'}</span></div>
+    <div class="section-title">Đổi số lượng</div>
+    <div class="calc"><input class="input" id="calc-ct" type="number" min="0" value="100"> thùng = <b id="calc-out">${(100 * p.perCarton).toLocaleString('vi-VN')} ${p.unit.toLowerCase()}</b></div>
+    <div class="section-title">Kiểm đủ điều kiện lên đơn</div>
+    ${checks.map(([c, t]) => `<div class="check"><span class="mark ${c}">${c === 'ok' ? '✓' : c === 'warn' ? '!' : '×'}</span><span>${esc(t)}</span></div>`).join('')}
+    <div class="note" style="margin-top:10px">${blocked ? 'Có điều kiện chặn: yêu cầu sản xuất không cho gửi với mã này.' : 'Không có điều kiện chặn; dòng cảnh báo vẫn hiện cho người duyệt thấy.'}</div>
+  </div>`;
+}
+
+/* ===================== Màn 5: tên pháp lý ===================== */
+function renderLegals() {
+  setNav('legals');
+  crumbs([{ text: 'Sản xuất gia công' }, { text: 'Tên pháp lý' }]);
+  const q = state.lq.trim().toLowerCase();
+  const rows = LEGALS.filter((l) => !q || (l.name + ' ' + l.ingredient).toLowerCase().includes(q));
+  $('#view').innerHTML = `
+    <div class="page-head"><div><h1>Tên pháp lý</h1><p>Một tên pháp lý dùng cho nhiều mã hàng; giấy tờ và hạn đi theo tên. Cảnh báo khi còn dưới 180 ngày.</p></div>
+      <div><button class="btn primary" id="btn-new-legal">Thêm tên pháp lý</button></div></div>
+    <div class="card">
+      <div class="toolbar"><input class="input search" id="lq" placeholder="Tìm tên, hoạt chất" value="${esc(state.lq)}"></div>
+      <table class="grid"><thead><tr><th>Tên pháp lý</th><th>Phân loại</th><th>Hoạt chất</th><th>Hiện trạng kinh doanh</th><th>Hình thức sở hữu</th><th>Cảnh báo hạn</th><th class="num">Số mã hàng</th></tr></thead><tbody>
+      ${rows.map((l) => { const ex = legalExpiry(l); const n = PRODUCTS.filter((p) => p.legal === l.id).length; return `<tr class="clickable" data-lid="${l.id}">
+        <td>${esc(l.name)}</td><td>${esc(l.category)}</td><td>${esc(l.ingredient)}</td><td>${esc(l.business)}</td><td>${esc(l.ownership)}</td>
+        <td><span class="badge ${ex.cls}">${ex.text}</span></td><td class="num">${n}</td></tr>`; }).join('') || `<tr><td colspan="7" class="empty">Không có tên nào khớp.</td></tr>`}
+      </tbody></table>
+      <div class="table-foot"><span>${rows.length} tên pháp lý</span><span>Hạn tính theo giấy tờ hết hạn sớm nhất</span></div>
+    </div>`;
+  $('#lq').addEventListener('input', (e) => { state.lq = e.target.value; renderKeepFocus('#lq'); });
+  document.querySelectorAll('[data-lid]').forEach((tr) => tr.addEventListener('click', () => go('legal', { legalId: tr.dataset.lid })));
+  $('#btn-new-legal').addEventListener('click', () => infoDialog('Thêm tên pháp lý', 'Bản phác chưa vẽ biểu mẫu thêm. Màn thật gồm phần thông tin, bảng giấy tờ và bảng nơi gia công được phép như màn chi tiết.'));
+}
+
+function renderLegal() {
+  const l = LEGALS.find((x) => x.id === state.legalId);
+  const ex = legalExpiry(l);
+  const used = PRODUCTS.filter((p) => p.legal === l.id);
+  setNav('legals');
+  crumbs([{ text: 'Sản xuất gia công' }, { text: 'Tên pháp lý', go: () => go('legals') }, { text: l.name }]);
+  $('#view').innerHTML = `
+    <div class="card head-card"><div><h2>${esc(l.name)}</h2><div class="sub">${esc(l.category)} · ${esc(l.ingredient)}</div>
+      <div class="badges"><span class="badge info">${esc(l.business)}</span><span class="badge none">${esc(l.ownership)}</span><span class="badge ${ex.cls}">${ex.text}</span></div></div>
+      <div><button class="btn" id="btn-add-doc">Thêm giấy tờ</button></div></div>
+    <div class="card card-pad" style="margin-bottom:16px"><h3>Giấy tờ</h3>${docsTable(l)}
+      ${l.docs.some((d) => !d.from || !d.holder) ? '<div class="note">Ngày hiệu lực và đơn vị đứng tên chưa có trong dữ liệu được giao; ô để trống chờ nạp.</div>' : ''}</div>
+    <div class="card card-pad" style="margin-bottom:16px"><h3>Nơi gia công được phép</h3>
+      <table class="grid"><thead><tr><th>Nơi gia công</th><th>Hình thức</th></tr></thead><tbody>
+      ${l.processors.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.form)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="card card-pad"><h3>Mã hàng đang dùng tên này</h3>
+      ${used.length ? `<table class="grid"><thead><tr><th>Mã</th><th>Tên</th><th>Thương hiệu</th><th>Quy cách</th><th>Nơi gia công</th></tr></thead><tbody>
+      ${used.map((p) => `<tr class="clickable" data-open="${p.code}"><td class="mono">${p.code}</td><td>${esc(p.name)}</td><td>${esc(p.brand)}</td><td>${p.spec} · ${p.perCarton}/thùng</td><td>${esc(p.processor)}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="muted">Chưa có mã nào.</div>'}</div>`;
+  document.querySelectorAll('[data-open]').forEach((tr) => tr.addEventListener('click', () => go('product', { code: tr.dataset.open, tab: 'legal' })));
+  $('#btn-add-doc').addEventListener('click', () => infoDialog('Thêm giấy tờ', 'Màn thật mở biểu mẫu: loại giấy, số, ngày hiệu lực, ngày hết hạn, đơn vị đứng tên, tệp đính kèm.'));
+}
+
+/* ===================== Điều hướng ===================== */
+function render() {
+  if (state.route === 'products') return renderProducts();
+  if (state.route === 'product') return renderProduct();
+  if (state.route === 'legals') return renderLegals();
+  if (state.route === 'legal') return renderLegal();
+}
+render();
+</script>
+</body>
+</html>
