@@ -129,3 +129,109 @@ describe('buildSealStages', () => {
     expect(stages.every((stage) => stage.reason === '')).toBe(true)
   })
 })
+
+//  duoc-CR-806: phiếu DD869 trên deverp — luồng "TBP rồi Pháp lý kiểm tra" duyệt xong mà
+//  thẻ Tiến trình chỉ có MỘT dòng "Trưởng bộ phận đã duyệt", không có chặng Pháp lý, và
+//  dòng "Chờ Văn thư đóng dấu" không ghi ai — người thử đọc ra chị Pháp lý chính là văn thư.
+describe('buildSealStages — luồng nhiều bước', () => {
+  const tbp = { seq: 1, name: 'Trưởng bộ phận duyệt', assignee_names: ['Trần Trưởng Phòng'] }
+  const legal = { seq: 2, name: 'Pháp lý kiểm tra', assignee_names: ['Đào Trúc Nhi'] }
+
+  it('lists every flow step, then the named clerk, once the flow is fully approved', () => {
+    const stages = buildSealStages(
+      makeRequest({
+        status: SEAL_STATUS.approved,
+        approval_steps: [
+          { ...tbp, state: 'done', decided_at: '2026-12-05T14:36:00' },
+          { ...legal, state: 'done', decided_at: '2026-12-05T14:38:00' },
+        ],
+        stamp_clerk_names: ['Văn thư DEGOHOLDING'],
+      }),
+    )
+    expect(stages.map((s) => [s.title, s.state, s.actor])).toEqual([
+      ['Lập phiếu', 'done', 'Phạm Khánh Ngân'],
+      ['Trưởng bộ phận duyệt — đã duyệt', 'done', 'Trần Trưởng Phòng'],
+      ['Pháp lý kiểm tra — đã duyệt', 'done', 'Đào Trúc Nhi'],
+      ['Chờ Văn thư đóng dấu', 'pending', 'Văn thư DEGOHOLDING'],
+    ])
+    expect(stages[2].time).toContain('05/12/2026')
+    expect(stages[3].actorLabel).toBe('Sẽ đóng dấu')
+  })
+
+  it('marks the step in progress with who it waits on, and future steps without names', () => {
+    const stages = buildSealStages(
+      makeRequest({
+        status: SEAL_STATUS.pending,
+        approval_steps: [
+          { ...tbp, state: 'current', decided_at: '' },
+          { ...legal, assignee_names: [], state: 'todo', decided_at: '' },
+        ],
+        stamp_clerk_names: ['Văn thư DEGOHOLDING'],
+      }),
+    )
+    expect(stages[1]).toMatchObject({ title: 'Trưởng bộ phận duyệt — đang chờ', state: 'pending', actor: 'Trần Trưởng Phòng' })
+    expect(stages[2]).toMatchObject({ title: 'Pháp lý kiểm tra', state: 'pending', actor: '' })
+    //  Đang sửa phiếu Chờ duyệt: lưu xong là trình lại, người đang chờ có thể đổi — bỏ tên.
+    const editing = buildSealStages(
+      makeRequest({ status: SEAL_STATUS.pending, approval_steps: [{ ...tbp, state: 'current', decided_at: '' }] }),
+      { editing: true },
+    )
+    expect(editing[1].actor).toBe('')
+  })
+
+  it('says plainly when the company has no clerk assigned — the ticket would sit forever', () => {
+    const stages = buildSealStages(makeRequest({ status: SEAL_STATUS.approved, stamp_clerk_names: [] }))
+    expect(stages.at(-1)?.actor).toBe('Chưa phân công văn thư cho công ty này')
+  })
+
+  it('completed ticket names the clerk who actually stamped, not the assignment list', () => {
+    const stages = buildSealStages(
+      makeRequest({
+        status: SEAL_STATUS.completed,
+        completed_by_name: 'Văn thư DEGOHOLDING',
+        completed_at: '2026-12-05T15:00:00',
+        approval_steps: [{ ...tbp, state: 'done', decided_at: '2026-12-05T14:36:00' }],
+      }),
+    )
+    expect(stages.at(-1)).toMatchObject({ title: 'Văn thư đã đóng dấu', state: 'done', actorLabel: 'Văn thư' })
+  })
+
+  it('rejected at step 2: stops at that step with the reason, drops the clerk row', () => {
+    const stages = buildSealStages(
+      makeRequest({
+        status: SEAL_STATUS.rejected,
+        approval_steps: [
+          { ...tbp, state: 'done', decided_at: '2026-12-05T14:36:00' },
+          { ...legal, state: 'rejected', decided_at: '2026-12-05T14:38:00' },
+        ],
+      }),
+      { stopReason: 'Sai mẫu dấu công ty' },
+    )
+    expect(stages.map((s) => s.title)).toEqual([
+      'Lập phiếu',
+      'Trưởng bộ phận duyệt — đã duyệt',
+      'Pháp lý kiểm tra — từ chối',
+    ])
+    expect(stages.at(-1)).toMatchObject({ state: 'stopped', reason: 'Sai mẫu dấu công ty', actor: 'Đào Trúc Nhi' })
+  })
+
+  it('skipped steps (branch not taken) never show up', () => {
+    const stages = buildSealStages(
+      makeRequest({
+        status: SEAL_STATUS.approved,
+        approval_steps: [
+          { ...tbp, state: 'done', decided_at: '2026-12-05T14:36:00' },
+          { ...legal, assignee_names: [], state: 'skipped', decided_at: '' },
+        ],
+      }),
+    )
+    expect(stages.map((s) => s.title)).not.toContain('Pháp lý kiểm tra')
+  })
+
+  it('draft after a withdrawn flow falls back to the single waiting row', () => {
+    const stages = buildSealStages(
+      makeRequest({ status: SEAL_STATUS.draft, approval_steps: [{ ...tbp, state: 'cancelled', decided_at: '' }] }),
+    )
+    expect(stages.map((s) => s.key)).toEqual(['created', 'approve', 'stamp'])
+  })
+})

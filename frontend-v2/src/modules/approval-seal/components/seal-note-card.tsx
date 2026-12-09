@@ -5,13 +5,12 @@ import type { SealRequest } from '../types/seal-request'
 import { SealSectionHeader } from './seal-section-header'
 
 /**
- * Thẻ **GHI CHÚ NGƯỜI GỬI** của phiếu đóng dấu — đứng ở CỘT PHẢI (đổi 22/09/2026,
- * trước đó khép lại thân phiếu ở cột chính).
+ * Thẻ **GHI CHÚ NGƯỜI GỬI** của phiếu đóng dấu — đứng ở CỘT TRÁI, ngay dưới Chứng từ &
+ * Tài liệu đính kèm (duoc-CR-806, 09/12/2026, theo phản hồi người dùng trên deverp).
  *
- * Ghi chú là lời người gửi dặn thêm, và người đọc nó là người sắp quyết định
- * (TBP duyệt · văn thư đóng dấu) — tức thuộc cột trả lời *phiếu đang ở đâu, ai
- * dặn gì*, cạnh Luồng duyệt và Trao đổi, chứ không nằm cuối mạch *văn bản này
- * là gì* (văn bản → pháp nhân → người yêu cầu).
+ * Lịch sử chỗ đứng: 22/09/2026 dời sang cuối cột phải với lý do người đọc ghi chú là
+ * người sắp quyết định; thực tế thẻ rơi xuống tận góc dưới cột phải, người duyệt đọc
+ * xong chứng từ không thấy lời dặn kèm. Đừng dời lại sang cột phải.
  *
  * Tách khỏi `SealDetailBody` chứ không truyền cờ ẩn/hiện: thân phiếu và cột phải
  * là hai chỗ gọi khác nhau, mà một thẻ thì chỉ nên có một chủ.

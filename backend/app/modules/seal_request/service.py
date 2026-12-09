@@ -273,8 +273,20 @@ def create_seal_request(db: Session, data: SealRequestCreate, user, submit: bool
 
 def update_seal_request(db: Session, req: SealRequest, data: SealRequestUpdate,
                         user, submit: bool, background_tasks=None) -> SealRequest:
-    """Sửa — CHỈ khi còn Nháp hoặc bị Yêu cầu chỉnh sửa. Sau khi vào luồng thì khóa."""
-    if req.status not in EDITABLE_STATUSES:
+    """Sửa phiếu Nháp / Yêu cầu chỉnh sửa; hoặc phiếu Chờ duyệt (duoc-CR-806).
+
+    Chờ duyệt: chỉ người yêu cầu, chỉ khi chưa ai duyệt, và lưu xong là trình duyệt
+    lại từ đầu (bỏ qua cờ `submit`) — luật ở `pending_edit.py`.
+    """
+    from . import pending_edit
+
+    if req.status == SEAL_PENDING:
+        #  Đọc lại có khóa: TBP có thể vừa duyệt giữa lúc nạp phiếu và lúc lưu.
+        req = pending_edit.lock_request(db, req)
+    editing_pending = req.status == SEAL_PENDING
+    if editing_pending:
+        pending_edit.ensure_can_edit_pending(db, req, user)
+    elif req.status not in EDITABLE_STATUSES:
         raise HTTPException(400, "Phiếu đã vào luồng duyệt — không sửa được nữa")
     patch = data.model_dump(exclude_unset=True)
     #  company_ids KHÔNG phải cột trên phiếu — đi qua bảng nối.
@@ -284,6 +296,11 @@ def update_seal_request(db: Session, req: SealRequest, data: SealRequestUpdate,
     for field, value in patch.items():
         setattr(req, field, value)
     req.updated_by = getattr(user, "id", 0)
+    if editing_pending:
+        #  Kiểm TRƯỚC khi rút phiên: hỏng ở đây thì phiên giữ nguyên, nội dung không lưu.
+        _validate_for_submit(db, req)
+        pending_edit.restart_approval(db, req, user, background_tasks)
+        return req
     db.commit()
     db.refresh(req)
     if submit:
@@ -335,11 +352,23 @@ def approve_seal(db: Session, req: SealRequest, user, background_tasks=None) -> 
     return req
 
 
+#  duoc-CR-806: lý do Từ chối / Yêu cầu chỉnh sửa (TBP và Văn thư) tối thiểu 10 ký tự —
+#  người nhận phiếu phải đọc ra được vì sao. Khớp `DECISION_REASON_MIN_LENGTH` ở
+#  `frontend-v2/.../seal-workflow-actions.tsx`.
+DECISION_REASON_MIN_LENGTH = 10
+
+
+def _ensure_decision_reason(data: ReasonIn) -> None:
+    if len((data.reason or "").strip()) < DECISION_REASON_MIN_LENGTH:
+        raise HTTPException(400, f"Lý do tối thiểu {DECISION_REASON_MIN_LENGTH} ký tự")
+
+
 def return_seal(db: Session, req: SealRequest, data: ReasonIn, user,
                 background_tasks=None) -> SealRequest:
     """YÊU CẦU CHỈNH SỬA — từ Chờ duyệt (TBP) hoặc Đã duyệt (Văn thư) → trả người tạo."""
     if req.status not in (SEAL_PENDING, SEAL_APPROVED):
         raise HTTPException(400, "Chỉ yêu cầu chỉnh sửa khi phiếu Chờ duyệt hoặc Đã duyệt")
+    _ensure_decision_reason(data)
     req.status = SEAL_RETURNED
     #  KHÔNG ghi lý do vào ô Ghi chú — Ghi chú chỉ giữ nội dung người tạo nhập. Lý do
     #  trả/từ chối/đóng dấu nằm ở nhật ký thao tác (audit) + thông báo.
@@ -355,6 +384,7 @@ def reject_seal(db: Session, req: SealRequest, data: ReasonIn, user,
     """TỪ CHỐI — từ Chờ duyệt (TBP) hoặc Đã duyệt (Văn thư) → khóa."""
     if req.status not in (SEAL_PENDING, SEAL_APPROVED):
         raise HTTPException(400, "Chỉ từ chối khi phiếu Chờ duyệt hoặc Đã duyệt")
+    _ensure_decision_reason(data)
     req.status = SEAL_REJECTED
     req.updated_by = getattr(user, "id", 0)
     db.commit()
@@ -446,7 +476,62 @@ def serialize_seal_request(db: Session, req: SealRequest) -> dict:
     out.approval_instance_id = instance.id if instance else None
     out.approval_running = instance is not None and instance.status in INSTANCE_OPEN_STATUSES
     out.approval_summary = _approval_summaries(db, [req.id]).get(req.id, "")
+    out.approval_steps = _approval_steps(db, req.id) if instance else []
+    if req.status in (SEAL_PENDING, SEAL_APPROVED):
+        out.stamp_clerk_names = stamp_clerk_names(db, req)
     return out.model_dump()
+
+
+def _approval_steps(db: Session, req_id: int) -> list[dict]:
+    """Các chặng của phiên duyệt mới nhất, gọn cho thẻ Tiến trình (duoc-CR-806).
+
+    Đọc qua `steps_service.steps_of_entities` (bảng việc + bản chụp luồng) — đúng thứ
+    phiếu THỰC SỰ đã đi qua, kể cả ủy quyền / chuyển người. Không tự dựng lại luật.
+    """
+    from app.modules.approval import steps_service
+
+    from .approval_bridge import ENTITY
+    from app.modules.approval.instance_model import INSTANCE_APPROVED, TASK_APPROVED
+
+    data = steps_service.steps_of_entities(db, ENTITY, [req_id]).get(req_id) or {}
+    out = []
+    for step in data.get("steps", []):
+        people = step.get("assignees") or []
+        #  Chặng đã ký: chỉ người ĐÃ ký (nhóm "bất kỳ ai" có người khác không cần ký).
+        signed = [p for p in people if p.get("status") == TASK_APPROVED]
+        state = step["state"]
+        #  ⚠️ Chặng giao NHIỀU người mà chỉ cần MỘT người ký: ký xong thì việc của những
+        #  người còn lại bị hủy, và `steps_service` thấy có việc "đã hủy" nên kết luận cả
+        #  chặng "cancelled". Gặp thật ở DD869 trên deverp (Pháp lý kiểm tra: Đào Trúc Nhi ký,
+        #  việc của Hồ Quyền bị hủy) — thẻ Tiến trình vẽ chặng đó như chưa ai duyệt. Có người
+        #  ký VÀ phiếu đã qua chặng đó thì chặng là ĐÃ XONG.
+        passed = (data.get("status") == INSTANCE_APPROVED
+                  or step["seq"] < (data.get("current_seq") or 0))
+        if state == steps_service.STEP_CANCELLED and signed and passed:
+            state = steps_service.STEP_DONE
+        shown = signed if state == steps_service.STEP_DONE and signed else people
+        decided = max((p["decided_at"] for p in signed if p.get("decided_at")), default=None)
+        out.append({
+            "seq": step["seq"],
+            "name": step.get("name") or f"Chặng {step['seq']}",
+            "state": state,
+            "assignee_names": [p["name"] for p in shown if p.get("name")],
+            "decided_at": decided.isoformat(timespec="seconds") if decided else "",
+        })
+    return out
+
+
+def stamp_clerk_names(db: Session, req: SealRequest) -> list[str]:
+    """Tên văn thư sẽ đóng dấu phiếu này — cùng luật chọn với thông báo (`notify._clerks`)."""
+    from .notify import _clerks
+
+    users = _clerks(db, req)
+    emp_ids = [u.employee_id for u in users if u.employee_id]
+    if not emp_ids:
+        return []
+    rows = db.query(Employee.id, Employee.full_name).filter(Employee.id.in_(emp_ids)).all()
+    names = dict(rows)
+    return [names[e] for e in dict.fromkeys(emp_ids) if names.get(e)]
 
 
 def _approval_summaries(db: Session, req_ids: list[int]) -> dict[int, str]:

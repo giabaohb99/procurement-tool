@@ -107,6 +107,9 @@ export function useUpdateSealRequest() {
     onSuccess: (_data, { id, submit }) => {
       qc.invalidateQueries({ queryKey: queryKeys.sealRequest.all })
       qc.invalidateQueries({ queryKey: queryKeys.sealRequest.detail(id) })
+      //  duoc-CR-806: sửa phiếu Chờ duyệt là rút phiên cũ + mở phiên mới — thẻ Luồng
+      //  duyệt phải đọc lại, không thì còn bày phiên đã rút.
+      qc.invalidateQueries({ queryKey: queryKeys.approval.ofEntity('seal_request', id) })
       toast.success(submit ? 'Đã gửi duyệt yêu cầu đóng dấu' : 'Đã lưu thay đổi')
     },
   })
@@ -137,6 +140,8 @@ function useSealTransition<TVars extends { id: number }>(
     onSuccess: (_data, { id }) => {
       qc.invalidateQueries({ queryKey: queryKeys.sealRequest.all })
       qc.invalidateQueries({ queryKey: queryKeys.sealRequest.detail(id) })
+      //  Hủy / duyệt đổi phiên duyệt của phiếu — thẻ Lịch sử phê duyệt đọc lại theo.
+      qc.invalidateQueries({ queryKey: queryKeys.approval.ofEntity('seal_request', id) })
       toast.success(successMsg)
     },
   })
@@ -161,6 +166,14 @@ export function useRejectSealRequest() {
   return useSealTransition(
     ({ id, reason }: { id: number; reason: string }) => sealRequestApi.reject(id, reason),
     'Đã từ chối yêu cầu',
+  )
+}
+
+// --- Người yêu cầu ---
+export function useCancelSealRequest() {
+  return useSealTransition(
+    ({ id, reason }: { id: number; reason: string }) => sealRequestApi.cancel(id, reason),
+    'Đã hủy yêu cầu đóng dấu',
   )
 }
 

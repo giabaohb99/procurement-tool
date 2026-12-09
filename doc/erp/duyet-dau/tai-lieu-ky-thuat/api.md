@@ -36,7 +36,8 @@ Mã backend: `seal_request`, `seal_clerk`; danh mục dựng bằng `make_crud_r
 | GET | `/api/seal-requests/summary` | seal summary | `báo cáo 10`, `seal_request.read` |  | tự dò: v2 `report` |
 | GET | `/api/seal-requests/summary/export` | seal summary export | `báo cáo 10`, `seal_request.export` |  | tự dò: v2 `report` |
 | GET | `/api/seal-requests/{rid}` | Chi tiết phiếu: trong phạm vi dữ liệu, HOẶC đang được giao duyệt nó (bao-CR-584). | đăng nhập | `get_scoped` | tự dò: v2 `approval-seal` |
-| PATCH | `/api/seal-requests/{rid}` | update seal request | `seal_request.write` |  | tự dò: v2 `approval-seal` |
+| POST | `/api/seal-requests/{rid}/cancel` | Người yêu cầu tự hủy phiếu (duoc-CR-806). | `seal_request.write` | `get_scoped` | tự dò: v2 `approval-seal` |
+| PATCH | `/api/seal-requests/{rid}` | Sửa yêu cầu đóng dấu (Nháp, Yêu cầu chỉnh sửa, hoặc Chờ duyệt khi chưa ai duyệt). | `seal_request.write` | `get_scoped` | tự dò: v2 `approval-seal` |
 | DELETE | `/api/seal-requests/{rid}` | delete seal request | `seal_request.delete` |  | tự dò: v2 `approval-seal` |
 | POST | `/api/seal-requests/{rid}/approve` | approve seal | `seal_request.approve` |  | tự dò: v2 `approval-seal` |
 | POST | `/api/seal-requests/{rid}/complete` | Văn thư đóng dấu xong → Hoàn thành. | `seal_request.write` |  | tự dò: v2 `approval-seal` |

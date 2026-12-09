@@ -27,7 +27,7 @@ import { Textarea } from '@/shared/ui/textarea'
 import { formatFileSize } from '@/shared/utils/format-file-size'
 import { useCreateSealRequest, useSealApprovers, useUpdateSealRequest } from '../hooks/use-seal-requests'
 import {
-  EDITABLE_SEAL_STATUSES,
+  isSealRequestEditable,
   type SealRequest,
   type SealRequestPayload,
 } from '../types/seal-request'
@@ -115,13 +115,13 @@ export const SealRequestForm = forwardRef<SealFormHandle, SealRequestFormProps>(
     return Array.from(map.values())
   }, [companies, source?.companies])
 
-  const { markSubmitted } = useFormTelemetry(UI_FORM_CODE.SEAL_REQUEST, !isEdit || (can('seal_request', 'write') && EDITABLE_SEAL_STATUSES.has(request?.status ?? 0))) // duoc-CR-654
+  const { markSubmitted } = useFormTelemetry(UI_FORM_CODE.SEAL_REQUEST, !isEdit || (can('seal_request', 'write') && isSealRequestEditable(request))) // duoc-CR-654
 
   const approvers = approversResult?.items ?? []
 
   const canManageFiles = !isEdit
     ? false
-    : can('seal_request', 'write') && EDITABLE_SEAL_STATUSES.has(request!.status)
+    : can('seal_request', 'write') && isSealRequestEditable(request)
 
   function buildPayload(): SealRequestPayload {
     const approver = approvers.find((a) => a.id === approverId)

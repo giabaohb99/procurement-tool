@@ -114,6 +114,47 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-806-sua-phieu-dau-cho-duyet | Duyệt dấu: người yêu cầu sửa được phiếu đang chờ duyệt, lưu xong trình duyệt lại từ đầu
+- status: xong
+- date: 2026-12-09
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** trên deverp, phiếu DD872 do tài khoản Nhân sự tạo và gửi duyệt; sau đó Nhân sự không sửa được phiếu nữa.
+Đề xuất là cho người yêu cầu sửa lại phiếu đang ở trạng thái Chờ duyệt.
+
+**Đã làm**
+- Người yêu cầu sửa được phiếu Chờ duyệt của chính mình khi chưa ai bấm Duyệt. Đã có người ký một chặng thì phải xin trả
+  về, giống luật Rút phiếu của bộ máy duyệt; người khác, kể cả người duyệt và admin, không sửa được.
+- Lưu xong thì rút phiên duyệt đang chạy và trình lại từ chặng 1, người duyệt nhận thông báo mới; đường duyệt một bước cũ
+  thì báo lại Trưởng bộ phận. Phiếu vẫn ở Chờ duyệt. Dữ liệu gửi duyệt được kiểm trước khi rút phiên nên sửa hỏng thì
+  phiên cũ giữ nguyên.
+- Màn chi tiết mở biểu mẫu sửa cho phiếu Chờ duyệt khi máy chủ cho phép, chỉ một nút **Lưu và gửi duyệt lại**; thẻ Luồng
+  duyệt tự đọc lại sau khi lưu.
+- Sau khi rà mã: khóa dòng phiếu, phiên và các việc duyệt lúc lưu để lượt sửa không đè lên chữ ký vừa bấm cùng lúc;
+  người yêu cầu vẫn sửa được khi người khác bấm Gửi duyệt hộ; kiểm luồng mới mở được trước khi rút phiên cũ.
+- Lượt 2 theo cùng phản hồi: bỏ khối Luồng duyệt nhiều bước ở cột phải, giữ thẻ Lịch sử phê duyệt. Phiếu Chờ
+  duyệt mở ở chế độ xem; người yêu cầu có nút **Chỉnh sửa** và **Hủy yêu cầu** (có đường API hủy mới, lý do bắt
+  buộc, rút luồng duyệt rồi đặt Đã hủy). Ba nút **Duyệt**, **Yêu cầu chỉnh sửa**, **Từ chối** chỉ hiện cho người
+  được giao duyệt đúng phiếu đó và chạy được cả khi phiếu đi luồng nhiều bước.
+- Lượt 3 theo phản hồi của tài khoản Trưởng bộ phận trên deverp: lý do **Từ chối** và **Yêu cầu chỉnh sửa** bắt buộc, tối
+  thiểu 10 ký tự (không tính khoảng trắng hai đầu), hộp lý do có hai nút **Quay lại** và **Xác nhận**, nút Xác nhận mờ tới
+  khi đủ ký tự; hộp **Duyệt** vẫn bắt tick ô xác nhận trước.
+- Dời khung **Ghi chú người gửi** từ cuối cột phải lên ngay dưới **Chứng từ & Tài liệu đính kèm** ở cột trái.
+- Thẻ **Tiến trình duyệt & Đóng dấu** đi đủ các chặng thật của luồng (Trưởng bộ phận, Pháp lý…) kèm người ký, người đang
+  chờ và mốc giờ, và dòng văn thư ghi rõ người sẽ đóng dấu theo bảng Phân công văn thư. Trước đó thẻ chỉ có một dòng
+  Trưởng bộ phận nên người thử phiếu DD869 tưởng chặng Pháp lý là văn thư đóng dấu.
+- Bảng danh sách Duyệt dấu rỗng vì đang tìm / lọc thì báo **Không có yêu cầu đóng dấu nào khớp bộ lọc**, thay cho câu
+  **Chưa có yêu cầu đóng dấu nào** dễ đọc ra phiếu bị mất.
+- Vá lỗi có từ trước: xóa phiếu Duyệt dấu đang chạy luồng nhiều bước thì việc duyệt vẫn treo trong **Việc của tôi** của
+  người duyệt. Đường xóa nay dọn luôn phiên duyệt như văn bản và đặt xe; đã dọn 13 phiếu rác do bài kiểm đầu-cuối để lại trên
+  máy local.
+- Cập nhật tài liệu chức năng Duyệt dấu và bảng API.
+
+Kiểm: 36 bài kiểm backend mới cùng các bài Duyệt dấu cũ xanh, ruff sạch; vitest phân hệ approval-seal 76 bài xanh, lint sạch.
+Kiểm: bài kiểm đầu-cuối trên trình duyệt (`test/e2e/test_v2_duyet_dau_nut_theo_vai_tro_cr806.py`) chạy 8 kịch bản trên cả
+đường duyệt một bước và luồng hai chặng giống DD872, 16 lượt xanh; bài tự dựng luồng tạm rồi trả cờ duyệt nhiều bước về như cũ.
+Mã nguồn: `backend/app/modules/seal_request/pending_edit.py`, `requester_cancel.py`, `service.py`, `controller.py`; `frontend-v2/src/modules/approval-seal/`.
+
 ## san-xuat-san-pham-ban-0-2-0912 | Sản xuất gia công: kế hoạch Sản phẩm bản 0.2, gộp thuộc tính, đơn vị quy đổi, mã theo nhà cung cấp
 - status: xong
 - date: 2026-12-09
