@@ -192,6 +192,7 @@ chặn); bài canh độ dài ô chữ xanh; ruff sạch. **Còn lại:** thử 
 không cần webvpn (máy chủ, chặn IP, thiết bị) trước khi tắt hẳn webvpn.
 Mã nguồn: `backend/app/modules/vpn_app/`, migration `vpnapp805`, `vpnreset805`
 Tài liệu: `doc/erp/ke-toan/plans/261208-api-app-nhan-vien-tren-erp-duoc-cr-805/plan.md`, `doc/erp/ke-toan/tai-lieu-ky-thuat/api.md` mục 8
+Deploy: dev và prod 08/12/2026, bản 2.33.0 (main `c50c32667`), cầu dao để Tắt nên app vẫn chạy qua webvpn
 
 ## duoc-CR-805-dong-bo-mat-khau | Kế toán: đồng bộ mã băm mật khẩu VPN về ERP để ngày ngắt webvpn nhân viên vẫn đăng nhập bằng mật khẩu cũ
 - status: xong
