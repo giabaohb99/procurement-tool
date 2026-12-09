@@ -114,6 +114,63 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## san-xuat-san-pham-ban-0-2-0912 | Sản xuất gia công: kế hoạch Sản phẩm bản 0.2, gộp thuộc tính, đơn vị quy đổi, mã theo nhà cung cấp
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** bản 0.1 của kế hoạch Sản phẩm để thuộc tính, đơn vị và quy đổi, mã theo nhà cung cấp sang đợt sau, nên bản phác
+thiếu các tính chất của sản phẩm (màu, kích thước nhãn, cổ chai, đơn vị, quy cách, ruột) và thiếu mã đối chiếu với nhà cung
+cấp. Ba phần này đã có thiết kế từ trước; yêu cầu là gộp vào và trình bày theo cơ sở dữ liệu để sau này dễ nâng cấp.
+
+**Đã làm**
+- Kế hoạch bản 0.2: phạm vi gộp ba phần trên; thêm bảng *tính chất nào để ở đâu* (cột thật khi dùng để tính hoặc quyết định
+  nghiệp vụ, thuộc tính khi là mô tả khác nhau theo phân loại); chức năng từ 9 lên 14 (thêm thuộc tính theo phân loại, đơn vị
+  và quy đổi, mã theo nhà cung cấp, kiểm ghép vật tư, tìm vật tư thay thế); đề xuất gộp kế hoạch đợt 1 nền sản phẩm.
+- Tệp dữ liệu: mở đầu bằng tổng quan 23 bảng chia sáu cụm (7 bảng đã có, 16 bảng mới), sơ đồ quan hệ, bảng ánh xạ từng khối
+  của tệp dữ liệu mẫu vào bảng, năm lý do dễ nâng cấp; thêm bộ thuộc tính của năm phân loại, luật kiểm ghép chai - nắp -
+  thùng, cách tách thuộc tính từ tên vật tư, các đường API mới.
+- Tệp màn hình: bảy màn (thêm chi tiết vật tư và cấu hình thuộc tính), các tab Thuộc tính, Đơn vị quy đổi, Mã nhà cung cấp,
+  lọc danh sách theo thuộc tính, nút tìm vật tư thay thế; thẻ sản phẩm cho đơn là khung bên phải.
+- Dữ liệu mẫu thêm đơn vị, quy đổi, 14 thuộc tính, 5 bộ theo phân loại, giá trị thuộc tính của 6 mã, ví dụ mã theo nhà cung
+  cấp (ghi rõ là giả). Kịch bản dùng thử thêm chín bước.
+
+**Chưa làm:** bản phác đang được bổ sung theo bản 0.2; ba sheet danh mục chai, thùng, túi nhãn và sheet đồng bộ mã với nơi
+gia công chưa ghi vào bản đồ tệp; kế hoạch vẫn chờ duyệt.
+
+Tài liệu: `doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/phase-01-du-lieu.md`,
+`doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/plan.md`.
+
+## san-xuat-danh-muc-bao-cao-ban-phac-0912 | Sản xuất gia công: danh mục báo cáo trên Sheets, bản đồ năm tệp đang chạy, bản phác màn Sản phẩm
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** màn hình ERP phải bám các sheet báo cáo phòng Sản xuất đang dùng, nhưng chưa có chỗ nào thống kê đủ các báo cáo
+đó; năm tệp đang chạy thật nhận ngày 08/12 chưa có trong bản đồ tệp; cần một bản phác để hình dung phần Sản phẩm trước khi lập
+trình. Ba việc chia cho ba phiên làm song song.
+
+**Đã làm**
+- Bản đồ năm tệp đang chạy (trang 31 đến 35): Điều phối thành phẩm đủ 45 sheet, bốn tệp Yêu cầu đặt hàng thành phẩm gộp một
+  trang có bảng so sánh, Pháp lý sản phẩm, Pháp lý sản xuất, hai sheet mục lục của tệp Quy trình sản xuất (13 tệp đang sử
+  dụng, 8 điều chỉnh, 9 bỏ). Chỉ ghi tên sheet, tiêu đề cột, công thức, số đếm.
+- Danh mục báo cáo: 196 sheet báo cáo, mỗi sheet một dòng (tệp, bộ phận xem, kỳ, lọc theo gì, cột chính, nguồn số, đang dùng
+  hay chỉ là biểu mẫu, màn thay thế, giai đoạn). Chia theo sáu giai đoạn: 29, 32, 22, 60, 21, 32. Có 24 báo cáo chưa có màn
+  thay thế (15 sheet thuộc công nợ, thanh toán, dự chi) và 21 báo cáo chưa rõ ai dùng.
+- Bản phác HTML phần Sản phẩm, một tệp mở bằng trình duyệt: danh sách hàng hóa, chi tiết thành phẩm sáu tab, định mức bao bì
+  kèm khối chung ruột, khung thẻ sản phẩm cho đơn, hộp đổi trạng thái có nhật ký, vật tư dùng ở đâu, tên pháp lý kèm cảnh báo
+  hạn.
+- Sửa tệp 14 mục 12 theo kết quả bản đồ: sheet điều phối có khoảng 124 cột có nội dung (không phải 265), mười cột cảnh báo
+  mới chỉ có tiêu đề chưa có công thức.
+
+**Chưa làm:** bản phác chờ chủ dự án xem và góp ý (bốn chỗ còn khác tệp màn hình); danh sách 21 báo cáo chưa rõ ai dùng cần
+phòng Sản xuất xác nhận; script dựng bản đồ tệp chưa đọc được công thức mảng, chạy lại sẽ xóa trang 31 đến 35 nên chưa được
+chạy lại; phần công nợ, thanh toán cần viết tài liệu trước khi thiết kế giai đoạn tiền.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/04-danh-muc-bao-cao.md`, `doc/erp/san-xuat/nghien-cuu/ban-do-tep/README.md`,
+`doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/mockup-san-pham.html`.
+Commit: bffa67e54 (bản đồ và danh mục), f83e654cb và 1fa58bb2f (bản phác).
+
 ## san-xuat-san-pham-chi-tiet-0912 | Sản xuất gia công: luật tài liệu của phân hệ, kế hoạch chi tiết phần Sản phẩm, dữ liệu mẫu đã ánh xạ
 - status: xong
 - date: 2026-12-09

@@ -658,11 +658,11 @@ liệu** ở những chỗ khác nhau.
 | Lên đơn | Yêu cầu đặt hàng TP › *PYC TP TỪ 18.08.25* | KD | Khoảng 12 ô: nơi gia công đề xuất, mã đơn, ngày, mã hàng, công thức, số TP gồm khuyến mãi, ngày cần sẵn kho, vật tư khác, NVL khách mang qua, khách hàng, giá bán, ngày dự kiến thu tiền và ra hết hàng. Phần còn lại kéo về bằng IMPORTRANGE |
 | Gom đơn | Điều phối › *TỔNG PYC* | tự động | Gom đơn mọi thương hiệu; thêm dòng công thức gửi nơi gia công, ngày gửi đơn |
 | Pháp lý | Điều phối › *PHÁP LÝ* | Pháp lý | Mỗi đơn một dòng: luồng hóa đơn, giấy đăng ký, hợp quy, cấu thành thuế của TP / NL / VTBB / gia công phối trộn / đóng gói, duyệt, lùi ngày, hạn giấy tờ, trạng thái duyệt VTBB và BTP |
-| Điều phối | Điều phối › *ĐIỀU PHỐI* | ĐP TP và bốn cổng | Một dòng một đơn đang chạy, 265 cột: kế hoạch sản xuất, lần có hàng, kế hoạch nhận hàng, bốn cổng duyệt, cấu thành, thông tin gửi nơi gia công, tồn BTP, tồn VTBB, mười cột cảnh báo |
+| Điều phối | Điều phối › *ĐIỀU PHỐI* | ĐP TP và bốn cổng | Một dòng một đơn đang chạy, khoảng 124 cột có nội dung (trang tính mở tới 265 cột): kế hoạch sản xuất, lần có hàng, kế hoạch nhận hàng, bốn cổng duyệt, cấu thành, thông tin gửi nơi gia công, tồn BTP, tồn VTBB, mười cột cảnh báo |
 | Gửi đơn | Điều phối › *GỬI ĐƠN NCC* (tiêu đề **ĐƠN ĐẶT HÀNG SẢN XUẤT**; có bản riêng cho một nơi gia công) | ĐP TP | Tờ gửi nơi gia công, công thức lấy từ ĐIỀU PHỐI (mục 12.3) |
 | Nhận hàng | Điều phối › *DS NHẬN HÀNG* | ĐP TP | Danh sách theo chuyến xe (ngày, tài xế, biển số, tải trọng); mỗi dòng mã đơn, số thùng, số TP, mẫu |
 | Báo cáo ngày | Điều phối › *BÁO CÁO KHO* | tự động | Tiến độ sản xuất hằng ngày: đơn, nơi gia công, ngày cần, trạng thái, hàng sẵn kho tại nơi gia công |
-| Đóng đơn | Điều phối › *HOÀN THÀNH* | ĐP TP | Dòng đơn xong, hủy, tạm ngưng dời từ ĐIỀU PHỐI sang, cùng khuôn 265 cột |
+| Đóng đơn | Điều phối › *HOÀN THÀNH* | ĐP TP | Dòng đơn xong, hủy, tạm ngưng dời từ ĐIỀU PHỐI sang, cùng khuôn (có nội dung tới khoảng cột 238) |
 | Trả về KD | Yêu cầu đặt hàng TP › khối *Báo cáo kế hoạch sản xuất*, *Báo cáo nhận hàng*, *Báo cáo sự cố* | tự động | KD xem trạng thái, lần có hàng, nhận hàng của đơn mình |
 
 Mã hàng, pháp lý, quy cách và định mức VTBB (chai, nắp, nhãn / túi, NDT, hộp, thùng, VTBB khác 1–3, nhà máy đóng hàng) lấy từ
@@ -753,7 +753,8 @@ thành phẩm tìm không được* vào **Chờ quyết định**; *Chưa có l
 Trạng thái VTBB: *Đã CÓ đủ VTBB*, *CHƯA đủ VTBB*, *Chờ duyệt*, *Hàng xử lý*, cộng nhiều dòng chữ tự do (ví dụ đổi mã vật tư
 giữa chừng).
 
-Mười cột cảnh báo trên ĐIỀU PHỐI, dùng làm danh sách cho SX-DH-19: duyệt VTBB, duyệt Pháp lý, duyệt QLSX, xử lý giá vốn, gửi
+Mười cột cảnh báo trên ĐIỀU PHỐI **mới chỉ có tiêu đề, chưa có công thức** (phòng định làm, chưa chạy); dùng làm danh sách
+cho SX-DH-19: duyệt VTBB, duyệt Pháp lý, duyệt QLSX, xử lý giá vốn, gửi
 đơn, lịch sản xuất, sắp đến ngày có hàng, đóng hàng trễ lịch KD, thời gian lấy hóa đơn kể từ ngày sẵn kho, sự cố.
 
 ### 12.7 Mã đơn và nơi gia công
@@ -794,6 +795,8 @@ Mười cột cảnh báo trên ĐIỀU PHỐI, dùng làm danh sách cho SX-DH-
 - Điểm để ngỏ thuộc phần đơn hàng (D-T8, B-32, D-L14) và các điểm đã xử lý ở tệp 12, 13:
   [`nghien-cuu/26`](../nghien-cuu/26-ra-soat-lai-gia-san-pham-kho-0712.md).
 - Chỗ nối đã viết: tệp 12 §3.4, §3.5, §3.8, SX-KHO-13 đến 20; tệp 11 §4.9, SX-SP-34, 42; tệp 13 §4.5, §4.8, §5.2, SX-GV-24, 25, 36.
+- Bản đồ từng sheet của các tệp thật: [`ban-do-tep/31`](../nghien-cuu/ban-do-tep/31-sx-dieu-phoi-thanh-pham.md) đến 35; danh mục
+  báo cáo: [`04-danh-muc-bao-cao.md`](04-danh-muc-bao-cao.md).
 - Mục 12: bản chép ngày 08/12/2026 của ba tệp đang chạy thật (*SX - Điều phối thành phẩm*: ĐIỀU PHỐI, HOÀN THÀNH, TỔNG PYC,
   PHÁP LÝ, GỬI ĐƠN NCC, DS NHẬN HÀNG, BÁO CÁO KHO, PHIẾU DUYỆT GIÁ, PHIẾU QL ĐƠN HÀNG, BDM TP; *Yêu cầu đặt hàng TP* của
   IDA, ABA, Dr Xanh, KHNB; *Quản lý nhãn mác IDA GROUP*) và mục lục *13. LINK DRIVE* của tệp *Quy trình sản xuất 09.07.2026*.
