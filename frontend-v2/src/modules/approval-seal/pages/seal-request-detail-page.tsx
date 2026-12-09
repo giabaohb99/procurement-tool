@@ -204,7 +204,7 @@ export function SealRequestDetailPage() {
             {/*  Gác bằng `approval_instance_id` (phiên gần nhất, kể cả đã xong) chứ
                  KHÔNG bằng `approval_running`: thẻ này chứa cả Lịch sử phê duyệt,
                  gác bằng cờ "đang chạy" thì duyệt xong là dấu vết biến mất. */}
-            {data.approval_instance_id != null && <SealApprovalPanel requestId={data.id} />}
+            {data.approval_instance_id != null && <SealApprovalPanel request={data} />}
             {/*  Người yêu cầu & Đơn vị dựng ở MỌI chế độ, kể cả đang sửa nháp: bốn
                  dòng của nó (tên · chức danh · email · điện thoại) lấy từ hồ sơ người
                  lập, KHÔNG phải ô nhập của biểu mẫu nên không có chuyện hai bản lệch

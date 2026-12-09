@@ -143,6 +143,8 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 - Thẻ **Tiến trình duyệt & Đóng dấu** đi đủ các chặng thật của luồng (Trưởng bộ phận, Pháp lý…) kèm người ký, người đang
   chờ và mốc giờ, và dòng văn thư ghi rõ người sẽ đóng dấu theo bảng Phân công văn thư. Trước đó thẻ chỉ có một dòng
   Trưởng bộ phận nên người thử phiếu DD869 tưởng chặng Pháp lý là văn thư đóng dấu.
+- Lịch sử phê duyệt không còn ghi **đã kết thúc luồng** khi văn thư chưa đóng dấu: mốc đó đổi thành **đã chuyển phiếu
+  sang Văn thư đóng dấu**, trên đầu thêm mốc **Đang chờ Văn thư đóng dấu** kèm tên văn thư, đóng xong thì ghi văn thư đã đóng.
 - Bảng danh sách Duyệt dấu rỗng vì đang tìm / lọc thì báo **Không có yêu cầu đóng dấu nào khớp bộ lọc**, thay cho câu
   **Chưa có yêu cầu đóng dấu nào** dễ đọc ra phiếu bị mất.
 - Vá lỗi có từ trước: xóa phiếu Duyệt dấu đang chạy luồng nhiều bước thì việc duyệt vẫn treo trong **Việc của tôi** của
@@ -150,7 +152,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
   máy local.
 - Cập nhật tài liệu chức năng Duyệt dấu và bảng API.
 
-Kiểm: 36 bài kiểm backend mới cùng các bài Duyệt dấu cũ xanh, ruff sạch; vitest phân hệ approval-seal 76 bài xanh, lint sạch.
+Kiểm: 36 bài kiểm backend mới cùng các bài Duyệt dấu cũ xanh, ruff sạch; vitest phân hệ approval-seal 81 bài xanh, lint sạch.
 Kiểm: bài kiểm đầu-cuối trên trình duyệt (`test/e2e/test_v2_duyet_dau_nut_theo_vai_tro_cr806.py`) chạy 8 kịch bản trên cả
 đường duyệt một bước và luồng hai chặng giống DD872, 16 lượt xanh; bài tự dựng luồng tạm rồi trả cờ duyệt nhiều bước về như cũ.
 Mã nguồn: `backend/app/modules/seal_request/pending_edit.py`, `requester_cancel.py`, `service.py`, `controller.py`; `frontend-v2/src/modules/approval-seal/`.

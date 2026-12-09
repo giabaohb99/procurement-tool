@@ -98,6 +98,11 @@ và admin, không sửa được phiếu Chờ duyệt (403). Chi tiết trả c
   theo bảng Phân công văn thư (cùng luật chọn với thông báo: một công ty → văn thư công ty đó, nhiều công ty → văn thư
   tổng); công ty chưa có văn thư thì ghi *Chưa phân công văn thư cho công ty này*. Chi tiết trả thêm `approval_steps`,
   `stamp_clerk_names`. Luồng duyệt chỉ là cổng duyệt — đóng dấu (Hoàn thành) luôn do văn thư bấm.
+- **Lịch sử phê duyệt có bước văn thư.** Luồng xong thì mốc kết thúc đổi câu thành *đã chuyển phiếu sang Văn thư đóng
+  dấu* (thay *đã kết thúc luồng*), và trên đầu lịch sử thêm một mốc theo trạng thái phiếu: *Đang chờ Văn thư đóng dấu*
+  (kèm tên văn thư), *<văn thư> đã đóng dấu*, hoặc văn thư trả về / từ chối. Mốc này dựng ở giao diện
+  (`approval-seal/utils/build-stamp-trail-events.ts`), bộ máy duyệt chung không đổi; khung dùng chung chỉ thêm tùy chọn
+  `finishPhrase`.
 
 > **Lưu ý — luồng duyệt.** Ban đầu các bước Duyệt/Trả/Từ chối là **chuyển trạng thái trực tiếp theo
 > quyền `approve`** (như Đặt xe PHA 3); bản **nối runtime engine đa-bước** (`approval_flow` +

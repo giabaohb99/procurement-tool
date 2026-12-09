@@ -79,6 +79,12 @@ interface ApprovalTrailCardProps {
    * Bật theo từng chứng từ: tốn thêm một lượt gọi tính người duyệt.
    */
   showUpcoming?: boolean
+  /**
+   * Câu thay cho "đã kết thúc luồng" ở mốc kết thúc. Chứng từ còn việc SAU luồng duyệt
+   * (Duyệt dấu: văn thư còn phải đóng dấu) thì "kết thúc luồng" đọc như xong hẳn phiếu
+   * — truyền câu nói đúng bước kế tiếp (duoc-CR-806). Bỏ trống = câu mặc định.
+   */
+  finishPhrase?: string
   className?: string
 }
 
@@ -175,6 +181,7 @@ export function ApprovalTrailCard({
   trailingEvents = [],
   hidePrint = false,
   showUpcoming = false,
+  finishPhrase,
   className,
 }: ApprovalTrailCardProps) {
   const { data, isLoading } = useApprovalTrail(instanceId)
@@ -315,6 +322,7 @@ export function ApprovalTrailCard({
                     <ApprovalEvent
                       key={line.id}
                       line={line}
+                      finishPhrase={finishPhrase}
                       showRail={index < recentLines.length - 1 || trailingEvents.length > 0}
                     />
                   ))}
@@ -375,7 +383,15 @@ function InstanceStatus({ status, label }: { status: number; label: string }) {
   )
 }
 
-function ApprovalEvent({ line, showRail }: { line: ApprovalAction; showRail: boolean }) {
+function ApprovalEvent({
+  line,
+  showRail,
+  finishPhrase,
+}: {
+  line: ApprovalAction
+  showRail: boolean
+  finishPhrase?: string
+}) {
   const appearance = ACTION_APPEARANCE[line.action] ?? DEFAULT_ACTION_APPEARANCE
   const Icon = appearance.icon
   const actorName = line.actor_name || 'Hệ thống'
@@ -406,14 +422,14 @@ function ApprovalEvent({ line, showRail }: { line: ApprovalAction; showRail: boo
         </span>
       )}
 
-      <article className="min-w-0 flex-1 pt-1" aria-label={`${actorName} ${actionPhrase(line)}`}>
+      <article className="min-w-0 flex-1 pt-1" aria-label={`${actorName} ${actionPhrase(line, finishPhrase)}`}>
         {/*  Giờ đi LIỀN sau câu, không đẩy sang mép phải bằng `justify-between`:
              thẻ chạy hết bề ngang màn 24" nên mốc thời gian trôi ra tận đầu kia,
              rời hẳn khỏi dòng nó nói về, mắt phải bắc cầu qua một khoảng trống
              dài cả gang tay. */}
         <p className={TRAIL_TITLE_LINE}>
           <span className="font-semibold text-foreground">{actorName}</span>{' '}
-          <span className="font-semibold text-foreground">{actionPhrase(line)}</span>
+          <span className="font-semibold text-foreground">{actionPhrase(line, finishPhrase)}</span>
           <time dateTime={line.created_at} className={TRAIL_TIME}>
             {formatDateTime(line.created_at)}
           </time>
@@ -574,10 +590,11 @@ function PendingEvent({ tasks, showRail }: { tasks: ApprovalTask[]; showRail: bo
   )
 }
 
-function actionPhrase(line: ApprovalAction): string {
+function actionPhrase(line: ApprovalAction, finishPhrase?: string): string {
   //  Sự kiện do máy tạo không được đọc thành “Hệ thống đã duyệt”, vì máy chỉ
   //  đang mở/chuyển bước chứ không chịu trách nhiệm phê duyệt thay con người.
   if (!line.actor_name && line.action === ACTION.approve) return 'đã cập nhật bước xử lý'
+  if (line.action === ACTION.finish && finishPhrase) return finishPhrase
 
   const phrases: Partial<Record<number, string>> = {
     [ACTION.start]: 'đã bắt đầu trình duyệt',

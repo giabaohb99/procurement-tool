@@ -353,6 +353,18 @@ def test_designated_approver_sees_trio_and_approves(open_as, seal, api, path):
     wait_detail(step2_page, seal)
     expect_approver_buttons(step2_page, True)
 
+    #  Ký nốt chặng 2 → luồng xong, phiếu Đã duyệt. Lịch sử phê duyệt KHÔNG được đọc ra
+    #  "đã kết thúc luồng" như xong hẳn: phải nói còn chờ văn thư (phản hồi DD869).
+    button(step2_page, "Duyệt").click()
+    step2_page.get_by_role("dialog").get_by_text("Tôi xác nhận đã xem và hiểu nội dung").click()
+    confirm_in_dialog(step2_page, "Duyệt")
+    assert status_of(api, seal["id"]) == 3
+    final_page = open_as(REQUESTER, seal["id"])
+    wait_detail(final_page, seal)
+    expect(final_page.get_by_text("Đang chờ Văn thư đóng dấu")).to_be_visible(timeout=CHO_MS)
+    expect(final_page.get_by_text("đã chuyển phiếu sang Văn thư đóng dấu")).to_be_visible()
+    expect(final_page.get_by_text("đã kết thúc luồng")).to_have_count(0)
+
 
 def test_designated_approver_returns_for_edit(open_as, seal, api):
     page = open_as(APPROVER, seal["id"])
