@@ -16,10 +16,12 @@ const rows = [
   { id: 1, code: 'DD-1', title: '', purpose: 'Biên bản bàn giao', status: 3, copies: 1, companies: [] },
 ] as unknown as SealRequest[]
 
+let currentRows: SealRequest[] = rows
+
 vi.mock('../hooks/use-seal-requests', () => ({
   useSealRequests: (params: Record<string, unknown>) => {
     listCalls.push(params)
-    return { data: { total: rows.length, items: rows }, isLoading: false, isError: false }
+    return { data: { total: currentRows.length, items: currentRows }, isLoading: false, isError: false }
   },
 }))
 
@@ -55,6 +57,7 @@ function header(text: string) {
 }
 
 beforeEach(() => {
+  currentRows = rows
   listCalls.length = 0
 })
 
@@ -101,5 +104,28 @@ describe('SealRequestListPage - sắp xếp cột (duoc-CR-744)', () => {
     renderPage()
     await user.click(header('Trạng thái'))
     expect(lastCall().page).toBe(1)
+  })
+})
+
+//  duoc-CR-806: gõ mã DD869 (chỉ có trên deverp) vào ô tìm ở máy local, bảng rỗng mà báo
+//  "Chưa có yêu cầu đóng dấu nào" — người thử đọc ra phiếu bị mất. Rỗng vì bộ lọc phải nói khác.
+describe('SealRequestListPage empty state', () => {
+  beforeEach(() => {
+    currentRows = []
+  })
+
+  it('says nothing matches when a search is active', () => {
+    renderPage('/approval-seal/requests?q=DD869')
+    expect(screen.getByText('Không có yêu cầu đóng dấu nào khớp bộ lọc.')).toBeInTheDocument()
+  })
+
+  it('says nothing matches when only a dropdown filter is active', () => {
+    renderPage('/approval-seal/requests?status=3')
+    expect(screen.getByText('Không có yêu cầu đóng dấu nào khớp bộ lọc.')).toBeInTheDocument()
+  })
+
+  it('says the list is empty when no filter is active', () => {
+    renderPage()
+    expect(screen.getByText('Chưa có yêu cầu đóng dấu nào.')).toBeInTheDocument()
   })
 })

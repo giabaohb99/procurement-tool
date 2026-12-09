@@ -1,6 +1,6 @@
 import type { TimelineState } from '@/shared/ui/timeline-item'
 import { formatDateTime } from '@/shared/utils/format-date'
-import { SEAL_STATUS, type SealRequest } from '../types/seal-request'
+import { SEAL_STATUS, type SealApprovalStep, type SealRequest } from '../types/seal-request'
 
 /** Một chặng của phiếu đóng dấu: Tạo phiếu → TBP duyệt → Văn thư đóng dấu. */
 export interface SealStage {
@@ -65,6 +65,27 @@ export function buildSealStages(
     s === SEAL_STATUS.approved ||
     s === SEAL_STATUS.completed
 
+  //  duoc-CR-806: phiếu đi LUỒNG NHIỀU BƯỚC thì vẽ đủ từng chặng thật (TBP → Pháp lý
+  //  → …) thay cho một dòng "Trưởng bộ phận" cứng — bản cũ bỏ sót chặng Pháp lý nên
+  //  người xem tưởng chặng đó là văn thư đóng dấu (phiếu DD869 trên deverp). Nháp thì
+  //  phiên cũ đã rút, quay về một dòng chờ duyệt như trước.
+  const flowSteps = (s === SEAL_STATUS.draft ? [] : (request.approval_steps ?? [])).filter(
+    (step) => step.state !== 'skipped',
+  )
+
+  if ((s === SEAL_STATUS.rejected || s === SEAL_STATUS.returned) && flowSteps.length > 0) {
+    //  Dừng ở chặng nào thì nói đúng chặng đó; chặng chưa tới bỏ đi (không bao giờ tới).
+    const stopped = flowSteps.map((step) => toFlowStage(step, editing)).filter((stage) => stage.state !== 'pending')
+    //  Không chặng nào dừng = Văn thư trả / từ chối SAU khi luồng đã duyệt xong — để
+    //  nhánh một-dòng bên dưới vẽ dòng dừng (người xử lý là văn thư).
+    if (stopped.some((stage) => stage.state === 'stopped')) {
+      return [
+        ...stages,
+        ...stopped.map((stage) => (stage.state === 'stopped' ? { ...stage, reason: stopReason } : stage)),
+      ]
+    }
+  }
+
   if (s === SEAL_STATUS.rejected || s === SEAL_STATUS.returned) {
     //  Dừng ở đây: hai kết cục này KHÔNG có chặng đóng dấu nào nữa. Giữ lại dòng
     //  "Chờ Văn thư đóng dấu" bên dưới là hứa một việc đã chết.
@@ -80,25 +101,38 @@ export function buildSealStages(
     return stages
   }
 
-  stages.push({
-    key: 'approve',
-    title: approved ? 'Trưởng bộ phận đã duyệt' : 'Chờ Trưởng bộ phận duyệt',
-    state: approved ? 'done' : 'pending',
-    time: formatDateTime(request.approved_at),
-    actor: editing && !approved ? '' : request.approver_name,
-    actorLabel: approved ? 'Người duyệt' : 'Sẽ trình',
-    reason: '',
-  })
+  if (flowSteps.length > 0) {
+    stages.push(...flowSteps.map((step) => toFlowStage(step, editing)))
+  } else {
+    stages.push({
+      key: 'approve',
+      title: approved ? 'Trưởng bộ phận đã duyệt' : 'Chờ Trưởng bộ phận duyệt',
+      state: approved ? 'done' : 'pending',
+      time: formatDateTime(request.approved_at),
+      actor: editing && !approved ? '' : request.approver_name,
+      actorLabel: approved ? 'Người duyệt' : 'Sẽ trình',
+      reason: '',
+    })
+  }
 
   const completed = s === SEAL_STATUS.completed || Boolean(request.completed_at)
+  //  Chưa đóng dấu thì ghi rõ AI sẽ đóng (bảng Phân công văn thư) — dòng "Chờ Văn thư
+  //  đóng dấu" không tên làm người ta đoán sai người phải bấm. Công ty chưa có văn thư
+  //  thì nói thẳng ra, đó là lỗi cấu hình khiến phiếu kẹt mãi ở Đã duyệt.
+  const clerkNames = (request.stamp_clerk_names ?? []).join(', ')
+  const awaitingStamp = s === SEAL_STATUS.pending || s === SEAL_STATUS.approved
 
   stages.push({
     key: 'stamp',
     title: completed ? 'Văn thư đã đóng dấu' : 'Chờ Văn thư đóng dấu',
     state: completed ? 'done' : 'pending',
     time: formatDateTime(request.completed_at),
-    actor: request.completed_by_name,
-    actorLabel: 'Văn thư',
+    actor: completed
+      ? request.completed_by_name
+      : awaitingStamp
+        ? clerkNames || 'Chưa phân công văn thư cho công ty này'
+        : '',
+    actorLabel: completed ? 'Văn thư' : 'Sẽ đóng dấu',
     reason: '',
   })
 
@@ -120,4 +154,40 @@ export function buildSealStages(
   }
 
   return stages
+}
+
+/** Một chặng của luồng nhiều bước → một dòng Tiến trình. */
+function toFlowStage(step: SealApprovalStep, editing: boolean): SealStage {
+  const names = step.assignee_names.join(', ')
+  const base = { key: `flow-${step.seq}`, time: '', reason: '' }
+  if (step.state === 'done') {
+    return {
+      ...base,
+      title: `${step.name} — đã duyệt`,
+      state: 'done',
+      time: formatDateTime(step.decided_at),
+      actor: names,
+      actorLabel: 'Người duyệt',
+    }
+  }
+  if (step.state === 'rejected' || step.state === 'returned') {
+    return {
+      ...base,
+      title: `${step.name} — ${step.state === 'rejected' ? 'từ chối' : 'trả về'}`,
+      state: 'stopped',
+      time: formatDateTime(step.decided_at),
+      actor: names,
+      actorLabel: 'Người xử lý',
+    }
+  }
+  //  Đang chờ / chưa tới / đã hủy theo phiếu: đều là "chưa xong". Đang sửa phiếu thì bỏ
+  //  tên người chờ — lưu xong là trình lại, người được giao có thể đổi.
+  const waiting = step.state === 'current'
+  return {
+    ...base,
+    title: waiting ? `${step.name} — đang chờ` : step.name,
+    state: 'pending',
+    actor: waiting && !editing ? names : '',
+    actorLabel: waiting ? 'Đang chờ' : '',
+  }
 }

@@ -73,6 +73,22 @@ export const SEAL_STATUS_CHART_COLOR: Record<number, string> = {
 export const EDITABLE_SEAL_STATUSES = new Set<number>([SEAL_STATUS.draft, SEAL_STATUS.returned])
 
 /**
+ * Phiếu này có mở biểu mẫu sửa được không (chưa xét quyền `write` — nơi gọi tự ghép).
+ * Nháp / Yêu cầu chỉnh sửa luôn được; Chờ duyệt chỉ khi backend gật `can_edit_pending`
+ * (người yêu cầu, chưa ai duyệt — duoc-CR-806). Luật nằm ở backend, đây chỉ đọc cờ.
+ */
+export function isSealRequestEditable(request: Pick<SealRequest, 'status' | 'can_edit_pending'> | null | undefined): boolean {
+  if (!request) return false
+  if (EDITABLE_SEAL_STATUSES.has(request.status)) return true
+  return request.status === SEAL_STATUS.pending && request.can_edit_pending === true
+}
+
+/** Đang sửa phiếu CHỜ DUYỆT: lưu xong là trình duyệt lại từ đầu, không có Lưu nháp. */
+export function isEditingPendingSealRequest(request: Pick<SealRequest, 'status' | 'can_edit_pending'> | null | undefined): boolean {
+  return request?.status === SEAL_STATUS.pending && request.can_edit_pending === true
+}
+
+/**
  * Một pháp nhân cần đóng dấu, kèm sẵn logo + MST để bày trong ô chọn / chip / bản
  * in mà không phải tra lại danh mục Công ty (khớp phần tử của `companies`).
  */
@@ -123,6 +139,30 @@ export interface SealRequest {
   /** Người xem có được thao tác CỔNG-2 (đóng dấu / trả / từ chối) không — CHỈ Văn thư
    *  được phân công (hoặc quản trị). Có ở phản hồi CHI TIẾT; danh sách không kèm. */
   can_stamp?: boolean
+  /** Người xem có sửa được phiếu CHỜ DUYỆT này không (duoc-CR-806): chỉ người yêu cầu,
+   *  chỉ khi chưa ai duyệt. Backend dựng, có ở phản hồi CHI TIẾT; danh sách không kèm. */
+  can_edit_pending?: boolean
+  /** Người xem là người yêu cầu và còn hủy được phiếu (Nháp / Yêu cầu chỉnh sửa / Chờ duyệt
+   *  chưa ai duyệt — duoc-CR-806). Có ở phản hồi CHI TIẾT. */
+  can_cancel?: boolean
+  /** Đường duyệt MỘT BƯỚC: người xem là TBP được chọn trên phiếu và có quyền duyệt. Phiếu chạy
+   *  luồng nhiều bước thì cờ này tắt, giao diện đọc việc treo của bộ máy. Có ở phản hồi CHI TIẾT. */
+  is_designated_approver?: boolean
+  /** Các chặng THẬT của luồng nhiều bước (duoc-CR-806) — chỉ ở phản hồi CHI TIẾT. Rỗng = chưa vào luồng. */
+  approval_steps?: SealApprovalStep[]
+  /** Tên văn thư SẼ đóng dấu (bảng Phân công văn thư). Rỗng = công ty chưa phân công văn thư. */
+  stamp_clerk_names?: string[]
+}
+
+/** Một chặng của luồng duyệt nhiều bước — `state` do backend (`approval/steps_service`) kết luận. */
+export interface SealApprovalStep {
+  seq: number
+  name: string
+  state: 'done' | 'current' | 'todo' | 'rejected' | 'returned' | 'cancelled' | 'skipped'
+  /** Chặng đã ký: người đã ký; chặng đang chờ: người được giao; chưa mở: rỗng. */
+  assignee_names: string[]
+  /** Mốc ký (ISO), rỗng khi chưa ký. */
+  decided_at: string
 }
 
 /** Payload tạo/sửa phiếu — form gửi đúng bộ trường backend nhận. */

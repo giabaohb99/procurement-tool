@@ -101,6 +101,13 @@ class SealRequestResponse(SealRequestBase):
     #  app cũ thường đã ký xong một hai chặng; thiếu câu này người xem đọc thành
     #  "chưa ai duyệt" rồi đi hỏi lại. Rỗng = phiếu chưa vào bộ máy duyệt.
     approval_summary: str = ""
+    #  duoc-CR-806: từng chặng THẬT của luồng nhiều bước cho thẻ Tiến trình (chỉ ở CHI TIẾT):
+    #  [{seq, name, state, assignee_names, decided_at}] — `state` theo `steps_service`
+    #  (done · current · todo · rejected · returned · cancelled · skipped). Rỗng = chưa vào luồng.
+    approval_steps: list[dict] = Field(default_factory=list)
+    #  Tên văn thư SẼ đóng dấu (theo bảng Phân công văn thư, cùng luật `notify._clerks`).
+    #  Chỉ dựng khi phiếu Chờ duyệt / Đã duyệt; rỗng = công ty chưa phân công văn thư.
+    stamp_clerk_names: list[str] = Field(default_factory=list)
     created_at: str | None = None
 
     @field_validator("created_at", mode="before")

@@ -26,6 +26,8 @@ interface SealReasonDialogProps {
   label: string
   placeholder?: string
   confirmLabel: string
+  /** Số ký tự tối thiểu của lý do (đã bỏ khoảng trắng hai đầu). Mặc định 1 = chỉ cần có. */
+  minLength?: number
   /** Nút xác nhận màu cảnh báo (từ chối) hay thường (yêu cầu chỉnh sửa). */
   destructive?: boolean
   pending?: boolean
@@ -48,6 +50,7 @@ export function SealReasonDialog({
   label,
   placeholder,
   confirmLabel,
+  minLength = 1,
   destructive,
   pending,
   onConfirm,
@@ -62,9 +65,16 @@ export function SealReasonDialog({
     onClose()
   }
 
+  const trimmedLength = reason.trim().length
+  const tooShort = trimmedLength < minLength
+
   function handleConfirm() {
-    if (!reason.trim()) {
+    if (!trimmedLength) {
       setError('Vui lòng nhập lý do.')
+      return
+    }
+    if (tooShort) {
+      setError(`Lý do tối thiểu ${minLength} ký tự.`)
       return
     }
     setError('')
@@ -130,14 +140,27 @@ export function SealReasonDialog({
             placeholder={placeholder}
             onChange={(e) => setReason(e.target.value)}
           />
+          {/*  duoc-CR-806: lý do của TBP / Văn thư tối thiểu 10 ký tự — đếm ngay dưới ô để
+              người gõ biết vì sao nút Xác nhận còn mờ. */}
+          {minLength > 1 && tooShort && !error && (
+            <p className="text-xs text-muted-foreground">
+              Đã nhập {trimmedLength}/{minLength} ký tự tối thiểu.
+            </p>
+          )}
           {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
 
         <div className="flex items-center justify-end gap-2">
-          <Button variant="ghost" onClick={attemptClose} disabled={pending}>
-            Hủy
+          {/*  duoc-CR-806: "Quay lại" thay "Hủy" — trong hộp Hủy yêu cầu chữ "Hủy" đứng cạnh
+              nút "Hủy yêu cầu" đọc ra hai việc ngược nhau. Xác nhận mờ tới khi đủ lý do. */}
+          <Button variant="secondary" onClick={attemptClose} disabled={pending}>
+            Quay lại
           </Button>
-          <Button variant={destructive ? 'destructive' : 'default'} onClick={handleConfirm} disabled={pending}>
+          <Button
+            variant={destructive ? 'destructive' : 'default'}
+            onClick={handleConfirm}
+            disabled={pending || tooShort}
+          >
             {confirmLabel}
           </Button>
         </div>

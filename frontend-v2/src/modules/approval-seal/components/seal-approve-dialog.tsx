@@ -57,7 +57,7 @@ export function SealApproveDialog({ subject, pending, onConfirm, onClose }: Seal
           <Checkbox checked={confirmed} className="pointer-events-none mt-0.5" tabIndex={-1} />
           <Label className="cursor-pointer text-sm font-normal leading-snug">
             Tôi xác nhận đã xem và hiểu nội dung của yêu cầu này, đồng ý thực hiện phê duyệt theo
-            thẩm quyền của mình.
+            thẩm quyền của mình
           </Label>
         </div>
 

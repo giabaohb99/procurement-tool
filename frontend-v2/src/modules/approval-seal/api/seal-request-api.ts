@@ -34,6 +34,9 @@ export const sealRequestApi = {
     apiPost<SealRequest>(`${BASE_URL}/${id}/return`, { reason }),
   reject: (id: number, reason: string) =>
     apiPost<SealRequest>(`${BASE_URL}/${id}/reject`, { reason }),
+  /** Người yêu cầu tự hủy phiếu (duoc-CR-806) — lý do bắt buộc. */
+  cancel: (id: number, reason: string) =>
+    apiPost<SealRequest>(`${BASE_URL}/${id}/cancel`, { reason }),
 
   // --- Văn thư (quyền seal_request.write) ---
   complete: (id: number, payload: { note: string }) =>
