@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.6 | 09/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 0.7 | 09/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
 
 Trạng thái kế hoạch: **chờ duyệt phần cơ sở dữ liệu**.
 
@@ -13,8 +13,8 @@ mức.
 | Tệp | Nội dung | Trạng thái |
 |---|---|---|
 | `plan.md` (tệp này) | Mục đích, phạm vi, thứ tự làm | Nháp |
-| [`phase-01-du-lieu.md`](phase-01-du-lieu.md) | **Cơ sở dữ liệu**: bảy nguyên tắc, 13 bảng, sơ đồ, từng cột, bộ mã, bốn trường hợp mẫu, luật kiểm, cách chuyển định mức bao bì đang chạy, cách nạp | Nháp, đang chốt |
-| [`../../du-lieu/mau-san-pham-san-xuat.json`](../../du-lieu/mau-san-pham-san-xuat.json) | Dữ liệu mẫu đã ánh xạ theo đúng cấu trúc bảng | Theo bản 0.6 |
+| [`phase-01-du-lieu.md`](phase-01-du-lieu.md) | **Cơ sở dữ liệu**: bảy nguyên tắc, 14 bảng, sơ đồ, từng cột, bộ mã, bốn trường hợp mẫu, luật kiểm, cách chuyển định mức bao bì đang chạy, cách nạp | Nháp, đang chốt |
+| [`../../du-lieu/mau-san-pham-san-xuat.json`](../../du-lieu/mau-san-pham-san-xuat.json) | Dữ liệu mẫu đã ánh xạ theo đúng cấu trúc bảng | Theo bản 0.7 |
 | [`phase-02-man-hinh.md`](phase-02-man-hinh.md) | Màn hình | **Tạm gác**, viết lại sau khi chốt cơ sở dữ liệu |
 | [`phase-03-kiem-thu.md`](phase-03-kiem-thu.md) | Kịch bản dùng thử | **Tạm gác**, viết lại cùng màn hình |
 
@@ -36,6 +36,7 @@ Dựng nền dữ liệu sản phẩm để phân hệ Sản xuất gia công d�
 | Tám cột dùng chung trên `tab_product`: loại mã, thương hiệu, tên pháp lý, ba trạng thái, ghi chú, lúc đổi trạng thái | Biến thể; cờ mua được, bán được |
 | **Quy cách đóng gói** `tab_product_pack`: một mã nhiều quy cách, một dòng mặc định | Quy đổi nhiều đơn vị khi mua, khi bán |
 | **Định mức chung** `tab_bom`, `tab_bom_line`: mọi mã, nhiều tầng, nối bằng id, có phiên bản, nơi làm, bên lo, hao hụt | Luồng duyệt định mức; định mức sổ thuế; nhiều bản hiệu lực theo nơi làm |
+| **Đơn vị và quy đổi vật lý** trên `tab_unit` (cm và m, l và ml, kg và g); đơn vị tồn của mã | |
 | Tính chất của mã: ba bảng | Bộ tính chất bắt buộc theo phân loại; chọn đơn vị trên ô số |
 | Mã theo nhà cung cấp, nơi gia công; cờ nơi gia công trên nhà cung cấp | |
 | Pháp lý: tên pháp lý, giấy tờ có hạn, nơi được phép, thương hiệu được dùng | Hợp đồng thuê tên, chi phí thuê tên |

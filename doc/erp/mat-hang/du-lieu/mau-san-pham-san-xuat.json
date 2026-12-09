@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "purpose": "Dữ liệu mẫu đã ánh xạ theo thiết kế cơ sở dữ liệu phần Sản phẩm (kế hoạch 261209-san-pham-cho-san-xuat, bản 0.6). Nguyên tắc: mọi mã bình đẳng trên một bảng; loại mã chỉ là nhãn; mã nào cũng có thể có thương hiệu, tên pháp lý, hình ảnh, tính chất, mã nhà cung cấp và định mức riêng. Dùng để soát cấu trúc bảng và viết script nạp.",
+    "purpose": "Dữ liệu mẫu đã ánh xạ theo thiết kế cơ sở dữ liệu phần Sản phẩm (kế hoạch 261209-san-pham-cho-san-xuat, bản 0.7). Nguyên tắc: mọi mã bình đẳng trên một bảng; loại mã chỉ là nhãn; mã nào cũng có thể có thương hiệu, tên pháp lý, hình ảnh, tính chất, mã nhà cung cấp và định mức riêng. Dùng để soát cấu trúc bảng và viết script nạp.",
     "date": "2026-12-09",
     "rules": "Chỉ lấy mã của thương hiệu nhà; không có khách hàng, giá bán, tên người, số giấy tờ. Khóa tiếng Anh theo tên cột thiết kế. Tệp gốc lưu ngoài repo.",
     "source_files": {
@@ -17,6 +17,89 @@
     "fake_rows": "Mã có số 9 đứng đầu phần số (BTPR9001, NLT9001, NLT9002, PPT9001) là dữ liệu GIẢ, thêm để cho thấy bán thành phẩm và nguyên liệu dùng cùng cấu trúc. Các mã còn lại lấy từ tệp thật.",
     "ids": "Tệp này ghi MÃ ở mọi chỗ nối (product_code, component_code, pack_product_code...). Trong cơ sở dữ liệu các bảng nối bằng id; script nạp đổi mã thành id, vì id khác nhau giữa máy thử và máy thật."
   },
+  "units": [
+    {
+      "code": "G",
+      "symbol": "g",
+      "category": 2,
+      "category_label": "Khối lượng",
+      "factor_to_base": 1,
+      "is_base": true
+    },
+    {
+      "code": "KG",
+      "symbol": "kg",
+      "category": 2,
+      "category_label": "Khối lượng",
+      "factor_to_base": 1000,
+      "is_base": false
+    },
+    {
+      "code": "ML",
+      "symbol": "ml",
+      "category": 3,
+      "category_label": "Thể tích",
+      "factor_to_base": 1,
+      "is_base": true
+    },
+    {
+      "code": "L",
+      "symbol": "l",
+      "category": 3,
+      "category_label": "Thể tích",
+      "factor_to_base": 1000,
+      "is_base": false
+    },
+    {
+      "code": "MM",
+      "symbol": "mm",
+      "category": 4,
+      "category_label": "Chiều dài",
+      "factor_to_base": 1,
+      "is_base": true
+    },
+    {
+      "code": "CM",
+      "symbol": "cm",
+      "category": 4,
+      "category_label": "Chiều dài",
+      "factor_to_base": 10,
+      "is_base": false
+    },
+    {
+      "code": "M",
+      "symbol": "m",
+      "category": 4,
+      "category_label": "Chiều dài",
+      "factor_to_base": 1000,
+      "is_base": false
+    },
+    {
+      "code": "CAI",
+      "symbol": "cái",
+      "category": 1,
+      "category_label": "Đếm",
+      "factor_to_base": null,
+      "is_base": false
+    },
+    {
+      "code": "CHAI",
+      "symbol": "chai",
+      "category": 5,
+      "category_label": "Đóng gói",
+      "factor_to_base": null,
+      "is_base": false
+    },
+    {
+      "code": "THUNG",
+      "symbol": "thùng",
+      "category": 5,
+      "category_label": "Đóng gói",
+      "factor_to_base": null,
+      "is_base": false
+    }
+  ],
+  "units_note": "Đổi cùng nhóm: số đích = số nguồn × hệ số nguồn ÷ hệ số đích. Ví dụ 28 cm = 28 × 10 ÷ 1 = 280 mm; 435 g = 0,435 kg.",
   "products": [
     {
       "code": "HH5036",
@@ -32,7 +115,8 @@
       "design_status": 3,
       "legal_status": 2,
       "design_note": "Chỉnh nhãn in lại từ một mã cũ",
-      "is_active": true
+      "is_active": true,
+      "stock_unit": "CHAI"
     },
     {
       "code": "HH5103",
@@ -48,7 +132,8 @@
       "design_status": 3,
       "legal_status": 2,
       "design_note": "",
-      "is_active": true
+      "is_active": true,
+      "stock_unit": "CHAI"
     },
     {
       "code": "CHT0151",
@@ -64,7 +149,8 @@
       "design_status": 0,
       "legal_status": 0,
       "design_note": "",
-      "is_active": true
+      "is_active": true,
+      "stock_unit": "CAI"
     },
     {
       "code": "NAP0157",
@@ -80,7 +166,8 @@
       "design_status": 0,
       "legal_status": 0,
       "design_note": "",
-      "is_active": true
+      "is_active": true,
+      "stock_unit": "CAI"
     },
     {
       "code": "NHG5036",
@@ -96,7 +183,8 @@
       "design_status": 3,
       "legal_status": 2,
       "design_note": "",
-      "is_active": true
+      "is_active": true,
+      "stock_unit": "CAI"
     },
     {
       "code": "NHG5103",
@@ -112,7 +200,8 @@
       "design_status": 3,
       "legal_status": 2,
       "design_note": "",
-      "is_active": true
+      "is_active": true,
+      "stock_unit": "CAI"
     },
     {
       "code": "THC0078",
@@ -128,7 +217,8 @@
       "design_status": 0,
       "legal_status": 0,
       "design_note": "",
-      "is_active": true
+      "is_active": true,
+      "stock_unit": "CAI"
     },
     {
       "code": "BTPR9001",
@@ -144,7 +234,8 @@
       "design_status": 0,
       "legal_status": 2,
       "design_note": "",
-      "is_active": true
+      "is_active": true,
+      "stock_unit": "KG"
     },
     {
       "code": "NLT9001",
@@ -160,7 +251,8 @@
       "design_status": 0,
       "legal_status": 0,
       "design_note": "",
-      "is_active": true
+      "is_active": true,
+      "stock_unit": "KG"
     },
     {
       "code": "NLT9002",
@@ -176,7 +268,8 @@
       "design_status": 0,
       "legal_status": 0,
       "design_note": "",
-      "is_active": true
+      "is_active": true,
+      "stock_unit": "KG"
     },
     {
       "code": "PPT9001",
@@ -192,7 +285,8 @@
       "design_status": 0,
       "legal_status": 0,
       "design_note": "",
-      "is_active": true
+      "is_active": true,
+      "stock_unit": "KG"
     }
   ],
   "product_packs": [
@@ -282,7 +376,7 @@
       "code": "dung_tich",
       "name": "Dung tích",
       "data_type": "number",
-      "unit": "ml",
+      "unit": "ML",
       "suggest_for": [
         "Chai",
         "Thùng"
@@ -292,7 +386,7 @@
       "code": "trong_luong",
       "name": "Trọng lượng",
       "data_type": "number",
-      "unit": "g",
+      "unit": "G",
       "suggest_for": [
         "Chai"
       ]
@@ -327,7 +421,7 @@
       "code": "dai",
       "name": "Dài",
       "data_type": "number",
-      "unit": "cm",
+      "unit": "MM",
       "suggest_for": [
         "Nhãn",
         "Thùng"
@@ -337,7 +431,7 @@
       "code": "rong",
       "name": "Rộng",
       "data_type": "number",
-      "unit": "cm",
+      "unit": "MM",
       "suggest_for": [
         "Nhãn",
         "Thùng"
@@ -347,7 +441,7 @@
       "code": "cao",
       "name": "Cao",
       "data_type": "number",
-      "unit": "cm",
+      "unit": "MM",
       "suggest_for": [
         "Thùng"
       ]
@@ -356,7 +450,7 @@
       "code": "mep_dan",
       "name": "Mép dán",
       "data_type": "number",
-      "unit": "cm",
+      "unit": "MM",
       "suggest_for": [
         "Nhãn"
       ]
@@ -426,17 +520,17 @@
       "product_code": "NHG5036",
       "values": {
         "chat_lieu": "Giấy cán bóng",
-        "dai": 28,
-        "rong": 13,
-        "mep_dan": 1.5
+        "dai": 280,
+        "rong": 130,
+        "mep_dan": 15.0
       }
     },
     {
       "product_code": "THC0078",
       "values": {
-        "dai": 45.5,
-        "rong": 35.5,
-        "cao": 27,
+        "dai": 455.0,
+        "rong": 355.0,
+        "cao": 270,
         "so_chai_mot_thung": 20,
         "dung_tich": 1000,
         "mau_sac": "Trắng"
@@ -457,6 +551,7 @@
       }
     }
   ],
+  "attribute_values_note": "Số lưu theo đơn vị lưu của tính chất: dung tích ml, trọng lượng g, dài rộng cao mép dán mm (sheet ghi 28 cm thì lưu 280).",
   "supplier_codes": {
     "_note": "Mã của mình ứng với mã bên nhà cung cấp hoặc nơi gia công. Nguồn thật: sheet Data đồng bộ NCC GC của tệp dữ liệu đầu vào sản xuất và cột NCC VTBB của sheet DM VTBB; chưa đọc, các dòng dưới là ví dụ GIẢ để soát cấu trúc.",
     "rows": [
@@ -519,7 +614,7 @@
           "component_code": "CHT0151",
           "component_text": "",
           "qty": 1,
-          "unit": "Cái",
+          "unit": "CAI",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
@@ -534,7 +629,7 @@
           "component_code": "NAP0157",
           "component_text": "",
           "qty": 1,
-          "unit": "Cái",
+          "unit": "CAI",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
@@ -549,7 +644,7 @@
           "component_code": "NHG5036",
           "component_text": "",
           "qty": 1,
-          "unit": "Cái",
+          "unit": "CAI",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
@@ -564,7 +659,7 @@
           "component_code": "NHG5036",
           "component_text": "",
           "qty": 1,
-          "unit": "Cái",
+          "unit": "CAI",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
@@ -579,7 +674,7 @@
           "component_code": "THC0078",
           "component_text": "",
           "qty": 1,
-          "unit": "Cái",
+          "unit": "CAI",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
@@ -621,7 +716,7 @@
           "component_code": "CHT0151",
           "component_text": "",
           "qty": 1,
-          "unit": "Cái",
+          "unit": "CAI",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
@@ -636,7 +731,7 @@
           "component_code": "NAP0157",
           "component_text": "",
           "qty": 1,
-          "unit": "Cái",
+          "unit": "CAI",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
@@ -651,7 +746,7 @@
           "component_code": "NHG5103",
           "component_text": "",
           "qty": 1,
-          "unit": "Cái",
+          "unit": "CAI",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
@@ -666,7 +761,7 @@
           "component_code": "NHG5103",
           "component_text": "",
           "qty": 1,
-          "unit": "Cái",
+          "unit": "CAI",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
@@ -681,7 +776,7 @@
           "component_code": "THC0078",
           "component_text": "",
           "qty": 1,
-          "unit": "Cái",
+          "unit": "CAI",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
@@ -708,7 +803,7 @@
           "component_code": "NLT9001",
           "component_text": "",
           "qty": 52.6,
-          "unit": "Kg",
+          "unit": "KG",
           "loss_pct": 0,
           "supplied_by": 1,
           "same_as_product_code": "",
@@ -723,7 +818,7 @@
           "component_code": "NLT9002",
           "component_text": "",
           "qty": 947.4,
-          "unit": "Kg",
+          "unit": "KG",
           "loss_pct": 0,
           "supplied_by": 3,
           "same_as_product_code": "",
@@ -738,7 +833,7 @@
           "component_code": "PPT9001",
           "component_text": "",
           "qty": 1000,
-          "unit": "Kg",
+          "unit": "KG",
           "loss_pct": 0,
           "supplied_by": 3,
           "same_as_product_code": "",

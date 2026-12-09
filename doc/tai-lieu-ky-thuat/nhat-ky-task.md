@@ -139,6 +139,9 @@ có thể có định mức riêng. Chủ dự án chốt làm xong cơ sở d�
 - Bản 0.6 sửa bốn điểm được góp ý: ghi rõ năm cột chuẩn (tạo, sửa, người tạo, người sửa) của mọi bảng và các mốc thời gian
   nghiệp vụ; thương hiệu bằng 0 là dùng chung; quy cách đóng gói tách thành bảng riêng vì một mã có nhiều quy cách, dòng
   thùng của định mức tính cho một kiện; định mức nối thành phần bằng id, chỉ chép thêm mã để đọc. Thành 13 bảng.
+- Bản 0.7 thêm chỗ chứa quy đổi đơn vị vật lý (cm và m, l và ml, kg và g): bảng đơn vị sẵn có thêm nhóm, ký hiệu, hệ số về
+  đơn vị gốc; mã có đơn vị tồn theo id; lượng của dòng định mức và đơn vị lưu của tính chất trỏ bảng đơn vị. Hai tầng quy đổi
+  tách bạch: vật lý dùng chung ở bảng đơn vị, riêng từng mã ở bảng quy cách đóng gói. Thành 14 bảng.
 
 **Chưa làm:** chờ duyệt cơ sở dữ liệu; cách chuyển định mức bao bì cần thống nhất với người giữ cụm Giá nguyên vật liệu.
 
