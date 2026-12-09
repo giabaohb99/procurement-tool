@@ -46,6 +46,7 @@ Anh Được 08/12/2026: *"viết api đó bên erp đi để nữa đổi api e
 | P4 | `/app-sessions` (mở, nhịp, kết thúc) | Xong 08/12 (P2-P4: 13 bài kiểm, sau rà mã) |
 | P5 | Quên mật khẩu (OTP qua mail ERP) + `/app-updates/latest` + phát bộ cài (lưu R2) | Xong 08/12 (6 bài kiểm) |
 | P6 | Thử 1 máy qua tên miền thử → chuyển hẳn (`apivpn` → ERP, tắt đồng bộ, `primary`) | Đang làm — 09/12 prod đã sẵn phía máy chủ (api vào mạng `proxy-tier`, khóa NetBird chép từ webvpn, chế độ Thử cho NV048); chờ tên miền `apivpn-erp` trên Cloudflare → `procurement-tool-api-1:8000` |
+| P5b | Đăng nhập bằng Google trên app nhân viên (09/12, anh Được: *"đăng nhập bằng google như bên erp"*): app mở trình duyệt hệ thống, luồng Desktop app + PKCE + cổng 127.0.0.1, ERP đổi mã và khớp email | Xong 09/12 (6 bài kiểm); chờ tạo OAuth client Desktop app + phát hành bản app mới |
 | P7 | Phía QUẢN TRỊ tự chạy không cần webvpn (xem mục dưới) — điều kiện để TẮT HẲN webvpn | Chưa |
 
 ## Việc còn lại trước ngày tắt hẳn webvpn (P6 + P7)

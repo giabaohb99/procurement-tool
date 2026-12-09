@@ -336,6 +336,9 @@ class Settings(BaseSettings):
     NETBIRD_PAT: str = ""
     # Khóa CI gửi kèm (`X-Release-Token`) khi phát hành bản app nhân viên lên ERP. Rỗng = tắt phát hành.
     VPN_APP_RELEASE_TOKEN: str = ""
+    # Đăng nhập app nhân viên bằng Google: OAuth client loại "Desktop app" (Google Cloud Console). Trống = ẩn nút Google.
+    VPN_APP_GOOGLE_CLIENT_ID: str = ""
+    VPN_APP_GOOGLE_CLIENT_SECRET: str = ""
     # Gốc API của app cũ, vd https://api.degoholding.vn (không có dấu / cuối).
     SYNC_LEGACY_API_BASE: str = ""
     # Công ty mặc định cho bản ghi nhập từ app cũ khi không suy ra được.

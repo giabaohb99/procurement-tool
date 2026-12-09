@@ -80,6 +80,7 @@ REGISTRY = {
     "vpn_app_mode": ("str", "VPN_APP_MODE"),
     "vpn_app_pilot_codes": ("str", "VPN_APP_PILOT_CODES"),
     "netbird_api_base": ("str", "NETBIRD_API_BASE"),
+    "vpn_app_google_client_id": ("str", "VPN_APP_GOOGLE_CLIENT_ID"),
     #  Cụm POS365 (Điểm cà phê).
     "pos365_base_url": ("str", "POS365_BASE_URL"),
     "pos365_username": ("str", "POS365_USERNAME"),
@@ -130,6 +131,7 @@ SECRETS = {
     "sync_webvpn_secret": "SYNC_WEBVPN_SECRET",
     "netbird_pat": "NETBIRD_PAT",
     "vpn_app_release_token": "VPN_APP_RELEASE_TOKEN",
+    "vpn_app_google_client_secret": "VPN_APP_GOOGLE_CLIENT_SECRET",
     "pos365_password": "POS365_PASSWORD",
 }
 

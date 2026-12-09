@@ -200,7 +200,7 @@ NO_TARGET = {
     #  duoc-CR-805 (08/12): app nhân viên VPN gọi thẳng ERP. Đăng nhập / Quên mật khẩu chỉ mang định danh, mật khẩu, mã
     #  OTP, phiên đặt lại (không ghi cột chữ — mật khẩu thành mã băm); nối máy chủ chỉ mang id; phát hành bản app ghi lên
     #  R2, không vào bảng. Hai schema có ghi chữ khai ở TARGETS bên dưới.
-    "vpn_app.LoginBody", "vpn_app.ForgotVerifyBody", "vpn_app.ForgotOtpBody", "vpn_app.ForgotResetBody",
+    "vpn_app.LoginBody", "vpn_app.GoogleLoginBody", "vpn_app.ForgotVerifyBody", "vpn_app.ForgotOtpBody", "vpn_app.ForgotResetBody",
     "vpn_app.SessionConnectBody", "vpn_app.AppSessionEndBody", "vpn_app.ReleaseMeta",
     #  bao-CR-794 / duoc-CR-797 (sửa giá ĐMH sau duyệt), khai muộn 30/11 khi bài canh đỏ: dòng chỉ mang id + số (giá, SL, VAT);
     #  `PriceAdjustIn.reason` không vào cột chữ nào của ĐMH, chỉ ghép vào `tab_audit_log.message` (Text, không trần)

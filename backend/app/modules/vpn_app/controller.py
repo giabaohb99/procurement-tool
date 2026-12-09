@@ -12,8 +12,8 @@ from app.core.database import get_db
 from app.core.limiter import limiter
 from app.modules.vpn.model import VpnRemoteUser
 
-from . import auth_service, password_reset_mailer, password_reset_service, profile_service, tokens
-from .errors import ROUTE_TAG
+from . import auth_service, google_login_service, password_reset_mailer, password_reset_service, profile_service, tokens
+from .errors import ROUTE_TAG, VpnAppError
 from .guard import current_user, ensure_enabled, ensure_ip_allowed
 
 router = APIRouter(tags=[ROUTE_TAG])
@@ -22,6 +22,13 @@ router = APIRouter(tags=[ROUTE_TAG])
 class LoginBody(BaseModel):
     identifier: str = Field(min_length=1, max_length=255)
     password: str = Field(min_length=1, max_length=255)
+
+
+class GoogleLoginBody(BaseModel):
+    #  `code` + `code_verifier` (PKCE) + `redirect_uri` loopback mà app vừa dùng ở trang đăng nhập Google.
+    code: str = Field(min_length=1, max_length=2048)
+    code_verifier: str = Field(min_length=43, max_length=128)
+    redirect_uri: str = Field(min_length=1, max_length=255)
 
 
 class ForgotVerifyBody(BaseModel):
@@ -59,6 +66,32 @@ def vpn_app_login(request: Request, body: LoginBody, db: Session = Depends(get_d
     mode = ensure_enabled()
     ensure_ip_allowed(request, db)
     access, refresh = auth_service.login(db, body.identifier, body.password, mode)
+    return _with_refresh_cookie({"access_token": access, "token_type": "bearer"}, refresh)
+
+
+@router.get("/auth/google/config")
+def vpn_app_google_config():
+    """App hỏi có bật đăng nhập bằng Google không: 200 `{client_id}` (app dựng trang đăng nhập Google), chưa bật → 404.
+
+    App cũ / máy chủ webvpn không có đường này cũng trả 404 → app ẩn nút Google, không ai gặp lỗi.
+    """
+    ensure_enabled()
+    if not google_login_service.is_configured():
+        raise VpnAppError(404, "google_not_configured", "Máy chủ chưa bật đăng nhập bằng Google")
+    return JSONResponse(content={"client_id": google_login_service.client_id()})
+
+
+@router.post("/auth/google")
+@limiter.limit("10/minute")
+def vpn_app_google_login(request: Request, body: GoogleLoginBody, db: Session = Depends(get_db)):
+    """Đăng nhập app bằng Google: ERP đổi `code` lấy `id_token`, khớp email với tài khoản VPN, cấp token như `/auth/login`.
+
+    Email chưa có tài khoản VPN / tài khoản khóa → 401; IP bị chặn → 403 `ip_blocked`; chưa bật → 404.
+    """
+    mode = ensure_enabled()
+    ensure_ip_allowed(request, db)
+    user = google_login_service.login(db, body.code, body.code_verifier, body.redirect_uri, mode)
+    access, refresh = tokens.issue_pair(user.id, user.app_token_version or 0)
     return _with_refresh_cookie({"access_token": access, "token_type": "bearer"}, refresh)
 
 
