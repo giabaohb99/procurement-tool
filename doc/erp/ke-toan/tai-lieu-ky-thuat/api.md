@@ -97,7 +97,6 @@ máy chủ), `date_from` / `date_to` dạng `yyyy-mm-dd` tính theo **ngày Vi�
 | 07/12/2026 | duoc-CR-805 | Màn Thiết bị theo trang Thiết bị webvpn: thêm `GET /api/vpn/peers` (đọc sống NetBird qua `GET {webvpn}/erp-sync/peers` ký HMAC), `PUT /api/vpn/peers/{peer_id}/name`, `DELETE /api/vpn/peers/{peer_id}` (lệnh `peer.rename` / `peer.delete`) |
 | 07/12/2026 | duoc-CR-805 | Sau rà mã: bắt buộc `occurred_at` (chốt thứ tự), chạy lại sự kiện cùng mã khi lần trước lỗi, chặn thân > 2MB, lọc ô bí mật khỏi sổ, không đồng bộ người dùng |
 | 08/12/2026 | duoc-CR-805 | Thêm 17 đường app nhân viên VPN ở GỐC tên miền (§8) + đường phát hành bản app; `POST /api/vpn/sessions/{id}/kill` tự đóng phiên do ERP mở (gỡ peer NetBird ngay, không qua webvpn) |
-| 09/12/2026 | duoc-CR-805 | Thêm `GET /auth/google/config` + `POST /auth/google`: app nhân viên đăng nhập bằng Google (§8) |
 
 ## 6. Hợp đồng cửa nhận — dành cho bên viết webvpn
 
@@ -250,8 +249,6 @@ Phân hệ `backend/app/modules/vpn_app/`, router KHÔNG tiền tố `/api` — 
 | Đường | Đăng nhập | Trả về |
 |---|---|---|
 | `POST /auth/login` `{identifier, password}` | Không | `{access_token, token_type}` + cookie `refresh_token` (Path=/auth, 7 ngày); 10 lần / phút |
-| `GET /auth/google/config` | Không | `{client_id}` của OAuth client Desktop app; chưa cấu hình → 404 `google_not_configured` (app ẩn nút Google) |
-| `POST /auth/google` `{code, code_verifier, redirect_uri}` | Không | Như `/auth/login`. ERP đổi `code` lấy `id_token` (khóa bí mật chỉ ở ERP), email đã xác minh phải khớp email tài khoản VPN hoặc email công việc của nhân sự ERP đã ánh xạ; không tự tạo tài khoản; `redirect_uri` chỉ nhận `http://127.0.0.1:<cổng>`; 10 lần / phút |
 | `POST /auth/refresh` | Cookie | Cặp token mới, xoay cookie |
 | `POST /auth/logout` | Có | `{ok}`; tăng `app_token_version` (thu hồi mọi token) |
 | `POST /auth/forgot-password/verify` `{identifier}` | Không | `{reset_token, masked_email, expires_in_minutes}`; OTP 6 số CHỈ gửi qua email; 404 không thấy, 429 quá 3 lượt / giờ / người hoặc 10 / giờ / IP |

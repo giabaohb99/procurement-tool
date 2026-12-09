@@ -168,26 +168,6 @@ sai thiếu / dư.
 
 Tài liệu: `doc/erp/san-xuat/chuc-nang/14-don-hang-gia-cong.md`, `doc/erp/san-xuat/chuc-nang/01-yeu-cau-chuc-nang.md`.
 
-## duoc-CR-805-dang-nhap-google-app | Kế toán: app nhân viên VPN đăng nhập bằng Google như ERP
-- status: đang làm
-- date: 2026-12-09
-- pic: NSU231
-- tag: Được
-**Bối cảnh:** Được muốn app nhân viên kế toán có nút Đăng nhập bằng Google như màn đăng nhập ERP.
-
-**Đã làm**
-- App máy bàn có nút Đăng nhập bằng Google: bấm thì mở trình duyệt của máy tới trang chọn tài khoản Google, xong tự quay
-  về app. Nút chỉ hiện khi máy chủ đã bật, nên người còn chạy qua webvpn không thấy nút và không gặp lỗi.
-- ERP nhận mã đăng nhập từ app, tự đổi với Google bằng khóa bí mật chỉ ERP giữ, rồi khớp email Google với tài khoản VPN
-  hoặc email công việc của nhân sự. Email chưa được cấp tài khoản VPN thì bị từ chối, không tự tạo tài khoản.
-- Cấu hình hệ thống, tab Webvpn có thêm hai ô Google Client ID và Google Client Secret của app nhân viên.
-
-**Kiểm:** 6 bài kiểm mới phía ERP (cấp phiên và cookie đúng, khớp qua email công việc, từ chối email lạ, email chưa xác
-minh, tài khoản khóa, chuyển hướng không phải máy người dùng, ngoài danh sách thử); bản build Windows của app chạy được.
-**Còn lại:** tạo OAuth client loại Desktop app trên Google Cloud, điền vào Cấu hình, phát hành bản app mới.
-Mã nguồn: `backend/app/modules/vpn_app/google_login_service.py`, `controller.py`; app `dego-ketoan/app-go/google_login.go`,
-`frontend/src/Login.tsx`
-
 ## duoc-CR-805-api-app-nhan-vien | Kế toán: ERP trả lời thẳng app nhân viên VPN, đổi địa chỉ API của app là chạy
 - status: đang làm
 - date: 2026-12-08
