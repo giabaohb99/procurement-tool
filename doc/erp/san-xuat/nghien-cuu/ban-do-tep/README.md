@@ -11,6 +11,27 @@
 
 Quy mô: 30 tệp, 435 sheet, 9163 cột (1712 cột tính bằng công thức). Liên kết giữa các sheet: 149 theo công thức, 42 theo tệp hướng dẫn, 211 theo chữ chú, 72 đoán theo cột khóa chung.
 
+## Tệp đang chạy thật nhận 08/12/2026 (31 tới 35, thêm tay 09/12/2026)
+
+Năm trang dưới đây chép cấu trúc các tệp đang chạy thật mà phòng gửi ngày 08/12/2026. Chúng **không** do script trên dựng
+và **không** nằm trong cây danh mục bên dưới. Danh mục các sheet báo cáo của cả 35 trang ở
+[`chuc-nang/04-danh-muc-bao-cao.md`](../../chuc-nang/04-danh-muc-bao-cao.md).
+
+> **Cảnh báo:** chạy lại `dung_mo_hinh_tep_san_xuat.py` sẽ xóa mọi tệp `NN-*.md` trong thư mục này (kể cả 31 tới 35) và ghi
+> đè README này. Trước khi chạy lại, chép 31 tới 35 và mục này ra chỗ khác rồi đặt lại sau.
+
+| Trang | Tệp nguồn | Sheet | Ghi chú |
+|---|---|---|---|
+| [31](31-sx-dieu-phoi-thanh-pham.md) | SX - ĐIỀU PHỐI THÀNH PHẨM | 45 | Tệp trung tâm của Điều phối thành phẩm (ĐIỀU PHỐI, HOÀN THÀNH, TỔNG PYC, PHÁP LÝ, phiếu in) |
+| [32](32-yeu-cau-dat-hang-tp-thuong-hieu.md) | IDA, ABA, DR XANH, KHNB - YÊU CẦU ĐẶT HÀNG TP | 43 mục (bốn tệp) | Một trang cho bốn tệp; sheet chung chép một lần, có bảng so sánh chỗ khác nhau |
+| [33](33-phap-ly-san-pham-chung.md) | PHÁP LÝ SẢN PHẨM (CHUNG) | 10 | Sổ pháp lý sản phẩm, quy tắc cảnh báo hạn 180 ngày |
+| [34](34-phap-ly-san-xuat-0812.md) | Pháp Lý sản xuất | 9 | Cùng sheet với [20](20-phap-ly-san-xuat.md), bản mới hơn |
+| [35](35-quy-trinh-san-xuat-muc-luc-drive-0812.md) | QUY TRÌNH SẢN XUẤT 09.07.2026 | 2 / 26 | Chỉ TIẾN ĐỘ DRIVE và 13. LINK DRIVE: tệp nào Sử dụng / Điều chỉnh / Bỏ |
+
+Cách làm: đọc bản xuất .xlsx bằng script đặt ngoài repo (dùng lại hàm `model_sheet` của `dung_mo_hinh_tep_san_xuat.py`, thêm
+đọc ô chọn và công thức mảng), rồi viết tay phần đầu mỗi trang. Lưu ý cho script trong repo: hàm đọc ô của nó chưa đổi công
+thức mảng (ArrayFormula của openpyxl) thành chữ, nên ở các trang 01 tới 30 cột dùng công thức mảng có thể bị ghi là **nhập**.
+
 ## Cách đọc
 
 - Bấm từng dòng để mở như cây thư mục: nhóm Drive, tệp, sheet. Mỗi sheet ở trang của tệp có: mục đích, bước làm việc, **nhận dữ liệu từ**, **cấp dữ liệu cho**, **liên quan (đoán)**, bảng cột.
