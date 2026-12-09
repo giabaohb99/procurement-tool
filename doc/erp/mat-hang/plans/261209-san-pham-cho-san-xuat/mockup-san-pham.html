@@ -211,10 +211,10 @@ const RAW = [
 const LEGALS = [
   {
     id: 'L1', name: 'Mekongvil 5SC', category: 'Thuốc BVTV', ingredient: 'Hexaconazole 50 g/l',
-    business: 'Đang kinh doanh', ownership: 'Được ủy quyền',
+    business: 'Đang kinh doanh', ownership: 'Chưa ghi',
     docs: [
-      { type: 'Giấy đăng ký thuốc', from: '', to: '2030-08-21', holder: '' },
-      { type: 'Giấy ủy quyền', from: '', to: '2029-06-21', holder: '' },
+      { type: 'Giấy đăng ký, lưu hành', from: '', to: '2030-08-21', holder: '' },
+      { type: 'Ủy quyền', from: '', to: '2029-06-21', holder: '' },
       { type: 'Chứng nhận hợp quy', from: '', to: '2031-09-21', holder: '' },
     ],
     processors: [
@@ -225,18 +225,18 @@ const LEGALS = [
   },
   {
     id: 'L2', name: 'Tên pháp lý mẫu A 10EC (giả)', category: 'Thuốc BVTV', ingredient: 'Hoạt chất mẫu A 100 g/l (giả)',
-    business: 'Đang kinh doanh', ownership: 'Đứng tên DEGO',
+    business: 'Đang kinh doanh', ownership: 'Sở hữu',
     docs: [
-      { type: 'Giấy đăng ký thuốc', from: '2022-03-15', to: '2027-03-15', holder: 'Công ty nội bộ mẫu (giả)' },
+      { type: 'Giấy đăng ký, lưu hành', from: '2022-03-15', to: '2027-03-15', holder: 'Công ty nội bộ mẫu (giả)' },
       { type: 'Chứng nhận hợp quy', from: '2023-01-10', to: '2028-01-10', holder: 'Công ty nội bộ mẫu (giả)' },
     ],
-    processors: [ { name: 'Basel', form: 'Đứng tên' }, { name: 'Nơi gia công mẫu X (giả)', form: 'Phân phối' } ],
+    processors: [ { name: 'Basel', form: 'Sở hữu' }, { name: 'Nơi gia công mẫu X (giả)', form: 'Phân phối' } ],
   },
   {
     id: 'L3', name: 'Tên pháp lý mẫu B (giả)', category: 'Phân bón', ingredient: 'N 10 %, P 5 % (giả)',
-    business: 'Tạm ngưng kinh doanh', ownership: 'Thuê tên',
+    business: 'Tạm ngưng', ownership: 'Thuê tên đại trà',
     docs: [
-      { type: 'Quyết định công nhận lưu hành', from: '2021-05-01', to: '2026-11-30', holder: 'Đơn vị đứng tên mẫu (giả)' },
+      { type: 'Giấy đăng ký, lưu hành', from: '2021-05-01', to: '2026-11-30', holder: 'Đơn vị đứng tên mẫu (giả)' },
     ],
     processors: [ { name: 'Thu Loan', form: 'Thuê tên' } ],
   },
@@ -271,7 +271,7 @@ const PRODUCTS = [
     ] },
   { code: 'HH9002', name: 'Sản phẩm mẫu 500 ml bản xuất khẩu (giả)', brand: 'Thương hiệu mẫu B (giả)', category: 'Thuốc trừ sâu', legal: 'L2',
     core: 'Nước trắng đục', unit: 'Chai', spec: '500ml', perCarton: 40, processor: 'Nơi gia công mẫu X (giả)', business: 'Đang kinh doanh',
-    legalStatus: 'warn', labelStatus: 'fix', bom: [
+    legalStatus: 'warn', labelStatus: 'reprint', bom: [
       { type: 'chai', code: 'CHT9001', qty: 1, by: 'DEGO' },
       { type: 'nap', code: 'NAP9001', qty: 1, by: 'Nơi gia công' },
       { type: 'thung', code: 'THC9001', qty: 0.025, by: 'DEGO' },
@@ -281,24 +281,26 @@ const PRODUCTS = [
     legalStatus: 'bad', labelStatus: 'none', bom: [] },
   { code: 'HH9004', name: 'Sản phẩm mẫu 1 lít mới (giả)', brand: 'IDA Global', category: 'Thuốc trừ bệnh', legal: 'L1',
     core: 'Nước vàng', unit: 'Chai', spec: '1L', perCarton: 20, processor: 'Basel', business: 'Đang kinh doanh',
-    legalStatus: 'none', labelStatus: 'none', bom: [
+    legalStatus: 'missing', labelStatus: 'design', bom: [
       { type: 'chai', code: 'CHT0151', qty: 1, by: 'DEGO' },
       { type: 'nap', code: 'NAP0157', qty: 1, by: 'DEGO' },
     ] },
 ];
 
+/* Theo bộ mã FgLegalStatus, FgLabelStatus ở phase-01; rank lớn là tốt hơn (đổi sang rank nhỏ hơn thì bắt buộc ghi chú) */
 const LEGAL_STATUS = {
-  ok: { text: 'Đủ pháp lý', cls: 'ok' },
-  warn: { text: 'Sắp hết hạn', cls: 'warn' },
-  bad: { text: 'Hết hạn', cls: 'bad' },
-  wait: { text: 'Chờ bổ sung', cls: 'warn' },
-  none: { text: 'Chưa kiểm', cls: 'none' },
+  none: { text: 'Chưa kiểm', cls: 'none', rank: 1 },
+  missing: { text: 'Thiếu giấy tờ', cls: 'warn', rank: 2 },
+  ok: { text: 'Đủ pháp lý', cls: 'ok', rank: 4 },
+  warn: { text: 'Sắp hết hạn', cls: 'warn', rank: 3 },
+  bad: { text: 'Hết hạn', cls: 'bad', rank: 0 },
 };
 const LABEL_STATUS = {
-  ok: { text: 'Nơi gia công đã duyệt', cls: 'ok' },
-  wait: { text: 'Chờ nơi gia công duyệt', cls: 'warn' },
-  fix: { text: 'Cần sửa nhãn', cls: 'bad' },
-  none: { text: 'Chưa có nhãn', cls: 'none' },
+  none: { text: 'Chưa có nhãn', cls: 'none', rank: 0 },
+  design: { text: 'Đang thiết kế', cls: 'info', rank: 2 },
+  wait: { text: 'Chờ nơi gia công duyệt', cls: 'warn', rank: 3 },
+  ok: { text: 'Nơi gia công đã duyệt', cls: 'ok', rank: 4 },
+  reprint: { text: 'Cần in lại', cls: 'bad', rank: 1 },
 };
 const REQUIRED_BOM = ['chai', 'nap', 'nhan', 'ndt', 'thung'];
 
@@ -496,9 +498,9 @@ function statusDialog(code, kind) {
       <div class="field"><label>Trạng thái hiện tại</label>${badge(map[cur], '')}</div>
       <div class="field"><label for="st-new">Trạng thái mới</label>
         <select class="select" id="st-new">${Object.entries(map).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v.text}</option>`).join('')}</select></div>
-      <div class="field"><label for="st-note">Ghi chú (bắt buộc)</label>
+      <div class="field"><label for="st-note">Ghi chú (bắt buộc khi chuyển sang trạng thái xấu hơn)</label>
         <textarea id="st-note" placeholder="${kind === 'legal' ? 'Ví dụ: đã nhận bản gia hạn giấy ủy quyền, số ..., hạn mới ...' : 'Ví dụ: nơi gia công đã gửi xác nhận duyệt nhãn qua email ngày ...'}"></textarea>
-        <div class="err" id="st-err">Cần ghi chú lý do đổi.</div></div>
+        <div class="err" id="st-err"></div></div>
       <div class="note">Chưa nạp được dữ liệu tra cứu nên người phụ trách tự chuyển. Khi nạp được dữ liệu, ô này tự cập nhật, màn không đổi. Mỗi lần đổi ghi một dòng ở tab Nhật ký.</div>
     </div>
     <footer><button class="btn" data-close>Hủy</button><button class="btn primary" id="st-save">Lưu</button></footer>`);
@@ -506,9 +508,11 @@ function statusDialog(code, kind) {
   $('#st-note').focus();
   $('#st-save').addEventListener('click', () => {
     const next = $('#st-new').value; const note = $('#st-note').value.trim();
-    if (!note) { $('#st-err').classList.add('show'); return; }
+    const err = $('#st-err');
+    if (next === cur) { err.textContent = 'Chọn trạng thái khác trạng thái hiện tại.'; err.classList.add('show'); return; }
+    if (map[next].rank < map[cur].rank && !note) { err.textContent = 'Chuyển sang trạng thái xấu hơn thì phải ghi chú lý do.'; err.classList.add('show'); return; }
     const label = kind === 'legal' ? 'Pháp lý' : 'Nhãn';
-    (LOGS[code] = LOGS[code] || []).unshift({ at: nowText(), who: 'Bạn (bản phác)', text: `Đổi trạng thái ${label}: ${map[cur].text} → ${map[next].text}. Ghi chú: ${note}` });
+    (LOGS[code] = LOGS[code] || []).unshift({ at: nowText(), who: 'Bạn (bản phác)', text: `Đổi trạng thái ${label}: ${map[cur].text} → ${map[next].text}.${note ? ` Ghi chú: ${note}` : ''}` });
     if (kind === 'legal') p.legalStatus = next; else p.labelStatus = next;
     closeDialog(); render(); toast(`Đã đổi trạng thái ${label} của ${code}; xem tab Nhật ký.`);
   });
