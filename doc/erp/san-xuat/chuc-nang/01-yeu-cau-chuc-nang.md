@@ -19,7 +19,8 @@ nghiên cứu đó nằm ở [`nghien-cuu/20`](../nghien-cuu/20-tong-quan-nghiep
 
 ## 1. Cách tổ chức
 
-DEGO không tự sản xuất: toàn bộ là **gia công tại nhà cung cấp gia công (NCC GC)**. Tài liệu chia theo **chức năng**, không
+Phần lớn là **gia công tại nhà cung cấp gia công (NCC GC)**; DEGO có thêm nhà máy riêng (Dego Cần Thơ, Dego Đồng Tháp)
+nhận đơn như một nơi gia công. Tài liệu chia theo **chức năng**, không
 theo tệp Excel:
 
 | Thứ tự làm | Phần | Tệp chi tiết | Mã tính năng | Trạng thái tài liệu |

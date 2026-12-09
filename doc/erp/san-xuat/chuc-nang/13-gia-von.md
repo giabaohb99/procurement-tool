@@ -26,7 +26,7 @@ XUẤT*, phần giá của quy trình điều phối thành phẩm và quy trìn
 trong các tệp phần lớn là **mẫu và ví dụ**; tài liệu chỉ rút cấu trúc, công thức và quy định. Phần công nợ, đối chiếu công nợ,
 thanh toán, dự chi nằm ở phần Công nợ (SX-CN, chưa viết); ở đây chỉ nêu chỗ giá nối sang.
 
-Bối cảnh: DEGO không tự sản xuất. Giá một thành phẩm ghép từ ruột (BTP), bao bì (VTBB), phí gia công của nơi gia công và chi
+Bối cảnh: phần lớn hàng gia công bên ngoài; nhà máy riêng của DEGO (Cần Thơ, Đồng Tháp) nhận đơn như một nơi gia công. Giá một thành phẩm ghép từ ruột (BTP), bao bì (VTBB), phí gia công của nơi gia công và chi
 phí khác; **phần nào nơi gia công tự lo thì đã nằm trong giá nơi gia công báo**, phần nào DEGO mang sang thì DEGO tự tính. Vì
 vậy giá vốn đi liền với định mức và cấu thành (xem [`11-san-pham.md`](11-san-pham.md) mục 3.5). Không có giá vốn chuẩn cố
 định cho mã hàng hóa: giá lên xuống liên tục nên được tính lại ở ba lúc (khảo sát, có đơn, hàng về).

@@ -114,6 +114,26 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## san-xuat-nha-may-rieng-cau-hoi-v3-0912 | Sản xuất gia công: ghi nhận nhà máy riêng của DEGO, thêm bảy câu vào câu hỏi vòng 3
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** tài liệu Sản xuất gia công ghi DEGO không tự sản xuất, nhưng tệp điều phối đang chạy có khoảng 930 đơn đặt
+nhà máy Dego Cần Thơ và Dego Đồng Tháp; đã xác nhận DEGO có nhà máy riêng. Đợt đối chiếu tệp thật cũng sinh thêm câu cần hỏi
+phòng Sản xuất.
+
+**Đã làm**
+- Sửa câu bối cảnh ở README phân hệ và tệp 01, 11, 12, 13: phần lớn hàng gia công tại nhà cung cấp, cộng nhà máy riêng của
+  DEGO nhận đơn như một nơi gia công.
+- Câu hỏi vòng 3 lên bản 1.1, 63 câu: thêm câu 3.12 đến 3.14 (dòng công thức gửi nơi gia công, đổi bên lo vật tư có ra định
+  mức mới không) và mục 7 *Đơn hàng gia công* gồm bốn câu (bốn cổng duyệt, lệnh sản xuất, số lệnh hay mã đơn, luồng đơn nhà
+  máy riêng); tệp 14 trỏ sang các câu này.
+
+**Chưa làm:** vòng 3 vẫn chờ chủ dự án gửi cấp trên duyệt rồi mới gửi các bộ phận.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/cau-hoi/05-cau-hoi-vong-3.md`, `doc/erp/san-xuat/chuc-nang/11-san-pham.md`.
+
 ## san-xuat-don-hang-doi-chieu-tep-that-0912 | Sản xuất gia công: đối chiếu phần Đơn hàng gia công với tệp điều phối đang chạy thật
 - status: xong
 - date: 2026-12-09

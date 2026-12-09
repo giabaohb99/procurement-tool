@@ -621,6 +621,9 @@ trỏ ở cuối mục. Nguồn của từng điểm ở mục 4 và phụ lục
 21. **Đơn đặt nhà máy DEGO** (Cần Thơ, Đồng Tháp; mục 12.7): có qua đủ bốn cổng và nhận tờ *Đơn đặt hàng sản xuất* như nơi gia
     công bên ngoài không.
 
+Câu 19 đến 21 đã đưa vào vòng 3 ([`cau-hoi/05`](cau-hoi/05-cau-hoi-vong-3.md) câu 7.1 đến 7.4), cùng ba câu về dòng công thức
+và bên cung ứng (câu 3.12 đến 3.14).
+
 Câu đã có ở vòng 2, vòng 3, không hỏi lại: cách chọn BĐM thành phẩm khi có nhiều bản (vòng 2 câu 4.3), xuất vật tư theo đơn và
 ba bộ trạng thái (vòng 2 câu 8.1 đến 8.5), chi phí đơn hủy giữa chừng (vòng 3 câu 1.11), giá vốn hàng xử lý lại (vòng 3 câu 1.12),
 ba ô ký phiếu duyệt giá và giá tạm so giá duyệt (vòng 3 câu 2.1, 2.2), ô *Hóa đơn lấy từ NCC* (vòng 3 câu 2.5), đơn vị trên nhãn
@@ -759,8 +762,8 @@ Mười cột cảnh báo trên ĐIỀU PHỐI, dùng làm danh sách cho SX-DH-
   lại nằm cùng bảng với mã `IYC`, `AYC`, `XYC`, `DYC`. Tiêu đề cột ở tệp KD ghi mmddyy nhưng dữ liệu là ddmmyy. ERP tự cấp mã
   không dấu chấm và đọc được mã cũ khi nạp.
 - Nơi gia công gồm cả **nhà máy của DEGO**: trong số đơn đã đóng, Dego Cần Thơ khoảng 760 đơn, Dego Đồng Tháp khoảng 170; tệp
-  KD có sheet riêng *ĐẶT HÀNG_NM DEGO*. Câu *DEGO không tự sản xuất* ở tệp 11 cần sửa. Luồng của đơn đặt nhà máy DEGO: câu hỏi
-  21.
+  KD có sheet riêng *ĐẶT HÀNG_NM DEGO*. Câu cũ *DEGO không tự sản xuất* ở README phân hệ và tệp 01, 11, 12, 13 đã sửa ngày
+  09/12. Luồng của đơn đặt nhà máy DEGO: câu hỏi 21.
 - Cột *NCC đề xuất* và *NCC sản xuất thực tế* lệch ở vài chục đơn (có dòng ghi hai nơi một ô); đúng cảnh báo *SAI NCC* ở
   mục 4.4.
 

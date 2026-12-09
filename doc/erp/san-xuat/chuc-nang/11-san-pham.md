@@ -18,7 +18,7 @@ Bản 0.5 (07/12/2026) sửa theo đợt rà soát lại giá, sản phẩm, kho
 tố mã còn thiếu, khóa phiên bản BĐM TP, quy tắc số lượng gửi nơi gia công (mục 4.9), trạng thái kinh doanh (mục 4.10), sửa diễn
 giải CPNK. Bảng điểm rà soát ở [`nghien-cuu/26`](../nghien-cuu/26-ra-soat-lai-gia-san-pham-kho-0712.md).
 
-Bối cảnh cần nhớ khi đọc: DEGO **không tự sản xuất**. DEGO mua nguyên liệu (NL), bán thành phẩm (BTP), vật tư bao bì (VTBB) rồi gửi sang nhà cung cấp gia công (NCC GC); NCC GC phối BTP, sang chai, đóng gói ra thành phẩm (TP, trên sổ gọi là hàng hóa HH). Có đơn NCC lo gần hết (DEGO chỉ mang nhãn), có đơn DEGO mang gần hết (NCC chỉ thu phí đóng gói). Vì vậy định mức ở đây không chỉ là *cần bao nhiêu vật tư* mà còn là *bên nào chuẩn bị vật tư đó* và *hóa đơn đi đường nào*.
+Bối cảnh cần nhớ khi đọc: phần lớn thành phẩm của DEGO **gia công tại nhà cung cấp gia công (NCC GC)**; DEGO còn có **nhà máy riêng** (Dego Cần Thơ, Dego Đồng Tháp, chủ yếu phân bón) nhận đơn như một nơi gia công (sửa 09/12/2026 theo tệp điều phối đang chạy, xem tệp 14 mục 12.7). DEGO mua nguyên liệu (NL), bán thành phẩm (BTP), vật tư bao bì (VTBB) rồi gửi sang nhà cung cấp gia công (NCC GC); NCC GC phối BTP, sang chai, đóng gói ra thành phẩm (TP, trên sổ gọi là hàng hóa HH). Có đơn NCC lo gần hết (DEGO chỉ mang nhãn), có đơn DEGO mang gần hết (NCC chỉ thu phí đóng gói). Vì vậy định mức ở đây không chỉ là *cần bao nhiêu vật tư* mà còn là *bên nào chuẩn bị vật tư đó* và *hóa đơn đi đường nào*.
 
 ---
 

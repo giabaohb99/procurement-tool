@@ -12,7 +12,8 @@
 
 Phân hệ **Quản lý sản xuất** của ERP DEGO: lập kế hoạch, điều phối, theo dõi và kiểm soát việc biến nguyên vật liệu thành
 thành phẩm, dùng chung dữ liệu với Mua hàng, Tồn kho, Bán hàng và Kế toán. Theo khảo sát Phòng Sản xuất (19/10–26/10/2026),
-DEGO **không tự sản xuất**: toàn bộ là **gia công tại nhà cung cấp (NCC GC)** — DEGO giao nguyên liệu, bán thành phẩm, bao
+Phần lớn là **gia công tại nhà cung cấp (NCC GC)**, cộng **nhà máy riêng** của DEGO (Cần Thơ, Đồng Tháp) nhận đơn như một
+nơi gia công — DEGO giao nguyên liệu, bán thành phẩm, bao
 bì; NCC đóng gói; DEGO nhận thành phẩm về kho. Hiện mới ở **giai đoạn nghiên cứu nghiệp vụ**: chưa có tài liệu yêu cầu
 đã chốt, chưa có bảng, chưa có entity quyền. Trên giao diện v2, menu **Sản xuất** hiện chỉ chứa danh mục dùng chung (Nhà
 cung cấp, Sản phẩm và Vật tư, Đơn vị tính, Phân loại, Hợp đồng — `frontend-v2/src/modules/production/routes.tsx`); các
