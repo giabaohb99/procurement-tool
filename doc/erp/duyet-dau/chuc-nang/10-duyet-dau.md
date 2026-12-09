@@ -19,7 +19,7 @@ ngoài thực tế** rồi bấm **Hoàn thành**. **Giám đốc** công ty c�
 ## Vai trò tham gia
 
 - **Người tạo / Nhân sự** (`seal_request:create`, `:read`): tạo & gửi duyệt yêu cầu của mình; sửa khi
-  phiếu còn *Nháp* hoặc bị *Yêu cầu chỉnh sửa*; **upload ảnh/PDF chứng từ có chữ ký sống**.
+  phiếu còn *Nháp* hoặc bị *Yêu cầu chỉnh sửa*, hoặc *Chờ duyệt* mà chưa ai duyệt (duoc-CR-806); **upload ảnh/PDF chứng từ có chữ ký sống**.
 - **Người duyệt — Trưởng bộ phận** (`seal_request:approve`): Duyệt · Yêu cầu chỉnh sửa · Từ chối phiếu
   *Chờ duyệt*.
 - **Văn thư** (`seal_clerk`, `seal_request:write` phạm vi `company`): trên phiếu *Đã duyệt* — **Hoàn
@@ -40,7 +40,7 @@ ngoài thực tế** rồi bấm **Hoàn thành**. **Giám đốc** công ty c�
 | Mã (SMALLINT) | Tên hiển thị | Ý nghĩa | Nút thao tác hiển thị |
 |---|---|---|---|
 | `1` | Nháp | Đang soạn, chưa gửi duyệt | Lưu nháp · Gửi duyệt · Sửa · Xóa |
-| `2` | Chờ duyệt | Đã gửi, đợi Trưởng bộ phận | **Duyệt · Yêu cầu chỉnh sửa · Từ chối** (nếu có `approve`) |
+| `2` | Chờ duyệt | Đã gửi, đợi Trưởng bộ phận | **Duyệt · Yêu cầu chỉnh sửa · Từ chối** (nếu có `approve`) · người yêu cầu: **Lưu và gửi duyệt lại** khi chưa ai duyệt |
 | `3` | Đã duyệt | Đã duyệt, chờ Văn thư đóng dấu | **Hoàn thành · Yêu cầu chỉnh sửa · Từ chối** (nếu có `write`) |
 | `4` | Hoàn thành | Văn thư đã đóng dấu | (chỉ xem) |
 | `5` | Từ chối | Người duyệt / Văn thư từ chối — khóa | (chỉ xem) |
@@ -62,8 +62,42 @@ ngoài thực tế** rồi bấm **Hoàn thành**. **Giám đốc** công ty c�
   lại chữ ký rõ hơn. Gửi lại → quay về `Chờ duyệt` *(mặc định — xem quyết định còn mở B)*.
 - `Đã duyệt` → `Từ chối`: Văn thư **Từ chối** + lý do (`/{id}/reject`).
 
-Chỉ trạng thái **Nháp** và **Yêu cầu chỉnh sửa** cho sửa nội dung phiếu (`EDITABLE_STATUSES`); sau khi
-vào luồng thì khóa.
+Trạng thái **Nháp** và **Yêu cầu chỉnh sửa** cho sửa nội dung phiếu (`EDITABLE_STATUSES`).
+
+**Sửa phiếu Chờ duyệt (duoc-CR-806, 09/12/2026).** Người yêu cầu sửa được phiếu *Chờ duyệt* của chính mình
+khi **chưa ai bấm Duyệt** (cùng luật Rút phiếu của bộ máy duyệt); đã có người ký một chặng thì phải xin trả
+về. Màn chi tiết thay hai nút Lưu nháp / Gửi duyệt bằng một nút **Lưu và gửi duyệt lại**. Lưu xong backend
+rút phiên duyệt đang chạy (ghi lý do vào dấu vết) rồi trình lại từ chặng 1, người duyệt nhận thông báo
+mới; đường duyệt một bước cũ thì báo lại Trưởng bộ phận. Dữ liệu gửi duyệt được kiểm TRƯỚC khi rút phiên,
+nên sửa hỏng (bỏ hết công ty, thiếu người duyệt) thì phiên cũ giữ nguyên. Người khác, kể cả người duyệt
+và admin, không sửa được phiếu Chờ duyệt (403). Chi tiết trả cờ `can_edit_pending` cho giao diện; luật ở
+`backend/app/modules/seal_request/pending_edit.py`. Từ *Đã duyệt* trở đi vẫn khóa.
+
+**Dải nút theo vai trò + Hủy yêu cầu (duoc-CR-806 lượt 2, 09/12/2026).**
+- Phiếu Chờ duyệt mở ở chế độ xem; người yêu cầu thấy **Chỉnh sửa** (bấm mới ra biểu mẫu, kèm **Bỏ sửa** ·
+  **Lưu và gửi duyệt lại**) và **Hủy yêu cầu**.
+- **Hủy yêu cầu** (`POST /{id}/cancel`, lý do bắt buộc): chỉ người yêu cầu; được khi *Nháp*, *Yêu cầu chỉnh
+  sửa*, hoặc *Chờ duyệt* chưa ai duyệt; đang chạy luồng nhiều bước thì rút phiên trước rồi đặt *Đã hủy*.
+  Luật ở `seal_request/requester_cancel.py`, cờ `can_cancel` ở chi tiết.
+- **Duyệt · Yêu cầu chỉnh sửa · Từ chối** chỉ hiện cho **người được giao duyệt phiếu đó**: luồng nhiều bước →
+  người đang giữ việc treo của bộ máy (kể cả ủy quyền), bấm là gọi bộ máy duyệt; đường một bước → TBP được chọn
+  trên phiếu có quyền `approve` (cờ `is_designated_approver`). Trước đây ai có `approve` cũng thấy nút.
+- Bỏ khối **Luồng duyệt nhiều bước** ở cột phải (tên luồng, bước hiện tại, câu chờ người duyệt, nút Xử lý
+  duyệt); giữ thẻ **Lịch sử phê duyệt**.
+- **Lý do Từ chối / Yêu cầu chỉnh sửa tối thiểu 10 ký tự** (lượt 3, phản hồi tài khoản DEMOTP): áp cho TBP và
+  Văn thư, đếm sau khi bỏ khoảng trắng hai đầu. Hộp lý do có hai nút **Quay lại** · **Xác nhận**, Xác nhận mờ
+  tới khi đủ ký tự. Backend chặn ở `return_seal` / `reject_seal` (400) cho đường một bước; luồng nhiều bước đi
+  qua bộ máy duyệt chung nên ngưỡng 10 ký tự chỉ chặn ở giao diện. Hộp **Duyệt** giữ ô tick bắt buộc
+  "Tôi xác nhận đã xem và hiểu nội dung của yêu cầu này, đồng ý thực hiện phê duyệt theo thẩm quyền của mình".
+- **Ghi chú người gửi** dời từ cuối cột phải sang cột trái, ngay dưới **Chứng từ & Tài liệu đính kèm** (chỉ ở chế
+  độ xem; lúc sửa ghi chú là ô nhập cuối biểu mẫu).
+- **Thẻ Tiến trình duyệt & Đóng dấu đi đủ chặng của luồng** (phản hồi phiếu DD869 trên deverp): phiếu đi luồng nhiều
+  bước thì mỗi chặng một dòng (*Trưởng bộ phận … — đã duyệt*, *Pháp lý kiểm tra — đang chờ*…) kèm người ký / người đang
+  chờ và mốc giờ, đọc từ `approval/steps_service.steps_of_entities`; chặng không chạy (nhánh không đi vào) không hiện;
+  bị từ chối / trả về thì dừng đúng chặng đó. Dòng cuối **Chờ Văn thư đóng dấu** ghi **Sẽ đóng dấu: <tên văn thư>**
+  theo bảng Phân công văn thư (cùng luật chọn với thông báo: một công ty → văn thư công ty đó, nhiều công ty → văn thư
+  tổng); công ty chưa có văn thư thì ghi *Chưa phân công văn thư cho công ty này*. Chi tiết trả thêm `approval_steps`,
+  `stamp_clerk_names`. Luồng duyệt chỉ là cổng duyệt — đóng dấu (Hoàn thành) luôn do văn thư bấm.
 
 > **Lưu ý — luồng duyệt.** Ban đầu các bước Duyệt/Trả/Từ chối là **chuyển trạng thái trực tiếp theo
 > quyền `approve`** (như Đặt xe PHA 3); bản **nối runtime engine đa-bước** (`approval_flow` +

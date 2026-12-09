@@ -262,6 +262,9 @@ const HO_QUERY_CUA_CHUNG_TU: Record<string, readonly string[]> = {
   //  Thiếu tới 23/09/2026: ký xong phiếu đặt xe, trang chi tiết vẫn "Chờ duyệt"
   //  và nút Duyệt vẫn còn đó cho tới lần F5 — bấm lần nữa là nhận lỗi.
   vehicle_booking: queryKeys.vehicleBooking.all,
+  //  duoc-CR-806: TBP duyệt phiếu đóng dấu ngay trên dải nút của trang chi tiết — thiếu
+  //  dòng này thì ký xong trang vẫn "Chờ duyệt" và nút Duyệt còn đó tới lần F5.
+  seal_request: queryKeys.sealRequest.all,
 }
 
 /**

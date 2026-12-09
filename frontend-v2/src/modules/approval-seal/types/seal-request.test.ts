@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { SEAL_STATUS, SEAL_STATUS_BADGE, SEAL_STATUS_CHART_COLOR, SEAL_STATUS_LABELS } from './seal-request'
+import {
+  isEditingPendingSealRequest,
+  isSealRequestEditable,
+  SEAL_STATUS,
+  SEAL_STATUS_BADGE,
+  SEAL_STATUS_CHART_COLOR,
+  SEAL_STATUS_LABELS,
+} from './seal-request'
 
 const ALL_STATUSES = Object.values(SEAL_STATUS)
 
@@ -33,5 +40,35 @@ describe('bộ mã trạng thái phiếu đóng dấu', () => {
     for (const status of ALL_STATUSES) {
       expect(SEAL_STATUS_CHART_COLOR[status]).toMatch(/^var\(--[a-z0-9-]+\)$/)
     }
+  })
+})
+
+//  duoc-CR-806: phiếu DD872 — người yêu cầu gửi duyệt xong không sửa được nữa.
+describe('mở biểu mẫu sửa phiếu đóng dấu', () => {
+  it('draft and returned are always editable, regardless of the pending flag', () => {
+    expect(isSealRequestEditable({ status: SEAL_STATUS.draft })).toBe(true)
+    expect(isSealRequestEditable({ status: SEAL_STATUS.returned, can_edit_pending: false })).toBe(true)
+    expect(isEditingPendingSealRequest({ status: SEAL_STATUS.draft, can_edit_pending: true })).toBe(false)
+  })
+
+  it('pending is editable only when the backend grants can_edit_pending', () => {
+    expect(isSealRequestEditable({ status: SEAL_STATUS.pending, can_edit_pending: true })).toBe(true)
+    expect(isEditingPendingSealRequest({ status: SEAL_STATUS.pending, can_edit_pending: true })).toBe(true)
+    //  Danh sách không kèm cờ → undefined phải đọc ra KHÔNG được sửa.
+    expect(isSealRequestEditable({ status: SEAL_STATUS.pending })).toBe(false)
+    expect(isSealRequestEditable({ status: SEAL_STATUS.pending, can_edit_pending: false })).toBe(false)
+  })
+
+  it('a stray flag never unlocks closed statuses', () => {
+    for (const status of [SEAL_STATUS.approved, SEAL_STATUS.completed, SEAL_STATUS.rejected, SEAL_STATUS.cancelled]) {
+      expect(isSealRequestEditable({ status, can_edit_pending: true }), `mã ${status}`).toBe(false)
+      expect(isEditingPendingSealRequest({ status, can_edit_pending: true }), `mã ${status}`).toBe(false)
+    }
+  })
+
+  it('missing request is not editable', () => {
+    expect(isSealRequestEditable(null)).toBe(false)
+    expect(isSealRequestEditable(undefined)).toBe(false)
+    expect(isEditingPendingSealRequest(undefined)).toBe(false)
   })
 })

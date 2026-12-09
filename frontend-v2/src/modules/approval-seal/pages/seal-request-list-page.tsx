@@ -104,6 +104,16 @@ function SealRequestListContent() {
     sortDir,
   ])
 
+  //  Có bộ lọc / ô tìm nào đang bật không — để câu bảng rỗng nói đúng lý do (duoc-CR-806:
+  //  gõ mã DD869 không có trên máy mà bảng báo "Chưa có yêu cầu đóng dấu nào").
+  const filtering =
+    Boolean(debouncedValue) ||
+    companyId !== ALL ||
+    departmentId !== ALL ||
+    status !== ALL ||
+    Boolean(createdFrom || createdTo) ||
+    Object.keys(queryParams).length > 0
+
   const params: ListParams = { page, page_size: pageSize, ...queryParams }
   if (debouncedValue) params.search = debouncedValue
   if (companyId !== ALL) params.company_id = Number(companyId)
@@ -356,7 +366,7 @@ function SealRequestListContent() {
           onRowClick={(r) => navigate(appRoutes.approvalSeal.detail(r.id))}
           isLoading={isLoading}
           isError={isError}
-          emptyMessage="Chưa có yêu cầu đóng dấu nào."
+          emptyMessage={filtering ? 'Không có yêu cầu đóng dấu nào khớp bộ lọc.' : 'Chưa có yêu cầu đóng dấu nào.'}
           storageKey="approval-seal.list"
           sortBy={sortBy}
           sortDir={sortDir}

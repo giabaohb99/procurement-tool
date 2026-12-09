@@ -1,4 +1,4 @@
-import { Loader2, Send } from 'lucide-react'
+import { Loader2, Pencil, Send } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
@@ -20,7 +20,7 @@ import { SealRequesterCard } from '../components/seal-requester-card'
 import { SealWorkflowActions } from '../components/seal-workflow-actions'
 import { useSealRequest } from '../hooks/use-seal-requests'
 import { SEAL_OUTLINE_BTN } from '../utils/action-button-class'
-import { EDITABLE_SEAL_STATUSES } from '../types/seal-request'
+import { isEditingPendingSealRequest, isSealRequestEditable } from '../types/seal-request'
 
 /**
  * Trang CHI TIẾT phiếu đóng dấu (`/approval-seal/:id`) — xem + thao tác theo vai trò.
@@ -29,12 +29,12 @@ import { EDITABLE_SEAL_STATUSES } from '../types/seal-request'
  * - Header dính đỉnh màn hình (`sticky top-0`) hiển thị mã phiếu, tiêu đề, trạng thái
  *   và cụm nút thao tác nghiệp vụ.
  * - Thân trang chia 2 cột:
- *   + Cột trái: Thông tin văn bản, pháp nhân đóng dấu, chứng từ đính kèm, rồi Trao đổi
- *     bình luận (`DocumentComments`) và Lịch sử thao tác (`AuditTimeline`).
- *   + Cột phải (cuộn theo trang, KHÔNG ghim): Luồng duyệt nhiều bước, Người yêu cầu
- *     & Đơn vị (`SealRequesterCard`), Tiến trình duyệt & Đóng dấu
- *     (`SealProgressCard`) và Ghi chú người gửi (`SealNoteCard`).
- * - Đang sửa (nháp / trả về chỉnh sửa): cột trái thành biểu mẫu, cột phải rút còn
+ *   + Cột trái: Thông tin văn bản, pháp nhân đóng dấu, chứng từ đính kèm, Ghi chú người
+ *     gửi (`SealNoteCard`), rồi Trao đổi bình luận (`DocumentComments`) và Lịch sử thao
+ *     tác (`AuditTimeline`).
+ *   + Cột phải (cuộn theo trang, KHÔNG ghim): Lịch sử phê duyệt, Người yêu cầu & Đơn vị
+ *     (`SealRequesterCard`), Tiến trình duyệt & Đóng dấu (`SealProgressCard`).
+ * - Đang sửa (nháp / trả về chỉnh sửa / chờ duyệt mà người yêu cầu được sửa): cột trái thành biểu mẫu, cột phải rút còn
  *   Luồng duyệt (nếu có) + Người yêu cầu & Đơn vị — hai thẻ kia trùng ô nhập nên ẩn.
  */
 export function SealRequestDetailPage() {
@@ -44,8 +44,15 @@ export function SealRequestDetailPage() {
   const requestId = Number(id)
   const { data, isLoading, isError } = useSealRequest(Number.isFinite(requestId) ? requestId : null)
 
-  const editable = Boolean(data) && EDITABLE_SEAL_STATUSES.has(data!.status)
-  const canEdit = editable && can('seal_request', 'write')
+  //  duoc-CR-806: phiếu Chờ duyệt mở ở chế độ XEM; người yêu cầu bấm "Chỉnh sửa" mới
+  //  ra biểu mẫu. Nháp / Yêu cầu chỉnh sửa vẫn mở thẳng biểu mẫu như cũ. Lưu phiếu
+  //  Chờ duyệt không có Lưu nháp — backend lưu xong là rút phiên cũ và trình lại từ
+  //  đầu, nên chỉ một nút nói đúng việc đó.
+  const canWrite = can('seal_request', 'write')
+  const pendingEditable = canWrite && isEditingPendingSealRequest(data)
+  const [editingPendingId, setEditingPendingId] = useState<number | null>(null)
+  const editingPending = pendingEditable && editingPendingId === data?.id
+  const canEdit = canWrite && isSealRequestEditable(data) && (!pendingEditable || editingPending)
   const canDelete = Boolean(data) && can('seal_request', 'delete')
   const canCreate = can('seal_request', 'create')
 
@@ -62,8 +69,29 @@ export function SealRequestDetailPage() {
   //  còn một nửa.
   const headerActions = data ? (
     <>
-      <SealWorkflowActions request={data} />
-      {canEdit && (
+      {pendingEditable && !editingPending && (
+        <Button variant="outline" className={SEAL_OUTLINE_BTN} onClick={() => setEditingPendingId(data.id)}>
+          <Pencil className="size-4" />
+          Chỉnh sửa
+        </Button>
+      )}
+      {editingPending && (
+        <>
+          <Button
+            variant="outline"
+            className={SEAL_OUTLINE_BTN}
+            onClick={() => setEditingPendingId(null)}
+            disabled={saving}
+          >
+            Bỏ sửa
+          </Button>
+          <Button onClick={() => formRef.current?.save(true)} disabled={saving}>
+            {saving ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+            Lưu và gửi duyệt lại
+          </Button>
+        </>
+      )}
+      {canEdit && !editingPending && (
         <>
           <Button
             variant="outline"
@@ -79,6 +107,9 @@ export function SealRequestDetailPage() {
           </Button>
         </>
       )}
+      {/*  Duyệt / Yêu cầu chỉnh sửa / Từ chối (người được giao duyệt), Hủy yêu cầu
+          (người yêu cầu — đứng SAU nút Chỉnh sửa), cụm Văn thư. */}
+      <SealWorkflowActions request={data} />
 
       {/*  ⚠️ ĐỪNG chèn vạch ngăn dọc vào giữa dải nút này (đã thử rồi bỏ,
           22/09/2026). Vạch `w-px` + `mx-0.5` nằm trong hàng `gap-2` làm khoảng
@@ -133,7 +164,7 @@ export function SealRequestDetailPage() {
                 embedded
                 hideActions
                 onPendingChange={onPendingChange}
-                onSaved={() => {}}
+                onSaved={() => setEditingPendingId(null)}
                 onCancel={() => navigate(appRoutes.approvalSeal.requests)}
               />
             ) : (
@@ -146,14 +177,20 @@ export function SealRequestDetailPage() {
                   maxSizeMb={50}
                   defaultDocType="signed_doc"
                 />
+                {/*  duoc-CR-806: Ghi chú người gửi đứng NGAY DƯỚI chứng từ (dời từ cuối cột
+                     phải) — người duyệt đọc xong chứng từ là đọc luôn lời dặn kèm, không phải
+                     cuộn sang góc dưới cột phải mới thấy. Chỉ ở chế độ xem: lúc sửa, ghi chú
+                     là ô nhập cuối biểu mẫu. */}
+                <SealNoteCard request={data} />
               </>
             )}
             <DocumentComments entity="seal_request" entityId={data.id} />
             <AuditTimeline entity="seal_request" entityId={data.id} showMessage dense />
           </div>
 
-          {/*  Cột phải — mạch *phiếu đang ở đâu, ai dặn gì*: luồng duyệt → người
-               yêu cầu → dấu vết duyệt/đóng dấu → ghi chú người gửi.
+          {/*  Cột phải — mạch *phiếu đang ở đâu*: lịch sử phê duyệt → người yêu cầu →
+               dấu vết duyệt/đóng dấu. (Ghi chú người gửi đã dời sang cột trái, dưới
+               chứng từ — duoc-CR-806.)
 
                ⚠️ **KHÔNG có vùng cuộn riêng** (đại ca chốt 22/09/2026, cùng luật
                đã áp cho phiếu đặt xe ở CR-439): không `sticky`, không `max-h`,
@@ -178,10 +215,6 @@ export function SealRequestDetailPage() {
                  đang sửa nó tự bỏ TÊN người sẽ duyệt (giá trị đó là ô chọn bên trái),
                  xem chú thích trong `utils/build-seal-stages.ts`. */}
             <SealProgressCard request={data} editing={canEdit} />
-            {/*  Ghi chú thì KHÔNG: nó là đúng cái ô nhập ở cuối biểu mẫu bên trái, dựng
-                 thêm bản chỉ-đọc ở đây là hai bản của cùng một chuỗi, lệch nhau ngay
-                 khi người ta gõ. */}
-            {!canEdit && <SealNoteCard request={data} />}
           </div>
         </div>
       )}

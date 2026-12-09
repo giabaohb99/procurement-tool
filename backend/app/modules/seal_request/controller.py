@@ -19,8 +19,8 @@ from app.core.database import get_db
 from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped
 
-from . import approval_bridge, service
-from .model import SealRequest
+from . import approval_bridge, pending_edit, requester_cancel, service
+from .model import SEAL_PENDING, SealRequest
 from .schema import (
     CompleteSealIn,
     ReasonIn,
@@ -67,6 +67,22 @@ def _require_seal_clerk(db: Session, user, obj: SealRequest) -> None:
     if not _can_stamp(db, user, obj):
         raise HTTPException(
             403, "Chỉ Văn thư được phân công công ty của phiếu mới đóng dấu / trả / từ chối phiếu này.")
+
+
+def _is_designated_approver(db: Session, user, obj: SealRequest) -> bool:
+    """Đường duyệt MỘT BƯỚC cũ: người này là TBP được chọn trên phiếu và có quyền duyệt.
+
+    Chỉ để giao diện bày ba nút Duyệt / Yêu cầu chỉnh sửa / Từ chối cho đúng người
+    (duoc-CR-806). Phiếu chạy luồng nhiều bước thì giao diện đọc việc treo của bộ máy,
+    cờ này luôn tắt. Backend vẫn chốt bằng `require("seal_request", "approve")`.
+    """
+    if obj.status != SEAL_PENDING or not obj.first_approver_id:
+        return False
+    if obj.first_approver_id != getattr(user, "id", 0):
+        return False
+    if approval_bridge.running_instance(db, obj.id) is not None:
+        return False
+    return user_has_permission(db, user, "seal_request", "approve")
 
 
 def _seal_snapshot(db: Session, obj: SealRequest) -> tuple:
@@ -140,6 +156,10 @@ def get_seal_request(rid: int, db: Session = Depends(get_db),
     data = service.serialize_seal_request(db, obj)
     #  Cờ để giao diện ẩn cụm nút CỔNG-2 với người không phải Văn thư (backend vẫn chốt).
     data["can_stamp"] = _can_stamp(db, user, obj)
+    #  duoc-CR-806: người yêu cầu sửa được phiếu Chờ duyệt khi chưa ai duyệt, và tự hủy.
+    data["can_edit_pending"] = pending_edit.can_edit_pending(db, obj, user)
+    data["can_cancel"] = requester_cancel.can_cancel(db, obj, user)
+    data["is_designated_approver"] = _is_designated_approver(db, user, obj)
     return success(data)
 
 
@@ -167,10 +187,21 @@ def update_seal_request(
     db: Session = Depends(get_db),
     user=Depends(require("seal_request", "write")),
 ):
+    """Sửa yêu cầu đóng dấu (Nháp, Yêu cầu chỉnh sửa, hoặc Chờ duyệt khi chưa ai duyệt).
+
+    Quyền `seal_request.write` trong phạm vi dữ liệu. Phiếu Chờ duyệt: chỉ người yêu cầu
+    (403), chưa ai bấm duyệt (400); lưu xong rút phiên đang chạy và trình duyệt lại từ
+    đầu, bỏ qua `submit`. Phiếu đã duyệt / hoàn thành / từ chối / hủy: 400.
+    """
     obj = _scoped_or_404(db, rid, user, "write")
     before = _seal_snapshot(db, obj)
+    was_pending = obj.status == SEAL_PENDING
     obj = service.update_seal_request(db, obj, data, user, submit, background_tasks)
-    if submit:
+    if was_pending:
+        #  duoc-CR-806: sửa phiếu Chờ duyệt luôn kéo theo trình duyệt lại từ đầu.
+        audit_record(db, user.id, "seal_request", obj.id, "update",
+                     f"Sửa yêu cầu đóng dấu {obj.code} khi đang chờ duyệt — gửi duyệt lại từ đầu")
+    elif submit:
         #  Gửi duyệt: nhãn "Gửi duyệt", nội dung chỉ còn mã phiếu (không lặp "Cập nhật").
         audit_record(db, user.id, "seal_request", obj.id, "submit",
                      f"Yêu cầu đóng dấu {obj.code}")
@@ -178,7 +209,9 @@ def update_seal_request(
         #  KHÔNG đổi gì thì KHÔNG ghi lịch sử — bỏ dòng "Cập nhật" vô nghĩa.
         audit_record(db, user.id, "seal_request", obj.id, "update",
                      f"Cập nhật yêu cầu đóng dấu {obj.code}")
-    return success(service.serialize_seal_request(db, obj), "Đã cập nhật")
+    out = service.serialize_seal_request(db, obj)
+    out["can_edit_pending"] = pending_edit.can_edit_pending(db, obj, user)
+    return success(out, "Đã lưu và gửi duyệt lại" if was_pending else "Đã cập nhật")
 
 
 @router.post("/{rid}/submit")
@@ -191,6 +224,23 @@ def submit_seal_request(rid: int, background_tasks: BackgroundTasks,
     audit_record(db, user.id, "seal_request", obj.id, "submit",
                  f"Yêu cầu đóng dấu {obj.code}")
     return success(service.serialize_seal_request(db, obj), "Đã gửi duyệt")
+
+
+@router.post("/{rid}/cancel")
+def cancel_seal_request(rid: int, data: ReasonIn, db: Session = Depends(get_db),
+                        user=Depends(require("seal_request", "write"))):
+    """Người yêu cầu tự hủy phiếu (duoc-CR-806).
+
+    Quyền `seal_request.write` trong phạm vi dữ liệu; chỉ người yêu cầu (403). Hủy được
+    khi Nháp, Yêu cầu chỉnh sửa, hoặc Chờ duyệt mà chưa ai duyệt (400 nếu đã có người
+    ký hoặc phiếu đã duyệt / kết thúc). Lý do bắt buộc. Đang chạy luồng nhiều bước thì
+    rút phiên trước rồi mới hủy.
+    """
+    obj = _scoped_or_404(db, rid, user, "write")
+    obj = requester_cancel.cancel_by_requester(db, obj, user, data.reason)
+    audit_record(db, user.id, "seal_request", obj.id, "cancel",
+                 _with_reason(f"Hủy yêu cầu đóng dấu {obj.code}", data.reason))
+    return success(service.serialize_seal_request(db, obj), "Đã hủy yêu cầu đóng dấu")
 
 
 # --- Cổng 1: Trưởng bộ phận (approve) --------------------------------------
@@ -276,7 +326,17 @@ def reject_seal_clerk(rid: int, data: ReasonIn, background_tasks: BackgroundTask
 @router.delete("/{rid}")
 def delete_seal_request(rid: int, db: Session = Depends(get_db),
                         user=Depends(require("seal_request", "delete"))):
+    """Xóa mềm yêu cầu đóng dấu, dọn luôn phiên duyệt của nó.
+
+    Quyền `seal_request.delete` trong phạm vi dữ liệu. duoc-CR-806: trước đây xóa phiếu
+    đang chạy luồng nhiều bước thì việc duyệt vẫn treo trong "Việc của tôi" của người
+    duyệt, trỏ vào một phiếu không còn mở được. Cùng khuôn văn bản (`delete_by_entity`
+    gọi TRƯỚC, chung một giao dịch).
+    """
+    from app.modules.approval import instance_service
+
     obj = _scoped_or_404(db, rid, user, "delete")
+    instance_service.delete_by_entity(db, approval_bridge.ENTITY, obj.id)
     obj.is_deleted = True
     obj.updated_by = user.id
     db.commit()
