@@ -37,7 +37,7 @@ nối bảy bảng chứng từ, không đổi, không tái dùng.
 | Thiết kế, bảng dữ liệu, bẫy | [tai-lieu-ky-thuat/mo-hinh-du-lieu-san-pham.md](tai-lieu-ky-thuat/mo-hinh-du-lieu-san-pham.md) (bắt buộc đọc trước khi sửa bảng sản phẩm), [tai-lieu-ky-thuat/01-thuoc-tinh-theo-phan-loai.md](tai-lieu-ky-thuat/01-thuoc-tinh-theo-phan-loai.md) |
 | So sánh, khảo sát, câu hỏi chờ chốt | [nghien-cuu/00-nghien-cuu-mat-hang-erpnext.md](nghien-cuu/00-nghien-cuu-mat-hang-erpnext.md) mục 4, 7 |
 | [nghien-cuu/01-thuc-te-nganh-ma-vtbb-thanh-pham-bien-the.md](nghien-cuu/01-thuc-te-nganh-ma-vtbb-thanh-pham-bien-the.md) | Thực tế ngành: mã VTBB, mã thành phẩm, GTIN, khi nào có biến thể | Nháp |
-| Kế hoạch đang làm / đã xong | [plans/261207-dot-1-nen-san-pham/plan.md](plans/261207-dot-1-nen-san-pham/plan.md) (đợt 1 nền sản phẩm, chờ duyệt); kế hoạch chung ở [doc/plans/12 Mức độ module kho, mặt hàng](../../plans/12-muc-do-module-kho-mat-hang-va-ke-hoach.md) |
+| Kế hoạch đang làm / đã xong | [plans/261207-dot-1-nen-san-pham/plan.md](plans/261207-dot-1-nen-san-pham/plan.md) (đợt 1 nền sản phẩm, chờ duyệt); [plans/261209-san-pham-cho-san-xuat/plan.md](plans/261209-san-pham-cho-san-xuat/plan.md) (phần Sản phẩm cho Sản xuất gia công: loại mã, hồ sơ thành phẩm, định mức bao bì mở rộng, tên pháp lý, thẻ sản phẩm; kèm dữ liệu mẫu [du-lieu/mau-san-pham-san-xuat.json](du-lieu/mau-san-pham-san-xuat.json); chờ duyệt); kế hoạch chung ở [doc/plans/12 Mức độ module kho, mặt hàng](../../plans/12-muc-do-module-kho-mat-hang-va-ke-hoach.md) |
 | Kịch bản kiểm thử tay | Chưa có |
 | Hướng dẫn người dùng | Chưa có bài HDSD riêng |
 
