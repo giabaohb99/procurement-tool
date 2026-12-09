@@ -114,6 +114,30 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## san-xuat-don-hang-doi-chieu-tep-that-0912 | Sản xuất gia công: đối chiếu phần Đơn hàng gia công với tệp điều phối đang chạy thật
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** tài liệu phần Đơn hàng gia công (tệp 14) viết từ bộ tệp mô phỏng và quy trình số 4. Ngày 08/12 có bản chép
+ba tệp Google Sheets đang dùng thật (Điều phối thành phẩm, Yêu cầu đặt hàng thành phẩm của các thương hiệu, Quản lý nhãn
+mác), cần đối chiếu để biết lệnh sản xuất đang chạy ở đâu và tài liệu lệch chỗ nào.
+
+**Đã làm**
+- Thêm mục 12 vào tệp 14 (bản 0.2): một đơn đi qua những sheet nào; ô đủ điều kiện gửi đơn thật chỉ kiểm bốn cổng (VTBB,
+  QLSX, Pháp lý, Giá vốn) chứ không phải bảy khối, QLSX không duyệt cuối; chưa có chứng từ lệnh sản xuất thành phẩm nào
+  đang chạy, vai lệnh do tờ **Đơn đặt hàng sản xuất** gửi nơi gia công đảm nhận, đề xuất gộp SX-DH-16 và 17.
+- Đi trọn một đơn mẫu từ lúc lên đơn tới lần nhận thứ hai; ghi số gửi nơi gia công bằng số đặt cộng mẫu, cấu thành ghi chữ
+  tự do hai bộ, số lần có hàng thật (38 đơn dùng hết ba lần), trạng thái và mười cột cảnh báo đang dùng, mã đơn thật, nhà
+  máy của DEGO cũng là nơi gia công.
+- Thêm ba câu hỏi 19 đến 21 (bốn cổng, lệnh sản xuất, đơn đặt nhà máy DEGO); ghi chú ở mục 3.4, 3.6 trỏ sang mục 12.
+- Tệp thật có dữ liệu khách hàng và giá bán nên chỉ ghi cấu trúc, công thức, số đếm; không đưa tệp vào repo.
+
+**Chưa làm:** tệp 11 còn câu *DEGO không tự sản xuất* cần sửa; thân tệp 14 (mục 3.4, 4.3, SX-DH-08 đến 17) sửa theo mục 12
+sau khi phòng Sản xuất trả lời câu 19, 20.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/14-don-hang-gia-cong.md`.
+
 ## san-xuat-su-co-0812 | Sản xuất gia công: tài liệu chức năng phần Sự cố sản xuất (36 tính năng SX-SC)
 - status: xong
 - date: 2026-12-08
