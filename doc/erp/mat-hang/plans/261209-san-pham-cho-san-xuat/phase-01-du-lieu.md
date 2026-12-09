@@ -2,13 +2,17 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.5 | 09/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | — |
+| 0.6 | 09/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | — |
 
 Kế hoạch: [`plan.md`](plan.md). Dữ liệu mẫu: [`mau-san-pham-san-xuat.json`](../../du-lieu/mau-san-pham-san-xuat.json).
 
 Bản 0.5 viết lại từ gốc theo góp ý của chủ dự án: các bản trước coi *thành phẩm* là một loại đặc biệt (có cột riêng, có định
 mức riêng), nên không trả lời được ba câu: bán thành phẩm cũng là thứ được làm ra thì sao; vật tư, nguyên liệu cũng có tên
 pháp lý, hình ảnh thì sao; chúng có định mức riêng thì sao. Bản này bỏ cách nghĩ đó.
+
+Bản 0.6 sửa bốn điểm chủ dự án nêu: ghi rõ **cột thời gian** của mọi bảng (mục 4.0); thương hiệu bằng 0 là dùng chung; quy
+cách đóng gói tách ra **bảng riêng** vì một mã có thể có nhiều quy cách (mục 4.4); định mức nối thành phần bằng **id**, không
+bằng chuỗi mã (mục 4.3).
 
 ## Mục lục
 
@@ -40,16 +44,18 @@ pháp lý, hình ảnh thì sao; chúng có định mức riêng thì sao. Bản
    (làm ở đâu) và trên tên pháp lý (nơi nào được phép); nơi làm thật chọn trên từng yêu cầu sản xuất.
 6. **Cột thật cho thứ để tính hoặc để nối; tính chất cho thứ mô tả.** Thêm một tính chất mới (cổ chai, số lớp carton) là thêm
    dòng dữ liệu, không thêm cột.
-7. **Giữ luật chung của ERP:** nối bằng `product_code` hoặc id; `product_code` không đổi, không tái dùng; loại và trạng thái
+7. **Bảng mới nối bằng id**, có chép thêm `product_code` để đọc và để nối với các chứng từ cũ đang nối bằng chuỗi mã.
+   **Giữ luật chung của ERP:** `product_code` không đổi, không tái dùng; loại và trạng thái
    là `SMALLINT` + `IntEnum`; đổi bảng bằng migration; không đặt cột giá lên sản phẩm; không thêm bảng biến thể bên dưới.
 
 ## 2. Danh sách bảng
 
-**12 bảng làm ở giai đoạn này: 2 bảng đã có (thêm cột) và 10 bảng mới.** Dùng lại nguyên trạng 5 bảng.
+**13 bảng làm ở giai đoạn này: 2 bảng đã có (thêm cột) và 11 bảng mới.** Dùng lại nguyên trạng 5 bảng.
 
 | Cụm | Bảng | Đã có hay mới | Một dòng là gì |
 |---|---|---|---|
-| **1. Mã** | `tab_product` | Đã có, thêm 9 cột | Một mã, bất kể loại |
+| **1. Mã** | `tab_product` | Đã có, thêm 8 cột | Một mã, bất kể loại |
+| | `tab_product_pack` | Mới | Một quy cách đóng gói của một mã (thùng 20 chai, bao 25 kg) |
 | **2. Định mức** | `tab_bom` | Mới | Một bản định mức của một mã: làm ra mã đó cần những gì |
 | | `tab_bom_line` | Mới | Một thành phần của định mức: mã nào, bao nhiêu |
 | **3. Tính chất** | `tab_attribute` | Mới | Một tính chất (cổ chai, màu sắc, dài) |
@@ -78,6 +84,7 @@ chạy thật). Quan hệ với bảng định mức chung ở mục 9.
 
 ```mermaid
 erDiagram
+    tab_product ||--o{ tab_product_pack : "quy cách đóng gói"
     tab_product ||--o{ tab_bom : "được làm ra theo"
     tab_bom ||--o{ tab_bom_line : "gồm"
     tab_product ||--o{ tab_bom_line : "là thành phần"
@@ -103,10 +110,32 @@ erDiagram
 
 ## 4. Chi tiết từng bảng
 
-Quy ước: khóa chính `id` BIGINT tự tăng; bảng nghiệp vụ có AuditMixin (`created_at`, `created_by`, `updated_at`,
-`updated_by`); số lượng `DECIMAL(18,6)` với định mức; chuỗi nhận từ người dùng có `max_length` ở schema.
+### 4.0 Cột có ở mọi bảng
 
-### 4.1 `tab_product` (đã có, thêm 9 cột)
+**Cả 11 bảng mới đều có năm cột chuẩn của ERP** (`AuditMixin` trong `core/base_model.py`); các bảng dưới không lặp lại:
+
+| Cột | Kiểu | Nghĩa |
+|---|---|---|
+| id | BIGINT, tự tăng | Khóa chính |
+| created_at | DATETIME | Lúc tạo dòng, máy chủ tự ghi |
+| created_by | BIGINT | Người tạo |
+| updated_at | DATETIME | Lúc sửa gần nhất, máy chủ tự ghi |
+| updated_by | BIGINT | Người sửa gần nhất |
+
+`tab_product` và `tab_supplier` đã có sẵn năm cột này. Ngoài ra còn các **mốc thời gian nghiệp vụ** ghi ở từng bảng:
+
+| Bảng | Cột thời gian nghiệp vụ |
+|---|---|
+| `tab_bom` | `valid_from`, `valid_to` (khoảng hiệu lực của phiên bản) |
+| `tab_legal_document` | `valid_from`, `valid_to` (hạn giấy tờ) |
+| `tab_product_supplier_code` | `approved_at`, `approved_by` (lúc duyệt cặp mã) |
+| `tab_product` | `status_changed_at` (lần đổi trạng thái gần nhất) |
+
+Ai đổi gì, lúc nào, giá trị cũ và mới ghi ở nhật ký thao tác chung (`core/audit.py`), không lặp vào từng bảng.
+
+Quy ước khác: số lượng của định mức `DECIMAL(18,6)`; chuỗi nhận từ người dùng có `max_length` ở schema.
+
+### 4.1 `tab_product` (đã có, thêm 8 cột)
 
 Cột đang có, giữ nguyên: `code`, `name`, `invoice_name`, `legal_name` (chữ), `item_group`, `unit`, `hh_code`, `hh_name`,
 `specs`, `is_active`.
@@ -116,19 +145,22 @@ Cột thêm, **mã nào cũng dùng được**, để trống hoặc 0 khi khôn
 | Cột | Kiểu | Nghĩa | Ví dụ |
 |---|---|---|---|
 | item_role | SMALLINT, mặc định 0 | Loại mã, chỉ là nhãn (`ItemRole`) | 4 thành phẩm, 1 vật tư bao bì |
-| brand_id | BIGINT, mặc định 0 | Thương hiệu của mã; 0 là dùng chung | Nhãn NHG5036 thuộc IDA; chai CHT0151 dùng chung |
+| brand_id | BIGINT, mặc định 0 | Thương hiệu của mã; **0 là dùng chung** | Mã hàng, nhãn in riêng: ghi thương hiệu. Bán thành phẩm, chai, nắp, thùng dùng chung: 0 |
 | legal_name_id | BIGINT, mặc định 0 | Tên pháp lý mã này mang | Mã hàng, ruột và nhãn của nó cùng trỏ *Mekongvil 5SC* |
-| carton_qty | INT, mặc định 0 | Quy cách đóng gói mặc định: một thùng (kiện, bao) chứa bao nhiêu đơn vị; 0 là không đóng thùng | Mã hàng 20 chai một thùng; chai rỗng 200 cái một kiện |
 | biz_status | SMALLINT, mặc định 1 | Trạng thái kinh doanh, sử dụng (`ProductBizStatus`) | Đang dùng, tạm ngưng, ngưng |
 | design_status | SMALLINT, mặc định 0 | Trạng thái thiết kế, in ấn (`ProductDesignStatus`); 0 là không áp dụng | Nhãn: nơi gia công đã duyệt |
 | legal_status | SMALLINT, mặc định 0 | Trạng thái pháp lý (`ProductLegalStatus`); 0 là không áp dụng. Tự tính khi mã đã gắn tên pháp lý có giấy tờ; chưa gắn thì người phụ trách tự chuyển | Đủ pháp lý |
 | status_note | VARCHAR(500) | Ghi chú của lần đổi trạng thái gần nhất | |
+| status_changed_at | DATETIME NULL | Lúc đổi trạng thái gần nhất | |
 | design_note | VARCHAR(500) | Lưu ý về thiết kế, in ấn | Chỉnh nhãn in lại từ một mã cũ |
 
 Chỉ mục thêm: `(item_role, is_active, code)`, `(brand_id)`, `(legal_name_id)`.
 
 Ghi chú:
 
+- **Quy cách đóng gói không nằm trên bảng này**: một mã có thể có nhiều quy cách, xem bảng 4.4.
+- Thương hiệu trên mã khác với thương hiệu **sở hữu tồn kho**: chai dùng chung (`brand_id = 0`) vẫn được kho ghi tồn theo
+  từng thương hiệu; chiều đó thuộc khóa tồn của phần Kho, không thuộc bảng sản phẩm.
 - **Mã hàng (mã HH) trở thành dòng thật** của bảng này. Hiện mã HH mới chỉ là chuỗi ở cột `hh_code`; cột đó giữ nguyên.
 - **Hình ảnh không có cột**: dùng `tab_file_link` với `entity = 'product'`, `doc_type` phân biệt *hình sản phẩm*, *tệp thiết
   kế*, *giấy chứng nhận*.
@@ -143,18 +175,19 @@ Trả lời câu: *để làm ra mã này cần những gì*. Mã nào cũng có
 
 | Cột | Kiểu | Nghĩa |
 |---|---|---|
-| product_id | BIGINT, chỉ mục | Mã được làm ra |
-| product_code | VARCHAR(50), chỉ mục | Chép mã để nối nhanh với chứng từ |
+| product_id | BIGINT, khóa ngoài, chỉ mục | Mã được làm ra. **Đây là khóa nối** |
+| product_code | VARCHAR(50), chỉ mục | Bản chép mã, để đọc và để nối với chứng từ cũ đang nối bằng chuỗi mã |
 | version_no | INT, mặc định 1 | Số phiên bản. Đổi thành phần thì lập phiên bản mới, không sửa đè bản đang hiệu lực |
 | status | SMALLINT | `BomStatus`: 1 nháp · 2 hiệu lực · 3 hết hiệu lực |
 | base_qty | DECIMAL(18,4), mặc định 1 | Định mức tính cho bao nhiêu đơn vị của mã được làm ra |
 | base_unit | VARCHAR(25) | Đơn vị của `base_qty`, chép từ đơn vị của mã lúc lập |
 | processor_id | BIGINT, mặc định 0 | Nơi làm theo định mức này (nhà máy đóng hàng, nơi phối); 0 là chưa ghi. Trỏ `tab_supplier` |
 | valid_from | DATE NULL | Ngày bắt đầu hiệu lực |
+| valid_to | DATE NULL | Ngày hết hiệu lực; hệ thống ghi khi phiên bản sau thay thế |
 | note | VARCHAR(500) | |
 | import_batch_id | BIGINT, mặc định 0 | Lô nhập đã tạo hoặc sửa dòng này |
 
-- Unique `(product_code, version_no)`.
+- Unique `(product_id, version_no)`.
 - Mỗi mã **tối đa một** bản ở trạng thái *hiệu lực* (kiểm ở service).
 - `base_qty` cho phép hai cách ghi quen dùng: thành phẩm ghi cho **1 chai**, ruột ghi cho **1.000 kg**.
 
@@ -165,22 +198,53 @@ Trả lời câu: *để làm ra mã này cần những gì*. Mã nào cũng có
 | bom_id | BIGINT, khóa ngoài, xóa theo đầu | |
 | line_no | SMALLINT | Thứ tự dòng |
 | line_role | SMALLINT | Vai của dòng trong định mức (`BomLineRole`): ruột, bao bì chứa, nắp, nhãn, thùng, nguyên liệu, phí... |
-| component_code | VARCHAR(50), mặc định rỗng | Mã thành phần, **là bất kỳ mã nào** trong `tab_product`. Để trống được khi thành phần chưa có mã |
+| component_id | BIGINT NULL, khóa ngoài | Mã thành phần, **là bất kỳ mã nào** trong `tab_product`. **Đây là khóa nối.** Để trống (NULL) khi thành phần chưa có mã |
+| component_code | VARCHAR(50), mặc định rỗng | Bản chép mã của thành phần, để đọc và xuất tệp; hệ thống tự ghi theo `component_id` |
 | component_text | VARCHAR(255) | Mô tả khi chưa có mã, hoặc ghi chú công thức (*Nước vàng - Dòng V1*) |
-| qty | DECIMAL(18,6) | Lượng cần cho `base_qty` đơn vị đầu ra |
+| qty | DECIMAL(18,6) | Lượng cần, tính theo `qty_basis` |
+| qty_basis | SMALLINT, mặc định 1 | `BomQtyBasis`: 1 cho `base_qty` đơn vị đầu ra · 2 cho **một kiện đóng gói** (thùng, bao). Dòng thùng và nhãn dán thùng dùng 2: một thùng cần 1 vỏ thùng, dù thùng 20 hay thùng 24 |
 | unit | VARCHAR(25) | Đơn vị của `qty`; mặc định là đơn vị của mã thành phần |
 | loss_pct | DECIMAL(5,2), mặc định 0 | Hao hụt cho phép, % |
 | supplied_by | SMALLINT, mặc định 0 | Bên lo thành phần này (`BomSupplier`): chưa ghi · bên mình · khách · nơi gia công |
-| same_as_product_code | VARCHAR(50), chỉ mục | Chỉ dòng ruột chưa có mã: mã hàng có **cùng ruột** |
+| same_as_product_id | BIGINT NULL, chỉ mục | Chỉ dòng ruột chưa có mã: mã hàng có **cùng ruột** |
 | note | VARCHAR(255) | |
 
 - Unique `(bom_id, line_no)`.
-- Chỉ mục `(component_code, line_role, bom_id)`: tra ngược *mã này đang nằm trong định mức của những mã nào*.
+- Chỉ mục `(component_id, line_role, bom_id)`: tra ngược *mã này đang nằm trong định mức của những mã nào*.
+- **Vì sao nối bằng id:** có ràng buộc khóa ngoài nên không trỏ tới mã không tồn tại; nối nhanh và chỉ mục nhỏ hơn chuỗi;
+  kiểm vòng lặp nhiều tầng chạy trên số. Bản chép `component_code` không lệch được vì `product_code` không bao giờ đổi. Tệp
+  nhập và tệp dữ liệu mẫu vẫn ghi **mã** (id khác nhau giữa máy thử và máy thật); script đổi mã thành id lúc nạp.
 - Một vai có nhiều dòng được (hai nhãn, ba vật tư khác); không ràng buộc mỗi vai một dòng.
 - Lượng của dòng ghi theo `unit` của dòng; phép tính quy về đơn vị của mã thành phần trước khi trừ kho. Giai đoạn này chỉ
   nhận `unit` trùng đơn vị của mã thành phần, hoặc cặp cố định kg và g, l và ml.
 
-### 4.4 `tab_attribute`, `tab_attribute_option`, `tab_attribute_value` (mới)
+### 4.4 `tab_product_pack` (mới): quy cách đóng gói của một mã
+
+Một mã có **nhiều** quy cách đóng gói; một dòng là mặc định. Mã nào cũng khai được: mã hàng đóng thùng, chai rỗng đóng kiện,
+nguyên liệu đóng bao, phuy.
+
+| Cột | Kiểu | Nghĩa |
+|---|---|---|
+| product_id | BIGINT, khóa ngoài, chỉ mục | Mã được đóng gói |
+| name | VARCHAR(100) | Tên hiện trên màn: *Thùng 20 chai*, *Bao 25 kg* |
+| pack_unit | VARCHAR(25) | Tên kiện: Thùng, Kiện, Bao, Phuy |
+| qty_per_pack | DECIMAL(18,4) | Một kiện chứa bao nhiêu đơn vị của mã |
+| pack_product_id | BIGINT NULL | Mã vật tư làm vỏ kiện (mã thùng), nếu có |
+| is_default | BOOL | Quy cách điền sẵn trên chứng từ; mỗi mã đúng một dòng mặc định |
+| is_active | BOOL | Ngưng dùng thay cho xóa |
+| note | VARCHAR(255) | |
+
+- Unique `(product_id, name)`.
+- **Trên chứng từ** (yêu cầu sản xuất, phiếu kho): phần mềm điền sẵn quy cách mặc định; người dùng chọn quy cách khác của
+  mã hoặc **gõ tay số lượng một kiện của lần đó**. Dòng chứng từ lưu: quy cách đã chọn (nếu có), số lượng một kiện lần này,
+  số kiện, số lẻ, và **tổng theo đơn vị của mã**. Kho và các phép tính chỉ dùng tổng.
+- **Định mức đi theo quy cách thật:** dòng thùng và nhãn dán thùng ghi `qty_basis = 2` (một thùng cần một vỏ thùng), nên
+  số vỏ thùng cần = số kiện của chứng từ, đúng cả khi lần đó đóng khác quy cách mặc định.
+- Hiện tên mã hàng trên sheet có sẵn quy cách thùng (*... - 1L - 20*), tức phòng đang tách **mỗi quy cách một mã hàng**;
+  nạp dữ liệu thì mỗi mã hàng có một dòng quy cách mặc định. Bảng này cho phép nhiều quy cách khi phòng cần.
+- Đây cũng là chỗ mở rộng thành quy đổi nhiều đơn vị sau này (mục 11).
+
+### 4.5 `tab_attribute`, `tab_attribute_option`, `tab_attribute_value` (mới)
 
 `tab_attribute`: danh sách tính chất.
 
@@ -211,7 +275,7 @@ Trả lời câu: *để làm ra mã này cần những gì*. Mã nào cũng có
 Unique `(source_type, source_id, attribute_id)`. Chỉ mục `(attribute_id, value_num)`, `(attribute_id, value_option_id)` để
 lọc danh sách. Mã nào có dòng giá trị thì có ô đó; không có bảng *bộ theo phân loại*.
 
-### 4.5 `tab_supplier` (đã có, thêm 2 cột) và `tab_product_supplier_code` (mới)
+### 4.6 `tab_supplier` (đã có, thêm 2 cột) và `tab_product_supplier_code` (mới)
 
 `tab_supplier` thêm `is_processor` BOOL (là nơi gia công) và `is_internal` BOOL (nhà máy riêng của DEGO). Cột `code` vốn là
 tên viết tắt, khớp sheet danh mục nơi sản xuất.
@@ -228,11 +292,12 @@ tên viết tắt, khớp sheet danh mục nơi sản xuất.
 | conversion_factor | DECIMAL(18,6), mặc định 1 | 1 đơn vị bên họ bằng bao nhiêu đơn vị của mình |
 | is_default | BOOL | |
 | status | SMALLINT | `SupplierCodeStatus`: 1 chờ duyệt · 2 đã duyệt · 3 ngưng dùng |
+| approved_at, approved_by | DATETIME NULL, BIGINT | Lúc duyệt và người duyệt cặp mã |
 | note | VARCHAR(500) | |
 
 Unique `(supplier_id, supplier_item_code, product_id)`; chỉ mục `(supplier_id, supplier_item_code)` để tra ngược.
 
-### 4.6 Bốn bảng pháp lý (mới)
+### 4.7 Bốn bảng pháp lý (mới)
 
 Tên pháp lý là **một hồ sơ dùng chung**: nhiều mã cùng trỏ một tên (mã hàng, ruột của nó, nhãn in tên đó, nguyên liệu có
 đăng ký riêng).
@@ -286,6 +351,7 @@ là đề xuất.
 | `BomStatus` | 1 nháp · 2 hiệu lực · 3 hết hiệu lực |
 | `BomLineRole` | 1 bao bì chứa (chai, can, xô, túi) · 2 nắp · 3 nhãn · 4 nhãn dán thùng · 5 thùng · 6 hộp · 7 vật tư khác · 8 ruột (bán thành phẩm) · 9 nguyên liệu · 10 phụ gia · 11 phí gia công |
 | `BomSupplier` | 0 chưa ghi · 1 bên mình · 2 khách · 3 nơi gia công |
+| `BomQtyBasis` | 1 theo đơn vị đầu ra · 2 theo một kiện đóng gói |
 | `AttributeDataType` | 1 chữ · 2 số · 3 chọn · 4 có / không |
 | `SupplierCodeStatus` | 1 chờ duyệt · 2 đã duyệt · 3 ngưng dùng |
 | `LegalBizStatus` | 1 đang kinh doanh · 2 tạm ngưng · 3 ngưng |
@@ -305,9 +371,10 @@ Cùng một cấu trúc trả lời cả bốn. Dữ liệu ở tệp mẫu; mã
 
 | Bảng | Dòng |
 |---|---|
-| `tab_product` | HH5036; loại mã thành phẩm; thương hiệu IDA Global; tên pháp lý Mekongvil 5SC; đơn vị Chai; quy cách thùng 20 |
+| `tab_product` | HH5036; loại mã thành phẩm; thương hiệu IDA Global; tên pháp lý Mekongvil 5SC; đơn vị Chai |
+| `tab_product_pack` | *Thùng 20 chai*: 20 chai một thùng, vỏ thùng THC0078, mặc định |
 | `tab_bom` | HH5036, phiên bản 1, hiệu lực, tính cho 1 Chai, nơi làm Hà Long |
-| `tab_bom_line` | Ruột: 1 l, chưa có mã, *Nước vàng - Dòng V1*, cùng ruột với HH5103 · Chai CHT0151: 1 · Nắp NAP0157: 1 · Nhãn NHG5036: 1 · Nhãn dán thùng NHG5036: 0,05 · Thùng THC0078: 0,05 |
+| `tab_bom_line` | Ruột: 1 l, chưa có mã, *Nước vàng - Dòng V1*, cùng ruột với HH5103 · Chai CHT0151: 1 · Nắp NAP0157: 1 · Nhãn NHG5036: 1 · Nhãn dán thùng NHG5036: 1 **cho một thùng** · Thùng THC0078: 1 **cho một thùng** |
 | `tab_attribute_value` | Dạng ruột: nước · Màu ruột: vàng |
 | `tab_file_link` | Hình sản phẩm |
 
@@ -315,11 +382,11 @@ Cùng một cấu trúc trả lời cả bốn. Dữ liệu ở tệp mẫu; mã
 
 | Bảng | Dòng |
 |---|---|
-| `tab_product` | BTPR9001; loại mã bán thành phẩm; **cùng tên pháp lý** Mekongvil 5SC; đơn vị Kg |
+| `tab_product` | BTPR9001; loại mã bán thành phẩm; thương hiệu 0 (dùng chung); **cùng tên pháp lý** Mekongvil 5SC; đơn vị Kg |
 | `tab_bom` | BTPR9001, phiên bản 1, tính cho **1.000 Kg**, nơi làm Hà Long |
 | `tab_bom_line` | Nguyên liệu NLT9001: 52,6 kg, bên mình lo · Nguyên liệu NLT9002: 947,4 kg, nơi gia công lo · Phí gia công PPT9001: 1.000 kg |
 
-Khi ruột đã có mã, dòng ruột của HH5036 ghi `component_code = BTPR9001`. Lúc đó có **hai tầng**: HH5036 cần 1 l ruột
+Khi ruột đã có mã, dòng ruột của HH5036 ghi `component_id` trỏ BTPR9001. Lúc đó có **hai tầng**: HH5036 cần 1 l ruột
 BTPR9001; BTPR9001 cần nguyên liệu. Không thêm bảng, không đổi cột.
 
 ### 6.3 Vật tư bao bì có thương hiệu, tên pháp lý, hình ảnh (NHG5036)
@@ -336,7 +403,7 @@ Giấy tờ của tên pháp lý sắp hết hạn thì **mọi mã trỏ tên �
 
 ### 6.4 Nguyên liệu (NLT9001, giả)
 
-Một dòng `tab_product` loại mã nguyên liệu; quy cách đóng gói 25 kg một bao; có thể gắn tên pháp lý riêng (giấy phép, hợp quy
+Một dòng `tab_product` loại mã nguyên liệu; hai dòng `tab_product_pack` (*Bao 25 kg* mặc định, *Phuy 200 kg*); có thể gắn tên pháp lý riêng (giấy phép, hợp quy
 của nguyên liệu), đính giấy chứng nhận bằng `tab_file_link`, khai mã bên nhà cung cấp. Nguyên liệu pha sẵn từ nguyên liệu khác
 thì lập định mức cho nó như mục 6.2.
 
@@ -347,7 +414,8 @@ Khóa trong JSON trùng tên cột.
 | Khối trong JSON | Vào bảng | Khóa để nối | Ghi chú |
 |---|---|---|---|
 | `products` | `tab_product` | `code` | Mọi loại mã cùng một bộ khóa; `brand`, `legal_name_code` đổi thành id |
-| `boms` | `tab_bom`, `tab_bom_line` | `product_code` + `version_no`; `component_code` | `lines` là các dòng thành phần; `processor_code` đổi thành id |
+| `product_packs` | `tab_product_pack` | `product_code` + `name` | `pack_product_code` đổi thành id |
+| `boms` | `tab_bom`, `tab_bom_line` | `product_code` + `version_no`; `component_code` | Tệp ghi **mã**; script đổi `product_code`, `component_code`, `same_as_product_code`, `processor_code` thành id lúc nạp |
 | `attributes` | `tab_attribute`, `tab_attribute_option` | `code` | `options` tách thành các dòng lựa chọn |
 | `attribute_values` | `tab_attribute_value` | `product_code` + mã tính chất | |
 | `supplier_codes` | `tab_product_supplier_code` | `product_code` + `supplier_code` | |
@@ -361,24 +429,26 @@ Khóa trong JSON trùng tên cột.
 
 **Định mức**
 
-1. Mã được làm ra và mã thành phần đều là mã đang dùng trong `tab_product`; `component_code` để trống thì `component_text`
+1. Mã được làm ra và mã thành phần đều là mã đang dùng trong `tab_product`; `component_id` để trống thì `component_text`
    phải có nội dung.
 2. **Không vòng lặp:** một mã không được nằm trong định mức của chính nó, trực tiếp hay qua nhiều tầng. Kiểm khi lưu, giới
    hạn độ sâu 10 tầng.
 3. Mỗi mã tối đa một bản *hiệu lực*. Sửa thành phần của bản hiệu lực thì hệ thống lập phiên bản mới ở trạng thái *nháp*; chuyển
    *hiệu lực* thì bản cũ sang *hết hiệu lực*. Chứng từ đã lập giữ phiên bản đã dùng.
 4. `qty` lớn hơn 0; `base_qty` lớn hơn 0; `loss_pct` từ 0 đến 100.
-5. Dòng thùng và nhãn dán thùng tự đề xuất `qty` bằng 1 chia `carton_qty` của mã được làm ra.
+5. Dòng thùng và nhãn dán thùng tự đề xuất `qty = 1`, `qty_basis = 2` (cho một kiện); mã vỏ thùng gợi ý theo
+   `pack_product_id` của quy cách mặc định.
 6. `processor_id` phải là nhà cung cấp có `is_processor`. Mã đã gắn tên pháp lý mà nơi làm không thuộc danh sách được phép
    của tên đó thì **cảnh báo**, không chặn.
-7. `same_as_product_code` chỉ dùng ở dòng ruột chưa có mã; khi dòng đã có `component_code` thì hai mã cùng ruột khi cùng
-   `component_code`.
+7. `same_as_product_id` chỉ dùng ở dòng ruột chưa có mã; khi dòng đã có `component_id` thì hai mã cùng ruột khi cùng
+   `component_id`.
 8. Kiểm ghép từ tính chất, lệch thì cảnh báo: bao bì chứa và nắp cùng cổ chai; dung tích ghi ở thùng trùng dung tích bao bì
-   chứa; số chai một thùng của mã thùng bằng `carton_qty` của mã được làm ra.
+   chứa; số chai một thùng của mã thùng bằng `qty_per_pack` của quy cách dùng vỏ thùng đó.
 
 **Mã, tính chất, pháp lý**
 
 9. `product_code` không đổi, không tái dùng. Mã đã có chứng từ không xóa, chỉ ngưng.
+9a. Mỗi mã có đúng một quy cách đóng gói mặc định khi đã khai quy cách; quy cách đã dùng trên chứng từ chỉ ngưng, không xóa.
 10. Giá trị tính chất đúng kiểu; kiểu chọn chỉ nhận lựa chọn đang dùng; tính chất và lựa chọn đang có giá trị chỉ ngưng dùng.
 11. Đổi trạng thái sang giá trị xấu hơn (ngưng, cần in lại, thiếu giấy tờ) bắt buộc có ghi chú.
 12. `legal_status` do hệ thống tính khi mã có `legal_name_id` và tên đó có giấy tờ; lúc đó không cho đổi tay.
@@ -399,7 +469,7 @@ Khóa trong JSON trùng tên cột.
 | 4 | Bỏ hai bảng cũ | Sau khi bước 3 chạy ổn |
 
 Cho tới hết bước 3, hai bảng cũ chỉ là **bản chép để đọc**, không ai ghi thẳng vào. Quy cách thùng: nguồn là
-`tab_product.carton_qty`; cột `carton_qty` của bảng cũ được chép theo ở bước 2.
+dòng mặc định của `tab_product_pack`; cột `carton_qty` của bảng cũ được chép theo ở bước 2.
 
 ## 10. Ánh xạ từ sheet và cách nạp
 
@@ -420,12 +490,12 @@ Hai dòng cuối không bắt buộc ở giai đoạn này: bảng đã sẵn ch
 
 Cách nạp (script `backend/scripts/import_production_products.py`, tệp nguồn truyền qua tham số, chạy được nhiều lần):
 
-1. **Thứ tự:** danh sách tính chất → nơi gia công → tên pháp lý → mã (vật tư, mã hàng) → định mức → giá trị tính chất → mã
-   theo nhà cung cấp.
+1. **Thứ tự:** danh sách tính chất → nơi gia công → tên pháp lý → mã (vật tư, mã hàng) → quy cách đóng gói → định mức → giá
+   trị tính chất → mã theo nhà cung cấp.
 2. **Chạy thử trước** (`--dry-run`): in số dòng sẽ thêm, sửa, bỏ; không ghi.
 3. Mã đã có thì cập nhật, chưa có thì tạo. Không đè ô người dùng đã sửa tay trên ERP sau lần nạp trước.
 4. **Dòng ruột** của mã hàng sinh từ sheet danh sách tổng: lượng theo cột quy cách sản phẩm (1L thành 1 l), mô tả theo cột
-   nguyên liệu; `component_code` để trống.
+   nguyên liệu; `component_id` để trống.
 5. **Thương hiệu và tên pháp lý của vật tư:** nhãn, túi in riêng cho một mã hàng thì lấy theo mã hàng dùng nó trong định mức;
    vật tư dùng cho nhiều thương hiệu thì để trống (dùng chung).
 6. **Tách tính chất từ tên vật tư:** ưu tiên cột có sẵn ở DM CHAI, DM THÙNG, DM TÚINHÃN; thiếu thì dùng mẫu chữ trên tên.
@@ -442,7 +512,7 @@ Cách nạp (script `backend/scripts/import_production_products.py`, tệp ngu�
 | Luồng duyệt định mức, người duyệt | Khi phòng muốn duyệt định mức trên ERP | Thêm cột người duyệt, ngày duyệt vào `tab_bom`; `status` đã có sẵn |
 | Nhiều định mức hiệu lực cho một mã theo nơi làm | Khi cùng mã đóng ở hai nơi bằng vật tư khác nhau | Nới luật *một bản hiệu lực* thành *một bản hiệu lực cho mỗi nơi làm* |
 | Định mức riêng cho sổ thuế | Khi làm sổ thuế song song | Thêm cột loại sổ vào `tab_bom` |
-| Quy đổi nhiều đơn vị theo mã (can, cuộn, kg sang cái) | Khi làm kho nguyên liệu | Thêm bảng quy đổi; `carton_qty` thành một dòng của bảng đó |
+| Quy đổi nhiều đơn vị theo mã (mua theo kg, tồn theo cái) | Khi làm kho nguyên liệu | Mở rộng `tab_product_pack`: thêm cờ dùng khi mua, khi bán; không thêm bảng |
 | Bộ tính chất bắt buộc theo phân loại | Khi muốn ép nhập đủ ô | Thêm bảng mẫu; `suggest_for` chuyển thành dòng của mẫu |
 | Biến thể (gom nhiều mã dưới một mã cha) | Khi cần gom mã chung ruột | Thêm cột loại và mã cha vào `tab_product` |
 | Cờ mua được, bán được, sản xuất được | Khi cần chặn chọn nhầm mã trên chứng từ | Thêm ba cột có / không vào `tab_product` |
@@ -452,10 +522,10 @@ Cách nạp (script `backend/scripts/import_production_products.py`, tệp ngu�
 
 | # | Điều cần chốt | Ai chốt |
 |---|---|---|
-| 1 | Duyệt bảy nguyên tắc và danh sách 12 bảng | Chủ dự án |
+| 1 | Duyệt bảy nguyên tắc và danh sách 13 bảng | Chủ dự án |
 | 2 | Bảng định mức chung mới và bốn bước chuyển định mức bao bì đang chạy (mục 9), hay mở rộng thẳng hai bảng cũ | Chủ dự án, người giữ cụm Giá nguyên vật liệu |
 | 3 | Định mức có phiên bản ngay từ đầu (đề xuất có, vì phòng đã có quy định lập bản mới khi đổi) | Chủ dự án |
-| 4 | `carton_qty` đặt trên mã (đề xuất) hay trên định mức | Chủ dự án |
+| 4 | Mã hàng tiếp tục tách mỗi quy cách thùng một mã như hiện nay, hay gom về một mã có nhiều quy cách đóng gói | Kinh doanh, Thiết kế |
 | 5 | Danh sách giá trị của ba trạng thái và của vai dòng định mức | Thiết kế, Pháp lý, Điều phối |
 | 6 | Vật tư in riêng (nhãn, túi) có luôn mang thương hiệu và tên pháp lý của mã hàng dùng nó không | Thiết kế |
 | 7 | Ai được sửa mã, định mức, tên pháp lý, mã nhà cung cấp trên ERP | Phòng Sản xuất |

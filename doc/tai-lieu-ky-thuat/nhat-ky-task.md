@@ -136,6 +136,9 @@ có thể có định mức riêng. Chủ dự án chốt làm xong cơ sở d�
   làm bản chép để đọc. Danh sách phần để sau kèm cách bật, bảy điều cần chốt.
 - Dữ liệu mẫu đổi theo cấu trúc mới, thêm ví dụ bán thành phẩm và nguyên liệu (ghi rõ là giả). Xóa bản phác HTML; tệp màn
   hình và kịch bản dùng thử đánh dấu tạm gác.
+- Bản 0.6 sửa bốn điểm được góp ý: ghi rõ năm cột chuẩn (tạo, sửa, người tạo, người sửa) của mọi bảng và các mốc thời gian
+  nghiệp vụ; thương hiệu bằng 0 là dùng chung; quy cách đóng gói tách thành bảng riêng vì một mã có nhiều quy cách, dòng
+  thùng của định mức tính cho một kiện; định mức nối thành phần bằng id, chỉ chép thêm mã để đọc. Thành 13 bảng.
 
 **Chưa làm:** chờ duyệt cơ sở dữ liệu; cách chuyển định mức bao bì cần thống nhất với người giữ cụm Giá nguyên vật liệu.
 

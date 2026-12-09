@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.5 | 09/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 0.6 | 09/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
 
 Trạng thái kế hoạch: **chờ duyệt phần cơ sở dữ liệu**.
 
@@ -13,8 +13,8 @@ mức.
 | Tệp | Nội dung | Trạng thái |
 |---|---|---|
 | `plan.md` (tệp này) | Mục đích, phạm vi, thứ tự làm | Nháp |
-| [`phase-01-du-lieu.md`](phase-01-du-lieu.md) | **Cơ sở dữ liệu**: bảy nguyên tắc, 12 bảng, sơ đồ, từng cột, bộ mã, bốn trường hợp mẫu, luật kiểm, cách chuyển định mức bao bì đang chạy, cách nạp | Nháp, đang chốt |
-| [`../../du-lieu/mau-san-pham-san-xuat.json`](../../du-lieu/mau-san-pham-san-xuat.json) | Dữ liệu mẫu đã ánh xạ theo đúng cấu trúc bảng | Theo bản 0.5 |
+| [`phase-01-du-lieu.md`](phase-01-du-lieu.md) | **Cơ sở dữ liệu**: bảy nguyên tắc, 13 bảng, sơ đồ, từng cột, bộ mã, bốn trường hợp mẫu, luật kiểm, cách chuyển định mức bao bì đang chạy, cách nạp | Nháp, đang chốt |
+| [`../../du-lieu/mau-san-pham-san-xuat.json`](../../du-lieu/mau-san-pham-san-xuat.json) | Dữ liệu mẫu đã ánh xạ theo đúng cấu trúc bảng | Theo bản 0.6 |
 | [`phase-02-man-hinh.md`](phase-02-man-hinh.md) | Màn hình | **Tạm gác**, viết lại sau khi chốt cơ sở dữ liệu |
 | [`phase-03-kiem-thu.md`](phase-03-kiem-thu.md) | Kịch bản dùng thử | **Tạm gác**, viết lại cùng màn hình |
 
@@ -33,10 +33,11 @@ Dựng nền dữ liệu sản phẩm để phân hệ Sản xuất gia công d�
 
 | Làm | Để sau (đã ghi cách bật ở phase-01 mục 11) |
 |---|---|
-| Chín cột dùng chung trên `tab_product`: loại mã, thương hiệu, tên pháp lý, quy cách thùng, ba trạng thái, hai ghi chú | Biến thể; cờ mua được, bán được |
-| **Định mức chung** `tab_bom`, `tab_bom_line`: mọi mã, nhiều tầng, có phiên bản, có nơi làm, bên lo, hao hụt | Luồng duyệt định mức; định mức sổ thuế; nhiều bản hiệu lực theo nơi làm |
+| Tám cột dùng chung trên `tab_product`: loại mã, thương hiệu, tên pháp lý, ba trạng thái, ghi chú, lúc đổi trạng thái | Biến thể; cờ mua được, bán được |
+| **Quy cách đóng gói** `tab_product_pack`: một mã nhiều quy cách, một dòng mặc định | Quy đổi nhiều đơn vị khi mua, khi bán |
+| **Định mức chung** `tab_bom`, `tab_bom_line`: mọi mã, nhiều tầng, nối bằng id, có phiên bản, nơi làm, bên lo, hao hụt | Luồng duyệt định mức; định mức sổ thuế; nhiều bản hiệu lực theo nơi làm |
 | Tính chất của mã: ba bảng | Bộ tính chất bắt buộc theo phân loại; chọn đơn vị trên ô số |
-| Mã theo nhà cung cấp, nơi gia công; cờ nơi gia công trên nhà cung cấp | Quy đổi nhiều đơn vị theo mã |
+| Mã theo nhà cung cấp, nơi gia công; cờ nơi gia công trên nhà cung cấp | |
 | Pháp lý: tên pháp lý, giấy tờ có hạn, nơi được phép, thương hiệu được dùng | Hợp đồng thuê tên, chi phí thuê tên |
 | Hình ảnh, tệp: dùng bảng tệp đính kèm sẵn có | |
 | Chuyển định mức bao bì đang chạy sang định mức chung, giữ bảng cũ làm bản chép để đọc | Chuyển truy vấn của Giá nguyên vật liệu, bỏ bảng cũ |

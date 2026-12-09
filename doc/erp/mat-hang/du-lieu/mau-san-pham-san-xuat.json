@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "purpose": "Dữ liệu mẫu đã ánh xạ theo thiết kế cơ sở dữ liệu phần Sản phẩm (kế hoạch 261209-san-pham-cho-san-xuat, bản 0.5). Nguyên tắc: mọi mã bình đẳng trên một bảng; loại mã chỉ là nhãn; mã nào cũng có thể có thương hiệu, tên pháp lý, hình ảnh, tính chất, mã nhà cung cấp và định mức riêng. Dùng để soát cấu trúc bảng và viết script nạp.",
+    "purpose": "Dữ liệu mẫu đã ánh xạ theo thiết kế cơ sở dữ liệu phần Sản phẩm (kế hoạch 261209-san-pham-cho-san-xuat, bản 0.6). Nguyên tắc: mọi mã bình đẳng trên một bảng; loại mã chỉ là nhãn; mã nào cũng có thể có thương hiệu, tên pháp lý, hình ảnh, tính chất, mã nhà cung cấp và định mức riêng. Dùng để soát cấu trúc bảng và viết script nạp.",
     "date": "2026-12-09",
     "rules": "Chỉ lấy mã của thương hiệu nhà; không có khách hàng, giá bán, tên người, số giấy tờ. Khóa tiếng Anh theo tên cột thiết kế. Tệp gốc lưu ngoài repo.",
     "source_files": {
@@ -14,7 +14,8 @@
       "legal_name_rows": 372,
       "processor_rows": "khoảng 15"
     },
-    "fake_rows": "Mã có số 9 đứng đầu phần số (BTPR9001, NLT9001, NLT9002, PPT9001) là dữ liệu GIẢ, thêm để cho thấy bán thành phẩm và nguyên liệu dùng cùng cấu trúc. Các mã còn lại lấy từ tệp thật."
+    "fake_rows": "Mã có số 9 đứng đầu phần số (BTPR9001, NLT9001, NLT9002, PPT9001) là dữ liệu GIẢ, thêm để cho thấy bán thành phẩm và nguyên liệu dùng cùng cấu trúc. Các mã còn lại lấy từ tệp thật.",
+    "ids": "Tệp này ghi MÃ ở mọi chỗ nối (product_code, component_code, pack_product_code...). Trong cơ sở dữ liệu các bảng nối bằng id; script nạp đổi mã thành id, vì id khác nhau giữa máy thử và máy thật."
   },
   "products": [
     {
@@ -27,7 +28,6 @@
       "specs": "1L",
       "brand": "IDA GLOBAL",
       "legal_name_code": "MEKONGVIL-5SC",
-      "carton_qty": 20,
       "biz_status": 1,
       "design_status": 3,
       "legal_status": 2,
@@ -44,7 +44,6 @@
       "specs": "1L",
       "brand": "IDA GLOBAL",
       "legal_name_code": "MEKONGVIL-5SC",
-      "carton_qty": 20,
       "biz_status": 1,
       "design_status": 3,
       "legal_status": 2,
@@ -61,7 +60,6 @@
       "specs": "",
       "brand": "",
       "legal_name_code": "",
-      "carton_qty": 0,
       "biz_status": 1,
       "design_status": 0,
       "legal_status": 0,
@@ -78,7 +76,6 @@
       "specs": "",
       "brand": "",
       "legal_name_code": "",
-      "carton_qty": 0,
       "biz_status": 1,
       "design_status": 0,
       "legal_status": 0,
@@ -95,7 +92,6 @@
       "specs": "KT 28x13cm (mép dán 1.5cm)",
       "brand": "IDA GLOBAL",
       "legal_name_code": "MEKONGVIL-5SC",
-      "carton_qty": 0,
       "biz_status": 1,
       "design_status": 3,
       "legal_status": 2,
@@ -112,7 +108,6 @@
       "specs": "KT 28x13cm (mép dán 1.5cm)",
       "brand": "IDA GLOBAL",
       "legal_name_code": "MEKONGVIL-5SC",
-      "carton_qty": 0,
       "biz_status": 1,
       "design_status": 3,
       "legal_status": 2,
@@ -129,7 +124,6 @@
       "specs": "45.5x35.5x27cm",
       "brand": "",
       "legal_name_code": "",
-      "carton_qty": 0,
       "biz_status": 1,
       "design_status": 0,
       "legal_status": 0,
@@ -146,7 +140,6 @@
       "specs": "",
       "brand": "",
       "legal_name_code": "MEKONGVIL-5SC",
-      "carton_qty": 0,
       "biz_status": 1,
       "design_status": 0,
       "legal_status": 2,
@@ -163,7 +156,6 @@
       "specs": "",
       "brand": "",
       "legal_name_code": "",
-      "carton_qty": 25,
       "biz_status": 1,
       "design_status": 0,
       "legal_status": 0,
@@ -180,7 +172,6 @@
       "specs": "",
       "brand": "",
       "legal_name_code": "",
-      "carton_qty": 0,
       "biz_status": 1,
       "design_status": 0,
       "legal_status": 0,
@@ -197,12 +188,45 @@
       "specs": "",
       "brand": "",
       "legal_name_code": "",
-      "carton_qty": 0,
       "biz_status": 1,
       "design_status": 0,
       "legal_status": 0,
       "design_note": "",
       "is_active": true
+    }
+  ],
+  "product_packs": [
+    {
+      "product_code": "HH5036",
+      "name": "Thùng 20 chai",
+      "pack_unit": "Thùng",
+      "qty_per_pack": 20,
+      "pack_product_code": "THC0078",
+      "is_default": true
+    },
+    {
+      "product_code": "HH5103",
+      "name": "Thùng 20 chai",
+      "pack_unit": "Thùng",
+      "qty_per_pack": 20,
+      "pack_product_code": "THC0078",
+      "is_default": true
+    },
+    {
+      "product_code": "NLT9001",
+      "name": "Bao 25 kg",
+      "pack_unit": "Bao",
+      "qty_per_pack": 25,
+      "pack_product_code": "",
+      "is_default": true
+    },
+    {
+      "product_code": "NLT9001",
+      "name": "Phuy 200 kg",
+      "pack_unit": "Phuy",
+      "qty_per_pack": 200,
+      "pack_product_code": "",
+      "is_default": false
     }
   ],
   "attributes": [
@@ -484,7 +508,9 @@
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "HH5103",
-          "note": ""
+          "note": "",
+          "qty_basis": 1,
+          "qty_basis_label": "cho base_qty đơn vị đầu ra"
         },
         {
           "line_no": 2,
@@ -497,7 +523,9 @@
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
-          "note": ""
+          "note": "",
+          "qty_basis": 1,
+          "qty_basis_label": "cho base_qty đơn vị đầu ra"
         },
         {
           "line_no": 3,
@@ -510,7 +538,9 @@
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
-          "note": ""
+          "note": "",
+          "qty_basis": 1,
+          "qty_basis_label": "cho base_qty đơn vị đầu ra"
         },
         {
           "line_no": 4,
@@ -523,7 +553,9 @@
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
-          "note": ""
+          "note": "",
+          "qty_basis": 1,
+          "qty_basis_label": "cho base_qty đơn vị đầu ra"
         },
         {
           "line_no": 5,
@@ -531,12 +563,14 @@
           "line_role_label": "Nhãn dán thùng",
           "component_code": "NHG5036",
           "component_text": "",
-          "qty": 0.05,
+          "qty": 1,
           "unit": "Cái",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
-          "note": "Lấy nhãn chính dán thùng: 1 nhãn mỗi thùng 20 chai"
+          "note": "Lấy nhãn chính dán thùng: một thùng một nhãn",
+          "qty_basis": 2,
+          "qty_basis_label": "cho một kiện đóng gói"
         },
         {
           "line_no": 6,
@@ -544,12 +578,14 @@
           "line_role_label": "Thùng",
           "component_code": "THC0078",
           "component_text": "",
-          "qty": 0.05,
+          "qty": 1,
           "unit": "Cái",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
-          "note": ""
+          "note": "",
+          "qty_basis": 2,
+          "qty_basis_label": "cho một kiện đóng gói"
         }
       ]
     },
@@ -574,7 +610,9 @@
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
-          "note": ""
+          "note": "",
+          "qty_basis": 1,
+          "qty_basis_label": "cho base_qty đơn vị đầu ra"
         },
         {
           "line_no": 2,
@@ -587,7 +625,9 @@
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
-          "note": ""
+          "note": "",
+          "qty_basis": 1,
+          "qty_basis_label": "cho base_qty đơn vị đầu ra"
         },
         {
           "line_no": 3,
@@ -600,7 +640,9 @@
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
-          "note": ""
+          "note": "",
+          "qty_basis": 1,
+          "qty_basis_label": "cho base_qty đơn vị đầu ra"
         },
         {
           "line_no": 4,
@@ -613,7 +655,9 @@
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
-          "note": ""
+          "note": "",
+          "qty_basis": 1,
+          "qty_basis_label": "cho base_qty đơn vị đầu ra"
         },
         {
           "line_no": 5,
@@ -621,12 +665,14 @@
           "line_role_label": "Nhãn dán thùng",
           "component_code": "NHG5103",
           "component_text": "",
-          "qty": 0.05,
+          "qty": 1,
           "unit": "Cái",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
-          "note": ""
+          "note": "Lấy nhãn chính dán thùng: một thùng một nhãn",
+          "qty_basis": 2,
+          "qty_basis_label": "cho một kiện đóng gói"
         },
         {
           "line_no": 6,
@@ -634,12 +680,14 @@
           "line_role_label": "Thùng",
           "component_code": "THC0078",
           "component_text": "",
-          "qty": 0.05,
+          "qty": 1,
           "unit": "Cái",
           "loss_pct": 0,
           "supplied_by": 0,
           "same_as_product_code": "",
-          "note": "Sheet định mức ghi THC0078, sheet danh sách tổng ghi Thùng xanh lá IDA: hai sheet lệch nhau, cần phòng xác nhận"
+          "note": "Sheet định mức ghi THC0078, sheet danh sách tổng ghi Thùng xanh lá IDA: hai sheet lệch nhau, cần phòng xác nhận",
+          "qty_basis": 2,
+          "qty_basis_label": "cho một kiện đóng gói"
         }
       ]
     },
@@ -664,7 +712,9 @@
           "loss_pct": 0,
           "supplied_by": 1,
           "same_as_product_code": "",
-          "note": ""
+          "note": "",
+          "qty_basis": 1,
+          "qty_basis_label": "cho base_qty đơn vị đầu ra"
         },
         {
           "line_no": 2,
@@ -677,7 +727,9 @@
           "loss_pct": 0,
           "supplied_by": 3,
           "same_as_product_code": "",
-          "note": ""
+          "note": "",
+          "qty_basis": 1,
+          "qty_basis_label": "cho base_qty đơn vị đầu ra"
         },
         {
           "line_no": 3,
@@ -690,7 +742,9 @@
           "loss_pct": 0,
           "supplied_by": 3,
           "same_as_product_code": "",
-          "note": "Phí phối tính theo kg ruột"
+          "note": "Phí phối tính theo kg ruột",
+          "qty_basis": 1,
+          "qty_basis_label": "cho base_qty đơn vị đầu ra"
         }
       ]
     }
@@ -798,14 +852,13 @@
     }
   ],
   "production_card_example": {
-    "_note": "Kết quả đường tra cứu thẻ sản phẩm: những gì yêu cầu sản xuất tự điền khi Kinh doanh chọn mã HH5036. carton_qty là quy cách thùng MẶC ĐỊNH; trên yêu cầu và phiếu kho người dùng sửa được quy cách và số lượng của lần đó.",
+    "_note": "Kết quả ghép từ các bảng khi tra mã HH5036 cho yêu cầu sản xuất. default_pack là quy cách đóng gói MẶC ĐỊNH; trên yêu cầu và phiếu kho người dùng chọn quy cách khác hoặc gõ tay số lượng một kiện của lần đó.",
     "code": "HH5036",
     "name": "IDA Global - IDA VIL (vàng) - 1L - 20",
     "item_group": "Thuốc trừ bệnh",
     "legal_name": "Mekongvil 5SC",
     "unit": "Chai",
     "specs": "1L",
-    "carton_qty": 20,
     "fill": {
       "qty": 1,
       "unit": "L",
@@ -833,12 +886,12 @@
       {
         "role": "Nhãn dán thùng",
         "code": "NHG5036",
-        "qty_per_fg": 0.05
+        "qty_per_pack": 1
       },
       {
         "role": "Thùng",
         "code": "THC0078",
-        "qty_per_fg": 0.05
+        "qty_per_pack": 1
       }
     ],
     "allowed_processors": [
@@ -870,7 +923,12 @@
       }
     ],
     "default_processor_source": "nơi làm ghi trên định mức; người lập yêu cầu chọn lại được trong danh sách được phép",
-    "brand": "IDA GLOBAL"
+    "brand": "IDA GLOBAL",
+    "default_pack": {
+      "name": "Thùng 20 chai",
+      "qty_per_pack": 20,
+      "pack_product_code": "THC0078"
+    }
   },
   "column_mapping": {
     "packaging materials": {
@@ -923,7 +981,7 @@
         "J Cty nhận hóa đơn (đầu vào)": "chưa ánh xạ: luồng hóa đơn thuộc phần Pháp lý, chốt trên từng yêu cầu sản xuất",
         "K NCC sản xuất": "boms.processor_code (nơi làm ghi trên định mức); danh sách được phép ở legal_names.processors",
         "L QUY CÁCH SẢN PHẨM": "products.specs (chữ, ví dụ 1L); lượng ruột của dòng ruột trong định mức lấy theo số này",
-        "M QUY CÁCH THÙNG": "products.carton_qty (quy cách thùng mặc định; sửa được trên từng chứng từ)",
+        "M QUY CÁCH THÙNG": "product_packs.qty_per_pack (dòng mặc định của mã hàng)",
         "O ĐVT chính": "products.unit",
         "P Chất liệu bao bì chứa": "không nạp riêng: xem ở tính chất của mã chai trong định mức",
         "Q Chất liệu nhãn, R KT NHÃN": "tính chất chat_lieu, dai, rong, mep_dan của mã nhãn",
@@ -941,7 +999,7 @@
       "source": "label_book › Bang chi tiet dinh muc (tiêu đề ở dòng 5)",
       "columns": {
         "B Mã HH": "boms.product_code",
-        "F QC THÙNG": "products.carton_qty (quy cách thùng mặc định của mã)",
+        "F QC THÙNG": "product_packs.qty_per_pack; mã thùng ở cột V vào product_packs.pack_product_code",
         "H đến P (tên chai, nắp, nhãn, NDT, hộp, thùng, VTBB khác 1-3)": "tên vật tư, chỉ để đối chiếu",
         "Q Chai, R Nắp, S Nhãn chai / túi, T Hộp, U NDT, V Thùng, W-Y VTBB khác": "lines.component_code theo line_role 1, 2, 3, 6, 4, 5, 7",
         "Z Nhà máy đóng hàng": "boms.processor_code",
