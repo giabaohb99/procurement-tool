@@ -114,6 +114,30 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## san-xuat-luong-dau-cuoi-0912 | Sản xuất gia công: kế hoạch luồng đầu cuối từ yêu cầu sản xuất tới hàng về kho, hóa đơn, thanh toán
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** tài liệu chức năng của phân hệ đã có khoảng 220 tính năng nhỏ chia theo từng phần, nhưng chưa có bản nào nối
+thành một luồng trọn và chỉ ra lát mỏng nhất cần làm để một đơn chạy được từ đầu tới cuối. Hướng được chọn: làm yêu cầu sản
+xuất và điều phối trước, bước duyệt cấu hình được, kho vẫn phải có.
+
+**Đã làm**
+- Viết kế hoạch luồng mười chặng: khai danh mục, lập yêu cầu, duyệt, sinh lệnh, lo vật tư thiếu, chuyển vật tư sang nơi gia
+  công, báo có hàng, nhận hàng, hóa đơn và công nợ, thanh toán và đóng đơn; mỗi chặng ghi chứng từ, kho đổi gì, tiền đổi gì.
+- Với từng phần (Sản phẩm, Kho, Yêu cầu sản xuất và điều phối, Hóa đơn - công nợ - thanh toán) ghi: ERP đang có gì theo mã
+  nguồn, cấu trúc dữ liệu cần có, danh sách chức năng tối thiểu kèm mã tính năng chi tiết tương ứng, phần để sau.
+- Lệnh sản xuất tự sinh khi đủ bước duyệt bắt buộc: số gửi bằng số đặt cộng mẫu, vật tư bung từ định mức bao bì, so tồn, bản
+  in là tờ Đơn đặt hàng sản xuất.
+- Ba kiểu hóa đơn nơi gia công, nguồn công nợ mới dùng lại công nợ phải trả và yêu cầu thanh toán sẵn có; bảng gợi ý định
+  khoản cho hàng thuê ngoài gia công, ghi rõ kế toán từng pháp nhân phải soát và chốt.
+- Bảng dữ liệu cần nạp theo đợt, lộ trình sáu đợt, tám điều cần chốt trước khi làm.
+
+**Chưa làm:** kế hoạch chờ duyệt; thứ tự đợt đổi so với lộ trình 26/11 nên cần duyệt lại; chưa cấp số CR.
+
+Tài liệu: `doc/erp/san-xuat/plans/261209-luong-dau-cuoi-yeu-cau-san-xuat/plan.md`.
+
 ## san-xuat-nha-may-rieng-cau-hoi-v3-0912 | Sản xuất gia công: ghi nhận nhà máy riêng của DEGO, thêm bảy câu vào câu hỏi vòng 3
 - status: xong
 - date: 2026-12-09
