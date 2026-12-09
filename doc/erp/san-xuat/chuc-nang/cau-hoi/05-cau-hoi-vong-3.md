@@ -1,15 +1,16 @@
-# CÂU HỎI VÒNG 3: GIÁ NHẬP KHẨU, DUYỆT GIÁ, ĐỊNH MỨC, KHO
+# CÂU HỎI VÒNG 3: GIÁ NHẬP KHẨU, DUYỆT GIÁ, ĐỊNH MỨC, KHO, ĐƠN HÀNG GIA CÔNG
 
 | | |
 |---|---|
-| Bản | 1.0 |
-| Ngày | 07/12/2026 |
+| Bản | 1.1 |
+| Ngày | 09/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp, chủ dự án đọc và gửi cấp trên duyệt trước, sau đó mới gửi các bộ phận |
 | CR liên quan | — |
 
 Sau vòng 2, nhóm chuyển đổi số (DX) đọc lại toàn bộ Drive giá vốn, Drive quản lý dữ liệu, sổ xuất nhập tồn vật tư bao bì bản
-07/12 và các quy trình. Vòng này chỉ gồm câu **chưa hỏi ở vòng 2** và **chưa có đáp án trong sổ vật tư bao bì**. Phần lớn là
+07/12 và các quy trình; bản 1.1 (09/12) đọc thêm tệp điều phối thành phẩm đang chạy và tệp yêu cầu đặt hàng
+thành phẩm của các thương hiệu, thêm ba câu ở mục 3 và mục 7. Vòng này chỉ gồm câu **chưa hỏi ở vòng 2** và **chưa có đáp án trong sổ vật tư bao bì**. Phần lớn là
 chỗ hai tài liệu ghi khác nhau, hoặc chỗ sheet có cột nhưng chưa ghi cách tính.
 
 **Cách đọc và trả lời** (như vòng 2)
@@ -25,11 +26,12 @@ chỗ hai tài liệu ghi khác nhau, hoặc chỗ sheet có cột nhưng chưa 
 |---|---|---|
 | [1](#1-giá-hàng-nhập-khẩu-và-các-khoản-cộng-vào-giá) | Giá hàng nhập khẩu và các khoản cộng vào giá | 15 |
 | [2](#2-duyệt-giá-và-bảng-giá) | Duyệt giá và bảng giá | 8 |
-| [3](#3-sản-phẩm-và-định-mức) | Sản phẩm và định mức | 11 |
+| [3](#3-sản-phẩm-và-định-mức) | Sản phẩm và định mức | 14 |
 | [4](#4-kho) | Kho | 13 |
 | [5](#5-báo-cáo) | Báo cáo | 4 |
 | [6](#6-khó-khăn-khi-dùng-sheet) | Khó khăn khi dùng sheet | 5 |
-| | **Tổng** | **56** |
+| [7](#7-đơn-hàng-gia-công) | Đơn hàng gia công | 4 |
+| | **Tổng** | **63** |
 
 ---
 
@@ -241,6 +243,23 @@ Mục đích: biết chỉ cần trỏ cùng một mã ruột, hay cần thêm �
 
 Trả lời: ………………………………
 
+**3.12 Số dòng công thức gửi nơi gia công (Dòng V1, V2, V3...) đặt theo nguyên tắc nào? Ai quyết?**
+Mục đích: biết dòng công thức là một danh mục riêng hay chỉ là ghi chú trên đơn.
+Ví dụ để hiểu câu hỏi: ô *Ghi chú gửi NCC* ghi *Dòng V1 - Nước vàng*, *Dòng V2 - Nước tím*.
+
+Trả lời: ………………………………
+
+**3.13 Một mã hàng hóa có khi nào đổi sang dòng công thức khác mà vẫn giữ nguyên mã không?**
+Mục đích: biết dòng công thức gắn cố định với mã (đổi thì ra mã mới) hay chọn theo từng đơn.
+
+Trả lời: ………………………………
+
+**3.14 Chỉ đổi bên lo vật tư, vật tư giữ nguyên, thì có lập định mức thành phẩm mới không?**
+Mục đích: biết cấu thành (bên nào lo gì) nằm trong định mức hay chỉ ghi trên đơn.
+Ví dụ để hiểu câu hỏi: trước đây thương hiệu mang chai sang, nay nơi gia công tự lo chai cùng loại.
+
+Trả lời: ………………………………
+
 ---
 
 ## 4. Kho
@@ -378,5 +397,38 @@ Trả lời: ………………………………
 
 **6.5 Các sheet chạy bằng mã tự động (Apps Script) do ai giữ? Khi lỗi thì ai sửa?**
 Mục đích: biết phần nào cần chuyển trước để không phụ thuộc một người.
+
+Trả lời: ………………………………
+
+---
+
+## 7. Đơn hàng gia công
+
+**Mục tiêu:** đơn gửi nơi gia công đi đúng các bước duyệt đang dùng; phần mềm in tờ đơn gửi nơi gia công và theo dõi đơn tới
+khi nhận đủ hàng.
+
+**Đã đọc:** tệp điều phối thành phẩm bản 08/12 (sheet ĐIỀU PHỐI, GỬI ĐƠN NCC, HOÀN THÀNH), tệp yêu cầu đặt hàng thành phẩm của
+các thương hiệu, mục lục *13. LINK DRIVE* của tệp quy trình sản xuất.
+
+Góp ý cho mục tiêu: ………………………………
+
+**7.1 Ô *Đủ điều kiện gửi đơn NCC* chỉ cần bốn bộ phận duyệt: vật tư bao bì, quản lý sản xuất, pháp lý, giá vốn. Kiểm tồn nguyên liệu, bán thành phẩm có cần chặn gửi đơn không?**
+Mục đích: quy trình số 4 ghi bảy bộ phận; biết phần mềm cần mấy bước duyệt, bước nào chỉ để cảnh báo.
+
+Trả lời: ………………………………
+
+**7.2 Hiện nay đơn gửi nơi gia công có lập lệnh sản xuất không? Nếu có thì lập ở đâu?**
+Mục đích: tệp lập lệnh sản xuất cũ đã ghi *Bỏ*, sheet lệnh sản xuất trong tệp định mức thành phẩm còn trống; biết tờ *Đơn đặt
+hàng sản xuất* (sheet GỬI ĐƠN NCC) có phải là lệnh sản xuất không.
+
+Trả lời: ………………………………
+
+**7.3 Tờ *Đơn đặt hàng sản xuất* có cần số lệnh riêng không, hay dùng luôn mã đơn?**
+Mục đích: quy tắc mã ngày 07/12 có mã `LSX_`; biết mã đó dùng cho chứng từ nào.
+
+Trả lời: ………………………………
+
+**7.4 Đơn đặt nhà máy của DEGO (Cần Thơ, Đồng Tháp) có qua đủ các bước duyệt và nhận tờ đơn như nơi gia công bên ngoài không?**
+Mục đích: biết phần mềm dùng chung một luồng hay cần luồng riêng cho nhà máy của mình.
 
 Trả lời: ………………………………

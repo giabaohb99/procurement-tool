@@ -57,6 +57,7 @@ với đúng thư mục đó (CLAUDE.md giữ phần cốt lõi). Thêm luật c
 | `.claude/rules/hr-labor-contract-variables.md` | `labor_contract/`, `hr/`, test `*hdld*` | Danh mục biến mẫu HĐLĐ động, `custom_values` gán dict mới, `json_extract`, mặc định sao lúc lập, quyền ghi phạm vi tất cả |
 | `.claude/rules/backend-input-limits.md` | `backend/app/`, `test/backend/` | Cột `String(n)` phải có `max_length` (500 → 422), trần JSON/ngày/số dòng |
 | `.claude/rules/document-folders-search.md` | `document/`, `doc_catalog/`, migrations | Thư mục văn bản, `doc_folder`, chỉ mục tìm toàn văn, bẫy từ dừng FULLTEXT |
+| `.claude/rules/san-xuat-tai-lieu-va-thiet-ke.md` | `doc/erp/san-xuat/`, `doc/erp/kho/`, `doc/erp/mat-hang/` | Sản xuất gia công: thay từng quy trình nhỏ, chỗ để tài liệu, bộ tệp của một giai đoạn, màn bám sheet, luật kho và tiền, luật thao tác |
 | `.claude/rules/chung-dat-ten-va-quy-uoc.md` | luôn nạp | Đặt tên, ngôn ngữ chuỗi / chú thích, trạng thái, commit, bài kiểm |
 | `.claude/rules/chung-tai-lieu.md` | `doc/` | Khuôn thư mục tài liệu, 10 luật, chỗ ghi kế hoạch |
 | `frontend-v2/.claude/rules/*.md` | `frontend-v2/` | Component, styling, icon, naming, TypeScript, testing của giao diện v2 |

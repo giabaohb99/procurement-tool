@@ -1,0 +1,864 @@
+{
+  "_meta": {
+    "purpose": "Dữ liệu mẫu đã ánh xạ theo thiết kế phần Sản phẩm cho Sản xuất gia công (kế hoạch 261209-san-pham-cho-san-xuat). Bản 0.2 thêm đơn vị và quy đổi, thuộc tính theo phân loại, mã theo nhà cung cấp. Dùng để soát cấu trúc bảng, viết script nạp và dựng bản phác màn.",
+    "date": "2026-12-09",
+    "rules": "Chỉ lấy mã của thương hiệu nhà; không có khách hàng, giá bán, tên người, số giấy tờ. Khóa tiếng Anh theo tên cột thiết kế. Tệp gốc lưu ngoài repo.",
+    "source_files": {
+      "label_book": "QUẢN LÝ NHÃN MÁC IDA GROUP (bản chép 08/12/2026)",
+      "legal_book": "PHÁP LÝ SẢN PHẨM (CHUNG) (bản chép 08/12/2026)"
+    },
+    "counts_in_source": {
+      "finished_goods_rows": 11813,
+      "packaging_bom_rows": 4588,
+      "packaging_material_rows": 1010,
+      "legal_name_rows": 372,
+      "processor_rows": "khoảng 15"
+    }
+  },
+  "products": [
+    {
+      "code": "HH5036",
+      "name": "IDA Global - IDA VIL (vàng) - 1L - 20",
+      "item_role": 4,
+      "item_role_label": "Thành phẩm",
+      "item_group": "Thuốc trừ bệnh",
+      "specs": "1L",
+      "is_active": true,
+      "stock_unit": "CHAI"
+    },
+    {
+      "code": "HH5103",
+      "name": "IDA Global - IDA VIL (vàng) - 1L - 20",
+      "item_role": 4,
+      "item_role_label": "Thành phẩm",
+      "item_group": "Thuốc trừ bệnh",
+      "specs": "1L",
+      "is_active": true,
+      "stock_unit": "CHAI"
+    },
+    {
+      "code": "CHT0151",
+      "name": "Chai HDPE tròn cổ 45 1 lít (110g) - trắng (không ganty)",
+      "item_role": 1,
+      "item_role_label": "Vật tư bao bì",
+      "item_group": "Chai",
+      "specs": "",
+      "is_active": true,
+      "stock_unit": "CAI"
+    },
+    {
+      "code": "NAP0157",
+      "name": "Nắp HDPE cổ 45 vàng (không ganty)",
+      "item_role": 1,
+      "item_role_label": "Vật tư bao bì",
+      "item_group": "Nắp",
+      "specs": "",
+      "is_active": true,
+      "stock_unit": "CAI"
+    },
+    {
+      "code": "NHG5036",
+      "name": "Nhãn giấy cán bóng - HH5036",
+      "item_role": 1,
+      "item_role_label": "Vật tư bao bì",
+      "item_group": "Nhãn",
+      "specs": "KT 28x13cm (mép dán 1.5cm)",
+      "is_active": true,
+      "stock_unit": "CAI"
+    },
+    {
+      "code": "NHG5103",
+      "name": "Nhãn giấy cán bóng - HH5103",
+      "item_role": 1,
+      "item_role_label": "Vật tư bao bì",
+      "item_group": "Nhãn",
+      "specs": "KT 28x13cm (mép dán 1.5cm)",
+      "is_active": true,
+      "stock_unit": "CAI"
+    },
+    {
+      "code": "THC0078",
+      "name": "Thùng dùng chung chai tròn 1 lít x 20 chai (45.5x35.5x27cm) - trắng",
+      "item_role": 1,
+      "item_role_label": "Vật tư bao bì",
+      "item_group": "Thùng",
+      "specs": "45.5x35.5x27cm",
+      "is_active": true,
+      "stock_unit": "CAI"
+    }
+  ],
+  "finished_goods": [
+    {
+      "product_code": "HH5036",
+      "brand": "IDA GLOBAL",
+      "legal_name_code": "MEKONGVIL-5SC",
+      "net_qty": 1,
+      "net_unit": "L",
+      "fill_formula_note": "Dòng V1 - Nước vàng",
+      "fill_ref_code": "HH5103",
+      "default_processor_code": "HL",
+      "input_invoice_company": "IDA",
+      "biz_status": 1,
+      "biz_status_label": "Đang kinh doanh",
+      "label_status": 3,
+      "label_status_label": "Nơi gia công đã duyệt nhãn",
+      "legal_status": 2,
+      "legal_status_label": "Đủ pháp lý",
+      "design_note": "Chỉnh nhãn in lại từ một mã cũ",
+      "artwork_url": "(đường dẫn Drive, có trong tệp gốc)"
+    },
+    {
+      "product_code": "HH5103",
+      "brand": "IDA GLOBAL",
+      "legal_name_code": "MEKONGVIL-5SC",
+      "net_qty": 1,
+      "net_unit": "L",
+      "fill_formula_note": "Dòng V1 - Nước vàng",
+      "fill_ref_code": "",
+      "default_processor_code": "HL",
+      "input_invoice_company": "IDA",
+      "biz_status": 1,
+      "biz_status_label": "Đang kinh doanh",
+      "label_status": 3,
+      "label_status_label": "Nơi gia công đã duyệt nhãn",
+      "legal_status": 2,
+      "legal_status_label": "Đủ pháp lý",
+      "design_note": "",
+      "artwork_url": "(đường dẫn Drive, có trong tệp gốc)"
+    }
+  ],
+  "units": [
+    {
+      "code": "CAI",
+      "symbol": "cái",
+      "category": 1,
+      "category_label": "Đếm",
+      "factor_to_base": 1,
+      "is_base": true,
+      "must_be_whole": true
+    },
+    {
+      "code": "CHAI",
+      "symbol": "chai",
+      "category": 6,
+      "category_label": "Đóng gói",
+      "factor_to_base": null,
+      "is_base": false,
+      "must_be_whole": true
+    },
+    {
+      "code": "THUNG",
+      "symbol": "thùng",
+      "category": 6,
+      "category_label": "Đóng gói",
+      "factor_to_base": null,
+      "is_base": false,
+      "must_be_whole": true
+    },
+    {
+      "code": "ML",
+      "symbol": "ml",
+      "category": 3,
+      "category_label": "Thể tích",
+      "factor_to_base": 1,
+      "is_base": true,
+      "must_be_whole": false
+    },
+    {
+      "code": "L",
+      "symbol": "l",
+      "category": 3,
+      "category_label": "Thể tích",
+      "factor_to_base": 1000,
+      "is_base": false,
+      "must_be_whole": false
+    },
+    {
+      "code": "G",
+      "symbol": "g",
+      "category": 2,
+      "category_label": "Khối lượng",
+      "factor_to_base": 1,
+      "is_base": true,
+      "must_be_whole": false
+    },
+    {
+      "code": "MM",
+      "symbol": "mm",
+      "category": 4,
+      "category_label": "Chiều dài",
+      "factor_to_base": 1,
+      "is_base": true,
+      "must_be_whole": false
+    },
+    {
+      "code": "CM",
+      "symbol": "cm",
+      "category": 4,
+      "category_label": "Chiều dài",
+      "factor_to_base": 10,
+      "is_base": false,
+      "must_be_whole": false
+    }
+  ],
+  "product_units": [
+    {
+      "product_code": "HH5036",
+      "unit": "CHAI",
+      "factor": 1,
+      "note": "Đơn vị tồn"
+    },
+    {
+      "product_code": "HH5036",
+      "unit": "THUNG",
+      "factor": 20,
+      "is_sale_default": true,
+      "note": "1 thùng = 20 chai; đây là nguồn của quy cách thùng"
+    },
+    {
+      "product_code": "HH5103",
+      "unit": "CHAI",
+      "factor": 1,
+      "note": "Đơn vị tồn"
+    },
+    {
+      "product_code": "HH5103",
+      "unit": "THUNG",
+      "factor": 20,
+      "is_sale_default": true
+    },
+    {
+      "product_code": "NHG5036",
+      "unit": "CAI",
+      "factor": 1,
+      "note": "Đơn vị tồn"
+    }
+  ],
+  "attributes": [
+    {
+      "code": "chat_lieu",
+      "name": "Chất liệu",
+      "group": "bao_bi",
+      "data_type": "select",
+      "options": [
+        "HDPE",
+        "PET",
+        "Nhôm",
+        "Giấy cán bóng",
+        "Decal bóng",
+        "Carton"
+      ]
+    },
+    {
+      "code": "hinh_dang",
+      "name": "Hình dạng",
+      "group": "bao_bi",
+      "data_type": "select",
+      "options": [
+        "Tròn",
+        "Vuông",
+        "Dẹt"
+      ]
+    },
+    {
+      "code": "co_chai",
+      "name": "Cổ chai",
+      "group": "bao_bi",
+      "data_type": "select",
+      "options": [
+        "35",
+        "43",
+        "45",
+        "50"
+      ],
+      "note": "Dùng chung cho chai, nắp, thùng để ghép đúng"
+    },
+    {
+      "code": "dung_tich",
+      "name": "Dung tích",
+      "group": "kich_thuoc",
+      "data_type": "range",
+      "base_unit": "ML"
+    },
+    {
+      "code": "trong_luong",
+      "name": "Trọng lượng",
+      "group": "kich_thuoc",
+      "data_type": "number",
+      "base_unit": "G"
+    },
+    {
+      "code": "mau_sac",
+      "name": "Màu sắc",
+      "group": "bao_bi",
+      "data_type": "select",
+      "options": [
+        "Trắng",
+        "Vàng",
+        "Xanh lá",
+        "Đỏ",
+        "Cam"
+      ]
+    },
+    {
+      "code": "ganty",
+      "name": "Có ganty",
+      "group": "bao_bi",
+      "data_type": "bool"
+    },
+    {
+      "code": "dai",
+      "name": "Dài",
+      "group": "kich_thuoc",
+      "data_type": "number",
+      "base_unit": "MM"
+    },
+    {
+      "code": "rong",
+      "name": "Rộng",
+      "group": "kich_thuoc",
+      "data_type": "number",
+      "base_unit": "MM"
+    },
+    {
+      "code": "cao",
+      "name": "Cao",
+      "group": "kich_thuoc",
+      "data_type": "number",
+      "base_unit": "MM"
+    },
+    {
+      "code": "mep_dan",
+      "name": "Mép dán",
+      "group": "kich_thuoc",
+      "data_type": "number",
+      "base_unit": "MM"
+    },
+    {
+      "code": "so_chai_mot_thung",
+      "name": "Số chai một thùng",
+      "group": "kich_thuoc",
+      "data_type": "number"
+    },
+    {
+      "code": "dang_ruot",
+      "name": "Dạng ruột",
+      "group": "ruot",
+      "data_type": "select",
+      "options": [
+        "Nước",
+        "Bột",
+        "Hạt",
+        "Cốm",
+        "Sữa"
+      ]
+    },
+    {
+      "code": "mau_ruot",
+      "name": "Màu ruột",
+      "group": "ruot",
+      "data_type": "select",
+      "options": [
+        "Vàng",
+        "Trắng ngà",
+        "Tím",
+        "Nâu đen",
+        "Xanh"
+      ]
+    }
+  ],
+  "attribute_templates": [
+    {
+      "code": "VTBB_CHAI",
+      "item_group": "Chai",
+      "attributes": [
+        "chat_lieu",
+        "hinh_dang",
+        "co_chai",
+        "dung_tich",
+        "trong_luong",
+        "mau_sac",
+        "ganty"
+      ]
+    },
+    {
+      "code": "VTBB_NAP",
+      "item_group": "Nắp",
+      "attributes": [
+        "chat_lieu",
+        "co_chai",
+        "mau_sac",
+        "ganty"
+      ]
+    },
+    {
+      "code": "VTBB_NHAN",
+      "item_group": "Nhãn",
+      "attributes": [
+        "chat_lieu",
+        "dai",
+        "rong",
+        "mep_dan"
+      ]
+    },
+    {
+      "code": "VTBB_THUNG",
+      "item_group": "Thùng",
+      "attributes": [
+        "dai",
+        "rong",
+        "cao",
+        "so_chai_mot_thung",
+        "co_chai",
+        "dung_tich",
+        "mau_sac"
+      ]
+    },
+    {
+      "code": "TP_THUOC_PHAN_BON",
+      "item_group": "Thành phẩm",
+      "attributes": [
+        "dang_ruot",
+        "mau_ruot"
+      ]
+    }
+  ],
+  "attribute_values": [
+    {
+      "product_code": "CHT0151",
+      "parsed_from": "tên vật tư",
+      "values": {
+        "chat_lieu": "HDPE",
+        "hinh_dang": "Tròn",
+        "co_chai": "45",
+        "dung_tich": {
+          "min": 1000,
+          "max": 1000,
+          "unit": "L",
+          "shown": "1 l"
+        },
+        "trong_luong": {
+          "value": 110,
+          "unit": "G"
+        },
+        "mau_sac": "Trắng",
+        "ganty": false
+      }
+    },
+    {
+      "product_code": "NAP0157",
+      "parsed_from": "tên vật tư",
+      "values": {
+        "chat_lieu": "HDPE",
+        "co_chai": "45",
+        "mau_sac": "Vàng",
+        "ganty": false
+      }
+    },
+    {
+      "product_code": "NHG5036",
+      "parsed_from": "cột chất liệu nhãn và kích thước nhãn của mã hàng",
+      "values": {
+        "chat_lieu": "Giấy cán bóng",
+        "dai": {
+          "value": 280,
+          "unit": "CM",
+          "shown": "28 cm"
+        },
+        "rong": {
+          "value": 130,
+          "unit": "CM",
+          "shown": "13 cm"
+        },
+        "mep_dan": {
+          "value": 15,
+          "unit": "CM",
+          "shown": "1,5 cm"
+        }
+      }
+    },
+    {
+      "product_code": "THC0078",
+      "parsed_from": "tên vật tư",
+      "values": {
+        "dai": {
+          "value": 455,
+          "unit": "CM",
+          "shown": "45,5 cm"
+        },
+        "rong": {
+          "value": 355,
+          "unit": "CM",
+          "shown": "35,5 cm"
+        },
+        "cao": {
+          "value": 270,
+          "unit": "CM",
+          "shown": "27 cm"
+        },
+        "so_chai_mot_thung": 20,
+        "dung_tich": {
+          "min": 1000,
+          "max": 1000,
+          "unit": "L",
+          "shown": "1 l"
+        },
+        "mau_sac": "Trắng"
+      }
+    },
+    {
+      "product_code": "HH5036",
+      "parsed_from": "cột Nguyên liệu của danh sách tổng",
+      "values": {
+        "dang_ruot": "Nước",
+        "mau_ruot": "Vàng"
+      }
+    },
+    {
+      "product_code": "HH5103",
+      "parsed_from": "cột Nguyên liệu của danh sách tổng",
+      "values": {
+        "dang_ruot": "Nước",
+        "mau_ruot": "Vàng"
+      }
+    }
+  ],
+  "supplier_codes": {
+    "_note": "Mã của mình ứng với mã bên nhà cung cấp hoặc nơi gia công. Nguồn thật: sheet Data đồng bộ NCC GC của tệp dữ liệu đầu vào sản xuất và cột NCC VTBB của sheet DM VTBB; chưa đọc, các dòng dưới là ví dụ GIẢ để soát cấu trúc.",
+    "rows": [
+      {
+        "product_code": "CHT0151",
+        "supplier_code": "NCC_CHAI_MAU",
+        "supplier_item_code": "HD45-1000-W (giả)",
+        "supplier_item_name": "Chai HD 1L trắng (giả)",
+        "supplier_unit": "CAI",
+        "conversion_factor": 1,
+        "is_default": true,
+        "status": 2,
+        "status_label": "Đã duyệt",
+        "use": "Đọc báo giá, hóa đơn của nhà cung cấp chai"
+      },
+      {
+        "product_code": "CHT0151",
+        "supplier_code": "HL",
+        "supplier_item_code": "VT-CHAI-0151 (giả)",
+        "supplier_item_name": "Chai 1 lít trắng (giả)",
+        "supplier_unit": "CAI",
+        "conversion_factor": 1,
+        "is_default": true,
+        "status": 2,
+        "status_label": "Đã duyệt",
+        "use": "Đối chiếu tồn kho với nơi gia công"
+      }
+    ]
+  },
+  "packaging_boms": [
+    {
+      "fg_code": "HH5036",
+      "carton_qty": 20,
+      "packing_processor_code": "HL",
+      "parts": [
+        {
+          "part_type": 1,
+          "part_type_label": "Chai",
+          "part_code": "CHT0151",
+          "qty_per_fg": 1
+        },
+        {
+          "part_type": 2,
+          "part_type_label": "Nắp",
+          "part_code": "NAP0157",
+          "qty_per_fg": 1
+        },
+        {
+          "part_type": 3,
+          "part_type_label": "Nhãn",
+          "part_code": "NHG5036",
+          "qty_per_fg": 1
+        },
+        {
+          "part_type": 4,
+          "part_type_label": "Nhãn dán thùng",
+          "part_code": "NHG5036",
+          "qty_per_fg": 0.05,
+          "note": "Lấy nhãn chính dán thùng: 1 nhãn mỗi thùng 20 chai"
+        },
+        {
+          "part_type": 5,
+          "part_type_label": "Thùng",
+          "part_code": "THC0078",
+          "qty_per_fg": 0.05
+        }
+      ]
+    },
+    {
+      "fg_code": "HH5103",
+      "carton_qty": 20,
+      "packing_processor_code": "HL",
+      "parts": [
+        {
+          "part_type": 1,
+          "part_type_label": "Chai",
+          "part_code": "CHT0151",
+          "qty_per_fg": 1
+        },
+        {
+          "part_type": 2,
+          "part_type_label": "Nắp",
+          "part_code": "NAP0157",
+          "qty_per_fg": 1
+        },
+        {
+          "part_type": 3,
+          "part_type_label": "Nhãn",
+          "part_code": "NHG5103",
+          "qty_per_fg": 1
+        },
+        {
+          "part_type": 4,
+          "part_type_label": "Nhãn dán thùng",
+          "part_code": "NHG5103",
+          "qty_per_fg": 0.05
+        },
+        {
+          "part_type": 5,
+          "part_type_label": "Thùng",
+          "part_code": "THC0078",
+          "qty_per_fg": 0.05,
+          "note": "Sheet định mức ghi THC0078, sheet danh sách tổng ghi Thùng xanh lá IDA: hai sheet lệch nhau, cần phòng xác nhận"
+        }
+      ]
+    }
+  ],
+  "legal_names": [
+    {
+      "code": "MEKONGVIL-5SC",
+      "name": "Mekongvil 5SC",
+      "category": "Thuốc BVTV",
+      "active_ingredient": "Hexaconazole 50 g/l",
+      "biz_status": 1,
+      "biz_status_label": "Đang kinh doanh",
+      "documents": [
+        {
+          "doc_type": 1,
+          "doc_type_label": "Ủy quyền",
+          "valid_from": "2026-06-22",
+          "valid_to": "2029-06-21",
+          "alert": "Còn hạn"
+        },
+        {
+          "doc_type": 2,
+          "doc_type_label": "Giấy đăng ký / lưu hành",
+          "valid_from": "2025-08-21",
+          "valid_to": "2030-08-21",
+          "alert": "Còn hạn"
+        },
+        {
+          "doc_type": 5,
+          "doc_type_label": "Thông báo tiếp nhận hợp quy",
+          "valid_from": "2026-09-21",
+          "valid_to": "2031-09-21",
+          "alert": "Còn hạn"
+        }
+      ],
+      "processors": [
+        {
+          "processor_code": "HL",
+          "relation_type": 4,
+          "relation_type_label": "Phân phối"
+        },
+        {
+          "processor_code": "BATS",
+          "relation_type": 4,
+          "relation_type_label": "Phân phối"
+        },
+        {
+          "processor_code": "THU_LOAN",
+          "relation_type": 2,
+          "relation_type_label": "Thuê tên"
+        }
+      ],
+      "supply_mode": 2,
+      "supply_mode_label": "Mua thành phẩm",
+      "brands": [
+        "IDA",
+        "ABA"
+      ]
+    }
+  ],
+  "processors": [
+    {
+      "code": "HL",
+      "name": "Hà Long",
+      "is_processor": true,
+      "is_internal": false
+    },
+    {
+      "code": "BATS",
+      "name": "Basel",
+      "is_processor": true,
+      "is_internal": false
+    },
+    {
+      "code": "THU_LOAN",
+      "name": "Thu Loan",
+      "is_processor": true,
+      "is_internal": false
+    },
+    {
+      "code": "DEGO_CT",
+      "name": "Dego Cần Thơ",
+      "is_processor": true,
+      "is_internal": true
+    }
+  ],
+  "production_card_example": {
+    "_note": "Kết quả đường tra cứu thẻ sản phẩm: những gì yêu cầu sản xuất tự điền khi Kinh doanh chọn mã HH5036.",
+    "code": "HH5036",
+    "name": "IDA Global - IDA VIL (vàng) - 1L - 20",
+    "brand": "IDA GLOBAL",
+    "item_group": "Thuốc trừ bệnh",
+    "legal_name": "Mekongvil 5SC",
+    "unit": "CHAI",
+    "specs": "1L",
+    "carton_qty": 20,
+    "fill": {
+      "form": "Nước",
+      "color": "Vàng",
+      "formula_note": "Dòng V1 - Nước vàng",
+      "ref_code": "HH5103"
+    },
+    "packaging": [
+      {
+        "role": "Chai",
+        "code": "CHT0151",
+        "qty_per_fg": 1
+      },
+      {
+        "role": "Nắp",
+        "code": "NAP0157",
+        "qty_per_fg": 1
+      },
+      {
+        "role": "Nhãn",
+        "code": "NHG5036",
+        "qty_per_fg": 1
+      },
+      {
+        "role": "Nhãn dán thùng",
+        "code": "NHG5036",
+        "qty_per_fg": 0.05
+      },
+      {
+        "role": "Thùng",
+        "code": "THC0078",
+        "qty_per_fg": 0.05
+      }
+    ],
+    "allowed_processors": [
+      "HL",
+      "BATS",
+      "THU_LOAN"
+    ],
+    "default_processor": "HL",
+    "checks": [
+      {
+        "check": "biz_status",
+        "result": "ok",
+        "message": "Đang kinh doanh"
+      },
+      {
+        "check": "legal",
+        "result": "ok",
+        "message": "Giấy tờ còn hạn, gần nhất hết hạn 21/06/2029"
+      },
+      {
+        "check": "label",
+        "result": "ok",
+        "message": "Nơi gia công đã duyệt nhãn"
+      },
+      {
+        "check": "packaging_bom",
+        "result": "ok",
+        "message": "Đủ chai, nắp, nhãn, thùng"
+      }
+    ]
+  },
+  "column_mapping": {
+    "products + finished_goods": {
+      "source": "label_book › DANH SÁCH TỔNG (tiêu đề ở dòng 2)",
+      "columns": {
+        "A Mã HH": "products.code",
+        "B TÌNH TRẠNG SP": "finished_goods.biz_status",
+        "C KHÁCH HÀNG / THƯƠNG HIỆU": "finished_goods.brand (mã gia công cho khách: không chép tên khách vào tài liệu)",
+        "E ĐẠI DIỆN PHÁP LÝ / HÓA ĐƠN": "chưa ánh xạ, chờ phần Pháp lý",
+        "F Dòng sản phẩm": "products.item_group",
+        "G Tên đăng ký": "finished_goods.legal_name_code (tra theo tên)",
+        "H Nguyên liệu": "thuộc tính dang_ruot, mau_ruot của mã hàng",
+        "I TÊN NHÃN HIỆU (NB)": "một phần của products.name",
+        "J Cty nhận hóa đơn (đầu vào)": "finished_goods.input_invoice_company",
+        "K NCC sản xuất": "finished_goods.default_processor_code",
+        "L QUY CÁCH SẢN PHẨM": "products.specs + finished_goods.net_qty, net_unit",
+        "M QUY CÁCH THÙNG": "product_units (1 thùng = n đơn vị tồn); packaging_boms.carton_qty chép theo",
+        "O ĐVT chính": "products.stock_unit",
+        "P Chất liệu bao bì chứa": "không nạp riêng: suy ra từ thuộc tính của mã chai trong định mức",
+        "Q Chất liệu nhãn, R KT NHÃN": "thuộc tính chat_lieu, dai, rong, mep_dan của mã nhãn",
+        "S Loại thùng, T KT THÙNG": "thuộc tính của mã thùng trong định mức",
+        "U Nhãn dán thùng, V HỘP GIẤY": "suy ra dòng định mức loại 4 và loại 6",
+        "W LƯU Ý SẢN PHẨM": "finished_goods.design_note",
+        "X Tên Sản Phẩm": "products.name",
+        "Y HÌNH ẢNH VTBB": "finished_goods.artwork_url",
+        "Z đến AH (tồn đầu kỳ, phát sinh, tồn cuối)": "BỎ: số tồn cũ từ 2019, tồn thuộc phần Kho",
+        "AI đến AO (chai, nhãn, túi, thùng, NDT, nắp, hộp)": "BỎ: trùng với sheet định mức",
+        "AP HOẠT CHẤT": "legal_names.active_ingredient"
+      }
+    },
+    "packaging_boms": {
+      "source": "label_book › Bang chi tiet dinh muc (tiêu đề ở dòng 5)",
+      "columns": {
+        "B Mã HH": "packaging_boms.fg_code",
+        "F QC THÙNG": "packaging_boms.carton_qty",
+        "H đến P (tên chai, nắp, nhãn, NDT, hộp, thùng, VTBB khác 1-3)": "tên vật tư, chỉ để đối chiếu",
+        "Q Chai, R Nắp, S Nhãn chai / túi, T Hộp, U NDT, V Thùng, W-Y VTBB khác": "parts.part_code theo part_type 1, 2, 3, 6, 4, 5, 7",
+        "Z Nhà máy đóng hàng": "packaging_boms.packing_processor_code",
+        "AB Phân loại, AC Thể tích / trọng lượng": "đối chiếu với products"
+      }
+    },
+    "packaging materials": {
+      "source": "label_book › DM VTBB (tiêu đề ở dòng 1)",
+      "columns": {
+        "A MÃ VTBB": "products.code",
+        "B TÊN VTBB": "products.name; thuộc tính tách từ tên (chất liệu, hình dạng, cổ, dung tích, trọng lượng, màu, ganty)",
+        "C KÍCH THƯỚC": "thuộc tính dai, rong, cao, mep_dan",
+        "E NHÀ MÁY": "ghi chú, chưa thành cột",
+        "F NCC VTBB": "supplier_codes (nhà cung cấp của vật tư)"
+      }
+    },
+    "legal_names": {
+      "source": "legal_book › PHÁP LÝ SẢN PHẨM (TỪ 30.10.25) (tiêu đề ở dòng 2 và 3)",
+      "columns": {
+        "B Phân loại": "legal_names.category",
+        "C Tên pháp lý": "legal_names.name",
+        "D Công thức pháp lý": "legal_names.active_ingredient",
+        "E Hiện trạng KD": "legal_names.biz_status",
+        "F đến L (ủy quyền)": "documents loại 1; K Hình thức sở hữu vào legal_names.ownership_type",
+        "N đến R (giấy đăng ký / lưu hành)": "documents loại 2",
+        "T đến V (chứng nhận hợp quy)": "documents loại 3",
+        "X đến Z (công bố hợp quy)": "documents loại 4",
+        "AB đến AF (thông báo tiếp nhận hợp quy)": "documents loại 5",
+        "AM đến AR (NCC1-3 và phân loại sở hữu)": "processors",
+        "AU HÌNH THỨC": "legal_names.supply_mode",
+        "AW đến BB (hợp đồng nội bộ)": "documents loại 6",
+        "BD đến BI (thương hiệu đang dùng)": "legal_names.brands"
+      }
+    },
+    "processors": {
+      "source": "label_book › DM NSX (tiêu đề ở dòng 1)",
+      "columns": {
+        "B ĐƠN VỊ SX-GC-ĐG": "tab_supplier.name",
+        "C TÊN VIẾT TẮT": "tab_supplier.code",
+        "D ĐỊA CHỈ": "tab_supplier.address"
+      }
+    }
+  }
+}

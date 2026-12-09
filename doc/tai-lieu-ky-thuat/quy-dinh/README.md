@@ -33,6 +33,7 @@ trong cùng commit**; `backend/scripts/kiem_tai_lieu.py` chặn (exit 1) khi thi
 | [`hr-employee-profile.md`](../../../.claude/rules/hr-employee-profile.md) | `employee/`, `hr/`, seed | Anh Dược | Hồ sơ nhân sự mở rộng, `employee_sensitive`, Chức vụ |
 | [`hr-labor-contract-variables.md`](../../../.claude/rules/hr-labor-contract-variables.md) | `labor_contract/`, `hr/`, test `*hdld*` | Anh Dược | Biến mẫu HĐLĐ động |
 | [`hr-leave.md`](../../../.claude/rules/hr-leave.md) | `leave/`, `approval/`, `hr/`, hai tệp YCTT nghỉ phép ở `payment_request/` | Anh Dược | Nghỉ phép: quyền, quỹ, đơn nhiều loại, thanh toán nghỉ phép |
+| [`san-xuat-tai-lieu-va-thiet-ke.md`](../../../.claude/rules/san-xuat-tai-lieu-va-thiet-ke.md) | `doc/erp/san-xuat/**`, `doc/erp/kho/**`, `doc/erp/mat-hang/**` | A1 Điều phối | Sản xuất gia công: thay từng quy trình nhỏ, chỗ để tài liệu, bộ tệp của một giai đoạn, màn bám sheet, dữ liệu mẫu, luật kho và tiền, luật thao tác |
 | [`backend/.claude/rules/naming.md`](../../../backend/.claude/rules/naming.md) | khi mở phiên trong `backend/` | A1 Điều phối | Chỉ trỏ sang luật chung |
 | [`frontend-v2/.claude/rules/components.md`](../../../frontend-v2/.claude/rules/components.md) | `frontend-v2/` | A3 Giao diện | Cách dựng component |
 | [`frontend-v2/.claude/rules/icons.md`](../../../frontend-v2/.claude/rules/icons.md) | `frontend-v2/` | A3 Giao diện | Bộ icon, cách dùng |

@@ -155,6 +155,159 @@ Kiểm: bài kiểm đầu-cuối trên trình duyệt (`test/e2e/test_v2_duyet_
 đường duyệt một bước và luồng hai chặng giống DD872, 16 lượt xanh; bài tự dựng luồng tạm rồi trả cờ duyệt nhiều bước về như cũ.
 Mã nguồn: `backend/app/modules/seal_request/pending_edit.py`, `requester_cancel.py`, `service.py`, `controller.py`; `frontend-v2/src/modules/approval-seal/`.
 
+## san-xuat-san-pham-ban-0-2-0912 | Sản xuất gia công: kế hoạch Sản phẩm bản 0.2, gộp thuộc tính, đơn vị quy đổi, mã theo nhà cung cấp
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** bản 0.1 của kế hoạch Sản phẩm để thuộc tính, đơn vị và quy đổi, mã theo nhà cung cấp sang đợt sau, nên bản phác
+thiếu các tính chất của sản phẩm (màu, kích thước nhãn, cổ chai, đơn vị, quy cách, ruột) và thiếu mã đối chiếu với nhà cung
+cấp. Ba phần này đã có thiết kế từ trước; yêu cầu là gộp vào và trình bày theo cơ sở dữ liệu để sau này dễ nâng cấp.
+
+**Đã làm**
+- Kế hoạch bản 0.2: phạm vi gộp ba phần trên; thêm bảng *tính chất nào để ở đâu* (cột thật khi dùng để tính hoặc quyết định
+  nghiệp vụ, thuộc tính khi là mô tả khác nhau theo phân loại); chức năng từ 9 lên 14 (thêm thuộc tính theo phân loại, đơn vị
+  và quy đổi, mã theo nhà cung cấp, kiểm ghép vật tư, tìm vật tư thay thế); đề xuất gộp kế hoạch đợt 1 nền sản phẩm.
+- Tệp dữ liệu: mở đầu bằng tổng quan 23 bảng chia sáu cụm (7 bảng đã có, 16 bảng mới), sơ đồ quan hệ, bảng ánh xạ từng khối
+  của tệp dữ liệu mẫu vào bảng, năm lý do dễ nâng cấp; thêm bộ thuộc tính của năm phân loại, luật kiểm ghép chai - nắp -
+  thùng, cách tách thuộc tính từ tên vật tư, các đường API mới.
+- Tệp màn hình: bảy màn (thêm chi tiết vật tư và cấu hình thuộc tính), các tab Thuộc tính, Đơn vị quy đổi, Mã nhà cung cấp,
+  lọc danh sách theo thuộc tính, nút tìm vật tư thay thế; thẻ sản phẩm cho đơn là khung bên phải.
+- Dữ liệu mẫu thêm đơn vị, quy đổi, 14 thuộc tính, 5 bộ theo phân loại, giá trị thuộc tính của 6 mã, ví dụ mã theo nhà cung
+  cấp (ghi rõ là giả). Kịch bản dùng thử thêm chín bước.
+
+**Chưa làm:** bản phác đang được bổ sung theo bản 0.2; ba sheet danh mục chai, thùng, túi nhãn và sheet đồng bộ mã với nơi
+gia công chưa ghi vào bản đồ tệp; kế hoạch vẫn chờ duyệt.
+
+Tài liệu: `doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/phase-01-du-lieu.md`,
+`doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/plan.md`.
+
+## san-xuat-danh-muc-bao-cao-ban-phac-0912 | Sản xuất gia công: danh mục báo cáo trên Sheets, bản đồ năm tệp đang chạy, bản phác màn Sản phẩm
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** màn hình ERP phải bám các sheet báo cáo phòng Sản xuất đang dùng, nhưng chưa có chỗ nào thống kê đủ các báo cáo
+đó; năm tệp đang chạy thật nhận ngày 08/12 chưa có trong bản đồ tệp; cần một bản phác để hình dung phần Sản phẩm trước khi lập
+trình. Ba việc chia cho ba phiên làm song song.
+
+**Đã làm**
+- Bản đồ năm tệp đang chạy (trang 31 đến 35): Điều phối thành phẩm đủ 45 sheet, bốn tệp Yêu cầu đặt hàng thành phẩm gộp một
+  trang có bảng so sánh, Pháp lý sản phẩm, Pháp lý sản xuất, hai sheet mục lục của tệp Quy trình sản xuất (13 tệp đang sử
+  dụng, 8 điều chỉnh, 9 bỏ). Chỉ ghi tên sheet, tiêu đề cột, công thức, số đếm.
+- Danh mục báo cáo: 196 sheet báo cáo, mỗi sheet một dòng (tệp, bộ phận xem, kỳ, lọc theo gì, cột chính, nguồn số, đang dùng
+  hay chỉ là biểu mẫu, màn thay thế, giai đoạn). Chia theo sáu giai đoạn: 29, 32, 22, 60, 21, 32. Có 24 báo cáo chưa có màn
+  thay thế (15 sheet thuộc công nợ, thanh toán, dự chi) và 21 báo cáo chưa rõ ai dùng.
+- Bản phác HTML phần Sản phẩm, một tệp mở bằng trình duyệt: danh sách hàng hóa, chi tiết thành phẩm sáu tab, định mức bao bì
+  kèm khối chung ruột, khung thẻ sản phẩm cho đơn, hộp đổi trạng thái có nhật ký, vật tư dùng ở đâu, tên pháp lý kèm cảnh báo
+  hạn.
+- Sửa tệp 14 mục 12 theo kết quả bản đồ: sheet điều phối có khoảng 124 cột có nội dung (không phải 265), mười cột cảnh báo
+  mới chỉ có tiêu đề chưa có công thức.
+
+**Chưa làm:** bản phác chờ chủ dự án xem và góp ý (bốn chỗ còn khác tệp màn hình); danh sách 21 báo cáo chưa rõ ai dùng cần
+phòng Sản xuất xác nhận; script dựng bản đồ tệp chưa đọc được công thức mảng, chạy lại sẽ xóa trang 31 đến 35 nên chưa được
+chạy lại; phần công nợ, thanh toán cần viết tài liệu trước khi thiết kế giai đoạn tiền.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/04-danh-muc-bao-cao.md`, `doc/erp/san-xuat/nghien-cuu/ban-do-tep/README.md`,
+`doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/mockup-san-pham.html`.
+Commit: bffa67e54 (bản đồ và danh mục), f83e654cb và 1fa58bb2f (bản phác).
+
+## san-xuat-san-pham-chi-tiet-0912 | Sản xuất gia công: luật tài liệu của phân hệ, kế hoạch chi tiết phần Sản phẩm, dữ liệu mẫu đã ánh xạ
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** hướng làm được chốt lại: thay từng quy trình nhỏ, trước mắt là yêu cầu sản xuất của Kinh doanh; tra cứu pháp
+lý, nhãn chưa nạp được dữ liệu thì dùng ô trạng thái; tồn kho và tiền làm kỹ, hàng ra vào phải có phiếu; màn hình bám các
+sheet đang dùng. Cần luật tài liệu để các phiên làm theo, và chi tiết phần Sản phẩm để làm trước.
+
+**Đã làm**
+- Viết luật tài liệu và thiết kế cho cụm Sản xuất, Kho, Mặt hàng: chỗ để từng loại tài liệu, bộ tệp của một giai đoạn (kế
+  hoạch, dữ liệu, màn hình, kiểm thử, bản phác HTML), màn bám sheet và danh mục báo cáo, tệp gốc và dữ liệu mẫu, tám luật kho
+  và tiền, sáu luật thao tác. Khai vào mục lục quy định và CLAUDE.md.
+- Sao lưu 11 tệp Sheets đang chạy thật ra thư mục ngoài repo; tài liệu chỉ ghi cấu trúc.
+- Kế hoạch phần Sản phẩm: chín chức năng, cấu trúc bảng (loại mã trên bảng sản phẩm, hồ sơ thành phẩm, định mức bao bì thêm
+  loại Hộp và Vật tư khác kèm số lượng, tên pháp lý với giấy tờ, nơi gia công được phép, thương hiệu được dùng, cờ nơi gia
+  công trên nhà cung cấp), bộ mã, ánh xạ từ năm sheet, cách nạp và báo cáo lệch, đường tra cứu thẻ sản phẩm, năm màn kèm bảng
+  đối chiếu cột sheet với ô trên màn, mười bảy bước dùng thử, tám điểm khác với cách làm hiện tại, sáu điều cần chốt.
+- Dữ liệu mẫu dạng JSON: hai mã hàng của thương hiệu nhà, năm vật tư, hai định mức, một tên pháp lý, ví dụ thẻ sản phẩm, bảng
+  ánh xạ từng cột; không có khách hàng, giá bán, tên người.
+- Giao hai phiên khác làm song song: bản phác HTML phần Sản phẩm; danh mục báo cáo trên Sheets và bản đồ các tệp đang chạy.
+
+**Chưa làm:** kế hoạch chờ duyệt; bản phác và danh mục báo cáo do hai phiên kia giao sau; phát hiện hai sheet nguồn ghi khác
+nhau về loại thùng của cùng một mã, chờ Thiết kế xác nhận sheet nào đúng.
+
+Tài liệu: `doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/plan.md`, `.claude/rules/san-xuat-tai-lieu-va-thiet-ke.md`,
+`doc/erp/mat-hang/du-lieu/mau-san-pham-san-xuat.json`.
+
+## san-xuat-luong-dau-cuoi-0912 | Sản xuất gia công: kế hoạch luồng đầu cuối từ yêu cầu sản xuất tới hàng về kho, hóa đơn, thanh toán
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** tài liệu chức năng của phân hệ đã có khoảng 220 tính năng nhỏ chia theo từng phần, nhưng chưa có bản nào nối
+thành một luồng trọn và chỉ ra lát mỏng nhất cần làm để một đơn chạy được từ đầu tới cuối. Hướng được chọn: làm yêu cầu sản
+xuất và điều phối trước, bước duyệt cấu hình được, kho vẫn phải có.
+
+**Đã làm**
+- Viết kế hoạch luồng mười chặng: khai danh mục, lập yêu cầu, duyệt, sinh lệnh, lo vật tư thiếu, chuyển vật tư sang nơi gia
+  công, báo có hàng, nhận hàng, hóa đơn và công nợ, thanh toán và đóng đơn; mỗi chặng ghi chứng từ, kho đổi gì, tiền đổi gì.
+- Với từng phần (Sản phẩm, Kho, Yêu cầu sản xuất và điều phối, Hóa đơn - công nợ - thanh toán) ghi: ERP đang có gì theo mã
+  nguồn, cấu trúc dữ liệu cần có, danh sách chức năng tối thiểu kèm mã tính năng chi tiết tương ứng, phần để sau.
+- Lệnh sản xuất tự sinh khi đủ bước duyệt bắt buộc: số gửi bằng số đặt cộng mẫu, vật tư bung từ định mức bao bì, so tồn, bản
+  in là tờ Đơn đặt hàng sản xuất.
+- Ba kiểu hóa đơn nơi gia công, nguồn công nợ mới dùng lại công nợ phải trả và yêu cầu thanh toán sẵn có; bảng gợi ý định
+  khoản cho hàng thuê ngoài gia công, ghi rõ kế toán từng pháp nhân phải soát và chốt.
+- Bảng dữ liệu cần nạp theo đợt, lộ trình sáu đợt, tám điều cần chốt trước khi làm.
+
+**Chưa làm:** kế hoạch chờ duyệt; thứ tự đợt đổi so với lộ trình 26/11 nên cần duyệt lại; chưa cấp số CR.
+
+Tài liệu: `doc/erp/san-xuat/plans/261209-luong-dau-cuoi-yeu-cau-san-xuat/plan.md`.
+
+## san-xuat-nha-may-rieng-cau-hoi-v3-0912 | Sản xuất gia công: ghi nhận nhà máy riêng của DEGO, thêm bảy câu vào câu hỏi vòng 3
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** tài liệu Sản xuất gia công ghi DEGO không tự sản xuất, nhưng tệp điều phối đang chạy có khoảng 930 đơn đặt
+nhà máy Dego Cần Thơ và Dego Đồng Tháp; đã xác nhận DEGO có nhà máy riêng. Đợt đối chiếu tệp thật cũng sinh thêm câu cần hỏi
+phòng Sản xuất.
+
+**Đã làm**
+- Sửa câu bối cảnh ở README phân hệ và tệp 01, 11, 12, 13: phần lớn hàng gia công tại nhà cung cấp, cộng nhà máy riêng của
+  DEGO nhận đơn như một nơi gia công.
+- Câu hỏi vòng 3 lên bản 1.1, 63 câu: thêm câu 3.12 đến 3.14 (dòng công thức gửi nơi gia công, đổi bên lo vật tư có ra định
+  mức mới không) và mục 7 *Đơn hàng gia công* gồm bốn câu (bốn cổng duyệt, lệnh sản xuất, số lệnh hay mã đơn, luồng đơn nhà
+  máy riêng); tệp 14 trỏ sang các câu này.
+
+**Chưa làm:** vòng 3 vẫn chờ chủ dự án gửi cấp trên duyệt rồi mới gửi các bộ phận.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/cau-hoi/05-cau-hoi-vong-3.md`, `doc/erp/san-xuat/chuc-nang/11-san-pham.md`.
+
+## san-xuat-don-hang-doi-chieu-tep-that-0912 | Sản xuất gia công: đối chiếu phần Đơn hàng gia công với tệp điều phối đang chạy thật
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** tài liệu phần Đơn hàng gia công (tệp 14) viết từ bộ tệp mô phỏng và quy trình số 4. Ngày 08/12 có bản chép
+ba tệp Google Sheets đang dùng thật (Điều phối thành phẩm, Yêu cầu đặt hàng thành phẩm của các thương hiệu, Quản lý nhãn
+mác), cần đối chiếu để biết lệnh sản xuất đang chạy ở đâu và tài liệu lệch chỗ nào.
+
+**Đã làm**
+- Thêm mục 12 vào tệp 14 (bản 0.2): một đơn đi qua những sheet nào; ô đủ điều kiện gửi đơn thật chỉ kiểm bốn cổng (VTBB,
+  QLSX, Pháp lý, Giá vốn) chứ không phải bảy khối, QLSX không duyệt cuối; chưa có chứng từ lệnh sản xuất thành phẩm nào
+  đang chạy, vai lệnh do tờ **Đơn đặt hàng sản xuất** gửi nơi gia công đảm nhận, đề xuất gộp SX-DH-16 và 17.
+- Đi trọn một đơn mẫu từ lúc lên đơn tới lần nhận thứ hai; ghi số gửi nơi gia công bằng số đặt cộng mẫu, cấu thành ghi chữ
+  tự do hai bộ, số lần có hàng thật (38 đơn dùng hết ba lần), trạng thái và mười cột cảnh báo đang dùng, mã đơn thật, nhà
+  máy của DEGO cũng là nơi gia công.
+- Thêm ba câu hỏi 19 đến 21 (bốn cổng, lệnh sản xuất, đơn đặt nhà máy DEGO); ghi chú ở mục 3.4, 3.6 trỏ sang mục 12.
+- Tệp thật có dữ liệu khách hàng và giá bán nên chỉ ghi cấu trúc, công thức, số đếm; không đưa tệp vào repo.
+
+**Chưa làm:** tệp 11 còn câu *DEGO không tự sản xuất* cần sửa; thân tệp 14 (mục 3.4, 4.3, SX-DH-08 đến 17) sửa theo mục 12
+sau khi phòng Sản xuất trả lời câu 19, 20.
+
+Tài liệu: `doc/erp/san-xuat/chuc-nang/14-don-hang-gia-cong.md`.
+
 ## san-xuat-su-co-0812 | Sản xuất gia công: tài liệu chức năng phần Sự cố sản xuất (36 tính năng SX-SC)
 - status: xong
 - date: 2026-12-08
