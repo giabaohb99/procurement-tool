@@ -203,7 +203,7 @@ const TODAY = new Date(2026, 11, 9);
 const BRANDS = ['IDA Global', 'Thương hiệu mẫu B (giả)'];
 const PROCESSORS = ['Hà Long', 'Basel', 'Thu Loan', 'Nơi gia công mẫu X (giả)'];
 
-const MATERIAL_TYPES = { chai: 'Chai', nap: 'Nắp', nhan: 'Nhãn', hop: 'Hộp', ndt: 'Nhãn dán thùng', thung: 'Thùng', khac: 'Vật tư khác' };
+const MATERIAL_TYPES = { ruot: 'Ruột', chai: 'Chai', nap: 'Nắp', nhan: 'Nhãn', hop: 'Hộp', ndt: 'Nhãn dán thùng', thung: 'Thùng', khac: 'Vật tư khác' };
 
 /* Tính chất của mã (khối attributes bản 0.3): đơn vị cố định, suggest là phân loại hay dùng */
 const ATTRS = {
@@ -248,6 +248,7 @@ const RAW = [
   { code: 'NL9002', name: 'Dung môi mẫu (giả)', kind: 'nl', unit: 'Lít' },
   { code: 'BTP9001', name: 'Bán thành phẩm nước vàng mẫu (giả)', kind: 'btp', unit: 'Lít' },
   { code: 'BTP9002', name: 'Bán thành phẩm bột trắng mẫu (giả)', kind: 'btp', unit: 'Kg' },
+  { code: 'BTP9003', name: 'Ruột nước trắng ngà mẫu (giả)', kind: 'btp', unit: 'Lít' },
 ];
 
 /* Giá trị tính chất theo mã (khối attribute_values); số đã theo đơn vị cố định của tính chất */
@@ -310,27 +311,31 @@ const LEGALS = [
   },
 ];
 
-function bomIda(label, carton) {
+/* Định mức (khối packaging_boms bản 0.4): dòng đầu là Ruột (đơn vị l, ref là mã cùng ruột), sau đó vật tư bao bì (đơn vị cái) */
+function bomIda(label, carton, ref, cartonNote) {
   return [
+    { type: 'ruot', code: '', qty: 1, unit: 'l', by: '', note: 'Nước vàng - Dòng V1', ref },
     { type: 'chai', code: 'CHT0151', qty: 1, by: 'DEGO' },
     { type: 'nap', code: 'NAP0157', qty: 1, by: 'DEGO' },
     { type: 'nhan', code: label, qty: 1, by: 'DEGO' },
     { type: 'ndt', code: label, qty: 0.05, by: 'DEGO', note: 'Lấy nhãn chính dán thùng' },
-    { type: 'thung', code: carton, qty: 0.05, by: 'DEGO' },
+    { type: 'thung', code: carton, qty: 0.05, by: 'DEGO', note: cartonNote || '' },
   ];
 }
 
-/* legalStatus chỉ dùng khi mã chưa gắn tên pháp lý có giấy tờ (đổi tay); có giấy tờ thì tự tính */
+/* packing: nhà máy đóng hàng của định mức (gợi ý nơi gia công khi lập yêu cầu sản xuất).
+   legalStatus chỉ dùng khi mã chưa gắn tên pháp lý có giấy tờ (đổi tay); có giấy tờ thì tự tính */
 const PRODUCTS = [
   { code: 'HH5036', name: 'IDA Global - IDA VIL (vàng) - 1L - 20', brand: 'IDA Global', category: 'Thuốc trừ bệnh', legal: 'L1',
-    unit: 'Chai', spec: '1L', perCarton: 20, processor: 'Hà Long', business: 'Đang kinh doanh',
-    legalStatus: 'none', labelStatus: 'ok', bom: bomIda('NHG5036', 'THC0078') },
+    unit: 'Chai', spec: '1L', perCarton: 20, packing: 'Hà Long', business: 'Đang kinh doanh', design: 'Chỉnh nhãn in lại từ một mã cũ',
+    legalStatus: 'none', labelStatus: 'ok', bom: bomIda('NHG5036', 'THC0078', 'HH5103') },
   { code: 'HH5103', name: 'IDA Global - IDA VIL (vàng) - 1L - 20', brand: 'IDA Global', category: 'Thuốc trừ bệnh', legal: 'L1',
-    unit: 'Chai', spec: '1L', perCarton: 20, processor: 'Hà Long', business: 'Đang kinh doanh',
-    legalStatus: 'none', labelStatus: 'wait', bom: bomIda('NHG5103', 'THC9101') },
+    unit: 'Chai', spec: '1L', perCarton: 20, packing: 'Hà Long', business: 'Đang kinh doanh', design: '',
+    legalStatus: 'none', labelStatus: 'wait', bom: bomIda('NHG5103', 'THC0078', '', 'Sheet định mức ghi THC0078, sheet danh sách tổng ghi thùng xanh lá: chờ phòng xác nhận') },
   { code: 'HH9001', name: 'Sản phẩm mẫu 500 ml (giả)', brand: 'IDA Global', category: 'Thuốc trừ sâu', legal: 'L2',
-    unit: 'Chai', spec: '500ml', perCarton: 40, processor: 'Basel', business: 'Đang kinh doanh',
+    unit: 'Chai', spec: '500ml', perCarton: 40, packing: 'Basel', business: 'Đang kinh doanh', design: '',
     legalStatus: 'none', labelStatus: 'ok', bom: [
+      { type: 'ruot', code: 'BTP9003', qty: 0.5, unit: 'l', by: 'Nơi gia công', note: 'Nước trắng ngà mẫu (giả)', ref: 'HH9002' },
       { type: 'chai', code: 'CHT9001', qty: 1, by: 'DEGO' },
       { type: 'nap', code: 'NAP9001', qty: 1, by: 'Nơi gia công' },
       { type: 'nhan', code: 'NHG9001', qty: 1, by: 'DEGO' },
@@ -340,18 +345,20 @@ const PRODUCTS = [
       { type: 'thung', code: 'THC9001', qty: 0.025, by: 'DEGO' },
     ] },
   { code: 'HH9002', name: 'Sản phẩm mẫu 500 ml bản xuất khẩu (giả)', brand: 'Thương hiệu mẫu B (giả)', category: 'Thuốc trừ sâu', legal: 'L2',
-    unit: 'Chai', spec: '500ml', perCarton: 40, processor: 'Nơi gia công mẫu X (giả)', business: 'Đang kinh doanh',
+    unit: 'Chai', spec: '500ml', perCarton: 40, packing: 'Hà Long', business: 'Đang kinh doanh', design: '',
     legalStatus: 'none', labelStatus: 'reprint', bom: [
+      { type: 'ruot', code: 'BTP9003', qty: 0.5, unit: 'l', by: 'Nơi gia công', note: 'Nước trắng ngà mẫu (giả)', ref: '' },
       { type: 'chai', code: 'CHT9001', qty: 1, by: 'DEGO' },
       { type: 'nap', code: 'NAP9001', qty: 1, by: 'Nơi gia công' },
       { type: 'thung', code: 'THC9001', qty: 0.025, by: 'DEGO' },
     ] },
   { code: 'HH9003', name: 'Phân bón mẫu 100 g (giả)', brand: 'Thương hiệu mẫu B (giả)', category: 'Phân bón', legal: 'L3',
-    unit: 'Gói', spec: '100g', perCarton: 100, processor: 'Thu Loan', business: 'Tạm ngưng kinh doanh',
+    unit: 'Gói', spec: '100g', perCarton: 100, packing: 'Thu Loan', business: 'Tạm ngưng kinh doanh', design: '',
     legalStatus: 'none', labelStatus: 'none', bom: [] },
   { code: 'HH9004', name: 'Sản phẩm mẫu 1 lít mới (giả)', brand: 'IDA Global', category: 'Thuốc trừ bệnh', legal: null,
-    unit: 'Chai', spec: '1L', perCarton: 20, processor: 'Basel', business: 'Đang kinh doanh',
+    unit: 'Chai', spec: '1L', perCarton: 20, packing: 'Basel', business: 'Đang kinh doanh', design: 'Mẫu nhãn mới, chờ duyệt màu (giả)',
     legalStatus: 'missing', labelStatus: 'design', bom: [
+      { type: 'ruot', code: '', qty: 1, unit: 'l', by: '', note: 'Nước vàng mẫu (giả)', ref: '' },
       { type: 'chai', code: 'CHT0151', qty: 1, by: 'DEGO' },
       { type: 'nap', code: 'NAP0157', qty: 1, by: 'DEGO' },
     ] },
@@ -372,11 +379,11 @@ const LABEL_STATUS = {
   ok: { text: 'Nơi gia công đã duyệt', cls: 'ok', rank: 4 },
   reprint: { text: 'Cần in lại', cls: 'bad', rank: 1 },
 };
-const REQUIRED_BOM = ['chai', 'nap', 'nhan', 'ndt', 'thung'];
+const REQUIRED_BOM = ['ruot', 'chai', 'nap', 'nhan', 'ndt', 'thung'];
 
 const LOGS = {
-  HH5036: [ { at: '05/12/2026 09:12', who: 'Tài khoản mẫu (giả)', text: 'Tạo định mức bao bì từ sổ quản lý nhãn mác.' } ],
-  HH5103: [ { at: '05/12/2026 09:14', who: 'Tài khoản mẫu (giả)', text: 'Tạo định mức bao bì từ sổ quản lý nhãn mác.' } ],
+  HH5036: [ { at: '05/12/2026 09:12', who: 'Tài khoản mẫu (giả)', text: 'Tạo định mức từ sổ quản lý nhãn mác.' } ],
+  HH5103: [ { at: '05/12/2026 09:14', who: 'Tài khoản mẫu (giả)', text: 'Tạo định mức từ sổ quản lý nhãn mác.' } ],
   CHT0151: [ { at: '05/12/2026 08:40', who: 'Tài khoản mẫu (giả)', text: 'Tạo vật tư từ danh mục vật tư bao bì.' } ],
 };
 
@@ -402,11 +409,12 @@ function showVal(code, a) {
   if (A.type === 'number') return `${fmtNum(v)}${A.unit ? ' ' + A.unit : ''}`;
   return v;
 }
+function ruotOf(p) { return p.bom.find((b) => b.type === 'ruot'); }
 function sameCore(p) {
-  if (!p.legal) return [];
-  return PRODUCTS.filter((o) => o.code !== p.code && o.legal === p.legal && o.spec === p.spec
-    && av(o.code, 'dang_ruot') === av(p.code, 'dang_ruot') && av(o.code, 'mau_ruot') === av(p.code, 'mau_ruot'));
+  const r = ruotOf(p);
+  return PRODUCTS.filter((o) => o.code !== p.code && ((r && r.ref === o.code) || (ruotOf(o) && ruotOf(o).ref === p.code)));
 }
+function allowedOf(p) { const l = legalOf(p); return l ? l.processors.map((x) => x.name) : null; }
 function coreText(p) { const x = [showVal(p.code, 'dang_ruot'), showVal(p.code, 'mau_ruot').toLowerCase()].filter(Boolean); return x.length ? x.join(' ') : 'chưa ghi'; }
 
 function legalExpiry(l) {
@@ -520,7 +528,7 @@ function renderProducts() {
     label: (p) => p.labelStatus !== 'ok',
   };
   const base = PRODUCTS.filter((p) => hit(p.code + ' ' + p.name + ' ' + (legalOf(p) ? legalOf(p).name : ''))
-    && (!state.brand || p.brand === state.brand) && (!state.processor || p.processor === state.processor));
+    && (!state.brand || p.brand === state.brand) && (!state.processor || p.packing === state.processor));
   const rows = base.filter(flags[state.flag]);
   const chip = (k, t) => `<button class="chip ${state.flag === k ? 'on' : ''}" data-flag="${k}">${t}<span class="n">${base.filter(flags[k]).length}</span></button>`;
 
@@ -539,7 +547,7 @@ function renderProducts() {
       </tr></thead><tbody>
       ${rows.map((p) => `<tr class="clickable" data-code="${p.code}">
         <td class="mono">${p.code}</td><td>${esc(p.name)}${p.business !== 'Đang kinh doanh' ? ` <span class="badge none">${esc(p.business)}</span>` : ''}</td><td>${esc(p.brand)}</td><td>${esc(p.category)}</td>
-        <td>${legalOf(p) ? esc(legalOf(p).name) : '<span class="muted">chưa gắn</span>'}</td><td>${esc(p.spec)}</td><td class="num">${p.perCarton} ${p.unit.toLowerCase()}</td><td>${esc(p.processor)}</td>
+        <td>${legalOf(p) ? esc(legalOf(p).name) : '<span class="muted">chưa gắn</span>'}</td><td>${esc(p.spec)}</td><td class="num">${p.perCarton} ${p.unit.toLowerCase()}</td><td>${esc(p.packing)}</td>
         <td>${legalBadge(p, '')}</td>
         <td>${badge(LABEL_STATUS[p.labelStatus], '', `data-st="label" data-c="${p.code}"`)}</td>
         <td>${badge(bomStatus(p), '')}</td></tr>`).join('') || `<tr><td colspan="11" class="empty">Không có mã hàng nào khớp bộ lọc.</td></tr>`}
@@ -603,7 +611,7 @@ function renderMaterials() {
       <div><button class="btn primary" id="btn-new-mat">Thêm vật tư</button></div></div>
     <div class="card">
       <div class="toolbar">${kindSwitch()}${searchBox('Tìm mã, tên vật tư')}
-        <select class="select" id="f-mtype"><option value="">Mọi phân loại</option>${Object.entries(MATERIAL_TYPES).filter(([k]) => k !== 'ndt').map(([k, t]) => `<option value="${k}" ${state.mtype === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <select class="select" id="f-mtype"><option value="">Mọi phân loại</option>${Object.entries(MATERIAL_TYPES).filter(([k]) => k !== 'ndt' && k !== 'ruot').map(([k, t]) => `<option value="${k}" ${state.mtype === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
         ${fattrs.map((a) => `<select class="select" data-mf="${a}"><option value="">${ATTRS[a].name}</option>${optionsOf(a).map((o) => `<option value="${esc(o)}" ${state.mf[a] === o ? 'selected' : ''}>${ATTRS[a].name}: ${esc(o)}</option>`).join('')}</select>`).join('')}
         ${Object.values(state.mf).some(Boolean) ? '<button class="btn sm" id="mf-clear">Bỏ lọc</button>' : ''}
       </div>
@@ -627,8 +635,8 @@ function renderMaterials() {
 
 function usedTable(code) {
   const list = productsUsing(code);
-  return list.length ? `<table class="grid"><thead><tr><th>Mã hàng</th><th>Tên</th><th>Dùng làm</th><th class="num">SL / thành phẩm</th><th>Nơi gia công</th></tr></thead><tbody>
-    ${list.map((p) => p.bom.filter((b) => b.code === code).map((b) => `<tr class="clickable" data-open="${p.code}"><td class="mono">${p.code}</td><td>${esc(p.name)}</td><td>${MATERIAL_TYPES[b.type]}</td><td class="num">${fmtNum(b.qty)}</td><td>${esc(p.processor)}</td></tr>`).join('')).join('')}
+  return list.length ? `<table class="grid"><thead><tr><th>Mã hàng</th><th>Tên</th><th>Dùng làm</th><th class="num">SL / thành phẩm</th><th>Nhà máy đóng hàng</th></tr></thead><tbody>
+    ${list.map((p) => p.bom.filter((b) => b.code === code).map((b) => `<tr class="clickable" data-open="${p.code}"><td class="mono">${p.code}</td><td>${esc(p.name)}</td><td>${MATERIAL_TYPES[b.type]}</td><td class="num">${fmtNum(b.qty)}</td><td>${esc(p.packing)}</td></tr>`).join('')).join('')}
     </tbody></table>` : '<div class="empty">Chưa có mã hàng nào dùng vật tư này.</div>';
 }
 function usedByDialog(code) {
@@ -817,7 +825,7 @@ function statusDialog(code, kind) {
 }
 
 /* ===================== Chi tiết thành phẩm ===================== */
-const TABS = [ ['info', 'Thông tin'], ['bom', 'Định mức bao bì'], ['legal', 'Pháp lý'], ['proc', 'Nơi gia công'], ['sup', 'Mã nhà cung cấp'], ['log', 'Nhật ký'] ];
+const TABS = [ ['info', 'Thông tin'], ['bom', 'Định mức'], ['legal', 'Pháp lý'], ['sup', 'Mã nhà cung cấp'], ['log', 'Nhật ký'] ];
 function renderProduct() {
   const p = product(state.code); const l = legalOf(p);
   setNav('products');
@@ -850,6 +858,8 @@ function renderProduct() {
   });
   bindSupplier(p.code);
   bindQty(p);
+  const pk = $('#packing');
+  if (pk) pk.addEventListener('change', () => { const old = p.packing; p.packing = pk.value; addLog(p.code, `Đổi nhà máy đóng hàng: ${old} → ${p.packing}.`); render(); toast('Đã đổi nhà máy đóng hàng.'); });
 }
 
 function tabBody(p, l) {
@@ -859,7 +869,7 @@ function tabBody(p, l) {
       ${kvBlock('Thông tin chung', [
         ['Mã hàng', `<span class="mono">${p.code}</span>`], ['Tên hàng', esc(p.name)], ['Thương hiệu', esc(p.brand)], ['Phân loại', esc(p.category)],
         ['Tên pháp lý', l ? `<a class="link" data-legal="${l.id}">${esc(l.name)}</a>` : '<span class="muted">chưa gắn</span>'],
-        ['Nơi gia công mặc định', esc(p.processor)], ['Trạng thái kinh doanh', esc(p.business)]])}
+        ['Trạng thái kinh doanh', esc(p.business)], ['Lưu ý thiết kế', p.design ? esc(p.design) : '<span class="muted">không có</span>']])}
       ${specBlock(p.code, [
         ['Đơn vị', p.unit, ''],
         ['Quy cách', p.spec, ''],
@@ -869,18 +879,30 @@ function tabBody(p, l) {
   }
 
   if (state.tab === 'bom') {
-    const st = bomStatus(p); const twins = sameCore(p); const mc = matchChecks(p);
+    const st = bomStatus(p); const twins = sameCore(p); const mc = matchChecks(p); const allowed = allowedOf(p);
+    const unitOf = (b) => b.unit || 'cái';
+    const row = (b) => {
+      if (b.type === 'ruot') return `<tr><td><b>Ruột</b></td><td class="mono">${b.code ? esc(b.code) : '<span class="muted">chưa có mã ruột</span>'}</td>
+        <td>${esc(b.note)}</td><td class="num">${fmtNum(b.qty)}</td><td>${unitOf(b)}</td><td>${b.by ? esc(b.by) : '<span class="muted">chưa ghi</span>'}</td>
+        <td>Cùng ruột với mã: ${b.ref ? `<a class="link" data-open="${b.ref}">${b.ref}</a>` : '<span class="muted">không</span>'}</td></tr>`;
+      const m = material(b.code); const key = (MAT_FILTERS[m.type] || []).map((a) => showVal(b.code, a)).filter(Boolean).join(' · ');
+      return `<tr><td>${MATERIAL_TYPES[b.type]}</td><td class="mono"><a class="link" data-mat-open="${b.code}">${b.code}</a></td>
+        <td>${esc(m.name)}${key ? `<div class="hint">${esc(key)}</div>` : ''}</td><td class="num">${fmtNum(b.qty)}</td><td>${unitOf(b)}</td><td>${esc(b.by)}</td><td class="muted">${esc(b.note || '')}</td></tr>`;
+    };
     return `
-      ${p.bom.length ? `<div style="overflow:auto"><table class="grid"><thead><tr><th>Loại</th><th>Mã vật tư</th><th>Tên vật tư</th><th>Quy cách</th><th class="num">SL / 1 thành phẩm</th><th>Bên lo</th><th>Ghi chú</th></tr></thead><tbody>
-      ${p.bom.map((b) => { const m = material(b.code); const key = (MAT_FILTERS[m.type] || []).map((a) => showVal(b.code, a)).filter(Boolean).join(' · ');
-        return `<tr><td>${MATERIAL_TYPES[b.type]}</td><td class="mono"><a class="link" data-mat-open="${b.code}">${b.code}</a></td><td>${esc(m.name)}</td><td class="muted">${esc(key)}</td><td class="num">${fmtNum(b.qty)}</td><td>${esc(b.by)}</td><td class="muted">${esc(b.note || '')}</td></tr>`; }).join('')}
-      </tbody></table></div>` : '<div class="empty">Mã này chưa có định mức bao bì.</div>'}
+      <dl class="kv" style="margin-bottom:12px"><dt>Nhà máy đóng hàng</dt><dd>
+        <select class="select sm" id="packing">${PROCESSORS.map((x) => `<option ${x === p.packing ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+        <div class="hint">Nơi gia công gợi ý khi lập yêu cầu sản xuất</div></dd></dl>
+      ${allowed && !allowed.includes(p.packing) ? `<div class="check-box" style="margin:0 0 12px">${checkLine(['warn', `${p.packing} không có trong danh sách nơi gia công được phép của tên pháp lý ${legalOf(p).name}`])}</div>` : ''}
+      ${p.bom.length ? `<div style="overflow:auto"><table class="grid"><thead><tr><th>Loại</th><th>Mã</th><th>Tên, ghi chú</th><th class="num">SL / 1 thành phẩm</th><th>Đơn vị</th><th>Bên lo</th><th>Ghi chú</th></tr></thead><tbody>
+      ${p.bom.map(row).join('')}
+      </tbody></table></div>` : '<div class="empty">Mã này chưa có định mức.</div>'}
       ${st.missing.length ? `<div class="note">Thiếu dòng: ${st.missing.map((t) => MATERIAL_TYPES[t]).join(', ')}.</div>` : ''}
       ${mc.length ? `<div class="check-box"><div class="title">Kiểm ghép vật tư</div>${mc.map(checkLine).join('')}</div>` : ''}
-      <div class="section-title">Chung ruột với</div>
+      <div class="section-title">Các mã cùng ruột</div>
       ${twins.length ? `<table class="grid"><thead><tr><th>Mã hàng</th><th>Tên</th><th>Khác ở</th></tr></thead><tbody>
         ${twins.map((o) => `<tr class="clickable" data-open="${o.code}"><td class="mono">${o.code}</td><td>${esc(o.name)}</td><td>${diffBom(p, o)}</td></tr>`).join('')}</tbody></table>`
-      : '<div class="muted">Không có mã nào dùng chung ruột.</div>'}`;
+      : '<div class="muted">Không có mã nào cùng ruột.</div>'}`;
   }
 
   if (state.tab === 'legal') {
@@ -891,17 +913,10 @@ function tabBody(p, l) {
         <dt>Hoạt chất</dt><dd>${esc(l.ingredient)}</dd><dt>Hiện trạng</dt><dd>${esc(l.business)}</dd>
         <dt>Hình thức sở hữu</dt><dd>${esc(l.ownership)}</dd><dt>Hạn giấy tờ</dt><dd><span class="badge ${ex.cls}">${ex.text}</span></dd></dl>
       <div class="section-title">Giấy tờ</div>
-      ${docsTable(l)}`;
-  }
-
-  if (state.tab === 'proc') {
-    if (!l) return `<dl class="kv"><dt>Nơi gia công mặc định</dt><dd>${esc(p.processor)}</dd></dl><div class="muted" style="margin-top:12px">Chưa gắn tên pháp lý nên chưa có danh sách nơi gia công được phép.</div>`;
-    const allowed = l.processors.some((x) => x.name === p.processor);
-    return `
-      <dl class="kv"><dt>Nơi gia công mặc định</dt><dd>${esc(p.processor)}${allowed ? '' : ' <span class="badge bad">Không được phép</span>'}</dd></dl>
+      ${docsTable(l)}
       <div class="section-title">Nơi gia công được phép</div>
-      <table class="grid"><thead><tr><th>Nơi gia công</th><th>Hình thức</th><th></th></tr></thead><tbody>
-      ${l.processors.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.form)}</td><td class="muted">${x.name === p.processor ? 'Mặc định' : ''}</td></tr>`).join('')}
+      <table class="grid"><thead><tr><th>Nơi gia công</th><th>Hình thức</th></tr></thead><tbody>
+      ${l.processors.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.form)}</td></tr>`).join('')}
       </tbody></table>`;
   }
 
@@ -911,7 +926,7 @@ function tabBody(p, l) {
 
 function diffBom(a, b) {
   const out = [];
-  Object.keys(MATERIAL_TYPES).forEach((t) => {
+  Object.keys(MATERIAL_TYPES).filter((t) => t !== 'ruot').forEach((t) => {
     const x = a.bom.filter((r) => r.type === t).map((r) => r.code).join(', ');
     const y = b.bom.filter((r) => r.type === t).map((r) => r.code).join(', ');
     if (x !== y) out.push(`${MATERIAL_TYPES[t]}: ${y || 'không có'}`);
@@ -929,23 +944,24 @@ function orderCard(p, l) {
   const legalCheck = legalAuto(p)
     ? (lst === 'ok' ? ['ok', 'Giấy tờ còn hạn'] : lst === 'warn' ? ['warn', `Giấy tờ còn ${legalExpiry(l).left} ngày`] : ['bad', 'Giấy tờ hết hạn: chặn lên đơn'])
     : (lst === 'ok' ? ['ok', 'Pháp lý đủ (đổi tay)'] : lst === 'bad' ? ['bad', 'Pháp lý hết hạn: chặn lên đơn'] : ['warn', `Pháp lý: ${LEGAL_STATUS[lst].text.toLowerCase()}`]);
-  const allowed = l ? l.processors.some((x) => x.name === p.processor) : null;
+  const allowedList = allowedOf(p); const allowed = allowedList ? allowedList.includes(p.packing) : null; const r = ruotOf(p);
   const checks = [
     p.business === 'Đang kinh doanh' ? ['ok', 'Đang kinh doanh'] : ['bad', `${p.business}: chặn lên đơn`],
     legalCheck,
     p.labelStatus === 'ok' ? ['ok', 'Nhãn đã duyệt'] : ['warn', `Nhãn: ${LABEL_STATUS[p.labelStatus].text.toLowerCase()}`],
-    st.cls === 'ok' ? ['ok', 'Đủ định mức bao bì'] : st.cls === 'warn' ? ['warn', `Định mức thiếu ${st.missing.length} dòng`] : ['bad', 'Chưa có định mức: chặn lên đơn'],
+    st.cls === 'ok' ? ['ok', 'Đủ định mức'] : st.cls === 'warn' ? ['warn', `Định mức thiếu ${st.missing.length} dòng`] : ['bad', 'Chưa có định mức: chặn lên đơn'],
     ...(mc.some((c) => c[0] === 'bad') ? [['warn', 'Vật tư ghép lệch']] : []),
-    allowed === null ? ['warn', 'Chưa có nơi gia công được phép'] : allowed ? ['ok', 'Nơi gia công được phép'] : ['bad', 'Nơi gia công không được phép: chặn lên đơn'],
+    allowed === null ? ['warn', 'Chưa có danh sách nơi gia công được phép'] : allowed ? ['ok', 'Nhà máy đóng hàng được phép'] : ['warn', 'Nhà máy đóng hàng không có trong danh sách được phép'],
   ];
   return `<div class="card card-pad ord-card">
     <h3>Thẻ sản phẩm cho đơn</h3>
     <div class="muted" style="font-size:13px;margin:-6px 0 10px">Chọn mã này ở yêu cầu sản xuất thì đơn điền sẵn:</div>
     <div class="row"><span>Mã, tên</span><span>${p.code} · ${esc(p.name)}</span></div>
     <div class="row"><span>Tên pháp lý</span><span>${l ? esc(l.name) : 'chưa gắn'}</span></div>
-    <div class="row"><span>Quy cách</span><span>${p.unit} ${p.spec} · ruột ${esc(coreText(p).toLowerCase())}</span></div>
-    <div class="row"><span>Nơi gia công</span><span>${esc(p.processor)}</span></div>
-    <div class="row"><span>Vật tư bao bì</span><span>${p.bom.length ? p.bom.map((b) => `${MATERIAL_TYPES[b.type]} ${b.code}`).join('<br>') : 'chưa có'}</span></div>
+    <div class="row"><span>Quy cách</span><span>${p.unit} ${p.spec}</span></div>
+    <div class="row"><span>Ruột</span><span>${r ? `${fmtNum(r.qty)} ${r.unit} một ${u}, ${esc(r.note)}` : 'chưa có trong định mức'}</span></div>
+    <div class="row"><span>Nơi gia công</span><span>Gợi ý: ${esc(p.packing)} (nhà máy đóng hàng).${allowedList ? `<br>Được phép: ${allowedList.map(esc).join(', ')}` : ''}</span></div>
+    <div class="row"><span>Vật tư bao bì</span><span>${p.bom.filter((b) => b.type !== 'ruot').map((b) => `${MATERIAL_TYPES[b.type]} ${b.code}`).join('<br>') || 'chưa có'}</span></div>
     <div class="section-title">Số lượng lần này</div>
     <div class="qty">
       <label for="q-ct">Số thùng</label><span><input class="input" id="q-ct" type="number" min="0" value="100"></span>
@@ -953,6 +969,7 @@ function orderCard(p, l) {
       <label for="q-odd">Số lẻ (${u})</label><span><input class="input" id="q-odd" type="number" min="0" value="0"></span>
     </div>
     <div class="qty-total"><span>Tổng</span><b id="q-total"></b></div>
+    ${r ? '<div class="qty-total" style="border-top:0;margin-top:0;padding-top:4px"><span>Ruột cần</span><b id="q-ruot"></b></div>' : ''}
     <div class="hint">Quy cách điền sẵn ${p.perCarton}; sửa được cho từng lần.</div>
     <div class="section-title">Kiểm trước khi lên đơn</div>
     ${checks.map(checkLine).join('')}
@@ -961,7 +978,9 @@ function orderCard(p, l) {
 function bindQty(p) {
   const calc = () => {
     const n = (id) => Math.max(0, Math.round(Number($(id).value) || 0));
-    $('#q-total').textContent = `${(n('#q-ct') * n('#q-pc') + n('#q-odd')).toLocaleString('vi-VN')} ${p.unit.toLowerCase()}`;
+    const total = n('#q-ct') * n('#q-pc') + n('#q-odd'); const r = ruotOf(p);
+    $('#q-total').textContent = `${total.toLocaleString('vi-VN')} ${p.unit.toLowerCase()}`;
+    if (r) $('#q-ruot').textContent = `${fmtNum(total * r.qty)} ${r.unit}`;
   };
   ['#q-ct', '#q-pc', '#q-odd'].forEach((id) => $(id).addEventListener('input', calc));
   calc();
@@ -1004,8 +1023,8 @@ function renderLegal() {
       <table class="grid"><thead><tr><th>Nơi gia công</th><th>Hình thức</th></tr></thead><tbody>
       ${l.processors.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.form)}</td></tr>`).join('')}</tbody></table></div>
     <div class="card card-pad"><h3>Mã hàng đang dùng tên này</h3>
-      ${used.length ? `<table class="grid"><thead><tr><th>Mã</th><th>Tên</th><th>Thương hiệu</th><th>Quy cách</th><th>Nơi gia công</th></tr></thead><tbody>
-      ${used.map((p) => `<tr class="clickable" data-open="${p.code}"><td class="mono">${p.code}</td><td>${esc(p.name)}</td><td>${esc(p.brand)}</td><td>${p.spec} · ${p.perCarton}/thùng</td><td>${esc(p.processor)}</td></tr>`).join('')}</tbody></table>`
+      ${used.length ? `<table class="grid"><thead><tr><th>Mã</th><th>Tên</th><th>Thương hiệu</th><th>Quy cách</th><th>Nhà máy đóng hàng</th></tr></thead><tbody>
+      ${used.map((p) => `<tr class="clickable" data-open="${p.code}"><td class="mono">${p.code}</td><td>${esc(p.name)}</td><td>${esc(p.brand)}</td><td>${p.spec} · ${p.perCarton}/thùng</td><td>${esc(p.packing)}</td></tr>`).join('')}</tbody></table>`
       : '<div class="muted">Chưa có mã nào.</div>'}</div>`;
   $$('[data-open]').forEach((tr) => tr.addEventListener('click', () => go('product', { code: tr.dataset.open, tab: 'legal' })));
   $('#btn-add-doc').addEventListener('click', () => infoDialog('Thêm giấy tờ', 'Màn thật mở biểu mẫu: loại giấy, số, ngày hiệu lực, ngày hết hạn, đơn vị đứng tên, tệp đính kèm.'));
