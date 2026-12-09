@@ -250,6 +250,19 @@ def wait_detail(page: Page, seal: dict) -> None:
     expect(page.get_by_role("heading", name=seal["purpose"])).to_be_visible(timeout=CHO_MS)
 
 
+def shoot(page: Page, name: str) -> None:
+    """Chụp cột phải (Lịch sử phê duyệt + Tiến trình) khi đặt E2E_SHOT_DIR — để người duyệt
+    giao diện xem tận mắt. Không đặt thì bỏ qua, bài kiểm không phụ thuộc ảnh."""
+    folder = os.environ.get("E2E_SHOT_DIR")
+    if not folder:
+        return
+    page.set_viewport_size({"width": 1440, "height": 1700})
+    column = page.get_by_text("Lịch sử phê duyệt", exact=True).locator(
+        "xpath=ancestor::div[contains(@class,'flex-col')][last()]")
+    target = column if column.count() else page
+    target.screenshot(path=os.path.join(folder, f"{name}.png"))
+
+
 def status_of(api, seal_id: int) -> int:
     return ok_data(api(REQUESTER).get(f"/api/seal-requests/{seal_id}"))["status"]
 
@@ -364,6 +377,22 @@ def test_designated_approver_sees_trio_and_approves(open_as, seal, api, path):
     expect(final_page.get_by_text("Đang chờ Văn thư đóng dấu")).to_be_visible(timeout=CHO_MS)
     expect(final_page.get_by_text("đã chuyển phiếu sang Văn thư đóng dấu")).to_be_visible()
     expect(final_page.get_by_text("đã kết thúc luồng")).to_have_count(0)
+    shoot(final_page, "1-da-duyet-cho-van-thu")
+
+    #  Văn thư bấm Hoàn thành đóng dấu (local chưa phân công văn thư → admin, người có
+    #  quyền ghi phạm vi tất cả, bấm thay). Mốc chờ phải đổi thành "đã đóng dấu".
+    stamp_page = open_as(OTHER, seal["id"])
+    wait_detail(stamp_page, seal)
+    button(stamp_page, "Hoàn thành đóng dấu").click()
+    expect(button(stamp_page, "Hoàn thành đóng dấu")).to_have_count(0, timeout=CHO_MS)
+    assert status_of(api, seal["id"]) == 4  # Hoàn thành
+    stamper = ok_data(api(REQUESTER).get(f"/api/seal-requests/{seal['id']}"))["completed_by_name"] or "Văn thư"
+    done_page = open_as(REQUESTER, seal["id"])
+    wait_detail(done_page, seal)
+    expect(done_page.get_by_text(f"{stamper} đã đóng dấu")).to_be_visible(timeout=CHO_MS)
+    expect(done_page.get_by_text("Đang chờ Văn thư đóng dấu")).to_have_count(0)
+    expect(done_page.get_by_text("Văn thư đã đóng dấu", exact=True)).to_be_visible()  # thẻ Tiến trình
+    shoot(done_page, "2-van-thu-da-dong-dau")
 
 
 def test_designated_approver_returns_for_edit(open_as, seal, api):
