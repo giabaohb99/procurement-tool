@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 09/12/2026 | NSU209 (A1 Điều phối) | Nháp | — |
+| 0.4 | 09/12/2026 | NSU209 (A1 Điều phối) | Nháp | — |
 
 Kế hoạch: [`plan.md`](plan.md). Kịch bản viết theo việc hằng ngày, người của phòng tự làm trên dev sau khi nạp dữ liệu.
 
@@ -38,22 +38,22 @@ Kế hoạch: [`plan.md`](plan.md). Kịch bản viết theo việc hằng ngày
 | # | Việc | Kết quả mong đợi |
 |---|---|---|
 | 13 | Mở thẻ cho đơn của một mã ngưng kinh doanh | Kết quả kiểm *kinh doanh* báo lỗi |
-| 14 | Mở thẻ của mã có nơi gia công mặc định ngoài danh sách được phép | Có cảnh báo, không chặn |
-| 15 | Mở hai mã chung ruột | Mỗi mã thấy mã kia ở khối *chung ruột* |
+| 14 | Mở thẻ của mã có nhà máy đóng hàng (ở định mức) ngoài danh sách nơi được phép | Có cảnh báo, không chặn |
+| 15 | Mở định mức của hai mã chung ruột | Dòng đầu là ruột (lượng cho một thành phẩm, ghi chú dòng công thức); mỗi mã thấy mã kia ở danh sách cùng ruột |
 
-## 5. Thuộc tính, đơn vị, mã nhà cung cấp
+## 5. Quy cách, quy cách thùng, mã nhà cung cấp
 
 | # | Việc | Kết quả mong đợi |
 |---|---|---|
-| 18 | Mở một mã chai, xem tab Thuộc tính | Có đủ ô của bộ Chai; giá trị máy tách có dấu *chờ soát* |
-| 19 | Sửa dung tích: gõ 1, chọn đơn vị l | Lưu được; lọc *dung tích 1000 ml* vẫn ra mã này |
-| 20 | Ở danh sách, chọn phân loại Chai, lọc cổ 45, dung tích 1 l | Ra đúng các mã chai cổ 45 dung tích 1 lít |
+| 18 | Mở một mã chai, xem khối Quy cách | Có cổ chai, dung tích, màu, chất liệu như các ô bình thường; không thấy chữ *thuộc tính* |
+| 19 | Sửa dung tích thành 500 (ml) | Lưu được; lọc *dung tích 500* ra mã này; nhật ký có dòng mới |
+| 20 | Ở danh sách, chọn phân loại Chai, lọc cổ 45, dung tích 1000 | Ra đúng các mã chai cổ 45 dung tích 1000 ml |
 | 21 | Từ một mã thùng, bấm *Tìm vật tư thay thế* | Ra các thùng cùng dung tích chai và số chai một thùng |
 | 22 | Ở định mức, đổi nắp sang mã khác cổ | Dòng kiểm ghép báo lệch cổ; vẫn lưu được |
-| 23 | Thêm dòng quy đổi *thùng = 24* cho một mã hàng | Thẻ cho đơn đổi số thùng ra chai theo 24; quy cách thùng của định mức đổi theo |
-| 24 | Đổi đơn vị tồn của mã đã có tồn | Bị chặn |
+| 23 | Trên thẻ cho đơn, sửa *quy cách lần này* từ 20 thành 24, gõ thêm số lẻ | Tổng tính lại theo 24 cộng số lẻ; quy cách mặc định của mã không đổi |
+| 24 | Sửa quy cách thùng mặc định của một mã từ 20 thành 24 | Lần lập sau điền sẵn 24; chứng từ đã lập giữ số cũ |
 | 25 | Thêm một cặp mã với nơi gia công, tra ngược từ mã bên họ | Ra đúng mã của mình |
-| 26 | Vào cấu hình, thêm thuộc tính *số lớp carton* vào bộ Thùng | Mã thùng hiện thêm ô đó, không cần cập nhật phần mềm |
+| 26 | Ở một mã thùng, bấm *Thêm thông tin*, chọn *Số lớp carton* (người quản trị đã khai trước) | Mã thùng có thêm ô đó, không cần cập nhật phần mềm |
 
 ## 6. Không làm hỏng phần đang chạy
 

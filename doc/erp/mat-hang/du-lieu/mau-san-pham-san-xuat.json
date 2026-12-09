@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "purpose": "Dữ liệu mẫu đã ánh xạ theo thiết kế phần Sản phẩm cho Sản xuất gia công (kế hoạch 261209-san-pham-cho-san-xuat, bản 0.3). Bản 0.3 gọn lại: hồ sơ thành phẩm nằm ngay trên dòng sản phẩm, chưa có bộ tính chất theo phân loại, quy cách thùng là một số mặc định. Dùng để soát cấu trúc bảng, viết script nạp và dựng bản phác màn.",
+    "purpose": "Dữ liệu mẫu đã ánh xạ theo thiết kế phần Sản phẩm cho Sản xuất gia công (kế hoạch 261209-san-pham-cho-san-xuat, bản 0.4). Ruột là một dòng của định mức; nơi gia công nằm ở định mức và tên pháp lý, không nằm trên mã hàng. Gọn lại: hồ sơ thành phẩm nằm ngay trên dòng sản phẩm, chưa có bộ tính chất theo phân loại, quy cách thùng là một số mặc định. Dùng để soát cấu trúc bảng, viết script nạp và dựng bản phác màn.",
     "date": "2026-12-09",
     "rules": "Chỉ lấy mã của thương hiệu nhà; không có khách hàng, giá bán, tên người, số giấy tờ. Khóa tiếng Anh theo tên cột thiết kế. Tệp gốc lưu ngoài repo.",
     "source_files": {
@@ -27,12 +27,6 @@
       "unit": "Chai",
       "brand": "IDA GLOBAL",
       "legal_name_code": "MEKONGVIL-5SC",
-      "net_qty": 1,
-      "net_unit": "L",
-      "fill_formula_note": "Dòng V1 - Nước vàng",
-      "fill_ref_code": "HH5103",
-      "default_processor_code": "HL",
-      "input_invoice_company": "IDA",
       "biz_status": 1,
       "biz_status_label": "Đang kinh doanh",
       "label_status": 3,
@@ -40,8 +34,7 @@
       "legal_status": 2,
       "legal_status_label": "Đủ pháp lý",
       "design_note": "Chỉnh nhãn in lại từ một mã cũ",
-      "artwork_url": "(đường dẫn Drive, có trong tệp gốc)",
-      "carton_qty": 20
+      "artwork_url": "(đường dẫn Drive, có trong tệp gốc)"
     },
     {
       "code": "HH5103",
@@ -54,12 +47,6 @@
       "unit": "Chai",
       "brand": "IDA GLOBAL",
       "legal_name_code": "MEKONGVIL-5SC",
-      "net_qty": 1,
-      "net_unit": "L",
-      "fill_formula_note": "Dòng V1 - Nước vàng",
-      "fill_ref_code": "",
-      "default_processor_code": "HL",
-      "input_invoice_company": "IDA",
       "biz_status": 1,
       "biz_status_label": "Đang kinh doanh",
       "label_status": 3,
@@ -67,8 +54,7 @@
       "legal_status": 2,
       "legal_status_label": "Đủ pháp lý",
       "design_note": "",
-      "artwork_url": "(đường dẫn Drive, có trong tệp gốc)",
-      "carton_qty": 20
+      "artwork_url": "(đường dẫn Drive, có trong tệp gốc)"
     },
     {
       "code": "CHT0151",
@@ -385,35 +371,50 @@
       "packing_processor_code": "HL",
       "parts": [
         {
+          "part_type": 8,
+          "part_type_label": "Ruột",
+          "part_code": "",
+          "qty_per_fg": 1,
+          "unit": "L",
+          "note": "Nước vàng - Dòng V1",
+          "ref_fg_code": "HH5103",
+          "_explain": "Một chai cần 1 lít ruột. part_code là mã bán thành phẩm, để trống khi chưa khai mã ruột; ref_fg_code là mã hàng có cùng ruột (chung ruột)."
+        },
+        {
           "part_type": 1,
           "part_type_label": "Chai",
           "part_code": "CHT0151",
-          "qty_per_fg": 1
+          "qty_per_fg": 1,
+          "unit": "Cái"
         },
         {
           "part_type": 2,
           "part_type_label": "Nắp",
           "part_code": "NAP0157",
-          "qty_per_fg": 1
+          "qty_per_fg": 1,
+          "unit": "Cái"
         },
         {
           "part_type": 3,
           "part_type_label": "Nhãn",
           "part_code": "NHG5036",
-          "qty_per_fg": 1
+          "qty_per_fg": 1,
+          "unit": "Cái"
         },
         {
           "part_type": 4,
           "part_type_label": "Nhãn dán thùng",
           "part_code": "NHG5036",
           "qty_per_fg": 0.05,
-          "note": "Lấy nhãn chính dán thùng: 1 nhãn mỗi thùng 20 chai"
+          "note": "Lấy nhãn chính dán thùng: 1 nhãn mỗi thùng 20 chai",
+          "unit": "Cái"
         },
         {
           "part_type": 5,
           "part_type_label": "Thùng",
           "part_code": "THC0078",
-          "qty_per_fg": 0.05
+          "qty_per_fg": 0.05,
+          "unit": "Cái"
         }
       ]
     },
@@ -423,35 +424,50 @@
       "packing_processor_code": "HL",
       "parts": [
         {
+          "part_type": 8,
+          "part_type_label": "Ruột",
+          "part_code": "",
+          "qty_per_fg": 1,
+          "unit": "L",
+          "note": "Nước vàng - Dòng V1",
+          "ref_fg_code": "",
+          "_explain": "Một chai cần 1 lít ruột. part_code là mã bán thành phẩm, để trống khi chưa khai mã ruột; ref_fg_code là mã hàng có cùng ruột (chung ruột)."
+        },
+        {
           "part_type": 1,
           "part_type_label": "Chai",
           "part_code": "CHT0151",
-          "qty_per_fg": 1
+          "qty_per_fg": 1,
+          "unit": "Cái"
         },
         {
           "part_type": 2,
           "part_type_label": "Nắp",
           "part_code": "NAP0157",
-          "qty_per_fg": 1
+          "qty_per_fg": 1,
+          "unit": "Cái"
         },
         {
           "part_type": 3,
           "part_type_label": "Nhãn",
           "part_code": "NHG5103",
-          "qty_per_fg": 1
+          "qty_per_fg": 1,
+          "unit": "Cái"
         },
         {
           "part_type": 4,
           "part_type_label": "Nhãn dán thùng",
           "part_code": "NHG5103",
-          "qty_per_fg": 0.05
+          "qty_per_fg": 0.05,
+          "unit": "Cái"
         },
         {
           "part_type": 5,
           "part_type_label": "Thùng",
           "part_code": "THC0078",
           "qty_per_fg": 0.05,
-          "note": "Sheet định mức ghi THC0078, sheet danh sách tổng ghi Thùng xanh lá IDA: hai sheet lệch nhau, cần phòng xác nhận"
+          "note": "Sheet định mức ghi THC0078, sheet danh sách tổng ghi Thùng xanh lá IDA: hai sheet lệch nhau, cần phòng xác nhận",
+          "unit": "Cái"
         }
       ]
     }
@@ -549,10 +565,11 @@
     "specs": "1L",
     "carton_qty": 20,
     "fill": {
-      "form": "Nước",
-      "color": "Vàng",
-      "formula_note": "Dòng V1 - Nước vàng",
-      "ref_code": "HH5103"
+      "qty_per_fg": 1,
+      "unit": "L",
+      "note": "Nước vàng - Dòng V1",
+      "ref_fg_code": "HH5103",
+      "source": "dòng ruột của định mức"
     },
     "packaging": [
       {
@@ -608,7 +625,8 @@
         "result": "ok",
         "message": "Đủ chai, nắp, nhãn, thùng"
       }
-    ]
+    ],
+    "default_processor_source": "nhà máy đóng hàng của định mức; người lập yêu cầu chọn lại được trong danh sách được phép"
   },
   "column_mapping": {
     "packaging_boms": {
@@ -619,7 +637,8 @@
         "H đến P (tên chai, nắp, nhãn, NDT, hộp, thùng, VTBB khác 1-3)": "tên vật tư, chỉ để đối chiếu",
         "Q Chai, R Nắp, S Nhãn chai / túi, T Hộp, U NDT, V Thùng, W-Y VTBB khác": "parts.part_code theo part_type 1, 2, 3, 6, 4, 5, 7",
         "Z Nhà máy đóng hàng": "packaging_boms.packing_processor_code",
-        "AB Phân loại, AC Thể tích / trọng lượng": "đối chiếu với products"
+        "AB Phân loại, AC Thể tích / trọng lượng": "đối chiếu với products",
+        "(không có trên sheet định mức)": "dòng ruột (part_type 8): lượng theo quy cách sản phẩm, ghi chú theo cột Nguyên liệu và dòng công thức"
       }
     },
     "packaging materials": {
@@ -667,11 +686,11 @@
         "E ĐẠI DIỆN PHÁP LÝ / HÓA ĐƠN": "chưa ánh xạ, chờ phần Pháp lý",
         "F Dòng sản phẩm": "products.item_group",
         "G Tên đăng ký": "products.legal_name_code (tra theo tên)",
-        "H Nguyên liệu": "tính chất dang_ruot, mau_ruot của mã hàng",
+        "H Nguyên liệu": "ghi chú của dòng ruột trong định mức; tính chất dang_ruot, mau_ruot của mã hàng để lọc",
         "I TÊN NHÃN HIỆU (NB)": "một phần của products.name",
-        "J Cty nhận hóa đơn (đầu vào)": "products.input_invoice_company",
-        "K NCC sản xuất": "products.default_processor_code",
-        "L QUY CÁCH SẢN PHẨM": "products.specs + products.net_qty, net_unit",
+        "J Cty nhận hóa đơn (đầu vào)": "chưa ánh xạ: luồng hóa đơn thuộc phần Pháp lý, chốt trên từng yêu cầu sản xuất",
+        "K NCC sản xuất": "packaging_boms.packing_processor_code (nhà máy đóng hàng); danh sách được phép ở legal_names.processors",
+        "L QUY CÁCH SẢN PHẨM": "products.specs (chữ, ví dụ 1L); lượng ruột của dòng ruột trong định mức lấy theo số này",
         "M QUY CÁCH THÙNG": "packaging_boms.carton_qty (quy cách thùng mặc định; sửa được trên từng chứng từ)",
         "O ĐVT chính": "products.unit",
         "P Chất liệu bao bì chứa": "không nạp riêng: xem ở tính chất của mã chai trong định mức",
