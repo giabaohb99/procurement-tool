@@ -114,6 +114,33 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## san-xuat-san-pham-ban-0-2-0912 | Sản xuất gia công: kế hoạch Sản phẩm bản 0.2, gộp thuộc tính, đơn vị quy đổi, mã theo nhà cung cấp
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** bản 0.1 của kế hoạch Sản phẩm để thuộc tính, đơn vị và quy đổi, mã theo nhà cung cấp sang đợt sau, nên bản phác
+thiếu các tính chất của sản phẩm (màu, kích thước nhãn, cổ chai, đơn vị, quy cách, ruột) và thiếu mã đối chiếu với nhà cung
+cấp. Ba phần này đã có thiết kế từ trước; yêu cầu là gộp vào và trình bày theo cơ sở dữ liệu để sau này dễ nâng cấp.
+
+**Đã làm**
+- Kế hoạch bản 0.2: phạm vi gộp ba phần trên; thêm bảng *tính chất nào để ở đâu* (cột thật khi dùng để tính hoặc quyết định
+  nghiệp vụ, thuộc tính khi là mô tả khác nhau theo phân loại); chức năng từ 9 lên 14 (thêm thuộc tính theo phân loại, đơn vị
+  và quy đổi, mã theo nhà cung cấp, kiểm ghép vật tư, tìm vật tư thay thế); đề xuất gộp kế hoạch đợt 1 nền sản phẩm.
+- Tệp dữ liệu: mở đầu bằng tổng quan 23 bảng chia sáu cụm (7 bảng đã có, 16 bảng mới), sơ đồ quan hệ, bảng ánh xạ từng khối
+  của tệp dữ liệu mẫu vào bảng, năm lý do dễ nâng cấp; thêm bộ thuộc tính của năm phân loại, luật kiểm ghép chai - nắp -
+  thùng, cách tách thuộc tính từ tên vật tư, các đường API mới.
+- Tệp màn hình: bảy màn (thêm chi tiết vật tư và cấu hình thuộc tính), các tab Thuộc tính, Đơn vị quy đổi, Mã nhà cung cấp,
+  lọc danh sách theo thuộc tính, nút tìm vật tư thay thế; thẻ sản phẩm cho đơn là khung bên phải.
+- Dữ liệu mẫu thêm đơn vị, quy đổi, 14 thuộc tính, 5 bộ theo phân loại, giá trị thuộc tính của 6 mã, ví dụ mã theo nhà cung
+  cấp (ghi rõ là giả). Kịch bản dùng thử thêm chín bước.
+
+**Chưa làm:** bản phác đang được bổ sung theo bản 0.2; ba sheet danh mục chai, thùng, túi nhãn và sheet đồng bộ mã với nơi
+gia công chưa ghi vào bản đồ tệp; kế hoạch vẫn chờ duyệt.
+
+Tài liệu: `doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/phase-01-du-lieu.md`,
+`doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/plan.md`.
+
 ## san-xuat-danh-muc-bao-cao-ban-phac-0912 | Sản xuất gia công: danh mục báo cáo trên Sheets, bản đồ năm tệp đang chạy, bản phác màn Sản phẩm
 - status: xong
 - date: 2026-12-09

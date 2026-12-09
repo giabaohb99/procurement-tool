@@ -41,7 +41,21 @@ Kế hoạch: [`plan.md`](plan.md). Kịch bản viết theo việc hằng ngày
 | 14 | Mở thẻ của mã có nơi gia công mặc định ngoài danh sách được phép | Có cảnh báo, không chặn |
 | 15 | Mở hai mã chung ruột | Mỗi mã thấy mã kia ở khối *chung ruột* |
 
-## 5. Không làm hỏng phần đang chạy
+## 5. Thuộc tính, đơn vị, mã nhà cung cấp
+
+| # | Việc | Kết quả mong đợi |
+|---|---|---|
+| 18 | Mở một mã chai, xem tab Thuộc tính | Có đủ ô của bộ Chai; giá trị máy tách có dấu *chờ soát* |
+| 19 | Sửa dung tích: gõ 1, chọn đơn vị l | Lưu được; lọc *dung tích 1000 ml* vẫn ra mã này |
+| 20 | Ở danh sách, chọn phân loại Chai, lọc cổ 45, dung tích 1 l | Ra đúng các mã chai cổ 45 dung tích 1 lít |
+| 21 | Từ một mã thùng, bấm *Tìm vật tư thay thế* | Ra các thùng cùng dung tích chai và số chai một thùng |
+| 22 | Ở định mức, đổi nắp sang mã khác cổ | Dòng kiểm ghép báo lệch cổ; vẫn lưu được |
+| 23 | Thêm dòng quy đổi *thùng = 24* cho một mã hàng | Thẻ cho đơn đổi số thùng ra chai theo 24; quy cách thùng của định mức đổi theo |
+| 24 | Đổi đơn vị tồn của mã đã có tồn | Bị chặn |
+| 25 | Thêm một cặp mã với nơi gia công, tra ngược từ mã bên họ | Ra đúng mã của mình |
+| 26 | Vào cấu hình, thêm thuộc tính *số lớp carton* vào bộ Thùng | Mã thùng hiện thêm ô đó, không cần cập nhật phần mềm |
+
+## 6. Không làm hỏng phần đang chạy
 
 | # | Việc | Kết quả mong đợi |
 |---|---|---|
