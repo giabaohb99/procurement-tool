@@ -150,7 +150,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
   máy local.
 - Cập nhật tài liệu chức năng Duyệt dấu và bảng API.
 
-Kiểm: 35 bài kiểm backend mới cùng các bài Duyệt dấu cũ xanh, ruff sạch; vitest phân hệ approval-seal 76 bài xanh, lint sạch.
+Kiểm: 36 bài kiểm backend mới cùng các bài Duyệt dấu cũ xanh, ruff sạch; vitest phân hệ approval-seal 76 bài xanh, lint sạch.
 Kiểm: bài kiểm đầu-cuối trên trình duyệt (`test/e2e/test_v2_duyet_dau_nut_theo_vai_tro_cr806.py`) chạy 8 kịch bản trên cả
 đường duyệt một bước và luồng hai chặng giống DD872, 16 lượt xanh; bài tự dựng luồng tạm rồi trả cờ duyệt nhiều bước về như cũ.
 Mã nguồn: `backend/app/modules/seal_request/pending_edit.py`, `requester_cancel.py`, `service.py`, `controller.py`; `frontend-v2/src/modules/approval-seal/`.

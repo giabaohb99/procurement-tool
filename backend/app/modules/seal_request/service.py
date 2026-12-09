@@ -491,18 +491,30 @@ def _approval_steps(db: Session, req_id: int) -> list[dict]:
     from app.modules.approval import steps_service
 
     from .approval_bridge import ENTITY
+    from app.modules.approval.instance_model import INSTANCE_APPROVED, TASK_APPROVED
+
     data = steps_service.steps_of_entities(db, ENTITY, [req_id]).get(req_id) or {}
     out = []
     for step in data.get("steps", []):
         people = step.get("assignees") or []
         #  Chặng đã ký: chỉ người ĐÃ ký (nhóm "bất kỳ ai" có người khác không cần ký).
-        signed = [p for p in people if p.get("decided_at")]
-        shown = signed if step["state"] == steps_service.STEP_DONE and signed else people
-        decided = max((p["decided_at"] for p in signed), default=None)
+        signed = [p for p in people if p.get("status") == TASK_APPROVED]
+        state = step["state"]
+        #  ⚠️ Chặng giao NHIỀU người mà chỉ cần MỘT người ký: ký xong thì việc của những
+        #  người còn lại bị hủy, và `steps_service` thấy có việc "đã hủy" nên kết luận cả
+        #  chặng "cancelled". Gặp thật ở DD869 trên deverp (Pháp lý kiểm tra: Đào Trúc Nhi ký,
+        #  việc của Hồ Quyền bị hủy) — thẻ Tiến trình vẽ chặng đó như chưa ai duyệt. Có người
+        #  ký VÀ phiếu đã qua chặng đó thì chặng là ĐÃ XONG.
+        passed = (data.get("status") == INSTANCE_APPROVED
+                  or step["seq"] < (data.get("current_seq") or 0))
+        if state == steps_service.STEP_CANCELLED and signed and passed:
+            state = steps_service.STEP_DONE
+        shown = signed if state == steps_service.STEP_DONE and signed else people
+        decided = max((p["decided_at"] for p in signed if p.get("decided_at")), default=None)
         out.append({
             "seq": step["seq"],
             "name": step.get("name") or f"Chặng {step['seq']}",
-            "state": step["state"],
+            "state": state,
             "assignee_names": [p["name"] for p in shown if p.get("name")],
             "decided_at": decided.isoformat(timespec="seconds") if decided else "",
         })

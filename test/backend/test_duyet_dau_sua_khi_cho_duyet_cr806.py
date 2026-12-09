@@ -371,3 +371,37 @@ def test_no_clerk_assigned_gives_empty_names(db, people):
 
     req = _submitted(db, people.requester)
     assert serialize_seal_request(db, req)["stamp_clerk_names"] == []
+
+
+def test_any_of_step_signed_by_one_person_counts_as_done(db, people):
+    """Ca thật DD869 trên deverp: chặng Pháp lý giao HAI người, một người ký là đủ. Ký xong
+    thì việc của người kia bị hủy, `steps_service` kết luận chặng "cancelled" — thẻ Tiến
+    trình vẽ chặng đó như chưa ai duyệt."""
+    from app.modules.seal_request.service import serialize_seal_request
+
+    other_legal, _ = _account(db, "PL02")
+    db.add(ApprovalSwitch(entity="seal_request", is_enabled=True))
+    flow = ApprovalFlow(entity="seal_request", code="DD-ANY", name="Một người là đủ", is_active=True)
+    db.add(flow)
+    db.flush()
+    db.add(ApprovalNode(flow_id=flow.id, seq=1, name="Trưởng bộ phận",
+                        approver_kind=APPROVER_EMPLOYEE, approver_ref=str(people.a1.id),
+                        skip_duplicate=SKIP_NONE))
+    db.add(ApprovalNode(flow_id=flow.id, seq=2, name="Pháp lý kiểm tra",
+                        approver_kind=APPROVER_EMPLOYEE,
+                        approver_ref=f"{people.a2.id},{other_legal.id}",
+                        skip_duplicate=SKIP_NONE))
+    db.commit()
+    req = _submitted(db, people.requester)
+    instance = bridge.running_instance(db, req.id)
+    action_service.approve(db, instance, people.a1.id, people.a1_user.id, bridge.entity_context(req))
+    action_service.approve(db, instance, people.a2.id, 0, bridge.entity_context(req))
+    db.refresh(req)
+    assert req.status == m.SEAL_APPROVED
+
+    steps = serialize_seal_request(db, req)["approval_steps"]
+    assert [(s["name"], s["state"], s["assignee_names"]) for s in steps] == [
+        ("Trưởng bộ phận", "done", [people.a1.full_name]),
+        ("Pháp lý kiểm tra", "done", [people.a2.full_name]),
+    ]
+    assert steps[1]["decided_at"]
