@@ -114,6 +114,40 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## san-xuat-san-pham-ban-0-8-1012 | Sản xuất gia công: cơ sở dữ liệu phần Sản phẩm bản 0.8, danh sách báo cáo và bộ lọc, tài liệu nghiệm thu
+- status: xong
+- date: 2026-12-10
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** bản 0.7 được soát lại độc lập (đối chiếu mã nguồn đang chạy và nghiệp vụ của phòng Sản xuất) và lộ nhiều chỗ
+thiếu: không có tỷ trọng để đổi lít sang ký, luật chỉ một bản định mức hiệu lực sai với thực tế một mã làm ở nhiều nơi,
+thương hiệu dùng nhầm bảng bộ phận đặt hàng, chưa có mục quyền, chưa có chỉ mục. Chủ dự án chốt thêm: thương hiệu tách bảng
+riêng có khóa ngoài; cần danh sách báo cáo kèm bộ lọc làm căn cứ đánh chỉ mục; cần tài liệu nghiệm thu; gom thiết kế về một
+thư mục Sản phẩm trong tài liệu Sản xuất.
+
+**Đã làm**
+- Dời bộ thiết kế từ thư mục kế hoạch của phân hệ Mặt hàng về thư mục Sản phẩm của tài liệu Sản xuất; bản màn hình và kịch
+  bản dùng thử cũ (bản 0.4) chuyển vào lưu trữ, ghi hết hiệu lực. Sửa các chỗ trỏ tới và luật tài liệu của cụm Sản xuất.
+- Viết lại tệp cơ sở dữ liệu bản 0.8, 15 bảng (3 bảng đã có thêm cột, 12 bảng mới): thương hiệu hàng hóa là bảng riêng; bảng
+  mới nối bằng id có khóa ngoài thật; định mức cho phép nhiều bản hiệu lực theo nơi làm, mỗi bộ một bản mặc định do cơ sở dữ
+  liệu tự chặn trùng, có mã định mức, quy cách thùng, tỷ trọng; bỏ bảng quy cách đóng gói; tính chất giữ đúng bộ số của thiết
+  kế cũ, có bộ ô gán sẵn theo phân loại, người dùng tự tạo được; trạng thái pháp lý theo hạn tính lúc đọc, không lưu.
+- Thêm năm mục mới trong tệp cơ sở dữ liệu: quyền, nhật ký xem và sửa, dùng chung nhiều công ty; chiến lược truy vấn và chỉ
+  mục (quy mô dự kiến, danh sách chỉ mục, bảy truy vấn chính kèm kế hoạch chạy mong đợi, sáu luật viết truy vấn); ảnh hưởng
+  tới Thu mua, Giá nguyên vật liệu, đơn vị, tệp đính kèm; bảng khác với ba thiết kế cũ kèm quyết định; 20 bộ mã, 19 luật ghi.
+- Định mức bao bì đang chạy của cụm Giá nguyên vật liệu: dữ liệu chưa chính thống nên không chép qua lại; định mức chuẩn nhập
+  mới vào bảng chung, cụm cũ chạy nguyên trên bảng cũ tới khi chuyển, có báo cáo đối chiếu trong lúc hai nguồn song song.
+- Viết tệp báo cáo và bộ lọc: 16 báo cáo và màn tra cứu (ai dùng, thay sheet nào, bộ lọc, xếp, cột, bảng đọc, quyền), bảng
+  đối chiếu từng bộ lọc với chỉ mục, danh sách báo cáo trên Sheets thuộc giai đoạn khác.
+- Viết tài liệu nghiệm thu: 83 dòng kiểm chia bảy nhóm (cấu trúc và migration, dữ liệu nạp, luật ghi, truy vấn và chỉ mục,
+  không làm hỏng phần đang chạy, quyền và nhật ký, tài liệu), mỗi dòng có cách kiểm và kết quả mong đợi, kèm mẫu biên bản.
+- Dựng lại dữ liệu mẫu theo bản 0.8 (thêm khối thương hiệu, đơn vị nối theo tên, định mức có mã, tỷ trọng, quy cách thùng).
+
+**Chưa làm:** chờ duyệt ba tệp; tám điều cần chốt (nguồn định mức chuẩn, bảng ánh xạ thương hiệu, bộ ô theo phân loại, thời
+điểm chuyển Giá nguyên vật liệu); soát lại tài liệu nghiên cứu sổ nhãn mác theo bản chép mới; phần màn hình viết sau.
+
+Tài liệu: `doc/erp/san-xuat/san-pham/` (README, 01 cơ sở dữ liệu, 02 báo cáo và bộ lọc, 03 nghiệm thu, dữ liệu mẫu).
+
 ## san-xuat-san-pham-co-so-du-lieu-0912 | Sản xuất gia công: viết lại cơ sở dữ liệu phần Sản phẩm theo nguyên tắc mọi mã bình đẳng
 - status: xong
 - date: 2026-12-09

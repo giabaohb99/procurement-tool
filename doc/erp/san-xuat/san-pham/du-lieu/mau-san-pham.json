@@ -1,0 +1,1455 @@
+{
+  "_meta": {
+    "purpose": "Dữ liệu mẫu theo đúng cấu trúc bảng của thiết kế cơ sở dữ liệu phần Sản phẩm, bản 0.8 (doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md). Mỗi khối ứng với một bảng; khóa trùng tên cột. Dùng để soát cấu trúc, viết script nạp và làm dữ liệu cho bài kiểm nghiệm thu.",
+    "date": "2026-12-10",
+    "rules": "Chỉ lấy mã của thương hiệu nhà; không có khách hàng, giá bán, tên người, số giấy tờ. Tệp gốc lưu ngoài repo.",
+    "ids": "Tệp ghi MÃ ở mọi chỗ nối (đuôi _code). Trong cơ sở dữ liệu các bảng nối bằng id; script nạp đổi mã thành id, vì id khác nhau giữa máy thử và máy thật.",
+    "fake_rows": "Mã có số 9 đứng đầu phần số (BTPR9001, NLT9001, NLT9002, PPT9001) và mọi dòng supplier_codes là dữ liệu GIẢ, thêm để cho thấy bán thành phẩm, nguyên liệu, phí dùng cùng cấu trúc.",
+    "source_files": {
+      "label_book": "QUẢN LÝ NHÃN MÁC IDA GROUP (bản chép 08/12/2026)",
+      "legal_book": "PHÁP LÝ SẢN PHẨM (CHUNG) (bản chép 08/12/2026)"
+    },
+    "counts_in_source": {
+      "finished_goods_rows": 11813,
+      "packaging_bom_rows": 4588,
+      "packaging_material_rows": 1010,
+      "legal_name_rows": 372,
+      "processor_rows": "khoảng 15"
+    }
+  },
+  "units": {
+    "_table": "tab_unit (đã có; thêm category, symbol, factor_to_base, is_base, must_be_whole)",
+    "_note": "name là khóa đang dùng: bảng hiện lấy tên làm mã và chứng từ nối đơn vị bằng tên. Script GÁN nhóm và hệ số cho dòng đang có theo name, không tạo dòng trùng nghĩa. Đổi cùng nhóm: số đích = số nguồn × hệ số nguồn ÷ hệ số đích.",
+    "rows": [
+      {
+        "name": "Gram",
+        "symbol": "g",
+        "category": 2,
+        "factor_to_base": 1,
+        "is_base": true,
+        "must_be_whole": false
+      },
+      {
+        "name": "Kg",
+        "symbol": "kg",
+        "category": 2,
+        "factor_to_base": 1000,
+        "is_base": false,
+        "must_be_whole": false
+      },
+      {
+        "name": "ML",
+        "symbol": "ml",
+        "category": 3,
+        "factor_to_base": 1,
+        "is_base": true,
+        "must_be_whole": false
+      },
+      {
+        "name": "Lít",
+        "symbol": "l",
+        "category": 3,
+        "factor_to_base": 1000,
+        "is_base": false,
+        "must_be_whole": false
+      },
+      {
+        "name": "mm",
+        "symbol": "mm",
+        "category": 4,
+        "factor_to_base": 1,
+        "is_base": true,
+        "must_be_whole": false,
+        "_new": true
+      },
+      {
+        "name": "cm",
+        "symbol": "cm",
+        "category": 4,
+        "factor_to_base": 10,
+        "is_base": false,
+        "must_be_whole": false,
+        "_new": true
+      },
+      {
+        "name": "m",
+        "symbol": "m",
+        "category": 4,
+        "factor_to_base": 1000,
+        "is_base": false,
+        "must_be_whole": false,
+        "_new": true
+      },
+      {
+        "name": "Cái",
+        "symbol": "cái",
+        "category": 1,
+        "factor_to_base": null,
+        "is_base": false,
+        "must_be_whole": true
+      },
+      {
+        "name": "Chai",
+        "symbol": "chai",
+        "category": 6,
+        "factor_to_base": null,
+        "is_base": false,
+        "must_be_whole": true,
+        "_new": true
+      },
+      {
+        "name": "Thùng",
+        "symbol": "thùng",
+        "category": 6,
+        "factor_to_base": null,
+        "is_base": false,
+        "must_be_whole": true
+      }
+    ]
+  },
+  "product_brands": {
+    "_table": "tab_product_brand (MỚI: thương hiệu hàng hóa, tách khỏi bảng bộ phận đặt hàng tab_brand)",
+    "_note": "Sheet ghi IDA GLOBAL, IDA, ABA: cần bảng ánh xạ về mã thương hiệu, chờ Kinh doanh xác nhận. Mã không ghi thương hiệu là dùng chung.",
+    "rows": [
+      {
+        "code": "IDA",
+        "name": "IDA",
+        "order_dept_code": "ID",
+        "is_active": true
+      },
+      {
+        "code": "ABA",
+        "name": "ABA",
+        "order_dept_code": "AB",
+        "is_active": true
+      }
+    ]
+  },
+  "products": {
+    "_table": "tab_product (đã có; thêm 15 cột dùng chung cho mọi loại mã)",
+    "_note": "item_role: 1 vật tư bao bì · 2 nguyên liệu · 3 bán thành phẩm · 4 thành phẩm · 5 phí. brand_code rỗng là dùng chung (cột để NULL). Nguyên liệu giữ item_group = NL vì quyền xem giá nguyên liệu đang nhận diện theo phân loại này.",
+    "rows": [
+      {
+        "code": "HH5036",
+        "name": "IDA Global - IDA VIL (vàng) - 1L - 20",
+        "trade_name": "IDA VIL (vàng)",
+        "item_role": 4,
+        "item_group": "Thuốc trừ bệnh",
+        "stock_unit": "Chai",
+        "specs": "1L",
+        "brand_code": "IDA",
+        "legal_name_code": "MEKONGVIL-5SC",
+        "tax_code": "",
+        "biz_status": 1,
+        "design_status": 3,
+        "legal_status": 2,
+        "is_stock_item": true,
+        "track_lot": false,
+        "shelf_life_days": 730,
+        "design_note": "Chỉnh nhãn in lại từ một mã cũ",
+        "is_active": true
+      },
+      {
+        "code": "HH5103",
+        "name": "IDA Global - IDA VIL (vàng) - 1L - 20",
+        "trade_name": "IDA VIL (vàng)",
+        "item_role": 4,
+        "item_group": "Thuốc trừ bệnh",
+        "stock_unit": "Chai",
+        "specs": "1L",
+        "brand_code": "IDA",
+        "legal_name_code": "MEKONGVIL-5SC",
+        "tax_code": "",
+        "biz_status": 1,
+        "design_status": 3,
+        "legal_status": 2,
+        "is_stock_item": true,
+        "track_lot": false,
+        "shelf_life_days": 730,
+        "design_note": "",
+        "is_active": true
+      },
+      {
+        "code": "CHT0151",
+        "name": "Chai HDPE tròn cổ 45 1 lít (110g) - trắng (không ganty)",
+        "trade_name": "",
+        "item_role": 1,
+        "item_group": "Chai",
+        "stock_unit": "Cái",
+        "specs": "",
+        "brand_code": "",
+        "legal_name_code": "",
+        "tax_code": "",
+        "biz_status": 1,
+        "design_status": 0,
+        "legal_status": 0,
+        "is_stock_item": true,
+        "track_lot": false,
+        "shelf_life_days": null,
+        "design_note": "",
+        "is_active": true
+      },
+      {
+        "code": "NAP0157",
+        "name": "Nắp HDPE cổ 45 vàng (không ganty)",
+        "trade_name": "",
+        "item_role": 1,
+        "item_group": "Nắp",
+        "stock_unit": "Cái",
+        "specs": "",
+        "brand_code": "",
+        "legal_name_code": "",
+        "tax_code": "",
+        "biz_status": 1,
+        "design_status": 0,
+        "legal_status": 0,
+        "is_stock_item": true,
+        "track_lot": false,
+        "shelf_life_days": null,
+        "design_note": "",
+        "is_active": true
+      },
+      {
+        "code": "NHG5036",
+        "name": "Nhãn giấy cán bóng - HH5036",
+        "trade_name": "",
+        "item_role": 1,
+        "item_group": "Nhãn",
+        "stock_unit": "Cái",
+        "specs": "KT 28x13cm (mép dán 1.5cm)",
+        "brand_code": "IDA",
+        "legal_name_code": "MEKONGVIL-5SC",
+        "tax_code": "",
+        "biz_status": 1,
+        "design_status": 3,
+        "legal_status": 0,
+        "is_stock_item": true,
+        "track_lot": false,
+        "shelf_life_days": null,
+        "design_note": "",
+        "is_active": true
+      },
+      {
+        "code": "NHG5103",
+        "name": "Nhãn giấy cán bóng - HH5103",
+        "trade_name": "",
+        "item_role": 1,
+        "item_group": "Nhãn",
+        "stock_unit": "Cái",
+        "specs": "KT 28x13cm (mép dán 1.5cm)",
+        "brand_code": "IDA",
+        "legal_name_code": "MEKONGVIL-5SC",
+        "tax_code": "",
+        "biz_status": 1,
+        "design_status": 3,
+        "legal_status": 0,
+        "is_stock_item": true,
+        "track_lot": false,
+        "shelf_life_days": null,
+        "design_note": "",
+        "is_active": true
+      },
+      {
+        "code": "THC0078",
+        "name": "Thùng dùng chung chai tròn 1 lít x 20 chai (45.5x35.5x27cm) - trắng",
+        "trade_name": "",
+        "item_role": 1,
+        "item_group": "Thùng",
+        "stock_unit": "Cái",
+        "specs": "45.5x35.5x27cm",
+        "brand_code": "",
+        "legal_name_code": "",
+        "tax_code": "",
+        "biz_status": 1,
+        "design_status": 0,
+        "legal_status": 0,
+        "is_stock_item": true,
+        "track_lot": false,
+        "shelf_life_days": null,
+        "design_note": "",
+        "is_active": true
+      },
+      {
+        "code": "BTPR9001",
+        "name": "Ruột Mekongvil nước vàng (giả)",
+        "trade_name": "",
+        "item_role": 3,
+        "item_group": "Bán thành phẩm ruột",
+        "stock_unit": "Kg",
+        "specs": "",
+        "brand_code": "",
+        "legal_name_code": "",
+        "tax_code": "",
+        "biz_status": 1,
+        "design_status": 0,
+        "legal_status": 0,
+        "is_stock_item": true,
+        "track_lot": true,
+        "shelf_life_days": 730,
+        "design_note": "",
+        "is_active": true
+      },
+      {
+        "code": "NLT9001",
+        "name": "Hoạt chất mẫu 95% (giả)",
+        "trade_name": "",
+        "item_role": 2,
+        "item_group": "NL",
+        "stock_unit": "Kg",
+        "specs": "",
+        "brand_code": "",
+        "legal_name_code": "",
+        "tax_code": "",
+        "biz_status": 1,
+        "design_status": 0,
+        "legal_status": 0,
+        "is_stock_item": true,
+        "track_lot": true,
+        "shelf_life_days": null,
+        "design_note": "",
+        "is_active": true
+      },
+      {
+        "code": "NLT9002",
+        "name": "Dung môi mẫu (giả)",
+        "trade_name": "",
+        "item_role": 2,
+        "item_group": "NL",
+        "stock_unit": "Kg",
+        "specs": "",
+        "brand_code": "",
+        "legal_name_code": "",
+        "tax_code": "",
+        "biz_status": 1,
+        "design_status": 0,
+        "legal_status": 0,
+        "is_stock_item": true,
+        "track_lot": true,
+        "shelf_life_days": null,
+        "design_note": "",
+        "is_active": true
+      },
+      {
+        "code": "PPT9001",
+        "name": "Phí phối trộn mẫu (giả)",
+        "trade_name": "",
+        "item_role": 5,
+        "item_group": "Phí gia công",
+        "stock_unit": "Kg",
+        "specs": "",
+        "brand_code": "",
+        "legal_name_code": "",
+        "tax_code": "",
+        "biz_status": 1,
+        "design_status": 0,
+        "legal_status": 0,
+        "is_stock_item": false,
+        "track_lot": false,
+        "shelf_life_days": null,
+        "design_note": "",
+        "is_active": true
+      }
+    ]
+  },
+  "attributes": {
+    "_table": "tab_attribute + tab_attribute_option",
+    "_note": "data_type theo số của thiết kế cũ: 1 chữ · 2 số · 4 chọn · 6 có / không (3 khoảng, 5 chọn nhiều, 7 liên kết, 8 ngày chưa dùng). is_system = true là tính chất có sẵn, không đổi kiểu, không xóa. unit là đơn vị gốc để lưu số. Người dùng tự thêm tính chất kiểu chọn và thêm lựa chọn ngay trên màn; khoảng dung tích là một lựa chọn tự gõ, không quy đổi.",
+    "rows": [
+      {
+        "code": "chat_lieu",
+        "name": "Chất liệu",
+        "data_type": 4,
+        "unit": "",
+        "is_system": true,
+        "options": [
+          {
+            "code": "hdpe",
+            "label": "HDPE"
+          },
+          {
+            "code": "pet",
+            "label": "PET"
+          },
+          {
+            "code": "nhom",
+            "label": "Nhôm"
+          },
+          {
+            "code": "giay_can_bong",
+            "label": "Giấy cán bóng"
+          },
+          {
+            "code": "decal_bong",
+            "label": "Decal bóng"
+          },
+          {
+            "code": "carton",
+            "label": "Carton"
+          }
+        ]
+      },
+      {
+        "code": "hinh_dang",
+        "name": "Hình dạng",
+        "data_type": 4,
+        "unit": "",
+        "is_system": true,
+        "options": [
+          {
+            "code": "tron",
+            "label": "Tròn"
+          },
+          {
+            "code": "vuong",
+            "label": "Vuông"
+          },
+          {
+            "code": "det",
+            "label": "Dẹt"
+          }
+        ]
+      },
+      {
+        "code": "co_chai",
+        "name": "Cổ chai",
+        "data_type": 4,
+        "unit": "",
+        "is_system": true,
+        "options": [
+          {
+            "code": "35",
+            "label": "35"
+          },
+          {
+            "code": "43",
+            "label": "43"
+          },
+          {
+            "code": "45",
+            "label": "45"
+          },
+          {
+            "code": "50",
+            "label": "50"
+          }
+        ]
+      },
+      {
+        "code": "dung_tich",
+        "name": "Dung tích",
+        "data_type": 2,
+        "unit": "ML",
+        "is_system": true,
+        "options": []
+      },
+      {
+        "code": "khoang_dung_tich",
+        "name": "Khoảng dung tích",
+        "data_type": 4,
+        "unit": "",
+        "is_system": false,
+        "options": [
+          {
+            "code": "450_500ml",
+            "label": "450 - 500 ml"
+          }
+        ],
+        "_explain": "Ví dụ tính chất do người dùng tự tạo: nhãn tự gõ, không quy đổi được"
+      },
+      {
+        "code": "trong_luong",
+        "name": "Trọng lượng",
+        "data_type": 2,
+        "unit": "Gram",
+        "is_system": true,
+        "options": []
+      },
+      {
+        "code": "mau_sac",
+        "name": "Màu sắc",
+        "data_type": 4,
+        "unit": "",
+        "is_system": true,
+        "options": [
+          {
+            "code": "trang",
+            "label": "Trắng"
+          },
+          {
+            "code": "vang",
+            "label": "Vàng"
+          },
+          {
+            "code": "xanh_la",
+            "label": "Xanh lá"
+          },
+          {
+            "code": "do",
+            "label": "Đỏ"
+          },
+          {
+            "code": "cam",
+            "label": "Cam"
+          }
+        ]
+      },
+      {
+        "code": "ganty",
+        "name": "Có ganty",
+        "data_type": 6,
+        "unit": "",
+        "is_system": true,
+        "options": []
+      },
+      {
+        "code": "dai",
+        "name": "Dài",
+        "data_type": 2,
+        "unit": "mm",
+        "is_system": true,
+        "options": []
+      },
+      {
+        "code": "rong",
+        "name": "Rộng",
+        "data_type": 2,
+        "unit": "mm",
+        "is_system": true,
+        "options": []
+      },
+      {
+        "code": "cao",
+        "name": "Cao",
+        "data_type": 2,
+        "unit": "mm",
+        "is_system": true,
+        "options": []
+      },
+      {
+        "code": "mep_dan",
+        "name": "Mép dán",
+        "data_type": 2,
+        "unit": "mm",
+        "is_system": true,
+        "options": []
+      },
+      {
+        "code": "so_chai_mot_thung",
+        "name": "Số chai một thùng",
+        "data_type": 2,
+        "unit": "",
+        "is_system": true,
+        "options": []
+      },
+      {
+        "code": "dang_ruot",
+        "name": "Dạng ruột",
+        "data_type": 4,
+        "unit": "",
+        "is_system": true,
+        "options": [
+          {
+            "code": "nuoc",
+            "label": "Nước"
+          },
+          {
+            "code": "bot",
+            "label": "Bột"
+          },
+          {
+            "code": "hat",
+            "label": "Hạt"
+          },
+          {
+            "code": "com",
+            "label": "Cốm"
+          },
+          {
+            "code": "sua",
+            "label": "Sữa"
+          }
+        ]
+      },
+      {
+        "code": "mau_ruot",
+        "name": "Màu ruột",
+        "data_type": 4,
+        "unit": "",
+        "is_system": true,
+        "options": [
+          {
+            "code": "vang",
+            "label": "Vàng"
+          },
+          {
+            "code": "trang_nga",
+            "label": "Trắng ngà"
+          },
+          {
+            "code": "tim",
+            "label": "Tím"
+          },
+          {
+            "code": "nau_den",
+            "label": "Nâu đen"
+          },
+          {
+            "code": "xanh",
+            "label": "Xanh"
+          }
+        ]
+      }
+    ]
+  },
+  "item_group_attributes": {
+    "_table": "tab_item_group_attribute",
+    "_note": "Phân loại nào thì có sẵn các ô nào khi tạo mã. Không bắt buộc nhập; mã vẫn thêm, bớt ô được.",
+    "rows": [
+      {
+        "item_group": "Chai",
+        "attribute_codes": [
+          "chat_lieu",
+          "hinh_dang",
+          "co_chai",
+          "dung_tich",
+          "trong_luong",
+          "mau_sac",
+          "ganty"
+        ]
+      },
+      {
+        "item_group": "Nắp",
+        "attribute_codes": [
+          "chat_lieu",
+          "co_chai",
+          "mau_sac",
+          "ganty"
+        ]
+      },
+      {
+        "item_group": "Nhãn",
+        "attribute_codes": [
+          "chat_lieu",
+          "dai",
+          "rong",
+          "mep_dan"
+        ]
+      },
+      {
+        "item_group": "Thùng",
+        "attribute_codes": [
+          "dai",
+          "rong",
+          "cao",
+          "so_chai_mot_thung",
+          "co_chai",
+          "dung_tich",
+          "mau_sac"
+        ]
+      },
+      {
+        "item_group": "Thuốc trừ bệnh",
+        "attribute_codes": [
+          "dang_ruot",
+          "mau_ruot"
+        ]
+      }
+    ]
+  },
+  "attribute_values": {
+    "_table": "tab_attribute_value (source_type = 1 là sản phẩm)",
+    "_note": "Mỗi dòng một giá trị. value_num lưu theo đơn vị gốc của tính chất; value_unit là đơn vị người nhập đã chọn, để màn hiện lại đúng (gõ 1 Lít thì lưu 1000, hiện 1 l; gõ 28 cm thì lưu 280, hiện 28 cm).",
+    "rows": [
+      {
+        "product_code": "CHT0151",
+        "attribute_code": "chat_lieu",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "hdpe"
+      },
+      {
+        "product_code": "CHT0151",
+        "attribute_code": "hinh_dang",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "tron"
+      },
+      {
+        "product_code": "CHT0151",
+        "attribute_code": "co_chai",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "45"
+      },
+      {
+        "product_code": "CHT0151",
+        "attribute_code": "dung_tich",
+        "value_text": "",
+        "value_num": 1000,
+        "value_unit": "Lít",
+        "option_code": ""
+      },
+      {
+        "product_code": "CHT0151",
+        "attribute_code": "trong_luong",
+        "value_text": "",
+        "value_num": 110,
+        "value_unit": "Gram",
+        "option_code": ""
+      },
+      {
+        "product_code": "CHT0151",
+        "attribute_code": "mau_sac",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "trang"
+      },
+      {
+        "product_code": "CHT0151",
+        "attribute_code": "ganty",
+        "value_text": "",
+        "value_num": 0,
+        "value_unit": "",
+        "option_code": ""
+      },
+      {
+        "product_code": "NAP0157",
+        "attribute_code": "chat_lieu",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "hdpe"
+      },
+      {
+        "product_code": "NAP0157",
+        "attribute_code": "co_chai",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "45"
+      },
+      {
+        "product_code": "NAP0157",
+        "attribute_code": "mau_sac",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "vang"
+      },
+      {
+        "product_code": "NAP0157",
+        "attribute_code": "ganty",
+        "value_text": "",
+        "value_num": 0,
+        "value_unit": "",
+        "option_code": ""
+      },
+      {
+        "product_code": "NHG5036",
+        "attribute_code": "chat_lieu",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "giay_can_bong"
+      },
+      {
+        "product_code": "NHG5036",
+        "attribute_code": "dai",
+        "value_text": "",
+        "value_num": 280,
+        "value_unit": "cm",
+        "option_code": ""
+      },
+      {
+        "product_code": "NHG5036",
+        "attribute_code": "rong",
+        "value_text": "",
+        "value_num": 130,
+        "value_unit": "cm",
+        "option_code": ""
+      },
+      {
+        "product_code": "NHG5036",
+        "attribute_code": "mep_dan",
+        "value_text": "",
+        "value_num": 15,
+        "value_unit": "cm",
+        "option_code": ""
+      },
+      {
+        "product_code": "THC0078",
+        "attribute_code": "dai",
+        "value_text": "",
+        "value_num": 455,
+        "value_unit": "cm",
+        "option_code": ""
+      },
+      {
+        "product_code": "THC0078",
+        "attribute_code": "rong",
+        "value_text": "",
+        "value_num": 355,
+        "value_unit": "cm",
+        "option_code": ""
+      },
+      {
+        "product_code": "THC0078",
+        "attribute_code": "cao",
+        "value_text": "",
+        "value_num": 270,
+        "value_unit": "cm",
+        "option_code": ""
+      },
+      {
+        "product_code": "THC0078",
+        "attribute_code": "so_chai_mot_thung",
+        "value_text": "",
+        "value_num": 20,
+        "value_unit": "",
+        "option_code": ""
+      },
+      {
+        "product_code": "THC0078",
+        "attribute_code": "co_chai",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "45"
+      },
+      {
+        "product_code": "THC0078",
+        "attribute_code": "dung_tich",
+        "value_text": "",
+        "value_num": 1000,
+        "value_unit": "Lít",
+        "option_code": ""
+      },
+      {
+        "product_code": "THC0078",
+        "attribute_code": "mau_sac",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "trang"
+      },
+      {
+        "product_code": "HH5036",
+        "attribute_code": "dang_ruot",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "nuoc"
+      },
+      {
+        "product_code": "HH5036",
+        "attribute_code": "mau_ruot",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "vang"
+      },
+      {
+        "product_code": "HH5103",
+        "attribute_code": "dang_ruot",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "nuoc"
+      },
+      {
+        "product_code": "HH5103",
+        "attribute_code": "mau_ruot",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "vang"
+      }
+    ]
+  },
+  "boms": {
+    "_table": "tab_bom + tab_bom_line",
+    "_note": "status: 1 nháp · 2 chờ duyệt · 3 hiệu lực · 4 hết hiệu lực. purpose: 1 nội bộ · 2 thuế. qty_basis: 1 cho base_qty đơn vị đầu ra · 2 cho một thùng. line_role: 1 bao bì chứa · 2 nắp · 3 nhãn · 4 nhãn dán thùng · 5 thùng · 6 hộp · 7 vật tư khác · 8 ruột · 9 nguyên liệu · 10 phụ gia · 11 phí phối · 12 phí đóng gói · 13 chi phí khác. carton_qty là số đơn vị một thùng của bản định mức này; mã đóng hai quy cách thì có hai bản. Dòng ruột của HH5036, HH5103 chưa có mã ruột nên để trống component_code; khi khai mã ruột thì ghi BTPR9001 và định mức thành hai tầng.",
+    "rows": [
+      {
+        "code": "BDM_HH5036_01",
+        "product_code": "HH5036",
+        "processor_code": "HL",
+        "carton_qty": 20,
+        "purpose": 1,
+        "company_code": "",
+        "version_no": 1,
+        "status": 3,
+        "is_default": true,
+        "base_qty": 1,
+        "base_unit": "Chai",
+        "density": null,
+        "valid_from": "2026-01-01",
+        "valid_to": null,
+        "note": "",
+        "lines": [
+          {
+            "line_no": 1,
+            "line_role": 8,
+            "component_code": "",
+            "component_text": "Nước vàng - Dòng V1",
+            "component_bom_code": "",
+            "qty": 1,
+            "qty_basis": 1,
+            "unit": "Lít",
+            "loss_pct": 0,
+            "supplied_by": 0,
+            "same_as_product_code": "HH5103",
+            "note": ""
+          },
+          {
+            "line_no": 2,
+            "line_role": 1,
+            "component_code": "CHT0151",
+            "component_text": "",
+            "component_bom_code": "",
+            "qty": 1,
+            "qty_basis": 1,
+            "unit": "Cái",
+            "loss_pct": 0,
+            "supplied_by": 0,
+            "same_as_product_code": "",
+            "note": ""
+          },
+          {
+            "line_no": 3,
+            "line_role": 2,
+            "component_code": "NAP0157",
+            "component_text": "",
+            "component_bom_code": "",
+            "qty": 1,
+            "qty_basis": 1,
+            "unit": "Cái",
+            "loss_pct": 0,
+            "supplied_by": 0,
+            "same_as_product_code": "",
+            "note": ""
+          },
+          {
+            "line_no": 4,
+            "line_role": 3,
+            "component_code": "NHG5036",
+            "component_text": "",
+            "component_bom_code": "",
+            "qty": 1,
+            "qty_basis": 1,
+            "unit": "Cái",
+            "loss_pct": 0,
+            "supplied_by": 0,
+            "same_as_product_code": "",
+            "note": ""
+          },
+          {
+            "line_no": 5,
+            "line_role": 4,
+            "component_code": "NHG5036",
+            "component_text": "",
+            "component_bom_code": "",
+            "qty": 1,
+            "qty_basis": 2,
+            "unit": "Cái",
+            "loss_pct": 0,
+            "supplied_by": 0,
+            "same_as_product_code": "",
+            "note": "Lấy nhãn chính dán thùng: một thùng một nhãn"
+          },
+          {
+            "line_no": 6,
+            "line_role": 5,
+            "component_code": "THC0078",
+            "component_text": "",
+            "component_bom_code": "",
+            "qty": 1,
+            "qty_basis": 2,
+            "unit": "Cái",
+            "loss_pct": 0,
+            "supplied_by": 0,
+            "same_as_product_code": "",
+            "note": ""
+          }
+        ]
+      },
+      {
+        "code": "BDM_HH5103_01",
+        "product_code": "HH5103",
+        "processor_code": "HL",
+        "carton_qty": 20,
+        "purpose": 1,
+        "company_code": "",
+        "version_no": 1,
+        "status": 3,
+        "is_default": true,
+        "base_qty": 1,
+        "base_unit": "Chai",
+        "density": null,
+        "valid_from": "2026-01-01",
+        "valid_to": null,
+        "note": "",
+        "lines": [
+          {
+            "line_no": 1,
+            "line_role": 8,
+            "component_code": "",
+            "component_text": "Nước vàng - Dòng V1",
+            "component_bom_code": "",
+            "qty": 1,
+            "qty_basis": 1,
+            "unit": "Lít",
+            "loss_pct": 0,
+            "supplied_by": 0,
+            "same_as_product_code": "",
+            "note": ""
+          },
+          {
+            "line_no": 2,
+            "line_role": 1,
+            "component_code": "CHT0151",
+            "component_text": "",
+            "component_bom_code": "",
+            "qty": 1,
+            "qty_basis": 1,
+            "unit": "Cái",
+            "loss_pct": 0,
+            "supplied_by": 0,
+            "same_as_product_code": "",
+            "note": ""
+          },
+          {
+            "line_no": 3,
+            "line_role": 2,
+            "component_code": "NAP0157",
+            "component_text": "",
+            "component_bom_code": "",
+            "qty": 1,
+            "qty_basis": 1,
+            "unit": "Cái",
+            "loss_pct": 0,
+            "supplied_by": 0,
+            "same_as_product_code": "",
+            "note": ""
+          },
+          {
+            "line_no": 4,
+            "line_role": 3,
+            "component_code": "NHG5103",
+            "component_text": "",
+            "component_bom_code": "",
+            "qty": 1,
+            "qty_basis": 1,
+            "unit": "Cái",
+            "loss_pct": 0,
+            "supplied_by": 0,
+            "same_as_product_code": "",
+            "note": ""
+          },
+          {
+            "line_no": 5,
+            "line_role": 4,
+            "component_code": "NHG5103",
+            "component_text": "",
+            "component_bom_code": "",
+            "qty": 1,
+            "qty_basis": 2,
+            "unit": "Cái",
+            "loss_pct": 0,
+            "supplied_by": 0,
+            "same_as_product_code": "",
+            "note": "Lấy nhãn chính dán thùng: một thùng một nhãn"
+          },
+          {
+            "line_no": 6,
+            "line_role": 5,
+            "component_code": "THC0078",
+            "component_text": "",
+            "component_bom_code": "",
+            "qty": 1,
+            "qty_basis": 2,
+            "unit": "Cái",
+            "loss_pct": 0,
+            "supplied_by": 0,
+            "same_as_product_code": "",
+            "note": ""
+          }
+        ]
+      },
+      {
+        "code": "BDM_BTPR9001_01",
+        "product_code": "BTPR9001",
+        "processor_code": "HL",
+        "carton_qty": 0,
+        "purpose": 1,
+        "company_code": "",
+        "version_no": 1,
+        "status": 3,
+        "is_default": true,
+        "base_qty": 1000,
+        "base_unit": "Kg",
+        "density": 1.05,
+        "valid_from": "2026-01-01",
+        "valid_to": null,
+        "note": "Ví dụ GIẢ: bán thành phẩm là đầu ra của một định mức, tính cho 1.000 kg; tỷ trọng 1,05 kg một lít.",
+        "lines": [
+          {
+            "line_no": 1,
+            "line_role": 9,
+            "component_code": "NLT9001",
+            "component_text": "",
+            "component_bom_code": "",
+            "qty": 52.6,
+            "qty_basis": 1,
+            "unit": "Kg",
+            "loss_pct": 0,
+            "supplied_by": 1,
+            "same_as_product_code": "",
+            "note": ""
+          },
+          {
+            "line_no": 2,
+            "line_role": 9,
+            "component_code": "NLT9002",
+            "component_text": "",
+            "component_bom_code": "",
+            "qty": 947.4,
+            "qty_basis": 1,
+            "unit": "Kg",
+            "loss_pct": 0,
+            "supplied_by": 3,
+            "same_as_product_code": "",
+            "note": ""
+          },
+          {
+            "line_no": 3,
+            "line_role": 11,
+            "component_code": "PPT9001",
+            "component_text": "",
+            "component_bom_code": "",
+            "qty": 1000,
+            "qty_basis": 1,
+            "unit": "Kg",
+            "loss_pct": 0,
+            "supplied_by": 3,
+            "same_as_product_code": "",
+            "note": "Phí phối tính theo kg ruột"
+          }
+        ]
+      }
+    ]
+  },
+  "supplier_codes": {
+    "_table": "tab_product_supplier_code",
+    "_note": "Mọi dòng là GIẢ để soát cấu trúc; nguồn thật (sheet đồng bộ mã với nơi gia công, cột NCC VTBB) chưa đọc. stock_condition: 1 thường · 2 lỗi · 3 đổ thu. is_default: mã ưu tiên trong cùng cặp (mã của mình, nhà cung cấp).",
+    "rows": [
+      {
+        "product_code": "CHT0151",
+        "supplier_code": "HL",
+        "supplier_item_code": "VT-CHAI-0151 (giả)",
+        "supplier_item_name": "Chai 1 lít trắng (giả)",
+        "supplier_unit": "Cái",
+        "conversion_factor": 1,
+        "stock_condition": 1,
+        "is_default": true,
+        "status": 2
+      },
+      {
+        "product_code": "CHT0151",
+        "supplier_code": "HL",
+        "supplier_item_code": "VT-CHAI-0151-L (giả)",
+        "supplier_item_name": "Chai 1 lít trắng lỗi (giả)",
+        "supplier_unit": "Cái",
+        "conversion_factor": 1,
+        "stock_condition": 2,
+        "is_default": false,
+        "status": 2
+      }
+    ]
+  },
+  "legal_names": {
+    "_table": "tab_legal_name + tab_legal_document + tab_legal_name_processor + tab_legal_name_brand",
+    "_note": "category: 1 thuốc BVTV · 2 phân bón · 3 chế phẩm · 4 nguyên liệu. ownership_type và relation_type theo danh sách ô chọn của tệp thật. is_perpetual = true là giấy vô hạn. Cảnh báo hạn không lưu, tính lúc đọc.",
+    "rows": [
+      {
+        "code": "MEKONGVIL-5SC",
+        "name": "Mekongvil 5SC",
+        "category": 1,
+        "active_ingredient": "Hexaconazole 50 g/l",
+        "biz_status": 1,
+        "ownership_type": 5,
+        "supply_mode": 2,
+        "invoice_in_company_code": "",
+        "is_active": true,
+        "documents": [
+          {
+            "doc_type": 1,
+            "doc_type_label": "Ủy quyền",
+            "valid_from": "2026-06-22",
+            "valid_to": "2029-06-21",
+            "is_perpetual": false
+          },
+          {
+            "doc_type": 2,
+            "doc_type_label": "Giấy đăng ký, lưu hành",
+            "valid_from": "2025-08-21",
+            "valid_to": "2030-08-21",
+            "is_perpetual": false
+          },
+          {
+            "doc_type": 5,
+            "doc_type_label": "Thông báo tiếp nhận hợp quy",
+            "valid_from": "2026-09-21",
+            "valid_to": "2031-09-21",
+            "is_perpetual": false
+          }
+        ],
+        "processors": [
+          {
+            "processor_code": "HL",
+            "relation_type": 2,
+            "relation_type_label": "Phân phối"
+          },
+          {
+            "processor_code": "BATS",
+            "relation_type": 2,
+            "relation_type_label": "Phân phối"
+          },
+          {
+            "processor_code": "THU_LOAN",
+            "relation_type": 3,
+            "relation_type_label": "Thuê tên"
+          }
+        ],
+        "brand_codes": [
+          "IDA",
+          "ABA"
+        ]
+      }
+    ]
+  },
+  "processors": {
+    "_table": "tab_supplier (đã có; thêm is_processor, is_internal)",
+    "_note": "Chỉ bật cờ cho nhà cung cấp đã có theo mã viết tắt, không tạo trùng.",
+    "rows": [
+      {
+        "code": "HL",
+        "name": "Hà Long",
+        "is_processor": true,
+        "is_internal": false
+      },
+      {
+        "code": "BATS",
+        "name": "Basel",
+        "is_processor": true,
+        "is_internal": false
+      },
+      {
+        "code": "THU_LOAN",
+        "name": "Thu Loan",
+        "is_processor": true,
+        "is_internal": false
+      },
+      {
+        "code": "DEGO_CT",
+        "name": "Dego Cần Thơ",
+        "is_processor": true,
+        "is_internal": true
+      }
+    ]
+  },
+  "files": {
+    "_table": "tab_file + tab_file_link (đã có; khai thêm loại tệp cho sản phẩm và tên pháp lý)",
+    "rows": [
+      {
+        "entity": "product",
+        "product_code": "HH5036",
+        "doc_type": "product_image",
+        "sort_order": 1,
+        "filename": "(hình sản phẩm)"
+      },
+      {
+        "entity": "product",
+        "product_code": "NHG5036",
+        "doc_type": "product_artwork",
+        "sort_order": 1,
+        "filename": "(tệp thiết kế nhãn)"
+      },
+      {
+        "entity": "legal_name",
+        "legal_name_code": "MEKONGVIL-5SC",
+        "doc_type": "legal_scan",
+        "sort_order": 1,
+        "filename": "(bản quét giấy đăng ký)"
+      }
+    ]
+  },
+  "production_card_example": {
+    "_note": "Không lưu. Kết quả ghép từ các bảng khi tra mã HH5036 cho yêu cầu sản xuất: bản định mức mặc định của mã ở nơi làm gợi ý. Người lập chọn nơi làm và bản định mức khác đang hiệu lực; số lượng và quy cách thùng sửa được trên chứng từ.",
+    "code": "HH5036",
+    "name": "IDA Global - IDA VIL (vàng) - 1L - 20",
+    "trade_name": "IDA VIL (vàng)",
+    "brand": "IDA",
+    "item_group": "Thuốc trừ bệnh",
+    "legal_name": "Mekongvil 5SC",
+    "unit": "Chai",
+    "specs": "1L",
+    "bom": {
+      "code": "BDM_HH5036_01",
+      "version_no": 1,
+      "processor": "HL",
+      "carton_qty": 20
+    },
+    "fill": {
+      "qty": 1,
+      "unit": "Lít",
+      "text": "Nước vàng - Dòng V1",
+      "component_code": "",
+      "same_as_product_code": "HH5103"
+    },
+    "packaging": [
+      {
+        "role": "Bao bì chứa",
+        "code": "CHT0151",
+        "qty": 1,
+        "qty_basis": 1
+      },
+      {
+        "role": "Nắp",
+        "code": "NAP0157",
+        "qty": 1,
+        "qty_basis": 1
+      },
+      {
+        "role": "Nhãn",
+        "code": "NHG5036",
+        "qty": 1,
+        "qty_basis": 1
+      },
+      {
+        "role": "Nhãn dán thùng",
+        "code": "NHG5036",
+        "qty": 1,
+        "qty_basis": 2
+      },
+      {
+        "role": "Thùng",
+        "code": "THC0078",
+        "qty": 1,
+        "qty_basis": 2
+      }
+    ],
+    "allowed_processors": [
+      "HL",
+      "BATS",
+      "THU_LOAN"
+    ],
+    "checks": [
+      {
+        "check": "biz_status",
+        "result": "ok",
+        "message": "Đang dùng"
+      },
+      {
+        "check": "legal",
+        "result": "ok",
+        "message": "Giấy tờ còn hạn, gần nhất hết hạn 21/06/2029"
+      },
+      {
+        "check": "design",
+        "result": "ok",
+        "message": "Nhãn đã duyệt"
+      },
+      {
+        "check": "bom",
+        "result": "ok",
+        "message": "Có định mức hiệu lực, đủ ruột, chai, nắp, nhãn, thùng"
+      },
+      {
+        "check": "processor",
+        "result": "ok",
+        "message": "Nơi làm thuộc danh sách được phép"
+      }
+    ]
+  },
+  "column_mapping": {
+    "_note": "Không lưu. Hướng dẫn cho script nạp: cột nào của sheet vào cột nào.",
+    "products (mã hàng)": {
+      "source": "label_book › DANH SÁCH TỔNG (tiêu đề ở dòng 2)",
+      "columns": {
+        "A Mã HH": "products.code",
+        "B TÌNH TRẠNG SP": "không nạp: phòng báo cột này không dùng nữa; biz_status mặc định đang dùng, chờ xác nhận",
+        "C KHÁCH HÀNG / THƯƠNG HIỆU": "products.brand_code qua bảng ánh xạ; tên khách KHÔNG nạp vào thương hiệu, không có cột khách hàng trên mã",
+        "E ĐẠI DIỆN PHÁP LÝ / HÓA ĐƠN, J Cty nhận hóa đơn (đầu vào)": "chưa ánh xạ: luồng hóa đơn thuộc phần Pháp lý, chốt trên từng yêu cầu sản xuất",
+        "F Dòng sản phẩm": "products.item_group (thêm dòng vào danh mục phân loại nếu chưa có)",
+        "G Tên đăng ký": "products.legal_name_code (tra theo tên sau khi bỏ dấu, chữ hoa, khoảng trắng)",
+        "H Nguyên liệu": "tính chất dang_ruot, mau_ruot; component_text của dòng ruột",
+        "I TÊN NHÃN HIỆU (NB)": "products.trade_name",
+        "K NCC sản xuất": "boms.processor_code",
+        "L QUY CÁCH SẢN PHẨM": "products.specs; lượng của dòng ruột",
+        "M QUY CÁCH THÙNG": "boms.carton_qty",
+        "O ĐVT chính": "products.stock_unit",
+        "P, Q, R, S, T (chất liệu, kích thước bao bì, nhãn, thùng)": "không nạp ở mã hàng: là tính chất của mã vật tư trong định mức",
+        "U Nhãn dán thùng, V HỘP GIẤY": "suy ra dòng định mức vai 4 và vai 6",
+        "W LƯU Ý SẢN PHẨM": "products.design_note",
+        "X Tên Sản Phẩm": "products.name",
+        "Y HÌNH ẢNH VTBB": "files, loại product_artwork",
+        "Z đến AH (tồn đầu kỳ, phát sinh, tồn cuối)": "BỎ: số cũ từ 2019, tồn thuộc phần Kho",
+        "AI đến AO (chai, nhãn, túi, thùng, NDT, nắp, hộp)": "BỎ: trùng sheet định mức",
+        "AP HOẠT CHẤT": "legal_names.active_ingredient"
+      }
+    },
+    "products (vật tư bao bì)": {
+      "source": "label_book › DM VTBB (tiêu đề ở dòng 1); DM CHAI, DM THÙNG, DM TÚINHÃN",
+      "columns": {
+        "A MÃ VTBB": "products.code",
+        "B TÊN VTBB": "products.name; tính chất tách từ tên (chất liệu, hình dạng, cổ, dung tích, trọng lượng, màu, ganty)",
+        "C KÍCH THƯỚC": "products.specs; tính chất dai, rong, cao, mep_dan",
+        "E NHÀ MÁY": "ghi chú, chưa thành cột",
+        "F NCC VTBB": "supplier_codes"
+      }
+    },
+    "boms": {
+      "source": "label_book › Bang chi tiet dinh muc (tiêu đề ở dòng 5). Phòng báo sheet này không dùng nữa, chỉ dùng BDM VTBB; chờ chốt nguồn",
+      "columns": {
+        "B Mã HH": "boms.product_code",
+        "F QC THÙNG": "boms.carton_qty",
+        "Q Chai, R Nắp, S Nhãn chai / túi, T Hộp, U NDT, V Thùng, W-Y VTBB khác": "lines.component_code theo line_role 1, 2, 3, 6, 4, 5, 7",
+        "Z Nhà máy đóng hàng": "boms.processor_code",
+        "(không có trên sheet)": "dòng ruột (line_role 8); bản nạp từ sheet này ở trạng thái nháp cho tới khi phòng chốt nguồn"
+      }
+    },
+    "legal_names": {
+      "source": "legal_book › PHÁP LÝ SẢN PHẨM (TỪ 30.10.25) (tiêu đề ở dòng 2 và 3)",
+      "columns": {
+        "B Phân loại": "legal_names.category",
+        "C Tên pháp lý": "legal_names.name",
+        "D Công thức pháp lý": "legal_names.active_ingredient",
+        "E Hiện trạng KD": "legal_names.biz_status",
+        "F đến L (ủy quyền)": "documents loại 1; K Hình thức sở hữu vào legal_names.ownership_type",
+        "N đến R (giấy đăng ký, lưu hành)": "documents loại 2",
+        "T đến V (chứng nhận hợp quy)": "documents loại 3 (chỉ có ngày đánh giá, không có hạn)",
+        "X đến Z (công bố hợp quy)": "documents loại 4",
+        "AB đến AF (thông báo tiếp nhận hợp quy)": "documents loại 5",
+        "ô ghi Vô hạn": "documents.is_perpetual = true",
+        "AM đến AR (NCC1-3 và phân loại sở hữu)": "processors",
+        "AU HÌNH THỨC": "legal_names.supply_mode (nghĩa của ô này chờ phòng xác nhận)",
+        "AV Đơn vị nhận hóa đơn đầu vào": "legal_names.invoice_in_company_code",
+        "AW đến BB (hợp đồng nội bộ)": "documents loại 6",
+        "BD đến BI (thương hiệu đang dùng)": "legal_names.brand_codes"
+      }
+    },
+    "processors": {
+      "source": "label_book › DM NSX (tiêu đề ở dòng 1)",
+      "columns": {
+        "B ĐƠN VỊ SX-GC-ĐG": "tab_supplier.name",
+        "C TÊN VIẾT TẮT": "tab_supplier.code",
+        "D ĐỊA CHỈ": "tab_supplier.address"
+      }
+    }
+  }
+}
