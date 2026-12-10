@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.3 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp | Không |
+| 0.4 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp | Không |
 
 Tệp này để **đọc trước** tệp [01. Cơ sở dữ liệu sổ kho](01-co-so-du-lieu-so-kho.md) và
 [thiết kế Sản phẩm](../../san-xuat/san-pham/01-co-so-du-lieu.md). Mỗi từ được giải thích bằng lời thường, kèm một ví dụ. Chỗ nào
@@ -104,6 +104,9 @@ Công ty đặt một nơi gia công (ví dụ Hà Long) làm 2.000 chai thuốc
 | Từ | Nghĩa | Ví dụ |
 |---|---|---|
 | Đơn giá vốn | Mình bỏ ra bao nhiêu tiền cho một đơn vị hàng, chưa tính VAT | Vỏ chai 2.000 đồng một cái |
+| Chi phí kèm lần nhập | Tiền phải trả thêm để hàng về tới kho: vận chuyển, bốc xếp. Ghi trên phiếu nhập; chọn cộng vào giá vốn thì hệ thống chia vào từng dòng hàng | Mua 1.000 vỏ chai giá 2.000, vận chuyển 100.000: giá vốn thành 2.100 một cái |
+| Chi phí lưu kho ước tính | Con số ước lượng tiền bị chôn theo hàng nằm kho lâu: giá trị tồn × một tỷ lệ phần trăm mỗi tháng. Chỉ để xem, **không** trừ vào giá trị tồn | Lô nhãn 10 triệu nằm 6 tháng, tỷ lệ 1 % một tháng: ước 600.000 |
+| Khấu hao | Trừ dần giá trị của **máy móc, tài sản** theo thời gian. **Không áp dụng cho hàng tồn kho** | |
 | Giá trị tồn | Tổng tiền của số hàng đang tồn | 1.500 cái trị giá 3.150.000 đồng |
 | Giá bình quân | Giá trị tồn chia cho số lượng tồn. Mua nhiều lần với giá khác nhau thì lấy giá này làm giá khi xuất | Mua 1.000 cái giá 2.000 và 500 cái giá 2.300: bình quân 2.100 |
 | Bình quân gia quyền | Tính bình quân **có tính tới số lượng** mỗi lần mua (lần mua nhiều nặng ký hơn). Khác *trung bình cộng* là chỉ cộng hai giá chia đôi | Ví dụ trên: trung bình cộng là 2.150, bình quân gia quyền là 2.100 |

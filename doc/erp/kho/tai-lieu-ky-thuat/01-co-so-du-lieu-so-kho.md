@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.4 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, đã qua một lượt rà độc lập, chờ chạy thử và chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 0.5 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, đã qua một lượt rà độc lập, chờ chạy thử và chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
 
 **Đọc trước:** [00. Giải thích từ ngữ](00-giai-thich-tu-ngu.md), có một ví dụ kể kho làm việc thế nào và nghĩa của các từ dùng
 trong tệp này (xác nhận, phiếu hủy, giữ hàng, tình trạng hàng, thu hồi, chốt sổ tháng...).
@@ -21,6 +21,9 @@ Căn cứ: mã nguồn kho đang chạy của Thu mua (đối chiếu ngày 10/1
 
 Bản 0.2 sửa theo **lượt rà độc lập ngày 10/12** (hai agent: một agent thử bẻ gãy sổ và tiền bằng kịch bản số, một agent đối
 chiếu với mã nguồn đang chạy và 55 tính năng): 15 điểm chặn, 22 điểm nên sửa, xử lý từng điểm ở mục 15.
+
+Bản 0.5 (cùng ngày): ghi rõ **mục đích của kho tổng** (chuyển hàng giữa các kho con không làm đổi số tổng); thêm **chi phí kèm lần
+nhập** (vận chuyển, bốc xếp) trên phiếu nhập, chọn cộng vào giá vốn hay không; báo cáo tuổi tồn thêm **chi phí lưu kho ước tính**.
 
 Bản 0.4 (cùng ngày), theo quyết định của chủ dự án: đổi tiếp từ ngữ (*dòng tồn*, *xác nhận phiếu*, *phiếu hủy*, *dòng nhập / dòng
 xuất*, *phiếu chuyển*, *chốt sổ tháng*, *tồn ban đầu*, *loại nhập xuất*, *đợt giao thành phẩm*; giữ *phiếu điều chỉnh* và *chứng từ
@@ -190,6 +193,11 @@ Cột đang có: `code` (25, unique), `name` (255), `address`, `is_active`. Mã 
 | Kho trung chuyển | Không có thật. Ghi hàng đã là của mình nhưng chưa tới nơi | Phiếu chuyển từ kho giao | Phiếu chuyển tới kho nhận | Điều phối | Hàng đi đường, hàng ở cảng |
 | **Kho tổng** | Không chứa hàng trực tiếp. Là một cái tên để **gom nhiều kho con** và xem số cộng lại | Không lập phiếu vào kho tổng | Không lập phiếu ra | Người xem báo cáo | *Nhà máy DEGO Cần Thơ* gom bốn kho con; *Tất cả kho tại nơi gia công* gom các kho gia công |
 
+- **Kho tổng dùng để xem sổ tổng** (chủ dự án chốt 10/12/2026): hàng chuyển qua lại giữa các kho con thì **số tổng không được
+  đổi**. Một phiếu chuyển luôn ghi hai dòng sổ bằng nhau, một ra một vào, nên tổng của kho tổng tự giữ nguyên. Hàng đã gửi mà bên
+  kia chưa nhận nằm ở kho trung chuyển; kho trung chuyển cũng đặt dưới kho tổng, nên hàng đang đi đường vẫn nằm trong số tổng
+  và hiện thành một dòng riêng để biết còn bao nhiêu chưa tới nơi. Số tổng mà đổi sau một phiếu chuyển là lỗi phần mềm; có bài
+  kiểm canh việc này.
 - **Kho tổng** là kho bật cờ `is_group`; kho con trỏ về nó bằng `parent_id`. Xếp được nhiều tầng (kho tổng trong kho tổng).
   Phiếu chỉ lập ở kho con. Mọi báo cáo tồn chọn một kho tổng thì cộng tồn của các kho con bên dưới. Phòng trả lời ở vòng phỏng
   vấn 1 là hiện **không có một kho tổng vật lý**; vì vậy kho tổng ở đây là cách gom để xem, không phải một nơi chứa hàng. Nếu
@@ -276,6 +284,9 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 | ext_order_code | VARCHAR(50) | Mã đơn bên phần mềm kế toán |
 | sales_order_code | VARCHAR(50) | Mã đơn đặt hàng của Kinh doanh (khi có) |
 | cost_note | VARCHAR(255) | Khoản mục chi phí và bên chịu, dùng cho phiếu *xuất đưa vào chi phí* |
+| extra_cost | DECIMAL(18,2), mặc định 0 | **Chi phí kèm lần nhập**, chưa VAT: vận chuyển, bốc xếp, phí khác của cả phiếu nhập |
+| extra_cost_in_stock | BOOL, mặc định có | Có **cộng chi phí đó vào giá vốn** của hàng nhập hay không |
+| extra_cost_note | VARCHAR(255) | Chi phí gì, trả cho ai |
 | driver_name, vehicle_no | VARCHAR(100), VARCHAR(30) | Tài xế, số xe (in trên phiếu) |
 | requested_by | BIGINT NULL | Nhân sự yêu cầu (id nhân sự) |
 | note | VARCHAR(500) | |
@@ -561,7 +572,7 @@ chuyển có cả hai: giảm ở bên giao, tăng ở bên nhận.
 
 | Trường hợp | Số tiền `amount` của dòng sổ |
 |---|---|
-| **Dòng nhập** của phiếu nhập | `qty × unit_cost` người lập nhập. Loại nhập xuất có cờ giá 0 thì 0; hàng không phải của mình thì 0 |
+| **Dòng nhập** của phiếu nhập | `qty × unit_cost` người lập nhập, **cộng phần chi phí kèm lần nhập được chia cho dòng đó** khi phiếu bật cộng vào giá vốn. Chia theo tỷ lệ giá trị của từng dòng; dòng cuối nhận phần lẻ do làm tròn. Loại nhập xuất có cờ giá 0 thì 0; hàng không phải của mình thì 0 |
 | **Dòng xuất, mọi loại phiếu** (xuất, bên giao của phiếu chuyển, điều chỉnh giảm, phiếu hủy của một phiếu nhập) | `làm tròn(qty × giá trị hiện có ÷ tồn hiện có, 2)`, **không vượt giá trị hiện có**. Phần này **đưa tồn về 0** thì lấy **toàn bộ** giá trị hiện có, để không sót và không âm số lẻ |
 | Bên nhận của phiếu chuyển | Đúng bằng số tiền của bên giao. Hàng chuyển đi **giữ nguyên giá trị** |
 | Điều chỉnh tăng | `qty × unit_cost` nếu có nhập giá; trống thì theo giá bình quân hiện có của dòng tồn; dòng tồn chưa từng có hàng thì 0 kèm cảnh báo |
@@ -593,6 +604,10 @@ Kho tại nơi gia công Hà Long, thương hiệu IDA, mã `CHT9001` (giả), t
 | 7 | Phiếu hủy của phiếu 2 (dòng xuất, theo bình quân hiện có) | −500 | −1.084.628,19 | 1.302 | 2.824.371,81 | 2.169,2564 |
 | 8 | Xuất 2.000 | | | **bị chặn**: tồn 1.302, cần 2.000 | | |
 | 9 | Xuất hết 1.302 (lần xuất đưa tồn về 0) | −1.302 | −2.824.371,81 | 0 | 0 | giữ 2.169,2564 |
+
+Ca có chi phí kèm lần nhập: phiếu nhập 1.000 cái giá 2.000, chi phí vận chuyển 100.000, có cộng vào giá vốn. Dòng sổ ghi
++2.100.000; tồn 1.000 cái, giá trị 2.100.000, bình quân 2.100. Nếu không cộng: giá trị 2.000.000, 100.000 chỉ nằm trên phiếu để
+báo cáo chi phí.
 
 Kiểm thêm một ca làm tròn: tồn 30.000 cái, giá trị 2.000.000 (bình quân 66,6667). Chuyển *Kiểm đạt* cả 30.000: dòng xuất
 lấy toàn bộ 2.000.000 (không phải 30.000 × 66,6667 = 2.000.001), dòng tồn nguồn còn 0 cái, giá trị 0.
@@ -665,7 +680,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | KB04 | Danh sách phiếu kho; lọc loại, loại nhập xuất, trạng thái, kho, nơi gia công, ngày, chứng từ gốc | NHẬP KHO, XUẤT KHO, 3. NXC THỰC TẾ | `tab_stock_doc` | K1 |
 | KB05 | Tồn theo lô và hạn dùng; lô sắp hết hạn | 8 / 9 Tồn kho chi tiết; 4. TỒN KHO THỰC TẾ | `tab_stock_balance`, `tab_stock_lot` | K1 |
 | KB06 | Cảnh báo tồn dưới mức tối thiểu và đề xuất đặt, tính ở mức **kho + mã**: `làm tròn lên((mức tối thiểu − tồn − đang đặt) ÷ lượng đặt tối thiểu) × lượng đặt tối thiểu`. *Đang đặt* = số chưa nhận của các dòng đơn mua hàng còn hiệu lực theo mã và mã kho (đơn mua hàng không có thương hiệu) | MIN MOQ; THÔNG TIN | `tab_stock_level`, `tab_stock_balance`, dòng đơn mua hàng | K1 |
-| KB07 | Tuổi tồn và hàng chậm luân chuyển (số ngày từ lần nhập cuối, lần xuất cuối) | Cột số ngày tồn | `tab_stock_balance` | K1 |
+| KB07 | Tuổi tồn và hàng chậm luân chuyển (số ngày từ lần nhập cuối, lần xuất cuối). Kèm cột **chi phí lưu kho ước tính** = giá trị tồn × tỷ lệ phần trăm mỗi tháng × số tháng đã nằm kho; tỷ lệ để ở cấu hình. Đây là số để nhìn hàng nào đang chôn vốn, **không** làm giảm giá trị tồn | Cột số ngày tồn; cột chi phí lưu kho của BC VTBB | `tab_stock_balance` | K1 |
 | KB08 | Tồn tại nơi gia công theo thương hiệu | BC tồn kho tại NCC GC | `tab_stock_balance` nối `tab_warehouse` | K1 |
 | KB09 | Đang giữ và còn thiếu theo đơn; đủ vật tư cho đơn hay chưa | Xuất tạm; đơn đang treo; duyệt đủ vật tư | `tab_stock_reservation`, `tab_stock_balance` | K2 |
 | KB10 | Hao hụt: lượng và giá trị các dòng sổ có loại nhập xuất mang cờ hao hụt, chia cho **lượng xuất sản xuất** của cùng kho, thương hiệu, phân loại trong kỳ; so với mức cho phép | Tỷ lệ hao hụt | `tab_stock_ledger`, `tab_stock_loss_policy` | K3 |
@@ -804,7 +819,7 @@ Không điểm nào dưới đây đổi mà phải sửa dòng tồn.
 | 3 | Nhập tạm chờ kiểm | Là tình trạng *chờ kiểm*; kiểm xong lập phiếu chuyển, không sửa dòng cũ | Dữ liệu (bỏ dùng tình trạng này) |
 | 4 | Xuất tạm, giữ hàng cho đơn | Bảng giữ hàng riêng, không làm đổi tồn; giữ vượt tồn được phép | Một điều kiện trong hàm giữ hàng |
 | 5 | Tồn có thể sản xuất | Tồn thường trừ phần đang giữ, theo đúng thương hiệu; hàng chờ kiểm **không** tính | Một dòng trong truy vấn |
-| 6 | Giá nhập | **Chưa VAT**, theo thiết kế giá vốn; lấy sẵn từ đơn giá của dòng đơn mua hàng nhân tỷ giá. Phí vận chuyển không cộng vào giá | Cách nhập giá trên phiếu |
+| 6 | Giá nhập và chi phí kèm theo | Đơn giá **chưa VAT**, lấy sẵn từ đơn giá của dòng đơn mua hàng nhân tỷ giá. Chi phí vận chuyển, bốc xếp ghi riêng ở ô *chi phí kèm lần nhập*, **mặc định cộng vào giá vốn** (sheet nhập kho đang ghi giá đã gồm vận chuyển; ở vòng phỏng vấn 1 phòng lại trả lời chưa gồm, nên để người lập chọn) | Đổi mặc định của một ô |
 | 7 | Cách tính giá xuất | Bình quân có tính tới số lượng, tính lại sau mỗi lần nhập, theo dòng tồn (nên mã theo lô có giá theo từng lô), theo thứ tự xác nhận | Hàm xác nhận phiếu |
 | 8 | Tồn âm | Chặn hẳn, ở hiện tại và ở mọi ngày từ ngày của phiếu | Bỏ bước 5 của mục 6.1 nếu chỉ muốn chặn hiện tại |
 | 9 | Ghi lùi ngày và giá trị theo kỳ | Cho ghi lùi trong tháng còn mở; không tính lại giá các phiếu sau; chấp nhận giá trị theo kỳ lệch, có cảnh báo | Thêm bước tính lại giá, hoặc cấm ghi lùi vượt qua một lần nhập |
@@ -848,7 +863,9 @@ Không điểm nào dưới đây đổi mà phải sửa dòng tồn.
 | Danh mục khách hàng cho hàng khách gửi | Chưa có; cột chủ hàng cụ thể đã có sẵn trong dòng tồn |
 | Nối phiếu kho với hóa đơn theo quan hệ nhiều với nhiều | Thuộc phần tiền (ghi nhận công nợ, chi phí, hóa đơn); trước mắt ghi số hóa đơn dạng chữ |
 | Lệnh phối bán thành phẩm | Phần K4, cần bảng đầu lệnh riêng |
-| Phí lưu kho nơi gia công tính | Thuộc phần tiền |
+| Phí lưu kho nơi gia công tính (tiền phải trả thật) | Thuộc phần tiền |
+| Ghi giảm giá trị hàng tồn lâu, hàng lỗi | Tài liệu nghiệp vụ của phòng ghi không làm. Hàng tồn kho không tính khấu hao như máy móc; báo cáo chỉ hiện tuổi tồn và chi phí lưu kho ước tính |
+| Chi phí kèm lần nhập chia theo nhiều khoản, mỗi khoản một nhà cung cấp dịch vụ | Trước mắt một ô tổng trên phiếu; hóa đơn và công nợ của bên vận chuyển thuộc phần tiền |
 | Phân quyền theo từng kho cho thủ kho | Chưa có vai trò thủ kho thật |
 | Nhập số lượng theo đơn vị khác đơn vị tồn (thùng, tấn) rồi tự quy đổi | Trước mắt nhập theo đơn vị tồn; số thùng chỉ để in |
 | Tính lại giá các phiếu sau khi có phiếu ghi lùi ngày | Phức tạp; chốt sổ tháng hằng tháng đã giới hạn độ lệch |
