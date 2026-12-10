@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.8 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 0.9 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
 
 Thuộc bộ tài liệu [Sản phẩm của phân hệ Sản xuất gia công](README.md).
 
@@ -43,12 +43,15 @@ Tệp *Quản lý nhãn mác IDA GROUP* được kiểm kê ở tài liệu nghi
 1. **Lọc, xếp, phân trang tại máy chủ.** Mặc định 50 dòng một trang. Ô trống xuống cuối ở cả hai chiều xếp; luôn có khóa phụ
    `id`.
 2. **Ô lọc kiểu chọn cho chọn nhiều giá trị** (nhiều trạng thái, nhiều thương hiệu). Trong một ô là *hoặc*, giữa các ô là *và*.
-3. **Ô tìm chữ** tìm không dấu trên mã, tên, tên nhãn hiệu, tên trên hóa đơn; gõ từ 2 ký tự.
+3. **Ô tìm chữ** tìm không dấu trên mã, tên, tên nhãn hiệu, tên trên hóa đơn, mã và tên hàng hóa cũ; gõ từ 2 ký tự. Tìm bằng
+   `LIKE` trên cột `search_text`, không dùng chỉ mục toàn văn.
 4. **Thương hiệu có lựa chọn *Dùng chung*** (mã không gắn thương hiệu).
 5. **Bộ lọc nằm trên đường dẫn** của màn để gửi cho người khác; **Xuất Excel** dùng đúng bộ lọc và thứ tự đang xem.
 6. **Cột trạng thái xếp theo dòng đời**, không theo chữ cái.
-7. Trạng thái pháp lý hiện trên mã là giá trị **tính lúc đọc** (mục 4.8 của tệp cơ sở dữ liệu), nên **lọc được nhưng không
-   xếp được** theo cột này ở danh sách mã; muốn xếp theo hạn thì dùng báo cáo B11.
+7. Trạng thái pháp lý hiện trên mã là giá trị **tính lúc đọc** theo một hàm duy nhất (mục 6.8 của tệp cơ sở dữ liệu); lọc và
+   xếp theo cột này bằng cách nối với bảng dẫn xuất gom giấy tờ theo đơn vị đứng tên.
+8. Chỗ nào cần **chọn bản định mức** đều gọi hàm ở mục 6.6 của tệp cơ sở dữ liệu; chỗ nào **tính lượng** đều gọi hàm ở mục 6.7.
+9. 16 báo cáo này là màn của phần Sản phẩm, không phải báo cáo của phân hệ Báo cáo, nên không cần khóa xem từng báo cáo.
 
 ## 3. Danh sách 16 báo cáo
 
@@ -79,13 +82,13 @@ Cột *Truy vấn* trỏ tới bảy truy vấn T1 đến T7 ở mục 10.3 củ
 
 | | |
 |---|---|
-| Bộ lọc | Loại mã · phân loại · thương hiệu (có *Dùng chung*) · trạng thái sử dụng · trạng thái thiết kế · trạng thái pháp lý · tên pháp lý · có hay chưa có định mức hiệu lực · có quản tồn · ô tìm chữ |
+| Bộ lọc | Loại mã · phân loại · thương hiệu (có *Dùng chung*) · trạng thái sử dụng · trạng thái thiết kế · trạng thái pháp lý (tám giá trị hiện trên mã) · tên pháp lý · có hay chưa có định mức hiệu lực · có quản tồn · ô tìm chữ |
 | Xếp | Mặc định theo mã. Xếp được: mã, tên, phân loại, thương hiệu, trạng thái sử dụng, trạng thái thiết kế, ngày sửa |
 | Cột | Ảnh đại diện · mã · tên · tên nhãn hiệu · loại mã · phân loại · đơn vị tồn · thương hiệu · tên pháp lý · ba trạng thái · có định mức · ngày sửa |
 | Bảng đọc | `tab_product`; nối `tab_product_brand`, `tab_legal_name`, `tab_item_group`; một truy vấn gom cho hạn giấy tờ, một cho *có định mức* của các mã trong trang |
 | Truy vấn | T1, T2 |
 | Quyền | `product.read`; xuất `product.export` |
-| Ghi chú | Đường đọc của Thu mua mặc định chỉ thấy loại mã 0, 1, 2 (mục 11.1 của tệp cơ sở dữ liệu). Lọc *trạng thái pháp lý* đổi thành điều kiện trên giấy tờ của tên pháp lý, cộng `legal_status` với mã chưa có giấy tờ |
+| Ghi chú | Đường đọc của Thu mua mặc định chỉ thấy loại mã 0, 1, 2 (mục 11.1 của tệp cơ sở dữ liệu); màn này truyền tham số để thấy mọi loại |
 
 ### B02. Tra vật tư theo tính chất
 
@@ -97,7 +100,7 @@ Cột *Truy vấn* trỏ tới bảy truy vấn T1 đến T7 ở mục 10.3 củ
 | Bảng đọc | `tab_product`, `tab_attribute_value`, `tab_item_group_attribute` (biết cột nào cần hiện) |
 | Truy vấn | T3. Giá trị tính chất của các mã trong trang lấy bằng một truy vấn `IN` |
 | Quyền | `product.read` |
-| Ghi chú | Số so theo đơn vị gốc: người lọc gõ 0,5 l thì máy chủ đổi thành 500 ml. Tính chất kiểu chọn do người dùng tự tạo (ví dụ *Khoảng dung tích*) lọc như ô chọn thường |
+| Ghi chú | Số so theo đơn vị gốc: người lọc gõ 0,5 l thì máy chủ đổi thành 500 ml. Tính chất kiểu chọn do người dùng tự tạo (ví dụ *Khoảng dung tích*) lọc như ô chọn thường. Ô có / không có ba lựa chọn: có, không, chưa ghi. Xếp theo một tính chất số là ngoại lệ được nối một lần với bảng giá trị |
 
 ### B03. Thẻ sản phẩm
 
@@ -106,10 +109,11 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 | | |
 |---|---|
 | Đầu vào | Mã (hoặc id); tùy chọn: nơi làm, mã định mức |
-| Trả về | Mã, tên, tên nhãn hiệu, thương hiệu, đơn vị tồn · tên pháp lý và tình trạng hạn gộp · ba trạng thái · bản định mức được chọn (mặc định của nơi làm đó): quy cách thùng, các dòng thành phần kèm bên lo · các nơi được phép làm · các bản định mức hiệu lực khác để đổi |
-| Bảng đọc | `tab_product`, `tab_bom`, `tab_bom_line`, `tab_legal_name`, `tab_legal_document`, `tab_legal_name_processor` |
-| Truy vấn | T4 (năm truy vấn theo khóa) |
-| Quyền | `product.read`; phần dòng định mức cần `bom.read`, thiếu quyền thì trả quy cách thùng mà không trả dòng |
+| Trả về | Mã, tên, tên nhãn hiệu, thương hiệu, đơn vị tồn · tên pháp lý, đơn vị đứng tên và tình trạng hạn · ba trạng thái · bản định mức được chọn: quy cách thùng, quy cách hộp, các dòng thành phần kèm bên lo · các nơi được phép làm · các bản định mức hiệu lực khác để đổi |
+| Chọn bản | Theo mục 6.6 của tệp cơ sở dữ liệu. Không truyền nơi làm: mã chỉ có một bản mặc định thì lấy bản đó, có nhiều thì trả danh sách để người dùng chọn |
+| Bảng đọc | `tab_product`, `tab_bom`, `tab_bom_line`, `tab_legal_name`, `tab_legal_name_holder`, `tab_legal_document`, `tab_legal_holder_processor` |
+| Truy vấn | T4 (số truy vấn cố định, không tăng theo số dòng định mức) |
+| Quyền | `product.read`; phần dòng định mức cần `bom.read`, thiếu quyền thì trả quy cách thùng mà không trả dòng; phần nơi được phép cần một trong hai `bom.read`, `legal_name.read` |
 | Ghi chú | Mẫu kết quả ở khối `production_card_example` của [tệp dữ liệu mẫu](du-lieu/mau-san-pham.json) |
 
 ### B04. Phiếu định mức của một mã
@@ -117,7 +121,7 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 | | |
 |---|---|
 | Đầu vào | Mã định mức; hoặc mã sản phẩm + nơi làm (lấy bản mặc định) |
-| Tùy chọn | Bung một tầng hay mọi tầng · nhân theo số lượng cần làm (ra lượng từng thành phần, đã cộng hao hụt và làm tròn theo đơn vị) |
+| Tùy chọn | Bung một tầng hay mọi tầng · nhân theo số lượng cần làm, theo công thức ở mục 6.7 của tệp cơ sở dữ liệu |
 | Cột | Vai của dòng · mã thành phần · tên · đơn vị · lượng cho một đơn vị (hoặc cho một thùng) · hao hụt · bên lo · ghi chú |
 | Đầu phiếu | Mã định mức, phiên bản, trạng thái, mã và tên sản phẩm, tên pháp lý, nơi làm, quy cách thùng, ngày hiệu lực |
 | Bảng đọc | `tab_bom`, `tab_bom_line`, `tab_product`, `tab_unit` |
@@ -129,11 +133,11 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 
 | | |
 |---|---|
-| Bộ lọc | Trạng thái · nơi làm (có *Dùng chung*) · mục đích (nội bộ, thuế) · công ty (bản thuế) · loại mã của sản phẩm được làm ra · là bản mặc định · có dòng chưa có mã · sửa trong khoảng ngày · ô tìm theo mã định mức, mã và tên sản phẩm |
+| Bộ lọc | Trạng thái · nơi làm (có *Dùng chung*) · mục đích (nội bộ, thuế) · công ty (bản thuế) · loại mã của sản phẩm được làm ra · là bản mặc định · có dòng chưa có mã · là bản thay của bản khác · sửa trong khoảng ngày · ô tìm theo mã định mức, mã và tên sản phẩm |
 | Xếp | Mặc định theo ngày sửa mới nhất. Xếp được: mã định mức, mã sản phẩm, nơi làm, trạng thái, ngày hiệu lực |
 | Cột | Mã định mức · mã và tên sản phẩm · phiên bản · trạng thái · mặc định · nơi làm · quy cách thùng · số dòng · số dòng chưa có mã · hiệu lực từ, đến · người sửa, ngày sửa |
 | Bảng đọc | `tab_bom`; nối `tab_product`, `tab_supplier`; số dòng lấy bằng một truy vấn gom theo các bản trong trang |
-| Truy vấn | Lọc trên chỉ mục `(status, updated_at)`, `(processor_id, status)`, `(product_id, status, is_default)` |
+| Truy vấn | Lọc trên chỉ mục `(processor_id, status)`, `(updated_at)`, unique `(product_id, version_no)` |
 | Quyền | `bom.read`; xuất `bom.export` |
 
 ### B06. Vật tư dùng ở đâu
@@ -163,21 +167,23 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 
 | | |
 |---|---|
-| Đầu vào | Một mã sản phẩm (tùy chọn: nơi làm) |
-| Cột | Phiên bản · mã định mức · trạng thái · hiệu lực từ, đến · người lập, ngày lập · ghi chú |
+| Đầu vào | Một mã sản phẩm (tùy chọn: nơi làm), hoặc một bản định mức |
+| Cột | Số thứ tự bản · mã định mức · thay bản nào · nơi làm · quy cách thùng · trạng thái · mặc định · người lập, ngày lập · ghi chú |
+| Cách xếp | Gom theo **chuỗi thay thế** (`replaces_bom_id`): mỗi chuỗi là lịch sử của một định mức, bản mới nhất trên cùng |
 | Thao tác | Chọn hai phiên bản để **so từng dòng**: dòng thêm, dòng bỏ, dòng đổi lượng, đổi mã, đổi bên lo |
 | Bảng đọc | `tab_bom`, `tab_bom_line` |
-| Truy vấn | Theo unique `(product_id, version_no)` |
+| Truy vấn | Mọi bản của mã theo unique `(product_id, version_no)`, ghép chuỗi ở mã Python (mỗi mã chỉ vài bản) |
 | Quyền | `bom.read` |
 
 ### B09. Mã chưa đủ điều kiện lên đơn
 
 | | |
 |---|---|
-| Bộ lọc | Loại thiếu (chọn nhiều): chưa có định mức hiệu lực · định mức có dòng chưa có mã · chưa gắn tên pháp lý · giấy tờ hết hạn hoặc thiếu · thiết kế chưa duyệt hoặc cần in lại · tạm ngưng · thiếu đơn vị tồn · dòng thể tích thiếu tỷ trọng. Thêm: thương hiệu, loại mã (mặc định thành phẩm), ô tìm |
-| Xếp | Mặc định theo số điều thiếu giảm dần, rồi theo mã |
+| Bộ lọc | Loại thiếu (chọn nhiều): chưa có định mức hiệu lực · định mức có dòng chưa có mã · chưa gắn tên pháp lý · chưa chọn đơn vị đứng tên · giấy tờ hết hạn hoặc thiếu · thiết kế chưa duyệt hoặc cần in lại · tạm ngưng · thiếu đơn vị tồn · dòng thể tích thiếu tỷ trọng · dòng ghim bản định mức đã hết hiệu lực. Thêm: thương hiệu, loại mã (mặc định thành phẩm), ô tìm |
+| Định nghĩa | Xét trên **các bản mặc định** của mã. *Dòng chưa có mã* chỉ tính dòng không có mã thành phần mà bên lo **không phải** nơi gia công (dòng nơi gia công lo được phép không có mã) |
+| Xếp | Mặc định theo mã. Xếp theo số điều thiếu là tùy chọn, tính sau khi lọc |
 | Cột | Mã · tên · thương hiệu · từng điều thiếu một cột đánh dấu · bộ phận cần xử lý (QLDL, Pháp lý, Thiết kế) |
-| Bảng đọc | `tab_product`, `tab_bom`, `tab_bom_line`, `tab_legal_document` |
+| Bảng đọc | `tab_product`, `tab_bom`, `tab_bom_line`, `tab_legal_name_holder`, `tab_legal_document` |
 | Truy vấn | Mỗi điều thiếu là một điều kiện `NOT EXISTS` hoặc `EXISTS` riêng trên chỉ mục; số đếm trên đầu màn chạy từng điều một |
 | Quyền | `product.read` |
 | Ghi chú | Cùng bộ luật này được yêu cầu sản xuất gọi lại cho **một mã** lúc chọn mã, để cảnh báo ngay tại dòng |
@@ -186,36 +192,38 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 
 | | |
 |---|---|
-| Bộ lọc | Loại · hiện trạng kinh doanh · hình thức sở hữu · hình thức cung ứng · nơi gia công được phép · thương hiệu được dùng · tình trạng hạn (còn hạn, sắp hết hạn, hết hạn, chưa có) · công ty nhận hóa đơn · ô tìm theo tên, hoạt chất |
-| Xếp | Mặc định theo tên. Xếp được: tên, loại, hiện trạng, ngày hết hạn gần nhất |
-| Cột | Tên pháp lý · loại · hoạt chất · hiện trạng · hình thức sở hữu · tình trạng hạn gộp · ngày hết hạn gần nhất · số nơi được phép · số mã đang mang tên này |
-| Mở một dòng | Giấy tờ (loại, số, từ, đến, đơn vị đứng tên) · nơi được phép · thương hiệu · **các mã mang tên này** |
-| Bảng đọc | `tab_legal_name`; gom theo trang trên `tab_legal_document`, `tab_legal_name_processor`, `tab_product` |
-| Truy vấn | Lọc trên `(biz_status, category)`; tìm chữ bằng FULLTEXT; các số đếm gom bằng `IN` |
+| Một dòng là | Một **đơn vị đứng tên** của một tên pháp lý (như một dòng của sheet). Tên có nhiều đơn vị đứng tên hiện nhiều dòng, gom theo tên |
+| Bộ lọc | Loại · hiện trạng kinh doanh · hình thức sở hữu · hình thức cung ứng · nơi gia công được phép · thương hiệu (suy từ các mã mang tên đó) · tình trạng hạn (không có giấy tờ, còn hạn, sắp hết hạn, thiếu ngày, hết hạn) · công ty nhận hóa đơn · ô tìm theo tên, hoạt chất, đơn vị đứng tên |
+| Xếp | Mặc định theo tên. Xếp được: tên, loại, hiện trạng, tình trạng hạn (theo mức xấu), ngày hết hạn gần nhất |
+| Cột | Tên pháp lý · đơn vị đứng tên · loại · hoạt chất · hiện trạng · hình thức sở hữu · tình trạng hạn · ngày hết hạn gần nhất · số nơi được phép · số mã đang gắn đơn vị đứng tên này |
+| Mở một dòng | Giấy tờ (loại, số, ngày cấp, từ, đến, bên còn lại; cả giấy đã ngưng) · nơi được phép · **các mã gắn đơn vị đứng tên này** |
+| Bảng đọc | `tab_legal_name`, `tab_legal_name_holder`; gom theo trang trên `tab_legal_document`, `tab_legal_holder_processor`, `tab_product` |
+| Truy vấn | Nối tên với đơn vị đứng tên; tình trạng hạn lấy từ bảng dẫn xuất gom giấy tờ theo `legal_holder_id` (mục 6.8 của tệp cơ sở dữ liệu); tìm chữ bằng `LIKE` (vài trăm dòng); các số đếm gom bằng `IN` |
 | Quyền | `legal_name.read`; xuất `legal_name.export` |
 
 ### B11. Giấy tờ sắp hết hạn và mã bị ảnh hưởng
 
 | | |
 |---|---|
-| Bộ lọc | Hết hạn trong N ngày tới (mặc định 180) · đã hết hạn · loại giấy · nơi gia công · thương hiệu · chỉ tên pháp lý đang kinh doanh (mặc định có) |
+| Bộ lọc | Hết hạn trong N ngày tới (mặc định 180) · đã hết hạn · thiếu ngày · loại giấy · nơi gia công · thương hiệu · chỉ đơn vị đứng tên đang kinh doanh (mặc định có) |
 | Xếp | Mặc định theo ngày hết hạn gần nhất trước |
-| Cột | Tên pháp lý · loại giấy · số · ngày hết hạn · còn bao nhiêu ngày · đơn vị đứng tên · số mã bị ảnh hưởng · số mã đang có đơn chạy (thêm khi có yêu cầu sản xuất) |
-| Bảng đọc | `tab_legal_document`, `tab_legal_name`, `tab_product` |
-| Truy vấn | T7 |
+| Cột | Tên pháp lý · đơn vị đứng tên · loại giấy · số · ngày hết hạn · còn bao nhiêu ngày · số mã bị ảnh hưởng · số mã đang có đơn chạy (thêm khi có yêu cầu sản xuất) |
+| Bảng đọc | `tab_legal_document`, `tab_legal_name_holder`, `tab_legal_name`, `tab_product` |
+| Truy vấn | T7. Mã bị ảnh hưởng là mã có `legal_holder_id` trỏ đơn vị đứng tên của giấy đó |
 | Quyền | `legal_name.read` |
-| Ghi chú | Giấy vô hạn không bao giờ vào báo cáo này. Cùng truy vấn dùng cho việc nhắc hạn định kỳ về sau |
+| Ghi chú | Chỉ xét giấy đang dùng. Giấy vô hạn, chứng nhận và công bố hợp quy không bao giờ vào báo cáo này. *Hôm nay* tính theo giờ Việt Nam |
 
 ### B12. Nơi gia công được phép
 
 | | |
 |---|---|
 | Bộ lọc | Nơi gia công · quan hệ (sở hữu, phân phối, thuê tên, nhận ủy quyền) · loại tên pháp lý · hiện trạng kinh doanh |
-| Hai chiều xem | Theo nơi gia công: nơi này được làm những tên nào. Theo tên pháp lý: tên này làm được ở đâu |
-| Cột | Nơi gia công · tên pháp lý · quan hệ · tình trạng hạn của hợp đồng với nơi đó · ghi chú |
-| Bảng đọc | `tab_legal_name_processor`, `tab_legal_name`, `tab_supplier`, `tab_legal_document` (giấy có `supplier_id`) |
-| Truy vấn | Theo unique `(legal_name_id, supplier_id)` hoặc chỉ mục `(supplier_id)` |
-| Quyền | `legal_name.read` |
+| Hai chiều xem | Theo nơi gia công: nơi này được làm những tên nào, cho đơn vị đứng tên nào. Theo tên pháp lý: tên này làm được ở đâu |
+| Cột | Nơi gia công · tên pháp lý · đơn vị đứng tên · quan hệ · ghi chú |
+| Bảng đọc | `tab_legal_holder_processor`, `tab_legal_name_holder`, `tab_legal_name`, `tab_supplier` |
+| Truy vấn | Theo unique `(legal_holder_id, supplier_id)` hoặc chỉ mục `(supplier_id)` |
+| Quyền | Một trong hai `legal_name.read`, `bom.read` |
+| Ghi chú | Cột *tình trạng hợp đồng với nơi đó* chưa có: sheet không có dữ liệu hợp đồng, loại giấy đó chờ nhập tay |
 
 ### B13. Tra ngược mã nhà cung cấp
 
@@ -226,17 +234,17 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 | Cột | Nhà cung cấp · mã bên họ · tên bên họ · mã của mình · tên · đơn vị bên họ · hệ số quy đổi · tình trạng hàng · trạng thái · người duyệt |
 | Bảng đọc | `tab_product_supplier_code`, `tab_product`, `tab_supplier` |
 | Truy vấn | Hai cột đầu của unique `(supplier_id, supplier_item_code, …)`; theo mã của mình dùng `(product_id, supplier_id)` |
-| Quyền | `product.read` |
-| Ghi chú | Cùng truy vấn dùng để **tự đổi mã** khi nạp tệp tồn kho, biên bản của nơi gia công (chỉ dùng cặp đã duyệt) |
+| Quyền | Một trong hai `bom.read`, `supplier.read` (không dùng `product.read` vì đó là quyền của mọi tài khoản). Duyệt cặp mã: `product.approve` |
+| Ghi chú | Hàm `resolve_supplier_item` dùng đúng truy vấn này để **tự đổi mã** khi nạp tệp của nơi gia công: chỉ dùng cặp đã duyệt, bỏ qua mã bên họ rỗng |
 
 ### B14. Đối chiếu với định mức bao bì cũ
 
 | | |
 |---|---|
-| Bộ lọc | Loại lệch: chỉ có ở bảng cũ · chỉ có ở bảng chung · khác mã thành phần · khác quy cách thùng |
+| Bộ lọc | Loại lệch: chỉ có ở bảng cũ · chỉ có ở bảng chung · khác mã thành phần · khác quy cách thùng · vai có nhiều dòng ở bảng chung · dòng do khách hoặc nơi gia công lo · mã chỉ có bản mặc định theo nơi làm cụ thể |
 | Cột | Mã hàng · vai (chai, nắp, nhãn, nhãn dán thùng, thùng) · mã ở bảng cũ · mã ở bảng chung · quy cách thùng hai bên |
 | Bảng đọc | `tab_packaging_bom`, `tab_packaging_bom_part`, `tab_bom` (bản mặc định, nội bộ), `tab_bom_line` (vai 1 đến 5) |
-| Truy vấn | Nối theo mã hàng và số vai; chạy theo yêu cầu, không phân trang nóng |
+| Truy vấn | Chọn bản theo mục 6.6; khớp mã hàng bằng hàm chuẩn hóa mã của đường nhập Excel cũ; nối theo số vai; chạy theo yêu cầu |
 | Quyền | `bom.read` |
 | Ghi chú | **Tạm thời**: bỏ khi Giá nguyên vật liệu chuyển sang đọc bảng chung (mục 11.2 của tệp cơ sở dữ liệu) |
 
@@ -247,8 +255,9 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 | Bộ lọc | Đối tượng (mã, định mức, tên pháp lý, giấy tờ, cặp mã nhà cung cấp, tính chất) · một bản ghi cụ thể · người làm · hành động (tạo, sửa, đổi trạng thái, duyệt, xem, xuất) · khoảng ngày |
 | Xếp | Mới nhất trước |
 | Cột | Lúc · người · hành động · đối tượng · trường đổi · giá trị cũ · giá trị mới · ghi chú |
-| Bảng đọc | Bảng nhật ký thay đổi và bảng nhật ký hành động sẵn có của ERP |
-| Truy vấn | Theo chỉ mục đối tượng + id sẵn có của hai bảng nhật ký |
+| Bảng đọc | Ba bảng nhật ký sẵn có: nhật ký thay đổi, nhật ký hành động, nhật ký xuất tệp |
+| Truy vấn | Theo chỉ mục bảng + id sẵn có. Lịch sử của một mã thấy cả thay đổi ở bảng con nhờ dòng hành động tóm tắt ghi ở cấp mã (mục 9 của tệp cơ sở dữ liệu) |
+| Che | Người không có `bom.read` không thấy giá trị cũ và mới của dòng định mức |
 | Quyền | Trong trang chi tiết: ai xem được bản ghi thì xem được lịch sử của nó. Màn tổng: quyền xem nhật ký sẵn có |
 
 ### B16. Dữ liệu chưa sạch
@@ -264,34 +273,39 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 
 ## 5. Bộ lọc dùng chỉ mục nào
 
-Bảng đối chiếu ngược: mỗi bộ lọc dùng hằng ngày phải rơi vào một chỉ mục ở mục 10.2 của tệp cơ sở dữ liệu.
+Bảng đối chiếu ngược: mỗi bộ lọc dùng hằng ngày rơi vào một chỉ mục ở mục 10.2 của tệp cơ sở dữ liệu.
 
 | Bộ lọc | Báo cáo | Chỉ mục |
 |---|---|---|
-| Loại mã, trạng thái đang dùng, xếp theo mã | B01, B09 | `tab_product (item_role, is_active, code)` |
+| Loại mã, đang dùng, xếp theo mã | B01, B09 | `tab_product (item_role, is_active, code)` |
 | Phân loại | B01, B02 | `tab_product (item_group_id, is_active, code)` |
 | Thương hiệu | B01, B02, B06 | `tab_product (brand_id, item_role)` |
-| Tên pháp lý của mã | B01, B10, B11 | `tab_product (legal_name_id)` |
+| Tên pháp lý, đơn vị đứng tên của mã | B01, B10, B11 | `tab_product (legal_name_id)`, `(legal_holder_id)` |
 | Trạng thái sử dụng, thiết kế | B01, B09 | `tab_product (biz_status, design_status)` |
-| Ô tìm chữ trên mã | B01, B02, B05 | FULLTEXT `tab_product (search_text)`; unique `code` |
-| Tính chất kiểu chọn | B02 | `tab_attribute_value (attribute_id, value_option_id, source_id)` |
-| Tính chất kiểu số | B02 | `tab_attribute_value (attribute_id, value_num, source_id)` |
-| Các bản định mức của một mã, bản mặc định | B03, B04, B08, B09 | `tab_bom (product_id, status, is_default)`, unique `default_key` |
+| Tính chất kiểu chọn | B02 | `tab_attribute_value (attribute_id, value_option_id, source_type, source_id)` |
+| Tính chất kiểu số | B02 | `tab_attribute_value (attribute_id, value_num, source_type, source_id)` |
+| Các bản định mức của một mã | B03, B04, B08, B09 | unique `tab_bom (product_id, version_no)` |
+| Bản mặc định của một bộ | B03, B04 | unique `tab_bom (default_slot, processor_key, purpose, company_key)` |
 | Nơi làm | B05, B06 | `tab_bom (processor_id, status)` |
-| Trạng thái định mức, sửa trong kỳ | B05 | `tab_bom (status, updated_at)` |
-| Mã thành phần | B06, B07 | `tab_bom_line (component_id, bom_id)` |
+| Xếp theo ngày sửa | B05 | `tab_bom (updated_at)` |
+| Mã thành phần | B06, B07, B14 | `tab_bom_line (component_id, line_role, bom_id)` |
 | Cùng ruột chưa có mã | B07 | `tab_bom_line (same_as_product_id)` |
-| Hiện trạng, loại tên pháp lý | B10, B12 | `tab_legal_name (biz_status, category)` |
-| Ô tìm tên pháp lý, hoạt chất | B10 | FULLTEXT `tab_legal_name (search_text)` |
-| Ngày hết hạn | B10, B11 | `tab_legal_document (valid_to, is_perpetual)` |
-| Nơi gia công được phép | B10, B12 | `tab_legal_name_processor (supplier_id)` |
-| Thương hiệu được dùng tên pháp lý | B10 | `tab_legal_name_brand (brand_id)` |
+| Chỗ ghim bản tầng dưới | B09 | `tab_bom_line (component_bom_id)` |
+| Hiện trạng của đơn vị đứng tên | B10, B12 | `tab_legal_name_holder (biz_status)` |
+| Loại tên pháp lý | B10 | `tab_legal_name (category)` |
+| Ngày hết hạn | B10, B11 | `tab_legal_document (valid_to)`, `(legal_holder_id, doc_type)` |
+| Nơi gia công được phép | B10, B12 | `tab_legal_holder_processor (supplier_id)` |
 | Nhà cung cấp + mã bên họ | B13 | unique `tab_product_supplier_code (supplier_id, supplier_item_code, …)` |
 | Trạng thái cặp mã | B13 | `tab_product_supplier_code (status)` |
 
-Bộ lọc **không có chỉ mục riêng** và lý do: *có định mức hay chưa* (điều kiện `EXISTS` đi trên chỉ mục của `tab_bom`); *tình
-trạng hạn* ở B01 (tính lúc đọc, lọc bằng điều kiện trên bảng giấy tờ chỉ khoảng 2.000 dòng); các loại lỗi của B16 (chạy theo
-yêu cầu).
+Bộ lọc **không có chỉ mục riêng** và lý do:
+
+| Bộ lọc | Lý do |
+|---|---|
+| Ô tìm chữ | `LIKE` trên `search_text`, quét bảng; ở 40.000 dòng vẫn trong ngưỡng. Không dùng chỉ mục toàn văn vì bẫy từ dừng (mục 10.1 của tệp cơ sở dữ liệu) |
+| Có định mức hay chưa | Điều kiện `EXISTS` đi trên unique của `tab_bom` |
+| Tình trạng hạn ở B01, B10 | Bảng dẫn xuất gom từ khoảng 2.000 giấy tờ |
+| Các loại lỗi của B16, B14 | Chạy theo yêu cầu |
 
 ## 6. Báo cáo trên Sheets chưa làm ở phần này
 
@@ -315,4 +329,5 @@ bảng đã thiết kế không cản việc làm chúng sau.
 | 1 | Danh sách 16 báo cáo đã đủ cho việc hằng ngày chưa; báo cáo nào thừa | Chủ dự án, phòng Sản xuất |
 | 2 | Ngưỡng *sắp hết hạn* 180 ngày có đúng với cách phòng Pháp lý đang nhắc không | Pháp lý |
 | 3 | Soát lại tài liệu nghiên cứu 21 (*Quản lý nhãn mác IDA GROUP*) theo bản chép 08/12/2026: sheet, tiêu đề cột, số dòng | A1 Điều phối |
-| 4 | Phiếu định mức gửi nơi gia công in những cột nào | Phòng Sản xuất |
+| 4 | Phiếu định mức gửi nơi gia công in những cột nào; có cần cột *luồng hóa đơn* theo từng dòng như phiếu đang dùng không | Phòng Sản xuất |
+| 5 | B13 và danh sách nơi được phép gác bằng quyền định mức hoặc quyền nhà cung cấp (không mở cho mọi tài khoản): đồng ý không | Chủ dự án |

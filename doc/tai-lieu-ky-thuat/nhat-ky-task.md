@@ -171,8 +171,22 @@ thư mục Sản phẩm trong tài liệu Sản xuất.
   hai tệp, nên chuyển một lần ở đúng năm hàm đó sau một công tắc cấu hình; năm bước, ba quy tắc đọc (nhiều bản hiệu lực,
   nhiều dòng cùng vai, vai ngoài năm vai bao bì), điều kiện bật trên prod; bảng cũ đóng băng trong lúc chờ.
 
-**Chưa làm:** chờ duyệt ba tệp; tám điều cần chốt (nguồn định mức chuẩn, bảng ánh xạ thương hiệu, bộ ô theo phân loại, thời
-điểm chuyển Giá nguyên vật liệu); soát lại tài liệu nghiên cứu sổ nhãn mác theo bản chép mới; phần màn hình viết sau.
+- Cho ba agent rà độc lập bản 0.8, mỗi agent một cụm (mã và đơn vị; định mức và Giá nguyên vật liệu; tính chất, pháp lý,
+  quyền), chỉ đọc, đối chiếu mã nguồn đang chạy và tiêu đề cột của tệp thật. Kết quả 11 điểm chặn và 29 điểm nên sửa.
+- Viết lại thành bản 0.9 xử lý từng điểm: định mức có dòng dõi phiên bản và vòng đời từng bước; một hàm chọn bản định mức
+  dùng chung; công thức bung lượng tám bước kèm bảng số kiểm cho hai ca 2.000 và 802 chai; pháp lý thêm tầng đơn vị đứng tên
+  (sheet thật có 262 tên nhưng 366 dòng) và một hàm tính tình trạng hạn; luật đồng bộ cột của bảng sản phẩm đặt ở tầng ORM vì
+  bảng đang có tám đường ghi; bỏ chỉ mục toàn văn vì bẫy từ dừng; liệt kê đủ ba nhóm đường đọc, năm đường xóa; Giá nguyên vật
+  liệu đọc định mức qua sáu hàm chứ không phải năm, kèm bảng quy tắc đọc; tệp đính kèm khai theo loại đối tượng; mười ba chỗ
+  phải khai khi thêm hai khóa quyền; 22 bộ mã, 22 luật ghi.
+- Tệp báo cáo và tệp nghiệm thu sửa theo (nghiệm thu còn 96 dòng, tách bài chạy SQLite với bài chạy MySQL); dữ liệu mẫu thêm
+  tầng đơn vị đứng tên và số mong đợi của phép bung lượng.
+- Trang mục lục của thư mục thêm cách làm bốn cổng cho mỗi phần (viết kỹ, agent rà độc lập, duyệt, làm rồi rà lại theo dòng
+  nghiệm thu) và bảng mười phần kèm phụ thuộc, dòng nghiệm thu, người làm đề xuất, cổng hiện tại.
+
+**Chưa làm:** bản 0.9 cần một lượt rà nữa rồi mới trình duyệt; mười lăm điều cần chốt (nguồn định mức chuẩn, dòng lặp trên
+sheet pháp lý, bảng ánh xạ phân loại sang loại mã, ô chọn mã của Kho, thời điểm chuyển Giá nguyên vật liệu); soát lại tài liệu
+nghiên cứu sổ nhãn mác và bản đồ sheet pháp lý theo bản chép mới; phần màn hình viết sau.
 
 Tài liệu: `doc/erp/san-xuat/san-pham/` (README, 01 cơ sở dữ liệu, 02 báo cáo và bộ lọc, 03 nghiệm thu, dữ liệu mẫu).
 

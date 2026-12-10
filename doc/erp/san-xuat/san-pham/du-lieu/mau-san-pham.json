@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "purpose": "Dữ liệu mẫu theo đúng cấu trúc bảng của thiết kế cơ sở dữ liệu phần Sản phẩm, bản 0.8 (doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md). Mỗi khối ứng với một bảng; khóa trùng tên cột. Dùng để soát cấu trúc, viết script nạp và làm dữ liệu cho bài kiểm nghiệm thu.",
+    "purpose": "Dữ liệu mẫu theo đúng cấu trúc bảng của thiết kế cơ sở dữ liệu phần Sản phẩm, bản 0.9 (doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md). Mỗi khối ứng với một bảng; khóa trùng tên cột. Dùng để soát cấu trúc, viết script nạp và làm dữ liệu cho bài kiểm nghiệm thu.",
     "date": "2026-12-10",
     "rules": "Chỉ lấy mã của thương hiệu nhà; không có khách hàng, giá bán, tên người, số giấy tờ. Tệp gốc lưu ngoài repo.",
     "ids": "Tệp ghi MÃ ở mọi chỗ nối (đuôi _code). Trong cơ sở dữ liệu các bảng nối bằng id; script nạp đổi mã thành id, vì id khác nhau giữa máy thử và máy thật.",
@@ -13,7 +13,8 @@
       "finished_goods_rows": 11813,
       "packaging_bom_rows": 4588,
       "packaging_material_rows": 1010,
-      "legal_name_rows": 372,
+      "legal_name_distinct": 262,
+      "legal_holder_rows": 366,
       "processor_rows": "khoảng 15"
     }
   },
@@ -126,19 +127,20 @@
     ]
   },
   "products": {
-    "_table": "tab_product (đã có; thêm 15 cột dùng chung cho mọi loại mã)",
-    "_note": "item_role: 1 vật tư bao bì · 2 nguyên liệu · 3 bán thành phẩm · 4 thành phẩm · 5 phí. brand_code rỗng là dùng chung (cột để NULL). Nguyên liệu giữ item_group = NL vì quyền xem giá nguyên liệu đang nhận diện theo phân loại này.",
+    "_table": "tab_product (đã có; thêm 16 cột dùng chung cho mọi loại mã)",
+    "_note": "item_role: 1 vật tư bao bì · 2 nguyên liệu · 3 bán thành phẩm · 4 thành phẩm · 5 phí. brand_code rỗng là dùng chung (cột để NULL). Nguyên liệu giữ item_group = NL vì quyền xem giá nguyên liệu đang nhận diện theo phân loại này. Mã hàng mang phân loại Thành phẩm; dòng sản phẩm của sheet là tính chất dong_san_pham, không nạp vào danh mục phân loại của Thu mua. legal_holder_name là đơn vị đứng tên áp cho mã (tên pháp lý có thể có nhiều đơn vị đứng tên).",
     "rows": [
       {
         "code": "HH5036",
         "name": "IDA Global - IDA VIL (vàng) - 1L - 20",
         "trade_name": "IDA VIL (vàng)",
         "item_role": 4,
-        "item_group": "Thuốc trừ bệnh",
+        "item_group": "Thành phẩm",
         "stock_unit": "Chai",
         "specs": "1L",
         "brand_code": "IDA",
         "legal_name_code": "MEKONGVIL-5SC",
+        "legal_holder_name": "Đơn vị đứng tên A (giả)",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 3,
@@ -154,11 +156,12 @@
         "name": "IDA Global - IDA VIL (vàng) - 1L - 20",
         "trade_name": "IDA VIL (vàng)",
         "item_role": 4,
-        "item_group": "Thuốc trừ bệnh",
+        "item_group": "Thành phẩm",
         "stock_unit": "Chai",
         "specs": "1L",
         "brand_code": "IDA",
         "legal_name_code": "MEKONGVIL-5SC",
+        "legal_holder_name": "Đơn vị đứng tên A (giả)",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 3,
@@ -179,6 +182,7 @@
         "specs": "",
         "brand_code": "",
         "legal_name_code": "",
+        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -199,6 +203,7 @@
         "specs": "",
         "brand_code": "",
         "legal_name_code": "",
+        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -219,6 +224,7 @@
         "specs": "KT 28x13cm (mép dán 1.5cm)",
         "brand_code": "IDA",
         "legal_name_code": "MEKONGVIL-5SC",
+        "legal_holder_name": "Đơn vị đứng tên A (giả)",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 3,
@@ -239,6 +245,7 @@
         "specs": "KT 28x13cm (mép dán 1.5cm)",
         "brand_code": "IDA",
         "legal_name_code": "MEKONGVIL-5SC",
+        "legal_holder_name": "Đơn vị đứng tên A (giả)",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 3,
@@ -259,6 +266,7 @@
         "specs": "45.5x35.5x27cm",
         "brand_code": "",
         "legal_name_code": "",
+        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -279,6 +287,7 @@
         "specs": "",
         "brand_code": "",
         "legal_name_code": "",
+        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -299,6 +308,7 @@
         "specs": "",
         "brand_code": "",
         "legal_name_code": "",
+        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -319,6 +329,7 @@
         "specs": "",
         "brand_code": "",
         "legal_name_code": "",
+        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -339,6 +350,7 @@
         "specs": "",
         "brand_code": "",
         "legal_name_code": "",
+        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -542,6 +554,27 @@
         "options": []
       },
       {
+        "code": "dong_san_pham",
+        "name": "Dòng sản phẩm",
+        "data_type": 4,
+        "unit": "",
+        "is_system": true,
+        "options": [
+          {
+            "code": "thuoc_tru_benh",
+            "label": "Thuốc trừ bệnh"
+          },
+          {
+            "code": "thuoc_tru_sau",
+            "label": "Thuốc trừ sâu"
+          },
+          {
+            "code": "phan_bon",
+            "label": "Phân bón"
+          }
+        ]
+      },
+      {
         "code": "dang_ruot",
         "name": "Dạng ruột",
         "data_type": 4,
@@ -648,8 +681,9 @@
         ]
       },
       {
-        "item_group": "Thuốc trừ bệnh",
+        "item_group": "Thành phẩm",
         "attribute_codes": [
+          "dong_san_pham",
           "dang_ruot",
           "mau_ruot"
         ]
@@ -867,18 +901,36 @@
         "value_num": null,
         "value_unit": "",
         "option_code": "vang"
+      },
+      {
+        "product_code": "HH5036",
+        "attribute_code": "dong_san_pham",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "thuoc_tru_benh"
+      },
+      {
+        "product_code": "HH5103",
+        "attribute_code": "dong_san_pham",
+        "value_text": "",
+        "value_num": null,
+        "value_unit": "",
+        "option_code": "thuoc_tru_benh"
       }
     ]
   },
   "boms": {
     "_table": "tab_bom + tab_bom_line",
-    "_note": "status: 1 nháp · 2 chờ duyệt · 3 hiệu lực · 4 hết hiệu lực. purpose: 1 nội bộ · 2 thuế. qty_basis: 1 cho base_qty đơn vị đầu ra · 2 cho một thùng. line_role: 1 bao bì chứa · 2 nắp · 3 nhãn · 4 nhãn dán thùng · 5 thùng · 6 hộp · 7 vật tư khác · 8 ruột · 9 nguyên liệu · 10 phụ gia · 11 phí phối · 12 phí đóng gói · 13 chi phí khác. carton_qty là số đơn vị một thùng của bản định mức này; mã đóng hai quy cách thì có hai bản. Dòng ruột của HH5036, HH5103 chưa có mã ruột nên để trống component_code; khi khai mã ruột thì ghi BTPR9001 và định mức thành hai tầng.",
+    "_note": "status: 1 nháp · 2 chờ duyệt · 3 hiệu lực · 4 hết hiệu lực. purpose: 1 nội bộ · 2 thuế. qty_basis: 1 cho base_qty đơn vị đầu ra · 2 cho một thùng · 3 cho một hộp. loss_pct null là theo chính sách chung (hiện tính 0). density trên dòng ghi đè tỷ trọng của bản thành phần. replaces_bom_code là bản mà bản này thay thế (rỗng là bản mới hẳn). processor_code rỗng là dùng được ở mọi nơi làm. line_role: 1 bao bì chứa · 2 nắp · 3 nhãn · 4 nhãn dán thùng · 5 thùng · 6 hộp · 7 vật tư khác · 8 ruột · 9 nguyên liệu · 10 phụ gia · 11 phí phối · 12 phí đóng gói · 13 chi phí khác. carton_qty là số đơn vị một thùng của bản định mức này; mã đóng hai quy cách thì có hai bản. Dòng ruột của HH5036, HH5103 chưa có mã ruột nên để trống component_code; khi khai mã ruột thì ghi BTPR9001 và định mức thành hai tầng.",
     "rows": [
       {
         "code": "BDM_HH5036_01",
         "product_code": "HH5036",
         "processor_code": "HL",
         "carton_qty": 20,
+        "box_qty": 0,
+        "replaces_bom_code": "",
         "purpose": 1,
         "company_code": "",
         "version_no": 1,
@@ -900,7 +952,8 @@
             "qty": 1,
             "qty_basis": 1,
             "unit": "Lít",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 0,
             "same_as_product_code": "HH5103",
             "note": ""
@@ -914,7 +967,8 @@
             "qty": 1,
             "qty_basis": 1,
             "unit": "Cái",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 0,
             "same_as_product_code": "",
             "note": ""
@@ -928,7 +982,8 @@
             "qty": 1,
             "qty_basis": 1,
             "unit": "Cái",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 0,
             "same_as_product_code": "",
             "note": ""
@@ -942,7 +997,8 @@
             "qty": 1,
             "qty_basis": 1,
             "unit": "Cái",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 0,
             "same_as_product_code": "",
             "note": ""
@@ -956,7 +1012,8 @@
             "qty": 1,
             "qty_basis": 2,
             "unit": "Cái",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 0,
             "same_as_product_code": "",
             "note": "Lấy nhãn chính dán thùng: một thùng một nhãn"
@@ -970,7 +1027,8 @@
             "qty": 1,
             "qty_basis": 2,
             "unit": "Cái",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 0,
             "same_as_product_code": "",
             "note": ""
@@ -982,6 +1040,8 @@
         "product_code": "HH5103",
         "processor_code": "HL",
         "carton_qty": 20,
+        "box_qty": 0,
+        "replaces_bom_code": "",
         "purpose": 1,
         "company_code": "",
         "version_no": 1,
@@ -1003,7 +1063,8 @@
             "qty": 1,
             "qty_basis": 1,
             "unit": "Lít",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 0,
             "same_as_product_code": "",
             "note": ""
@@ -1017,7 +1078,8 @@
             "qty": 1,
             "qty_basis": 1,
             "unit": "Cái",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 0,
             "same_as_product_code": "",
             "note": ""
@@ -1031,7 +1093,8 @@
             "qty": 1,
             "qty_basis": 1,
             "unit": "Cái",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 0,
             "same_as_product_code": "",
             "note": ""
@@ -1045,7 +1108,8 @@
             "qty": 1,
             "qty_basis": 1,
             "unit": "Cái",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 0,
             "same_as_product_code": "",
             "note": ""
@@ -1059,7 +1123,8 @@
             "qty": 1,
             "qty_basis": 2,
             "unit": "Cái",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 0,
             "same_as_product_code": "",
             "note": "Lấy nhãn chính dán thùng: một thùng một nhãn"
@@ -1073,7 +1138,8 @@
             "qty": 1,
             "qty_basis": 2,
             "unit": "Cái",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 0,
             "same_as_product_code": "",
             "note": ""
@@ -1083,8 +1149,10 @@
       {
         "code": "BDM_BTPR9001_01",
         "product_code": "BTPR9001",
-        "processor_code": "HL",
+        "processor_code": "",
         "carton_qty": 0,
+        "box_qty": 0,
+        "replaces_bom_code": "",
         "purpose": 1,
         "company_code": "",
         "version_no": 1,
@@ -1106,7 +1174,8 @@
             "qty": 52.6,
             "qty_basis": 1,
             "unit": "Kg",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 1,
             "same_as_product_code": "",
             "note": ""
@@ -1120,7 +1189,8 @@
             "qty": 947.4,
             "qty_basis": 1,
             "unit": "Kg",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 3,
             "same_as_product_code": "",
             "note": ""
@@ -1134,7 +1204,8 @@
             "qty": 1000,
             "qty_basis": 1,
             "unit": "Kg",
-            "loss_pct": 0,
+            "density": null,
+            "loss_pct": null,
             "supplied_by": 3,
             "same_as_product_code": "",
             "note": "Phí phối tính theo kg ruột"
@@ -1145,7 +1216,7 @@
   },
   "supplier_codes": {
     "_table": "tab_product_supplier_code",
-    "_note": "Mọi dòng là GIẢ để soát cấu trúc; nguồn thật (sheet đồng bộ mã với nơi gia công, cột NCC VTBB) chưa đọc. stock_condition: 1 thường · 2 lỗi · 3 đổ thu. is_default: mã ưu tiên trong cùng cặp (mã của mình, nhà cung cấp).",
+    "_note": "Mọi dòng là GIẢ để soát cấu trúc; nguồn thật (sheet đồng bộ mã với nơi gia công, cột NCC VTBB) chưa đọc. stock_condition: 1 thường · 2 lỗi · 3 đổ thu. is_default: mã ưu tiên trong cùng bộ (mã của mình, nhà cung cấp, tình trạng), mỗi bộ một dòng.",
     "rows": [
       {
         "product_code": "CHT0151",
@@ -1166,68 +1237,109 @@
         "supplier_unit": "Cái",
         "conversion_factor": 1,
         "stock_condition": 2,
-        "is_default": false,
+        "is_default": true,
         "status": 2
       }
     ]
   },
   "legal_names": {
-    "_table": "tab_legal_name + tab_legal_document + tab_legal_name_processor + tab_legal_name_brand",
-    "_note": "category: 1 thuốc BVTV · 2 phân bón · 3 chế phẩm · 4 nguyên liệu. ownership_type và relation_type theo danh sách ô chọn của tệp thật. is_perpetual = true là giấy vô hạn. Cảnh báo hạn không lưu, tính lúc đọc.",
+    "_table": "tab_legal_name + tab_legal_name_holder + tab_legal_document + tab_legal_holder_processor",
+    "_note": "Một tên pháp lý có một hoặc nhiều ĐƠN VỊ ĐỨNG TÊN (mỗi dòng của sheet pháp lý là một đơn vị đứng tên); hiện trạng, hình thức, giấy tờ, nơi được phép treo vào đơn vị đứng tên. Tên đơn vị trong tệp này là GIẢ. category: 1 thuốc BVTV · 2 phân bón · 3 chế phẩm · 4 chế phẩm sinh học · 5 chế phẩm diệt côn trùng · 9 khác. Giấy loại 3, 4 chỉ có issued_date, không xét hạn. is_perpetual = true là giấy vô hạn. Gia hạn là thêm dòng mới và ngưng dòng cũ. Tình trạng hạn tính lúc đọc.",
     "rows": [
       {
         "code": "MEKONGVIL-5SC",
         "name": "Mekongvil 5SC",
         "category": 1,
         "active_ingredient": "Hexaconazole 50 g/l",
-        "biz_status": 1,
-        "ownership_type": 5,
-        "supply_mode": 2,
-        "invoice_in_company_code": "",
         "is_active": true,
-        "documents": [
+        "holders": [
           {
-            "doc_type": 1,
-            "doc_type_label": "Ủy quyền",
-            "valid_from": "2026-06-22",
-            "valid_to": "2029-06-21",
-            "is_perpetual": false
+            "holder_name": "Đơn vị đứng tên A (giả)",
+            "holder_company_code": "",
+            "biz_status": 1,
+            "ownership_type": 5,
+            "supply_mode": 2,
+            "invoice_in_company_code": "",
+            "is_active": true,
+            "documents": [
+              {
+                "doc_type": 1,
+                "doc_type_label": "Ủy quyền",
+                "issued_date": null,
+                "valid_from": "2026-06-22",
+                "valid_to": "2029-06-21",
+                "is_perpetual": false,
+                "is_active": true
+              },
+              {
+                "doc_type": 2,
+                "doc_type_label": "Giấy đăng ký, lưu hành",
+                "issued_date": null,
+                "valid_from": "2025-08-21",
+                "valid_to": "2030-08-21",
+                "is_perpetual": false,
+                "is_active": true
+              },
+              {
+                "doc_type": 3,
+                "doc_type_label": "Chứng nhận hợp quy",
+                "issued_date": "2026-03-10",
+                "valid_from": null,
+                "valid_to": null,
+                "is_perpetual": false,
+                "is_active": true
+              },
+              {
+                "doc_type": 5,
+                "doc_type_label": "Thông báo tiếp nhận hợp quy",
+                "issued_date": null,
+                "valid_from": "2026-09-21",
+                "valid_to": "2031-09-21",
+                "is_perpetual": false,
+                "is_active": true
+              }
+            ],
+            "processors": [
+              {
+                "processor_code": "HL",
+                "relation_type": 2,
+                "relation_type_label": "Phân phối"
+              },
+              {
+                "processor_code": "BATS",
+                "relation_type": 2,
+                "relation_type_label": "Phân phối"
+              }
+            ]
           },
           {
-            "doc_type": 2,
-            "doc_type_label": "Giấy đăng ký, lưu hành",
-            "valid_from": "2025-08-21",
-            "valid_to": "2030-08-21",
-            "is_perpetual": false
-          },
-          {
-            "doc_type": 5,
-            "doc_type_label": "Thông báo tiếp nhận hợp quy",
-            "valid_from": "2026-09-21",
-            "valid_to": "2031-09-21",
-            "is_perpetual": false
+            "holder_name": "Đơn vị đứng tên B (giả)",
+            "holder_company_code": "",
+            "biz_status": 2,
+            "ownership_type": 3,
+            "supply_mode": 1,
+            "invoice_in_company_code": "",
+            "is_active": true,
+            "documents": [
+              {
+                "doc_type": 1,
+                "doc_type_label": "Ủy quyền",
+                "issued_date": null,
+                "valid_from": "2025-01-01",
+                "valid_to": null,
+                "is_perpetual": false,
+                "is_active": true,
+                "_explain": "Loại có xét hạn mà thiếu ngày hết: tình trạng Thiếu ngày"
+              }
+            ],
+            "processors": [
+              {
+                "processor_code": "THU_LOAN",
+                "relation_type": 3,
+                "relation_type_label": "Thuê tên"
+              }
+            ]
           }
-        ],
-        "processors": [
-          {
-            "processor_code": "HL",
-            "relation_type": 2,
-            "relation_type_label": "Phân phối"
-          },
-          {
-            "processor_code": "BATS",
-            "relation_type": 2,
-            "relation_type_label": "Phân phối"
-          },
-          {
-            "processor_code": "THU_LOAN",
-            "relation_type": 3,
-            "relation_type_label": "Thuê tên"
-          }
-        ],
-        "brand_codes": [
-          "IDA",
-          "ABA"
         ]
       }
     ]
@@ -1263,26 +1375,26 @@
     ]
   },
   "files": {
-    "_table": "tab_file + tab_file_link (đã có; khai thêm loại tệp cho sản phẩm và tên pháp lý)",
+    "_table": "tab_file + tab_file_link (đã có; khai thêm ba loại đối tượng product_artwork, product_certificate, legal_document)",
+    "_note": "Chính sách tệp theo loại đối tượng (entity), không theo loại chứng từ. product giữ cho ảnh (5 MB). legal_document gắn vào đúng một giấy tờ và là riêng tư.",
     "rows": [
       {
         "entity": "product",
         "product_code": "HH5036",
-        "doc_type": "product_image",
         "sort_order": 1,
         "filename": "(hình sản phẩm)"
       },
       {
-        "entity": "product",
+        "entity": "product_artwork",
         "product_code": "NHG5036",
-        "doc_type": "product_artwork",
         "sort_order": 1,
         "filename": "(tệp thiết kế nhãn)"
       },
       {
-        "entity": "legal_name",
+        "entity": "legal_document",
         "legal_name_code": "MEKONGVIL-5SC",
-        "doc_type": "legal_scan",
+        "holder_name": "Đơn vị đứng tên A (giả)",
+        "doc_type": 2,
         "sort_order": 1,
         "filename": "(bản quét giấy đăng ký)"
       }
@@ -1296,13 +1408,16 @@
     "brand": "IDA",
     "item_group": "Thuốc trừ bệnh",
     "legal_name": "Mekongvil 5SC",
+    "legal_holder": "Đơn vị đứng tên A (giả)",
+    "legal_display": 3,
     "unit": "Chai",
     "specs": "1L",
     "bom": {
       "code": "BDM_HH5036_01",
       "version_no": 1,
       "processor": "HL",
-      "carton_qty": 20
+      "carton_qty": 20,
+      "box_qty": 0
     },
     "fill": {
       "qty": 1,
@@ -1345,8 +1460,7 @@
     ],
     "allowed_processors": [
       "HL",
-      "BATS",
-      "THU_LOAN"
+      "BATS"
     ],
     "checks": [
       {
@@ -1376,6 +1490,109 @@
       }
     ]
   },
+  "explode_example": {
+    "_note": "Không lưu. Số mong đợi của bài kiểm bung lượng (mục 6.7 của tệp cơ sở dữ liệu), với dòng ruột của HH5036 đã trỏ mã BTPR9001. Số thùng để lẻ, cộng các dòng cùng mã và cùng bên lo rồi mới làm tròn: đơn vị đếm làm tròn lên, còn lại 3 số lẻ.",
+    "bom_code": "BDM_HH5036_01",
+    "cases": [
+      {
+        "qty": 2000,
+        "unit": "Chai",
+        "result": [
+          {
+            "component_code": "BTPR9001",
+            "qty": 2100,
+            "unit": "Kg",
+            "how": "2.000 l × tỷ trọng 1,05"
+          },
+          {
+            "component_code": "CHT0151",
+            "qty": 2000,
+            "unit": "Cái"
+          },
+          {
+            "component_code": "NAP0157",
+            "qty": 2000,
+            "unit": "Cái"
+          },
+          {
+            "component_code": "NHG5036",
+            "qty": 2100,
+            "unit": "Cái",
+            "how": "2.000 nhãn + 100 nhãn dán thùng"
+          },
+          {
+            "component_code": "THC0078",
+            "qty": 100,
+            "unit": "Cái"
+          },
+          {
+            "component_code": "NLT9001",
+            "qty": 110.46,
+            "unit": "Kg"
+          },
+          {
+            "component_code": "NLT9002",
+            "qty": 1989.54,
+            "unit": "Kg"
+          },
+          {
+            "component_code": "PPT9001",
+            "qty": 2100,
+            "unit": "Kg"
+          }
+        ]
+      },
+      {
+        "qty": 802,
+        "unit": "Chai",
+        "result": [
+          {
+            "component_code": "BTPR9001",
+            "qty": 842.1,
+            "unit": "Kg",
+            "how": "802 l × tỷ trọng 1,05"
+          },
+          {
+            "component_code": "CHT0151",
+            "qty": 802,
+            "unit": "Cái"
+          },
+          {
+            "component_code": "NAP0157",
+            "qty": 802,
+            "unit": "Cái"
+          },
+          {
+            "component_code": "NHG5036",
+            "qty": 843,
+            "unit": "Cái",
+            "how": "802 + 40,1 = 842,1, làm tròn lên"
+          },
+          {
+            "component_code": "THC0078",
+            "qty": 41,
+            "unit": "Cái",
+            "how": "40,1 thùng, làm tròn lên"
+          },
+          {
+            "component_code": "NLT9001",
+            "qty": 44.294,
+            "unit": "Kg"
+          },
+          {
+            "component_code": "NLT9002",
+            "qty": 797.806,
+            "unit": "Kg"
+          },
+          {
+            "component_code": "PPT9001",
+            "qty": 842.1,
+            "unit": "Kg"
+          }
+        ]
+      }
+    ]
+  },
   "column_mapping": {
     "_note": "Không lưu. Hướng dẫn cho script nạp: cột nào của sheet vào cột nào.",
     "products (mã hàng)": {
@@ -1385,7 +1602,7 @@
         "B TÌNH TRẠNG SP": "không nạp: phòng báo cột này không dùng nữa; biz_status mặc định đang dùng, chờ xác nhận",
         "C KHÁCH HÀNG / THƯƠNG HIỆU": "products.brand_code qua bảng ánh xạ; tên khách KHÔNG nạp vào thương hiệu, không có cột khách hàng trên mã",
         "E ĐẠI DIỆN PHÁP LÝ / HÓA ĐƠN, J Cty nhận hóa đơn (đầu vào)": "chưa ánh xạ: luồng hóa đơn thuộc phần Pháp lý, chốt trên từng yêu cầu sản xuất",
-        "F Dòng sản phẩm": "products.item_group (thêm dòng vào danh mục phân loại nếu chưa có)",
+        "F Dòng sản phẩm": "tính chất dong_san_pham (KHÔNG nạp vào danh mục phân loại của Thu mua); products.item_group = Thành phẩm",
         "G Tên đăng ký": "products.legal_name_code (tra theo tên sau khi bỏ dấu, chữ hoa, khoảng trắng)",
         "H Nguyên liệu": "tính chất dang_ruot, mau_ruot; component_text của dòng ruột",
         "I TÊN NHÃN HIỆU (NB)": "products.trade_name",
@@ -1429,18 +1646,18 @@
         "B Phân loại": "legal_names.category",
         "C Tên pháp lý": "legal_names.name",
         "D Công thức pháp lý": "legal_names.active_ingredient",
-        "E Hiện trạng KD": "legal_names.biz_status",
-        "F đến L (ủy quyền)": "documents loại 1; K Hình thức sở hữu vào legal_names.ownership_type",
+        "E Hiện trạng KD": "holders.biz_status",
+        "F đến L (ủy quyền)": "documents loại 1; K Hình thức sở hữu vào holders.ownership_type; J bên nhận thuê tên là holders.holder_name (khóa của đơn vị đứng tên cùng với tên pháp lý)",
         "N đến R (giấy đăng ký, lưu hành)": "documents loại 2",
-        "T đến V (chứng nhận hợp quy)": "documents loại 3 (chỉ có ngày đánh giá, không có hạn)",
-        "X đến Z (công bố hợp quy)": "documents loại 4",
+        "T đến V (chứng nhận hợp quy)": "documents loại 3: ngày đánh giá vào issued_date, không xét hạn",
+        "X đến Z (công bố hợp quy)": "documents loại 4: ngày công bố vào issued_date, không xét hạn",
         "AB đến AF (thông báo tiếp nhận hợp quy)": "documents loại 5",
         "ô ghi Vô hạn": "documents.is_perpetual = true",
-        "AM đến AR (NCC1-3 và phân loại sở hữu)": "processors",
-        "AU HÌNH THỨC": "legal_names.supply_mode (nghĩa của ô này chờ phòng xác nhận)",
-        "AV Đơn vị nhận hóa đơn đầu vào": "legal_names.invoice_in_company_code",
-        "AW đến BB (hợp đồng nội bộ)": "documents loại 6",
-        "BD đến BI (thương hiệu đang dùng)": "legal_names.brand_codes"
+        "AM đến AR (NCC1-3 và phân loại sở hữu)": "holders.processors",
+        "AU HÌNH THỨC": "holders.supply_mode (nghĩa của ô này chờ phòng xác nhận)",
+        "AV Đơn vị nhận hóa đơn đầu vào": "holders.invoice_in_company_code",
+        "AW đến BB (hợp đồng nội bộ)": "không nạp: cột không có dữ liệu; loại giấy 6, 7 chờ nhập tay",
+        "BD đến BI (thương hiệu đang dùng)": "không nạp: cột không có dữ liệu; thương hiệu suy từ các mã mang tên đó"
       }
     },
     "processors": {
