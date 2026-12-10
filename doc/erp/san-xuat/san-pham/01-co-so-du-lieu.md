@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.10 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 1.0 | 10/12/2026 | NSU209 (A1 Điều phối) | Chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
 
 Thuộc bộ tài liệu [Sản phẩm của phân hệ Sản xuất gia công](README.md). Đi cùng:
 [danh sách báo cáo và bộ lọc](02-bao-cao-va-bo-loc.md) (căn cứ của mục chỉ mục),
@@ -17,6 +17,9 @@ cột trên mã đặt ở **một chỗ mọi đường ghi đều đi qua**; b
 Bản 0.10 (cùng ngày) thiết kế lại cụm Pháp lý theo hướng chủ dự án chốt: **ít phải hỏi nhất, linh động nhất**. Mọi quan hệ của
 pháp lý là nhiều với nhiều (hồ sơ với các bên, với thương hiệu, công ty, nơi gia công, mã); thiếu thông tin thì bỏ qua; kiểm
 pháp lý **chỉ cảnh báo, không bao giờ chặn** lưu hay chặn lên đơn.
+
+Bản 1.0 (cùng ngày) là bản trình duyệt: các điểm còn treo được **tự quyết theo nguyên tắc ít hỏi** và gom về mục 15; các giả
+định về cơ sở dữ liệu đã **chạy thử trên MySQL 8.4 và SQLite**, kết quả ở mục 16.
 
 ## Mục lục
 
@@ -34,7 +37,7 @@ pháp lý **chỉ cảnh báo, không bao giờ chặn** lưu hay chặn lên đ
 12. [Khác với thiết kế cũ](#12-khác-với-thiết-kế-cũ)
 13. [Ánh xạ từ sheet và cách nạp](#13-ánh-xạ-từ-sheet-và-cách-nạp)
 14. [Để sau](#14-để-sau)
-15. [Điều cần chốt](#15-điều-cần-chốt)
+15. [Điều đã tự quyết và dữ liệu cần cung cấp](#15-điều-đã-tự-quyết-và-dữ-liệu-cần-cung-cấp)
 16. [Kết quả rà độc lập và cách xử lý](#16-kết-quả-rà-độc-lập-và-cách-xử-lý)
 
 ## 1. Mười nguyên tắc
@@ -205,8 +208,7 @@ Ghi chú:
 
 - **Mã hàng (mã HH) trở thành dòng thật** của bảng này. Phần Sản xuất không đọc, không ghi `hh_code`, `hh_name`; các đường cũ
   của Thu mua vẫn ghi hai cột đó như hiện nay.
-- **Mã *tạm ngưng* vẫn `is_active = true`**, nên Thu mua vẫn chọn và mua được; tạm ngưng chỉ là cảnh báo cho Sản xuất (điều cần
-  chốt 9).
+- **Mã *tạm ngưng* vẫn `is_active = true`**, nên Thu mua vẫn chọn và mua được; tạm ngưng chỉ là cảnh báo cho Sản xuất (mục 15).
 - **Thương hiệu:** mã hàng và vật tư in riêng ghi thương hiệu; bán thành phẩm, chai, nắp, thùng dùng chung để `NULL`. Thương
   hiệu *sở hữu tồn kho* là chiều của phần Kho.
 - **Khách hàng không nằm trên mã.**
@@ -225,7 +227,8 @@ Ghi chú:
 | `search_text` | Dựng từ sáu cột nguồn |
 
 Mọi mã phân loại `NL` phải có `item_role = 2` (quyền xem giá nguyên liệu đang nhận diện bằng đúng chữ `NL`). Chiều ngược lại
-không bắt buộc: phân loại *NL NK*, *NL Icare* có là nguyên liệu trong quyền giá hay không là điều cần chốt 10.
+không bắt buộc: các phân loại *NL NK*, *NL Icare* được gắn loại mã nguyên liệu, còn quyền xem giá **giữ nguyên như hiện nay**
+(mục 15).
 
 ### 4.2 `tab_unit` (đã có, thêm 5 cột): đơn vị và quy đổi vật lý
 
@@ -349,7 +352,7 @@ Bản **thuế** để sẵn cột; dữ liệu nạp ở giai đoạn sổ thu�
 - Sửa dòng thì **cập nhật theo id**, không xóa rồi chèn lại (giữ nhật ký từng dòng và chỗ bám cho bảng phụ về sau).
 - Một vai có nhiều dòng được (hai nhãn, ba vật tư khác).
 - **Vai của cột *Nhãn chai / túi* trên sheet:** mã thuộc phân loại túi (túi đựng thay chai) vào vai 1 *bao bì chứa*; mã nhãn
-  vào vai 3. Mỗi định mức nên có ít nhất một dòng vai 1; thiếu thì cảnh báo (điều cần chốt 11).
+  vào vai 3. Mỗi định mức nên có ít nhất một dòng vai 1; thiếu thì cảnh báo. Vai là dữ liệu trên dòng, sửa được (mục 15).
 - Dòng vai phí (11, 12, 13) và mã không quản tồn: không kiểm đơn vị tồn, không trừ kho; chỉ dùng cho giá vốn.
 
 ### 4.6 Bốn bảng tính chất (mới)
@@ -936,10 +939,10 @@ tầng truy vấn chung. Tham số mở: `item_role__in` (bộ lọc toán tử 
 | | Số đếm và biểu đồ trang chủ | Lọc |
 | | Xuất Excel chung của danh mục sản phẩm | Lọc |
 | **Không được lọc** (tra đúng mã, tự điền, chống trùng) | Lấy một mã theo id; nhập CSV, Excel, nhập đơn, nhập khảo sát (nạp sẵn mọi mã để chống trùng); tự điền và kiểm mã khi lưu dòng yêu cầu mua hàng, đơn mua hàng; lịch sử mua; báo cáo dòng; kiểm danh mục của bảng giá; các hàm của Giá nguyên vật liệu; phạm vi tệp đính kèm | Giữ nguyên |
-| **Truyền tham số để thấy mọi loại** | Màn Sản phẩm của Sản xuất (khi làm phần màn hình); ô chọn mã của Kho (mọi mã có quản tồn); ô tham chiếu của Hồ sơ | Điều cần chốt 12 |
+| **Truyền tham số để thấy mọi loại** | Màn Sản phẩm của Sản xuất (khi làm phần màn hình); ô chọn mã của Kho (mọi mã có quản tồn); ô tham chiếu của Hồ sơ | Truyền tham số (mục 15) |
 
 Hợp đồng dữ liệu trả về chỉ **thêm trường**. Thu mua muốn lập yêu cầu mua cho mã loại 4, 5 (mua thành phẩm, phí gia công): đường
-lưu vẫn nhận mọi mã; ô chọn cần một nút *tìm cả mã hàng* (điều cần chốt 12).
+lưu vẫn nhận mọi mã; nút *tìm cả mã hàng* ở ô chọn làm khi Thu mua cần (mục 15).
 
 ### 11.2 Định mức bao bì của Giá nguyên vật liệu
 
@@ -1081,7 +1084,7 @@ Hai dòng cuối nạp khi làm kho nguyên liệu.
 | DM CHAI: dung tích | 261 ô là số kèm đơn vị, 5 ô là khoảng, 20 ô chữ, 289 trống | Số vào *dung tích*; khoảng và chữ vào báo cáo để Thiết kế soát |
 | DM CHAI: cổ chai | Chỉ 82 trên 575 ô có giá trị | Luật ghép cổ chai với nắp sẽ ít dữ liệu lúc đầu |
 | DM TÚINHÃN: cột *Thể tích / trọng lượng* | Một cột lẫn ml và g | Tách theo đơn vị vào hai tính chất *dung tích*, *trọng lượng* |
-| DM THÙNG | Có hai cột kích thước | Điều cần chốt 6 |
+| DM THÙNG | Có hai cột kích thước | Cột *Kích thước thùng* vào dài, rộng, cao; cột còn lại không nạp, đưa vào báo cáo để Thiết kế soát |
 | Phân loại vật tư | Rải nhiều nhóm nhỏ; tên trong tệp nhập và tên trong danh mục lệch hoa thường | Khớp bằng tên đã chuẩn hóa |
 
 **Cách nạp** (script `backend/scripts/import_production_products.py`, tệp nguồn truyền qua tham số):
@@ -1124,25 +1127,46 @@ Bật các phần dưới **không phải đổi cột đã có**; có phần th
 | Giá trị hợp đồng `parts` nhiều dòng mỗi vai ở Giá nguyên vật liệu | Sau khi chuyển nguồn | Việc của người giữ cụm |
 | Mã thuế khác nhau theo từng công ty | Khi làm sổ thuế | Bảng mã theo công ty |
 
-## 15. Điều cần chốt
+## 15. Điều đã tự quyết và dữ liệu cần cung cấp
 
-| # | Điều cần chốt | Ai chốt |
-|---|---|---|
-| 1 | Duyệt bản 0.10 | Chủ dự án |
-| 2 | Nguồn định mức bao bì chuẩn (vòng 2 câu 4.5) | Phòng Sản xuất |
-| 3 | Định mức bao bì và định mức thành phẩm là hai phiếu hay gộp một (vòng 2 câu 4.6) | Phòng Sản xuất |
-| 4 | Hình thức cung ứng theo tên pháp lý hay theo mã hàng (vòng 3 câu 3.1) | Phòng Sản xuất, Pháp lý |
-| 5 | Bảng ánh xạ giá trị thương hiệu trên sheet về mã thương hiệu | Kinh doanh |
-| 6 | Danh sách tính chất có sẵn, bộ ô của từng phân loại, lựa chọn ban đầu; hai cột kích thước của DM THÙNG | Thiết kế, Điều phối VTBB |
-| 7 | Hướng chuyển Giá nguyên vật liệu (mục 11.2): năm bước, bảng quy tắc đọc, thời điểm bật | Chủ dự án, người giữ cụm |
-| 8 | Đầu mối soát đơn vị tồn cho các mã đang trống; dọn đơn vị trùng tên | Thu mua, Thiết kế |
-| 9 | Mã *tạm ngưng* vẫn cho Thu mua chọn và mua (chỉ cảnh báo ở Sản xuất): đúng ý không | Chủ dự án |
-| 10 | Bảng ánh xạ phân loại sang loại mã; phân loại *NL NK*, *NL Icare* có là nguyên liệu trong quyền xem giá không | Thu mua, chủ dự án |
-| 11 | Hàng dạng gói: túi là bao bì chứa (vai 1) hay nhãn (vai 3) | Phòng Sản xuất |
-| 12 | Ô chọn mã của Kho và của Hồ sơ thấy những loại mã nào; Thu mua có cần nút *tìm cả mã hàng* để mua thành phẩm, phí gia công không | Chủ dự án |
-| 13 | Dòng lặp trên sheet pháp lý: **không cần hỏi nữa** (chủ dự án chốt 10/12). Thiết kế nhiều với nhiều: mỗi dòng một hồ sơ, phạm vi áp dụng khai sau nếu cần | Đã chốt |
-| 14 | Chứng nhận, công bố hợp quy: **không cần hỏi nữa**. Giấy nào có ngày hết thì xét hạn; không có thì coi là còn hạn | Đã chốt |
-| 15 | Ai được quản lý từ điển tính chất và duyệt cặp mã nhà cung cấp (bản này đề xuất quyền duyệt của sản phẩm) | Chủ dự án |
+Theo nguyên tắc 10 (ít phải hỏi nhất), các điểm trước đây ghi *chờ chốt* nay được **tự quyết theo hướng linh động nhất**. Chủ dự
+án đổi được bất kỳ điểm nào; cột cuối ghi đổi thì phải sửa gì, và **không điểm nào đổi mà phải sửa cấu trúc bảng**.
+
+### 15.1 Điểm đã tự quyết
+
+| # | Điểm | Quyết | Nếu đổi thì sửa |
+|---|---|---|---|
+| 1 | Mã *tạm ngưng* | Thu mua vẫn chọn và mua được; chỉ là cảnh báo ở Sản xuất | Một điều kiện ở chỗ kiểm mã khi lưu dòng yêu cầu mua hàng |
+| 2 | Ô chọn mã | Thu mua: mặc định loại mã 0, 1, 2. Kho: mọi mã có quản tồn. Hồ sơ: mọi loại như hiện nay. Nút *tìm cả mã hàng* cho Thu mua: làm khi cần | Tham số ở từng ô chọn |
+| 3 | Ai quản lý từ điển tính chất, duyệt cặp mã nhà cung cấp | Quyền duyệt của sản phẩm (`product.approve`) | Đổi khóa quyền ở hai đường API |
+| 4 | Phân loại *NL NK*, *NL Icare* | Gắn loại mã nguyên liệu; quyền xem giá nguyên liệu **giữ nguyên hành vi hiện nay** (chỉ chữ `NL`) | Việc riêng của cụm Giá nguyên vật liệu |
+| 5 | Túi của hàng dạng gói | Nạp theo phân loại của mã vật tư: phân loại túi vào vai bao bì chứa. Vai là dữ liệu trên dòng, người dùng sửa được | Không phải sửa mã; sửa dữ liệu |
+| 6 | Định mức bao bì và định mức thành phẩm: hai phiếu hay một | **Lưu một bản gộp**; phiếu in tách được theo nhóm vai (phiếu vật tư bao bì, phiếu thành phẩm). Câu hỏi vòng 2 số 4.6 chỉ còn quyết mẫu in | Mẫu in |
+| 7 | Nguồn định mức bao bì để nạp | Nạp **bản nháp** từ sheet mà tệp điều phối đang lấy (*Bang chi tiet dinh muc*). Phòng soát rồi mới chuyển hiệu lực; phòng chọn nguồn khác thì nạp lại vào nháp (vòng 2 câu 4.5) | Tham số tệp nguồn của script |
+| 8 | Hình thức cung ứng theo tên hay theo mã | Ghi trên **hồ sơ pháp lý**. Mã nào khác đi thì lập hồ sơ riêng có phạm vi là mã đó | Dữ liệu |
+| 9 | Tên pháp lý lặp nhiều dòng; mã thuộc dòng nào | Mỗi dòng một hồ sơ; hồ sơ chưa khai phạm vi thì áp cho mọi mã của tên | Dữ liệu (thêm dòng phạm vi) |
+| 10 | Mã có nhiều hồ sơ pháp lý | Lấy hồ sơ **tốt nhất** | Một dòng trong hàm kiểm pháp lý |
+| 11 | Chứng nhận, công bố hợp quy không có ngày hết | Coi là còn hạn; có ngày hết thì xét như giấy khác | Một dòng trong hàm kiểm pháp lý |
+| 12 | Danh sách nơi được phép và cặp mã nhà cung cấp ai xem được | Người có quyền định mức hoặc quyền nhà cung cấp; không mở cho mọi tài khoản | Khóa quyền ở hai đường API |
+| 13 | Ngưỡng *sắp hết hạn* | 180 ngày, để ở cấu hình | Cấu hình |
+
+### 15.2 Dữ liệu cần người cung cấp
+
+Không điểm nào chặn việc tạo bảng. Thiếu thì hệ thống để trống, mã hiện ở báo cáo B16 (dữ liệu chưa sạch).
+
+| # | Dữ liệu | Ai | Thiếu thì |
+|---|---|---|---|
+| 1 | Bảng ánh xạ giá trị thương hiệu trên sheet về mã thương hiệu | Kinh doanh | Mã để trống thương hiệu (dùng chung) |
+| 2 | Bảng ánh xạ phân loại sang loại mã | Thu mua | Loại mã để 0 (chưa phân loại), Thu mua vẫn thấy mã |
+| 3 | Danh sách tính chất có sẵn, bộ ô của từng phân loại, lựa chọn ban đầu | Thiết kế, Điều phối VTBB | Khởi đầu bằng bộ trong tệp dữ liệu mẫu; người dùng tự thêm |
+| 4 | Soát đơn vị tồn cho các mã đang trống; dọn đơn vị trùng tên | Thu mua, Thiết kế | Luật đơn vị chỉ cảnh báo |
+
+### 15.3 Cần chủ dự án quyết
+
+| # | Việc |
+|---|---|
+| 1 | Duyệt bản 1.0 để bắt đầu lập trình |
+| 2 | Thời điểm và người làm việc chuyển Giá nguyên vật liệu sang đọc định mức chung (mục 11.2), cùng người giữ cụm đó |
 
 ## 16. Kết quả rà độc lập và cách xử lý
 
@@ -1153,7 +1177,7 @@ Ngày 10/12/2026 ba agent rà bản 0.8, mỗi agent một cụm, chỉ đọc, 
 |---|---|---|
 | Mã | Đồng bộ `is_active` với `biz_status` chỉ viết một chiều, trong khi có tám đường ghi; luật ghi chú làm hỏng màn cũ | 4.1 (bảng hai chiều, cài ở tầng ORM), luật 2 và 4, mục 11.1 |
 | Mã | Cột chữ và cột id chưa nói bên nào là gốc; độ dài cột chữ nhỏ hơn tên danh mục | 4.1 (id thắng, lan tên, nới cột) |
-| Mã | Điền lùi theo tên chưa làm được: tên đơn vị không duy nhất, phân loại rải nhiều nhóm, chưa có bảng ánh xạ loại mã | 4.1, 4.2, điều cần chốt 8 và 10 |
+| Mã | Điền lùi theo tên chưa làm được: tên đơn vị không duy nhất, phân loại rải nhiều nhóm, chưa có bảng ánh xạ loại mã | 4.1, 4.2, mục 15 |
 | Mã | Lọc mã hàng khỏi Thu mua chưa nói đặt ở đâu; thiếu đường đọc | 11.1 (ba nhóm đường đọc) |
 | Mã | Chỉ mục toàn văn mất từ hay tìm; bài kiểm không chạy được | 10.1 (bỏ, dùng `LIKE`) |
 | Định mức | Phiên bản không có dòng dõi | 4.4 (`replaces_bom_id`, vòng đời), 6.5 |
@@ -1163,6 +1187,20 @@ Ngày 10/12/2026 ba agent rà bản 0.8, mỗi agent một cụm, chỉ đọc, 
 | Pháp lý | Luật tính tình trạng hạn chưa đủ để viết một hàm | 6.8, hai bộ mã mới |
 | Tệp đính kèm | Chính sách tệp theo loại đối tượng, không theo loại chứng từ | 11.4 (ba loại đối tượng mới) |
 
-**Chưa kiểm được bằng chạy thật** (làm ở bước đầu của phần lập trình, trước khi viết service): cột sinh và unique trên MySQL
-8.4; `alembic --autogenerate` có im lặng với cột sinh không; thời gian thật của các truy vấn; nội dung sheet đồng bộ mã với nơi
-gia công.
+**Đã chạy thử ngày 10/12/2026** trên MySQL 8.4 (container tạm, đã xóa) và SQLite 3.45, 3.46 (bản trong ảnh của bộ kiểm):
+
+| Điểm thử | MySQL 8.4 | SQLite |
+|---|---|---|
+| Ba cột sinh kiểu ảo của `tab_bom` cùng khóa duy nhất bốn cột; khóa ngoài chặn xóa trên các cột gốc | Tạo được | Tạo được |
+| Bản mặc định thứ hai trùng bộ (nơi làm trống) | Bị từ chối | Bị từ chối |
+| Bản mặc định cho nơi làm khác; bản thuế có công ty; hai bản hiệu lực không mặc định; bản nháp mang cờ mặc định | Được | Được |
+| Bản thay thứ hai cho cùng một bản (`replaces_bom_id`) | Bị từ chối | Bị từ chối |
+| Lên hiệu lực đúng thứ tự (bản cũ bỏ cờ trước, bản mới nhận cờ sau) trong một giao dịch | Được | Chưa thử |
+| Lên hiệu lực sai thứ tự | Bị từ chối | Chưa thử |
+| Ràng buộc mỗi dòng phạm vi của hồ sơ pháp lý trỏ đúng một đối tượng (`CHECK`); xóa hồ sơ thì dòng phạm vi đi theo | Đúng | Chưa thử |
+| Tìm `LIKE` trên `search_text` của 40.000 mã | Dưới 40 ms | Không áp dụng |
+
+Vì vậy ràng buộc *mỗi dòng phạm vi đúng một đối tượng* được cài bằng `CHECK` ở cơ sở dữ liệu, không chỉ ở service.
+
+**Còn chưa kiểm**, làm ở bước đầu của phần lập trình: `alembic --autogenerate` có im lặng với cột sinh không; thời gian thật của
+các truy vấn trên dữ liệu đã nạp; nội dung sheet đồng bộ mã với nơi gia công.

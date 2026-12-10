@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.10 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 1.0 | 10/12/2026 | NSU209 (A1 Điều phối) | Chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
 
 Thuộc bộ tài liệu [Sản phẩm của phân hệ Sản xuất gia công](README.md). Đối tượng nghiệm thu: cấu trúc và dữ liệu mô tả ở
 [01. Cơ sở dữ liệu](01-co-so-du-lieu.md), phục vụ được các báo cáo ở [02. Báo cáo và bộ lọc](02-bao-cao-va-bo-loc.md).
@@ -50,7 +50,7 @@ G đạt trước khi đẩy mã. Dòng không đạt mà chủ dự án cho n�
 | # | Điều kiện |
 |---|---|
 | 1 | Bản thiết kế cơ sở dữ liệu ở trạng thái *Hiệu lực* (chủ dự án đã duyệt) |
-| 2 | Các điều cần chốt số 9, 10, 12, 15 của tệp cơ sở dữ liệu đã có câu trả lời (chúng đổi luật ghi hoặc cấu trúc) |
+| 2 | Chủ dự án đã xem các điểm tự quyết ở mục 15 của tệp cơ sở dữ liệu; điểm nào đổi thì sửa luật tương ứng trước khi làm |
 | 3 | Phòng Sản xuất đã chốt nguồn định mức bao bì chuẩn; chưa chốt thì nhóm B nghiệm thu với định mức ở trạng thái nháp |
 | 4 | Có bản sao dữ liệu dev mới để chạy migration và nạp |
 | 5 | Tệp nguồn (bản chép các sheet) lưu ngoài repo, ghi ngày chép |
@@ -64,7 +64,7 @@ G đạt trước khi đẩy mã. Dòng không đạt mà chủ dự án cho n�
 | A3 | Cả 13 bảng mới có năm cột chuẩn | (S) Bài kiểm soi model | |
 | A4 | Mọi cột `_id` trỏ bảng khác có khóa ngoài thật, cho `NULL`, chặn xóa; dòng con xóa theo đầu phiếu. Đúng ba ngoại lệ ở mục 4.0 | (M) Truy vấn `information_schema.KEY_COLUMN_USAGE` | |
 | A5 | Đủ khóa duy nhất và chỉ mục theo mục 10.2; không có chỉ mục trùng lặp; không có chỉ mục toàn văn | (M) `SHOW INDEX` từng bảng | |
-| A6 | Ba cột sinh của định mức chặn được hai bản mặc định trùng bộ; hai bản mặc định khác nơi làm của cùng mã thì được | (M) và (S): chèn thử | |
+| A6 | Ba cột sinh của định mức chặn được hai bản mặc định trùng bộ; hai bản mặc định khác nơi làm của cùng mã thì được | (M) và (S): chèn thử. Đã chạy thử trước ngày 10/12/2026, đạt | |
 | A7 | `replaces_bom_id` unique: bản thứ hai cùng thay một bản bị cơ sở dữ liệu từ chối | (M) và (S) | |
 | A8 | 23 bộ mã khai ở tệp bộ mã của từng cụm, đăng ký ở `code_sets.py`; bản TypeScript sinh bằng script; `BomLineRole` 1 đến 5 trùng số `PackagingRole` | (S) Bài canh bộ mã | |
 | A9 | Migration chạy lên được trên bản sao dev có dữ liệu thật và chạy lùi được | (M) `alembic upgrade head`, lùi một bước, lên lại | |

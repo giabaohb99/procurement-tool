@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.10 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 1.0 | 10/12/2026 | NSU209 (A1 Điều phối) | Chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
 
 Thuộc bộ tài liệu [Sản phẩm của phân hệ Sản xuất gia công](README.md).
 
@@ -328,7 +328,7 @@ bảng đã thiết kế không cản việc làm chúng sau.
 | # | Điều cần chốt | Ai chốt |
 |---|---|---|
 | 1 | Danh sách 16 báo cáo đã đủ cho việc hằng ngày chưa; báo cáo nào thừa | Chủ dự án, phòng Sản xuất |
-| 2 | Ngưỡng *sắp hết hạn* 180 ngày có đúng với cách phòng Pháp lý đang nhắc không | Pháp lý |
+| 2 | Ngưỡng *sắp hết hạn*: đã tự quyết 180 ngày, để ở cấu hình (mục 15 của tệp cơ sở dữ liệu) | Đã chốt, đổi được |
 | 3 | Soát lại tài liệu nghiên cứu 21 (*Quản lý nhãn mác IDA GROUP*) theo bản chép 08/12/2026: sheet, tiêu đề cột, số dòng | A1 Điều phối |
 | 4 | Phiếu định mức gửi nơi gia công in những cột nào; có cần cột *luồng hóa đơn* theo từng dòng như phiếu đang dùng không | Phòng Sản xuất |
-| 5 | B13 và danh sách nơi được phép gác bằng quyền định mức hoặc quyền nhà cung cấp (không mở cho mọi tài khoản): đồng ý không | Chủ dự án |
+| 5 | B13 và danh sách nơi được phép: đã tự quyết gác bằng quyền định mức hoặc quyền nhà cung cấp (mục 15 của tệp cơ sở dữ liệu) | Đã chốt, đổi được |

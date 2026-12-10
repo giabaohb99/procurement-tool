@@ -245,9 +245,18 @@ thư mục Sản phẩm trong tài liệu Sản xuất.
   pháp lý chỉ cảnh báo, không bao giờ chặn lưu hay chặn lên đơn; mã có nhiều hồ sơ thì lấy hồ sơ tốt nhất. Hai câu định hỏi
   Pháp lý không còn cần. Thành 16 bảng, 23 bộ mã; tệp báo cáo, tệp nghiệm thu, dữ liệu mẫu sửa theo.
 
-**Chưa làm:** chờ duyệt bản 0.10; rà theo từng phần ngay trước khi lập trình phần đó; các điều cần chốt còn lại (nguồn định mức
-chuẩn, bảng ánh xạ phân loại sang loại mã, ô chọn mã của Kho, thời điểm chuyển Giá nguyên vật liệu); soát lại tài liệu nghiên
-cứu sổ nhãn mác và bản đồ sheet pháp lý theo bản chép mới; phần màn hình viết sau.
+- Bản 1.0 trình duyệt: mười ba điểm trước ghi chờ chốt nay tự quyết theo nguyên tắc ít hỏi (mã tạm ngưng, ô chọn mã, quyền
+  quản lý từ điển, túi, hai phiếu định mức hay một, nguồn định mức để nạp, hình thức cung ứng...), mỗi điểm ghi rõ nếu đổi thì
+  sửa gì và không điểm nào đổi mà phải sửa bảng; chỉ còn bốn bộ dữ liệu cần các bộ phận cung cấp và hai việc chủ dự án quyết.
+- Chạy thử các giả định về cơ sở dữ liệu trên MySQL 8.4 (container tạm, đã xóa) và SQLite: ba cột sinh cùng khóa duy nhất chặn
+  đúng hai bản định mức mặc định trùng bộ; mỗi bản chỉ có một bản thay; ràng buộc mỗi dòng phạm vi hồ sơ pháp lý đúng một đối
+  tượng; tìm bằng LIKE trên 40.000 mã dưới 40 ms. Kết quả ghi ở mục 16 của tệp cơ sở dữ liệu.
+- Luật tài liệu của cụm Sản xuất thêm ba điều: ít phải hỏi nhất, kiểm tuân thủ chỉ cảnh báo, thiết kế lớn phải được rà trước
+  khi lập trình.
+
+**Chưa làm:** chờ duyệt bản 1.0; rà theo từng phần ngay trước khi lập trình phần đó; bốn bộ dữ liệu cần cung cấp (ánh xạ
+thương hiệu, ánh xạ phân loại sang loại mã, bộ tính chất, đơn vị tồn); thời điểm chuyển Giá nguyên vật liệu; phần màn hình
+viết sau. Việc kế tiếp theo chủ dự án: thiết kế phần Kho.
 
 Tài liệu: `doc/erp/san-xuat/san-pham/` (README, 01 cơ sở dữ liệu, 02 báo cáo và bộ lọc, 03 nghiệm thu, dữ liệu mẫu).
 
