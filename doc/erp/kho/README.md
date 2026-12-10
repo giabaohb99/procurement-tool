@@ -24,7 +24,7 @@ Tài liệu cũ không ghi trạng thái lên prod. Độ phủ lấy từ [nghi
 |---|---|---|
 | Danh mục kho, tồn, sổ phát sinh, điều chỉnh tay, tab Đơn hàng về kho | chưa ghi (có mã) | Đặc tả ở [thu mua 15](../thu-mua/chuc-nang/15-ton-kho-cong-no.md), [thu mua 16 mục Kho](../thu-mua/chuc-nang/16-danh-muc.md) |
 | Danh mục kho có công ty sở hữu, loại kho | Chưa làm | [tdd-redesign-kho.md](tai-lieu-ky-thuat/tdd-redesign-kho.md) bản v0.1 chờ duyệt; việc KHO-1.4 |
-| Sổ kho chỉ ghi thêm, phiếu kho, kiểm kê, khóa kỳ | Chưa làm | Nấc 2 của [nghiên cứu kho lõi mục 6](nghien-cuu/00-nghien-cuu-kho-erpnext.md) |
+| Sổ kho chỉ ghi thêm, phiếu kho, tồn theo kho + thương hiệu + mã, lô, giữ hàng cho đơn, khóa kỳ, đối chiếu với nơi gia công | Thiết kế bản 0.1 (10/12/2026), chưa có mã | [01-co-so-du-lieu-so-kho.md](tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md): sổ riêng cho Sản xuất gia công, sổ cũ của Thu mua giữ nguyên |
 
 ## Đọc gì trước
 
@@ -33,7 +33,7 @@ Tài liệu cũ không ghi trạng thái lên prod. Độ phủ lấy từ [nghi
 | Làm được gì | [chuc-nang/01-yeu-cau-chuc-nang.md](chuc-nang/01-yeu-cau-chuc-nang.md) |
 | Chạy tốt cỡ nào, ai được xem gì | [chuc-nang/02-yeu-cau-phi-chuc-nang.md](chuc-nang/02-yeu-cau-phi-chuc-nang.md) |
 | Gọi API nào | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) · nhóm `inventory`, `warehouse` trên `/docs` |
-| Thiết kế, bảng dữ liệu, bẫy | [tai-lieu-ky-thuat/tdd-redesign-kho.md](tai-lieu-ky-thuat/tdd-redesign-kho.md); [nghiên cứu kho lõi mục 3.2, 3.3, 5](nghien-cuu/00-nghien-cuu-kho-erpnext.md) |
+| Thiết kế, bảng dữ liệu, bẫy | [tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md](tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md) (sổ kho và phiếu kho cho Sản xuất gia công); [tai-lieu-ky-thuat/tdd-redesign-kho.md](tai-lieu-ky-thuat/tdd-redesign-kho.md); [nghiên cứu kho lõi mục 3.2, 3.3, 5](nghien-cuu/00-nghien-cuu-kho-erpnext.md) |
 | So sánh, khảo sát, câu hỏi chờ chốt | [nghien-cuu/00-nghien-cuu-kho-erpnext.md](nghien-cuu/00-nghien-cuu-kho-erpnext.md) mục 4, 7; [nghien-cuu/10-nghiep-vu-kho.md](nghien-cuu/10-nghiep-vu-kho.md) |
 | Kế hoạch đang làm / đã xong | Chưa có thư mục `plans/`; kế hoạch chung ở [doc/plans/12 Mức độ module kho, mặt hàng](../../plans/12-muc-do-module-kho-mat-hang-va-ke-hoach.md) và [doc/plans/01](../../plans/01-luong-chuan-mua-hang-kho-san-xuat.md) |
 | Kịch bản kiểm thử tay | Chưa có |
@@ -47,8 +47,9 @@ Tài liệu cũ không ghi trạng thái lên prod. Độ phủ lấy từ [nghi
 | [chuc-nang/02-yeu-cau-phi-chuc-nang.md](chuc-nang/02-yeu-cau-phi-chuc-nang.md) | Yêu cầu phi chức năng PCN-KHO-01..12 | Nháp |
 | [nghien-cuu/00-nghien-cuu-kho-erpnext.md](nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Kho lõi ERPNext v16 so với ERP DEGO, đề xuất kiến trúc, kế hoạch ba nấc | Tài liệu nghiên cứu, chưa phải tài liệu yêu cầu |
 | [nghien-cuu/10-nghiep-vu-kho.md](nghien-cuu/10-nghiep-vu-kho.md) | Giáo trình nghiệp vụ kho chuẩn | Tài liệu nghiên cứu, chưa phải tài liệu yêu cầu |
+| [tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md](tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md) | Cơ sở dữ liệu sổ kho và phiếu kho: 13 bảng, quy tắc ghi sổ, luật kiểm, 12 báo cáo, cách sống cạnh sổ cũ của Thu mua, các phần K0 đến K5 | Bản 0.1, nháp, chờ rà và duyệt |
 | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) | Bảng đường API dựng tự động từ mã | Nháp |
-| [tai-lieu-ky-thuat/tdd-redesign-kho.md](tai-lieu-ky-thuat/tdd-redesign-kho.md) | Thiết kế lại danh mục kho: công ty sở hữu, phân loại kho | Bản nháp v0.1, chờ duyệt |
+| [tai-lieu-ky-thuat/tdd-redesign-kho.md](tai-lieu-ky-thuat/tdd-redesign-kho.md) | Thiết kế lại danh mục kho: công ty sở hữu, phân loại kho | Bản nháp v0.1; phần cột của danh mục kho đã gộp vào mục 4.1 của tệp 01 |
 
 ## Mã nguồn
 

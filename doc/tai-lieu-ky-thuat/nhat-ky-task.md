@@ -183,6 +183,27 @@ Kiểm: vitest phân hệ accounting 114 bài và approval-seal 83 bài xanh, ty
 iPhone 13, 1280px và 1557px, không có phần tử tràn ngang.
 Mã nguồn: `frontend-v2/src/modules/approval-seal/`, `frontend-v2/src/modules/accounting/`, `frontend-v2/src/shared/utils/short-company-name.ts`, `frontend-v2/src/app/pages/module-launcher-page.tsx`, `backend/scripts/seed_help_duyet_dau.py`.
 
+## kho-thiet-ke-co-so-du-lieu-so-kho-1012 | Kho: thiết kế cơ sở dữ liệu sổ kho và phiếu kho cho Sản xuất gia công, bản 0.1
+- status: dang-lam
+- date: 2026-12-10
+- list: Sản xuất gia công
+- pic: NSU209
+**Bối cảnh:** phần Sản phẩm đã giao lập trình; phần Kho làm song song và chỉ chờ phần mã, đơn vị, thương hiệu của phần Sản phẩm.
+Chủ dự án yêu cầu viết tài liệu Kho trước.
+
+**Đã làm**
+- Khảo sát ba mặt trước khi viết: mã nguồn kho đang chạy của Thu mua, 55 tính năng kho trong tài liệu chức năng, cấu trúc các
+  sổ xuất nhập tồn phòng đang dùng.
+- Viết thiết kế cơ sở dữ liệu bản 0.1: 13 bảng (danh mục kho thêm cột; lý do, lô, phiếu, dòng phiếu, sổ kho, tồn, khóa kỳ, mức
+  tối thiểu, giữ hàng, chính sách hao hụt, đối chiếu), một hàm ghi sổ dùng chung, cách tính giá bình quân, phiếu đảo, luật
+  kiểm, 12 báo cáo, ánh xạ từ sheet, cách nạp số dư đầu kỳ, các phần K0 đến K5.
+- Tự quyết 17 điểm theo nguyên tắc ít phải hỏi; điểm nền là sổ kho mới làm bảng riêng, sổ kho cũ của Thu mua giữ nguyên vì sổ
+  cũ viết lại được quá khứ còn sổ mới chỉ ghi thêm.
+
+**Chưa làm:** agent rà độc lập; chạy thử trên database thử; tài liệu báo cáo chi tiết và nghiệm thu; chủ dự án chưa duyệt.
+
+Mã nguồn: `doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md`, `doc/erp/kho/README.md`.
+
 ## san-xuat-san-pham-chay-thu-du-lieu-that-1012 | Sản xuất gia công: chạy thử cơ sở dữ liệu phần Sản phẩm với dữ liệu thật, tài liệu bản 1.1
 - status: xong
 - date: 2026-12-10
