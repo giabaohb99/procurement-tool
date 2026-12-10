@@ -63,7 +63,7 @@ export const employeeSchema = z.object({
   //  phạm vi dữ liệu của người đó rỗng ngay từ đầu.
   //
   //  Màn CHI TIẾT **sửa được** kể từ duoc-CR-342. Pháp nhân và phòng ban là HAI
-  //  Ô ĐỘC LẬP (duoc-CR-806, 10/12/2026): giao diện không lọc phòng theo pháp nhân
+  //  Ô ĐỘC LẬP (duoc-CR-808, 10/12/2026): giao diện không lọc phòng theo pháp nhân
   //  và không dọn phòng khi đổi pháp nhân.
   company_id: z.number().int().min(0),
 

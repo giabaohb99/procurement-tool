@@ -69,7 +69,7 @@ export function EmployeeTabGeneral({
     { enabled: canReadCompany },
   )
 
-  //  Phòng ban KHÔNG phụ thuộc pháp nhân (duoc-CR-806, 10/12/2026 — anh Được: "cty và phòng ban không dính nhau"):
+  //  Phòng ban KHÔNG phụ thuộc pháp nhân (duoc-CR-808, 10/12/2026 — anh Được: "cty và phòng ban không dính nhau"):
   //  ô Phòng ban luôn bày đủ danh mục, đổi Công ty không dọn phòng ban đang chọn.
   const selectableDepartments = departments
 
@@ -195,7 +195,7 @@ export function EmployeeTabGeneral({
                1. Ô chọn đọc từ danh mục Công ty (không gõ tay — tên pháp nhân
                   nằm trên hợp đồng và bản in, gõ tay là bốn cách viết).
                2. Phòng ban KHÔNG lọc theo pháp nhân và không bị dọn khi đổi
-                  pháp nhân — hai ô độc lập (duoc-CR-806, 10/12/2026).
+                  pháp nhân — hai ô độc lập (duoc-CR-808, 10/12/2026).
 
                ⚠️ Backend tự xóa cache quyền khi `company_id` đổi
                (`update_employee` → `clear_perm_cache_of`), nhưng người ĐANG ĐĂNG

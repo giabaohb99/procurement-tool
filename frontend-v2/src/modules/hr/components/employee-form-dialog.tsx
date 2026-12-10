@@ -74,7 +74,7 @@ export function EmployeeFormDialog({ open, onOpenChange, employee }: EmployeeFor
     defaultValues: EMPTY_EMPLOYEE_FORM,
   })
 
-  //  Phòng ban KHÔNG phụ thuộc pháp nhân (duoc-CR-806, 10/12/2026 — anh Được: "cty và phòng ban không dính nhau"):
+  //  Phòng ban KHÔNG phụ thuộc pháp nhân (duoc-CR-808, 10/12/2026 — anh Được: "cty và phòng ban không dính nhau"):
   //  luôn bày đủ danh mục. Bản cũ chỉ giữ phòng có `company_id` đúng bằng công ty vừa chọn, mà phòng ban gần như đều
   //  là phòng DÙNG CHUNG (`company_id = 0`) nên chọn công ty xong ô Phòng ban rỗng trơn.
   const departmentOptions = useMemo(
@@ -183,7 +183,7 @@ export function EmployeeFormDialog({ open, onOpenChange, employee }: EmployeeFor
                    Màn chi tiết cũng sửa được ô này kể từ duoc-CR-342 (bản cũ để
                    chỉ xem, và ghi chú ở đây từng nói đây là "chỗ duy nhất" —
                    không còn đúng). Cả hai chỗ coi pháp nhân và phòng ban là hai ô
-                   độc lập (duoc-CR-806). */}
+                   độc lập (duoc-CR-808). */}
               <FormField
                 control={form.control}
                 name="company_id"
@@ -192,7 +192,7 @@ export function EmployeeFormDialog({ open, onOpenChange, employee }: EmployeeFor
                     <FormLabel>Pháp nhân</FormLabel>
                     <LookupSelect
                       value={field.value}
-                      //  Đổi pháp nhân KHÔNG xóa phòng ban đã chọn — hai ô độc lập (duoc-CR-806).
+                      //  Đổi pháp nhân KHÔNG xóa phòng ban đã chọn — hai ô độc lập (duoc-CR-808).
                       onChange={field.onChange}
                       placeholder="Chọn pháp nhân"
                       emptyLabel="— Chưa gán pháp nhân —"
