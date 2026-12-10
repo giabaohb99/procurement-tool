@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.1 | 10/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm |
+| 1.2 | 10/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm |
 
 Thuộc bộ tài liệu [Sản phẩm của phân hệ Sản xuất gia công](README.md). Đi cùng:
 [danh sách báo cáo và bộ lọc](02-bao-cao-va-bo-loc.md) (căn cứ của mục chỉ mục),
@@ -20,6 +20,10 @@ pháp lý **chỉ cảnh báo, không bao giờ chặn** lưu hay chặn lên đ
 
 Bản 1.0 (cùng ngày) là bản trình duyệt: các điểm còn treo được **tự quyết theo nguyên tắc ít hỏi** và gom về mục 15; các giả
 định về cơ sở dữ liệu đã **chạy thử trên MySQL 8.4 và SQLite**, kết quả ở mục 16.
+
+Bản 1.2 (cùng ngày) thêm **ba điểm phần Kho cần** sau khi thiết kế Kho được rà: hàm bung lượng trả kèm số tầng và mã cha; hàm
+đổi mã nhà cung cấp trả kèm hệ số và đơn vị bên họ; bộ mã tình trạng hàng thêm số 4 *chờ kiểm* (mục 4.7, 5, 6.7, 11.6). Không
+đổi bảng nào.
 
 Bản 1.1 (cùng ngày) sửa theo lượt **chạy thử với dữ liệu thật**: dựng đủ 16 bảng trên một database riêng, nạp tệp *Quản lý nhãn
 mác* và *Pháp lý sản phẩm* bản 08/12, chạy ba hàm tính và 14 báo cáo (mục 16). Đổi: cách tách sheet danh sách tổng theo tiền
@@ -427,7 +431,7 @@ quản lý có nút chép bộ ô từ phân loại khác.
 | supplier_item_name | VARCHAR(255) | Tên bên họ |
 | supplier_unit_id | BIGINT NULL, khóa ngoài | Đơn vị bên họ |
 | conversion_factor | DECIMAL(18,6), mặc định 1 | 1 đơn vị bên họ bằng bao nhiêu đơn vị tồn của mình |
-| stock_condition | SMALLINT, mặc định 1 | `StockCondition`: 1 thường · 2 lỗi · 3 đổ thu |
+| stock_condition | SMALLINT, mặc định 1 | `StockCondition`: 1 thường · 2 lỗi · 3 đổ thu. Bảng này **chỉ nhận 1, 2, 3**; số 4 *chờ kiểm* là của phần Kho |
 | is_default | BOOL | Mã ưu tiên khi đổi **từ mã mình sang mã họ**, trong bộ *mã mình, nhà cung cấp, tình trạng* |
 | status | SMALLINT, mặc định 1 | `SupplierCodeStatus`: 1 chờ duyệt · 2 đã duyệt · 3 ngưng dùng. Tạo tay và nạp đều vào *chờ duyệt* |
 | approved_at, approved_by | DATETIME NULL, BIGINT NULL | |
@@ -441,7 +445,7 @@ Unique `(supplier_id, supplier_item_code, product_id, stock_condition)`.
 | Đổi ngược không mơ hồ | Trong các cặp **đã duyệt** có mã bên họ không rỗng: mỗi bộ *nhà cung cấp, mã bên họ, tình trạng* chỉ trỏ **một** mã mình. Duyệt cặp thứ hai trùng bộ thì bị chặn |
 | Mã bên họ rỗng | Không dùng để đổi ngược; hàm đổi mã bỏ qua và báo |
 | Duyệt cặp mã | Ai có `product.approve` |
-| Hàm dùng chung | `resolve_supplier_item(nhà cung cấp, mã bên họ, tình trạng)` trả mã mình hoặc không có; chỉ dùng cặp đã duyệt. Làm ở giai đoạn này để các phần nạp tệp về sau gọi |
+| Hàm dùng chung | `resolve_supplier_item(nhà cung cấp, mã bên họ, tình trạng)` trả mã mình **kèm hệ số quy đổi và đơn vị bên họ**, hoặc không có; chỉ dùng cặp đã duyệt. Làm ở giai đoạn này để các phần nạp tệp về sau gọi |
 
 ### 4.8 Năm bảng pháp lý (mới): nhiều với nhiều, chỉ cảnh báo
 
@@ -562,7 +566,7 @@ tên pháp lý của ruột suy qua các mã hàng dùng nó.
 | `BomSupplier` | 0 chưa ghi · 1 bên mình · 2 khách · 3 nơi gia công |
 | `AttributeDataType` | 1 chữ · 2 số · 3 khoảng · 4 chọn · 5 chọn nhiều · 6 có / không · 7 liên kết · 8 ngày (3, 5, 7, 8 chưa dùng) |
 | `AttributeSourceType` | 1 sản phẩm · 2 thương hiệu · 3 nhà cung cấp · 4 phân loại (2, 3, 4 chưa dùng) |
-| `StockCondition` | 1 thường · 2 lỗi · 3 đổ thu |
+| `StockCondition` | 1 thường · 2 lỗi · 3 đổ thu · 4 chờ kiểm (số 4 do phần Kho dùng cho hàng nhập chưa kiểm; cặp mã nhà cung cấp không dùng) |
 | `SupplierCodeStatus` | 1 chờ duyệt · 2 đã duyệt · 3 ngưng dùng |
 | `LegalCategory` | 1 thuốc BVTV · 2 phân bón · 3 chế phẩm · 4 chế phẩm sinh học · 5 chế phẩm diệt côn trùng · 9 khác |
 | `LegalBizStatus` | 1 đang kinh doanh · 2 chưa kinh doanh · 3 ngưng kinh doanh (sau 6 tháng không có đơn) · 4 ngưng sử dụng · 5 cập nhật khi có nhu cầu |
@@ -1056,9 +1060,10 @@ bảng sản phẩm (tồn chỉ nằm ở sổ kho) và **không đọc thẳng
 | Loại mã để lọc ô chọn | `item_role` | P1 |
 | Thương hiệu **sở hữu tồn** (một chiều của sổ kho, khác thương hiệu ghi trên mã) | `tab_product_brand.id` | P1 |
 | Nơi gia công là một nơi giữ hàng | `tab_supplier.id` có cờ `is_processor`, `is_internal` | P1 |
-| Tình trạng hàng: thường, lỗi, đổ thu | Bộ mã `StockCondition` | P1 (khai bộ mã) |
-| Lượng vật tư phải xuất cho một lượng thành phẩm | Hàm bung lượng (mục 6.7): vào là bản định mức và lượng, ra là danh sách mã, lượng, đơn vị, bên lo | P4. Kho chỉ gọi hàm |
-| Đổi mã bên nơi gia công sang mã mình khi nạp tệp tồn | Hàm `resolve_supplier_item` (mục 4.7) | P5 |
+| Tình trạng hàng: thường, lỗi, đổ thu, chờ kiểm | Bộ mã `StockCondition` (khai đủ bốn số) | P1 (khai bộ mã) |
+| Lượng vật tư phải xuất cho một lượng thành phẩm | Hàm bung lượng (mục 6.7): vào là bản định mức và lượng, ra là danh sách mã, lượng, đơn vị, bên lo, **kèm số tầng và mã cha của từng dòng**. Kho chỉ giữ và xuất **tầng trực tiếp**; nguyên liệu của ruột tiêu hao khi phối ruột | P4. Kho chỉ gọi hàm |
+| Đổi mã bên nơi gia công sang mã mình khi nạp tệp tồn | Hàm `resolve_supplier_item` (mục 4.7), trả kèm hệ số quy đổi và đơn vị bên họ | P5 |
+| Hao hụt cho phép khi dòng định mức để trống | Bảng chính sách hao hụt của phần Kho. Tới phần K3 của Kho, hàm bung lượng nhận thêm thương hiệu của đơn để tra bảng đó; trước đó tính là 0 | K3 của Kho |
 
 Hệ quả: **chỉ P1 chặn Kho**. P1 là một migration thêm cột cho ba bảng đang có, một bảng thương hiệu và các bộ mã; xong P1 thì
 Kho tạo được bảng của mình với khóa ngoài thật. P2 (tính chất), P3 (pháp lý), P6 (quyền, nhật ký) không liên quan tới Kho. P4 và

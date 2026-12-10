@@ -200,9 +200,18 @@ Chủ dự án yêu cầu viết tài liệu Kho trước.
 - Tự quyết 17 điểm theo nguyên tắc ít phải hỏi; điểm nền là sổ kho mới làm bảng riêng, sổ kho cũ của Thu mua giữ nguyên vì sổ
   cũ viết lại được quá khứ còn sổ mới chỉ ghi thêm.
 
-**Chưa làm:** agent rà độc lập; chạy thử trên database thử; tài liệu báo cáo chi tiết và nghiệm thu; chủ dự án chưa duyệt.
+- Cho hai agent rà độc lập bản 0.1 (một agent thử kịch bản số trên sổ và giá, một agent đối chiếu với mã nguồn đang chạy và 55
+  tính năng kho): 15 điểm chặn, 22 điểm nên sửa. Sửa thành bản 0.2: phiếu đảo và mọi lần giảm tồn tính tiền theo giá trị hiện
+  có để giá trị tồn không âm; kiểm tồn không âm ở mọi ngày từ ngày của phiếu; thứ tự giành phiếu, khóa rồi mới đọc khi ghi
+  sổ; phiếu nhập mua trỏ đơn mua hàng ở đầu phiếu và lần giao ở từng dòng; đối chiếu so ở mức mã, người lập chia chênh lệch;
+  kho chỉ giữ và xuất tầng trực tiếp của định mức; khóa tồn thêm chủ hàng cụ thể; khóa kỳ tuần tự.
+- Ghi sang tài liệu Sản phẩm (bản 1.2) ba điểm phần Kho cần: hàm bung lượng trả kèm số tầng và mã cha, hàm đổi mã nhà cung
+  cấp trả kèm hệ số và đơn vị bên họ, bộ mã tình trạng hàng thêm số 4 chờ kiểm.
 
-Mã nguồn: `doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md`, `doc/erp/kho/README.md`.
+**Chưa làm:** chạy thử trên database thử; tài liệu báo cáo chi tiết và nghiệm thu; chủ dự án chưa duyệt hướng sổ riêng.
+
+Mã nguồn: `doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md`, `doc/erp/kho/README.md`,
+`doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md`.
 
 ## san-xuat-san-pham-chay-thu-du-lieu-that-1012 | Sản xuất gia công: chạy thử cơ sở dữ liệu phần Sản phẩm với dữ liệu thật, tài liệu bản 1.1
 - status: xong

@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.1 | 10/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm |
+| 1.2 | 10/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm |
 
 Thư mục này gom **toàn bộ thiết kế phần Sản phẩm** mà phân hệ Sản xuất gia công cần: mã, định mức, tính chất, mã theo nhà cung
 cấp, tên pháp lý. Chủ dự án chốt ngày 10/12/2026: thiết kế này đặt trong tài liệu Sản xuất; làm **xong cơ sở dữ liệu trước**,
@@ -13,7 +13,7 @@ lại.
 
 | Tệp | Trả lời câu hỏi | Trạng thái |
 |---|---|---|
-| [01-co-so-du-lieu.md](01-co-so-du-lieu.md) | Gồm những bảng nào, từng cột, bộ mã, ba quy tắc tính dùng chung, luật ghi, quyền và nhật ký, truy vấn và chỉ mục, ảnh hưởng tới phần đang chạy, nạp từ sheet nào, kết quả rà độc lập | Bản 1.1 |
+| [01-co-so-du-lieu.md](01-co-so-du-lieu.md) | Gồm những bảng nào, từng cột, bộ mã, ba quy tắc tính dùng chung, luật ghi, quyền và nhật ký, truy vấn và chỉ mục, ảnh hưởng tới phần đang chạy, nạp từ sheet nào, kết quả rà độc lập | Bản 1.2 |
 | [02-bao-cao-va-bo-loc.md](02-bao-cao-va-bo-loc.md) | 16 báo cáo và màn tra cứu: ai dùng, lọc theo gì, xếp theo gì, cột nào, đọc bảng nào, dùng chỉ mục nào | Bản 1.1 |
 | [03-nghiem-thu-co-so-du-lieu.md](03-nghiem-thu-co-so-du-lieu.md) | Thế nào là xong: 96 dòng kiểm chia bảy nhóm, kèm mẫu biên bản; cũng là bảng kiểm của agent rà | Bản 1.0 |
 | [du-lieu/mau-san-pham.json](du-lieu/mau-san-pham.json) | Dữ liệu mẫu theo đúng cấu trúc bảng, kèm số mong đợi của phép bung lượng | Theo bản 1.0 |
@@ -134,3 +134,4 @@ thu của phần đó đạt.
 | 0.10 | 10/12/2026 | Cụm Pháp lý thiết kế lại nhiều với nhiều (hồ sơ, các bên, phạm vi áp dụng), kiểm pháp lý chỉ cảnh báo không chặn, thêm cờ đang gia hạn; bỏ cột đơn vị đứng tên trên mã; hai câu hỏi Pháp lý không còn cần |
 | 1.0 | 10/12/2026 | Bản trình duyệt: các điểm treo tự quyết theo nguyên tắc ít hỏi (mục 15 của tệp 01), chỉ còn dữ liệu cần cung cấp; kết quả chạy thử trên MySQL 8.4 và SQLite |
 | 1.1 | 10/12/2026 | Chạy thử với dữ liệu thật (13.540 mã, 4.534 bản định mức, 366 hồ sơ pháp lý), 26 điểm kiểm đạt; sửa cách tách sheet danh sách tổng, nguồn định mức, thêm đơn vị, bảng ánh xạ tên nơi gia công, hai bẫy truy vấn pháp lý; thông báo tiếp nhận hợp quy có xét hạn; thêm mục phần Kho bám vào đâu và mục bàn giao; đưa bộ script chạy thử vào `du-lieu/chay-thu` |
+| 1.2 | 10/12/2026 | Ba điểm phần Kho cần (không đổi bảng): hàm bung lượng trả kèm số tầng và mã cha; hàm đổi mã nhà cung cấp trả kèm hệ số và đơn vị bên họ; `StockCondition` thêm số 4 *chờ kiểm* |
