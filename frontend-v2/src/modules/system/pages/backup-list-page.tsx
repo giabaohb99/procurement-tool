@@ -227,7 +227,7 @@ export function BackupListPage() {
         description={
           isAgent
             ? 'Quản lý và tạo bản sao lưu cơ sở dữ liệu hệ thống'
-            : 'Bản chính sao lưu hai lần mỗi ngày; dữ liệu tra cứu thị trường tách bản riêng mỗi sáng (bỏ qua nếu không đổi). Khôi phục cần nạp bản chính rồi bản tra cứu thị trường mới nhất.'
+            : 'Bản chính sao lưu tự động hai lần mỗi ngày. Dữ liệu tra cứu thị trường là bản riêng, không sao lưu tự động: bấm Sao lưu ngay sau mỗi đợt nạp lớn để chụp (bỏ qua nếu không đổi). Khôi phục cần nạp bản chính rồi bản tra cứu thị trường mới nhất.'
         }
         actions={
           <div className="flex items-center gap-2">
