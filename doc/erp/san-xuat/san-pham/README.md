@@ -63,7 +63,8 @@ phần, ngay trước khi lập trình phần đó**, không rà lại cả bộ
 
 ## Bàn giao cho người lập trình
 
-Chủ dự án định giao phần Sản phẩm cho lập trình viên giữ dải CR `duoc`; phần Kho do A1 viết thiết kế và làm song song.
+Chủ dự án giao ngày 10/12/2026: **toàn bộ phần Sản phẩm (P1 đến P7) do lập trình viên giữ dải CR `duoc` làm**; phần Kho do A1
+viết thiết kế song song. Phần Kho chỉ dựng được bảng thật sau khi P1 gộp, nên P1 làm trước tiên.
 
 | Việc | Ở đâu |
 |---|---|
@@ -77,18 +78,18 @@ Chủ dự án định giao phần Sản phẩm cho lập trình viên giữ d�
 
 ## Các phần và phân công
 
-Thứ tự theo phụ thuộc: phần sau dùng bảng của phần trước. Cột *người làm* là đề xuất, chờ chủ dự án giao.
+Thứ tự theo phụ thuộc: phần sau dùng bảng của phần trước. Cột *người làm* theo quyết định giao việc ngày 10/12/2026.
 
-| # | Phần | Bảng | Phụ thuộc | Dòng nghiệm thu chính | Người làm (đề xuất) | Agent rà | Cổng hiện tại |
+| # | Phần | Bảng | Phụ thuộc | Dòng nghiệm thu chính | Người làm | Agent rà | Cổng hiện tại |
 |---|---|---|---|---|---|---|---|
 | P0 | Chạy thử điều chưa kiểm được | (không) | | A6, A7, A10 | A1 | (không cần) | **Đã chạy thử 10/12**: cột sinh, khóa duy nhất, `CHECK`, tìm `LIKE` đều đạt trên MySQL 8.4 và SQLite; **đã nạp dữ liệu thật và chạy ba hàm tính, 14 báo cáo** trên database riêng (mục 16 của tệp 01). Còn lại: autogenerate, fixture bật khóa ngoài, làm cùng P1 |
-| P1 | Mã, đơn vị, thương hiệu; đồng bộ ở tầng ORM; lọc loại mã ở các đường đọc của Thu mua | `tab_product`, `tab_unit`, `tab_product_brand`, cờ `tab_supplier` | P0 | A2, A11 đến A13, C1 đến C6, C20, E1 đến E4, E7, E8 | Agent backend | Agent rà riêng | Cổng 2 (đã rà một lượt) |
-| P2 | Tính chất | Bốn bảng tính chất | P1 | C17 đến C19, C26, D3 | Agent backend | Agent rà riêng | Cổng 2 |
-| P3 | Pháp lý | Năm bảng pháp lý, tệp đính kèm của giấy tờ | P1 | C5, C21, C25, D8, F11 | Agent backend | Agent rà riêng | Cổng 3 (chờ duyệt) |
-| P4 | Định mức: vòng đời bản, chọn bản, bung lượng, kiểm vòng lặp | `tab_bom`, `tab_bom_line` | P1, P3 | C7 đến C16, C23, C24, D4 đến D7 | Agent backend | Agent rà riêng | Cổng 2 |
-| P5 | Mã theo nhà cung cấp | `tab_product_supplier_code` | P1 | C22 | Agent backend | Agent rà riêng | Cổng 2 |
-| P6 | Quyền, nhật ký, tệp đính kèm | Hai khóa quyền mới, ba loại đối tượng tệp | P2 đến P5 | F1 đến F12 | Agent backend | Agent rà riêng | Cổng 2 |
-| P7 | Script nạp, chạy trên bản sao dev, báo cáo lệch | (dữ liệu) | P1 đến P5; phòng chốt nguồn định mức | B1 đến B14 | Agent backend, phòng Sản xuất soát | Agent tài liệu và kiểm thử | Cổng 1 |
+| P1 | Mã, đơn vị, thương hiệu; đồng bộ ở tầng ORM; lọc loại mã ở các đường đọc của Thu mua | `tab_product`, `tab_unit`, `tab_product_brand`, cờ `tab_supplier` | P0 | A2, A11 đến A13, C1 đến C6, C20, E1 đến E4, E7, E8 | Lập trình viên dải CR `duoc` | Agent rà riêng | Cổng 2 (đã rà một lượt) |
+| P2 | Tính chất | Bốn bảng tính chất | P1 | C17 đến C19, C26, D3 | Lập trình viên dải CR `duoc` | Agent rà riêng | Cổng 2 |
+| P3 | Pháp lý | Năm bảng pháp lý, tệp đính kèm của giấy tờ | P1 | C5, C21, C25, D8, F11 | Lập trình viên dải CR `duoc` | Agent rà riêng | Cổng 3 (chờ duyệt) |
+| P4 | Định mức: vòng đời bản, chọn bản, bung lượng, kiểm vòng lặp | `tab_bom`, `tab_bom_line` | P1, P3 | C7 đến C16, C23, C24, D4 đến D7 | Lập trình viên dải CR `duoc` | Agent rà riêng | Cổng 2 |
+| P5 | Mã theo nhà cung cấp | `tab_product_supplier_code` | P1 | C22 | Lập trình viên dải CR `duoc` | Agent rà riêng | Cổng 2 |
+| P6 | Quyền, nhật ký, tệp đính kèm | Hai khóa quyền mới, ba loại đối tượng tệp | P2 đến P5 | F1 đến F12 | Lập trình viên dải CR `duoc` | Agent rà riêng | Cổng 2 |
+| P7 | Script nạp, chạy trên bản sao dev, báo cáo lệch | (dữ liệu) | P1 đến P5; phòng chốt nguồn định mức | B1 đến B14 | Lập trình viên dải CR `duoc`, phòng Sản xuất soát | Agent tài liệu và kiểm thử | Cổng 1 |
 | P8 | Chuyển Giá nguyên vật liệu sang đọc định mức chung | Sáu hàm đọc, công tắc | P4, P7 | Mục 11.2 của tệp 01 | Người giữ cụm Giá nguyên vật liệu | A1 | Cổng 1, chờ thống nhất với người giữ cụm |
 | P9 | Màn hình của phần Sản phẩm | (giao diện) | P1 đến P6 | Viết riêng | Agent giao diện v2 | Agent tài liệu và kiểm thử | Chưa viết |
 
