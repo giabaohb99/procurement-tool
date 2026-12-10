@@ -114,6 +114,40 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## san-xuat-san-pham-co-so-du-lieu-0912 | Sản xuất gia công: viết lại cơ sở dữ liệu phần Sản phẩm theo nguyên tắc mọi mã bình đẳng
+- status: xong
+- date: 2026-12-09
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** bản thiết kế 0.4 vẫn coi thành phẩm là một loại đặc biệt, có cột riêng và định mức riêng, nên không trả lời
+được ba trường hợp: bán thành phẩm cũng là thứ được làm ra; vật tư, nguyên liệu cũng có tên pháp lý và hình ảnh; chúng cũng
+có thể có định mức riêng. Chủ dự án chốt làm xong cơ sở dữ liệu trước, bỏ bản phác HTML, màn hình viết sau.
+
+**Đã làm**
+- Viết lại tệp cơ sở dữ liệu (bản 0.5) với bảy nguyên tắc: mọi mã dùng cùng một bộ cột; loại mã chỉ là nhãn; vai của mã do
+  quan hệ quyết định; một bảng định mức chung nhiều tầng; thông tin không của riêng mã thì không nằm trên mã.
+- 12 bảng: bảng sản phẩm thêm chín cột dùng chung (loại mã, thương hiệu, tên pháp lý, quy cách thùng, ba trạng thái, hai ghi
+  chú); hai bảng định mức chung mới (đầu định mức có phiên bản, trạng thái, lượng tính cho, nơi làm; dòng thành phần có vai,
+  mã thành phần bất kỳ, lượng, hao hụt, bên lo); ba bảng tính chất; mã theo nhà cung cấp; bốn bảng pháp lý. Hình ảnh và tệp
+  dùng bảng tệp đính kèm sẵn có.
+- Bốn trường hợp mẫu trên cùng cấu trúc: thành phẩm; bán thành phẩm có định mức riêng tính cho 1.000 kg; nhãn có thương
+  hiệu, tên pháp lý, tệp thiết kế; nguyên liệu. Mười ba luật kiểm khi ghi, gồm chặn vòng lặp định mức.
+- Cách xử lý bảng định mức bao bì đang chạy của cụm Giá nguyên vật liệu: bốn bước chuyển sang định mức chung, bảng cũ giữ
+  làm bản chép để đọc. Danh sách phần để sau kèm cách bật, bảy điều cần chốt.
+- Dữ liệu mẫu đổi theo cấu trúc mới, thêm ví dụ bán thành phẩm và nguyên liệu (ghi rõ là giả). Xóa bản phác HTML; tệp màn
+  hình và kịch bản dùng thử đánh dấu tạm gác.
+- Bản 0.6 sửa bốn điểm được góp ý: ghi rõ năm cột chuẩn (tạo, sửa, người tạo, người sửa) của mọi bảng và các mốc thời gian
+  nghiệp vụ; thương hiệu bằng 0 là dùng chung; quy cách đóng gói tách thành bảng riêng vì một mã có nhiều quy cách, dòng
+  thùng của định mức tính cho một kiện; định mức nối thành phần bằng id, chỉ chép thêm mã để đọc. Thành 13 bảng.
+- Bản 0.7 thêm chỗ chứa quy đổi đơn vị vật lý (cm và m, l và ml, kg và g): bảng đơn vị sẵn có thêm nhóm, ký hiệu, hệ số về
+  đơn vị gốc; mã có đơn vị tồn theo id; lượng của dòng định mức và đơn vị lưu của tính chất trỏ bảng đơn vị. Hai tầng quy đổi
+  tách bạch: vật lý dùng chung ở bảng đơn vị, riêng từng mã ở bảng quy cách đóng gói. Thành 14 bảng.
+
+**Chưa làm:** chờ duyệt cơ sở dữ liệu; cách chuyển định mức bao bì cần thống nhất với người giữ cụm Giá nguyên vật liệu.
+
+Tài liệu: `doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/phase-01-du-lieu.md`,
+`doc/erp/mat-hang/du-lieu/mau-san-pham-san-xuat.json`.
+
 ## san-xuat-san-pham-ban-0-4-0912 | Sản xuất gia công: kế hoạch Sản phẩm bản 0.4, làm gọn còn 12 bảng, ruột vào định mức
 - status: xong
 - date: 2026-12-09

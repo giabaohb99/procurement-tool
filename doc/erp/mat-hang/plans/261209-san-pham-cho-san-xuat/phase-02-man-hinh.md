@@ -2,11 +2,14 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.4 | 09/12/2026 | NSU209 (A1 Điều phối) | Nháp | — |
+| 0.4 | 09/12/2026 | NSU209 (A1 Điều phối) | Tạm gác | — |
 
-Kế hoạch: [`plan.md`](plan.md). Bản phác: [`mockup-san-pham.html`](mockup-san-pham.html) (mở bằng trình duyệt). Quy ước giao
-diện chung: `.claude/rules/frontend-v2-ui-conventions.md`, `frontend-v2/docs/ui/table.md`. Lập trình chỉ bắt đầu khi bản phác
-được duyệt.
+> **Tạm gác từ 09/12/2026.** Chủ dự án chốt làm xong cơ sở dữ liệu trước ([`phase-01-du-lieu.md`](phase-01-du-lieu.md) bản
+> 0.5) và đã bỏ bản phác HTML. Nội dung dưới đây viết theo cấu trúc dữ liệu bản 0.4, **chưa khớp bản 0.5** (định mức chung,
+> mọi mã bình đẳng); chỉ giữ để tham khảo, sẽ viết lại sau khi cơ sở dữ liệu được duyệt.
+
+Kế hoạch: [`plan.md`](plan.md). Quy ước giao diện chung: `.claude/rules/frontend-v2-ui-conventions.md`,
+`frontend-v2/docs/ui/table.md`.
 
 ## 1. Ba luật riêng của các màn này
 

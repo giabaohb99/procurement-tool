@@ -2,7 +2,10 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.4 | 09/12/2026 | NSU209 (A1 Điều phối) | Nháp | — |
+| 0.4 | 09/12/2026 | NSU209 (A1 Điều phối) | Tạm gác | — |
+
+> **Tạm gác từ 09/12/2026.** Viết lại cùng màn hình, sau khi cơ sở dữ liệu ([`phase-01-du-lieu.md`](phase-01-du-lieu.md)
+> bản 0.5) được duyệt.
 
 Kế hoạch: [`plan.md`](plan.md). Kịch bản viết theo việc hằng ngày, người của phòng tự làm trên dev sau khi nạp dữ liệu.
 
