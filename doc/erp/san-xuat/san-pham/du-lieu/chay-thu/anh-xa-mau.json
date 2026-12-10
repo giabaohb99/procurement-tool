@@ -1,0 +1,18 @@
+{
+  "_ghi_chu": "Tệp MẪU cho tham số thứ ba của 02-nap.py. Khóa là giá trị trên sheet đã bỏ dấu, chữ thường. Bảng thật do các bộ phận xác nhận (mục 15.2 của tệp 01-co-so-du-lieu.md) và để ngoài repo.",
+  "brand": {
+    "aba": "ABA",
+    "ida global": "IDA"
+  },
+  "processor_alias": {
+    "ha long": "hl",
+    "basel": "bats"
+  },
+  "role_by_group": {
+    "nl": 2,
+    "nl nk": 2,
+    "nl icare": 2,
+    "thanh pham": 4,
+    "ban thanh pham": 3
+  }
+}

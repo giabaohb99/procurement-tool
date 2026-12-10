@@ -183,6 +183,31 @@ Kiểm: vitest phân hệ accounting 114 bài và approval-seal 83 bài xanh, ty
 iPhone 13, 1280px và 1557px, không có phần tử tràn ngang.
 Mã nguồn: `frontend-v2/src/modules/approval-seal/`, `frontend-v2/src/modules/accounting/`, `frontend-v2/src/shared/utils/short-company-name.ts`, `frontend-v2/src/app/pages/module-launcher-page.tsx`, `backend/scripts/seed_help_duyet_dau.py`.
 
+## san-xuat-san-pham-chay-thu-du-lieu-that-1012 | Sản xuất gia công: chạy thử cơ sở dữ liệu phần Sản phẩm với dữ liệu thật, tài liệu bản 1.1
+- status: xong
+- date: 2026-12-10
+- list: Sản xuất gia công
+- pic: NSU209
+**Bối cảnh:** chủ dự án muốn thấy thiết kế cơ sở dữ liệu phần Sản phẩm chứa được dữ liệu thật và truy xuất ra đúng trước khi
+giao lập trình, chưa làm giao diện.
+
+**Đã làm**
+- Dựng đủ 16 bảng của bản thiết kế trên một database riêng ở MySQL local của hệ thống, không đụng database dev.
+- Nạp bản chép 08/12 của tệp Quản lý nhãn mác và tệp Pháp lý sản phẩm: 13.540 mã, 4.534 bản định mức với 24.615 dòng, 262 tên
+  pháp lý với 366 hồ sơ và 995 giấy tờ. Không dòng nào vướng khóa.
+- Viết và chạy ba hàm tính dùng chung (chọn bản định mức, bung lượng, kiểm pháp lý) cùng 14 báo cáo bằng SQL: 26 trên 26 điểm
+  kiểm đạt, câu chậm nhất 95 ms.
+- Sửa tài liệu thành bản 1.1 theo điều dữ liệu thật cho thấy: sheet danh sách tổng gồm cả mã hàng lẫn mã nhãn nên phải tách theo
+  tiền tố; nguồn định mức là sheet định mức chi tiết của tệp nhãn mác; thêm đơn vị Gói, Lon, Bao; cần thêm bảng ánh xạ tên nơi
+  gia công; hai bẫy khi viết truy vấn pháp lý. Chủ dự án chốt giấy thông báo tiếp nhận hợp quy có xét hạn.
+- Thêm mục nói phần Kho bám vào những gì của phần Sản phẩm (chỉ phần mã, đơn vị, thương hiệu chặn Kho) và mục bàn giao cho
+  người lập trình; đưa bộ script chạy thử vào thư mục dữ liệu của tài liệu, bảng ánh xạ thật để ngoài repo.
+
+**Chưa làm:** chưa có mã ứng dụng (model, migration, service); chưa thử báo cáo đối chiếu định mức cũ, nhật ký và các luật
+kiểm khi ghi; các bảng ánh xạ dùng lúc thử là tự đoán, chờ bộ phận xác nhận.
+
+Mã nguồn: `doc/erp/san-xuat/san-pham/` (tệp 01, 02, README), `doc/erp/san-xuat/san-pham/du-lieu/chay-thu/`.
+
 ## bao-CR-807-bo-sao-luu-tra-cuu-tu-dong | Sao lưu: lượt tự động thôi chụp bản dữ liệu Tra cứu thị trường
 - status: xong
 - date: 2026-12-10

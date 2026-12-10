@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.0 | 10/12/2026 | NSU209 (A1 Điều phối) | Chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 1.1 | 10/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm |
 
 Thư mục này gom **toàn bộ thiết kế phần Sản phẩm** mà phân hệ Sản xuất gia công cần: mã, định mức, tính chất, mã theo nhà cung
 cấp, tên pháp lý. Chủ dự án chốt ngày 10/12/2026: thiết kế này đặt trong tài liệu Sản xuất; làm **xong cơ sở dữ liệu trước**,
@@ -13,10 +13,11 @@ lại.
 
 | Tệp | Trả lời câu hỏi | Trạng thái |
 |---|---|---|
-| [01-co-so-du-lieu.md](01-co-so-du-lieu.md) | Gồm những bảng nào, từng cột, bộ mã, ba quy tắc tính dùng chung, luật ghi, quyền và nhật ký, truy vấn và chỉ mục, ảnh hưởng tới phần đang chạy, nạp từ sheet nào, kết quả rà độc lập | Bản 1.0, chờ duyệt |
-| [02-bao-cao-va-bo-loc.md](02-bao-cao-va-bo-loc.md) | 16 báo cáo và màn tra cứu: ai dùng, lọc theo gì, xếp theo gì, cột nào, đọc bảng nào, dùng chỉ mục nào | Bản 1.0, chờ duyệt |
-| [03-nghiem-thu-co-so-du-lieu.md](03-nghiem-thu-co-so-du-lieu.md) | Thế nào là xong: 96 dòng kiểm chia bảy nhóm, kèm mẫu biên bản; cũng là bảng kiểm của agent rà | Bản 1.0, chờ duyệt |
+| [01-co-so-du-lieu.md](01-co-so-du-lieu.md) | Gồm những bảng nào, từng cột, bộ mã, ba quy tắc tính dùng chung, luật ghi, quyền và nhật ký, truy vấn và chỉ mục, ảnh hưởng tới phần đang chạy, nạp từ sheet nào, kết quả rà độc lập | Bản 1.1 |
+| [02-bao-cao-va-bo-loc.md](02-bao-cao-va-bo-loc.md) | 16 báo cáo và màn tra cứu: ai dùng, lọc theo gì, xếp theo gì, cột nào, đọc bảng nào, dùng chỉ mục nào | Bản 1.1 |
+| [03-nghiem-thu-co-so-du-lieu.md](03-nghiem-thu-co-so-du-lieu.md) | Thế nào là xong: 96 dòng kiểm chia bảy nhóm, kèm mẫu biên bản; cũng là bảng kiểm của agent rà | Bản 1.0 |
 | [du-lieu/mau-san-pham.json](du-lieu/mau-san-pham.json) | Dữ liệu mẫu theo đúng cấu trúc bảng, kèm số mong đợi của phép bung lượng | Theo bản 1.0 |
+| [du-lieu/chay-thu/](du-lieu/chay-thu/) | Bộ script đã chạy thử với dữ liệu thật: lược đồ 16 bảng, nạp từ hai tệp Sheets, ba hàm tính và 14 báo cáo viết bằng SQL chạy được | Theo bản 1.1 |
 | [luu-tru/](luu-tru/) | Bản màn hình và kịch bản dùng thử viết theo cấu trúc bản 0.4 | Hết hiệu lực |
 
 ## Mục đích
@@ -60,13 +61,27 @@ Lượt rà cổng 2 đầu tiên (10/12/2026) cho bản 0.8: 11 điểm chặn,
 Bản 0.10 đổi tiếp cụm Pháp lý theo hướng chủ dự án chốt (nhiều với nhiều, chỉ cảnh báo). Lượt rà kế tiếp làm **theo từng
 phần, ngay trước khi lập trình phần đó**, không rà lại cả bộ.
 
+## Bàn giao cho người lập trình
+
+Chủ dự án định giao phần Sản phẩm cho lập trình viên giữ dải CR `duoc`; phần Kho do A1 viết thiết kế và làm song song.
+
+| Việc | Ở đâu |
+|---|---|
+| Đọc trước | Tệp 01 mục 1 (nguyên tắc), mục 4 (bảng), mục 6 (ba quy tắc tính), mục 8 (luật ghi), mục 11 (ảnh hưởng phần đang chạy), mục 15 (điều đã tự quyết) |
+| Lược đồ đã chạy được | [01-schema.sql](du-lieu/chay-thu/01-schema.sql): đối chiếu khi viết model và migration; migration thật phải sinh bằng Alembic, không chạy tệp này lên dev |
+| Ba hàm tính và SQL của 14 báo cáo | [03-truy-xuat.py](du-lieu/chay-thu/03-truy-xuat.py): bản tham chiếu, đã đạt 26 điểm kiểm; khi viết service thì chuyển các điểm kiểm đó thành bài kiểm |
+| Cách nạp từ Sheets | [02-nap.py](du-lieu/chay-thu/02-nap.py): cột nào của sheet nào vào bảng nào, kèm báo cáo lệch; là bản nháp của script nạp P7 |
+| Dựng lại database thử ở máy mình | Chạy `01-schema.sql` vào MySQL local (tạo database `sp_thu`, chép sáu bảng từ database dev local), rồi `02-nap.py <tệp nhãn mác> <tệp pháp lý> <tệp ánh xạ>`, rồi `03-truy-xuat.py`. Tệp Sheets và tệp ánh xạ thật nhận riêng, không nằm trong repo |
+| Thứ tự làm | P1 trước tiên và gộp sớm, vì **chỉ P1 chặn phần Kho** (mục 11.6 của tệp 01). Sau đó P3, P4 rồi P2, P5, P6 |
+| Điều dễ sai | Bảng sản phẩm có tám đường ghi nên luật đồng bộ đặt ở sự kiện `before_flush`; bộ kiểm chạy SQLite không bật khóa ngoài; không dùng `LATERAL`; migration điền lùi khớp tên bằng Python |
+
 ## Các phần và phân công
 
 Thứ tự theo phụ thuộc: phần sau dùng bảng của phần trước. Cột *người làm* là đề xuất, chờ chủ dự án giao.
 
 | # | Phần | Bảng | Phụ thuộc | Dòng nghiệm thu chính | Người làm (đề xuất) | Agent rà | Cổng hiện tại |
 |---|---|---|---|---|---|---|---|
-| P0 | Chạy thử điều chưa kiểm được | (không) | | A6, A7, A10 | A1 | (không cần) | **Đã chạy thử 10/12**: cột sinh, khóa duy nhất, `CHECK`, tìm `LIKE` đều đạt trên MySQL 8.4 và SQLite (mục 16 của tệp 01). Còn lại: autogenerate, fixture bật khóa ngoài, làm cùng P1 |
+| P0 | Chạy thử điều chưa kiểm được | (không) | | A6, A7, A10 | A1 | (không cần) | **Đã chạy thử 10/12**: cột sinh, khóa duy nhất, `CHECK`, tìm `LIKE` đều đạt trên MySQL 8.4 và SQLite; **đã nạp dữ liệu thật và chạy ba hàm tính, 14 báo cáo** trên database riêng (mục 16 của tệp 01). Còn lại: autogenerate, fixture bật khóa ngoài, làm cùng P1 |
 | P1 | Mã, đơn vị, thương hiệu; đồng bộ ở tầng ORM; lọc loại mã ở các đường đọc của Thu mua | `tab_product`, `tab_unit`, `tab_product_brand`, cờ `tab_supplier` | P0 | A2, A11 đến A13, C1 đến C6, C20, E1 đến E4, E7, E8 | Agent backend | Agent rà riêng | Cổng 2 (đã rà một lượt) |
 | P2 | Tính chất | Bốn bảng tính chất | P1 | C17 đến C19, C26, D3 | Agent backend | Agent rà riêng | Cổng 2 |
 | P3 | Pháp lý | Năm bảng pháp lý, tệp đính kèm của giấy tờ | P1 | C5, C21, C25, D8, F11 | Agent backend | Agent rà riêng | Cổng 3 (chờ duyệt) |
@@ -117,3 +132,4 @@ thu của phần đó đạt.
 | 0.9 | 10/12/2026 | Sửa theo lượt rà độc lập (11 điểm chặn): dòng dõi định mức và hàm chọn bản; công thức bung lượng; tầng đơn vị đứng tên của pháp lý và hàm tính hạn; đồng bộ ở tầng ORM cho tám đường ghi; bỏ chỉ mục toàn văn; đủ đường đọc, ghi, xóa của phần đang chạy; sáu hàm đọc của Giá nguyên vật liệu; ba loại đối tượng tệp; bốn cổng và bảng phân công |
 | 0.10 | 10/12/2026 | Cụm Pháp lý thiết kế lại nhiều với nhiều (hồ sơ, các bên, phạm vi áp dụng), kiểm pháp lý chỉ cảnh báo không chặn, thêm cờ đang gia hạn; bỏ cột đơn vị đứng tên trên mã; hai câu hỏi Pháp lý không còn cần |
 | 1.0 | 10/12/2026 | Bản trình duyệt: các điểm treo tự quyết theo nguyên tắc ít hỏi (mục 15 của tệp 01), chỉ còn dữ liệu cần cung cấp; kết quả chạy thử trên MySQL 8.4 và SQLite |
+| 1.1 | 10/12/2026 | Chạy thử với dữ liệu thật (13.540 mã, 4.534 bản định mức, 366 hồ sơ pháp lý), 26 điểm kiểm đạt; sửa cách tách sheet danh sách tổng, nguồn định mức, thêm đơn vị, bảng ánh xạ tên nơi gia công, hai bẫy truy vấn pháp lý; thông báo tiếp nhận hợp quy có xét hạn; thêm mục phần Kho bám vào đâu và mục bàn giao; đưa bộ script chạy thử vào `du-lieu/chay-thu` |

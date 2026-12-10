@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.0 | 10/12/2026 | NSU209 (A1 Điều phối) | Chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 1.1 | 10/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm |
 
 Thuộc bộ tài liệu [Sản phẩm của phân hệ Sản xuất gia công](README.md). Đi cùng:
 [danh sách báo cáo và bộ lọc](02-bao-cao-va-bo-loc.md) (căn cứ của mục chỉ mục),
@@ -20,6 +20,11 @@ pháp lý **chỉ cảnh báo, không bao giờ chặn** lưu hay chặn lên đ
 
 Bản 1.0 (cùng ngày) là bản trình duyệt: các điểm còn treo được **tự quyết theo nguyên tắc ít hỏi** và gom về mục 15; các giả
 định về cơ sở dữ liệu đã **chạy thử trên MySQL 8.4 và SQLite**, kết quả ở mục 16.
+
+Bản 1.1 (cùng ngày) sửa theo lượt **chạy thử với dữ liệu thật**: dựng đủ 16 bảng trên một database riêng, nạp tệp *Quản lý nhãn
+mác* và *Pháp lý sản phẩm* bản 08/12, chạy ba hàm tính và 14 báo cáo (mục 16). Đổi: cách tách sheet danh sách tổng theo tiền
+tố mã và nguồn định mức (mục 13); thêm đơn vị (mục 4.2); bảng ánh xạ tên nơi gia công (mục 15.2); hai bẫy khi viết truy vấn
+pháp lý và cách hiện giấy hết hạn (mục 6.8); thêm mục 11.6 nói phần Kho bám vào những gì của phần Sản phẩm.
 
 ## Mục lục
 
@@ -262,7 +267,7 @@ Chứng từ nối đơn vị bằng **tên**.
 | m (mới) | 4 | 1000 | | |
 | m2 (mới) | 5 diện tích | 1 | Có | |
 | Cái, Bộ, Cây, Viên | 1 đếm | | | Có |
-| Chai (mới), Thùng, Hộp, Bịch, Cuộn, Túi, Can, Xô | 6 đóng gói | | | Có |
+| Chai (mới), Thùng, Hộp, Bịch, Cuộn, Túi (cách viết *Túi/Gói* trên sheet gộp về đây), Can, Xô, Gói (mới), Lon (mới), Bao (mới) | 6 đóng gói | | | Có |
 
 - Đổi cùng nhóm: `số đích = số nguồn × hệ số nguồn ÷ hệ số đích`.
 - **Khác nhóm không tự đổi.** Riêng thể tích sang khối lượng đổi bằng **tỷ trọng** ghi trên định mức (mục 6.7).
@@ -681,6 +686,10 @@ hiệu lực và nhận cờ mặc định của Hà Long. Lịch sử của m�
 | Không có `valid_to`, loại chứng nhận hoặc công bố hợp quy (sheet chỉ ghi ngày cấp) | Còn hạn |
 | Không có `valid_to`, các loại khác | Thiếu ngày |
 
+*Thông báo tiếp nhận hợp quy* có ngày hết hạn trên sheet nên **được xét hạn như giấy khác** (chủ dự án chốt 10/12/2026). Với dữ
+liệu thật, trong các hồ sơ đang kinh doanh có 38 giấy đã hết hạn thì 30 là loại này; vì vậy màn và báo cáo phải **hiện rõ
+giấy nào** (loại giấy, số, ngày hết) làm hồ sơ rơi vào *hết hạn*, không chỉ hiện nhãn chung.
+
 **Bước 2. Tình trạng của một hồ sơ:** không có giấy nào đang dùng → *không có giấy tờ*; có → lấy giấy **xấu nhất** theo thứ tự
 *hết hạn* > *hết hạn, đang gia hạn* > *thiếu ngày* > *sắp hết hạn* > *còn hạn*.
 
@@ -709,6 +718,15 @@ tự đổi, không phải sửa bảng hay sửa mã.
 
 Lọc và xếp theo tình trạng ở danh sách: nối với bảng dẫn xuất gom `tab_legal_document` theo `legal_record_id` (vài trăm dòng),
 không cần lưu lại.
+
+**Hai bẫy khi viết truy vấn này** (gặp thật lúc chạy thử):
+
+| Bẫy | Cách viết đúng |
+|---|---|
+| Gom giấy tờ theo hồ sơ bằng `LEFT JOIN`: hồ sơ không có giấy nào vẫn ra một dòng rỗng, biểu thức tình trạng coi dòng đó là giấy *thiếu ngày* | Biểu thức tình trạng của giấy mở đầu bằng điều kiện *không có dòng giấy thì trả rỗng*; hồ sơ không có giấy ra tình trạng 0 |
+| `LATERAL` chạy trên MySQL nhưng không chạy trên SQLite của bộ kiểm | Điều kiện phạm vi viết bằng `EXISTS` đặt thẳng trong hàm gom (`SUM(CASE WHEN ...)`, `MIN(CASE WHEN ...)`) |
+
+Bản chạy được của cả hàm này, kèm 11 tình huống kiểm, nằm ở [script chạy thử](du-lieu/chay-thu/03-truy-xuat.py).
 
 ## 7. Tệp dữ liệu mẫu đi vào bảng nào
 
@@ -1025,6 +1043,28 @@ vẫn lấy mọi liên kết loại `product` như hiện nay (không lọc the
 - **Nhà máy riêng** (`is_internal`): chỉ các ô chọn nhà cung cấp của **giao diện mới** ở đơn mua hàng và công nợ truyền tham
   số để ẩn; đường danh sách nhà cung cấp không lọc mặc định (giao diện cũ đã đóng băng và dùng chung đường đó).
 
+### 11.6 Phần Kho bám vào những gì của phần Sản phẩm
+
+Để phần Kho làm **song song** với phần Sản phẩm, hai bên chỉ cần thống nhất các điểm bám dưới đây. Kho **không thêm cột** vào
+bảng sản phẩm (tồn chỉ nằm ở sổ kho) và **không đọc thẳng** bảng định mức.
+
+| Phần Kho cần | Lấy ở | Có từ phần |
+|---|---|---|
+| Mã và id của mã | `tab_product.id`, `code` (khóa ngoài theo id, chép thêm mã) | Đã có |
+| Đơn vị tồn; nhóm, hệ số, làm tròn số nguyên | `tab_product.stock_unit_id` → `tab_unit` (`category`, `factor_to_base`, `must_be_whole`) | P1 |
+| Có quản tồn, theo lô, hạn dùng mặc định | `is_stock_item`, `track_lot`, `shelf_life_days` | P1 |
+| Loại mã để lọc ô chọn | `item_role` | P1 |
+| Thương hiệu **sở hữu tồn** (một chiều của sổ kho, khác thương hiệu ghi trên mã) | `tab_product_brand.id` | P1 |
+| Nơi gia công là một nơi giữ hàng | `tab_supplier.id` có cờ `is_processor`, `is_internal` | P1 |
+| Tình trạng hàng: thường, lỗi, đổ thu | Bộ mã `StockCondition` | P1 (khai bộ mã) |
+| Lượng vật tư phải xuất cho một lượng thành phẩm | Hàm bung lượng (mục 6.7): vào là bản định mức và lượng, ra là danh sách mã, lượng, đơn vị, bên lo | P4. Kho chỉ gọi hàm |
+| Đổi mã bên nơi gia công sang mã mình khi nạp tệp tồn | Hàm `resolve_supplier_item` (mục 4.7) | P5 |
+
+Hệ quả: **chỉ P1 chặn Kho**. P1 là một migration thêm cột cho ba bảng đang có, một bảng thương hiệu và các bộ mã; xong P1 thì
+Kho tạo được bảng của mình với khóa ngoài thật. P2 (tính chất), P3 (pháp lý), P6 (quyền, nhật ký) không liên quan tới Kho. P4 và
+P5 chỉ cần khi Kho làm phiếu xuất theo định mức và nạp tệp tồn của nơi gia công; lúc đó Kho gọi hai hàm, nên hai bên chỉ cần giữ
+nguyên **đầu vào và đầu ra** của hai hàm như đã ghi.
+
 ## 12. Khác với thiết kế cũ
 
 Ba tài liệu trước của phân hệ Mặt hàng:
@@ -1058,10 +1098,10 @@ Bảng từng cột nằm trong khối `column_mapping` của tệp dữ liệu 
 
 | Sheet nguồn | Số dòng | Vào bảng | Khóa nối |
 |---|---|---|---|
-| Quản lý nhãn mác › DANH SÁCH TỔNG | khoảng 11.800 | `tab_product` (mã hàng), tính chất ruột và dòng sản phẩm, dòng ruột | Mã HH |
+| Quản lý nhãn mác › DANH SÁCH TỔNG | 11.242 | `tab_product`, **tách theo tiền tố mã**: 5.550 mã `HH` là thành phẩm; còn lại (`NHG`, `NDT`, `NTN`, `NHD`, `ND`, `NHP`, `HOP`) là nhãn, nhãn dán thùng, hộp, vào loại mã vật tư bao bì. Kèm tính chất dòng sản phẩm và dòng ruột của mã hàng | Cột *Mã HH* |
 | Quản lý nhãn mác › DM VTBB | khoảng 1.000 | `tab_product` (vật tư) | Mã VTBB |
 | Quản lý nhãn mác › DM CHAI · DM THÙNG · DM TÚINHÃN | 575 · 337 · 5.594 | Tính chất của chai, nắp, thùng, nhãn | Mã VTBB |
-| Định mức bao bì (nguồn chờ phòng chốt, vòng 2 câu 4.5) | khoảng 4.600 | `tab_bom`, `tab_bom_line` | Mã HH, mã VTBB |
+| Quản lý nhãn mác › Bang chi tiet dinh muc (sheet mà tệp điều phối đang kéo về; phòng chọn nguồn khác thì đổi tham số, vòng 2 câu 4.5) | 4.546 | `tab_bom`, `tab_bom_line`. Cột Q đến Y là mã chai, nắp, nhãn, hộp, nhãn dán thùng, thùng, ba vật tư khác; cột H đến P là tên tương ứng; cột F quy cách thùng; cột Z nhà máy đóng hàng | Mã HH, mã VTBB |
 | Quản lý nhãn mác › DM NSX | khoảng 15 dùng thật | `tab_supplier` (bật cờ) | Tên viết tắt |
 | Pháp lý sản phẩm › PHÁP LÝ SẢN PHẨM (TỪ 30.10.25) | 366 dòng, 262 tên | `tab_legal_name` (262), `tab_legal_record` (366, mỗi dòng sheet một hồ sơ), các bên, giấy tờ, phạm vi nơi gia công | Tên pháp lý + dấu vết dòng nguồn |
 | Dữ liệu đầu vào sản xuất › khai báo mã NL, BTP; đồng bộ mã với nơi gia công | chưa đọc | `tab_product`, `tab_product_supplier_code` | Mã |
@@ -1086,6 +1126,11 @@ Hai dòng cuối nạp khi làm kho nguyên liệu.
 | DM TÚINHÃN: cột *Thể tích / trọng lượng* | Một cột lẫn ml và g | Tách theo đơn vị vào hai tính chất *dung tích*, *trọng lượng* |
 | DM THÙNG | Có hai cột kích thước | Cột *Kích thước thùng* vào dài, rộng, cao; cột còn lại không nạp, đưa vào báo cáo để Thiết kế soát |
 | Phân loại vật tư | Rải nhiều nhóm nhỏ; tên trong tệp nhập và tên trong danh mục lệch hoa thường | Khớp bằng tên đã chuẩn hóa |
+| Tên nơi gia công | Sheet pháp lý ghi **tên đầy đủ**; sheet định mức, danh sách tổng và DM NSX ghi **tên viết tắt** | Cần bảng ánh xạ tên đầy đủ sang tên viết tắt (mục 15.2); không khớp thì không tạo dòng phạm vi và đếm vào báo cáo lệch |
+| Sheet định mức: ô mã vật tư | 2.355 ô có tên vật tư nhưng ô mã báo lỗi tra cứu hoặc trống; 132 mã không có ở danh mục | Vẫn tạo dòng, không có mã, giữ chữ ở mô tả; bản định mức hiện ở báo cáo B09 |
+| Sheet định mức: mã hàng thiếu bao bì chứa | 405 bản không có dòng chai, can, xô, túi | Nạp như trên sheet; hiện ở báo cáo B16 |
+| Đơn vị tính của mã hàng | Có *Túi/Gói* (1.215 mã), *Lon*, *Bao* ngoài bảng đơn vị ban đầu | Đã thêm vào mục 4.2 |
+| Mã trên danh sách tổng | 34 mã lặp; 51 dòng mã sai khuôn (kèm chữ ghi chú) | Lấy dòng đầu; dòng sai khuôn bỏ qua và đếm |
 
 **Cách nạp** (script `backend/scripts/import_production_products.py`, tệp nguồn truyền qua tham số):
 
@@ -1149,6 +1194,9 @@ Theo nguyên tắc 10 (ít phải hỏi nhất), các điểm trước đây ghi
 | 11 | Chứng nhận, công bố hợp quy không có ngày hết | Coi là còn hạn; có ngày hết thì xét như giấy khác | Một dòng trong hàm kiểm pháp lý |
 | 12 | Danh sách nơi được phép và cặp mã nhà cung cấp ai xem được | Người có quyền định mức hoặc quyền nhà cung cấp; không mở cho mọi tài khoản | Khóa quyền ở hai đường API |
 | 13 | Ngưỡng *sắp hết hạn* | 180 ngày, để ở cấu hình | Cấu hình |
+| 14 | *Thông báo tiếp nhận hợp quy* có tính vào hạn không | **Có** (chủ dự án chốt 10/12/2026); hiện rõ giấy nào hết hạn | Một dòng trong hàm kiểm pháp lý |
+| 15 | Đơn vị *Túi/Gói* trên sheet | Gộp về đơn vị *Túi*; thêm riêng *Gói*, *Lon*, *Bao* | Dữ liệu danh mục đơn vị |
+| 16 | Mã nhãn trên sheet danh sách tổng chưa ghi đơn vị | Lấy *Cái* | Dữ liệu |
 
 ### 15.2 Dữ liệu cần người cung cấp
 
@@ -1160,12 +1208,13 @@ Không điểm nào chặn việc tạo bảng. Thiếu thì hệ thống để 
 | 2 | Bảng ánh xạ phân loại sang loại mã | Thu mua | Loại mã để 0 (chưa phân loại), Thu mua vẫn thấy mã |
 | 3 | Danh sách tính chất có sẵn, bộ ô của từng phân loại, lựa chọn ban đầu | Thiết kế, Điều phối VTBB | Khởi đầu bằng bộ trong tệp dữ liệu mẫu; người dùng tự thêm |
 | 4 | Soát đơn vị tồn cho các mã đang trống; dọn đơn vị trùng tên | Thu mua, Thiết kế | Luật đơn vị chỉ cảnh báo |
+| 5 | Bảng ánh xạ tên đầy đủ của nơi gia công (sheet pháp lý) sang tên viết tắt (DM NSX) và sang nhà cung cấp trong danh mục | Điều phối, Pháp lý | Hồ sơ pháp lý không có dòng phạm vi nơi gia công, tức không giới hạn nơi làm |
 
 ### 15.3 Cần chủ dự án quyết
 
 | # | Việc |
 |---|---|
-| 1 | Duyệt bản 1.0 để bắt đầu lập trình |
+| 1 | Đã cho dựng cơ sở dữ liệu cho backend ngày 10/12/2026, sửa dần khi làm. Còn lại: giao người làm từng phần (bảng phân công ở README) |
 | 2 | Thời điểm và người làm việc chuyển Giá nguyên vật liệu sang đọc định mức chung (mục 11.2), cùng người giữ cụm đó |
 
 ## 16. Kết quả rà độc lập và cách xử lý
@@ -1202,5 +1251,26 @@ Ngày 10/12/2026 ba agent rà bản 0.8, mỗi agent một cụm, chỉ đọc, 
 
 Vì vậy ràng buộc *mỗi dòng phạm vi đúng một đối tượng* được cài bằng `CHECK` ở cơ sở dữ liệu, không chỉ ở service.
 
-**Còn chưa kiểm**, làm ở bước đầu của phần lập trình: `alembic --autogenerate` có im lặng với cột sinh không; thời gian thật của
-các truy vấn trên dữ liệu đã nạp; nội dung sheet đồng bộ mã với nơi gia công.
+**Chạy thử với dữ liệu thật ngày 10/12/2026.** Dựng đủ 16 bảng trên một database riêng (`sp_thu`) của MySQL 8.0 local, bảng sản
+phẩm, đơn vị, nhà cung cấp chép từ dev local rồi thêm cột; nạp bản chép 08/12 của hai tệp thật. Bộ script ở
+[du-lieu/chay-thu](du-lieu/chay-thu/) (lược đồ, nạp, truy xuất; bảng ánh xạ thật để ngoài repo).
+
+| Việc | Kết quả |
+|---|---|
+| Dựng lược đồ | 16 bảng, mọi khóa ngoài, khóa duy nhất, cột sinh, `CHECK` tạo được, không sửa gì so với mục 4 |
+| Nạp | 39 giây. 13.540 mã (6.803 có sẵn, 6.737 thêm từ sheet), 4.534 bản định mức, 24.615 dòng, 262 tên pháp lý, 366 hồ sơ, 878 bên, 995 giấy tờ, 293 dòng phạm vi nơi gia công, 13.027 giá trị tính chất. Không dòng nào vướng khóa duy nhất |
+| Hàm chọn bản (mục 6.6) | 7 tình huống đạt, gồm đi theo chuỗi bản thay và cơ sở dữ liệu chặn bản mặc định thứ hai |
+| Hàm bung lượng (mục 6.7) | 802 và 2.000 chai: cả 8 thành phần qua hai tầng khớp bảng ví dụ. Bung 300 bản thật: 2,2 ms mỗi bản |
+| Hàm kiểm pháp lý (mục 6.8) | 11 tình huống đạt, gồm lấy hồ sơ tốt nhất, giới hạn theo thương hiệu, theo nơi làm |
+| Báo cáo B01 đến B13, B16 và kiểm vòng lặp | Chạy được trên dữ liệu thật; câu chậm nhất 95 ms (tình trạng pháp lý tính trên cả bảng); thẻ sản phẩm 6 truy vấn, 6 ms; tìm `LIKE` 12 ms |
+
+Số liệu thật đáng chú ý: 2.706 trên 5.492 thành phẩm khớp được tên pháp lý; theo luật *giấy xấu nhất* có 118 trên 366 hồ sơ hết
+hạn và 519 thành phẩm hiện *hết hạn*; 1.847 bản định mức có dòng thiếu mã vật tư; 202 bản định mức làm ở nơi gia công không có
+trong phạm vi hồ sơ pháp lý của tên đó (chỉ cảnh báo); 1.163 nhóm mã cùng ruột.
+
+Giới hạn của lượt thử: các bảng ánh xạ (thương hiệu, tên nơi gia công, phân loại sang loại mã) là tự đoán; định mức nạp thẳng
+trạng thái hiệu lực để thử truy xuất (nạp thật thì vào nháp); chưa thử B14 (bảng định mức bao bì cũ ở máy local không có dữ
+liệu), B15 (nhật ký) và các luật kiểm khi ghi ở mục 8, vì ba phần đó cần mã ứng dụng.
+
+**Còn chưa kiểm**, làm ở bước đầu của phần lập trình: `alembic --autogenerate` có im lặng với cột sinh không; nội dung sheet
+đồng bộ mã với nơi gia công.

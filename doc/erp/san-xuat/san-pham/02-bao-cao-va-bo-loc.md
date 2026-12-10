@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.0 | 10/12/2026 | NSU209 (A1 Điều phối) | Chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 1.1 | 10/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm |
 
 Thuộc bộ tài liệu [Sản phẩm của phân hệ Sản xuất gia công](README.md).
 
@@ -211,7 +211,7 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 | Bảng đọc | `tab_legal_document`, `tab_legal_record`, `tab_legal_record_scope`, `tab_legal_name`, `tab_product` |
 | Truy vấn | T7. *Mã bị ảnh hưởng* là mã mang tên pháp lý đó, thuộc phạm vi của hồ sơ, và **không còn hồ sơ nào khác còn hạn** áp cho nó (mã còn một hồ sơ khác còn hạn thì không tính là bị ảnh hưởng) |
 | Quyền | `legal_name.read` |
-| Ghi chú | Chỉ xét giấy đang dùng. Báo cáo này để **nhắc việc gia hạn**, không chặn đơn. *Hôm nay* tính theo giờ Việt Nam |
+| Ghi chú | Chỉ xét giấy đang dùng. Báo cáo này để **nhắc việc gia hạn**, không chặn đơn. *Hôm nay* tính theo giờ Việt Nam. *Thông báo tiếp nhận hợp quy* cũng xét hạn; mỗi dòng hiện rõ loại giấy, vì với dữ liệu thật phần lớn giấy hết hạn là loại này |
 
 ### B12. Nơi gia công được phép
 
