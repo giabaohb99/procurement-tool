@@ -213,6 +213,11 @@ Chủ dự án yêu cầu viết tài liệu Kho trước.
 - Chủ dự án duyệt hướng kho của Sản xuất dùng bảng riêng. Viết kế hoạch đợt 1 (kho vật tư bao bì): chín bước, điều kiện xong,
   dữ liệu cần phòng đưa.
 
+- Chủ dự án chọn từ ngữ (dòng tồn, xác nhận phiếu, phiếu hủy, phiếu chuyển, chốt sổ tháng, tồn ban đầu, loại nhập xuất, đợt giao
+  thành phẩm; giữ phiếu điều chỉnh, chứng từ gốc) và chốt Kho làm song song với phần Sản phẩm, không chờ. Thiết kế lên bản 0.4:
+  đổi từ trong cả bộ tài liệu Kho, thêm kho tổng (kho cha gom các kho con) và bảng định nghĩa các loại kho, ghi cách Kho tự tạo
+  bảng thương hiệu và bộ mã tình trạng hàng để không phải chờ.
+
 **Chưa làm:** chạy thử trên database thử; tài liệu nghiệm thu; bản phác màn hình; chủ dự án chưa duyệt kế hoạch đợt 1.
 
 Mã nguồn: `doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md`, `doc/erp/kho/README.md`,

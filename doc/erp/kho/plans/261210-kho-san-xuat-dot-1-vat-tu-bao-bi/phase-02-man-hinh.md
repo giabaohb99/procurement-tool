@@ -17,5 +17,5 @@ duyệt trước khi lập trình.
 | Tồn kho | TỒN KHO | Theo kho, thương hiệu, mã; cột dùng được, chờ kiểm, lỗi, giá trị |
 | Sổ giao dịch và xuất nhập tồn theo tháng | TỒN KHO THEO KỲ | |
 | Mức tồn tối thiểu và đề xuất đặt hàng | THÔNG TIN | |
-| Danh mục kho, danh mục lý do | DATA MỚI | |
+| Danh mục kho, danh mục loại nhập xuất | DATA MỚI | |
 | Chốt sổ tháng | Không có | |

@@ -11,7 +11,7 @@ Thuộc [kế hoạch đợt 1](plan.md). Cột, kiểu, khóa, luật của t�
 
 | # | Bảng | Việc | Mục trong thiết kế |
 |---|---|---|---|
-| 1 | `tab_warehouse` (thêm 6 cột) | Danh mục kho | 4.1 |
+| 1 | `tab_warehouse` (thêm 8 cột) | Danh mục kho, kho tổng và kho con | 4.1 |
 | 2 | `tab_stock_reason` | Lý do nhập, xuất, chuyển, điều chỉnh | 4.2 |
 | 3 | `tab_stock_lot` | Lô và hạn dùng | 4.3 |
 | 4 | `tab_stock_doc` | Đầu phiếu kho | 4.4 |
@@ -27,10 +27,10 @@ Bốn bảng còn lại của thiết kế (giữ hàng, hao hụt cho phép, đ
 
 | Việc | Ghi chú |
 |---|---|
-| Chờ | Migration P1 của phần Sản phẩm đã gộp (cột đơn vị tồn, cờ quản tồn, theo lô trên mã; bảng thương hiệu; cờ nơi gia công) |
-| Một migration cho 8 bảng mới và 6 cột của kho | Sinh bằng Alembic; kiểm tay ba thứ Alembic hay bỏ sót: cột sinh, ràng buộc `CHECK`, khóa duy nhất có cột sinh |
-| Bộ mã | `WarehouseType`, `StockDocType`, `StockDocStatus`, `StockOwner`, `StockSourceType`, `StockReportGroup`, `StockPeriodStatus`; `StockCondition` do phần Sản phẩm khai |
-| Dữ liệu nạp trong migration | Bộ lý do ban đầu (mục 4.2 của thiết kế), nạp bằng mã Python để chữ tiếng Việt không hỏng |
+| Không chờ phần Sản phẩm | Migration của Kho tạo luôn bảng thương hiệu `tab_product_brand` và khai bộ mã `StockCondition`; đơn vị tồn tạm đọc từ cột `unit` của mã (mục 12 của thiết kế) |
+| Một migration cho 8 bảng mới, bảng thương hiệu và 8 cột của kho | Sinh bằng Alembic; kiểm tay ba thứ Alembic hay bỏ sót: cột sinh, ràng buộc `CHECK`, khóa duy nhất có cột sinh |
+| Bộ mã | `WarehouseType`, `StockDocType`, `StockDocStatus`, `StockOwner`, `StockSourceType`, `StockReportGroup`, `StockPeriodStatus`; `StockCondition` (Kho khai, phần Sản phẩm dùng lại) |
+| Dữ liệu nạp trong migration | Bộ loại nhập xuất ban đầu (mục 4.2 của thiết kế), nạp bằng mã Python để chữ tiếng Việt không hỏng |
 | Điền lùi | Kho đang có: loại để 0, cờ sổ mới để tắt. Không tự bật cho kho nào |
 
 ## 3. Dữ liệu nạp sau khi có bảng
@@ -43,5 +43,5 @@ Bốn bảng còn lại của thiết kế (giữ hàng, hao hụt cho phép, đ
 
 ## 4. Chạy thử trước khi lập trình
 
-Trên database thử của phần Sản phẩm (đã có sẵn các cột của P1): dựng 9 bảng, viết hàm xác nhận phiếu, chạy các ví dụ ở mục 6.3
+Trên database thử của phần Sản phẩm: dựng 9 bảng, viết hàm xác nhận phiếu, chạy các ví dụ ở mục 6.3
 của thiết kế, thử hai phiếu xác nhận cùng lúc. Kết quả ghi vào mục 15 của tài liệu thiết kế.

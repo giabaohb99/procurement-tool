@@ -77,9 +77,10 @@ Lập trình chỉ bắt đầu khi `plan.md` và bản phác đã được ch�
 
 ## 6. Luật thiết kế kho và tiền
 
-1. **Một sổ kho duy nhất.** Tồn không sửa tay; tồn chỉ đổi khi một phiếu được ghi sổ.
-2. **Phiếu gồm đầu phiếu và các dòng**, ba trạng thái: nháp, đã ghi sổ, đã hủy. Hủy bằng **phiếu đảo**, không xóa.
-3. **Một loại phiếu chung** cho nhập, xuất, điều chuyển, điều chỉnh, phân biệt bằng loại.
+1. **Một sổ kho duy nhất.** Tồn không sửa tay; tồn chỉ đổi khi một phiếu được **xác nhận** (trước gọi là *ghi sổ*).
+2. **Phiếu gồm đầu phiếu và các dòng**, ba trạng thái: nháp, đã xác nhận, đã hủy. Hủy bằng **phiếu hủy** do hệ thống tự lập
+   ngược lại (trước gọi là *phiếu đảo*), không xóa.
+3. **Một loại phiếu chung** cho nhập, xuất, chuyển, điều chỉnh, phân biệt bằng loại.
 4. **Mỗi phiếu trỏ về chứng từ gốc** (đơn, lần có hàng). Từ số tồn lần ra phiếu, từ phiếu lần ra đơn.
 5. **Cấm tồn âm** trên đúng khóa kho + thương hiệu + mã và đúng nhóm tồn (thực tế, đang giữ, lỗi).
 6. **Giá đi theo phiếu**: phiếu nhập mang giá, phiếu xuất lấy giá bình quân lúc xuất; giá vốn đơn cộng từ các phiếu của đơn.
@@ -88,6 +89,11 @@ Lập trình chỉ bắt đầu khi `plan.md` và bản phác đã được ch�
    bảng biến thể dưới `tab_product`, đổi bảng bằng migration.
 9. **Bảng mới nối bằng id, có khóa ngoài thật** (cột nối để `NULL` khi chưa có), chép thêm `product_code` để đọc và để nối
    với bảy bảng chứng từ cũ; bảy bảng cũ đó vẫn nối bằng chuỗi `product_code`, không đổi (chủ dự án chốt 10/12/2026).
+
+10. **Từ ngữ của phần Kho** dùng theo tệp `doc/erp/kho/tai-lieu-ky-thuat/00-giai-thich-tu-ngu.md` (chủ dự án chọn 10/12/2026):
+    *dòng tồn*, *xác nhận phiếu*, *phiếu hủy*, *phiếu chuyển*, *phiếu điều chỉnh*, *chứng từ gốc*, *chốt sổ tháng*, *tồn ban đầu*,
+    *loại nhập xuất*, *đợt giao thành phẩm*, *thu hồi* (không dùng *đổ thu*), *kho tổng*. Từ nghiệp vụ mới phải giải thích bằng
+    lời thường kèm ví dụ trong tệp đó.
 
 ## 7. Luật thao tác trên màn
 

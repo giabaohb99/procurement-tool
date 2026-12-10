@@ -2,13 +2,13 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu lập trình |
+| 0.2 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu lập trình |
 
 Trạng thái kế hoạch: **chờ duyệt**.
 
 Thiết kế bảng nằm ở [cơ sở dữ liệu sổ kho](../../tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md); từ nào chưa rõ xem
 [giải thích từ ngữ](../../tai-lieu-ky-thuat/00-giai-thich-tu-ngu.md). Chủ dự án đã duyệt ngày 10/12/2026: **kho của Sản xuất dùng
-bảng riêng**, sổ tồn kho của Thu mua để nguyên.
+bảng riêng**, sổ tồn kho của Thu mua để nguyên; và **Kho làm song song với phần Sản phẩm, không chờ**.
 
 ## Mục lục
 
@@ -34,7 +34,7 @@ Làm theo từng đợt nhỏ; mỗi đợt thay được một nhóm sheet và 
 
 | Đợt | Tên | Thay sheet | Số chức năng | Bảng dựng thêm | Chờ gì |
 |---|---|---|---|---|---|
-| **1** | **Kho vật tư bao bì** | Nhập, xuất (không theo đơn), tồn, mức tối thiểu của sổ vật tư bao bì | 33 | 9 bảng | Phần Sản phẩm xong P1 |
+| **1** | **Kho vật tư bao bì** | Nhập, xuất (không theo đơn), tồn, mức tối thiểu của sổ vật tư bao bì | 33 | 9 bảng | Không chờ ai |
 | 2 | Nối kho với đơn sản xuất | Xuất kho theo đơn, cột xuất tạm | 6 | 1 bảng (giữ hàng) | Đợt 1; phần Sản phẩm xong P4; có yêu cầu sản xuất |
 | 3 | Đối chiếu với nơi gia công, kiểm kê | Các sheet đối chiếu, biên bản xác nhận tồn | 8 | 3 bảng | Đợt 1; phần Sản phẩm xong P5 |
 | 4 | Kho nguyên liệu và ruột theo lô, lệnh phối | Sổ xuất nhập tồn nguyên liệu, bán thành phẩm | Thiết kế khi tới | Bảng lệnh phối | Đợt 1, đợt 2 |
@@ -52,7 +52,7 @@ Tệp *4. XUẤT NHẬP TỒN - VTBB* của Điều phối vật tư bao bì:
 | TỒN KHO | Màn tồn kho | Theo kho, thương hiệu, mã; tách hàng dùng được, chờ kiểm, lỗi; có giá trị |
 | TỒN KHO THEO KỲ | Màn sổ giao dịch và báo cáo xuất nhập tồn theo tháng | |
 | THÔNG TIN (Min, MOQ) | Mức tồn tối thiểu, cảnh báo, đề xuất đặt hàng | |
-| DATA MỚI (danh mục kho, loại nhập xuất) | Danh mục kho, danh mục lý do | |
+| DATA MỚI (danh mục kho, loại nhập xuất) | Danh mục kho, danh mục loại nhập xuất | |
 | Sheet 4, 5, 6, 7 (phiếu in) | Mẫu in phiếu | |
 
 **Chưa thay ở đợt 1:** XUẤT KHO VTBB SX (xuất theo đơn, đợt 2); các sheet ĐỐI CHIẾU (đợt 3); LỊCH SỬ TỪ SỰ CỐ (phần Sự cố).
@@ -61,8 +61,8 @@ Tệp *4. XUẤT NHẬP TỒN - VTBB* của Điều phối vật tư bao bì:
 
 | Làm | Không làm (đợt sau) |
 |---|---|
-| Danh mục kho có loại kho, nơi gia công, công ty | Tự trừ kho khi nơi gia công giao thành phẩm |
-| Danh mục lý do nhập, xuất, chuyển, điều chỉnh | Giữ hàng cho đơn |
+| Danh mục kho có loại kho, kho tổng và kho con, nơi gia công, công ty | Tự trừ kho khi nơi gia công giao thành phẩm |
+| Danh mục loại nhập xuất nhập, xuất, chuyển, điều chỉnh | Giữ hàng cho đơn |
 | Phiếu nhập, xuất, chuyển, điều chỉnh; nháp rồi xác nhận; hủy bằng phiếu ngược | Đối chiếu với nơi gia công, kiểm kê |
 | Tồn theo kho, thương hiệu, mã, tình trạng hàng; chặn tồn âm | Lệnh phối ruột |
 | Giá nhập và giá bình quân, giá trị tồn | Sổ thuế |
@@ -83,13 +83,15 @@ Tệp *4. XUẤT NHẬP TỒN - VTBB* của Điều phối vật tư bao bì:
 | 2 | Viết **tài liệu nghiệm thu** của đợt 1 (thế nào là xong từng chức năng) và chi tiết 9 báo cáo | A1 | Bước 1 | Tệp nghiệm thu; người lập trình và người rà dùng chung |
 | 3 | **Bản phác màn hình** dạng HTML: danh sách phiếu, biểu mẫu phiếu chung (mỗi dòng hiện tồn trước, tồn sau), tồn kho, sổ giao dịch, danh mục kho và lý do | A1 | Bước 2 | Chủ dự án và Điều phối xem, góp ý, duyệt |
 | 4 | Xin dữ liệu thật (mục 8) | Chủ dự án chuyển tới phòng | Song song bước 1 đến 3 | Danh mục kho, số tồn ban đầu của một kho thử |
-| 5 | **Lập trình phần máy chủ**: tạo bảng, bộ mã, hàm xác nhận phiếu, đường API phiếu và tồn, quyền, bài kiểm theo ví dụ số | Người lập trình (chủ dự án giao) | Bước 2; **phần Sản phẩm xong P1** | Mã trên nhánh dev |
+| 5 | **Lập trình phần máy chủ**: tạo bảng, bộ mã, hàm xác nhận phiếu, đường API phiếu và tồn, quyền, bài kiểm theo ví dụ số | Người lập trình (chủ dự án giao) | Bước 2 | Mã trên nhánh dev |
 | 6 | **Lập trình màn hình** | Người làm giao diện | Bước 3 được duyệt, bước 5 | Màn trên dev |
 | 7 | Agent khác rà mã theo tài liệu nghiệm thu | Agent rà | Bước 5, 6 | Danh sách điểm chưa đạt, sửa tới khi đạt |
 | 8 | **Chạy thử với một kho** (đề xuất kho tại một nơi gia công có ít mã): nhập số tồn ban đầu, Điều phối nhập song song trên ERP và trên sheet trong hai tuần | Điều phối, A1 hỗ trợ | Bước 4, 7 | Bảng so tồn hai bên mỗi tuần |
 | 9 | Mở cho các kho còn lại; viết hướng dẫn sử dụng | A1, agent tài liệu | Bước 8 đạt | Phòng thôi gõ ba sheet nhập xuất |
 
-Bước 1 đến 4 làm ngay được, **không phải chờ phần Sản phẩm**. Bước 5 trở đi chờ P1.
+**Không bước nào chờ phần Sản phẩm.** Kho chỉ cần `id` và mã của sản phẩm, đã có sẵn. Bảng thương hiệu và bộ mã tình trạng hàng
+do Kho tạo trước; đơn vị tồn tạm đọc từ cột đơn vị đang có của mã (chi tiết ở mục 12 của tài liệu thiết kế). Chỉ đợt 2 (xuất
+theo định mức) mới chờ phần Sản phẩm.
 
 ## 6. Xong khi nào
 
@@ -130,7 +132,7 @@ Phòng cần xem và xác nhận trước khi lập trình:
 
 | Rủi ro | Cách giảm |
 |---|---|
-| Phần Sản phẩm xong P1 chậm thì bước 5 chậm theo | Bước 1 đến 4 làm trước; chạy thử trên database thử đã có sẵn các cột của P1 |
+| Kho và phần Sản phẩm cùng đụng bảng thương hiệu và bộ mã tình trạng hàng | Thống nhất trước: Kho tạo, phần Sản phẩm dùng lại. Báo người làm phần Sản phẩm trước khi Kho gộp mã |
 | Số tồn ban đầu phòng đưa không khớp thực tế | Chỉ bắt đầu bằng một kho; hai tuần chạy song song trước khi mở rộng |
 | Điều phối phải nhập hai nơi trong lúc chạy song song | Giới hạn hai tuần, một kho; phiếu nhập lấy sẵn từ đơn mua hàng để gõ ít hơn sheet |
 | Đơn mua hàng bị sửa sau khi đã lập phiếu nhập kho | Báo cáo so lệch hằng ngày; phiếu điều chỉnh |
