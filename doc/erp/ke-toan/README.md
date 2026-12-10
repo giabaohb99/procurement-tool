@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 1.1 |
-| Ngày | 07/12/2026 |
+| Bản | 1.2 |
+| Ngày | 10/12/2026 |
 | Người phụ trách | Anh Được |
 | Trạng thái | Nháp |
 | CR liên quan | duoc-CR-805-vo-phan-he-ke-toan |
@@ -39,7 +39,7 @@ nhân viên không đổi.
 | Bảng dữ liệu, dấu vết đồng bộ, luật xung đột | [phase 02 của kế hoạch](plans/261205-vo-phan-he-ke-toan-duoc-cr-805/phase-02-csdl-vpn.md) |
 | Gọi API nào | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) (chưa có đường nào) |
 | Kế hoạch đang làm | [plans/261205-vo-phan-he-ke-toan-duoc-cr-805/plan.md](plans/261205-vo-phan-he-ke-toan-duoc-cr-805/plan.md) |
-| Hướng dẫn người dùng | Chưa có (viết ở P4) |
+| Hướng dẫn người dùng | Trung tâm trợ giúp, thẻ **Hướng dẫn sử dụng Kế toán – Quyền kết nối VPN** (8 bài); tài liệu song song [chuc-nang/10-quyen-ket-noi-vpn.md](chuc-nang/10-quyen-ket-noi-vpn.md) |
 
 ## Mục lục
 
@@ -47,6 +47,7 @@ nhân viên không đổi.
 |---|---|---|
 | [chuc-nang/01-yeu-cau-chuc-nang.md](chuc-nang/01-yeu-cau-chuc-nang.md) | Chức năng CN-KT-01..05 | Nháp |
 | [chuc-nang/02-yeu-cau-phi-chuc-nang.md](chuc-nang/02-yeu-cau-phi-chuc-nang.md) | Yêu cầu phi chức năng | Nháp |
+| [chuc-nang/10-quyen-ket-noi-vpn.md](chuc-nang/10-quyen-ket-noi-vpn.md) | Tài liệu chức năng Quyền kết nối VPN, song song bài HDSD (`seed_help_ke_toan_vpn.py`) và cẩm nang trợ lý `ke-toan-vpn` | Nháp |
 | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) | Đường API | Nháp |
 | [plans/261205-vo-phan-he-ke-toan-duoc-cr-805/](plans/261205-vo-phan-he-ke-toan-duoc-cr-805/plan.md) | Kế hoạch dời dego-ketoan, 5 phase | Đang làm |
 

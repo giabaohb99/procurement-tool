@@ -58,6 +58,11 @@ SKILLS: tuple[tuple[str, str, str], ...] = (
      "Đặt xe công tác / giao hàng: tra phiếu đặt xe, soạn phiếu mới. Đọc khi hỏi về đặt xe hay trước khi soạn phiếu đặt xe."),
     ("80-duyet-dau.md", "duyet-dau",
      "Duyệt dấu (xin đóng dấu): tra phiếu duyệt dấu, soạn phiếu mới. Đọc khi hỏi về đóng dấu hay trước khi soạn phiếu."),
+    #  duoc-CR-805: VPN kế toán / máy chủ MISA đứng ĐẦU câu — danh mục skill chỉ giữ 160 ký tự đầu. Không có công cụ AI
+    #  nào đọc dữ liệu VPN, cẩm nang chỉ dạy quy trình và chỉ đường tới màn.
+    ("85-ke-toan-vpn.md", "ke-toan-vpn",
+     "VPN kế toán, kết nối máy chủ MISA, app Dego Ketoan: cấp / thu quyền kết nối, cấp tài khoản VPN, máy chủ kế toán, "
+     "thiết bị, ngắt phiên, chặn IP, lỗi không kết nối được. Đọc khi hỏi về VPN hay phân hệ Kế toán."),
     ("90-dien-dan.md", "dien-dan",
      "Diễn đàn nội bộ: tìm bài viết theo chữ, người viết, box. Đọc khi hỏi về bài trên diễn đàn."),
     ("95-kho.md", "kho",
