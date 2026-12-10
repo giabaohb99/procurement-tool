@@ -6,6 +6,7 @@ import { Badge } from '@/shared/ui/badge'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { formatDateTime } from '@/shared/utils/format-date'
+import { VpnPeerCard } from '../components/vpn-peer-card'
 import { VpnPeerFilters } from '../components/vpn-peer-filters'
 import { VpnPeerRowActions } from '../components/vpn-peer-row-actions'
 import { getVpnSection } from '../config/vpn-sections'
@@ -36,13 +37,22 @@ export function VpnDeviceListPage() {
   const [filters, setFilters] = useState(VPN_PEER_DEFAULT_FILTERS)
   const forbidden = (error as AxiosError | null)?.response?.status === 403
 
-  const rows = useMemo(() => (data ?? []).filter((p) => matchesVpnPeerFilters(p, filters)), [data, filters])
+  const rows = useMemo(
+    () => (data ?? []).filter((p) => matchesVpnPeerFilters(p, filters)),
+    [data, filters],
+  )
   const osOptions = useMemo(() => collectVpnPeerOptions(data, 'os'), [data])
   const versionOptions = useMemo(() => collectVpnPeerOptions(data, 'version'), [data])
 
   const columns = useMemo<DataTableColumn<VpnPeer>[]>(
     () => [
-      { key: 'name', header: 'Tên', width: 200, hideable: false, cell: (p) => <span className="font-medium">{p.name ?? '—'}</span> },
+      {
+        key: 'name',
+        header: 'Tên',
+        width: 200,
+        hideable: false,
+        cell: (p) => <span className="font-medium">{p.name ?? '—'}</span>,
+      },
       {
         key: 'kind',
         header: 'Loại',
@@ -61,7 +71,9 @@ export function VpnDeviceListPage() {
           p.user_name || p.user_email ? (
             <div className="flex flex-col">
               <span>{p.user_name ?? '—'}</span>
-              {p.user_email && <span className="text-xs text-muted-foreground">{p.user_email}</span>}
+              {p.user_email && (
+                <span className="text-xs text-muted-foreground">{p.user_email}</span>
+              )}
             </div>
           ) : (
             <span className="text-muted-foreground">—</span>
@@ -99,8 +111,16 @@ export function VpnDeviceListPage() {
   )
 
   return (
-    <PageContainer fill>
-      <PageHeader title={title} description="Thiết bị người dùng đã enroll vào NetBird — trạng thái, chủ sở hữu, lần cuối online." />
+    <PageContainer fill className="max-md:h-auto">
+      <PageHeader
+        title={title}
+        //  Khổ hẹp ẩn mô tả (cùng luật `CrudListPage`, duoc-CR-806).
+        description={
+          <span className="max-md:hidden">
+            Thiết bị người dùng đã enroll vào NetBird — trạng thái, chủ sở hữu, lần cuối online.
+          </span>
+        }
+      />
       {forbidden ? (
         <p className="py-12 text-center text-sm text-muted-foreground">
           Danh sách thiết bị dành cho người quản lý. Thiết bị của bạn xem ở trang Tổng quan.
@@ -109,32 +129,39 @@ export function VpnDeviceListPage() {
         <>
           {list && !live && !noSnapshot && (
             <p className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-              Không gọi được webvpn nên đang hiện bản chụp lúc {formatDateTime(list.captured_at)}. Trạng thái
-              Online / Offline là lúc chụp; Đổi tên và Xóa thiết bị tạm khóa. Bấm Làm mới để thử lại.
+              Không gọi được webvpn nên đang hiện bản chụp lúc {formatDateTime(list.captured_at)}.
+              Trạng thái Online / Offline là lúc chụp; Đổi tên và Xóa thiết bị tạm khóa. Bấm Làm mới
+              để thử lại.
             </p>
           )}
           <DataTable
-          fillHeight
-          idColumn={false}
-          columns={columns}
-          rows={rows}
-          getRowId={(p) => p.id}
-          isLoading={isLoading}
-          isError={isError || noSnapshot}
-          errorMessage="Không đọc được thiết bị từ webvpn và chưa có bản chụp nào. Bấm Làm mới để thử lại."
-          onRefresh={() => refetch()}
-          emptyMessage={(data?.length ?? 0) > 0 ? 'Không có thiết bị nào khớp bộ lọc.' : 'Chưa có thiết bị nào.'}
-          filtersActive={isVpnPeerFiltered(filters)}
-          onResetFilters={() => setFilters(VPN_PEER_DEFAULT_FILTERS)}
-          storageKey="accounting.vpn-peers"
-          toolbar={
-            <VpnPeerFilters
-              value={filters}
-              onChange={setFilters}
-              osOptions={osOptions}
-              versionOptions={versionOptions}
-            />
-          }
+            fillHeight
+            idColumn={false}
+            columns={columns}
+            rows={rows}
+            getRowId={(p) => p.id}
+            isLoading={isLoading}
+            isError={isError || noSnapshot}
+            errorMessage="Không đọc được thiết bị từ webvpn và chưa có bản chụp nào. Bấm Làm mới để thử lại."
+            onRefresh={() => refetch()}
+            emptyMessage={
+              (data?.length ?? 0) > 0
+                ? 'Không có thiết bị nào khớp bộ lọc.'
+                : 'Chưa có thiết bị nào.'
+            }
+            filtersActive={isVpnPeerFiltered(filters)}
+            onResetFilters={() => setFilters(VPN_PEER_DEFAULT_FILTERS)}
+            storageKey="accounting.vpn-peers"
+            //  Điện thoại: THẺ thay bảng (duoc-CR-806) — xem `VpnPeerCard`.
+            mobileCard={(p: VpnPeer) => <VpnPeerCard peer={p} locked={!live} />}
+            toolbar={
+              <VpnPeerFilters
+                value={filters}
+                onChange={setFilters}
+                osOptions={osOptions}
+                versionOptions={versionOptions}
+              />
+            }
           />
         </>
       )}

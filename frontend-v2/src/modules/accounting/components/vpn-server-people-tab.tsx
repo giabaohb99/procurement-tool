@@ -20,6 +20,7 @@ import { VpnAccessBulkBar } from './vpn-access-bulk-bar'
 import { VpnAccessSwitch } from './vpn-access-switch'
 import { VpnFilterSelect } from './vpn-filter-select'
 import { VpnKillSessionButton } from './vpn-kill-session-button'
+import { VpnServerPersonCard } from './vpn-server-person-card'
 
 /**
  * Tab **Người có quyền** của trang chi tiết máy chủ (anh Được 07/12/2026: "hiện danh sách user nào đang được truy cập
@@ -198,6 +199,15 @@ export function VpnServerPeopleTab({ server }: { server: VpnServer }) {
         onRefresh={() => refetch()}
         emptyMessage={filtered ? 'Không có ai khớp bộ lọc.' : 'Chưa ai được cấp quyền vào máy này.'}
         storageKey="accounting.vpn-server-people"
+        //  Điện thoại: THẺ thay bảng (duoc-CR-806) — xem `VpnServerPersonCard`.
+        mobileCard={(r: VpnAccessRow) => (
+          <VpnServerPersonCard
+            row={r}
+            server={server}
+            selected={canBulk ? selectedIds.has(r.remote_user_id) : undefined}
+            onToggleSelected={canBulk ? () => toggleRow(r.remote_user_id) : undefined}
+          />
+        )}
         filtersActive={filtered}
         onResetFilters={() => {
           setSearch('')
@@ -207,7 +217,7 @@ export function VpnServerPeopleTab({ server }: { server: VpnServer }) {
         }}
         toolbar={
           <>
-            <div className="relative w-72">
+            <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
               <Search
                 className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden
@@ -220,32 +230,36 @@ export function VpnServerPeopleTab({ server }: { server: VpnServer }) {
                 aria-label="Tìm người có quyền"
               />
             </div>
-            <VpnFilterSelect
-              className="w-56"
-              value={companyId}
-              onChange={setCompanyId}
-              allLabel="Tất cả Công ty"
-              searchPlaceholder="Tìm công ty…"
-              options={toVpnFilterOptions(data?.filters?.companies)}
-            />
-            <VpnFilterSelect
-              className="w-48"
-              value={departmentId}
-              onChange={setDepartmentId}
-              allLabel="Tất cả Phòng ban"
-              searchPlaceholder="Tìm phòng ban…"
-              options={toVpnFilterOptions(data?.filters?.departments)}
-            />
-            {canReadSessions && (
+            {/*  Khổ hẹp: lưới 2 cột (Công ty | Phòng ban, Phiên cả hàng) xuống cuối để nút Tải lại đứng cạnh ô tìm; từ `sm`
+                 khối bọc biến mất (`sm:contents`) — cùng khuôn màn Quyền kết nối. */}
+            <div className="grid w-full grid-cols-2 gap-2 max-sm:order-last sm:contents">
               <VpnFilterSelect
-                className="w-44"
-                value={sessionFilter}
-                onChange={setSessionFilter}
-                allLabel="Tất cả Phiên"
-                searchPlaceholder="Tìm…"
-                options={SESSION_FILTER_OPTIONS}
+                className="w-full sm:w-56"
+                value={companyId}
+                onChange={setCompanyId}
+                allLabel="Tất cả Công ty"
+                searchPlaceholder="Tìm công ty…"
+                options={toVpnFilterOptions(data?.filters?.companies)}
               />
-            )}
+              <VpnFilterSelect
+                className="w-full sm:w-48"
+                value={departmentId}
+                onChange={setDepartmentId}
+                allLabel="Tất cả Phòng ban"
+                searchPlaceholder="Tìm phòng ban…"
+                options={toVpnFilterOptions(data?.filters?.departments)}
+              />
+              {canReadSessions && (
+                <VpnFilterSelect
+                  className="col-span-2 w-full sm:w-44"
+                  value={sessionFilter}
+                  onChange={setSessionFilter}
+                  allLabel="Tất cả Phiên"
+                  searchPlaceholder="Tìm…"
+                  options={SESSION_FILTER_OPTIONS}
+                />
+              )}
+            </div>
           </>
         }
         pagination={{

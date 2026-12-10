@@ -1,12 +1,11 @@
 import { Building2, Stamp } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/ui/avatar'
-import { Card } from '@/shared/ui/card'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { formatDateTime } from '@/shared/utils/format-date'
 import type { SealRequest } from '../types/seal-request'
 import { SealInfoItem as InfoItem } from './seal-info-item'
-import { SealSectionHeader as SectionHeader } from './seal-section-header'
+import { SealCollapsibleCard } from './seal-collapsible-card'
 
 /**
  * Thân chi tiết yêu cầu đóng dấu — chỉ còn mạch *văn bản này là gì*:
@@ -20,34 +19,32 @@ export function SealDetailBody({ request }: { request: SealRequest }) {
   return (
     <div className="flex flex-col gap-5">
       {/*  Khối 1: Văn bản & Mục đích.
- *
- *  ⚠️ Xếp lại 22/09/2026 vì thẻ này ĐANG LẶP tiêu đề trang. `SealDetailHeader`
- *  đã bày mã phiếu · số bản · ngày gửi trên dải meta, lại còn `lg:sticky` nên
- *  dải đó nằm trong tầm mắt suốt lúc cuộn — bản trước dựng chúng thành bốn ô
- *  lưới nữa ở đây, thành ra cùng một con số hiện hai lần cách nhau 100px, và
- *  thứ DUY NHẤT thẻ này nói thêm được (trích yếu + mục đích ĐẦY ĐỦ — trên tiêu
- *  đề cả hai đều `line-clamp-1`) thì chìm giữa mấy ô lặp.
- *
- *  Nay: hai đoạn chữ là phần thân, ba con số rút xuống MỘT dòng chân nhỏ. Thêm
- *  gì vào thẻ này thì hỏi trước: *tiêu đề trang đã nói chưa?* */}
-      <Card className="flex flex-col gap-4 p-5">
-        <SectionHeader
-          icon={Stamp}
-          title="Nội dung văn bản & Mục đích đóng dấu"
-          iconColor="text-rose-600 dark:text-rose-400"
-        />
-
+       *
+       *  ⚠️ Xếp lại 22/09/2026 vì thẻ này ĐANG LẶP tiêu đề trang. `SealDetailHeader`
+       *  đã bày mã phiếu · số bản · ngày gửi trên dải meta, lại còn `lg:sticky` nên
+       *  dải đó nằm trong tầm mắt suốt lúc cuộn — bản trước dựng chúng thành bốn ô
+       *  lưới nữa ở đây, thành ra cùng một con số hiện hai lần cách nhau 100px, và
+       *  thứ DUY NHẤT thẻ này nói thêm được (trích yếu + mục đích ĐẦY ĐỦ — trên tiêu
+       *  đề cả hai đều `line-clamp-1`) thì chìm giữa mấy ô lặp.
+       *
+       *  Nay: hai đoạn chữ là phần thân, ba con số rút xuống MỘT dòng chân nhỏ. Thêm
+       *  gì vào thẻ này thì hỏi trước: *tiêu đề trang đã nói chưa?* */}
+      <SealCollapsibleCard
+        icon={Stamp}
+        title="Nội dung văn bản & Mục đích đóng dấu"
+        iconColor="text-rose-600 dark:text-rose-400"
+      >
         <div className="flex flex-col gap-4">
           {request.title && (
             <InfoItem label="Trích yếu / Tiêu đề văn bản">
-              <span className="text-base font-semibold text-navy dark:text-foreground leading-snug">
+              <span className="text-base leading-snug font-semibold text-navy dark:text-foreground">
                 {request.title}
               </span>
             </InfoItem>
           )}
 
           <InfoItem label="Mục đích sử dụng con dấu">
-            <span className="whitespace-pre-wrap leading-relaxed text-foreground/90 font-normal">
+            <span className="leading-relaxed font-normal whitespace-pre-wrap text-foreground/90">
               {request.purpose || '—'}
             </span>
           </InfoItem>
@@ -57,9 +54,7 @@ export function SealDetailBody({ request }: { request: SealRequest }) {
             là thứ để ĐỐI CHIẾU (đúng phiếu này không? mấy bản?) chứ không phải thứ
             để đọc, nên không đáng một ô có nhãn riêng. */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
-          <span className="font-mono font-semibold text-primary">
-            {request.code || 'Bản nháp'}
-          </span>
+          <span className="font-mono font-semibold text-primary">{request.code || 'Bản nháp'}</span>
           <span aria-hidden="true">·</span>
           <span>{request.copies ? `${request.copies} bản đóng dấu` : 'Chưa ghi số bản'}</span>
           <span aria-hidden="true">·</span>
@@ -67,21 +62,17 @@ export function SealDetailBody({ request }: { request: SealRequest }) {
             {request.created_at ? `Gửi lúc ${formatDateTime(request.created_at)}` : 'Chưa gửi'}
           </span>
         </div>
-      </Card>
+      </SealCollapsibleCard>
 
       {/* Khối 2: Pháp nhân / Công ty cần đóng dấu */}
-      <Card className="flex flex-col gap-4 p-5">
-        <SectionHeader
-          icon={Building2}
-          title="Pháp nhân / Công ty đóng dấu"
-          iconColor="text-blue-600 dark:text-blue-400"
-          extra={
-            <span className="text-xs text-muted-foreground">
-              {request.companies.length} công ty
-            </span>
-          }
-        />
-
+      <SealCollapsibleCard
+        icon={Building2}
+        title="Pháp nhân / Công ty đóng dấu"
+        iconColor="text-blue-600 dark:text-blue-400"
+        extra={
+          <span className="text-xs text-muted-foreground">{request.companies.length} công ty</span>
+        }
+      >
         {/*  ⚠️ DANH SÁCH DÒNG, không phải lưới thẻ (đổi 22/09/2026). Lưới
             `sm:grid-cols-2` chỉ đẹp ở số chẵn: phiếu một công ty — trường hợp
             THƯỜNG GẶP NHẤT — ra một thẻ con chiếm đúng nửa bề ngang rồi bỏ trống
@@ -96,16 +87,23 @@ export function SealDetailBody({ request }: { request: SealRequest }) {
                   key={company.id ?? index}
                   className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-3"
                 >
-                  <Avatar size="sm" className="size-9 shrink-0 rounded-md border border-border/60 bg-white shadow-2xs">
+                  <Avatar
+                    size="sm"
+                    className="size-9 shrink-0 rounded-md border border-border/60 bg-white shadow-2xs"
+                  >
                     {company.logo && (
-                      <AvatarImage src={company.logo} alt={company.name} className="object-contain p-1" />
+                      <AvatarImage
+                        src={company.logo}
+                        alt={company.name}
+                        className="object-contain p-1"
+                      />
                     )}
                     <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">
                       {initial}
                     </AvatarFallback>
                   </Avatar>
 
-                  <p className="min-w-0 flex-1 text-sm font-medium leading-snug text-navy dark:text-foreground">
+                  <p className="min-w-0 flex-1 text-sm leading-snug font-medium text-navy dark:text-foreground">
                     {company.name}
                   </p>
 
@@ -123,8 +121,7 @@ export function SealDetailBody({ request }: { request: SealRequest }) {
         ) : (
           <ReadOnlyValue>—</ReadOnlyValue>
         )}
-      </Card>
-
+      </SealCollapsibleCard>
     </div>
   )
 }

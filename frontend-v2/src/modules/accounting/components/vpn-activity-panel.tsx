@@ -90,11 +90,14 @@ export function VpnActivityPanel({ defaultPageSize = 50, className }: VpnActivit
         </div>
       </CardHeader>
       <CardContent className="px-4 pb-3">
-        <div className="flex flex-wrap items-end gap-3 border-b py-3">
-          <div className="grid gap-1.5">
+        {/*  Điện thoại: lưới 2 × 2 (Nhân sự | Máy chủ, Từ ngày | Đến ngày), ô giãn hết nửa hàng — bản cũ bốn ô
+             bề rộng cố định xếp dọc, chiếm gần nửa màn trước dòng hoạt động đầu tiên. Từ `sm` giữ hàng ngang
+             như cũ (duoc-CR-806). */}
+        <div className="grid grid-cols-2 items-end gap-3 border-b py-3 sm:flex sm:flex-wrap">
+          <div className="grid min-w-0 gap-1.5">
             <Label className="text-xs text-muted-foreground">Nhân sự</Label>
             <VpnFilterSelect
-              className="w-56"
+              className="w-full sm:w-56"
               value={personId}
               onChange={setPersonId}
               allLabel="Tất cả nhân sự"
@@ -102,10 +105,10 @@ export function VpnActivityPanel({ defaultPageSize = 50, className }: VpnActivit
               options={toVpnFilterOptions(data?.filters?.people)}
             />
           </div>
-          <div className="grid gap-1.5">
+          <div className="grid min-w-0 gap-1.5">
             <Label className="text-xs text-muted-foreground">Máy chủ</Label>
             <VpnFilterSelect
-              className="w-56"
+              className="w-full sm:w-56"
               value={serverId}
               onChange={setServerId}
               allLabel="Tất cả máy chủ"
@@ -113,16 +116,16 @@ export function VpnActivityPanel({ defaultPageSize = 50, className }: VpnActivit
               options={toVpnFilterOptions(data?.filters?.servers)}
             />
           </div>
-          <div className="grid gap-1.5">
+          <div className="grid min-w-0 gap-1.5">
             <Label className="text-xs text-muted-foreground">Từ ngày</Label>
-            <DatePicker className="w-40" value={dateFrom} onChange={setDateFrom} placeholder="dd/mm/yyyy" />
+            <DatePicker className="w-full sm:w-40" value={dateFrom} onChange={setDateFrom} placeholder="dd/mm/yyyy" />
           </div>
-          <div className="grid gap-1.5">
+          <div className="grid min-w-0 gap-1.5">
             <Label className="text-xs text-muted-foreground">Đến ngày</Label>
-            <DatePicker className="w-40" value={dateTo} onChange={setDateTo} placeholder="dd/mm/yyyy" />
+            <DatePicker className="w-full sm:w-40" value={dateTo} onChange={setDateTo} placeholder="dd/mm/yyyy" />
           </div>
           {filtered && (
-            <Button variant="ghost" size="sm" className="mb-0.5" onClick={resetFilters}>
+            <Button variant="ghost" size="sm" className="col-span-2 mb-0.5 justify-self-start" onClick={resetFilters}>
               Xóa lọc
             </Button>
           )}

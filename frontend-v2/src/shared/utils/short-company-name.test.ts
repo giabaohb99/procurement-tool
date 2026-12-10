@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { shortCompanyName } from './short-company-name'
+import { shortCompanyName } from '@/shared/utils/short-company-name'
 
 describe('shortCompanyName', () => {
   it('bỏ tiền tố loại hình, giữ nguyên phần phân biệt', () => {

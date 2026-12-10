@@ -1,32 +1,19 @@
-import { AlertTriangle, ArrowLeft, Globe, KeyRound, Network, PlugZap, Server } from 'lucide-react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { AlertTriangle } from 'lucide-react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { VPN_ACTIVE_STATUS_CODE } from '@/shared/constants/statuses'
-import { Button } from '@/shared/ui/button'
+import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { PageContainer } from '@/shared/ui/page-container'
-import { type IdentityChip, RecordIdentityCard } from '@/shared/ui/record-identity-card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
-import { VpnCopyChip } from '../components/vpn-copy-chip'
 import { VpnServerDomainsCard } from '../components/vpn-server-domains-card'
+import { VpnServerIdentityCard } from '../components/vpn-server-identity-card'
 import { VpnServerInfoCard } from '../components/vpn-server-info-card'
 import { VpnServerPeopleTab } from '../components/vpn-server-people-tab'
 import { VpnServerRowActions } from '../components/vpn-server-row-actions'
 import { VpnServerScopeCard } from '../components/vpn-server-scope-card'
 import { useVpnServers } from '../hooks/use-vpn'
 import { useVpnPeers } from '../hooks/use-vpn-admin'
-
-function BackLink() {
-  return (
-    <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-      <Link to={appRoutes.accounting.vpnServers}>
-        <ArrowLeft aria-hidden />
-        Danh sách máy chủ
-      </Link>
-    </Button>
-  )
-}
 
 /**
  * Chi tiết một máy chủ kế toán — theo ĐÚNG trang chi tiết máy chủ của webvpn (anh Được 07/12/2026: "nhấn vào xem chi
@@ -35,7 +22,11 @@ function BackLink() {
  * Xóa — lượt ba bỏ hai ô số đóng khung vì trông lệch), cảnh báo Mất thiết bị; rồi
  * hai tab (anh Được chốt bố cục chia tab, rồi "tên miền đưa vào thông tin chung"): **Thông tin** (cột trái thẻ
  * Thông tin sửa tại chỗ + Tên miền, cột phải Phạm vi truy cập), **Người có quyền** (bảng rộng, tìm + phân trang tại máy
- * chủ, chế độ Đang kết nối). Tab nằm trên URL. Dữ liệu lấy từ danh sách máy chủ (danh mục nhỏ) nên webhook về là trang tự đổi theo (duoc-CR-805).
+ * chủ, chế độ Đang kết nối). Tab nằm trên URL.
+ *
+ * duoc-CR-806 (10/12/2026, "làm lại UI"): đầu trang `DetailPageHeader` (mũi tên về · tên · nút "⋯") và thẻ danh tính
+ * `VpnServerIdentityCard` cùng khung với trang chi tiết nhân sự — hết chùm chip; tab Thông tin cột phải cố định 360px.
+ * Dữ liệu lấy từ danh sách máy chủ (danh mục nhỏ) nên webhook về là trang tự đổi theo (duoc-CR-805).
  */
 export function VpnServerDetailPage() {
   const { serverId } = useParams()
@@ -71,8 +62,12 @@ export function VpnServerDetailPage() {
   }
   if (!server) {
     return (
-      <PageContainer className="grid gap-4">
-        <BackLink />
+      <PageContainer className="space-y-4">
+        <DetailPageHeader
+          backTo={appRoutes.accounting.vpnServers}
+          backLabel="Về Danh sách máy chủ"
+          title="Không tìm thấy máy chủ"
+        />
         <p className="rounded-md border p-6 text-center text-sm text-destructive">
           Không tìm thấy máy chủ. Máy chủ có thể đã bị xóa.
         </p>
@@ -80,57 +75,26 @@ export function VpnServerDetailPage() {
     )
   }
 
-  const active = server.status === VPN_ACTIVE_STATUS_CODE.ACTIVE
-  const primaryDomain = (server.domains.find((d) => d.is_primary) ?? server.domains[0])?.name
-  const address = server.port ? `${server.host}:${server.port}` : server.host
-  //  Thẻ danh tính chung của mọi trang chi tiết: chip trạng thái, rồi tên miền chính + địa chỉ:cổng CHÉP ĐƯỢC, rồi số đếm.
-  const statusChip: IdentityChip[] = [{ text: server.status_label, tone: active ? 'ok' : 'muted' }]
-  const counts = [
-    { icon: KeyRound, text: `${server.allowed_count} người có quyền` },
-    { icon: PlugZap, text: `${server.active_session_count} đang kết nối` },
-  ]
   //  Máy đang trỏ tới một peer không còn trong NetBird: webvpn vẫn báo "Hoạt động" nên phải nói ra ở đây.
-  const peerMissing = Boolean(
-    server.netbird_peer_id &&
-    peers.data &&
-    !peers.data.some((p) => p.id === server.netbird_peer_id),
-  )
+  const peer = server.netbird_peer_id
+    ? peers.data?.find((p) => p.id === server.netbird_peer_id)
+    : undefined
+  const peerMissing = Boolean(server.netbird_peer_id && peers.data && !peer)
 
   return (
-    <PageContainer className="grid gap-4">
-      <BackLink />
-      <RecordIdentityCard
-        media={
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Server className="size-5" aria-hidden />
-          </span>
-        }
+    <PageContainer className="space-y-4">
+      <DetailPageHeader
+        backTo={appRoutes.accounting.vpnServers}
+        backLabel="Về Danh sách máy chủ"
         title={server.name}
-        chips={statusChip}
-        chipsSuffix={
-          <>
-            {primaryDomain && (
-              <VpnCopyChip mono icon={Globe} value={primaryDomain} label="tên miền" />
-            )}
-            <VpnCopyChip mono icon={Network} value={address} label="địa chỉ" />
-            {counts.map(({ icon: Icon, text }) => (
-              <span
-                key={text}
-                className="inline-flex h-6 items-center gap-1 rounded-md border px-2 text-xs"
-              >
-                <Icon className="size-3 text-muted-foreground" aria-hidden />
-                {text}
-              </span>
-            ))}
-          </>
-        }
-        actions={
+        primaryActions={
           <VpnServerRowActions
             server={server}
             onDeleted={() => navigate(appRoutes.accounting.vpnServers)}
           />
         }
       />
+      <VpnServerIdentityCard server={server} peer={peer} />
 
       {peerMissing && (
         <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
@@ -155,8 +119,10 @@ export function VpnServerDetailPage() {
           )}
         </TabsList>
         <TabsContent value="info">
-          <div className="grid items-start gap-4 lg:grid-cols-3">
-            <div className="grid gap-4 lg:col-span-2">
+          {/*  Cột phải cố định 360px (cùng trang chi tiết nhân sự): `lg:grid-cols-3` bóp thẻ Phạm vi còn ~310px ở màn
+               1280px. `grid-cols-1` + `[&>*]:min-w-0`: thiếu thì ô chọn thiết bị dài kéo cột tràn mép điện thoại. */}
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] [&>*]:min-w-0">
+            <div className="grid gap-4">
               <VpnServerInfoCard server={server} />
               <VpnServerDomainsCard server={server} />
             </div>

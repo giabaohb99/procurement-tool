@@ -6,6 +6,7 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, type DataTableColumn, createSelectionColumn } from '@/shared/data-table'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
+import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useRowSelection } from '@/shared/hooks/use-row-selection'
 import { Button } from '@/shared/ui/button'
@@ -14,6 +15,7 @@ import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { cn } from '@/shared/utils/cn'
 import { VpnAccessBulkBar } from '../components/vpn-access-bulk-bar'
+import { VpnAccessCard } from '../components/vpn-access-card'
 import { VpnAccountCreateDialog } from '../components/vpn-account-create-dialog'
 import { VpnAccessSwitch } from '../components/vpn-access-switch'
 import { VpnFilterSelect } from '../components/vpn-filter-select'
@@ -136,20 +138,30 @@ export function VpnAccessPage() {
     ],
   )
 
+  //  Điện thoại: THẺ thay ma trận (duoc-CR-806) — xem `VpnAccessCard`. Thẻ chứa công tắc + ô tick nên bảng KHÔNG được
+  //  bọc thẻ trong nút bấm dòng: ở khổ hẹp bỏ `onRowClick`, sang chi tiết bằng liên kết ở tên người.
+  const isMobile = useIsMobile()
+
   const filtered =
     Boolean(debounced) ||
     companyId !== VPN_FILTER_ALL ||
     departmentId !== VPN_FILTER_ALL ||
     serverId !== VPN_FILTER_ALL
   return (
-    <PageContainer fill className={cn(selectedIds.size > 0 && 'pb-20 lg:pb-20')}>
+    <PageContainer fill className={cn('max-md:h-auto', selectedIds.size > 0 && 'pb-20 lg:pb-20')}>
       <PageHeader
         title={title}
-        description={description}
+        //  Khổ hẹp: ẩn mô tả, nút chính giãn hết hàng (cùng luật `CrudListPage`, duoc-CR-806).
+        description={description ? <span className="max-md:hidden">{description}</span> : undefined}
         actions={
           createAccount.visible && (
-            <span title={createAccount.hint}>
-              <Button type="button" disabled={createAccount.disabled} onClick={() => setCreatingAccount(true)}>
+            <span title={createAccount.hint} className="max-md:w-full">
+              <Button
+                type="button"
+                className="max-md:w-full"
+                disabled={createAccount.disabled}
+                onClick={() => setCreatingAccount(true)}
+              >
                 <UserPlus aria-hidden />
                 Cấp tài khoản VPN
               </Button>
@@ -170,7 +182,17 @@ export function VpnAccessPage() {
           filtered ? 'Không có nhân sự nào khớp bộ lọc.' : 'Chưa có nhân sự nào đồng bộ từ webvpn.'
         }
         storageKey="accounting.vpn-access"
-        onRowClick={(r) => navigate(appRoutes.accounting.vpnPerson(r.remote_user_id))}
+        onRowClick={
+          isMobile ? undefined : (r) => navigate(appRoutes.accounting.vpnPerson(r.remote_user_id))
+        }
+        mobileCard={(r: VpnAccessRow) => (
+          <VpnAccessCard
+            row={r}
+            servers={servers ?? []}
+            selected={canBulk ? selectedIds.has(r.remote_user_id) : undefined}
+            onToggleSelected={canBulk ? () => toggleRow(r.remote_user_id) : undefined}
+          />
+        )}
         getRowHref={(r) => appRoutes.accounting.vpnPerson(r.remote_user_id)}
         filtersActive={filtered}
         onResetFilters={() => {
@@ -181,7 +203,7 @@ export function VpnAccessPage() {
         }}
         toolbar={
           <>
-            <div className="relative w-72">
+            <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
               <Search
                 className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden
@@ -193,33 +215,38 @@ export function VpnAccessPage() {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <VpnFilterSelect
-              className="w-56"
-              value={companyId}
-              onChange={setCompanyId}
-              allLabel="Tất cả Công ty"
-              searchPlaceholder="Tìm công ty…"
-              options={toVpnFilterOptions(data?.filters?.companies)}
-            />
-            <VpnFilterSelect
-              className="w-48"
-              value={departmentId}
-              onChange={setDepartmentId}
-              allLabel="Tất cả Phòng ban"
-              searchPlaceholder="Tìm phòng ban…"
-              options={toVpnFilterOptions(data?.filters?.departments)}
-            />
-            <VpnFilterSelect
-              className="w-48"
-              value={serverId}
-              onChange={setServerId}
-              allLabel="Tất cả Quyền VPN"
-              searchPlaceholder="Tìm máy chủ…"
-              options={(servers ?? []).map((s) => ({
-                value: String(s.id),
-                label: `Có quyền ${s.name}`,
-              }))}
-            />
+            {/*  Khổ hẹp: ba ô chọn xếp lưới (Công ty | Phòng ban, Quyền VPN cả hàng) thay bề rộng cố định tràn ngang;
+                 từ `sm` khối bọc biến mất (`sm:contents`) và ba ô đứng hàng ngang như cũ. `order-last`: lưới xuống dưới cùng để nút Tải lại
+                 của bảng đứng cạnh ô tìm thay vì lẻ loi một hàng. */}
+            <div className="grid w-full grid-cols-2 gap-2 max-sm:order-last sm:contents">
+              <VpnFilterSelect
+                className="w-full sm:w-56"
+                value={companyId}
+                onChange={setCompanyId}
+                allLabel="Tất cả Công ty"
+                searchPlaceholder="Tìm công ty…"
+                options={toVpnFilterOptions(data?.filters?.companies)}
+              />
+              <VpnFilterSelect
+                className="w-full sm:w-48"
+                value={departmentId}
+                onChange={setDepartmentId}
+                allLabel="Tất cả Phòng ban"
+                searchPlaceholder="Tìm phòng ban…"
+                options={toVpnFilterOptions(data?.filters?.departments)}
+              />
+              <VpnFilterSelect
+                className="col-span-2 w-full sm:w-48"
+                value={serverId}
+                onChange={setServerId}
+                allLabel="Tất cả Quyền VPN"
+                searchPlaceholder="Tìm máy chủ…"
+                options={(servers ?? []).map((s) => ({
+                  value: String(s.id),
+                  label: `Có quyền ${s.name}`,
+                }))}
+              />
+            </div>
           </>
         }
         pagination={{

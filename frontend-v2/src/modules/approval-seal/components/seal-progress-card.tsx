@@ -1,13 +1,12 @@
 import { BadgeCheck } from 'lucide-react'
 
 import { useAuditLogs } from '@/shared/audit'
-import { Card } from '@/shared/ui/card'
 import { TimelineItem, TimelineMarker } from '@/shared/ui/timeline-item'
 import { cn } from '@/shared/utils/cn'
 import type { SealRequest } from '../types/seal-request'
 import { buildSealStages, type SealStage } from '../utils/build-seal-stages'
 import { extractSealStopReason } from '../utils/extract-seal-reason'
-import { SealSectionHeader } from './seal-section-header'
+import { SealCollapsibleCard } from './seal-collapsible-card'
 
 /**
  * Thẻ **TIẾN TRÌNH DUYỆT & ĐÓNG DẤU** — Lập phiếu → TBP duyệt → Văn thư đóng dấu,
@@ -40,13 +39,12 @@ export function SealProgressCard({
   const stages = buildSealStages(request, { editing, stopReason })
 
   return (
-    <Card className="flex flex-col gap-4 p-5 pb-4">
-      <SealSectionHeader
-        icon={BadgeCheck}
-        title="Tiến trình duyệt & Đóng dấu"
-        iconColor="text-emerald-600 dark:text-emerald-400"
-      />
-
+    <SealCollapsibleCard
+      className="pb-4"
+      icon={BadgeCheck}
+      title="Tiến trình duyệt & Đóng dấu"
+      iconColor="text-emerald-600 dark:text-emerald-400"
+    >
       <ol className="flex flex-col">
         {stages.map((stage, index) => (
           <TimelineItem
@@ -58,7 +56,7 @@ export function SealProgressCard({
           </TimelineItem>
         ))}
       </ol>
-    </Card>
+    </SealCollapsibleCard>
   )
 }
 
@@ -92,7 +90,9 @@ function StageRow({ stage }: { stage: SealStage }) {
         </span>
       )}
 
-      {stage.time && <span className="text-xs tabular-nums text-muted-foreground">{stage.time}</span>}
+      {stage.time && (
+        <span className="text-xs text-muted-foreground tabular-nums">{stage.time}</span>
+      )}
 
       {/*  ⚠️ Lý do là CHỮ THƯỜNG, cùng nhịp với dòng "Người xử lý" ngay trên nó.
           Bản trước đóng khung đỏ nhạt (viền + nền) — trong một cột hẹp nó đọc ra

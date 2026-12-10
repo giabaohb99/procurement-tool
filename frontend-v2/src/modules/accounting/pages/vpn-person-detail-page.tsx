@@ -1,26 +1,12 @@
-import { Building2, Globe, IdCard, Laptop, Mail, Server, Users } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { PageContainer } from '@/shared/ui/page-container'
-import { type IdentityChip, RecordIdentityCard } from '@/shared/ui/record-identity-card'
 import { VpnActivityCard } from '../components/vpn-activity-card'
-import { VpnCopyChip } from '../components/vpn-copy-chip'
+import { VpnPersonIdentityCard } from '../components/vpn-person-identity-card'
 import { VpnPersonSideCard } from '../components/vpn-person-side-card'
 import { useVpnPerson } from '../hooks/use-vpn'
-import { getInitials } from '../utils/vpn-format'
-
-/** Chip số đếm trên thẻ danh tính (máy chủ được phép, thiết bị, IP) — cùng dáng chip của trang chi tiết máy chủ. */
-function InfoChip({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
-  return (
-    <span className="inline-flex h-6 max-w-full items-center gap-1 rounded-md border px-2 text-xs">
-      <Icon className="size-3 shrink-0 text-muted-foreground" aria-hidden />
-      <span className="truncate">{text}</span>
-    </span>
-  )
-}
 
 /**
  * Chi tiết một nhân sự trên webvpn — cùng khuôn trang chi tiết máy chủ (anh Được 07/12/2026: *"chỗ này cần bố trí
@@ -33,36 +19,17 @@ function InfoChip({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
  *   [                                      ]  [Thiết bị              ]
  *   [                                      ]  [Địa chỉ IP            ]
  *
+ * duoc-CR-806 (10/12/2026, "không cân đối" trên điện thoại): thẻ danh tính đổi sang `VpnPersonIdentityCard` (hết chùm
+ * chip, bảng nhãn–giá trị có nút chép + dải ba ô số, không nhắc tên lần hai); dưới `lg` cột Quyền / Thiết bị / IP lên
+ * TRƯỚC Hoạt động. `grid-cols-1` + `[&>*]:min-w-0`: thiếu thì dòng chữ dài (tên máy NetBird) kéo cột rộng hơn màn và
+ * cả hai khối tràn quá mép phải điện thoại.
+ *
  * Mở từ ma trận Quyền kết nối. Thẻ hồ sơ dọc (`VpnPersonProfileCard`) vẫn dùng ở Tổng quan riêng của nhân viên.
  */
 export function VpnPersonDetailPage() {
   const remoteUserId = Number(useParams().remoteUserId) || 0
   const { data, isLoading, isError } = useVpnPerson(remoteUserId)
   const person = data?.person
-
-  const chips: IdentityChip[] = [
-    ...(data?.remote_role_label ? [{ text: data.remote_role_label }] : []),
-    ...(person?.remote_status_label
-      ? [{ text: person.remote_status_label, tone: 'ok' as const }]
-      : []),
-  ]
-  //  Chip CHÉP ĐƯỢC (anh Được 07/12/2026: "có chức năng copy nữa nha") — bỏ qua giá trị trống.
-  const copyables = [
-    { icon: IdCard, value: person?.employee_code, label: 'mã NV', mono: true },
-    { icon: Building2, value: person?.company_name, label: 'công ty' },
-    { icon: Users, value: person?.department_name, label: 'phòng ban' },
-    { icon: Mail, value: person?.email, label: 'email' },
-  ].filter((c): c is { icon: LucideIcon; value: string; label: string; mono?: boolean } =>
-    Boolean(c.value),
-  )
-  const counts = [
-    {
-      icon: Server,
-      text: `${data?.access.filter((a) => a.allowed).length ?? 0} máy chủ được phép`,
-    },
-    { icon: Laptop, text: `${(data?.login_devices ?? data?.devices)?.length ?? 0} thiết bị` },
-    { icon: Globe, text: `${data?.ips?.length ?? 0} IP` },
-  ]
 
   return (
     <PageContainer className="space-y-4">
@@ -77,37 +44,19 @@ export function VpnPersonDetailPage() {
         </p>
       ) : (
         <>
-          <RecordIdentityCard
-            media={
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-semibold text-primary">
-                {getInitials(person?.full_name ?? '')}
-              </span>
-            }
-            title={person?.full_name ?? '…'}
-            chips={chips}
-            chipsSuffix={
-              <>
-                {copyables.map((c) => (
-                  <VpnCopyChip
-                    key={c.label}
-                    icon={c.icon}
-                    value={c.value}
-                    label={c.label}
-                    mono={c.mono}
-                  />
-                ))}
-                {data && counts.map((c) => <InfoChip key={c.text} icon={c.icon} text={c.text} />)}
-              </>
-            }
-          />
-          <div className="grid items-start gap-4 lg:grid-cols-3">
+          <VpnPersonIdentityCard detail={data} />
+          {/*  Từ `lg` hai cột cao BẰNG NHAU (stretch): Hoạt động ít dòng thì thẻ trái không còn cụt lủn cạnh cột phải dài. */}
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-stretch [&>*]:min-w-0">
             <VpnActivityCard
-              className="lg:col-span-2"
               sessions={data?.sessions}
               appSessions={data?.app_sessions}
               isLoading={isLoading}
             />
-            <VpnPersonSideCard detail={data} />
+            {/*  Điện thoại: Quyền / Thiết bị / IP lên TRƯỚC Hoạt động — thứ người ta vào trang để xem và gạt, còn dòng thời
+                 gian dài thì xuống dưới (duoc-CR-806). Từ `lg` giữ cột phải như cũ. */}
+            <div className="max-lg:order-first lg:[&>*]:h-full">
+              <VpnPersonSideCard detail={data} />
+            </div>
           </div>
         </>
       )}

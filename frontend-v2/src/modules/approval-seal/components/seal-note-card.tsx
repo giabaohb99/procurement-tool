@@ -1,8 +1,7 @@
 import { NotebookPen } from 'lucide-react'
 
-import { Card } from '@/shared/ui/card'
 import type { SealRequest } from '../types/seal-request'
-import { SealSectionHeader } from './seal-section-header'
+import { SealCollapsibleCard } from './seal-collapsible-card'
 
 /**
  * Thẻ **GHI CHÚ NGƯỜI GỬI** của phiếu đóng dấu — đứng ở CỘT TRÁI, ngay dưới Chứng từ &
@@ -21,18 +20,17 @@ export function SealNoteCard({ request }: { request: SealRequest }) {
   if (!request.note?.trim()) return null
 
   return (
-    <Card className="flex flex-col gap-4 p-5">
-      <SealSectionHeader
-        icon={NotebookPen}
-        title="Ghi chú người gửi"
-        iconColor="text-amber-600 dark:text-amber-400"
-      />
+    <SealCollapsibleCard
+      icon={NotebookPen}
+      title="Ghi chú người gửi"
+      iconColor="text-amber-600 dark:text-amber-400"
+    >
       {/*  `whitespace-pre-wrap` giữ nguyên xuống dòng người ta gõ; ở cột hẹp
           380px thì `break-words` lo phần đường dẫn tệp / số dài không có khoảng
           trắng — không có nó thì một chuỗi dài đẩy cả thẻ tràn ra ngoài. */}
-      <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
+      <p className="text-sm leading-relaxed break-words whitespace-pre-wrap text-foreground">
         {request.note}
       </p>
-    </Card>
+    </SealCollapsibleCard>
   )
 }

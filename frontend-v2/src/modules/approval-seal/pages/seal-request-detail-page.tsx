@@ -8,6 +8,7 @@ import { DocumentComments } from '@/modules/procurement/components/document-comm
 import { AuditTimeline } from '@/shared/audit/audit-timeline'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
+import { CardCollapseScope } from '@/shared/ui/card-collapse'
 import { PageContainer } from '@/shared/ui/page-container'
 import { SealApprovalPanel } from '../components/seal-approval-panel'
 import { SealDetailBody } from '../components/seal-detail-body'
@@ -70,7 +71,11 @@ export function SealRequestDetailPage() {
   const headerActions = data ? (
     <>
       {pendingEditable && !editingPending && (
-        <Button variant="outline" className={SEAL_OUTLINE_BTN} onClick={() => setEditingPendingId(data.id)}>
+        <Button
+          variant="outline"
+          className={SEAL_OUTLINE_BTN}
+          onClick={() => setEditingPendingId(data.id)}
+        >
           <Pencil className="size-4" />
           Chỉnh sửa
         </Button>
@@ -145,50 +150,54 @@ export function SealRequestDetailPage() {
       )}
 
       {data && (
-        //  ⚠️ Rãnh 380px này phải LUÔN có thứ để bày. Bản 22/09/2026 từng gác cả ba
-        //  thẻ chỉ-đọc bằng `!canEdit`, nên phiếu NHÁP ra một dải trắng 380px bên
-        //  phải — người dùng đọc ra "màn hình hỏng", không đọc ra "chưa có gì".
-        //  Thêm thẻ vào cột này thì nhớ tự hỏi nó còn gì để nói khi phiếu mới lập.
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-          {/*  Cột trái — mạch *văn bản này là gì* (văn bản → pháp nhân → chứng từ),
+        //  duoc-CR-806: mọi thẻ của trang gập / mở được (Nội dung, Pháp nhân, Chứng từ, Ghi chú,
+        //  Trao đổi, Lịch sử…; trạng thái nhớ theo thẻ). Đang SỬA phiếu thì tắt: ô bắt buộc nằm
+        //  trong thẻ đang gập thì bấm Lưu chỉ thấy câu báo (bẫy thứ nhất của duoc-CR-317).
+        <CardCollapseScope scope={canEdit ? null : 'approval-seal.detail'}>
+          {/*  ⚠️ Rãnh 380px này phải LUÔN có thứ để bày. Bản 22/09/2026 từng gác cả ba
+            thẻ chỉ-đọc bằng `!canEdit`, nên phiếu NHÁP ra một dải trắng 380px bên
+            phải — người dùng đọc ra "màn hình hỏng", không đọc ra "chưa có gì".
+            Thêm thẻ vào cột này thì nhớ tự hỏi nó còn gì để nói khi phiếu mới lập. */}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+            {/*  Cột trái — mạch *văn bản này là gì* (văn bản → pháp nhân → chứng từ),
                rồi tới hai khung DÀI RA THEO THỜI GIAN: Trao đổi và Lịch sử thao tác.
                Cả hai ở đây (22/09/2026) vì cần bề ngang: Trao đổi có ô để gõ vào —
                ô nhập rộng 380px thì một câu ba dòng đọc như cột báo; Lịch sử thì
                mỗi dòng là một câu tự mô tả kèm mốc giờ, cột hẹp là gãy đôi. */}
-          <div className="flex min-w-0 flex-col gap-6">
-            {canEdit ? (
-              <SealRequestForm
-                ref={formRef}
-                request={data}
-                title=""
-                embedded
-                hideActions
-                onPendingChange={onPendingChange}
-                onSaved={() => setEditingPendingId(null)}
-                onCancel={() => navigate(appRoutes.approvalSeal.requests)}
-              />
-            ) : (
-              <>
-                <SealDetailBody request={data} />
-                <DocumentAttachmentsCard
-                  entity="seal_request"
-                  entityId={data.id}
-                  canManage={false}
-                  maxSizeMb={50}
-                  defaultDocType="signed_doc"
+            <div className="flex min-w-0 flex-col gap-6">
+              {canEdit ? (
+                <SealRequestForm
+                  ref={formRef}
+                  request={data}
+                  title=""
+                  embedded
+                  hideActions
+                  onPendingChange={onPendingChange}
+                  onSaved={() => setEditingPendingId(null)}
+                  onCancel={() => navigate(appRoutes.approvalSeal.requests)}
                 />
-                {/*  duoc-CR-806: Ghi chú người gửi đứng NGAY DƯỚI chứng từ (dời từ cuối cột
+              ) : (
+                <>
+                  <SealDetailBody request={data} />
+                  <DocumentAttachmentsCard
+                    entity="seal_request"
+                    entityId={data.id}
+                    canManage={false}
+                    maxSizeMb={50}
+                    defaultDocType="signed_doc"
+                  />
+                  {/*  duoc-CR-806: Ghi chú người gửi đứng NGAY DƯỚI chứng từ (dời từ cuối cột
                      phải) — người duyệt đọc xong chứng từ là đọc luôn lời dặn kèm, không phải
                      cuộn sang góc dưới cột phải mới thấy. Chỉ ở chế độ xem: lúc sửa, ghi chú
                      là ô nhập cuối biểu mẫu. */}
-                <SealNoteCard request={data} />
-              </>
-            )}
-            <DocumentComments entity="seal_request" entityId={data.id} />
-            <AuditTimeline entity="seal_request" entityId={data.id} showMessage dense />
-          </div>
+                  <SealNoteCard request={data} />
+                </>
+              )}
+              <DocumentComments entity="seal_request" entityId={data.id} />
+              <AuditTimeline entity="seal_request" entityId={data.id} showMessage dense />
+            </div>
 
-          {/*  Cột phải — mạch *phiếu đang ở đâu*: lịch sử phê duyệt → người yêu cầu →
+            {/*  Cột phải — mạch *phiếu đang ở đâu*: lịch sử phê duyệt → người yêu cầu →
                dấu vết duyệt/đóng dấu. (Ghi chú người gửi đã dời sang cột trái, dưới
                chứng từ — duoc-CR-806.)
 
@@ -200,23 +209,24 @@ export function SealRequestDetailPage() {
                nào, mà thanh cuộn con trong một cột 380px thì vừa khó thấy vừa khó
                bấm. Đừng dựng lại; muốn thấy khung nào trong lúc đọc phiếu thì xếp
                nó lên ĐẦU cột, đừng ghim cả cột. */}
-          <div className="flex flex-col gap-5">
-            {/*  Gác bằng `approval_instance_id` (phiên gần nhất, kể cả đã xong) chứ
+            <div className="flex flex-col gap-5">
+              {/*  Gác bằng `approval_instance_id` (phiên gần nhất, kể cả đã xong) chứ
                  KHÔNG bằng `approval_running`: thẻ này chứa cả Lịch sử phê duyệt,
                  gác bằng cờ "đang chạy" thì duyệt xong là dấu vết biến mất. */}
-            {data.approval_instance_id != null && <SealApprovalPanel request={data} />}
-            {/*  Người yêu cầu & Đơn vị dựng ở MỌI chế độ, kể cả đang sửa nháp: bốn
+              {data.approval_instance_id != null && <SealApprovalPanel request={data} />}
+              {/*  Người yêu cầu & Đơn vị dựng ở MỌI chế độ, kể cả đang sửa nháp: bốn
                  dòng của nó (tên · chức danh · email · điện thoại) lấy từ hồ sơ người
                  lập, KHÔNG phải ô nhập của biểu mẫu nên không có chuyện hai bản lệch
                  nhau. Tiêu đề phiếu chỉ có tên + chức danh, người văn thư còn cần
                  email/điện thoại để gọi lại khi văn bản thiếu trang. */}
-            <SealRequesterCard request={data} />
-            {/*  Tiến trình "ai lập → ai duyệt → ai đóng dấu" — dựng ở mọi chế độ; lúc
+              <SealRequesterCard request={data} />
+              {/*  Tiến trình "ai lập → ai duyệt → ai đóng dấu" — dựng ở mọi chế độ; lúc
                  đang sửa nó tự bỏ TÊN người sẽ duyệt (giá trị đó là ô chọn bên trái),
                  xem chú thích trong `utils/build-seal-stages.ts`. */}
-            <SealProgressCard request={data} editing={canEdit} />
+              <SealProgressCard request={data} editing={canEdit} />
+            </div>
           </div>
-        </div>
+        </CardCollapseScope>
       )}
     </PageContainer>
   )

@@ -53,7 +53,9 @@ export function SealClerkDetailHeader({
 }: SealClerkDetailHeaderProps) {
   return (
     <header
-      className="static top-0 z-20 -mx-4 -mt-4 mb-5 flex flex-col gap-3.5 border-b border-border/50 bg-canvas/95 px-4 pt-4 pb-3.5 backdrop-blur-md lg:sticky lg:-mx-6 lg:-mt-6 lg:px-6 lg:pt-6"
+      //  Ghim ở MỌI khổ màn (duoc-CR-806, 10/12/2026) — bản cũ chỉ từ `lg` nên laptop ~1000px CSS và
+      //  điện thoại thấy header trôi mất khi cuộn. Cùng luật `seal-detail-header.tsx`.
+      className="sticky top-0 z-20 -mx-4 -mt-4 mb-5 flex flex-col gap-3.5 border-b border-border/50 bg-canvas/95 px-4 pt-4 pb-3.5 backdrop-blur-md lg:-mx-6 lg:-mt-6 lg:px-6 lg:pt-6"
     >
       {/* Hàng 1: Nút Quay lại + Avatar & Tên văn thư + Cụm nút thao tác */}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">

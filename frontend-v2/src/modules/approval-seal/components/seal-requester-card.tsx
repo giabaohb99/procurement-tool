@@ -1,9 +1,8 @@
 import { UserCheck } from 'lucide-react'
 
-import { Card } from '@/shared/ui/card'
 import type { SealRequest } from '../types/seal-request'
 import { SealInfoRow } from './seal-info-row'
-import { SealSectionHeader } from './seal-section-header'
+import { SealCollapsibleCard } from './seal-collapsible-card'
 
 /**
  * Thẻ **NGƯỜI YÊU CẦU & ĐƠN VỊ** — đứng ở CỘT PHẢI (dời 22/09/2026, trước đó là
@@ -19,13 +18,12 @@ import { SealSectionHeader } from './seal-section-header'
  */
 export function SealRequesterCard({ request }: { request: SealRequest }) {
   return (
-    <Card className="flex flex-col gap-3 p-5">
-      <SealSectionHeader
-        icon={UserCheck}
-        title="Người yêu cầu & Đơn vị"
-        iconColor="text-indigo-600 dark:text-indigo-400"
-      />
-
+    <SealCollapsibleCard
+      className="gap-3"
+      icon={UserCheck}
+      title="Người yêu cầu & Đơn vị"
+      iconColor="text-indigo-600 dark:text-indigo-400"
+    >
       {/*  Bốn dòng để NGUYÊN kiểu chữ của `SealInfoRow`, không tự thêm
           `font-mono` / `text-xs` / `text-muted-foreground` — xem chú thích ở
           `seal-info-row.tsx`. */}
@@ -38,6 +36,6 @@ export function SealRequesterCard({ request }: { request: SealRequest }) {
       <SealInfoRow label="Điện thoại">
         <span className="tabular-nums">{request.requester_phone || '—'}</span>
       </SealInfoRow>
-    </Card>
+    </SealCollapsibleCard>
   )
 }

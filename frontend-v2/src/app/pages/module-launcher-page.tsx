@@ -63,10 +63,14 @@ export function ModuleLauncherPage() {
       nó — cuộn hết cỡ vẫn không đọc được. `dvh` lo phần khung, chỗ chừa này lo
       phần nội dung.
     */
-    <div className="mx-auto w-full max-w-7xl px-4 pt-6 pb-16 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 sm:pb-10">
       {/*  duoc-CR-781: đầu trang = lời chào bên trái, ô tìm phân hệ và chức năng bên phải (điện thoại xếp ô tìm
-           xuống dưới, rộng hết khung). `sm:items-end`: ô tìm canh theo dòng ngày tháng, không treo lơ lửng giữa. */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+           xuống dưới, rộng hết khung). `sm:items-end`: ô tìm canh theo dòng ngày tháng, không treo lơ lửng giữa.
+
+           duoc-CR-806 (10/12/2026): khối này DÍNH đỉnh vùng cuộn (`<main>` của `LauncherLayout`) — cuộn xuống
+           lưới phân hệ vẫn thấy lời chào và ô tìm. Đệm trên nằm TRONG khối (không ở khung ngoài) để lúc dính
+           và lúc chưa dính trông y nhau; `-mx` + `px` cho nền mờ phủ trọn bề ngang khung, thẻ trượt bên dưới. */}
+      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-4 bg-canvas/95 px-4 pt-6 pb-3 backdrop-blur-md sm:-mx-6 sm:flex-row sm:items-end sm:justify-between sm:px-6 sm:pt-10 sm:pb-4">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight text-navy sm:text-2xl">
             {greeting()}, {firstName(user?.full_name)}
@@ -83,7 +87,7 @@ export function ModuleLauncherPage() {
         12 phân hệ thành hơn ba màn hình cuộn — thẻ ở bố cục dọc (xem
         `ModuleCard`) đủ hẹp để xếp đôi trên màn 360px.
       */}
-      <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-3 lg:grid-cols-4">
+      <div className="mt-2 grid grid-cols-2 gap-2.5 sm:mt-3 sm:gap-3 lg:grid-cols-4">
         {modules.map(({ module, state }) => (
           <ModuleCard key={module.id} module={module} state={state} />
         ))}

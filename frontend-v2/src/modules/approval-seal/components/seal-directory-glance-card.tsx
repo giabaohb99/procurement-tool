@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Card } from '@/shared/ui/card'
+import { cn } from '@/shared/utils/cn'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { nameInitials } from '@/shared/utils/name-initials'
 import { useSealClerks } from '../hooks/use-seal-clerks'
@@ -28,7 +29,7 @@ const MAX_CLERKS = 4
  *    GLOBAL, …") nên dòng gãy ba hàng và huy hiệu "Văn thư tổng" bị đẩy vào
  *    giữa đoạn chữ. Nay dùng cụm ảnh tròn công ty như ở màn danh sách văn thư.
  */
-export function SealDirectoryGlanceCard() {
+export function SealDirectoryGlanceCard({ className }: { className?: string } = {}) {
   const { data: typeData, isLoading: isLoadingTypes } = useSealTypes({ page: 1, page_size: 10 })
   const { data: clerkData, isLoading: isLoadingClerks } = useSealClerks({ page: 1, page_size: 10 })
 
@@ -36,7 +37,10 @@ export function SealDirectoryGlanceCard() {
   const clerks = clerkData?.items ?? []
 
   return (
-    <div className="grid items-start gap-4 md:grid-cols-2">
+    //  `className` để trang Tổng quan xếp DỌC hai khối khi đặt trong cột hẹp (duoc-CR-806).
+    //  `grid-cols-1` + `[&>*]:min-w-0`: thiếu thì cột lưới không co dưới bề rộng nội dung và cả hai
+    //  thẻ tràn quá mép phải trên điện thoại (cắt mất "Quản lý", "Phân công", "(3 công ty)").
+    <div className={cn('grid grid-cols-1 items-start gap-4 md:grid-cols-2 [&>*]:min-w-0', className)}>
       <GlanceCard
         icon={<Stamp className="size-4 text-rose-600 dark:text-rose-400" />}
         title="Danh mục con dấu lưu hành"
@@ -92,9 +96,7 @@ export function SealDirectoryGlanceCard() {
                     )}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {c.companies?.length
-                      ? `${c.companies.length} pháp nhân`
-                      : 'Chưa gán pháp nhân'}
+                    {c.companies?.length ? `${c.companies.length} pháp nhân` : 'Chưa gán pháp nhân'}
                   </span>
                 </div>
               </div>

@@ -9,7 +9,7 @@ import { nameInitials } from '@/shared/utils/name-initials'
 import { CompanyAvatarGroup } from '../components/company-avatar-group'
 import { ClerkStatusBadge } from '../components/status-pill'
 import type { SealClerkGroup } from '../types/seal-clerk'
-import { shortCompanyName } from '../utils/short-company-name'
+import { shortCompanyName } from '@/shared/utils/short-company-name'
 
 interface UseSealClerkColumnsOptions {
   canManage: boolean

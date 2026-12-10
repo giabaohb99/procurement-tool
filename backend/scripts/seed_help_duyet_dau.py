@@ -202,7 +202,12 @@ Nháp  ─────────────►  Chờ duyệt  ────�
 <p>Dòng thời gian mới nhất ở trên: ai trình, ai duyệt chặng nào, lúc nào. Ký hết các chặng thì mốc ghi <em>Hệ thống đã chuyển phiếu sang Văn thư đóng dấu</em>, và trên cùng có dòng <strong>Đang chờ Văn thư đóng dấu</strong> kèm tên văn thư; văn thư đóng xong thì dòng đó đổi thành <em>… đã đóng dấu</em>.</p>
 
 <h2>Danh sách phiếu</h2>
-<p>Màn <strong>Yêu cầu đóng dấu</strong> lọc theo công ty, bộ phận, trạng thái, ngày tạo; ô tìm theo mã, mục đích. Bảng trống với câu <em>Không có yêu cầu đóng dấu nào khớp bộ lọc</em> nghĩa là bộ lọc đang loại hết — bấm <strong>Xóa lọc</strong>. Câu <em>Chưa có yêu cầu đóng dấu nào</em> mới là chưa có phiếu.</p>""",
+<p>Màn <strong>Yêu cầu đóng dấu</strong> lọc theo công ty, bộ phận, trạng thái, ngày tạo; ô tìm theo mã, mục đích. Bảng trống với câu <em>Không có yêu cầu đóng dấu nào khớp bộ lọc</em> nghĩa là bộ lọc đang loại hết — bấm <strong>Xóa lọc</strong>. Câu <em>Chưa có yêu cầu đóng dấu nào</em> mới là chưa có phiếu.</p>
+<p>Từ màn <strong>Tổng quan</strong>, nút <strong>Danh sách yêu cầu đóng dấu</strong> mở thẳng màn này.</p>
+
+<h2>Xem trên điện thoại</h2>
+<p>Trên điện thoại, danh sách phiếu (và danh sách <strong>Phân công văn thư</strong>) hiện dạng <strong>thẻ</strong> thay cho bảng: mỗi phiếu một thẻ ghi mục đích, trạng thái, mã phiếu, ngày tạo, công ty, số bản và người tạo; bấm vào thẻ để mở phiếu. Các ô lọc nằm sau nút hình phễu cạnh ô tìm.</p>
+<p>Ở trang chi tiết, dải tên phiếu và các nút luôn nằm trên cùng khi cuộn. Mỗi thẻ (<strong>Chứng từ</strong>, <strong>Tiến trình duyệt &amp; Đóng dấu</strong>, <strong>Lịch sử phê duyệt</strong>, <strong>Trao đổi</strong>…) có mũi tên ở góc phải tiêu đề để <strong>thu gọn</strong> hoặc mở lại; hệ thống nhớ thẻ nào bạn đã thu gọn cho lần sau. Khi đang <strong>Chỉnh sửa</strong> phiếu thì mọi thẻ luôn mở để không sót ô phải điền.</p>""",
         },
         {
             "title": QUAN_TRI,
@@ -210,6 +215,8 @@ Nháp  ─────────────►  Chờ duyệt  ────�
             "summary": "Gán văn thư cho từng công ty, văn thư tổng, luồng duyệt nhiều chặng",
             "content": f"""<h2>Phân công văn thư</h2>
 <p>Menu <strong>Duyệt dấu ▸ Phân công văn thư</strong>: gán mỗi công ty ít nhất một văn thư đang hoạt động, và một <strong>Văn thư tổng</strong> cho phiếu nhiều công ty. Công ty nào thiếu văn thư thì phiếu của công ty đó duyệt xong sẽ không ai đóng dấu được (trang chi tiết báo <em>Chưa phân công văn thư cho công ty này</em>). Văn thư tạm dừng không nhận phiếu.</p>
+
+<p>Trang chi tiết một văn thư có bốn thẻ — <strong>Cấu hình phân công đóng dấu</strong>, <strong>Trao đổi</strong>, <strong>Thông tin nhân sự</strong>, <strong>Lịch sử thao tác</strong> — thẻ nào cũng thu gọn được bằng mũi tên ở góc phải tiêu đề. Thu gọn thẻ Cấu hình khi đang sửa dở thì thay đổi chưa lưu vẫn còn; bấm <strong>Lưu</strong> vẫn lưu đủ.</p>
 
 <h2>Luồng duyệt</h2>
 <p>Các chặng duyệt (Trưởng bộ phận, Pháp lý kiểm tra…) khai ở phân hệ <strong>Phê duyệt ▸ Luồng duyệt</strong> (bật bằng <strong>Bật bộ máy duyệt</strong> cho Duyệt dấu). Luồng chỉ gồm các chặng <strong>duyệt</strong>; bước văn thư đóng dấu luôn nằm sau luồng và theo bảng Phân công văn thư. Bỏ hay thêm chặng ở đó thì thẻ Tiến trình của phiếu mới tự đổi theo.</p>

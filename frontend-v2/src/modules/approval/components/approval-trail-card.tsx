@@ -19,7 +19,9 @@ import {
 
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { useCardCollapse } from '@/shared/hooks/use-card-collapse'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
+import { CardCollapseToggle } from '@/shared/ui/card-collapse'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { cn } from '@/shared/utils/cn'
 import { formatDateTime } from '@/shared/utils/format-date'
@@ -185,6 +187,7 @@ export function ApprovalTrailCard({
   className,
 }: ApprovalTrailCardProps) {
   const { data, isLoading } = useApprovalTrail(instanceId)
+  const collapse = useCardCollapse('Lịch sử phê duyệt')
 
   const instance = data?.instance
   const wantsUpcoming = showUpcoming && instance?.status === INSTANCE_STATUS.running
@@ -215,6 +218,7 @@ export function ApprovalTrailCard({
           {instance && <InstanceStatus status={instance.status} label={instance.status_label} />}
         </CardTitle>
 
+        <div className="flex shrink-0 items-center gap-1.5">
         {!hidePrint && (
           <Button
             type="button"
@@ -231,9 +235,20 @@ export function ApprovalTrailCard({
             In
           </Button>
         )}
+        {/*  Gập / mở (duoc-CR-806): chỉ có khi trang bọc `CardCollapseScope` — mọi màn khác
+             không bọc nên thẻ vẫn luôn mở, không thêm nút. */}
+        {collapse.collapsible && (
+          <CardCollapseToggle
+            title="Lịch sử phê duyệt"
+            open={collapse.open}
+            onToggle={collapse.toggle}
+            className="print:hidden"
+          />
+        )}
+        </div>
       </CardHeader>
 
-      {isLoading && (
+      {collapse.open && isLoading && (
         <CardContent className="space-y-4 px-5 py-5">
           <Skeleton className="h-16 w-full" />
           <Skeleton className="h-32 w-full" />
@@ -247,7 +262,7 @@ export function ApprovalTrailCard({
            mang đủ người trình + thời điểm + tên luồng và số bản (backend ghi
            sẵn vào `comment`), "Vị trí hiện tại" thì trùng với mốc "Đang chờ
            phản hồi" nằm đầu danh sách, còn kết cục đã có huy hiệu ở tiêu đề. */}
-      {!isLoading && instance && (
+      {collapse.open && !isLoading && instance && (
         <>
           <CardContent className="px-5 py-5">
             <div className="max-w-6xl">

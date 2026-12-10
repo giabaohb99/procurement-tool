@@ -1,4 +1,4 @@
-import { Copy, Plus, Search } from 'lucide-react'
+import { Copy, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -18,14 +18,15 @@ import type { ListParams } from '@/shared/types/api'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { DateRangePicker } from '@/shared/ui/date-range-picker'
-import { Input } from '@/shared/ui/input'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
+import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 import { formatDateTime } from '@/shared/utils/format-date'
 import { CompanyAvatarGroup } from '../components/company-avatar-group'
+import { SealRequestCard } from '../components/seal-request-card'
 import { SealStatusBadge } from '../components/status-pill'
 import { SEAL_REQUEST_FILTER_FIELDS } from '../config/seal-request-filter-fields'
 import { useSealRequests } from '../hooks/use-seal-requests'
@@ -343,13 +344,17 @@ function SealRequestListContent() {
   )
 
   return (
-    <PageContainer fill>
+    //  ⚠️ `fill` chỉ từ `md` (cùng luật `CrudListPage`): khổ hẹp danh sách là THẺ, nhét vào khe
+    //  `fill` thì thành cuộn lồng vài trăm pixel — cả trang phải cuộn tự nhiên (duoc-CR-806).
+    <PageContainer fill className="max-md:h-auto">
       <PageHeader
         title="Yêu cầu đóng dấu"
-        description="Tạo và theo dõi yêu cầu trình ký, duyệt và đóng dấu chứng từ."
+        //  Khổ hẹp (cùng luật `CrudListPage`): ẩn dòng mô tả — câu giới thiệu đọc một lần, ngốn hai
+        //  dòng ở đầu mọi lần mở; nút chính giãn hết hàng cho dễ chạm thay vì đứng lẻ mép phải.
+        description={<span className="max-md:hidden">Tạo và theo dõi yêu cầu trình ký, duyệt và đóng dấu chứng từ.</span>}
         actions={
           canCreate ? (
-            <Button onClick={() => navigate(appRoutes.approvalSeal.new)}>
+            <Button className="max-md:flex-1" onClick={() => navigate(appRoutes.approvalSeal.new)}>
               <Plus className="size-4" />
               Tạo yêu cầu
             </Button>
@@ -371,6 +376,10 @@ function SealRequestListContent() {
           sortBy={sortBy}
           sortDir={sortDir}
           onSortChange={handleSortChange}
+          //  Khổ điện thoại (< 768px): THẺ thay bảng 8 cột, kèm ô "Xếp theo" vì thẻ không có
+          //  hàng tiêu đề để bấm xếp — xem `SealRequestCard` (duoc-CR-806).
+          mobileCard={(r: SealRequest) => <SealRequestCard request={r} />}
+          mobileSort
           pagination={{
             page,
             pageSize,
@@ -381,22 +390,23 @@ function SealRequestListContent() {
           }}
           toolbar={
             <>
-              <div className="relative min-w-56 flex-1 md:max-w-xs">
-                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  className="pl-9 h-9 text-xs"
-                  placeholder="Tìm theo mã, mục đích…"
-                  value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
-                />
-              </div>
+              {/*  Khổ hẹp: thanh công cụ MỘT hàng (tìm · Bộ lọc · Xếp theo · Tải lại), cùng luật màn
+                   Văn bản. Ô tìm cũ khai sàn 224px nên hai nút Xếp / Tải lại rơi xuống hàng riêng lẻ
+                   loi ở mép phải. Sàn chỉ áp từ `md`; điện thoại dùng câu gợi ý ngắn + Bộ lọc chỉ biểu tượng. */}
+              <SearchField
+                value={keyword}
+                onChange={setKeyword}
+                placeholder="Tìm theo mã, mục đích…"
+                placeholderShort="Tìm mã, mục đích…"
+                className="md:min-w-56 md:max-w-xs"
+              />
 
               <div className="hidden md:flex md:flex-wrap md:items-center md:gap-2">
                 {filterControls}
                 <ConditionalFilter />
               </div>
 
-              <QuickFilterSheet activeCount={activeCount} onClearAll={clearAllFilters}>
+              <QuickFilterSheet iconOnly activeCount={activeCount} onClearAll={clearAllFilters}>
                 <div className="space-y-3">{filterControls}</div>
               </QuickFilterSheet>
             </>

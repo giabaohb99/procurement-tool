@@ -22,6 +22,11 @@ interface SealDetailHeaderProps {
  * - Hàng 1: Nút Back + Tiêu đề văn bản + Dải nút thao tác nghiệp vụ.
  * - Hàng 2: Dải thông tin tóm tắt (Mã phiếu, Trạng thái, Số bản, Người tạo, Công ty đóng dấu, Ngày tạo).
  *
+ * ⚠️ Ghim ở MỌI khổ màn (duoc-CR-806, 10/12/2026). Bản cũ chỉ ghim từ `lg` nên laptop / màn Retina
+ * ~1000px CSS và điện thoại đều thấy header trôi mất khi cuộn — người dùng báo "cố định phần này", kèm
+ * ảnh chụp khổ điện thoại. Trên điện thoại khối này cao ~160px (tên phiếu, mã, trạng thái, người tạo,
+ * công ty, ngày); đổi lại là luôn thấy đang đọc phiếu nào và nút thao tác luôn trong tầm.
+ *
  * Phép đo chiều cao (`ResizeObserver` ghi biến CSS `--seal-header-h`) đã GỠ ngày
  * 22/09/2026: nó chỉ có đúng một người dùng là cột phải lúc còn ghim, mà cột phải
  * nay cuộn theo trang. Đo mãi mà không ai đọc thì chỉ tổ chạy mỗi lần đổi khổ màn.
@@ -31,7 +36,7 @@ export function SealDetailHeader({ request, onBack, actions }: SealDetailHeaderP
 
   return (
     <header
-      className="static top-0 z-20 -mx-4 -mt-4 mb-5 flex flex-col gap-3.5 border-b border-border/50 bg-canvas/95 px-4 pt-4 pb-3.5 backdrop-blur-md lg:sticky lg:-mx-6 lg:-mt-6 lg:px-6 lg:pt-6"
+      className="sticky top-0 z-20 -mx-4 -mt-4 mb-5 flex flex-col gap-3.5 border-b border-border/50 bg-canvas/95 px-4 pt-4 pb-3.5 backdrop-blur-md lg:-mx-6 lg:-mt-6 lg:px-6 lg:pt-6"
     >
       {/* Hàng 1: Nút Quay lại + Tiêu đề + Cụm nút thao tác */}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">

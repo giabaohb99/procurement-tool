@@ -1,9 +1,20 @@
 import { CircleCheck, CircleX } from 'lucide-react'
 
 import { appRoutes } from '@/shared/constants/app-routes'
-import type { CrudConfig } from '@/shared/crud'
+import { CrudRecordCard, type CrudConfig } from '@/shared/crud'
 import { Badge } from '@/shared/ui/badge'
 import type { SealType } from '../types/seal-type'
+
+/** Huy hiệu trạng thái — dùng chung cho thẻ danh tính trang chi tiết và thẻ ở khổ điện thoại. */
+function sealTypeChips(t: SealType) {
+  return [
+    {
+      icon: t.is_active ? CircleCheck : CircleX,
+      text: t.is_active ? 'Đang dùng' : 'Ngừng / Ẩn',
+      tone: t.is_active ? ('ok' as const) : ('muted' as const),
+    },
+  ]
+}
 
 export const SEAL_TYPE_CRUD_CONFIG: CrudConfig<SealType> = {
   entity: 'seal_type',
@@ -28,13 +39,15 @@ export const SEAL_TYPE_CRUD_CONFIG: CrudConfig<SealType> = {
   ],
   getItemName: (t) => t.name,
   deleteWarning: 'Các phiếu yêu cầu đóng dấu đang dùng loại con dấu này có thể bị ảnh hưởng.',
-  chips: (t) => [
-    {
-      icon: t.is_active ? CircleCheck : CircleX,
-      text: t.is_active ? 'Đang dùng' : 'Ngừng / Ẩn',
-      tone: t.is_active ? ('ok' as const) : ('muted' as const),
-    },
-  ],
+  chips: sealTypeChips,
+  //  Khổ điện thoại: THẺ thay bảng, dùng lại đúng huy hiệu của trang chi tiết (duoc-CR-806).
+  mobileCard: (t) => (
+    <CrudRecordCard
+      title={t.name}
+      subtitle={t.description && <span className="block truncate">{t.description}</span>}
+      chips={sealTypeChips(t)}
+    />
+  ),
   columns: [
     {
       key: 'name',

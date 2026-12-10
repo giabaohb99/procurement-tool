@@ -114,6 +114,33 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-806-giao-dien-dien-thoai | Duyệt dấu và Kế toán: giao diện điện thoại dạng thẻ, thẻ thu gọn được, bộ lọc máy chủ
+- status: xong
+- date: 2026-12-10
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được xem Duyệt dấu và Kế toán trên điện thoại thấy bảng phải cuộn ngang, trang chi tiết dài và một số
+khối không cân đối, nên nhờ chuyển bảng sang dạng thẻ và chỉnh lại bố cục từng màn.
+
+**Đã làm**
+- Duyệt dấu: danh sách yêu cầu, danh sách văn thư và danh mục loại dấu hiện dạng thẻ trên điện thoại; ô lọc gom sau nút
+  hình phễu. Đầu trang chi tiết phiếu và chi tiết văn thư luôn nằm trên cùng khi cuộn. Mọi thẻ ở hai trang chi tiết thu gọn
+  được và hệ thống nhớ thẻ nào đã thu gọn; khi đang sửa phiếu thì thẻ luôn mở.
+- Trang Tổng quan Duyệt dấu bố trí lại thành hai cột độc lập, các nút đầu trang trên điện thoại ghi rõ chữ (nút
+  **Danh sách yêu cầu đóng dấu** thay cho nút chỉ có biểu tượng).
+- Trang chủ các phân hệ: lời chào và ô tìm phân hệ nằm cố định khi cuộn.
+- Kế toán: khối Giám sát truy cập, màn Quyền kết nối, màn Máy chủ kế toán, màn Thiết bị và tab Người có quyền hiện dạng
+  thẻ trên điện thoại, có công tắc cấp quyền và nút ngắt ngay trên thẻ. Màn Máy chủ kế toán có thêm bộ lọc tìm kiếm,
+  trạng thái, thiết bị và phạm vi.
+- Trang chi tiết nhân sự VPN và chi tiết máy chủ dùng chung một thẻ thông tin: bốn mục có nút chép và ba ô số, màn rộng
+  gom thành một dải ngang; hai cột phía dưới cân chiều cao, cột phải cố định 360px.
+- Bổ sung bài hướng dẫn sử dụng Duyệt dấu: cách xem trên điện thoại, thu gọn thẻ, trang chi tiết văn thư; nạp lại chỉ mục
+  Trợ lý AI trên dev. Công cụ MCP và cẩm nang Trợ lý không đổi vì không đổi API.
+
+Kiểm: vitest phân hệ accounting 114 bài và approval-seal 83 bài xanh, typecheck và lint sạch; chụp màn hình kiểm ở khổ
+iPhone 13, 1280px và 1557px, không có phần tử tràn ngang.
+Mã nguồn: `frontend-v2/src/modules/approval-seal/`, `frontend-v2/src/modules/accounting/`, `frontend-v2/src/shared/utils/short-company-name.ts`, `frontend-v2/src/app/pages/module-launcher-page.tsx`, `backend/scripts/seed_help_duyet_dau.py`.
+
 ## san-xuat-san-pham-co-so-du-lieu-0912 | Sản xuất gia công: viết lại cơ sở dữ liệu phần Sản phẩm theo nguyên tắc mọi mã bình đẳng
 - status: xong
 - date: 2026-12-09

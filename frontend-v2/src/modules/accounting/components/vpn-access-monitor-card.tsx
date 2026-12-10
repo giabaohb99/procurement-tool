@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
+import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
@@ -12,6 +13,7 @@ import { useVpnBlockedIpSet } from '../hooks/use-vpn-admin'
 import type { VpnOnlinePerson } from '../types/vpn'
 import { normalizeVpnIp } from '../utils/vpn-ip'
 import { VpnBlockedIpDialog } from './vpn-blocked-ip-dialog'
+import { VpnOnlinePersonCard } from './vpn-online-person-card'
 import { VpnOnlinePersonRow } from './vpn-online-person-row'
 
 //  Cột thời gian tự nhảy theo đồng hồ, không đợi lượt nạp lại của trang.
@@ -42,6 +44,8 @@ export function VpnAccessMonitorCard({
   isFetching,
   onRefresh,
 }: VpnAccessMonitorCardProps) {
+  //  Điện thoại: THẺ thay bảng 8 cột (duoc-CR-806) — xem `VpnOnlinePersonCard`.
+  const isMobile = useIsMobile()
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), TICK_MS)
@@ -64,8 +68,10 @@ export function VpnAccessMonitorCard({
 
   return (
     <Card className="gap-0 py-0">
-      <CardHeader className="flex flex-row items-center justify-between border-b px-4 py-3 [.border-b]:pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
+      {/*  `flex-wrap` (duoc-CR-806): thiếu nó thì trên điện thoại hai nút giữ hàng và ép tiêu đề còn một
+           cột hẹp, mỗi chữ một dòng ("Giám / sát / truy / cập"). Nay hai nút tự xuống hàng dưới. */}
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b px-4 py-3 [.border-b]:pb-3">
+        <CardTitle className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-base">
           <span className="relative flex size-2">
             {total > 0 && (
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
@@ -84,7 +90,7 @@ export function VpnAccessMonitorCard({
             </span>
           )}
         </CardTitle>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <VpnBlockedIpDialog />
           <Button variant="outline" size="sm" onClick={onRefresh} disabled={isFetching}>
             <RefreshCw className={cn('size-4', isFetching && 'animate-spin')} aria-hidden />
@@ -99,6 +105,19 @@ export function VpnAccessMonitorCard({
           <p className="py-10 text-center text-sm text-muted-foreground">
             Không có ai đang mở app hay đang kết nối.
           </p>
+        ) : isMobile ? (
+          <div className="divide-y">
+            {people.map((p) => (
+              <VpnOnlinePersonCard
+                key={p.remote_user_id}
+                person={p}
+                now={now}
+                blocked={blockedIps.has(normalizeVpnIp(p.client_ip))}
+                open={openIds.has(p.remote_user_id)}
+                onToggle={() => toggle(p.remote_user_id)}
+              />
+            ))}
+          </div>
         ) : (
           <Table>
             <TableHeader>

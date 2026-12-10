@@ -2,10 +2,9 @@ import { ExternalLink, UserCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
-import { Card } from '@/shared/ui/card'
 import type { Employee } from '@/modules/hr/types/employee'
 import { SealInfoRow } from './seal-info-row'
-import { SealSectionHeader } from './seal-section-header'
+import { SealCollapsibleCard } from './seal-collapsible-card'
 
 interface SealClerkEmployeeCardProps {
   employeeId: number
@@ -41,25 +40,24 @@ export function SealClerkEmployeeCard({
   const phone = employee?.phone
 
   return (
-    <Card className="flex flex-col gap-3 p-5">
-      <SealSectionHeader
-        icon={UserCheck}
-        title="Thông tin nhân sự"
-        extra={
-          employeeId > 0 && canViewEmployee ? (
-            <Link
-              to={appRoutes.hr.employeeDetail(employeeId)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-primary transition-colors hover:underline"
-            >
-              Xem hồ sơ
-              <ExternalLink className="size-3" />
-            </Link>
-          ) : undefined
-        }
-      />
-
+    <SealCollapsibleCard
+      className="gap-3"
+      icon={UserCheck}
+      title="Thông tin nhân sự"
+      extra={
+        employeeId > 0 && canViewEmployee ? (
+          <Link
+            to={appRoutes.hr.employeeDetail(employeeId)}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-xs text-primary transition-colors hover:underline"
+          >
+            Xem hồ sơ
+            <ExternalLink className="size-3" />
+          </Link>
+        ) : undefined
+      }
+    >
       <SealInfoRow label="Mã NV">{employee?.code || fallbackCode || '—'}</SealInfoRow>
       <SealInfoRow label="Họ và tên">{employee?.full_name || fallbackName || '—'}</SealInfoRow>
 
@@ -75,7 +73,7 @@ export function SealClerkEmployeeCard({
 
       <SealInfoRow label="Điện thoại">
         {phone ? (
-          <a href={`tel:${phone}`} className="tabular-nums text-primary hover:underline">
+          <a href={`tel:${phone}`} className="text-primary tabular-nums hover:underline">
             {phone}
           </a>
         ) : (
@@ -95,6 +93,6 @@ export function SealClerkEmployeeCard({
       {employee?.status_label && (
         <SealInfoRow label="Tình trạng">{employee.status_label}</SealInfoRow>
       )}
-    </Card>
+    </SealCollapsibleCard>
   )
 }

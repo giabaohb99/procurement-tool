@@ -32,6 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/ui/select'
+import { SealClerkCard } from '../components/seal-clerk-card'
 import { SealClerkStatCard } from '../components/seal-clerk-stat-card'
 import { SEAL_CLERK_FILTER_FIELDS } from '../config/seal-clerk-filter-fields'
 import { useSealClerkColumns } from '../hooks/use-seal-clerk-columns'
@@ -198,16 +199,23 @@ function SealClerkListContent() {
   ) : null
 
   return (
-    <PageContainer fill>
+    //  ⚠️ `fill` chỉ từ `md` (cùng luật `CrudListPage`): khổ hẹp danh sách là THẺ, nhét vào khe
+    //  `fill` thì thành cuộn lồng vài trăm pixel — cả trang phải cuộn tự nhiên (duoc-CR-806).
+    <PageContainer fill className="max-md:h-auto">
       {/*  Nút Tải lại ĐÃ BỎ khỏi đây (22/09/2026): `DataTable` tự dựng sẵn một
           nút Tải lại trong thanh công cụ của nó, nên trang có hai nút giống hệt
           nhau cách nhau một gang tay, làm cùng một việc. */}
       <PageHeader
         title="Phân công văn thư đóng dấu"
-        description="Quản lý nhân sự văn thư chịu trách nhiệm đóng dấu theo từng công ty và văn thư tổng xử lý các hồ sơ đa pháp nhân."
+        //  Khổ hẹp: ẩn mô tả, nút chính giãn hết hàng (cùng luật `CrudListPage`, duoc-CR-806).
+        description={
+          <span className="max-md:hidden">
+            Quản lý nhân sự văn thư chịu trách nhiệm đóng dấu theo từng công ty và văn thư tổng xử lý các hồ sơ đa pháp nhân.
+          </span>
+        }
         actions={
           canManage && (
-            <Button onClick={() => navigate(appRoutes.approvalSeal.clerksNew)}>
+            <Button className="max-md:flex-1" onClick={() => navigate(appRoutes.approvalSeal.clerksNew)}>
               <Plus className="size-4" />
               Thêm phân công
             </Button>
@@ -278,6 +286,9 @@ function SealClerkListContent() {
           sortBy={sortBy}
           sortDir={sortDir}
           onSortChange={handleSortChange}
+          //  Khổ điện thoại: THẺ thay bảng — xem `SealClerkCard` (duoc-CR-806).
+          mobileCard={(r: SealClerkGroup) => <SealClerkCard clerk={r} />}
+          mobileSort
           pagination={{
             page,
             pageSize,
@@ -292,19 +303,21 @@ function SealClerkListContent() {
                    này tự ghép `<Input>` + icon): khác một khối liền có NÚT XÓA
                    CHỮ, vòng sáng đúng của cả khối, và câu gợi ý tự rút gọn ở khổ
                    điện thoại. Sàn `min-w-40` để nó không bị cụm nút bóp còn vô
-                   dụng đúng lúc vừa bật bộ lọc. */}
+                   dụng đúng lúc vừa bật bộ lọc. duoc-CR-806: bỏ sàn đó ở khổ hẹp + Bộ lọc chỉ
+                   biểu tượng — sàn 160px làm nút Xếp / Tải lại rơi xuống hàng thứ hai. */}
               <SearchField
                 value={keyword}
                 onChange={setKeyword}
                 placeholder="Tìm theo tên, mã văn thư, công ty…"
                 placeholderShort="Tìm văn thư…"
-                className="max-md:min-w-40 md:w-72 md:max-w-sm md:flex-none"
+                className="md:w-72 md:max-w-sm md:flex-none"
               />
 
               {/*  Khổ hẹp: ô chọn công ty + lọc nâng cao dọn vào tờ trượt, thanh
                    công cụ còn một hàng. Cùng khuôn với Yêu cầu đóng dấu và các
                    màn Thu mua. */}
               <QuickFilterSheet
+                iconOnly
                 activeCount={activeCount + (companyId !== ALL ? 1 : 0)}
                 onClearAll={() => {
                   setCompanyId(ALL)

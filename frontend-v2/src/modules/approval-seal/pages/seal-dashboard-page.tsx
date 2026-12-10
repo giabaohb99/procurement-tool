@@ -39,14 +39,7 @@ import { SEAL_STATUS, SEAL_STATUS_CHART_COLOR, SEAL_STATUS_LABELS } from '../typ
 
 /** Các khối bảng/biểu đồ có thể ẩn/hiện trên trang tổng quan. */
 type BlockKey =
-  | 'recent'
-  | 'approve'
-  | 'clerk'
-  | 'director'
-  | 'trend'
-  | 'status'
-  | 'company'
-  | 'directory'
+  'recent' | 'approve' | 'clerk' | 'director' | 'trend' | 'status' | 'company' | 'directory'
 
 const BLOCK_LABELS: Record<BlockKey, string> = {
   recent: 'Phiếu gần đây của tôi',
@@ -225,10 +218,19 @@ export function SealDashboardPage() {
     <PageContainer>
       <PageHeader
         title="Tổng quan Duyệt dấu"
-        description="Theo dõi tình trạng trình ký, tiến độ thẩm định và số lượng đóng dấu chứng từ toàn hệ thống."
+        //  Khổ hẹp: ẩn câu giới thiệu; cụm nút ba hàng — ngày · Danh sách yêu cầu đóng dấu (cả hàng, nhãn
+        //  dài) · (Hiển thị | Tạo yêu cầu). GIỮ CHỮ trên mọi nút: bản rút còn biểu tượng bị hỏi "nút
+        //  này là gì" ngay lượt đầu (duoc-CR-806, 10/12/2026). Thứ tự hàng đặt bằng `order`.
+        description={
+          <span className="max-md:hidden">
+            Theo dõi tình trạng trình ký, tiến độ thẩm định và số lượng đóng dấu chứng từ toàn hệ
+            thống.
+          </span>
+        }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-md:w-full">
             <DateRangePicker
+              className="max-md:order-1 max-md:w-full"
               from={reportRange.from}
               to={reportRange.to}
               placeholder="Khoảng thời gian…"
@@ -237,7 +239,7 @@ export function SealDashboardPage() {
             {menuKeys.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline">
+                  <Button variant="outline" className="max-md:order-3 max-md:flex-1">
                     <SlidersHorizontal className="mr-1.5 size-4" />
                     Hiển thị
                   </Button>
@@ -258,14 +260,16 @@ export function SealDashboardPage() {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="max-md:order-2 max-md:w-full">
               <Link to={appRoutes.approvalSeal.requests}>
                 <List className="mr-1.5 size-4" />
-                Danh sách
+                {/*  Ghi ĐỦ "Danh sách yêu cầu đóng dấu" — "Danh sách" / "Tất cả yêu cầu" đều bị hỏi lại
+                     "danh sách gì" (duoc-CR-806). Mở đúng màn của mục menu "Yêu cầu đóng dấu". */}
+                Danh sách yêu cầu đóng dấu
               </Link>
             </Button>
             {can('seal_request', 'create') && (
-              <Button asChild className="bg-primary hover:bg-primary/90">
+              <Button asChild className="bg-primary hover:bg-primary/90 max-md:order-4 max-md:flex-1">
                 <Link to={appRoutes.approvalSeal.new}>
                   <Plus className="mr-1.5 size-4" />
                   Tạo yêu cầu
@@ -277,7 +281,9 @@ export function SealDashboardPage() {
       />
 
       {/* ── 1. Dải thẻ KPI Metrics đa chiều ───────────────────────────────── */}
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+      {/*  Hai cột ngay từ điện thoại (bản cũ một cột: năm ô xếp dọc dài cả màn hình); ô lẻ cuối giãn
+           hết hàng cho khỏi hở một ô trống. Năm ô một hàng từ `lg` (duoc-CR-806). */}
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
         {/* Phiếu của tôi */}
         <StatCard
           icon={Stamp}
@@ -327,7 +333,9 @@ export function SealDashboardPage() {
         <StatCard
           icon={CheckCircle2}
           label="Đã hoàn thành"
-          value={clerk ? clerk.completed : (mineByStatus[SEAL_STATUS.completed] ?? completedStatsCount)}
+          value={
+            clerk ? clerk.completed : (mineByStatus[SEAL_STATUS.completed] ?? completedStatsCount)
+          }
           hint={clerk ? 'Văn thư đã đóng dấu' : 'Đã đóng dấu bàn giao'}
           loading={isLoading}
           to={withStatus(SEAL_STATUS.completed)}
@@ -338,7 +346,9 @@ export function SealDashboardPage() {
           <StatCard
             icon={AlertCircle}
             label="Bị từ chối / Trả lại"
-            value={(mineByStatus[SEAL_STATUS.rejected] ?? 0) + (mineByStatus[SEAL_STATUS.returned] ?? 0)}
+            value={
+              (mineByStatus[SEAL_STATUS.rejected] ?? 0) + (mineByStatus[SEAL_STATUS.returned] ?? 0)
+            }
             hint="Cần xem lý do & hiệu chỉnh"
             tone="danger"
             loading={isLoading}
@@ -356,75 +366,90 @@ export function SealDashboardPage() {
         )}
       </div>
 
-      {/* ── 2. Hàng đợi công việc & Danh sách gần đây ──────────────────────── */}
-      {/*  `items-start`: mỗi hàng đợi cao theo SỐ DÒNG của nó. Bản trước kéo
-          bằng nhau (`items-stretch` + `h-full`) nên hàng đợi một dòng nằm cạnh
-          hàng đợi bốn dòng để thừa một mảng trắng gần 200px — trông như khối
-          vẽ hỏng. Mép dưới so le thì thật thà hơn một cái hộp rỗng. */}
-      {queueCards.length > 0 && (
-        <div className={cn('mb-4 grid items-start gap-4', queueCards.length >= 2 && 'lg:grid-cols-2')}>
-          {queueCards}
-        </div>
-      )}
-
-      {/* ── 4. Thống kê phân tích: Xu hướng · Trạng thái · Công ty ────────── */}
-      {(shows('trend') || shows('status') || shows('company')) && stats && (
-        <div className="mb-4 flex flex-col gap-4">
-          <div className="grid items-start gap-4 lg:grid-cols-3">
-            {/* Biểu đồ số phiếu theo tháng */}
-            {shows('trend') && (
-              <ChartCard
-                className={cn(shows('status') ? 'lg:col-span-2' : 'lg:col-span-3')}
-                title="Xu hướng yêu cầu theo tháng"
-                description={hasRange ? 'Khối lượng phiếu phát sinh theo khoảng thời gian đã chọn' : 'Khối lượng phát sinh 12 tháng gần nhất'}
-                loading={isLoading}
-                isEmpty={stats.trend.every((p) => p.value === 0)}
-                emptyLabel="Chưa phát sinh phiếu trong khoảng thời gian này."
-              >
-                {/*  Cao 340 chứ không phải mặc định 280: thẻ này nằm cùng hàng
-                    với thẻ bánh trạng thái — bánh + sáu dòng chú giải cao 474px,
-                    mà `ChartCard` khai `h-full` nên hai thẻ luôn cao bằng nhau.
-                    Để 280 thì dưới trục X thừa một dải trắng gần 100px, đọc ra
-                    như biểu đồ vẽ thiếu. */}
-                <ColumnChart data={stats.trend} height={340} formatValue={(v) => String(v)} />
-              </ChartCard>
-            )}
-
-            {/* Biểu đồ phân bổ trạng thái */}
-            {shows('status') && (
-              <ChartCard
-                title="Cơ cấu theo trạng thái"
-                description={hasRange ? 'Tỷ lệ trạng thái trong khoảng đã chọn' : 'Tỷ lệ trạng thái toàn bộ yêu cầu'}
-                loading={isLoading}
-                isEmpty={statusSlices.length === 0}
-                emptyLabel="Không có dữ liệu trạng thái."
-              >
-                <DonutChart data={statusSlices} centerLabel="phiếu" formatValue={(v) => String(v)} />
-              </ChartCard>
-            )}
-          </div>
-
-          {/* Phân bổ theo công ty */}
-          {shows('company') && (
+      {/* ── 2. Thân trang: HAI CỘT XẾP DỌC ĐỘC LẬP (duoc-CR-806, 10/12/2026) ──────────────
+           Bản cũ xếp theo HÀNG (hàng đợi | hàng đợi, biểu đồ | bánh, danh mục | văn thư): hai thẻ
+           cùng hàng mà một cao một thấp là hở một mảng trắng dưới thẻ thấp — đúng chỗ người dùng
+           chê "layout". Nay mỗi cột tự cao theo nội dung của nó:
+           - Trái (rộng): việc phải làm (hàng đợi + phiếu của tôi) rồi xu hướng theo tháng.
+           - Phải (380px): cơ cấu trạng thái, theo công ty, danh mục con dấu + văn thư.
+           Khổ hẹp: một cột, trái trước phải sau — việc cần làm luôn lên đầu. */}
+      {(() => {
+        const left: ReactNode[] = [...queueCards]
+        if (shows('trend') && stats) {
+          left.push(
             <ChartCard
-              title="Khối lượng đóng dấu theo Công ty / Pháp nhân"
-              description={hasRange ? 'Số lượt đóng dấu cho từng pháp nhân trong khoảng đã chọn' : 'Số lượt đóng dấu cho từng pháp nhân trực thuộc tập đoàn'}
+              key="trend"
+              title="Xu hướng yêu cầu theo tháng"
+              description={
+                hasRange
+                  ? 'Khối lượng phiếu phát sinh theo khoảng thời gian đã chọn'
+                  : 'Khối lượng phát sinh 12 tháng gần nhất'
+              }
+              loading={isLoading}
+              isEmpty={stats.trend.every((p) => p.value === 0)}
+              emptyLabel="Chưa phát sinh phiếu trong khoảng thời gian này."
+            >
+              {/*  Không còn đứng cùng hàng với thẻ bánh nên không phải kéo cao 340 cho bằng nữa. */}
+              <ColumnChart data={stats.trend} height={260} formatValue={(v) => String(v)} />
+            </ChartCard>,
+          )
+        }
+        const right: ReactNode[] = []
+        if (shows('status') && stats) {
+          right.push(
+            <ChartCard
+              key="status"
+              title="Cơ cấu theo trạng thái"
+              description={
+                hasRange
+                  ? 'Tỷ lệ trạng thái trong khoảng đã chọn'
+                  : 'Tỷ lệ trạng thái toàn bộ yêu cầu'
+              }
+              loading={isLoading}
+              isEmpty={statusSlices.length === 0}
+              emptyLabel="Không có dữ liệu trạng thái."
+            >
+              <DonutChart data={statusSlices} centerLabel="phiếu" formatValue={(v) => String(v)} />
+            </ChartCard>,
+          )
+        }
+        if (shows('company') && stats) {
+          right.push(
+            <ChartCard
+              key="company"
+              title="Khối lượng theo Công ty / Pháp nhân"
+              description={
+                hasRange
+                  ? 'Số lượt đóng dấu cho từng pháp nhân trong khoảng đã chọn'
+                  : 'Số lượt đóng dấu cho từng pháp nhân trực thuộc tập đoàn'
+              }
               loading={isLoading}
               isEmpty={stats.by_company.length === 0}
               emptyLabel="Chưa có dữ liệu theo công ty."
             >
               <BarList items={stats.by_company.map((c) => ({ label: c.name, value: c.value }))} />
-            </ChartCard>
-          )}
-        </div>
-      )}
-
-      {/* ── 5. Danh mục con dấu & Văn thư phụ trách ───────────────────────── */}
-      {shows('directory') && (
-        <div className="mb-4">
-          <SealDirectoryGlanceCard />
-        </div>
-      )}
+            </ChartCard>,
+          )
+        }
+        if (shows('directory')) {
+          //  Trong cột 380px hai khối danh mục / văn thư phải xếp dọc (`lg:grid-cols-1`); dưới `lg`
+          //  trang một cột rộng nên vẫn chia đôi như cũ.
+          right.push(<SealDirectoryGlanceCard key="directory" className="lg:grid-cols-1" />)
+        }
+        if (left.length === 0 && right.length === 0) return null
+        const twoColumns = left.length > 0 && right.length > 0
+        return (
+          <div
+            className={cn(
+              'mb-4 grid items-start gap-4',
+              twoColumns && 'lg:grid-cols-[minmax(0,1fr)_380px]',
+            )}
+          >
+            {left.length > 0 && <div className="flex min-w-0 flex-col gap-4">{left}</div>}
+            {right.length > 0 && <div className="flex min-w-0 flex-col gap-4">{right}</div>}
+          </div>
+        )
+      })()}
     </PageContainer>
   )
 }

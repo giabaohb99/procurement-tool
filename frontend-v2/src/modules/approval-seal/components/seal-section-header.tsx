@@ -14,19 +14,27 @@ export function SealSectionHeader({
   title,
   iconColor = 'text-primary',
   extra,
+  bordered = true,
 }: {
   icon: React.ElementType
   title: string
   iconColor?: string
   extra?: ReactNode
+  /** Kẻ vạch dưới tiêu đề. Tắt khi thẻ đang GẬP (`SealCollapsibleCard`): còn mỗi tiêu đề thì vạch thừa. */
+  bordered?: boolean
 }) {
   return (
-    <div className="-mx-5 -mt-1 flex items-center justify-between border-b border-border/50 px-5 pb-3">
-      <div className="flex items-center gap-2 font-semibold text-sm text-navy dark:text-foreground">
+    <div
+      className={cn(
+        '-mx-5 -mt-1 flex items-center justify-between gap-3 px-5',
+        bordered ? 'border-b border-border/50 pb-3' : '-mb-1',
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-2 font-semibold text-sm text-navy dark:text-foreground">
         <Icon className={cn('size-4.5 shrink-0', iconColor)} />
         <span>{title}</span>
       </div>
-      {extra && <div className="text-xs text-muted-foreground">{extra}</div>}
+      {extra && <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">{extra}</div>}
     </div>
   )
 }
