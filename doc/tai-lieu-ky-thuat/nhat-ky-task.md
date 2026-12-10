@@ -142,6 +142,12 @@ thư mục Sản phẩm trong tài liệu Sản xuất.
 - Viết tài liệu nghiệm thu: 83 dòng kiểm chia bảy nhóm (cấu trúc và migration, dữ liệu nạp, luật ghi, truy vấn và chỉ mục,
   không làm hỏng phần đang chạy, quyền và nhật ký, tài liệu), mỗi dòng có cách kiểm và kết quả mong đợi, kèm mẫu biên bản.
 - Dựng lại dữ liệu mẫu theo bản 0.8 (thêm khối thương hiệu, đơn vị nối theo tên, định mức có mã, tỷ trọng, quy cách thùng).
+- Thêm hai câu về định mức vào bộ câu hỏi vòng 2 (bản 4.3, 73 câu): sheet nào là nguồn định mức vật tư bao bì chuẩn, vì
+  vòng 1 nói một sheet đã thôi dùng mà tệp điều phối đang chạy vẫn lấy từ sheet đó; định mức vật tư bao bì và định mức thành
+  phẩm giữ hai phiếu hay gộp một. Câu thứ ba (hình thức cung ứng theo tên pháp lý hay theo mã) đã có ở vòng 3 nên không lặp.
+- Soát mã nguồn cụm Giá nguyên vật liệu và viết rõ hướng chuyển sang định mức chung: cụm đó chỉ đọc định mức qua năm hàm ở
+  hai tệp, nên chuyển một lần ở đúng năm hàm đó sau một công tắc cấu hình; năm bước, ba quy tắc đọc (nhiều bản hiệu lực,
+  nhiều dòng cùng vai, vai ngoài năm vai bao bì), điều kiện bật trên prod; bảng cũ đóng băng trong lúc chờ.
 
 **Chưa làm:** chờ duyệt ba tệp; tám điều cần chốt (nguồn định mức chuẩn, bảng ánh xạ thương hiệu, bộ ô theo phân loại, thời
 điểm chuyển Giá nguyên vật liệu); soát lại tài liệu nghiên cứu sổ nhãn mác theo bản chép mới; phần màn hình viết sau.

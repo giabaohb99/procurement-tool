@@ -622,19 +622,41 @@ Thêm khoảng 11.800 mã hàng, cùng bán thành phẩm và phí, vào `tab_pr
 
 ### 11.2 Định mức bao bì của Giá nguyên vật liệu
 
-`tab_packaging_bom`, `tab_packaging_bom_part` đang được cụm Giá nguyên vật liệu đọc (12 tệp mã) và ghi qua ba đường (màn nhập,
-nhập Excel, xóa theo lô). Chủ dự án xác nhận 10/12: **dữ liệu trong hai bảng này chưa chính thống, phải nhập chuẩn lại**. Vì
-vậy:
+`tab_packaging_bom`, `tab_packaging_bom_part` đang được cụm Giá nguyên vật liệu dùng thật. Chủ dự án xác nhận 10/12: **dữ liệu
+trong hai bảng này chưa chính thống, phải nhập chuẩn lại**.
 
-| Bước | Việc |
+**Cụm đó đang đọc và ghi thế nào** (soát mã nguồn 10/12):
+
+- Mọi chỗ tính toán (tác động giá, tổng hợp theo sản phẩm, bảng giá, giá gần nhất, lịch sử theo sản phẩm, công cụ trợ lý) đọc
+  định mức qua **năm hàm ở hai tệp**: `load_bom_rows`, `usage_by_code`, `component_codes_query` (`bom_parts_service.py`) và
+  `build_bom_pairs`, `count_bom_products` (`history_product_pairs.py`). Không chỗ nào khác tự truy vấn hai bảng.
+- Ghi qua ba đường: màn nhập, nhập Excel, xóa theo lô nhập.
+- Cách tính đang giả định: **mỗi mã hàng một định mức; mỗi vai một mã; mỗi vai dùng đúng 1 đơn vị**; riêng nhãn dán thùng và
+  thùng chia cho quy cách thùng.
+
+**Hướng xử lý: chuyển một lần ở đúng năm hàm đọc, có công tắc, không chép dữ liệu.**
+
+| Bước | Việc | Ai |
+|---|---|---|
+| 1 | Bảng định mức chung là **nơi nhập chuẩn từ đầu**. Không chép dữ liệu cũ sang, không chép ngược về, không ghi kép | Phòng Sản xuất nhập, script nạp từ sheet chuẩn |
+| 2 | Giá nguyên vật liệu **tiếp tục chạy trên hai bảng cũ như hiện nay**. Không thêm tính năng mới vào màn định mức bao bì cũ | Người giữ cụm |
+| 3 | Viết bản thứ hai của năm hàm đọc, lấy từ bảng chung; chọn nguồn bằng **một công tắc cấu hình** (mặc định: bảng cũ). Kết quả trả về giữ hình dạng cũ nên các màn Giá nguyên vật liệu không phải sửa; riêng định mức có nhiều dòng cùng vai cần mở rộng hàm tính chi phí `compute_product_cost` | Người giữ cụm, cùng người làm phần Sản phẩm |
+| 4 | Bật công tắc trên dev, so từng màn với nguồn cũ; mã lệch xem ở báo cáo B14 của tệp 02. Lệch đã giải thích hết thì bật trên prod | Người giữ cụm, chủ dự án duyệt |
+| 5 | Khóa màn nhập và nhập Excel của định mức bao bì cũ (chỉ xem); sau một kỳ chạy ổn thì bỏ hai bảng cũ, ba đường ghi và công tắc | Người giữ cụm |
+
+**Quy tắc đọc từ bảng chung ở bước 3** (ba chỗ hai cấu trúc khác nhau):
+
+| Khác nhau | Quy tắc |
 |---|---|
-| 1 | Bảng định mức chung là **nơi nhập chuẩn từ đầu**. Không chép dữ liệu cũ sang, không chép ngược về, không ghi kép |
-| 2 | Giá nguyên vật liệu **tiếp tục chạy trên hai bảng cũ như hiện nay**, không đổi gì |
-| 3 | Khi định mức chuẩn đã nhập và được duyệt: chuyển các truy vấn của Giá nguyên vật liệu sang đọc bảng chung (dòng vai 1 đến 5 của bản mặc định), cùng người giữ cụm đó |
-| 4 | Bỏ hai bảng cũ, ba đường ghi cũ và màn nhập cũ |
+| Bảng chung cho một mã **nhiều bản hiệu lực** (theo nơi làm) | Giá nguyên vật liệu lấy bản mặc định, mục đích nội bộ, nơi làm *dùng chung*; không có thì lấy bản mặc định có mã định mức nhỏ nhất. Muốn xem chi phí theo từng nơi làm là tính năng mới, làm sau |
+| Bảng chung cho **nhiều dòng cùng vai** (hai nhãn) và có **lượng** từng dòng | Chi phí của vai = tổng *lượng × giá* các dòng của vai đó; dòng tính theo thùng chia cho quy cách thùng. Với định mức mỗi vai một dòng, lượng 1 thì ra đúng số cũ |
+| Bảng chung có **vai ngoài năm vai bao bì** (hộp, vật tư khác, ruột, phí) | Giai đoạn chuyển chỉ đọc vai 1 đến 5 để số không đổi nghĩa. Cộng thêm hộp và vật tư khác là quyết định riêng của người giữ cụm |
 
-Trong lúc chưa tới bước 3 có **hai nguồn tách rời**; báo cáo đối chiếu (báo cáo số 14 ở tệp 02) liệt kê mã lệch để người nhập
-biết.
+**Điều kiện bật công tắc trên prod:** mọi mã hàng đang có định mức ở bảng cũ đều có bản hiệu lực ở bảng chung, hoặc được
+phòng xác nhận là không còn dùng; bài kiểm của cụm Giá nguyên vật liệu xanh ở cả hai vị trí công tắc.
+
+Trong lúc chưa bật có **hai nguồn tách rời**. Để phòng không phải nhập hai nơi: bảng cũ **đóng băng** theo dữ liệu hiện có, mọi
+định mức mới và mọi sửa đổi chỉ làm ở bảng chung; vì vậy khoảng thời gian giữa bước 1 và bước 4 cần ngắn.
 
 ### 11.3 Đơn vị
 
@@ -738,10 +760,10 @@ Cách nạp (script `backend/scripts/import_production_products.py`, tệp ngu�
 | # | Điều cần chốt | Ai chốt |
 |---|---|---|
 | 1 | Duyệt bản 0.8: tám nguyên tắc, 15 bảng, mục 9 đến 12 | Chủ dự án |
-| 2 | Nguồn định mức bao bì chuẩn: sheet *Bang chi tiet dinh muc* hay *BDM VTBB* (phòng trả lời một đằng, tệp đang chạy kéo một nẻo) | Phòng Sản xuất |
-| 3 | Định mức bao bì và định mức thành phẩm là hai chứng từ riêng (hai mã định mức) hay gộp một như bản này | Phòng Sản xuất |
-| 4 | Nghĩa của ô *Hình thức* trên sheet pháp lý (tự cấu thành, mua thành phẩm): theo tên pháp lý hay theo mã hàng | Phòng Sản xuất, Pháp lý |
+| 2 | Nguồn định mức bao bì chuẩn: sheet *Bang chi tiet dinh muc* hay *BDM VTBB* (phòng trả lời một đằng, tệp đang chạy kéo một nẻo). Đã hỏi ở vòng 2 câu 4.5 | Phòng Sản xuất |
+| 3 | Định mức bao bì và định mức thành phẩm là hai chứng từ riêng (hai mã định mức) hay gộp một như bản này. Đã hỏi ở vòng 2 câu 4.6 | Phòng Sản xuất |
+| 4 | Nghĩa của ô *Hình thức* trên sheet pháp lý (tự cấu thành, mua thành phẩm): theo tên pháp lý hay theo mã hàng. Đã có ở vòng 3 câu 3.1 | Phòng Sản xuất, Pháp lý |
 | 5 | Bảng ánh xạ giá trị thương hiệu trên sheet về mã thương hiệu | Kinh doanh |
 | 6 | Danh sách tính chất có sẵn và bộ ô của từng phân loại; danh sách lựa chọn ban đầu | Thiết kế, Điều phối VTBB |
-| 7 | Thời điểm chuyển Giá nguyên vật liệu sang đọc định mức chung (mục 11.2 bước 3) | Chủ dự án, người giữ cụm đó |
+| 7 | Hướng chuyển Giá nguyên vật liệu sang đọc định mức chung (mục 11.2): đồng ý năm bước, ba quy tắc đọc, thời điểm bật công tắc | Chủ dự án, người giữ cụm đó |
 | 8 | Đầu mối soát đơn vị tồn cho các mã đang trống | Thu mua, Thiết kế |
