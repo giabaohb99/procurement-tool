@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | 0.2 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, đã qua một lượt rà độc lập, chờ chạy thử và chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
 
+**Đọc trước:** [00. Giải thích từ ngữ](00-giai-thich-tu-ngu.md), có một ví dụ kể kho làm việc thế nào và nghĩa của các từ dùng
+trong tệp này (ghi sổ, phiếu đảo, giữ hàng, tình trạng hàng, đổ thu, khóa kỳ...).
+
 Thiết kế bảng cho **phần Kho dùng cho Sản xuất gia công**: danh mục kho, phiếu nhập / xuất / điều chuyển / điều chỉnh, sổ kho,
 tồn, lô, giữ hàng cho đơn, khóa kỳ, đối chiếu với nơi gia công. Viết theo
 [luật tài liệu và thiết kế của cụm Sản xuất](../../../../.claude/rules/san-xuat-tai-lieu-va-thiet-ke.md) mục 6 và 7, và bám vào
@@ -165,7 +168,7 @@ Bộ lý do ban đầu (nạp sẵn, lấy từ danh mục loại giao dịch c�
 | Loại phiếu | Lý do |
 |---|---|
 | Nhập | Nhập đầu kỳ · Nhập mua · Nhập sau phối · Nhập thành phẩm · Nhập thành phẩm cấn trừ · Nhập thành phẩm chiết khấu bằng hàng (giá 0) · Nhập mẫu (giá 0) · Nhập đổ thu, dư sau sản xuất · Nhập cho tặng (giá 0) · Nhập hàng đổi · Nhập khác |
-| Xuất | Xuất sản xuất theo đơn · Xuất nguyên liệu đi phối · Xuất bán nội bộ · Xuất bán cho nơi gia công · Xuất cho tặng · Xuất mẫu thử · Xuất đưa vào chi phí · Xuất hao hụt, đổ bỏ (hao hụt) · Xuất hủy (hao hụt) · Xuất trả nhà cung cấp · Xuất khác |
+| Xuất | Xuất sản xuất theo đơn · Xuất nguyên liệu đi phối · Xuất bán nội bộ · Xuất bán cho nơi gia công · Xuất cho tặng · Xuất mẫu thử · Xuất đưa vào chi phí · Xuất hao hụt, đổ bỏ (hao hụt) · Xuất hủy (hao hụt) · Xuất xử lý hàng lỗi (đem đi xử lý lại, đổ thu) · Xuất trả nhà cung cấp · Xuất khác |
 | Điều chuyển | Chuyển kho · Chuyển thương hiệu · Kiểm đạt (chờ kiểm sang thường) · Phát hiện lỗi (sang lỗi) · Xử lý xong (lỗi về thường) · Chuyển sang đổ thu · Đổi lô, gộp lô |
 | Điều chỉnh | Điều chỉnh theo kiểm kê · Điều chỉnh theo đối chiếu · Thiếu hụt khi đối chiếu (hao hụt) · Điều chỉnh giá trị · Điều chỉnh khác |
 

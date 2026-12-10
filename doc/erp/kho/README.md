@@ -47,6 +47,7 @@ Tài liệu cũ không ghi trạng thái lên prod. Độ phủ lấy từ [nghi
 | [chuc-nang/02-yeu-cau-phi-chuc-nang.md](chuc-nang/02-yeu-cau-phi-chuc-nang.md) | Yêu cầu phi chức năng PCN-KHO-01..12 | Nháp |
 | [nghien-cuu/00-nghien-cuu-kho-erpnext.md](nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Kho lõi ERPNext v16 so với ERP DEGO, đề xuất kiến trúc, kế hoạch ba nấc | Tài liệu nghiên cứu, chưa phải tài liệu yêu cầu |
 | [nghien-cuu/10-nghiep-vu-kho.md](nghien-cuu/10-nghiep-vu-kho.md) | Giáo trình nghiệp vụ kho chuẩn | Tài liệu nghiên cứu, chưa phải tài liệu yêu cầu |
+| [tai-lieu-ky-thuat/00-giai-thich-tu-ngu.md](tai-lieu-ky-thuat/00-giai-thich-tu-ngu.md) | Giải thích từ ngữ của phần Kho và phần Sản phẩm bằng lời thường: một ví dụ kể kho làm việc thế nào, khoảng 70 từ kèm ví dụ, chữ viết tắt, nghiệp vụ đổ thu | Bản 0.1, nháp |
 | [tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md](tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md) | Cơ sở dữ liệu sổ kho và phiếu kho: 13 bảng, quy tắc ghi sổ, luật kiểm, 12 báo cáo, cách sống cạnh sổ cũ của Thu mua, các phần K0 đến K5, kết quả rà độc lập | Bản 0.2, nháp, chờ chạy thử và duyệt |
 | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) | Bảng đường API dựng tự động từ mã | Nháp |
 | [tai-lieu-ky-thuat/tdd-redesign-kho.md](tai-lieu-ky-thuat/tdd-redesign-kho.md) | Thiết kế lại danh mục kho: công ty sở hữu, phân loại kho | Bản nháp v0.1; phần cột của danh mục kho đã gộp vào mục 4.1 của tệp 01 |
