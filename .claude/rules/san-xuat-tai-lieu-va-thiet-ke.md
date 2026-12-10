@@ -20,6 +20,14 @@ paths:
    nhật ký. Khi nạp được dữ liệu thì ô tự cập nhật, màn không đổi.
 4. **Tồn kho và tiền làm kỹ**: mọi lần hàng ra vào đều có phiếu; mọi số tiền lần được về chứng từ.
 5. **Sự cố đưa dần ba mức**: nút báo sự cố trên đơn, rồi kho lỗi, rồi quy trình sự cố đầy đủ.
+6. **Ít phải hỏi nhất** (chủ dự án chốt 10/12/2026): quan hệ mà dữ liệu thật cho thấy có lúc một, có lúc nhiều, hoặc chưa rõ,
+   thì thiết kế **nhiều với nhiều** bằng bảng liên kết ngay, không đặt ràng buộc duy nhất theo giả định và không dừng lại để
+   hỏi phòng. Thiếu thông tin thì hệ thống bỏ qua, không đoán. Điểm tự quyết ghi vào một mục riêng kèm *nếu đổi thì sửa gì*.
+7. **Kiểm tuân thủ chỉ cảnh báo, không chặn** (pháp lý, hạn giấy tờ, nơi được phép, trạng thái thiết kế): ra nhãn và câu cảnh
+   báo, vẫn cho lưu và cho lên đơn, có chỗ ghi *đang gia hạn* và lý do đi tiếp. Luật toàn vẹn dữ liệu (cấm tồn âm, không vòng
+   lặp định mức, khóa duy nhất) thì vẫn chặn.
+8. **Thiết kế lớn phải được rà trước khi lập trình**: một agent khác, không được đưa kết luận trước, đối chiếu thiết kế với mã
+   nguồn đang chạy và tệp thật; chạy thử trên cơ sở dữ liệu thật những giả định chưa chắc.
 
 ## 2. Tài liệu nào để ở đâu
 

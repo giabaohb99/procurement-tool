@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "purpose": "Dữ liệu mẫu theo đúng cấu trúc bảng của thiết kế cơ sở dữ liệu phần Sản phẩm, bản 0.10 (doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md). Mỗi khối ứng với một bảng; khóa trùng tên cột. Dùng để soát cấu trúc, viết script nạp và làm dữ liệu cho bài kiểm nghiệm thu.",
+    "purpose": "Dữ liệu mẫu theo đúng cấu trúc bảng của thiết kế cơ sở dữ liệu phần Sản phẩm, bản 1.0 (doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md). Mỗi khối ứng với một bảng; khóa trùng tên cột. Dùng để soát cấu trúc, viết script nạp và làm dữ liệu cho bài kiểm nghiệm thu.",
     "date": "2026-12-10",
     "rules": "Chỉ lấy mã của thương hiệu nhà; không có khách hàng, giá bán, tên người, số giấy tờ. Tệp gốc lưu ngoài repo.",
     "ids": "Tệp ghi MÃ ở mọi chỗ nối (đuôi _code). Trong cơ sở dữ liệu các bảng nối bằng id; script nạp đổi mã thành id, vì id khác nhau giữa máy thử và máy thật.",
