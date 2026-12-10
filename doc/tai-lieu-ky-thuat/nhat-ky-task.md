@@ -177,12 +177,16 @@ Tài liệu: `doc/erp/mat-hang/plans/261209-san-pham-cho-san-xuat/phase-01-du-li
 - Vá lỗi có từ trước: xóa phiếu Duyệt dấu đang chạy luồng nhiều bước thì việc duyệt vẫn treo trong **Việc của tôi** của
   người duyệt. Đường xóa nay dọn luôn phiên duyệt như văn bản và đặt xe; đã dọn 13 phiếu rác do bài kiểm đầu-cuối để lại trên
   máy local.
+- Viết bài hướng dẫn sử dụng đầu tiên của Duyệt dấu trên Trung tâm trợ giúp (thẻ **Hướng dẫn sử dụng Duyệt dấu**, 6 bài: lập
+  phiếu, sửa và hủy phiếu chờ duyệt, duyệt, văn thư đóng dấu, theo dõi tiến trình, quản trị) và nạp lại chỉ mục Trợ lý AI;
+  cập nhật cẩm nang Trợ lý **duyet-dau** (ai sửa / hủy / duyệt / đóng dấu được lúc nào, văn thư là ai) và xuất bản phiên bản mới.
+  Công cụ AI không đổi: AI không duyệt được phiếu Duyệt dấu nên không lách được luật lý do 10 ký tự.
 - Cập nhật tài liệu chức năng Duyệt dấu và bảng API.
 
 Kiểm: 36 bài kiểm backend mới cùng các bài Duyệt dấu cũ xanh, ruff sạch; vitest phân hệ approval-seal 81 bài xanh, lint sạch.
 Kiểm: bài kiểm đầu-cuối trên trình duyệt (`test/e2e/test_v2_duyet_dau_nut_theo_vai_tro_cr806.py`) chạy 8 kịch bản trên cả
 đường duyệt một bước và luồng hai chặng giống DD872, 16 lượt xanh; bài tự dựng luồng tạm rồi trả cờ duyệt nhiều bước về như cũ.
-Mã nguồn: `backend/app/modules/seal_request/pending_edit.py`, `requester_cancel.py`, `service.py`, `controller.py`; `frontend-v2/src/modules/approval-seal/`.
+Mã nguồn: `backend/app/modules/seal_request/pending_edit.py`, `requester_cancel.py`, `service.py`, `controller.py`; `backend/scripts/seed_help_duyet_dau.py`; `ai_skill/seed_handbook/80-duyet-dau.md`; `frontend-v2/src/modules/approval-seal/`.
 
 ## san-xuat-san-pham-ban-0-2-0912 | Sản xuất gia công: kế hoạch Sản phẩm bản 0.2, gộp thuộc tính, đơn vị quy đổi, mã theo nhà cung cấp
 - status: xong

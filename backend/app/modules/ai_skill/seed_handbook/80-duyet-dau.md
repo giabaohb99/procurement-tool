@@ -41,11 +41,31 @@ nằm ở bài hướng dẫn sử dụng của phân hệ Duyệt dấu.
 `Nháp → Chờ duyệt → Đã duyệt → Hoàn thành`, cộng ba ngã rẽ *Từ chối*, *Đã hủy*, *Yêu cầu chỉnh
 sửa*.
 
-- *Chờ duyệt*: đang chờ người phê duyệt. *Đã duyệt*: chờ Văn thư đóng dấu. *Hoàn thành*: Văn thư đã
-  đóng dấu ngoài thực tế.
+- *Chờ duyệt*: đang ở luồng duyệt. Luồng có thể nhiều chặng (vd Trưởng bộ phận rồi Pháp lý kiểm
+  tra); dòng phụ cạnh trạng thái nói đang ở chặng mấy, chờ ai.
+- *Đã duyệt*: đã ký hết các chặng, **chưa đóng dấu** — đang chờ **Văn thư** của công ty đó bấm
+  *Hoàn thành đóng dấu*. Người ký chặng Pháp lý **không phải** văn thư.
+- *Hoàn thành*: Văn thư đã đóng dấu ngoài thực tế.
 - *Từ chối* là khóa hẳn, muốn xin lại thì lập phiếu khác. *Yêu cầu chỉnh sửa* là sửa rồi gửi lại
   chính phiếu đó.
-- Sửa, hủy, duyệt, đánh dấu đã đóng dấu làm trên web, trợ lý không làm.
+
+## Ai làm được gì (trên web — trợ lý không làm thay)
+
+| Việc | Ai | Khi nào |
+|---|---|---|
+| **Chỉnh sửa** phiếu đã gửi | Chính người yêu cầu | Phiếu *Chờ duyệt* và **chưa ai bấm duyệt chặng nào**. Lưu xong phiếu được **trình duyệt lại từ chặng 1**, người duyệt nhận thông báo mới |
+| **Hủy yêu cầu** | Chính người yêu cầu | *Nháp*, *Yêu cầu chỉnh sửa*, hoặc *Chờ duyệt* chưa ai duyệt. Phải nhập lý do |
+| **Duyệt / Yêu cầu chỉnh sửa / Từ chối** | Người được giao duyệt **đúng chặng đang chờ** của phiếu đó | *Chờ duyệt*. Duyệt phải tick ô xác nhận đã xem; trả về / từ chối phải nhập lý do **tối thiểu 10 ký tự** |
+| **Hoàn thành đóng dấu** (hoặc trả / từ chối) | Văn thư được phân công cho công ty của phiếu | *Đã duyệt* |
+
+- Đã có người ký một chặng thì người yêu cầu **không sửa, không hủy** được nữa — muốn sửa thì nhờ
+  người duyệt *Yêu cầu chỉnh sửa*.
+- **Văn thư là ai:** theo màn *Phân công văn thư*. Phiếu **một công ty** → văn thư được gán cho công
+  ty đó; phiếu **nhiều công ty** → *Văn thư tổng*. Công ty chưa có văn thư thì phiếu đứng mãi ở *Đã
+  duyệt* — trang chi tiết ghi "Chưa phân công văn thư cho công ty này"; hướng người dùng báo quản
+  trị gán văn thư.
+- Trang chi tiết có thẻ *Tiến trình duyệt & Đóng dấu* (từng chặng, ai ký, lúc nào, văn thư nào sẽ
+  đóng) — hỏi "phiếu đang kẹt ở đâu" thì chỉ người dùng xem thẻ đó.
 
 ## Màn trên web
 

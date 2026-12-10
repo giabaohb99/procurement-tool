@@ -7,6 +7,11 @@ từ có chữ ký sống**, trưởng bộ phận **duyệt**, **văn thư** ti
 ngoài thực tế** rồi bấm **Hoàn thành**. **Giám đốc** công ty cần đóng dấu được **thông báo** khi phiếu
 được duyệt. Phân hệ kèm một **danh mục nền**: Loại con dấu.
 
+Bài hướng dẫn sử dụng: thẻ **Hướng dẫn sử dụng Duyệt dấu** trên Trung tâm trợ giúp (`backend/scripts/seed_help_duyet_dau.py`,
+duoc-CR-806) — 6 bài: lập phiếu, sửa và hủy phiếu chờ duyệt, duyệt, văn thư đóng dấu, theo dõi tiến trình, quản trị.
+Cẩm nang trợ lý AI: skill `duyet-dau` (`backend/app/modules/ai_skill/seed_handbook/80-duyet-dau.md`). Nội dung ở đây và ở
+seed phải khớp nhau.
+
 Đường dẫn (chỉ có trên `frontend-v2/`, cổng 8083):
 - Yêu cầu đóng dấu: `/approval-seal` (danh sách), `/approval-seal/:id` (chi tiết), `/approval-seal/new` (tạo), `/approval-seal/:id/edit` (sửa).
 - Loại con dấu: `/approval-seal/seal-types` · `/seal-types/new` · `/seal-types/:id`.
