@@ -114,6 +114,23 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-808-phong-ban-khong-theo-cong-ty | Nhân sự: ô Phòng ban khi tạo nhân sự không còn phụ thuộc Công ty
+- status: xong
+- date: 2026-12-10
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được tạo nhân sự, chọn công ty xong thì ô Phòng ban không có lựa chọn nào. Công ty và phòng ban là hai
+thứ độc lập, nên anh yêu cầu gỡ mọi chỗ bắt phòng ban phụ thuộc công ty.
+
+**Đã làm**
+- Hộp Thêm nhân sự trước đây chỉ giữ phòng ban gắn đúng công ty vừa chọn, trong khi hầu hết phòng ban là phòng dùng chung
+  không gắn công ty nào, nên danh sách rỗng. Nay ô Phòng ban luôn bày đủ danh mục và đổi công ty không xóa phòng ban đã chọn.
+- Tab Thông tin chung ở trang chi tiết nhân sự bỏ cùng luật đó: không lọc phòng theo công ty, không dọn phòng khi đổi công ty.
+
+Kiểm: thử trên trình duyệt ở máy local, chọn công ty xong ô Phòng ban có đủ 18 phòng, đổi công ty phòng vẫn giữ; typecheck
+và lint sạch. Bài kiểm M6 của hộp lịch sử công tác đỏ sẵn từ trước, không liên quan lượt sửa này.
+Mã nguồn: `frontend-v2/src/modules/hr/components/employee-form-dialog.tsx`, `employee-tab-general.tsx`, `schemas/employee-schema.ts`.
+
 ## duoc-CR-805-hdsd-cam-nang | Kế toán: bộ hướng dẫn sử dụng Quyền kết nối VPN và cẩm nang Trợ lý AI
 - status: xong
 - date: 2026-12-10

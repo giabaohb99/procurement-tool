@@ -34,8 +34,6 @@ interface EmployeeTabGeneralProps {
   canReadSensitive: boolean
   /** Người xem là CHÍNH nhân sự này — chỉ họ thấy số lương (duoc-CR-693). */
   isSelf: boolean
-  //  ⚠️ `company_id` là BẮT BUỘC, không phải thừa: ô "Phòng ban" lọc theo pháp
-  //  nhân đang chọn, và luật đó chính là điều kiện để mở khóa ô "Công ty".
   departments: { id: number; name: string; company_id: number }[]
   /** Danh bạ để chọn NGƯỜI QUẢN LÝ TRỰC TIẾP. */
   colleagues: { id: number; label: string }[]
@@ -71,39 +69,9 @@ export function EmployeeTabGeneral({
     { enabled: canReadCompany },
   )
 
-  //  ⚠️ Lọc theo pháp nhân ĐANG CHỌN TRONG FORM, không theo `employee.company_id`
-  //  đã lưu: người dùng đổi công ty xong phải thấy ngay phòng ban của công ty
-  //  mới, chứ không phải sau khi bấm Lưu rồi tải lại trang.
-  //
-  //  Phòng `company_id = 0` là phòng DÙNG CHUNG, luôn chọn được — cùng luật với
-  //  ô Phòng ban của hộp kiêm nhiệm (`concurrent-department-options.ts`).
-  const companyId = form.watch('company_id')
-  const selectableDepartments = departments.filter(
-    (d) => !companyId || !d.company_id || d.company_id === companyId,
-  )
-
-  /**
-   * Đổi pháp nhân — và dọn phòng ban theo nếu nó không còn hợp lệ.
-   *
-   * ⚠️ Chỉ bỏ khi phòng THẬT SỰ lệch, đừng bỏ vô điều kiện: phòng dùng chung
-   * (`company_id = 0`) vẫn đúng ở mọi pháp nhân, xóa nó đi là bắt người dùng gán
-   * lại đúng thứ họ vừa có. Không dọn thì hồ sơ lưu xuống ở trạng thái công ty A
-   * / phòng ban của công ty B, mà backend chặn gán chéo pháp nhân nên họ ăn lỗi
-   * lúc bấm Lưu và phải tự đoán ô nào sai.
-   */
-  function handleCompanyChange(next: number, apply: (value: number) => void) {
-    apply(next)
-    const current = form.getValues('department_id')
-    if (!current) return
-    const dept = departments.find((d) => d.id === current)
-    //  Không tìm thấy phòng trong danh mục (đã ngừng dùng / ngoài phạm vi) thì
-    //  ĐỂ NGUYÊN: "không biết" không phải "sai", và xóa nhầm ở đây là mất dữ
-    //  liệu thật của một hồ sơ cũ.
-    if (!dept) return
-    if (next && dept.company_id && dept.company_id !== next) {
-      form.setValue('department_id', 0, { shouldDirty: true })
-    }
-  }
+  //  Phòng ban KHÔNG phụ thuộc pháp nhân (duoc-CR-806, 10/12/2026 — anh Được: "cty và phòng ban không dính nhau"):
+  //  ô Phòng ban luôn bày đủ danh mục, đổi Công ty không dọn phòng ban đang chọn.
+  const selectableDepartments = departments
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
@@ -226,9 +194,8 @@ export function EmployeeTabGeneral({
 
                1. Ô chọn đọc từ danh mục Công ty (không gõ tay — tên pháp nhân
                   nằm trên hợp đồng và bản in, gõ tay là bốn cách viết).
-               2. Danh sách phòng ban lọc theo pháp nhân ĐANG CHỌN trong form.
-               3. Đổi pháp nhân mà phòng ban đang giữ không thuộc pháp nhân mới
-                  thì BỎ phòng ban — xem `handleCompanyChange`.
+               2. Phòng ban KHÔNG lọc theo pháp nhân và không bị dọn khi đổi
+                  pháp nhân — hai ô độc lập (duoc-CR-806, 10/12/2026).
 
                ⚠️ Backend tự xóa cache quyền khi `company_id` đổi
                (`update_employee` → `clear_perm_cache_of`), nhưng người ĐANG ĐĂNG
@@ -242,7 +209,7 @@ export function EmployeeTabGeneral({
                 <FormLabel>Công ty</FormLabel>
                 <LookupSelect
                   value={field.value}
-                  onChange={(next) => handleCompanyChange(next, field.onChange)}
+                  onChange={field.onChange}
                   //  Thiếu `company.read` thì danh sách rỗng — chọn từ một danh
                   //  sách rỗng là không chọn được gì, nên khóa hẳn cho thành
                   //  thật. `fallbackLabel` vẫn giữ tên pháp nhân hiện tại.
@@ -253,9 +220,9 @@ export function EmployeeTabGeneral({
                   items={(companies?.items ?? []).map((c) => ({ id: c.id, label: c.name }))}
                 />
                 <FormDescription>
-                  Pháp nhân quyết định phạm vi dữ liệu người này đọc được. Đổi pháp nhân thì
-                  các dòng <strong>kiêm nhiệm ở pháp nhân cũ</strong> sẽ kết thúc — lúc Lưu
-                  hệ thống hỏi giữ lại dòng nào. Kiêm nhiệm ở công ty khác không đổi.
+                  Pháp nhân quyết định phạm vi dữ liệu người này đọc được. Đổi pháp nhân thì các
+                  dòng <strong>kiêm nhiệm ở pháp nhân cũ</strong> sẽ kết thúc — lúc Lưu hệ thống hỏi
+                  giữ lại dòng nào. Kiêm nhiệm ở công ty khác không đổi.
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -306,8 +273,8 @@ export function EmployeeTabGeneral({
                   items={jobPositions}
                 />
                 <FormDescription>
-                  Chức danh in trên phiếu — không phải phân quyền. Thêm chức vụ mới ở
-                  danh mục Chức vụ.
+                  Chức danh in trên phiếu — không phải phân quyền. Thêm chức vụ mới ở danh mục Chức
+                  vụ.
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -335,8 +302,8 @@ export function EmployeeTabGeneral({
                 />
                 <FormDescription>
                   Người ký duyệt đơn từ của nhân viên này ở những luồng duyệt có bước{' '}
-                  <em>Quản lý trực tiếp người nộp</em>. Bỏ trống thì bước đó chuyển cho trưởng
-                  bộ phận.
+                  <em>Quản lý trực tiếp người nộp</em>. Bỏ trống thì bước đó chuyển cho trưởng bộ
+                  phận.
                 </FormDescription>
                 <FormMessage />
               </FormItem>

@@ -25,13 +25,7 @@ import {
   FormMessage,
 } from '@/shared/ui/form'
 import { Input } from '@/shared/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { usePermission } from '@/core/authorization/use-permission'
 import { useCompanies } from '../hooks/use-companies'
 import { useDepartments } from '../hooks/use-departments'
@@ -43,11 +37,7 @@ import {
   employeeSchema,
   type EmployeeFormValues,
 } from '../schemas/employee-schema'
-import {
-  EMPLOYEE_GENDER_OPTIONS,
-  employeeStatusOptions,
-  type Employee,
-} from '../types/employee'
+import { EMPLOYEE_GENDER_OPTIONS, employeeStatusOptions, type Employee } from '../types/employee'
 import { ActiveStatusSelect } from './active-status-select'
 import { LookupSelect } from './lookup-select'
 
@@ -59,11 +49,7 @@ interface EmployeeFormDialogProps {
 }
 
 /** Form thêm/sửa hồ sơ nhân sự. */
-export function EmployeeFormDialog({
-  open,
-  onOpenChange,
-  employee,
-}: EmployeeFormDialogProps) {
+export function EmployeeFormDialog({ open, onOpenChange, employee }: EmployeeFormDialogProps) {
   const saveEmployee = useSaveEmployee()
   const { markSubmitted } = useFormTelemetry(UI_FORM_CODE.EMPLOYEE_PROFILE, open && !employee) // duoc-CR-641
   // Đủ để phủ hết phòng ban của một doanh nghiệp cỡ này; không cần tìm kiếm động.
@@ -88,16 +74,13 @@ export function EmployeeFormDialog({
     defaultValues: EMPTY_EMPLOYEE_FORM,
   })
 
-  //  Phòng ban lọc theo PHÁP NHÂN đang chọn — chưa chọn pháp nhân thì hiện hết.
-  //  Không lọc thì hồ sơ ra đời đã lệch: công ty A, phòng ban của công ty B, và
-  //  không màn nào báo cho tới lúc phạm vi dữ liệu chạy sai.
-  const companyId = form.watch('company_id')
-  const departmentOptions = useMemo(() => {
-    const rows = departments?.items ?? []
-    return rows
-      .filter((d) => !companyId || d.company_id === companyId)
-      .map((d) => ({ id: d.id, label: d.name }))
-  }, [departments, companyId])
+  //  Phòng ban KHÔNG phụ thuộc pháp nhân (duoc-CR-806, 10/12/2026 — anh Được: "cty và phòng ban không dính nhau"):
+  //  luôn bày đủ danh mục. Bản cũ chỉ giữ phòng có `company_id` đúng bằng công ty vừa chọn, mà phòng ban gần như đều
+  //  là phòng DÙNG CHUNG (`company_id = 0`) nên chọn công ty xong ô Phòng ban rỗng trơn.
+  const departmentOptions = useMemo(
+    () => (departments?.items ?? []).map((d) => ({ id: d.id, label: d.name })),
+    [departments],
+  )
 
   // Dialog không unmount giữa các lần mở nên phải nạp lại giá trị mỗi lần mở,
   // nếu không sẽ thấy dữ liệu của bản ghi trước.
@@ -118,8 +101,8 @@ export function EmployeeFormDialog({
         <DialogHeader>
           <DialogTitle>{employee ? 'Sửa hồ sơ nhân sự' : 'Thêm nhân sự'}</DialogTitle>
           <DialogDescription>
-            Chức vụ ở đây chỉ là chức danh hiển thị trên phiếu — quyền thật của tài
-            khoản đặt ở màn "Phân quyền tài khoản".
+            Chức vụ ở đây chỉ là chức danh hiển thị trên phiếu — quyền thật của tài khoản đặt ở màn
+            "Phân quyền tài khoản".
           </DialogDescription>
         </DialogHeader>
 
@@ -199,8 +182,8 @@ export function EmployeeFormDialog({
 
                    Màn chi tiết cũng sửa được ô này kể từ duoc-CR-342 (bản cũ để
                    chỉ xem, và ghi chú ở đây từng nói đây là "chỗ duy nhất" —
-                   không còn đúng). Hai chỗ phải giữ CÙNG một luật dọn phòng ban
-                   khi đổi pháp nhân; ở đó luật nằm ở `handleCompanyChange`. */}
+                   không còn đúng). Cả hai chỗ coi pháp nhân và phòng ban là hai ô
+                   độc lập (duoc-CR-806). */}
               <FormField
                 control={form.control}
                 name="company_id"
@@ -209,13 +192,8 @@ export function EmployeeFormDialog({
                     <FormLabel>Pháp nhân</FormLabel>
                     <LookupSelect
                       value={field.value}
-                      onChange={(v) => {
-                        field.onChange(v)
-                        //  Đổi pháp nhân thì BỎ phòng ban đang chọn: phòng của
-                        //  pháp nhân cũ không còn hợp lệ, mà để nguyên thì hồ sơ
-                        //  ra đời đã lệch — công ty A, phòng ban của công ty B.
-                        if (v !== field.value) form.setValue('department_id', 0)
-                      }}
+                      //  Đổi pháp nhân KHÔNG xóa phòng ban đã chọn — hai ô độc lập (duoc-CR-806).
+                      onChange={field.onChange}
                       placeholder="Chọn pháp nhân"
                       emptyLabel="— Chưa gán pháp nhân —"
                       items={(companies?.items ?? []).map((c) => ({ id: c.id, label: c.name }))}

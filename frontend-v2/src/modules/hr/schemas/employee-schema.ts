@@ -1,7 +1,13 @@
 import { z } from 'zod'
 
 import type { Employee } from '../types/employee'
-import { cleanExtraPhones, extraPhonesFormError, extraPhonesSchema, sameExtraPhones, type ExtraPhone } from './extra-phones-schema'
+import {
+  cleanExtraPhones,
+  extraPhonesFormError,
+  extraPhonesSchema,
+  sameExtraPhones,
+  type ExtraPhone,
+} from './extra-phones-schema'
 
 /**
  * Form hồ sơ nhân sự. Bám sát `EmployeeCreate` của backend để không dính 422.
@@ -56,12 +62,9 @@ export const employeeSchema = z.object({
   //  PHÁP NHÂN. Hỏi ngay ở form TẠO NHANH (C2) — hồ sơ không gắn pháp nhân thì
   //  phạm vi dữ liệu của người đó rỗng ngay từ đầu.
   //
-  //  Màn CHI TIẾT **sửa được** kể từ duoc-CR-342. Trước đó ô này chỉ xem vì đổi
-  //  pháp nhân là đổi tập dữ liệu họ đọc được và phải kèm luật "phòng ban đang
-  //  gán có thuộc pháp nhân mới không"; luật đó nay nằm ở
-  //  `employee-tab-general.handleCompanyChange`. Đừng mở ô này ở một màn thứ ba
-  //  mà không mang theo luật đó — thiếu nó thì hồ sơ lưu xuống ở trạng thái công
-  //  ty A / phòng ban của công ty B.
+  //  Màn CHI TIẾT **sửa được** kể từ duoc-CR-342. Pháp nhân và phòng ban là HAI
+  //  Ô ĐỘC LẬP (duoc-CR-806, 10/12/2026): giao diện không lọc phòng theo pháp nhân
+  //  và không dọn phòng khi đổi pháp nhân.
   company_id: z.number().int().min(0),
 
   //  NGÀY SINH — thuộc nhóm NHẠY CẢM ở backend. Hỏi ngay từ form tạo nhanh vì
@@ -116,54 +119,54 @@ function salaryMoney(label: string) {
  */
 export const employeeProfileSchema = employeeSchema
   .extend({
-  // Nhóm 1 — cá nhân
-  place_of_birth: z.string().trim().max(255, 'Tối đa 255 ký tự'),
-  ethnicity: z.string().trim().max(50, 'Tối đa 50 ký tự'),
-  religion: z.string().trim().max(50, 'Tối đa 50 ký tự'),
-  marital_status: z.number().int().min(0).max(3),
-  children_count: z.number().int().min(0, 'Không âm').max(30, 'Tối đa 30'),
-  personal_email: z.string().trim().max(255, 'Tối đa 255 ký tự'),
-  tax_code: z.string().trim().max(20, 'Mã số thuế tối đa 20 ký tự'),
-  education_level: z.number().int().min(0).max(5),
-  major: z.string().trim().max(255, 'Tối đa 255 ký tự'),
+    // Nhóm 1 — cá nhân
+    place_of_birth: z.string().trim().max(255, 'Tối đa 255 ký tự'),
+    ethnicity: z.string().trim().max(50, 'Tối đa 50 ký tự'),
+    religion: z.string().trim().max(50, 'Tối đa 50 ký tự'),
+    marital_status: z.number().int().min(0).max(3),
+    children_count: z.number().int().min(0, 'Không âm').max(30, 'Tối đa 30'),
+    personal_email: z.string().trim().max(255, 'Tối đa 255 ký tự'),
+    tax_code: z.string().trim().max(20, 'Mã số thuế tối đa 20 ký tự'),
+    education_level: z.number().int().min(0).max(5),
+    major: z.string().trim().max(255, 'Tối đa 255 ký tự'),
 
-  // Nhóm 2 — công việc
-  manager_id: z.number().int().min(0),
-  employment_type: z.number().int().min(0).max(6),
-  job_level: z.number().int().min(0).max(6),
-  work_location: z.string().trim().max(255, 'Tối đa 255 ký tự'),
-  resign_date: z.string().trim(),
+    // Nhóm 2 — công việc
+    manager_id: z.number().int().min(0),
+    employment_type: z.number().int().min(0).max(6),
+    job_level: z.number().int().min(0).max(6),
+    work_location: z.string().trim().max(255, 'Tối đa 255 ký tự'),
+    resign_date: z.string().trim(),
 
-  // Nhóm 3 — liên hệ
-  permanent_address: z.string().trim().max(500, 'Tối đa 500 ký tự'),
-  current_address: z.string().trim().max(500, 'Tối đa 500 ký tự'),
+    // Nhóm 3 — liên hệ
+    permanent_address: z.string().trim().max(500, 'Tối đa 500 ký tự'),
+    current_address: z.string().trim().max(500, 'Tối đa 500 ký tự'),
 
-  // Nhóm 4 — ngân hàng
-  bank_account_no: z.string().trim().max(50, 'Tối đa 50 ký tự'),
-  bank_account_name: z.string().trim().max(255, 'Tối đa 255 ký tự'),
-  bank_name: z.string().trim().max(100, 'Tối đa 100 ký tự'),
-  bank_branch: z.string().trim().max(255, 'Tối đa 255 ký tự'),
+    // Nhóm 4 — ngân hàng
+    bank_account_no: z.string().trim().max(50, 'Tối đa 50 ký tự'),
+    bank_account_name: z.string().trim().max(255, 'Tối đa 255 ký tự'),
+    bank_name: z.string().trim().max(100, 'Tối đa 100 ký tự'),
+    bank_branch: z.string().trim().max(255, 'Tối đa 255 ký tự'),
 
-  // Nhóm 5 — giấy tờ, BHXH/BHYT
-  id_number: z.string().trim().max(20, 'Số CCCD tối đa 20 ký tự'),
-  id_issue_date: z.string().trim(),
-  id_issue_place: z.string().trim().max(255, 'Tối đa 255 ký tự'),
-  id_expiry_date: z.string().trim(),
-  social_insurance_no: z.string().trim().max(20, 'Tối đa 20 ký tự'),
-  health_care_place: z.string().trim().max(255, 'Tối đa 255 ký tự'),
-  health_care_code: z.string().trim().max(20, 'Tối đa 20 ký tự'),
+    // Nhóm 5 — giấy tờ, BHXH/BHYT
+    id_number: z.string().trim().max(20, 'Số CCCD tối đa 20 ký tự'),
+    id_issue_date: z.string().trim(),
+    id_issue_place: z.string().trim().max(255, 'Tối đa 255 ký tự'),
+    id_expiry_date: z.string().trim(),
+    social_insurance_no: z.string().trim().max(20, 'Tối đa 20 ký tự'),
+    health_care_place: z.string().trim().max(255, 'Tối đa 255 ký tự'),
+    health_care_code: z.string().trim().max(20, 'Tối đa 20 ký tự'),
 
-  //  LƯƠNG (duoc-CR-693) — `null` = KHÔNG ĐỤNG, giữ nguyên số đã lưu; `0` = xóa.
-  //  ⚠️ Form KHÔNG BAO GIỜ nạp số từ API vào hai ô này (xem `employeeProfileFormValues`): người
-  //  khác không nhận được số, còn chính chủ có số nhưng tự sửa lương mình thì backend trả 403.
-  salary_monthly: salaryMoney('Lương'),
-  allowance_monthly: salaryMoney('Phụ cấp'),
+    //  LƯƠNG (duoc-CR-693) — `null` = KHÔNG ĐỤNG, giữ nguyên số đã lưu; `0` = xóa.
+    //  ⚠️ Form KHÔNG BAO GIỜ nạp số từ API vào hai ô này (xem `employeeProfileFormValues`): người
+    //  khác không nhận được số, còn chính chủ có số nhưng tự sửa lương mình thì backend trả 403.
+    salary_monthly: salaryMoney('Lương'),
+    allowance_monthly: salaryMoney('Phụ cấp'),
 
-  //  SỐ ĐIỆN THOẠI KHÁC (duoc-CR-694) — `phone` ở trên là số chính. Luật ở `extra-phones-schema.ts`.
-  //  Nhãn của số chính — khớp `String(50)` của `phone_label`.
-  phone_label: z.string().trim().max(50, 'Nhãn tối đa 50 ký tự'),
-  extra_phones: extraPhonesSchema,
-})
+    //  SỐ ĐIỆN THOẠI KHÁC (duoc-CR-694) — `phone` ở trên là số chính. Luật ở `extra-phones-schema.ts`.
+    //  Nhãn của số chính — khớp `String(50)` của `phone_label`.
+    phone_label: z.string().trim().max(50, 'Nhãn tối đa 50 ký tự'),
+    extra_phones: extraPhonesSchema,
+  })
   //  Số phụ không được trùng nhau hay trùng số chính — cần nhìn hai ô cùng lúc nên đặt ở cấp form.
   .superRefine((values, ctx) => {
     const message = extraPhonesFormError(values.phone, values.extra_phones)
@@ -257,9 +260,7 @@ export function employeeFormValues(employee?: Employee | null): EmployeeFormValu
  * (backend che ở tầng serializer). Nghĩa là người đó bấm Lưu sẽ **ghi đè rỗng
  * lên dữ liệu thật**. Chốt chặn nằm ở màn hình: xem `pickWritableProfile`.
  */
-export function employeeProfileFormValues(
-  employee?: Employee | null,
-): EmployeeProfileFormValues {
+export function employeeProfileFormValues(employee?: Employee | null): EmployeeProfileFormValues {
   if (!employee) return { ...EMPTY_EMPLOYEE_PROFILE_FORM }
   return {
     ...EMPTY_EMPLOYEE_PROFILE_FORM,
