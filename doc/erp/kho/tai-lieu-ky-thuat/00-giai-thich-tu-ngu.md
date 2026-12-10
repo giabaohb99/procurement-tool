@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp | Không |
+| 0.2 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp | Không |
 
 Tệp này để **đọc trước** tệp [01. Cơ sở dữ liệu sổ kho](01-co-so-du-lieu-so-kho.md) và
 [thiết kế Sản phẩm](../../san-xuat/san-pham/01-co-so-du-lieu.md). Mỗi từ được giải thích bằng lời thường, kèm một ví dụ. Chỗ nào
@@ -17,7 +17,7 @@ là điều **suy ra từ tài liệu của phòng, chưa được phòng xác n
 5. [Từ về tiền](#5-từ-về-tiền)
 6. [Từ về đối chiếu và chốt sổ](#6-từ-về-đối-chiếu-và-chốt-sổ)
 7. [Chữ viết tắt](#7-chữ-viết-tắt)
-8. [Đổ thu là làm gì](#8-đổ-thu-là-làm-gì)
+8. [Thu hồi ruột từ hàng lỗi (phòng gọi là đổ thu)](#8-thu-hồi-ruột-từ-hàng-lỗi-phòng-gọi-là-đổ-thu)
 
 ## 1. Kho làm việc thế nào, kể bằng một ví dụ
 
@@ -28,7 +28,7 @@ Công ty đặt một nơi gia công (ví dụ Hà Long) làm 2.000 chai thuốc
 |---|---|---|
 | 1 | Thu mua mua 3.000 vỏ chai, nhà cung cấp chở thẳng tới kho của Hà Long | Điều phối lập một **phiếu nhập** 3.000 vỏ chai vào **kho tại nơi gia công** Hà Long, ghi là hàng của **thương hiệu** IDA. Hàng chưa ai kiểm nên để **tình trạng** *chờ kiểm* |
 | 2 | Hà Long kiểm: 2.990 đạt, 10 cái móp | Hai **phiếu điều chuyển** trong cùng kho: 2.990 cái từ *chờ kiểm* sang *thường*; 10 cái từ *chờ kiểm* sang *lỗi* |
-| 3 | Đơn 2.000 chai được duyệt | Hệ thống **bung định mức**: cần 2.000 vỏ chai, 2.000 nắp, 2.100 nhãn, 100 thùng, 2.000 lít thuốc. Nó **giữ hàng** các số đó cho đơn. Tồn chưa đổi, nhưng 2.000 vỏ chai đã có chủ: **tồn có thể sản xuất** còn 990 |
+| 3 | Đơn 2.000 chai được duyệt | Hệ thống **tính vật tư theo định mức**: cần 2.000 vỏ chai, 2.000 nắp, 2.100 nhãn, 100 thùng, 2.000 lít thuốc. Nó **giữ hàng** các số đó cho đơn. Tồn chưa đổi, nhưng 2.000 vỏ chai đã có chủ: **tồn có thể sản xuất** còn 990 |
 | 4 | Hà Long làm xong 802 chai đợt đầu, giao về | Hệ thống tạo sẵn một **phiếu xuất** 802 vỏ chai (và nắp, nhãn, thùng, thuốc) và một phiếu nhập 802 chai thành phẩm. Điều phối xem rồi bấm **ghi sổ**. Tồn vỏ chai còn 2.188; phần giữ cho đơn còn 1.198 |
 | 5 | Phát hiện phiếu ở bước 4 gõ nhầm | Không sửa được phiếu đã ghi sổ. Bấm hủy: hệ thống lập **phiếu đảo** trả lại đúng số đã trừ, rồi lập phiếu mới cho đúng |
 | 6 | Cuối tháng Hà Long gửi bảng tồn của họ | Lập một **đối chiếu**: so số họ báo với số trên sổ. Lệch trong mức **hao hụt** cho phép thì ghi nhận; lệch nhiều thì tìm nguyên nhân, lập **phiếu điều chỉnh** |
@@ -44,7 +44,7 @@ Công ty đặt một nơi gia công (ví dụ Hà Long) làm 2.000 chai thuốc
 | Nguyên liệu | Thứ đem phối để ra ruột | Hoạt chất, dung môi |
 | Vật tư bao bì | Thứ dùng để đóng gói: vỏ chai, nắp, nhãn, thùng, hộp, túi | |
 | Định mức | Bảng ghi làm ra **một** đơn vị hàng thì cần những gì, mỗi thứ bao nhiêu | 1 chai cần 1 vỏ chai, 1 nắp, 1 nhãn, 1 lít ruột; 1 thùng cần 1 vỏ thùng và 1 nhãn dán thùng |
-| Bung định mức, bung lượng | Nhân định mức với số lượng cần làm để ra tổng vật tư | Làm 2.000 chai: 2.000 vỏ chai, 2.100 nhãn (2.000 nhãn chai + 100 nhãn thùng), 100 thùng |
+| Tính vật tư theo định mức (bên kỹ thuật gọi là *bung định mức*, *bung lượng*) | Nhân định mức với số lượng cần làm để ra tổng vật tư | Làm 2.000 chai: 2.000 vỏ chai, 2.100 nhãn (2.000 nhãn chai + 100 nhãn thùng), 100 thùng |
 | Tầng của định mức | Định mức xếp chồng: chai cần ruột, ruột lại cần nguyên liệu. Chai → ruột là **tầng trực tiếp**; ruột → nguyên liệu là tầng dưới | Kho xuất cho đơn chai thì chỉ trừ ruột và bao bì; nguyên liệu đã bị trừ từ lúc phối ruột |
 | Quy cách thùng | Một thùng đựng bao nhiêu chai | 20 chai một thùng |
 | Tỷ trọng | 1 lít ruột nặng bao nhiêu kg, để đổi lít sang kg | Tỷ trọng 1,05: 1.000 lít nặng 1.050 kg |
@@ -81,17 +81,17 @@ Công ty đặt một nơi gia công (ví dụ Hà Long) làm 2.000 chai thuốc
 | Tồn | Số hàng đang có trên sổ | |
 | Thương hiệu sở hữu tồn | Hàng trong kho là **của thương hiệu nào**. Cùng một loại vỏ chai, phần của IDA và phần của ABA đếm riêng | 2.000 vỏ chai của IDA, 500 của ABA |
 | Dùng chung | Hàng chưa gán cho thương hiệu nào | |
-| Tình trạng hàng | Hàng đang ở dạng nào: **thường** (dùng được), **chờ kiểm** (mới về, chưa kiểm), **lỗi**, **đổ thu** (mục 8) | 2.990 cái thường, 10 cái lỗi |
+| Tình trạng hàng | Hàng đang ở dạng nào: **thường** (dùng được), **chờ kiểm** (mới về, chưa kiểm), **lỗi**, **thu hồi** (ruột lấy lại từ hàng lỗi, mục 8) | 2.990 cái thường, 10 cái lỗi |
 | Lô | Một mẻ hàng làm cùng lúc, có số lô, ngày sản xuất, hạn dùng | Ruột lô `L2612-01`, hạn 12/2028 |
 | Chủ hàng | Hàng nằm trong kho nhưng **của ai**: của mình, của khách gửi, hay của nơi gia công | Vỏ chai khách tự cấp cho đơn của họ |
-| Khóa tồn | Bộ thông tin dùng để tách tồn thành từng ô riêng. Hai dòng hàng giống nhau ở **mọi** thông tin này thì cộng chung một số | Vỏ chai `CHT0151` + kho Hà Long + IDA + thường + không lô là một ô; cùng thứ đó nhưng *lỗi* là ô khác |
+| Ô tồn | Bộ thông tin dùng để tách tồn thành từng ô riêng (kho, thương hiệu, mã, công ty, tình trạng, lô, chủ hàng). Hai dòng hàng giống nhau ở **mọi** thông tin này thì cộng chung một số | Vỏ chai `CHT0151` + kho Hà Long + IDA + thường + không lô là một ô; cùng thứ đó nhưng *lỗi* là ô khác |
 | Giữ hàng (trên sheet: *xuất tạm*) | Đánh dấu hàng đã dành cho một đơn. Hàng vẫn nằm trong kho, tồn chưa giảm, nhưng đơn khác không lấy được | Giữ 2.000 vỏ chai cho đơn 2.000 chai |
 | Tồn có thể sản xuất | Tồn dùng được **trừ** phần đã giữ cho các đơn | Tồn 2.990, đã giữ 2.000: còn 990 |
 | Còn thiếu | Đơn cần nhiều hơn số đang có | Cần 2.000, có 1.500: thiếu 500 |
 | Nhập tạm (từ trên sheet) | Hàng về rồi nhưng chưa kiểm. Hệ thống ghi là nhập với tình trạng *chờ kiểm* | |
 | Tồn âm | Sổ ghi xuất nhiều hơn số đang có. Hệ thống không cho | |
 | Kho tại nơi gia công | Hàng **của mình** đang gửi ở nhà máy gia công. Hệ thống coi là một kho | Kho Hà Long |
-| Kho ảo | Kho không có thật, dùng để ghi hàng đang ở giữa đường | Hàng đang trên xe, hàng ở cảng |
+| Kho trung chuyển | Kho không có thật, dùng để ghi hàng đang ở giữa đường | Hàng đang trên xe, hàng ở cảng |
 | Mức tối thiểu (Min) | Tồn xuống dưới số này thì phải đặt thêm | Vỏ chai: 5.000 cái |
 | Lượng đặt tối thiểu (MOQ) | Mỗi lần đặt nhà cung cấp phải đặt ít nhất bao nhiêu | Nhà in chỉ nhận từ 10.000 nhãn |
 | Số dư đầu kỳ | Số tồn tại ngày bắt đầu dùng hệ thống, nhập vào một lần | |
@@ -104,8 +104,8 @@ Công ty đặt một nơi gia công (ví dụ Hà Long) làm 2.000 chai thuốc
 | Giá trị tồn | Tổng tiền của số hàng đang tồn | 1.500 cái trị giá 3.150.000 đồng |
 | Giá bình quân | Giá trị tồn chia cho số lượng tồn. Mua nhiều lần với giá khác nhau thì lấy giá này làm giá khi xuất | Mua 1.000 cái giá 2.000 và 500 cái giá 2.300: bình quân 2.100 |
 | Bình quân gia quyền | Tính bình quân **có tính tới số lượng** mỗi lần mua (lần mua nhiều nặng ký hơn). Khác *trung bình cộng* là chỉ cộng hai giá chia đôi | Ví dụ trên: trung bình cộng là 2.150, bình quân gia quyền là 2.100 |
-| Liên hoàn | Tính lại giá bình quân sau **mỗi** lần nhập, không chờ cuối tháng | |
-| Chân tăng, chân giảm | Một phiếu điều chuyển làm một ô tồn giảm và một ô khác tăng; mỗi nửa gọi là một chân. Phiếu nhập chỉ có chân tăng, phiếu xuất chỉ có chân giảm | Chuyển 10 cái sang lỗi: ô *thường* giảm 10, ô *lỗi* tăng 10 |
+| Tính lại sau mỗi lần nhập (sách kế toán gọi là *liên hoàn*) | Giá bình quân được tính lại ngay sau **mỗi** lần nhập, không chờ cuối tháng | |
+| Phần tăng tồn, phần giảm tồn | Mỗi dòng sổ hoặc làm một ô tồn tăng, hoặc làm nó giảm. Phiếu nhập chỉ tăng, phiếu xuất chỉ giảm, phiếu điều chuyển giảm ở bên giao và tăng ở bên nhận | Chuyển 10 cái sang lỗi: ô *thường* giảm 10, ô *lỗi* tăng 10 |
 | Ghi lùi ngày | Hôm nay mới nhập phiếu nhưng ghi ngày của tuần trước | |
 | Xuất bán nội bộ | Một công ty hoặc thương hiệu trong tập đoàn bán hàng cho công ty, thương hiệu khác | |
 | Đưa vào chi phí | Hàng hỏng, hao hụt được ghi thành chi phí thay vì còn nằm trong tồn | |
@@ -119,7 +119,7 @@ Công ty đặt một nơi gia công (ví dụ Hà Long) làm 2.000 chai thuốc
 | Đối chiếu | So tồn trên sổ mình với tồn nơi gia công báo, từng mã | Sổ mình 2.188 vỏ chai, họ báo 2.180 |
 | Chênh lệch | Phần hai bên không khớp | Lệch 8 cái |
 | Hao hụt | Hàng mất đi trong lúc sản xuất: vỡ, rơi vãi, in hỏng | Dán 2.000 nhãn thì hỏng 20 cái |
-| Hao hụt cho phép, dung sai | Mức mất mát được chấp nhận, tính theo phần trăm. Trong mức thì mình chịu; vượt thì nơi gia công đền | Nhãn cho phép 3 % |
+| Hao hụt cho phép, mức lệch cho phép | Mức mất mát được chấp nhận, tính theo phần trăm. Trong mức thì mình chịu; vượt thì nơi gia công đền | Nhãn cho phép 3 % |
 | Kiểm kê | Đếm thực tế trong kho rồi so với sổ | Thường làm cuối năm |
 | Biên bản xác nhận tồn | Tờ hai bên ký sau khi đối chiếu, xác nhận số tồn | |
 | Khóa kỳ, chốt kỳ | Đóng sổ một tháng của một kho: sau đó không ghi thêm phiếu có ngày trong tháng đó | Khóa tháng 11 của kho Hà Long |
@@ -148,14 +148,16 @@ Công ty đặt một nơi gia công (ví dụ Hà Long) làm 2.000 chai thuốc
 | Misa | Phần mềm kế toán công ty đang dùng |
 | K0 đến K5, P0 đến P9 | Số thứ tự các phần việc của Kho và của Sản phẩm |
 
-## 8. Đổ thu là làm gì
+## 8. Thu hồi ruột từ hàng lỗi (phòng gọi là đổ thu)
+
+Trong hệ thống việc này gọi là **thu hồi**; *đổ thu* là chữ của phòng, giữ lại để đối chiếu với sổ đang dùng.
 
 **Điều tài liệu của phòng ghi rõ:**
 
 - Đổ thu là một trong bốn cách xử lý **hàng lỗi**: xử lý lại, chuyển thành hàng khác, tiêu hủy, **đổ thu bán thành phẩm**.
 - Việc đổ thu làm **tại nơi gia công**.
 - Bán thành phẩm thu được **nhập lại kho**, giá tính theo giá bình quân của bán thành phẩm gốc.
-- Sổ kho của phòng có sẵn phân loại *Nhập đổ thu / dư sau sản xuất*.
+- Sổ kho của phòng có sẵn phân loại *Nhập đổ thu / dư sau sản xuất*. Trên hệ thống là lý do *Nhập ruột thu hồi từ hàng lỗi*.
 - Nơi gia công dùng **mã riêng** cho hàng đổ thu.
 - Phòng **chưa viết quy trình** và chưa có bộ hồ sơ cho việc này.
 
@@ -169,13 +171,13 @@ lại, bỏ phần bao bì. Thường dùng khi lỗi nằm ở bao bì (nhãn s
 | 1 | Phát hiện 100 chai lỗi | Phiếu điều chuyển: 100 chai thành phẩm từ *thường* sang *lỗi*, trỏ về mã sự cố |
 | 2 | Chốt cách xử lý là đổ thu | Ghi ở hồ sơ sự cố (phần Sự cố, làm sau) |
 | 3 | Nơi gia công mở 100 chai, đổ lại được 97 lít thuốc; 3 lít dính chai, rơi vãi | Phiếu xuất 100 chai thành phẩm tình trạng *lỗi*, lý do *Xuất xử lý hàng lỗi* |
-| 4 | 97 lít thuốc đưa lại vào bồn hoặc can | Phiếu nhập 97 lít ruột, lý do *Nhập đổ thu*, tình trạng *đổ thu*, giá theo bình quân của ruột gốc |
+| 4 | 97 lít thuốc đưa lại vào bồn hoặc can | Phiếu nhập 97 lít ruột, lý do *Nhập ruột thu hồi từ hàng lỗi*, tình trạng *thu hồi*, giá theo bình quân của ruột gốc |
 | 5 | 100 vỏ chai, nắp, nhãn bỏ đi | Là thiệt hại của sự cố; không nhập lại |
-| 6 | Kiểm lại 97 lít, đạt thì dùng cho đơn sau | Phiếu điều chuyển: 97 lít từ *đổ thu* sang *thường* |
+| 6 | Kiểm lại 97 lít, đạt thì dùng cho đơn sau | Phiếu điều chuyển: 97 lít từ *thu hồi* sang *thường* |
 
-**Vì sao tách tình trạng *đổ thu* riêng:** ruột thu lại chưa chắc dùng lẫn được với ruột mới (cần kiểm lại), và khi đối chiếu
+**Vì sao tách tình trạng *thu hồi* riêng:** ruột thu lại chưa chắc dùng lẫn được với ruột mới (cần kiểm lại), và khi đối chiếu
 với nơi gia công, số họ báo cho mã đổ thu phải so với đúng phần này. Nếu phòng không cần tách, tình trạng này bỏ được mà không
-đổi bảng nào: ruột đổ thu sẽ ghi là hàng *lỗi* cho tới khi kiểm đạt.
+đổi bảng nào: ruột thu hồi sẽ ghi là hàng *lỗi* cho tới khi kiểm đạt.
 
-**Cần phòng trả lời:** bước 3 đến 6 có đúng với cách làm thật không; ruột đổ thu có phải kiểm lại không; phần hao (3 lít ở ví
+**Cần phòng trả lời:** bước 3 đến 6 có đúng với cách làm thật không; ruột thu hồi có phải kiểm lại không; phần hao (3 lít ở ví
 dụ) ai chịu.
