@@ -129,7 +129,11 @@ Trung tâm trợ giúp và Trợ lý AI chưa có cẩm nang để trả lời c
 - Viết cẩm nang Trợ lý **ke-toan-vpn**: ai làm được gì, quy trình thường gặp, cách ERP đồng bộ với webvpn, câu trả lời
   nhanh và đường dẫn các màn; dặn Trợ lý không đoán số liệu vì chưa có công cụ đọc dữ liệu VPN.
 - Viết tài liệu chức năng Quyền kết nối VPN khớp từng bài hướng dẫn và cập nhật mục lục tài liệu Kế toán.
-- Bước làm trên ứng dụng máy bàn Dego Ketoan còn ghi là tạm vì chưa có ảnh màn thật để đối chiếu.
+- Bước làm trên ứng dụng máy bàn Dego Ketoan tả theo ý, không ghi tên nút của app; anh Được duyệt mức này là đủ nên đã
+  bỏ ghi chú tạm ở bài hướng dẫn, tài liệu và cẩm nang.
+- Sửa tài liệu yêu cầu chức năng và mục lục Kế toán theo chốt của anh Được: nhân viên chỉ vào phân hệ khi được phân quyền
+  Kế toán, và khi đó chỉ xem được Tổng quan riêng của chính mình; bảng tiến độ ghi đúng phần đã xong. Bài hướng dẫn cho
+  nhân viên nói rõ điều này. Chưa thêm vai trò mặc định có quyền VPN, quản trị tự gán.
 
 Kiểm: seed chạy hai lần ở máy local ra đúng một thẻ và tám bài; xuất bản cẩm nang ở local; ba tệp bài kiểm cẩm nang
 42 bài xanh, ruff sạch, cổng kiểm tài liệu không có lỗi mới.

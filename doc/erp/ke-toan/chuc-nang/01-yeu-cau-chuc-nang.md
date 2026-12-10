@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 1.4 |
-| Ngày | 07/12/2026 |
+| Bản | 1.5 |
+| Ngày | 10/12/2026 |
 | Người phụ trách | Anh Được |
 | Trạng thái | Nháp |
 | CR liên quan | duoc-CR-805-vo-phan-he-ke-toan |
@@ -18,7 +18,7 @@ Bản nháp: mới có vỏ phân hệ. Luật chi tiết của từng chức n�
 | Quản trị hệ thống (`admin`) | Mọi việc |
 | Kế toán trưởng (chưa tạo, P3) | Cấp / thu hồi quyền kết nối cho mọi người, kể cả ngoài phạm vi; quản lý máy chủ; ngắt phiên |
 | Trưởng phòng (`dept_head`, P3 thêm quyền) | Cấp quyền kết nối cho nhân viên phòng mình, trong phạm vi máy chủ |
-| Nhân viên | Không vào phân hệ; nối VPN bằng app máy bàn |
+| Nhân viên | Nối VPN bằng app máy bàn Dego Ketoan. Chỉ vào phân hệ khi được phân quyền Kế toán (quyền xem phạm vi *Của mình*); khi đó chỉ thấy **Tổng quan riêng của chính mình**: máy chủ được phép, hoạt động, thiết bị, IP và cụm tải app — không thấy dữ liệu của người khác, không cấp quyền. Không gán thì không thấy menu Kế toán (quản trị gán tay, không vai trò chuẩn nào có sẵn quyền VPN) |
 
 ## 2. Danh sách chức năng
 

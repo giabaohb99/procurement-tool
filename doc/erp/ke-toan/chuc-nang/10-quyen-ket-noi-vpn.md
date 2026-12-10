@@ -56,8 +56,8 @@ Bài HDSD: *Nhân viên: cài ứng dụng VPN kế toán và xem kết nối c�
   `/app-install/download`; cả hai trống → câu *Chưa cấu hình link tải. Báo quản trị hệ thống để được gửi bộ cài.*
 - Đăng nhập app bằng **mã NV hoặc email** (`vpn_app/guard.find_by_identifier`); mật khẩu ban đầu = mã NV, mail đặt
   mật khẩu gửi lúc cấp tài khoản; quên mật khẩu: OTP 6 số qua email, đặt lại xong đăng xuất mọi máy (api.md §8).
-- **Tạm:** bước bấm trên app máy bàn (repo dego-ketoan) chưa đối chiếu ảnh màn; bài HDSD chỉ tả theo ý, không ghi
-  nhãn nút của app. Có ảnh thì sửa bài và mục này.
+- Bước bấm trên app máy bàn (repo dego-ketoan) tả theo hợp đồng API, không ghi nhãn nút của app; anh Được duyệt mức
+  mô tả này là đủ (10/12/2026).
 - Tổng quan riêng (`vpn-personal-overview.tsx`): thẻ hồ sơ, **Máy chủ của tôi** (chỉ máy được phép, không có công tắc),
   **Hoạt động**, **Thiết bị**, **Địa chỉ IP**, thẻ tải app. Chưa khớp tài khoản webvpn → *Tài khoản của bạn chưa có
   quyền VPN kế toán.*
@@ -169,8 +169,6 @@ Bài HDSD: *Lỗi thường gặp khi dùng quyền kết nối VPN* — bảng 
 | *Chưa cấp được: …* | `account_service.get_blocker` |
 | *IP của bạn đã bị chặn* (app) | `vpn_app/guard.ensure_ip_allowed` |
 
-## 9. Phạm vi chưa làm / còn tạm
+## 9. Phạm vi chưa làm
 
-- Bước trên ứng dụng máy bàn Dego Ketoan: chờ ảnh màn thật để chốt nhãn nút (bài *Nhân viên…*, cẩm nang mục *Điều
-  CẤM nói*).
 - Trợ lý AI không có công cụ đọc / ghi dữ liệu VPN; cẩm nang chỉ dạy quy trình và chỉ đường tới màn.

@@ -15,9 +15,9 @@ Nội dung ở đây và ở seed phải khớp nhau với `doc/erp/ke-toan/chuc
 (`app/modules/ai_skill/seed_handbook/85-ke-toan-vpn.md`). Ba nơi lệch nhau thì người dùng đọc một đằng, trợ lý trả lời
 một nẻo. Nhãn nút / tiêu đề lấy đúng chữ ở `frontend-v2/src/modules/accounting/`.
 
-Phần TẠM (chưa đối chiếu ảnh màn thật): các bước trên ỨNG DỤNG MÁY BÀN Dego Ketoan (đăng nhập, quên mật khẩu, chọn máy
-chủ, bấm kết nối) — app Go/Wails nằm ở repo dego-ketoan, không có trong repo này; bài chỉ tả theo hợp đồng API
-(`doc/erp/ke-toan/tai-lieu-ky-thuat/api.md` §8), không ghi nhãn nút của app. Có ảnh màn app thì sửa lại bài NHAN_VIEN.
+Các bước trên ỨNG DỤNG MÁY BÀN Dego Ketoan (đăng nhập, quên mật khẩu, chọn máy chủ, bấm kết nối) tả theo hợp đồng API
+(`doc/erp/ke-toan/tai-lieu-ky-thuat/api.md` §8), không ghi nhãn nút của app — app Go/Wails nằm ở repo dego-ketoan. Anh
+Được duyệt mức mô tả này là đủ (10/12/2026); app đổi luồng thì sửa lại bài NHAN_VIEN.
 
 Tiêu đề bài phải KHÁC mọi bài đang có trong Trung tâm trợ giúp: portal tra ngược slug -> id ngay trên client, hai bài
 trùng tiêu đề là trùng slug và liên kết chéo nhảy nhầm bài. Vì vậy mọi tiêu đề ở đây đều mang chữ "VPN" hoặc "máy chủ
@@ -137,11 +137,11 @@ TREE = {
             "summary": "Tải app Dego Ketoan, đăng nhập bằng mã NV, xem máy chủ được phép và lịch sử kết nối của mình",
             "content": f"""<h2>Tải ứng dụng</h2>
 <p>Ứng dụng nối VPN tới máy chủ MISA tên là <strong>Dego Ketoan</strong>, chạy trên <strong>Windows</strong>. Vào <strong>Kế toán ▸ Tổng quan</strong>, ở thẻ <strong>Tải ứng dụng Dego Ketoan</strong> bấm <strong>Tải xuống cho Windows</strong> rồi chạy bộ cài. Thẻ ghi <em>Chưa cấu hình link tải. Báo quản trị hệ thống để được gửi bộ cài.</em> thì xin bộ cài từ quản trị.</p>
+<p>Nhân viên chỉ vào được phân hệ <strong>Kế toán</strong> khi quản trị phân quyền Kế toán cho mình (quyền xem phạm vi <em>Của mình</em>); khi đó bạn chỉ thấy <strong>Tổng quan riêng của chính mình</strong> — máy chủ được phép, hoạt động, thiết bị, địa chỉ IP và thẻ tải app — không thấy dữ liệu của người khác và không cấp quyền được.</p>
 <p>Không thấy menu <strong>Kế toán</strong>: tài khoản ERP của bạn chưa được gán quyền xem phân hệ này — vẫn dùng app được nếu đã có tài khoản VPN, xin bộ cài từ kế toán trưởng / quản trị.</p>
 
 <h2>Tài khoản để đăng nhập app</h2>
 <p>Tài khoản VPN do kế toán trưởng / quản trị cấp ({ref(CAP_TAI_KHOAN, "bài Cấp tài khoản VPN")}). Khi được cấp, bạn nhận <strong>mail đặt mật khẩu</strong> ở email trong hồ sơ nhân sự; mật khẩu ban đầu là <strong>mã NV</strong> của bạn.</p>
-<p><em>Phần dưới là tạm, chưa đối chiếu ảnh màn app; nhãn nút trên app có thể khác chữ ở đây.</em></p>
 <ol>
 <li>Mở app <strong>Dego Ketoan</strong>, đăng nhập bằng <strong>mã NV hoặc email</strong> và mật khẩu.</li>
 <li>Lần đầu, app tự ghi danh máy tính của bạn vào mạng VPN.</li>

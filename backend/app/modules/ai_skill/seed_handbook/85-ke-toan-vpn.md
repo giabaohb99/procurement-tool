@@ -13,7 +13,7 @@ thẻ *Hướng dẫn sử dụng Kế toán – Quyền kết nối VPN* trên 
   *Quyền kết nối*) mới bật được.
 - Đừng in mật khẩu, khóa, link tải riêng của ai. Mật khẩu ban đầu là **mã NV** — chỉ nói quy tắc, không nói mã của
   người khác.
-- Bước làm trên **ứng dụng máy bàn** Dego Ketoan chưa được đối chiếu ảnh màn: nói theo ý (đăng nhập bằng mã NV hoặc
+- Bước làm trên **ứng dụng máy bàn** Dego Ketoan: nói theo ý (đăng nhập bằng mã NV hoặc
   email, chọn máy chủ, kết nối; quên mật khẩu thì mã xác nhận gửi qua email), **đừng bịa tên nút** của app.
 
 ## Ai làm được gì
