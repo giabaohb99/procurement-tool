@@ -802,8 +802,8 @@ Không điểm nào dưới đây đổi mà phải sửa ô tồn.
 
 | # | Việc |
 |---|---|
-| 1 | Duyệt hướng **sổ riêng, không đụng sổ cũ của Thu mua**. Hệ quả: trong lúc này có hai sổ; đơn mua hàng nhận hàng vào kho sản xuất vẫn ghi sổ cũ, còn sổ mới chỉ nhận khi Điều phối lập phiếu nhập |
-| 2 | Duyệt bản này để chạy thử (K0) rồi giao lập trình K1 sau khi phần Sản phẩm xong P1 |
+| 1 | **Đã duyệt ngày 10/12/2026:** hướng sổ riêng, không đụng sổ cũ của Thu mua. Hệ quả: trong lúc này có hai sổ; đơn mua hàng nhận hàng vào kho sản xuất vẫn ghi sổ cũ, còn sổ mới chỉ nhận khi Điều phối lập phiếu nhập |
+| 2 | Duyệt [kế hoạch đợt 1](../plans/261210-kho-san-xuat-dot-1-vat-tu-bao-bi/plan.md): phạm vi, người lập trình, kho thử |
 
 ## 14. Để sau
 

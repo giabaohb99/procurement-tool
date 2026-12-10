@@ -208,7 +208,12 @@ Chủ dự án yêu cầu viết tài liệu Kho trước.
 - Ghi sang tài liệu Sản phẩm (bản 1.2) ba điểm phần Kho cần: hàm bung lượng trả kèm số tầng và mã cha, hàm đổi mã nhà cung
   cấp trả kèm hệ số và đơn vị bên họ, bộ mã tình trạng hàng thêm số 4 chờ kiểm.
 
-**Chưa làm:** chạy thử trên database thử; tài liệu báo cáo chi tiết và nghiệm thu; chủ dự án chưa duyệt hướng sổ riêng.
+- Theo góp ý của chủ dự án về từ ngữ khó hiểu: viết tệp giải thích từ ngữ bằng lời thường kèm ví dụ, đổi các từ khó trong thiết
+  kế (bản 0.3), thêm bảng chức năng nào chạy trên bảng dữ liệu nào (47 trên 55 chức năng kho).
+- Chủ dự án duyệt hướng kho của Sản xuất dùng bảng riêng. Viết kế hoạch đợt 1 (kho vật tư bao bì): chín bước, điều kiện xong,
+  dữ liệu cần phòng đưa.
+
+**Chưa làm:** chạy thử trên database thử; tài liệu nghiệm thu; bản phác màn hình; chủ dự án chưa duyệt kế hoạch đợt 1.
 
 Mã nguồn: `doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md`, `doc/erp/kho/README.md`,
 `doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md`.
