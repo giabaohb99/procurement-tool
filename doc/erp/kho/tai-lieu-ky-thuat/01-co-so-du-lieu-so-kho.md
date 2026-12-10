@@ -672,6 +672,9 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 
 ## 8. Báo cáo, truy vấn và chỉ mục
 
+Bảng dưới là bản tóm tắt. Bộ lọc, cột, cách tính của từng báo cáo và bảng *bộ lọc nào dùng chỉ mục nào* nằm ở
+[02. Báo cáo, bộ lọc và chỉ mục](02-bao-cao-va-bo-loc.md).
+
 | Mã | Báo cáo | Thay sheet | Đọc bảng | Phần |
 |---|---|---|---|---|
 | KB01 | Tồn hiện tại theo kho, thương hiệu, mã; cột thường, chờ kiểm, lỗi, thu hồi, đang giữ, có thể sản xuất, giá trị | TỒN KHO; 8.1 / 9.1 Tồn kho tổng | `tab_stock_balance`, `tab_stock_reservation` | K1 (cột giữ: K2) |
@@ -686,6 +689,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | KB10 | Hao hụt: lượng và giá trị các dòng sổ có loại nhập xuất mang cờ hao hụt, chia cho **lượng xuất sản xuất** của cùng kho, thương hiệu, phân loại trong kỳ; so với mức cho phép | Tỷ lệ hao hụt | `tab_stock_ledger`, `tab_stock_loss_policy` | K3 |
 | KB11 | Đối chiếu tồn với nơi gia công, so các lần gửi, lịch sử xử lý chênh lệch | ĐỐI CHIẾU NCC; ĐỐI CHIẾU CÁC LẦN; LỊCH SỬ ĐỐI CHIẾU; biên bản xác nhận tồn | `tab_stock_recon`, `tab_stock_recon_line` | K3 |
 | KB12 | Lệch giữa phiếu nhập mua và đơn mua hàng: lần giao chưa có phiếu nhập; số lượng, giá khác nhau; **lần giao đã bị xóa** mà phiếu nhập vẫn còn | Không có | `tab_stock_doc_line` (theo `source_line_id`), bảng lần giao và dòng của đơn mua hàng | K1 |
+| KB13 | Sổ tổng theo kho tổng: tổng của các kho con, hàng đang đi đường (tồn ở kho trung chuyển), và dòng kiểm *mọi phiếu chuyển vào bằng ra* | Không có | `tab_stock_balance`, `tab_warehouse`, `tab_stock_ledger` | K1 |
 
 Chỉ mục:
 
@@ -700,6 +704,7 @@ Chỉ mục:
 | `tab_stock_period` | unique `(warehouse_id, period)` | |
 | `tab_stock_level` | unique `(warehouse_id, product_id, brand_key)` | KB06 |
 | `tab_stock_recon_line` | `(recon_id)`, `(product_id)` | KB11 |
+| `tab_warehouse` | `(parent_id)` | Kho con của một kho tổng; KB13 |
 
 Quy mô ước: vài chục kho; vật tư bao bì khoảng 4.000 dòng nhập xuất một năm, cộng nguyên liệu, bán thành phẩm và thành phẩm
 ước dưới 30.000 dòng sổ một năm; bảng tồn dưới 20.000 dòng. Dữ liệu nhỏ: không phân vùng, không bảng tổng hợp theo kỳ; đầu kỳ
@@ -787,7 +792,7 @@ Mỗi phần đi đủ bốn cổng như phần Sản phẩm: viết kỹ, agent
 | # | Phần | Bảng | Cần trước | Thay được gì |
 |---|---|---|---|---|
 | K0 | Chạy thử thiết kế trên database thử: lược đồ, hàm xác nhận phiếu, các ví dụ ở mục 6.3, lưới `CHECK`, hai phiếu ghi cùng lúc (ca này chỉ thử được trên MySQL, SQLite bỏ qua khóa dòng) | (không) | Database thử của phần Sản phẩm | |
-| K1 | Kho lõi: danh mục kho, loại nhập xuất, lô, phiếu, sổ, tồn, chốt sổ tháng, mức tối thiểu, tồn ban đầu; báo cáo KB01 đến KB08, KB12 | Bảng 1 đến 9 | **Không chờ phần Sản phẩm** (xem dưới bảng) | Sổ xuất nhập tồn vật tư bao bì (trừ xuất theo đơn) |
+| K1 | Kho lõi: danh mục kho, loại nhập xuất, lô, phiếu, sổ, tồn, chốt sổ tháng, mức tối thiểu, tồn ban đầu; báo cáo KB01 đến KB08, KB12, KB13 | Bảng 1 đến 9 | **Không chờ phần Sản phẩm** (xem dưới bảng) | Sổ xuất nhập tồn vật tư bao bì (trừ xuất theo đơn) |
 | K2 | Nối kho với đơn: giữ hàng, phiếu xuất và phiếu nhập thành phẩm sinh từ đơn; KB09 | Bảng 10 | K1; P4 của phần Sản phẩm (hàm tính vật tư theo định mức); yêu cầu sản xuất | Sheet xuất kho theo đơn, cột xuất tạm |
 | K3 | Đối chiếu với nơi gia công, kiểm kê, hao hụt; KB10, KB11 | Bảng 11 đến 13 | K1; P5 của phần Sản phẩm (hàm đổi mã) | Các sheet đối chiếu, biên bản xác nhận tồn |
 | K4 | Nguyên liệu, bán thành phẩm theo lô; **lệnh phối** (cần bảng riêng cho đầu lệnh, thiết kế khi tới phần này) | Bảng K1 và bảng lệnh phối | K1, K2 | Sổ xuất nhập tồn nguyên liệu, bán thành phẩm |

@@ -80,7 +80,7 @@ Tệp *4. XUẤT NHẬP TỒN - VTBB* của Điều phối vật tư bao bì:
 | Bước | Việc | Ai | Chờ gì | Kết quả |
 |---|---|---|---|---|
 | 1 | **Chạy thử thiết kế** trên database thử: dựng 9 bảng, viết hàm xác nhận phiếu, chạy các ví dụ số trong thiết kế, thử hai người xác nhận cùng lúc | A1 | Không chờ ai | Biết thiết kế chạy đúng trước khi giao lập trình; sửa thiết kế nếu sai |
-| 2 | Viết **tài liệu nghiệm thu** của đợt 1 (thế nào là xong từng chức năng) và chi tiết 9 báo cáo | A1 | Bước 1 | Tệp nghiệm thu; người lập trình và người rà dùng chung |
+| 2 | Viết **tài liệu nghiệm thu** của đợt 1 (thế nào là xong từng chức năng). Chi tiết 10 báo cáo của đợt 1 đã có ở [tệp báo cáo](../../tai-lieu-ky-thuat/02-bao-cao-va-bo-loc.md) | A1 | Bước 1 | Tệp nghiệm thu; người lập trình và người rà dùng chung |
 | 3 | **Bản phác màn hình** dạng HTML: danh sách phiếu, biểu mẫu phiếu chung (mỗi dòng hiện tồn trước, tồn sau), tồn kho, sổ giao dịch, danh mục kho và lý do | A1 | Bước 2 | Chủ dự án và Điều phối xem, góp ý, duyệt |
 | 4 | Xin dữ liệu thật (mục 8) | Chủ dự án chuyển tới phòng | Song song bước 1 đến 3 | Danh mục kho, số tồn ban đầu của một kho thử |
 | 5 | **Lập trình phần máy chủ**: tạo bảng, bộ mã, hàm xác nhận phiếu, đường API phiếu và tồn, quyền, bài kiểm theo ví dụ số | Người lập trình (chủ dự án giao) | Bước 2 | Mã trên nhánh dev |
