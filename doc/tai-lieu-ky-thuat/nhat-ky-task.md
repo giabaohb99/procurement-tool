@@ -199,11 +199,20 @@ nặng kho R2. Chủ dự án chốt không cần sao lưu phần này hằng ng
 - Có một biến cấu hình để quay về nhịp cũ khi cần. Các bản đang nằm trên kho không bị xóa bởi thay đổi này.
 - Thêm hai bài kiểm (lượt tự động không chụp; bật lại bằng cấu hình); 49 bài kiểm sao lưu xanh, cổng ruff sạch.
 
-**Chưa làm:** chưa lên prod (lịch sao lưu chỉ chạy ở prod nên thay đổi có tác dụng sau khi phát hành); việc xóa bớt các bản
-Tra cứu thị trường cũ trên kho chờ chủ dự án quyết.
+**Phát hành:** đã lên prod bản 2.33.1 chiều 10/12/2026, chỉ đổi mã, không migration và không đổi dữ liệu. Vì nhánh dev còn
+việc của người khác chưa phát hành nên chỉ chép riêng thay đổi này sang nhánh prod, chạy lại 61 bài kiểm trên nền đó rồi
+mới đẩy. Sau khi dựng lại: api, celery và giao diện đều khỏe, cấu hình chụp tự động đang tắt, màn Sao lưu hiện chữ mới.
+Lúc api khởi động có tám yêu cầu bị trình duyệt ngắt giữa chừng (không liên quan thay đổi này), sau đó không còn lỗi.
+
+**Chưa làm:** việc xóa bớt các bản Tra cứu thị trường cũ trên kho chờ chủ dự án quyết.
 
 Mã nguồn: `backend/app/modules/backup/service.py`, `backend/app/core/config.py`, `backend/app/core/celery_app.py`,
 `frontend-v2/src/modules/system/pages/backup-list-page.tsx`, `test/backend/test_toi_uu_sao_luu_cr732.py`.
+
+Commit: erp-v2 `e0275c9e5`; main `e88686999`.
+
+Deploy: prod 2.33.1 ngày 10/12/2026, bản chụp trước phát hành `prod_truoc_release_20261210_1413.sql.gz`; quay lui bằng
+`BACKUP_CUSTOMS_AUTO=true` hoặc đưa main về `e1ff16e09`.
 
 ## san-xuat-san-pham-ban-0-8-1012 | Sản xuất gia công: cơ sở dữ liệu phần Sản phẩm bản 0.8, danh sách báo cáo và bộ lọc, tài liệu nghiệm thu
 - status: xong
