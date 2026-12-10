@@ -114,6 +114,28 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-807-bo-sao-luu-tra-cuu-tu-dong | Sao lưu: lượt tự động thôi chụp bản dữ liệu Tra cứu thị trường
+- status: xong
+- date: 2026-12-10
+- list: Nền tảng
+- pic: NSU209
+**Bối cảnh:** dữ liệu Tra cứu thị trường (dòng hàng hải quan và năm bảng nạp từ tệp ngoài) được tách thành bản sao lưu riêng
+từ đầu tháng 11, chụp mỗi sáng khi dữ liệu đổi và chụp lại mỗi lần có migration, giữ bảy bản. Mỗi bản nặng nên phần này làm
+nặng kho R2. Chủ dự án chốt không cần sao lưu phần này hằng ngày.
+
+**Đã làm**
+- Lượt sao lưu tự động chỉ còn chụp bản chính; bản Tra cứu thị trường không chụp tự động nữa, kể cả khi vừa có migration.
+- Quản trị bấm **Sao lưu ngay** trên màn Sao lưu thì vẫn chụp bản Tra cứu thị trường (bỏ qua nếu dữ liệu không đổi); nên bấm
+  sau mỗi đợt nạp lớn. Chữ mô tả trên màn đã sửa theo.
+- Có một biến cấu hình để quay về nhịp cũ khi cần. Các bản đang nằm trên kho không bị xóa bởi thay đổi này.
+- Thêm hai bài kiểm (lượt tự động không chụp; bật lại bằng cấu hình); 49 bài kiểm sao lưu xanh, cổng ruff sạch.
+
+**Chưa làm:** chưa lên prod (lịch sao lưu chỉ chạy ở prod nên thay đổi có tác dụng sau khi phát hành); việc xóa bớt các bản
+Tra cứu thị trường cũ trên kho chờ chủ dự án quyết.
+
+Mã nguồn: `backend/app/modules/backup/service.py`, `backend/app/core/config.py`, `backend/app/core/celery_app.py`,
+`frontend-v2/src/modules/system/pages/backup-list-page.tsx`, `test/backend/test_toi_uu_sao_luu_cr732.py`.
+
 ## san-xuat-san-pham-ban-0-8-1012 | Sản xuất gia công: cơ sở dữ liệu phần Sản phẩm bản 0.8, danh sách báo cáo và bộ lọc, tài liệu nghiệm thu
 - status: xong
 - date: 2026-12-10

@@ -25,6 +25,7 @@ celery_app = Celery(
     backend=settings.CELERY_RESULT_BACKEND,
 )
 
+# bao-CR-807: lượt tự động chỉ chụp BẢN CHÍNH; bản tra cứu thị trường chỉ chụp khi bấm tay (trừ khi BACKUP_CUSTOMS_AUTO).
 # Lịch sao lưu CSDL. Prod: 2 lần/ngày (01:00 + 13:00). Dev đặt BACKUP_ONCE_DAILY=true
 # để chỉ giữ lịch sáng — một dãy dict dựng động, không viết cứng hai lịch ở dưới.
 _backup_schedule = {
