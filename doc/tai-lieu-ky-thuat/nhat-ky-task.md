@@ -114,6 +114,27 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-805-hdsd-cam-nang | Kế toán: bộ hướng dẫn sử dụng Quyền kết nối VPN và cẩm nang Trợ lý AI
+- status: xong
+- date: 2026-12-10
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phân hệ Kế toán (quyền kết nối VPN vào máy chủ MISA) đã chạy trên dev nhưng chưa có bài hướng dẫn nào trên
+Trung tâm trợ giúp và Trợ lý AI chưa có cẩm nang để trả lời câu hỏi về VPN.
+
+**Đã làm**
+- Viết thẻ **Hướng dẫn sử dụng Kế toán – Quyền kết nối VPN** gồm tám bài theo việc: tổng quan phân hệ, nhân viên cài ứng
+  dụng và xem kết nối của mình, cấp và thu quyền, cấp tài khoản VPN, quản lý máy chủ, quản lý thiết bị, giám sát phiên
+  và chặn IP, lỗi thường gặp.
+- Viết cẩm nang Trợ lý **ke-toan-vpn**: ai làm được gì, quy trình thường gặp, cách ERP đồng bộ với webvpn, câu trả lời
+  nhanh và đường dẫn các màn; dặn Trợ lý không đoán số liệu vì chưa có công cụ đọc dữ liệu VPN.
+- Viết tài liệu chức năng Quyền kết nối VPN khớp từng bài hướng dẫn và cập nhật mục lục tài liệu Kế toán.
+- Bước làm trên ứng dụng máy bàn Dego Ketoan còn ghi là tạm vì chưa có ảnh màn thật để đối chiếu.
+
+Kiểm: seed chạy hai lần ở máy local ra đúng một thẻ và tám bài; xuất bản cẩm nang ở local; ba tệp bài kiểm cẩm nang
+42 bài xanh, ruff sạch, cổng kiểm tài liệu không có lỗi mới.
+Mã nguồn: `backend/scripts/seed_help_ke_toan_vpn.py`, `backend/app/modules/ai_skill/seed_handbook/85-ke-toan-vpn.md`, `backend/app/modules/ai_skill/handbook_seed.py`, `doc/erp/ke-toan/chuc-nang/10-quyen-ket-noi-vpn.md`.
+
 ## duoc-CR-806-giao-dien-dien-thoai | Duyệt dấu và Kế toán: giao diện điện thoại dạng thẻ, thẻ thu gọn được, bộ lọc máy chủ
 - status: xong
 - date: 2026-12-10
@@ -551,7 +572,7 @@ sai thiếu / dư.
 Tài liệu: `doc/erp/san-xuat/chuc-nang/14-don-hang-gia-cong.md`, `doc/erp/san-xuat/chuc-nang/01-yeu-cau-chuc-nang.md`.
 
 ## duoc-CR-805-api-app-nhan-vien | Kế toán: ERP trả lời thẳng app nhân viên VPN, đổi địa chỉ API của app là chạy
-- status: đang làm
+- status: dang-lam
 - date: 2026-12-08
 - pic: NSU231
 - tag: Được
