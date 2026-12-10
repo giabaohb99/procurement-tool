@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.9 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt phần cơ sở dữ liệu | Cấp số CR khi bắt đầu làm |
+| 0.10 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt phần cơ sở dữ liệu | Cấp số CR khi bắt đầu làm |
 
 Thư mục này gom **toàn bộ thiết kế phần Sản phẩm** mà phân hệ Sản xuất gia công cần: mã, định mức, tính chất, mã theo nhà cung
 cấp, tên pháp lý. Chủ dự án chốt ngày 10/12/2026: thiết kế này đặt trong tài liệu Sản xuất; làm **xong cơ sở dữ liệu trước**,
@@ -13,10 +13,10 @@ lại.
 
 | Tệp | Trả lời câu hỏi | Trạng thái |
 |---|---|---|
-| [01-co-so-du-lieu.md](01-co-so-du-lieu.md) | Gồm những bảng nào, từng cột, bộ mã, ba quy tắc tính dùng chung, luật ghi, quyền và nhật ký, truy vấn và chỉ mục, ảnh hưởng tới phần đang chạy, nạp từ sheet nào, kết quả rà độc lập | Nháp bản 0.9, chờ duyệt |
-| [02-bao-cao-va-bo-loc.md](02-bao-cao-va-bo-loc.md) | 16 báo cáo và màn tra cứu: ai dùng, lọc theo gì, xếp theo gì, cột nào, đọc bảng nào, dùng chỉ mục nào | Nháp bản 0.9, chờ duyệt |
-| [03-nghiem-thu-co-so-du-lieu.md](03-nghiem-thu-co-so-du-lieu.md) | Thế nào là xong: 96 dòng kiểm chia bảy nhóm, kèm mẫu biên bản; cũng là bảng kiểm của agent rà | Nháp bản 0.9, chờ duyệt |
-| [du-lieu/mau-san-pham.json](du-lieu/mau-san-pham.json) | Dữ liệu mẫu theo đúng cấu trúc bảng, kèm số mong đợi của phép bung lượng | Theo bản 0.9 |
+| [01-co-so-du-lieu.md](01-co-so-du-lieu.md) | Gồm những bảng nào, từng cột, bộ mã, ba quy tắc tính dùng chung, luật ghi, quyền và nhật ký, truy vấn và chỉ mục, ảnh hưởng tới phần đang chạy, nạp từ sheet nào, kết quả rà độc lập | Nháp bản 0.10, chờ duyệt |
+| [02-bao-cao-va-bo-loc.md](02-bao-cao-va-bo-loc.md) | 16 báo cáo và màn tra cứu: ai dùng, lọc theo gì, xếp theo gì, cột nào, đọc bảng nào, dùng chỉ mục nào | Nháp bản 0.10, chờ duyệt |
+| [03-nghiem-thu-co-so-du-lieu.md](03-nghiem-thu-co-so-du-lieu.md) | Thế nào là xong: 96 dòng kiểm chia bảy nhóm, kèm mẫu biên bản; cũng là bảng kiểm của agent rà | Nháp bản 0.10, chờ duyệt |
+| [du-lieu/mau-san-pham.json](du-lieu/mau-san-pham.json) | Dữ liệu mẫu theo đúng cấu trúc bảng, kèm số mong đợi của phép bung lượng | Theo bản 0.10 |
 | [luu-tru/](luu-tru/) | Bản màn hình và kịch bản dùng thử viết theo cấu trúc bản 0.4 | Hết hiệu lực |
 
 ## Mục đích
@@ -31,13 +31,16 @@ Dựng nền dữ liệu sản phẩm để phân hệ Sản xuất gia công d�
 
 ## Tóm tắt thiết kế
 
-- **15 bảng**: 3 bảng đã có thêm cột (`tab_product`, `tab_unit`, `tab_supplier`) và 12 bảng mới chia năm cụm.
+- **16 bảng**: 3 bảng đã có thêm cột (`tab_product`, `tab_unit`, `tab_supplier`) và 13 bảng mới chia năm cụm.
 - **Mọi mã bình đẳng**: thành phẩm, bán thành phẩm, vật tư bao bì, nguyên liệu, phí dùng cùng bộ cột và cùng một bảng định mức.
 - **Định mức làm mới hoàn toàn**: nhiều tầng, nhiều bản hiệu lực theo nơi làm, có dòng dõi phiên bản; quy cách thùng, quy cách
   hộp, tỷ trọng nằm trên định mức. Bảng định mức bao bì cũ của Giá nguyên vật liệu không bị đụng, không chép dữ liệu qua lại;
   sau này cụm đó chuyển sang đọc bảng mới ở sáu hàm đọc.
 - **Ba quy tắc tính dùng chung**, mỗi quy tắc một hàm: chọn bản định mức, bung lượng, tình trạng hạn pháp lý.
-- **Pháp lý ba tầng**: tên pháp lý, đơn vị đứng tên, giấy tờ (sheet thật có 262 tên nhưng 366 dòng).
+- **Pháp lý nhiều với nhiều, chỉ cảnh báo**: tên pháp lý có nhiều hồ sơ (mỗi dòng sheet một hồ sơ; sheet thật có 262 tên, 366
+  dòng); hồ sơ có nhiều bên, nhiều giấy tờ, và áp cho nhiều thương hiệu, công ty, nơi gia công, mã. Thiếu thông tin thì bỏ
+  qua. Giấy hết hạn **không chặn** lên đơn; có cờ *đang gia hạn*.
+- **Ít phải hỏi nhất**: chỗ nào thực tế có thể là nhiều với nhiều thì thiết kế nhiều với nhiều ngay, không chờ phòng trả lời.
 - **Thương hiệu là bảng riêng** có khóa ngoài; khách hàng không nằm trên mã.
 - **Luật đồng bộ đặt ở tầng ORM**, vì bảng sản phẩm đang có tám đường ghi.
 - **Không chỉ mục toàn văn**; dữ liệu nhỏ, chỉ mục theo đúng bộ lọc của 16 báo cáo.
@@ -54,7 +57,8 @@ Mỗi phần dưới đây đi đủ bốn cổng, không nhảy cổng:
 | 4. Làm rồi rà lại | Lập trình theo kế hoạch; xong thì agent rà chấm theo các dòng của tệp 03 thuộc phần đó, trên mã thật | Người làm, agent rà | Mọi dòng nghiệm thu của phần đó đạt |
 
 Lượt rà cổng 2 đầu tiên (10/12/2026) cho bản 0.8: 11 điểm chặn, 29 điểm nên sửa, đã xử lý thành bản 0.9 (mục 16 của tệp 01).
-Bản 0.9 cần **một lượt rà nữa** trước khi sang cổng 3, vì đã đổi cấu trúc (thêm tầng đơn vị đứng tên, dòng dõi định mức).
+Bản 0.10 đổi tiếp cụm Pháp lý theo hướng chủ dự án chốt (nhiều với nhiều, chỉ cảnh báo). Lượt rà kế tiếp làm **theo từng
+phần, ngay trước khi lập trình phần đó**, không rà lại cả bộ.
 
 ## Các phần và phân công
 
@@ -65,7 +69,7 @@ Thứ tự theo phụ thuộc: phần sau dùng bảng của phần trước. C�
 | P0 | Chạy thử điều chưa kiểm được: cột sinh và khóa duy nhất trên MySQL 8.4, autogenerate, fixture bật khóa ngoài | (không) | | A6, A7, A10 | Agent backend | A1 | Chưa bắt đầu |
 | P1 | Mã, đơn vị, thương hiệu; đồng bộ ở tầng ORM; lọc loại mã ở các đường đọc của Thu mua | `tab_product`, `tab_unit`, `tab_product_brand`, cờ `tab_supplier` | P0 | A2, A11 đến A13, C1 đến C6, C20, E1 đến E4, E7, E8 | Agent backend | Agent rà riêng | Cổng 2 (đã rà một lượt) |
 | P2 | Tính chất | Bốn bảng tính chất | P1 | C17 đến C19, C26, D3 | Agent backend | Agent rà riêng | Cổng 2 |
-| P3 | Pháp lý | Bốn bảng pháp lý, tệp đính kèm của giấy tờ | P1 | C5, C21, C25, D8, F11 | Agent backend | Agent rà riêng | Cổng 2, chờ Pháp lý trả lời điều cần chốt 13, 14 |
+| P3 | Pháp lý | Năm bảng pháp lý, tệp đính kèm của giấy tờ | P1 | C5, C21, C25, D8, F11 | Agent backend | Agent rà riêng | Cổng 2 |
 | P4 | Định mức: vòng đời bản, chọn bản, bung lượng, kiểm vòng lặp | `tab_bom`, `tab_bom_line` | P1, P3 | C7 đến C16, C23, C24, D4 đến D7 | Agent backend | Agent rà riêng | Cổng 2 |
 | P5 | Mã theo nhà cung cấp | `tab_product_supplier_code` | P1 | C22 | Agent backend | Agent rà riêng | Cổng 2 |
 | P6 | Quyền, nhật ký, tệp đính kèm | Hai khóa quyền mới, ba loại đối tượng tệp | P2 đến P5 | F1 đến F12 | Agent backend | Agent rà riêng | Cổng 2 |
@@ -80,12 +84,12 @@ thu của phần đó đạt.
 
 | Làm ở phần này | Để sau (mục 14 của tệp 01) |
 |---|---|
-| Cột dùng chung trên mã: loại mã, thương hiệu, tên pháp lý, đơn vị đứng tên, ba trạng thái, cờ quản tồn, theo lô, hạn dùng | Biến thể; một mã nhiều thương hiệu |
+| Cột dùng chung trên mã: loại mã, thương hiệu, tên pháp lý, ba trạng thái, cờ quản tồn, theo lô, hạn dùng | Biến thể; một mã nhiều thương hiệu |
 | Đơn vị có nhóm và hệ số quy đổi; đơn vị tồn của mã | Quy đổi nhiều đơn vị theo mã, mã vạch |
 | Định mức chung: mọi mã, nhiều tầng, dòng dõi phiên bản, nơi làm, quy cách thùng và hộp, tỷ trọng, bên lo, hao hụt | Luồng duyệt định mức; dữ liệu định mức thuế; hàm lượng theo dòng; chính sách hao hụt |
 | Tính chất của mã; bộ ô gán sẵn theo phân loại; người dùng tự thêm lựa chọn | Kiểu khoảng, chọn nhiều, liên kết, ngày; gộp tính chất trùng |
 | Mã theo nhà cung cấp, nơi gia công; hàm đổi mã | Nạp tệp tồn kho của nơi gia công |
-| Pháp lý: tên, đơn vị đứng tên, giấy tờ có hạn, nơi được phép | Luồng hóa đơn theo mã và nơi làm; duyệt nhãn theo từng nơi; hợp đồng |
+| Pháp lý: tên, hồ sơ, các bên, giấy tờ có hạn, phạm vi áp dụng; kiểm chỉ cảnh báo | Luồng hóa đơn theo mã và nơi làm; duyệt nhãn theo từng nơi; hợp đồng |
 | Quyền, nhật ký xem và sửa; chỉ mục theo 16 báo cáo | Màn hình; vai trò mẫu của Sản xuất |
 | Script nạp từ tệp *Quản lý nhãn mác* và *Pháp lý sản phẩm* | Nạp mã và định mức nguyên liệu, bán thành phẩm |
 
@@ -111,3 +115,4 @@ thu của phần đó đạt.
 | 0.6, 0.7 | 09/12/2026 | Cột thời gian; nối bằng id; quy cách đóng gói; quy đổi đơn vị trên bảng đơn vị |
 | 0.8 | 10/12/2026 | Dời về thư mục này; thương hiệu bảng riêng; nhiều bản định mức hiệu lực; quyền và nhật ký; chỉ mục; thêm tệp báo cáo và tệp nghiệm thu |
 | 0.9 | 10/12/2026 | Sửa theo lượt rà độc lập (11 điểm chặn): dòng dõi định mức và hàm chọn bản; công thức bung lượng; tầng đơn vị đứng tên của pháp lý và hàm tính hạn; đồng bộ ở tầng ORM cho tám đường ghi; bỏ chỉ mục toàn văn; đủ đường đọc, ghi, xóa của phần đang chạy; sáu hàm đọc của Giá nguyên vật liệu; ba loại đối tượng tệp; bốn cổng và bảng phân công |
+| 0.10 | 10/12/2026 | Cụm Pháp lý thiết kế lại nhiều với nhiều (hồ sơ, các bên, phạm vi áp dụng), kiểm pháp lý chỉ cảnh báo không chặn, thêm cờ đang gia hạn; bỏ cột đơn vị đứng tên trên mã; hai câu hỏi Pháp lý không còn cần |

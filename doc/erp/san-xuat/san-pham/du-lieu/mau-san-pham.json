@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "purpose": "Dữ liệu mẫu theo đúng cấu trúc bảng của thiết kế cơ sở dữ liệu phần Sản phẩm, bản 0.9 (doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md). Mỗi khối ứng với một bảng; khóa trùng tên cột. Dùng để soát cấu trúc, viết script nạp và làm dữ liệu cho bài kiểm nghiệm thu.",
+    "purpose": "Dữ liệu mẫu theo đúng cấu trúc bảng của thiết kế cơ sở dữ liệu phần Sản phẩm, bản 0.10 (doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md). Mỗi khối ứng với một bảng; khóa trùng tên cột. Dùng để soát cấu trúc, viết script nạp và làm dữ liệu cho bài kiểm nghiệm thu.",
     "date": "2026-12-10",
     "rules": "Chỉ lấy mã của thương hiệu nhà; không có khách hàng, giá bán, tên người, số giấy tờ. Tệp gốc lưu ngoài repo.",
     "ids": "Tệp ghi MÃ ở mọi chỗ nối (đuôi _code). Trong cơ sở dữ liệu các bảng nối bằng id; script nạp đổi mã thành id, vì id khác nhau giữa máy thử và máy thật.",
@@ -14,7 +14,7 @@
       "packaging_bom_rows": 4588,
       "packaging_material_rows": 1010,
       "legal_name_distinct": 262,
-      "legal_holder_rows": 366,
+      "legal_record_rows": 366,
       "processor_rows": "khoảng 15"
     }
   },
@@ -127,8 +127,8 @@
     ]
   },
   "products": {
-    "_table": "tab_product (đã có; thêm 16 cột dùng chung cho mọi loại mã)",
-    "_note": "item_role: 1 vật tư bao bì · 2 nguyên liệu · 3 bán thành phẩm · 4 thành phẩm · 5 phí. brand_code rỗng là dùng chung (cột để NULL). Nguyên liệu giữ item_group = NL vì quyền xem giá nguyên liệu đang nhận diện theo phân loại này. Mã hàng mang phân loại Thành phẩm; dòng sản phẩm của sheet là tính chất dong_san_pham, không nạp vào danh mục phân loại của Thu mua. legal_holder_name là đơn vị đứng tên áp cho mã (tên pháp lý có thể có nhiều đơn vị đứng tên).",
+    "_table": "tab_product (đã có; thêm 15 cột dùng chung cho mọi loại mã)",
+    "_note": "item_role: 1 vật tư bao bì · 2 nguyên liệu · 3 bán thành phẩm · 4 thành phẩm · 5 phí. brand_code rỗng là dùng chung (cột để NULL). Nguyên liệu giữ item_group = NL vì quyền xem giá nguyên liệu đang nhận diện theo phân loại này. Mã hàng mang phân loại Thành phẩm; dòng sản phẩm của sheet là tính chất dong_san_pham, không nạp vào danh mục phân loại của Thu mua. Mã chỉ trỏ tên pháp lý; hồ sơ pháp lý nào áp cho mã do phạm vi của hồ sơ quyết định, không ghi trên mã.",
     "rows": [
       {
         "code": "HH5036",
@@ -140,7 +140,6 @@
         "specs": "1L",
         "brand_code": "IDA",
         "legal_name_code": "MEKONGVIL-5SC",
-        "legal_holder_name": "Đơn vị đứng tên A (giả)",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 3,
@@ -161,7 +160,6 @@
         "specs": "1L",
         "brand_code": "IDA",
         "legal_name_code": "MEKONGVIL-5SC",
-        "legal_holder_name": "Đơn vị đứng tên A (giả)",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 3,
@@ -182,7 +180,6 @@
         "specs": "",
         "brand_code": "",
         "legal_name_code": "",
-        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -203,7 +200,6 @@
         "specs": "",
         "brand_code": "",
         "legal_name_code": "",
-        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -224,7 +220,6 @@
         "specs": "KT 28x13cm (mép dán 1.5cm)",
         "brand_code": "IDA",
         "legal_name_code": "MEKONGVIL-5SC",
-        "legal_holder_name": "Đơn vị đứng tên A (giả)",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 3,
@@ -245,7 +240,6 @@
         "specs": "KT 28x13cm (mép dán 1.5cm)",
         "brand_code": "IDA",
         "legal_name_code": "MEKONGVIL-5SC",
-        "legal_holder_name": "Đơn vị đứng tên A (giả)",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 3,
@@ -266,7 +260,6 @@
         "specs": "45.5x35.5x27cm",
         "brand_code": "",
         "legal_name_code": "",
-        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -287,7 +280,6 @@
         "specs": "",
         "brand_code": "",
         "legal_name_code": "",
-        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -308,7 +300,6 @@
         "specs": "",
         "brand_code": "",
         "legal_name_code": "",
-        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -329,7 +320,6 @@
         "specs": "",
         "brand_code": "",
         "legal_name_code": "",
-        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -350,7 +340,6 @@
         "specs": "",
         "brand_code": "",
         "legal_name_code": "",
-        "legal_holder_name": "",
         "tax_code": "",
         "biz_status": 1,
         "design_status": 0,
@@ -1243,8 +1232,8 @@
     ]
   },
   "legal_names": {
-    "_table": "tab_legal_name + tab_legal_name_holder + tab_legal_document + tab_legal_holder_processor",
-    "_note": "Một tên pháp lý có một hoặc nhiều ĐƠN VỊ ĐỨNG TÊN (mỗi dòng của sheet pháp lý là một đơn vị đứng tên); hiện trạng, hình thức, giấy tờ, nơi được phép treo vào đơn vị đứng tên. Tên đơn vị trong tệp này là GIẢ. category: 1 thuốc BVTV · 2 phân bón · 3 chế phẩm · 4 chế phẩm sinh học · 5 chế phẩm diệt côn trùng · 9 khác. Giấy loại 3, 4 chỉ có issued_date, không xét hạn. is_perpetual = true là giấy vô hạn. Gia hạn là thêm dòng mới và ngưng dòng cũ. Tình trạng hạn tính lúc đọc.",
+    "_table": "tab_legal_name + tab_legal_record + tab_legal_record_party + tab_legal_document + tab_legal_record_scope",
+    "_note": "Quan hệ nhiều với nhiều. Một tên pháp lý có nhiều HỒ SƠ (mỗi dòng của sheet pháp lý là một hồ sơ, không gộp). Hồ sơ có nhiều bên (parties), nhiều giấy tờ (documents) và phạm vi áp dụng (scopes): mỗi dòng phạm vi trỏ đúng một thương hiệu, công ty, nơi gia công hoặc mã; chiều nào không có dòng là không giới hạn. Tên các bên trong tệp này là GIẢ. party_role: 1 bên cho thuê, ủy quyền · 2 bên nhận thuê tên · 3 đơn vị đứng tên đăng ký · 9 khác. category: 1 thuốc BVTV · 2 phân bón · 3 chế phẩm · 4 chế phẩm sinh học · 5 chế phẩm diệt côn trùng · 9 khác. Giấy có valid_to thì xét hạn; chứng nhận, công bố hợp quy không có valid_to coi là còn hạn. is_renewing = true là đang gia hạn. Kiểm pháp lý chỉ cảnh báo, không chặn.",
     "rows": [
       {
         "code": "MEKONGVIL-5SC",
@@ -1252,15 +1241,29 @@
         "category": 1,
         "active_ingredient": "Hexaconazole 50 g/l",
         "is_active": true,
-        "holders": [
+        "records": [
           {
-            "holder_name": "Đơn vị đứng tên A (giả)",
-            "holder_company_code": "",
+            "record_no": 1,
             "biz_status": 1,
             "ownership_type": 5,
             "supply_mode": 2,
             "invoice_in_company_code": "",
+            "source_ref": "(dấu vết dòng nguồn 1, giả)",
             "is_active": true,
+            "parties": [
+              {
+                "party_role": 1,
+                "party_name": "Bên cho thuê X (giả)",
+                "company_code": "",
+                "supplier_code": ""
+              },
+              {
+                "party_role": 2,
+                "party_name": "Bên nhận A (giả)",
+                "company_code": "",
+                "supplier_code": ""
+              }
+            ],
             "documents": [
               {
                 "doc_type": 1,
@@ -1269,6 +1272,7 @@
                 "valid_from": "2026-06-22",
                 "valid_to": "2029-06-21",
                 "is_perpetual": false,
+                "is_renewing": false,
                 "is_active": true
               },
               {
@@ -1278,6 +1282,7 @@
                 "valid_from": "2025-08-21",
                 "valid_to": "2030-08-21",
                 "is_perpetual": false,
+                "is_renewing": false,
                 "is_active": true
               },
               {
@@ -1287,6 +1292,7 @@
                 "valid_from": null,
                 "valid_to": null,
                 "is_perpetual": false,
+                "is_renewing": false,
                 "is_active": true
               },
               {
@@ -1296,47 +1302,76 @@
                 "valid_from": "2026-09-21",
                 "valid_to": "2031-09-21",
                 "is_perpetual": false,
+                "is_renewing": false,
                 "is_active": true
               }
             ],
-            "processors": [
+            "scopes": [
               {
-                "processor_code": "HL",
+                "supplier_code": "HL",
                 "relation_type": 2,
                 "relation_type_label": "Phân phối"
               },
               {
-                "processor_code": "BATS",
+                "supplier_code": "BATS",
                 "relation_type": 2,
                 "relation_type_label": "Phân phối"
               }
-            ]
+            ],
+            "_explain": "Không có dòng phạm vi thương hiệu, công ty, mã: áp cho mọi mã mang tên này; chỉ giới hạn nơi gia công"
           },
           {
-            "holder_name": "Đơn vị đứng tên B (giả)",
-            "holder_company_code": "",
+            "record_no": 2,
             "biz_status": 2,
             "ownership_type": 3,
             "supply_mode": 1,
             "invoice_in_company_code": "",
+            "source_ref": "(dấu vết dòng nguồn 2, giả)",
             "is_active": true,
+            "parties": [
+              {
+                "party_role": 1,
+                "party_name": "Bên cho thuê X (giả)",
+                "company_code": "",
+                "supplier_code": ""
+              },
+              {
+                "party_role": 2,
+                "party_name": "Bên nhận B (giả)",
+                "company_code": "",
+                "supplier_code": ""
+              },
+              {
+                "party_role": 2,
+                "party_name": "Bên nhận C (giả)",
+                "company_code": "",
+                "supplier_code": "",
+                "_explain": "Một hồ sơ có hai bên nhận: ô trên sheet ghi hai tên thì tách hai dòng"
+              }
+            ],
             "documents": [
               {
                 "doc_type": 1,
                 "doc_type_label": "Ủy quyền",
                 "issued_date": null,
-                "valid_from": "2025-01-01",
-                "valid_to": null,
+                "valid_from": "2023-01-01",
+                "valid_to": "2026-11-30",
                 "is_perpetual": false,
+                "is_renewing": true,
                 "is_active": true,
-                "_explain": "Loại có xét hạn mà thiếu ngày hết: tình trạng Thiếu ngày"
+                "renewal_note": "Đang ký gia hạn (giả)",
+                "_explain": "Đã hết hạn nhưng đang gia hạn: nhãn Hết hạn, đang gia hạn"
               }
             ],
-            "processors": [
+            "scopes": [
               {
-                "processor_code": "THU_LOAN",
+                "supplier_code": "THU_LOAN",
                 "relation_type": 3,
                 "relation_type_label": "Thuê tên"
+              },
+              {
+                "brand_code": "ABA",
+                "_explain": "Ví dụ giới hạn theo thương hiệu: hồ sơ này chỉ áp cho mã thương hiệu ABA"
               }
             ]
           }
@@ -1393,7 +1428,7 @@
       {
         "entity": "legal_document",
         "legal_name_code": "MEKONGVIL-5SC",
-        "holder_name": "Đơn vị đứng tên A (giả)",
+        "record_no": 1,
         "doc_type": 2,
         "sort_order": 1,
         "filename": "(bản quét giấy đăng ký)"
@@ -1408,8 +1443,23 @@
     "brand": "IDA",
     "item_group": "Thuốc trừ bệnh",
     "legal_name": "Mekongvil 5SC",
-    "legal_holder": "Đơn vị đứng tên A (giả)",
+    "legal_records": [
+      {
+        "record_no": 1,
+        "state": 1,
+        "state_label": "Còn hạn",
+        "applies": true
+      },
+      {
+        "record_no": 2,
+        "state": 4,
+        "state_label": "Hết hạn, đang gia hạn",
+        "applies": false,
+        "why": "hồ sơ giới hạn thương hiệu ABA, mã thuộc IDA"
+      }
+    ],
     "legal_display": 3,
+    "legal_display_label": "Còn hạn (lấy hồ sơ tốt nhất trong các hồ sơ áp cho mã)",
     "unit": "Chai",
     "specs": "1L",
     "bom": {
@@ -1646,16 +1696,16 @@
         "B Phân loại": "legal_names.category",
         "C Tên pháp lý": "legal_names.name",
         "D Công thức pháp lý": "legal_names.active_ingredient",
-        "E Hiện trạng KD": "holders.biz_status",
-        "F đến L (ủy quyền)": "documents loại 1; K Hình thức sở hữu vào holders.ownership_type; J bên nhận thuê tên là holders.holder_name (khóa của đơn vị đứng tên cùng với tên pháp lý)",
+        "E Hiện trạng KD": "records.biz_status",
+        "F đến L (ủy quyền)": "documents loại 1; K Hình thức sở hữu vào records.ownership_type; I bên cho thuê là records.parties vai 1; J bên nhận thuê tên là records.parties vai 2 (ô ghi nhiều tên thì tách nhiều dòng)",
         "N đến R (giấy đăng ký, lưu hành)": "documents loại 2",
         "T đến V (chứng nhận hợp quy)": "documents loại 3: ngày đánh giá vào issued_date, không xét hạn",
         "X đến Z (công bố hợp quy)": "documents loại 4: ngày công bố vào issued_date, không xét hạn",
         "AB đến AF (thông báo tiếp nhận hợp quy)": "documents loại 5",
         "ô ghi Vô hạn": "documents.is_perpetual = true",
-        "AM đến AR (NCC1-3 và phân loại sở hữu)": "holders.processors",
-        "AU HÌNH THỨC": "holders.supply_mode (nghĩa của ô này chờ phòng xác nhận)",
-        "AV Đơn vị nhận hóa đơn đầu vào": "holders.invoice_in_company_code",
+        "AM đến AR (NCC1-3 và phân loại sở hữu)": "records.scopes (mỗi nơi gia công một dòng phạm vi)",
+        "AU HÌNH THỨC": "records.supply_mode (nghĩa của ô này chờ phòng xác nhận)",
+        "AV Đơn vị nhận hóa đơn đầu vào": "records.invoice_in_company_code",
         "AW đến BB (hợp đồng nội bộ)": "không nạp: cột không có dữ liệu; loại giấy 6, 7 chờ nhập tay",
         "BD đến BI (thương hiệu đang dùng)": "không nạp: cột không có dữ liệu; thương hiệu suy từ các mã mang tên đó"
       }

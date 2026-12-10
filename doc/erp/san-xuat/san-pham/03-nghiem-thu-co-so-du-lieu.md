@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.9 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 0.10 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
 
 Thuộc bộ tài liệu [Sản phẩm của phân hệ Sản xuất gia công](README.md). Đối tượng nghiệm thu: cấu trúc và dữ liệu mô tả ở
 [01. Cơ sở dữ liệu](01-co-so-du-lieu.md), phục vụ được các báo cáo ở [02. Báo cáo và bộ lọc](02-bao-cao-va-bo-loc.md).
@@ -28,7 +28,7 @@ sau khi mỗi phần lập trình xong (xem cách làm ở [README](README.md)).
 
 ## 1. Phạm vi nghiệm thu
 
-**Trong phạm vi:** 15 bảng (3 bảng thêm cột, 12 bảng mới), 22 bộ mã, migration, script nạp, tầng service ghi dữ liệu (22 luật
+**Trong phạm vi:** 16 bảng (3 bảng thêm cột, 13 bảng mới), 23 bộ mã, migration, script nạp, tầng service ghi dữ liệu (22 luật
 kiểm), ba hàm dùng chung (chọn bản định mức, bung lượng, tình trạng hạn), các đường API đọc đủ để chạy bảy truy vấn, quyền,
 nhật ký, tệp đính kèm.
 
@@ -50,7 +50,7 @@ G đạt trước khi đẩy mã. Dòng không đạt mà chủ dự án cho n�
 | # | Điều kiện |
 |---|---|
 | 1 | Bản thiết kế cơ sở dữ liệu ở trạng thái *Hiệu lực* (chủ dự án đã duyệt) |
-| 2 | Các điều cần chốt số 9, 10, 12, 13, 15 của tệp cơ sở dữ liệu đã có câu trả lời (chúng đổi luật ghi hoặc cấu trúc) |
+| 2 | Các điều cần chốt số 9, 10, 12, 15 của tệp cơ sở dữ liệu đã có câu trả lời (chúng đổi luật ghi hoặc cấu trúc) |
 | 3 | Phòng Sản xuất đã chốt nguồn định mức bao bì chuẩn; chưa chốt thì nhóm B nghiệm thu với định mức ở trạng thái nháp |
 | 4 | Có bản sao dữ liệu dev mới để chạy migration và nạp |
 | 5 | Tệp nguồn (bản chép các sheet) lưu ngoài repo, ghi ngày chép |
@@ -59,14 +59,14 @@ G đạt trước khi đẩy mã. Dòng không đạt mà chủ dự án cho n�
 
 | Mã | Điều phải đạt | Cách kiểm | Đạt |
 |---|---|---|---|
-| A1 | Đủ 12 bảng mới, đúng tên | (M) `SHOW TABLES` so với mục 2 của tệp cơ sở dữ liệu | |
-| A2 | Ba bảng đã có thêm đủ cột: sản phẩm 16, đơn vị 5, nhà cung cấp 2; hai cột chữ `unit`, `item_group` của sản phẩm nới lên 100; cột cũ không đổi tên | (M) `SHOW COLUMNS` trước và sau | |
-| A3 | Cả 12 bảng mới có năm cột chuẩn | (S) Bài kiểm soi model | |
+| A1 | Đủ 13 bảng mới, đúng tên | (M) `SHOW TABLES` so với mục 2 của tệp cơ sở dữ liệu | |
+| A2 | Ba bảng đã có thêm đủ cột: sản phẩm 15, đơn vị 5, nhà cung cấp 2; hai cột chữ `unit`, `item_group` của sản phẩm nới lên 100; cột cũ không đổi tên | (M) `SHOW COLUMNS` trước và sau | |
+| A3 | Cả 13 bảng mới có năm cột chuẩn | (S) Bài kiểm soi model | |
 | A4 | Mọi cột `_id` trỏ bảng khác có khóa ngoài thật, cho `NULL`, chặn xóa; dòng con xóa theo đầu phiếu. Đúng ba ngoại lệ ở mục 4.0 | (M) Truy vấn `information_schema.KEY_COLUMN_USAGE` | |
 | A5 | Đủ khóa duy nhất và chỉ mục theo mục 10.2; không có chỉ mục trùng lặp; không có chỉ mục toàn văn | (M) `SHOW INDEX` từng bảng | |
 | A6 | Ba cột sinh của định mức chặn được hai bản mặc định trùng bộ; hai bản mặc định khác nơi làm của cùng mã thì được | (M) và (S): chèn thử | |
 | A7 | `replaces_bom_id` unique: bản thứ hai cùng thay một bản bị cơ sở dữ liệu từ chối | (M) và (S) | |
-| A8 | 22 bộ mã khai ở tệp bộ mã của từng cụm, đăng ký ở `code_sets.py`; bản TypeScript sinh bằng script; `BomLineRole` 1 đến 5 trùng số `PackagingRole` | (S) Bài canh bộ mã | |
+| A8 | 23 bộ mã khai ở tệp bộ mã của từng cụm, đăng ký ở `code_sets.py`; bản TypeScript sinh bằng script; `BomLineRole` 1 đến 5 trùng số `PackagingRole` | (S) Bài canh bộ mã | |
 | A9 | Migration chạy lên được trên bản sao dev có dữ liệu thật và chạy lùi được | (M) `alembic upgrade head`, lùi một bước, lên lại | |
 | A10 | Chỉ có một đầu migration; chạy `--autogenerate` sau khi lên đầu không sinh thay đổi nào (kể cả với ba cột sinh) | (M) | |
 | A11 | Đơn vị: không còn hai dòng trùng tên sau chuẩn hóa; có unique tên; mỗi nhóm vật lý đúng một đơn vị gốc; đơn vị đang có được gán nhóm, không sinh dòng trùng nghĩa | (M) Đếm | |
@@ -83,7 +83,7 @@ Số mong đợi lấy từ tệp nguồn chép ngày 08/12/2026; nạp từ b�
 | B1 | Chạy thử (`--dry-run`) in số dòng thêm, sửa, bỏ mà không ghi gì | Đếm dòng các bảng trước và sau | |
 | B2 | Mã hàng: khoảng 11.800 dòng nguồn; số nạp + số bỏ (kèm lý do) = số dòng nguồn. Dòng sản phẩm vào tính chất, **không** vào phân loại | Báo cáo của script; số dòng `tab_item_group` không tăng vì mã hàng | |
 | B3 | Vật tư bao bì: khoảng 1.000 dòng nguồn; mã đã có được cập nhật, không sinh mã trùng | Đếm | |
-| B4 | Pháp lý: 262 tên, 366 đơn vị đứng tên; giấy tờ và nơi được phép treo đúng đơn vị đứng tên. Ô ngày không phải ngày được đếm và đưa vào báo cáo lệch | Đếm; soát tay 10 tên có nhiều đơn vị đứng tên | |
+| B4 | Pháp lý: 262 tên, 366 hồ sơ (mỗi dòng sheet một hồ sơ, không gộp); các bên, giấy tờ, phạm vi nơi gia công treo đúng hồ sơ; ô bên nhận ghi nhiều tên tách thành nhiều dòng bên. Nạp lần hai không sinh hồ sơ trùng (theo dấu vết dòng nguồn). Ô ngày không phải ngày được đếm và đưa vào báo cáo lệch | Đếm; soát tay 10 tên có nhiều hồ sơ | |
 | B5 | Định mức: mỗi mã hàng có định mức ở nguồn ra một bản **nháp**; số dòng khớp số ô có mã ở nguồn | Đếm; soát tay 10 mã | |
 | B6 | Dòng ruột của mã hàng được sinh, lượng theo quy cách sản phẩm | Soát tay 10 mã | |
 | B7 | Nơi gia công được bật cờ; nhà máy riêng có cờ nội bộ | Danh sách so với sheet | |
@@ -106,7 +106,7 @@ cảnh báo, câu báo tiếng Việt nói rõ lý do.
 | C2 | 2. `is_active` khớp `biz_status` ở mọi đường ghi | Bảng hai chiều ở mục 4.1, thử qua: đường API mới, PATCH của màn cũ, nhập CSV, nhập Excel, tự tạo từ đơn. Nhập CSV không có cột trạng thái không làm mã *ngưng* sống lại | |
 | C3 | 3. Đơn vị tồn | Trống sang có: được dù đã có tồn. Đơn vị này sang đơn vị khác khi đã có biến động kho: bị chặn, kể cả sửa cột chữ ở màn cũ | |
 | C4 | 4. Ghi chú khi đổi trạng thái xấu hơn | Đường API của Sản xuất thiếu ghi chú bị chặn. Màn cũ bỏ tick *hoạt động* vẫn lưu được | |
-| C5 | 5. Đơn vị đứng tên của mã | Chọn đơn vị đứng tên của tên khác bị chặn; tên có một đơn vị thì tự điền | |
+| C5 | 5. Kiểm pháp lý **không chặn** | Mã có giấy hết hạn, mã chưa có hồ sơ áp dụng, nơi làm ngoài phạm vi: đều lưu được, đều trả nhãn và câu cảnh báo; không đường nào trả lỗi chặn vì pháp lý | |
 | C6 | Đồng bộ cột chữ với id (mục 4.1) | Gửi id: chữ chép theo. Màn cũ gửi chữ khớp tên (khác hoa thường): id được điền. Gửi chữ lạ: giữ chữ, id trống. Đổi tên đơn vị trong danh mục: chữ trên các mã đổi theo | |
 | C7 | 6. Thành phần | Dòng trống cả mã lẫn mô tả bị chặn | |
 | C8 | 7. Không vòng lặp, xét theo mã | Vòng trực tiếp; vòng qua ba tầng; vòng chỉ xuất hiện qua một bản **không mặc định**; vòng xuất hiện khi **đổi bản mặc định**; vòng qua bản nháp. Chuỗi 11 tầng bị chặn | |
@@ -122,11 +122,11 @@ cảnh báo, câu báo tiếng Việt nói rõ lý do.
 | C18 | 19. Từ điển tính chất | Xóa tính chất hoặc lựa chọn đang có giá trị bị chặn. Đổi kiểu, đổi đơn vị của tính chất đã có giá trị bị chặn, kể cả tính chất người dùng tạo. Tạo tính chất trùng tên sau bỏ dấu bị chặn; mã tự sinh có hậu tố khi trùng | |
 | C19 | Quyền của tính chất (mục 4.6) | Người có quyền sửa mã thêm được lựa chọn; không tạo được tính chất mới. Người có quyền duyệt tạo, ngưng, đổi tên được | |
 | C20 | 20. Đơn vị | Thêm đơn vị gốc thứ hai cho một nhóm bị chặn; sửa hệ số của đơn vị đã dùng bị chặn; trùng tên bị chặn. Thử cả đường nhập CSV chung | |
-| C21 | 21. Giấy tờ, đơn vị đứng tên | Ngày hết trước ngày bắt đầu bị chặn. Hai đơn vị đứng tên trùng tên trong một tên pháp lý bị chặn | |
+| C21 | 21. Giấy tờ, phạm vi hồ sơ | Ngày hết trước ngày bắt đầu bị chặn. Dòng phạm vi trỏ hai đối tượng cùng lúc hoặc không trỏ gì bị chặn. Hai hồ sơ cùng tên, cùng bên nhận: lưu được. Một hồ sơ nhiều bên nhận: lưu được | |
 | C22 | 22. Cặp mã nhà cung cấp | Dòng đầu của bộ tự thành mặc định. Duyệt cặp thứ hai trùng bộ *nhà cung cấp, mã bên họ, tình trạng* bị chặn. `resolve_supplier_item` không dùng cặp chờ duyệt, bỏ qua mã rỗng | |
 | C23 | **Chọn bản định mức** (mục 6.6) | Bản ghim; bản ghim hết hiệu lực đi theo chuỗi thay; đúng nơi làm; lùi về bản dùng chung; không có thì trả *không có*, không đoán. Bung tầng dưới lấy nơi làm của bản cha | |
 | C24 | **Bung lượng** (mục 6.7) | Ra đúng bảng số của hai ca 2.000 chai và 802 chai (thùng 41, nhãn 843, nguyên liệu 44,294 kg và 797,806 kg). Tỷ trọng trên dòng thắng tỷ trọng của bản. Hao hụt nhân dồn hai tầng. Dòng không mã trả chữ và lượng | |
-| C25 | **Tình trạng hạn** (mục 6.8) | Biên 181, 180, 0 ngày, hôm qua; vô hạn; chứng nhận hợp quy không ngày hết: còn hạn; loại có xét hạn thiếu ngày: thiếu ngày. Giấy đã ngưng không tính. Gộp cấp đơn vị đứng tên lấy mức xấu nhất. Tám giá trị hiện trên mã, gồm *chưa chọn đơn vị đứng tên*. *Hôm nay* theo giờ Việt Nam | |
+| C25 | **Kiểm pháp lý** (mục 6.8) | Từng giấy: biên 181, 180, 0 ngày, hôm qua; vô hạn; hết hạn có cờ đang gia hạn; chứng nhận hợp quy không ngày hết: còn hạn; loại khác thiếu ngày: thiếu ngày; giấy đã ngưng không tính. Hồ sơ: lấy giấy xấu nhất. Chọn hồ sơ: hồ sơ không có phạm vi áp cho mọi mã của tên; hồ sơ giới hạn thương hiệu A không áp cho mã thương hiệu B; đầu vào không có công ty thì bỏ qua chiều công ty. Mã có hai hồ sơ, một hết hạn một còn hạn: ra **còn hạn**. Không hồ sơ nào áp: *chưa có hồ sơ áp dụng*. Chín giá trị hiện trên mã. *Hôm nay* theo giờ Việt Nam | |
 | C26 | Soát dòng mồ côi | Lệnh soát tìm ra giá trị tính chất trỏ mã không còn | |
 
 ## 6. D. Truy vấn
@@ -176,7 +176,7 @@ Kết quả đo dán vào thư mục `reports/` của kế hoạch làm phần n
 | F4 | Cặp mã nhà cung cấp và nơi được phép không đọc được chỉ với `product.read` | (S) | |
 | F5 | Ô chọn nơi gia công chỉ trả mã và tên; vào được bằng `bom.read` hoặc `legal_name.read`, không cần quyền nhà cung cấp | (S) | |
 | F6 | Quyền in, xuất của định mức và xuất của tên pháp lý được gác đúng | (S) | |
-| F7 | Tạo, sửa, ngưng, xóa ở 12 bảng mới và cột mới của ba bảng cũ vào nhật ký thay đổi với giá trị cũ và mới, **kể cả dòng con bị xóa theo đầu phiếu** | (S) Mỗi bảng một ca | |
+| F7 | Tạo, sửa, ngưng, xóa ở 13 bảng mới và cột mới của ba bảng cũ vào nhật ký thay đổi với giá trị cũ và mới, **kể cả dòng con bị xóa theo đầu phiếu** | (S) Mỗi bảng một ca | |
 | F8 | Sửa một dòng định mức chỉ sinh nhật ký của dòng đó (không phải xóa hết rồi thêm hết) | (S) | |
 | F9 | Lịch sử của một mã thấy thay đổi ở tính chất và cặp mã; lịch sử của một bản định mức thấy thay đổi ở dòng | (S) | |
 | F10 | Hành động *xem công thức* được ghi khi mở, bung, so phiên bản, in, xuất một bản có dòng nguyên liệu hoặc phụ gia; không ghi với bản chỉ có vật tư bao bì | (S) | |
@@ -205,7 +205,7 @@ Kết quả đo dán vào thư mục `reports/` của kế hoạch làm phần n
 | Ngày nghiệm thu | |
 | Môi trường | Bản sao dev, ngày chép dữ liệu; tệp nguồn chép ngày |
 | Mã nguồn | Nhánh, commit |
-| Số liệu nạp | Mã hàng · vật tư · tên pháp lý · đơn vị đứng tên · định mức · dòng định mức · số bỏ kèm lý do |
+| Số liệu nạp | Mã hàng · vật tư · tên pháp lý · hồ sơ pháp lý · định mức · dòng định mức · số bỏ kèm lý do |
 | Kết quả từng nhóm | A · B · C · D · E · F · G: số dòng đạt trên tổng |
 | Dòng chưa đạt được cho nợ | Mã dòng · lý do · hạn xử lý · người nhận |
 | Số lỗi dữ liệu giao bộ phận soát | Theo từng loại của báo cáo B16 |

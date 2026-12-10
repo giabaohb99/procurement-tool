@@ -184,9 +184,18 @@ thư mục Sản phẩm trong tài liệu Sản xuất.
 - Trang mục lục của thư mục thêm cách làm bốn cổng cho mỗi phần (viết kỹ, agent rà độc lập, duyệt, làm rồi rà lại theo dòng
   nghiệm thu) và bảng mười phần kèm phụ thuộc, dòng nghiệm thu, người làm đề xuất, cổng hiện tại.
 
-**Chưa làm:** bản 0.9 cần một lượt rà nữa rồi mới trình duyệt; mười lăm điều cần chốt (nguồn định mức chuẩn, dòng lặp trên
-sheet pháp lý, bảng ánh xạ phân loại sang loại mã, ô chọn mã của Kho, thời điểm chuyển Giá nguyên vật liệu); soát lại tài liệu
-nghiên cứu sổ nhãn mác và bản đồ sheet pháp lý theo bản chép mới; phần màn hình viết sau.
+- Soi sheet pháp lý thật để hiểu các tên lặp nhiều dòng (chỉ đọc tiêu đề cột và đếm): 54 tên lặp, trong đó 36 tên mỗi dòng một
+  bên nhận thuê khác nhau, 15 tên các dòng cùng bên nhận; sheet danh sách mã hàng không có cột nào nói mã thuộc dòng nào; chỉ
+  khoảng một nửa số mã hàng khớp được tên đăng ký với sheet pháp lý.
+- Bản 0.10: thiết kế lại cụm Pháp lý theo hướng ít phải hỏi nhất, mọi quan hệ là nhiều với nhiều. Năm bảng: tên pháp lý; hồ sơ
+  pháp lý (mỗi dòng sheet một hồ sơ, không gộp); các bên của hồ sơ; giấy tờ (thêm cờ đang gia hạn); phạm vi áp dụng (hồ sơ áp
+  cho thương hiệu, công ty, nơi gia công, mã nào; chiều nào không khai là không giới hạn). Bỏ cột đơn vị đứng tên trên mã. Kiểm
+  pháp lý chỉ cảnh báo, không bao giờ chặn lưu hay chặn lên đơn; mã có nhiều hồ sơ thì lấy hồ sơ tốt nhất. Hai câu định hỏi
+  Pháp lý không còn cần. Thành 16 bảng, 23 bộ mã; tệp báo cáo, tệp nghiệm thu, dữ liệu mẫu sửa theo.
+
+**Chưa làm:** chờ duyệt bản 0.10; rà theo từng phần ngay trước khi lập trình phần đó; các điều cần chốt còn lại (nguồn định mức
+chuẩn, bảng ánh xạ phân loại sang loại mã, ô chọn mã của Kho, thời điểm chuyển Giá nguyên vật liệu); soát lại tài liệu nghiên
+cứu sổ nhãn mác và bản đồ sheet pháp lý theo bản chép mới; phần màn hình viết sau.
 
 Tài liệu: `doc/erp/san-xuat/san-pham/` (README, 01 cơ sở dữ liệu, 02 báo cáo và bộ lọc, 03 nghiệm thu, dữ liệu mẫu).
 

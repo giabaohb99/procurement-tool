@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.9 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 0.10 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
 
 Thuộc bộ tài liệu [Sản phẩm của phân hệ Sản xuất gia công](README.md). Đi cùng:
 [danh sách báo cáo và bộ lọc](02-bao-cao-va-bo-loc.md) (căn cứ của mục chỉ mục),
@@ -10,13 +10,17 @@ Thuộc bộ tài liệu [Sản phẩm của phân hệ Sản xuất gia công](
 
 Bản 0.9 sửa theo **lượt rà độc lập ngày 10/12** (ba agent, mỗi agent một cụm, đối chiếu mã nguồn đang chạy và tệp thật):
 11 điểm chặn và 29 điểm nên sửa, xử lý từng điểm ở mục 16. Thay đổi lớn so với bản 0.8: định mức có **dòng dõi phiên bản** và
-**một quy tắc chọn bản** dùng chung; có **công thức bung lượng** chốt từng bước; pháp lý thêm tầng **đơn vị đứng tên**; đồng bộ
+**một quy tắc chọn bản** dùng chung; có **công thức bung lượng** chốt từng bước; pháp lý thêm tầng **hồ sơ pháp lý**; đồng bộ
 cột trên mã đặt ở **một chỗ mọi đường ghi đều đi qua**; bỏ chỉ mục toàn văn; liệt kê đủ đường đọc, đường ghi, đường xóa của phần
 đang chạy.
 
+Bản 0.10 (cùng ngày) thiết kế lại cụm Pháp lý theo hướng chủ dự án chốt: **ít phải hỏi nhất, linh động nhất**. Mọi quan hệ của
+pháp lý là nhiều với nhiều (hồ sơ với các bên, với thương hiệu, công ty, nơi gia công, mã); thiếu thông tin thì bỏ qua; kiểm
+pháp lý **chỉ cảnh báo, không bao giờ chặn** lưu hay chặn lên đơn.
+
 ## Mục lục
 
-1. [Chín nguyên tắc](#1-chín-nguyên-tắc)
+1. [Mười nguyên tắc](#1-mười-nguyên-tắc)
 2. [Danh sách bảng](#2-danh-sách-bảng)
 3. [Sơ đồ quan hệ](#3-sơ-đồ-quan-hệ)
 4. [Chi tiết từng bảng](#4-chi-tiết-từng-bảng)
@@ -33,7 +37,7 @@ cột trên mã đặt ở **một chỗ mọi đường ghi đều đi qua**; b
 15. [Điều cần chốt](#15-điều-cần-chốt)
 16. [Kết quả rà độc lập và cách xử lý](#16-kết-quả-rà-độc-lập-và-cách-xử-lý)
 
-## 1. Chín nguyên tắc
+## 1. Mười nguyên tắc
 
 1. **Mọi mã bình đẳng.** Thành phẩm, bán thành phẩm, vật tư bao bì, nguyên liệu, phí đều là một dòng của `tab_product` và
    dùng **cùng một bộ cột**. Không có cột hay bảng riêng cho một loại mã.
@@ -53,14 +57,18 @@ cột trên mã đặt ở **một chỗ mọi đường ghi đều đi qua**; b
    Luật đồng bộ cột đặt ở **tầng ORM** (một chỗ mọi đường đi qua), không trông vào việc *chỉ service ghi* (mục 11.1).
 9. **Giữ luật chung của ERP:** `product_code` không đổi; loại và trạng thái là `SMALLINT` + `IntEnum`, số đã cấp không đổi
    nghĩa; đổi bảng bằng migration; không đặt cột giá lên sản phẩm; không thêm bảng biến thể bên dưới.
+10. **Ít phải hỏi nhất: chỗ nào có thể là nhiều với nhiều thì thiết kế nhiều với nhiều ngay.** Khi dữ liệu thật cho thấy một
+    quan hệ có thể một hoặc nhiều (một tên pháp lý nhiều bên thuê, một hồ sơ áp cho nhiều thương hiệu), dùng bảng liên kết
+    thay cho một cột, để không phải hỏi lại phòng và không phải đổi bảng về sau. Thiếu thông tin thì hệ thống **bỏ qua**, không
+    đoán và không chặn.
 
 ## 2. Danh sách bảng
 
-**15 bảng làm ở giai đoạn này: 3 bảng đã có (thêm cột) và 12 bảng mới.**
+**16 bảng làm ở giai đoạn này: 3 bảng đã có (thêm cột) và 13 bảng mới.**
 
 | Cụm | Bảng | Đã có hay mới | Một dòng là gì |
 |---|---|---|---|
-| **1. Mã** | `tab_product` | Đã có, thêm 16 cột, nới 2 cột chữ | Một mã, bất kể loại |
+| **1. Mã** | `tab_product` | Đã có, thêm 15 cột, nới 2 cột chữ | Một mã, bất kể loại |
 | | `tab_unit` | Đã có, thêm 5 cột, thêm unique tên | Một đơn vị, kèm nhóm và hệ số quy đổi |
 | | `tab_product_brand` | Mới | Một thương hiệu hàng hóa |
 | **2. Định mức** | `tab_bom` | Mới | Một bản định mức của một mã: làm ra mã đó cần những gì, ở đâu, đóng thùng bao nhiêu |
@@ -72,9 +80,10 @@ cột trên mã đặt ở **một chỗ mọi đường ghi đều đi qua**; b
 | **4. Nhà cung cấp** | `tab_supplier` | Đã có, thêm 2 cột | Một nhà cung cấp; có cờ là nơi gia công |
 | | `tab_product_supplier_code` | Mới | Một cặp mã của mình với mã bên họ |
 | **5. Pháp lý** | `tab_legal_name` | Mới | Một tên pháp lý (tên đăng ký) |
-| | `tab_legal_name_holder` | Mới | Một **đơn vị đứng tên** của tên pháp lý đó (một dòng của sheet pháp lý) |
-| | `tab_legal_document` | Mới | Một giấy tờ có hạn của đơn vị đứng tên |
-| | `tab_legal_holder_processor` | Mới | Một nơi gia công được phép sản xuất cho đơn vị đứng tên đó |
+| | `tab_legal_record` | Mới | Một **hồ sơ pháp lý** của tên đó (một dòng của sheet pháp lý); một tên có nhiều hồ sơ |
+| | `tab_legal_record_party` | Mới | Một bên của hồ sơ (bên cho thuê, bên nhận thuê tên); một hồ sơ có nhiều bên |
+| | `tab_legal_document` | Mới | Một giấy tờ có hạn của hồ sơ |
+| | `tab_legal_record_scope` | Mới | Hồ sơ áp cho ai: một thương hiệu, một công ty, một nơi gia công hoặc một mã |
 
 **Dùng lại, không đổi cấu trúc:** `tab_file`, `tab_file_link` (khai thêm ba loại đối tượng, mục 11.4), `tab_item_group`,
 `tab_company`.
@@ -90,7 +99,7 @@ mức bao bì của cụm Giá nguyên vật liệu, mục 11.2).
 | `catalog/` (đã có) | `tab_unit` |
 | `product_attribute/` (mới) | Bốn bảng tính chất |
 | `bom/` (mới) | `tab_bom`, `tab_bom_line`, hàm chọn bản, hàm bung lượng |
-| `legal_name/` (mới) | Bốn bảng pháp lý, hàm tính tình trạng hạn |
+| `legal_name/` (mới) | Năm bảng pháp lý, hàm tính tình trạng hạn |
 
 ## 3. Sơ đồ quan hệ
 
@@ -100,7 +109,6 @@ erDiagram
     tab_unit ||--o{ tab_product : "đơn vị tồn"
     tab_item_group ||--o{ tab_product : "phân loại"
     tab_legal_name ||--o{ tab_product : "tên pháp lý"
-    tab_legal_name_holder ||--o{ tab_product : "đơn vị đứng tên"
     tab_product ||--o{ tab_bom : "được làm ra theo"
     tab_supplier ||--o{ tab_bom : "nơi làm"
     tab_bom ||--o{ tab_bom : "thay bản trước"
@@ -115,10 +123,13 @@ erDiagram
     tab_attribute ||--o{ tab_item_group_attribute : ""
     tab_product ||--o{ tab_product_supplier_code : "mã bên họ"
     tab_supplier ||--o{ tab_product_supplier_code : ""
-    tab_legal_name ||--o{ tab_legal_name_holder : "đơn vị đứng tên"
-    tab_legal_name_holder ||--o{ tab_legal_document : "giấy tờ"
-    tab_legal_name_holder ||--o{ tab_legal_holder_processor : "nơi được phép"
-    tab_supplier ||--o{ tab_legal_holder_processor : ""
+    tab_legal_name ||--o{ tab_legal_record : "hồ sơ"
+    tab_legal_record ||--o{ tab_legal_record_party : "các bên"
+    tab_legal_record ||--o{ tab_legal_document : "giấy tờ"
+    tab_legal_record ||--o{ tab_legal_record_scope : "áp cho"
+    tab_product_brand ||--o{ tab_legal_record_scope : ""
+    tab_supplier ||--o{ tab_legal_record_scope : ""
+    tab_product ||--o{ tab_legal_record_scope : ""
     tab_product ||--o{ tab_file_link : "hình, tệp"
 ```
 
@@ -126,7 +137,7 @@ erDiagram
 
 ### 4.0 Quy ước chung
 
-**Năm cột chuẩn** có ở cả 12 bảng mới (`AuditMixin`), các bảng dưới không lặp lại: `id` BIGINT tự tăng, `created_at`,
+**Năm cột chuẩn** có ở cả 13 bảng mới (`AuditMixin`), các bảng dưới không lặp lại: `id` BIGINT tự tăng, `created_at`,
 `created_by`, `updated_at`, `updated_by`. Khóa chính của các bảng đã có (`tab_product`, `tab_unit`, `tab_item_group`,
 `tab_supplier`, `tab_company`) đều là BIGINT nên khóa ngoài khớp kiểu.
 
@@ -139,7 +150,7 @@ ngoại lệ** không có khóa ngoài, service kiểm:
 | `tab_attribute_value.value_option_id` | Dùng số 0 thay `NULL` vì nằm trong khóa duy nhất (MySQL không chặn trùng khi có `NULL`) |
 | `tab_bom.import_batch_id` | Theo nếp cũ của bảng lô nhập: số 0 là không thuộc lô nào |
 
-**Dòng con xóa theo đầu phiếu** (`tab_bom_line`, `tab_attribute_option`, `tab_item_group_attribute`, ba bảng con của tên pháp
+**Dòng con xóa theo đầu phiếu** (`tab_bom_line`, `tab_attribute_option`, `tab_item_group_attribute`, các bảng con của pháp
 lý): khai **cả hai** `ON DELETE CASCADE` ở cơ sở dữ liệu và `relationship(cascade="all, delete-orphan")` ở model. Mã luôn xóa
 qua ORM để nhật ký thay đổi ghi được từng dòng con; cấm `query.delete()` hàng loạt trên các bảng này.
 
@@ -151,7 +162,7 @@ lẻ; phép tính lượng theo mục 6.7.
 **Bài kiểm:** bộ kiểm backend chạy SQLite và **không bật khóa ngoài**. Bài kiểm của phần này dùng một fixture bật
 `PRAGMA foreign_keys=ON`; riêng nhóm chạy trên MySQL ghi ở tệp nghiệm thu.
 
-### 4.1 `tab_product` (đã có, thêm 16 cột)
+### 4.1 `tab_product` (đã có, thêm 15 cột)
 
 Cột đang có: `code` (50), `name` (255), `invoice_name` (255), `legal_name` (chữ), `item_group` (chữ, 50), `unit` (chữ, 25),
 `hh_code`, `hh_name`, `specs`, `is_active`. **Nới** `item_group` lên 100 và `unit` lên 100 cho bằng độ dài tên trong danh mục
@@ -166,7 +177,6 @@ Cột thêm, **mã nào cũng dùng được**:
 | stock_unit_id | BIGINT NULL, khóa ngoài | Đơn vị tồn |
 | brand_id | BIGINT NULL, khóa ngoài | Thương hiệu của mã, trỏ `tab_product_brand`. **`NULL` là dùng chung** |
 | legal_name_id | BIGINT NULL, khóa ngoài | Tên pháp lý mã này mang |
-| legal_holder_id | BIGINT NULL, khóa ngoài | Đơn vị đứng tên áp cho mã này. Bắt buộc chọn khi tên pháp lý có từ hai đơn vị đứng tên; tên chỉ có một thì hệ thống tự điền |
 | trade_name | VARCHAR(255) | Tên nhãn hiệu (tên thương mại in trên bao bì) |
 | tax_code | VARCHAR(50) | Mã tương ứng trên sổ thuế, hóa đơn |
 | biz_status | SMALLINT, mặc định 1 | Trạng thái sử dụng (`ProductBizStatus`) |
@@ -425,10 +435,22 @@ Unique `(supplier_id, supplier_item_code, product_id, stock_condition)`.
 | Duyệt cặp mã | Ai có `product.approve` |
 | Hàm dùng chung | `resolve_supplier_item(nhà cung cấp, mã bên họ, tình trạng)` trả mã mình hoặc không có; chỉ dùng cặp đã duyệt. Làm ở giai đoạn này để các phần nạp tệp về sau gọi |
 
-### 4.8 Bốn bảng pháp lý (mới)
+### 4.8 Năm bảng pháp lý (mới): nhiều với nhiều, chỉ cảnh báo
 
-Sheet pháp lý thật có 366 dòng nhưng chỉ **262 tên** khác nhau: 54 tên lặp 2 đến 6 dòng, mỗi dòng một đơn vị đứng tên hoặc nhận
-thuê tên, với hiện trạng, hình thức, giấy tờ, nơi sản xuất **khác nhau**. Vì vậy có tầng giữa *đơn vị đứng tên*.
+**Dữ liệu thật** (bản chép 08/12): sheet pháp lý có 366 dòng nhưng chỉ 262 tên. 54 tên lặp 2 đến 6 dòng; mỗi dòng có *bên cho
+thuê ủy quyền*, *bên nhận thuê tên*, giấy tờ và hạn riêng. Trong 54 tên đó: 36 tên mỗi dòng một bên nhận thuê khác nhau, 15 tên
+các dòng cùng một bên nhận, 3 tên lẫn lộn. Sheet danh sách mã hàng không có cột nào nói mã thuộc dòng nào.
+
+**Cách thiết kế để không phải hỏi:** không giả định một tên có một hay nhiều bên, một hồ sơ áp cho một hay nhiều thương hiệu.
+Mọi quan hệ là nhiều với nhiều; ngoài tên pháp lý, không có ràng buộc duy nhất nào bắt dữ liệu phải theo một khuôn.
+
+| Quan hệ | Lưu ở |
+|---|---|
+| Một tên pháp lý có nhiều hồ sơ (mỗi dòng sheet một hồ sơ) | `tab_legal_record` |
+| Một hồ sơ có nhiều bên; một bên có mặt ở nhiều hồ sơ | `tab_legal_record_party` |
+| Một hồ sơ có nhiều giấy tờ | `tab_legal_document` |
+| Một hồ sơ áp cho nhiều thương hiệu, công ty, nơi gia công, mã; mỗi thứ đó có nhiều hồ sơ | `tab_legal_record_scope` |
+| Một mã mang một tên pháp lý; nhiều mã chung một tên | `tab_product.legal_name_id` |
 
 `tab_legal_name`: tên dùng chung.
 
@@ -442,49 +464,78 @@ thuê tên, với hiện trạng, hình thức, giấy tờ, nơi sản xuất *
 | note | VARCHAR(500) | |
 | is_active | BOOL | |
 
-`tab_legal_name_holder`: một dòng của sheet.
+`tab_legal_record`: một hồ sơ pháp lý, tương ứng một dòng của sheet.
 
 | Cột | Kiểu | Nghĩa |
 |---|---|---|
 | legal_name_id | BIGINT, khóa ngoài, xóa theo đầu | |
-| holder_name | VARCHAR(255) | Đơn vị đứng tên hoặc nhận thuê tên |
-| holder_key | VARCHAR(255) | Tên đã bỏ dấu; unique cùng `legal_name_id` |
-| holder_company_id | BIGINT NULL, khóa ngoài | Khi đơn vị đó là công ty trong holding |
+| record_no | INT | Số thứ tự của hồ sơ trong tên đó, để gọi tên trên màn (*Mekongvil 5SC, hồ sơ 2*) |
 | biz_status | SMALLINT | `LegalBizStatus` |
 | ownership_type | SMALLINT | `LegalOwnership` |
 | supply_mode | SMALLINT | `LegalSupplyMode` |
 | invoice_in_company_id | BIGINT NULL, khóa ngoài | Công ty nhận hóa đơn đầu vào |
 | document_url | VARCHAR(500) | Đường dẫn thư mục hồ sơ |
+| source_ref | VARCHAR(100) NULL, unique | Dấu vết dòng nguồn do script nạp tạo, để nạp lại không sinh hồ sơ trùng. Hồ sơ nhập tay để trống |
 | note | VARCHAR(500) | Gồm cả *lý do thuê*, ghi chú tự do trên sheet |
 | is_active | BOOL | |
 
-`tab_legal_document`:
+Không có khóa duy nhất theo bên nhận: hai hồ sơ của cùng một tên, cùng một bên nhận vẫn hợp lệ (15 tên đang như vậy).
+
+`tab_legal_record_party`: các bên của hồ sơ.
 
 | Cột | Kiểu | Nghĩa |
 |---|---|---|
-| legal_holder_id | BIGINT, khóa ngoài, xóa theo đầu | |
+| legal_record_id | BIGINT, khóa ngoài, xóa theo đầu | |
+| party_role | SMALLINT | `LegalPartyRole`: bên cho thuê, ủy quyền · bên nhận thuê tên · đơn vị đứng tên đăng ký · khác |
+| party_name | VARCHAR(255) | Tên như ghi trên giấy |
+| company_id | BIGINT NULL, khóa ngoài | Khi bên đó là công ty trong holding |
+| supplier_id | BIGINT NULL, khóa ngoài | Khi bên đó là một nhà cung cấp, nơi gia công đã có trong danh mục |
+| note | VARCHAR(255) | |
+
+Ô *bên nhận thuê tên* trên sheet ghi nhiều tên thì tách thành nhiều dòng.
+
+`tab_legal_document`: giấy tờ của hồ sơ.
+
+| Cột | Kiểu | Nghĩa |
+|---|---|---|
+| legal_record_id | BIGINT, khóa ngoài, xóa theo đầu | |
 | doc_type | SMALLINT | `LegalDocType` |
 | doc_no | VARCHAR(100) | |
 | issued_date | DATE NULL | Ngày cấp, ngày đánh giá, ngày công bố |
 | valid_from, valid_to | DATE NULL | |
 | is_perpetual | BOOL | Giấy **vô hạn** |
-| counterparty_name | VARCHAR(255) | Bên còn lại (bên ủy quyền, bên ký hợp đồng) |
+| is_renewing | BOOL | **Đang gia hạn, đang ký**: giấy đã hết hoặc sắp hết hạn nhưng việc gia hạn đang làm |
+| renewal_note | VARCHAR(255) | Đang ở bước nào, dự kiến xong khi nào |
 | supplier_id | BIGINT NULL, khóa ngoài | Khi giấy tờ gắn với một nơi gia công |
 | note | VARCHAR(500) | Gồm cả chữ ghi trong ô ngày của sheet khi ô đó không phải ngày |
-| is_active | BOOL | **Gia hạn là thêm dòng mới và ngưng dòng cũ**; dòng đã ngưng không vào phép tính hạn |
+| is_active | BOOL | **Gia hạn xong là thêm dòng mới và ngưng dòng cũ**; dòng đã ngưng không vào phép tính hạn |
 
-`tab_legal_holder_processor`: `legal_holder_id` (khóa ngoài, xóa theo đầu), `supplier_id` (khóa ngoài), `relation_type`
-(`LegalRelation`), `note` VARCHAR(255), `is_active`. Unique `(legal_holder_id, supplier_id)`.
+`tab_legal_record_scope`: hồ sơ áp cho ai. Mỗi dòng trỏ **đúng một** đối tượng.
 
-Bảng *thương hiệu được dùng tên* của bản 0.8 **đã bỏ**: các cột đó trên sheet không có dữ liệu. Thương hiệu dùng một tên pháp
-lý suy từ `brand_id` của các mã mang tên đó.
+| Cột | Kiểu | Nghĩa |
+|---|---|---|
+| legal_record_id | BIGINT, khóa ngoài, xóa theo đầu | |
+| brand_id | BIGINT NULL, khóa ngoài | Một thương hiệu |
+| company_id | BIGINT NULL, khóa ngoài | Một công ty phân phối |
+| supplier_id | BIGINT NULL, khóa ngoài | Một nơi gia công được phép sản xuất |
+| product_id | BIGINT NULL, khóa ngoài | Một mã cụ thể |
+| relation_type | SMALLINT, mặc định 0 | `LegalRelation`, chỉ dùng cho dòng nơi gia công |
+| note | VARCHAR(255) | |
 
-Cách tính tình trạng hạn ở mục 6.8. **Bán thành phẩm dùng cho nhiều tên pháp lý**: không gắn tên cho ruột; tên pháp lý của
-ruột suy qua các mã hàng dùng nó.
+Cách đọc phạm vi, xét **từng chiều** (thương hiệu, công ty, nơi gia công, mã):
+
+| Hồ sơ | Nghĩa |
+|---|---|
+| Không có dòng nào ở một chiều | **Không giới hạn** chiều đó |
+| Có các dòng ở một chiều | Chỉ áp cho các đối tượng được liệt kê |
+| Không có dòng phạm vi nào | Áp cho mọi mã mang tên pháp lý đó. Đây là trạng thái ngay sau khi nạp từ sheet, vì sheet không ghi thương hiệu |
+
+Cách tính tình trạng hạn và cách dùng phạm vi ở mục 6.8. **Bán thành phẩm dùng cho nhiều tên pháp lý**: không gắn tên cho ruột;
+tên pháp lý của ruột suy qua các mã hàng dùng nó.
 
 ## 5. Bộ mã
 
-22 bộ. Mỗi cụm một tệp `backend/app/core/<tên>_codes.py` khai `IntEnum` kèm `register(CodeSet(...))`, thêm một dòng import ở
+23 bộ. Mỗi cụm một tệp `backend/app/core/<tên>_codes.py` khai `IntEnum` kèm `register(CodeSet(...))`, thêm một dòng import ở
 `core/code_sets.py`, rồi chạy `gen_status_ts.py` sinh bản TypeScript. Số đã cấp không đổi nghĩa.
 
 | Bộ mã | Giá trị |
@@ -493,8 +544,8 @@ ruột suy qua các mã hàng dùng nó.
 | `ProductBizStatus` | 1 đang dùng · 2 tạm ngưng · 3 ngưng |
 | `ProductDesignStatus` | 0 không áp dụng · 1 đang thiết kế · 2 chờ nơi gia công duyệt · 3 đã duyệt · 4 đã in · 5 cần in lại · 6 bỏ |
 | `ProductLegalStatus` | 0 không áp dụng · 1 thiếu giấy tờ · 2 đủ (chuyển tay) |
-| `LegalExpiryState` | 0 không có giấy tờ · 1 còn hạn · 2 sắp hết hạn · 3 thiếu ngày · 4 hết hạn (số lớn hơn là xấu hơn; tính lúc đọc) |
-| `ProductLegalDisplay` | 0 không áp dụng · 1 thiếu giấy tờ · 2 đủ · 3 còn hạn · 4 sắp hết hạn · 5 thiếu ngày · 6 hết hạn · 7 chưa chọn đơn vị đứng tên (giá trị hiện trên mã, tính lúc đọc) |
+| `LegalExpiryState` | 0 không có giấy tờ · 1 còn hạn · 2 sắp hết hạn · 3 thiếu ngày · 4 hết hạn, đang gia hạn · 5 hết hạn (số lớn hơn là xấu hơn; tính lúc đọc) |
+| `ProductLegalDisplay` | 0 không áp dụng · 1 thiếu giấy tờ · 2 đủ · 3 còn hạn · 4 sắp hết hạn · 5 thiếu ngày · 6 hết hạn, đang gia hạn · 7 hết hạn · 8 chưa có hồ sơ áp dụng (giá trị hiện trên mã, tính lúc đọc) |
 | `UnitCategory` | 0 chưa phân nhóm · 1 đếm · 2 khối lượng · 3 thể tích · 4 chiều dài · 5 diện tích · 6 đóng gói |
 | `BomStatus` | 1 nháp · 2 chờ duyệt · 3 hiệu lực · 4 hết hiệu lực |
 | `BomPurpose` | 1 nội bộ · 2 thuế |
@@ -510,7 +561,8 @@ ruột suy qua các mã hàng dùng nó.
 | `LegalOwnership` | 0 chưa ghi · 1 sở hữu · 2 thuê tên độc quyền · 3 thuê tên đại trà · 4 độc quyền phân phối · 5 mua hàng thành phẩm · 6 nhận ủy quyền từ khách · 7 nhận ủy quyền từ khách có gia hạn pháp lý |
 | `LegalSupplyMode` | 0 chưa ghi · 1 tự cấu thành · 2 mua thành phẩm |
 | `LegalDocType` | 1 ủy quyền · 2 giấy đăng ký, lưu hành · 3 chứng nhận hợp quy · 4 công bố hợp quy · 5 thông báo tiếp nhận hợp quy · 6 hợp đồng nội bộ · 7 hợp đồng với nơi gia công |
-| `LegalRelation` | 1 sở hữu · 2 phân phối · 3 thuê tên · 4 nhận ủy quyền |
+| `LegalRelation` | 0 chưa ghi · 1 sở hữu · 2 phân phối · 3 thuê tên · 4 nhận ủy quyền |
+| `LegalPartyRole` | 1 bên cho thuê, ủy quyền · 2 bên nhận thuê tên · 3 đơn vị đứng tên đăng ký · 9 khác |
 
 `BomLineRole` 1 đến 5 trùng số với `PackagingRole` đang chạy. `AttributeSourceType`, `AttributeDataType`, `UnitCategory` giữ
 đúng số của thiết kế cũ (riêng tên bộ đầu đổi từ *SourceType* để khỏi lẫn với bộ mã nguồn giá đang có).
@@ -607,35 +659,53 @@ hiệu lực và nhận cờ mặc định của Hà Long. Lịch sử của m�
 | Nguyên liệu NLT9002 | 1.989,54 kg | 797,806 kg |
 | Phí phối PPT9001 | 2.100 kg | 842,1 kg |
 
-### 6.8 Quy tắc tính tình trạng hạn pháp lý
+### 6.8 Quy tắc kiểm pháp lý (một hàm, chỉ cảnh báo)
 
-*Hôm nay* lấy theo giờ Việt Nam (`core/vn_time.vn_today`) và truyền vào truy vấn; không dùng ngày của máy chủ cơ sở dữ liệu.
-Ngưỡng *sắp hết hạn* 180 ngày, để ở cấu hình.
+**Kết quả của hàm này không bao giờ chặn lưu, chặn lên đơn hay chặn sản xuất.** Nó chỉ ra một nhãn và một câu cảnh báo. Giấy
+đã hết hạn mà việc gia hạn đang làm thì vẫn lên đơn được; người lập đơn ghi lý do đi tiếp (phần yêu cầu sản xuất).
 
-**Của một giấy** (chỉ giấy `is_active`):
+*Hôm nay* lấy theo giờ Việt Nam (`core/vn_time.vn_today`) và truyền vào truy vấn. Ngưỡng *sắp hết hạn* 180 ngày, để ở cấu hình.
+
+**Bước 1. Tình trạng của một giấy** (chỉ giấy `is_active`):
 
 | Trường hợp | Tình trạng |
 |---|---|
-| `is_perpetual`; hoặc loại 3, 4 (chứng nhận, công bố hợp quy: sheet chỉ có ngày cấp, không có ngày hết) | Còn hạn |
-| `valid_to` còn trên 180 ngày | Còn hạn |
-| `valid_to` còn từ 0 đến 180 ngày | Sắp hết hạn |
-| `valid_to` đã qua | Hết hạn |
-| Loại có xét hạn mà `valid_to` trống | Thiếu ngày |
+| `is_perpetual` | Còn hạn |
+| Có `valid_to`, còn trên 180 ngày | Còn hạn |
+| Có `valid_to`, còn từ 0 đến 180 ngày | Sắp hết hạn |
+| Có `valid_to`, đã qua, `is_renewing` | Hết hạn, đang gia hạn |
+| Có `valid_to`, đã qua | Hết hạn |
+| Không có `valid_to`, loại chứng nhận hoặc công bố hợp quy (sheet chỉ ghi ngày cấp) | Còn hạn |
+| Không có `valid_to`, các loại khác | Thiếu ngày |
 
-**Của một đơn vị đứng tên:** không có giấy nào đang dùng → *không có giấy tờ*; có → lấy tình trạng **xấu nhất** theo thứ tự
-*hết hạn* > *thiếu ngày* > *sắp hết hạn* > *còn hạn*.
+**Bước 2. Tình trạng của một hồ sơ:** không có giấy nào đang dùng → *không có giấy tờ*; có → lấy giấy **xấu nhất** theo thứ tự
+*hết hạn* > *hết hạn, đang gia hạn* > *thiếu ngày* > *sắp hết hạn* > *còn hạn*.
 
-**Hiện trên một mã** (`ProductLegalDisplay`):
+**Bước 3. Chọn hồ sơ áp cho một mã.** Đầu vào: mã (cho biết tên pháp lý và thương hiệu); tùy chọn thêm công ty và nơi làm
+(khi gọi từ một đơn).
+
+| Bước | Việc |
+|---|---|
+| a | Lấy các hồ sơ đang dùng của tên pháp lý của mã |
+| b | Với từng chiều (mã, thương hiệu, công ty, nơi gia công): hồ sơ **có** dòng phạm vi ở chiều đó, và đầu vào **có** giá trị ở chiều đó, mà giá trị không nằm trong các dòng → loại hồ sơ. Đầu vào **không có** giá trị ở chiều đó (chưa biết công ty, chưa chọn nơi làm) → bỏ qua chiều đó, không loại |
+| c | Còn lại từ một hồ sơ trở lên: kết quả là tình trạng **tốt nhất** trong các hồ sơ còn lại (chỉ cần một hồ sơ còn hạn là mã làm được), kèm danh sách từng hồ sơ để xem |
+| d | Không còn hồ sơ nào: kết quả *chưa có hồ sơ áp dụng* |
+
+**Bước 4. Giá trị hiện trên mã** (`ProductLegalDisplay`):
 
 | Mã | Giá trị hiện |
 |---|---|
 | Không gắn tên pháp lý | `legal_status` chuyển tay (0, 1, 2) |
-| Có tên pháp lý, tên có từ hai đơn vị đứng tên mà mã chưa chọn | Chưa chọn đơn vị đứng tên |
-| Đơn vị đứng tên của mã không có giấy tờ nào | `legal_status` chuyển tay |
-| Còn lại | Tình trạng của đơn vị đứng tên |
+| Tên pháp lý chưa có hồ sơ nào, hoặc các hồ sơ áp dụng đều không có giấy tờ | `legal_status` chuyển tay |
+| Không hồ sơ nào áp cho mã | Chưa có hồ sơ áp dụng |
+| Còn lại | Tình trạng tốt nhất ở bước 3 |
 
-Lọc và xếp theo tình trạng này ở danh sách: nối với một bảng dẫn xuất gom `tab_legal_document` theo `legal_holder_id` (vài
-trăm dòng), không cần lưu lại.
+Hệ quả với dữ liệu nạp từ sheet: hồ sơ chưa có dòng phạm vi nào nên **mọi mã của một tên đều dùng chung các hồ sơ của tên đó**,
+không ai phải chọn hồ sơ cho từng mã. Khi Pháp lý muốn chặt hơn (hồ sơ này chỉ của thương hiệu A) thì thêm dòng phạm vi, kết quả
+tự đổi, không phải sửa bảng hay sửa mã.
+
+Lọc và xếp theo tình trạng ở danh sách: nối với bảng dẫn xuất gom `tab_legal_document` theo `legal_record_id` (vài trăm dòng),
+không cần lưu lại.
 
 ## 7. Tệp dữ liệu mẫu đi vào bảng nào
 
@@ -652,7 +722,7 @@ nạp đổi thành id.
 | `attribute_values` | `tab_attribute_value` | `product_code` + `attribute_code` |
 | `boms` | `tab_bom`, `tab_bom_line` (mảng `lines`) | `code` của định mức; `component_code` |
 | `supplier_codes` | `tab_product_supplier_code` | `product_code` + `supplier_code` + tình trạng |
-| `legal_names` | `tab_legal_name`; mảng `holders` vào `tab_legal_name_holder` kèm `documents`, `processors` | `code` của tên; `holder_name` |
+| `legal_names` | `tab_legal_name`; mảng `records` vào `tab_legal_record` kèm `parties`, `documents`, `scopes` | `code` của tên; `record_no` |
 | `processors` | `tab_supplier` (chỉ bật cờ) | `code` |
 | `files` | `tab_file`, `tab_file_link` | loại đối tượng + mã |
 | `production_card_example`, `explode_example`, `column_mapping` | Không lưu | |
@@ -669,7 +739,8 @@ nạp đổi thành id.
    động kho. Áp cho cả cột chữ `unit` ở đường cũ.
 4. Đổi trạng thái sang giá trị xấu hơn (ngưng, cần in lại, bỏ, thiếu giấy tờ) qua **đường API đổi trạng thái của Sản xuất**
    bắt buộc có ghi chú. Đường cũ (màn Thu mua, CSV, Excel) không có ô ghi chú nên không bắt.
-5. Mã có tên pháp lý với từ hai đơn vị đứng tên thì `legal_holder_id` phải thuộc đúng tên đó; chưa chọn thì cho lưu và cảnh báo.
+5. **Kiểm pháp lý chỉ cảnh báo, không bao giờ chặn**: mã thiếu hồ sơ, giấy hết hạn, nơi làm ngoài phạm vi đều lưu được và lên
+   đơn được (mục 6.8).
 
 **Định mức**
 
@@ -684,7 +755,7 @@ nạp đổi thành id.
 12. Dòng `qty_basis = 2` mà `carton_qty = 0`, dòng `qty_basis = 3` mà `box_qty = 0`: **cảnh báo** (không chặn, để nạp được dữ
     liệu đang có); khi bung, dòng đó không ra lượng.
 13. `processor_id` là nhà cung cấp có `is_processor`. Nơi làm là nhà máy riêng thì dòng không ghi *nơi gia công lo* (cảnh
-    báo). Nơi làm không thuộc danh sách được phép của đơn vị đứng tên thì cảnh báo.
+    báo). Nơi làm ngoài phạm vi của mọi hồ sơ pháp lý áp cho mã thì cảnh báo.
 14. `component_bom_id` phải là bản định mức của đúng mã ở `component_id`.
 15. `base_unit_id` cùng nhóm với đơn vị tồn của mã được làm ra (chặn). Đơn vị của dòng cùng nhóm với đơn vị tồn của thành
     phần, hoặc thể tích với khối lượng (cảnh báo khi thiếu tỷ trọng, khi khác nhóm, khi thành phần chưa có đơn vị tồn).
@@ -698,7 +769,8 @@ nạp đổi thành id.
 19. Tính chất và lựa chọn đang có giá trị chỉ ngưng, không xóa. Tính chất đã có giá trị không đổi kiểu, không đổi đơn vị.
     Không trùng tên sau khi bỏ dấu.
 20. Mỗi nhóm đơn vị vật lý đúng một đơn vị gốc, hệ số bằng 1; đơn vị đã có dữ liệu dùng thì không sửa hệ số; tên đơn vị không trùng.
-21. Giấy tờ: `valid_to` không trước `valid_from`. Đơn vị đứng tên không trùng tên trong cùng một tên pháp lý.
+21. Giấy tờ: `valid_to` không trước `valid_from`. Mỗi dòng phạm vi của hồ sơ pháp lý trỏ đúng một đối tượng (một trong bốn
+    cột), không trùng dòng trong cùng hồ sơ.
 22. Cặp mã nhà cung cấp: một mặc định mỗi bộ; cặp đã duyệt không trùng bộ *nhà cung cấp, mã bên họ, tình trạng*; cặp chờ
     duyệt không được hàm đổi mã dùng.
 
@@ -711,7 +783,7 @@ Không thêm lớp gác theo dòng.
 |---|---|---|
 | `product` (đã có) | Mã, tính chất của mã, thương hiệu, danh sách tính chất | `write`: sửa mã, thêm lựa chọn. `approve`: quản lý từ điển tính chất, duyệt cặp mã nhà cung cấp |
 | `bom` (mới) | Định mức mọi tầng | Tách khỏi `product` vì định mức của ruột là công thức phối |
-| `legal_name` (mới) | Tên pháp lý, đơn vị đứng tên, giấy tờ, nơi được phép | `write` gồm cả đổi `legal_status` trên mã |
+| `legal_name` (mới) | Tên pháp lý, hồ sơ pháp lý, các bên, giấy tờ, phạm vi áp dụng | `write` gồm cả đổi `legal_status` trên mã |
 | `supplier` (đã có) | Cờ nơi gia công | |
 
 Lưu ý quan trọng khi cài:
@@ -756,7 +828,7 @@ Lưu ý quan trọng khi cài:
 | Nạp bằng script | Ghi một dòng tổng hợp cho mỗi lần nạp: tệp nguồn, số thêm, sửa, bỏ |
 
 **Nhiều công ty:** danh mục dùng chung cho mọi công ty trong holding. Cột công ty chỉ có ở `tab_bom.company_id` (bộ định mức
-thuế), `tab_legal_name_holder.holder_company_id` và `invoice_in_company_id`.
+thuế), `tab_legal_record.invoice_in_company_id`, cột công ty của các bên và của phạm vi hồ sơ pháp lý.
 
 ## 10. Chiến lược truy vấn và chỉ mục
 
@@ -771,7 +843,7 @@ Căn cứ: 16 báo cáo ở [02-bao-cao-va-bo-loc.md](02-bao-cao-va-bo-loc.md).
 | `tab_bom_line` | khoảng 30.000 | 150.000 |
 | `tab_attribute_value` | khoảng 10.000 | 100.000 |
 | `tab_product_supplier_code` | vài nghìn | 20.000 |
-| Bốn bảng pháp lý | 262 tên, 366 đơn vị đứng tên, khoảng 2.000 giấy tờ | 5.000 |
+| Năm bảng pháp lý | 262 tên, 366 hồ sơ, khoảng 2.000 giấy tờ | 5.000 |
 
 Dữ liệu **nhỏ**. Chiến lược: chỉ mục đúng theo bộ lọc, không phân vùng, không bảng tổng hợp, không bộ nhớ đệm riêng, **không
 chỉ mục toàn văn**.
@@ -787,7 +859,7 @@ kiểm SQLite không chạy được. Với 40.000 dòng, tìm `LIKE` trên `sea
 | `tab_product` | `(item_role, is_active, code)` | Danh sách theo loại mã |
 | | `(item_group_id, is_active, code)` | Lọc theo phân loại; điểm vào của lọc theo tính chất |
 | | `(brand_id, item_role)` | Lọc theo thương hiệu |
-| | `(legal_name_id)`, `(legal_holder_id)` | Mã theo tên pháp lý; lan cảnh báo hạn |
+| | `(legal_name_id)` | Mã theo tên pháp lý; lan cảnh báo hạn |
 | | `(biz_status, design_status)` | Mã chưa đủ điều kiện lên đơn |
 | `tab_unit` | unique `(name)`, `(category, is_base)` | Khóa tên; đơn vị cùng nhóm |
 | `tab_bom` | unique `(code)`, unique `(product_id, version_no)`, unique `(replaces_bom_id)`, unique `(default_slot, processor_key, purpose, company_key)` | Tra theo mã định mức; các bản của một mã; chuỗi thay thế; bản mặc định |
@@ -805,9 +877,10 @@ kiểm SQLite không chạy được. Với 40.000 dòng, tìm `LIKE` trên `sea
 | `tab_product_supplier_code` | unique `(supplier_id, supplier_item_code, product_id, stock_condition)` | Tra ngược từ mã bên họ |
 | | `(product_id, supplier_id)`, `(status)` | Mã bên họ của một mã; cặp chờ duyệt |
 | `tab_legal_name` | unique `(code)`, unique `(name)`, `(category)` | |
-| `tab_legal_name_holder` | unique `(legal_name_id, holder_key)`, `(biz_status)` | Đơn vị đứng tên của một tên |
-| `tab_legal_document` | `(legal_holder_id, doc_type)`, `(valid_to)` | Giấy tờ của một đơn vị; giấy sắp hết hạn |
-| `tab_legal_holder_processor` | unique `(legal_holder_id, supplier_id)`, `(supplier_id)` | Nơi được phép |
+| `tab_legal_record` | `(legal_name_id, record_no)`, unique `(source_ref)`, `(biz_status)` | Hồ sơ của một tên; nạp lại không trùng |
+| `tab_legal_record_party` | `(legal_record_id, party_role)`, `(company_id)`, `(supplier_id)` | Các bên của hồ sơ; hồ sơ của một bên |
+| `tab_legal_document` | `(legal_record_id, doc_type)`, `(valid_to)` | Giấy tờ của một hồ sơ; giấy sắp hết hạn |
+| `tab_legal_record_scope` | `(legal_record_id)`, `(brand_id)`, `(company_id)`, `(supplier_id)`, `(product_id)` | Phạm vi của một hồ sơ; hồ sơ áp cho một thương hiệu, công ty, nơi gia công, mã |
 
 Khóa ngoài nào chưa có chỉ mục riêng thì MySQL tự tạo; không khai trùng.
 
@@ -818,11 +891,11 @@ Khóa ngoài nào chưa có chỉ mục riêng thì MySQL tự tạo; không kha
 | T1 | Danh sách mã theo loại, phân loại, thương hiệu, phân trang | Lọc trên `tab_product`; chỉ lấy cột của danh sách; tình trạng pháp lý và *có định mức* lấy bằng một truy vấn gom cho các mã của trang |
 | T2 | Tìm theo chữ | `code LIKE 'chữ%' OR search_text LIKE '%chữ đã bỏ dấu%'`; chữ dưới 2 ký tự không tìm. Quét bảng, chấp nhận ở quy mô này |
 | T3 | Lọc theo tính chất | Đi từ chỉ mục phân loại của `tab_product`; mỗi điều kiện một `EXISTS` trên chỉ mục tính chất |
-| T4 | Thẻ sản phẩm của một mã (truy vấn nóng nhất) | **Số truy vấn cố định**, không tăng theo số dòng định mức: mã → các bản mặc định (chọn theo mục 6.6) → dòng kèm mã thành phần → đơn vị đứng tên và giấy tờ → nơi được phép |
+| T4 | Thẻ sản phẩm của một mã (truy vấn nóng nhất) | **Số truy vấn cố định**, không tăng theo số dòng định mức: mã → các bản mặc định (chọn theo mục 6.6) → dòng kèm mã thành phần → hồ sơ pháp lý của tên kèm phạm vi → giấy tờ của các hồ sơ đó |
 | T5 | Bung định mức nhiều tầng | Mã Python, mỗi tầng một truy vấn `IN` (mục 6.7) |
 | T5b | Kiểm vòng lặp | `WITH RECURSIVE ... UNION` theo `product_id` qua mọi bản chưa hết hiệu lực, trần 10 tầng |
 | T6 | Tra ngược vật tư dùng ở đâu | `tab_bom_line` theo `component_id`, nối `tab_bom` đang hiệu lực |
-| T7 | Giấy tờ sắp hết hạn và các mã bị ảnh hưởng | `tab_legal_document` theo khoảng `valid_to`, nối đơn vị đứng tên, nối mã theo `legal_holder_id` |
+| T7 | Giấy tờ sắp hết hạn và các mã bị ảnh hưởng | `tab_legal_document` theo khoảng `valid_to`, nối hồ sơ pháp lý, nối mã theo `legal_name_id`, lọc theo phạm vi của hồ sơ |
 
 ### 10.4 Luật viết truy vấn
 
@@ -942,7 +1015,8 @@ vẫn lấy mọi liên kết loại `product` như hiện nay (không lọc the
 - **Năm đường xóa sản phẩm**: nút xóa, xóa nhiều, dòng *xóa* trong CSV, dòng *xóa* trong Excel danh mục, hoàn tác lô nhập.
   Đường Excel hiện xóa thẳng không qua bộ đếm tham chiếu: sửa cho cả năm cùng đi qua bộ đếm; thêm các bảng mới vào bộ đếm.
 - Bộ chặn xóa của **bốn bảng cha khác** thêm chỗ trỏ mới: đơn vị (sáu cột ở mục 11.3), phân loại (`item_group_id`,
-  `tab_item_group_attribute`), nhà cung cấp (định mức, cặp mã, nơi được phép, giấy tờ), công ty (định mức thuế, đơn vị đứng tên).
+  `tab_item_group_attribute`), nhà cung cấp (định mức, cặp mã, giấy tờ, bên và phạm vi của hồ sơ pháp lý), công ty (định mức thuế, hồ sơ pháp lý), thương
+  hiệu và mã (phạm vi của hồ sơ pháp lý).
 - Bộ CRUD chung hiện để lỗi khóa ngoài thành lỗi 500 khi xóa: bọc lại thành câu báo *đang được dùng*.
 - Quyền xem giá nguyên liệu giữ cách nhận diện bằng chữ `NL`; mã nguyên liệu nạp với phân loại `NL` và `item_role = 2`.
 - **Nhà máy riêng** (`is_internal`): chỉ các ô chọn nhà cung cấp của **giao diện mới** ở đơn mua hàng và công nợ truyền tham
@@ -986,7 +1060,7 @@ Bảng từng cột nằm trong khối `column_mapping` của tệp dữ liệu 
 | Quản lý nhãn mác › DM CHAI · DM THÙNG · DM TÚINHÃN | 575 · 337 · 5.594 | Tính chất của chai, nắp, thùng, nhãn | Mã VTBB |
 | Định mức bao bì (nguồn chờ phòng chốt, vòng 2 câu 4.5) | khoảng 4.600 | `tab_bom`, `tab_bom_line` | Mã HH, mã VTBB |
 | Quản lý nhãn mác › DM NSX | khoảng 15 dùng thật | `tab_supplier` (bật cờ) | Tên viết tắt |
-| Pháp lý sản phẩm › PHÁP LÝ SẢN PHẨM (TỪ 30.10.25) | 366 dòng, 262 tên | `tab_legal_name` (262), `tab_legal_name_holder` (366), giấy tờ, nơi được phép | Tên pháp lý + đơn vị đứng tên |
+| Pháp lý sản phẩm › PHÁP LÝ SẢN PHẨM (TỪ 30.10.25) | 366 dòng, 262 tên | `tab_legal_name` (262), `tab_legal_record` (366, mỗi dòng sheet một hồ sơ), các bên, giấy tờ, phạm vi nơi gia công | Tên pháp lý + dấu vết dòng nguồn |
 | Dữ liệu đầu vào sản xuất › khai báo mã NL, BTP; đồng bộ mã với nơi gia công | chưa đọc | `tab_product`, `tab_product_supplier_code` | Mã |
 | Sổ xuất nhập tồn NL, BTP › BDM BTP | chưa nạp | Định mức của bán thành phẩm | Mã BTP |
 
@@ -996,6 +1070,9 @@ Hai dòng cuối nạp khi làm kho nguyên liệu.
 
 | Dữ liệu | Thực tế | Xử lý |
 |---|---|---|
+| Sheet pháp lý: tên lặp nhiều dòng | 54 tên lặp 2 đến 6 dòng; 36 tên mỗi dòng một bên nhận thuê khác nhau, 15 tên các dòng cùng bên nhận | Mỗi dòng một hồ sơ, không gộp, không cần hỏi. Ô bên nhận ghi nhiều tên thì tách thành nhiều dòng bên |
+| Sheet pháp lý: mã hàng thuộc dòng nào | Sheet danh sách mã hàng không có cột nào ghi bên nhận thuê tên | Không gán. Hồ sơ nạp vào chưa có phạm vi nên áp cho mọi mã của tên đó (mục 6.8) |
+| Tên đăng ký trên sheet mã hàng | Chỉ 5.739 trên 11.242 mã khớp được tên với sheet pháp lý | Mã không khớp để trống tên pháp lý, đưa vào báo cáo lệch; không chặn nạp |
 | Sheet pháp lý: loại sản phẩm | 5 giá trị: thuốc BVTV, phân bón, chế phẩm, chế phẩm sinh học, chế phẩm diệt côn trùng | Ánh xạ thẳng vào `LegalCategory` 1 đến 5 |
 | Sheet pháp lý: hình thức sở hữu | 9 giá trị thô, 2 trong đó là ghi chú tự do | Bảng ánh xạ trong script; chữ tự do vào `note`, cột để 0 |
 | Sheet pháp lý: ô ngày | Nhiều ô là dấu *x* hoặc chữ, không phải ngày | Tạo giấy không có ngày, chữ gốc vào `note`, đếm vào báo cáo lệch |
@@ -1009,8 +1086,8 @@ Hai dòng cuối nạp khi làm kho nguyên liệu.
 
 **Cách nạp** (script `backend/scripts/import_production_products.py`, tệp nguồn truyền qua tham số):
 
-1. **Thứ tự:** đơn vị → thương hiệu → danh sách tính chất và bộ ô theo phân loại → nơi gia công → tên pháp lý và đơn vị đứng
-   tên → mã → định mức → giá trị tính chất → mã theo nhà cung cấp.
+1. **Thứ tự:** đơn vị → thương hiệu → danh sách tính chất và bộ ô theo phân loại → nơi gia công → tên pháp lý và hồ sơ pháp
+   lý → mã → định mức → giá trị tính chất → mã theo nhà cung cấp.
 2. **Chạy thử trước** (`--dry-run`): in số dòng sẽ thêm, sửa, bỏ; không ghi.
 3. **Mã đã có trên ERP: chỉ điền ô đang trống**, ô đã có giá trị giữ nguyên. Muốn ghi đè thì chạy với cờ nêu rõ tên cột. Nhờ
    vậy ô người dùng sửa tay không bị đè, và chạy lần hai trên cùng tệp không đổi gì.
@@ -1051,7 +1128,7 @@ Bật các phần dưới **không phải đổi cột đã có**; có phần th
 
 | # | Điều cần chốt | Ai chốt |
 |---|---|---|
-| 1 | Duyệt bản 0.9 | Chủ dự án |
+| 1 | Duyệt bản 0.10 | Chủ dự án |
 | 2 | Nguồn định mức bao bì chuẩn (vòng 2 câu 4.5) | Phòng Sản xuất |
 | 3 | Định mức bao bì và định mức thành phẩm là hai phiếu hay gộp một (vòng 2 câu 4.6) | Phòng Sản xuất |
 | 4 | Hình thức cung ứng theo tên pháp lý hay theo mã hàng (vòng 3 câu 3.1) | Phòng Sản xuất, Pháp lý |
@@ -1063,8 +1140,8 @@ Bật các phần dưới **không phải đổi cột đã có**; có phần th
 | 10 | Bảng ánh xạ phân loại sang loại mã; phân loại *NL NK*, *NL Icare* có là nguyên liệu trong quyền xem giá không | Thu mua, chủ dự án |
 | 11 | Hàng dạng gói: túi là bao bì chứa (vai 1) hay nhãn (vai 3) | Phòng Sản xuất |
 | 12 | Ô chọn mã của Kho và của Hồ sơ thấy những loại mã nào; Thu mua có cần nút *tìm cả mã hàng* để mua thành phẩm, phí gia công không | Chủ dự án |
-| 13 | **Dòng lặp trên sheet pháp lý** (một tên nhiều dòng): đúng là mỗi dòng một đơn vị đứng tên như bản này hiểu không; một mã hàng thuộc đơn vị đứng tên nào thì căn cứ vào đâu | Pháp lý |
-| 14 | Chứng nhận hợp quy, công bố hợp quy có hạn không (sheet không có cột ngày hết) | Pháp lý |
+| 13 | Dòng lặp trên sheet pháp lý: **không cần hỏi nữa** (chủ dự án chốt 10/12). Thiết kế nhiều với nhiều: mỗi dòng một hồ sơ, phạm vi áp dụng khai sau nếu cần | Đã chốt |
+| 14 | Chứng nhận, công bố hợp quy: **không cần hỏi nữa**. Giấy nào có ngày hết thì xét hạn; không có thì coi là còn hạn | Đã chốt |
 | 15 | Ai được quản lý từ điển tính chất và duyệt cặp mã nhà cung cấp (bản này đề xuất quyền duyệt của sản phẩm) | Chủ dự án |
 
 ## 16. Kết quả rà độc lập và cách xử lý
@@ -1082,7 +1159,7 @@ Ngày 10/12/2026 ba agent rà bản 0.8, mỗi agent một cụm, chỉ đọc, 
 | Định mức | Phiên bản không có dòng dõi | 4.4 (`replaces_bom_id`, vòng đời), 6.5 |
 | Định mức | Bản mặc định không duy nhất theo mã nên bung nhiều tầng chưa xác định | 6.6 (một hàm chọn bản) |
 | Định mức | Giá nguyên vật liệu không chỉ đọc qua năm hàm; hợp đồng mỗi vai một phần tử | 11.2 (sáu hàm, bảng quy tắc đọc) |
-| Pháp lý | Hạt dữ liệu của sheet là tên × đơn vị đứng tên, không phải tên | 4.8 (`tab_legal_name_holder`), điều cần chốt 13 |
+| Pháp lý | Hạt dữ liệu của sheet là từng dòng, không phải tên | 4.8 (hồ sơ pháp lý, quan hệ nhiều với nhiều, bản 0.10) |
 | Pháp lý | Luật tính tình trạng hạn chưa đủ để viết một hàm | 6.8, hai bộ mã mới |
 | Tệp đính kèm | Chính sách tệp theo loại đối tượng, không theo loại chứng từ | 11.4 (ba loại đối tượng mới) |
 
