@@ -47,6 +47,13 @@ nằm trọn trong RAM worker ba lần (bytes thô + gzip + BytesIO). Ba đổi:
    cả khi bảng có thêm cột), chụp ở lượt sáng, BỎ QUA nếu dấu vân tay (phiên bản alembic + số dòng / id lớn nhất / lần
    sửa cuối của từng bảng) không đổi, giữ `CUSTOMS_KEEP` bản. Đổi cấu trúc (migration) thì lượt nào cũng chụp lại.
    **Khôi phục = bản chính + bản tra cứu thị trường mới nhất**, đúng thứ tự đó (bản chính dựng lại bảng rỗng).
+
+**bao-CR-807 — lượt TỰ ĐỘNG thôi chụp bản tra cứu thị trường (người chủ chốt 10/12/2026).** Dữ liệu đó nạp từ tệp
+ngoài nên nạp lại được, trong khi mỗi bản nặng (dòng hàng 306 MB trên prod, đo 05/11) và kho giữ tới `CUSTOMS_KEEP` bản,
+mỗi lần dữ liệu đổi hay có migration lại thêm một bản. Từ nay lịch beat (`source == "auto"`) chỉ chụp bản chính, kể cả khi vừa có migration; bản tra
+cứu thị trường chỉ chụp khi người quản trị bấm *Sao lưu ngay* (`source == "manual"`, vẫn bỏ qua nếu dữ liệu không đổi)
+— nên bấm sau mỗi đợt nạp lớn. Đánh đổi đã chấp nhận: khôi phục sẽ ra dữ liệu tra cứu thị trường của lần bấm tay gần
+nhất, phần nạp sau đó phải nạp lại từ tệp nguồn. Quay về nhịp cũ: `BACKUP_CUSTOMS_AUTO=true`.
 """
 import gzip
 import hashlib
@@ -566,9 +573,13 @@ def run_customs_backup(db, *, actor_id: int = 0, source: str = "auto", daily: bo
 def run_backup(db, actor_id: int = 0, source: str = "auto", with_customs: bool = True):
     """Một lần sao lưu: bản chính, rồi bản tra cứu thị trường nếu tới hạn. Trả DbBackup của bản chính.
 
-    `with_customs=False` (lượt chiều): bản tra cứu thị trường chỉ chụp khi cấu trúc đổi. Bản phụ hỏng thì ghi
-    `failed` ở dòng của nó, KHÔNG làm hỏng bản chính vừa xong."""
+    Lượt tự động (`source == "auto"`) KHÔNG chụp bản tra cứu thị trường trừ khi bật `BACKUP_CUSTOMS_AUTO` (bao-CR-807);
+    lượt bấm tay thì chụp nếu dữ liệu đổi. `with_customs=False` (lượt chiều của nhịp cũ): chỉ chụp khi cấu trúc đổi.
+    Bản phụ hỏng thì ghi `failed` ở dòng của nó, KHÔNG làm hỏng bản chính vừa xong."""
     rec = _run_part(db, part=PART_MAIN, actor_id=actor_id, source=source, dump_fn=dump_main_to)
+    if source == "auto" and not settings.BACKUP_CUSTOMS_AUTO:
+        log.info("sao lưu: lượt tự động không chụp bản tra cứu thị trường (bao-CR-807)")
+        return rec
     try:
         run_customs_backup(db, actor_id=actor_id, source=source, daily=with_customs)
     except Exception:  # noqa: BLE001

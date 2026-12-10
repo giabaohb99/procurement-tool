@@ -2,12 +2,9 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.4 | 09/12/2026 | NSU209 (A1 Điều phối) | Tạm gác | — |
+| 0.4 | 09/12/2026 | NSU209 (A1 Điều phối) | Hết hiệu lực | — |
 
-> **Tạm gác từ 09/12/2026.** Viết lại cùng màn hình, sau khi cơ sở dữ liệu ([`phase-01-du-lieu.md`](phase-01-du-lieu.md)
-> bản 0.5) được duyệt.
-
-Kế hoạch: [`plan.md`](plan.md). Kịch bản viết theo việc hằng ngày, người của phòng tự làm trên dev sau khi nạp dữ liệu.
+> **Hết hiệu lực từ 10/12/2026.** Viết theo cấu trúc dữ liệu bản 0.4, không còn khớp thiết kế hiện tại. Thay bằng: [01. Cơ sở dữ liệu](../01-co-so-du-lieu.md) bản 0.8; phần kịch bản dùng thử sẽ viết lại sau khi cơ sở dữ liệu được duyệt. Chỉ giữ để tham khảo.
 
 ## 1. Kiểm dữ liệu sau khi nạp
 

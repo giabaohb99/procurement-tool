@@ -31,7 +31,7 @@ paths:
 | Sơ đồ bảng cả phân hệ | `doc/erp/san-xuat/tai-lieu-ky-thuat/`, tệp *01-mo-hinh-du-lieu* (trỏ sang Kho, Mặt hàng, không chép) |
 | Thiết kế bảng riêng của Sản xuất (yêu cầu sản xuất, bước xử lý, giá vốn đơn, công nợ) | `doc/erp/san-xuat/tai-lieu-ky-thuat/` |
 | Thiết kế **phiếu kho và tồn** | `doc/erp/kho/tai-lieu-ky-thuat/` (Kho dùng chung với Thu mua) |
-| Thiết kế **sản phẩm, định mức, tên pháp lý** | `doc/erp/mat-hang/tai-lieu-ky-thuat/` |
+| Thiết kế **sản phẩm, định mức, tính chất, tên pháp lý** dùng cho Sản xuất (cơ sở dữ liệu, báo cáo và bộ lọc, nghiệm thu, dữ liệu mẫu) | `doc/erp/san-xuat/san-pham/` (chủ dự án chốt 10/12/2026). Luật nền của bảng sản phẩm vẫn ở `doc/erp/mat-hang/tai-lieu-ky-thuat/` |
 | Kế hoạch từng giai đoạn | `doc/erp/<phan-he>/plans/<YYMMDD>-<slug>/` của phân hệ chính |
 | Bản đồ tệp Sheets (tên sheet, tiêu đề cột, công thức) | `doc/erp/san-xuat/nghien-cuu/ban-do-tep/` |
 | Dữ liệu mẫu đã ánh xạ | `doc/erp/<phan-he>/du-lieu/` |
@@ -76,8 +76,10 @@ Lập trình chỉ bắt đầu khi `plan.md` và bản phác đã được ch�
 5. **Cấm tồn âm** trên đúng khóa kho + thương hiệu + mã và đúng nhóm tồn (thực tế, đang giữ, lỗi).
 6. **Giá đi theo phiếu**: phiếu nhập mang giá, phiếu xuất lấy giá bình quân lúc xuất; giá vốn đơn cộng từ các phiếu của đơn.
 7. ERP **không tự ghi sổ kế toán**; chỉ xuất bảng kê chứng từ kèm gợi ý định khoản, kế toán chốt.
-8. Luật chung của ERP giữ nguyên: trạng thái là `SMALLINT` + `IntEnum`, nối bằng `product_code`, không thêm bảng biến thể dưới
-   `tab_product`, đổi bảng bằng migration.
+8. Luật chung của ERP giữ nguyên: trạng thái là `SMALLINT` + `IntEnum`, không đổi và không tái dùng `product_code`, không thêm
+   bảng biến thể dưới `tab_product`, đổi bảng bằng migration.
+9. **Bảng mới nối bằng id, có khóa ngoài thật** (cột nối để `NULL` khi chưa có), chép thêm `product_code` để đọc và để nối
+   với bảy bảng chứng từ cũ; bảy bảng cũ đó vẫn nối bằng chuỗi `product_code`, không đổi (chủ dự án chốt 10/12/2026).
 
 ## 7. Luật thao tác trên màn
 

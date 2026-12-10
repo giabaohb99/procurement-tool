@@ -94,7 +94,7 @@ def test_dump_luong_cat_dong_sandbox_o_khuc_dau(dump):
 
 def test_sao_luu_day_tep_khong_day_bytes_va_tach_hai_ban(db, dump, storage):
     uploads, kinds = storage
-    rec = bk.run_backup(db)
+    rec = bk.run_backup(db, source="manual")
     rows = db.query(DbBackup).order_by(DbBackup.id).all()
     assert [(r.part, r.status) for r in rows] == [("main", "success"), ("customs", "success")]
     assert rec.part == "main" and rows[1].fingerprint
@@ -107,16 +107,38 @@ def test_sao_luu_day_tep_khong_day_bytes_va_tach_hai_ban(db, dump, storage):
 def test_ban_tra_cuu_bo_qua_khi_khong_doi_chup_lai_khi_doi(db, dump, storage):
     from app.modules.customs.model import CustomsParty
 
-    bk.run_backup(db)
-    bk.run_backup(db)                                       # không đổi gì
+    bk.run_backup(db, source="manual")
+    bk.run_backup(db, source="manual")                      # không đổi gì
     assert db.query(DbBackup).filter_by(part="customs").count() == 1
     db.add(CustomsParty(name="Cong ty moi", dedupe_key="moi"))
     db.commit()
-    bk.run_backup(db, with_customs=False)                   # lượt chiều: dữ liệu đổi vẫn chờ lượt sáng
+    bk.run_backup(db, source="manual", with_customs=False)  # nhịp cũ, lượt chiều: dữ liệu đổi vẫn chờ lượt sáng
     assert db.query(DbBackup).filter_by(part="customs").count() == 1
-    bk.run_backup(db, with_customs=True)
+    bk.run_backup(db, source="manual", with_customs=True)
     assert db.query(DbBackup).filter_by(part="customs").count() == 2
     assert db.query(DbBackup).filter_by(part="main").count() == 4
+
+
+def test_luot_tu_dong_khong_chup_ban_tra_cuu_cr807(db, dump, storage, monkeypatch):
+    """bao-CR-807: lịch tự động chỉ chụp bản chính, kể cả khi dữ liệu đổi hay chưa có bản tra cứu thị trường nào."""
+    from app.modules.customs.model import CustomsParty
+
+    uploads, _ = storage
+    rec = bk.run_backup(db)                                 # mặc định source="auto"
+    assert rec.part == "main" and rec.status == "success"
+    db.add(CustomsParty(name="Cong ty moi", dedupe_key="moi"))
+    db.commit()
+    bk.run_backup(db, source="auto", with_customs=True)
+    assert db.query(DbBackup).filter_by(part="customs").count() == 0
+    assert not any("-customs-" in k for k in uploads)
+    bk.run_backup(db, source="manual")                      # bấm tay thì chụp
+    assert db.query(DbBackup).filter_by(part="customs", status="success").count() == 1
+
+
+def test_bat_lai_nhip_cu_bang_cau_hinh_cr807(db, dump, storage, monkeypatch):
+    monkeypatch.setattr(bk.settings, "BACKUP_CUSTOMS_AUTO", True)
+    bk.run_backup(db)
+    assert db.query(DbBackup).filter_by(part="customs", status="success").count() == 1
 
 
 def test_doi_cau_truc_thi_luot_nao_cung_chup():
@@ -131,7 +153,7 @@ def test_doi_cau_truc_thi_luot_nao_cung_chup():
 
 def test_ban_tra_cuu_hong_khong_lam_hong_ban_chinh(db, dump, storage, monkeypatch):
     monkeypatch.setattr(bk, "dump_customs_to", lambda out, name: (_ for _ in ()).throw(RuntimeError("hỏng")))
-    rec = bk.run_backup(db)
+    rec = bk.run_backup(db, source="manual")
     assert rec.status == "success"
     assert db.query(DbBackup).filter_by(part="customs").one().status == "failed"
 
@@ -142,7 +164,7 @@ def test_don_rieng_tung_phan(db, dump, storage, monkeypatch):
     from app.modules.customs.model import CustomsParty
 
     for i in range(3):
-        bk.run_backup(db)
+        bk.run_backup(db, source="manual")
         db.add(CustomsParty(name="x", dedupe_key=f"k{i}"))
         db.commit()
     assert db.query(DbBackup).filter_by(part="main", status="success").count() == 2

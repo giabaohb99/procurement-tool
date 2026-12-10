@@ -166,6 +166,10 @@ class Settings(BaseSettings):
     # Prod chạy 2 lần/ngày (01:00 + 13:00). Dev đặt =true để chỉ chạy 1 lần/ngày
     # (01:00) — dữ liệu dev đồng bộ từ prod nên không cần dày.
     BACKUP_ONCE_DAILY: bool = False
+    # bao-CR-807: lượt sao lưu TỰ ĐỘNG có chụp bản dữ liệu tra cứu thị trường hay không. Mặc định KHÔNG (người chủ chốt
+    # 10/12/2026): dữ liệu đó nạp từ tệp ngoài, nạp lại được, mà mỗi bản nặng nên chất đầy R2. Bấm *Sao lưu ngay* trên màn
+    # Sao lưu vẫn chụp (khi dữ liệu đổi) — làm sau mỗi đợt nạp lớn. Đặt =true để quay về nhịp cũ của bao-CR-732.
+    BACKUP_CUSTOMS_AUTO: bool = False
 
     # --- Hồ sơ cách làm việc (duoc-CR-641) ---
     # Công tắc thu sự kiện giao diện (POST /api/telemetry/ui-events). MẶC ĐỊNH BẬT (chủ sản phẩm chốt);

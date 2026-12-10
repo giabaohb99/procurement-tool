@@ -43,13 +43,14 @@ danh mục đó thuộc tài liệu của Thu mua và Mặt hàng, không thuộ
 |---|---|
 | Danh sách tính năng (đọc đầu tiên) | [`chuc-nang/01-yeu-cau-chuc-nang.md`](chuc-nang/01-yeu-cau-chuc-nang.md) |
 | Sản phẩm: mã hàng, quy tắc, công thức, định mức / BOM | [`chuc-nang/11-san-pham.md`](chuc-nang/11-san-pham.md) |
+| **Thiết kế cơ sở dữ liệu phần Sản phẩm** (mã, định mức, tính chất, mã theo nhà cung cấp, pháp lý), báo cáo và bộ lọc, nghiệm thu | [`san-pham/`](san-pham/README.md): [01 cơ sở dữ liệu](san-pham/01-co-so-du-lieu.md), [02 báo cáo và bộ lọc](san-pham/02-bao-cao-va-bo-loc.md), [03 nghiệm thu](san-pham/03-nghiem-thu-co-so-du-lieu.md); bản 0.8 chờ duyệt |
 | Kho: nhập, xuất, tồn, kho tại NCC gia công, đối chiếu | [`chuc-nang/12-kho.md`](chuc-nang/12-kho.md) |
 | Giá: giá vốn, bảng giá nơi gia công, duyệt giá, giá tính thuế | [`chuc-nang/13-gia-von.md`](chuc-nang/13-gia-von.md) |
 | Đơn hàng gia công: lên đơn, duyệt bảy bộ phận, nhận theo lần, hủy, xử lý lại | [`chuc-nang/14-don-hang-gia-cong.md`](chuc-nang/14-don-hang-gia-cong.md) |
 | Sự cố sản xuất: tiếp nhận, nhóm lỗi, phương án, hàng lỗi, chi phí và bên chịu, bảng điểm nơi gia công | [`chuc-nang/15-su-co.md`](chuc-nang/15-su-co.md) |
 | Chạy tốt cỡ nào, ai được xem gì | [`chuc-nang/02-yeu-cau-phi-chuc-nang.md`](chuc-nang/02-yeu-cau-phi-chuc-nang.md) |
 | Gọi API nào | [`tai-lieu-ky-thuat/api.md`](tai-lieu-ky-thuat/api.md) (chưa có đường nào) |
-| Thiết kế, bảng dữ liệu, bẫy | chưa có; ràng buộc thiết kế ở [`10`](nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md) §13.3 |
+| Thiết kế, bảng dữ liệu, bẫy | phần Sản phẩm ở [`san-pham/01-co-so-du-lieu.md`](san-pham/01-co-so-du-lieu.md) (nháp, chờ duyệt); phần còn lại chưa có; ràng buộc thiết kế ở [`10`](nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md) §13.3 |
 | Sheet nào lấy dữ liệu từ đâu, đi tới đâu | [`nghien-cuu/ban-do-tep/README.md`](nghien-cuu/ban-do-tep/README.md) |
 | Khảo sát, câu hỏi chờ chốt | [`nghien-cuu/`](nghien-cuu/); câu cần chốt về hạch toán ở [`20`](nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md) §14, câu gửi phòng ở [`chuc-nang/cau-hoi/`](chuc-nang/cau-hoi/README.md) |
 | Làm phần nào trước (lộ trình phase) | [`plans/261126-lo-trinh-san-xuat-gia-cong/plan.md`](plans/261126-lo-trinh-san-xuat-gia-cong/plan.md) |
@@ -72,6 +73,7 @@ danh mục đó thuộc tài liệu của Thu mua và Mặt hàng, không thuộ
 | [`chuc-nang/01-yeu-cau-chuc-nang.md`](chuc-nang/01-yeu-cau-chuc-nang.md) | **Danh sách tính năng tổng** (SX-SP, SX-KHO), thứ tự làm, câu hỏi chặn | Nháp 0.3 (26/11/2026) |
 | [`chuc-nang/02-yeu-cau-phi-chuc-nang.md`](chuc-nang/02-yeu-cau-phi-chuc-nang.md) | Yêu cầu phi chức năng PCN-SX-01..16 (phần lớn chưa có) | Nháp 0.2 |
 | [`chuc-nang/04-danh-muc-bao-cao.md`](chuc-nang/04-danh-muc-bao-cao.md) | **Danh mục báo cáo** đang dùng trên Sheets (196 sheet báo cáo, dashboard, tổng hợp, bảng theo dõi, phiếu in) kèm bộ phận xem, nguồn số, màn ERP thay thế và giai đoạn; đếm theo loại và giai đoạn; danh sách chưa có màn, chưa rõ ai dùng | Nháp 0.1 (09/12/2026) |
+| [`san-pham/`](san-pham/README.md) | **Thiết kế phần Sản phẩm**: cơ sở dữ liệu 15 bảng (mã, định mức chung nhiều tầng, tính chất, mã theo nhà cung cấp, pháp lý), 16 báo cáo và bộ lọc kèm chỉ mục, tài liệu nghiệm thu, dữ liệu mẫu | Nháp bản 0.8 (10/12/2026), chờ duyệt |
 | [`chuc-nang/11-san-pham.md`](chuc-nang/11-san-pham.md) | Sản phẩm: mã hàng, quy tắc mã, công thức BTP, định mức / BOM ba tầng, tiêu chí đánh giá; 54 tính năng SX-SP | Nháp 0.4 (07/12/2026, thêm tài liệu phòng 07/12) |
 | [`chuc-nang/12-kho.md`](chuc-nang/12-kho.md) | Kho: loại kho, loại tồn, nhập / xuất / chuyển, xuất theo đơn và BĐM, đối chiếu NCC GC, báo cáo; 50 tính năng SX-KHO | Nháp 0.4 (07/12/2026, thêm tài liệu phòng 07/12) |
 | [`chuc-nang/13-gia-von.md`](chuc-nang/13-gia-von.md) | Giá: bảng giá nơi gia công, biểu phí phối và đóng gói, nguồn giá, khảo sát và duyệt giá, giá BTP và TP, bảng giá Kinh doanh, phiếu duyệt giá ba mức, báo Kế toán; 34 tính năng SX-GV | Nháp 0.1 (07/12/2026) |

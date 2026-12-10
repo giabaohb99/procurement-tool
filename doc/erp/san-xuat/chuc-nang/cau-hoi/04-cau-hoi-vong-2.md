@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 4.2 |
-| Ngày | 07/12/2026 |
+| Bản | 4.3 |
+| Ngày | 10/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp, chủ dự án gửi cấp trên duyệt trước, sau đó mới gửi các bộ phận |
 | CR liên quan | — |
@@ -33,7 +33,7 @@ thiếu.
 | [1](#1-cấu-trúc-sản-phẩm) | Cấu trúc sản phẩm: thông tin của một mã lấy từ đâu, gồm những gì | 8 |
 | [2](#2-đơn-vị-tính-và-quy-đổi) | Đơn vị tính và quy đổi | 10 |
 | [3](#3-khai-mã-sửa-mã-và-trạng-thái-của-mã) | Khai mã, sửa mã, trạng thái của mã | 10 |
-| [4](#4-định-mức) | Định mức | 4 |
+| [4](#4-định-mức) | Định mức | 6 |
 | [5](#5-giá-vốn) | Giá vốn | 7 |
 | [6](#6-kho-và-người-duyệt-phiếu-kho) | Kho và người duyệt phiếu kho | 5 |
 | [7](#7-nhập-kho) | Nhập kho | 5 |
@@ -42,7 +42,7 @@ thiếu.
 | [10](#10-đối-chiếu-tồn-với-nơi-gia-công-và-chốt-sổ) | Đối chiếu tồn với nơi gia công và chốt sổ | 7 |
 | [11](#11-báo-cáo-và-việc-hay-phải-làm-lại) | Báo cáo và việc hay phải làm lại | 2 |
 | [12](#12-hướng-dẫn-người-mới) | Hướng dẫn người mới | 2 |
-| | **Tổng** | **71** |
+| | **Tổng** | **73** |
 | [Phụ lục](#phụ-lục-những-chỗ-chưa-khớp-và-câu-hỏi-tương-ứng) | Những chỗ chưa khớp giữa vòng 1, quy trình và sheet, kèm số câu hỏi | |
 
 ---
@@ -283,6 +283,20 @@ Trả lời: ………………………………
 **4.4 Lượng ghi trong định mức vật tư bao bì đã cộng hao hụt chưa, hay hao hụt tính riêng theo % hao hụt của nơi gia công?**
 Mục đích: phần mềm không cộng hao hụt hai lần.
 Ví dụ để hiểu câu hỏi: định mức ghi 1 nhãn cho 1 chai.
+
+Trả lời: ………………………………
+
+**4.5 Vòng 1 anh chị cho biết sheet *Bang chi tiet dinh muc* của tệp Quản lý nhãn mác không dùng nữa, chỉ dùng sheet *BDM VTBB*
+của sổ xuất nhập tồn vật tư bao bì. Tệp điều phối thành phẩm đang chạy vẫn lấy chai, nắp, nhãn, thùng của từng mã từ *Bang chi
+tiet dinh muc*. Khi chuyển lên phần mềm, lấy định mức vật tư bao bì từ sheet nào làm bản chuẩn?**
+Mục đích: chuyển dữ liệu từ đúng một nguồn, anh chị không phải nhập lại.
+
+Trả lời: ………………………………
+
+**4.6 Định mức vật tư bao bì và định mức thành phẩm của cùng một mã hàng hóa: trên phần mềm giữ hai phiếu riêng (hai mã định
+mức, ký riêng) hay gộp thành một phiếu gồm cả ruột, vật tư bao bì và phí đóng gói?**
+Mục đích: biết một mã hàng hóa cần lập, in và ký mấy phiếu.
+Ví dụ để hiểu câu hỏi: mã chai 1 lít, phiếu thứ nhất ghi chai, nắp, nhãn, thùng; phiếu thứ hai ghi ruột và phí đóng gói.
 
 Trả lời: ………………………………
 
@@ -628,3 +642,4 @@ hỏi lại. Chi tiết đối chiếu ở [`../../nghien-cuu/24-doi-chieu-cau-h
 | M17 | Vòng 1 nói chặn xuất âm, sổ tồn đang có dòng âm | 8.5 |
 | M18 | Vòng 1 nói Misa là gốc, khi đối chiếu đang so với hai sổ Misa (Thuế, Nội bộ) | 10.5 |
 | M19 | Vòng 1 nói cột tình trạng ở sổ nhãn mác không dùng, cột này vẫn đang được ghi | 3.6 |
+| M20 | Vòng 1 nói sheet *Bang chi tiet dinh muc* không dùng nữa, tệp điều phối thành phẩm đang chạy vẫn lấy định mức từ sheet này | 4.5 |

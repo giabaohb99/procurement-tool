@@ -141,6 +141,91 @@ Kiểm: vitest phân hệ accounting 114 bài và approval-seal 83 bài xanh, ty
 iPhone 13, 1280px và 1557px, không có phần tử tràn ngang.
 Mã nguồn: `frontend-v2/src/modules/approval-seal/`, `frontend-v2/src/modules/accounting/`, `frontend-v2/src/shared/utils/short-company-name.ts`, `frontend-v2/src/app/pages/module-launcher-page.tsx`, `backend/scripts/seed_help_duyet_dau.py`.
 
+## bao-CR-807-bo-sao-luu-tra-cuu-tu-dong | Sao lưu: lượt tự động thôi chụp bản dữ liệu Tra cứu thị trường
+- status: xong
+- date: 2026-12-10
+- list: Nền tảng
+- pic: NSU209
+**Bối cảnh:** dữ liệu Tra cứu thị trường (dòng hàng hải quan và năm bảng nạp từ tệp ngoài) được tách thành bản sao lưu riêng
+từ đầu tháng 11, chụp mỗi sáng khi dữ liệu đổi và chụp lại mỗi lần có migration, giữ bảy bản. Mỗi bản nặng nên phần này làm
+nặng kho R2. Chủ dự án chốt không cần sao lưu phần này hằng ngày.
+
+**Đã làm**
+- Lượt sao lưu tự động chỉ còn chụp bản chính; bản Tra cứu thị trường không chụp tự động nữa, kể cả khi vừa có migration.
+- Quản trị bấm **Sao lưu ngay** trên màn Sao lưu thì vẫn chụp bản Tra cứu thị trường (bỏ qua nếu dữ liệu không đổi); nên bấm
+  sau mỗi đợt nạp lớn. Chữ mô tả trên màn đã sửa theo.
+- Có một biến cấu hình để quay về nhịp cũ khi cần. Các bản đang nằm trên kho không bị xóa bởi thay đổi này.
+- Thêm hai bài kiểm (lượt tự động không chụp; bật lại bằng cấu hình); 49 bài kiểm sao lưu xanh, cổng ruff sạch.
+
+**Chưa làm:** chưa lên prod (lịch sao lưu chỉ chạy ở prod nên thay đổi có tác dụng sau khi phát hành); việc xóa bớt các bản
+Tra cứu thị trường cũ trên kho chờ chủ dự án quyết.
+
+Mã nguồn: `backend/app/modules/backup/service.py`, `backend/app/core/config.py`, `backend/app/core/celery_app.py`,
+`frontend-v2/src/modules/system/pages/backup-list-page.tsx`, `test/backend/test_toi_uu_sao_luu_cr732.py`.
+
+## san-xuat-san-pham-ban-0-8-1012 | Sản xuất gia công: cơ sở dữ liệu phần Sản phẩm bản 0.8, danh sách báo cáo và bộ lọc, tài liệu nghiệm thu
+- status: xong
+- date: 2026-12-10
+- list: Sản xuất - Thu mua
+- pic: NSU209
+**Bối cảnh:** bản 0.7 được soát lại độc lập (đối chiếu mã nguồn đang chạy và nghiệp vụ của phòng Sản xuất) và lộ nhiều chỗ
+thiếu: không có tỷ trọng để đổi lít sang ký, luật chỉ một bản định mức hiệu lực sai với thực tế một mã làm ở nhiều nơi,
+thương hiệu dùng nhầm bảng bộ phận đặt hàng, chưa có mục quyền, chưa có chỉ mục. Chủ dự án chốt thêm: thương hiệu tách bảng
+riêng có khóa ngoài; cần danh sách báo cáo kèm bộ lọc làm căn cứ đánh chỉ mục; cần tài liệu nghiệm thu; gom thiết kế về một
+thư mục Sản phẩm trong tài liệu Sản xuất.
+
+**Đã làm**
+- Dời bộ thiết kế từ thư mục kế hoạch của phân hệ Mặt hàng về thư mục Sản phẩm của tài liệu Sản xuất; bản màn hình và kịch
+  bản dùng thử cũ (bản 0.4) chuyển vào lưu trữ, ghi hết hiệu lực. Sửa các chỗ trỏ tới và luật tài liệu của cụm Sản xuất.
+- Viết lại tệp cơ sở dữ liệu bản 0.8, 15 bảng (3 bảng đã có thêm cột, 12 bảng mới): thương hiệu hàng hóa là bảng riêng; bảng
+  mới nối bằng id có khóa ngoài thật; định mức cho phép nhiều bản hiệu lực theo nơi làm, mỗi bộ một bản mặc định do cơ sở dữ
+  liệu tự chặn trùng, có mã định mức, quy cách thùng, tỷ trọng; bỏ bảng quy cách đóng gói; tính chất giữ đúng bộ số của thiết
+  kế cũ, có bộ ô gán sẵn theo phân loại, người dùng tự tạo được; trạng thái pháp lý theo hạn tính lúc đọc, không lưu.
+- Thêm năm mục mới trong tệp cơ sở dữ liệu: quyền, nhật ký xem và sửa, dùng chung nhiều công ty; chiến lược truy vấn và chỉ
+  mục (quy mô dự kiến, danh sách chỉ mục, bảy truy vấn chính kèm kế hoạch chạy mong đợi, sáu luật viết truy vấn); ảnh hưởng
+  tới Thu mua, Giá nguyên vật liệu, đơn vị, tệp đính kèm; bảng khác với ba thiết kế cũ kèm quyết định; 20 bộ mã, 19 luật ghi.
+- Định mức bao bì đang chạy của cụm Giá nguyên vật liệu: dữ liệu chưa chính thống nên không chép qua lại; định mức chuẩn nhập
+  mới vào bảng chung, cụm cũ chạy nguyên trên bảng cũ tới khi chuyển, có báo cáo đối chiếu trong lúc hai nguồn song song.
+- Viết tệp báo cáo và bộ lọc: 16 báo cáo và màn tra cứu (ai dùng, thay sheet nào, bộ lọc, xếp, cột, bảng đọc, quyền), bảng
+  đối chiếu từng bộ lọc với chỉ mục, danh sách báo cáo trên Sheets thuộc giai đoạn khác.
+- Viết tài liệu nghiệm thu: 83 dòng kiểm chia bảy nhóm (cấu trúc và migration, dữ liệu nạp, luật ghi, truy vấn và chỉ mục,
+  không làm hỏng phần đang chạy, quyền và nhật ký, tài liệu), mỗi dòng có cách kiểm và kết quả mong đợi, kèm mẫu biên bản.
+- Dựng lại dữ liệu mẫu theo bản 0.8 (thêm khối thương hiệu, đơn vị nối theo tên, định mức có mã, tỷ trọng, quy cách thùng).
+- Thêm hai câu về định mức vào bộ câu hỏi vòng 2 (bản 4.3, 73 câu): sheet nào là nguồn định mức vật tư bao bì chuẩn, vì
+  vòng 1 nói một sheet đã thôi dùng mà tệp điều phối đang chạy vẫn lấy từ sheet đó; định mức vật tư bao bì và định mức thành
+  phẩm giữ hai phiếu hay gộp một. Câu thứ ba (hình thức cung ứng theo tên pháp lý hay theo mã) đã có ở vòng 3 nên không lặp.
+- Soát mã nguồn cụm Giá nguyên vật liệu và viết rõ hướng chuyển sang định mức chung: cụm đó chỉ đọc định mức qua năm hàm ở
+  hai tệp, nên chuyển một lần ở đúng năm hàm đó sau một công tắc cấu hình; năm bước, ba quy tắc đọc (nhiều bản hiệu lực,
+  nhiều dòng cùng vai, vai ngoài năm vai bao bì), điều kiện bật trên prod; bảng cũ đóng băng trong lúc chờ.
+
+- Cho ba agent rà độc lập bản 0.8, mỗi agent một cụm (mã và đơn vị; định mức và Giá nguyên vật liệu; tính chất, pháp lý,
+  quyền), chỉ đọc, đối chiếu mã nguồn đang chạy và tiêu đề cột của tệp thật. Kết quả 11 điểm chặn và 29 điểm nên sửa.
+- Viết lại thành bản 0.9 xử lý từng điểm: định mức có dòng dõi phiên bản và vòng đời từng bước; một hàm chọn bản định mức
+  dùng chung; công thức bung lượng tám bước kèm bảng số kiểm cho hai ca 2.000 và 802 chai; pháp lý thêm tầng đơn vị đứng tên
+  (sheet thật có 262 tên nhưng 366 dòng) và một hàm tính tình trạng hạn; luật đồng bộ cột của bảng sản phẩm đặt ở tầng ORM vì
+  bảng đang có tám đường ghi; bỏ chỉ mục toàn văn vì bẫy từ dừng; liệt kê đủ ba nhóm đường đọc, năm đường xóa; Giá nguyên vật
+  liệu đọc định mức qua sáu hàm chứ không phải năm, kèm bảng quy tắc đọc; tệp đính kèm khai theo loại đối tượng; mười ba chỗ
+  phải khai khi thêm hai khóa quyền; 22 bộ mã, 22 luật ghi.
+- Tệp báo cáo và tệp nghiệm thu sửa theo (nghiệm thu còn 96 dòng, tách bài chạy SQLite với bài chạy MySQL); dữ liệu mẫu thêm
+  tầng đơn vị đứng tên và số mong đợi của phép bung lượng.
+- Trang mục lục của thư mục thêm cách làm bốn cổng cho mỗi phần (viết kỹ, agent rà độc lập, duyệt, làm rồi rà lại theo dòng
+  nghiệm thu) và bảng mười phần kèm phụ thuộc, dòng nghiệm thu, người làm đề xuất, cổng hiện tại.
+
+- Soi sheet pháp lý thật để hiểu các tên lặp nhiều dòng (chỉ đọc tiêu đề cột và đếm): 54 tên lặp, trong đó 36 tên mỗi dòng một
+  bên nhận thuê khác nhau, 15 tên các dòng cùng bên nhận; sheet danh sách mã hàng không có cột nào nói mã thuộc dòng nào; chỉ
+  khoảng một nửa số mã hàng khớp được tên đăng ký với sheet pháp lý.
+- Bản 0.10: thiết kế lại cụm Pháp lý theo hướng ít phải hỏi nhất, mọi quan hệ là nhiều với nhiều. Năm bảng: tên pháp lý; hồ sơ
+  pháp lý (mỗi dòng sheet một hồ sơ, không gộp); các bên của hồ sơ; giấy tờ (thêm cờ đang gia hạn); phạm vi áp dụng (hồ sơ áp
+  cho thương hiệu, công ty, nơi gia công, mã nào; chiều nào không khai là không giới hạn). Bỏ cột đơn vị đứng tên trên mã. Kiểm
+  pháp lý chỉ cảnh báo, không bao giờ chặn lưu hay chặn lên đơn; mã có nhiều hồ sơ thì lấy hồ sơ tốt nhất. Hai câu định hỏi
+  Pháp lý không còn cần. Thành 16 bảng, 23 bộ mã; tệp báo cáo, tệp nghiệm thu, dữ liệu mẫu sửa theo.
+
+**Chưa làm:** chờ duyệt bản 0.10; rà theo từng phần ngay trước khi lập trình phần đó; các điều cần chốt còn lại (nguồn định mức
+chuẩn, bảng ánh xạ phân loại sang loại mã, ô chọn mã của Kho, thời điểm chuyển Giá nguyên vật liệu); soát lại tài liệu nghiên
+cứu sổ nhãn mác và bản đồ sheet pháp lý theo bản chép mới; phần màn hình viết sau.
+
+Tài liệu: `doc/erp/san-xuat/san-pham/` (README, 01 cơ sở dữ liệu, 02 báo cáo và bộ lọc, 03 nghiệm thu, dữ liệu mẫu).
+
 ## san-xuat-san-pham-co-so-du-lieu-0912 | Sản xuất gia công: viết lại cơ sở dữ liệu phần Sản phẩm theo nguyên tắc mọi mã bình đẳng
 - status: xong
 - date: 2026-12-09
