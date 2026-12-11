@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.9 | 11/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực để lập trình đợt 1 (chủ dự án chốt các điểm ở mục 13.3 ngày 11/12/2026); sửa dần khi làm | Cấp số CR khi bắt đầu làm |
+| 0.10 | 11/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực để lập trình đợt 1 (chủ dự án chốt các điểm ở mục 13.3 ngày 11/12/2026); sửa dần khi làm | Cấp số CR khi bắt đầu làm |
 
 **Đọc trước:** [00. Giải thích từ ngữ](00-giai-thich-tu-ngu.md), có một ví dụ kể kho làm việc thế nào và nghĩa của các từ dùng
 trong tệp này (xác nhận, phiếu hủy, giữ hàng, tình trạng hàng, thu hồi, chốt sổ tháng...).
@@ -26,8 +26,13 @@ Bản 0.8 (11/12/2026), theo chủ dự án: khi có đơn hàng gia công, ngư
 **sinh và xác nhận ngầm** (mục 6.5, luật 28, cột `is_auto`); không vẽ bản phác màn hình, thay bằng mô tả thao tác từng việc ở
 [tệp 05](05-man-hinh.md).
 
+Bản 0.10 (11/12/2026): chủ dự án chốt ba điểm về dữ liệu (mục 13.3 dòng 8 đến 10): chạy trước bằng bản sao tệp sổ vật tư đang
+có; hàng không ghi thương hiệu đưa về **DEGO**; dữ liệu thiếu (mã hàng, đơn vị) thì **bù vào**. Khớp chỗ đặt tệp với kế hoạch
+duoc-CR-809 của phần Sản phẩm (mục 12): bảng thương hiệu và bộ mã tình trạng hàng Kho tạo trước nhưng đặt **đúng tệp** phần Sản
+phẩm đã định; đơn vị tính còn thiếu do phần Sản phẩm thêm, Kho không thêm.
+
 Bản 0.9 (11/12/2026): **ướm thiết kế vào dữ liệu thật** (danh mục trên ERP và tệp sổ vật tư bao bì của phòng). Bảng và luật không
-đổi; thêm ba điểm tự quyết 29 đến 31 ở mục 13.1, nới luật 26, thêm 9 đơn vị tính còn thiếu. Kết quả đầy đủ và việc phải xong
+đổi; thêm ba điểm tự quyết 29 đến 31 ở mục 13.1, nới luật 26. Kết quả đầy đủ và việc phải xong
 trước khi nạp tồn ở [07 mục 7](07-du-lieu-ban-dau-va-trien-khai.md).
 
 Bản 0.7 (11/12/2026): chủ dự án **chốt năm điểm** ở mục 13.3 theo đề xuất; tách tài liệu theo lớp để lập trình không phải hỏi lại:
@@ -895,12 +900,15 @@ nhỏ thuộc P1 của phần Sản phẩm được xử lý như sau để K1 k
 
 | Thứ Kho cần | Khi P1 chưa gộp | Khi P1 đã gộp |
 |---|---|---|
-| Bảng thương hiệu hàng hóa `tab_product_brand` | **Migration của Kho tạo bảng này** (đúng cột như thiết kế Sản phẩm mục 4.3, thêm `default_company_id`: công ty mặc định của thương hiệu, để điền sẵn công ty trên phiếu). Phần Sản phẩm không tạo lại, chỉ thêm cột thương hiệu trên mã | Dùng chung |
+| Bảng thương hiệu hàng hóa `tab_product_brand` | **Migration của Kho tạo bảng này nếu chưa có** (đúng cột như kế hoạch duoc-CR-809 mục 3.4: `code`, `name`, `order_dept_code`, `is_active`; thêm `default_company_id`: công ty mặc định của thương hiệu, để điền sẵn công ty trên phiếu). Lớp `ProductBrand` khai ở `backend/app/modules/product/model.py`, đúng chỗ phần Sản phẩm đã định. Màn và đường API thêm sửa thương hiệu do phần Sản phẩm làm; Kho chỉ nạp năm thương hiệu đang có trên sheet | Dùng chung; migration của phần Sản phẩm thấy bảng đã có thì bỏ qua bước tạo |
 | Đơn vị tồn của mã | Tra danh mục đơn vị theo cột chữ `unit` đang có của mã. Mã chưa có đơn vị thì chưa lập phiếu được | Đổi sang đọc `stock_unit_id`; một hàm, một chỗ |
 | Cờ quản tồn, cờ theo lô | Coi mọi mã đều quản tồn; lô **không bắt buộc** | Áp luật 4 và 6 của mục 7 đầy đủ |
-| Bộ mã tình trạng hàng `StockCondition` | **Kho khai bộ mã này** (đủ bốn số) | Phần Sản phẩm dùng lại, không khai lại |
+| Bộ mã tình trạng hàng `StockCondition` | **Kho khai bộ mã này** (đủ bốn số) ở `backend/app/core/product_codes.py`, tên bộ mã `stock_condition`: đúng tệp và đúng tên phần Sản phẩm đã định | Phần Sản phẩm thêm năm bộ mã của mình vào cùng tệp, không khai lại bộ này |
+| Đơn vị tính còn thiếu trong danh mục (Can, Lon, Bao, Xô, Chai, Gói, Pallet, Lô, M2) | Kho **không thêm**; vật tư bao bì chỉ dùng *Cái*, đã có | Phần Sản phẩm nạp bảng đơn vị chuẩn |
 
-Hai việc phải báo cho người làm phần Sản phẩm: bảng thương hiệu và bộ mã tình trạng hàng do Kho tạo trước. Chỉ **K2** (xuất theo
+Ba việc phải báo cho người làm phần Sản phẩm: bảng thương hiệu và bộ mã tình trạng hàng do Kho tạo trước, đặt đúng tệp của kế
+hoạch duoc-CR-809 (khi gộp nhánh sẽ thấy trùng, giữ một bản); bảng thương hiệu có thêm cột `default_company_id`; script của Kho
+điền chữ đơn vị *Cái* cho mã vật tư đang trống, ghi qua ORM để bộ đồng bộ của phần Sản phẩm tự gắn đơn vị tồn. Chỉ **K2** (xuất theo
 định mức) và **K3** (đổi mã của nơi gia công) mới thật sự chờ phần Sản phẩm.
 
 ## 13. Điều đã tự quyết và dữ liệu cần cung cấp
@@ -974,6 +982,9 @@ Ba điểm thêm sau khi ướm vào dữ liệu thật ngày 11/12/2026 (chi ti
 | 5 | **Giá bình quân tính theo từng kho + thương hiệu + mã** (đúng cách sheet tồn kho tổng đang tính) | Giữ; coi giá trị trên ERP là số quản trị | Phần mềm kế toán có thể tính một giá cho cả công ty; hai số sẽ lệch nhau |
 | 6 | **Lô thuốc hết hạn** vẫn cho xuất kèm cảnh báo, hay chặn | Cảnh báo (theo nguyên tắc kiểm tuân thủ không chặn) | Lượt rà nêu luật cấm bán thuốc hết hạn; tài liệu của phòng ghi không cho xuất |
 | 7 | Điều phối lập, Quản lý sản xuất xác nhận; người lập **không tự xác nhận** phiếu điều chỉnh, xuất hủy, hủy phiếu | Như đề xuất, tắt được ở cấu hình | Quyết định vai trò mẫu và bài kiểm quyền |
+| 8 | Tồn ban đầu lấy từ đâu khi chưa có bản mới của tệp sổ vật tư | **Dùng bản sao đang có** (26/11/2026) để chạy trước. Mở kho thật trên bản đang chạy thì nạp lại theo số của ngày chốt | Bản sao chỉ có 71 dòng tồn khác 0 và không có giá: số trên dev là số thử |
+| 9 | Dòng tồn **không ghi thương hiệu** (36% số dòng) | Đưa về thương hiệu **DEGO**; công ty theo công ty mặc định của thương hiệu DEGO | Hàng dùng chung nhiều thương hiệu cũng nằm ở DEGO; đơn của thương hiệu khác dùng thì lập phiếu chuyển thương hiệu. Thiết kế vẫn nhận dòng không thương hiệu, chỉ script nạp là gán DEGO |
+| 10 | Dữ liệu thiếu khi nạp (mã hàng chưa có trên ERP, mã trống đơn vị) | **Bù vào**: script khai mã thiếu và điền đơn vị từ sheet của phòng, in danh sách đã bù để soát | Trên bản đang chạy thật vẫn xin duyệt một lần trước khi ghi vào bảng sản phẩm |
 
 ## 14. Để sau
 

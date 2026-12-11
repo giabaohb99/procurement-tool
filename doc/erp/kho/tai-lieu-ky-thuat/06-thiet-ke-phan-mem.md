@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 11/12/2026 | NSU209 (A1 Điều phối) | Nháp | Cấp số CR khi bắt đầu làm |
+| 0.2 | 11/12/2026 | NSU209 (A1 Điều phối) | Nháp | bao-CR-810 |
 
 Tệp này trả lời câu hỏi của **người lập trình**: mã đặt ở đâu, gồm những tệp nào, hàm chính nào, đường API nào, quyền gì, làm theo
 thứ tự nào, bài kiểm nào ứng với tình huống nghiệm thu nào. Bảng và luật ở [01](01-co-so-du-lieu-so-kho.md), màn ở
@@ -36,6 +36,8 @@ Theo khuôn chung của repo: mỗi phân hệ một thư mục, tệp `model`, 
 | | `product_guard.py` | Luật 20: chặn đổi đơn vị, cờ quản tồn của mã đã có dòng sổ (gắn vào sự kiện lưu của bảng sản phẩm) |
 | | `controller.py`, `report_controller.py` | Đường API |
 | `backend/app/core/` | `stock_codes.py` | Các bộ mã của Kho, đăng ký vào danh mục bộ mã |
+| | `product_codes.py` | Chỉ bộ mã tình trạng hàng `StockCondition`; tệp này phần Sản phẩm (duoc-CR-809) thêm năm bộ mã của mình vào sau |
+| `backend/app/modules/product/` | Sửa `model.py` | Thêm lớp `ProductBrand` đúng cột của kế hoạch duoc-CR-809, thêm `default_company_id` |
 | `backend/app/modules/catalog/` | Sửa `model.py`, `schema.py`, `controller.py` | 10 cột mới của danh mục kho |
 | `backend/app/modules/product/` hoặc tệp riêng | `brand_model.py` | Bảng thương hiệu hàng hóa (Kho tạo trước, phần Sản phẩm dùng lại) |
 | `backend/migrations/versions/` | Một migration | Tạo bảng, thêm cột, nạp bộ loại nhập xuất bằng mã Python |
@@ -131,7 +133,7 @@ Thiếu một chỗ là bài kiểm canh của repo đỏ. Làm theo quy trình 
 | Danh mục hành động (xác nhận, hủy, chốt sổ tháng, mở lại) | `core/action_catalog.py` |
 | Kiểu và nhóm quyền ở giao diện v2 | `permission-types.ts`, `permission-groups.ts` |
 | Model mới cho migration | `core/all_models.py` |
-| Bộ mã và bản TypeScript | `core/stock_codes.py`, `core/code_sets.py`, chạy `scripts/gen_status_ts.py` |
+| Bộ mã và bản TypeScript | `core/stock_codes.py`, `core/product_codes.py`, `core/code_sets.py`, chạy `scripts/gen_status_ts.py` |
 | Tệp đính kèm loại `stock_doc` | `core/file_registry.py`, `core/attachment_scope.py` |
 | Trang in | `frontend-v2/src/app/router/print-route-access.ts` |
 | Menu và đường dẫn của nhóm Kho sản xuất | `frontend-v2/src/app/router/module-registry.ts` và tệp đường dẫn của phân hệ Kho |
@@ -149,7 +151,7 @@ Mỗi bước một CR, một commit, gộp khi bài kiểm của bước đó x
 
 | Bước | Nội dung | Xong khi (tình huống nghiệm thu) |
 |---|---|---|
-| L1 | Bộ mã; model; migration (9 bảng, bảng thương hiệu, 10 cột của kho, nạp loại nhập xuất, thêm 9 đơn vị tính còn thiếu); danh mục kho có cây kho tổng; script điền đơn vị cho mã đang trống ([07 mục 7](07-du-lieu-ban-dau-va-trien-khai.md)) | NT-01 đến NT-09, NT-90, NT-91 |
+| L1 | Bộ mã; model; migration (9 bảng, bảng thương hiệu, 10 cột của kho, nạp loại nhập xuất); danh mục kho có cây kho tổng; script điền đơn vị cho mã đang trống và khai mã còn thiếu ([07 mục 7](07-du-lieu-ban-dau-va-trien-khai.md)) | NT-01 đến NT-09, NT-90, NT-91 |
 | L2 | Phiếu nháp: tạo, sửa, xóa, danh sách; quyền và phạm vi | NT-10, NT-80, NT-82 |
 | L3 | **Hàm xác nhận phiếu**, xem trước, 27 luật, số phiếu chính thức; phiếu nhập và xuất | NT-11, NT-13 đến NT-24, NT-40 đến NT-57, NT-92 đến NT-96, NT-101, NT-102, NT-106 |
 | L4 | Phiếu chuyển, kho trung chuyển theo chuyến, phiếu điều chỉnh, phiếu hủy | NT-25 đến NT-39, NT-97 đến NT-100, NT-105 |
