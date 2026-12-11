@@ -25,7 +25,8 @@ import app.core.all_models  # noqa: F401 — nạp đủ model để SQLAlchemy 
 from app.core.database import SessionLocal
 from app.core.product_codes import StockCondition
 from app.modules.company.model import Company
-from app.modules.stock.opening_import import OpeningRow, apply_opening, plan_opening, prepare_warehouses
+from app.modules.stock.opening_import import (LevelRow, OpeningRow, apply_levels, apply_opening, plan_opening,
+                                              prepare_warehouses)
 
 CATALOG_SHEET = "DATA MỚI"
 STOCK_SHEET = "TỒN KHO"
@@ -91,6 +92,8 @@ def read_stock(wb) -> list[OpeningRow]:
     except (StopIteration, ValueError):
         raise SystemExit(f"Sheet {STOCK_SHEET} thiếu cột tên kho, thương hiệu, mã, tồn có thể sản xuất hoặc tồn lỗi") from None
     c_last_in = header.index("Ngày nhập cuối") if "Ngày nhập cuối" in header else None
+    c_min = next((i for i, v in enumerate(header) if v.startswith("Min")), None)
+    c_moq = next((i for i, v in enumerate(header) if v.startswith("MOQ")), None)
     out = []
     for offset, row in enumerate(rows[head + 2:], start=head + 3):
         cells = _cells(row)
@@ -104,7 +107,13 @@ def read_stock(wb) -> list[OpeningRow]:
             qty = _number(cells[col]) if col < len(cells) else Decimal("0")
             if qty != 0:
                 out.append(OpeningRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, qty, int(condition), aged))
+        if c_min is not None and c_min < len(cells) and _number(cells[c_min]) > 0:
+            LEVEL_ROWS.append(LevelRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, _number(cells[c_min]),
+                                       _number(cells[c_moq]) if c_moq is not None and c_moq < len(cells) else Decimal("0")))
     return out
+
+
+LEVEL_ROWS: list = []     # mức tối thiểu đọc cùng lượt với tồn (cột Min, MOQ của sheet TỒN KHO)
 
 
 def _pairs(values: list[str], label: str) -> dict[str, str]:
@@ -127,6 +136,8 @@ def main() -> int:
     ap.add_argument("--prepare", action="store_true", help="bù danh mục kho và bật sổ kho sản xuất cho kho có tồn")
     ap.add_argument("--no-price", action="store_true", help="không gợi ý giá từ đơn mua hàng")
     ap.add_argument("--report", default="", help="ghi dòng không nạp được ra tệp TSV")
+    ap.add_argument("--levels", action="store_true", help="nạp mức tồn tối thiểu và lượng đặt tối thiểu (cột Min, MOQ)")
+    ap.add_argument("--only-levels", action="store_true", help="chỉ nạp mức tối thiểu, không đụng phiếu tồn ban đầu")
     ap.add_argument("--apply", action="store_true", help="ghi thật (mặc định chỉ chạy thử)")
     args = ap.parse_args()
 
@@ -169,8 +180,17 @@ def main() -> int:
                 for source, reason in plan.errors:
                     f.write(f"{source}\t{reason}\n")
             print(f"  Danh sách dòng không nạp: {args.report}")
+        if args.only_levels:
+            args.levels = True
+        if args.levels:
+            level_result = apply_levels(db, LEVEL_ROWS, aliases=aliases)
+            print(f"  Mức tồn tối thiểu: tạo {level_result['tạo']}, cập nhật {level_result['cập nhật']}, "
+                  f"bỏ qua {len(level_result['bỏ qua'])}")
         if args.apply:
-            db.commit()      # phần bù danh mục kho
+            db.commit()      # phần bù danh mục kho, mức tối thiểu
+            if args.only_levels:
+                print("  Chỉ nạp mức tối thiểu: không đụng phiếu tồn ban đầu.")
+                return 0
             result = apply_opening(db, plan, as_of=as_of, brand_companies=brand_companies)
             print("  Kết quả:", {k: v for k, v in result.items() if k != "số phiếu"})
             print("  Số tạm các phiếu nháp:", ", ".join(result["số phiếu"]))

@@ -267,6 +267,14 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   phiếu chuyển từ dòng tồn). Hai lượt rà độc lập phần giao diện: lượt một tìm ra lỗi lưu phiếu làm mất ô dòng không hiện trên màn
   (sửa ở máy chủ: chỉ ghi ô được gửi), lượt hai tìm ra giá theo thùng dựng lại bị lẻ làm phiếu không lưu được; đã sửa hết. Đã
   bấm thử trên trình duyệt ở máy lập trình: xác nhận phiếu tồn ban đầu 13 dòng, chuyển kho vượt tồn bị chặn, chuyển kho được.
+- Bước 7 (phần máy chủ): chín báo cáo kho theo các sheet phòng đang dùng, chạy qua một đường API chung có ô lọc do máy chủ
+  khai, xếp và phân trang tại máy chủ, xuất Excel đúng bộ lọc: sổ chi tiết theo mã có tồn sau từng giao dịch, xuất nhập tồn theo
+  kỳ tách mua, sản xuất, hao hụt, chuyển, điều chỉnh; tồn theo lô; mức tối thiểu và đề xuất đặt (trừ hàng đang đặt, làm tròn theo
+  lượng đặt tối thiểu); tuổi tồn và chi phí lưu kho; tồn tại nơi gia công; so phiếu nhập với đơn mua hàng (chỉ xét lần giao từ
+  ngày tồn ban đầu của kho); sổ tổng kho tổng có dòng kiểm chuyển nội bộ bằng 0 và hàng đi đường; bảng kê cho kế toán có phiếu
+  hủy ghi số âm. Người thiếu quyền xem giá không nhận cột tiền; quyền xem giá chỉ một công ty thì dòng công ty khác để trống ô
+  tiền. Script tồn ban đầu thêm phần nạp mức tối thiểu và lượng đặt tối thiểu từ cùng tệp sổ vật tư; đã nạp 278 mức ở máy lập
+  trình. Ba ô cấu hình mới: số ngày tồn chậm, số ngày không động, phần trăm chi phí lưu kho mỗi tháng.
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.
@@ -279,7 +287,7 @@ Mã nguồn: `backend/app/modules/stock/`, `backend/app/core/stock_codes.py`, `b
 `backend/app/modules/catalog/warehouse_rules.py`, `backend/migrations/versions/stock810_kho_san_xuat_dot_1.py`,
 `backend/scripts/fill_stock_item_master.py`, `test/backend/test_kho_danh_muc.py`, `test/backend/test_kho_phieu_nhap.py`, `test/backend/test_kho_gia_va_ton_am.py`,
 `test/backend/test_kho_phieu_nhap_xuat.py`, `test/backend/test_kho_ra_soat_tinh_tien.py`,
-`test/backend/test_kho_ra_soat_tich_hop.py`.
+`test/backend/test_kho_ra_soat_tich_hop.py`, `backend/app/modules/stock/report_service.py`, `test/backend/test_kho_bao_cao.py`.
 
 ## kho-thiet-ke-co-so-du-lieu-so-kho-1012 | Kho: thiết kế cơ sở dữ liệu sổ kho và phiếu kho cho Sản xuất gia công, bản 0.1
 - status: dang-lam

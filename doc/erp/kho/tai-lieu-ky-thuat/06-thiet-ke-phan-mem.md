@@ -161,7 +161,7 @@ Mỗi bước một CR, một commit, gộp khi bài kiểm của bước đó x
 | L4 | Phiếu chuyển, kho trung chuyển theo chuyến, phiếu điều chỉnh, phiếu hủy | NT-25 đến NT-39, NT-97 đến NT-100, NT-105 |
 | L5 | Lập phiếu từ đơn mua hàng; cặp phiếu bán nội bộ | NT-12, NT-77, NT-78, NT-103, NT-104 |
 | L6 | Lô, chốt sổ tháng, mức tối thiểu | NT-58 đến NT-66 |
-| L7 | Báo cáo KB01 đến KB08, KB12 đến KB14; che giá | NT-67 đến NT-79, NT-81, NT-107 đến NT-109 |
+| L7 (**phần máy chủ xong 11/12/2026**; KB04 thuộc L6, giao diện ở L10) | Báo cáo KB01 đến KB08, KB12 đến KB14; che giá | NT-67 đến NT-79, NT-81, NT-107 đến NT-109 |
 | L8 | Trang in năm mẫu | NT-110 đến NT-112 |
 | L9 | Các chỗ sống cạnh sổ cũ; nhật ký; script tồn ban đầu và script so bảng tồn với sổ | NT-18, NT-83 đến NT-85 |
 | L10 | Giao diện M1 đến M11 (làm song song từ L2, mỗi màn theo sau đường API của nó) | Thử tay theo kế hoạch |
@@ -204,11 +204,19 @@ Bẫy đã gặp khi đo: bộ ghi lịch sử thay đổi chép mọi cột c�
 (bộ ghi lịch sử chạy trên kết nối riêng chờ dòng nhật ký chưa commit): đó là lỗi của cách đo, đo lại với commit thật thì hết.
 Gói mã màn lớn nhất (một phiếu) 37 kB, nén 10 kB. Báo cáo KB02 trở đi (M5, M6) đo cùng khối lượng này khi làm ở L7.
 
+**Báo cáo bước L7** (11/12/2026): chín báo cáo KB02, KB03, KB05 đến KB08, KB12 đến KB14 ở `report_service.py`, mỗi báo cáo là một
+khai báo gồm ô lọc, cột và hàm dựng; ba đường API chung `/api/stock/reports...`. Chạy trên dữ liệu tồn ban đầu ở máy lập trình: cả
+chín trả về 30 đến 57 ms, tệp xuất mở được. KB12 chỉ xét lần giao nhận từ ngày phiếu tồn ban đầu đã xác nhận của kho (hàng nhận
+trước đó đã nằm trong tồn ban đầu); kho chưa có phiếu tồn ban đầu thì chưa xét. Bẫy: ngày nhận của lần giao (`received_date`) là
+chuỗi `YYYY-MM-DD` chứ không phải cột ngày, so bằng chuỗi ISO. Báo cáo cần dữ liệu của bước sau: KB04 (chốt sổ, L6), KB09 đến KB11
+(giữ hàng, hao hụt theo chính sách, đối chiếu kiểm kê) làm sau.
+
 ## 7. Bài kiểm
 
 | Tệp | Kiểm gì | Chạy trên |
 |---|---|---|
 | `test/backend/test_kho_danh_muc.py` | Nhóm A, B | SQLite |
+| `test/backend/test_kho_bao_cao.py` | Chín báo cáo L7: số tính tay, ô lọc bắt buộc, che giá theo công ty, phạm vi, xếp, xuất Excel | SQLite |
 | `test/backend/test_kho_gia_va_ton_am.py` | Chuỗi ví dụ số mục 6.3, chi phí kèm lần nhập, ghi lùi, số chính thức | SQLite |
 | `test/backend/test_kho_phieu_nhap_xuat.py` | Luật chặn và cảnh báo, phiếu nhập, xuất, điều chỉnh, hủy, ba đường API xác nhận | SQLite |
 | `test/backend/kho_factory.py` | Khung dựng dữ liệu dùng chung của các bài kiểm Kho | |
