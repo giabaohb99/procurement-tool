@@ -64,6 +64,10 @@ ENTITY_MODEL_PATHS: dict[str, tuple[str, str]] = {
     "vpn_access": ("app.modules.vpn.model", "VpnAccess"),
     "vpn_device": ("app.modules.vpn.model", "VpnDevice"),
     "vpn_session": ("app.modules.vpn.model", "VpnSession"),
+    #  bao-CR-810: Kho cho Sản xuất gia công. `stock` và `stock_value` cùng đo trên dòng tồn.
+    "stock_doc": ("app.modules.stock.model", "StockDoc"),
+    "stock": ("app.modules.stock.model", "StockBalance"),
+    "stock_value": ("app.modules.stock.model", "StockBalance"),
 }
 
 

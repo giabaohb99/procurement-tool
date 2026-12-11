@@ -85,7 +85,7 @@ chất* sang P2; C5 phần hàm kiểm pháp lý sang P3; E8 phần nhà cung c�
 
 ## 8. Phụ thuộc, rủi ro, cách gỡ khi kẹt
 
-Trước: thiết kế bản 1.2, bản sao `prod_snap`, `erp-v2` mới nhất (đầu migration lúc viết `vpnreset805`). Sau: **P1 chặn Kho K1**;
+Trước: thiết kế bản 1.2, bản sao `prod_snap`, `erp-v2` mới nhất (đầu migration lúc viết `vpnreset805`; lúc gộp 11/12 nối sau `stock810` của phần Kho, bao-CR-810, bảng `tab_product_brand` do `stock810` tạo). Sau: **P1 chặn Kho K1**;
 P2 đến P5 dùng cột của P1; Kho khai nối thêm vào sổ chặn xóa `product_brand`.
 
 | Rủi ro | Khả năng x Ảnh hưởng | Giảm thiểu |
@@ -99,7 +99,7 @@ P2 đến P5 dùng cột của P1; Kho khai nối thêm vào sổ chặn xóa `p
 **Cách gỡ khi prod (hoặc dev) kẹt ở migration `sanpham809`:** (1) xem log `api`: mỗi bước in `sanpham809 bước N xong`; (2)
 `SELECT version_num FROM alembic_version` còn đầu cũ là migration chưa xong; (3) đọc câu lỗi: nếu là kiểm trùng đơn vị thì chưa
 đụng gì, sửa tên đơn vị trên màn rồi khởi động lại; lỗi khác thì sửa nguyên nhân rồi khởi động lại, các bước đã xong tự bỏ qua;
-(4) cần lùi hẳn: `alembic stamp sanpham809` rồi `alembic downgrade vpnreset805` (chiều lùi cũng kiểm tồn tại); (5) cần API lên
+(4) cần lùi hẳn: `alembic stamp sanpham809` rồi `alembic downgrade stock810` (chiều lùi cũng kiểm tồn tại); (5) cần API lên
 ngay: quay về image trước, mã cũ chạy được trên lược đồ đã thêm cột (cột mới đều có mặc định). Chi tiết ở phase-01 mục 4.3.
 
 ## 9. Các bước

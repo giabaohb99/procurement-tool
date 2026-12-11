@@ -209,6 +209,13 @@ ENTITIES = [
     "vpn_device",
     # `vpn_session`: phiên kết nối VPN; `delete` = ngắt phiên đang nối.
     "vpn_session",
+    # Kho cho Sản xuất gia công (bao-CR-810), sổ kho mới `tab_stock_*`. Khóa `inventory` cũ vẫn là màn tồn của Thu mua.
+    # `stock_doc`: phiếu kho; `approve` = xác nhận phiếu, `cancel` = hủy phiếu (lập phiếu hủy).
+    "stock_doc",
+    # `stock`: tồn và sổ kho; `write` = danh mục loại nhập xuất, mức tối thiểu, lô; `approve` = chốt và mở lại sổ tháng.
+    "stock",
+    # `stock_value`: được thấy cột tiền (giá bình quân, giá trị tồn, giá trên phiếu xuất và phiếu chuyển).
+    "stock_value",
 ]
 
 #  `import` (duoc-CR-660, Đ-13c): NHẬP file hàng loạt vào danh mục — tách khỏi `create`/`write`
@@ -315,6 +322,9 @@ ENTITY_LABELS = {
     "vpn_server": "Kế toán › Máy chủ kế toán",
     "vpn_device": "Kế toán › Thiết bị VPN",
     "vpn_session": "Kế toán › Phiên kết nối VPN",
+    "stock_doc": "Kho sản xuất › Phiếu kho",
+    "stock": "Kho sản xuất › Tồn và sổ kho",
+    "stock_value": "Kho sản xuất › Giá trị kho",
 }
 
 ACTION_LABELS = {

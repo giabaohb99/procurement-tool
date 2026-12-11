@@ -52,6 +52,8 @@ from app.modules.catalog.controller import (brand_router, item_group_router,
                                             unit_router, warehouse_router)
 from app.modules.dashboard.controller import router as dashboard_router
 from app.modules.inventory.controller import router as inventory_router
+from app.modules.stock import references as _stock_references  # noqa: F401  bao-CR-810: sổ chặn xóa của bảng kho mới
+from app.modules.stock.controller import router as stock_router
 from app.modules.payable.controller import router as payable_router
 from app.modules.payment_request.controller import router as payment_request_router
 from app.modules.purchase_order.controller import router as po_router
@@ -461,6 +463,7 @@ app.include_router(packaging_bom_router)        # duoc-CR-784: định mức bao
 app.include_router(packaging_batch_purge_router)  # duoc-CR-784: xem trước / xóa dữ liệu theo lô nhập (định mức, báo giá, sổ Misa)
 app.include_router(product_price_quote_router)  # duoc-CR-784: báo giá
 app.include_router(inventory_router)
+app.include_router(stock_router)   # bao-CR-810: phiếu kho của Kho sản xuất
 app.include_router(payable_router)
 app.include_router(payment_request_router)
 app.include_router(report_summary_router)  # TRƯỚC report_router — xem docstring đầu summary_controller.py

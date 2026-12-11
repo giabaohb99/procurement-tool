@@ -1,7 +1,7 @@
 """duoc-CR-809 — P1 phan San pham: ma, don vi, thuong hieu (cau truc + gop trung don vi + dien lui).
 
 Revision ID: sanpham809
-Revises: vpnreset805
+Revises: stock810
 Create Date: 2026-12-11
 
 Viet tay (da gọt tu autogenerate), KHONG import `app` — tu chua ban chup cua ba thu: ham chuan hoa ten
@@ -22,7 +22,7 @@ chi muc nhom · 5 don vi chuan · 6 `tab_supplier` 2 co · 7 `tab_product` noi 2
 SAU DO 3 khoa ngoai (tao chi muc truoc de MySQL khong tu de chi muc an) · 8 dien lui `tab_product` · 9 log tong.
 
 downgrade: bo 3 khoa ngoai TRUOC roi 6 chi muc (MySQL 1553 neu bo chi muc dang do khoa ngoai), 15 cot, cat `unit`,
-`item_group` ve 25/50 ky tu, bo 2 co nha cung cap, bo unique + chi muc + 5 cot don vi, bo `tab_product_brand`.
+`item_group` ve 25/50 ky tu, bo 2 co nha cung cap, bo unique + chi muc + 5 cot don vi, (KHONG bo `tab_product_brand`, bang cua `stock810`).
 KHONG xoa don vi da chen o buoc 5 (vo hai, tranh xoa nham don vi nguoi dung tu tao cung ten); KHONG dung lai don vi
 da gop o buoc 3.
 """
@@ -36,7 +36,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "sanpham809"
-down_revision: Union[str, None] = "vpnreset805"
+down_revision: Union[str, None] = "stock810"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -527,5 +527,5 @@ def downgrade() -> None:
             if cname in ucols:
                 op.drop_column("tab_unit", cname)
 
-    if _has_table(sa.inspect(bind), "tab_product_brand"):
-        op.drop_table("tab_product_brand")
+    # KHONG bo `tab_product_brand`: bang nay do `stock810` (bao-CR-810, phan Kho) tao truoc va so kho tro khoa ngoai toi;
+    # lui P1 chi bo phan cua P1. Buoc 1 o chieu len van giu kiem ton tai (bang da co thi bo qua).

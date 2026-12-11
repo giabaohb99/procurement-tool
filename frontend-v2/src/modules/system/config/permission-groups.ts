@@ -50,6 +50,8 @@ export const PERMISSION_GROUPS: PermissionGroupDef[] = [
     entities: ['supplier', 'product', 'unit', 'item_group', 'brand', 'contract'],
   },
   { id: 'inventory', title: 'Kho', entities: ['warehouse', 'inventory'] },
+  //  bao-CR-810: sổ kho mới của Sản xuất gia công, tách khỏi màn tồn của Thu mua.
+  { id: 'production-stock', title: 'Kho sản xuất', entities: ['stock_doc', 'stock', 'stock_value'] },
   { id: 'finance', title: 'Tài chính', entities: ['payable', 'payment', 'payment_request'] },
   //  duoc-CR-805: cụm Phân quyền kết nối của phân hệ Kế toán.
   { id: 'accounting', title: 'Kế toán', entities: ['vpn_access', 'vpn_server', 'vpn_device', 'vpn_session'] },

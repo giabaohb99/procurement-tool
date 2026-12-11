@@ -375,7 +375,7 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 | expense_amount | DECIMAL(18,2) NULL | Chỉ dòng *điều chỉnh giá trị*: phần chênh lệch **đưa thẳng vào chi phí**, không vào giá trị tồn (mục 6.2) |
 | ref_line_id | BIGINT NULL, khóa ngoài tới chính bảng này | **Dòng phiếu gốc** mà dòng này sửa hoặc trả: dòng nhập gốc của phiếu trả nhà cung cấp, của phiếu điều chỉnh giá trị |
 | aged_from | DATE NULL | Chỉ phiếu *nhập tồn ban đầu*: ngày hàng thật sự về kho, để tính tuổi tồn đúng |
-| reservation_id | BIGINT NULL, khóa ngoài | Dòng xuất này trừ vào phần giữ nào (phần K2) |
+| reservation_id | BIGINT NULL | Dòng xuất này trừ vào phần giữ nào (phần K2). Đợt 1 chưa có bảng giữ hàng nên cột **chưa gắn khóa ngoài**; migration của K2 gắn |
 | note | VARCHAR(255) | |
 
 - **Thương hiệu của hàng lấy từ đâu:** người lập phiếu nhập chọn trên từng dòng, đúng như cột *Tên thương hiệu* phòng đang gõ

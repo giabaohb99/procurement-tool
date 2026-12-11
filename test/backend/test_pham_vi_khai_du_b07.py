@@ -214,9 +214,11 @@ def test_du_55_entity():
     `vpn_device` · `vpn_session`. PUBLIC tạm ở đợt vỏ (chưa có bảng), đổi sang cột thật ở P2; nằm trong `_SYS_ENTITIES`.
     Ngày 07/12/2026 (duoc-CR-805 P2, số không đổi): `vpn_access` / `vpn_device` / `vpn_session` lọc company + self +
     dept_via_employee trên bản gương VPN; `vpn_server` giữ PUBLIC có lý do (máy chủ dùng chung nhiều pháp nhân).
+    92 → 95 ngày 11/12/2026 (bao-CR-810): Kho cho Sản xuất gia công — `stock_doc` (company + owner trên phiếu kho),
+    `stock` và `stock_value` (company trên dòng tồn). KHÔNG nằm trong `_SYS_ENTITIES`; bốn vai trò mẫu `stock_*`.
     """
-    assert len(ENTITIES) == 92
-    assert len(SCOPE_FIELDS) == 92
+    assert len(ENTITIES) == 95
+    assert len(SCOPE_FIELDS) == 95
 
 
 # ── 2. Không dựng nổi điều kiện thì chặn ────────────────────────────────────────

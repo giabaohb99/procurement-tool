@@ -47,6 +47,7 @@ from app.seed_data.document_phase1 import (ALL_DOC_TYPES, DOC_TYPE_LINK_RULES,
 from app.modules.notification.model import Notification, EmailLog  # noqa: F401
 from app.modules.report_access.seed_defaults import ensure_report_access_defaults
 from app.modules.labor_contract.variable_seed import ensure_system_variables
+from app.modules.stock.reason_seed import ensure_stock_reasons
 
 
 # Seed chạy MỖI LẦN api khởi động (start.prod.sh: alembic upgrade -> python -m app.seed -> uvicorn).
@@ -789,6 +790,30 @@ STD_ROLES["ai_skill_admin"] = {"name": "Quản trị kho skill AI", "perms": {
     "ai_skill": (["read", "create", "write", "delete", "approve"], "all"),
     #  ai-CR-212 (Agent 1 chuyển yêu cầu K4 17/10): phát / thu hồi khóa kết nối AI hộ — toàn công ty.
     "ai_mcp_key_admin": (["read", "create", "delete"], "all"),
+}}
+#  bao-CR-810: bốn vai trò mẫu của Kho cho Sản xuất gia công (thiết kế `doc/erp/kho/tai-lieu-ky-thuat/06-...md` mục 4).
+#  Điều phối lập phiếu, Quản lý sản xuất xác nhận; chỉ Quản lý sản xuất và Kế toán kho thấy cột tiền (`stock_value`).
+_STOCK_CATALOG_READS = {"warehouse": (["read"], "all"), "product": (["read"], "all"), "supplier": (["read"], "all"),
+                        "company": (["read"], "all"), "unit": (["read"], "all")}
+STD_ROLES["stock_coordinator"] = {"name": "Kho sản xuất — Điều phối kho", "perms": {
+    "stock_doc": (["read", "create", "write", "delete", "print", "export"], "company"),
+    "stock": (["read", "export", "write"], "company"),
+    **_STOCK_CATALOG_READS,
+}}
+STD_ROLES["stock_manager"] = {"name": "Kho sản xuất — Quản lý sản xuất", "perms": {
+    "stock_doc": (["read", "create", "write", "delete", "approve", "cancel", "print", "export"], "company"),
+    "stock": (["read", "export", "write", "approve"], "company"),
+    "stock_value": (["read"], "company"),
+    **_STOCK_CATALOG_READS,
+}}
+STD_ROLES["stock_accountant"] = {"name": "Kho sản xuất — Kế toán kho", "perms": {
+    "stock_doc": (["read", "print", "export"], "company"),
+    "stock": (["read", "export"], "company"),
+    "stock_value": (["read"], "company"),
+    **_STOCK_CATALOG_READS,
+}}
+STD_ROLES["stock_viewer"] = {"name": "Kho sản xuất — Xem tồn", "perms": {
+    "stock": (["read"], "company"),
 }}
 STD_ROLES["ai_skill_editor"] = {"name": "Biên tập skill AI phòng ban", "perms": {
     "ai_skill": (["read", "create", "write", "approve"], "dept"),
@@ -1731,6 +1756,10 @@ def run():
 
         n_lc_vars = ensure_system_variables(db)   # duoc-CR-630: 48 biến HĐLĐ hệ thống, insert-only
         db.commit()
+        n_stock_reasons = ensure_stock_reasons(db)   # bao-CR-810: 37 loại nhập xuất của Kho sản xuất, chỉ chèn thêm
+        db.commit()
+        if n_stock_reasons:
+            print(f"Nạp {n_stock_reasons} loại nhập xuất của Kho sản xuất.")
         if n_lc_vars:
             print(f"Nạp {n_lc_vars} biến mẫu hợp đồng lao động.")
 

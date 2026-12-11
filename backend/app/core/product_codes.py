@@ -61,12 +61,16 @@ class UnitCategory(IntEnum):
 
 
 class StockCondition(IntEnum):
-    """Tình trạng hàng tồn. Số 4 do phần Kho dùng; cặp mã nhà cung cấp chỉ nhận 1, 2, 3."""
+    """Tình trạng hàng — cột `condition` của dòng phiếu kho, sổ kho, dòng tồn (SMALLINT).
 
-    NORMAL = 1
-    DEFECTIVE = 2
-    RECOVERED = 3        # thu hồi (ruột lấy lại từ hàng lỗi)
-    PENDING_CHECK = 4    # chờ kiểm
+    bao-CR-810 khai trước bộ này cho phần Kho; duoc-CR-809 gộp chung tệp, GIỮ NGUYÊN tên khóa và nhãn của Kho.
+    Cặp mã nhà cung cấp của phần Sản phẩm chỉ dùng 1, 2, 3; số 4 chỉ có ở Kho.
+    """
+
+    NORMAL = 1      # thường: dùng được, tính vào tồn có thể sản xuất
+    DEFECT = 2      # lỗi
+    RECOVERED = 3   # thu hồi: ruột lấy lại từ hàng lỗi, chờ kiểm lại (phòng gọi là đổ thu)
+    PENDING_QC = 4  # chờ kiểm: hàng mới về chưa kiểm (nhập tạm trên sheet)
 
 
 # Hằng dùng chung (luật 4 và đường đọc Thu mua).
@@ -115,10 +119,10 @@ UNIT_CATEGORY_LABELS: dict[UnitCategory, str] = {
     UnitCategory.PACKAGING: "Đóng gói",
 }
 STOCK_CONDITION_LABELS: dict[StockCondition, str] = {
-    StockCondition.NORMAL: "Thường",
-    StockCondition.DEFECTIVE: "Lỗi",
+    StockCondition.NORMAL: "Dùng được",
+    StockCondition.DEFECT: "Lỗi",
     StockCondition.RECOVERED: "Thu hồi",
-    StockCondition.PENDING_CHECK: "Chờ kiểm",
+    StockCondition.PENDING_QC: "Chờ kiểm",
 }
 
 
@@ -131,4 +135,4 @@ PRODUCT_BIZ_STATUS_SET = register(CodeSet("product_biz_status", "Trạng thái s
 PRODUCT_DESIGN_STATUS_SET = register(CodeSet("product_design_status", "Trạng thái thiết kế của mã", _codes(PRODUCT_DESIGN_STATUS_LABELS)))
 PRODUCT_LEGAL_STATUS_SET = register(CodeSet("product_legal_status", "Trạng thái pháp lý của mã", _codes(PRODUCT_LEGAL_STATUS_LABELS)))
 UNIT_CATEGORY_SET = register(CodeSet("unit_category", "Nhóm đơn vị tính", _codes(UNIT_CATEGORY_LABELS)))
-STOCK_CONDITION_SET = register(CodeSet("stock_condition", "Tình trạng hàng tồn", _codes(STOCK_CONDITION_LABELS)))
+STOCK_CONDITION_SET = register(CodeSet("stock_condition", "Tình trạng hàng", _codes(STOCK_CONDITION_LABELS)))

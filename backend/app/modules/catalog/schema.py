@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, Field, field_validator
-from app.modules.employee.field_limits import Str20, Str25, Str100, Str255
+from app.modules.employee.field_limits import Str20, Str25, Str30, Str50, Str100, Str255, Str500
 
 
 # ---- Warehouse ----
@@ -11,12 +11,33 @@ class WarehouseCreate(BaseModel):
     name: Str255
     address: str = ""
     is_active: bool = True
+    #  bao-CR-810: mười cột của phần Kho cho Sản xuất; luật kiểm ở `warehouse_rules.py`.
+    warehouse_type: int = 0
+    company_id: int | None = None
+    supplier_id: int | None = None
+    parent_id: int | None = None
+    is_group: bool = False
+    uses_stock_ledger: bool = False
+    misa_code: Str50 = ""
+    contact_name: Str100 = ""
+    contact_phone: Str30 = ""
+    note: Str500 = ""
 
 
 class WarehouseUpdate(BaseModel):
     name: Str255 | None = None
     address: str | None = None
     is_active: bool | None = None
+    warehouse_type: int | None = None
+    company_id: int | None = None
+    supplier_id: int | None = None
+    parent_id: int | None = None
+    is_group: bool | None = None
+    uses_stock_ledger: bool | None = None
+    misa_code: Str50 | None = None
+    contact_name: Str100 | None = None
+    contact_phone: Str30 | None = None
+    note: Str500 | None = None
 
 
 class WarehouseOut(WarehouseCreate):

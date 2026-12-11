@@ -39,9 +39,13 @@ Theo khuôn chung của repo: mỗi phân hệ một thư mục, tệp `model`, 
 | | `product_codes.py` | Chỉ bộ mã tình trạng hàng `StockCondition`; tệp này phần Sản phẩm (duoc-CR-809) thêm năm bộ mã của mình vào sau |
 | `backend/app/modules/product/` | Sửa `model.py` | Thêm lớp `ProductBrand` đúng cột của kế hoạch duoc-CR-809, thêm `default_company_id` |
 | `backend/app/modules/catalog/` | Sửa `model.py`, `schema.py`, `controller.py` | 10 cột mới của danh mục kho |
-| `backend/app/modules/product/` hoặc tệp riêng | `brand_model.py` | Bảng thương hiệu hàng hóa (Kho tạo trước, phần Sản phẩm dùng lại) |
-| `backend/migrations/versions/` | Một migration | Tạo bảng, thêm cột, nạp bộ loại nhập xuất bằng mã Python |
-| `backend/scripts/` | `import_stock_opening.py` | Đọc tệp Excel tồn ban đầu, tạo phiếu nháp |
+| | `reason_seed.py` | 37 loại nhập xuất nạp sẵn và hàm `ensure_stock_reasons` (chỉ chèn thêm); hai bản seed gọi mỗi lần khởi động |
+| | `references.py` | Khai các bảng kho mới vào sổ chặn xóa của kho, công ty, đơn vị tính |
+| | `product_fill.py` | Bù danh mục sản phẩm trước khi nạp tồn: điền đơn vị cho mã đang trống, khai mã còn thiếu |
+| `backend/app/modules/catalog/` | `warehouse_rules.py` | Luật danh mục kho: kho tổng, vòng lặp, cờ sổ mới, ngưng dùng; hàm lấy mọi kho con; hàm *kho chọn được khi mua hàng* |
+| `backend/migrations/versions/` | `stock810_kho_san_xuat_dot_1.py` | Tạo bảng, thêm cột; chạy lại được (kiểm tồn tại trước khi tạo). Không nạp dữ liệu |
+| `backend/scripts/` | `fill_stock_item_master.py` | Đọc tệp sổ vật tư của phòng, bù đơn vị và mã thiếu vào danh mục sản phẩm; mặc định chạy thử |
+| | `import_stock_opening.py` | Đọc tệp Excel tồn ban đầu, tạo phiếu nháp |
 | | `check_stock_balance.py` | So bảng tồn với tổng của sổ kho |
 | `frontend-v2/src/modules/inventory/` | `pages/`, `components/`, `api/`, `hooks/`, `types/` cho các màn M1 đến M11 và trang in | Phân hệ Kho sẵn có, thêm nhóm *Kho sản xuất* |
 | `test/backend/` | `test_kho_*.py` | Bài kiểm (mục 7) |
@@ -151,9 +155,9 @@ Mỗi bước một CR, một commit, gộp khi bài kiểm của bước đó x
 
 | Bước | Nội dung | Xong khi (tình huống nghiệm thu) |
 |---|---|---|
-| L1 | Bộ mã; model; migration (9 bảng, bảng thương hiệu, 10 cột của kho, nạp loại nhập xuất); danh mục kho có cây kho tổng; script điền đơn vị cho mã đang trống và khai mã còn thiếu ([07 mục 7](07-du-lieu-ban-dau-va-trien-khai.md)) | NT-01 đến NT-09, NT-90, NT-91 |
-| L2 | Phiếu nháp: tạo, sửa, xóa, danh sách; quyền và phạm vi | NT-10, NT-80, NT-82 |
-| L3 | **Hàm xác nhận phiếu**, xem trước, 27 luật, số phiếu chính thức; phiếu nhập và xuất | NT-11, NT-13 đến NT-24, NT-40 đến NT-57, NT-92 đến NT-96, NT-101, NT-102, NT-106 |
+| L1 (**xong 11/12/2026**, trừ màn danh mục kho) | Bộ mã; model; migration (9 bảng, bảng thương hiệu, 10 cột của kho, nạp loại nhập xuất); danh mục kho có cây kho tổng; script điền đơn vị cho mã đang trống và khai mã còn thiếu ([07 mục 7](07-du-lieu-ban-dau-va-trien-khai.md)) | NT-01 đến NT-09, NT-90, NT-91 |
+| L2 (**xong 11/12/2026**) | Phiếu nháp: tạo, sửa, xóa, danh sách; quyền và phạm vi | NT-10, NT-80, NT-82 |
+| L3 (**xong 11/12/2026**, xem ghi chú dưới bảng) | **Hàm xác nhận phiếu**, xem trước, 27 luật, số phiếu chính thức; phiếu nhập và xuất | NT-11, NT-13 đến NT-24, NT-40 đến NT-57, NT-92 đến NT-96, NT-101, NT-102, NT-106 |
 | L4 | Phiếu chuyển, kho trung chuyển theo chuyến, phiếu điều chỉnh, phiếu hủy | NT-25 đến NT-39, NT-97 đến NT-100, NT-105 |
 | L5 | Lập phiếu từ đơn mua hàng; cặp phiếu bán nội bộ | NT-12, NT-77, NT-78, NT-103, NT-104 |
 | L6 | Lô, chốt sổ tháng, mức tối thiểu | NT-58 đến NT-66 |
@@ -163,11 +167,21 @@ Mỗi bước một CR, một commit, gộp khi bài kiểm của bước đó x
 | L10 | Giao diện M1 đến M11 (làm song song từ L2, mỗi màn theo sau đường API của nó) | Thử tay theo kế hoạch |
 | L11 | Bài kiểm nhiều người cùng lúc trên MySQL | NT-86 đến NT-89 |
 
+Ghi chú bước L3: hàm xác nhận phiếu, xem trước, hủy phiếu (mục 6.4), số chính thức, luật 2 đến 5, 7 đến 14, 18, 19, 21, 24 đến
+26 đã có; hủy phiếu và phiếu chuyển, điều chỉnh làm luôn ở bước này vì dùng chung hàm. Chưa có, thêm ở bước của nó: luật 6 nửa
+*mã theo lô phải có lô* và luật 20, 27 (chờ cột của phần Sản phẩm), luật 15 đến 17 (K2), luật 22 (L5), luật 23 (L4). Đã chạy chuỗi
+ví dụ số mục 6.3 trên MySQL ở máy lập trình: đạt. Bẫy đã gặp: MySQL không nhận `LOCK IN SHARE MODE OF <bảng>` (SQLAlchemy sinh
+khi khóa đọc có `of=`), SQLite của bộ kiểm không bắt được; khóa đọc không dùng `of=`.
+
 ## 7. Bài kiểm
 
 | Tệp | Kiểm gì | Chạy trên |
 |---|---|---|
 | `test/backend/test_kho_danh_muc.py` | Nhóm A, B | SQLite |
+| `test/backend/test_kho_gia_va_ton_am.py` | Chuỗi ví dụ số mục 6.3, chi phí kèm lần nhập, ghi lùi, số chính thức | SQLite |
+| `test/backend/test_kho_phieu_nhap_xuat.py` | Luật chặn và cảnh báo, phiếu nhập, xuất, điều chỉnh, hủy, ba đường API xác nhận | SQLite |
+| `test/backend/kho_factory.py` | Khung dựng dữ liệu dùng chung của các bài kiểm Kho | |
+| `test/backend/test_kho_phieu_nhap.py` | Phiếu nháp, quyền từng hành động, phạm vi theo công ty và người lập (NT-10, NT-80, NT-82) | SQLite |
 | `test/backend/test_kho_phieu_nhap_xuat.py` | Nhóm C, D | SQLite |
 | `test/backend/test_kho_phieu_chuyen_dieu_chinh_huy.py` | Nhóm E, F | SQLite |
 | `test/backend/test_kho_gia_va_ton_am.py` | Nhóm G, đúng các số ở mục 6.3 của thiết kế | SQLite |
@@ -178,6 +192,7 @@ Mỗi bước một CR, một commit, gộp khi bài kiểm của bước đó x
 | `backend/scripts/thu_kho_dong_thoi.py` | Nhóm P | MySQL dev (SQLite bỏ qua khóa dòng) |
 | `frontend-v2/src/modules/inventory/**/*.test.tsx` | Màn: nút hiện đúng theo trạng thái và quyền; ô tồn sau tô đỏ khi vượt | Vitest |
 
+Bộ kiểm SQLite **không lùi được savepoint đã nhả**: mã của Kho không dùng `begin_nested`; cần lùi thì lùi cả giao dịch.
 Bài kiểm của Kho dùng fixture bật khóa ngoài của SQLite. Tên bài kiểm ghi kèm mã tình huống (`test_nt47_xuat_802`), để soát đủ 112.
 
 ## 8. Khi gặp điểm tài liệu chưa nói
