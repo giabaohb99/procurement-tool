@@ -222,4 +222,4 @@ Tổng 112 tình huống.
 | Giữ hàng cho đơn, phiếu tự sinh từ đơn | Đợt 2. Ở đợt 1 Điều phối lập tay phiếu *Xuất sản xuất theo đơn* |
 | Đối chiếu với nơi gia công, kiểm kê, hao hụt so với mức cho phép | Đợt 3 |
 | Lệnh phối, kho nguyên liệu và ruột theo lô, phong tỏa lô, truy xuất lô | Đợt 4 |
-| Bốn điểm chờ chủ dự án chốt (giá chưa VAT, tồn tách theo công ty, phạm vi giá bình quân, lô hết hạn) | Mục 13.3 của tệp 01; chốt xong thì sửa các tình huống liên quan (NT-12, NT-24, NT-60, NT-103) |
+| Chặn xuất lô hết hạn | Chủ dự án chốt 11/12/2026: chỉ cảnh báo. Các điểm khác ở mục 13.3 của tệp 01 đã chốt theo đề xuất, các tình huống giữ nguyên |

@@ -4,8 +4,8 @@
 |---|---|---|---|---|
 | 0.1 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp | Cấp số CR khi bắt đầu lập trình |
 
-Thuộc [kế hoạch đợt 1](plan.md). **Chưa viết**: viết sau khi chạy thử thiết kế xong, kèm bản phác HTML để chủ dự án và Điều phối
-duyệt trước khi lập trình.
+Thuộc [kế hoạch đợt 1](plan.md). Chi tiết từng màn (ô, nút, điều kiện hiện nút, quyền, câu báo, giấy tờ in bấm ở đâu) nằm ở
+[05. Màn hình](../../tai-lieu-ky-thuat/05-man-hinh.md). **Bản phác HTML chưa vẽ.** Bảng dưới là tóm tắt.
 
 ## Các màn dự kiến
 

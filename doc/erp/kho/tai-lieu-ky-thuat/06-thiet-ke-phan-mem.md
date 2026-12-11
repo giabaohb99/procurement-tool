@@ -1,0 +1,189 @@
+# 06. Thiết kế phần mềm của phần Kho, đợt 1
+
+| Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
+|---|---|---|---|---|
+| 0.1 | 11/12/2026 | NSU209 (A1 Điều phối) | Nháp | Cấp số CR khi bắt đầu làm |
+
+Tệp này trả lời câu hỏi của **người lập trình**: mã đặt ở đâu, gồm những tệp nào, hàm chính nào, đường API nào, quyền gì, làm theo
+thứ tự nào, bài kiểm nào ứng với tình huống nghiệm thu nào. Bảng và luật ở [01](01-co-so-du-lieu-so-kho.md), màn ở
+[05](05-man-hinh.md), nghiệm thu ở [03](03-nghiem-thu.md).
+
+## Mục lục
+
+1. [Mã đặt ở đâu](#1-mã-đặt-ở-đâu)
+2. [Các hàm chính của máy chủ](#2-các-hàm-chính-của-máy-chủ)
+3. [Đường API](#3-đường-api)
+4. [Quyền và vai trò mẫu](#4-quyền-và-vai-trò-mẫu)
+5. [Những chỗ phải khai thêm ở phần dùng chung](#5-những-chỗ-phải-khai-thêm-ở-phần-dùng-chung)
+6. [Thứ tự lập trình](#6-thứ-tự-lập-trình)
+7. [Bài kiểm](#7-bài-kiểm)
+8. [Khi gặp điểm tài liệu chưa nói](#8-khi-gặp-điểm-tài-liệu-chưa-nói)
+
+## 1. Mã đặt ở đâu
+
+Theo khuôn chung của repo: mỗi phân hệ một thư mục, tệp `model`, `schema`, `service`, `controller`.
+
+| Chỗ | Tệp | Việc |
+|---|---|---|
+| `backend/app/modules/stock/` | `model.py` | 9 bảng mới của đợt 1 (bảng 2 đến 9 và 14 của thiết kế) |
+| | `schema.py` | Dữ liệu vào, ra; mọi cột chữ có giới hạn độ dài |
+| | `posting_service.py` | **Hàm xác nhận phiếu** và phiếu hủy. Tệp duy nhất được ghi vào sổ kho và bảng tồn |
+| | `doc_service.py` | Tạo, sửa, xóa phiếu nháp; lập phiếu từ đơn mua hàng; lập phiếu nhập bên mua; lập phiếu nhận hàng đi đường |
+| | `rules.py` | 27 luật kiểm của mục 7 thiết kế, mỗi luật một hàm, trả *chặn* hoặc *cảnh báo* kèm câu báo |
+| | `report_service.py` | Truy vấn của các báo cáo KB01 đến KB08, KB12 đến KB14 |
+| | `period_service.py` | Chốt và mở lại sổ tháng |
+| | `print_service.py` | Dựng dữ liệu cho trang in, chọn mẫu, che giá |
+| | `product_guard.py` | Luật 20: chặn đổi đơn vị, cờ quản tồn của mã đã có dòng sổ (gắn vào sự kiện lưu của bảng sản phẩm) |
+| | `controller.py`, `report_controller.py` | Đường API |
+| `backend/app/core/` | `stock_codes.py` | Các bộ mã của Kho, đăng ký vào danh mục bộ mã |
+| `backend/app/modules/catalog/` | Sửa `model.py`, `schema.py`, `controller.py` | 10 cột mới của danh mục kho |
+| `backend/app/modules/product/` hoặc tệp riêng | `brand_model.py` | Bảng thương hiệu hàng hóa (Kho tạo trước, phần Sản phẩm dùng lại) |
+| `backend/migrations/versions/` | Một migration | Tạo bảng, thêm cột, nạp bộ loại nhập xuất bằng mã Python |
+| `backend/scripts/` | `import_stock_opening.py` | Đọc tệp Excel tồn ban đầu, tạo phiếu nháp |
+| | `check_stock_balance.py` | So bảng tồn với tổng của sổ kho |
+| `frontend-v2/src/modules/inventory/` | `pages/`, `components/`, `api/`, `hooks/`, `types/` cho các màn M1 đến M11 và trang in | Phân hệ Kho sẵn có, thêm nhóm *Kho sản xuất* |
+| `test/backend/` | `test_kho_*.py` | Bài kiểm (mục 7) |
+
+## 2. Các hàm chính của máy chủ
+
+| Hàm | Ở tệp | Vào | Ra | Ghi chú |
+|---|---|---|---|---|
+| `post_stock_doc` | `posting_service.py` | id phiếu nháp, người làm, cờ *đã đọc cảnh báo* | Phiếu đã xác nhận, hoặc danh sách lỗi chặn và cảnh báo | Đúng bảy bước ở mục 6.1 của thiết kế. Không có đường nào khác ghi sổ |
+| `preview_stock_doc` | `posting_service.py` | id phiếu nháp | Tồn trước, tồn sau từng dòng; lỗi chặn; cảnh báo | Chạy cùng phép tính với hàm trên nhưng không ghi gì |
+| `cancel_stock_doc` | `posting_service.py` | id phiếu đã xác nhận, lý do, ngày | Phiếu hủy đã xác nhận | Mục 6.4 |
+| `compute_line_amount` | `posting_service.py` | Dòng tồn hiện có, dòng phiếu | Số tiền của dòng sổ | Mọi trường hợp của mục 6.2; tính bằng số thập phân |
+| `check_doc_rules` | `rules.py` | Phiếu | Danh sách (luật, mức, câu báo) | Dùng chung cho xem trước và xác nhận |
+| `build_receipt_from_purchase_order` | `doc_service.py` | id đơn mua hàng, các lần giao được chọn, thương hiệu | Phiếu nhập nháp | Giá = đơn giá dòng đơn nhân tỷ giá |
+| `build_internal_receipt` | `doc_service.py` | id phiếu xuất bán nội bộ | Phiếu nhập mua nội bộ nháp | Số lượng, giá lấy từ phiếu xuất |
+| `build_transit_receipt` | `doc_service.py` | id phiếu gửi vào kho trung chuyển | Phiếu chuyển nháp sang kho sẽ tới | Điền phần chưa nhận |
+| `get_stock_as_of` | `report_service.py` | Dòng tồn, ngày | Số tồn tại ngày đó | Cộng sổ theo ngày của phiếu |
+| `get_available_stock` | `report_service.py` | Công ty, kho, mã, thương hiệu | Tồn dùng được | Đợt 2 trừ thêm phần đang giữ; nơi khác gọi hàm này, không tự tính |
+| `resolve_stock_unit` | `doc_service.py` | Mã | Đơn vị tồn | Trước khi phần Sản phẩm xong P1: tra danh mục đơn vị theo cột chữ đơn vị của mã. Sau P1: đọc cột đơn vị tồn. **Chỉ sửa một hàm này** |
+| `close_period`, `reopen_period` | `period_service.py` | Kho, tháng | | Luật *lần lượt* ở mục 4.8 |
+| `next_doc_no` | `posting_service.py` | Công ty, loại phiếu, năm | Số chính thức | Khóa dòng đếm rồi tăng |
+
+## 3. Đường API
+
+Mọi đường trả phong bì chung của ERP; có câu mô tả tiếng Việt để hiện ở trang tài liệu API của dev.
+
+| Phương thức, đường | Việc | Quyền |
+|---|---|---|
+| `GET /api/stock/docs` | Danh sách phiếu (M1) | `stock_doc.read` |
+| `GET /api/stock/docs/{id}` | Một phiếu, kèm dòng, dòng sổ, phiếu hủy | `stock_doc.read` |
+| `POST /api/stock/docs` | Tạo phiếu nháp | `stock_doc.create` |
+| `PATCH /api/stock/docs/{id}` | Sửa phiếu nháp; phiếu đã xác nhận chỉ nhận các ô được phép | `stock_doc.write` |
+| `DELETE /api/stock/docs/{id}` | Xóa phiếu nháp | `stock_doc.delete` |
+| `POST /api/stock/docs/{id}/preview` | Xem trước tồn trước, tồn sau, lỗi, cảnh báo | `stock_doc.read` |
+| `POST /api/stock/docs/{id}/confirm` | Xác nhận phiếu | `stock_doc.approve` |
+| `POST /api/stock/docs/{id}/cancel` | Hủy phiếu (lập phiếu hủy) | `stock_doc.cancel` |
+| `GET /api/stock/docs/{id}/print` | Dữ liệu trang in | `stock_doc.print` |
+| `GET /api/stock/purchase-orders/{id}/deliveries` | Các lần giao đã nhận, chưa nhập kho đủ (M3) | `stock_doc.create` |
+| `POST /api/stock/docs/from-purchase-order` | Lập phiếu nhập nháp từ đơn mua hàng | `stock_doc.create` |
+| `POST /api/stock/docs/{id}/internal-receipt` | Lập phiếu nhập bên mua | `stock_doc.create` |
+| `POST /api/stock/docs/{id}/transit-receipt` | Lập phiếu nhận hàng đi đường | `stock_doc.create` |
+| `GET /api/stock/balances` (+ `/export`) | Tồn kho hiện tại, KB01 | `stock.read` (xuất: `stock.export`) |
+| `GET /api/stock/ledger` (+ `/export`) | Sổ giao dịch, KB02 | `stock.read` |
+| `GET /api/stock/reports/{mã}` (+ `/export`) | KB03, KB05 đến KB08, KB12 đến KB14 | `stock.read` |
+| `GET, POST, PATCH /api/stock/reasons` | Loại nhập xuất | Xem: `stock.read`; sửa: `stock.write` |
+| `GET, POST, PATCH, DELETE /api/stock/levels` (+ nhập Excel) | Mức tồn tối thiểu | Xem: `stock.read`; sửa: `stock.write` |
+| `GET, POST, PATCH /api/stock/lots` | Lô | Xem: `stock.read`; sửa: `stock.write` |
+| `GET /api/stock/periods` | Lưới kho × tháng | `stock.read` |
+| `POST /api/stock/periods/close`, `/reopen` | Chốt, mở lại sổ tháng | `stock.approve` |
+| `GET, POST, PATCH /api/warehouses` (sẵn có) | Danh mục kho, thêm cột | Như hiện nay |
+
+Cột tiền chỉ có trong kết quả khi người gọi có `stock_value.read`. Lấy một phiếu theo id phải đi qua hàm lấy có phạm vi, không lấy
+thẳng theo id.
+
+## 4. Quyền và vai trò mẫu
+
+Bốn khóa quyền mới ở đợt 1 (đối chiếu, kiểm kê thêm khóa thứ năm ở đợt 3):
+
+| Khóa | Hành động dùng | Phạm vi dữ liệu |
+|---|---|---|
+| `stock_doc` Phiếu kho | xem, tạo, sửa, xóa, **duyệt** (= xác nhận), **hủy**, in, xuất | Công ty; người lập |
+| `stock` Tồn và sổ kho | xem, xuất, **sửa** (= danh mục loại nhập xuất, mức tối thiểu, lô), **duyệt** (= chốt và mở lại sổ tháng) | Công ty |
+| `stock_value` Giá trị kho | xem | Công ty |
+| `warehouse` Danh mục kho (sẵn có) | Như hiện nay | Mở cho mọi người |
+
+Vai trò mẫu (nạp ở local và dev; prod tick tay theo luật seed của repo):
+
+| Vai trò | `stock_doc` | `stock` | `stock_value` |
+|---|---|---|---|
+| Điều phối kho | xem, tạo, sửa, xóa, in, xuất | xem, xuất, sửa | |
+| Quản lý sản xuất | Như trên, thêm duyệt, hủy | xem, xuất, sửa, duyệt | xem |
+| Kế toán kho | xem, in, xuất | xem, xuất | xem |
+| Xem tồn (Kinh doanh, Thu mua) | | xem | |
+
+Luật 21 (người xác nhận khác người lập ở phiếu điều chỉnh, xuất hủy, hủy phiếu, mở lại tháng) bật bằng một ô cấu hình hệ thống,
+mặc định bật.
+
+## 5. Những chỗ phải khai thêm ở phần dùng chung
+
+Thiếu một chỗ là bài kiểm canh của repo đỏ. Làm theo quy trình thêm khóa quyền của repo.
+
+| Việc | Chỗ |
+|---|---|
+| Ba khóa quyền mới: danh sách khóa, nhãn, nhóm | `core/permissions.py` |
+| Phạm vi dữ liệu của ba khóa | `core/scoping.py` |
+| Nối khóa quyền với model | `core/entity_models.py` |
+| Vai trò mẫu | `app/seed.py` |
+| Danh mục hành động (xác nhận, hủy, chốt sổ tháng, mở lại) | `core/action_catalog.py` |
+| Kiểu và nhóm quyền ở giao diện v2 | `permission-types.ts`, `permission-groups.ts` |
+| Model mới cho migration | `core/all_models.py` |
+| Bộ mã và bản TypeScript | `core/stock_codes.py`, `core/code_sets.py`, chạy `scripts/gen_status_ts.py` |
+| Tệp đính kèm loại `stock_doc` | `core/file_registry.py`, `core/attachment_scope.py` |
+| Trang in | `frontend-v2/src/app/router/print-route-access.ts` |
+| Menu và đường dẫn của nhóm Kho sản xuất | `frontend-v2/src/app/router/module-registry.ts` và tệp đường dẫn của phân hệ Kho |
+| Mười cột mới của kho | Ba schema, danh sách cột lọc và cột CSV của kho; sổ đăng ký xuất tệp; đường nhập danh mục kho; cấu hình màn kho ở giao diện v2 |
+| Bộ đếm tham chiếu khi xóa kho, đơn vị, phân loại, công ty, sản phẩm, nhà cung cấp | `catalog/references.py`, `company/references.py`, `product/service.py`, `supplier/service.py` |
+| Gộp công ty trùng | `company/merge_service.py` (danh sách bảng và cách cộng dồn bảng tồn) |
+| Ô chọn kho của yêu cầu mua hàng, đơn mua hàng, công cụ trợ lý AI ẩn kho trung chuyển và kho tổng | `purchase_request/warehouse_ref.py`, công cụ sửa đơn của trợ lý |
+| Tổng giá trị tồn của sổ cũ loại kho đã bật sổ mới | `dashboard/controller.py`, `report/controller.py` |
+| Màn tồn của Thu mua ghi chú *xem ở sổ kho sản xuất* | `inventory/controller.py`, màn tồn cũ ở giao diện v2 |
+| Tài liệu bắt buộc của phân hệ | `doc/erp/kho/chuc-nang/01`, `02`; `tai-lieu-ky-thuat/api.md` dựng lại bằng script |
+
+## 6. Thứ tự lập trình
+
+Mỗi bước một CR, một commit, gộp khi bài kiểm của bước đó xanh.
+
+| Bước | Nội dung | Xong khi (tình huống nghiệm thu) |
+|---|---|---|
+| L1 | Bộ mã; model; migration (9 bảng, bảng thương hiệu, 10 cột của kho, nạp loại nhập xuất); danh mục kho có cây kho tổng | NT-01 đến NT-09, NT-90, NT-91 |
+| L2 | Phiếu nháp: tạo, sửa, xóa, danh sách; quyền và phạm vi | NT-10, NT-80, NT-82 |
+| L3 | **Hàm xác nhận phiếu**, xem trước, 27 luật, số phiếu chính thức; phiếu nhập và xuất | NT-11, NT-13 đến NT-24, NT-40 đến NT-57, NT-92 đến NT-96, NT-101, NT-102, NT-106 |
+| L4 | Phiếu chuyển, kho trung chuyển theo chuyến, phiếu điều chỉnh, phiếu hủy | NT-25 đến NT-39, NT-97 đến NT-100, NT-105 |
+| L5 | Lập phiếu từ đơn mua hàng; cặp phiếu bán nội bộ | NT-12, NT-77, NT-78, NT-103, NT-104 |
+| L6 | Lô, chốt sổ tháng, mức tối thiểu | NT-58 đến NT-66 |
+| L7 | Báo cáo KB01 đến KB08, KB12 đến KB14; che giá | NT-67 đến NT-79, NT-81, NT-107 đến NT-109 |
+| L8 | Trang in năm mẫu | NT-110 đến NT-112 |
+| L9 | Các chỗ sống cạnh sổ cũ; nhật ký; script tồn ban đầu và script so bảng tồn với sổ | NT-18, NT-83 đến NT-85 |
+| L10 | Giao diện M1 đến M11 (làm song song từ L2, mỗi màn theo sau đường API của nó) | Thử tay theo kế hoạch |
+| L11 | Bài kiểm nhiều người cùng lúc trên MySQL | NT-86 đến NT-89 |
+
+## 7. Bài kiểm
+
+| Tệp | Kiểm gì | Chạy trên |
+|---|---|---|
+| `test/backend/test_kho_danh_muc.py` | Nhóm A, B | SQLite |
+| `test/backend/test_kho_phieu_nhap_xuat.py` | Nhóm C, D | SQLite |
+| `test/backend/test_kho_phieu_chuyen_dieu_chinh_huy.py` | Nhóm E, F | SQLite |
+| `test/backend/test_kho_gia_va_ton_am.py` | Nhóm G, đúng các số ở mục 6.3 của thiết kế | SQLite |
+| `test/backend/test_kho_lo_chot_so_muc_ton.py` | Nhóm H | SQLite |
+| `test/backend/test_kho_so_phieu_noi_bo.py` | Nhóm I | SQLite |
+| `test/backend/test_kho_bao_cao.py` | Nhóm K | SQLite |
+| `test/backend/test_kho_in_va_quyen.py` | Nhóm L, M, N | SQLite |
+| `backend/scripts/thu_kho_dong_thoi.py` | Nhóm P | MySQL dev (SQLite bỏ qua khóa dòng) |
+| `frontend-v2/src/modules/inventory/**/*.test.tsx` | Màn: nút hiện đúng theo trạng thái và quyền; ô tồn sau tô đỏ khi vượt | Vitest |
+
+Bài kiểm của Kho dùng fixture bật khóa ngoài của SQLite. Tên bài kiểm ghi kèm mã tình huống (`test_nt47_xuat_802`), để soát đủ 112.
+
+## 8. Khi gặp điểm tài liệu chưa nói
+
+Để không phải dừng hỏi ở mỗi bước:
+
+| Loại điểm | Cách làm |
+|---|---|
+| Chi tiết màn, tên ô, câu chữ, thứ tự cột, cách bố trí | Người lập trình **tự quyết** theo màn tương tự của Thu mua; ghi một dòng vào mục *điểm tự quyết khi lập trình* cuối tệp 05 |
+| Trường hợp biên của một luật mà tài liệu chưa nêu | Chọn cách **an toàn cho số liệu** (chặn hoặc cảnh báo, không tự sửa số); ghi vào mục 16 của tệp 01 và thêm một tình huống vào tệp 03 |
+| Thêm cột chỉ để hiện hoặc để in, không nằm trong dòng tồn, không tham gia tính tiền | Tự thêm, ghi vào tệp 01 |
+| **Phải hỏi chủ dự án**: đổi các thông tin tách dòng tồn; đổi cách tính tiền ở mục 6.2; đổi điều đã chốt ở mục 13 của tệp 01; đụng dữ liệu hoặc hành vi của Thu mua đang chạy; mọi việc trên prod | Dừng, hỏi một lần kèm phương án và đề xuất |

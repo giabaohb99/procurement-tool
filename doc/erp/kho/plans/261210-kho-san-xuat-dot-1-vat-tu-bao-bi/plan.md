@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.3 | 11/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu lập trình |
+| 0.4 | 11/12/2026 | NSU209 (A1 Điều phối) | Phạm vi đã chốt 11/12/2026; chờ bản phác màn hình | Cấp số CR khi bắt đầu lập trình |
 
 Trạng thái kế hoạch: **chờ duyệt**.
 
@@ -81,9 +81,9 @@ Tệp *4. XUẤT NHẬP TỒN - VTBB* của Điều phối vật tư bao bì:
 |---|---|---|---|---|
 | 1 | (Bỏ theo quyết định của chủ dự án ngày 11/12/2026: không chạy thử riêng, dựng thẳng trên database dev.) Thay bằng lượt **rà tổng thể** ba mặt đã làm 11/12 | A1 | Xong | Thiết kế bản 0.6 |
 | 2 | **Tài liệu nghiệm thu** ([tệp 03](../../tai-lieu-ky-thuat/03-nghiem-thu.md)), **báo cáo** ([tệp 02](../../tai-lieu-ky-thuat/02-bao-cao-va-bo-loc.md)), **giấy tờ in** ([tệp 04](../../tai-lieu-ky-thuat/04-giay-to-in.md)) | A1 | Xong bản nháp | Chờ chủ dự án chốt 5 điểm ở mục 13.3 của thiết kế |
-| 3 | **Bản phác màn hình** dạng HTML: danh sách phiếu, biểu mẫu phiếu chung (mỗi dòng hiện tồn trước, tồn sau), tồn kho, sổ giao dịch, danh mục kho và lý do | A1 | Bước 2 | Chủ dự án và Điều phối xem, góp ý, duyệt |
-| 4 | Xin dữ liệu thật (mục 8) | Chủ dự án chuyển tới phòng | Song song bước 1 đến 3 | Danh mục kho, số tồn ban đầu của một kho thử |
-| 5 | **Lập trình phần máy chủ**: tạo bảng, bộ mã, hàm xác nhận phiếu, đường API phiếu và tồn, quyền, bài kiểm theo ví dụ số | Người lập trình (chủ dự án giao) | Bước 2 | Mã trên nhánh dev |
+| 3 | **Màn hình**: chi tiết từng màn đã viết ở [tệp 05](../../tai-lieu-ky-thuat/05-man-hinh.md); còn **bản phác HTML** của ba màn chính (danh sách phiếu, phiếu kho, tồn kho) | A1 | Tệp 05 xong | Chủ dự án và Điều phối xem bản phác một lần |
+| 4 | Xin dữ liệu thật theo ba mẫu tệp ở [tệp 07](../../tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md) mục 2 | Chủ dự án chuyển tới phòng | Làm song song | Danh mục kho, tồn ban đầu của một kho thử |
+| 5 | **Lập trình phần máy chủ** theo mười một bước L1 đến L11 ở [tệp 06](../../tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md) mục 6 | Người lập trình (chủ dự án giao) | Bước 2 | Mã trên nhánh dev |
 | 6 | **Lập trình màn hình** | Người làm giao diện | Bước 3 được duyệt, bước 5 | Màn trên dev |
 | 7 | Agent khác rà mã theo tài liệu nghiệm thu | Agent rà | Bước 5, 6 | Danh sách điểm chưa đạt, sửa tới khi đạt |
 | 8 | **Chạy thử với một kho** (đề xuất kho tại một nơi gia công có ít mã): nhập số tồn ban đầu, Điều phối nhập song song trên ERP và trên sheet trong hai tuần | Điều phối, A1 hỗ trợ | Bước 4, 7 | Bảng so tồn hai bên mỗi tuần |

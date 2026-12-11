@@ -226,8 +226,13 @@ Chủ dự án yêu cầu viết tài liệu Kho trước.
   kho hai bước theo từng chuyến, sửa giá sau khi đã nhập, các ô để in đủ giấy tờ, bảy luật mới, hai mươi quy ước cho người lập trình.
 - Viết tài liệu nghiệm thu đợt 1 (112 tình huống) và tài liệu giấy tờ in (18 mẫu, năm mẫu của đợt 1 có bảng từng ô lấy từ đâu).
 
-**Chưa làm:** chủ dự án chốt năm điểm ở mục 13.3 của thiết kế (giá chưa VAT, tồn tách theo công ty, phạm vi giá bình quân, lô hết
-hạn, người lập và người xác nhận); bản phác màn hình; lập trình.
+- Chủ dự án chốt năm điểm theo đề xuất (giá chưa VAT, tồn tách theo công ty, giá bình quân theo kho + thương hiệu + mã, lô hết
+  hạn chỉ cảnh báo, Điều phối lập và Quản lý sản xuất xác nhận) và yêu cầu chia tài liệu theo lớp để lập trình không phải hỏi lại.
+  Viết thêm ba tệp: màn hình (mười một màn, giấy tờ in bấm ở đâu), thiết kế phần mềm (tệp mã, hàm, đường API, quyền, mười một
+  bước lập trình, bài kiểm, khi nào phải hỏi), dữ liệu ban đầu và triển khai (37 loại nhập xuất, ba mẫu tệp, quay lui). README
+  của Kho có bản đồ tài liệu theo lớp.
+
+**Chưa làm:** bản phác HTML của ba màn chính; lập trình; phòng xác nhận bảng khác với cách làm hiện tại và đưa dữ liệu thật.
 
 Mã nguồn: `doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md`, `doc/erp/kho/README.md`,
 `doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md`; các tệp 00, 02, 03, 04 cùng thư mục thiết kế Kho; kế hoạch ở

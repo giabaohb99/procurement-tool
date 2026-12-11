@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.6 | 11/12/2026 | NSU209 (A1 Điều phối) | Nháp, đã qua hai lượt rà độc lập, chờ chủ dự án chốt các điểm ở mục 13.3 rồi lập trình | Cấp số CR khi bắt đầu làm |
+| 0.7 | 11/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực để lập trình đợt 1 (chủ dự án chốt các điểm ở mục 13.3 ngày 11/12/2026); sửa dần khi làm | Cấp số CR khi bắt đầu làm |
 
 **Đọc trước:** [00. Giải thích từ ngữ](00-giai-thich-tu-ngu.md), có một ví dụ kể kho làm việc thế nào và nghĩa của các từ dùng
 trong tệp này (xác nhận, phiếu hủy, giữ hàng, tình trạng hàng, thu hồi, chốt sổ tháng...).
@@ -21,6 +21,10 @@ Căn cứ: mã nguồn kho đang chạy của Thu mua (đối chiếu ngày 10/1
 
 Bản 0.2 sửa theo **lượt rà độc lập ngày 10/12** (hai agent: một agent thử bẻ gãy sổ và tiền bằng kịch bản số, một agent đối
 chiếu với mã nguồn đang chạy và 55 tính năng): 15 điểm chặn, 22 điểm nên sửa, xử lý từng điểm ở mục 15.
+
+Bản 0.7 (11/12/2026): chủ dự án **chốt năm điểm** ở mục 13.3 theo đề xuất; tách tài liệu theo lớp để lập trình không phải hỏi lại:
+thêm [05. Màn hình](05-man-hinh.md), [06. Thiết kế phần mềm](06-thiet-ke-phan-mem.md),
+[07. Dữ liệu ban đầu và triển khai](07-du-lieu-ban-dau-va-trien-khai.md). Khóa quyền của đợt 1 gọn còn ba khóa mới (mục 9).
 
 Bản 0.6 (11/12/2026) bổ sung sau **lượt rà tổng thể** theo yêu cầu của chủ dự án (ba agent: so với thông lệ quản lý kho trên thế
 giới; kiểm kê giấy tờ in; đi từng quy trình của phòng). Thêm: hai số lượng và đơn vị giao dịch trên dòng phiếu; số phiếu chính
@@ -245,7 +249,8 @@ tăng giảm do loại phiếu quyết định (mục 6). Loại nhập xuất c
 | sort_order | INT | |
 | is_active | BOOL | Ngưng dùng thay cho xóa |
 
-Bộ loại nhập xuất ban đầu (nạp sẵn, lấy từ danh mục loại giao dịch của các sổ đang dùng):
+Bộ loại nhập xuất ban đầu (nạp sẵn, lấy từ danh mục loại giao dịch của các sổ đang dùng). Mã và các cờ của từng loại ghi ở
+[tệp 07 mục 1](07-du-lieu-ban-dau-va-trien-khai.md):
 
 | Loại phiếu | Loại nhập xuất |
 |---|---|
@@ -769,8 +774,8 @@ của báo cáo tính thẳng từ sổ. Mọi danh sách phân trang và xếp 
 
 | Điểm | Thiết kế |
 |---|---|
-| Khóa quyền mới | `stock_doc` (phiếu kho: xem, tạo, sửa nháp, xóa nháp, **xác nhận và hủy** = hành động duyệt, in, xuất) · `stock` (tồn, sổ kho, báo cáo: xem, xuất) · `stock_recon` (đối chiếu, kiểm kê, chốt sổ tháng) · `stock_value` (chỉ có hành động xem: thấy đơn giá, thành tiền, giá trị tồn) |
-| Phạm vi dữ liệu | `stock_doc`, `stock_recon`: theo công ty và người lập. `stock`, `stock_value`: theo công ty (như khóa quyền tồn kho đang có). Phân theo từng kho cho thủ kho: để sau |
+| Khóa quyền mới | Đợt 1 có ba khóa: `stock_doc` (phiếu kho: xem, tạo, sửa nháp, xóa nháp, **duyệt** = xác nhận, **hủy**, in, xuất) · `stock` (tồn, sổ kho, báo cáo: xem, xuất; **sửa** = danh mục loại nhập xuất, mức tối thiểu, lô; **duyệt** = chốt và mở lại sổ tháng) · `stock_value` (chỉ xem: thấy đơn giá, thành tiền, giá trị tồn). Đợt 3 thêm `stock_recon` (đối chiếu, kiểm kê). Vai trò mẫu ở [tệp 06 mục 4](06-thiet-ke-phan-mem.md) |
+| Phạm vi dữ liệu | `stock_doc`: theo công ty và người lập. `stock`, `stock_value`: theo công ty (như khóa quyền tồn kho đang có). Phân theo từng kho cho thủ kho: để sau |
 | Nơi phải khai khi thêm khóa quyền | Bảy sổ theo quy trình thêm khóa quyền của repo: danh sách khóa và nhãn, bảng phạm vi, bảng nối khóa với model, vai trò mẫu trong seed (prod tick tay), hai tệp kiểu và nhóm quyền của giao diện v2, danh mục hành động (xác nhận, hủy, chốt sổ tháng, chốt đối chiếu), bài kiểm canh. Thêm: danh sách model cho migration, tệp bộ mã và lệnh sinh bản TypeScript |
 | Danh mục | Kho giữ khóa `warehouse` đang có. Loại nhập xuất, mức tối thiểu, chính sách hao hụt: người có quyền duyệt của `stock_doc` |
 | Giá | Người không có `stock_value` chỉ thấy số lượng; cột giá bị che thì không cho xếp theo cột đó |
@@ -787,7 +792,7 @@ của báo cáo tính thẳng từ sổ. Mọi danh sách phân trang và xếp 
 | Phạm vi dữ liệu của kho | **Giữ mở** như hiện nay (ghi chú trong mã đang nhắc đổi khi thêm công ty: không đổi, vì kho nơi gia công không có công ty) |
 | Ô chọn kho của yêu cầu mua hàng, đơn mua hàng, công cụ trợ lý AI | Ẩn kho loại *kho trung chuyển*; kho tại nơi gia công vẫn hiện (hàng mua giao thẳng tới nơi gia công) |
 | Màn tồn và điều chỉnh tay của sổ cũ | Kho đã bật cờ: màn tồn của Thu mua thêm dòng chú *xem ở sổ kho sản xuất*; đường điều chỉnh tay của sổ cũ vẫn chạy trên sổ cũ, không đụng sổ mới |
-| Khóa quyền | Khai bốn khóa mới đủ các sổ ở mục 9, nếu không bài kiểm canh sẽ đỏ |
+| Khóa quyền | Khai ba khóa mới đủ các sổ (danh sách ở [tệp 06 mục 5](06-thiet-ke-phan-mem.md)), nếu không bài kiểm canh sẽ đỏ |
 | Kiểm tham chiếu trước khi xóa | Thêm bảng mới vào các bộ đếm: danh mục chung (kho, **đơn vị**, **phân loại**), công ty, sản phẩm và nhà cung cấp (hai bộ này đang đếm theo chuỗi mã, bảng mới phải đếm theo id). Thương hiệu hàng hóa chưa có bộ đếm: phần Sản phẩm P1 lập, Kho khai thêm |
 | Gộp công ty trùng | Khai các bảng mới có `company_id` vào danh sách bảng đặc biệt và danh sách cứng của hàm gộp; bảng tồn phải **cộng dồn** hai dòng trùng dòng tồn sau khi gộp |
 | Tệp đính kèm loại `stock_doc` | Khai ở ba nơi: chính sách tệp theo loại đối tượng, hàm tìm bản ghi cha để xét quyền, danh sách loại riêng tư. Gắn ảnh sau khi phiếu đã xác nhận cần quyền sửa của `stock_doc` |
@@ -925,9 +930,9 @@ Không điểm nào dưới đây đổi mà phải sửa dòng tồn.
 | 1 | **Đã duyệt ngày 10/12/2026:** hướng sổ riêng, không đụng sổ cũ của Thu mua. Hệ quả: trong lúc này có hai sổ; đơn mua hàng nhận hàng vào kho sản xuất vẫn xác nhận cũ, còn sổ mới chỉ nhận khi Điều phối lập phiếu nhập |
 | 2 | Chủ dự án chốt 10/12/2026: Kho làm **song song** với phần Sản phẩm, không chờ. Còn lại: duyệt [kế hoạch đợt 1](../plans/261210-kho-san-xuat-dot-1-vat-tu-bao-bi/plan.md): phạm vi, người lập trình, kho thử |
 
-Thêm sau lượt rà tổng thể 11/12/2026, **cần chốt trước khi lập trình**:
+**Chủ dự án đã chốt cả năm điểm dưới đây theo cột đề xuất, ngày 11/12/2026:**
 
-| # | Điểm | Đề xuất | Vì sao phải chốt trước |
+| # | Điểm | Đã chốt | Hệ quả cần biết |
 |---|---|---|---|
 | 3 | Giá vốn ghi **chưa VAT** hay **đã gồm VAT** | Chưa VAT; phiếu hiện thêm giá gồm VAT | Phòng đang ghi giá gồm VAT. Đổi sau là phải tính lại mọi giá trị tồn |
 | 4 | **Tồn tách theo công ty**: hàng mua bằng hóa đơn công ty A không dùng thẳng cho đơn công ty B, phải bán nội bộ | Giữ tách (phòng đã trả lời vậy ở vòng 1, và đúng luật hóa đơn) | Sheet hiện ghi chung; Điều phối sẽ phải lập thêm phiếu bán nội bộ |
