@@ -274,3 +274,30 @@ def test_dem_tham_chieu_kho_va_cong_ty_tinh_ca_phieu_kho(db, world, client_as):
     labels_cty = dict(rg.count_references(db, "company", db.query(Company).filter(Company.id == world.co["A"]).one()))
     assert labels_kho.get("phiếu kho") == 1
     assert labels_cty.get("phiếu kho") == 1 and labels_cty.get("thương hiệu hàng hóa") == 1
+
+
+def test_sua_phieu_gui_dong_thieu_o_khong_lam_mat_o_cu(db, world, client_as):
+    """Lượt rà giao diện 11/12: màn chỉ gửi vài ô của dòng; sửa ghi chú rồi lưu không được xóa ngày hàng về, chủ hàng, lô..."""
+    from app.modules.stock.model import StockDocLine
+
+    kho, _, chai, _, brand = _setup(db, world)
+    client = client_as(_actor(world))
+    doc = client.post("/api/stock/docs", json=_body(world, kho, chai, lines=[
+        {"product_id": chai.id, "qty": "100", "unit_cost": "2000", "aged_from": "2026-06-01", "owner_type": 2, "owner_id": 7,
+         "qty_requested": "120", "pack_qty": "4", "pack_size": 25, "vat_rate": "8", "brand_id": brand.id}])).json()["data"]
+    line_id = doc["lines"][0]["id"]
+
+    res = client.patch(f"/api/stock/docs/{doc['id']}", json={"note": "sửa ghi chú", "lines": [
+        {"id": line_id, "product_id": chai.id, "qty": "90"}]})
+
+    assert res.status_code == 200, res.text
+    db.expire_all()
+    line = db.query(StockDocLine).filter(StockDocLine.id == line_id).one()
+    assert (str(line.aged_from), line.owner_type, line.owner_id, line.brand_id, line.pack_size) == (
+        "2026-06-01", 2, 7, brand.id, 25)
+    assert (float(line.qty), float(line.qty_requested), float(line.vat_rate)) == (90.0, 120.0, 8.0)
+    #  Dòng mới không gửi ô nào thì lấy mặc định.
+    res = client.patch(f"/api/stock/docs/{doc['id']}", json={"lines": [{"id": line_id, "product_id": chai.id},
+                                                                     {"product_id": chai.id}]})
+    new_line = res.json()["data"]["lines"][1]
+    assert (new_line["condition"], new_line["owner_type"], new_line["owner_id"], new_line["aged_from"]) == (1, 1, 0, None)

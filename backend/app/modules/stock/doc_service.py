@@ -155,20 +155,23 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
             if ref is None or values["ref_line_id"] == line_id:
                 raise HTTPException(400, f"{where}: dòng phiếu gốc không tồn tại trong các phiếu của công ty này")
         values = apply_entry_unit(values)
+        is_new = line_id is None
         line.line_no = line_no
         line.product_id, line.product_code, line.unit_id = product.id, product.code, unit.id
+        #  Dòng ĐANG CÓ chỉ ghi các ô được gửi lên: màn nào không hiển thị ô nào (ngày hàng về của tồn ban đầu, lô, chủ hàng...)
+        #  thì lưu lại phiếu cũng không làm mất ô đó (lượt rà giao diện 11/12/2026). Dòng mới thì ô không gửi lấy mặc định.
         for key in _LINE_FIELDS:
-            setattr(line, key, values.get(key))
-        line.condition = values.get("condition") or 1
-        line.owner_type = values.get("owner_type") or 1
-        line.owner_id = values.get("owner_id") or 0
-        line.source_line_id = values.get("source_line_id") or 0
-        line.qty = values.get("qty") if values.get("qty") is not None else Decimal("0")
-        line.entry_factor = values.get("entry_factor") or Decimal("1")
-        line.note = values.get("note") or ""
+            if is_new or key in values:
+                setattr(line, key, values.get(key))
+        defaults = {"condition": 1, "owner_type": 1, "owner_id": 0, "source_line_id": 0, "qty": Decimal("0"),
+                    "entry_factor": Decimal("1"), "note": ""}
+        for key, default in defaults.items():
+            if is_new or key in values:
+                value = values.get(key)
+                setattr(line, key, default if value is None or (key != "qty" and not value) else value)
         line.expense_amount = None          # phần đưa vào chi phí chỉ do hàm xác nhận tính
         keeps_amount = (int(doc.doc_type) == int(StockDocType.ADJUSTMENT) and not line.qty) or (
-            int(doc.doc_type) == int(StockDocType.RECEIPT) and values.get("entry_qty") is not None)
+            int(doc.doc_type) == int(StockDocType.RECEIPT) and line.entry_qty is not None)
         if not keeps_amount:
             line.amount = None
         line.updated_by = actor_id
