@@ -88,6 +88,22 @@ def _check_header(db: Session, values: dict) -> None:
     _require(db, StockReason, values.get("reason_id"), "Loại nhập xuất không tồn tại")
 
 
+def apply_entry_unit(values: dict) -> dict:
+    """Đơn vị giao dịch: người lập gõ theo đơn vị trên chứng từ (20 cuộn, 1 cuộn = 5.000 cái, 1.500.000 một cuộn).
+
+    Có `entry_qty` thì số lượng theo đơn vị tồn = `entry_qty × entry_factor`; có `entry_unit_cost` thì đơn giá theo đơn vị tồn
+    = `entry_unit_cost ÷ entry_factor`. Không có thì giữ nguyên số người lập gõ thẳng theo đơn vị tồn.
+    """
+    values = dict(values)
+    factor = Decimal(values.get("entry_factor") or 1)
+    entry_cost = values.pop("entry_unit_cost", None)
+    if values.get("entry_qty") is not None:
+        values["qty"] = (Decimal(values["entry_qty"]) * factor).quantize(Decimal("0.001"))
+        if entry_cost is not None:
+            values["unit_cost"] = (Decimal(entry_cost) / factor).quantize(Decimal("0.0001"))
+    return values
+
+
 def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) -> None:
     """Thay cả bộ dòng của một phiếu nháp. Mã chưa có đơn vị tính thì chặn: dòng phiếu phải mang đơn vị tồn."""
     current = {line.id: line for line in db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all()}
@@ -132,6 +148,7 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
             ref = db.query(StockDocLine.id).filter(StockDocLine.id == values["ref_line_id"]).first()
             if ref is None or values["ref_line_id"] == line_id:
                 raise HTTPException(400, f"{where}: dòng phiếu gốc không tồn tại")
+        values = apply_entry_unit(values)
         line.line_no = line_no
         line.product_id, line.product_code, line.unit_id = product.id, product.code, unit.id
         for key in _LINE_FIELDS:
@@ -182,11 +199,26 @@ def create_doc(db: Session, data: dict, actor_id: int) -> StockDoc:
     return doc
 
 
+#  Ô còn sửa được sau khi phiếu đã xác nhận (mục 4.4 và quy ước 3 ở mục 16 của thiết kế): chỉ là chữ để in và đối chiếu.
+POSTED_EDITABLE_FIELDS = frozenset({"note", "print_note", "invoice_no", "ext_order_code", "sales_order_code", "cost_note",
+                                    "driver_name", "vehicle_no", "receiver_name", "deliverer_name", "delivery_address"})
+
+
 def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> StockDoc:
-    """Sửa phiếu nháp: chỉ ghi các ô gửi lên. Nơi gọi tự commit."""
-    ensure_draft(doc, "sửa")
+    """Sửa phiếu: nháp thì ghi các ô gửi lên; đã xác nhận thì chỉ nhận các ô chữ được phép. Nơi gọi tự commit."""
     values = dict(values)
     lines = values.pop("lines", None)
+    if int(doc.status) == int(StockDocStatus.POSTED) and not doc.is_auto:
+        locked = sorted(set(values) - POSTED_EDITABLE_FIELDS)
+        if locked or lines is not None:
+            raise HTTPException(400, "Phiếu đã xác nhận: chỉ sửa được ghi chú, số hóa đơn, mã đơn, tài xế, số xe, người nhận, "
+                                     "người giao, địa chỉ giao. Muốn đổi số lượng, giá thì hủy phiếu rồi lập lại")
+        for key, value in values.items():
+            setattr(doc, key, value if value is not None else "")
+        doc.updated_by = actor_id
+        db.flush()
+        return doc
+    ensure_draft(doc, "sửa")
     for key in ("company_id", "warehouse_id", "doc_date"):
         if key in values and values[key] is None:
             raise HTTPException(400, "Công ty, kho và ngày của phiếu không được để trống")

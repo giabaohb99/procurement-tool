@@ -29,6 +29,9 @@ Mã backend: `inventory`, `stock`; danh mục dựng bằng `make_crud_router`: 
 | GET | `/api/stock/docs/{doc_id}` | Một phiếu kho kèm các dòng. | `stock_doc.read` | `get_scoped` (ngoài phạm vi: 404); giá của phiếu xuất, phiếu chuyển chỉ có khi giữ `stock_value.read` | Màn phiếu kho (M2) |
 | PATCH | `/api/stock/docs/{doc_id}` | Sửa phiếu kho nháp; chỉ ghi các ô gửi lên, `lines` gửi lên là thay cả bộ dòng. | `stock_doc.write` | `get_scoped`; sau khi sửa phiếu vẫn phải trong phạm vi (403) | Màn phiếu kho (M2) |
 | DELETE | `/api/stock/docs/{doc_id}` | Xóa phiếu kho nháp cùng các dòng. | `stock_doc.delete` | `get_scoped` | Màn danh sách phiếu kho (M1), màn phiếu kho (M2) |
+| POST | `/api/stock/docs/{doc_id}/cancel` | Hủy một phiếu đã xác nhận: lập phiếu hủy ngược lại, xác nhận ngay; phiếu gốc chuyển đã hủy. | `stock_doc.cancel` | `get_scoped`; người hủy khác người lập (ô cấu hình `stock_distinct_confirmer`) | Màn phiếu kho (M2) |
+| POST | `/api/stock/docs/{doc_id}/confirm` | Xác nhận phiếu kho: ghi sổ kho, đổi tồn, cấp số chính thức. | `stock_doc.approve` | `get_scoped`; lỗi chặn trả 400 mã `stock_doc_blocked`, danh sách ở `details` | Màn phiếu kho (M2) |
+| POST | `/api/stock/docs/{doc_id}/preview` | Xem trước một phiếu nháp: tồn trước, tồn sau từng dòng, lỗi chặn và cảnh báo. | `stock_doc.read` | `get_scoped`; số tiền chỉ có khi giữ `stock_value.read` | Màn phiếu kho (M2) |
 | GET | `/api/warehouses` | Danh sách kho, có lọc và phân trang. | `warehouse.read` | `apply_scope` | tự dò: v2 `inventory`, v2 `procurement`, v2 dùng chung |
 | POST | `/api/warehouses` | Thêm một dòng kho; chặn trùng mã, ghi nhật ký. | `warehouse.create` |  | tự dò: v2 `inventory`, v2 `procurement`, v2 dùng chung |
 | GET | `/api/warehouses/export/csv` | Xuất kho ra tệp CSV theo bộ lọc đang chọn. | `warehouse.export` | `apply_scope` |  |

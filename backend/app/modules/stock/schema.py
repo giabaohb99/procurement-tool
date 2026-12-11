@@ -43,6 +43,7 @@ class StockDocLineIn(BaseModel):
     entry_unit_id: int | None = None
     entry_qty: Qty | None = None
     entry_factor: Factor = Decimal("1")
+    entry_unit_cost: Annotated[Decimal, Field(max_digits=18, decimal_places=2, ge=0)] | None = None   # giá một đơn vị giao dịch; không lưu, chỉ để tính `unit_cost`
     vat_rate: VatRate | None = None
     sale_amount: Money | None = None
     expense_amount: Money | None = None
@@ -115,3 +116,12 @@ class StockDocUpdate(BaseModel):
     deliverer_name: Str100 | None = None
     delivery_address: Str255 | None = None
     lines: list[StockDocLineIn] | None = Field(None, max_length=MAX_DOC_LINES)
+
+
+class StockDocConfirm(BaseModel):
+    acknowledged: bool = False            # đã đọc cảnh báo; thiếu cờ mà có cảnh báo thì chưa xác nhận
+
+
+class StockDocCancel(BaseModel):
+    reason: Str255                        # bắt buộc ghi lý do hủy
+    use_original_date: bool = False       # phiếu hủy lấy ngày của phiếu gốc (kỳ còn mở); mặc định lấy ngày hủy

@@ -209,19 +209,27 @@ vật tư đang có, dòng tồn không ghi thương hiệu đưa về DEGO, d�
   công ty khác trả không tìm thấy; không lập được phiếu cho công ty ngoài phạm vi. Người không có quyền xem giá trị kho
   không nhận giá của phiếu xuất, phiếu chuyển.
 
-**Kiểm tra:** 17 bài kiểm của bước 1 và 12 bài của bước 2 đạt; cụm bài canh phân quyền, phạm vi, độ dài ô chữ đạt; migration
+- Bước 3: hàm xác nhận phiếu ghi sổ kho theo bảy bước của thiết kế (giành phiếu, khóa dòng tồn theo thứ tự cố định, kiểm luật,
+  tính tiền bằng số thập phân, kiểm tồn không âm ở mọi ngày từ ngày của phiếu), xem trước tồn trước và tồn sau, hủy phiếu bằng
+  phiếu hủy, cấp số chính thức liên tục theo công ty, loại phiếu và năm. Giá bình quân, chi phí kèm lần nhập, điều chỉnh giá
+  trị chia phần còn tồn và phần đã xuất, trả nhà cung cấp theo giá nhập gốc, đơn vị giao dịch. Ô cấu hình *người xác nhận
+  phải khác người lập* (mặc định bật). Phiếu đã xác nhận chỉ sửa được ô chữ.
+
+**Kiểm tra:** 17 bài kiểm của bước 1, 12 bài của bước 2, 39 bài của bước 3 đạt (gồm đủ chuỗi ví dụ số của thiết kế); chuỗi
+ví dụ số chạy lại trên MySQL ở máy lập trình cũng đạt; cụm bài canh phân quyền, phạm vi, độ dài ô chữ đạt; migration
 chạy được trên MySQL ở máy lập trình; cổng ruff không lỗi; kiểm kiểu giao diện không lỗi.
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.
 
-**Chưa làm:** màn danh mục kho ở giao diện; các bước 3 đến 11 (hàm xác nhận phiếu, phiếu chuyển và điều chỉnh, lập
-phiếu từ đơn mua hàng, lô và chốt sổ tháng, báo cáo, trang in, sống cạnh sổ cũ, giao diện, bài kiểm nhiều người cùng lúc).
+**Chưa làm:** màn danh mục kho ở giao diện; các bước 4 đến 11 (kho trung chuyển theo chuyến, lập
+phiếu từ đơn mua hàng và cặp phiếu bán nội bộ, lô và chốt sổ tháng, báo cáo, trang in, sống cạnh sổ cũ, giao diện, bài kiểm nhiều người cùng lúc).
 Hai migration `stock810` và `sanpham809` cùng nối từ một đầu: bên gộp sau phải thêm migration nối hai nhánh.
 
 Mã nguồn: `backend/app/modules/stock/`, `backend/app/core/stock_codes.py`, `backend/app/core/product_codes.py`,
 `backend/app/modules/catalog/warehouse_rules.py`, `backend/migrations/versions/stock810_kho_san_xuat_dot_1.py`,
-`backend/scripts/fill_stock_item_master.py`, `test/backend/test_kho_danh_muc.py`, `test/backend/test_kho_phieu_nhap.py`.
+`backend/scripts/fill_stock_item_master.py`, `test/backend/test_kho_danh_muc.py`, `test/backend/test_kho_phieu_nhap.py`, `test/backend/test_kho_gia_va_ton_am.py`,
+`test/backend/test_kho_phieu_nhap_xuat.py`.
 
 ## kho-thiet-ke-co-so-du-lieu-so-kho-1012 | Kho: thiết kế cơ sở dữ liệu sổ kho và phiếu kho cho Sản xuất gia công, bản 0.1
 - status: dang-lam

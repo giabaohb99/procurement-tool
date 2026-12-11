@@ -175,6 +175,8 @@ class Settings(BaseSettings):
     # Công tắc thu sự kiện giao diện (POST /api/telemetry/ui-events). MẶC ĐỊNH BẬT (chủ sản phẩm chốt);
     # tắt thì máy chủ nhận rồi bỏ lô (204), không ghi. Gom số từ bảng sẵn có thì luôn chạy.
     USAGE_TRACKING_ENABLED: bool = True
+    #  bao-CR-810 — Kho sản xuất, luật 21: phiếu điều chỉnh, phiếu xuất hủy, việc hủy phiếu phải do người KHÁC người lập làm.
+    STOCK_DISTINCT_CONFIRMER: bool = True
     #  duoc-CR-713 — trang Cài đặt nhân sự (tab Nghỉ phép). Mặc định TẮT cả hai: bật là đổi luật duyệt / lập đơn.
     LEAVE_RESTRICT_BACKDATED: bool = False
     LEAVE_BACKDATED_ROLES: str = ""

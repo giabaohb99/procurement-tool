@@ -99,6 +99,8 @@ REGISTRY = {
     "backup_keep": ("int", "BACKUP_KEEP"),
     #  duoc-CR-641: công tắc thu sự kiện giao diện cho hồ sơ cách làm việc (mặc định BẬT).
     "usage_tracking_enabled": ("bool", "USAGE_TRACKING_ENABLED"),
+    #  bao-CR-810: Kho sản xuất — người xác nhận phải khác người lập (mặc định BẬT).
+    "stock_distinct_confirmer": ("bool", "STOCK_DISTINCT_CONFIRMER"),
     #  duoc-CR-713 — Cài đặt nhân sự, tab Nghỉ phép. Đọc qua `leave/leave_policy.py` và
     #  `approval/self_approval_policy.py`, không đọc thẳng ở chỗ khác.
     "leave_restrict_backdated": ("bool", "LEAVE_RESTRICT_BACKDATED"),

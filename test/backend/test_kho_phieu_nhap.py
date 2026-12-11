@@ -138,11 +138,11 @@ def test_chi_sua_xoa_duoc_phieu_nhap_khong_dung_phieu_he_thong_sinh(db, world, c
     db.query(StockDoc).filter(StockDoc.id == auto["id"]).update({"is_auto": True})
     db.commit()
 
-    for doc, fragment in ((posted, "phiếu nháp"), (auto, "hệ thống sinh")):
-        res = client.patch(f"/api/stock/docs/{doc['id']}", json={"note": "x"})
+    for doc, fragment, body in ((posted, "đã xác nhận", {"warehouse_id": kho.id}), (auto, "hệ thống sinh", {"note": "x"})):
+        res = client.patch(f"/api/stock/docs/{doc['id']}", json=body)
         assert res.status_code == 400 and fragment in _message(res), res.text
         res = client.delete(f"/api/stock/docs/{doc['id']}")
-        assert res.status_code == 400 and fragment in _message(res), res.text
+        assert res.status_code == 400 and ("phiếu nháp" in _message(res) or "hệ thống sinh" in _message(res)), res.text
     res = client.delete(f"/api/stock/docs/{draft['id']}")
     assert res.status_code == 200, res.text
     assert db.query(StockDoc).filter(StockDoc.id == draft["id"]).first() is None

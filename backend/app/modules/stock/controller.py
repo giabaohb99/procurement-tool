@@ -13,12 +13,12 @@ from app.core.audit import record
 from app.core.auth import get_perm_profile, require, user_has_permission
 from app.core.base_controller import apply_filters, apply_sort_from_request, pagination
 from app.core.database import get_db
-from app.core.response import success
+from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped
 
-from . import doc_service
+from . import doc_service, posting_service
 from .model import StockDoc
-from .schema import StockDocCreate, StockDocUpdate
+from .schema import StockDocCancel, StockDocConfirm, StockDocCreate, StockDocUpdate
 
 router = APIRouter(prefix="/api/stock", tags=["stock"])
 
@@ -122,7 +122,8 @@ def update_stock_doc(doc_id: int, data: StockDocUpdate, db: Session = Depends(ge
                      user=Depends(require(ENTITY, "write"))):
     """Sửa phiếu kho nháp; chỉ ghi các ô gửi lên, `lines` gửi lên là thay cả bộ dòng.
 
-    Quyền `stock_doc.write` trong phạm vi. Phiếu đã xác nhận, đã hủy, hoặc do hệ thống sinh ngầm: 400.
+    Quyền `stock_doc.write` trong phạm vi. Phiếu đã xác nhận chỉ nhận các ô chữ (ghi chú, số hóa đơn, mã đơn, tài xế, số xe,
+    người nhận, người giao, địa chỉ giao); đổi ô khác, phiếu đã hủy, hoặc phiếu do hệ thống sinh ngầm: 400.
     """
     doc = _load(db, doc_id, user, "write")
     try:
@@ -149,3 +150,65 @@ def delete_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(re
     db.commit()
     record(db, user.id, ENTITY, doc_id, "delete", doc_code=code)
     return success(None, "Đã xóa phiếu nháp")
+
+
+def _blocked(result) -> object:
+    """Lỗi chặn của hàm xác nhận: 400, câu báo là lỗi đầu tiên, `details` mang đủ danh sách lỗi và cảnh báo."""
+    return error(result.errors[0].message, "stock_doc_blocked", 400, result.as_dict(show_value=False))
+
+
+@router.post("/docs/{doc_id}/preview")
+def preview_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
+    """Xem trước một phiếu nháp: tồn trước, tồn sau từng dòng, lỗi chặn và cảnh báo. Không ghi gì.
+
+    Quyền `stock_doc.read` trong phạm vi. Chạy cùng phép tính với đường xác nhận.
+    """
+    doc = _load(db, doc_id, user, "read")
+    result = posting_service.preview_stock_doc(db, doc, user.id)
+    return success(result.as_dict(show_value=_can_see_value(db, user)))
+
+
+@router.post("/docs/{doc_id}/confirm")
+def confirm_stock_doc(doc_id: int, data: StockDocConfirm, db: Session = Depends(get_db),
+                      user=Depends(require(ENTITY, "approve"))):
+    """Xác nhận phiếu kho: ghi sổ kho, đổi tồn, cấp số chính thức.
+
+    Quyền `stock_doc.approve` trong phạm vi. Có lỗi chặn: 400 kèm danh sách ở `details`, phiếu vẫn là nháp. Có cảnh báo mà
+    chưa gửi `acknowledged`: 200 với `posted = false` và danh sách cảnh báo, phiếu vẫn là nháp.
+    """
+    doc = _load(db, doc_id, user, "approve")
+    code = doc.code
+    db.commit()      # đóng giao dịch đọc: hàm xác nhận phải bắt đầu ở một giao dịch mới để thấy dữ liệu mới nhất
+    result = posting_service.post_stock_doc(db, doc_id, user.id, acknowledged=data.acknowledged)
+    if result.errors:
+        return _blocked(result)
+    if not result.posted:
+        return success(result.as_dict(show_value=_can_see_value(db, user)), "Phiếu có cảnh báo, đọc rồi xác nhận lại")
+    db.commit()
+    doc = _load(db, doc_id, user, "read")
+    record(db, user.id, ENTITY, doc.id, "approve", f"Xác nhận phiếu, số chính thức {doc.doc_no}", doc_code=code)
+    show_value = _can_see_value(db, user)
+    return success({**result.as_dict(show_value=show_value), "doc": doc_service.serialize_doc(db, doc, show_value)},
+                   "Đã xác nhận phiếu")
+
+
+@router.post("/docs/{doc_id}/cancel")
+def cancel_stock_doc(doc_id: int, data: StockDocCancel, db: Session = Depends(get_db),
+                     user=Depends(require(ENTITY, "cancel"))):
+    """Hủy một phiếu đã xác nhận: lập phiếu hủy ngược lại, xác nhận ngay; phiếu gốc chuyển đã hủy.
+
+    Quyền `stock_doc.cancel` trong phạm vi; bắt buộc ghi lý do. Tồn sẽ âm hoặc tháng đã chốt: 400, phiếu gốc giữ nguyên.
+    """
+    doc = _load(db, doc_id, user, "cancel")
+    code, on_date = doc.doc_no or doc.code, (doc.doc_date if data.use_original_date else None)
+    db.commit()
+    result = posting_service.cancel_stock_doc(db, doc_id, user.id, data.reason, on_date)
+    if not result.posted:
+        return _blocked(result)
+    reversal_id, reversal_no = result.doc.id, result.doc.doc_no
+    db.commit()
+    record(db, user.id, ENTITY, doc_id, "cancel", f"Hủy phiếu bằng phiếu hủy {reversal_no}: {data.reason}", doc_code=code)
+    show_value = _can_see_value(db, user)
+    reversal = _load(db, reversal_id, user, "read")
+    return success({**result.as_dict(show_value=show_value), "doc": doc_service.serialize_doc(db, reversal, show_value)},
+                   "Đã hủy phiếu")
