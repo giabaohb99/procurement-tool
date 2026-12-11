@@ -135,6 +135,8 @@ không được đổi cách làm.
   nhà cung cấp ở đơn mua hàng và YCTT trắng ẩn nhà máy riêng.
 - Năm đường xóa sản phẩm đều kiểm mã đang dùng ở đâu; nhập Excel có dòng sai chỉ báo lỗi dòng đó.
 - Thêm đường API quản lý thương hiệu và đường đổi trạng thái sản phẩm có bắt ghi chú.
+- Lượt sau cùng ngày: nhập CSV sản phẩm cũng báo lỗi theo từng dòng như nhập Excel; một dòng đổi đơn vị của mã đã có tồn
+  không còn làm hỏng cả tệp, các dòng khác vẫn ghi và câu trả về liệt kê dòng bị từ chối.
 
 Kiểm: chạy thử migration trên bản sao dữ liệu prod (lên, lùi, dừng giữa chừng rồi chạy lại, đường gỡ của kế hoạch); 327 bài kiểm
 backend của phần này và các phần liên quan xanh, bộ bài kiểm cũ của Sản phẩm, Thu mua, Kho, nhập tệp không có bài đỏ do P1;

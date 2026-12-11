@@ -150,6 +150,7 @@ def import_products_csv(
     from io import StringIO
     from app.core.csv_utils import unescape_row
     from fastapi import HTTPException
+    from sqlalchemy.exc import IntegrityError
     from .model import Product
 
     content = file.file.read().decode("utf-8-sig")   # bỏ BOM nếu có
@@ -208,6 +209,7 @@ def import_products_csv(
     has_action_col = any((k or "").strip() == "Hành động" for k in reader.fieldnames)
 
     created = updated = deleted = skipped = 0
+    rejected: list[str] = []                  # dòng bị bộ đồng bộ / khóa ngoài từ chối (duoc-CR-809)
     seen = set()                              # mã đã xử lý trong lần chạy này (chống đếm trùng)
     for raw in map(unescape_row, reader):   # bao-CR-726: gỡ dấu ' chống công thức của tệp xuất
         row = {(k or "").strip(): v for k, v in raw.items()}
@@ -241,47 +243,74 @@ def import_products_csv(
         if not existing and code:
             existing = by_code.get(code)      # gồm cả bản ghi vừa tạo trong lần chạy này -> gộp dòng trùng
 
-        if existing:
-            if action in ["xóa", "delete"]:
-                # ai-CR-169: nhập file cũng không được xóa sản phẩm còn chứng từ — hạ xuống
-                # "ngưng dùng" (đếm vào cột ẩn), không chặn cả file vì một dòng.
-                if service.count_references(db, existing.code):
-                    existing.is_active = False
-                    existing.updated_by = user.id
+        if not existing and (not is_active or not name or not code):
+            continue
+
+        # duoc-CR-809: mỗi dòng ghi trong một savepoint như nhập Excel — dòng vi phạm luật của bộ đồng bộ (đổi đơn vị tồn của
+        # mã có tồn, thương hiệu không có thật...) hoặc khóa ngoài chỉ bị TỪ CHỐI RIÊNG, các dòng khác vẫn ghi.
+        # Đếm và đăng ký `by_code` chỉ làm SAU khi savepoint thành công.
+        outcome = ""
+        register: Product | None = None
+        drop_code: str | None = None
+        try:
+            with db.begin_nested():
+                if existing:
+                    if action in ["xóa", "delete"]:
+                        # ai-CR-169: nhập file cũng không được xóa sản phẩm còn chứng từ — hạ xuống
+                        # "ngưng dùng" (đếm vào cột ẩn), không chặn cả file vì một dòng.
+                        if service.count_references(db, existing.code):
+                            existing.is_active = False
+                            existing.updated_by = user.id
+                        else:
+                            service.delete_product_links(db, existing)   # duoc-CR-809: dây ảnh đi theo mã
+                            db.delete(existing)
+                            drop_code = existing.code
+                        outcome = "" if dup_in_file else "deleted"
+                    else:
+                        # chỉ ghi đè cột có trong file (tránh xóa nhầm dữ liệu cột không sync)
+                        if name: existing.name = name
+                        if invoice_name: existing.invoice_name = invoice_name
+                        if legal_name: existing.legal_name = legal_name
+                        if item_group: existing.item_group = item_group
+                        if unit: existing.unit = unit
+                        if hh_code: existing.hh_code = hh_code
+                        if hh_name: existing.hh_name = hh_name
+                        if specs: existing.specs = specs
+                        if has_action_col:
+                            existing.is_active = is_active
+                        existing.updated_by = user.id
+                        if dup_in_file:
+                            outcome = ""               # đã đếm ở lần xuất hiện đầu
+                        elif has_action_col and not is_active:
+                            outcome = "deleted"
+                        else:
+                            outcome = "updated"
                 else:
-                    service.delete_product_links(db, existing)   # duoc-CR-809: dây ảnh đi theo mã
-                    db.delete(existing)
-                    by_code.pop(existing.code, None)
-                if not dup_in_file: deleted += 1
-            else:
-                # chỉ ghi đè cột có trong file (tránh xóa nhầm dữ liệu cột không sync)
-                if name: existing.name = name
-                if invoice_name: existing.invoice_name = invoice_name
-                if legal_name: existing.legal_name = legal_name
-                if item_group: existing.item_group = item_group
-                if unit: existing.unit = unit
-                if hh_code: existing.hh_code = hh_code
-                if hh_name: existing.hh_name = hh_name
-                if specs: existing.specs = specs
-                if has_action_col:
-                    existing.is_active = is_active
-                existing.updated_by = user.id
-                if dup_in_file:
-                    pass                       # đã đếm ở lần xuất hiện đầu
-                elif has_action_col and not is_active:
-                    deleted += 1
-                else:
-                    updated += 1
-        else:
-            if not is_active or not name or not code:
-                continue
-            obj = Product(
-                code=code, name=name, invoice_name=invoice_name, legal_name=legal_name,
-                item_group=item_group, unit=unit, hh_code=hh_code, hh_name=hh_name,
-                specs=specs, is_active=is_active, created_by=user.id, updated_by=user.id)
-            db.add(obj)
-            by_code[code] = obj               # đăng ký để dòng trùng sau gộp vào đây
+                    register = Product(
+                        code=code, name=name, invoice_name=invoice_name, legal_name=legal_name,
+                        item_group=item_group, unit=unit, hh_code=hh_code, hh_name=hh_name,
+                        specs=specs, is_active=is_active, created_by=user.id, updated_by=user.id)
+                    db.add(register)
+                    outcome = "created"
+                db.flush()
+        except (HTTPException, IntegrityError) as exc:
+            detail = exc.detail if isinstance(exc, HTTPException) else "vi phạm ràng buộc dữ liệu"
+            rejected.append(f"{code or db_id}: {detail}")
+            continue
+        if drop_code is not None:
+            by_code.pop(drop_code, None)
+        if register is not None:
+            by_code[code] = register          # đăng ký để dòng trùng sau gộp vào đây
+        if outcome == "created":
             created += 1
+        elif outcome == "updated":
+            updated += 1
+        elif outcome == "deleted":
+            deleted += 1
 
     db.commit()
-    return success(None, f"Đồng bộ xong. Thêm {created}, cập nhật {updated}, ẩn/xóa {deleted}, bỏ qua {skipped} dòng test/rỗng.")
+    msg = f"Đồng bộ xong. Thêm {created}, cập nhật {updated}, ẩn/xóa {deleted}, bỏ qua {skipped} dòng test/rỗng."
+    if rejected:
+        shown = "; ".join(rejected[:10]) + (f"; … và {len(rejected) - 10} dòng nữa" if len(rejected) > 10 else "")
+        msg += f" Từ chối {len(rejected)} dòng: {shown}"
+    return success(None, msg)
