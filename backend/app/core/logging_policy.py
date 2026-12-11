@@ -162,6 +162,13 @@ NO_LOG_TABLES = frozenset({
     #  bao-CR-608: chính nó LÀ bản chụp trước/sau của dòng hàng (lô nạp ghi đè hàng nghìn dòng).
     "tab_customs_line_change",
     "tab_setting",
+    #  bao-CR-810 — Kho sản xuất: ba bảng chỉ hàm xác nhận phiếu ghi. Sổ kho chỉ ghi thêm, mỗi dòng ĐÃ LÀ một bản ghi sự kiện
+    #  (lần ngược về phiếu, người xác nhận, lúc nào); bảng tồn là số tính ra, dựng lại được từ sổ; bộ đếm số phiếu chỉ tăng.
+    #  Đo 11/12/2026: xác nhận một phiếu 9 dòng ghi 67 dòng lịch sử, phần lớn của ba bảng này. Phiếu và dòng phiếu (người sửa
+    #  tay) VẪN ghi. Không xếp vào nhóm nhật ký máy vì đây là sổ sách giữ lâu dài.
+    "tab_stock_ledger",
+    "tab_stock_balance",
+    "tab_stock_doc_seq",
 })   # + MACHINE_LOG_TABLES, nối ở dưới
 
 #  bao-CR-731 — bảng NHẬT KÝ DO MÁY GHI: mỗi dòng của chúng đã LÀ một bản ghi sự kiện, chép thêm sang

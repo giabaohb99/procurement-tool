@@ -185,6 +185,25 @@ khoảng 15 lỗi nên sửa, đã sửa hết trừ các điểm ghi dưới; b
   (dòng tồn, sổ kho theo ngày) đều là đọc có khóa nên thấy số mới nhất; chỉ luật tháng đã chốt đọc theo ảnh chụp. Kiểm lại ở
   bài kiểm nhiều người cùng lúc (L11).
 
+**Đo tốc độ ngày 11/12/2026** (MySQL ở máy lập trình, khối lượng cỡ ba năm: 5.000 phiếu, 15.000 dòng sổ, 12.766 dòng tồn, mười kho;
+số giữa của năm lần, gồm cả phân quyền và dựng dữ liệu trả về). Script đo ở ngoài repo, tự dọn dữ liệu thử.
+
+| Đường API | Thời gian |
+|---|---|
+| Danh sách phiếu (trang đầu; lọc kho + ngày + loại; tìm số hóa đơn; trang 100) | 41 đến 49 ms |
+| Một phiếu | 35 ms |
+| Tồn kho (trang đầu; kho tổng gộp mười kho con; tìm tên hàng) | 47 đến 57 ms |
+| Loại nhập xuất, danh mục kho | 30 ms |
+| Tạo phiếu nháp 9 dòng | 128 ms |
+| Kiểm tồn (xem trước) phiếu ghi lùi 30 ngày trên sổ ba năm | 59 ms |
+| Xác nhận phiếu 9 dòng | 170 đến 200 ms (88 câu SQL) |
+
+Bẫy đã gặp khi đo: bộ ghi lịch sử thay đổi chép mọi cột của sổ kho và bảng tồn, mỗi lần xác nhận phiếu 9 dòng ghi 67 dòng lịch sử
+(162 câu SQL). Ba bảng do máy ghi (`tab_stock_ledger`, `tab_stock_balance`, `tab_stock_doc_seq`) đã khai vào `NO_LOG_TABLES` của
+`core/logging_policy.py`; phiếu và dòng phiếu vẫn ghi lịch sử. Đo trong một giao dịch mở rồi lùi lại thì xác nhận phiếu treo 50 giây
+(bộ ghi lịch sử chạy trên kết nối riêng chờ dòng nhật ký chưa commit): đó là lỗi của cách đo, đo lại với commit thật thì hết.
+Gói mã màn lớn nhất (một phiếu) 37 kB, nén 10 kB. Báo cáo KB02 trở đi (M5, M6) đo cùng khối lượng này khi làm ở L7.
+
 ## 7. Bài kiểm
 
 | Tệp | Kiểm gì | Chạy trên |
