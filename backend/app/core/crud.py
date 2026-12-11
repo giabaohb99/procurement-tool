@@ -69,7 +69,8 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
                      before_create=None, before_update=None, before_delete=None,
                      sort_nulls_last=(), csv_import=True, audit_entity=None, after_update=None,
                      scoped=True, enrich_out=None, virtual_fields=(), after_create=None,
-                     conflict_message=None, conflict_status=400):
+                     conflict_message=None, conflict_status=400,
+                     validate_import_row=None, reference_entity=None, api_label=None):
     """Ba chốt chặn riêng của từng danh mục, đều tùy chọn.
 
     - `before_create(db, data)` — gọi trước khi dựng bản ghi. Dùng cho ràng buộc
@@ -92,6 +93,12 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
     - `conflict_message` / `conflict_status` (duoc-CR-784, báo giá) — câu và mã HTTP khi `commit` đụng ràng buộc duy nhất NHIỀU cột
       (mặc định "Dữ liệu vi phạm ràng buộc duy nhất" / 400; báo giá trùng khóa dùng 409). Chỉ có tác dụng khi `unique_field` trống.
     - `enrich_out(db, rows)` — gắn thêm trường hiển thị (tên, ĐVT…) vào các dòng đầu ra, gom MỘT truy vấn cho cả trang.
+    - `validate_import_row(db, existing, data) -> str | None` (duoc-CR-809) — chốt kiểm TỪNG dòng của CSV chung (cả dòng sửa lẫn dòng
+      tạo, trừ dòng hành động "xóa"), vì đường nhập này không đi qua `before_create` / `before_update`. Trả câu lỗi thì bỏ dòng đó,
+      đếm riêng và ghi câu vào thông điệp, không dừng cả tệp. `existing` là dòng khớp trong DB (hoặc `None`), `data` là cột -> chữ.
+    - `reference_entity` (duoc-CR-809) — khóa sổ chặn xóa (`reference_guard`) khi khác `entity`: danh mục mượn khóa quyền của
+      danh mục khác (thương hiệu hàng hóa gác bằng `product`) mà bộ đếm chỗ dùng đăng ký dưới tên riêng.
+    - `api_label` (duoc-CR-809) — nhãn ghép vào câu mô tả API trên `/api/docs`, khi nhãn của `entity` không đúng danh mục này.
 
     Danh mục nào không cần thì bỏ trống — đừng vì một chốt chặn mà viết tay lại
     cả bộ CRUD.
@@ -110,7 +117,8 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
     """
     router = APIRouter(prefix=prefix, tags=[entity])
     #  td-0311: đường do bộ sinh này tạo phải có câu mô tả tiếng Việt (Swagger + bảng api.md dựng tự động).
-    lbl = _label(entity)
+    lbl = api_label or _label(entity)
+    guard_entity = reference_entity or entity
     #  duoc-CR-717: danh mục mượn khóa quyền của danh mục khác (Chính sách nghỉ phép, Ngày cấm nghỉ gác bằng `leave_type`)
     #  phải ghi nhật ký dưới tên RIÊNG, không thì nhật ký của chính sách #2 hiện lẫn ở trang Loại nghỉ #2.
     log_entity = audit_entity or entity
@@ -218,9 +226,10 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
             raise HTTPException(404, "Không tìm thấy")
         if before_delete:
             before_delete(db, o)
-        reference_guard.ensure_deletable(db, entity, o)      # ai-CR-189: đang được tham chiếu → chỉ ngưng dùng
+        reference_guard.ensure_deletable(db, guard_entity, o)      # ai-CR-189: đang được tham chiếu → chỉ ngưng dùng
         soft = remove_or_mark_deleted(db, o, user.id)
-        db.commit()
+        #  duoc-CR-809: khóa ngoài thật (mã trỏ đơn vị / phân loại / thương hiệu) lọt qua bộ đếm thì báo 400, không để 500.
+        commit_or_conflict(db, "Đang được dùng ở nơi khác, chỉ có thể ngưng dùng (bỏ tick \"Đang dùng\") chứ không xóa được")
         record(db, user.id, log_entity, oid, "delete", "Xóa mềm" if soft else "")
         return success(None, "Đã xóa")
 
@@ -279,6 +288,7 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
             # thì BỎ QUA và đếm riêng — không lặng lẽ ghi đè, cũng không dừng cả file.
             scope_cond = scope_condition(Model, entity, user, get_perm_profile(db, user), "import")
             created, updated, deleted, skipped = 0, 0, 0, 0
+            rejected: list[str] = []    # duoc-CR-809: dòng vi phạm luật riêng của danh mục (validate_import_row)
             for row in map(unescape_row, reader):   # bao-CR-726: gỡ dấu ' chống công thức của tệp xuất
                 action = row.get("Hành động", "").strip().lower()
                 is_active = action not in ["xóa", "delete", "ngừng"]
@@ -301,6 +311,12 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
                         skipped += 1
                         continue
 
+                if validate_import_row and action not in ["xóa", "delete"]:
+                    err = validate_import_row(db, existing, data)
+                    if err:
+                        rejected.append(err)
+                        continue
+
                 if existing:
                     if action in ["xóa", "delete"]:
                         # ai-CR-169: nhập file là đường vòng để XÓA, phải qua đúng chốt
@@ -308,7 +324,7 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
                         # mức mật đang có người dùng vẫn bị xóa qua một dòng CSV.
                         if before_delete:
                             before_delete(db, existing)
-                        reference_guard.ensure_deletable(db, entity, existing)   # ai-CR-189
+                        reference_guard.ensure_deletable(db, guard_entity, existing)   # ai-CR-189
                         remove_or_mark_deleted(db, existing, user.id)   # ai-CR-177: rẽ theo model
                         deleted += 1
                     else:
@@ -331,10 +347,13 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
                     db.add(new_obj)
                     created += 1
                     
-            db.commit()
+            commit_or_conflict(db, "Tệp có dòng vi phạm ràng buộc dữ liệu (trùng, hoặc đang được dùng ở nơi khác) — chưa ghi gì")
             msg = f"Nhập file thành công. Thêm mới {created}, cập nhật {updated}, ẩn {deleted}."
             if skipped:
                 msg += f" Bỏ qua {skipped} dòng ngoài phạm vi của bạn."
+            if rejected:
+                msg += (f" Bỏ qua {len(rejected)} dòng vi phạm luật của danh mục: " + "; ".join(rejected[:5])
+                        + (" …" if len(rejected) > 5 else ""))
             return success(None, msg)
             
     return router

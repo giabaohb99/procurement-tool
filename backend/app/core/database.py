@@ -61,6 +61,12 @@ def get_db():
 #  trước/sau chỉ chạy cho lượt gọi HTTP, và chỗ sửa dữ liệu hàng loạt nhất lại
 #  là chỗ không có dấu vết. Bộ nghe tự tắt khi không có `RequestContext`, nên
 #  nó không đổi gì với mã đang chạy hay với test.
+#  duoc-CR-809 (P1): bộ đồng bộ cột của `tab_product` / `tab_unit` / `tab_item_group` PHẢI gắn TRƯỚC bộ theo dõi thay đổi —
+#  bộ nghe chạy theo thứ tự đăng ký, nên nhật ký thấy luôn cột do bộ đồng bộ suy ra (id đơn vị, tên chép, trạng thái...).
+from app.modules.product.sync_rules import install_product_sync_listener  # noqa: E402
+
+install_product_sync_listener()
+
 from app.core.change_tracker import install_change_tracker  # noqa: E402
 
 install_change_tracker()

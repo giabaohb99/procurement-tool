@@ -51,8 +51,17 @@ def _logs(db, batch_id, level=None):
     return q.all()
 
 
+def _savepoint_that(db):
+    """pysqlite (chế độ cũ) KHÔNG phát `BEGIN` trước `SAVEPOINT` -> savepoint ngoài cùng tự thành giao dịch và `RELEASE` của nó
+    COMMIT luôn, làm hỏng phép thử dry-run (nhập Excel nay bọc mỗi dòng trong `begin_nested`, duoc-CR-809). Ép `BEGIN` như MySQL."""
+    from sqlalchemy import event
+    db.connection().connection.dbapi_connection.isolation_level = None
+    event.listen(db.get_bind(), "begin", lambda conn: conn.exec_driver_sql("BEGIN"))
+
+
 # ── dry-run ──────────────────────────────────────────────────────────────────────
 def test_chay_thu_khong_ghi_nhung_van_giu_log(db):
+    _savepoint_that(db)
     wb = _wb(ImportModule.COMPANY, [{"code": "C1", "name": "Cty 1", "level": 2}])
     b = _batch(db, ImportModule.COMPANY, ImportMode.DRY_RUN)
     catalog_import.run(db, b, wb, apply=False)

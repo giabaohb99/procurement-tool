@@ -31,8 +31,9 @@ router = APIRouter(prefix="/api/audit-logs", tags=["audit"])
 #  duoc-CR-784: báo giá VTBB ghi nhật ký dưới tên riêng (`audit_entity` của `make_crud_router`) nhưng gác bằng khóa của
 #  màn Bảng giá VTBB. bao-CR-792: khóa `packaging_cost` tách theo màn — nhật ký `packaging_bom` (định mức bao bì) nay
 #  trùng tên khóa `packaging_bom` nên không cần dòng ánh xạ.
+#  duoc-CR-809: Thương hiệu hàng hóa ghi nhật ký dưới tên `product_brand` nhưng gác bằng khóa `product`.
 PERMISSION_KEY_ALIAS = {"faq": "help_article", "leave_policy": "leave_type", "leave_block_period": "leave_type",
-                        "packaging_cost_quote": "packaging_price_list"}
+                        "packaging_cost_quote": "packaging_price_list", "product_brand": "product"}
 
 #  ⚠️ BẢNG NHÃN TỪNG NẰM Ở ĐÂY (khoảng 50 dòng) — đã dời sang
 #  `core/action_catalog.py` (bao-CR-358 / NT-4). Ở đó mỗi mã khai một dòng gồm

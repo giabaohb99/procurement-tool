@@ -27,5 +27,6 @@ from app.core import job_run_codes  # noqa: F401  bao-CR-703
 from app.core import packaging_price_codes  # noqa: F401  duoc-CR-784
 from app.core import pr_return_codes  # noqa: F401  duoc-CR-803
 from app.core import vpn_codes  # noqa: F401  duoc-CR-805
+from app.core import product_codes  # noqa: F401  duoc-CR-809
 
 __all__: list[str] = []

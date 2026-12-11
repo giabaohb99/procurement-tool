@@ -17,6 +17,7 @@ from sqlalchemy import func, or_
 from app.core.scoping import apply_scope
 from app.core.status_codes import CONTRACT_STATUS
 from app.modules.contract.model import Contract
+from app.modules.product.item_role_filter import purchasing_item_role_condition
 from app.modules.product.model import Product
 from app.modules.purchase_history.model import PurchaseHistory
 from app.modules.purchase_history.service import attach_invoice_names, list_history
@@ -86,6 +87,7 @@ def product_search(ctx: ToolContext, args: dict) -> dict:
         ctx.db.query(Product)
         .filter(or_(Product.code.like(like), Product.name.like(like),
                     Product.hh_code.like(like), Product.hh_name.like(like)))
+        .filter(purchasing_item_role_condition())   # duoc-CR-809: Thu mua chỉ thấy loại mã 0, 1, 2
         .limit(limit + 1)
         .all()
     )

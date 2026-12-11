@@ -345,8 +345,10 @@ def _match_product(db, query: str):
     Chỉ nhận khi tìm theo tên ra ĐÚNG MỘT kết quả — nhiều hơn thì trả danh sách gợi ý để
     model nói lại với người dùng, tự chọn bừa dòng đầu là điền sai mã vào phiếu thật.
     """
+    from app.modules.product.item_role_filter import purchasing_item_role_condition
     from app.modules.product.model import Product
 
+    # Nhánh đúng mã KHÔNG lọc loại mã (mã loại 4 đã có trong chứng từ vẫn khớp); nhánh tìm theo tên thì lọc.
     exact = (db.query(Product)
              .filter(Product.code == query, Product.is_active.is_(True)).first())
     if exact:
@@ -354,6 +356,7 @@ def _match_product(db, query: str):
     like = f"%{query}%"
     rows = (db.query(Product)
             .filter(Product.is_active.is_(True))
+            .filter(purchasing_item_role_condition())
             .filter(or_(Product.code.like(like), Product.name.like(like),
                         Product.hh_name.like(like)))
             .limit(6).all())

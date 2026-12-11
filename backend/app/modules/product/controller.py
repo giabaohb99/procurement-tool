@@ -9,6 +9,7 @@ from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped
 
 from . import service
+from .item_role_filter import apply_default_item_role_filter, build_search_condition, validate_item_role_params
 from .model import Product
 from .schema import ProductCreate, ProductOut, ProductUpdate
 
@@ -23,12 +24,12 @@ def list_products(
     db: Session = Depends(get_db),
     user=Depends(require("product", "read")),
 ):
+    validate_item_role_params(request)
     query = apply_filters(db.query(Product), Product, request, service.FILTERABLE)
+    # duoc-CR-809: Thu mua chỉ thấy loại mã 0, 1, 2 trừ khi người gọi tự chọn loại mã
+    query = apply_default_item_role_filter(query, request)
     if search.strip():
-        from sqlalchemy import or_
-        kw = f"%{search.strip()}%"
-        query = query.filter(or_(Product.code.like(kw), Product.name.like(kw),
-                                 Product.hh_code.like(kw), Product.hh_name.like(kw)))
+        query = query.filter(build_search_condition(search))
     query = apply_sort_from_request(query, Product, request)
     total, items = service.list_products(db, query, pg)
     rows = [ProductOut.model_validate(i).model_dump() for i in items]
@@ -97,6 +98,7 @@ def bulk_delete_products(ids: str, db: Session = Depends(get_db), user=Depends(r
         service.ensure_deletable(db, obj)
     deleted_ids = [obj.id for obj in rows]
     for obj in rows:
+        service.delete_product_links(db, obj)        # duoc-CR-809: dây ảnh đi theo mã
         db.delete(obj)
     db.commit()
     for oid in deleted_ids:
@@ -113,7 +115,9 @@ def export_products_csv(
     from app.core.csv_utils import export_csv_response
     from .model import Product
     
+    validate_item_role_params(request)
     query = apply_filters(db.query(Product), Product, request, service.FILTERABLE)
+    query = apply_default_item_role_filter(query, request)   # duoc-CR-809: cùng tập với danh sách
     # duoc-CR-660: xuất file phải cùng phạm vi với danh sách (hôm nay khai PUBLIC; sau này đổi phạm vi là tự theo)
     query = apply_scope(query, Product, "product", user, get_perm_profile(db, user), "export")
     if ids:
@@ -199,6 +203,10 @@ def import_products_csv(
     by_code = {p.code: p for p in db.query(Product).all()}
     by_id = {p.id: p for p in by_code.values()}
 
+    # duoc-CR-809: tệp KHÔNG có cột "Hành động" thì không đụng `is_active` của mã có sẵn (trước đây nhập lại tệp
+    # sẽ bật lại mọi mã đã ngưng). Có cột thì ô trống vẫn nghĩa là "đang dùng", như trước.
+    has_action_col = any((k or "").strip() == "Hành động" for k in reader.fieldnames)
+
     created = updated = deleted = skipped = 0
     seen = set()                              # mã đã xử lý trong lần chạy này (chống đếm trùng)
     for raw in map(unescape_row, reader):   # bao-CR-726: gỡ dấu ' chống công thức của tệp xuất
@@ -241,6 +249,7 @@ def import_products_csv(
                     existing.is_active = False
                     existing.updated_by = user.id
                 else:
+                    service.delete_product_links(db, existing)   # duoc-CR-809: dây ảnh đi theo mã
                     db.delete(existing)
                     by_code.pop(existing.code, None)
                 if not dup_in_file: deleted += 1
@@ -254,11 +263,12 @@ def import_products_csv(
                 if hh_code: existing.hh_code = hh_code
                 if hh_name: existing.hh_name = hh_name
                 if specs: existing.specs = specs
-                existing.is_active = is_active
+                if has_action_col:
+                    existing.is_active = is_active
                 existing.updated_by = user.id
                 if dup_in_file:
                     pass                       # đã đếm ở lần xuất hiện đầu
-                elif not is_active:
+                elif has_action_col and not is_active:
                     deleted += 1
                 else:
                     updated += 1

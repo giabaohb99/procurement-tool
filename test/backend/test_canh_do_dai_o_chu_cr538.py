@@ -184,6 +184,8 @@ TARGETS.update({
 
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
+    #  duoc-CR-809: đổi trạng thái mã sản phẩm — ba số thuộc bộ mã + `note` (Str500) chỉ ghép vào `tab_audit_log.message`, không vào cột chữ nào.
+    "product.ProductStatusChange",
     #  duoc-CR-805: gạt công tắc quyền kết nối — chỉ mang id người, id máy chủ, cờ bật / tắt; không có cột chữ.
     "vpn.VpnAccessToggle",
     #  duoc-CR-805: thao tác quản trị VPN — KHÔNG ghi bảng ERP nào, chỉ gửi lệnh sang webvpn (bản gương đổi theo qua

@@ -1,5 +1,7 @@
 from datetime import datetime
-from pydantic import BaseModel
+from decimal import Decimal
+
+from pydantic import BaseModel, Field, field_validator
 from app.modules.employee.field_limits import Str20, Str25, Str100, Str255
 
 
@@ -27,11 +29,30 @@ class UnitCreate(BaseModel):
     code: Str25 = ""
     name: Str100
     is_active: bool = True
+    # duoc-CR-809 (P1). `category` thuộc `UnitCategory`; `factor_to_base` có trần để khỏi MySQL 1264 thành 500.
+    category: int = Field(0, ge=0, le=6)
+    symbol: Str25 = ""
+    factor_to_base: Decimal | None = Field(None, gt=0, le=10**13, max_digits=24, decimal_places=10)
+    is_base: bool = False
+    must_be_whole: bool = False
 
 
 class UnitUpdate(BaseModel):
     name: Str100 | None = None
     is_active: bool | None = None
+    category: int | None = Field(None, ge=0, le=6)
+    symbol: Str25 | None = None
+    factor_to_base: Decimal | None = Field(None, gt=0, le=10**13, max_digits=24, decimal_places=10)
+    is_base: bool | None = None
+    must_be_whole: bool | None = None
+
+    @field_validator("category", "symbol", "is_base", "must_be_whole")
+    @classmethod
+    def _not_null_when_sent(cls, v):
+        # Cột NOT NULL: gửi `null` tường minh là lỗi 422, không để xuống MySQL thành 500.
+        if v is None:
+            raise ValueError("Không được để trống")
+        return v
 
 
 class UnitOut(UnitCreate):

@@ -34,6 +34,7 @@ from urllib.parse import urlparse
 from sqlalchemy import or_
 
 from app.core.scoping import apply_scope
+from app.modules.product.item_role_filter import purchasing_item_role_condition
 from app.modules.product.model import Product
 from app.modules.purchase_history.model import PurchaseHistory
 from app.modules.purchase_order.model import PODelivery, PurchaseOrder
@@ -200,6 +201,7 @@ def _resolve_product(ctx: ToolContext, product: str) -> tuple[Product | None, li
     like = f"%{kw}%"
     rows = (ctx.db.query(Product)
             .filter(or_(Product.code.like(like), Product.name.like(like), Product.hh_name.like(like)))
+            .filter(purchasing_item_role_condition())   # duoc-CR-809: tìm theo tên chỉ trong loại mã 0, 1, 2
             .limit(_ERP_CANDIDATES + 1).all())
     if len(rows) == 1:
         return rows[0], []
@@ -393,7 +395,8 @@ def _product_codes_for(ctx: ToolContext, product: str, product_code: str) -> tup
         return [], ""
     like = f"%{kw}%"
     codes = {r.code for r in ctx.db.query(Product.code)
-             .filter(or_(Product.code.like(like), Product.name.like(like), Product.hh_name.like(like))).limit(50)}
+             .filter(or_(Product.code.like(like), Product.name.like(like), Product.hh_name.like(like)))
+             .filter(purchasing_item_role_condition()).limit(50)}
     codes |= {r.product_code for r in ctx.db.query(PurchaseHistory.product_code)
               .filter(PurchaseHistory.product_name.like(like), PurchaseHistory.product_code != "").distinct().limit(50)}
     return sorted(codes), like

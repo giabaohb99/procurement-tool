@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Float, SmallInteger, String, Text
+from sqlalchemy import Boolean, Float, SmallInteger, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.base_model import Base, AuditMixin
@@ -26,6 +26,9 @@ class Supplier(Base, AuditMixin):
     bank_account_name: Mapped[str] = mapped_column(String(255), default="")  # tên TK thụ hưởng
     vat: Mapped[float] = mapped_column(Float, default=0.08)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # duoc-CR-809 (P1): nơi gia công / nhà máy riêng của DEGO (không đụng `supplier_type`)
+    is_processor: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    is_internal: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
 
     @property
     def legal_type_label(self) -> str:

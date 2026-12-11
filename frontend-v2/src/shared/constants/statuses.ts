@@ -157,6 +157,16 @@ export const FORUM_PREFIX: readonly StatusOption[] = [
   {"value": "6", "label": "Thông báo", "sort_order": 0, "is_terminal": false, "is_exception": false},
 ]
 
+/** Loại mã sản phẩm */
+export const ITEM_ROLE: readonly StatusOption[] = [
+  {"value": "0", "label": "Chưa phân loại", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Vật tư bao bì", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Nguyên liệu", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Bán thành phẩm", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Thành phẩm", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Phí, dịch vụ", "sort_order": 5, "is_terminal": false, "is_exception": false},
+]
+
 /** Nhóm việc chạy ngầm */
 export const JOB_GROUP: readonly StatusOption[] = [
   {"value": "cleanup", "label": "Dọn dữ liệu", "sort_order": 0, "is_terminal": false, "is_exception": false},
@@ -330,6 +340,31 @@ export const PRICE_SOURCE_TYPE: readonly StatusOption[] = [
   {"value": "3", "label": "Sổ Misa", "sort_order": 3, "is_terminal": false, "is_exception": false},
 ]
 
+/** Trạng thái sử dụng của mã */
+export const PRODUCT_BIZ_STATUS: readonly StatusOption[] = [
+  {"value": "1", "label": "Đang dùng", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Tạm ngưng", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Ngưng", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái thiết kế của mã */
+export const PRODUCT_DESIGN_STATUS: readonly StatusOption[] = [
+  {"value": "0", "label": "Không áp dụng", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Đang thiết kế", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Chờ nơi gia công duyệt", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Đã duyệt", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Đã in", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Cần in lại", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "6", "label": "Bỏ", "sort_order": 6, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái pháp lý của mã */
+export const PRODUCT_LEGAL_STATUS: readonly StatusOption[] = [
+  {"value": "0", "label": "Không áp dụng", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Thiếu giấy tờ", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Đủ", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
 /** Nguồn báo giá VTBB */
 export const QUOTE_SOURCE_TYPE: readonly StatusOption[] = [
   {"value": "1", "label": "Nhập tay", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -367,6 +402,14 @@ export const REPORT_KEY: readonly StatusOption[] = [
   {"value": "28", "label": "Sử dụng phòng họp", "sort_order": 28, "is_terminal": false, "is_exception": false},
   {"value": "29", "label": "Đối tượng cần chú ý theo luật", "sort_order": 29, "is_terminal": false, "is_exception": false},
   {"value": "30", "label": "Làm việc vào ngày lễ, ngày nghỉ", "sort_order": 30, "is_terminal": false, "is_exception": false},
+]
+
+/** Tình trạng hàng tồn */
+export const STOCK_CONDITION: readonly StatusOption[] = [
+  {"value": "1", "label": "Thường", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Lỗi", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Thu hồi", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Chờ kiểm", "sort_order": 4, "is_terminal": false, "is_exception": false},
 ]
 
 /** Loại hình pháp lý NCC */
@@ -434,6 +477,17 @@ export const UI_FORM: readonly StatusOption[] = [
   {"value": "11", "label": "Duyệt dấu", "sort_order": 11, "is_terminal": false, "is_exception": false},
   {"value": "12", "label": "Đặt phòng họp", "sort_order": 12, "is_terminal": false, "is_exception": false},
   {"value": "13", "label": "Việc dự án (tạo nhanh)", "sort_order": 13, "is_terminal": false, "is_exception": false},
+]
+
+/** Nhóm đơn vị tính */
+export const UNIT_CATEGORY: readonly StatusOption[] = [
+  {"value": "0", "label": "Chưa phân nhóm", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Đếm", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Khối lượng", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Thể tích", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Chiều dài", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Diện tích", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "6", "label": "Đóng gói", "sort_order": 6, "is_terminal": false, "is_exception": false},
 ]
 
 /** Nhóm so sánh */
@@ -585,6 +639,16 @@ export const FEATURE_KIND_CODE = {
   CLIENT_ERROR: 5,
 } as const
 
+/** Loại mã sản phẩm — khóa → mã gửi lên backend. */
+export const ITEM_ROLE_CODE = {
+  UNCLASSIFIED: 0,
+  PACKAGING: 1,
+  MATERIAL: 2,
+  SEMI_FINISHED: 3,
+  FINISHED: 4,
+  FEE_SERVICE: 5,
+} as const
+
 /** Trạng thái việc chạy ngầm — khóa → mã gửi lên backend. */
 export const JOB_RUN_STATUS_CODE = {
   RUNNING: 1,
@@ -637,10 +701,43 @@ export const PRICE_SOURCE_TYPE_CODE = {
   MISA: 3,
 } as const
 
+/** Trạng thái sử dụng của mã — khóa → mã gửi lên backend. */
+export const PRODUCT_BIZ_STATUS_CODE = {
+  IN_USE: 1,
+  SUSPENDED: 2,
+  STOPPED: 3,
+} as const
+
+/** Trạng thái thiết kế của mã — khóa → mã gửi lên backend. */
+export const PRODUCT_DESIGN_STATUS_CODE = {
+  NOT_APPLICABLE: 0,
+  DESIGNING: 1,
+  WAIT_PROCESSOR_APPROVAL: 2,
+  APPROVED: 3,
+  PRINTED: 4,
+  REPRINT_NEEDED: 5,
+  DROPPED: 6,
+} as const
+
+/** Trạng thái pháp lý của mã — khóa → mã gửi lên backend. */
+export const PRODUCT_LEGAL_STATUS_CODE = {
+  NOT_APPLICABLE: 0,
+  MISSING_DOCS: 1,
+  COMPLETE: 2,
+} as const
+
 /** Nguồn báo giá VTBB — khóa → mã gửi lên backend. */
 export const QUOTE_SOURCE_TYPE_CODE = {
   MANUAL: 1,
   EXCEL_IMPORT: 2,
+} as const
+
+/** Tình trạng hàng tồn — khóa → mã gửi lên backend. */
+export const STOCK_CONDITION_CODE = {
+  NORMAL: 1,
+  DEFECTIVE: 2,
+  RECOVERED: 3,
+  PENDING_CHECK: 4,
 } as const
 
 /** Chức năng được bấm — khóa → mã gửi lên backend. */
@@ -700,6 +797,17 @@ export const UI_FORM_CODE = {
   SEAL_REQUEST: 11,
   ROOM_BOOKING: 12,
   WORK_TASK: 13,
+} as const
+
+/** Nhóm đơn vị tính — khóa → mã gửi lên backend. */
+export const UNIT_CATEGORY_CODE = {
+  UNCATEGORIZED: 0,
+  COUNT: 1,
+  MASS: 2,
+  VOLUME: 3,
+  LENGTH: 4,
+  AREA: 5,
+  PACKAGING: 6,
 } as const
 
 /** Lý do chưa đo được — khóa → mã gửi lên backend. */
@@ -800,6 +908,7 @@ export const STATUS_SETS = {
   employee_status: EMPLOYEE_STATUS,
   feature_kind: FEATURE_KIND,
   forum_prefix: FORUM_PREFIX,
+  item_role: ITEM_ROLE,
   job_group: JOB_GROUP,
   job_run_status: JOB_RUN_STATUS,
   labor_contract_status: LABOR_CONTRACT_STATUS,
@@ -820,13 +929,18 @@ export const STATUS_SETS = {
   pr_line_status: PR_LINE_STATUS,
   pr_return_mode: PR_RETURN_MODE,
   price_source_type: PRICE_SOURCE_TYPE,
+  product_biz_status: PRODUCT_BIZ_STATUS,
+  product_design_status: PRODUCT_DESIGN_STATUS,
+  product_legal_status: PRODUCT_LEGAL_STATUS,
   quote_source_type: QUOTE_SOURCE_TYPE,
   report_key: REPORT_KEY,
+  stock_condition: STOCK_CONDITION,
   supplier_legal_type: SUPPLIER_LEGAL_TYPE,
   ui_action: UI_ACTION,
   ui_app: UI_APP,
   ui_event_type: UI_EVENT_TYPE,
   ui_form: UI_FORM,
+  unit_category: UNIT_CATEGORY,
   usage_cohort_kind: USAGE_COHORT_KIND,
   usage_style: USAGE_STYLE,
   usage_unmeasured_reason: USAGE_UNMEASURED_REASON,

@@ -8,8 +8,13 @@ Cùng cơ chế với `survey_import` / `po_import`:
   Thêm danh mục import mới về sau = thêm một adapter, không đụng thân khung.
 
 Điểm cắm tùy chọn trong `ADAPTERS[module]` (duoc-CR-628; adapter không khai thì hành vi y cũ):
-`allow_delete` · `prepare` · `apply_row` · `finalize` · `revert` · `revert_blockers` · `after_revert` ·
-`template_notes` · `template_action_col` · `max_rows`. Xem `employee_import.py` làm mẫu.
+`allow_delete` · `before_delete` · `before_revert_delete` · `prepare` · `apply_row` · `finalize` · `revert` · `revert_blockers` · `after_revert` ·
+`template_notes` · `template_action_col` · `max_rows` · `validate_row` (duoc-CR-809: `(db, existing, data) -> str | None`, luật
+riêng của danh mục, trả câu lỗi thì bỏ dòng đó). Xem `employee_import.py` làm mẫu.
+
+duoc-CR-809 (B2): mỗi dòng ghi (sửa, tạo) bọc trong `begin_nested()`; lỗi nghiệp vụ của bộ đồng bộ `before_flush`
+(HTTPException) hoặc vi phạm ràng buộc thành LỖI DÒNG đó (`sync_rejected`), lô vẫn chạy, kể cả lượt xem trước.
+Nhánh sửa KHÔNG gán lại khóa `dedupe` (tìm bằng so chữ không phân biệt hoa thường nên `thi0002` khớp `THI0002`; gán lại sẽ đổi mã).
 
 Phạm vi v1 (Đ-13d): các cột cốt lõi 1 bảng. KHÔNG tạo tài khoản đăng nhập cho nhân sự,
 KHÔNG xử lý kiêm nhiệm nhiều phòng ban (chỉ set `department_id` chính), KHÔNG đụng
@@ -19,10 +24,14 @@ import json
 from datetime import datetime
 from io import BytesIO
 
+from fastapi import HTTPException
 from sqlalchemy import inspect as sa_inspect
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.modules.catalog.item_group_rules import validate_item_group_row
 from app.modules.catalog.model import ItemGroup, Unit, Warehouse
+from app.modules.catalog.unit_rules import validate_unit_row
 from app.modules.company.model import Company
 from app.modules.department.model import Department
 from app.modules.employee.model import Employee
@@ -32,6 +41,8 @@ from app.modules.supplier.model import Supplier
 from app.modules.vehicle_booking.model import Driver, Vehicle
 
 from .employee_import_fields import EMPLOYEE_FIELDS
+from .product_import_hooks import (product_before_delete, product_before_revert_delete, product_revert_blockers,
+                                   reference_revert_blockers)
 from .employee_import_fields import TEMPLATE_NOTES as EMPLOYEE_TEMPLATE_NOTES
 from .model import (ImportBatch, ImportChange, ImportLog, ImportModule,
                     ImportStatus, LogLevel)
@@ -55,6 +66,13 @@ _AUTO_PREFIX = {
     ImportModule.VEHICLE: "XE", ImportModule.DRIVER: "TX",
     ImportModule.SEAL_TYPE: "CD",
 }
+
+
+def _rejection_text(exc: Exception) -> str:
+    """Câu lỗi của một dòng bị từ chối: bộ đồng bộ ném HTTPException (câu tiếng Việt sẵn), còn lại là vi phạm ràng buộc DB."""
+    if isinstance(exc, HTTPException):
+        return str(exc.detail)
+    return "Vi phạm ràng buộc dữ liệu (trùng hoặc khóa ngoài)"
 
 
 def _empty_for_kind(kind: str):
@@ -321,12 +339,20 @@ ADAPTERS: dict[int, dict] = {
             _f("Thông số kỹ thuật", "specs"),
             _f("Hoạt động (1/0)", "is_active", kind="bool", default=True),
         ],
+        # duoc-CR-809: dòng xóa đi qua bộ đếm chứng từ + dây ảnh đi theo; hoàn tác lô từ chối cả lượt khi mã đã vào chứng từ.
+        "before_delete": product_before_delete,
+        "before_revert_delete": product_before_revert_delete,
+        "revert_blockers": product_revert_blockers,
     },
     ImportModule.UNIT: {
         "label": "Đơn vị tính",
         "model": Unit,
         "sheet": "Don vi tinh",
         "dedupe": "code",
+        # duoc-CR-809: dòng thiếu Mã đối chiếu theo tên (tên đơn vị là duy nhất); luật đơn vị chạy cả nhánh sửa lẫn tạo.
+        "natural_key": "name",
+        "validate_row": validate_unit_row,
+        "revert_blockers": reference_revert_blockers("unit", Unit),   # hoàn tác lô: đơn vị đã có mã trỏ thì từ chối cả lượt
         "fields": [
             _f("Mã *", "code", required=True),
             _f("Tên *", "name", required=True),
@@ -341,6 +367,8 @@ ADAPTERS: dict[int, dict] = {
         # name là UNIQUE: dòng thiếu Mã đối chiếu theo tên -> re-import cập nhật,
         # không tạo bản trùng làm vỡ ràng buộc unique.
         "natural_key": "name",
+        "validate_row": validate_item_group_row,    # duoc-CR-809: không đổi tên phân loại NL
+        "revert_blockers": reference_revert_blockers("item_group", ItemGroup),
         "fields": [
             _f("Mã *", "code", required=True),
             _f("Tên *", "name", required=True),
@@ -519,8 +547,14 @@ def run(db: Session, batch: ImportBatch, wb, apply: bool) -> None:
             old_id = existing.id
             try:
                 with db.begin_nested():
+                    if adapter.get("before_delete"):
+                        adapter["before_delete"](db, existing)   # duoc-CR-809: ném 400 nếu còn chứng từ
                     db.delete(existing)
                     db.flush()
+            except HTTPException as exc:
+                log(r, LogLevel.ERROR, "delete_blocked", f"Không xóa được '{code}': {exc.detail}",
+                    ref_key=code, target_code=code)
+                continue
             except Exception:  # noqa: BLE001 — thường do khoá ngoại đang tham chiếu
                 # log(ERROR) đã cộng counts["error"] — không cộng tay lần nữa.
                 log(r, LogLevel.ERROR, "delete_failed",
@@ -614,13 +648,28 @@ def run(db: Session, batch: ImportBatch, wb, apply: bool) -> None:
         data[dedupe] = code
 
         existing = None if auto_code else db.query(model).filter(getattr(model, dedupe) == code).first()
+        if adapter.get("validate_row"):
+            #  Luật riêng của danh mục (vd đơn vị: tên không trùng, một gốc mỗi nhóm) — cả nhánh sửa lẫn tạo.
+            rule_msg = adapter["validate_row"](db, existing, data)
+            if rule_msg:
+                counts["skipped"] += 1
+                log(r, LogLevel.ERROR, "rule_rejected", f"{rule_msg} — bỏ qua dòng", ref_key=code, target_code=code)
+                continue
         if existing:
-            # Snapshot GIÁ TRỊ CŨ của đúng các cột sắp đổi — để revert.
-            old = {k: getattr(existing, k) for k in data}
-            for k, v in data.items():
-                setattr(existing, k, v)
-            existing.updated_by = batch.created_by
-            db.flush()
+            # Snapshot GIÁ TRỊ CŨ của đúng các cột sắp đổi — để revert. Khóa `dedupe` không đổi nên không nằm trong đó.
+            old = {k: getattr(existing, k) for k in data if k != dedupe}
+            try:
+                with db.begin_nested():
+                    for k, v in data.items():
+                        if k != dedupe:      # duoc-CR-809 (B2): không đổi mã của dòng đã có (thi0002 khớp THI0002)
+                            setattr(existing, k, v)
+                    existing.updated_by = batch.created_by
+                    db.flush()
+            except (HTTPException, IntegrityError) as e:
+                counts["skipped"] += 1
+                log(r, LogLevel.ERROR, "sync_rejected", f"{_rejection_text(e)} — bỏ qua dòng '{code}'",
+                    ref_key=code, target_code=code)
+                continue
             counts["updated"] += 1
             changes.append({"target_id": existing.id, "was_new": False,
                             "snapshot": json.dumps({"cols": old}, ensure_ascii=False, default=str)})
@@ -638,9 +687,16 @@ def run(db: Session, batch: ImportBatch, wb, apply: bool) -> None:
                         f"Trùng \"{nk}\" = '{data[nk]}' đã tồn tại (mã '{getattr(clash, dedupe)}') — bỏ qua dòng",
                         ref_key=code, target_code=code)
                     continue
-            obj = model(created_by=batch.created_by, updated_by=batch.created_by, **data)
-            db.add(obj)
-            db.flush()
+            try:
+                with db.begin_nested():
+                    obj = model(created_by=batch.created_by, updated_by=batch.created_by, **data)
+                    db.add(obj)
+                    db.flush()
+            except (HTTPException, IntegrityError) as e:
+                counts["skipped"] += 1
+                log(r, LogLevel.ERROR, "sync_rejected", f"{_rejection_text(e)} — bỏ qua dòng '{code}'",
+                    ref_key=code, target_code=code)
+                continue
             counts["created"] += 1
             changes.append({"target_id": obj.id, "was_new": True, "snapshot": ""})
             msg = f"Tạo {adapter['label']} mới '{code}'" + (" (mã tự sinh)" if auto_code else "")
@@ -720,6 +776,8 @@ def revert(db: Session, module: int, changes, user_id: int) -> tuple[int, int]:
         if not obj:
             continue
         if ch.was_new:
+            if ADAPTERS[module].get("before_revert_delete"):
+                ADAPTERS[module]["before_revert_delete"](db, obj)   # duoc-CR-809: dây ảnh đi theo mã
             db.delete(obj); deleted += 1
             continue
         if not ch.snapshot:

@@ -131,6 +131,9 @@ def run_export(db: Session, user, entity: str, fmt: str) -> tuple[bytes, str, st
     model = adapter["model"]
 
     q = db.query(model)
+    # duoc-CR-809: adapter có thể khai điều kiện nền (vd sản phẩm chỉ xuất loại mã của Thu mua)
+    if adapter.get("base_filter"):
+        q = q.filter(adapter["base_filter"]())
     # duoc-CR-660: phạm vi tính theo grant có quyền XUẤT (cổng gác `export`), không theo `read`.
     q = apply_scope(q, model, adapter["scope"], user, get_perm_profile(db, user), "export")
     q = q.order_by(model.id.desc())

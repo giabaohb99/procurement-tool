@@ -1586,15 +1586,6 @@ def run():
             db.add(Supplier(code=code, name=name, tax_code=mst, supplier_type=stype,
                             payment_terms=terms, vat=vat, is_active=True))
             seen_suppliers.add(code.upper())
-        for code, name, group, unit in (SAMPLE_PRODUCTS if not seen_products else []):
-            db.add(Product(code=code, name=name, item_group=group, unit=unit, is_active=True))
-            seen_products.add(code.upper())
-        # Phòng ban: cũng chỉ nạp khi bảng còn rỗng, tránh dựng lại phòng ban đã bị xóa trên UI.
-        for code, name in (SAMPLE_DEPARTMENTS if not seen_departments else []):
-            db.add(Department(code=code, name=name, company_id=company.id, is_active=True))
-            seen_departments.add(code.upper())
-        db.commit()
-
         # Master data thật từ JSON (sinh từ doc/datamau) — cũng chỉ nạp cho bảng còn rỗng.
         seed_dir = os.path.join(os.path.dirname(__file__), "seed_data")
 
@@ -1603,6 +1594,40 @@ def run():
                 return []
             p = os.path.join(seed_dir, n)
             return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else []
+
+        # duoc-CR-809: đơn vị + phân loại nạp TRƯỚC sản phẩm mẫu để mã mẫu có `stock_unit_id` / `item_group_id`
+        # (bộ đồng bộ `before_flush` tra id theo tên lúc ghi mã). DB đang chạy (đã có đơn vị) thì bỏ qua, như mọi danh mục mẫu.
+        units_were_empty = not seen_units
+        for u in _load("units.json", skip=bool(seen_units)):
+            nm = (u.get("name") or "").strip()
+            code = nm[:25]
+            if code and code.upper() not in seen_units:
+                db.add(Unit(code=code, name=nm[:100], is_active=True))
+                seen_units.add(code.upper())
+        ig_seq = db.query(ItemGroup).count()
+        for g in _load("item_groups.json", skip=bool(seen_item_groups)):
+            nm = (g.get("name") or "").strip()
+            if nm and nm[:100].upper() not in seen_item_groups:
+                ig_seq += 1
+                code = (g.get("code") or f"PL{ig_seq:03d}")[:25]
+                db.add(ItemGroup(code=code, name=nm[:100], std_days=str(g.get("std_days", "")),
+                                 std_days_unavail=str(g.get("std_days_unavail", "")),
+                                 note=g.get("note", ""), apply_date=g.get("apply_date", ""), is_active=True))
+                seen_item_groups.add(nm[:100].upper())
+        if units_were_empty:
+            from app.modules.catalog.standard_units import ensure_standard_units
+            db.flush()                   # phiên không autoflush: đơn vị vừa thêm phải xuống DB thì hàm mới thấy
+            ensure_standard_units(db)    # gán nhóm / hệ số, chèn đơn vị chuẩn còn thiếu (DB dựng mới không chạy migration)
+        db.commit()
+
+        for code, name, group, unit in (SAMPLE_PRODUCTS if not seen_products else []):
+            db.add(Product(code=code, name=name, item_group=group, unit=unit, is_active=True))
+            seen_products.add(code.upper())
+        # Phòng ban: cũng chỉ nạp khi bảng còn rỗng, tránh dựng lại phòng ban đã bị xóa trên UI.
+        for code, name in (SAMPLE_DEPARTMENTS if not seen_departments else []):
+            db.add(Department(code=code, name=name, company_id=company.id, is_active=True))
+            seen_departments.add(code.upper())
+        db.commit()
 
         for c in _load("companies.json", skip=bool(seen_companies)):
             code = (c.get("code") or "")[:25]
@@ -1625,22 +1650,6 @@ def run():
             if code and code.upper() not in seen_warehouses:
                 db.add(Warehouse(code=code, name=w.get("name", ""), address=w.get("address", ""), is_active=True))
                 seen_warehouses.add(code.upper())
-        for u in _load("units.json", skip=bool(seen_units)):
-            nm = (u.get("name") or "").strip()
-            code = nm[:25]
-            if code and code.upper() not in seen_units:
-                db.add(Unit(code=code, name=nm[:100], is_active=True))
-                seen_units.add(code.upper())
-        ig_seq = db.query(ItemGroup).count()
-        for g in _load("item_groups.json", skip=bool(seen_item_groups)):
-            nm = (g.get("name") or "").strip()
-            if nm and nm[:100].upper() not in seen_item_groups:
-                ig_seq += 1
-                code = (g.get("code") or f"PL{ig_seq:03d}")[:25]
-                db.add(ItemGroup(code=code, name=nm[:100], std_days=str(g.get("std_days", "")),
-                                 std_days_unavail=str(g.get("std_days_unavail", "")),
-                                 note=g.get("note", ""), apply_date=g.get("apply_date", ""), is_active=True))
-                seen_item_groups.add(nm[:100].upper())
         for b in _load("brands.json", skip=bool(seen_brands)):
             code = (b.get("code") or "")[:25]
             if code and code.upper() not in seen_brands:
