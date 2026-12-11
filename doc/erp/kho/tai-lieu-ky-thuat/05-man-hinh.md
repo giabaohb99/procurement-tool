@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 11/12/2026 | NSU209 (A1 Điều phối) | Nháp; bản phác HTML chưa vẽ | Cấp số CR khi bắt đầu làm |
+| 0.2 | 11/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực để lập trình. Chủ dự án chốt 11/12/2026: không vẽ bản phác, bám mô tả thao tác ở mục 11 | Cấp số CR khi bắt đầu làm |
 
 Tệp này trả lời: đợt 1 có **những màn nào**, mỗi màn thay sheet nào, có ô gì, nút gì, nút hiện khi nào, ai được bấm, và **giấy
 tờ in bấm ở đâu**. Đi cùng [01. Cơ sở dữ liệu](01-co-so-du-lieu-so-kho.md), [02. Báo cáo](02-bao-cao-va-bo-loc.md),
@@ -20,6 +20,8 @@ tờ in bấm ở đâu**. Đi cùng [01. Cơ sở dữ liệu](01-co-so-du-lieu
 8. [M6. Báo cáo kho](#8-m6-báo-cáo-kho)
 9. [M7 đến M11. Danh mục và chốt sổ tháng](#9-m7-đến-m11-danh-mục-và-chốt-sổ-tháng)
 10. [Các câu báo trên màn](#10-các-câu-báo-trên-màn)
+11. [Thao tác theo từng việc hằng ngày](#11-thao-tác-theo-từng-việc-hằng-ngày)
+12. [Điểm tự quyết khi lập trình](#12-điểm-tự-quyết-khi-lập-trình)
 
 ## 1. Quy ước chung
 
@@ -212,3 +214,35 @@ Câu báo do máy chủ trả, màn hiện nguyên văn.
 | Cảnh báo ghi lùi | *Phiếu có ngày trước các phiếu đã ghi của mã này; giá trị trên báo cáo theo tháng có thể lệch.* |
 | Cảnh báo không có giá | *Dòng <mã> chưa có giá. Hàng sẽ nhập với giá 0; khi có hóa đơn hãy lập phiếu điều chỉnh giá trị.* |
 | Cảnh báo lô hết hạn | *Lô <lô> đã hết hạn dùng ngày <ngày>.* |
+
+## 11. Thao tác theo từng việc hằng ngày
+
+Mỗi việc ghi đúng các bước người dùng bấm. Đây là căn cứ làm màn thay cho bản phác.
+
+| # | Việc | Ai | Các bước | Kết quả thấy ngay |
+|---|---|---|---|---|
+| 1 | Hàng mua đã về kho (thường là kho của nơi gia công) | Điều phối | Vào *Phiếu kho* › **Lập phiếu nhập từ đơn mua hàng** › chọn đơn › tích các lần giao › chọn thương hiệu › *Tạo phiếu* › xem lại số thực nhận, đính ảnh phiếu có chữ ký › *Lưu nháp* | Phiếu nhập nháp; tồn chưa đổi |
+| 2 | Duyệt phiếu | Quản lý sản xuất | Mở phiếu nháp (lọc trạng thái *nháp*) › **Xác nhận** › đọc hộp tóm tắt tồn trước, tồn sau và cảnh báo › *Đồng ý* | Phiếu có số chính thức; tồn đổi; in được bản chính thức |
+| 3 | Hàng về chưa kiểm | Điều phối | Như việc 1, trên dòng chọn tình trạng *chờ kiểm* | Tồn tăng ở cột *chờ kiểm* |
+| 4 | Kiểm xong | Điều phối | *Tồn kho* › tìm mã › nút *Lập phiếu chuyển* trên dòng *chờ kiểm* › loại *Kiểm đạt*, gõ số đạt › lưu. Phần lỗi: thêm một phiếu loại *Phát hiện lỗi* | Sau khi xác nhận: *chờ kiểm* giảm, *dùng được* và *lỗi* tăng |
+| 5 | Xuất cho tặng, mẫu thử, hủy, hao hụt | Điều phối | *Phiếu kho* › **Tạo phiếu** › *Xuất* › chọn loại nhập xuất, kho, thương hiệu, mã, số lượng, người nhận › *Lưu nháp* › **In** phiếu đề nghị để lấy chữ ký | Dòng hiện tồn trước, tồn sau; vượt tồn thì ô tồn sau đỏ |
+| 6 | Chuyển hàng giữa hai kho, giao nhận trong ngày | Điều phối | **Tạo phiếu** › *Chuyển* › kho giao, kho nhận, mã, số lượng › lưu › in phiếu đề nghị chuyển kho | Sau khi xác nhận: kho giao giảm, kho nhận tăng cùng lúc |
+| 7 | Chuyển hàng đi xa, hôm nay gửi, vài hôm sau mới tới | Điều phối | Phiếu gửi: như việc 6 nhưng kho nhận là *Hàng đi đường*, chọn thêm *kho sẽ tới*. Khi hàng tới: mở phiếu gửi › **Nhận hàng** › gõ số thực nhận › lưu | Trong lúc đi: hàng nằm ở *đang đi đường*. Nhận thiếu thì phần thiếu còn lại ở đó, hiện ở báo cáo *Sổ tổng* |
+| 8 | Mượn hàng của thương hiệu khác (cùng công ty) | Điều phối | **Tạo phiếu** › *Chuyển* › loại *Chuyển thương hiệu* › cùng một kho, chọn thương hiệu giao và thương hiệu nhận | Tồn của hai thương hiệu đổi, tổng của kho không đổi |
+| 9 | Bán hàng cho công ty khác trong tập đoàn | Điều phối hai bên | Bên bán: phiếu *Xuất* loại *Xuất bán nội bộ*, chọn công ty mua, gõ giá bán › xác nhận › in. Bên mua: mở phiếu đó › **Lập phiếu nhập bên mua** › chọn kho nhận › lưu, xác nhận | Số lượng và giá bên mua tự khớp bên bán |
+| 10 | Phát hiện phiếu đã xác nhận bị sai | Quản lý sản xuất | Mở phiếu › **Hủy phiếu** › gõ lý do › đồng ý. Rồi **Sao chép** phiếu cũ, sửa cho đúng, lưu, xác nhận | Phiếu cũ thành *đã hủy*, có phiếu hủy đi kèm; tồn về số trước khi có phiếu sai |
+| 11 | Hóa đơn về, giá khác giá đã nhập | Điều phối, Kế toán | **Tạo phiếu** › *Điều chỉnh* › loại *Điều chỉnh giá trị* › chọn dòng nhập gốc › gõ tổng chênh lệch | Hệ thống tự chia: phần còn tồn vào giá trị tồn, phần đã xuất vào chi phí |
+| 12 | Đếm kho thấy lệch | Điều phối | **Tạo phiếu** › *Điều chỉnh* › loại *Điều chỉnh theo kiểm kê* › mã, số chênh (dương là thừa, âm là thiếu) | Người xác nhận phải là người khác |
+| 13 | Bắt đầu dùng hệ thống cho một kho | A1 chạy script, Điều phối xác nhận | Gửi tệp tồn ban đầu theo mẫu › script tạo phiếu nháp › Điều phối mở xem từng dòng › Quản lý sản xuất xác nhận | Tồn của kho hiện đủ theo thương hiệu, tình trạng |
+| 14 | Muốn biết một con số tồn từ đâu ra | Ai có quyền xem | *Tồn kho* › bấm vào con số › ra *Sổ giao dịch* đã lọc › bấm số phiếu › ra phiếu › bấm chứng từ gốc › ra đơn mua hàng | Lần ngược được tới chứng từ đầu tiên |
+| 15 | Cuối tháng | Quản lý sản xuất | *Báo cáo kho* › xem *So phiếu nhập kho với đơn mua hàng*, xử lý chỗ lệch › *Chốt sổ tháng* › xem danh sách phiếu nháp còn sót › **Chốt mọi kho** › *Bảng kê gửi kế toán* › Xuất Excel | Tháng đã chốt không nhận thêm phiếu |
+| 16 | Xem hàng nào sắp thiếu | Điều phối, Thu mua | *Báo cáo kho* › *Tồn dưới mức tối thiểu* | Danh sách mã cần đặt và số đề xuất đặt |
+| 17 | Khi có đơn hàng gia công (đợt 2) | Điều phối | Làm trên **màn đơn gia công**: nhập đợt giao thành phẩm › lưu | Phiếu xuất vật tư và phiếu nhập thành phẩm sinh ngầm; màn đơn hiện số phiếu. Không phải vào màn kho |
+
+## 12. Điểm tự quyết khi lập trình
+
+Người lập trình ghi vào đây mỗi điểm về màn mà tài liệu chưa nói và mình đã tự chọn (tên ô, thứ tự cột, bố trí), mỗi điểm một dòng.
+
+| Ngày | Màn | Điểm | Đã chọn |
+|---|---|---|---|
+| | | | |

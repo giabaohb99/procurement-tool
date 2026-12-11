@@ -2,9 +2,9 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.4 | 11/12/2026 | NSU209 (A1 Điều phối) | Phạm vi đã chốt 11/12/2026; chờ bản phác màn hình | Cấp số CR khi bắt đầu lập trình |
+| 0.5 | 11/12/2026 | NSU209 (A1 Điều phối) | Đã chốt 11/12/2026; đang lập trình | Cấp số CR khi bắt đầu lập trình |
 
-Trạng thái kế hoạch: **chờ duyệt**.
+Trạng thái kế hoạch: **đang làm**.
 
 Thiết kế bảng nằm ở [cơ sở dữ liệu sổ kho](../../tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md); từ nào chưa rõ xem
 [giải thích từ ngữ](../../tai-lieu-ky-thuat/00-giai-thich-tu-ngu.md). Chủ dự án đã duyệt ngày 10/12/2026: **kho của Sản xuất dùng
@@ -81,7 +81,7 @@ Tệp *4. XUẤT NHẬP TỒN - VTBB* của Điều phối vật tư bao bì:
 |---|---|---|---|---|
 | 1 | (Bỏ theo quyết định của chủ dự án ngày 11/12/2026: không chạy thử riêng, dựng thẳng trên database dev.) Thay bằng lượt **rà tổng thể** ba mặt đã làm 11/12 | A1 | Xong | Thiết kế bản 0.6 |
 | 2 | **Tài liệu nghiệm thu** ([tệp 03](../../tai-lieu-ky-thuat/03-nghiem-thu.md)), **báo cáo** ([tệp 02](../../tai-lieu-ky-thuat/02-bao-cao-va-bo-loc.md)), **giấy tờ in** ([tệp 04](../../tai-lieu-ky-thuat/04-giay-to-in.md)) | A1 | Xong bản nháp | Chờ chủ dự án chốt 5 điểm ở mục 13.3 của thiết kế |
-| 3 | **Màn hình**: chi tiết từng màn đã viết ở [tệp 05](../../tai-lieu-ky-thuat/05-man-hinh.md); còn **bản phác HTML** của ba màn chính (danh sách phiếu, phiếu kho, tồn kho) | A1 | Tệp 05 xong | Chủ dự án và Điều phối xem bản phác một lần |
+| 3 | **Màn hình**: chi tiết từng màn và thao tác từng việc hằng ngày ở [tệp 05](../../tai-lieu-ky-thuat/05-man-hinh.md). Chủ dự án chốt 11/12/2026 **không vẽ bản phác** | A1 | Xong | |
 | 4 | Xin dữ liệu thật theo ba mẫu tệp ở [tệp 07](../../tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md) mục 2 | Chủ dự án chuyển tới phòng | Làm song song | Danh mục kho, tồn ban đầu của một kho thử |
 | 5 | **Lập trình phần máy chủ** theo mười một bước L1 đến L11 ở [tệp 06](../../tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md) mục 6 | Người lập trình (chủ dự án giao) | Bước 2 | Mã trên nhánh dev |
 | 6 | **Lập trình màn hình** | Người làm giao diện | Bước 3 được duyệt, bước 5 | Màn trên dev |

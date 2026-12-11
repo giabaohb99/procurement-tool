@@ -53,15 +53,14 @@ Chia theo lớp, để xong tài liệu là lập trình, không phải hỏi l�
 | Dữ liệu | Dữ liệu nạp sẵn, mẫu tệp phòng phải đưa | [07 mục 1, 2](tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md) | Có; **chờ phòng đưa dữ liệu thật** |
 | Báo cáo | 14 báo cáo, bộ lọc, chỉ mục | [02](tai-lieu-ky-thuat/02-bao-cao-va-bo-loc.md) | Có |
 | Giấy tờ in | 18 mẫu in, từng ô lấy từ đâu | [04](tai-lieu-ky-thuat/04-giay-to-in.md) | Có cho năm mẫu của đợt 1 |
-| Giao diện | Từng màn: ô, nút, quyền, câu báo, in ở đâu | [05](tai-lieu-ky-thuat/05-man-hinh.md) | Có |
-| Giao diện | Bản phác HTML để nhìn trước khi làm | (chưa có) | **Chưa vẽ** |
+| Giao diện | Từng màn: ô, nút, quyền, câu báo, in ở đâu; **thao tác từng việc hằng ngày** (thay cho bản phác, chủ dự án chốt không vẽ) | [05](tai-lieu-ky-thuat/05-man-hinh.md) | Có |
 | Phần mềm | Tệp mã, hàm chính, đường API, quyền, thứ tự làm, bài kiểm | [06](tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md) | Có |
 | Nghiệm thu | 112 tình huống: làm gì, phải thấy gì | [03](tai-lieu-ky-thuat/03-nghiem-thu.md) | Có |
 | Triển khai | Thứ tự đưa lên dev, prod, quay lui, việc định kỳ | [07 mục 3 đến 5](tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md) | Có |
 | Kế hoạch | Đợt 1 làm gì, xong khi nào | [Kế hoạch đợt 1](plans/261210-kho-san-xuat-dot-1-vat-tu-bao-bi/plan.md) | Có |
 | Hướng dẫn sử dụng | Bài trợ giúp cho người dùng | (viết sau khi màn chạy trên dev) | Chưa tới lúc |
 
-**Còn thiếu trước khi lập trình:** bản phác HTML của ba màn chính. **Còn thiếu để chạy thật** (không chặn việc lập trình): phòng xác
+**Tài liệu đã đủ để lập trình đợt 1.** **Còn thiếu để chạy thật** (không chặn việc lập trình): phòng xác
 nhận bảng *Khác với cách làm hiện tại*; danh mục kho và tồn ban đầu của kho thử; kế toán xác nhận các điểm hóa đơn ở mục 17 của tệp 01.
 
 ## Mục lục

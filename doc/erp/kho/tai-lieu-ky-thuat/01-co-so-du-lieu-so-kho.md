@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.7 | 11/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực để lập trình đợt 1 (chủ dự án chốt các điểm ở mục 13.3 ngày 11/12/2026); sửa dần khi làm | Cấp số CR khi bắt đầu làm |
+| 0.8 | 11/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực để lập trình đợt 1 (chủ dự án chốt các điểm ở mục 13.3 ngày 11/12/2026); sửa dần khi làm | Cấp số CR khi bắt đầu làm |
 
 **Đọc trước:** [00. Giải thích từ ngữ](00-giai-thich-tu-ngu.md), có một ví dụ kể kho làm việc thế nào và nghĩa của các từ dùng
 trong tệp này (xác nhận, phiếu hủy, giữ hàng, tình trạng hàng, thu hồi, chốt sổ tháng...).
@@ -21,6 +21,10 @@ Căn cứ: mã nguồn kho đang chạy của Thu mua (đối chiếu ngày 10/1
 
 Bản 0.2 sửa theo **lượt rà độc lập ngày 10/12** (hai agent: một agent thử bẻ gãy sổ và tiền bằng kịch bản số, một agent đối
 chiếu với mã nguồn đang chạy và 55 tính năng): 15 điểm chặn, 22 điểm nên sửa, xử lý từng điểm ở mục 15.
+
+Bản 0.8 (11/12/2026), theo chủ dự án: khi có đơn hàng gia công, người dùng **làm việc trên màn đơn gia công**, phiếu kho tương ứng
+**sinh và xác nhận ngầm** (mục 6.5, luật 28, cột `is_auto`); không vẽ bản phác màn hình, thay bằng mô tả thao tác từng việc ở
+[tệp 05](05-man-hinh.md).
 
 Bản 0.7 (11/12/2026): chủ dự án **chốt năm điểm** ở mục 13.3 theo đề xuất; tách tài liệu theo lớp để lập trình không phải hỏi lại:
 thêm [05. Màn hình](05-man-hinh.md), [06. Thiết kế phần mềm](06-thiet-ke-phan-mem.md),
@@ -313,6 +317,7 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 | requested_by | BIGINT NULL | Nhân sự yêu cầu (id nhân sự) |
 | note | VARCHAR(500) | |
 | print_note | VARCHAR(500) | Ghi chú in trên phiếu gửi nơi gia công |
+| is_auto | BOOL, mặc định không | Phiếu **do hệ thống sinh ngầm** từ một chứng từ khác (đơn gia công, đợt giao thành phẩm). Phiếu này không sửa, không hủy ở màn kho; muốn đổi thì đổi ở chứng từ gốc |
 | doc_no | VARCHAR(30) NULL | **Số phiếu chính thức**, cấp **lúc xác nhận phiếu**, liên tục theo công ty + loại phiếu + năm của ngày phiếu (`PN26-00031`). Unique cùng `company_id`. Phiếu nháp chưa có số này |
 | counter_company_id | BIGINT NULL, khóa ngoài | Công ty bên kia của giao dịch **nội bộ**: bên mua trên phiếu xuất bán nội bộ, bên bán trên phiếu nhập mua nội bộ |
 | dest_warehouse_id | BIGINT NULL, khóa ngoài | Chỉ phiếu chuyển **vào kho trung chuyển**: kho mà chuyến hàng này sẽ tới |
@@ -682,18 +687,34 @@ thiếu 500** (không chặn). Phiếu 3 xuất 802: tồn 698, còn giữ 1.198
 | Phần giữ hàng | Hủy phiếu xuất có trừ phần giữ thì trả lại `qty_issued` (mục 4.10) |
 | Phiếu hủy có hủy được không | Không. Muốn làm lại thì lập phiếu mới |
 
-### 6.5 Phiếu sinh từ đơn (phần K2)
+### 6.5 Phiếu sinh ngầm từ đơn gia công (phần K2)
+
+Chủ dự án chốt 11/12/2026: khi đã có **đơn hàng gia công** (thuê nơi gia công làm hàng), người dùng **làm việc trên màn đơn gia
+công**; phiếu kho tương ứng do hệ thống **sinh và xác nhận ngầm**, người dùng không phải sang màn kho. Ở đợt 1 chưa có đơn gia công
+trên ERP nên Điều phối lập tay phiếu loại *Xuất sản xuất theo đơn*.
 
 Kho chỉ lấy **tầng trực tiếp** của bản định mức thành phẩm: ruột bán thành phẩm (khi ruột có mã và quản tồn) và vật tư bao bì.
-Nguyên liệu của ruột **không** giữ và không xuất ở đây; chúng tiêu hao khi phối ruột (phần K4). Vì vậy hàm tính vật tư theo định mức của phần
-Sản phẩm phải trả kèm **số tầng và mã cha** của từng dòng (đã ghi vào mục 11.6 của thiết kế Sản phẩm).
+Nguyên liệu của ruột **không** giữ và không xuất ở đây; chúng tiêu hao khi phối ruột (phần K4). Vì vậy hàm tính vật tư theo định
+mức của phần Sản phẩm phải trả kèm **số tầng và mã cha** của từng dòng (đã ghi vào mục 11.6 của thiết kế Sản phẩm).
 
-| Sự kiện ở đơn | Kho làm |
+| Việc trên màn đơn gia công | Kho làm ngầm |
 |---|---|
-| Yêu cầu sản xuất được duyệt | Tính vật tư theo định mức cho từng dòng đơn; với mỗi thành phần **tầng trực tiếp**, do **bên mình lo**, có mã và có quản tồn: tạo hoặc cập nhật dòng giữ ở kho của nơi làm, thương hiệu của đơn |
-| Một đợt giao thành phẩm (nhận thêm thành phẩm) | Lượng xuất của lần này = *lượng vật tư tính cho **tổng** thành phẩm đã nhận tới lần này* trừ *lượng đã xuất*. Tính như vậy để phần làm tròn lên không cộng dồn qua các lần (802 chai cần 843 nhãn; nhận đủ 2.000 chai thì lần sau xuất 2.100 − 843 = 1.257, không phải 1.258). Tạo **một phiếu xuất nháp** loại *Xuất sản xuất theo đơn*, điền sẵn dòng, trỏ về đợt giao thành phẩm và dòng giữ; người phụ trách xem tồn trước, tồn sau, chọn lô nếu mã theo lô, rồi bấm xác nhận. Cùng lúc tạo phiếu **nhập thành phẩm** nháp |
-| Đơn đổi số lượng, hoàn tất, hủy | Cập nhật, đóng, hủy dòng giữ theo mục 4.10; phiếu đã xác nhận không đụng |
+| Đơn được duyệt | Tính vật tư theo định mức cho từng dòng đơn; với mỗi thành phần **tầng trực tiếp**, do **bên mình lo**, có mã và có quản tồn: tạo hoặc cập nhật dòng giữ hàng ở kho của nơi làm, thương hiệu của đơn |
+| Nhập một **đợt giao thành phẩm** (nhận thêm N thành phẩm) rồi bấm lưu | Trong **cùng một giao dịch** với việc lưu đợt giao: lập và xác nhận phiếu xuất loại *Xuất sản xuất theo đơn* và phiếu nhập loại *Nhập thành phẩm*, cả hai đánh dấu `is_auto`, chứng từ gốc là đợt giao đó. Màn đơn hiện ngay số hai phiếu vừa sinh, bấm vào thì mở xem |
+| Lượng vật tư xuất của đợt | *Lượng vật tư tính cho **tổng** thành phẩm đã nhận tới đợt này* trừ *lượng đã xuất*. Tính như vậy để phần làm tròn lên không cộng dồn qua các đợt (802 chai cần 843 nhãn; nhận đủ 2.000 chai thì đợt sau xuất 2.100 − 843 = 1.257, không phải 1.258) |
+| Thiếu hàng trong kho | Cả thao tác **không ghi gì** (đợt giao cũng chưa lưu); màn đơn báo rõ mã nào thiếu bao nhiêu, ở kho nào. Người dùng nhập hàng hoặc chuyển hàng tới rồi lưu lại |
+| Mã theo lô | Hệ thống tự lấy lô **hết hạn trước** trong số lô còn hàng dùng được; màn đơn cho đổi lô trước khi lưu |
+| Sửa số lượng của một đợt giao đã lưu | Hệ thống lập phiếu hủy cho bộ phiếu cũ rồi sinh bộ mới theo số mới, cũng ngầm |
+| Xóa một đợt giao | Lập phiếu hủy cho bộ phiếu của đợt đó |
+| Đơn đổi số lượng, hoàn tất, hủy | Cập nhật, đóng, hủy dòng giữ theo mục 4.10; phiếu đã xác nhận của các đợt đã giao không đụng |
 | Thành phần do khách hoặc nơi gia công lo | Không giữ, không xuất từ tồn của mình |
+
+Quyền: người dùng cần quyền của **màn đơn gia công**, không cần quyền xác nhận phiếu kho. Phiếu sinh ngầm ghi người thao tác là
+người bấm lưu trên màn đơn. Mọi luật chặn của mục 7 (tồn không âm, tháng đã chốt, kho đang dùng) vẫn áp dụng; luật cảnh báo thì
+hiện trên màn đơn trước khi lưu.
+
+Phần Kho cấp cho phần đơn gia công **một hàm** `post_auto_docs(chứng từ gốc, danh sách phiếu cần sinh)`: lập, kiểm, xác nhận trong
+giao dịch của bên gọi; trả số phiếu, hoặc danh sách thiếu hàng. Hàm này dùng lại đúng hàm xác nhận phiếu ở mục 6.1.
 
 ## 7. Luật kiểm khi ghi
 
@@ -728,6 +749,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 25 | Mỗi kho + công ty chỉ có **một** phiếu *Nhập tồn ban đầu* đã xác nhận (muốn sửa thì hủy lập lại, hoặc lập phiếu điều chỉnh) | Chặn |
 | 26 | Xuất loại cho tặng, mẫu thử mà thiếu người nhận; xuất hủy mà không đính kèm biên bản; kho của phiếu nhập khác kho ghi trên lần giao của đơn mua hàng | Cảnh báo |
 | 27 | Phiếu chuyển thương hiệu mà mã là hàng in riêng cho một thương hiệu khác | Cảnh báo |
+| 28 | Phiếu sinh ngầm (`is_auto`): không sửa, không xóa, không hủy trực tiếp; chỉ chứng từ gốc mới đổi được nó. Mỗi chứng từ gốc chỉ có **một bộ phiếu sinh ngầm đang hiệu lực** cho mỗi loại nhập xuất. Luật 21 (người xác nhận khác người lập) không áp cho phiếu sinh ngầm | Chặn |
 
 ## 8. Báo cáo, truy vấn và chỉ mục
 
@@ -911,6 +933,7 @@ Không điểm nào dưới đây đổi mà phải sửa dòng tồn.
 | 24 | Hao hụt trong mức dùng loại nào | Một phiếu xuất loại *Xuất hao hụt, đổ bỏ*, ghi khoản mục chi phí, in ra mẫu *đề nghị đưa vào chi phí*. Loại *Xuất đưa vào chi phí* dành cho hàng không phải hao hụt | Dữ liệu loại nhập xuất |
 | 25 | Lượng đặt tối thiểu bằng 0 | Đề xuất đặt đúng phần thiếu | Công thức KB06 |
 | 26 | Xuất theo đơn ở đợt 1 (chưa tự sinh) | Điều phối **lập tay** phiếu loại *Xuất sản xuất theo đơn*, như đang gõ sheet; đợt 2 hệ thống mới tự lập | Không phải sửa |
+| 28 | Phiếu kho khi có đơn hàng gia công | Người dùng nhập trên màn đơn gia công; phiếu kho **sinh và xác nhận ngầm** trong cùng thao tác. Thiếu hàng thì màn đơn báo thiếu gì, không ghi gì cả | Đổi về *sinh nháp chờ xác nhận* bằng một ô cấu hình |
 | 27 | In phiếu khi còn nháp | In được, có chữ *Nháp*; giá trên phiếu xuất, phiếu chuyển lúc đó là **giá tạm tính**. Bản gửi nơi gia công không in giá | Mẫu in |
 
 ### 13.2 Dữ liệu cần người cung cấp

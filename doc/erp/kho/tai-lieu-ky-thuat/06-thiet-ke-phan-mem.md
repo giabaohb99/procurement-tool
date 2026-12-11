@@ -61,6 +61,7 @@ Theo khuôn chung của repo: mỗi phân hệ một thư mục, tệp `model`, 
 | `resolve_stock_unit` | `doc_service.py` | Mã | Đơn vị tồn | Trước khi phần Sản phẩm xong P1: tra danh mục đơn vị theo cột chữ đơn vị của mã. Sau P1: đọc cột đơn vị tồn. **Chỉ sửa một hàm này** |
 | `close_period`, `reopen_period` | `period_service.py` | Kho, tháng | | Luật *lần lượt* ở mục 4.8 |
 | `next_doc_no` | `posting_service.py` | Công ty, loại phiếu, năm | Số chính thức | Khóa dòng đếm rồi tăng |
+| `post_auto_docs` | `posting_service.py` | Chứng từ gốc, danh sách phiếu cần sinh, người thao tác | Số các phiếu đã sinh, hoặc danh sách thiếu hàng | Cho phần đơn gia công gọi (đợt 2): lập, kiểm, xác nhận phiếu `is_auto` **trong giao dịch của bên gọi**; không tự commit. Viết sẵn ở đợt 1 cùng hàm xác nhận, có bài kiểm, chưa nơi nào gọi |
 
 ## 3. Đường API
 

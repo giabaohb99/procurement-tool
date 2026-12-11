@@ -232,7 +232,11 @@ Chủ dự án yêu cầu viết tài liệu Kho trước.
   bước lập trình, bài kiểm, khi nào phải hỏi), dữ liệu ban đầu và triển khai (37 loại nhập xuất, ba mẫu tệp, quay lui). README
   của Kho có bản đồ tài liệu theo lớp.
 
-**Chưa làm:** bản phác HTML của ba màn chính; lập trình; phòng xác nhận bảng khác với cách làm hiện tại và đưa dữ liệu thật.
+- Chủ dự án chốt không vẽ bản phác màn hình (nghiệp vụ và thao tác đã rõ là đủ) và chốt hướng khi có đơn hàng gia công: người
+  dùng nhập trên màn đơn gia công, phiếu kho sinh và xác nhận ngầm. Thiết kế lên bản 0.8; tệp màn hình thêm mười bảy việc hằng
+  ngày viết từng bước bấm.
+
+**Chưa làm:** lập trình; phòng xác nhận bảng khác với cách làm hiện tại và đưa dữ liệu thật.
 
 Mã nguồn: `doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md`, `doc/erp/kho/README.md`,
 `doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md`; các tệp 00, 02, 03, 04 cùng thư mục thiết kế Kho; kế hoạch ở
