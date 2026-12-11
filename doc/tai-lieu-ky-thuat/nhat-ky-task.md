@@ -218,10 +218,20 @@ Chủ dự án yêu cầu viết tài liệu Kho trước.
   đổi từ trong cả bộ tài liệu Kho, thêm kho tổng (kho cha gom các kho con) và bảng định nghĩa các loại kho, ghi cách Kho tự tạo
   bảng thương hiệu và bộ mã tình trạng hàng để không phải chờ.
 
-**Chưa làm:** chạy thử trên database thử; tài liệu nghiệm thu; bản phác màn hình; chủ dự án chưa duyệt kế hoạch đợt 1.
+- Viết tệp báo cáo, bộ lọc và chỉ mục (13 báo cáo, sau thêm bảng kê gửi kế toán), thêm kho tổng để xem sổ tổng, chi phí kèm lần
+  nhập, chi phí lưu kho ước tính.
+- Ngày 11/12 chủ dự án quyết không chạy thử riêng mà dựng thẳng trên database dev, và yêu cầu đánh giá lại tổng thể. Cho ba agent rà
+  độc lập: so với thông lệ quản lý kho trên thế giới, kiểm kê giấy tờ in, đi từng quy trình của phòng. Thiết kế lên bản 0.6: hai số
+  lượng và đơn vị giao dịch trên dòng phiếu, số phiếu chính thức cấp lúc xác nhận, cặp phiếu bán nội bộ giữa hai công ty, chuyển
+  kho hai bước theo từng chuyến, sửa giá sau khi đã nhập, các ô để in đủ giấy tờ, bảy luật mới, hai mươi quy ước cho người lập trình.
+- Viết tài liệu nghiệm thu đợt 1 (112 tình huống) và tài liệu giấy tờ in (18 mẫu, năm mẫu của đợt 1 có bảng từng ô lấy từ đâu).
+
+**Chưa làm:** chủ dự án chốt năm điểm ở mục 13.3 của thiết kế (giá chưa VAT, tồn tách theo công ty, phạm vi giá bình quân, lô hết
+hạn, người lập và người xác nhận); bản phác màn hình; lập trình.
 
 Mã nguồn: `doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md`, `doc/erp/kho/README.md`,
-`doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md`.
+`doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md`; các tệp 00, 02, 03, 04 cùng thư mục thiết kế Kho; kế hoạch ở
+`doc/erp/kho/plans/261210-kho-san-xuat-dot-1-vat-tu-bao-bi/`.
 
 ## san-xuat-san-pham-chay-thu-du-lieu-that-1012 | Sản xuất gia công: chạy thử cơ sở dữ liệu phần Sản phẩm với dữ liệu thật, tài liệu bản 1.1
 - status: xong

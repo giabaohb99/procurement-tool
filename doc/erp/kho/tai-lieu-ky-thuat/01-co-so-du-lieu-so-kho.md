@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.5 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, đã qua một lượt rà độc lập, chờ chạy thử và chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 0.6 | 11/12/2026 | NSU209 (A1 Điều phối) | Nháp, đã qua hai lượt rà độc lập, chờ chủ dự án chốt các điểm ở mục 13.3 rồi lập trình | Cấp số CR khi bắt đầu làm |
 
 **Đọc trước:** [00. Giải thích từ ngữ](00-giai-thich-tu-ngu.md), có một ví dụ kể kho làm việc thế nào và nghĩa của các từ dùng
 trong tệp này (xác nhận, phiếu hủy, giữ hàng, tình trạng hàng, thu hồi, chốt sổ tháng...).
@@ -22,7 +22,13 @@ Căn cứ: mã nguồn kho đang chạy của Thu mua (đối chiếu ngày 10/1
 Bản 0.2 sửa theo **lượt rà độc lập ngày 10/12** (hai agent: một agent thử bẻ gãy sổ và tiền bằng kịch bản số, một agent đối
 chiếu với mã nguồn đang chạy và 55 tính năng): 15 điểm chặn, 22 điểm nên sửa, xử lý từng điểm ở mục 15.
 
-Bản 0.5 (cùng ngày): ghi rõ **mục đích của kho tổng** (chuyển hàng giữa các kho con không làm đổi số tổng); thêm **chi phí kèm lần
+Bản 0.6 (11/12/2026) bổ sung sau **lượt rà tổng thể** theo yêu cầu của chủ dự án (ba agent: so với thông lệ quản lý kho trên thế
+giới; kiểm kê giấy tờ in; đi từng quy trình của phòng). Thêm: hai số lượng và đơn vị giao dịch trên dòng phiếu; số phiếu chính
+thức cấp lúc xác nhận; cặp phiếu bán nội bộ giữa hai công ty; chuyển kho hai bước theo từng chuyến; sửa giá sau khi đã nhập;
+các ô để in đủ giấy tờ; quy ước cho người lập trình (mục 16). Kết quả lượt rà ở mục 17. Kèm hai tệp mới:
+[03. Nghiệm thu](03-nghiem-thu.md) và [04. Giấy tờ in](04-giay-to-in.md).
+
+Bản 0.5 (10/12/2026): ghi rõ **mục đích của kho tổng** (chuyển hàng giữa các kho con không làm đổi số tổng); thêm **chi phí kèm lần
 nhập** (vận chuyển, bốc xếp) trên phiếu nhập, chọn cộng vào giá vốn hay không; báo cáo tuổi tồn thêm **chi phí lưu kho ước tính**.
 
 Bản 0.4 (cùng ngày), theo quyết định của chủ dự án: đổi tiếp từ ngữ (*dòng tồn*, *xác nhận phiếu*, *phiếu hủy*, *dòng nhập / dòng
@@ -50,6 +56,8 @@ Bản 0.3 (cùng ngày) **đổi các từ khó hiểu sang từ thường** the
 13. [Điều đã tự quyết và dữ liệu cần cung cấp](#13-điều-đã-tự-quyết-và-dữ-liệu-cần-cung-cấp)
 14. [Để sau](#14-để-sau)
 15. [Kết quả rà độc lập và cách xử lý](#15-kết-quả-rà-độc-lập-và-cách-xử-lý)
+16. [Quy ước cho người lập trình](#16-quy-ước-cho-người-lập-trình)
+17. [Kết quả lượt rà tổng thể ngày 11/12](#17-kết-quả-lượt-rà-tổng-thể-ngày-1112)
 
 ## 1. Tám nguyên tắc
 
@@ -94,11 +102,11 @@ Bản [thiết kế lại danh mục kho v0.1](tdd-redesign-kho.md) (07/2026) đ
 
 ## 3. Danh sách bảng
 
-13 bảng: 1 bảng đã có thêm cột, 12 bảng mới.
+14 bảng: 1 bảng đã có thêm cột, 13 bảng mới.
 
 | # | Bảng | Vai trò | Phần |
 |---|---|---|---|
-| 1 | `tab_warehouse` (đã có, thêm 8 cột) | Danh mục kho: kho công ty, kho tại nơi gia công, kho thương mại, kho trung chuyển | K1 |
+| 1 | `tab_warehouse` (đã có, thêm 10 cột) | Danh mục kho: kho công ty, kho tại nơi gia công, kho thương mại, kho trung chuyển | K1 |
 | 2 | `tab_stock_reason` | Danh mục **loại nhập xuất** nhập, xuất, chuyển, điều chỉnh (cột *Phân loại* trên sheet) kèm các cờ báo cáo | K1 |
 | 3 | `tab_stock_lot` | Lô: số lô, ngày sản xuất, hạn dùng | K1 |
 | 4 | `tab_stock_doc` | Đầu phiếu kho | K1 |
@@ -111,10 +119,11 @@ Bản [thiết kế lại danh mục kho v0.1](tdd-redesign-kho.md) (07/2026) đ
 | 11 | `tab_stock_loss_policy` | Hao hụt cho phép theo nơi gia công, thương hiệu, phân loại | K3 |
 | 12 | `tab_stock_recon` | Đầu phiếu đối chiếu với nơi gia công hoặc kiểm kê | K3 |
 | 13 | `tab_stock_recon_line` | Dòng đối chiếu: số bên kia báo, số theo sổ, chênh lệch, cách xử lý | K3 |
+| 14 | `tab_stock_doc_seq` | Bộ đếm số phiếu chính thức theo công ty, loại phiếu, năm | K1 |
 
 ### 3.1 Bảng nào phục vụ chức năng nào
 
-Tài liệu chức năng Kho có 55 chức năng (mã SX-KHO-01 đến 55). 47 chức năng chạy trên 13 bảng này; 8 chức năng còn lại nằm ở chỗ
+Tài liệu chức năng Kho có 55 chức năng (mã SX-KHO-01 đến 55). 47 chức năng chạy trên các bảng này; 8 chức năng còn lại nằm ở chỗ
 khác hoặc để sau.
 
 | Bảng | Chức năng phục vụ (số là mã SX-KHO) | Số chức năng | Phần |
@@ -131,7 +140,7 @@ khác hoặc để sau.
 | Hao hụt cho phép | 06 mức hao hụt theo nơi gia công · 48 báo cáo hao hụt | 2 | K3 |
 | Đối chiếu (2 bảng) | 38 nạp bảng tồn nơi gia công gửi · 39 đối chiếu · 40 lịch sử và xử lý chênh lệch · 41 so các lần gửi · 42 biên bản xác nhận tồn · 55 kiểm kê cuối năm | 6 | K3 |
 
-Chín bảng của phần K1 gánh 33 chức năng, đủ thay sổ xuất nhập tồn vật tư bao bì. Bốn bảng còn lại chỉ dựng khi làm K2, K3.
+Mười bảng của phần K1 (chín bảng trên và bộ đếm số phiếu) gánh 33 chức năng, đủ thay sổ xuất nhập tồn vật tư bao bì. Bốn bảng còn lại chỉ dựng khi làm K2, K3.
 
 | Chức năng không nằm ở 13 bảng này | Nằm ở đâu |
 |---|---|
@@ -168,7 +177,7 @@ Quy ước như phần Sản phẩm: bảng mới có năm cột chuẩn (`id`, 
 đơn giá `DECIMAL(18,4)`; tiền `DECIMAL(18,2)`; trạng thái, loại là `SMALLINT` + `IntEnum`; bảng mới chép thêm `product_code`.
 Bài kiểm chạy SQLite không bật khóa ngoài, nên mọi luật *không xóa được thứ đang dùng* do service kiểm.
 
-### 4.1 `tab_warehouse` (đã có, thêm 8 cột)
+### 4.1 `tab_warehouse` (đã có, thêm 10 cột)
 
 Cột đang có: `code` (25, unique), `name` (255), `address`, `is_active`. Mã kho cũ **giữ nguyên**, không đổi.
 
@@ -181,6 +190,7 @@ Cột đang có: `code` (25, unique), `name` (255), `address`, `is_active`. Mã 
 | is_group | BOOL, mặc định không | Đây là **kho tổng**: chỉ để gom các kho con và xem số gộp, **không lập phiếu thẳng vào** |
 | uses_stock_ledger | BOOL, mặc định không | Kho đi theo **sổ mới**. Chỉ kho bật cờ mới chọn được trên phiếu kho |
 | misa_code | VARCHAR(50) | Mã kho bên phần mềm kế toán, để đối chiếu |
+| contact_name, contact_phone | VARCHAR(100), VARCHAR(30) | Người nhận hàng tại kho và số điện thoại (in trên phiếu, danh sách nhận hàng) |
 | note | VARCHAR(500) | |
 
 **Các loại kho và việc của từng loại:**
@@ -190,7 +200,7 @@ Cột đang có: `code` (25, unique), `name` (255), `address`, `is_active`. Mã 
 | Kho công ty | Kho của chính công ty, có người của mình giữ. Phòng đang chia theo loại hàng | Mua về; chuyển từ kho khác về; nhập thành phẩm | Chuyển sang nơi gia công; xuất bán; xuất hủy | Thủ kho, Điều phối | Bốn kho của nhà máy DEGO Cần Thơ: vật tư bao bì, nguyên liệu, bán thành phẩm, thành phẩm |
 | Kho tại nơi gia công | Hàng **của mình** đang gửi ở nhà máy gia công. Mỗi nơi gia công một kho | Nhà cung cấp giao thẳng tới; chuyển từ kho công ty sang; thành phẩm làm xong chưa lấy về | Xuất cho sản xuất theo đơn; chuyển về kho mình; hao hụt | Điều phối; cuối tháng đối chiếu với số nơi gia công báo | Kho Hà Long, kho Basel, kho An Nông |
 | Kho thương mại | Kho thành phẩm để bán | Thành phẩm chuyển từ nơi gia công về | Xuất bán; chuyển trả về để xử lý | Kho của bên bán hàng | Kho chính Dr.Xanh |
-| Kho trung chuyển | Không có thật. Ghi hàng đã là của mình nhưng chưa tới nơi | Phiếu chuyển từ kho giao | Phiếu chuyển tới kho nhận | Điều phối | Hàng đi đường, hàng ở cảng |
+| Kho trung chuyển | Không có thật. Ghi hàng đã là của mình nhưng chưa tới nơi | Phiếu chuyển từ kho giao; **phiếu nhập** khi hàng nhập khẩu đã là của mình nhưng còn trên tàu, ở cảng | Phiếu chuyển tới kho nhận | Điều phối | Hàng đi đường, hàng ở cảng |
 | **Kho tổng** | Không chứa hàng trực tiếp. Là một cái tên để **gom nhiều kho con** và xem số cộng lại | Không lập phiếu vào kho tổng | Không lập phiếu ra | Người xem báo cáo | *Nhà máy DEGO Cần Thơ* gom bốn kho con; *Tất cả kho tại nơi gia công* gom các kho gia công |
 
 - **Kho tổng dùng để xem sổ tổng** (chủ dự án chốt 10/12/2026): hàng chuyển qua lại giữa các kho con thì **số tổng không được
@@ -199,14 +209,19 @@ Cột đang có: `code` (25, unique), `name` (255), `address`, `is_active`. Mã 
   và hiện thành một dòng riêng để biết còn bao nhiêu chưa tới nơi. Số tổng mà đổi sau một phiếu chuyển là lỗi phần mềm; có bài
   kiểm canh việc này.
 - **Kho tổng** là kho bật cờ `is_group`; kho con trỏ về nó bằng `parent_id`. Xếp được nhiều tầng (kho tổng trong kho tổng).
+  Ba luật giữ cây kho đúng: không cho kho làm cha của chính nó qua nhiều tầng (chặn vòng lặp); kho **đã có phiếu** không bật
+  thành kho tổng được; kho tổng không bật cờ sổ mới. Đổi kho cha của một kho thì tự do, báo cáo theo cây hiện tại.
+- **Ngưng dùng một kho** chỉ được khi kho hết hàng và không còn phiếu nháp. **Tắt cờ sổ mới** của kho đã có dòng sổ: không được.
   Phiếu chỉ lập ở kho con. Mọi báo cáo tồn chọn một kho tổng thì cộng tồn của các kho con bên dưới. Phòng trả lời ở vòng phỏng
   vấn 1 là hiện **không có một kho tổng vật lý**; vì vậy kho tổng ở đây là cách gom để xem, không phải một nơi chứa hàng. Nếu
   sau này có kho tổng thật (hàng về một nơi rồi mới chia đi) thì khai nó là một *kho công ty* bình thường.
 - **Hàng lỗi không cần kho riêng**: lỗi là *tình trạng hàng* trong cùng kho (mục 4.5). Kho lỗi đang có trong danh mục của phòng
   vẫn khai được như một kho thường nếu phòng muốn tách chỗ để; hai cách cùng chạy.
 - **Hàng đang trên đường, hàng ở cảng**: khai kho loại *kho trung chuyển*. Chuyển kho cần theo dõi *đã gửi, chưa nhận* thì lập hai phiếu
-  chuyển: kho giao sang kho *hàng đi đường*, rồi kho *hàng đi đường* sang kho nhận. Số gửi và số nhận lệch nhau thì phần
-  lệch nằm lại ở kho đi đường cho tới khi xử lý. Không cần cột trạng thái vận chuyển.
+  chuyển: phiếu gửi (kho giao sang kho *hàng đi đường*, ghi **kho đích** ở `dest_warehouse_id`), rồi phiếu nhận (kho *hàng đi
+  đường* sang kho nhận, **trỏ về phiếu gửi** làm chứng từ gốc). Nhờ vậy biết từng chuyến gửi bao nhiêu, nhận bao nhiêu, còn
+  thiếu bao nhiêu. Phần lệch nằm lại ở kho đi đường; xử lý bằng phiếu chuyển trả về kho giao, hoặc phiếu xuất loại *hao hụt*
+  từ kho đi đường. Không cần cột trạng thái vận chuyển.
 - Phạm vi dữ liệu của kho **giữ là mở cho mọi người** như hiện nay: kho của nơi gia công không có công ty nên không lọc theo
   công ty được.
 
@@ -225,6 +240,8 @@ tăng giảm do loại phiếu quyết định (mục 6). Loại nhập xuất c
 | is_zero_cost | BOOL | Phiếu nhập theo loại nhập xuất này mang **giá 0** (chiết khấu bằng hàng, hàng mẫu, cho tặng) |
 | needs_source | BOOL | Bắt buộc có chứng từ gốc mới xác nhận được |
 | is_system | BOOL | Loại hệ thống dùng (không cho ngưng, không cho đổi loại phiếu) |
+| account_hint | VARCHAR(50) | Tài khoản kế toán gợi ý cho bảng kê gửi kế toán (KB14). Chỉ là gợi ý, kế toán chốt |
+| description | VARCHAR(255) | Diễn giải: dùng khi nào |
 | sort_order | INT | |
 | is_active | BOOL | Ngưng dùng thay cho xóa |
 
@@ -232,7 +249,7 @@ Bộ loại nhập xuất ban đầu (nạp sẵn, lấy từ danh mục loại 
 
 | Loại phiếu | Loại nhập xuất |
 |---|---|
-| Nhập | Nhập tồn ban đầu · Nhập mua · Nhập sau phối · Nhập thành phẩm · Nhập thành phẩm cấn trừ · Nhập thành phẩm chiết khấu bằng hàng (giá 0) · Nhập mẫu (giá 0) · Nhập ruột thu hồi từ hàng lỗi (phòng gọi là *đổ thu*) · Nhập dư sau sản xuất · Nhập cho tặng (giá 0) · Nhập hàng đổi · Nhập khác |
+| Nhập | Nhập tồn ban đầu · Nhập mua · Nhập mua nội bộ (chứng từ gốc là phiếu xuất bán nội bộ của công ty bán) · Nhập sau phối · Nhập thành phẩm · Nhập thành phẩm cấn trừ · Nhập thành phẩm chiết khấu bằng hàng (giá 0) · Nhập mẫu (giá 0) · Nhập ruột thu hồi từ hàng lỗi (phòng gọi là *đổ thu*) · Nhập dư sau sản xuất · Nhập cho tặng (giá 0) · Nhập hàng đổi · Nhập khác |
 | Xuất | Xuất sản xuất theo đơn · Xuất nguyên liệu đi phối · Xuất bán nội bộ · Xuất bán cho nơi gia công · Xuất cho tặng · Xuất mẫu thử · Xuất đưa vào chi phí · Xuất hao hụt, đổ bỏ (hao hụt) · Xuất hủy (hao hụt) · Xuất xử lý hàng lỗi (đem đi xử lý lại, hoặc mở ra thu hồi ruột) · Xuất trả nhà cung cấp · Xuất khác |
 | Chuyển | Chuyển kho · Chuyển thương hiệu · Kiểm đạt (chờ kiểm sang thường) · Phát hiện lỗi (sang lỗi) · Xử lý xong (lỗi về thường) · Chuyển sang thu hồi · Đổi lô, gộp lô |
 | Điều chỉnh | Điều chỉnh theo kiểm kê · Điều chỉnh theo đối chiếu · Thiếu hụt khi đối chiếu (hao hụt) · Điều chỉnh giá trị · Điều chỉnh khác |
@@ -266,7 +283,7 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 
 | Cột | Kiểu | Nghĩa |
 |---|---|---|
-| code | VARCHAR(30), unique | Số phiếu, sinh **lúc tạo**: `PN`, `PX`, `PC`, `PD` + năm tháng của ngày tạo + năm chữ số chạy (`PN2612-00031`). Dùng bộ sinh số riêng (hàm sinh mã chung chỉ có ba chữ số); trùng thì thử lại |
+| code | VARCHAR(30), unique | **Số tạm** của phiếu, sinh **lúc tạo** (số chính thức ở `doc_no`): `PN`, `PX`, `PC`, `PD` + năm tháng của ngày tạo + năm chữ số chạy (`PN2612-00031`). Dùng bộ sinh số riêng (hàm sinh mã chung chỉ có ba chữ số); trùng thì thử lại |
 | doc_type | SMALLINT | `StockDocType`: 1 nhập · 2 xuất · 3 chuyển · 4 điều chỉnh |
 | reason_id | BIGINT NULL, khóa ngoài | Loại nhập xuất; phải cùng `doc_type`. Nháp để trống được, xác nhận thì bắt buộc |
 | status | SMALLINT, mặc định 1 | `StockDocStatus`: 1 nháp · 2 đã xác nhận · 3 đã hủy |
@@ -291,9 +308,19 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 | requested_by | BIGINT NULL | Nhân sự yêu cầu (id nhân sự) |
 | note | VARCHAR(500) | |
 | print_note | VARCHAR(500) | Ghi chú in trên phiếu gửi nơi gia công |
+| doc_no | VARCHAR(30) NULL | **Số phiếu chính thức**, cấp **lúc xác nhận phiếu**, liên tục theo công ty + loại phiếu + năm của ngày phiếu (`PN26-00031`). Unique cùng `company_id`. Phiếu nháp chưa có số này |
+| counter_company_id | BIGINT NULL, khóa ngoài | Công ty bên kia của giao dịch **nội bộ**: bên mua trên phiếu xuất bán nội bộ, bên bán trên phiếu nhập mua nội bộ |
+| dest_warehouse_id | BIGINT NULL, khóa ngoài | Chỉ phiếu chuyển **vào kho trung chuyển**: kho mà chuyến hàng này sẽ tới |
+| receiver_name | VARCHAR(100) | Người nhận hàng (in trên phiếu) |
+| deliverer_name | VARCHAR(100) | Người giao hàng, khi không phải tài xế |
+| delivery_address | VARCHAR(255) | Địa chỉ giao, nơi nhận |
 
-- Hàng đi **giữa hai công ty** không dùng phiếu chuyển: là một phiếu *xuất bán nội bộ* ở công ty giao và một phiếu *nhập mua* ở
-  công ty nhận.
+- Hàng đi **giữa hai công ty** không dùng phiếu chuyển: là **một cặp phiếu nối nhau**. Công ty bán lập phiếu xuất loại *Xuất bán
+  nội bộ*, ghi công ty mua ở `counter_company_id` và giá bán trên dòng. Công ty mua lập phiếu nhập loại *Nhập mua nội bộ*, chứng
+  từ gốc là phiếu xuất đó: số lượng từng dòng **bằng** phiếu xuất, giá nhập **bằng giá bán** (hệ thống điền, không gõ lại). Báo
+  cáo KB12 liệt kê phiếu xuất bán nội bộ chưa có phiếu nhập tương ứng.
+- Phiếu chuyển luôn nằm trong **một công ty**. Chuyển thương hiệu bằng phiếu chuyển chỉ dùng khi hai thương hiệu cùng công ty;
+  khác công ty thì là bán nội bộ.
 - Ảnh phiếu có chữ ký, ảnh chứng từ của nơi gia công: lưu ở bảng tệp đính kèm chung, loại đối tượng `stock_doc` (mục 10).
 - **Vòng đời:** nháp sửa và xóa được; đã xác nhận thì khóa mọi cột trừ `note`, `print_note`, `invoice_no`, `ext_order_code`,
   `sales_order_code`, `cost_note`, `driver_name`, `vehicle_no`; hủy phiếu đã xác nhận là lập phiếu hủy (mục 6.4), phiếu gốc
@@ -322,6 +349,13 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 | amount | DECIMAL(18,2) NULL | Thành tiền theo giá vốn. Hệ thống tính lúc xác nhận; riêng dòng *điều chỉnh giá trị* thì người lập nhập |
 | sale_price | DECIMAL(18,4) NULL | Đơn giá **bán** ghi trên phiếu xuất bán nội bộ, xuất bán cho nơi gia công. Chỉ để in và đối chiếu, không vào giá vốn |
 | source_line_id | BIGINT, mặc định 0 | id dòng của chứng từ gốc: **id lần giao** của đơn mua hàng, id dòng đơn, id đợt giao thành phẩm. Không đặt khóa ngoài (trỏ được tới nhiều loại bảng) |
+| qty_requested | DECIMAL(18,3) NULL | **Số lượng yêu cầu** (theo đơn vị tồn). `qty` là số **thực** nhập, xuất. Mẫu in của phòng có cả hai cột |
+| entry_unit_id, entry_qty, entry_factor | BIGINT NULL khóa ngoài, DECIMAL(18,3) NULL, DECIMAL(18,6) mặc định 1 | **Đơn vị giao dịch**: người lập gõ theo đơn vị trên chứng từ (cuộn, thùng, tấn), số lượng theo đơn vị đó, và 1 đơn vị đó bằng bao nhiêu đơn vị tồn. Hệ thống tính `qty = entry_qty × entry_factor` và chia giá theo cùng hệ số. Để trống là gõ thẳng theo đơn vị tồn |
+| vat_rate | DECIMAL(5,2) NULL | Thuế suất VAT của dòng nhập, **chỉ để hiện giá đã gồm VAT** cho người quen nhìn số đó; không vào giá vốn |
+| sale_amount | DECIMAL(18,2) NULL | Thành tiền **bán** trên phiếu xuất bán nội bộ (đi với `sale_price`) |
+| expense_amount | DECIMAL(18,2) NULL | Chỉ dòng *điều chỉnh giá trị*: phần chênh lệch **đưa thẳng vào chi phí**, không vào giá trị tồn (mục 6.2) |
+| ref_line_id | BIGINT NULL, khóa ngoài tới chính bảng này | **Dòng phiếu gốc** mà dòng này sửa hoặc trả: dòng nhập gốc của phiếu trả nhà cung cấp, của phiếu điều chỉnh giá trị |
+| aged_from | DATE NULL | Chỉ phiếu *nhập tồn ban đầu*: ngày hàng thật sự về kho, để tính tuổi tồn đúng |
 | reservation_id | BIGINT NULL, khóa ngoài | Dòng xuất này trừ vào phần giữ nào (phần K2) |
 | note | VARCHAR(255) | |
 
@@ -522,6 +556,12 @@ thương hiệu, lô, công ty), vì số nơi gia công gửi không tách tớ
 | Mở lại | Đối chiếu đã chốt mở lại được khi tháng đó của kho còn mở; phiếu điều chỉnh đã xác nhận không tự mất, muốn bỏ thì hủy |
 | Chốt sổ tháng | Đối chiếu đã chốt là căn cứ để chốt sổ tháng của kho đó; hệ thống không tự khóa |
 
+### 4.13 `tab_stock_doc_seq` (mới): bộ đếm số phiếu chính thức
+
+`company_id` · `doc_type` · `year` (năm của ngày phiếu) · `last_no` INT. Unique `(company_id, doc_type, year)`. Lúc xác nhận phiếu,
+hàm xác nhận khóa dòng đếm, tăng một, ghi vào `doc_no`. Số đã cấp không cấp lại, kể cả khi phiếu bị hủy. Phiếu hủy cũng là một
+phiếu đã xác nhận nên có số riêng.
+
 ## 5. Bộ mã
 
 | Bộ mã | Giá trị |
@@ -572,11 +612,12 @@ chuyển có cả hai: giảm ở bên giao, tăng ở bên nhận.
 
 | Trường hợp | Số tiền `amount` của dòng sổ |
 |---|---|
-| **Dòng nhập** của phiếu nhập | `qty × unit_cost` người lập nhập, **cộng phần chi phí kèm lần nhập được chia cho dòng đó** khi phiếu bật cộng vào giá vốn. Chia theo tỷ lệ giá trị của từng dòng; dòng cuối nhận phần lẻ do làm tròn. Loại nhập xuất có cờ giá 0 thì 0; hàng không phải của mình thì 0 |
+| **Dòng nhập** của phiếu nhập | `qty × unit_cost` người lập nhập, **cộng phần chi phí kèm lần nhập được chia cho dòng đó** khi phiếu bật cộng vào giá vốn. Chia theo tỷ lệ giá trị của từng dòng (tổng giá trị bằng 0 thì chia theo số lượng); dòng cuối nhận phần lẻ do làm tròn; dòng giá 0 theo loại nhập xuất và hàng không phải của mình không nhận phần chia. Loại nhập xuất có cờ giá 0 thì 0; hàng không phải của mình thì 0 |
 | **Dòng xuất, mọi loại phiếu** (xuất, bên giao của phiếu chuyển, điều chỉnh giảm, phiếu hủy của một phiếu nhập) | `làm tròn(qty × giá trị hiện có ÷ tồn hiện có, 2)`, **không vượt giá trị hiện có**. Phần này **đưa tồn về 0** thì lấy **toàn bộ** giá trị hiện có, để không sót và không âm số lẻ |
 | Bên nhận của phiếu chuyển | Đúng bằng số tiền của bên giao. Hàng chuyển đi **giữ nguyên giá trị** |
 | Điều chỉnh tăng | `qty × unit_cost` nếu có nhập giá; trống thì theo giá bình quân hiện có của dòng tồn; dòng tồn chưa từng có hàng thì 0 kèm cảnh báo |
-| Điều chỉnh chỉ đổi giá trị (`qty = 0`) | `amount` người lập nhập, dương hoặc âm. Chỉ được khi dòng tồn **đang có hàng**, là hàng của mình, và giá trị sau điều chỉnh không âm |
+| Điều chỉnh chỉ đổi giá trị (`qty = 0`) | Dùng khi **giá nhập bị sửa sau** (hóa đơn về khác giá đã nhập). Người lập trỏ dòng nhập gốc và gõ tổng chênh lệch. Hệ thống chia hai phần: phần ứng với hàng **còn tồn** cộng vào giá trị tồn (`amount`), phần ứng với hàng **đã xuất** đưa thẳng vào chi phí (`expense_amount`, không vào sổ). Tỷ lệ còn tồn = tồn hiện có của dòng tồn ÷ số lượng của dòng nhập gốc, không quá 1. Hàng không phải của mình thì không điều chỉnh giá trị. Giá trị sau điều chỉnh không được âm |
+| Xuất trả nhà cung cấp (dòng có `ref_line_id`) | Lấy theo **giá của dòng nhập gốc**, không theo bình quân hiện có; không vượt giá trị hiện có của dòng tồn |
 | **Dòng nhập của phiếu hủy** (hủy một phiếu xuất, hủy bên giao của phiếu chuyển) | Đúng số tiền của dòng sổ gốc |
 
 - `unit_cost` của dòng sổ = `amount ÷ qty`, làm tròn 4 số lẻ, để hiện.
@@ -608,6 +649,12 @@ Kho tại nơi gia công Hà Long, thương hiệu IDA, mã `CHT9001` (giả), t
 Ca có chi phí kèm lần nhập: phiếu nhập 1.000 cái giá 2.000, chi phí vận chuyển 100.000, có cộng vào giá vốn. Dòng sổ ghi
 +2.100.000; tồn 1.000 cái, giá trị 2.100.000, bình quân 2.100. Nếu không cộng: giá trị 2.000.000, 100.000 chỉ nằm trên phiếu để
 báo cáo chi phí.
+
+Ca sửa giá sau nhập: mua 1.000 cái giá 2.000, đã xuất 600, hóa đơn về ghi 2.100 (chênh 100.000). Còn tồn 400 trên 1.000 nên 40.000
+cộng vào giá trị tồn (bình quân thành 2.100), 60.000 ghi là chi phí. Nếu đã xuất hết thì cả 100.000 là chi phí, sổ kho không đổi.
+
+Ca đơn vị giao dịch: mua 20 cuộn nhãn, mỗi cuộn 5.000 cái, giá 1.500.000 một cuộn. Người lập gõ 20 cuộn, hệ số 5.000: tồn tăng
+100.000 cái, giá 300 đồng một cái, giá trị 30.000.000.
 
 Kiểm thêm một ca làm tròn: tồn 30.000 cái, giá trị 2.000.000 (bình quân 66,6667). Chuyển *Kiểm đạt* cả 30.000: dòng xuất
 lấy toàn bộ 2.000.000 (không phải 30.000 × 66,6667 = 2.000.001), dòng tồn nguồn còn 0 cái, giá trị 0.
@@ -669,6 +716,13 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 18 | Xóa: chỉ xóa được phiếu nháp. Kho, mã, lô, loại nhập xuất, thương hiệu, đơn vị đã có dòng sổ thì không xóa được, chỉ ngưng dùng. Service kiểm, không trông vào khóa ngoài | Chặn |
 | 19 | Ngày của phiếu sớm hơn ngày của dòng sổ cuối cùng của cùng dòng tồn (ghi lùi) | Cảnh báo: giá trị theo kỳ có thể lệch |
 | 20 | Mã **đã có dòng sổ** thì không đổi được đơn vị tồn, cờ quản tồn; cờ theo lô chỉ bật thêm, không tắt. Luật này do phần Kho cài ở sự kiện lưu của bảng sản phẩm, vì đường cũ của Thu mua cũng sửa được đơn vị | Chặn |
+| 21 | **Người xác nhận phải khác người lập** với: phiếu điều chỉnh, phiếu xuất loại *Xuất hủy*, việc hủy một phiếu, việc mở lại tháng đã chốt. Bật tắt được ở cấu hình | Chặn |
+| 22 | Phiếu *Nhập mua nội bộ*: phải trỏ một phiếu *Xuất bán nội bộ* đã xác nhận có `counter_company_id` là công ty của phiếu nhập; số lượng từng mã bằng phiếu xuất; mỗi phiếu xuất chỉ được nhập một lần | Chặn |
+| 23 | Phiếu chuyển **ra khỏi** kho trung chuyển phải trỏ phiếu đã chuyển vào; tổng nhận của một chuyến không vượt số đã gửi | Chặn |
+| 24 | Xuất trả nhà cung cấp trỏ một lần giao: tổng trả không vượt tổng đã nhập của lần giao đó | Chặn |
+| 25 | Mỗi kho + công ty chỉ có **một** phiếu *Nhập tồn ban đầu* đã xác nhận (muốn sửa thì hủy lập lại, hoặc lập phiếu điều chỉnh) | Chặn |
+| 26 | Xuất loại cho tặng, mẫu thử mà thiếu người nhận; xuất hủy mà không đính kèm biên bản; kho của phiếu nhập khác kho ghi trên lần giao của đơn mua hàng | Cảnh báo |
+| 27 | Phiếu chuyển thương hiệu mà mã là hàng in riêng cho một thương hiệu khác | Cảnh báo |
 
 ## 8. Báo cáo, truy vấn và chỉ mục
 
@@ -679,7 +733,7 @@ Bảng dưới là bản tóm tắt. Bộ lọc, cột, cách tính của từng
 |---|---|---|---|---|
 | KB01 | Tồn hiện tại theo kho, thương hiệu, mã; cột thường, chờ kiểm, lỗi, thu hồi, đang giữ, có thể sản xuất, giá trị | TỒN KHO; 8.1 / 9.1 Tồn kho tổng | `tab_stock_balance`, `tab_stock_reservation` | K1 (cột giữ: K2) |
 | KB02 | Sổ giao dịch: từng dòng sổ, tồn sau mỗi giao dịch. Xếp theo ngày của phiếu, rồi lúc xác nhận, rồi `id` | TỒN KHO THEO KỲ; GIAO DỊCH VTBB | `tab_stock_ledger` (tồn sau giao dịch tính bằng hàm cửa sổ theo dòng tồn) | K1 |
-| KB03 | Xuất nhập tồn theo kỳ: đầu kỳ, nhập, xuất, chuyển kho, điều chỉnh, cuối kỳ; số lượng và giá trị. Phiếu *Nhập tồn ban đầu* có ngày trong kỳ hiện ở cột **đầu kỳ** của kỳ đó | XNT VTBB; báo cáo tháng, quý | `tab_stock_ledger` gom theo `doc_date` và nhóm báo cáo của loại nhập xuất | K1 |
+| KB03 | Xuất nhập tồn theo kỳ: đầu kỳ, nhập, xuất, chuyển kho, điều chỉnh, cuối kỳ; số lượng và giá trị. **Mặc định chỉ tính hàng dùng được**; chọn xem riêng hàng chờ kiểm, hàng lỗi, hoặc tất cả (không cộng lẫn các tình trạng). Phiếu *Nhập tồn ban đầu* có ngày trong kỳ hiện ở cột **đầu kỳ** của kỳ đó | XNT VTBB; báo cáo tháng, quý | `tab_stock_ledger` gom theo `doc_date` và nhóm báo cáo của loại nhập xuất | K1 |
 | KB04 | Danh sách phiếu kho; lọc loại, loại nhập xuất, trạng thái, kho, nơi gia công, ngày, chứng từ gốc | NHẬP KHO, XUẤT KHO, 3. NXC THỰC TẾ | `tab_stock_doc` | K1 |
 | KB05 | Tồn theo lô và hạn dùng; lô sắp hết hạn | 8 / 9 Tồn kho chi tiết; 4. TỒN KHO THỰC TẾ | `tab_stock_balance`, `tab_stock_lot` | K1 |
 | KB06 | Cảnh báo tồn dưới mức tối thiểu và đề xuất đặt, tính ở mức **kho + mã**: `làm tròn lên((mức tối thiểu − tồn − đang đặt) ÷ lượng đặt tối thiểu) × lượng đặt tối thiểu`. *Đang đặt* = số chưa nhận của các dòng đơn mua hàng còn hiệu lực theo mã và mã kho (đơn mua hàng không có thương hiệu) | MIN MOQ; THÔNG TIN | `tab_stock_level`, `tab_stock_balance`, dòng đơn mua hàng | K1 |
@@ -690,6 +744,7 @@ Bảng dưới là bản tóm tắt. Bộ lọc, cột, cách tính của từng
 | KB11 | Đối chiếu tồn với nơi gia công, so các lần gửi, lịch sử xử lý chênh lệch | ĐỐI CHIẾU NCC; ĐỐI CHIẾU CÁC LẦN; LỊCH SỬ ĐỐI CHIẾU; biên bản xác nhận tồn | `tab_stock_recon`, `tab_stock_recon_line` | K3 |
 | KB12 | Lệch giữa phiếu nhập mua và đơn mua hàng: lần giao chưa có phiếu nhập; số lượng, giá khác nhau; **lần giao đã bị xóa** mà phiếu nhập vẫn còn | Không có | `tab_stock_doc_line` (theo `source_line_id`), bảng lần giao và dòng của đơn mua hàng | K1 |
 | KB13 | Sổ tổng theo kho tổng: tổng của các kho con, hàng đang đi đường (tồn ở kho trung chuyển), và dòng kiểm *mọi phiếu chuyển vào bằng ra* | Không có | `tab_stock_balance`, `tab_warehouse`, `tab_stock_ledger` | K1 |
+| KB14 | Bảng kê phiếu gửi kế toán: phiếu đã xác nhận theo công ty và khoảng ngày, kèm số phiếu chính thức, số hóa đơn, giá trị, tài khoản gợi ý. Xuất Excel để kế toán nhập phần mềm kế toán | Không có | `tab_stock_doc`, `tab_stock_doc_line`, `tab_stock_reason` | K1 |
 
 Chỉ mục:
 
@@ -719,7 +774,7 @@ của báo cáo tính thẳng từ sổ. Mọi danh sách phân trang và xếp 
 | Nơi phải khai khi thêm khóa quyền | Bảy sổ theo quy trình thêm khóa quyền của repo: danh sách khóa và nhãn, bảng phạm vi, bảng nối khóa với model, vai trò mẫu trong seed (prod tick tay), hai tệp kiểu và nhóm quyền của giao diện v2, danh mục hành động (xác nhận, hủy, chốt sổ tháng, chốt đối chiếu), bài kiểm canh. Thêm: danh sách model cho migration, tệp bộ mã và lệnh sinh bản TypeScript |
 | Danh mục | Kho giữ khóa `warehouse` đang có. Loại nhập xuất, mức tối thiểu, chính sách hao hụt: người có quyền duyệt của `stock_doc` |
 | Giá | Người không có `stock_value` chỉ thấy số lượng; cột giá bị che thì không cho xếp theo cột đó |
-| Bước duyệt | Chưa có bước duyệt riêng: người có quyền *xác nhận* chịu trách nhiệm. Cần duyệt nhiều cấp thì dùng **máy duyệt cấu hình sẵn có** của hệ thống, không viết cứng |
+| Bước duyệt | Vai trò mẫu: **Điều phối** lập và sửa phiếu nháp; **Quản lý sản xuất** xác nhận, hủy, chốt sổ tháng (đúng cách phòng đang làm: Điều phối lập, Quản lý sản xuất duyệt). Không có trạng thái *chờ duyệt* riêng: phiếu nháp chính là phiếu chờ xác nhận. Luật 21 buộc người xác nhận khác người lập ở các việc nhạy cảm. Cần duyệt nhiều cấp thì dùng **máy duyệt cấu hình sẵn có** của hệ thống, không viết cứng |
 | Nhật ký | Xác nhận, hủy, khóa và mở kỳ, chốt và mở lại đối chiếu đều ghi nhật ký hành động. Sổ kho tự nó đã là lịch sử |
 | Nhiều công ty | Công ty nằm trong dòng tồn. Một kho vật lý giữ hàng của nhiều công ty được; mỗi phiếu một công ty |
 
@@ -728,7 +783,7 @@ của báo cáo tính thẳng từ sổ. Mọi danh sách phân trang và xếp 
 | Chỗ | Việc phải làm |
 |---|---|
 | Sổ cũ của Thu mua (`tab_inventory`, `tab_inventory_move`, `tab_goods_receipt`) | **Không đổi.** Các đường ghi qua đơn mua hàng giữ nguyên, kể cả với kho đã bật cờ sổ mới |
-| Danh mục kho: tám cột mới | Khai ở mọi chỗ đang liệt kê cứng cột của kho: ba schema và danh sách cột lọc, cột CSV của bộ CRUD kho; sổ đăng ký xuất tệp; đường nhập danh mục kho từ Excel; cấu hình màn và kiểu dữ liệu kho ở giao diện v2. Cột mới đều có mặc định nên đường tạo, sửa và seed hiện có không hỏng |
+| Danh mục kho: mười cột mới | Khai ở mọi chỗ đang liệt kê cứng cột của kho: ba schema và danh sách cột lọc, cột CSV của bộ CRUD kho; sổ đăng ký xuất tệp; đường nhập danh mục kho từ Excel; cấu hình màn và kiểu dữ liệu kho ở giao diện v2. Cột mới đều có mặc định nên đường tạo, sửa và seed hiện có không hỏng |
 | Phạm vi dữ liệu của kho | **Giữ mở** như hiện nay (ghi chú trong mã đang nhắc đổi khi thêm công ty: không đổi, vì kho nơi gia công không có công ty) |
 | Ô chọn kho của yêu cầu mua hàng, đơn mua hàng, công cụ trợ lý AI | Ẩn kho loại *kho trung chuyển*; kho tại nơi gia công vẫn hiện (hàng mua giao thẳng tới nơi gia công) |
 | Màn tồn và điều chỉnh tay của sổ cũ | Kho đã bật cờ: màn tồn của Thu mua thêm dòng chú *xem ở sổ kho sản xuất*; đường điều chỉnh tay của sổ cũ vẫn chạy trên sổ cũ, không đụng sổ mới |
@@ -736,7 +791,7 @@ của báo cáo tính thẳng từ sổ. Mọi danh sách phân trang và xếp 
 | Kiểm tham chiếu trước khi xóa | Thêm bảng mới vào các bộ đếm: danh mục chung (kho, **đơn vị**, **phân loại**), công ty, sản phẩm và nhà cung cấp (hai bộ này đang đếm theo chuỗi mã, bảng mới phải đếm theo id). Thương hiệu hàng hóa chưa có bộ đếm: phần Sản phẩm P1 lập, Kho khai thêm |
 | Gộp công ty trùng | Khai các bảng mới có `company_id` vào danh sách bảng đặc biệt và danh sách cứng của hàm gộp; bảng tồn phải **cộng dồn** hai dòng trùng dòng tồn sau khi gộp |
 | Tệp đính kèm loại `stock_doc` | Khai ở ba nơi: chính sách tệp theo loại đối tượng, hàm tìm bản ghi cha để xét quyền, danh sách loại riêng tư. Gắn ảnh sau khi phiếu đã xác nhận cần quyền sửa của `stock_doc` |
-| Báo cáo thu mua và trang chủ đang cộng giá trị tồn của sổ cũ | Giữ nguyên, **không** cộng giá trị sổ mới vào |
+| Báo cáo thu mua và trang chủ đang cộng giá trị tồn của sổ cũ | **Không** cộng giá trị sổ mới vào. Kho đã bật cờ sổ mới thì **loại khỏi** tổng giá trị tồn của sổ cũ ở hai chỗ đó, vì sổ cũ ở các kho này chỉ tăng, không bao giờ giảm, để lâu sẽ phình sai |
 | Trợ lý AI đọc tồn | Giữ công cụ cũ cho sổ cũ; công cụ đọc sổ mới thêm sau, khi phần K1 chạy |
 | Phần Sản phẩm | Dùng các điểm bám ở mục 11.6 của thiết kế Sản phẩm. Ba thay đổi đã ghi sang đó: `StockCondition` thêm số 4; hàm tính vật tư theo định mức trả thêm số tầng và mã cha; hàm đổi mã nhà cung cấp trả thêm hệ số và đơn vị bên họ |
 
@@ -779,7 +834,13 @@ của báo cáo tính thẳng từ sổ. Mọi danh sách phân trang và xếp 
 | Sửa, xóa dòng trên sheet bất kỳ lúc nào | Phiếu đã xác nhận không sửa; hủy bằng phiếu hủy |
 | Sổ có dòng tồn âm | Bị chặn |
 | Lượng nhập kéo từ sheet kết quả thu mua theo ngày, mã, mã đơn | Lấy từ lần giao của đơn mua hàng trên ERP |
-| Một sổ ghi chung nhiều công ty | Mỗi phiếu một công ty |
+| Một sổ ghi chung nhiều công ty | Mỗi phiếu một công ty; **tồn tách theo công ty**. Hàng mua bằng hóa đơn của công ty A muốn dùng cho đơn của công ty B thì phải bán nội bộ trước |
+| Giá nhập ghi **đã gồm VAT** | Giá vốn ghi **chưa VAT** (hàng tồn kho không tính thuế được khấu trừ); phiếu hiện thêm giá đã gồm VAT để dễ so |
+| Điều phối lập, Quản lý sản xuất duyệt trên giấy | Điều phối lập phiếu nháp; Quản lý sản xuất bấm xác nhận trên hệ thống. Không có trạng thái *chờ duyệt* riêng |
+| Xuất bán vật tư cho nơi gia công không trừ tồn trên sổ | Có trừ tồn |
+| Phiếu có hai cột số lượng yêu cầu và thực xuất | Giữ đủ hai cột; tồn đổi theo số thực |
+| Nhập chưa có giá thì chờ hóa đơn mới nhập | Cho nhập giá 0 kèm cảnh báo; hóa đơn về thì lập điều chỉnh giá trị |
+| Số phiếu tự đánh trên sheet | Hệ thống cấp: số tạm lúc tạo, số chính thức lúc xác nhận, liên tục theo từng công ty |
 
 **Tồn ban đầu.** Không nạp lại lịch sử nhập xuất cũ. Mỗi kho chọn một **ngày chốt**; lập phiếu nhập loại *Nhập tồn ban đầu* cho
 từng kho với số lượng, tình trạng (dùng được, lỗi), lô và đơn giá tại ngày đó. Phiếu tồn ban đầu đi qua đúng hàm xác nhận phiếu. Điều kiện
@@ -792,7 +853,7 @@ Mỗi phần đi đủ bốn cổng như phần Sản phẩm: viết kỹ, agent
 | # | Phần | Bảng | Cần trước | Thay được gì |
 |---|---|---|---|---|
 | K0 | Chạy thử thiết kế trên database thử: lược đồ, hàm xác nhận phiếu, các ví dụ ở mục 6.3, lưới `CHECK`, hai phiếu ghi cùng lúc (ca này chỉ thử được trên MySQL, SQLite bỏ qua khóa dòng) | (không) | Database thử của phần Sản phẩm | |
-| K1 | Kho lõi: danh mục kho, loại nhập xuất, lô, phiếu, sổ, tồn, chốt sổ tháng, mức tối thiểu, tồn ban đầu; báo cáo KB01 đến KB08, KB12, KB13 | Bảng 1 đến 9 | **Không chờ phần Sản phẩm** (xem dưới bảng) | Sổ xuất nhập tồn vật tư bao bì (trừ xuất theo đơn) |
+| K1 | Kho lõi: danh mục kho, loại nhập xuất, lô, phiếu, sổ, tồn, chốt sổ tháng, mức tối thiểu, tồn ban đầu; báo cáo KB01 đến KB08, KB12, KB13, KB14 | Bảng 1 đến 9 và 14 | **Không chờ phần Sản phẩm** (xem dưới bảng) | Sổ xuất nhập tồn vật tư bao bì (trừ xuất theo đơn) |
 | K2 | Nối kho với đơn: giữ hàng, phiếu xuất và phiếu nhập thành phẩm sinh từ đơn; KB09 | Bảng 10 | K1; P4 của phần Sản phẩm (hàm tính vật tư theo định mức); yêu cầu sản xuất | Sheet xuất kho theo đơn, cột xuất tạm |
 | K3 | Đối chiếu với nơi gia công, kiểm kê, hao hụt; KB10, KB11 | Bảng 11 đến 13 | K1; P5 của phần Sản phẩm (hàm đổi mã) | Các sheet đối chiếu, biên bản xác nhận tồn |
 | K4 | Nguyên liệu, bán thành phẩm theo lô; **lệnh phối** (cần bảng riêng cho đầu lệnh, thiết kế khi tới phần này) | Bảng K1 và bảng lệnh phối | K1, K2 | Sổ xuất nhập tồn nguyên liệu, bán thành phẩm |
@@ -803,7 +864,7 @@ nhỏ thuộc P1 của phần Sản phẩm được xử lý như sau để K1 k
 
 | Thứ Kho cần | Khi P1 chưa gộp | Khi P1 đã gộp |
 |---|---|---|
-| Bảng thương hiệu hàng hóa `tab_product_brand` | **Migration của Kho tạo bảng này** (đúng cột như thiết kế Sản phẩm mục 4.3). Phần Sản phẩm không tạo lại, chỉ thêm cột thương hiệu trên mã | Dùng chung |
+| Bảng thương hiệu hàng hóa `tab_product_brand` | **Migration của Kho tạo bảng này** (đúng cột như thiết kế Sản phẩm mục 4.3, thêm `default_company_id`: công ty mặc định của thương hiệu, để điền sẵn công ty trên phiếu). Phần Sản phẩm không tạo lại, chỉ thêm cột thương hiệu trên mã | Dùng chung |
 | Đơn vị tồn của mã | Tra danh mục đơn vị theo cột chữ `unit` đang có của mã. Mã chưa có đơn vị thì chưa lập phiếu được | Đổi sang đọc `stock_unit_id`; một hàm, một chỗ |
 | Cờ quản tồn, cờ theo lô | Coi mọi mã đều quản tồn; lô **không bắt buộc** | Áp luật 4 và 6 của mục 7 đầy đủ |
 | Bộ mã tình trạng hàng `StockCondition` | **Kho khai bộ mã này** (đủ bốn số) | Phần Sản phẩm dùng lại, không khai lại |
@@ -839,7 +900,13 @@ Không điểm nào dưới đây đổi mà phải sửa dòng tồn.
 | 18 | Hàng mua về kho sản xuất | Điều phối lập phiếu nhập từ đơn mua hàng, chọn thương hiệu; không tự sinh ngầm | Bật tự sinh khi đơn mua hàng có thương hiệu |
 | 19 | Đối chiếu so ở mức nào | Kho + mã + tình trạng; chênh lệch do người lập phiếu điều chỉnh chia vào thương hiệu, lô | Thêm cột thương hiệu, lô vào dòng đối chiếu khi nơi gia công gửi được số tách |
 | 20 | Hao hụt tính trên mẫu số nào | Lượng hao hụt chia lượng xuất sản xuất cùng kỳ | Một dòng trong truy vấn KB10 |
-| 21 | Chuyển kho có theo dõi hàng đang đi | Hai phiếu chuyển qua kho trung chuyển *hàng đi đường* | Không phải sửa bảng |
+| 21 | Chuyển kho có theo dõi hàng đang đi | Hai phiếu chuyển qua kho trung chuyển *hàng đi đường*, phiếu nhận trỏ phiếu gửi | Không phải sửa bảng |
+| 22 | Số phiếu | Số tạm lúc tạo; số chính thức cấp lúc xác nhận, liên tục theo công ty, loại phiếu, năm | Đổi khuôn số ở bộ đếm |
+| 23 | Đơn vị trên chứng từ khác đơn vị tồn | Người lập gõ theo đơn vị chứng từ kèm hệ số; hệ thống đổi về đơn vị tồn | Không phải sửa |
+| 24 | Hao hụt trong mức dùng loại nào | Một phiếu xuất loại *Xuất hao hụt, đổ bỏ*, ghi khoản mục chi phí, in ra mẫu *đề nghị đưa vào chi phí*. Loại *Xuất đưa vào chi phí* dành cho hàng không phải hao hụt | Dữ liệu loại nhập xuất |
+| 25 | Lượng đặt tối thiểu bằng 0 | Đề xuất đặt đúng phần thiếu | Công thức KB06 |
+| 26 | Xuất theo đơn ở đợt 1 (chưa tự sinh) | Điều phối **lập tay** phiếu loại *Xuất sản xuất theo đơn*, như đang gõ sheet; đợt 2 hệ thống mới tự lập | Không phải sửa |
+| 27 | In phiếu khi còn nháp | In được, có chữ *Nháp*; giá trên phiếu xuất, phiếu chuyển lúc đó là **giá tạm tính**. Bản gửi nơi gia công không in giá | Mẫu in |
 
 ### 13.2 Dữ liệu cần người cung cấp
 
@@ -858,6 +925,16 @@ Không điểm nào dưới đây đổi mà phải sửa dòng tồn.
 | 1 | **Đã duyệt ngày 10/12/2026:** hướng sổ riêng, không đụng sổ cũ của Thu mua. Hệ quả: trong lúc này có hai sổ; đơn mua hàng nhận hàng vào kho sản xuất vẫn xác nhận cũ, còn sổ mới chỉ nhận khi Điều phối lập phiếu nhập |
 | 2 | Chủ dự án chốt 10/12/2026: Kho làm **song song** với phần Sản phẩm, không chờ. Còn lại: duyệt [kế hoạch đợt 1](../plans/261210-kho-san-xuat-dot-1-vat-tu-bao-bi/plan.md): phạm vi, người lập trình, kho thử |
 
+Thêm sau lượt rà tổng thể 11/12/2026, **cần chốt trước khi lập trình**:
+
+| # | Điểm | Đề xuất | Vì sao phải chốt trước |
+|---|---|---|---|
+| 3 | Giá vốn ghi **chưa VAT** hay **đã gồm VAT** | Chưa VAT; phiếu hiện thêm giá gồm VAT | Phòng đang ghi giá gồm VAT. Đổi sau là phải tính lại mọi giá trị tồn |
+| 4 | **Tồn tách theo công ty**: hàng mua bằng hóa đơn công ty A không dùng thẳng cho đơn công ty B, phải bán nội bộ | Giữ tách (phòng đã trả lời vậy ở vòng 1, và đúng luật hóa đơn) | Sheet hiện ghi chung; Điều phối sẽ phải lập thêm phiếu bán nội bộ |
+| 5 | **Giá bình quân tính theo từng kho + thương hiệu + mã** (đúng cách sheet tồn kho tổng đang tính) | Giữ; coi giá trị trên ERP là số quản trị | Phần mềm kế toán có thể tính một giá cho cả công ty; hai số sẽ lệch nhau |
+| 6 | **Lô thuốc hết hạn** vẫn cho xuất kèm cảnh báo, hay chặn | Cảnh báo (theo nguyên tắc kiểm tuân thủ không chặn) | Lượt rà nêu luật cấm bán thuốc hết hạn; tài liệu của phòng ghi không cho xuất |
+| 7 | Điều phối lập, Quản lý sản xuất xác nhận; người lập **không tự xác nhận** phiếu điều chỉnh, xuất hủy, hủy phiếu | Như đề xuất, tắt được ở cấu hình | Quyết định vai trò mẫu và bài kiểm quyền |
+
 ## 14. Để sau
 
 | Việc | Vì sao chưa |
@@ -872,9 +949,15 @@ Không điểm nào dưới đây đổi mà phải sửa dòng tồn.
 | Ghi giảm giá trị hàng tồn lâu, hàng lỗi | Tài liệu nghiệp vụ của phòng ghi không làm. Hàng tồn kho không tính khấu hao như máy móc; báo cáo chỉ hiện tuổi tồn và chi phí lưu kho ước tính |
 | Chi phí kèm lần nhập chia theo nhiều khoản, mỗi khoản một nhà cung cấp dịch vụ | Trước mắt một ô tổng trên phiếu; hóa đơn và công nợ của bên vận chuyển thuộc phần tiền |
 | Phân quyền theo từng kho cho thủ kho | Chưa có vai trò thủ kho thật |
-| Nhập số lượng theo đơn vị khác đơn vị tồn (thùng, tấn) rồi tự quy đổi | Trước mắt nhập theo đơn vị tồn; số thùng chỉ để in |
 | Tính lại giá các phiếu sau khi có phiếu ghi lùi ngày | Phức tạp; chốt sổ tháng hằng tháng đã giới hạn độ lệch |
 | Mã vạch, vị trí kệ trong kho | Chưa có nhu cầu |
+
+| Nút tạo yêu cầu mua hàng nháp từ đề xuất đặt; thông báo khi tồn dưới mức; mức tối đa, tồn an toàn, thời gian chờ hàng | Thêm cột vào bảng mức tối thiểu khi cần; đợt 2 |
+| Phong tỏa cả lô, chặn xuất lô hết hạn, báo cáo truy xuất lô xuôi và ngược | Đợt 4 (kho nguyên liệu, ruột); thêm một số vào bộ mã tình trạng hàng |
+| Kiểm kê đếm mù, khóa kho khi đếm, kiểm kê luân phiên; cột *đang làm dở* và bên chịu chênh lệch khi đối chiếu | Đợt 3 |
+| Số hóa đơn theo từng dòng nhập; nhiều khoản chi phí kèm lần nhập | Phần tiền |
+| Báo cáo hàng đang mượn giữa hai thương hiệu chưa trả | Đợt 2 |
+| So giá trị tồn của ERP với phần mềm kế toán theo công ty + mã | Khi kế toán cần; giá trị trên ERP là số quản trị |
 
 ## 15. Kết quả rà độc lập và cách xử lý
 
@@ -914,3 +997,48 @@ duy nhất đủ chặn hủy hai lần.
 
 **Còn chưa kiểm**, làm ở K0: chạy lược đồ và hàm xác nhận phiếu thật; hai phiếu ghi cùng lúc trên MySQL; thời gian của KB02, KB03 và
 bước kiểm tồn theo ngày trên vài chục nghìn dòng sổ.
+
+## 16. Quy ước cho người lập trình
+
+Các điểm lượt rà thấy còn mơ hồ, chốt theo cách đơn giản nhất.
+
+| # | Điểm | Quy ước |
+|---|---|---|
+| 1 | Phiếu nháp ai sửa, xóa | Phải chọn công ty ngay lúc tạo. Sửa, xóa theo quyền sửa trong phạm vi dữ liệu; không khóa theo người lập |
+| 2 | Hủy phiếu cần gì | Cùng quyền với xác nhận; **bắt buộc ghi lý do** (vào ghi chú của phiếu hủy) |
+| 3 | Sau xác nhận sửa được ô nào | Các ô ở mục 4.4, thêm ghi chú dòng, số thùng, tệp đính kèm, người nhận, người giao, địa chỉ giao. Còn lại khóa |
+| 4 | Phiếu hủy hiện ra sao | Danh sách hiện cả phiếu gốc (trạng thái *đã hủy*) và phiếu hủy (nhãn *Phiếu hủy của ...*). Báo cáo xuất nhập tồn trừ ngược đúng cột của phiếu gốc |
+| 5 | Gõ giá ở đâu khi không có đơn mua hàng | Ô giá trên phiếu **nhập** luôn mở cho người lập. Quyền xem giá chỉ che giá bình quân, giá trị tồn, giá của phiếu xuất và phiếu chuyển |
+| 6 | Một phiếu nhiều dòng cùng mã, cùng dòng tồn | Cho phép, xử lý lần lượt theo thứ tự dòng; màn cảnh báo trùng |
+| 7 | Công ty của kho khác công ty của phiếu | Cho phép; màn điền sẵn công ty của kho, hoặc công ty mặc định của thương hiệu |
+| 8 | Che giá ở đâu | Ngay ở máy chủ, mọi cột tiền, kể cả tổng tiền ở danh sách, tệp Excel, bản in |
+| 9 | Cảnh báo trả về thế nào | Một đường API *xem trước*: trả tồn trước, tồn sau từng dòng và danh sách cảnh báo. Đường xác nhận nhận cờ *đã đọc cảnh báo*; thiếu cờ mà có cảnh báo thì trả lại danh sách, chưa xác nhận |
+| 10 | Loại chuyển có ràng cặp tình trạng không | Không ràng trong mã; màn điền sẵn theo loại (Kiểm đạt: chờ kiểm sang dùng được). Service chỉ kiểm luật 10 |
+| 11 | Ngày nhập cuối tính những dòng nào | Mọi dòng làm tăng tồn từ ngoài dòng tồn đó (nhập, chuyển từ kho khác tới, kiểm đạt), trừ phiếu tồn ban đầu thì lấy `aged_from`. Hủy phiếu không lùi ngày lại |
+| 12 | Chứng từ gốc khi phần Sự cố, đơn sản xuất chưa có | Cho gõ số chứng từ dạng chữ vào `source_code`, `source_id` để 0 |
+| 13 | Hai phiếu nháp cùng trỏ một lần giao | Chỉ chặn lúc xác nhận; màn báo đã có phiếu nháp khác |
+| 14 | Có cả mức tối thiểu chung và mức theo thương hiệu | Hàng của thương hiệu có dòng riêng thì so tồn của thương hiệu đó với dòng riêng; phần còn lại cộng chung so với dòng chung |
+| 15 | Chốt sổ tháng khi còn phiếu nháp trong tháng | Cho chốt, kèm danh sách phiếu nháp để người chốt biết; chỉ chốt được tháng đã qua hết |
+| 16 | Tệp tồn ban đầu có dòng tồn âm | Không nạp dòng đó; liệt kê ra để phòng xử lý trước |
+| 17 | Hàng dùng chung có phải chuyển thương hiệu trước khi xuất | Đợt 1 không bắt: xuất thẳng từ dòng tồn người lập chọn |
+| 18 | Kho của phiếu nhập và kho của lần giao | Không bắt trùng; khác thì cảnh báo (luật 26) |
+| 19 | Tiền vận chuyển của lần giao | Người lập gõ vào ô chi phí kèm lần nhập; hệ thống không tự lấy |
+| 20 | Hàng của hai khách khác nhau | Trước khi có danh mục khách hàng, ghi tên khách ở ghi chú; hai khách sẽ cộng chung một dòng tồn. Chưa dùng chủ hàng *của khách* cho hơn một khách trong cùng kho + mã |
+
+## 17. Kết quả lượt rà tổng thể ngày 11/12
+
+Chủ dự án yêu cầu đánh giá lại tổng thể trước khi lập trình thẳng: đủ chức năng, đủ nghiệp vụ, so với thông lệ quản lý kho trên thế
+giới, để nghiệm thu một lần. Ba agent rà độc lập, chỉ đọc.
+
+| Lượt rà | Kết quả | Xử lý |
+|---|---|---|
+| So với thông lệ thế giới (nhận hàng, lưu kho, xuất, chuyển, gia công ngoài, kiểm kê, giá, hoạch định, kiểm soát, chứng từ, đơn vị, tích hợp) | Phần lõi đạt chuẩn; mô hình kho tại nơi gia công đúng thông lệ. 7 điểm phải thêm trước khi lập trình, 15 điểm thêm sau được, 9 điểm không cần | 6 điểm đã thêm: hai số lượng và đơn vị giao dịch (4.5), số phiếu chính thức (4.4, 4.13), công ty trong tồn ban đầu và trên thương hiệu (mục 11, 12), cặp phiếu nội bộ (4.4, luật 22), chuyển hai bước theo chuyến (4.1, luật 23), sửa giá sau nhập (6.2). Điểm thứ 7 (giá bình quân theo dòng tồn có thể không khớp phần mềm kế toán) cần chủ dự án chốt, mục 13.3 |
+| Giấy tờ in | 18 mẫu in trong các sheet; 5 mẫu thuộc đợt 1. Thiết kế mới nhắc một dòng, thiếu 6 ô | Thêm ô ở 4.4, 4.5; viết [04. Giấy tờ in](04-giay-to-in.md) |
+| Từng quy trình của phòng và 33 chức năng đợt 1 | 7 chức năng đủ hẳn, 26 thiếu nhẹ; 7 chỗ thiết kế trái cách phòng làm mà chưa ghi; 20 chỗ mơ hồ cho người lập trình; soạn 89 tình huống nghiệm thu | Luật 21 đến 27; bảng *Khác với cách làm hiện tại* thêm 7 dòng; mục 16; KB03 tách tình trạng, KB14; viết [03. Nghiệm thu](03-nghiem-thu.md) |
+
+**Chưa làm theo lượt rà, có chủ ý** (ghi ở mục 14): chặn xuất lô hết hạn, phong tỏa lô, truy xuất lô; kiểm kê đếm mù; số hóa đơn theo
+từng dòng; mức tối đa và tồn an toàn; so giá trị tồn với phần mềm kế toán.
+
+**Điểm pháp lý lượt rà nêu, cần kế toán xác nhận** (chưa kiểm chứng): hàng đi giữa hai công ty phải có hóa đơn, kể cả cho mượn; xuất
+cho tặng, mẫu thử phải lập hóa đơn; hàng gửi gia công đi đường cần phiếu xuất kho kiêm vận chuyển nội bộ kèm hợp đồng gia công; thuốc
+bảo vệ thực vật hết hạn không được bán; hủy thuốc và bao bì cần biên bản và đơn vị xử lý chất thải.

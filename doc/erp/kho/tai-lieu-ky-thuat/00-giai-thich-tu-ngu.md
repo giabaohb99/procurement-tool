@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.4 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp | Không |
+| 0.5 | 11/12/2026 | NSU209 (A1 Điều phối) | Nháp | Không |
 
 Tệp này để **đọc trước** tệp [01. Cơ sở dữ liệu sổ kho](01-co-so-du-lieu-so-kho.md) và
 [thiết kế Sản phẩm](../../san-xuat/san-pham/01-co-so-du-lieu.md). Mỗi từ được giải thích bằng lời thường, kèm một ví dụ. Chỗ nào
@@ -68,6 +68,11 @@ Công ty đặt một nơi gia công (ví dụ Hà Long) làm 2.000 chai thuốc
 | Xác nhận phiếu (kế toán gọi là *ghi sổ*) | Bấm nút xác nhận trên phiếu. Từ lúc này tồn mới đổi, và phiếu **không sửa được nữa** | |
 | Sổ kho | Cuốn sổ ghi **mọi lần** tồn thay đổi, mỗi lần một dòng, chỉ ghi thêm, không tẩy xóa | Giống sổ phụ ngân hàng |
 | Phiếu hủy | Cách hủy một phiếu đã xác nhận: lập một phiếu ngược lại để trả về như cũ, thay vì xóa | Phiếu xuất 802 bị hủy: phiếu hủy cộng lại 802 |
+| Số tạm, số chính thức | Phiếu vừa tạo có một **số tạm**. Lúc xác nhận, hệ thống cấp **số chính thức**, liên tục theo từng công ty, để kế toán không thấy số bị nhảy cóc | Ba phiếu nháp, xóa một: hai phiếu còn lại mang số 00001, 00002 |
+| Số yêu cầu, số thực | Trên một dòng phiếu: số định nhập hoặc xuất, và số thật sự đã nhập, xuất. Tồn đổi theo số thực | Đề nghị nhập 1.000, đếm thực tế 990 |
+| Đơn vị giao dịch | Đơn vị ghi trên chứng từ, khác đơn vị kho dùng để đếm. Người lập gõ theo đơn vị chứng từ kèm hệ số, hệ thống đổi | Mua 20 cuộn nhãn, mỗi cuộn 5.000 cái: kho ghi 100.000 cái |
+| Cặp phiếu bán nội bộ | Hàng đi giữa hai công ty trong tập đoàn: công ty bán lập phiếu xuất bán, công ty mua lập phiếu nhập trỏ về phiếu đó; số lượng và giá hai bên tự khớp | Công ty A bán 2.000 cái giá 2.200; công ty B nhập 2.000 cái giá 2.200 |
+| Chuyến hàng | Một lần gửi hàng đi đường: phiếu gửi ghi kho sẽ tới, phiếu nhận trỏ về phiếu gửi, nên biết chuyến nào còn thiếu | Gửi 500, nhận 495: chuyến đó còn 5 chưa tới |
 | Chứng từ gốc | Thứ sinh ra phiếu này, để lần ngược lại được | Phiếu nhập trỏ về đơn mua hàng; phiếu xuất trỏ về đơn sản xuất |
 | Lần giao | Một lần nhà cung cấp giao hàng của **một dòng** trong đơn mua hàng | Đơn mua 3.000 vỏ chai giao hai lần 2.000 và 1.000: hai lần giao |
 | Đợt giao thành phẩm | Một lần nơi gia công làm xong và giao một phần thành phẩm của đơn | Đơn 2.000 chai giao trước 802 chai |

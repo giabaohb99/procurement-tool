@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 0.1 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp | Cấp số CR khi bắt đầu lập trình |
 
-Thuộc [kế hoạch đợt 1](plan.md). **Chưa viết đủ**: kịch bản chi tiết viết cùng tài liệu nghiệm thu, sau khi chạy thử thiết kế.
+Thuộc [kế hoạch đợt 1](plan.md). Danh sách đầy đủ nằm ở [tài liệu nghiệm thu](../../tai-lieu-ky-thuat/03-nghiem-thu.md) (112 tình huống). Bảng dưới là các kịch bản chính để Điều phối thử tay.
 
 ## Các kịch bản sẽ có, theo đúng việc hằng ngày của Điều phối
 
