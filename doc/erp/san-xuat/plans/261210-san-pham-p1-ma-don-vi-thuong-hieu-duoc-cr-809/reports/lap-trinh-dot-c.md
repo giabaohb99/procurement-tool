@@ -77,7 +77,9 @@ Tổng khoảng 3.944 bài xanh. **Không lỗi nào do P1**: mọi lỗi là th
 | E4 | Đạt: không lỗi do P1 (mục 3.1) |
 | E7 | Đạt (S: lọc phía backend; vitest: hai ô chọn gửi `is_internal=false`, đơn cũ vẫn hiện nhà cung cấp đang gắn) |
 | E8 (phần P1) | Đạt (thương hiệu đợt B; đơn vị, phân loại đợt C, S + M). Nợ: nhà cung cấp, công ty (P3 đến P5) |
-| Chưa làm trong P1 | Tài liệu (tệp 01 bản 1.2 mục 11, README phần Sản phẩm), change-log, nhật ký task, rà `code-reviewer`, `kiem_tai_lieu.py` chưa chạy lại sau sửa `api.md`, ghi chú ba chỗ phase-02 mục 3 (chỉ ghi, đã có trong plan) |
+| Rà mã | Đã rà: `reports/ra-ma-sau-lap-trinh.md`, các mục cần sửa đã sửa ở mục 7 |
+| Tài liệu và sổ | Điều phối đã làm trong commit `3aeea101f` (README phần Sản phẩm, plan.md, change-log, nhật ký task, `api.md` Mặt hàng; `kiem_tai_lieu.py` 0 lỗi mới). Tệp 01 bản 1.2 mục 11: để A1 tự cập nhật |
+| Ghi chú ba chỗ phase-02 mục 3 | Chỉ ghi, đã có trong plan |
 
 ## 6. Câu hỏi còn mở
 
