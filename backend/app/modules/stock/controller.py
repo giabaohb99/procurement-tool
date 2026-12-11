@@ -24,7 +24,8 @@ router = APIRouter(prefix="/api/stock", tags=["stock"])
 
 ENTITY = "stock_doc"
 VALUE_ENTITY = "stock_value"
-DOC_FILTERABLE = ["doc_type", "status", "company_id", "reason_id", "partner_id", "source_type", "source_id", "is_auto"]
+DOC_FILTERABLE = ["doc_type", "status", "company_id", "reason_id", "partner_id", "source_type", "source_id", "is_auto",
+                  "created_by"]
 OUT_OF_SCOPE = "Công ty của phiếu nằm ngoài phạm vi dữ liệu của bạn"
 
 
@@ -94,7 +95,7 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
     """Danh sách phiếu kho của sổ kho sản xuất, có lọc và phân trang.
 
     Quyền `stock_doc.read`, trong phạm vi pháp nhân và người lập. Lọc: loại phiếu, trạng thái, công ty, loại nhập xuất, nhà
-    cung cấp, `warehouse_id` (kho xuất hoặc kho nhận), `date_from` / `date_to` theo ngày của phiếu, `q` tìm theo số phiếu,
+    cung cấp, người lập (`created_by`), `warehouse_id` (kho xuất hoặc kho nhận), `date_from` / `date_to` theo ngày của phiếu, `q` tìm theo số phiếu,
     số chứng từ gốc, số hóa đơn.
     """
     query = apply_filters(db.query(StockDoc), StockDoc, request, DOC_FILTERABLE)

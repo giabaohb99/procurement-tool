@@ -268,9 +268,27 @@ def hides_cost(doc: StockDoc) -> bool:
     return int(doc.doc_type) != int(StockDocType.RECEIPT) or doc.reverses_doc_id is not None
 
 
+def _user_names(db: Session, user_ids: set) -> dict[int, str]:
+    """Tên người lập, người xác nhận: họ tên nhân sự gắn với tài khoản, không có thì email. Một truy vấn mỗi bảng."""
+    from app.modules.employee.model import Employee
+    from app.modules.user.model import User
+
+    user_ids = {u for u in user_ids if u}
+    if not user_ids:
+        return {}
+    users = db.query(User.id, User.employee_id, User.email).filter(User.id.in_(user_ids)).all()
+    employee_ids = {e for _, e, _ in users if e}
+    employees = (dict(db.query(Employee.id, Employee.full_name).filter(Employee.id.in_(employee_ids)).all())
+                 if employee_ids else {})
+    return {uid: employees.get(eid) or email or f"Tài khoản #{uid}" for uid, eid, email in users}
+
+
 def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
-    """`show_value`: True / False cho mọi phiếu, hoặc tập id các phiếu người xem được thấy giá."""
-    """Đầu phiếu kèm nhãn và tên, cho danh sách. Gom mỗi danh mục một truy vấn cho cả trang."""
+    """Đầu phiếu kèm nhãn và tên, cho danh sách. Gom mỗi danh mục một truy vấn cho cả trang.
+
+    `show_value`: True / False cho mọi phiếu, hoặc tập id các phiếu người xem được thấy giá. Tổng tiền chỉ có ở phiếu người xem
+    được thấy giá, hoặc phiếu nhập thường (giá do người lập gõ).
+    """
     if not docs:
         return []
     warehouse_ids = {w for d in docs for w in (d.warehouse_id, d.to_warehouse_id, d.dest_warehouse_id)}
@@ -279,8 +297,17 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
     partners = _names(db, Supplier, {d.partner_id for d in docs})
     reasons = _names(db, StockReason, {d.reason_id for d in docs})
     doc_ids = [d.id for d in docs]
-    line_counts = dict(db.query(StockDocLine.doc_id, func.count(StockDocLine.id))
-                       .filter(StockDocLine.doc_id.in_(doc_ids)).group_by(StockDocLine.doc_id).all())
+    line_stats = {doc_id: (count, total) for doc_id, count, total in
+                  db.query(StockDocLine.doc_id, func.count(StockDocLine.id), func.sum(StockDocLine.amount))
+                  .filter(StockDocLine.doc_id.in_(doc_ids)).group_by(StockDocLine.doc_id).all()}
+    #  Phiếu hủy trỏ phiếu gốc, phiếu gốc biết phiếu hủy của nó: hai chiều để màn hiện nhãn và liên kết.
+    origin_ids = {d.reverses_doc_id for d in docs if d.reverses_doc_id}
+    origins = ({i: no or code for i, no, code in db.query(StockDoc.id, StockDoc.doc_no, StockDoc.code)
+                .filter(StockDoc.id.in_(origin_ids)).all()} if origin_ids else {})
+    reversals = {origin: (i, no or code) for i, origin, no, code in
+                 db.query(StockDoc.id, StockDoc.reverses_doc_id, StockDoc.doc_no, StockDoc.code)
+                 .filter(StockDoc.reverses_doc_id.in_(doc_ids)).all()}
+    people = _user_names(db, {u for d in docs for u in (d.created_by, d.posted_by)})
     rows = []
     for d in docs:
         row = {c.name: getattr(d, c.name) for c in StockDoc.__table__.columns}
@@ -294,9 +321,16 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
             "counter_company_name": companies.get(d.counter_company_id, ""),
             "partner_name": partners.get(d.partner_id, ""),
             "reason_name": reasons.get(d.reason_id, ""),
-            "line_count": int(line_counts.get(d.id, 0)),
+            "line_count": int(line_stats.get(d.id, (0, None))[0]),
             "can_see_value": d.id in show_value if isinstance(show_value, (set, frozenset)) else bool(show_value),
+            "reverses_doc_no": origins.get(d.reverses_doc_id, "") if d.reverses_doc_id else "",
+            "reversed_by_doc_id": reversals.get(d.id, (None, ""))[0],
+            "reversed_by_doc_no": reversals.get(d.id, (None, ""))[1],
+            "created_by_name": people.get(d.created_by, ""),
+            "posted_by_name": people.get(d.posted_by, "") if d.posted_by else "",
         })
+        total = line_stats.get(d.id, (0, None))[1]
+        row["total_amount"] = total if (row["can_see_value"] or not hides_cost(d)) else None
         rows.append(row)
     return rows
 

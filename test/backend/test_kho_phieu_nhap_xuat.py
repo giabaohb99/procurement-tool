@@ -456,3 +456,28 @@ def test_nt82_xac_nhan_va_huy_phieu_cua_cong_ty_khac_tra_khong_tim_thay(db, worl
     for path, payload in (("preview", None), ("confirm", {}), ("cancel", {"reason": "x"})):
         res = client_a.post(f"/api/stock/docs/{doc_b['id']}/{path}", json=payload)
         assert res.status_code == 404, (path, res.text)
+
+
+def test_danh_sach_phieu_co_lien_ket_phieu_huy_nguoi_lap_va_tong_tien(db, world, client_as):
+    kho, chai, body = _api_env(db, world)
+    lap = _api(db, world, client_as, "a1", actions=("read", "create", "write", "delete"), value=False)
+    duyet = _api(db, world, client_as, "a2")
+    nhap = lap.post("/api/stock/docs", json=body(1, "NHAP_KHAC", 10, doc_date=str(days_ago(2)))).json()["data"]
+    duyet.post(f"/api/stock/docs/{nhap['id']}/confirm", json={"acknowledged": True})
+    xuat = lap.post("/api/stock/docs", json=body(2, "XUAT_KHAC", 4)).json()["data"]
+    duyet.post(f"/api/stock/docs/{xuat['id']}/confirm", json={"acknowledged": True})
+    huy = duyet.post(f"/api/stock/docs/{xuat['id']}/cancel", json={"reason": "sai"}).json()["data"]["doc"]
+
+    rows = {d["id"]: d for d in duyet.get("/api/stock/docs").json()["data"]["items"]}
+    goc = rows[xuat["id"]]
+    assert goc["reversed_by_doc_id"] == huy["id"] and goc["reversed_by_doc_no"] == huy["doc_no"]
+    assert rows[huy["id"]]["reverses_doc_no"] == goc["doc_no"]
+    assert goc["created_by_name"] and goc["posted_by_name"] and goc["created_by_name"] != goc["posted_by_name"]
+    assert D(str(rows[nhap["id"]]["total_amount"])) == D("20000") and D(str(goc["total_amount"])) == D("8000")
+    #  Người không xem được giá: phiếu nhập vẫn có tổng (giá người lập gõ), phiếu xuất thì không.
+    rows_lap = {d["id"]: d for d in lap.get("/api/stock/docs").json()["data"]["items"]}
+    assert rows_lap[nhap["id"]]["total_amount"] is not None and rows_lap[xuat["id"]]["total_amount"] is None
+    #  Lọc theo người lập.
+    lap_id = world.user_id("a1")
+    assert {d["id"] for d in duyet.get("/api/stock/docs", params={"created_by": lap_id}).json()["data"]["items"]} == {
+        nhap["id"], xuat["id"]}
