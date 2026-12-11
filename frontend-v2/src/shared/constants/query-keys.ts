@@ -592,6 +592,11 @@ export const queryKeys = {
     stockSuppliers: (search: string) => ['inventory', 'stock-suppliers', search] as const,
     stockSupplier: (id: number) => ['inventory', 'stock-supplier', id] as const,
     stockUnits: () => ['inventory', 'stock-units'] as const,
+    /** Báo cáo kho: danh sách báo cáo (kèm ô lọc) và kết quả một báo cáo theo bộ lọc. */
+    stockReports: () => ['inventory', 'stock-reports'] as const,
+    stockReport: (code: string, params?: Record<string, unknown>) =>
+      ['inventory', 'stock-reports', code, params ?? {}] as const,
+    stockProduct: (id: number) => ['inventory', 'stock-product', id] as const,
     stockEmployees: (search: string) => ['inventory', 'stock-employees', search] as const,
     stockEmployee: (id: number) => ['inventory', 'stock-employee', id] as const,
     stockUsers: (search: string) => ['inventory', 'stock-users', search] as const,

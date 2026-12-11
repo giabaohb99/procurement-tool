@@ -273,3 +273,9 @@ Người lập trình ghi vào đây mỗi điểm về màn mà tài liệu ch�
 | 11/12/2026 | M4 | Cột tiền | Chỉ có cột *Giá trị*, *Giá bình quân* khi người xem có `stock_value.read`; ô của dòng ngoài phạm vi giá để trống |
 | 11/12/2026 | M4 | *Lập phiếu chuyển* | Mở phiếu chuyển mới qua tham số đường dẫn (kho, công ty, mã, thương hiệu, tình trạng, lô, chủ hàng), mở tab mới hay gửi link vẫn giữ |
 | 11/12/2026 | M7 | Bật *là kho tổng* | Tự tắt *dùng sổ kho sản xuất* khi lưu (ô đó đã ẩn với kho tổng); lưu kho xong ô chọn kho của Phiếu kho, Tồn kho nạp lại ngay |
+| 11/12/2026 | M6 | Danh sách bên trái của mục 8 | Một trang thẻ `/inventory/reports` (tên, mô tả) và mỗi báo cáo một trang riêng có nút *Mọi báo cáo*; bỏ cột danh sách bên trái để bảng nhiều cột được trọn bề ngang. Thẻ KB02 dẫn về `/inventory/ledger` |
+| 11/12/2026 | M5, M6 | Một màn chung cho mọi báo cáo | Ô lọc dựng theo `filters`, cột theo `columns` máy chủ trả; tên tham số trên đường dẫn trùng `key` của ô. Cột đầu ghim sẵn, cột chữ xuống dòng; 50 dòng một trang. Trên điện thoại mỗi dòng là một thẻ nhãn: giá trị, bỏ ô trống |
+| 11/12/2026 | M5, M6 | Ô có mặc định để trống | Về lại mặc định (máy chủ cũng dùng mặc định khi ô trống); ô chọn có mặc định hoặc bắt buộc không có mục *tất cả*; ô bắt buộc còn trống ghi *(bắt buộc)* và bảng hiện câu báo của máy chủ |
+| 11/12/2026 | M5, M6 | Ô Kho | Liệt kê kho tổng (ghi *kho tổng*) và kho bật sổ kho, như M4; ô thương hiệu có *Dùng chung*; ô mã, ô nhà cung cấp tìm tại máy chủ. Ô danh mục người xem thiếu quyền đọc thì ẩn |
+| 11/12/2026 | M5, M6 | Xuất Excel | Nút trên đầu trang, chỉ hiện khi có `stock.export`; gửi đúng bộ lọc và thứ tự đang xem, không gửi trang |
+| 11/12/2026 | M4 | Bấm vào con số tồn | Con số là liên kết sang Sổ giao dịch lọc sẵn kho, mã, thương hiệu (hàng dùng chung gửi `0`), tình trạng; tên tham số lấy theo loại ô của KB02, khoảng ngày theo mặc định (đầu tháng tới hôm nay) |
