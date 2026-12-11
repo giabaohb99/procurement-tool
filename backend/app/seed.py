@@ -1754,6 +1754,9 @@ def run():
         # 4 khung cấu hình trang chủ Help Center (Bắt đầu ngay/Phân hệ/Câu hỏi/Mẹo)
         seed_help_home_sections(db)
 
+        #  duoc-CR-811: tính chất của mã, SAU đơn vị chuẩn và phân loại. Hàm tự bắt mọi lỗi (không làm seed chết).
+        from app.modules.product_attribute.standard_seed import ensure_standard_attributes
+        ensure_standard_attributes(db)
         n_lc_vars = ensure_system_variables(db)   # duoc-CR-630: 48 biến HĐLĐ hệ thống, insert-only
         db.commit()
         n_stock_reasons = ensure_stock_reasons(db)   # bao-CR-810: 37 loại nhập xuất của Kho sản xuất, chỉ chèn thêm

@@ -104,6 +104,10 @@ _EDIT = (
     ActionCode("document_status", "Đổi trạng thái chứng từ", ACTION_GROUP_EDIT),
     #  duoc-CR-809: `POST /api/products/{id}/status` — đổi trạng thái sử dụng / thiết kế / pháp lý của mã sản phẩm.
     ActionCode("product_status", "Đổi trạng thái sản phẩm", ACTION_GROUP_EDIT),
+    #  duoc-CR-811: tính chất của mã. `attribute_change` ghi ở cấp tính chất / phân loại mỗi lần đổi từ điển, lựa chọn, bộ ô;
+    #  `product_attribute` ghi ở cấp mã mỗi lần lưu giá trị tính chất có thay đổi (đợt ghi giá trị).
+    ActionCode("attribute_change", "Đổi từ điển tính chất", ACTION_GROUP_EDIT),
+    ActionCode("product_attribute", "Đổi tính chất của sản phẩm", ACTION_GROUP_EDIT),
     # bao-CR-794 — người có quyền duyệt sửa đơn giá của ĐMH đã duyệt / đã nhận hàng, đơn không về Nháp
     ActionCode("adjust_price", "Sửa giá sau duyệt", ACTION_GROUP_EDIT),
     #  ĐMH đã duyệt: đổi SL đặt / Đơn giá / VAT qua đường riêng `POST /purchase-orders/{id}/reprice`.
