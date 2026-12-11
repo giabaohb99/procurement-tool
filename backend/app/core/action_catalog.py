@@ -102,6 +102,8 @@ _EDIT = (
     ActionCode("item_progress", "Cập nhật tiến độ dòng", ACTION_GROUP_EDIT),
     ActionCode("item_progress_auto", "Tự cập nhật tiến độ dòng", ACTION_GROUP_EDIT),
     ActionCode("document_status", "Đổi trạng thái chứng từ", ACTION_GROUP_EDIT),
+    #  duoc-CR-809: `POST /api/products/{id}/status` — đổi trạng thái sử dụng / thiết kế / pháp lý của mã sản phẩm.
+    ActionCode("product_status", "Đổi trạng thái sản phẩm", ACTION_GROUP_EDIT),
     # bao-CR-794 — người có quyền duyệt sửa đơn giá của ĐMH đã duyệt / đã nhận hàng, đơn không về Nháp
     ActionCode("adjust_price", "Sửa giá sau duyệt", ACTION_GROUP_EDIT),
     #  ĐMH đã duyệt: đổi SL đặt / Đơn giá / VAT qua đường riêng `POST /purchase-orders/{id}/reprice`.

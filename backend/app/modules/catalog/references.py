@@ -35,7 +35,8 @@ register("warehouse", "Kho", [
 ])
 
 register("unit", "Đơn vị tính", [
-    Reference(Product, "unit", "sản phẩm", key_attr="name"),
+    # duoc-CR-809: mã trỏ đơn vị bằng chữ `unit` VÀ bằng khóa ngoài thật `stock_unit_id`; khớp một trong hai là còn dùng
+    Reference(Product, "unit", "sản phẩm", key_attr="name", or_column="stock_unit_id"),
     Reference(PurchaseRequestItem, "unit", "dòng yêu cầu mua hàng", key_attr="name"),
     Reference(POItem, "unit", "dòng đơn mua hàng", key_attr="name"),
     Reference(GoodsReceipt, "unit", "phiếu nhập kho", key_attr="name"),
@@ -44,7 +45,7 @@ register("unit", "Đơn vị tính", [
 ])
 
 register("item_group", "Nhóm hàng", [
-    Reference(Product, "item_group", "sản phẩm", key_attr="name"),
+    Reference(Product, "item_group", "sản phẩm", key_attr="name", or_column="item_group_id"),   # duoc-CR-809: cả chữ lẫn khóa ngoài
     Reference(PurchaseRequestItem, "item_group", "dòng yêu cầu mua hàng", key_attr="name"),
     Reference(POItem, "item_group", "dòng đơn mua hàng", key_attr="name"),
     Reference(Survey, "item_group", "phiếu khảo sát", key_attr="name"),

@@ -114,6 +114,33 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-809-san-pham-p1-ma-don-vi-thuong-hieu | Sản xuất: phần Sản phẩm P1, thêm thông tin mã hàng, đơn vị quy đổi và thương hiệu làm nền cho phần Kho
+- status: xong
+- date: 2026-12-11
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** chủ dự án giao toàn bộ phần Sản phẩm (P1 đến P7) cho anh Được. P1 phải gộp trước vì phần Kho cần các cột mới
+của bảng sản phẩm, đơn vị và nhà cung cấp để dựng bảng sổ kho có khóa ngoài thật. Thu mua và Giá nguyên vật liệu đang chạy
+không được đổi cách làm.
+
+**Đã làm**
+- Viết kế hoạch P1, cho một agent khác rà độc lập, sửa hai điểm chặn (migration chạy lại được khi prod khởi động, nhập Excel
+  không hỏng cả lô) rồi anh Được duyệt.
+- Bảng sản phẩm có thêm loại mã, đơn vị tồn, thương hiệu, trạng thái sử dụng, thiết kế và pháp lý, quản tồn, theo lô, hạn
+  dùng, tên nhãn hiệu, mã thuế và ô tìm không dấu. Bảng đơn vị có nhóm và hệ số quy đổi, tên đơn vị không được trùng. Nhà cung
+  cấp có dấu nơi gia công và nhà máy riêng. Có bảng thương hiệu hàng hóa mới.
+- Khi lưu sản phẩm, hệ thống tự giữ khớp trạng thái cũ và mới, tự dò đơn vị và phân loại theo tên, tự dựng ô tìm, chặn đổi mã,
+  chặn đổi đơn vị của mã đã có tồn, và đổi tên đơn vị hay phân loại thì tên mới lan xuống các mã.
+- Ô chọn mã và danh sách của Thu mua mặc định chỉ hiện mã chưa phân loại, bao bì, nguyên liệu; hiện chưa mã nào bị ẩn. Ô chọn
+  nhà cung cấp ở đơn mua hàng và YCTT trắng ẩn nhà máy riêng.
+- Năm đường xóa sản phẩm đều kiểm mã đang dùng ở đâu; nhập Excel có dòng sai chỉ báo lỗi dòng đó.
+- Thêm đường API quản lý thương hiệu và đường đổi trạng thái sản phẩm có bắt ghi chú.
+
+Kiểm: chạy thử migration trên bản sao dữ liệu prod (lên, lùi, dừng giữa chừng rồi chạy lại, đường gỡ của kế hoạch); 327 bài kiểm
+backend của phần này và các phần liên quan xanh, bộ bài kiểm cũ của Sản phẩm, Thu mua, Kho, nhập tệp không có bài đỏ do P1;
+ruff sạch; typecheck, lint, vitest giao diện sạch; agent rà mã sau khi làm, các điểm cần sửa đã sửa.
+Mã nguồn: `backend/migrations/versions/sanpham809_san_pham_p1.py`, `backend/app/modules/product/`, `backend/app/modules/catalog/`, `backend/app/core/product_codes.py`, `backend/app/modules/import_tool/catalog_import.py`; kế hoạch `doc/erp/san-xuat/plans/261210-san-pham-p1-ma-don-vi-thuong-hieu-duoc-cr-809/`.
+
 ## duoc-CR-808-phong-ban-khong-theo-cong-ty | Nhân sự: ô Phòng ban khi tạo nhân sự không còn phụ thuộc Công ty
 - status: xong
 - date: 2026-12-10

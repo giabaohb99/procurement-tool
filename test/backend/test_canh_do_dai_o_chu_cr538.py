@@ -188,6 +188,8 @@ TARGETS.update({
 
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
+    #  duoc-CR-809: đổi trạng thái mã sản phẩm — ba số thuộc bộ mã + `note` (Str500) chỉ ghép vào `tab_audit_log.message`, không vào cột chữ nào.
+    "product.ProductStatusChange",
     #  bao-CR-810: xác nhận phiếu kho chỉ mang cờ đã đọc cảnh báo; hủy phiếu mang lý do (255) ghi vào ghi chú của phiếu hủy,
     #  cắt ở 500 trong `posting_service._cancel_once`.
     "stock.StockDocConfirm",

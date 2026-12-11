@@ -93,6 +93,15 @@ def run():
         seed_help_admin(db, _company.id if _company else None)
         seed_help_home_sections(db)
 
+        #  duoc-CR-809: DB dựng mới (`create_all` + `stamp head`) không chạy migration `sanpham809` nên chưa có đơn vị chuẩn.
+        #  Chỉ nạp khi bảng đơn vị còn RỖNG — DB đang chạy đã được migration gán, và đơn vị người dùng đã xóa không được dựng lại.
+        from app.modules.catalog.model import Unit
+        from app.modules.catalog.standard_units import ensure_standard_units
+        if db.query(Unit.id).first() is None:
+            res = ensure_standard_units(db)
+            db.commit()
+            print(f"Nạp {res['inserted']} đơn vị tính chuẩn (DB mới).")
+
         n_lc_vars = ensure_system_variables(db)   # duoc-CR-630: 48 biến HĐLĐ hệ thống, insert-only
         db.commit()
         n_stock_reasons = ensure_stock_reasons(db)   # bao-CR-810: 37 loại nhập xuất của Kho sản xuất, chỉ chèn thêm

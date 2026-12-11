@@ -1,4 +1,5 @@
 import { ExternalLink } from 'lucide-react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 
 import type { Company } from '@/modules/hr/types/company'
@@ -111,6 +112,23 @@ export function PurchaseOrderInfoCard({
       invoice_deadline: supplier?.invoice_deadline || data.invoice_deadline,
     })
   }
+
+  //  duoc-CR-809: đơn cũ gắn một nhà cung cấp không còn trong danh sách chọn (nhà máy riêng bị ẩn, hoặc đã
+  //  ngưng) vẫn phải hiện đúng "mã — tên" thay vì chỉ mã trần.
+  const supplierOptions = useMemo(() => {
+    const options = suppliers.map((supplier) => ({
+      value: supplier.code,
+      label: `${supplier.code} — ${supplier.name}`,
+    }))
+    const current = data.supplier_code
+    if (current && !suppliers.some((supplier) => supplier.code === current)) {
+      options.unshift({
+        value: current,
+        label: data.supplier_name ? `${current} — ${data.supplier_name}` : current,
+      })
+    }
+    return options
+  }, [suppliers, data.supplier_code, data.supplier_name])
 
   const importOrder = isImportOrder(data)
   const currency = data.currency || DEFAULT_CURRENCY
@@ -242,10 +260,7 @@ export function PurchaseOrderInfoCard({
               value={data.supplier_code || ''}
               placeholder="Chọn nhà cung cấp"
               searchPlaceholder="Tìm theo mã hoặc tên NCC…"
-              options={suppliers.map((supplier) => ({
-                value: supplier.code,
-                label: `${supplier.code} — ${supplier.name}`,
-              }))}
+              options={supplierOptions}
               onChange={(code) => {
                 //  Chọn lại đúng NCC đang chọn thì thôi: Radix Select cũ không bắn sự kiện,
                 //  còn chạy tiếp là VAT / hình thức thanh toán / điều khoản in bị kéo đè lại.

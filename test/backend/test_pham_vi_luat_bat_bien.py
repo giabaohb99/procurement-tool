@@ -217,6 +217,9 @@ def test_bb3_khong_entity_nao_vua_public_vua_co_cot():
 #  Giá trị của bài kiểm này KHÔNG nằm ở 40 dòng đang có, mà ở dòng thứ 41: ai
 #  thêm controller mới buộc phải trả lời "màn này có phải lọc phạm vi không".
 BB4_CONTROLLER_MIEN_TRU = {
+    "product/brand_controller.py": "duoc-CR-809: thương hiệu hàng hóa gác bằng khóa `product` (PUBLIC trong SCOPE_FIELDS) và "
+                                    "đi qua `make_crud_router`, nơi `apply_scope` / `get_scoped` nằm trong bộ sinh chứ không "
+                                    "trong tệp này.",
     "vpn/peer_controller.py": "duoc-CR-805: danh sách thiết bị NetBird là của CẢ công ty (không cột nhân sự để lọc); gác "
                               "`require(vpn_device, …)` và người chỉ có phạm vi của mình bị 403 ở `_forbidden_personal`.",
     "vpn_app/controller.py": "duoc-CR-805: đường app nhân viên VPN, đăng nhập bằng token app (`current_user` → "

@@ -7,7 +7,7 @@ from app.core.utils import generate_code
 from .model import Supplier
 from .schema import SupplierCreate, SupplierUpdate
 
-FILTERABLE = ["code", "name", "tax_code", "supplier_type", "is_active"]
+FILTERABLE = ["code", "name", "tax_code", "supplier_type", "is_active", "is_processor", "is_internal"]
 ENTITY = "supplier"
 
 

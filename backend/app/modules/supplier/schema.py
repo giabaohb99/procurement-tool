@@ -28,6 +28,9 @@ class SupplierBase(BaseModel):
     inspection_days: int = Field(0, ge=0, le=365)
     return_days: int = Field(0, ge=0, le=365)
     invoice_deadline: str = Field("", max_length=255)
+    # duoc-CR-809 (P1): nơi gia công / nhà máy riêng của DEGO
+    is_processor: bool = False
+    is_internal: bool = False
 
 
 class SupplierCreate(SupplierBase):
@@ -55,6 +58,15 @@ class SupplierUpdate(BaseModel):
     inspection_days: int | None = Field(None, ge=0, le=365)
     return_days: int | None = Field(None, ge=0, le=365)
     invoice_deadline: str | None = Field(None, max_length=255)
+    is_processor: bool | None = None
+    is_internal: bool | None = None
+
+    @field_validator("is_processor", "is_internal")
+    @classmethod
+    def _flag_not_null_when_sent(cls, v):
+        if v is None:
+            raise ValueError("Không được để trống")
+        return v
 
     @field_validator("legal_type")
     @classmethod

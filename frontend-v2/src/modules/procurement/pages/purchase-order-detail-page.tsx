@@ -250,8 +250,10 @@ export function PurchaseOrderDetailPage() {
     { page_size: 500 },
     { enabled: can('department', 'read') },
   )
+  //  duoc-CR-809: nhà máy riêng (`is_internal`) không phải nhà cung cấp để đặt hàng — ẩn khỏi ô chọn.
+  //  Đơn cũ đang gắn đúng một nhà máy riêng vẫn hiện nhà cung cấp đó (xem `PurchaseOrderInfoCard`).
   const { data: suppliersData } = useSuppliers(
-    { page_size: 1000, is_active: true },
+    { page_size: 1000, is_active: true, is_internal: false },
     { enabled: can('supplier', 'read') },
   )
   const { data: employeesData } = useEmployees({ page_size: 1000, is_active: true })

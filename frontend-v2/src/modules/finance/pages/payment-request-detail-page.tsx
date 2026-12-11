@@ -343,8 +343,9 @@ function PaymentRequestCreate() {
     enabled: needRefetch,
   })
 
+  //  duoc-CR-809: ô chọn nhà cung cấp của YCTT trắng không liệt kê nhà máy riêng (`is_internal`).
   const { data: suppliersData } = useSuppliers(
-    { page_size: 1000, is_active: true },
+    { page_size: 1000, is_active: true, is_internal: false },
     { enabled: blankMode && can('supplier', 'read') },
   )
   const { data: companiesData } = useCompanies({ page_size: 500, is_active: true }, { enabled: blankMode })

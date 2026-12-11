@@ -1,11 +1,13 @@
 from app.core.crud import make_crud_router
 
 from . import references  # noqa: F401  — ai-CR-191: đăng ký chỗ tham chiếu (kho / ĐVT / nhóm hàng)
+from .item_group_rules import validate_item_group_row
 from .model import Brand, ItemGroup, Unit, Warehouse
 from .warehouse_rules import before_create_warehouse, before_update_warehouse, enrich_warehouse_rows
 from .schema import (BrandCreate, BrandOut, BrandUpdate, ItemGroupCreate,
                      ItemGroupOut, ItemGroupUpdate, UnitCreate, UnitOut,
                      UnitUpdate, WarehouseCreate, WarehouseOut, WarehouseUpdate)
+from .unit_rules import before_create_unit, before_update_unit, validate_unit_row
 
 warehouse_router = make_crud_router(
     "/api/warehouses", "warehouse", Warehouse,
@@ -18,12 +20,14 @@ warehouse_router = make_crud_router(
 unit_router = make_crud_router(
     "/api/units", "unit", Unit,
     UnitCreate, UnitUpdate, UnitOut, ["code", "name", "is_active"], 
-    code_prefix="DVT", csv_headers={"id": "ID", "code": "Mã", "name": "Tên ĐVT"})
+    code_prefix="DVT", csv_headers={"id": "ID", "code": "Mã", "name": "Tên ĐVT"},
+    # duoc-CR-809: luật đơn vị (tên không trùng, một gốc mỗi nhóm, khóa hệ số / nhóm / cờ gốc khi đã dùng) ở cả ba đường ghi.
+    before_create=before_create_unit, before_update=before_update_unit, validate_import_row=validate_unit_row)
 
 item_group_router = make_crud_router(
     "/api/item-groups", "item_group", ItemGroup,
     ItemGroupCreate, ItemGroupUpdate, ItemGroupOut, ["code", "name", "is_active"], 
-    unique_field="code", code_prefix="PLO", 
+    unique_field="code", code_prefix="PLO", validate_import_row=validate_item_group_row,
     csv_headers={"id": "ID", "code": "Mã", "name": "Phân loại", "std_days": "Số ngày quy định", "apply_date": "Ngày áp dụng", "note": "Ghi chú"})
 
 brand_router = make_crud_router(

@@ -132,8 +132,8 @@ def test_csv_danh_muc_xuat_roi_nap_lai_khong_doi_du_lieu(db, world, client_as): 
     by_code = {r["Mã"]: r["Tên ĐVT"] for r in csv.DictReader(io.StringIO(text))}
     assert by_code["CR726A"] == "'" + names["CR726A"] and by_code["CR726B"] == "''giu dau nhay"
 
-    for u in units:
-        u.name = "doi ten"
+    for i, u in enumerate(units):
+        u.name = f"doi ten {i}"      # duoc-CR-809: tên đơn vị nay duy nhất (uq_tab_unit_name)
     db.commit()
     files = {"file": ("dvt.csv", resp.content, "text/csv")}   # nạp lại NGUYÊN tệp vừa xuất (kể cả BOM)
     resp = client.post("/api/units/import/csv", files=files)

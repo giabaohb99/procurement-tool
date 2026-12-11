@@ -6,8 +6,11 @@ from app.core.audit import record
 from .model import Product
 from .schema import ProductCreate, ProductUpdate
 
-FILTERABLE = ["code", "name", "item_group", "unit", "hh_code", "hh_name", "is_active"]
+FILTERABLE = ["code", "name", "item_group", "unit", "hh_code", "hh_name", "is_active", "item_role"]
 ENTITY = "product"
+# duoc-CR-809: cột P1 cho phép NULL; mọi cột khác của schema cập nhật là NOT NULL nên `null` gửi lên thì bỏ qua
+# (tránh lỗi 500 từ MySQL).
+_NULLABLE_UPDATE_FIELDS = frozenset({"item_group_id", "stock_unit_id", "brand_id", "shelf_life_days"})
 
 
 def list_products(db: Session, base_query, pg: dict):
@@ -28,7 +31,7 @@ def get_product(db: Session, pid: int) -> Product:
 def create_product(db: Session, data: ProductCreate, user_id: int) -> Product:
     if db.query(Product).filter(Product.code == data.code).first():
         raise HTTPException(400, "Mã sản phẩm đã tồn tại")
-    obj = Product(**data.model_dump(), created_by=user_id, updated_by=user_id)
+    obj = Product(**data.model_dump(exclude_unset=True), created_by=user_id, updated_by=user_id)
     db.add(obj)
     db.commit()
     db.refresh(obj)
@@ -39,6 +42,8 @@ def create_product(db: Session, data: ProductCreate, user_id: int) -> Product:
 def update_product(db: Session, pid: int, data: ProductUpdate, user_id: int) -> Product:
     obj = get_product(db, pid)
     for key, value in data.model_dump(exclude_unset=True).items():
+        if value is None and key not in _NULLABLE_UPDATE_FIELDS:
+            continue
         setattr(obj, key, value)
     obj.updated_by = user_id
     db.commit()
@@ -96,9 +101,28 @@ def ensure_deletable(db: Session, obj: Product) -> None:
                  "chỉ có thể ngưng dùng (bỏ tick \"Đang dùng\") chứ không xóa được.")
 
 
+def delete_product_links(db: Session, obj: Product) -> int:
+    """duoc-CR-809: xóa dây ảnh (`FileLink` có `entity = "product"`) của mã sắp xóa; trả số dây đã xóa.
+
+    Không `db.delete(obj)`, không commit: nơi gọi tự quyết. `tab_file_link` không có khóa ngoài tới mã nên bỏ qua bước này
+    là để lại dây mồ côi, và id mã được cấp lại sau này sẽ nhặt nhầm ảnh cũ.
+    """
+    from app.modules.attachment.model import FileLink
+
+    return (db.query(FileLink)
+            .filter(FileLink.entity == ENTITY, FileLink.entity_id == obj.id)
+            .delete(synchronize_session=False))
+
+
+def delete_product_with_links(db: Session, obj: Product) -> None:
+    """Kiểm còn chứng từ (400 nếu có) rồi xóa mã cùng dây ảnh. Không commit: nơi gọi commit và ghi nhật ký."""
+    ensure_deletable(db, obj)
+    delete_product_links(db, obj)
+    db.delete(obj)
+
+
 def delete_product(db: Session, pid: int, user_id: int) -> None:
     obj = get_product(db, pid)
-    ensure_deletable(db, obj)
-    db.delete(obj)
+    delete_product_with_links(db, obj)
     db.commit()
     record(db, user_id, ENTITY, pid, "delete")

@@ -1,4 +1,6 @@
-from sqlalchemy import BigInteger, Boolean, ForeignKey, SmallInteger, String, Text
+from decimal import Decimal
+
+from sqlalchemy import BigInteger, Boolean, ForeignKey, Index, Numeric, SmallInteger, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.base_model import Base, AuditMixin
@@ -33,9 +35,20 @@ class Warehouse(Base, AuditMixin):
 
 class Unit(Base, AuditMixin):
     __tablename__ = "tab_unit"
+    __table_args__ = (
+        UniqueConstraint("name", name="uq_tab_unit_name"),
+        Index("ix_tab_unit_category_base", "category", "is_base"),
+    )
     code: Mapped[str] = mapped_column(String(25), unique=True)
     name: Mapped[str] = mapped_column(String(100))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # duoc-CR-809 (P1): nhóm và quy đổi vật lý. Chứng từ cũ vẫn nối đơn vị bằng TÊN.
+    category: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")   # `UnitCategory`
+    symbol: Mapped[str] = mapped_column(String(25), default="")
+    # 1 đơn vị này bằng bao nhiêu đơn vị gốc của nhóm; trống với nhóm đếm, đóng gói, chưa phân nhóm.
+    factor_to_base: Mapped[Decimal | None] = mapped_column(Numeric(24, 10), nullable=True)
+    is_base: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    must_be_whole: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
 
 
 class ItemGroup(Base, AuditMixin):

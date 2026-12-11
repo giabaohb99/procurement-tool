@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from fastapi import HTTPException
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 
@@ -26,6 +27,10 @@ class Reference:
     label: str                                  # tiếng Việt, số nhiều: "đơn mua hàng", "nhân sự"
     key_attr: str = "id"                        # thuộc tính của dòng danh mục dùng làm khóa (id / code)
     extra: Callable[[object], list] | None = None   # (model) -> [điều kiện SQLAlchemy thêm], vd party_type == "supplier"
+    # duoc-CR-809: cột trỏ THỨ HAI cùng bảng (vd mã sản phẩm trỏ đơn vị tồn bằng id lẫn bằng chữ). Một dòng khớp một trong
+    # hai cột chỉ đếm MỘT lần — thêm một `Reference` riêng cho cột id sẽ đếm đôi cùng một dòng và đổi câu báo lỗi.
+    or_column: str | None = None
+    or_key_attr: str = "id"
 
 
 _REGISTRY: dict[str, list[Reference]] = {}
@@ -51,7 +56,12 @@ def count_references(db: Session, entity: str, obj) -> list[tuple[str, int]]:
         if value in (None, "", 0):
             continue
         col = getattr(ref.model, ref.column)
-        q = db.query(ref.model).filter(col == value)
+        cond = col == value
+        if ref.or_column:
+            alt_value = getattr(obj, ref.or_key_attr, None)
+            if alt_value not in (None, "", 0):
+                cond = or_(cond, getattr(ref.model, ref.or_column) == alt_value)
+        q = db.query(ref.model).filter(cond)
         if ref.extra is not None:
             q = q.filter(*ref.extra(ref.model))
         n = q.count()

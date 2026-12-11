@@ -130,6 +130,8 @@ from app.modules.vpn.admin_controller import router as vpn_admin_router  # duoc-
 from app.modules.vpn.peer_controller import router as vpn_peer_router  # duoc-CR-805: thiết bị NetBird đọc sống
 from app.modules.agent_hub.controller import router as agent_hub_router  # ai-CR-036
 from app.modules.product.controller import router as product_router
+from app.modules.product.brand_controller import product_brand_router  # duoc-CR-809
+from app.modules.product.status_controller import router as product_status_router  # duoc-CR-809
 from app.modules.purchase_history.controller import router as purchase_history_router
 from app.modules.product_price.quote_limit_controller import quote_router as product_price_quote_router  # duoc-CR-784
 from app.modules.packaging_cost.batch_purge_controller import router as packaging_batch_purge_router  # duoc-CR-784
@@ -398,6 +400,8 @@ app.include_router(dossier_applicable_router)
 app.include_router(dossier_router)
 app.include_router(supplier_router)
 app.include_router(product_router)
+app.include_router(product_status_router)  # duoc-CR-809: POST /api/products/{id}/status
+app.include_router(product_brand_router)    # duoc-CR-809: /api/product-brands
 app.include_router(role_router)
 app.include_router(report_access_router)
 app.include_router(ai_skill_router)   # bao-CR-621 Kho skill AI

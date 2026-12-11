@@ -21,6 +21,8 @@ const server = vi.hoisted(() => ({
   payloads: [] as { method: 'create' | 'update'; payload: PurchaseOrderPayload }[],
   /** Quyền bị rút trong bài kiểm, dạng `entity.action` — mặc định có đủ mọi quyền. */
   denied: [] as string[],
+  /** Tham số mỗi lần màn gọi `useSuppliers` (duoc-CR-809: ô chọn NCC phải ẩn nhà máy riêng). */
+  supplierParams: [] as Record<string, unknown>[],
 }))
 
 function applyPayload(base: PurchaseOrderDetail, payload: PurchaseOrderPayload): PurchaseOrderDetail {
@@ -78,7 +80,8 @@ vi.mock('@/modules/hr/hooks/use-employees', () => ({
   useEmployees: () => ({ data: { total: 0, items: [] } }),
 }))
 vi.mock('@/modules/production/hooks/use-suppliers', () => ({
-  useSuppliers: () => ({
+  useSuppliers: (params: Record<string, unknown>) => ({
+    ...(server.supplierParams.push(params) && {}),
     data: {
       total: 2,
       items: [
@@ -215,6 +218,7 @@ beforeEach(() => {
   server.order = null
   server.payloads = []
   server.denied = []
+  server.supplierParams = []
   localStorage.clear()
 })
 
@@ -376,6 +380,19 @@ describe('PurchaseOrderDetailPage — tạo từ YCMH rồi lưu (bao-CR-758)', 
  * bao-CR-794 — nút Sửa giá sau duyệt. Khác Hủy duyệt: đơn ĐÃ NHẬN HÀNG vẫn phải có nút (đó là
  * mục đích của lệnh), còn đơn chưa duyệt / đã Hoàn thành hay người thiếu quyền duyệt thì không.
  */
+describe('PurchaseOrderDetailPage — ô chọn nhà cung cấp (duoc-CR-809)', { timeout: 30_000 }, () => {
+  it('xin danh sách nhà cung cấp kèm is_internal=false để ẩn nhà máy riêng', async () => {
+    server.order = applyPayload(
+      { ...createEmptyPurchaseOrder(), id: 1178, code: 'PO01178', status: 'draft', company_id: 1, supplier_code: 'NCC01' },
+      { items: DRAFT_FROM_REQUEST.items } as unknown as PurchaseOrderPayload,
+    )
+    renderPage('/procurement/purchase-orders/1178')
+    await screen.findAllByText('PO01178')
+    expect(server.supplierParams.length).toBeGreaterThan(0)
+    expect(server.supplierParams.every((params) => params.is_internal === false)).toBe(true)
+  })
+})
+
 describe('PurchaseOrderDetailPage — nút Sửa giá sau duyệt (bao-CR-794)', { timeout: 30_000 }, () => {
   function seedOrder(status: string, items: Partial<PurchaseOrderItem>[]) {
     server.order = {

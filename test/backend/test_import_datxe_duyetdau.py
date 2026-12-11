@@ -66,7 +66,16 @@ def test_import_driver_dedupes_by_phone(db):
     assert db.query(Driver).filter(Driver.phone == "0909000001").one().license_class == "C"
 
 
+def _savepoint_that(db):
+    """pysqlite (chế độ cũ) KHÔNG phát `BEGIN` trước `SAVEPOINT` -> savepoint ngoài cùng tự thành giao dịch và `RELEASE` của nó
+    COMMIT luôn, làm hỏng phép thử dry-run (nhập Excel nay bọc mỗi dòng trong `begin_nested`, duoc-CR-809). Ép `BEGIN` như MySQL."""
+    from sqlalchemy import event
+    db.connection().connection.dbapi_connection.isolation_level = None
+    event.listen(db.get_bind(), "begin", lambda conn: conn.exec_driver_sql("BEGIN"))
+
+
 def test_import_seal_type_dry_run_keeps_no_row(db):
+    _savepoint_that(db)
     wb = _wb(ImportModule.SEAL_TYPE, [{"name": "Dấu tròn công ty", "description": "Dấu pháp nhân"}])
     b = _batch(db, ImportModule.SEAL_TYPE, ImportMode.DRY_RUN)
     catalog_import.run(db, b, wb, apply=False)

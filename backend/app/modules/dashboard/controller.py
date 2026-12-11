@@ -26,6 +26,7 @@ def stats(days: str = "30", db: Session = Depends(get_db), user=Depends(get_curr
     from app.core.auth import get_perm_profile
     from app.core.scoping import apply_scope
     from app.modules.employee.model import Employee
+    from app.modules.product.item_role_filter import purchasing_item_role_condition
     from app.modules.product.model import Product
     from app.modules.purchase_request.model import PurchaseRequest
     from app.modules.supplier.model import Supplier
@@ -59,7 +60,7 @@ def stats(days: str = "30", db: Session = Depends(get_db), user=Depends(get_curr
     if can("supplier"):
         data["suppliers"] = filter_since(scoped(Supplier, "supplier"), Supplier).count()
     if can("product"):
-        data["products"] = filter_since(scoped(Product, "product"), Product).count()
+        data["products"] = filter_since(scoped(Product, "product").filter(purchasing_item_role_condition()), Product).count()
     if can("employee"):
         data["employees"] = filter_since(scoped(Employee, "employee"), Employee).count()
 
@@ -418,6 +419,7 @@ def production_overview(db: Session = Depends(get_db), user=Depends(get_current_
     from app.core.scoping import apply_scope
     from app.modules.catalog.model import ItemGroup, Unit
     from app.modules.contract.model import Contract
+    from app.modules.product.item_role_filter import purchasing_item_role_condition
     from app.modules.product.model import Product
     from app.modules.supplier.model import Supplier
 
@@ -448,13 +450,15 @@ def production_overview(db: Session = Depends(get_db), user=Depends(get_current_
 
     # ===== Sản phẩm & Vật tư =====
     if can("product"):
-        prod_q = apply_scope(db.query(Product), Product, "product", user, prof)
+        # duoc-CR-809: số đếm của Thu mua chỉ tính loại mã 0, 1, 2
+        prod_q = apply_scope(db.query(Product), Product, "product", user, prof).filter(purchasing_item_role_condition())
         kpi["product_total"] = prod_q.count()
         kpi["product_inactive"] = prod_q.filter(Product.is_active.is_(False)).count()
         # GROUP BY chứ không kéo cả bảng về đếm trong Python: `tab_product` là bảng
         # SKU (mỗi quy cách một dòng), trên prod đã hàng nghìn dòng.
         rows = (apply_scope(db.query(Product.item_group, func.count(Product.id)),
                             Product, "product", user, prof)
+                .filter(purchasing_item_role_condition())
                 .group_by(Product.item_group).all())
         counted = sorted(((g or "(Chưa phân loại)", int(n)) for g, n in rows), key=lambda x: -x[1])
         product_groups = [{"name": g, "value": n} for g, n in counted[:TOP_GROUPS]]

@@ -2,9 +2,9 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.1 | 10/12/2026 | anh Được (NSU231) | Nháp, đã sửa theo [rà cổng 2](reports/ra-ke-hoach-cong-2.md), chờ chủ dự án duyệt | duoc-CR-809-san-pham-p1-ma-don-vi-thuong-hieu |
+| 1.1 | 11/12/2026 | anh Được (NSU231) | Hiệu lực — anh Được duyệt 11/12/2026, ba câu mục 7 theo mặc định; đã sửa theo [rà cổng 2](reports/ra-ke-hoach-cong-2.md) | duoc-CR-809-san-pham-p1-ma-don-vi-thuong-hieu |
 
-Trạng thái kế hoạch: **chờ duyệt**. Thiết kế gốc: [01 cơ sở dữ liệu bản 1.2](../../san-pham/01-co-so-du-lieu.md),
+Trạng thái kế hoạch: **xong** (duyệt 11/12/2026, gộp `erp-v2` 11/12/2026; báo cáo [đợt A](reports/lap-trinh-dot-a.md), [đợt B](reports/lap-trinh-dot-b.md), [đợt C](reports/lap-trinh-dot-c.md), [rà mã](reports/ra-ma-sau-lap-trinh.md)). Thiết kế gốc: [01 cơ sở dữ liệu bản 1.2](../../san-pham/01-co-so-du-lieu.md),
 [03 nghiệm thu](../../san-pham/03-nghiem-thu-co-so-du-lieu.md). Chi tiết: [dữ liệu](phase-01-du-lieu.md),
 [màn hình](phase-02-man-hinh.md), [kiểm thử](phase-03-kiem-thu.md). Bản 1.1 sửa B1, B2, N1 đến N12 và nhận 12 gợi ý của lượt rà.
 
@@ -75,7 +75,7 @@ chất* sang P2; C5 phần hàm kiểm pháp lý sang P3; E8 phần nhà cung c�
 | 12 | `legal_name_id`: BIGINT NULL có chỉ mục, không khóa ngoài; **có trả ra** ở `ProductOut` (chỉ thêm trường), **không nhận ghi** ở P1 | P3 thêm khóa ngoài và trường ghi |
 | 13 | `make_crud_router` thêm ba tham số tùy chọn, mặc định giữ hành vi cũ: `validate_import_row` (kiểm dòng CSV, cả dòng chờ trong phiên), `reference_entity` (sổ chặn xóa), `api_label` (nhãn mô tả API) | Bỏ tham số thì luật đơn vị ở CSV và nhãn thương hiệu phải viết tay |
 
-## 7. Chờ chủ dự án chốt (không trả lời thì làm theo mặc định)
+## 7. Câu đã chốt (11/12/2026: theo mặc định)
 
 | # | Câu hỏi | Mặc định sẽ làm |
 |---|---|---|
@@ -85,7 +85,7 @@ chất* sang P2; C5 phần hàm kiểm pháp lý sang P3; E8 phần nhà cung c�
 
 ## 8. Phụ thuộc, rủi ro, cách gỡ khi kẹt
 
-Trước: thiết kế bản 1.2, bản sao `prod_snap`, `erp-v2` mới nhất (đầu migration lúc viết `vpnreset805`). Sau: **P1 chặn Kho K1**;
+Trước: thiết kế bản 1.2, bản sao `prod_snap`, `erp-v2` mới nhất (đầu migration lúc viết `vpnreset805`; lúc gộp 11/12 nối sau `stock810` của phần Kho, bao-CR-810, bảng `tab_product_brand` do `stock810` tạo). Sau: **P1 chặn Kho K1**;
 P2 đến P5 dùng cột của P1; Kho khai nối thêm vào sổ chặn xóa `product_brand`.
 
 | Rủi ro | Khả năng x Ảnh hưởng | Giảm thiểu |
@@ -99,7 +99,7 @@ P2 đến P5 dùng cột của P1; Kho khai nối thêm vào sổ chặn xóa `p
 **Cách gỡ khi prod (hoặc dev) kẹt ở migration `sanpham809`:** (1) xem log `api`: mỗi bước in `sanpham809 bước N xong`; (2)
 `SELECT version_num FROM alembic_version` còn đầu cũ là migration chưa xong; (3) đọc câu lỗi: nếu là kiểm trùng đơn vị thì chưa
 đụng gì, sửa tên đơn vị trên màn rồi khởi động lại; lỗi khác thì sửa nguyên nhân rồi khởi động lại, các bước đã xong tự bỏ qua;
-(4) cần lùi hẳn: `alembic stamp sanpham809` rồi `alembic downgrade vpnreset805` (chiều lùi cũng kiểm tồn tại); (5) cần API lên
+(4) cần lùi hẳn: `alembic stamp sanpham809` rồi `alembic downgrade stock810` (chiều lùi cũng kiểm tồn tại); (5) cần API lên
 ngay: quay về image trước, mã cũ chạy được trên lược đồ đã thêm cột (cột mới đều có mặc định). Chi tiết ở phase-01 mục 4.3.
 
 ## 9. Các bước

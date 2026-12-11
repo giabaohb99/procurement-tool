@@ -26,6 +26,10 @@ export type Supplier = {
   /** Thuế suất VAT dạng thập phân: 0.08 = 8%. */
   vat: number
   is_active: boolean
+  /** duoc-CR-809: nơi gia công bên ngoài (bật cờ này thì nhận gia công). */
+  is_processor?: boolean
+  /** duoc-CR-809: nhà máy riêng của công ty — không hiện ở ô chọn nhà cung cấp của đơn mua hàng và YCTT trắng. */
+  is_internal?: boolean
   /** Lần sửa gần nhất — cột "Ngày cập nhật" (bao-CR-300, ticket 21). */
   updated_at?: string
 }

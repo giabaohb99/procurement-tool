@@ -12,6 +12,7 @@ from app.modules.catalog.model import ItemGroup, Unit, Warehouse
 from app.modules.company.model import Company
 from app.modules.department.model import Department
 from app.modules.employee.model import Employee
+from app.modules.product.item_role_filter import purchasing_item_role_condition
 from app.modules.product.model import Product
 from app.modules.purchase_order.model import PurchaseOrder
 from app.modules.purchase_request.model import PurchaseRequest
@@ -143,6 +144,8 @@ EXPORT_ADAPTERS: dict[str, dict] = {
         "module": "production",
         "model": Product,
         "scope": "product",
+        # duoc-CR-809: xuất toàn bảng của Thu mua chỉ gồm loại mã 0, 1, 2
+        "base_filter": lambda: purchasing_item_role_condition(),
         "columns": [
             Col("code", "Mã VTBB/NL", width=18),
             Col("name", "Tên VTBB/NL", width=28),
