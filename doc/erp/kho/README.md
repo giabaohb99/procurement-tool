@@ -24,7 +24,7 @@ Tài liệu cũ không ghi trạng thái lên prod. Độ phủ lấy từ [nghi
 |---|---|---|
 | Danh mục kho, tồn, sổ phát sinh, điều chỉnh tay, tab Đơn hàng về kho | chưa ghi (có mã) | Đặc tả ở [thu mua 15](../thu-mua/chuc-nang/15-ton-kho-cong-no.md), [thu mua 16 mục Kho](../thu-mua/chuc-nang/16-danh-muc.md) |
 | Danh mục kho có công ty sở hữu, loại kho | Chưa làm | [tdd-redesign-kho.md](tai-lieu-ky-thuat/tdd-redesign-kho.md) bản v0.1 chờ duyệt; việc KHO-1.4 |
-| Sổ kho chỉ ghi thêm, phiếu kho, tồn theo kho + thương hiệu + mã, lô, giữ hàng cho đơn, khóa kỳ, đối chiếu với nơi gia công | Thiết kế bản 0.5 (10/12/2026, đã qua một lượt rà độc lập; chủ dự án duyệt hướng bảng riêng), chưa có mã | [01-co-so-du-lieu-so-kho.md](tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md): sổ riêng cho Sản xuất gia công, sổ cũ của Thu mua giữ nguyên |
+| Sổ kho chỉ ghi thêm, phiếu kho, tồn theo kho + thương hiệu + mã, lô, giữ hàng cho đơn, khóa kỳ, đối chiếu với nơi gia công | Thiết kế bản 0.7 (11/12/2026, đã qua hai lượt rà độc lập; chủ dự án đã chốt), bộ tài liệu bảy tệp, chưa có mã | [01-co-so-du-lieu-so-kho.md](tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md): sổ riêng cho Sản xuất gia công, sổ cũ của Thu mua giữ nguyên |
 
 ## Đọc gì trước
 
@@ -39,6 +39,30 @@ Tài liệu cũ không ghi trạng thái lên prod. Độ phủ lấy từ [nghi
 | Kịch bản kiểm thử tay | Chưa có |
 | Hướng dẫn người dùng | Chưa có bài HDSD riêng cho kho |
 
+## Bộ tài liệu để lập trình phần Kho cho Sản xuất gia công
+
+Chia theo lớp, để xong tài liệu là lập trình, không phải hỏi lại từng bước. Cột cuối là tình trạng ngày 11/12/2026.
+
+| Lớp | Trả lời câu hỏi | Tệp | Tình trạng |
+|---|---|---|---|
+| Từ ngữ | Mỗi từ nghĩa là gì, có ví dụ | [00](tai-lieu-ky-thuat/00-giai-thich-tu-ngu.md) | Có |
+| Nghiệp vụ | Phòng đang làm gì, 55 chức năng kho | [Tài liệu chức năng Kho](../san-xuat/chuc-nang/12-kho.md) | Có (nguồn tra, không mở rộng) |
+| Nghiệp vụ | Hệ thống khác cách phòng đang làm ở đâu | [01 mục 11](tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md) | Có; **chờ phòng đọc xác nhận** |
+| Quyết định | Điều chủ dự án đã chốt, điều đã tự quyết | [01 mục 13](tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md) | Có |
+| Dữ liệu | Bảng, cột, luật kiểm, cách tính tiền | [01](tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md) | Có, bản 0.7 |
+| Dữ liệu | Dữ liệu nạp sẵn, mẫu tệp phòng phải đưa, kết quả ướm vào dữ liệu thật | [07 mục 1, 2, 7](tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md) | Có; **chờ bản mới của tệp sổ vật tư và việc điền đơn vị cho mã** |
+| Báo cáo | 14 báo cáo, bộ lọc, chỉ mục | [02](tai-lieu-ky-thuat/02-bao-cao-va-bo-loc.md) | Có |
+| Giấy tờ in | 18 mẫu in, từng ô lấy từ đâu | [04](tai-lieu-ky-thuat/04-giay-to-in.md) | Có cho năm mẫu của đợt 1 |
+| Giao diện | Từng màn: ô, nút, quyền, câu báo, in ở đâu; **thao tác từng việc hằng ngày** (thay cho bản phác, chủ dự án chốt không vẽ) | [05](tai-lieu-ky-thuat/05-man-hinh.md) | Có |
+| Phần mềm | Tệp mã, hàm chính, đường API, quyền, thứ tự làm, bài kiểm | [06](tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md) | Có |
+| Nghiệm thu | 112 tình huống: làm gì, phải thấy gì | [03](tai-lieu-ky-thuat/03-nghiem-thu.md) | Có |
+| Triển khai | Thứ tự đưa lên dev, prod, quay lui, việc định kỳ | [07 mục 3 đến 5](tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md) | Có |
+| Kế hoạch | Đợt 1 làm gì, xong khi nào | [Kế hoạch đợt 1](plans/261210-kho-san-xuat-dot-1-vat-tu-bao-bi/plan.md) | Có |
+| Hướng dẫn sử dụng | Bài trợ giúp cho người dùng | (viết sau khi màn chạy trên dev) | Chưa tới lúc |
+
+**Tài liệu đã đủ để lập trình đợt 1.** **Còn thiếu để chạy thật** (không chặn việc lập trình): phòng xác
+nhận bảng *Khác với cách làm hiện tại*; danh mục kho và tồn ban đầu của kho thử; kế toán xác nhận các điểm hóa đơn ở mục 17 của tệp 01.
+
 ## Mục lục
 
 | Tệp | Nội dung | Trạng thái |
@@ -48,8 +72,13 @@ Tài liệu cũ không ghi trạng thái lên prod. Độ phủ lấy từ [nghi
 | [nghien-cuu/00-nghien-cuu-kho-erpnext.md](nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Kho lõi ERPNext v16 so với ERP DEGO, đề xuất kiến trúc, kế hoạch ba nấc | Tài liệu nghiên cứu, chưa phải tài liệu yêu cầu |
 | [nghien-cuu/10-nghiep-vu-kho.md](nghien-cuu/10-nghiep-vu-kho.md) | Giáo trình nghiệp vụ kho chuẩn | Tài liệu nghiên cứu, chưa phải tài liệu yêu cầu |
 | [tai-lieu-ky-thuat/00-giai-thich-tu-ngu.md](tai-lieu-ky-thuat/00-giai-thich-tu-ngu.md) | Giải thích từ ngữ của phần Kho và phần Sản phẩm bằng lời thường: một ví dụ kể kho làm việc thế nào, khoảng 70 từ kèm ví dụ, chữ viết tắt, việc thu hồi ruột từ hàng lỗi (phòng gọi là đổ thu) | Bản 0.4, nháp |
-| [tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md](tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md) | Cơ sở dữ liệu sổ kho và phiếu kho: 13 bảng, quy tắc ghi sổ, luật kiểm, 12 báo cáo, cách sống cạnh sổ cũ của Thu mua, các phần K0 đến K5, bảng nào phục vụ chức năng nào, kết quả rà độc lập | Bản 0.5, nháp, chờ chạy thử |
+| [tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md](tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md) | Cơ sở dữ liệu sổ kho và phiếu kho: 14 bảng, quy tắc ghi sổ, luật kiểm, 12 báo cáo, cách sống cạnh sổ cũ của Thu mua, các phần K0 đến K5, bảng nào phục vụ chức năng nào, quy ước cho người lập trình, kết quả hai lượt rà | Bản 0.7, hiệu lực để lập trình |
 | [tai-lieu-ky-thuat/02-bao-cao-va-bo-loc.md](tai-lieu-ky-thuat/02-bao-cao-va-bo-loc.md) | 13 báo cáo của phần Kho: ai dùng, lọc theo gì, cột gì, tính ra sao; các chỉ mục và bộ lọc nào dùng chỉ mục nào | Bản 0.1, nháp |
+| [tai-lieu-ky-thuat/03-nghiem-thu.md](tai-lieu-ky-thuat/03-nghiem-thu.md) | Thế nào là xong đợt 1: 112 tình huống (làm gì, phải thấy gì), dùng cho bài kiểm tự động, agent rà và thử tay | Bản 0.1, nháp |
+| [tai-lieu-ky-thuat/04-giay-to-in.md](tai-lieu-ky-thuat/04-giay-to-in.md) | 18 mẫu giấy tờ kho phòng đang in; năm mẫu của đợt 1 lấy từng ô từ cột nào; cách in trên hệ thống | Bản 0.1, nháp |
+| [tai-lieu-ky-thuat/05-man-hinh.md](tai-lieu-ky-thuat/05-man-hinh.md) | Màn hình đợt 1: menu, mười một màn, ô, nút, điều kiện, quyền, câu báo; giấy tờ in bấm ở đâu | Bản 0.1, nháp |
+| [tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md](tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md) | Tệp mã, hàm chính, đường API, quyền và vai trò mẫu, chỗ phải khai thêm, mười một bước lập trình, bài kiểm, khi nào phải hỏi | Bản 0.1, nháp |
+| [tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md](tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md) | 37 loại nhập xuất nạp sẵn, ba mẫu tệp phòng phải đưa, thứ tự đưa vào dùng, quay lui, kết quả đối chiếu với dữ liệu thật | Bản 0.2, nháp |
 | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) | Bảng đường API dựng tự động từ mã | Nháp |
 | [plans/261210-kho-san-xuat-dot-1-vat-tu-bao-bi/](plans/261210-kho-san-xuat-dot-1-vat-tu-bao-bi/plan.md) | Kế hoạch đợt 1 của Kho cho Sản xuất gia công: thay sổ xuất nhập tồn vật tư bao bì; chín bước, điều kiện xong, dữ liệu cần phòng đưa; làm song song với phần Sản phẩm | Bản 0.2, chờ duyệt |
 | [tai-lieu-ky-thuat/tdd-redesign-kho.md](tai-lieu-ky-thuat/tdd-redesign-kho.md) | Thiết kế lại danh mục kho: công ty sở hữu, phân loại kho | Bản nháp v0.1; phần cột của danh mục kho đã gộp vào mục 4.1 của tệp 01 |
