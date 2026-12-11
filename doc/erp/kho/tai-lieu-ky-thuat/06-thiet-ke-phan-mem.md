@@ -39,9 +39,13 @@ Theo khuôn chung của repo: mỗi phân hệ một thư mục, tệp `model`, 
 | | `product_codes.py` | Chỉ bộ mã tình trạng hàng `StockCondition`; tệp này phần Sản phẩm (duoc-CR-809) thêm năm bộ mã của mình vào sau |
 | `backend/app/modules/product/` | Sửa `model.py` | Thêm lớp `ProductBrand` đúng cột của kế hoạch duoc-CR-809, thêm `default_company_id` |
 | `backend/app/modules/catalog/` | Sửa `model.py`, `schema.py`, `controller.py` | 10 cột mới của danh mục kho |
-| `backend/app/modules/product/` hoặc tệp riêng | `brand_model.py` | Bảng thương hiệu hàng hóa (Kho tạo trước, phần Sản phẩm dùng lại) |
-| `backend/migrations/versions/` | Một migration | Tạo bảng, thêm cột, nạp bộ loại nhập xuất bằng mã Python |
-| `backend/scripts/` | `import_stock_opening.py` | Đọc tệp Excel tồn ban đầu, tạo phiếu nháp |
+| | `reason_seed.py` | 37 loại nhập xuất nạp sẵn và hàm `ensure_stock_reasons` (chỉ chèn thêm); hai bản seed gọi mỗi lần khởi động |
+| | `references.py` | Khai các bảng kho mới vào sổ chặn xóa của kho, công ty, đơn vị tính |
+| | `product_fill.py` | Bù danh mục sản phẩm trước khi nạp tồn: điền đơn vị cho mã đang trống, khai mã còn thiếu |
+| `backend/app/modules/catalog/` | `warehouse_rules.py` | Luật danh mục kho: kho tổng, vòng lặp, cờ sổ mới, ngưng dùng; hàm lấy mọi kho con; hàm *kho chọn được khi mua hàng* |
+| `backend/migrations/versions/` | `stock810_kho_san_xuat_dot_1.py` | Tạo bảng, thêm cột; chạy lại được (kiểm tồn tại trước khi tạo). Không nạp dữ liệu |
+| `backend/scripts/` | `fill_stock_item_master.py` | Đọc tệp sổ vật tư của phòng, bù đơn vị và mã thiếu vào danh mục sản phẩm; mặc định chạy thử |
+| | `import_stock_opening.py` | Đọc tệp Excel tồn ban đầu, tạo phiếu nháp |
 | | `check_stock_balance.py` | So bảng tồn với tổng của sổ kho |
 | `frontend-v2/src/modules/inventory/` | `pages/`, `components/`, `api/`, `hooks/`, `types/` cho các màn M1 đến M11 và trang in | Phân hệ Kho sẵn có, thêm nhóm *Kho sản xuất* |
 | `test/backend/` | `test_kho_*.py` | Bài kiểm (mục 7) |
@@ -151,7 +155,7 @@ Mỗi bước một CR, một commit, gộp khi bài kiểm của bước đó x
 
 | Bước | Nội dung | Xong khi (tình huống nghiệm thu) |
 |---|---|---|
-| L1 | Bộ mã; model; migration (9 bảng, bảng thương hiệu, 10 cột của kho, nạp loại nhập xuất); danh mục kho có cây kho tổng; script điền đơn vị cho mã đang trống và khai mã còn thiếu ([07 mục 7](07-du-lieu-ban-dau-va-trien-khai.md)) | NT-01 đến NT-09, NT-90, NT-91 |
+| L1 (**xong 11/12/2026**, trừ màn danh mục kho) | Bộ mã; model; migration (9 bảng, bảng thương hiệu, 10 cột của kho, nạp loại nhập xuất); danh mục kho có cây kho tổng; script điền đơn vị cho mã đang trống và khai mã còn thiếu ([07 mục 7](07-du-lieu-ban-dau-va-trien-khai.md)) | NT-01 đến NT-09, NT-90, NT-91 |
 | L2 | Phiếu nháp: tạo, sửa, xóa, danh sách; quyền và phạm vi | NT-10, NT-80, NT-82 |
 | L3 | **Hàm xác nhận phiếu**, xem trước, 27 luật, số phiếu chính thức; phiếu nhập và xuất | NT-11, NT-13 đến NT-24, NT-40 đến NT-57, NT-92 đến NT-96, NT-101, NT-102, NT-106 |
 | L4 | Phiếu chuyển, kho trung chuyển theo chuyến, phiếu điều chỉnh, phiếu hủy | NT-25 đến NT-39, NT-97 đến NT-100, NT-105 |

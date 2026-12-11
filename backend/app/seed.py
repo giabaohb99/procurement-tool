@@ -47,6 +47,7 @@ from app.seed_data.document_phase1 import (ALL_DOC_TYPES, DOC_TYPE_LINK_RULES,
 from app.modules.notification.model import Notification, EmailLog  # noqa: F401
 from app.modules.report_access.seed_defaults import ensure_report_access_defaults
 from app.modules.labor_contract.variable_seed import ensure_system_variables
+from app.modules.stock.reason_seed import ensure_stock_reasons
 
 
 # Seed chạy MỖI LẦN api khởi động (start.prod.sh: alembic upgrade -> python -m app.seed -> uvicorn).
@@ -1722,6 +1723,10 @@ def run():
 
         n_lc_vars = ensure_system_variables(db)   # duoc-CR-630: 48 biến HĐLĐ hệ thống, insert-only
         db.commit()
+        n_stock_reasons = ensure_stock_reasons(db)   # bao-CR-810: 37 loại nhập xuất của Kho sản xuất, chỉ chèn thêm
+        db.commit()
+        if n_stock_reasons:
+            print(f"Nạp {n_stock_reasons} loại nhập xuất của Kho sản xuất.")
         if n_lc_vars:
             print(f"Nạp {n_lc_vars} biến mẫu hợp đồng lao động.")
 

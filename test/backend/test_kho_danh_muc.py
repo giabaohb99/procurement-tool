@@ -1,0 +1,398 @@
+"""bao-CR-810 — phần Kho cho Sản xuất gia công, bước L1: danh mục kho, loại nhập xuất, bộ mã, khóa của bảng tồn.
+
+Tình huống nghiệm thu ở `doc/erp/kho/tai-lieu-ky-thuat/03-nghiem-thu.md` nhóm A, B. Tên bài kiểm ghi kèm mã tình huống.
+NT-02, NT-03 (nửa xác nhận phiếu), NT-04 (nửa báo cáo), NT-08, NT-09 thuộc hàm xác nhận phiếu và báo cáo: kiểm ở bước L3, L7.
+"""
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from pydantic import ValidationError
+from sqlalchemy.exc import IntegrityError
+
+from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
+
+ACTOR = "a1"
+
+
+def _client(world, client_as):
+    actor = world.actor(ACTOR)
+    actor.grant("warehouse", "all", actions=("read", "create", "write", "delete"))
+    return client_as(actor)
+
+
+def _company(db, code="CT01"):
+    from app.modules.company.model import Company
+
+    row = Company(name=f"Công ty {code}", code=code, is_active=True)
+    db.add(row)
+    db.flush()
+    return row
+
+
+def _supplier(db, code="NCC01"):
+    from app.modules.supplier.model import Supplier
+
+    row = Supplier(code=code, name=f"Nơi gia công {code}")
+    db.add(row)
+    db.flush()
+    return row
+
+
+def _warehouse(db, code, **over):
+    from app.modules.catalog.model import Warehouse
+
+    row = Warehouse(code=code, name=over.pop("name", f"Kho {code}"), **over)
+    db.add(row)
+    db.flush()
+    return row
+
+
+def _stock_doc(db, warehouse_id, status=1, code="PN2612-00001"):
+    from app.modules.stock.model import StockDoc
+
+    row = StockDoc(code=code, doc_type=1, status=status, doc_date=date(2026, 12, 11), warehouse_id=warehouse_id)
+    db.add(row)
+    db.flush()
+    return row
+
+
+def _error(res, fragment: str):
+    assert res.status_code == 400, res.text
+    assert fragment in res.json()["error"]["message"], res.text
+
+
+# ── Nhóm A: danh mục kho ─────────────────────────────────────────────────────────────────────────────
+
+def test_nt01_tao_kho_tai_noi_gia_cong_khong_cong_ty_bat_so_moi(db, world, client_as):
+    client = _client(world, client_as)
+    supplier = _supplier(db)
+    db.commit()
+
+    res = client.post("/api/warehouses", json={
+        "code": "HL", "name": "Kho Hà Long", "warehouse_type": 2, "supplier_id": supplier.id,
+        "uses_stock_ledger": True, "misa_code": "KHO NCC_HL", "contact_name": "Người nhận", "contact_phone": "0900000000"})
+
+    assert res.status_code == 201, res.text
+    data = res.json()["data"]
+    assert data["warehouse_type"] == 2 and data["warehouse_type_label"] == "Kho tại nơi gia công"
+    assert data["company_id"] is None and data["supplier_name"] == supplier.name
+    assert data["uses_stock_ledger"] is True and data["is_group"] is False
+    listed = client.get("/api/warehouses", params={"warehouse_type": 2}).json()["data"]
+    rows = listed["items"] if isinstance(listed, dict) else listed
+    assert [r["code"] for r in rows] == ["HL"]
+
+
+def test_kho_co_truoc_cr810_mac_dinh_chua_phan_loai_va_khong_bat_so_moi(db, world, client_as):
+    client = _client(world, client_as)
+
+    res = client.post("/api/warehouses", json={"code": "CU", "name": "Kho cũ"})
+
+    assert res.status_code == 201, res.text
+    data = res.json()["data"]
+    assert (data["warehouse_type"], data["is_group"], data["uses_stock_ledger"], data["parent_id"]) == (0, False, False, None)
+    assert data["warehouse_type_label"] == "Chưa phân loại"
+
+
+def test_loai_kho_cong_ty_noi_gia_cong_kho_cha_khong_ton_tai_bi_chan(db, world, client_as):
+    client = _client(world, client_as)
+
+    _error(client.post("/api/warehouses", json={"code": "A", "name": "A", "warehouse_type": 9}), "Loại kho không hợp lệ")
+    _error(client.post("/api/warehouses", json={"code": "A", "name": "A", "company_id": 999}), "Công ty không tồn tại")
+    _error(client.post("/api/warehouses", json={"code": "A", "name": "A", "supplier_id": 999}), "không tồn tại")
+    _error(client.post("/api/warehouses", json={"code": "A", "name": "A", "parent_id": 999}), "Kho tổng không tồn tại")
+
+
+def test_nt03_kho_tong_gom_bon_kho_con_va_khong_bat_so_moi(db, world, client_as):
+    client = _client(world, client_as)
+    company = _company(db)
+    db.commit()
+
+    tong = client.post("/api/warehouses", json={"code": "DEGO_CT", "name": "Nhà máy DEGO Cần Thơ", "is_group": True,
+                                                "warehouse_type": 1, "company_id": company.id}).json()["data"]
+    for code in ("VTBB_DEGO", "NL_DEGO", "BTP_DEGO", "TP_DEGO"):
+        res = client.post("/api/warehouses", json={"code": code, "name": code, "warehouse_type": 1, "parent_id": tong["id"],
+                                                   "company_id": company.id, "uses_stock_ledger": True})
+        assert res.status_code == 201, res.text
+        assert res.json()["data"]["parent_name"] == "Nhà máy DEGO Cần Thơ"
+
+    _error(client.patch(f"/api/warehouses/{tong['id']}", json={"uses_stock_ledger": True}), "Kho tổng chỉ để gom kho con")
+    _error(client.post("/api/warehouses", json={"code": "X", "name": "X", "is_group": True, "uses_stock_ledger": True}),
+           "Kho tổng chỉ để gom kho con")
+    #  Kho thường không gom được kho khác.
+    thuong = _warehouse(db, "THUONG")
+    db.commit()
+    _error(client.post("/api/warehouses", json={"code": "Y", "name": "Y", "parent_id": thuong.id}), "không phải kho tổng")
+    #  Kho tổng còn kho con thì không bỏ cờ kho tổng, không xóa được.
+    _error(client.patch(f"/api/warehouses/{tong['id']}", json={"is_group": False}), "đang có kho con")
+    res = client.delete(f"/api/warehouses/{tong['id']}")
+    assert res.status_code == 400 and "kho con" in res.json()["error"]["message"], res.text
+
+
+def test_nt04_lay_moi_kho_con_cua_kho_tong_hai_tang(db):
+    from app.modules.catalog.warehouse_rules import get_descendant_ids
+
+    tren = _warehouse(db, "TREN", is_group=True)
+    duoi = _warehouse(db, "DUOI", is_group=True, parent_id=tren.id)
+    con_1 = _warehouse(db, "C1", parent_id=duoi.id)
+    con_2 = _warehouse(db, "C2", parent_id=tren.id)
+    di_duong = _warehouse(db, "DD", parent_id=tren.id, warehouse_type=4)
+    ngoai = _warehouse(db, "NGOAI")
+    db.commit()
+
+    assert set(get_descendant_ids(db, tren.id)) == {tren.id, duoi.id, con_1.id, con_2.id, di_duong.id}
+    assert set(get_descendant_ids(db, duoi.id)) == {duoi.id, con_1.id}
+    assert get_descendant_ids(db, ngoai.id) == [ngoai.id]
+
+
+def test_nt05_ngung_dung_kho_con_hang_hoac_con_phieu_nhap_bi_chan(db, world, client_as):
+    from app.modules.product.model import Product
+    from app.modules.stock.model import StockBalance
+
+    client = _client(world, client_as)
+    company = _company(db)
+    con_hang = _warehouse(db, "CONHANG", uses_stock_ledger=True)
+    con_nhap = _warehouse(db, "CONNHAP", uses_stock_ledger=True)
+    het_hang = _warehouse(db, "HETHANG", uses_stock_ledger=True)
+    product = Product(code="CPT0001", name="Chai", unit="Cái")
+    db.add(product)
+    db.flush()
+    db.add(StockBalance(company_id=company.id, warehouse_id=con_hang.id, product_id=product.id, product_code=product.code,
+                        qty=Decimal("5"), value=Decimal("10000")))
+    db.add(StockBalance(company_id=company.id, warehouse_id=het_hang.id, product_id=product.id, product_code=product.code,
+                        qty=Decimal("0"), value=Decimal("0")))
+    _stock_doc(db, con_nhap.id, status=1)
+    _stock_doc(db, het_hang.id, status=2, code="PN2612-00002")   # phiếu đã xác nhận không giữ chân
+    db.commit()
+
+    _error(client.patch(f"/api/warehouses/{con_hang.id}", json={"is_active": False}), "còn hàng")
+    _error(client.patch(f"/api/warehouses/{con_nhap.id}", json={"is_active": False}), "phiếu kho nháp")
+    res = client.patch(f"/api/warehouses/{het_hang.id}", json={"is_active": False})
+    assert res.status_code == 200, res.text
+    assert res.json()["data"]["is_active"] is False
+
+
+def test_nt06_kho_trung_chuyen_va_kho_tong_khong_chon_duoc_khi_mua_hang(db):
+    from app.modules.catalog.warehouse_rules import is_purchasing_warehouse
+
+    assert is_purchasing_warehouse(_warehouse(db, "CTY", warehouse_type=1))
+    assert is_purchasing_warehouse(_warehouse(db, "GC", warehouse_type=2))
+    assert is_purchasing_warehouse(_warehouse(db, "CU"))                      # kho chưa phân loại vẫn chọn được như cũ
+    assert not is_purchasing_warehouse(_warehouse(db, "DD", warehouse_type=4))
+    assert not is_purchasing_warehouse(_warehouse(db, "TONG", warehouse_type=1, is_group=True))
+
+
+def test_nt90_dat_kho_cha_thanh_vong_lap_bi_chan(db, world, client_as):
+    client = _client(world, client_as)
+    kho_a = _warehouse(db, "A", is_group=True)
+    kho_b = _warehouse(db, "B", is_group=True, parent_id=kho_a.id)
+    kho_c = _warehouse(db, "C", is_group=True, parent_id=kho_b.id)
+    db.commit()
+
+    _error(client.patch(f"/api/warehouses/{kho_a.id}", json={"parent_id": kho_b.id}), "vòng lặp")
+    _error(client.patch(f"/api/warehouses/{kho_a.id}", json={"parent_id": kho_c.id}), "vòng lặp")
+    _error(client.patch(f"/api/warehouses/{kho_a.id}", json={"parent_id": kho_a.id}), "của chính nó")
+    db.expire_all()
+    assert kho_a.parent_id is None
+
+
+def test_cay_kho_sau_qua_tran_thi_chan_khong_do_tiep(db):
+    from fastapi import HTTPException
+
+    from app.modules.catalog.warehouse_rules import MAX_TREE_DEPTH, check_parent
+
+    parent_id = None
+    for level in range(MAX_TREE_DEPTH + 2):
+        parent_id = _warehouse(db, f"T{level}", is_group=True, parent_id=parent_id).id
+    db.commit()
+
+    with pytest.raises(HTTPException) as exc:
+        check_parent(db, None, parent_id)
+    assert "sâu quá" in str(exc.value.detail)
+
+
+def test_nt91_kho_da_co_phieu_khong_thanh_kho_tong_va_khong_tat_so_moi_khi_co_dong_so(db, world, client_as):
+    from app.modules.product.model import Product
+    from app.modules.catalog.model import Unit
+    from app.modules.stock.model import StockDocLine, StockLedger
+
+    client = _client(world, client_as)
+    company = _company(db)
+    kho = _warehouse(db, "K1", uses_stock_ledger=True)
+    kho_nhan = _warehouse(db, "K2", uses_stock_ledger=True)
+    doc = _stock_doc(db, kho.id, status=2)
+    doc.to_warehouse_id = kho_nhan.id          # kho nhận của phiếu chuyển cũng tính là đã có phiếu
+    product = Product(code="CPT0001", name="Chai", unit="Cái")
+    unit = Unit(code="DVT01", name="Cái")
+    db.add_all([product, unit])
+    db.flush()
+    line = StockDocLine(doc_id=doc.id, product_id=product.id, product_code=product.code, unit_id=unit.id, qty=Decimal("1"))
+    db.add(line)
+    db.flush()
+    db.add(StockLedger(doc_id=doc.id, doc_line_id=line.id, doc_type=1, doc_date=doc.doc_date, posted_at=doc.created_at,
+                       company_id=company.id, warehouse_id=kho.id, product_id=product.id, qty=Decimal("1")))
+    db.commit()
+
+    _error(client.patch(f"/api/warehouses/{kho.id}", json={"is_group": True, "uses_stock_ledger": False}), "đã có phiếu kho")
+    _error(client.patch(f"/api/warehouses/{kho_nhan.id}", json={"is_group": True, "uses_stock_ledger": False}),
+           "đã có phiếu kho")
+    _error(client.patch(f"/api/warehouses/{kho.id}", json={"uses_stock_ledger": False}), "đã có dòng sổ kho")
+    res = client.delete(f"/api/warehouses/{kho.id}")
+    assert res.status_code == 400 and "phiếu kho" in res.json()["error"]["message"], res.text
+
+
+def test_cot_chu_moi_cua_kho_co_tran_do_dai_o_schema():
+    from app.modules.catalog.schema import WarehouseCreate, WarehouseUpdate
+
+    for field, limit in (("misa_code", 50), ("contact_name", 100), ("contact_phone", 30), ("note", 500)):
+        with pytest.raises(ValidationError):
+            WarehouseCreate(name="Kho", **{field: "x" * (limit + 1)})
+        with pytest.raises(ValidationError):
+            WarehouseUpdate(**{field: "x" * (limit + 1)})
+        assert getattr(WarehouseCreate(name="Kho", **{field: "x" * limit}), field) == "x" * limit
+
+
+# ── Nhóm B: loại nhập xuất, bộ mã ────────────────────────────────────────────────────────────────────
+
+def test_nt07_nap_du_37_loai_nhap_xuat_chu_tieng_viet_dung_va_chay_lai_khong_chen_trung(db):
+    from app.core.stock_codes import StockDocType
+    from app.modules.stock.model import StockReason
+    from app.modules.stock.reason_seed import SYSTEM_REASONS, ensure_stock_reasons
+
+    assert ensure_stock_reasons(db) == 37
+    db.commit()
+    assert ensure_stock_reasons(db) == 0
+
+    rows = {r.code: r for r in db.query(StockReason).all()}
+    assert len(rows) == 37 == len(SYSTEM_REASONS)
+    assert all(r.is_system for r in rows.values())
+    by_type = {t: sum(1 for r in rows.values() if r.doc_type == int(t)) for t in StockDocType}
+    assert by_type == {StockDocType.RECEIPT: 13, StockDocType.ISSUE: 12, StockDocType.TRANSFER: 7, StockDocType.ADJUSTMENT: 5}
+    assert rows["NHAP_DAU"].name == "Nhập tồn ban đầu" and rows["NHAP_DAU"].report_group == 1
+    assert rows["XUAT_HAO"].name == "Xuất hao hụt, đổ bỏ" and rows["XUAT_HAO"].is_loss
+    assert {c for c, r in rows.items() if r.is_zero_cost} == {"NHAP_TANG", "NHAP_TP_CK", "NHAP_MAU"}
+    assert {c for c, r in rows.items() if r.is_loss} == {"XUAT_HAO", "XUAT_HUY", "DC_THIEU"}
+    assert rows["NHAP_MUA"].needs_source and not rows["NHAP_KHAC"].needs_source
+    #  Loại của đợt sau nạp sẵn nhưng để ngưng dùng.
+    assert {c for c, r in rows.items() if not r.is_active} == {
+        "NHAP_TP_CT", "NHAP_TP_CK", "NHAP_MAU", "NHAP_THU_HOI", "NHAP_PHOI", "XUAT_PHOI", "CHUYEN_THU_HOI", "DC_DOI_CHIEU",
+        "DC_THIEU"}
+
+
+def test_loai_nhap_xuat_da_sua_tren_man_khong_bi_ghi_de_khi_khoi_dong_lai(db):
+    from app.modules.stock.model import StockReason
+    from app.modules.stock.reason_seed import ensure_stock_reasons
+
+    ensure_stock_reasons(db)
+    row = db.query(StockReason).filter(StockReason.code == "XUAT_KHAC").one()
+    row.name, row.is_active = "Xuất khác (phòng đổi tên)", False
+    db.commit()
+
+    assert ensure_stock_reasons(db) == 0
+    db.expire_all()
+    assert (row.name, row.is_active) == ("Xuất khác (phòng đổi tên)", False)
+
+
+def test_bo_ma_kho_da_dang_ky_va_tinh_trang_hang_du_bon_so():
+    import app.core.code_sets  # noqa: F401
+    from app.core import status_catalog
+    from app.core.product_codes import StockCondition
+
+    sets = status_catalog.all_sets()
+    for name in ("warehouse_type", "stock_doc_type", "stock_doc_status", "stock_owner", "stock_source_type",
+                 "stock_report_group", "stock_period_status", "stock_condition"):
+        assert name in sets, name
+    assert [int(c) for c in StockCondition] == [1, 2, 3, 4]
+    assert sets["stock_condition"].labels == {"1": "Dùng được", "2": "Lỗi", "3": "Thu hồi", "4": "Chờ kiểm"}
+    assert sets["warehouse_type"].labels["4"] == "Kho trung chuyển"
+
+
+# ── Khóa của bảng tồn ────────────────────────────────────────────────────────────────────────────────
+
+def _balance(db, company_id, warehouse_id, product_id, **over):
+    from app.modules.stock.model import StockBalance
+
+    row = StockBalance(company_id=company_id, warehouse_id=warehouse_id, product_id=product_id, **over)
+    db.add(row)
+    return row
+
+
+def test_dong_ton_khong_trung_khi_thuong_hieu_va_lo_de_trong(db):
+    from app.modules.product.model import Product, ProductBrand
+
+    company = _company(db)
+    kho = _warehouse(db, "K1")
+    product = Product(code="CPT0001", name="Chai", unit="Cái")
+    brand = ProductBrand(code="DEGO", name="DEGO")
+    db.add_all([product, brand])
+    db.flush()
+    _balance(db, company.id, kho.id, product.id)
+    _balance(db, company.id, kho.id, product.id, brand_id=brand.id)      # khác thương hiệu: dòng tồn khác
+    _balance(db, company.id, kho.id, product.id, condition=2)             # khác tình trạng: dòng tồn khác
+    db.commit()
+
+    _balance(db, company.id, kho.id, product.id)                          # trùng cả tám thông tin, thương hiệu và lô đều trống
+    with pytest.raises(IntegrityError):
+        db.commit()
+    db.rollback()
+
+
+def test_ton_va_gia_tri_ton_khong_duoc_am(db):
+    from app.modules.product.model import Product
+
+    company = _company(db)
+    kho = _warehouse(db, "K1")
+    product = Product(code="CPT0001", name="Chai", unit="Cái")
+    db.add(product)
+    db.flush()
+
+    _balance(db, company.id, kho.id, product.id, qty=Decimal("-1"))
+    with pytest.raises(IntegrityError):
+        db.commit()
+    db.rollback()
+    _balance(db, company.id, kho.id, product.id, qty=Decimal("1"), value=Decimal("-0.01"))
+    with pytest.raises(IntegrityError):
+        db.commit()
+    db.rollback()
+
+
+# ── Bù danh mục sản phẩm trước khi nạp tồn (07 mục 7) ────────────────────────────────────────────────
+
+def test_bu_don_vi_chi_dien_ma_dang_trong_va_khai_ma_thieu_theo_nhom_cua_dau_ma(db):
+    from app.modules.catalog.model import Unit
+    from app.modules.product.model import Product
+    from app.modules.stock.product_fill import SheetItem, apply_fill, plan_fill
+
+    db.add_all([
+        Unit(code="DVT01", name="Cái"),
+        Product(code="CPT0001", name="Chai 1", unit="", item_group="Chai"),
+        Product(code="CPT0002", name="Chai 2", unit="Kg", item_group="Chai"),     # đã có đơn vị: không đụng
+        Product(code="NHD0001", name="Nhãn 1", unit="", item_group="Nhãn"),
+    ])
+    db.commit()
+    items = [
+        SheetItem("CPT0001", "Chai 1", "cái"),          # so đơn vị không phân biệt hoa thường
+        SheetItem("CPT0002", "Chai 2", "Cái"),
+        SheetItem("NHD0001", "Nhãn 1", "Cuộn"),         # đơn vị chưa có trong danh mục: không điền, chỉ báo
+        SheetItem("CPT0003", "Chai 3 mới", "Cái"),      # mã thiếu, đang có tồn: khai, nhóm theo đầu mã CPT
+        SheetItem("NHD0009", "Nhãn chưa có tồn", "Cái"),
+        SheetItem("Mã VTBB", "Dòng tiêu đề lọt vào", "ĐVT"),
+        SheetItem("XYZ0001", "", "Cái"),                # thiếu tên: bỏ qua
+    ]
+
+    plan = plan_fill(db, items, create_codes={"CPT0003", "Mã VTBB", "XYZ0001"})
+
+    assert [(p.code, u) for p, u in plan.unit_updates] == [("CPT0001", "Cái")]
+    assert plan.new_products == [{"code": "CPT0003", "name": "Chai 3 mới", "unit": "Cái", "item_group": "Chai"}]
+    assert dict(plan.unknown_units) == {"Cuộn": 1, "ĐVT": 1}
+    assert sorted(plan.skipped_codes) == ["Mã VTBB", "XYZ0001"]
+
+    apply_fill(db, plan)
+    db.commit()
+    rows = {p.code: p for p in db.query(Product).all()}
+    assert rows["CPT0001"].unit == "Cái" and rows["CPT0002"].unit == "Kg" and rows["NHD0001"].unit == ""
+    assert rows["CPT0003"].item_group == "Chai" and rows["CPT0003"].is_active
+    assert "NHD0009" not in rows
+    #  Chạy lại: không còn gì để bù.
+    again = plan_fill(db, items, create_codes={"CPT0003"})
+    assert not again.unit_updates and not again.new_products

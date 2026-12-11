@@ -127,3 +127,5 @@ from app.modules.job_run import model as _job_run  # noqa: F401  bao-CR-703
 from app.modules.vpn import model as _vpn  # noqa: F401  duoc-CR-805 (bản gương VPN của webvpn)
 from app.modules.vpn import peer_snapshot_model as _vpn_peer  # noqa: F401  duoc-CR-805 (ảnh chụp thiết bị NetBird)
 from app.modules.vpn_app import model as _vpn_app  # noqa: F401  duoc-CR-805 (Quên mật khẩu của app nhân viên VPN)
+# Sổ kho của phần Kho cho Sản xuất gia công (bao-CR-810) — chín bảng `tab_stock_*`; `tab_product_brand` nằm ở model sản phẩm.
+from app.modules.stock import model as _stock  # noqa: F401

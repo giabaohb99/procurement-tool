@@ -52,6 +52,7 @@ from app.modules.catalog.controller import (brand_router, item_group_router,
                                             unit_router, warehouse_router)
 from app.modules.dashboard.controller import router as dashboard_router
 from app.modules.inventory.controller import router as inventory_router
+from app.modules.stock import references as _stock_references  # noqa: F401  bao-CR-810: sổ chặn xóa của bảng kho mới
 from app.modules.payable.controller import router as payable_router
 from app.modules.payment_request.controller import router as payment_request_router
 from app.modules.purchase_order.controller import router as po_router

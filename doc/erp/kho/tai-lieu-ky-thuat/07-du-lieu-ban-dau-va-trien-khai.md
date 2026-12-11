@@ -20,7 +20,8 @@ nào; hỏng thì **quay lui** ra sao. Đi cùng [01](01-co-so-du-lieu-so-kho.md
 
 ## 1. Dữ liệu hệ thống nạp sẵn: 37 loại nhập xuất
 
-Nạp trong migration bằng mã Python. Đều là loại của hệ thống (không cho ngưng, không cho đổi loại phiếu); phòng thêm loại riêng
+Nạp bằng hàm `ensure_stock_reasons` mà hai bản seed gọi mỗi lần khởi động: **chỉ chèn loại chưa có**, loại phòng đã đổi tên hay
+ngưng dùng trên màn không bị ghi đè. Đều là loại của hệ thống (không cho ngưng, không cho đổi loại phiếu); phòng thêm loại riêng
 được. Cột *Cần chứng từ gốc*: thiếu thì không xác nhận được phiếu.
 
 | Mã | Tên | Loại phiếu | Nhóm báo cáo | Hao hụt | Giá 0 | Cần chứng từ gốc | Mẫu in mặc định | Dùng từ |
@@ -188,7 +189,7 @@ Mẫu A do A1 **điền sẵn** từ hai nguồn trên rồi gửi phòng soát,
 
 | # | Việc | Ai | Chặn gì |
 |---|---|---|---|
-| 1 | Điền đơn vị cho mã từ sheet *KHAI BÁO VTBB* (dev trước; bản đang chạy thật cần chủ dự án duyệt vì ghi vào bảng sản phẩm đang dùng chung với Thu mua) | A1 | Không có thì 98% dòng tồn bị loại |
+| 1 | Điền đơn vị cho mã từ sheet *KHAI BÁO VTBB* bằng `scripts/fill_stock_item_master.py` (dev trước; bản đang chạy thật cần chủ dự án duyệt vì ghi vào bảng sản phẩm đang dùng chung với Thu mua). **Đã chạy ở máy lập trình 11/12/2026: điền 6.033 mã, khai 20 mã thiếu; còn 411 mã trống đơn vị, đều không phải vật tư bao bì** | A1 | Không có thì 98% dòng tồn bị loại |
 | 2 | Khai mã còn thiếu bằng script, in danh sách để phòng soát | A1 | Chỉ các dòng của mã đó |
 | 3 | Trên dev: nạp bằng bản sao đang có. Mở kho thật: bản của đúng ngày chốt | A1; Điều phối | Chỉ chặn việc mở kho thật |
 | 4 | Công ty mặc định của từng thương hiệu (trước mắt DEGO về DEGO Holding) | Kế toán | Không chặn: để nháp, kế toán sửa trước khi xác nhận |

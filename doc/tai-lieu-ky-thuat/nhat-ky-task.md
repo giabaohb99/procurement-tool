@@ -183,6 +183,36 @@ Kiểm: vitest phân hệ accounting 114 bài và approval-seal 83 bài xanh, ty
 iPhone 13, 1280px và 1557px, không có phần tử tràn ngang.
 Mã nguồn: `frontend-v2/src/modules/approval-seal/`, `frontend-v2/src/modules/accounting/`, `frontend-v2/src/shared/utils/short-company-name.ts`, `frontend-v2/src/app/pages/module-launcher-page.tsx`, `backend/scripts/seed_help_duyet_dau.py`.
 
+## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
+- status: dang-lam
+- date: 2026-12-11
+- list: Sản xuất gia công
+- pic: NSU209
+**Bối cảnh:** bộ tài liệu Kho đã đủ để lập trình; chủ dự án chốt ba điểm về dữ liệu ngày 11/12: chạy trước bằng bản sao tệp sổ
+vật tư đang có, dòng tồn không ghi thương hiệu đưa về DEGO, dữ liệu thiếu thì bù vào.
+
+**Đã làm**
+
+- Bước 1 (phần máy chủ): khai bảy bộ mã của Kho và bộ mã tình trạng hàng; thêm mười cột cho danh mục kho (loại kho, công ty,
+  nơi gia công, kho tổng, cờ sổ kho sản xuất, mã kho kế toán, người nhận); tạo chín bảng sổ kho và bảng thương hiệu hàng hóa
+  bằng một migration chạy lại được; nạp 37 loại nhập xuất bằng hàm chỉ chèn thêm lúc khởi động.
+- Luật danh mục kho: kho cha phải là kho tổng, chặn vòng lặp nhiều tầng, kho tổng không bật sổ kho sản xuất, kho đã có phiếu
+  không thành kho tổng, kho còn hàng hoặc còn phiếu nháp không ngưng dùng được; các bảng kho mới vào sổ chặn xóa.
+- Viết script bù danh mục sản phẩm từ tệp sổ vật tư của phòng và chạy ở máy lập trình: điền đơn vị cho 6.033 mã đang trống,
+  khai 20 mã có tồn mà chưa có trên ERP.
+- Khớp với phần Sản phẩm đang làm song song (duoc-CR-809): bảng thương hiệu và bộ mã tình trạng hàng đặt đúng tệp phần đó đã
+  định, migration bên nào chạy sau thấy bảng có rồi thì bỏ qua.
+
+**Kiểm tra:** 17 bài kiểm của bước 1 đạt; migration chạy được trên MySQL ở máy lập trình; cổng ruff không lỗi.
+
+**Chưa làm:** màn danh mục kho ở giao diện; các bước 2 đến 11 (phiếu nháp, hàm xác nhận phiếu, phiếu chuyển và điều chỉnh, lập
+phiếu từ đơn mua hàng, lô và chốt sổ tháng, báo cáo, trang in, sống cạnh sổ cũ, giao diện, bài kiểm nhiều người cùng lúc).
+Hai migration `stock810` và `sanpham809` cùng nối từ một đầu: bên gộp sau phải thêm migration nối hai nhánh.
+
+Mã nguồn: `backend/app/modules/stock/`, `backend/app/core/stock_codes.py`, `backend/app/core/product_codes.py`,
+`backend/app/modules/catalog/warehouse_rules.py`, `backend/migrations/versions/stock810_kho_san_xuat_dot_1.py`,
+`backend/scripts/fill_stock_item_master.py`, `test/backend/test_kho_danh_muc.py`.
+
 ## kho-thiet-ke-co-so-du-lieu-so-kho-1012 | Kho: thiết kế cơ sở dữ liệu sổ kho và phiếu kho cho Sản xuất gia công, bản 0.1
 - status: dang-lam
 - date: 2026-12-10

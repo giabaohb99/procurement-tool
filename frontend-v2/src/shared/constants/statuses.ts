@@ -369,6 +369,63 @@ export const REPORT_KEY: readonly StatusOption[] = [
   {"value": "30", "label": "Làm việc vào ngày lễ, ngày nghỉ", "sort_order": 30, "is_terminal": false, "is_exception": false},
 ]
 
+/** Tình trạng hàng */
+export const STOCK_CONDITION: readonly StatusOption[] = [
+  {"value": "1", "label": "Dùng được", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Lỗi", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Thu hồi", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Chờ kiểm", "sort_order": 4, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái phiếu kho */
+export const STOCK_DOC_STATUS: readonly StatusOption[] = [
+  {"value": "1", "label": "Nháp", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Đã xác nhận", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Đã hủy", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
+/** Loại phiếu kho */
+export const STOCK_DOC_TYPE: readonly StatusOption[] = [
+  {"value": "1", "label": "Phiếu nhập", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Phiếu xuất", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Phiếu chuyển", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Phiếu điều chỉnh", "sort_order": 4, "is_terminal": false, "is_exception": false},
+]
+
+/** Chủ hàng */
+export const STOCK_OWNER: readonly StatusOption[] = [
+  {"value": "1", "label": "Của mình", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Của khách", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Của nơi gia công", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái sổ tháng */
+export const STOCK_PERIOD_STATUS: readonly StatusOption[] = [
+  {"value": "1", "label": "Đang mở", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Đã chốt", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
+/** Nhóm báo cáo xuất nhập tồn */
+export const STOCK_REPORT_GROUP: readonly StatusOption[] = [
+  {"value": "1", "label": "Đầu kỳ", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Nhập", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Xuất", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Chuyển kho", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Điều chỉnh", "sort_order": 5, "is_terminal": false, "is_exception": false},
+]
+
+/** Chứng từ gốc của phiếu kho */
+export const STOCK_SOURCE_TYPE: readonly StatusOption[] = [
+  {"value": "0", "label": "Không có", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Đơn mua hàng", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Yêu cầu sản xuất", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Đợt giao thành phẩm", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Lệnh phối", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Sự cố", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "6", "label": "Đối chiếu, kiểm kê", "sort_order": 6, "is_terminal": false, "is_exception": false},
+  {"value": "7", "label": "Phiếu kho khác", "sort_order": 7, "is_terminal": false, "is_exception": false},
+]
+
 /** Loại hình pháp lý NCC */
 export const SUPPLIER_LEGAL_TYPE: readonly StatusOption[] = [
   {"value": "company", "label": "Công ty", "sort_order": 0, "is_terminal": false, "is_exception": false},
@@ -536,6 +593,15 @@ export const VPN_USER_STATUS: readonly StatusOption[] = [
   {"value": "3", "label": "Tạm khóa", "sort_order": 3, "is_terminal": false, "is_exception": false},
 ]
 
+/** Loại kho */
+export const WAREHOUSE_TYPE: readonly StatusOption[] = [
+  {"value": "0", "label": "Chưa phân loại", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Kho công ty", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Kho tại nơi gia công", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Kho thương mại", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Kho trung chuyển", "sort_order": 4, "is_terminal": false, "is_exception": false},
+]
+
 /** Loại ngày làm việc */
 export const WORK_DAY_KIND: readonly StatusOption[] = [
   {"value": "1", "label": "Nghỉ", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -641,6 +707,63 @@ export const PRICE_SOURCE_TYPE_CODE = {
 export const QUOTE_SOURCE_TYPE_CODE = {
   MANUAL: 1,
   EXCEL_IMPORT: 2,
+} as const
+
+/** Tình trạng hàng — khóa → mã gửi lên backend. */
+export const STOCK_CONDITION_CODE = {
+  NORMAL: 1,
+  DEFECT: 2,
+  RECOVERED: 3,
+  PENDING_QC: 4,
+} as const
+
+/** Trạng thái phiếu kho — khóa → mã gửi lên backend. */
+export const STOCK_DOC_STATUS_CODE = {
+  DRAFT: 1,
+  POSTED: 2,
+  CANCELLED: 3,
+} as const
+
+/** Loại phiếu kho — khóa → mã gửi lên backend. */
+export const STOCK_DOC_TYPE_CODE = {
+  RECEIPT: 1,
+  ISSUE: 2,
+  TRANSFER: 3,
+  ADJUSTMENT: 4,
+} as const
+
+/** Chủ hàng — khóa → mã gửi lên backend. */
+export const STOCK_OWNER_CODE = {
+  OWN: 1,
+  CUSTOMER: 2,
+  PROCESSOR: 3,
+} as const
+
+/** Trạng thái sổ tháng — khóa → mã gửi lên backend. */
+export const STOCK_PERIOD_STATUS_CODE = {
+  OPEN: 1,
+  CLOSED: 2,
+} as const
+
+/** Nhóm báo cáo xuất nhập tồn — khóa → mã gửi lên backend. */
+export const STOCK_REPORT_GROUP_CODE = {
+  OPENING: 1,
+  RECEIPT: 2,
+  ISSUE: 3,
+  TRANSFER: 4,
+  ADJUSTMENT: 5,
+} as const
+
+/** Chứng từ gốc của phiếu kho — khóa → mã gửi lên backend. */
+export const STOCK_SOURCE_TYPE_CODE = {
+  NONE: 0,
+  PURCHASE_ORDER: 1,
+  PRODUCTION_REQUEST: 2,
+  FINISHED_DELIVERY: 3,
+  BLEND_ORDER: 4,
+  INCIDENT: 5,
+  RECON: 6,
+  STOCK_DOC: 7,
 } as const
 
 /** Chức năng được bấm — khóa → mã gửi lên backend. */
@@ -781,6 +904,15 @@ export const VPN_USER_STATUS_CODE = {
   SUSPENDED: 3,
 } as const
 
+/** Loại kho — khóa → mã gửi lên backend. */
+export const WAREHOUSE_TYPE_CODE = {
+  UNSET: 0,
+  COMPANY: 1,
+  PROCESSOR: 2,
+  TRADING: 3,
+  TRANSIT: 4,
+} as const
+
 /** Tra theo tên bộ, cho chỗ dựng ô chọn động. */
 export const STATUS_SETS = {
   ai_channel: AI_CHANNEL,
@@ -822,6 +954,13 @@ export const STATUS_SETS = {
   price_source_type: PRICE_SOURCE_TYPE,
   quote_source_type: QUOTE_SOURCE_TYPE,
   report_key: REPORT_KEY,
+  stock_condition: STOCK_CONDITION,
+  stock_doc_status: STOCK_DOC_STATUS,
+  stock_doc_type: STOCK_DOC_TYPE,
+  stock_owner: STOCK_OWNER,
+  stock_period_status: STOCK_PERIOD_STATUS,
+  stock_report_group: STOCK_REPORT_GROUP,
+  stock_source_type: STOCK_SOURCE_TYPE,
   supplier_legal_type: SUPPLIER_LEGAL_TYPE,
   ui_action: UI_ACTION,
   ui_app: UI_APP,
@@ -840,6 +979,7 @@ export const STATUS_SETS = {
   vpn_session_status: VPN_SESSION_STATUS,
   vpn_sync_state: VPN_SYNC_STATE,
   vpn_user_status: VPN_USER_STATUS,
+  warehouse_type: WAREHOUSE_TYPE,
   work_day_kind: WORK_DAY_KIND,
   work_event_type: WORK_EVENT_TYPE,
   work_schedule_level: WORK_SCHEDULE_LEVEL,

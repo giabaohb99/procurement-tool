@@ -1,0 +1,76 @@
+"""37 loại nhập xuất nạp sẵn của phần Kho (bao-CR-810) — bảng gốc ở `doc/erp/kho/tai-lieu-ky-thuat/07-...md` mục 1.
+
+CHỈ CHÈN THÊM: loại đã có trong bảng không bao giờ bị cập nhật (phòng đã đổi tên, ngưng dùng trên màn thì lần khởi động sau không
+ghi đè). Hai bản seed gọi `ensure_stock_reasons` mỗi lần khởi động, nên database dựng bằng migration hay bằng `create_all` đều có đủ.
+Loại của đợt sau vẫn nạp ngay nhưng để ngưng dùng; tới đợt đó bật trên màn.
+"""
+from sqlalchemy.orm import Session
+
+from app.core.stock_codes import StockDocType as T
+from app.core.stock_codes import StockReportGroup as G
+
+from .model import StockReason
+
+#  (mã, tên, loại phiếu, nhóm báo cáo, hao hụt, giá 0, cần chứng từ gốc, dùng ngay ở đợt 1)
+SYSTEM_REASONS: tuple[tuple, ...] = (
+    ("NHAP_DAU", "Nhập tồn ban đầu", T.RECEIPT, G.OPENING, False, False, False, True),
+    ("NHAP_MUA", "Nhập mua", T.RECEIPT, G.RECEIPT, False, False, True, True),
+    ("NHAP_MUA_NB", "Nhập mua nội bộ", T.RECEIPT, G.RECEIPT, False, False, True, True),
+    ("NHAP_TANG", "Nhập cho tặng", T.RECEIPT, G.RECEIPT, False, True, False, True),
+    ("NHAP_DU", "Nhập dư sau sản xuất", T.RECEIPT, G.RECEIPT, False, False, False, True),
+    ("NHAP_DOI", "Nhập hàng đổi", T.RECEIPT, G.RECEIPT, False, False, True, True),
+    ("NHAP_KHAC", "Nhập khác", T.RECEIPT, G.RECEIPT, False, False, False, True),
+    ("NHAP_TP", "Nhập thành phẩm", T.RECEIPT, G.RECEIPT, False, False, True, True),
+    ("NHAP_TP_CT", "Nhập thành phẩm cấn trừ", T.RECEIPT, G.RECEIPT, False, False, True, False),
+    ("NHAP_TP_CK", "Nhập thành phẩm chiết khấu bằng hàng", T.RECEIPT, G.RECEIPT, False, True, True, False),
+    ("NHAP_MAU", "Nhập mẫu", T.RECEIPT, G.RECEIPT, False, True, False, False),
+    ("NHAP_THU_HOI", "Nhập ruột thu hồi từ hàng lỗi", T.RECEIPT, G.RECEIPT, False, False, False, False),
+    ("NHAP_PHOI", "Nhập sau phối", T.RECEIPT, G.RECEIPT, False, False, True, False),
+    ("XUAT_SX", "Xuất sản xuất theo đơn", T.ISSUE, G.ISSUE, False, False, True, True),
+    ("XUAT_TANG", "Xuất cho tặng", T.ISSUE, G.ISSUE, False, False, False, True),
+    ("XUAT_MAU", "Xuất mẫu thử", T.ISSUE, G.ISSUE, False, False, False, True),
+    ("XUAT_CP", "Xuất đưa vào chi phí", T.ISSUE, G.ISSUE, False, False, False, True),
+    ("XUAT_HAO", "Xuất hao hụt, đổ bỏ", T.ISSUE, G.ISSUE, True, False, False, True),
+    ("XUAT_HUY", "Xuất hủy", T.ISSUE, G.ISSUE, True, False, False, True),
+    ("XUAT_BAN_NB", "Xuất bán nội bộ", T.ISSUE, G.ISSUE, False, False, False, True),
+    ("XUAT_BAN_GC", "Xuất bán cho nơi gia công", T.ISSUE, G.ISSUE, False, False, False, True),
+    ("XUAT_TRA", "Xuất trả nhà cung cấp", T.ISSUE, G.ISSUE, False, False, True, True),
+    ("XUAT_XL_LOI", "Xuất xử lý hàng lỗi", T.ISSUE, G.ISSUE, False, False, False, True),
+    ("XUAT_KHAC", "Xuất khác", T.ISSUE, G.ISSUE, False, False, False, True),
+    ("XUAT_PHOI", "Xuất nguyên liệu đi phối", T.ISSUE, G.ISSUE, False, False, True, False),
+    ("CHUYEN_KHO", "Chuyển kho", T.TRANSFER, G.TRANSFER, False, False, False, True),
+    ("CHUYEN_TH", "Chuyển thương hiệu", T.TRANSFER, G.TRANSFER, False, False, False, True),
+    ("KIEM_DAT", "Kiểm đạt", T.TRANSFER, G.TRANSFER, False, False, False, True),
+    ("PHAT_HIEN_LOI", "Phát hiện lỗi", T.TRANSFER, G.TRANSFER, False, False, False, True),
+    ("XU_LY_XONG", "Xử lý xong", T.TRANSFER, G.TRANSFER, False, False, False, True),
+    ("DOI_LO", "Đổi lô, gộp lô", T.TRANSFER, G.TRANSFER, False, False, False, True),
+    ("CHUYEN_THU_HOI", "Chuyển sang thu hồi", T.TRANSFER, G.TRANSFER, False, False, False, False),
+    ("DC_KIEM_KE", "Điều chỉnh theo kiểm kê", T.ADJUSTMENT, G.ADJUSTMENT, False, False, False, True),
+    ("DC_GIA_TRI", "Điều chỉnh giá trị", T.ADJUSTMENT, G.ADJUSTMENT, False, False, False, True),
+    ("DC_KHAC", "Điều chỉnh khác", T.ADJUSTMENT, G.ADJUSTMENT, False, False, False, True),
+    ("DC_DOI_CHIEU", "Điều chỉnh theo đối chiếu", T.ADJUSTMENT, G.ADJUSTMENT, False, False, True, False),
+    ("DC_THIEU", "Thiếu hụt khi đối chiếu", T.ADJUSTMENT, G.ADJUSTMENT, True, False, True, False),
+)
+
+#  Mã các loại mà hàm xác nhận phiếu và các script gọi đích danh.
+REASON_OPENING = "NHAP_DAU"
+REASON_PURCHASE = "NHAP_MUA"
+
+
+def ensure_stock_reasons(db: Session) -> int:
+    """Chèn loại nhập xuất hệ thống chưa có (theo mã); trả số dòng chèn. Nơi gọi tự commit."""
+    rows = db.query(StockReason.code, StockReason.name).all()
+    have_codes = {code for code, _ in rows}
+    have_names = {name for _, name in rows}
+    added = 0
+    for order, (code, name, doc_type, group, is_loss, is_zero_cost, needs_source, active) in enumerate(SYSTEM_REASONS, 1):
+        if code in have_codes or name in have_names:   # phòng đã tự thêm loại trùng tên: không chèn, tránh vỡ khóa duy nhất
+            continue
+        db.add(StockReason(
+            code=code, name=name, doc_type=int(doc_type), report_group=int(group), is_loss=is_loss,
+            is_zero_cost=is_zero_cost, needs_source=needs_source, is_system=True, sort_order=order * 10,
+            is_active=active))
+        added += 1
+    if added:
+        db.flush()
+    return added
