@@ -34,7 +34,7 @@ Theo khuôn chung của repo: mỗi phân hệ một thư mục, tệp `model`, 
 | | `period_service.py` | Chốt và mở lại sổ tháng |
 | | `print_service.py` | Dựng dữ liệu cho trang in, chọn mẫu, che giá |
 | | `product_guard.py` | Luật 20: chặn đổi đơn vị, cờ quản tồn của mã đã có dòng sổ (gắn vào sự kiện lưu của bảng sản phẩm) |
-| | `controller.py`, `report_controller.py` | Đường API |
+| | `controller.py`, `report_controller.py` | Đường API. `report_controller.py` có sẵn danh sách loại nhập xuất và tồn kho hiện tại (KB01, màn M4) từ 11/12/2026; các báo cáo khác ở L7 |
 | `backend/app/core/` | `stock_codes.py` | Các bộ mã của Kho, đăng ký vào danh mục bộ mã |
 | | `product_codes.py` | Chỉ bộ mã tình trạng hàng `StockCondition`; tệp này phần Sản phẩm (duoc-CR-809) thêm năm bộ mã của mình vào sau |
 | `backend/app/modules/product/` | Sửa `model.py` | Thêm lớp `ProductBrand` đúng cột của kế hoạch duoc-CR-809, thêm `default_company_id` |
@@ -45,7 +45,7 @@ Theo khuôn chung của repo: mỗi phân hệ một thư mục, tệp `model`, 
 | `backend/app/modules/catalog/` | `warehouse_rules.py` | Luật danh mục kho: kho tổng, vòng lặp, cờ sổ mới, ngưng dùng; hàm lấy mọi kho con; hàm *kho chọn được khi mua hàng* |
 | `backend/migrations/versions/` | `stock810_kho_san_xuat_dot_1.py` | Tạo bảng, thêm cột; chạy lại được (kiểm tồn tại trước khi tạo). Không nạp dữ liệu |
 | `backend/scripts/` | `fill_stock_item_master.py` | Đọc tệp sổ vật tư của phòng, bù đơn vị và mã thiếu vào danh mục sản phẩm; mặc định chạy thử |
-| | `import_stock_opening.py` | Đọc tệp Excel tồn ban đầu, tạo phiếu nháp |
+| | `import_stock_opening.py` | Đọc sheet DATA MỚI và TỒN KHO của tệp sổ vật tư bao bì, bù danh mục kho (`--prepare`), tạo phiếu nháp *Nhập tồn ban đầu*; mặc định chạy thử. Lõi ở `modules/stock/opening_import.py` (**có từ 11/12/2026**; mẫu B của tệp 07 đọc thêm khi phòng gửi tệp theo mẫu) |
 | | `check_stock_balance.py` | So bảng tồn với tổng của sổ kho |
 | `frontend-v2/src/modules/inventory/` | `pages/`, `components/`, `api/`, `hooks/`, `types/` cho các màn M1 đến M11 và trang in | Phân hệ Kho sẵn có, thêm nhóm *Kho sản xuất* |
 | `test/backend/` | `test_kho_*.py` | Bài kiểm (mục 7) |
