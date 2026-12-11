@@ -43,18 +43,18 @@ Database tạm `sp_p1_kiem` đã xóa; `prod_snap` chỉ đọc.
 
 ### 3.1 Bộ test liên quan (E4)
 
-Chạy trong container `api`, 217 tệp chia 6 nhóm (lọc tên theo lệnh E4 của phase-03), `--timeout=120`:
+Chạy trong container `api`, **225 tệp** chia 6 nhóm (lọc tên theo lệnh E4 của phase-03), `--timeout=120`. Bảng dưới là **lượt chạy lại sau cùng**, sau khi nhập CSV sản phẩm đổi sang ghi từng dòng (mục 8); lượt trước (217 tệp) cho kết quả tương đương.
 
 | Nhóm | Kết quả | Lỗi |
 |---|---|---|
 | aa | 387 xanh, 1 đỏ, 3 lỗi | `test_assistant_gon_luot_dot2_cr192` (có sẵn, cẩm nang nhà máy); `test_agent_hub_bien_ban_khong_bia` x3 (thiếu Redis) |
-| ab | 558 xanh, 1 lỗi | `test_bao_gia_nguon_va_khoa_duy_nhat_cr784` (thiếu `backend/migrations` trong container) |
-| ac | 650 xanh, 1 đỏ, 1 lỗi | `test_document_dashboard_matran` (thiếu Redis); `test_dinh_muc_bao_bi_thanh_phan_cr784` (thiếu migration) |
-| ad | 1.498 xanh, 1 đỏ | `test_nghi_nhieu_khoang_ngay_cr683` (`StopIteration` tìm migration; chạy riêng cũng đỏ) |
-| ae | 675 xanh, 2 bỏ qua | không |
-| af | 176 xanh, 1 đỏ, 1 lỗi | `test_ycmh_dong_luu_ma_kho_cr759` (`FileNotFoundError` thư mục migration); `test_xoa_theo_lo_nhap_cr784` (thiếu migration) |
+| ab | 559 xanh, 1 lỗi | `test_bao_gia_nguon_va_khoa_duy_nhat_cr784` (thiếu `backend/migrations` trong container) |
+| ac | 632 xanh, 1 đỏ, 1 lỗi | `test_document_dashboard_matran` (thiếu Redis); `test_dinh_muc_bao_bi_thanh_phan_cr784` (thiếu migration) |
+| ad | 1.524 xanh, 2 đỏ | `test_nghi_nhieu_khoang_ngay_cr683` (`StopIteration` tìm migration; chạy riêng cũng đỏ); `test_pham_vi_luat_bat_bien::test_bb4...` đỏ **chỉ trong lượt này** vì agent P2 đang dựng controller mới (`product_attribute/` chưa commit); chạy lại riêng: 54 xanh |
+| ae | 680 xanh, 2 bỏ qua | không |
+| af | 302 xanh, 1 đỏ, 1 lỗi | `test_ycmh_dong_luu_ma_kho_cr759` (`FileNotFoundError` thư mục migration); `test_xoa_theo_lo_nhap_cr784` (thiếu migration) |
 
-Tổng khoảng 3.944 bài xanh. **Không lỗi nào do P1**: mọi lỗi là thiếu thư mục migration trong container, thiếu Redis, hoặc `cr192` có sẵn từ trước (đã ghi ở đợt B). Bộ nghe `before_flush` mới không làm đỏ bài nào ngoài P1. Nhóm aa, ab chạy trước các sửa của mục "Sửa theo rà mã"; sau sửa chạy lại 6 tệp `*cr809*` + cr189/cr191 + `test_import_catalog` + `test_import_datxe_duyetdau` + `test_pham_vi_luat_bat_bien`: 253 xanh, 1 bỏ qua.
+Tổng 4.084 bài xanh. **Không lỗi nào do P1**: lỗi còn lại là thiếu thư mục migration trong container, thiếu Redis, `cr192` có sẵn từ trước, và một ca BB-4 tạm thời do việc P2 đang làm trong cùng cây. Bộ nghe `before_flush` không làm đỏ bài nào ngoài P1.
 
 ## 4. Lệch plan
 
