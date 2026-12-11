@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 11/12/2026 | NSU209 (A1 Điều phối) | Nháp | Cấp số CR khi bắt đầu làm |
+| 0.2 | 11/12/2026 | NSU209 (A1 Điều phối) | Nháp | Cấp số CR khi bắt đầu làm |
 
 Tệp này trả lời: hệ thống **nạp sẵn** dữ liệu gì; phòng phải **đưa** dữ liệu gì, theo mẫu nào; đưa lên dev rồi prod theo **thứ tự**
 nào; hỏng thì **quay lui** ra sao. Đi cùng [01](01-co-so-du-lieu-so-kho.md), [06](06-thiet-ke-phan-mem.md) và
@@ -16,6 +16,7 @@ nào; hỏng thì **quay lui** ra sao. Đi cùng [01](01-co-so-du-lieu-so-kho.md
 4. [Quay lui](#4-quay-lui)
 5. [Việc vận hành định kỳ](#5-việc-vận-hành-định-kỳ)
 6. [Hướng dẫn sử dụng](#6-hướng-dẫn-sử-dụng)
+7. [Kết quả đối chiếu với dữ liệu thật ngày 11/12/2026](#7-kết-quả-đối-chiếu-với-dữ-liệu-thật-ngày-11122026)
 
 ## 1. Dữ liệu hệ thống nạp sẵn: 37 loại nhập xuất
 
@@ -75,20 +76,27 @@ mỗi tháng* (0), *số ngày chờ kiểm tối đa* (14), hai ngưỡng tuổ
 | 2 | Tồn ban đầu của kho thử, rồi từng kho | Điều phối, Kế toán | Tệp Excel theo mẫu B; script tạo phiếu nháp; người phụ trách xem rồi xác nhận | Kho đó chưa chạy |
 | 3 | Mức tồn tối thiểu | Điều phối vật tư bao bì | Tệp Excel theo mẫu C, nhập ở màn mức tồn tối thiểu | Không có cảnh báo, đề xuất đặt |
 | 4 | Thương hiệu và công ty mặc định của từng thương hiệu | Kinh doanh, Kế toán | Sửa trên màn (bảng nhỏ, dưới 15 dòng) | Phiếu không điền sẵn công ty |
-| 5 | Bản mới nhất của tệp sổ vật tư bao bì | Chủ dự án | Để soát mẫu in và làm số so khi chạy song song | Dùng bản sao cũ |
+| 5 | Bản mới nhất của tệp sổ vật tư bao bì, lấy đúng ngày chốt | Chủ dự án | Làm tồn ban đầu, soát mẫu in, làm số so khi chạy song song | Không có tồn ban đầu: bản sao 26/11 gần như chưa có số (mục 7.2) |
+| 6 | Đơn vị tính của mã (đang trống ở 94% mã) | A1 lấy từ sheet *KHAI BÁO VTBB* | Script điền đơn vị cho mã đang trống, chạy trước khi nạp tồn | Dòng tồn của mã đó bị loại |
+| 7 | 22 mã có tồn nhưng chưa có trên ERP | Điều phối | Khai mã ở màn sản phẩm | Dòng tồn của mã đó bị loại |
 
 **Mẫu A, danh mục kho** (một dòng một kho): mã kho · tên · loại kho (công ty, tại nơi gia công, thương mại, trung chuyển) · thuộc
 kho tổng (mã) · là kho tổng (có, không) · công ty (mã) · nơi gia công (mã nhà cung cấp) · mã kho bên kế toán · người nhận hàng ·
 điện thoại · địa chỉ.
 
-**Mẫu B, tồn ban đầu** (một dòng một dòng tồn): mã kho · mã công ty · mã thương hiệu (trống là dùng chung) · mã hàng · tình trạng
-(dùng được, lỗi, chờ kiểm) · số lô · ngày sản xuất · hạn dùng · **số lượng** (theo đơn vị của mã) · **đơn giá chưa VAT** · ngày
-hàng về kho (để tính tuổi tồn; trống thì lấy ngày chốt) · ghi chú. Đầu tệp ghi **ngày chốt**.
+**Mẫu B, tồn ban đầu** (một dòng một dòng tồn): mã kho · mã công ty (trống được) · mã thương hiệu (trống là dùng chung) · mã hàng ·
+tình trạng (dùng được, lỗi, chờ kiểm) · số lô · ngày sản xuất · hạn dùng · **số lượng** (theo đơn vị của mã) · đơn giá chưa VAT
+(trống được) · ngày hàng về kho (để tính tuổi tồn; trống thì lấy ngày chốt) · ghi chú. Đầu tệp ghi **ngày chốt** và **công ty mặc
+định của tệp**.
 
 | Luật của script nạp tồn ban đầu | |
 |---|---|
 | Chạy thử trước | Có chế độ chỉ in: bao nhiêu dòng hợp lệ, bao nhiêu dòng lỗi, lỗi gì; không ghi |
-| Dòng không nạp | Mã không có trên ERP; mã chưa có đơn vị; kho chưa bật sổ mới; số lượng âm hoặc bằng 0; thiếu công ty. Liệt kê ra tệp để phòng sửa |
+| Tìm kho | Theo mã kho, tên kho, hoặc mã kho bên kế toán, không phân biệt hoa thường. Dòng ghi kho hàng lỗi của một nơi thì nạp vào kho chính của nơi đó với tình trạng *lỗi* |
+| Tìm thương hiệu | Theo mã hoặc tên, không phân biệt hoa thường |
+| Công ty của dòng | Cột công ty của dòng; trống thì công ty mặc định của thương hiệu; vẫn trống thì công ty mặc định của tệp |
+| Giá của dòng | Cột đơn giá; trống thì gợi ý giá mua gần nhất chưa VAT của mã đó trên đơn mua hàng; không có thì giá 0 kèm cảnh báo, bổ sung sau bằng phiếu *điều chỉnh giá trị*. Tệp kết quả ghi rõ giá mỗi dòng lấy từ đâu |
+| Dòng không nạp | Mã không có trên ERP; mã chưa có đơn vị; không tìm ra kho hoặc kho chưa bật sổ mới; số lượng âm hoặc bằng 0; không xác định được công ty. Liệt kê ra tệp để phòng sửa |
 | Kết quả | Mỗi kho + công ty một phiếu nháp loại *Nhập tồn ban đầu*; **không tự xác nhận** |
 | Chạy lại | Đã có phiếu tồn ban đầu đã xác nhận của kho + công ty đó thì bỏ qua và báo; có phiếu nháp thì thay phiếu nháp |
 
@@ -135,3 +143,55 @@ Kho nào chưa bật sổ mới thì vẫn chạy như cũ; không có ngày *ch
 Viết **sau khi màn chạy trên dev**, theo quy trình viết bài trợ giúp của repo. Dự kiến năm bài: lập phiếu nhập từ đơn mua hàng ·
 lập phiếu xuất, phiếu chuyển · hủy phiếu và sửa sai · xem tồn và sổ giao dịch · chốt sổ tháng. Kèm cẩm nang cho trợ lý AI khi có
 công cụ đọc sổ kho mới.
+
+## 7. Kết quả đối chiếu với dữ liệu thật ngày 11/12/2026
+
+Lần này không rà lại tài liệu mà **đem thiết kế ướm vào dữ liệu đang có**: danh mục trên cơ sở dữ liệu ERP (bản ở máy lập trình,
+kiểm thêm hai mã trên bản đang chạy thật) và tệp sổ vật tư bao bì của phòng (bản sao ngày 26/11/2026; sheet *DATA MỚI*, *KHAI BÁO
+VTBB*, *NHẬP KHO VTBB*, *TỒN KHO*). Chỉ đếm, không chép giá trị riêng tư.
+
+### 7.1 Danh mục kho
+
+| Nguồn | Có gì |
+|---|---|
+| ERP, bảng danh mục kho | 20 kho: 14 kho mang tên nơi gia công, 1 kho *Dego Cần Thơ*, 5 kho khác của công ty (Dr. Xanh, B18, C1-2, F49 Icare, Lab Dego) |
+| Danh mục của phòng (sheet *DATA MỚI*) | 34 dòng: 5 kho nhà máy DEGO Cần Thơ chia theo loại hàng (vật tư bao bì, nguyên liệu, bán thành phẩm, thành phẩm, hàng lỗi) · 2 kho Dr. Xanh (chính, hàng lỗi) · 13 kho nơi gia công (một nơi khai hai dòng) · 13 kho hàng lỗi của nơi gia công, trong đó 9 dòng ghi *bổ sung kho sau* |
+| Kho đang có dòng tồn (sheet *TỒN KHO*) | 13 kho thật, viết thành 19 tên vì bốn kho bị viết hai kiểu (tên viết tắt và mã kho bên kế toán) |
+
+| Điểm lệch | Cách xử lý (tự quyết, không phải hỏi) |
+|---|---|
+| Phòng tách **kho hàng lỗi** riêng cho từng nơi; thiết kế dùng *tình trạng lỗi* trong cùng kho | Không tạo 15 kho hàng lỗi. Tệp tồn ban đầu ghi kho hàng lỗi thì script nạp vào **kho chính tương ứng, tình trạng lỗi**. Hiện không dòng tồn nào nằm ở kho hàng lỗi |
+| ERP có một kho *Dego Cần Thơ* (Thu mua đang dùng); phòng chia bốn kho theo loại hàng | Kho *Dego Cần Thơ* thành **kho tổng**; thêm bốn kho con (vật tư bao bì, nguyên liệu, bán thành phẩm, thành phẩm), chỉ kho con bật sổ mới. Đơn mua hàng vẫn ghi *Dego Cần Thơ* như cũ; phiếu nhập chọn kho con. Luật 26 không cảnh báo khi kho của phiếu là kho con của kho ghi trên lần giao |
+| Một kho viết hai kiểu tên | Script nạp tìm kho theo **mã, tên, hoặc mã kho bên kế toán** (không phân biệt hoa thường). Danh mục kho điền sẵn mã kho bên kế toán từ sheet |
+| Kho *C1-2 Long Thịnh*: 300 dòng tồn, có trên ERP, **không có trong danh mục của phòng** | Khai là kho công ty. Phòng xác nhận lại loại kho khi nhận mẫu A |
+| ERP có 2 kho nơi gia công mà phòng không khai; phòng có 1 nơi gia công chưa có trên ERP | Để nguyên 2 kho cũ, không bật sổ mới; thêm kho còn thiếu khi nơi đó có hàng |
+| 4 kho của công ty không thuộc Sản xuất (B18, F49 Icare, Lab Dego, Dr. Xanh) | Để nguyên, không bật sổ mới. Kho Dr. Xanh là *kho thương mại*, bật khi làm tới thành phẩm |
+
+Mẫu A do A1 **điền sẵn** từ hai nguồn trên rồi gửi phòng soát, phòng không phải gõ từ đầu.
+
+### 7.2 Các loại dữ liệu
+
+| Dữ liệu | Thực tế | Kết luận |
+|---|---|---|
+| **Đơn vị tính của mã** | ERP: 6.424 trên 6.803 mã **để trống đơn vị** (bản đang chạy thật cũng trống ở hai mã kiểm thử). Trong 2.123 mã đang có dòng tồn, 2.082 mã có trên ERP nhưng trống đơn vị. Sheet *KHAI BÁO VTBB* có đơn vị cho đủ 6.061 mã, tất cả là *Cái* | **Chặn nạp tồn**, không chặn lập trình. Thêm bước *điền đơn vị cho mã* trước khi nạp tồn (mục 2 dòng 6): script đọc sheet, chỉ điền mã đang trống, có chế độ chỉ in. Còn 392 mã trống ở cả hai nơi (không phải vật tư bao bì), để lại |
+| Danh mục đơn vị | Phòng dùng 18 đơn vị, ERP có 11; thiếu 9 (Can, Lon, Bao, Xô, Chai, Gói, Pallet, Lô, M2). Vật tư bao bì chỉ dùng *Cái* | Đợt 1 không vướng. Migration của Kho thêm 9 đơn vị còn thiếu để đợt nguyên liệu, thành phẩm khỏi vấp |
+| **Mã hàng** | 6.039 trên 6.061 mã vật tư đã có trên ERP. 22 mã đang có dòng tồn mà **chưa có trên ERP** | Script liệt kê ra tệp, phòng khai mã rồi nạp lại. Mã thành phẩm chưa nạp lên ERP: kho thành phẩm chờ phần Sản phẩm |
+| **Thương hiệu** | Năm thương hiệu, viết hoa thường lẫn lộn. **36% dòng tồn để trống thương hiệu**, trống cả kho ở bảy kho | Trống là hàng dùng chung, thiết kế nhận được. Script so tên thương hiệu không phân biệt hoa thường |
+| **Công ty của hàng tồn** | Sheet tồn **không có cột công ty**. Cột đơn vị nhận hóa đơn chỉ có ở 51 dòng nhập mua | Mẫu B thêm ô **công ty mặc định của tệp** ở đầu tệp. Thứ tự lấy công ty của một dòng: cột công ty của dòng, rồi công ty mặc định của thương hiệu, rồi công ty mặc định của tệp. Phiếu sinh ra là nháp nên kế toán sửa được trước khi xác nhận |
+| **Giá của tồn ban đầu** | Bản sao đang có: không dòng nhập nào có giá, cột giá trị tồn bằng 0 ở mọi dòng | Script **gợi ý giá** bằng giá mua gần nhất chưa VAT của mã đó trên đơn mua hàng của ERP; không có thì để giá 0 kèm cảnh báo, bổ sung sau bằng phiếu *điều chỉnh giá trị* (đúng luật 13). Cột *đơn giá chưa VAT* của mẫu B để trống được |
+| **Số lượng tồn** | Bản sao 26/11 mới dựng lại: 2.316 dòng tồn nhưng chỉ 71 dòng khác 0; 4 dòng âm; 1 dòng lỗi | Bản sao này **không dùng làm tồn ban đầu được**. Phải lấy bản mới nhất vào đúng ngày chốt. Dòng âm script không nạp, liệt kê để phòng sửa |
+| Phân loại nhập xuất | Phòng có 10 loại nhập, 9 loại xuất ngoài sản xuất, 4 trạng thái xuất theo đơn, 3 loại tồn | **Đủ.** Cả 26 giá trị đều có chỗ: 37 loại nhập xuất nạp sẵn, tình trạng hàng (chờ kiểm, lỗi), giữ hàng cho đơn |
+| Mức tồn tối thiểu | 278 dòng đã có mức tối thiểu ngay trên sheet *TỒN KHO* | Nạp thẳng từ sheet theo mẫu C, phòng không phải gõ lại |
+| Khoản mục chi phí | Phòng có danh sách chọn 15 khoản mục; phiếu *đưa vào chi phí* của thiết kế là ô gõ chữ | Đợt 1 giữ ô gõ chữ, kèm gợi ý 15 khoản mục. Thành danh mục riêng khi kế toán cần lọc theo khoản mục |
+
+### 7.3 Việc phải xong trước khi nạp tồn một kho
+
+| # | Việc | Ai | Chặn gì |
+|---|---|---|---|
+| 1 | Điền đơn vị cho mã từ sheet *KHAI BÁO VTBB* (dev trước; bản đang chạy thật cần chủ dự án duyệt vì ghi vào bảng sản phẩm đang dùng chung với Thu mua) | A1 | Không có thì 98% dòng tồn bị loại |
+| 2 | Khai 22 mã còn thiếu | Điều phối | Chỉ các dòng của 22 mã đó |
+| 3 | Bản mới nhất của tệp sổ vật tư bao bì, lấy đúng ngày chốt | Chủ dự án, Điều phối | Tồn ban đầu |
+| 4 | Công ty mặc định cho hàng không ghi thương hiệu; công ty mặc định của từng thương hiệu | Kế toán | Không chặn: để nháp, kế toán sửa trước khi xác nhận |
+| 5 | Soát mẫu A đã điền sẵn (loại kho, kho C1-2) | Điều phối | Không chặn |
+
+Không điểm nào chặn việc lập trình.

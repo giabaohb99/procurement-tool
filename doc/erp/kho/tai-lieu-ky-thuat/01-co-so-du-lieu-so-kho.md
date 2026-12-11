@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.8 | 11/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực để lập trình đợt 1 (chủ dự án chốt các điểm ở mục 13.3 ngày 11/12/2026); sửa dần khi làm | Cấp số CR khi bắt đầu làm |
+| 0.9 | 11/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực để lập trình đợt 1 (chủ dự án chốt các điểm ở mục 13.3 ngày 11/12/2026); sửa dần khi làm | Cấp số CR khi bắt đầu làm |
 
 **Đọc trước:** [00. Giải thích từ ngữ](00-giai-thich-tu-ngu.md), có một ví dụ kể kho làm việc thế nào và nghĩa của các từ dùng
 trong tệp này (xác nhận, phiếu hủy, giữ hàng, tình trạng hàng, thu hồi, chốt sổ tháng...).
@@ -25,6 +25,10 @@ chiếu với mã nguồn đang chạy và 55 tính năng): 15 điểm chặn, 2
 Bản 0.8 (11/12/2026), theo chủ dự án: khi có đơn hàng gia công, người dùng **làm việc trên màn đơn gia công**, phiếu kho tương ứng
 **sinh và xác nhận ngầm** (mục 6.5, luật 28, cột `is_auto`); không vẽ bản phác màn hình, thay bằng mô tả thao tác từng việc ở
 [tệp 05](05-man-hinh.md).
+
+Bản 0.9 (11/12/2026): **ướm thiết kế vào dữ liệu thật** (danh mục trên ERP và tệp sổ vật tư bao bì của phòng). Bảng và luật không
+đổi; thêm ba điểm tự quyết 29 đến 31 ở mục 13.1, nới luật 26, thêm 9 đơn vị tính còn thiếu. Kết quả đầy đủ và việc phải xong
+trước khi nạp tồn ở [07 mục 7](07-du-lieu-ban-dau-va-trien-khai.md).
 
 Bản 0.7 (11/12/2026): chủ dự án **chốt năm điểm** ở mục 13.3 theo đề xuất; tách tài liệu theo lớp để lập trình không phải hỏi lại:
 thêm [05. Màn hình](05-man-hinh.md), [06. Thiết kế phần mềm](06-thiet-ke-phan-mem.md),
@@ -747,7 +751,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 23 | Phiếu chuyển **ra khỏi** kho trung chuyển phải trỏ phiếu đã chuyển vào; tổng nhận của một chuyến không vượt số đã gửi | Chặn |
 | 24 | Xuất trả nhà cung cấp trỏ một lần giao: tổng trả không vượt tổng đã nhập của lần giao đó | Chặn |
 | 25 | Mỗi kho + công ty chỉ có **một** phiếu *Nhập tồn ban đầu* đã xác nhận (muốn sửa thì hủy lập lại, hoặc lập phiếu điều chỉnh) | Chặn |
-| 26 | Xuất loại cho tặng, mẫu thử mà thiếu người nhận; xuất hủy mà không đính kèm biên bản; kho của phiếu nhập khác kho ghi trên lần giao của đơn mua hàng | Cảnh báo |
+| 26 | Xuất loại cho tặng, mẫu thử mà thiếu người nhận; xuất hủy mà không đính kèm biên bản; kho của phiếu nhập khác kho ghi trên lần giao của đơn mua hàng (không cảnh báo khi kho của phiếu là **kho con** của kho ghi trên lần giao) | Cảnh báo |
 | 27 | Phiếu chuyển thương hiệu mà mã là hàng in riêng cho một thương hiệu khác | Cảnh báo |
 | 28 | Phiếu sinh ngầm (`is_auto`): không sửa, không xóa, không hủy trực tiếp; chỉ chứng từ gốc mới đổi được nó. Mỗi chứng từ gốc chỉ có **một bộ phiếu sinh ngầm đang hiệu lực** cho mỗi loại nhập xuất. Luật 21 (người xác nhận khác người lập) không áp cho phiếu sinh ngầm | Chặn |
 
@@ -935,6 +939,14 @@ Không điểm nào dưới đây đổi mà phải sửa dòng tồn.
 | 26 | Xuất theo đơn ở đợt 1 (chưa tự sinh) | Điều phối **lập tay** phiếu loại *Xuất sản xuất theo đơn*, như đang gõ sheet; đợt 2 hệ thống mới tự lập | Không phải sửa |
 | 28 | Phiếu kho khi có đơn hàng gia công | Người dùng nhập trên màn đơn gia công; phiếu kho **sinh và xác nhận ngầm** trong cùng thao tác. Thiếu hàng thì màn đơn báo thiếu gì, không ghi gì cả | Đổi về *sinh nháp chờ xác nhận* bằng một ô cấu hình |
 | 27 | In phiếu khi còn nháp | In được, có chữ *Nháp*; giá trên phiếu xuất, phiếu chuyển lúc đó là **giá tạm tính**. Bản gửi nơi gia công không in giá | Mẫu in |
+
+Ba điểm thêm sau khi ướm vào dữ liệu thật ngày 11/12/2026 (chi tiết ở [07 mục 7](07-du-lieu-ban-dau-va-trien-khai.md)):
+
+| # | Điểm | Đã chọn | Nếu đổi thì sửa gì |
+|---|---|---|---|
+| 29 | Kho *Dego Cần Thơ* đang có trên ERP và bốn kho theo loại hàng của phòng | Kho cũ thành kho tổng, bốn kho con mới bật sổ mới; đơn mua hàng vẫn ghi kho cũ, phiếu nhập chọn kho con | Dữ liệu danh mục kho |
+| 30 | Tồn ban đầu không ghi công ty, không có giá | Công ty lấy theo thứ tự: dòng, thương hiệu, mặc định của tệp. Giá gợi ý từ giá mua gần nhất chưa VAT, không có thì giá 0 kèm cảnh báo | Script nạp tồn ban đầu |
+| 31 | Mã đang trống đơn vị (94% số mã) | Điền đơn vị từ sheet khai báo vật tư của phòng bằng script, chỉ điền mã đang trống; không đoán đơn vị trong hàm tra | Một script chạy một lần |
 
 ### 13.2 Dữ liệu cần người cung cấp
 

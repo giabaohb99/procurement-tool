@@ -236,6 +236,12 @@ Chủ dự án yêu cầu viết tài liệu Kho trước.
   dùng nhập trên màn đơn gia công, phiếu kho sinh và xác nhận ngầm. Thiết kế lên bản 0.8; tệp màn hình thêm mười bảy việc hằng
   ngày viết từng bước bấm.
 
+- Ướm thiết kế vào dữ liệu thật (danh mục trên ERP và tệp sổ vật tư bao bì của phòng) theo yêu cầu đánh giá lại các loại kho
+  và các loại dữ liệu. Bảng và luật không phải đổi. Tìm ra năm việc phải xong trước khi nạp tồn: 94% mã đang trống đơn vị (điền
+  từ sheet khai báo vật tư), 22 mã có tồn chưa có trên ERP, bản sao tệp tồn đang giữ gần như chưa có số và không có giá, hàng
+  tồn không ghi công ty, danh mục kho của phòng và của ERP lệch nhau (kho hàng lỗi riêng, kho nhà máy chia bốn). Thiết kế lên
+  bản 0.9, tệp dữ liệu ban đầu lên bản 0.2 có mục 7 ghi kết quả đối chiếu và cách xử lý từng điểm.
+
 **Chưa làm:** lập trình; phòng xác nhận bảng khác với cách làm hiện tại và đưa dữ liệu thật.
 
 Mã nguồn: `doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md`, `doc/erp/kho/README.md`,

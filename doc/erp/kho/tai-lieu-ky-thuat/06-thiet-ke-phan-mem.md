@@ -149,7 +149,7 @@ Mỗi bước một CR, một commit, gộp khi bài kiểm của bước đó x
 
 | Bước | Nội dung | Xong khi (tình huống nghiệm thu) |
 |---|---|---|
-| L1 | Bộ mã; model; migration (9 bảng, bảng thương hiệu, 10 cột của kho, nạp loại nhập xuất); danh mục kho có cây kho tổng | NT-01 đến NT-09, NT-90, NT-91 |
+| L1 | Bộ mã; model; migration (9 bảng, bảng thương hiệu, 10 cột của kho, nạp loại nhập xuất, thêm 9 đơn vị tính còn thiếu); danh mục kho có cây kho tổng; script điền đơn vị cho mã đang trống ([07 mục 7](07-du-lieu-ban-dau-va-trien-khai.md)) | NT-01 đến NT-09, NT-90, NT-91 |
 | L2 | Phiếu nháp: tạo, sửa, xóa, danh sách; quyền và phạm vi | NT-10, NT-80, NT-82 |
 | L3 | **Hàm xác nhận phiếu**, xem trước, 27 luật, số phiếu chính thức; phiếu nhập và xuất | NT-11, NT-13 đến NT-24, NT-40 đến NT-57, NT-92 đến NT-96, NT-101, NT-102, NT-106 |
 | L4 | Phiếu chuyển, kho trung chuyển theo chuyến, phiếu điều chỉnh, phiếu hủy | NT-25 đến NT-39, NT-97 đến NT-100, NT-105 |
