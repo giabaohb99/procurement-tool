@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import event
 
 from app.core import app_settings
+from app.core.legal_codes import LegalExpiryState
 from app.modules.legal_name import legal_check, legal_state
 from app.modules.legal_name.legal_check import check_product_legal
 from app.modules.legal_name.model import LegalDocument
@@ -320,3 +321,33 @@ def test_legal_checks_validation_and_permission(fk_db, world, client_as):  # noq
     assert c.post("/api/legal-checks", json={"product_ids": []}).status_code == 422
     world.grant("a2", "product", "all", actions=("read",))
     assert client_as(world.actor("a2")).post("/api/legal-checks", json={"product_ids": [1]}).status_code == 403
+
+
+# ── Sửa theo rà mã (N4, G1, G2) ─────────────────────────────────────────────────
+def test_warning_does_not_repeat_giay_prefix():
+    """N4: nhãn loại giấy 2 đã mở đầu bằng "Giấy" nên câu không được lặp "Giấy Giấy"."""
+    def sentence(doc_type):
+        rec = {"record_no": 1, "documents": [{"state": int(LegalExpiryState.EXPIRING_SOON), "doc_type": doc_type, "doc_no": "GIẢ-1", "valid_to": TODAY}]}
+        return legal_check._worst_document_sentence(rec)
+    assert sentence(2).startswith("Giấy đăng ký, lưu hành GIẢ-1 sắp hết hạn")
+    assert "Giấy Giấy" not in sentence(2)
+    assert sentence(5).startswith("Giấy Thông báo tiếp nhận hợp quy GIẢ-1")
+
+
+def test_non_positive_company_and_processor_are_treated_as_blank(fk_db, world, client_as):  # noqa: F811
+    """G1: `company_id` / `processor_id` bằng 0 hay âm là trống, không loại hồ sơ có phạm vi riêng công ty / nơi gia công."""
+    c = legal_client(world, client_as)
+    comp = world.co["A"]
+    sup = add_supplier(fk_db, "SG1", is_processor=True)
+    p = make_checked_product(fk_db, [(2, 400)], scopes={1: [("company_id", comp)]})
+    q = make_checked_product(fk_db, [(2, 400)], code="Q", name="Tên thử Q", scopes={1: [("supplier_id", sup.id)]})
+    for bad in (0, -1):
+        out = c.post("/api/legal-checks", json={"product_ids": [p.id, q.id], "company_id": bad, "processor_id": bad}).json()["data"]
+        assert out[str(p.id)]["display"] == 3 and out[str(q.id)]["display"] == 3, (bad, out)
+
+
+def test_warn_days_is_clamped_in_today_and_warn_until():
+    """G2: ngưỡng ngoài [1, 3650] được kẹp, không tràn `date`."""
+    assert legal_state.today_and_warn_until(10 ** 9, TODAY) == (TODAY, TODAY + timedelta(days=3650))
+    assert legal_state.today_and_warn_until(-5, TODAY) == (TODAY, TODAY + timedelta(days=1))
+    assert legal_state.today_and_warn_until(180, TODAY)[1] == TODAY + timedelta(days=180)

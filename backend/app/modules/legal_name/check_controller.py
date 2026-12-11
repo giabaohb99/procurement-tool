@@ -32,5 +32,8 @@ def check_legal_status(data: LegalCheckRequest, db: Session = Depends(get_db), u
     """
     ids = [i for (i,) in apply_scope(db.query(Product.id).filter(Product.id.in_(set(data.product_ids))), Product, "product",
                                      user, get_perm_profile(db, user), "read")]
-    result = check_product_legal(db, ids, data.company_id, data.processor_id, warn_days=read_legal_warn_days(), detail=data.detail)
+    #  id không dương (0, âm) là trống, không phải giá trị thật (rà mã G1): nếu không, chiều đó loại mọi hồ sơ có dòng phạm vi.
+    company_id = data.company_id if data.company_id and data.company_id > 0 else None
+    processor_id = data.processor_id if data.processor_id and data.processor_id > 0 else None
+    result = check_product_legal(db, ids, company_id, processor_id, warn_days=read_legal_warn_days(), detail=data.detail)
     return success({str(pid): chk.to_dict() for pid, chk in result.items()})

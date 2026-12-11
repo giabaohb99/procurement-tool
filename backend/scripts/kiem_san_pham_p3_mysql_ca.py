@@ -271,6 +271,7 @@ def verify_concurrency(engine, locks_on: bool = True, rounds: int = 6) -> int:
         statuses = [getattr(r, "status_code", None) for r in (ra, rb)]
         check(all(s in (200, 400, 409) for s in statuses), "B1 (M-T) không luồng nào ăn 500", str(statuses))
         verify_link_vs_delete(h, name_id)
+        verify_link_vs_rename(h)
         return bad
     finally:
         with engine.begin() as conn:
@@ -292,6 +293,56 @@ def verify_link_vs_delete(h: Harness, name_id: int) -> None:
     finally:
         with h.SessionLocal() as db:
             db.execute(text("DELETE FROM tab_product WHERE code LIKE 'ZZL%'"))
+            db.commit()
+
+
+def verify_link_vs_rename(h: Harness, rounds: int = 4, size: int = 1500) -> None:
+    """N1 (rà mã) + N6: gắn tên cho `size` mã song song với đổi tên đó. Sau cả hai, chữ `legal_name` trên MỌI mã phải bằng tên hiện hành
+    (nếu gắn đọc tên thường, không khóa, chữ lệch vĩnh viễn). Kèm đo MỘT lần đổi tên khi `size` mã đã gắn: dưới 1 giây (ngưỡng của kế hoạch)."""
+    def link_all(name_id: int):
+        """Đường gắn nhận tối đa 500 mã một lần: gắn lần lượt từng lô; trả lô lỗi đầu tiên hoặc lô cuối."""
+        res = None
+        for k in range(0, len(ids), 500):
+            res = h.client().put("/api/products/legal-name", json={"product_ids": ids[k:k + 500], "legal_name_id": name_id})
+            if res.status_code != 200:
+                return res
+        return res
+
+    with h.SessionLocal() as db:
+        insert_products(db.connection(), [{"c": f"ZZR{i:04d}", "l": None} for i in range(size)])
+        db.execute(text("INSERT INTO tab_legal_name (code, name, category, created_by, updated_by) VALUES ('ZZ-RN', 'Tên thử RN 0', 9, 0, 0)"))
+        db.commit()
+        ids = [i for (i,) in db.execute(text("SELECT id FROM tab_product WHERE code LIKE 'ZZR%' ORDER BY id"))]
+        name_id = db.execute(text("SELECT id FROM tab_legal_name WHERE code = 'ZZ-RN'")).scalar()
+    try:
+        bad, statuses = 0, []
+        for k in range(1, rounds + 1):
+            new_name = f"Tên thử RN {k}"
+            ra, rb = run_pair(lambda: link_all(name_id),
+                              lambda n=new_name: h.client().patch(f"/api/legal-names/{name_id}", json={"name": n}))
+            statuses.append((getattr(ra, "status_code", None), getattr(rb, "status_code", None)))
+            with h.SessionLocal() as db:
+                stale = db.execute(text("SELECT COUNT(*) FROM tab_product p JOIN tab_legal_name n ON n.id = p.legal_name_id "
+                                        "WHERE p.code LIKE 'ZZR%' AND p.legal_name <> n.name")).scalar()
+                db.execute(text("UPDATE tab_product SET legal_name_id = NULL WHERE code LIKE 'ZZR%'"))   # vòng sau gắn lại từ đầu
+                db.commit()
+            bad += stale > 0
+        ok_status = all(a in (200, 400) and b in (200, 400) for a, b in statuses)
+        check(bad == 0 and ok_status, f"N1 (M-T) gắn tên {size} mã song song với đổi tên ({rounds} vòng): chữ trên mã luôn bằng tên hiện hành, không 500",
+              f"(lệch {bad} vòng, trạng thái {statuses})")
+        check(link_all(name_id).status_code == 200, f"N6 (M) gắn tên cho {size} mã (ba lô 500) xong")
+        samples = []
+        for k in range(3):
+            t0 = time.perf_counter()
+            res = h.client().patch(f"/api/legal-names/{name_id}", json={"name": f"Tên thử RN T{k}"})
+            samples.append((time.perf_counter() - t0) * 1000)
+            assert res.status_code == 200, res.text
+        ms = statistics.median(samples)
+        check(ms < 1000, f"N6 (M) đổi tên khi {size} mã đang gắn: trung vị 3 lần dưới 1.000 ms", f"({ms:.0f} ms)")
+    finally:
+        with h.SessionLocal() as db:
+            db.execute(text("DELETE FROM tab_product WHERE code LIKE 'ZZR%'"))
+            db.execute(text("DELETE FROM tab_legal_name WHERE code = 'ZZ-RN'"))
             db.commit()
 
 

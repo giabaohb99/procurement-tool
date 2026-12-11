@@ -132,6 +132,9 @@ mỗi hồ sơ nhiều bên và nhiều giấy. Anh Được chốt làm P3 trê
   (trang đầu khoảng 13 ms trên dữ liệu tổng hợp); ô *Báo giấy pháp lý sắp hết hạn trước (ngày)* ở màn Cấu hình hệ thống.
 - Tệp đính kèm: bản quét giấy pháp lý (riêng tư), tệp thiết kế và tệp chứng nhận của mã; xóa giấy, hồ sơ, tên, mã thì dọn tệp đi theo.
 
+- Sau lượt rà mã độc lập (không có điểm chặn): khóa dòng tên khi gắn tên pháp lý để không lệch chữ khi đổi tên cùng lúc; nhật ký
+  thay đổi che số giấy, tên bên, ghi chú pháp lý theo quyền; mã dấu vết nguồn để rỗng không còn báo lỗi sai nghĩa; câu cảnh báo không lặp chữ.
+
 Kiểm: chạy thử migration trên bản sao dữ liệu prod (lên, lùi, lên, dừng giữa chừng, giao dịch dài giữ bảng); ca hai người lưu cùng lúc trên MySQL
 đạt, tắt khóa thì lỗi như mong đợi; các bài kiểm của P3, P2, P1 và bài canh xanh; ruff sạch. Việc sau: P4 gọi hàm kiểm khi lập định mức, P9 làm màn.
 Mã nguồn: `backend/app/modules/legal_name/`, `backend/migrations/versions/phaply812_san_pham_p3_phap_ly.py`, `backend/scripts/kiem_san_pham_p3_mysql.py`.

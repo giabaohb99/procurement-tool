@@ -25,6 +25,11 @@ def _check_url(value: str | None) -> str | None:
     return value
 
 
+def _blank_to_none(value: str | None) -> str | None:
+    """`source_ref` rỗng hay toàn khoảng trắng lưu NULL (cột có ràng buộc duy nhất; chuỗi rỗng thứ hai sẽ đập ràng buộc)."""
+    return value or None
+
+
 def _check_date(value: date | None) -> date | None:
     if value is not None and not (_MIN_DATE <= value <= _MAX_DATE):
         raise ValueError("Ngày phải nằm trong khoảng năm 1950 đến 2100")
@@ -41,6 +46,7 @@ class LegalRecordCreate(BaseModel):
     note: Str500 = ""
 
     _url = field_validator("document_url")(_check_url)
+    _source = field_validator("source_ref")(_blank_to_none)
 
 
 class LegalRecordUpdate(BaseModel):

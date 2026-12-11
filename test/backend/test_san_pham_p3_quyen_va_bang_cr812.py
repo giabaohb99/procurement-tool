@@ -47,12 +47,12 @@ def test_nine_code_sets_have_exact_design_values():
 
 
 def test_statuses_ts_matches_generator():
-    ts = Path(__file__).resolve().parents[2] / "frontend-v2" / "src" / "shared" / "constants" / "statuses.ts"
-    if not ts.exists():
-        pytest.skip("không có frontend-v2 trong container")
-    text = ts.read_text(encoding="utf-8")
-    for name in ("legal_category", "legal_expiry_state", "product_legal_display"):
-        assert name in text
+    """So TOÀN VĂN `statuses.ts` với bộ sinh (rà mã N5). Trong container api không có `frontend-v2/` thì bỏ qua (chạy ở máy hoặc CI)."""
+    from scripts.gen_status_ts import out_path, render
+    ts = out_path()
+    if ts is None or not ts.exists():
+        pytest.skip("không có frontend-v2 trong môi trường này")
+    assert ts.read_text(encoding="utf-8") == render(), "statuses.ts lệch bộ sinh: chạy python -m scripts.gen_status_ts"
 
 
 # ── Khóa quyền ──────────────────────────────────────────────────────────────────

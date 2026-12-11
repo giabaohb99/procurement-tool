@@ -6,6 +6,7 @@ của mọi mã trỏ id này (bộ `before_flush` của sản phẩm). Xóa: c�
 `search_text` do sự kiện mapper của `LegalName` dựng. Nơi gọi truyền `user_id`; hàm tự commit rồi ghi nhật ký.
 """
 from fastapi import HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core import reference_guard
@@ -18,7 +19,7 @@ from app.modules.product_attribute.code_gen import make_unique_code
 
 from . import file_links
 from .locking import lock_row
-from .model import LegalName
+from .model import LegalDocument, LegalName, LegalRecord
 from .schema import LegalNameCreate, LegalNameUpdate
 
 ENTITY = "legal_name"
@@ -92,7 +93,12 @@ def delete_name(db: Session, name_id: int, user_id: int) -> None:
         db.rollback()
         raise
     # Hồ sơ, bên, giấy tờ, phạm vi đi theo qua cascade ORM (bộ theo dõi ghi từng dòng con); dây tệp bản quét dọn trước.
-    file_links.delete_links_of_name(db, name_id)
+    # Đếm TRƯỚC khi xóa để nhật ký ghi được xóa dây chuyền bao nhiêu (rà mã G3); dòng cha đã bị khóa nên số đếm không đổi giữa chừng.
+    n_records = db.query(func.count(LegalRecord.id)).filter(LegalRecord.legal_name_id == name_id).scalar() or 0
+    n_documents = (db.query(func.count(LegalDocument.id)).join(LegalRecord, LegalRecord.id == LegalDocument.legal_record_id)
+                   .filter(LegalRecord.legal_name_id == name_id).scalar() or 0)
+    n_links = file_links.delete_links_of_name(db, name_id)
     db.delete(obj)
     commit_or_conflict(db, "Tên pháp lý vừa được gắn cho một mã, không xóa được; hãy tải lại rồi thử lại")
-    record(db, user_id, ENTITY, name_id, "delete")
+    record(db, user_id, ENTITY, name_id, "delete",
+           f"Xóa kèm {n_records} hồ sơ, {n_documents} giấy tờ, {n_links or 0} dây tệp đính kèm")

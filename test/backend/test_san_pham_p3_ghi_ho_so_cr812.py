@@ -394,3 +394,55 @@ def test_no_bulk_delete_on_legal_tables():
     root = pathlib.Path(inspect.getsourcefile(record_service)).parent
     bad = [p.name for p in root.glob("*.py") if re.search(r"query\(Legal\w+\)[^\n]*\.delete\(", p.read_text())]
     assert bad == []
+
+
+# ── Sửa theo rà mã (N1, N2, N3, G3) ─────────────────────────────────────────────
+def test_link_products_locks_name_row_before_copying_text():
+    """N1: đường gắn tên khóa dòng tên (cùng chỗ `update_name` khóa) trước khi chép chữ; ca chạy đua thật ở MySQL (script kiem_san_pham_p3_mysql_ca)."""
+    from app.modules.legal_name import product_link_service
+    src = inspect.getsource(product_link_service.link_products)
+    assert "lock_row(db, LegalName" in src and "db.get(LegalName" not in src
+
+
+def test_link_products_unknown_name_is_still_400(fk_db, world, client_as):  # noqa: F811
+    c = legal_client(world, client_as)
+    p = add_product(fk_db, "PN1")
+    assert "id 9999" in _err(c.put("/api/products/legal-name", json={"product_ids": [p.id], "legal_name_id": 9999}))
+
+
+@pytest.mark.parametrize("model,columns", [
+    (LegalDocument, ("doc_no", "note", "renewal_note")), (LegalRecord, ("document_url", "source_ref", "note")),
+    (LegalRecordParty, ("party_name", "note")), (LegalName, ("note",)), (LegalRecordScope, ("note",))])
+def test_change_log_masks_free_text_columns_of_legal_tables(model, columns):
+    """N2: nhật ký hệ thống không chép chữ của bảng pháp lý (khóa quyền `legal_name`); cột có thật ở model, cột khác vẫn ghi."""
+    from app.core.change_tracker import _is_allowed
+    real = {c.name for c in model.__table__.columns}
+    for col in columns:
+        assert col in real, col
+        assert _is_allowed(model.__tablename__, col) is False, col
+    assert _is_allowed(model.__tablename__, "is_active") is True
+
+
+def test_blank_source_ref_is_stored_as_null_so_two_records_coexist(fk_db, world, client_as):  # noqa: F811
+    """N3: `source_ref` rỗng hay toàn khoảng trắng thành NULL; hai hồ sơ cùng gửi rỗng không đập ràng buộc duy nhất."""
+    c = legal_client(world, client_as)
+    n = add_name(fk_db)
+    a = _ok(c.post(f"/api/legal-names/{n.id}/records", json={"source_ref": ""}), 201)
+    b = _ok(c.post(f"/api/legal-names/{n.id}/records", json={"source_ref": "   "}), 201)
+    assert LegalRecordCreate(source_ref="  ").source_ref is None
+    assert [fk_db.get(LegalRecord, r["id"]).source_ref for r in (a, b)] == [None, None]
+    third = _ok(c.post(f"/api/legal-names/{n.id}/records", json={"source_ref": " GIẢ-1 "}), 201)
+    assert fk_db.get(LegalRecord, third["id"]).source_ref == "GIẢ-1"
+
+
+def test_delete_name_log_records_cascade_counts(fk_db, world, client_as):  # noqa: F811
+    """G3: nhật ký xóa tên ghi số hồ sơ, giấy, dây tệp bị xóa kèm."""
+    c = legal_client(world, client_as)
+    n = add_name(fk_db)
+    r1, r2 = add_record(fk_db, n.id, 1), add_record(fk_db, n.id, 2)
+    add_doc(fk_db, r1.id)
+    add_doc(fk_db, r1.id, 3)
+    add_doc(fk_db, r2.id)
+    _ok(c.delete(f"/api/legal-names/{n.id}"))
+    log = fk_db.query(AuditLog).filter_by(entity="legal_name", entity_id=n.id, action="delete").one()
+    assert "2 hồ sơ" in log.message and "3 giấy tờ" in log.message and "0 dây tệp" in log.message

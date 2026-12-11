@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 1.1 | 11/12/2026 | anh Được (NSU231) | Hiệu lực — anh Được duyệt 11/12/2026; đã sửa theo [rà cổng 2](reports/ra-ke-hoach-cong-2.md) (3 Chặn, 11 Nên sửa, 12 Gợi ý) | duoc-CR-812-san-pham-p3-phap-ly |
 
-Trạng thái kế hoạch: **đang làm** (duyệt 11/12/2026, chưa lập trình; làm trên nhánh `feature-product`, chưa gộp `erp-v2`). Số CR duoc-CR-812 đã
+Trạng thái kế hoạch: **xong trên nhánh `feature-product`** (duyệt 11/12/2026; rà mã [báo cáo](reports/ra-ma-sau-lap-trinh.md) 0 Chặn, N1 đến N6 đã sửa; làm trên nhánh `feature-product`, chưa gộp `erp-v2`). Số CR duoc-CR-812 đã
 giữ chỗ ở `change-log.md` (commit `062015d92`). Thiết kế gốc: [01 cơ sở dữ liệu](../../san-pham/01-co-so-du-lieu.md) bản 1.2 mục 4.0, 4.1 (cặp
 `legal_name_id` / `legal_name`), 4.8 (năm bảng), 5 (chín bộ mã pháp lý), 6.8 (hàm kiểm), 8 (luật 5, 21), 9, 10, 11.4, 11.5, 15 (điều 8 đến 11, 13,
 14); [02 báo cáo](../../san-pham/02-bao-cao-va-bo-loc.md) B10, B11; [03 nghiệm thu](../../san-pham/03-nghiem-thu-co-so-du-lieu.md) dòng C5, C21, C25, D8,

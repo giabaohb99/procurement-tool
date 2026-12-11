@@ -44,3 +44,22 @@ Nhánh `feature-product`. Dữ liệu thử đều giả. Số liệu (M) chỉ 
 - README phần Sản phẩm (cổng P3 xong) chưa sửa.
 - Nền kiểm tài liệu có 1 dòng đã hết, chạy `--cap-nhat-nen` ở commit riêng nếu muốn.
 - Ghi chú vận hành: sau `alembic upgrade` trên VPS cần tick tay quyền `legal_name` cho người phòng Pháp lý (seed không cấp).
+
+## 5. Sửa theo rà mã
+
+Nguồn: `ra-ma-sau-lap-trinh.md` (commit cb9ca6e17). Chưa commit.
+
+| Mục | Xử lý |
+|---|---|
+| N1 | `product_link_service.link_products` khóa dòng tên bằng `lock_row` trước khi chép chữ (tên lạ vẫn 400). Ca MySQL mới `verify_link_vs_rename` trong `kiem_san_pham_p3_mysql_ca.py`: gắn 1.500 mã (ba lô 500, trần của đường gắn) song song với đổi tên, 4 vòng, mọi mã phải mang chữ bằng tên hiện hành. Chạy trên `sp_p3_n` chép từ `prod_snap`: có khóa thì đạt; **tắt khóa (đối chứng) thì lệch 4/4 vòng**. Đã xóa database tạm. |
+| N2 | `change_tracker._table_field_denylist` che: `tab_legal_document` (`doc_no`, `note`, `renewal_note`), `tab_legal_record` (`document_url`, `source_ref`, `note`), `tab_legal_record_party` (`party_name`, `note`), `tab_legal_name` (`note`), `tab_legal_record_scope` (`note`). Bài kiểm đối chiếu tên cột với model. Chưa làm: lớp nhật ký yêu cầu (`sensitive_keys_for_path`) vẫn chép thân yêu cầu của `/api/legal-*`; ngoài phạm vi mục N2, cần người quyết. |
+| N3 | `LegalRecordCreate.source_ref` rỗng hay toàn khoảng trắng thành NULL; bài kiểm tạo ba hồ sơ (hai rỗng) đều qua. |
+| N4 | `legal_check._worst_document_sentence` không thêm "Giấy" khi nhãn loại đã mở đầu bằng "Giấy"; bài kiểm hai loại. |
+| N5 | `test_statuses_ts_matches_generator` so toàn văn `statuses.ts` với `scripts.gen_status_ts.render()`; bỏ qua có chữ lý do khi không có `frontend-v2/` (trong container api). Container api không có `frontend-v2/` nên ca vẫn skip ở đó; ở máy `cd backend && python3 -m scripts.gen_status_ts --check` báo khớp (85 bộ mã). |
+| N6 | Cùng ca N1: sau khi gắn 1.500 mã, đo đổi tên 3 lần, trung vị **336 ms** (< 1.000 ms). |
+| G1 | `POST /api/legal-checks`: `company_id` / `processor_id` không dương coi là trống; bài kiểm 0 và -1. |
+| G2 | `today_and_warn_until` kẹp `warn_days` về [1, 3650]; bài kiểm. |
+| G3 | `delete_name` ghi vào nhật ký "Xóa kèm N hồ sơ, M giấy tờ, K dây tệp đính kèm"; bài kiểm. |
+| G4, G5, G6 | Bỏ qua theo yêu cầu: G4 (chữ "mọi lượt xem" ở mục 9 lệch quyết 13) và G5 (dặn Pháp lý không đưa bản quét giấy vào `product_artwork` / `product_certificate`) cần người chốt; G6 đã đạt 6 vòng không deadlock, ca N1 thêm 4 vòng. |
+
+Cổng: 689 bài (P3 + P2 + P1 + đường vòng, B07, cr538, nhật ký) xanh, 3 skip; thêm BB-4 (luật bất biến, bộ máy duyệt, hồ sơ phạm vi, đồng bộ giao diện) xanh; `ruff check app` sạch; `kiem_tai_lieu.py` 0 lỗi mới.

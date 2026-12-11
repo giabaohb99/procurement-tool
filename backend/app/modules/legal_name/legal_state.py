@@ -41,7 +41,8 @@ def read_legal_warn_days() -> int:
 def today_and_warn_until(warn_days: int, today: date | None = None) -> tuple[date, date]:
     """(hôm nay theo giờ Việt Nam, hôm nay + warn_days)."""
     day = today or vn_today()
-    return day, day + timedelta(days=int(warn_days))
+    days = max(MIN_WARN_DAYS, min(MAX_WARN_DAYS, int(warn_days)))      # kẹp [1, 3650]: ngày quá lớn làm tràn `date` (rà mã G2)
+    return day, day + timedelta(days=days)
 
 
 def doc_state_expr(today: date, warn_until: date, doc=LegalDocument):

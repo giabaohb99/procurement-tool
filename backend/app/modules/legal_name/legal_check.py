@@ -66,15 +66,16 @@ def _worst_document_sentence(rec: dict) -> str:
     docs = [d for d in rec["documents"] if d["state"] is not None]
     doc = max(docs, key=lambda d: (d["state"], -(d["valid_to"] or date.max).toordinal()))
     name = lc.LEGAL_DOC_TYPE_SET.label_of(str(doc["doc_type"])) + (f" {doc['doc_no']}" if doc["doc_no"] else "")
+    lead = "" if name.startswith("Giấy") else "Giấy "      # nhãn loại 2 đã mở đầu bằng "Giấy" (rà mã N4): không lặp chữ
     where = f"(hồ sơ số {rec['record_no']})"
     state = doc["state"]
     if state == lc.LegalExpiryState.EXPIRING_SOON:
-        return f"Giấy {name} sắp hết hạn ngày {_fmt(doc['valid_to'])} {where}"
+        return f"{lead}{name} sắp hết hạn ngày {_fmt(doc['valid_to'])} {where}"
     if state == lc.LegalExpiryState.MISSING_DATE:
-        return f"Giấy {name} chưa có ngày hết hạn {where}"
+        return f"{lead}{name} chưa có ngày hết hạn {where}"
     if state == lc.LegalExpiryState.EXPIRED_RENEWING:
-        return f"Giấy {name} đã hết hạn ngày {_fmt(doc['valid_to'])}, đang gia hạn {where}"
-    return f"Giấy {name} đã hết hạn ngày {_fmt(doc['valid_to'])} {where}"
+        return f"{lead}{name} đã hết hạn ngày {_fmt(doc['valid_to'])}, đang gia hạn {where}"
+    return f"{lead}{name} đã hết hạn ngày {_fmt(doc['valid_to'])} {where}"
 
 
 def _assemble(product_id: int, name_id, legal_status: int, records: list[dict], detail: bool) -> LegalCheck:

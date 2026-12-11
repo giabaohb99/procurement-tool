@@ -13,6 +13,7 @@ from app.core.audit import record
 from app.core.crud import commit_or_conflict
 from app.modules.product.model import Product
 
+from .locking import lock_row
 from .model import LegalName
 
 
@@ -23,9 +24,11 @@ def link_products(db: Session, products: list[Product], requested: int, legal_na
     warning = ""
     name_row = None
     if legal_name_id is not None:
-        name_row = db.get(LegalName, legal_name_id)
-        if name_row is None:
-            raise HTTPException(400, f"Không có tên pháp lý với id {legal_name_id}")
+        # Khóa dòng tên TRƯỚC khi chép chữ (rà mã N1): `update_name` khóa cùng dòng này, nên gắn và đổi tên tuần tự, chữ trên mã không lệch.
+        try:
+            name_row = lock_row(db, LegalName, legal_name_id, "")
+        except HTTPException as exc:
+            raise HTTPException(400, f"Không có tên pháp lý với id {legal_name_id}") from exc
         if not name_row.is_active:
             warning = f"Tên pháp lý \"{name_row.name}\" đang ngưng dùng, vẫn gắn được"
     changed = []
