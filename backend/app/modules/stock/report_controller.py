@@ -147,3 +147,127 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
             item["value"], item["avg_cost"] = r.value, r.avg_cost
         items.append(item)
     return success({"total": total, "items": items})
+
+
+# ── Báo cáo kho (KB02, KB03, KB05..KB08, KB12..KB14): một đường xem, một đường xuất Excel ──────────────
+
+_INT_FILTERS = {"warehouse", "brand", "product", "company", "supplier", "reason", "number", "doc_type", "condition"}
+_EXPORT_KINDS = {"qty": "qty", "money": "money", "price": "price", "int": "int", "days": "int", "date": "date",
+                 "percent": "percent", "bool": "bool"}
+
+
+def _read_report_params(report, request: Request) -> dict:
+    """Đọc giá trị lọc theo kiểu của từng ô; ô thiếu thì lấy mặc định; ô bắt buộc mà trống thì 400."""
+    from datetime import date as _date
+
+    params = {}
+    for f in report.filters:
+        raw = (request.query_params.get(f.key) or "").strip()
+        if raw == "" and f.default is not None:
+            raw = str(f.default() if callable(f.default) else f.default)
+        if raw == "":
+            if f.required:
+                raise HTTPException(400, f"Chưa chọn ô bắt buộc: {f.label}")
+            continue
+        if f.type in ("date_from", "date_to"):
+            try:
+                params[f.key] = _date.fromisoformat(raw)
+            except ValueError:
+                raise HTTPException(400, f"{f.label} không đúng dạng năm-tháng-ngày") from None
+        elif f.type in _INT_FILTERS:
+            if not raw.lstrip("-").isdigit() or len(raw) > 18:
+                raise HTTPException(400, f"{f.label} phải là số")
+            params[f.key] = int(raw)
+        elif f.type == "bool":
+            params[f.key] = raw.lower() in ("1", "true", "yes", "on")
+        elif f.type == "select":
+            allowed = {str(v) for v, _ in f.options}
+            if raw not in allowed:
+                raise HTTPException(400, f"{f.label}: lựa chọn không hợp lệ")
+            option = next(v for v, _ in f.options if str(v) == raw)
+            params[f.key] = option
+        else:
+            params[f.key] = raw[:100]
+    return params
+
+
+def _run_report(code: str, request: Request, db: Session, user):
+    from .report_service import REPORTS_BY_CODE, ReportContext
+
+    report = REPORTS_BY_CODE.get(code.upper())
+    if report is None:
+        raise HTTPException(404, "Không có báo cáo này")
+    can_value = user_has_permission(db, user, VALUE_ENTITY, "read")
+    ctx = ReportContext(db, user, get_perm_profile(db, user), _read_report_params(report, request), can_value)
+    result = report.build(ctx)
+    columns = [c for c in result.columns if not c.money or can_value]
+    rows = result.rows
+    sort_by = (request.query_params.get("sort_by") or "").strip()
+    sort_dir = (request.query_params.get("sort_dir") or "asc").strip().lower()
+    sortable = {c.key for c in columns if c.sortable and c.kind != "breakdown"}
+    if sort_by not in sortable:
+        sort_by, sort_dir = result.default_sort or ("", "asc")
+    if sort_by:
+        def sort_key(row):
+            value = row.get(sort_by)
+            return (value is None or value == "", value.casefold() if isinstance(value, str) else value)
+        present = [r for r in rows if r.get(sort_by) not in (None, "")]
+        blank = [r for r in rows if r.get(sort_by) in (None, "")]
+        present.sort(key=sort_key, reverse=sort_dir == "desc")
+        rows = present + blank          # ô trống luôn xuống cuối cả hai chiều
+    hidden = {c.key for c in result.columns} - {c.key for c in columns}
+    if hidden:
+        rows = [{k: v for k, v in r.items() if k not in hidden} for r in rows]
+    if result.summary and not can_value:
+        result.summary["items"] = [i for i in result.summary["items"] if i.get("kind") != "money"]
+    return report, columns, rows, result
+
+
+@router.get("/reports")
+def list_stock_reports(user=Depends(require(STOCK_ENTITY, "read"))):
+    """Danh sách báo cáo kho kèm các ô lọc của từng báo cáo; giao diện dựng ô lọc theo đây.
+
+    Quyền `stock.read`. KB01 (tồn kho) và KB04 (danh sách phiếu) có màn riêng nên không nằm ở đây.
+    """
+    from .report_service import REPORTS
+
+    return success({"items": [r.as_dict() for r in REPORTS]})
+
+
+@router.get("/reports/{code}")
+def get_stock_report(code: str, request: Request, pg: dict = Depends(pagination), db: Session = Depends(get_db),
+                     user=Depends(require(STOCK_ENTITY, "read"))):
+    """Một báo cáo kho theo bộ lọc: cột, các dòng (xếp, phân trang tại máy chủ), dòng tổng hoặc dòng kiểm, chú thích.
+
+    Quyền `stock.read`, phạm vi theo pháp nhân. Cột tiền chỉ có khi giữ `stock_value.read`; dòng của công ty ngoài phạm vi
+    xem giá thì ô tiền trống. Thiếu ô lọc bắt buộc hoặc giá trị sai kiểu: 400.
+    """
+    report, columns, rows, result = _run_report(code, request, db, user)
+    page = rows[pg["offset"]:pg["offset"] + pg["limit"]]
+    return success({"code": report.code, "title": report.title, "columns": [c.as_dict() for c in columns], "total": len(rows),
+                    "items": page, "summary": result.summary, "notes": result.notes})
+
+
+@router.get("/reports/{code}/export")
+def export_stock_report(code: str, request: Request, db: Session = Depends(get_db),
+                        user=Depends(require(STOCK_ENTITY, "export"))):
+    """Xuất Excel một báo cáo kho theo đúng bộ lọc và thứ tự đang xem.
+
+    Quyền `stock.export`; che tiền như đường xem. Quá trần số dòng của tệp xuất: 400, lọc hẹp lại.
+    """
+    from app.core.audit import record
+    from app.core.export_xlsx import Col, xlsx_response
+
+    report, columns, rows, _ = _run_report(code, request, db, user)
+    out_cols, out_rows = [], []
+    for c in columns:
+        out_cols.append(Col(c.key, c.label, _EXPORT_KINDS.get(c.kind, "text"), width=14 if c.kind != "text" else 22))
+    for row in rows:
+        item = dict(row)
+        for c in columns:
+            if c.kind == "breakdown" and isinstance(item.get(c.key), dict):
+                item[c.key] = "; ".join(f"{k}: {v.normalize():f}" if hasattr(v, "normalize") else f"{k}: {v}"
+                                        for k, v in item[c.key].items())
+        out_rows.append(item)
+    record(db, user.id, STOCK_ENTITY, 0, "export", f"Xuất báo cáo {report.code} {report.title}: {len(out_rows)} dòng")
+    return xlsx_response(f"bao-cao-kho-{report.code.lower()}", out_cols, out_rows, report.title[:31])

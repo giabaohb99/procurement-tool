@@ -285,3 +285,51 @@ def prepare_warehouses(db: Session, catalog: list[tuple[str, str, str]], used: s
         report["bật sổ kho sản xuất"].append(warehouse.name)
     db.flush()
     return report
+
+
+@dataclass(frozen=True)
+class LevelRow:
+    source: str
+    warehouse: str
+    brand: str
+    product_code: str
+    min_qty: Decimal
+    moq: Decimal
+
+
+def apply_levels(db: Session, rows: list[LevelRow], *, aliases: dict[str, str] | None = None, actor_id: int = 0) -> dict:
+    """Nạp mức tồn tối thiểu (mẫu C, tệp 07): có rồi thì cập nhật, chưa có thì tạo. Thương hiệu trống là mức chung cho mọi
+    thương hiệu (không đưa về DEGO như tồn: mức tối thiểu khai theo mã + kho). Nơi gọi tự commit."""
+    from .model import StockLevel
+
+    index = WarehouseIndex(db, aliases)
+    brands = {}
+    for b in db.query(ProductBrand).all():
+        brands.setdefault(fold(b.code), b.id)
+        brands.setdefault(fold(b.name), b.id)
+    products = {p.code: p for p in db.query(Product).filter(Product.code.in_({r.product_code for r in rows})).all()}
+    result = {"tạo": 0, "cập nhật": 0, "bỏ qua": []}
+    seen = set()
+    for row in rows:
+        warehouse, _ = index.find(row.warehouse)
+        product = products.get(row.product_code)
+        if warehouse is None or warehouse.is_group or product is None or row.min_qty <= 0:
+            result["bỏ qua"].append((row.source, "không tìm ra kho hoặc mã, hoặc mức tối thiểu bằng 0"))
+            continue
+        brand_id = brands.get(fold(row.brand)) if (row.brand or "").strip() else None
+        key = (warehouse.id, product.id, brand_id)
+        if key in seen:
+            continue
+        seen.add(key)
+        query = db.query(StockLevel).filter(StockLevel.warehouse_id == warehouse.id, StockLevel.product_id == product.id)
+        query = query.filter(StockLevel.brand_id.is_(None) if brand_id is None else StockLevel.brand_id == brand_id)
+        level = query.first()
+        if level is None:
+            db.add(StockLevel(warehouse_id=warehouse.id, product_id=product.id, product_code=product.code, brand_id=brand_id,
+                              min_qty=row.min_qty, moq=row.moq, created_by=actor_id, updated_by=actor_id))
+            result["tạo"] += 1
+        else:
+            level.min_qty, level.moq, level.updated_by = row.min_qty, row.moq, actor_id
+            result["cập nhật"] += 1
+    db.flush()
+    return result

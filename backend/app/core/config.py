@@ -177,6 +177,10 @@ class Settings(BaseSettings):
     USAGE_TRACKING_ENABLED: bool = True
     #  bao-CR-810 — Kho sản xuất, luật 21: phiếu điều chỉnh, phiếu xuất hủy, việc hủy phiếu phải do người KHÁC người lập làm.
     STOCK_DISTINCT_CONFIRMER: bool = True
+    #  bao-CR-810 — báo cáo tuổi tồn: hai ngưỡng số ngày không nhập, xuất (chậm, không động) và tỷ lệ chi phí lưu kho mỗi tháng (%).
+    STOCK_AGE_SLOW_DAYS: int = 90
+    STOCK_AGE_DEAD_DAYS: int = 180
+    STOCK_STORAGE_COST_PCT: str = "0"
     #  duoc-CR-713 — trang Cài đặt nhân sự (tab Nghỉ phép). Mặc định TẮT cả hai: bật là đổi luật duyệt / lập đơn.
     LEAVE_RESTRICT_BACKDATED: bool = False
     LEAVE_BACKDATED_ROLES: str = ""

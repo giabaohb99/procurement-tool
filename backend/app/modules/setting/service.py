@@ -256,6 +256,15 @@ FIELDS = [
      "label": "Kho sản xuất: người xác nhận phải khác người lập",
      "hint": "BẬT: phiếu điều chỉnh, phiếu xuất hủy và việc hủy một phiếu kho phải do người khác người lập phiếu thực "
              "hiện. TẮT: người lập tự xác nhận, tự hủy được (dùng khi kho chỉ có một người phụ trách)."},
+    {"key": "stock_age_slow_days", "group": "system", "type": "int",
+     "label": "Kho sản xuất: số ngày để coi là hàng chậm luân chuyển",
+     "hint": "Hàng không nhập, không xuất từ chừng này ngày thì báo cáo tuổi tồn xếp vào nhóm Chậm. Mặc định 90."},
+    {"key": "stock_age_dead_days", "group": "system", "type": "int",
+     "label": "Kho sản xuất: số ngày để coi là hàng không động",
+     "hint": "Hàng không nhập, không xuất từ chừng này ngày thì xếp vào nhóm Không động. Mặc định 180."},
+    {"key": "stock_storage_cost_pct", "group": "system", "type": "str",
+     "label": "Kho sản xuất: chi phí lưu kho ước tính, % giá trị mỗi tháng",
+     "hint": "Dùng cho cột chi phí lưu kho ước tính của báo cáo tuổi tồn (chỉ để xem, không trừ vào giá trị tồn). Ví dụ 0.5. Mặc định 0."},
     #  duoc-CR-641 — hồ sơ cách làm việc.
     {"key": "usage_tracking_enabled", "group": "system", "type": "bool",
      "label": "Thu thập cách dùng giao diện (hồ sơ cách làm việc)",
