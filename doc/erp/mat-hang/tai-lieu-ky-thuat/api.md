@@ -67,7 +67,7 @@ Tất cả trả 400 với câu tiếng Việt trong `error.message` (duoc-CR-80
 
 | Đường | Khi nào |
 |---|---|
-| `PATCH /api/products/{pid}`, CSV, Excel | Đổi `code` của mã đã lưu; đổi đơn vị tồn (`stock_unit_id` hoặc chữ `unit`, kể cả về trống) khi mã đã có tồn hoặc biến động kho; `stock_unit_id`, `item_group_id`, `brand_id` không có thật; `item_role` ngoài bộ mã. Nhập Excel: các lỗi này thành LỖI TỪNG DÒNG (`sync_rejected`), lô vẫn chạy |
+| `PATCH /api/products/{pid}`, CSV, Excel | Đổi `code` của mã đã lưu; đổi đơn vị tồn (`stock_unit_id` hoặc chữ `unit`, kể cả về trống) khi mã đã có tồn hoặc biến động kho; `stock_unit_id`, `item_group_id`, `brand_id` không có thật; `item_role` ngoài bộ mã. Nhập Excel: các lỗi này thành LỖI TỪNG DÒNG (`sync_rejected`), lô vẫn chạy. Nhập CSV sản phẩm cũng vậy: dòng vi phạm bị từ chối riêng, thông điệp nêu *Từ chối N dòng*, các dòng khác vẫn ghi |
 | `POST /api/products/{pid}/status` | Không gửi trạng thái nào; chuyển sang trạng thái xấu hơn (ngưng, cần in lại, bỏ, thiếu giấy tờ) mà thiếu `note` |
 | `POST`, `PATCH /api/units`, CSV, Excel | Tên trùng khóa so (bỏ dấu, chữ thường, khoảng trắng); gốc thứ hai trong nhóm vật lý; `is_base` ở nhóm đếm / đóng gói hoặc hệ số khác 1; đơn vị đã dùng mà đổi hệ số đang có, đổi nhóm, bỏ cờ gốc. CSV chung bỏ riêng dòng vi phạm và nêu trong thông điệp |
 | `PATCH`, CSV, Excel của `/api/item-groups` | Đổi tên phân loại NL, hoặc đặt tên khác thành NL |

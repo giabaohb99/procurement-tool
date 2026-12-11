@@ -393,3 +393,32 @@ def test_revert_catalog_batch_ok_when_nothing_points_to_created_rows(fk_db):
     b, _ = _run(db, _catalog_wb(ImportModule.UNIT, [("BAO2", "Bao tải")]), ImportModule.UNIT)
     res = import_service.revert_batch(db, b, 1)
     assert res["ok"] is True and db.query(Unit).filter_by(code="BAO2").count() == 0
+
+
+# ── Nhập CSV: dòng vi phạm luật bộ đồng bộ chỉ bị từ chối riêng, như Excel (rà mã gợi ý 4.3) ──────────────
+def test_csv_row_rejected_by_sync_does_not_fail_whole_file(fk_db, world, client_as):  # noqa: F811
+    db = fk_db
+    c = _client(world, client_as, FULL + ("import",))
+    kg, cai = add_unit(db, "Kg"), add_unit(db, "Cái")
+    add_product(db, "HASSTOCK", name="Có tồn", stock_unit_id=kg.id)
+    _use(db, "HASSTOCK")
+    add_product(db, "OKROW", name="Cũ")
+    csv_text = ("Mã VTBB/NL,Tên VTBB/NL,ĐVT\n"
+                "OKROW,Tên mới,Cái\n"
+                "HASSTOCK,Có tồn,Cái\n"           # đổi đơn vị tồn của mã có tồn: bị từ chối
+                "NEWROW,Mã mới,Kg\n")
+    res = _csv(c, csv_text)
+    assert res.status_code == 200, res.text
+    msg = res.json()["message"]
+    assert "Thêm 1" in msg and "cập nhật 1" in msg and "Từ chối 1 dòng" in msg and "HASSTOCK" in msg, msg
+    assert db.query(Product).filter_by(code="OKROW").one().name == "Tên mới"
+    assert db.query(Product).filter_by(code="NEWROW").one().stock_unit_id == kg.id
+    kept = db.query(Product).filter_by(code="HASSTOCK").one()
+    assert kept.unit == "Kg" and kept.stock_unit_id == kg.id      # dòng bị từ chối không ghi gì
+    assert cai.id != kept.stock_unit_id
+
+
+def test_csv_clean_file_message_has_no_rejection_part(fk_db, world, client_as):  # noqa: F811
+    c = _client(world, client_as, FULL + ("import",))
+    res = _csv(c, "Mã VTBB/NL,Tên VTBB/NL\nNEW1,Mã mới\n")
+    assert res.status_code == 200 and "Từ chối" not in res.json()["message"]

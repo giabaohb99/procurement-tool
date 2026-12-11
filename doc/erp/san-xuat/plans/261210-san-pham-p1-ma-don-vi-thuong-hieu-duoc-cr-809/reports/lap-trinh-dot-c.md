@@ -108,3 +108,7 @@ Kết quả 3.4 (MySQL, `alembic_version` / số cột P1 trên `tab_product` / 
 | E | `kiem_san_pham_p1_mysql` + `kiem_san_pham_p1_dot_c_mysql` | cả hai đạt |
 
 Chưa sửa (gợi ý còn lại của lượt rà, không thuộc yêu cầu lần này): 4.2 (ô chọn mã của Kho, Hồ sơ gửi `item_roles`; việc của K1 / P7), 4.3 (CSV hỏng cả tệp khi một dòng đổi đơn vị mã có tồn), 4.4, 4.5, 4.6 (vitest cho ô chọn YCTT trắng), 4.7, 4.8, 4.9 (`sp_thu`: database có sẵn trên MySQL local, không phải của P1). Tài liệu tệp 01, README, change-log, nhật ký task: điều phối làm.
+
+## 8. Sửa thêm sau khi chốt (gợi ý 4.3 của lượt rà mã)
+
+Nhập CSV sản phẩm (`POST /api/products/import/csv`) nay bọc từng dòng ghi trong một savepoint như nhập Excel: dòng vi phạm luật của bộ đồng bộ (đổi đơn vị tồn của mã có tồn, thương hiệu không có thật...) hoặc vướng khóa ngoài chỉ bị TỪ CHỐI RIÊNG, các dòng khác vẫn ghi; thông điệp trả về thêm phần *Từ chối N dòng: <mã>: <lý do>* (tối đa 10 dòng đầu). Trước đây một dòng như vậy làm hỏng cả tệp ở bước commit cuối. Mã nguồn: `product/controller.py` `import_products_csv`. Hai ca mới ở `test_san_pham_p1_xoa_va_trang_thai_cr809.py` (file có dòng bị từ chối, file sạch); 128 bài xanh ở các tệp P1 + `test_import_catalog`, 100 bài xanh ở các tệp CSV nhập / quyền; ruff 0 lỗi. Chưa commit.
