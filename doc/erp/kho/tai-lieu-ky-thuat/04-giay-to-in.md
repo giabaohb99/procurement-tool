@@ -28,7 +28,7 @@ cũ**; khi phòng đưa bản mới cần soát lại mục 3.
 | Tiền bằng chữ | Dùng hàm đọc số thành chữ sẵn có |
 | In khi còn nháp | **In được**, có chữ *Nháp*. Phiếu *đề nghị* được in trước khi hàng đi để lấy chữ ký; lúc đó giá của phiếu xuất, phiếu chuyển là **giá tạm tính** theo bình quân hiện có và ghi rõ như vậy |
 | Che giá | Người không có quyền xem giá trị kho thì bản in không có cột giá và tiền. Bản gửi nơi gia công có công tắc **không in giá** (mặc định tắt giá) |
-| Số trên phiếu | In số chính thức khi phiếu đã xác nhận; phiếu nháp in số tạm |
+| Số trên phiếu | In số phiếu (`PN00031`); phiếu nháp in kèm chữ *Nháp* |
 | Mẫu Word do người dùng tải lên | Không dùng cho phiếu kho: cơ chế đó không lặp được bảng dòng hàng |
 
 ## 2. Danh sách 18 mẫu in
@@ -64,7 +64,7 @@ Phiếu điều chỉnh và phiếu hủy **chưa có mẫu in nào** trên shee
 |---|---|
 | Tên công ty đầu phiếu | Công ty của phiếu |
 | Ngày | Ngày của phiếu |
-| Số | Số chính thức (`doc_no`); phiếu nháp in số tạm |
+| Số | Số phiếu (`code`); phiếu nháp in kèm chữ *Nháp* |
 | STT, mã, tên hàng, đơn vị | Dòng phiếu và danh mục sản phẩm |
 | Số lượng yêu cầu, số lượng thực | `qty_requested`, `qty` của dòng |
 | Đơn giá, thành tiền | `unit_cost`, `amount` của dòng (phiếu xuất, phiếu chuyển còn nháp thì là giá tạm tính) |

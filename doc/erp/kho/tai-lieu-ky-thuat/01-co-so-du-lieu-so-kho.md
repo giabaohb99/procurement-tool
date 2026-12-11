@@ -136,7 +136,7 @@ Bản [thiết kế lại danh mục kho v0.1](tdd-redesign-kho.md) (07/2026) đ
 | 11 | `tab_stock_loss_policy` | Hao hụt cho phép theo nơi gia công, thương hiệu, phân loại | K3 |
 | 12 | `tab_stock_recon` | Đầu phiếu đối chiếu với nơi gia công hoặc kiểm kê | K3 |
 | 13 | `tab_stock_recon_line` | Dòng đối chiếu: số bên kia báo, số theo sổ, chênh lệch, cách xử lý | K3 |
-| 14 | `tab_stock_doc_seq` | Bộ đếm số phiếu chính thức theo công ty, loại phiếu, năm | K1 |
+| 14 | `tab_stock_doc_seq` | Bộ đếm số phiếu cũ; **không dùng từ 11/12/2026** (số phiếu là tiền tố + id), bảng còn trong migration | K1 |
 
 ### 3.1 Bảng nào phục vụ chức năng nào
 
@@ -301,7 +301,7 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 
 | Cột | Kiểu | Nghĩa |
 |---|---|---|
-| code | VARCHAR(30), unique | **Số tạm** của phiếu, sinh **lúc tạo** (số chính thức ở `doc_no`): `PN`, `PX`, `PC`, `PD` + năm tháng của ngày tạo + năm chữ số chạy (`PN2612-00031`). Dùng bộ sinh số riêng (hàm sinh mã chung chỉ có ba chữ số); trùng thì thử lại |
+| code | VARCHAR(30), unique | **Số phiếu**, cấp **lúc tạo**: `PN`, `PX`, `PC`, `PD` + id năm chữ số (`PN00031`); giữ nguyên khi xác nhận. Chốt 11/12/2026, thay khuôn số tạm theo tháng |
 | doc_type | SMALLINT | `StockDocType`: 1 nhập · 2 xuất · 3 chuyển · 4 điều chỉnh |
 | reason_id | BIGINT NULL, khóa ngoài | Loại nhập xuất; phải cùng `doc_type`. Nháp để trống được, xác nhận thì bắt buộc |
 | status | SMALLINT, mặc định 1 | `StockDocStatus`: 1 nháp · 2 đã xác nhận · 3 đã hủy |
@@ -327,7 +327,7 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 | note | VARCHAR(500) | |
 | print_note | VARCHAR(500) | Ghi chú in trên phiếu gửi nơi gia công |
 | is_auto | BOOL, mặc định không | Phiếu **do hệ thống sinh ngầm** từ một chứng từ khác (đơn gia công, đợt giao thành phẩm). Phiếu này không sửa, không hủy ở màn kho; muốn đổi thì đổi ở chứng từ gốc |
-| doc_no | VARCHAR(30) NULL | **Số phiếu chính thức**, cấp **lúc xác nhận phiếu**, liên tục theo công ty + loại phiếu + năm của ngày phiếu (`PN26-00031`). Unique cùng `company_id`. Phiếu nháp chưa có số này |
+| doc_no | VARCHAR(30) NULL | Chép `code` **lúc xác nhận phiếu**; phiếu nháp để trống, nên cột này cho biết phiếu đã xác nhận. Unique cùng `company_id`. Từ 11/12/2026 không còn dãy số liên tục theo công ty, loại phiếu, năm |
 | counter_company_id | BIGINT NULL, khóa ngoài | Công ty bên kia của giao dịch **nội bộ**: bên mua trên phiếu xuất bán nội bộ, bên bán trên phiếu nhập mua nội bộ |
 | dest_warehouse_id | BIGINT NULL, khóa ngoài | Chỉ phiếu chuyển **vào kho trung chuyển**: kho mà chuyến hàng này sẽ tới |
 | receiver_name | VARCHAR(100) | Người nhận hàng (in trên phiếu) |
@@ -575,7 +575,7 @@ thương hiệu, lô, công ty), vì số nơi gia công gửi không tách tớ
 | Mở lại | Đối chiếu đã chốt mở lại được khi tháng đó của kho còn mở; phiếu điều chỉnh đã xác nhận không tự mất, muốn bỏ thì hủy |
 | Chốt sổ tháng | Đối chiếu đã chốt là căn cứ để chốt sổ tháng của kho đó; hệ thống không tự khóa |
 
-### 4.13 `tab_stock_doc_seq` (mới): bộ đếm số phiếu chính thức
+### 4.13 `tab_stock_doc_seq` (mới): bộ đếm số phiếu chính thức (không dùng từ 11/12/2026, xem cột `code` mục 4.4)
 
 `company_id` · `doc_type` · `year` (năm của ngày phiếu) · `last_no` INT. Unique `(company_id, doc_type, year)`. Lúc xác nhận phiếu,
 hàm xác nhận khóa dòng đếm, tăng một, ghi vào `doc_no`. Số đã cấp không cấp lại, kể cả khi phiếu bị hủy. Phiếu hủy cũng là một
@@ -878,7 +878,7 @@ của báo cáo tính thẳng từ sổ. Mọi danh sách phân trang và xếp 
 | Xuất bán vật tư cho nơi gia công không trừ tồn trên sổ | Có trừ tồn |
 | Phiếu có hai cột số lượng yêu cầu và thực xuất | Giữ đủ hai cột; tồn đổi theo số thực |
 | Nhập chưa có giá thì chờ hóa đơn mới nhập | Cho nhập giá 0 kèm cảnh báo; hóa đơn về thì lập điều chỉnh giá trị |
-| Số phiếu tự đánh trên sheet | Hệ thống cấp: số tạm lúc tạo, số chính thức lúc xác nhận, liên tục theo từng công ty |
+| Số phiếu tự đánh trên sheet | Hệ thống cấp lúc tạo: tiền tố loại phiếu + id (`PN00031`) |
 
 **Tồn ban đầu.** Không nạp lại lịch sử nhập xuất cũ. Mỗi kho chọn một **ngày chốt**; lập phiếu nhập loại *Nhập tồn ban đầu* cho
 từng kho với số lượng, tình trạng (dùng được, lỗi), lô và đơn giá tại ngày đó. Phiếu tồn ban đầu đi qua đúng hàm xác nhận phiếu. Điều kiện
@@ -942,7 +942,7 @@ Không điểm nào dưới đây đổi mà phải sửa dòng tồn.
 | 19 | Đối chiếu so ở mức nào | Kho + mã + tình trạng; chênh lệch do người lập phiếu điều chỉnh chia vào thương hiệu, lô | Thêm cột thương hiệu, lô vào dòng đối chiếu khi nơi gia công gửi được số tách |
 | 20 | Hao hụt tính trên mẫu số nào | Lượng hao hụt chia lượng xuất sản xuất cùng kỳ | Một dòng trong truy vấn KB10 |
 | 21 | Chuyển kho có theo dõi hàng đang đi | Hai phiếu chuyển qua kho trung chuyển *hàng đi đường*, phiếu nhận trỏ phiếu gửi | Không phải sửa bảng |
-| 22 | Số phiếu | Số tạm lúc tạo; số chính thức cấp lúc xác nhận, liên tục theo công ty, loại phiếu, năm | Đổi khuôn số ở bộ đếm |
+| 22 | Số phiếu | Tiền tố loại phiếu + id, cấp lúc tạo, giữ nguyên khi xác nhận (chốt 11/12/2026) | Đổi khuôn ở `assign_doc_code` |
 | 23 | Đơn vị trên chứng từ khác đơn vị tồn | Người lập gõ theo đơn vị chứng từ kèm hệ số; hệ thống đổi về đơn vị tồn | Không phải sửa |
 | 24 | Hao hụt trong mức dùng loại nào | Một phiếu xuất loại *Xuất hao hụt, đổ bỏ*, ghi khoản mục chi phí, in ra mẫu *đề nghị đưa vào chi phí*. Loại *Xuất đưa vào chi phí* dành cho hàng không phải hao hụt | Dữ liệu loại nhập xuất |
 | 25 | Lượng đặt tối thiểu bằng 0 | Đề xuất đặt đúng phần thiếu | Công thức KB06 |

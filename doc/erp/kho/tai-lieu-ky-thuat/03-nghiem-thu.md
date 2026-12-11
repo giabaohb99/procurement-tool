@@ -56,7 +56,7 @@ các phần bổ sung ở bản 0.6 của thiết kế. Các số ở nhóm G l�
 
 | Mã | Làm gì | Kết quả phải thấy |
 |---|---|---|
-| NT-10 | Lưu nháp chỉ có công ty, kho và một dòng có mã | Lưu được; có số tạm; chưa có số chính thức; tồn chưa đổi |
+| NT-10 | Lưu nháp chỉ có công ty, kho và một dòng có mã | Lưu được; có số phiếu; tồn chưa đổi |
 | NT-11 | Xác nhận phiếu chưa có loại nhập xuất | Bị chặn, câu báo nêu ô thiếu |
 | NT-12 **(tay)** | Mở một đơn mua hàng, bấm lập phiếu, chọn thương hiệu, xác nhận | Không quá ba bước; số lượng, giá lấy sẵn; dòng trỏ đúng lần giao; tồn tăng đúng kho, thương hiệu |
 | NT-13 | Lần giao đã nhận 1.000: hai phiếu nhập mua 600 và 400, rồi phiếu thứ ba 1 cái | Hai phiếu đầu được; phiếu thứ ba bị chặn |
@@ -102,7 +102,7 @@ các phần bổ sung ở bản 0.6 của thiết kế. Các số ở nhóm G l�
 | NT-31 | Mua 1.000 giá 2.000, đã xuất 600; điều chỉnh giá trị trỏ dòng nhập gốc, chênh lệch +100.000 | 40.000 cộng vào giá trị tồn (bình quân thành 2.100); 60.000 ghi là chi phí, không vào sổ |
 | NT-32 | Điều chỉnh giá trị âm lớn hơn giá trị đang có | Bị chặn |
 | NT-99 | Như NT-31 nhưng hàng đã xuất hết | Cả 100.000 là chi phí; sổ kho không có dòng tiền nào |
-| NT-33 | Hủy một phiếu xuất đã xác nhận | Có phiếu hủy trỏ phiếu gốc, đã xác nhận ngay, có số chính thức riêng; phiếu gốc thành *đã hủy*; tồn về số cũ |
+| NT-33 | Hủy một phiếu xuất đã xác nhận | Có phiếu hủy trỏ phiếu gốc, đã xác nhận ngay, có số phiếu riêng; phiếu gốc thành *đã hủy*; tồn về số cũ |
 | NT-34 | Hủy lần hai cùng một phiếu | Bị chặn |
 | NT-35 | Hủy một phiếu hủy | Bị chặn |
 | NT-36 | Hủy phiếu nhập mà hàng đã xuất đi | Bị chặn vì tồn sẽ âm |
@@ -152,8 +152,8 @@ các phần bổ sung ở bản 0.6 của thiết kế. Các số ở nhóm G l�
 
 | Mã | Làm gì | Kết quả phải thấy |
 |---|---|---|
-| NT-101 | Tạo ba phiếu nhập nháp của công ty A, xóa phiếu thứ hai, xác nhận hai phiếu còn lại | Số chính thức liên tục `...00001`, `...00002`; không thủng số |
-| NT-102 | Công ty A và công ty B cùng xác nhận phiếu nhập trong một năm | Mỗi công ty một dãy số riêng |
+| NT-101 | Tạo một phiếu nhập nháp rồi xác nhận | Có số `PN` + id năm chữ số ngay lúc tạo; xác nhận xong số không đổi |
+| NT-102 | Công ty A và công ty B cùng xác nhận phiếu nhập | Số không trùng giữa hai công ty (số theo id của phiếu) |
 | NT-103 | Công ty A xuất bán nội bộ 2.000 cái cho công ty B, giá bán 2.200; công ty B lập phiếu nhập mua nội bộ trỏ phiếu đó | Phiếu nhập tự có số lượng 2.000, giá 2.200; không gõ lại được; tồn của B tăng 2.000, giá trị 4.400.000 |
 | NT-104 | Phiếu nhập mua nội bộ thứ hai trỏ cùng phiếu xuất; hoặc sửa số lượng khác phiếu xuất (API) | Cả hai bị chặn |
 | NT-105 | Người lập tự xác nhận phiếu điều chỉnh do mình lập (luật 21 đang bật) | Bị chặn; người khác có quyền xác nhận thì được |
@@ -178,7 +178,7 @@ các phần bổ sung ở bản 0.6 của thiết kế. Các số ở nhóm G l�
 | NT-77 | So với đơn mua hàng: lần giao đã nhận, chưa lập phiếu nhập | Hiện ở loại lệch *chưa có phiếu nhập* |
 | NT-78 | So với đơn mua hàng: sửa số lượng đơn sau khi phiếu nhập đã xác nhận | Hiện ở loại lệch *số lượng khác*; sổ kho không tự đổi |
 | NT-79 | Sổ tổng: chuyển 500 từ kho con A sang kho hàng đi đường, rồi 495 sang kho con B | Tổng của kho tổng không đổi; *đang đi đường* 5; dòng kiểm chuyển kho bằng 0 |
-| NT-109 | Bảng kê gửi kế toán: lọc công ty A, tháng 12 | Chỉ phiếu đã xác nhận của công ty A; có số chính thức, số hóa đơn, giá trị, tài khoản gợi ý; xuất được Excel |
+| NT-109 | Bảng kê gửi kế toán: lọc công ty A, tháng 12 | Chỉ phiếu đã xác nhận của công ty A; có số phiếu, số hóa đơn, giá trị, tài khoản gợi ý; xuất được Excel |
 
 ### L. Giấy tờ in
 
@@ -208,10 +208,10 @@ các phần bổ sung ở bản 0.6 của thiết kế. Các số ở nhóm G l�
 
 | Mã | Làm gì | Kết quả phải thấy |
 |---|---|---|
-| NT-86 | Hai người bấm xác nhận cùng một phiếu | Một người thành công; sổ chỉ có một bộ dòng; chỉ cấp một số chính thức |
+| NT-86 | Hai người bấm xác nhận cùng một phiếu | Một người thành công; sổ chỉ có một bộ dòng; sổ chỉ ghi một lần |
 | NT-87 | Hai phiếu xuất khác nhau cùng một dòng tồn, tổng vượt tồn, xác nhận cùng lúc | Một phiếu được, một phiếu bị chặn; tồn không âm |
 | NT-88 | Hai phiếu nhập đầu tiên của cùng một dòng tồn mới, xác nhận cùng lúc | Chỉ một dòng tồn; số lượng bằng tổng hai phiếu |
-| NT-89 | Hai người xác nhận hai phiếu nhập của cùng công ty cùng lúc | Hai số chính thức liền nhau, không trùng |
+| NT-89 | Hai người xác nhận hai phiếu nhập của cùng công ty cùng lúc | Hai phiếu đều xác nhận được, số không trùng |
 
 Tổng 112 tình huống.
 

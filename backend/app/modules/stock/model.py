@@ -261,7 +261,7 @@ class StockLevel(Base, AuditMixin):
 
 
 class StockDocSeq(Base, AuditMixin):
-    """Bộ đếm số phiếu chính thức theo công ty + loại phiếu + năm của ngày phiếu. Số đã cấp không cấp lại."""
+    """Bộ đếm số phiếu cũ (công ty + loại phiếu + năm). KHÔNG còn dùng từ 11/12/2026: số phiếu là tiền tố + id."""
 
     __tablename__ = "tab_stock_doc_seq"
     __table_args__ = (UniqueConstraint("company_id", "doc_type", "year", name="uq_tab_stock_doc_seq_key"),)

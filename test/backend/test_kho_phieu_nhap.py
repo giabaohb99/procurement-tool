@@ -58,7 +58,7 @@ def test_nt10_luu_nhap_chi_co_cong_ty_kho_va_mot_dong_co_ma(db, world, client_as
 
     assert res.status_code == 201, res.text
     data = res.json()["data"]
-    assert data["code"].startswith("PN") and data["code"].endswith("-00001")      # có số tạm
+    assert data["code"] == f"PN{data['id']:05d}"                                     # số phiếu = tiền tố + id
     assert data["doc_no"] is None                                                  # chưa có số chính thức
     assert (data["status"], data["status_label"], data["doc_type_label"]) == (1, "Nháp", "Phiếu nhập")
     assert data["reason_id"] is None and data["warehouse_name"] == "Kho Hà Long" and data["company_name"] == "Công ty A"
@@ -68,16 +68,14 @@ def test_nt10_luu_nhap_chi_co_cong_ty_kho_va_mot_dong_co_ma(db, world, client_as
     assert db.query(StockLedger).count() == 0 and db.query(StockBalance).count() == 0   # tồn chưa đổi
 
 
-def test_so_tam_theo_loai_phieu_va_chay_tiep(db, world, client_as):
+def test_so_phieu_la_tien_to_loai_phieu_cong_id(db, world, client_as):
+    #  Chủ dự án chốt 11/12/2026: số phiếu gọn dạng PN00001, PX00002 (tiền tố + id năm chữ số), cấp lúc tạo.
     kho, _, chai, _, _ = _setup(db, world)
     client = client_as(_actor(world))
 
-    codes = [client.post("/api/stock/docs", json=_body(world, kho, chai, doc_type=t)).json()["data"]["code"]
-             for t in (1, 1, 2, 3, 4)]
+    docs = [client.post("/api/stock/docs", json=_body(world, kho, chai, doc_type=t)).json()["data"] for t in (1, 1, 2, 3, 4)]
 
-    assert [c[:2] for c in codes] == ["PN", "PN", "PX", "PC", "PD"]
-    assert [c[-5:] for c in codes] == ["00001", "00002", "00001", "00001", "00001"]
-    assert len({c[2:6] for c in codes}) == 1          # cùng năm tháng của ngày tạo
+    assert [d["code"] for d in docs] == [f"{p}{d['id']:05d}" for p, d in zip(["PN", "PN", "PX", "PC", "PD"], docs)]
 
 
 def test_ma_chua_co_don_vi_va_cot_tro_sai_bi_chan_khi_luu_nhap(db, world, client_as):

@@ -91,7 +91,7 @@ quyền xem giá trị kho; mặc định tắt khi kho là kho tại nơi gia c
 | | |
 |---|---|
 | Bộ lọc | Loại phiếu · loại nhập xuất · trạng thái (nháp, đã xác nhận, đã hủy; mặc định hai trạng thái đầu) · kho · công ty · nhà cung cấp hoặc nơi gia công · khoảng ngày · người lập · ô tìm số phiếu, số hóa đơn, số chứng từ gốc |
-| Cột | Số phiếu (số chính thức, chưa có thì số tạm) · ngày · loại phiếu · loại nhập xuất · kho, kho nhận · công ty · nơi gia công · số dòng · tổng tiền · trạng thái · chứng từ gốc · người lập · người xác nhận |
+| Cột | Số phiếu (`PN00031`) · ngày · loại phiếu · loại nhập xuất · kho, kho nhận · công ty · nơi gia công · số dòng · tổng tiền · trạng thái · chứng từ gốc · người lập · người xác nhận |
 | Nút đầu màn | **Tạo phiếu** (thả xuống: nhập, xuất, chuyển, điều chỉnh) · **Lập phiếu nhập từ đơn mua hàng** (mở M3) · Xuất Excel |
 | Thao tác trên dòng | Mở · In · (nháp) Xóa |
 | Nhãn | Phiếu hủy hiện nhãn *Phiếu hủy của <số phiếu gốc>*; phiếu gốc hiện trạng thái *Đã hủy* kèm liên kết sang phiếu hủy |
@@ -222,7 +222,7 @@ Mỗi việc ghi đúng các bước người dùng bấm. Đây là căn cứ l
 | # | Việc | Ai | Các bước | Kết quả thấy ngay |
 |---|---|---|---|---|
 | 1 | Hàng mua đã về kho (thường là kho của nơi gia công) | Điều phối | Vào *Phiếu kho* › **Lập phiếu nhập từ đơn mua hàng** › chọn đơn › tích các lần giao › chọn thương hiệu › *Tạo phiếu* › xem lại số thực nhận, đính ảnh phiếu có chữ ký › *Lưu nháp* | Phiếu nhập nháp; tồn chưa đổi |
-| 2 | Duyệt phiếu | Quản lý sản xuất | Mở phiếu nháp (lọc trạng thái *nháp*) › **Xác nhận** › đọc hộp tóm tắt tồn trước, tồn sau và cảnh báo › *Đồng ý* | Phiếu có số chính thức; tồn đổi; in được bản chính thức |
+| 2 | Duyệt phiếu | Quản lý sản xuất | Mở phiếu nháp (lọc trạng thái *nháp*) › **Xác nhận** › đọc hộp tóm tắt tồn trước, tồn sau và cảnh báo › *Đồng ý* | Phiếu có số phiếu; tồn đổi; in được bản chính thức |
 | 3 | Hàng về chưa kiểm | Điều phối | Như việc 1, trên dòng chọn tình trạng *chờ kiểm* | Tồn tăng ở cột *chờ kiểm* |
 | 4 | Kiểm xong | Điều phối | *Tồn kho* › tìm mã › nút *Lập phiếu chuyển* trên dòng *chờ kiểm* › loại *Kiểm đạt*, gõ số đạt › lưu. Phần lỗi: thêm một phiếu loại *Phát hiện lỗi* | Sau khi xác nhận: *chờ kiểm* giảm, *dùng được* và *lỗi* tăng |
 | 5 | Xuất cho tặng, mẫu thử, hủy, hao hụt | Điều phối | *Phiếu kho* › **Tạo phiếu** › *Xuất* › chọn loại nhập xuất, kho, thương hiệu, mã, số lượng, người nhận › *Lưu nháp* › **In** phiếu đề nghị để lấy chữ ký | Dòng hiện tồn trước, tồn sau; vượt tồn thì ô tồn sau đỏ |

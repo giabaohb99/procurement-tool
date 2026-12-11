@@ -402,7 +402,7 @@ def test_duong_api_xac_nhan_xem_truoc_huy_va_nt80_nt38_nt106(db, world, client_a
     res = duyet.post(f"/api/stock/docs/{nhap['id']}/confirm", json={})
     assert res.status_code == 200, res.text
     data = res.json()["data"]
-    assert data["posted"] is True and data["doc"]["status"] == 2 and data["doc"]["doc_no"].endswith("-00001")
+    assert data["posted"] is True and data["doc"]["status"] == 2 and data["doc"]["doc_no"] == f"PN{data['doc']['id']:05d}"
     assert D(str(data["lines"][0]["qty_after"])) == D("100")
 
     #  NT-38: phiếu đã xác nhận chỉ sửa được ô chữ.

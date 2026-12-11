@@ -282,6 +282,11 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   14 dòng, dòng kiểm chuyển kho khớp.
 - Theo chốt của chủ dự án, đưa lại phần Sản phẩm P2 đợt A (duoc-CR-811) vào erp-v2 bằng cách hoàn tác lệnh gỡ; chạy migration
   và nạp dữ liệu chuẩn ở máy lập trình (15 tính chất, 31 lựa chọn, 131 dòng gán tính chất cho phân loại).
+- Theo chốt của chủ dự án, đổi số phiếu kho cho gọn: tiền tố loại phiếu cộng mã số phiếu năm chữ số (PN00031, PX00032), cấp
+  ngay lúc tạo và giữ nguyên khi xác nhận; bỏ số tạm theo tháng và dãy số chính thức liên tục theo công ty, loại phiếu, năm.
+- Màn phiếu kho ở bản dev máy lập trình mở chậm 1 đến 5 giây: máy chủ giao diện dev hỏi vòng hơn 3.600 tệp, việc dò tên máy API
+  xếp hàng sau đó nên mỗi kết nối mới tới API bị om. Cho bộ chuyển tiếp giữ kết nối và nhớ kết quả dò tên; sáu lượt gọi cùng lúc
+  còn 25 đến 45 ms. Chỉ ảnh hưởng bản dev chạy bằng máy chủ giao diện, không ảnh hưởng bản đã đóng gói.
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.

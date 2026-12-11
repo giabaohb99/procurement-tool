@@ -211,6 +211,11 @@ trước đó đã nằm trong tồn ban đầu); kho chưa có phiếu tồn ba
 chuỗi `YYYY-MM-DD` chứ không phải cột ngày, so bằng chuỗi ISO. Báo cáo cần dữ liệu của bước sau: KB04 (chốt sổ, L6), KB09 đến KB11
 (giữ hàng, hao hụt theo chính sách, đối chiếu kiểm kê) làm sau.
 
+**Đổi khuôn số phiếu (11/12/2026, chủ dự án chốt cho gọn):** số phiếu là tiền tố loại phiếu + id năm chữ số (`PN00031`,
+`PX00032`), cấp lúc tạo bằng `doc_service.assign_doc_code`, lúc xác nhận chép sang `doc_no`. Bỏ số tạm theo tháng và dãy số chính
+thức liên tục theo công ty, loại phiếu, năm; bảng `tab_stock_doc_seq` để lại, không dùng. Hệ quả: số giữa các loại phiếu không liên
+tục (PN00031 rồi PX00032), phiếu nháp bị xóa để lại chỗ trống. Phiếu đã có ở máy lập trình đã đổi số bằng script ngoài repo.
+
 ## 7. Bài kiểm
 
 | Tệp | Kiểm gì | Chạy trên |
