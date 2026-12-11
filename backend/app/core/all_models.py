@@ -129,5 +129,3 @@ from app.modules.vpn import peer_snapshot_model as _vpn_peer  # noqa: F401  duoc
 from app.modules.vpn_app import model as _vpn_app  # noqa: F401  duoc-CR-805 (Quên mật khẩu của app nhân viên VPN)
 # Sổ kho của phần Kho cho Sản xuất gia công (bao-CR-810) — chín bảng `tab_stock_*`; `tab_product_brand` nằm ở model sản phẩm.
 from app.modules.stock import model as _stock  # noqa: F401
-# Tính chất của mã sản phẩm (duoc-CR-811, P2 phần Sản phẩm) — bốn bảng `tab_attribute*`, `tab_item_group_attribute`.
-from app.modules.product_attribute import model as _product_attribute  # noqa: F401

@@ -41,26 +41,6 @@ export const AI_PLAN_STATUS: readonly StatusOption[] = [
   {"value": "5", "label": "Tạo thẳng (chưa qua duyệt)", "sort_order": 5, "is_terminal": true, "is_exception": false},
 ]
 
-/** Kiểu dữ liệu của tính chất */
-export const ATTRIBUTE_DATA_TYPE: readonly StatusOption[] = [
-  {"value": "1", "label": "Chữ", "sort_order": 1, "is_terminal": false, "is_exception": false},
-  {"value": "2", "label": "Số", "sort_order": 2, "is_terminal": false, "is_exception": false},
-  {"value": "3", "label": "Khoảng", "sort_order": 3, "is_terminal": false, "is_exception": false},
-  {"value": "4", "label": "Chọn một", "sort_order": 4, "is_terminal": false, "is_exception": false},
-  {"value": "5", "label": "Chọn nhiều", "sort_order": 5, "is_terminal": false, "is_exception": false},
-  {"value": "6", "label": "Có / không", "sort_order": 6, "is_terminal": false, "is_exception": false},
-  {"value": "7", "label": "Liên kết", "sort_order": 7, "is_terminal": false, "is_exception": false},
-  {"value": "8", "label": "Ngày", "sort_order": 8, "is_terminal": false, "is_exception": false},
-]
-
-/** Nguồn của giá trị tính chất */
-export const ATTRIBUTE_SOURCE_TYPE: readonly StatusOption[] = [
-  {"value": "1", "label": "Sản phẩm", "sort_order": 1, "is_terminal": false, "is_exception": false},
-  {"value": "2", "label": "Thương hiệu", "sort_order": 2, "is_terminal": false, "is_exception": false},
-  {"value": "3", "label": "Nhà cung cấp", "sort_order": 3, "is_terminal": false, "is_exception": false},
-  {"value": "4", "label": "Phân loại", "sort_order": 4, "is_terminal": false, "is_exception": false},
-]
-
 /** Loại kiêm nhiệm */
 export const CONCURRENT_KIND: readonly StatusOption[] = [
   {"value": "1", "label": "Phòng ban", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -708,26 +688,6 @@ export const AI_CLIENT_CODE = {
   OTHER: 9,
 } as const
 
-/** Kiểu dữ liệu của tính chất — khóa → mã gửi lên backend. */
-export const ATTRIBUTE_DATA_TYPE_CODE = {
-  TEXT: 1,
-  NUMBER: 2,
-  RANGE: 3,
-  CHOICE: 4,
-  MULTI_CHOICE: 5,
-  BOOLEAN: 6,
-  LINK: 7,
-  DATE: 8,
-} as const
-
-/** Nguồn của giá trị tính chất — khóa → mã gửi lên backend. */
-export const ATTRIBUTE_SOURCE_TYPE_CODE = {
-  PRODUCT: 1,
-  BRAND: 2,
-  SUPPLIER: 3,
-  ITEM_GROUP: 4,
-} as const
-
 /** Loại chức năng đo — khóa → mã gửi lên backend. */
 export const FEATURE_KIND_CODE = {
   ACTION: 1,
@@ -1050,8 +1010,6 @@ export const STATUS_SETS = {
   ai_channel: AI_CHANNEL,
   ai_client: AI_CLIENT,
   ai_plan_status: AI_PLAN_STATUS,
-  attribute_data_type: ATTRIBUTE_DATA_TYPE,
-  attribute_source_type: ATTRIBUTE_SOURCE_TYPE,
   concurrent_kind: CONCURRENT_KIND,
   concurrent_status: CONCURRENT_STATUS,
   contract_expiry: CONTRACT_EXPIRY,

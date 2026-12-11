@@ -37,7 +37,6 @@ MODULES = ["survey", "survey_request", "purchase_request", "purchase_order", "pa
            "product_price", "packaging_cost",   # duoc-CR-784: sổ giá / báo giá / ngưỡng + định mức bao bì
            "vpn",            # duoc-CR-805: bản gương VPN webvpn — đường ghi duy nhất là gạt công tắc (chỉ id + cờ)
            "vpn_app",        # duoc-CR-805 (08/12): ERP trả lời app nhân viên VPN — ghi máy / phiên app, Quên mật khẩu
-           "product_attribute",   # duoc-CR-811: tính chất của mã — `name` / `label` 100 (tên `code` do máy sinh, không nhận từ người dùng)
            "stock",          # bao-CR-810: phiếu kho của Kho sản xuất — đầu phiếu và dòng phiếu, trần 30..500
            "ai_plan"]        # kh-AI1-3: đề xuất kế hoạch AI — `reject_reason` 500, kế hoạch JSON chặn ở service.normalize
 #  ↑ usage_profile: duoc-CR-641 (khai ở bao-CR-647): hồ sơ cách làm việc — UiEvent.route_pattern, UsageDaily.first_route 120
@@ -191,8 +190,6 @@ TARGETS.update({
 NO_TARGET = {
     #  duoc-CR-809: đổi trạng thái mã sản phẩm — ba số thuộc bộ mã + `note` (Str500) chỉ ghép vào `tab_audit_log.message`, không vào cột chữ nào.
     "product.ProductStatusChange",
-    #  duoc-CR-811: bộ ô theo phân loại chỉ mang danh sách id tính chất (tối đa 100 ở schema), không có cột chữ.
-    "product_attribute.GroupAttributeSet",
     #  bao-CR-810: xác nhận phiếu kho chỉ mang cờ đã đọc cảnh báo; hủy phiếu mang lý do (255) ghi vào ghi chú của phiếu hủy,
     #  cắt ở 500 trong `posting_service._cancel_once`.
     "stock.StockDocConfirm",

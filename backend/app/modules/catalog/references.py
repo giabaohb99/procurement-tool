@@ -19,7 +19,6 @@ from app.modules.category_assignee.model import CategoryAssignee
 from app.modules.goods_receipt.model import GoodsReceipt
 from app.modules.inventory.model import Inventory, InventoryMove
 from app.modules.product.model import Product
-from app.modules.product_attribute.model import Attribute, AttributeValue, ItemGroupAttribute
 from app.modules.purchase_history.model import PurchaseHistory
 from app.modules.purchase_order.model import PODelivery, POItem
 from app.modules.purchase_request.model import PurchaseRequestItem
@@ -43,10 +42,6 @@ register("unit", "Đơn vị tính", [
     Reference(GoodsReceipt, "unit", "phiếu nhập kho", key_attr="name"),
     Reference(Inventory, "unit", "dòng tồn kho", key_attr="name"),
     Reference(PurchaseHistory, "unit", "dòng lịch sử mua hàng", key_attr="name"),
-    #  duoc-CR-811: đơn vị gốc của tính chất và đơn vị người nhập giá trị (khóa ngoài thật, trỏ bằng id). Đăng ký ở đây thì
-    #  `unit_rules` mới chặn đổi hệ số / nhóm / cờ gốc của đơn vị đã có giá trị — thiếu dòng này, số đã lưu sai âm thầm.
-    Reference(Attribute, "unit_id", "tính chất"),
-    Reference(AttributeValue, "value_unit_id", "giá trị tính chất"),
 ])
 
 register("item_group", "Nhóm hàng", [
@@ -56,6 +51,4 @@ register("item_group", "Nhóm hàng", [
     Reference(Survey, "item_group", "phiếu khảo sát", key_attr="name"),
     Reference(SurveyRequestLine, "item_group", "dòng yêu cầu báo giá", key_attr="name"),
     Reference(CategoryAssignee, "item_group_id", "phân công nhóm hàng"),
-    #  duoc-CR-811: bộ ô là cấu hình người quản lý đã dựng — phân loại đang có bộ ô thì không xóa (chỉ ngưng dùng).
-    Reference(ItemGroupAttribute, "item_group_id", "bộ ô tính chất"),
 ])

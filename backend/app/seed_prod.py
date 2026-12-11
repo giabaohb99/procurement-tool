@@ -102,16 +102,6 @@ def run():
             db.commit()
             print(f"Nạp {res['inserted']} đơn vị tính chuẩn (DB mới).")
 
-        #  duoc-CR-811: tính chất của mã (15 tính chất hệ thống, lựa chọn, bộ ô theo họ phân loại). KHÔNG BAO GIỜ ném lỗi (set -e ở
-        #  start.prod.sh): hàm tự bắt mọi lỗi; bọc thêm ở đây để import hỏng cũng không làm API chết. Chạy một lần mỗi phiên bản bộ dữ liệu.
-        try:
-            from app.modules.product_attribute.standard_seed import ensure_standard_attributes
-            res_attr = ensure_standard_attributes(db)
-            if res_attr["attributes"] or res_attr["options"] or res_attr["group_links"]:
-                print(f"Nạp {res_attr['attributes']} tính chất, {res_attr['options']} lựa chọn, {res_attr['group_links']} dòng bộ ô.")
-        except Exception as exc:  # noqa: BLE001
-            print(f"Bỏ qua nạp tính chất của mã: {exc!r}")
-
         n_lc_vars = ensure_system_variables(db)   # duoc-CR-630: 48 biến HĐLĐ hệ thống, insert-only
         db.commit()
         n_stock_reasons = ensure_stock_reasons(db)   # bao-CR-810: 37 loại nhập xuất của Kho sản xuất, chỉ chèn thêm
