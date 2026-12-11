@@ -8,14 +8,14 @@
 | Trạng thái | Nháp |
 | CR liên quan | bao-CR-712 |
 
-**Tra tham số đầy đủ:** trang `/docs` (Swagger do FastAPI sinh từ mã — dev `https://deverp.degoholding.vn/docs`, prod `https://erp.degoholding.vn/docs`), nhóm (tag) `inventory`, `warehouse`.
+**Tra tham số đầy đủ:** trang `/docs` (Swagger do FastAPI sinh từ mã — dev `https://deverp.degoholding.vn/docs`, prod `https://erp.degoholding.vn/docs`), nhóm (tag) `inventory`, `warehouse`, `stock` (sổ kho của Sản xuất gia công, bao-CR-810).
 Tệp này giữ phần Swagger không nói được: **quyền, phạm vi, luật nghiệp vụ, ai gọi**.
 
 **Phong bì chung:** mọi đường trả `{success, message, data}`; lỗi trả `{success: false, error: {code, message, details}}`.
 
-> Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 05/11/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
+> Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 11/12/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
 
-Mã backend: `inventory`; danh mục dựng bằng `make_crud_router`: `/api/warehouses`
+Mã backend: `inventory`, `stock`; danh mục dựng bằng `make_crud_router`: `/api/warehouses`
 
 ## 1. Bảng đường API
 
@@ -24,6 +24,11 @@ Mã backend: `inventory`; danh mục dựng bằng `make_crud_router`: `/api/war
 | GET | `/api/inventory` | list inventory | `inventory.read` | `apply_scope` | tự dò: v2 `inventory` |
 | POST | `/api/inventory/adjust` | adjust | `inventory.write` |  | tự dò: v2 `inventory` |
 | GET | `/api/inventory/moves` | list moves | `inventory.read` | `apply_scope` | tự dò: v2 `inventory` |
+| GET | `/api/stock/docs` | Danh sách phiếu kho của sổ kho sản xuất, có lọc và phân trang. | `stock_doc.read` | `apply_scope` (pháp nhân đứng tên phiếu, người lập) | Màn danh sách phiếu kho (M1) |
+| POST | `/api/stock/docs` | Tạo phiếu kho nháp kèm các dòng; cấp số tạm, chưa có số chính thức, tồn chưa đổi. | `stock_doc.create` | Công ty của phiếu phải trong phạm vi của người tạo (ngoài: 403) | Màn phiếu kho (M2) |
+| GET | `/api/stock/docs/{doc_id}` | Một phiếu kho kèm các dòng. | `stock_doc.read` | `get_scoped` (ngoài phạm vi: 404); giá của phiếu xuất, phiếu chuyển chỉ có khi giữ `stock_value.read` | Màn phiếu kho (M2) |
+| PATCH | `/api/stock/docs/{doc_id}` | Sửa phiếu kho nháp; chỉ ghi các ô gửi lên, `lines` gửi lên là thay cả bộ dòng. | `stock_doc.write` | `get_scoped`; sau khi sửa phiếu vẫn phải trong phạm vi (403) | Màn phiếu kho (M2) |
+| DELETE | `/api/stock/docs/{doc_id}` | Xóa phiếu kho nháp cùng các dòng. | `stock_doc.delete` | `get_scoped` | Màn danh sách phiếu kho (M1), màn phiếu kho (M2) |
 | GET | `/api/warehouses` | Danh sách kho, có lọc và phân trang. | `warehouse.read` | `apply_scope` | tự dò: v2 `inventory`, v2 `procurement`, v2 dùng chung |
 | POST | `/api/warehouses` | Thêm một dòng kho; chặn trùng mã, ghi nhật ký. | `warehouse.create` |  | tự dò: v2 `inventory`, v2 `procurement`, v2 dùng chung |
 | GET | `/api/warehouses/export/csv` | Xuất kho ra tệp CSV theo bộ lọc đang chọn. | `warehouse.export` | `apply_scope` |  |

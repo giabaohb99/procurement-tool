@@ -1,0 +1,282 @@
+"""Phiếu kho NHÁP: tạo, sửa, xóa, đọc (bao-CR-810, bước L2).
+
+Tệp này KHÔNG ghi sổ kho và bảng tồn; việc đó chỉ thuộc `posting_service.py`. Phiếu nháp nhận gần như mọi thứ (luật 1 ở mục 7
+của thiết kế): ở đây chỉ kiểm thứ làm hỏng dữ liệu nếu để lọt (cột `_id` trỏ dòng không có, mã chưa có đơn vị tính). Luật
+nghiệp vụ còn lại kiểm lúc xác nhận.
+"""
+from datetime import date
+from decimal import Decimal
+
+from fastapi import HTTPException
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.product_codes import STOCK_CONDITION_LABELS
+from app.core.stock_codes import (STOCK_DOC_STATUS_LABELS, STOCK_DOC_TYPE_LABELS, STOCK_OWNER_LABELS, StockDocStatus,
+                                  StockDocType)
+from app.core.vn_time import vn_today
+from app.modules.catalog.model import Unit, Warehouse
+from app.modules.company.model import Company
+from app.modules.product.model import Product, ProductBrand
+from app.modules.supplier.model import Supplier
+
+from .model import StockDoc, StockDocLine, StockLot, StockReason
+
+DRAFT_CODE_PREFIXES = {int(StockDocType.RECEIPT): "PN", int(StockDocType.ISSUE): "PX", int(StockDocType.TRANSFER): "PC",
+                       int(StockDocType.ADJUSTMENT): "PD"}
+#  Loại phiếu mà giá do hệ thống điền lúc xác nhận: người không có quyền xem giá trị kho không được thấy.
+SYSTEM_COSTED_DOC_TYPES = frozenset({int(StockDocType.ISSUE), int(StockDocType.TRANSFER)})
+_CODE_RETRIES = 5
+_LINE_FIELDS = ("brand_id", "condition", "lot_id", "owner_type", "owner_id", "to_brand_id", "to_condition", "to_lot_id", "qty",
+                "pack_qty", "pack_size", "unit_cost", "amount", "sale_price", "source_line_id", "qty_requested",
+                "entry_unit_id", "entry_qty", "entry_factor", "vat_rate", "sale_amount", "expense_amount", "ref_line_id",
+                "aged_from", "note")
+_DOC_LABELS = {int(k): v for k, v in STOCK_DOC_TYPE_LABELS.items()}
+_STATUS_LABELS = {int(k): v for k, v in STOCK_DOC_STATUS_LABELS.items()}
+_CONDITION_LABELS = {int(k): v for k, v in STOCK_CONDITION_LABELS.items()}
+_OWNER_LABELS = {int(k): v for k, v in STOCK_OWNER_LABELS.items()}
+
+
+# ── Đơn vị tồn của mã ────────────────────────────────────────────────────────────────────────────────
+
+def resolve_stock_unit(db: Session, product: Product, unit_by_name: dict[str, Unit] | None = None) -> Unit | None:
+    """Đơn vị tồn của một mã. Trước khi phần Sản phẩm xong P1 (duoc-CR-809): tra danh mục đơn vị theo cột chữ `unit` của mã.
+
+    Sau P1 đổi sang đọc cột đơn vị tồn của mã. CHỈ sửa hàm này; mọi nơi khác gọi nó.
+    """
+    name = (product.unit or "").strip()
+    if not name:
+        return None
+    if unit_by_name is not None:
+        return unit_by_name.get(name.casefold())
+    return db.query(Unit).filter(func.lower(Unit.name) == name.lower()).first()
+
+
+def _unit_map(db: Session) -> dict[str, Unit]:
+    return {(u.name or "").strip().casefold(): u for u in db.query(Unit).all() if (u.name or "").strip()}
+
+
+# ── Số tạm của phiếu ─────────────────────────────────────────────────────────────────────────────────
+
+def next_draft_code(db: Session, doc_type: int, on: date) -> str:
+    """Số tạm: tiền tố loại phiếu + năm tháng của ngày tạo + năm chữ số chạy (`PN2612-00031`)."""
+    prefix = f"{DRAFT_CODE_PREFIXES[int(doc_type)]}{on:%y%m}-"
+    last = db.query(func.max(StockDoc.code)).filter(StockDoc.code.like(prefix + "%")).scalar()
+    number = int(last[len(prefix):]) + 1 if last and last[len(prefix):].isdigit() else 1
+    return f"{prefix}{number:05d}"
+
+
+# ── Kiểm tồn tại của các cột trỏ ─────────────────────────────────────────────────────────────────────
+
+def _require(db: Session, model, row_id, message: str):
+    if row_id is None:
+        return None
+    row = db.query(model).filter(model.id == row_id).first()
+    if row is None:
+        raise HTTPException(400, message)
+    return row
+
+
+def _check_header(db: Session, values: dict) -> None:
+    _require(db, Company, values.get("company_id"), "Công ty không tồn tại")
+    _require(db, Company, values.get("counter_company_id"), "Công ty bên kia không tồn tại")
+    _require(db, Warehouse, values.get("warehouse_id"), "Kho không tồn tại")
+    _require(db, Warehouse, values.get("to_warehouse_id"), "Kho nhận không tồn tại")
+    _require(db, Warehouse, values.get("dest_warehouse_id"), "Kho đích của chuyến hàng không tồn tại")
+    _require(db, Supplier, values.get("partner_id"), "Nhà cung cấp, nơi gia công không tồn tại")
+    _require(db, StockReason, values.get("reason_id"), "Loại nhập xuất không tồn tại")
+
+
+def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) -> None:
+    """Thay cả bộ dòng của một phiếu nháp. Mã chưa có đơn vị tính thì chặn: dòng phiếu phải mang đơn vị tồn."""
+    current = {line.id: line for line in db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all()}
+    product_ids = {line["product_id"] for line in lines}
+    products = ({p.id: p for p in db.query(Product).filter(Product.id.in_(product_ids)).all()} if product_ids else {})
+    brand_ids = {v for line in lines for v in (line.get("brand_id"), line.get("to_brand_id")) if v is not None}
+    lot_ids = {v for line in lines for v in (line.get("lot_id"), line.get("to_lot_id")) if v is not None}
+    unit_ids = {line["entry_unit_id"] for line in lines if line.get("entry_unit_id") is not None}
+    brands = {r[0] for r in db.query(ProductBrand.id).filter(ProductBrand.id.in_(brand_ids)).all()} if brand_ids else set()
+    lots = {r[0] for r in db.query(StockLot.id).filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else set()
+    entry_units = {r[0] for r in db.query(Unit.id).filter(Unit.id.in_(unit_ids)).all()} if unit_ids else set()
+    unit_by_name = _unit_map(db)
+
+    kept: set[int] = set()
+    for line_no, values in enumerate(lines, start=1):
+        where = f"Dòng {line_no}"
+        product = products.get(values["product_id"])
+        if product is None:
+            raise HTTPException(400, f"{where}: mã hàng không tồn tại")
+        unit = resolve_stock_unit(db, product, unit_by_name)
+        if unit is None:
+            raise HTTPException(400, f"{where}: mã {product.code} chưa có đơn vị tính; khai đơn vị cho mã trước khi lập phiếu")
+        for key in ("brand_id", "to_brand_id"):
+            if values.get(key) is not None and values[key] not in brands:
+                raise HTTPException(400, f"{where}: thương hiệu không tồn tại")
+        for key in ("lot_id", "to_lot_id"):
+            if values.get(key) is not None and values[key] not in lots:
+                raise HTTPException(400, f"{where}: lô không tồn tại")
+        if values.get("entry_unit_id") is not None and values["entry_unit_id"] not in entry_units:
+            raise HTTPException(400, f"{where}: đơn vị giao dịch không tồn tại")
+
+        line_id = values.get("id")
+        if line_id is not None:
+            line = current.get(line_id)
+            if line is None:
+                raise HTTPException(400, f"{where}: dòng không thuộc phiếu này")
+            kept.add(line_id)
+        else:
+            line = StockDocLine(doc_id=doc.id, created_by=actor_id)
+            db.add(line)
+        if values.get("ref_line_id") is not None:
+            ref = db.query(StockDocLine.id).filter(StockDocLine.id == values["ref_line_id"]).first()
+            if ref is None or values["ref_line_id"] == line_id:
+                raise HTTPException(400, f"{where}: dòng phiếu gốc không tồn tại")
+        line.line_no = line_no
+        line.product_id, line.product_code, line.unit_id = product.id, product.code, unit.id
+        for key in _LINE_FIELDS:
+            setattr(line, key, values.get(key))
+        line.condition = values.get("condition") or 1
+        line.owner_type = values.get("owner_type") or 1
+        line.owner_id = values.get("owner_id") or 0
+        line.source_line_id = values.get("source_line_id") or 0
+        line.qty = values.get("qty") if values.get("qty") is not None else Decimal("0")
+        line.entry_factor = values.get("entry_factor") or Decimal("1")
+        line.note = values.get("note") or ""
+        line.updated_by = actor_id
+    for line_id, line in current.items():
+        if line_id not in kept:
+            db.delete(line)
+
+
+# ── Tạo, sửa, xóa phiếu nháp ─────────────────────────────────────────────────────────────────────────
+
+def ensure_draft(doc: StockDoc, verb: str) -> None:
+    if doc.is_auto:
+        raise HTTPException(400, f"Phiếu do hệ thống sinh từ chứng từ khác, không {verb} ở đây; đổi ở chứng từ gốc")
+    if int(doc.status) != int(StockDocStatus.DRAFT):
+        raise HTTPException(400, f"Chỉ {verb} được phiếu nháp")
+
+
+def create_doc(db: Session, data: dict, actor_id: int) -> StockDoc:
+    """Tạo phiếu nháp kèm các dòng. Nơi gọi tự commit, và phải gọi hàm này TRƯỚC mọi lần ghi khác của giao dịch."""
+    values = dict(data)
+    lines = values.pop("lines", None) or []
+    _check_header(db, values)
+    values["doc_date"] = values.get("doc_date") or vn_today()
+    for attempt in range(_CODE_RETRIES):
+        doc = StockDoc(**values, status=int(StockDocStatus.DRAFT), code=next_draft_code(db, values["doc_type"], vn_today()),
+                       created_by=actor_id, updated_by=actor_id)
+        db.add(doc)
+        try:
+            db.flush()
+            break
+        except IntegrityError:
+            #  Hai người tạo phiếu cùng lúc lấy trùng số tạm: lùi lại, lấy số kế và thử lại. Lùi cả giao dịch được vì đầu
+            #  phiếu là thứ ĐẦU TIÊN hàm này ghi (không dùng savepoint: SQLite của bộ kiểm không lùi được savepoint đã nhả).
+            db.rollback()
+            if attempt == _CODE_RETRIES - 1:
+                raise HTTPException(409, "Chưa cấp được số tạm cho phiếu, thử lại") from None
+    _sync_lines(db, doc, lines, actor_id)
+    db.flush()
+    return doc
+
+
+def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> StockDoc:
+    """Sửa phiếu nháp: chỉ ghi các ô gửi lên. Nơi gọi tự commit."""
+    ensure_draft(doc, "sửa")
+    values = dict(values)
+    lines = values.pop("lines", None)
+    for key in ("company_id", "warehouse_id", "doc_date"):
+        if key in values and values[key] is None:
+            raise HTTPException(400, "Công ty, kho và ngày của phiếu không được để trống")
+    _check_header(db, values)
+    for key, value in values.items():
+        setattr(doc, key, value)
+    doc.updated_by = actor_id
+    if lines is not None:
+        _sync_lines(db, doc, lines, actor_id)
+    db.flush()
+    return doc
+
+
+def delete_doc(db: Session, doc: StockDoc) -> None:
+    """Xóa phiếu nháp cùng các dòng (luật 18: chỉ xóa được phiếu nháp). Nơi gọi tự commit."""
+    ensure_draft(doc, "xóa")
+    db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).delete(synchronize_session=False)
+    db.delete(doc)
+    db.flush()
+
+
+# ── Dữ liệu trả ra ───────────────────────────────────────────────────────────────────────────────────
+
+def _names(db: Session, model, ids: set, column: str = "name") -> dict:
+    ids = {i for i in ids if i}
+    if not ids:
+        return {}
+    return dict(db.query(model.id, getattr(model, column)).filter(model.id.in_(ids)).all())
+
+
+def serialize_docs(db: Session, docs: list[StockDoc], show_value: bool) -> list[dict]:
+    """Đầu phiếu kèm nhãn và tên, cho danh sách. Gom mỗi danh mục một truy vấn cho cả trang."""
+    if not docs:
+        return []
+    warehouse_ids = {w for d in docs for w in (d.warehouse_id, d.to_warehouse_id, d.dest_warehouse_id)}
+    warehouses = _names(db, Warehouse, warehouse_ids)
+    companies = _names(db, Company, {c for d in docs for c in (d.company_id, d.counter_company_id)})
+    partners = _names(db, Supplier, {d.partner_id for d in docs})
+    reasons = _names(db, StockReason, {d.reason_id for d in docs})
+    doc_ids = [d.id for d in docs]
+    line_counts = dict(db.query(StockDocLine.doc_id, func.count(StockDocLine.id))
+                       .filter(StockDocLine.doc_id.in_(doc_ids)).group_by(StockDocLine.doc_id).all())
+    rows = []
+    for d in docs:
+        row = {c.name: getattr(d, c.name) for c in StockDoc.__table__.columns}
+        row.update({
+            "doc_type_label": _DOC_LABELS.get(int(d.doc_type), ""),
+            "status_label": _STATUS_LABELS.get(int(d.status), ""),
+            "warehouse_name": warehouses.get(d.warehouse_id, ""),
+            "to_warehouse_name": warehouses.get(d.to_warehouse_id, ""),
+            "dest_warehouse_name": warehouses.get(d.dest_warehouse_id, ""),
+            "company_name": companies.get(d.company_id, ""),
+            "counter_company_name": companies.get(d.counter_company_id, ""),
+            "partner_name": partners.get(d.partner_id, ""),
+            "reason_name": reasons.get(d.reason_id, ""),
+            "line_count": int(line_counts.get(d.id, 0)),
+            "can_see_value": bool(show_value),
+        })
+        rows.append(row)
+    return rows
+
+
+def serialize_doc(db: Session, doc: StockDoc, show_value: bool) -> dict:
+    """Một phiếu kèm các dòng. Không có quyền xem giá trị kho thì giá của phiếu xuất, phiếu chuyển bị bỏ trống ngay ở đây."""
+    row = serialize_docs(db, [doc], show_value)[0]
+    lines = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no, StockDocLine.id).all()
+    products = {p.id: p for p in db.query(Product).filter(Product.id.in_({ln.product_id for ln in lines})).all()} if lines else {}
+    units = _names(db, Unit, {u for ln in lines for u in (ln.unit_id, ln.entry_unit_id)})
+    brands = _names(db, ProductBrand, {b for ln in lines for b in (ln.brand_id, ln.to_brand_id)})
+    lots = _names(db, StockLot, {lot for ln in lines for lot in (ln.lot_id, ln.to_lot_id)}, "lot_no")
+    hide_cost = not show_value and int(doc.doc_type) in SYSTEM_COSTED_DOC_TYPES
+    out_lines = []
+    for ln in lines:
+        item = {c.name: getattr(ln, c.name) for c in StockDocLine.__table__.columns}
+        product = products.get(ln.product_id)
+        item.update({
+            "product_name": product.name if product else "",
+            "unit_name": units.get(ln.unit_id, ""),
+            "entry_unit_name": units.get(ln.entry_unit_id, ""),
+            "brand_name": brands.get(ln.brand_id, ""),
+            "to_brand_name": brands.get(ln.to_brand_id, ""),
+            "lot_no": lots.get(ln.lot_id, ""),
+            "to_lot_no": lots.get(ln.to_lot_id, ""),
+            "condition_label": _CONDITION_LABELS.get(int(ln.condition or 0), ""),
+            "to_condition_label": _CONDITION_LABELS.get(int(ln.to_condition or 0), ""),
+            "owner_type_label": _OWNER_LABELS.get(int(ln.owner_type or 0), ""),
+        })
+        if hide_cost:
+            item["unit_cost"] = None
+            item["amount"] = None
+        out_lines.append(item)
+    row["lines"] = out_lines
+    return row

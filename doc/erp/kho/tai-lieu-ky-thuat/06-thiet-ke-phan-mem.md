@@ -156,7 +156,7 @@ Mỗi bước một CR, một commit, gộp khi bài kiểm của bước đó x
 | Bước | Nội dung | Xong khi (tình huống nghiệm thu) |
 |---|---|---|
 | L1 (**xong 11/12/2026**, trừ màn danh mục kho) | Bộ mã; model; migration (9 bảng, bảng thương hiệu, 10 cột của kho, nạp loại nhập xuất); danh mục kho có cây kho tổng; script điền đơn vị cho mã đang trống và khai mã còn thiếu ([07 mục 7](07-du-lieu-ban-dau-va-trien-khai.md)) | NT-01 đến NT-09, NT-90, NT-91 |
-| L2 | Phiếu nháp: tạo, sửa, xóa, danh sách; quyền và phạm vi | NT-10, NT-80, NT-82 |
+| L2 (**xong 11/12/2026**) | Phiếu nháp: tạo, sửa, xóa, danh sách; quyền và phạm vi | NT-10, NT-80, NT-82 |
 | L3 | **Hàm xác nhận phiếu**, xem trước, 27 luật, số phiếu chính thức; phiếu nhập và xuất | NT-11, NT-13 đến NT-24, NT-40 đến NT-57, NT-92 đến NT-96, NT-101, NT-102, NT-106 |
 | L4 | Phiếu chuyển, kho trung chuyển theo chuyến, phiếu điều chỉnh, phiếu hủy | NT-25 đến NT-39, NT-97 đến NT-100, NT-105 |
 | L5 | Lập phiếu từ đơn mua hàng; cặp phiếu bán nội bộ | NT-12, NT-77, NT-78, NT-103, NT-104 |
@@ -172,6 +172,7 @@ Mỗi bước một CR, một commit, gộp khi bài kiểm của bước đó x
 | Tệp | Kiểm gì | Chạy trên |
 |---|---|---|
 | `test/backend/test_kho_danh_muc.py` | Nhóm A, B | SQLite |
+| `test/backend/test_kho_phieu_nhap.py` | Phiếu nháp, quyền từng hành động, phạm vi theo công ty và người lập (NT-10, NT-80, NT-82) | SQLite |
 | `test/backend/test_kho_phieu_nhap_xuat.py` | Nhóm C, D | SQLite |
 | `test/backend/test_kho_phieu_chuyen_dieu_chinh_huy.py` | Nhóm E, F | SQLite |
 | `test/backend/test_kho_gia_va_ton_am.py` | Nhóm G, đúng các số ở mục 6.3 của thiết kế | SQLite |
@@ -182,6 +183,7 @@ Mỗi bước một CR, một commit, gộp khi bài kiểm của bước đó x
 | `backend/scripts/thu_kho_dong_thoi.py` | Nhóm P | MySQL dev (SQLite bỏ qua khóa dòng) |
 | `frontend-v2/src/modules/inventory/**/*.test.tsx` | Màn: nút hiện đúng theo trạng thái và quyền; ô tồn sau tô đỏ khi vượt | Vitest |
 
+Bộ kiểm SQLite **không lùi được savepoint đã nhả**: mã của Kho không dùng `begin_nested`; cần lùi thì lùi cả giao dịch.
 Bài kiểm của Kho dùng fixture bật khóa ngoài của SQLite. Tên bài kiểm ghi kèm mã tình huống (`test_nt47_xuat_802`), để soát đủ 112.
 
 ## 8. Khi gặp điểm tài liệu chưa nói

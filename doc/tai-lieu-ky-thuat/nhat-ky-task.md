@@ -203,15 +203,25 @@ vật tư đang có, dòng tồn không ghi thương hiệu đưa về DEGO, d�
 - Khớp với phần Sản phẩm đang làm song song (duoc-CR-809): bảng thương hiệu và bộ mã tình trạng hàng đặt đúng tệp phần đó đã
   định, migration bên nào chạy sau thấy bảng có rồi thì bỏ qua.
 
-**Kiểm tra:** 17 bài kiểm của bước 1 đạt; migration chạy được trên MySQL ở máy lập trình; cổng ruff không lỗi.
+- Bước 2: ba khóa quyền mới (phiếu kho, tồn và sổ kho, giá trị kho) khai đủ các sổ phân quyền và giao diện; bốn vai trò mẫu
+  (Điều phối kho, Quản lý sản xuất, Kế toán kho, Xem tồn). Phiếu kho nháp: tạo có số tạm, sửa thay cả bộ dòng, xóa, danh
+  sách có lọc theo loại, trạng thái, kho, ngày, từ khóa. Phạm vi theo pháp nhân đứng tên phiếu và người lập; gõ id phiếu của
+  công ty khác trả không tìm thấy; không lập được phiếu cho công ty ngoài phạm vi. Người không có quyền xem giá trị kho
+  không nhận giá của phiếu xuất, phiếu chuyển.
 
-**Chưa làm:** màn danh mục kho ở giao diện; các bước 2 đến 11 (phiếu nháp, hàm xác nhận phiếu, phiếu chuyển và điều chỉnh, lập
+**Kiểm tra:** 17 bài kiểm của bước 1 và 12 bài của bước 2 đạt; cụm bài canh phân quyền, phạm vi, độ dài ô chữ đạt; migration
+chạy được trên MySQL ở máy lập trình; cổng ruff không lỗi; kiểm kiểu giao diện không lỗi.
+
+**Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
+Phân quyền.
+
+**Chưa làm:** màn danh mục kho ở giao diện; các bước 3 đến 11 (hàm xác nhận phiếu, phiếu chuyển và điều chỉnh, lập
 phiếu từ đơn mua hàng, lô và chốt sổ tháng, báo cáo, trang in, sống cạnh sổ cũ, giao diện, bài kiểm nhiều người cùng lúc).
 Hai migration `stock810` và `sanpham809` cùng nối từ một đầu: bên gộp sau phải thêm migration nối hai nhánh.
 
 Mã nguồn: `backend/app/modules/stock/`, `backend/app/core/stock_codes.py`, `backend/app/core/product_codes.py`,
 `backend/app/modules/catalog/warehouse_rules.py`, `backend/migrations/versions/stock810_kho_san_xuat_dot_1.py`,
-`backend/scripts/fill_stock_item_master.py`, `test/backend/test_kho_danh_muc.py`.
+`backend/scripts/fill_stock_item_master.py`, `test/backend/test_kho_danh_muc.py`, `test/backend/test_kho_phieu_nhap.py`.
 
 ## kho-thiet-ke-co-so-du-lieu-so-kho-1012 | Kho: thiết kế cơ sở dữ liệu sổ kho và phiếu kho cho Sản xuất gia công, bản 0.1
 - status: dang-lam

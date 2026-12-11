@@ -37,6 +37,7 @@ MODULES = ["survey", "survey_request", "purchase_request", "purchase_order", "pa
            "product_price", "packaging_cost",   # duoc-CR-784: sổ giá / báo giá / ngưỡng + định mức bao bì
            "vpn",            # duoc-CR-805: bản gương VPN webvpn — đường ghi duy nhất là gạt công tắc (chỉ id + cờ)
            "vpn_app",        # duoc-CR-805 (08/12): ERP trả lời app nhân viên VPN — ghi máy / phiên app, Quên mật khẩu
+           "stock",          # bao-CR-810: phiếu kho của Kho sản xuất — đầu phiếu và dòng phiếu, trần 30..500
            "ai_plan"]        # kh-AI1-3: đề xuất kế hoạch AI — `reject_reason` 500, kế hoạch JSON chặn ở service.normalize
 #  ↑ usage_profile: duoc-CR-641 (khai ở bao-CR-647): hồ sơ cách làm việc — UiEvent.route_pattern, UsageDaily.first_route 120
 #  ↑ work_schedule: duoc-CR-589 (05/10) — Lịch làm việc, `name` 150 / `note` 500
@@ -49,6 +50,9 @@ READ_SUFFIXES = ("Out", "Response", "Read", "Detail", "Summary", "Row", "Filter"
 #  đầu phiếu YCMH khác `note` dòng YCMH), nên khai tay. Một trường có ở nhiều model đích thì lấy
 #  trần NHỎ NHẤT. Schema ghi MỚI chưa khai ở đây (hay ở NO_TARGET) làm bài đỏ — buộc người thêm quyết.
 TARGETS: dict[str, list[str]] = {
+    #  bao-CR-810: phiếu kho — đầu phiếu ghi `tab_stock_doc`, dòng ghi `tab_stock_doc_line`.
+    **{f"stock.{n}": ["StockDoc"] for n in ("StockDocCreate", "StockDocUpdate", "_StockDocText")},
+    "stock.StockDocLineIn": ["StockDocLine"],
     #  duoc-CR-805 (08/12): app nhân viên VPN ghi danh máy (`tab_vpn_device`) và báo mở app (`tab_vpn_app_session`).
     "vpn_app.DeviceRegisterBody": ["VpnDevice"],
     "vpn_app.AppSessionStartBody": ["VpnAppSession"],

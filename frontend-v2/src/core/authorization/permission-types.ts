@@ -197,6 +197,10 @@ export const ENTITIES = [
   'vpn_server',
   'vpn_device',
   'vpn_session',
+  // Kho cho Sản xuất gia công (bao-CR-810): phiếu kho, tồn và sổ kho, quyền thấy cột tiền.
+  'stock_doc',
+  'stock',
+  'stock_value',
 ] as const
 
 export type PermissionEntity = (typeof ENTITIES)[number]

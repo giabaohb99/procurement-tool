@@ -791,6 +791,30 @@ STD_ROLES["ai_skill_admin"] = {"name": "Quản trị kho skill AI", "perms": {
     #  ai-CR-212 (Agent 1 chuyển yêu cầu K4 17/10): phát / thu hồi khóa kết nối AI hộ — toàn công ty.
     "ai_mcp_key_admin": (["read", "create", "delete"], "all"),
 }}
+#  bao-CR-810: bốn vai trò mẫu của Kho cho Sản xuất gia công (thiết kế `doc/erp/kho/tai-lieu-ky-thuat/06-...md` mục 4).
+#  Điều phối lập phiếu, Quản lý sản xuất xác nhận; chỉ Quản lý sản xuất và Kế toán kho thấy cột tiền (`stock_value`).
+_STOCK_CATALOG_READS = {"warehouse": (["read"], "all"), "product": (["read"], "all"), "supplier": (["read"], "all"),
+                        "company": (["read"], "all"), "unit": (["read"], "all")}
+STD_ROLES["stock_coordinator"] = {"name": "Kho sản xuất — Điều phối kho", "perms": {
+    "stock_doc": (["read", "create", "write", "delete", "print", "export"], "company"),
+    "stock": (["read", "export", "write"], "company"),
+    **_STOCK_CATALOG_READS,
+}}
+STD_ROLES["stock_manager"] = {"name": "Kho sản xuất — Quản lý sản xuất", "perms": {
+    "stock_doc": (["read", "create", "write", "delete", "approve", "cancel", "print", "export"], "company"),
+    "stock": (["read", "export", "write", "approve"], "company"),
+    "stock_value": (["read"], "company"),
+    **_STOCK_CATALOG_READS,
+}}
+STD_ROLES["stock_accountant"] = {"name": "Kho sản xuất — Kế toán kho", "perms": {
+    "stock_doc": (["read", "print", "export"], "company"),
+    "stock": (["read", "export"], "company"),
+    "stock_value": (["read"], "company"),
+    **_STOCK_CATALOG_READS,
+}}
+STD_ROLES["stock_viewer"] = {"name": "Kho sản xuất — Xem tồn", "perms": {
+    "stock": (["read"], "company"),
+}}
 STD_ROLES["ai_skill_editor"] = {"name": "Biên tập skill AI phòng ban", "perms": {
     "ai_skill": (["read", "create", "write", "approve"], "dept"),
     #  ai-CR-212: phát / thu hồi khóa AI hộ nhân sự PHÒNG MÌNH (phạm vi trên hồ sơ nhân sự của chủ khóa).

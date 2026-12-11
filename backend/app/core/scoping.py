@@ -383,6 +383,12 @@ SCOPE_FIELDS = {
     #  một cột nào để lọc. Chốt ở cửa: khóa `vpn_server` chỉ cấp cho kế toán trưởng / quản trị (nằm trong
     #  `_SYS_ENTITIES`); người chỉ có `vpn_access` thấy máy chủ qua cột của ma trận quyền, không qua khóa này.
     "vpn_server":       PUBLIC,
+    # --- Kho cho Sản xuất gia công (bao-CR-810) ---
+    #  Phiếu kho lọc theo pháp nhân đứng tên phiếu và người lập. Tồn, sổ kho và quyền xem tiền đo trên dòng tồn, theo
+    #  pháp nhân sở hữu hàng. Danh mục kho vẫn PUBLIC (kho của nơi gia công không có pháp nhân).
+    "stock_doc":        {"company": "company_id", "owner": "created_by"},
+    "stock":            {"company": "company_id"},
+    "stock_value":      {"company": "company_id"},
 }
 
 #  duoc-CR-757 (N1): entity mà ô "Phòng ban được xem" phải AND thêm công ty HIỆN TẠI của người xem, vì id phòng có thể dùng
