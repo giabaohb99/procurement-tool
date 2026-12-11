@@ -251,12 +251,12 @@ FIELDS = [
      "label": "Mức gấp — tô đỏ khi còn (ngày)",
      "hint": "Còn từng này ngày trở xuống thì cảnh báo chuyển màu đỏ. Không dưới 15 vì Điều 45 Bộ luật Lao động 2019 buộc "
              "báo người lao động trước ít nhất 15 ngày; không lớn hơn số ngày báo ở trên. Để trống = 15."},
-    #  duoc-CR-641 — hồ sơ cách làm việc.
     #  bao-CR-810 — Kho sản xuất.
     {"key": "stock_distinct_confirmer", "group": "system", "type": "bool",
      "label": "Kho sản xuất: người xác nhận phải khác người lập",
      "hint": "BẬT: phiếu điều chỉnh, phiếu xuất hủy và việc hủy một phiếu kho phải do người khác người lập phiếu thực "
              "hiện. TẮT: người lập tự xác nhận, tự hủy được (dùng khi kho chỉ có một người phụ trách)."},
+    #  duoc-CR-641 — hồ sơ cách làm việc.
     {"key": "usage_tracking_enabled", "group": "system", "type": "bool",
      "label": "Thu thập cách dùng giao diện (hồ sơ cách làm việc)",
      "hint": "BẬT: giao diện gửi về máy chủ các sự kiện như màn hình đã mở, thời gian ở lại, mở/gửi/bỏ dở "

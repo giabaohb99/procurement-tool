@@ -1225,17 +1225,16 @@ def test_d4_dieu_chinh_ton_kho_khong_tin_company_id_trong_body(world, two_compan
 def test_d5_danh_muc_kho_la_public_nen_thay_kho_moi_phap_nhan(world, two_company_data):
     """`warehouse` khai `PUBLIC` — đúng thiết kế, nhưng phải nói ra hệ quả.
 
-    `tab_warehouse` **không có cột `company_id`** (`catalog/model.py:7-12`), nên
-    đây không phải lựa chọn của `scoping.py` mà là khoảng trống của mô hình dữ
-    liệu. Hệ quả kéo theo: phiếu luân chuyển kho giữa hai pháp nhân không có gì
-    trong tầng phạm vi chặn được — mã kho là chuỗi tự do, ai cũng chọn được kho
-    của bên kia.
+    Từ bao-CR-810 `tab_warehouse` có cột `company_id` (pháp nhân quản kho), nhưng cột đó **để trống được** và để trống
+    với mọi kho của nơi gia công (kho nhà cung cấp không thuộc pháp nhân nào), nên vẫn KHÔNG dùng làm chiều lọc: danh
+    mục kho giữ `PUBLIC` có chủ ý (thiết kế `doc/erp/kho/tai-lieu-ky-thuat/01-...md` mục 4.1). Phạm vi theo pháp nhân
+    của phần Kho sản xuất nằm ở phiếu kho và dòng tồn (`stock_doc`, `stock`), không ở danh mục kho.
     """
     from app.core.scoping import SCOPE_FIELDS, PUBLIC
     from app.modules.catalog.model import Warehouse
 
     assert SCOPE_FIELDS["warehouse"] is PUBLIC
-    assert not hasattr(Warehouse, "company_id"), "bảng kho không có chiều pháp nhân để lọc"
+    assert Warehouse.__table__.c.company_id.nullable, "pháp nhân quản kho phải để trống được (kho của nơi gia công)"
 
     world.db.add_all([Warehouse(code="K_A", name="Kho A"), Warehouse(code="K_B", name="Kho B")])
     world.db.commit()

@@ -82,6 +82,18 @@ def count_references(db: Session, code: str) -> list[tuple[str, int]]:
         ("hợp đồng", db.query(Contract).filter(Contract.party_type == "supplier", Contract.party_code == code,
                                                 Contract.is_deleted == False)),   # noqa: E712 — ai-CR-177
     ]
+    #  bao-CR-810: Kho sản xuất trỏ nhà cung cấp bằng id có khóa ngoài thật (xóa lọt là lỗi 500 trên MySQL).
+    from app.modules.catalog.model import Warehouse
+    from app.modules.stock.model import StockDoc, StockLevel, StockLot
+
+    supplier_id = db.query(Supplier.id).filter(Supplier.code == code).scalar()
+    if supplier_id:
+        checks += [
+            ("kho tại nơi gia công", db.query(Warehouse).filter(Warehouse.supplier_id == supplier_id)),
+            ("phiếu kho", db.query(StockDoc).filter(StockDoc.partner_id == supplier_id)),
+            ("lô hàng", db.query(StockLot).filter(StockLot.supplier_id == supplier_id)),
+            ("mức tồn tối thiểu", db.query(StockLevel).filter(StockLevel.supplier_id == supplier_id)),
+        ]
     return [(label, n) for label, q in checks if (n := q.count())]
 
 

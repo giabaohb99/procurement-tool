@@ -215,13 +215,18 @@ def _extra_cost_shares(doc: StockDoc, legs: list[Leg], zero_cost: bool) -> dict[
     eligible = [leg for leg in legs if leg.kind == "receipt" and leg.key.owner_type == _OWN and leg.qty > 0]
     if not eligible:
         return {}
-    weights = [money(leg.qty * _dec(leg.line.unit_cost)) for leg in eligible]
+    weights = [(_dec(leg.line.amount) if leg.line.entry_qty is not None and leg.line.amount is not None
+                else money(leg.qty * _dec(leg.line.unit_cost))) for leg in eligible]
     if sum(weights) == 0:
         weights = [leg.qty for leg in eligible]
     total = sum(weights)
+    #  Phần lẻ do làm tròn về dòng CUỐI CÓ TRỌNG SỐ, không về dòng giá 0 (dòng đó mà nhận -0,01 thì giá trị tồn âm).
+    last = max(i for i, w in enumerate(weights) if w > 0)
     shares, used = {}, ZERO
     for index, (leg, weight) in enumerate(zip(eligible, weights)):
-        share = extra - used if index == len(eligible) - 1 else money(extra * weight / total)
+        if weight <= 0:
+            continue
+        share = extra - used if index == last else money(extra * weight / total)
         shares[id(leg)] = share
         used += share
     return shares
@@ -271,15 +276,21 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
                 amount = have_value if need >= have_qty else min(money(need * price), have_value)
             else:
                 amount = _out_amount(need, have_qty, have_value)
-            if leg.kind == "transfer_out":
-                transfer_amount[line.id] = amount
+            if leg.is_transfer_leg:
+                transfer_amount[line.id] = amount      # bên nhận (kể cả bên nhận của phiếu hủy) nhận đúng số này
             amount = -amount
         elif qty > 0:
             if not own:
                 amount = ZERO
             elif leg.kind == "receipt":
-                amount = ZERO if zero_cost else money(qty * _dec(line.unit_cost)) + shares.get(id(leg), ZERO)
-            elif leg.kind == "transfer_in":
+                #  Nhập theo đơn vị giao dịch: dùng tổng tiền đã giữ lúc lưu (số lượng × giá một đơn vị giao dịch), không nhân
+                #  lại từ đơn giá đã làm tròn 4 số lẻ.
+                base = (_dec(line.amount) if line.entry_qty is not None and line.amount is not None
+                        else money(qty * _dec(line.unit_cost)))
+                amount = ZERO if zero_cost else base + shares.get(id(leg), ZERO)
+            elif leg.kind == "transfer_in" or (leg.kind == "reversal" and leg.is_transfer_leg):
+                #  Chuyển hàng giữ nguyên giá trị, kể cả khi hủy phiếu chuyển: số tổng của kho tổng không được đổi
+                #  (chủ dự án chốt 10/12/2026), nên bên nhận lại đúng số tiền vừa trừ ra ở bên giao lại.
                 amount = transfer_amount.get(line.id, ZERO)
             elif leg.kind == "reversal":
                 amount = leg.fixed_amount or ZERO
@@ -294,6 +305,10 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
             #  Chỉ đổi giá trị: phiếu điều chỉnh giá trị, hoặc phiếu hủy của nó.
             if leg.kind == "reversal":
                 amount = leg.fixed_amount or ZERO
+                expense = ZERO
+                if have_qty <= 0:
+                    #  Hàng đã hết: phần đảo không còn chỗ nằm trong giá trị tồn, đưa sang chi phí.
+                    expense, amount = amount, ZERO
             else:
                 if line.amount is None:
                     errors.append(Issue(5, BLOCK, "Dòng điều chỉnh giá trị chưa nhập số tiền chênh lệch", line.line_no))
@@ -301,7 +316,7 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
                 if not own:
                     errors.append(Issue(5, BLOCK, "Hàng không phải của mình thì không điều chỉnh giá trị", line.line_no))
                     continue
-                total_diff = _dec(line.amount) + _dec(line.expense_amount)   # lưu lại phiếu vẫn giữ đúng tổng người lập gõ
+                total_diff = _dec(line.amount)
                 ref = ref_lines.get(line.ref_line_id) if line.ref_line_id else None
                 ref_qty = _dec(ref.qty) if ref is not None else ZERO
                 if ref_qty > 0:
@@ -311,8 +326,7 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
                 amount = money(total_diff * ratio)
                 expense = total_diff - amount
             if have_value + amount < 0:
-                errors.append(Issue(5, BLOCK, f"Điều chỉnh làm giá trị tồn âm: {_describe(key, names)}: giá trị đang có "
-                                              f"{_fmt(have_value)}, điều chỉnh {_fmt(amount)}", line.line_no))
+                errors.append(Issue(5, BLOCK, f"Điều chỉnh làm giá trị tồn âm: {_describe(key, names)}", line.line_no))
                 continue
         new_qty, new_value = have_qty + qty, have_value + amount
         if new_qty == 0 and new_value != 0 and qty != 0:
@@ -344,7 +358,7 @@ def _check_dates(db: Session, doc: StockDoc, ledger: list[dict], before: dict[Ba
     for key, change in net.items():
         existing = _ledger_after(db, key, doc.doc_date, lock=lock)
         later = [d for d, _ in existing if d > doc.doc_date]
-        if later and change != 0:
+        if later:
             warnings.append(Issue(19, rules.WARN, f"Phiếu ghi lùi ngày: {_describe(key, names)} đã có giao dịch tới ngày "
                                                   f"{max(later):%d/%m/%Y}; giá trị theo kỳ có thể lệch"))
         if change >= 0 or not later:
@@ -466,17 +480,22 @@ def _write(db: Session, doc: StockDoc, ctx: DocContext, ledger: list[dict], bala
             row.avg_cost = (value / qty).quantize(COST_STEP, rounding=ROUND_HALF_UP)
         row.updated_by = actor_id
     for line in ctx.lines:
+        qty = abs(_dec(line.qty))
+        if int(doc.doc_type) == _ADJUSTMENT and not qty:
+            #  Dòng chỉ đổi giá trị (và phiếu hủy của nó): giữ ĐÚNG DẤU phần vào giá trị tồn và phần đưa vào chi phí.
+            expense = line_expense.get(line.id, ZERO)
+            if is_reversal and line.ref_line_id:
+                origin = db.query(StockDocLine.expense_amount).filter(StockDocLine.id == line.ref_line_id).scalar()
+                expense -= _dec(origin)
+            line.amount = line_amounts.get(line.id, ZERO)
+            line.expense_amount = expense
+            continue
         if line.id not in line_amounts:
             continue
         amount = abs(line_amounts[line.id])
-        qty = abs(_dec(line.qty))
-        if int(doc.doc_type) in (_ISSUE, _TRANSFER) or is_reversal or (int(doc.doc_type) == _ADJUSTMENT and qty and line.unit_cost is None):
+        if int(doc.doc_type) in (_ISSUE, _TRANSFER) or is_reversal or (int(doc.doc_type) == _ADJUSTMENT and line.unit_cost is None):
             line.unit_cost = (amount / qty).quantize(COST_STEP, rounding=ROUND_HALF_UP) if qty else ZERO
-        if int(doc.doc_type) == _ADJUSTMENT and not qty and not is_reversal:
-            line.amount = line_amounts[line.id]
-            line.expense_amount = line_expense.get(line.id, ZERO)
-        else:
-            line.amount = amount
+        line.amount = amount
 
 
 def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enforce_maker_checker: bool) -> PostResult:
@@ -510,16 +529,17 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
     #  Bước 4 (ghi) và bước 7.
     now = datetime.utcnow()
     _write(db, doc, ctx, ledger, balances, state, actor_id, now, is_reversal)
+    try:
+        db.flush()    # đẩy bảng tồn TRƯỚC khi cấp số: lỗi ràng buộc không bị lẫn với lỗi trùng của bộ đếm số
+    except (IntegrityError, OperationalError) as exc:
+        #  Lưới cuối: ràng buộc tồn và giá trị tồn không âm của bảng tồn (MySQL và SQLite báo hai loại lỗi khác nhau).
+        db.rollback()
+        if "ck_tab_stock_balance" in str(exc):
+            return PostResult(posted=False, errors=[Issue(7, BLOCK, "Phiếu làm tồn hoặc giá trị tồn âm, xem trước lại")])
+        raise
     doc.doc_no = next_doc_no(db, doc.company_id, int(doc.doc_type), doc.doc_date.year, actor_id)
     doc.posted_at, doc.posted_by, doc.updated_by = now, actor_id, actor_id
-    try:
-        db.flush()
-    except (IntegrityError, OperationalError) as exc:
-        #  Lưới cuối: ràng buộc tồn và giá trị tồn không âm trên bảng tồn (MySQL và SQLite báo hai loại lỗi khác nhau).
-        db.rollback()
-        if "ck_tab_stock_balance" in str(exc).lower() or "check constraint" in str(exc).lower():
-            return PostResult(posted=False, errors=[Issue(7, BLOCK, "Không đủ tồn để xác nhận phiếu (tồn vừa đổi), xem trước lại")])
-        raise
+    db.flush()
     return PostResult(posted=True, doc=doc, warnings=warnings, lines=views)
 
 

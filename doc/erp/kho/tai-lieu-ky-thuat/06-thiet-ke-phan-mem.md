@@ -173,6 +173,18 @@ Ghi chú bước L3: hàm xác nhận phiếu, xem trước, hủy phiếu (mụ
 ví dụ số mục 6.3 trên MySQL ở máy lập trình: đạt. Bẫy đã gặp: MySQL không nhận `LOCK IN SHARE MODE OF <bảng>` (SQLAlchemy sinh
 khi khóa đọc có `of=`), SQLite của bộ kiểm không bắt được; khóa đọc không dùng `of=`.
 
+**Lượt rà độc lập 11/12/2026** (hai agent không biết kết luận của người viết; biên bản ở sổ nhật ký, mục bao-CR-810): 3 lỗi chặn,
+khoảng 15 lỗi nên sửa, đã sửa hết trừ các điểm ghi dưới; bài kiểm phá của người rà nằm ở `test_kho_ra_soat_tinh_tien.py`,
+`test_kho_ra_soat_tich_hop.py`. Còn lại, chuyển sang bước sau:
+
+- Luật 4 nửa *mã phải có quản tồn* và luật 5 nửa *đơn vị số nguyên không có số lẻ*: chờ cột `is_stock_item`, `must_be_whole` của
+  phần Sản phẩm. Luật 26 nửa *xuất hủy chưa đính kèm biên bản*: làm cùng tệp đính kèm loại `stock_doc` (L9).
+- Ô chọn kho của yêu cầu mua hàng, đơn mua hàng, công cụ trợ lý AI chưa ẩn kho tổng, kho trung chuyển (NT-06): hàm
+  `is_purchasing_warehouse` đã có, nối ở L9. Gộp công ty trùng hiện dừng an toàn khi đụng bảng tồn, cộng dồn ở L9.
+- Hủy phiếu có vài lệnh đọc thường trước khi khóa dòng tồn (lấy số tạm, đọc dòng phiếu gốc). Các lệnh đọc quyết định số
+  (dòng tồn, sổ kho theo ngày) đều là đọc có khóa nên thấy số mới nhất; chỉ luật tháng đã chốt đọc theo ảnh chụp. Kiểm lại ở
+  bài kiểm nhiều người cùng lúc (L11).
+
 ## 7. Bài kiểm
 
 | Tệp | Kiểm gì | Chạy trên |

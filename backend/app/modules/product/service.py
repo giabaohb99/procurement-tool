@@ -73,6 +73,15 @@ def count_references(db: Session, code: str) -> list[tuple[str, int]]:
         ("phương án yêu cầu báo giá",
          db.query(SurveyRequestOption).filter(SurveyRequestOption.system_product_code == code)),
     ]
+    #  bao-CR-810: Kho sản xuất trỏ sản phẩm bằng id có khóa ngoài thật; bảng nào cũng chép `product_code` nên đếm theo mã.
+    from app.modules.stock.model import StockBalance, StockDocLine, StockLevel, StockLot
+
+    checks += [
+        ("dòng phiếu kho sản xuất", db.query(StockDocLine).filter(StockDocLine.product_code == code)),
+        ("dòng tồn kho sản xuất", db.query(StockBalance).filter(StockBalance.product_code == code)),
+        ("lô hàng", db.query(StockLot).filter(StockLot.product_code == code)),
+        ("mức tồn tối thiểu", db.query(StockLevel).filter(StockLevel.product_code == code)),
+    ]
     return [(label, n) for label, q in checks if (n := q.count())]
 
 

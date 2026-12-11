@@ -84,14 +84,19 @@ def _upgrade_product_brand() -> None:
             sa.Column("code", sa.String(25), nullable=False),
             sa.Column("name", sa.String(100), nullable=False),
             _text("order_dept_code", 25),
-            _ref("default_company_id", "tab_company", nullable=True),
+            sa.Column("default_company_id", sa.BigInteger(), nullable=True),
             _flag("is_active", True),
             sa.UniqueConstraint("code", name="uq_tab_product_brand_code"),
+            sa.ForeignKeyConstraint(["default_company_id"], ["tab_company.id"], ondelete="RESTRICT",
+                                    name="fk_tab_product_brand_default_company"),
         )
         return
     if not _has_column("tab_product_brand", "default_company_id"):
         op.add_column("tab_product_brand", sa.Column("default_company_id", sa.BigInteger(), nullable=True))
-    if not _has_fk("tab_product_brand", "fk_tab_product_brand_default_company"):
+    #  Kiểm theo CỘT, không theo tên: bảng tạo bởi bản trước của migration này có khóa ngoài do MySQL tự đặt tên.
+    has_company_fk = any(fk.get("constrained_columns") == ["default_company_id"]
+                         for fk in _insp().get_foreign_keys("tab_product_brand"))
+    if not has_company_fk:
         op.create_foreign_key("fk_tab_product_brand_default_company", "tab_product_brand", "tab_company",
                               ["default_company_id"], ["id"], ondelete="RESTRICT")
 

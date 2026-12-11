@@ -1,6 +1,13 @@
 from datetime import datetime
 from pydantic import BaseModel
+from typing import Annotated
+
+from pydantic import Field
+
 from app.modules.employee.field_limits import Str20, Str25, Str30, Str50, Str100, Str255, Str500
+
+#  bao-CR-810: id trỏ bảng khác, trong BIGINT (gửi số quá lớn trước đây ra lỗi 500).
+RefId = Annotated[int, Field(ge=1, le=2**63 - 1)]
 
 
 # ---- Warehouse ----
@@ -10,10 +17,10 @@ class WarehouseCreate(BaseModel):
     address: str = ""
     is_active: bool = True
     #  bao-CR-810: mười cột của phần Kho cho Sản xuất; luật kiểm ở `warehouse_rules.py`.
-    warehouse_type: int = 0
-    company_id: int | None = None
-    supplier_id: int | None = None
-    parent_id: int | None = None
+    warehouse_type: int = Field(0, ge=0, le=32767)
+    company_id: RefId | None = None
+    supplier_id: RefId | None = None
+    parent_id: RefId | None = None
     is_group: bool = False
     uses_stock_ledger: bool = False
     misa_code: Str50 = ""
@@ -26,10 +33,10 @@ class WarehouseUpdate(BaseModel):
     name: Str255 | None = None
     address: str | None = None
     is_active: bool | None = None
-    warehouse_type: int | None = None
-    company_id: int | None = None
-    supplier_id: int | None = None
-    parent_id: int | None = None
+    warehouse_type: int | None = Field(None, ge=0, le=32767)
+    company_id: RefId | None = None
+    supplier_id: RefId | None = None
+    parent_id: RefId | None = None
     is_group: bool | None = None
     uses_stock_ledger: bool | None = None
     misa_code: Str50 | None = None

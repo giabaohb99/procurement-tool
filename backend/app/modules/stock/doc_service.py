@@ -25,9 +25,9 @@ from .model import StockDoc, StockDocLine, StockLot, StockReason
 
 DRAFT_CODE_PREFIXES = {int(StockDocType.RECEIPT): "PN", int(StockDocType.ISSUE): "PX", int(StockDocType.TRANSFER): "PC",
                        int(StockDocType.ADJUSTMENT): "PD"}
-#  Loại phiếu mà giá do hệ thống điền lúc xác nhận: người không có quyền xem giá trị kho không được thấy.
-SYSTEM_COSTED_DOC_TYPES = frozenset({int(StockDocType.ISSUE), int(StockDocType.TRANSFER)})
 _CODE_RETRIES = 5
+#  Cột số lượng là DECIMAL(18,3): phần nguyên tối đa 15 chữ số.
+MAX_QTY = Decimal(10) ** 15
 _LINE_FIELDS = ("brand_id", "condition", "lot_id", "owner_type", "owner_id", "to_brand_id", "to_condition", "to_lot_id", "qty",
                 "pack_qty", "pack_size", "unit_cost", "amount", "sale_price", "source_line_id", "qty_requested",
                 "entry_unit_id", "entry_qty", "entry_factor", "vat_rate", "sale_amount", "expense_amount", "ref_line_id",
@@ -98,9 +98,14 @@ def apply_entry_unit(values: dict) -> dict:
     factor = Decimal(values.get("entry_factor") or 1)
     entry_cost = values.pop("entry_unit_cost", None)
     if values.get("entry_qty") is not None:
-        values["qty"] = (Decimal(values["entry_qty"]) * factor).quantize(Decimal("0.001"))
+        qty = Decimal(values["entry_qty"]) * factor
+        if abs(qty) >= MAX_QTY:
+            raise HTTPException(400, "Số lượng sau khi quy đổi theo hệ số quá lớn")
+        values["qty"] = qty.quantize(Decimal("0.001"))
         if entry_cost is not None:
             values["unit_cost"] = (Decimal(entry_cost) / factor).quantize(Decimal("0.0001"))
+            #  Giữ ĐÚNG tổng tiền theo chứng từ (10.000 thùng × 50.000 = 500.000.000), không nhân lại từ đơn giá đã làm tròn.
+            values["amount"] = (Decimal(values["entry_qty"]) * Decimal(entry_cost)).quantize(Decimal("0.01"))
     return values
 
 
@@ -145,9 +150,10 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
             line = StockDocLine(doc_id=doc.id, created_by=actor_id)
             db.add(line)
         if values.get("ref_line_id") is not None:
-            ref = db.query(StockDocLine.id).filter(StockDocLine.id == values["ref_line_id"]).first()
+            ref = (db.query(StockDocLine.id).join(StockDoc, StockDoc.id == StockDocLine.doc_id)
+                   .filter(StockDocLine.id == values["ref_line_id"], StockDoc.company_id == doc.company_id).first())
             if ref is None or values["ref_line_id"] == line_id:
-                raise HTTPException(400, f"{where}: dòng phiếu gốc không tồn tại")
+                raise HTTPException(400, f"{where}: dòng phiếu gốc không tồn tại trong các phiếu của công ty này")
         values = apply_entry_unit(values)
         line.line_no = line_no
         line.product_id, line.product_code, line.unit_id = product.id, product.code, unit.id
@@ -160,6 +166,11 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         line.qty = values.get("qty") if values.get("qty") is not None else Decimal("0")
         line.entry_factor = values.get("entry_factor") or Decimal("1")
         line.note = values.get("note") or ""
+        line.expense_amount = None          # phần đưa vào chi phí chỉ do hàm xác nhận tính
+        keeps_amount = (int(doc.doc_type) == int(StockDocType.ADJUSTMENT) and not line.qty) or (
+            int(doc.doc_type) == int(StockDocType.RECEIPT) and values.get("entry_qty") is not None)
+        if not keeps_amount:
+            line.amount = None
         line.updated_by = actor_id
     for line_id, line in current.items():
         if line_id not in kept:
@@ -249,7 +260,16 @@ def _names(db: Session, model, ids: set, column: str = "name") -> dict:
     return dict(db.query(model.id, getattr(model, column)).filter(model.id.in_(ids)).all())
 
 
-def serialize_docs(db: Session, docs: list[StockDoc], show_value: bool) -> list[dict]:
+def hides_cost(doc: StockDoc) -> bool:
+    """Giá trên phiếu này do HỆ THỐNG điền (theo bình quân), nên phải che với người thiếu quyền xem giá trị kho.
+
+    Chỉ phiếu nhập thường (không phải phiếu hủy) mang giá người lập gõ, luôn hiện cho người lập (quy ước 5 mục 16 thiết kế).
+    """
+    return int(doc.doc_type) != int(StockDocType.RECEIPT) or doc.reverses_doc_id is not None
+
+
+def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
+    """`show_value`: True / False cho mọi phiếu, hoặc tập id các phiếu người xem được thấy giá."""
     """Đầu phiếu kèm nhãn và tên, cho danh sách. Gom mỗi danh mục một truy vấn cho cả trang."""
     if not docs:
         return []
@@ -275,7 +295,7 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value: bool) -> list[
             "partner_name": partners.get(d.partner_id, ""),
             "reason_name": reasons.get(d.reason_id, ""),
             "line_count": int(line_counts.get(d.id, 0)),
-            "can_see_value": bool(show_value),
+            "can_see_value": d.id in show_value if isinstance(show_value, (set, frozenset)) else bool(show_value),
         })
         rows.append(row)
     return rows
@@ -289,7 +309,7 @@ def serialize_doc(db: Session, doc: StockDoc, show_value: bool) -> dict:
     units = _names(db, Unit, {u for ln in lines for u in (ln.unit_id, ln.entry_unit_id)})
     brands = _names(db, ProductBrand, {b for ln in lines for b in (ln.brand_id, ln.to_brand_id)})
     lots = _names(db, StockLot, {lot for ln in lines for lot in (ln.lot_id, ln.to_lot_id)}, "lot_no")
-    hide_cost = not show_value and int(doc.doc_type) in SYSTEM_COSTED_DOC_TYPES
+    hide_cost = not show_value and hides_cost(doc)
     out_lines = []
     for ln in lines:
         item = {c.name: getattr(ln, c.name) for c in StockDocLine.__table__.columns}
@@ -306,6 +326,8 @@ def serialize_doc(db: Session, doc: StockDoc, show_value: bool) -> dict:
             "to_condition_label": _CONDITION_LABELS.get(int(ln.to_condition or 0), ""),
             "owner_type_label": _OWNER_LABELS.get(int(ln.owner_type or 0), ""),
         })
+        if not show_value:
+            item["expense_amount"] = None
         if hide_cost:
             item["unit_cost"] = None
             item["amount"] = None

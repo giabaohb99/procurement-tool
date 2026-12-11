@@ -263,12 +263,38 @@ def _check_people(ctx: DocContext, actor_id: int, enforce_maker_checker: bool) -
     return out
 
 
+def _check_ref_lines(db: Session, ctx: DocContext) -> list[Issue]:
+    """Dòng phiếu gốc (`ref_line_id`) của phiếu trả nhà cung cấp, phiếu điều chỉnh giá trị: phải là dòng của một phiếu NHẬP đã
+    xác nhận, chưa hủy, CÙNG công ty và CÙNG mã. Thiếu chốt này thì giá nhập của công ty khác lộ qua xem trước và bị ghi sai vào
+    sổ (lượt rà độc lập 11/12/2026)."""
+    if ctx.is_reversal:
+        return []
+    ids = {ln.ref_line_id for ln in ctx.lines if ln.ref_line_id}
+    if not ids:
+        return []
+    rows = {line.id: (line, doc) for line, doc in db.query(StockDocLine, StockDoc)
+            .join(StockDoc, StockDoc.id == StockDocLine.doc_id).filter(StockDocLine.id.in_(ids)).all()}
+    out = []
+    for line in ctx.lines:
+        if not line.ref_line_id:
+            continue
+        found = rows.get(line.ref_line_id)
+        ok = (found is not None and found[1].company_id == ctx.doc.company_id and found[0].product_id == line.product_id
+              and int(found[1].doc_type) == int(StockDocType.RECEIPT) and int(found[1].status) == int(StockDocStatus.POSTED)
+              and found[1].reverses_doc_id is None)
+        if not ok:
+            out.append(_block(18, "Dòng phiếu gốc phải là dòng của một phiếu nhập đã xác nhận, chưa hủy, cùng công ty và cùng mã",
+                              line.line_no))
+    return out
+
+
 def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_maker_checker: bool = True) -> list[Issue]:
     """Mọi luật kiểm trước khi tính tồn. Trả cả lỗi chặn lẫn cảnh báo; nơi gọi tách theo `level`."""
     issues = _check_header(ctx)
     issues += _check_warehouses(ctx)
     issues += _check_period(db, ctx)
     issues += _check_lines(ctx)
+    issues += _check_ref_lines(db, ctx)
     issues += _check_deliveries(db, ctx)
     issues += _check_opening(db, ctx)
     issues += _check_people(ctx, actor_id, enforce_maker_checker)

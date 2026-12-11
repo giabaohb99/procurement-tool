@@ -19,35 +19,38 @@ Money = Annotated[Decimal, Field(max_digits=18, decimal_places=2)]
 Factor = Annotated[Decimal, Field(max_digits=18, decimal_places=6, gt=0)]
 VatRate = Annotated[Decimal, Field(max_digits=5, decimal_places=2, ge=0, le=100)]
 DocDate = Annotated[date, Field(ge=date(2000, 1, 1), le=date(2100, 12, 31))]
+#  id trỏ bảng khác: số dương trong BIGINT (gửi 2**63 trước đây ra lỗi 500 vì tràn số).
+RefId = Annotated[int, Field(ge=1, le=2**63 - 1)]
+ZeroId = Annotated[int, Field(ge=0, le=2**63 - 1)]
 
 
 class StockDocLineIn(BaseModel):
-    id: int | None = None                 # có id là sửa dòng đang có; trống là dòng mới
-    product_id: int
-    brand_id: int | None = None
+    id: RefId | None = None                 # có id là sửa dòng đang có; trống là dòng mới
+    product_id: RefId
+    brand_id: RefId | None = None
     condition: int = Field(1, ge=1, le=4)
-    lot_id: int | None = None
+    lot_id: RefId | None = None
     owner_type: int = Field(1, ge=1, le=3)
-    owner_id: int = Field(0, ge=0)
-    to_brand_id: int | None = None
+    owner_id: ZeroId = 0
+    to_brand_id: RefId | None = None
     to_condition: int | None = Field(None, ge=1, le=4)
-    to_lot_id: int | None = None
+    to_lot_id: RefId | None = None
     qty: Qty = Decimal("0")
     pack_qty: Qty | None = None
     pack_size: int | None = Field(None, ge=0, le=1_000_000)
     unit_cost: UnitCost | None = None
     amount: Money | None = None           # chỉ dòng điều chỉnh giá trị do người lập nhập; dòng khác hệ thống tính
     sale_price: UnitCost | None = None
-    source_line_id: int = Field(0, ge=0)
+    source_line_id: ZeroId = 0
     qty_requested: Qty | None = None
-    entry_unit_id: int | None = None
+    entry_unit_id: RefId | None = None
     entry_qty: Qty | None = None
     entry_factor: Factor = Decimal("1")
     entry_unit_cost: Annotated[Decimal, Field(max_digits=18, decimal_places=2, ge=0)] | None = None   # giá một đơn vị giao dịch; không lưu, chỉ để tính `unit_cost`
     vat_rate: VatRate | None = None
     sale_amount: Money | None = None
     expense_amount: Money | None = None
-    ref_line_id: int | None = None
+    ref_line_id: RefId | None = None
     aged_from: DocDate | None = None
     note: Str255 = ""
 
@@ -70,33 +73,33 @@ class _StockDocText(BaseModel):
 
 class StockDocCreate(_StockDocText):
     doc_type: int = Field(ge=1, le=4)
-    company_id: int                       # phải chọn công ty ngay lúc tạo (quy ước 1, mục 16 của thiết kế)
-    warehouse_id: int
+    company_id: RefId                       # phải chọn công ty ngay lúc tạo (quy ước 1, mục 16 của thiết kế)
+    warehouse_id: RefId
     doc_date: DocDate | None = None       # trống là hôm nay
-    reason_id: int | None = None
-    to_warehouse_id: int | None = None
-    partner_id: int | None = None
+    reason_id: RefId | None = None
+    to_warehouse_id: RefId | None = None
+    partner_id: RefId | None = None
     source_type: int = Field(0, ge=0, le=7)
-    source_id: int = Field(0, ge=0)
+    source_id: ZeroId = 0
     extra_cost: Annotated[Decimal, Field(max_digits=18, decimal_places=2, ge=0)] = Decimal("0")
     extra_cost_in_stock: bool = True
-    requested_by: int | None = None
-    counter_company_id: int | None = None
-    dest_warehouse_id: int | None = None
+    requested_by: RefId | None = None
+    counter_company_id: RefId | None = None
+    dest_warehouse_id: RefId | None = None
     lines: list[StockDocLineIn] = Field(default_factory=list, max_length=MAX_DOC_LINES)
 
 
 class StockDocUpdate(BaseModel):
     """Chỉ ghi các ô gửi lên. `lines` gửi lên là THAY cả bộ dòng (dòng có id thì sửa, thiếu id thì thêm, vắng mặt thì xóa)."""
 
-    company_id: int | None = None
-    warehouse_id: int | None = None
+    company_id: RefId | None = None
+    warehouse_id: RefId | None = None
     doc_date: DocDate | None = None
-    reason_id: int | None = None
-    to_warehouse_id: int | None = None
-    partner_id: int | None = None
+    reason_id: RefId | None = None
+    to_warehouse_id: RefId | None = None
+    partner_id: RefId | None = None
     source_type: int | None = Field(None, ge=0, le=7)
-    source_id: int | None = Field(None, ge=0)
+    source_id: ZeroId | None = None
     source_code: Str50 | None = None
     invoice_no: Str255 | None = None
     ext_order_code: Str50 | None = None
@@ -107,11 +110,11 @@ class StockDocUpdate(BaseModel):
     extra_cost_note: Str255 | None = None
     driver_name: Str100 | None = None
     vehicle_no: Str30 | None = None
-    requested_by: int | None = None
+    requested_by: RefId | None = None
     note: Str500 | None = None
     print_note: Str500 | None = None
-    counter_company_id: int | None = None
-    dest_warehouse_id: int | None = None
+    counter_company_id: RefId | None = None
+    dest_warehouse_id: RefId | None = None
     receiver_name: Str100 | None = None
     deliverer_name: Str100 | None = None
     delivery_address: Str255 | None = None

@@ -4,7 +4,7 @@ Gắn vào `make_crud_router` của kho qua `before_create` / `before_update`. T
 mục 4.1. SQLite của bộ kiểm không ép khóa ngoài, nên các cột `_id` được kiểm tồn tại ở đây.
 """
 from fastapi import HTTPException
-from sqlalchemy import or_
+from sqlalchemy import event, inspect, or_
 from sqlalchemy.orm import Session
 
 from app.core.stock_codes import NON_PURCHASING_WAREHOUSE_TYPES, StockDocStatus, WarehouseType
@@ -161,3 +161,23 @@ def enrich_warehouse_rows(db: Session, rows: list[dict]) -> None:
         r["company_name"] = companies.get(r.get("company_id"), "")
         r["supplier_name"] = suppliers.get(r.get("supplier_id"), "")
         r["parent_name"] = parents.get(r.get("parent_id"), "")
+
+
+@event.listens_for(Session, "before_flush")
+def guard_warehouse_deactivation(session: Session, flush_context, instances) -> None:
+    """Chốt ở tầng lưu: kho còn hàng hoặc còn phiếu nháp trên sổ kho sản xuất thì không ngưng dùng được, bất kể đường nào ghi.
+
+    Màn (PATCH) đã kiểm ở `validate_warehouse`; chốt này chặn các đường đi vòng như nhập CSV danh mục kho của bản giao diện cũ
+    (đường đó không gọi `before_update`, lượt rà 11/12/2026). Phiên không sửa kho nào thì thoát ngay.
+    """
+    for obj in session.dirty:
+        if not isinstance(obj, Warehouse):
+            continue
+        history = inspect(obj).attrs.is_active.history
+        if not history.has_changes() or obj.is_active or True not in (history.deleted or ()):
+            continue
+        with session.no_autoflush:
+            if has_stock_on_hand(session, obj.id):
+                raise HTTPException(400, f"Kho \"{obj.name}\" còn hàng trên sổ kho sản xuất nên chưa ngưng dùng được")
+            if has_draft_docs(session, obj.id):
+                raise HTTPException(400, f"Kho \"{obj.name}\" còn phiếu kho nháp; xác nhận hoặc xóa trước khi ngưng dùng")

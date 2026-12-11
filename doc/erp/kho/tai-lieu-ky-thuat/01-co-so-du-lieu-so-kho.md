@@ -633,11 +633,13 @@ chuyển có cả hai: giảm ở bên giao, tăng ở bên nhận.
 |---|---|
 | **Dòng nhập** của phiếu nhập | `qty × unit_cost` người lập nhập, **cộng phần chi phí kèm lần nhập được chia cho dòng đó** khi phiếu bật cộng vào giá vốn. Chia theo tỷ lệ giá trị của từng dòng (tổng giá trị bằng 0 thì chia theo số lượng); dòng cuối nhận phần lẻ do làm tròn; dòng giá 0 theo loại nhập xuất và hàng không phải của mình không nhận phần chia. Loại nhập xuất có cờ giá 0 thì 0; hàng không phải của mình thì 0 |
 | **Dòng xuất, mọi loại phiếu** (xuất, bên giao của phiếu chuyển, điều chỉnh giảm, phiếu hủy của một phiếu nhập) | `làm tròn(qty × giá trị hiện có ÷ tồn hiện có, 2)`, **không vượt giá trị hiện có**. Phần này **đưa tồn về 0** thì lấy **toàn bộ** giá trị hiện có, để không sót và không âm số lẻ |
-| Bên nhận của phiếu chuyển | Đúng bằng số tiền của bên giao. Hàng chuyển đi **giữ nguyên giá trị** |
+| Bên nhận của phiếu chuyển | Đúng bằng số tiền của bên giao. Hàng chuyển đi **giữ nguyên giá trị**. **Kể cả phiếu hủy của phiếu chuyển**: bên nhận lại lấy đúng số vừa trừ ra ở bên giao lại (theo bình quân hiện có), không lấy số tiền gốc, để tổng giá trị không đổi khi hàng chỉ dời chỗ (rà 11/12/2026) |
 | Điều chỉnh tăng | `qty × unit_cost` nếu có nhập giá; trống thì theo giá bình quân hiện có của dòng tồn; dòng tồn chưa từng có hàng thì 0 kèm cảnh báo |
 | Điều chỉnh chỉ đổi giá trị (`qty = 0`) | Dùng khi **giá nhập bị sửa sau** (hóa đơn về khác giá đã nhập). Người lập trỏ dòng nhập gốc và gõ tổng chênh lệch. Hệ thống chia hai phần: phần ứng với hàng **còn tồn** cộng vào giá trị tồn (`amount`), phần ứng với hàng **đã xuất** đưa thẳng vào chi phí (`expense_amount`, không vào sổ). Tỷ lệ còn tồn = tồn hiện có của dòng tồn ÷ số lượng của dòng nhập gốc, không quá 1. Hàng không phải của mình thì không điều chỉnh giá trị. Giá trị sau điều chỉnh không được âm |
-| Xuất trả nhà cung cấp (dòng có `ref_line_id`) | Lấy theo **giá của dòng nhập gốc**, không theo bình quân hiện có; không vượt giá trị hiện có của dòng tồn |
-| **Dòng nhập của phiếu hủy** (hủy một phiếu xuất, hủy bên giao của phiếu chuyển) | Đúng số tiền của dòng sổ gốc |
+| Xuất trả nhà cung cấp (dòng có `ref_line_id`) | Lấy theo **giá của dòng nhập gốc**, không theo bình quân hiện có; không vượt giá trị hiện có của dòng tồn. Dòng gốc (cả ở phiếu điều chỉnh giá trị) phải là dòng của một **phiếu nhập đã xác nhận, chưa hủy, cùng công ty, cùng mã**; sai thì chặn |
+| Nhập theo đơn vị giao dịch có giá một đơn vị giao dịch | Tiền = số lượng giao dịch × giá một đơn vị giao dịch, giữ ở `amount` lúc lưu; không nhân lại từ đơn giá đã làm tròn 4 số lẻ (10.000 thùng × 50.000 = 500.000.000 đúng, không phải 499.999.992) |
+| Phiếu hủy của điều chỉnh giá trị khi hàng đã hết | Không còn chỗ trong giá trị tồn: cả phần đảo đưa sang chi phí (`expense_amount` âm), sổ kho không có dòng tiền |
+| **Dòng nhập của phiếu hủy** (hủy một phiếu xuất, hủy một phiếu điều chỉnh giảm) | Đúng số tiền của dòng sổ gốc. Phiếu chuyển theo dòng *Bên nhận của phiếu chuyển* ở trên |
 
 - `unit_cost` của dòng sổ = `amount ÷ qty`, làm tròn 4 số lẻ, để hiện.
 - Giá bình quân được **tính lại sau mỗi lần xác nhận, theo thứ tự xác nhận**, không theo ngày của phiếu. Ghi lùi ngày một phiếu **không** tính lại giá
@@ -1075,6 +1077,10 @@ Các điểm lượt rà thấy còn mơ hồ, chốt theo cách đơn giản nh
 | 18 | Kho của phiếu nhập và kho của lần giao | Không bắt trùng; khác thì cảnh báo (luật 26) |
 | 19 | Tiền vận chuyển của lần giao | Người lập gõ vào ô chi phí kèm lần nhập; hệ thống không tự lấy |
 | 20 | Hàng của hai khách khác nhau | Trước khi có danh mục khách hàng, ghi tên khách ở ghi chú; hai khách sẽ cộng chung một dòng tồn. Chưa dùng chủ hàng *của khách* cho hơn một khách trong cùng kho + mã |
+| 21 | Phần lẻ do làm tròn khi chia chi phí kèm lần nhập | Về dòng cuối **có giá trị lớn hơn 0**, không về dòng giá 0 |
+| 22 | Quyền xem giá | `stock_value.read` xét **theo công ty của từng phiếu** (phạm vi của khóa), không chỉ hỏi có khóa hay không. Che mọi giá do hệ thống điền: phiếu xuất, chuyển, điều chỉnh, mọi phiếu hủy, ô `expense_amount`. Câu báo lỗi không ghi số tiền |
+| 23 | Phạm vi *người lập* của `stock_doc` | Người chỉ có phạm vi này thì công ty của phiếu phải là công ty của chính họ (chính hoặc kiêm nhiệm), khi tạo, sửa và xác nhận |
+| 24 | Ngưng dùng kho qua đường đi vòng (nhập CSV danh mục kho của giao diện cũ) | Chặn ở tầng lưu dữ liệu, cùng luật với màn |
 
 ## 17. Kết quả lượt rà tổng thể ngày 11/12
 
