@@ -1202,6 +1202,11 @@ Theo nguyên tắc 10 (ít phải hỏi nhất), các điểm trước đây ghi
 | 14 | *Thông báo tiếp nhận hợp quy* có tính vào hạn không | **Có** (chủ dự án chốt 10/12/2026); hiện rõ giấy nào hết hạn | Một dòng trong hàm kiểm pháp lý |
 | 15 | Đơn vị *Túi/Gói* trên sheet | Gộp về đơn vị *Túi*; thêm riêng *Gói*, *Lon*, *Bao* | Dữ liệu danh mục đơn vị |
 | 16 | Mã nhãn trên sheet danh sách tổng chưa ghi đơn vị | Lấy *Cái* | Dữ liệu |
+| 17 | Khóa quyền pháp lý (duoc-CR-812, P3) | Khóa `legal_name` riêng, PUBLIC ở phạm vi dòng (giấu bằng quyền), nằm trong `_SYS_ENTITIES`; chỉ `admin` có sẵn, người phòng Pháp lý do người quản trị tick tay tới khi P6 làm vai trò mẫu | Gác bằng `product`: mọi tài khoản có `product.read` sẽ xem được hồ sơ và bản quét giấy |
+| 18 | Chữ tên pháp lý trên mã khi mã đã gắn tên (P3) | Id thắng: sửa chữ qua đường cũ, CSV, Excel thì chữ tự chép lại theo danh mục (không báo lỗi; Excel ghi một dòng cảnh báo); id về trống thì GIỮ chữ cũ (khác đơn vị, phân loại) | Một nhánh ở `product/legal_name_sync.py` |
+| 19 | Gắn tên pháp lý cho mã (P3) | Đường riêng `PUT /api/products/legal-name` gác `legal_name.write`, tối đa 500 mã; PATCH sản phẩm không nhận `legal_name_id` | Thêm trường vào `ProductUpdate` |
+| 20 | Ngưỡng *sắp hết hạn* và hàm kiểm (P3) | Ngưỡng là tham số `warn_days` của hàm; đọc ô cấu hình `legal_expiry_warn_days` MỘT lần ở nơi gọi, kẹp 1 đến 3650; hàm kiểm một truy vấn cho mọi mã, `best` chỉ xét hồ sơ có giấy; chỉ xét hồ sơ và giấy đang dùng, tình trạng kinh doanh của hồ sơ và `is_active` của tên không ảnh hưởng | Một điều kiện trong `legal_check.py` |
+| 21 | Danh sách giấy sắp hết hạn T7 (P3) | Mặc định chỉ hồ sơ *đang kinh doanh* (bỏ lọc được); số mã bị ảnh hưởng không tính mã còn một hồ sơ khác còn hạn; năm truy vấn cố định | Tham số `only_in_business` |
 
 ### 15.2 Dữ liệu cần người cung cấp
 

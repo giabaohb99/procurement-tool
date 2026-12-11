@@ -95,7 +95,9 @@ _RAW_PATTERNS = [
 # SQL thô có chủ đích: script sửa hóa đơn, migration, hai kịch bản kiểm MySQL (chạy trên database tạm trong giao dịch hoàn tác,
 # từ chối `procurement` / `prod_snap`; kịch bản đợt C cần ghi chữ `unit` lệch tên mà bộ đồng bộ không cho tạo qua ORM)
 _ALLOWED = {"update_invoice_name.py", "sanpham809_san_pham_p1.py", "kiem_san_pham_p1_mysql.py",
-            "kiem_san_pham_p1_dot_c_mysql.py"}
+            "kiem_san_pham_p1_dot_c_mysql.py",
+            #  duoc-CR-812: kịch bản (M) của P3 chèn 6.000 mã tổng hợp bằng SQL trần để đo D8 (chỉ chạy trên database `sp_p3_*` / `rv_*`)
+            "kiem_san_pham_p3_mysql_ca.py"}
 
 
 def test_no_code_writes_tab_product_around_the_orm():

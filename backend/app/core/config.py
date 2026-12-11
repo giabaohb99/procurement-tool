@@ -193,6 +193,8 @@ class Settings(BaseSettings):
     EMPLOYEE_ANNIVERSARY_YEARS: str = "1,3,5,10"
     LABOR_CONTRACT_WARN_DAYS: int = 30
     LABOR_CONTRACT_DANGER_DAYS: int = 15
+    #  duoc-CR-812: giấy pháp lý còn từng này ngày thì coi là sắp hết hạn (một ngưỡng cho mọi loại giấy).
+    LEGAL_EXPIRY_WARN_DAYS: int = 180
 
     # --- Dọn dẹp ---
     NOTIFICATION_KEEP_DAYS: int = 10   # thông báo cũ hơn N ngày sẽ tự xóa

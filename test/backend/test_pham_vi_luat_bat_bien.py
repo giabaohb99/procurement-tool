@@ -106,6 +106,7 @@ BB3_PUBLIC_CO_LY_DO = {
     "brand": "danh mục thương hiệu dùng chung",
     "supplier": "danh mục NCC dùng chung — giấu NCC thì tắt bằng QUYỀN supplier.read",
     "product": "danh mục SP/vật tư dùng chung, hạt dữ liệu của cả hệ (D-025)",
+    "legal_name": "tên pháp lý gắn mã (mã là PUBLIC): dữ liệu gốc dùng chung mọi pháp nhân, giấu bằng quyền legal_name.read (duoc-CR-812)",
     "customs_price": "dữ liệu thị trường BÊN NGOÀI (tờ khai hải quan GTT02, bao-CR-470), "
                      "không thuộc pháp nhân/phòng ban nào — giấu thì tắt bằng QUYỀN customs_price.read",
     "customs_regulation": "danh mục hóa chất theo văn bản pháp lý (NĐ 24/2026, TT 75/2025, TT 01/2026), "

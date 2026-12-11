@@ -27,6 +27,9 @@ Các chỗ xử lý riêng, và vì sao:
 - ``tab_inventory`` — số DẪN XUẤT từ ``tab_inventory_move``. Chuyển dịch chuyển trước, rồi tính lại
   bằng chính ``inventory.service._recompute`` để cùng (kho, mã hàng) có ở cả hai bên thì cộng dồn
   theo bình quân gia quyền đúng như hệ tự tính — không tự chép công thức.
+- ``tab_legal_record_party`` / ``tab_legal_record_scope`` (duoc-CR-812) — không có khóa duy nhất nên chuyển thẳng cũng không báo
+  lỗi, nhưng sinh hai dòng trùng cùng hồ sơ. Dòng của bản trùng mà hồ sơ đã có dòng cùng công ty giữ (bên: cùng cả vai) thì xóa,
+  còn lại để vòng chung chuyển. ``invoice_in_company_id`` của hồ sơ chuyển theo vòng chung.
 - ``tab_user_scope`` — id công ty lưu dạng CHỮ (``dim='company'``, ``value='15'``), quét theo cột
   số không thấy. Dòng nào người đó đã có id giữ thì xóa, còn lại thì đổi.
 - Ghi chép tay vào ``tab_doc_folder`` / ``tab_document_folder_link`` ở đây là ngoại lệ có chủ đích
@@ -134,6 +137,26 @@ def _merge_department_links(db: Session, keep_id: int, dup_id: int, report: dict
         report["tab_department_company.company_id"] = moved
 
 
+def _drop_duplicate_legal_rows(db: Session, keep_id: int, dup_id: int, report: dict) -> None:
+    """Bỏ dòng bên / phạm vi pháp lý của bản trùng nếu hồ sơ đã có dòng tương ứng của bản giữ (tránh sinh dòng trùng).
+
+    Chọn id bằng `SELECT` nối chính nó rồi xóa theo id (chạy được cả SQLite lẫn MySQL, không đụng lỗi 1093).
+    """
+    for table, label, same in (
+        ("tab_legal_record_party", "bên", "k.legal_record_id = d.legal_record_id and k.party_role = d.party_role"),
+        ("tab_legal_record_scope", "phạm vi", "k.legal_record_id = d.legal_record_id"),
+    ):
+        ids = [r[0] for r in db.execute(text(
+            f"select d.id from {table} d join {table} k on {same} and k.company_id = :k where d.company_id = :d"),
+            {"k": keep_id, "d": dup_id}).all()]
+        for chunk in range(0, len(ids), 500):
+            part = ids[chunk:chunk + 500]
+            marks = ", ".join(f":i{n}" for n in range(len(part)))
+            _exec(db, f"delete from {table} where id in ({marks})", **{f"i{n}": v for n, v in enumerate(part)})
+        if ids:
+            report[f"{table} (bỏ {label} vì hồ sơ đã có công ty giữ)"] = len(ids)
+
+
 def _merge_folders(db: Session, keep_id: int, dup_id: int, report: dict) -> None:
     dup_root = db.execute(text("select id from tab_doc_folder where root_company_id = :d"), {"d": dup_id}).scalar()
     keep_root = db.execute(text("select id from tab_doc_folder where root_company_id = :k"), {"k": keep_id}).scalar()
@@ -216,6 +239,7 @@ def merge_companies(db: Session, keep_id: int, dup_id: int) -> dict:
 
     _merge_department_links(db, keep_id, dup_id, report)
     _merge_folders(db, keep_id, dup_id, report)
+    _drop_duplicate_legal_rows(db, keep_id, dup_id, report)
 
     inv_keys = {(w, p): (n, u) for w, p, n, u in db.execute(text(
         "select warehouse_code, product_code, product_name, unit from tab_inventory where company_id = :d"),

@@ -53,6 +53,7 @@ from app.modules.catalog.controller import (brand_router, item_group_router,
 from app.modules.dashboard.controller import router as dashboard_router
 from app.modules.inventory.controller import router as inventory_router
 from app.modules.stock import references as _stock_references  # noqa: F401  bao-CR-810: sổ chặn xóa của bảng kho mới
+from app.modules.legal_name import references as _legal_references  # noqa: F401  duoc-CR-812: sổ chặn xóa của pháp lý
 from app.modules.stock.controller import router as stock_router
 from app.modules.stock.report_controller import router as stock_report_router
 from app.modules.payable.controller import router as payable_router
@@ -134,6 +135,11 @@ from app.modules.product.controller import router as product_router
 from app.modules.product.brand_controller import product_brand_router  # duoc-CR-809
 from app.modules.product_attribute.controller import router as product_attribute_router  # duoc-CR-811
 from app.modules.product_attribute.value_controller import router as product_attribute_value_router  # duoc-CR-811
+from app.modules.legal_name.controller import router as legal_name_router  # duoc-CR-812
+from app.modules.legal_name.record_controller import router as legal_record_router  # duoc-CR-812
+from app.modules.legal_name.document_controller import router as legal_document_router  # duoc-CR-812
+from app.modules.legal_name.product_link_controller import router as legal_product_link_router  # duoc-CR-812
+from app.modules.legal_name.check_controller import router as legal_check_router  # duoc-CR-812
 from app.modules.product.status_controller import router as product_status_router  # duoc-CR-809
 from app.modules.purchase_history.controller import router as purchase_history_router
 from app.modules.product_price.quote_limit_controller import quote_router as product_price_quote_router  # duoc-CR-784
@@ -407,6 +413,11 @@ app.include_router(product_status_router)  # duoc-CR-809: POST /api/products/{id
 app.include_router(product_brand_router)    # duoc-CR-809: /api/product-brands
 app.include_router(product_attribute_router)   # duoc-CR-811: /api/attributes, /api/item-groups/{id}/attributes
 app.include_router(product_attribute_value_router)   # duoc-CR-811: /api/products/{pid}/attributes
+app.include_router(legal_name_router)   # duoc-CR-812: /api/legal-names
+app.include_router(legal_record_router)   # duoc-CR-812: /api/legal-names/{id}/records, /api/legal-records/{rid}[/parties|/scopes]
+app.include_router(legal_document_router)   # duoc-CR-812: /api/legal-records/{rid}/documents, /api/legal-documents/{did}
+app.include_router(legal_product_link_router)   # duoc-CR-812: PUT /api/products/legal-name
+app.include_router(legal_check_router)   # duoc-CR-812: POST /api/legal-checks
 app.include_router(role_router)
 app.include_router(report_access_router)
 app.include_router(ai_skill_router)   # bao-CR-621 Kho skill AI

@@ -29,5 +29,6 @@ from app.core import pr_return_codes  # noqa: F401  duoc-CR-803
 from app.core import vpn_codes  # noqa: F401  duoc-CR-805
 from app.core import product_codes  # noqa: F401  duoc-CR-809 (sáu bộ mã Sản phẩm; tình trạng hàng khai trước ở bao-CR-810)
 from app.core import stock_codes  # noqa: F401  bao-CR-810
+from app.core import legal_codes  # noqa: F401  duoc-CR-812 (chín bộ mã pháp lý của Sản phẩm)
 
 __all__: list[str] = []

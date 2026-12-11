@@ -90,6 +90,13 @@ FILE_POLICY: dict[str, tuple[str, set[str], int]] = {
     # (chính chủ đọc; người khác cần `employee_sensitive.read`; gắn/gỡ cần `employee.write`
     # + phạm vi ghi phủ cặp phòng/công ty) ở `employee/concurrent_access.check_file`.
     "employee_concurrent":    ("employee", _DOC, 50),
+    # duoc-CR-812 (P3 Sản phẩm, đợt B): tệp thiết kế (file in, bản duyệt mẫu) và tệp chứng nhận của MỘT MÃ — `entity_id` = id mã.
+    # Khác `product` (ảnh đại diện, ≤5MB, chỉ ảnh): hai loại này nhận tài liệu lẫn ảnh, 50MB. Xóa mã xóa dây cả ba loại.
+    "product_artwork":        ("product", _DOC | _IMG, 50),
+    "product_certificate":    ("product", _DOC | _IMG, 50),
+    # duoc-CR-812: bản quét giấy pháp lý (ủy quyền, giấy đăng ký, hợp đồng thuê tên...) — `entity_id` = id GIẤY (`tab_legal_document`),
+    # không phải id hồ sơ. Gác bằng khóa quyền `legal_name` (xem `PRIVATE_ENTITIES`: URL đọc thẳng bucket không được lộ ra).
+    "legal_document":         ("legal_name", _DOC | _IMG, 50),
 }
 
 #  CỬA NHẬN TỆP KHÔNG ĐI QUA `FileLink` — ảnh đại diện, ảnh chữ ký, ảnh chèn bài HDSD.
@@ -147,8 +154,9 @@ def direct_policy(kind: str) -> tuple[set[str], int]:
 #  `employee_work_history` (plan 261003-0837): tệp QĐ bổ nhiệm/điều chuyển/thôi
 #  việc — cùng nhóm nhạy cảm với CCCD/ngân hàng của hồ sơ nhân sự.
 #  `employee_concurrent` (duoc-CR-755): tệp QĐ kiêm nhiệm — cùng nhóm với QĐ quá trình công tác.
+#  `legal_document` (duoc-CR-812): bản quét giấy pháp lý, hợp đồng thuê tên — cùng lý do `dossier`.
 PRIVATE_ENTITIES: set[str] = {"document_version", "dossier", "leave_request",
-                             "employee_work_history", "employee_concurrent"}
+                             "employee_work_history", "employee_concurrent", "legal_document"}
 
 
 def is_private(entity: str) -> bool:

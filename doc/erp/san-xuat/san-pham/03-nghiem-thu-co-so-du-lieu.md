@@ -170,8 +170,8 @@ Kết quả đo dán vào thư mục `reports/` của kế hoạch làm phần n
 
 | Mã | Điều phải đạt | Cách kiểm | Đạt |
 |---|---|---|---|
-| F1 | Hai khóa quyền `bom`, `legal_name` khai đủ mười ba chỗ ở mục 9; bài canh đếm khóa quyền và bài canh phạm vi xanh | (S) | |
-| F2 | Vai trò Quản lý thu mua **không** tự nhận quyền trên `bom`, `legal_name` sau khi seed | (S) | |
+| F1 | Hai khóa quyền `bom`, `legal_name` khai đủ mười ba chỗ ở mục 9; bài canh đếm khóa quyền và bài canh phạm vi xanh | (S) | Phần `legal_name` xong ở P3 (duoc-CR-812, 96 khóa); phần `bom` ở P6 |
+| F2 | Vai trò Quản lý thu mua **không** tự nhận quyền trên `bom`, `legal_name` sau khi seed | (S) | Phần `legal_name` xong ở P3 (duoc-CR-812); phần `bom` ở P6 |
 | F3 | Người không có `bom.read` không đọc được dòng định mức qua: API định mức, thẻ sản phẩm, tra ngược, phiếu in, xuất tệp, nhật ký thay đổi (bị che trường), công cụ AI | (S) Mỗi đường một ca | |
 | F4 | Cặp mã nhà cung cấp và nơi được phép không đọc được chỉ với `product.read` | (S) | |
 | F5 | Ô chọn nơi gia công chỉ trả mã và tên; vào được bằng `bom.read` hoặc `legal_name.read`, không cần quyền nhà cung cấp | (S) | |
@@ -180,7 +180,7 @@ Kết quả đo dán vào thư mục `reports/` của kế hoạch làm phần n
 | F8 | Sửa một dòng định mức chỉ sinh nhật ký của dòng đó (không phải xóa hết rồi thêm hết) | (S) | |
 | F9 | Lịch sử của một mã thấy thay đổi ở tính chất và cặp mã; lịch sử của một bản định mức thấy thay đổi ở dòng | (S) | |
 | F10 | Hành động *xem công thức* được ghi khi mở, bung, so phiên bản, in, xuất một bản có dòng nguyên liệu hoặc phụ gia; không ghi với bản chỉ có vật tư bao bì | (S) | |
-| F11 | Ba loại đối tượng tệp mới nhận đúng loại tệp và trần 50 MB; `legal_document` là riêng tư; ảnh sản phẩm giữ trần 5 MB | (S) Bài canh loại tệp và phạm vi tệp | |
+| F11 | Ba loại đối tượng tệp mới nhận đúng loại tệp và trần 50 MB; `legal_document` là riêng tư; ảnh sản phẩm giữ trần 5 MB | (S) Bài canh loại tệp và phạm vi tệp | Xong ở P3 (duoc-CR-812): `legal_document`, `product_artwork`, `product_certificate`; xóa mã, giấy, hồ sơ, tên dọn dây tệp |
 | F12 | Danh mục dùng chung mọi công ty | (S) Người của hai công ty thấy cùng danh sách | |
 
 ## 9. G. Tài liệu

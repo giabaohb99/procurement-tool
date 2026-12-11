@@ -216,6 +216,9 @@ ENTITIES = [
     "stock",
     # `stock_value`: được thấy cột tiền (giá bình quân, giá trị tồn, giá trên phiếu xuất và phiếu chuyển).
     "stock_value",
+    # `legal_name`: pháp lý sản phẩm (duoc-CR-812) — tên pháp lý, hồ sơ, bên, giấy tờ, phạm vi; `write` = gắn tên cho mã.
+    # `product.read` là quyền của mọi tài khoản nên KHÔNG gác pháp lý bằng `product` (sẽ mở cả bản quét giấy tờ).
+    "legal_name",
 ]
 
 #  `import` (duoc-CR-660, Đ-13c): NHẬP file hàng loạt vào danh mục — tách khỏi `create`/`write`
@@ -325,6 +328,7 @@ ENTITY_LABELS = {
     "stock_doc": "Kho sản xuất › Phiếu kho",
     "stock": "Kho sản xuất › Tồn và sổ kho",
     "stock_value": "Kho sản xuất › Giá trị kho",
+    "legal_name": "Pháp lý sản phẩm (tên, hồ sơ, giấy tờ)",
 }
 
 ACTION_LABELS = {

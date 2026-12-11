@@ -114,6 +114,28 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-812-san-pham-p3-phap-ly | Sản xuất: phần Sản phẩm P3, pháp lý của mã hàng (tên pháp lý, hồ sơ, giấy tờ, hạn giấy) chỉ cảnh báo, không chặn
+- status: xong
+- date: 2026-12-11
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phòng Sản xuất cần biết một mã hàng có đủ giấy tờ pháp lý để sản xuất hay không, mà một tên pháp lý có nhiều hồ sơ,
+mỗi hồ sơ nhiều bên và nhiều giấy. Anh Được chốt làm P3 trên nhánh riêng `feature-product`, chưa gộp vào nhánh dev chung.
+
+**Đã làm**
+- Viết kế hoạch P3, cho agent khác rà độc lập (3 điểm chặn, 11 điểm nên sửa), sửa theo và anh Được duyệt.
+- Thêm năm bảng pháp lý (tên, hồ sơ, bên, giấy tờ, phạm vi áp dụng) và khóa ngoài thật từ mã sang tên pháp lý; xóa tên thì hồ sơ, bên,
+  giấy, phạm vi đi theo; mã, nhà cung cấp, công ty, thương hiệu đang nằm trong hồ sơ thì không xóa được, hoàn tác lô Excel cũng bị chặn.
+- Khóa quyền riêng cho pháp lý (chỉ quản trị có sẵn); ghi tên, hồ sơ, bên, phạm vi, giấy tờ; gia hạn giấy là thêm giấy mới và ngưng giấy cũ;
+  hai người lưu cùng lúc không sinh số hồ sơ hay dòng trùng. Gắn tên pháp lý cho tối đa 500 mã một lần; đổi tên thì chữ trên mã đổi theo.
+- Hàm kiểm pháp lý trả nhãn và câu cảnh báo nói rõ giấy nào hết hạn, không bao giờ chặn; danh sách giấy sắp hết hạn kèm số mã bị ảnh hưởng
+  (trang đầu khoảng 13 ms trên dữ liệu tổng hợp); ô *Báo giấy pháp lý sắp hết hạn trước (ngày)* ở màn Cấu hình hệ thống.
+- Tệp đính kèm: bản quét giấy pháp lý (riêng tư), tệp thiết kế và tệp chứng nhận của mã; xóa giấy, hồ sơ, tên, mã thì dọn tệp đi theo.
+
+Kiểm: chạy thử migration trên bản sao dữ liệu prod (lên, lùi, lên, dừng giữa chừng, giao dịch dài giữ bảng); ca hai người lưu cùng lúc trên MySQL
+đạt, tắt khóa thì lỗi như mong đợi; các bài kiểm của P3, P2, P1 và bài canh xanh; ruff sạch. Việc sau: P4 gọi hàm kiểm khi lập định mức, P9 làm màn.
+Mã nguồn: `backend/app/modules/legal_name/`, `backend/migrations/versions/phaply812_san_pham_p3_phap_ly.py`, `backend/scripts/kiem_san_pham_p3_mysql.py`.
+
 ## duoc-CR-811-san-pham-p2-tinh-chat | Sản xuất: phần Sản phẩm P2, tính chất của mã hàng (cổ chai, dung tích, màu...) và lọc mã theo tính chất
 - status: xong
 - date: 2026-12-11

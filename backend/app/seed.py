@@ -285,7 +285,10 @@ _SYS_ENTITIES = {"user", "role", "setting", "backup", "help_article", "mailbox",
                  "doc_folder",
                  #  duoc-CR-805: Kế toán › Phân quyền kết nối — ai được nối VPN vào máy chủ kế toán, ngắt phiên,
                  #  sửa máy chủ. Việc của kế toán trưởng / quản trị, Quản lý thu mua không tự có; tick tay.
-                 "vpn_access", "vpn_server", "vpn_device", "vpn_session"}
+                 "vpn_access", "vpn_server", "vpn_device", "vpn_session",
+                 #  duoc-CR-812: Pháp lý sản phẩm (hồ sơ, bản quét giấy tờ, bên thuê tên) — Quản lý thu mua không tự nhận;
+                 #  `admin` có đủ nhờ `ensure_admin_role`, người phòng Pháp lý do anh Được tick tay ở màn Phân quyền.
+                 "legal_name"}
 _PUR_MANAGER_PERMS = {e: (_ALL_ACTIONS, "all") for e in ENTITIES if e not in _SYS_ENTITIES}
 
 STD_ROLES = {

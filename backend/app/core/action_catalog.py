@@ -108,6 +108,10 @@ _EDIT = (
     #  `product_attribute` ghi ở cấp mã mỗi lần lưu giá trị tính chất có thay đổi (đợt ghi giá trị).
     ActionCode("attribute_change", "Đổi từ điển tính chất", ACTION_GROUP_EDIT),
     ActionCode("product_attribute", "Đổi tính chất của sản phẩm", ACTION_GROUP_EDIT),
+    #  duoc-CR-812: pháp lý sản phẩm. `legal_change` ghi ở cấp tên mỗi lần lưu hồ sơ, bên, giấy, phạm vi có đổi;
+    #  `product_legal_name` ghi ở cấp mã khi gắn / bỏ tên pháp lý.
+    ActionCode("legal_change", "Đổi hồ sơ pháp lý", ACTION_GROUP_EDIT),
+    ActionCode("product_legal_name", "Gắn tên pháp lý cho mã", ACTION_GROUP_EDIT),
     # bao-CR-794 — người có quyền duyệt sửa đơn giá của ĐMH đã duyệt / đã nhận hàng, đơn không về Nháp
     ActionCode("adjust_price", "Sửa giá sau duyệt", ACTION_GROUP_EDIT),
     #  ĐMH đã duyệt: đổi SL đặt / Đơn giá / VAT qua đường riêng `POST /purchase-orders/{id}/reprice`.

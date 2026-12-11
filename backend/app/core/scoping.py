@@ -389,6 +389,9 @@ SCOPE_FIELDS = {
     "stock_doc":        {"company": "company_id", "owner": "created_by"},
     "stock":            {"company": "company_id"},
     "stock_value":      {"company": "company_id"},
+    #  duoc-CR-812: pháp lý sản phẩm — dữ liệu gốc dùng chung mọi pháp nhân (tên pháp lý gắn mã, mà mã là PUBLIC); giấu thì
+    #  tắt bằng QUYỀN `legal_name.read` (chỉ `admin` có sẵn), không bằng phạm vi.
+    "legal_name":       PUBLIC,
 }
 
 #  duoc-CR-757 (N1): entity mà ô "Phòng ban được xem" phải AND thêm công ty HIỆN TẠI của người xem, vì id phòng có thể dùng

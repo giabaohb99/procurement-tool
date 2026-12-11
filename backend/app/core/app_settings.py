@@ -115,6 +115,8 @@ REGISTRY = {
     "employee_anniversary_years": ("str", "EMPLOYEE_ANNIVERSARY_YEARS"),
     "labor_contract_warn_days": ("int", "LABOR_CONTRACT_WARN_DAYS"),
     "labor_contract_danger_days": ("int", "LABOR_CONTRACT_DANGER_DAYS"),
+    #  duoc-CR-812: ngưỡng sắp hết hạn của giấy pháp lý sản phẩm. Đọc qua `legal_name/legal_check.read_legal_warn_days()`.
+    "legal_expiry_warn_days": ("int", "LEGAL_EXPIRY_WARN_DAYS"),
 }
 
 #  BỐN khóa AI CỐ Ý ở lại `.env`, đừng dời theo cho đủ bộ:

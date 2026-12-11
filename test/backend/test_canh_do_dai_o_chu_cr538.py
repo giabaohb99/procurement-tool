@@ -38,6 +38,7 @@ MODULES = ["survey", "survey_request", "purchase_request", "purchase_order", "pa
            "vpn",            # duoc-CR-805: bản gương VPN webvpn — đường ghi duy nhất là gạt công tắc (chỉ id + cờ)
            "vpn_app",        # duoc-CR-805 (08/12): ERP trả lời app nhân viên VPN — ghi máy / phiên app, Quên mật khẩu
            "product_attribute",   # duoc-CR-811: tính chất của mã — `name` / `label` 100 (tên `code` do máy sinh, không nhận từ người dùng)
+           "legal_name",     # duoc-CR-812: pháp lý sản phẩm — tên 255, hoạt chất / ghi chú 500, bên / giấy tờ 100..255, danh sách bên 50 / phạm vi 200
            "stock",          # bao-CR-810: phiếu kho của Kho sản xuất — đầu phiếu và dòng phiếu, trần 30..500
            "ai_plan"]        # kh-AI1-3: đề xuất kế hoạch AI — `reject_reason` 500, kế hoạch JSON chặn ở service.normalize
 #  ↑ usage_profile: duoc-CR-641 (khai ở bao-CR-647): hồ sơ cách làm việc — UiEvent.route_pattern, UsageDaily.first_route 120
@@ -51,6 +52,12 @@ READ_SUFFIXES = ("Out", "Response", "Read", "Detail", "Summary", "Row", "Filter"
 #  đầu phiếu YCMH khác `note` dòng YCMH), nên khai tay. Một trường có ở nhiều model đích thì lấy
 #  trần NHỎ NHẤT. Schema ghi MỚI chưa khai ở đây (hay ở NO_TARGET) làm bài đỏ — buộc người thêm quyết.
 TARGETS: dict[str, list[str]] = {
+    #  duoc-CR-812: pháp lý sản phẩm — mỗi schema ghi một bảng trong năm bảng `tab_legal_*`.
+    **{f"legal_name.{n}": ["LegalName"] for n in ("LegalNameCreate", "LegalNameUpdate")},
+    **{f"legal_name.{n}": ["LegalRecord"] for n in ("LegalRecordCreate", "LegalRecordUpdate")},
+    "legal_name.PartyItem": ["LegalRecordParty"],
+    "legal_name.ScopeItem": ["LegalRecordScope"],
+    **{f"legal_name.{n}": ["LegalDocument"] for n in ("_DocumentBase", "LegalDocumentCreate", "LegalDocumentUpdate")},
     #  bao-CR-810: phiếu kho — đầu phiếu ghi `tab_stock_doc`, dòng ghi `tab_stock_doc_line`.
     **{f"stock.{n}": ["StockDoc"] for n in ("StockDocCreate", "StockDocUpdate", "_StockDocText")},
     "stock.StockDocLineIn": ["StockDocLine"],
@@ -189,6 +196,11 @@ TARGETS.update({
 
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
+    #  duoc-CR-812: bộ bên / phạm vi chỉ bọc danh sách (tối đa 50 / 200 ở schema); gắn tên cho mã chỉ mang id (tối đa 500).
+    "legal_name.PartiesSet",
+    "legal_name.ScopesSet",
+    "legal_name.ProductLegalNameLink",
+    "legal_name.LegalCheckRequest",       # chỉ id mã (tối đa 200) + id công ty / nơi làm + cờ detail; kiểm pháp lý không ghi bảng nào
     #  duoc-CR-809: đổi trạng thái mã sản phẩm — ba số thuộc bộ mã + `note` (Str500) chỉ ghép vào `tab_audit_log.message`, không vào cột chữ nào.
     "product.ProductStatusChange",
     #  duoc-CR-811: bộ ô theo phân loại chỉ mang danh sách id tính chất (tối đa 100 ở schema), không có cột chữ.

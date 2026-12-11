@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import record
 from app.core.auth import get_perm_profile, require
+from app.core.crud import commit_or_conflict
 from app.core.base_controller import apply_filters, apply_sort_from_request, pagination
 from app.core.database import get_db
 from app.core.response import success
@@ -100,7 +101,8 @@ def bulk_delete_products(ids: str, db: Session = Depends(get_db), user=Depends(r
     for obj in rows:
         service.delete_product_links(db, obj)        # duoc-CR-809: dây ảnh đi theo mã
         db.delete(obj)
-    db.commit()
+    # duoc-CR-812: lỗi khóa ngoài lọt bộ đếm (chạy đua với thêm dòng phạm vi) thành 400, không 500.
+    commit_or_conflict(db, "Có sản phẩm vừa được dùng ở nơi khác (hồ sơ pháp lý), không xóa được; hãy tải lại rồi thử lại")
     for oid in deleted_ids:
         record(db, user.id, "product", oid, "delete")
     return success(None, f"Đã xóa {len(deleted_ids)} bản ghi")

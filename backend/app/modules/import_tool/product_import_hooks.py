@@ -59,6 +59,7 @@ def reference_revert_blockers(entity: str, model):
     def blockers(db: Session, changes, user_id: int, batch) -> list[str]:
         from app.core import reference_guard
         from app.modules.catalog import references  # noqa: F401 — bảo đảm sổ đã đăng ký
+        from app.modules.legal_name import references as _legal_references  # noqa: F401  duoc-CR-812: chặn của Công ty / thương hiệu
 
         problems: list[str] = []
         for ch in changes:
@@ -72,3 +73,22 @@ def reference_revert_blockers(entity: str, model):
                 problems.append(f"{obj.name}: đang được dùng ở " + ", ".join(f"{n} {label}" for label, n in refs))
         return problems
     return blockers
+
+
+def supplier_revert_blockers(db: Session, changes, user_id: int, batch) -> list[str]:
+    """Hoàn tác lô Nhà cung cấp (duoc-CR-812): NCC do lô tạo mà nay còn chứng từ hay nằm trong hồ sơ pháp lý (bên, giấy tờ,
+    phạm vi) thì từ chối cả lượt, kèm một dòng `<mã>: đang được dùng ở ...`. Nhà cung cấp không dùng sổ `reference_guard`."""
+    from app.modules.supplier import service
+    from app.modules.supplier.model import Supplier
+
+    problems: list[str] = []
+    for ch in changes:
+        if int(ch.was_new or 0) != _WAS_NEW_CREATED:
+            continue
+        obj = db.get(Supplier, ch.survey_id)
+        if not obj:
+            continue
+        refs = service.count_references(db, obj.code)
+        if refs:
+            problems.append(f"{obj.code}: đang được dùng ở " + ", ".join(f"{n} {label}" for label, n in refs))
+    return problems
