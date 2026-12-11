@@ -1,0 +1,287 @@
+"""Nạp tồn ban đầu vào sổ kho sản xuất (bao-CR-810) — luật ở `doc/erp/kho/tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md`
+mục 2 (luật của script) và mục 7 (quyết định ngày 11/12/2026).
+
+Đầu vào là các dòng đã đọc từ tệp (`OpeningRow`); tệp nào đọc thế nào nằm ở script. Kết quả là phiếu NHÁP loại *Nhập tồn ban đầu*,
+mỗi kho + công ty một phiếu; **không tự xác nhận**, người phụ trách xem rồi xác nhận.
+
+- Tìm kho theo mã, tên, mã kho bên kế toán, hoặc tên gọi khác truyền vào; không phân biệt hoa thường, bỏ chữ *kho* ở đầu.
+  Tên bắt đầu bằng `XL_` (kho hàng lỗi của phòng) nạp vào kho chính cùng tên với tình trạng *lỗi*.
+- Thương hiệu trống thì về **DEGO** (chủ dự án chốt 11/12/2026). Thương hiệu chưa có trong danh mục thì khai thêm khi `prepare`.
+- Công ty: công ty mặc định của thương hiệu, không có thì công ty mặc định của tệp.
+- Giá: giá mua gần nhất chưa VAT trên đơn mua hàng (đã quy đổi tỷ giá); không có thì 0 (hàm xác nhận phiếu cảnh báo).
+- Dòng không nạp được thì ghi vào danh sách lỗi kèm lý do, không dừng cả tệp.
+"""
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+
+from sqlalchemy.orm import Session
+
+from app.core.product_codes import StockCondition
+from app.core.stock_codes import StockDocStatus, StockDocType
+from app.modules.catalog.model import Warehouse
+from app.modules.product.model import Product, ProductBrand
+
+from . import doc_service
+from .model import StockDoc, StockDocLine, StockReason
+from .reason_seed import REASON_OPENING
+
+DEFECT_PREFIX = "xl_"
+DEFAULT_BRAND_CODE = "DEGO"
+MAX_LINES_PER_DOC = 1500
+
+
+@dataclass(frozen=True)
+class OpeningRow:
+    source: str                 # chỗ trong tệp, để báo lỗi (sheet và số dòng)
+    warehouse: str
+    brand: str
+    product_code: str
+    qty: Decimal
+    condition: int = int(StockCondition.NORMAL)
+    aged_from: date | None = None
+
+
+@dataclass
+class OpeningPlan:
+    docs: dict[tuple[int, int], list[dict]] = field(default_factory=dict)   # (kho, công ty) -> các dòng
+    errors: list[tuple[str, str]] = field(default_factory=list)              # (chỗ trong tệp, lý do)
+    new_brands: dict[str, str] = field(default_factory=dict)                 # mã -> tên thương hiệu sẽ khai
+    price_sources: dict[str, int] = field(default_factory=dict)              # nguồn giá -> số dòng
+
+    def summary(self) -> dict:
+        return {
+            "Phiếu nháp sẽ tạo (kho + công ty)": len(self.docs),
+            "Dòng nạp được": sum(len(v) for v in self.docs.values()),
+            "Dòng không nạp được": len(self.errors),
+            "Thương hiệu sẽ khai thêm": dict(self.new_brands),
+            "Nguồn giá": dict(self.price_sources),
+        }
+
+
+def fold(text: str) -> str:
+    """Chuẩn hóa để so tên: bỏ dấu, chữ thường, bỏ chữ *kho* ở đầu, bỏ khoảng trắng và dấu câu."""
+    text = unicodedata.normalize("NFD", (text or "").replace("đ", "d").replace("Đ", "D"))
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn").casefold().strip()
+    text = re.sub(r"^kho\s+", "", text)
+    return re.sub(r"[^a-z0-9]", "", text)
+
+
+def brand_code_of(text: str) -> str:
+    return fold(text).upper()[:25]
+
+
+class WarehouseIndex:
+    """Tìm kho theo mã, tên, mã kho bên kế toán, tên gọi khác. Trùng nhau thì kho đang dùng, rồi id nhỏ nhất thắng."""
+
+    def __init__(self, db: Session, aliases: dict[str, str] | None = None):
+        self._by_key: dict[str, Warehouse] = {}
+        for wh in db.query(Warehouse).order_by(Warehouse.is_active.desc(), Warehouse.id).all():
+            for text in (wh.code, wh.name, wh.misa_code):
+                key = fold(text or "")
+                if key:
+                    self._by_key.setdefault(key, wh)
+        for alias, target in (aliases or {}).items():
+            wh = self._by_key.get(fold(target))
+            if wh is not None:
+                self._by_key[fold(alias)] = wh
+
+    def find(self, text: str) -> tuple[Warehouse | None, bool]:
+        """(kho, là kho hàng lỗi). Tên `XL_<tên>` trả kho chính cùng tên và cờ hàng lỗi."""
+        raw = (text or "").strip()
+        defect = raw.casefold().startswith(DEFECT_PREFIX)
+        if defect:
+            raw = raw[len(DEFECT_PREFIX):]
+        return self._by_key.get(fold(raw)), defect
+
+
+def last_purchase_prices(db: Session, codes: set[str]) -> dict[str, Decimal]:
+    """Giá mua gần nhất chưa VAT (đã nhân tỷ giá) của từng mã trên đơn mua hàng chưa hủy, theo ngày đặt rồi id dòng."""
+    from app.modules.purchase_order.model import POItem, PurchaseOrder
+
+    if not codes:
+        return {}
+    rows = (db.query(POItem.product_code, POItem.price, POItem.exchange_rate, PurchaseOrder.exchange_rate)
+            .join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
+            .filter(POItem.product_code.in_(codes), POItem.price > 0, PurchaseOrder.status.notin_(("draft", "cancelled")))
+            .order_by(PurchaseOrder.order_date.desc(), POItem.id.desc()).all())
+    prices: dict[str, Decimal] = {}
+    for code, price, line_rate, po_rate in rows:
+        if code in prices:
+            continue
+        rate = Decimal(str(line_rate or po_rate or 1)) or Decimal("1")
+        prices[code] = (Decimal(str(price)) * rate).quantize(Decimal("0.0001"))
+    return prices
+
+
+def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int | None, aliases: dict[str, str] | None = None,
+                 brand_companies: dict[str, int] | None = None, suggest_price: bool = True) -> OpeningPlan:
+    """Lập danh sách việc, CHƯA ghi. `brand_companies`: mã thương hiệu -> công ty, dùng khi thương hiệu chưa khai công ty."""
+    plan = OpeningPlan()
+    index = WarehouseIndex(db, aliases)
+    brands: dict[str, ProductBrand] = {}
+    for b in db.query(ProductBrand).all():
+        brands.setdefault(fold(b.code), b)
+        brands.setdefault(fold(b.name), b)
+    products = {p.code: p for p in db.query(Product).filter(Product.code.in_({r.product_code for r in rows})).all()}
+    prices = last_purchase_prices(db, set(products)) if suggest_price else {}
+    brand_companies = {brand_code_of(k): v for k, v in (brand_companies or {}).items()}
+
+    for row in rows:
+        if row.qty <= 0:
+            plan.errors.append((row.source, "số lượng âm hoặc bằng 0" if row.qty < 0 else "số lượng bằng 0"))
+            continue
+        warehouse, defect = index.find(row.warehouse)
+        if warehouse is None:
+            plan.errors.append((row.source, f"không tìm ra kho \"{row.warehouse}\""))
+            continue
+        if warehouse.is_group:
+            plan.errors.append((row.source, f"kho \"{warehouse.name}\" là kho tổng, chọn kho con"))
+            continue
+        if not warehouse.uses_stock_ledger:
+            plan.errors.append((row.source, f"kho \"{warehouse.name}\" chưa bật sổ kho sản xuất"))
+            continue
+        product = products.get(row.product_code)
+        if product is None:
+            plan.errors.append((row.source, f"mã {row.product_code} chưa có trên ERP"))
+            continue
+        if not (product.unit or "").strip():
+            plan.errors.append((row.source, f"mã {row.product_code} chưa có đơn vị tính"))
+            continue
+        brand_text = (row.brand or "").strip() or DEFAULT_BRAND_CODE
+        brand = brands.get(fold(brand_text))
+        brand_key = brand_code_of(brand.code) if brand else brand_code_of(brand_text)
+        if brand is None:
+            plan.new_brands.setdefault(brand_key, brand_text if (row.brand or "").strip() else DEFAULT_BRAND_CODE)
+        company_id = (brand.default_company_id if brand and brand.default_company_id else None) \
+            or brand_companies.get(brand_key) or default_company_id
+        if not company_id:
+            plan.errors.append((row.source, f"không xác định được công ty (thương hiệu {brand_text} chưa có công ty mặc định)"))
+            continue
+        price = prices.get(product.code)
+        plan.price_sources["giá mua gần nhất" if price else "chưa có giá"] = \
+            plan.price_sources.get("giá mua gần nhất" if price else "chưa có giá", 0) + 1
+        condition = int(StockCondition.DEFECT) if defect else int(row.condition)
+        plan.docs.setdefault((warehouse.id, company_id), []).append({
+            "product_id": product.id, "brand_key": brand_key, "brand_id": brand.id if brand else None,
+            "condition": condition, "qty": row.qty, "unit_cost": price, "aged_from": row.aged_from,
+            "note": f"Nạp từ {row.source}"[:255]})
+    return plan
+
+
+def _ensure_brands(db: Session, plan: OpeningPlan, brand_companies: dict[str, int], actor_id: int) -> dict[str, int]:
+    """Khai thương hiệu còn thiếu; trả mã thương hiệu -> id."""
+    brand_companies = {brand_code_of(k): v for k, v in (brand_companies or {}).items()}
+    ids = {brand_code_of(b.code): b.id for b in db.query(ProductBrand).all()}
+    for code, name in plan.new_brands.items():
+        if code in ids:
+            continue
+        brand = ProductBrand(code=code, name=name[:100], default_company_id=brand_companies.get(code), is_active=True,
+                             created_by=actor_id, updated_by=actor_id)
+        db.add(brand)
+        db.flush()
+        ids[code] = brand.id
+    return ids
+
+
+def apply_opening(db: Session, plan: OpeningPlan, *, as_of: date, actor_id: int = 0,
+                  brand_companies: dict[str, int] | None = None) -> dict:
+    """Ghi phiếu nháp theo kế hoạch. Kho + công ty đã có phiếu tồn ban đầu ĐÃ XÁC NHẬN thì bỏ qua; có phiếu nháp thì thay.
+
+    TỰ COMMIT từng bước (thương hiệu, rồi từng phiếu): hàm tạo phiếu nháp lùi cả giao dịch khi đụng số tạm, nên không được để
+    việc ghi khác nằm chung giao dịch với nó.
+    """
+    reason = db.query(StockReason).filter(StockReason.code == REASON_OPENING).one()
+    brand_ids = _ensure_brands(db, plan, brand_companies or {}, actor_id)
+    db.commit()
+    result = {"tạo": 0, "thay phiếu nháp": 0, "bỏ qua vì đã xác nhận": 0, "số phiếu": []}
+    for (warehouse_id, company_id), lines in sorted(plan.docs.items()):
+        existing = (db.query(StockDoc).filter(StockDoc.reason_id == reason.id, StockDoc.warehouse_id == warehouse_id,
+                                              StockDoc.company_id == company_id, StockDoc.reverses_doc_id.is_(None),
+                                              StockDoc.status != int(StockDocStatus.CANCELLED)).all())
+        if any(int(d.status) == int(StockDocStatus.POSTED) for d in existing):
+            result["bỏ qua vì đã xác nhận"] += 1
+            continue
+        for draft in existing:
+            db.query(StockDocLine).filter(StockDocLine.doc_id == draft.id).delete(synchronize_session=False)
+            db.delete(draft)
+            result["thay phiếu nháp"] += 1
+        db.commit()
+        for start in range(0, len(lines), MAX_LINES_PER_DOC):
+            chunk = lines[start:start + MAX_LINES_PER_DOC]
+            doc = doc_service.create_doc(db, {
+                "doc_type": int(StockDocType.RECEIPT), "company_id": company_id, "warehouse_id": warehouse_id,
+                "reason_id": reason.id, "doc_date": as_of, "note": "Tồn ban đầu nạp bằng script",
+                "lines": [{"product_id": ln["product_id"], "brand_id": ln["brand_id"] or brand_ids.get(ln["brand_key"]),
+                           "condition": ln["condition"], "qty": ln["qty"], "unit_cost": ln["unit_cost"],
+                           "aged_from": ln["aged_from"], "note": ln["note"]} for ln in chunk]}, actor_id)
+            db.commit()
+            result["tạo"] += 1
+            result["số phiếu"].append(doc.code)
+    return result
+
+
+def _warehouse_type_of(definition: str) -> int:
+    text = fold(definition)
+    if "ncc" in text:
+        return 2          # kho tại nơi gia công
+    if "drxanh" in text or "mekong" in text:
+        return 3          # kho thương mại
+    if "nhamaydego" in text:
+        return 1          # kho công ty
+    return 0
+
+
+def prepare_warehouses(db: Session, catalog: list[tuple[str, str, str]], used: set[str], *, aliases: dict[str, str] | None = None,
+                       factory_group: str = "Dego Cần Thơ", actor_id: int = 0) -> dict:
+    """Bù danh mục kho theo danh mục của phòng (sheet DATA MỚI: tên viết tắt, mã kho bên kế toán, định nghĩa). CHƯA commit.
+
+    - Kho đã có: điền mã kho bên kế toán (nếu trống) và loại kho (nếu chưa phân loại).
+    - Kho của nhà máy DEGO chia theo loại hàng (`VTBB_DEGO`...) chưa có thì tạo, làm kho con của kho `factory_group`; kho đó
+      thành kho tổng (thiết kế, mục 13.1 điểm 29).
+    - Kho hàng lỗi riêng (`XL_...`) không tạo: lỗi là tình trạng hàng trong kho chính.
+    - Kho nào được dòng tồn nhắc tới (`used`) thì bật sổ kho sản xuất.
+    """
+    report = {"điền mã kế toán": 0, "điền loại kho": 0, "tạo kho": [], "bật sổ kho sản xuất": [], "không khớp": []}
+    index = WarehouseIndex(db, aliases)
+    group, _ = index.find(factory_group)
+    for abbr, misa_code, definition in catalog:
+        if not abbr or abbr.casefold().startswith(DEFECT_PREFIX):
+            continue
+        warehouse, _ = index.find(abbr)
+        if warehouse is None and misa_code:
+            warehouse, _ = index.find(misa_code)
+        if warehouse is None:
+            if abbr.upper().endswith("_DEGO") and group is not None:
+                warehouse = Warehouse(code=abbr[:25], name=(definition or abbr)[:255], warehouse_type=1,
+                                      company_id=group.company_id, parent_id=group.id, misa_code=(misa_code or "")[:50],
+                                      created_by=actor_id, updated_by=actor_id)
+                if not group.is_group:
+                    group.is_group = True
+                db.add(warehouse)
+                db.flush()
+                report["tạo kho"].append(abbr)
+            else:
+                report["không khớp"].append(abbr)
+                continue
+        if misa_code and not (warehouse.misa_code or "").strip():
+            warehouse.misa_code = misa_code[:50]
+            report["điền mã kế toán"] += 1
+        if not int(warehouse.warehouse_type or 0):
+            kind = _warehouse_type_of(definition)
+            if kind:
+                warehouse.warehouse_type = kind
+                report["điền loại kho"] += 1
+    db.flush()
+    index = WarehouseIndex(db, aliases)
+    for text in sorted(used):
+        warehouse, _ = index.find(text)
+        if warehouse is None or warehouse.is_group or warehouse.uses_stock_ledger:
+            continue
+        warehouse.uses_stock_ledger = True
+        warehouse.updated_by = actor_id
+        report["bật sổ kho sản xuất"].append(warehouse.name)
+    db.flush()
+    return report

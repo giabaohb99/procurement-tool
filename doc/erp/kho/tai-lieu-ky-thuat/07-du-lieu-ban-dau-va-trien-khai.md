@@ -191,7 +191,7 @@ Mẫu A do A1 **điền sẵn** từ hai nguồn trên rồi gửi phòng soát,
 |---|---|---|---|
 | 1 | Điền đơn vị cho mã từ sheet *KHAI BÁO VTBB* bằng `scripts/fill_stock_item_master.py` (dev trước; bản đang chạy thật cần chủ dự án duyệt vì ghi vào bảng sản phẩm đang dùng chung với Thu mua). **Đã chạy ở máy lập trình 11/12/2026: điền 6.033 mã, khai 20 mã thiếu; còn 411 mã trống đơn vị, đều không phải vật tư bao bì** | A1 | Không có thì 98% dòng tồn bị loại |
 | 2 | Khai mã còn thiếu bằng script, in danh sách để phòng soát | A1 | Chỉ các dòng của mã đó |
-| 3 | Trên dev: nạp bằng bản sao đang có. Mở kho thật: bản của đúng ngày chốt | A1; Điều phối | Chỉ chặn việc mở kho thật |
+| 3 | Trên dev: nạp bằng bản sao đang có. Mở kho thật: bản của đúng ngày chốt. **Đã chạy ở máy lập trình 11/12/2026** bằng `scripts/import_stock_opening.py`: 71 dòng tồn có số, nạp 67 (4 dòng âm loại ra), 18 phiếu nháp kho × công ty, 7 dòng có giá mua gần nhất, 60 dòng giá 0; tạo 4 kho con của nhà máy DEGO, bật sổ kho sản xuất cho 10 kho, khai 5 thương hiệu | A1; Điều phối | Chỉ chặn việc mở kho thật |
 | 4 | Công ty mặc định của từng thương hiệu (trước mắt DEGO về DEGO Holding) | Kế toán | Không chặn: để nháp, kế toán sửa trước khi xác nhận |
 | 5 | Soát mẫu A đã điền sẵn (loại kho, kho C1-2) | Điều phối | Không chặn |
 

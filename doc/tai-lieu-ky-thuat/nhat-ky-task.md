@@ -256,6 +256,12 @@ mình lập tạo được phiếu cho công ty khác. **Đã sửa hết**; 30 
 Kho và các bài canh liên quan đạt; migration lùi rồi chạy lại trên MySQL ở máy lập trình đạt, giữ nguyên dữ liệu kho cũ. Việc
 chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, mục 6. Kết luận lần hai: được gộp.
 
+- Đường API danh sách loại nhập xuất và tồn kho hiện tại (lọc kho tổng gồm kho con, che giá theo công ty của từng dòng);
+  script nạp tồn ban đầu từ tệp sổ vật tư bao bì của phòng: tìm kho theo mã, tên, mã kho kế toán; kho hàng lỗi riêng nạp vào kho
+  chính với tình trạng lỗi; dòng trống thương hiệu về DEGO; gợi ý giá mua gần nhất; bù danh mục kho. Đã chạy ở máy lập trình
+  bằng bản sao tệp đang có: 18 phiếu nháp, 67 dòng. Giao diện bốn màn (danh mục kho, danh sách phiếu, một phiếu, tồn kho) đang
+  làm.
+
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.
 
