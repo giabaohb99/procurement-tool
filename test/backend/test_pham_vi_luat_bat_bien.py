@@ -217,6 +217,15 @@ def test_bb3_khong_entity_nao_vua_public_vua_co_cot():
 #  Giá trị của bài kiểm này KHÔNG nằm ở 40 dòng đang có, mà ở dòng thứ 41: ai
 #  thêm controller mới buộc phải trả lời "màn này có phải lọc phạm vi không".
 BB4_CONTROLLER_MIEN_TRU = {
+    "vpn/peer_controller.py": "duoc-CR-805: danh sách thiết bị NetBird là của CẢ công ty (không cột nhân sự để lọc); gác "
+                              "`require(vpn_device, …)` và người chỉ có phạm vi của mình bị 403 ở `_forbidden_personal`.",
+    "vpn_app/controller.py": "duoc-CR-805: đường app nhân viên VPN, đăng nhập bằng token app (`current_user` → "
+                             "`VpnRemoteUser`), mọi đường chỉ đọc / ghi dữ liệu của CHÍNH tài khoản đó — không phải "
+                             "người dùng ERP nên không có hồ sơ phạm vi.",
+    "vpn_app/release_controller.py": "duoc-CR-805: đường hỏi bản cập nhật / tải bộ cài app VPN, không có dữ liệu nhân sự; "
+                                     "GET công khai như webvpn, POST gác `X-Release-Token` của CI.",
+    "vpn_app/session_controller.py": "duoc-CR-805: ghi danh máy và phiên nối của app nhân viên VPN, đi qua `current_user` "
+                                     "(token app) và chỉ chạm phiên / thiết bị của chính tài khoản đó.",
     "work_schedule/shift_controller.py": "duoc-CR-761: phạm vi nằm ở hai hàm dùng chung — đường ĐỌC qua "
                                           "`roster_visibility.apply_visible_employees` (→ `scope_condition` theo bậc Nhân sự / "
                                           "Trưởng phòng / chỉ mình), đường GHI qua `shift_access.check_cells` (→ `apply_scope` "
