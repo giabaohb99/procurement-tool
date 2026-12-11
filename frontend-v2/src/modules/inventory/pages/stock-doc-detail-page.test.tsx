@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -25,7 +25,7 @@ vi.mock('@/core/authorization/use-permission', () => ({
 function draftDoc(over: Partial<StockDoc> = {}): StockDoc {
   return {
     id: 5,
-    code: 'PN2612-00005',
+    code: 'PN00005',
     doc_no: null,
     doc_type: 1,
     status: 1,
@@ -122,5 +122,143 @@ describe('StockDocDetailPage', () => {
     const payload = apiPatch.mock.calls[0][1] as { note: string; lines: Record<string, unknown>[] }
     expect(payload.note).toBe('sửa')
     expect(payload.lines[0]).toMatchObject({ id: 85, aged_from: '2026-05-05' })
+  })
+})
+
+/** Phiếu hai dòng: mở dòng 2 rồi sửa, kiểm đúng dòng 2 đổi, dòng 1 giữ nguyên. */
+function twoLineDoc(over: Partial<StockDoc> = {}): StockDoc {
+  const first = draftDoc().lines?.[0]
+  if (!first) throw new Error('draftDoc phải có một dòng')
+  return draftDoc({
+    lines: [
+      first,
+      { ...first, id: 86, line_no: 2, product_id: 6357, product_code: 'NHG4681', product_name: 'Nhãn 2', note: 'cũ' },
+    ],
+    ...over,
+  })
+}
+
+function mockDoc(doc: StockDoc) {
+  apiGet.mockImplementation((url: string) => Promise.resolve(url === '/api/stock/docs/5' ? doc : { total: 0, items: [] }))
+}
+
+describe('StockDocDetailPage line dialog', () => {
+  it('writes the dialog edits into the opened row only, and the page Lưu sends them', async () => {
+    mockDoc(twoLineDoc())
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết dòng 2' }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Dòng 2: Nhãn 2')).toBeInTheDocument()
+    fireEvent.change(within(dialog).getByLabelText('Ghi chú dòng 2'), { target: { value: 'giao thiếu' } })
+    //  Như hộp dòng ĐMH: gõ tới đâu ghi vào dòng tới đó, bảng phía sau đổi theo ngay.
+    expect(screen.getAllByLabelText('Ghi chú dòng 2')[0]).toHaveValue('giao thiếu')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xong' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByLabelText('Ghi chú dòng 2')).toHaveValue('giao thiếu')
+    expect(screen.getByLabelText('Ghi chú dòng 1')).toHaveValue('')
+    //  Xong chỉ đóng hộp, không lưu phiếu.
+    expect(apiPatch).not.toHaveBeenCalled()
+
+    //  Lưu phiếu vẫn bằng nút của trang, và gửi đúng dòng đã sửa kèm ô giữ nguyên của nó.
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    const payload = apiPatch.mock.calls[0][1] as { lines: Record<string, unknown>[] }
+    expect(payload.lines[0]).toMatchObject({ id: 85, note: '' })
+    expect(payload.lines[1]).toMatchObject({ id: 86, note: 'giao thiếu', aged_from: '2026-05-05' })
+  })
+
+  it('keeps the numeric quantity edit on the right row', async () => {
+    mockDoc(twoLineDoc())
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết dòng 1' }))
+    const dialog = await screen.findByRole('dialog')
+    const qty = within(dialog).getByLabelText('Số thực dòng 1')
+    fireEvent.change(qty, { target: { value: '25' } })
+    fireEvent.blur(qty)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xong' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByLabelText('Số thực dòng 1')).toHaveValue('25')
+    expect(screen.getByLabelText('Số thực dòng 2')).toHaveValue('10')
+  })
+
+  it('deletes the opened row, not another one', async () => {
+    mockDoc(twoLineDoc())
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết dòng 1' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: /Xóa dòng/ }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    //  Còn một dòng, chính là dòng NHG4681 cũ (ghi chú 'cũ'), giờ đứng vị trí 1.
+    expect(screen.queryByLabelText('Ghi chú dòng 2')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Ghi chú dòng 1')).toHaveValue('cũ')
+  })
+
+  it('opens the dialog by tapping a line card on a phone-width screen', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }))
+    try {
+      mockDoc(twoLineDoc())
+      renderPage()
+      const cards = await screen.findByRole('region', { name: 'Dòng hàng' })
+      //  Khổ hẹp không bày bảng ô nhập: mỗi dòng là một thẻ bấm được.
+      expect(screen.queryByLabelText('Ghi chú dòng 1')).not.toBeInTheDocument()
+      fireEvent.click(within(cards).getByRole('button', { name: 'Xem chi tiết dòng 2' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByText('Dòng 2: Nhãn 2')).toBeInTheDocument()
+      expect(within(dialog).getByLabelText('Ghi chú dòng 2')).toHaveValue('cũ')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('shows a confirmed doc read-only: no inputs, no Xong, no Xóa dòng', async () => {
+    mockDoc(twoLineDoc({ status: 2 }))
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết dòng 2' }))
+    const dialog = await screen.findByRole('dialog')
+
+    expect(within(dialog).getByText('cũ')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Chép mã hàng: NHG4681' })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Xong' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /Xóa dòng/ })).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Đóng' })).toBeInTheDocument()
+  })
+
+  it('hides price fields when the server withholds prices (user without stock_value)', async () => {
+    //  Máy chủ che giá: `can_see_value` false, mọi dòng `unit_cost` / `amount` rỗng. Hộp không được bày ô giá trống.
+    mockDoc(twoLineDoc({ status: 2, can_see_value: false }))
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết dòng 1' }))
+    const dialog = await screen.findByRole('dialog')
+
+    expect(within(dialog).getByRole('region', { name: 'Số lượng' })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('region', { name: 'Giá và tiền' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByText(/Đơn giá/)).not.toBeInTheDocument()
+    expect(within(dialog).queryByText(/Thành tiền/)).not.toBeInTheDocument()
+  })
+
+  it('shows price fields on a confirmed receipt when the server sends prices', async () => {
+    const base = twoLineDoc({ status: 2 })
+    mockDoc({ ...base, lines: (base.lines ?? []).map((line) => ({ ...line, unit_cost: '5000.0000', amount: '50000.00' })) })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết dòng 1' }))
+    const dialog = await screen.findByRole('dialog')
+
+    expect(within(dialog).getByRole('region', { name: 'Giá và tiền' })).toBeInTheDocument()
+    expect(within(dialog).getByText(/Đơn giá/)).toBeInTheDocument()
   })
 })

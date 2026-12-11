@@ -287,6 +287,9 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
 - Màn phiếu kho ở bản dev máy lập trình mở chậm 1 đến 5 giây: máy chủ giao diện dev hỏi vòng hơn 3.600 tệp, việc dò tên máy API
   xếp hàng sau đó nên mỗi kết nối mới tới API bị om. Cho bộ chuyển tiếp giữ kết nối và nhớ kết quả dò tên; sáu lượt gọi cùng lúc
   còn 25 đến 45 ms. Chỉ ảnh hưởng bản dev chạy bằng máy chủ giao diện, không ảnh hưởng bản đã đóng gói.
+- Màn một phiếu kho có hộp chi tiết dòng theo khuôn hộp dòng của Đơn mua hàng: mở bằng nút ở cột Hành động hoặc bấm số thứ
+  tự (cột này ghim trái nên khỏi cuộn ngang), trên điện thoại chạm thẻ dòng; phiếu nháp sửa ngay trong hộp và ghi vào đúng dòng,
+  phiếu đã xác nhận chỉ xem, người không có quyền xem giá không thấy nhóm giá. Đã bấm thử trên trình duyệt ở máy lập trình.
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.

@@ -31,6 +31,7 @@ import { formatMoney } from '@/shared/utils/format-money'
 import { readBlockedResult } from '../api/stock-api'
 import { StockCancelDialog } from '../components/stock-cancel-dialog'
 import { StockConfirmDialog } from '../components/stock-confirm-dialog'
+import { StockDocLineDialog } from '../components/stock-doc-line-dialog'
 import { StockDocLinesTable } from '../components/stock-doc-lines-table'
 import { StockDocStatusBadge } from '../components/stock-doc-status-badge'
 import { isTransferDoc, showsHeaderField, type StockDocHeaderField } from '../config/stock-doc-fields'
@@ -180,6 +181,8 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   })
   const [dirty, setDirty] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  //  Dòng đang mở trong hộp chi tiết (vị trí trong `lines`); `null` = hộp đóng.
+  const [openLineIndex, setOpenLineIndex] = useState<number | null>(null)
   const [confirmResult, setConfirmResult] = useState<StockPreviewResult | null>(null)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelErrors, setCancelErrors] = useState<StockRuleIssue[]>([])
@@ -660,6 +663,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
             lines={lines}
             onChange={changeLines}
             onAddLine={() => changeLines([...lines, emptyLine()])}
+            onOpenLine={setOpenLineIndex}
             editable={canSaveDraft}
             saleLine={saleLine}
             brands={brandsData?.items ?? []}
@@ -669,6 +673,30 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         </Card>
       </div>
 
+      <StockDocLineDialog
+        line={openLineIndex !== null ? (lines[openLineIndex] ?? null) : null}
+        index={openLineIndex ?? 0}
+        docType={docType}
+        lines={lines}
+        editable={canSaveDraft}
+        saleLine={saleLine}
+        brands={brandsData?.items ?? []}
+        units={unitsData?.items ?? []}
+        stock={(() => {
+          const id = openLineIndex !== null ? lines[openLineIndex]?.id : undefined
+          return id ? stockByLine.get(id) : undefined
+        })()}
+        onOpenChange={(open) => {
+          if (!open) setOpenLineIndex(null)
+        }}
+        //  Ghi vào đúng dòng của biểu mẫu (cùng mảng `lines` bảng đang bày), không giữ bản sao riêng.
+        onChange={(line) => {
+          if (openLineIndex !== null) changeLines(lines.map((item, i) => (i === openLineIndex ? line : item)))
+        }}
+        onDelete={() => {
+          if (openLineIndex !== null) changeLines(lines.filter((_, i) => i !== openLineIndex))
+        }}
+      />
       <StockConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
