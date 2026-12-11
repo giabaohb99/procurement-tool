@@ -147,6 +147,12 @@ OK_KHONG_CAN = "OK-không cần"
 LO = "LỖ"
 
 DB_GET_TRONG_CONTROLLER: dict[str, list[tuple[str, str]]] = {
+    # ── Kế toán / VPN (duoc-CR-805) ──────────────────────────────────────────
+    "vpn/controller.py": [
+        (OK_DA_KIEM, "L118 `db.get(VpnAccess, row_id)` — đọc LẠI chính dòng vừa ghi sau khi đẩy sang webvpn; `row_id` "
+                     "lấy từ `set_access(...)` đã chặn ngoài phạm vi (ném `VpnWriteNotFound` → 404) và route gác "
+                     "`require('vpn_access', 'write')`, nên không nhận id từ người dùng."),
+    ],
     "notification/email_log_controller.py": [
         (OK_DA_KIEM, "L209 `db.get(EmailLog, log_id)` — bao-CR-721: xem một dòng nhật ký email, gác `audit.read` "
                      "(khóa toàn hệ, không có phạm vi phòng / người), nên không cần get_scoped."),
@@ -537,7 +543,8 @@ def test_a1_bang_65_lan_db_get_trong_controller_da_phan_loai_du():
     #    (cùng khuôn `comp_request_controller`).
     #  100 → 102 (duoc-CR-803, khai ở đợt rà trước prod 2.29.0): `attachment/controller.py` +2 —
     #    `_block_po_locked_by_pr_return` tra lần giao và ĐMH chỉ để chặn thêm / gỡ tệp khi ĐMH đang khóa, sau `_check`.
-    assert sum(that.values()) == 102, f"tổng phải là 102, đang là {sum(that.values())}"
+    #  102 → 103 (duoc-CR-805): `vpn/controller.py` +1 — đọc lại dòng quyền vừa ghi sau khi đẩy sang webvpn.
+    assert sum(that.values()) == 103, f"tổng phải là 103, đang là {sum(that.values())}"
 
 
 def test_a1b_moi_dong_deu_co_nhan_hop_le_va_ly_do_that():
