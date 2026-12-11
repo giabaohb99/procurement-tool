@@ -73,6 +73,31 @@ class StockCondition(IntEnum):
     PENDING_QC = 4  # chờ kiểm: hàng mới về chưa kiểm (nhập tạm trên sheet)
 
 
+class AttributeDataType(IntEnum):
+    """Kiểu dữ liệu của tính chất, cột `tab_attribute.data_type` (duoc-CR-811, tệp 01 mục 4.6).
+
+    P2 chỉ cho tạo kiểu 1, 2, 4, 6 (`ATTRIBUTE_CREATABLE_TYPES`); 3, 5, 7, 8 giữ chỗ cho đợt sau, API từ chối.
+    """
+
+    TEXT = 1
+    NUMBER = 2
+    RANGE = 3
+    CHOICE = 4
+    MULTI_CHOICE = 5
+    BOOLEAN = 6
+    LINK = 7
+    DATE = 8
+
+
+class AttributeSourceType(IntEnum):
+    """Nguồn của giá trị tính chất, cột `tab_attribute_value.source_type`. Chỉ số 1 dùng ở P2; 2, 3, 4 giữ chỗ."""
+
+    PRODUCT = 1
+    BRAND = 2
+    SUPPLIER = 3
+    ITEM_GROUP = 4
+
+
 # Hằng dùng chung (luật 4 và đường đọc Thu mua).
 PURCHASING_ITEM_ROLES: tuple[int, ...] = (0, 1, 2)   # loại mã Thu mua nhìn thấy mặc định
 WORSE_BIZ: frozenset[int] = frozenset({ProductBizStatus.STOPPED})
@@ -81,6 +106,13 @@ WORSE_LEGAL: frozenset[int] = frozenset({ProductLegalStatus.MISSING_DOCS})
 PHYSICAL_UNIT_CATEGORIES: frozenset[int] = frozenset(
     {UnitCategory.MASS, UnitCategory.VOLUME, UnitCategory.LENGTH, UnitCategory.AREA}
 )
+
+ATTRIBUTE_CREATABLE_TYPES: frozenset[int] = frozenset(
+    {AttributeDataType.TEXT, AttributeDataType.NUMBER, AttributeDataType.CHOICE, AttributeDataType.BOOLEAN}
+)
+ATTRIBUTE_USABLE_SOURCES: frozenset[int] = frozenset({AttributeSourceType.PRODUCT})
+MAX_ATTRIBUTE_OPTIONS = 300       # trần lựa chọn của một tính chất kiểu chọn
+MAX_ATTRIBUTES_PER_PRODUCT = 60   # trần giá trị tính chất của một mã (đợt ghi giá trị dùng)
 
 ITEM_ROLE_LABELS: dict[ItemRole, str] = {
     ItemRole.UNCLASSIFIED: "Chưa phân loại",
@@ -124,6 +156,22 @@ STOCK_CONDITION_LABELS: dict[StockCondition, str] = {
     StockCondition.RECOVERED: "Thu hồi",
     StockCondition.PENDING_QC: "Chờ kiểm",
 }
+ATTRIBUTE_DATA_TYPE_LABELS: dict[AttributeDataType, str] = {
+    AttributeDataType.TEXT: "Chữ",
+    AttributeDataType.NUMBER: "Số",
+    AttributeDataType.RANGE: "Khoảng",
+    AttributeDataType.CHOICE: "Chọn một",
+    AttributeDataType.MULTI_CHOICE: "Chọn nhiều",
+    AttributeDataType.BOOLEAN: "Có / không",
+    AttributeDataType.LINK: "Liên kết",
+    AttributeDataType.DATE: "Ngày",
+}
+ATTRIBUTE_SOURCE_TYPE_LABELS: dict[AttributeSourceType, str] = {
+    AttributeSourceType.PRODUCT: "Sản phẩm",
+    AttributeSourceType.BRAND: "Thương hiệu",
+    AttributeSourceType.SUPPLIER: "Nhà cung cấp",
+    AttributeSourceType.ITEM_GROUP: "Phân loại",
+}
 
 
 def _codes(labels: dict) -> list[Code]:
@@ -136,3 +184,5 @@ PRODUCT_DESIGN_STATUS_SET = register(CodeSet("product_design_status", "Trạng t
 PRODUCT_LEGAL_STATUS_SET = register(CodeSet("product_legal_status", "Trạng thái pháp lý của mã", _codes(PRODUCT_LEGAL_STATUS_LABELS)))
 UNIT_CATEGORY_SET = register(CodeSet("unit_category", "Nhóm đơn vị tính", _codes(UNIT_CATEGORY_LABELS)))
 STOCK_CONDITION_SET = register(CodeSet("stock_condition", "Tình trạng hàng", _codes(STOCK_CONDITION_LABELS)))
+ATTRIBUTE_DATA_TYPE_SET = register(CodeSet("attribute_data_type", "Kiểu dữ liệu của tính chất", _codes(ATTRIBUTE_DATA_TYPE_LABELS)))
+ATTRIBUTE_SOURCE_TYPE_SET = register(CodeSet("attribute_source_type", "Nguồn của giá trị tính chất", _codes(ATTRIBUTE_SOURCE_TYPE_LABELS)))

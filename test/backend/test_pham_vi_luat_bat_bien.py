@@ -217,6 +217,10 @@ def test_bb3_khong_entity_nao_vua_public_vua_co_cot():
 #  Giá trị của bài kiểm này KHÔNG nằm ở 40 dòng đang có, mà ở dòng thứ 41: ai
 #  thêm controller mới buộc phải trả lời "màn này có phải lọc phạm vi không".
 BB4_CONTROLLER_MIEN_TRU = {
+    "product_attribute/controller.py": "duoc-CR-811: từ điển tính chất, lựa chọn, bộ ô theo phân loại — danh mục dùng chung của cả hệ, gác "
+                                        "bằng khóa `product` (PUBLIC trong SCOPE_FIELDS) và `item_group` (PUBLIC); không có cột nhân sự / "
+                                        "phòng ban để lọc. Giá trị của TỪNG mã nằm ở `value_controller.py` (đợt sau) và gọi `get_scoped`, "
+                                        "nên tệp đó KHÔNG được miễn trừ.",
     "product/brand_controller.py": "duoc-CR-809: thương hiệu hàng hóa gác bằng khóa `product` (PUBLIC trong SCOPE_FIELDS) và "
                                     "đi qua `make_crud_router`, nơi `apply_scope` / `get_scoped` nằm trong bộ sinh chứ không "
                                     "trong tệp này.",
