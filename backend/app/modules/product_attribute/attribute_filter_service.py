@@ -22,6 +22,7 @@ from app.modules.catalog.model import Unit
 from app.modules.product.model import Product
 
 from .model import Attribute, AttributeValue
+from .schema import MAX_INPUT_NUMBER
 from .unit_conversion import to_base_value
 
 
@@ -29,8 +30,9 @@ class AttributeFilter(BaseModel):
     attribute_id: int
     kind: Literal["option_in", "num_between", "bool"]
     option_ids: list[int] = Field(default_factory=list, max_length=300)
-    min: Decimal | None = Field(None, ge=0)
-    max: Decimal | None = Field(None, ge=0)
+    # Trần như số người nhập (`MAX_INPUT_NUMBER`), không NaN / Infinity: số lớn hơn làm `round_half_up` ném `InvalidOperation`.
+    min: Decimal | None = Field(None, ge=0, le=MAX_INPUT_NUMBER, allow_inf_nan=False)
+    max: Decimal | None = Field(None, ge=0, le=MAX_INPUT_NUMBER, allow_inf_nan=False)
     unit_id: int | None = None
     state: Literal["yes", "no", "unset"] | None = None
 

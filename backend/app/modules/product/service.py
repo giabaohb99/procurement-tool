@@ -114,7 +114,9 @@ def delete_product_links(db: Session, obj: Product) -> int:
 
     # duoc-CR-811: giá trị tính chất của mã (`source_id` không có khóa ngoài). Xóa bằng vòng ORM (tối đa 60 dòng mỗi mã) để
     # bộ theo dõi thay đổi ghi từng dòng; cả năm đường xóa đi qua hàm này nên một chỗ là đủ.
-    for value_row in db.query(AttributeValue).filter(AttributeValue.source_type == 1, AttributeValue.source_id == obj.id).all():
+    # `FOR UPDATE`: MySQL repeatable-read, đọc thường sẽ không thấy dòng giá trị người khác vừa commit sau khi khóa mã.
+    for value_row in (db.query(AttributeValue).filter(AttributeValue.source_type == 1, AttributeValue.source_id == obj.id)
+                      .with_for_update().all()):
         db.delete(value_row)
     return (db.query(FileLink)
             .filter(FileLink.entity == ENTITY, FileLink.entity_id == obj.id)

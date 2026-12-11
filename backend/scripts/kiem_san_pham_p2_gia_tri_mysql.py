@@ -34,7 +34,11 @@ from app.modules.product_attribute.model import Attribute, AttributeOption, Attr
 from app.modules.product_attribute.schema import AttributeValueInput
 from app.modules.product_attribute.value_service import save_product_values
 
-FORBIDDEN_DBS = {"procurement", "prod_snap"}
+TEMP_DB_PREFIXES = ("sp_", "rv_")      # chỉ database tạm mới được chạy (rà mã G5): danh sách cấm bỏ sót tên dev / prod khác
+
+
+def is_temp_database(name: str) -> bool:
+    return bool(name) and name.startswith(TEMP_DB_PREFIXES)
 FAILS: list[str] = []
 D3_LIMIT_MS = 200
 
@@ -204,8 +208,8 @@ def verify_d3() -> None:
 
 
 def main() -> int:
-    if settings.DB_NAME in FORBIDDEN_DBS:
-        print(f"TỪ CHỐI: DB_NAME={settings.DB_NAME} (script ghi thật; chỉ chạy trên database tạm)")
+    if not is_temp_database(settings.DB_NAME):
+        print(f"TỪ CHỐI: DB_NAME={settings.DB_NAME} (script ghi thật; chỉ chạy trên database tạm, tên bắt đầu bằng sp_ hoặc rv_)")
         return 2
     print("database:", settings.DB_NAME)
     with Session(engine) as db:

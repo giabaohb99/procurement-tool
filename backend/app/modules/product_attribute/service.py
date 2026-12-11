@@ -28,6 +28,13 @@ def get_attribute(db: Session, attribute_id: int) -> Attribute:
     return obj
 
 
+def lock_attribute_row(db: Session, attribute_id: int) -> None:
+    """`SELECT ... FOR UPDATE` dòng tính chất: tuần tự hóa các thao tác kiểm rồi ghi trên lựa chọn / xóa của cùng một tính chất."""
+    if db.query(Attribute.id).filter(Attribute.id == attribute_id).with_for_update().first() is None:
+        db.rollback()
+        raise HTTPException(404, "Không tìm thấy tính chất")
+
+
 def count_values(db: Session, attribute_id: int) -> tuple[int, int]:
     """(số dòng giá trị, số mã đang dùng) của một tính chất."""
     rows, sources = db.query(func.count(AttributeValue.id), func.count(func.distinct(AttributeValue.source_id))).filter(
@@ -140,6 +147,7 @@ def update_attribute(db: Session, attribute_id: int, data: AttributeUpdate, user
 
 def delete_attribute(db: Session, attribute_id: int, user_id: int) -> None:
     obj = get_attribute(db, attribute_id)
+    lock_attribute_row(db, attribute_id)
     if obj.is_system:
         raise HTTPException(400, f"Tính chất \"{obj.name}\" là của hệ thống, không xóa được (chỉ ngưng dùng)")
     rows, sources = count_values(db, obj.id)
@@ -147,7 +155,8 @@ def delete_attribute(db: Session, attribute_id: int, user_id: int) -> None:
         raise HTTPException(400, f"Tính chất \"{obj.name}\" đã có giá trị ở {sources} mã, chỉ ngưng dùng chứ không xóa được")
     name, oid = obj.name, obj.id
     db.delete(obj)       # ORM kéo theo lựa chọn và dòng gán bộ ô (cascade) để nhật ký ghi từng dòng
-    db.commit()
+    # Người khác vừa chèn giá trị trỏ vào tính chất thì khóa ngoài RESTRICT bật: trả 400 như khuôn chung, không để 500.
+    commit_or_conflict(db, f"Tính chất \"{name}\" vừa được dùng ở một mã, chỉ ngưng dùng chứ không xóa được")
     record(db, user_id, ENTITY, oid, "attribute_change", f"Xóa tính chất \"{name}\"")
 
 

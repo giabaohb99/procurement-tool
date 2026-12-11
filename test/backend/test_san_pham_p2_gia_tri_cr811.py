@@ -218,6 +218,31 @@ def test_inactive_attribute_can_only_be_cleared(fk_db, world, client_as):  # noq
     assert _rows(fk_db, p.id) == []
 
 
+def test_resending_unchanged_value_of_retired_attribute_or_option_is_accepted(fk_db, world, client_as):  # noqa: F811
+    """Rà mã N2: ngưng lựa chọn thừa là thao tác thường — biểu mẫu gửi cả bộ ô thì mã mang giá trị đã ngưng vẫn lưu được,
+    miễn là giá trị đó KHÔNG đổi. Đổi sang giá trị khác (hay chọn lựa chọn đã ngưng) vẫn bị chặn như cũ."""
+    _, a, p = _world(fk_db)
+    c = _client(world, client_as)
+    old, new = _opt(fk_db, a["neck"], "Cũ"), _opt(fk_db, a["neck"], "Mới")
+    assert _patch(c, p.id, {"attribute_id": a["neck"].id, "option_id": old.id},
+                  {"attribute_id": a["note"].id, "value": "A"}).status_code == 200
+    old.is_active = False
+    a["note"].is_active = False
+    fk_db.commit()
+    # cả bộ ô gửi lại đúng như đang có + sửa một ô khác: được
+    res = _patch(c, p.id, {"attribute_id": a["neck"].id, "option_id": old.id}, {"attribute_id": a["note"].id, "value": "A"},
+                 {"attribute_id": a["gan"].id, "value": True})
+    assert res.status_code == 200, res.json()
+    assert [r.value_option_id for r in _rows(fk_db, p.id, a["neck"])] == [old.id]
+    # đổi giá trị của tính chất đã ngưng / chọn lựa chọn đã ngưng cho mã chưa có: vẫn 400
+    assert _patch(c, p.id, {"attribute_id": a["note"].id, "value": "B"}).status_code == 400
+    p2 = add_product(fk_db, "KHAC")
+    assert _patch(c, p2.id, {"attribute_id": a["neck"].id, "option_id": old.id}).status_code == 400
+    # đổi từ lựa chọn đã ngưng sang lựa chọn đang dùng: được
+    assert _patch(c, p.id, {"attribute_id": a["neck"].id, "option_id": new.id}).status_code == 200
+    assert [r.value_option_id for r in _rows(fk_db, p.id, a["neck"])] == [new.id]
+
+
 def test_cap_of_60_attributes_counts_after_the_change(fk_db, world, client_as):  # noqa: F811
     p = add_product(fk_db, "NHIEU")
     attrs = [_attr(fk_db, f"T{i}", 1, code=f"t{i}") for i in range(62)]

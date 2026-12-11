@@ -101,7 +101,9 @@ def test_existing_attribute_with_same_name_other_code_is_skipped_without_error(f
 
 def test_existing_attribute_same_code_gets_only_missing_options(fk_db):
     _seeded(fk_db)
-    cc = Attribute(code="co_chai", name="Cổ chai (đã sửa tên)", name_key=normalize_name_key("Cổ chai (đã sửa tên)"), data_type=4)
+    #  Tính chất HỆ THỐNG bị người dùng đổi tên (is_system giữ nguyên): seed chỉ bù lựa chọn thiếu, không đè tên.
+    cc = Attribute(code="co_chai", name="Cổ chai (đã sửa tên)", name_key=normalize_name_key("Cổ chai (đã sửa tên)"), data_type=4,
+                   is_system=True)
     fk_db.add(cc)
     fk_db.flush()
     fk_db.add(AttributeOption(attribute_id=cc.id, code="c35", label="35", label_key="35"))    # nhãn trùng, mã khác
@@ -125,19 +127,42 @@ def test_group_that_already_has_a_set_is_left_alone(fk_db):
     assert [l.attribute.code for l in fk_db.query(ItemGroupAttribute).filter_by(item_group_id=mine.id)] == ["rieng"]
 
 
-def test_missing_units_skip_those_attributes_and_retry_later(fk_db):
+def test_missing_units_skip_only_those_attributes_and_still_mark_version(fk_db):
+    # Rà mã N3: thiếu đơn vị thì chỉ bỏ các tính chất số cần nó, phần còn lại nạp và ĐÁNH DẤU (không chạy lại cả bộ mỗi deploy).
     for g in ("Chai Pet",):
         add_group(fk_db, g)
     res = ensure_standard_attributes(fk_db)                                                    # chưa có đơn vị nào
     unit_attrs = [s for s in SEED_ATTRIBUTES if s.unit_name]
     assert res["skipped"] == len(unit_attrs) == 6 and res["attributes"] == 15 - 6
-    assert fk_db.query(Setting).filter_by(skey=SEED_VERSION_KEY).first() is None               # chưa đánh dấu: lần sau thử lại
+    assert fk_db.query(Setting).filter_by(skey=SEED_VERSION_KEY).one().svalue == str(SEED_VERSION)
     ensure_standard_units(fk_db)
     fk_db.commit()
+    assert ensure_standard_attributes(fk_db) == {"attributes": 0, "options": 0, "group_links": 0, "skipped": 0}
+    assert fk_db.query(Attribute).count() == 9
+
+
+def test_renamed_unit_then_deleted_option_is_not_readded_on_next_deploy(fk_db):
+    _seeded(fk_db)
+    fk_db.query(Unit).filter_by(name="mm").update({"name": "milimet"})
+    fk_db.commit()
+    ensure_standard_attributes(fk_db)
+    hdpe = fk_db.query(AttributeOption).filter_by(code="hdpe").one()
+    fk_db.delete(hdpe)
+    fk_db.commit()
+    before = _counts(fk_db)
+    assert ensure_standard_attributes(fk_db)["options"] == 0
+    assert fk_db.query(AttributeOption).filter_by(code="hdpe").first() is None and _counts(fk_db) == before
+
+
+def test_user_attribute_with_same_code_is_not_taken_as_system(fk_db):
+    _seeded(fk_db)
+    mine = Attribute(code="mau_sac", name="Màu riêng", name_key="mau rieng", data_type=1, is_system=False)
+    fk_db.add(mine)
+    fk_db.commit()
     res = ensure_standard_attributes(fk_db)
-    assert res["attributes"] == 6 and res["skipped"] == 0
-    assert fk_db.query(Attribute).count() == 15
-    assert fk_db.query(Setting).filter_by(skey=SEED_VERSION_KEY).one().svalue == str(SEED_VERSION)
+    assert res["skipped"] >= 1
+    assert fk_db.query(AttributeOption).filter_by(attribute_id=mine.id).count() == 0           # không nhét lựa chọn vào tính chất của người dùng
+    assert fk_db.query(Attribute).filter_by(code="mau_sac").one().is_system is False
 
 
 def test_non_base_unit_with_same_name_is_not_used(fk_db):

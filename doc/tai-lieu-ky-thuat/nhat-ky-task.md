@@ -114,6 +114,27 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-811-san-pham-p2-tinh-chat | Sản xuất: phần Sản phẩm P2, tính chất của mã hàng (cổ chai, dung tích, màu...) và lọc mã theo tính chất
+- status: xong
+- date: 2026-12-11
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** sau P1, phần Sản phẩm cần chỗ ghi tính chất của từng mã (chai cổ bao nhiêu, dung tích bao nhiêu, màu gì) để
+phòng Sản xuất tra và lọc mã. Anh Được chốt làm P2 trên nhánh riêng `feature-product`, chưa gộp vào nhánh dev chung.
+
+**Đã làm**
+- Viết kế hoạch P2, cho agent khác rà độc lập và sửa ba điểm chặn (dữ liệu mẫu không được làm hỏng lần deploy, đơn vị phải
+  vào sổ chặn xóa, bộ ô gán theo họ tên phân loại), anh Được duyệt.
+- Thêm bốn bảng tính chất và dữ liệu chuẩn 15 tính chất, 31 lựa chọn; mỗi họ phân loại có sẵn bộ ô tính chất phù hợp.
+- Nhập và đọc giá trị tính chất của từng mã: số tự đổi về đơn vị gốc, kiểu chọn chỉ giữ một dòng kể cả khi hai người lưu cùng
+  lúc, tối đa 60 tính chất mỗi mã, lưu lại bộ ô có giá trị đã ngưng mà không đổi thì vẫn được.
+- Xóa mã thì xóa luôn giá trị tính chất; có lệnh soát giá trị mồ côi; có hàm lọc mã theo nhiều tính chất, đo khoảng 8 ms.
+- Sửa ba lỗi của lượt rà mã: lưu giá trị đúng lúc mã bị xóa, gửi lại giá trị đã ngưng bị chặn, lùi migration làm từ điển rỗng.
+
+Kiểm: chạy thử migration trên bản sao dữ liệu prod (lên, lùi, lên, dừng giữa chừng); 434 bài kiểm của P2, P1 và các bài canh
+xanh; ca kiểm trên MySQL đạt, kể cả hai người lưu cùng lúc; ruff sạch.
+Mã nguồn: `backend/app/modules/product_attribute/`, `backend/migrations/versions/sanpham811_san_pham_p2_tinh_chat.py`; nhánh `feature-product`; kế hoạch `doc/erp/san-xuat/plans/261211-san-pham-p2-tinh-chat-duoc-cr-811/`.
+
 ## duoc-CR-809-san-pham-p1-ma-don-vi-thuong-hieu | Sản xuất: phần Sản phẩm P1, thêm thông tin mã hàng, đơn vị quy đổi và thương hiệu làm nền cho phần Kho
 - status: xong
 - date: 2026-12-11

@@ -31,7 +31,9 @@ SOURCE = int(AttributeSourceType.PRODUCT)
 
 def _load_context(db: Session, product_id: int, items: list[AttributeValueInput]):
     """Khóa dòng mã rồi nạp MỘT lần: tính chất, lựa chọn, đơn vị, các dòng giá trị hiện có (khóa)."""
-    db.query(Product.id).filter(Product.id == product_id).with_for_update().first()
+    if db.query(Product.id).filter(Product.id == product_id).with_for_update().first() is None:
+        db.rollback()                         # mã vừa bị xóa giữa lúc đọc và lúc khóa: không chèn giá trị mồ côi
+        raise HTTPException(404, "Không tìm thấy sản phẩm")
     attrs = {a.id: a for a in db.query(Attribute).filter(Attribute.id.in_([i.attribute_id for i in items]))}
     missing = sorted({i.attribute_id for i in items} - set(attrs))
     if missing:
@@ -58,8 +60,7 @@ def _target(attr: Attribute, item: AttributeValueInput, options: dict, units: di
             raise HTTPException(400, f"Tính chất \"{attr.name}\" là kiểu chọn một: gửi option_id")
         if opt is None or opt.attribute_id != attr.id:
             raise HTTPException(400, f"Lựa chọn không thuộc tính chất \"{attr.name}\"")
-        if not opt.is_active:
-            raise HTTPException(400, f"Lựa chọn \"{opt.label}\" đã ngưng dùng")
+        #  Lựa chọn đã ngưng KHÔNG chặn ở đây mà ở `_plan`, SAU khi biết giá trị có đổi không (rà mã N2).
         return {"value_option_id": opt.id, "value_text": "", "value_num": None, "value_unit_id": None}
     if item.option_id is not None:
         raise HTTPException(400, f"Tính chất \"{attr.name}\" không phải kiểu chọn một")
@@ -101,10 +102,17 @@ def _plan(items, attrs, rows, options, units):
         if _is_clear(item):
             drop += [(attr, r) for r in have]
             continue
-        if not attr.is_active:
-            raise HTTPException(400, f"Tính chất \"{attr.name}\" đã ngưng dùng, chỉ xóa được giá trị")
         target = _target(attr, item, options, units)
         keep = next((r for r in have if r.value_option_id == target["value_option_id"]), have[0] if have else None)
+        #  Rà mã N2 (duoc-CR-811): gửi LẠI đúng giá trị đang có thì bỏ qua, kể cả khi tính chất / lựa chọn đã ngưng —
+        #  ngưng lựa chọn thừa là thao tác thường (mục 15), biểu mẫu gửi cả bộ ô không được vì thế mà không lưu nổi mã.
+        if keep is not None and len(have) == 1 and _same(keep, target):
+            continue
+        if not attr.is_active:
+            raise HTTPException(400, f"Tính chất \"{attr.name}\" đã ngưng dùng, chỉ xóa được giá trị")
+        opt = options.get(target["value_option_id"]) if target["value_option_id"] else None
+        if opt is not None and not opt.is_active:
+            raise HTTPException(400, f"Lựa chọn \"{opt.label}\" đã ngưng dùng")
         drop += [(attr, r) for r in have if r is not keep]      # dòng thừa của dữ liệu cũ: giữ đúng một
         if keep is None:
             add.append((attr, target))

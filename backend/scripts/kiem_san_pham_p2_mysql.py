@@ -27,7 +27,11 @@ import app.core.all_models  # noqa: F401 — nạp đủ model để các quan h
 from app.core.config import settings
 from app.core.database import engine
 
-FORBIDDEN_DBS = {"procurement", "prod_snap"}
+TEMP_DB_PREFIXES = ("sp_", "rv_")      # chỉ database tạm mới được chạy (rà mã G5): danh sách cấm bỏ sót tên dev / prod khác
+
+
+def is_temp_database(name: str) -> bool:
+    return bool(name) and name.startswith(TEMP_DB_PREFIXES)
 TABLES = ("tab_attribute", "tab_attribute_option", "tab_attribute_value", "tab_item_group_attribute")
 DECLARED_INDEXES = {
     "tab_attribute": {"PRIMARY", "uq_tab_attribute_code", "uq_tab_attribute_name_key", "ix_tab_attribute_unit"},
@@ -256,8 +260,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed-prod", action="store_true", help="chạy app.seed_prod thật (ghi vào database tạm)")
     args = ap.parse_args()
-    if settings.DB_NAME in FORBIDDEN_DBS:
-        print(f"TỪ CHỐI: DB_NAME={settings.DB_NAME} (script có ghi dữ liệu; chỉ chạy trên database tạm)")
+    if not is_temp_database(settings.DB_NAME):
+        print(f"TỪ CHỐI: DB_NAME={settings.DB_NAME} (script có ghi dữ liệu; chỉ chạy trên database tạm, tên bắt đầu bằng sp_ hoặc rv_)")
         return 2
     print("database:", settings.DB_NAME)
     if args.seed_prod:

@@ -192,3 +192,6 @@ def downgrade() -> None:
             if rows:
                 _log.warning("sanpham811 downgrade: bo bang %s dang co %s dong", table, rows)
             op.drop_table(table)
+    # Dau phien ban seed: khong xoa thi len lai, seed thay "da nap" va de tu dien rong (ra ma N2).
+    if _has_table(sa.inspect(bind), "tab_setting"):
+        bind.execute(sa.text("DELETE FROM tab_setting WHERE skey = :k"), {"k": "product_attribute_seed_version"})

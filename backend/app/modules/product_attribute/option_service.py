@@ -15,7 +15,7 @@ from app.modules.catalog.name_key import normalize_name_key
 from .code_gen import make_unique_code
 from .model import AttributeOption, AttributeValue
 from .schema import AttributeOptionCreate, AttributeOptionUpdate
-from .service import ENTITY, get_attribute
+from .service import ENTITY, get_attribute, lock_attribute_row
 
 
 def _get_option(db: Session, attribute_id: int, option_id: int) -> AttributeOption:
@@ -38,6 +38,7 @@ def add_option(db: Session, attribute_id: int, data: AttributeOptionCreate, user
     attr = get_attribute(db, attribute_id)
     if attr.data_type != AttributeDataType.CHOICE:
         raise HTTPException(400, f"Tính chất \"{attr.name}\" không phải kiểu chọn nên không có lựa chọn")
+    lock_attribute_row(db, attribute_id)         # hai người cùng thêm khi đang 299 không vượt trần 300
     count, top = db.query(func.count(AttributeOption.id), func.max(AttributeOption.sort_order)).filter(
         AttributeOption.attribute_id == attribute_id).one()
     if count >= MAX_ATTRIBUTE_OPTIONS:
@@ -83,6 +84,7 @@ def update_option(db: Session, attribute_id: int, option_id: int, data: Attribut
 
 def delete_option(db: Session, attribute_id: int, option_id: int, user_id: int) -> None:
     attr = get_attribute(db, attribute_id)
+    lock_attribute_row(db, attribute_id)
     obj = _get_option(db, attribute_id, option_id)
     used = db.query(func.count(AttributeValue.id)).filter(
         AttributeValue.attribute_id == attribute_id, AttributeValue.value_option_id == option_id).scalar() or 0
@@ -90,5 +92,5 @@ def delete_option(db: Session, attribute_id: int, option_id: int, user_id: int) 
         raise HTTPException(400, f"Lựa chọn \"{obj.label}\" đang được dùng ở {used} mã, chỉ ngưng dùng chứ không xóa được")
     label = obj.label
     db.delete(obj)
-    db.commit()
+    commit_or_conflict(db, f"Lựa chọn \"{label}\" vừa được dùng ở một mã, chỉ ngưng dùng chứ không xóa được")
     record(db, user_id, ENTITY, attribute_id, "attribute_change", f"Xóa lựa chọn \"{label}\" của tính chất \"{attr.name}\"")
