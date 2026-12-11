@@ -1,0 +1,884 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { Ban, CheckCheck, CircleAlert, Gauge, Loader2, Save, Trash2, TriangleAlert } from 'lucide-react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
+
+import { extractErrorMessage } from '@/core/api'
+import { usePermission } from '@/core/authorization/use-permission'
+import { appRoutes } from '@/shared/constants/app-routes'
+import { queryKeys } from '@/shared/constants/query-keys'
+import { STOCK_DOC_STATUS_CODE, STOCK_DOC_TYPE, WAREHOUSE_TYPE_CODE, labelOf } from '@/shared/constants/statuses'
+import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
+import { Button } from '@/shared/ui/button'
+import { Card } from '@/shared/ui/card'
+import { confirm } from '@/shared/ui/confirm-dialog'
+import { DatePicker } from '@/shared/ui/date-picker'
+import { DetailPageHeader, type HeaderActionList } from '@/shared/ui/detail-page-header'
+import { ErrorState } from '@/shared/ui/error-state'
+import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
+import { NumberInput } from '@/shared/ui/number-input'
+import { PageContainer } from '@/shared/ui/page-container'
+import { ReadOnlyValue } from '@/shared/ui/read-only-value'
+import { SearchSelect, type SearchSelectOption } from '@/shared/ui/search-select'
+import { Skeleton } from '@/shared/ui/skeleton'
+import { Switch } from '@/shared/ui/switch'
+import { Textarea } from '@/shared/ui/textarea'
+import { cn } from '@/shared/utils/cn'
+import { formatDate } from '@/shared/utils/format-date'
+import { formatMoney } from '@/shared/utils/format-money'
+import { readBlockedResult } from '../api/stock-api'
+import { StockCancelDialog } from '../components/stock-cancel-dialog'
+import { StockConfirmDialog } from '../components/stock-confirm-dialog'
+import { StockDocLinesTable } from '../components/stock-doc-lines-table'
+import { StockDocStatusBadge } from '../components/stock-doc-status-badge'
+import { isTransferDoc, showsHeaderField, type StockDocHeaderField } from '../config/stock-doc-fields'
+import {
+  useProductBrands,
+  useStockCompanies,
+  useStockReasons,
+  useEmployeeById,
+  useEmployeeSearch,
+  useStockUnits,
+  useStockWarehouses,
+  useSupplierById,
+  useSupplierSearch,
+} from '../hooks/use-stock-catalog'
+import { useStockDoc, useStockDocMutations } from '../hooks/use-stock-docs'
+import type { StockDoc, StockDocHeaderDraft, StockDocLineDraft, StockPreviewResult, StockRuleIssue } from '../types/stock-doc'
+import {
+  INTERNAL_SALE_REASON_CODES,
+  POSTED_EDITABLE_FIELDS,
+  SALE_REASON_CODES,
+  buildDocPayload,
+  displayDocNo,
+  emptyHeader,
+  emptyLine,
+  hasBlockingErrors,
+  headerFromDoc,
+  lineFromDoc,
+  mapPreviewByLine,
+  parseDocType,
+  reversalLabel,
+  todayIso,
+} from '../utils/stock-doc-form'
+import { readDocPrefill } from '../utils/stock-doc-prefill'
+
+/**
+ * M2. Phiếu kho (bao-CR-810, mục 5 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`): một biểu mẫu chung cho bốn loại
+ * phiếu, `/inventory/docs/new?type=1..4` để lập mới, `/inventory/docs/:id` để mở.
+ *
+ * Trang ngoài chỉ nạp phiếu; phần sửa là `StockDocEditor`, dựng lại (đổi `key`) mỗi khi máy chủ trả bản mới của phiếu —
+ * state của biểu mẫu khởi tạo thẳng từ phiếu, không chép lại bằng effect. Kết quả *Kiểm tồn* giữ ở trang ngoài để sống
+ * qua lần dựng lại đó.
+ *
+ * Chưa làm (để sau): In, Sao chép, Lập phiếu nhập bên mua, Nhận hàng, tệp đính kèm, khối dòng sổ.
+ */
+export function StockDocDetailPage() {
+  const { id: idParam } = useParams()
+  const [searchParams] = useSearchParams()
+  const isNew = idParam === 'new'
+  const docId = idParam && /^\d+$/.test(idParam) ? Number(idParam) : null
+  const { can } = usePermission()
+  const { data: doc, isLoading, isError } = useStockDoc(docId)
+  const [preview, setPreview] = useState<{ docId: number; result: StockPreviewResult } | null>(null)
+
+  if (!isNew && !docId) return <DocNotFound />
+  if (isNew) {
+    if (!can('stock_doc', 'create')) {
+      return (
+        <ErrorState title="Không có quyền lập phiếu kho" description="Tài khoản của bạn chưa được cấp quyền tạo phiếu kho." />
+      )
+    }
+    const docType = parseDocType(searchParams.get('type'))
+    if (!docType) return <DocTypeChooser />
+    return (
+      <StockDocEditor key={`new-${docType}`} doc={null} docType={docType} preview={null} onPreview={setPreview} />
+    )
+  }
+  if (isLoading) {
+    return (
+      <PageContainer>
+        <Skeleton className="mb-4 h-14 w-full" />
+        <Skeleton className="h-72 w-full" />
+      </PageContainer>
+    )
+  }
+  if (isError || !doc) return <DocNotFound />
+  return (
+    <StockDocEditor
+      //  Dựng lại chỉ khi đổi phiếu hoặc đổi trạng thái. KHÔNG gắn `updated_at`: lưu xong (`setQueryData`) mà dựng lại thì
+      //  mất state đang mở — bấm *Xác nhận* lúc đang sửa dở từng làm hộp xác nhận hiện lên rồi biến mất ngay (lượt rà
+      //  11/12/2026). Lưu xong thì `persist` tự nạp lại biểu mẫu từ phiếu máy chủ trả.
+      key={`${doc.id}-${doc.status}`}
+      doc={doc}
+      docType={doc.doc_type}
+      preview={preview?.docId === doc.id ? preview.result : null}
+      onPreview={setPreview}
+    />
+  )
+}
+
+function DocNotFound() {
+  const navigate = useNavigate()
+  return (
+    <ErrorState title="Không tìm thấy phiếu kho" description="Phiếu có thể đã bị xóa hoặc nằm ngoài phạm vi dữ liệu của bạn.">
+      <Button variant="outline" onClick={() => navigate(appRoutes.inventory.stockDocs)}>
+        Về danh sách phiếu kho
+      </Button>
+    </ErrorState>
+  )
+}
+
+/** Mở `/inventory/docs/new` không có (hoặc sai) `?type=`: cho chọn loại phiếu thay vì đoán. */
+function DocTypeChooser() {
+  const navigate = useNavigate()
+  return (
+    <PageContainer className="mx-auto max-w-xl">
+      <Card className="gap-3 p-6">
+        <h1 className="text-lg font-semibold">Lập phiếu kho</h1>
+        <p className="text-sm text-muted-foreground">Chọn loại phiếu.</p>
+        <div className="grid grid-cols-2 gap-2">
+          {STOCK_DOC_TYPE.map((option) => (
+            <Button
+              key={option.value}
+              variant="outline"
+              onClick={() => navigate(appRoutes.inventory.stockDocNew(Number(option.value)), { replace: true })}
+            >
+              {option.label}
+            </Button>
+          ))}
+        </div>
+      </Card>
+    </PageContainer>
+  )
+}
+
+interface StockDocEditorProps {
+  doc: StockDoc | null
+  docType: number
+  preview: StockPreviewResult | null
+  onPreview: (value: { docId: number; result: StockPreviewResult } | null) => void
+}
+
+function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProps) {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const [searchParams] = useSearchParams()
+  const { can } = usePermission()
+
+  const [header, setHeader] = useState<StockDocHeaderDraft>(() => {
+    if (doc) return headerFromDoc(doc)
+    const prefill = readDocPrefill(searchParams)
+    return { ...emptyHeader(docType, todayIso()), company_id: prefill.company_id, warehouse_id: prefill.warehouse_id }
+  })
+  const [lines, setLines] = useState<StockDocLineDraft[]>(() => {
+    if (doc) return (doc.lines ?? []).map(lineFromDoc)
+    const prefill = readDocPrefill(searchParams)
+    return [emptyLine(prefill.line ?? {})]
+  })
+  const [dirty, setDirty] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [confirmResult, setConfirmResult] = useState<StockPreviewResult | null>(null)
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [cancelErrors, setCancelErrors] = useState<StockRuleIssue[]>([])
+  //  Một cờ cho mọi thao tác ghi: đổi ngay trong tick nên bấm đúp không ra hai request (bẫy biểu mẫu thứ tư).
+  const busyRef = useRef(false)
+  const { save, remove, preview: previewMutation, confirm: confirmMutation, cancel } = useStockDocMutations()
+
+  const status = doc?.status ?? STOCK_DOC_STATUS_CODE.DRAFT
+  const isDraft = status === STOCK_DOC_STATUS_CODE.DRAFT
+  const isPosted = status === STOCK_DOC_STATUS_CODE.POSTED
+  const isAuto = Boolean(doc?.is_auto)
+  const typeLabel = labelOf(STOCK_DOC_TYPE, String(docType))
+  const canSaveDraft = !isAuto && isDraft && (doc ? can('stock_doc', 'write') : can('stock_doc', 'create'))
+  const canEditPostedText = !isAuto && isPosted && can('stock_doc', 'write')
+  const canConfirm = !!doc && isDraft && !isAuto && can('stock_doc', 'approve')
+  const canCancel = !!doc && isPosted && !doc.reverses_doc_id && can('stock_doc', 'cancel')
+  const canDelete = !!doc && isDraft && !isAuto && can('stock_doc', 'delete')
+
+  const fieldEditable = (field: keyof StockDocHeaderDraft) =>
+    canSaveDraft || (canEditPostedText && (POSTED_EDITABLE_FIELDS as readonly string[]).includes(field))
+
+  const patchHeader = (patch: Partial<StockDocHeaderDraft>) => {
+    setHeader((current) => ({ ...current, ...patch }))
+    setDirty(true)
+  }
+  const changeLines = (next: StockDocLineDraft[]) => {
+    setLines(next)
+    setDirty(true)
+  }
+
+  // ── Danh mục ──────────────────────────────────────────────────────────────────────────────────────────
+  const canReadWarehouses = can('warehouse', 'read')
+  const { data: warehousesData } = useStockWarehouses({ enabled: canReadWarehouses })
+  const { data: unitsData } = useStockUnits({ enabled: canSaveDraft && can('unit', 'read') })
+  const { data: companiesData } = useStockCompanies({ enabled: can('company', 'read') })
+  const { data: brandsData } = useProductBrands({ enabled: can('product', 'read') })
+  const { data: reasonsData } = useStockReasons(docType)
+  const warehouses = useMemo(() => warehousesData?.items ?? [], [warehousesData])
+  const warehouseNameById = useMemo(() => new Map(warehouses.map((w) => [w.id, w.name])), [warehouses])
+  //  Chỉ kho bật sổ kho sản xuất, không phải kho tổng, đang dùng mới nhận phiếu (máy chủ cũng chặn lúc xác nhận).
+  const ledgerWarehouses = warehouses.filter((w) => w.uses_stock_ledger && !w.is_group && w.is_active)
+  const warehouseOptions: SearchSelectOption[] = ledgerWarehouses.map((w) => ({ value: String(w.id), label: w.name, hint: w.code }))
+  const companyOptions: SearchSelectOption[] = (companiesData?.items ?? []).map((c) => ({
+    value: String(c.id),
+    label: c.name,
+    hint: c.code,
+  }))
+  const reasonOptions: SearchSelectOption[] = (reasonsData?.items ?? [])
+    .filter((r) => r.is_active || r.id === header.reason_id)
+    .map((r) => ({ value: String(r.id), label: r.name }))
+  //  Danh sách loại chưa tải xong thì ô chọn chỉ còn mỗi id để hiện (thấy chữ "1"): lấy tạm tên loại mà phiếu đã mang về.
+  if (
+    header.reason_id !== null &&
+    doc?.reason_id === header.reason_id &&
+    doc.reason_name &&
+    !reasonOptions.some((o) => o.value === String(header.reason_id))
+  ) {
+    reasonOptions.push({ value: String(header.reason_id), label: doc.reason_name })
+  }
+  const reasonCode = (reasonsData?.items ?? []).find((r) => r.id === header.reason_id)?.code ?? ''
+  const saleLine = SALE_REASON_CODES.includes(reasonCode) || lines.some((l) => l.sale_price !== null)
+  const internalSale = INTERNAL_SALE_REASON_CODES.includes(reasonCode) || header.counter_company_id !== null
+  const toWarehouse = warehouses.find((w) => w.id === header.to_warehouse_id)
+  const toIsTransit = toWarehouse?.warehouse_type === WAREHOUSE_TYPE_CODE.TRANSIT
+
+  const stockByLine = useMemo(() => mapPreviewByLine(dirty ? null : preview, header.warehouse_id), [dirty, preview, header.warehouse_id])
+  const productCodeByLine = useMemo(
+    () => new Map(lines.filter((l) => l.id).map((l) => [l.id as number, l.product_code])),
+    [lines],
+  )
+
+  // ── Thao tác ──────────────────────────────────────────────────────────────────────────────────────────
+  /** Chạy `task` khi không có thao tác ghi nào đang dở. */
+  const runExclusive = async (task: () => Promise<void>) => {
+    if (busyRef.current) return
+    busyRef.current = true
+    try {
+      await task()
+    } finally {
+      busyRef.current = false
+    }
+  }
+
+  /** Lưu; trả phiếu đã lưu hoặc `null` khi lỗi (toast lỗi chung của `httpClient` đã báo). */
+  const persist = async (): Promise<StockDoc | null> => {
+    if (canSaveDraft && (!header.company_id || !header.warehouse_id)) {
+      toast.error('Chọn công ty và kho trước khi lưu phiếu')
+      return null
+    }
+    if (canSaveDraft && isTransferDoc(docType) && !header.to_warehouse_id) {
+      toast.error('Chọn kho nhận trước khi lưu phiếu chuyển')
+      return null
+    }
+    try {
+      const saved = await save.mutateAsync({ id: doc?.id ?? null, payload: buildDocPayload(header, lines, !isDraft) })
+      queryClient.setQueryData(queryKeys.inventory.stockDoc(saved.id), saved)
+      //  Nạp lại từ phiếu máy chủ trả: dòng mới nhận id (lần lưu sau là sửa, không thêm trùng), số quy đổi đúng như đã ghi.
+      setHeader(headerFromDoc(saved))
+      setLines((saved.lines ?? []).map(lineFromDoc))
+      setDirty(false)
+      toast.success(doc ? 'Đã lưu phiếu' : 'Đã tạo phiếu nháp')
+      if (!doc) navigate(appRoutes.inventory.stockDocDetail(saved.id), { replace: true })
+      return saved
+    } catch {
+      return null
+    }
+  }
+
+  const runPreview = async (id: number) => {
+    try {
+      const result = await previewMutation.mutateAsync(id)
+      onPreview({ docId: id, result })
+      return result
+    } catch (error) {
+      toast.error(extractErrorMessage(error))
+      return null
+    }
+  }
+
+  const handleSave = () =>
+    runExclusive(async () => {
+      const saved = await persist()
+      //  Lưu xong phiếu nháp thì tính luôn tồn trước / tồn sau (mục 5 tệp 05: cột tồn luôn hiện).
+      if (saved && saved.status === STOCK_DOC_STATUS_CODE.DRAFT) await runPreview(saved.id)
+    })
+
+  const handleCheckStock = () =>
+    runExclusive(async () => {
+      const target = dirty || !doc ? await persist() : doc
+      if (target) await runPreview(target.id)
+    })
+
+  const handleOpenConfirm = () =>
+    runExclusive(async () => {
+      const target = dirty ? await persist() : doc
+      if (!target) return
+      setConfirmResult(null)
+      setConfirmOpen(true)
+      const result = await runPreview(target.id)
+      if (result) setConfirmResult(result)
+      else setConfirmOpen(false)
+    })
+
+  const handleAgree = () =>
+    runExclusive(async () => {
+      if (!doc) return
+      try {
+        //  Người dùng đã đọc cảnh báo trong hộp (từ lần xem trước) nên gửi `acknowledged: true`: máy chủ chỉ còn trả lỗi
+        //  chặn (400, bắt ở dưới) hoặc xác nhận xong.
+        const result = await confirmMutation.mutateAsync({ id: doc.id, acknowledged: true })
+        setConfirmOpen(false)
+        onPreview(null)
+        if (result.doc) queryClient.setQueryData(queryKeys.inventory.stockDoc(doc.id), result.doc)
+        toast.success(`Đã xác nhận phiếu${result.doc?.doc_no ? `, số chính thức ${result.doc.doc_no}` : ''}`)
+      } catch (error) {
+        //  Lỗi chặn của hàm xác nhận mang danh sách; lỗi 400 thường (người lập tự xác nhận, phiếu vừa được người khác xác
+        //  nhận...) chỉ có một câu — cả hai đều nêu trong hộp thoại, đúng nguyên văn máy chủ.
+        setConfirmResult(readBlockedResult(error) ?? asSingleError(error))
+      }
+    })
+
+  const handleCancel = (reason: string, useOriginalDate: boolean) =>
+    runExclusive(async () => {
+      if (!doc) return
+      try {
+        const result = await cancel.mutateAsync({ id: doc.id, reason, useOriginalDate })
+        setCancelOpen(false)
+        setCancelErrors([])
+        onPreview(null)
+        toast.success(`Đã hủy phiếu${result.doc?.doc_no ? ` bằng phiếu hủy ${result.doc.doc_no}` : ''}`)
+      } catch (error) {
+        //  Ví dụ lỗi thường: người hủy phải khác người lập — nêu ngay trong hộp, hộp vẫn mở để người dùng đọc.
+        setCancelErrors((readBlockedResult(error) ?? asSingleError(error)).errors)
+      }
+    })
+
+  const handleDelete = () =>
+    runExclusive(async () => {
+      if (!doc) return
+      const ok = await confirm({
+        title: 'Xóa phiếu nháp',
+        message: `Xóa hẳn phiếu nháp ${displayDocNo(doc)}? Phiếu nháp chưa đổi tồn nên xóa không ảnh hưởng số tồn.`,
+        confirmLabel: 'Xóa phiếu',
+      })
+      if (!ok) return
+      try {
+        await remove.mutateAsync(doc.id)
+        toast.success('Đã xóa phiếu nháp')
+        navigate(appRoutes.inventory.stockDocs, { replace: true })
+      } catch {
+        //  toast lỗi chung đã báo
+      }
+    })
+
+  const busy = save.isPending || previewMutation.isPending || confirmMutation.isPending || cancel.isPending || remove.isPending
+
+  const headerActions: HeaderActionList = [
+    canDelete && {
+      key: 'delete',
+      group: 'utility',
+      node: (
+        <Button type="button" variant="outline" onClick={() => void handleDelete()} disabled={busy}>
+          <Trash2 className="size-4 text-destructive" />
+          Xóa
+        </Button>
+      ),
+    },
+    canSaveDraft && {
+      key: 'check',
+      node: (
+        <Button type="button" variant="outline" onClick={() => void handleCheckStock()} disabled={busy}>
+          <Gauge className="size-4" />
+          Kiểm tồn
+        </Button>
+      ),
+    },
+    (canSaveDraft || (canEditPostedText && dirty)) && {
+      key: 'save',
+      primary: !canConfirm,
+      node: (
+        <Button type="button" variant={canConfirm ? 'outline' : 'default'} onClick={() => void handleSave()} disabled={busy}>
+          {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+          {isDraft ? 'Lưu nháp' : 'Lưu thay đổi'}
+        </Button>
+      ),
+    },
+    canConfirm && {
+      key: 'confirm',
+      primary: true,
+      node: (
+        <Button type="button" onClick={() => void handleOpenConfirm()} disabled={busy || (dirty && !canSaveDraft)}>
+          <CheckCheck className="size-4" />
+          Xác nhận
+        </Button>
+      ),
+    },
+    canCancel && {
+      key: 'cancel',
+      node: (
+        <Button
+          type="button"
+          variant="outline"
+          className="text-destructive"
+          onClick={() => {
+            setCancelErrors([])
+            setCancelOpen(true)
+          }}
+          disabled={busy}
+        >
+          <Ban className="size-4" />
+          Hủy phiếu
+        </Button>
+      ),
+    },
+  ]
+
+  const show = (field: StockDocHeaderField) => showsHeaderField(docType, field)
+
+  return (
+    <PageContainer>
+      <DetailPageHeader
+        backTo={appRoutes.inventory.stockDocs}
+        backLabel="Về danh sách phiếu kho"
+        title={doc ? `${typeLabel} ${displayDocNo(doc)}` : `${typeLabel} mới`}
+        badges={
+          <>
+            <StockDocStatusBadge status={status} label={doc?.status_label} />
+            {doc && !doc.doc_no && <span className="text-xs text-muted-foreground">Số tạm, có số chính thức khi xác nhận</span>}
+            {doc?.reverses_doc_id ? (
+              <Link to={appRoutes.inventory.stockDocDetail(doc.reverses_doc_id)} className="text-sm text-primary italic hover:underline">
+                {reversalLabel(doc)}
+              </Link>
+            ) : null}
+            {doc?.reversed_by_doc_id ? (
+              <Link to={appRoutes.inventory.stockDocDetail(doc.reversed_by_doc_id)} className="text-sm text-primary hover:underline">
+                Xem phiếu hủy {doc.reversed_by_doc_no ?? ''}
+              </Link>
+            ) : null}
+          </>
+        }
+        actions={headerActions}
+      />
+
+      {isAuto && (
+        <Notice tone="info">Phiếu do hệ thống sinh từ chứng từ khác; muốn đổi thì đổi ở chứng từ gốc.</Notice>
+      )}
+      {canSaveDraft && !canReadWarehouses && (
+        <Notice tone="warning">
+          Tài khoản chưa có quyền xem danh mục kho (`warehouse.read`), nên không chọn được kho cho phiếu. Nhờ quản trị cấp quyền.
+        </Notice>
+      )}
+      {canSaveDraft && canReadWarehouses && ledgerWarehouses.length === 0 && warehousesData && (
+        <Notice tone="warning">
+          Chưa kho nào bật sổ kho sản xuất. Bật ở <Link to={appRoutes.inventory.warehouses} className="underline">Danh mục kho</Link> trước
+          khi lập phiếu.
+        </Notice>
+      )}
+
+      <div className="min-w-0 space-y-4">
+        <Card className="gap-4 p-4">
+          <div className="grid gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-3">
+            <FieldBox label="Loại nhập xuất">
+              {fieldEditable('reason_id') ? (
+                <SearchSelect
+                  value={header.reason_id ? String(header.reason_id) : ''}
+                  onChange={(v) => patchHeader({ reason_id: v ? Number(v) : null })}
+                  options={reasonOptions}
+                  placeholder="Chọn loại nhập xuất"
+                  clearable
+                  ariaLabel="Loại nhập xuất"
+                />
+              ) : (
+                <ReadOnlyValue>{doc?.reason_name}</ReadOnlyValue>
+              )}
+            </FieldBox>
+            <FieldBox label="Ngày phiếu">
+              {fieldEditable('doc_date') ? (
+                <DatePicker value={header.doc_date} onChange={(v) => patchHeader({ doc_date: v })} />
+              ) : (
+                <ReadOnlyValue>{formatDate(header.doc_date)}</ReadOnlyValue>
+              )}
+            </FieldBox>
+            <FieldBox label="Công ty" required={canSaveDraft}>
+              {fieldEditable('company_id') ? (
+                <SearchSelect
+                  value={header.company_id ? String(header.company_id) : ''}
+                  onChange={(v) => patchHeader({ company_id: v ? Number(v) : null })}
+                  options={withCurrent(companyOptions, header.company_id, doc?.company_name)}
+                  placeholder="Chọn công ty"
+                  ariaLabel="Công ty"
+                />
+              ) : (
+                <ReadOnlyValue>{doc?.company_name}</ReadOnlyValue>
+              )}
+            </FieldBox>
+            <FieldBox label={isTransferDoc(docType) ? 'Kho giao' : 'Kho'} required={canSaveDraft}>
+              {fieldEditable('warehouse_id') ? (
+                <SearchSelect
+                  value={header.warehouse_id ? String(header.warehouse_id) : ''}
+                  onChange={(v) => {
+                    const id = v ? Number(v) : null
+                    const picked = warehouses.find((w) => w.id === id)
+                    //  Kho gắn công ty thì điền sẵn công ty khi ô công ty còn trống.
+                    patchHeader({ warehouse_id: id, company_id: header.company_id ?? picked?.company_id ?? null })
+                  }}
+                  options={withCurrent(warehouseOptions, header.warehouse_id, doc?.warehouse_name)}
+                  placeholder="Chọn kho"
+                  ariaLabel="Kho"
+                />
+              ) : (
+                <ReadOnlyValue>{doc?.warehouse_name}</ReadOnlyValue>
+              )}
+            </FieldBox>
+            {show('to_warehouse_id') && (
+              <FieldBox label="Kho nhận" required={canSaveDraft}>
+                {fieldEditable('to_warehouse_id') ? (
+                  <SearchSelect
+                    value={header.to_warehouse_id ? String(header.to_warehouse_id) : ''}
+                    onChange={(v) => patchHeader({ to_warehouse_id: v ? Number(v) : null })}
+                    options={withCurrent(warehouseOptions, header.to_warehouse_id, doc?.to_warehouse_name)}
+                    placeholder="Chọn kho nhận"
+                    ariaLabel="Kho nhận"
+                  />
+                ) : (
+                  <ReadOnlyValue>{doc?.to_warehouse_name}</ReadOnlyValue>
+                )}
+              </FieldBox>
+            )}
+            {show('dest_warehouse_id') && (toIsTransit || header.dest_warehouse_id) && (
+              <FieldBox label="Kho sẽ tới" hint="Kho nhận là kho trung chuyển: hàng đang đi đường, sẽ tới kho này.">
+                {fieldEditable('dest_warehouse_id') ? (
+                  <SearchSelect
+                    value={header.dest_warehouse_id ? String(header.dest_warehouse_id) : ''}
+                    onChange={(v) => patchHeader({ dest_warehouse_id: v ? Number(v) : null })}
+                    options={warehouseOptions}
+                    placeholder="Chọn kho sẽ tới"
+                    clearable
+                    ariaLabel="Kho sẽ tới"
+                  />
+                ) : (
+                  <ReadOnlyValue>{doc?.dest_warehouse_name}</ReadOnlyValue>
+                )}
+              </FieldBox>
+            )}
+            {show('partner_id') && (
+              <FieldBox label="Nhà cung cấp, nơi gia công">
+                <PartnerField
+                  value={header.partner_id}
+                  currentLabel={doc?.partner_name}
+                  editable={fieldEditable('partner_id')}
+                  onChange={(id) => patchHeader({ partner_id: id })}
+                />
+              </FieldBox>
+            )}
+            {show('counter_company_id') && internalSale && (
+              <FieldBox label="Công ty mua" hint="Chỉ điền cho loại xuất bán nội bộ.">
+                {fieldEditable('counter_company_id') ? (
+                  <SearchSelect
+                    value={header.counter_company_id ? String(header.counter_company_id) : ''}
+                    onChange={(v) => patchHeader({ counter_company_id: v ? Number(v) : null })}
+                    options={companyOptions}
+                    placeholder="Chọn công ty mua"
+                    clearable
+                    ariaLabel="Công ty mua"
+                  />
+                ) : (
+                  <ReadOnlyValue>{doc?.counter_company_name}</ReadOnlyValue>
+                )}
+              </FieldBox>
+            )}
+            <FieldBox label="Nhân sự yêu cầu">
+              <EmployeeField
+                value={header.requested_by}
+                editable={fieldEditable('requested_by')}
+                onChange={(id) => patchHeader({ requested_by: id })}
+              />
+            </FieldBox>
+            {show('source_code') && (
+              <TextField label="Chứng từ gốc" field="source_code" maxLength={50} header={header} editable={fieldEditable('source_code')} onChange={patchHeader} />
+            )}
+            {show('invoice_no') && (
+              <TextField label="Số hóa đơn" field="invoice_no" maxLength={255} header={header} editable={fieldEditable('invoice_no')} onChange={patchHeader} />
+            )}
+            {show('ext_order_code') && (
+              <TextField label="Mã đơn kế toán" field="ext_order_code" maxLength={50} header={header} editable={fieldEditable('ext_order_code')} onChange={patchHeader} />
+            )}
+            {show('sales_order_code') && (
+              <TextField label="Mã đơn Kinh doanh" field="sales_order_code" maxLength={50} header={header} editable={fieldEditable('sales_order_code')} onChange={patchHeader} />
+            )}
+            {show('cost_note') && (
+              <TextField label="Khoản mục chi phí" field="cost_note" maxLength={255} header={header} editable={fieldEditable('cost_note')} onChange={patchHeader} hint="Loại hao hụt, đưa vào chi phí: khoản mục và bên chịu." />
+            )}
+            {show('extra_cost') && (
+              <FieldBox label="Chi phí kèm lần nhập (chưa VAT)">
+                <div className="flex items-center gap-3">
+                  {fieldEditable('extra_cost') ? (
+                    <NumberInput value={header.extra_cost} onChange={(v) => patchHeader({ extra_cost: v })} aria-label="Chi phí kèm lần nhập" className="max-w-48" />
+                  ) : (
+                    <ReadOnlyValue className="max-w-48">{formatMoney(header.extra_cost)}</ReadOnlyValue>
+                  )}
+                  <label className="flex items-center gap-2 text-sm">
+                    <Switch
+                      checked={header.extra_cost_in_stock}
+                      disabled={!fieldEditable('extra_cost_in_stock')}
+                      onCheckedChange={(v) => patchHeader({ extra_cost_in_stock: v })}
+                    />
+                    Cộng vào giá vốn
+                  </label>
+                </div>
+              </FieldBox>
+            )}
+            {show('delivery') && (
+              <>
+                <TextField label="Người giao" field="deliverer_name" maxLength={100} header={header} editable={fieldEditable('deliverer_name')} onChange={patchHeader} />
+                <TextField label="Người nhận" field="receiver_name" maxLength={100} header={header} editable={fieldEditable('receiver_name')} onChange={patchHeader} />
+                <TextField label="Địa chỉ giao" field="delivery_address" maxLength={255} header={header} editable={fieldEditable('delivery_address')} onChange={patchHeader} />
+                <TextField label="Tài xế" field="driver_name" maxLength={100} header={header} editable={fieldEditable('driver_name')} onChange={patchHeader} />
+                <TextField label="Số xe" field="vehicle_no" maxLength={30} header={header} editable={fieldEditable('vehicle_no')} onChange={patchHeader} />
+              </>
+            )}
+          </div>
+          <div className="grid gap-x-4 gap-y-3 md:grid-cols-2">
+            <TextField label="Ghi chú" field="note" maxLength={500} multiline header={header} editable={fieldEditable('note')} onChange={patchHeader} />
+            <TextField label="Ghi chú in trên phiếu" field="print_note" maxLength={500} multiline header={header} editable={fieldEditable('print_note')} onChange={patchHeader} />
+          </div>
+        </Card>
+
+        {preview && !dirty && (preview.errors.length > 0 || preview.warnings.length > 0) && (
+          <PreviewIssues preview={preview} />
+        )}
+        {dirty && canSaveDraft && lines.some((l) => l.id) && (
+          <p className="text-xs text-muted-foreground">Đã sửa phiếu: bấm Kiểm tồn để tính lại tồn trước, tồn sau.</p>
+        )}
+
+        <Card className="min-w-0 p-4">
+          <StockDocLinesTable
+            docType={docType}
+            lines={lines}
+            onChange={changeLines}
+            onAddLine={() => changeLines([...lines, emptyLine()])}
+            editable={canSaveDraft}
+            saleLine={saleLine}
+            brands={brandsData?.items ?? []}
+            units={unitsData?.items ?? []}
+            stockByLine={stockByLine}
+          />
+        </Card>
+      </div>
+
+      <StockConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        result={confirmResult}
+        productCodeByLine={productCodeByLine}
+        warehouseNameById={warehouseNameById}
+        pending={confirmMutation.isPending}
+        onAgree={() => void handleAgree()}
+      />
+      {doc && cancelOpen && (
+        <StockCancelDialog
+          open={cancelOpen}
+          onOpenChange={setCancelOpen}
+          docNo={displayDocNo(doc)}
+          docDate={doc.doc_date}
+          pending={cancel.isPending}
+          errors={cancelErrors}
+          onConfirm={(reason, useOriginalDate) => void handleCancel(reason, useOriginalDate)}
+        />
+      )}
+    </PageContainer>
+  )
+}
+
+/** Lỗi không phải `stock_doc_blocked` thành kết quả một lỗi, để hộp thoại bày cùng một kiểu. */
+function asSingleError(error: unknown): StockPreviewResult {
+  return { posted: false, errors: [{ rule: 'server', level: 'block', message: extractErrorMessage(error) }], warnings: [], lines: [] }
+}
+
+/**
+ * Bù giá trị đang lưu vào danh sách chọn khi nó không có trong đó (kho đã tắt sổ kho, thiếu quyền đọc danh mục công ty):
+ * không bù thì ô chọn hiện con số id trơn.
+ */
+function withCurrent(options: SearchSelectOption[], value: number | null, label: string | undefined): SearchSelectOption[] {
+  if (!value || !label || options.some((o) => o.value === String(value))) return options
+  return [...options, { value: String(value), label }]
+}
+
+function FieldBox({ label, required, hint, children }: { label: string; required?: boolean; hint?: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <Label>
+        {label}
+        {required && <span className="text-destructive">*</span>}
+      </Label>
+      {children}
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  )
+}
+
+type TextFieldKey = {
+  [K in keyof StockDocHeaderDraft]: StockDocHeaderDraft[K] extends string ? K : never
+}[keyof StockDocHeaderDraft]
+
+function TextField({
+  label,
+  field,
+  maxLength,
+  header,
+  editable,
+  onChange,
+  multiline,
+  hint,
+}: {
+  label: string
+  field: TextFieldKey
+  maxLength: number
+  header: StockDocHeaderDraft
+  editable: boolean
+  onChange: (patch: Partial<StockDocHeaderDraft>) => void
+  multiline?: boolean
+  hint?: string
+}) {
+  const id = `stock-doc-${field}`
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {!editable ? (
+        <ReadOnlyValue multiline={multiline}>{header[field]}</ReadOnlyValue>
+      ) : multiline ? (
+        <Textarea id={id} rows={2} maxLength={maxLength} value={header[field]} onChange={(e) => onChange({ [field]: e.target.value })} />
+      ) : (
+        <Input
+          id={id}
+          maxLength={maxLength}
+          value={header[field]}
+          onChange={(e) => onChange({ [field]: e.target.value })}
+          //  Không có <form> bao ngoài, nhưng vẫn chặn Enter cho chắc: Enter không được làm gì ngoài ý muốn.
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.preventDefault()
+          }}
+        />
+      )}
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  )
+}
+
+/** Nhà cung cấp / nơi gia công: tìm tại máy chủ theo tên; giá trị đang lưu ngoài 30 dòng tìm được vẫn hiện đúng tên. */
+function PartnerField({
+  value,
+  currentLabel,
+  editable,
+  onChange,
+}: {
+  value: number | null
+  currentLabel?: string
+  editable: boolean
+  onChange: (id: number | null) => void
+}) {
+  const { can } = usePermission()
+  const canRead = can('supplier', 'read')
+  const [keyword, setKeyword] = useState('')
+  const debounced = useDebouncedValue(keyword)
+  const { data } = useSupplierSearch(debounced, { enabled: canRead && editable })
+  const { data: current } = useSupplierById(value, { enabled: canRead && editable && !currentLabel })
+  if (!editable) return <ReadOnlyValue>{currentLabel}</ReadOnlyValue>
+  const label = currentLabel || current?.name
+  const options: SearchSelectOption[] = (data?.items ?? []).map((s) => ({ value: String(s.id), label: s.name, hint: s.code }))
+  if (value && label && !options.some((o) => o.value === String(value))) options.push({ value: String(value), label })
+  return (
+    <SearchSelect
+      value={value ? String(value) : ''}
+      onChange={(v) => onChange(v ? Number(v) : null)}
+      options={options}
+      placeholder={canRead ? 'Chọn nhà cung cấp' : 'Không có quyền xem nhà cung cấp'}
+      disabled={!canRead}
+      clearable
+      onSearchChange={setKeyword}
+      ariaLabel="Nhà cung cấp, nơi gia công"
+    />
+  )
+}
+
+/** Nhân sự yêu cầu: `requested_by` là id NHÂN SỰ (không phải tài khoản). Tìm tại máy chủ theo mã / tên. */
+function EmployeeField({
+  value,
+  editable,
+  onChange,
+}: {
+  value: number | null
+  editable: boolean
+  onChange: (id: number | null) => void
+}) {
+  const { can } = usePermission()
+  const canRead = can('employee', 'read')
+  const [keyword, setKeyword] = useState('')
+  const debounced = useDebouncedValue(keyword)
+  const { data } = useEmployeeSearch(debounced, { enabled: canRead && editable })
+  const { data: current } = useEmployeeById(value, { enabled: canRead })
+  const currentLabel = current ? `${current.full_name} (${current.code})` : value ? `Nhân sự #${value}` : ''
+  if (!editable) return <ReadOnlyValue>{currentLabel}</ReadOnlyValue>
+  const options: SearchSelectOption[] = (data?.items ?? []).map((e) => ({ value: String(e.id), label: e.full_name, hint: e.code }))
+  if (value && !options.some((o) => o.value === String(value))) options.push({ value: String(value), label: currentLabel })
+  return (
+    <SearchSelect
+      value={value ? String(value) : ''}
+      onChange={(v) => onChange(v ? Number(v) : null)}
+      options={options}
+      placeholder={canRead ? 'Chọn nhân sự' : 'Không có quyền xem nhân sự'}
+      disabled={!canRead}
+      clearable
+      onSearchChange={setKeyword}
+      ariaLabel="Nhân sự yêu cầu"
+    />
+  )
+}
+
+function PreviewIssues({ preview }: { preview: StockPreviewResult }) {
+  const blocked = hasBlockingErrors(preview)
+  return (
+    <div
+      role="status"
+      className={cn(
+        'space-y-1.5 rounded-lg border px-4 py-3 text-sm',
+        blocked
+          ? 'border-destructive/40 bg-red-50 text-destructive dark:bg-red-950'
+          : 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+      )}
+    >
+      {[...preview.errors, ...preview.warnings].map((issue, index) => (
+        <div key={`${issue.rule}-${index}`} className="flex gap-2">
+          {index < preview.errors.length ? (
+            <CircleAlert className="mt-0.5 size-4 shrink-0" />
+          ) : (
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+          )}
+          <span>
+            {issue.line_no ? <span className="font-semibold">Dòng {issue.line_no}: </span> : null}
+            {issue.message}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Notice({ tone, children }: { tone: 'info' | 'warning'; children: ReactNode }) {
+  return (
+    <div
+      role="status"
+      className={cn(
+        'mb-4 rounded-lg border px-4 py-3 text-sm',
+        tone === 'warning'
+          ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200'
+          : 'border-border bg-muted text-muted-foreground',
+      )}
+    >
+      {children}
+    </div>
+  )
+}

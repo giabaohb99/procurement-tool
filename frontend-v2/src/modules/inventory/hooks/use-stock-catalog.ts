@@ -1,0 +1,119 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+
+import { queryKeys } from '@/shared/constants/query-keys'
+import { stockApi } from '../api/stock-api'
+import { stockCatalogApi } from '../api/stock-catalog-api'
+
+/** Danh mục nền đổi rất thưa — giữ 5 phút. */
+const CATALOG_STALE_TIME = 5 * 60 * 1000
+
+/**
+ * Mỗi hook nhận `enabled` để nơi gọi TẮT khi thiếu quyền đọc danh mục đó (`company.read`, `supplier.read`,
+ * `product.read`): hook chạy trước mọi nhánh trả sớm của trang, để nó gọi là người dùng ăn toast 403 vô cớ.
+ */
+type Enabled = { enabled?: boolean }
+
+export function useStockWarehouses({ enabled = true }: Enabled = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockWarehouses(),
+    queryFn: stockCatalogApi.listWarehouses,
+    staleTime: CATALOG_STALE_TIME,
+    enabled,
+  })
+}
+
+export function useStockCompanies({ enabled = true }: Enabled = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockCompanies(),
+    queryFn: stockCatalogApi.listCompanies,
+    staleTime: CATALOG_STALE_TIME,
+    enabled,
+  })
+}
+
+export function useProductBrands({ enabled = true }: Enabled = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.productBrands(),
+    queryFn: stockCatalogApi.listProductBrands,
+    staleTime: CATALOG_STALE_TIME,
+    enabled,
+  })
+}
+
+export function useStockReasons(docType?: number, { enabled = true }: Enabled = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockReasons(docType),
+    queryFn: () => stockApi.listReasons(docType),
+    staleTime: CATALOG_STALE_TIME,
+    enabled,
+  })
+}
+
+/** Tìm mã hàng theo từ khóa đã hoãn. */
+export function useStockProductSearch(search: string, { enabled = true }: Enabled = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockProducts(search),
+    queryFn: () => stockCatalogApi.searchProducts(search),
+    placeholderData: keepPreviousData,
+    staleTime: 60 * 1000,
+    enabled,
+  })
+}
+
+export function useSupplierSearch(search: string, { enabled = true }: Enabled = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockSuppliers(search),
+    queryFn: () => stockCatalogApi.searchSuppliers(search),
+    placeholderData: keepPreviousData,
+    staleTime: 60 * 1000,
+    enabled,
+  })
+}
+
+/** Một nhà cung cấp theo id — để ô chọn hiện được TÊN của giá trị đang lưu khi nó không nằm trong 30 dòng tìm được. */
+export function useSupplierById(id: number | null, { enabled = true }: Enabled = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockSupplier(id ?? 0),
+    queryFn: () => stockCatalogApi.getSupplier(id ?? 0),
+    staleTime: CATALOG_STALE_TIME,
+    enabled: enabled && !!id,
+  })
+}
+
+export function useStockUnits({ enabled = true }: Enabled = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockUnits(),
+    queryFn: stockCatalogApi.listUnits,
+    staleTime: CATALOG_STALE_TIME,
+    enabled,
+  })
+}
+
+export function useEmployeeSearch(search: string, { enabled = true }: Enabled = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockEmployees(search),
+    queryFn: () => stockCatalogApi.searchEmployees(search),
+    placeholderData: keepPreviousData,
+    staleTime: 60 * 1000,
+    enabled,
+  })
+}
+
+export function useEmployeeById(id: number | null, { enabled = true }: Enabled = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockEmployee(id ?? 0),
+    queryFn: () => stockCatalogApi.getEmployee(id ?? 0),
+    staleTime: CATALOG_STALE_TIME,
+    enabled: enabled && !!id,
+  })
+}
+
+export function useUserSearch(search: string, { enabled = true }: Enabled = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockUsers(search),
+    queryFn: () => stockCatalogApi.searchUsers(search),
+    placeholderData: keepPreviousData,
+    staleTime: 60 * 1000,
+    enabled,
+  })
+}

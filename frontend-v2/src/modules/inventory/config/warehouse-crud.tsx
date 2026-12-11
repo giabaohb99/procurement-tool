@@ -1,10 +1,45 @@
-import { CircleCheck, CircleX, Hash } from 'lucide-react'
+import { BookCheck, CircleCheck, CircleX, FolderTree, Hash } from 'lucide-react'
 
 import { appRoutes } from '@/shared/constants/app-routes'
-import type { CrudConfig } from '@/shared/crud'
+import { queryKeys } from '@/shared/constants/query-keys'
+import { WAREHOUSE_TYPE, WAREHOUSE_TYPE_CODE, labelOf } from '@/shared/constants/statuses'
+import type { CrudConfig, CrudRecord } from '@/shared/crud'
 import { Badge } from '@/shared/ui/badge'
 import { formatDateTime } from '@/shared/utils/format-date'
+import {
+  StockLedgerSwitchField,
+  WarehouseCompanyField,
+  WarehouseParentField,
+  WarehouseSupplierField,
+} from '../components/warehouse-ref-fields'
 import type { Warehouse } from '../types/warehouse'
+
+const WAREHOUSE_TYPE_OPTIONS = WAREHOUSE_TYPE.map((option) => ({ value: option.value, label: option.label }))
+
+/** Ô chọn tham chiếu của biểu mẫu: số dương là id, còn lại (rỗng, 0, mảng mặc định của ô tự vẽ) là chưa chọn. */
+function toRefId(value: unknown): number | null {
+  const num = Number(value)
+  return Number.isFinite(num) && num > 0 ? num : null
+}
+
+/**
+ * Chuẩn hóa kiểu trước khi gửi: ô chọn tĩnh trả CHUỖI (`'2'`), ô tự vẽ có thể còn giá trị mặc định của khung — máy chủ
+ * khai `int` / `int | None` nên gửi đúng kiểu số hoặc `null`.
+ */
+function buildWarehousePayload(payload: CrudRecord): CrudRecord {
+  const isGroup = Boolean(payload.is_group)
+  return {
+    ...payload,
+    warehouse_type: Number(payload.warehouse_type) || 0,
+    parent_id: toRefId(payload.parent_id),
+    company_id: toRefId(payload.company_id),
+    supplier_id: toRefId(payload.supplier_id),
+    is_group: isGroup,
+    //  Kho tổng không dùng sổ kho (máy chủ chặn): bật *là kho tổng* thì tự tắt cờ sổ kho — ô đó đã ẩn nên người dùng không
+    //  thấy để tự tắt.
+    uses_stock_ledger: isGroup ? false : Boolean(payload.uses_stock_ledger),
+  }
+}
 
 export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
   entity: 'warehouse',
@@ -18,8 +53,16 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
   searchPlaceholder: 'Tìm theo tên kho…',
   getItemName: (w) => `${w.name} (${w.code})`,
   deleteWarning: 'Dữ liệu tồn kho và chứng từ liên quan đến kho này có thể bị ảnh hưởng.',
+  buildPayload: buildWarehousePayload,
+  //  Ô chọn kho của Phiếu kho, Tồn kho đọc danh mục qua khóa riêng (đủ cột sổ kho): bật sổ kho ở đây xong phải thấy ngay.
+  alsoInvalidate: [queryKeys.inventory.stockWarehouses(), queryKeys.inventory.warehouses()],
+  formSections: {
+    'Sổ kho sản xuất': 'Loại kho, kho tổng và cờ sổ kho sản xuất quyết định kho này có lập được phiếu kho hay không.',
+  },
   chips: (w) => [
     ...(w.code ? [{ icon: Hash, text: w.code, tone: 'code' as const }] : []),
+    ...(w.is_group ? [{ icon: FolderTree, text: 'Kho tổng', tone: 'muted' as const }] : []),
+    ...(w.uses_stock_ledger ? [{ icon: BookCheck, text: 'Dùng sổ kho sản xuất', tone: 'ok' as const }] : []),
     {
       icon: w.is_active ? CircleCheck : CircleX,
       text: w.is_active ? 'Đang dùng' : 'Ngừng / Ẩn',
@@ -42,6 +85,39 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
       sortable: true,
       hideable: false,
       cell: (w) => <span className="font-medium">{w.name}</span>,
+    },
+    {
+      key: 'warehouse_type',
+      header: 'Loại kho',
+      width: 170,
+      cell: (w) => w.warehouse_type_label || labelOf(WAREHOUSE_TYPE, String(w.warehouse_type ?? 0)),
+    },
+    {
+      key: 'parent_name',
+      header: 'Thuộc kho tổng',
+      width: 200,
+      cell: (w) =>
+        w.is_group ? <Badge variant="outline">Là kho tổng</Badge> : <span>{w.parent_name || ''}</span>,
+    },
+    {
+      key: 'uses_stock_ledger',
+      header: 'Sổ kho sản xuất',
+      width: 150,
+      cell: (w) => (w.uses_stock_ledger ? <Badge variant="default">Đang dùng</Badge> : ''),
+    },
+    {
+      key: 'company_name',
+      header: 'Công ty',
+      width: 220,
+      defaultHidden: true,
+      cell: (w) => w.company_name || '',
+    },
+    {
+      key: 'supplier_name',
+      header: 'Nơi gia công',
+      width: 220,
+      defaultHidden: true,
+      cell: (w) => w.supplier_name || '',
     },
     {
       key: 'address',
@@ -77,6 +153,16 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
     fields: [
       { name: 'code', label: 'Mã kho', type: 'text' },
       { name: 'name', label: 'Tên kho', type: 'text' },
+      { name: 'warehouse_type', label: 'Loại kho', type: 'select', options: WAREHOUSE_TYPE_OPTIONS },
+      {
+        name: 'is_group',
+        label: 'Là kho tổng',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Là kho tổng' },
+          { value: 'false', label: 'Kho thường' },
+        ],
+      },
       {
         name: 'is_active',
         label: 'Trạng thái',
@@ -121,5 +207,72 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
       defaultValue: true,
       hint: 'Ngừng dùng sẽ ẩn khỏi ô chọn kho; dữ liệu cũ vẫn giữ nguyên.',
     },
+    //  bao-CR-810 — mười ô của Kho sản xuất (mục 9 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`). Luật kiểm nằm ở
+    //  máy chủ (`catalog/warehouse_rules.py`): kho tổng không bật sổ kho, kho đã có phiếu không thành kho tổng...
+    {
+      name: 'warehouse_type',
+      label: 'Loại kho',
+      type: 'select',
+      section: 'Sổ kho sản xuất',
+      options: WAREHOUSE_TYPE_OPTIONS,
+      defaultValue: WAREHOUSE_TYPE_CODE.UNSET,
+      hint: 'Kho trung chuyển là kho không có thật, ghi hàng đang đi đường.',
+    },
+    {
+      name: 'is_group',
+      label: 'Là kho tổng',
+      type: 'switch',
+      section: 'Sổ kho sản xuất',
+      defaultValue: false,
+      hint: 'Kho tổng chỉ để gom các kho con khi xem tồn; không lập phiếu thẳng vào kho tổng.',
+    },
+    {
+      name: 'parent_id',
+      label: 'Thuộc kho tổng',
+      type: 'custom',
+      section: 'Sổ kho sản xuất',
+      defaultValue: null,
+      render: (ctx) => <WarehouseParentField {...ctx} />,
+    },
+    {
+      name: 'uses_stock_ledger',
+      label: 'Dùng sổ kho sản xuất',
+      type: 'custom',
+      section: 'Sổ kho sản xuất',
+      defaultValue: false,
+      //  Kho tổng không bật sổ kho (máy chủ chặn) — ẩn hẳn cho đỡ bấm rồi ăn lỗi.
+      showWhen: (values) => !values.is_group,
+      render: (ctx) => <StockLedgerSwitchField {...ctx} />,
+    },
+    {
+      name: 'company_id',
+      label: 'Công ty',
+      type: 'custom',
+      section: 'Sổ kho sản xuất',
+      defaultValue: null,
+      render: (ctx) => <WarehouseCompanyField {...ctx} />,
+    },
+    {
+      name: 'supplier_id',
+      label: 'Nơi gia công',
+      type: 'custom',
+      section: 'Sổ kho sản xuất',
+      defaultValue: null,
+      //  Chỉ có nghĩa với kho tại nơi gia công; kho cũ đã khai thì vẫn hiện để còn gỡ được.
+      showWhen: (values) =>
+        Number(values.warehouse_type) === WAREHOUSE_TYPE_CODE.PROCESSOR || toRefId(values.supplier_id) !== null,
+      render: (ctx) => <WarehouseSupplierField {...ctx} />,
+    },
+    {
+      name: 'misa_code',
+      label: 'Mã kho bên kế toán',
+      type: 'text',
+      section: 'Sổ kho sản xuất',
+      placeholder: 'Mã kho trên phần mềm kế toán',
+      hint: 'Dùng khi xuất bảng kê gửi kế toán.',
+    },
+    { name: 'contact_name', label: 'Người nhận hàng', type: 'text', section: 'Liên hệ' },
+    { name: 'contact_phone', label: 'Điện thoại', type: 'text', section: 'Liên hệ' },
+    { name: 'note', label: 'Ghi chú', type: 'textarea', section: 'Liên hệ', fullWidth: true },
   ],
 }

@@ -234,7 +234,10 @@ def _extra_cost_shares(doc: StockDoc, legs: list[Leg], zero_cost: bool) -> dict[
 
 def _describe(key: BalanceKey, names: dict) -> str:
     brand = names["brands"].get(key.brand_id, "dùng chung") if key.brand_id else "dùng chung"
-    text = f"mã {names['products'].get(key.product_id, key.product_id)}, kho {names['warehouses'].get(key.warehouse_id, key.warehouse_id)}, thương hiệu {brand}"
+    warehouse = str(names["warehouses"].get(key.warehouse_id, key.warehouse_id))
+    #  Tên kho thường đã có chữ *Kho* ở đầu ("Kho VTBB của nhà máy..."): không thêm lần nữa.
+    warehouse = warehouse if warehouse.casefold().startswith("kho") else f"kho {warehouse}"
+    text = f"mã {names['products'].get(key.product_id, key.product_id)}, {warehouse}, thương hiệu {brand}"
     if key.condition != int(StockCondition.NORMAL):
         text += f", tình trạng {names['conditions'].get(key.condition, key.condition)}"
     return text

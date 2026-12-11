@@ -36,6 +36,13 @@ export const appRoutes = {
     /** Danh mục Kho. */
     warehouses: '/inventory/warehouses',
     warehouseDetail: (id: number | string) => `/inventory/warehouses/${id}`,
+    /** Kho sản xuất (bao-CR-810): danh sách phiếu kho M1. */
+    stockDocs: '/inventory/docs',
+    /** Lập phiếu kho mới; `type` 1..4 là loại phiếu (nhập, xuất, chuyển, điều chỉnh). */
+    stockDocNew: (type?: number) => (type ? `/inventory/docs/new?type=${type}` : '/inventory/docs/new'),
+    stockDocDetail: (id: number | string) => `/inventory/docs/${id}`,
+    /** Tồn kho theo sổ kho sản xuất (M4) — khác `stock` là tồn theo Thu mua. */
+    productionStock: '/inventory/production-stock',
   },
   procurement: {
     root: '/procurement',

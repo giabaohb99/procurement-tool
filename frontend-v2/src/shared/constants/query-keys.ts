@@ -577,6 +577,24 @@ export const queryKeys = {
     warehouses: () => ['inventory', 'warehouses'] as const,
     itemGroups: () => ['inventory', 'item-groups'] as const,
     products: (search: string) => ['inventory', 'products', search] as const,
+    //  Kho sản xuất (bao-CR-810). Gốc `stockDocsAll` để xác nhận / hủy phiếu dọn cả danh sách lẫn từng phiếu.
+    stockDocsAll: () => ['inventory', 'stock-docs'] as const,
+    stockDocs: (params?: Record<string, unknown>) => ['inventory', 'stock-docs', 'list', params ?? {}] as const,
+    stockDoc: (id: number) => ['inventory', 'stock-docs', 'detail', id] as const,
+    stockReasons: (docType?: number) => ['inventory', 'stock-reasons', docType ?? 0] as const,
+    stockBalancesAll: () => ['inventory', 'stock-balances'] as const,
+    stockBalances: (params?: Record<string, unknown>) => ['inventory', 'stock-balances', params ?? {}] as const,
+    /** Kho đủ mười cột mới (loại kho, kho tổng, sổ kho sản xuất) cho ô chọn kho của phiếu và tồn kho. */
+    stockWarehouses: () => ['inventory', 'stock-warehouses'] as const,
+    stockCompanies: () => ['inventory', 'stock-companies'] as const,
+    productBrands: () => ['inventory', 'product-brands'] as const,
+    stockProducts: (search: string) => ['inventory', 'stock-products', search] as const,
+    stockSuppliers: (search: string) => ['inventory', 'stock-suppliers', search] as const,
+    stockSupplier: (id: number) => ['inventory', 'stock-supplier', id] as const,
+    stockUnits: () => ['inventory', 'stock-units'] as const,
+    stockEmployees: (search: string) => ['inventory', 'stock-employees', search] as const,
+    stockEmployee: (id: number) => ['inventory', 'stock-employee', id] as const,
+    stockUsers: (search: string) => ['inventory', 'stock-users', search] as const,
   },
   /** Kế toán › Phân quyền kết nối — bản gương VPN của webvpn (duoc-CR-805). */
   accounting: {

@@ -259,8 +259,12 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
 - Đường API danh sách loại nhập xuất và tồn kho hiện tại (lọc kho tổng gồm kho con, che giá theo công ty của từng dòng);
   script nạp tồn ban đầu từ tệp sổ vật tư bao bì của phòng: tìm kho theo mã, tên, mã kho kế toán; kho hàng lỗi riêng nạp vào kho
   chính với tình trạng lỗi; dòng trống thương hiệu về DEGO; gợi ý giá mua gần nhất; bù danh mục kho. Đã chạy ở máy lập trình
-  bằng bản sao tệp đang có: 18 phiếu nháp, 67 dòng. Giao diện bốn màn (danh mục kho, danh sách phiếu, một phiếu, tồn kho) đang
-  làm.
+  bằng bản sao tệp đang có: 18 phiếu nháp, 67 dòng.
+- Giao diện bốn màn: danh mục kho thêm mười ô, danh sách phiếu kho, một phiếu (lưu nháp, kiểm tồn trước và sau, xác nhận có hộp
+  tóm tắt, hủy phiếu bắt lý do, nhập theo đơn vị khác, lô, số yêu cầu, số thùng, giá bán nội bộ), tồn kho (lọc kho tổng, nút lập
+  phiếu chuyển từ dòng tồn). Hai lượt rà độc lập phần giao diện: lượt một tìm ra lỗi lưu phiếu làm mất ô dòng không hiện trên màn
+  (sửa ở máy chủ: chỉ ghi ô được gửi), lượt hai tìm ra giá theo thùng dựng lại bị lẻ làm phiếu không lưu được; đã sửa hết. Đã
+  bấm thử trên trình duyệt ở máy lập trình: xác nhận phiếu tồn ban đầu 13 dòng, chuyển kho vượt tồn bị chặn, chuyển kho được.
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.

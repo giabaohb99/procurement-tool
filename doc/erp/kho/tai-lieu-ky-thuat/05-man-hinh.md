@@ -245,4 +245,31 @@ Người lập trình ghi vào đây mỗi điểm về màn mà tài liệu ch�
 
 | Ngày | Màn | Điểm | Đã chọn |
 |---|---|---|---|
-| | | | |
+| 11/12/2026 | Menu | Mục 1 nói *Danh mục kho* ở lại nhóm cũ, sơ đồ mục 2 đặt nó dưới *Thiết lập* | Theo sơ đồ mục 2: nhóm *Kho sản xuất* (Phiếu kho, Tồn kho), nhóm *Thiết lập* (Danh mục Kho), nhóm *Tồn theo Thu mua* (Tổng quan, Tồn kho cũ, giữ nguyên nhãn) |
+| 11/12/2026 | M7 | Dạng cây theo kho tổng | Chưa vẽ cây; có cột *Thuộc kho tổng* (kho tổng hiện nhãn *Là kho tổng*), cột *Loại kho*, *Sổ kho sản xuất*; cột *Công ty*, *Nơi gia công* ẩn sẵn |
+| 11/12/2026 | M7 | Các ô mới nằm đâu trên biểu mẫu | Nhóm *Sổ kho sản xuất* (loại kho, là kho tổng, thuộc kho tổng, dùng sổ kho, công ty, nơi gia công, mã kho bên kế toán) và nhóm *Liên hệ* (người nhận hàng, điện thoại, ghi chú). Ô *nơi gia công* chỉ hiện khi loại kho là *kho tại nơi gia công* hoặc đã có giá trị; công tắc sổ kho ẩn khi là kho tổng |
+| 11/12/2026 | M7 | Tắt *dùng sổ kho sản xuất* | Không hỏi; máy chủ tự chặn khi kho đã có dòng sổ |
+| 11/12/2026 | M1 | Ô trạng thái | Ba lựa chọn ngoài từng trạng thái: *Nháp và đã xác nhận* (mặc định, gửi `status__in=1,2`), *Mọi trạng thái* |
+| 11/12/2026 | M1 | Lọc kho | Chỉ liệt kê kho bật sổ kho sản xuất, không gồm kho tổng; chọn kho thì ra cả phiếu có kho đó là kho nhận |
+| 11/12/2026 | M1 | Lọc người lập | Ô chọn luôn có *Phiếu tôi lập*; ai có quyền xem tài khoản thì tìm thêm tài khoản khác theo tên (`created_by` là id tài khoản) |
+| 11/12/2026 | M1 | Cột *Tổng tiền* | Hiện khi máy chủ trả số, trống khi máy chủ trả rỗng (người xem không được xem giá); giao diện không tự che |
+| 11/12/2026 | M1 | Phiếu gốc và phiếu hủy | Nhãn *Phiếu hủy của ...* dưới số phiếu là liên kết sang phiếu gốc; phiếu gốc đã hủy có liên kết *Phiếu hủy ...* dưới trạng thái |
+| 11/12/2026 | M2 | Nút *Kiểm tồn* | Phiếu nháp có nút *Kiểm tồn*: đang sửa dở thì lưu trước rồi gọi xem trước. Lưu nháp xong cũng tự kiểm tồn. Sửa phiếu sau lần kiểm thì cột tồn trước / tồn sau để trống tới lần kiểm kế |
+| 11/12/2026 | M2 | Xác nhận khi đang sửa dở | Lưu trước rồi mới xem trước và mở hộp xác nhận |
+| 11/12/2026 | M2 | Tồn trước / tồn sau của phiếu chuyển | Hiện theo kho giao (chỗ có thể thiếu); hộp xác nhận hiện cả hai kho |
+| 11/12/2026 | M2 | Lỗi không phải lỗi chặn (người lập tự xác nhận, người hủy trùng người lập) | Nêu nguyên văn trong hộp thoại xác nhận / hủy, không chỉ nổi một dòng ở góc màn |
+| 11/12/2026 | M2 | Tình trạng hàng trên dòng | Mọi loại phiếu chọn được cả bốn tình trạng (phiếu chuyển từ dòng *chờ kiểm* cần chọn *chờ kiểm* bên giao); máy chủ kiểm khi xác nhận |
+| 11/12/2026 | M2 | Thương hiệu nhận, tình trạng nhận để trống | Coi là bằng bên giao, gửi đúng giá trị đó lên máy chủ; ô khác bên giao tô vàng |
+| 11/12/2026 | M2 | Ô *Công ty mua*, cột giá bán | Nhận ra loại bán theo MÃ loại nhập xuất: *Công ty mua* khi mã `XUAT_BAN_NB`; *Đơn giá bán*, *Thành tiền bán* khi mã `XUAT_BAN_NB` hoặc `XUAT_BAN_GC` (hoặc dòng đã có giá bán) |
+| 11/12/2026 | M2 | Tiền trên phiếu | Không tự che theo quyền: phiếu nhập luôn có cột giá (người lập gõ); loại khác có cột thành tiền khi máy chủ trả số |
+| 11/12/2026 | M2 | Cột Lô | Chưa có đường API danh mục lô: ô chỉ hiện lô đang có trên dòng (kể cả lô mang sang từ *Lập phiếu chuyển* ở M4) và giữ nguyên khi lưu. Chọn lô, tạo lô nhanh làm cùng M10 |
+| 11/12/2026 | M2 | Nhập theo đơn vị khác | Nút *Nhập theo đơn vị khác* trên dòng mở bốn ô: đơn vị giao dịch, số theo đơn vị đó, hệ số, giá một đơn vị giao dịch (chỉ phiếu nhập). Khi đang dùng, ô số thực chỉ hiện số quy đổi (máy chủ tính); bỏ thì số quy đổi được giữ làm số thực. Các cột này, cùng Lô, Số yêu cầu, VAT %, Số thùng, Quy cách thùng, Ghi chú, nằm trong nhóm *Bảng rút gọn* |
+| 11/12/2026 | M2 | Giá gồm VAT | Phiếu nhập có cột VAT % (ẩn ở bảng rút gọn); có VAT thì dưới ô đơn giá hiện dòng nhỏ *giá gồm VAT* |
+| 11/12/2026 | M2 | Ô dòng màn không sửa | Ngày hàng về của tồn ban đầu, lô nhận, dòng gốc, dòng đơn mua: gửi lại đúng giá trị đang có khi lưu, không gửi giá trị trống |
+| 11/12/2026 | M2 | Nhân sự yêu cầu | Ô chọn nhân sự tìm theo mã, tên (id NHÂN SỰ); cần quyền xem nhân sự |
+| 11/12/2026 | M2 | Thiếu quyền | Thiếu quyền xem danh mục kho thì báo rõ ở đầu phiếu; mở `/inventory/docs/new` mà không có quyền tạo phiếu thì báo không có quyền. Mã chưa có đơn vị hiện mờ, không chọn được |
+| 11/12/2026 | M2 | Chọn kho | Chỉ kho bật sổ kho, không phải kho tổng, đang dùng. Chọn kho có gắn công ty thì điền sẵn công ty khi ô công ty còn trống |
+| 11/12/2026 | M4 | Lọc kho | Liệt kê kho tổng (ghi *kho tổng*) và kho bật sổ kho; thương hiệu có mục *Dùng chung* (`brand_id=0`); công tắc *Chỉ dòng còn hàng* bật sẵn |
+| 11/12/2026 | M4 | Cột tiền | Chỉ có cột *Giá trị*, *Giá bình quân* khi người xem có `stock_value.read`; ô của dòng ngoài phạm vi giá để trống |
+| 11/12/2026 | M4 | *Lập phiếu chuyển* | Mở phiếu chuyển mới qua tham số đường dẫn (kho, công ty, mã, thương hiệu, tình trạng, lô, chủ hàng), mở tab mới hay gửi link vẫn giữ |
+| 11/12/2026 | M7 | Bật *là kho tổng* | Tự tắt *dùng sổ kho sản xuất* khi lưu (ô đó đã ẩn với kho tổng); lưu kho xong ô chọn kho của Phiếu kho, Tồn kho nạp lại ngay |

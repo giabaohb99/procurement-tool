@@ -1,0 +1,253 @@
+import { describe, expect, it } from 'vitest'
+
+import { STOCK_CONDITION_CODE, STOCK_DOC_TYPE_CODE } from '@/shared/constants/statuses'
+import type { StockDocLineDraft } from '../types/stock-doc'
+import {
+  POSTED_EDITABLE_FIELDS,
+  buildDocPayload,
+  displayDocNo,
+  emptyHeader,
+  effectiveQty,
+  emptyLine,
+  hasBlockingErrors,
+  lineFromDoc,
+  mapPreviewByLine,
+  parseDocType,
+  reversalLabel,
+  toNumber,
+  todayIso,
+} from './stock-doc-form'
+
+const { RECEIPT, ISSUE, TRANSFER, ADJUSTMENT } = STOCK_DOC_TYPE_CODE
+
+function line(patch: Partial<StockDocLineDraft>): StockDocLineDraft {
+  return emptyLine({ product_id: 7, product_code: 'VT01', ...patch })
+}
+
+describe('toNumber', () => {
+  it('reads decimal strings and numbers, returns null for blanks and garbage', () => {
+    expect(toNumber('12.500')).toBe(12.5)
+    expect(toNumber(0)).toBe(0)
+    expect(toNumber('-3')).toBe(-3)
+    expect(toNumber('')).toBeNull()
+    expect(toNumber(null)).toBeNull()
+    expect(toNumber(undefined)).toBeNull()
+    expect(toNumber('abc')).toBeNull()
+  })
+})
+
+describe('parseDocType', () => {
+  it('accepts only the four doc type codes', () => {
+    expect(parseDocType('1')).toBe(RECEIPT)
+    expect(parseDocType('4')).toBe(ADJUSTMENT)
+    for (const bad of ['0', '5', '-1', '1.5', '', null, undefined, 'abc']) {
+      expect(parseDocType(bad)).toBeNull()
+    }
+  })
+})
+
+describe('doc labels', () => {
+  it('shows the official number once posted, the draft code before', () => {
+    expect(displayDocNo({ doc_no: null, code: 'PN2612-00001' })).toBe('PN2612-00001')
+    expect(displayDocNo({ doc_no: 'PN-001', code: 'PN2612-00001' })).toBe('PN-001')
+  })
+
+  it('labels a reversal doc with the original number, falls back to the id when the server omits it', () => {
+    expect(reversalLabel({ reverses_doc_id: null })).toBe('')
+    expect(reversalLabel({ reverses_doc_id: 9, reverses_doc_no: 'PX-005' })).toBe('Phiếu hủy của PX-005')
+    expect(reversalLabel({ reverses_doc_id: 9 })).toBe('Phiếu hủy của phiếu #9')
+  })
+})
+
+describe('buildDocPayload', () => {
+  const header = { ...emptyHeader(RECEIPT, '2026-12-11'), company_id: 1, warehouse_id: 2, note: 'ghi', partner_id: 5 }
+
+  it('sends only the text fields allowed after posting, never lines', () => {
+    //  Gửi thêm ô khác cho phiếu đã xác nhận là máy chủ trả 400 cả lần lưu.
+    const payload = buildDocPayload(header, [line({ qty: 3 })], true)
+    expect(Object.keys(payload).sort()).toEqual([...POSTED_EDITABLE_FIELDS].sort())
+    expect(payload).not.toHaveProperty('lines')
+    expect(payload.note).toBe('ghi')
+  })
+
+  it('drops blank lines the user added but never filled', () => {
+    const payload = buildDocPayload(header, [line({ qty: 2 }), emptyLine()], false)
+    expect(payload.lines).toHaveLength(1)
+  })
+
+  it('keeps the line id so the server edits instead of re-creating the line', () => {
+    const payload = buildDocPayload(header, [line({ id: 44, qty: 1 }), line({ qty: 1 })], false)
+    const lines = payload.lines as Record<string, unknown>[]
+    expect(lines[0].id).toBe(44)
+    expect(lines[1]).not.toHaveProperty('id')
+  })
+
+  it('sends the typed unit cost only on receipts', () => {
+    const receipt = buildDocPayload(header, [line({ qty: 1, unit_cost: 1500 })], false)
+    expect((receipt.lines as Record<string, unknown>[])[0].unit_cost).toBe(1500)
+    const issue = buildDocPayload({ ...header, doc_type: ISSUE }, [line({ qty: 1, unit_cost: 1500 })], false)
+    expect((issue.lines as Record<string, unknown>[])[0].unit_cost).toBeNull()
+    expect(issue.extra_cost).toBe(0)
+  })
+
+  it('never sends a negative quantity outside adjustment docs', () => {
+    const issue = buildDocPayload({ ...header, doc_type: ISSUE }, [line({ qty: -5 })], false)
+    expect((issue.lines as Record<string, unknown>[])[0].qty).toBe(5)
+    const adjust = buildDocPayload({ ...header, doc_type: ADJUSTMENT }, [line({ qty: -5 })], false)
+    expect((adjust.lines as Record<string, unknown>[])[0].qty).toBe(-5)
+  })
+
+  it('fills the receiving brand and condition of a transfer from the sending side when left blank', () => {
+    const transfer = { ...header, doc_type: TRANSFER, to_warehouse_id: 3, partner_id: 5 }
+    const payload = buildDocPayload(
+      transfer,
+      [
+        line({ brand_id: 4, condition: STOCK_CONDITION_CODE.PENDING_QC, qty: 2 }),
+        line({ brand_id: 4, to_brand_id: 6, condition: STOCK_CONDITION_CODE.PENDING_QC, to_condition: STOCK_CONDITION_CODE.NORMAL, qty: 1 }),
+      ],
+      false,
+    )
+    const [same, changed] = payload.lines as Record<string, unknown>[]
+    expect(same).toMatchObject({ to_brand_id: 4, to_condition: STOCK_CONDITION_CODE.PENDING_QC })
+    expect(changed).toMatchObject({ to_brand_id: 6, to_condition: STOCK_CONDITION_CODE.NORMAL })
+    //  Phiếu chuyển không có nhà cung cấp: ô bị ẩn nhưng giá trị cũ không được lọt lên.
+    expect(payload.partner_id).toBeNull()
+    expect(payload.to_warehouse_id).toBe(3)
+  })
+
+  it('does not leak a receiving warehouse into non-transfer docs', () => {
+    const payload = buildDocPayload({ ...header, to_warehouse_id: 3 }, [], false)
+    expect(payload.to_warehouse_id).toBeNull()
+    expect(payload.lines).toEqual([])
+  })
+})
+
+describe('round trip of a saved line', () => {
+  const serverLine = {
+    id: 85,
+    line_no: 1,
+    product_id: 6356,
+    product_code: 'NHG4680',
+    brand_id: 6,
+    condition: 1,
+    lot_id: 12,
+    lot_no: 'L-01',
+    owner_type: 2,
+    owner_id: 40,
+    to_brand_id: null,
+    to_condition: null,
+    to_lot_id: null,
+    qty: 4179.0,
+    qty_requested: '4200',
+    unit_cost: null,
+    amount: null,
+    entry_unit_id: null,
+    entry_qty: null,
+    entry_factor: 1.0,
+    pack_qty: 10,
+    pack_size: 420,
+    source_line_id: 0,
+    ref_line_id: null,
+    aged_from: '2026-05-05',
+    note: 'Nạp từ TỒN KHO dòng 2125',
+  }
+
+  it('keeps fields the screen does not edit (arrival date, lot, owner) instead of blanking them', () => {
+    //  Lỗi thật lượt rà 11/12/2026: lưu lại phiếu tồn ban đầu làm mất `aged_from`, lô, chủ hàng của dòng.
+    const header = { ...emptyHeader(RECEIPT, '2026-12-11'), company_id: 2, warehouse_id: 32 }
+    const [sent] = buildDocPayload(header, [lineFromDoc(serverLine)], false).lines as Record<string, unknown>[]
+    expect(sent).toMatchObject({
+      id: 85,
+      aged_from: '2026-05-05',
+      lot_id: 12,
+      owner_type: 2,
+      owner_id: 40,
+      qty: 4179,
+      qty_requested: 4200,
+      pack_qty: 10,
+      pack_size: 420,
+      note: 'Nạp từ TỒN KHO dòng 2125',
+    })
+    //  Ô trống ở máy chủ thì không gửi giá trị trống đè lên.
+    expect(sent).not.toHaveProperty('to_lot_id')
+    expect(sent).not.toHaveProperty('ref_line_id')
+    expect(sent).not.toHaveProperty('source_line_id')
+  })
+
+  it('sends the entry unit block only when both unit and entry quantity are set', () => {
+    const header = { ...emptyHeader(RECEIPT, '2026-12-11'), company_id: 2, warehouse_id: 32 }
+    const half = line({ entry_unit_id: 3, entry_qty: null, qty: 7 })
+    const full = line({ entry_unit_id: 3, entry_qty: 20, entry_factor: 5000, entry_unit_cost: 1500000, qty: 0 })
+    const [a, b] = buildDocPayload(header, [half, full], false).lines as Record<string, unknown>[]
+    expect(a).toMatchObject({ entry_unit_id: null, entry_qty: null, entry_factor: 1, qty: 7 })
+    expect(a).not.toHaveProperty('entry_unit_cost')
+    expect(b).toMatchObject({ entry_unit_id: 3, entry_qty: 20, entry_factor: 5000, entry_unit_cost: 1500000 })
+    expect(effectiveQty(full)).toBe(100000)
+  })
+
+  it('rebuilds the per-entry-unit price from the stored unit cost', () => {
+    const restored = lineFromDoc({ ...serverLine, entry_unit_id: 3, entry_qty: '20', entry_factor: '5000', unit_cost: '300' })
+    expect(restored.entry_unit_cost).toBe(1500000)
+    expect(effectiveQty(restored)).toBe(100000)
+  })
+
+  //  Rà lần hai 11/12/2026: 1.000.000 một thùng, hệ số 12 → máy chủ lưu đơn giá 83333.3333; nhân lại ra 999999.9996
+  //  (4 số lẻ) là máy chủ trả 422 và phiếu nháp không lưu được nữa, kể cả khi chỉ sửa ghi chú.
+  it('rebuilds a non-divisible per-entry-unit price with at most two decimals, preferring the stored amount', () => {
+    const fromAmount = lineFromDoc({
+      ...serverLine, entry_unit_id: 3, entry_qty: '10', entry_factor: '12', unit_cost: '83333.3333', amount: '10000000',
+    })
+    expect(fromAmount.entry_unit_cost).toBe(1000000)
+    const fromCost = lineFromDoc({
+      ...serverLine, entry_unit_id: 3, entry_qty: '7', entry_factor: '3', unit_cost: '33333.3333', amount: null,
+    })
+    expect(fromCost.entry_unit_cost).toBe(100000)
+    expect(Number.isInteger(Math.round((fromCost.entry_unit_cost ?? 0) * 100))).toBe(true)
+    expect(String(fromCost.entry_unit_cost).split('.')[1]?.length ?? 0).toBeLessThanOrEqual(2)
+  })
+})
+
+describe('mapPreviewByLine', () => {
+  it('returns an empty map when there is no preview yet', () => {
+    expect(mapPreviewByLine(null, 1).size).toBe(0)
+    expect(mapPreviewByLine({ lines: [] }, 1).size).toBe(0)
+  })
+
+  it('reports the shortage when stock after goes negative', () => {
+    const map = mapPreviewByLine(
+      {
+        lines: [
+          { line_id: 1, line_no: 1, product_id: 7, warehouse_id: 2, brand_id: null, condition: 1, qty_before: '3', qty_change: '-5', qty_after: '-2' },
+          { line_id: 2, line_no: 2, product_id: 8, warehouse_id: 2, brand_id: null, condition: 1, qty_before: 0, qty_change: 4, qty_after: 4 },
+        ],
+      },
+      2,
+    )
+    expect(map.get(1)).toEqual({ before: 3, after: -2, shortage: 2 })
+    expect(map.get(2)).toEqual({ before: 0, after: 4, shortage: 0 })
+  })
+
+  it('reads the sending warehouse leg of a transfer, whatever order the legs come in', () => {
+    const legs = [
+      { line_id: 5, line_no: 1, product_id: 7, warehouse_id: 9, brand_id: null, condition: 1, qty_before: 0, qty_change: 2, qty_after: 2 },
+      { line_id: 5, line_no: 1, product_id: 7, warehouse_id: 2, brand_id: null, condition: 1, qty_before: 1, qty_change: -2, qty_after: -1 },
+    ]
+    expect(mapPreviewByLine({ lines: legs }, 2).get(5)).toEqual({ before: 1, after: -1, shortage: 1 })
+    //  Không biết kho giao (null) thì lấy lần đổi đầu tiên, không nổ.
+    expect(mapPreviewByLine({ lines: legs }, null).get(5)?.after).toBe(2)
+  })
+})
+
+describe('hasBlockingErrors', () => {
+  it('only errors block, warnings do not', () => {
+    expect(hasBlockingErrors(null)).toBe(false)
+    expect(hasBlockingErrors({ errors: [] })).toBe(false)
+    expect(hasBlockingErrors({ errors: [{ rule: 'r1', level: 'error', message: 'x' }] })).toBe(true)
+  })
+})
+
+describe('todayIso', () => {
+  it('pads month and day', () => {
+    expect(todayIso(new Date(2026, 0, 5))).toBe('2026-01-05')
+  })
+})

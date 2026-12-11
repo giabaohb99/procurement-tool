@@ -1,0 +1,359 @@
+import { STOCK_CONDITION_CODE, STOCK_DOC_STATUS_CODE, STOCK_DOC_TYPE_CODE, STOCK_OWNER_CODE } from '@/shared/constants/statuses'
+import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
+import type {
+  DecimalValue,
+  StockDoc,
+  StockDocHeaderDraft,
+  StockDocLine,
+  StockDocLineDraft,
+  StockPreviewLine,
+  StockPreviewResult,
+} from '../types/stock-doc'
+
+/**
+ * Hàm thuần của màn Phiếu kho (M2): đổi phiếu máy chủ trả thành bản nháp trên màn, dựng gói gửi lên, ghép kết quả xem
+ * trước vào từng dòng. Tách khỏi trang để kiểm bằng bài kiểm, không phải bấm tay.
+ */
+
+/** DECIMAL máy chủ trả (chuỗi hoặc số) thành số; trống hoặc không phải số thì `null`. */
+export function toNumber(value: DecimalValue): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const num = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(num) ? num : null
+}
+
+/** Đọc `?type=` trên đường dẫn: chỉ nhận đúng bốn mã loại phiếu, còn lại `null` (màn bắt chọn loại). */
+export function parseDocType(raw: string | null | undefined): number | null {
+  const num = Number(raw)
+  return Object.values(STOCK_DOC_TYPE_CODE).some((code) => code === num) ? num : null
+}
+
+/** Số hiện của phiếu: số chính thức nếu đã có, chưa có thì số tạm. */
+export function displayDocNo(doc: Pick<StockDoc, 'doc_no' | 'code'>): string {
+  return doc.doc_no || doc.code
+}
+
+/**
+ * Nhãn của phiếu hủy: *Phiếu hủy của <số phiếu gốc>*. Dữ liệu cũ thiếu số phiếu gốc thì ghi theo id để vẫn lần ra được.
+ * Phiếu thường trả chuỗi rỗng.
+ */
+export function reversalLabel(doc: Pick<StockDoc, 'reverses_doc_id' | 'reverses_doc_no'>): string {
+  if (!doc.reverses_doc_id) return ''
+  return `Phiếu hủy của ${doc.reverses_doc_no || `phiếu #${doc.reverses_doc_id}`}`
+}
+
+let lineSeq = 0
+/** Khóa React cho dòng mới (chưa có id). Không dùng chỉ số mảng: xóa dòng giữa là ô nhập nhảy sang dòng kế. */
+function nextLineKey(): string {
+  lineSeq += 1
+  return `new-${lineSeq}`
+}
+
+export function emptyLine(prefill: Partial<StockDocLineDraft> = {}): StockDocLineDraft {
+  return {
+    key: nextLineKey(),
+    product_id: null,
+    product_code: '',
+    product_name: '',
+    unit_name: '',
+    brand_id: null,
+    condition: STOCK_CONDITION_CODE.NORMAL,
+    to_brand_id: null,
+    to_condition: null,
+    qty: 0,
+    unit_cost: null,
+    note: '',
+    amount: null,
+    lot_id: null,
+    lot_no: '',
+    owner_type: STOCK_OWNER_CODE.OWN,
+    owner_id: 0,
+    qty_requested: null,
+    entry_unit_id: null,
+    entry_unit_name: '',
+    entry_qty: null,
+    entry_factor: 1,
+    entry_unit_cost: null,
+    pack_qty: null,
+    pack_size: null,
+    sale_price: null,
+    sale_amount: null,
+    vat_rate: null,
+    preserved: {},
+    ...prefill,
+  }
+}
+
+export function emptyHeader(docType: number, today: string): StockDocHeaderDraft {
+  return {
+    doc_type: docType,
+    doc_date: today,
+    reason_id: null,
+    company_id: null,
+    warehouse_id: null,
+    to_warehouse_id: null,
+    dest_warehouse_id: null,
+    partner_id: null,
+    counter_company_id: null,
+    source_code: '',
+    invoice_no: '',
+    ext_order_code: '',
+    sales_order_code: '',
+    cost_note: '',
+    extra_cost: 0,
+    extra_cost_in_stock: true,
+    requested_by: null,
+    deliverer_name: '',
+    receiver_name: '',
+    delivery_address: '',
+    driver_name: '',
+    vehicle_no: '',
+    note: '',
+    print_note: '',
+  }
+}
+
+export function headerFromDoc(doc: StockDoc): StockDocHeaderDraft {
+  return {
+    doc_type: doc.doc_type,
+    doc_date: (doc.doc_date ?? '').slice(0, 10),
+    reason_id: doc.reason_id ?? null,
+    company_id: doc.company_id ?? null,
+    warehouse_id: doc.warehouse_id ?? null,
+    to_warehouse_id: doc.to_warehouse_id ?? null,
+    dest_warehouse_id: doc.dest_warehouse_id ?? null,
+    partner_id: doc.partner_id ?? null,
+    counter_company_id: doc.counter_company_id ?? null,
+    source_code: doc.source_code ?? '',
+    invoice_no: doc.invoice_no ?? '',
+    ext_order_code: doc.ext_order_code ?? '',
+    sales_order_code: doc.sales_order_code ?? '',
+    cost_note: doc.cost_note ?? '',
+    extra_cost: toNumber(doc.extra_cost) ?? 0,
+    extra_cost_in_stock: doc.extra_cost_in_stock ?? true,
+    requested_by: doc.requested_by ?? null,
+    deliverer_name: doc.deliverer_name ?? '',
+    receiver_name: doc.receiver_name ?? '',
+    delivery_address: doc.delivery_address ?? '',
+    driver_name: doc.driver_name ?? '',
+    vehicle_no: doc.vehicle_no ?? '',
+    note: doc.note ?? '',
+    print_note: doc.print_note ?? '',
+  }
+}
+
+/**
+ * Ô dòng màn KHÔNG bày ra để sửa nhưng phải giữ nguyên khi lưu lại phiếu. Máy chủ chỉ ghi ô được gửi lên (dòng có id), nên
+ * gửi đúng giá trị đang có là đủ an toàn; ô trống thì không gửi.
+ */
+const PRESERVED_LINE_FIELDS = ['aged_from', 'to_lot_id', 'source_line_id', 'ref_line_id'] as const
+
+/**
+ * Giá một đơn vị giao dịch (một thùng, một cuộn) dựng lại từ dòng máy chủ trả. Ưu tiên `amount / entry_qty` vì máy chủ giữ đúng
+ * tổng tiền theo chứng từ; chỉ khi chưa có thì mới nhân lại từ đơn giá đã làm tròn 4 số lẻ. Luôn làm tròn 2 số lẻ: máy chủ
+ * chỉ nhận 2 số lẻ, gửi `999999.9996` (83333.3333 x 12) là lỗi 422 và phiếu không lưu được nữa (rà lần hai 11/12/2026).
+ */
+function rebuildEntryUnitCost(line: StockDocLine, unitCost: number | null, factor: number): number | null {
+  const amount = toNumber(line.amount)
+  const entryQty = toNumber(line.entry_qty)
+  const raw = amount !== null && entryQty ? amount / entryQty : unitCost !== null ? unitCost * factor : null
+  return raw === null ? null : Math.round(raw * 100) / 100
+}
+
+export function lineFromDoc(line: StockDocLine): StockDocLineDraft {
+  const factor = toNumber(line.entry_factor) ?? 1
+  const unitCost = toNumber(line.unit_cost)
+  const preserved: Record<string, unknown> = {}
+  for (const field of PRESERVED_LINE_FIELDS) {
+    const value = line[field]
+    if (value !== null && value !== undefined && value !== '' && value !== 0) preserved[field] = value
+  }
+  return {
+    key: `id-${line.id}`,
+    id: line.id,
+    product_id: line.product_id,
+    product_code: line.product_code ?? '',
+    product_name: line.product_name ?? '',
+    unit_name: line.unit_name ?? '',
+    brand_id: line.brand_id ?? null,
+    condition: line.condition || STOCK_CONDITION_CODE.NORMAL,
+    to_brand_id: line.to_brand_id ?? null,
+    to_condition: line.to_condition ?? null,
+    qty: toNumber(line.qty) ?? 0,
+    unit_cost: toNumber(line.unit_cost),
+    note: line.note ?? '',
+    amount: toNumber(line.amount),
+    lot_id: line.lot_id ?? null,
+    lot_no: line.lot_no ?? '',
+    owner_type: line.owner_type || STOCK_OWNER_CODE.OWN,
+    owner_id: line.owner_id ?? 0,
+    qty_requested: toNumber(line.qty_requested),
+    entry_unit_id: line.entry_unit_id ?? null,
+    entry_unit_name: line.entry_unit_name ?? '',
+    entry_qty: toNumber(line.entry_qty),
+    entry_factor: factor,
+    //  Máy chủ không lưu giá theo đơn vị giao dịch; dựng lại từ đơn giá theo đơn vị tồn để ô hiện đúng số đã gõ.
+    entry_unit_cost: line.entry_unit_id ? rebuildEntryUnitCost(line, unitCost, factor) : null,
+    pack_qty: toNumber(line.pack_qty),
+    pack_size: line.pack_size ?? null,
+    sale_price: toNumber(line.sale_price),
+    sale_amount: toNumber(line.sale_amount),
+    vat_rate: toNumber(line.vat_rate),
+    preserved,
+  }
+}
+
+/** Dòng đang nhập theo đơn vị giao dịch (đã chọn đơn vị và gõ số theo đơn vị đó). */
+export function usesEntryUnit(line: Pick<StockDocLineDraft, 'entry_unit_id' | 'entry_qty'>): boolean {
+  return line.entry_unit_id !== null && line.entry_qty !== null
+}
+
+/** Số thực theo đơn vị tồn mà màn HIỆN: nhập theo đơn vị khác thì là `entry_qty × entry_factor` (máy chủ tính y vậy). */
+export function effectiveQty(line: Pick<StockDocLineDraft, 'qty' | 'entry_unit_id' | 'entry_qty' | 'entry_factor'>): number {
+  if (!usesEntryUnit(line)) return line.qty
+  return Math.round((line.entry_qty ?? 0) * (line.entry_factor || 1) * 1000) / 1000
+}
+
+/** Loại nhập xuất có giá bán (bán nội bộ, bán cho nơi gia công) — theo MÃ loại, mã hệ thống không đổi. */
+export const SALE_REASON_CODES: readonly string[] = ['XUAT_BAN_NB', 'XUAT_BAN_GC']
+/** Loại nhập xuất có công ty mua bên kia (bán nội bộ). */
+export const INTERNAL_SALE_REASON_CODES: readonly string[] = ['XUAT_BAN_NB']
+
+/** Ô chữ còn sửa được sau khi phiếu đã xác nhận — khớp `POSTED_EDITABLE_FIELDS` ở `stock/doc_service.py`. */
+export const POSTED_EDITABLE_FIELDS = [
+  'note',
+  'print_note',
+  'invoice_no',
+  'ext_order_code',
+  'sales_order_code',
+  'cost_note',
+  'driver_name',
+  'vehicle_no',
+  'receiver_name',
+  'deliverer_name',
+  'delivery_address',
+] as const satisfies readonly (keyof StockDocHeaderDraft)[]
+
+export function isDraft(doc: Pick<StockDoc, 'status'> | null | undefined): boolean {
+  return !doc || doc.status === STOCK_DOC_STATUS_CODE.DRAFT
+}
+
+/**
+ * Gói gửi lên cho một lần Lưu.
+ *
+ * Phiếu đã xác nhận: CHỈ các ô chữ được phép, không kèm dòng — gửi thêm ô khác là máy chủ trả 400 cả lần lưu.
+ * Phiếu nháp: đủ phần đầu kèm cả bộ dòng (dòng có `id` là sửa, thiếu `id` là dòng mới, dòng vắng mặt bị xóa). Dòng chưa
+ * chọn mã bị bỏ: đó là dòng trống người dùng vừa bấm thêm, gửi lên là 422. Ô thương hiệu nhận, tình trạng nhận để trống
+ * ở phiếu chuyển thì lấy bằng bên giao (máy chủ cần giá trị đích thật). Giá chỉ gửi ở phiếu nhập.
+ */
+export function buildDocPayload(
+  header: StockDocHeaderDraft,
+  lines: StockDocLineDraft[],
+  posted: boolean,
+): Record<string, unknown> {
+  if (posted) {
+    return Object.fromEntries(POSTED_EDITABLE_FIELDS.map((field) => [field, header[field]]))
+  }
+  const transfer = isTransferDoc(header.doc_type)
+  const withCost = typesUnitCost(header.doc_type)
+  const negativeOk = allowsNegativeQty(header.doc_type)
+  return {
+    doc_type: header.doc_type,
+    doc_date: header.doc_date || null,
+    reason_id: header.reason_id,
+    company_id: header.company_id,
+    warehouse_id: header.warehouse_id,
+    to_warehouse_id: transfer ? header.to_warehouse_id : null,
+    dest_warehouse_id: transfer ? header.dest_warehouse_id : null,
+    partner_id: transfer ? null : header.partner_id,
+    counter_company_id: header.counter_company_id,
+    source_code: header.source_code,
+    invoice_no: header.invoice_no,
+    ext_order_code: header.ext_order_code,
+    sales_order_code: header.sales_order_code,
+    cost_note: header.cost_note,
+    extra_cost: withCost ? header.extra_cost || 0 : 0,
+    extra_cost_in_stock: header.extra_cost_in_stock,
+    deliverer_name: header.deliverer_name,
+    receiver_name: header.receiver_name,
+    delivery_address: header.delivery_address,
+    driver_name: header.driver_name,
+    vehicle_no: header.vehicle_no,
+    requested_by: header.requested_by,
+    note: header.note,
+    print_note: header.print_note,
+    lines: lines
+      .filter((line) => line.product_id)
+      .map((line) => {
+        const entry = usesEntryUnit(line)
+        return {
+          ...line.preserved,
+          ...(line.id ? { id: line.id } : {}),
+          product_id: line.product_id,
+          brand_id: line.brand_id,
+          condition: line.condition,
+          lot_id: line.lot_id,
+          owner_type: line.owner_type,
+          owner_id: line.owner_id,
+          to_brand_id: transfer ? (line.to_brand_id ?? line.brand_id) : null,
+          to_condition: transfer ? (line.to_condition ?? line.condition) : null,
+          qty: negativeOk ? line.qty : Math.abs(line.qty),
+          qty_requested: line.qty_requested,
+          //  Đơn vị giao dịch: máy chủ tự tính `qty = entry_qty × entry_factor` và đơn giá từ `entry_unit_cost`.
+          entry_unit_id: entry ? line.entry_unit_id : null,
+          entry_qty: entry ? (negativeOk ? line.entry_qty : Math.abs(line.entry_qty ?? 0)) : null,
+          entry_factor: entry ? line.entry_factor || 1 : 1,
+          ...(entry && withCost && line.entry_unit_cost !== null ? { entry_unit_cost: line.entry_unit_cost } : {}),
+          unit_cost: withCost ? line.unit_cost : null,
+          vat_rate: withCost ? line.vat_rate : null,
+          pack_qty: line.pack_qty,
+          pack_size: line.pack_size,
+          sale_price: line.sale_price,
+          note: line.note,
+        }
+      }),
+  }
+}
+
+/** Tồn trước / tồn sau của MỘT dòng phiếu theo kết quả xem trước. */
+export interface LineStockView {
+  before: number
+  after: number
+  /** Số còn thiếu khi tồn sau âm (số dương), 0 khi đủ. */
+  shortage: number
+}
+
+/**
+ * Ghép kết quả xem trước vào dòng phiếu theo id dòng.
+ *
+ * Phiếu chuyển sinh HAI lần đổi tồn cho một dòng (kho giao giảm, kho nhận tăng); cột tồn trước / tồn sau của dòng nói về
+ * KHO GIAO — chỗ có thể thiếu hàng. Nên lấy lần đổi ở `warehouseId` của phiếu, không có thì lấy lần đầu tiên.
+ */
+export function mapPreviewByLine(
+  preview: Pick<StockPreviewResult, 'lines'> | null | undefined,
+  warehouseId: number | null,
+): Map<number, LineStockView> {
+  const result = new Map<number, LineStockView>()
+  const legs = new Map<number, StockPreviewLine[]>()
+  for (const leg of preview?.lines ?? []) {
+    legs.set(leg.line_id, [...(legs.get(leg.line_id) ?? []), leg])
+  }
+  for (const [lineId, list] of legs) {
+    const leg = list.find((item) => item.warehouse_id === warehouseId) ?? list[0]
+    const before = toNumber(leg.qty_before) ?? 0
+    const after = toNumber(leg.qty_after) ?? 0
+    result.set(lineId, { before, after, shortage: after < 0 ? -after : 0 })
+  }
+  return result
+}
+
+/** Có lỗi chặn nào không — hộp xác nhận chỉ có nút đồng ý khi không có. */
+export function hasBlockingErrors(preview: Pick<StockPreviewResult, 'errors'> | null | undefined): boolean {
+  return (preview?.errors?.length ?? 0) > 0
+}
+
+/** Ngày hôm nay theo giờ máy, dạng năm-tháng-ngày (ô ngày phiếu mặc định). */
+export function todayIso(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}

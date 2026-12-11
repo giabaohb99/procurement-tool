@@ -1,4 +1,4 @@
-import { Boxes, LayoutDashboard, Warehouse } from 'lucide-react'
+import { Boxes, ClipboardList, LayoutDashboard, PackageSearch, Warehouse } from 'lucide-react'
 
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -6,19 +6,44 @@ import { appRoutes } from '@/shared/constants/app-routes'
 /**
  * Phân hệ KHO.
  *
- * Mới có Tồn kho. Nhập xuất và luân chuyển kho vẫn nằm ở bản `frontend` cũ.
+ * Ba nhóm menu (mục 2 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`, bao-CR-810):
+ * - *Kho sản xuất*: phiếu kho và tồn kho theo sổ kho sản xuất (khóa `stock_doc`, `stock`).
+ * - *Thiết lập*: danh mục kho (khóa `warehouse`).
+ * - *Tồn theo Thu mua*: hai màn tồn cũ, không đổi (khóa `inventory`).
+ *
+ * KHÔNG khai `entity` cấp phân hệ: phân hệ mở cho bốn khóa khác nhau, `canOpenModule` đếm mục menu còn hiện.
  */
 export const inventoryModule: ErpModule = {
   id: 'inventory',
   title: 'Kho',
-  description: 'Tồn kho, nhập xuất và luân chuyển kho.',
+  description: 'Phiếu kho, tồn kho sản xuất và tồn theo Thu mua.',
   icon: Boxes,
   path: appRoutes.inventory.root,
   accent: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
   enabled: true,
-  entity: 'inventory',
 
   nav: [
+    {
+      label: 'Phiếu kho',
+      path: appRoutes.inventory.stockDocs,
+      icon: ClipboardList,
+      entity: 'stock_doc',
+      group: 'Kho sản xuất',
+    },
+    {
+      label: 'Tồn kho',
+      path: appRoutes.inventory.productionStock,
+      icon: PackageSearch,
+      entity: 'stock',
+      group: 'Kho sản xuất',
+    },
+    {
+      label: 'Danh mục Kho',
+      path: appRoutes.inventory.warehouses,
+      icon: Warehouse,
+      entity: 'warehouse',
+      group: 'Thiết lập',
+    },
     {
       label: 'Tổng quan',
       path: appRoutes.inventory.root,
@@ -33,18 +58,14 @@ export const inventoryModule: ErpModule = {
       //  giữ danh mục kho không mất gì: `ModuleLayout` đẩy họ thẳng tới *Danh mục
       //  Kho* — xem `firstAccessibleNavPath`.
       entity: 'inventory',
+      group: 'Tồn theo Thu mua',
     },
     {
       label: 'Tồn kho',
       path: appRoutes.inventory.stock,
       icon: Warehouse,
       entity: 'inventory',
-    },
-    {
-      label: 'Danh mục Kho',
-      path: appRoutes.inventory.warehouses,
-      icon: Warehouse,
-      entity: 'warehouse',
+      group: 'Tồn theo Thu mua',
     },
   ],
 
@@ -52,8 +73,7 @@ export const inventoryModule: ErpModule = {
     {
       path: appRoutes.inventory.root,
       lazy: async () => ({
-        Component: (await import('./pages/inventory-dashboard-page'))
-          .InventoryDashboardPage,
+        Component: (await import('./pages/inventory-dashboard-page')).InventoryDashboardPage,
       }),
     },
     {
@@ -72,6 +92,25 @@ export const inventoryModule: ErpModule = {
       path: `${appRoutes.inventory.warehouses}/:id`,
       lazy: async () => ({
         Component: (await import('./pages/warehouse-detail-page')).WarehouseDetailPage,
+      }),
+    },
+    {
+      path: appRoutes.inventory.stockDocs,
+      lazy: async () => ({
+        Component: (await import('./pages/stock-doc-list-page')).StockDocListPage,
+      }),
+    },
+    {
+      //  Cùng một trang cho lập mới (`/new?type=`) và mở phiếu có sẵn (`/:id`) — trang tự nhận ra chế độ.
+      path: `${appRoutes.inventory.stockDocs}/:id`,
+      lazy: async () => ({
+        Component: (await import('./pages/stock-doc-detail-page')).StockDocDetailPage,
+      }),
+    },
+    {
+      path: appRoutes.inventory.productionStock,
+      lazy: async () => ({
+        Component: (await import('./pages/production-stock-page')).ProductionStockPage,
       }),
     },
   ],

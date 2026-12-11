@@ -329,7 +329,8 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
             "reverses_doc_no": origins.get(d.reverses_doc_id, "") if d.reverses_doc_id else "",
             "reversed_by_doc_id": reversals.get(d.id, (None, ""))[0],
             "reversed_by_doc_no": reversals.get(d.id, (None, ""))[1],
-            "created_by_name": people.get(d.created_by, ""),
+            #  Phiếu do script nạp hoặc hệ thống sinh không có người lập (created_by = 0).
+            "created_by_name": people.get(d.created_by, "") if d.created_by else "Hệ thống",
             "posted_by_name": people.get(d.posted_by, "") if d.posted_by else "",
         })
         total = line_stats.get(d.id, (0, None))[1]

@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+
+import { STOCK_CONDITION_CODE } from '@/shared/constants/statuses'
+import type { StockBalance } from '../types/stock-doc'
+import { buildTransferPrefillUrl, readDocPrefill } from './stock-doc-prefill'
+
+const balance: StockBalance = {
+  id: 1,
+  company_id: 3,
+  warehouse_id: 31,
+  product_id: 77,
+  product_code: 'VT&01',
+  product_name: 'Nhãn chai 1L / loại A',
+  unit_name: 'cái',
+  brand_id: 5,
+  condition: STOCK_CONDITION_CODE.PENDING_QC,
+  lot_id: null,
+  qty: '10',
+}
+
+function paramsOf(url: string) {
+  return new URLSearchParams(url.split('?')[1])
+}
+
+describe('transfer prefill from a stock line', () => {
+  it('round-trips warehouse, company, product, brand and condition through the URL', () => {
+    const url = buildTransferPrefillUrl(balance)
+    expect(url.startsWith('/inventory/docs/new?')).toBe(true)
+    const params = paramsOf(url)
+    expect(params.get('type')).toBe('3')
+    const prefill = readDocPrefill(params)
+    expect(prefill).toEqual({
+      company_id: 3,
+      warehouse_id: 31,
+      line: {
+        product_id: 77,
+        //  Ký tự đặc biệt trong mã / tên không được làm gãy đường dẫn.
+        product_code: 'VT&01',
+        product_name: 'Nhãn chai 1L / loại A',
+        unit_name: 'cái',
+        brand_id: 5,
+        condition: STOCK_CONDITION_CODE.PENDING_QC,
+        lot_id: null,
+        lot_no: '',
+        owner_type: 1,
+        owner_id: 0,
+      },
+    })
+  })
+
+  it('carries lot and owner so the transfer takes from exactly the clicked stock line', () => {
+    const prefill = readDocPrefill(
+      paramsOf(buildTransferPrefillUrl({ ...balance, lot_id: 12, lot_no: 'L-01', owner_type: 3, owner_id: 40 })),
+    )
+    expect(prefill.line).toMatchObject({ lot_id: 12, lot_no: 'L-01', owner_type: 3, owner_id: 40 })
+  })
+
+  it('leaves the brand empty for shared goods', () => {
+    const prefill = readDocPrefill(paramsOf(buildTransferPrefillUrl({ ...balance, brand_id: null })))
+    expect(prefill.line?.brand_id).toBeNull()
+  })
+
+  it('ignores broken parameters instead of blocking the new doc', () => {
+    const prefill = readDocPrefill(new URLSearchParams('warehouse_id=abc&company_id=0&product_id=-4&condition=9'))
+    expect(prefill).toEqual({ company_id: null, warehouse_id: null, line: null })
+  })
+
+  it('falls back to the usable condition when the condition code is unknown', () => {
+    const prefill = readDocPrefill(new URLSearchParams('product_id=5&condition=9&owner_type=7&lot_id=x'))
+    expect(prefill.line?.condition).toBe(STOCK_CONDITION_CODE.NORMAL)
+    expect(prefill.line).toMatchObject({ owner_type: 1, lot_id: null })
+  })
+})
