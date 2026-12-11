@@ -104,11 +104,18 @@ def ensure_deletable(db: Session, obj: Product) -> None:
 def delete_product_links(db: Session, obj: Product) -> int:
     """duoc-CR-809: xóa dây ảnh (`FileLink` có `entity = "product"`) của mã sắp xóa; trả số dây đã xóa.
 
+    duoc-CR-811: xóa luôn giá trị tính chất của mã (`tab_attribute_value`, nguồn sản phẩm).
+
     Không `db.delete(obj)`, không commit: nơi gọi tự quyết. `tab_file_link` không có khóa ngoài tới mã nên bỏ qua bước này
     là để lại dây mồ côi, và id mã được cấp lại sau này sẽ nhặt nhầm ảnh cũ.
     """
     from app.modules.attachment.model import FileLink
+    from app.modules.product_attribute.model import AttributeValue
 
+    # duoc-CR-811: giá trị tính chất của mã (`source_id` không có khóa ngoài). Xóa bằng vòng ORM (tối đa 60 dòng mỗi mã) để
+    # bộ theo dõi thay đổi ghi từng dòng; cả năm đường xóa đi qua hàm này nên một chỗ là đủ.
+    for value_row in db.query(AttributeValue).filter(AttributeValue.source_type == 1, AttributeValue.source_id == obj.id).all():
+        db.delete(value_row)
     return (db.query(FileLink)
             .filter(FileLink.entity == ENTITY, FileLink.entity_id == obj.id)
             .delete(synchronize_session=False))

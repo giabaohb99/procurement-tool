@@ -193,6 +193,10 @@ NO_TARGET = {
     "product.ProductStatusChange",
     #  duoc-CR-811: bộ ô theo phân loại chỉ mang danh sách id tính chất (tối đa 100 ở schema), không có cột chữ.
     "product_attribute.GroupAttributeSet",
+    #  duoc-CR-811 (đợt B): giá trị tính chất của mã. `value` là trường đa hình (chữ / số / có-không) nên không trùng tên cột
+    #  `value_text`; trần 500 ký tự chữ nằm trong `AttributeValueInput._check_shape` (bài `test_schema_limits_text_and_list_size`).
+    "product_attribute.AttributeValueInput",
+    "product_attribute.AttributeValuesPatch",
     #  bao-CR-810: xác nhận phiếu kho chỉ mang cờ đã đọc cảnh báo; hủy phiếu mang lý do (255) ghi vào ghi chú của phiếu hủy,
     #  cắt ở 500 trong `posting_service._cancel_once`.
     "stock.StockDocConfirm",

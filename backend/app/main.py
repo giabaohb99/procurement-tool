@@ -133,6 +133,7 @@ from app.modules.agent_hub.controller import router as agent_hub_router  # ai-CR
 from app.modules.product.controller import router as product_router
 from app.modules.product.brand_controller import product_brand_router  # duoc-CR-809
 from app.modules.product_attribute.controller import router as product_attribute_router  # duoc-CR-811
+from app.modules.product_attribute.value_controller import router as product_attribute_value_router  # duoc-CR-811
 from app.modules.product.status_controller import router as product_status_router  # duoc-CR-809
 from app.modules.purchase_history.controller import router as purchase_history_router
 from app.modules.product_price.quote_limit_controller import quote_router as product_price_quote_router  # duoc-CR-784
@@ -405,6 +406,7 @@ app.include_router(product_router)
 app.include_router(product_status_router)  # duoc-CR-809: POST /api/products/{id}/status
 app.include_router(product_brand_router)    # duoc-CR-809: /api/product-brands
 app.include_router(product_attribute_router)   # duoc-CR-811: /api/attributes, /api/item-groups/{id}/attributes
+app.include_router(product_attribute_value_router)   # duoc-CR-811: /api/products/{pid}/attributes
 app.include_router(role_router)
 app.include_router(report_access_router)
 app.include_router(ai_skill_router)   # bao-CR-621 Kho skill AI
