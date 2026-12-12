@@ -2,17 +2,18 @@
 
 | | |
 |---|---|
-| Bản | 0.3 |
+| Bản | 0.4 |
 | Ngày | 12/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
-| Trạng thái | Nháp; chủ dự án đã duyệt bản phác và cho lập trình; bản 0.3 gỡ năm điểm chặn của lượt rà |
+| Trạng thái | Nháp; chủ dự án đã duyệt bản phác và cho lập trình; bản 0.3 gỡ năm điểm chặn của lượt rà, bản 0.4 gỡ M1..M9 của lượt rà bản 0.3 |
 | Trạng thái kế hoạch | đang làm |
 | CR liên quan | bao-CR-810 (sửa danh mục kho, màn chi tiết kho, màn tồn) |
 
 Bản phác: [mockup-chi-tiet-kho.html](mockup-chi-tiet-kho.html) (bản phác 9, 11 màn, dữ liệu giả). Mở bằng trình duyệt.
 Chia việc và hợp đồng API: [phase-01-chia-viec-va-api.md](phase-01-chia-viec-va-api.md).
 Lượt rà theo vai thủ kho và kế toán: [reports/ra-soat-vai-thu-kho-ke-toan.md](reports/ra-soat-vai-thu-kho-ke-toan.md) (5 chặn, 15 nên sửa,
-10 gợi ý). Mã C*, N*, G* trong tệp này là mã của báo cáo đó.
+10 gợi ý) và lượt rà bản 0.3: [reports/ra-soat-ban-03.md](reports/ra-soat-ban-03.md) (M1..M9). Mã C*, N*, G*, M* trong tệp này là mã của hai
+báo cáo đó.
 
 Lịch sử: bản 0.1 đề xuất *mỗi địa điểm là một kho tổng*; chủ dự án đổi hướng thành **một** kho tổng cho cả hệ thống (bản 0.2). Bản 0.3
 thêm luật theo từng cấp, chuyển hai bước, cách ghi tình trạng hàng, kho nhận trên ĐMH, migration đầy đủ.
@@ -50,8 +51,9 @@ Cả ba cấp nằm trong `tab_warehouse`, nối bằng `parent_id`, thêm cột
 | **Đang vận chuyển** | Một kho con | Hàng đã gửi khỏi kho đi, chưa nhận ở kho đến | Thủ kho kho đến bấm nhận |
 | **Kho cảng** (2B) | *Hàng về cảng* (Dùng được) · *Chờ thông quan* (Chờ kiểm) | Hàng nhập khẩu đã nhận ở cảng, chưa chở về kho | Điều phối kho |
 
-Dòng tồn ở kho hệ thống **giữ tình trạng và chủ hàng của hàng gửi đi** (lỗi vẫn là lỗi, giữ hộ vẫn là của khách), nên tính vào kho tổng
-đúng như lúc còn ở kho đi (C2). **Hàng ở kho con Hủy không được chuyển sang kho vật lý khác**: tiêu hủy tại chỗ bằng phiếu xuất hủy.
+**Kho cảng theo luật kho thường**: loại kho con quyết định (M2). **Chỉ Đang vận chuyển** giữ tình trạng và chủ hàng của hàng gửi đi (lỗi vẫn
+là lỗi, giữ hộ vẫn là của khách), nên tính vào kho tổng đúng như lúc còn ở kho đi (C2). Kho trung chuyển cũ có sổ thì làm thêm kho con của
+Đang vận chuyển (cho phép nhiều kho con). **Hàng ở kho con Hủy không được chuyển sang kho vật lý khác**: tiêu hủy tại chỗ bằng phiếu xuất hủy.
 
 ### 2.3. Năm loại kho con
 
@@ -64,10 +66,14 @@ Dòng tồn ở kho hệ thống **giữ tình trạng và chủ hàng của hà
 | **Hủy** | Hàng chờ tiêu hủy | lỗi | **Không** ở màn kho; **Có** ở báo cáo kế toán (mục 3.3) | Không | Có |
 
 - **Một luật duy nhất** (C3): ở kho thường, **loại kho con quyết định**; tình trạng của dòng tồn do máy ghi theo bảng trên, người dùng không
-  chọn tay. Ở kho hệ thống, tình trạng và chủ hàng của dòng tồn quyết định.
+  chọn tay. Riêng Đang vận chuyển: tình trạng và chủ hàng của dòng tồn quyết định.
 - **Giữ hộ bắt buộc chọn chủ hàng** (khách nào, hoặc nơi gia công nào) trên phiếu vào và ra; dòng tồn tách theo chủ hàng (N10).
 - **Loại kho con khóa sau khi có phiếu**, như mã kho con. Muốn đổi thì tạo kho con mới và chuyển hàng bằng phiếu (N4).
 - Người dùng tự đặt tên, thêm, bớt, đổi thứ tự kho con. Kho con chưa có phiếu thì xóa được, có phiếu rồi chỉ ngừng dùng.
+- **Kho con nhận phân loại hàng nào** (M1): bảng liên kết nhiều với nhiều *phân loại hàng* ↔ *kho con*, khai ở bảng kho con của màn 4
+  (ví dụ Bao bì nhận Chai, Nắp, Nhãn, Thùng). Mẫu Nhà máy điền sẵn theo nhóm lớn; migration điền từ ĐMH cũ (kho con nào đang nhận phân
+  loại nào). Một phân loại thuộc nhiều kho con của cùng kho vật lý thì lấy kho con đứng trước; không khớp kho con nào thì máy **không đoán**:
+  để trống và thủ kho chọn lúc nhận.
 
 ### 2.4. Mẫu kho con khi tạo kho vật lý (4C)
 
@@ -93,7 +99,7 @@ xế khi giao tới).
 |---|---|---|---|
 | **Tồn** | số của dòng tồn | cộng kho con Dùng được + Chờ kiểm + Lỗi | tồn của mọi kho vật lý + tồn hai kho hệ thống (trừ dòng giữ hộ) |
 | **Dùng được** | kho con Dùng được | cộng kho con Dùng được | cộng kho con Dùng được của kho vật lý (không gồm kho hệ thống) |
-| **Đang tới** | | phiếu gửi đã xác nhận có kho đích là kho này, chưa nhận đủ; hàng ở Kho cảng có kho đích là kho này | toàn bộ hàng thường ở Đang vận chuyển + Kho cảng › Hàng về cảng |
+| **Đang tới** | | phiếu gửi đã xác nhận có kho đích là kho này, chưa nhận đủ; hàng ở Kho cảng › Hàng về cảng có kho đích là kho này | toàn bộ hàng thường ở Đang vận chuyển + Kho cảng › Hàng về cảng |
 | **Thiếu so với mức** | | mức − (dùng được + đang tới) | mức − (dùng được + đang tới) |
 | **ĐMH đang về** | | phần còn phải nhận của dòng ĐMH có kho nhận thuộc kho này | cộng mọi kho |
 | **Cần đặt thêm** | | thiếu so với mức − ĐMH đang về (nhỏ hơn 0 thì 0) | như trên |
@@ -117,6 +123,8 @@ xế khi giao tới).
 - Màn kho: tồn và giá trị *không gồm Hủy*, Hủy hiện ở cột riêng (như bản phác).
 - Báo cáo kế toán (xuất nhập tồn, bảng kê): **giá trị tồn sổ sách gồm Hủy**, khớp Misa. Chuyển sang kho con Hủy **không phải xuất**; chỉ phiếu
   xuất hủy kèm biên bản mới là xuất.
+- Báo cáo cho kế toán mặc định lấy **mọi tình trạng** (đổi mặc định `condition_view` đang là *thường*), gộp theo kho vật lý hoặc mã Misa
+  nên phiếu chuyển trong cùng kho vật lý triệt tiêu (M4).
 
 ## 4. Luồng hàng
 
@@ -124,19 +132,33 @@ xế khi giao tới).
 2. **Chuyển giữa hai kho vật lý (C2):** **hai phiếu** theo thiết kế 01 mục 4.1. Phiếu gửi (kho con đi → Đang vận chuyển, ghi kho đích); thủ kho
    kho đến bấm **Nhận hàng**, máy lập phiếu nhận trỏ phiếu gửi (Đang vận chuyển → kho con đến), cấm nhận vượt số đã gửi (luật 23). Trạng thái
    *Đang vận chuyển* trên danh sách là **tính ra** (phiếu gửi đã xác nhận, chưa nhận đủ), không thêm mã trạng thái lưu. Nhận thiếu, người nhận
-   chọn: *vẫn còn đang đi* (không lập gì, chờ nhận tiếp) · *hao hụt* (máy lập phiếu điều chỉnh giảm ở Đang vận chuyển) · *hàng lỗi* (máy lập
-   phiếu nhận vào kho con Lỗi của kho đến).
+   chọn: *vẫn còn đang đi* (không lập gì, chờ nhận tiếp) · *hao hụt* (máy lập phiếu xuất hao hụt ở Đang vận chuyển) · *hàng lỗi* (máy lập
+   phiếu nhận vào kho con Lỗi của kho đến). Luật thêm (M5, M7):
+   - kho đích trên phiếu gửi là **kho vật lý**; kho con đến mặc định theo tình trạng của dòng: thường → kho con nhận phân loại đó, lỗi → Lỗi,
+     chờ kiểm → Chờ kiểm, của khách → Giữ hộ (kho đến không có Giữ hộ thì chặn, bắt thêm kho con);
+   - phiếu nhận mang **công ty của phiếu gửi** (dòng tồn ở Đang vận chuyển khóa theo công ty);
+   - giá trị của phiếu nhận và phiếu hao hụt lấy **theo tỷ lệ của phiếu gửi** (cơ chế `fixed_amount` như phiếu hủy), không lấy giá bình quân
+     của dòng ở Đang vận chuyển, để hai chuyến cùng mã không trộn giá;
+   - hao hụt ghi bằng **phiếu xuất loại hao hụt** ở Đang vận chuyển (theo thiết kế 01 mục 4.1).
 3. **Một thao tác, nhiều kho con (C1):** phiếu kho giữ một kho đi và một kho đến ở đầu phiếu như mã đang chạy. Thao tác cần đưa hàng vào nhiều
    kho con thì **máy tự tách thành nhiều phiếu** trỏ chung một chứng từ gốc; người dùng vẫn bấm một lần. Áp cho: *Kiểm xong*, nhận hàng có
-   phần lỗi, nhận chuyển tới có phần lỗi, kiểm kê một kho vật lý (G9).
+   phần lỗi, nhận chuyển tới có phần lỗi, kiểm kê một kho vật lý (G9). Luật thêm (M8):
+   - mọi phiếu tách ra lập và xác nhận trong **một giao dịch**: một phiếu lỗi thì không phiếu nào vào sổ;
+   - các phiếu chung `source_type` = phiếu kho và `source_id` là một nhóm; màn hiện cả nhóm; hủy là **hủy cả nhóm**;
+   - **nhận theo ĐMH có phần lỗi**: không tách phiếu nhập; nhập hết vào kho con nhận mặc định rồi máy lập phiếu chuyển nội bộ phần lỗi sang
+     Lỗi, để lần giao ĐMH chỉ có một kho (đồng bộ phần chênh ĐMH giữ nguyên).
 4. **Nhận hàng theo ĐMH (C4):** màn ĐMH, YCMH **chỉ hiện kho vật lý** (đúng ý chủ dự án); máy lưu vào ĐMH **kho con nhận mặc định** theo nhóm
-   hàng của mã (nguyên liệu → kho con Nguyên liệu, bao bì → Bao bì; không đoán được thì kho con Dùng được đầu tiên). Đồng bộ ĐMH sang sổ kho
-   chạy trên kho con đó như hiện nay. Thủ kho đổi được sang kho con khác **cùng kho vật lý** lúc nhận (Chờ kiểm, Lỗi). Ô chọn kho của YCMH,
-   ĐMH, trợ lý AI chỉ trả kho vật lý; *ĐMH đang về* cộng lên kho vật lý qua `parent_id`.
+   hàng của mã theo bảng *kho con nhận phân loại hàng* (mục 2.3). Đồng bộ ĐMH sang sổ kho chạy trên kho con đó như hiện nay. Thủ kho đổi được
+   sang kho con khác **cùng kho vật lý** lúc nhận (Chờ kiểm, Lỗi); ngoại lệ: hàng nhập khẩu nhận vào Kho cảng. Ô chọn kho của YCMH, ĐMH, trợ lý
+   AI chỉ trả kho vật lý; *ĐMH đang về* cộng lên kho vật lý qua `parent_id`. Luật thêm (M9):
+   - đổi kho vật lý thành kho con làm **ở máy chủ**, chạy cho mọi lối ghi (form v2, màn v1, nhập Excel ĐMH, trợ lý AI, lập ĐMH từ YCMH);
+   - form sửa ĐMH đang lưu kho con thì ô chọn hiện kho cha; lưu mà không đổi kho vật lý thì giữ nguyên kho con;
+   - `normal_warehouse_of` đổi từ cờ `is_defect` sang *kho con nhận mặc định của cùng kho vật lý*.
 5. **Kiểm xong:** mở từ kho con Chờ kiểm, từ phiếu nhập hoặc từ lần giao ĐMH (G4). Hộp có ô *đạt* (mặc định bằng hết) và ô *không đạt*; máy lập
    phiếu chuyển đạt sang kho con Dùng được, không đạt sang Lỗi (mục 4.3).
 6. **Nhập khẩu (N14):** phiếu nhập vào Kho cảng › Chờ thông quan, mang kho đích là kho trên ĐMH; thông quan xong chuyển sang Hàng về cảng; chở
-   về thì chuyển hai bước. Thuế nhập khẩu, phí cảng, cước về sau ghi bằng **phiếu điều chỉnh chỉ đổi giá trị** (đã có) trỏ phiếu nhập gốc.
+   về thì chuyển hai bước. Thuế nhập khẩu, phí cảng, cước về sau ghi bằng **phiếu điều chỉnh chỉ đổi giá trị** (đã có) trỏ phiếu nhập gốc, đặt ở **kho con hàng
+   đang nằm** (máy lần theo phiếu chuyển của chuyến) để vào giá vốn, không thành chi phí (M6).
 7. **Hủy:** chuyển vào kho con Hủy trong cùng kho vật lý, rồi phiếu xuất hủy kèm biên bản (có giá trị).
 8. **Chuyển giữa hai kho khác công ty (N8):** cảnh báo *đây là bán hàng nội bộ, cần hóa đơn*, vẫn cho lưu (luật *kiểm tuân thủ chỉ cảnh
    báo*); cặp phiếu bán nội bộ làm ở đợt L5.
@@ -156,7 +178,7 @@ xế khi giao tới).
 | 1 | Danh mục kho | Kho tổng ghim đầu, các kho vật lý, hai kho hệ thống ghim. Cột: loại địa điểm, công ty, nhãn các kho con, số mã còn hàng, số mã thiếu. Lọc: tìm, loại địa điểm, công ty, tỉnh / thành, trạng thái (mặc định Đang dùng), chỉ kho có mã thiếu. Kho con chưa bật sổ có nhãn *Chưa bật sổ* |
 | 2 | Chi tiết kho vật lý | Ba thẻ: thông tin chung, địa chỉ và liên hệ, kho con. Sáu ô số. Bảng tồn mỗi kho con một cột, tồn tại kho, giá bình quân, giá trị, Hủy (không tính), đang tới, ĐMH đang về, mức, tình trạng. Chọn một kho con thì xem riêng; Chờ kiểm có nút *Kiểm xong*, Lỗi và Hủy có *Lập phiếu chuyển ra*. Nút *Lập phiếu* mở form với kho con Dùng được đầu tiên (G8) |
 | 3 | Kho tổng | Năm ô số. Bảng mỗi kho vật lý một cột + Đang vận chuyển + Kho cảng + Kho tổng + giá trị + Lỗi (số lượng) + Hủy + ĐMH đang về (chưa tính). Mũi tên mở số theo kho con. Bảng phiếu đang vận chuyển, lọc *quá 7 ngày*. Lọc *Công ty* |
-| 4 | Thêm / sửa kho | Hộp thoại: thông tin kho, địa chỉ và liên hệ, bảng kho con (thứ tự, tên cột, mã, loại, *tính vào tổng* chữ xám do máy suy, đang có tồn, ngừng dùng), mẫu kho con |
+| 4 | Thêm / sửa kho | Hộp thoại: thông tin kho, địa chỉ và liên hệ, bảng kho con (thứ tự, tên cột, mã, loại, *nhận phân loại hàng*, *tính vào tổng* chữ xám do máy suy, đang có tồn, ngừng dùng), mẫu kho con |
 | 5 | Danh sách phiếu kho | Thẻ trạng thái có đếm (Tất cả, Nháp, Đang vận chuyển, Đã xác nhận, Đã hủy). Lọc: tìm, loại phiếu, kho, chứng từ gốc, ngày |
 | 6 | Chi tiết phiếu chuyển | Các bước, ba thẻ, dòng hàng, hộp *Nhận hàng* (ba cách xử lý phần thiếu), lịch sử |
 | 7 | Chi tiết một mã | Mở khi bấm mã ở màn 2, 3, 8. Ô *Đang xem tại*. Số ở từng kho con, *Tiền trong kỳ*, các lần nhập xuất kèm tiền, các ĐMH của mã (cần quyền xem ĐMH và thanh toán, G5) |
@@ -181,8 +203,9 @@ thay đổi chính.
 | `owner_type` chọn tay | Giữ hộ bắt buộc chọn chủ hàng; kho con khác ghi *của mình* |
 | Phiếu chuyển ghi cùng lúc hai bên | Thêm chuyển hai bước: phiếu gửi, phiếu nhận, luật 23 |
 | Một phiếu một kho | Giữ nguyên bảng; thêm hàm tách phiếu cho Kiểm xong, nhận có phần lỗi, kiểm kê |
-| Ô chọn kho của YCMH, ĐMH, trợ lý AI trả mọi kho | Chỉ kho vật lý; máy lưu kho con nhận mặc định |
-| Mức tối thiểu, chốt sổ gắn từng kho | Mức ở kho vật lý và kho tổng; chốt sổ theo công ty (mục 8) |
+| Ô chọn kho của YCMH, ĐMH, trợ lý AI trả mọi kho | Chỉ kho vật lý; máy chủ lưu kho con nhận mặc định (mục 4.4) |
+| Chưa có chỗ khai kho con nhận phân loại hàng | Bảng liên kết *phân loại hàng* ↔ *kho con* (M1), khai ở màn 4 |
+| Mức tối thiểu, chốt sổ gắn từng kho | Mức ở kho vật lý và kho tổng. Chốt sổ theo công ty (mục 8): `tab_stock_period` thêm `company_id`, khóa `(company_id, period)`; luật 8 ở `rules.py` và ngày phiếu tự sinh ở `po_receipt_sync.py` đọc theo công ty của phiếu. Làm cùng màn Chốt sổ; từ nay không viết thêm chỗ đọc chốt sổ theo kho (M3) |
 | Thủ kho thấy kho được gán + kho lỗi cùng kho tổng | Kho vật lý được gán + mọi kho con; được nhận phiếu gửi có kho đích là kho mình (N11) |
 | Tab *Thủ kho*, menu *Tồn theo Thu mua*, màn *Thẻ kho* | Bỏ (thay bằng Phân quyền tài khoản, sổ kho, màn 7) |
 | Thiếu ô địa chỉ | Thêm phường / xã, tỉnh / thành, email, giờ nhận hàng |
@@ -198,7 +221,8 @@ thay đổi chính.
      theo tên (DEGOCT không bị ba kho con Lỗi);
    - kho trung chuyển cũ → kho con của Đang vận chuyển hoặc Kho cảng theo tên, in ra để duyệt;
    - dòng tồn có tình trạng ngược loại kho con → **phiếu chuyển nội bộ** dời về đúng kho con (không sửa sổ) (C3);
-   - mức tối thiểu cũ dời lên kho vật lý (cộng khi nhiều kho con cùng mã); gán thủ kho dời lên kho vật lý.
+   - mức tối thiểu cũ dời lên kho vật lý (cộng khi nhiều kho con cùng mã); gán thủ kho dời lên kho vật lý;
+   - bảng *kho con nhận phân loại hàng* điền từ ĐMH cũ (M1).
 3. Sổ, phiếu cũ không sửa; chúng trỏ `warehouse_id` của kho con.
 4. **Đợt này làm trước thiết kế 04** (gộp tồn Thu mua); 04 sửa theo mô hình mới. Sửa tài liệu nền `00`, `01` mục 4.1, `03` mục 3 và 4.1, `04`
    mục 3, `05`, `06` trong cùng CR (ghi *thay bằng* bản này).
