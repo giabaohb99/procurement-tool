@@ -7,6 +7,7 @@ Chưa có ở bước này, thêm khi tới phần của nó: luật 6 nửa *m�
 luật 15, 16, 17 (giữ hàng, pháp lý: K2); luật 22 (cặp phiếu nội bộ: L5); luật 23 (kho trung chuyển: L4).
 """
 from dataclasses import dataclass
+from datetime import timedelta
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
@@ -54,6 +55,8 @@ class DocContext:
     lots: dict[int, StockLot]
     stock_unit_ids: dict[int, int | None]      # id mã -> id đơn vị tồn hiện tại
     is_reversal: bool = False
+    #  Người xác nhận có quyền chốt sổ kho (`stock.approve`): được ghi lùi quá số ngày cấu hình (luật 19).
+    may_backdate: bool = True
 
     @property
     def reason_code(self) -> str:
@@ -63,6 +66,20 @@ class DocContext:
 def distinct_confirmer_required() -> bool:
     """Ô cấu hình *người xác nhận phải khác người lập* (luật 21), mặc định bật."""
     return bool(app_settings.get("stock_distinct_confirmer"))
+
+
+DEFAULT_BACKDATE_DAYS = 7
+
+
+def backdate_limit_days() -> int:
+    """Ô cấu hình *ghi lùi tối đa bao nhiêu ngày* (luật 19). Để trống = 7; 0 = không giới hạn."""
+    raw = app_settings.get("stock_backdate_days")
+    if raw is None or str(raw).strip() == "":
+        return DEFAULT_BACKDATE_DAYS
+    try:
+        return max(int(raw), 0)
+    except (TypeError, ValueError):
+        return DEFAULT_BACKDATE_DAYS
 
 
 def _block(rule: int, message: str, line_no: int = 0) -> Issue:
@@ -288,9 +305,25 @@ def _check_ref_lines(db: Session, ctx: DocContext) -> list[Issue]:
     return out
 
 
+def _check_backdate(ctx: DocContext) -> list[Issue]:
+    """Luật 19 nửa chặn: ngày của phiếu sớm hơn hôm nay quá số ngày cấu hình thì chỉ người có quyền chốt sổ kho xác nhận được.
+
+    Phiếu hủy được miễn (hủy theo ngày gốc là việc của quyền hủy). Ghi lùi trong hạn vẫn chỉ cảnh báo như cũ.
+    """
+    limit = backdate_limit_days()
+    if ctx.is_reversal or ctx.may_backdate or limit <= 0:
+        return []
+    earliest = vn_today() - timedelta(days=limit)
+    if ctx.doc.doc_date >= earliest:
+        return []
+    return [_block(19, f"Ngày của phiếu ({ctx.doc.doc_date:%d/%m/%Y}) sớm hơn hôm nay quá {limit} ngày; chỉ người có quyền "
+                       f"chốt sổ kho xác nhận được, hoặc sửa ngày từ {earliest:%d/%m/%Y} trở đi")]
+
+
 def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_maker_checker: bool = True) -> list[Issue]:
     """Mọi luật kiểm trước khi tính tồn. Trả cả lỗi chặn lẫn cảnh báo; nơi gọi tách theo `level`."""
     issues = _check_header(ctx)
+    issues += _check_backdate(ctx)
     issues += _check_warehouses(ctx)
     issues += _check_period(db, ctx)
     issues += _check_lines(ctx)

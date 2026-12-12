@@ -751,7 +751,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 16 | Xuất hàng thường làm *tồn có thể sản xuất* âm (ăn vào phần đang giữ cho đơn khác) | Cảnh báo |
 | 17 | Nơi nhận của phiếu xuất sản xuất không nằm trong phạm vi hồ sơ pháp lý của mã thành phẩm | Cảnh báo (theo hàm kiểm pháp lý của phần Sản phẩm) |
 | 18 | Xóa: chỉ xóa được phiếu nháp. Kho, mã, lô, loại nhập xuất, thương hiệu, đơn vị đã có dòng sổ thì không xóa được, chỉ ngưng dùng. Service kiểm, không trông vào khóa ngoài | Chặn |
-| 19 | Ngày của phiếu sớm hơn ngày của dòng sổ cuối cùng của cùng dòng tồn (ghi lùi) | Cảnh báo: giá trị theo kỳ có thể lệch |
+| 19 | Ngày của phiếu sớm hơn ngày của dòng sổ cuối cùng của cùng dòng tồn (ghi lùi) | Cảnh báo: giá trị theo kỳ có thể lệch. **Chặn** khi ngày của phiếu sớm hơn hôm nay quá số ngày ở ô cấu hình `stock_backdate_days` (mặc định 7, 0 = không giới hạn), trừ người xác nhận có quyền chốt sổ kho `stock.approve`; phiếu hủy được miễn (chủ dự án chốt 12/12/2026) |
 | 20 | Mã **đã có dòng sổ** thì không đổi được đơn vị tồn, cờ quản tồn; cờ theo lô chỉ bật thêm, không tắt. Luật này do phần Kho cài ở sự kiện lưu của bảng sản phẩm, vì đường cũ của Thu mua cũng sửa được đơn vị | Chặn |
 | 21 | **Người xác nhận phải khác người lập** với: phiếu điều chỉnh, phiếu xuất loại *Xuất hủy*, việc hủy một phiếu, việc mở lại tháng đã chốt. Bật tắt được ở cấu hình | Chặn |
 | 22 | Phiếu *Nhập mua nội bộ*: phải trỏ một phiếu *Xuất bán nội bộ* đã xác nhận có `counter_company_id` là công ty của phiếu nhập; số lượng từng mã bằng phiếu xuất; mỗi phiếu xuất chỉ được nhập một lần | Chặn |

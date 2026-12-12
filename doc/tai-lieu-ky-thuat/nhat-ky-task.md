@@ -294,6 +294,8 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   `doc/erp/kho/nghien-cuu/tham-khao-erpnext-odoo-chuc-nang-phu.md`). Làm ngay ba việc rẻ nhất: phiếu kho có tệp đính kèm ở đầu
   phiếu và ở từng dòng (phiếu đã xác nhận vẫn gắn được vì tệp không đổi tồn), có khung bình luận gọi tên người, có nhật ký
   thao tác ngay trên màn phiếu. Xóa phiếu nháp gỡ luôn tệp của phiếu và của dòng; dòng xóa từng cái để lịch sử thay đổi ghi được.
+- Giới hạn ghi lùi ngày (chủ dự án chốt 12/12/2026): phiếu có ngày sớm hơn hôm nay quá số ngày cấu hình (mặc định 7, 0 là không
+  giới hạn) thì chỉ người có quyền chốt sổ kho xác nhận được; trong hạn vẫn chỉ cảnh báo; hủy phiếu theo ngày gốc được miễn.
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.

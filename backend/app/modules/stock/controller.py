@@ -48,6 +48,11 @@ def _can_see_value(db: Session, user, doc_id: int) -> bool:
     return doc_id in _value_doc_ids(db, user, [doc_id])
 
 
+def _may_backdate(db: Session, user) -> bool:
+    """Ghi lùi quá số ngày cấu hình (luật 19) cần quyền chốt sổ kho `stock.approve`."""
+    return user_has_permission(db, user, "stock", "approve")
+
+
 def _parse_date(raw: str | None, label: str) -> date | None:
     if not raw:
         return None
@@ -197,7 +202,7 @@ def preview_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(r
     Quyền `stock_doc.read` trong phạm vi. Chạy cùng phép tính với đường xác nhận.
     """
     doc = _load(db, doc_id, user, "read")
-    result = posting_service.preview_stock_doc(db, doc, user.id)
+    result = posting_service.preview_stock_doc(db, doc, user.id, may_backdate=_may_backdate(db, user))
     return success(result.as_dict(show_value=_can_see_value(db, user, doc_id)))
 
 
@@ -213,7 +218,8 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, db: Session = Depends(
     _ensure_in_scope(db, doc, user, "approve")
     code = doc.code
     db.commit()      # đóng giao dịch đọc: hàm xác nhận phải bắt đầu ở một giao dịch mới để thấy dữ liệu mới nhất
-    result = posting_service.post_stock_doc(db, doc_id, user.id, acknowledged=data.acknowledged)
+    result = posting_service.post_stock_doc(db, doc_id, user.id, acknowledged=data.acknowledged,
+                                            may_backdate=_may_backdate(db, user))
     if result.errors:
         return _blocked(result)
     if not result.posted:

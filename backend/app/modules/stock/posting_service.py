@@ -167,7 +167,8 @@ def _read_balances(db: Session, keys: list[BalanceKey]) -> dict[BalanceKey, Stoc
     return {key: db.query(StockBalance).filter(*key.filters(StockBalance)).first() for key in set(keys)}
 
 
-def _build_context(db: Session, doc: StockDoc, lines: list[StockDocLine], is_reversal: bool) -> DocContext:
+def _build_context(db: Session, doc: StockDoc, lines: list[StockDocLine], is_reversal: bool,
+                   may_backdate: bool = True) -> DocContext:
     product_ids = {ln.product_id for ln in lines}
     products = {p.id: p for p in db.query(Product).filter(Product.id.in_(product_ids)).all()} if product_ids else {}
     lot_ids = {v for ln in lines for v in (ln.lot_id, ln.to_lot_id) if v}
@@ -182,7 +183,8 @@ def _build_context(db: Session, doc: StockDoc, lines: list[StockDocLine], is_rev
     to_warehouse = (db.query(Warehouse).filter(Warehouse.id == doc.to_warehouse_id).first()
                     if doc.to_warehouse_id and int(doc.doc_type) == _TRANSFER else None)
     return DocContext(doc=doc, lines=lines, reason=reason, warehouse=warehouse, to_warehouse=to_warehouse, products=products,
-                      lots=lots, stock_unit_ids=stock_unit_ids, is_reversal=is_reversal)
+                      lots=lots, stock_unit_ids=stock_unit_ids, is_reversal=is_reversal,
+                      may_backdate=may_backdate)
 
 
 def _original_rows(db: Session, doc: StockDoc, *, lock: bool) -> list[tuple[StockLedger, int]] | None:
@@ -397,9 +399,9 @@ def _ref_lines(db: Session, lines: list[StockDocLine]) -> dict[int, StockDocLine
 
 
 def _evaluate(db: Session, doc: StockDoc, lines: list[StockDocLine], legs: list[Leg], state: dict[BalanceKey, list],
-              actor_id: int, *, enforce_maker_checker: bool, lock: bool, is_reversal: bool):
+              actor_id: int, *, enforce_maker_checker: bool, lock: bool, is_reversal: bool, may_backdate: bool = True):
     """Bước 3 đến 5 dùng chung cho xem trước và xác nhận. `state` là tồn và giá trị hiện có của các dòng tồn phiếu đụng tới."""
-    ctx = _build_context(db, doc, lines, is_reversal)
+    ctx = _build_context(db, doc, lines, is_reversal, may_backdate)
     issues = rules.check_doc_rules(db, ctx, actor_id, enforce_maker_checker=enforce_maker_checker)
     errors = [i for i in issues if i.level == BLOCK]
     warnings = [i for i in issues if i.level != BLOCK]
@@ -419,7 +421,7 @@ def _evaluate(db: Session, doc: StockDoc, lines: list[StockDocLine], legs: list[
 
 # ── Xem trước ────────────────────────────────────────────────────────────────────────────────────────
 
-def preview_stock_doc(db: Session, doc: StockDoc, actor_id: int) -> PostResult:
+def preview_stock_doc(db: Session, doc: StockDoc, actor_id: int, *, may_backdate: bool = True) -> PostResult:
     """Tồn trước, tồn sau từng dòng, lỗi chặn và cảnh báo của một phiếu NHÁP. Không ghi gì, không khóa gì."""
     if int(doc.status) != int(StockDocStatus.DRAFT):
         raise HTTPException(400, "Chỉ xem trước được phiếu nháp")
@@ -428,7 +430,7 @@ def preview_stock_doc(db: Session, doc: StockDoc, actor_id: int) -> PostResult:
     state = {key: [_dec(row.qty) if row else ZERO, _dec(row.value) if row else ZERO]
              for key, row in _read_balances(db, [leg.key for leg in legs]).items()}
     _, _, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id, enforce_maker_checker=True, lock=False,
-                                              is_reversal=False)
+                                              is_reversal=False, may_backdate=may_backdate)
     return PostResult(posted=False, doc=doc, errors=errors, warnings=warnings, lines=views)
 
 
@@ -486,7 +488,8 @@ def _write(db: Session, doc: StockDoc, ctx: DocContext, ledger: list[dict], bala
         line.amount = amount
 
 
-def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enforce_maker_checker: bool) -> PostResult:
+def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enforce_maker_checker: bool,
+               may_backdate: bool = True) -> PostResult:
     #  Bước 1: giành phiếu. Hai người bấm xác nhận cùng lúc thì người sau dừng ở đây.
     claimed = (db.query(StockDoc).filter(StockDoc.id == doc_id, StockDoc.status == int(StockDocStatus.DRAFT))
                .update({StockDoc.status: int(StockDocStatus.POSTED)}, synchronize_session=False))
@@ -510,7 +513,7 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
     #  Bước 3 đến 5.
     ctx, ledger, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id,
                                                      enforce_maker_checker=enforce_maker_checker, lock=True,
-                                                     is_reversal=is_reversal)
+                                                     is_reversal=is_reversal, may_backdate=may_backdate)
     if errors or (warnings and not acknowledged):
         db.rollback()
         return PostResult(posted=False, errors=errors, warnings=warnings, lines=views)
@@ -532,7 +535,7 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
 
 
 def post_stock_doc(db: Session, doc_id: int, actor_id: int, *, acknowledged: bool = False,
-                   enforce_maker_checker: bool = True) -> PostResult:
+                   enforce_maker_checker: bool = True, may_backdate: bool = True) -> PostResult:
     """Xác nhận một phiếu nháp: ghi sổ kho, cập nhật tồn, cấp số chính thức. KHÔNG tự commit.
 
     Trả `posted=False` kèm danh sách lỗi chặn, hoặc kèm cảnh báo khi chưa có cờ `acknowledged` (đã đọc cảnh báo); khi đó giao
@@ -540,7 +543,7 @@ def post_stock_doc(db: Session, doc_id: int, actor_id: int, *, acknowledged: boo
     """
     for attempt in range(_RETRIES):
         try:
-            return _post_once(db, doc_id, actor_id, acknowledged, enforce_maker_checker)
+            return _post_once(db, doc_id, actor_id, acknowledged, enforce_maker_checker, may_backdate)
         except _Retry:
             db.rollback()
             if attempt == _RETRIES - 1:
