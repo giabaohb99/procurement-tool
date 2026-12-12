@@ -228,6 +228,8 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       //  Tồn kho hiện có, đọc từ API Kho sản xuất (duoc-CR-813, 12/12/2026) — không lưu trên sản phẩm.
       key: 'stock',
       label: 'Tồn kho',
+      //  Thiếu quyền xem tồn kho thì KHÔNG hiện tab (anh Được 12/12/2026), không để người ta mở ra rồi ăn câu "chưa được cấp quyền".
+      permission: { entity: 'stock', action: 'read' },
       render: (product) => <ProductStockTab productId={product.id} />,
     },
   ],

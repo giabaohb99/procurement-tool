@@ -15,7 +15,8 @@ const PAGE_SIZE = 100
  *
  * Chỉ ĐỌC `GET /api/stock/balances?product_id=` của phần Kho sản xuất — tồn không lưu trên sản phẩm (thiết kế Kho: tồn chỉ ở sổ
  * kho). Máy chủ lọc theo quyền `stock.read` và phạm vi công ty của dòng tồn; cột giá trị chỉ có khi người xem có
- * `stock_value.read` trong phạm vi đó. Người thiếu `stock.read` thấy câu giải thích thay vì ăn lỗi 403 khi mở tab.
+ * `stock_value.read` trong phạm vi đó. Tab chỉ hiện với người có `stock.read` (khai ở `product-crud.tsx`); nhánh thiếu quyền bên dưới
+ * là lưới an toàn khi component được dùng chỗ khác.
  */
 export function ProductStockTab({ productId }: { productId: number }) {
   const { can } = usePermission()

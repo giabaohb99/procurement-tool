@@ -127,6 +127,8 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 - Tồn chỉ được đọc từ sổ kho, không lưu trên sản phẩm. Người không có quyền xem tồn kho thấy câu giải thích thay vì lỗi; cột giá
   trị chỉ hiện với người có quyền xem giá trị tồn.
 
+- Người không có quyền xem tồn kho không thấy tab Tồn kho (lớp trang chi tiết dùng chung nhận thêm khai báo quyền cho từng tab).
+
 Kiểm: sáu bài kiểm giao diện mới và các bài kiểm của hai phân hệ Sản xuất, Kho (135 bài) xanh; kiểm tra kiểu và lint sạch; xem thử
 trên màn thật ở khổ máy tính và điện thoại, không tràn ngang. Chưa làm: cột tổng tồn ở danh sách sản phẩm.
 Mã nguồn: `frontend-v2/src/modules/production/components/product-stock-tab.tsx`, `frontend-v2/src/modules/production/config/product-crud.tsx`.

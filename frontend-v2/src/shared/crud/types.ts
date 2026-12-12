@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from 'react'
 import type { Control } from 'react-hook-form'
 
-import type { PermissionEntity } from '@/core/authorization/permission-types'
+import type { PermissionAction, PermissionEntity } from '@/core/authorization/permission-types'
 import type { FilterFieldDefinition } from '@/shared/conditional-filter'
 import type { DataTableColumn } from '@/shared/data-table'
 import type { IdentityChip } from '@/shared/ui/record-identity-card'
@@ -132,14 +132,17 @@ export interface CrudFormField {
  * `resolveFormFields`. Ô lồng nhau khai bằng đường dẫn có dấu chấm
  * (`'extra_fields.so_giay_phep'`), react-hook-form hiểu sẵn.
  */
-export type CrudFormFieldsSpec =
-  | CrudFormField[]
-  | ((values: CrudRecord) => CrudFormField[])
+export type CrudFormFieldsSpec = CrudFormField[] | ((values: CrudRecord) => CrudFormField[])
 
 export interface CrudTab<T> {
   key: string
   label: string
   render: (row: T) => ReactNode
+  /**
+   * Quyền cần có để THẤY tab (duoc-CR-813): thiếu thì tab KHÔNG hiện, và link `?tab=<key>` rơi về tab Thông tin.
+   * Dùng cho tab lấy dữ liệu của phân hệ KHÁC (vd Tồn kho của Sản phẩm đọc sổ kho) — mở ra chỉ để ăn 403 là vô nghĩa.
+   */
+  permission?: { entity: PermissionEntity; action: PermissionAction }
 }
 
 export interface QuickFilterConfig {
