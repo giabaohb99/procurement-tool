@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { forwardRef } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { PurchaseOrderPayload } from '../api/purchase-order-api'
@@ -23,6 +24,8 @@ const server = vi.hoisted(() => ({
   denied: [] as string[],
   /** Tham số mỗi lần màn gọi `useSuppliers` (duoc-CR-809: ô chọn NCC phải ẩn nhà máy riêng). */
   supplierParams: [] as Record<string, unknown>[],
+  /** bao-CR-810: lần PATCH kế tiếp ném lỗi này (giả 409 của máy chủ), rồi tự xóa. */
+  nextUpdateError: null as unknown,
 }))
 
 function applyPayload(base: PurchaseOrderDetail, payload: PurchaseOrderPayload): PurchaseOrderDetail {
@@ -54,8 +57,13 @@ vi.mock('../api/purchase-order-api', () => ({
     }),
     update: vi.fn(async (_id: number, payload: PurchaseOrderPayload) => {
       server.payloads.push({ method: 'update', payload })
+      if (server.nextUpdateError) {
+        const error = server.nextUpdateError
+        server.nextUpdateError = null
+        throw error
+      }
       server.order = applyPayload(server.order as PurchaseOrderDetail, payload)
-      return structuredClone(server.order)
+      return { order: structuredClone(server.order), message: 'Đã cập nhật' }
     }),
   },
 }))
@@ -219,6 +227,7 @@ beforeEach(() => {
   server.payloads = []
   server.denied = []
   server.supplierParams = []
+  server.nextUpdateError = null
   localStorage.clear()
 })
 
@@ -571,5 +580,49 @@ describe('PurchaseOrderDetailPage — tạm khóa vì YCMH bị trả về (duoc
     for (const name of ['Duyệt', 'Trả về', 'Từ chối']) {
       expect(screen.queryByRole('button', { name })).toBeNull()
     }
+  })
+})
+
+describe('PurchaseOrderDetailPage — lưu bị máy chủ từ chối (bao-CR-810)', { timeout: 30_000 }, () => {
+  function seedOrder() {
+    server.order = applyPayload(
+      { ...createEmptyPurchaseOrder(), id: 1178, code: 'PO01178', status: 'draft', company_id: 1, supplier_code: 'NCC01' },
+      { items: DRAFT_FROM_REQUEST.items } as unknown as PurchaseOrderPayload,
+    )
+  }
+
+  it('a 409 keeps the draft as typed and leaves the message to the shared request toast', async () => {
+    const user = userEvent.setup()
+    const errorToast = vi.spyOn(toast, 'error')
+    seedOrder()
+    renderPage('/procurement/purchase-orders/1178')
+    await screen.findAllByText('PO01178')
+
+    const prices = priceInputs()
+    await user.clear(prices[0])
+    await user.type(prices[0], '9999')
+    server.nextUpdateError = {
+      isAxiosError: true,
+      response: { status: 409, data: { success: false, error: { message: 'Đơn đang được ghi ở nơi khác, thử lưu lại' } } },
+    }
+    await user.click(screen.getByRole('button', { name: /^Lưu$/ }))
+    await waitFor(() => expect(server.payloads).toHaveLength(1))
+    expect(priceInputs()[0].value).toMatch(/9\.?999/)
+    //  `httpClient` đã toast câu máy chủ (ở đây API bị giả nên không có); trang không báo lần hai.
+    expect(errorToast).not.toHaveBeenCalled()
+    errorToast.mockRestore()
+  })
+
+  it('an error that never reached the server is reported by the page itself', async () => {
+    const user = userEvent.setup()
+    const errorToast = vi.spyOn(toast, 'error')
+    seedOrder()
+    renderPage('/procurement/purchase-orders/1178')
+    await screen.findAllByText('PO01178')
+
+    server.nextUpdateError = new TypeError('Không dựng được dữ liệu gửi lên')
+    await user.click(screen.getByRole('button', { name: /^Lưu$/ }))
+    await waitFor(() => expect(errorToast).toHaveBeenCalledTimes(1))
+    errorToast.mockRestore()
   })
 })

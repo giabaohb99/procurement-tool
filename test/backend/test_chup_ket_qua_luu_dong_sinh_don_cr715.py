@@ -164,7 +164,9 @@ EXPECTED_UPDATE_ITEMS = [{'product_code': 'SP1',
   'expected_date': '',
   'progress_status': 'not_ordered',
   'note': ''}]
-EXPECTED_UPDATE_QUERIES = 20
+#  bao-CR-810: +2 truy vấn — bỏ dòng hàng thì đọc lần giao của dòng bị bỏ và kiểm còn phiếu nhập kho theo ĐMH trỏ tới không
+#  (tài liệu Kho 03 mục 7.2, luật không xóa ngầm lần giao đã vào sổ).
+EXPECTED_UPDATE_QUERIES = 22
 EXPECTED_IMPORT_ITEMS = [{'product_code': 'SP2',
   'product_name': 'Hàng hai',
   'invoice_name': '',

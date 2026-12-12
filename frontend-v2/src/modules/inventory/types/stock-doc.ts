@@ -47,6 +47,11 @@ export interface StockDocLine {
   aged_from?: string | null
   pack_qty?: DecimalValue
   pack_size?: number | null
+  /** Kiểm kê bản nhẹ (phiếu điều chỉnh): tồn sổ tại ngày của phiếu; khác `null` là dòng đếm. Máy chủ tính, chốt lúc xác nhận. */
+  book_qty?: DecimalValue
+  /** Số đếm của dòng đếm; `null` = chưa đếm (chặn xác nhận). */
+  counted_qty?: DecimalValue
+  is_count_line?: boolean
   note: string
 }
 
@@ -82,6 +87,11 @@ export interface StockDoc {
   /** Phiếu hủy của phiếu này (phía phiếu gốc). */
   reversed_by_doc_id?: number | null
   reversed_by_doc_no?: string | null
+  /** Phiếu này lập lại thay cho phiếu đã hủy nào (sao chép từ phiếu đã hủy). */
+  replaces_doc_id?: number | null
+  replaces_doc_no?: string
+  /** Các phiếu lập lại thay cho phiếu này (phía phiếu đã hủy). */
+  replaced_by_docs?: { id: number; doc_no: string }[]
   source_type?: number
   source_id?: number
   source_code: string
@@ -222,6 +232,12 @@ export interface StockDocLineDraft {
   sale_price: number | null
   sale_amount: number | null
   vat_rate: number | null
+  /** Dòng đếm của kiểm kê bản nhẹ: số chênh = số đếm trừ tồn sổ, máy tính; không gõ chênh tay. */
+  is_count_line: boolean
+  /** Tồn sổ tại ngày của phiếu (máy chủ trả, chỉ đọc). */
+  book_qty: number | null
+  /** Số đếm; `null` = chưa đếm (khác 0 = đếm được không cái nào). */
+  counted_qty: number | null
   /**
    * Ô dòng máy chủ trả mà màn không sửa (ngày hàng về của tồn ban đầu, lô nhận, dòng gốc...). Gửi lại đúng giá trị khi lưu,
    * không gửi giá trị trống đè lên.
@@ -240,6 +256,10 @@ export interface StockDocHeaderDraft {
   dest_warehouse_id: number | null
   partner_id: number | null
   counter_company_id: number | null
+  /** Chứng từ gốc (`STOCK_SOURCE_TYPE`): 1 là đơn mua hàng, đặt bởi ô chọn *Theo ĐMH*. 0 là không có. */
+  source_type: number
+  /** Id chứng từ gốc (đơn mua hàng khi `source_type` = 1). 0 là không có. */
+  source_id: number
   source_code: string
   invoice_no: string
   ext_order_code: string

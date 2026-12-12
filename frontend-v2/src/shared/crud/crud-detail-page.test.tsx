@@ -239,3 +239,53 @@ describe('CrudDetailPage — bố cục phẳng', () => {
     expect(screen.queryByRole('button', { name: 'Lưu' })).toBeNull()
   })
 })
+
+/**
+ * ─── Tab có điều kiện (`CrudTab.showWhen`) ───
+ *
+ * Tab mượn dữ liệu của entity khác (Phiếu kho trong chi tiết kho cần `stock_doc.read`) mà vẫn dựng khi thiếu quyền thì
+ * người xem mở tab ra là ăn toast 403; tab chỉ có nghĩa ở một loại bản ghi (Kho con ở kho tổng) thì phải ẩn ở loại kia.
+ */
+describe('CrudDetailPage — tab có điều kiện', () => {
+  const GATED: CrudConfig<LeaveType> = {
+    ...CONFIG,
+    tabs: [
+      { key: 'always', label: 'Luôn có', render: () => <div>nội dung luôn có</div> },
+      { key: 'hidden', label: 'Bị ẩn', showWhen: () => false, render: () => <div>nội dung bị ẩn</div> },
+      {
+        key: 'by-record',
+        label: 'Theo bản ghi',
+        showWhen: (row, can) => row.code === 'annual' && can('leave_type', 'read'),
+        render: () => <div>nội dung theo bản ghi</div>,
+      },
+    ],
+  }
+
+  it('drops a tab whose showWhen is false and keeps the others', async () => {
+    build('/hr/leave-types/5', GATED)
+    expect(await screen.findByRole('tab', { name: 'Luôn có' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Theo bản ghi' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Bị ẩn' })).toBeNull()
+  })
+
+  it('passes the loaded record to showWhen', async () => {
+    apiGet.mockResolvedValue({ id: 5, code: 'sick', name: 'Nghỉ ốm' })
+    build('/hr/leave-types/5', GATED)
+    expect(await screen.findByRole('tab', { name: 'Luôn có' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Theo bản ghi' })).toBeNull()
+  })
+
+  it('falls back to the info tab when a deep link points at a hidden tab', async () => {
+    //  Radix không dựng tab nào khi `value` không khớp trigger: link cũ `?tab=hidden` mà không lùi về Thông tin là trang
+    //  trắng dưới hàng tab.
+    build('/hr/leave-types/5?tab=hidden', GATED)
+    expect(await screen.findByRole('tab', { name: 'Thông tin', selected: true })).toBeInTheDocument()
+    expect(screen.queryByText('nội dung bị ẩn')).toBeNull()
+  })
+
+  it('shows no tab strip at all when every declared tab is hidden', async () => {
+    build('/hr/leave-types/5', { ...CONFIG, tabs: [{ key: 'x', label: 'X', showWhen: () => false, render: () => null }] })
+    expect(await screen.findByLabelText(/Tên loại nghỉ/)).toBeInTheDocument()
+    expect(screen.queryByRole('tab')).toBeNull()
+  })
+})

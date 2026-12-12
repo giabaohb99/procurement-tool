@@ -5,13 +5,16 @@ import type { StockDocLineDraft } from '../types/stock-doc'
 import {
   POSTED_EDITABLE_FIELDS,
   buildDocPayload,
+  countDiff,
   displayDocNo,
+  formatCountedQty,
   emptyHeader,
   effectiveQty,
   emptyLine,
   hasBlockingErrors,
   lineFromDoc,
   mapPreviewByLine,
+  parseCountedQty,
   parseDocType,
   reversalLabel,
   toNumber,
@@ -249,5 +252,54 @@ describe('hasBlockingErrors', () => {
 describe('todayIso', () => {
   it('pads month and day', () => {
     expect(todayIso(new Date(2026, 0, 5))).toBe('2026-01-05')
+  })
+})
+
+describe('count lines (kiểm kê bản nhẹ)', () => {
+  const header = { ...emptyHeader(STOCK_DOC_TYPE_CODE.ADJUSTMENT, '2026-12-12'), company_id: 2, warehouse_id: 32 }
+
+  it('tells an empty count box (not counted) apart from a count of zero', () => {
+    expect(parseCountedQty('')).toBeNull()
+    expect(parseCountedQty('   ')).toBeNull()
+    expect(parseCountedQty('0')).toBe(0)
+    expect(formatCountedQty(null)).toBe('')
+    expect(formatCountedQty(0)).toBe('0')
+    expect(parseCountedQty('1.250,5')).toBe(1250.5)
+  })
+
+  it('drops a typed minus sign: a count is never negative', () => {
+    expect(parseCountedQty('-5')).toBe(5)
+  })
+
+  it('computes the difference only for count lines that have both a count and a book quantity', () => {
+    expect(countDiff({ is_count_line: true, book_qty: 100, counted_qty: 95 })).toBe(-5)
+    expect(countDiff({ is_count_line: true, book_qty: 100, counted_qty: 0 })).toBe(-100)
+    expect(countDiff({ is_count_line: true, book_qty: 0.1, counted_qty: 0.3 })).toBe(0.2)   // không để lẻ số thực rò ra
+    expect(countDiff({ is_count_line: true, book_qty: 100, counted_qty: null })).toBeNull()
+    expect(countDiff({ is_count_line: true, book_qty: null, counted_qty: 4 })).toBeNull()
+    expect(countDiff({ is_count_line: false, book_qty: 100, counted_qty: 95 })).toBeNull()
+  })
+
+  it('round-trips a saved count line and sends the flag plus the count, keeping null as not counted', () => {
+    const line = lineFromDoc({
+      id: 9, line_no: 1, product_id: 3, product_code: 'NHD', brand_id: null, condition: 1, lot_id: null, to_brand_id: null,
+      to_condition: null, qty: '-5.000', note: '', book_qty: '100.000', counted_qty: null, is_count_line: true,
+    })
+    expect(line).toMatchObject({ is_count_line: true, book_qty: 100, counted_qty: null })
+    const sent = buildDocPayload(header, [line], false).lines as Record<string, unknown>[]
+    expect(sent[0]).toMatchObject({ id: 9, is_count_line: true, counted_qty: null })
+    const counted = buildDocPayload(header, [{ ...line, counted_qty: 0 }], false).lines as Record<string, unknown>[]
+    expect(counted[0].counted_qty).toBe(0)
+  })
+
+  it('never sends a count for a manual line, nor count keys on other doc types', () => {
+    const manual = emptyLine({ product_id: 3, qty: -2, counted_qty: 7 })
+    const sent = buildDocPayload(header, [manual], false).lines as Record<string, unknown>[]
+    expect(sent[0]).toMatchObject({ is_count_line: false, counted_qty: null, qty: -2 })
+    const issue = { ...header, doc_type: STOCK_DOC_TYPE_CODE.ISSUE }
+    const issued = buildDocPayload(issue, [emptyLine({ product_id: 3, qty: 2, is_count_line: true, counted_qty: 4 })], false)
+      .lines as Record<string, unknown>[]
+    expect(issued[0]).not.toHaveProperty('counted_qty')
+    expect(issued[0]).not.toHaveProperty('is_count_line')
   })
 })

@@ -57,6 +57,11 @@ export interface CrudFormField {
   /** Chú thích gợi ý mờ phía dưới ô nhập. */
   hint?: string
   /**
+   * Khuôn chữ của ô `text` (vd `PLAIN_CODE_RULE` cho ô mã danh mục, bao-CR-810). Ô trống không bị kiểm — bắt buộc
+   * nhập là việc của `required`. Ô đang chỉ xem (`readonlyOnEdit` lúc sửa) không kiểm nên dữ liệu cũ không chặn Lưu.
+   */
+  pattern?: { value: RegExp; message: string }
+  /**
    * Tên NHÓM ô. Các ô cùng nhóm được gom lại dưới một tiêu đề nhỏ, theo thứ tự
    * nhóm xuất hiện lần đầu trong `formFields`.
    *
@@ -143,6 +148,12 @@ export interface CrudTab<T> {
    * Dùng cho tab lấy dữ liệu của phân hệ KHÁC (vd Tồn kho của Sản phẩm đọc sổ kho) — mở ra chỉ để ăn 403 là vô nghĩa.
    */
   permission?: { entity: PermissionEntity; action: PermissionAction }
+  /**
+   * Chỉ hiện tab khi trả `true`. Nhận bản ghi và hàm `can` của người đang xem — dùng cho tab cần quyền đọc của entity
+   * KHÁC (vd tab Phiếu kho của màn chi tiết kho cần `stock_doc.read`) hoặc chỉ có nghĩa ở một loại bản ghi (tab Kho con
+   * chỉ ở kho tổng). Ẩn hẳn chứ không dựng tab rồi báo thiếu quyền; bỏ trống = luôn hiện.
+   */
+  showWhen?: (row: T, can: (entity: PermissionEntity, action: PermissionAction) => boolean) => boolean
 }
 
 export interface QuickFilterConfig {

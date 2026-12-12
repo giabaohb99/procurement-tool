@@ -87,7 +87,10 @@ const DELIVERIES: PurchaseOrderDelivery[] = [
   }),
 ]
 
-function renderTable(deliveries = DELIVERIES) {
+function renderTable(
+  deliveries = DELIVERIES,
+  extra: Partial<Parameters<typeof PurchaseOrderDeliveriesTable>[0]> = {},
+) {
   const item = {
     qty_order: 20,
     price: 100,
@@ -105,6 +108,7 @@ function renderTable(deliveries = DELIVERIES) {
       pendingFiles={{}}
       onChange={vi.fn()}
       onPendingFilesChange={vi.fn()}
+      {...extra}
     />,
   )
 }
@@ -217,5 +221,68 @@ describe('PurchaseOrderDeliveriesTable — xếp cột khi bấm tiêu đề (du
     renderTable([DELIVERIES[0]])
     await clickHeader(/^Lần/)
     expect(order()).toEqual(['X'])
+  })
+})
+
+/**
+ * bao-CR-810 (tài liệu Kho 03 mục 5.3): bảng lần giao hiện nguồn lần giao + đối chiếu sổ kho; lần giao còn phiếu nhập kho
+ * đã xác nhận thì không có nút xóa (máy chủ trả 400), kho khác kho đã vào sổ thì có câu cảnh báo.
+ */
+describe('PurchaseOrderDeliveriesTable — nguồn lần giao và sổ kho (bao-CR-810)', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(() => localStorage.clear())
+
+  const STOCK_SYNC = {
+    '1': {
+      receipt_count: 1,
+      receipts: [
+        {
+          doc_id: 77,
+          doc_no: 'PN0077',
+          doc_date: '2026-12-01',
+          status: 2,
+          reason_code: 'NHAP_MUA',
+          po_sync_mode: 2,
+          qty: 10,
+          warehouse_code: 'KHO-A',
+          warehouse_name: 'Kho A',
+          is_defect: false,
+          created_by_name: 'Thủ kho',
+        },
+      ],
+      po_received_qty: 10,
+      stock_qty: 10,
+      pending_qty: 0,
+      before_ledger_qty: 0,
+      skipped_qty: 0,
+      pending: [],
+      is_mismatch: false,
+    },
+  }
+
+  it('labels the source from the DELIVERY_SOURCE code set, unsaved rows as purchasing, and shows the ledger summary', () => {
+    const rows = [
+      //  Máy chủ cũ chưa trả nhãn: lấy nhãn theo mã, không viết tay.
+      { ...DELIVERIES[0], created_source: 2 },
+      { ...DELIVERIES[1], created_source: 1, created_source_label: 'Kế hoạch' },
+      DELIVERIES[2],
+    ]
+    renderTable(rows, { stockSync: STOCK_SYNC })
+    expect(columnTexts(/^Nguồn/)).toEqual(['Ngoài kế hoạch', 'Kế hoạch', 'Kế hoạch'])
+    const stock = columnTexts(/^Sổ kho/)
+    expect(stock[0]).toMatch(/1 lần nhận/)
+    expect(stock[0]).toMatch(/PN0077/)
+    expect(stock[1]).toBe('Chưa vào sổ')
+  })
+
+  it('replaces the delete button with a note when a posted stock receipt points at the delivery', () => {
+    renderTable(DELIVERIES.slice(0, 2), { stockSync: STOCK_SYNC, editable: true })
+    expect(screen.getAllByTitle('Xóa lần giao')).toHaveLength(1)
+    expect(screen.getByTitle(/hủy phiếu trước/)).toHaveTextContent('Có phiếu kho')
+  })
+
+  it('warns when the delivery warehouse differs from where the goods were booked', () => {
+    renderTable(DELIVERIES.slice(0, 1), { stockSync: STOCK_SYNC })
+    expect(screen.getByRole('alert')).toHaveTextContent(/kho lập phiếu chuyển/)
   })
 })

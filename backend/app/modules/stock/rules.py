@@ -7,12 +7,13 @@ Chưa có ở bước này, thêm khi tới phần của nó: luật 6 nửa *m�
 luật 15, 16, 17 (giữ hàng, pháp lý: K2); luật 22 (cặp phiếu nội bộ: L5); luật 23 (kho trung chuyển: L4).
 """
 from dataclasses import dataclass
+from datetime import timedelta
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
 from app.core import app_settings
-from app.core.stock_codes import StockDocStatus, StockDocType, StockOwner, StockSourceType
+from app.core.stock_codes import PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import get_descendant_ids
@@ -54,6 +55,8 @@ class DocContext:
     lots: dict[int, StockLot]
     stock_unit_ids: dict[int, int | None]      # id mã -> id đơn vị tồn hiện tại
     is_reversal: bool = False
+    #  Người xác nhận có quyền chốt sổ kho (`stock.approve`): được ghi lùi quá số ngày cấu hình (luật 19).
+    may_backdate: bool = True
 
     @property
     def reason_code(self) -> str:
@@ -63,6 +66,20 @@ class DocContext:
 def distinct_confirmer_required() -> bool:
     """Ô cấu hình *người xác nhận phải khác người lập* (luật 21), mặc định bật."""
     return bool(app_settings.get("stock_distinct_confirmer"))
+
+
+DEFAULT_BACKDATE_DAYS = 7
+
+
+def backdate_limit_days() -> int:
+    """Ô cấu hình *ghi lùi tối đa bao nhiêu ngày* (luật 19). Để trống = 7; 0 = không giới hạn."""
+    raw = app_settings.get("stock_backdate_days")
+    if raw is None or str(raw).strip() == "":
+        return DEFAULT_BACKDATE_DAYS
+    try:
+        return max(int(raw), 0)
+    except (TypeError, ValueError):
+        return DEFAULT_BACKDATE_DAYS
 
 
 def _block(rule: int, message: str, line_no: int = 0) -> Issue:
@@ -84,7 +101,8 @@ def _check_header(ctx: DocContext) -> list[Issue]:
         out.append(_block(2, "Phiếu chưa chọn loại nhập xuất"))
     elif int(ctx.reason.doc_type) != int(doc.doc_type):
         out.append(_block(2, f"Loại nhập xuất \"{ctx.reason.name}\" không dùng cho loại phiếu này"))
-    elif not ctx.reason.is_active and not ctx.is_reversal:
+    elif not ctx.reason.is_active and not ctx.is_reversal and not _is_from_po(doc):
+        #  bao-CR-810: phiếu tự sinh từ ĐMH (mã 3) được miễn, để loại *Điều chỉnh theo đối chiếu* vẫn ẩn khỏi ô chọn.
         out.append(_block(2, f"Loại nhập xuất \"{ctx.reason.name}\" đang ngưng dùng"))
     if doc.doc_date > vn_today():
         out.append(_block(9, "Ngày của phiếu không được ở tương lai"))
@@ -129,7 +147,7 @@ def _check_period(db: Session, ctx: DocContext) -> list[Issue]:
 
 
 def _check_lines(ctx: DocContext) -> list[Issue]:
-    """Luật 4, 5, 6, 10, 13, 14 trên từng dòng."""
+    """Luật 4, 5, 6, 10, 13, 14, 29 trên từng dòng."""
     doc, out = ctx.doc, []
     doc_type = int(doc.doc_type)
     for line in ctx.lines:
@@ -166,6 +184,32 @@ def _check_lines(ctx: DocContext) -> list[Issue]:
                 out.append(_warn(14, f"Lô {lot.lot_no} của mã {code} đã quá hạn dùng", n))
             elif lot is not None and not lot.is_usable:
                 out.append(_warn(14, f"Lô {lot.lot_no} của mã {code} đang đánh dấu không dùng được", n))
+        if (doc_type == int(StockDocType.ADJUSTMENT) and not ctx.is_reversal and line.book_qty is not None
+                and line.counted_qty is None):
+            out.append(_block(29, f"Dòng {n}: mã {code} là dòng đếm nhưng chưa nhập số đếm", n))
+    return out
+
+
+def _check_count_lines(ctx: DocContext) -> list[Issue]:
+    """Luật 30 (kiểm kê bản nhẹ): một dòng tồn đã có dòng đếm thì không có thêm dòng nào khác cùng dòng tồn đó trên phiếu.
+
+    Hai dòng cùng dòng tồn thì cả hai cùng tính chênh theo một tồn sổ, hàng bị cộng trừ hai lần.
+    """
+    if int(ctx.doc.doc_type) != int(StockDocType.ADJUSTMENT) or ctx.is_reversal:
+        return []
+    groups: dict[tuple, list[StockDocLine]] = {}
+    for line in ctx.lines:
+        key = (line.product_id, line.brand_id, int(line.condition or 0), line.lot_id, int(line.owner_type or 0),
+               int(line.owner_id or 0))
+        groups.setdefault(key, []).append(line)
+    out = []
+    for group in groups.values():
+        if len(group) > 1 and any(line.book_qty is not None for line in group):
+            product = ctx.products.get(group[0].product_id)
+            code = product.code if product else group[0].product_code
+            numbers = ", ".join(str(line.line_no) for line in group)
+            out.append(_block(30, f"Các dòng {numbers}: mã {code} trùng một dòng tồn (cùng thương hiệu, tình trạng, lô, chủ "
+                                 "hàng) mà có dòng đếm; giữ một dòng", group[1].line_no))
     return out
 
 
@@ -185,12 +229,22 @@ def _posted_qty_by_delivery(db: Session, delivery_ids: set[int], reason_code: st
     return totals
 
 
+def _is_from_po(doc: StockDoc) -> bool:
+    """Phiếu tự sinh từ phần chênh của ĐMH (`po_sync_mode` = 3, `is_auto`)."""
+    return bool(doc.is_auto) and int(doc.po_sync_mode or 0) == int(PoSyncMode.FROM_PO)
+
+
 def _check_deliveries(db: Session, ctx: DocContext) -> list[Issue]:
-    """Luật 12, 24, nửa kho của luật 26: phiếu nhập mua và phiếu trả nhà cung cấp so với lần giao của đơn mua hàng."""
+    """Phiếu nhập mua và phiếu trả nhà cung cấp so với lần giao của đơn mua hàng.
+
+    Phiếu theo ĐMH (mã 1, 2: tự cộng, trừ số nhận của ĐMH lúc xác nhận) theo bảng luật mục 8.3 tài liệu Kho 03: chặn khi lần giao
+    không thuộc đơn của phiếu hoặc khác công ty; còn lại chỉ cảnh báo. Phiếu mã 3 (sinh từ ĐMH) không qua các luật này. Phiếu cũ
+    mã 0 giữ luật 12 cũ (tổng nhập kho không vượt số đã nhận).
+    """
     doc = ctx.doc
     if ctx.is_reversal or int(doc.source_type or 0) != int(StockSourceType.PURCHASE_ORDER):
         return []
-    if ctx.reason_code not in (REASON_PURCHASE, REASON_SUPPLIER_RETURN):
+    if ctx.reason_code not in (REASON_PURCHASE, REASON_SUPPLIER_RETURN) or _is_from_po(doc):
         return []
     mine: dict[int, Decimal] = {}
     first_line: dict[int, StockDocLine] = {}
@@ -204,6 +258,83 @@ def _check_deliveries(db: Session, ctx: DocContext) -> list[Issue]:
     deliveries = {d.id: d for d in db.query(PODelivery).filter(PODelivery.id.in_(delivery_ids)).all()}
     item_ids = {d.po_item_id for d in deliveries.values()}
     items = {i.id: i for i in db.query(POItem).filter(POItem.id.in_(item_ids)).all()} if item_ids else {}
+    if int(doc.po_sync_mode or 0) == 0:
+        return _check_deliveries_legacy(db, ctx, mine, first_line, deliveries, items)
+    return _check_po_linked(db, ctx, first_line, deliveries, items)
+
+
+def _check_po_linked(db: Session, ctx: DocContext, first_line: dict[int, StockDocLine], deliveries: dict, items: dict) -> list[Issue]:
+    from app.modules.purchase_order.model import STATUS_AFTER_APPROVE, PurchaseOrder
+
+    from .po_receipt_sync import _units_by_id, line_qty_in_po_unit, po_unit_of
+
+    doc, out = ctx.doc, []
+    po = db.query(PurchaseOrder).filter(PurchaseOrder.id == doc.source_id).first() if doc.source_id else None
+    units = _units_by_id(db, {u for ln in ctx.lines for u in (ln.unit_id, ln.entry_unit_id)})
+    codes = {(d.warehouse_code or "").strip() or ((items[d.po_item_id].warehouse_code or "").strip()
+                                                  if d.po_item_id in items else "") for d in deliveries.values()}
+    warehouses = {w.code.casefold(): w for w in db.query(Warehouse).filter(Warehouse.code.in_({c for c in codes if c})).all()}
+    item_received: dict[int, Decimal] = {}
+    for d in db.query(PODelivery.po_item_id, PODelivery.received_qty).filter(PODelivery.po_item_id.in_(set(items))).all():
+        item_received[d[0]] = item_received.get(d[0], Decimal("0")) + Decimal(str(d[1] or 0))
+    is_purchase = ctx.reason_code == REASON_PURCHASE
+    warned_po = False
+    for delivery_id, line in first_line.items():
+        n = line.line_no
+        product = ctx.products.get(line.product_id)
+        code = product.code if product else line.product_code
+        delivery = deliveries.get(delivery_id)
+        item = items.get(delivery.po_item_id) if delivery else None
+        if delivery is None or item is None:
+            out.append(_block(12, f"Lần giao của mã {code} không còn trên đơn mua hàng", n))
+            continue
+        if po is None or delivery.po_id != po.id:
+            out.append(_block(12, f"Lần giao của mã {code} không thuộc đơn {doc.source_code or doc.source_id} của phiếu", n))
+            continue
+        effective = (delivery.warehouse_code or "").strip() or (item.warehouse_code or "").strip()
+        po_warehouse = warehouses.get(effective.casefold()) if effective else None
+        po_company = int(po.company_id or 0) or int(getattr(po_warehouse, "company_id", 0) or 0)
+        if po_company and po_company != int(doc.company_id or 0):
+            out.append(_block(12, f"Đơn {po.code} của công ty khác công ty của phiếu", n))
+            continue
+        if not warned_po and ((po.status or "") not in STATUS_AFTER_APPROVE):
+            label = "đã hủy" if po.status == "cancelled" else "chưa duyệt hoặc bị từ chối"
+            out.append(_warn(12, f"Đơn {po.code} {label}: số nhận trên đơn chỉ ghi khi đơn đã duyệt", n))
+            warned_po = True
+        if (item.progress_status or "") in ("", "not_ordered"):
+            out.append(_warn(12, f"Mã {code}: dòng của đơn chưa ở bước Đã đặt hàng", n))
+        po_unit = po_unit_of(delivery, item)
+        qty = sum((line_qty_in_po_unit(ln, None, po_unit, units) or Decimal("0")) for ln in ctx.lines
+                  if ln.source_line_id == delivery_id)
+        if any(line_qty_in_po_unit(ln, None, po_unit, units) is None for ln in ctx.lines if ln.source_line_id == delivery_id):
+            out.append(_warn(12, f"Mã {code}: đơn vị phiếu khác đơn vị ĐMH ({po_unit or 'chưa ghi'}); số nhận trên đơn chờ xử lý "
+                                 "tay", n))
+            qty = None
+        if is_purchase:
+            total = item_received.get(item.id, Decimal("0")) + (qty or Decimal("0"))
+            if qty is not None and total > Decimal(str(item.qty_order or 0)):
+                out.append(_warn(12, f"Mã {code}: tổng nhận của dòng sẽ là {total.normalize():f}, vượt số lượng đặt "
+                                     f"{Decimal(str(item.qty_order or 0)).normalize():f}", n))
+            if po_warehouse is not None and ctx.warehouse is not None and not _same_group(db, ctx.warehouse, po_warehouse):
+                out.append(_warn(26, f"Mã {code}: kho của phiếu khác kho ghi trên lần giao ({po_warehouse.name})", n))
+        elif qty is not None and qty > Decimal(str(delivery.received_qty or 0)):
+            out.append(_warn(24, f"Mã {code}: trả nhà cung cấp {qty.normalize():f} nhiều hơn số đã nhận của lần giao "
+                                 f"({Decimal(str(delivery.received_qty or 0)).normalize():f})", n))
+    return out
+
+
+def _same_group(db: Session, warehouse: Warehouse, po_warehouse: Warehouse) -> bool:
+    """Kho phiếu là kho ghi trên lần giao, kho con của nó, hoặc cùng một kho tổng (kho thường và kho lỗi)."""
+    if warehouse.id in get_descendant_ids(db, po_warehouse.id):
+        return True
+    return bool(warehouse.parent_id) and warehouse.parent_id == po_warehouse.parent_id
+
+
+def _check_deliveries_legacy(db: Session, ctx: DocContext, mine: dict, first_line: dict, deliveries: dict,
+                             items: dict) -> list[Issue]:
+    """Luật 12, 24, nửa kho của luật 26 cho phiếu cũ không theo ĐMH (mã 0)."""
+    doc = ctx.doc
+    delivery_ids = set(mine)
     received = _posted_qty_by_delivery(db, delivery_ids, REASON_PURCHASE, doc.id)
     returned = _posted_qty_by_delivery(db, delivery_ids, REASON_SUPPLIER_RETURN, doc.id)
     out = []
@@ -288,12 +419,29 @@ def _check_ref_lines(db: Session, ctx: DocContext) -> list[Issue]:
     return out
 
 
+def _check_backdate(ctx: DocContext) -> list[Issue]:
+    """Luật 19 nửa chặn: ngày của phiếu sớm hơn hôm nay quá số ngày cấu hình thì chỉ người có quyền chốt sổ kho xác nhận được.
+
+    Phiếu hủy được miễn (hủy theo ngày gốc là việc của quyền hủy). Ghi lùi trong hạn vẫn chỉ cảnh báo như cũ.
+    """
+    limit = backdate_limit_days()
+    if ctx.is_reversal or ctx.may_backdate or limit <= 0:
+        return []
+    earliest = vn_today() - timedelta(days=limit)
+    if ctx.doc.doc_date >= earliest:
+        return []
+    return [_block(19, f"Ngày của phiếu ({ctx.doc.doc_date:%d/%m/%Y}) sớm hơn hôm nay quá {limit} ngày; chỉ người có quyền "
+                       f"chốt sổ kho xác nhận được, hoặc sửa ngày từ {earliest:%d/%m/%Y} trở đi")]
+
+
 def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_maker_checker: bool = True) -> list[Issue]:
     """Mọi luật kiểm trước khi tính tồn. Trả cả lỗi chặn lẫn cảnh báo; nơi gọi tách theo `level`."""
     issues = _check_header(ctx)
+    issues += _check_backdate(ctx)
     issues += _check_warehouses(ctx)
     issues += _check_period(db, ctx)
     issues += _check_lines(ctx)
+    issues += _check_count_lines(ctx)
     issues += _check_ref_lines(db, ctx)
     issues += _check_deliveries(db, ctx)
     issues += _check_opening(db, ctx)

@@ -18,6 +18,8 @@ thứ tự nào, bài kiểm nào ứng với tình huống nghiệm thu nào. B
 6. [Thứ tự lập trình](#6-thứ-tự-lập-trình)
 7. [Bài kiểm](#7-bài-kiểm)
 8. [Khi gặp điểm tài liệu chưa nói](#8-khi-gặp-điểm-tài-liệu-chưa-nói)
+9. [Kiểm kê bản nhẹ trên phiếu điều chỉnh](#9-kiểm-kê-bản-nhẹ-trên-phiếu-điều-chỉnh)
+10. [Thủ kho nhận hàng theo ĐMH, đồng bộ hai chiều](#10-thủ-kho-nhận-hàng-theo-đmh-đồng-bộ-hai-chiều)
 
 ## 1. Mã đặt ở đâu
 
@@ -34,6 +36,8 @@ Theo khuôn chung của repo: mỗi phân hệ một thư mục, tệp `model`, 
 | | `period_service.py` | Chốt và mở lại sổ tháng |
 | | `print_service.py` | Dựng dữ liệu cho trang in, chọn mẫu, che giá |
 | | `product_guard.py` | Luật 20: chặn đổi đơn vị, cờ quản tồn của mã đã có dòng sổ (gắn vào sự kiện lưu của bảng sản phẩm) |
+| | `scope_guard.py` | Cổng phạm vi của một phiếu (`is_doc_in_scope`): dùng chung cho đường API và chuông, gồm luật người chỉ có phạm vi *Của mình* phải đúng công ty của mình |
+| | `notify_service.py` | Chuông và Web Push của phiếu kho: chờ xác nhận (người lập không tự xác nhận được theo đúng điều kiện nút Xác nhận, báo người có ô Duyệt `stock_doc` phạm vi Phòng ban / Công ty / Tất cả, không phải quản trị, phạm vi phủ phiếu; không ai thì báo quản trị hệ thống; một lần lúc lập hoặc sao chép), đã xác nhận (báo người lập), đã hủy (báo người lập và người xác nhận phiếu gốc). Gọi sau khi phiếu đã commit; lỗi chỉ ghi log. Nội dung không có giá |
 | | `controller.py`, `report_controller.py` | Đường API. `report_controller.py` có sẵn danh sách loại nhập xuất và tồn kho hiện tại (KB01, màn M4) từ 11/12/2026; các báo cáo khác ở L7 |
 | `backend/app/core/` | `stock_codes.py` | Các bộ mã của Kho, đăng ký vào danh mục bộ mã |
 | | `product_codes.py` | Chỉ bộ mã tình trạng hàng `StockCondition`; tệp này phần Sản phẩm (duoc-CR-809) thêm năm bộ mã của mình vào sau |
@@ -83,6 +87,7 @@ Mọi đường trả phong bì chung của ERP; có câu mô tả tiếng Việ
 | `POST /api/stock/docs/{id}/preview` | Xem trước tồn trước, tồn sau, lỗi, cảnh báo | `stock_doc.read` |
 | `POST /api/stock/docs/{id}/confirm` | Xác nhận phiếu | `stock_doc.approve` |
 | `POST /api/stock/docs/{id}/cancel` | Hủy phiếu (lập phiếu hủy) | `stock_doc.cancel` |
+| `POST /api/stock/docs/{id}/count-lines` | Lấy tồn sổ của kho vào phiếu điều chỉnh nháp (kiểm kê bản nhẹ, mục 9) | `stock_doc.write` và `stock.read` |
 | `GET /api/stock/docs/{id}/print` | Dữ liệu trang in | `stock_doc.print` |
 | `GET /api/stock/purchase-orders/{id}/deliveries` | Các lần giao đã nhận, chưa nhập kho đủ (M3) | `stock_doc.create` |
 | `POST /api/stock/docs/from-purchase-order` | Lập phiếu nhập nháp từ đơn mua hàng | `stock_doc.create` |
@@ -138,7 +143,8 @@ Thiếu một chỗ là bài kiểm canh của repo đỏ. Làm theo quy trình 
 | Kiểu và nhóm quyền ở giao diện v2 | `permission-types.ts`, `permission-groups.ts` |
 | Model mới cho migration | `core/all_models.py` |
 | Bộ mã và bản TypeScript | `core/stock_codes.py`, `core/product_codes.py`, `core/code_sets.py`, chạy `scripts/gen_status_ts.py` |
-| Tệp đính kèm loại `stock_doc` | `core/file_registry.py`, `core/attachment_scope.py` |
+| Tệp đính kèm loại `stock_doc` (đầu phiếu) và `stock_doc_line` (từng dòng) (**xong 12/12/2026**) | `core/file_registry.py`, `core/attachment_scope.py`; xóa phiếu nháp gỡ tệp ở `doc_service.delete_doc` |
+| Bình luận trên phiếu kho (**xong 12/12/2026**) | `core/comment_registry.py` |
 | Trang in | `frontend-v2/src/app/router/print-route-access.ts` |
 | Menu và đường dẫn của nhóm Kho sản xuất | `frontend-v2/src/app/router/module-registry.ts` và tệp đường dẫn của phân hệ Kho |
 | Mười cột mới của kho | Ba schema, danh sách cột lọc và cột CSV của kho; sổ đăng ký xuất tệp; đường nhập danh mục kho; cấu hình màn kho ở giao diện v2 |
@@ -178,7 +184,7 @@ khoảng 15 lỗi nên sửa, đã sửa hết trừ các điểm ghi dưới; b
 `test_kho_ra_soat_tich_hop.py`. Còn lại, chuyển sang bước sau:
 
 - Luật 4 nửa *mã phải có quản tồn* và luật 5 nửa *đơn vị số nguyên không có số lẻ*: chờ cột `is_stock_item`, `must_be_whole` của
-  phần Sản phẩm. Luật 26 nửa *xuất hủy chưa đính kèm biên bản*: làm cùng tệp đính kèm loại `stock_doc` (L9).
+  phần Sản phẩm. Luật 26 nửa *xuất hủy chưa đính kèm biên bản*: tệp đính kèm loại `stock_doc` đã có (12/12/2026), còn nối luật vào hàm xác nhận.
 - Ô chọn kho của yêu cầu mua hàng, đơn mua hàng, công cụ trợ lý AI chưa ẩn kho tổng, kho trung chuyển (NT-06): hàm
   `is_purchasing_warehouse` đã có, nối ở L9. Gộp công ty trùng hiện dừng an toàn khi đụng bảng tồn, cộng dồn ở L9.
 - Hủy phiếu có vài lệnh đọc thường trước khi khóa dòng tồn (lấy số tạm, đọc dòng phiếu gốc). Các lệnh đọc quyết định số
@@ -233,11 +239,13 @@ tục (PN00031 rồi PX00032), phiếu nháp bị xóa để lại chỗ trống
 | `test/backend/test_kho_so_phieu_noi_bo.py` | Nhóm I | SQLite |
 | `test/backend/test_kho_bao_cao.py` | Nhóm K | SQLite |
 | `test/backend/test_kho_in_va_quyen.py` | Nhóm L, M, N | SQLite |
+| `test/backend/test_kho_kiem_ke_nhe.py` | Nhóm Q: kiểm kê bản nhẹ (mục 9) | SQLite |
+| `test/backend/test_kho_thong_bao.py` | Chuông phiếu kho: đúng người nhận, không báo chính mình, khác công ty không nhận, quản trị chỉ nhận khi không có người duyệt thường, tài khoản khóa / nhân sự nghỉ / mất quyền đọc không nhận, hủy báo đúng người, chuông lỗi không lùi phiếu | SQLite |
 | `backend/scripts/thu_kho_dong_thoi.py` | Nhóm P | MySQL dev (SQLite bỏ qua khóa dòng) |
 | `frontend-v2/src/modules/inventory/**/*.test.tsx` | Màn: nút hiện đúng theo trạng thái và quyền; ô tồn sau tô đỏ khi vượt | Vitest |
 
 Bộ kiểm SQLite **không lùi được savepoint đã nhả**: mã của Kho không dùng `begin_nested`; cần lùi thì lùi cả giao dịch.
-Bài kiểm của Kho dùng fixture bật khóa ngoài của SQLite. Tên bài kiểm ghi kèm mã tình huống (`test_nt47_xuat_802`), để soát đủ 112.
+Bài kiểm của Kho dùng fixture bật khóa ngoài của SQLite. Tên bài kiểm ghi kèm mã tình huống (`test_nt47_xuat_802`), để soát đủ 122.
 
 ## 8. Khi gặp điểm tài liệu chưa nói
 
@@ -249,3 +257,96 @@ Bài kiểm của Kho dùng fixture bật khóa ngoài của SQLite. Tên bài k
 | Trường hợp biên của một luật mà tài liệu chưa nêu | Chọn cách **an toàn cho số liệu** (chặn hoặc cảnh báo, không tự sửa số); ghi vào mục 16 của tệp 01 và thêm một tình huống vào tệp 03 |
 | Thêm cột chỉ để hiện hoặc để in, không nằm trong dòng tồn, không tham gia tính tiền | Tự thêm, ghi vào tệp 01 |
 | **Phải hỏi chủ dự án**: đổi các thông tin tách dòng tồn; đổi cách tính tiền ở mục 6.2; đổi điều đã chốt ở mục 13 của tệp 01; đụng dữ liệu hoặc hành vi của Thu mua đang chạy; mọi việc trên prod | Dừng, hỏi một lần kèm phương án và đề xuất |
+
+## 9. Kiểm kê bản nhẹ trên phiếu điều chỉnh
+
+Chủ dự án duyệt 12/12/2026 (bao-CR-810). Cuối tháng phòng đếm kho; trước đây phiếu điều chỉnh bắt gõ **số chênh**, người đếm phải
+tự trừ tay. Bản nhẹ làm giống *Stock Reconciliation* của ERPNext (A7, E6 ở `../nghien-cuu/tham-khao-erpnext-odoo-chuc-nang-phu.md`),
+**không thêm bảng**: phiếu kiểm kê đủ (bảng `tab_stock_recon`) vẫn ở đợt 3.
+
+**Dữ liệu.** Hai cột mới của `tab_stock_doc_line` (migration `stock813_kiem_ke_nhe.py`), chỉ dùng ở phiếu điều chỉnh:
+
+| Cột | Nghĩa |
+|---|---|
+| `book_qty` DECIMAL(18,3) NULL | **Tồn sổ** của dòng tồn tại ngày của phiếu. Khác `NULL` nghĩa là dòng này là **dòng đếm**. Máy tính lại mỗi lần lưu nháp và chốt lúc xác nhận; phiếu đã xác nhận giữ đúng số đã dùng |
+| `counted_qty` DECIMAL(18,3) NULL | **Số đếm**. `NULL` là chưa đếm (chặn xác nhận); 0 là đếm được không cái nào |
+
+Dòng đếm có `qty = counted_qty - book_qty`; dòng gõ chênh tay kiểu cũ để trống cả hai cột và chạy như cũ. Chọn **lưu** `book_qty`
+thay vì tính lúc đọc phiếu: một cột vừa đánh dấu dòng đếm (dòng vừa lấy từ sổ chưa có số đếm vẫn phải nhận ra được), vừa giữ số
+sổ đã dùng của phiếu đã xác nhận (tính lại lúc đọc thì sai sau khi có phiếu ghi lùi).
+
+**Tồn sổ tại ngày D** của một dòng tồn = tồn hiện tại trừ tổng `qty` các dòng sổ của dòng tồn đó có **ngày của phiếu sau D**
+(tồn cuối ngày D; dòng sổ cùng ngày D tính vào sổ). Phần trừ đọc bằng **một** truy vấn `count_service.sum_ledger_after` (theo
+công ty, kho, `product_id IN` các mã cần, ngày sau D) chứ không một truy vấn mỗi dòng. `count_service.get_book_qty` (hai truy
+vấn, không khóa) dùng cho lấy tồn (cả kho) và lưu nháp (chỉ các mã của dòng đếm); lúc xác nhận `posting_service._count_diffs`
+gọi cùng hàm đó với khóa đọc.
+
+**Luồng.**
+
+1. Phiếu điều chỉnh nháp **đã lưu** có nút *Lấy tồn sổ của kho* (`POST /api/stock/docs/{id}/count-lines`, `count_service.fill_count_lines`):
+   mỗi dòng tồn của công ty + kho của phiếu có tồn sổ ngày của phiếu lớn hơn 0 thêm một dòng đếm (mã, thương hiệu, tình trạng, lô,
+   chủ hàng; số đếm trống), xếp theo mã. Dòng tồn đã có dòng trên phiếu (dòng đếm hay dòng gõ tay) thì bỏ qua, nên bấm hai lần
+   không thêm trùng. Vượt trần 2.000 dòng của phiếu thì chặn. Quyền `stock_doc.write` trong phạm vi cộng `stock.read` (đường này
+   đọc tồn của cả kho; thiếu thì 403, giao diện ẩn nút); phiếu không phải điều chỉnh,
+   không còn nháp, phiếu sinh ngầm: 400. Kết quả chỉ có số lượng, giá vẫn che như mọi phiếu điều chỉnh.
+2. Người dùng gõ số đếm từng dòng. Mỗi lần lưu (`doc_service.create_doc` / `update_doc`, kể cả chỉ đổi ngày, kho, công ty),
+   `count_service.refresh_count_lines` tính lại tồn sổ và chênh của mọi dòng đếm. Dòng mới gửi `counted_qty` là dòng đếm; gửi
+   `is_count_line: false` là đổi về dòng gõ tay; dòng đang có không gửi cờ thì giữ loại cũ. Số đếm âm bị chặn ở dữ liệu vào (422).
+   Số đếm, cờ dòng đếm trên phiếu loại khác: 400. Dòng đếm không mang số tiền người lập gõ.
+3. **Xác nhận** (`_post_once`): sau khi khóa các dòng tồn (thêm cả khóa của dòng đếm), tính lại tồn sổ và chênh **dưới khóa** rồi
+   ghi vào dòng phiếu, rồi mới dựng các lần đổi tồn. Giữa lúc lưu nháp và lúc xác nhận có phiếu khác ghi vào thì chênh theo sổ lúc
+   xác nhận (sổ 100, lưu đếm 95 là chênh -5; người khác xuất 20; xác nhận ra chênh +15, tồn sau đúng 95). Phiếu bị chặn thì giao
+   dịch lùi, dòng phiếu giữ số của lần lưu.
+   **Luật 31 (cảnh báo):** tồn sổ tính lại khác tồn sổ đã lưu, tức có phát sinh tới ngày D (cùng ngày hoặc ghi lùi) được ghi
+   **sau lần lưu gần nhất** của phiếu đếm. Số đếm hút cả phát sinh đó vào chênh: đúng nếu người đếm đếm sau phát sinh, sai nếu
+   đếm trước (xuất 20 sau khi đã đếm 95 thì hàng thật còn 75). Máy không biết người đếm lúc nào nên cảnh báo, nêu số dòng và mã,
+   gợi ý lưu lại phiếu để lấy lại tồn sổ rồi soát số đếm; bấm đã đọc thì xác nhận theo sổ mới. Lưu lại phiếu thì tồn sổ đã lưu
+   khớp sổ và cảnh báo hết. So sánh bằng **số** chứ không bằng giờ ghi (`posted_at` theo giờ máy ứng dụng, `updated_at` theo giờ
+   máy cơ sở dữ liệu và bị đổi ngay lúc giành phiếu), nên phát sinh vào ra bù trừ nhau bằng 0 thì không cảnh báo, vì kết quả
+   đúng dù đếm trước hay sau. Xem trước cũng hiện cảnh báo này.
+4. Dòng đếm chênh 0 không sinh lần đổi tồn, không sinh dòng sổ, không chặn phiếu; thành tiền ghi 0. Xem trước tính chênh trong
+   bộ nhớ theo sổ mới nhất, không ghi gì.
+5. **Luật mới**: 29 *dòng đếm chưa nhập số đếm* (chặn, câu báo ghi số dòng và mã); 30 *một dòng tồn có dòng đếm thì không có thêm
+   dòng nào khác cùng dòng tồn* (chặn: hai dòng cùng tính chênh theo một tồn sổ là cộng trừ hai lần); 31 *tồn sổ đổi sau lần lưu*
+   (cảnh báo, bước 3). Tháng đã chốt sổ thì luật 8 chặn như mọi phiếu, dòng phiếu giữ số của lần lưu. Luật 7 (tồn không âm) và
+   luật 19 (ghi lùi: số dư mỗi ngày sau ngày của phiếu không âm, cảnh báo ghi lùi) giữ nguyên, áp lên số chênh đã tính.
+6. **Giá trị của phần tăng** khi đếm dư: đúng cách dòng điều chỉnh tăng đang tính ở `_simulate`: có đơn giá trên dòng thì theo
+   đơn giá; không có thì theo giá bình quân hiện có của dòng tồn; dòng tồn chưa từng có hàng thì giá trị 0 kèm cảnh báo luật 13.
+   Phần giảm theo giá bình quân hiện có như mọi dòng xuất.
+7. Phiếu hủy của phiếu kiểm kê là phiếu hủy thường (dòng hủy không mang `book_qty`); sao chép phiếu giữ dòng đếm nhưng **để
+   trống số đếm** (số đếm là của lần đếm cũ), tồn sổ tính lại theo ngày của phiếu mới.
+
+**Giao diện** (`stock-doc-detail-page.tsx`, `stock-doc-line-fields.tsx`): phiếu có dòng đếm thì bảng dòng thêm cột *Tồn sổ*, *Số
+đếm*; cột *Số chênh* của dòng đếm do máy tính, không gõ được. Ô số đếm phân biệt ô trống (chưa đếm) với 0, ghi ngay khi gõ (không
+đợi rời ô, nên bấm Lưu ngay hay ô bị gỡ đều không mất số), Enter không gửi biểu mẫu. Dòng thêm tay trên phiếu đang kiểm kê (hàng
+có mà sổ không có) cũng là dòng đếm. Công tắc **Ẩn tồn sổ** (đếm mù, E6) giấu cột tồn sổ, số chênh của dòng đếm, tồn trước, tồn
+sau ở bảng và hộp chi tiết dòng; chỉ là cách bày trên màn, máy chủ vẫn trả đủ, câu báo lỗi chặn khi xác nhận vẫn có thể nêu số
+tồn. **Trang in phiếu đếm** (mẫu in giấu tồn sổ để người đếm ghi tay) làm cùng bước L8.
+
+**Chưa làm, để đợt 3:** phiếu kiểm kê riêng theo đợt, chia người đếm, đếm bằng điện thoại (E3), chốt số đếm nhiều lần.
+
+## 10. Thủ kho nhận hàng theo ĐMH, đồng bộ hai chiều
+
+Phần máy chủ của [chức năng 03](../chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md) (bao-CR-810, 12/12/2026). Bảng, cột ở mục 4.14 tệp
+01 (migration `stock814_thu_kho_nhan_hang.py`); hợp đồng đường API ở `doc/erp/nhan-hang/tai-lieu-ky-thuat/api.md` (màn thủ kho) và
+`api.md` của Kho (ô chọn *Theo ĐMH*, gán thủ kho).
+
+| Tệp | Việc |
+|---|---|
+| `app/core/stock_codes.py` | Thêm sáu bộ mã: `DeliverySource`, `PoSyncMode`, `ReceiptDeltaDirection`, `ReceiptDeltaCause`, `ReceiptDeltaState`, `ReceiptState` (máy tính, không lưu) |
+| `catalog/model.py`, `schema.py` | Cột `is_defect`, `alias` của kho; lớp `WarehouseKeeper` |
+| `catalog/warehouse_rules.py` | `get_keeper_scopes`, `get_keeper_warehouse_ids` (kho được gán, kho con, kho lỗi cùng kho tổng; lọc công ty), `before_delete_warehouse` |
+| `catalog/keeper_controller.py` | Ba đường gán thủ kho dưới `/api/warehouses/{id}/keepers` (quyền `role.read` / `role.write`) |
+| `goods_receipt/receiving_service.py` | Ai thấy đơn nào (kho được giao HỢP phạm vi `goods_receipt`), danh sách, ô lọc, ghi lần nhận bốn bước (khóa đơn, lập phiếu nháp mã 2, xác nhận, đồng bộ), kho chưa bật sổ cộng thẳng vào lần giao, hủy lần nhận, sửa / xóa lần giao, thử ghi lại sổ kho, bỏ qua phần chờ |
+| `goods_receipt/receiving_serializer.py`, `receiving_schema.py`, `receiving_controller.py` | Dữ liệu ra bằng danh sách trắng (không giá), dữ liệu vào có trần độ dài, chín đường `/api/goods-receipt/...` |
+| `stock/receipt_delta.py` | Chụp số nhận của ĐMH trước khi sửa (`snapshot`) và ghi phần chênh chờ sang sổ kho (`capture`) |
+| `stock/po_receipt_sync.py` | Hai chiều: phiếu kho mã 1, 2 cộng trừ ĐMH ngay lúc xác nhận / hủy; phần chênh của ĐMH sinh phiếu mã 3 (`sync_po`); tóm tắt ba số đối chiếu từng lần giao (`summarize_deliveries`); hệ số đơn vị lần trước |
+| `stock/po_lines_controller.py` | Ô chọn *Theo ĐMH* của phiếu kho và *Lần nhận mới* |
+| `stock/scope_guard.py` | Thêm `is_company_in_scope` (một công ty có nằm trong phạm vi một hành động của `stock_doc` không) |
+| `stock/posting_service.py`, `rules.py`, `doc_service.py`, `controller.py` | Phiếu mã 1, 2 cộng trừ ĐMH trong cùng giao dịch xác nhận / hủy; luật 12, 24, 26 cũ chỉ giữ cho phiếu mã 0 |
+| `purchase_order/edit_service.py`, `delivery_service.py`, `controller.py`, `serializer.py` | Lưu ĐMH khóa đơn, chụp và ghi phần chênh, đồng bộ sau commit; số gốc `base` của ba ô nhận hàng; chặn xóa lần giao còn phiếu kho; ĐMH trả `stock_sync` và `created_source` của lần giao |
+| `import_tool/po_import.py`, `service.py` | Nhập liệu và hoàn tác lô nhập ĐMH cũng ghi phần chênh; hoàn tác bị chặn khi lần giao đã có phiếu kho mã 1, 2 |
+| `app/seed.py` | Vai trò mẫu `warehouse_receiver` chỉ ở seed local (không ở `STD_ROLES`, không ở `seed_prod`) |
+
+Bài kiểm: `test/backend/test_nhan_hang_*_cr810.py`, `test_dong_bo_*_cr810.py`, `test_gan_thu_kho_cr810.py`,
+`test_noi_goi_dong_bo_so_kho_cr810.py` (canh mọi chỗ ghi số nhận của ĐMH đều gọi chụp phần chênh).

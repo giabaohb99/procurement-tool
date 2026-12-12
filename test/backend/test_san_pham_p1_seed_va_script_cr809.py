@@ -44,7 +44,7 @@ def test_ensure_standard_units_avoids_code_collision(db):
     ensure_standard_units(db)
     db.commit()
     chai = db.query(Unit).filter_by(name="Chai").one()
-    assert chai.code == "DVT1" and db.query(Unit).count() == 25
+    assert chai.code == "CHAI1" and db.query(Unit).count() == 25     # bao-CR-810: mã viết liền, trùng thì thêm số
 
 
 def test_ensure_standard_units_matches_migration_table():

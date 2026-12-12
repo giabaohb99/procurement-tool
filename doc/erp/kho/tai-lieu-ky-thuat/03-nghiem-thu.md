@@ -213,7 +213,24 @@ các phần bổ sung ở bản 0.6 của thiết kế. Các số ở nhóm G l�
 | NT-88 | Hai phiếu nhập đầu tiên của cùng một dòng tồn mới, xác nhận cùng lúc | Chỉ một dòng tồn; số lượng bằng tổng hai phiếu |
 | NT-89 | Hai người xác nhận hai phiếu nhập của cùng công ty cùng lúc | Hai phiếu đều xác nhận được, số không trùng |
 
-Tổng 112 tình huống.
+### Q. Kiểm kê bản nhẹ trên phiếu điều chỉnh (thêm 12/12/2026)
+
+Thiết kế ở [06 mục 9](06-thiet-ke-phan-mem.md#9-kiểm-kê-bản-nhẹ-trên-phiếu-điều-chỉnh). Kho có chai IDA tồn 100, nhãn ABA tồn 50.
+
+| Mã | Làm gì | Kết quả phải thấy |
+|---|---|---|
+| NT-113 | Phiếu điều chỉnh nháp, bấm *Lấy tồn sổ của kho* | Thêm đúng hai dòng đếm (chai 100, nhãn 50), số đếm trống; không lấy kho khác, công ty khác, dòng tồn đã về 0; tồn sổ là số cuối ngày của phiếu |
+| NT-114 | Bấm *Lấy tồn sổ của kho* lần hai; phiếu đã có dòng gõ tay của chai | Không thêm dòng trùng dòng tồn nào |
+| NT-115 | Đếm chai 95, nhãn 50, xác nhận | Chai giảm 5 theo bình quân (−10.000); nhãn không có dòng sổ; phiếu giữ tồn sổ 100, số đếm 95 |
+| NT-116 | Đếm chai 110 | Chai tăng 10 theo bình quân hiện có (+20.000) |
+| NT-117 | Lưu đếm chai 95 (chênh −5); người khác xuất 20 cùng ngày; xác nhận | Cảnh báo dòng 1, mã chai: tồn sổ đã đổi sau lần lưu, gợi ý lưu lại phiếu; chưa ghi gì. Bấm đã đọc: chênh tính lại dưới khóa là +15, tồn sau đúng 95. Phát sinh làm chênh về 0 thì không có dòng sổ nào. Lưu lại phiếu sau phát sinh thì hết cảnh báo; phát sinh sau ngày đếm không gây cảnh báo này |
+| NT-118 | Dòng nhãn còn trống số đếm, xác nhận | Bị chặn, câu báo nêu dòng 2 và mã nhãn; tồn không đổi |
+| NT-119 | Ghi lùi phiếu đếm về ngày trước một phiếu xuất, số đếm làm tồn các ngày sau âm; phiếu đếm ở tháng đã chốt sổ | Bị chặn (tồn không âm hoặc ghi lùi làm tồn âm; tháng đã chốt sổ); ghi lùi hợp lệ thì chênh theo sổ của ngày đó, kèm cảnh báo ghi lùi |
+| NT-120 | Phiếu có cả dòng gõ chênh tay (nhãn −3) và dòng đếm (chai đếm 97) | Cả hai chạy: nhãn 47, chai 97. Dòng đếm trùng dòng tồn với một dòng khác thì bị chặn |
+| NT-121 | Người không có quyền xem giá lấy tồn, đếm, người khác xác nhận qua đường API | Làm được hết; không thấy đơn giá, thành tiền ở bất kỳ bước nào. Số đếm âm bị từ chối; số đếm trên phiếu không phải điều chỉnh bị chặn |
+| NT-122 | Người chỉ có quyền xem, người sửa được phiếu mà không có quyền xem tồn, người công ty khác bấm *Lấy tồn sổ của kho* | Bị từ chối (403, 403, 404); người không xem được tồn không thấy nút; phiếu không có dòng nào |
+
+Tổng 122 tình huống.
 
 ## 3. Chưa nghiệm thu ở đợt 1
 

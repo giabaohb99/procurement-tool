@@ -101,6 +101,7 @@ REGISTRY = {
     "usage_tracking_enabled": ("bool", "USAGE_TRACKING_ENABLED"),
     #  bao-CR-810: Kho sản xuất — người xác nhận phải khác người lập (mặc định BẬT).
     "stock_distinct_confirmer": ("bool", "STOCK_DISTINCT_CONFIRMER"),
+    "stock_backdate_days": ("int", "STOCK_BACKDATE_DAYS"),
     "stock_age_slow_days": ("int", "STOCK_AGE_SLOW_DAYS"),
     "stock_age_dead_days": ("int", "STOCK_AGE_DEAD_DAYS"),
     "stock_storage_cost_pct": ("str", "STOCK_STORAGE_COST_PCT"),

@@ -40,6 +40,8 @@ export interface PurchaseOrderItemPayload
   > {
   id?: number
   deliveries: PurchaseOrderDelivery[]
+  /** bao-CR-810: id lần giao người dùng xóa (máy chủ chỉ xóa lần giao kho thêm khi id nằm ở đây). */
+  delete_delivery_ids?: number[]
 }
 
 /**
@@ -189,8 +191,17 @@ export const purchaseOrderApi = {
   create: (payload: PurchaseOrderPayload) =>
     apiPost<PurchaseOrderDetail>(BASE_URL, payload),
 
-  update: (id: number, payload: PurchaseOrderPayload) =>
-    apiPatch<PurchaseOrderDetail>(`${BASE_URL}/${id}`, payload),
+  /**
+   * Trả kèm `message` của máy chủ — bao-CR-810: kho vừa ghi lần nhận mà người lưu cũng sửa số nhận thì máy chủ cộng phần
+   * người sửa và ghép cảnh báo vào câu báo ("Đã cập nhật. Lần giao 2: ..."). Màn phải hiện phần cảnh báo đó.
+   */
+  update: async (id: number, payload: PurchaseOrderPayload) => {
+    const res = await httpClient.patch<SuccessEnvelope<PurchaseOrderDetail>>(
+      `${BASE_URL}/${id}`,
+      payload,
+    )
+    return { order: res.data.data, message: res.data.message ?? '' }
+  },
 
   remove: (id: number) => apiDelete<null>(`${BASE_URL}/${id}`),
 

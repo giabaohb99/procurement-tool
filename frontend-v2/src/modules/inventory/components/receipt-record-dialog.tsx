@@ -1,0 +1,330 @@
+import { CircleAlert, Loader2, TriangleAlert } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { toast } from 'sonner'
+
+import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
+import { DatePicker } from '@/shared/ui/date-picker'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/ui/dialog'
+import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
+import { NumberInput } from '@/shared/ui/number-input'
+import { RequiredMark } from '@/shared/ui/required-mark'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { formatDate } from '@/shared/utils/format-date'
+import { formatQuantity } from '@/shared/utils/format-money'
+import { readReceiptFailure } from '../api/receiving-api'
+import { QC_RESULT_MAX, QC_RESULT_SUGGESTIONS } from '../config/receiving-options'
+import { useReceivingMutations } from '../hooks/use-receiving'
+import type { ReceivingItem, ReceivingWarehouse } from '../types/receiving'
+import {
+  buildReceiptPayload,
+  defaultQtyOf,
+  defaultWarehouseCode,
+  findDefectSibling,
+  findDelivery,
+  NEW_DELIVERY,
+  pickDefaultDeliveryKey,
+  receiptWarnings,
+  remainingOf,
+  resolveUnitNeed,
+  todayIso,
+  validateReceipt,
+  type ReceiptFormValues,
+} from '../utils/receipt-form'
+
+interface ReceiptRecordDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  poId: number
+  item: ReceivingItem
+  warehouses: ReceivingWarehouse[]
+  /** Mở từ một lần giao cụ thể; bỏ trống thì máy chọn lần giao kế hoạch còn thiếu đầu tiên. */
+  initialDeliveryKey?: string
+  /** Hôm nay, dạng `yyyy-mm-dd` — bài kiểm truyền ngày cố định. */
+  today?: string
+}
+
+function initialValues(
+  item: ReceivingItem,
+  warehouses: ReceivingWarehouse[],
+  deliveryKey: string,
+  today: string,
+): ReceiptFormValues {
+  const delivery = findDelivery(item, deliveryKey)
+  const warehouseCode = defaultWarehouseCode(item, delivery, warehouses)
+  const unit = resolveUnitNeed(item, delivery, warehouses.find((w) => w.code === warehouseCode))
+  return {
+    deliveryKey,
+    warehouseCode,
+    qty: defaultQtyOf(item, delivery),
+    factor: unit.suggestedFactor ?? 0,
+    receiptDate: today,
+    qcResult: '',
+  }
+}
+
+/** Lỗi của lần ghi vừa rồi, đã dựng thành câu để bày trong hộp. */
+interface FailureView {
+  errors: string[]
+  warnings: string[]
+  /** Hàm xác nhận chặn: phiếu nháp đã nằm lại; ghi lần nữa sẽ đẻ thêm phiếu nháp nên khóa nút *Xác nhận*. */
+  draftLeft: boolean
+}
+
+function toFailureView(info: ReturnType<typeof readReceiptFailure>): FailureView {
+  //  Câu lỗi của máy chủ đã chứa lý do đầu tiên; chỉ bày thêm các lý do còn lại.
+  const errors = [info.message, ...info.errors.filter((text) => !info.message.includes(text))]
+  if (info.blocked) {
+    errors.push(
+      `Phiếu nháp ${info.docNo || 'của lần nhận này'} nằm lại; sửa chỗ vướng rồi bấm Thử ghi lại sổ kho ở đầu màn, đừng ghi lại lần nhận này.`,
+    )
+  }
+  return { errors, warnings: info.warnings, draftLeft: info.blocked }
+}
+
+/**
+ * Hộp *Ghi lần nhận* (tài liệu Kho 03 mục 5.2): chọn lần giao (hoặc lần nhận ngoài kế hoạch), kho nhận (mặc định kho
+ * thường, có nút gợi ý kho lỗi cùng kho tổng), số lượng theo đơn vị ĐMH, hệ số khi đơn vị ĐMH khác đơn vị tồn, ngày nhận,
+ * kết quả kiểm. Bấm *Xác nhận*: kho đã bật sổ thì máy lập và xác nhận phiếu nhập; chưa bật thì cộng thẳng vào lần giao.
+ *
+ * Không có ô giá nào: thủ kho không thấy giá ở bất kỳ đâu (mục 6.3).
+ *
+ * Nơi gọi gắn `key` để mỗi lần mở là một hộp mới, không sót số gõ dở của dòng khác.
+ */
+export function ReceiptRecordDialog({
+  open,
+  onOpenChange,
+  poId,
+  item,
+  warehouses,
+  initialDeliveryKey,
+  today = todayIso(),
+}: ReceiptRecordDialogProps) {
+  const { record } = useReceivingMutations()
+  const [values, setValues] = useState<ReceiptFormValues>(() =>
+    initialValues(item, warehouses, initialDeliveryKey ?? pickDefaultDeliveryKey(item), today),
+  )
+  const [showErrors, setShowErrors] = useState(false)
+  const [failure, setFailure] = useState<FailureView | null>(null)
+  //  `disabled={isPending}` không chặn bấm đúp (bẫy biểu mẫu thứ tư): khóa trong cùng nhịp bằng ref.
+  const inFlight = useRef(false)
+
+  const delivery = findDelivery(item, values.deliveryKey)
+  const warehouse = warehouses.find((w) => w.code === values.warehouseCode)
+  const unit = resolveUnitNeed(item, delivery, warehouse)
+  const errors = validateReceipt(values, unit, warehouses, today)
+  const warnings = [...receiptWarnings(item, values.qty), ...(failure?.warnings ?? [])]
+  const defectSibling = findDefectSibling(values.warehouseCode, warehouses)
+  const selectableDeliveries = item.deliveries.filter((d) => d.can_write)
+
+  const patch = (next: Partial<ReceiptFormValues>) => setValues((current) => ({ ...current, ...next }))
+
+  const changeDelivery = (deliveryKey: string) => {
+    const nextDelivery = findDelivery(item, deliveryKey)
+    const warehouseCode = defaultWarehouseCode(item, nextDelivery, warehouses)
+    const nextUnit = resolveUnitNeed(item, nextDelivery, warehouses.find((w) => w.code === warehouseCode))
+    patch({ deliveryKey, warehouseCode, qty: defaultQtyOf(item, nextDelivery), factor: nextUnit.suggestedFactor ?? 0 })
+  }
+
+  const submit = async () => {
+    setShowErrors(true)
+    if (errors.length || inFlight.current || failure?.draftLeft) return
+    inFlight.current = true
+    setFailure(null)
+    try {
+      const result = await record.mutateAsync({ poId, payload: buildReceiptPayload(item, values, unit) })
+      const notes = [...(result.warnings ?? []), ...(result.sync_errors ?? [])]
+      const head = result.doc_no ? `Đã ghi lần nhận, phiếu ${result.doc_no}` : 'Đã ghi lần nhận'
+      if (notes.length) toast.warning(`${head}. ${notes.join('. ')}`)
+      else toast.success(head)
+      onOpenChange(false)
+    } catch (error) {
+      setFailure(toFailureView(readReceiptFailure(error)))
+    } finally {
+      inFlight.current = false
+    }
+  }
+
+  const deliveryLabel = (key: string) => {
+    if (key === NEW_DELIVERY) return 'Lần nhận ngoài kế hoạch (thêm mới)'
+    const d = findDelivery(item, key)
+    if (!d) return ''
+    const promised = d.promised_date ? `, hẹn ${formatDate(d.promised_date)}` : ''
+    return `Lần ${d.delivery_no} (${d.created_source_label}) · còn thiếu ${formatQuantity(remainingOf(d))} ${d.po_unit}${promised}`
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Ghi lần nhận</DialogTitle>
+          <DialogDescription>
+            {item.product_code} · {item.product_name}. Đặt {formatQuantity(item.qty_order)} {item.unit}, đã nhận{' '}
+            {formatQuantity(item.qty_received)}.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="receipt-delivery">Lần giao</Label>
+            <Select value={values.deliveryKey} onValueChange={changeDelivery}>
+              <SelectTrigger id="receipt-delivery" aria-label="Lần giao" className="w-full">
+                <SelectValue>{deliveryLabel(values.deliveryKey)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {selectableDeliveries.map((d) => (
+                  <SelectItem key={d.id} value={String(d.id)}>
+                    {deliveryLabel(String(d.id))}
+                  </SelectItem>
+                ))}
+                <SelectItem value={NEW_DELIVERY}>{deliveryLabel(NEW_DELIVERY)}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="receipt-warehouse">
+              Kho nhận
+              <RequiredMark hint="Bắt buộc" />
+            </Label>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={values.warehouseCode} onValueChange={(warehouseCode) => patch({ warehouseCode })}>
+                <SelectTrigger id="receipt-warehouse" aria-label="Kho nhận" className="w-full sm:w-72">
+                  <SelectValue placeholder="Chọn kho nhận" />
+                </SelectTrigger>
+                <SelectContent>
+                  {warehouses.map((w) => (
+                    <SelectItem key={w.id} value={w.code}>
+                      {w.name} ({w.code}){w.is_defect ? ' · Kho lỗi' : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {defectSibling && (
+                <Button type="button" variant="outline" size="sm" onClick={() => patch({ warehouseCode: defectSibling.code })}>
+                  Nhận vào kho lỗi {defectSibling.code}
+                </Button>
+              )}
+              {warehouse?.is_defect && <Badge variant="destructive">Kho lỗi</Badge>}
+            </div>
+            {warehouse && !warehouse.uses_stock_ledger && (
+              <p className="text-xs text-muted-foreground">
+                Kho này chưa dùng sổ kho sản xuất: số nhận cộng thẳng vào lần giao, không lập phiếu.
+              </p>
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="receipt-qty">
+                Số lượng ({unit.poUnit || 'đơn vị ĐMH'})
+                <RequiredMark hint="Bắt buộc" />
+              </Label>
+              <NumberInput id="receipt-qty" value={values.qty} onChange={(qty) => patch({ qty })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="receipt-date">
+                Ngày nhận
+                <RequiredMark hint="Bắt buộc" />
+              </Label>
+              <DatePicker id="receipt-date" value={values.receiptDate} onChange={(receiptDate) => patch({ receiptDate })} />
+            </div>
+          </div>
+
+          {unit.needsFactor && (
+            <div className="space-y-1.5 rounded-md border border-warning/40 bg-warning/5 p-3">
+              <Label htmlFor="receipt-factor">
+                Hệ số quy đổi: 1 {unit.poUnit || 'đơn vị ĐMH'} = ? {unit.stockUnit}
+                <RequiredMark hint="Bắt buộc" />
+              </Label>
+              <div className="flex items-center gap-2">
+                <NumberInput
+                  id="receipt-factor"
+                  className="w-40"
+                  value={values.factor}
+                  maxDecimals={6}
+                  onChange={(factor) => patch({ factor })}
+                />
+                <span className="text-sm text-muted-foreground">{unit.stockUnit}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Đơn vị trên đơn mua hàng khác đơn vị tồn của mã.
+                {unit.suggestedFactor ? ` Lần trước dùng hệ số ${formatQuantity(unit.suggestedFactor)}.` : ''}
+                {values.qty > 0 && values.factor > 0
+                  ? ` Sổ kho ghi ${formatQuantity(values.qty * values.factor)} ${unit.stockUnit}.`
+                  : ''}
+              </p>
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <Label htmlFor="receipt-qc">Kết quả kiểm</Label>
+            <div className="flex flex-wrap items-center gap-2">
+              {QC_RESULT_SUGGESTIONS.map((text) => (
+                <Button
+                  key={text}
+                  type="button"
+                  size="sm"
+                  variant={values.qcResult === text ? 'default' : 'outline'}
+                  onClick={() => patch({ qcResult: values.qcResult === text ? '' : text })}
+                >
+                  {text}
+                </Button>
+              ))}
+              <Input
+                id="receipt-qc"
+                className="min-w-40 flex-1"
+                maxLength={QC_RESULT_MAX}
+                placeholder="Hoặc ghi ngắn"
+                value={values.qcResult}
+                onChange={(event) => patch({ qcResult: event.target.value })}
+              />
+            </div>
+          </div>
+
+          {warnings.length > 0 && (
+            <ul className="space-y-1 text-sm text-warning">
+              {warnings.map((text) => (
+                <li key={text} className="flex gap-2">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {((showErrors && errors.length > 0) || failure) && (
+            <ul
+              role="alert"
+              className="space-y-1.5 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+            >
+              {(showErrors ? errors : []).concat(failure?.errors ?? []).map((text) => (
+                <li key={text} className="flex gap-2">
+                  <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            Đóng
+          </Button>
+          <Button type="button" disabled={record.isPending || failure?.draftLeft} onClick={() => void submit()}>
+            {record.isPending && <Loader2 className="size-4 animate-spin" />}
+            Xác nhận
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

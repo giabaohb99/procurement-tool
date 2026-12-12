@@ -1,7 +1,7 @@
 import { CircleCheck, CircleX, Hash } from 'lucide-react'
 
 import { appRoutes } from '@/shared/constants/app-routes'
-import type { CrudConfig } from '@/shared/crud'
+import { PLAIN_CODE_RULE, type CrudConfig } from '@/shared/crud'
 import { Badge } from '@/shared/ui/badge'
 import { formatDateTime } from '@/shared/utils/format-date'
 import type { Unit } from '../types/unit'
@@ -98,7 +98,8 @@ export const UNIT_CRUD_CONFIG: CrudConfig<Unit> = {
       required: true,
       readonlyOnEdit: true,
       placeholder: 'VD: CAI, THUNG, KG, MET',
-      hint: 'Mã dùng khi nhập/xuất tệp và khi chọn ĐVT ở dòng hàng. Không sửa được sau khi tạo.',
+      pattern: PLAIN_CODE_RULE,
+      hint: 'Chỉ chữ không dấu và số viết liền, không dấu gạch, không khoảng trắng. Mã dùng khi nhập/xuất tệp và khi chọn ĐVT ở dòng hàng. Không sửa được sau khi tạo.',
     },
     {
       name: 'name',

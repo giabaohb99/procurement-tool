@@ -1,6 +1,7 @@
 from decimal import Decimal
 
-from sqlalchemy import BigInteger, Boolean, ForeignKey, Index, Numeric, SmallInteger, String, Text, UniqueConstraint, text
+from sqlalchemy import (BigInteger, Boolean, Computed, ForeignKey, Index, Numeric, SmallInteger, String, Text, UniqueConstraint,
+                        text)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.base_model import Base, AuditMixin
@@ -31,6 +32,34 @@ class Warehouse(Base, AuditMixin):
     contact_name: Mapped[str] = mapped_column(String(100), default="", server_default="")   # người nhận hàng tại kho
     contact_phone: Mapped[str] = mapped_column(String(30), default="", server_default="")
     note: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    #  bao-CR-810 (thủ kho nhận hàng theo ĐMH, `doc/erp/kho/chuc-nang/03-...md` mục 3): kho lỗi của một nơi gia công. Hàng lỗi
+    #  nhập vào kho này; kho lỗi cùng kho tổng với kho được giao cũng là *kho mình* của thủ kho.
+    is_defect: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    #  bao-CR-810 (`04-gop-ton-thu-mua-vao-so-kho.md` mục 3): *Mã liên kết* — các mã cũ, tên gọi khác, cách nhau dấu phẩy. Chỉ để
+    #  ĐỌC VÀO (tra kho trong tệp nhập, form cũ); mã gửi kế toán vẫn là `misa_code`.
+    alias: Mapped[str] = mapped_column(String(255), default="", server_default="")
+
+
+class WarehouseKeeper(Base, AuditMixin):
+    """Thủ kho được giao kho nào (bao-CR-810, `doc/erp/kho/chuc-nang/03-...md` mục 4.1). Nhiều với nhiều.
+
+    Gán kho tổng là gồm mọi kho con. `company_id` trống là nhận hàng của mọi công ty. Xóa kho thì hàm xóa kho xóa tường minh các
+    dòng gán trước (không khai vào `reference_guard`).
+    """
+
+    __tablename__ = "tab_warehouse_keeper"
+    __table_args__ = (
+        UniqueConstraint("warehouse_id", "user_id", "company_key", name="uq_tab_warehouse_keeper_wh_user_company"),
+        Index("ix_tab_warehouse_keeper_user", "user_id"),
+    )
+
+    warehouse_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tab_warehouse.id", ondelete="CASCADE"))
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tab_user.id", ondelete="CASCADE"))
+    company_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("tab_company.id", ondelete="CASCADE"), nullable=True)
+    note: Mapped[str] = mapped_column(String(255), default="", server_default="")
+    #  MySQL không chặn trùng khi khóa duy nhất có NULL: so theo `COALESCE(company_id, 0)`.
+    company_key: Mapped[int] = mapped_column(BigInteger, Computed("COALESCE(company_id, 0)", persisted=False))
 
 
 class Unit(Base, AuditMixin):

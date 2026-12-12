@@ -6,35 +6,81 @@
 | Ngày | 03/11/2026 |
 | Người phụ trách | chưa giao (bản dựng tự động từ mã) |
 | Trạng thái | Nháp |
-| CR liên quan | bao-CR-712 |
+| CR liên quan | bao-CR-712, bao-CR-810 |
 
 **Tra tham số đầy đủ:** trang `/docs` (Swagger do FastAPI sinh từ mã — dev `https://deverp.degoholding.vn/docs`, prod `https://erp.degoholding.vn/docs`).
 Tệp này giữ phần Swagger không nói được: **quyền, phạm vi, luật nghiệp vụ, ai gọi**.
 
 **Phong bì chung:** mọi đường trả `{success, message, data}`; lỗi trả `{success: false, error: {code, message, details}}`.
 
-> Bảng mục 1 dựng TỰ ĐỘNG ngày 03/11/2026 từ `app.routes` (bao-CR-712): *Mục đích* = dòng đầu docstring (không có thì tên hàm); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* chỉ ghi khi thấy `apply_scope` / `get_scoped` / `scope_condition` ngay trong hàm đường — trống nghĩa là **chưa soát** (có thể lọc ở service). Người phụ trách soát lại và điền cột *Ai gọi*, mục 2–4.
+> Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 12/12/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
 
 Mã backend: `goods_receipt`
 
 ## 1. Bảng đường API
 
-Chưa có đường API — phân hệ đang ở mức nghiên cứu / kế hoạch.
+| Phương thức | Đường | Mục đích | Quyền (`entity.action`) | Phạm vi | Ai gọi |
+|---|---|---|---|---|---|
+| PATCH | `/api/goods-receipt/deliveries/{delivery_id}` | Sửa kết quả kiểm của lần giao; kho chưa bật sổ thì sửa cả số nhận, ngày nhận (gửi kèm `base` là số gốc lúc tải màn). | `goods_receipt.write` | Lần giao thuộc kho mình hoặc đơn trong phạm vi ghi; ngoài: 404 | tự dò: v2 `inventory` |
+| DELETE | `/api/goods-receipt/deliveries/{delivery_id}` | Xóa lần nhận ngoài kế hoạch (nguồn 2) còn trống: số nhận 0, không còn phiếu kho nào trỏ tới. | `goods_receipt.write` | Như PATCH; chỉ lần giao nguồn 2, số nhận 0, không phiếu nháp / đã xác nhận | tự dò: v2 `inventory` |
+| GET | `/api/goods-receipt/filter-options` | Kho của tôi và giá trị cho ô lọc của màn thủ kho (kho, công ty, thương hiệu), lấy từ chính các đơn người này thấy. | `goods_receipt.read` | Kho được gán (`tab_warehouse_keeper`, công ty khớp dòng gán) HỢP phạm vi `goods_receipt`; giá trị lấy từ chính các đơn thấy được | Màn thủ kho (ô lọc, ô chọn kho nhận) |
+| GET | `/api/goods-receipt/purchase-orders` | Danh sách ĐMH chờ thủ kho nhận, không có cột tiền. | `goods_receipt.read` | Kho được gán (`tab_warehouse_keeper`, công ty khớp dòng gán) HỢP phạm vi `goods_receipt` (mục 4.2 tài liệu Kho 03) | tự dò: v2 `inventory` |
+| GET | `/api/goods-receipt/purchase-orders/{po_id}` | Chi tiết một ĐMH ở màn thủ kho: dòng hàng, lần giao, lần nhận, ba số đối chiếu, phần chờ, kho chọn được. | `goods_receipt.read` | Kho được gán (`tab_warehouse_keeper`, công ty khớp dòng gán) HỢP phạm vi `goods_receipt`; thủ kho chỉ thấy dòng, lần giao kho mình; ngoài: 404 | tự dò: v2 `inventory` |
+| POST | `/api/goods-receipt/purchase-orders/{po_id}/receipts` | Ghi một lần nhận: kho đã bật sổ thì máy lập và xác nhận phiếu nhập (ĐMH cộng số); chưa bật thì cộng thẳng vào lần giao. | `goods_receipt.write` | Khóa đơn, đọc lại; lần giao / kho nhận thuộc kho mình hoặc đơn trong phạm vi ghi | tự dò: v2 `inventory` |
+| POST | `/api/goods-receipt/purchase-orders/{po_id}/stock-sync` | *Thử ghi lại sổ kho*: xác nhận phiếu nháp còn sót của màn thủ kho rồi chạy đồng bộ phần chờ của đơn. | `goods_receipt.write` | Đơn thấy được và ghi được (như ghi lần nhận) | tự dò: v2 `inventory` |
+| POST | `/api/goods-receipt/receipt-deltas/{row_id}/skip` | Bỏ qua một phần chờ giữa ĐMH và sổ kho (người có quyền duyệt phiếu kho), bắt buộc lý do. | `stock_doc.approve` | `is_company_in_scope` theo công ty của đơn với `stock_doc.approve`; ngoài: 404 | tự dò: v2 `inventory` |
+| POST | `/api/goods-receipt/receipts/{doc_id}/cancel` | Hủy một lần nhận: phiếu nhập theo ĐMH (mã 1, 2) ở kho mình; bắt buộc lý do. | `goods_receipt.write` | Phiếu mã 1, 2 loại `NHAP_MUA` ở kho mình hoặc đơn trong phạm vi ghi (kho khác: 400); không phải lần nhận theo ĐMH: 404 | tự dò: v2 `inventory` |
 
 ## 2. Dữ liệu vào / ra chính
 
-Chưa có — người phụ trách điền các trường mang luật nghiệp vụ.
+Màn thủ kho nhận hàng theo ĐMH (bao-CR-810, thiết kế `doc/erp/kho/chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md` mục 5, 6.2). Dữ liệu
+ra dựng bằng DANH SÁCH TRẮNG ở `goods_receipt/receiving_serializer.py`: không ô tiền, thuế, tỷ giá, hóa đơn, ghi chú tự do, tệp.
+
+- **Danh sách** (`GET /purchase-orders`): `{total, items, message?}`; mỗi dòng `id, code, misa_code, supplier_code, supplier_name,
+  company_id, company_name, order_date, status, warehouses[{code, name}], next_promised_date, full_lines, active_lines,
+  receipt_state` (bộ mã `receipt_state`: 1 chờ nhận, 2 nhận một phần, 3 đã nhận đủ). `message` khi danh sách rỗng, người xem chưa
+  được giao kho nào và không có phạm vi `goods_receipt` rộng hơn *Của mình*.
+- **Ô lọc** (`GET /filter-options`): `{my_warehouses, warehouses, companies[{id, name}], brands[{id, name}]}`; kho gồm `id, code,
+  name, is_defect, parent_id, uses_stock_ledger, company_id`; thương hiệu `id` 0 là *Dùng chung*. Người không có phạm vi rộng: kho,
+  thương hiệu chỉ lấy từ dòng, lần giao thuộc kho mình.
+- **Chi tiết** (`GET /purchase-orders/{po_id}`): đầu đơn (`id, code, misa_code, supplier_*, company_id, company_name, order_date,
+  nspt, status, can_write, write_reasons, show_retry`), `items[]` (`id, product_code, product_name, spec, brand_id, brand_name,
+  unit, warehouse_code, qty_order, qty_received, qty_remaining, progress_status, progress_label, is_not_ordered, can_write,
+  write_reasons, unit_plan, deliveries[]`), `my_warehouses[]` (kho nhận chọn được theo công ty của đơn).
+  Lần giao: `id, delivery_no, created_source, created_source_label, warehouse_code, effective_warehouse_code, carrier_name,
+  ship_qty, po_unit, unit_plan, promised_date, received_qty, received_date, qc_result, receipt_count, last_receipt_date,
+  receipts[], po_received_qty, stock_qty, pending_qty, before_ledger_qty, skipped_qty, pending[], is_mismatch, can_write,
+  write_reasons, can_delete`. `unit_plan = {po_unit, stock_unit, needs_factor, suggested_factor}` có ở cả dòng (đơn vị dòng) và
+  TỪNG lần giao (đơn vị vận chuyển, trống thì đơn vị dòng). Lần nhận: `doc_id, doc_no, doc_date, status, qty, warehouse_code,
+  warehouse_name, is_defect, source, source_label, kind, created_by_name, can_cancel`.
+- **Ghi lần nhận** (`POST .../receipts`, `ReceiptIn`): `delivery_id?` (trống là lần nhận ngoài kế hoạch), `po_item_id`,
+  `warehouse_code` (tối đa 50), `qty > 0` (đơn vị ĐMH), `receipt_date?` (trống là hôm nay), `qc_result?` (chữ tự do tối đa 20),
+  `entry_factor?` (bắt buộc khi `needs_factor`). Kho nhận phải nằm trong `my_warehouses` của đơn, kể cả người ghi theo phạm vi
+  (kho công ty khác: 400). Trả `{delivery_id, doc_id, doc_no, posted, warnings, sync_errors}`.
+- **Sửa lần giao** (`PATCH /deliveries/{id}`): `qc_result?` (tối đa 20), `received_qty?`, `received_date?` (ngày `YYYY-MM-DD`, không ở
+  tương lai; hai ô này chỉ cho kho chưa bật sổ và lần giao chưa có phiếu kho đã xác nhận còn hiệu lực),
+  `base?` = số gốc lúc tải màn `{received_qty, received_date, qc_result}`; trần số nhận kiểm sau khi ghép số gốc. Trả
+  `{delivery_id, warnings}`.
+- **Hủy lần nhận / bỏ qua phần chờ**: thân `{reason}` bắt buộc, tối đa 255.
+- **Thử ghi lại sổ kho** trả `{posted_drafts, errors, pending_count}`.
 
 ## 3. Lỗi riêng của phân hệ
 
-Chưa có.
+- 400 `receipt_blocked`: hàm xác nhận phiếu chặn; `details` là kết quả ghi (`doc_id`, `doc_no` phiếu nháp nằm lại, `errors`).
+- 400 câu thường: đơn chưa duyệt / hoàn thành / đang khóa, dòng hoàn thành / hủy, kho không được giao, kho tổng / ngưng dùng,
+  số lượng không dương, ngày ở tương lai, thiếu hệ số đơn vị, tổng số vượt trần cột DECIMAL(18,3), sửa số nhận ở kho đã bật sổ,
+  xóa lần giao còn số nhận hoặc còn phiếu, hủy lần nhận khi đơn hoàn thành / chưa duyệt / đang khóa.
+- 404: đơn, dòng, lần giao, lần nhận không thấy được theo mục 4.2 (không lộ là có tồn tại).
 
 ## 4. Bộ lọc danh sách
 
-Chưa có.
+`warehouse_code`, `company_id`, `brand_id` (0 là *Dùng chung*), `receipt_state` (1, 2, 3), `q` (số ĐMH, mã MISA, nhà cung cấp, mã
+hàng); xếp tại máy chủ `sort_by` = `code`, `misa_code`, `supplier_name`, `company_name`, `order_date`, `progress`; mặc định ngày đặt
+mới nhất trước.
 
 ## 5. Thay đổi gần đây
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 12/12/2026 | bao-CR-810 | Thêm chín đường màn thủ kho nhận hàng theo ĐMH (`receiving_controller.py`) |
 | 03/11/2026 | bao-CR-712 | Dựng bản đầu từ mã |

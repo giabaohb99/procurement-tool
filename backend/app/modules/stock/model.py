@@ -96,6 +96,8 @@ class StockDoc(Base, AuditMixin):
     source_code: Mapped[str] = mapped_column(String(50), default="")
     #  Phiếu này hủy phiếu nào. Duy nhất: một phiếu chỉ bị hủy một lần.
     reverses_doc_id: Mapped[int | None] = _fk("tab_stock_doc.id", nullable=True, unique=True)
+    #  Phiếu này lập lại thay cho phiếu đã hủy nào (sao chép từ phiếu đã hủy). Không duy nhất: lập lại nhiều lần vẫn được.
+    replaces_doc_id: Mapped[int | None] = _fk("tab_stock_doc.id", nullable=True, index=True)
     invoice_no: Mapped[str] = mapped_column(String(255), default="")
     ext_order_code: Mapped[str] = mapped_column(String(50), default="")    # mã đơn bên phần mềm kế toán
     sales_order_code: Mapped[str] = mapped_column(String(50), default="")  # mã đơn đặt hàng của Kinh doanh
@@ -115,6 +117,9 @@ class StockDoc(Base, AuditMixin):
     receiver_name: Mapped[str] = mapped_column(String(100), default="")
     deliverer_name: Mapped[str] = mapped_column(String(100), default="")
     delivery_address: Mapped[str] = mapped_column(String(255), default="")
+    #  bao-CR-810 (`doc/erp/kho/chuc-nang/03-...md` mục 8.1): phiếu theo ĐMH thế nào (`PoSyncMode`). Mã 1, 2: xác nhận, hủy
+    #  thì cộng, trừ số nhận trên lần giao ngay trong cùng giao dịch. Mã 3: phiếu tự sinh từ phần chênh của ĐMH, không đụng ĐMH.
+    po_sync_mode: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
 
 
 class StockDocLine(Base, AuditMixin):
@@ -161,6 +166,11 @@ class StockDocLine(Base, AuditMixin):
     aged_from: Mapped[date | None] = mapped_column(Date, nullable=True)              # chỉ phiếu nhập tồn ban đầu
     #  Dòng xuất này trừ vào phần giữ nào. Bảng giữ hàng dựng ở phần K2: lúc đó mới gắn khóa ngoài.
     reservation_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    #  Kiểm kê bản nhẹ (chỉ phiếu điều chỉnh). `book_qty` khác NULL nghĩa là DÒNG ĐẾM: tồn sổ của dòng tồn tại ngày của phiếu,
+    #  máy tính lại mỗi lần lưu nháp và chốt lúc xác nhận. `counted_qty` là số đếm (NULL = chưa đếm, chặn xác nhận).
+    #  Dòng đếm có `qty = counted_qty - book_qty`. Dòng gõ chênh tay kiểu cũ để trống cả hai cột.
+    book_qty: Mapped[Decimal | None] = mapped_column(QTY, nullable=True)
+    counted_qty: Mapped[Decimal | None] = mapped_column(QTY, nullable=True)
     note: Mapped[str] = mapped_column(String(255), default="")
 
 
@@ -270,3 +280,33 @@ class StockDocSeq(Base, AuditMixin):
     doc_type: Mapped[int] = mapped_column(SmallInteger)
     year: Mapped[int] = mapped_column(SmallInteger)
     last_no: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class PoReceiptDelta(Base, AuditMixin):
+    """Phần chênh số nhận CHỜ ghi sang bên kia (bao-CR-810, `doc/erp/kho/chuc-nang/03-...md` mục 8.1).
+
+    Chiều 1 (ĐMH sang sổ kho): mọi phần chênh `received_qty` của lần giao ở kho đã bật sổ, bắt trong cùng giao dịch lưu ĐMH.
+    Chiều 2 (sổ kho sang ĐMH): chỉ phần phiếu kho đã xác nhận mà chưa ghi được vào ĐMH. `po_item_id`, `delivery_id` không có
+    khóa ngoài để dòng còn sống khi dòng hàng, lần giao bị xóa.
+    """
+
+    __tablename__ = "tab_po_receipt_delta"
+    __table_args__ = (
+        Index("ix_tab_po_receipt_delta_po_state", "po_id", "state"),
+        Index("ix_tab_po_receipt_delta_delivery_state", "delivery_id", "state"),
+    )
+
+    direction: Mapped[int] = mapped_column(SmallInteger)                  # `ReceiptDeltaDirection`
+    po_id: Mapped[int] = _fk("tab_purchase_order.id", ondelete="CASCADE")
+    po_item_id: Mapped[int] = mapped_column(BigInteger, default=0)
+    delivery_id: Mapped[int] = mapped_column(BigInteger, default=0)
+    delivery_no: Mapped[int] = mapped_column(Integer, default=0)
+    product_code: Mapped[str] = mapped_column(String(50), default="")
+    warehouse_code: Mapped[str] = mapped_column(String(50), default="")   # chiều 1: kho hiệu lực lúc bắt; chiều 2: kho của phiếu
+    receipt_date: Mapped[date] = mapped_column(Date)
+    qty_delta: Mapped[Decimal] = mapped_column(QTY, default=0)            # theo đơn vị dòng ĐMH; khác 0
+    cause: Mapped[int] = mapped_column(SmallInteger)                      # `ReceiptDeltaCause`
+    state: Mapped[int] = mapped_column(SmallInteger, default=1)           # `ReceiptDeltaState`
+    stock_doc_id: Mapped[int | None] = _fk("tab_stock_doc.id", nullable=True, ondelete="SET NULL")
+    error: Mapped[str] = mapped_column(String(500), default="")
+    note: Mapped[str] = mapped_column(String(255), default="")

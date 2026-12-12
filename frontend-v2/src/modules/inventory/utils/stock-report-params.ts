@@ -49,27 +49,32 @@ export function getFilterDefault(spec: StockReportFilterSpec): string {
 export function readReportFilterValues(
   specs: readonly StockReportFilterSpec[],
   searchParams: URLSearchParams,
+  prefix = '',
 ): Record<string, string> {
   const values: Record<string, string> = {}
-  for (const spec of specs) values[spec.key] = searchParams.get(spec.key) || getFilterDefault(spec)
+  for (const spec of specs) values[spec.key] = searchParams.get(prefix + spec.key) || getFilterDefault(spec)
   return values
 }
 
 /**
  * Ghi thay đổi của các ô lên đường dẫn trong MỘT lượt (ô khoảng ngày đổi hai đầu cùng lúc). Giá trị rỗng hoặc bằng mặc
  * định thì bỏ khỏi đường dẫn cho link sạch.
+ *
+ * `prefix` (cả ở `readReportFilterValues`): báo cáo nằm trong một tab của trang khác (Sổ giao dịch trong màn chi tiết kho)
+ * thì tên trên đường dẫn có tiền tố riêng, không đụng tham số của các bảng khác cùng trang. `changes` vẫn theo `spec.key`.
  */
 export function applyReportFilterChanges(
   current: URLSearchParams,
   specs: readonly StockReportFilterSpec[],
   changes: Record<string, string>,
+  prefix = '',
 ): URLSearchParams {
   const next = new URLSearchParams(current)
   for (const [key, value] of Object.entries(changes)) {
     const spec = specs.find((item) => item.key === key)
     const fallback = spec ? getFilterDefault(spec) : ''
-    if (value === '' || value === fallback) next.delete(key)
-    else next.set(key, value)
+    if (value === '' || value === fallback) next.delete(prefix + key)
+    else next.set(prefix + key, value)
   }
   return next
 }

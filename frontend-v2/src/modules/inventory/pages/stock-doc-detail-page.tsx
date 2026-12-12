@@ -1,14 +1,23 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Ban, CheckCheck, CircleAlert, Gauge, Loader2, Save, Trash2, TriangleAlert } from 'lucide-react'
+import { Ban, CheckCheck, CircleAlert, ClipboardList, Copy, FileSearch, Gauge, Loader2, Save, Trash2, TriangleAlert } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
+import { DocumentAttachmentsCard } from '@/modules/procurement/components/document-attachments-card'
+import { DocumentComments } from '@/modules/procurement/components/document-comments'
+import { AuditTimeline } from '@/shared/audit'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { queryKeys } from '@/shared/constants/query-keys'
-import { STOCK_DOC_STATUS_CODE, STOCK_DOC_TYPE, WAREHOUSE_TYPE_CODE, labelOf } from '@/shared/constants/statuses'
+import {
+  STOCK_DOC_STATUS_CODE,
+  STOCK_DOC_TYPE,
+  STOCK_DOC_TYPE_CODE,
+  WAREHOUSE_TYPE_CODE,
+  labelOf,
+} from '@/shared/constants/statuses'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -33,6 +42,7 @@ import { StockCancelDialog } from '../components/stock-cancel-dialog'
 import { StockConfirmDialog } from '../components/stock-confirm-dialog'
 import { StockDocLineDialog } from '../components/stock-doc-line-dialog'
 import { StockDocLinesTable } from '../components/stock-doc-lines-table'
+import { PoLinePickerDialog } from '../components/po-line-picker-dialog'
 import { StockDocStatusBadge } from '../components/stock-doc-status-badge'
 import { isTransferDoc, showsHeaderField, type StockDocHeaderField } from '../config/stock-doc-fields'
 import {
@@ -64,6 +74,7 @@ import {
   reversalLabel,
   todayIso,
 } from '../utils/stock-doc-form'
+import { allowsPoPick } from '../utils/po-line-pick'
 import { readDocPrefill } from '../utils/stock-doc-prefill'
 
 /**
@@ -186,9 +197,12 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const [confirmResult, setConfirmResult] = useState<StockPreviewResult | null>(null)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelErrors, setCancelErrors] = useState<StockRuleIssue[]>([])
+  //  Đếm mù của kiểm kê bản nhẹ: giấu số sổ trên màn để người đếm chỉ gõ số đếm. Chỉ là cách bày, không lưu.
+  const [hideBook, setHideBook] = useState(false)
+  const [poPickOpen, setPoPickOpen] = useState(false)
   //  Một cờ cho mọi thao tác ghi: đổi ngay trong tick nên bấm đúp không ra hai request (bẫy biểu mẫu thứ tư).
   const busyRef = useRef(false)
-  const { save, remove, preview: previewMutation, confirm: confirmMutation, cancel } = useStockDocMutations()
+  const { save, remove, copy, fillCount, preview: previewMutation, confirm: confirmMutation, cancel } = useStockDocMutations()
 
   const status = doc?.status ?? STOCK_DOC_STATUS_CODE.DRAFT
   const isDraft = status === STOCK_DOC_STATUS_CODE.DRAFT
@@ -200,6 +214,8 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const canConfirm = !!doc && isDraft && !isAuto && can('stock_doc', 'approve')
   const canCancel = !!doc && isPosted && !doc.reverses_doc_id && can('stock_doc', 'cancel')
   const canDelete = !!doc && isDraft && !isAuto && can('stock_doc', 'delete')
+  //  Tệp đính kèm không đổi tồn nên gắn / gỡ được ở mọi trạng thái, kể cả phiếu tự sinh.
+  const canManageFiles = !!doc && can('stock_doc', 'write')
 
   const fieldEditable = (field: keyof StockDocHeaderDraft) =>
     canSaveDraft || (canEditPostedText && (POSTED_EDITABLE_FIELDS as readonly string[]).includes(field))
@@ -245,6 +261,8 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const reasonCode = (reasonsData?.items ?? []).find((r) => r.id === header.reason_id)?.code ?? ''
   const saleLine = SALE_REASON_CODES.includes(reasonCode) || lines.some((l) => l.sale_price !== null)
   const internalSale = INTERNAL_SALE_REASON_CODES.includes(reasonCode) || header.counter_company_id !== null
+  //  Ô chọn *Theo ĐMH* (tài liệu Kho 03 mục 5.4): phiếu nháp *Nhập mua* / *Xuất trả nhà cung cấp*, người có quyền lập phiếu.
+  const canPickPo = canSaveDraft && can('stock_doc', 'create') && allowsPoPick(reasonCode)
   const toWarehouse = warehouses.find((w) => w.id === header.to_warehouse_id)
   const toIsTransit = toWarehouse?.warehouse_type === WAREHOUSE_TYPE_CODE.TRANSIT
 
@@ -377,7 +395,50 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       }
     })
 
-  const busy = save.isPending || previewMutation.isPending || confirmMutation.isPending || cancel.isPending || remove.isPending
+  //  Sao chép thành phiếu nháp mới; chép từ phiếu đã hủy thì phiếu mới ghi *thay cho* phiếu này (hủy rồi lập lại).
+  const canCopy = !!doc && !doc.reverses_doc_id && can('stock_doc', 'create')
+  const handleCopy = () =>
+    runExclusive(async () => {
+      if (!doc) return
+      try {
+        const created = await copy.mutateAsync(doc.id)
+        toast.success(`Đã sao chép thành phiếu nháp ${displayDocNo(created)}`)
+        navigate(appRoutes.inventory.stockDocDetail(created.id))
+      } catch {
+        //  toast lỗi chung đã báo
+      }
+    })
+
+  //  Kiểm kê bản nhẹ: phiếu điều chỉnh nháp ĐÃ LƯU lấy được tồn sổ của kho (máy chủ thêm dòng thẳng vào phiếu).
+  const isAdjustment = docType === STOCK_DOC_TYPE_CODE.ADJUSTMENT
+  const hasCountLines = isAdjustment && lines.some((line) => line.is_count_line)
+  const canFillCount = !!doc && isAdjustment && canSaveDraft && can('stock', 'read')   // máy chủ đòi thêm quyền xem tồn
+  const handleFillCount = () =>
+    runExclusive(async () => {
+      const target = dirty ? await persist() : doc
+      if (!target) return
+      try {
+        const updated = await fillCount.mutateAsync(target.id)
+        queryClient.setQueryData(queryKeys.inventory.stockDoc(updated.id), updated)
+        setHeader(headerFromDoc(updated))
+        setLines((updated.lines ?? []).map(lineFromDoc))
+        setDirty(false)
+        onPreview(null)
+        const added = (updated.lines?.length ?? 0) - (target.lines?.length ?? 0)
+        toast.success(added > 0 ? `Đã thêm ${added} dòng tồn của kho vào phiếu` : 'Không có dòng tồn nào mới để thêm')
+      } catch {
+        //  toast lỗi chung đã báo
+      }
+    })
+
+  const busy =
+    save.isPending ||
+    previewMutation.isPending ||
+    confirmMutation.isPending ||
+    cancel.isPending ||
+    remove.isPending ||
+    copy.isPending ||
+    fillCount.isPending
 
   const headerActions: HeaderActionList = [
     canDelete && {
@@ -387,6 +448,31 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         <Button type="button" variant="outline" onClick={() => void handleDelete()} disabled={busy}>
           <Trash2 className="size-4 text-destructive" />
           Xóa
+        </Button>
+      ),
+    },
+    canCopy && {
+      key: 'copy',
+      group: 'utility',
+      node: (
+        <Button type="button" variant="outline" onClick={() => void handleCopy()} disabled={busy}>
+          <Copy className="size-4" />
+          {status === STOCK_DOC_STATUS_CODE.CANCELLED ? 'Lập lại từ phiếu này' : 'Sao chép'}
+        </Button>
+      ),
+    },
+    canFillCount && {
+      key: 'fill-count',
+      node: (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void handleFillCount()}
+          disabled={busy}
+          title="Thêm mọi dòng tồn đang có hàng ở kho của phiếu, kèm tồn sổ tại ngày của phiếu, để gõ số đếm"
+        >
+          <ClipboardList className="size-4" />
+          Lấy tồn sổ của kho
         </Button>
       ),
     },
@@ -461,6 +547,16 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
                 Xem phiếu hủy {doc.reversed_by_doc_no ?? ''}
               </Link>
             ) : null}
+            {doc?.replaces_doc_id ? (
+              <Link to={appRoutes.inventory.stockDocDetail(doc.replaces_doc_id)} className="text-sm text-primary hover:underline">
+                Thay cho phiếu đã hủy {doc.replaces_doc_no ?? ''}
+              </Link>
+            ) : null}
+            {(doc?.replaced_by_docs ?? []).map((item) => (
+              <Link key={item.id} to={appRoutes.inventory.stockDocDetail(item.id)} className="text-sm text-primary hover:underline">
+                Đã lập lại bằng phiếu {item.doc_no}
+              </Link>
+            ))}
           </>
         }
         actions={headerActions}
@@ -571,7 +667,8 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
               <FieldBox label="Nhà cung cấp, nơi gia công">
                 <PartnerField
                   value={header.partner_id}
-                  currentLabel={doc?.partner_name}
+                  //  Tên đã lưu chỉ đúng khi ô còn giữ NCC đã lưu; ô chọn Theo ĐMH đổi NCC thì tra tên theo id mới.
+                  currentLabel={header.partner_id === doc?.partner_id ? doc?.partner_name : undefined}
                   editable={fieldEditable('partner_id')}
                   onChange={(id) => patchHeader({ partner_id: id })}
                 />
@@ -658,21 +755,68 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         )}
 
         <Card className="min-w-0 p-4">
+          {hasCountLines && (
+            <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              <label className="flex items-center gap-2">
+                <Switch checked={hideBook} onCheckedChange={setHideBook} aria-label="Ẩn tồn sổ" />
+                Ẩn tồn sổ
+              </label>
+              <span className="text-xs text-muted-foreground">
+                Gõ số đếm từng dòng; số chênh = số đếm trừ tồn sổ, máy tính lại theo sổ lúc xác nhận. Ô số đếm để trống là chưa
+                đếm, chưa xác nhận được.
+              </span>
+            </div>
+          )}
+          {canPickPo && (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setPoPickOpen(true)}>
+                <FileSearch className="size-4" />
+                Theo ĐMH
+              </Button>
+              <span className="text-xs text-muted-foreground">Chọn dòng đơn mua hàng; dòng thêm vào trỏ lần giao, không gõ giá.</span>
+            </div>
+          )}
           <StockDocLinesTable
             docType={docType}
             lines={lines}
             onChange={changeLines}
-            onAddLine={() => changeLines([...lines, emptyLine()])}
+            //  Phiếu đang kiểm kê: dòng thêm tay (hàng có mà sổ không có) cũng là dòng đếm.
+            onAddLine={() => changeLines([...lines, emptyLine({ is_count_line: hasCountLines })])}
             onOpenLine={setOpenLineIndex}
             editable={canSaveDraft}
             saleLine={saleLine}
             brands={brandsData?.items ?? []}
             units={unitsData?.items ?? []}
             stockByLine={stockByLine}
+            hideBook={hideBook}
           />
         </Card>
+
+        {/*  Khung chung của chứng từ như ĐMH: tệp đính kèm, trao đổi, nhật ký thao tác. Chỉ khi phiếu đã có id. */}
+        {doc && (
+          <>
+            <DocumentAttachmentsCard entity="stock_doc" entityId={doc.id} canManage={canManageFiles} />
+            <DocumentComments entity="stock_doc" entityId={doc.id} />
+            <AuditTimeline entity="stock_doc" entityId={doc.id} showMessage dense />
+          </>
+        )}
       </div>
 
+      {canPickPo && (
+        <PoLinePickerDialog
+          open={poPickOpen}
+          onOpenChange={setPoPickOpen}
+          docType={docType}
+          header={header}
+          lines={lines}
+          units={unitsData?.items ?? []}
+          onAdd={(headerPatch, line) => {
+            patchHeader(headerPatch)
+            //  Bỏ dòng trống còn chờ chọn mã (dòng mặc định của phiếu mới) để dòng theo ĐMH không nằm sau một dòng trống.
+            changeLines([...lines.filter((item) => item.id || item.product_id), line])
+          }}
+        />
+      )}
       <StockDocLineDialog
         line={openLineIndex !== null ? (lines[openLineIndex] ?? null) : null}
         index={openLineIndex ?? 0}
@@ -696,6 +840,8 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         onDelete={() => {
           if (openLineIndex !== null) changeLines(lines.filter((_, i) => i !== openLineIndex))
         }}
+        canManageFiles={canManageFiles}
+        hideBook={hideBook}
       />
       <StockConfirmDialog
         open={confirmOpen}

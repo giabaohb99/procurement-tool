@@ -1,7 +1,7 @@
 import { Calendar, CircleCheck, CircleX, Clock, Hash } from 'lucide-react'
 
 import { appRoutes } from '@/shared/constants/app-routes'
-import type { CrudConfig } from '@/shared/crud'
+import { PLAIN_CODE_RULE, type CrudConfig } from '@/shared/crud'
 import { Badge } from '@/shared/ui/badge'
 import { formatDateTime } from '@/shared/utils/format-date'
 import type { ItemGroup } from '../types/item-group'
@@ -120,8 +120,11 @@ export const ITEM_GROUP_CRUD_CONFIG: CrudConfig<ItemGroup> = {
       name: 'code',
       label: 'Mã phân loại',
       type: 'text',
+      //  bao-CR-810: backend không cho đổi mã sau khi tạo (`ItemGroupUpdate` không có `code`) — khóa ô lúc sửa cho khớp.
+      readonlyOnEdit: true,
       placeholder: 'VD: NTL, BB, NHAN…',
-      hint: 'Mã viết tắt của phân loại. Có thể để trống.',
+      pattern: PLAIN_CODE_RULE,
+      hint: 'Chỉ chữ không dấu và số viết liền, không dấu gạch, không khoảng trắng. Để trống thì hệ thống tự sinh mã. Không sửa được sau khi tạo.',
     },
     {
       name: 'name',

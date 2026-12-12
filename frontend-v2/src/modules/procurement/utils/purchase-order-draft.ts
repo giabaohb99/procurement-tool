@@ -15,6 +15,7 @@ import type {
 } from '../types/purchase-order-detail'
 import { describeOrdered, formatQty, type LineProgress, type OrderProgress } from './over-order'
 import { resolveWarehouseCode } from './warehouse-ref'
+import { toDeliveryPayload } from './purchase-order-delivery-base'
 import {
   ALLOCATION_BY_VALUE,
   DEFAULT_CURRENCY,
@@ -176,7 +177,8 @@ export function toPurchaseOrderPayload(data: PurchaseOrderDetail): PurchaseOrder
         exchange_rate: Number(item.exchange_rate) || 0,
         weight_kg: Number(item.weight_kg) || 0,
         dimension: item.dimension ?? '',
-        deliveries: item.deliveries ?? [],
+        deliveries: (item.deliveries ?? []).map(toDeliveryPayload),
+        ...(item.delete_delivery_ids?.length ? { delete_delivery_ids: item.delete_delivery_ids } : {}),
       })),
   }
 }

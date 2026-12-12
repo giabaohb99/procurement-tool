@@ -181,3 +181,62 @@ def guard_warehouse_deactivation(session: Session, flush_context, instances) -> 
                 raise HTTPException(400, f"Kho \"{obj.name}\" còn hàng trên sổ kho sản xuất nên chưa ngưng dùng được")
             if has_draft_docs(session, obj.id):
                 raise HTTPException(400, f"Kho \"{obj.name}\" còn phiếu kho nháp; xác nhận hoặc xóa trước khi ngưng dùng")
+
+
+# ── Thủ kho được giao kho nào (bao-CR-810, `doc/erp/kho/chuc-nang/03-...md` mục 4.1) ───────────────────
+
+def _children_map(db: Session) -> tuple[dict[int, list[int]], dict[int, Warehouse]]:
+    rows = db.query(Warehouse).all()
+    children: dict[int, list[int]] = {}
+    for w in rows:
+        if w.parent_id is not None:
+            children.setdefault(w.parent_id, []).append(w.id)
+    return children, {w.id: w for w in rows}
+
+
+def _expand(children: dict[int, list[int]], by_id: dict[int, Warehouse], warehouse_id: int) -> set[int]:
+    """Kho đó, mọi kho con, cộng kho lỗi cùng kho tổng với một kho trong tập (kho thường A thì có kho lỗi A')."""
+    found, queue = set(), [warehouse_id]
+    while queue:
+        current = queue.pop()
+        if current in found or len(found) > 10_000:
+            continue
+        found.add(current)
+        queue.extend(children.get(current, []))
+    parents = {by_id[w].parent_id for w in found if w in by_id and by_id[w].parent_id is not None}
+    for parent_id in parents:
+        found.update(w for w in children.get(parent_id, []) if by_id[w].is_defect)
+    return found
+
+
+def get_keeper_scopes(db: Session, user_id: int) -> list[tuple[frozenset[int], int | None]]:
+    """Mỗi dòng gán của thủ kho: (các id kho mình theo dòng đó, công ty của dòng hoặc None là mọi công ty)."""
+    from .model import WarehouseKeeper
+
+    rows = db.query(WarehouseKeeper.warehouse_id, WarehouseKeeper.company_id).filter(WarehouseKeeper.user_id == user_id).all()
+    if not rows:
+        return []
+    children, by_id = _children_map(db)
+    return [(frozenset(_expand(children, by_id, wid)), company_id) for wid, company_id in rows]
+
+
+def get_keeper_warehouse_ids(db: Session, user_id: int, company_id: int | None = None) -> set[int]:
+    """*Kho mình* của thủ kho: kho được gán (kể cả kho con) cộng kho lỗi cùng kho tổng.
+
+    `company_id` có giá trị thì chỉ tính dòng gán khớp công ty đó (dòng trống công ty khớp mọi công ty; đơn `company_id = 0`
+    chỉ khớp dòng trống công ty).
+    """
+    out: set[int] = set()
+    for ids, row_company in get_keeper_scopes(db, user_id):
+        if company_id is None or row_company is None or (company_id and row_company == company_id):
+            out |= ids
+    return out
+
+
+def before_delete_warehouse(db: Session, obj: Warehouse) -> None:
+    """Xóa kho thì xóa tường minh các dòng gán thủ kho trước (bảng gán không khai vào `reference_guard`)."""
+    from .model import WarehouseKeeper
+
+    for row in db.query(WarehouseKeeper).filter(WarehouseKeeper.warehouse_id == obj.id).all():
+        db.delete(row)
+    db.flush()

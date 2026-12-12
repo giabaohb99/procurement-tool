@@ -122,6 +122,7 @@ export function CrudField({ field, register, control, errors, isReadonly }: Crud
           placeholder={field.placeholder}
           {...register(field.name, {
             required: field.required ? `${field.label} là bắt buộc` : false,
+            ...(field.pattern && !isNumeric ? { pattern: field.pattern } : {}),
             // Ràng buộc của backend cho trường tỉ lệ là `ge=0, lt=1` (CR-058), tức
             // 0 <= phần trăm < 100. Chặn ngay tại form cho khỏi ăn 422 sau khi bấm Lưu.
             ...(field.type === 'percent'

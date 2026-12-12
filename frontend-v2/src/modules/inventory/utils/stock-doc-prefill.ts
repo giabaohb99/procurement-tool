@@ -31,6 +31,16 @@ export function buildTransferPrefillUrl(balance: StockBalance): string {
   return `${appRoutes.inventory.stockDocNew()}?${params.toString()}`
 }
 
+/**
+ * Đường lập phiếu mới loại `docType`, điền sẵn kho và công ty (nút *Lập phiếu* ở tab Phiếu kho của màn chi tiết kho). Kho
+ * chưa khai công ty thì chỉ điền kho. Cùng tham số với `buildTransferPrefillUrl` nên `readDocPrefill` đọc được.
+ */
+export function buildDocForWarehouseUrl(docType: number, warehouse: { id: number; company_id?: number | null }): string {
+  const params = new URLSearchParams({ type: String(docType), warehouse_id: String(warehouse.id) })
+  if (warehouse.company_id) params.set('company_id', String(warehouse.company_id))
+  return `${appRoutes.inventory.stockDocNew()}?${params.toString()}`
+}
+
 export interface StockDocPrefill {
   company_id: number | null
   warehouse_id: number | null

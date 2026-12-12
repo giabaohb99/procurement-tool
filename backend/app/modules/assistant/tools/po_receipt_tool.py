@@ -776,7 +776,7 @@ def _payload(db, po, rows: list[dict], note: str):
     from pydantic import ValidationError
 
     from app.modules.purchase_order.base_service import deliveries_of, items_of
-    from app.modules.purchase_order.schema import DeliveryIn, POItemIn, POUpdate
+    from app.modules.purchase_order.schema import DeliveryBase, DeliveryIn, POItemIn, POUpdate
 
     from .update_tool import _row_to_input
 
@@ -800,6 +800,11 @@ def _payload(db, po, rows: list[dict], note: str):
                         change["warehouse_code"] = u["warehouse_code"]
                     if u["ship_qty"]:
                         change["ship_qty"] = u["ship_qty"]
+                    if u["op"] == "update":
+                        #  bao-CR-810: gửi số gốc lúc soạn nháp như màn web, kho đã bật sổ mới không từ chối 409.
+                        change["base"] = DeliveryBase(received_qty=u["delivery_received_before"],
+                                                      received_date=(d.received_date or "").strip() or None,
+                                                      qc_result=(d.qc_result or "").strip() or None)
                     din = DeliveryIn(**{**din.model_dump(), **change})
                 delivs.append(din)
             nxt = max((int(d.delivery_no or 0) for d in existing), default=0) + 1

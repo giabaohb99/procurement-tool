@@ -52,6 +52,10 @@ class StockDocLineIn(BaseModel):
     expense_amount: Money | None = None
     ref_line_id: RefId | None = None
     aged_from: DocDate | None = None
+    #  Kiểm kê bản nhẹ, chỉ phiếu điều chỉnh: số đếm (không âm); máy tự tính `qty = số đếm - tồn sổ`. `is_count_line` giữ
+    #  dòng là dòng đếm khi chưa có số đếm (dòng lấy từ tồn sổ); bỏ trống thì dòng đang có giữ nguyên loại của nó.
+    counted_qty: Annotated[Decimal, Field(max_digits=18, decimal_places=3, ge=0)] | None = None
+    is_count_line: bool | None = None
     note: Str255 = ""
 
 
@@ -128,3 +132,8 @@ class StockDocConfirm(BaseModel):
 class StockDocCancel(BaseModel):
     reason: Str255                        # bắt buộc ghi lý do hủy
     use_original_date: bool = False       # phiếu hủy lấy ngày của phiếu gốc (kỳ còn mở); mặc định lấy ngày hủy
+
+
+class NewDeliveryIn(BaseModel):
+    """*Lần nhận mới* từ ô chọn *Theo ĐMH* của phiếu kho (bao-CR-810): kho của phiếu."""
+    warehouse_id: RefId

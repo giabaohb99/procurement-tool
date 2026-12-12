@@ -20,12 +20,12 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.product_codes import StockCondition
-from app.core.stock_codes import StockDocStatus, StockDocType, StockOwner
+from app.core.stock_codes import PoSyncMode, StockDocStatus, StockDocType, StockOwner
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
 from app.modules.product.model import Product, ProductBrand
 
-from . import doc_service, rules
+from . import count_service, doc_service, po_receipt_sync, rules
 from .model import StockBalance, StockDoc, StockDocLine, StockLedger, StockLot, StockReason
 from .reason_seed import REASON_OPENING
 from .rules import BLOCK, DocContext, Issue
@@ -113,7 +113,9 @@ def _line_key(doc: StockDoc, line: StockDocLine, *, receiving: bool = False) -> 
                       int(line.owner_type), int(line.owner_id))
 
 
-def _build_legs(doc: StockDoc, lines: list[StockDocLine], original_rows: list[StockLedger] | None) -> list[Leg]:
+def _build_legs(doc: StockDoc, lines: list[StockDocLine], original_rows: list[StockLedger] | None,
+                qty_by_line: dict[int, Decimal] | None = None) -> list[Leg]:
+    """Các lần đổi tồn của phiếu. `qty_by_line` (id dòng -> số chênh) thay số đã lưu của dòng đếm khi xem trước."""
     if original_rows is not None:
         #  Phiếu hủy: ngược dấu từng dòng sổ của phiếu gốc, đi NGƯỢC thứ tự ghi (bên nhận của phiếu chuyển trả hàng ra trước).
         by_line_no = {ln.line_no: ln for ln in lines}
@@ -129,7 +131,7 @@ def _build_legs(doc: StockDoc, lines: list[StockDocLine], original_rows: list[St
     legs = []
     doc_type = int(doc.doc_type)
     for line in lines:
-        qty = _dec(line.qty)
+        qty = qty_by_line[line.id] if qty_by_line and line.id in qty_by_line else _dec(line.qty)
         if doc_type == _RECEIPT:
             legs.append(Leg(line, _line_key(doc, line), qty, "receipt"))
         elif doc_type == _ISSUE:
@@ -138,8 +140,54 @@ def _build_legs(doc: StockDoc, lines: list[StockDocLine], original_rows: list[St
             legs.append(Leg(line, _line_key(doc, line), -qty, "transfer_out", is_transfer_leg=True))
             legs.append(Leg(line, _line_key(doc, line, receiving=True), qty, "transfer_in", is_transfer_leg=True))
         else:
+            if line.book_qty is not None and qty == 0:
+                continue        # dòng đếm khớp sổ (hoặc chưa đếm, luật chặn riêng): không đổi tồn, không sinh dòng sổ
             legs.append(Leg(line, _line_key(doc, line), qty, "adjust"))
     return legs
+
+
+# ── Kiểm kê bản nhẹ: dòng đếm của phiếu điều chỉnh ───────────────────────────────────────────────────
+
+def _count_lines(doc: StockDoc, lines: list[StockDocLine]) -> list[StockDocLine]:
+    """Dòng đếm (có tồn sổ) của phiếu điều chỉnh thường; phiếu hủy và loại phiếu khác không có."""
+    if int(doc.doc_type) != _ADJUSTMENT or doc.reverses_doc_id:
+        return []
+    return [line for line in lines if line.book_qty is not None]
+
+
+def _count_diffs(db: Session, doc: StockDoc, lines: list[StockDocLine], current: dict[BalanceKey, Decimal], *,
+                 lock: bool) -> dict[int, tuple[Decimal, Decimal]]:
+    """id dòng đếm -> (tồn sổ cuối ngày của phiếu, chênh = số đếm - tồn sổ). Chưa có số đếm thì chênh 0.
+
+    Tồn sổ ngày D = tồn hiện tại (`current`, đọc có khóa lúc xác nhận) trừ tổng các dòng sổ của dòng tồn đó có ngày sau D. Phần
+    trừ đọc bằng MỘT truy vấn cho mọi mã của các dòng đếm (dùng chung với `count_service`).
+    """
+    later = count_service.sum_ledger_after(db, doc.company_id, doc.warehouse_id, doc.doc_date,
+                                           {line.product_id for line in lines}, lock=lock)
+    out = {}
+    for line in lines:
+        key = _line_key(doc, line)
+        six = (key.product_id, key.brand_id, key.condition, key.lot_id, key.owner_type, key.owner_id)
+        book = current.get(key, ZERO) - later.get(six, ZERO)
+        out[line.id] = (book, _dec(line.counted_qty) - book if line.counted_qty is not None else ZERO)
+    return out
+
+
+def _count_drift_warnings(lines: list[StockDocLine], diffs: dict[int, tuple[Decimal, Decimal]], doc: StockDoc) -> list[Issue]:
+    """Luật 31: tồn sổ ngày của phiếu đã đổi so với lần lưu gần nhất, tức có phát sinh tới ngày đó được ghi SAU lần lưu.
+
+    Số đếm sẽ hút cả phát sinh đó vào chênh: đúng nếu đếm sau phát sinh, sai nếu đếm trước. Máy không biết người đếm lúc nào,
+    nên cảnh báo (bấm đã đọc mới xác nhận được). Lưu lại phiếu thì tồn sổ được lấy lại và cảnh báo hết.
+    """
+    out = []
+    for line in lines:
+        if line.counted_qty is None or line.book_qty is None or _dec(line.book_qty) == diffs[line.id][0]:
+            continue
+        out.append(Issue(31, rules.WARN, f"Dòng {line.line_no}: mã {line.product_code} có phát sinh tới ngày "
+                                         f"{doc.doc_date:%d/%m/%Y} được ghi sau lần lưu phiếu đếm nên tồn sổ đã đổi; số đếm "
+                                         f"sẽ tính chênh theo tồn sổ mới. Đếm trước phát sinh đó thì lưu lại phiếu để lấy lại "
+                                         f"tồn sổ rồi soát số đếm", line.line_no))
+    return out
 
 
 # ── Đọc và khóa ──────────────────────────────────────────────────────────────────────────────────────
@@ -167,7 +215,8 @@ def _read_balances(db: Session, keys: list[BalanceKey]) -> dict[BalanceKey, Stoc
     return {key: db.query(StockBalance).filter(*key.filters(StockBalance)).first() for key in set(keys)}
 
 
-def _build_context(db: Session, doc: StockDoc, lines: list[StockDocLine], is_reversal: bool) -> DocContext:
+def _build_context(db: Session, doc: StockDoc, lines: list[StockDocLine], is_reversal: bool,
+                   may_backdate: bool = True) -> DocContext:
     product_ids = {ln.product_id for ln in lines}
     products = {p.id: p for p in db.query(Product).filter(Product.id.in_(product_ids)).all()} if product_ids else {}
     lot_ids = {v for ln in lines for v in (ln.lot_id, ln.to_lot_id) if v}
@@ -182,7 +231,8 @@ def _build_context(db: Session, doc: StockDoc, lines: list[StockDocLine], is_rev
     to_warehouse = (db.query(Warehouse).filter(Warehouse.id == doc.to_warehouse_id).first()
                     if doc.to_warehouse_id and int(doc.doc_type) == _TRANSFER else None)
     return DocContext(doc=doc, lines=lines, reason=reason, warehouse=warehouse, to_warehouse=to_warehouse, products=products,
-                      lots=lots, stock_unit_ids=stock_unit_ids, is_reversal=is_reversal)
+                      lots=lots, stock_unit_ids=stock_unit_ids, is_reversal=is_reversal,
+                      may_backdate=may_backdate)
 
 
 def _original_rows(db: Session, doc: StockDoc, *, lock: bool) -> list[tuple[StockLedger, int]] | None:
@@ -397,9 +447,9 @@ def _ref_lines(db: Session, lines: list[StockDocLine]) -> dict[int, StockDocLine
 
 
 def _evaluate(db: Session, doc: StockDoc, lines: list[StockDocLine], legs: list[Leg], state: dict[BalanceKey, list],
-              actor_id: int, *, enforce_maker_checker: bool, lock: bool, is_reversal: bool):
+              actor_id: int, *, enforce_maker_checker: bool, lock: bool, is_reversal: bool, may_backdate: bool = True):
     """Bước 3 đến 5 dùng chung cho xem trước và xác nhận. `state` là tồn và giá trị hiện có của các dòng tồn phiếu đụng tới."""
-    ctx = _build_context(db, doc, lines, is_reversal)
+    ctx = _build_context(db, doc, lines, is_reversal, may_backdate)
     issues = rules.check_doc_rules(db, ctx, actor_id, enforce_maker_checker=enforce_maker_checker)
     errors = [i for i in issues if i.level == BLOCK]
     warnings = [i for i in issues if i.level != BLOCK]
@@ -419,16 +469,32 @@ def _evaluate(db: Session, doc: StockDoc, lines: list[StockDocLine], legs: list[
 
 # ── Xem trước ────────────────────────────────────────────────────────────────────────────────────────
 
-def preview_stock_doc(db: Session, doc: StockDoc, actor_id: int) -> PostResult:
+def preview_stock_doc(db: Session, doc: StockDoc, actor_id: int, *, may_backdate: bool = True) -> PostResult:
     """Tồn trước, tồn sau từng dòng, lỗi chặn và cảnh báo của một phiếu NHÁP. Không ghi gì, không khóa gì."""
     if int(doc.status) != int(StockDocStatus.DRAFT):
         raise HTTPException(400, "Chỉ xem trước được phiếu nháp")
     lines = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no, StockDocLine.id).all()
     legs = _build_legs(doc, lines, None)
+    counted = _count_lines(doc, lines)
+    keys = [leg.key for leg in legs] + [_line_key(doc, line) for line in counted]
     state = {key: [_dec(row.qty) if row else ZERO, _dec(row.value) if row else ZERO]
-             for key, row in _read_balances(db, [leg.key for leg in legs]).items()}
-    _, _, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id, enforce_maker_checker=True, lock=False,
-                                              is_reversal=False)
+             for key, row in _read_balances(db, keys).items()}
+    if counted:
+        #  Chênh của dòng đếm tính lại theo sổ mới nhất, chỉ trong bộ nhớ: xem trước không ghi gì.
+        diffs = _count_diffs(db, doc, counted, {key: values[0] for key, values in state.items()}, lock=False)
+        legs = _build_legs(doc, lines, None, {line_id: qty for line_id, (_, qty) in diffs.items()})
+        drift = _count_drift_warnings(counted, diffs, doc)
+    else:
+        drift = []
+    #  bao-CR-810 (tài liệu Kho 03 mục 8.3): phiếu theo ĐMH điền giá ĐMH TRONG BỘ NHỚ như lúc xác nhận, để không cảnh báo
+    #  luật 13 nhầm; không ghi gì (tắt tự đẩy, xong thì bỏ giá vừa điền).
+    with db.no_autoflush:
+        priced = po_receipt_sync.fill_po_prices(db, doc, lines)
+        _, _, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id, enforce_maker_checker=True,
+                                                  lock=False, is_reversal=False, may_backdate=may_backdate)
+    for line, _, _ in priced:
+        db.expire(line, ["unit_cost", "amount"])
+    warnings = drift + warnings
     return PostResult(posted=False, doc=doc, errors=errors, warnings=warnings, lines=views)
 
 
@@ -469,6 +535,9 @@ def _write(db: Session, doc: StockDoc, ctx: DocContext, ledger: list[dict], bala
         row.updated_by = actor_id
     for line in ctx.lines:
         qty = abs(_dec(line.qty))
+        if line.book_qty is not None and not qty and not is_reversal:
+            line.amount = ZERO              # dòng đếm khớp sổ: không đổi tồn, không có tiền
+            continue
         if int(doc.doc_type) == _ADJUSTMENT and not qty:
             #  Dòng chỉ đổi giá trị (và phiếu hủy của nó): giữ ĐÚNG DẤU phần vào giá trị tồn và phần đưa vào chi phí.
             expense = line_expense.get(line.id, ZERO)
@@ -486,7 +555,8 @@ def _write(db: Session, doc: StockDoc, ctx: DocContext, ledger: list[dict], bala
         line.amount = amount
 
 
-def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enforce_maker_checker: bool) -> PostResult:
+def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enforce_maker_checker: bool,
+               may_backdate: bool = True) -> PostResult:
     #  Bước 1: giành phiếu. Hai người bấm xác nhận cùng lúc thì người sau dừng ở đây.
     claimed = (db.query(StockDoc).filter(StockDoc.id == doc_id, StockDoc.status == int(StockDocStatus.DRAFT))
                .update({StockDoc.status: int(StockDocStatus.POSTED)}, synchronize_session=False))
@@ -502,15 +572,31 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
     original = _original_rows(db, doc, lock=True)
     is_reversal = original is not None
     legs = _build_legs(doc, lines, original)
+    counted = _count_lines(doc, lines) if not is_reversal and doc.company_id else []
     product_codes = {ln.product_id: ln.product_code for ln in lines}
-    balances = _lock_balances(db, [leg.key for leg in legs], actor_id, product_codes) if doc.company_id else {}
+    lock_keys = [leg.key for leg in legs] + [_line_key(doc, line) for line in counted]
+    balances = _lock_balances(db, lock_keys, actor_id, product_codes) if doc.company_id else {}
     state = {key: [_dec(row.qty), _dec(row.value)] for key, row in balances.items()}
+    if counted:
+        #  Kiểm kê: tồn sổ và chênh tính lại DƯỚI KHÓA, vì giữa lúc lưu nháp và lúc này có thể có phiếu khác đã ghi vào.
+        #  Ghi luôn vào dòng phiếu (bị lùi cùng giao dịch nếu phiếu bị chặn) để phiếu đã xác nhận giữ đúng số đã dùng.
+        diffs = _count_diffs(db, doc, counted, {key: values[0] for key, values in state.items()}, lock=True)
+        drift = _count_drift_warnings(counted, diffs, doc)      # so với số đã lưu, nên tính TRƯỚC khi ghi đè dưới đây
+        for line in counted:
+            line.book_qty, line.qty = diffs[line.id]
+        legs = _build_legs(doc, lines, original)
+    else:
+        drift = []
     if not doc.company_id:
         legs = []
+    if not is_reversal:
+        #  bao-CR-810 (tài liệu Kho 03 mục 6.3): phiếu theo ĐMH (mã 1, 2, 3) không mang giá lúc nháp; giá ĐMH điền ở đây.
+        po_receipt_sync.fill_po_prices(db, doc, lines)
     #  Bước 3 đến 5.
     ctx, ledger, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id,
                                                      enforce_maker_checker=enforce_maker_checker, lock=True,
-                                                     is_reversal=is_reversal)
+                                                     is_reversal=is_reversal, may_backdate=may_backdate)
+    warnings = drift + warnings
     if errors or (warnings and not acknowledged):
         db.rollback()
         return PostResult(posted=False, errors=errors, warnings=warnings, lines=views)
@@ -525,6 +611,14 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
         if "ck_tab_stock_balance" in str(exc):
             return PostResult(posted=False, errors=[Issue(7, BLOCK, "Phiếu làm tồn hoặc giá trị tồn âm, xem trước lại")])
         raise
+    #  bao-CR-810 (tài liệu Kho 03 mục 8.3): phiếu mã 1, 2 (kể cả phiếu hủy của chúng) cộng, trừ số nhận của ĐMH TRONG CÙNG giao
+    #  dịch. Dòng tồn đã khóa ở trên, đơn khóa sau. Lỗi khóa của MySQL thì làm lại cả lần xác nhận.
+    try:
+        po_receipt_sync.apply_doc_to_po(db, doc, lines, actor_id, is_reversal=is_reversal)
+    except OperationalError as exc:
+        if po_receipt_sync.is_lock_error(exc):
+            raise _Retry() from None
+        raise
     doc.doc_no = doc.code
     doc.posted_at, doc.posted_by, doc.updated_by = now, actor_id, actor_id
     db.flush()
@@ -532,7 +626,7 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
 
 
 def post_stock_doc(db: Session, doc_id: int, actor_id: int, *, acknowledged: bool = False,
-                   enforce_maker_checker: bool = True) -> PostResult:
+                   enforce_maker_checker: bool = True, may_backdate: bool = True) -> PostResult:
     """Xác nhận một phiếu nháp: ghi sổ kho, cập nhật tồn, cấp số chính thức. KHÔNG tự commit.
 
     Trả `posted=False` kèm danh sách lỗi chặn, hoặc kèm cảnh báo khi chưa có cờ `acknowledged` (đã đọc cảnh báo); khi đó giao
@@ -540,7 +634,7 @@ def post_stock_doc(db: Session, doc_id: int, actor_id: int, *, acknowledged: boo
     """
     for attempt in range(_RETRIES):
         try:
-            return _post_once(db, doc_id, actor_id, acknowledged, enforce_maker_checker)
+            return _post_once(db, doc_id, actor_id, acknowledged, enforce_maker_checker, may_backdate)
         except _Retry:
             db.rollback()
             if attempt == _RETRIES - 1:
@@ -551,7 +645,7 @@ def post_stock_doc(db: Session, doc_id: int, actor_id: int, *, acknowledged: boo
 # ── Hủy phiếu (mục 6.4) ──────────────────────────────────────────────────────────────────────────────
 
 _COPY_DOC_FIELDS = ("doc_type", "reason_id", "company_id", "warehouse_id", "to_warehouse_id", "partner_id", "source_type",
-                    "source_id", "source_code", "counter_company_id", "dest_warehouse_id")
+                    "source_id", "source_code", "counter_company_id", "dest_warehouse_id", "po_sync_mode")
 _COPY_LINE_FIELDS = ("line_no", "product_id", "product_code", "brand_id", "condition", "lot_id", "owner_type", "owner_id",
                      "to_brand_id", "to_condition", "to_lot_id", "qty", "unit_id", "source_line_id", "reservation_id")
 
@@ -572,7 +666,9 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
     if origin.is_auto and not allow_auto:
         db.rollback()
         raise HTTPException(400, "Phiếu do hệ thống sinh từ chứng từ khác, không hủy ở đây; đổi ở chứng từ gốc")
-    if (origin.created_by and origin.created_by == actor_id and not origin.is_auto and rules.distinct_confirmer_required()):
+    #  bao-CR-810: phiếu do màn thủ kho lập (mã 2) được miễn: thủ kho tự hủy được lần nhận mình ghi (tài liệu Kho 03 mục 5.2).
+    if (origin.created_by and origin.created_by == actor_id and not origin.is_auto
+            and int(origin.po_sync_mode or 0) != int(PoSyncMode.RECEIVING) and rules.distinct_confirmer_required()):
         db.rollback()
         raise HTTPException(400, "Người hủy phiếu phải khác người lập phiếu")
     today = vn_today()

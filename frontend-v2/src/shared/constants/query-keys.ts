@@ -582,6 +582,9 @@ export const queryKeys = {
     stockDocs: (params?: Record<string, unknown>) => ['inventory', 'stock-docs', 'list', params ?? {}] as const,
     stockDoc: (id: number) => ['inventory', 'stock-docs', 'detail', id] as const,
     stockReasons: (docType?: number) => ['inventory', 'stock-reasons', docType ?? 0] as const,
+    /** Ô chọn *Theo ĐMH* của phiếu kho: dòng ĐMH cùng công ty với phiếu, kèm lần giao. */
+    poLinesAll: () => ['inventory', 'po-lines'] as const,
+    poLines: (params?: Record<string, unknown>) => ['inventory', 'po-lines', params ?? {}] as const,
     stockBalancesAll: () => ['inventory', 'stock-balances'] as const,
     stockBalances: (params?: Record<string, unknown>) => ['inventory', 'stock-balances', params ?? {}] as const,
     /** Kho đủ mười cột mới (loại kho, kho tổng, sổ kho sản xuất) cho ô chọn kho của phiếu và tồn kho. */
@@ -600,6 +603,13 @@ export const queryKeys = {
     stockEmployees: (search: string) => ['inventory', 'stock-employees', search] as const,
     stockEmployee: (id: number) => ['inventory', 'stock-employee', id] as const,
     stockUsers: (search: string) => ['inventory', 'stock-users', search] as const,
+    //  Thủ kho nhận hàng theo ĐMH (bao-CR-810, tài liệu Kho 03). Gốc `receivingAll` để ghi, hủy lần nhận dọn cả danh sách
+    //  lẫn chi tiết đơn.
+    receivingAll: () => ['inventory', 'receiving'] as const,
+    receivingPos: (params?: Record<string, unknown>) => ['inventory', 'receiving', 'list', params ?? {}] as const,
+    receivingPo: (id: number) => ['inventory', 'receiving', 'detail', id] as const,
+    receivingFilterOptions: () => ['inventory', 'receiving', 'filter-options'] as const,
+    warehouseKeepers: (warehouseId: number) => ['inventory', 'warehouse-keepers', warehouseId] as const,
   },
   /** Kế toán › Phân quyền kết nối — bản gương VPN của webvpn (duoc-CR-805). */
   accounting: {

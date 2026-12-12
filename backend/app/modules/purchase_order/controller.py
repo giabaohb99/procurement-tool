@@ -262,13 +262,30 @@ def update_po(pid: int, data: POUpdate, db: Session = Depends(get_db), user=Depe
     """Sửa ĐMH.
 
     duoc-CR-803: đơn đang khóa vì YCMH trả về sửa công ty nhận hóa đơn thì chỉ nhận Mã đơn MISA (nhập lại mã theo
-    công ty mới), mọi trường khác bỏ qua."""
+    công ty mới), mọi trường khác bỏ qua.
+
+    bao-CR-810: lần giao kèm `base` (số gốc lúc tải màn) thì ô không chạm giữ số đang lưu; kho vừa ghi lần nhận mà người lưu sửa
+    số nhận thì cộng phần người sửa, câu báo kèm cảnh báo. `delete_delivery_ids` của dòng xóa lần giao do kho thêm. Lần giao còn
+    phiếu kho theo ĐMH đã xác nhận thì không xóa được (400). Không gửi `base` mà số nhận ở kho đã bật sổ đang lưu khác số gửi lên:
+    409 (sửa ở ERP v2 hoặc màn Nhận hàng theo ĐMH). Lần giao đã nhận không đổi được đơn vị vận chuyển (400). Kẹt khóa trước khi
+    lưu: 409 thử lại; kẹt khóa ở bước sau khi đơn đã lưu: thành công kèm cảnh báo. Phần chênh số nhận ghi sang sổ kho sau khi lưu."""
     from app.modules.purchase_request.invoice_company_return_service import is_po_locked_by_pr_return
     po = _in_scope(db, pid, user, "write", allow_pr_return_lock=True)
     if is_po_locked_by_pr_return(db, po):
         return success(_out(db, service.update_misa_code_only(db, pid, data, user.id)),
                        "Đơn đang khóa — chỉ lưu Mã đơn MISA")
-    return success(_out(db, service.update_po(db, pid, data, user.id)), "Đã cập nhật")
+    from sqlalchemy.exc import OperationalError
+
+    from app.modules.stock.po_receipt_sync import is_lock_error
+    try:
+        po = service.update_po(db, pid, data, user.id)
+    except OperationalError as exc:
+        if not is_lock_error(exc):
+            raise
+        db.rollback()        # kẹt khóa với thủ kho đang ghi lần nhận cùng đơn: báo thử lại thay vì lỗi hệ thống
+        raise HTTPException(409, "Đơn đang được ghi ở nơi khác, thử lưu lại") from None
+    warnings = db.info.pop("po_receipt_warnings", None) or []
+    return success(_out(db, po), "Đã cập nhật" + (". " + ". ".join(warnings) if warnings else ""))
 
 
 @router.patch("/{pid}/document-status")
@@ -356,7 +373,9 @@ def submit_po(pid: int, background_tasks: BackgroundTasks, db: Session = Depends
 @router.post("/{pid}/approve")
 def approve_po(pid: int, background_tasks: BackgroundTasks, db: Session = Depends(get_db),
                user=Depends(require("purchase_order", "approve"))):
-    """Duyệt ĐMH đang chờ duyệt và ghi người duyệt lên bản in."""
+    """Duyệt ĐMH đang chờ duyệt và ghi người duyệt lên bản in.
+
+    bao-CR-810: duyệt xong thì ghi tiếp các phần số nhận từ phiếu kho đang chờ *Đơn chưa duyệt*."""
     _in_scope(db, pid, user, "approve")
     _require_awaiting_approval(db, pid, "duyệt")
     po = service.set_status(db, pid, "approved", user.id)
@@ -364,6 +383,9 @@ def approve_po(pid: int, background_tasks: BackgroundTasks, db: Session = Depend
     from app.core.print_signers import stamp_approver
     stamp_approver(db, po, user.id)
     db.commit()
+    from app.modules.stock.po_receipt_sync import sync_po
+    sync_po(db, po.id, user.id)
+    db.refresh(po)
     trigger_notification(db=db, event="po_approved", doc_type="purchase_order", doc_code=po.code,
                          creator_id=po.created_by or user.id, background_tasks=background_tasks,
                          link=f"/purchase-orders/{po.id}")

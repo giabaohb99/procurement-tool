@@ -1,0 +1,784 @@
+"""Đồng bộ hai chiều số nhận giữa ĐMH và sổ kho sản xuất (bao-CR-810, `doc/erp/kho/chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md` mục 8).
+
+Chiều kho → ĐMH (`apply_doc_to_po`): móc ở cuối `posting_service._post_once`, CÙNG giao dịch với việc ghi sổ, cho phiếu
+`po_sync_mode` 1 (kho lập ở màn phiếu kho) và 2 (màn thủ kho lập), kể cả phiếu hủy của chúng. Ghi thẳng `received_qty`, không bắt
+phần chênh (chống vòng lặp). Ca không ghi ngay được (đơn chưa duyệt, đơn vị không đổi được, lần giao đã xóa, số sẽ âm) thì KHÔNG chặn
+phiếu: thêm dòng chờ chiều 2.
+
+Chiều ĐMH → kho (`apply_po_deltas`): các dòng chờ chiều 1 do `receipt_delta.capture` bắt, gom theo lần giao và kho, mỗi vòng một
+giao dịch: lập phiếu nhập mã 3 (tự sinh), xác nhận, hủy phiếu mã 3 mới nhất khi số giảm, hoặc lập phiếu điều chỉnh giảm.
+
+`sync_po` chạy cả hai loại dòng chờ, tự commit từng bước, nuốt mọi lỗi; chỉ gọi ở hàm ngoài cùng SAU commit cuối.
+
+Thứ tự khóa: hàm xác nhận khóa dòng tồn trước, móc khóa đơn sau; không chỗ nào khóa đơn rồi mới khóa dòng tồn.
+"""
+import logging
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+
+from app.core.stock_codes import (PoSyncMode, ReceiptDeltaCause, ReceiptDeltaDirection, ReceiptDeltaState, StockDocStatus,
+                                  StockDocType, StockSourceType)
+from app.core.vn_time import vn_today
+from app.modules.catalog.model import Unit, Warehouse
+
+from .model import PoReceiptDelta, StockDoc, StockDocLine, StockPeriod, StockReason
+from .reason_seed import REASON_OPENING, REASON_PURCHASE
+
+logger = logging.getLogger("app.stock.po_receipt_sync")
+
+ZERO = Decimal("0")
+REASON_SUPPLIER_RETURN = "XUAT_TRA"
+REASON_RECONCILE = "DC_DOI_CHIEU"
+MAX_ROUNDS = 10
+GENERIC_ERROR = "Lỗi hệ thống khi ghi sổ kho, báo quản trị"
+UNIT_ERROR_PREFIX = "Đơn vị phiếu"
+#  Đơn ở các trạng thái này thì số nhận có hiệu lực: chiều kho → ĐMH ghi ngay, chiều ĐMH → kho bắt phần chênh (`receipt_delta`).
+#  Đơn đã hủy cũng tính: hàng đã về thì số nhận và sổ kho vẫn phải đúng.
+WRITABLE_PO_STATUSES = ("approved", "partial", "received", "processing", "completed", "cancelled")
+_LOCK_ERRORS = (1213, 1205)
+_PENDING, _DONE, _SKIPPED = (int(ReceiptDeltaState.PENDING), int(ReceiptDeltaState.DONE), int(ReceiptDeltaState.SKIPPED))
+_TO_STOCK, _TO_PO = int(ReceiptDeltaDirection.PO_TO_STOCK), int(ReceiptDeltaDirection.STOCK_TO_PO)
+_SYNC_MODES = (int(PoSyncMode.STOCK_SCREEN), int(PoSyncMode.RECEIVING))
+_PRICED_MODES = (*_SYNC_MODES, int(PoSyncMode.FROM_PO))
+
+
+class SyncError(Exception):
+    """Lỗi nghiệp vụ khi ghi phần chênh: câu báo hiện thẳng ở dòng chờ."""
+
+
+def _dec(value) -> Decimal:
+    return Decimal(str(value)) if value is not None else ZERO
+
+
+def _fmt(value: Decimal) -> str:
+    text = f"{Decimal(value).normalize():f}"
+    return text if text not in ("-0", "") else "0"
+
+
+def _same(a: str | None, b: str | None) -> bool:
+    return bool((a or "").strip()) and (a or "").strip().casefold() == (b or "").strip().casefold()
+
+
+def is_lock_error(exc: Exception) -> bool:
+    """Lỗi khóa của MySQL: 1213 kẹt khóa, 1205 chờ khóa quá lâu. Hàm xác nhận đổi thành `_Retry` để chạy lại cả lần."""
+    orig = getattr(exc, "orig", None)
+    args = getattr(orig, "args", ()) or ()
+    return bool(args) and args[0] in _LOCK_ERRORS
+
+
+def po_unit_of(delivery, item) -> str:
+    """Đơn vị ĐMH của lần giao: đơn vị vận chuyển của lần giao, trống thì đơn vị của dòng (cùng cách `rules.py`)."""
+    return ((getattr(delivery, "ship_unit", "") or "") or (getattr(item, "unit", "") or "")).strip()
+
+
+def _units_by_id(db: Session, ids) -> dict[int, Unit]:
+    ids = {i for i in ids if i}
+    return {u.id: u for u in db.query(Unit).filter(Unit.id.in_(ids)).all()} if ids else {}
+
+
+def line_qty_in_po_unit(line: StockDocLine, origin: StockDocLine | None, po_unit: str, units: dict[int, Unit]) -> Decimal | None:
+    """Số của dòng phiếu theo đơn vị ĐMH (mục 8.5), không dấu. Dòng phiếu hủy đọc đơn vị giao dịch ở dòng gốc. None: không đổi được."""
+    source = origin if (origin is not None and not line.entry_unit_id) else line
+    entry_unit = units.get(source.entry_unit_id) if source.entry_unit_id else None
+    if entry_unit is not None and _same(entry_unit.name, po_unit) and source.entry_qty is not None:
+        return abs(_dec(source.entry_qty))
+    stock_unit = units.get(line.unit_id)
+    if stock_unit is not None and _same(stock_unit.name, po_unit):
+        return abs(_dec(line.qty))
+    return None
+
+
+def _unit_label(line: StockDocLine, origin: StockDocLine | None, units: dict[int, Unit]) -> str:
+    source = origin if (origin is not None and not line.entry_unit_id) else line
+    unit = units.get(source.entry_unit_id) or units.get(line.unit_id)
+    return unit.name if unit else "chưa rõ"
+
+
+def normal_warehouse_of(db: Session, warehouse: Warehouse | None) -> Warehouse | None:
+    """Kho thường của một kho: kho lỗi thì lấy kho thường cùng kho tổng, không có thì chính nó."""
+    if warehouse is None or not warehouse.is_defect or not warehouse.parent_id:
+        return warehouse
+    sibling = (db.query(Warehouse).filter(Warehouse.parent_id == warehouse.parent_id, Warehouse.is_defect.is_(False),
+                                          Warehouse.is_group.is_(False)).order_by(Warehouse.id).first())
+    return sibling or warehouse
+
+
+# ── Giá ĐMH điền lúc xác nhận (mục 6.3) ──────────────────────────────────────────────────────────────
+
+def fill_po_prices(db: Session, doc: StockDoc, lines: list[StockDocLine]) -> list[tuple[StockDocLine, object, object]]:
+    """Điền `unit_cost` (và `amount` khi dòng gõ theo đơn vị giao dịch) cho dòng phiếu nhập mã 1, 2, 3 trỏ lần giao, bằng giá chưa
+    VAT của dòng ĐMH quy VND. Trả danh sách (dòng, giá cũ, tiền cũ) để xem trước trả lại như cũ.
+
+    Phiếu nháp KHÔNG mang giá ĐMH (người sửa phiếu không thấy, không gõ được); chỉ lúc xác nhận mới điền.
+    """
+    from app.modules.purchase_order.base_service import rate_of
+    from app.modules.purchase_order.model import PODelivery, POItem
+
+    if (int(doc.doc_type) != int(StockDocType.RECEIPT) or doc.reverses_doc_id
+            or int(doc.po_sync_mode or 0) not in _PRICED_MODES):
+        return []
+    targets = [ln for ln in lines if ln.source_line_id]
+    if not targets:
+        return []
+    deliveries = {d.id: d for d in db.query(PODelivery).filter(PODelivery.id.in_({ln.source_line_id for ln in targets})).all()}
+    item_ids = {d.po_item_id for d in deliveries.values()}
+    items = {i.id: i for i in db.query(POItem).filter(POItem.id.in_(item_ids)).all()} if item_ids else {}
+    units = _units_by_id(db, {u for ln in targets for u in (ln.unit_id, ln.entry_unit_id)})
+    saved = []
+    for line in targets:
+        delivery = deliveries.get(line.source_line_id)
+        item = items.get(delivery.po_item_id) if delivery else None
+        if item is None:
+            continue
+        price = _dec(item.price) * Decimal(str(rate_of(item)))
+        po_unit = po_unit_of(delivery, item)
+        entry_unit = units.get(line.entry_unit_id) if line.entry_unit_id else None
+        stock_unit = units.get(line.unit_id)
+        if entry_unit is not None and line.entry_qty is not None and _same(entry_unit.name, po_unit):
+            factor = _dec(line.entry_factor) or Decimal("1")
+            cost = (price / factor).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+            amount = (_dec(line.entry_qty) * price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        elif stock_unit is not None and _same(stock_unit.name, po_unit):
+            cost = price.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+            amount = None
+        else:
+            continue          # không đổi được đơn vị: để trống giá (luật 13 cảnh báo), không đoán
+        saved.append((line, line.unit_cost, line.amount))
+        line.unit_cost, line.amount = cost, amount
+    return saved
+
+
+# ── Kho → ĐMH (mục 8.3) ──────────────────────────────────────────────────────────────────────────────
+
+def _apply_to_delivery(db: Session, delivery, item, signed: Decimal, on_date: date, warehouse: Warehouse | None, *,
+                       is_receipt: bool) -> None:
+    """Cộng số vào lần giao; nhập mua thì cập nhật ngày nhận, lần giao chưa có kho thì lấy kho thường của kho phiếu."""
+    delivery.received_qty = _dec(delivery.received_qty) + signed
+    if is_receipt:
+        text = on_date.isoformat()
+        if not (delivery.received_date or "").strip() or text > (delivery.received_date or ""):
+            delivery.received_date = text
+        if not (delivery.warehouse_code or "").strip() and not (item.warehouse_code or "").strip() and warehouse is not None:
+            normal = normal_warehouse_of(db, warehouse)
+            delivery.warehouse_code = normal.code if normal else warehouse.code
+
+
+def _add_stock_pending(db: Session, doc: StockDoc, delivery_id: int, delivery, item, qty: Decimal, error: str, actor_id: int,
+                       po_id: int, warehouse: Warehouse | None) -> None:
+    db.add(PoReceiptDelta(
+        direction=_TO_PO, po_id=po_id, po_item_id=(delivery.po_item_id if delivery else 0), delivery_id=delivery_id,
+        delivery_no=int(delivery.delivery_no or 0) if delivery else 0,
+        product_code=((item.product_code if item else "") or "")[:50],
+        warehouse_code=((warehouse.code if warehouse else "") or "")[:50], receipt_date=doc.doc_date, qty_delta=qty,
+        cause=int(ReceiptDeltaCause.DOC_PENDING), state=_PENDING, stock_doc_id=doc.id, error=error[:500],
+        created_by=actor_id, updated_by=actor_id))
+
+
+def apply_doc_to_po(db: Session, doc: StockDoc, lines: list[StockDocLine], actor_id: int, *, is_reversal: bool) -> list[int]:
+    """Cộng (Nhập mua) hoặc trừ (Trả nhà cung cấp; phiếu hủy thì ngược lại) số nhận của lần giao mà dòng phiếu trỏ tới.
+
+    Chạy trong giao dịch xác nhận, sau khi ghi sổ; KHÔNG tự commit, KHÔNG bắt phần chênh. Đọc lại đơn và lần giao CÓ KHÓA
+    (`populate_existing`): luật kiểm đã nạp chúng vào phiên trước khi khóa. Trả id đơn đã đụng.
+    """
+    from app.modules.purchase_order.delivery_service import recompute_effects
+    from app.modules.purchase_order.model import PODelivery, POItem, PurchaseOrder
+
+    if int(doc.po_sync_mode or 0) not in _SYNC_MODES:
+        return []
+    reason_code = db.query(StockReason.code).filter(StockReason.id == doc.reason_id).scalar() if doc.reason_id else None
+    if reason_code not in (REASON_PURCHASE, REASON_SUPPLIER_RETURN):
+        return []
+    targets = [ln for ln in lines if ln.source_line_id]
+    if not targets:
+        return []
+    sign = Decimal("1") if reason_code == REASON_PURCHASE else Decimal("-1")
+    if is_reversal:
+        sign = -sign
+    po = (db.query(PurchaseOrder).filter(PurchaseOrder.id == doc.source_id).with_for_update().populate_existing().first()
+          if doc.source_id else None)
+    if po is None:
+        logger.warning("Phiếu kho %s trỏ đơn %s không còn: bỏ qua đồng bộ sang ĐMH", doc.code, doc.source_id)
+        return []
+    #  Khóa và đọc lại MỌI lần giao, dòng hàng của đơn (không chỉ lần giao phiếu trỏ tới): `recompute_effects` tính lại cả đơn từ
+    #  chúng, đọc bản cũ trong phiên là ghi đè số người khác vừa lưu.
+    deliveries = {d.id: d for d in db.query(PODelivery).filter(PODelivery.po_id == po.id).order_by(PODelivery.id)
+                  .with_for_update().populate_existing().all()}
+    items = {i.id: i for i in db.query(POItem).filter(POItem.po_id == po.id).order_by(POItem.id)
+             .with_for_update().populate_existing().all()}
+    stray = {ln.source_line_id for ln in targets} - set(deliveries)
+    if stray:                    # lần giao của đơn khác: chỉ để báo dòng chờ, không ghi
+        deliveries.update({d.id: d for d in db.query(PODelivery).filter(PODelivery.id.in_(stray)).all()})
+    ref_ids = {ln.ref_line_id for ln in targets if ln.ref_line_id}
+    origins = {ln.id: ln for ln in db.query(StockDocLine).filter(StockDocLine.id.in_(ref_ids)).all()} if ref_ids else {}
+    units = _units_by_id(db, {u for ln in (*targets, *origins.values()) for u in (ln.unit_id, ln.entry_unit_id)})
+    warehouse = db.query(Warehouse).filter(Warehouse.id == doc.warehouse_id).first()
+    changed = False
+    for line in targets:
+        delivery = deliveries.get(line.source_line_id)
+        item = items.get(delivery.po_item_id) if delivery else None
+        origin = origins.get(line.ref_line_id) if is_reversal else None
+        if delivery is None or item is None or po.is_deleted or delivery.po_id != po.id:
+            _add_stock_pending(db, doc, line.source_line_id, delivery, item, sign * _dec(line.qty), "Lần giao đã bị xóa",
+                               actor_id, po.id, warehouse)
+            continue
+        po_unit = po_unit_of(delivery, item)
+        qty = line_qty_in_po_unit(line, origin, po_unit, units)
+        if qty is None:
+            message = (f"{UNIT_ERROR_PREFIX} ({_unit_label(line, origin, units)}) khác đơn vị ĐMH "
+                       f"({po_unit or 'chưa ghi'})")
+            _add_stock_pending(db, doc, delivery.id, delivery, item, sign * _dec(line.qty), message, actor_id, po.id, warehouse)
+            continue
+        signed = sign * qty
+        if (po.status or "") not in WRITABLE_PO_STATUSES:
+            _add_stock_pending(db, doc, delivery.id, delivery, item, signed, "Đơn chưa duyệt", actor_id, po.id, warehouse)
+            continue
+        have = _dec(delivery.received_qty)
+        if have + signed < 0:
+            _add_stock_pending(db, doc, delivery.id, delivery, item, signed,
+                               f"Số nhận chỉ còn {_fmt(have)}, phiếu trừ {_fmt(-signed)}", actor_id, po.id, warehouse)
+            continue
+        _apply_to_delivery(db, delivery, item, signed, doc.doc_date, warehouse,
+                           is_receipt=(reason_code == REASON_PURCHASE and not is_reversal))
+        delivery.updated_by = actor_id
+        changed = True
+    if changed:
+        db.flush()
+        recompute_effects(db, po, actor_id)
+    db.flush()
+    return [po.id]
+
+
+def doc_po_ids(db: Session, doc_ids) -> set[int]:
+    """Các đơn mà phiếu (mã 1, 2) trỏ tới: nơi gọi chạy `after_receipt_saved` và `sync_po` cho chúng sau commit."""
+    doc_ids = [i for i in doc_ids if i]
+    if not doc_ids:
+        return set()
+    rows = (db.query(StockDoc.source_id).filter(StockDoc.id.in_(doc_ids), StockDoc.po_sync_mode.in_(_SYNC_MODES),
+                                                 StockDoc.source_type == int(StockSourceType.PURCHASE_ORDER)).all())
+    return {sid for (sid,) in rows if sid}
+
+
+def after_doc_saved(db: Session, po_ids, actor_id: int) -> None:
+    """Sau commit của xác nhận / hủy phiếu mã 1, 2: việc phụ của ĐMH (tiến độ, YCMH, sổ giá, lịch sử mua) rồi `sync_po`."""
+    from app.modules.purchase_order.edit_service import after_receipt_saved
+    from app.modules.purchase_order.model import PurchaseOrder
+
+    for po_id in sorted(set(po_ids)):
+        try:
+            po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
+            if po is not None:
+                after_receipt_saved(db, po, actor_id)
+        except Exception:  # noqa: BLE001 — việc phụ sau commit không làm hỏng việc chính
+            db.rollback()
+            logger.exception("Việc phụ của ĐMH %s sau khi ghi sổ kho lỗi", po_id)
+        sync_po(db, po_id, actor_id)
+
+
+# ── ĐMH → kho (mục 8.4, 8.5, 8.6) ────────────────────────────────────────────────────────────────────
+
+def previous_factor(db: Session, product_id: int, entry_unit_id: int) -> Decimal | None:
+    """Hệ số lần trước của mã với đơn vị giao dịch này (dòng phiếu gần nhất có cùng `entry_unit_id`)."""
+    value = (db.query(StockDocLine.entry_factor)
+             .filter(StockDocLine.product_id == product_id, StockDocLine.entry_unit_id == entry_unit_id,
+                     StockDocLine.entry_factor > 0).order_by(StockDocLine.id.desc()).limit(1).scalar())
+    return _dec(value) if value is not None else None
+
+
+def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code: str) -> Unit | None:
+    """Mã chưa có đơn vị tồn: điền đơn vị ĐMH khi tên đó có trong danh mục (không ghi đè, ghi nhật ký). Trả đơn vị tồn."""
+    from app.core.audit import record
+
+    from .doc_service import resolve_stock_unit
+
+    unit = resolve_stock_unit(db, product)
+    if unit is not None or not po_unit:
+        return unit
+    from sqlalchemy import func
+
+    unit = db.query(Unit).filter(func.lower(Unit.name) == po_unit.strip().lower()).first()
+    if unit is None:
+        return None
+    product.unit = unit.name
+    product.updated_by = actor_id
+    db.flush()
+    record(db, actor_id, "product", product.id, "update", f"Máy điền đơn vị từ ĐMH {po_code}: {unit.name}", commit=False)
+    return unit
+
+
+def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id: int, po_code: str) -> dict:
+    """Dòng phiếu cho một số theo đơn vị ĐMH: trùng đơn vị tồn thì dùng thẳng, khác thì theo hệ số lần trước (mục 8.5)."""
+    stock_unit = ensure_stock_unit(db, product, po_unit, actor_id, po_code)
+    if stock_unit is None:
+        raise SyncError(f"Mã {product.code} chưa có đơn vị tính và đơn vị ĐMH ({po_unit or 'trống'}) không có trong danh mục "
+                        "đơn vị")
+    if _same(stock_unit.name, po_unit):
+        return {"qty": qty_po}
+    from sqlalchemy import func
+
+    po_unit_row = db.query(Unit).filter(func.lower(Unit.name) == (po_unit or "").strip().lower()).first() if po_unit else None
+    factor = previous_factor(db, product.id, po_unit_row.id) if po_unit_row else None
+    if factor is None:
+        raise SyncError(f"Chưa có hệ số {po_unit or 'đơn vị ĐMH'} sang {stock_unit.name} của mã {product.code}; thủ kho ghi một "
+                        "lần nhận có hệ số, hoặc kho lập phiếu không theo đơn rồi bấm Bỏ qua")
+    return {"entry_unit_id": po_unit_row.id, "entry_qty": qty_po, "entry_factor": factor}
+
+
+def _brand_for(db: Session, product, warehouse_id: int) -> int | None:
+    """Thương hiệu của dòng tồn ban đầu của mã ở kho đó; không có hoặc nhiều thì thương hiệu của mã; trống thì DEGO."""
+    from app.modules.product.model import ProductBrand
+
+    rows = (db.query(StockDocLine.brand_id).join(StockDoc, StockDoc.id == StockDocLine.doc_id)
+            .join(StockReason, StockReason.id == StockDoc.reason_id)
+            .filter(StockReason.code == REASON_OPENING, StockDoc.warehouse_id == warehouse_id,
+                    StockDoc.status == int(StockDocStatus.POSTED), StockDocLine.product_id == product.id).distinct().all())
+    brands = {b for (b,) in rows}
+    if len(brands) == 1:
+        return brands.pop()
+    if product.brand_id:
+        return product.brand_id
+    return db.query(ProductBrand.id).filter(ProductBrand.code == "DEGO").scalar()
+
+
+def _doc_date(db: Session, warehouse_id: int, wanted: date) -> tuple[date, str]:
+    """Ngày phiếu tự sinh: ngày nhận; ngày ở tương lai hoặc tháng đã chốt sổ thì lấy hôm nay, ghi chú ngày thật."""
+    from .rules import PERIOD_CLOSED
+
+    today = vn_today()
+    if wanted > today:
+        return today, f"; ngày nhận thật {wanted:%d/%m/%Y}"
+    closed = db.query(StockPeriod.id).filter(StockPeriod.warehouse_id == warehouse_id, StockPeriod.period == f"{wanted:%Y%m}",
+                                             StockPeriod.status == PERIOD_CLOSED).first()
+    if closed:
+        return today, f"; ngày nhận thật {wanted:%d/%m/%Y} thuộc tháng đã chốt sổ"
+    return wanted, ""
+
+
+def _pending_groups(db: Session, po_id: int) -> list[tuple[int, str]]:
+    rows = (db.query(PoReceiptDelta.delivery_id, PoReceiptDelta.warehouse_code)
+            .filter(PoReceiptDelta.po_id == po_id, PoReceiptDelta.direction == _TO_STOCK, PoReceiptDelta.state == _PENDING)
+            .order_by(PoReceiptDelta.id).all())
+    seen, out = set(), []
+    for delivery_id, code in rows:
+        key = (delivery_id, (code or "").casefold())
+        if key not in seen:
+            seen.add(key)
+            out.append((delivery_id, code or ""))
+    return out
+
+
+def _group_rows(db: Session, po_id: int, delivery_id: int, warehouse_code: str, *, lock: bool,
+                only_ids: set[int] | None = None) -> list[PoReceiptDelta]:
+    """Dòng chờ của một nhóm. `lock`: tìm id không khóa rồi khóa THEO KHÓA CHÍNH (khóa theo khoảng chỉ mục là khóa cả khoảng trống,
+    chặn nơi khác thêm dòng chờ), đọc lại rồi lọc lại trạng thái. `only_ids`: chỉ các dòng đã khóa ở đầu vòng (dòng mới thêm giữa
+    chừng để vòng sau)."""
+    ids = [i for (i, code) in db.query(PoReceiptDelta.id, PoReceiptDelta.warehouse_code)
+           .filter(PoReceiptDelta.po_id == po_id, PoReceiptDelta.direction == _TO_STOCK, PoReceiptDelta.state == _PENDING,
+                   PoReceiptDelta.delivery_id == delivery_id).order_by(PoReceiptDelta.id).all()
+           if (code or "").casefold() == warehouse_code.casefold() and (only_ids is None or i in only_ids)]
+    if not ids:
+        return []
+    query = db.query(PoReceiptDelta).filter(PoReceiptDelta.id.in_(ids)).order_by(PoReceiptDelta.id)
+    if lock:
+        query = query.with_for_update().populate_existing()
+    return [r for r in query.all() if int(r.state) == _PENDING]
+
+
+def _reason_id(db: Session, code: str) -> int:
+    reason_id = db.query(StockReason.id).filter(StockReason.code == code).scalar()
+    if not reason_id:
+        raise SyncError(f"Chưa có loại nhập xuất {code}")
+    return reason_id
+
+
+def _gone_delivery(db: Session, row: PoReceiptDelta, warehouse: Warehouse):
+    """Lần giao (hoặc cả dòng hàng) đã bị xóa: dựng lần giao, dòng hàng thay thế từ dòng chờ để phần chênh âm vẫn hủy được phiếu mã 3,
+    hoặc điều chỉnh giảm. Mã hàng lấy ở dòng chờ, đơn vị lấy ở dòng phiếu mã 3 gần nhất của lần giao đó; không có thì không ghi được."""
+    from types import SimpleNamespace
+
+    line = (db.query(StockDocLine).join(StockDoc, StockDoc.id == StockDocLine.doc_id)
+            .filter(StockDoc.po_sync_mode == int(PoSyncMode.FROM_PO), StockDoc.reverses_doc_id.is_(None),
+                    StockDoc.warehouse_id == warehouse.id, StockDocLine.source_line_id == row.delivery_id)
+            .order_by(StockDoc.id.desc()).first())
+    unit = (_units_by_id(db, {line.entry_unit_id or line.unit_id}).get(line.entry_unit_id or line.unit_id)
+            if line is not None else None)
+    if unit is None:
+        raise SyncError("Lần giao đã bị xóa và không còn phiếu tự sinh để lấy đơn vị; kho lập phiếu điều chỉnh tay rồi bấm Bỏ qua")
+    delivery = SimpleNamespace(id=row.delivery_id, po_item_id=row.po_item_id, delivery_no=int(row.delivery_no or 0),
+                               ship_unit=unit.name, received_qty=0, is_gone=True)
+    item = SimpleNamespace(id=row.po_item_id, product_code=row.product_code, unit=unit.name)
+    return delivery, item
+
+
+def _load_group_context(db: Session, po_id: int, delivery_id: int, warehouse_code: str, rows: list[PoReceiptDelta], *,
+                        allow_gone: bool = False):
+    """Đơn, lần giao, dòng hàng, kho, mã, công ty của một nhóm. `allow_gone`: lần giao / dòng hàng đã xóa vẫn dựng được (chỉ dùng
+    cho phần chênh âm: hàng đã vào sổ thì phải trừ ra được)."""
+    from app.modules.product.model import Product
+    from app.modules.purchase_order.model import PODelivery, POItem, PurchaseOrder
+
+    po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
+    delivery = db.query(PODelivery).filter(PODelivery.id == delivery_id).first()
+    item = db.query(POItem).filter(POItem.id == delivery.po_item_id).first() if delivery else None
+    warehouse = db.query(Warehouse).filter(Warehouse.code == warehouse_code).first() if warehouse_code else None
+    if warehouse is None or not warehouse.uses_stock_ledger or warehouse.is_group:
+        raise SyncError("Kho đã tắt sổ")
+    if po is None:
+        raise SyncError("Đơn đã bị xóa")
+    if delivery is None or item is None:
+        if not allow_gone:
+            raise SyncError("Lần giao đã bị xóa")
+        delivery, item = _gone_delivery(db, rows[0], warehouse)
+    product = db.query(Product).filter(Product.code == item.product_code).first()
+    if product is None:
+        raise SyncError(f"Không tìm thấy mã {item.product_code} trong danh mục mã hàng")
+    company_id = int(po.company_id or 0) or int(warehouse.company_id or 0)
+    if not company_id:
+        raise SyncError("Đơn chưa có công ty")
+    return po, delivery, item, warehouse, product, company_id
+
+
+def _create_auto_doc(db: Session, po, delivery, item, warehouse, product, company_id: int, qty_po: Decimal, when: date,
+                     actor_id: int, *, decrease: bool) -> StockDoc:
+    """Phiếu mã 3 (mục 8.6): nhập mua số tăng, hoặc điều chỉnh giảm theo đối chiếu. Một dòng, một lần giao, chưa có giá."""
+    from app.modules.supplier.model import Supplier
+
+    from . import doc_service
+
+    line = stock_line_for(db, product, po_unit_of(delivery, item), qty_po, actor_id, po.code)
+    if decrease:
+        line = {k: (-v if k in ("qty", "entry_qty") else v) for k, v in line.items()}
+    line.update({"product_id": product.id, "brand_id": _brand_for(db, product, warehouse.id), "condition": 1,
+                 "source_line_id": delivery.id})
+    doc_date, date_note = _doc_date(db, warehouse.id, when)
+    have = _dec(delivery.received_qty)
+    before = have + qty_po if decrease else have - qty_po
+    partner_id = db.query(Supplier.id).filter(Supplier.code == po.supplier_code).scalar() if po.supplier_code else None
+    data = {"doc_type": int(StockDocType.ADJUSTMENT if decrease else StockDocType.RECEIPT), "company_id": company_id,
+            "warehouse_id": warehouse.id, "doc_date": doc_date,
+            "reason_id": _reason_id(db, REASON_RECONCILE if decrease else REASON_PURCHASE),
+            "partner_id": partner_id, "source_type": int(StockSourceType.PURCHASE_ORDER), "source_id": po.id,
+            "source_code": (po.code or "")[:50], "is_auto": True, "po_sync_mode": int(PoSyncMode.FROM_PO),
+            "note": (f"Tự sinh từ ĐMH {po.code} lần giao {delivery.delivery_no} "
+                     + ("(lần giao đã bị xóa)" if getattr(delivery, "is_gone", False)
+                        else f"(thu mua sửa {_fmt(before)} thành {_fmt(have)})") + date_note)[:500],
+            "lines": [line]}
+    return doc_service.create_doc(db, data, actor_id)
+
+
+def _mark_done(rows: list[PoReceiptDelta], actor_id: int, doc_id: int | None = None) -> None:
+    for row in rows:
+        row.state, row.error, row.updated_by = _DONE, "", actor_id
+        if doc_id is not None:
+            row.stock_doc_id = doc_id
+
+
+def _latest_auto_receipt(db: Session, delivery_id: int, warehouse_id: int):
+    return (db.query(StockDoc, StockDocLine).join(StockDocLine, StockDocLine.doc_id == StockDoc.id)
+            .filter(StockDoc.po_sync_mode == int(PoSyncMode.FROM_PO), StockDoc.doc_type == int(StockDocType.RECEIPT),
+                    StockDoc.status == int(StockDocStatus.POSTED), StockDoc.reverses_doc_id.is_(None),
+                    StockDoc.warehouse_id == warehouse_id, StockDocLine.source_line_id == delivery_id)
+            .order_by(StockDoc.id.desc()).first())
+
+
+def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, actor_id: int) -> bool:
+    """Một vòng của một nhóm, một giao dịch. Trả False khi nhóm hết dòng chờ."""
+    from . import posting_service
+
+    db.commit()
+    rows = _group_rows(db, po_id, delivery_id, warehouse_code, lock=True)
+    if not rows:
+        return False
+    locked = {r.id for r in rows}
+    attached = [r for r in rows if r.stock_doc_id]
+    if attached:
+        doc_id = attached[0].stock_doc_id
+        doc = db.query(StockDoc).filter(StockDoc.id == doc_id).first()
+        same = [r for r in rows if r.stock_doc_id == doc_id]
+        if doc is None or int(doc.status) == int(StockDocStatus.CANCELLED):
+            for r in same:
+                r.stock_doc_id = None
+            db.commit()
+            return True
+        if int(doc.status) == int(StockDocStatus.POSTED):
+            _mark_done(same, actor_id)
+            db.commit()
+            return True
+        try:
+            result = posting_service.post_stock_doc(db, doc_id, actor_id, acknowledged=True, enforce_maker_checker=False,
+                                                    may_backdate=True)
+        except HTTPException as exc:
+            if exc.status_code in (400, 404, 409):
+                db.rollback()
+                return True          # bên khác vừa đổi phiếu: tính lại ở vòng sau
+            raise
+        if not result.posted:
+            raise SyncError(result.errors[0].message if result.errors else "Phiếu chưa xác nhận được")
+        for r in db.query(PoReceiptDelta).filter(PoReceiptDelta.stock_doc_id == doc_id,
+                                                  PoReceiptDelta.state == _PENDING).all():
+            r.state, r.error, r.updated_by = _DONE, "", actor_id
+        db.commit()
+        return True
+    total = sum((_dec(r.qty_delta) for r in rows), ZERO)
+    if total == 0:
+        _mark_done(rows, actor_id)
+        db.commit()
+        return True
+    #  Lần giao đã xóa: dựng lần giao thay thế cho phần chênh âm, và cho phần dư dương còn lại sau khi hủy phiếu mã 3 (dòng
+    #  *phần còn lại*: hàng đó vẫn nằm trong kho, phải nhập lại được).
+    gone_ok = total < 0 or all(int(r.cause) == int(ReceiptDeltaCause.REMAINDER) for r in rows)
+    po, delivery, item, warehouse, product, company_id = _load_group_context(db, po_id, delivery_id, warehouse_code, rows,
+                                                                             allow_gone=gone_ok)
+    when = max(r.receipt_date for r in rows)
+    if total > 0:
+        doc = _create_auto_doc(db, po, delivery, item, warehouse, product, company_id, total, when, actor_id, decrease=False)
+        rows = _group_rows(db, po_id, delivery_id, warehouse_code, lock=True, only_ids=locked)
+        if any(r.stock_doc_id for r in rows):
+            db.rollback()            # có người vừa gắn phiếu khác: tính lại
+            return True
+        for r in rows:
+            r.stock_doc_id, r.updated_by = doc.id, actor_id
+        db.commit()
+        return True
+    decrease = -total
+    found = _latest_auto_receipt(db, delivery_id, warehouse.id)
+    if found is not None:
+        old_doc, old_line = found
+        q = abs(_dec(old_line.entry_qty)) if old_line.entry_unit_id and old_line.entry_qty is not None else abs(_dec(old_line.qty))
+        old_date = old_doc.doc_date
+        try:
+            result = posting_service.cancel_stock_doc(
+                db, old_doc.id, actor_id, f"Thu mua giảm số nhận ĐMH {po.code} lần giao {delivery.delivery_no}", allow_auto=True)
+        except HTTPException as exc:
+            if exc.status_code in (400, 404, 409):
+                db.rollback()
+                return True
+            raise
+        if not result.posted:
+            raise SyncError(result.errors[0].message if result.errors else "Không hủy được phiếu tự sinh")
+        rows = _group_rows(db, po_id, delivery_id, warehouse_code, lock=True, only_ids=locked)
+        _mark_done(rows, actor_id)
+        rest = q - decrease
+        if rest != 0:
+            db.add(PoReceiptDelta(
+                direction=_TO_STOCK, po_id=po_id, po_item_id=delivery.po_item_id or 0, delivery_id=delivery_id,
+                delivery_no=int(delivery.delivery_no or 0), product_code=(item.product_code or "")[:50],
+                warehouse_code=warehouse.code[:50], receipt_date=old_date if rest > 0 else when, qty_delta=rest,
+                cause=int(ReceiptDeltaCause.REMAINDER), state=_PENDING, created_by=actor_id, updated_by=actor_id))
+        db.commit()
+        return True
+    doc = _create_auto_doc(db, po, delivery, item, warehouse, product, company_id, decrease, when, actor_id, decrease=True)
+    rows = _group_rows(db, po_id, delivery_id, warehouse_code, lock=True, only_ids=locked)
+    if any(r.stock_doc_id for r in rows):
+        db.rollback()
+        return True
+    for r in rows:
+        r.stock_doc_id, r.updated_by = doc.id, actor_id
+    db.commit()
+    return True
+
+
+def _write_group_error(db: Session, po_id: int, delivery_id: int, warehouse_code: str, message: str, actor_id: int) -> None:
+    db.rollback()
+    for r in _group_rows(db, po_id, delivery_id, warehouse_code, lock=True):
+        r.error, r.updated_by = message[:500], actor_id
+    db.commit()
+
+
+def apply_po_deltas(db: Session, po_id: int, actor_id: int) -> list[str]:
+    """Ghi các dòng chờ chiều ĐMH → kho của một đơn. Mỗi nhóm (lần giao, kho) tối đa 10 vòng, mỗi vòng một giao dịch. Trả lỗi."""
+    errors = []
+    db.commit()
+    for delivery_id, warehouse_code in _pending_groups(db, po_id):
+        try:
+            for _ in range(MAX_ROUNDS):
+                if not _run_round(db, po_id, delivery_id, warehouse_code, actor_id):
+                    break
+            else:
+                db.commit()
+                if _group_rows(db, po_id, delivery_id, warehouse_code, lock=False):
+                    raise SyncError("Đồng bộ chưa xong sau 10 bước, bấm Thử ghi lại")
+        except SyncError as exc:
+            errors.append(str(exc))
+            _write_group_error(db, po_id, delivery_id, warehouse_code, str(exc), actor_id)
+        except HTTPException as exc:
+            errors.append(str(exc.detail))
+            _write_group_error(db, po_id, delivery_id, warehouse_code, str(exc.detail), actor_id)
+        except Exception:  # noqa: BLE001 — lỗi lạ chỉ ghi câu chung, chi tiết ở log
+            logger.exception("Ghi phần chênh ĐMH %s lần giao %s kho %s lỗi", po_id, delivery_id, warehouse_code)
+            errors.append(GENERIC_ERROR)
+            _write_group_error(db, po_id, delivery_id, warehouse_code, GENERIC_ERROR, actor_id)
+    return errors
+
+
+def _is_purchase_doc(db: Session, row: PoReceiptDelta) -> bool:
+    """Dòng chờ chiều kho → ĐMH sinh từ phiếu Nhập mua (không phải phiếu hủy): ghi được thì cập nhật cả ngày nhận. Phiếu hủy của
+    phiếu trả nhà cung cấp cũng cộng số nhưng không phải lần nhận mới."""
+    if _dec(row.qty_delta) <= 0 or not row.stock_doc_id:
+        return False
+    doc = db.query(StockDoc).filter(StockDoc.id == row.stock_doc_id).first()
+    if doc is None or doc.reverses_doc_id:
+        return False
+    return db.query(StockReason.code).filter(StockReason.id == doc.reason_id).scalar() == REASON_PURCHASE
+
+
+def retry_stock_rows(db: Session, po_id: int, actor_id: int) -> bool:
+    """Dòng chờ chiều kho → ĐMH: mỗi dòng một giao dịch, kiểm lại ca gây chờ; hết lý do thì ghi số nhận. Trả True nếu có ghi.
+
+    Dòng lệch đơn vị không tự chạy lại (xử lý tay rồi *Bỏ qua*).
+    """
+    from app.modules.purchase_order.delivery_service import recompute_effects
+    from app.modules.purchase_order.model import PODelivery, POItem, PurchaseOrder
+
+    db.commit()
+    ids = [i for (i,) in db.query(PoReceiptDelta.id).filter(PoReceiptDelta.po_id == po_id, PoReceiptDelta.direction == _TO_PO,
+                                                             PoReceiptDelta.state == _PENDING).order_by(PoReceiptDelta.id).all()]
+    changed = False
+    for row_id in ids:
+        try:
+            db.commit()
+            po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).with_for_update().populate_existing().first()
+            row = (db.query(PoReceiptDelta).filter(PoReceiptDelta.id == row_id).with_for_update().populate_existing().first())
+            if row is None or int(row.state) != _PENDING or (row.error or "").startswith(UNIT_ERROR_PREFIX):
+                continue
+            delivery = (db.query(PODelivery).filter(PODelivery.id == row.delivery_id).with_for_update().populate_existing()
+                        .first())
+            item = db.query(POItem).filter(POItem.id == delivery.po_item_id).first() if delivery else None
+            qty = _dec(row.qty_delta)
+            if po is None or po.is_deleted or delivery is None or item is None:
+                row.error = "Lần giao đã bị xóa"
+            elif (po.status or "") not in WRITABLE_PO_STATUSES:
+                row.error = "Đơn chưa duyệt"
+            elif _dec(delivery.received_qty) + qty < 0:
+                row.error = f"Số nhận chỉ còn {_fmt(_dec(delivery.received_qty))}, phiếu trừ {_fmt(-qty)}"
+            else:
+                warehouse = db.query(Warehouse).filter(Warehouse.code == row.warehouse_code).first()
+                _apply_to_delivery(db, delivery, item, qty, row.receipt_date, warehouse, is_receipt=_is_purchase_doc(db, row))
+                delivery.updated_by = actor_id
+                db.flush()
+                recompute_effects(db, po, actor_id)
+                row.state, row.error = _DONE, ""
+                changed = True
+            row.updated_by = actor_id
+            db.commit()
+        except Exception:  # noqa: BLE001
+            db.rollback()
+            logger.exception("Ghi lại dòng chờ kho → ĐMH %s lỗi", row_id)
+    return changed
+
+
+def sync_po(db: Session, po_id: int, actor_id: int) -> list[str]:
+    """Chạy dòng chờ chiều kho → ĐMH rồi chiều ĐMH → kho của một đơn. Tự commit từng bước; nuốt mọi lỗi (ghi log). Trả lỗi.
+
+    CHỈ gọi ở hàm ngoài cùng, SAU commit cuối của nó (không gọi trong vòng nhập liệu, trong `_revert_po`).
+    """
+    try:
+        db.commit()
+        if retry_stock_rows(db, po_id, actor_id):
+            from app.modules.purchase_order.edit_service import after_receipt_saved
+            from app.modules.purchase_order.model import PurchaseOrder
+
+            po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
+            if po is not None:
+                after_receipt_saved(db, po, actor_id)
+        return apply_po_deltas(db, po_id, actor_id)
+    except Exception:  # noqa: BLE001
+        db.rollback()
+        logger.exception("Đồng bộ số nhận ĐMH %s với sổ kho lỗi", po_id)
+        return [GENERIC_ERROR]
+
+
+def skip_delta(db: Session, row: PoReceiptDelta, actor_id: int, note: str) -> None:
+    """Bỏ qua một dòng chờ (bắt buộc lý do). Dòng đang gắn phiếu nháp mã 3 thì xóa luôn phiếu nháp đó. KHÔNG tự commit."""
+    from . import doc_service
+
+    note = (note or "").strip()
+    if not note:
+        raise HTTPException(400, "Bỏ qua phải ghi lý do")
+    if int(row.state) != _PENDING:
+        raise HTTPException(400, "Dòng này không còn chờ ghi")
+    if row.stock_doc_id:
+        doc = db.query(StockDoc).filter(StockDoc.id == row.stock_doc_id).first()
+        if (doc is not None and int(doc.status) == int(StockDocStatus.DRAFT)
+                and int(doc.po_sync_mode or 0) == int(PoSyncMode.FROM_PO)):
+            for other in db.query(PoReceiptDelta).filter(PoReceiptDelta.stock_doc_id == doc.id).all():
+                other.stock_doc_id = None
+            db.flush()
+            doc_service.delete_doc(db, doc, allow_auto=True)
+        if int(row.direction) == _TO_STOCK:
+            row.stock_doc_id = None
+    row.state, row.note, row.updated_by = _SKIPPED, note[:255], actor_id
+    db.flush()
+
+
+# ── Ba số đối chiếu (mục 8.8) ────────────────────────────────────────────────────────────────────────
+
+def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int, dict]:
+    """Mỗi lần giao: số lần nhận, các lần nhận (phiếu kho trỏ tới, không giá), ba số đối chiếu, phần chờ, nhãn *Lệch*.
+
+    `deliveries`: các `PODelivery`; `items`: id dòng -> `POItem`. Mọi số theo đơn vị ĐMH của lần giao. Năm truy vấn cho cả đơn.
+    """
+    from .doc_service import _user_names
+
+    ids = [d.id for d in deliveries]
+    if not ids:
+        return {}
+    pairs = (db.query(StockDocLine, StockDoc).join(StockDoc, StockDoc.id == StockDocLine.doc_id)
+             .filter(StockDocLine.source_line_id.in_(ids), StockDoc.source_type == int(StockSourceType.PURCHASE_ORDER))
+             .order_by(StockDoc.doc_date, StockDoc.id).all())
+    reasons = dict(db.query(StockReason.id, StockReason.code).all()) if pairs else {}
+    units = _units_by_id(db, {u for ln, _ in pairs for u in (ln.unit_id, ln.entry_unit_id)})
+    warehouse_ids = {doc.warehouse_id for _, doc in pairs}
+    warehouses = {w.id: w for w in db.query(Warehouse).filter(Warehouse.id.in_(warehouse_ids)).all()} if warehouse_ids else {}
+    people = _user_names(db, {doc.created_by for _, doc in pairs})
+    deltas = db.query(PoReceiptDelta).filter(PoReceiptDelta.delivery_id.in_(ids)).order_by(PoReceiptDelta.id).all()
+    out = {}
+    for d in deliveries:
+        item = items.get(d.po_item_id)
+        po_unit = po_unit_of(d, item)
+        stock_qty, count, receipts = ZERO, 0, []
+        for line, doc in pairs:
+            if line.source_line_id != d.id or doc.reverses_doc_id:
+                continue
+            code = reasons.get(doc.reason_id, "")
+            qty = line_qty_in_po_unit(line, None, po_unit, units)
+            sign = -1 if code == REASON_SUPPLIER_RETURN or (int(doc.doc_type) == int(StockDocType.ADJUSTMENT)
+                                                             and _dec(line.qty) < 0) else 1
+            active = int(doc.status) == int(StockDocStatus.POSTED)
+            if active and qty is not None:
+                stock_qty += sign * qty
+            if active and code == REASON_PURCHASE:
+                count += 1
+            warehouse = warehouses.get(doc.warehouse_id)
+            receipts.append({
+                "doc_id": doc.id, "doc_no": doc.doc_no or doc.code, "doc_date": doc.doc_date, "doc_type": int(doc.doc_type),
+                "reason_code": code, "status": int(doc.status), "po_sync_mode": int(doc.po_sync_mode or 0),
+                "qty": float(sign * qty) if qty is not None else None, "stock_qty": float(_dec(line.qty)),
+                "warehouse_id": doc.warehouse_id, "warehouse_code": warehouse.code if warehouse else "",
+                "warehouse_name": warehouse.name if warehouse else "", "is_defect": bool(warehouse and warehouse.is_defect),
+                "created_by_name": people.get(doc.created_by, "") if doc.created_by else "Hệ thống"})
+        pending, before_ledger, skipped, rows = ZERO, ZERO, ZERO, []
+        for r in deltas:
+            if r.delivery_id != d.id:
+                continue
+            signed = _dec(r.qty_delta) if int(r.direction) == _TO_STOCK else -_dec(r.qty_delta)
+            if int(r.state) == _PENDING:
+                #  Dòng lệch đơn vị ghi số theo đơn vị tồn: không cộng lẫn vào *Chờ ghi* (đơn vị ĐMH), chỉ liệt kê.
+                if not (int(r.direction) == _TO_PO and (r.error or "").startswith(UNIT_ERROR_PREFIX)):
+                    pending += signed
+                rows.append({"id": r.id, "direction": int(r.direction), "cause": int(r.cause), "qty_delta": float(r.qty_delta),
+                             "warehouse_code": r.warehouse_code, "receipt_date": r.receipt_date, "error": r.error or "",
+                             "stock_doc_id": r.stock_doc_id})
+            elif int(r.state) == _SKIPPED:
+                if int(r.cause) == int(ReceiptDeltaCause.BEFORE_LEDGER):
+                    before_ledger += signed
+                else:
+                    skipped += signed
+        received = _dec(d.received_qty)
+        out[d.id] = {"receipt_count": count, "receipts": receipts, "po_received_qty": float(received),
+                     "stock_qty": float(stock_qty), "pending_qty": float(pending), "before_ledger_qty": float(before_ledger),
+                     "skipped_qty": float(skipped), "pending": rows,
+                     "is_mismatch": abs(received - (stock_qty + pending + before_ledger + skipped)) > Decimal("0.0005")}
+    return out

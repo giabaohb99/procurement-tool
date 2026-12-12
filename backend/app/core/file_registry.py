@@ -97,6 +97,11 @@ FILE_POLICY: dict[str, tuple[str, set[str], int]] = {
     # duoc-CR-812: bản quét giấy pháp lý (ủy quyền, giấy đăng ký, hợp đồng thuê tên...) — `entity_id` = id GIẤY (`tab_legal_document`),
     # không phải id hồ sơ. Gác bằng khóa quyền `legal_name` (xem `PRIVATE_ENTITIES`: URL đọc thẳng bucket không được lộ ra).
     "legal_document":         ("legal_name", _DOC | _IMG, 50),
+    # Phiếu kho sản xuất (bao-CR-810): biên bản giao nhận, ảnh hàng, phiếu cân... gắn vào ĐẦU
+    # phiếu (`entity_id` = id phiếu) hoặc vào MỘT DÒNG (`entity_id` = id dòng). Phiếu đã xác
+    # nhận vẫn gắn / gỡ tệp được (tệp không đổi tồn kho); gác bằng `stock_doc.write` + phạm vi.
+    "stock_doc":              ("stock_doc", _DOC, 50),
+    "stock_doc_line":         ("stock_doc", _DOC, 50),
 }
 
 #  CỬA NHẬN TỆP KHÔNG ĐI QUA `FileLink` — ảnh đại diện, ảnh chữ ký, ảnh chèn bài HDSD.

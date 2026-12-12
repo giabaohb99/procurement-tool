@@ -1,4 +1,13 @@
-import { BookOpenText, Boxes, ClipboardList, FileSpreadsheet, LayoutDashboard, PackageSearch, Warehouse } from 'lucide-react'
+import {
+  BookOpenText,
+  Boxes,
+  ClipboardList,
+  FileSpreadsheet,
+  LayoutDashboard,
+  PackageCheck,
+  PackageSearch,
+  Warehouse,
+} from 'lucide-react'
 
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -7,7 +16,8 @@ import { appRoutes } from '@/shared/constants/app-routes'
  * Phân hệ KHO.
  *
  * Ba nhóm menu (mục 2 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`, bao-CR-810):
- * - *Kho sản xuất*: phiếu kho, tồn kho, sổ giao dịch, báo cáo kho theo sổ kho sản xuất (khóa `stock_doc`, `stock`).
+ * - *Kho sản xuất*: phiếu kho, nhận hàng theo ĐMH (khóa `goods_receipt`, tài liệu Kho 03), tồn kho, sổ giao dịch, báo cáo
+ *   kho theo sổ kho sản xuất (khóa `stock_doc`, `stock`).
  * - *Thiết lập*: danh mục kho (khóa `warehouse`).
  * - *Tồn theo Thu mua*: hai màn tồn cũ, không đổi (khóa `inventory`).
  *
@@ -28,6 +38,15 @@ export const inventoryModule: ErpModule = {
       path: appRoutes.inventory.stockDocs,
       icon: ClipboardList,
       entity: 'stock_doc',
+      group: 'Kho sản xuất',
+    },
+    {
+      //  Thủ kho nhận hàng theo ĐMH (bao-CR-810): danh sách `/inventory/receiving` và chi tiết `/:poId` (tiền tố khớp nên
+      //  cùng chốt quyền). Không thêm khóa quyền mới: `goods_receipt.read`.
+      label: 'Nhận hàng theo ĐMH',
+      path: appRoutes.inventory.receiving,
+      icon: PackageCheck,
+      entity: 'goods_receipt',
       group: 'Kho sản xuất',
     },
     {
@@ -121,6 +140,18 @@ export const inventoryModule: ErpModule = {
       path: `${appRoutes.inventory.stockDocs}/:id`,
       lazy: async () => ({
         Component: (await import('./pages/stock-doc-detail-page')).StockDocDetailPage,
+      }),
+    },
+    {
+      path: appRoutes.inventory.receiving,
+      lazy: async () => ({
+        Component: (await import('./pages/receiving-list-page')).ReceivingListPage,
+      }),
+    },
+    {
+      path: `${appRoutes.inventory.receiving}/:poId`,
+      lazy: async () => ({
+        Component: (await import('./pages/receiving-detail-page')).ReceivingDetailPage,
       }),
     },
     {

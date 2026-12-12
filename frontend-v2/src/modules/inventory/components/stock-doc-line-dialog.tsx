@@ -11,6 +11,7 @@ import { RequiredMark } from '@/shared/ui/required-mark'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
+import { LineAttachments } from '@/modules/procurement/components/line-attachments'
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
 import type { StockDocLineDraft } from '../types/stock-doc'
 import { effectiveQty, type LineStockView } from '../utils/stock-doc-form'
@@ -27,7 +28,7 @@ import {
  */
 const FIELD_GROUPS: { title: string; keys: string[] }[] = [
   { title: 'Hàng', keys: ['unit', 'brand', 'condition', 'lot', 'to_brand', 'to_condition'] },
-  { title: 'Số lượng', keys: ['qty_requested', 'qty', 'entry_unit', 'entry_qty', 'entry_factor', 'qty_before', 'qty_after'] },
+  { title: 'Số lượng', keys: ['book_qty', 'counted_qty', 'qty_requested', 'qty', 'entry_unit', 'entry_qty', 'entry_factor', 'qty_before', 'qty_after'] },
   { title: 'Giá và tiền', keys: ['entry_unit_cost', 'unit_cost', 'vat_rate', 'amount', 'sale_price', 'sale_amount'] },
   { title: 'Đóng gói', keys: ['pack_qty', 'pack_size'] },
   { title: 'Ghi chú', keys: ['note'] },
@@ -38,7 +39,7 @@ const ENTRY_KEYS = new Set(['entry_qty', 'entry_factor', 'entry_unit_cost'])
 /** Ô bày cả hàng ngang của lưới hai cột. */
 const WIDE_KEYS = new Set(['note', 'entry_unit'])
 /** Ô luôn chỉ xem (máy chủ điền), kể cả khi phiếu sửa được. */
-const ALWAYS_READ_ONLY = new Set(['unit', 'lot', 'amount', 'sale_amount', 'qty_before', 'qty_after'])
+const ALWAYS_READ_ONLY = new Set(['unit', 'lot', 'amount', 'sale_amount', 'qty_before', 'qty_after', 'book_qty'])
 
 interface StockDocLineDialogProps {
   /** Dòng đang mở; `null` = hộp đóng. */
@@ -57,6 +58,10 @@ interface StockDocLineDialogProps {
   /** Mỗi lần sửa một ô: ghi thẳng vào đúng dòng của biểu mẫu (lưu phiếu vẫn bằng nút Lưu của trang), như hộp dòng ĐMH. */
   onChange: (line: StockDocLineDraft) => void
   onDelete: () => void
+  /** Được gắn / gỡ tệp của dòng (quyền `stock_doc.write`); phiếu đã xác nhận vẫn gắn được vì tệp không đổi tồn. */
+  canManageFiles?: boolean
+  /** Đếm mù (công tắc *Ẩn tồn sổ* của trang): giấu tồn sổ, số chênh của dòng đếm, tồn trước, tồn sau. */
+  hideBook?: boolean
 }
 
 /**
@@ -80,6 +85,8 @@ export function StockDocLineDialog({
   onOpenChange,
   onChange,
   onDelete,
+  canManageFiles = false,
+  hideBook = false,
 }: StockDocLineDialogProps) {
   const open = line !== null
   const [entryOpened, setEntryOpened] = useState(false)
@@ -89,7 +96,10 @@ export function StockDocLineDialog({
 
   if (!line) return <Dialog open={false} onOpenChange={onOpenChange} />
 
-  const layout = getStockDocLineLayout(docType, lines, editable, saleLine)
+  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook)
+  //  Dòng đếm: số lượng hiện ở đầu hộp là số đếm (số chênh để lộ tồn sổ khi đếm mù).
+  const headlineQty = line.is_count_line ? line.counted_qty : effectiveQty(line)
+  const shownStock = layout.hideBook ? undefined : stock
   const headerByKey = new Map(buildStockDocLineColumns(layout).map((column) => [column.key, column.header]))
   const rowLabel = `dòng ${index + 1}`
   const entryOpen = isLineEntryOpen(line, entryOpened)
@@ -98,7 +108,7 @@ export function StockDocLineDialog({
     const header = headerByKey.get(key)
     if (header === undefined) return null
     if (ENTRY_KEYS.has(key) && !entryOpen) return null
-    if ((key === 'qty_before' || key === 'qty_after') && !stock) return null
+    if ((key === 'qty_before' || key === 'qty_after') && !shownStock) return null
     const required = header.endsWith(' *')
     const label = required ? header.slice(0, -2) : header
     const fieldEditable = editable && !ALWAYS_READ_ONLY.has(key)
@@ -107,7 +117,7 @@ export function StockDocLineDialog({
       editable,
       brands,
       units,
-      stock,
+      stock: shownStock,
       rowLabel,
       entryOpen,
       onOpenEntry: () => setEntryOpened(true),
@@ -140,8 +150,9 @@ export function StockDocLineDialog({
             Dòng {index + 1}: {line.product_name || line.product_code || 'Chưa chọn mã hàng'}
           </DialogTitle>
           <DialogDescription>
-            {formatQuantity(effectiveQty(line))} {line.unit_name}
-            {stock && ` · Tồn trước ${formatQuantity(stock.before)} · Tồn sau ${formatQuantity(stock.after)}`}
+            {line.is_count_line ? (headlineQty === null ? 'Chưa đếm' : `Đếm ${formatQuantity(headlineQty)}`) : formatQuantity(headlineQty)}{' '}
+            {line.unit_name}
+            {shownStock && ` · Tồn trước ${formatQuantity(shownStock.before)} · Tồn sau ${formatQuantity(shownStock.after)}`}
             {editable ? ' · Sửa tới đâu ghi vào phiếu tới đó; phiếu chỉ lưu khi bấm Lưu của trang.' : ' · Phiếu không còn sửa được, hộp chỉ để xem.'}
           </DialogDescription>
         </DialogHeader>
@@ -165,7 +176,7 @@ export function StockDocLineDialog({
                   editable,
                   brands,
                   units,
-                  stock,
+                  stock: shownStock,
                   rowLabel,
                   entryOpen,
                   onOpenEntry: () => setEntryOpened(true),
@@ -206,6 +217,20 @@ export function StockDocLineDialog({
               ))}
             </section>
           )}
+
+          {/*  Tệp của dòng treo vào id dòng: dòng chưa lưu chưa có id nên chỉ nhắc lưu phiếu trước. */}
+          {line.id ? (
+            <LineAttachments
+              entity="stock_doc_line"
+              lineId={line.id}
+              canManage={canManageFiles}
+              pendingFiles={NO_PENDING_FILES}
+              onPendingFilesChange={ignorePendingFiles}
+              title="Tệp đính kèm của dòng"
+            />
+          ) : (
+            <p className="border-t pt-4 text-xs text-muted-foreground">Lưu phiếu xong mới gắn được tệp cho dòng này.</p>
+          )}
         </div>
 
         <DialogFooter className="-mx-6 shrink-0 border-t px-6 pt-3">
@@ -238,12 +263,16 @@ export function StockDocLineDialog({
   )
 }
 
+//  Dòng đã lưu thì tải tệp lên ngay, không cần hàng chờ của `LineAttachments`.
+const NO_PENDING_FILES: File[] = []
+const ignorePendingFiles = () => {}
+
 /** Ô máy chủ trả mà màn không sửa (giữ nguyên khi lưu): bày để xem cho đủ. */
 function extraInfo(line: StockDocLineDraft): { label: string; value: string }[] {
   const out: { label: string; value: string }[] = []
   const agedFrom = line.preserved.aged_from
   if (typeof agedFrom === 'string' && agedFrom) out.push({ label: 'Ngày hàng về (tồn ban đầu)', value: formatDate(agedFrom) })
   const sourceLine = line.preserved.source_line_id
-  if (typeof sourceLine === 'number' && sourceLine > 0) out.push({ label: 'Dòng gốc', value: `Dòng #${sourceLine}` })
+  if (typeof sourceLine === 'number' && sourceLine > 0) out.push({ label: 'Lần giao ĐMH', value: `Lần giao #${sourceLine}` })
   return out
 }

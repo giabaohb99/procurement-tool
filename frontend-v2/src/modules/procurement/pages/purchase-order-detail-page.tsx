@@ -26,6 +26,8 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useFormTelemetry } from '@/core/telemetry/use-form-telemetry'
 import { UI_FORM_CODE } from '@/core/telemetry/ui-event-codes'
 import { toast } from 'sonner'
+import { extractErrorMessage } from '@/core/api'
+import { isRequestError } from '../utils/purchase-order-delivery-base'
 
 import { useAuth } from '@/core/auth/use-auth'
 import type { PermissionAction } from '@/core/authorization/permission-types'
@@ -573,10 +575,8 @@ export function PurchaseOrderDetailPage() {
     //  là ô backend bỏ qua lúc này), gửi thẳng. Câu báo của backend nói rõ chỉ lưu Mã đơn MISA.
     if (lockedByPrReturn) {
       if (!misaOnlyEditable) return false
-      const saved = await savePurchaseOrder.mutateAsync({
-        id: purchaseOrderId,
-        payload: toPurchaseOrderPayload(data),
-      })
+      const saved = await saveDraft(purchaseOrderId)
+      if (!saved) return false
       markSubmitted()
       setDraft(saved)
       setDraftBase(saved)
@@ -617,10 +617,8 @@ export function PurchaseOrderDetailPage() {
       })
       if (!ok) return false
     }
-    const saved = await savePurchaseOrder.mutateAsync({
-      id: isNew ? undefined : purchaseOrderId,
-      payload: toPurchaseOrderPayload(data),
-    })
+    const saved = await saveDraft(isNew ? undefined : purchaseOrderId)
+    if (!saved) return false
     markSubmitted()
     await flushPendingDeliveryFiles(saved)
     if (isNew) {
@@ -633,6 +631,22 @@ export function PurchaseOrderDetailPage() {
     setDraftBase(saved)
     if (submitAfterSave) await runAction.mutateAsync({ action: 'submit' })
     return true
+  }
+
+  /**
+   * Gửi bản nháp lên máy chủ. Lỗi của lượt gọi API (cả hai câu 409 của bao-CR-810: kho đã bật sổ / đơn đang được ghi ở nơi
+   * khác) đã có toast của `httpClient` mang đúng câu máy chủ; lỗi không phải HTTP (dựng dữ liệu gửi lên hỏng) thì tự báo. Trả `null` để nơi gọi dừng (không gửi duyệt) mà không để lời hứa bị từ chối trôi ra ngoài `void handleSave()`.
+   */
+  async function saveDraft(saveId: number | undefined): Promise<PurchaseOrderDetail | null> {
+    try {
+      return await savePurchaseOrder.mutateAsync({
+        id: saveId,
+        payload: toPurchaseOrderPayload(data),
+      })
+    } catch (error) {
+      if (!isRequestError(error)) toast.error(extractErrorMessage(error))
+      return null
+    }
   }
 
   /**

@@ -6,6 +6,7 @@ bản in. Truy vấn nằm ở `service.py`; thứ tự khóa trong từng dict 
 """
 from sqlalchemy.orm import Session
 
+from app.core.stock_codes import DELIVERY_SOURCE_LABELS
 from app.core.status_codes import (PO_DELIVERY_STATUS, PO_DOCUMENT_STATUS,
                                    PO_ITEM_LINE_STATUS, PO_PROGRESS_STATUS)
 from app.modules.payable.model import Payable
@@ -40,7 +41,10 @@ def _delivery(d, pay=None) -> dict:
             # Công nợ HÀNG của lần giao này (đã trả / còn lại)
             "goods_total": float(pay.total or 0) if pay else 0.0,
             "paid": float(pay.paid_amount or 0) if pay else 0.0,
-            "remaining": float(pay.remaining or 0) if pay else 0.0}
+            "remaining": float(pay.remaining or 0) if pay else 0.0,
+            #  bao-CR-810: nguồn của lần giao (1 thu mua lập, 2 kho thêm).
+            "created_source": int(getattr(d, "created_source", 1) or 1),
+            "created_source_label": DELIVERY_SOURCE_LABELS.get(int(getattr(d, "created_source", 1) or 1), "")}
 
 
 def _item_identity(it, inv_by_code: dict | None, pr_expected: dict | None) -> dict:
@@ -337,6 +341,13 @@ def _out(db: Session, po: PurchaseOrder) -> dict:
     # duoc-CR-803: YCMH nguồn đang trả về để sửa Công ty nhận hóa đơn → đơn khóa mọi thao tác ghi.
     from app.modules.purchase_request.invoice_company_return_service import is_po_locked_by_pr_return
     d["locked_by_pr_return"] = is_po_locked_by_pr_return(db, po)
+    # bao-CR-810: mỗi lần giao số lần nhận, phiếu kho trỏ tới (không giá), ba số đối chiếu và phần chờ (tài liệu Kho 03 mục 8.8).
+    from app.modules.stock.po_receipt_sync import summarize_deliveries
+    from .model import PODelivery
+    item_ids = [it.id for it in it_list]
+    deliveries = (db.query(PODelivery).filter(PODelivery.po_item_id.in_(item_ids)).order_by(PODelivery.id).all()
+                  if item_ids else [])         # một truy vấn cho cả đơn
+    d["stock_sync"] = {str(k): v for k, v in summarize_deliveries(db, deliveries, {it.id: it for it in it_list}).items()}
     return d
 
 

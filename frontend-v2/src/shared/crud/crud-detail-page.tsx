@@ -91,11 +91,16 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
   //  `useUrlParamState` ghi bằng `replace` — đổi tab năm lần rồi bấm Lùi thì
   //  người ta mong về TRANG TRƯỚC chứ không mong lùi qua từng lần bấm tab.
   const [tabParam, setTab] = useUrlParamState('tab', TAB_INFO)
-  //  Tab khai `permission` chỉ hiện với người có quyền đó (duoc-CR-813); mọi chỗ dưới dùng `tabs`, không dùng `config.tabs`.
-  const tabs = (config.tabs ?? []).filter(
-    (tab) => !tab.permission || can(tab.permission.entity, tab.permission.action),
-  )
-  const activeTab = resolveTabKey(tabParam, tabs)
+  //  Tab khai `showWhen` hoặc `permission` mà không thỏa (thiếu quyền đọc entity khác, sai loại bản ghi) thì bỏ hẳn — kể cả khỏi bước
+  //  chốt tab đang mở, để link `?tab=` cũ trỏ vào tab đã ẩn rơi về *Thông tin* chứ không ra một khoảng trắng.
+  //  `permission` (duoc-CR-813) chỉ cần một khóa quyền; `showWhen` (bao-CR-810) cho điều kiện tự do theo bản ghi.
+  const visibleTabs = item
+    ? (config.tabs ?? []).filter(
+        (tab) =>
+          (!tab.permission || can(tab.permission.entity, tab.permission.action)) && (!tab.showWhen || tab.showWhen(item, can)),
+      )
+    : []
+  const activeTab = resolveTabKey(tabParam, visibleTabs)
   //  Chặn bấm trùng trong cùng một nhịp — xem `useSingleFlight`.
   const once = useSingleFlight()
   const saveMutation = useCrudSave<T>(config.apiPath, config.title, config.alsoInvalidate)
@@ -334,7 +339,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
         tabs={[
           { key: TAB_INFO, label: 'Thông tin', content: flatInfo },
           ...(item
-            ? tabs.map((tab) => ({
+            ? visibleTabs.map((tab) => ({
                 key: tab.key,
                 label: tab.label,
                 content: tab.render(item),
@@ -419,7 +424,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
              neo còn thiếu, và khe hẹp lại thì dải tab với thẻ bên dưới đọc ra
              thành một khối. Màn rộng không đổi: ở đó dải co theo nội dung nên nó
              vốn đã ra hình một bộ điều khiển. Xem `shared/ui/tab-underline.ts`. */}
-        {item && tabs.length > 0 ? (
+        {item && visibleTabs.length > 0 ? (
           <Tabs value={activeTab} onValueChange={setTab} className="space-y-4 max-md:space-y-2">
             {/*  ⚠️ Dải tab TỰ CUỘN NGANG: màn nhiều tab (Nhà cung cấp có 5)
                  không vừa một hàng 390px, mà để nó tràn là kéo theo CẢ TRANG
@@ -430,7 +435,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
               <TabsTrigger value={TAB_INFO} className={TAB_TRIGGER_UNDERLINE}>
                 Thông tin
               </TabsTrigger>
-              {tabs.map((tab) => (
+              {visibleTabs.map((tab) => (
                 <TabsTrigger key={tab.key} value={tab.key} className={TAB_TRIGGER_UNDERLINE}>
                   {tab.label}
                 </TabsTrigger>
@@ -441,7 +446,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
               {infoPanel}
             </TabsContent>
 
-            {tabs.map((tab) => (
+            {visibleTabs.map((tab) => (
               <TabsContent key={tab.key} value={tab.key} className="space-y-4">
                 {tab.render(item)}
               </TabsContent>

@@ -1,4 +1,5 @@
 import { STOCK_CONDITION_CODE, STOCK_DOC_STATUS_CODE, STOCK_DOC_TYPE_CODE, STOCK_OWNER_CODE } from '@/shared/constants/statuses'
+import { formatNumberVn, parseNumberVn } from '@/shared/ui/number-input'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
 import type {
   DecimalValue,
@@ -79,6 +80,9 @@ export function emptyLine(prefill: Partial<StockDocLineDraft> = {}): StockDocLin
     sale_price: null,
     sale_amount: null,
     vat_rate: null,
+    is_count_line: false,
+    book_qty: null,
+    counted_qty: null,
     preserved: {},
     ...prefill,
   }
@@ -95,6 +99,8 @@ export function emptyHeader(docType: number, today: string): StockDocHeaderDraft
     dest_warehouse_id: null,
     partner_id: null,
     counter_company_id: null,
+    source_type: 0,
+    source_id: 0,
     source_code: '',
     invoice_no: '',
     ext_order_code: '',
@@ -124,6 +130,8 @@ export function headerFromDoc(doc: StockDoc): StockDocHeaderDraft {
     dest_warehouse_id: doc.dest_warehouse_id ?? null,
     partner_id: doc.partner_id ?? null,
     counter_company_id: doc.counter_company_id ?? null,
+    source_type: doc.source_type ?? 0,
+    source_id: doc.source_id ?? 0,
     source_code: doc.source_code ?? '',
     invoice_no: doc.invoice_no ?? '',
     ext_order_code: doc.ext_order_code ?? '',
@@ -199,8 +207,32 @@ export function lineFromDoc(line: StockDocLine): StockDocLineDraft {
     sale_price: toNumber(line.sale_price),
     sale_amount: toNumber(line.sale_amount),
     vat_rate: toNumber(line.vat_rate),
+    is_count_line: Boolean(line.is_count_line),
+    book_qty: toNumber(line.book_qty),
+    counted_qty: toNumber(line.counted_qty),
     preserved,
   }
+}
+
+/**
+ * Số chênh của dòng đếm = số đếm trừ tồn sổ, làm tròn 3 số lẻ như cột số lượng. Dòng thường, dòng đếm chưa có số đếm hoặc
+ * chưa có tồn sổ: `null`. Chỉ để hiện; máy chủ tính lại theo sổ lúc lưu và lúc xác nhận.
+ */
+export function countDiff(line: Pick<StockDocLineDraft, 'is_count_line' | 'book_qty' | 'counted_qty'>): number | null {
+  if (!line.is_count_line || line.counted_qty === null || line.book_qty === null) return null
+  return Math.round((line.counted_qty - line.book_qty) * 1000) / 1000
+}
+
+/** Ô số đếm: chuỗi trống là CHƯA ĐẾM (`null`), khác hẳn số 0. Số âm không có nghĩa: bỏ dấu trừ. */
+export function parseCountedQty(text: string): number | null {
+  if (!text.trim()) return null
+  return parseNumberVn(text.replace(/-/g, ''))
+}
+
+/** Hiện số đếm trong ô: `null` thành ô trống, 0 vẫn hiện `0` (đếm được không cái nào). */
+export function formatCountedQty(value: number | null): string {
+  if (value === null) return ''
+  return value === 0 ? '0' : formatNumberVn(value)
 }
 
 /** Dòng đang nhập theo đơn vị giao dịch (đã chọn đơn vị và gõ số theo đơn vị đó). */
@@ -212,6 +244,16 @@ export function usesEntryUnit(line: Pick<StockDocLineDraft, 'entry_unit_id' | 'e
 export function effectiveQty(line: Pick<StockDocLineDraft, 'qty' | 'entry_unit_id' | 'entry_qty' | 'entry_factor'>): number {
   if (!usesEntryUnit(line)) return line.qty
   return Math.round((line.entry_qty ?? 0) * (line.entry_factor || 1) * 1000) / 1000
+}
+
+/**
+ * Dòng trỏ một lần giao của ĐMH (`source_line_id` > 0 — cột này chỉ dùng cho lần giao ĐMH). Dòng này KHÔNG mang giá lúc nháp:
+ * máy chủ điền giá ĐMH lúc xác nhận và xóa giá người lập gửi lên (tài liệu Kho 03 mục 6.3), nên màn không cho gõ giá, không
+ * cho đổi mã hàng (đổi mã là lệch với lần giao).
+ */
+export function isPoLinkedLine(line: Pick<StockDocLineDraft, 'preserved'>): boolean {
+  const id = line.preserved.source_line_id
+  return typeof id === 'number' && id > 0
 }
 
 /** Loại nhập xuất có giá bán (bán nội bộ, bán cho nơi gia công) — theo MÃ loại, mã hệ thống không đổi. */
@@ -267,6 +309,8 @@ export function buildDocPayload(
     dest_warehouse_id: transfer ? header.dest_warehouse_id : null,
     partner_id: transfer ? null : header.partner_id,
     counter_company_id: header.counter_company_id,
+    //  Chỉ gửi chứng từ gốc khi đã có (ô chọn *Theo ĐMH* đặt): phiếu cũ không bị gửi đè số 0 lên.
+    ...(header.source_type ? { source_type: header.source_type, source_id: header.source_id } : {}),
     source_code: header.source_code,
     invoice_no: header.invoice_no,
     ext_order_code: header.ext_order_code,
@@ -286,6 +330,7 @@ export function buildDocPayload(
       .filter((line) => line.product_id)
       .map((line) => {
         const entry = usesEntryUnit(line)
+        const priced = withCost && !isPoLinkedLine(line)
         return {
           ...line.preserved,
           ...(line.id ? { id: line.id } : {}),
@@ -303,13 +348,18 @@ export function buildDocPayload(
           entry_unit_id: entry ? line.entry_unit_id : null,
           entry_qty: entry ? (negativeOk ? line.entry_qty : Math.abs(line.entry_qty ?? 0)) : null,
           entry_factor: entry ? line.entry_factor || 1 : 1,
-          ...(entry && withCost && line.entry_unit_cost !== null ? { entry_unit_cost: line.entry_unit_cost } : {}),
-          unit_cost: withCost ? line.unit_cost : null,
+          ...(entry && priced && line.entry_unit_cost !== null ? { entry_unit_cost: line.entry_unit_cost } : {}),
+          //  Dòng theo ĐMH: giá do máy điền lúc xác nhận, không gửi giá nào.
+          unit_cost: priced ? line.unit_cost : null,
           vat_rate: withCost ? line.vat_rate : null,
           pack_qty: line.pack_qty,
           pack_size: line.pack_size,
           sale_price: line.sale_price,
           note: line.note,
+          //  Kiểm kê bản nhẹ, chỉ phiếu điều chỉnh: gửi cờ dòng đếm và số đếm; máy chủ tự tính số chênh theo sổ.
+          ...(negativeOk
+            ? { is_count_line: line.is_count_line, counted_qty: line.is_count_line ? line.counted_qty : null }
+            : {}),
         }
       }),
   }

@@ -181,6 +181,12 @@ export const CYCLE_ROLE: readonly StatusOption[] = [
   {"value": "2", "label": "Người xử lý", "sort_order": 2, "is_terminal": false, "is_exception": false},
 ]
 
+/** Nguồn lần giao của ĐMH */
+export const DELIVERY_SOURCE: readonly StatusOption[] = [
+  {"value": "1", "label": "Kế hoạch", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Ngoài kế hoạch", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
 /** Loại mẫu văn bản */
 export const DOCUMENT_TEMPLATE_KIND: readonly StatusOption[] = [
   {"value": "1", "label": "Văn bản mẫu", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -460,6 +466,14 @@ export const PO_PROGRESS_STATUS: readonly StatusOption[] = [
   {"value": "cancelled", "label": "Hủy đơn", "sort_order": 0, "is_terminal": true, "is_exception": true},
 ]
 
+/** Phiếu kho theo ĐMH */
+export const PO_SYNC_MODE: readonly StatusOption[] = [
+  {"value": "0", "label": "Không theo ĐMH", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Kho lập theo ĐMH", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Thủ kho ghi lần nhận", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Từ ĐMH", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
 /** Trạng thái dòng Yêu cầu mua hàng */
 export const PR_LINE_STATUS: readonly StatusOption[] = [
   {"value": "no_po", "label": "Chưa tạo đơn mua hàng", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -524,6 +538,36 @@ export const PRODUCT_LEGAL_STATUS: readonly StatusOption[] = [
 export const QUOTE_SOURCE_TYPE: readonly StatusOption[] = [
   {"value": "1", "label": "Nhập tay", "sort_order": 1, "is_terminal": false, "is_exception": false},
   {"value": "2", "label": "Nhập Excel", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
+/** Lý do phần chênh số nhận */
+export const RECEIPT_DELTA_CAUSE: readonly StatusOption[] = [
+  {"value": "1", "label": "Lưu ĐMH", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Nhập liệu", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Hoàn tác lô nhập liệu", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Phần còn lại khi hủy phiếu tự sinh", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Phiếu kho chưa ghi được vào ĐMH", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "6", "label": "Trước bật sổ", "sort_order": 6, "is_terminal": false, "is_exception": false},
+]
+
+/** Chiều phần chênh số nhận */
+export const RECEIPT_DELTA_DIRECTION: readonly StatusOption[] = [
+  {"value": "1", "label": "ĐMH sang sổ kho", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Sổ kho sang ĐMH", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái phần chênh số nhận */
+export const RECEIPT_DELTA_STATE: readonly StatusOption[] = [
+  {"value": "1", "label": "Chờ", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Xong", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Bỏ qua", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
+/** Tình trạng nhận của ĐMH ở màn thủ kho */
+export const RECEIPT_STATE: readonly StatusOption[] = [
+  {"value": "1", "label": "Chờ nhận", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Nhận một phần", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Đã nhận đủ", "sort_order": 3, "is_terminal": false, "is_exception": false},
 ]
 
 /** Báo cáo */
@@ -916,6 +960,12 @@ export const BOM_SUPPLIER_CODE = {
   PROCESSOR: 3,
 } as const
 
+/** Nguồn lần giao của ĐMH — khóa → mã gửi lên backend. */
+export const DELIVERY_SOURCE_CODE = {
+  PURCHASING: 1,
+  WAREHOUSE: 2,
+} as const
+
 /** Loại chức năng đo — khóa → mã gửi lên backend. */
 export const FEATURE_KIND_CODE = {
   ACTION: 1,
@@ -1051,6 +1101,14 @@ export const PACKAGING_ROLE_CODE = {
   CARTON: 5,
 } as const
 
+/** Phiếu kho theo ĐMH — khóa → mã gửi lên backend. */
+export const PO_SYNC_MODE_CODE = {
+  NONE: 0,
+  STOCK_SCREEN: 1,
+  RECEIVING: 2,
+  FROM_PO: 3,
+} as const
+
 /** Kiểu trả về yêu cầu mua hàng — khóa → mã gửi lên backend. */
 export const PR_RETURN_MODE_CODE = {
   INVOICE_COMPANY: 1,
@@ -1105,6 +1163,36 @@ export const PRODUCT_LEGAL_STATUS_CODE = {
 export const QUOTE_SOURCE_TYPE_CODE = {
   MANUAL: 1,
   EXCEL_IMPORT: 2,
+} as const
+
+/** Lý do phần chênh số nhận — khóa → mã gửi lên backend. */
+export const RECEIPT_DELTA_CAUSE_CODE = {
+  PO_SAVE: 1,
+  IMPORT: 2,
+  REVERT: 3,
+  REMAINDER: 4,
+  DOC_PENDING: 5,
+  BEFORE_LEDGER: 6,
+} as const
+
+/** Chiều phần chênh số nhận — khóa → mã gửi lên backend. */
+export const RECEIPT_DELTA_DIRECTION_CODE = {
+  PO_TO_STOCK: 1,
+  STOCK_TO_PO: 2,
+} as const
+
+/** Trạng thái phần chênh số nhận — khóa → mã gửi lên backend. */
+export const RECEIPT_DELTA_STATE_CODE = {
+  PENDING: 1,
+  DONE: 2,
+  SKIPPED: 3,
+} as const
+
+/** Tình trạng nhận của ĐMH ở màn thủ kho — khóa → mã gửi lên backend. */
+export const RECEIPT_STATE_CODE = {
+  WAITING: 1,
+  PARTIAL: 2,
+  FULL: 3,
 } as const
 
 /** Tình trạng hàng — khóa → mã gửi lên backend. */
@@ -1350,6 +1438,7 @@ export const STATUS_SETS = {
   cycle_kind: CYCLE_KIND,
   cycle_outcome: CYCLE_OUTCOME,
   cycle_role: CYCLE_ROLE,
+  delivery_source: DELIVERY_SOURCE,
   document_template_kind: DOCUMENT_TEMPLATE_KIND,
   employee_change_request_status: EMPLOYEE_CHANGE_REQUEST_STATUS,
   employee_status: EMPLOYEE_STATUS,
@@ -1381,6 +1470,7 @@ export const STATUS_SETS = {
   po_document_status: PO_DOCUMENT_STATUS,
   po_item_line_status: PO_ITEM_LINE_STATUS,
   po_progress_status: PO_PROGRESS_STATUS,
+  po_sync_mode: PO_SYNC_MODE,
   pr_line_status: PR_LINE_STATUS,
   pr_return_mode: PR_RETURN_MODE,
   price_source_type: PRICE_SOURCE_TYPE,
@@ -1389,6 +1479,10 @@ export const STATUS_SETS = {
   product_legal_display: PRODUCT_LEGAL_DISPLAY,
   product_legal_status: PRODUCT_LEGAL_STATUS,
   quote_source_type: QUOTE_SOURCE_TYPE,
+  receipt_delta_cause: RECEIPT_DELTA_CAUSE,
+  receipt_delta_direction: RECEIPT_DELTA_DIRECTION,
+  receipt_delta_state: RECEIPT_DELTA_STATE,
+  receipt_state: RECEIPT_STATE,
   report_key: REPORT_KEY,
   stock_condition: STOCK_CONDITION,
   stock_doc_status: STOCK_DOC_STATUS,

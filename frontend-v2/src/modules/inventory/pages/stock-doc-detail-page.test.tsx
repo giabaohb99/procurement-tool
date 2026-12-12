@@ -18,8 +18,28 @@ vi.mock('@/core/api', () => ({
   extractErrorMessage: () => 'lỗi',
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
+//  Quyền bị rút để thử nút ẩn đúng lúc; mặc định có đủ quyền.
+const deniedPermissions = new Set<string>()
 vi.mock('@/core/authorization/use-permission', () => ({
-  usePermission: () => ({ can: () => true, canAccess: () => true }),
+  usePermission: () => ({
+    can: (entity: string, action: string) => !deniedPermissions.has(`${entity}.${action}`),
+    canAccess: () => true,
+  }),
+}))
+//  Khối dùng chung có bài kiểm riêng; ở đây chỉ cần biết trang gắn đúng entity, đúng id.
+vi.mock('@/modules/procurement/components/document-attachments-card', () => ({
+  DocumentAttachmentsCard: (props: { entity: string; entityId: number; canManage: boolean }) => (
+    <div>{`tệp ${props.entity} ${props.entityId} ${props.canManage ? 'sửa' : 'xem'}`}</div>
+  ),
+}))
+vi.mock('@/modules/procurement/components/document-comments', () => ({
+  DocumentComments: (props: { entity: string; entityId: number }) => <div>{`bình luận ${props.entity} ${props.entityId}`}</div>,
+}))
+vi.mock('@/shared/audit', () => ({
+  AuditTimeline: (props: { entity: string; entityId: number }) => <div>{`nhật ký ${props.entity} ${props.entityId}`}</div>,
+}))
+vi.mock('@/modules/procurement/components/line-attachments', () => ({
+  LineAttachments: (props: { entity: string; lineId: number }) => <div>{`tệp dòng ${props.entity} ${props.lineId}`}</div>,
 }))
 
 function draftDoc(over: Partial<StockDoc> = {}): StockDoc {
@@ -142,6 +162,35 @@ function mockDoc(doc: StockDoc) {
   apiGet.mockImplementation((url: string) => Promise.resolve(url === '/api/stock/docs/5' ? doc : { total: 0, items: [] }))
 }
 
+describe('StockDocDetailPage copy', () => {
+  it('copies a cancelled doc into a new draft and opens it, labelled as redoing the cancelled one', async () => {
+    mockDoc(draftDoc({ status: 3, doc_no: 'PN00005' }))
+    apiPost.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs/5/copy' ? draftDoc({ id: 9, code: 'PN00009', replaces_doc_id: 5 }) : {}),
+    )
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Lập lại từ phiếu này' }))
+
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/stock/docs/5/copy'))
+  })
+
+  it('does not offer copy on a reversal doc', async () => {
+    mockDoc(draftDoc({ status: 2, reverses_doc_id: 4, doc_no: 'PN00005' }))
+    renderPage()
+
+    await screen.findByText('nhật ký stock_doc 5')
+    expect(screen.queryByRole('button', { name: /Sao chép|Lập lại/ })).not.toBeInTheDocument()
+  })
+
+  it('links both ways between a cancelled doc and the doc that redoes it', async () => {
+    mockDoc(draftDoc({ status: 3, doc_no: 'PN00005', replaced_by_docs: [{ id: 9, doc_no: 'PN00009' }] }))
+    renderPage()
+
+    expect(await screen.findByRole('link', { name: 'Đã lập lại bằng phiếu PN00009' })).toHaveAttribute('href', '/inventory/docs/9')
+  })
+})
+
 describe('StockDocDetailPage line dialog', () => {
   it('writes the dialog edits into the opened row only, and the page Lưu sends them', async () => {
     mockDoc(twoLineDoc())
@@ -223,6 +272,19 @@ describe('StockDocDetailPage line dialog', () => {
     }
   })
 
+  it('hangs attachments, comments and history on the doc, and line files on the opened line id', async () => {
+    mockDoc(twoLineDoc({ status: 2 }))
+    renderPage()
+
+    //  Phiếu đã xác nhận vẫn gắn tệp được: tệp không đổi tồn.
+    expect(await screen.findByText('tệp stock_doc 5 sửa')).toBeInTheDocument()
+    expect(screen.getByText('bình luận stock_doc 5')).toBeInTheDocument()
+    expect(screen.getByText('nhật ký stock_doc 5')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Xem chi tiết dòng 2' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('tệp dòng stock_doc_line 86')).toBeInTheDocument()
+  })
+
   it('shows a confirmed doc read-only: no inputs, no Xong, no Xóa dòng', async () => {
     mockDoc(twoLineDoc({ status: 2 }))
     renderPage()
@@ -260,5 +322,115 @@ describe('StockDocDetailPage line dialog', () => {
 
     expect(within(dialog).getByRole('region', { name: 'Giá và tiền' })).toBeInTheDocument()
     expect(within(dialog).getByText(/Đơn giá/)).toBeInTheDocument()
+  })
+})
+
+describe('StockDocDetailPage, kiểm kê bản nhẹ', () => {
+  const countLine = {
+    id: 90,
+    line_no: 1,
+    product_id: 6356,
+    product_code: 'NHG4680',
+    product_name: 'Nhãn',
+    unit_name: 'Cái',
+    brand_id: 6,
+    condition: 1,
+    lot_id: null,
+    to_brand_id: null,
+    to_condition: null,
+    qty: '0.000',
+    book_qty: '100.000',
+    counted_qty: null,
+    is_count_line: true,
+    note: '',
+  }
+  const adjustDoc = (over: Partial<StockDoc> = {}) => draftDoc({ doc_type: 4, code: 'PD00005', reason_id: 9, lines: [], ...over })
+
+  beforeEach(() => {
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs/5' ? adjustDoc() : { total: 0, items: [] }),
+    )
+  })
+
+  it('fills the count lines from the server and shows book quantity with an empty count box', async () => {
+    apiPost.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs/5/count-lines' ? adjustDoc({ lines: [countLine] }) : { posted: false, errors: [], warnings: [], lines: [] }),
+    )
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Lấy tồn sổ của kho/ }))
+
+    const counted = await screen.findByLabelText('Số đếm dòng 1')
+    expect(apiPost).toHaveBeenCalledWith('/api/stock/docs/5/count-lines')
+    expect(counted).toHaveValue('')
+    expect(screen.getByText('Chưa đếm')).toBeInTheDocument()
+    expect(screen.getByText('100')).toBeInTheDocument()
+  })
+
+  it('computes the difference from the typed count and sends the count, not a hand-typed difference', async () => {
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs/5' ? adjustDoc({ lines: [countLine] }) : { total: 0, items: [] }),
+    )
+    apiPatch.mockImplementation(() => Promise.resolve(adjustDoc({ lines: [{ ...countLine, counted_qty: '95', qty: '-5' }] })))
+    renderPage()
+    const counted = await screen.findByLabelText('Số đếm dòng 1')
+    fireEvent.change(counted, { target: { value: '95' } })
+    fireEvent.blur(counted)
+
+    expect(await screen.findByText('-5')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    const payload = apiPatch.mock.calls[0][1] as { lines: Record<string, unknown>[] }
+    expect(payload.lines[0]).toMatchObject({ id: 90, is_count_line: true, counted_qty: 95 })
+  })
+
+  it('hides the book quantity and the difference when counting blind', async () => {
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs/5' ? adjustDoc({ lines: [{ ...countLine, counted_qty: '95' }] }) : { total: 0, items: [] }),
+    )
+    renderPage()
+    expect(await screen.findByText('-5')).toBeInTheDocument()
+    expect(screen.getByText('100')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Ẩn tồn sổ' }))
+
+    expect(screen.queryByText('-5')).not.toBeInTheDocument()
+    expect(screen.queryByText('100')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Số đếm dòng 1')).toHaveValue('95')
+  })
+
+  it('offers the fill button only on adjustment drafts', async () => {
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs/5' ? draftDoc() : { total: 0, items: [] }),
+    )
+    renderPage()
+    await screen.findByLabelText('Ghi chú')
+    expect(screen.queryByRole('button', { name: /Lấy tồn sổ của kho/ })).not.toBeInTheDocument()
+  })
+
+  it('hides the fill button from someone who may edit the draft but may not read stock', async () => {
+    deniedPermissions.add('stock.read')
+    try {
+      renderPage()
+      await screen.findByLabelText('Ghi chú')
+      expect(screen.getByRole('button', { name: /Lưu nháp/ })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Lấy tồn sổ của kho/ })).not.toBeInTheDocument()
+    } finally {
+      deniedPermissions.clear()
+    }
+  })
+
+  it('writes the typed count into the save payload without leaving the box first', async () => {
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs/5' ? adjustDoc({ lines: [countLine] }) : { total: 0, items: [] }),
+    )
+    apiPatch.mockImplementation(() => Promise.resolve(adjustDoc({ lines: [{ ...countLine, counted_qty: '0', qty: '-100' }] })))
+    renderPage()
+    const counted = await screen.findByLabelText('Số đếm dòng 1')
+    fireEvent.change(counted, { target: { value: '0' } })
+
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    const payload = apiPatch.mock.calls[0][1] as { lines: Record<string, unknown>[] }
+    expect(payload.lines[0]).toMatchObject({ id: 90, is_count_line: true, counted_qty: 0 })
   })
 })

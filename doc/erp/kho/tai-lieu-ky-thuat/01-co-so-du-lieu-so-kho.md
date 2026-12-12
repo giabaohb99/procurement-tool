@@ -198,6 +198,8 @@ Bài kiểm chạy SQLite không bật khóa ngoài, nên mọi luật *không x
 
 Cột đang có: `code` (25, unique), `name` (255), `address`, `is_active`. Mã kho cũ **giữ nguyên**, không đổi.
 
+**Luật mã (chủ dự án chốt 12/12/2026):** mã kho MỚI chỉ gồm chữ cái không dấu và chữ số viết liền (`NLDEGO`, `KHO1`), không dấu gạch dưới, gạch ngang, khoảng trắng; kiểm ở ô tạo mới, nhập CSV và Quản lý Import. Cùng luật cho Đơn vị tính, Phân loại VTBB, Bộ phận đặt hàng, Thương hiệu hàng hóa; không áp cho mã sản phẩm; mã cũ có gạch vẫn sửa được các ô khác.
+
 | Cột | Kiểu | Nghĩa |
 |---|---|---|
 | warehouse_type | SMALLINT, mặc định 0 | `WarehouseType`: kho công ty, kho tại nơi gia công, kho thương mại, kho trung chuyển |
@@ -315,6 +317,7 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 | source_id | BIGINT, mặc định 0 | id của chứng từ gốc (id đơn mua hàng, id yêu cầu sản xuất, id đối chiếu...). Trỏ được tới nhiều loại chứng từ nên không đặt khóa ngoài |
 | source_code | VARCHAR(50) | Số của chứng từ gốc, chép để đọc. **Vẫn đọc được khi chứng từ gốc bị xóa** |
 | reverses_doc_id | BIGINT NULL, khóa ngoài, unique | **Phiếu này hủy phiếu nào.** Unique: một phiếu chỉ bị hủy một lần |
+| replaces_doc_id | BIGINT NULL, khóa ngoài, có chỉ mục | **Phiếu này lập lại thay cho phiếu đã hủy nào** (nút *Lập lại từ phiếu này*, thêm 12/12/2026). Không unique: một phiếu đã hủy lập lại nhiều lần vẫn được |
 | invoice_no | VARCHAR(255) | Số hóa đơn; nhiều số thì cách nhau dấu phẩy |
 | ext_order_code | VARCHAR(50) | Mã đơn bên phần mềm kế toán |
 | sales_order_code | VARCHAR(50) | Mã đơn đặt hàng của Kinh doanh (khi có) |
@@ -376,6 +379,8 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 | ref_line_id | BIGINT NULL, khóa ngoài tới chính bảng này | **Dòng phiếu gốc** mà dòng này sửa hoặc trả: dòng nhập gốc của phiếu trả nhà cung cấp, của phiếu điều chỉnh giá trị |
 | aged_from | DATE NULL | Chỉ phiếu *nhập tồn ban đầu*: ngày hàng thật sự về kho, để tính tuổi tồn đúng |
 | reservation_id | BIGINT NULL | Dòng xuất này trừ vào phần giữ nào (phần K2). Đợt 1 chưa có bảng giữ hàng nên cột **chưa gắn khóa ngoài**; migration của K2 gắn |
+| book_qty | DECIMAL(18,3) NULL | Chỉ phiếu điều chỉnh, **kiểm kê bản nhẹ** (12/12/2026): tồn sổ của dòng tồn tại ngày của phiếu. Khác `NULL` là **dòng đếm**. Máy tính lại mỗi lần lưu nháp, chốt lúc xác nhận ([06 mục 9](06-thiet-ke-phan-mem.md#9-kiểm-kê-bản-nhẹ-trên-phiếu-điều-chỉnh)) |
+| counted_qty | DECIMAL(18,3) NULL | Chỉ dòng đếm: **số đếm** (không âm). `NULL` là chưa đếm. Dòng đếm có `qty = counted_qty - book_qty`, máy tính |
 | note | VARCHAR(255) | |
 
 - **Thương hiệu của hàng lấy từ đâu:** người lập phiếu nhập chọn trên từng dòng, đúng như cột *Tên thương hiệu* phòng đang gõ
@@ -581,6 +586,30 @@ thương hiệu, lô, công ty), vì số nơi gia công gửi không tách tớ
 hàm xác nhận khóa dòng đếm, tăng một, ghi vào `doc_no`. Số đã cấp không cấp lại, kể cả khi phiếu bị hủy. Phiếu hủy cũng là một
 phiếu đã xác nhận nên có số riêng.
 
+### 4.14 Thủ kho nhận hàng theo ĐMH (bao-CR-810, migration `stock814`)
+
+Phần máy chủ của [chức năng 03](../chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md) mục 6.1. Bốn cột thêm vào bảng có sẵn, hai bảng mới.
+
+| Bảng | Cột | Nghĩa |
+|---|---|---|
+| `tab_warehouse` | `is_defect` BOOL, mặc định 0 | Kho lỗi: thủ kho được gán kho tổng hay kho anh em cùng kho tổng thì kho lỗi tính là kho mình |
+| `tab_warehouse` | `alias` VARCHAR(255), mặc định rỗng | Tên gọi khác của kho, để tìm |
+| `tab_po_delivery` | `created_source` SMALLINT, mặc định 1 | Bộ mã `DeliverySource`: 1 kế hoạch (thu mua lập, mọi lần giao cũ) · 2 ngoài kế hoạch (kho thêm) |
+| `tab_stock_doc` | `po_sync_mode` SMALLINT, mặc định 0 | Bộ mã `PoSyncMode`: phiếu theo ĐMH thế nào (mục 5); phiếu cũ là 0, giữ luật cũ |
+
+**`tab_warehouse_keeper` (mới): gán thủ kho.** `warehouse_id` (FK kho, xóa theo) · `user_id` (FK tài khoản, xóa theo) ·
+`company_id` (FK công ty, trống là mọi công ty) · `note` VARCHAR(255) · bốn cột người tạo / sửa. Cột tính `company_key =
+COALESCE(company_id, 0)` để unique `(warehouse_id, user_id, company_key)` chặn trùng cả khi công ty trống. Chỉ mục `user_id`. Gán
+kho tổng là gồm mọi kho con. Xóa kho thì xóa tường minh các dòng gán trước (`before_delete_warehouse`).
+
+**`tab_po_receipt_delta` (mới): phần chờ giữa ĐMH và sổ kho.** Một dòng là một phần chênh số nhận chưa ghi xong sang phía bên kia.
+`direction` (`ReceiptDeltaDirection`: 1 ĐMH sang sổ kho · 2 sổ kho sang ĐMH) · `po_id` (FK đơn, xóa theo) · `po_item_id`,
+`delivery_id`, `delivery_no`, `product_code`, `warehouse_code` (chép lại, không FK, để dòng còn đọc được khi lần giao bị xóa) ·
+`receipt_date` DATE · `qty_delta` DECIMAL(18,3) có dấu, theo đơn vị ĐMH · `cause` (`ReceiptDeltaCause`: 1 lưu ĐMH · 2 nhập liệu ·
+3 hoàn tác lô nhập liệu · 4 phần còn lại khi hủy phiếu tự sinh · 5 phiếu kho chưa ghi được vào ĐMH · 6 trước bật sổ) · `state`
+(`ReceiptDeltaState`: 1 chờ · 2 xong · 3 bỏ qua) · `stock_doc_id` (FK phiếu, trống khi phiếu bị xóa) · `error` VARCHAR(500) lỗi
+lần chạy gần nhất · `note` VARCHAR(255) lý do bỏ qua · bốn cột người tạo / sửa. Chỉ mục `(po_id, state)`, `(delivery_id, state)`.
+
 ## 5. Bộ mã
 
 | Bộ mã | Giá trị |
@@ -597,6 +626,10 @@ phiếu đã xác nhận nên có số riêng.
 | `StockReconType` | 1 đối chiếu với nơi gia công · 2 kiểm kê |
 | `StockReconStatus` | 1 nháp · 2 đã chốt |
 | `StockReconResult` | 0 chưa xét · 1 khớp · 2 lệch trong mức lệch cho phép · 3 lệch phải xử lý · 4 đã xử lý |
+| `DeliverySource` (bao-CR-810) | 1 kế hoạch · 2 ngoài kế hoạch |
+| `PoSyncMode` (bao-CR-810) | 0 không theo ĐMH · 1 kho lập theo ĐMH ở màn phiếu kho · 2 thủ kho ghi lần nhận · 3 từ ĐMH (tự sinh, không đụng ngược ĐMH) |
+| `ReceiptDeltaDirection`, `ReceiptDeltaCause`, `ReceiptDeltaState` (bao-CR-810) | Xem mục 4.14 |
+| `ReceiptState` (bao-CR-810, máy tính, không lưu) | 1 chờ nhận · 2 nhận một phần · 3 đã nhận đủ: tình trạng nhận của ĐMH ở danh sách màn thủ kho |
 
 Ba nhóm tồn trên các sổ đang dùng ứng với: *thực tế* = tình trạng thường; *lỗi* = tình trạng lỗi và thu hồi; *tạm* tách làm hai
 thứ khác nhau: **nhập tạm** = tình trạng chờ kiểm, **xuất tạm** (đang giữ) = bảng giữ hàng.
@@ -751,7 +784,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 16 | Xuất hàng thường làm *tồn có thể sản xuất* âm (ăn vào phần đang giữ cho đơn khác) | Cảnh báo |
 | 17 | Nơi nhận của phiếu xuất sản xuất không nằm trong phạm vi hồ sơ pháp lý của mã thành phẩm | Cảnh báo (theo hàm kiểm pháp lý của phần Sản phẩm) |
 | 18 | Xóa: chỉ xóa được phiếu nháp. Kho, mã, lô, loại nhập xuất, thương hiệu, đơn vị đã có dòng sổ thì không xóa được, chỉ ngưng dùng. Service kiểm, không trông vào khóa ngoài | Chặn |
-| 19 | Ngày của phiếu sớm hơn ngày của dòng sổ cuối cùng của cùng dòng tồn (ghi lùi) | Cảnh báo: giá trị theo kỳ có thể lệch |
+| 19 | Ngày của phiếu sớm hơn ngày của dòng sổ cuối cùng của cùng dòng tồn (ghi lùi) | Cảnh báo: giá trị theo kỳ có thể lệch. **Chặn** khi ngày của phiếu sớm hơn hôm nay quá số ngày ở ô cấu hình `stock_backdate_days` (mặc định 7, 0 = không giới hạn), trừ người xác nhận có quyền chốt sổ kho `stock.approve`; phiếu hủy được miễn (chủ dự án chốt 12/12/2026) |
 | 20 | Mã **đã có dòng sổ** thì không đổi được đơn vị tồn, cờ quản tồn; cờ theo lô chỉ bật thêm, không tắt. Luật này do phần Kho cài ở sự kiện lưu của bảng sản phẩm, vì đường cũ của Thu mua cũng sửa được đơn vị | Chặn |
 | 21 | **Người xác nhận phải khác người lập** với: phiếu điều chỉnh, phiếu xuất loại *Xuất hủy*, việc hủy một phiếu, việc mở lại tháng đã chốt. Bật tắt được ở cấu hình | Chặn |
 | 22 | Phiếu *Nhập mua nội bộ*: phải trỏ một phiếu *Xuất bán nội bộ* đã xác nhận có `counter_company_id` là công ty của phiếu nhập; số lượng từng mã bằng phiếu xuất; mỗi phiếu xuất chỉ được nhập một lần | Chặn |
@@ -761,6 +794,9 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 26 | Xuất loại cho tặng, mẫu thử mà thiếu người nhận; xuất hủy mà không đính kèm biên bản; kho của phiếu nhập khác kho ghi trên lần giao của đơn mua hàng (không cảnh báo khi kho của phiếu là **kho con** của kho ghi trên lần giao) | Cảnh báo |
 | 27 | Phiếu chuyển thương hiệu mà mã là hàng in riêng cho một thương hiệu khác | Cảnh báo |
 | 28 | Phiếu sinh ngầm (`is_auto`): không sửa, không xóa, không hủy trực tiếp; chỉ chứng từ gốc mới đổi được nó. Mỗi chứng từ gốc chỉ có **một bộ phiếu sinh ngầm đang hiệu lực** cho mỗi loại nhập xuất. Luật 21 (người xác nhận khác người lập) không áp cho phiếu sinh ngầm | Chặn |
+| 29 | Dòng đếm của phiếu điều chỉnh (kiểm kê bản nhẹ) phải có số đếm; câu báo ghi số dòng và mã | Chặn |
+| 30 | Một dòng tồn đã có dòng đếm trên phiếu thì không có thêm dòng nào khác cùng dòng tồn đó | Chặn |
+| 31 | Lúc xác nhận phiếu đếm, tồn sổ ngày của phiếu khác số đã lưu (có phát sinh tới ngày đó ghi sau lần lưu): số đếm sẽ hút phát sinh đó vào chênh; câu báo nêu số dòng, mã, gợi ý lưu lại phiếu để lấy lại tồn sổ | Cảnh báo |
 
 ## 8. Báo cáo, truy vấn và chỉ mục
 
@@ -808,7 +844,7 @@ của báo cáo tính thẳng từ sổ. Mọi danh sách phân trang và xếp 
 | Điểm | Thiết kế |
 |---|---|
 | Khóa quyền mới | Đợt 1 có ba khóa: `stock_doc` (phiếu kho: xem, tạo, sửa nháp, xóa nháp, **duyệt** = xác nhận, **hủy**, in, xuất) · `stock` (tồn, sổ kho, báo cáo: xem, xuất; **sửa** = danh mục loại nhập xuất, mức tối thiểu, lô; **duyệt** = chốt và mở lại sổ tháng) · `stock_value` (chỉ xem: thấy đơn giá, thành tiền, giá trị tồn). Đợt 3 thêm `stock_recon` (đối chiếu, kiểm kê). Vai trò mẫu ở [tệp 06 mục 4](06-thiet-ke-phan-mem.md) |
-| Phạm vi dữ liệu | `stock_doc`: theo công ty và người lập. `stock`, `stock_value`: theo công ty (như khóa quyền tồn kho đang có). Phân theo từng kho cho thủ kho: để sau |
+| Phạm vi dữ liệu | `stock_doc`: theo công ty và người lập. `stock`, `stock_value`: theo công ty (như khóa quyền tồn kho đang có). Thủ kho theo từng kho: chỉ ở màn nhận hàng theo ĐMH, qua bảng `tab_warehouse_keeper` (bao-CR-810, mục 4.14); tồn và phiếu kho chưa phân theo kho |
 | Nơi phải khai khi thêm khóa quyền | Bảy sổ theo quy trình thêm khóa quyền của repo: danh sách khóa và nhãn, bảng phạm vi, bảng nối khóa với model, vai trò mẫu trong seed (prod tick tay), hai tệp kiểu và nhóm quyền của giao diện v2, danh mục hành động (xác nhận, hủy, chốt sổ tháng, chốt đối chiếu), bài kiểm canh. Thêm: danh sách model cho migration, tệp bộ mã và lệnh sinh bản TypeScript |
 | Danh mục | Kho giữ khóa `warehouse` đang có. Loại nhập xuất, mức tối thiểu, chính sách hao hụt: người có quyền duyệt của `stock_doc` |
 | Giá | Người không có `stock_value` chỉ thấy số lượng; cột giá bị che thì không cho xếp theo cột đó |

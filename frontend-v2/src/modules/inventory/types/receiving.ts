@@ -1,0 +1,243 @@
+/**
+ * Màn thủ kho nhận hàng theo ĐMH (bao-CR-810, `doc/erp/kho/chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md` mục 5, 6.2).
+ *
+ * Tên trường khớp `backend/app/modules/goods_receipt/receiving_serializer.py`. Máy chủ dựng dữ liệu bằng DANH SÁCH TRẮNG,
+ * không có ô tiền nào: các kiểu ở đây cố ý KHÔNG khai giá, thành tiền, tỷ giá, để mã giao diện không có chỗ mà hiện giá.
+ */
+
+/** Một kho trong cột *Kho nhận* của danh sách (chỉ các kho người xem thấy). */
+export interface ReceivingWarehouseRef {
+  code: string
+  name: string
+}
+
+/** Một dòng của danh sách *Nhận hàng theo ĐMH* (mục 5.1). */
+export interface ReceivingPoRow {
+  id: number
+  code: string
+  misa_code?: string | null
+  supplier_code?: string | null
+  supplier_name?: string | null
+  company_id?: number | null
+  company_name?: string
+  order_date?: string | null
+  status?: string
+  warehouses: ReceivingWarehouseRef[]
+  /** Hẹn giao gần nhất của lần giao chưa nhận đủ; rỗng là không còn hẹn. */
+  next_promised_date?: string
+  /** Số dòng đã nhận đủ trên số dòng còn hiệu lực. */
+  full_lines: number
+  active_lines: number
+  /** Bộ mã `RECEIPT_STATE`: 1 chờ nhận, 2 nhận một phần, 3 đã nhận đủ. */
+  receipt_state?: number
+}
+
+/** Danh sách kèm câu báo khi thủ kho chưa được giao kho nào. */
+export interface ReceivingPoPage {
+  total: number
+  items: ReceivingPoRow[]
+  message?: string
+}
+
+/** Một kho của màn thủ kho: kho chọn được ở hộp *Ghi lần nhận* (kho mình theo công ty của đơn) và kho của ô lọc. */
+export interface ReceivingWarehouse {
+  id: number
+  code: string
+  name: string
+  is_defect: boolean
+  parent_id?: number | null
+  uses_stock_ledger: boolean
+  company_id?: number | null
+}
+
+/** Một lần nhận (một phiếu kho trỏ lần giao). Không có giá. */
+export interface ReceivingReceipt {
+  doc_id: number
+  doc_no: string
+  doc_date: string
+  /** Trạng thái phiếu kho (`STOCK_DOC_STATUS`). */
+  status: number
+  /** Số theo đơn vị ĐMH, có dấu (trả nhà cung cấp là âm); trống khi không đổi được đơn vị. */
+  qty: number | null
+  warehouse_code: string
+  warehouse_name: string
+  is_defect: boolean
+  /** `po_sync_mode` của phiếu (`PO_SYNC_MODE`). */
+  source: number
+  source_label: string
+  /** Mã loại nhập xuất (`NHAP_MUA`, `TRA_NCC`...). */
+  kind: string
+  created_by_name: string
+  can_cancel: boolean
+}
+
+/** Một dòng phần chờ giữa ĐMH và sổ kho (mục 8.1). */
+export interface ReceivingPendingDelta {
+  id: number
+  /** `RECEIPT_DELTA_DIRECTION`. */
+  direction: number
+  /** `RECEIPT_DELTA_CAUSE`. */
+  cause: number
+  qty_delta: number
+  warehouse_code: string
+  receipt_date?: string | null
+  error: string
+  stock_doc_id?: number | null
+}
+
+/** Một lần giao của dòng hàng, kèm các lần nhận và ba số đối chiếu (mục 5.2, 8.8). */
+export interface ReceivingDelivery {
+  id: number
+  delivery_no: number
+  /** `DELIVERY_SOURCE`: 1 kế hoạch (thu mua lập), 2 ngoài kế hoạch (kho thêm). */
+  created_source: number
+  created_source_label: string
+  warehouse_code?: string | null
+  /** Kho hiệu lực = kho lần giao, trống thì kho của dòng. */
+  effective_warehouse_code: string
+  carrier_name?: string | null
+  ship_qty: number
+  /** Đơn vị ĐMH của lần giao: đơn vị vận chuyển, trống thì đơn vị dòng. */
+  po_unit: string
+  /** Đơn vị ĐMH của CHÍNH lần giao này so với đơn vị tồn; hệ số gợi ý theo đúng đơn vị đó. */
+  unit_plan: ReceivingUnitPlan
+  promised_date?: string | null
+  received_qty: number
+  received_date?: string | null
+  qc_result?: string | null
+  receipt_count: number
+  last_receipt_date?: string | null
+  receipts: ReceivingReceipt[]
+  po_received_qty: number
+  stock_qty: number
+  pending_qty: number
+  before_ledger_qty: number
+  skipped_qty: number
+  pending: ReceivingPendingDelta[]
+  is_mismatch: boolean
+  can_write: boolean
+  write_reasons: string[]
+  can_delete: boolean
+}
+
+/** Đơn vị ĐMH so với đơn vị tồn của mã (mục 8.5). */
+export interface ReceivingUnitPlan {
+  po_unit: string
+  stock_unit: string
+  needs_factor: boolean
+  suggested_factor: number | null
+}
+
+export interface ReceivingItem {
+  id: number
+  product_code: string
+  product_name: string
+  spec?: string | null
+  brand_id?: number | null
+  brand_name: string
+  unit: string
+  warehouse_code?: string | null
+  qty_order: number
+  qty_received: number
+  qty_remaining: number
+  progress_status?: string
+  progress_label?: string
+  is_not_ordered: boolean
+  can_write: boolean
+  write_reasons: string[]
+  unit_plan: ReceivingUnitPlan
+  deliveries: ReceivingDelivery[]
+}
+
+/** Chi tiết một đơn ở màn thủ kho (mục 5.2). */
+export interface ReceivingPoDetail {
+  id: number
+  code: string
+  misa_code?: string | null
+  supplier_code?: string | null
+  supplier_name?: string | null
+  company_id?: number | null
+  company_name?: string
+  order_date?: string | null
+  /** Người phụ trách (NSTM) của đơn. */
+  nspt?: string | null
+  status?: string
+  can_write: boolean
+  write_reasons: string[]
+  /** Còn phần chờ hoặc phiếu nháp của màn này: hiện nút *Thử ghi lại sổ kho*. */
+  show_retry: boolean
+  items: ReceivingItem[]
+  my_warehouses: ReceivingWarehouse[]
+}
+
+/** Một giá trị của ô lọc công ty / thương hiệu. Thương hiệu `id` 0 là *Dùng chung*. */
+export interface ReceivingFilterOption {
+  id: number
+  name: string
+}
+
+/**
+ * Giá trị ô lọc của màn thủ kho (`GET /api/goods-receipt/filter-options`), lấy từ chính các đơn người này thấy nên chỉ cần
+ * `goods_receipt.read`. `my_warehouses` là kho được gán (gồm kho lỗi cùng kho tổng); `warehouses` là kho có trên đơn cộng kho
+ * của tôi.
+ */
+export interface ReceivingFilterOptions {
+  my_warehouses: ReceivingWarehouse[]
+  warehouses: ReceivingWarehouse[]
+  companies: ReceivingFilterOption[]
+  brands: ReceivingFilterOption[]
+}
+
+/** Dữ liệu gửi khi ghi một lần nhận (`ReceiptIn`). `delivery_id` trống là lần nhận ngoài kế hoạch. */
+export interface ReceiptInput {
+  delivery_id: number | null
+  po_item_id: number
+  warehouse_code: string
+  qty: number
+  receipt_date: string
+  qc_result?: string
+  entry_factor?: number | null
+}
+
+export interface ReceiptResult {
+  delivery_id: number
+  doc_id: number | null
+  doc_no: string
+  posted: boolean
+  warnings: string[]
+  sync_errors: string[]
+  errors?: string[]
+}
+
+export interface RetrySyncResult {
+  posted_drafts: number
+  errors: string[]
+  pending_count: number
+}
+
+/** Sửa lần giao ở màn thủ kho: kết quả kiểm; kho chưa bật sổ thì cả số nhận, ngày nhận kèm số gốc (mục 7.3). */
+export interface DeliveryPatchInput {
+  qc_result?: string
+  received_qty?: number
+  received_date?: string
+  /** Số gốc lúc tải màn; ô trống là không gửi số gốc của ô đó. */
+  base?: { received_qty?: number | null; received_date?: string | null; qc_result?: string | null }
+}
+
+/** Một dòng gán thủ kho với kho (mục 4.1). */
+export interface WarehouseKeeper {
+  id: number
+  warehouse_id: number
+  user_id: number
+  user_name: string
+  /** Trống là nhận hàng của mọi công ty. */
+  company_id: number | null
+  company_name: string
+  note: string
+}
+
+export interface WarehouseKeeperInput {
+  user_id: number
+  company_id: number | null
+  note: string
+}

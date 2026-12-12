@@ -7,6 +7,7 @@ import {
   type PurchaseOrderPayload,
   type PurchaseOrderPriceAdjustPayload,
 } from '../api/purchase-order-api'
+import { extractReceiptWarning } from '../utils/purchase-order-delivery-base'
 
 /** Một ĐMH. `id <= 0` (màn tạo mới) thì không gọi API. */
 export function usePurchaseOrder(id: number) {
@@ -44,8 +45,14 @@ export function useSavePurchaseOrder() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({ id, payload }: { id?: number; payload: PurchaseOrderPayload }) =>
-      id ? purchaseOrderApi.update(id, payload) : purchaseOrderApi.create(payload),
+    mutationFn: async ({ id, payload }: { id?: number; payload: PurchaseOrderPayload }) => {
+      if (!id) return purchaseOrderApi.create(payload)
+      const { order, message } = await purchaseOrderApi.update(id, payload)
+      //  bao-CR-810: cảnh báo của luật số gốc (kho vừa ghi lần nhận) đi kèm câu báo — giữ lâu cho người dùng kịp đọc.
+      const warning = extractReceiptWarning(message)
+      if (warning) toast.warning(warning, { duration: 15000 })
+      return order
+    },
     onSuccess: (_data, variables) => {
       toast.success(variables.id ? 'Đã lưu đơn mua hàng' : 'Đã tạo đơn mua hàng')
       void queryClient.invalidateQueries({ queryKey: queryKeys.procurement.all })

@@ -42,11 +42,13 @@ nói đã lên prod hay chưa.
 | CN-KHO-10 | Sổ kho chỉ ghi thêm, ngày ghi sổ, bình quân di động tại thời điểm ghi, khóa sổ, cài đặt kho (KHO-2.2..2.4) — [mục 5.4, 5.5](../nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Kế toán kho | Màn cài đặt kho (dự kiến) | Chưa | chưa có |
 | CN-KHO-11 | Phiếu kho chung *Nháp → Đã ghi sổ → Đã hủy*: nhập khác, xuất (KHO-2.5..2.7) — [mục 5.3, 5.6](../nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Thủ kho, trưởng kho | Danh sách phiếu kho (dự kiến) | Chưa | chưa có |
 | CN-KHO-12 | Chuyển kho một bước và hai bước qua kho đang chuyển (KHO-2.8) | Thủ kho | Phiếu kho | Chưa | chưa có |
-| CN-KHO-13 | Kiểm kê (đếm mù, duyệt theo hạn mức) và số dư đầu kỳ (KHO-2.9, 2.12) | Thủ kho, hội đồng kiểm kê | Phiếu kho | Chưa | chưa có |
+| CN-KHO-13 | Kiểm kê (đếm mù, duyệt theo hạn mức) và số dư đầu kỳ (KHO-2.9, 2.12). Bản nhẹ trên phiếu điều chỉnh: lấy tồn sổ của kho, gõ số đếm, máy tính chênh, công tắc ẩn tồn sổ — [thiết kế 06 mục 9](../tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md#9-kiểm-kê-bản-nhẹ-trên-phiếu-điều-chỉnh) | Thủ kho, hội đồng kiểm kê | Phiếu kho (M2) | Đang làm: bản nhẹ có mã; duyệt theo hạn mức, mẫu in phiếu đếm chưa | bao-CR-810 |
 | CN-KHO-14 | Báo cáo số dư kho theo kỳ và sổ kho chi tiết, xuất Excel (KHO-2.13) | Kế toán kho, quản lý | Báo cáo | Chưa | chưa có |
 | CN-KHO-15 | Tồn dự kiến (đang đặt, đang yêu cầu) và mức đặt hàng lại tự sinh YCMH nháp (KHO-2.14, 2.15) | Thu mua | Tổng quan kho | Chưa | chưa có |
 | CN-KHO-16 | Chi phí thu mua vào giá kho bằng phiếu điều chỉnh giá trị (KHO-2.17) | Kế toán kho | Phiếu kho | Chưa | chưa có |
 | CN-KHO-17 | Nấc 3: bảng kê nhập xuất theo mẫu MISA, đóng kỳ kho, tuổi tồn, xuất cho sản xuất, giữ chỗ, gửi gia công (KHO-3.1..3.8) | Kế toán kho, sản xuất | Nhiều màn | Chưa | chưa có |
+| CN-KHO-18 | Khung chung của phiếu kho sản xuất: tệp đính kèm ở đầu phiếu và từng dòng, bình luận gọi tên người, nhật ký thao tác — [tham khảo ERPNext, Odoo nhóm C](../nghien-cuu/tham-khao-erpnext-odoo-chuc-nang-phu.md) | Mọi người mở được phiếu | `/inventory/docs/:id` | Có (12/12/2026) | bao-CR-810 |
+| CN-KHO-19 | Chuông thông báo phiếu kho sản xuất (kèm Web Push, không có giá): phiếu nháp do người không tự xác nhận được lập thì báo người có quyền xác nhận cùng công ty, một lần (không có ai ngoài quản trị thì báo quản trị hệ thống); phiếu được người khác xác nhận thì báo người lập; phiếu bị hủy thì báo người lập và người xác nhận phiếu gốc; không báo chính người thao tác, tài khoản đã khóa, nhân sự đã nghỉ — [thiết kế 06 mục 1](../tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md#1-mã-đặt-ở-đâu) | Thủ kho, người xác nhận phiếu | Chuông trên thanh trên cùng, mở `/inventory/docs/:id` | Có (12/12/2026) | bao-CR-810 |
 
 Phiếu xuất theo mục đích và giao hàng có tài liệu riêng ở phân hệ [Xuất hàng](../../xuat-hang/chuc-nang/01-yeu-cau-chuc-nang.md);
 phiếu nhập do thủ kho lập ở [Nhận hàng](../../nhan-hang/chuc-nang/01-yeu-cau-chuc-nang.md); lô và hạn dùng ở

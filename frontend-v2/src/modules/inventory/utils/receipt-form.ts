@@ -1,0 +1,181 @@
+import { DELIVERY_SOURCE_CODE } from '@/shared/constants/statuses'
+import type {
+  ReceiptInput,
+  ReceivingDelivery,
+  ReceivingItem,
+  ReceivingWarehouse,
+} from '../types/receiving'
+
+/**
+ * Luật thuần của hộp *Ghi lần nhận* (tài liệu Kho 03 mục 5.2, 8.5). Tách khỏi component để bài kiểm chạy thẳng, và để màn
+ * không tự nghĩ ra luật lệch với máy chủ (`goods_receipt/receiving_service.record_receipt`).
+ */
+
+/** Giá trị ô *Lần giao* khi chọn lần nhận ngoài kế hoạch. */
+export const NEW_DELIVERY = 'new'
+
+export interface ReceiptFormValues {
+  /** Id lần giao dạng chuỗi, hoặc `NEW_DELIVERY`. */
+  deliveryKey: string
+  warehouseCode: string
+  qty: number
+  /** Hệ số 1 đơn vị ĐMH = ? đơn vị tồn; 0 là chưa nhập. */
+  factor: number
+  receiptDate: string
+  qcResult: string
+}
+
+/** Lần giao được chọn ở ô *Lần giao*; `null` là lần nhận ngoài kế hoạch. */
+export function findDelivery(item: ReceivingItem, deliveryKey: string): ReceivingDelivery | null {
+  if (deliveryKey === NEW_DELIVERY) return null
+  return item.deliveries.find((d) => String(d.id) === deliveryKey) ?? null
+}
+
+/** Còn thiếu của một lần giao (không âm). */
+export function remainingOf(delivery: ReceivingDelivery): number {
+  return Math.max((delivery.ship_qty || 0) - (delivery.received_qty || 0), 0)
+}
+
+/**
+ * Lần giao mặc định: lần giao KẾ HOẠCH đầu tiên còn thiếu mà người này ghi được. Không còn thì lần nhận ngoài kế hoạch —
+ * hàng về thêm ngoài kế hoạch là ca có thật (chủ dự án chốt mục 13.1 điểm 2).
+ */
+export function pickDefaultDeliveryKey(item: ReceivingItem): string {
+  const planned = item.deliveries.filter(
+    (d) => d.created_source === DELIVERY_SOURCE_CODE.PURCHASING && d.can_write && remainingOf(d) > 0,
+  )
+  return planned.length ? String(planned[0].id) : NEW_DELIVERY
+}
+
+/** Số lượng mặc định: còn thiếu của lần giao; lần nhận ngoài kế hoạch thì còn lại của dòng. */
+export function defaultQtyOf(item: ReceivingItem, delivery: ReceivingDelivery | null): number {
+  if (delivery) return remainingOf(delivery)
+  return Math.max(item.qty_remaining || 0, 0)
+}
+
+/**
+ * Kho nhận mặc định: kho hiệu lực của lần giao (kho thường) nếu người này chọn được; không thì kho dòng; không nữa thì kho
+ * thường đầu tiên trong kho mình. Không bao giờ mặc định vào kho LỖI: hàng lỗi là việc người nhận tự quyết.
+ */
+export function defaultWarehouseCode(
+  item: ReceivingItem,
+  delivery: ReceivingDelivery | null,
+  warehouses: ReceivingWarehouse[],
+): string {
+  const usable = (code: string | null | undefined) =>
+    warehouses.find((w) => w.code === (code ?? '').trim() && !w.is_defect)?.code
+  return (
+    usable(delivery?.effective_warehouse_code) ??
+    usable(item.warehouse_code) ??
+    warehouses.find((w) => !w.is_defect)?.code ??
+    warehouses[0]?.code ??
+    ''
+  )
+}
+
+/** Kho lỗi cùng kho tổng với kho đang chọn (nút gợi ý của mục 5.2). Không có kho tổng hay không có kho lỗi: `null`. */
+export function findDefectSibling(code: string, warehouses: ReceivingWarehouse[]): ReceivingWarehouse | null {
+  const current = warehouses.find((w) => w.code === code)
+  if (!current || current.is_defect || !current.parent_id) return null
+  return warehouses.find((w) => w.is_defect && w.parent_id === current.parent_id && w.code !== code) ?? null
+}
+
+export interface UnitNeed {
+  /** Đơn vị ĐMH của lần giao: đơn vị vận chuyển, trống thì đơn vị dòng. */
+  poUnit: string
+  stockUnit: string
+  needsFactor: boolean
+  /** Hệ số lần trước của mã với đúng đơn vị này (máy chủ tra); chưa có thì `null`. */
+  suggestedFactor: number | null
+}
+
+/**
+ * Có phải hỏi hệ số không (mục 8.5). Máy chủ đã so đơn vị ĐMH với đơn vị tồn trong `unit_plan`: của CHÍNH lần giao (đơn vị
+ * vận chuyển), lần nhận mới chưa có lần giao thì của dòng. Màn chỉ thêm một điều kiện máy chủ cũng áp lúc ghi: kho nhận
+ * phải ĐÃ BẬT SỔ; kho chưa bật sổ cộng thẳng vào lần giao nên không cần hệ số.
+ */
+export function resolveUnitNeed(
+  item: ReceivingItem,
+  delivery: ReceivingDelivery | null,
+  warehouse: ReceivingWarehouse | undefined,
+): UnitNeed {
+  const plan = delivery?.unit_plan ?? item.unit_plan
+  const poUnit = (plan?.po_unit || delivery?.po_unit || item.unit || '').trim()
+  const stockUnit = (plan?.stock_unit ?? '').trim()
+  const needsFactor = Boolean(warehouse?.uses_stock_ledger) && Boolean(plan?.needs_factor)
+  return { poUnit, stockUnit, needsFactor, suggestedFactor: plan?.suggested_factor ?? null }
+}
+
+/** Kho hiệu lực của lần giao tra trong các danh sách kho đã nạp (danh sách đầu thắng). Không thấy: `undefined`. */
+export function findWarehouse(
+  code: string | null | undefined,
+  ...lists: (ReceivingWarehouse[] | undefined)[]
+): ReceivingWarehouse | undefined {
+  const key = (code ?? '').trim()
+  if (!key) return undefined
+  for (const list of lists) {
+    const hit = list?.find((w) => w.code === key)
+    if (hit) return hit
+  }
+  return undefined
+}
+
+/**
+ * Sửa tay số nhận, ngày nhận của lần giao được không (mục 7.4): chỉ khi kho hiệu lực CHƯA BẬT SỔ — kho đã bật sổ thì số nhận
+ * đi theo phiếu kho, muốn sửa phải hủy lần nhận rồi ghi lại (máy chủ trả 400). Lần giao không có kho nào thì máy chủ cũng cho
+ * sửa. Có mã kho mà màn không tra ra kho: không mở ô, để khỏi gửi một yêu cầu chắc chắn bị chặn.
+ */
+export function canEditReceivedQty(delivery: ReceivingDelivery, warehouse: ReceivingWarehouse | undefined): boolean {
+  if (!delivery.can_write) return false
+  if (!(delivery.effective_warehouse_code ?? '').trim()) return true
+  return warehouse !== undefined && !warehouse.uses_stock_ledger
+}
+
+/** Hôm nay theo giờ máy, dạng `yyyy-mm-dd` (giờ test cố định Asia/Ho_Chi_Minh). */
+export function todayIso(now: Date = new Date()): string {
+  const offsetMs = now.getTimezoneOffset() * 60_000
+  return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10)
+}
+
+/** Lỗi chặn trước khi gửi — cùng luật với `_check_receipt_input` của máy chủ, để người dùng thấy ngay trong hộp. */
+export function validateReceipt(
+  values: ReceiptFormValues,
+  unit: UnitNeed,
+  warehouses: ReceivingWarehouse[],
+  today: string,
+): string[] {
+  const errors: string[] = []
+  if (!warehouses.some((w) => w.code === values.warehouseCode)) errors.push('Chọn kho nhận trong các kho bạn được giao')
+  if (!(values.qty > 0)) errors.push('Số lượng nhận phải lớn hơn 0')
+  if (!values.receiptDate) errors.push('Chọn ngày nhận')
+  else if (values.receiptDate > today) errors.push('Ngày nhận không được ở tương lai')
+  if (unit.needsFactor && !(values.factor > 0)) {
+    errors.push(`Nhập hệ số: 1 ${unit.poUnit || 'đơn vị ĐMH'} bằng bao nhiêu ${unit.stockUnit}`)
+  }
+  return errors
+}
+
+/** Cảnh báo không chặn (mục 5.2): tổng nhận vượt SL đặt, dòng chưa đặt hàng. */
+export function receiptWarnings(item: ReceivingItem, qty: number): string[] {
+  const warnings: string[] = []
+  if (item.is_not_ordered) warnings.push('Dòng chưa tới Đã đặt hàng; vẫn ghi được.')
+  const total = (item.qty_received || 0) + (qty > 0 ? qty : 0)
+  if (item.qty_order > 0 && total > item.qty_order) {
+    warnings.push(`Tổng nhận ${total.toLocaleString('vi-VN')} vượt SL đặt ${item.qty_order.toLocaleString('vi-VN')}; vẫn ghi được.`)
+  }
+  return warnings
+}
+
+/** Dữ liệu gửi máy chủ. Hệ số chỉ gửi khi phải hỏi; kết quả kiểm trống thì không gửi để giữ kết quả đang lưu. */
+export function buildReceiptPayload(item: ReceivingItem, values: ReceiptFormValues, unit: UnitNeed): ReceiptInput {
+  const qc = values.qcResult.trim()
+  return {
+    delivery_id: values.deliveryKey === NEW_DELIVERY ? null : Number(values.deliveryKey),
+    po_item_id: item.id,
+    warehouse_code: values.warehouseCode,
+    qty: values.qty,
+    receipt_date: values.receiptDate,
+    ...(qc ? { qc_result: qc } : {}),
+    ...(unit.needsFactor ? { entry_factor: values.factor } : {}),
+  }
+}

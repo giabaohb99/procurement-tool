@@ -128,51 +128,63 @@ def test_nt94_so_yeu_cau_va_so_thuc_nhap(env):
     assert (D(str(line["qty_requested"])), D(str(line["qty"]))) == (D("1000"), D("990"))
 
 
-def _delivery(env, received: str, unit: str = "Cái", warehouse_code: str = "HL"):
-    from app.modules.purchase_order.model import PODelivery, POItem
+def _po_delivery(env, *, qty=1000, unit="Cái", warehouse="HL", price=2000):
+    """ĐMH đã duyệt một dòng, một lần giao chưa nhận (bao-CR-810: phiếu theo ĐMH cộng số nhận vào lần giao khi xác nhận)."""
+    from nhan_hang_factory import make_po
 
-    item = POItem(po_id=1, product_code=env.chai.code, product_name=env.chai.name, unit=unit, warehouse_code=warehouse_code)
-    env.db.add(item)
-    env.db.flush()
-    delivery = PODelivery(po_id=1, po_item_id=item.id, delivery_no=1, warehouse_code=warehouse_code, ship_unit=unit,
-                          received_qty=D(received))
-    env.db.add(delivery)
-    env.db.commit()
-    return delivery
+    po, _item, (delivery,) = make_po(env, qty=qty, unit=unit, warehouse=warehouse, price=price, deliveries=((qty, 0, None),))
+    return po, delivery
 
 
-def _purchase(env, delivery, qty, **over):
-    return make_doc(env, 1, "NHAP_MUA", [{"qty": str(qty), "unit_cost": "2000", "source_line_id": delivery.id}],
-                    source_type=1, source_id=1, source_code="DMH-001", **over)
+def _purchase(env, po, delivery, qty, **over):
+    return make_doc(env, 1, "NHAP_MUA", [{"qty": str(qty), "source_line_id": delivery.id}],
+                    source_type=1, source_id=po.id, source_code=po.code, partner_id=env.supplier.id, **over)
 
 
-def test_nt13_tong_nhap_kho_khong_vuot_so_da_nhan_cua_lan_giao(env):
-    delivery = _delivery(env, "1000")
-    assert post(env, _purchase(env, delivery, 600)).posted
-    assert post(env, _purchase(env, delivery, 400)).posted
-    result = _blocked(env, _purchase(env, delivery, 1), "là vượt")
-    assert result.errors[0].rule == 12
-    assert balance(env)[0] == D("1000")
+def _received(env, delivery) -> D:
+    from nhan_hang_factory import received
+
+    return received(env, delivery)
+
+
+def test_nt13_nhap_mua_theo_lan_giao_cong_vao_dmh_vuot_sl_dat_chi_canh_bao(env):
+    """bao-CR-810 (tài liệu Kho 03 mục 8.3): phiếu theo ĐMH cộng số nhận; tổng vượt SL đặt chỉ cảnh báo, không chặn."""
+    po, delivery = _po_delivery(env)
+    assert post(env, _purchase(env, po, delivery, 600)).posted
+    assert post(env, _purchase(env, po, delivery, 400)).posted
+    assert _received(env, delivery) == D("1000")
+    doc = _purchase(env, po, delivery, 1)
+    result = post(env, doc, ack=False)
+    assert not result.posted and not result.errors
+    assert any("vượt số lượng đặt" in w.message for w in result.warnings)
+    assert post(env, doc).posted
+    assert balance(env)[0] == D("1001") and _received(env, delivery) == D("1001")
 
 
 def test_nhap_mua_vuot_lan_giao_khac_don_vi_chi_canh_bao_va_kho_con_cua_kho_ghi_tren_don_khong_canh_bao(env):
     from app.modules.catalog.model import Warehouse
+    from nhan_hang_factory import deltas
 
-    delivery = _delivery(env, "10", unit="Thùng", warehouse_code="TONG")
-    doc = _purchase(env, delivery, 500)
+    po, delivery = _po_delivery(env, qty=10, unit="Thùng", warehouse="TONG")
+    doc = _purchase(env, po, delivery, 500)
     result = post(env, doc, ack=False)
-    assert not result.posted and not result.errors and {w.rule for w in result.warnings} == {12, 26}   # kho khác kho của đơn
+    rules = {w.rule for w in result.warnings}
+    assert not result.posted and not result.errors and {12, 26} <= rules   # khác đơn vị, kho khác kho của đơn
     #  Kho của phiếu là kho con của kho ghi trên lần giao: không cảnh báo kho nữa.
     env.db.query(Warehouse).filter(Warehouse.id == env.kho.id).update({"parent_id": env.kho_tong.id})
     env.db.commit()
     result = post(env, doc, ack=False)
-    assert {w.rule for w in result.warnings} == {12}
+    assert 26 not in {w.rule for w in result.warnings} and 12 in {w.rule for w in result.warnings}
     assert post(env, doc, ack=True).posted
+    #  Đơn vị không đổi được: phiếu vẫn xác nhận, số nhận ĐMH chờ xử lý tay (dòng chờ chiều kho -> ĐMH).
+    assert _received(env, delivery) == D("0")
+    (row,) = deltas(env, po)
+    assert int(row.direction) == 2 and row.error.startswith("Đơn vị phiếu")
 
 
 def test_nt23_nt95_tra_nha_cung_cap_theo_lan_giao_roi_nhap_lai(env):
-    delivery = _delivery(env, "1000")
-    nhap = _purchase(env, delivery, 1000)
+    po, delivery = _po_delivery(env)
+    nhap = _purchase(env, po, delivery, 1000)
     assert post(env, nhap).posted
     env.db.refresh(nhap)
     nhap_line_id = env.db.query(__import__("app.modules.stock.model", fromlist=["StockDocLine"]).StockDocLine.id) \
@@ -180,15 +192,18 @@ def test_nt23_nt95_tra_nha_cung_cap_theo_lan_giao_roi_nhap_lai(env):
 
     def tra(qty):
         return make_doc(env, 2, "XUAT_TRA", [{"qty": str(qty), "source_line_id": delivery.id, "ref_line_id": nhap_line_id}],
-                        source_type=1, source_id=1, source_code="DMH-001", partner_id=env.supplier.id)
+                        source_type=1, source_id=po.id, source_code=po.code, partner_id=env.supplier.id)
 
-    _blocked(env, tra(1001), "nhiều hơn đã nhập kho")                    # NT-95
+    #  NT-95 (bao-CR-810): trả nhà cung cấp vượt số nhận của lần giao chỉ cảnh báo (luật 24); tồn không đủ thì luật 7 chặn.
+    result = _blocked(env, tra(1001), "Không đủ tồn")
+    assert any(w.rule == 24 for w in result.warnings)
     receipt(env, 500, 3000)                                              # bình quân lên 2.333,33
     tra_100 = tra(100)
     assert post(env, tra_100).posted
-    assert ledger_rows(env, tra_100) == [(D("-100"), D("-200000"))]      # trả theo giá của dòng nhập gốc, không theo bình quân
-    assert post(env, _purchase(env, delivery, 100)).posted               # NT-23: nhập lại phần đã trả
-    _blocked(env, _purchase(env, delivery, 1), "là vượt")
+    assert ledger_rows(env, tra_100) == [(D("-100"), D("-200000"))]      # trả theo giá của dòng nhập gốc (giá ĐMH), không theo bình quân
+    assert _received(env, delivery) == D("900")                          # trả nhà cung cấp trừ số nhận của ĐMH
+    assert post(env, _purchase(env, po, delivery, 100)).posted           # NT-23: nhập lại phần đã trả
+    assert _received(env, delivery) == D("1000")
 
 
 # ── Nhóm D: phiếu xuất ───────────────────────────────────────────────────────────────────────────────

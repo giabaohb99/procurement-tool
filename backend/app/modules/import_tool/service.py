@@ -227,6 +227,7 @@ def revert_batch(db: Session, batch: ImportBatch, user_id: int) -> dict:
         problems = doc_import.revert_blockers(db, batch.module, changes)
         if batch.module == ImportModule.PURCHASE_ORDER:
             problems += _po_payment_blockers(db, changes)
+            problems += _po_stock_blockers(db, changes)
         if problems:
             shown = "; ".join(problems[:10]) + (f"; … và {len(problems) - 10} phiếu nữa" if len(problems) > 10 else "")
             return {"ok": False, "problems": problems,
@@ -261,6 +262,11 @@ def revert_batch(db: Session, batch: ImportBatch, user_id: int) -> dict:
     batch.status = ImportStatus.REVERTED
     batch.updated_by = user_id
     db.commit()
+    if batch.module == ImportModule.PURCHASE_ORDER:
+        #  bao-CR-810: phần chênh số nhận do hoàn tác -> sổ kho, sau commit cuối lô (không gọi trong `_revert_po`).
+        from app.modules.stock.po_receipt_sync import sync_po
+        for ch in changes:
+            sync_po(db, ch.survey_id, user_id)
     #  duoc-CR-628 (M5): việc SAU commit của adapter (nhật ký từng bản ghi, xóa cache quyền).
     #  Lỗi ở đây KHÔNG được làm đường hoàn tác trả 500 — dữ liệu đã commit đúng (M-D).
     if catalog_import.is_catalog_module(batch.module) and catalog_import.ADAPTERS[batch.module].get("after_revert"):
@@ -325,18 +331,43 @@ def _po_payment_blockers(db, changes) -> list[str]:
     return problems
 
 
+def _po_stock_blockers(db, changes) -> list[str]:
+    """bao-CR-810: đơn (mới hay cũ) có lần giao còn phiếu nhập kho theo ĐMH đã xác nhận thì không hoàn tác — hoàn tác xóa rồi
+    dựng lại lần giao, phiếu kho sẽ trỏ vào lần giao đã mất số. Thủ kho hủy phiếu trước (tài liệu Kho 03 mục 7.2)."""
+    from app.modules.purchase_order import service as po_service
+    from app.modules.purchase_order.delivery_service import find_delivery_blocker
+    from app.modules.purchase_order.model import PurchaseOrder
+    problems: list[str] = []
+    for ch in changes:
+        po = db.get(PurchaseOrder, ch.survey_id)
+        if not po or po.is_deleted:
+            continue
+        deliveries = [d for it in po_service.items_of(db, po.id) for d in po_service.deliveries_of(db, it.id)]
+        reason = find_delivery_blocker(db, deliveries)
+        if reason:
+            problems.append(f"{po.code}: {reason}")
+    return problems
+
+
 def _revert_po(db: Session, changes, user_id: int):
+    """Hoàn tác lô ĐMH trong MỘT giao dịch (không commit giữa chừng). bao-CR-810: khóa đơn, chụp số nhận trước khi đổi, bắt phần
+    chênh (đơn mới do lô tạo coi như mọi lần giao mất) — ghi sổ kho chạy ở `revert_batch` sau commit."""
+    from app.core.stock_codes import ReceiptDeltaCause
     from app.modules.product_price.ledger_sync_service import sync_po_price_ledger
+    from app.modules.stock import receipt_delta
     from app.modules.purchase_history.service import sync_po_history_safe
     from app.modules.purchase_order import service as po_service
     from app.modules.purchase_order.model import (PODelivery, POItem,
                                                    PurchaseOrder)
     deleted = restored = 0
     for ch in changes:
-        po = db.get(PurchaseOrder, ch.survey_id)   # survey_id dùng chung = po_id
+        po = (db.query(PurchaseOrder).filter(PurchaseOrder.id == ch.survey_id)   # survey_id dùng chung = po_id
+              .with_for_update().populate_existing().first())
         if not po or po.is_deleted:   # ai-CR-176: đơn đã xóa mềm coi như hoàn tác xong phần nó
             continue
+        receipt_before = receipt_delta.snapshot(db, po)
         if ch.was_new:
+            receipt_delta.capture(db, po, receipt_before, user_id, ReceiptDeltaCause.REVERT, removed=True)
             po_service.delete_po(db, po.id, user_id)   # ai-CR-176: xóa MỀM, giữ dòng + lần giao
             deleted += 1
             continue
@@ -360,6 +391,7 @@ def _revert_po(db: Session, changes, user_id: int):
                 db.add(dv)
         db.flush()
         po_service.recompute_effects(db, po, user_id)
+        receipt_delta.capture(db, po, receipt_before, user_id, ReceiptDeltaCause.REVERT)
         sync_po_price_ledger(db, po, commit=False)   # duoc-CR-784: dòng dựng lại từ bản chụp → sổ giá khớp theo
         sync_po_history_safe(db, po, commit=False)   # bao-CR-790: lịch sử chưa chốt cũng khớp theo dòng dựng lại
         restored += 1
