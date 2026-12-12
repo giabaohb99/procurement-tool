@@ -1,0 +1,42 @@
+import { apiGet } from '@/core/api'
+import type { ListParams } from '@/shared/types/api'
+import type {
+  LookupItemRow,
+  LookupMode,
+  LookupResult,
+  LookupSubRow,
+  StockItemDetail,
+  StockItemParams,
+  TotalMatrixExpand,
+  TotalMatrixResult,
+  TransitDoc,
+} from '../types/stock-matrix'
+
+/**
+ * Đường API của ba màn tồn (bao-CR-810 phần C), hợp đồng mục 3.2 tệp `phase-01-chia-viec-va-api.md`. Máy chủ (phần A) lọc,
+ * xếp, phân trang và bỏ số tiền với người thiếu `stock_value.read`.
+ */
+const BASE = '/api/stock'
+
+export const stockMatrixApi = {
+  /** Màn 3: mỗi mã một dòng, mỗi kho vật lý một cột. */
+  totalMatrix: (params: ListParams) => apiGet<TotalMatrixResult>(`${BASE}/total-matrix`, { params }),
+  /** Màn 3, mũi tên mở dòng: số theo kho con và phiếu đang chuyển của một mã + thương hiệu (dòng tồn tách theo thương hiệu). */
+  totalMatrixExpand: (productCode: string, brandId: number | null | undefined) =>
+    apiGet<TotalMatrixExpand>(`${BASE}/total-matrix/expand`, {
+      params: { product_code: productCode, brand_id: brandId ?? undefined },
+    }),
+  /** Màn 3, bảng *Đang vận chuyển*; `only_late` lọc phiếu quá `late_days` ngày. */
+  transitDocs: (params: { late_days?: number; only_late?: boolean }) =>
+    apiGet<{ items: TransitDoc[]; total?: number }>(`${BASE}/transit-docs`, {
+      params: { late_days: params.late_days, only_late: params.only_late ? 1 : undefined },
+    }),
+  /** Màn 8: tra cứu tồn, hai cách xem. */
+  lookup: <M extends LookupMode>(mode: M, params: ListParams) =>
+    apiGet<LookupResult<M extends 'item' ? LookupItemRow : LookupSubRow>>(`${BASE}/lookup`, {
+      params: { ...params, mode },
+    }),
+  /** Màn 7: một mã tại một kho vật lý (`siteId`) hoặc Kho tổng (bỏ trống). */
+  item: (productCode: string, params: StockItemParams) =>
+    apiGet<StockItemDetail>(`${BASE}/items/${encodeURIComponent(productCode)}`, { params }),
+}
