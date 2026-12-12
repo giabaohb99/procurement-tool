@@ -161,8 +161,19 @@ def test_foreign_keys_accept_null_and_reject_unknown_id(fk_db, no_sync):
     db.rollback()
 
 
-def test_legal_name_id_has_no_foreign_key(fk_db):
-    add_product(fk_db, "LN", legal_name_id=12345)       # P3 mới thêm khóa ngoài
+def test_legal_name_id_has_foreign_key_after_p3(fk_db, no_sync):
+    """duoc-CR-812 đảo bài P1: `legal_name_id` có khóa ngoài thật tới `tab_legal_name`."""
+    from app.modules.legal_name.model import LegalName
+
+    with pytest.raises(IntegrityError):
+        add_product(fk_db, "LN", legal_name_id=12345)        # id lạ bị từ chối
+    fk_db.rollback()
+    add_product(fk_db, "LN-NULL")                              # NULL lưu được
+    row = LegalName(code="TEN-THU-L9001", name="Tên thử L9001")
+    fk_db.add(row)
+    fk_db.commit()
+    add_product(fk_db, "LN-OK", legal_name_id=row.id)          # id có thật lưu được
+    assert fk_db.query(Product).filter(Product.legal_name_id == row.id).count() == 1
 
 
 def test_deleting_parent_without_products_is_allowed(fk_db):

@@ -23,6 +23,8 @@ from sqlalchemy import String, case, cast, func, select
 from sqlalchemy.orm import Session
 
 from app.core.action_catalog import label_of_action
+from app.core.change_log_read_policy import (audit_message_for_viewer, mask_changes_for_viewer,
+                                             viewer_gates_of)
 from app.core.device_fingerprint import device_label
 from app.core.logging_codes import (ACTION_GROUP_LABELS, CHANGE_OP_LABELS, SOURCE_API,
                                     SOURCE_LABELS)
@@ -237,8 +239,9 @@ def _actor_label(row: RequestLog, names: dict[int, str]) -> str:
 
 
 def serialize_row(row: RequestLog, audit: AuditLog | None, table_count: int,
-                  names: dict[int, str]) -> dict:
-    """Một dòng trên bảng danh sách."""
+                  names: dict[int, str], gates: frozenset = frozenset()) -> dict:
+    """Một dòng trên bảng danh sách. `gates`: cặp quyền người xem giữ (duoc-CR-816: câu hành động bị gác thành câu chung)."""
+    message = audit_message_for_viewer(audit.action, audit.message, gates) if audit else ""
     return {
         "request_id": request_id_text(row.request_id),
         "at": row.created_at,
@@ -260,8 +263,7 @@ def serialize_row(row: RequestLog, audit: AuditLog | None, table_count: int,
         #  đẻ dấu vết nào (403, 500 trước khi vào service) thì rơi về
         #  `METHOD path` — thô, nhưng đó chính là lượt cần nhìn nhất, giấu đi là
         #  mất luôn lý do bảng này lấy request_log làm xương sống.
-        "summary": (audit.message if audit and audit.message
-                    else f"{row.method} {row.path}"),
+        "summary": (message if message else f"{row.method} {row.path}"),
         "action": audit.action if audit else "",
         "action_label": label_of_action(audit.action) if audit else "",
         "action_group": audit.action_group if audit else 0,
@@ -303,12 +305,13 @@ def build_page(db: Session, query, offset: int, limit: int, viewer=None) -> list
             del audits[key]
     tables = _change_tables_by_request(db, ids)
     names = resolve_user_names(db, {r.user_id for r in rows})
+    gates = viewer_gates_of(db, viewer)      # duoc-CR-816: một lần mỗi lượt; viewer None = đóng
     return [serialize_row(r, audits.get(bytes(r.request_id)), tables.get(bytes(r.request_id), 0),
-                          names)
+                          names, gates)
             for r in rows]
 
 
-def serialize_audit(row: AuditLog, names: dict[int, str]) -> dict:
+def serialize_audit(row: AuditLog, names: dict[int, str], gates: frozenset = frozenset()) -> dict:
     return {
         "id": row.id,
         "at": row.created_at,
@@ -320,7 +323,7 @@ def serialize_audit(row: AuditLog, names: dict[int, str]) -> dict:
         "action_label": label_of_action(row.action),
         "action_group": row.action_group,
         "action_group_label": ACTION_GROUP_LABELS.get(row.action_group, ""),
-        "message": row.message,
+        "message": audit_message_for_viewer(row.action, row.message, gates),
         "doc_code": row.doc_code,
         "parent_entity": row.parent_entity,
         "parent_id": row.parent_id,
@@ -342,6 +345,7 @@ def serialize_change(row: ChangeLog) -> dict:
         "after_value": row.after_value,
         "snapshot_json": row.snapshot_json,
         "is_masked": row.is_masked,
+        "mask_reason": None,       # duoc-CR-816: `mask_changes_for_viewer` điền
     }
 
 
@@ -386,6 +390,7 @@ def build_detail(db: Session, row: RequestLog, *, with_change_log: bool, viewer=
     hidden_docs, hidden_contracts = _hidden_audit_targets(db, viewer, audit_rows)
     audit_rows = [a for a in audit_rows if not _is_hidden_audit(a, hidden_docs, hidden_contracts)]
     names = resolve_user_names(db, {row.user_id} | {a.created_by for a in audit_rows})
+    gates = viewer_gates_of(db, viewer)      # duoc-CR-816: che theo quyền người xem, mọi nhánh (kể cả không có change_log.read)
 
     request_part = {
         "request_id": request_id_text(row.request_id),
@@ -415,13 +420,14 @@ def build_detail(db: Session, row: RequestLog, *, with_change_log: bool, viewer=
 
     changes = []
     if with_change_log:
-        changes = [serialize_change(c) for c in _hide_archive_changes(
-            db, db.query(ChangeLog).filter(ChangeLog.request_id == row.request_id)
-            .order_by(ChangeLog.id.asc()).all(), viewer)]
+        changes = mask_changes_for_viewer(
+            [serialize_change(c) for c in _hide_archive_changes(
+                db, db.query(ChangeLog).filter(ChangeLog.request_id == row.request_id)
+                .order_by(ChangeLog.id.asc()).all(), viewer)], gates)
 
     return {
         "request": request_part,
-        "audit": [serialize_audit(a, names) for a in audit_rows],
+        "audit": [serialize_audit(a, names, gates) for a in audit_rows],
         "changes": changes,
         #  Tab "Thay đổi" phải phân biệt *"lượt này không đổi gì"* với *"bạn
         #  không được xem"*. Không có cờ này thì cả hai đều là mảng rỗng.

@@ -91,9 +91,15 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
   //  `useUrlParamState` ghi bằng `replace` — đổi tab năm lần rồi bấm Lùi thì
   //  người ta mong về TRANG TRƯỚC chứ không mong lùi qua từng lần bấm tab.
   const [tabParam, setTab] = useUrlParamState('tab', TAB_INFO)
-  //  Tab khai `showWhen` mà không thỏa (thiếu quyền đọc entity khác, sai loại bản ghi) thì bỏ hẳn — kể cả khỏi bước chốt
-  //  tab đang mở, để link `?tab=` cũ trỏ vào tab đã ẩn rơi về *Thông tin* chứ không ra một khoảng trắng.
-  const visibleTabs = item ? (config.tabs ?? []).filter((tab) => !tab.showWhen || tab.showWhen(item, can)) : []
+  //  Tab khai `showWhen` hoặc `permission` mà không thỏa (thiếu quyền đọc entity khác, sai loại bản ghi) thì bỏ hẳn — kể cả khỏi bước
+  //  chốt tab đang mở, để link `?tab=` cũ trỏ vào tab đã ẩn rơi về *Thông tin* chứ không ra một khoảng trắng.
+  //  `permission` (duoc-CR-813) chỉ cần một khóa quyền; `showWhen` (bao-CR-810) cho điều kiện tự do theo bản ghi.
+  const visibleTabs = item
+    ? (config.tabs ?? []).filter(
+        (tab) =>
+          (!tab.permission || can(tab.permission.entity, tab.permission.action)) && (!tab.showWhen || tab.showWhen(item, can)),
+      )
+    : []
   const activeTab = resolveTabKey(tabParam, visibleTabs)
   //  Chặn bấm trùng trong cùng một nhịp — xem `useSingleFlight`.
   const once = useSingleFlight()
@@ -270,7 +276,10 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
 
       {Boolean(item?.[idKey]) && item && (
         <div>
-          <AuditTimeline entity={config.auditEntity ?? config.entity} entityId={Number(item[idKey])} />
+          <AuditTimeline
+            entity={config.auditEntity ?? config.entity}
+            entityId={Number(item[idKey])}
+          />
         </div>
       )}
     </div>

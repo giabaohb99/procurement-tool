@@ -131,3 +131,11 @@ from app.modules.vpn_app import model as _vpn_app  # noqa: F401  duoc-CR-805 (Qu
 from app.modules.stock import model as _stock  # noqa: F401
 # Tính chất của mã sản phẩm (duoc-CR-811, P2 phần Sản phẩm) — bốn bảng `tab_attribute*`, `tab_item_group_attribute`.
 from app.modules.product_attribute import model as _product_attribute  # noqa: F401
+# Pháp lý sản phẩm (duoc-CR-812): năm bảng `tab_legal_*`.
+from app.modules.legal_name import model as _legal_name  # noqa: F401
+
+# Định mức sản phẩm (duoc-CR-814): hai bảng `tab_bom`, `tab_bom_line`.
+from app.modules.bom import model as _bom  # noqa: F401
+
+# Cặp mã nhà cung cấp của sản phẩm (duoc-CR-815): bảng `tab_product_supplier_code`.
+from app.modules.product_supplier_code import model as _product_supplier_code  # noqa: F401

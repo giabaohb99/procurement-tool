@@ -94,6 +94,22 @@ def count_references(db: Session, code: str) -> list[tuple[str, int]]:
             ("lô hàng", db.query(StockLot).filter(StockLot.supplier_id == supplier_id)),
             ("mức tồn tối thiểu", db.query(StockLevel).filter(StockLevel.supplier_id == supplier_id)),
         ]
+        #  duoc-CR-812: hồ sơ pháp lý (bên, giấy tờ, phạm vi nơi gia công) trỏ nhà cung cấp bằng id có khóa ngoài thật.
+        from app.modules.legal_name.model import LegalDocument, LegalRecordParty, LegalRecordScope
+
+        checks += [
+            ("bên của hồ sơ pháp lý", db.query(LegalRecordParty).filter(LegalRecordParty.supplier_id == supplier_id)),
+            ("giấy tờ pháp lý", db.query(LegalDocument).filter(LegalDocument.supplier_id == supplier_id)),
+            ("phạm vi hồ sơ pháp lý", db.query(LegalRecordScope).filter(LegalRecordScope.supplier_id == supplier_id)),
+        ]
+        #  duoc-CR-814: nơi làm của bản định mức (khóa ngoài thật, trỏ bằng id).
+        from app.modules.bom.model import Bom
+
+        checks.append(("bản định mức", db.query(Bom).filter(Bom.processor_id == supplier_id)))
+        #  duoc-CR-815: cặp mã nhà cung cấp (khóa ngoài thật, mọi trạng thái).
+        from app.modules.product_supplier_code.model import ProductSupplierCode
+
+        checks.append(("cặp mã nhà cung cấp", db.query(ProductSupplierCode).filter(ProductSupplierCode.supplier_id == supplier_id)))
     return [(label, n) for label, q in checks if (n := q.count())]
 
 

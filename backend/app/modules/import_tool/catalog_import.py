@@ -41,9 +41,11 @@ from app.modules.seal_request.model import SealType
 from app.modules.supplier.model import Supplier
 from app.modules.vehicle_booking.model import Driver, Vehicle
 
+from app.modules.product.legal_name_sync import TEXT_OVERRIDDEN_INFO_KEY
+
 from .employee_import_fields import EMPLOYEE_FIELDS
 from .product_import_hooks import (product_before_delete, product_before_revert_delete, product_revert_blockers,
-                                   reference_revert_blockers)
+                                   reference_revert_blockers, supplier_before_delete, supplier_revert_blockers, unit_before_delete)
 from .employee_import_fields import TEMPLATE_NOTES as EMPLOYEE_TEMPLATE_NOTES
 from .model import (ImportBatch, ImportChange, ImportLog, ImportModule,
                     ImportStatus, LogLevel)
@@ -250,6 +252,8 @@ ADAPTERS: dict[int, dict] = {
         "model": Company,
         "sheet": "Cong ty",
         "dedupe": "code",
+        # duoc-CR-812: công ty đã là bên / phạm vi / công ty nhận hóa đơn của hồ sơ pháp lý (hay có kho, phiếu kho) thì từ chối cả lượt.
+        "revert_blockers": reference_revert_blockers("company", Company),
         "fields": [
             _f("Mã *", "code", required=True),
             _f("Tên công ty *", "name", required=True),
@@ -307,6 +311,8 @@ ADAPTERS: dict[int, dict] = {
         "model": Supplier,
         "sheet": "Nha cung cap",
         "dedupe": "code",
+        "revert_blockers": supplier_revert_blockers,    # duoc-CR-812: NCC nằm trong hồ sơ pháp lý thì từ chối cả lượt
+        "before_delete": supplier_before_delete,        # duoc-CR-815: dòng xóa Excel đi qua bộ đếm chứng từ và cặp mã
         "fields": [
             _f("Mã *", "code", required=True),
             _f("Tên pháp lý *", "name", required=True),
@@ -354,6 +360,7 @@ ADAPTERS: dict[int, dict] = {
         # duoc-CR-809: dòng thiếu Mã đối chiếu theo tên (tên đơn vị là duy nhất); luật đơn vị chạy cả nhánh sửa lẫn tạo.
         "natural_key": "name",
         "validate_row": validate_unit_row,
+        "before_delete": unit_before_delete,            # duoc-CR-815 (rà G1): dòng xóa Excel đi qua sổ chặn xóa, câu báo nói rõ ở đâu
         "revert_blockers": reference_revert_blockers("unit", Unit),   # hoàn tác lô: đơn vị đã có mã trỏ thì từ chối cả lượt
         "fields": [
             _f("Mã *", "code", required=True),
@@ -662,6 +669,7 @@ def run(db: Session, batch: ImportBatch, wb, apply: bool) -> None:
         if existing:
             # Snapshot GIÁ TRỊ CŨ của đúng các cột sắp đổi — để revert. Khóa `dedupe` không đổi nên không nằm trong đó.
             old = {k: getattr(existing, k) for k in data if k != dedupe}
+            db.info.pop(TEXT_OVERRIDDEN_INFO_KEY, None)
             try:
                 with db.begin_nested():
                     for k, v in data.items():
@@ -679,6 +687,10 @@ def run(db: Session, batch: ImportBatch, wb, apply: bool) -> None:
                             "snapshot": json.dumps({"cols": old}, ensure_ascii=False, default=str)})
             log(r, LogLevel.INFO, "updated", f"Cập nhật {adapter['label']} '{code}'",
                 ref_key=code, target_code=code)
+            if db.info.pop(TEXT_OVERRIDDEN_INFO_KEY, None):
+                # duoc-CR-812: mã đã gắn tên pháp lý (id) thì chữ `legal_name` tự chép theo danh mục, dòng vẫn thành công.
+                log(r, LogLevel.WARNING, "legal_name_text_kept",
+                    f"Mã '{code}' đã gắn tên pháp lý, chữ giữ theo danh mục", ref_key=code, target_code=code)
         else:
             if adapter.get("plain_code") and not auto_code and not is_plain_code(code):
                 counts["skipped"] += 1

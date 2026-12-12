@@ -251,6 +251,11 @@ FIELDS = [
      "label": "Mức gấp — tô đỏ khi còn (ngày)",
      "hint": "Còn từng này ngày trở xuống thì cảnh báo chuyển màu đỏ. Không dưới 15 vì Điều 45 Bộ luật Lao động 2019 buộc "
              "báo người lao động trước ít nhất 15 ngày; không lớn hơn số ngày báo ở trên. Để trống = 15."},
+    #  duoc-CR-812 — Pháp lý sản phẩm: một ngưỡng cho mọi loại giấy.
+    {"key": "legal_expiry_warn_days", "group": "system", "type": "int", "min": 1, "max": 3650,
+     "label": "Báo giấy pháp lý sắp hết hạn trước (ngày)",
+     "hint": "Giấy pháp lý của sản phẩm còn từng này ngày (hoặc đã quá hạn) thì mã mang tên đó hiện nhãn sắp hết hạn / hết hạn "
+             "và vào danh sách giấy sắp hết hạn. 1–3650 ngày. Để trống = 180."},
     #  bao-CR-810 — Kho sản xuất.
     {"key": "stock_distinct_confirmer", "group": "system", "type": "bool",
      "label": "Kho sản xuất: người xác nhận phải khác người lập",

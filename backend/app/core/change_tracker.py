@@ -109,9 +109,19 @@ def _table_field_denylist() -> dict[str, frozenset]:
 
     #  `tab_labor_contract`: lương / bảo hiểm / phụ cấp nằm sau khóa quyền riêng `labor_contract`,
     #  nhật ký hệ thống (khóa `change_log`) không được thành đường vòng đọc lương.
+    #  `tab_legal_*` (duoc-CR-812, rà mã N2): số giấy, tên bên, đường dẫn hồ sơ, mã dấu vết nạp và chữ ghi chú nằm sau khóa
+    #  quyền riêng `legal_name`; nhật ký hệ thống không được thành đường vòng đọc chúng. Giữ tên cột + dấu vết "ai đổi gì".
     return {"tab_employee": frozenset(SENSITIVE_FIELDS) | frozenset(SALARY_FIELDS),   # duoc-CR-693: + lương hồ sơ
             "tab_labor_contract": frozenset({"base_salary", "insurance_salary", "allowance",
-                                             "allowance_note", "custom_values"})}
+                                             "allowance_note", "custom_values"}),
+            "tab_legal_name": frozenset({"note"}),
+            "tab_legal_record": frozenset({"document_url", "source_ref", "note"}),
+            "tab_legal_record_party": frozenset({"party_name", "note"}),
+            "tab_legal_record_scope": frozenset({"note"}),
+            "tab_legal_document": frozenset({"doc_no", "note", "renewal_note"}),
+            #  duoc-CR-816: định mức (`tab_bom`, `tab_bom_line`) KHÔNG che lúc ghi nữa. Giá trị công thức lưu thật; che LÚC ĐỌC theo
+            #  `bom.read` ở `core/change_log_read_policy.py` (mọi đường đọc `tab_change_log` phải đi qua đó).
+            }
 
 
 @dataclass

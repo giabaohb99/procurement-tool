@@ -106,6 +106,8 @@ BB3_PUBLIC_CO_LY_DO = {
     "brand": "danh mục thương hiệu dùng chung",
     "supplier": "danh mục NCC dùng chung — giấu NCC thì tắt bằng QUYỀN supplier.read",
     "product": "danh mục SP/vật tư dùng chung, hạt dữ liệu của cả hệ (D-025)",
+    "bom": "định mức sản phẩm (mã là PUBLIC): công thức gốc dùng chung mọi pháp nhân, giấu bằng quyền bom.read (duoc-CR-814)",
+    "legal_name": "tên pháp lý gắn mã (mã là PUBLIC): dữ liệu gốc dùng chung mọi pháp nhân, giấu bằng quyền legal_name.read (duoc-CR-812)",
     "customs_price": "dữ liệu thị trường BÊN NGOÀI (tờ khai hải quan GTT02, bao-CR-470), "
                      "không thuộc pháp nhân/phòng ban nào — giấu thì tắt bằng QUYỀN customs_price.read",
     "customs_regulation": "danh mục hóa chất theo văn bản pháp lý (NĐ 24/2026, TT 75/2025, TT 01/2026), "
@@ -217,9 +219,12 @@ def test_bb3_khong_entity_nao_vua_public_vua_co_cot():
 #  Giá trị của bài kiểm này KHÔNG nằm ở 40 dòng đang có, mà ở dòng thứ 41: ai
 #  thêm controller mới buộc phải trả lời "màn này có phải lọc phạm vi không".
 BB4_CONTROLLER_MIEN_TRU = {
+    "allowed_processor/controller.py": "duoc-CR-816: ô chọn nơi gia công và ma trận B12 — nhà cung cấp (`supplier`) và tên pháp lý (`legal_name`) đều PUBLIC "
+                                        "trong SCOPE_FIELDS, không cột nhân sự / phòng ban để lọc; cổng là `require_any(bom.read, legal_name.read)` "
+                                        "(cố ý KHÔNG nhận `supplier.read`: ma trận có số hồ sơ, quan hệ, hạn). Thẻ từng mã gọi `get_scoped` ở `bom/card_controller.py`.",
     "product_attribute/controller.py": "duoc-CR-811: từ điển tính chất, lựa chọn, bộ ô theo phân loại — danh mục dùng chung của cả hệ, gác "
                                         "bằng khóa `product` (PUBLIC trong SCOPE_FIELDS) và `item_group` (PUBLIC); không có cột nhân sự / "
-                                        "phòng ban để lọc. Giá trị của TỪNG mã nằm ở `value_controller.py` (đợt sau) và gọi `get_scoped`, "
+                                        "phòng ban để lọc. Giá trị của TỪNG mã nằm ở `value_controller.py` (đợt B) và gọi `get_scoped`, "
                                         "nên tệp đó KHÔNG được miễn trừ.",
     "product/brand_controller.py": "duoc-CR-809: thương hiệu hàng hóa gác bằng khóa `product` (PUBLIC trong SCOPE_FIELDS) và "
                                     "đi qua `make_crud_router`, nơi `apply_scope` / `get_scoped` nằm trong bộ sinh chứ không "

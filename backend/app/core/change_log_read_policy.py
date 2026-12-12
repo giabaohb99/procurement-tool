@@ -1,0 +1,142 @@
+"""Chính sách ĐỌC nhật ký thay đổi: che theo quyền của NGƯỜI XEM (duoc-CR-816, quyết 2, 3, 4).
+
+Vì sao có tệp này: định mức sản phẩm (`tab_bom`, `tab_bom_line`) lưu giá trị thật trong `tab_change_log` để người có `bom.read`
+xem được "đổi từ bao nhiêu sang bao nhiêu". Người thiếu `bom.read` (kể cả người có `change_log.read`) KHÔNG được thấy giá trị
+công thức, nên MỌI đường trả giá trị nhật ký ra ngoài phải đi qua `mask_changes_for_viewer`, và mọi đường trả câu hành động
+phải đi qua `audit_message_for_viewer`. Bài canh `test_san_pham_p6_canh_cr816.py` quét `app/` tìm đường đọc sót.
+
+Ba loại gác (mỗi loại khai MỘT dòng ở bảng dưới, thêm gác mới chỉ thêm một dòng):
+
+* `READ_GATED_COLUMNS`: cột nào của bảng nào bị che giá trị khi thiếu quyền (dòng thay đổi vẫn hiện: còn dấu "ai đổi dòng nào").
+* `READ_GATED_TABLES`: cả dòng thay đổi của bảng bị bỏ khi thiếu quyền.
+* `READ_GATED_ACTIONS`: câu của dòng hành động nhật ký (`tab_audit_log.message`) thành câu chung khi thiếu quyền.
+
+Một cổng là một TẬP cặp `(khóa, hành động)`: giữ MỘT trong các cặp là qua.
+"""
+from __future__ import annotations
+
+from typing import Iterable
+
+Pair = tuple[str, str]
+Gate = tuple[Pair, ...]
+
+MASK_TOKEN = "***"
+#  Lý do che, trả kèm dòng để giao diện nói đúng: thiếu quyền, hay giá trị vốn KHÔNG được lưu (dòng ghi lúc còn che lúc ghi).
+REASON_NO_PERMISSION = "no_permission"
+REASON_NOT_STORED = "not_stored"
+
+_BOM_READ: Gate = (("bom", "read"),)
+_SUPPLIER_CODE_READ: Gate = (("bom", "read"), ("supplier", "read"))
+_LEGAL_READ: Gate = (("legal_name", "read"),)
+
+#  Bảng -> (cổng, tập cột bị che). Đúng tám cột P4 đã che lúc ghi và `tab_bom.density`.
+READ_GATED_COLUMNS: dict[str, tuple[Gate, frozenset[str]]] = {
+    "tab_bom_line": (_BOM_READ, frozenset({"qty", "loss_pct", "density", "component_id", "component_code",
+                                           "component_text", "same_as_product_id", "note"})),
+    "tab_bom": (_BOM_READ, frozenset({"density"})),
+}
+
+#  Bảng mà thiếu cổng thì BỎ cả dòng thay đổi (mã bên nhà cung cấp, tên nhà cung cấp nằm trong giá trị).
+READ_GATED_TABLES: dict[str, Gate] = {
+    "tab_product_supplier_code": _SUPPLIER_CODE_READ,
+}
+
+#  Hành động -> (cổng, câu chung thay cho câu gốc). `changed_fields` của dòng hành động vẫn giữ (chỉ là tên trường).
+READ_GATED_ACTIONS: dict[str, tuple[Gate, str]] = {
+    "product_supplier_code": (_SUPPLIER_CODE_READ, "Đổi mã theo nhà cung cấp (không đủ quyền xem chi tiết)"),
+    "legal_change": (_LEGAL_READ, "Đổi hồ sơ pháp lý (không đủ quyền xem chi tiết)"),
+}
+
+
+def _all_pairs() -> frozenset[Pair]:
+    pairs: set[Pair] = set()
+    for gate, _cols in READ_GATED_COLUMNS.values():
+        pairs.update(gate)
+    for gate in READ_GATED_TABLES.values():
+        pairs.update(gate)
+    for gate, _msg in READ_GATED_ACTIONS.values():
+        pairs.update(gate)
+    return frozenset(pairs)
+
+
+#  Hợp mọi cặp quyền ở ba bảng trên — sinh tự động, khỏi khai hai nơi.
+REQUIRED_PAIRS: frozenset[Pair] = _all_pairs()
+
+
+def viewer_gates(db, user) -> frozenset[Pair]:
+    """Các cặp quyền trong `REQUIRED_PAIRS` mà người xem giữ. `user = None` -> rỗng (đóng hết)."""
+    if user is None:
+        return frozenset()
+    from app.core.auth import user_has_permission
+
+    return frozenset(p for p in REQUIRED_PAIRS if user_has_permission(db, user, p[0], p[1]))
+
+
+def viewer_gates_of(db, viewer) -> frozenset[Pair]:
+    """Như `viewer_gates` nhưng nhận `viewer = (user, profile)` hay `None` của Nhật ký hệ thống."""
+    if not viewer:
+        return frozenset()
+    return viewer_gates(db, viewer[0])
+
+
+def _passes(gate: Gate, gates: frozenset[Pair]) -> bool:
+    return any(p in gates for p in gate)
+
+
+def audit_message_for_viewer(action: str | None, message: str | None, gates: frozenset[Pair]) -> str:
+    """Câu hành động đã che theo người xem: câu gốc, hoặc câu chung khi thiếu cổng. Không phụ thuộc tên khóa."""
+    rule = READ_GATED_ACTIONS.get(action or "")
+    if rule is None or _passes(rule[0], gates):
+        return message or ""
+    return rule[1]
+
+
+def blocked_actions(gates: frozenset[Pair]) -> set[str]:
+    """Hành động mà người này KHÔNG được đọc câu (dùng loại khỏi ô tìm theo nội dung câu)."""
+    return {a for a, (gate, _m) in READ_GATED_ACTIONS.items() if not _passes(gate, gates)}
+
+
+def mask_change_row(row: dict, gates: frozenset[Pair]) -> dict | None:
+    """Che một dòng thay đổi đã `serialize_change`. Trả bản đã che (sao chép), hoặc `None` = bỏ dòng.
+
+    `op = 2`: cột gác thiếu quyền -> `before_value = after_value = None`, `is_masked = True`, `mask_reason = no_permission`.
+    `op = 1, 3`: khóa gác trong `snapshot_json` thành `"***"`. Dòng đã `is_masked` sẵn (ghi từ P4 tới P6) mang `not_stored`
+    để người CÓ quyền không bị báo nhầm là thiếu quyền.
+    """
+    table = row.get("table_name") or ""
+    gate = READ_GATED_TABLES.get(table)
+    if gate is not None and not _passes(gate, gates):
+        return None
+    out = dict(row)
+    out["mask_reason"] = REASON_NOT_STORED if row.get("is_masked") else None
+    col_rule = READ_GATED_COLUMNS.get(table)
+    if col_rule is None:
+        return out
+    col_gate, columns = col_rule
+    allowed = _passes(col_gate, gates)
+    op = row.get("op")
+    if op == 2:
+        #  Dòng đã `is_masked` sẵn (giá trị vốn KHÔNG lưu, ghi lúc còn che lúc ghi) giữ `not_stored` cho mọi người xem.
+        if (row.get("field") or "") in columns and not allowed and not row.get("is_masked"):
+            out.update(before_value=None, after_value=None, is_masked=True, mask_reason=REASON_NO_PERMISSION)
+        return out
+    snap = row.get("snapshot_json")
+    if isinstance(snap, dict):
+        if not allowed:
+            hit = [c for c in columns if c in snap and snap[c] != MASK_TOKEN]
+            if hit:
+                out["snapshot_json"] = {**snap, **dict.fromkeys(hit, MASK_TOKEN)}
+                out.update(is_masked=True, mask_reason=REASON_NO_PERMISSION)
+        elif any(snap.get(c) == MASK_TOKEN for c in columns):
+            out["mask_reason"] = REASON_NOT_STORED
+    return out
+
+
+def mask_changes_for_viewer(rows: Iterable[dict], gates: frozenset[Pair]) -> list[dict]:
+    """Che cả danh sách dòng thay đổi (đã `serialize_change`), bỏ dòng bị gác nguyên bảng."""
+    out = []
+    for r in rows:
+        m = mask_change_row(r, gates)
+        if m is not None:
+            out.append(m)
+    return out

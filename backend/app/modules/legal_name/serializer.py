@@ -1,0 +1,103 @@
+"""Dựng JSON trả về của pháp lý (duoc-CR-812): số truy vấn CỐ ĐỊNH, không tăng theo số hồ sơ / giấy.
+
+Số kèm nhãn (R2): `category` + `category_label`... Giấy tờ và hồ sơ kèm `state` (tình trạng hạn, `legal_state`) khi nơi gọi cho ngưỡng.
+"""
+from collections import defaultdict
+from datetime import date
+
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.core import legal_codes as lc
+from app.modules.product.model import Product
+
+from .legal_state import doc_state_value, read_legal_warn_days, today_and_warn_until
+from .model import LegalDocument, LegalName, LegalRecord, LegalRecordParty, LegalRecordScope
+
+
+def _date(value) -> str | None:
+    return value.isoformat() if value else None
+
+
+def name_out(row: LegalName, record_count: int = 0, product_count: int = 0) -> dict:
+    return {"id": row.id, "code": row.code, "name": row.name, "category": row.category,
+            "category_label": lc.LEGAL_CATEGORY_SET.label_of(str(row.category)),
+            "active_ingredient": row.active_ingredient, "note": row.note, "is_active": row.is_active,
+            "record_count": record_count, "product_count": product_count,
+            "created_at": row.created_at, "updated_at": row.updated_at}
+
+
+def party_out(p: LegalRecordParty) -> dict:
+    return {"id": p.id, "party_role": p.party_role, "party_role_label": lc.LEGAL_PARTY_ROLE_SET.label_of(str(p.party_role)),
+            "party_name": p.party_name, "company_id": p.company_id, "supplier_id": p.supplier_id, "note": p.note}
+
+
+def scope_out(s: LegalRecordScope) -> dict:
+    return {"id": s.id, "brand_id": s.brand_id, "company_id": s.company_id, "supplier_id": s.supplier_id,
+            "product_id": s.product_id, "relation_type": s.relation_type,
+            "relation_type_label": lc.LEGAL_RELATION_SET.label_of(str(s.relation_type)), "note": s.note}
+
+
+def document_out(d: LegalDocument, today: date | None = None, warn_until: date | None = None) -> dict:
+    """`today` và `warn_until` có thì kèm `state` (tình trạng hạn của giấy, `LegalExpiryState`); giấy ngưng vẫn tính được."""
+    state = doc_state_value(d, today, warn_until) if today is not None and warn_until is not None else None
+    out = {"id": d.id, "legal_record_id": d.legal_record_id, "doc_type": d.doc_type,
+            "doc_type_label": lc.LEGAL_DOC_TYPE_SET.label_of(str(d.doc_type)), "doc_no": d.doc_no,
+            "issued_date": _date(d.issued_date), "valid_from": _date(d.valid_from), "valid_to": _date(d.valid_to),
+            "is_perpetual": d.is_perpetual, "is_renewing": d.is_renewing, "renewal_note": d.renewal_note,
+            "supplier_id": d.supplier_id, "note": d.note, "is_active": d.is_active}
+    if state is not None:
+        out["state"], out["state_label"] = state, lc.LEGAL_EXPIRY_STATE_SET.label_of(str(state))
+    return out
+
+
+def record_out(r: LegalRecord, parties: list, documents: list, scopes: list, today: date | None = None,
+               warn_until: date | None = None) -> dict:
+    live = [doc_state_value(d, today, warn_until) for d in documents if d.is_active] if today is not None else []
+    state = max(live) if live else 0
+    return {"state": state, "state_label": lc.LEGAL_EXPIRY_STATE_SET.label_of(str(state)),"id": r.id, "legal_name_id": r.legal_name_id, "record_no": r.record_no,
+            "biz_status": r.biz_status, "biz_status_label": lc.LEGAL_BIZ_STATUS_SET.label_of(str(r.biz_status)),
+            "ownership_type": r.ownership_type,
+            "ownership_type_label": lc.LEGAL_OWNERSHIP_SET.label_of(str(r.ownership_type)),
+            "supply_mode": r.supply_mode, "supply_mode_label": lc.LEGAL_SUPPLY_MODE_SET.label_of(str(r.supply_mode)),
+            "invoice_in_company_id": r.invoice_in_company_id, "document_url": r.document_url,
+            "source_ref": r.source_ref, "note": r.note, "is_active": r.is_active,
+            "parties": [party_out(p) for p in parties], "documents": [document_out(d, today, warn_until) for d in documents],
+            "scopes": [scope_out(s) for s in scopes]}
+
+
+def serialize_names(db: Session, rows: list[LegalName]) -> list[dict]:
+    """Danh sách: hai truy vấn gom (số hồ sơ, số mã) bất kể số tên."""
+    ids = [r.id for r in rows]
+    rec_counts = dict(db.query(LegalRecord.legal_name_id, func.count(LegalRecord.id))
+                      .filter(LegalRecord.legal_name_id.in_(ids)).group_by(LegalRecord.legal_name_id).all()) if ids else {}
+    prod_counts = dict(db.query(Product.legal_name_id, func.count(Product.id))
+                       .filter(Product.legal_name_id.in_(ids)).group_by(Product.legal_name_id).all()) if ids else {}
+    return [name_out(r, int(rec_counts.get(r.id, 0)), int(prod_counts.get(r.id, 0))) for r in rows]
+
+
+def serialize_name_detail(db: Session, row: LegalName, warn_days: int | None = None) -> dict:
+    """Một tên kèm hồ sơ, bên, giấy tờ (cả giấy ngưng), phạm vi: năm truy vấn cố định. Mỗi giấy và hồ sơ kèm `state` (tình trạng hạn)
+    theo ngưỡng `warn_days` (mặc định đọc sổ cấu hình MỘT lần)."""
+    today, warn_until = today_and_warn_until(read_legal_warn_days() if warn_days is None else warn_days)
+    records = db.query(LegalRecord).filter(LegalRecord.legal_name_id == row.id).order_by(LegalRecord.record_no, LegalRecord.id).all()
+    ids = [r.id for r in records]
+    groups: dict[str, dict[int, list]] = {}
+    for key, model in (("parties", LegalRecordParty), ("documents", LegalDocument), ("scopes", LegalRecordScope)):
+        bucket: dict[int, list] = defaultdict(list)
+        if ids:
+            for item in db.query(model).filter(model.legal_record_id.in_(ids)).order_by(model.id).all():
+                bucket[item.legal_record_id].append(item)
+        groups[key] = bucket
+    out = serialize_names(db, [row])[0]
+    out["records"] = [record_out(r, groups["parties"][r.id], groups["documents"][r.id], groups["scopes"][r.id], today, warn_until)
+                      for r in records]
+    return out
+
+
+def serialize_record_detail(db: Session, rec: LegalRecord, warn_days: int | None = None) -> dict:
+    today, warn_until = today_and_warn_until(read_legal_warn_days() if warn_days is None else warn_days)
+    parties = db.query(LegalRecordParty).filter(LegalRecordParty.legal_record_id == rec.id).order_by(LegalRecordParty.id).all()
+    documents = db.query(LegalDocument).filter(LegalDocument.legal_record_id == rec.id).order_by(LegalDocument.id).all()
+    scopes = db.query(LegalRecordScope).filter(LegalRecordScope.legal_record_id == rec.id).order_by(LegalRecordScope.id).all()
+    return record_out(rec, parties, documents, scopes, today, warn_until)

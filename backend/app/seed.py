@@ -285,7 +285,13 @@ _SYS_ENTITIES = {"user", "role", "setting", "backup", "help_article", "mailbox",
                  "doc_folder",
                  #  duoc-CR-805: Kế toán › Phân quyền kết nối — ai được nối VPN vào máy chủ kế toán, ngắt phiên,
                  #  sửa máy chủ. Việc của kế toán trưởng / quản trị, Quản lý thu mua không tự có; tick tay.
-                 "vpn_access", "vpn_server", "vpn_device", "vpn_session"}
+                 "vpn_access", "vpn_server", "vpn_device", "vpn_session",
+                 #  duoc-CR-812: Pháp lý sản phẩm (hồ sơ, bản quét giấy tờ, bên thuê tên) — Quản lý thu mua không tự nhận;
+                 #  `admin` có đủ nhờ `ensure_admin_role`, người phòng Pháp lý do anh Được tick tay ở màn Phân quyền.
+                 "legal_name",
+                 #  duoc-CR-814: Định mức sản phẩm (công thức phối mọi tầng) — Quản lý thu mua không tự nhận; `admin` đủ nhờ
+                 #  `ensure_admin_role`, người phòng Sản xuất do anh Được tick tay ở màn Phân quyền tới khi P6 làm vai trò mẫu.
+                 "bom"}
 _PUR_MANAGER_PERMS = {e: (_ALL_ACTIONS, "all") for e in ENTITIES if e not in _SYS_ENTITIES}
 
 STD_ROLES = {
@@ -822,6 +828,35 @@ STD_ROLES["ai_skill_editor"] = {"name": "Biên tập skill AI phòng ban", "perm
 }}
 
 
+#  duoc-CR-816: bốn vai trò mẫu của phần Sản xuất (định mức, tên pháp lý, mã sản phẩm). KHÔNG gán ai: anh Được gán ở màn Phân quyền.
+#  `bom`, `legal_name` vẫn nằm trong `_SYS_ENTITIES` nên `pur_manager` không có. Ma trận ở doc/erp/san-xuat/plans/261212-san-pham-p6-*.
+#  Khai SAU `_CATALOG_READ` và dòng `product` đặt sau `**_CATALOG_READ` để ghi đè quyền đọc thường của `product`.
+STD_ROLES["mfg_manager"] = {"name": "Sản xuất — Quản lý sản xuất", "perms": {
+    **_CATALOG_READ,
+    "product": (["read", "create", "write", "approve"], "all"),
+    "bom": (["read", "create", "write", "delete", "approve", "print", "export"], "all"),
+    "legal_name": (["read", "print", "export"], "all"),
+}}
+STD_ROLES["mfg_bom_editor"] = {"name": "Sản xuất — Lập định mức và khai mã", "perms": {
+    **_CATALOG_READ,
+    "product": (["read", "create", "write"], "all"),
+    "bom": (["read", "create", "write", "delete", "print", "export"], "all"),
+    "legal_name": (["read"], "all"),
+}}
+STD_ROLES["mfg_legal"] = {"name": "Sản xuất — Pháp lý", "perms": {
+    **_CATALOG_READ,
+    "product": (["read"], "all"),
+    "bom": (["read", "print"], "all"),
+    "legal_name": (["read", "create", "write", "delete", "print", "export"], "all"),
+}}
+STD_ROLES["mfg_bom_viewer"] = {"name": "Sản xuất — Xem định mức", "perms": {
+    **_CATALOG_READ,
+    "product": (["read"], "all"),
+    "bom": (["read", "print"], "all"),
+    "legal_name": (["read"], "all"),
+}}
+
+
 #  ── Danh mục Loại hồ sơ (16/09/2026) ────────────────────────────────────────
 #  Cùng lý lẽ với danh mục Chức vụ: **mọi vai trò phải ĐỌC được**, vì nó là
 #  nguồn của ô chọn "Loại hồ sơ" trên màn hồ sơ. Thiếu `read` thì ô chọn rỗng
@@ -897,11 +932,17 @@ ROLE_DESCRIPTIONS = {
     "market_lookup": "Tra cứu thị trường: xem, nạp và cấu hình dữ liệu giá tờ khai hải quan.",
     "ai_skill_admin": "Quản trị kho skill AI: soạn, xuất bản và gán quyền đọc mọi bộ skill; phát / thu hồi khóa AI hộ.",
     "ai_skill_editor": "Biên tập skill AI cho phòng mình: soạn, xuất bản, gán quyền đọc bộ của phòng; phát khóa AI hộ phòng mình.",
+    "mfg_manager": "Quản lý sản xuất: toàn quyền định mức (kể cả duyệt, in, xuất), khai mã sản phẩm, xem tên pháp lý.",
+    "mfg_bom_editor": "Lập định mức và khai mã sản phẩm: tạo, sửa, in, xuất định mức; chỉ xem tên pháp lý.",
+    "mfg_legal": "Pháp lý sản xuất: lập và sửa tên pháp lý, hồ sơ, giấy tờ; xem và in định mức; đổi trạng thái pháp lý của mã.",
+    "mfg_bom_viewer": "Xem định mức: chỉ đọc và in định mức, không xuất tệp; dành cho giá vốn, kế toán, phòng lab.",
 }
 
 
-def fill_role_description(db, role, code):
-    """Điền mô tả mặc định cho vai trò ĐANG TRỐNG mô tả. Không ghi đè câu đã sửa tay."""
+def fill_role_description(db, role, code, commit: bool = True):
+    """Điền mô tả mặc định cho vai trò ĐANG TRỐNG mô tả. Không ghi đè câu đã sửa tay.
+
+    `commit=False`: để nơi gọi gom vào MỘT giao dịch (vai mới + quyền + mô tả, duoc-CR-816)."""
     if getattr(role, "description", None):
         return False
     text = ROLE_DESCRIPTIONS.get(code)
@@ -909,7 +950,8 @@ def fill_role_description(db, role, code):
         return False
     role.description = text
     db.add(role)
-    db.commit()
+    if commit:
+        db.commit()
     return True
 
 
@@ -925,12 +967,13 @@ def seed_standard_roles(db):
         role = db.query(Role).filter(Role.code == code).first()
         is_new = role is None
         if is_new:
+            #  duoc-CR-816: vai MỚI + quyền + mô tả đi cùng MỘT giao dịch. Trước đây `Role` commit trước, quyền commit sau:
+            #  sập giữa hai lần để lại vai rỗng mà lần sau coi là "đã có" (D-018) và không bao giờ nạp quyền.
             role = Role(code=code, name=info["name"])
             db.add(role)
-            db.commit()
-            db.refresh(role)
+            db.flush()
         # bao-CR-428: mô tả chỉ điền khi trống — chạy cho cả vai trò cũ, KHÔNG qua cổng FORCE_SYNC.
-        fill_role_description(db, role, code)
+        fill_role_description(db, role, code, commit=not is_new)
         if not is_new and not FORCE_SYNC:
             continue   # vai trò đã có trên DB -> KHÔNG đụng vào quyền đã chỉnh tay
         existing = {p.entity for p in db.query(Permission).filter(Permission.role_id == role.id).all()}

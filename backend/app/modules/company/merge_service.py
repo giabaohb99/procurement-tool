@@ -27,6 +27,9 @@ Các chỗ xử lý riêng, và vì sao:
 - ``tab_inventory`` — số DẪN XUẤT từ ``tab_inventory_move``. Chuyển dịch chuyển trước, rồi tính lại
   bằng chính ``inventory.service._recompute`` để cùng (kho, mã hàng) có ở cả hai bên thì cộng dồn
   theo bình quân gia quyền đúng như hệ tự tính — không tự chép công thức.
+- ``tab_legal_record_party`` / ``tab_legal_record_scope`` (duoc-CR-812) — không có khóa duy nhất nên chuyển thẳng cũng không báo
+  lỗi, nhưng sinh hai dòng trùng cùng hồ sơ. Dòng của bản trùng mà hồ sơ đã có dòng cùng công ty giữ (bên: cùng cả vai) thì xóa,
+  còn lại để vòng chung chuyển. ``invoice_in_company_id`` của hồ sơ chuyển theo vòng chung.
 - ``tab_user_scope`` — id công ty lưu dạng CHỮ (``dim='company'``, ``value='15'``), quét theo cột
   số không thấy. Dòng nào người đó đã có id giữ thì xóa, còn lại thì đổi.
 - Ghi chép tay vào ``tab_doc_folder`` / ``tab_document_folder_link`` ở đây là ngoại lệ có chủ đích
@@ -64,7 +67,8 @@ def company_columns(include_history: bool = False) -> list[tuple[str, str]]:
         if table.name == "tab_company" or (is_history(table.name) and not include_history):
             continue
         for col in table.columns:
-            if "compan" in col.name.lower() and isinstance(col.type, Integer):
+            #  duoc-CR-814: bỏ cột SINH (`tab_bom.company_key`): không UPDATE được, và nó tự đổi theo `company_id`.
+            if "compan" in col.name.lower() and isinstance(col.type, Integer) and col.computed is None:
                 out.append((table.name, col.name))
     return out
 
@@ -123,6 +127,19 @@ def _check_unique_conflicts(db: Session, keep_id: int, dup_id: int) -> None:
         raise MergeError("Chưa có cách gộp cho: " + "; ".join(problems))
 
 
+def _check_bom_default_clash(db: Session, keep_id: int, dup_id: int) -> None:
+    """duoc-CR-814: hai công ty cùng có bản định mức THUẾ mặc định cho cùng (mã, nơi làm, mục đích) thì chuyển sẽ đụng khóa duy nhất
+    `uq_tab_bom_default` (nằm trên cột sinh nên `_unique_sets` không thấy). Dừng, nêu số bản; chưa có dữ liệu thật vì sổ thuế nạp sau."""
+    if "tab_bom" not in {t for t, _ in company_columns()}:
+        return
+    clash = db.execute(text(
+        "select count(*) from tab_bom a join tab_bom b on a.product_id = b.product_id and a.purpose = b.purpose "
+        "and a.processor_key = b.processor_key where a.company_id = :d and b.company_id = :k "
+        "and a.default_slot is not null and b.default_slot is not null"), {"d": dup_id, "k": keep_id}).scalar()
+    if clash:
+        raise MergeError(f"Chưa có cách gộp cho: tab_bom.company_id ({clash} bản định mức mặc định của hai công ty trùng bộ mã, nơi làm, mục đích)")
+
+
 def _merge_department_links(db: Session, keep_id: int, dup_id: int, report: dict) -> None:
     dropped = _exec(db, """delete from tab_department_company where company_id = :d and department_id in
                            (select department_id from (select department_id from tab_department_company
@@ -132,6 +149,26 @@ def _merge_department_links(db: Session, keep_id: int, dup_id: int, report: dict
         report["tab_department_company (bỏ vì bản giữ đã có)"] = dropped
     if moved:
         report["tab_department_company.company_id"] = moved
+
+
+def _drop_duplicate_legal_rows(db: Session, keep_id: int, dup_id: int, report: dict) -> None:
+    """Bỏ dòng bên / phạm vi pháp lý của bản trùng nếu hồ sơ đã có dòng tương ứng của bản giữ (tránh sinh dòng trùng).
+
+    Chọn id bằng `SELECT` nối chính nó rồi xóa theo id (chạy được cả SQLite lẫn MySQL, không đụng lỗi 1093).
+    """
+    for table, label, same in (
+        ("tab_legal_record_party", "bên", "k.legal_record_id = d.legal_record_id and k.party_role = d.party_role"),
+        ("tab_legal_record_scope", "phạm vi", "k.legal_record_id = d.legal_record_id"),
+    ):
+        ids = [r[0] for r in db.execute(text(
+            f"select d.id from {table} d join {table} k on {same} and k.company_id = :k where d.company_id = :d"),
+            {"k": keep_id, "d": dup_id}).all()]
+        for chunk in range(0, len(ids), 500):
+            part = ids[chunk:chunk + 500]
+            marks = ", ".join(f":i{n}" for n in range(len(part)))
+            _exec(db, f"delete from {table} where id in ({marks})", **{f"i{n}": v for n, v in enumerate(part)})
+        if ids:
+            report[f"{table} (bỏ {label} vì hồ sơ đã có công ty giữ)"] = len(ids)
 
 
 def _merge_folders(db: Session, keep_id: int, dup_id: int, report: dict) -> None:
@@ -203,6 +240,7 @@ def merge_companies(db: Session, keep_id: int, dup_id: int) -> dict:
         raise MergeError(f"Mã số thuế khác nhau ({keep.tax_code!r} / {dup.tax_code!r}) — không phải bản trùng")
 
     _check_unique_conflicts(db, keep_id, dup_id)
+    _check_bom_default_clash(db, keep_id, dup_id)
     report: dict = {}
 
     filled = []
@@ -216,6 +254,7 @@ def merge_companies(db: Session, keep_id: int, dup_id: int) -> dict:
 
     _merge_department_links(db, keep_id, dup_id, report)
     _merge_folders(db, keep_id, dup_id, report)
+    _drop_duplicate_legal_rows(db, keep_id, dup_id, report)
 
     inv_keys = {(w, p): (n, u) for w, p, n, u in db.execute(text(
         "select warehouse_code, product_code, product_name, unit from tab_inventory where company_id = :d"),

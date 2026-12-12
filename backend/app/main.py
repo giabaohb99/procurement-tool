@@ -53,6 +53,9 @@ from app.modules.catalog.controller import (brand_router, item_group_router,
 from app.modules.dashboard.controller import router as dashboard_router
 from app.modules.inventory.controller import router as inventory_router
 from app.modules.stock import references as _stock_references  # noqa: F401  bao-CR-810: sổ chặn xóa của bảng kho mới
+from app.modules.legal_name import references as _legal_references  # noqa: F401  duoc-CR-812: sổ chặn xóa của pháp lý
+from app.modules.bom import references as _bom_references  # noqa: F401  duoc-CR-814: sổ chặn xóa của định mức
+from app.modules.product_supplier_code import references as _psc_references  # noqa: F401  duoc-CR-815: sổ chặn xóa đơn vị bên họ của cặp mã
 from app.modules.stock.controller import router as stock_router
 from app.modules.stock.po_lines_controller import router as stock_po_lines_router
 from app.modules.catalog.keeper_controller import router as warehouse_keeper_router
@@ -137,6 +140,21 @@ from app.modules.agent_hub.controller import router as agent_hub_router  # ai-CR
 from app.modules.product.controller import router as product_router
 from app.modules.product.brand_controller import product_brand_router  # duoc-CR-809
 from app.modules.product_attribute.controller import router as product_attribute_router  # duoc-CR-811
+from app.modules.product_attribute.value_controller import router as product_attribute_value_router  # duoc-CR-811
+from app.modules.legal_name.controller import router as legal_name_router  # duoc-CR-812
+from app.modules.legal_name.record_controller import router as legal_record_router  # duoc-CR-812
+from app.modules.legal_name.document_controller import router as legal_document_router  # duoc-CR-812
+from app.modules.legal_name.product_link_controller import router as legal_product_link_router  # duoc-CR-812
+from app.modules.legal_name.check_controller import router as legal_check_router  # duoc-CR-812
+from app.modules.bom.controller import router as bom_router  # duoc-CR-814
+from app.modules.product_supplier_code.action_controller import router as psc_action_router  # duoc-CR-815
+from app.modules.product_supplier_code.controller import router as psc_router  # duoc-CR-815
+from app.modules.bom.lifecycle_controller import router as bom_lifecycle_router  # duoc-CR-814
+from app.modules.bom.explode_controller import router as bom_explode_router  # duoc-CR-814
+from app.modules.bom.card_controller import router as bom_card_router  # duoc-CR-814
+from app.modules.product_history.controller import router as product_history_router  # duoc-CR-816
+from app.modules.allowed_processor.controller import router as allowed_processor_router  # duoc-CR-816
+from app.modules.bom.print_export_controller import router as bom_print_export_router  # duoc-CR-816
 from app.modules.product.status_controller import router as product_status_router  # duoc-CR-809
 from app.modules.purchase_history.controller import router as purchase_history_router
 from app.modules.product_price.quote_limit_controller import quote_router as product_price_quote_router  # duoc-CR-784
@@ -409,6 +427,21 @@ app.include_router(product_router)
 app.include_router(product_status_router)  # duoc-CR-809: POST /api/products/{id}/status
 app.include_router(product_brand_router)    # duoc-CR-809: /api/product-brands
 app.include_router(product_attribute_router)   # duoc-CR-811: /api/attributes, /api/item-groups/{id}/attributes
+app.include_router(product_attribute_value_router)   # duoc-CR-811: /api/products/{pid}/attributes
+app.include_router(legal_name_router)   # duoc-CR-812: /api/legal-names
+app.include_router(legal_record_router)   # duoc-CR-812: /api/legal-names/{id}/records, /api/legal-records/{rid}[/parties|/scopes]
+app.include_router(legal_document_router)   # duoc-CR-812: /api/legal-records/{rid}/documents, /api/legal-documents/{did}
+app.include_router(legal_product_link_router)   # duoc-CR-812: PUT /api/products/legal-name
+app.include_router(legal_check_router)   # duoc-CR-812: POST /api/legal-checks
+app.include_router(bom_router)   # duoc-CR-814: /api/boms (danh sách, tra ngược, chi tiết, lập, sửa, xóa nháp, lưu dòng)
+app.include_router(bom_lifecycle_router)   # duoc-CR-814: /api/boms/{id}/revise|activate|set-default|retire
+app.include_router(bom_explode_router)   # duoc-CR-814: POST /api/boms/{id}/explode
+app.include_router(bom_card_router)   # duoc-CR-814: GET /api/products/{pid}/card
+app.include_router(bom_print_export_router)   # duoc-CR-816: GET /api/boms/{id}/print|export
+app.include_router(product_history_router)   # duoc-CR-816: GET /api/product-history
+app.include_router(allowed_processor_router)   # duoc-CR-816: /api/processors/options, /api/allowed-processors
+app.include_router(psc_action_router)   # duoc-CR-815: /api/product-supplier-codes/approve, /{id}/set-default|stop|reopen
+app.include_router(psc_router)   # duoc-CR-815: /api/product-supplier-codes (danh sách, chi tiết, thêm, sửa, xóa)
 app.include_router(role_router)
 app.include_router(report_access_router)
 app.include_router(ai_skill_router)   # bao-CR-621 Kho skill AI

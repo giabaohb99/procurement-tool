@@ -30,6 +30,9 @@ from app.modules.catalog.item_group_rules import check_item_group_rename, is_nl_
 from app.modules.catalog.model import ItemGroup, Unit
 from app.modules.catalog.name_key import normalize_name_key
 
+from app.modules.legal_name.model import LegalName
+
+from .legal_name_sync import propagate_legal_name_rename, sync_product_legal_name
 from .model import Product, ProductBrand
 from .search_text import build_product_search_text
 
@@ -147,6 +150,12 @@ def _check_unit_change_allowed(session: Session, prod: Product, old_id, new_id) 
         return
     if _has_stock_or_moves(session, prod.code):
         raise HTTPException(400, f"Mã {prod.code} đã có tồn hoặc biến động kho, không đổi được đơn vị tồn")
+    from app.modules.product_supplier_code.unit_guard import count_open_pairs     # duoc-CR-815: hệ số của cặp tính theo đơn vị tồn
+
+    open_pairs = count_open_pairs(session, prod.id)
+    if open_pairs:
+        raise HTTPException(400, f"Mã {prod.code} đang có {open_pairs} cặp mã nhà cung cấp quy đổi theo đơn vị tồn này; "
+                                 "ngưng các cặp đó trước khi đổi đơn vị")
 
 
 class _Pair(NamedTuple):
@@ -211,6 +220,7 @@ def _sync_one(session: Session, prod: Product, is_new: bool, lk_get) -> None:
     _sync_status(prod, is_new)
     _sync_pair(session, prod, is_new, lk_get, _GROUP_PAIR)
     _sync_pair(session, prod, is_new, lk_get, _UNIT_PAIR)
+    sync_product_legal_name(session, prod, is_new)                     # duoc-CR-812: id thắng, đổi id thì chép tên
 
     if prod.brand_id is not None and (is_new or _changed(prod, "brand_id")):
         if session.get(ProductBrand, prod.brand_id) is None:
@@ -232,6 +242,7 @@ def _before_flush(session: Session, flush_context, instances) -> None:
     products_dirty: list[Product] = []
     units: list[Unit] = []
     groups: list[ItemGroup] = []
+    legal_names: list[LegalName] = []
     lookup_dirty = False
     for obj in session.new:
         if isinstance(obj, Product):
@@ -247,14 +258,18 @@ def _before_flush(session: Session, flush_context, instances) -> None:
         elif isinstance(obj, ItemGroup):
             groups.append(obj)
             lookup_dirty = True
+        elif isinstance(obj, LegalName):
+            legal_names.append(obj)
     for obj in session.deleted:
         if isinstance(obj, (Unit, ItemGroup)):
             lookup_dirty = True
-    if not (products_new or products_dirty or lookup_dirty):
+    if not (products_new or products_dirty or lookup_dirty or legal_names):
         return                                                         # N1: flush không liên quan, không truy vấn gì
 
     with session.no_autoflush:
         renamed = _rename_units_and_groups(session, units, groups) if (units or groups) else {}
+        if legal_names:
+            propagate_legal_name_rename(session, legal_names)          # duoc-CR-812: đổi tên pháp lý lan xuống chữ của mã
         if lookup_dirty:
             session.info.pop(LOOKUP_INFO_KEY, None)
         if not (products_new or products_dirty or renamed):

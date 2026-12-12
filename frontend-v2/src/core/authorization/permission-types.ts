@@ -201,6 +201,8 @@ export const ENTITIES = [
   'stock_doc',
   'stock',
   'stock_value',
+  'legal_name',
+  'bom',
 ] as const
 
 export type PermissionEntity = (typeof ENTITIES)[number]

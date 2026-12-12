@@ -7,7 +7,9 @@ chết lặp và phải sửa tay trên prod. Vì vậy:
     (người dùng đã đổi tên `mau` thành *Màu sắc*) thì bỏ qua và log, không chèn;
   * toàn hàm bọc `try`, lỗi còn lại chỉ log và trả kết quả đang có;
   * chạy MỘT LẦN cho mỗi phiên bản bộ dữ liệu (`SEED_VERSION`, đánh dấu ở `tab_setting`): lựa chọn đã xóa, bộ ô người dùng đã bỏ, phân loại
-    mới tạo trùng tên họ không bị nạp lại mỗi lần deploy. Chạy dở vì thiếu đơn vị thì KHÔNG đánh dấu, lần sau thử lại (chỉ thêm phần thiếu).
+    mới tạo trùng tên họ không bị nạp lại mỗi lần deploy. Thiếu đơn vị gốc (ML / Gram / mm) thì CHỈ bỏ qua các tính chất số cần đơn vị đó (log cảnh báo), phần còn lại nạp và vẫn đánh dấu
+    phiên bản: không bao giờ chạy lại cả bộ để rồi nạp lại thứ người dùng đã bỏ (rà mã N3). Tính chất người dùng tự tạo trùng `code`
+    (`is_system` = false) không bị coi là của hệ thống: bỏ qua và log.
 Bộ ô chỉ gán cho phân loại khớp họ tên (`FAMILY_ATTRIBUTE_CODES`) và CHƯA có bộ ô nào lúc nạp.
 """
 import logging
@@ -54,24 +56,28 @@ def _mark_version(db: Session) -> None:
         row.svalue = str(SEED_VERSION)
 
 
-def _seed_one(db: Session, seed: SeedAttribute, order: int, result: dict) -> str | None:
-    """Nạp một tính chất cùng lựa chọn, cộng số đếm vào `result`. Trả "unit" nếu bỏ vì thiếu đơn vị (đáng thử lại), None nếu xong
-    hoặc bỏ vĩnh viễn. Nơi gọi truyền một `result` tạm và chỉ gộp vào kết quả thật khi savepoint không lỗi."""
+def _seed_one(db: Session, seed: SeedAttribute, order: int, result: dict) -> None:
+    """Nạp một tính chất cùng lựa chọn, cộng số đếm vào `result`. Nơi gọi truyền một `result` tạm và chỉ gộp vào kết quả thật khi
+    savepoint không lỗi."""
     attr = db.query(Attribute).filter(Attribute.code == seed.code).first()
+    if attr is not None and (not attr.is_system or attr.data_type != seed.data_type):
+        log.warning("Bỏ tính chất %s: mã đã có ở một tính chất không phải của hệ thống (hoặc khác kiểu)", seed.code)
+        result["skipped"] += 1
+        return
     if attr is None:
         key = normalize_name_key(seed.name)
         clash = db.query(Attribute.code).filter(Attribute.name_key == key).first()
         if clash is not None:
             log.warning("Bỏ tính chất %s: tên \"%s\" đã có ở tính chất mã %s", seed.code, seed.name, clash[0])
             result["skipped"] += 1
-            return None
+            return
         unit_id = None
         if seed.unit_name:
             unit = db.query(Unit).filter(Unit.name == seed.unit_name, Unit.is_base.is_(True)).first()
             if unit is None or int(unit.category or 0) not in PHYSICAL_UNIT_CATEGORIES:
                 log.warning("Bỏ tính chất %s: chưa có đơn vị gốc \"%s\"", seed.code, seed.unit_name)
                 result["skipped"] += 1
-                return "unit"
+                return
             unit_id = unit.id
         attr = Attribute(code=seed.code, name=seed.name, name_key=key, data_type=seed.data_type, unit_id=unit_id,
                          is_system=True, sort_order=order, is_active=True, created_by=0, updated_by=0)
@@ -79,7 +85,7 @@ def _seed_one(db: Session, seed: SeedAttribute, order: int, result: dict) -> str
         db.flush()
         result["attributes"] += 1
     if seed.data_type != AttributeDataType.CHOICE:
-        return None
+        return
     have_codes = {c for (c,) in db.query(AttributeOption.code).filter(AttributeOption.attribute_id == attr.id)}
     have_labels = {k for (k,) in db.query(AttributeOption.label_key).filter(AttributeOption.attribute_id == attr.id)}
     for position, (code, label) in enumerate(seed.options):
@@ -92,7 +98,6 @@ def _seed_one(db: Session, seed: SeedAttribute, order: int, result: dict) -> str
         have_labels.add(label_key)
         result["options"] += 1
     db.flush()
-    return None
 
 
 def _link_groups(db: Session, result: dict) -> None:
@@ -123,20 +128,18 @@ def ensure_standard_attributes(db: Session) -> dict:
     try:
         if _seed_version(db) >= SEED_VERSION:
             return result
-        retry = False
         for order, seed in enumerate(SEED_ATTRIBUTES, start=1):
             part = {"attributes": 0, "options": 0, "group_links": 0, "skipped": 0}
             try:
                 with db.begin_nested():
-                    retry = (_seed_one(db, seed, order, part) == "unit") or retry
+                    _seed_one(db, seed, order, part)
                 for key, n in part.items():
                     result[key] += n
             except _RECOVERABLE:
                 log.exception("Bỏ tính chất %s", seed.code)
                 result["skipped"] += 1
         _link_groups(db, result)
-        if not retry:
-            _mark_version(db)
+        _mark_version(db)
         db.commit()
     except Exception:  # noqa: BLE001 — seed chạy mỗi lần deploy với `set -e`, không được làm API chết
         log.exception("ensure_standard_attributes lỗi, bỏ qua")

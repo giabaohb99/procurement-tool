@@ -61,6 +61,52 @@ export const ATTRIBUTE_SOURCE_TYPE: readonly StatusOption[] = [
   {"value": "4", "label": "Phân loại", "sort_order": 4, "is_terminal": false, "is_exception": false},
 ]
 
+/** Vai của dòng định mức */
+export const BOM_LINE_ROLE: readonly StatusOption[] = [
+  {"value": "1", "label": "Bao bì chứa", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Nắp", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Nhãn", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Nhãn dán thùng", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Thùng", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "6", "label": "Hộp", "sort_order": 6, "is_terminal": false, "is_exception": false},
+  {"value": "7", "label": "Vật tư khác", "sort_order": 7, "is_terminal": false, "is_exception": false},
+  {"value": "8", "label": "Ruột (bán thành phẩm)", "sort_order": 8, "is_terminal": false, "is_exception": false},
+  {"value": "9", "label": "Nguyên liệu", "sort_order": 9, "is_terminal": false, "is_exception": false},
+  {"value": "10", "label": "Phụ gia", "sort_order": 10, "is_terminal": false, "is_exception": false},
+  {"value": "11", "label": "Phí phối", "sort_order": 11, "is_terminal": false, "is_exception": false},
+  {"value": "12", "label": "Phí đóng gói", "sort_order": 12, "is_terminal": false, "is_exception": false},
+  {"value": "13", "label": "Chi phí khác", "sort_order": 13, "is_terminal": false, "is_exception": false},
+]
+
+/** Mục đích bản định mức */
+export const BOM_PURPOSE: readonly StatusOption[] = [
+  {"value": "1", "label": "Nội bộ", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Thuế", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
+/** Cách tính lượng của dòng định mức */
+export const BOM_QTY_BASIS: readonly StatusOption[] = [
+  {"value": "1", "label": "Theo đơn vị đầu ra", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Theo một thùng", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Theo một hộp", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái bản định mức */
+export const BOM_STATUS: readonly StatusOption[] = [
+  {"value": "1", "label": "Nháp", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Chờ duyệt", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Hiệu lực", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Hết hiệu lực", "sort_order": 4, "is_terminal": false, "is_exception": false},
+]
+
+/** Bên lo thành phần của dòng định mức */
+export const BOM_SUPPLIER: readonly StatusOption[] = [
+  {"value": "0", "label": "Chưa ghi", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Bên mình", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Khách", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Nơi gia công", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
 /** Loại kiêm nhiệm */
 export const CONCURRENT_KIND: readonly StatusOption[] = [
   {"value": "1", "label": "Phòng ban", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -277,6 +323,82 @@ export const LEDGER_LINE_STAGE: readonly StatusOption[] = [
   {"value": "2", "label": "Đã chốt", "sort_order": 2, "is_terminal": false, "is_exception": false},
 ]
 
+/** Tình trạng kinh doanh của hồ sơ pháp lý */
+export const LEGAL_BIZ_STATUS: readonly StatusOption[] = [
+  {"value": "1", "label": "Đang kinh doanh", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Chưa kinh doanh", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Ngưng kinh doanh", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Ngưng sử dụng", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Cập nhật khi có nhu cầu", "sort_order": 5, "is_terminal": false, "is_exception": false},
+]
+
+/** Loại tên pháp lý */
+export const LEGAL_CATEGORY: readonly StatusOption[] = [
+  {"value": "1", "label": "Thuốc bảo vệ thực vật", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Phân bón", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Chế phẩm", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Chế phẩm sinh học", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Chế phẩm diệt côn trùng", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "9", "label": "Khác", "sort_order": 9, "is_terminal": false, "is_exception": false},
+]
+
+/** Loại giấy tờ pháp lý */
+export const LEGAL_DOC_TYPE: readonly StatusOption[] = [
+  {"value": "1", "label": "Ủy quyền", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Giấy đăng ký, lưu hành", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Chứng nhận hợp quy", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Công bố hợp quy", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Thông báo tiếp nhận hợp quy", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "6", "label": "Hợp đồng nội bộ", "sort_order": 6, "is_terminal": false, "is_exception": false},
+  {"value": "7", "label": "Hợp đồng với nơi gia công", "sort_order": 7, "is_terminal": false, "is_exception": false},
+]
+
+/** Tình trạng hạn của giấy tờ pháp lý */
+export const LEGAL_EXPIRY_STATE: readonly StatusOption[] = [
+  {"value": "0", "label": "Không có giấy tờ", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Còn hạn", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Sắp hết hạn", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Thiếu ngày", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Hết hạn, đang gia hạn", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Hết hạn", "sort_order": 5, "is_terminal": false, "is_exception": false},
+]
+
+/** Hình thức sở hữu của hồ sơ pháp lý */
+export const LEGAL_OWNERSHIP: readonly StatusOption[] = [
+  {"value": "0", "label": "Chưa ghi", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Sở hữu", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Thuê tên độc quyền", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Thuê tên đại trà", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Độc quyền phân phối", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Mua hàng thành phẩm", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "6", "label": "Nhận ủy quyền từ khách", "sort_order": 6, "is_terminal": false, "is_exception": false},
+  {"value": "7", "label": "Nhận ủy quyền từ khách có gia hạn pháp lý", "sort_order": 7, "is_terminal": false, "is_exception": false},
+]
+
+/** Vai của bên trong hồ sơ pháp lý */
+export const LEGAL_PARTY_ROLE: readonly StatusOption[] = [
+  {"value": "1", "label": "Bên cho thuê, ủy quyền", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Bên nhận thuê tên", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Đơn vị đứng tên đăng ký", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "9", "label": "Khác", "sort_order": 9, "is_terminal": false, "is_exception": false},
+]
+
+/** Quan hệ trong phạm vi hồ sơ pháp lý */
+export const LEGAL_RELATION: readonly StatusOption[] = [
+  {"value": "0", "label": "Chưa ghi", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Sở hữu", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Phân phối", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Thuê tên", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Nhận ủy quyền", "sort_order": 4, "is_terminal": false, "is_exception": false},
+]
+
+/** Cách có hàng của hồ sơ pháp lý */
+export const LEGAL_SUPPLY_MODE: readonly StatusOption[] = [
+  {"value": "0", "label": "Chưa ghi", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Tự cấu thành", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Mua thành phẩm", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
 /** Xu hướng chi phí bao bì */
 export const PACKAGING_COST_TREND: readonly StatusOption[] = [
   {"value": "1", "label": "Tăng", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -390,6 +512,19 @@ export const PRODUCT_DESIGN_STATUS: readonly StatusOption[] = [
   {"value": "4", "label": "Đã in", "sort_order": 4, "is_terminal": false, "is_exception": false},
   {"value": "5", "label": "Cần in lại", "sort_order": 5, "is_terminal": false, "is_exception": false},
   {"value": "6", "label": "Bỏ", "sort_order": 6, "is_terminal": false, "is_exception": false},
+]
+
+/** Tình trạng pháp lý hiện trên mã */
+export const PRODUCT_LEGAL_DISPLAY: readonly StatusOption[] = [
+  {"value": "0", "label": "Không áp dụng", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Thiếu giấy tờ", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Đủ", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Còn hạn", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Sắp hết hạn", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Thiếu ngày", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "6", "label": "Hết hạn, đang gia hạn", "sort_order": 6, "is_terminal": false, "is_exception": false},
+  {"value": "7", "label": "Hết hạn", "sort_order": 7, "is_terminal": false, "is_exception": false},
+  {"value": "8", "label": "Chưa có hồ sơ áp dụng", "sort_order": 8, "is_terminal": false, "is_exception": false},
 ]
 
 /** Trạng thái pháp lý của mã */
@@ -533,6 +668,13 @@ export const SUB_WAREHOUSE_KIND: readonly StatusOption[] = [
   {"value": "3", "label": "Lỗi", "sort_order": 3, "is_terminal": false, "is_exception": false},
   {"value": "4", "label": "Giữ hộ", "sort_order": 4, "is_terminal": false, "is_exception": false},
   {"value": "5", "label": "Hủy", "sort_order": 5, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái cặp mã nhà cung cấp */
+export const SUPPLIER_CODE_STATUS: readonly StatusOption[] = [
+  {"value": "1", "label": "Chờ duyệt", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Đã duyệt", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Ngưng dùng", "sort_order": 3, "is_terminal": false, "is_exception": false},
 ]
 
 /** Loại hình pháp lý NCC */
@@ -790,6 +932,52 @@ export const ATTRIBUTE_SOURCE_TYPE_CODE = {
   ITEM_GROUP: 4,
 } as const
 
+/** Vai của dòng định mức — khóa → mã gửi lên backend. */
+export const BOM_LINE_ROLE_CODE = {
+  CONTAINER: 1,
+  CAP: 2,
+  LABEL: 3,
+  CARTON_LABEL: 4,
+  CARTON: 5,
+  BOX: 6,
+  OTHER_MATERIAL: 7,
+  INTERMEDIATE: 8,
+  RAW_MATERIAL: 9,
+  ADDITIVE: 10,
+  MIXING_FEE: 11,
+  PACKING_FEE: 12,
+  OTHER_COST: 13,
+} as const
+
+/** Mục đích bản định mức — khóa → mã gửi lên backend. */
+export const BOM_PURPOSE_CODE = {
+  INTERNAL: 1,
+  TAX: 2,
+} as const
+
+/** Cách tính lượng của dòng định mức — khóa → mã gửi lên backend. */
+export const BOM_QTY_BASIS_CODE = {
+  PER_OUTPUT: 1,
+  PER_CARTON: 2,
+  PER_BOX: 3,
+} as const
+
+/** Trạng thái bản định mức — khóa → mã gửi lên backend. */
+export const BOM_STATUS_CODE = {
+  DRAFT: 1,
+  PENDING: 2,
+  ACTIVE: 3,
+  RETIRED: 4,
+} as const
+
+/** Bên lo thành phần của dòng định mức — khóa → mã gửi lên backend. */
+export const BOM_SUPPLIER_CODE = {
+  UNSET: 0,
+  OWN: 1,
+  CLIENT: 2,
+  PROCESSOR: 3,
+} as const
+
 /** Nguồn lần giao của ĐMH — khóa → mã gửi lên backend. */
 export const DELIVERY_SOURCE_CODE = {
   PURCHASING: 1,
@@ -827,6 +1015,82 @@ export const JOB_RUN_STATUS_CODE = {
 export const LEDGER_LINE_STAGE_CODE = {
   OPEN: 1,
   FINAL: 2,
+} as const
+
+/** Tình trạng kinh doanh của hồ sơ pháp lý — khóa → mã gửi lên backend. */
+export const LEGAL_BIZ_STATUS_CODE = {
+  IN_BUSINESS: 1,
+  NOT_YET: 2,
+  BUSINESS_STOPPED: 3,
+  USE_STOPPED: 4,
+  UPDATE_ON_DEMAND: 5,
+} as const
+
+/** Loại tên pháp lý — khóa → mã gửi lên backend. */
+export const LEGAL_CATEGORY_CODE = {
+  PESTICIDE: 1,
+  FERTILIZER: 2,
+  PREPARATION: 3,
+  BIO_PREPARATION: 4,
+  INSECTICIDE_PREP: 5,
+  OTHER: 9,
+} as const
+
+/** Loại giấy tờ pháp lý — khóa → mã gửi lên backend. */
+export const LEGAL_DOC_TYPE_CODE = {
+  AUTHORIZATION: 1,
+  REGISTRATION: 2,
+  CONFORMITY_CERT: 3,
+  CONFORMITY_DECLARATION: 4,
+  CONFORMITY_NOTICE: 5,
+  INTERNAL_CONTRACT: 6,
+  PROCESSOR_CONTRACT: 7,
+} as const
+
+/** Tình trạng hạn của giấy tờ pháp lý — khóa → mã gửi lên backend. */
+export const LEGAL_EXPIRY_STATE_CODE = {
+  NO_DOCUMENT: 0,
+  VALID: 1,
+  EXPIRING_SOON: 2,
+  MISSING_DATE: 3,
+  EXPIRED_RENEWING: 4,
+  EXPIRED: 5,
+} as const
+
+/** Hình thức sở hữu của hồ sơ pháp lý — khóa → mã gửi lên backend. */
+export const LEGAL_OWNERSHIP_CODE = {
+  UNSET: 0,
+  OWNED: 1,
+  EXCLUSIVE_NAME_RENT: 2,
+  MASS_NAME_RENT: 3,
+  EXCLUSIVE_DISTRIBUTION: 4,
+  BOUGHT_FINISHED: 5,
+  CLIENT_AUTHORIZED: 6,
+  CLIENT_AUTHORIZED_RENEWING: 7,
+} as const
+
+/** Vai của bên trong hồ sơ pháp lý — khóa → mã gửi lên backend. */
+export const LEGAL_PARTY_ROLE_CODE = {
+  LESSOR: 1,
+  LESSEE: 2,
+  REGISTRANT: 3,
+  OTHER: 9,
+} as const
+
+/** Quan hệ trong phạm vi hồ sơ pháp lý — khóa → mã gửi lên backend. */
+export const LEGAL_RELATION_CODE = {
+  UNSET: 0,
+  OWNER: 1,
+  DISTRIBUTOR: 2,
+  NAME_RENTER: 3,
+  AUTHORIZED: 4,
+} as const
+
+/** Cách có hàng của hồ sơ pháp lý — khóa → mã gửi lên backend. */
+export const LEGAL_SUPPLY_MODE_CODE = {
+  UNSET: 0,
+  SELF_MADE: 1,
+  BOUGHT_FINISHED: 2,
 } as const
 
 /** Xu hướng chi phí bao bì — khóa → mã gửi lên backend. */
@@ -891,6 +1155,19 @@ export const PRODUCT_DESIGN_STATUS_CODE = {
   PRINTED: 4,
   REPRINT_NEEDED: 5,
   DROPPED: 6,
+} as const
+
+/** Tình trạng pháp lý hiện trên mã — khóa → mã gửi lên backend. */
+export const PRODUCT_LEGAL_DISPLAY_CODE = {
+  NOT_APPLICABLE: 0,
+  MISSING_DOCS: 1,
+  COMPLETE: 2,
+  VALID: 3,
+  EXPIRING_SOON: 4,
+  MISSING_DATE: 5,
+  EXPIRED_RENEWING: 6,
+  EXPIRED: 7,
+  NO_APPLICABLE_RECORD: 8,
 } as const
 
 /** Trạng thái pháp lý của mã — khóa → mã gửi lên backend. */
@@ -1001,6 +1278,13 @@ export const SUB_WAREHOUSE_KIND_CODE = {
   DEFECT: 3,
   HELD: 4,
   SCRAP: 5,
+} as const
+
+/** Trạng thái cặp mã nhà cung cấp — khóa → mã gửi lên backend. */
+export const SUPPLIER_CODE_STATUS_CODE = {
+  PENDING: 1,
+  APPROVED: 2,
+  STOPPED: 3,
 } as const
 
 /** Chức năng được bấm — khóa → mã gửi lên backend. */
@@ -1176,6 +1460,11 @@ export const STATUS_SETS = {
   ai_plan_status: AI_PLAN_STATUS,
   attribute_data_type: ATTRIBUTE_DATA_TYPE,
   attribute_source_type: ATTRIBUTE_SOURCE_TYPE,
+  bom_line_role: BOM_LINE_ROLE,
+  bom_purpose: BOM_PURPOSE,
+  bom_qty_basis: BOM_QTY_BASIS,
+  bom_status: BOM_STATUS,
+  bom_supplier: BOM_SUPPLIER,
   concurrent_kind: CONCURRENT_KIND,
   concurrent_status: CONCURRENT_STATUS,
   contract_expiry: CONTRACT_EXPIRY,
@@ -1201,6 +1490,14 @@ export const STATUS_SETS = {
   leave_session: LEAVE_SESSION,
   leave_type: LEAVE_TYPE,
   ledger_line_stage: LEDGER_LINE_STAGE,
+  legal_biz_status: LEGAL_BIZ_STATUS,
+  legal_category: LEGAL_CATEGORY,
+  legal_doc_type: LEGAL_DOC_TYPE,
+  legal_expiry_state: LEGAL_EXPIRY_STATE,
+  legal_ownership: LEGAL_OWNERSHIP,
+  legal_party_role: LEGAL_PARTY_ROLE,
+  legal_relation: LEGAL_RELATION,
+  legal_supply_mode: LEGAL_SUPPLY_MODE,
   packaging_cost_trend: PACKAGING_COST_TREND,
   packaging_cost_warning: PACKAGING_COST_WARNING,
   packaging_role: PACKAGING_ROLE,
@@ -1215,6 +1512,7 @@ export const STATUS_SETS = {
   price_source_type: PRICE_SOURCE_TYPE,
   product_biz_status: PRODUCT_BIZ_STATUS,
   product_design_status: PRODUCT_DESIGN_STATUS,
+  product_legal_display: PRODUCT_LEGAL_DISPLAY,
   product_legal_status: PRODUCT_LEGAL_STATUS,
   quote_source_type: QUOTE_SOURCE_TYPE,
   receipt_delta_cause: RECEIPT_DELTA_CAUSE,
@@ -1230,6 +1528,7 @@ export const STATUS_SETS = {
   stock_report_group: STOCK_REPORT_GROUP,
   stock_source_type: STOCK_SOURCE_TYPE,
   sub_warehouse_kind: SUB_WAREHOUSE_KIND,
+  supplier_code_status: SUPPLIER_CODE_STATUS,
   supplier_legal_type: SUPPLIER_LEGAL_TYPE,
   ui_action: UI_ACTION,
   ui_app: UI_APP,

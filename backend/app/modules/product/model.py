@@ -58,8 +58,8 @@ class Product(Base, AuditMixin):
     item_group_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("tab_item_group.id", ondelete="RESTRICT"), nullable=True)
     stock_unit_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("tab_unit.id", ondelete="RESTRICT"), nullable=True)
     brand_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("tab_product_brand.id", ondelete="RESTRICT"), nullable=True)  # NULL = dùng chung
-    # Chưa có khóa ngoài ở P1 (bảng `tab_legal_name` làm ở P3); chỉ đọc qua API.
-    legal_name_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # duoc-CR-812 (P3): khóa ngoài tới `tab_legal_name`; chỉ gắn qua `PUT /api/products/legal-name`, PATCH sản phẩm không nhận.
+    legal_name_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("tab_legal_name.id", ondelete="RESTRICT"), nullable=True)
     trade_name: Mapped[str] = mapped_column(String(255), default="")
     tax_code: Mapped[str] = mapped_column(String(50), default="")
     biz_status: Mapped[int] = mapped_column(SmallInteger, default=1, server_default="1")       # `ProductBizStatus`

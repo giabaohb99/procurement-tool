@@ -21,6 +21,8 @@ FULL = ("read", "create", "write", "delete")
 
 def _client(world, client_as, actions=FULL):  # noqa: F811
     world.grant("a1", "product", "all", actions=actions)
+    #  duoc-CR-816: đổi giá trị `legal_status` cần `legal_name.write` (tách khỏi `product.write`); ca thiếu khóa ở test_san_pham_p6_trang_thai_phap_ly_cr816.
+    world.grant("a1", "legal_name", "all", actions=("read", "write"))
     return client_as(world.actor("a1"))
 
 

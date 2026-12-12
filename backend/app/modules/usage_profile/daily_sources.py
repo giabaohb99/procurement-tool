@@ -73,7 +73,9 @@ def load_day_sources(db: Session, day: date) -> DaySources:
         select(AuditLog.created_by, AuditLog.entity, AuditLog.action, AuditLog.action_group,
                AuditLog.session_id, AuditLog.created_at)
         .where(AuditLog.created_at >= lo, AuditLog.created_at < hi,
-               AuditLog.actor_kind == ACTOR_KIND_USER, AuditLog.created_by > 0)).all()]
+               AuditLog.actor_kind == ACTOR_KIND_USER, AuditLog.created_by > 0,
+               #  duoc-CR-816: `formula_view` do hệ thống tự ghi khi đọc, không phải thao tác chủ động của người dùng.
+               AuditLog.action != "formula_view")).all()]
 
     # Q5 xuất dữ liệu
     src.exports = [tuple(r) for r in db.execute(

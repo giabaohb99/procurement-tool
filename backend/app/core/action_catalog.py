@@ -110,6 +110,16 @@ _EDIT = (
     #  `product_attribute` ghi ở cấp mã mỗi lần lưu giá trị tính chất có thay đổi (đợt ghi giá trị).
     ActionCode("attribute_change", "Đổi từ điển tính chất", ACTION_GROUP_EDIT),
     ActionCode("product_attribute", "Đổi tính chất của sản phẩm", ACTION_GROUP_EDIT),
+    #  duoc-CR-812: pháp lý sản phẩm. `legal_change` ghi ở cấp tên mỗi lần lưu hồ sơ, bên, giấy, phạm vi có đổi;
+    #  `product_legal_name` ghi ở cấp mã khi gắn / bỏ tên pháp lý.
+    ActionCode("legal_change", "Đổi hồ sơ pháp lý", ACTION_GROUP_EDIT),
+    ActionCode("product_legal_name", "Gắn tên pháp lý cho mã", ACTION_GROUP_EDIT),
+    #  duoc-CR-814: định mức sản phẩm. `bom_change` ghi mỗi lần lưu dòng có đổi (chỉ số dòng, không lượng, không mã);
+    #  `bom_status` ghi khi lập bản thay, lên hiệu lực, đặt mặc định, cho hết hiệu lực, xóa nháp.
+    ActionCode("bom_change", "Sửa định mức", ACTION_GROUP_EDIT),
+    ActionCode("bom_status", "Đổi trạng thái định mức", ACTION_GROUP_EDIT),
+    #  duoc-CR-815: cặp mã nhà cung cấp của mã. Ghi ở cấp mã (entity `product`) sau commit mỗi lần thêm, sửa, duyệt, ngưng, mở lại, xóa, đổi mặc định.
+    ActionCode("product_supplier_code", "Đổi mã theo nhà cung cấp của sản phẩm", ACTION_GROUP_EDIT),
     # bao-CR-794 — người có quyền duyệt sửa đơn giá của ĐMH đã duyệt / đã nhận hàng, đơn không về Nháp
     ActionCode("adjust_price", "Sửa giá sau duyệt", ACTION_GROUP_EDIT),
     #  ĐMH đã duyệt: đổi SL đặt / Đơn giá / VAT qua đường riêng `POST /purchase-orders/{id}/reprice`.
@@ -317,6 +327,9 @@ _VIEW = (
     #  bảng mới. `entity_id` của dòng này là id NGƯỜI bị cảnh báo, không phải id
     #  văn bản — đọc nhầm thì tra ra một văn bản không liên quan.
     ActionCode("file_alert", "Cảnh báo mở tệp dồn dập", ACTION_GROUP_VIEW),
+    #  duoc-CR-816: người có `bom.read` mở / bung / in / xuất / tra ngược công thức (dòng định mức vai nguyên liệu, phụ gia).
+    #  Hệ thống tự ghi khi đọc (`bom/formula_view_log.py`), không phải thao tác chủ động nên `usage_profile` không đếm.
+    ActionCode("formula_view", "Xem công thức", ACTION_GROUP_VIEW),
 )
 
 #  =====================================================================

@@ -33,7 +33,9 @@ describe('inventory module menu (bao-CR-810)', () => {
   it('keeps the old purchasing stock screens behind the inventory key only', () => {
     const can = allowRead('stock')
     expect(visibleNavItems(inventoryModule, can).map((item) => item.path)).toEqual([
-      '/inventory/production-stock',
+      '/inventory/total',
+      '/inventory/lookup',
+      '/inventory/items',
       '/inventory/ledger',
       '/inventory/reports',
     ])
@@ -65,6 +67,8 @@ describe('inventory module menu (bao-CR-810)', () => {
       'Kho sản xuất',
       'Kho sản xuất',
       'Kho sản xuất',
+      'Kho sản xuất',
+      'Kho sản xuất',
       'Thiết lập',
       'Tồn theo Thu mua',
       'Tồn theo Thu mua',
@@ -90,5 +94,21 @@ describe('inventory module menu (bao-CR-810)', () => {
   it('registers the receiving list and detail routes', () => {
     const paths = inventoryModule.routes.map((route) => route.path)
     expect(paths).toEqual(expect.arrayContaining(['/inventory/receiving', '/inventory/receiving/:poId']))
+  })
+
+  it('guards the three stock screens of bao-CR-810 part C by stock; the old production stock path only redirects', () => {
+    const stockOnly = allowRead('stock')
+    const docOnly = allowRead('stock_doc')
+    for (const path of ['/inventory/total', '/inventory/lookup', '/inventory/items/CHA0012']) {
+      expect(canAccessRoute(inventoryModule, path, stockOnly)).toBe(true)
+      expect(canAccessRoute(inventoryModule, path, docOnly)).toBe(false)
+    }
+    const paths = inventoryModule.routes.map((route) => route.path)
+    expect(paths).toEqual(
+      expect.arrayContaining(['/inventory/total', '/inventory/lookup', '/inventory/items/:productCode', '/inventory/production-stock']),
+    )
+    const old = inventoryModule.routes.find((route) => route.path === '/inventory/production-stock')
+    expect(old?.lazy).toBeUndefined()
+    expect(old?.element).toBeTruthy()
   })
 })

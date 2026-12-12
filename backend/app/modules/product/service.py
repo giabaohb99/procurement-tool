@@ -2,12 +2,16 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.audit import record
+from app.core.crud import commit_or_conflict
 
 from .model import Product
 from .schema import ProductCreate, ProductUpdate
 
 FILTERABLE = ["code", "name", "item_group", "unit", "hh_code", "hh_name", "is_active", "item_role"]
 ENTITY = "product"
+#  duoc-CR-812: ba loại tệp gắn vào MÃ — ảnh (`product`), tệp thiết kế, tệp chứng nhận; xóa mã xóa dây cả ba.
+#  Ảnh đại diện ở danh sách mã vẫn chỉ đọc loại `product` (`product/controller.py`).
+LINK_ENTITIES = ("product", "product_artwork", "product_certificate")
 # duoc-CR-809: cột P1 cho phép NULL; mọi cột khác của schema cập nhật là NOT NULL nên `null` gửi lên thì bỏ qua
 # (tránh lỗi 500 từ MySQL).
 _NULLABLE_UPDATE_FIELDS = frozenset({"item_group_id", "stock_unit_id", "brand_id", "shelf_life_days"})
@@ -87,6 +91,25 @@ def count_references(db: Session, code: str) -> list[tuple[str, int]]:
         ("lô hàng", db.query(StockLot).filter(StockLot.product_code == code)),
         ("mức tồn tối thiểu", db.query(StockLevel).filter(StockLevel.product_code == code)),
     ]
+    #  duoc-CR-812: hồ sơ pháp lý trỏ mã bằng id có khóa ngoài thật (phạm vi theo mã).
+    from app.modules.legal_name.model import LegalRecordScope
+
+    product_id = db.query(Product.id).filter(Product.code == code).scalar()
+    if product_id:
+        checks.append(("phạm vi hồ sơ pháp lý",
+                       db.query(LegalRecordScope).filter(LegalRecordScope.product_id == product_id)))
+        #  duoc-CR-814: định mức trỏ mã bằng id có khóa ngoài thật, MỌI trạng thái kể cả nháp (mã được làm ra, thành phần, mã cùng ruột).
+        from app.modules.bom.model import Bom, BomLine
+
+        checks += [
+            ("bản định mức", db.query(Bom).filter(Bom.product_id == product_id)),
+            ("dòng định mức", db.query(BomLine).filter(BomLine.component_id == product_id)),
+            ("dòng định mức cùng ruột", db.query(BomLine).filter(BomLine.same_as_product_id == product_id)),
+        ]
+        #  duoc-CR-815: cặp mã nhà cung cấp trỏ mã bằng id có khóa ngoài thật, MỌI trạng thái (xóa cặp trước rồi mới xóa mã).
+        from app.modules.product_supplier_code.model import ProductSupplierCode
+
+        checks.append(("cặp mã nhà cung cấp", db.query(ProductSupplierCode).filter(ProductSupplierCode.product_id == product_id)))
     return [(label, n) for label, q in checks if (n := q.count())]
 
 
@@ -104,13 +127,24 @@ def ensure_deletable(db: Session, obj: Product) -> None:
 def delete_product_links(db: Session, obj: Product) -> int:
     """duoc-CR-809: xóa dây ảnh (`FileLink` có `entity = "product"`) của mã sắp xóa; trả số dây đã xóa.
 
+    duoc-CR-812: xóa thêm dây tệp thiết kế (`product_artwork`) và tệp chứng nhận (`product_certificate`).
+
+    duoc-CR-811: xóa luôn giá trị tính chất của mã (`tab_attribute_value`, nguồn sản phẩm).
+
     Không `db.delete(obj)`, không commit: nơi gọi tự quyết. `tab_file_link` không có khóa ngoài tới mã nên bỏ qua bước này
     là để lại dây mồ côi, và id mã được cấp lại sau này sẽ nhặt nhầm ảnh cũ.
     """
     from app.modules.attachment.model import FileLink
+    from app.modules.product_attribute.model import AttributeValue
 
+    # duoc-CR-811: giá trị tính chất của mã (`source_id` không có khóa ngoài). Xóa bằng vòng ORM (tối đa 60 dòng mỗi mã) để
+    # bộ theo dõi thay đổi ghi từng dòng; cả năm đường xóa đi qua hàm này nên một chỗ là đủ.
+    # `FOR UPDATE`: MySQL repeatable-read, đọc thường sẽ không thấy dòng giá trị người khác vừa commit sau khi khóa mã.
+    for value_row in (db.query(AttributeValue).filter(AttributeValue.source_type == 1, AttributeValue.source_id == obj.id)
+                      .with_for_update().all()):
+        db.delete(value_row)
     return (db.query(FileLink)
-            .filter(FileLink.entity == ENTITY, FileLink.entity_id == obj.id)
+            .filter(FileLink.entity.in_(LINK_ENTITIES), FileLink.entity_id == obj.id)
             .delete(synchronize_session=False))
 
 
@@ -124,5 +158,6 @@ def delete_product_with_links(db: Session, obj: Product) -> None:
 def delete_product(db: Session, pid: int, user_id: int) -> None:
     obj = get_product(db, pid)
     delete_product_with_links(db, obj)
-    db.commit()
+    # duoc-CR-812: lỗi khóa ngoài lọt bộ đếm (chạy đua với thêm dòng phạm vi) thành 400, không 500.
+    commit_or_conflict(db, "Sản phẩm vừa được dùng ở nơi khác (hồ sơ pháp lý), không xóa được; hãy tải lại rồi thử lại")
     record(db, user_id, ENTITY, pid, "delete")

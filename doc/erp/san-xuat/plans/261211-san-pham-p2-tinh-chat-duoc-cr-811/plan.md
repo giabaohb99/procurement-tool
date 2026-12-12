@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 0.3 | 11/12/2026 | anh Được (NSU231) | Anh Được duyệt 11/12/2026, bốn câu mục 6 và 7 theo mặc định; đã sửa theo [rà cổng 2](reports/ra-ke-hoach-cong-2.md) (3 mục Chặn, 10 Nên sửa); đang lập trình | duoc-CR-811-san-pham-p2-tinh-chat |
 
-Trạng thái kế hoạch: **đang làm** (duyệt theo mặc định 11/12/2026, số CR duoc-CR-811). Bản 0.3 nhận B1 đến B3, N1 đến N10 và các gợi ý G1 đến G8 của lượt rà. Thiết kế gốc: [01 cơ sở dữ liệu](../../san-pham/01-co-so-du-lieu.md) mục 4.6 (bốn bảng và luật),
+Trạng thái kế hoạch: **xong trên nhánh `feature-product`** (duyệt theo mặc định 11/12/2026, số CR duoc-CR-811; chưa gộp `erp-v2` theo chốt của anh Được 11/12; báo cáo [đợt A](reports/lap-trinh-dot-a.md), [đợt B](reports/lap-trinh-dot-b.md), [rà mã](reports/ra-ma-sau-lap-trinh.md)). Bản 0.3 nhận B1 đến B3, N1 đến N10 và các gợi ý G1 đến G8 của lượt rà. Thiết kế gốc: [01 cơ sở dữ liệu](../../san-pham/01-co-so-du-lieu.md) mục 4.6 (bốn bảng và luật),
 8 (luật 1, 18, 19), 9 (quyền, nhật ký), 10 (chỉ mục, T3), 15 (điều đã tự quyết 3, 8); [03 nghiệm thu](../../san-pham/03-nghiem-thu-co-so-du-lieu.md)
 dòng C17, C18, C19, C26, D3; dữ liệu mẫu [mau-san-pham.json](../../san-pham/du-lieu/mau-san-pham.json) (khối `attributes`, `item_group_attributes`,
 `attribute_values`). Chi tiết: [dữ liệu](phase-01-du-lieu.md), [màn hình](phase-02-man-hinh.md), [kiểm thử](phase-03-kiem-thu.md).

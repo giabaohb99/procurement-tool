@@ -40,7 +40,7 @@ from app.core.permissions import ACTIONS
 APP_ROOT = pathlib.Path(app.__file__).parent
 
 #  Tên hàm nào coi là "ghi một dòng dấu vết".
-RECORD_FUNCS = ("record", "audit_record")
+RECORD_FUNCS = ("record", "audit_record", "record_many")   # duoc-CR-816: record_many cùng chữ ký (mã ở vị trí 4)
 
 #  Hàm trung gian nhận mã hành động qua THAM SỐ rồi mới gọi `record(...)`:
 #  tên hàm -> vị trí của đối số mã trong lời gọi. Quét lời gọi tới chúng là dò
@@ -68,6 +68,8 @@ DYNAMIC_ACTION_SITES: dict[str, tuple[str, ...]] = {
     #  `f"tool:{name}"` của công cụ trợ lý (HỌ mã) + thao tác chủ khóa kết nối AI (ai-CR-221).
     "modules/agent_hub/erp.py::audit": ("tool:list_purchase_orders", "key_reveal", "key_enable", "key_disable"),
     "modules/category_assignee/service.py::bulk_upsert": ("create", "update"),
+    #  duoc-CR-814: nhật ký định mức — `bom_change` (lưu dòng, sửa đầu phiếu) hay `bom_status` (lập, hiệu lực, mặc định, hết hiệu lực, xóa nháp).
+    "modules/bom/write_guard.py::safe_record": ("bom_change", "bom_status"),
     #  duoc-CR-805: gạt công tắc quyền kết nối máy chủ kế toán — bật hay tắt theo giá trị gạt.
     "modules/vpn/write_service.py::set_access": ("vpn_access_grant", "vpn_access_revoke"),
     #  duoc-CR-761: xếp ca theo ngày — đặt / áp hàng loạt / chép tuần ghi `update`, gỡ ca về mẫu tuần ghi `delete`.

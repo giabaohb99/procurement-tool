@@ -1,0 +1,123 @@
+"""Vòng đời một bản định mức (duoc-CR-814, tệp 01 mục 4.4, phase-01 mục 3.4; plan quyết 3, 12, 18).
+
+Lập bản thay · lên hiệu lực · đặt mặc định · cho hết hiệu lực. Mọi hàm chạy trong `bom_write_guard`, đọc khóa dòng cha, và đổi
+nhiều cột có khóa duy nhất theo TỪNG BƯỚC có `flush_or_conflict` giữa chừng: SQLAlchemy xếp `UPDATE` theo khóa chính chứ không theo
+thứ tự viết, đẩy gộp một lần là vấp `uq_tab_bom_default` ngay khi bản mới có id nhỏ hơn bản cũ. Rời trạng thái 3 thì xóa cờ mặc
+định ở MỌI nhánh. Không có đường từ 4 về 3. Trạng thái 2 (chờ duyệt) chưa có đường chuyển ở P4 nhưng được hiểu như nháp.
+"""
+from dataclasses import dataclass, field
+
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+
+from app.core import bom_codes as bc
+from app.core.crud import commit_or_conflict, flush_or_conflict
+from app.core.row_locking import lock_row, lock_rows
+
+from .common import NOT_FOUND, default_in_set
+from .cycle_check import check_bom_graph
+from .header_service import _next_code, next_version_no
+from .model import Bom, BomLine
+from .write_guard import bom_write_guard, safe_record
+
+COPIED_HEADER = ("product_id", "product_code", "processor_id", "carton_qty", "box_qty", "base_qty", "base_unit_id", "density",
+                 "purpose", "company_id", "valid_from", "valid_to", "note")
+COPIED_LINE = ("line_no", "line_role", "component_id", "component_code", "component_text", "component_bom_id", "qty", "qty_basis",
+               "unit_id", "density", "loss_pct", "supplied_by", "same_as_product_id", "note")
+MIN_RETIRE_NOTE = 1
+MAX_RETIRE_NOTE = 500
+
+
+@dataclass
+class LifecycleResult:
+    bom: Bom
+    created: bool = False                       # `revise`: True khi lập bản nháp mới, False khi trả bản nháp đã mở
+    warnings: list[dict] = field(default_factory=list)
+
+
+def revise_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
+    """Lập bản thay NHÁP từ bản đang hiệu lực (chép đầu phiếu và mọi dòng). Đã có bản thay đang mở thì TRẢ bản đó."""
+    with bom_write_guard(db):
+        src = lock_row(db, Bom, bom_id, NOT_FOUND)
+        if src.status == bc.BomStatus.RETIRED:
+            raise HTTPException(400, "Bản đã hết hiệu lực, hãy lập bản thay từ bản đang hiệu lực")
+        if src.status != bc.BomStatus.ACTIVE:
+            raise HTTPException(400, "Chỉ lập bản thay từ bản đang hiệu lực")
+        open_ones = lock_rows(db, Bom, Bom.replaces_bom_id == src.id, Bom.status.in_((bc.BomStatus.DRAFT, bc.BomStatus.PENDING)))
+        if open_ones:
+            db.rollback()
+            return LifecycleResult(open_ones[0], created=False)
+        version_no = next_version_no(db, src.product_id)
+        new = Bom(version_no=version_no, status=bc.BomStatus.DRAFT, is_default=False, replaces_bom_id=src.id,
+                  code=_next_code(db, src.product_code, version_no), created_by=user_id, updated_by=user_id,
+                  **{k: getattr(src, k) for k in COPIED_HEADER})
+        db.add(new)
+        flush_or_conflict(db, "Bản định mức vừa có bản thay khác hoặc mã bị xóa, tải lại rồi thử lại")
+        for line in lock_rows(db, BomLine, BomLine.bom_id == src.id):
+            db.add(BomLine(bom_id=new.id, created_by=user_id, updated_by=user_id, **{k: getattr(line, k) for k in COPIED_LINE}))
+        flush_or_conflict(db, "Không chép được dòng định mức, tải lại rồi thử lại")
+        commit_or_conflict(db, "Bản định mức vừa có bản thay khác, tải lại rồi thử lại")
+    safe_record(db, user_id, new.id, "bom_status", f"Lập bản thay {new.code} từ {src.code}")
+    return LifecycleResult(new, created=True)
+
+
+def activate_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
+    """Nháp / chờ duyệt -> hiệu lực. Bản thay đẩy bản cũ sang hết hiệu lực và nhận cờ mặc định của nó (hoặc của bộ chưa có mặc định)."""
+    with bom_write_guard(db):
+        bom = lock_row(db, Bom, bom_id, NOT_FOUND)
+        if bom.status not in (bc.BomStatus.DRAFT, bc.BomStatus.PENDING):
+            raise HTTPException(400, "Chỉ bản nháp hoặc chờ duyệt mới lên hiệu lực")
+        if bom.replaces_bom_id:
+            old = lock_row(db, Bom, bom.replaces_bom_id, "Không tìm thấy bản bị thay")
+            if old.status == bc.BomStatus.ACTIVE:
+                old.status, old.is_default, old.updated_by = bc.BomStatus.RETIRED, False, user_id
+                flush_or_conflict(db, "Không đổi được trạng thái bản cũ, tải lại rồi thử lại")           # (1)
+        taken = default_in_set(db, bom)
+        bom.status, bom.is_default, bom.updated_by = bc.BomStatus.ACTIVE, not taken, user_id
+        flush_or_conflict(db, "Đã có bản mặc định khác cùng bộ, tải lại rồi thử lại")                  # (2)
+        check_bom_graph(db, bom.product_id)                                                           # (3)
+        commit_or_conflict(db, "Bản định mức vừa bị đổi bởi người khác, tải lại rồi thử lại")
+    safe_record(db, user_id, bom.id, "bom_status", f"Lên hiệu lực {bom.code}" + (" (mặc định)" if bom.is_default else ""))
+    return LifecycleResult(bom)
+
+
+def set_default_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
+    """Đặt bản hiệu lực làm mặc định của bộ; cờ của bản đang mặc định bị xóa trước, đẩy xuống rồi mới đặt cờ mới."""
+    with bom_write_guard(db):
+        bom = lock_row(db, Bom, bom_id, NOT_FOUND)
+        if bom.status != bc.BomStatus.ACTIVE:
+            raise HTTPException(400, "Chỉ bản đang hiệu lực mới đặt làm mặc định")
+        if bom.is_default:
+            db.rollback()
+            return LifecycleResult(bom)
+        for other in default_in_set(db, bom):
+            other.is_default, other.updated_by = False, user_id
+        flush_or_conflict(db, "Không bỏ được cờ mặc định cũ, tải lại rồi thử lại")
+        bom.is_default, bom.updated_by = True, user_id
+        flush_or_conflict(db, "Đã có bản mặc định khác cùng bộ, tải lại rồi thử lại")
+        check_bom_graph(db, bom.product_id)
+        commit_or_conflict(db, "Bản định mức vừa bị đổi bởi người khác, tải lại rồi thử lại")
+    safe_record(db, user_id, bom.id, "bom_status", f"Đặt mặc định {bom.code}")
+    return LifecycleResult(bom)
+
+
+def retire_bom(db: Session, bom_id: int, note: str, user_id: int) -> LifecycleResult:
+    """Bản hiệu lực -> hết hiệu lực, BẮT BUỘC ghi chú (quyết 18). Bản đang mặc định thì bộ không còn mặc định, không tự đôn bản khác."""
+    note = (note or "").strip()
+    if not MIN_RETIRE_NOTE <= len(note) <= MAX_RETIRE_NOTE:
+        raise HTTPException(400, f"Phải ghi chú lý do cho hết hiệu lực (1 đến {MAX_RETIRE_NOTE} ký tự)")
+    with bom_write_guard(db):
+        bom = lock_row(db, Bom, bom_id, NOT_FOUND)
+        if bom.status != bc.BomStatus.ACTIVE:
+            raise HTTPException(400, "Chỉ bản đang hiệu lực mới cho hết hiệu lực")
+        was_default = bom.is_default
+        bom.status, bom.is_default, bom.updated_by = bc.BomStatus.RETIRED, False, user_id
+        bom.note = f"Hết hiệu lực: {note}" + (f". {bom.note}" if bom.note else "")
+        bom.note = bom.note[:500]
+        flush_or_conflict(db, "Bản định mức vừa bị đổi bởi người khác, tải lại rồi thử lại")
+        commit_or_conflict(db, "Bản định mức vừa bị đổi bởi người khác, tải lại rồi thử lại")
+    result = LifecycleResult(bom)
+    if was_default:
+        result.warnings.append({"code": "default_lost", "message": "Bộ này không còn bản mặc định, hãy đặt một bản khác làm mặc định"})
+    safe_record(db, user_id, bom.id, "bom_status", f"Hết hiệu lực {bom.code}: {note}")
+    return result

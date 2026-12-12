@@ -385,3 +385,10 @@ hoặc để TTL tự hết sau ≤1 phút.
 - `get_perm_profile(user_id)` + cache in-process + invalidate khi lưu quyền.
 - `require()` / `scope_query()` đọc từ profile.
 - `/api/auth/me` trả quyền cho FE; FE ẩn menu/nút theo `read`.
+
+### Vai trò mẫu của phần Sản phẩm (duoc-CR-816)
+
+Seed tạo bốn vai trò **chưa gán ai** (chỉ khi thiếu; vai đã có trên database không đổi; không cần `SEED_FORCE_SYNC`): `mfg_manager` (Quản lý
+sản xuất), `mfg_bom_editor` (Lập định mức và khai mã), `mfg_legal` (Pháp lý), `mfg_bom_viewer` (Xem định mức, không xuất). Khóa `bom` và
+`legal_name` vẫn nằm trong khóa hệ thống nên vai Quản lý thu mua không tự nhận. Người quản trị gán vai ở màn Phân quyền. Nơi được phép của
+tên pháp lý (ma trận, thẻ sản phẩm) gác `bom.read` hoặc `legal_name.read`; đổi giá trị `legal_status` của mã cần `legal_name.write`.

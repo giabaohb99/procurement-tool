@@ -38,6 +38,9 @@ MODULES = ["survey", "survey_request", "purchase_request", "purchase_order", "pa
            "vpn",            # duoc-CR-805: bản gương VPN webvpn — đường ghi duy nhất là gạt công tắc (chỉ id + cờ)
            "vpn_app",        # duoc-CR-805 (08/12): ERP trả lời app nhân viên VPN — ghi máy / phiên app, Quên mật khẩu
            "product_attribute",   # duoc-CR-811: tính chất của mã — `name` / `label` 100 (tên `code` do máy sinh, không nhận từ người dùng)
+           "legal_name",     # duoc-CR-812: pháp lý sản phẩm — tên 255, hoạt chất / ghi chú 500, bên / giấy tờ 100..255, danh sách bên 50 / phạm vi 200
+           "bom",            # duoc-CR-814: định mức sản phẩm — mã 64, ghi chú đầu phiếu 500, mô tả / ghi chú dòng 255, tối đa 200 dòng
+           "product_supplier_code",   # duoc-CR-815: cặp mã nhà cung cấp — mã bên họ 100, tên bên họ 255, ghi chú 500 (ghi chú ngưng 200), duyệt tối đa 500 id
            "stock",          # bao-CR-810: phiếu kho của Kho sản xuất — đầu phiếu và dòng phiếu, trần 30..500
            "ai_plan"]        # kh-AI1-3: đề xuất kế hoạch AI — `reject_reason` 500, kế hoạch JSON chặn ở service.normalize
 #  ↑ usage_profile: duoc-CR-641 (khai ở bao-CR-647): hồ sơ cách làm việc — UiEvent.route_pattern, UsageDaily.first_route 120
@@ -51,6 +54,18 @@ READ_SUFFIXES = ("Out", "Response", "Read", "Detail", "Summary", "Row", "Filter"
 #  đầu phiếu YCMH khác `note` dòng YCMH), nên khai tay. Một trường có ở nhiều model đích thì lấy
 #  trần NHỎ NHẤT. Schema ghi MỚI chưa khai ở đây (hay ở NO_TARGET) làm bài đỏ — buộc người thêm quyết.
 TARGETS: dict[str, list[str]] = {
+    #  duoc-CR-812: pháp lý sản phẩm — mỗi schema ghi một bảng trong năm bảng `tab_legal_*`.
+    **{f"legal_name.{n}": ["LegalName"] for n in ("LegalNameCreate", "LegalNameUpdate")},
+    **{f"legal_name.{n}": ["LegalRecord"] for n in ("LegalRecordCreate", "LegalRecordUpdate")},
+    "legal_name.PartyItem": ["LegalRecordParty"],
+    "legal_name.ScopeItem": ["LegalRecordScope"],
+    **{f"legal_name.{n}": ["LegalDocument"] for n in ("_DocumentBase", "LegalDocumentCreate", "LegalDocumentUpdate")},
+    #  duoc-CR-814: định mức sản phẩm — đầu phiếu ghi `tab_bom` (mã 64, ghi chú 500; lý do hết hiệu lực chép vào đầu `note` rồi cắt 500),
+    #  dòng ghi `tab_bom_line` (mô tả, ghi chú 255). `BomCreate` của `packaging_cost` là lớp khác, khai ở `_same` bên dưới.
+    **{f"bom.{n}": ["Bom"] for n in ("BomCreate", "BomUpdate", "BomRetire")},
+    #  duoc-CR-815: cặp mã nhà cung cấp — ba schema ghi cùng một bảng `tab_product_supplier_code`.
+    **{f"product_supplier_code.{n}": ["ProductSupplierCode"] for n in ("PairCreate", "PairUpdate", "PairStop")},
+    "bom.BomLineItem": ["BomLine"],
     #  bao-CR-810: phiếu kho — đầu phiếu ghi `tab_stock_doc`, dòng ghi `tab_stock_doc_line`.
     **{f"stock.{n}": ["StockDoc"] for n in ("StockDocCreate", "StockDocUpdate", "_StockDocText")},
     "stock.StockDocLineIn": ["StockDocLine"],
@@ -189,10 +204,24 @@ TARGETS.update({
 
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
+    #  duoc-CR-815: duyệt cặp mã chỉ mang danh sách id (1 đến 500 ở schema), không có cột chữ. Ghi chú ngưng (`PairStop.note`, 200) ghép vào `note` 500 ở service.
+    "product_supplier_code.PairApprove",
+    #  duoc-CR-814: bộ dòng chỉ bọc danh sách (tối đa 200 ở schema); yêu cầu bung chỉ mang số (lượng, số tầng, id thương hiệu).
+    "bom.BomLinesSave",
+    "bom.BomExplodeRequest",
+    #  duoc-CR-812: bộ bên / phạm vi chỉ bọc danh sách (tối đa 50 / 200 ở schema); gắn tên cho mã chỉ mang id (tối đa 500).
+    "legal_name.PartiesSet",
+    "legal_name.ScopesSet",
+    "legal_name.ProductLegalNameLink",
+    "legal_name.LegalCheckRequest",       # chỉ id mã (tối đa 200) + id công ty / nơi làm + cờ detail; kiểm pháp lý không ghi bảng nào
     #  duoc-CR-809: đổi trạng thái mã sản phẩm — ba số thuộc bộ mã + `note` (Str500) chỉ ghép vào `tab_audit_log.message`, không vào cột chữ nào.
     "product.ProductStatusChange",
     #  duoc-CR-811: bộ ô theo phân loại chỉ mang danh sách id tính chất (tối đa 100 ở schema), không có cột chữ.
     "product_attribute.GroupAttributeSet",
+    #  duoc-CR-811 (đợt B): giá trị tính chất của mã. `value` là trường đa hình (chữ / số / có-không) nên không trùng tên cột
+    #  `value_text`; trần 500 ký tự chữ nằm trong `AttributeValueInput._check_shape` (bài `test_schema_limits_text_and_list_size`).
+    "product_attribute.AttributeValueInput",
+    "product_attribute.AttributeValuesPatch",
     #  bao-CR-810: xác nhận phiếu kho chỉ mang cờ đã đọc cảnh báo; hủy phiếu mang lý do (255) ghi vào ghi chú của phiếu hủy,
     #  cắt ở 500 trong `posting_service._cancel_once`.
     "stock.StockDocConfirm",

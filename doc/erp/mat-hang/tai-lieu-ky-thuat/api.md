@@ -15,12 +15,24 @@ Tệp này giữ phần Swagger không nói được: **quyền, phạm vi, lu�
 
 > Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 05/11/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
 
-Mã backend: `product`; danh mục dựng bằng `make_crud_router`: `/api/units`, `/api/item-groups`, `/api/brands`, `/api/product-brands` (thương hiệu hàng hóa, duoc-CR-809)
+Mã backend: `product`; danh mục dựng bằng `make_crud_router`: `/api/units`, `/api/item-groups`, `/api/brands`, `/api/product-brands` (thương hiệu hàng hóa, duoc-CR-809); tính chất của mã (duoc-CR-811, module `product_attribute`): `/api/attributes`, `/api/item-groups/{id}/attributes`, `/api/products/{pid}/attributes`
 
 ## 1. Bảng đường API
 
 | Phương thức | Đường | Mục đích | Quyền (`entity.action`) | Phạm vi | Ai gọi |
 |---|---|---|---|---|---|
+| GET | `/api/attributes` | Danh sách tính chất kèm lựa chọn. | `product.read` | PUBLIC |  |
+| POST | `/api/attributes` | Tạo tính chất mới trong từ điển. | `product.approve` | PUBLIC |  |
+| PATCH | `/api/attributes/{attribute_id}` | Đổi tên, ngưng / bật, đổi thứ tự một tính chất. | `product.approve` | PUBLIC |  |
+| DELETE | `/api/attributes/{attribute_id}` | Xóa tính chất chưa ai dùng (xóa kèm lựa chọn và dòng gán bộ ô). | `product.approve` | PUBLIC |  |
+| POST | `/api/attributes/{attribute_id}/options` | Thêm một lựa chọn cho tính chất kiểu chọn. | `product.write` | PUBLIC |  |
+| PATCH | `/api/attributes/{attribute_id}/options/{option_id}` | Đổi nhãn, ngưng / bật, đổi thứ tự một lựa chọn. | `product.approve` | PUBLIC |  |
+| DELETE | `/api/attributes/{attribute_id}/options/{option_id}` | Xóa lựa chọn chưa mã nào dùng. | `product.approve` | PUBLIC |  |
+| GET | `/api/item-groups/{group_id}/attributes` | Bộ ô của một phân loại, theo thứ tự hiện. | `product.read` | PUBLIC |  |
+| PUT | `/api/item-groups/{group_id}/attributes` | Thay cả bộ ô của phân loại bằng danh sách id tính chất theo thứ tự. | `product.approve` | PUBLIC |  |
+| POST | `/api/item-groups/{group_id}/attributes/copy-from/{other_id}` | Chép bộ ô từ phân loại khác sang phân loại này (thay hoàn toàn). | `product.approve` | PUBLIC |  |
+| GET | `/api/products/{pid}/attributes` | Bộ ô tính chất của mã kèm giá trị đã nhập. | `product.read` | `get_scoped` |  |
+| PATCH | `/api/products/{pid}/attributes` | Lưu giá trị tính chất của mã theo phần chênh (tối đa 60 phần tử, một giao dịch). | `product.write` | `get_scoped` |  |
 | GET | `/api/brands` | Danh sách thương hiệu / Bộ phận, có lọc và phân trang. | `brand.read` | `apply_scope` |  |
 | POST | `/api/brands` | Thêm một dòng thương hiệu / Bộ phận; chặn trùng mã, ghi nhật ký. | `brand.create` |  |  |
 | GET | `/api/brands/export/csv` | Xuất thương hiệu / Bộ phận ra tệp CSV theo bộ lọc đang chọn. | `brand.export` | `apply_scope` |  |
@@ -72,7 +84,8 @@ Tất cả trả 400 với câu tiếng Việt trong `error.message` (duoc-CR-80
 | `POST`, `PATCH /api/units`, CSV, Excel | Tên trùng khóa so (bỏ dấu, chữ thường, khoảng trắng); gốc thứ hai trong nhóm vật lý; `is_base` ở nhóm đếm / đóng gói hoặc hệ số khác 1; đơn vị đã dùng mà đổi hệ số đang có, đổi nhóm, bỏ cờ gốc. CSV chung bỏ riêng dòng vi phạm và nêu trong thông điệp |
 | `PATCH`, CSV, Excel của `/api/item-groups` | Đổi tên phân loại NL, hoặc đặt tên khác thành NL |
 | `DELETE /api/units`, `/api/item-groups`, `/api/product-brands` | Còn mã trỏ tới (bộ đếm nói rõ chỗ dùng; lỗi khóa ngoài lọt bộ đếm cũng trả 400, không 500) |
-| `DELETE /api/products/{pid}`, `DELETE /api/products?ids=`, dòng *xóa* của CSV và Excel, hoàn tác lô Excel | Mã còn chứng từ (tồn, phát sinh kho, YCMH, ĐMH, nhập kho, lịch sử mua, báo giá): 400 nêu chỗ dùng. Xóa được thì dây ảnh đi theo. CSV chỉ hạ mã còn chứng từ xuống *ngưng*; hoàn tác lô từ chối CẢ LƯỢT khi một mã do lô tạo nay đã có chứng từ |
+| `DELETE /api/products/{pid}`, `DELETE /api/products?ids=`, dòng *xóa* của CSV và Excel, hoàn tác lô Excel | Mã còn chứng từ (tồn, phát sinh kho, YCMH, ĐMH, nhập kho, lịch sử mua, báo giá): 400 nêu chỗ dùng. Xóa được thì dây ảnh và giá trị tính chất đi theo. CSV chỉ hạ mã còn chứng từ xuống *ngưng*; hoàn tác lô từ chối CẢ LƯỢT khi một mã do lô tạo nay đã có chứng từ |
+| `PATCH /api/products/{pid}/attributes` | Sai kiểu (chữ cho tính chất số...); lựa chọn của tính chất khác hoặc đã ngưng; đơn vị khác nhóm đo lường, thiếu hệ số quy đổi, hoặc gửi đơn vị cho số đếm; số sau khi đổi về đơn vị gốc từ 10^14 trở lên (*vượt giới hạn*); đặt giá trị cho tính chất đã ngưng (chỉ xóa được); quá 60 tính chất có giá trị mỗi mã. Thân sai hình dạng (không đúng một trong `value` / `option_id` / `clear`, số âm hoặc quá 10^9, chữ quá 500 ký tự, trùng tính chất, quá 60 phần tử): 422. Số lưu theo đơn vị gốc của tính chất, làm tròn 4 số lẻ nửa lên; `input_number` hiện lại ở đơn vị người đã nhập. Hoàn tác lô Excel đã xóa mã dựng lại mã mới thì giá trị tính chất đã xóa KHÔNG phục hồi (cùng tình trạng dây ảnh) |
 
 Ghi chú phạm vi `POST /api/products/{pid}/status`: gác `product.write` kể cả `legal_status` (chốt 11/12/2026, P6 tách khóa riêng). PATCH cũ KHÔNG nhận `biz_status`, `design_status`, `legal_status`; riêng `is_active` vẫn đồng bộ `biz_status`.
 
@@ -89,3 +102,4 @@ Ghi chú phạm vi `POST /api/products/{pid}/status`: gác `product.write` kể 
 |---|---|---|
 | 03/11/2026 | bao-CR-712 | Dựng bản đầu từ mã |
 | 11/12/2026 | duoc-CR-809 | Thêm `POST /api/products/{pid}/status` và năm đường `/api/product-brands`; thêm luật đơn vị, bộ đồng bộ cột mã (mục 3) |
+| 11/12/2026 | duoc-CR-811 | Thêm mười đường từ điển tính chất, lựa chọn, bộ ô (đợt A) và `GET`, `PATCH /api/products/{pid}/attributes` (đợt B); xóa mã xóa luôn giá trị tính chất; lệnh soát `scripts/scan_orphan_attribute_values.py` |

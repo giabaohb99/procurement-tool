@@ -114,6 +114,127 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-816-san-pham-p6-quyen-nhat-ky | Sản xuất: phần Sản phẩm P6, vai mẫu, che công thức trong nhật ký lúc đọc, dấu xem công thức, lịch sử theo bản ghi
+- status: xong
+- date: 2026-12-12
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** công thức định mức là bí mật của công ty; cần vai trò mẫu cho phòng Sản xuất, cần che công thức trong nhật ký với người không có quyền xem định mức, và biết ai đã xem công thức.
+
+**Đã làm**
+- Thêm bốn vai mẫu cho phòng Sản xuất (quản lý, soạn định mức, pháp lý, chỉ xem). Seed chỉ tạo vai còn thiếu, không gán cho ai và không ghi đè phân quyền đã chỉnh trên giao diện.
+- Chuyển cách che công thức trong nhật ký từ lúc ghi sang lúc đọc: người có quyền xem định mức thấy giá trị cũ và mới trong lịch sử của bản, người khác chỉ thấy tên trường. Áp ở màn Nhật ký hệ thống, danh sách nhật ký, lịch sử theo bản ghi, câu nhật ký của cặp mã nhà cung cấp và câu nhật ký pháp lý; ô tìm kiếm không dò được qua nội dung bị che. Thân yêu cầu của các đường định mức cũng được che.
+- Ghi dấu xem công thức khi một đường đọc trả dòng nguyên liệu hoặc phụ gia (sáu đường đọc; đường ghi và hàm nội bộ của Kho không ghi); mỗi người mỗi bản chỉ ghi một dòng trong 10 phút, ẩn mặc định khỏi danh sách nhật ký.
+- Thêm đường lịch sử theo bản ghi cho mã, bản định mức và tên pháp lý, quy dòng con về đúng cha, trần 2.000 dòng; đo 5 ms một trang trên 200.000 dòng thay đổi.
+- Thêm danh sách nơi được phép (chỉ mã và tên), in và xuất định mức, xuất tên pháp lý; tách quyền sửa trạng thái pháp lý sang quyền tên pháp lý.
+- Rà mã độc lập tìm năm điểm nên sửa (mất dòng sửa của dòng con đã xóa, trần cắt sai phía, công thức còn trong thân yêu cầu, ngưỡng hết hạn cứng, hàm trùng tên), đã sửa kèm bài kiểm.
+
+Hệ quả đã nhận: giá trị công thức nằm lâu dài trong bảng thay đổi và gói lưu trữ tháng; kênh truy vấn quản trị của bot vẫn đọc được mọi bảng (nợ ghi ở kế hoạch). Trước khi gộp vào main cần đọc bản sao prod xem đã có vai mã mfg_ chưa.
+Mã nguồn: backend/app/core/change_log_read_policy.py, modules/product_history, allowed_processor, bom; kế hoạch ở doc/erp/san-xuat/plans/261212-san-pham-p6-quyen-nhat-ky-duoc-cr-816/.
+Commit: nhánh feature-product (không đẩy erp-v2).
+
+## duoc-CR-815-san-pham-p5-ma-theo-nha-cung-cap | Sản xuất: phần Sản phẩm P5, mã hàng theo nhà cung cấp và hàm đổi mã bên họ sang mã của DEGO cho phần Kho
+- status: xong
+- date: 2026-12-12
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** nhà cung cấp và nơi gia công gọi cùng một món hàng bằng mã của họ; khi nhận hàng phần Kho cần đổi mã đó về mã của DEGO, kèm hệ số quy đổi và đơn vị bên họ.
+
+**Đã làm**
+- Thêm bảng cặp mã nhà cung cấp: mã của DEGO, mã bên họ, đơn vị và hệ số bên họ, tình trạng hàng, vòng đời chờ duyệt, đã duyệt, ngưng, cặp mặc định. Cơ sở dữ liệu tự chặn trùng cặp và chặn một mã bên họ trỏ hai mã DEGO đã duyệt; so khớp mã không phân biệt hoa thường và khoảng trắng.
+- Hàm đổi mã trả mã DEGO, hệ số, đơn vị bên họ hoặc lý do không ánh xạ được; tình trạng chờ kiểm tra như tình trạng thường, hàng lỗi không tự lùi về hàng tốt. Hỏi 2.000 mã trên 5.000 cặp mất khoảng 40 ms.
+- Chín đường API quản lý cặp mã (danh sách, chi tiết, tạo, sửa, duyệt cả lô hoặc không gì, ngưng, đặt mặc định). Không tạo quyền mới: ghi dùng quyền sản phẩm, duyệt dùng quyền duyệt sản phẩm.
+- Sửa cặp đã duyệt thì quay về chờ duyệt; không đổi được đơn vị tồn của mã khi còn cặp đang dùng; chặn xóa mã, nhà cung cấp, đơn vị còn cặp, kể cả dòng xóa trong Excel Nhà cung cấp trước đây xóa thẳng không kiểm.
+- Rà mã độc lập tìm hai điểm nên sửa (duyệt lô bỏ lặng mã không có; chặn đổi đơn vị đọc dữ liệu cũ khi hai người thao tác cùng lúc), đã sửa kèm bài kiểm. Sửa thêm bài kiểm nhân sự nhà cung cấp đỏ từ P1.
+
+Chưa làm: màn hình, nạp dữ liệu thật từ sheet đồng bộ mã (P7, P9); đường HTTP cho hàm đổi mã khi có người dùng cần.
+Mã nguồn: backend/app/modules/product_supplier_code/, migration mancc815, kế hoạch ở doc/erp/san-xuat/plans/261212-san-pham-p5-ma-nha-cung-cap-duoc-cr-815/.
+Commit: nhánh feature-product (không đẩy erp-v2).
+
+## duoc-CR-814-san-pham-p4-dinh-muc | Sản xuất: phần Sản phẩm P4, định mức (công thức) của mã hàng, chọn bản và bung lượng cho phần Kho
+- status: xong
+- date: 2026-12-12
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phần Kho cần biết một mã thành phẩm gồm những nguyên liệu, bao bì nào, mỗi thứ bao nhiêu, để tính lượng cần làm.
+
+**Đã làm**
+- Thêm hai bảng định mức: bản định mức của một mã (vòng đời nháp, hiệu lực, hết hiệu lực, bản thay thế, bản mặc định theo nơi làm / mục đích / công ty) và các dòng thành phần (lượng, hao hụt, bên lo, ghim bản của bán thành phẩm).
+- Chọn bản định mức theo thứ tự: bản ghim, bản mặc định đúng nơi làm, bản mặc định chung. Bung lượng nhiều tầng, trả kèm số tầng, mã cha và bên lo của từng dòng, làm tròn sau khi cộng; có trần số tầng và số dòng để không treo máy.
+- Chặn vòng lặp (mã A chứa B chứa A) bằng cách duyệt từng tầng; mọi lượt ghi chạy trong một khóa tên theo database để hai người lưu cùng lúc không tạo vòng.
+- Thêm quyền mới **bom** (chỉ admin được lên hiệu lực), mười ba đường API, thẻ sản phẩm hiện bản định mức, cảnh báo pháp lý khi đọc, danh sách và tra ngược "mã này được dùng ở định mức nào".
+- Chặn xóa mã, nhà cung cấp, đơn vị, công ty đang có trong định mức; gộp công ty xử lý bản mặc định trùng. Công thức bị che khỏi nhật ký thay đổi và nhật ký yêu cầu.
+- Rà mã độc lập tìm một lỗi chặn (công thức lộ ở nhật ký yêu cầu) và sáu điểm nên sửa, đã sửa hết kèm bài kiểm. Đo trên MySQL: thẻ 5,5 ms, bung ba tầng 2,3 ms, kiểm vòng lặp 3,3 ms.
+
+Chưa làm (để P6, P7, P8, P9): màn hình, nạp dữ liệu định mức thật, chuyển định mức bao bì cũ của Giá nguyên vật liệu sang bảng mới.
+Mã nguồn: backend/app/modules/bom/, migration dinhmuc814, kế hoạch ở doc/erp/san-xuat/plans/261212-san-pham-p4-dinh-muc-duoc-cr-814/.
+Commit: nhánh feature-product (không đẩy erp-v2).
+
+## duoc-CR-813-san-pham-tab-ton-kho | Sản phẩm: trang chi tiết sản phẩm có tab Tồn kho hiện tồn hiện có từ sổ kho
+- status: xong
+- date: 2026-12-12
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được muốn mở một mã sản phẩm là thấy luôn mã đó đang còn bao nhiêu ở kho, lấy từ phần Kho sản xuất của anh Bảo.
+
+**Đã làm**
+- Thêm tab **Tồn kho** ở trang chi tiết **Sản phẩm & Vật tư**: liệt kê tồn theo kho, thương hiệu sở hữu, tình trạng hàng, lô và số
+  lượng, kèm tổng tồn và đường dẫn sang màn Tồn kho. Chỉ hiện mã còn hàng; quá 100 dòng thì ghi rõ đang hiện dòng đầu.
+- Tồn chỉ được đọc từ sổ kho, không lưu trên sản phẩm. Người không có quyền xem tồn kho thấy câu giải thích thay vì lỗi; cột giá
+  trị chỉ hiện với người có quyền xem giá trị tồn.
+
+- Người không có quyền xem tồn kho không thấy tab Tồn kho (lớp trang chi tiết dùng chung nhận thêm khai báo quyền cho từng tab).
+
+Kiểm: sáu bài kiểm giao diện mới và các bài kiểm của hai phân hệ Sản xuất, Kho (135 bài) xanh; kiểm tra kiểu và lint sạch; xem thử
+trên màn thật ở khổ máy tính và điện thoại, không tràn ngang. Chưa làm: cột tổng tồn ở danh sách sản phẩm.
+Mã nguồn: `frontend-v2/src/modules/production/components/product-stock-tab.tsx`, `frontend-v2/src/modules/production/config/product-crud.tsx`.
+
+## duoc-CR-812-san-pham-p3-phap-ly | Sản xuất: phần Sản phẩm P3, pháp lý của mã hàng (tên pháp lý, hồ sơ, giấy tờ, hạn giấy) chỉ cảnh báo, không chặn
+- status: xong
+- date: 2026-12-11
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phòng Sản xuất cần biết một mã hàng có đủ giấy tờ pháp lý để sản xuất hay không, mà một tên pháp lý có nhiều hồ sơ,
+mỗi hồ sơ nhiều bên và nhiều giấy. Anh Được chốt làm P3 trên nhánh riêng `feature-product`, chưa gộp vào nhánh dev chung.
+
+**Đã làm**
+- Viết kế hoạch P3, cho agent khác rà độc lập (3 điểm chặn, 11 điểm nên sửa), sửa theo và anh Được duyệt.
+- Thêm năm bảng pháp lý (tên, hồ sơ, bên, giấy tờ, phạm vi áp dụng) và khóa ngoài thật từ mã sang tên pháp lý; xóa tên thì hồ sơ, bên,
+  giấy, phạm vi đi theo; mã, nhà cung cấp, công ty, thương hiệu đang nằm trong hồ sơ thì không xóa được, hoàn tác lô Excel cũng bị chặn.
+- Khóa quyền riêng cho pháp lý (chỉ quản trị có sẵn); ghi tên, hồ sơ, bên, phạm vi, giấy tờ; gia hạn giấy là thêm giấy mới và ngưng giấy cũ;
+  hai người lưu cùng lúc không sinh số hồ sơ hay dòng trùng. Gắn tên pháp lý cho tối đa 500 mã một lần; đổi tên thì chữ trên mã đổi theo.
+- Hàm kiểm pháp lý trả nhãn và câu cảnh báo nói rõ giấy nào hết hạn, không bao giờ chặn; danh sách giấy sắp hết hạn kèm số mã bị ảnh hưởng
+  (trang đầu khoảng 13 ms trên dữ liệu tổng hợp); ô *Báo giấy pháp lý sắp hết hạn trước (ngày)* ở màn Cấu hình hệ thống.
+- Tệp đính kèm: bản quét giấy pháp lý (riêng tư), tệp thiết kế và tệp chứng nhận của mã; xóa giấy, hồ sơ, tên, mã thì dọn tệp đi theo.
+
+- Sau lượt rà mã độc lập (không có điểm chặn): khóa dòng tên khi gắn tên pháp lý để không lệch chữ khi đổi tên cùng lúc; nhật ký
+  thay đổi che số giấy, tên bên, ghi chú pháp lý theo quyền; mã dấu vết nguồn để rỗng không còn báo lỗi sai nghĩa; câu cảnh báo không lặp chữ.
+
+Kiểm: chạy thử migration trên bản sao dữ liệu prod (lên, lùi, lên, dừng giữa chừng, giao dịch dài giữ bảng); ca hai người lưu cùng lúc trên MySQL
+đạt, tắt khóa thì lỗi như mong đợi; các bài kiểm của P3, P2, P1 và bài canh xanh; ruff sạch. Việc sau: P4 gọi hàm kiểm khi lập định mức, P9 làm màn.
+Mã nguồn: `backend/app/modules/legal_name/`, `backend/migrations/versions/phaply812_san_pham_p3_phap_ly.py`, `backend/scripts/kiem_san_pham_p3_mysql.py`.
+
+## duoc-CR-811-san-pham-p2-tinh-chat | Sản xuất: phần Sản phẩm P2, tính chất của mã hàng (cổ chai, dung tích, màu...) và lọc mã theo tính chất
+- status: xong
+- date: 2026-12-11
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** sau P1, phần Sản phẩm cần chỗ ghi tính chất của từng mã (chai cổ bao nhiêu, dung tích bao nhiêu, màu gì) để
+phòng Sản xuất tra và lọc mã. Anh Được chốt làm P2 trên nhánh riêng `feature-product`, chưa gộp vào nhánh dev chung.
+
+**Đã làm**
+- Viết kế hoạch P2, cho agent khác rà độc lập và sửa ba điểm chặn (dữ liệu mẫu không được làm hỏng lần deploy, đơn vị phải
+  vào sổ chặn xóa, bộ ô gán theo họ tên phân loại), anh Được duyệt.
+- Thêm bốn bảng tính chất và dữ liệu chuẩn 15 tính chất, 31 lựa chọn; mỗi họ phân loại có sẵn bộ ô tính chất phù hợp.
+- Nhập và đọc giá trị tính chất của từng mã: số tự đổi về đơn vị gốc, kiểu chọn chỉ giữ một dòng kể cả khi hai người lưu cùng
+  lúc, tối đa 60 tính chất mỗi mã, lưu lại bộ ô có giá trị đã ngưng mà không đổi thì vẫn được.
+- Xóa mã thì xóa luôn giá trị tính chất; có lệnh soát giá trị mồ côi; có hàm lọc mã theo nhiều tính chất, đo khoảng 8 ms.
+- Sửa ba lỗi của lượt rà mã: lưu giá trị đúng lúc mã bị xóa, gửi lại giá trị đã ngưng bị chặn, lùi migration làm từ điển rỗng.
+
+Kiểm: chạy thử migration trên bản sao dữ liệu prod (lên, lùi, lên, dừng giữa chừng); 434 bài kiểm của P2, P1 và các bài canh
+xanh; ca kiểm trên MySQL đạt, kể cả hai người lưu cùng lúc; ruff sạch.
+Mã nguồn: `backend/app/modules/product_attribute/`, `backend/migrations/versions/sanpham811_san_pham_p2_tinh_chat.py`; nhánh `feature-product`; kế hoạch `doc/erp/san-xuat/plans/261211-san-pham-p2-tinh-chat-duoc-cr-811/`.
+
 ## duoc-CR-809-san-pham-p1-ma-don-vi-thuong-hieu | Sản xuất: phần Sản phẩm P1, thêm thông tin mã hàng, đơn vị quy đổi và thương hiệu làm nền cho phần Kho
 - status: xong
 - date: 2026-12-11
@@ -211,6 +332,35 @@ khối không cân đối, nên nhờ chuyển bảng sang dạng thẻ và ch�
 Kiểm: vitest phân hệ accounting 114 bài và approval-seal 83 bài xanh, typecheck và lint sạch; chụp màn hình kiểm ở khổ
 iPhone 13, 1280px và 1557px, không có phần tử tràn ngang.
 Mã nguồn: `frontend-v2/src/modules/approval-seal/`, `frontend-v2/src/modules/accounting/`, `frontend-v2/src/shared/utils/short-company-name.ts`, `frontend-v2/src/app/pages/module-launcher-page.tsx`, `backend/scripts/seed_help_duyet_dau.py`.
+
+## bao-CR-810-man-ton-kho-ba-cap | Kho: ba màn tồn của mô hình kho ba cấp (Kho tổng, Tồn kho, Chi tiết một mã)
+- status: dang-lam
+- date: 2026-12-12
+- list: Sản xuất gia công
+- pic: NSU209
+**Bối cảnh:** chủ dự án duyệt bản phác 9 của mô hình kho ba cấp (kho tổng, kho vật lý, kho con) ngày 12/12/2026; phần C là
+ba màn xem tồn trên giao diện mới, dựng trước bằng dữ liệu giả theo hợp đồng API rồi nối đường thật khi phần máy chủ xong.
+
+**Đã làm**
+
+- Màn *Kho tổng*: năm ô số; bảng mỗi kho vật lý một cột, thêm Đang vận chuyển, Kho cảng, Kho tổng, giá trị, Lỗi (số lượng),
+  Hủy (không tính), ĐMH đang về (chưa tính), mức tối thiểu, tình trạng; mũi tên mở số theo kho con và phiếu đang chuyển của
+  từng mã; bảng phiếu đang vận chuyển có lọc quá 7 ngày; nút phóng to bảng.
+- Màn *Tồn kho*: hai cách xem (mỗi mã một dòng; mỗi mã mỗi kho con một dòng, hàng giữ hộ xem ở cách này), giữ trên đường dẫn.
+- Màn *Chi tiết một mã* thay màn Thẻ kho: mở khi bấm mã ở các màn tồn; ô *Đang xem tại* một kho vật lý hoặc Kho tổng; số
+  theo kho con, tiền trong kỳ, các lần nhập xuất kèm tiền (chuyển nội bộ ghi *nội bộ*), các ĐMH của mã kèm phiếu nhập và đề
+  nghị thanh toán.
+- Bộ lọc chung: tìm mã, công ty, nhóm hàng, thương hiệu (có *Dùng chung*), kho, loại kho con, chỉ mã thiếu, chỉ mã có lỗi.
+- Cột tiền ẩn khi người xem thiếu quyền xem giá trị kho hoặc máy chủ báo không được xem tiền (dòng gộp nhiều công ty).
+- Màu và nhãn loại kho con đặt ở một tệp dùng chung với màn danh mục kho.
+- Gỡ màn *Tồn kho sản xuất* cũ; đường cũ chuyển hướng sang màn *Tồn kho*. Menu thêm *Kho tổng* và *Tồn kho* (khóa xem tồn).
+  Hai màn *Tồn theo Thu mua* còn giữ, chờ điều phối chọn thời điểm gỡ.
+
+**Kiểm tra:** 15 bài kiểm màn (thiếu quyền tiền, mở dòng, đổi cách xem, đổi phạm vi xem, dữ liệu rỗng, mã không tồn tại) và
+các bài hàm thuần đạt; cả thư mục Kho, bộ định tuyến, hằng số dùng chung, thông báo: 397 bài đạt; kiểm kiểu và lint toàn cây
+không lỗi.
+
+**Còn lại:** nối đường API thật khi phần máy chủ đẩy; soát trên trình duyệt với dữ liệu thật.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam
@@ -362,6 +512,15 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   `backend/app/modules/catalog/keeper_controller.py`, `backend/app/modules/purchase_order/edit_service.py`,
   `backend/migrations/versions/stock814_thu_kho_nhan_hang.py`, `test/backend/test_nhan_hang_*_cr810.py`,
   `test/backend/test_dong_bo_*_cr810.py`.
+
+- Mô hình kho ba cấp, phần màn danh mục (dừng giữa chừng ngày 12/12/2026): dựng kiểu dữ liệu theo hợp đồng của máy chủ, hàm gọi API
+  cây kho, kho vật lý, kho con, bảng tồn một kho; hộp thêm, sửa kho có bảng kho con (ô nhận phân loại hàng chọn nhiều, loại kho con
+  khóa khi đã có phiếu, cột tính vào kho tổng chỉ đọc); bảng tồn mỗi kho con một cột, sáu ô số, hộp Kiểm xong hai ô. Hai màn mới
+  để ở tệp riêng, chưa nối vào đường dẫn; màn cũ vẫn chạy. Mã chưa commit vì chưa qua cổng kiểm. Việc kế: cổng kiểm, bài kiểm,
+  nối màn, nối API thật, sắp menu bốn nhóm.
+  Mã nguồn: `frontend-v2/src/modules/inventory/` (types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
+  utils/site-stock.ts, utils/warehouse-tree-rows.ts, utils/sub-warehouse-draft.ts, utils/qc-split.ts, components/site-*.tsx,
+  components/sub-warehouse-*.tsx, components/qc-done-dialog.tsx, pages/warehouse-site-*-page.tsx).
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.
