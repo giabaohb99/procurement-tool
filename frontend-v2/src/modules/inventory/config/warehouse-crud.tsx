@@ -57,6 +57,28 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
   detailRoute: (id) => appRoutes.inventory.warehouseDetail(id),
   searchParam: 'name',
   searchPlaceholder: 'Tìm theo tên kho…',
+  //  Máy chủ lọc thẳng theo cột (whitelist `make_crud_router` của kho): số so khớp đúng, `is_*` đọc true/false.
+  quickFilters: [
+    { key: 'warehouse_type', label: 'Loại kho', type: 'select', options: WAREHOUSE_TYPE_OPTIONS },
+    {
+      key: 'is_group',
+      label: 'Kho tổng',
+      type: 'select',
+      options: [
+        { value: 'true', label: 'Chỉ kho tổng' },
+        { value: 'false', label: 'Chỉ kho con, kho lẻ' },
+      ],
+    },
+    {
+      key: 'is_active',
+      label: 'Trạng thái',
+      type: 'select',
+      options: [
+        { value: 'true', label: 'Đang dùng' },
+        { value: 'false', label: 'Ngừng dùng' },
+      ],
+    },
+  ],
   getItemName: (w) => `${w.name} (${w.code})`,
   deleteWarning: 'Dữ liệu tồn kho và chứng từ liên quan đến kho này có thể bị ảnh hưởng.',
   buildPayload: buildWarehousePayload,
