@@ -114,6 +114,23 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-813-san-pham-tab-ton-kho | Sản phẩm: trang chi tiết sản phẩm có tab Tồn kho hiện tồn hiện có từ sổ kho
+- status: xong
+- date: 2026-12-12
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được muốn mở một mã sản phẩm là thấy luôn mã đó đang còn bao nhiêu ở kho, lấy từ phần Kho sản xuất của anh Bảo.
+
+**Đã làm**
+- Thêm tab **Tồn kho** ở trang chi tiết **Sản phẩm & Vật tư**: liệt kê tồn theo kho, thương hiệu sở hữu, tình trạng hàng, lô và số
+  lượng, kèm tổng tồn và đường dẫn sang màn Tồn kho. Chỉ hiện mã còn hàng; quá 100 dòng thì ghi rõ đang hiện dòng đầu.
+- Tồn chỉ được đọc từ sổ kho, không lưu trên sản phẩm. Người không có quyền xem tồn kho thấy câu giải thích thay vì lỗi; cột giá
+  trị chỉ hiện với người có quyền xem giá trị tồn.
+
+Kiểm: sáu bài kiểm giao diện mới và các bài kiểm của hai phân hệ Sản xuất, Kho (135 bài) xanh; kiểm tra kiểu và lint sạch; xem thử
+trên màn thật ở khổ máy tính và điện thoại, không tràn ngang. Chưa làm: cột tổng tồn ở danh sách sản phẩm.
+Mã nguồn: `frontend-v2/src/modules/production/components/product-stock-tab.tsx`, `frontend-v2/src/modules/production/config/product-crud.tsx`.
+
 ## duoc-CR-812-san-pham-p3-phap-ly | Sản xuất: phần Sản phẩm P3, pháp lý của mã hàng (tên pháp lý, hồ sơ, giấy tờ, hạn giấy) chỉ cảnh báo, không chặn
 - status: xong
 - date: 2026-12-11

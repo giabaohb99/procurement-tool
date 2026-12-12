@@ -4,6 +4,7 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import type { CrudConfig } from '@/shared/crud'
 import { Badge } from '@/shared/ui/badge'
 import { formatDateTime } from '@/shared/utils/format-date'
+import { ProductStockTab } from '../components/product-stock-tab'
 import { PurchaseHistoryTable } from '../components/purchase-history-table'
 import type { Product } from '../types/product'
 
@@ -51,11 +52,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       width: 60,
       cell: (p) =>
         p.thumbnail_url ? (
-          <img
-            src={p.thumbnail_url}
-            alt=""
-            className="size-8 rounded object-cover shadow-xs"
-          />
+          <img src={p.thumbnail_url} alt="" className="size-8 rounded object-cover shadow-xs" />
         ) : (
           <div className="flex size-8 items-center justify-center rounded bg-muted/60 text-muted-foreground/60">
             <ImageIcon className="size-4" />
@@ -105,11 +102,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       header: 'Tên SP (HH)',
       width: 220,
       wrap: true,
-      cell: (p) => (
-        <span className="text-muted-foreground">
-          {p.hh_name || '—'}
-        </span>
-      ),
+      cell: (p) => <span className="text-muted-foreground">{p.hh_name || '—'}</span>,
     },
     {
       key: 'is_active',
@@ -230,6 +223,12 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       key: 'purchase-history',
       label: 'Lịch sử mua hàng',
       render: (product) => <PurchaseHistoryTable productCode={product.code} />,
+    },
+    {
+      //  Tồn kho hiện có, đọc từ API Kho sản xuất (duoc-CR-813, 12/12/2026) — không lưu trên sản phẩm.
+      key: 'stock',
+      label: 'Tồn kho',
+      render: (product) => <ProductStockTab productId={product.id} />,
     },
   ],
 }
