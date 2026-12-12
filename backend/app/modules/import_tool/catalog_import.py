@@ -29,6 +29,7 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.code_format import PLAIN_CODE_MESSAGE, is_plain_code
 from app.modules.catalog.item_group_rules import validate_item_group_row
 from app.modules.catalog.model import ItemGroup, Unit, Warehouse
 from app.modules.catalog.unit_rules import validate_unit_row
@@ -348,6 +349,7 @@ ADAPTERS: dict[int, dict] = {
         "label": "Đơn vị tính",
         "model": Unit,
         "sheet": "Don vi tinh",
+        "plain_code": True,      # bao-CR-810: mã MỚI chỉ chữ và số viết liền (`core/code_format.py`)
         "dedupe": "code",
         # duoc-CR-809: dòng thiếu Mã đối chiếu theo tên (tên đơn vị là duy nhất); luật đơn vị chạy cả nhánh sửa lẫn tạo.
         "natural_key": "name",
@@ -363,6 +365,7 @@ ADAPTERS: dict[int, dict] = {
         "label": "Phân loại VTBB",
         "model": ItemGroup,
         "sheet": "Phan loai",
+        "plain_code": True,      # bao-CR-810: mã MỚI chỉ chữ và số viết liền (`core/code_format.py`)
         "dedupe": "code",
         # name là UNIQUE: dòng thiếu Mã đối chiếu theo tên -> re-import cập nhật,
         # không tạo bản trùng làm vỡ ràng buộc unique.
@@ -384,6 +387,7 @@ ADAPTERS: dict[int, dict] = {
         "label": "Danh mục kho",
         "model": Warehouse,
         "sheet": "Kho",
+        "plain_code": True,      # bao-CR-810: mã MỚI chỉ chữ và số viết liền (`core/code_format.py`)
         "dedupe": "code",
         "fields": [
             _f("Mã *", "code", required=True),
@@ -676,6 +680,11 @@ def run(db: Session, batch: ImportBatch, wb, apply: bool) -> None:
             log(r, LogLevel.INFO, "updated", f"Cập nhật {adapter['label']} '{code}'",
                 ref_key=code, target_code=code)
         else:
+            if adapter.get("plain_code") and not auto_code and not is_plain_code(code):
+                counts["skipped"] += 1
+                log(r, LogLevel.ERROR, "rule_rejected", f"'{code}': {PLAIN_CODE_MESSAGE} — bỏ qua dòng",
+                    ref_key=code, target_code=code)
+                continue
             # Chặn TRÙNG KHÓA TỰ NHIÊN (vd name unique) TRƯỚC khi insert -> tránh lỗi
             # 1062 làm sập cả batch; báo lỗi đúng dòng rồi đi tiếp.
             nk = adapter.get("natural_key")

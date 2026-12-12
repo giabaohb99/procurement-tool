@@ -120,7 +120,7 @@ def test_bu_danh_muc_kho_tao_kho_con_nha_may_va_bat_so_moi(env):
                ("Dubai", "KHO NCC_DUBAI", "Kho của NCC Dubai")]
     report = prepare_warehouses(env.db, catalog, {"Hà Long", "VTBB_DEGO", "XL_Hà Long"}, factory_group="Dego Cần Thơ")
     env.db.commit()
-    vtbb = env.db.query(Warehouse).filter(Warehouse.code == "VTBB_DEGO").one()
+    vtbb = env.db.query(Warehouse).filter(Warehouse.code == "VTBBDEGO").one()   # bao-CR-810: mã viết liền
     env.db.refresh(nha_may)
     env.db.refresh(env.kho)
     assert report["tạo kho"] == ["VTBB_DEGO"] and report["không khớp"] == ["Dubai"]

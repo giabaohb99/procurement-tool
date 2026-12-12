@@ -57,6 +57,11 @@ export interface CrudFormField {
   /** Chú thích gợi ý mờ phía dưới ô nhập. */
   hint?: string
   /**
+   * Khuôn chữ của ô `text` (vd `PLAIN_CODE_RULE` cho ô mã danh mục, bao-CR-810). Ô trống không bị kiểm — bắt buộc
+   * nhập là việc của `required`. Ô đang chỉ xem (`readonlyOnEdit` lúc sửa) không kiểm nên dữ liệu cũ không chặn Lưu.
+   */
+  pattern?: { value: RegExp; message: string }
+  /**
    * Tên NHÓM ô. Các ô cùng nhóm được gom lại dưới một tiêu đề nhỏ, theo thứ tự
    * nhóm xuất hiện lần đầu trong `formFields`.
    *

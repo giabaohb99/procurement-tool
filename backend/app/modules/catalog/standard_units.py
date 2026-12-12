@@ -52,8 +52,11 @@ def ensure_standard_units(db) -> dict:
     """Bản ORM của bước 5 trong migration `sanpham809`, cho seed của DB dựng mới (`create_all` + `stamp head` không chạy migration).
 
     Gán nhóm, hệ số, gốc, số nguyên cho đơn vị chuẩn đã có (CHỈ dòng còn `category = 0`, không đè sửa tay) và chèn đơn vị chuẩn chưa
-    có (`code` = tên, trùng thì `DVT<n>`). Không commit: nơi gọi tự commit. Trả `{"assigned": n, "inserted": n}`.
+    có (`code` = tên viết liền không dấu, trùng thì thêm số). Không commit: nơi gọi tự commit. Trả `{"assigned": n, "inserted": n}`.
+    Bản trong migration `sanpham809` đã chạy xong ở các DB đang dùng nên giữ nguyên (mã = tên); mã cũ không đổi.
     """
+    from app.core.code_format import to_plain_code
+
     from .model import Unit
     from .name_key import normalize_name_key
 
@@ -75,10 +78,12 @@ def ensure_standard_units(db) -> dict:
                     setattr(row, key, value)
                 assigned += 1
             continue
-        code, n = std.name, 0
+        #  bao-CR-810: mã MỚI viết liền, không dấu (`Thùng` -> `THUNG`); trùng mã đã có thì thêm số (`CHAI1`).
+        base = to_plain_code(std.name) or "DVT"
+        code, n = base, 0
         while normalize_name_key(code) in codes:
             n += 1
-            code = f"DVT{n}"
+            code = f"{base}{n}"
         codes.add(normalize_name_key(code))
         db.add(Unit(code=code, name=std.name, is_active=True, created_by=0, updated_by=0, **fields))
         inserted += 1

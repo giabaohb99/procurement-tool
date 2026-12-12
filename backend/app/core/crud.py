@@ -8,6 +8,7 @@ from app.core.auth import require
 from app.core import reference_guard
 from app.core.base_model import mark_deleted
 from app.core.base_controller import apply_filters, apply_sort, pagination
+from app.core.code_format import PLAIN_CODE_MESSAGE, is_plain_code
 from app.core.database import get_db
 from app.core.permissions import ENTITY_LABELS
 from app.core.response import success
@@ -70,7 +71,7 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
                      sort_nulls_last=(), csv_import=True, audit_entity=None, after_update=None,
                      scoped=True, enrich_out=None, virtual_fields=(), after_create=None,
                      conflict_message=None, conflict_status=400,
-                     validate_import_row=None, reference_entity=None, api_label=None):
+                     validate_import_row=None, reference_entity=None, api_label=None, plain_code=False):
     """Ba chốt chặn riêng của từng danh mục, đều tùy chọn.
 
     - `before_create(db, data)` — gọi trước khi dựng bản ghi. Dùng cho ràng buộc
@@ -99,6 +100,8 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
     - `reference_entity` (duoc-CR-809) — khóa sổ chặn xóa (`reference_guard`) khi khác `entity`: danh mục mượn khóa quyền của
       danh mục khác (thương hiệu hàng hóa gác bằng `product`) mà bộ đếm chỗ dùng đăng ký dưới tên riêng.
     - `api_label` (duoc-CR-809) — nhãn ghép vào câu mô tả API trên `/api/docs`, khi nhãn của `entity` không đúng danh mục này.
+    - `plain_code` (bao-CR-810) — mã MỚI chỉ chữ và số viết liền (`core/code_format.py`). Ô tạo mới kiểm ở schema Create
+      (`NewCode`); cờ này áp cùng luật cho dòng MỚI của CSV chung, vốn không đi qua schema. Dòng khớp mã cũ không bị kiểm.
 
     Danh mục nào không cần thì bỏ trống — đừng vì một chốt chặn mà viết tay lại
     cả bộ CRUD.
@@ -337,6 +340,13 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
                         else: updated += 1
                 else:
                     if not is_active: continue
+                    #  bao-CR-810: dòng mới mã sai luật thì bỏ; mã trống chỉ được khi danh mục tự sinh mã (có `code_prefix`).
+                    if plain_code and code and not is_plain_code(code):
+                        rejected.append(f"'{code}': {PLAIN_CODE_MESSAGE}")
+                        continue
+                    if plain_code and not code and not code_prefix:
+                        rejected.append(f"'{data.get('name', '')}': thiếu mã")
+                        continue
                     if not code and code_prefix:
                         #  Nhập CSV dòng mới không có mã: trước đây gọi `generate_code` mà không import
                         #  (chỉ nhánh tạo đơn lẻ ở trên có import cục bộ) → NameError, cả lô hỏng.

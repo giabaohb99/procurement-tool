@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.3 |
+| Bản | 0.4 |
 | Ngày | 12/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp; chủ dự án đã duyệt hướng gộp; chưa lập trình |
@@ -14,6 +14,9 @@ Tài liệu này là thiết kế, chưa phải mã. Căn cứ là mã thật tr
 **Bản 0.2** (chủ dự án chốt 12/12/2026): mã kho viết liền chữ và số; mã kho lỗi = mã kho thường + `L`; đổi mã kho cũ có gạch trong bước Bật sổ, đổi đồng loạt mọi chỗ tham chiếu; thêm cột **Mã liên kết** trên kho để tra mã cũ. **Mã sản phẩm không đổi.**
 
 **Bản 0.3** theo lượt rà cuối: Bật sổ kiểm trước mọi dòng rồi mới ghi, dòng bẩn bỏ và cảnh báo; đơn vị thu mua khác đơn vị tồn; phạm vi theo từng công ty; ô *Dùng sổ kho* ở form kho dẫn về nút Bật sổ; phiếu tồn ban đầu miễn luật ghi lùi; kho `XL_` có tồn; migration quyền chỉ tự cấp `stock.read`, chép cả ghi đè phạm vi của người; báo cáo `/procurement` gác thêm `stock_value.read`.
+
+**Bản 0.4** (chủ dự án chốt 12/12/2026): chưa cấp quyền xem tồn cho ai, kể cả Thu mua; chỉ quản trị hệ thống thấy. Bỏ migration tự
+cấp quyền, thay bằng script chỉ in. Khi có dữ liệu thật, chủ dự án đưa danh sách người xem theo kho và loại kho (mục 6.2).
 
 ## 1. Mục đích
 
@@ -183,15 +186,19 @@ Dòng không vào được phiếu thì **ghi vào danh sách cảnh báo** trê
 ### 6.2. Quyền
 
 - Màn Tồn kho mới gác `stock.read`; giá trị gác `stock_value.read`.
-- **Một migration dữ liệu quyền** (seed trên prod không ghi đè nên phải dùng migration):
-  - Vai trò nào có `inventory.read` thì **tự thêm `stock.read`**, cùng phạm vi, nếu chưa có.
-  - Chép cả **ghi đè phạm vi của từng người** (`tab_user_scope`) của khóa `inventory` sang khóa `stock`.
-  - `SCOPE_FIELDS` của `stock` chỉ có `company`. Phạm vi khác (`own`, `dept`...) của `inventory` thì quy về `company` và in ra danh
-    sách để người xem lại.
-  - **`stock_value.read` không tự cấp**: migration in danh sách vai trò và người đang có `inventory.read` để chủ dự án chọn ở màn vai
-    trò. Thiếu quyền này thì màn Tồn kho chỉ hiện số lượng.
-  - Migration **không** gọi `perm_cache_clear` (bộ nhớ đệm nằm trong tiến trình api, migration không chạm được). Chạy xong thì restart
-    api, hoặc chờ 60 giây bộ đệm tự hết.
+- **Bản 0.4 (chủ dự án chốt 12/12/2026): chưa cấp cho ai, chỉ quản trị hệ thống thấy tồn kho.** Dữ liệu kho hiện là dữ liệu thử.
+  Khi có dữ liệu thật, chủ dự án đưa danh sách **người nào xem tồn, xem ở kho nào, loại kho nào**; lúc đó mới cấp và mới làm phạm
+  vi theo kho / loại kho (xem dưới).
+  - **Không có migration tự cấp quyền.** Không tự thêm `stock.read` hay `stock_value.read` cho vai trò đang có `inventory.read`, kể
+    cả vai trò Thu mua. Seed chỉ để sẵn cho quản trị hệ thống (vai trò mẫu thủ kho chỉ có ở seed local).
+  - Thay vào đó, một **script chỉ in** (không ghi) danh sách vai trò và người đang có `inventory.read`, để chủ dự án đối chiếu khi
+    lập danh sách.
+  - **Việc sau, chờ danh sách:** phạm vi xem tồn theo **kho** và **loại kho** cho từng người. `SCOPE_FIELDS` của `stock` hiện chỉ có
+    `company`, chưa lọc được theo kho; cách làm dự kiến là bảng người xem kho nhiều với nhiều (giống `tab_warehouse_keeper` ở
+    [tệp 03](03-thu-kho-nhan-hang-theo-dmh.md)) cộng thêm lọc loại kho. Thiết kế chi tiết khi có danh sách.
+  - Bỏ menu *Tồn theo Thu mua* thì người Thu mua đang xem màn cũ sẽ không còn thấy tồn cho tới khi được cấp. Chủ dự án đã biết và
+    chấp nhận vì dữ liệu đang là dữ liệu thử.
+  - Đổi quyền trên màn vai trò thì bộ đệm quyền tự xóa; nếu cấp bằng script thì restart api hoặc chờ 60 giây.
 - `inventory.write` (điều chỉnh tay) **không** đổi thành `stock_doc.*`: điều chỉnh ở sổ mới là phiếu, cấp riêng cho quản lý kho.
 - Khóa `inventory` giữ tới Đ-15 cho v1.
 
@@ -202,8 +209,8 @@ Dòng không vào được phiếu thì **ghi vào danh sách cảnh báo** trê
 | Kho chưa bật sổ thì màn Tồn kho mới thiếu số | Làm màn mới sau khi bật sổ đủ các kho; trong lúc chuyển, màn mới hiện dòng *Kho chưa bật sổ* kèm số thu mua (cột *Nguồn: thu mua*), bỏ khi bật xong |
 | Số thu mua bẩn (mã sai, đơn vị trống, âm, công ty 0) | Danh sách cảnh báo mục 4; bước 4 điền đơn vị trước |
 | v1 và sổ mới lệch số | Chủ ý; báo người dùng v1 rằng số kho chuẩn ở giao diện v2 |
-| Người đang xem giá trị tồn ở màn cũ mất giá trị ở màn mới | Migration in danh sách người có `inventory.read`; chủ dự án cấp `stock_value.read` trước khi bỏ menu cũ |
-| Phạm vi `inventory` không có ở `stock` bị quy về `company` (thấy rộng hơn) | Migration in danh sách để xem lại |
+| Người đang xem tồn ở màn cũ không còn thấy tồn ở màn mới | Chủ ý (bản 0.4): dữ liệu đang là dữ liệu thử, chỉ quản trị hệ thống xem; script in danh sách người có `inventory.read` để chủ dự án lập danh sách cấp sau |
+| Cấp theo công ty thì thấy rộng hơn kho được phép | Chưa cấp cho ai; làm phạm vi theo kho / loại kho khi có danh sách |
 | Lần lưu ĐMH đúng lúc bấm Bật sổ | Một giao dịch; khe hở rất nhỏ; ba số đối chiếu của tệp 03 mục 8.8 sẽ lộ |
 | Đổi mã kho làm lệch chỗ còn giữ mã cũ (tệp Excel ngoài, bộ lọc đã nhớ trên trình duyệt, cột lạ) | Script quét `information_schema`, dừng khi gặp cột lạ; Mã liên kết tra được mã cũ; chạy ngoài giờ làm |
 | Mã mới trùng sau khi bỏ gạch | Script dừng và báo, không gộp |
@@ -211,7 +218,7 @@ Dòng không vào được phiếu thì **ghi vào danh sách cảnh báo** trê
 **Thứ tự làm** (sau phần đồng bộ của tệp 03, vì dùng chung `capture` và đường ghi sổ):
 
 1. Tệp 03: cờ kho lỗi, đồng bộ hai chiều, màn thủ kho.
-2. Migration quyền (mục 6.2).
+2. Script chỉ in danh sách người đang có `inventory.read` (mục 6.2); không cấp quyền tự động.
 3. Nút **Bật sổ** và phiếu tồn ban đầu từ thu mua (mục 4); sửa `opening_import` cho kho `XL_`.
 4. Chạy bước dữ liệu mục 3 trên dev, rồi prod, từng kho.
 5. Chuyển dashboard, báo cáo, trợ lý AI sang sổ; bỏ menu cũ, chuyển hướng tuyến; chặn `/api/inventory/adjust` cho kho đã bật sổ.
@@ -226,6 +233,6 @@ Dòng không vào được phiếu thì **ghi vào danh sách cảnh báo** trê
 | `backend/app/modules/import_tool/po_import.py`, `purchase_order/delivery_service.py`, `item_service.py` | Tra kho qua `find_warehouse` khi mã không có trong danh mục |
 | `backend/app/modules/dashboard/controller.py`, `report/controller.py`, `assistant/tools/erp_read_tool.py`, `agent_hub/telegram.py` | Đọc sổ kho |
 | `backend/app/modules/inventory/controller.py` | Chặn điều chỉnh khi kho đã bật sổ |
-| `backend/migrations/versions/` | Migration quyền; cột `tab_warehouse.alias` (`server_default` rỗng) |
+| `backend/migrations/versions/` | Cột `tab_warehouse.alias` (`server_default` rỗng); không có migration cấp quyền (bản 0.4) |
 | `backend/scripts/` | Script bước dữ liệu mục 3 và `doi_ma_kho.py`, mặc định chỉ in |
 | `frontend-v2/src/modules/inventory/` (`routes.tsx`, xóa các tệp tồn theo thu mua), `src/shared/constants/app-routes.ts` | Một màn Tồn kho, chuyển hướng tuyến cũ |

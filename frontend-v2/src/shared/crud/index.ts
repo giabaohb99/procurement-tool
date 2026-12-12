@@ -12,6 +12,7 @@ export {
   withCurrentValue,
 } from './field-values'
 export { getPath, setPath } from './field-path'
+export { PLAIN_CODE_MESSAGE, PLAIN_CODE_PATTERN, PLAIN_CODE_RULE, isPlainCode } from './plain-code'
 export { resolveFormFields } from './resolve-form-fields'
 export {
   getCrudQueryKey,

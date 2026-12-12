@@ -324,6 +324,18 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   đính kèm; kho tổng không có tab phiếu vì máy chủ lọc phiếu đúng một kho, không cộng kho con.
   Mã nguồn: `frontend-v2/src/modules/inventory/config/warehouse-crud.tsx`, `frontend-v2/src/modules/inventory/components/`
   (`stock-balance-table.tsx`, `stock-doc-table.tsx`, `stock-report-table.tsx`, `warehouse-*-tab.tsx`), `frontend-v2/src/shared/crud/`.
+- Luật mã danh mục (chủ dự án chốt 12/12/2026): mã MỚI của Kho, Đơn vị tính, Phân loại VTBB, Bộ phận đặt hàng và Thương hiệu
+  hàng hóa chỉ gồm chữ cái không dấu và chữ số viết liền (vd NLDEGO), không gạch dưới, gạch ngang, khoảng trắng; sai luật thì
+  trả lỗi 422 câu tiếng Việt. Luật áp ở ô tạo mới, ở dòng mới của tệp CSV và của Quản lý Import; dòng khớp mã cũ không bị
+  kiểm, mã cũ có gạch vẫn sửa được tên. Kho không tự sinh mã nên bỏ trống mã bị chặn; ba danh mục có tiền tố vẫn để trống được
+  để máy sinh mã. Không áp cho mã sản phẩm, không tự viết hoa. Biểu mẫu tạo mới của giao diện kiểm cùng luật và ghi chú dưới
+  ô mã; ô mã Phân loại VTBB khóa lúc sửa cho khớp máy chủ. Sửa bài kiểm kho cũ đang tạo mã có gạch dưới sang mã viết liền.
+  Sau lượt rà mã: tệp CSV kho có dòng mới thiếu mã thì bỏ dòng đó; kho con nhà máy do script tồn ban đầu tạo nay mang mã
+  viết liền (VTBBDEGO), tên cũ có gạch vẫn tra ra đúng kho; đơn vị chuẩn chèn mới có mã không dấu (THUNG, TAN), trùng thì thêm số.
+  Mã nguồn: `backend/app/core/code_format.py`, `backend/app/core/crud.py`, `backend/app/modules/catalog/schema.py`,
+  `backend/app/modules/product/schema.py`, `backend/app/modules/import_tool/catalog_import.py`, `frontend-v2/src/shared/crud/plain-code.ts`,
+  `backend/app/modules/stock/opening_import.py`, `backend/app/modules/catalog/standard_units.py`,
+  `test/backend/test_ma_danh_muc_viet_lien_cr810.py`.
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.

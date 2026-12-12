@@ -108,9 +108,9 @@ def test_nt03_kho_tong_gom_bon_kho_con_va_khong_bat_so_moi(db, world, client_as)
     company = _company(db)
     db.commit()
 
-    tong = client.post("/api/warehouses", json={"code": "DEGO_CT", "name": "Nhà máy DEGO Cần Thơ", "is_group": True,
+    tong = client.post("/api/warehouses", json={"code": "DEGOCT", "name": "Nhà máy DEGO Cần Thơ", "is_group": True,
                                                 "warehouse_type": 1, "company_id": company.id}).json()["data"]
-    for code in ("VTBB_DEGO", "NL_DEGO", "BTP_DEGO", "TP_DEGO"):
+    for code in ("VTBBDEGO", "NLDEGO", "BTPDEGO", "TPDEGO"):   # bao-CR-810: mã viết liền
         res = client.post("/api/warehouses", json={"code": code, "name": code, "warehouse_type": 1, "parent_id": tong["id"],
                                                    "company_id": company.id, "uses_stock_ledger": True})
         assert res.status_code == 201, res.text
@@ -246,10 +246,10 @@ def test_cot_chu_moi_cua_kho_co_tran_do_dai_o_schema():
 
     for field, limit in (("misa_code", 50), ("contact_name", 100), ("contact_phone", 30), ("note", 500)):
         with pytest.raises(ValidationError):
-            WarehouseCreate(name="Kho", **{field: "x" * (limit + 1)})
+            WarehouseCreate(code="KHO1", name="Kho", **{field: "x" * (limit + 1)})
         with pytest.raises(ValidationError):
             WarehouseUpdate(**{field: "x" * (limit + 1)})
-        assert getattr(WarehouseCreate(name="Kho", **{field: "x" * limit}), field) == "x" * limit
+        assert getattr(WarehouseCreate(code="KHO1", name="Kho", **{field: "x" * limit}), field) == "x" * limit
 
 
 # ── Nhóm B: loại nhập xuất, bộ mã ────────────────────────────────────────────────────────────────────

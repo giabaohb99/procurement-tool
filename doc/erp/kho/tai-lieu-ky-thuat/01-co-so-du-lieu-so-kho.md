@@ -198,6 +198,8 @@ Bài kiểm chạy SQLite không bật khóa ngoài, nên mọi luật *không x
 
 Cột đang có: `code` (25, unique), `name` (255), `address`, `is_active`. Mã kho cũ **giữ nguyên**, không đổi.
 
+**Luật mã (chủ dự án chốt 12/12/2026):** mã kho MỚI chỉ gồm chữ cái không dấu và chữ số viết liền (`NLDEGO`, `KHO1`), không dấu gạch dưới, gạch ngang, khoảng trắng; kiểm ở ô tạo mới, nhập CSV và Quản lý Import. Cùng luật cho Đơn vị tính, Phân loại VTBB, Bộ phận đặt hàng, Thương hiệu hàng hóa; không áp cho mã sản phẩm; mã cũ có gạch vẫn sửa được các ô khác.
+
 | Cột | Kiểu | Nghĩa |
 |---|---|---|
 | warehouse_type | SMALLINT, mặc định 0 | `WarehouseType`: kho công ty, kho tại nơi gia công, kho thương mại, kho trung chuyển |

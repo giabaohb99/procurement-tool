@@ -3,7 +3,7 @@ import { BookCheck, CircleCheck, CircleX, FolderTree, Hash } from 'lucide-react'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { WAREHOUSE_TYPE, WAREHOUSE_TYPE_CODE } from '@/shared/constants/statuses'
-import type { CrudConfig, CrudRecord } from '@/shared/crud'
+import { PLAIN_CODE_RULE, type CrudConfig, type CrudRecord } from '@/shared/crud'
 import { StockDocCreateMenu } from '../components/stock-doc-create-menu'
 import { StockDocTable } from '../components/stock-doc-table'
 import { WarehouseChildrenTable } from '../components/warehouse-children-table'
@@ -132,8 +132,9 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
       required: true,
       readonlyOnEdit: true,
       section: 'Thông tin chung',
-      placeholder: 'VD: KHO-HN, KHO-HCM',
-      hint: 'Mã dùng khi import/export và khi chọn kho nhập ở dòng hàng. Không thể sửa sau khi tạo.',
+      placeholder: 'VD: KHOHN, NLDEGO',
+      pattern: PLAIN_CODE_RULE,
+      hint: 'Chỉ chữ không dấu và số viết liền, không dấu gạch, không khoảng trắng. Mã dùng khi import/export và khi chọn kho nhập ở dòng hàng. Không thể sửa sau khi tạo.',
     },
     {
       name: 'name',
