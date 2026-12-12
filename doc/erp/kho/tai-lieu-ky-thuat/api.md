@@ -69,22 +69,27 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
   - `warehouse_type` đổi nhãn thành loại địa điểm: 1 Nhà máy, 2 Nơi gia công, 3 Thương mại, 4 Đang vận chuyển, thêm 5 Kho cảng.
   - Cột mới của `tab_warehouse` (migration `stock815`): `level`, `sub_kind`, `ward`, `province`, `contact_email`,
     `receiving_hours`, `sort_order`; ghi chú giao hàng dùng `note`. `GET /api/warehouses` trả thêm các cột này (chỉ đọc).
-  - Ba dòng máy tạo: `KHOTONG` (cấp 0), `VANCHUYEN` và `KHOCANG` (cấp 1, mỗi kho một kho con `VANCHUYEN1`, `KHOCANG1`).
-    Kho có trước giữ `level` = 2, `sub_kind` = 0 tới khi script chuyển dữ liệu cũ xếp lại.
+  - Dòng máy tạo: `KHOTONG` (cấp 0); `VANCHUYEN` (cấp 1) với kho con `VANCHUYEN1`; `KHOCANG` (cấp 1) với hai kho con `KHOCANG1`
+    *Hàng về cảng* (Dùng được) và `KHOCANGQ` *Chờ thông quan* (Chờ kiểm). Kho có trước giữ `level` = 2, `sub_kind` = 0 tới khi script
+    chuyển dữ liệu cũ xếp lại.
+  - Bảng mới `tab_warehouse_item_group` (`warehouse_id`, `item_group_id`, duy nhất theo cặp): kho con nhận phân loại hàng nào (plan
+    bản 0.4 mục 2.3, M1). Ghi qua `item_group_ids` của đường kho con.
 - **Dạng trả về của các đường mục 3.2 phase-01** (đường đang dựng, chưa có trong bảng mục 1). Lớp Pydantic ở
   `backend/app/modules/stock/warehouse_schema.py`; tên trường theo đề xuất của người dựng màn 3 / 7 / 8. Chung: danh sách trả
   `items` + `total` + `kpi`, tham số `page`, `page_size`, `sort_by`, `sort_dir`; mã hàng mỗi dòng có `product_id, product_code,
   product_name, brand_id, brand_name, unit_name, group_name`; **mọi trường tiền là `null` khi thiếu `stock_value.read`**; ĐMH
-  đang về (`incoming_qty`) không cộng vào tồn nào; kho con Giữ hộ không có giá trị.
+  đang về (`incoming_qty`) không cộng vào tồn nào; kho con Giữ hộ không có giá trị. Dòng gộp nhiều công ty (màn 3, 7, 8, tham số
+  `company_id`) chỉ có tiền khi người xem được xem tiền mọi công ty trong dòng. Tên số theo plan bản 0.4 mục 3.1: *Đang tới*
+  `arriving_qty`, *Thiếu so với mức* `short_qty`, *Cần đặt thêm* `reorder_qty`.
 
 | Đường | Lớp trả về | Ghi chú |
 |---|---|---|
-| `GET /api/stock/warehouse-tree` | `WarehouseTreeOut {total, sites[], system_sites[]}` | Mỗi kho vật lý `SiteOut`: thông tin, địa chỉ, `kind` (`total` / `site` / `transit` / `port`), `subs[]` (`SubOut`: `has_stock`, `has_docs`), `item_count`, `short_count`, `value` |
+| `GET /api/stock/warehouse-tree` | `WarehouseTreeOut {total, sites[], system_sites[]}` | Mỗi kho vật lý `SiteOut`: thông tin, địa chỉ, `kind` (`total` / `site` / `transit` / `port`), `subs[]` (`SubOut`: `counted`, `misa_code`, `alias`, `item_group_ids`, `item_group_names`, `uses_stock_ledger`, `has_stock`, `has_docs`), `item_count`, `short_count`, `value` |
 | `POST /api/stock/sites` | vào `SiteCreate`, ra `SiteOut` | `warehouse_type` 1..3; `subs` trống thì máy tạo theo mẫu loại địa điểm; mã kho con trống thì máy gợi ý (mã kho + `Q` / `L` / `H` / `G`) |
 | `PATCH /api/stock/sites/{id}` | vào `SiteUpdate`, ra `SiteOut` | Không đổi mã, loại; kho hệ thống: 400 |
-| `POST /api/stock/sites/{id}/subs` · `PATCH /api/stock/subs/{id}` · `DELETE /api/stock/subs/{id}` | vào `SubCreate` / `SubUpdate`, ra `SubOut` | Đổi mã, loại, xóa chỉ khi chưa có phiếu |
-| `GET /api/stock/sites/{id}/matrix` | `SiteMatrixOut {site, subs[], items[], total, kpi, can_see_value}` | Dòng `SiteMatrixRow`: `by_sub {"<sub_id>": qty}`, `on_hand_qty`, `usable_qty`, `pending_qc_qty`, `defect_qty`, `scrap_qty`, `held_qty`, `transit_in_qty`, `incoming_qty`, `min_qty`, `short_qty`, `avg_cost`, `value`, `scrap_value`. Có `sub_id` thì dòng là `SubStockRow` (tình trạng, lô, chủ hàng, lần nhập / xuất gần nhất). Lọc `q, product_group, brand_id, sub_id, short, defect, pending_qc, incoming` |
-| `GET /api/stock/total-matrix` | `TotalMatrixOut {sites[], items[], total, kpi, can_see_value}` | `sites[]` là thứ tự cột (`ColumnOut`: `kind` `site` / `transit` / `port`). Dòng `TotalMatrixRow`: `by_site`, `transit_qty`, `port_qty`, `total_qty`, `total_value`, `usable_qty`, `pending_qc_qty`, `defect_qty`, `defect_value`, `scrap_qty`, `incoming_qty`, `min_qty`, `short_qty`. `kpi`: `items_in_stock, total_value, defect_value, defect_items, short_items, transit_docs, transit_late_docs`. Lọc `q, product_group, brand_id, site_id, sub_kind, short, defect` |
+| `POST /api/stock/sites/{id}/subs` · `PATCH /api/stock/subs/{id}` · `DELETE /api/stock/subs/{id}` | vào `SubCreate` / `SubUpdate`, ra `SubOut` | Đổi mã, loại, xóa chỉ khi chưa có phiếu; `item_group_ids` gửi lên là thay cả bộ; `misa_code` trống thì lấy của kho vật lý |
+| `GET /api/stock/sites/{id}/matrix` | `SiteMatrixOut {site, subs[], items[], total, kpi, can_see_value}` | Dòng `SiteMatrixRow`: `by_sub {"<sub_id>": qty}`, `on_hand_qty`, `usable_qty`, `pending_qc_qty`, `defect_qty`, `scrap_qty`, `held_qty`, `arriving_qty`, `incoming_qty`, `min_qty`, `short_qty`, `avg_cost`, `value`, `scrap_value`. Có `sub_id` thì dòng là `SubStockRow` (tình trạng, lô, chủ hàng, lần nhập / xuất gần nhất). Lọc `q, product_group, brand_id, sub_id, short, defect, pending_qc, incoming` |
+| `GET /api/stock/total-matrix` | `TotalMatrixOut {sites[], items[], total, kpi, can_see_value}` | `sites[]` là thứ tự cột (`ColumnOut`: `kind` `site` / `transit` / `port`). Dòng `TotalMatrixRow`: `by_site`, `transit_qty`, `port_qty`, `total_qty`, `total_value`, `usable_qty`, `pending_qc_qty`, `defect_qty`, `defect_value`, `scrap_qty`, `arriving_qty`, `incoming_qty`, `min_qty`, `short_qty`, `reorder_qty`. `kpi`: `items_in_stock, total_value, defect_value, defect_items, short_items, transit_docs, transit_late_docs`. Lọc `q, company_id, product_group, brand_id, site_id, sub_kind, short, defect` |
 | `GET /api/stock/total-matrix/expand?product_code=&brand_id=` | `TotalExpandOut {subs[], transit[]}` | Mở một dòng màn 3 |
 | `GET /api/stock/transit-docs?late_days=7&only_late=1` | `TransitDocsOut {items[], total}` | Dòng: `id, code, from_name, to_name, shipped_at, item_count, days, is_late` |
 | `GET /api/stock/lookup?mode=item\|sub` | `LookupOut {mode, items[], total, kpi, can_see_value}` | `item`: `LookupItemRow`; `sub`: `LookupSubRow` (dòng Đang vận chuyển / Kho cảng có `sub_kind` null, `site_kind`) |

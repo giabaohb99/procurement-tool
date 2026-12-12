@@ -53,6 +53,24 @@ class Warehouse(Base, AuditMixin):
     sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
+class WarehouseItemGroup(Base, AuditMixin):
+    """Kho con nhận phân loại hàng nào (bao-CR-810 phần A, plan bản 0.4 mục 2.3, điểm M1). Nhiều với nhiều.
+
+    Máy dùng để chọn kho con nhận mặc định khi ĐMH ghi kho vật lý: phân loại của mã thuộc nhiều kho con cùng kho vật lý thì lấy kho
+    con đứng trước (`sort_order`); không khớp kho con nào thì để trống, thủ kho chọn lúc nhận. Xóa kho con hay phân loại thì dòng
+    liên kết đi theo (CASCADE).
+    """
+
+    __tablename__ = "tab_warehouse_item_group"
+    __table_args__ = (
+        UniqueConstraint("warehouse_id", "item_group_id", name="uq_tab_warehouse_item_group_pair"),
+        Index("ix_tab_warehouse_item_group_group", "item_group_id"),
+    )
+
+    warehouse_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tab_warehouse.id", ondelete="CASCADE"))
+    item_group_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tab_item_group.id", ondelete="CASCADE"))
+
+
 class WarehouseKeeper(Base, AuditMixin):
     """Thủ kho được giao kho nào (bao-CR-810, `doc/erp/kho/chuc-nang/03-...md` mục 4.1). Nhiều với nhiều.
 

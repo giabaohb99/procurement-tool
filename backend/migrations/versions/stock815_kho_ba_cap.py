@@ -2,8 +2,9 @@
 
 - `tab_warehouse`: `level` (0 kho tong, 1 kho vat ly, 2 kho con), `sub_kind` (loai kho con), dia chi va lien he
   (`ward`, `province`, `contact_email`, `receiving_hours`), `sort_order` (thu tu cot kho con).
-- Tao ba dong may tao: KHOTONG (cap 0), hai kho he thong cap 1 VANCHUYEN (Dang van chuyen, loai 4) va KHOCANG (Kho cang,
-  loai 5), moi kho he thong mot kho con VANCHUYEN1 / KHOCANG1 (loai Dung duoc, dung so kho).
+- `tab_warehouse_item_group`: kho con nhan phan loai hang nao (plan ban 0.4 muc 2.3, M1), nhieu voi nhieu.
+- Tao dong may tao: KHOTONG (cap 0); hai kho he thong cap 1: VANCHUYEN (Dang van chuyen, loai 4) voi kho con VANCHUYEN1,
+  KHOCANG (Kho cang, loai 5) voi hai kho con KHOCANG1 *Hang ve cang* (Dung duoc) va KHOCANGQ *Cho thong quan* (Cho kiem).
 - Dong co truoc giu `level` = 2, `sub_kind` = 0; script chuyen du lieu cu xep lai (chay thu, chu du an duyet roi moi ghi).
 
 Chi THEM; moi cot moi co `server_default`. Chay lai duoc: kiem ton tai truoc khi tao; ma da co thi nhan dong do va dat lai cap,
@@ -35,14 +36,16 @@ _COLUMNS = (
 
 #  Khop `app/core/stock_codes.py` (WarehouseLevel, SubWarehouseKind, WarehouseType, *_CODE).
 _LEVEL_TOTAL, _LEVEL_SITE, _LEVEL_SUB = 0, 1, 2
-_KIND_NONE, _KIND_USABLE = 0, 1
+_KIND_NONE, _KIND_USABLE, _KIND_PENDING_QC = 0, 1, 2
 _TYPE_UNSET, _TYPE_TRANSIT, _TYPE_PORT = 0, 4, 5
 _TOTAL = "KHOTONG"
-#  (ma kho vat ly, ten, loai, ma kho con, ten kho con, thu tu)
+#  (ma kho vat ly, ten, loai, thu tu, ((ma kho con, ten, loai kho con), ...))
 _SYSTEM_SITES = (
-    ("VANCHUYEN", "Đang vận chuyển", _TYPE_TRANSIT, "VANCHUYEN1", "Đang vận chuyển", 900),
-    ("KHOCANG", "Kho cảng", _TYPE_PORT, "KHOCANG1", "Kho cảng", 910),
+    ("VANCHUYEN", "Đang vận chuyển", _TYPE_TRANSIT, 900, (("VANCHUYEN1", "Đang vận chuyển", _KIND_USABLE),)),
+    ("KHOCANG", "Kho cảng", _TYPE_PORT, 910, (("KHOCANG1", "Hàng về cảng", _KIND_USABLE),
+                                              ("KHOCANGQ", "Chờ thông quan", _KIND_PENDING_QC))),
 )
+_LINK = "tab_warehouse_item_group"
 
 
 def _insp():
@@ -82,17 +85,33 @@ def upgrade() -> None:
             op.add_column(_TABLE, column.copy())
     total_id = _upsert(_TOTAL, "Kho tổng", level=_LEVEL_TOTAL, sub_kind=_KIND_NONE, wtype=_TYPE_UNSET, parent_id=None,
                        is_group=True, uses_ledger=False, sort_order=0)
-    for site_code, site_name, wtype, sub_code, sub_name, order in _SYSTEM_SITES:
+    for site_code, site_name, wtype, order, subs in _SYSTEM_SITES:
         site_id = _upsert(site_code, site_name, level=_LEVEL_SITE, sub_kind=_KIND_NONE, wtype=wtype, parent_id=total_id,
                           is_group=True, uses_ledger=False, sort_order=order)
-        _upsert(sub_code, sub_name, level=_LEVEL_SUB, sub_kind=_KIND_USABLE, wtype=_TYPE_UNSET, parent_id=site_id,
-                is_group=False, uses_ledger=True, sort_order=0)
+        for index, (sub_code, sub_name, kind) in enumerate(subs):
+            _upsert(sub_code, sub_name, level=_LEVEL_SUB, sub_kind=kind, wtype=_TYPE_UNSET, parent_id=site_id,
+                    is_group=False, uses_ledger=True, sort_order=index + 1)
+    if not _insp().has_table(_LINK):
+        op.create_table(
+            _LINK,
+            sa.Column("id", sa.BigInteger(), primary_key=True, autoincrement=True),
+            sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
+            sa.Column("created_by", sa.BigInteger(), nullable=False, server_default="0"),
+            sa.Column("updated_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
+            sa.Column("updated_by", sa.BigInteger(), nullable=False, server_default="0"),
+            sa.Column("warehouse_id", sa.BigInteger(), sa.ForeignKey("tab_warehouse.id", ondelete="CASCADE"), nullable=False),
+            sa.Column("item_group_id", sa.BigInteger(), sa.ForeignKey("tab_item_group.id", ondelete="CASCADE"), nullable=False),
+            sa.UniqueConstraint("warehouse_id", "item_group_id", name="uq_tab_warehouse_item_group_pair"),
+        )
+        op.create_index("ix_tab_warehouse_item_group_group", _LINK, ["item_group_id"])
 
 
 def downgrade() -> None:
     bind = op.get_bind()
+    if _insp().has_table(_LINK):
+        op.drop_table(_LINK)
     if _has_column("level"):
-        codes = [sub for _, _, _, sub, _, _ in _SYSTEM_SITES] + [site for site, *_ in _SYSTEM_SITES] + [_TOTAL]
+        codes = ([sub for *_, subs in _SYSTEM_SITES for sub, _, _ in subs] + [site for site, *_ in _SYSTEM_SITES] + [_TOTAL])
         ids = [i for i in (_find(c) for c in codes) if i is not None]
         if ids:
             id_list = ", ".join(str(int(i)) for i in ids)

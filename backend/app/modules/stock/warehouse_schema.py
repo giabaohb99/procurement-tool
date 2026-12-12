@@ -11,6 +11,9 @@ Quy ước chung của mọi bản trả về ở đây:
   vi công ty của dòng tồn; giao diện ẩn cột, không cho xếp theo cột đó.
 - *ĐMH đang về* (`incoming_po_qty`) KHÔNG cộng vào tồn nào.
 - Kho con loại Giữ hộ không có giá trị: trường tiền của nó luôn `None`.
+- Dòng gộp nhiều công ty (màn 3, 7, 8) chỉ có tiền khi người xem được xem tiền MỌI công ty có trong dòng (plan bản 0.4 mục 3.2); ba
+  màn này nhận tham số `company_id`. Số theo công ty lấy công ty của dòng tồn, không lấy của kho.
+- Tên số theo plan bản 0.4 mục 3.1: *Đang tới* `arriving_qty`, *Thiếu so với mức* `short_qty`, *Cần đặt thêm* `reorder_qty`.
 """
 from datetime import date, datetime
 from decimal import Decimal
@@ -54,6 +57,7 @@ class SiteSubIn(BaseModel):
     name: Str255
     sub_kind: int = Field(ge=1, le=5)           # `SubWarehouseKind`
     sort_order: int = Field(0, ge=0, le=32767)
+    item_group_ids: list[RefId] = Field(default_factory=list, max_length=200)   # phân loại hàng kho con nhận (plan 2.3, M1)
 
 
 class SiteCreate(_SiteContact):
@@ -95,16 +99,25 @@ class SubCreate(BaseModel):
     name: Str255
     sub_kind: int = Field(ge=1, le=5)
     sort_order: int | None = Field(None, ge=0, le=32767)   # trống: đứng cuối
+    misa_code: Str50 = ""                       # trống: lấy của kho vật lý
+    alias: Str255 = ""
+    item_group_ids: list[RefId] = Field(default_factory=list, max_length=200)   # phân loại hàng kho con nhận (plan 2.3, M1)
 
 
 class SubUpdate(BaseModel):
-    """`PATCH /api/stock/subs/{id}`. Đổi `code` / `sub_kind` chỉ khi kho con chưa có phiếu (400 nếu đã có)."""
+    """`PATCH /api/stock/subs/{id}`. Đổi `code` / `sub_kind` chỉ khi kho con chưa có phiếu (400 nếu đã có).
+
+    `item_group_ids` gửi lên là THAY cả bộ phân loại hàng của kho con.
+    """
 
     code: NewCode | None = None
     name: Str255 | None = None
     sub_kind: int | None = Field(None, ge=1, le=5)
     sort_order: int | None = Field(None, ge=0, le=32767)
     is_active: bool | None = None
+    misa_code: Str50 | None = None
+    alias: Str255 | None = None
+    item_group_ids: list[RefId] | None = Field(None, max_length=200)
 
 
 # ════════════════════════════ Màn 1: cây kho (`GET /api/stock/warehouse-tree`) ════════════════════════════
@@ -117,6 +130,12 @@ class SubOut(BaseModel):
     sub_kind_label: str
     sort_order: int
     is_active: bool
+    counted: bool                               # có tính vào tồn tại kho / kho tổng (máy suy từ loại, hiện chữ xám)
+    misa_code: str = ""                         # trống: lấy của kho vật lý
+    alias: str = ""
+    item_group_ids: list[int] = Field(default_factory=list)
+    item_group_names: list[str] = Field(default_factory=list)
+    uses_stock_ledger: bool                     # sai: nhãn *Chưa bật sổ* (kho cũ chưa chuyển dữ liệu)
     has_stock: bool                             # còn dòng tồn khác 0
     has_docs: bool                              # đã có phiếu: không xóa, không đổi mã / loại
 
@@ -193,10 +212,10 @@ class SiteMatrixRow(ProductCols):
     defect_qty: Qty
     scrap_qty: Qty                              # không cộng vào tồn tại kho
     held_qty: Qty                               # giữ hộ: không cộng, không giá trị
-    transit_in_qty: Qty                         # đang chuyển tới kho này (phiếu hai bước chưa nhận)
+    arriving_qty: Qty                           # *Đang tới*: hàng thường của phiếu gửi tới kho này chưa nhận + Kho cảng › Hàng về cảng có kho đích này
     incoming_qty: Qty                           # ĐMH đang về kho này, không cộng
     min_qty: Qty | None = None                  # mức tối thiểu ở kho vật lý; `None` là chưa đặt mức
-    short_qty: Qty | None = None                # mức − (dùng được + đang chuyển tới); `None` khi chưa đặt mức hoặc không thiếu
+    short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới); `None` khi chưa đặt mức hoặc không thiếu
     avg_cost: Money = None
     value: Money = None                         # tồn tại kho × giá bình quân, không gồm VAT
     scrap_value: Money = None
@@ -221,7 +240,7 @@ class SiteKpi(BaseModel):
     defect_items: int
     pending_qc_items: int
     short_items: int
-    transit_in_docs: int
+    arriving_docs: int                          # phiếu gửi tới kho này chưa nhận đủ
 
 
 class SiteMatrixOut(BaseModel):
@@ -234,7 +253,8 @@ class SiteMatrixOut(BaseModel):
 
 
 # ════════════════════════════ Màn 3: tồn kho tổng (`GET /api/stock/total-matrix`) ════════════════════════════
-#  Tham số: q, product_group, brand_id, site_id (có hàng ở kho), sub_kind, short=1, defect=1, page, page_size, sort_by, sort_dir.
+#  Tham số: q, company_id, product_group, brand_id, site_id (có hàng ở kho), sub_kind, short=1, defect=1, page, page_size, sort_by,
+#  sort_dir.
 
 class TotalMatrixRow(ProductCols):
     by_site: dict[str, Qty]                     # tồn tại kho theo kho vật lý thường (khóa = `ColumnOut.id`)
@@ -247,9 +267,11 @@ class TotalMatrixRow(ProductCols):
     defect_qty: Qty
     defect_value: Money = None
     scrap_qty: Qty
+    arriving_qty: Qty                           # *Đang tới* = hàng thường ở Đang vận chuyển + Kho cảng › Hàng về cảng (Chờ thông quan không bù)
     incoming_qty: Qty                           # ĐMH đang về, không cộng
     min_qty: Qty | None = None                  # mức ở kho tổng
-    short_qty: Qty | None = None                # mức − (dùng được + đang vận chuyển + Kho cảng)
+    short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới)
+    reorder_qty: Qty | None = None              # *Cần đặt thêm* = thiếu so với mức − ĐMH đang về (nhỏ hơn 0 thì 0)
 
 
 class TotalKpi(BaseModel):
@@ -336,10 +358,12 @@ class LookupItemRow(ProductCols):
     total_qty: Qty
     scrap_qty: Qty
     incoming_qty: Qty
+    arriving_qty: Qty
     avg_cost: Money = None
     value: Money = None
     min_qty: Qty | None = None
     short_qty: Qty | None = None
+    reorder_qty: Qty | None = None
 
 
 class LookupSubRow(ProductCols):
@@ -396,11 +420,13 @@ class ItemKpi(BaseModel):
     usable_qty: Qty
     defect_qty: Qty
     transit_qty: Qty
+    arriving_qty: Qty
     incoming_qty: Qty
     avg_cost: Money = None
     value: Money = None
     min_qty: Qty | None = None
     short_qty: Qty | None = None
+    reorder_qty: Qty | None = None
 
 
 class ItemPeriod(BaseModel):
