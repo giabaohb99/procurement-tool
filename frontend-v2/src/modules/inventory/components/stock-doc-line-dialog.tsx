@@ -28,7 +28,7 @@ import {
  */
 const FIELD_GROUPS: { title: string; keys: string[] }[] = [
   { title: 'Hàng', keys: ['unit', 'brand', 'condition', 'lot', 'to_brand', 'to_condition'] },
-  { title: 'Số lượng', keys: ['qty_requested', 'qty', 'entry_unit', 'entry_qty', 'entry_factor', 'qty_before', 'qty_after'] },
+  { title: 'Số lượng', keys: ['book_qty', 'counted_qty', 'qty_requested', 'qty', 'entry_unit', 'entry_qty', 'entry_factor', 'qty_before', 'qty_after'] },
   { title: 'Giá và tiền', keys: ['entry_unit_cost', 'unit_cost', 'vat_rate', 'amount', 'sale_price', 'sale_amount'] },
   { title: 'Đóng gói', keys: ['pack_qty', 'pack_size'] },
   { title: 'Ghi chú', keys: ['note'] },
@@ -39,7 +39,7 @@ const ENTRY_KEYS = new Set(['entry_qty', 'entry_factor', 'entry_unit_cost'])
 /** Ô bày cả hàng ngang của lưới hai cột. */
 const WIDE_KEYS = new Set(['note', 'entry_unit'])
 /** Ô luôn chỉ xem (máy chủ điền), kể cả khi phiếu sửa được. */
-const ALWAYS_READ_ONLY = new Set(['unit', 'lot', 'amount', 'sale_amount', 'qty_before', 'qty_after'])
+const ALWAYS_READ_ONLY = new Set(['unit', 'lot', 'amount', 'sale_amount', 'qty_before', 'qty_after', 'book_qty'])
 
 interface StockDocLineDialogProps {
   /** Dòng đang mở; `null` = hộp đóng. */
@@ -60,6 +60,8 @@ interface StockDocLineDialogProps {
   onDelete: () => void
   /** Được gắn / gỡ tệp của dòng (quyền `stock_doc.write`); phiếu đã xác nhận vẫn gắn được vì tệp không đổi tồn. */
   canManageFiles?: boolean
+  /** Đếm mù (công tắc *Ẩn tồn sổ* của trang): giấu tồn sổ, số chênh của dòng đếm, tồn trước, tồn sau. */
+  hideBook?: boolean
 }
 
 /**
@@ -84,6 +86,7 @@ export function StockDocLineDialog({
   onChange,
   onDelete,
   canManageFiles = false,
+  hideBook = false,
 }: StockDocLineDialogProps) {
   const open = line !== null
   const [entryOpened, setEntryOpened] = useState(false)
@@ -93,7 +96,10 @@ export function StockDocLineDialog({
 
   if (!line) return <Dialog open={false} onOpenChange={onOpenChange} />
 
-  const layout = getStockDocLineLayout(docType, lines, editable, saleLine)
+  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook)
+  //  Dòng đếm: số lượng hiện ở đầu hộp là số đếm (số chênh để lộ tồn sổ khi đếm mù).
+  const headlineQty = line.is_count_line ? line.counted_qty : effectiveQty(line)
+  const shownStock = layout.hideBook ? undefined : stock
   const headerByKey = new Map(buildStockDocLineColumns(layout).map((column) => [column.key, column.header]))
   const rowLabel = `dòng ${index + 1}`
   const entryOpen = isLineEntryOpen(line, entryOpened)
@@ -102,7 +108,7 @@ export function StockDocLineDialog({
     const header = headerByKey.get(key)
     if (header === undefined) return null
     if (ENTRY_KEYS.has(key) && !entryOpen) return null
-    if ((key === 'qty_before' || key === 'qty_after') && !stock) return null
+    if ((key === 'qty_before' || key === 'qty_after') && !shownStock) return null
     const required = header.endsWith(' *')
     const label = required ? header.slice(0, -2) : header
     const fieldEditable = editable && !ALWAYS_READ_ONLY.has(key)
@@ -111,7 +117,7 @@ export function StockDocLineDialog({
       editable,
       brands,
       units,
-      stock,
+      stock: shownStock,
       rowLabel,
       entryOpen,
       onOpenEntry: () => setEntryOpened(true),
@@ -144,8 +150,9 @@ export function StockDocLineDialog({
             Dòng {index + 1}: {line.product_name || line.product_code || 'Chưa chọn mã hàng'}
           </DialogTitle>
           <DialogDescription>
-            {formatQuantity(effectiveQty(line))} {line.unit_name}
-            {stock && ` · Tồn trước ${formatQuantity(stock.before)} · Tồn sau ${formatQuantity(stock.after)}`}
+            {line.is_count_line ? (headlineQty === null ? 'Chưa đếm' : `Đếm ${formatQuantity(headlineQty)}`) : formatQuantity(headlineQty)}{' '}
+            {line.unit_name}
+            {shownStock && ` · Tồn trước ${formatQuantity(shownStock.before)} · Tồn sau ${formatQuantity(shownStock.after)}`}
             {editable ? ' · Sửa tới đâu ghi vào phiếu tới đó; phiếu chỉ lưu khi bấm Lưu của trang.' : ' · Phiếu không còn sửa được, hộp chỉ để xem.'}
           </DialogDescription>
         </DialogHeader>
@@ -169,7 +176,7 @@ export function StockDocLineDialog({
                   editable,
                   brands,
                   units,
-                  stock,
+                  stock: shownStock,
                   rowLabel,
                   entryOpen,
                   onOpenEntry: () => setEntryOpened(true),

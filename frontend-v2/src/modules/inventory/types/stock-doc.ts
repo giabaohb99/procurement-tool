@@ -47,6 +47,11 @@ export interface StockDocLine {
   aged_from?: string | null
   pack_qty?: DecimalValue
   pack_size?: number | null
+  /** Kiểm kê bản nhẹ (phiếu điều chỉnh): tồn sổ tại ngày của phiếu; khác `null` là dòng đếm. Máy chủ tính, chốt lúc xác nhận. */
+  book_qty?: DecimalValue
+  /** Số đếm của dòng đếm; `null` = chưa đếm (chặn xác nhận). */
+  counted_qty?: DecimalValue
+  is_count_line?: boolean
   note: string
 }
 
@@ -227,6 +232,12 @@ export interface StockDocLineDraft {
   sale_price: number | null
   sale_amount: number | null
   vat_rate: number | null
+  /** Dòng đếm của kiểm kê bản nhẹ: số chênh = số đếm trừ tồn sổ, máy tính; không gõ chênh tay. */
+  is_count_line: boolean
+  /** Tồn sổ tại ngày của phiếu (máy chủ trả, chỉ đọc). */
+  book_qty: number | null
+  /** Số đếm; `null` = chưa đếm (khác 0 = đếm được không cái nào). */
+  counted_qty: number | null
   /**
    * Ô dòng máy chủ trả mà màn không sửa (ngày hàng về của tồn ban đầu, lô nhận, dòng gốc...). Gửi lại đúng giá trị khi lưu,
    * không gửi giá trị trống đè lên.

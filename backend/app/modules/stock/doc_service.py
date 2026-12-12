@@ -29,7 +29,7 @@ MAX_QTY = Decimal(10) ** 15
 _LINE_FIELDS = ("brand_id", "condition", "lot_id", "owner_type", "owner_id", "to_brand_id", "to_condition", "to_lot_id", "qty",
                 "pack_qty", "pack_size", "unit_cost", "amount", "sale_price", "source_line_id", "qty_requested",
                 "entry_unit_id", "entry_qty", "entry_factor", "vat_rate", "sale_amount", "expense_amount", "ref_line_id",
-                "aged_from", "note")
+                "aged_from", "counted_qty", "note")
 _DOC_LABELS = {int(k): v for k, v in STOCK_DOC_TYPE_LABELS.items()}
 _STATUS_LABELS = {int(k): v for k, v in STOCK_DOC_STATUS_LABELS.items()}
 _CONDITION_LABELS = {int(k): v for k, v in STOCK_CONDITION_LABELS.items()}
@@ -178,6 +178,7 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
             int(doc.doc_type) == int(StockDocType.RECEIPT) and line.entry_qty is not None)
         if not keeps_amount:
             line.amount = None
+        _apply_count_mode(doc, line, values, is_new, where)
         line.updated_by = actor_id
     dropped = [line for line_id, line in current.items() if line_id not in kept]
     for line in dropped:
@@ -188,6 +189,26 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         from app.modules.attachment.service import delete_attachments_for
 
         delete_attachments_for(db, [("stock_doc_line", line.id) for line in dropped], commit=False)
+
+
+def _apply_count_mode(doc: StockDoc, line: StockDocLine, values: dict, is_new: bool, where: str) -> None:
+    """Kiểm kê bản nhẹ: dòng là DÒNG ĐẾM (có `book_qty`) hay dòng gõ chênh tay kiểu cũ.
+
+    Gửi `is_count_line` thì theo đó; không gửi thì dòng có số đếm là dòng đếm, dòng đang có giữ nguyên loại. Tồn sổ và chênh của
+    dòng đếm do `count_service.refresh_count_lines` tính ngay sau khi lưu; dòng đếm không mang số tiền người lập gõ.
+    """
+    wants_count = values.get("is_count_line")
+    if wants_count is None:
+        wants_count = line.counted_qty is not None or (not is_new and line.book_qty is not None)
+    if not wants_count:
+        line.book_qty = None
+        line.counted_qty = None
+        return
+    if int(doc.doc_type) != int(StockDocType.ADJUSTMENT):
+        raise HTTPException(400, f"{where}: số đếm, dòng đếm chỉ dùng cho phiếu điều chỉnh")
+    if line.book_qty is None:
+        line.book_qty = Decimal("0")
+    line.amount = None
 
 
 # ── Tạo, sửa, xóa phiếu nháp ─────────────────────────────────────────────────────────────────────────
@@ -210,7 +231,10 @@ def copy_doc(db: Session, source: StockDoc, actor_id: int) -> StockDoc:
               and hasattr(source, key)}
     lines = db.query(StockDocLine).filter(StockDocLine.doc_id == source.id).order_by(StockDocLine.line_no, StockDocLine.id).all()
     line_keys = [k for k in StockDocLineIn.model_fields if k not in _COPY_SKIP_LINE_KEYS]
-    payload = StockDocCreate(**header, lines=[{k: getattr(ln, k) for k in line_keys if hasattr(ln, k)} for ln in lines])
+    payload = StockDocCreate(**header, lines=[{**{k: getattr(ln, k) for k in line_keys if hasattr(ln, k)},
+                                               "is_count_line": ln.book_qty is not None,
+                                               #  Số đếm là của lần đếm cũ: phiếu chép giữ dòng đếm, để trống số đếm.
+                                               "counted_qty": None} for ln in lines])
     doc = create_doc(db, payload.model_dump(), actor_id)
     if int(source.status) == int(StockDocStatus.CANCELLED):
         doc.replaces_doc_id = source.id
@@ -238,6 +262,7 @@ def create_doc(db: Session, data: dict, actor_id: int) -> StockDoc:
     assign_doc_code(doc)
     _sync_lines(db, doc, lines, actor_id)
     db.flush()
+    _refresh_counts(db, doc)
     return doc
 
 
@@ -271,7 +296,14 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
     if lines is not None:
         _sync_lines(db, doc, lines, actor_id)
     db.flush()
+    _refresh_counts(db, doc)     # đổi ngày, kho, công ty cũng làm tồn sổ của dòng đếm đổi theo
     return doc
+
+
+def _refresh_counts(db: Session, doc: StockDoc) -> None:
+    from .count_service import refresh_count_lines   # nạp muộn: count_service nạp tệp này
+
+    refresh_count_lines(db, doc)
 
 
 def delete_doc(db: Session, doc: StockDoc) -> None:
@@ -408,6 +440,7 @@ def serialize_doc(db: Session, doc: StockDoc, show_value: bool) -> dict:
             "condition_label": _CONDITION_LABELS.get(int(ln.condition or 0), ""),
             "to_condition_label": _CONDITION_LABELS.get(int(ln.to_condition or 0), ""),
             "owner_type_label": _OWNER_LABELS.get(int(ln.owner_type or 0), ""),
+            "is_count_line": ln.book_qty is not None,
         })
         if not show_value:
             item["expense_amount"] = None

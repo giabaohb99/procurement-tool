@@ -12,7 +12,8 @@ import { formatMoney, formatQuantity, formatUnitPrice } from '@/shared/utils/for
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
 import type { StockDocLineDraft } from '../types/stock-doc'
-import { effectiveQty, usesEntryUnit, type LineStockView } from '../utils/stock-doc-form'
+import { countDiff, effectiveQty, usesEntryUnit, type LineStockView } from '../utils/stock-doc-form'
+import { CountedQtyInput } from './counted-qty-input'
 import { SignedNumberInput } from './signed-number-input'
 import { StockProductPicker } from './stock-product-picker'
 
@@ -35,6 +36,13 @@ export interface StockDocLineLayout {
   /** Phiếu điều chỉnh: số âm được (số chênh). */
   signed: boolean
   saleLine: boolean
+  /** Phiếu điều chỉnh có dòng đếm (kiểm kê bản nhẹ): thêm cột tồn sổ, số đếm. */
+  countMode: boolean
+  /**
+   * Đếm mù: giấu mọi số để lộ tồn sổ (cột tồn sổ, số chênh của dòng đếm, tồn trước, tồn sau) cho người đếm chỉ gõ số đếm.
+   * Chỉ là cách bày trên màn; máy chủ vẫn trả đủ.
+   */
+  hideBook: boolean
 }
 
 /**
@@ -49,14 +57,19 @@ export function getStockDocLineLayout(
   lines: readonly StockDocLineDraft[],
   editable: boolean,
   saleLine: boolean,
+  hideBook = false,
 ): StockDocLineLayout {
   const withCost = typesUnitCost(docType) && (editable || lines.some((line) => line.unit_cost !== null))
+  const signed = allowsNegativeQty(docType)
+  const countMode = signed && lines.some((line) => line.is_count_line)
   return {
     transfer: isTransferDoc(docType),
     withCost,
     showMoney: withCost || lines.some((line) => line.amount !== null),
-    signed: allowsNegativeQty(docType),
+    signed,
     saleLine,
+    countMode,
+    hideBook: countMode && hideBook,
   }
 }
 
@@ -72,6 +85,10 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
   ]
   if (layout.transfer) {
     cols.push({ key: 'to_brand', header: 'Thương hiệu nhận', width: 160 }, { key: 'to_condition', header: 'Tình trạng nhận', width: 130 })
+  }
+  if (layout.countMode) {
+    if (!layout.hideBook) cols.push({ key: 'book_qty', header: 'Tồn sổ', width: 110, align: 'right' })
+    cols.push({ key: 'counted_qty', header: 'Số đếm', width: 120, align: 'right' })
   }
   cols.push(
     { key: 'qty_requested', header: 'Số yêu cầu', width: 110, align: 'right', compactHidden: true },
@@ -97,10 +114,15 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
   cols.push(
     { key: 'pack_qty', header: 'Số thùng', width: 100, align: 'right', compactHidden: true },
     { key: 'pack_size', header: 'Quy cách thùng', width: 110, align: 'right', compactHidden: true },
-    { key: 'qty_before', header: 'Tồn trước', width: 110, align: 'right' },
-    { key: 'qty_after', header: 'Tồn sau', width: 130, align: 'right' },
-    { key: 'note', header: 'Ghi chú', width: 200, compactHidden: true },
   )
+  //  Đếm mù: tồn trước, tồn sau cũng để lộ số sổ nên giấu theo.
+  if (!layout.hideBook) {
+    cols.push(
+      { key: 'qty_before', header: 'Tồn trước', width: 110, align: 'right' },
+      { key: 'qty_after', header: 'Tồn sau', width: 130, align: 'right' },
+    )
+  }
+  cols.push({ key: 'note', header: 'Ghi chú', width: 200, compactHidden: true })
   return cols
 }
 
@@ -230,6 +252,20 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
     }
     case 'lot':
       return line.lot_no
+    case 'book_qty':
+      return line.is_count_line && !layout.hideBook ? <span className="tabular-nums">{formatQuantity(line.book_qty)}</span> : ''
+    case 'counted_qty':
+      if (!line.is_count_line) return ''
+      return editable ? (
+        <CountedQtyInput
+          value={line.counted_qty}
+          onChange={(counted) => update({ counted_qty: counted })}
+          ariaLabel={`Số đếm ${rowLabel}`}
+          className="h-8 text-right"
+        />
+      ) : (
+        <span className="tabular-nums">{formatQuantity(line.counted_qty)}</span>
+      )
     case 'qty_requested':
       return editable ? (
         <NumberInput
@@ -387,7 +423,27 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       ) : (
         <span className="tabular-nums">{line.pack_size ?? ''}</span>
       )
-    case 'qty':
+    case 'qty': {
+      //  Dòng đếm: số chênh do máy tính (số đếm trừ tồn sổ), không gõ tay; đếm mù thì giấu vì lộ tồn sổ.
+      if (line.is_count_line) {
+        if (layout.hideBook) return ''
+        const diff = countDiff(line)
+        if (diff === null) {
+          //  Có số đếm mà chưa có tồn sổ: dòng đếm mới thêm tay, máy chủ tính tồn sổ khi lưu.
+          return (
+            <span className="text-xs text-muted-foreground">{line.counted_qty === null ? 'Chưa đếm' : 'Lưu để tính'}</span>
+          )
+        }
+        return (
+          <span
+            className={cn('tabular-nums', diff < 0 && 'text-destructive', diff > 0 && 'text-emerald-700 dark:text-emerald-400')}
+            title="Số đếm trừ tồn sổ; máy tính lại theo sổ lúc xác nhận"
+          >
+            {diff > 0 ? '+' : ''}
+            {formatQuantity(diff)}
+          </span>
+        )
+      }
       //  Đang nhập theo đơn vị khác: số thực do máy chủ quy đổi, ô chỉ hiện kết quả.
       if (usesEntryUnit(line)) {
         return (
@@ -402,6 +458,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       ) : (
         <NumberInput value={line.qty} onChange={(qty) => update({ qty })} aria-label={`Số thực ${rowLabel}`} className="h-8 text-right" />
       )
+    }
     case 'unit_cost': {
       //  Nhập theo đơn vị khác có giá một đơn vị giao dịch: đơn giá theo đơn vị tồn = giá đó chia hệ số (máy chủ tính).
       const derived = usesEntryUnit(line) && line.entry_unit_cost !== null ? line.entry_unit_cost / (line.entry_factor || 1) : null

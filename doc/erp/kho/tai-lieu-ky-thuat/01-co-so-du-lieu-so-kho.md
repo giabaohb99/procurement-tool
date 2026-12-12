@@ -377,6 +377,8 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 | ref_line_id | BIGINT NULL, khóa ngoài tới chính bảng này | **Dòng phiếu gốc** mà dòng này sửa hoặc trả: dòng nhập gốc của phiếu trả nhà cung cấp, của phiếu điều chỉnh giá trị |
 | aged_from | DATE NULL | Chỉ phiếu *nhập tồn ban đầu*: ngày hàng thật sự về kho, để tính tuổi tồn đúng |
 | reservation_id | BIGINT NULL | Dòng xuất này trừ vào phần giữ nào (phần K2). Đợt 1 chưa có bảng giữ hàng nên cột **chưa gắn khóa ngoài**; migration của K2 gắn |
+| book_qty | DECIMAL(18,3) NULL | Chỉ phiếu điều chỉnh, **kiểm kê bản nhẹ** (12/12/2026): tồn sổ của dòng tồn tại ngày của phiếu. Khác `NULL` là **dòng đếm**. Máy tính lại mỗi lần lưu nháp, chốt lúc xác nhận ([06 mục 9](06-thiet-ke-phan-mem.md#9-kiểm-kê-bản-nhẹ-trên-phiếu-điều-chỉnh)) |
+| counted_qty | DECIMAL(18,3) NULL | Chỉ dòng đếm: **số đếm** (không âm). `NULL` là chưa đếm. Dòng đếm có `qty = counted_qty - book_qty`, máy tính |
 | note | VARCHAR(255) | |
 
 - **Thương hiệu của hàng lấy từ đâu:** người lập phiếu nhập chọn trên từng dòng, đúng như cột *Tên thương hiệu* phòng đang gõ
@@ -762,6 +764,9 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 26 | Xuất loại cho tặng, mẫu thử mà thiếu người nhận; xuất hủy mà không đính kèm biên bản; kho của phiếu nhập khác kho ghi trên lần giao của đơn mua hàng (không cảnh báo khi kho của phiếu là **kho con** của kho ghi trên lần giao) | Cảnh báo |
 | 27 | Phiếu chuyển thương hiệu mà mã là hàng in riêng cho một thương hiệu khác | Cảnh báo |
 | 28 | Phiếu sinh ngầm (`is_auto`): không sửa, không xóa, không hủy trực tiếp; chỉ chứng từ gốc mới đổi được nó. Mỗi chứng từ gốc chỉ có **một bộ phiếu sinh ngầm đang hiệu lực** cho mỗi loại nhập xuất. Luật 21 (người xác nhận khác người lập) không áp cho phiếu sinh ngầm | Chặn |
+| 29 | Dòng đếm của phiếu điều chỉnh (kiểm kê bản nhẹ) phải có số đếm; câu báo ghi số dòng và mã | Chặn |
+| 30 | Một dòng tồn đã có dòng đếm trên phiếu thì không có thêm dòng nào khác cùng dòng tồn đó | Chặn |
+| 31 | Lúc xác nhận phiếu đếm, tồn sổ ngày của phiếu khác số đã lưu (có phát sinh tới ngày đó ghi sau lần lưu): số đếm sẽ hút phát sinh đó vào chênh; câu báo nêu số dòng, mã, gợi ý lưu lại phiếu để lấy lại tồn sổ | Cảnh báo |
 
 ## 8. Báo cáo, truy vấn và chỉ mục
 

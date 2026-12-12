@@ -298,6 +298,17 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   giới hạn) thì chỉ người có quyền chốt sổ kho xác nhận được; trong hạn vẫn chỉ cảnh báo; hủy phiếu theo ngày gốc được miễn.
 - Nút sao chép phiếu thành phiếu nháp mới (ngày hôm nay, cùng đầu phiếu và dòng). Chép từ phiếu đã hủy thì phiếu mới ghi
   *thay cho phiếu đã hủy nào*, hai phiếu có liên kết qua lại; không chép phiếu hủy. Thêm cột `replaces_doc_id` (migration stock812).
+- Kiểm kê bản nhẹ trên phiếu điều chỉnh (chủ dự án duyệt mục đích 12/12/2026): nút *Lấy tồn sổ của kho* thêm một dòng đếm cho
+  mỗi dòng tồn đang có hàng (mã, thương hiệu, tình trạng, lô, chủ hàng) kèm tồn sổ tại ngày của phiếu, bấm lại không thêm trùng;
+  người dùng gõ số đếm, máy lấy số đếm trừ tồn sổ làm số chênh và tính lại dưới khóa lúc xác nhận, nên có người xuất nhập chen
+  giữa thì tồn sau vẫn đúng số đếm. Dòng đếm chênh 0 không ghi sổ, dòng chưa đếm chặn kèm số dòng và mã, một dòng tồn có dòng
+  đếm thì không có dòng thứ hai (luật 29, 30); dòng gõ chênh tay vẫn chạy như cũ. Công tắc *Ẩn tồn sổ* cho người đếm không thấy
+  số trên sổ; mẫu in phiếu đếm để ở trang in L8. Thêm hai cột `book_qty`, `counted_qty` (migration stock813), 28 bài kiểm
+  (NT-113 đến NT-122) và 15 bài kiểm giao diện.
+- Sửa theo lượt rà mã kiểm kê bản nhẹ: cảnh báo luật 31 khi tồn sổ của dòng đếm đổi sau lần lưu (phát sinh cùng ngày bị số đếm
+  hút vào), nêu số dòng và mã, gợi ý lưu lại phiếu; sao chép phiếu đếm để trống số đếm; tồn sổ của mọi dòng đếm đọc phần phát
+  sinh sau ngày bằng một truy vấn thay vì một truy vấn mỗi dòng; ô số đếm ghi ngay khi gõ; nút lấy tồn sổ đòi thêm quyền xem tồn.
+  Mã nguồn: `backend/app/modules/stock/count_service.py`, `test/backend/test_kho_kiem_ke_nhe.py`.
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.

@@ -34,6 +34,8 @@ interface StockDocLinesTableProps {
   units: UnitOption[]
   /** Tồn trước / tồn sau theo id dòng, từ lần xem trước gần nhất. Trống = chưa kiểm tồn. */
   stockByLine: Map<number, LineStockView>
+  /** Đếm mù của kiểm kê bản nhẹ: giấu tồn sổ, số chênh của dòng đếm, tồn trước, tồn sau. */
+  hideBook?: boolean
 }
 
 /**
@@ -58,21 +60,24 @@ export function StockDocLinesTable({
   brands,
   units,
   stockByLine,
+  hideBook = false,
 }: StockDocLinesTableProps) {
   const asCards = useIsMobile()
-  const layout = getStockDocLineLayout(docType, lines, editable, saleLine)
+  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook)
+  const stockOf = (line: StockDocLineDraft) => (line.id && !layout.hideBook ? stockByLine.get(line.id) : undefined)
   //  Dòng đang mở phần *nhập theo đơn vị khác* (chưa gõ gì). Dòng đã có đơn vị giao dịch thì luôn mở.
   const [entryOpen, setEntryOpen] = useState<ReadonlySet<string>>(() => new Set())
 
-  const { transfer, withCost, showMoney, signed } = layout
+  const { transfer, withCost, showMoney, signed, countMode } = layout
+  const blind = layout.hideBook
   const columns = useMemo<LinesTableColumn[]>(() => {
     const cols: LinesTableColumn[] = [
       { key: 'no', header: '#', width: 52, minWidth: 44, hideable: false, defaultPinned: true, align: 'center' },
-      ...buildStockDocLineColumns({ transfer, withCost, showMoney, signed, saleLine }),
+      ...buildStockDocLineColumns({ transfer, withCost, showMoney, signed, saleLine, countMode, hideBook: blind }),
     ]
     cols.push({ key: 'actions', header: 'Hành động', width: editable ? 96 : 64, align: 'center', hideable: false })
     return cols
-  }, [transfer, withCost, showMoney, signed, editable, saleLine])
+  }, [transfer, withCost, showMoney, signed, editable, saleLine, countMode, blind])
 
   const update = (index: number, patch: Partial<StockDocLineDraft>) =>
     onChange(lines.map((line, i) => (i === index ? { ...line, ...patch } : line)))
@@ -120,7 +125,7 @@ export function StockDocLinesTable({
       editable,
       brands,
       units,
-      stock: line.id ? stockByLine.get(line.id) : undefined,
+      stock: stockOf(line),
       rowLabel,
       entryOpen: isLineEntryOpen(line, entryOpen.has(line.key)),
       onOpenEntry: () => setEntryOpen((current) => new Set(current).add(line.key)),
@@ -157,7 +162,7 @@ export function StockDocLinesTable({
                 line={line}
                 index={index}
                 brands={brands}
-                stock={line.id ? stockByLine.get(line.id) : undefined}
+                stock={stockOf(line)}
                 onOpen={() => onOpenLine(index)}
               />
             </li>
@@ -178,7 +183,7 @@ export function StockDocLinesTable({
       actions={addButton}
       emptyMessage={emptyMessage}
       cellClassName={(key, line) => {
-        const stock = line.id ? stockByLine.get(line.id) : undefined
+        const stock = stockOf(line)
         return key === 'qty_after' && stock && stock.shortage > 0 ? 'bg-red-50 dark:bg-red-950' : undefined
       }}
     />
@@ -221,7 +226,13 @@ function StockDocLineCard({ line, index, brands, stock, onOpen }: StockDocLineCa
         )}
       </span>
       <span className="shrink-0 text-sm font-semibold tabular-nums">
-        {formatQuantity(effectiveQty(line))} {line.unit_name}
+        {/*  Dòng đếm: hiện số đếm (số chênh để lộ tồn sổ khi đếm mù). */}
+        {line.is_count_line
+          ? line.counted_qty === null
+            ? 'Chưa đếm'
+            : `Đếm ${formatQuantity(line.counted_qty)}`
+          : formatQuantity(effectiveQty(line))}{' '}
+        {line.unit_name}
       </span>
     </button>
   )

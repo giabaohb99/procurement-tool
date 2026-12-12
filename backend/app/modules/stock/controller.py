@@ -16,7 +16,7 @@ from app.core.database import get_db
 from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
-from . import doc_service, posting_service
+from . import count_service, doc_service, posting_service
 from .model import StockDoc
 from .schema import StockDocCancel, StockDocConfirm, StockDocCreate, StockDocUpdate
 
@@ -195,6 +195,29 @@ def update_stock_doc(doc_id: int, data: StockDocUpdate, db: Session = Depends(ge
     db.refresh(doc)
     record(db, user.id, ENTITY, doc.id, "update", doc_code=doc.code)
     return success(doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id)), "Đã lưu phiếu")
+
+
+@router.post("/docs/{doc_id}/count-lines", dependencies=[Depends(require("stock", "read"))])
+def fill_stock_count_lines(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
+    """Lấy tồn sổ của kho vào phiếu điều chỉnh nháp (kiểm kê bản nhẹ): mỗi dòng tồn đang có hàng thêm một dòng đếm.
+
+    Quyền `stock_doc.write` trong phạm vi, cộng `stock.read` (đọc tồn của cả kho); thiếu một trong hai 403, ngoài phạm vi 404. Dòng đếm mang tồn sổ tại ngày của phiếu, số đếm để trống;
+    dòng tồn đã có trên phiếu thì bỏ qua (bấm hai lần không thêm trùng). Phiếu không phải điều chỉnh, không còn nháp: 400.
+    Chỉ có số lượng, không có giá: người thiếu `stock_value.read` không thấy tiền.
+    """
+    doc = _load(db, doc_id, user, "write")
+    try:
+        added = count_service.fill_count_lines(db, doc, user.id)
+    except HTTPException:
+        db.rollback()
+        raise
+    _ensure_in_scope(db, doc, user, "write")
+    db.commit()
+    db.refresh(doc)
+    if added:
+        record(db, user.id, ENTITY, doc.id, "update", f"Lấy tồn sổ của kho: thêm {added} dòng đếm", doc_code=doc.code)
+    message = f"Đã thêm {added} dòng tồn của kho vào phiếu" if added else "Không có dòng tồn nào mới để thêm"
+    return success(doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id)), message)
 
 
 @router.delete("/docs/{doc_id}")

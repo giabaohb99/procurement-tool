@@ -48,6 +48,10 @@ export function useStockDocMutations() {
     mutationFn: (id: number) => stockApi.copyDoc(id),
     onSuccess: () => void refreshDocs(),
   })
+  const fillCount = useMutation({
+    mutationFn: (id: number) => stockApi.fillCountLines(id),
+    onSuccess: () => void refreshDocs(),
+  })
   const preview = useMutation({ mutationFn: (id: number) => stockApi.previewDoc(id) })
   const confirm = useMutation({
     mutationFn: ({ id, acknowledged }: { id: number; acknowledged: boolean }) => stockApi.confirmDoc(id, acknowledged),
@@ -60,5 +64,5 @@ export function useStockDocMutations() {
       stockApi.cancelDoc(id, reason, useOriginalDate),
     onSuccess: () => void refreshStock(),
   })
-  return { save, remove, copy, preview, confirm, cancel }
+  return { save, remove, copy, fillCount, preview, confirm, cancel }
 }

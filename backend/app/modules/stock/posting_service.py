@@ -25,7 +25,7 @@ from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
 from app.modules.product.model import Product, ProductBrand
 
-from . import doc_service, rules
+from . import count_service, doc_service, rules
 from .model import StockBalance, StockDoc, StockDocLine, StockLedger, StockLot, StockReason
 from .reason_seed import REASON_OPENING
 from .rules import BLOCK, DocContext, Issue
@@ -113,7 +113,9 @@ def _line_key(doc: StockDoc, line: StockDocLine, *, receiving: bool = False) -> 
                       int(line.owner_type), int(line.owner_id))
 
 
-def _build_legs(doc: StockDoc, lines: list[StockDocLine], original_rows: list[StockLedger] | None) -> list[Leg]:
+def _build_legs(doc: StockDoc, lines: list[StockDocLine], original_rows: list[StockLedger] | None,
+                qty_by_line: dict[int, Decimal] | None = None) -> list[Leg]:
+    """Các lần đổi tồn của phiếu. `qty_by_line` (id dòng -> số chênh) thay số đã lưu của dòng đếm khi xem trước."""
     if original_rows is not None:
         #  Phiếu hủy: ngược dấu từng dòng sổ của phiếu gốc, đi NGƯỢC thứ tự ghi (bên nhận của phiếu chuyển trả hàng ra trước).
         by_line_no = {ln.line_no: ln for ln in lines}
@@ -129,7 +131,7 @@ def _build_legs(doc: StockDoc, lines: list[StockDocLine], original_rows: list[St
     legs = []
     doc_type = int(doc.doc_type)
     for line in lines:
-        qty = _dec(line.qty)
+        qty = qty_by_line[line.id] if qty_by_line and line.id in qty_by_line else _dec(line.qty)
         if doc_type == _RECEIPT:
             legs.append(Leg(line, _line_key(doc, line), qty, "receipt"))
         elif doc_type == _ISSUE:
@@ -138,8 +140,54 @@ def _build_legs(doc: StockDoc, lines: list[StockDocLine], original_rows: list[St
             legs.append(Leg(line, _line_key(doc, line), -qty, "transfer_out", is_transfer_leg=True))
             legs.append(Leg(line, _line_key(doc, line, receiving=True), qty, "transfer_in", is_transfer_leg=True))
         else:
+            if line.book_qty is not None and qty == 0:
+                continue        # dòng đếm khớp sổ (hoặc chưa đếm, luật chặn riêng): không đổi tồn, không sinh dòng sổ
             legs.append(Leg(line, _line_key(doc, line), qty, "adjust"))
     return legs
+
+
+# ── Kiểm kê bản nhẹ: dòng đếm của phiếu điều chỉnh ───────────────────────────────────────────────────
+
+def _count_lines(doc: StockDoc, lines: list[StockDocLine]) -> list[StockDocLine]:
+    """Dòng đếm (có tồn sổ) của phiếu điều chỉnh thường; phiếu hủy và loại phiếu khác không có."""
+    if int(doc.doc_type) != _ADJUSTMENT or doc.reverses_doc_id:
+        return []
+    return [line for line in lines if line.book_qty is not None]
+
+
+def _count_diffs(db: Session, doc: StockDoc, lines: list[StockDocLine], current: dict[BalanceKey, Decimal], *,
+                 lock: bool) -> dict[int, tuple[Decimal, Decimal]]:
+    """id dòng đếm -> (tồn sổ cuối ngày của phiếu, chênh = số đếm - tồn sổ). Chưa có số đếm thì chênh 0.
+
+    Tồn sổ ngày D = tồn hiện tại (`current`, đọc có khóa lúc xác nhận) trừ tổng các dòng sổ của dòng tồn đó có ngày sau D. Phần
+    trừ đọc bằng MỘT truy vấn cho mọi mã của các dòng đếm (dùng chung với `count_service`).
+    """
+    later = count_service.sum_ledger_after(db, doc.company_id, doc.warehouse_id, doc.doc_date,
+                                           {line.product_id for line in lines}, lock=lock)
+    out = {}
+    for line in lines:
+        key = _line_key(doc, line)
+        six = (key.product_id, key.brand_id, key.condition, key.lot_id, key.owner_type, key.owner_id)
+        book = current.get(key, ZERO) - later.get(six, ZERO)
+        out[line.id] = (book, _dec(line.counted_qty) - book if line.counted_qty is not None else ZERO)
+    return out
+
+
+def _count_drift_warnings(lines: list[StockDocLine], diffs: dict[int, tuple[Decimal, Decimal]], doc: StockDoc) -> list[Issue]:
+    """Luật 31: tồn sổ ngày của phiếu đã đổi so với lần lưu gần nhất, tức có phát sinh tới ngày đó được ghi SAU lần lưu.
+
+    Số đếm sẽ hút cả phát sinh đó vào chênh: đúng nếu đếm sau phát sinh, sai nếu đếm trước. Máy không biết người đếm lúc nào,
+    nên cảnh báo (bấm đã đọc mới xác nhận được). Lưu lại phiếu thì tồn sổ được lấy lại và cảnh báo hết.
+    """
+    out = []
+    for line in lines:
+        if line.counted_qty is None or line.book_qty is None or _dec(line.book_qty) == diffs[line.id][0]:
+            continue
+        out.append(Issue(31, rules.WARN, f"Dòng {line.line_no}: mã {line.product_code} có phát sinh tới ngày "
+                                         f"{doc.doc_date:%d/%m/%Y} được ghi sau lần lưu phiếu đếm nên tồn sổ đã đổi; số đếm "
+                                         f"sẽ tính chênh theo tồn sổ mới. Đếm trước phát sinh đó thì lưu lại phiếu để lấy lại "
+                                         f"tồn sổ rồi soát số đếm", line.line_no))
+    return out
 
 
 # ── Đọc và khóa ──────────────────────────────────────────────────────────────────────────────────────
@@ -427,10 +475,20 @@ def preview_stock_doc(db: Session, doc: StockDoc, actor_id: int, *, may_backdate
         raise HTTPException(400, "Chỉ xem trước được phiếu nháp")
     lines = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no, StockDocLine.id).all()
     legs = _build_legs(doc, lines, None)
+    counted = _count_lines(doc, lines)
+    keys = [leg.key for leg in legs] + [_line_key(doc, line) for line in counted]
     state = {key: [_dec(row.qty) if row else ZERO, _dec(row.value) if row else ZERO]
-             for key, row in _read_balances(db, [leg.key for leg in legs]).items()}
+             for key, row in _read_balances(db, keys).items()}
+    if counted:
+        #  Chênh của dòng đếm tính lại theo sổ mới nhất, chỉ trong bộ nhớ: xem trước không ghi gì.
+        diffs = _count_diffs(db, doc, counted, {key: values[0] for key, values in state.items()}, lock=False)
+        legs = _build_legs(doc, lines, None, {line_id: qty for line_id, (_, qty) in diffs.items()})
+        drift = _count_drift_warnings(counted, diffs, doc)
+    else:
+        drift = []
     _, _, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id, enforce_maker_checker=True, lock=False,
                                               is_reversal=False, may_backdate=may_backdate)
+    warnings = drift + warnings
     return PostResult(posted=False, doc=doc, errors=errors, warnings=warnings, lines=views)
 
 
@@ -471,6 +529,9 @@ def _write(db: Session, doc: StockDoc, ctx: DocContext, ledger: list[dict], bala
         row.updated_by = actor_id
     for line in ctx.lines:
         qty = abs(_dec(line.qty))
+        if line.book_qty is not None and not qty and not is_reversal:
+            line.amount = ZERO              # dòng đếm khớp sổ: không đổi tồn, không có tiền
+            continue
         if int(doc.doc_type) == _ADJUSTMENT and not qty:
             #  Dòng chỉ đổi giá trị (và phiếu hủy của nó): giữ ĐÚNG DẤU phần vào giá trị tồn và phần đưa vào chi phí.
             expense = line_expense.get(line.id, ZERO)
@@ -505,15 +566,28 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
     original = _original_rows(db, doc, lock=True)
     is_reversal = original is not None
     legs = _build_legs(doc, lines, original)
+    counted = _count_lines(doc, lines) if not is_reversal and doc.company_id else []
     product_codes = {ln.product_id: ln.product_code for ln in lines}
-    balances = _lock_balances(db, [leg.key for leg in legs], actor_id, product_codes) if doc.company_id else {}
+    lock_keys = [leg.key for leg in legs] + [_line_key(doc, line) for line in counted]
+    balances = _lock_balances(db, lock_keys, actor_id, product_codes) if doc.company_id else {}
     state = {key: [_dec(row.qty), _dec(row.value)] for key, row in balances.items()}
+    if counted:
+        #  Kiểm kê: tồn sổ và chênh tính lại DƯỚI KHÓA, vì giữa lúc lưu nháp và lúc này có thể có phiếu khác đã ghi vào.
+        #  Ghi luôn vào dòng phiếu (bị lùi cùng giao dịch nếu phiếu bị chặn) để phiếu đã xác nhận giữ đúng số đã dùng.
+        diffs = _count_diffs(db, doc, counted, {key: values[0] for key, values in state.items()}, lock=True)
+        drift = _count_drift_warnings(counted, diffs, doc)      # so với số đã lưu, nên tính TRƯỚC khi ghi đè dưới đây
+        for line in counted:
+            line.book_qty, line.qty = diffs[line.id]
+        legs = _build_legs(doc, lines, original)
+    else:
+        drift = []
     if not doc.company_id:
         legs = []
     #  Bước 3 đến 5.
     ctx, ledger, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id,
                                                      enforce_maker_checker=enforce_maker_checker, lock=True,
                                                      is_reversal=is_reversal, may_backdate=may_backdate)
+    warnings = drift + warnings
     if errors or (warnings and not acknowledged):
         db.rollback()
         return PostResult(posted=False, errors=errors, warnings=warnings, lines=views)

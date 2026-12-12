@@ -21,6 +21,8 @@ export const stockApi = {
   updateDoc: (id: number, payload: Record<string, unknown>) => apiPatch<StockDoc>(`${BASE}/docs/${id}`, payload),
   deleteDoc: (id: number) => apiDelete<null>(`${BASE}/docs/${id}`),
   copyDoc: (id: number) => apiPost<StockDoc>(`${BASE}/docs/${id}/copy`),
+  /** Kiểm kê bản nhẹ: thêm vào phiếu điều chỉnh nháp một dòng đếm cho mỗi dòng tồn đang có hàng ở kho của phiếu. */
+  fillCountLines: (id: number) => apiPost<StockDoc>(`${BASE}/docs/${id}/count-lines`),
   previewDoc: (id: number) =>
     apiPost<StockPreviewResult>(`${BASE}/docs/${id}/preview`, undefined, SILENT),
   confirmDoc: (id: number, acknowledged: boolean) =>

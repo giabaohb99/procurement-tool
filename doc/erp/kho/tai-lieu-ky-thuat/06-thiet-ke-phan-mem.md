@@ -18,6 +18,7 @@ thứ tự nào, bài kiểm nào ứng với tình huống nghiệm thu nào. B
 6. [Thứ tự lập trình](#6-thứ-tự-lập-trình)
 7. [Bài kiểm](#7-bài-kiểm)
 8. [Khi gặp điểm tài liệu chưa nói](#8-khi-gặp-điểm-tài-liệu-chưa-nói)
+9. [Kiểm kê bản nhẹ trên phiếu điều chỉnh](#9-kiểm-kê-bản-nhẹ-trên-phiếu-điều-chỉnh)
 
 ## 1. Mã đặt ở đâu
 
@@ -83,6 +84,7 @@ Mọi đường trả phong bì chung của ERP; có câu mô tả tiếng Việ
 | `POST /api/stock/docs/{id}/preview` | Xem trước tồn trước, tồn sau, lỗi, cảnh báo | `stock_doc.read` |
 | `POST /api/stock/docs/{id}/confirm` | Xác nhận phiếu | `stock_doc.approve` |
 | `POST /api/stock/docs/{id}/cancel` | Hủy phiếu (lập phiếu hủy) | `stock_doc.cancel` |
+| `POST /api/stock/docs/{id}/count-lines` | Lấy tồn sổ của kho vào phiếu điều chỉnh nháp (kiểm kê bản nhẹ, mục 9) | `stock_doc.write` và `stock.read` |
 | `GET /api/stock/docs/{id}/print` | Dữ liệu trang in | `stock_doc.print` |
 | `GET /api/stock/purchase-orders/{id}/deliveries` | Các lần giao đã nhận, chưa nhập kho đủ (M3) | `stock_doc.create` |
 | `POST /api/stock/docs/from-purchase-order` | Lập phiếu nhập nháp từ đơn mua hàng | `stock_doc.create` |
@@ -234,11 +236,12 @@ tục (PN00031 rồi PX00032), phiếu nháp bị xóa để lại chỗ trống
 | `test/backend/test_kho_so_phieu_noi_bo.py` | Nhóm I | SQLite |
 | `test/backend/test_kho_bao_cao.py` | Nhóm K | SQLite |
 | `test/backend/test_kho_in_va_quyen.py` | Nhóm L, M, N | SQLite |
+| `test/backend/test_kho_kiem_ke_nhe.py` | Nhóm Q: kiểm kê bản nhẹ (mục 9) | SQLite |
 | `backend/scripts/thu_kho_dong_thoi.py` | Nhóm P | MySQL dev (SQLite bỏ qua khóa dòng) |
 | `frontend-v2/src/modules/inventory/**/*.test.tsx` | Màn: nút hiện đúng theo trạng thái và quyền; ô tồn sau tô đỏ khi vượt | Vitest |
 
 Bộ kiểm SQLite **không lùi được savepoint đã nhả**: mã của Kho không dùng `begin_nested`; cần lùi thì lùi cả giao dịch.
-Bài kiểm của Kho dùng fixture bật khóa ngoài của SQLite. Tên bài kiểm ghi kèm mã tình huống (`test_nt47_xuat_802`), để soát đủ 112.
+Bài kiểm của Kho dùng fixture bật khóa ngoài của SQLite. Tên bài kiểm ghi kèm mã tình huống (`test_nt47_xuat_802`), để soát đủ 122.
 
 ## 8. Khi gặp điểm tài liệu chưa nói
 
@@ -250,3 +253,70 @@ Bài kiểm của Kho dùng fixture bật khóa ngoài của SQLite. Tên bài k
 | Trường hợp biên của một luật mà tài liệu chưa nêu | Chọn cách **an toàn cho số liệu** (chặn hoặc cảnh báo, không tự sửa số); ghi vào mục 16 của tệp 01 và thêm một tình huống vào tệp 03 |
 | Thêm cột chỉ để hiện hoặc để in, không nằm trong dòng tồn, không tham gia tính tiền | Tự thêm, ghi vào tệp 01 |
 | **Phải hỏi chủ dự án**: đổi các thông tin tách dòng tồn; đổi cách tính tiền ở mục 6.2; đổi điều đã chốt ở mục 13 của tệp 01; đụng dữ liệu hoặc hành vi của Thu mua đang chạy; mọi việc trên prod | Dừng, hỏi một lần kèm phương án và đề xuất |
+
+## 9. Kiểm kê bản nhẹ trên phiếu điều chỉnh
+
+Chủ dự án duyệt 12/12/2026 (bao-CR-810). Cuối tháng phòng đếm kho; trước đây phiếu điều chỉnh bắt gõ **số chênh**, người đếm phải
+tự trừ tay. Bản nhẹ làm giống *Stock Reconciliation* của ERPNext (A7, E6 ở `../nghien-cuu/tham-khao-erpnext-odoo-chuc-nang-phu.md`),
+**không thêm bảng**: phiếu kiểm kê đủ (bảng `tab_stock_recon`) vẫn ở đợt 3.
+
+**Dữ liệu.** Hai cột mới của `tab_stock_doc_line` (migration `stock813_kiem_ke_nhe.py`), chỉ dùng ở phiếu điều chỉnh:
+
+| Cột | Nghĩa |
+|---|---|
+| `book_qty` DECIMAL(18,3) NULL | **Tồn sổ** của dòng tồn tại ngày của phiếu. Khác `NULL` nghĩa là dòng này là **dòng đếm**. Máy tính lại mỗi lần lưu nháp và chốt lúc xác nhận; phiếu đã xác nhận giữ đúng số đã dùng |
+| `counted_qty` DECIMAL(18,3) NULL | **Số đếm**. `NULL` là chưa đếm (chặn xác nhận); 0 là đếm được không cái nào |
+
+Dòng đếm có `qty = counted_qty - book_qty`; dòng gõ chênh tay kiểu cũ để trống cả hai cột và chạy như cũ. Chọn **lưu** `book_qty`
+thay vì tính lúc đọc phiếu: một cột vừa đánh dấu dòng đếm (dòng vừa lấy từ sổ chưa có số đếm vẫn phải nhận ra được), vừa giữ số
+sổ đã dùng của phiếu đã xác nhận (tính lại lúc đọc thì sai sau khi có phiếu ghi lùi).
+
+**Tồn sổ tại ngày D** của một dòng tồn = tồn hiện tại trừ tổng `qty` các dòng sổ của dòng tồn đó có **ngày của phiếu sau D**
+(tồn cuối ngày D; dòng sổ cùng ngày D tính vào sổ). Phần trừ đọc bằng **một** truy vấn `count_service.sum_ledger_after` (theo
+công ty, kho, `product_id IN` các mã cần, ngày sau D) chứ không một truy vấn mỗi dòng. `count_service.get_book_qty` (hai truy
+vấn, không khóa) dùng cho lấy tồn (cả kho) và lưu nháp (chỉ các mã của dòng đếm); lúc xác nhận `posting_service._count_diffs`
+gọi cùng hàm đó với khóa đọc.
+
+**Luồng.**
+
+1. Phiếu điều chỉnh nháp **đã lưu** có nút *Lấy tồn sổ của kho* (`POST /api/stock/docs/{id}/count-lines`, `count_service.fill_count_lines`):
+   mỗi dòng tồn của công ty + kho của phiếu có tồn sổ ngày của phiếu lớn hơn 0 thêm một dòng đếm (mã, thương hiệu, tình trạng, lô,
+   chủ hàng; số đếm trống), xếp theo mã. Dòng tồn đã có dòng trên phiếu (dòng đếm hay dòng gõ tay) thì bỏ qua, nên bấm hai lần
+   không thêm trùng. Vượt trần 2.000 dòng của phiếu thì chặn. Quyền `stock_doc.write` trong phạm vi cộng `stock.read` (đường này
+   đọc tồn của cả kho; thiếu thì 403, giao diện ẩn nút); phiếu không phải điều chỉnh,
+   không còn nháp, phiếu sinh ngầm: 400. Kết quả chỉ có số lượng, giá vẫn che như mọi phiếu điều chỉnh.
+2. Người dùng gõ số đếm từng dòng. Mỗi lần lưu (`doc_service.create_doc` / `update_doc`, kể cả chỉ đổi ngày, kho, công ty),
+   `count_service.refresh_count_lines` tính lại tồn sổ và chênh của mọi dòng đếm. Dòng mới gửi `counted_qty` là dòng đếm; gửi
+   `is_count_line: false` là đổi về dòng gõ tay; dòng đang có không gửi cờ thì giữ loại cũ. Số đếm âm bị chặn ở dữ liệu vào (422).
+   Số đếm, cờ dòng đếm trên phiếu loại khác: 400. Dòng đếm không mang số tiền người lập gõ.
+3. **Xác nhận** (`_post_once`): sau khi khóa các dòng tồn (thêm cả khóa của dòng đếm), tính lại tồn sổ và chênh **dưới khóa** rồi
+   ghi vào dòng phiếu, rồi mới dựng các lần đổi tồn. Giữa lúc lưu nháp và lúc xác nhận có phiếu khác ghi vào thì chênh theo sổ lúc
+   xác nhận (sổ 100, lưu đếm 95 là chênh -5; người khác xuất 20; xác nhận ra chênh +15, tồn sau đúng 95). Phiếu bị chặn thì giao
+   dịch lùi, dòng phiếu giữ số của lần lưu.
+   **Luật 31 (cảnh báo):** tồn sổ tính lại khác tồn sổ đã lưu, tức có phát sinh tới ngày D (cùng ngày hoặc ghi lùi) được ghi
+   **sau lần lưu gần nhất** của phiếu đếm. Số đếm hút cả phát sinh đó vào chênh: đúng nếu người đếm đếm sau phát sinh, sai nếu
+   đếm trước (xuất 20 sau khi đã đếm 95 thì hàng thật còn 75). Máy không biết người đếm lúc nào nên cảnh báo, nêu số dòng và mã,
+   gợi ý lưu lại phiếu để lấy lại tồn sổ rồi soát số đếm; bấm đã đọc thì xác nhận theo sổ mới. Lưu lại phiếu thì tồn sổ đã lưu
+   khớp sổ và cảnh báo hết. So sánh bằng **số** chứ không bằng giờ ghi (`posted_at` theo giờ máy ứng dụng, `updated_at` theo giờ
+   máy cơ sở dữ liệu và bị đổi ngay lúc giành phiếu), nên phát sinh vào ra bù trừ nhau bằng 0 thì không cảnh báo, vì kết quả
+   đúng dù đếm trước hay sau. Xem trước cũng hiện cảnh báo này.
+4. Dòng đếm chênh 0 không sinh lần đổi tồn, không sinh dòng sổ, không chặn phiếu; thành tiền ghi 0. Xem trước tính chênh trong
+   bộ nhớ theo sổ mới nhất, không ghi gì.
+5. **Luật mới**: 29 *dòng đếm chưa nhập số đếm* (chặn, câu báo ghi số dòng và mã); 30 *một dòng tồn có dòng đếm thì không có thêm
+   dòng nào khác cùng dòng tồn* (chặn: hai dòng cùng tính chênh theo một tồn sổ là cộng trừ hai lần); 31 *tồn sổ đổi sau lần lưu*
+   (cảnh báo, bước 3). Tháng đã chốt sổ thì luật 8 chặn như mọi phiếu, dòng phiếu giữ số của lần lưu. Luật 7 (tồn không âm) và
+   luật 19 (ghi lùi: số dư mỗi ngày sau ngày của phiếu không âm, cảnh báo ghi lùi) giữ nguyên, áp lên số chênh đã tính.
+6. **Giá trị của phần tăng** khi đếm dư: đúng cách dòng điều chỉnh tăng đang tính ở `_simulate`: có đơn giá trên dòng thì theo
+   đơn giá; không có thì theo giá bình quân hiện có của dòng tồn; dòng tồn chưa từng có hàng thì giá trị 0 kèm cảnh báo luật 13.
+   Phần giảm theo giá bình quân hiện có như mọi dòng xuất.
+7. Phiếu hủy của phiếu kiểm kê là phiếu hủy thường (dòng hủy không mang `book_qty`); sao chép phiếu giữ dòng đếm nhưng **để
+   trống số đếm** (số đếm là của lần đếm cũ), tồn sổ tính lại theo ngày của phiếu mới.
+
+**Giao diện** (`stock-doc-detail-page.tsx`, `stock-doc-line-fields.tsx`): phiếu có dòng đếm thì bảng dòng thêm cột *Tồn sổ*, *Số
+đếm*; cột *Số chênh* của dòng đếm do máy tính, không gõ được. Ô số đếm phân biệt ô trống (chưa đếm) với 0, ghi ngay khi gõ (không
+đợi rời ô, nên bấm Lưu ngay hay ô bị gỡ đều không mất số), Enter không gửi biểu mẫu. Dòng thêm tay trên phiếu đang kiểm kê (hàng
+có mà sổ không có) cũng là dòng đếm. Công tắc **Ẩn tồn sổ** (đếm mù, E6) giấu cột tồn sổ, số chênh của dòng đếm, tồn trước, tồn
+sau ở bảng và hộp chi tiết dòng; chỉ là cách bày trên màn, máy chủ vẫn trả đủ, câu báo lỗi chặn khi xác nhận vẫn có thể nêu số
+tồn. **Trang in phiếu đếm** (mẫu in giấu tồn sổ để người đếm ghi tay) làm cùng bước L8.
+
+**Chưa làm, để đợt 3:** phiếu kiểm kê riêng theo đợt, chia người đếm, đếm bằng điện thoại (E3), chốt số đếm nhiều lần.

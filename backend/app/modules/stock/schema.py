@@ -52,6 +52,10 @@ class StockDocLineIn(BaseModel):
     expense_amount: Money | None = None
     ref_line_id: RefId | None = None
     aged_from: DocDate | None = None
+    #  Kiểm kê bản nhẹ, chỉ phiếu điều chỉnh: số đếm (không âm); máy tự tính `qty = số đếm - tồn sổ`. `is_count_line` giữ
+    #  dòng là dòng đếm khi chưa có số đếm (dòng lấy từ tồn sổ); bỏ trống thì dòng đang có giữ nguyên loại của nó.
+    counted_qty: Annotated[Decimal, Field(max_digits=18, decimal_places=3, ge=0)] | None = None
+    is_count_line: bool | None = None
     note: Str255 = ""
 
 

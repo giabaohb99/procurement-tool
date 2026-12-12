@@ -110,7 +110,7 @@ cấp phụ trách.
 |---|---|---|---|---|
 | 1 | Dev | Gộp mã từng bước L1 đến L11 (tệp 06 mục 6); migration chạy tự động khi dựng lại dev | Người lập trình | Bài kiểm của bước đó xanh |
 | 2 | Dev | Khai danh mục kho, bật sổ mới cho **một kho thử**; nạp tồn ban đầu; gán vai trò cho người thử | A1, Điều phối | Tồn trên màn khớp tệp tồn ban đầu |
-| 3 | Dev | Agent rà chấm 112 tình huống trên mã thật; Điều phối thử tay các dòng đánh dấu *(tay)* | Agent rà, Điều phối | Mọi tình huống đạt |
+| 3 | Dev | Agent rà chấm 122 tình huống trên mã thật; Điều phối thử tay các dòng đánh dấu *(tay)* | Agent rà, Điều phối | Mọi tình huống đạt |
 | 4 | Prod | Xin chủ dự án duyệt phát hành (một tin: thay đổi gì, có đổi dữ liệu không, cách quay lui). Chụp dữ liệu trước phát hành. Migration chỉ **thêm** bảng và cột, không sửa dữ liệu đang có | A1 | Chủ dự án gật |
 | 5 | Prod | Tick quyền cho các vai trò (prod không tự nạp vai trò mẫu); khai kho thử; nạp tồn ban đầu | A1, Quản trị | |
 | 6 | Prod | **Hai tuần chạy song song** ở kho thử: Điều phối nhập cả trên ERP và trên sheet; mỗi tuần so tồn một lần | Điều phối, A1 | Tồn khớp; chỗ lệch giải thích được |

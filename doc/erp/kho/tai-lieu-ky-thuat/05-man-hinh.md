@@ -132,6 +132,7 @@ Một biểu mẫu chung cho bốn loại phiếu; ô nào không dùng cho lo�
 | Đơn giá, thành tiền | Phiếu nhập: gõ được. Phiếu xuất, chuyển: hệ thống điền, hiện *tạm tính* khi còn nháp. Kèm dòng nhỏ *giá gồm VAT* trên phiếu nhập |
 | Đơn giá bán, thành tiền bán | Chỉ loại bán nội bộ |
 | **Tồn trước, tồn sau** | Luôn hiện, tính theo số thực; vượt tồn thì ô tồn sau tô đỏ và ghi rõ thiếu bao nhiêu |
+| Phiếu điều chỉnh có dòng đếm: **tồn sổ, số đếm** | Kiểm kê bản nhẹ ([06 mục 9](06-thiet-ke-phan-mem.md#9-kiểm-kê-bản-nhẹ-trên-phiếu-điều-chỉnh)): tồn sổ máy điền; gõ số đếm; số chênh của dòng đếm máy tính (đỏ khi thiếu, xanh khi dư). Công tắc *Ẩn tồn sổ* giấu tồn sổ, số chênh, tồn trước, tồn sau |
 | Ghi chú | |
 
 **Nút và điều kiện:**
@@ -140,6 +141,7 @@ Một biểu mẫu chung cho bốn loại phiếu; ô nào không dùng cho lo�
 |---|---|---|---|
 | Lưu nháp | Phiếu mới hoặc đang nháp | `create` / `write` | Lưu, chưa đổi tồn |
 | **Xác nhận** | Đang nháp | `approve`; luật 21 có thể buộc khác người lập | Gọi xem trước: hiện hộp thoại tóm tắt tồn trước, tồn sau và các cảnh báo; bấm đồng ý mới xác nhận. Có lỗi chặn thì hộp thoại nêu lỗi, không có nút đồng ý |
+| Lấy tồn sổ của kho | Phiếu điều chỉnh nháp đã lưu | `write` và `stock.read` | Đang sửa dở thì lưu trước; thêm một dòng đếm cho mỗi dòng tồn đang có hàng ở kho của phiếu, bấm lại không thêm trùng |
 | Hủy phiếu | Đã xác nhận, chưa bị hủy, không phải phiếu hủy | `cancel` | Hộp thoại bắt gõ lý do, chọn ngày (hôm nay, hoặc ngày phiếu gốc nếu tháng còn mở) |
 | Xóa | Đang nháp | `delete` | Xóa hẳn |
 | In | Mọi trạng thái | `print` | Mở trang in |
@@ -277,5 +279,6 @@ Người lập trình ghi vào đây mỗi điểm về màn mà tài liệu ch�
 | 11/12/2026 | M5, M6 | Một màn chung cho mọi báo cáo | Ô lọc dựng theo `filters`, cột theo `columns` máy chủ trả; tên tham số trên đường dẫn trùng `key` của ô. Cột đầu ghim sẵn, cột chữ xuống dòng; 50 dòng một trang. Trên điện thoại mỗi dòng là một thẻ nhãn: giá trị, bỏ ô trống |
 | 11/12/2026 | M5, M6 | Ô có mặc định để trống | Về lại mặc định (máy chủ cũng dùng mặc định khi ô trống); ô chọn có mặc định hoặc bắt buộc không có mục *tất cả*; ô bắt buộc còn trống ghi *(bắt buộc)* và bảng hiện câu báo của máy chủ |
 | 11/12/2026 | M5, M6 | Ô Kho | Liệt kê kho tổng (ghi *kho tổng*) và kho bật sổ kho, như M4; ô thương hiệu có *Dùng chung*; ô mã, ô nhà cung cấp tìm tại máy chủ. Ô danh mục người xem thiếu quyền đọc thì ẩn |
+| 12/12/2026 | M2 | Kiểm kê bản nhẹ | Nút *Lấy tồn sổ của kho* chỉ hiện khi phiếu điều chỉnh đã lưu (phiếu mới phải lưu trước). Cột *Tồn sổ*, *Số đếm* chỉ hiện khi phiếu có dòng đếm; ô số đếm trống ghi *Chưa đếm*, khác số 0. Dòng thêm tay trên phiếu đang có dòng đếm cũng là dòng đếm. Thẻ dòng trên điện thoại và đầu hộp chi tiết dòng hiện *Đếm ...* thay số chênh. Công tắc *Ẩn tồn sổ* không lưu, mở lại phiếu là tắt |
 | 11/12/2026 | M5, M6 | Xuất Excel | Nút trên đầu trang, chỉ hiện khi có `stock.export`; gửi đúng bộ lọc và thứ tự đang xem, không gửi trang |
 | 11/12/2026 | M4 | Bấm vào con số tồn | Con số là liên kết sang Sổ giao dịch lọc sẵn kho, mã, thương hiệu (hàng dùng chung gửi `0`), tình trạng; tên tham số lấy theo loại ô của KB02, khoảng ngày theo mặc định (đầu tháng tới hôm nay) |

@@ -146,7 +146,7 @@ def _check_period(db: Session, ctx: DocContext) -> list[Issue]:
 
 
 def _check_lines(ctx: DocContext) -> list[Issue]:
-    """Luật 4, 5, 6, 10, 13, 14 trên từng dòng."""
+    """Luật 4, 5, 6, 10, 13, 14, 29 trên từng dòng."""
     doc, out = ctx.doc, []
     doc_type = int(doc.doc_type)
     for line in ctx.lines:
@@ -183,6 +183,32 @@ def _check_lines(ctx: DocContext) -> list[Issue]:
                 out.append(_warn(14, f"Lô {lot.lot_no} của mã {code} đã quá hạn dùng", n))
             elif lot is not None and not lot.is_usable:
                 out.append(_warn(14, f"Lô {lot.lot_no} của mã {code} đang đánh dấu không dùng được", n))
+        if (doc_type == int(StockDocType.ADJUSTMENT) and not ctx.is_reversal and line.book_qty is not None
+                and line.counted_qty is None):
+            out.append(_block(29, f"Dòng {n}: mã {code} là dòng đếm nhưng chưa nhập số đếm", n))
+    return out
+
+
+def _check_count_lines(ctx: DocContext) -> list[Issue]:
+    """Luật 30 (kiểm kê bản nhẹ): một dòng tồn đã có dòng đếm thì không có thêm dòng nào khác cùng dòng tồn đó trên phiếu.
+
+    Hai dòng cùng dòng tồn thì cả hai cùng tính chênh theo một tồn sổ, hàng bị cộng trừ hai lần.
+    """
+    if int(ctx.doc.doc_type) != int(StockDocType.ADJUSTMENT) or ctx.is_reversal:
+        return []
+    groups: dict[tuple, list[StockDocLine]] = {}
+    for line in ctx.lines:
+        key = (line.product_id, line.brand_id, int(line.condition or 0), line.lot_id, int(line.owner_type or 0),
+               int(line.owner_id or 0))
+        groups.setdefault(key, []).append(line)
+    out = []
+    for group in groups.values():
+        if len(group) > 1 and any(line.book_qty is not None for line in group):
+            product = ctx.products.get(group[0].product_id)
+            code = product.code if product else group[0].product_code
+            numbers = ", ".join(str(line.line_no) for line in group)
+            out.append(_block(30, f"Các dòng {numbers}: mã {code} trùng một dòng tồn (cùng thương hiệu, tình trạng, lô, chủ "
+                                 "hàng) mà có dòng đếm; giữ một dòng", group[1].line_no))
     return out
 
 
@@ -327,6 +353,7 @@ def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_make
     issues += _check_warehouses(ctx)
     issues += _check_period(db, ctx)
     issues += _check_lines(ctx)
+    issues += _check_count_lines(ctx)
     issues += _check_ref_lines(db, ctx)
     issues += _check_deliveries(db, ctx)
     issues += _check_opening(db, ctx)

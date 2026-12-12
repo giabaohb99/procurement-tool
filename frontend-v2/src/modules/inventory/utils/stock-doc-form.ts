@@ -1,4 +1,5 @@
 import { STOCK_CONDITION_CODE, STOCK_DOC_STATUS_CODE, STOCK_DOC_TYPE_CODE, STOCK_OWNER_CODE } from '@/shared/constants/statuses'
+import { formatNumberVn, parseNumberVn } from '@/shared/ui/number-input'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
 import type {
   DecimalValue,
@@ -79,6 +80,9 @@ export function emptyLine(prefill: Partial<StockDocLineDraft> = {}): StockDocLin
     sale_price: null,
     sale_amount: null,
     vat_rate: null,
+    is_count_line: false,
+    book_qty: null,
+    counted_qty: null,
     preserved: {},
     ...prefill,
   }
@@ -199,8 +203,32 @@ export function lineFromDoc(line: StockDocLine): StockDocLineDraft {
     sale_price: toNumber(line.sale_price),
     sale_amount: toNumber(line.sale_amount),
     vat_rate: toNumber(line.vat_rate),
+    is_count_line: Boolean(line.is_count_line),
+    book_qty: toNumber(line.book_qty),
+    counted_qty: toNumber(line.counted_qty),
     preserved,
   }
+}
+
+/**
+ * Số chênh của dòng đếm = số đếm trừ tồn sổ, làm tròn 3 số lẻ như cột số lượng. Dòng thường, dòng đếm chưa có số đếm hoặc
+ * chưa có tồn sổ: `null`. Chỉ để hiện; máy chủ tính lại theo sổ lúc lưu và lúc xác nhận.
+ */
+export function countDiff(line: Pick<StockDocLineDraft, 'is_count_line' | 'book_qty' | 'counted_qty'>): number | null {
+  if (!line.is_count_line || line.counted_qty === null || line.book_qty === null) return null
+  return Math.round((line.counted_qty - line.book_qty) * 1000) / 1000
+}
+
+/** Ô số đếm: chuỗi trống là CHƯA ĐẾM (`null`), khác hẳn số 0. Số âm không có nghĩa: bỏ dấu trừ. */
+export function parseCountedQty(text: string): number | null {
+  if (!text.trim()) return null
+  return parseNumberVn(text.replace(/-/g, ''))
+}
+
+/** Hiện số đếm trong ô: `null` thành ô trống, 0 vẫn hiện `0` (đếm được không cái nào). */
+export function formatCountedQty(value: number | null): string {
+  if (value === null) return ''
+  return value === 0 ? '0' : formatNumberVn(value)
 }
 
 /** Dòng đang nhập theo đơn vị giao dịch (đã chọn đơn vị và gõ số theo đơn vị đó). */
@@ -310,6 +338,10 @@ export function buildDocPayload(
           pack_size: line.pack_size,
           sale_price: line.sale_price,
           note: line.note,
+          //  Kiểm kê bản nhẹ, chỉ phiếu điều chỉnh: gửi cờ dòng đếm và số đếm; máy chủ tự tính số chênh theo sổ.
+          ...(negativeOk
+            ? { is_count_line: line.is_count_line, counted_qty: line.is_count_line ? line.counted_qty : null }
+            : {}),
         }
       }),
   }

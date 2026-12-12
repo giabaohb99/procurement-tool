@@ -163,6 +163,11 @@ class StockDocLine(Base, AuditMixin):
     aged_from: Mapped[date | None] = mapped_column(Date, nullable=True)              # chỉ phiếu nhập tồn ban đầu
     #  Dòng xuất này trừ vào phần giữ nào. Bảng giữ hàng dựng ở phần K2: lúc đó mới gắn khóa ngoài.
     reservation_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    #  Kiểm kê bản nhẹ (chỉ phiếu điều chỉnh). `book_qty` khác NULL nghĩa là DÒNG ĐẾM: tồn sổ của dòng tồn tại ngày của phiếu,
+    #  máy tính lại mỗi lần lưu nháp và chốt lúc xác nhận. `counted_qty` là số đếm (NULL = chưa đếm, chặn xác nhận).
+    #  Dòng đếm có `qty = counted_qty - book_qty`. Dòng gõ chênh tay kiểu cũ để trống cả hai cột.
+    book_qty: Mapped[Decimal | None] = mapped_column(QTY, nullable=True)
+    counted_qty: Mapped[Decimal | None] = mapped_column(QTY, nullable=True)
     note: Mapped[str] = mapped_column(String(255), default="")
 
 

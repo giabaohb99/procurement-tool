@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Ban, CheckCheck, CircleAlert, Copy, Gauge, Loader2, Save, Trash2, TriangleAlert } from 'lucide-react'
+import { Ban, CheckCheck, CircleAlert, ClipboardList, Copy, Gauge, Loader2, Save, Trash2, TriangleAlert } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -11,7 +11,13 @@ import { DocumentComments } from '@/modules/procurement/components/document-comm
 import { AuditTimeline } from '@/shared/audit'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { queryKeys } from '@/shared/constants/query-keys'
-import { STOCK_DOC_STATUS_CODE, STOCK_DOC_TYPE, WAREHOUSE_TYPE_CODE, labelOf } from '@/shared/constants/statuses'
+import {
+  STOCK_DOC_STATUS_CODE,
+  STOCK_DOC_TYPE,
+  STOCK_DOC_TYPE_CODE,
+  WAREHOUSE_TYPE_CODE,
+  labelOf,
+} from '@/shared/constants/statuses'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -189,9 +195,11 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const [confirmResult, setConfirmResult] = useState<StockPreviewResult | null>(null)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelErrors, setCancelErrors] = useState<StockRuleIssue[]>([])
+  //  Đếm mù của kiểm kê bản nhẹ: giấu số sổ trên màn để người đếm chỉ gõ số đếm. Chỉ là cách bày, không lưu.
+  const [hideBook, setHideBook] = useState(false)
   //  Một cờ cho mọi thao tác ghi: đổi ngay trong tick nên bấm đúp không ra hai request (bẫy biểu mẫu thứ tư).
   const busyRef = useRef(false)
-  const { save, remove, copy, preview: previewMutation, confirm: confirmMutation, cancel } = useStockDocMutations()
+  const { save, remove, copy, fillCount, preview: previewMutation, confirm: confirmMutation, cancel } = useStockDocMutations()
 
   const status = doc?.status ?? STOCK_DOC_STATUS_CODE.DRAFT
   const isDraft = status === STOCK_DOC_STATUS_CODE.DRAFT
@@ -396,8 +404,36 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       }
     })
 
+  //  Kiểm kê bản nhẹ: phiếu điều chỉnh nháp ĐÃ LƯU lấy được tồn sổ của kho (máy chủ thêm dòng thẳng vào phiếu).
+  const isAdjustment = docType === STOCK_DOC_TYPE_CODE.ADJUSTMENT
+  const hasCountLines = isAdjustment && lines.some((line) => line.is_count_line)
+  const canFillCount = !!doc && isAdjustment && canSaveDraft && can('stock', 'read')   // máy chủ đòi thêm quyền xem tồn
+  const handleFillCount = () =>
+    runExclusive(async () => {
+      const target = dirty ? await persist() : doc
+      if (!target) return
+      try {
+        const updated = await fillCount.mutateAsync(target.id)
+        queryClient.setQueryData(queryKeys.inventory.stockDoc(updated.id), updated)
+        setHeader(headerFromDoc(updated))
+        setLines((updated.lines ?? []).map(lineFromDoc))
+        setDirty(false)
+        onPreview(null)
+        const added = (updated.lines?.length ?? 0) - (target.lines?.length ?? 0)
+        toast.success(added > 0 ? `Đã thêm ${added} dòng tồn của kho vào phiếu` : 'Không có dòng tồn nào mới để thêm')
+      } catch {
+        //  toast lỗi chung đã báo
+      }
+    })
+
   const busy =
-    save.isPending || previewMutation.isPending || confirmMutation.isPending || cancel.isPending || remove.isPending || copy.isPending
+    save.isPending ||
+    previewMutation.isPending ||
+    confirmMutation.isPending ||
+    cancel.isPending ||
+    remove.isPending ||
+    copy.isPending ||
+    fillCount.isPending
 
   const headerActions: HeaderActionList = [
     canDelete && {
@@ -417,6 +453,21 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         <Button type="button" variant="outline" onClick={() => void handleCopy()} disabled={busy}>
           <Copy className="size-4" />
           {status === STOCK_DOC_STATUS_CODE.CANCELLED ? 'Lập lại từ phiếu này' : 'Sao chép'}
+        </Button>
+      ),
+    },
+    canFillCount && {
+      key: 'fill-count',
+      node: (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void handleFillCount()}
+          disabled={busy}
+          title="Thêm mọi dòng tồn đang có hàng ở kho của phiếu, kèm tồn sổ tại ngày của phiếu, để gõ số đếm"
+        >
+          <ClipboardList className="size-4" />
+          Lấy tồn sổ của kho
         </Button>
       ),
     },
@@ -698,17 +749,31 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         )}
 
         <Card className="min-w-0 p-4">
+          {hasCountLines && (
+            <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              <label className="flex items-center gap-2">
+                <Switch checked={hideBook} onCheckedChange={setHideBook} aria-label="Ẩn tồn sổ" />
+                Ẩn tồn sổ
+              </label>
+              <span className="text-xs text-muted-foreground">
+                Gõ số đếm từng dòng; số chênh = số đếm trừ tồn sổ, máy tính lại theo sổ lúc xác nhận. Ô số đếm để trống là chưa
+                đếm, chưa xác nhận được.
+              </span>
+            </div>
+          )}
           <StockDocLinesTable
             docType={docType}
             lines={lines}
             onChange={changeLines}
-            onAddLine={() => changeLines([...lines, emptyLine()])}
+            //  Phiếu đang kiểm kê: dòng thêm tay (hàng có mà sổ không có) cũng là dòng đếm.
+            onAddLine={() => changeLines([...lines, emptyLine({ is_count_line: hasCountLines })])}
             onOpenLine={setOpenLineIndex}
             editable={canSaveDraft}
             saleLine={saleLine}
             brands={brandsData?.items ?? []}
             units={unitsData?.items ?? []}
             stockByLine={stockByLine}
+            hideBook={hideBook}
           />
         </Card>
 
@@ -746,6 +811,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
           if (openLineIndex !== null) changeLines(lines.filter((_, i) => i !== openLineIndex))
         }}
         canManageFiles={canManageFiles}
+        hideBook={hideBook}
       />
       <StockConfirmDialog
         open={confirmOpen}
