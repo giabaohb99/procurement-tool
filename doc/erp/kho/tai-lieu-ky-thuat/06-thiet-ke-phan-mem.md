@@ -35,6 +35,8 @@ Theo khuôn chung của repo: mỗi phân hệ một thư mục, tệp `model`, 
 | | `period_service.py` | Chốt và mở lại sổ tháng |
 | | `print_service.py` | Dựng dữ liệu cho trang in, chọn mẫu, che giá |
 | | `product_guard.py` | Luật 20: chặn đổi đơn vị, cờ quản tồn của mã đã có dòng sổ (gắn vào sự kiện lưu của bảng sản phẩm) |
+| | `scope_guard.py` | Cổng phạm vi của một phiếu (`is_doc_in_scope`): dùng chung cho đường API và chuông, gồm luật người chỉ có phạm vi *Của mình* phải đúng công ty của mình |
+| | `notify_service.py` | Chuông và Web Push của phiếu kho: chờ xác nhận (người lập không tự xác nhận được theo đúng điều kiện nút Xác nhận, báo người có ô Duyệt `stock_doc` phạm vi Phòng ban / Công ty / Tất cả, không phải quản trị, phạm vi phủ phiếu; không ai thì báo quản trị hệ thống; một lần lúc lập hoặc sao chép), đã xác nhận (báo người lập), đã hủy (báo người lập và người xác nhận phiếu gốc). Gọi sau khi phiếu đã commit; lỗi chỉ ghi log. Nội dung không có giá |
 | | `controller.py`, `report_controller.py` | Đường API. `report_controller.py` có sẵn danh sách loại nhập xuất và tồn kho hiện tại (KB01, màn M4) từ 11/12/2026; các báo cáo khác ở L7 |
 | `backend/app/core/` | `stock_codes.py` | Các bộ mã của Kho, đăng ký vào danh mục bộ mã |
 | | `product_codes.py` | Chỉ bộ mã tình trạng hàng `StockCondition`; tệp này phần Sản phẩm (duoc-CR-809) thêm năm bộ mã của mình vào sau |
@@ -237,6 +239,7 @@ tục (PN00031 rồi PX00032), phiếu nháp bị xóa để lại chỗ trống
 | `test/backend/test_kho_bao_cao.py` | Nhóm K | SQLite |
 | `test/backend/test_kho_in_va_quyen.py` | Nhóm L, M, N | SQLite |
 | `test/backend/test_kho_kiem_ke_nhe.py` | Nhóm Q: kiểm kê bản nhẹ (mục 9) | SQLite |
+| `test/backend/test_kho_thong_bao.py` | Chuông phiếu kho: đúng người nhận, không báo chính mình, khác công ty không nhận, quản trị chỉ nhận khi không có người duyệt thường, tài khoản khóa / nhân sự nghỉ / mất quyền đọc không nhận, hủy báo đúng người, chuông lỗi không lùi phiếu | SQLite |
 | `backend/scripts/thu_kho_dong_thoi.py` | Nhóm P | MySQL dev (SQLite bỏ qua khóa dòng) |
 | `frontend-v2/src/modules/inventory/**/*.test.tsx` | Màn: nút hiện đúng theo trạng thái và quyền; ô tồn sau tô đỏ khi vượt | Vitest |
 

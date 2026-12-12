@@ -5,7 +5,7 @@ và người lập. Lấy một phiếu theo id LUÔN qua `get_scoped`: gõ id c
 """
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -16,7 +16,7 @@ from app.core.database import get_db
 from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
-from . import count_service, doc_service, posting_service
+from . import count_service, doc_service, notify_service, posting_service, scope_guard
 from .model import StockDoc
 from .schema import StockDocCancel, StockDocConfirm, StockDocCreate, StockDocUpdate
 
@@ -69,27 +69,13 @@ def _load(db: Session, doc_id: int, user, action: str) -> StockDoc:
     return doc
 
 
-def _only_own_scope(profile: dict, action: str) -> bool:
-    """Người này chỉ giữ `stock_doc.<action>` ở phạm vi *phiếu do mình lập* (không có grant nào theo công ty hay tất cả)."""
-    scopes = {g["perms"][ENTITY].get("scope", "all") for g in profile.get("grants", [])
-              if g["perms"].get(ENTITY, {}).get(action)}
-    return bool(scopes) and scopes <= {"own"}
-
-
 def _ensure_in_scope(db: Session, doc: StockDoc, user, action: str) -> None:
     """Sau khi ghi: phiếu phải còn nằm trong phạm vi của người ghi (không lập phiếu cho công ty mình không được đụng).
 
-    Phạm vi *người lập* tự đúng với mọi phiếu mình vừa lập, nên với người chỉ có phạm vi đó, công ty của phiếu phải là công ty
-    của chính họ (công ty chính hoặc kiêm nhiệm). Không thì người đó lập và xác nhận được phiếu đổi tồn của công ty bất kỳ.
+    Điều kiện ở `scope_guard.is_doc_in_scope`, dùng chung với chuông phiếu kho.
     """
-    from app.core.scoping import _own_companies   # công ty của chính người dùng, cùng luật bậc `company`
-
     db.flush()
-    profile = get_perm_profile(db, user)
-    in_scope = get_scoped(db, StockDoc, ENTITY, doc.id, user, profile, action) is not None
-    if in_scope and _only_own_scope(profile, action) and doc.company_id not in _own_companies(profile):
-        in_scope = False
-    if not in_scope:
+    if not scope_guard.is_doc_in_scope(db, doc.id, user, action):
         db.rollback()
         raise HTTPException(403, OUT_OF_SCOPE)
 
@@ -137,11 +123,13 @@ def get_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(requi
 
 
 @router.post("/docs")
-def create_stock_doc(data: StockDocCreate, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
+def create_stock_doc(data: StockDocCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db),
+                     user=Depends(require(ENTITY, "create"))):
     """Tạo phiếu kho nháp kèm các dòng; cấp số phiếu (tiền tố + id), tồn chưa đổi.
 
     Quyền `stock_doc.create`; công ty của phiếu phải nằm trong phạm vi của người tạo (ngoài phạm vi: 403). Mã chưa có đơn vị
-    tính thì chưa lập phiếu được (400).
+    tính thì chưa lập phiếu được (400). Người tạo không tự xác nhận được phiếu thì chuông *chờ xác nhận* báo người xác nhận
+    được (một lần, lưu nháp về sau không báo lại).
     """
     try:
         doc = doc_service.create_doc(db, data.model_dump(), user.id)
@@ -152,15 +140,18 @@ def create_stock_doc(data: StockDocCreate, db: Session = Depends(get_db), user=D
     db.commit()
     db.refresh(doc)
     record(db, user.id, ENTITY, doc.id, "create", doc_code=doc.code)
-    return success(doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id)), "Đã tạo phiếu nháp", 201)
+    payload = doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id))
+    notify_service.notify_pending_confirmation(db, payload["id"], user, background_tasks)
+    return success(payload, "Đã tạo phiếu nháp", 201)
 
 
 @router.post("/docs/{doc_id}/copy")
-def copy_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
+def copy_stock_doc(doc_id: int, background_tasks: BackgroundTasks, db: Session = Depends(get_db),
+                   user=Depends(require(ENTITY, "create"))):
     """Sao chép một phiếu thành phiếu nháp mới (ngày hôm nay, cùng đầu phiếu và các dòng).
 
     Quyền `stock_doc.create`; phiếu nguồn phải xem được (phạm vi đọc), phiếu mới phải nằm trong phạm vi tạo. Chép từ phiếu
-    đã hủy thì phiếu mới ghi *thay cho* phiếu đó. Không chép phiếu hủy (400).
+    đã hủy thì phiếu mới ghi *thay cho* phiếu đó. Không chép phiếu hủy (400). Chuông *chờ xác nhận* như lúc tạo phiếu.
     """
     source = _load(db, doc_id, user, "read")
     source_code = source.code
@@ -173,7 +164,9 @@ def copy_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(requ
     db.commit()
     db.refresh(doc)
     record(db, user.id, ENTITY, doc.id, "create", f"Sao chép từ phiếu {source_code}", doc_code=doc.code)
-    return success(doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id)), "Đã sao chép thành phiếu nháp", 201)
+    payload = doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id))
+    notify_service.notify_pending_confirmation(db, payload["id"], user, background_tasks)
+    return success(payload, "Đã sao chép thành phiếu nháp", 201)
 
 
 @router.patch("/docs/{doc_id}")
@@ -251,12 +244,13 @@ def preview_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(r
 
 
 @router.post("/docs/{doc_id}/confirm")
-def confirm_stock_doc(doc_id: int, data: StockDocConfirm, db: Session = Depends(get_db),
+def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: BackgroundTasks, db: Session = Depends(get_db),
                       user=Depends(require(ENTITY, "approve"))):
     """Xác nhận phiếu kho: ghi sổ kho, đổi tồn; số phiếu giữ nguyên.
 
     Quyền `stock_doc.approve` trong phạm vi. Có lỗi chặn: 400 kèm danh sách ở `details`, phiếu vẫn là nháp. Có cảnh báo mà
-    chưa gửi `acknowledged`: 200 với `posted = false` và danh sách cảnh báo, phiếu vẫn là nháp.
+    chưa gửi `acknowledged`: 200 với `posted = false` và danh sách cảnh báo, phiếu vẫn là nháp. Xác nhận xong thì báo chuông
+    người lập (nếu người lập khác người xác nhận).
     """
     doc = _load(db, doc_id, user, "approve")
     _ensure_in_scope(db, doc, user, "approve")
@@ -272,16 +266,18 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, db: Session = Depends(
     doc = _load(db, doc_id, user, "read")
     record(db, user.id, ENTITY, doc.id, "approve", f"Xác nhận phiếu, số chính thức {doc.doc_no}", doc_code=code)
     show_value = _can_see_value(db, user, doc.id)
-    return success({**result.as_dict(show_value=show_value), "doc": doc_service.serialize_doc(db, doc, show_value)},
-                   "Đã xác nhận phiếu")
+    payload = {**result.as_dict(show_value=show_value), "doc": doc_service.serialize_doc(db, doc, show_value)}
+    notify_service.notify_confirmed(db, doc_id, user, background_tasks)
+    return success(payload, "Đã xác nhận phiếu")
 
 
 @router.post("/docs/{doc_id}/cancel")
-def cancel_stock_doc(doc_id: int, data: StockDocCancel, db: Session = Depends(get_db),
+def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: BackgroundTasks, db: Session = Depends(get_db),
                      user=Depends(require(ENTITY, "cancel"))):
     """Hủy một phiếu đã xác nhận: lập phiếu hủy ngược lại, xác nhận ngay; phiếu gốc chuyển đã hủy.
 
     Quyền `stock_doc.cancel` trong phạm vi; bắt buộc ghi lý do. Tồn sẽ âm hoặc tháng đã chốt: 400, phiếu gốc giữ nguyên.
+    Hủy xong thì báo chuông người lập và người xác nhận phiếu gốc (trừ người hủy).
     """
     doc = _load(db, doc_id, user, "cancel")
     code, on_date = doc.doc_no or doc.code, (doc.doc_date if data.use_original_date else None)
@@ -294,5 +290,6 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, db: Session = Depends(ge
     record(db, user.id, ENTITY, doc_id, "cancel", f"Hủy phiếu bằng phiếu hủy {reversal_no}: {data.reason}", doc_code=code)
     show_value = _can_see_value(db, user, reversal_id)
     reversal = _load(db, reversal_id, user, "read")
-    return success({**result.as_dict(show_value=show_value), "doc": doc_service.serialize_doc(db, reversal, show_value)},
-                   "Đã hủy phiếu")
+    payload = {**result.as_dict(show_value=show_value), "doc": doc_service.serialize_doc(db, reversal, show_value)}
+    notify_service.notify_cancelled(db, doc_id, user, reversal_no, data.reason, background_tasks)
+    return success(payload, "Đã hủy phiếu")

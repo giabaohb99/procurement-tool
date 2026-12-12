@@ -48,6 +48,7 @@ nói đã lên prod hay chưa.
 | CN-KHO-16 | Chi phí thu mua vào giá kho bằng phiếu điều chỉnh giá trị (KHO-2.17) | Kế toán kho | Phiếu kho | Chưa | chưa có |
 | CN-KHO-17 | Nấc 3: bảng kê nhập xuất theo mẫu MISA, đóng kỳ kho, tuổi tồn, xuất cho sản xuất, giữ chỗ, gửi gia công (KHO-3.1..3.8) | Kế toán kho, sản xuất | Nhiều màn | Chưa | chưa có |
 | CN-KHO-18 | Khung chung của phiếu kho sản xuất: tệp đính kèm ở đầu phiếu và từng dòng, bình luận gọi tên người, nhật ký thao tác — [tham khảo ERPNext, Odoo nhóm C](../nghien-cuu/tham-khao-erpnext-odoo-chuc-nang-phu.md) | Mọi người mở được phiếu | `/inventory/docs/:id` | Có (12/12/2026) | bao-CR-810 |
+| CN-KHO-19 | Chuông thông báo phiếu kho sản xuất (kèm Web Push, không có giá): phiếu nháp do người không tự xác nhận được lập thì báo người có quyền xác nhận cùng công ty, một lần (không có ai ngoài quản trị thì báo quản trị hệ thống); phiếu được người khác xác nhận thì báo người lập; phiếu bị hủy thì báo người lập và người xác nhận phiếu gốc; không báo chính người thao tác, tài khoản đã khóa, nhân sự đã nghỉ — [thiết kế 06 mục 1](../tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md#1-mã-đặt-ở-đâu) | Thủ kho, người xác nhận phiếu | Chuông trên thanh trên cùng, mở `/inventory/docs/:id` | Có (12/12/2026) | bao-CR-810 |
 
 Phiếu xuất theo mục đích và giao hàng có tài liệu riêng ở phân hệ [Xuất hàng](../../xuat-hang/chuc-nang/01-yeu-cau-chuc-nang.md);
 phiếu nhập do thủ kho lập ở [Nhận hàng](../../nhan-hang/chuc-nang/01-yeu-cau-chuc-nang.md); lô và hạn dùng ở

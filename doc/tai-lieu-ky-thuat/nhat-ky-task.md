@@ -311,9 +311,10 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   Mã nguồn: `backend/app/modules/stock/count_service.py`, `test/backend/test_kho_kiem_ke_nhe.py`.
 - Chuông thông báo cho phiếu kho (chủ dự án duyệt 12/12/2026), kèm Web Push, nội dung có số phiếu, loại phiếu, kho, không có
   giá: người không tự xác nhận được lập hoặc sao chép phiếu nháp thì báo một lần cho người có quyền xác nhận phiếu cùng công ty
-  (không tính vai trò quản trị hệ thống, lưu nháp về sau không báo lại); phiếu được người khác xác nhận thì báo người lập; phiếu
-  bị hủy thì báo người lập và người xác nhận phiếu gốc. Không báo chính người thao tác; chuông chỉ gửi sau khi phiếu đã ghi xong,
-  chuông lỗi không làm hỏng phiếu. Mã nguồn: `backend/app/modules/stock/notify_service.py`, `test/backend/test_kho_thong_bao.py`.
+  (không tính vai trò quản trị hệ thống, trừ khi ngoài quản trị không ai xác nhận được phiếu; lưu nháp về sau không báo lại); phiếu được người khác xác nhận thì báo người lập; phiếu
+  bị hủy thì báo người lập và người xác nhận phiếu gốc. Không báo chính người thao tác, tài khoản đã khóa, nhân sự đã nghỉ; chuông chỉ gửi sau khi phiếu đã ghi xong,
+  chuông lỗi không làm hỏng phiếu. Mã nguồn: `backend/app/modules/stock/notify_service.py`, `backend/app/modules/stock/scope_guard.py`,
+  `test/backend/test_kho_thong_bao.py`.
 - Làm lại màn chi tiết kho theo yêu cầu của chủ dự án cho giống bố cục các màn chi tiết khác (mẫu: màn nhà cung cấp) và thấy
   được tồn của kho. Biểu mẫu ở tab Thông tin xếp lại ba nhóm: thông tin chung, sổ kho sản xuất, liên hệ. Thêm bốn tab, mỗi tab
   tự ẩn khi người xem thiếu quyền đọc tương ứng: tồn kho (kho tổng cộng các kho con; kho chưa bật sổ kho thì giải thích và dẫn
