@@ -273,6 +273,7 @@ def create_doc(db: Session, data: dict, actor_id: int) -> StockDoc:
     assign_doc_code(doc)
     _sync_lines(db, doc, lines, actor_id)
     db.flush()
+    apply_sub_conditions(db, doc)
     _refresh_counts(db, doc)
     return doc
 
@@ -313,8 +314,41 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
     if lines is not None:
         _sync_lines(db, doc, lines, actor_id)
     db.flush()
+    apply_sub_conditions(db, doc)   # đổi kho cũng đổi tình trạng theo loại kho con mới
     _refresh_counts(db, doc)     # đổi ngày, kho, công ty cũng làm tồn sổ của dòng đếm đổi theo
     return doc
+
+
+def _derived(warehouse: Warehouse | None, current: int | None) -> int | None:
+    """Tình trạng máy ghi theo loại kho con; `None` là giữ nguyên (kho cũ chưa xếp loại, kho con của Đang vận chuyển)."""
+    from app.core.stock_codes import WarehouseType
+
+    from .warehouse_tree import derive_condition
+
+    if warehouse is None or int(warehouse.warehouse_type or 0) == int(WarehouseType.TRANSIT):
+        return None
+    return derive_condition(int(warehouse.sub_kind or 0), current)
+
+
+def apply_sub_conditions(db: Session, doc: StockDoc) -> None:
+    """bao-CR-810 phần A (plan mục 2.3, C3): loại kho con quyết định tình trạng của dòng; người dùng không chọn tay.
+
+    Phiếu nhập, xuất, điều chỉnh: `condition` theo kho của phiếu. Phiếu chuyển: `condition` theo kho đi, `to_condition` theo kho
+    nhận; kho nhận là Đang vận chuyển thì giữ tình trạng của dòng. Kho cũ chưa xếp loại giữ nguyên như trước.
+    """
+    if int(doc.status) != int(StockDocStatus.DRAFT):
+        return
+    source = db.get(Warehouse, doc.warehouse_id) if doc.warehouse_id else None
+    target = db.get(Warehouse, doc.to_warehouse_id) if doc.to_warehouse_id else None
+    is_transfer = int(doc.doc_type) == int(StockDocType.TRANSFER)
+    for line in db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all():
+        derived = _derived(source, line.condition)
+        if derived is not None:
+            line.condition = derived
+        if is_transfer:
+            to_derived = _derived(target, line.to_condition or line.condition)
+            line.to_condition = to_derived if to_derived is not None else (line.to_condition or line.condition)
+    db.flush()
 
 
 def _refresh_counts(db: Session, doc: StockDoc) -> None:

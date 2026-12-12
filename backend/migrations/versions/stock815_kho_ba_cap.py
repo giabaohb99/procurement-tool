@@ -89,7 +89,7 @@ def upgrade() -> None:
         site_id = _upsert(site_code, site_name, level=_LEVEL_SITE, sub_kind=_KIND_NONE, wtype=wtype, parent_id=total_id,
                           is_group=True, uses_ledger=False, sort_order=order)
         for index, (sub_code, sub_name, kind) in enumerate(subs):
-            _upsert(sub_code, sub_name, level=_LEVEL_SUB, sub_kind=kind, wtype=_TYPE_UNSET, parent_id=site_id,
+            _upsert(sub_code, sub_name, level=_LEVEL_SUB, sub_kind=kind, wtype=wtype, parent_id=site_id,
                     is_group=False, uses_ledger=True, sort_order=index + 1)
     if not _insp().has_table(_LINK):
         op.create_table(

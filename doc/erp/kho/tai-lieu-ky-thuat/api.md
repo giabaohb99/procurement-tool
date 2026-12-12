@@ -41,6 +41,18 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
 | GET | `/api/stock/reports` | Danh sách báo cáo kho kèm các ô lọc của từng báo cáo; giao diện dựng ô lọc theo đây. | `stock.read` |  | tự dò: v2 `inventory` |
 | GET | `/api/stock/reports/{code}` | Một báo cáo kho theo bộ lọc: cột, các dòng (xếp, phân trang tại máy chủ), dòng tổng hoặc dòng kiểm, chú thích. | `stock.read` |  | tự dò: v2 `inventory` |
 | GET | `/api/stock/reports/{code}/export` | Xuất Excel một báo cáo kho theo đúng bộ lọc và thứ tự đang xem. | `stock.export` |  | tự dò: v2 `inventory` |
+| GET | `/api/stock/warehouse-tree` | Cây kho ba cấp: Kho tổng, kho vật lý kèm kho con, kho hệ thống (màn 1, 4). | `warehouse.read` | Không lọc; tiền của kho vật lý chỉ có khi giữ `stock_value.read` cho mọi công ty của kho | Màn cây kho, màn sửa kho (bao-CR-810 phần A) |
+| POST | `/api/stock/sites` | Tạo kho vật lý; không gửi kho con thì máy tạo theo mẫu loại địa điểm, mã kho con trống thì máy gợi ý. | `warehouse.create` | Không lọc; loại 1..3 (422 ngoài khoảng); Nơi gia công thiếu nơi gia công: 400; trùng mã: 409 | Màn sửa kho |
+| PATCH | `/api/stock/sites/{site_id}` | Sửa thông tin, địa chỉ, liên hệ kho vật lý; kho con chép công ty, nơi gia công. | `warehouse.write` | Kho hệ thống: 400; đổi công ty khi kho con đã có phiếu: 400 | Màn sửa kho |
+| POST | `/api/stock/sites/{site_id}/subs` | Thêm kho con. | `warehouse.create` | Kho hệ thống: 400 | Màn sửa kho |
+| PATCH | `/api/stock/subs/{sub_id}` | Sửa kho con; mã, loại khóa khi đã có phiếu; `item_group_ids` thay cả bộ. | `warehouse.write` | Kho con của kho hệ thống: 400 | Màn sửa kho |
+| DELETE | `/api/stock/subs/{sub_id}` | Xóa kho con chưa có phiếu, chưa có tồn. | `warehouse.delete` | Đã có phiếu: 400 (chỉ ngừng dùng) | Màn sửa kho |
+| GET | `/api/stock/sites/{site_id}/matrix` | Bảng tồn một kho vật lý theo cột kho con (màn 2). | `stock.read` | `scope_condition` của `stock`; tiền null khi thiếu `stock_value.read` | Màn tồn kho vật lý |
+| GET | `/api/stock/total-matrix` | Bảng Kho tổng theo cột kho vật lý, Đang vận chuyển, Kho cảng (màn 3). | `stock.read` | Như trên | Màn Kho tổng |
+| GET | `/api/stock/total-matrix/expand` | Mở một dòng màn 3: tồn theo kho con và phiếu đang vận chuyển. | `stock.read` | Như trên | Màn Kho tổng |
+| GET | `/api/stock/transit-docs` | Phiếu chuyển đang trên đường, đánh dấu trễ. | `stock.read` | Như trên | Màn Kho tổng |
+| GET | `/api/stock/lookup` | Tra cứu tồn theo mã hoặc theo kho con (màn 8). | `stock.read` | Như trên | Màn tra cứu tồn |
+| GET | `/api/stock/items/{product_code}` | Chi tiết một mã: tồn theo kho, nhập xuất trong kỳ, ĐMH đang về (màn 7). | `stock.read` | Như trên; ĐMH cần thêm `purchase_order.read`, `payment_request.read` và quyền tiền | Màn chi tiết mã |
 | GET | `/api/warehouses` | Danh sách kho, có lọc và phân trang. | `warehouse.read` | `apply_scope` | tự dò: v2 `inventory`, v2 `procurement`, v2 dùng chung |
 | POST | `/api/warehouses` | Thêm một dòng kho; chặn trùng mã, ghi nhật ký. | `warehouse.create` |  | tự dò: v2 `inventory`, v2 `procurement`, v2 dùng chung |
 | GET | `/api/warehouses/export/csv` | Xuất kho ra tệp CSV theo bộ lọc đang chọn. | `warehouse.export` | `apply_scope` |  |
@@ -92,7 +104,7 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
 | `GET /api/stock/total-matrix` | `TotalMatrixOut {sites[], items[], total, kpi, can_see_value}` | `sites[]` là thứ tự cột (`ColumnOut`: `kind` `site` / `transit` / `port`). Dòng `TotalMatrixRow`: `by_site`, `transit_qty`, `port_qty`, `total_qty`, `total_value`, `usable_qty`, `pending_qc_qty`, `defect_qty`, `defect_value`, `scrap_qty`, `arriving_qty`, `incoming_qty`, `min_qty`, `short_qty`, `reorder_qty`. `kpi`: `items_in_stock, total_value, defect_value, defect_items, short_items, transit_docs, transit_late_docs`. Lọc `q, company_id, product_group, brand_id, site_id, sub_kind, short, defect` |
 | `GET /api/stock/total-matrix/expand?product_code=&brand_id=` | `TotalExpandOut {subs[], transit[]}` | Mở một dòng màn 3 |
 | `GET /api/stock/transit-docs?late_days=7&only_late=1` | `TransitDocsOut {items[], total}` | Dòng: `id, code, from_name, to_name, shipped_at, item_count, days, is_late` |
-| `GET /api/stock/lookup?mode=item\|sub` | `LookupOut {mode, items[], total, kpi, can_see_value}` | `item`: `LookupItemRow`; `sub`: `LookupSubRow` (dòng Đang vận chuyển / Kho cảng có `sub_kind` null, `site_kind`) |
+| `GET /api/stock/lookup?mode=item\|sub` | `LookupOut {mode, sites[], items[], total, kpi, can_see_value}` | `sites[]` cho ô lọc Kho (`ColumnOut`). `item`: `LookupItemRow`; `sub`: `LookupSubRow` (dòng Đang vận chuyển / Kho cảng có `sub_kind` null, `site_kind`). Lọc `q, company_id, product_group, brand_id, site_id, sub_kind`; xếp `sort_by` theo khóa của dòng (`product_code`, `total_qty`, `value` ở `item`; `product_code`, `qty`, `value` ở `sub`) |
 | `GET /api/stock/items/{product_code}?site_id=&date_from=&date_to=` | `ItemDetailOut` | `product, site (null = Kho tổng), sites[], kpi, subs[], transit[], period (null khi thiếu quyền tiền), moves[], moves_total, purchase_orders (null khi thiếu quyền tiền)` |
 | `POST /api/stock/docs/{id}/receive` (đợt 2) | vào `ReceiveIn {lines[{line_id, received_qty, to_sub_id, shortage_action}], note}` | `shortage_action`: `in_transit` / `loss` / `defect`, bắt buộc khi nhận thiếu |
 
@@ -108,6 +120,7 @@ Chưa có.
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 12/12/2026 | bao-CR-810 phần A cụm (a) | Thêm 11 đường `/api/stock/warehouse-tree`, `sites`, `subs`, `matrix`, `total-matrix`, `lookup`, `items` (mục 1). `/api/warehouses` POST / PATCH bỏ qua `parent_id`, `is_group`, `uses_stock_ledger`, `is_defect` (máy tự đặt theo cấp và loại kho con); kho hệ thống không sửa, không xóa (400). `product_group` nhận số loại mã (`ItemRole` 1..4) hoặc tên nhóm hàng; `brand_id=0` là hàng dùng chung; `company_id=0` hợp lệ. Mọi dòng bảng tồn có thêm `item_role`. Luật 31: kho con Giữ hộ chỉ nhận hàng của khách / nơi gia công, kho con khác chỉ nhận hàng của mình. Tình trạng dòng phiếu do loại kho con quyết định |
 | 12/12/2026 | bao-CR-810 phần A | Bộ mã cấp kho, loại kho con, thêm Kho cảng; bảy cột mới của `tab_warehouse` (migration `stock815`) và ba dòng kho máy tạo; hợp đồng dạng trả về của bộ màn kho ba cấp (mục 2). Đường `total-matrix/expand` tách riêng, `transit-docs` nhận `late_days` / `only_late` |
 | 12/12/2026 | bao-CR-810 | Thêm hai đường ô chọn *Theo ĐMH* của phiếu kho (`stock/po_lines_controller.py`, dòng có `product_id`) và ba đường gán thủ kho (`catalog/keeper_controller.py`). Ô chọn trả thêm `supplier_id` của đơn và `unit_plan` cho dòng, từng lần giao; nhận tham số `po_id` |
 | 03/11/2026 | bao-CR-712 | Dựng bản đầu từ mã |

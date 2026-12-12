@@ -13,8 +13,6 @@ from app.modules.supplier.model import Supplier
 
 from .model import Warehouse
 
-#  Cây kho tổng sâu quá mức này là dữ liệu hỏng: chặn, không dò tiếp (dò không thấy vòng lặp KHÔNG phải là không có).
-MAX_TREE_DEPTH = 10
 _WAREHOUSE_TYPES = frozenset(int(t) for t in WarehouseType)
 
 
@@ -51,27 +49,6 @@ def has_stock_on_hand(db: Session, warehouse_id: int) -> bool:
                                             StockBalance.qty != 0).first() is not None
 
 
-def check_parent(db: Session, warehouse_id: int | None, parent_id: int) -> None:
-    """Kho cha phải là kho tổng, và không tạo vòng lặp qua nhiều tầng."""
-    if warehouse_id is not None and parent_id == warehouse_id:
-        raise HTTPException(400, "Kho không thể là kho tổng của chính nó")
-    parent = db.query(Warehouse).filter(Warehouse.id == parent_id).first()
-    if not parent:
-        raise HTTPException(400, "Kho tổng không tồn tại")
-    if not parent.is_group:
-        raise HTTPException(400, f"Kho \"{parent.name}\" không phải kho tổng nên không gom được kho khác")
-    current, depth = parent, 1
-    while current.parent_id is not None:
-        if warehouse_id is not None and current.parent_id == warehouse_id:
-            raise HTTPException(400, "Không đặt được: kho tổng này đang nằm dưới chính kho đang sửa (vòng lặp)")
-        depth += 1
-        if depth > MAX_TREE_DEPTH:
-            raise HTTPException(400, f"Cây kho tổng sâu quá {MAX_TREE_DEPTH} tầng, kiểm lại kho cha")
-        current = db.query(Warehouse).filter(Warehouse.id == current.parent_id).first()
-        if current is None:
-            break
-
-
 def validate_warehouse(db: Session, obj: Warehouse | None, values: dict) -> None:
     """Kiểm một lần tạo (`obj` là None) hoặc sửa kho. `values` là các cột gửi lên; cột không gửi lấy theo `obj`."""
 
@@ -80,38 +57,34 @@ def validate_warehouse(db: Session, obj: Warehouse | None, values: dict) -> None
             return values[name]
         return getattr(obj, name) if obj is not None else default
 
-    warehouse_id = obj.id if obj is not None else None
     warehouse_type = effective("warehouse_type", 0)
     if int(warehouse_type or 0) not in _WAREHOUSE_TYPES:
         raise HTTPException(400, "Loại kho không hợp lệ")
-    is_group = bool(effective("is_group", False))
-    uses_ledger = bool(effective("uses_stock_ledger", False))
     is_active = bool(effective("is_active", True))
 
     if values.get("company_id") is not None and not db.query(Company.id).filter(Company.id == values["company_id"]).first():
         raise HTTPException(400, "Công ty không tồn tại")
     if values.get("supplier_id") is not None and not db.query(Supplier.id).filter(Supplier.id == values["supplier_id"]).first():
         raise HTTPException(400, "Nơi gia công (nhà cung cấp) không tồn tại")
-    if values.get("parent_id") is not None:
-        check_parent(db, warehouse_id, values["parent_id"])
-
-    if is_group and uses_ledger:
-        raise HTTPException(400, "Kho tổng chỉ để gom kho con, không bật sổ kho sản xuất; bật ở từng kho con")
+    #  bao-CR-810 phần A: cha, kho tổng, cờ sổ kho không còn ghi qua danh mục kho (cây ba cấp cố định, không kiểm vòng lặp).
     if obj is None:
         return
-
-    if "is_group" in values and is_group and not obj.is_group and has_stock_docs(db, obj.id):
-        raise HTTPException(400, "Kho đã có phiếu kho nên không chuyển thành kho tổng được")
-    if "is_group" in values and not is_group and obj.is_group:
-        if db.query(Warehouse.id).filter(Warehouse.parent_id == obj.id).first():
-            raise HTTPException(400, "Kho tổng đang có kho con; chuyển các kho con đi trước")
-    if "uses_stock_ledger" in values and not uses_ledger and obj.uses_stock_ledger and has_ledger_rows(db, obj.id):
-        raise HTTPException(400, "Kho đã có dòng sổ kho nên không tắt sổ kho sản xuất được")
+    ensure_not_system(obj)
     if "is_active" in values and not is_active and obj.is_active:
         if has_stock_on_hand(db, obj.id):
             raise HTTPException(400, "Kho còn hàng trên sổ kho sản xuất nên chưa ngưng dùng được")
         if has_draft_docs(db, obj.id):
             raise HTTPException(400, "Kho còn phiếu kho nháp; xác nhận hoặc xóa phiếu nháp trước khi ngưng dùng")
+
+
+def ensure_not_system(obj: Warehouse) -> None:
+    """Kho tổng và hai kho hệ thống (Đang vận chuyển, Kho cảng) do migration `stock815` tạo: không sửa, không xóa."""
+    from app.core.stock_codes import SYSTEM_SITE_TYPES, WarehouseLevel
+
+    level = int(obj.level if obj.level is not None else WarehouseLevel.SUB)
+    if level == int(WarehouseLevel.TOTAL) or (level == int(WarehouseLevel.SITE)
+                                              and int(obj.warehouse_type or 0) in SYSTEM_SITE_TYPES):
+        raise HTTPException(400, "Kho hệ thống do máy tạo: không sửa, không xóa")
 
 
 def before_create_warehouse(db: Session, data) -> None:
@@ -234,8 +207,12 @@ def get_keeper_warehouse_ids(db: Session, user_id: int, company_id: int | None =
 
 
 def before_delete_warehouse(db: Session, obj: Warehouse) -> None:
-    """Xóa kho thì xóa tường minh các dòng gán thủ kho trước (bảng gán không khai vào `reference_guard`)."""
-    from .model import WarehouseKeeper
+    """Xóa kho thì xóa tường minh các dòng gán thủ kho, phân loại hàng nhận trước (hai bảng không khai vào `reference_guard`)."""
+    from .model import WarehouseItemGroup, WarehouseKeeper
+
+    ensure_not_system(obj)
+    for row in db.query(WarehouseItemGroup).filter(WarehouseItemGroup.warehouse_id == obj.id).all():
+        db.delete(row)
 
     for row in db.query(WarehouseKeeper).filter(WarehouseKeeper.warehouse_id == obj.id).all():
         db.delete(row)

@@ -188,6 +188,7 @@ class ProductCols(BaseModel):
     brand_name: str = ""
     unit_name: str = ""
     group_name: str = ""
+    item_role: int = 0   # ItemRole: 1 bao bì, 2 nguyên liệu, 3 bán thành phẩm, 4 thành phẩm
 
 
 class ColumnOut(BaseModel):
@@ -215,7 +216,7 @@ class SiteMatrixRow(ProductCols):
     arriving_qty: Qty                           # *Đang tới*: hàng thường của phiếu gửi tới kho này chưa nhận + Kho cảng › Hàng về cảng có kho đích này
     incoming_qty: Qty                           # ĐMH đang về kho này, không cộng
     min_qty: Qty | None = None                  # mức tối thiểu ở kho vật lý; `None` là chưa đặt mức
-    short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới); `None` khi chưa đặt mức hoặc không thiếu
+    short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới), không âm; `None` khi chưa đặt mức
     avg_cost: Money = None
     value: Money = None                         # tồn tại kho × giá bình quân, không gồm VAT
     scrap_value: Money = None
@@ -393,6 +394,7 @@ class LookupKpi(BaseModel):
 
 class LookupOut(BaseModel):
     mode: Literal["item", "sub"]
+    sites: list[ColumnOut] = Field(default_factory=list)   # cột cho ô lọc Kho, giống total-matrix
     items: list[LookupItemRow] | list[LookupSubRow]
     total: int
     kpi: LookupKpi
@@ -407,6 +409,7 @@ class ItemProduct(BaseModel):
     name: str
     brand_name: str = ""
     group_name: str = ""
+    item_role: int = 0   # ItemRole: 1 bao bì, 2 nguyên liệu, 3 bán thành phẩm, 4 thành phẩm
     unit_name: str = ""
 
 

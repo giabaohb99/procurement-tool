@@ -1,0 +1,234 @@
+"""Màn 7 *Chi tiết một mã* (bao-CR-810 phần A, thay màn Thẻ kho): `GET /api/stock/items/{product_code}?site_id=`.
+
+Không có `site_id` là xem ở Kho tổng. Số theo kho con, *Tiền trong kỳ*, các lần nhập xuất kèm tiền, các ĐMH của mã. Dạng trả về:
+`warehouse_schema.ItemDetailOut`. Tiền theo luật mục 3.2 của plan: dòng gộp nhiều công ty chỉ có tiền khi người xem được xem tiền
+mọi công ty trong dòng. Phần ĐMH cần thêm quyền xem ĐMH và yêu cầu thanh toán (G5), thiếu thì `purchase_orders` là `None`.
+"""
+from collections import defaultdict
+from datetime import date
+from decimal import Decimal
+
+from fastapi import HTTPException
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.core.auth import user_has_permission
+from app.core.scoping import scope_condition
+from app.core.stock_codes import StockDocType, StockSourceType, SubWarehouseKind
+from app.core.vn_time import vn_today
+from app.modules.product.model import Product
+
+from .model import StockDoc, StockLedger, StockReason
+from .stock_matrix import (ZERO, Viewer, _total_rows, param_int, build_site_matrix, sub_rows, transit_lines)
+from .warehouse_admin import load_site
+from .warehouse_tree import load_tree
+
+_KPI_SUM = ("usable_qty", "defect_qty", "arriving_qty", "incoming_qty")
+
+
+def _parse_date(raw, default: date) -> date:
+    raw = str(raw or "").strip()
+    if not raw:
+        return default
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        raise HTTPException(400, f"Ngày không hợp lệ: {raw}") from None
+
+
+def _sum_rows(rows: list[dict], keys) -> dict:
+    out = {}
+    for key in keys:
+        values = [r.get(key) for r in rows]
+        out[key] = None if any(v is None for v in values) else sum((v for v in values), ZERO)
+    return out
+
+
+def _kpi(viewer: Viewer, product: Product, site, params: dict) -> dict:
+    query = {"q": product.code, "page_size": 5000, "company_id": params.get("company_id")}
+    if site is not None:
+        rows = [r for r in build_site_matrix(viewer, site, query)["items"] if r["product_id"] == product.id]
+        qty_key, transit_key = "on_hand_qty", "arriving_qty"
+    else:
+        rows, _, _ = _total_rows(viewer, query)
+        rows = [r for r in rows if r["product_id"] == product.id]
+        qty_key, transit_key = "total_qty", "transit_qty"
+    sums = _sum_rows(rows, (qty_key, transit_key, "value", *_KPI_SUM))
+    mins = [r["min_qty"] for r in rows if r.get("min_qty") is not None]
+    shorts = [r["short_qty"] for r in rows if r.get("short_qty") is not None]
+    qty, value = sums[qty_key] or ZERO, sums["value"]
+    short = sum(shorts, ZERO) if shorts else None
+    return {"qty": qty, "usable_qty": sums["usable_qty"] or ZERO, "defect_qty": sums["defect_qty"] or ZERO,
+            "transit_qty": sums[transit_key] or ZERO, "arriving_qty": sums["arriving_qty"] or ZERO,
+            "incoming_qty": sums["incoming_qty"] or ZERO,
+            "avg_cost": (value / qty).quantize(Decimal("0.0001")) if value is not None and qty > 0 else None,
+            "value": value if rows else (ZERO if viewer.can_value else None),
+            "min_qty": sum(mins, ZERO) if mins else None, "short_qty": short,
+            "reorder_qty": max(ZERO, short - (sums["incoming_qty"] or ZERO)) if short is not None else None}
+
+
+def _ledger_query(viewer: Viewer, product: Product, warehouse_ids: list[int] | None, company_id: int | None):
+    query = viewer.db.query(StockLedger).filter(StockLedger.product_id == product.id)
+    cond = scope_condition(StockLedger, "stock", viewer.user, viewer.profile, "read")
+    if cond is not None:
+        query = query.filter(cond)
+    if warehouse_ids is not None:
+        query = query.filter(StockLedger.warehouse_id.in_(warehouse_ids or [0]))
+    if company_id is not None:
+        query = query.filter(StockLedger.company_id == company_id)
+    return query
+
+
+def _internal_doc_ids(db: Session, doc_ids: set[int], scope_ids: set[int] | None) -> set[int]:
+    """Phiếu chuyển có cả kho đi và kho nhận trong phạm vi đang xem (không đổi tồn tổng)."""
+    if not doc_ids:
+        return set()
+    out = set()
+    for doc_id, wid, to_wid in (db.query(StockDoc.id, StockDoc.warehouse_id, StockDoc.to_warehouse_id)
+                                .filter(StockDoc.id.in_(doc_ids), StockDoc.doc_type == int(StockDocType.TRANSFER))):
+        if scope_ids is None or (wid in scope_ids and to_wid in scope_ids):
+            out.add(doc_id)
+    return out
+
+
+def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: list[int] | None, params: dict):
+    db = viewer.db
+    today = vn_today()
+    date_from = _parse_date(params.get("date_from"), today.replace(day=1))
+    date_to = _parse_date(params.get("date_to"), today)
+    if date_to < date_from:
+        raise HTTPException(400, "Đến ngày phải sau từ ngày")
+    company_id = param_int(params, "company_id")
+    base = _ledger_query(viewer, product, warehouse_ids, company_id)
+    opening_qty, opening_value = base.filter(StockLedger.doc_date < date_from).with_entities(
+        func.coalesce(func.sum(StockLedger.qty), 0), func.coalesce(func.sum(StockLedger.amount), 0)).one()
+    opening_qty, opening_value = Decimal(str(opening_qty)), Decimal(str(opening_value))
+    rows = (base.filter(StockLedger.doc_date >= date_from, StockLedger.doc_date <= date_to)
+            .order_by(StockLedger.doc_date, StockLedger.posted_at, StockLedger.id).all())
+    scope_ids = set(warehouse_ids) if warehouse_ids is not None else None
+    internal = _internal_doc_ids(db, {r.doc_id for r in rows if r.is_transfer_leg}, scope_ids)
+    companies = {r.company_id for r in rows} | {c for (c,) in base.with_entities(StockLedger.company_id).distinct()}
+    money = viewer.sees_money(companies)
+    scrap_ids = [w.id for w in tree.by_id.values() if int(w.sub_kind or 0) == int(SubWarehouseKind.SCRAP)
+                 and (scope_ids is None or w.id in scope_ids)]
+    in_value = out_value = ZERO
+    for r in rows:
+        if r.doc_id in internal:
+            continue
+        amount = Decimal(str(r.amount or 0))
+        if amount >= 0:
+            in_value += amount
+        else:
+            out_value -= amount
+    period = None
+    if money:
+        scrap_value = (base.filter(StockLedger.doc_date <= date_to, StockLedger.warehouse_id.in_(scrap_ids or [0]))
+                       .with_entities(func.coalesce(func.sum(StockLedger.amount), 0)).scalar())
+        period = {"date_from": date_from, "date_to": date_to, "opening_qty": opening_qty, "opening_value": opening_value,
+                  "in_value": in_value, "out_value": out_value, "closing_value": opening_value + in_value - out_value,
+                  "scrap_value": Decimal(str(scrap_value or 0))}
+
+    docs = {d.id: d for d in db.query(StockDoc).filter(StockDoc.id.in_({r.doc_id for r in rows} or {0})).all()}
+    reasons = dict(db.query(StockReason.id, StockReason.name).filter(
+        StockReason.id.in_({d.reason_id for d in docs.values() if d.reason_id} or {0})).all())
+    moves, balance_qty, balance_value = [], opening_qty, opening_value
+    for r in rows:
+        qty, amount = Decimal(str(r.qty or 0)), Decimal(str(r.amount or 0))
+        balance_qty += qty
+        balance_value += amount
+        doc = docs.get(r.doc_id)
+        row_money = viewer.sees_money({r.company_id})
+        sub = tree.by_id.get(r.warehouse_id)
+        moves.append({"date": r.doc_date, "doc_id": r.doc_id, "doc_code": (doc.doc_no or doc.code) if doc else "",
+                      "reason": reasons.get(doc.reason_id, "") if doc else "", "sub_label": sub.name if sub else "",
+                      "in_qty": qty if qty > 0 else ZERO, "out_qty": -qty if qty < 0 else ZERO, "balance_qty": balance_qty,
+                      "unit_cost": Decimal(str(r.unit_cost or 0)) if row_money else None,
+                      "in_value": amount if row_money and amount > 0 else (ZERO if row_money else None),
+                      "out_value": -amount if row_money and amount < 0 else (ZERO if row_money else None),
+                      "balance_value": balance_value if money else None, "internal": r.doc_id in internal,
+                      "source_label": doc.source_code if doc else "", "source_url": _source_url(doc)})
+    moves.reverse()   # mới nhất trước
+    page = max(1, param_int(params, "page") or 1)
+    size = min(500, max(1, param_int(params, "page_size") or 50))
+    return period, moves[(page - 1) * size: page * size], len(moves)
+
+
+def _source_url(doc: StockDoc | None) -> str:
+    if doc is None or not doc.source_id:
+        return ""
+    if int(doc.source_type or 0) == int(StockSourceType.PURCHASE_ORDER):
+        return f"/procurement/purchase-orders/{doc.source_id}"
+    if int(doc.source_type or 0) == int(StockSourceType.STOCK_DOC):
+        return f"/inventory/docs/{doc.source_id}"
+    return ""
+
+
+def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool) -> list[dict] | None:
+    db, user = viewer.db, viewer.user
+    if not (money_visible and user_has_permission(db, user, "purchase_order", "read")
+            and user_has_permission(db, user, "payment_request", "read")):
+        return None
+    from app.modules.payment_request.model import PaymentRequest, PaymentRequestLine
+    from app.modules.purchase_order.model import POItem, PurchaseOrder
+
+    items = (db.query(POItem, PurchaseOrder).join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
+             .filter(POItem.product_code == product.code, PurchaseOrder.status.notin_(("draft", "cancelled", "rejected")))
+             .order_by(PurchaseOrder.order_date.desc(), PurchaseOrder.id.desc()).limit(20).all())
+    if not items:
+        return []
+    po_ids = {po.id for _, po in items}
+    po_codes = {po.code for _, po in items}
+    receipts = defaultdict(list)
+    for doc in (db.query(StockDoc).filter(StockDoc.source_type == int(StockSourceType.PURCHASE_ORDER),
+                                          StockDoc.source_id.in_(po_ids), StockDoc.reverses_doc_id.is_(None))
+                .order_by(StockDoc.id)):
+        receipts[doc.source_id].append({"id": doc.id, "code": doc.doc_no or doc.code})
+    requests, paid = defaultdict(list), defaultdict(lambda: ZERO)
+    for line, req in (db.query(PaymentRequestLine, PaymentRequest)
+                      .join(PaymentRequest, PaymentRequest.id == PaymentRequestLine.request_id)
+                      .filter(PaymentRequestLine.po_code.in_(po_codes), PaymentRequest.status != "cancelled")):
+        if all(r["id"] != req.id for r in requests[line.po_code]):
+            requests[line.po_code].append({"id": req.id, "code": req.code})
+        if req.status == "paid":
+            paid[line.po_code] += Decimal(str(line.amount or 0))
+    po_totals = {pid: Decimal(str(t or 0)) for pid, t in db.query(POItem.po_id, func.sum(POItem.amount))
+                 .filter(POItem.po_id.in_(po_ids)).group_by(POItem.po_id)}
+    out = []
+    for item, po in items:
+        total = po_totals.get(po.id, ZERO)
+        share = (paid[po.code] / total * 100).quantize(Decimal("1")) if total > 0 else None
+        out.append({"po_id": po.id, "po_code": po.code, "supplier_name": po.supplier_name or "",
+                    "order_date": date.fromisoformat(po.order_date) if po.order_date else None,
+                    "ordered_qty": Decimal(str(item.qty_order or 0)), "received_qty": Decimal(str(item.qty_received or 0)),
+                    "remaining_qty": Decimal(str(item.qty_remaining or 0)), "unit_price": Decimal(str(item.price or 0)),
+                    "amount": Decimal(str(item.amount or 0)), "receipts": receipts.get(po.id, []),
+                    "payment_requests": requests.get(po.code, []),
+                    "payment_label": "" if share is None else ("Chưa trả" if share == 0 else f"Đã trả {min(share, 100)}%")})
+    return out
+
+
+def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
+    db = viewer.db
+    product = db.query(Product).filter(Product.code == product_code).first()
+    if product is None:
+        raise HTTPException(404, "Không thấy mã hàng")
+    tree = load_tree(db)
+    site_id = param_int(params, "site_id")
+    site = load_site(db, site_id) if site_id is not None else None
+    warehouse_ids = tree.sub_ids(site.id) if site is not None else None
+    subs = sub_rows(viewer, params, product_ids={product.id}, site_id=site.id if site is not None else None)
+    sub_out = [{k: r[k] for k in ("site_id", "site_name", "sub_id", "sub_name", "sub_kind", "site_kind", "brand_id",
+                                  "brand_name", "qty", "value", "last_in_date", "last_in_doc_id", "last_in_doc_code")}
+               for r in subs]
+    transit = transit_lines(db, tree, product.id, None, param_int(params, "company_id"))
+    if site is not None:
+        transit = [t for t in transit if site.name in (t["from_name"], t["to_name"])]
+    period, moves, moves_total = _period_and_moves(viewer, product, tree, warehouse_ids, params)
+    kpi = _kpi(viewer, product, site, params)
+    return {"product": {"id": product.id, "code": product.code, "name": product.name, "brand_name": "",   # tồn tách theo thương hiệu ở `subs`
+                        "group_name": product.item_group or "", "item_role": int(product.item_role or 0), "unit_name": product.unit or ""},
+            "site": {"id": site.id, "name": site.name} if site is not None else None,
+            "sites": [{"id": s.id, "name": s.name} for s in tree.all_sites()],
+            "kpi": kpi, "subs": sub_out, "transit": transit, "period": period, "moves": moves, "moves_total": moves_total,
+            "purchase_orders": _purchase_orders(viewer, product, period is not None),
+            "can_see_value": viewer.can_value}
