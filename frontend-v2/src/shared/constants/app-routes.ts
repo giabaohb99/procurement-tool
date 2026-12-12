@@ -43,6 +43,11 @@ export const appRoutes = {
     stockDocDetail: (id: number | string) => `/inventory/docs/${id}`,
     /** Tồn kho theo sổ kho sản xuất (M4) — khác `stock` là tồn theo Thu mua. */
     productionStock: '/inventory/production-stock',
+    /** Sổ giao dịch (M5) = báo cáo KB02 mở sẵn, mục menu riêng. */
+    ledger: '/inventory/ledger',
+    /** Báo cáo kho (M6): danh sách báo cáo và một báo cáo theo mã. */
+    stockReports: '/inventory/reports',
+    stockReport: (code: string) => `/inventory/reports/${encodeURIComponent(code)}`,
   },
   procurement: {
     root: '/procurement',

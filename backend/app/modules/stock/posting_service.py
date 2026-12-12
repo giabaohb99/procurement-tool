@@ -26,7 +26,7 @@ from app.modules.catalog.model import Warehouse
 from app.modules.product.model import Product, ProductBrand
 
 from . import doc_service, rules
-from .model import StockBalance, StockDoc, StockDocLine, StockDocSeq, StockLedger, StockLot, StockReason
+from .model import StockBalance, StockDoc, StockDocLine, StockLedger, StockLot, StockReason
 from .reason_seed import REASON_OPENING
 from .rules import BLOCK, DocContext, Issue
 
@@ -434,21 +434,6 @@ def preview_stock_doc(db: Session, doc: StockDoc, actor_id: int) -> PostResult:
 
 # ── Xác nhận ─────────────────────────────────────────────────────────────────────────────────────────
 
-def next_doc_no(db: Session, company_id: int, doc_type: int, year: int, actor_id: int) -> str:
-    """Số phiếu chính thức, liên tục theo công ty + loại phiếu + năm của ngày phiếu (`PN26-00031`). Khóa dòng đếm rồi tăng."""
-    seq = (db.query(StockDocSeq).filter(StockDocSeq.company_id == company_id, StockDocSeq.doc_type == doc_type,
-                                        StockDocSeq.year == year).with_for_update().populate_existing().first())
-    if seq is None:
-        seq = StockDocSeq(company_id=company_id, doc_type=doc_type, year=year, last_no=0, created_by=actor_id, updated_by=actor_id)
-        db.add(seq)
-        try:
-            db.flush()
-        except IntegrityError:
-            raise _Retry() from None
-    seq.last_no = int(seq.last_no or 0) + 1
-    return f"{doc_service.DRAFT_CODE_PREFIXES[int(doc_type)]}{year % 100:02d}-{seq.last_no:05d}"
-
-
 def _write(db: Session, doc: StockDoc, ctx: DocContext, ledger: list[dict], balances: dict[BalanceKey, StockBalance],
            state: dict[BalanceKey, list], actor_id: int, now: datetime, is_reversal: bool) -> None:
     opening = ctx.reason_code == REASON_OPENING
@@ -533,14 +518,14 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
     now = datetime.utcnow()
     _write(db, doc, ctx, ledger, balances, state, actor_id, now, is_reversal)
     try:
-        db.flush()    # đẩy bảng tồn TRƯỚC khi cấp số: lỗi ràng buộc không bị lẫn với lỗi trùng của bộ đếm số
+        db.flush()    # đẩy bảng tồn trước khi ghi số phiếu: lỗi ràng buộc tồn âm bắt riêng ở dưới
     except (IntegrityError, OperationalError) as exc:
         #  Lưới cuối: ràng buộc tồn và giá trị tồn không âm của bảng tồn (MySQL và SQLite báo hai loại lỗi khác nhau).
         db.rollback()
         if "ck_tab_stock_balance" in str(exc):
             return PostResult(posted=False, errors=[Issue(7, BLOCK, "Phiếu làm tồn hoặc giá trị tồn âm, xem trước lại")])
         raise
-    doc.doc_no = next_doc_no(db, doc.company_id, int(doc.doc_type), doc.doc_date.year, actor_id)
+    doc.doc_no = doc.code
     doc.posted_at, doc.posted_by, doc.updated_by = now, actor_id, actor_id
     db.flush()
     return PostResult(posted=True, doc=doc, warnings=warnings, lines=views)
@@ -592,15 +577,13 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
         raise HTTPException(400, "Người hủy phiếu phải khác người lập phiếu")
     today = vn_today()
     reversal = StockDoc(**{name: getattr(origin, name) for name in _COPY_DOC_FIELDS},
-                        code=doc_service.next_draft_code(db, origin.doc_type, today), status=int(StockDocStatus.DRAFT),
+                        code=doc_service.placeholder_code(), status=int(StockDocStatus.DRAFT),
                         doc_date=on_date or today, reverses_doc_id=origin.id, is_auto=origin.is_auto,
                         note=f"Hủy phiếu {origin.doc_no or origin.code}: {reason_text}"[:500],
                         created_by=actor_id, updated_by=actor_id)
     db.add(reversal)
-    try:
-        db.flush()
-    except IntegrityError:
-        raise _Retry() from None
+    db.flush()
+    doc_service.assign_doc_code(reversal)
     for line in db.query(StockDocLine).filter(StockDocLine.doc_id == origin.id).order_by(StockDocLine.line_no).all():
         db.add(StockDocLine(doc_id=reversal.id, **{name: getattr(line, name) for name in _COPY_LINE_FIELDS},
                             ref_line_id=line.id, created_by=actor_id, updated_by=actor_id))

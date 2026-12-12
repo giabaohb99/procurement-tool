@@ -68,7 +68,7 @@ Công ty đặt một nơi gia công (ví dụ Hà Long) làm 2.000 chai thuốc
 | Xác nhận phiếu (kế toán gọi là *ghi sổ*) | Bấm nút xác nhận trên phiếu. Từ lúc này tồn mới đổi, và phiếu **không sửa được nữa** | |
 | Sổ kho | Cuốn sổ ghi **mọi lần** tồn thay đổi, mỗi lần một dòng, chỉ ghi thêm, không tẩy xóa | Giống sổ phụ ngân hàng |
 | Phiếu hủy | Cách hủy một phiếu đã xác nhận: lập một phiếu ngược lại để trả về như cũ, thay vì xóa | Phiếu xuất 802 bị hủy: phiếu hủy cộng lại 802 |
-| Số tạm, số chính thức | Phiếu vừa tạo có một **số tạm**. Lúc xác nhận, hệ thống cấp **số chính thức**, liên tục theo từng công ty, để kế toán không thấy số bị nhảy cóc | Ba phiếu nháp, xóa một: hai phiếu còn lại mang số 00001, 00002 |
+| Số phiếu | Phiếu vừa tạo đã có số: chữ đầu theo loại phiếu (PN nhập, PX xuất, PC chuyển, PD điều chỉnh) cộng mã số của phiếu trên hệ thống, năm chữ số. Số giữ nguyên tới lúc xác nhận và mãi về sau. Chốt 11/12/2026 cho gọn, thay cho khuôn cũ số tạm cộng số chính thức liên tục theo công ty | PN00031, PX00032; phiếu nháp bị xóa thì số đó bỏ trống |
 | Số yêu cầu, số thực | Trên một dòng phiếu: số định nhập hoặc xuất, và số thật sự đã nhập, xuất. Tồn đổi theo số thực | Đề nghị nhập 1.000, đếm thực tế 990 |
 | Đơn vị giao dịch | Đơn vị ghi trên chứng từ, khác đơn vị kho dùng để đếm. Người lập gõ theo đơn vị chứng từ kèm hệ số, hệ thống đổi | Mua 20 cuộn nhãn, mỗi cuộn 5.000 cái: kho ghi 100.000 cái |
 | Cặp phiếu bán nội bộ | Hàng đi giữa hai công ty trong tập đoàn: công ty bán lập phiếu xuất bán, công ty mua lập phiếu nhập trỏ về phiếu đó; số lượng và giá hai bên tự khớp | Công ty A bán 2.000 cái giá 2.200; công ty B nhập 2.000 cái giá 2.200 |

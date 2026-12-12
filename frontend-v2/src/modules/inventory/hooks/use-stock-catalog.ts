@@ -60,6 +60,16 @@ export function useStockProductSearch(search: string, { enabled = true }: Enable
   })
 }
 
+/** Một mã hàng theo id — nhãn của giá trị đang lọc khi nó không nằm trong 30 dòng tìm được. */
+export function useStockProductById(id: number | null, { enabled = true }: Enabled = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockProduct(id ?? 0),
+    queryFn: () => stockCatalogApi.getProduct(id ?? 0),
+    staleTime: CATALOG_STALE_TIME,
+    enabled: enabled && !!id,
+  })
+}
+
 export function useSupplierSearch(search: string, { enabled = true }: Enabled = {}) {
   return useQuery({
     queryKey: queryKeys.inventory.stockSuppliers(search),

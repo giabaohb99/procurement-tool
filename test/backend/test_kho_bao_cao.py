@@ -45,6 +45,8 @@ def test_danh_sach_bao_cao_va_o_loc_bat_buoc(db, world, client_as):
     assert [r["code"] for r in items] == ["KB02", "KB03", "KB05", "KB06", "KB07", "KB08", "KB12", "KB13", "KB14"]
     kb02 = items[0]
     assert kb02["filters"][0]["key"] == "date_from" and kb02["filters"][0]["required"]
+    kb13 = next(r for r in items if r["code"] == "KB13")
+    assert kb13["filters"][0]["type"] == "warehouse_group"
     res = client.get("/api/stock/reports/KB13")
     assert res.status_code == 400 and "Kho tổng" in res.json()["error"]["message"]
     assert client.get("/api/stock/reports/KB02", params={"date_from": "12/2026"}).status_code == 400
@@ -255,6 +257,7 @@ def test_kb14_bang_ke_ke_toan_phieu_huy_so_am_va_che_gia_theo_cong_ty(env_kb, cl
     a_rows = [r for r in rows if r["company_name"] == "Công ty A"]
     assert sorted((_n(r["qty"]), _n(r["amount"])) for r in a_rows) == [(D("-10"), D("-10000")), (D("10"), D("10000"))]
     assert any(r["note"].startswith("Phiếu hủy của") for r in a_rows) and any(r["note"] == "Đã hủy" for r in a_rows)
+    assert sorted(r["is_reversal"] for r in a_rows) == [False, True]
     assert len(_report(client, "KB14", date_from=str(days_ago(10)), company_id=world.co["B"])["items"]) == 1
     #  Xem giá chỉ công ty A: dòng công ty B có cột tiền nhưng ô trống.
     a_only = world.actor("a2")

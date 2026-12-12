@@ -88,4 +88,6 @@ export const stockCatalogApi = {
       params: { page: 1, page_size: 30, name: search || undefined, is_active: true },
     }),
   getSupplier: (id: number) => apiGet<SupplierOption>(`/api/suppliers/${id}`),
+  /** Một mã hàng theo id — để ô lọc mã của báo cáo hiện được tên mã đang chọn (đến từ đường dẫn). */
+  getProduct: (id: number) => apiGet<StockProductOption>(`/api/products/${id}`),
 }

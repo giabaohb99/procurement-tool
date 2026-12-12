@@ -185,19 +185,14 @@ def test_phieu_da_xac_nhan_khong_xac_nhan_lai_duoc(env):
     assert balance(env)[0] == D("10")
 
 
-def test_nt101_nt102_so_chinh_thuc_lien_tuc_theo_cong_ty_loai_phieu_va_nam(env):
-    from app.modules.stock import doc_service
-
-    nhap_1 = make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "unit_cost": "1"}])
-    nhap_2 = make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "unit_cost": "1"}])
-    nhap_3 = make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "unit_cost": "1"}])
-    doc_service.delete_doc(env.db, nhap_2)
-    env.db.commit()
-    assert post(env, nhap_1).posted and post(env, nhap_3).posted
-    env.db.refresh(nhap_1)
-    env.db.refresh(nhap_3)
-    nam = f"{nhap_1.doc_date.year % 100:02d}"
-    assert (nhap_1.doc_no, nhap_3.doc_no) == (f"PN{nam}-00001", f"PN{nam}-00002")      # xóa nháp không làm thủng số
+def test_nt101_nt102_so_phieu_giu_nguyen_tu_luc_tao_toi_luc_xac_nhan(env):
+    #  Chủ dự án chốt 11/12/2026: số phiếu = tiền tố + id, cấp lúc tạo và giữ nguyên khi xác nhận (bỏ số chính thức theo công ty, năm).
+    nhap = make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "unit_cost": "1"}])
+    so_luc_tao = nhap.code
+    assert so_luc_tao == f"PN{nhap.id:05d}"
+    assert post(env, nhap).posted
+    env.db.refresh(nhap)
+    assert (nhap.code, nhap.doc_no) == (so_luc_tao, so_luc_tao)
 
     cong_ty_b = make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "unit_cost": "1", "brand_id": env.aba.id}],
                          company_id=env.company_b.id)
@@ -205,5 +200,5 @@ def test_nt101_nt102_so_chinh_thuc_lien_tuc_theo_cong_ty_loai_phieu_va_nam(env):
     assert post(env, cong_ty_b).posted and result.posted
     env.db.refresh(cong_ty_b)
     env.db.refresh(xuat_a)
-    assert cong_ty_b.doc_no == f"PN{nam}-00001"           # mỗi công ty một dãy số riêng
-    assert xuat_a.doc_no == f"PX{nam}-00001"              # mỗi loại phiếu một dãy số riêng
+    assert cong_ty_b.doc_no == f"PN{cong_ty_b.id:05d}" and xuat_a.doc_no == f"PX{xuat_a.id:05d}"
+    assert len({nhap.doc_no, cong_ty_b.doc_no, xuat_a.doc_no}) == 3            # không trùng giữa các công ty

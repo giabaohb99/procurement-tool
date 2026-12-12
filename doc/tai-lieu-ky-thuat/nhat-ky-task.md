@@ -321,6 +321,21 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   hủy ghi số âm. Người thiếu quyền xem giá không nhận cột tiền; quyền xem giá chỉ một công ty thì dòng công ty khác để trống ô
   tiền. Script tồn ban đầu thêm phần nạp mức tối thiểu và lượng đặt tối thiểu từ cùng tệp sổ vật tư; đã nạp 278 mức ở máy lập
   trình. Ba ô cấu hình mới: số ngày tồn chậm, số ngày không động, phần trăm chi phí lưu kho mỗi tháng.
+- Bước 7 (giao diện): menu Kho sản xuất thêm Sổ giao dịch và Báo cáo kho; trang thẻ chín báo cáo; một màn dùng chung dựng ô lọc
+  và cột theo khai báo của máy chủ, bộ lọc nằm trên đường dẫn, xếp và phân trang tại máy chủ, dòng phiếu hủy in nghiêng, xuất
+  Excel đúng bộ lọc; con số tồn ở màn Tồn kho mở Sổ giao dịch đã lọc sẵn. Lượt rà độc lập *trả lại* vì giao diện chưa biết ô kho
+  tổng mới của máy chủ; đã sửa cùng sáu điểm nên sửa, gợi ý. Đã bấm thử trên trình duyệt ở máy lập trình: sổ tổng kho tổng ra
+  14 dòng, dòng kiểm chuyển kho khớp.
+- Theo chốt của chủ dự án, đưa lại phần Sản phẩm P2 đợt A (duoc-CR-811) vào erp-v2 bằng cách hoàn tác lệnh gỡ; chạy migration
+  và nạp dữ liệu chuẩn ở máy lập trình (15 tính chất, 31 lựa chọn, 131 dòng gán tính chất cho phân loại).
+- Theo chốt của chủ dự án, đổi số phiếu kho cho gọn: tiền tố loại phiếu cộng mã số phiếu năm chữ số (PN00031, PX00032), cấp
+  ngay lúc tạo và giữ nguyên khi xác nhận; bỏ số tạm theo tháng và dãy số chính thức liên tục theo công ty, loại phiếu, năm.
+- Màn phiếu kho ở bản dev máy lập trình mở chậm 1 đến 5 giây: máy chủ giao diện dev hỏi vòng hơn 3.600 tệp, việc dò tên máy API
+  xếp hàng sau đó nên mỗi kết nối mới tới API bị om. Cho bộ chuyển tiếp giữ kết nối và nhớ kết quả dò tên; sáu lượt gọi cùng lúc
+  còn 25 đến 45 ms. Chỉ ảnh hưởng bản dev chạy bằng máy chủ giao diện, không ảnh hưởng bản đã đóng gói.
+- Màn một phiếu kho có hộp chi tiết dòng theo khuôn hộp dòng của Đơn mua hàng: mở bằng nút ở cột Hành động hoặc bấm số thứ
+  tự (cột này ghim trái nên khỏi cuộn ngang), trên điện thoại chạm thẻ dòng; phiếu nháp sửa ngay trong hộp và ghi vào đúng dòng,
+  phiếu đã xác nhận chỉ xem, người không có quyền xem giá không thấy nhóm giá. Đã bấm thử trên trình duyệt ở máy lập trình.
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.

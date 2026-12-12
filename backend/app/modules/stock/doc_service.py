@@ -4,12 +4,11 @@ Tệp này KHÔNG ghi sổ kho và bảng tồn; việc đó chỉ thuộc `post
 của thiết kế): ở đây chỉ kiểm thứ làm hỏng dữ liệu nếu để lọt (cột `_id` trỏ dòng không có, mã chưa có đơn vị tính). Luật
 nghiệp vụ còn lại kiểm lúc xác nhận.
 """
-from datetime import date
+from uuid import uuid4
 from decimal import Decimal
 
 from fastapi import HTTPException
 from sqlalchemy import func
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.product_codes import STOCK_CONDITION_LABELS
@@ -25,7 +24,6 @@ from .model import StockDoc, StockDocLine, StockLot, StockReason
 
 DRAFT_CODE_PREFIXES = {int(StockDocType.RECEIPT): "PN", int(StockDocType.ISSUE): "PX", int(StockDocType.TRANSFER): "PC",
                        int(StockDocType.ADJUSTMENT): "PD"}
-_CODE_RETRIES = 5
 #  Cột số lượng là DECIMAL(18,3): phần nguyên tối đa 15 chữ số.
 MAX_QTY = Decimal(10) ** 15
 _LINE_FIELDS = ("brand_id", "condition", "lot_id", "owner_type", "owner_id", "to_brand_id", "to_condition", "to_lot_id", "qty",
@@ -57,14 +55,20 @@ def _unit_map(db: Session) -> dict[str, Unit]:
     return {(u.name or "").strip().casefold(): u for u in db.query(Unit).all() if (u.name or "").strip()}
 
 
-# ── Số tạm của phiếu ─────────────────────────────────────────────────────────────────────────────────
+# ── Số phiếu ─────────────────────────────────────────────────────────────────────────────────────────
 
-def next_draft_code(db: Session, doc_type: int, on: date) -> str:
-    """Số tạm: tiền tố loại phiếu + năm tháng của ngày tạo + năm chữ số chạy (`PN2612-00031`)."""
-    prefix = f"{DRAFT_CODE_PREFIXES[int(doc_type)]}{on:%y%m}-"
-    last = db.query(func.max(StockDoc.code)).filter(StockDoc.code.like(prefix + "%")).scalar()
-    number = int(last[len(prefix):]) + 1 if last and last[len(prefix):].isdigit() else 1
-    return f"{prefix}{number:05d}"
+def placeholder_code() -> str:
+    """Số giữ chỗ lúc chèn phiếu, trước khi có id; `assign_doc_code` thay ngay trong cùng giao dịch."""
+    return f"tmp-{uuid4().hex}"[:30]
+
+
+def assign_doc_code(doc: StockDoc) -> None:
+    """Số phiếu = tiền tố loại phiếu + id năm chữ số (`PN00031`, `PX00032`), cấp một lần lúc tạo, giữ nguyên khi xác nhận.
+
+    Chủ dự án chốt 11/12/2026 cho gọn: bỏ số tạm theo tháng và số chính thức liên tục theo công ty, loại phiếu, năm.
+    Phiếu phải đã flush để có id.
+    """
+    doc.code = f"{DRAFT_CODE_PREFIXES[int(doc.doc_type)]}{int(doc.id):05d}"
 
 
 # ── Kiểm tồn tại của các cột trỏ ─────────────────────────────────────────────────────────────────────
@@ -195,19 +199,11 @@ def create_doc(db: Session, data: dict, actor_id: int) -> StockDoc:
     lines = values.pop("lines", None) or []
     _check_header(db, values)
     values["doc_date"] = values.get("doc_date") or vn_today()
-    for attempt in range(_CODE_RETRIES):
-        doc = StockDoc(**values, status=int(StockDocStatus.DRAFT), code=next_draft_code(db, values["doc_type"], vn_today()),
-                       created_by=actor_id, updated_by=actor_id)
-        db.add(doc)
-        try:
-            db.flush()
-            break
-        except IntegrityError:
-            #  Hai người tạo phiếu cùng lúc lấy trùng số tạm: lùi lại, lấy số kế và thử lại. Lùi cả giao dịch được vì đầu
-            #  phiếu là thứ ĐẦU TIÊN hàm này ghi (không dùng savepoint: SQLite của bộ kiểm không lùi được savepoint đã nhả).
-            db.rollback()
-            if attempt == _CODE_RETRIES - 1:
-                raise HTTPException(409, "Chưa cấp được số tạm cho phiếu, thử lại") from None
+    doc = StockDoc(**values, status=int(StockDocStatus.DRAFT), code=placeholder_code(), created_by=actor_id,
+                   updated_by=actor_id)
+    db.add(doc)
+    db.flush()
+    assign_doc_code(doc)
     _sync_lines(db, doc, lines, actor_id)
     db.flush()
     return doc

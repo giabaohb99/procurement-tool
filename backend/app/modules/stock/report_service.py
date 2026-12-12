@@ -49,7 +49,7 @@ PRODUCTION_ISSUE_REASONS = ("XUAT_SX",)
 class Filter:
     key: str
     label: str
-    type: str                     # date_from · date_to · warehouse · brand · product · company · supplier · condition · doc_type
+    type: str                     # date_from · date_to · warehouse · warehouse_group · brand · product · company · supplier · condition · doc_type
     required: bool = False        # · reason · item_group · select · bool · number · text
     default: object = None
     options: tuple = ()           # ((giá trị, nhãn), ...) cho kiểu select
@@ -229,6 +229,7 @@ def build_ledger(ctx: ReportContext) -> ReportResult:
         out.append({
             "id": r.id, "company_id": r.company_id, "doc_id": r.doc_id, "doc_date": r.doc_date, "doc_no": doc_no,
             "doc_type_label": _DOC_TYPE_LABELS.get(int(r.doc_type), "") + (" (phiếu hủy)" if r.is_reversal else ""),
+            "is_reversal": bool(r.is_reversal),
             "reason_name": reasons.get(r.reason_id, ""), "warehouse_name": warehouses.get(r.warehouse_id, ""),
             "brand_name": _brand_label(brands, r.brand_id), "product_code": r.product_code,
             "product_name": product.name if product else "", "condition_label": _CONDITION_LABELS.get(int(r.condition), ""),
@@ -752,6 +753,7 @@ def build_accounting(ctx: ReportContext) -> ReportResult:
                     "unit_name": units.get(ln.unit_id, ""), "qty": Decimal(str(ln.qty)) * sign, "unit_cost": ln.unit_cost,
                     "amount": (Decimal(str(ln.amount)) * sign) if ln.amount is not None else None,
                     "invoice_no": d.invoice_no, "source_code": d.source_code,
+                    "is_reversal": bool(d.reverses_doc_id),
                     "note": (f"Phiếu hủy của {origins.get(d.reverses_doc_id, '')}" if d.reverses_doc_id
                              else "Đã hủy" if int(d.status) == int(StockDocStatus.CANCELLED) else "")})
     _mask(out, ctx.value_companies(StockDoc), ("unit_cost", "amount"))
@@ -805,7 +807,7 @@ REPORTS: tuple[ReportDef, ...] = (
     ReportDef("KB12", "So phiếu nhập kho với đơn mua hàng", "Hàng Thu mua đã nhận có được nhập đủ vào kho sản xuất chưa.",
               (Filter("gap_kind", "Loại lệch", "select", options=GAP_KINDS), F_WH, F_FROM_OPT, F_TO_OPT), build_po_gap),
     ReportDef("KB13", "Sổ tổng theo kho tổng", "Tổng các kho con, hàng đang đi đường, và dòng kiểm chuyển kho vào bằng ra.",
-              (Filter("warehouse_id", "Kho tổng", "warehouse", required=True), F_BRAND, F_PRODUCT,
+              (Filter("warehouse_id", "Kho tổng", "warehouse_group", required=True), F_BRAND, F_PRODUCT,
                Filter("only_transit", "Chỉ hàng đang đi đường", "bool"), F_FROM_OPT, F_TO_OPT), build_group_book),
     ReportDef("KB14", "Bảng kê gửi kế toán", "Phiếu đã xác nhận theo công ty và khoảng ngày, kèm tài khoản gợi ý; xuất Excel gửi kế toán.",
               (F_FROM, F_TO, Filter("company_id", "Công ty", "company"), F_WH, Filter("doc_type", "Loại phiếu", "doc_type")),

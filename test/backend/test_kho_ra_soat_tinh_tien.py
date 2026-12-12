@@ -240,9 +240,8 @@ def test_so_chinh_thuc_lien_tuc_va_phieu_huy_co_so_rieng(db):
     res = cancel(env, d2)
     assert res.posted
     db.expire_all()
-    yy = f"{d1.doc_date.year % 100:02d}"
     nos = [db.get(StockDoc, d.id).doc_no for d in (d1, d2)] + [res.doc.doc_no]
-    assert nos == [f"PN{yy}-00001", f"PN{yy}-00002", f"PN{yy}-00003"], nos
+    assert nos == [f"PN{d1.id:05d}", f"PN{d2.id:05d}", f"PN{res.doc.id:05d}"], nos
     assert int(db.get(StockDoc, d2.id).status) == 3
 
 

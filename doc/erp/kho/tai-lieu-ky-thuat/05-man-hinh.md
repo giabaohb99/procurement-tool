@@ -91,7 +91,7 @@ quyền xem giá trị kho; mặc định tắt khi kho là kho tại nơi gia c
 | | |
 |---|---|
 | Bộ lọc | Loại phiếu · loại nhập xuất · trạng thái (nháp, đã xác nhận, đã hủy; mặc định hai trạng thái đầu) · kho · công ty · nhà cung cấp hoặc nơi gia công · khoảng ngày · người lập · ô tìm số phiếu, số hóa đơn, số chứng từ gốc |
-| Cột | Số phiếu (số chính thức, chưa có thì số tạm) · ngày · loại phiếu · loại nhập xuất · kho, kho nhận · công ty · nơi gia công · số dòng · tổng tiền · trạng thái · chứng từ gốc · người lập · người xác nhận |
+| Cột | Số phiếu (`PN00031`) · ngày · loại phiếu · loại nhập xuất · kho, kho nhận · công ty · nơi gia công · số dòng · tổng tiền · trạng thái · chứng từ gốc · người lập · người xác nhận |
 | Nút đầu màn | **Tạo phiếu** (thả xuống: nhập, xuất, chuyển, điều chỉnh) · **Lập phiếu nhập từ đơn mua hàng** (mở M3) · Xuất Excel |
 | Thao tác trên dòng | Mở · In · (nháp) Xóa |
 | Nhãn | Phiếu hủy hiện nhãn *Phiếu hủy của <số phiếu gốc>*; phiếu gốc hiện trạng thái *Đã hủy* kèm liên kết sang phiếu hủy |
@@ -222,7 +222,7 @@ Mỗi việc ghi đúng các bước người dùng bấm. Đây là căn cứ l
 | # | Việc | Ai | Các bước | Kết quả thấy ngay |
 |---|---|---|---|---|
 | 1 | Hàng mua đã về kho (thường là kho của nơi gia công) | Điều phối | Vào *Phiếu kho* › **Lập phiếu nhập từ đơn mua hàng** › chọn đơn › tích các lần giao › chọn thương hiệu › *Tạo phiếu* › xem lại số thực nhận, đính ảnh phiếu có chữ ký › *Lưu nháp* | Phiếu nhập nháp; tồn chưa đổi |
-| 2 | Duyệt phiếu | Quản lý sản xuất | Mở phiếu nháp (lọc trạng thái *nháp*) › **Xác nhận** › đọc hộp tóm tắt tồn trước, tồn sau và cảnh báo › *Đồng ý* | Phiếu có số chính thức; tồn đổi; in được bản chính thức |
+| 2 | Duyệt phiếu | Quản lý sản xuất | Mở phiếu nháp (lọc trạng thái *nháp*) › **Xác nhận** › đọc hộp tóm tắt tồn trước, tồn sau và cảnh báo › *Đồng ý* | Phiếu có số phiếu; tồn đổi; in được bản chính thức |
 | 3 | Hàng về chưa kiểm | Điều phối | Như việc 1, trên dòng chọn tình trạng *chờ kiểm* | Tồn tăng ở cột *chờ kiểm* |
 | 4 | Kiểm xong | Điều phối | *Tồn kho* › tìm mã › nút *Lập phiếu chuyển* trên dòng *chờ kiểm* › loại *Kiểm đạt*, gõ số đạt › lưu. Phần lỗi: thêm một phiếu loại *Phát hiện lỗi* | Sau khi xác nhận: *chờ kiểm* giảm, *dùng được* và *lỗi* tăng |
 | 5 | Xuất cho tặng, mẫu thử, hủy, hao hụt | Điều phối | *Phiếu kho* › **Tạo phiếu** › *Xuất* › chọn loại nhập xuất, kho, thương hiệu, mã, số lượng, người nhận › *Lưu nháp* › **In** phiếu đề nghị để lấy chữ ký | Dòng hiện tồn trước, tồn sau; vượt tồn thì ô tồn sau đỏ |
@@ -273,3 +273,9 @@ Người lập trình ghi vào đây mỗi điểm về màn mà tài liệu ch�
 | 11/12/2026 | M4 | Cột tiền | Chỉ có cột *Giá trị*, *Giá bình quân* khi người xem có `stock_value.read`; ô của dòng ngoài phạm vi giá để trống |
 | 11/12/2026 | M4 | *Lập phiếu chuyển* | Mở phiếu chuyển mới qua tham số đường dẫn (kho, công ty, mã, thương hiệu, tình trạng, lô, chủ hàng), mở tab mới hay gửi link vẫn giữ |
 | 11/12/2026 | M7 | Bật *là kho tổng* | Tự tắt *dùng sổ kho sản xuất* khi lưu (ô đó đã ẩn với kho tổng); lưu kho xong ô chọn kho của Phiếu kho, Tồn kho nạp lại ngay |
+| 11/12/2026 | M6 | Danh sách bên trái của mục 8 | Một trang thẻ `/inventory/reports` (tên, mô tả) và mỗi báo cáo một trang riêng có nút *Mọi báo cáo*; bỏ cột danh sách bên trái để bảng nhiều cột được trọn bề ngang. Thẻ KB02 dẫn về `/inventory/ledger` |
+| 11/12/2026 | M5, M6 | Một màn chung cho mọi báo cáo | Ô lọc dựng theo `filters`, cột theo `columns` máy chủ trả; tên tham số trên đường dẫn trùng `key` của ô. Cột đầu ghim sẵn, cột chữ xuống dòng; 50 dòng một trang. Trên điện thoại mỗi dòng là một thẻ nhãn: giá trị, bỏ ô trống |
+| 11/12/2026 | M5, M6 | Ô có mặc định để trống | Về lại mặc định (máy chủ cũng dùng mặc định khi ô trống); ô chọn có mặc định hoặc bắt buộc không có mục *tất cả*; ô bắt buộc còn trống ghi *(bắt buộc)* và bảng hiện câu báo của máy chủ |
+| 11/12/2026 | M5, M6 | Ô Kho | Liệt kê kho tổng (ghi *kho tổng*) và kho bật sổ kho, như M4; ô thương hiệu có *Dùng chung*; ô mã, ô nhà cung cấp tìm tại máy chủ. Ô danh mục người xem thiếu quyền đọc thì ẩn |
+| 11/12/2026 | M5, M6 | Xuất Excel | Nút trên đầu trang, chỉ hiện khi có `stock.export`; gửi đúng bộ lọc và thứ tự đang xem, không gửi trang |
+| 11/12/2026 | M4 | Bấm vào con số tồn | Con số là liên kết sang Sổ giao dịch lọc sẵn kho, mã, thương hiệu (hàng dùng chung gửi `0`), tình trạng; tên tham số lấy theo loại ô của KB02, khoảng ngày theo mặc định (đầu tháng tới hôm nay) |

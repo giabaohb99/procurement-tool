@@ -1,3 +1,6 @@
+import { lookup as dnsLookup, type LookupAddress } from 'node:dns'
+import { Agent } from 'node:http'
+import type { LookupFunction } from 'node:net'
 import { fileURLToPath } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
@@ -11,6 +14,10 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   // Chạy ngoài Docker -> localhost:8000. Chạy trong docker compose -> đặt http://api:8000.
   const apiTarget = env.VITE_API_PROXY_TARGET || 'http://localhost:8000'
+  // Proxy `/api` giữ kết nối và nhớ kết quả dò tên máy `api`. Phép dò tên chạy trên bốn luồng nền của Node, chung
+  // hàng với hàng nghìn lệnh `stat` của vòng hỏi tệp bên dưới, nên mỗi kết nối mới tới API bị om 0,7 giây đến hơn
+  // 10 giây và các lượt gọi xếp hàng nối đuôi (đo 11/12/2026: gọi thẳng api:8000 mất 20 ms, qua proxy 0,8 đến 5 giây).
+  const apiAgent = new Agent({ keepAlive: true, maxSockets: 16, lookup: cachedLookup })
 
   return {
     plugins: [react(), tailwindcss()],
@@ -50,10 +57,38 @@ export default defineConfig(({ mode }) => {
         ignored: ['**/node_modules/**', '**/.git/**', '**/dist/**'],
       },
       proxy: {
-        '/api': { target: apiTarget, changeOrigin: true },
+        '/api': { target: apiTarget, changeOrigin: true, agent: apiAgent },
         // ai-CR-218: tài liệu mô tả OAuth của cổng MCP (ChatGPT / claude.ai) — như nginx.erp.prod.conf.
         '^/\\.well-known/(oauth-|openid-configuration)': { target: apiTarget, changeOrigin: true },
       },
     },
   }
 })
+
+const LOOKUP_TTL_MS = 60_000
+const lookupCache = new Map<string, { address: string; family: number; at: number }>()
+
+/** Dò tên máy có nhớ 60 giây; chỉ dùng cho proxy `/api` của máy chủ dev, không vào bản build. */
+const cachedLookup: LookupFunction = (hostname, options, callback) => {
+  const hit = lookupCache.get(hostname)
+  const reply = (address: string, family: number) => {
+    if (options.all) {
+      const all: LookupAddress[] = [{ address, family }]
+      ;(callback as (err: null, addresses: LookupAddress[]) => void)(null, all)
+    } else {
+      callback(null, address, family)
+    }
+  }
+  if (hit && Date.now() - hit.at < LOOKUP_TTL_MS) {
+    reply(hit.address, hit.family)
+    return
+  }
+  dnsLookup(hostname, { family: options.family, hints: options.hints }, (err, address, family) => {
+    if (err) {
+      callback(err, '', 0)
+      return
+    }
+    lookupCache.set(hostname, { address, family, at: Date.now() })
+    reply(address, family)
+  })
+}

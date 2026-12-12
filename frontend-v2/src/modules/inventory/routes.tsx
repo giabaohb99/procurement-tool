@@ -1,4 +1,4 @@
-import { Boxes, ClipboardList, LayoutDashboard, PackageSearch, Warehouse } from 'lucide-react'
+import { BookOpenText, Boxes, ClipboardList, FileSpreadsheet, LayoutDashboard, PackageSearch, Warehouse } from 'lucide-react'
 
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -7,7 +7,7 @@ import { appRoutes } from '@/shared/constants/app-routes'
  * Phân hệ KHO.
  *
  * Ba nhóm menu (mục 2 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`, bao-CR-810):
- * - *Kho sản xuất*: phiếu kho và tồn kho theo sổ kho sản xuất (khóa `stock_doc`, `stock`).
+ * - *Kho sản xuất*: phiếu kho, tồn kho, sổ giao dịch, báo cáo kho theo sổ kho sản xuất (khóa `stock_doc`, `stock`).
  * - *Thiết lập*: danh mục kho (khóa `warehouse`).
  * - *Tồn theo Thu mua*: hai màn tồn cũ, không đổi (khóa `inventory`).
  *
@@ -34,6 +34,22 @@ export const inventoryModule: ErpModule = {
       label: 'Tồn kho',
       path: appRoutes.inventory.productionStock,
       icon: PackageSearch,
+      entity: 'stock',
+      group: 'Kho sản xuất',
+    },
+    {
+      //  M5 = báo cáo KB02 mở sẵn (bao-CR-810), mục menu riêng như sơ đồ mục 2 tệp 05.
+      label: 'Sổ giao dịch',
+      path: appRoutes.inventory.ledger,
+      icon: BookOpenText,
+      entity: 'stock',
+      group: 'Kho sản xuất',
+    },
+    {
+      //  M6: danh sách báo cáo và từng báo cáo `/inventory/reports/:code` (tiền tố khớp nên cùng chốt quyền).
+      label: 'Báo cáo kho',
+      path: appRoutes.inventory.stockReports,
+      icon: FileSpreadsheet,
       entity: 'stock',
       group: 'Kho sản xuất',
     },
@@ -111,6 +127,24 @@ export const inventoryModule: ErpModule = {
       path: appRoutes.inventory.productionStock,
       lazy: async () => ({
         Component: (await import('./pages/production-stock-page')).ProductionStockPage,
+      }),
+    },
+    {
+      path: appRoutes.inventory.ledger,
+      lazy: async () => ({
+        Component: (await import('./pages/stock-report-page')).StockLedgerPage,
+      }),
+    },
+    {
+      path: appRoutes.inventory.stockReports,
+      lazy: async () => ({
+        Component: (await import('./pages/stock-report-list-page')).StockReportListPage,
+      }),
+    },
+    {
+      path: `${appRoutes.inventory.stockReports}/:code`,
+      lazy: async () => ({
+        Component: (await import('./pages/stock-report-page')).StockReportPage,
       }),
     },
   ],

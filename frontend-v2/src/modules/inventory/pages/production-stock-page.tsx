@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
-import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
 import { STOCK_CONDITION } from '@/shared/constants/statuses'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useClearUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
@@ -22,10 +22,12 @@ import { Switch } from '@/shared/ui/switch'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney, formatQuantity, formatUnitPrice } from '@/shared/utils/format-money'
 import { useStockBalances } from '../hooks/use-stock-balances'
+import { useStockReports } from '../hooks/use-stock-reports'
 import { useProductBrands, useStockCompanies, useStockWarehouses } from '../hooks/use-stock-catalog'
 import type { StockBalance } from '../types/stock-doc'
 import { buildStockBalanceParams, HAS_STOCK_ONLY, SHARED_BRAND_FILTER } from '../utils/stock-balance-params'
 import { buildTransferPrefillUrl } from '../utils/stock-doc-prefill'
+import { buildLedgerDrillUrl, LEDGER_REPORT_CODE } from '../utils/stock-report-params'
 
 /** Mốc "tất cả" của ô chọn id: KHÔNG dùng `0` — `brand_id=0` là *hàng dùng chung*, một giá trị lọc thật. */
 const ALL = 'all'
@@ -35,7 +37,8 @@ const ALL = 'all'
  *
  * Mỗi dòng là một dòng tồn: kho · mã · thương hiệu · tình trạng · lô · chủ hàng. Chọn kho tổng thì máy chủ cộng mọi kho
  * con. Cột giá trị, giá bình quân chỉ có ở dòng người xem được xem giá (máy chủ bỏ hẳn). Nút *Lập phiếu chuyển* trên dòng
- * mở phiếu chuyển điền sẵn. Chưa làm: bấm vào con số ra Sổ giao dịch (M5), nhãn dưới mức tối thiểu, Xuất Excel.
+ * mở phiếu chuyển điền sẵn. Bấm vào con số tồn mở Sổ giao dịch (M5) lọc sẵn kho, mã, thương hiệu, tình trạng của dòng đó.
+ * Chưa làm: nhãn dưới mức tối thiểu, Xuất Excel.
  */
 export function ProductionStockPage() {
   const navigate = useNavigate()
@@ -56,6 +59,9 @@ export function ProductionStockPage() {
   const { data: warehouses } = useStockWarehouses({ enabled: can('warehouse', 'read') })
   const { data: companies } = useStockCompanies({ enabled: can('company', 'read') })
   const { data: brands } = useProductBrands({ enabled: can('product', 'read') })
+  //  Bộ ô lọc của Sổ giao dịch (KB02) để dựng liên kết từ con số tồn: tên tham số lấy theo loại ô, không đoán.
+  const { data: reports } = useStockReports()
+  const ledgerFilters = reports?.items.find((item) => item.code === LEDGER_REPORT_CODE)?.filters
 
   const filters = { warehouseId, companyId, brandId, condition, hasStock, q: debouncedValue }
   const [page, setPage] = usePageResetOnFilterChange([filters, sortBy, sortDir])
@@ -96,7 +102,16 @@ export function ProductionStockPage() {
         align: 'right',
         sortable: true,
         sortDescFirst: true,
-        cell: (b) => <span className="font-semibold tabular-nums">{formatQuantity(b.qty)}</span>,
+        cell: (b) => {
+          const qty = <span className="font-semibold tabular-nums">{formatQuantity(b.qty)}</span>
+          const href = buildLedgerDrillUrl(ledgerFilters, {
+            warehouseId: b.warehouse_id,
+            productId: b.product_id,
+            brandId: b.brand_id,
+            condition: b.condition,
+          })
+          return href ? <RowLink to={href}>{qty}</RowLink> : qty
+        },
       },
     ]
     //  Cột tiền chỉ có khi người xem có `stock_value.read` (luật 8: cột bị che theo quyền không cho xếp). Ô của dòng ngoài
@@ -166,7 +181,7 @@ export function ProductionStockPage() {
       })
     }
     return cols
-  }, [canCreateDoc, canSeeValue, navigate])
+  }, [canCreateDoc, canSeeValue, ledgerFilters, navigate])
 
   const selectClass = 'w-full md:w-44 h-9 text-xs'
   const filterControls = (

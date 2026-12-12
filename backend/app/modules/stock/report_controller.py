@@ -151,7 +151,7 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
 
 # ── Báo cáo kho (KB02, KB03, KB05..KB08, KB12..KB14): một đường xem, một đường xuất Excel ──────────────
 
-_INT_FILTERS = {"warehouse", "brand", "product", "company", "supplier", "reason", "number", "doc_type", "condition"}
+_INT_FILTERS = {"warehouse", "warehouse_group", "brand", "product", "company", "supplier", "reason", "number", "doc_type", "condition"}
 _EXPORT_KINDS = {"qty": "qty", "money": "money", "price": "price", "int": "int", "days": "int", "date": "date",
                  "percent": "percent", "bool": "bool"}
 
