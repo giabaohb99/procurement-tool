@@ -1,0 +1,152 @@
+# GỘP TỒN THEO THU MUA VÀO SỔ KHO SẢN XUẤT — THIẾT KẾ
+
+| | |
+|---|---|
+| Bản | 0.1 |
+| Ngày | 12/12/2026 |
+| Người phụ trách | NSU209 (A1 Điều phối) |
+| Trạng thái | Nháp; chủ dự án đã duyệt hướng gộp; chưa lập trình |
+| CR liên quan | Cấp số khi bắt đầu lập trình; nối tiếp bao-CR-810 và [thiết kế thủ kho nhận hàng](03-thu-kho-nhan-hang-theo-dmh.md) |
+
+Tài liệu này là thiết kế, chưa phải mã. Căn cứ là mã thật trên `erp-v2` ngày 12/12/2026. Từ ngữ xem
+[giải thích từ ngữ](../tai-lieu-ky-thuat/00-giai-thich-tu-ngu.md).
+
+## 1. Mục đích
+
+- **Một sổ kho duy nhất.** Tồn theo thu mua (`tab_inventory`, `tab_inventory_move`, `modules/inventory`) gộp vào sổ kho sản xuất.
+  Mọi kho đang dùng, kể cả kho công ty, bật sổ kho sản xuất.
+- **Một màn Tồn kho.** Bỏ nhóm menu *Tồn theo Thu mua* ở giao diện v2.
+- Người đang xem được tồn **không mất quyền**.
+- Linh hoạt: số liệu bẩn thì cảnh báo và để người chọn, không chặn cả đợt.
+
+## 2. Tồn theo thu mua đang chạy thế nào
+
+| Việc | Ở đâu | Điều cần biết |
+|---|---|---|
+| Tồn | `tab_inventory`: `company_id`, `warehouse_code`, `product_code`, `unit` (chữ), `qty`, `avg_cost`, `value` | Khóa theo **mã chuỗi** kho và mã hàng, không khóa ngoài. Số dẫn xuất từ `tab_inventory_move` |
+| Phát sinh | `tab_inventory_move`: `ref_type` = `gr` (lần giao) hoặc `adjust` | Chỉ có nhập theo ĐMH và điều chỉnh tay; không có xuất |
+| Ghi | `delivery_service.recompute_effects` gọi `inventory.service.apply_delivery` / `remove_delivery` (`delivery_service.py` dòng 66, 109); `POST /api/inventory/adjust` | Mỗi lần lưu ĐMH |
+| Quyền | Khóa `inventory` (`read`, `write`), phạm vi `company` | Seed: năm vai trò có `inventory.read` |
+
+## 3. Bật sổ cho mọi kho đang dùng
+
+Mỗi nơi (kho công ty, nơi gia công) thành **một kho tổng có hai kho con**: kho thường và kho lỗi (`is_defect`, tệp 03 mục 3).
+Kho đang có **giữ nguyên mã** và thành kho thường, vì ĐMH và `tab_inventory` trỏ theo mã.
+
+Các bước dữ liệu (chưa chạy). Script để ở `backend/scripts/`, mặc định **chỉ in**, thêm `--apply` mới ghi:
+
+| # | Bước | Ghi chú |
+|---|---|---|
+| 1 | Liệt kê kho đang dùng: mã kho có trong `tab_inventory` (số khác 0), trong lần giao và dòng ĐMH 24 tháng gần nhất, và kho đang hoạt động | Ra bảng: mã, tên, công ty, số mã hàng, số lượng, giá trị |
+| 2 | Mã kho chưa có trong `tab_warehouse` | Tạo mới bằng `opening_import.prepare_warehouses`, hoặc gộp vào kho có sẵn bằng bảng tên gọi khác. Người chọn theo bảng bước 1 |
+| 3 | Dựng kho tổng cho từng nơi (`is_group`), kho đang dùng thành kho con thường; thêm kho con lỗi (`is_defect`, mã `<mã cũ>-L`) | Kho `XL_...` của phòng thành kho lỗi của nơi tương ứng. Sửa `opening_import`: dòng `XL_` nạp vào kho lỗi, không nạp vào kho chính với tình trạng *lỗi* nữa |
+| 4 | Điền đơn vị tính cho mã còn trống | Lấy `tab_inventory.unit`, không thì đơn vị dòng ĐMH gần nhất, khi chỉ có một giá trị. Nhiều giá trị khác nhau thì liệt kê cho người chọn |
+| 5 | Bật sổ từng kho con bằng nút **Bật sổ** (mục 4) | Kho tổng không bật sổ |
+| 6 | Gán thủ kho ở kho tổng (`tab_warehouse_keeper`, tệp 03 mục 4.1) | |
+| 7 | Cấp quyền tồn mới (mục 6) | Trước bước 5 của kho đầu tiên |
+
+Bước 2 đến 4 làm ở màn danh mục kho và danh mục sản phẩm, không viết migration.
+
+## 4. Số đầu kỳ từng kho
+
+**Chỉnh so với đề xuất ban đầu.** Không dùng phiếu kiểm kê bản nhẹ để nạp số đầu kỳ. Lý do: lúc xác nhận, `posting_service` tính
+lại `book_qty` theo sổ (đang là 0) và ghi đè số đã điền (`_count_diffs`). Dùng phiếu **Nhập tồn ban đầu** đã có (`REASON_OPENING`,
+`opening_import`); kiểm kê bản nhẹ để cho lần đếm sau.
+
+Nút **Bật sổ** ở màn chi tiết kho (quyền `warehouse.write` và `stock_doc.create`). Một giao dịch:
+
+1. `create_doc` (lần ghi đầu của giao dịch) lập phiếu nháp *Nhập tồn ban đầu* cho kho đó và từng công ty, ngày phiếu là hôm nay.
+2. Mỗi dòng `tab_inventory` của kho (theo `warehouse_code`) có số khác 0 thành một dòng phiếu:
+   - `qty_requested` = `tab_inventory.qty` (*Số theo thu mua*, chỉ xem); `qty` = cùng số đó (người sửa được thành số đếm).
+   - `unit_cost` = `avg_cost`; bằng 0 thì giá mua gần nhất (`opening_import.last_purchase_prices`); vẫn 0 thì để 0, hàm xác nhận cảnh báo.
+   - Thương hiệu: `Product.brand_id`; trống thì **DEGO**. Tình trạng *thường*.
+3. Đặt `uses_stock_ledger = true`. Commit.
+
+Bật sổ và chụp số thu mua chung một giao dịch nên không hở: lần nhận theo ĐMH trước lúc bật nằm trong số thu mua; sau lúc bật đi vào
+sổ bằng phần chênh (tệp 03 mục 8).
+
+Sau đó:
+
+- **Kho chưa đếm:** người phụ trách xác nhận phiếu với số thu mua.
+- **Kho đếm ngay hôm bật:** sửa `qty` thành số đếm rồi xác nhận. Màn phiếu hiện cột chênh *Số đếm − Số theo thu mua*.
+- **Kho đếm về sau:** dùng kiểm kê bản nhẹ có sẵn (`POST /api/stock/docs/{id}/count-lines`, `count_service`); số sổ lúc đó đã đúng
+  là số đầu kỳ cộng phát sinh.
+
+Dòng không vào được phiếu thì **ghi vào danh sách cảnh báo** trên màn, không dừng cả kho:
+
+| Ca | Cư xử |
+|---|---|
+| Mã hàng không có trong `tab_product` | Bỏ dòng, cảnh báo; người sửa mã rồi thêm dòng tay |
+| Mã chưa có đơn vị tồn | Lấy `tab_inventory.unit` điền vào mã nếu khớp danh mục đơn vị; không khớp thì bỏ dòng, cảnh báo |
+| `qty` âm | Bỏ dòng, cảnh báo *Tồn thu mua âm, kiểm lại* |
+| `company_id = 0` | Lấy `Warehouse.company_id`; trống thì công ty mặc định của thương hiệu; vẫn trống thì bỏ dòng, cảnh báo |
+| Kho đã có phiếu tồn ban đầu đã xác nhận cho công ty đó (luật 25) | Không lập thêm; báo *Kho đã có tồn ban đầu* |
+| Kho lỗi | Không có dòng thu mua; phiếu trống, không lập |
+
+## 5. Từ lúc bật sổ
+
+- **ĐMH → sổ kho:** theo đồng bộ hai chiều của tệp 03 mục 8.
+- **`tab_inventory` vẫn ghi song song**, vì giao diện v1 trên prod (`thumua.degoholding.vn`) còn đọc. `recompute_effects` giữ nguyên
+  hai lệnh gọi `apply_delivery`, `remove_delivery`. Từ đây số này chỉ còn nghĩa *nhập lũy kế theo ĐMH*, không trừ xuất, nên sẽ lệch
+  dần với sổ; v1 chỉ để tham khảo.
+- `POST /api/inventory/adjust` báo lỗi khi kho đã bật sổ: *Kho đã dùng sổ kho sản xuất, điều chỉnh bằng phiếu kho*.
+- **Khi tắt v1 (đợt Đ-15):** bỏ hai lệnh gọi trong `recompute_effects`, bỏ router `/api/inventory`, khóa quyền `inventory`; hai bảng giữ
+  chỉ đọc làm lịch sử, xóa bằng migration ở đợt sau.
+
+## 6. Một màn Tồn kho và quyền
+
+### 6.1. Nơi đang đọc tồn theo thu mua
+
+| Nơi | Đọc gì | Chuyển thế nào |
+|---|---|---|
+| `dashboard/controller.py` (dòng 183, 362) | Giá trị tồn, số mã hết hàng, tám mã tồn thấp, tồn theo kho, gác `inventory.read` | Đọc `tab_stock_balance` với `apply_scope(..., "stock")`; giá trị chỉ khi có `stock_value.read`; tồn thấp so với `tab_stock_level` nếu có mức, không thì số nhỏ nhất |
+| `report/controller.py` `/procurement` (dòng 384, 440, 514) | Tổng giá trị tồn, giá trị theo kho | Cộng `tab_stock_balance` theo công ty; giữ cách gác hiện có của báo cáo |
+| `assistant/tools/erp_read_tool.py` (dòng 373) | Tài nguyên *Tồn kho* trỏ `list_inventory` | Trỏ `GET /api/stock/balances`; ô tiền theo `stock_value` |
+| `agent_hub/telegram.py` (dòng 183) | Danh sách đường được đọc có `inventory` | Thêm `stock`; bỏ `inventory` ở Đ-15 |
+| `product/service.py` (dòng 63), `product/sync_rules.py` (dòng 97) | Chặn xóa mã, đổi mã lan sang hai bảng | Giữ tới khi xóa bảng; bảng sổ kho nối mã bằng id nên không cần lan |
+| `catalog/references.py`, `company/references.py`, `company/merge_service.py` | Chặn xóa kho, công ty; gộp công ty | Giữ tới khi xóa bảng |
+| `core/entity_models.py`, `sync_phanloai.py` | Khai khóa `inventory`; script cũ | Giữ tới Đ-15 |
+| frontend-v2 `inventory-dashboard-page`, `inventory-list-page`, `inventory-adjust-dialog`, `inventory-detail-dialog`, `inventory-product-picker`, `use-inventory`, `inventory-api` | Hai màn *Tổng quan*, *Tồn kho* theo thu mua | Xóa. Số liệu tổng quan đọc từ `/api/dashboard` đã chuyển ở dòng đầu |
+| frontend-v2 `routes.tsx` (nhóm menu *Tồn theo Thu mua*) | Hai mục menu | Bỏ nhóm. `/inventory/stock` và `/inventory` chuyển hướng sang màn tồn của sổ (`/inventory/production-stock`), đổi tên mục thành **Tồn kho** |
+| Giao diện v1 (`frontend/`) | `/api/inventory` | Không sửa (đóng băng) |
+
+### 6.2. Quyền
+
+- Màn Tồn kho mới gác `stock.read`; giá trị gác `stock_value.read`.
+- **Một migration dữ liệu quyền**: vai trò nào có `inventory.read` thì thêm `stock.read` và `stock_value.read`, cùng phạm vi, nếu chưa
+  có. Người đó vốn đã thấy `avg_cost`, `value` nên không mở thêm gì về nghĩa. Migration in danh sách vai trò được thêm để chủ dự án
+  xem lại. Seed trên prod không ghi đè nên phải dùng migration; gọi `perm_cache_clear`.
+- `inventory.write` (điều chỉnh tay) **không** đổi thành `stock_doc.*`: điều chỉnh ở sổ mới là phiếu, cấp riêng cho quản lý kho.
+- Khóa `inventory` giữ tới Đ-15 cho v1.
+
+## 7. Rủi ro và thứ tự làm
+
+| Rủi ro | Cách giảm |
+|---|---|
+| Kho chưa bật sổ thì màn Tồn kho mới thiếu số | Làm màn mới sau khi bật sổ đủ các kho; trong lúc chuyển, màn mới hiện dòng *Kho chưa bật sổ* kèm số thu mua (cột *Nguồn: thu mua*), bỏ khi bật xong |
+| Số thu mua bẩn (mã sai, đơn vị trống, âm, công ty 0) | Danh sách cảnh báo mục 4; bước 4 điền đơn vị trước |
+| v1 và sổ mới lệch số | Chủ ý; báo người dùng v1 rằng số kho chuẩn ở giao diện v2 |
+| Thêm `stock_value.read` cho quá nhiều vai trò | Migration in danh sách; chủ dự án gỡ ở màn vai trò nếu cần |
+| Lần lưu ĐMH đúng lúc bấm Bật sổ | Một giao dịch; khe hở rất nhỏ; ba số đối chiếu của tệp 03 mục 8.8 sẽ lộ |
+| Đổi kho cũ thành kho con làm lệch báo cáo đang lọc theo mã kho | Giữ nguyên mã kho cũ |
+
+**Thứ tự làm** (sau phần đồng bộ của tệp 03, vì dùng chung `capture` và đường ghi sổ):
+
+1. Tệp 03: cờ kho lỗi, đồng bộ hai chiều, màn thủ kho.
+2. Migration quyền (mục 6.2).
+3. Nút **Bật sổ** và phiếu tồn ban đầu từ thu mua (mục 4); sửa `opening_import` cho kho `XL_`.
+4. Chạy bước dữ liệu mục 3 trên dev, rồi prod, từng kho.
+5. Chuyển dashboard, báo cáo, trợ lý AI sang sổ; bỏ menu cũ, chuyển hướng tuyến; chặn `/api/inventory/adjust` cho kho đã bật sổ.
+6. Đ-15: bỏ ghi `tab_inventory`, bỏ `/api/inventory`.
+
+## 8. Tệp sẽ đụng khi lập trình
+
+| Tệp | Việc |
+|---|---|
+| `backend/app/modules/stock/opening_import.py`, `controller.py` | Phiếu tồn ban đầu từ `tab_inventory`; nút Bật sổ; kho `XL_` thành kho lỗi |
+| `backend/app/modules/catalog/controller.py` | Đường *Bật sổ* |
+| `backend/app/modules/dashboard/controller.py`, `report/controller.py`, `assistant/tools/erp_read_tool.py`, `agent_hub/telegram.py` | Đọc sổ kho |
+| `backend/app/modules/inventory/controller.py` | Chặn điều chỉnh khi kho đã bật sổ |
+| `backend/migrations/versions/` | Migration quyền |
+| `backend/scripts/` | Script bước dữ liệu mục 3, mặc định chỉ in |
+| `frontend-v2/src/modules/inventory/` (`routes.tsx`, xóa các tệp tồn theo thu mua), `src/shared/constants/app-routes.ts` | Một màn Tồn kho, chuyển hướng tuyến cũ |
