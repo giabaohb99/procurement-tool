@@ -67,7 +67,8 @@ def company_columns(include_history: bool = False) -> list[tuple[str, str]]:
         if table.name == "tab_company" or (is_history(table.name) and not include_history):
             continue
         for col in table.columns:
-            if "compan" in col.name.lower() and isinstance(col.type, Integer):
+            #  duoc-CR-814: bỏ cột SINH (`tab_bom.company_key`): không UPDATE được, và nó tự đổi theo `company_id`.
+            if "compan" in col.name.lower() and isinstance(col.type, Integer) and col.computed is None:
                 out.append((table.name, col.name))
     return out
 
@@ -124,6 +125,19 @@ def _check_unique_conflicts(db: Session, keep_id: int, dup_id: int) -> None:
                 problems.append(f"{table}.{col} ({clash} dòng đụng ràng buộc trên {others or [col]})")
     if problems:
         raise MergeError("Chưa có cách gộp cho: " + "; ".join(problems))
+
+
+def _check_bom_default_clash(db: Session, keep_id: int, dup_id: int) -> None:
+    """duoc-CR-814: hai công ty cùng có bản định mức THUẾ mặc định cho cùng (mã, nơi làm, mục đích) thì chuyển sẽ đụng khóa duy nhất
+    `uq_tab_bom_default` (nằm trên cột sinh nên `_unique_sets` không thấy). Dừng, nêu số bản; chưa có dữ liệu thật vì sổ thuế nạp sau."""
+    if "tab_bom" not in {t for t, _ in company_columns()}:
+        return
+    clash = db.execute(text(
+        "select count(*) from tab_bom a join tab_bom b on a.product_id = b.product_id and a.purpose = b.purpose "
+        "and a.processor_key = b.processor_key where a.company_id = :d and b.company_id = :k "
+        "and a.default_slot is not null and b.default_slot is not null"), {"d": dup_id, "k": keep_id}).scalar()
+    if clash:
+        raise MergeError(f"Chưa có cách gộp cho: tab_bom.company_id ({clash} bản định mức mặc định của hai công ty trùng bộ mã, nơi làm, mục đích)")
 
 
 def _merge_department_links(db: Session, keep_id: int, dup_id: int, report: dict) -> None:
@@ -226,6 +240,7 @@ def merge_companies(db: Session, keep_id: int, dup_id: int) -> dict:
         raise MergeError(f"Mã số thuế khác nhau ({keep.tax_code!r} / {dup.tax_code!r}) — không phải bản trùng")
 
     _check_unique_conflicts(db, keep_id, dup_id)
+    _check_bom_default_clash(db, keep_id, dup_id)
     report: dict = {}
 
     filled = []

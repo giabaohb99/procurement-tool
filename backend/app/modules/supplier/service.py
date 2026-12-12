@@ -102,6 +102,10 @@ def count_references(db: Session, code: str) -> list[tuple[str, int]]:
             ("giấy tờ pháp lý", db.query(LegalDocument).filter(LegalDocument.supplier_id == supplier_id)),
             ("phạm vi hồ sơ pháp lý", db.query(LegalRecordScope).filter(LegalRecordScope.supplier_id == supplier_id)),
         ]
+        #  duoc-CR-814: nơi làm của bản định mức (khóa ngoài thật, trỏ bằng id).
+        from app.modules.bom.model import Bom
+
+        checks.append(("bản định mức", db.query(Bom).filter(Bom.processor_id == supplier_id)))
     return [(label, n) for label, q in checks if (n := q.count())]
 
 

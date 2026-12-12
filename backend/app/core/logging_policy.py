@@ -277,8 +277,15 @@ _PAYMENT_REQUEST_ID_PATH = re.compile(r"^/api/payment-requests/\d+(/.*)?$")
 _PAYMENT_REQUEST_AMOUNT_KEYS = frozenset({"amount", "total", "allocated_amount"})
 
 
+#  duoc-CR-814 (rà N1): công thức phối của định mức (`lines`) nằm sau khóa quyền riêng `bom`.
+_BOM_PATH_PREFIX = "/api/boms"
+_BOM_KEYS = frozenset({"lines", "items"})   # `lines` trong thân lập bản; `items` là thân của PUT /api/boms/{id}/lines
+
+
 def sensitive_keys_for_path(path: str) -> frozenset:
     """Những khóa phải che THÊM với riêng đường dẫn này (ngoài luật chung)."""
+    if path == _BOM_PATH_PREFIX or path.startswith(_BOM_PATH_PREFIX + "/"):
+        return _BOM_KEYS
     if _PAYMENT_REQUEST_ID_PATH.match(path):
         return _PAYMENT_REQUEST_AMOUNT_KEYS
     if path == _LABOR_CONTRACT_PATH_PREFIX or path.startswith(_LABOR_CONTRACT_PATH_PREFIX + "/"):

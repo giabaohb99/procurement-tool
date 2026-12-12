@@ -61,6 +61,52 @@ export const ATTRIBUTE_SOURCE_TYPE: readonly StatusOption[] = [
   {"value": "4", "label": "Phân loại", "sort_order": 4, "is_terminal": false, "is_exception": false},
 ]
 
+/** Vai của dòng định mức */
+export const BOM_LINE_ROLE: readonly StatusOption[] = [
+  {"value": "1", "label": "Bao bì chứa", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Nắp", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Nhãn", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Nhãn dán thùng", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Thùng", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "6", "label": "Hộp", "sort_order": 6, "is_terminal": false, "is_exception": false},
+  {"value": "7", "label": "Vật tư khác", "sort_order": 7, "is_terminal": false, "is_exception": false},
+  {"value": "8", "label": "Ruột (bán thành phẩm)", "sort_order": 8, "is_terminal": false, "is_exception": false},
+  {"value": "9", "label": "Nguyên liệu", "sort_order": 9, "is_terminal": false, "is_exception": false},
+  {"value": "10", "label": "Phụ gia", "sort_order": 10, "is_terminal": false, "is_exception": false},
+  {"value": "11", "label": "Phí phối", "sort_order": 11, "is_terminal": false, "is_exception": false},
+  {"value": "12", "label": "Phí đóng gói", "sort_order": 12, "is_terminal": false, "is_exception": false},
+  {"value": "13", "label": "Chi phí khác", "sort_order": 13, "is_terminal": false, "is_exception": false},
+]
+
+/** Mục đích bản định mức */
+export const BOM_PURPOSE: readonly StatusOption[] = [
+  {"value": "1", "label": "Nội bộ", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Thuế", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
+/** Cách tính lượng của dòng định mức */
+export const BOM_QTY_BASIS: readonly StatusOption[] = [
+  {"value": "1", "label": "Theo đơn vị đầu ra", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Theo một thùng", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Theo một hộp", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái bản định mức */
+export const BOM_STATUS: readonly StatusOption[] = [
+  {"value": "1", "label": "Nháp", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Chờ duyệt", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Hiệu lực", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Hết hiệu lực", "sort_order": 4, "is_terminal": false, "is_exception": false},
+]
+
+/** Bên lo thành phần của dòng định mức */
+export const BOM_SUPPLIER: readonly StatusOption[] = [
+  {"value": "0", "label": "Chưa ghi", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Bên mình", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Khách", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Nơi gia công", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
 /** Loại kiêm nhiệm */
 export const CONCURRENT_KIND: readonly StatusOption[] = [
   {"value": "1", "label": "Phòng ban", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -817,6 +863,52 @@ export const ATTRIBUTE_SOURCE_TYPE_CODE = {
   ITEM_GROUP: 4,
 } as const
 
+/** Vai của dòng định mức — khóa → mã gửi lên backend. */
+export const BOM_LINE_ROLE_CODE = {
+  CONTAINER: 1,
+  CAP: 2,
+  LABEL: 3,
+  CARTON_LABEL: 4,
+  CARTON: 5,
+  BOX: 6,
+  OTHER_MATERIAL: 7,
+  INTERMEDIATE: 8,
+  RAW_MATERIAL: 9,
+  ADDITIVE: 10,
+  MIXING_FEE: 11,
+  PACKING_FEE: 12,
+  OTHER_COST: 13,
+} as const
+
+/** Mục đích bản định mức — khóa → mã gửi lên backend. */
+export const BOM_PURPOSE_CODE = {
+  INTERNAL: 1,
+  TAX: 2,
+} as const
+
+/** Cách tính lượng của dòng định mức — khóa → mã gửi lên backend. */
+export const BOM_QTY_BASIS_CODE = {
+  PER_OUTPUT: 1,
+  PER_CARTON: 2,
+  PER_BOX: 3,
+} as const
+
+/** Trạng thái bản định mức — khóa → mã gửi lên backend. */
+export const BOM_STATUS_CODE = {
+  DRAFT: 1,
+  PENDING: 2,
+  ACTIVE: 3,
+  RETIRED: 4,
+} as const
+
+/** Bên lo thành phần của dòng định mức — khóa → mã gửi lên backend. */
+export const BOM_SUPPLIER_CODE = {
+  UNSET: 0,
+  OWN: 1,
+  CLIENT: 2,
+  PROCESSOR: 3,
+} as const
+
 /** Loại chức năng đo — khóa → mã gửi lên backend. */
 export const FEATURE_KIND_CODE = {
   ACTION: 1,
@@ -1230,6 +1322,11 @@ export const STATUS_SETS = {
   ai_plan_status: AI_PLAN_STATUS,
   attribute_data_type: ATTRIBUTE_DATA_TYPE,
   attribute_source_type: ATTRIBUTE_SOURCE_TYPE,
+  bom_line_role: BOM_LINE_ROLE,
+  bom_purpose: BOM_PURPOSE,
+  bom_qty_basis: BOM_QTY_BASIS,
+  bom_status: BOM_STATUS,
+  bom_supplier: BOM_SUPPLIER,
   concurrent_kind: CONCURRENT_KIND,
   concurrent_status: CONCURRENT_STATUS,
   contract_expiry: CONTRACT_EXPIRY,

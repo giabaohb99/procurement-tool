@@ -114,6 +114,25 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-814-san-pham-p4-dinh-muc | Sản xuất: phần Sản phẩm P4, định mức (công thức) của mã hàng, chọn bản và bung lượng cho phần Kho
+- status: xong
+- date: 2026-12-12
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phần Kho cần biết một mã thành phẩm gồm những nguyên liệu, bao bì nào, mỗi thứ bao nhiêu, để tính lượng cần làm.
+
+**Đã làm**
+- Thêm hai bảng định mức: bản định mức của một mã (vòng đời nháp, hiệu lực, hết hiệu lực, bản thay thế, bản mặc định theo nơi làm / mục đích / công ty) và các dòng thành phần (lượng, hao hụt, bên lo, ghim bản của bán thành phẩm).
+- Chọn bản định mức theo thứ tự: bản ghim, bản mặc định đúng nơi làm, bản mặc định chung. Bung lượng nhiều tầng, trả kèm số tầng, mã cha và bên lo của từng dòng, làm tròn sau khi cộng; có trần số tầng và số dòng để không treo máy.
+- Chặn vòng lặp (mã A chứa B chứa A) bằng cách duyệt từng tầng; mọi lượt ghi chạy trong một khóa tên theo database để hai người lưu cùng lúc không tạo vòng.
+- Thêm quyền mới **bom** (chỉ admin được lên hiệu lực), mười ba đường API, thẻ sản phẩm hiện bản định mức, cảnh báo pháp lý khi đọc, danh sách và tra ngược "mã này được dùng ở định mức nào".
+- Chặn xóa mã, nhà cung cấp, đơn vị, công ty đang có trong định mức; gộp công ty xử lý bản mặc định trùng. Công thức bị che khỏi nhật ký thay đổi và nhật ký yêu cầu.
+- Rà mã độc lập tìm một lỗi chặn (công thức lộ ở nhật ký yêu cầu) và sáu điểm nên sửa, đã sửa hết kèm bài kiểm. Đo trên MySQL: thẻ 5,5 ms, bung ba tầng 2,3 ms, kiểm vòng lặp 3,3 ms.
+
+Chưa làm (để P6, P7, P8, P9): màn hình, nạp dữ liệu định mức thật, chuyển định mức bao bì cũ của Giá nguyên vật liệu sang bảng mới.
+Mã nguồn: backend/app/modules/bom/, migration dinhmuc814, kế hoạch ở doc/erp/san-xuat/plans/261212-san-pham-p4-dinh-muc-duoc-cr-814/.
+Commit: nhánh feature-product (không đẩy erp-v2).
+
 ## duoc-CR-813-san-pham-tab-ton-kho | Sản phẩm: trang chi tiết sản phẩm có tab Tồn kho hiện tồn hiện có từ sổ kho
 - status: xong
 - date: 2026-12-12

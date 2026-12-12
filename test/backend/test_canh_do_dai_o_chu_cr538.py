@@ -39,6 +39,7 @@ MODULES = ["survey", "survey_request", "purchase_request", "purchase_order", "pa
            "vpn_app",        # duoc-CR-805 (08/12): ERP trả lời app nhân viên VPN — ghi máy / phiên app, Quên mật khẩu
            "product_attribute",   # duoc-CR-811: tính chất của mã — `name` / `label` 100 (tên `code` do máy sinh, không nhận từ người dùng)
            "legal_name",     # duoc-CR-812: pháp lý sản phẩm — tên 255, hoạt chất / ghi chú 500, bên / giấy tờ 100..255, danh sách bên 50 / phạm vi 200
+           "bom",            # duoc-CR-814: định mức sản phẩm — mã 64, ghi chú đầu phiếu 500, mô tả / ghi chú dòng 255, tối đa 200 dòng
            "stock",          # bao-CR-810: phiếu kho của Kho sản xuất — đầu phiếu và dòng phiếu, trần 30..500
            "ai_plan"]        # kh-AI1-3: đề xuất kế hoạch AI — `reject_reason` 500, kế hoạch JSON chặn ở service.normalize
 #  ↑ usage_profile: duoc-CR-641 (khai ở bao-CR-647): hồ sơ cách làm việc — UiEvent.route_pattern, UsageDaily.first_route 120
@@ -58,6 +59,10 @@ TARGETS: dict[str, list[str]] = {
     "legal_name.PartyItem": ["LegalRecordParty"],
     "legal_name.ScopeItem": ["LegalRecordScope"],
     **{f"legal_name.{n}": ["LegalDocument"] for n in ("_DocumentBase", "LegalDocumentCreate", "LegalDocumentUpdate")},
+    #  duoc-CR-814: định mức sản phẩm — đầu phiếu ghi `tab_bom` (mã 64, ghi chú 500; lý do hết hiệu lực chép vào đầu `note` rồi cắt 500),
+    #  dòng ghi `tab_bom_line` (mô tả, ghi chú 255). `BomCreate` của `packaging_cost` là lớp khác, khai ở `_same` bên dưới.
+    **{f"bom.{n}": ["Bom"] for n in ("BomCreate", "BomUpdate", "BomRetire")},
+    "bom.BomLineItem": ["BomLine"],
     #  bao-CR-810: phiếu kho — đầu phiếu ghi `tab_stock_doc`, dòng ghi `tab_stock_doc_line`.
     **{f"stock.{n}": ["StockDoc"] for n in ("StockDocCreate", "StockDocUpdate", "_StockDocText")},
     "stock.StockDocLineIn": ["StockDocLine"],
@@ -196,6 +201,9 @@ TARGETS.update({
 
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
+    #  duoc-CR-814: bộ dòng chỉ bọc danh sách (tối đa 200 ở schema); yêu cầu bung chỉ mang số (lượng, số tầng, id thương hiệu).
+    "bom.BomLinesSave",
+    "bom.BomExplodeRequest",
     #  duoc-CR-812: bộ bên / phạm vi chỉ bọc danh sách (tối đa 50 / 200 ở schema); gắn tên cho mã chỉ mang id (tối đa 500).
     "legal_name.PartiesSet",
     "legal_name.ScopesSet",

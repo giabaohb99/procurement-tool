@@ -112,6 +112,10 @@ _EDIT = (
     #  `product_legal_name` ghi ở cấp mã khi gắn / bỏ tên pháp lý.
     ActionCode("legal_change", "Đổi hồ sơ pháp lý", ACTION_GROUP_EDIT),
     ActionCode("product_legal_name", "Gắn tên pháp lý cho mã", ACTION_GROUP_EDIT),
+    #  duoc-CR-814: định mức sản phẩm. `bom_change` ghi mỗi lần lưu dòng có đổi (chỉ số dòng, không lượng, không mã);
+    #  `bom_status` ghi khi lập bản thay, lên hiệu lực, đặt mặc định, cho hết hiệu lực, xóa nháp.
+    ActionCode("bom_change", "Sửa định mức", ACTION_GROUP_EDIT),
+    ActionCode("bom_status", "Đổi trạng thái định mức", ACTION_GROUP_EDIT),
     # bao-CR-794 — người có quyền duyệt sửa đơn giá của ĐMH đã duyệt / đã nhận hàng, đơn không về Nháp
     ActionCode("adjust_price", "Sửa giá sau duyệt", ACTION_GROUP_EDIT),
     #  ĐMH đã duyệt: đổi SL đặt / Đơn giá / VAT qua đường riêng `POST /purchase-orders/{id}/reprice`.

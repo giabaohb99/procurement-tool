@@ -108,24 +108,24 @@ cảnh báo, câu báo tiếng Việt nói rõ lý do.
 | C4 | 4. Ghi chú khi đổi trạng thái xấu hơn | Đường API của Sản xuất thiếu ghi chú bị chặn. Màn cũ bỏ tick *hoạt động* vẫn lưu được | |
 | C5 | 5. Kiểm pháp lý **không chặn** | Mã có giấy hết hạn, mã chưa có hồ sơ áp dụng, nơi làm ngoài phạm vi: đều lưu được, đều trả nhãn và câu cảnh báo; không đường nào trả lỗi chặn vì pháp lý | |
 | C6 | Đồng bộ cột chữ với id (mục 4.1) | Gửi id: chữ chép theo. Màn cũ gửi chữ khớp tên (khác hoa thường): id được điền. Gửi chữ lạ: giữ chữ, id trống. Đổi tên đơn vị trong danh mục: chữ trên các mã đổi theo | |
-| C7 | 6. Thành phần | Dòng trống cả mã lẫn mô tả bị chặn | |
-| C8 | 7. Không vòng lặp, xét theo mã | Vòng trực tiếp; vòng qua ba tầng; vòng chỉ xuất hiện qua một bản **không mặc định**; vòng xuất hiện khi **đổi bản mặc định**; vòng qua bản nháp. Chuỗi 11 tầng bị chặn | |
-| C9 | 8. Một bản mặc định mỗi bộ | Đặt bản thứ hai làm mặc định: bản cũ thôi mặc định, không vấp khóa duy nhất. Hai nơi làm cùng có mặc định | |
-| C10 | 9. Vòng đời bản (mục 4.4) | Sửa bản hiệu lực sinh bản nháp có `replaces_bom_id`. Sửa lần nữa mở lại bản nháp đó. Lên hiệu lực: bản cũ hết hiệu lực, cờ mặc định chuyển sang. Bản rời hiệu lực bị xóa cờ. Cột đầu phiếu của bản hiệu lực bị khóa trừ ba cột cho phép | |
-| C11 | 10, 11. Giới hạn số; mục đích và công ty | Lượng âm, hao hụt 150 %, `base_qty` bằng 0 bị chặn. Bản thuế thiếu công ty bị chặn; bản nội bộ có công ty bị chặn | |
-| C12 | 12. Dòng theo thùng, theo hộp | Quy cách thùng bằng 0 mà có dòng theo thùng: lưu được, có cảnh báo, bung không ra lượng | |
-| C13 | 13. Nơi làm | Nơi làm không có cờ nơi gia công bị chặn; nơi không thuộc danh sách được phép ra cảnh báo | |
-| C14 | 14, 16. Ghim; cùng ruột | Ghim bản của mã khác bị chặn. `same_as_product_id` trỏ thành chuỗi bị chặn | |
-| C15 | 15. Đơn vị và tỷ trọng | `base_unit_id` khác nhóm với đơn vị tồn của mã đầu ra bị chặn. Dòng lít, thành phần tồn kg, thiếu tỷ trọng: cảnh báo | |
-| C16 | 17. Kiểm ghép | Chai cổ 45 với nắp cổ 47 ra cảnh báo | |
+| C7 | 6. Thành phần | Dòng trống cả mã lẫn mô tả bị chặn | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
+| C8 | 7. Không vòng lặp, xét theo mã | Vòng trực tiếp; vòng qua ba tầng; vòng chỉ xuất hiện qua một bản **không mặc định**; vòng xuất hiện khi **đổi bản mặc định**; vòng qua bản nháp. Chuỗi 11 tầng bị chặn | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
+| C9 | 8. Một bản mặc định mỗi bộ | Đặt bản thứ hai làm mặc định: bản cũ thôi mặc định, không vấp khóa duy nhất. Hai nơi làm cùng có mặc định | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
+| C10 | 9. Vòng đời bản (mục 4.4) | Sửa bản hiệu lực sinh bản nháp có `replaces_bom_id`. Sửa lần nữa mở lại bản nháp đó. Lên hiệu lực: bản cũ hết hiệu lực, cờ mặc định chuyển sang. Bản rời hiệu lực bị xóa cờ. Cột đầu phiếu của bản hiệu lực bị khóa trừ ba cột cho phép | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
+| C11 | 10, 11. Giới hạn số; mục đích và công ty | Lượng âm, hao hụt 150 %, `base_qty` bằng 0 bị chặn. Bản thuế thiếu công ty bị chặn; bản nội bộ có công ty bị chặn | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
+| C12 | 12. Dòng theo thùng, theo hộp | Quy cách thùng bằng 0 mà có dòng theo thùng: lưu được, có cảnh báo, bung không ra lượng | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
+| C13 | 13. Nơi làm | Nơi làm không có cờ nơi gia công bị chặn; nơi không thuộc danh sách được phép ra cảnh báo | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
+| C14 | 14, 16. Ghim; cùng ruột | Ghim bản của mã khác bị chặn. `same_as_product_id` trỏ thành chuỗi bị chặn | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
+| C15 | 15. Đơn vị và tỷ trọng | `base_unit_id` khác nhóm với đơn vị tồn của mã đầu ra bị chặn. Dòng lít, thành phần tồn kg, thiếu tỷ trọng: cảnh báo | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
+| C16 | 17. Kiểm ghép | Chai cổ 45 với nắp cổ 47 ra cảnh báo | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
 | C17 | 18. Giá trị tính chất | Gõ 1 lít lưu 1000 và hiện lại 1 lít. Đơn vị khác nhóm bị chặn. Lựa chọn của tính chất khác bị chặn. Lựa chọn **đã ngưng** bị chặn. Lưu lần hai kiểu chọn: vẫn một dòng | |
 | C18 | 19. Từ điển tính chất | Xóa tính chất hoặc lựa chọn đang có giá trị bị chặn. Đổi kiểu, đổi đơn vị của tính chất đã có giá trị bị chặn, kể cả tính chất người dùng tạo. Tạo tính chất trùng tên sau bỏ dấu bị chặn; mã tự sinh có hậu tố khi trùng | |
 | C19 | Quyền của tính chất (mục 4.6) | Người có quyền sửa mã thêm được lựa chọn; không tạo được tính chất mới. Người có quyền duyệt tạo, ngưng, đổi tên được | |
 | C20 | 20. Đơn vị | Thêm đơn vị gốc thứ hai cho một nhóm bị chặn; sửa hệ số của đơn vị đã dùng bị chặn; trùng tên bị chặn. Thử cả đường nhập CSV chung | |
 | C21 | 21. Giấy tờ, phạm vi hồ sơ | Ngày hết trước ngày bắt đầu bị chặn. Dòng phạm vi trỏ hai đối tượng cùng lúc hoặc không trỏ gì bị chặn. Hai hồ sơ cùng tên, cùng bên nhận: lưu được. Một hồ sơ nhiều bên nhận: lưu được | |
 | C22 | 22. Cặp mã nhà cung cấp | Dòng đầu của bộ tự thành mặc định. Duyệt cặp thứ hai trùng bộ *nhà cung cấp, mã bên họ, tình trạng* bị chặn. `resolve_supplier_item` không dùng cặp chờ duyệt, bỏ qua mã rỗng | |
-| C23 | **Chọn bản định mức** (mục 6.6) | Bản ghim; bản ghim hết hiệu lực đi theo chuỗi thay; đúng nơi làm; lùi về bản dùng chung; không có thì trả *không có*, không đoán. Bung tầng dưới lấy nơi làm của bản cha | |
-| C24 | **Bung lượng** (mục 6.7) | Ra đúng bảng số của hai ca 2.000 chai và 802 chai (thùng 41, nhãn 843, nguyên liệu 44,294 kg và 797,806 kg). Tỷ trọng trên dòng thắng tỷ trọng của bản. Hao hụt nhân dồn hai tầng. Dòng không mã trả chữ và lượng | |
+| C23 | **Chọn bản định mức** (mục 6.6) | Bản ghim; bản ghim hết hiệu lực đi theo chuỗi thay; đúng nơi làm; lùi về bản dùng chung; không có thì trả *không có*, không đoán. Bung tầng dưới lấy nơi làm của bản cha | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
+| C24 | **Bung lượng** (mục 6.7) | Ra đúng bảng số của hai ca 2.000 chai và 802 chai (thùng 41, nhãn 843, nguyên liệu 44,294 kg và 797,806 kg). Tỷ trọng trên dòng thắng tỷ trọng của bản. Hao hụt nhân dồn hai tầng. Dòng không mã trả chữ và lượng | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
 | C25 | **Kiểm pháp lý** (mục 6.8) | Từng giấy: biên 181, 180, 0 ngày, hôm qua; vô hạn; hết hạn có cờ đang gia hạn; chứng nhận hợp quy không ngày hết: còn hạn; loại khác thiếu ngày: thiếu ngày; giấy đã ngưng không tính. Hồ sơ: lấy giấy xấu nhất. Chọn hồ sơ: hồ sơ không có phạm vi áp cho mọi mã của tên; hồ sơ giới hạn thương hiệu A không áp cho mã thương hiệu B; đầu vào không có công ty thì bỏ qua chiều công ty. Mã có hai hồ sơ, một hết hạn một còn hạn: ra **còn hạn**. Không hồ sơ nào áp: *chưa có hồ sơ áp dụng*. Chín giá trị hiện trên mã. *Hôm nay* theo giờ Việt Nam | |
 | C26 | Soát dòng mồ côi | Lệnh soát tìm ra giá trị tính chất trỏ mã không còn | |
 
@@ -139,10 +139,10 @@ liệu; `EXPLAIN` chỉ để chẩn đoán khi vượt ngưỡng.
 | D1 | T1 danh sách mã theo loại, phân trang 50, có cột tình trạng pháp lý | Dưới 150 ms | |
 | D2 | T2 tìm chữ không dấu | Tìm *nap*, *ida*, *aba*, *chai* đều ra dòng; dưới 300 ms | |
 | D3 | T3 lọc ba tính chất cùng lúc | Dưới 200 ms | |
-| D4 | T4 thẻ sản phẩm | Số truy vấn cố định khi định mức có 5 dòng và khi có 50 dòng; tổng dưới 50 ms | |
-| D5 | T5 bung định mức ba tầng | Mỗi tầng một truy vấn; dưới 100 ms cho một mã | |
-| D6 | T5b kiểm vòng lặp khi lưu | Dưới 100 ms | |
-| D7 | T6 tra ngược vật tư dùng ở 500 mã | Dưới 100 ms | |
+| D4 | T4 thẻ sản phẩm | Số truy vấn cố định khi định mức có 5 dòng và khi có 50 dòng; tổng dưới 50 ms | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
+| D5 | T5 bung định mức ba tầng | Mỗi tầng một truy vấn; dưới 100 ms cho một mã | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
+| D6 | T5b kiểm vòng lặp khi lưu | Dưới 100 ms | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
+| D7 | T6 tra ngược vật tư dùng ở 500 mã | Dưới 100 ms | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
 | D8 | T7 giấy tờ hết hạn trong 180 ngày kèm mã bị ảnh hưởng | Dưới 200 ms | |
 | D9 | B09 mã chưa đủ điều kiện (mọi loại thiếu) | Dưới 1 giây | |
 | D10 | Mọi danh sách ở tệp 02 | Phân trang và xếp tại máy chủ; có khóa phụ `id`; ô trống xuống cuối; số truy vấn của một trang không tăng theo số dòng | |
@@ -170,8 +170,8 @@ Kết quả đo dán vào thư mục `reports/` của kế hoạch làm phần n
 
 | Mã | Điều phải đạt | Cách kiểm | Đạt |
 |---|---|---|---|
-| F1 | Hai khóa quyền `bom`, `legal_name` khai đủ mười ba chỗ ở mục 9; bài canh đếm khóa quyền và bài canh phạm vi xanh | (S) | Phần `legal_name` xong ở P3 (duoc-CR-812, 96 khóa); phần `bom` ở P6 |
-| F2 | Vai trò Quản lý thu mua **không** tự nhận quyền trên `bom`, `legal_name` sau khi seed | (S) | Phần `legal_name` xong ở P3 (duoc-CR-812); phần `bom` ở P6 |
+| F1 | Hai khóa quyền `bom`, `legal_name` khai đủ mười ba chỗ ở mục 9; bài canh đếm khóa quyền và bài canh phạm vi xanh | (S) | Phần `legal_name` xong ở P3 (duoc-CR-812, 96 khóa); phần `bom` xong ở P4 (duoc-CR-814, 97 khóa; chờ agent rà mã) |
+| F2 | Vai trò Quản lý thu mua **không** tự nhận quyền trên `bom`, `legal_name` sau khi seed | (S) | Phần `legal_name` xong ở P3 (duoc-CR-812); phần `bom` xong ở P4 (duoc-CR-814; chờ agent rà mã) |
 | F3 | Người không có `bom.read` không đọc được dòng định mức qua: API định mức, thẻ sản phẩm, tra ngược, phiếu in, xuất tệp, nhật ký thay đổi (bị che trường), công cụ AI | (S) Mỗi đường một ca | |
 | F4 | Cặp mã nhà cung cấp và nơi được phép không đọc được chỉ với `product.read` | (S) | |
 | F5 | Ô chọn nơi gia công chỉ trả mã và tên; vào được bằng `bom.read` hoặc `legal_name.read`, không cần quyền nhà cung cấp | (S) | |

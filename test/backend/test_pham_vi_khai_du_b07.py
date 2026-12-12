@@ -218,9 +218,11 @@ def test_du_55_entity():
     `stock` và `stock_value` (company trên dòng tồn). KHÔNG nằm trong `_SYS_ENTITIES`; bốn vai trò mẫu `stock_*`.
     95 → 96 ngày 11/12/2026 (duoc-CR-812): Pháp lý sản phẩm — `legal_name` (PUBLIC: dữ liệu gốc dùng chung, giấu bằng quyền).
     NẰM trong `_SYS_ENTITIES` (Quản lý thu mua không tự nhận); chưa vai trò mẫu nào ngoài `admin`.
+    96 → 97 ngày 12/12/2026 (duoc-CR-814): Định mức sản phẩm — `bom` (PUBLIC: công thức gốc dùng chung, giấu bằng quyền `bom.read`).
+    NẰM trong `_SYS_ENTITIES`; chưa vai trò mẫu nào ngoài `admin` (vai trò mẫu Sản xuất là P6).
     """
-    assert len(ENTITIES) == 96
-    assert len(SCOPE_FIELDS) == 96
+    assert len(ENTITIES) == 97
+    assert len(SCOPE_FIELDS) == 97
 
 
 # ── 2. Không dựng nổi điều kiện thì chặn ────────────────────────────────────────

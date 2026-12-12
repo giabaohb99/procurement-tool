@@ -1,0 +1,73 @@
+"""Vòng đời bản định mức (duoc-CR-814): bản thay, lên hiệu lực, đặt mặc định, cho hết hiệu lực. Khóa quyền `bom`.
+
+Lập bản thay cần `bom.create`; ba đường còn lại cần `bom.approve` (chỉ `admin` có sẵn). Mọi đường chạy trong khóa tên
+`<database>:bom_write`; hết chờ là 409.
+"""
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.core.auth import get_perm_profile, require
+from app.core.database import get_db
+from app.core.response import success
+from app.core.scoping import get_scoped
+
+from . import lifecycle_service
+from .common import NOT_FOUND
+from .model import Bom
+from .schema import BomRetire
+from .serializer import serialize_bom_detail
+
+router = APIRouter(prefix="/api/boms", tags=["bom"])
+
+
+def _guard(db: Session, user, bom_id: int, action: str) -> Bom:
+    row = get_scoped(db, Bom, "bom", bom_id, user, get_perm_profile(db, user), action)
+    if row is None:
+        raise HTTPException(404, NOT_FOUND)
+    return row
+
+
+def _result(db: Session, result: lifecycle_service.LifecycleResult, message: str, status_code: int = 200):
+    return success(serialize_bom_detail(db, result.bom, result.warnings), message, status_code)
+
+
+@router.post("/{bom_id}/revise")
+def revise_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require("bom", "create"))):
+    """Lập bản thay NHÁP từ một bản đang hiệu lực (chép đầu phiếu và mọi dòng, giữ ghim và mã cùng ruột).
+
+    Quyền `bom.create`. Đã có bản thay đang mở thì TRẢ bản đó (200), không lập thêm; lập mới trả 201. Chỉ từ bản đang hiệu lực: bản nháp
+    hoặc hết hiệu lực là 400. Bản thay giữ nguyên nơi làm, mục đích, công ty của bản bị thay.
+    """
+    _guard(db, user, bom_id, "create")
+    result = lifecycle_service.revise_bom(db, bom_id, user.id)
+    return _result(db, result, "Đã lập bản thay" if result.created else "Đã có bản thay đang mở", 201 if result.created else 200)
+
+
+@router.post("/{bom_id}/activate")
+def activate_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require("bom", "approve"))):
+    """Cho bản nháp lên hiệu lực. Bản thay đẩy bản cũ sang hết hiệu lực và nhận cờ mặc định của nó (hoặc của bộ chưa có mặc định).
+
+    Quyền `bom.approve`. Kiểm lại vòng lặp và trần 10 tầng; thành phần đã ngưng chỉ cảnh báo, không chặn.
+    """
+    _guard(db, user, bom_id, "approve")
+    return _result(db, lifecycle_service.activate_bom(db, bom_id, user.id), "Đã lên hiệu lực")
+
+
+@router.post("/{bom_id}/set-default")
+def set_default_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require("bom", "approve"))):
+    """Đặt bản đang hiệu lực làm mặc định của bộ (mã, nơi làm, mục đích, công ty); bản mặc định cũ thôi mặc định.
+
+    Quyền `bom.approve`. Bản chưa hiệu lực hoặc đã hết hiệu lực là 400. Đã là mặc định thì không làm gì.
+    """
+    _guard(db, user, bom_id, "approve")
+    return _result(db, lifecycle_service.set_default_bom(db, bom_id, user.id), "Đã đặt mặc định")
+
+
+@router.post("/{bom_id}/retire")
+def retire_bom(bom_id: int, data: BomRetire, db: Session = Depends(get_db), user=Depends(require("bom", "approve"))):
+    """Cho bản đang hiệu lực hết hiệu lực; BẮT BUỘC ghi chú lý do (chép vào đầu ghi chú của bản).
+
+    Quyền `bom.approve`. Bản đang mặc định thì bộ đó không còn bản mặc định (không tự đôn bản khác), câu trả kèm cảnh báo `default_lost`.
+    """
+    _guard(db, user, bom_id, "approve")
+    return _result(db, lifecycle_service.retire_bom(db, bom_id, data.note, user.id), "Đã cho hết hiệu lực")

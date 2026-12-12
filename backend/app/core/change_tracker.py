@@ -118,7 +118,13 @@ def _table_field_denylist() -> dict[str, frozenset]:
             "tab_legal_record": frozenset({"document_url", "source_ref", "note"}),
             "tab_legal_record_party": frozenset({"party_name", "note"}),
             "tab_legal_record_scope": frozenset({"note"}),
-            "tab_legal_document": frozenset({"doc_no", "note", "renewal_note"})}
+            "tab_legal_document": frozenset({"doc_no", "note", "renewal_note"}),
+            #  duoc-CR-814 (rà N1): công thức phối nằm sau khóa quyền riêng `bom`; nhật ký thay đổi không được thành đường vòng đọc nó.
+            #  Giữ `bom_id`, `line_no`, `line_role`, `qty_basis`, `unit_id`, `supplied_by`, `component_bom_id`: còn lịch sử "ai đổi dòng nào".
+            #  `density` ở đầu phiếu cũng là thông số công thức (đổi thể tích sang khối lượng).
+            "tab_bom": frozenset({"density"}),
+            "tab_bom_line": frozenset({"qty", "loss_pct", "density", "component_id", "component_code", "component_text",
+                                       "same_as_product_id", "note"})}
 
 
 @dataclass

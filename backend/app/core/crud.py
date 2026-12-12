@@ -1,6 +1,6 @@
 """Generic CRUD router factory — dùng cho các danh mục đơn giản (đỡ lặp code)."""
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.audit import record
@@ -48,6 +48,31 @@ def commit_or_conflict(db: Session, message: str, status_code: int = 400) -> Non
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code, message)
+
+
+#  Mã lỗi MySQL của khóa chết (1213) và hết giờ chờ khóa dòng (1205): đáng thử lại, không phải lỗi của người dùng.
+_RETRYABLE_MYSQL_ERRORS = (1213, 1205)
+
+
+def flush_or_conflict(db: Session, message: str) -> None:
+    """`db.flush()` nhưng đổi lỗi do CƠ SỞ DỮ LIỆU ném ngay lúc đẩy thành 400 / 409 đọc được (duoc-CR-814, rà B1).
+
+    `commit_or_conflict` chỉ bắt lỗi ở `commit`, mà các service ghi nhiều bước (lên hiệu lực định mức, đặt mặc định) phải `flush`
+    giữa chừng: khóa duy nhất, khóa ngoài (mã bị xóa song song) và khóa chết đều nổ ở ĐÂY, bay ra `unhandled_exception_handler`
+    thành 500. Vi phạm ràng buộc (`IntegrityError`) -> 400 `message`; khóa chết 1213 / hết giờ chờ 1205 (`OperationalError`) ->
+    409 kèm câu thử lại. Luôn `rollback` rồi mới ném. Lỗi vận hành khác vẫn bay lên nguyên vẹn.
+    """
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(400, message)
+    except OperationalError as exc:
+        code = exc.orig.args[0] if getattr(exc, "orig", None) is not None and getattr(exc.orig, "args", None) else None
+        db.rollback()
+        if code in _RETRYABLE_MYSQL_ERRORS:
+            raise HTTPException(409, "Hệ thống đang bận ghi dữ liệu khác, thử lại sau ít giây")
+        raise
 
 
 def _label(entity: str) -> str:

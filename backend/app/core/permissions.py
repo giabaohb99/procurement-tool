@@ -219,6 +219,10 @@ ENTITIES = [
     # `legal_name`: pháp lý sản phẩm (duoc-CR-812) — tên pháp lý, hồ sơ, bên, giấy tờ, phạm vi; `write` = gắn tên cho mã.
     # `product.read` là quyền của mọi tài khoản nên KHÔNG gác pháp lý bằng `product` (sẽ mở cả bản quét giấy tờ).
     "legal_name",
+    # `bom`: định mức sản phẩm (duoc-CR-814), MỌI tầng kể cả công thức ruột. `read` xem / bung / thẻ có dòng; `create` lập bản và bản thay;
+    # `write` sửa nháp; `delete` xóa nháp; `approve` lên hiệu lực, đặt mặc định, cho hết hiệu lực. `product.read` là quyền của mọi tài
+    # khoản nên KHÔNG gác công thức phối bằng `product`.
+    "bom",
 ]
 
 #  `import` (duoc-CR-660, Đ-13c): NHẬP file hàng loạt vào danh mục — tách khỏi `create`/`write`
@@ -329,6 +333,7 @@ ENTITY_LABELS = {
     "stock": "Kho sản xuất › Tồn và sổ kho",
     "stock_value": "Kho sản xuất › Giá trị kho",
     "legal_name": "Pháp lý sản phẩm (tên, hồ sơ, giấy tờ)",
+    "bom": "Định mức sản phẩm (mọi tầng, kể cả công thức ruột)",
 }
 
 ACTION_LABELS = {

@@ -293,7 +293,7 @@ Gác bằng khóa quyền `product` (không dùng khóa `brand`, khóa đó là 
 
 | Cột | Kiểu | Nghĩa |
 |---|---|---|
-| code | VARCHAR(50), unique | Mã định mức. Tự sinh `BDM_<mã sản phẩm>_<NN>`, NN là `version_no` hai chữ số. Người có quyền sửa được khi còn nháp (để giữ mã cũ của phòng) |
+| code | VARCHAR(64), unique | Mã định mức (nới từ 50 ở P4: `BDM_` + mã 50 ký tự + `_NN` đã 57). Tự sinh `BDM_<mã sản phẩm>_<NN>`, NN là `version_no` hai chữ số (từ 100 thì ba); trùng một mã đã có thì thử NN + 1 tối đa 20 lần rồi 409. Người có quyền sửa được khi còn nháp (để giữ mã cũ của phòng) |
 | product_id | BIGINT, khóa ngoài | Mã được làm ra |
 | product_code | VARCHAR(50) | Bản chép mã |
 | version_no | INT | Số thứ tự của bản **trong mã đó**, đếm mọi bản (cả bản thay thế lẫn bản cho nơi làm khác). Chỉ để phân biệt và sinh mã, không mang nghĩa dòng dõi |
@@ -918,7 +918,7 @@ Khóa ngoài nào chưa có chỉ mục riêng thì MySQL tự tạo; không kha
 | T3 | Lọc theo tính chất | Đi từ chỉ mục phân loại của `tab_product`; mỗi điều kiện một `EXISTS` trên chỉ mục tính chất |
 | T4 | Thẻ sản phẩm của một mã (truy vấn nóng nhất) | **Số truy vấn cố định**, không tăng theo số dòng định mức: mã → các bản mặc định (chọn theo mục 6.6) → dòng kèm mã thành phần → hồ sơ pháp lý của tên kèm phạm vi → giấy tờ của các hồ sơ đó |
 | T5 | Bung định mức nhiều tầng | Mã Python, mỗi tầng một truy vấn `IN` (mục 6.7) |
-| T5b | Kiểm vòng lặp | `WITH RECURSIVE ... UNION` theo `product_id` qua mọi bản chưa hết hiệu lực, trần 10 tầng |
+| T5b | Kiểm vòng lặp | **Duyệt từng tầng bằng Python (P4, duoc-CR-814)**, mỗi tầng một truy vấn `IN` theo mã qua mọi bản chưa hết hiệu lực, cả chiều xuống lẫn chiều lên, đọc khóa (`FOR SHARE`), trần 10 tầng cho cả chuỗi đi qua mã đang lưu. Không dùng `WITH RECURSIVE ... UNION`: bản đó quét cả dữ liệu (đo 13,9 giây ở một báo cáo khác) |
 | T6 | Tra ngược vật tư dùng ở đâu | `tab_bom_line` theo `component_id`, nối `tab_bom` đang hiệu lực |
 | T7 | Giấy tờ sắp hết hạn và các mã bị ảnh hưởng | `tab_legal_document` theo khoảng `valid_to`, nối hồ sơ pháp lý, nối mã theo `legal_name_id`, lọc theo phạm vi của hồ sơ |
 
@@ -1061,7 +1061,7 @@ bảng sản phẩm (tồn chỉ nằm ở sổ kho) và **không đọc thẳng
 | Thương hiệu **sở hữu tồn** (một chiều của sổ kho, khác thương hiệu ghi trên mã) | `tab_product_brand.id` | P1 |
 | Nơi gia công là một nơi giữ hàng | `tab_supplier.id` có cờ `is_processor`, `is_internal` | P1 |
 | Tình trạng hàng: thường, lỗi, thu hồi, chờ kiểm | Bộ mã `StockCondition` (khai đủ bốn số) | P1 (khai bộ mã) |
-| Lượng vật tư phải xuất cho một lượng thành phẩm | Hàm bung lượng (mục 6.7): vào là bản định mức và lượng, ra là danh sách mã, lượng, đơn vị, bên lo, **kèm số tầng và mã cha của từng dòng**. Kho chỉ giữ và xuất **tầng trực tiếp**; nguyên liệu của ruột tiêu hao khi phối ruột | P4. Kho chỉ gọi hàm |
+| Lượng vật tư phải xuất cho một lượng thành phẩm | Hàm bung lượng (mục 6.7): vào là bản định mức và lượng, ra là danh sách mã, lượng, đơn vị, bên lo, **kèm số tầng và mã cha của từng dòng**. Kho chỉ giữ và xuất **tầng trực tiếp**; nguyên liệu của ruột tiêu hao khi phối ruột | P4 (xong, duoc-CR-814): `app.modules.bom.explode.explode_bom(db, bom_id, qty, levels=1, order_brand_id=None)`. Kho chỉ gọi hàm |
 | Đổi mã bên nơi gia công sang mã mình khi nạp tệp tồn | Hàm `resolve_supplier_item` (mục 4.7), trả kèm hệ số quy đổi và đơn vị bên họ | P5 |
 | Hao hụt cho phép khi dòng định mức để trống | Bảng chính sách hao hụt của phần Kho. Tới phần K3 của Kho, hàm bung lượng nhận thêm thương hiệu của đơn để tra bảng đó; trước đó tính là 0 | K3 của Kho |
 
@@ -1207,6 +1207,12 @@ Theo nguyên tắc 10 (ít phải hỏi nhất), các điểm trước đây ghi
 | 19 | Gắn tên pháp lý cho mã (P3) | Đường riêng `PUT /api/products/legal-name` gác `legal_name.write`, tối đa 500 mã; PATCH sản phẩm không nhận `legal_name_id` | Thêm trường vào `ProductUpdate` |
 | 20 | Ngưỡng *sắp hết hạn* và hàm kiểm (P3) | Ngưỡng là tham số `warn_days` của hàm; đọc ô cấu hình `legal_expiry_warn_days` MỘT lần ở nơi gọi, kẹp 1 đến 3650; hàm kiểm một truy vấn cho mọi mã, `best` chỉ xét hồ sơ có giấy; chỉ xét hồ sơ và giấy đang dùng, tình trạng kinh doanh của hồ sơ và `is_active` của tên không ảnh hưởng | Một điều kiện trong `legal_check.py` |
 | 21 | Danh sách giấy sắp hết hạn T7 (P3) | Mặc định chỉ hồ sơ *đang kinh doanh* (bỏ lọc được); số mã bị ảnh hưởng không tính mã còn một hồ sơ khác còn hạn; năm truy vấn cố định | Tham số `only_in_business` |
+| 22 | Khóa quyền định mức (duoc-CR-814, P4) | Khóa `bom` làm ở P4 chứ không đợi P6 (cùng lý do khóa `legal_name`): PUBLIC ở phạm vi dòng, nằm trong `_SYS_ENTITIES`, chỉ `admin` có sẵn; `read` xem, bung, thẻ có dòng; `create` lập bản và bản thay; `write` sửa nháp; `delete` xóa nháp; `approve` lên hiệu lực, đặt mặc định, hết hiệu lực. F1, F2 phần `bom` xong ở P4 | Gác bằng `product`: công thức lộ cho mọi tài khoản |
+| 23 | Trạng thái *chờ duyệt* (P4) | Chưa có đường chuyển (lên hiệu lực đi thẳng từ nháp bằng `bom.approve`); mọi luật vẫn hiểu số 2 như chưa hết hiệu lực | Thêm hai đường `submit`, `return` |
+| 24 | Kiểm vòng lặp (P4) | Duyệt từng tầng bằng Python hai chiều (xem T5b ở mục 10.3), trần 10 tầng tính cho cả chuỗi qua mã đang lưu. Luật 7 *kiểm khi đổi ghim*: không gọi riêng, vì cạnh của đồ thị theo mã và ghim không đổi cạnh; đổi ghim nằm trong lưu dòng nên kiểm vẫn chạy | Viết lại bằng CTE đệ quy |
+| 25 | Chọn bản khi chưa biết nơi làm (P4) | Hai chế độ: `exact` (đúng nơi làm, rồi dùng chung) và `card` (một bản mặc định thì lấy, nhiều thì trả danh sách theo số bản để P8 lấy bản đầu) | Một nhánh ở `pick.py` |
+| 26 | Bung lượng (P4) | Hai truy vấn mỗi tầng (không phải một); cộng theo (bản cha, mã, bên lo) chứ không chỉ (mã, bên lo) để Kho có mã cha của từng dòng; làm tròn nửa lên, nhân trước chia sau trong ngữ cảnh 60 chữ số; ba trần (tràn 10^15, 5.000 dòng đầu ra, 2.000 bản một tầng) trả 400; thêm trường `effective_supplied_by`, `child_bom_id`, `is_stock_item`; đổi đơn vị giữa thể tích và khối lượng cả hai chiều | Hằng ở `explode.py`, `quantity_math.py` |
+| 27 | Hết hiệu lực và nhật ký (P4) | Cho hết hiệu lực bắt buộc ghi chú (chép vào đầu `note`); nhật ký thay đổi che cột công thức của `tab_bom_line` (giữ `line_no`, `line_role`, `supplied_by`...), nhật ký yêu cầu che khóa `lines`; hai hành động `bom_change`, `bom_status` ghi SAU commit | Bỏ che: công thức đọc được qua nhật ký tới khi P6 che lúc đọc |
 
 ### 15.2 Dữ liệu cần người cung cấp
 

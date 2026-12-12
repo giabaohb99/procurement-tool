@@ -98,6 +98,14 @@ def count_references(db: Session, code: str) -> list[tuple[str, int]]:
     if product_id:
         checks.append(("phạm vi hồ sơ pháp lý",
                        db.query(LegalRecordScope).filter(LegalRecordScope.product_id == product_id)))
+        #  duoc-CR-814: định mức trỏ mã bằng id có khóa ngoài thật, MỌI trạng thái kể cả nháp (mã được làm ra, thành phần, mã cùng ruột).
+        from app.modules.bom.model import Bom, BomLine
+
+        checks += [
+            ("bản định mức", db.query(Bom).filter(Bom.product_id == product_id)),
+            ("dòng định mức", db.query(BomLine).filter(BomLine.component_id == product_id)),
+            ("dòng định mức cùng ruột", db.query(BomLine).filter(BomLine.same_as_product_id == product_id)),
+        ]
     return [(label, n) for label, q in checks if (n := q.count())]
 
 
