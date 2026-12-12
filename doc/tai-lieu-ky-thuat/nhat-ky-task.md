@@ -309,6 +309,20 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   hút vào), nêu số dòng và mã, gợi ý lưu lại phiếu; sao chép phiếu đếm để trống số đếm; tồn sổ của mọi dòng đếm đọc phần phát
   sinh sau ngày bằng một truy vấn thay vì một truy vấn mỗi dòng; ô số đếm ghi ngay khi gõ; nút lấy tồn sổ đòi thêm quyền xem tồn.
   Mã nguồn: `backend/app/modules/stock/count_service.py`, `test/backend/test_kho_kiem_ke_nhe.py`.
+- Chuông thông báo cho phiếu kho (chủ dự án duyệt 12/12/2026), kèm Web Push, nội dung có số phiếu, loại phiếu, kho, không có
+  giá: người không tự xác nhận được lập hoặc sao chép phiếu nháp thì báo một lần cho người có quyền xác nhận phiếu cùng công ty
+  (không tính vai trò quản trị hệ thống, lưu nháp về sau không báo lại); phiếu được người khác xác nhận thì báo người lập; phiếu
+  bị hủy thì báo người lập và người xác nhận phiếu gốc. Không báo chính người thao tác; chuông chỉ gửi sau khi phiếu đã ghi xong,
+  chuông lỗi không làm hỏng phiếu. Mã nguồn: `backend/app/modules/stock/notify_service.py`, `test/backend/test_kho_thong_bao.py`.
+- Làm lại màn chi tiết kho theo yêu cầu của chủ dự án cho giống bố cục các màn chi tiết khác (mẫu: màn nhà cung cấp) và thấy
+  được tồn của kho. Biểu mẫu ở tab Thông tin xếp lại ba nhóm: thông tin chung, sổ kho sản xuất, liên hệ. Thêm bốn tab, mỗi tab
+  tự ẩn khi người xem thiếu quyền đọc tương ứng: tồn kho (kho tổng cộng các kho con; kho chưa bật sổ kho thì giải thích và dẫn
+  sang màn tồn theo Thu mua), phiếu kho của kho đó kèm nút lập phiếu điền sẵn kho và công ty, sổ giao dịch lọc sẵn kho, kho con
+  của kho tổng. Bảng tồn, bảng phiếu và bảng báo cáo tách thành phần dùng chung cho cả trang gốc lẫn tab, bộ lọc của bảng trong
+  tab mang tiền tố riêng trên đường dẫn và bố cục cột nhớ riêng. Chưa có tab tệp đính kèm vì máy chủ chưa khai kho trong sổ tệp
+  đính kèm; kho tổng không có tab phiếu vì máy chủ lọc phiếu đúng một kho, không cộng kho con.
+  Mã nguồn: `frontend-v2/src/modules/inventory/config/warehouse-crud.tsx`, `frontend-v2/src/modules/inventory/components/`
+  (`stock-balance-table.tsx`, `stock-doc-table.tsx`, `stock-report-table.tsx`, `warehouse-*-tab.tsx`), `frontend-v2/src/shared/crud/`.
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.

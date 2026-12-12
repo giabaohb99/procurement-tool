@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from 'react'
 import type { Control } from 'react-hook-form'
 
-import type { PermissionEntity } from '@/core/authorization/permission-types'
+import type { PermissionAction, PermissionEntity } from '@/core/authorization/permission-types'
 import type { FilterFieldDefinition } from '@/shared/conditional-filter'
 import type { DataTableColumn } from '@/shared/data-table'
 import type { IdentityChip } from '@/shared/ui/record-identity-card'
@@ -140,6 +140,12 @@ export interface CrudTab<T> {
   key: string
   label: string
   render: (row: T) => ReactNode
+  /**
+   * Chỉ hiện tab khi trả `true`. Nhận bản ghi và hàm `can` của người đang xem — dùng cho tab cần quyền đọc của entity
+   * KHÁC (vd tab Phiếu kho của màn chi tiết kho cần `stock_doc.read`) hoặc chỉ có nghĩa ở một loại bản ghi (tab Kho con
+   * chỉ ở kho tổng). Ẩn hẳn chứ không dựng tab rồi báo thiếu quyền; bỏ trống = luôn hiện.
+   */
+  showWhen?: (row: T, can: (entity: PermissionEntity, action: PermissionAction) => boolean) => boolean
 }
 
 export interface QuickFilterConfig {

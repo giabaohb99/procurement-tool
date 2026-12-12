@@ -10,12 +10,18 @@ import { useSearchParams } from 'react-router-dom'
  *
  * Trang tự lo phần gắn vào tham số API (bọc `if (sortBy)` rồi mới gắn
  * `sort_by`/`sort_dir` — khóa rỗng nghĩa là để backend xếp theo mặc định).
+ *
+ * `prefix` dành cho bảng nằm TRONG MỘT TAB của trang chi tiết (vd tab Tồn kho của màn chi tiết kho): nhiều bảng chung một
+ * đường dẫn thì mỗi bảng ghi cặp tham số riêng (`ton.sort_by`), xếp bảng này không làm xếp lại bảng kia. Tên gửi máy chủ
+ * vẫn là `sort_by` / `sort_dir`, do trang tự gắn.
  */
-export function useUrlSort() {
+export function useUrlSort(prefix = '') {
   const [searchParams, setSearchParams] = useSearchParams()
+  const byKey = `${prefix}sort_by`
+  const dirKey = `${prefix}sort_dir`
 
-  const sortBy = searchParams.get('sort_by') || ''
-  const sortDir = (searchParams.get('sort_dir') as 'asc' | 'desc') || 'asc'
+  const sortBy = searchParams.get(byKey) || ''
+  const sortDir = (searchParams.get(dirKey) as 'asc' | 'desc') || 'asc'
 
   const handleSortChange = (newSortBy: string, newSortDir: 'asc' | 'desc') => {
     const next = new URLSearchParams(searchParams)
@@ -23,11 +29,11 @@ export function useUrlSort() {
     //  chứ đừng ghi chuỗi rỗng, kẻo đường dẫn gửi cho nhau còn dính
     //  `?sort_by=&sort_dir=asc`, đọc như đang sắp xếp theo một cột không tên.
     if (newSortBy) {
-      next.set('sort_by', newSortBy)
-      next.set('sort_dir', newSortDir)
+      next.set(byKey, newSortBy)
+      next.set(dirKey, newSortDir)
     } else {
-      next.delete('sort_by')
-      next.delete('sort_dir')
+      next.delete(byKey)
+      next.delete(dirKey)
     }
     setSearchParams(next)
   }

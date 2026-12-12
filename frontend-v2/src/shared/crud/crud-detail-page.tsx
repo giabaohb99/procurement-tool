@@ -91,7 +91,10 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
   //  `useUrlParamState` ghi bằng `replace` — đổi tab năm lần rồi bấm Lùi thì
   //  người ta mong về TRANG TRƯỚC chứ không mong lùi qua từng lần bấm tab.
   const [tabParam, setTab] = useUrlParamState('tab', TAB_INFO)
-  const activeTab = resolveTabKey(tabParam, config.tabs)
+  //  Tab khai `showWhen` mà không thỏa (thiếu quyền đọc entity khác, sai loại bản ghi) thì bỏ hẳn — kể cả khỏi bước chốt
+  //  tab đang mở, để link `?tab=` cũ trỏ vào tab đã ẩn rơi về *Thông tin* chứ không ra một khoảng trắng.
+  const visibleTabs = item ? (config.tabs ?? []).filter((tab) => !tab.showWhen || tab.showWhen(item, can)) : []
+  const activeTab = resolveTabKey(tabParam, visibleTabs)
   //  Chặn bấm trùng trong cùng một nhịp — xem `useSingleFlight`.
   const once = useSingleFlight()
   const saveMutation = useCrudSave<T>(config.apiPath, config.title, config.alsoInvalidate)
@@ -327,7 +330,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
         tabs={[
           { key: TAB_INFO, label: 'Thông tin', content: flatInfo },
           ...(item
-            ? (config.tabs ?? []).map((tab) => ({
+            ? visibleTabs.map((tab) => ({
                 key: tab.key,
                 label: tab.label,
                 content: tab.render(item),
@@ -412,7 +415,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
              neo còn thiếu, và khe hẹp lại thì dải tab với thẻ bên dưới đọc ra
              thành một khối. Màn rộng không đổi: ở đó dải co theo nội dung nên nó
              vốn đã ra hình một bộ điều khiển. Xem `shared/ui/tab-underline.ts`. */}
-        {item && config.tabs && config.tabs.length > 0 ? (
+        {item && visibleTabs.length > 0 ? (
           <Tabs value={activeTab} onValueChange={setTab} className="space-y-4 max-md:space-y-2">
             {/*  ⚠️ Dải tab TỰ CUỘN NGANG: màn nhiều tab (Nhà cung cấp có 5)
                  không vừa một hàng 390px, mà để nó tràn là kéo theo CẢ TRANG
@@ -423,7 +426,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
               <TabsTrigger value={TAB_INFO} className={TAB_TRIGGER_UNDERLINE}>
                 Thông tin
               </TabsTrigger>
-              {config.tabs.map((tab) => (
+              {visibleTabs.map((tab) => (
                 <TabsTrigger key={tab.key} value={tab.key} className={TAB_TRIGGER_UNDERLINE}>
                   {tab.label}
                 </TabsTrigger>
@@ -434,7 +437,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
               {infoPanel}
             </TabsContent>
 
-            {config.tabs.map((tab) => (
+            {visibleTabs.map((tab) => (
               <TabsContent key={tab.key} value={tab.key} className="space-y-4">
                 {tab.render(item)}
               </TabsContent>

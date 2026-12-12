@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { STOCK_CONDITION_CODE } from '@/shared/constants/statuses'
 import type { StockBalance } from '../types/stock-doc'
-import { buildTransferPrefillUrl, readDocPrefill } from './stock-doc-prefill'
+import { buildDocForWarehouseUrl, buildTransferPrefillUrl, readDocPrefill } from './stock-doc-prefill'
 
 const balance: StockBalance = {
   id: 1,
@@ -69,5 +69,23 @@ describe('transfer prefill from a stock line', () => {
     const prefill = readDocPrefill(new URLSearchParams('product_id=5&condition=9&owner_type=7&lot_id=x'))
     expect(prefill.line?.condition).toBe(STOCK_CONDITION_CODE.NORMAL)
     expect(prefill.line).toMatchObject({ owner_type: 1, lot_id: null })
+  })
+})
+
+describe('buildDocForWarehouseUrl', () => {
+  it('prefills warehouse and company that readDocPrefill reads back, with no line', () => {
+    const url = buildDocForWarehouseUrl(2, { id: 33, company_id: 4 })
+    expect(url.startsWith('/inventory/docs/new?')).toBe(true)
+    const params = paramsOf(url)
+    expect(params.get('type')).toBe('2')
+    expect(readDocPrefill(params)).toEqual({ company_id: 4, warehouse_id: 33, line: null })
+  })
+
+  it('leaves the company out when the warehouse has none, instead of sending 0 or null', () => {
+    for (const company_id of [null, undefined, 0]) {
+      const params = paramsOf(buildDocForWarehouseUrl(1, { id: 33, company_id }))
+      expect(params.has('company_id')).toBe(false)
+      expect(readDocPrefill(params).warehouse_id).toBe(33)
+    }
   })
 })

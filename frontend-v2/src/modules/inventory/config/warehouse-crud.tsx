@@ -2,17 +2,21 @@ import { BookCheck, CircleCheck, CircleX, FolderTree, Hash } from 'lucide-react'
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { queryKeys } from '@/shared/constants/query-keys'
-import { WAREHOUSE_TYPE, WAREHOUSE_TYPE_CODE, labelOf } from '@/shared/constants/statuses'
+import { WAREHOUSE_TYPE, WAREHOUSE_TYPE_CODE } from '@/shared/constants/statuses'
 import type { CrudConfig, CrudRecord } from '@/shared/crud'
-import { Badge } from '@/shared/ui/badge'
-import { formatDateTime } from '@/shared/utils/format-date'
+import { StockDocCreateMenu } from '../components/stock-doc-create-menu'
+import { StockDocTable } from '../components/stock-doc-table'
+import { WarehouseChildrenTable } from '../components/warehouse-children-table'
+import { WarehouseLedgerTab } from '../components/warehouse-ledger-tab'
 import {
   StockLedgerSwitchField,
   WarehouseCompanyField,
   WarehouseParentField,
   WarehouseSupplierField,
 } from '../components/warehouse-ref-fields'
+import { WarehouseStockTab } from '../components/warehouse-stock-tab'
 import type { Warehouse } from '../types/warehouse'
+import { WAREHOUSE_COLUMNS } from './warehouse-columns'
 
 const WAREHOUSE_TYPE_OPTIONS = WAREHOUSE_TYPE.map((option) => ({ value: option.value, label: option.label }))
 
@@ -47,6 +51,8 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
   unitLabel: 'kho',
   apiPath: '/api/warehouses',
   storageKey: 'inventory.warehouses',
+  //  Bốn tab là BẢNG rộng (tồn, phiếu, sổ giao dịch, kho con) — bóp còn 1024px là cụt cột, cùng lý do màn Nhà cung cấp.
+  detailMaxWidth: 'max-w-none',
   listRoute: appRoutes.inventory.warehouses,
   detailRoute: (id) => appRoutes.inventory.warehouseDetail(id),
   searchParam: 'name',
@@ -57,6 +63,7 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
   //  Ô chọn kho của Phiếu kho, Tồn kho đọc danh mục qua khóa riêng (đủ cột sổ kho): bật sổ kho ở đây xong phải thấy ngay.
   alsoInvalidate: [queryKeys.inventory.stockWarehouses(), queryKeys.inventory.warehouses()],
   formSections: {
+    'Liên hệ': 'Nơi giao nhận hàng thực tế và người nhận.',
     'Sổ kho sản xuất': 'Loại kho, kho tổng và cờ sổ kho sản xuất quyết định kho này có lập được phiếu kho hay không.',
   },
   chips: (w) => [
@@ -69,86 +76,7 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
       tone: w.is_active ? ('ok' as const) : ('muted' as const),
     },
   ],
-  columns: [
-    {
-      key: 'code',
-      header: 'Mã kho',
-      width: 140,
-      sortable: true,
-      hideable: false,
-      cell: (w) => <span className="font-semibold text-primary">{w.code}</span>,
-    },
-    {
-      key: 'name',
-      header: 'Tên kho',
-      width: 280,
-      sortable: true,
-      hideable: false,
-      cell: (w) => <span className="font-medium">{w.name}</span>,
-    },
-    {
-      key: 'warehouse_type',
-      header: 'Loại kho',
-      width: 170,
-      cell: (w) => w.warehouse_type_label || labelOf(WAREHOUSE_TYPE, String(w.warehouse_type ?? 0)),
-    },
-    {
-      key: 'parent_name',
-      header: 'Thuộc kho tổng',
-      width: 200,
-      cell: (w) =>
-        w.is_group ? <Badge variant="outline">Là kho tổng</Badge> : <span>{w.parent_name || ''}</span>,
-    },
-    {
-      key: 'uses_stock_ledger',
-      header: 'Sổ kho sản xuất',
-      width: 150,
-      cell: (w) => (w.uses_stock_ledger ? <Badge variant="default">Đang dùng</Badge> : ''),
-    },
-    {
-      key: 'company_name',
-      header: 'Công ty',
-      width: 220,
-      defaultHidden: true,
-      cell: (w) => w.company_name || '',
-    },
-    {
-      key: 'supplier_name',
-      header: 'Nơi gia công',
-      width: 220,
-      defaultHidden: true,
-      cell: (w) => w.supplier_name || '',
-    },
-    {
-      key: 'address',
-      header: 'Địa chỉ',
-      width: 400,
-      cell: (w) => (
-        <span className="truncate text-muted-foreground" title={w.address}>
-          {w.address || '—'}
-        </span>
-      ),
-    },
-    {
-      key: 'is_active',
-      header: 'Trạng thái',
-      width: 140,
-      cell: (w) => (
-        <Badge variant={w.is_active ? 'default' : 'secondary'}>
-          {w.is_active ? 'Đang dùng' : 'Ngừng'}
-        </Badge>
-      ),
-    },
-    {
-      // bao-CR-300 (ticket 21) — cột "Ngày cập nhật", bấm lần đầu ra mới nhất trước.
-      key: 'updated_at',
-      header: 'Ngày cập nhật',
-      width: 150,
-      sortable: true,
-      sortDescFirst: true,
-      cell: (w) => formatDateTime(w.updated_at) || '',
-    },
-  ],
+  columns: WAREHOUSE_COLUMNS,
   filterConfig: {
     fields: [
       { name: 'code', label: 'Mã kho', type: 'text' },
@@ -181,6 +109,7 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
       type: 'text',
       required: true,
       readonlyOnEdit: true,
+      section: 'Thông tin chung',
       placeholder: 'VD: KHO-HN, KHO-HCM',
       hint: 'Mã dùng khi import/export và khi chọn kho nhập ở dòng hàng. Không thể sửa sau khi tạo.',
     },
@@ -189,24 +118,19 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
       label: 'Tên kho',
       type: 'text',
       required: true,
+      section: 'Thông tin chung',
       placeholder: 'VD: Kho Tổng Hà Nội, Kho Nhà máy',
       hint: 'Tên đầy đủ, hiện trên đơn mua hàng và phiếu nhập kho.',
-    },
-    {
-      name: 'address',
-      label: 'Địa chỉ kho',
-      type: 'textarea',
-      fullWidth: true,
-      placeholder: 'Địa chỉ thực tế nhận/giao hàng…',
-      hint: 'Nơi giao hàng thực tế. Ghi thêm người nhận / số điện thoại nếu cần.',
     },
     {
       name: 'is_active',
       label: 'Trạng thái hoạt động',
       type: 'switch',
+      section: 'Thông tin chung',
       defaultValue: true,
       hint: 'Ngừng dùng sẽ ẩn khỏi ô chọn kho; dữ liệu cũ vẫn giữ nguyên.',
     },
+    { name: 'note', label: 'Ghi chú', type: 'textarea', section: 'Thông tin chung', fullWidth: true },
     //  bao-CR-810 — mười ô của Kho sản xuất (mục 9 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`). Luật kiểm nằm ở
     //  máy chủ (`catalog/warehouse_rules.py`): kho tổng không bật sổ kho, kho đã có phiếu không thành kho tổng...
     {
@@ -273,6 +197,52 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
     },
     { name: 'contact_name', label: 'Người nhận hàng', type: 'text', section: 'Liên hệ' },
     { name: 'contact_phone', label: 'Điện thoại', type: 'text', section: 'Liên hệ' },
-    { name: 'note', label: 'Ghi chú', type: 'textarea', section: 'Liên hệ', fullWidth: true },
+    {
+      name: 'address',
+      label: 'Địa chỉ kho',
+      type: 'textarea',
+      section: 'Liên hệ',
+      fullWidth: true,
+      placeholder: 'Địa chỉ thực tế nhận/giao hàng…',
+      hint: 'Nơi giao hàng thực tế, hiện trên đơn mua hàng gửi nhà cung cấp.',
+    },
+  ],
+  //  Mỗi tab tự gác quyền đọc của dữ liệu nó mượn (`showWhen`): thiếu quyền thì tab không hiện, không dựng rồi ăn 403.
+  //  Lịch sử thao tác đã nằm dưới biểu mẫu ở tab Thông tin (khung chung tự gắn). Không có tab Tệp đính kèm: kho chưa có
+  //  trong sổ tệp đính kèm của máy chủ (`core/file_registry.py`).
+  tabs: [
+    {
+      //  Kho chưa bật sổ kho vẫn có tab (dẫn sang tồn theo Thu mua) nên quyền tùy loại kho.
+      key: 'stock',
+      label: 'Tồn kho',
+      showWhen: (w, can) => (w.is_group || w.uses_stock_ledger ? can('stock', 'read') : can('inventory', 'read')),
+      render: (w) => <WarehouseStockTab warehouse={w} />,
+    },
+    {
+      //  Kho tổng không có phiếu (máy chủ lọc đúng kho, không cộng kho con); kho chưa bật sổ kho không lập được phiếu.
+      key: 'docs',
+      label: 'Phiếu kho',
+      showWhen: (w, can) => !w.is_group && Boolean(w.uses_stock_ledger) && can('stock_doc', 'read'),
+      render: (w) => (
+        <StockDocTable
+          warehouseId={w.id}
+          paramPrefix="docs."
+          storageKey="inventory.warehouse-tab.docs"
+          toolbarExtra={<StockDocCreateMenu warehouse={w} label="Lập phiếu" />}
+        />
+      ),
+    },
+    {
+      key: 'ledger',
+      label: 'Sổ giao dịch',
+      showWhen: (w, can) => Boolean(w.is_group || w.uses_stock_ledger) && can('stock', 'read'),
+      render: (w) => <WarehouseLedgerTab warehouseId={w.id} />,
+    },
+    {
+      key: 'children',
+      label: 'Kho con',
+      showWhen: (w) => Boolean(w.is_group),
+      render: (w) => <WarehouseChildrenTable parentId={w.id} />,
+    },
   ],
 }

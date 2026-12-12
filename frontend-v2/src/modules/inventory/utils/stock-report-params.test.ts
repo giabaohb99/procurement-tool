@@ -56,6 +56,32 @@ describe('applyReportFilterChanges', () => {
   })
 })
 
+describe('report filters under a URL prefix (report inside a detail-page tab)', () => {
+  it('reads only the prefixed params and ignores the bare ones of other tables on the same page', () => {
+    const values = readReportFilterValues(
+      LEDGER_FILTERS,
+      new URLSearchParams('q=PNK-khac&ledger.q=PNK-01&product_id=9&ledger.date_from=2026-10-01'),
+      'ledger.',
+    )
+    expect(values.q).toBe('PNK-01')
+    expect(values.product_id).toBe('')
+    expect(values.date_from).toBe('2026-10-01')
+  })
+
+  it('writes and clears only prefixed params, leaving the bare ones and the tab param intact', () => {
+    const next = applyReportFilterChanges(
+      new URLSearchParams('tab=ledger&q=giu-nguyen&ledger.product_id=5'),
+      LEDGER_FILTERS,
+      { q: 'PNK', product_id: '' },
+      'ledger.',
+    )
+    expect(next.get('ledger.q')).toBe('PNK')
+    expect(next.has('ledger.product_id')).toBe(false)
+    expect(next.get('q')).toBe('giu-nguyen')
+    expect(next.get('tab')).toBe('ledger')
+  })
+})
+
 describe('buildReportFilterParams', () => {
   it('sends shared brand 0 but drops id 0 for every other catalog filter', () => {
     const params = buildReportFilterParams(LEDGER_FILTERS, {
