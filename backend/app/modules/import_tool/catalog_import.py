@@ -44,7 +44,7 @@ from app.modules.product.legal_name_sync import TEXT_OVERRIDDEN_INFO_KEY
 
 from .employee_import_fields import EMPLOYEE_FIELDS
 from .product_import_hooks import (product_before_delete, product_before_revert_delete, product_revert_blockers,
-                                   reference_revert_blockers, supplier_revert_blockers)
+                                   reference_revert_blockers, supplier_before_delete, supplier_revert_blockers, unit_before_delete)
 from .employee_import_fields import TEMPLATE_NOTES as EMPLOYEE_TEMPLATE_NOTES
 from .model import (ImportBatch, ImportChange, ImportLog, ImportModule,
                     ImportStatus, LogLevel)
@@ -311,6 +311,7 @@ ADAPTERS: dict[int, dict] = {
         "sheet": "Nha cung cap",
         "dedupe": "code",
         "revert_blockers": supplier_revert_blockers,    # duoc-CR-812: NCC nằm trong hồ sơ pháp lý thì từ chối cả lượt
+        "before_delete": supplier_before_delete,        # duoc-CR-815: dòng xóa Excel đi qua bộ đếm chứng từ và cặp mã
         "fields": [
             _f("Mã *", "code", required=True),
             _f("Tên pháp lý *", "name", required=True),
@@ -357,6 +358,7 @@ ADAPTERS: dict[int, dict] = {
         # duoc-CR-809: dòng thiếu Mã đối chiếu theo tên (tên đơn vị là duy nhất); luật đơn vị chạy cả nhánh sửa lẫn tạo.
         "natural_key": "name",
         "validate_row": validate_unit_row,
+        "before_delete": unit_before_delete,            # duoc-CR-815 (rà G1): dòng xóa Excel đi qua sổ chặn xóa, câu báo nói rõ ở đâu
         "revert_blockers": reference_revert_blockers("unit", Unit),   # hoàn tác lô: đơn vị đã có mã trỏ thì từ chối cả lượt
         "fields": [
             _f("Mã *", "code", required=True),

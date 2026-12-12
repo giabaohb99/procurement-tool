@@ -116,6 +116,8 @@ _EDIT = (
     #  `bom_status` ghi khi lập bản thay, lên hiệu lực, đặt mặc định, cho hết hiệu lực, xóa nháp.
     ActionCode("bom_change", "Sửa định mức", ACTION_GROUP_EDIT),
     ActionCode("bom_status", "Đổi trạng thái định mức", ACTION_GROUP_EDIT),
+    #  duoc-CR-815: cặp mã nhà cung cấp của mã. Ghi ở cấp mã (entity `product`) sau commit mỗi lần thêm, sửa, duyệt, ngưng, mở lại, xóa, đổi mặc định.
+    ActionCode("product_supplier_code", "Đổi mã theo nhà cung cấp của sản phẩm", ACTION_GROUP_EDIT),
     # bao-CR-794 — người có quyền duyệt sửa đơn giá của ĐMH đã duyệt / đã nhận hàng, đơn không về Nháp
     ActionCode("adjust_price", "Sửa giá sau duyệt", ACTION_GROUP_EDIT),
     #  ĐMH đã duyệt: đổi SL đặt / Đơn giá / VAT qua đường riêng `POST /purchase-orders/{id}/reprice`.

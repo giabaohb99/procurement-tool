@@ -55,6 +55,7 @@ from app.modules.inventory.controller import router as inventory_router
 from app.modules.stock import references as _stock_references  # noqa: F401  bao-CR-810: sổ chặn xóa của bảng kho mới
 from app.modules.legal_name import references as _legal_references  # noqa: F401  duoc-CR-812: sổ chặn xóa của pháp lý
 from app.modules.bom import references as _bom_references  # noqa: F401  duoc-CR-814: sổ chặn xóa của định mức
+from app.modules.product_supplier_code import references as _psc_references  # noqa: F401  duoc-CR-815: sổ chặn xóa đơn vị bên họ của cặp mã
 from app.modules.stock.controller import router as stock_router
 from app.modules.stock.report_controller import router as stock_report_router
 from app.modules.payable.controller import router as payable_router
@@ -142,6 +143,8 @@ from app.modules.legal_name.document_controller import router as legal_document_
 from app.modules.legal_name.product_link_controller import router as legal_product_link_router  # duoc-CR-812
 from app.modules.legal_name.check_controller import router as legal_check_router  # duoc-CR-812
 from app.modules.bom.controller import router as bom_router  # duoc-CR-814
+from app.modules.product_supplier_code.action_controller import router as psc_action_router  # duoc-CR-815
+from app.modules.product_supplier_code.controller import router as psc_router  # duoc-CR-815
 from app.modules.bom.lifecycle_controller import router as bom_lifecycle_router  # duoc-CR-814
 from app.modules.bom.explode_controller import router as bom_explode_router  # duoc-CR-814
 from app.modules.bom.card_controller import router as bom_card_router  # duoc-CR-814
@@ -427,6 +430,8 @@ app.include_router(bom_router)   # duoc-CR-814: /api/boms (danh sách, tra ngư�
 app.include_router(bom_lifecycle_router)   # duoc-CR-814: /api/boms/{id}/revise|activate|set-default|retire
 app.include_router(bom_explode_router)   # duoc-CR-814: POST /api/boms/{id}/explode
 app.include_router(bom_card_router)   # duoc-CR-814: GET /api/products/{pid}/card
+app.include_router(psc_action_router)   # duoc-CR-815: /api/product-supplier-codes/approve, /{id}/set-default|stop|reopen
+app.include_router(psc_router)   # duoc-CR-815: /api/product-supplier-codes (danh sách, chi tiết, thêm, sửa, xóa)
 app.include_router(role_router)
 app.include_router(report_access_router)
 app.include_router(ai_skill_router)   # bao-CR-621 Kho skill AI

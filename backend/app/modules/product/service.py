@@ -106,6 +106,10 @@ def count_references(db: Session, code: str) -> list[tuple[str, int]]:
             ("dòng định mức", db.query(BomLine).filter(BomLine.component_id == product_id)),
             ("dòng định mức cùng ruột", db.query(BomLine).filter(BomLine.same_as_product_id == product_id)),
         ]
+        #  duoc-CR-815: cặp mã nhà cung cấp trỏ mã bằng id có khóa ngoài thật, MỌI trạng thái (xóa cặp trước rồi mới xóa mã).
+        from app.modules.product_supplier_code.model import ProductSupplierCode
+
+        checks.append(("cặp mã nhà cung cấp", db.query(ProductSupplierCode).filter(ProductSupplierCode.product_id == product_id)))
     return [(label, n) for label, q in checks if (n := q.count())]
 
 

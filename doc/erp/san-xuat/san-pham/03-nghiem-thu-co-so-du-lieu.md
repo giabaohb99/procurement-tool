@@ -102,7 +102,7 @@ cảnh báo, câu báo tiếng Việt nói rõ lý do.
 
 | Mã | Luật (số ở mục 8) | Ca phải có | Đạt |
 |---|---|---|---|
-| C1 | 1. Không đổi mã; xóa mã | Đổi mã bị chặn. Xóa mã chỉ có giá trị tính chất và ảnh: xóa được, dòng con đi theo. Xóa mã có định mức: bị chặn, báo đang dùng ở đâu. Thử ở **cả năm đường xóa** | |
+| C1 | 1. Không đổi mã; xóa mã | Đổi mã bị chặn. Xóa mã chỉ có giá trị tính chất và ảnh: xóa được, dòng con đi theo. Xóa mã có định mức: bị chặn, báo đang dùng ở đâu. Thử ở **cả năm đường xóa** | Phần có định mức: đạt ở P4. Phần cặp mã nhà cung cấp: đạt ở P5 (duoc-CR-815, 12/12/2026), đã rà mã |
 | C2 | 2. `is_active` khớp `biz_status` ở mọi đường ghi | Bảng hai chiều ở mục 4.1, thử qua: đường API mới, PATCH của màn cũ, nhập CSV, nhập Excel, tự tạo từ đơn. Nhập CSV không có cột trạng thái không làm mã *ngưng* sống lại | |
 | C3 | 3. Đơn vị tồn | Trống sang có: được dù đã có tồn. Đơn vị này sang đơn vị khác khi đã có biến động kho: bị chặn, kể cả sửa cột chữ ở màn cũ | |
 | C4 | 4. Ghi chú khi đổi trạng thái xấu hơn | Đường API của Sản xuất thiếu ghi chú bị chặn. Màn cũ bỏ tick *hoạt động* vẫn lưu được | |
@@ -123,7 +123,7 @@ cảnh báo, câu báo tiếng Việt nói rõ lý do.
 | C19 | Quyền của tính chất (mục 4.6) | Người có quyền sửa mã thêm được lựa chọn; không tạo được tính chất mới. Người có quyền duyệt tạo, ngưng, đổi tên được | |
 | C20 | 20. Đơn vị | Thêm đơn vị gốc thứ hai cho một nhóm bị chặn; sửa hệ số của đơn vị đã dùng bị chặn; trùng tên bị chặn. Thử cả đường nhập CSV chung | |
 | C21 | 21. Giấy tờ, phạm vi hồ sơ | Ngày hết trước ngày bắt đầu bị chặn. Dòng phạm vi trỏ hai đối tượng cùng lúc hoặc không trỏ gì bị chặn. Hai hồ sơ cùng tên, cùng bên nhận: lưu được. Một hồ sơ nhiều bên nhận: lưu được | |
-| C22 | 22. Cặp mã nhà cung cấp | Dòng đầu của bộ tự thành mặc định. Duyệt cặp thứ hai trùng bộ *nhà cung cấp, mã bên họ, tình trạng* bị chặn. `resolve_supplier_item` không dùng cặp chờ duyệt, bỏ qua mã rỗng | |
+| C22 | 22. Cặp mã nhà cung cấp | Dòng đầu của bộ tự thành mặc định. Duyệt cặp thứ hai trùng bộ *nhà cung cấp, mã bên họ, tình trạng* bị chặn. `resolve_supplier_item` không dùng cặp chờ duyệt, bỏ qua mã rỗng | Đạt ở P5 (duoc-CR-815, 12/12/2026): bài (S) SQLite và ca (M) MySQL 8.0 (khóa duy nhất, collation ghim, duyệt song song qua `TestClient` kèm đối chứng đỏ); đã rà mã, sửa N1, N2 |
 | C23 | **Chọn bản định mức** (mục 6.6) | Bản ghim; bản ghim hết hiệu lực đi theo chuỗi thay; đúng nơi làm; lùi về bản dùng chung; không có thì trả *không có*, không đoán. Bung tầng dưới lấy nơi làm của bản cha | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
 | C24 | **Bung lượng** (mục 6.7) | Ra đúng bảng số của hai ca 2.000 chai và 802 chai (thùng 41, nhãn 843, nguyên liệu 44,294 kg và 797,806 kg). Tỷ trọng trên dòng thắng tỷ trọng của bản. Hao hụt nhân dồn hai tầng. Dòng không mã trả chữ và lượng | Đạt ở P4 (duoc-CR-814, 12/12/2026), chờ agent rà mã |
 | C25 | **Kiểm pháp lý** (mục 6.8) | Từng giấy: biên 181, 180, 0 ngày, hôm qua; vô hạn; hết hạn có cờ đang gia hạn; chứng nhận hợp quy không ngày hết: còn hạn; loại khác thiếu ngày: thiếu ngày; giấy đã ngưng không tính. Hồ sơ: lấy giấy xấu nhất. Chọn hồ sơ: hồ sơ không có phạm vi áp cho mọi mã của tên; hồ sơ giới hạn thương hiệu A không áp cho mã thương hiệu B; đầu vào không có công ty thì bỏ qua chiều công ty. Mã có hai hồ sơ, một hết hạn một còn hạn: ra **còn hạn**. Không hồ sơ nào áp: *chưa có hồ sơ áp dụng*. Chín giá trị hiện trên mã. *Hôm nay* theo giờ Việt Nam | |
@@ -161,7 +161,7 @@ Kết quả đo dán vào thư mục `reports/` của kế hoạch làm phần n
 | E5 | Cụm Giá nguyên vật liệu không đổi hành vi; hai bảng định mức bao bì cũ không bị đụng | Bài kiểm của cụm xanh; số dòng hai bảng cũ không đổi | |
 | E6 | Quyền xem giá nguyên liệu vẫn nhận đúng mã nguyên liệu | (S) Bài canh: mã phân loại `NL` luôn có loại mã 2 | |
 | E7 | Nhà máy riêng không hiện ở ô chọn nhà cung cấp của đơn mua hàng và công nợ trên **giao diện mới**; đường danh sách nhà cung cấp không lọc mặc định | (S) Bài kiểm tham số | |
-| E8 | Năm đường xóa sản phẩm và các bộ chặn xóa của đơn vị, phân loại, nhà cung cấp, công ty báo *đang được dùng ở đâu*, không ra lỗi 500 | (S) có bật khóa ngoài; (M) thử một ca mỗi bảng cha | |
+| E8 | Năm đường xóa sản phẩm và các bộ chặn xóa của đơn vị, phân loại, nhà cung cấp, công ty báo *đang được dùng ở đâu*, không ra lỗi 500 | (S) có bật khóa ngoài; (M) thử một ca mỗi bảng cha | Phần cặp mã: đạt ở P5 (duoc-CR-815): xóa mã, nhà cung cấp (kể cả dòng xóa của Excel), đơn vị bên họ (kể cả dòng xóa của Excel), bị chặn, không 500; đã rà mã |
 | E9 | Hai giao diện mở màn Sản phẩm, lập yêu cầu mua hàng, đơn mua hàng bình thường trên dev; ô chọn mã không hiện mã hàng | Bấm thử trên dev | |
 | E10 | Ảnh đại diện của mã cũ vẫn hiện | Bấm thử trên dev | |
 | E11 | Cổng kiểm mã: ruff 0 lỗi; typecheck và lint giao diện 0 lỗi | Chạy cổng | |
@@ -173,7 +173,7 @@ Kết quả đo dán vào thư mục `reports/` của kế hoạch làm phần n
 | F1 | Hai khóa quyền `bom`, `legal_name` khai đủ mười ba chỗ ở mục 9; bài canh đếm khóa quyền và bài canh phạm vi xanh | (S) | Phần `legal_name` xong ở P3 (duoc-CR-812, 96 khóa); phần `bom` xong ở P4 (duoc-CR-814, 97 khóa; chờ agent rà mã) |
 | F2 | Vai trò Quản lý thu mua **không** tự nhận quyền trên `bom`, `legal_name` sau khi seed | (S) | Phần `legal_name` xong ở P3 (duoc-CR-812); phần `bom` xong ở P4 (duoc-CR-814; chờ agent rà mã) |
 | F3 | Người không có `bom.read` không đọc được dòng định mức qua: API định mức, thẻ sản phẩm, tra ngược, phiếu in, xuất tệp, nhật ký thay đổi (bị che trường), công cụ AI | (S) Mỗi đường một ca | |
-| F4 | Cặp mã nhà cung cấp và nơi được phép không đọc được chỉ với `product.read` | (S) | |
+| F4 | Cặp mã nhà cung cấp và nơi được phép không đọc được chỉ với `product.read` | (S) | Phần cặp mã: đạt ở P5 (duoc-CR-815): chỉ `product.read` bị 403; chỉ `bom.read` hay chỉ `supplier.read` đọc được, không rỗng; vai `dept_head` đọc được (hệ quả đã nhận của câu chờ chốt 1 kế hoạch P5). Phần nơi được phép: P6 |
 | F5 | Ô chọn nơi gia công chỉ trả mã và tên; vào được bằng `bom.read` hoặc `legal_name.read`, không cần quyền nhà cung cấp | (S) | |
 | F6 | Quyền in, xuất của định mức và xuất của tên pháp lý được gác đúng | (S) | |
 | F7 | Tạo, sửa, ngưng, xóa ở 13 bảng mới và cột mới của ba bảng cũ vào nhật ký thay đổi với giá trị cũ và mới, **kể cả dòng con bị xóa theo đầu phiếu** | (S) Mỗi bảng một ca | |

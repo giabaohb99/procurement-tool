@@ -27,6 +27,22 @@ def product_before_delete(db: Session, obj: Product) -> None:
     service.delete_product_links(db, obj)
 
 
+def supplier_before_delete(db: Session, obj) -> None:
+    """Dòng xóa Excel của Nhà cung cấp (duoc-CR-815, quyết 15): đi qua bộ đếm như nút xóa. Còn chứng từ hay cặp mã nhà cung cấp thì
+    ném 400 (dòng đó báo lỗi, không xóa). Trước đây dòng xóa xóa thẳng, không qua bộ đếm."""
+    from app.modules.supplier import service
+
+    service.ensure_deletable(db, obj)
+
+
+def unit_before_delete(db: Session, obj) -> None:
+    """Dòng xóa Excel của Đơn vị tính (duoc-CR-815, rà mã G1): đi qua sổ chặn xóa như nút xóa, nên đơn vị còn mã, chứng từ, định mức hay cặp
+    mã nhà cung cấp (đơn vị bên họ) trỏ tới thì ném 400 nói rõ ở đâu, thay vì câu chung *có thể đang được tham chiếu* của khóa ngoài."""
+    from app.core import reference_guard
+
+    reference_guard.ensure_deletable(db, "unit", obj)
+
+
 def product_before_revert_delete(db: Session, obj: Product) -> None:
     """Hoàn tác xóa mã do lô tạo: dây ảnh đi theo. Chứng từ đã được `product_revert_blockers` chặn từ trước."""
     from app.modules.product import service

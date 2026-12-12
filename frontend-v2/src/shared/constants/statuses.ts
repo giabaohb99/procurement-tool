@@ -616,6 +616,13 @@ export const STOCK_SOURCE_TYPE: readonly StatusOption[] = [
   {"value": "7", "label": "Phiếu kho khác", "sort_order": 7, "is_terminal": false, "is_exception": false},
 ]
 
+/** Trạng thái cặp mã nhà cung cấp */
+export const SUPPLIER_CODE_STATUS: readonly StatusOption[] = [
+  {"value": "1", "label": "Chờ duyệt", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Đã duyệt", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Ngưng dùng", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
 /** Loại hình pháp lý NCC */
 export const SUPPLIER_LEGAL_TYPE: readonly StatusOption[] = [
   {"value": "company", "label": "Công ty", "sort_order": 0, "is_terminal": false, "is_exception": false},
@@ -1157,6 +1164,13 @@ export const STOCK_SOURCE_TYPE_CODE = {
   STOCK_DOC: 7,
 } as const
 
+/** Trạng thái cặp mã nhà cung cấp — khóa → mã gửi lên backend. */
+export const SUPPLIER_CODE_STATUS_CODE = {
+  PENDING: 1,
+  APPROVED: 2,
+  STOPPED: 3,
+} as const
+
 /** Chức năng được bấm — khóa → mã gửi lên backend. */
 export const UI_ACTION_CODE = {
   COLUMN_TOGGLE: 1,
@@ -1383,6 +1397,7 @@ export const STATUS_SETS = {
   stock_period_status: STOCK_PERIOD_STATUS,
   stock_report_group: STOCK_REPORT_GROUP,
   stock_source_type: STOCK_SOURCE_TYPE,
+  supplier_code_status: SUPPLIER_CODE_STATUS,
   supplier_legal_type: SUPPLIER_LEGAL_TYPE,
   ui_action: UI_ACTION,
   ui_app: UI_APP,

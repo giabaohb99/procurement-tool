@@ -150,6 +150,12 @@ def _check_unit_change_allowed(session: Session, prod: Product, old_id, new_id) 
         return
     if _has_stock_or_moves(session, prod.code):
         raise HTTPException(400, f"Mã {prod.code} đã có tồn hoặc biến động kho, không đổi được đơn vị tồn")
+    from app.modules.product_supplier_code.unit_guard import count_open_pairs     # duoc-CR-815: hệ số của cặp tính theo đơn vị tồn
+
+    open_pairs = count_open_pairs(session, prod.id)
+    if open_pairs:
+        raise HTTPException(400, f"Mã {prod.code} đang có {open_pairs} cặp mã nhà cung cấp quy đổi theo đơn vị tồn này; "
+                                 "ngưng các cặp đó trước khi đổi đơn vị")
 
 
 class _Pair(NamedTuple):

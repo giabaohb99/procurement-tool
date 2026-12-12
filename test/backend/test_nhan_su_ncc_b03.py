@@ -128,7 +128,9 @@ def _ncc(**kw) -> Supplier:
                     phone="", payment_terms="", bank_account="", bank_name="",
                     bank_account_name="", vat=0.08, is_active=True,
                     #  Ba cột điều khoản in theo NCC (bao-CR-321) — cùng lý do như trên.
-                    inspection_days=0, return_days=0, invoice_deadline="", **kw)
+                    inspection_days=0, return_days=0, invoice_deadline="",
+                    #  Hai cờ nơi gia công / nội bộ (duoc-CR-809): hàm dựng không đi qua default của cột nên đặt rõ.
+                    is_processor=False, is_internal=False, **kw)
 
 
 def test_gui_kem_nhan_de_giao_dien_khong_phai_khai_lai_bang_nhan():

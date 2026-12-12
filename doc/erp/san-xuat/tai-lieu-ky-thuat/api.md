@@ -15,7 +15,7 @@ Tệp này giữ phần Swagger không nói được: **quyền, phạm vi, lu�
 
 > Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 12/12/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
 
-Mã backend: `legal_name`, `bom`
+Mã backend: `legal_name`, `bom`, `product_supplier_code`
 
 ## 1. Bảng đường API
 
@@ -48,6 +48,15 @@ Mã backend: `legal_name`, `bom`
 | POST | `/api/legal-records/{rid}/documents` | Thêm giấy tờ vào hồ sơ; gửi kèm `replaces_id` là gia hạn (giấy cũ ngưng trong cùng giao dịch). | `legal_name.create` | `get_scoped` |  |
 | PUT | `/api/legal-records/{rid}/parties` | Lưu cả bộ bên của hồ sơ theo phần chênh (có `id` là sửa, không `id` là thêm, vắng mặt là xóa). | `legal_name.write` |  |  |
 | PUT | `/api/legal-records/{rid}/scopes` | Lưu cả bộ phạm vi của hồ sơ theo phần chênh; mỗi dòng đúng một thương hiệu, công ty, nơi gia công hoặc mã. | `legal_name.write` |  |  |
+| GET | `/api/product-supplier-codes` | Danh sách cặp mã nhà cung cấp kèm mã, tên của mình, đơn vị bên họ, người duyệt (lõi báo cáo B13). | một trong: `bom.read` / `supplier.read` | `apply_scope` |  |
+| POST | `/api/product-supplier-codes` | Thêm một cặp mã vào CHỜ DUYỆT. | `product.write` |  |  |
+| POST | `/api/product-supplier-codes/approve` | Duyệt một hay nhiều cặp mã (tối đa 500), CẢ LÔ HOẶC KHÔNG GÌ. | `product.approve` | `apply_scope` |  |
+| GET | `/api/product-supplier-codes/{pair_id}` | Chi tiết một cặp kèm cảnh báo tính lúc đọc. | một trong: `bom.read` / `supplier.read` | `get_scoped` |  |
+| PATCH | `/api/product-supplier-codes/{pair_id}` | Sửa cặp mã. | `product.write` | `get_scoped` |  |
+| DELETE | `/api/product-supplier-codes/{pair_id}` | Xóa cặp ở mọi trạng thái (không bảng nào trỏ vào cặp). | `product.write` | `get_scoped` |  |
+| POST | `/api/product-supplier-codes/{pair_id}/reopen` | Mở lại cặp đã ngưng: về CHỜ DUYỆT (phải duyệt lại). | `product.write` | `get_scoped` |  |
+| POST | `/api/product-supplier-codes/{pair_id}/set-default` | Đặt cặp chưa ngưng làm MẶC ĐỊNH của bộ (mã, nhà cung cấp, tình trạng); cặp mặc định cũ thôi mặc định. | `product.write` | `get_scoped` |  |
+| POST | `/api/product-supplier-codes/{pair_id}/stop` | Ngưng cặp (chờ duyệt hay đã duyệt sang ngưng dùng); ghi chú ngưng tùy chọn tối đa 200 ký tự, chép vào ĐẦU ghi chú của cặp. | `product.write` | `get_scoped` |  |
 | PUT | `/api/products/legal-name` | Gắn một tên pháp lý cho một hay nhiều mã (tối đa 500), hoặc bỏ tên khi `legal_name_id` là null. | `legal_name.write` | `apply_scope` |  |
 | GET | `/api/products/{product_id}/card` | Thẻ một mã: thương hiệu, đơn vị, bản định mức đang dùng kèm dòng, tình trạng pháp lý. | `product.read` | `get_scoped` |  |
 
@@ -72,11 +81,23 @@ Mã backend: `legal_name`, `bom`
 - Cảnh báo (`warnings`, tính lúc đọc, không lưu, không chặn): `missing_container`, `pack_qty_zero`, `internal_processor_line`, `processor_out_of_legal_scope`, `unit_category_mismatch`, `missing_density`, `unit_no_factor`, `component_no_stock_unit`, `product_no_stock_unit`, `neck_mismatch`, `carton_count_mismatch`, `component_inactive`, `component_paused`, `pinned_bom_retired`.
 - Nhật ký yêu cầu che khóa `lines` của mọi đường `/api/boms*`; nhật ký thay đổi che `qty`, `loss_pct`, `density`, `component_*`, `same_as_product_id`, `note` của dòng.
 
+### Cặp mã nhà cung cấp (duoc-CR-815, module `product_supplier_code`)
+
+- **Không có khóa quyền riêng** (quyết 1 của kế hoạch P5). ĐỌC (`GET` danh sách, chi tiết) gác MỘT TRONG HAI `bom.read`, `supplier.read` (`require_any`); phạm vi theo khóa người đó thật sự giữ (`pick_read_entity`: có `supplier.read` thì tính theo `supplier`, không thì theo `bom`; cả hai PUBLIC nên người chỉ có `bom.read` vẫn thấy mọi cặp, không rỗng). Hệ quả đã nhận: `supplier.read` nằm trong `_CATALOG_READ` nên mọi Trưởng phòng, Quản lý công ty, Thu mua và Kho đọc được mọi cặp (tên, mã bên họ, đơn vị, hệ số; không có tiền, không có công thức). Thêm, sửa, xóa, đặt mặc định, ngưng, mở lại gác `product.write`; duyệt gác `product.approve` (hôm nay: Quản lý thu mua và `admin`). Lấy dòng ghi bằng `get_scoped(..., "product", ..., "write")`.
+- **Không có đường HTTP để đổi mã**: Kho K3 gọi hàm Python `app.modules.product_supplier_code.resolve.resolve_supplier_items` (nhiều mã, một truy vấn) / `resolve_supplier_item` (một mã); đường HTTP là nợ của P7 / P9 khi cần nạp tệp hay màn thử đổi mã. Cặp đã duyệt của mã hay nhà cung cấp đã NGƯNG vẫn được trả khớp: Kho tự báo qua `product_biz_status` (cảnh báo chỉ có ở chi tiết cặp). Hợp đồng: nhận *nhà cung cấp, mã bên họ, tình trạng*; trả mã của mình kèm `conversion_factor` (`lượng của mình, tính theo đơn vị tồn của mã = lượng bên họ x conversion_factor`), đơn vị bên họ, đơn vị tồn; chỉ dùng cặp ĐÃ DUYỆT; lý do khi không đổi được: `empty_code`, `pending_only`, `not_found`, `ambiguous`, `bad_condition`.
+- `POST /api/product-supplier-codes`: `{product_id, supplier_id, supplier_item_code?, supplier_item_name?, supplier_unit_id?, conversion_factor?, stock_condition? (1 thường, 2 lỗi, 3 thu hồi; mặc định 1), note?}`; trả 201 kèm cặp ở trạng thái 1 (chờ duyệt). Dòng đầu chưa ngưng của bộ *(mã, nhà cung cấp, tình trạng)* tự thành mặc định. Không gửi `conversion_factor` thì tự tính khi hai đơn vị cùng nhóm vật lý (khối lượng, thể tích, dài, diện tích), còn lại là 1. Trường lạ (`status`, `is_default`...) là 422; `conversion_factor: null`, 0, âm, quá 6 số lẻ, `NaN`, quá `999999999999.999999` là 422.
+- `PATCH /api/product-supplier-codes/{id}`: `{supplier_item_code?, supplier_item_name?, supplier_unit_id?, conversion_factor?, note?}`; mã sản phẩm, nhà cung cấp, tình trạng KHÔNG sửa (xóa rồi thêm lại). Cặp ĐÃ DUYỆT đổi mã bên họ, đơn vị hay hệ số thì về chờ duyệt (câu trả nói rõ); gửi lại y nguyên thì 200 *Không có gì thay đổi*, không ghi, không nhật ký. Cặp ĐÃ NGƯNG chỉ sửa được tên bên họ và ghi chú; đổi mã bên họ, đơn vị, hệ số là 400 (mở lại rồi mới sửa).
+- `POST /api/product-supplier-codes/approve`: `{ids: [1..500]}`, CẢ LÔ HOẶC KHÔNG GÌ. Trả `{approved[], skipped[], approved_count, skipped_count}`. Id đã duyệt thì bỏ qua; đã ngưng thì 400; id không có HOẶC ngoài phạm vi người duyệt cùng một câu 400 *Không có cặp mã id N* (không lộ id có thật hay không), cả lô không ghi gì; mã bên họ đã trỏ sang mã khác (cặp đã duyệt cùng nhà cung cấp, mã bên họ, tình trạng) hay hai cặp trong lô cùng mã bên họ khác mã thì 400 liệt kê tối đa 20 dòng.
+- `POST .../{id}/stop` thân `{note?}` tối đa 200 ký tự, chép vào ĐẦU ghi chú dạng `Ngưng: <ghi chú>`; ghép xong dài quá 500 là 400 (không tự cắt). `POST .../{id}/reopen` đưa cặp ngưng về chờ duyệt. `POST .../{id}/set-default` chỉ cho cặp chưa ngưng. Ngưng hay xóa cặp mặc định thì cặp chưa ngưng kế tiếp của bộ nhận cờ (ưu tiên cặp đã duyệt, rồi `id` nhỏ nhất).
+- `GET /api/product-supplier-codes`: lọc `supplier_id`, `product_id`, `supplier_item_code` (đúng hay đầu mã; dưới 2 ký tự bỏ qua), `q` (đầu mã hay tên của mình), `stock_condition`, `status` (lặp được, tối đa 3); xếp `sort_by` (`supplier_code` mặc định rồi mã bên họ, `supplier_item_code`, `supplier_item_name`, `product_code`, `stock_condition`, `status`, `conversion_factor`, `updated_at`) và `sort_dir`; khóa lạ là 422; ô trống xuống cuối, khóa phụ `id`; `page`, `page_size` (mặc định 50, tối đa 200). Trả `{total, items[]}`, mỗi dòng có mã, tên, đơn vị của mình và của bên họ, `status` + `status_label`, `stock_condition` + `stock_condition_label`, người duyệt. Chi tiết thêm `warnings[]`: `factor_differs_from_units`, `product_no_stock_unit`, `product_stopped`, `supplier_inactive`.
+- Nhật ký: bộ theo dõi tự ghi từng dòng của `tab_product_supplier_code` (không che cột nào); thêm một dòng hành động `product_supplier_code` (*Đổi mã theo nhà cung cấp của sản phẩm*) ở CẤP MÃ (entity `product`) sau mỗi lần thêm, sửa có đổi, duyệt (mỗi mã một dòng), đặt mặc định, ngưng, mở lại, xóa.
+
 ## 3. Lỗi riêng của phân hệ
 
 - 400: tên trùng sau bỏ dấu; mã gõ tay trùng; xóa tên còn mã gắn; ngày hết hạn trước ngày bắt đầu; dòng phạm vi không đúng một đối tượng, trùng dòng, nơi gia công chưa bật cờ, quan hệ ở dòng không phải nơi gia công; `replaces_id` của hồ sơ khác hoặc giấy đã ngưng; id mã không có hoặc ngoài phạm vi khi gắn tên; xóa mã, nhà cung cấp, công ty, thương hiệu hàng hóa đang nằm trong hồ sơ pháp lý.
 - 422: chuỗi dài hơn cột, danh sách vượt trần, `document_url` không bắt đầu bằng http(s), ngày ngoài 1950 đến 2100, tham số T7 sai.
 - Định mức: 400 khi vòng lặp hoặc chuỗi quá 10 tầng (câu lỗi nêu chuỗi mã), sửa cột bị khóa của bản đã hiệu lực (nêu tên cột), lưu dòng bản đã hiệu lực, lập bản thay từ bản không hiệu lực, lên hiệu lực bản không phải nháp, hết hiệu lực thiếu ghi chú, ghim bản sai mã, bung tràn số hoặc quá 5.000 dòng / 10 tầng, xóa mã / đơn vị / nhà cung cấp / công ty đang nằm trong định mức; 409 khi khóa ghi bị giữ quá thời gian chờ hoặc khóa chết; 422 khi `qty`, `levels`, độ dài chuỗi, số dòng quá 200 sai.
+- Cặp mã nhà cung cấp: 400 khi trùng cặp (cùng mã bên họ sau khi bỏ khoảng trắng, dấu, hoa thường trong cùng bộ), mã hay nhà cung cấp đã ngưng lúc đặt mới, đơn vị bên họ không có, đặt mặc định cặp đã ngưng, ngưng cặp đã ngưng, mở lại cặp chưa ngưng, sửa ô then chốt của cặp đã ngưng, ghi chú sau khi ghép dài quá 500, duyệt xung đột mã bên họ, xóa mã / nhà cung cấp / đơn vị đang có cặp, đổi đơn vị tồn của mã còn cặp chưa ngưng; 403 thiếu `product.write` / `product.approve` hay thiếu cả `bom.read` lẫn `supplier.read`; 404 không có cặp hoặc ngoài phạm vi; 409 khóa chết / chờ khóa quá lâu (thử lại); 422 chuỗi dài hơn cột, hệ số sai dải, tình trạng ngoài 1 đến 3, danh sách id rỗng hay quá 500, khóa xếp lạ.
 
 ## 4. Bộ lọc danh sách
 
@@ -89,3 +110,5 @@ Chưa có.
 | 03/11/2026 | bao-CR-712 | Dựng bản đầu từ mã |
 | 11/12/2026 | duoc-CR-812 | Thêm đường pháp lý sản phẩm: tên, hồ sơ, bên, phạm vi, giấy tờ, gắn tên cho mã, kiểm pháp lý, giấy sắp hết hạn |
 | 12/12/2026 | duoc-CR-814 | Thêm đường định mức sản phẩm: danh sách, tra ngược, chi tiết, lập, sửa, xóa nháp, lưu dòng, bản thay, lên hiệu lực, đặt mặc định, hết hiệu lực, bung lượng; thẻ sản phẩm `/api/products/{id}/card` |
+| 12/12/2026 | duoc-CR-815 | Thêm đường cặp mã nhà cung cấp: danh sách, chi tiết, thêm, sửa, xóa, duyệt một hay nhiều cặp, đặt mặc định, ngưng, mở lại; hàm đổi mã `resolve_supplier_items` cho Kho (không qua HTTP) |
+| 12/12/2026 | duoc-CR-815 (rà mã) | Duyệt lô: id không có hoặc ngoài phạm vi là 400 cùng một câu, cả lô không ghi gì; cặp đã ngưng không sửa mã bên họ, đơn vị, hệ số |

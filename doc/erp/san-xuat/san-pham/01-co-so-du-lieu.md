@@ -427,25 +427,30 @@ quản lý có nút chép bộ ô từ phân loại khác.
 |---|---|---|
 | product_id | BIGINT, khóa ngoài | |
 | supplier_id | BIGINT, khóa ngoài | |
-| supplier_item_code | VARCHAR(100) | Mã bên họ; để rỗng được khi họ chỉ có tên |
+| supplier_item_code | VARCHAR(100), collation `utf8mb4_unicode_ci` ghim | Mã bên họ; để rỗng được khi họ chỉ có tên. Bỏ khoảng trắng hai đầu và ký tự định dạng vô hình trước khi lưu; so không phân biệt hoa thường, dấu |
 | supplier_item_name | VARCHAR(255) | Tên bên họ |
 | supplier_unit_id | BIGINT NULL, khóa ngoài | Đơn vị bên họ |
-| conversion_factor | DECIMAL(18,6), mặc định 1 | 1 đơn vị bên họ bằng bao nhiêu đơn vị tồn của mình |
+| conversion_factor | DECIMAL(18,6), mặc định 1 | 1 đơn vị bên họ bằng bao nhiêu đơn vị tồn của mình: `lượng của mình = lượng bên họ x conversion_factor`. Lớn nhất đúng `999999999999.999999`; tự tính khi hai đơn vị cùng nhóm vật lý (xem 15.1 điểm 33) |
 | stock_condition | SMALLINT, mặc định 1 | `StockCondition`: 1 thường · 2 lỗi · 3 thu hồi (ruột lấy lại từ hàng lỗi; phòng gọi là *đổ thu*). Bảng này **chỉ nhận 1, 2, 3**; số 4 *chờ kiểm* là của phần Kho |
 | is_default | BOOL | Mã ưu tiên khi đổi **từ mã mình sang mã họ**, trong bộ *mã mình, nhà cung cấp, tình trạng* |
 | status | SMALLINT, mặc định 1 | `SupplierCodeStatus`: 1 chờ duyệt · 2 đã duyệt · 3 ngưng dùng. Tạo tay và nạp đều vào *chờ duyệt* |
 | approved_at, approved_by | DATETIME NULL, BIGINT NULL | |
 | note | VARCHAR(500) | |
 
-Unique `(supplier_id, supplier_item_code, product_id, stock_condition)`.
+Hai cột **sinh ảo** (P5, duoc-CR-815; chỉ để cơ sở dữ liệu chặn, không bao giờ gán): `default_slot` = `CASE WHEN is_default = 1 THEN 1 END` và
+`resolve_slot` = `CASE WHEN status = 2 AND supplier_item_code <> '' THEN 1 END`. Ba khóa duy nhất: `uq_tab_psc_pair`
+`(supplier_id, supplier_item_code, product_id, stock_condition)`; `uq_tab_psc_default` `(product_id, supplier_id, stock_condition, default_slot)`;
+`uq_tab_psc_resolve` `(supplier_id, supplier_item_code, stock_condition, resolve_slot)`; cộng chỉ mục `ix_tab_psc_status`. `NULL` không đụng nhau nên chỉ
+dòng mặc định, dòng đã duyệt có mã bị so: hai luật dưới đây do **cơ sở dữ liệu chặn**, không chỉ service. Bảng ghim `utf8mb4_unicode_ci` (không kế thừa
+mặc định máy chủ `utf8mb4_0900_ai_ci`): so mã không phân biệt hoa thường, dấu, khoảng trắng cuối; `Đ` khác `D`.
 
 | Luật | Nội dung |
 |---|---|
-| Một mặc định | Mỗi bộ *mã mình, nhà cung cấp, tình trạng* tối đa một dòng `is_default`; dòng đầu tiên của bộ tự thành mặc định |
-| Đổi ngược không mơ hồ | Trong các cặp **đã duyệt** có mã bên họ không rỗng: mỗi bộ *nhà cung cấp, mã bên họ, tình trạng* chỉ trỏ **một** mã mình. Duyệt cặp thứ hai trùng bộ thì bị chặn |
+| Một mặc định | Mỗi bộ *mã mình, nhà cung cấp, tình trạng* tối đa một dòng `is_default`; dòng đầu tiên của bộ tự thành mặc định. Ngưng hay xóa dòng mặc định thì dòng chưa ngưng kế tiếp nhận cờ (ưu tiên cặp đã duyệt, rồi `id` nhỏ nhất). Khóa duy nhất `uq_tab_psc_default` |
+| Đổi ngược không mơ hồ | Trong các cặp **đã duyệt** có mã bên họ không rỗng: mỗi bộ *nhà cung cấp, mã bên họ, tình trạng* chỉ trỏ **một** mã mình. Duyệt cặp thứ hai trùng bộ thì bị chặn. Khóa duy nhất `uq_tab_psc_resolve` là lưới cuối khi hai người duyệt cùng lúc |
 | Mã bên họ rỗng | Không dùng để đổi ngược; hàm đổi mã bỏ qua và báo |
-| Duyệt cặp mã | Ai có `product.approve` |
-| Hàm dùng chung | `resolve_supplier_item(nhà cung cấp, mã bên họ, tình trạng)` trả mã mình **kèm hệ số quy đổi và đơn vị bên họ**, hoặc không có; chỉ dùng cặp đã duyệt. Làm ở giai đoạn này để các phần nạp tệp về sau gọi |
+| Duyệt cặp mã | Ai có `product.approve`; duyệt 1 đến 500 cặp, cả lô hoặc không gì. Sửa mã bên họ, đơn vị hay hệ số của cặp đã duyệt thì cặp về chờ duyệt |
+| Hàm dùng chung | `resolve_supplier_item(nhà cung cấp, mã bên họ, tình trạng)` trả mã mình **kèm hệ số quy đổi và đơn vị bên họ**, hoặc không có; chỉ dùng cặp đã duyệt. **Đã làm (P5, duoc-CR-815)** ở `app.modules.product_supplier_code.resolve`, kèm bản nhiều mã `resolve_supplier_items` trả lý do khi không đổi được |
 
 ### 4.8 Năm bảng pháp lý (mới): nhiều với nhiều, chỉ cảnh báo
 
@@ -899,8 +904,9 @@ kiểm SQLite không chạy được. Với 40.000 dòng, tìm `LIKE` trên `sea
 | | `(attribute_id, value_option_id, source_type, source_id)` | Lọc theo tính chất kiểu chọn |
 | | `(attribute_id, value_num, source_type, source_id)` | Lọc theo tính chất kiểu số |
 | `tab_item_group_attribute` | unique `(item_group_id, attribute_id)` | Bộ ô của một phân loại |
-| `tab_product_supplier_code` | unique `(supplier_id, supplier_item_code, product_id, stock_condition)` | Tra ngược từ mã bên họ |
-| | `(product_id, supplier_id)`, `(status)` | Mã bên họ của một mã; cặp chờ duyệt |
+| `tab_product_supplier_code` | unique `(supplier_id, supplier_item_code, product_id, stock_condition)` | Tra ngược từ mã bên họ (B13) |
+| | unique `(product_id, supplier_id, stock_condition, default_slot)`, unique `(supplier_id, supplier_item_code, stock_condition, resolve_slot)` | Một mặc định mỗi bộ; đổi ngược không mơ hồ; cặp của một mã. Chỉ mục `(product_id, supplier_id)` của bản cũ **thay bằng** khóa duy nhất đầu tiên (cùng hai cột đầu) |
+| | `(status)` | Cặp chờ duyệt |
 | `tab_legal_name` | unique `(code)`, unique `(name)`, `(category)` | |
 | `tab_legal_record` | `(legal_name_id, record_no)`, unique `(source_ref)`, `(biz_status)` | Hồ sơ của một tên; nạp lại không trùng |
 | `tab_legal_record_party` | `(legal_record_id, party_role)`, `(company_id)`, `(supplier_id)` | Các bên của hồ sơ; hồ sơ của một bên |
@@ -1062,7 +1068,7 @@ bảng sản phẩm (tồn chỉ nằm ở sổ kho) và **không đọc thẳng
 | Nơi gia công là một nơi giữ hàng | `tab_supplier.id` có cờ `is_processor`, `is_internal` | P1 |
 | Tình trạng hàng: thường, lỗi, thu hồi, chờ kiểm | Bộ mã `StockCondition` (khai đủ bốn số) | P1 (khai bộ mã) |
 | Lượng vật tư phải xuất cho một lượng thành phẩm | Hàm bung lượng (mục 6.7): vào là bản định mức và lượng, ra là danh sách mã, lượng, đơn vị, bên lo, **kèm số tầng và mã cha của từng dòng**. Kho chỉ giữ và xuất **tầng trực tiếp**; nguyên liệu của ruột tiêu hao khi phối ruột | P4 (xong, duoc-CR-814): `app.modules.bom.explode.explode_bom(db, bom_id, qty, levels=1, order_brand_id=None)`. Kho chỉ gọi hàm |
-| Đổi mã bên nơi gia công sang mã mình khi nạp tệp tồn | Hàm `resolve_supplier_item` (mục 4.7), trả kèm hệ số quy đổi và đơn vị bên họ | P5 |
+| Đổi mã bên nơi gia công sang mã mình khi nạp tệp tồn | Hàm `resolve_supplier_item` (mục 4.7), trả kèm hệ số quy đổi và đơn vị bên họ | P5 (xong, duoc-CR-815): `app.modules.product_supplier_code.resolve.resolve_supplier_items(db, supplier_id, [(mã bên họ, tình trạng), ...])` (một truy vấn) và vỏ `resolve_supplier_item(db, supplier_id, mã, tình trạng=1)`. Kho chỉ gọi hàm; chép `conversion_factor` và mã của mình sang dòng của Kho. Lưu ý: cặp đã duyệt của mã hay nhà cung cấp đã ngưng vẫn được trả khớp; Kho tự báo qua `product_biz_status` (hàm không trả cờ nhà cung cấp ngưng vì Kho tự truyền `supplier_id`) |
 | Hao hụt cho phép khi dòng định mức để trống | Bảng chính sách hao hụt của phần Kho. Tới phần K3 của Kho, hàm bung lượng nhận thêm thương hiệu của đơn để tra bảng đó; trước đó tính là 0 | K3 của Kho |
 
 Hệ quả: **chỉ P1 chặn Kho**. P1 là một migration thêm cột cho ba bảng đang có, một bảng thương hiệu và các bộ mã; xong P1 thì
@@ -1213,6 +1219,12 @@ Theo nguyên tắc 10 (ít phải hỏi nhất), các điểm trước đây ghi
 | 25 | Chọn bản khi chưa biết nơi làm (P4) | Hai chế độ: `exact` (đúng nơi làm, rồi dùng chung) và `card` (một bản mặc định thì lấy, nhiều thì trả danh sách theo số bản để P8 lấy bản đầu) | Một nhánh ở `pick.py` |
 | 26 | Bung lượng (P4) | Hai truy vấn mỗi tầng (không phải một); cộng theo (bản cha, mã, bên lo) chứ không chỉ (mã, bên lo) để Kho có mã cha của từng dòng; làm tròn nửa lên, nhân trước chia sau trong ngữ cảnh 60 chữ số; ba trần (tràn 10^15, 5.000 dòng đầu ra, 2.000 bản một tầng) trả 400; thêm trường `effective_supplied_by`, `child_bom_id`, `is_stock_item`; đổi đơn vị giữa thể tích và khối lượng cả hai chiều | Hằng ở `explode.py`, `quantity_math.py` |
 | 27 | Hết hiệu lực và nhật ký (P4) | Cho hết hiệu lực bắt buộc ghi chú (chép vào đầu `note`); nhật ký thay đổi che cột công thức của `tab_bom_line` (giữ `line_no`, `line_role`, `supplied_by`...), nhật ký yêu cầu che khóa `lines`; hai hành động `bom_change`, `bom_status` ghi SAU commit | Bỏ che: công thức đọc được qua nhật ký tới khi P6 che lúc đọc |
+| 28 | Cặp mã nhà cung cấp (P5, duoc-CR-815): quyền | **Không thêm khóa quyền**. Đọc gác một trong hai `bom.read`, `supplier.read` (phạm vi theo khóa người đó giữ); thêm, sửa, xóa, đặt mặc định, ngưng, mở lại gác `product.write`; duyệt gác `product.approve`. Hệ quả đã nhận: `supplier.read` nằm trong `_CATALOG_READ` nên mọi Trưởng phòng, Quản lý công ty cũng đọc được mọi cặp | Khóa mới `product_supplier_code` như khóa `bom` (khai mười chỗ, bài đếm 97 thành 98), đổi gác ở hai controller |
+| 29 | Cặp mã (P5): chỗ để mã, luật 22, chỉ mục | Module riêng `product_supplier_code/` (không đặt trong `product/`); luật 22 do hai cột sinh và hai khóa duy nhất chặn; chỉ mục `(product_id, supplier_id)` thay bằng khóa duy nhất mặc định; bảng ghim collation `utf8mb4_unicode_ci`; không chép `product_code` lên bảng (không bảng cũ nào nối vào bảng này bằng chuỗi mã) | Dời vào `product/`; bỏ hai cột sinh thì chỉ service kiểm |
+| 30 | Cặp mã (P5): vòng đời và mặc định | Thêm = chờ duyệt; duyệt `product.approve`; ngưng (từ 1 hoặc 2) chỉ cần `product.write`; mở lại về chờ duyệt; xóa được ở mọi trạng thái; `product_id`, `supplier_id`, `stock_condition` không sửa sau khi thêm; ngưng hay xóa dòng mặc định thì cặp kế tiếp nhận cờ; ghi chú ngưng tối đa 200, ghép xong quá 500 là 400 | Chặn xóa cặp đã duyệt; cho sửa bộ |
+| 31 | Cặp mã (P5): hàm đổi mã | Tình trạng 4 (chờ kiểm) tra như 1; 2, 3 tra đúng, không lùi về 1; `ambiguous` khi các cặp đã duyệt khớp trỏ từ hai mã khác nhau; mã bên họ rỗng không bao giờ dùng để đổi ngược | Lùi về 1 khi 2, 3 không có cặp riêng |
+| 32 | Cặp mã (P5): chặn xóa và đổi đơn vị | Xóa mã (năm đường), nhà cung cấp (năm đường, gồm dòng *xóa* của Excel danh mục Nhà cung cấp, trước đó xóa thẳng không qua bộ đếm), đơn vị bên họ bị chặn khi có cặp (dòng *xóa* của Excel danh mục Đơn vị tính cũng đi qua sổ chặn xóa, câu báo nói rõ ở đâu); đổi đơn vị tồn của mã còn cặp chưa ngưng bị chặn (trống sang có luôn được) | Không chặn đổi đơn vị tồn mà đưa cặp về chờ duyệt |
+| 33 | Cặp mã (P5): hệ số | Không gửi hệ số thì tự tính `hệ số đơn vị bên họ / hệ số đơn vị tồn` (6 số lẻ, nửa lên) khi cùng nhóm vật lý; gửi khác số tính thì lưu và cảnh báo `factor_differs_from_units`; mã trống đơn vị tồn lưu được kèm cảnh báo `product_no_stock_unit` | Chặn thay vì cảnh báo |
 
 ### 15.2 Dữ liệu cần người cung cấp
 

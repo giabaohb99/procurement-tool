@@ -40,6 +40,7 @@ MODULES = ["survey", "survey_request", "purchase_request", "purchase_order", "pa
            "product_attribute",   # duoc-CR-811: tính chất của mã — `name` / `label` 100 (tên `code` do máy sinh, không nhận từ người dùng)
            "legal_name",     # duoc-CR-812: pháp lý sản phẩm — tên 255, hoạt chất / ghi chú 500, bên / giấy tờ 100..255, danh sách bên 50 / phạm vi 200
            "bom",            # duoc-CR-814: định mức sản phẩm — mã 64, ghi chú đầu phiếu 500, mô tả / ghi chú dòng 255, tối đa 200 dòng
+           "product_supplier_code",   # duoc-CR-815: cặp mã nhà cung cấp — mã bên họ 100, tên bên họ 255, ghi chú 500 (ghi chú ngưng 200), duyệt tối đa 500 id
            "stock",          # bao-CR-810: phiếu kho của Kho sản xuất — đầu phiếu và dòng phiếu, trần 30..500
            "ai_plan"]        # kh-AI1-3: đề xuất kế hoạch AI — `reject_reason` 500, kế hoạch JSON chặn ở service.normalize
 #  ↑ usage_profile: duoc-CR-641 (khai ở bao-CR-647): hồ sơ cách làm việc — UiEvent.route_pattern, UsageDaily.first_route 120
@@ -62,6 +63,8 @@ TARGETS: dict[str, list[str]] = {
     #  duoc-CR-814: định mức sản phẩm — đầu phiếu ghi `tab_bom` (mã 64, ghi chú 500; lý do hết hiệu lực chép vào đầu `note` rồi cắt 500),
     #  dòng ghi `tab_bom_line` (mô tả, ghi chú 255). `BomCreate` của `packaging_cost` là lớp khác, khai ở `_same` bên dưới.
     **{f"bom.{n}": ["Bom"] for n in ("BomCreate", "BomUpdate", "BomRetire")},
+    #  duoc-CR-815: cặp mã nhà cung cấp — ba schema ghi cùng một bảng `tab_product_supplier_code`.
+    **{f"product_supplier_code.{n}": ["ProductSupplierCode"] for n in ("PairCreate", "PairUpdate", "PairStop")},
     "bom.BomLineItem": ["BomLine"],
     #  bao-CR-810: phiếu kho — đầu phiếu ghi `tab_stock_doc`, dòng ghi `tab_stock_doc_line`.
     **{f"stock.{n}": ["StockDoc"] for n in ("StockDocCreate", "StockDocUpdate", "_StockDocText")},
@@ -201,6 +204,8 @@ TARGETS.update({
 
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
+    #  duoc-CR-815: duyệt cặp mã chỉ mang danh sách id (1 đến 500 ở schema), không có cột chữ. Ghi chú ngưng (`PairStop.note`, 200) ghép vào `note` 500 ở service.
+    "product_supplier_code.PairApprove",
     #  duoc-CR-814: bộ dòng chỉ bọc danh sách (tối đa 200 ở schema); yêu cầu bung chỉ mang số (lượng, số tầng, id thương hiệu).
     "bom.BomLinesSave",
     "bom.BomExplodeRequest",

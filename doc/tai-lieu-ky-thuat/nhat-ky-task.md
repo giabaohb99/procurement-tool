@@ -114,6 +114,24 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-815-san-pham-p5-ma-theo-nha-cung-cap | Sản xuất: phần Sản phẩm P5, mã hàng theo nhà cung cấp và hàm đổi mã bên họ sang mã của DEGO cho phần Kho
+- status: xong
+- date: 2026-12-12
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** nhà cung cấp và nơi gia công gọi cùng một món hàng bằng mã của họ; khi nhận hàng phần Kho cần đổi mã đó về mã của DEGO, kèm hệ số quy đổi và đơn vị bên họ.
+
+**Đã làm**
+- Thêm bảng cặp mã nhà cung cấp: mã của DEGO, mã bên họ, đơn vị và hệ số bên họ, tình trạng hàng, vòng đời chờ duyệt, đã duyệt, ngưng, cặp mặc định. Cơ sở dữ liệu tự chặn trùng cặp và chặn một mã bên họ trỏ hai mã DEGO đã duyệt; so khớp mã không phân biệt hoa thường và khoảng trắng.
+- Hàm đổi mã trả mã DEGO, hệ số, đơn vị bên họ hoặc lý do không ánh xạ được; tình trạng chờ kiểm tra như tình trạng thường, hàng lỗi không tự lùi về hàng tốt. Hỏi 2.000 mã trên 5.000 cặp mất khoảng 40 ms.
+- Chín đường API quản lý cặp mã (danh sách, chi tiết, tạo, sửa, duyệt cả lô hoặc không gì, ngưng, đặt mặc định). Không tạo quyền mới: ghi dùng quyền sản phẩm, duyệt dùng quyền duyệt sản phẩm.
+- Sửa cặp đã duyệt thì quay về chờ duyệt; không đổi được đơn vị tồn của mã khi còn cặp đang dùng; chặn xóa mã, nhà cung cấp, đơn vị còn cặp, kể cả dòng xóa trong Excel Nhà cung cấp trước đây xóa thẳng không kiểm.
+- Rà mã độc lập tìm hai điểm nên sửa (duyệt lô bỏ lặng mã không có; chặn đổi đơn vị đọc dữ liệu cũ khi hai người thao tác cùng lúc), đã sửa kèm bài kiểm. Sửa thêm bài kiểm nhân sự nhà cung cấp đỏ từ P1.
+
+Chưa làm: màn hình, nạp dữ liệu thật từ sheet đồng bộ mã (P7, P9); đường HTTP cho hàm đổi mã khi có người dùng cần.
+Mã nguồn: backend/app/modules/product_supplier_code/, migration mancc815, kế hoạch ở doc/erp/san-xuat/plans/261212-san-pham-p5-ma-nha-cung-cap-duoc-cr-815/.
+Commit: nhánh feature-product (không đẩy erp-v2).
+
 ## duoc-CR-814-san-pham-p4-dinh-muc | Sản xuất: phần Sản phẩm P4, định mức (công thức) của mã hàng, chọn bản và bung lượng cho phần Kho
 - status: xong
 - date: 2026-12-12

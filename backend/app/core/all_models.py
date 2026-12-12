@@ -136,3 +136,6 @@ from app.modules.legal_name import model as _legal_name  # noqa: F401
 
 # Định mức sản phẩm (duoc-CR-814): hai bảng `tab_bom`, `tab_bom_line`.
 from app.modules.bom import model as _bom  # noqa: F401
+
+# Cặp mã nhà cung cấp của sản phẩm (duoc-CR-815): bảng `tab_product_supplier_code`.
+from app.modules.product_supplier_code import model as _product_supplier_code  # noqa: F401
