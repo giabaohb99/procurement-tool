@@ -192,6 +192,32 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
 
 # ── Tạo, sửa, xóa phiếu nháp ─────────────────────────────────────────────────────────────────────────
 
+#  Ô của dòng KHÔNG chép sang phiếu mới: id dòng; phần đưa vào chi phí do hàm xác nhận tính; giá đơn vị giao dịch không lưu.
+_COPY_SKIP_LINE_KEYS = frozenset({"id", "expense_amount", "entry_unit_cost"})
+
+
+def copy_doc(db: Session, source: StockDoc, actor_id: int) -> StockDoc:
+    """Sao chép một phiếu thành phiếu NHÁP mới, ngày hôm nay, cùng đầu phiếu và các dòng. Nơi gọi tự commit.
+
+    Chép từ phiếu đã hủy thì phiếu mới ghi `replaces_doc_id` (*thay cho phiếu nào*), đúng việc *hủy rồi lập lại* của ERPNext.
+    Không chép phiếu hủy (phiếu ngược của phiếu khác) vì lập lại nó là ghi ngược lần hai.
+    """
+    from .schema import StockDocCreate, StockDocLineIn
+
+    if source.reverses_doc_id:
+        raise HTTPException(400, "Không sao chép phiếu hủy; sao chép phiếu gốc nếu cần lập lại")
+    header = {key: getattr(source, key) for key in StockDocCreate.model_fields if key not in ("lines", "doc_date")
+              and hasattr(source, key)}
+    lines = db.query(StockDocLine).filter(StockDocLine.doc_id == source.id).order_by(StockDocLine.line_no, StockDocLine.id).all()
+    line_keys = [k for k in StockDocLineIn.model_fields if k not in _COPY_SKIP_LINE_KEYS]
+    payload = StockDocCreate(**header, lines=[{k: getattr(ln, k) for k in line_keys if hasattr(ln, k)} for ln in lines])
+    doc = create_doc(db, payload.model_dump(), actor_id)
+    if int(source.status) == int(StockDocStatus.CANCELLED):
+        doc.replaces_doc_id = source.id
+        db.flush()
+    return doc
+
+
 def ensure_draft(doc: StockDoc, verb: str) -> None:
     if doc.is_auto:
         raise HTTPException(400, f"Phiếu do hệ thống sinh từ chứng từ khác, không {verb} ở đây; đổi ở chứng từ gốc")
@@ -316,12 +342,17 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
                   db.query(StockDocLine.doc_id, func.count(StockDocLine.id), func.sum(StockDocLine.amount))
                   .filter(StockDocLine.doc_id.in_(doc_ids)).group_by(StockDocLine.doc_id).all()}
     #  Phiếu hủy trỏ phiếu gốc, phiếu gốc biết phiếu hủy của nó: hai chiều để màn hiện nhãn và liên kết.
-    origin_ids = {d.reverses_doc_id for d in docs if d.reverses_doc_id}
+    origin_ids = {v for d in docs for v in (d.reverses_doc_id, d.replaces_doc_id) if v}
     origins = ({i: no or code for i, no, code in db.query(StockDoc.id, StockDoc.doc_no, StockDoc.code)
                 .filter(StockDoc.id.in_(origin_ids)).all()} if origin_ids else {})
     reversals = {origin: (i, no or code) for i, origin, no, code in
                  db.query(StockDoc.id, StockDoc.reverses_doc_id, StockDoc.doc_no, StockDoc.code)
                  .filter(StockDoc.reverses_doc_id.in_(doc_ids)).all()}
+    #  Phiếu đã hủy biết các phiếu lập lại thay cho nó (sao chép từ phiếu đã hủy).
+    replacements: dict[int, list[dict]] = {}
+    for i, replaced, no, code in (db.query(StockDoc.id, StockDoc.replaces_doc_id, StockDoc.doc_no, StockDoc.code)
+                                  .filter(StockDoc.replaces_doc_id.in_(doc_ids)).order_by(StockDoc.id).all()):
+        replacements.setdefault(replaced, []).append({"id": i, "doc_no": no or code})
     people = _user_names(db, {u for d in docs for u in (d.created_by, d.posted_by)})
     rows = []
     for d in docs:
@@ -341,6 +372,8 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
             "reverses_doc_no": origins.get(d.reverses_doc_id, "") if d.reverses_doc_id else "",
             "reversed_by_doc_id": reversals.get(d.id, (None, ""))[0],
             "reversed_by_doc_no": reversals.get(d.id, (None, ""))[1],
+            "replaces_doc_no": origins.get(d.replaces_doc_id, "") if d.replaces_doc_id else "",
+            "replaced_by_docs": replacements.get(d.id, []),
             #  Phiếu do script nạp hoặc hệ thống sinh không có người lập (created_by = 0).
             "created_by_name": people.get(d.created_by, "") if d.created_by else "Hệ thống",
             "posted_by_name": people.get(d.posted_by, "") if d.posted_by else "",

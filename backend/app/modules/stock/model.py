@@ -96,6 +96,8 @@ class StockDoc(Base, AuditMixin):
     source_code: Mapped[str] = mapped_column(String(50), default="")
     #  Phiếu này hủy phiếu nào. Duy nhất: một phiếu chỉ bị hủy một lần.
     reverses_doc_id: Mapped[int | None] = _fk("tab_stock_doc.id", nullable=True, unique=True)
+    #  Phiếu này lập lại thay cho phiếu đã hủy nào (sao chép từ phiếu đã hủy). Không duy nhất: lập lại nhiều lần vẫn được.
+    replaces_doc_id: Mapped[int | None] = _fk("tab_stock_doc.id", nullable=True, index=True)
     invoice_no: Mapped[str] = mapped_column(String(255), default="")
     ext_order_code: Mapped[str] = mapped_column(String(50), default="")    # mã đơn bên phần mềm kế toán
     sales_order_code: Mapped[str] = mapped_column(String(50), default="")  # mã đơn đặt hàng của Kinh doanh

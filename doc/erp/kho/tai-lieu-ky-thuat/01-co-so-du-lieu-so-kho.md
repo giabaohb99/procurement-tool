@@ -315,6 +315,7 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 | source_id | BIGINT, mặc định 0 | id của chứng từ gốc (id đơn mua hàng, id yêu cầu sản xuất, id đối chiếu...). Trỏ được tới nhiều loại chứng từ nên không đặt khóa ngoài |
 | source_code | VARCHAR(50) | Số của chứng từ gốc, chép để đọc. **Vẫn đọc được khi chứng từ gốc bị xóa** |
 | reverses_doc_id | BIGINT NULL, khóa ngoài, unique | **Phiếu này hủy phiếu nào.** Unique: một phiếu chỉ bị hủy một lần |
+| replaces_doc_id | BIGINT NULL, khóa ngoài, có chỉ mục | **Phiếu này lập lại thay cho phiếu đã hủy nào** (nút *Lập lại từ phiếu này*, thêm 12/12/2026). Không unique: một phiếu đã hủy lập lại nhiều lần vẫn được |
 | invoice_no | VARCHAR(255) | Số hóa đơn; nhiều số thì cách nhau dấu phẩy |
 | ext_order_code | VARCHAR(50) | Mã đơn bên phần mềm kế toán |
 | sales_order_code | VARCHAR(50) | Mã đơn đặt hàng của Kinh doanh (khi có) |

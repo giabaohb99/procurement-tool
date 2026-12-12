@@ -296,6 +296,8 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   thao tác ngay trên màn phiếu. Xóa phiếu nháp gỡ luôn tệp của phiếu và của dòng; dòng xóa từng cái để lịch sử thay đổi ghi được.
 - Giới hạn ghi lùi ngày (chủ dự án chốt 12/12/2026): phiếu có ngày sớm hơn hôm nay quá số ngày cấu hình (mặc định 7, 0 là không
   giới hạn) thì chỉ người có quyền chốt sổ kho xác nhận được; trong hạn vẫn chỉ cảnh báo; hủy phiếu theo ngày gốc được miễn.
+- Nút sao chép phiếu thành phiếu nháp mới (ngày hôm nay, cùng đầu phiếu và dòng). Chép từ phiếu đã hủy thì phiếu mới ghi
+  *thay cho phiếu đã hủy nào*, hai phiếu có liên kết qua lại; không chép phiếu hủy. Thêm cột `replaces_doc_id` (migration stock812).
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.

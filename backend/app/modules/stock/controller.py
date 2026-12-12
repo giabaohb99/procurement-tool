@@ -138,7 +138,7 @@ def get_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(requi
 
 @router.post("/docs")
 def create_stock_doc(data: StockDocCreate, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
-    """Tạo phiếu kho nháp kèm các dòng; cấp số tạm, chưa có số chính thức, tồn chưa đổi.
+    """Tạo phiếu kho nháp kèm các dòng; cấp số phiếu (tiền tố + id), tồn chưa đổi.
 
     Quyền `stock_doc.create`; công ty của phiếu phải nằm trong phạm vi của người tạo (ngoài phạm vi: 403). Mã chưa có đơn vị
     tính thì chưa lập phiếu được (400).
@@ -153,6 +153,27 @@ def create_stock_doc(data: StockDocCreate, db: Session = Depends(get_db), user=D
     db.refresh(doc)
     record(db, user.id, ENTITY, doc.id, "create", doc_code=doc.code)
     return success(doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id)), "Đã tạo phiếu nháp", 201)
+
+
+@router.post("/docs/{doc_id}/copy")
+def copy_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
+    """Sao chép một phiếu thành phiếu nháp mới (ngày hôm nay, cùng đầu phiếu và các dòng).
+
+    Quyền `stock_doc.create`; phiếu nguồn phải xem được (phạm vi đọc), phiếu mới phải nằm trong phạm vi tạo. Chép từ phiếu
+    đã hủy thì phiếu mới ghi *thay cho* phiếu đó. Không chép phiếu hủy (400).
+    """
+    source = _load(db, doc_id, user, "read")
+    source_code = source.code
+    try:
+        doc = doc_service.copy_doc(db, source, user.id)
+    except HTTPException:
+        db.rollback()
+        raise
+    _ensure_in_scope(db, doc, user, "create")
+    db.commit()
+    db.refresh(doc)
+    record(db, user.id, ENTITY, doc.id, "create", f"Sao chép từ phiếu {source_code}", doc_code=doc.code)
+    return success(doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id)), "Đã sao chép thành phiếu nháp", 201)
 
 
 @router.patch("/docs/{doc_id}")
@@ -209,7 +230,7 @@ def preview_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(r
 @router.post("/docs/{doc_id}/confirm")
 def confirm_stock_doc(doc_id: int, data: StockDocConfirm, db: Session = Depends(get_db),
                       user=Depends(require(ENTITY, "approve"))):
-    """Xác nhận phiếu kho: ghi sổ kho, đổi tồn, cấp số chính thức.
+    """Xác nhận phiếu kho: ghi sổ kho, đổi tồn; số phiếu giữ nguyên.
 
     Quyền `stock_doc.approve` trong phạm vi. Có lỗi chặn: 400 kèm danh sách ở `details`, phiếu vẫn là nháp. Có cảnh báo mà
     chưa gửi `acknowledged`: 200 với `posted = false` và danh sách cảnh báo, phiếu vẫn là nháp.

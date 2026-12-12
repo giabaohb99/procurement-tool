@@ -20,6 +20,7 @@ export const stockApi = {
   createDoc: (payload: Record<string, unknown>) => apiPost<StockDoc>(`${BASE}/docs`, payload),
   updateDoc: (id: number, payload: Record<string, unknown>) => apiPatch<StockDoc>(`${BASE}/docs/${id}`, payload),
   deleteDoc: (id: number) => apiDelete<null>(`${BASE}/docs/${id}`),
+  copyDoc: (id: number) => apiPost<StockDoc>(`${BASE}/docs/${id}/copy`),
   previewDoc: (id: number) =>
     apiPost<StockPreviewResult>(`${BASE}/docs/${id}/preview`, undefined, SILENT),
   confirmDoc: (id: number, acknowledged: boolean) =>

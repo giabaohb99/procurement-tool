@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Ban, CheckCheck, CircleAlert, Gauge, Loader2, Save, Trash2, TriangleAlert } from 'lucide-react'
+import { Ban, CheckCheck, CircleAlert, Copy, Gauge, Loader2, Save, Trash2, TriangleAlert } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -191,7 +191,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const [cancelErrors, setCancelErrors] = useState<StockRuleIssue[]>([])
   //  Một cờ cho mọi thao tác ghi: đổi ngay trong tick nên bấm đúp không ra hai request (bẫy biểu mẫu thứ tư).
   const busyRef = useRef(false)
-  const { save, remove, preview: previewMutation, confirm: confirmMutation, cancel } = useStockDocMutations()
+  const { save, remove, copy, preview: previewMutation, confirm: confirmMutation, cancel } = useStockDocMutations()
 
   const status = doc?.status ?? STOCK_DOC_STATUS_CODE.DRAFT
   const isDraft = status === STOCK_DOC_STATUS_CODE.DRAFT
@@ -382,7 +382,22 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       }
     })
 
-  const busy = save.isPending || previewMutation.isPending || confirmMutation.isPending || cancel.isPending || remove.isPending
+  //  Sao chép thành phiếu nháp mới; chép từ phiếu đã hủy thì phiếu mới ghi *thay cho* phiếu này (hủy rồi lập lại).
+  const canCopy = !!doc && !doc.reverses_doc_id && can('stock_doc', 'create')
+  const handleCopy = () =>
+    runExclusive(async () => {
+      if (!doc) return
+      try {
+        const created = await copy.mutateAsync(doc.id)
+        toast.success(`Đã sao chép thành phiếu nháp ${displayDocNo(created)}`)
+        navigate(appRoutes.inventory.stockDocDetail(created.id))
+      } catch {
+        //  toast lỗi chung đã báo
+      }
+    })
+
+  const busy =
+    save.isPending || previewMutation.isPending || confirmMutation.isPending || cancel.isPending || remove.isPending || copy.isPending
 
   const headerActions: HeaderActionList = [
     canDelete && {
@@ -392,6 +407,16 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         <Button type="button" variant="outline" onClick={() => void handleDelete()} disabled={busy}>
           <Trash2 className="size-4 text-destructive" />
           Xóa
+        </Button>
+      ),
+    },
+    canCopy && {
+      key: 'copy',
+      group: 'utility',
+      node: (
+        <Button type="button" variant="outline" onClick={() => void handleCopy()} disabled={busy}>
+          <Copy className="size-4" />
+          {status === STOCK_DOC_STATUS_CODE.CANCELLED ? 'Lập lại từ phiếu này' : 'Sao chép'}
         </Button>
       ),
     },
@@ -466,6 +491,16 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
                 Xem phiếu hủy {doc.reversed_by_doc_no ?? ''}
               </Link>
             ) : null}
+            {doc?.replaces_doc_id ? (
+              <Link to={appRoutes.inventory.stockDocDetail(doc.replaces_doc_id)} className="text-sm text-primary hover:underline">
+                Thay cho phiếu đã hủy {doc.replaces_doc_no ?? ''}
+              </Link>
+            ) : null}
+            {(doc?.replaced_by_docs ?? []).map((item) => (
+              <Link key={item.id} to={appRoutes.inventory.stockDocDetail(item.id)} className="text-sm text-primary hover:underline">
+                Đã lập lại bằng phiếu {item.doc_no}
+              </Link>
+            ))}
           </>
         }
         actions={headerActions}

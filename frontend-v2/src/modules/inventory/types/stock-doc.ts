@@ -82,6 +82,11 @@ export interface StockDoc {
   /** Phiếu hủy của phiếu này (phía phiếu gốc). */
   reversed_by_doc_id?: number | null
   reversed_by_doc_no?: string | null
+  /** Phiếu này lập lại thay cho phiếu đã hủy nào (sao chép từ phiếu đã hủy). */
+  replaces_doc_id?: number | null
+  replaces_doc_no?: string
+  /** Các phiếu lập lại thay cho phiếu này (phía phiếu đã hủy). */
+  replaced_by_docs?: { id: number; doc_no: string }[]
   source_type?: number
   source_id?: number
   source_code: string

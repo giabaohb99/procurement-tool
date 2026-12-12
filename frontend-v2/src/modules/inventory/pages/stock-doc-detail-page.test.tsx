@@ -157,6 +157,35 @@ function mockDoc(doc: StockDoc) {
   apiGet.mockImplementation((url: string) => Promise.resolve(url === '/api/stock/docs/5' ? doc : { total: 0, items: [] }))
 }
 
+describe('StockDocDetailPage copy', () => {
+  it('copies a cancelled doc into a new draft and opens it, labelled as redoing the cancelled one', async () => {
+    mockDoc(draftDoc({ status: 3, doc_no: 'PN00005' }))
+    apiPost.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs/5/copy' ? draftDoc({ id: 9, code: 'PN00009', replaces_doc_id: 5 }) : {}),
+    )
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Lập lại từ phiếu này' }))
+
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/stock/docs/5/copy'))
+  })
+
+  it('does not offer copy on a reversal doc', async () => {
+    mockDoc(draftDoc({ status: 2, reverses_doc_id: 4, doc_no: 'PN00005' }))
+    renderPage()
+
+    await screen.findByText('nhật ký stock_doc 5')
+    expect(screen.queryByRole('button', { name: /Sao chép|Lập lại/ })).not.toBeInTheDocument()
+  })
+
+  it('links both ways between a cancelled doc and the doc that redoes it', async () => {
+    mockDoc(draftDoc({ status: 3, doc_no: 'PN00005', replaced_by_docs: [{ id: 9, doc_no: 'PN00009' }] }))
+    renderPage()
+
+    expect(await screen.findByRole('link', { name: 'Đã lập lại bằng phiếu PN00009' })).toHaveAttribute('href', '/inventory/docs/9')
+  })
+})
+
 describe('StockDocDetailPage line dialog', () => {
   it('writes the dialog edits into the opened row only, and the page Lưu sends them', async () => {
     mockDoc(twoLineDoc())
