@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.1 |
+| Bản | 0.3 |
 | Ngày | 12/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp; chủ dự án đã duyệt hướng gộp; chưa lập trình |
@@ -10,6 +10,10 @@
 
 Tài liệu này là thiết kế, chưa phải mã. Căn cứ là mã thật trên `erp-v2` ngày 12/12/2026. Từ ngữ xem
 [giải thích từ ngữ](../tai-lieu-ky-thuat/00-giai-thich-tu-ngu.md).
+
+**Bản 0.2** (chủ dự án chốt 12/12/2026): mã kho viết liền chữ và số; mã kho lỗi = mã kho thường + `L`; đổi mã kho cũ có gạch trong bước Bật sổ, đổi đồng loạt mọi chỗ tham chiếu; thêm cột **Mã liên kết** trên kho để tra mã cũ. **Mã sản phẩm không đổi.**
+
+**Bản 0.3** theo lượt rà cuối: Bật sổ kiểm trước mọi dòng rồi mới ghi, dòng bẩn bỏ và cảnh báo; đơn vị thu mua khác đơn vị tồn; phạm vi theo từng công ty; ô *Dùng sổ kho* ở form kho dẫn về nút Bật sổ; phiếu tồn ban đầu miễn luật ghi lùi; kho `XL_` có tồn; migration quyền chỉ tự cấp `stock.read`, chép cả ghi đè phạm vi của người; báo cáo `/procurement` gác thêm `stock_value.read`.
 
 ## 1. Mục đích
 
@@ -31,7 +35,7 @@ Tài liệu này là thiết kế, chưa phải mã. Căn cứ là mã thật tr
 ## 3. Bật sổ cho mọi kho đang dùng
 
 Mỗi nơi (kho công ty, nơi gia công) thành **một kho tổng có hai kho con**: kho thường và kho lỗi (`is_defect`, tệp 03 mục 3).
-Kho đang có **giữ nguyên mã** và thành kho thường, vì ĐMH và `tab_inventory` trỏ theo mã.
+Kho đang có thành kho thường. Mã kho viết liền chữ và số (luật kiểm mã danh mục mới do việc khác làm); mã có gạch thì đổi ở mục 3.1. **Mã sản phẩm không đổi.**
 
 Các bước dữ liệu (chưa chạy). Script để ở `backend/scripts/`, mặc định **chỉ in**, thêm `--apply` mới ghi:
 
@@ -39,13 +43,62 @@ Các bước dữ liệu (chưa chạy). Script để ở `backend/scripts/`, m�
 |---|---|---|
 | 1 | Liệt kê kho đang dùng: mã kho có trong `tab_inventory` (số khác 0), trong lần giao và dòng ĐMH 24 tháng gần nhất, và kho đang hoạt động | Ra bảng: mã, tên, công ty, số mã hàng, số lượng, giá trị |
 | 2 | Mã kho chưa có trong `tab_warehouse` | Tạo mới bằng `opening_import.prepare_warehouses`, hoặc gộp vào kho có sẵn bằng bảng tên gọi khác. Người chọn theo bảng bước 1 |
-| 3 | Dựng kho tổng cho từng nơi (`is_group`), kho đang dùng thành kho con thường; thêm kho con lỗi (`is_defect`, mã `<mã cũ>-L`) | Kho `XL_...` của phòng thành kho lỗi của nơi tương ứng. Sửa `opening_import`: dòng `XL_` nạp vào kho lỗi, không nạp vào kho chính với tình trạng *lỗi* nữa |
+| 3 | Đổi mã kho có gạch thành viết liền (mục 3.1). Dựng kho tổng cho từng nơi (`is_group`), kho đang dùng thành kho con thường; thêm kho con lỗi (`is_defect`, mã = mã kho thường viết liền + `L`, ví dụ `NLDEGO` thành `NLDEGOL`) | Kho `XL_...` của phòng thành kho lỗi của nơi tương ứng: script đổi mã (mục 3.1) nhận thêm bảng cặp *XL_DEGO → NLDEGOL*, nên dòng `tab_inventory` của kho `XL_` đi theo sang kho lỗi, rồi Bật sổ lập tồn ban đầu cho kho lỗi như mọi kho. Sửa `opening_import`: dòng `XL_` nạp vào kho lỗi, không nạp vào kho chính với tình trạng *lỗi* nữa |
 | 4 | Điền đơn vị tính cho mã còn trống | Lấy `tab_inventory.unit`, không thì đơn vị dòng ĐMH gần nhất, khi chỉ có một giá trị. Nhiều giá trị khác nhau thì liệt kê cho người chọn |
 | 5 | Bật sổ từng kho con bằng nút **Bật sổ** (mục 4) | Kho tổng không bật sổ |
 | 6 | Gán thủ kho ở kho tổng (`tab_warehouse_keeper`, tệp 03 mục 4.1) | |
 | 7 | Cấp quyền tồn mới (mục 6) | Trước bước 5 của kho đầu tiên |
 
-Bước 2 đến 4 làm ở màn danh mục kho và danh mục sản phẩm, không viết migration.
+Bước 2 đến 4 làm ở màn danh mục kho và danh mục sản phẩm, không viết migration (trừ script đổi mã ở mục 3.1).
+
+### 3.1. Đổi mã kho viết liền và Mã liên kết
+
+**Đổi mã** làm trong bước Bật sổ của từng kho, bằng script `backend/scripts/doi_ma_kho.py`:
+
+1. Mã mới = mã cũ bỏ mọi ký tự không phải chữ, số (`NL_DEGO` thành `NLDEGO`).
+2. **Chạy thử** (mặc định): in danh sách *mã cũ → mã mới* và số dòng đụng ở từng bảng. `--apply` mới ghi.
+3. Trùng thì **dừng và báo, không gộp**: mã mới đã là mã của kho khác, hai mã cũ ra cùng một mã mới, hoặc mã kho lỗi (`<mã mới>L`)
+   đã có.
+4. Ghi: mỗi kho **một giao dịch**: đổi `tab_warehouse.code`; điền mã cũ vào **Mã liên kết** (nối thêm nếu ô đã có chữ); đổi mọi cột
+   tham chiếu mã kho dạng chuỗi bằng `UPDATE ... WHERE <cột> = <mã cũ>`; commit; ghi nhật ký.
+
+| Bảng | Cột |
+|---|---|
+| `tab_po_item` | `warehouse_code` |
+| `tab_po_delivery` | `warehouse_code` |
+| `tab_goods_receipt` | `warehouse_code` |
+| `tab_inventory`, `tab_inventory_move` | `warehouse_code` |
+| `tab_purchase_request_item` | `warehouse_code` (cột `warehouse` là tên, không đổi) |
+
+Bảng trên lấy theo `catalog/references.py` và grep `warehouse_code` ngày 12/12/2026. Script còn quét `information_schema` tìm mọi cột
+tên có chữ `warehouse`: cột lạ chưa khai trong bảng trên thì **dừng và báo**, để người khai thêm rồi chạy lại. Bảng sổ kho, bảng gán
+thủ kho nối kho bằng id nên không cần đổi. Nhật ký cũ, ghi chú tự do giữ nguyên chữ cũ (là lịch sử).
+
+Chạy ngoài giờ làm: form ĐMH đang mở từ trước gửi lên mã cũ thì máy chủ tra theo Mã liên kết (dưới đây) và ghi mã mới.
+
+**Cột mới `tab_warehouse.alias`** *Mã liên kết*: VARCHAR(255), người dùng sửa tự do, không theo luật viết liền; nhiều mã cách nhau
+bằng dấu phẩy. Hàm chung `catalog.warehouse_rules.find_warehouse(db, text)` tra kho theo thứ tự, so không phân biệt hoa thường:
+
+1. `code`;
+2. `alias` (từng mã sau khi tách dấu phẩy);
+3. như `opening_import` đang làm: Mã kho bên kế toán, rồi tên.
+
+Bước nào khớp nhiều kho thì **báo** *Mã NL_DEGO khớp hai kho: NLDEGO, NLDEGO2*, không tự chọn. Dùng ở: nhập liệu ĐMH
+(`po_import.resolve_wh`), nạp tồn ban đầu (`opening_import`, thay bảng tên gọi khác truyền vào), lưu lần giao và dòng ĐMH khi mã gửi
+lên không có trong danh mục, ô tìm kho trên các màn.
+
+**Hai ô khác nhau:**
+
+| | Mã kho bên kế toán (`misa_code`, đã có) | Mã liên kết (`alias`, mới) |
+|---|---|---|
+| Dùng để | **Xuất ra** phần mềm kế toán: bảng kê, mã kho trên chứng từ gửi kế toán | **Đọc vào**: tra kho từ mã cũ, tên gọi khác trong tệp nhập, form cũ |
+| Bao nhiêu giá trị | Đúng một, khớp chính xác bên MISA | Nhiều, cách nhau dấu phẩy |
+| Ai sửa | Kế toán, khi bên MISA đổi | Người quản lý danh mục, tự do |
+
+Đề xuất **giữ cả hai**: một ô là mã đầu ra phải đúng tuyệt đối, một ô là danh sách tên gọi đầu vào. Gộp làm một thì thêm tên gọi khác
+sẽ làm sai mã gửi kế toán.
+
+**Mã sản phẩm không đổi**, kể cả mã có gạch: `product_code` là hạt nối bảy bảng chứng từ, cấm đổi (luật nền của bảng sản phẩm).
 
 ## 4. Số đầu kỳ từng kho
 
@@ -53,14 +106,29 @@ Bước 2 đến 4 làm ở màn danh mục kho và danh mục sản phẩm, kh�
 lại `book_qty` theo sổ (đang là 0) và ghi đè số đã điền (`_count_diffs`). Dùng phiếu **Nhập tồn ban đầu** đã có (`REASON_OPENING`,
 `opening_import`); kiểm kê bản nhẹ để cho lần đếm sau.
 
-Nút **Bật sổ** ở màn chi tiết kho (quyền `warehouse.write` và `stock_doc.create`). Một giao dịch:
+Nút **Bật sổ** ở màn chi tiết kho. Quyền: `warehouse.write`, và `stock_doc.create` **trong phạm vi của từng công ty** có dòng tồn ở
+kho đó; công ty ngoài phạm vi người bấm thì không lập phiếu cho công ty đó, cảnh báo *Không có quyền lập phiếu cho công ty X*.
 
-1. `create_doc` (lần ghi đầu của giao dịch) lập phiếu nháp *Nhập tồn ban đầu* cho kho đó và từng công ty, ngày phiếu là hôm nay.
+Ô *Dùng sổ kho sản xuất* (`uses_stock_ledger`) trên form kho **không** bật trực tiếp được nữa: bấm vào thì hiện *Bật sổ bằng nút Bật
+sổ để lập tồn ban đầu*. Tắt vẫn được, kèm cảnh báo *Lần giao về kho này sẽ không còn vào sổ*.
+
+**Bước kiểm trước, chưa ghi gì** (giống cách `doc_service._sync_lines` kiểm dòng): với mỗi dòng `tab_inventory` của kho, tra mã hàng;
+đơn vị tồn bằng `doc_service.resolve_stock_unit` (phải khớp danh mục đơn vị); thương hiệu (trống thì `DEGO`, phải có trong danh mục);
+công ty. Dòng hỏng vào danh sách cảnh báo (bảng dưới), bỏ khỏi phiếu. Màn hiện danh sách đó **trước** khi người bấm xác nhận Bật sổ.
+
+**Bước ghi**, một giao dịch:
+
+1. `create_doc` (lần ghi đầu của giao dịch) lập phiếu nháp *Nhập tồn ban đầu* cho kho đó và từng công ty, ngày phiếu là ngày bật sổ.
 2. Mỗi dòng `tab_inventory` của kho (theo `warehouse_code`) có số khác 0 thành một dòng phiếu:
    - `qty_requested` = `tab_inventory.qty` (*Số theo thu mua*, chỉ xem); `qty` = cùng số đó (người sửa được thành số đếm).
    - `unit_cost` = `avg_cost`; bằng 0 thì giá mua gần nhất (`opening_import.last_purchase_prices`); vẫn 0 thì để 0, hàm xác nhận cảnh báo.
    - Thương hiệu: `Product.brand_id`; trống thì **DEGO**. Tình trạng *thường*.
-3. Đặt `uses_stock_ledger = true`. Commit.
+3. Đơn vị tồn còn trống mà khớp danh mục thì **máy điền vào mã** (đường máy, không cần `product.write`, chỉ điền khi trống, ghi nhật ký
+   *Máy điền đơn vị khi bật sổ kho NLDEGO*). Đây là đường duy nhất Bật sổ ghi vào danh mục sản phẩm.
+4. Thêm dòng mốc *Trước bật sổ* cho các lần giao của kho (tệp 03 mục 8.8).
+5. Đặt `uses_stock_ledger = true`. Commit.
+
+Phiếu tồn ban đầu **miễn luật 19** (ghi lùi quá số ngày cho phép): xác nhận trễ vài ngày sau khi bật vẫn được, ngày phiếu giữ là ngày bật sổ.
 
 Bật sổ và chụp số thu mua chung một giao dịch nên không hở: lần nhận theo ĐMH trước lúc bật nằm trong số thu mua; sau lúc bật đi vào
 sổ bằng phần chênh (tệp 03 mục 8).
@@ -77,11 +145,13 @@ Dòng không vào được phiếu thì **ghi vào danh sách cảnh báo** trê
 | Ca | Cư xử |
 |---|---|
 | Mã hàng không có trong `tab_product` | Bỏ dòng, cảnh báo; người sửa mã rồi thêm dòng tay |
-| Mã chưa có đơn vị tồn | Lấy `tab_inventory.unit` điền vào mã nếu khớp danh mục đơn vị; không khớp thì bỏ dòng, cảnh báo |
+| Mã chưa có đơn vị tồn | Lấy `tab_inventory.unit` điền vào mã (bước ghi 3) nếu khớp danh mục đơn vị; không khớp thì bỏ dòng, cảnh báo |
+| `tab_inventory.unit` khác đơn vị tồn của mã | Bỏ dòng, cảnh báo *Tồn thu mua tính bằng thùng, sổ tính bằng cái; thêm dòng tay với ô đơn vị giao dịch và hệ số*. Không đoán hệ số |
+| Thương hiệu `DEGO` chưa có trong danh mục | Dừng cả kho trước bước ghi, báo khai thương hiệu (không tự tạo) |
 | `qty` âm | Bỏ dòng, cảnh báo *Tồn thu mua âm, kiểm lại* |
 | `company_id = 0` | Lấy `Warehouse.company_id`; trống thì công ty mặc định của thương hiệu; vẫn trống thì bỏ dòng, cảnh báo |
 | Kho đã có phiếu tồn ban đầu đã xác nhận cho công ty đó (luật 25) | Không lập thêm; báo *Kho đã có tồn ban đầu* |
-| Kho lỗi | Không có dòng thu mua; phiếu trống, không lập |
+| Kho lỗi | Kho lỗi mới dựng: không có dòng thu mua, không lập phiếu. Kho lỗi từ kho `XL_` cũ: có dòng (đã đổi mã theo mục 3.1), lập như kho thường |
 
 ## 5. Từ lúc bật sổ
 
@@ -100,7 +170,7 @@ Dòng không vào được phiếu thì **ghi vào danh sách cảnh báo** trê
 | Nơi | Đọc gì | Chuyển thế nào |
 |---|---|---|
 | `dashboard/controller.py` (dòng 183, 362) | Giá trị tồn, số mã hết hàng, tám mã tồn thấp, tồn theo kho, gác `inventory.read` | Đọc `tab_stock_balance` với `apply_scope(..., "stock")`; giá trị chỉ khi có `stock_value.read`; tồn thấp so với `tab_stock_level` nếu có mức, không thì số nhỏ nhất |
-| `report/controller.py` `/procurement` (dòng 384, 440, 514) | Tổng giá trị tồn, giá trị theo kho | Cộng `tab_stock_balance` theo công ty; giữ cách gác hiện có của báo cáo |
+| `report/controller.py` `/procurement` (dòng 384, 440, 514) | Tổng giá trị tồn, giá trị theo kho | Cộng `tab_stock_balance` qua `apply_scope(..., "stock")`; phần tồn kho chỉ trả khi người xem có `stock_value.read`, không thì để trống |
 | `assistant/tools/erp_read_tool.py` (dòng 373) | Tài nguyên *Tồn kho* trỏ `list_inventory` | Trỏ `GET /api/stock/balances`; ô tiền theo `stock_value` |
 | `agent_hub/telegram.py` (dòng 183) | Danh sách đường được đọc có `inventory` | Thêm `stock`; bỏ `inventory` ở Đ-15 |
 | `product/service.py` (dòng 63), `product/sync_rules.py` (dòng 97) | Chặn xóa mã, đổi mã lan sang hai bảng | Giữ tới khi xóa bảng; bảng sổ kho nối mã bằng id nên không cần lan |
@@ -113,9 +183,15 @@ Dòng không vào được phiếu thì **ghi vào danh sách cảnh báo** trê
 ### 6.2. Quyền
 
 - Màn Tồn kho mới gác `stock.read`; giá trị gác `stock_value.read`.
-- **Một migration dữ liệu quyền**: vai trò nào có `inventory.read` thì thêm `stock.read` và `stock_value.read`, cùng phạm vi, nếu chưa
-  có. Người đó vốn đã thấy `avg_cost`, `value` nên không mở thêm gì về nghĩa. Migration in danh sách vai trò được thêm để chủ dự án
-  xem lại. Seed trên prod không ghi đè nên phải dùng migration; gọi `perm_cache_clear`.
+- **Một migration dữ liệu quyền** (seed trên prod không ghi đè nên phải dùng migration):
+  - Vai trò nào có `inventory.read` thì **tự thêm `stock.read`**, cùng phạm vi, nếu chưa có.
+  - Chép cả **ghi đè phạm vi của từng người** (`tab_user_scope`) của khóa `inventory` sang khóa `stock`.
+  - `SCOPE_FIELDS` của `stock` chỉ có `company`. Phạm vi khác (`own`, `dept`...) của `inventory` thì quy về `company` và in ra danh
+    sách để người xem lại.
+  - **`stock_value.read` không tự cấp**: migration in danh sách vai trò và người đang có `inventory.read` để chủ dự án chọn ở màn vai
+    trò. Thiếu quyền này thì màn Tồn kho chỉ hiện số lượng.
+  - Migration **không** gọi `perm_cache_clear` (bộ nhớ đệm nằm trong tiến trình api, migration không chạm được). Chạy xong thì restart
+    api, hoặc chờ 60 giây bộ đệm tự hết.
 - `inventory.write` (điều chỉnh tay) **không** đổi thành `stock_doc.*`: điều chỉnh ở sổ mới là phiếu, cấp riêng cho quản lý kho.
 - Khóa `inventory` giữ tới Đ-15 cho v1.
 
@@ -126,9 +202,11 @@ Dòng không vào được phiếu thì **ghi vào danh sách cảnh báo** trê
 | Kho chưa bật sổ thì màn Tồn kho mới thiếu số | Làm màn mới sau khi bật sổ đủ các kho; trong lúc chuyển, màn mới hiện dòng *Kho chưa bật sổ* kèm số thu mua (cột *Nguồn: thu mua*), bỏ khi bật xong |
 | Số thu mua bẩn (mã sai, đơn vị trống, âm, công ty 0) | Danh sách cảnh báo mục 4; bước 4 điền đơn vị trước |
 | v1 và sổ mới lệch số | Chủ ý; báo người dùng v1 rằng số kho chuẩn ở giao diện v2 |
-| Thêm `stock_value.read` cho quá nhiều vai trò | Migration in danh sách; chủ dự án gỡ ở màn vai trò nếu cần |
+| Người đang xem giá trị tồn ở màn cũ mất giá trị ở màn mới | Migration in danh sách người có `inventory.read`; chủ dự án cấp `stock_value.read` trước khi bỏ menu cũ |
+| Phạm vi `inventory` không có ở `stock` bị quy về `company` (thấy rộng hơn) | Migration in danh sách để xem lại |
 | Lần lưu ĐMH đúng lúc bấm Bật sổ | Một giao dịch; khe hở rất nhỏ; ba số đối chiếu của tệp 03 mục 8.8 sẽ lộ |
-| Đổi kho cũ thành kho con làm lệch báo cáo đang lọc theo mã kho | Giữ nguyên mã kho cũ |
+| Đổi mã kho làm lệch chỗ còn giữ mã cũ (tệp Excel ngoài, bộ lọc đã nhớ trên trình duyệt, cột lạ) | Script quét `information_schema`, dừng khi gặp cột lạ; Mã liên kết tra được mã cũ; chạy ngoài giờ làm |
+| Mã mới trùng sau khi bỏ gạch | Script dừng và báo, không gộp |
 
 **Thứ tự làm** (sau phần đồng bộ của tệp 03, vì dùng chung `capture` và đường ghi sổ):
 
@@ -144,9 +222,10 @@ Dòng không vào được phiếu thì **ghi vào danh sách cảnh báo** trê
 | Tệp | Việc |
 |---|---|
 | `backend/app/modules/stock/opening_import.py`, `controller.py` | Phiếu tồn ban đầu từ `tab_inventory`; nút Bật sổ; kho `XL_` thành kho lỗi |
-| `backend/app/modules/catalog/controller.py` | Đường *Bật sổ* |
+| `backend/app/modules/catalog/model.py`, `schema.py`, `controller.py`, `warehouse_rules.py` | Cột `alias` (có `max_length`); hàm `find_warehouse`; đường *Bật sổ* |
+| `backend/app/modules/import_tool/po_import.py`, `purchase_order/delivery_service.py`, `item_service.py` | Tra kho qua `find_warehouse` khi mã không có trong danh mục |
 | `backend/app/modules/dashboard/controller.py`, `report/controller.py`, `assistant/tools/erp_read_tool.py`, `agent_hub/telegram.py` | Đọc sổ kho |
 | `backend/app/modules/inventory/controller.py` | Chặn điều chỉnh khi kho đã bật sổ |
-| `backend/migrations/versions/` | Migration quyền |
-| `backend/scripts/` | Script bước dữ liệu mục 3, mặc định chỉ in |
+| `backend/migrations/versions/` | Migration quyền; cột `tab_warehouse.alias` (`server_default` rỗng) |
+| `backend/scripts/` | Script bước dữ liệu mục 3 và `doi_ma_kho.py`, mặc định chỉ in |
 | `frontend-v2/src/modules/inventory/` (`routes.tsx`, xóa các tệp tồn theo thu mua), `src/shared/constants/app-routes.ts` | Một màn Tồn kho, chuyển hướng tuyến cũ |

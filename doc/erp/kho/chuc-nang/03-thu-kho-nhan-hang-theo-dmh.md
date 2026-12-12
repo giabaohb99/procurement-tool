@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.5 |
+| Bản | 0.6 |
 | Ngày | 12/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp; chủ dự án đã chốt các điểm ở mục 13.1; điểm thiết kế tự quyết ở mục 13.2; chưa lập trình |
@@ -13,6 +13,15 @@ Từ ngữ của sổ kho xem [giải thích từ ngữ](../tai-lieu-ky-thuat/00
 
 **Bản 0.2, 0.3** chốt phạm vi theo kho được giao, lần nhận ngoài kế hoạch, cắt giá, không gọi đồng bộ trong vòng nhập liệu.
 **Bản 0.4** đổi lõi sang đồng bộ hai chiều theo phần chênh, thêm kho thường và kho lỗi ở mỗi nơi gia công.
+
+**Bản 0.6** theo lượt rà cuối:
+
+- Phiếu tự sinh được miễn luật *loại nhập xuất ngưng dùng*, để dùng `DC_DOI_CHIEU`.
+- Nhập liệu và hoàn tác lô không commit giữa chừng; chỉ khóa và đọc lại.
+- Đơn vị ĐMH khác đơn vị tồn: hộp ghi lần nhận hỏi hệ số.
+- Móc ghi ĐMH đọc lại lần giao có khóa. Lỗi khóa thành thử lại.
+- Linh hoạt hơn: sửa trên form cũ thì cộng phần mình sửa rồi cảnh báo; mã chưa có đơn vị tồn thì máy điền; phần trước khi bật sổ có
+  nhãn riêng, không báo lệch.
 
 **Bản 0.5** theo lượt rà thứ ba:
 
@@ -71,7 +80,7 @@ mục 6 đạt bằng màn này: mở đơn, bấm *Ghi lần nhận*, gõ số 
 | Phiếu hủy | `posting_service._cancel_once` | Chép đầu phiếu theo `_COPY_DOC_FIELDS`, dòng theo `_COPY_LINE_FIELDS` kèm `ref_line_id`; **không** chép ba cột đơn vị giao dịch. Chặn người hủy trùng người lập khi luật đó bật |
 | Đơn vị giao dịch của dòng phiếu | `entry_unit_id`, `entry_qty`, `entry_factor` | `qty = entry_qty × entry_factor`, `qty` theo đơn vị tồn |
 | Luật so với lần giao | `rules._check_deliveries` (luật 12, 24, 26) | Hiện nay: nhập trừ trả của lần giao không vượt `received_qty`; kho phiếu khác kho lần giao thì cảnh báo |
-| Loại điều chỉnh có sẵn | `reason_seed.py`: `DC_DOI_CHIEU` *Điều chỉnh theo đối chiếu* | Cần chứng từ gốc, đang ẩn với người dùng; dùng cho phiếu điều chỉnh tự sinh |
+| Loại điều chỉnh có sẵn | `reason_seed.py`: `DC_DOI_CHIEU` *Điều chỉnh theo đối chiếu* | Cần chứng từ gốc, đang **ngưng dùng** (`is_active = False`, dòng 51). Luật 2 chặn loại ngưng dùng (`rules.py` dòng 104, 105) |
 | Kho | `Warehouse`: `warehouse_type`, `uses_stock_ledger`, `is_group`, `parent_id`; `get_descendant_ids` | Chưa có cờ kho lỗi; chưa có bảng gán người với kho |
 | Quyền có sẵn | `goods_receipt` (phạm vi `company_id` + `created_by`); phiếu kho `stock_doc` (`create`, `write`, `approve` để xác nhận, `cancel`); giá `stock_value` | Seed: `pur_admin` `goods_receipt.read` phạm vi `all`, `pur_dept_admin` phạm vi `company` |
 
@@ -182,7 +191,8 @@ luận.
 |---|---|---|
 | Lần giao | Lần giao kế hoạch còn thiếu đầu tiên ở kho mình | Hoặc *Lần nhận ngoài kế hoạch* |
 | Kho nhận | Kho hiệu lực của lần giao (kho thường) | Nút gợi ý **kho lỗi cùng kho tổng**; chọn được mọi kho mình |
-| Số lượng | Còn thiếu của lần giao | Theo đơn vị dòng ĐMH; lớn hơn 0 |
+| Số lượng | Còn thiếu của lần giao | Theo đơn vị ĐMH của lần giao (8.5); lớn hơn 0 |
+| Hệ số | Hệ số lần trước của mã với đơn vị này | Chỉ hiện và **bắt buộc** khi đơn vị ĐMH khác đơn vị tồn: *1 thùng = ? cái* |
 | Ngày nhận | Hôm nay | Không ở tương lai |
 | Kết quả kiểm | Trống | Ghi vào lần giao |
 
@@ -276,6 +286,10 @@ Tách phần đuôi của `update_po` thành `after_receipt_saved(db, po, user_i
 dịch mới; rồi khóa đơn bằng `with_for_update().populate_existing()` (đọc lần giao cũng `with_for_update()`), như `confirm_stock_doc`
 (`stock/controller.py` dòng 258). Không làm vậy thì MySQL đọc lại ảnh chụp cũ của giao dịch và tính sai phần chênh.
 
+**Ngoại lệ:** `po_import` và `_revert_po` chạy **một giao dịch cho cả lô** (chạy thử thì lùi cả lô), nên **không** commit hay
+rollback giữa chừng. Ở đó chỉ khóa đơn bằng `with_for_update().populate_existing()` rồi chụp số nhận, **trước** `upsert_delivery`
+(hoặc trước khi xóa, dựng lại lần giao) của từng đơn.
+
 `receiving_service.record_receipt`, mỗi bước một giao dịch:
 
 1. Mở giao dịch mới, khóa đơn, kiểm theo 4.3. Lần nhận ngoài kế hoạch thì tạo `PODelivery` (`created_source = 2`, `received_qty = 0`,
@@ -301,6 +315,9 @@ Cột mới `tab_po_delivery.created_source` SMALLINT (bộ mã `DeliverySource`
 2. `_save_items` (`item_service.py` dòng 197, 209 đến 213): bỏ `delete_delivery_ids` khỏi `model_dump` của dòng, chuyển cho
    `_save_deliveries`.
 3. `block_edit_approved_order` (`edit_service.py` dòng 369 đến 373): bỏ qua khóa `delete_delivery_ids`.
+4. `_delete_dropped_items` (`item_service.py` dòng 167 đến 175): dòng hàng bị bỏ khỏi dữ liệu gửi lên thì xóa luôn mọi lần giao của
+   dòng, kể cả nguồn 2. Lối này cũng theo luật chặn dưới (lần giao còn phiếu kho thì không xóa dòng được) và cũng sinh phần chênh
+   âm (8.2: chụp số trước, lần giao mất sau).
 
 Luật:
 
@@ -323,8 +340,9 @@ Ba ô `received_qty`, `received_date`, `qc_result`. Người gửi kèm số g�
 
 - Ô gửi lên **bằng** số gốc: không chạm, giữ số đang lưu.
 - Ô khác số gốc, số đang lưu **vẫn bằng** số gốc: ghi số gửi lên.
-- `received_qty` khác số gốc mà số đang lưu **đã khác** số gốc (kho vừa ghi lần nhận): **chặn**, báo *Số nhận vừa đổi thành 150 do
-  kho ghi nhận, tải lại đơn rồi sửa*. Hai ô kia thì người lưu sau thắng.
+- `received_qty` khác số gốc mà số đang lưu **đã khác** số gốc (kho vừa ghi lần nhận): **không chặn**. Máy cộng phần người sửa
+  (số gửi lên − số gốc) vào số đang lưu, rồi cảnh báo *Số nhận vừa được kho đổi thành 150; đã cộng phần bạn sửa (+10) thành 160,
+  kiểm lại*. Hai ô kia thì người lưu sau thắng.
 
 Không gửi `base` (v1, trợ lý AI, nhập liệu) thì ghi như cũ. `_save_deliveries` **bóc `base` ra** trước vòng `setattr` và trước
 `PODelivery(**data)`.
@@ -362,9 +380,9 @@ Bảng mới `tab_po_receipt_delta`: phần chênh **chờ** ghi sang bên kia.
 | `delivery_no`, `product_code`, `warehouse_code` | | Kho: chiều 1 là kho hiệu lực lúc bắt; chiều 2 là kho của phiếu |
 | `receipt_date` | DATE | Ngày nhận lúc bắt; trống hoặc hỏng thì ngày lưu |
 | `qty_delta` | DECIMAL(18,3) | Theo đơn vị dòng ĐMH; dương hoặc âm, khác 0 |
-| `cause` | SMALLINT (`ReceiptDeltaCause`) | 1 lưu ĐMH, 2 nhập liệu, 3 hoàn tác lô, 4 phần còn lại khi hủy phiếu tự sinh, 5 phiếu kho chưa ghi được vào ĐMH |
+| `cause` | SMALLINT (`ReceiptDeltaCause`) | 1 lưu ĐMH, 2 nhập liệu, 3 hoàn tác lô, 4 phần còn lại khi hủy phiếu tự sinh, 5 phiếu kho chưa ghi được vào ĐMH, 6 trước bật sổ (8.8) |
 | `state` | SMALLINT (`ReceiptDeltaState`) | 1 chờ, 2 xong, 3 bỏ qua |
-| `stock_doc_id` | BIGINT, khóa ngoài, trống | Phiếu liên quan (phiếu đang xử lý, hoặc phiếu kho gây ra dòng chiều 2) |
+| `stock_doc_id` | BIGINT, khóa ngoài `ON DELETE SET NULL`, trống | Phiếu liên quan (phiếu đang xử lý, hoặc phiếu kho gây ra dòng chiều 2). Xóa phiếu nháp thì ô tự về trống |
 | `error` | VARCHAR(500) | Lý do đang chờ |
 | `note` | VARCHAR(255) | Lý do bỏ qua |
 
@@ -372,8 +390,8 @@ Chỉ mục (`po_id`, `state`), (`delivery_id`, `state`).
 
 ### 8.2. Bắt phần chênh của ĐMH
 
-`receipt_delta.snapshot(po)` chụp `received_qty` mọi lần giao **ngay sau khi mở giao dịch mới và khóa đơn** (luật khóa 7.1; đọc lần
-giao bằng `with_for_update()`). `receipt_delta.capture(db, po, before, actor_id, cause)` chạy **trước commit**:
+`receipt_delta.snapshot(po)` chụp `received_qty` mọi lần giao **ngay sau khi mở giao dịch mới và khóa đơn** (luật khóa 7.1, kể cả
+ngoại lệ nhập liệu, hoàn tác lô; đọc lần giao bằng `with_for_update().populate_existing()`). `receipt_delta.capture(db, po, before, actor_id, cause)` chạy **trước commit**:
 
 - Lần giao còn: chênh = mới − cũ. Lần giao mới: chênh = số mới. Lần giao bị xóa: chênh = − số cũ.
 - Chỉ thêm khi chênh khác 0; đơn thuộc `STATUS_AFTER_APPROVE` hoặc `cancelled`, chưa xóa mềm; kho hiệu lực đang bật sổ, không phải
@@ -391,8 +409,10 @@ của kho chưa bật sổ.
 
 Một móc `po_receipt_sync.apply_doc_to_po(db, doc)` gọi ở cuối `posting_service._post_once`, sau khi ghi sổ, **trong cùng giao dịch**,
 với phiếu mã 1, 2 (cả phiếu hủy của chúng, vì `_cancel_once` cũng xác nhận phiếu hủy qua `_post_once`). Thứ tự khóa: hàm xác nhận đã
-khóa dòng tồn; móc khóa đơn sau. Không chỗ nào khóa đơn rồi mới khóa dòng tồn, nên không kẹt nhau. Chạm khóa thì lỗi đi vào vòng thử
-lại sẵn có của hàm xác nhận.
+khóa dòng tồn; móc khóa đơn sau. Không chỗ nào khóa đơn rồi mới khóa dòng tồn, nên không kẹt nhau. Móc **đọc lại** đơn và lần giao
+bằng `with_for_update().populate_existing()`, vì `rules._check_deliveries` đã nạp lần giao vào phiên từ trước khi khóa. Lỗi khóa của
+MySQL (`OperationalError` mã 1213 kẹt khóa, 1205 chờ khóa quá lâu) đổi thành `_Retry` để vòng thử lại sẵn có của hàm xác nhận chạy
+lại cả lần xác nhận.
 
 Với mỗi dòng phiếu có `source_line_id`:
 
@@ -404,10 +424,12 @@ Với mỗi dòng phiếu có `source_line_id`:
 
 | Ca | Lý do ghi ở dòng chờ | Tự chạy lại khi |
 |---|---|---|
-| Đơn chưa duyệt, bị từ chối | *Đơn chưa duyệt* | Duyệt đơn (`approve_po` gọi `sync_po` sau commit) |
-| Đơn vị không đổi được sang đơn vị ĐMH | *Đơn vị phiếu (cái) khác đơn vị ĐMH (thùng)* | Không; xử lý tay rồi *Bỏ qua* |
+| Đơn chưa duyệt, chờ duyệt, bị từ chối | *Đơn chưa duyệt* | Duyệt đơn (`approve_po` gọi `sync_po` sau commit) |
+| Đơn vị không đổi được sang đơn vị ĐMH (8.5) | *Đơn vị phiếu (cái) khác đơn vị ĐMH (thùng)* | Không; xử lý tay rồi *Bỏ qua* |
 | Lần giao không còn, đơn đã xóa mềm | *Lần giao đã bị xóa* | Không; *Bỏ qua* |
 | Số nhận sau khi trừ sẽ âm | *Số nhận chỉ còn 30, phiếu trừ 40* | Thu mua sửa số rồi *Thử ghi lại* |
+
+**Đơn đã hủy:** móc ghi thẳng như thường, không để chờ. Sổ đi theo hàng thật: hàng đã về thì số nhận vẫn phải đúng.
 
 Sau commit, nơi gọi (controller phiếu kho, màn thủ kho) chạy `after_receipt_saved` và `sync_po` cho các đơn mà phiếu trỏ tới, **cho
 cả mã 1 và mã 2**, khi xác nhận và khi hủy.
@@ -425,10 +447,15 @@ của dòng ĐMH (6.3).
 | Lần giao không thuộc đơn `source_id` của phiếu | Chặn |
 | Công ty của đơn khác công ty phiếu (đơn `company_id = 0` thì so với công ty của kho lần giao) | Chặn |
 | Đơn chưa duyệt, bị từ chối, đã hủy; dòng chưa *Đã đặt hàng*; tổng nhận của dòng vượt SL đặt; đơn vị không đổi được | Cảnh báo |
-| Trả nhà cung cấp vượt số nhận hiện có của lần giao (luật 24) | Chặn |
+| Nhập mua vượt `received_qty` (luật 12 cũ) | **Bỏ** cho phiếu mã 1, 2: chính phiếu làm số nhận tăng |
+| Trả nhà cung cấp vượt số nhận hiện có của lần giao (luật 24) | Cảnh báo (so với `received_qty`); tồn âm vẫn chặn riêng ở hàm xác nhận |
 | Kho phiếu khác kho lần giao (luật 26) | Cảnh báo, **trừ khi** cùng một kho tổng |
 
-Phiếu mã 3 không qua luật 12.
+Phiếu mã 3 không qua luật 12, và được **miễn luật 2 phần *loại nhập xuất ngưng dùng*** khi `doc.is_auto` (sửa `rules.py` dòng 104,
+105). Chọn miễn thay vì bật `DC_DOI_CHIEU`, để loại này vẫn ẩn khỏi ô chọn của người dùng.
+
+**Xem trước** (`preview_stock_doc`) điền giá ĐMH **trong bộ nhớ** như lúc xác nhận, để phiếu nháp theo đơn không bị cảnh báo luật 13
+*nhập chưa có giá*.
 
 ### 8.4. ĐMH → kho
 
@@ -458,13 +485,21 @@ nháp mã 3 thì máy **tự xóa phiếu nháp đó** bằng `doc_service.delet
 
 ### 8.5. Đơn vị tính
 
-Số trên ĐMH theo đơn vị dòng (`POItem.unit`); số trên sổ theo đơn vị tồn. So tên không phân biệt hoa thường.
+**Đơn vị ĐMH của lần giao** = `delivery.ship_unit or item.unit`, cùng cách `rules.py` dòng 267 đang làm. Số trên sổ theo đơn vị tồn
+của mã. So tên không phân biệt hoa thường.
 
+- **Mã chưa có đơn vị tồn:** máy điền đơn vị ĐMH vào mã khi tên đó có trong danh mục đơn vị (đường máy, không cần `product.write`,
+  ghi nhật ký *Máy điền đơn vị từ ĐMH PO00045*); không khớp danh mục thì dòng chờ báo lỗi. Không chặn. Chỉ điền khi mã đang trống,
+  không bao giờ ghi đè.
+- **Màn thủ kho, hai đơn vị khác nhau:** hộp ghi lần nhận hỏi **hệ số** (*1 thùng = 24 cái*), bắt buộc, gợi ý hệ số lần trước của
+  mã với đơn vị đó (dòng phiếu gần nhất có cùng `entry_unit_id`). Dòng phiếu: `entry_unit_id` = đơn vị ĐMH, `entry_qty` = số gõ,
+  `entry_factor` = hệ số, `qty = entry_qty × entry_factor`. Giá: `unit_cost` = giá ĐMH quy VND chia hệ số; `amount` = `entry_qty` ×
+  giá ĐMH quy VND.
 - **Kho → ĐMH:** đơn vị giao dịch của dòng phiếu trùng đơn vị ĐMH thì lấy `entry_qty`; không thì đơn vị tồn trùng thì lấy `qty`;
-  không thì dòng chờ chiều 2 (8.3). Dòng phiếu hủy đọc đơn vị giao dịch ở dòng gốc qua `ref_line_id`. Màn thủ kho luôn ghi theo đơn
-  vị ĐMH ở ô đơn vị giao dịch.
-- **ĐMH → kho:** chỉ khi đơn vị ĐMH trùng đơn vị tồn. Không thì dòng chờ báo lỗi *Đơn vị ĐMH (thùng) khác đơn vị tồn (cái); kho lập
-  phiếu không theo đơn rồi bấm Bỏ qua*. Quy đổi tự động để đợt sau.
+  không thì dòng chờ chiều 2 (8.3). Dòng phiếu hủy đọc đơn vị giao dịch ở dòng gốc qua `ref_line_id`.
+- **ĐMH → kho:** đơn vị ĐMH trùng đơn vị tồn thì dùng thẳng. Khác thì dùng **hệ số lần trước** của mã với đơn vị đó như trên; chưa
+  có hệ số nào thì dòng chờ báo lỗi *Chưa có hệ số thùng sang cái của mã VT001; thủ kho ghi một lần nhận có hệ số, hoặc kho lập phiếu
+  không theo đơn rồi bấm Bỏ qua*.
 
 ### 8.6. Phiếu tự sinh và các ca biên
 
@@ -485,7 +520,7 @@ Ca biên:
 | # | Ca | Cư xử |
 |---|---|---|
 | 1 | Hai người cùng lưu một đơn | Mở giao dịch mới và khóa đơn; phần chênh tính trên số đã khóa |
-| 2 | Thu mua sửa số nhận trên form cũ trong lúc kho vừa ghi | 7.3 chặn, tải lại |
+| 2 | Thu mua sửa số nhận trên form cũ trong lúc kho vừa ghi | 7.3: cộng phần người sửa vào số đang lưu, cảnh báo |
 | 3 | Thu mua giảm số nhận mà không còn phiếu mã 3 để hủy | Máy lập phiếu điều chỉnh giảm mã 3 (8.4). Tồn âm thì lỗi, dòng chờ |
 | 4 | Hủy phiếu mã 3 bị chặn vì tồn âm | Lỗi, dòng chờ; kho xử lý rồi *Thử ghi lại* hoặc *Bỏ qua* |
 | 5 | Lần giao bị xóa | Phần chênh âm như ca thường. Lần giao còn phiếu kho mã 1, 2 thì không cho xóa (7.2) |
@@ -493,7 +528,7 @@ Ca biên:
 | 7 | Kho tắt sổ, hoặc thành kho tổng, khi còn dòng chờ | Dòng chờ báo lỗi *Kho đã tắt sổ*; *Bỏ qua* |
 | 8 | Đơn hoặc dòng bị hủy sau khi nhận | Sổ giữ nguyên |
 | 9 | Phiếu kho lập khi đơn chưa duyệt hoặc dòng chưa đặt hàng | Xác nhận được; đơn chưa duyệt thì phần ĐMH chờ tới lúc duyệt |
-| 10 | Kho xác nhận +60 và thu mua lưu +10 cùng lúc | Thu mua đang dùng form cũ thì 7.3 chặn; dùng form mới thì ĐMH 70, sổ 70 |
+| 10 | Kho xác nhận +60 và thu mua lưu +10 cùng lúc | Khóa xếp hàng hai việc; 7.3 cộng phần thu mua sửa; ĐMH 70, sổ 70 |
 | 11 | Phiếu nhập vào kho lỗi | ĐMH cộng đủ; không cảnh báo khác kho nếu cùng kho tổng |
 
 ### 8.7. Nơi chạy `sync_po`
@@ -518,9 +553,13 @@ gọi `capture`; (2) mọi hàm gọi `capture` phải để hàm ngoài cùng g
 
 Hai bên có thể lệch vì: số nhận từ trước khi bật sổ; dòng chờ bị bỏ qua hoặc còn lỗi; đổi kho sau khi vào sổ.
 
+**Mốc lúc bật sổ.** Nút *Bật sổ* ([tệp 04](04-gop-ton-thu-mua-vao-so-kho.md) mục 4), trong cùng giao dịch, thêm cho mỗi lần giao của
+kho đó đang có `received_qty` khác 0 một dòng `tab_po_receipt_delta` chiều 1, trạng thái *bỏ qua*, lý do 6 *Trước bật sổ*, số = số nhận
+lúc đó. Không thêm cột mới.
+
 Màn chi tiết thủ kho và tab lần giao hiện ba số mỗi lần giao: **ĐMH đã nhận**; **Sổ kho** (Nhập mua trừ Trả nhà cung cấp đã xác nhận
-trỏ lần giao, cộng điều chỉnh mã 3, mọi kho, đổi về đơn vị ĐMH); **Chờ ghi** (tổng phần chờ hai chiều). Hai số đầu khác nhau mà không
-có phần chờ thì hiện nhãn *Lệch*.
+trỏ lần giao, cộng điều chỉnh mã 3, mọi kho, đổi về đơn vị ĐMH); **Chờ ghi** (tổng phần chờ hai chiều); kèm dòng nhỏ **Trước bật sổ** (tổng dòng lý do 6) và **Đã bỏ qua** (dòng bỏ qua khác).
+Nhãn *Lệch* chỉ hiện khi ĐMH đã nhận khác Sổ kho + Chờ ghi + Trước bật sổ + Đã bỏ qua.
 
 Đợt sau: KB12 (`report_service.build_po_gap`) liệt kê lần giao *Lệch* theo ba số trên.
 
@@ -584,10 +623,10 @@ dòng phiếu kho.
 |---|---|
 | `test_nhan_hang_khong_lo_gia_<CR>` | JSON mọi đường của màn thủ kho không có khóa cấm (đệ quy); thủ kho gọi `GET /api/purchase-orders/{id}` bị 403; phiếu nháp mã 1, 2, 3 không mang giá, giá có sau khi xác nhận; không gõ được giá cho dòng trỏ lần giao; `copy_doc` từ chối mã 2, 3, chép mã 1 không giá; người thiếu `stock_value.read` không thấy giá; lỗi lạ chỉ hiện câu chung |
 | `test_nhan_hang_theo_kho_<CR>` | Thấy theo kho được gán, kho tổng gồm kho con, kho lỗi cùng kho tổng chọn được; dòng gán có công ty, trống công ty, đơn `company_id = 0`; dòng giao hai kho; không gán thì trống; phạm vi `company` thấy cả đơn; ngoài kho mình 404 |
-| `test_nhan_hang_ghi_lan_nhan_<CR>` | Ghi lần nhận lập phiếu mã 2, xác nhận và ĐMH cộng **trong cùng giao dịch** (lỗi giả ở bước cộng thì sổ cũng lùi); vào kho lỗi thì ĐMH cộng đủ, kho lần giao giữ nguyên; thủ kho tự hủy được phiếu mình lập dù luật người hủy khác người lập đang bật; xác nhận hỏng thì nháp nằm lại; kho chưa bật sổ cộng thẳng |
-| `test_nhan_hang_lan_giao_<CR>` | Lần nhận ngoài kế hoạch và *Lần nhận mới* đều nguồn 2; lưu cả đơn không mất lần giao nguồn 2; `delete_delivery_ids` xóa được, không lọt vào `POItem`, không bị `block_edit_approved_order` báo nhầm; lần giao còn phiếu kho không xóa được; `base` đúng ba ca 7.3 |
-| `test_dong_bo_kho_sang_dmh_<CR>` | Phiếu mã 1, 2: Nhập mua cộng, Trả nhà cung cấp trừ, hủy ngược lại; phiếu trỏ lần giao của đơn khác, công ty khác bị chặn; đơn chưa duyệt, đơn vị không đổi được, số sẽ âm: phiếu vẫn xác nhận, có dòng chờ chiều 2; duyệt đơn thì dòng chờ tự ghi; luật 26 không cảnh báo khi cùng kho tổng; phiếu mã 3 không đụng ĐMH; ô chọn *Theo ĐMH* lọc phạm vi |
-| `test_dong_bo_dmh_sang_kho_<CR>` | Từng dòng ví dụ 8.9; chụp số sau khi mở giao dịch mới thấy số người khác vừa commit; lưu không đổi số thì không có dòng chờ; kho chưa bật sổ, đơn nháp không bắt; ngày hỏng không ném lỗi; nhập liệu chạy thử không để lại gì; nhóm theo lần giao và kho; +10 rồi −10 triệt tiêu; chênh âm hủy phiếu mới nhất, thêm phần còn lại; không còn phiếu mã 3 thì lập điều chỉnh giảm; tồn âm giữ dòng chờ; *Bỏ qua* xóa phiếu nháp mã 3 gắn kèm, lọc phạm vi; 400, 404, 409 lúc giành phiếu không ghi lỗi; hết 10 vòng ghi lỗi |
+| `test_nhan_hang_ghi_lan_nhan_<CR>` | Ghi lần nhận lập phiếu mã 2, xác nhận và ĐMH cộng **trong cùng giao dịch** (lỗi giả ở bước cộng thì sổ cũng lùi); vào kho lỗi thì ĐMH cộng đủ, kho lần giao giữ nguyên; thủ kho tự hủy được phiếu mình lập dù luật người hủy khác người lập đang bật; xác nhận hỏng thì nháp nằm lại; kho chưa bật sổ cộng thẳng; đơn vị ĐMH khác đơn vị tồn thì bắt buộc hệ số, gợi ý hệ số lần trước, `qty`, `unit_cost`, `amount` đúng công thức 8.5; mã chưa có đơn vị tồn thì máy điền từ đơn vị ĐMH |
+| `test_nhan_hang_lan_giao_<CR>` | Lần nhận ngoài kế hoạch và *Lần nhận mới* đều nguồn 2; lưu cả đơn không mất lần giao nguồn 2; `delete_delivery_ids` xóa được, không lọt vào `POItem`, không bị `block_edit_approved_order` báo nhầm; lần giao còn phiếu kho không xóa được; `base` đúng ba ca 7.3; bỏ dòng hàng (`_delete_dropped_items`) có lần giao còn phiếu kho bị chặn; sửa trên form cũ thì cộng phần người sửa và cảnh báo |
+| `test_dong_bo_kho_sang_dmh_<CR>` | Phiếu mã 1, 2: Nhập mua cộng, Trả nhà cung cấp trừ, hủy ngược lại; phiếu trỏ lần giao của đơn khác, công ty khác bị chặn; đơn chưa duyệt, đơn vị không đổi được, số sẽ âm: phiếu vẫn xác nhận, có dòng chờ chiều 2; duyệt đơn thì dòng chờ tự ghi; luật 26 không cảnh báo khi cùng kho tổng; phiếu mã 3 không đụng ĐMH; ô chọn *Theo ĐMH* lọc phạm vi; móc đọc lại lần giao đã nạp trước (`populate_existing`); lỗi khóa 1213, 1205 được thử lại; đơn đã hủy ghi thẳng; trả nhà cung cấp vượt số nhận chỉ cảnh báo; xem trước không cảnh báo luật 13 |
+| `test_dong_bo_dmh_sang_kho_<CR>` | Từng dòng ví dụ 8.9; chụp số sau khi mở giao dịch mới thấy số người khác vừa commit; lưu không đổi số thì không có dòng chờ; kho chưa bật sổ, đơn nháp không bắt; ngày hỏng không ném lỗi; nhập liệu chạy thử không để lại gì; nhóm theo lần giao và kho; +10 rồi −10 triệt tiêu; chênh âm hủy phiếu mới nhất, thêm phần còn lại; không còn phiếu mã 3 thì lập điều chỉnh giảm; tồn âm giữ dòng chờ; *Bỏ qua* xóa phiếu nháp mã 3 gắn kèm, lọc phạm vi; 400, 404, 409 lúc giành phiếu không ghi lỗi; hết 10 vòng ghi lỗi; phiếu điều chỉnh giảm mã 3 dùng `DC_DOI_CHIEU` ngưng dùng vẫn xác nhận được, phiếu tay chọn loại đó vẫn bị chặn; nhập liệu và hoàn tác lô không commit giữa chừng, chạy thử để lại không gì; xóa phiếu nháp thì `stock_doc_id` về trống; dòng *Trước bật sổ* không làm hiện nhãn *Lệch* |
 | `test_noi_goi_dong_bo_so_kho_<CR>` | Dò mã hai luật 8.7 với danh sách miễn; nhập thật và hoàn tác lô đồng bộ sau commit cuối, đơn trước trong lô không bị lùi |
 | `test_gan_thu_kho_<CR>` | Gán, gỡ cần `role.write`; trùng bị chặn; xóa kho có thủ kho được gán thì xóa được, dòng gán đi theo |
 | Giao diện v2 (vitest) | Danh sách không có cột tiền; hộp ghi lần nhận gợi ý kho lỗi; hủy lần nhận; form ĐMH gửi `base`, `delete_delivery_ids`; tab lần giao hiện nguồn, số lần nhận, ba số đối chiếu; ô chọn *Theo ĐMH*; bài đồng bộ tuyến và quyền của `them-man-v2` |
@@ -628,7 +667,7 @@ Chốt ngày 12/12/2026.
 | 6 | Màn thủ kho chỉ **hỗ trợ** ghi và thống kê. Đồng bộ **hai chiều theo phần chênh**; phiếu kho lập trỏ đơn cộng sang ĐMH; phiếu lập sớm vẫn nhập được | Mục 3, 8 |
 | 7 | Phiếu do màn thủ kho lập **xác nhận ngay**, không qua người thứ hai | Mục 3, 7.1 |
 | 8 | **Bỏ qua** phần chờ cần `stock_doc.approve` | Mục 6.1, 8.4 |
-| 9 | Linh hoạt: đơn chưa duyệt, đơn vị không đổi được vẫn cho xác nhận phiếu, phần ĐMH chờ; thu mua giảm số thì máy tự điều chỉnh giảm, chỉ lỗi khi tồn âm; thủ kho tự hủy được lần nhận mình ghi | Mục 5.2, 8.3, 8.4 |
+| 9 | Linh hoạt: đơn chưa duyệt, đơn vị không đổi được vẫn cho xác nhận phiếu, phần ĐMH chờ; thu mua giảm số thì máy tự điều chỉnh giảm, chỉ lỗi khi tồn âm; thủ kho tự hủy được lần nhận mình ghi; sửa trên form cũ thì cộng phần người sửa; mã chưa có đơn vị tồn thì máy điền | Mục 5.2, 8.3, 8.4 |
 | 10 | Gộp tồn theo thu mua vào sổ kho, một màn Tồn kho | [Tệp 04](04-gop-ton-thu-mua-vao-so-kho.md) |
 
 ### 13.2. Điểm thiết kế tự quyết
@@ -639,7 +678,7 @@ Chốt ngày 12/12/2026.
 |---|---|---|---|
 | a | Đổi kho, đổi mã của lần giao đã vào sổ | Không tự chuyển hàng; cảnh báo | Thêm phần chênh hai kho (−cũ, +mới) ở 8.2 |
 | b | Xóa lần giao còn phiếu kho mã 1, 2 | Chặn | Cho xóa; phiếu hủy về sau sinh dòng chờ chiều 2 *lần giao đã bị xóa* |
-| c | Thu mua sửa số nhận trên form cũ | Chặn, tải lại | Người lưu sau thắng (phần chênh có thể sai) |
+| c | Thu mua sửa số nhận trên form cũ | Cộng phần người sửa vào số đang lưu, cảnh báo | Chặn, bắt tải lại |
 | d | Phiếu trỏ lần giao của đơn khác, công ty khác | Chặn | Hạ thành cảnh báo ở luật 12 |
 | e | Chênh âm: hủy phiếu mã 3 trước, hết mới điều chỉnh giảm | Giữ đúng giá vốn từng phiếu | Luôn điều chỉnh giảm, không hủy phiếu |
 
@@ -649,9 +688,9 @@ Chốt ngày 12/12/2026.
 |---|---|
 | `backend/app/modules/goods_receipt/receiving_controller.py`, `receiving_service.py`, `receiving_serializer.py` (mới) | Đường API màn thủ kho 6.2; ghi, hủy lần nhận 7.1, 7.4 |
 | `backend/app/modules/stock/po_receipt_sync.py`, `receipt_delta.py` (mới) | `snapshot`, `capture`, `apply_doc_to_po`, `apply_po_deltas`, `sync_po` |
-| `backend/app/modules/stock/model.py`, `rules.py`, `posting_service.py`, `doc_service.py`, `controller.py`, `references.py` | `po_sync_mode`; luật 12, 24, 26 mới; móc `apply_doc_to_po` và điền giá ĐMH trong `_post_once`; `_cancel_once` chép `po_sync_mode`, miễn luật người hủy khác người lập cho mã 2; `delete_doc(allow_auto=True)`; `hides_cost`, `copy_doc`; gọi `sync_po` sau xác nhận, hủy phiếu mã 1, 2; ô chọn *Theo ĐMH* (sau khi phần kiểm kê gộp) |
+| `backend/app/modules/stock/model.py`, `rules.py`, `posting_service.py`, `doc_service.py`, `controller.py`, `references.py` | `po_sync_mode`; luật 12, 24, 26 mới, miễn luật 2 *ngưng dùng* cho phiếu `is_auto`; móc `apply_doc_to_po` (đọc lại có khóa, lỗi khóa thành `_Retry`) và điền giá ĐMH trong `_post_once`, điền giá trong bộ nhớ ở `preview_stock_doc`; `_cancel_once` chép `po_sync_mode`, miễn luật người hủy khác người lập cho mã 2; `delete_doc(allow_auto=True)`; `hides_cost`, `copy_doc`; gọi `sync_po` sau xác nhận, hủy phiếu mã 1, 2; ô chọn *Theo ĐMH* (sau khi phần kiểm kê gộp) |
 | `backend/app/modules/catalog/model.py`, `controller.py`, `warehouse_rules.py`; `backend/app/core/all_models.py` | `tab_warehouse_keeper`, `is_defect`, đường gán thủ kho, `get_keeper_warehouse_ids`; xóa kho xóa dòng gán |
-| `backend/app/modules/purchase_order/edit_service.py`, `item_service.py`, `delivery_service.py`, `controller.py`, `schema.py`, `model.py`, `serializer.py` | Mở giao dịch mới và khóa đơn trong `update_po`; `after_receipt_saved`; `capture` trước commit, `sync_po` sau commit; `approve_po` gọi `sync_po`; luật 7.2, 7.3; `created_source`; lần giao trả thêm nguồn, số lần nhận, phần chờ |
+| `backend/app/modules/purchase_order/edit_service.py`, `item_service.py`, `delivery_service.py`, `controller.py`, `schema.py`, `model.py`, `serializer.py` | Mở giao dịch mới và khóa đơn trong `update_po`; `after_receipt_saved`; `capture` trước commit, `sync_po` sau commit; `approve_po` gọi `sync_po`; luật 7.2 (gồm `_delete_dropped_items`), 7.3; `created_source`; lần giao trả thêm nguồn, số lần nhận, phần chờ |
 | `backend/app/modules/import_tool/po_import.py`, `service.py` | `capture` trong giao dịch; `sync_po` sau commit cuối, chỉ khi ghi thật |
 | `backend/app/core/status_catalog.py` hoặc `stock_codes.py`, `code_sets.py` | Năm bộ mã mới |
 | `backend/app/seed.py` | Vai trò mẫu `warehouse_receiver` |
