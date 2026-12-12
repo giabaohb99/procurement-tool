@@ -46,7 +46,9 @@ Tên đường dưới là đề xuất; Agent 2 được đổi nhưng phải g
 - `SubWarehouseKind`: `USABLE = 1`, `PENDING_QC = 2`, `DEFECT = 3`, `HELD = 4`, `SCRAP = 5` → cột `tab_warehouse.sub_kind` (chỉ cấp 2).
 - `WarehouseType` thêm `PORT = 5` (Kho cảng). `TRANSIT` chỉ còn là Đang vận chuyển.
 - Cột mới: `ward`, `province`, `contact_email`, `receiving_hours`, `sort_order` (thứ tự cột kho con). Ghi chú giao hàng dùng `note`.
-- Bộ mã khai ở `status_catalog.py` + `code_sets.py`, sinh bản TypeScript bằng `gen_status_ts.py`.
+- Bộ mã khai ở `backend/app/core/stock_codes.py` (nạp qua `code_sets.py`), sinh bản TypeScript bằng `gen_status_ts.py`.
+  `SubWarehouseKind` có thêm `NONE = 0` (kho tổng, kho vật lý, kho cũ chưa xếp). Migration `stock815` tạo `KHOTONG`, `VANCHUYEN`
+  (kho con `VANCHUYEN1`), `KHOCANG` (kho con `KHOCANG1`). Kho cảng vẫn chọn được ở ĐMH (hàng nhập khẩu nhận ở cảng).
 
 ### 3.2. Đường API
 
@@ -62,6 +64,11 @@ Tên đường dưới là đề xuất; Agent 2 được đổi nhưng phải g
 | `GET /api/stock/lookup?mode=item\|sub` | Màn 8 | `item`: dùng được, lỗi, chờ kiểm, đang vận chuyển, Kho cảng, kho tổng, hủy, ĐMH đang về, BQ, giá trị, mức, tình trạng. `sub`: mỗi mã mỗi kho con một dòng (có giữ hộ) |
 | `GET /api/stock/items/{product_code}?site_id=` | Màn 7 | Không có `site_id` = Kho tổng. Số theo kho con, tiền trong kỳ (đầu kỳ, nhập, xuất, cuối kỳ), các lần nhập xuất kèm tiền, các ĐMH của mã (lần giao, YCTT, đã trả) |
 | `POST /api/stock/docs/{id}/receive` | Màn 6 (đợt 2) | Kho đến nhận phiếu chuyển hai bước, số thực nhận, cách xử lý phần thiếu (còn trên đường, hao hụt, lỗi) |
+
+**Đã chốt 12/12/2026 (Agent 2, theo đề xuất dạng dữ liệu của Agent 4):** dạng trả về đầy đủ ở `doc/erp/kho/tai-lieu-ky-thuat/api.md`
+mục 2 và lớp Pydantic `backend/app/modules/stock/warehouse_schema.py`. Đổi so với bảng trên: phần mở dòng màn 3 là đường riêng
+`GET /api/stock/total-matrix/expand?product_code=`; `transit-docs` nhận `late_days`, `only_late`; danh sách trả `items` + `total` + `kpi`;
+tên trường `incoming_qty` (ĐMH đang về), `by_site` / `by_sub` (số theo cột).
 
 Luật số theo mục 3 của `plan.md` (tồn tại kho, kho tổng, dùng được, thiếu, ĐMH đang về không cộng, giá trị không gồm VAT, giữ hộ không giá trị).
 

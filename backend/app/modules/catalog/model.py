@@ -1,7 +1,7 @@
 from decimal import Decimal
 
-from sqlalchemy import (BigInteger, Boolean, Computed, ForeignKey, Index, Numeric, SmallInteger, String, Text, UniqueConstraint,
-                        text)
+from sqlalchemy import (BigInteger, Boolean, Computed, ForeignKey, Index, Integer, Numeric, SmallInteger, String, Text,
+                        UniqueConstraint, text)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.base_model import Base, AuditMixin
@@ -38,6 +38,19 @@ class Warehouse(Base, AuditMixin):
     #  bao-CR-810 (`04-gop-ton-thu-mua-vao-so-kho.md` mục 3): *Mã liên kết* — các mã cũ, tên gọi khác, cách nhau dấu phẩy. Chỉ để
     #  ĐỌC VÀO (tra kho trong tệp nhập, form cũ); mã gửi kế toán vẫn là `misa_code`.
     alias: Mapped[str] = mapped_column(String(255), default="", server_default="")
+    #  ── bao-CR-810 phần A (mô hình ba cấp, `doc/erp/kho/plans/261212-mo-hinh-kho-va-man-chi-tiet/plan.md` mục 2) ──
+    #  Cấp kho `WarehouseLevel`: 0 kho tổng (một dòng), 1 kho vật lý (cha là kho tổng), 2 kho con (cha là kho vật lý, chỉ cấp này
+    #  có tồn). Dòng có trước migration `stock815` mặc định là 2 cho tới khi script chuyển dữ liệu cũ xếp lại.
+    level: Mapped[int] = mapped_column(SmallInteger, default=2, server_default="2")
+    #  Loại kho con `SubWarehouseKind`; 0 ở kho tổng, kho vật lý (và kho cũ chưa xếp).
+    sub_kind: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    #  Địa chỉ và liên hệ của kho vật lý (plan mục 2.5); ghi chú giao hàng dùng `note`.
+    ward: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    province: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    contact_email: Mapped[str] = mapped_column(String(255), default="", server_default="")
+    receiving_hours: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    #  Thứ tự cột kho con trong kho vật lý (nhỏ đứng trước).
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class WarehouseKeeper(Base, AuditMixin):

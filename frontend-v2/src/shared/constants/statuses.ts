@@ -525,6 +525,16 @@ export const STOCK_SOURCE_TYPE: readonly StatusOption[] = [
   {"value": "7", "label": "Phiếu kho khác", "sort_order": 7, "is_terminal": false, "is_exception": false},
 ]
 
+/** Loại kho con */
+export const SUB_WAREHOUSE_KIND: readonly StatusOption[] = [
+  {"value": "0", "label": "Không phải kho con", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Dùng được", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Chờ kiểm", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Lỗi", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Giữ hộ", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Hủy", "sort_order": 5, "is_terminal": false, "is_exception": false},
+]
+
 /** Loại hình pháp lý NCC */
 export const SUPPLIER_LEGAL_TYPE: readonly StatusOption[] = [
   {"value": "company", "label": "Công ty", "sort_order": 0, "is_terminal": false, "is_exception": false},
@@ -703,13 +713,21 @@ export const VPN_USER_STATUS: readonly StatusOption[] = [
   {"value": "3", "label": "Tạm khóa", "sort_order": 3, "is_terminal": false, "is_exception": false},
 ]
 
-/** Loại kho */
+/** Cấp kho */
+export const WAREHOUSE_LEVEL: readonly StatusOption[] = [
+  {"value": "0", "label": "Kho tổng", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Kho vật lý", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Kho con", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
+/** Loại địa điểm của kho */
 export const WAREHOUSE_TYPE: readonly StatusOption[] = [
   {"value": "0", "label": "Chưa phân loại", "sort_order": 0, "is_terminal": false, "is_exception": false},
-  {"value": "1", "label": "Kho công ty", "sort_order": 1, "is_terminal": false, "is_exception": false},
-  {"value": "2", "label": "Kho tại nơi gia công", "sort_order": 2, "is_terminal": false, "is_exception": false},
-  {"value": "3", "label": "Kho thương mại", "sort_order": 3, "is_terminal": false, "is_exception": false},
-  {"value": "4", "label": "Kho trung chuyển", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Nhà máy", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Nơi gia công", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Thương mại", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Đang vận chuyển", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Kho cảng", "sort_order": 5, "is_terminal": false, "is_exception": false},
 ]
 
 /** Loại ngày làm việc */
@@ -975,6 +993,16 @@ export const STOCK_SOURCE_TYPE_CODE = {
   STOCK_DOC: 7,
 } as const
 
+/** Loại kho con — khóa → mã gửi lên backend. */
+export const SUB_WAREHOUSE_KIND_CODE = {
+  NONE: 0,
+  USABLE: 1,
+  PENDING_QC: 2,
+  DEFECT: 3,
+  HELD: 4,
+  SCRAP: 5,
+} as const
+
 /** Chức năng được bấm — khóa → mã gửi lên backend. */
 export const UI_ACTION_CODE = {
   COLUMN_TOGGLE: 1,
@@ -1124,13 +1152,21 @@ export const VPN_USER_STATUS_CODE = {
   SUSPENDED: 3,
 } as const
 
-/** Loại kho — khóa → mã gửi lên backend. */
+/** Cấp kho — khóa → mã gửi lên backend. */
+export const WAREHOUSE_LEVEL_CODE = {
+  TOTAL: 0,
+  SITE: 1,
+  SUB: 2,
+} as const
+
+/** Loại địa điểm của kho — khóa → mã gửi lên backend. */
 export const WAREHOUSE_TYPE_CODE = {
   UNSET: 0,
   COMPANY: 1,
   PROCESSOR: 2,
   TRADING: 3,
   TRANSIT: 4,
+  PORT: 5,
 } as const
 
 /** Tra theo tên bộ, cho chỗ dựng ô chọn động. */
@@ -1193,6 +1229,7 @@ export const STATUS_SETS = {
   stock_period_status: STOCK_PERIOD_STATUS,
   stock_report_group: STOCK_REPORT_GROUP,
   stock_source_type: STOCK_SOURCE_TYPE,
+  sub_warehouse_kind: SUB_WAREHOUSE_KIND,
   supplier_legal_type: SUPPLIER_LEGAL_TYPE,
   ui_action: UI_ACTION,
   ui_app: UI_APP,
@@ -1212,6 +1249,7 @@ export const STATUS_SETS = {
   vpn_session_status: VPN_SESSION_STATUS,
   vpn_sync_state: VPN_SYNC_STATE,
   vpn_user_status: VPN_USER_STATUS,
+  warehouse_level: WAREHOUSE_LEVEL,
   warehouse_type: WAREHOUSE_TYPE,
   work_day_kind: WORK_DAY_KIND,
   work_event_type: WORK_EVENT_TYPE,

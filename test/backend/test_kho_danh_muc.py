@@ -75,7 +75,7 @@ def test_nt01_tao_kho_tai_noi_gia_cong_khong_cong_ty_bat_so_moi(db, world, clien
 
     assert res.status_code == 201, res.text
     data = res.json()["data"]
-    assert data["warehouse_type"] == 2 and data["warehouse_type_label"] == "Kho tại nơi gia công"
+    assert data["warehouse_type"] == 2 and data["warehouse_type_label"] == "Nơi gia công"
     assert data["company_id"] is None and data["supplier_name"] == supplier.name
     assert data["uses_stock_ledger"] is True and data["is_group"] is False
     listed = client.get("/api/warehouses", params={"warehouse_type": 2}).json()["data"]
@@ -304,7 +304,7 @@ def test_bo_ma_kho_da_dang_ky_va_tinh_trang_hang_du_bon_so():
         assert name in sets, name
     assert [int(c) for c in StockCondition] == [1, 2, 3, 4]
     assert sets["stock_condition"].labels == {"1": "Dùng được", "2": "Lỗi", "3": "Thu hồi", "4": "Chờ kiểm"}
-    assert sets["warehouse_type"].labels["4"] == "Kho trung chuyển"
+    assert sets["warehouse_type"].labels["4"] == "Đang vận chuyển"
 
 
 # ── Khóa của bảng tồn ────────────────────────────────────────────────────────────────────────────────
