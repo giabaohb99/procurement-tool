@@ -1,0 +1,76 @@
+# CHIA VIỆC VÀ HỢP ĐỒNG API — MÔ HÌNH KHO BA CẤP
+
+| | |
+|---|---|
+| Bản | 0.1 |
+| Ngày | 12/12/2026 |
+| Người phụ trách | NSU209 (A1 Điều phối) |
+| Trạng thái | Hiệu lực |
+| CR liên quan | bao-CR-810 |
+
+Thiết kế: [plan.md](plan.md) bản 0.2. Bản phác: [mockup-chi-tiet-kho.html](mockup-chi-tiet-kho.html) (bản phác 8). Chủ dự án duyệt bản phác
+và cho làm trên ERP chính ngày 12/12/2026: **màu sắc, bố cục, cách bày làm theo bản phác**.
+
+## 1. Chia việc
+
+| Phần | Người làm | Nội dung | Phụ thuộc |
+|---|---|---|---|
+| **A. Nền máy chủ** | Agent 2 | Model, migration, bộ mã, script chuyển dữ liệu cũ, luật kho con, các đường API ở mục 3, chuyển hai bước (nhận hàng ở kho đến) | Không. Làm TRƯỚC: đẩy mục 3.1 + schema trả về sớm nhất để B, C nối |
+| **B. Màn danh mục** | Agent 3 | Menu Kho bốn nhóm; màn 1 Danh mục kho; màn 2 Chi tiết kho vật lý; màn 4 Thêm / sửa kho và kho con | Hợp đồng mục 3; dựng giao diện trước bằng dữ liệu giả trong bài kiểm |
+| **C. Màn tồn** | Agent 4 | Màn 3 Kho tổng; màn 8 Tồn kho; màn 7 Chi tiết một mã (thay màn Thẻ kho) | Như B |
+| **D. Phiếu, nhật ký, báo cáo** (đợt 2) | Ai xong đợt 1 trước | Màn 5, 6, 9 (làm lại theo bản phác, có hộp Nhận hàng hai bước), màn 10, màn 11 | A xong phần chuyển hai bước |
+| Điều phối, rà, gộp | A1 | Chuyển kết quả rà vai thủ kho + kế toán; rà độc lập từng phần trước khi coi là xong; báo chủ dự án | |
+
+Số màn theo bảng mục 5 của `plan.md`.
+
+## 2. Luật chung cho cả ba phần
+
+1. Làm ở **worktree riêng**, nhánh tính từ `origin/erp-v2`; đẩy lên `erp-v2` theo luật đẩy mã: fetch + merge (cấm rebase, cấm đẩy ép), soát dấu
+   xung đột, `git add` đúng tệp của mình, cổng kiểm một lần đúng phần sửa. Có migration thì `alembic heads` phải còn một đầu.
+2. Thông điệp commit mở đầu `bao-CR-810 Kho: ...`, cuối có `Co-Authored-By`.
+3. Giao diện theo luật frontend-v2 (`DataTable`, TanStack Query, `apiGet`...). Màu nhãn kho con theo bản phác: Dùng được xanh lá, Chờ kiểm vàng,
+   Lỗi đỏ, Giữ hộ xanh dương nhạt, Hủy xám, kho hệ thống tím, Kho tổng chàm. Đặt các màu này **một chỗ** trong phân hệ `inventory`, không rải.
+4. **Cột tiền chỉ hiện khi có quyền `stock_value.read`**: máy chủ trả `null` cho mọi trường tiền khi thiếu quyền; giao diện ẩn cột, không cho xếp.
+5. Không chạy script ghi dữ liệu trên DB dev / prod. Chạy ở local được.
+6. Phiên đăng nhập localhost:8083 có thể đã hết hạn: cần soát màn bằng trình duyệt thì báo A1 để nhờ chủ dự án đăng nhập; không gõ mật khẩu.
+7. Mỗi phần xong: báo A1 kèm mã commit, danh sách tệp, bài kiểm đã chạy. A1 cho agent rà độc lập rồi mới coi là xong.
+8. Đụng tệp chung (`inventory/routes.tsx`, menu phân hệ, `core/stock_codes.py`): chỉ THÊM dòng, fetch + merge ngay trước khi đẩy.
+
+## 3. Hợp đồng API (Agent 2 làm, B và C dùng)
+
+Tên đường dưới là đề xuất; Agent 2 được đổi nhưng phải ghi lại vào mục này và `doc/erp/kho/tai-lieu-ky-thuat/api.md`, rồi báo A1 để chuyển B, C.
+
+### 3.1. Bộ mã và cột mới
+
+- `WarehouseLevel`: `TOTAL = 0`, `SITE = 1`, `SUB = 2` → cột `tab_warehouse.level`.
+- `SubWarehouseKind`: `USABLE = 1`, `PENDING_QC = 2`, `DEFECT = 3`, `HELD = 4`, `SCRAP = 5` → cột `tab_warehouse.sub_kind` (chỉ cấp 2).
+- `WarehouseType` thêm `PORT = 5` (Kho cảng). `TRANSIT` chỉ còn là Đang vận chuyển.
+- Cột mới: `ward`, `province`, `contact_email`, `receiving_hours`, `sort_order` (thứ tự cột kho con). Ghi chú giao hàng dùng `note`.
+- Bộ mã khai ở `status_catalog.py` + `code_sets.py`, sinh bản TypeScript bằng `gen_status_ts.py`.
+
+### 3.2. Đường API
+
+| Đường | Dùng cho | Trả về chính |
+|---|---|---|
+| `GET /api/stock/warehouse-tree` | Màn 1 | Kho tổng; mỗi kho vật lý: thông tin, địa chỉ, danh sách kho con (mã, tên, loại, thứ tự, đang có tồn), số mã còn hàng, số mã thiếu; hai kho hệ thống |
+| `POST /api/stock/sites` | Màn 4 | Tạo kho vật lý, máy tạo kho con theo mẫu loại địa điểm (plan mục 2.4) |
+| `PATCH /api/stock/sites/{id}` | Màn 4 | Sửa thông tin, địa chỉ |
+| `POST /api/stock/sites/{id}/subs`, `PATCH /api/stock/subs/{id}`, `DELETE /api/stock/subs/{id}` | Màn 4 | Thêm, sửa (tên, loại khi chưa có phiếu, thứ tự, ngừng dùng), xóa khi chưa có phiếu |
+| `GET /api/stock/sites/{id}/matrix` | Màn 2 | Mỗi mã một dòng: số theo từng kho con, tồn tại kho, giá bình quân, giá trị, hủy, đang chuyển tới, ĐMH đang về, mức tối thiểu, thiếu, tình trạng. Lọc: `q`, nhóm hàng, thương hiệu, `short`, `defect`, `pending_qc`, `incoming`. `sub_id=` thì trả tồn riêng một kho con (kèm lần nhập, lần xuất gần nhất) |
+| `GET /api/stock/total-matrix` | Màn 3 | Mỗi mã một dòng: số theo từng kho vật lý, Đang vận chuyển, Kho cảng, kho tổng, giá trị, trong đó lỗi, hủy, ĐMH đang về, mức, thiếu; `expand` trả số theo kho con và phiếu đang chuyển của một mã |
+| `GET /api/stock/transit-docs` | Màn 3 | Phiếu đang vận chuyển, số ngày, lọc quá N ngày |
+| `GET /api/stock/lookup?mode=item\|sub` | Màn 8 | `item`: dùng được, lỗi, chờ kiểm, đang vận chuyển, Kho cảng, kho tổng, hủy, ĐMH đang về, BQ, giá trị, mức, tình trạng. `sub`: mỗi mã mỗi kho con một dòng (có giữ hộ) |
+| `GET /api/stock/items/{product_code}?site_id=` | Màn 7 | Không có `site_id` = Kho tổng. Số theo kho con, tiền trong kỳ (đầu kỳ, nhập, xuất, cuối kỳ), các lần nhập xuất kèm tiền, các ĐMH của mã (lần giao, YCTT, đã trả) |
+| `POST /api/stock/docs/{id}/receive` | Màn 6 (đợt 2) | Kho đến nhận phiếu chuyển hai bước, số thực nhận, cách xử lý phần thiếu (còn trên đường, hao hụt, lỗi) |
+
+Luật số theo mục 3 của `plan.md` (tồn tại kho, kho tổng, dùng được, thiếu, ĐMH đang về không cộng, giá trị không gồm VAT, giữ hộ không giá trị).
+
+### 3.3. Thay đổi mã cũ (Agent 2)
+
+Theo mục 6 và 7 của `plan.md`: bỏ kiểm vòng lặp cha ở `catalog/warehouse_rules.py`, suy `condition` và `owner_type` từ loại kho con nhận,
+script chuyển dữ liệu cũ (chạy thử in danh sách trước; chỉ chạy ở local), bỏ `is_group` / `is_defect` / `uses_stock_ledger` khỏi API ghi.
+
+## 4. Lượt rà thiết kế đang chạy
+
+Một agent đang rà `plan.md` theo vai thủ kho và kế toán. Có điểm **chặn** thì A1 gửi tới người làm phần liên quan và sửa tệp này; phần
+không dính điểm chặn cứ làm tiếp.

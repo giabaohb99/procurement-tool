@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bản phác 8: Kho tổng, kho vật lý, kho con (dữ liệu giả)</title>
+<style>
+  :root { --pri:#0ea5e9; --pri-d:#0284c7; --line:#e5e7eb; --muted:#6b7280; --bg:#f8fafc; --head:#e8f0fa; --bad:#b91c1c; --warn:#b45309; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.45 Inter, Segoe UI, Arial, sans-serif; color:#111827; background:var(--bg); }
+  .app { display:flex; min-height:100vh; }
+  .side { width:236px; flex:none; background:#fff; border-right:1px solid var(--line); display:flex; flex-direction:column; position:sticky; top:0; height:100vh; overflow:auto; }
+  .side .brand { display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); }
+  .side .brand small, .side .mod small, .side .me small { display:block; color:var(--muted); font-size:11px; font-weight:400; }
+  .logo-mark { width:30px; height:30px; border-radius:8px; background:#16a34a; color:#fff; display:grid; place-items:center; font-weight:800; }
+  .side .mod { display:flex; align-items:center; gap:10px; margin:12px 12px 4px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; cursor:pointer; }
+  .mod-ic { width:28px; height:28px; border-radius:8px; background:#e0f2fe; display:grid; place-items:center; }
+  .mod-ic svg { width:16px; height:16px; stroke:var(--pri-d); }
+  .mod-ch { margin-left:auto; color:var(--muted); }
+  .side .grp { padding:6px 10px; }
+  .side .gt { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding:8px 8px 4px; }
+  .side a { display:flex; align-items:center; gap:10px; padding:7px 10px; border-radius:8px; color:#374151; text-decoration:none; position:relative; }
+  .side a svg { width:17px; height:17px; flex:none; fill:none; stroke:#6b7280; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .side a:hover { background:#f3f4f6; }
+  .side a.on { background:#e0f2fe; color:var(--pri-d); font-weight:600; }
+  .side a.on svg { stroke:var(--pri-d); }
+  .side a.on::before { content:""; position:absolute; left:-10px; top:6px; bottom:6px; width:3px; border-radius:2px; background:var(--pri); }
+  .side a.todo { color:#9ca3af; }
+  .side a .lb { flex:1; }
+  .side .nb { min-width:20px; padding:0 6px; border-radius:999px; background:#f3f4f6; color:#374151; font-size:11px; text-align:center; }
+  .side .nb.warn { background:#fef2f2; color:#991b1b; }
+  .side .nn { font-size:10px; color:#16a34a; border:1px solid #a7f3d0; border-radius:999px; padding:0 5px; }
+  .side .me { margin-top:auto; display:flex; align-items:center; gap:10px; padding:12px 16px; border-top:1px solid var(--line); }
+  .side .av { width:30px; height:30px; border-radius:50%; background:#f3f4f6; display:grid; place-items:center; font-size:11px; font-weight:700; }
+  .main { flex:1; padding:16px 22px; min-width:0; }
+  .switch { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
+  .switch button { border:1px solid var(--line); background:#fff; padding:6px 12px; border-radius:8px; cursor:pointer; }
+  .switch button.on { background:var(--pri); color:#fff; border-color:var(--pri); }
+  .note { background:#fffbeb; border:1px solid #fde68a; color:#92400e; padding:6px 10px; border-radius:8px; margin-bottom:12px; font-size:12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; }
+  .pad { padding:14px 16px; }
+  .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .sp { flex:1; }
+  .btn { border:1px solid var(--line); background:#fff; padding:6px 12px; border-radius:8px; cursor:pointer; font-size:13px; white-space:nowrap; }
+  .btn.pri { background:var(--pri); border-color:var(--pri); color:#fff; }
+  .btn.sm { padding:3px 8px; font-size:12px; }
+  .btn.danger { color:var(--bad); }
+  .badge { display:inline-block; padding:1px 8px; border-radius:999px; font-size:11px; border:1px solid var(--line); color:#374151; background:#f9fafb; white-space:nowrap; }
+  .b-ok { background:#ecfdf5; border-color:#a7f3d0; color:#065f46; }
+  .b-bad { background:#fef2f2; border-color:#fecaca; color:#991b1b; }
+  .b-off { background:#f3f4f6; border-color:#d1d5db; color:#6b7280; }
+  .b-tr { background:#f5f3ff; border-color:#ddd6fe; color:#5b21b6; }
+  .b-all { background:#eef2ff; border-color:#c7d2fe; color:#3730a3; }
+  .b-wait { background:#fffbeb; border-color:#fde68a; color:#92400e; }
+  .b-hold { background:#f0f9ff; border-color:#bae6fd; color:#075985; }
+  .muted { color:var(--muted); }
+  h1 { font-size:20px; margin:0; }
+  .crumb { font-size:12px; color:var(--muted); margin-bottom:6px; }
+  .crumb a { color:var(--pri-d); text-decoration:none; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin:12px 0; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .kpi .v { font-size:20px; font-weight:700; }
+  .kpi .l { font-size:12px; color:var(--muted); }
+  .kpi.bad .v { color:var(--bad); } .kpi.warn .v { color:var(--warn); }
+  .info { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px 18px; }
+  .info div span { display:block; font-size:11px; color:var(--muted); }
+  .tbl-wrap { overflow:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th { background:var(--head); text-align:left; font-weight:600; padding:7px 10px; font-size:12px; white-space:nowrap; vertical-align:bottom; position:sticky; top:0; z-index:1; }
+  th small { display:block; font-weight:400; color:var(--muted); }
+  td { padding:7px 10px; border-top:1px solid var(--line); white-space:nowrap; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  td.tot, th.tot { background:#f0f9ff; font-weight:700; }
+  td.off, th.off { color:#9ca3af; background:repeating-linear-gradient(135deg,#fafafa 0 6px,#f3f4f6 6px 12px); }
+  td.bad { color:var(--bad); }
+  tr.sub td { background:#fafafa; font-size:12px; color:#4b5563; }
+  tr.click td:first-child { cursor:pointer; }
+  .filters { display:flex; gap:8px; padding:10px 12px; flex-wrap:wrap; align-items:center; }
+  .filters .f { border:1px solid var(--line); border-radius:8px; padding:5px 10px; background:#fff; color:#374151; }
+  .hidden { display:none !important; }
+  .full { position:fixed; inset:0; z-index:50; border-radius:0; display:flex; flex-direction:column; }
+  .full .tbl-wrap { flex:1; }
+  .legend { font-size:12px; color:var(--muted); padding:8px 12px; border-top:1px solid var(--line); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; }
+  .fld label { display:block; font-weight:600; margin-bottom:3px; font-size:12px; }
+  .fld .in { border:1px solid var(--line); border-radius:8px; padding:6px 10px; background:#fff; min-height:31px; }
+  .fld .h { font-size:11px; color:var(--muted); margin-top:2px; }
+  .sec { font-weight:700; margin:14px 0 8px; padding-top:10px; border-top:1px solid var(--line); }
+  .dialog { max-width:820px; margin:0 auto; }
+  .fi { border:1px solid var(--line); border-radius:8px; padding:5px 8px; background:#fff; color:#111827; font:inherit; font-size:13px; }
+  input.fi[data-k="q"] { min-width:220px; }
+  label.chk { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--line); border-radius:8px; padding:4px 8px; background:#fff; cursor:pointer; }
+  .cnt { color:var(--muted); font-size:12px; }
+  .steps { display:flex; gap:0; margin:10px 0 0; }
+  .steps div { flex:1; padding:8px 10px; border:1px solid var(--line); background:#fff; font-size:12px; }
+  .steps div:first-child { border-radius:8px 0 0 8px; } .steps div:last-child { border-radius:0 8px 8px 0; }
+  .steps .done { background:#ecfdf5; color:#065f46; } .steps .now { background:#e0f2fe; color:var(--pri-d); font-weight:700; }
+  .timeline { margin:0; padding-left:18px; } .timeline li { margin:4px 0; }
+  td.in { color:#065f46; } td.out { color:var(--bad); }
+  .replist a { display:block; padding:6px 8px; border-radius:8px; color:#374151; text-decoration:none; font-size:13px; }
+  .replist a:hover { background:#f3f4f6; }
+  .replist a.on { background:#e0f2fe; color:var(--pri-d); font-weight:600; }
+  .replist .gt { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin:10px 0 4px; }
+  .replist .gt:first-child { margin-top:0; }
+  #rep-card.nomoney .m { display:none; }
+  .cols3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  @media (max-width:1100px) { .cols3 { grid-template-columns:1fr 1fr; } .cols3 > :last-child { grid-column:span 2; } }
+  .ctitle { font-weight:700; margin-bottom:8px; }
+  dl.kv { display:grid; grid-template-columns:120px 1fr; gap:5px 10px; margin:0; }
+  dl.kv dt { color:var(--muted); font-size:12px; }
+  dl.kv dd { margin:0; }
+  table.mini th, table.mini td { padding:4px 6px; font-size:12px; position:static; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; flex-wrap:wrap; }
+  .seg button { border:0; border-right:1px solid var(--line); background:#fff; padding:5px 10px; cursor:pointer; font-size:12px; }
+  .seg button:last-child { border-right:0; }
+  .seg button.on { background:var(--pri); color:#fff; }
+  tr.pick a { color:var(--pri-d); text-decoration:none; }
+  .sub-head { padding:8px 12px; background:#f0f9ff; border-top:1px solid var(--line); display:flex; gap:18px; flex-wrap:wrap; align-items:center; }
+  .sub-head b { font-size:14px; }
+  .flow { display:flex; gap:8px; align-items:stretch; margin:8px 0 0; flex-wrap:wrap; }
+  .flow .st { flex:1; min-width:150px; border:1px solid var(--line); border-radius:10px; padding:8px 10px; background:#fff; }
+  .flow .st b { font-size:16px; }
+  .flow .arrow { align-self:center; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side">
+    <div class="brand"><span class="logo-mark">D</span><div><b>DEGO ERP</b><small>Dego Organic</small></div></div>
+    <div class="mod"><span class="mod-ic"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><div><small>Phân hệ</small><b>Kho</b></div><span class="mod-ch">▾</span></div>
+    <div class="grp"><div class="gt">Việc hằng ngày</div>
+      <a href="#" title="Màn đã có trên ERP"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg><span class="lb">Nhận hàng theo ĐMH</span><span class="nn">đã có</span><span class="nb">5</span></a>
+      <a href="#" data-go="docs"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span class="lb">Phiếu kho</span><span class="nb">2</span></a>
+      <a href="#" data-go="docs" data-st="transit"><svg viewBox="0 0 24 24"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg><span class="lb">Hàng đang vận chuyển</span><span class="nb warn">2</span></a>
+    </div>
+    <div class="grp"><div class="gt">Tồn kho</div>
+      <a href="#" data-go="total"><svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg><span class="lb">Kho tổng</span></a>
+      <a href="#" data-go="stock"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lb">Tồn kho</span></a>
+    </div>
+    <div class="grp"><div class="gt">Kiểm soát</div>
+      <a href="#" class="todo" title="Chưa có trong bản phác này"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="lb">Kiểm kê</span></a>
+      <a href="#" class="todo" title="Chưa có trong bản phác này"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="lb">Chốt sổ tháng</span></a>
+      <a href="#" data-go="rep"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg><span class="lb">Báo cáo kho</span></a>
+      <a href="#" data-go="log"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span class="lb">Nhật ký kho</span></a>
+    </div>
+    <div class="grp"><div class="gt">Thiết lập</div>
+      <a href="#" data-go="list"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lb">Danh mục kho</span></a>
+    </div>
+    <div class="me"><span class="av">TK</span><div><b>Thủ kho A</b><small>Dego Cần Thơ</small></div></div>
+  </nav>
+
+  <main class="main">
+    <div class="note">Bản phác 8, dữ liệu giả. Kho tổng là MỘT kho định danh của cả hệ thống, bằng tổng mọi kho vật lý, Kho cảng và hàng đang vận chuyển; kho con Hủy và Giữ hộ không tính.</div>
+    <div class="switch">
+      <button class="on" data-v="list">1. Danh mục kho</button>
+      <button data-v="site">2. Chi tiết một kho vật lý</button>
+      <button data-v="total">3. Kho tổng</button>
+      <button data-v="edit">4. Thêm / sửa kho và kho con</button>
+      <button data-v="docs">5. Danh sách phiếu kho</button>
+      <button data-v="doc">6. Chi tiết phiếu chuyển</button>
+      <button data-v="item">7. Chi tiết một mã hàng</button>
+      <button data-v="stock">8. Tồn kho</button>
+      <button data-v="in">9. Chi tiết phiếu nhập</button>
+      <button data-v="log">10. Nhật ký kho</button>
+      <button data-v="rep">11. Báo cáo kho</button>
+    </div>
+
+    <!-- ============ 1. DANH MỤC KHO ============ -->
+    <section id="v-list">
+      <div class="row" style="margin-bottom:10px">
+        <h1>Danh mục kho</h1><span class="sp"></span>
+        <button class="btn">Xuất Excel</button>
+        <button class="btn pri" data-go="edit">+ Thêm kho</button>
+      </div>
+      <div class="card">
+        <div class="filters" data-ft="t-list">
+          <input class="fi" data-k="q" placeholder="Tìm mã, tên, mã liên kết, địa chỉ...">
+          <select class="fi" data-k="kind"><option value="">Loại địa điểm: Tất cả</option><option value="factory">Nhà máy</option><option value="proc">Nơi gia công</option><option value="trade">Thương mại</option><option value="sys">Kho hệ thống</option></select>
+          <select class="fi" data-k="co"><option value="">Công ty: Tất cả</option><option value="organic">Dego Organic</option><option value="holding">Dego Holding</option></select>
+          <select class="fi" data-k="prov"><option value="">Tỉnh / thành: Tất cả</option><option value="ct">Cần Thơ</option><option value="la">Long An</option><option value="bd">Bình Dương</option></select>
+          <select class="fi" data-k="st"><option value="on">Đang dùng</option><option value="off">Ngừng dùng</option><option value="">Mọi trạng thái</option></select>
+          <label class="chk"><input type="checkbox" class="fi" data-k="short"> Chỉ kho có mã thiếu</label>
+          <span class="sp"></span><span class="cnt"></span><button class="btn sm clr">Xóa lọc</button>
+        </div>
+        <div class="tbl-wrap">
+        <table id="t-list">
+          <tr><th>Kho</th><th>Loại địa điểm</th><th>Công ty</th><th>Kho con (cột tồn)</th><th class="n">Mã còn hàng</th><th class="n">Mã thiếu</th><th></th></tr>
+          <tr class="r" data-pin="1" style="background:#f5f7ff"><td><b>KHOTONG</b> Kho tổng</td><td><span class="badge b-all">Kho định danh</span></td><td>Tất cả</td><td class="muted">= mọi kho bên dưới + Kho cảng + đang vận chuyển, trừ kho con Hủy và Giữ hộ</td><td class="n">298</td><td class="n bad">9</td><td><button class="btn sm" data-go="total">Xem</button></td></tr>
+          <tr class="r" data-kind="factory" data-co="organic" data-prov="ct" data-st="on" data-short="1"><td><b>DEGOCT</b> Nhà máy Dego Cần Thơ</td><td>Nhà máy</td><td>Dego Organic</td>
+            <td><span class="badge b-ok">Nguyên liệu</span> <span class="badge b-ok">Bao bì</span> <span class="badge b-ok">Bán thành phẩm</span> <span class="badge b-ok">Thành phẩm</span> <span class="badge b-wait">Chờ kiểm</span> <span class="badge b-bad">Lỗi</span> <span class="badge b-off">Hủy</span></td>
+            <td class="n">212</td><td class="n bad">7</td><td><button class="btn sm" data-go="site">Xem</button> <button class="btn sm" data-go="edit">Sửa</button></td></tr>
+          <tr class="r" data-kind="proc" data-co="organic" data-prov="la" data-st="on" data-short="1"><td><b>AGRI</b> Gia công Agrifuture</td><td>Nơi gia công</td><td>Dego Organic</td>
+            <td><span class="badge b-ok">Hàng DEGO</span> <span class="badge b-bad">Lỗi</span> <span class="badge b-off">Hủy</span> <span class="badge b-hold">Giữ hộ</span></td>
+            <td class="n">41</td><td class="n bad">2</td><td><button class="btn sm">Xem</button> <button class="btn sm">Sửa</button></td></tr>
+          <tr class="r" data-kind="proc" data-co="organic" data-prov="ct" data-st="on"><td><b>ANNONG</b> Gia công An Nông</td><td>Nơi gia công</td><td>Dego Organic</td>
+            <td><span class="badge b-ok">Hàng DEGO</span> <span class="badge b-bad">Lỗi</span></td>
+            <td class="n">17</td><td class="n">0</td><td><button class="btn sm">Xem</button> <button class="btn sm">Sửa</button></td></tr>
+          <tr class="r" data-kind="trade" data-co="holding" data-prov="ct" data-st="on"><td><b>MEKONG</b> Kho thương mại Mekong</td><td>Thương mại</td><td>Dego Holding</td>
+            <td><span class="badge b-ok">Thành phẩm</span> <span class="badge b-bad">Hàng khách trả lỗi</span> <span class="badge b-off">Hủy</span></td>
+            <td class="n">28</td><td class="n">0</td><td><button class="btn sm">Xem</button> <button class="btn sm">Sửa</button></td></tr>
+          <tr class="r" data-pin="1"><td><b>VANCHUYEN</b> Đang vận chuyển</td><td><span class="badge b-tr">Hệ thống</span></td><td>Tất cả</td><td class="muted">Hàng đã xuất khỏi kho đi, chưa nhận ở kho đến. Không sửa, không xóa.</td><td class="n">4</td><td class="n">-</td><td><button class="btn sm">Xem</button></td></tr>
+          <tr class="r" data-pin="1"><td><b>KHOCANG</b> Kho cảng</td><td><span class="badge b-tr">Hệ thống</span></td><td>Tất cả</td><td class="muted">Hàng nhập khẩu đã nhận ở cảng, chưa chở về kho. Có tính vào kho tổng. Không sửa, không xóa.</td><td class="n">1</td><td class="n">-</td><td><button class="btn sm">Xem</button></td></tr>
+          <tr class="r" data-kind="factory" data-co="organic" data-prov="bd" data-st="off"><td><b>KHOBD</b> Kho cũ Bình Dương</td><td>Nhà máy</td><td>Dego Organic</td><td><span class="badge b-off">Hàng</span> <span class="badge b-off">Lỗi</span> <span class="badge b-off">Hủy</span> <span class="badge b-off">Ngừng dùng</span></td><td class="n">0</td><td class="n">0</td><td><button class="btn sm">Xem</button> <button class="btn sm">Sửa</button></td></tr>
+        </table>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:8px">Mỗi kho vật lý tự đặt các <b>kho con</b> của mình; mỗi kho con là một cột trong bảng tồn của kho đó. Loại của kho con quyết định có tính vào kho tổng hay không. Hai kho hệ thống <i>Kho cảng</i> và <i>Đang vận chuyển</i> do máy tạo, đều tính vào kho tổng.</p>
+    </section>
+
+    <!-- ============ 2. CHI TIẾT KHO VẬT LÝ ============ -->
+    <section id="v-site" class="hidden">
+      <div class="crumb"><a href="#" data-go="list">Danh mục kho</a> / DEGOCT</div>
+      <div class="row">
+        <h1>Nhà máy Dego Cần Thơ</h1>
+        <span class="badge">Nhà máy</span><span class="badge b-ok">Đang dùng</span>
+        <span class="sp"></span>
+        <button class="btn" data-go="edit">Sửa kho</button>
+        <button class="btn pri">Lập phiếu ▾</button>
+      </div>
+
+      <div class="cols3" style="margin-top:10px">
+        <div class="card pad">
+          <div class="ctitle">Thông tin chung</div>
+          <dl class="kv">
+            <dt>Mã kho</dt><dd>DEGOCT</dd>
+            <dt>Tên kho</dt><dd>Nhà máy Dego Cần Thơ</dd>
+            <dt>Loại địa điểm</dt><dd>Nhà máy</dd>
+            <dt>Công ty</dt><dd>Dego Organic</dd>
+            <dt>Mã kho kế toán</dt><dd>KHO NM CT</dd>
+            <dt>Mã liên kết</dt><dd>NL_DEGO, VTBB_DEGO, Kho nhà máy</dd>
+          </dl>
+        </div>
+        <div class="card pad">
+          <div class="ctitle">Địa chỉ và liên hệ</div>
+          <dl class="kv">
+            <dt>Địa chỉ</dt><dd>Lô 2-15 KCN Trà Nóc (giả)</dd>
+            <dt>Phường / xã</dt><dd>Trà Nóc</dd>
+            <dt>Tỉnh / thành</dt><dd>Cần Thơ</dd>
+            <dt>Người nhận hàng</dt><dd>Nguyễn Văn A</dd>
+            <dt>Điện thoại</dt><dd>09xx xxx xxx</dd>
+            <dt>Email</dt><dd>kho.ct@vidu.vn</dd>
+            <dt>Giờ nhận hàng</dt><dd>7:30 - 16:30, thứ 2 - thứ 7</dd>
+            <dt>Ghi chú giao hàng</dt><dd>Xe trên 5 tấn vào cổng số 2</dd>
+          </dl>
+        </div>
+        <div class="card pad">
+          <div class="row" style="margin-bottom:6px"><div class="ctitle" style="margin:0">Kho con của kho này</div><span class="sp"></span><button class="btn sm" data-go="edit">Sửa kho con</button></div>
+          <table class="mini">
+            <tr><th>Kho con</th><th>Loại</th><th class="n">Số mã</th></tr>
+            <tr class="pick" data-sub="NLDEGO"><td><a href="#">Nguyên liệu</a></td><td><span class="badge b-ok">Dùng được</span></td><td class="n">64</td></tr>
+            <tr class="pick" data-sub="VTBBDEGO"><td><a href="#">Bao bì</a></td><td><span class="badge b-ok">Dùng được</span></td><td class="n">118</td></tr>
+            <tr class="pick" data-sub="BTPDEGO"><td><a href="#">Bán thành phẩm</a></td><td><span class="badge b-ok">Dùng được</span></td><td class="n">5</td></tr>
+            <tr class="pick" data-sub="TPDEGO"><td><a href="#">Thành phẩm</a></td><td><span class="badge b-ok">Dùng được</span></td><td class="n">25</td></tr>
+            <tr class="pick" data-sub="DEGOCTQ"><td><a href="#">Chờ kiểm</a></td><td><span class="badge b-wait">Chờ kiểm</span></td><td class="n">1</td></tr>
+            <tr class="pick" data-sub="DEGOCTL"><td><a href="#">Lỗi</a></td><td><span class="badge b-bad">Lỗi</span></td><td class="n">3</td></tr>
+            <tr class="pick" data-sub="DEGOCTH"><td><a href="#">Hủy</a></td><td><span class="badge b-off">Hủy, không tính</span></td><td class="n">2</td></tr>
+          </table>
+          <div class="muted" style="font-size:11px;margin-top:6px">Bấm tên kho con để xem riêng tồn của kho con đó. Mỗi kho con cũng là một cột ở bảng tồn bên dưới, đúng thứ tự này.</div>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><div class="v">212</div><div class="l">Mã còn hàng tại kho</div></div>
+        <div class="kpi bad"><div class="v">7</div><div class="l">Mã dưới mức tối thiểu</div></div>
+        <div class="kpi warn"><div class="v">3 / 1</div><div class="l">Mã có hàng lỗi / đang chờ kiểm</div></div>
+        <div class="kpi"><div class="v">2</div><div class="l">Phiếu chuyển đang tới kho này</div></div>
+        <div class="kpi"><div class="v">3</div><div class="l">Lần giao ĐMH đang về</div></div>
+        <div class="kpi"><div class="v">1,86 tỷ</div><div class="l">Giá trị tồn tại kho (không gồm Hủy)</div></div>
+      </div>
+
+      <div class="card" id="stock-card">
+        <div class="filters">
+          <b style="font-size:14px">Tồn tại kho này</b>
+          <div class="seg" id="seg"><button data-sub="all" class="on">Tất cả kho con</button><button data-sub="NLDEGO">Nguyên liệu</button><button data-sub="VTBBDEGO">Bao bì</button><button data-sub="BTPDEGO">Bán thành phẩm</button><button data-sub="TPDEGO">Thành phẩm</button><button data-sub="DEGOCTQ">Chờ kiểm</button><button data-sub="DEGOCTL">Lỗi</button><button data-sub="DEGOCTH">Hủy</button></div>
+        </div>
+        <div class="filters" style="padding-top:0" data-ft="t-site sub-table">
+          <input class="fi" data-k="q" placeholder="Tìm mã, tên hàng...">
+          <select class="fi" data-k="grp"><option value="">Nhóm hàng: Tất cả</option><option value="nl">Nguyên liệu</option><option value="bb">Bao bì</option><option value="btp">Bán thành phẩm</option><option value="tp">Thành phẩm</option></select>
+          <select class="fi" data-k="brand"><option value="">Thương hiệu: Tất cả</option><option>DEGO</option><option>IDA</option><option>N2SBIO</option></select>
+          <label class="chk"><input type="checkbox" class="fi" data-k="short"> Chỉ mã thiếu</label>
+          <label class="chk"><input type="checkbox" class="fi" data-k="defect"> Chỉ mã có lỗi</label>
+          <label class="chk"><input type="checkbox" class="fi" data-k="wait"> Chỉ mã chờ kiểm</label>
+          <label class="chk"><input type="checkbox" class="fi" data-k="incoming"> Chỉ mã đang có hàng về</label>
+          <span class="cnt"></span><button class="btn sm clr">Xóa lọc</button>
+          <span class="sp"></span>
+          <button class="btn">Ẩn / hiện cột</button>
+          <button class="btn">Xuất Excel</button>
+          <button class="btn" id="btn-full">Phóng to</button>
+        </div>
+        <div class="sub-head hidden" id="sub-head"></div>
+        <div class="tbl-wrap" id="sub-table-wrap" style="display:none">
+        <table id="sub-table"></table>
+        </div>
+        <div class="tbl-wrap" id="all-table-wrap">
+        <table id="t-site">
+          <tr>
+            <th>Mã</th><th>Tên hàng</th><th>Thương hiệu</th><th>ĐVT</th>
+            <th class="n" style="cursor:pointer" title="Bấm để xem riêng kho con này" data-sub="NLDEGO"><u>Nguyên liệu</u><small>NLDEGO</small></th>
+            <th class="n" style="cursor:pointer" title="Bấm để xem riêng kho con này" data-sub="VTBBDEGO"><u>Bao bì</u><small>VTBBDEGO</small></th>
+            <th class="n" style="cursor:pointer" title="Bấm để xem riêng kho con này" data-sub="BTPDEGO"><u>Bán thành phẩm</u><small>BTPDEGO</small></th>
+            <th class="n" style="cursor:pointer" title="Bấm để xem riêng kho con này" data-sub="TPDEGO"><u>Thành phẩm</u><small>TPDEGO</small></th>
+            <th class="n" style="cursor:pointer" title="Bấm để xem riêng kho con này" data-sub="DEGOCTQ"><u>Chờ kiểm</u><small>DEGOCTQ</small></th><th class="n" style="cursor:pointer" title="Bấm để xem riêng kho con này" data-sub="DEGOCTL"><u>Lỗi</u><small>DEGOCTL</small></th>
+            <th class="n tot">Tồn tại kho<small>không gồm Hủy</small></th><th class="n">Giá bình quân</th><th class="n">Giá trị tồn</th>
+            <th class="n off" style="cursor:pointer" data-sub="DEGOCTH"><u>Hủy</u><small>không tính</small></th>
+            <th class="n">Đang chuyển tới</th>
+            <th class="n">ĐMH đang về</th>
+            <th class="n">Mức tối thiểu</th>
+            <th>Tình trạng</th>
+          </tr>
+          <tr class="r" data-grp="bb" data-brand="DEGO" data-short="1" data-defect="1" data-incoming="1"><td><a href="#" data-go="item" data-scope="DEGOCT">CHA0012</a></td><td>Chai PET 500ml trong</td><td>DEGO</td><td>Cái</td><td class="n"></td><td class="n">8.400</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n bad">150</td><td class="n tot">8.550</td><td class="n">2.950</td><td class="n">25.222.500</td><td class="n off">30</td><td class="n">1.000</td><td class="n">10.000</td><td class="n">10.000</td><td><span class="badge b-bad">Thiếu 1.600</span></td></tr>
+          <tr class="r" data-grp="bb" data-brand="DEGO"><td><a href="#" data-go="item" data-scope="DEGOCT">NAP0144</a></td><td>Nắp HDPE cổ 49</td><td>DEGO</td><td>Cái</td><td class="n"></td><td class="n"></td><td class="n">22.000</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n tot">22.000</td><td class="n">650</td><td class="n">14.300.000</td><td class="n off"></td><td class="n"></td><td class="n"></td><td class="n">5.000</td><td><span class="badge b-ok">Đủ</span></td></tr>
+          <tr class="r" data-grp="bb" data-brand="IDA" data-short="1" data-defect="1" data-incoming="1"><td><a href="#" data-go="item" data-scope="DEGOCT">NHG4680</a></td><td>Nhãn sản phẩm A 250ml</td><td>IDA</td><td>Cái</td><td class="n"></td><td class="n">1.900</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n bad">40</td><td class="n tot">1.940</td><td class="n">1.200</td><td class="n">2.328.000</td><td class="n off"></td><td class="n"></td><td class="n">5.000</td><td class="n">3.000</td><td><span class="badge b-bad">Thiếu 1.100</span></td></tr>
+          <tr class="r" data-grp="nl" data-brand="DEGO" data-incoming="1"><td><a href="#" data-go="item" data-scope="DEGOCT">NL0031</a></td><td>Nguyên liệu B (giả)</td><td>DEGO</td><td>Kg</td><td class="n">350,5</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n tot">350,5</td><td class="n">85.000</td><td class="n">29.792.500</td><td class="n off">12</td><td class="n"></td><td class="n">500</td><td class="n">-</td><td class="muted">Chưa đặt mức</td></tr>
+          <tr class="r" data-grp="nl" data-brand="DEGO" data-wait="1"><td><a href="#" data-go="item" data-scope="DEGOCT">NL0052</a></td><td>Nguyên liệu F (giả)</td><td>DEGO</td><td>Kg</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n">200</td><td class="n"></td><td class="n tot">200</td><td class="n">60.000</td><td class="n">12.000.000</td><td class="n off"></td><td class="n"></td><td class="n"></td><td class="n">-</td><td><span class="badge b-wait">Chờ kiểm, chưa dùng được</span></td></tr>
+          <tr class="r" data-grp="btp" data-brand="N2SBIO" data-defect="1"><td><a href="#" data-go="item" data-scope="DEGOCT">BTP0207</a></td><td>Bán thành phẩm C (giả)</td><td>N2SBIO</td><td>Lít</td><td class="n"></td><td class="n"></td><td class="n">1.200</td><td class="n"></td><td class="n"></td><td class="n bad">20</td><td class="n tot">1.220</td><td class="n">42.000</td><td class="n">51.240.000</td><td class="n off"></td><td class="n"></td><td class="n"></td><td class="n">800</td><td><span class="badge b-ok">Đủ</span></td></tr>
+          <tr class="r" data-grp="tp" data-brand="DEGO"><td><a href="#" data-go="item" data-scope="DEGOCT">TP1103</a></td><td>Thành phẩm D 1L (giả)</td><td>DEGO</td><td>Chai</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n">3.600</td><td class="n"></td><td class="n tot">3.600</td><td class="n">48.000</td><td class="n">172.800.000</td><td class="n off"></td><td class="n"></td><td class="n"></td><td class="n">-</td><td class="muted">Chưa đặt mức</td></tr>
+        </table>
+        </div>
+        <div class="legend">Mỗi cột giữa là một <b>kho con</b> của kho này (sửa ở <i>Sửa kho</i>). Cột <b>Tồn tại kho</b> cộng mọi kho con trừ Hủy (và Giữ hộ nếu có). Hàng <b>Chờ kiểm</b> và <b>Lỗi</b> có tính vào tồn nhưng không dùng được, không bù cho thiếu. <i>Đang chuyển tới</i> và <i>ĐMH đang về</i> chỉ để xem, chưa nằm trong kho. Bấm số để mở sổ giao dịch của ô đó. Cột giá trị tồn chỉ hiện với người có quyền xem giá trị.</div>
+      </div>
+    </section>
+
+    <!-- ============ 3. KHO TỔNG ============ -->
+    <section id="v-total" class="hidden">
+      <div class="crumb"><a href="#" data-go="list">Danh mục kho</a> / KHOTONG</div>
+      <div class="row">
+        <h1>Kho tổng</h1><span class="badge b-all">Kho định danh, chỉ xem</span>
+        <span class="sp"></span>
+        <button class="btn">Xuất Excel</button>
+        <button class="btn" id="btn-full2">Phóng to</button>
+      </div>
+      <div class="muted" style="margin-top:4px">Kho tổng = mọi kho vật lý + Kho cảng + hàng đang vận chuyển. Hàng lỗi và hàng chờ kiểm vẫn tính. Kho con Hủy và Giữ hộ không tính. Không lập phiếu vào kho tổng.</div>
+
+      <div class="kpis">
+        <div class="kpi"><div class="v">298</div><div class="l">Mã còn hàng trong kho tổng</div></div>
+        <div class="kpi"><div class="v">4,12 tỷ</div><div class="l">Giá trị tồn (không gồm Hủy)</div></div>
+        <div class="kpi warn"><div class="v">0,18 tỷ</div><div class="l">Trong đó hàng lỗi (6 mã)</div></div>
+        <div class="kpi bad"><div class="v">9</div><div class="l">Mã dưới mức tối thiểu</div></div>
+        <div class="kpi"><div class="v">4</div><div class="l">Phiếu đang vận chuyển, 1 phiếu quá 7 ngày</div></div>
+      </div>
+
+      <div class="card" id="total-card">
+        <div class="filters" data-ft="t-total">
+          <b style="font-size:14px">Tồn theo kho</b>
+          <input class="fi" data-k="q" placeholder="Tìm mã, tên hàng...">
+          <select class="fi" data-k="grp"><option value="">Nhóm hàng: Tất cả</option><option value="nl">Nguyên liệu</option><option value="bb">Bao bì</option><option value="btp">Bán thành phẩm</option><option value="tp">Thành phẩm</option></select>
+          <select class="fi" data-k="brand"><option value="">Thương hiệu: Tất cả</option><option>DEGO</option><option>IDA</option><option>N2SBIO</option></select>
+          <select class="fi" data-k="wh"><option value="">Có hàng ở kho: Tất cả</option><option value="DEGOCT">Dego Cần Thơ</option><option value="AGRI">Agrifuture</option><option value="ANNONG">An Nông</option><option value="MEKONG">Mekong</option><option value="KHOCANG">Kho cảng</option><option value="VANCHUYEN">Đang vận chuyển</option></select>
+          <select class="fi" data-k="kind"><option value="">Loại kho con: Tất cả</option><option value="ok">Dùng được</option><option value="wait">Chờ kiểm</option><option value="bad">Lỗi</option><option value="hold">Giữ hộ</option><option value="del">Hủy</option></select>
+          <label class="chk"><input type="checkbox" class="fi" data-k="short"> Chỉ mã thiếu</label>
+          <label class="chk"><input type="checkbox" class="fi" data-k="defect"> Chỉ mã có lỗi</label>
+          <span class="cnt"></span><button class="btn sm clr">Xóa lọc</button>
+        </div>
+        <div class="tbl-wrap" id="total-wh-wrap">
+        <table id="t-total">
+          <tr>
+            <th>Mã</th><th>Tên hàng</th><th>Thương hiệu</th><th>ĐVT</th>
+            <th class="n">Dego Cần Thơ</th><th class="n">Agrifuture</th><th class="n">An Nông</th><th class="n">Mekong</th>
+            <th class="n">Đang vận chuyển</th>
+            <th class="n">Kho cảng</th><th class="n tot">Kho tổng</th>
+            <th class="n">Giá trị</th>
+            <th class="n">trong đó lỗi</th>
+            <th class="n off">Hủy<small>không tính</small></th>
+            <th class="n">ĐMH đang về<small>chưa tính</small></th>
+            <th class="n">Mức tối thiểu</th><th>Tình trạng</th>
+          </tr>
+          <tr class="click r" data-exp="r1" data-grp="bb" data-brand="DEGO" data-wh="DEGOCT AGRI VANCHUYEN" data-short="1" data-defect="1" data-kind="ok bad del"><td><span class="tg">▸</span> <a href="#" data-go="item" data-scope="KHOTONG">CHA0012</a></td><td>Chai PET 500ml trong</td><td>DEGO</td><td>Cái</td><td class="n">8.550</td><td class="n">2.000</td><td class="n"></td><td class="n"></td><td class="n">1.000</td><td class="n"></td><td class="n tot">11.550</td><td class="n">34.072.500</td><td class="n bad">150</td><td class="n off">30</td><td class="n">10.000</td><td class="n">12.000</td><td><span class="badge b-bad">Thiếu 600</span></td></tr>
+          <tr class="sub hidden r1"><td></td><td colspan="3">Dego CT › Bao bì 8.400 · Lỗi 150 · (Hủy 30)</td><td colspan="13"></td></tr>
+          <tr class="sub hidden r1"><td></td><td colspan="3">Agrifuture › Hàng DEGO 2.000</td><td colspan="13"></td></tr>
+          <tr class="sub hidden r1"><td></td><td colspan="3">Vận chuyển › PCK00041 Dego CT → Agri, xuất 10/12</td><td colspan="13"></td></tr>
+          <tr class="r" data-grp="bb" data-brand="DEGO" data-wh="DEGOCT AGRI ANNONG" data-kind="ok"><td><span class="tg">▸</span> <a href="#" data-go="item" data-scope="KHOTONG">NAP0144</a></td><td>Nắp HDPE cổ 49</td><td>DEGO</td><td>Cái</td><td class="n">22.000</td><td class="n">3.000</td><td class="n">500</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n tot">25.500</td><td class="n">16.575.000</td><td class="n"></td><td class="n off"></td><td class="n"></td><td class="n">8.000</td><td><span class="badge b-ok">Đủ</span></td></tr>
+          <tr class="r" data-grp="bb" data-brand="IDA" data-wh="DEGOCT" data-short="1" data-defect="1" data-kind="ok bad"><td><span class="tg">▸</span> <a href="#" data-go="item" data-scope="KHOTONG">NHG4680</a></td><td>Nhãn sản phẩm A 250ml</td><td>IDA</td><td>Cái</td><td class="n">1.940</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n tot">1.940</td><td class="n">2.328.000</td><td class="n bad">40</td><td class="n off"></td><td class="n">5.000</td><td class="n">3.000</td><td><span class="badge b-bad">Thiếu 1.100</span></td></tr>
+          <tr class="r" data-grp="tp" data-brand="DEGO" data-wh="DEGOCT AGRI MEKONG VANCHUYEN" data-defect="1" data-kind="ok bad del"><td><span class="tg">▸</span> <a href="#" data-go="item" data-scope="KHOTONG">TP1103</a></td><td>Thành phẩm D 1L (giả)</td><td>DEGO</td><td>Chai</td><td class="n">3.600</td><td class="n">1.200</td><td class="n"></td><td class="n">850</td><td class="n">240</td><td class="n"></td><td class="n tot">5.890</td><td class="n">282.720.000</td><td class="n bad">12</td><td class="n off">6</td><td class="n"></td><td class="n">-</td><td class="muted">Chưa đặt mức</td></tr>
+                  <tr class="r" data-grp="nl" data-brand="DEGO" data-wh="KHOCANG" data-kind=""><td><span class="tg">▸</span> <a href="#" data-go="item" data-scope="KHOTONG">NL0060</a></td><td>Nguyên liệu nhập khẩu G (giả)</td><td>DEGO</td><td>Kg</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n">2.000</td><td class="n tot">2.000</td><td class="n">150.000.000</td><td class="n bad"></td><td class="n off"></td><td class="n"></td><td class="n">-</td><td class="muted">Chưa đặt mức</td></tr>
+        </table>
+        </div>
+        <div class="legend">Mỗi kho vật lý một cột, cộng Kho cảng và hàng đang vận chuyển ra cột Kho tổng. Hàng lỗi và chờ kiểm vẫn tính; kho con Hủy và Giữ hộ không tính. <i>ĐMH đang về</i> chỉ ghi lại để theo dõi, chưa cộng vào kho tổng; hàng vào tới kho nào mới tính cho kho đó. Bấm dấu mũi tên để thấy kho con và phiếu chuyển, bấm mã để mở chi tiết mã. Muốn tra cứu theo mã, theo giá trị thì dùng màn Tồn kho.</div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div class="filters" data-ft="t-transit"><b style="font-size:14px">Đang vận chuyển</b><span class="sp"></span><label class="chk"><input type="checkbox" class="fi" data-k="late"> Chỉ quá 7 ngày</label><span class="cnt"></span></div>
+        <table id="t-transit">
+          <tr><th>Phiếu chuyển</th><th>Từ kho</th><th>Đến kho</th><th>Ngày xuất</th><th class="n">Số mã</th><th>Số ngày</th><th></th></tr>
+          <tr class="r"><td><a href="#" data-go="doc">PCK00041</a></td><td>Dego Cần Thơ</td><td>Agrifuture</td><td>10/12/2026</td><td class="n">1</td><td>2 ngày</td><td><button class="btn sm" data-go="doc">Mở phiếu</button></td></tr>
+          <tr class="r" data-late="1"><td>PCK00038</td><td>Agrifuture</td><td>Mekong</td><td>02/12/2026</td><td class="n">3</td><td><span class="badge b-bad">10 ngày</span></td><td><button class="btn sm">Mở phiếu</button></td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ 4. THÊM / SỬA KHO ============ -->
+    <section id="v-edit" class="hidden">
+      <div class="card pad dialog">
+        <div class="row"><h1 style="font-size:17px">Sửa kho: Nhà máy Dego Cần Thơ</h1><span class="sp"></span><button class="btn danger">Xóa kho</button></div>
+        <div class="muted" style="font-size:12px">Xóa kho chỉ được khi mọi kho con đã hết tồn và chưa có phiếu; có phiếu rồi thì chỉ <i>ngừng dùng</i>.</div>
+
+        <div class="sec">Thông tin kho</div>
+        <div class="grid2">
+          <div class="fld"><label>Mã kho</label><div class="in muted">DEGOCT (khóa sau khi tạo)</div><div class="h">Chữ không dấu và số viết liền.</div></div>
+          <div class="fld"><label>Tên kho</label><div class="in">Nhà máy Dego Cần Thơ</div></div>
+          <div class="fld"><label>Loại địa điểm</label><div class="in">Nhà máy ▾</div><div class="h">Nhà máy · Nơi gia công · Thương mại</div></div>
+          <div class="fld"><label>Công ty</label><div class="in">Dego Organic ▾</div></div>
+          <div class="fld"><label>Mã kho kế toán</label><div class="in">KHO NM CT</div></div>
+          <div class="fld"><label>Mã liên kết</label><div class="in">NL_DEGO, VTBB_DEGO, Kho nhà máy</div><div class="h">Mã cũ, tên gọi khác, cách nhau dấu phẩy.</div></div>
+          <div class="fld"><label>Nhà cung cấp gia công</label><div class="in muted">Chỉ hiện khi loại địa điểm là Nơi gia công</div></div>
+          <div class="fld"><label>Mẫu kho con</label><div class="in muted">Theo loại địa điểm (chỉ dùng lúc tạo kho)</div><div class="h">Tạo kho mới thì máy tạo sẵn kho con theo mẫu ở cuối hộp này.</div></div>
+        </div>
+
+        <div class="sec">Địa chỉ và liên hệ</div>
+        <div class="grid2">
+          <div class="fld" style="grid-column:span 2"><label>Địa chỉ</label><div class="in">Lô 2-15 KCN Trà Nóc</div></div>
+          <div class="fld"><label>Phường / xã</label><div class="in">Trà Nóc</div></div>
+          <div class="fld"><label>Tỉnh / thành</label><div class="in">Cần Thơ ▾</div></div>
+          <div class="fld"><label>Người nhận hàng</label><div class="in">Nguyễn Văn A</div></div>
+          <div class="fld"><label>Điện thoại</label><div class="in">09xx xxx xxx</div></div>
+          <div class="fld"><label>Email</label><div class="in">kho.ct@vidu.vn</div></div>
+          <div class="fld"><label>Giờ nhận hàng</label><div class="in">7:30 - 16:30, thứ 2 - thứ 7</div></div>
+          <div class="fld" style="grid-column:span 2"><label>Ghi chú giao hàng</label><div class="in">Xe trên 5 tấn vào cổng số 2</div><div class="h">Hiện cho nhà cung cấp và tài xế khi giao tới kho này.</div></div>
+        </div>
+
+        <div class="sec">Kho con (mỗi kho con là một cột tồn của kho này)</div>
+        <table>
+          <tr><th>Thứ tự</th><th>Tên cột</th><th>Mã kho con</th><th>Loại</th><th>Tính vào kho tổng</th><th class="n">Đang có tồn</th><th></th></tr>
+          <tr><td>↕ 1</td><td>Nguyên liệu</td><td>NLDEGO</td><td>Dùng được ▾</td><td>Có</td><td class="n">64 mã</td><td><button class="btn sm">Ngừng dùng</button></td></tr>
+          <tr><td>↕ 2</td><td>Bao bì</td><td>VTBBDEGO</td><td>Dùng được ▾</td><td>Có</td><td class="n">118 mã</td><td><button class="btn sm">Ngừng dùng</button></td></tr>
+          <tr><td>↕ 3</td><td>Bán thành phẩm</td><td>BTPDEGO</td><td>Dùng được ▾</td><td>Có</td><td class="n">5 mã</td><td><button class="btn sm">Ngừng dùng</button></td></tr>
+          <tr><td>↕ 4</td><td>Thành phẩm</td><td>TPDEGO</td><td>Dùng được ▾</td><td>Có</td><td class="n">25 mã</td><td><button class="btn sm">Ngừng dùng</button></td></tr>
+          <tr><td>↕ 5</td><td>Chờ kiểm</td><td>DEGOCTQ</td><td>Chờ kiểm ▾</td><td>Có</td><td class="n">1 mã</td><td><button class="btn sm">Ngừng dùng</button></td></tr>
+          <tr><td>↕ 6</td><td>Lỗi</td><td>DEGOCTL</td><td>Lỗi ▾</td><td>Có</td><td class="n">3 mã</td><td><button class="btn sm">Ngừng dùng</button></td></tr>
+          <tr><td>↕ 7</td><td>Hủy</td><td>DEGOCTH</td><td>Hủy ▾</td><td class="muted">Không</td><td class="n">2 mã</td><td><button class="btn sm">Ngừng dùng</button></td></tr>
+          <tr><td></td><td colspan="6"><button class="btn sm">+ Thêm kho con</button> <span class="muted" style="font-size:12px">Kho con chưa có phiếu thì có nút Xóa.</span></td></tr>
+        </table>
+        <div class="muted" style="font-size:12px;margin-top:6px">Loại kho con: <b>Dùng được</b> (tính vào kho tổng, dùng được) · <b>Chờ kiểm</b> (tính vào kho tổng, chưa dùng được) · <b>Lỗi</b> (tính vào kho tổng, không dùng được) · <b>Giữ hộ</b> (hàng của người khác: chỉ theo dõi số lượng, không tính vào kho tổng, không có giá trị) · <b>Hủy</b> (không tính vào kho tổng).</div>
+        <div class="sec">Mẫu kho con khi tạo kho mới</div>
+        <table class="mini">
+          <tr><th>Loại địa điểm</th><th>Kho con máy tạo sẵn</th></tr>
+          <tr><td>Nhà máy</td><td>Nguyên liệu, Bao bì, Bán thành phẩm, Thành phẩm, Chờ kiểm, Lỗi, Hủy</td></tr>
+          <tr><td>Nơi gia công</td><td>Hàng DEGO, Lỗi, Hủy, Giữ hộ</td></tr>
+          <tr><td>Thương mại</td><td>Thành phẩm, Hàng khách trả lỗi, Hủy</td></tr>
+        </table>
+        <div class="muted" style="font-size:12px;margin-top:6px">Tạo xong người dùng đổi tên, thêm, bớt tùy ý. Kho cảng và Đang vận chuyển là kho hệ thống, không tạo bằng hộp này.</div>
+
+        <div class="row" style="margin-top:14px"><label><input type="checkbox" checked> Đang dùng</label><span class="sp"></span><button class="btn">Hủy</button><button class="btn pri">Lưu</button></div>
+      </div>
+    </section>
+
+    <!-- ============ 5. DANH SÁCH PHIẾU KHO ============ -->
+    <section id="v-docs" class="hidden">
+      <div class="row" style="margin-bottom:10px">
+        <h1>Phiếu kho</h1><span class="sp"></span>
+        <button class="btn">Xuất Excel</button>
+        <button class="btn pri">+ Lập phiếu ▾</button>
+      </div>
+      <div class="card" id="docs-card">
+        <div class="filters" data-ft="t-docs">
+          <div class="seg segf" data-k="st" id="docs-tabs">
+            <button class="on" data-val="">Tất cả (11)</button><button data-val="draft">Nháp (2)</button><button data-val="transit">Đang vận chuyển (2)</button><button data-val="posted">Đã xác nhận (6)</button><button data-val="cancel">Đã hủy (1)</button>
+          </div>
+        </div>
+        <div class="filters" style="padding-top:0" data-ft="t-docs">
+          <input class="fi" data-k="q" placeholder="Tìm số phiếu, chứng từ gốc, người lập...">
+          <select class="fi" data-k="type"><option value="">Loại phiếu: Tất cả</option><option value="in">Nhập</option><option value="out">Xuất</option><option value="tr">Chuyển</option><option value="adj">Điều chỉnh</option></select>
+          <select class="fi" data-k="wh"><option value="">Kho: Tất cả</option><option value="DEGOCT">Dego Cần Thơ</option><option value="AGRI">Agrifuture</option><option value="MEKONG">Mekong</option></select>
+          <select class="fi" data-k="src"><option value="">Chứng từ gốc: Tất cả</option><option value="po">Đơn mua hàng</option><option value="prod">Yêu cầu sản xuất</option><option value="fd">Đợt giao thành phẩm</option><option value="inc">Sự cố</option><option value="recon">Kiểm kê</option><option value="none">Không có</option></select>
+          <span class="f">Ngày: 01/11/2026 - 12/12/2026</span>
+          <span class="cnt"></span><button class="btn sm clr">Xóa lọc</button>
+          <span class="sp"></span><button class="btn" id="btn-full3">Phóng to</button>
+        </div>
+        <div class="tbl-wrap">
+        <table id="t-docs">
+          <tr><th>Số phiếu</th><th>Ngày</th><th>Loại phiếu</th><th>Lý do nhập xuất</th><th>Từ kho › kho con</th><th>Đến kho › kho con</th><th>Chứng từ gốc</th><th class="n">Số dòng</th><th class="n">Giá trị</th><th>Trạng thái</th><th>Người lập</th></tr>
+          <tr class="r" data-type="in" data-st="draft" data-wh="DEGOCT" data-src="po"><td><a href="#">PNK00221</a></td><td>12/12/2026</td><td>Nhập</td><td>Mua hàng</td><td><span class="muted">-</span></td><td>DEGOCT › Nguyên liệu</td><td>ĐMH DMH00530</td><td class="n">1</td><td class="n">18.500.000</td><td><span class="badge">Nháp</span></td><td>Trần B</td></tr>
+          <tr class="r" data-type="out" data-st="posted" data-wh="DEGOCT" data-src="fd"><td><a href="#">PXK00392</a></td><td>11/12/2026</td><td>Xuất</td><td>Xuất bán</td><td>DEGOCT › Thành phẩm</td><td><span class="muted">-</span></td><td>Đợt giao TP DGT0007</td><td class="n">1</td><td class="n">54.000.000</td><td><span class="badge b-ok">Đã xác nhận</span></td><td>Nguyễn A</td></tr>
+          <tr class="r" data-type="out" data-st="posted" data-wh="DEGOCT" data-src="prod"><td><a href="#">PXK00390</a></td><td>11/12/2026</td><td>Xuất</td><td>Xuất cho sản xuất</td><td>DEGOCT › Bao bì</td><td><span class="muted">-</span></td><td>YCSX0040</td><td class="n">2</td><td class="n">2.360.000</td><td><span class="badge b-ok">Đã xác nhận</span></td><td>Nguyễn A</td></tr>
+          <tr class="r" data-type="tr" data-st="transit" data-wh="AGRI DEGOCT" data-src="prod"><td><a href="#" data-go="doc">PCK00041</a></td><td>10/12/2026</td><td>Chuyển</td><td>Chuyển đi gia công</td><td>DEGOCT › Bao bì</td><td>AGRI › Hàng DEGO</td><td>YCSX0041</td><td class="n">1</td><td class="n">2.950.000</td><td><span class="badge b-tr">Đang vận chuyển</span> <span class="muted">2 ngày</span></td><td>Nguyễn A</td></tr>
+          <tr class="r" data-type="out" data-st="draft" data-wh="DEGOCT" data-src="inc"><td><a href="#">PXK00388</a></td><td>10/12/2026</td><td>Xuất</td><td>Tiêu hủy</td><td>DEGOCT › Hủy</td><td><span class="muted">-</span></td><td>Biên bản BBTH0003</td><td class="n">2</td><td class="n">-</td><td><span class="badge">Nháp</span></td><td>Lê C</td></tr>
+          <tr class="r" data-type="tr" data-st="posted" data-wh="DEGOCT" data-src="inc"><td><a href="#">PCK00040</a></td><td>09/12/2026</td><td>Chuyển nội bộ</td><td>Đưa sang chờ tiêu hủy</td><td>DEGOCT › Lỗi</td><td>DEGOCT › Hủy</td><td>Sự cố SC0012</td><td class="n">1</td><td class="n">88.500</td><td><span class="badge b-ok">Đã xác nhận</span></td><td>Lê C</td></tr>
+          <tr class="r" data-type="tr" data-st="posted" data-wh="DEGOCT" data-src="inc"><td><a href="#">PCK00039</a></td><td>08/12/2026</td><td>Chuyển nội bộ</td><td>Kiểm thấy lỗi</td><td>DEGOCT › Bao bì</td><td>DEGOCT › Lỗi</td><td>Sự cố SC0012</td><td class="n">3</td><td class="n">690.000</td><td><span class="badge b-ok">Đã xác nhận</span></td><td>Lê C</td></tr>
+          <tr class="r" data-type="in" data-st="posted" data-wh="DEGOCT" data-src="po"><td><a href="#" data-go="in">PNK00220</a></td><td>08/12/2026</td><td>Nhập</td><td>Mua hàng</td><td><span class="muted">-</span></td><td>DEGOCT › Bao bì</td><td>ĐMH DMH00512</td><td class="n">2</td><td class="n">41.200.000</td><td><span class="badge b-ok">Đã xác nhận</span></td><td>Nguyễn A</td></tr>
+          <tr class="r" data-type="tr" data-st="transit" data-wh="AGRI MEKONG" data-src="none"><td><a href="#">PCK00038</a></td><td>02/12/2026</td><td>Chuyển</td><td>Chuyển thành phẩm đi bán</td><td>AGRI › Hàng DEGO</td><td>MEKONG › Thành phẩm</td><td><span class="muted">-</span></td><td class="n">3</td><td class="n">120.000.000</td><td><span class="badge b-tr">Đang vận chuyển</span> <span class="badge b-bad">quá 10 ngày</span></td><td>Phạm D</td></tr>
+          <tr class="r" data-type="in" data-st="cancel" data-wh="DEGOCT" data-src="po"><td><a href="#">PNK00205</a></td><td>01/12/2026</td><td>Nhập</td><td>Mua hàng</td><td><span class="muted">-</span></td><td>DEGOCT › Bao bì</td><td>ĐMH DMH00488</td><td class="n">1</td><td class="n">9.900.000</td><td><span class="badge b-off">Đã hủy</span> <span class="muted">bởi PHU00007</span></td><td>Trần B</td></tr>
+          <tr class="r" data-type="adj" data-st="posted" data-wh="DEGOCT" data-src="recon"><td><a href="#">PDC00031</a></td><td>30/11/2026</td><td>Điều chỉnh</td><td>Kiểm kê chênh lệch</td><td>DEGOCT › Bao bì</td><td><span class="muted">-</span></td><td>Kiểm kê KK2611</td><td class="n">4</td><td class="n">-1.240.000</td><td><span class="badge b-ok">Đã xác nhận</span></td><td>Lê C</td></tr>
+        </table>
+        </div>
+        <div class="legend"><b>Chuyển nội bộ</b> (giữa hai kho con của cùng một kho) xác nhận một lần là xong. <b>Chuyển</b> giữa hai kho vật lý đi hai bước: xác nhận xuất thì hàng sang <i>Đang vận chuyển</i>, kho đến bấm <i>Nhận hàng</i> thì hàng mới vào kho đến. Phiếu đã xác nhận không sửa, không xóa; muốn bỏ thì bấm Hủy, máy tự lập phiếu hủy ngược lại. Cột Giá trị chỉ hiện với người có quyền xem giá trị.</div>
+      </div>
+    </section>
+
+    <!-- ============ 6. CHI TIẾT PHIẾU CHUYỂN ============ -->
+    <section id="v-doc" class="hidden">
+      <div class="crumb"><a href="#" data-go="docs">Phiếu kho</a> / PCK00041</div>
+      <div class="row">
+        <h1>PCK00041 · Phiếu chuyển</h1><span class="badge b-tr">Đang vận chuyển</span><span class="muted">2 ngày</span>
+        <span class="sp"></span>
+        <button class="btn">In phiếu</button>
+        <button class="btn danger">Hủy phiếu</button>
+        <button class="btn pri" id="btn-recv">Nhận hàng</button>
+      </div>
+      <div class="steps">
+        <div class="done">1. Nháp · 10/12 08:15</div>
+        <div class="done">2. Đã xuất khỏi Dego Cần Thơ · 10/12 09:02</div>
+        <div class="now">3. Đang vận chuyển</div>
+        <div>4. Agrifuture đã nhận</div>
+      </div>
+      <div class="cols3" style="margin-top:10px">
+        <div class="card pad"><div class="ctitle">Đi từ</div><dl class="kv">
+          <dt>Kho › kho con</dt><dd>Dego Cần Thơ › Bao bì</dd><dt>Người xuất</dt><dd>Nguyễn Văn A</dd><dt>Ngày xuất</dt><dd>10/12/2026 09:02</dd></dl></div>
+        <div class="card pad"><div class="ctitle">Đến</div><dl class="kv">
+          <dt>Kho › kho con</dt><dd>Agrifuture › Hàng DEGO</dd><dt>Người nhận</dt><dd>Phạm Thị D</dd><dt>Dự kiến tới</dt><dd>11/12/2026</dd></dl></div>
+        <div class="card pad"><div class="ctitle">Chứng từ</div><dl class="kv">
+          <dt>Lý do</dt><dd>Chuyển đi gia công</dd><dt>Chứng từ gốc</dt><dd><a href="#">YCSX0041</a></dd><dt>Xe / người giao</dt><dd>65C-123.45 · Tài xế E</dd><dt>Ghi chú</dt><dd>Giao trước 16h</dd></dl></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="filters"><b style="font-size:14px">Dòng hàng</b></div>
+        <div class="tbl-wrap"><table>
+          <tr><th>Mã</th><th>Tên hàng</th><th>ĐVT</th><th class="n">Số lượng chuyển</th><th class="n">Kho đi: trước</th><th class="n">Kho đi: sau</th><th class="n">Kho đến: hiện có</th><th class="n tot">Số lượng nhận</th><th class="n">Chênh lệch</th><th class="n">Giá trị</th></tr>
+          <tr><td>CHA0012</td><td>Chai PET 500ml trong</td><td>Cái</td><td class="n">1.000</td><td class="n">9.400</td><td class="n">8.400</td><td class="n">2.000</td><td class="n tot muted">chưa nhận</td><td class="n">-</td><td class="n">2.950.000</td></tr>
+        </table></div>
+      </div>
+      <div class="card pad hidden" id="recv-box" style="margin-top:12px; border-color:var(--pri)">
+        <div class="ctitle">Nhận hàng tại Agrifuture</div>
+        <table class="mini" style="max-width:760px">
+          <tr><th>Mã</th><th class="n">Đã chuyển</th><th class="n">Thực nhận</th><th>Phần thiếu xử lý thế nào</th></tr>
+          <tr><td>CHA0012</td><td class="n">1.000</td><td class="n"><span class="fi" style="display:inline-block;min-width:80px;text-align:right">980</span></td>
+            <td><span class="fi" style="display:inline-block">Hao hụt khi vận chuyển (lập phiếu điều chỉnh) ▾</span></td></tr>
+        </table>
+        <div class="muted" style="font-size:12px;margin-top:6px">Phần thiếu chọn một trong ba: <b>Vẫn còn đang đi</b> (để lại ở Đang vận chuyển, nhận tiếp lần sau) · <b>Hao hụt</b> (máy lập phiếu điều chỉnh giảm) · <b>Hàng lỗi</b> (nhận vào kho con Lỗi của kho đến). Kho tổng luôn khớp với số đã xuất.</div>
+        <div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn">Để sau</button><button class="btn pri">Xác nhận nhận hàng</button></div>
+      </div>
+      <div class="card pad" style="margin-top:12px">
+        <div class="ctitle">Lịch sử phiếu</div>
+        <ol class="timeline">
+          <li>10/12/2026 08:15 · Trần B lập nháp từ YCSX0041</li>
+          <li>10/12/2026 09:02 · Nguyễn Văn A xác nhận xuất: Dego Cần Thơ › Bao bì giảm 1.000, Đang vận chuyển tăng 1.000</li>
+          <li class="muted">Chờ Agrifuture nhận hàng</li>
+        </ol>
+      </div>
+    </section>
+
+
+
+    <!-- ============ 7. CHI TIẾT MỘT MÃ HÀNG ============ -->
+    <section id="v-item" class="hidden">
+      <div class="crumb" id="item-crumb"></div>
+      <div class="row">
+        <h1>CHA0012 · Chai PET 500ml trong</h1><span class="badge">DEGO</span><span class="badge">Bao bì</span><span class="badge">Cái</span>
+        <span class="sp"></span>
+        <select class="fi" id="item-scope"><option value="DEGOCT">Đang xem tại: Dego Cần Thơ</option><option value="KHOTONG">Đang xem tại: Kho tổng (mọi kho)</option></select>
+        <button class="btn">Xuất Excel</button>
+        <button class="btn pri">Lập phiếu ▾</button>
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:4px">Bản phác chỉ dựng số cho mã CHA0012; bấm mã nào cũng mở trang này.</div>
+
+      <div data-scope-box="DEGOCT">
+      <div class="kpis">
+        <div class="kpi"><div class="v">8.550</div><div class="l">Tồn tại kho (dùng được 8.400, lỗi 150)</div></div>
+        <div class="kpi"><div class="v">2.950</div><div class="l">Giá bình quân</div></div>
+        <div class="kpi"><div class="v">25.222.500</div><div class="l">Giá trị tồn tại kho</div></div>
+        <div class="kpi bad"><div class="v">1.600</div><div class="l">Thiếu so với mức tối thiểu 10.000</div></div>
+        <div class="kpi"><div class="v">10.000</div><div class="l">ĐMH đang về kho này</div></div>
+      </div>
+      <div class="grid2">
+        <div class="card pad"><div class="ctitle">Số lượng ở các kho con của Dego Cần Thơ</div>
+          <table class="mini"><tr><th>Kho con</th><th>Loại</th><th class="n">Số lượng</th><th class="n">Giá trị</th><th>Vào gần nhất</th></tr>
+            <tr><td>Nguyên liệu</td><td><span class="badge b-ok">Dùng được</span></td><td class="n muted">-</td><td class="n muted">-</td><td></td></tr>
+            <tr><td><b>Bao bì</b></td><td><span class="badge b-ok">Dùng được</span></td><td class="n"><b>8.400</b></td><td class="n">24.780.000</td><td>08/12 · PNK00220</td></tr>
+            <tr><td>Bán thành phẩm</td><td><span class="badge b-ok">Dùng được</span></td><td class="n muted">-</td><td class="n muted">-</td><td></td></tr>
+            <tr><td>Thành phẩm</td><td><span class="badge b-ok">Dùng được</span></td><td class="n muted">-</td><td class="n muted">-</td><td></td></tr>
+            <tr><td>Chờ kiểm</td><td><span class="badge b-wait">Chờ kiểm</span></td><td class="n muted">-</td><td class="n muted">-</td><td></td></tr>
+            <tr><td><b>Lỗi</b></td><td><span class="badge b-bad">Lỗi</span></td><td class="n bad"><b>150</b></td><td class="n">442.500</td><td>08/12 · PCK00039</td></tr>
+            <tr><td>Hủy</td><td><span class="badge b-off">Hủy, không tính</span></td><td class="n off">30</td><td class="n off">88.500</td><td>09/12 · PCK00040</td></tr>
+            <tr style="background:#f0f9ff"><td colspan="2"><b>Tồn tại kho</b> (không gồm Hủy)</td><td class="n"><b>8.550</b></td><td class="n"><b>25.222.500</b></td><td></td></tr>
+          </table>
+          <div class="muted" style="font-size:12px;margin-top:6px">Đang chuyển đi: 1.000 (<a href="#" data-go="doc">PCK00041</a> sang Agrifuture) · ĐMH đang về kho này: 10.000 (DMH00530)</div>
+        </div>
+        <div class="card pad"><div class="ctitle">Tiền trong kỳ 01/12 - 12/12</div><dl class="kv"><dt>Giá trị đầu kỳ</dt><dd>13.511.000</dd><dt>Nhập vào</dt><dd style="color:#065f46">+20.650.000</dd><dt>Xuất ra</dt><dd style="color:#b91c1c">-8.938.500</dd><dt>Giá trị cuối kỳ</dt><dd><b>25.222.500</b></dd><dt>Hàng Hủy</dt><dd class="muted">88.500 (không tính vào giá trị)</dd></dl><div class="muted" style="font-size:11px;margin-top:6px">Xuất ra gồm xuất cho sản xuất, chuyển đi kho khác và đưa sang Hủy.</div></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="filters"><b style="font-size:14px">Phiếu kho của mã này tại Dego Cần Thơ</b><span class="f">Từ 01/12/2026 đến 12/12/2026</span><span class="f">Kho con: Tất cả</span><span class="f">Lý do: Tất cả</span></div>
+        <div class="tbl-wrap"><table>
+<tr><th>Ngày</th><th>Số phiếu</th><th>Lý do</th><th>Kho con</th><th class="n">Nhập</th><th class="n">Xuất</th><th class="n tot">Tồn sau</th><th class="n">Đơn giá</th><th class="n">Tiền nhập</th><th class="n">Tiền xuất</th><th class="n">Giá trị tồn sau</th><th>Chứng từ gốc</th></tr>
+          <tr style="background:#f9fafb"><td>01/12/2026</td><td colspan="5"><b>Tồn đầu kỳ</b></td><td class="n tot">4.580</td><td></td><td></td><td></td><td class="n"><b>13.511.000</b></td><td></td></tr>
+          <tr><td>03/12/2026</td><td><a href="#">PNK00208</a></td><td>Mua hàng</td><td>Bao bì</td><td class="n in">+2.000</td><td class="n out"></td><td class="n tot">6.580</td><td class="n">2.950</td><td class="n in">5.900.000</td><td class="n out"></td><td class="n">19.411.000</td><td>ĐMH DMH00498</td></tr>
+          <tr><td>06/12/2026</td><td><a href="#">PXK00366</a></td><td>Xuất cho sản xuất</td><td>Bao bì</td><td class="n in"></td><td class="n out">-1.200</td><td class="n tot">5.380</td><td class="n">2.950</td><td class="n in"></td><td class="n out">3.540.000</td><td class="n">15.871.000</td><td>YCSX0039</td></tr>
+          <tr><td>08/12/2026</td><td><a href="#" data-go="in">PNK00220</a></td><td>Mua hàng</td><td>Bao bì</td><td class="n in">+5.000</td><td class="n out"></td><td class="n tot">10.380</td><td class="n">2.950</td><td class="n in">14.750.000</td><td class="n out"></td><td class="n">30.621.000</td><td>ĐMH DMH00512</td></tr>
+          <tr><td>08/12/2026</td><td><a href="#">PCK00039</a></td><td>Kiểm thấy lỗi</td><td>Bao bì → Lỗi</td><td class="n in">+180</td><td class="n out">-180</td><td class="n tot">10.380</td><td class="n">2.950</td><td class="n in"><span class="muted">nội bộ</span></td><td class="n out"><span class="muted">nội bộ</span></td><td class="n">30.621.000</td><td>Sự cố SC0012</td></tr>
+          <tr><td>09/12/2026</td><td><a href="#">PCK00040</a></td><td>Đưa sang chờ tiêu hủy</td><td>Lỗi → Hủy</td><td class="n in"></td><td class="n out">-30</td><td class="n tot">10.350</td><td class="n">2.950</td><td class="n in"></td><td class="n out">88.500</td><td class="n">30.532.500</td><td>Sự cố SC0012</td></tr>
+          <tr><td>10/12/2026</td><td><a href="#">PCK00041</a></td><td>Chuyển đi gia công</td><td>Bao bì → Agrifuture</td><td class="n in"></td><td class="n out">-1.000</td><td class="n tot">9.350</td><td class="n">2.950</td><td class="n in"></td><td class="n out">2.950.000</td><td class="n">27.582.500</td><td>YCSX0041</td></tr>
+          <tr><td>11/12/2026</td><td><a href="#">PXK00390</a></td><td>Xuất cho sản xuất</td><td>Bao bì</td><td class="n in"></td><td class="n out">-800</td><td class="n tot">8.550</td><td class="n">2.950</td><td class="n in"></td><td class="n out">2.360.000</td><td class="n">25.222.500</td><td>YCSX0040</td></tr>
+        </table></div>
+        <div class="legend">Mỗi dòng là một phiếu đã xác nhận có mã này. Cột Tồn sau và Giá trị tồn sau là của cả kho Dego Cần Thơ, không gồm kho con Hủy; chuyển giữa hai kho con (Bao bì sang Lỗi) không làm đổi tồn của kho.</div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="filters"><b style="font-size:14px">Đơn mua hàng có mã này, giao về Dego Cần Thơ</b><span class="sp"></span><span class="muted" style="font-size:12px">Chỉ người có quyền xem giá mới thấy khối này</span></div>
+        <div class="tbl-wrap"><table>
+          <tr><th>ĐMH</th><th>Nhà cung cấp</th><th>Ngày đặt</th><th class="n">Đặt</th><th class="n">Đã nhận</th><th class="n">Còn về</th><th class="n">Đơn giá</th><th class="n">Thành tiền</th><th>Phiếu nhập kho</th><th>Đề nghị thanh toán</th><th>Thanh toán</th></tr>
+          <tr><td><a href="#">DMH00530</a></td><td>NCC bao bì A (giả)</td><td>10/12/2026</td><td class="n">10.000</td><td class="n">0</td><td class="n">10.000</td><td class="n">3.050</td><td class="n">30.500.000</td><td class="muted">chưa nhận</td><td class="muted">-</td><td><span class="badge">Chưa đến hạn</span></td></tr>
+          <tr><td><a href="#">DMH00512</a></td><td>NCC bao bì A (giả)</td><td>01/12/2026</td><td class="n">5.000</td><td class="n">5.000</td><td class="n">0</td><td class="n">2.950</td><td class="n">14.750.000</td><td><a href="#" data-go="in">PNK00220</a></td><td><a href="#">YCTT0123</a></td><td><span class="badge b-tr">Đã trả 50%</span></td></tr>
+          <tr><td><a href="#">DMH00498</a></td><td>NCC bao bì B (giả)</td><td>25/11/2026</td><td class="n">2.000</td><td class="n">2.000</td><td class="n">0</td><td class="n">2.950</td><td class="n">5.900.000</td><td><a href="#">PNK00208</a></td><td><a href="#">YCTT0117</a></td><td><span class="badge b-ok">Đã trả đủ</span></td></tr>
+        </table></div>
+        <div class="legend">Giá bình quân hiện tại 2.950. Khi nhận đủ DMH00530 giá 3.050, giá bình quân tại kho dự kiến khoảng 3.004. Phiếu xuất luôn lấy giá bình quân lúc xuất.</div>
+      </div>
+      </div>
+
+      <div data-scope-box="KHOTONG" class="hidden">
+      <div class="kpis">
+        <div class="kpi"><div class="v">11.550</div><div class="l">Kho tổng (dùng được 10.400, lỗi 150, đang đi 1.000)</div></div>
+        <div class="kpi"><div class="v">2.950</div><div class="l">Giá bình quân</div></div>
+        <div class="kpi"><div class="v">34.072.500</div><div class="l">Giá trị tồn kho tổng</div></div>
+        <div class="kpi bad"><div class="v">600</div><div class="l">Thiếu so với mức tối thiểu 12.000</div></div>
+        <div class="kpi"><div class="v">10.000</div><div class="l">ĐMH đang về</div></div>
+      </div>
+      <div class="grid2">
+        <div class="card pad"><div class="ctitle">Số lượng ở các kho</div>
+          <table class="mini"><tr><th>Kho</th><th>Kho con</th><th>Loại</th><th class="n">Số lượng</th><th class="n">Giá trị</th></tr>
+            <tr><td rowspan="3"><a href="#" data-go="item" data-scope="DEGOCT">Dego Cần Thơ</a></td><td>Bao bì</td><td><span class="badge b-ok">Dùng được</span></td><td class="n">8.400</td><td class="n">24.780.000</td></tr>
+            <tr><td>Lỗi</td><td><span class="badge b-bad">Lỗi</span></td><td class="n bad">150</td><td class="n">442.500</td></tr>
+            <tr><td>Hủy</td><td><span class="badge b-off">Hủy, không tính</span></td><td class="n off">30</td><td class="n off">88.500</td></tr>
+            <tr><td>Agrifuture</td><td>Hàng DEGO</td><td><span class="badge b-ok">Dùng được</span></td><td class="n">2.000</td><td class="n">5.900.000</td></tr>
+            <tr><td>Đang vận chuyển</td><td>PCK00041 Dego CT → Agri</td><td><span class="badge b-tr">Đang đi</span></td><td class="n">1.000</td><td class="n">2.950.000</td></tr>
+            <tr style="background:#f0f9ff"><td colspan="3"><b>Kho tổng</b> (không gồm Hủy)</td><td class="n"><b>11.550</b></td><td class="n"><b>34.072.500</b></td></tr>
+          </table>
+          <div class="muted" style="font-size:12px;margin-top:6px">Bấm tên kho để xem mã này tại riêng kho đó.</div>
+        </div>
+        <div class="card pad"><div class="ctitle">Tiền trong kỳ 01/12 - 12/12</div><dl class="kv"><dt>Giá trị đầu kỳ</dt><dd>19.411.000</dd><dt>Nhập vào</dt><dd style="color:#065f46">+20.650.000</dd><dt>Xuất ra</dt><dd style="color:#b91c1c">-5.988.500</dd><dt>Giá trị cuối kỳ</dt><dd><b>34.072.500</b></dd><dt>Hàng Hủy</dt><dd class="muted">88.500 (không tính vào giá trị)</dd></dl><div class="muted" style="font-size:11px;margin-top:6px">Chuyển giữa các kho và sang Đang vận chuyển không làm đổi giá trị kho tổng; chỉ mua vào, xuất ra và đưa sang Hủy mới làm đổi.</div></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="filters"><b style="font-size:14px">Phiếu kho của mã này ở mọi kho</b><span class="f">Từ 01/12/2026 đến 12/12/2026</span><span class="f">Kho: Tất cả</span><span class="f">Lý do: Tất cả</span></div>
+        <div class="tbl-wrap"><table>
+<tr><th>Ngày</th><th>Số phiếu</th><th>Lý do</th><th>Kho con</th><th class="n">Nhập</th><th class="n">Xuất</th><th class="n tot">Tồn sau</th><th class="n">Đơn giá</th><th class="n">Tiền nhập</th><th class="n">Tiền xuất</th><th class="n">Giá trị tồn sau</th><th>Chứng từ gốc</th></tr>
+          <tr style="background:#f9fafb"><td>01/12/2026</td><td colspan="5"><b>Tồn đầu kỳ</b></td><td class="n tot">6.580</td><td></td><td></td><td></td><td class="n"><b>19.411.000</b></td><td></td></tr>
+          <tr><td>03/12/2026</td><td><a href="#">PNK00208</a></td><td>Mua hàng</td><td>Dego CT › Bao bì</td><td class="n in">+2.000</td><td class="n out"></td><td class="n tot">8.580</td><td class="n">2.950</td><td class="n in">5.900.000</td><td class="n out"></td><td class="n">25.311.000</td><td>ĐMH DMH00498</td></tr>
+          <tr><td>06/12/2026</td><td><a href="#">PXK00366</a></td><td>Xuất cho sản xuất</td><td>Dego CT › Bao bì</td><td class="n in"></td><td class="n out">-1.200</td><td class="n tot">7.380</td><td class="n">2.950</td><td class="n in"></td><td class="n out">3.540.000</td><td class="n">21.771.000</td><td>YCSX0039</td></tr>
+          <tr><td>08/12/2026</td><td><a href="#" data-go="in">PNK00220</a></td><td>Mua hàng</td><td>Dego CT › Bao bì</td><td class="n in">+5.000</td><td class="n out"></td><td class="n tot">12.380</td><td class="n">2.950</td><td class="n in">14.750.000</td><td class="n out"></td><td class="n">36.521.000</td><td>ĐMH DMH00512</td></tr>
+          <tr><td>08/12/2026</td><td><a href="#">PCK00039</a></td><td>Kiểm thấy lỗi</td><td>Dego CT › Bao bì → Lỗi</td><td class="n in">+180</td><td class="n out">-180</td><td class="n tot">12.380</td><td class="n">2.950</td><td class="n in"><span class="muted">nội bộ</span></td><td class="n out"><span class="muted">nội bộ</span></td><td class="n">36.521.000</td><td>Sự cố SC0012</td></tr>
+          <tr><td>09/12/2026</td><td><a href="#">PCK00040</a></td><td>Đưa sang chờ tiêu hủy</td><td>Dego CT › Lỗi → Hủy</td><td class="n in"></td><td class="n out">-30</td><td class="n tot">12.350</td><td class="n">2.950</td><td class="n in"></td><td class="n out">88.500</td><td class="n">36.432.500</td><td>Sự cố SC0012</td></tr>
+          <tr><td>10/12/2026</td><td><a href="#">PCK00041</a></td><td>Chuyển đi gia công</td><td>Dego CT → Đang vận chuyển</td><td class="n in">+1.000</td><td class="n out">-1.000</td><td class="n tot">12.350</td><td class="n">2.950</td><td class="n in"><span class="muted">nội bộ</span></td><td class="n out"><span class="muted">nội bộ</span></td><td class="n">36.432.500</td><td>YCSX0041</td></tr>
+          <tr><td>11/12/2026</td><td><a href="#">PXK00390</a></td><td>Xuất cho sản xuất</td><td>Dego CT › Bao bì</td><td class="n in"></td><td class="n out">-800</td><td class="n tot">11.550</td><td class="n">2.950</td><td class="n in"></td><td class="n out">2.360.000</td><td class="n">34.072.500</td><td>YCSX0040</td></tr>
+        </table></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="filters"><b style="font-size:14px">Đơn mua hàng có mã này, ở mọi kho</b><span class="sp"></span><span class="muted" style="font-size:12px">Chỉ người có quyền xem giá mới thấy khối này</span></div>
+        <div class="tbl-wrap"><table>
+          <tr><th>ĐMH</th><th>Nhà cung cấp</th><th>Ngày đặt</th><th class="n">Đặt</th><th class="n">Đã nhận</th><th class="n">Còn về</th><th class="n">Đơn giá</th><th class="n">Thành tiền</th><th>Phiếu nhập kho</th><th>Đề nghị thanh toán</th><th>Thanh toán</th></tr>
+          <tr><td><a href="#">DMH00530</a></td><td>NCC bao bì A (giả)</td><td>10/12/2026</td><td class="n">10.000</td><td class="n">0</td><td class="n">10.000</td><td class="n">3.050</td><td class="n">30.500.000</td><td class="muted">chưa nhận</td><td class="muted">-</td><td><span class="badge">Chưa đến hạn</span></td></tr>
+          <tr><td><a href="#">DMH00512</a></td><td>NCC bao bì A (giả)</td><td>01/12/2026</td><td class="n">5.000</td><td class="n">5.000</td><td class="n">0</td><td class="n">2.950</td><td class="n">14.750.000</td><td><a href="#" data-go="in">PNK00220</a></td><td><a href="#">YCTT0123</a></td><td><span class="badge b-tr">Đã trả 50%</span></td></tr>
+          <tr><td><a href="#">DMH00498</a></td><td>NCC bao bì B (giả)</td><td>25/11/2026</td><td class="n">2.000</td><td class="n">2.000</td><td class="n">0</td><td class="n">2.950</td><td class="n">5.900.000</td><td><a href="#">PNK00208</a></td><td><a href="#">YCTT0117</a></td><td><span class="badge b-ok">Đã trả đủ</span></td></tr>
+        </table></div>
+        <div class="legend">Giá bình quân hiện tại 2.950. Khi nhận đủ DMH00530 giá 3.050, giá bình quân tại kho dự kiến khoảng 3.004. Phiếu xuất luôn lấy giá bình quân lúc xuất.</div>
+      </div>
+      </div>
+    </section>
+
+    <!-- ============ 8. TỒN KHO (TRA CỨU) ============ -->
+    <section id="v-stock" class="hidden">
+      <div class="row" style="margin-bottom:4px">
+        <h1>Tồn kho</h1><span class="sp"></span>
+        <button class="btn">Xuất Excel</button>
+        <button class="btn" id="btn-full4">Phóng to</button>
+      </div>
+      <div class="muted" style="margin-bottom:10px">Tra cứu tồn và giá trị theo mã, theo kho, theo kho con. Đang vận chuyển tạm để chung ở đây, sau sẽ tách màn riêng.</div>
+      <div class="kpis">
+        <div class="kpi"><div class="v">298</div><div class="l">Mã đang có hàng</div></div>
+        <div class="kpi"><div class="v">4,12 tỷ</div><div class="l">Giá trị tồn (không gồm Hủy)</div></div>
+        <div class="kpi warn"><div class="v">0,18 tỷ</div><div class="l">Giá trị hàng lỗi</div></div>
+        <div class="kpi"><div class="v">0,02 tỷ</div><div class="l">Giá trị chờ tiêu hủy (không tính)</div></div>
+        <div class="kpi bad"><div class="v">9</div><div class="l">Mã dưới mức tối thiểu</div></div>
+      </div>
+      <div class="card" id="stock2-card">
+        <div class="filters">
+          <b style="font-size:14px">Xem theo</b>
+          <div class="seg" id="stock-mode"><button class="on" data-mode="item">Mỗi mã một dòng</button><button data-mode="sub">Mỗi mã, mỗi kho con một dòng</button></div>
+        </div>
+        <div class="filters" style="padding-top:0" data-ft="t-stock t-stock2">
+          <input class="fi" data-k="q" placeholder="Tìm mã, tên hàng...">
+          <select class="fi" data-k="wh"><option value="">Kho: Tất cả</option><option value="DEGOCT">Dego Cần Thơ</option><option value="AGRI">Agrifuture</option><option value="ANNONG">An Nông</option><option value="MEKONG">Mekong</option><option value="KHOCANG">Kho cảng</option><option value="VANCHUYEN">Đang vận chuyển</option></select>
+          <select class="fi" data-k="kind"><option value="">Loại kho con: Tất cả</option><option value="ok">Dùng được</option><option value="wait">Chờ kiểm</option><option value="bad">Lỗi</option><option value="hold">Giữ hộ</option><option value="del">Hủy</option></select>
+          <select class="fi" data-k="grp"><option value="">Nhóm hàng: Tất cả</option><option value="nl">Nguyên liệu</option><option value="bb">Bao bì</option><option value="btp">Bán thành phẩm</option><option value="tp">Thành phẩm</option></select>
+          <select class="fi" data-k="brand"><option value="">Thương hiệu: Tất cả</option><option>DEGO</option><option>IDA</option><option>N2SBIO</option></select>
+          <label class="chk"><input type="checkbox" class="fi" data-k="short"> Chỉ mã thiếu</label>
+          <label class="chk"><input type="checkbox" class="fi" data-k="defect"> Chỉ mã có lỗi</label>
+          <span class="cnt"></span><button class="btn sm clr">Xóa lọc</button>
+        </div>
+        <div class="tbl-wrap" id="stock-item-wrap"><table id="t-stock">
+          <tr><th>Mã</th><th>Tên hàng</th><th>Nhóm hàng</th><th>Thương hiệu</th><th>ĐVT</th><th class="n">Dùng được</th><th class="n">Lỗi</th><th class="n">Chờ kiểm</th><th class="n">Đang vận chuyển</th><th class="n">Kho cảng</th><th class="n tot">Kho tổng</th><th class="n off">Hủy<small>không tính</small></th><th class="n">ĐMH đang về<small>chưa tính</small></th><th class="n">Giá bình quân</th><th class="n">Giá trị</th><th class="n">Mức tối thiểu</th><th>Tình trạng</th></tr>
+          <tr class="r" data-grp="bb" data-brand="DEGO" data-wh="DEGOCT AGRI VANCHUYEN" data-kind="ok bad del" data-short="1" data-defect="1"><td><a href="#" data-go="item" data-scope="KHOTONG">CHA0012</a></td><td>Chai PET 500ml trong</td><td>Bao bì</td><td>DEGO</td><td>Cái</td><td class="n">10.400</td><td class="n bad">150</td><td class="n"></td><td class="n">1.000</td><td class="n"></td><td class="n tot">11.550</td><td class="n off">30</td><td class="n">10.000</td><td class="n">2.950</td><td class="n">34.072.500</td><td class="n">12.000</td><td><span class="badge b-bad">Thiếu 600</span></td></tr>
+          <tr class="r" data-grp="bb" data-brand="DEGO" data-wh="DEGOCT AGRI ANNONG" data-kind="ok"><td><a href="#" data-go="item" data-scope="KHOTONG">NAP0144</a></td><td>Nắp HDPE cổ 49</td><td>Bao bì</td><td>DEGO</td><td>Cái</td><td class="n">25.500</td><td class="n bad"></td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n tot">25.500</td><td class="n off"></td><td class="n"></td><td class="n">650</td><td class="n">16.575.000</td><td class="n">8.000</td><td><span class="badge b-ok">Đủ</span></td></tr>
+          <tr class="r" data-grp="bb" data-brand="IDA" data-wh="DEGOCT" data-kind="ok bad" data-short="1" data-defect="1"><td><a href="#" data-go="item" data-scope="KHOTONG">NHG4680</a></td><td>Nhãn sản phẩm A 250ml</td><td>Bao bì</td><td>IDA</td><td>Cái</td><td class="n">1.900</td><td class="n bad">40</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n tot">1.940</td><td class="n off"></td><td class="n">5.000</td><td class="n">1.200</td><td class="n">2.328.000</td><td class="n">3.000</td><td><span class="badge b-bad">Thiếu 1.100</span></td></tr>
+          <tr class="r" data-grp="nl" data-brand="DEGO" data-wh="DEGOCT" data-kind="ok del"><td><a href="#" data-go="item" data-scope="KHOTONG">NL0031</a></td><td>Nguyên liệu B (giả)</td><td>Nguyên liệu</td><td>DEGO</td><td>Kg</td><td class="n">350,5</td><td class="n bad"></td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n tot">350,5</td><td class="n off">12</td><td class="n">500</td><td class="n">85.000</td><td class="n">29.792.500</td><td class="n">-</td><td><span class="muted">Chưa đặt mức</span></td></tr>
+          <tr class="r" data-grp="nl" data-brand="DEGO" data-wh="DEGOCT" data-kind="wait"><td><a href="#" data-go="item" data-scope="KHOTONG">NL0052</a></td><td>Nguyên liệu F (giả)</td><td>Nguyên liệu</td><td>DEGO</td><td>Kg</td><td class="n"></td><td class="n bad"></td><td class="n">200</td><td class="n"></td><td class="n"></td><td class="n tot">200</td><td class="n off"></td><td class="n"></td><td class="n">60.000</td><td class="n">12.000.000</td><td class="n">-</td><td><span class="badge b-wait">Chờ kiểm</span></td></tr>
+          <tr class="r" data-grp="nl" data-brand="DEGO" data-wh="KHOCANG" data-kind=""><td><a href="#" data-go="item" data-scope="KHOTONG">NL0060</a></td><td>Nguyên liệu nhập khẩu G (giả)</td><td>Nguyên liệu</td><td>DEGO</td><td>Kg</td><td class="n"></td><td class="n bad"></td><td class="n"></td><td class="n"></td><td class="n">2.000</td><td class="n tot">2.000</td><td class="n off"></td><td class="n"></td><td class="n">75.000</td><td class="n">150.000.000</td><td class="n">-</td><td><span class="muted">Chưa đặt mức</span></td></tr>
+          <tr class="r" data-grp="btp" data-brand="N2SBIO" data-wh="DEGOCT" data-kind="ok bad" data-defect="1"><td><a href="#" data-go="item" data-scope="KHOTONG">BTP0207</a></td><td>Bán thành phẩm C (giả)</td><td>Bán thành phẩm</td><td>N2SBIO</td><td>Lít</td><td class="n">1.200</td><td class="n bad">20</td><td class="n"></td><td class="n"></td><td class="n"></td><td class="n tot">1.220</td><td class="n off"></td><td class="n"></td><td class="n">42.000</td><td class="n">51.240.000</td><td class="n">800</td><td><span class="badge b-ok">Đủ</span></td></tr>
+          <tr class="r" data-grp="tp" data-brand="DEGO" data-wh="DEGOCT AGRI MEKONG VANCHUYEN" data-kind="ok bad del" data-defect="1"><td><a href="#" data-go="item" data-scope="KHOTONG">TP1103</a></td><td>Thành phẩm D 1L (giả)</td><td>Thành phẩm</td><td>DEGO</td><td>Chai</td><td class="n">5.638</td><td class="n bad">12</td><td class="n"></td><td class="n">240</td><td class="n"></td><td class="n tot">5.890</td><td class="n off">6</td><td class="n"></td><td class="n">48.000</td><td class="n">282.720.000</td><td class="n">-</td><td><span class="muted">Chưa đặt mức</span></td></tr>
+        </table></div>
+        <div class="tbl-wrap" id="stock-sub-wrap" style="display:none"><table id="t-stock2">
+          <tr><th>Mã</th><th>Tên hàng</th><th>Kho</th><th>Kho con</th><th>Loại</th><th>ĐVT</th><th class="n tot">Số lượng</th><th class="n">Giá bình quân</th><th class="n">Giá trị</th><th>Lần nhập gần nhất</th></tr>
+          <tr class="r" data-grp="bb" data-brand="DEGO" data-wh="DEGOCT" data-kind="ok"><td><a href="#" data-go="item" data-scope="DEGOCT">CHA0012</a></td><td>Chai PET 500ml trong</td><td>Dego Cần Thơ</td><td>Bao bì</td><td><span class="badge b-ok">Dùng được</span></td><td>Cái</td><td class="n tot">8.400</td><td class="n">2.950</td><td class="n">24.780.000</td><td>08/12 · PNK00220</td></tr>
+          <tr class="r" data-grp="bb" data-brand="DEGO" data-wh="DEGOCT" data-kind="bad"><td><a href="#" data-go="item" data-scope="DEGOCT">CHA0012</a></td><td>Chai PET 500ml trong</td><td>Dego Cần Thơ</td><td>Lỗi</td><td><span class="badge b-bad">Lỗi</span></td><td>Cái</td><td class="n tot">150</td><td class="n">2.950</td><td class="n">442.500</td><td>08/12 · PCK00039</td></tr>
+          <tr class="r" data-grp="bb" data-brand="DEGO" data-wh="DEGOCT" data-kind="del"><td><a href="#" data-go="item" data-scope="DEGOCT">CHA0012</a></td><td>Chai PET 500ml trong</td><td>Dego Cần Thơ</td><td>Hủy</td><td><span class="badge b-off">Hủy, không tính</span></td><td>Cái</td><td class="n tot">30</td><td class="n">2.950</td><td class="n off">88.500</td><td>09/12 · PCK00040</td></tr>
+          <tr class="r" data-grp="bb" data-brand="DEGO" data-wh="AGRI" data-kind="ok"><td><a href="#" data-go="item" data-scope="KHOTONG">CHA0012</a></td><td>Chai PET 500ml trong</td><td>Agrifuture</td><td>Hàng DEGO</td><td><span class="badge b-ok">Dùng được</span></td><td>Cái</td><td class="n tot">2.000</td><td class="n">2.950</td><td class="n">5.900.000</td><td>25/11 · PCK00030</td></tr>
+          <tr class="r" data-grp="bb" data-brand="DEGO" data-wh="VANCHUYEN" data-kind="ok"><td><a href="#" data-go="item" data-scope="KHOTONG">CHA0012</a></td><td>Chai PET 500ml trong</td><td>Đang vận chuyển</td><td>PCK00041 Dego CT → Agri</td><td><span class="badge b-ok">Dùng được</span></td><td>Cái</td><td class="n tot">1.000</td><td class="n">2.950</td><td class="n">2.950.000</td><td>10/12 · PCK00041</td></tr>
+          <tr class="r" data-grp="bb" data-brand="DEGO" data-wh="DEGOCT" data-kind="ok"><td><a href="#" data-go="item" data-scope="DEGOCT">NAP0144</a></td><td>Nắp HDPE cổ 49</td><td>Dego Cần Thơ</td><td>Bao bì</td><td><span class="badge b-ok">Dùng được</span></td><td>Cái</td><td class="n tot">22.000</td><td class="n">650</td><td class="n">14.300.000</td><td>01/12 · PNK00206</td></tr>
+          <tr class="r" data-grp="bb" data-brand="DEGO" data-wh="AGRI" data-kind="ok"><td><a href="#" data-go="item" data-scope="KHOTONG">NAP0144</a></td><td>Nắp HDPE cổ 49</td><td>Agrifuture</td><td>Hàng DEGO</td><td><span class="badge b-ok">Dùng được</span></td><td>Cái</td><td class="n tot">3.000</td><td class="n">650</td><td class="n">1.950.000</td><td>25/11 · PCK00030</td></tr>
+          <tr class="r" data-grp="bb" data-brand="DEGO" data-wh="ANNONG" data-kind="ok"><td><a href="#" data-go="item" data-scope="KHOTONG">NAP0144</a></td><td>Nắp HDPE cổ 49</td><td>An Nông</td><td>Hàng DEGO</td><td><span class="badge b-ok">Dùng được</span></td><td>Cái</td><td class="n tot">500</td><td class="n">650</td><td class="n">325.000</td><td>20/11 · PCK00027</td></tr>
+          <tr class="r" data-grp="bb" data-brand="IDA" data-wh="DEGOCT" data-kind="ok"><td><a href="#" data-go="item" data-scope="DEGOCT">NHG4680</a></td><td>Nhãn sản phẩm A 250ml</td><td>Dego Cần Thơ</td><td>Bao bì</td><td><span class="badge b-ok">Dùng được</span></td><td>Cái</td><td class="n tot">1.900</td><td class="n">1.200</td><td class="n">2.280.000</td><td>20/11 · PNK00180</td></tr>
+          <tr class="r" data-grp="bb" data-brand="IDA" data-wh="DEGOCT" data-kind="bad"><td><a href="#" data-go="item" data-scope="DEGOCT">NHG4680</a></td><td>Nhãn sản phẩm A 250ml</td><td>Dego Cần Thơ</td><td>Lỗi</td><td><span class="badge b-bad">Lỗi</span></td><td>Cái</td><td class="n tot">40</td><td class="n">1.200</td><td class="n">48.000</td><td>06/12 · PCK00037</td></tr>
+          <tr class="r" data-grp="nl" data-brand="DEGO" data-wh="DEGOCT" data-kind="ok"><td><a href="#" data-go="item" data-scope="DEGOCT">NL0031</a></td><td>Nguyên liệu B (giả)</td><td>Dego Cần Thơ</td><td>Nguyên liệu</td><td><span class="badge b-ok">Dùng được</span></td><td>Kg</td><td class="n tot">350,5</td><td class="n">85.000</td><td class="n">29.792.500</td><td>05/12 · PNK00212</td></tr>
+          <tr class="r" data-grp="nl" data-brand="DEGO" data-wh="DEGOCT" data-kind="del"><td><a href="#" data-go="item" data-scope="DEGOCT">NL0031</a></td><td>Nguyên liệu B (giả)</td><td>Dego Cần Thơ</td><td>Hủy</td><td><span class="badge b-off">Hủy, không tính</span></td><td>Kg</td><td class="n tot">12</td><td class="n">85.000</td><td class="n off">1.020.000</td><td>02/12 · PCK00036</td></tr>
+          <tr class="r" data-grp="tp" data-brand="DEGO" data-wh="MEKONG" data-kind="ok"><td><a href="#" data-go="item" data-scope="KHOTONG">TP1103</a></td><td>Thành phẩm D 1L (giả)</td><td>Mekong</td><td>Thành phẩm</td><td><span class="badge b-ok">Dùng được</span></td><td>Chai</td><td class="n tot">850</td><td class="n">48.000</td><td class="n">40.800.000</td><td>28/11 · PCK00032</td></tr>
+                  <tr class="r" data-grp="nl" data-brand="DEGO" data-wh="DEGOCT" data-kind="wait"><td><a href="#" data-go="item" data-scope="DEGOCT">NL0052</a></td><td>Nguyên liệu F (giả)</td><td>Dego Cần Thơ</td><td>Chờ kiểm</td><td><span class="badge b-wait">Chờ kiểm</span></td><td>Kg</td><td class="n tot">200</td><td class="n">60.000</td><td class="n">12.000.000</td><td>11/12 · PNK00223</td></tr>
+          <tr class="r" data-grp="nl" data-brand="DEGO" data-wh="KHOCANG" data-kind=""><td><a href="#" data-go="item" data-scope="KHOTONG">NL0060</a></td><td>Nguyên liệu nhập khẩu G (giả)</td><td>Kho cảng</td><td>Hàng về cảng</td><td><span class="badge b-tr">Kho cảng, có tính</span></td><td>Kg</td><td class="n tot">2.000</td><td class="n">75.000</td><td class="n">150.000.000</td><td>09/12 · PNK00221</td></tr>
+          <tr class="r" data-grp="bb" data-brand="KHACH" data-wh="AGRI" data-kind="hold"><td><a href="#" data-go="item" data-scope="KHOTONG">KH0007</a></td><td>Bao bì khách gửi gia công (giả)</td><td>Agrifuture</td><td>Giữ hộ</td><td><span class="badge b-hold">Giữ hộ, không tính</span></td><td>Cái</td><td class="n tot">5.000</td><td class="n muted">-</td><td class="n off">-</td><td>03/12 · PNK00209</td></tr>
+        </table></div>
+        <div class="legend">Bấm mã để mở chi tiết mã (ở bảng kho con thì mở đúng kho của dòng đó). <i>Thiếu</i> = mức tối thiểu trừ (dùng được + đang vận chuyển + Kho cảng); hàng lỗi và hàng chờ kiểm không bù cho thiếu. Hàng giữ hộ không tính, xem ở chế độ <i>Mỗi mã, mỗi kho con một dòng</i>. <i>ĐMH đang về</i> chưa cộng vào tồn. Cột giá và giá trị chỉ hiện với người có quyền xem tiền.</div>
+      </div>
+    </section>
+
+    <!-- ============ 9. CHI TIẾT PHIẾU NHẬP ============ -->
+    <section id="v-in" class="hidden">
+      <div class="crumb"><a href="#" data-go="docs">Phiếu kho</a> / PNK00220</div>
+      <div class="row">
+        <h1>PNK00220 · Phiếu nhập</h1><span class="badge b-ok">Đã xác nhận</span><span class="muted">08/12/2026 14:20</span>
+        <span class="sp"></span>
+        <button class="btn">In phiếu</button>
+        <button class="btn">Sao chép</button>
+        <button class="btn danger">Hủy phiếu</button>
+      </div>
+      <div class="steps">
+        <div class="done">1. Nháp · Trần B lập 08/12 10:05 từ ĐMH</div>
+        <div class="done">2. Đã xác nhận · Nguyễn Văn A 08/12 14:20</div>
+        <div>Hủy (nếu cần): máy tự lập phiếu hủy ngược lại</div>
+      </div>
+      <div class="cols3" style="margin-top:10px">
+        <div class="card pad"><div class="ctitle">Nhập vào</div><dl class="kv">
+          <dt>Kho</dt><dd><a href="#" data-go="site">Dego Cần Thơ</a></dd><dt>Kho con</dt><dd>Bao bì (theo từng dòng)</dd>
+          <dt>Ngày nhập</dt><dd>08/12/2026</dd><dt>Lý do</dt><dd>Mua hàng</dd><dt>Công ty</dt><dd>Dego Organic</dd></dl></div>
+        <div class="card pad"><div class="ctitle">Chứng từ gốc</div><dl class="kv">
+          <dt>Đơn mua hàng</dt><dd><a href="#">DMH00512</a> · lần giao 1/1</dd><dt>Nhà cung cấp</dt><dd>NCC bao bì A (giả)</dd>
+          <dt>Số hóa đơn</dt><dd>0001234 · 08/12/2026</dd><dt>Xe giao</dt><dd>65C-555.66</dd><dt>Đề nghị thanh toán</dt><dd><a href="#">YCTT0123</a></dd></dl></div>
+        <div class="card pad"><div class="ctitle">Tiền <span class="muted" style="font-weight:400;font-size:11px">(chỉ người có quyền xem tiền)</span></div><dl class="kv">
+          <dt>Tiền hàng chưa VAT</dt><dd><b>41.200.000</b></dd><dt>Thuế GTGT trên hóa đơn</dt><dd>3.296.000 <span class="muted">(không vào giá vốn)</span></dd>
+          <dt>Tổng theo hóa đơn</dt><dd>44.496.000</dd><dt>Khớp với ĐMH</dt><dd><span class="badge b-ok">Khớp</span></dd></dl></div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="filters"><b style="font-size:14px">Dòng hàng</b><span class="sp"></span><span class="muted" style="font-size:12px">Tồn trước / sau là của kho con nhận hàng</span></div>
+        <div class="tbl-wrap"><table>
+          <tr><th>Mã</th><th>Tên hàng</th><th>ĐVT</th><th>Kho con</th><th class="n">Theo ĐMH</th><th class="n tot">Thực nhận</th><th class="n">Tồn trước</th><th class="n">Tồn sau</th><th>Kiểm hàng</th><th class="n">Đơn giá</th><th class="n">Thành tiền</th><th>Lô / hạn dùng</th></tr>
+          <tr><td><a href="#" data-go="item" data-scope="DEGOCT">CHA0012</a></td><td>Chai PET 500ml trong</td><td>Cái</td><td>Bao bì</td><td class="n">5.000</td><td class="n tot">5.000</td><td class="n">5.380</td><td class="n">10.380</td><td><span class="badge b-ok">Đạt</span></td><td class="n">2.950</td><td class="n">14.750.000</td><td class="muted">-</td></tr>
+          <tr><td><a href="#" data-go="item" data-scope="DEGOCT">TEM0021</a></td><td>Tem niêm phong (giả)</td><td>Cái</td><td>Bao bì</td><td class="n">27.000</td><td class="n tot">26.450</td><td class="n">3.100</td><td class="n">29.550</td><td><span class="badge b-tr">Thiếu 550</span></td><td class="n">1.000</td><td class="n">26.450.000</td><td class="muted">-</td></tr>
+          <tr style="background:#f0f9ff"><td colspan="10"><b>Cộng</b></td><td class="n"><b>41.200.000</b></td><td></td></tr>
+        </table></div>
+        <div class="legend">Thiếu 550 tem: thu mua đã ghi vào ĐMH là NCC giao bù lần sau (ĐMH còn về 550). Phiếu đã xác nhận không sửa được; sai thì bấm <i>Hủy phiếu</i> rồi <i>Sao chép</i> để lập lại.</div>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <div class="card pad">
+          <div class="ctitle">Đính kèm (2)</div>
+          <div class="row" style="gap:8px"><span class="badge">bien-ban-giao-nhan.pdf</span><span class="badge">anh-hang-ve.jpg</span><span class="sp"></span><button class="btn sm">+ Thêm tệp</button></div>
+          <div class="ctitle" style="margin-top:14px">Bình luận</div>
+          <div style="font-size:12px"><b>Nguyễn Văn A</b> <span class="muted">08/12 14:18</span><br>Tem về thiếu 1 thùng, đã báo thu mua.</div>
+          <div style="font-size:12px;margin-top:6px"><b>Trần B (thu mua)</b> <span class="muted">08/12 15:02</span><br>NCC xác nhận giao bù cùng đợt sau.</div>
+          <div class="fi" style="margin-top:8px;color:#9ca3af">Viết bình luận, gõ @ để gọi người...</div>
+        </div>
+        <div class="card pad">
+          <div class="ctitle">Lịch sử phiếu</div>
+          <ol class="timeline" style="font-size:12px">
+            <li>08/12 10:05 · Trần B lập nháp từ DMH00512, máy điền sẵn 2 dòng</li>
+            <li>08/12 14:10 · Nguyễn Văn A sửa số nhận dòng TEM0021: 27.000 → 26.450, ghi chú "thiếu 1 thùng"</li>
+            <li>08/12 14:15 · Nguyễn Văn A đính kèm 2 tệp</li>
+            <li>08/12 14:20 · Nguyễn Văn A xác nhận phiếu: Bao bì tăng 2 mã, ĐMH DMH00512 ghi nhận đã nhận</li>
+          </ol>
+          <div class="muted" style="font-size:11px">Toàn bộ thao tác của mọi phiếu xem ở <a href="#" data-go="log">Nhật ký kho</a>.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 10. NHẬT KÝ KHO ============ -->
+    <section id="v-log" class="hidden">
+      <div class="row" style="margin-bottom:10px">
+        <h1>Nhật ký kho</h1><span class="sp"></span><button class="btn">Xuất Excel</button>
+      </div>
+      <div class="muted" style="margin-bottom:10px">Mọi thao tác trong phân hệ Kho: lập, sửa, xác nhận, hủy phiếu; thêm, sửa kho và kho con; đổi mức tối thiểu; việc máy tự làm. Không ai xóa được nhật ký.</div>
+      <div class="card">
+        <div class="filters" data-ft="t-log">
+          <input class="fi" data-k="q" placeholder="Tìm số phiếu, mã hàng, nội dung...">
+          <select class="fi" data-k="act"><option value="">Hành động: Tất cả</option><option value="create">Lập phiếu</option><option value="edit">Sửa phiếu nháp</option><option value="confirm">Xác nhận</option><option value="cancel">Hủy phiếu</option><option value="warehouse">Thêm, sửa kho</option><option value="setting">Đổi mức tối thiểu</option><option value="auto">Máy tự làm</option></select>
+          <select class="fi" data-k="who"><option value="">Người: Tất cả</option><option>Nguyễn Văn A</option><option>Trần B</option><option>Lê C</option><option>Hệ thống</option></select>
+          <select class="fi" data-k="wh"><option value="">Kho: Tất cả</option><option value="DEGOCT">Dego Cần Thơ</option><option value="AGRI">Agrifuture</option></select>
+          <span class="f">Từ 01/12/2026 đến 12/12/2026</span>
+          <span class="cnt"></span><button class="btn sm clr">Xóa lọc</button>
+        </div>
+        <div class="tbl-wrap"><table id="t-log">
+          <tr><th>Thời gian</th><th>Người</th><th>Hành động</th><th>Đối tượng</th><th>Nội dung (trước → sau)</th><th>Từ đâu</th></tr>
+          <tr class="r" data-act="create" data-who="Trần B" data-wh="DEGOCT"><td>12/12/2026 16:40</td><td>Trần B</td><td><span class="badge">Lập phiếu</span></td><td>PNK00221</td><td>Lập nháp từ ĐMH DMH00530, 1 dòng</td><td class="muted">Máy tính</td></tr>
+          <tr class="r" data-act="setting" data-who="Lê C" data-wh="DEGOCT"><td>12/12/2026 09:12</td><td>Lê C</td><td><span class="badge b-tr">Đổi mức tối thiểu</span></td><td>CHA0012 tại Dego Cần Thơ</td><td>8.000 → 10.000</td><td class="muted">Máy tính</td></tr>
+          <tr class="r" data-act="confirm" data-who="Nguyễn Văn A" data-wh="DEGOCT"><td>11/12/2026 15:30</td><td>Nguyễn Văn A</td><td><span class="badge b-ok">Xác nhận phiếu</span></td><td>PXK00392</td><td>Thành phẩm giảm 1 mã</td><td class="muted">Điện thoại</td></tr>
+          <tr class="r" data-act="confirm" data-who="Nguyễn Văn A" data-wh="DEGOCT"><td>11/12/2026 08:45</td><td>Nguyễn Văn A</td><td><span class="badge b-ok">Xác nhận phiếu</span></td><td>PXK00390</td><td>Bao bì giảm 2 mã</td><td class="muted">Máy tính</td></tr>
+          <tr class="r" data-act="confirm" data-who="Nguyễn Văn A" data-wh="DEGOCT AGRI"><td>10/12/2026 09:02</td><td>Nguyễn Văn A</td><td><span class="badge b-ok">Xác nhận xuất (chuyển)</span></td><td><a href="#" data-go="doc">PCK00041</a></td><td>Dego CT › Bao bì -1.000, Đang vận chuyển +1.000</td><td class="muted">Máy tính</td></tr>
+          <tr class="r" data-act="auto" data-who="Hệ thống" data-wh="DEGOCT"><td>09/12/2026 17:20</td><td>Hệ thống</td><td><span class="badge b-off">Tự cập nhật</span></td><td>DMH00512</td><td>Ghi số đã nhận từ PNK00220 sang ĐMH</td><td class="muted">Tự động</td></tr>
+          <tr class="r" data-act="warehouse" data-who="Lê C" data-wh="AGRI"><td>09/12/2026 11:00</td><td>Lê C</td><td><span class="badge b-all">Thêm kho con</span></td><td>Kho Agrifuture</td><td>Thêm kho con Hủy (loại Hủy)</td><td class="muted">Máy tính</td></tr>
+          <tr class="r" data-act="confirm" data-who="Nguyễn Văn A" data-wh="DEGOCT"><td>08/12/2026 14:20</td><td>Nguyễn Văn A</td><td><span class="badge b-ok">Xác nhận phiếu</span></td><td><a href="#" data-go="in">PNK00220</a></td><td>Bao bì tăng 2 mã</td><td class="muted">Máy tính</td></tr>
+          <tr class="r" data-act="edit" data-who="Nguyễn Văn A" data-wh="DEGOCT"><td>08/12/2026 14:10</td><td>Nguyễn Văn A</td><td><span class="badge">Sửa phiếu nháp</span></td><td><a href="#" data-go="in">PNK00220</a></td><td>TEM0021 thực nhận 27.000 → 26.450</td><td class="muted">Máy tính</td></tr>
+          <tr class="r" data-act="cancel" data-who="Trần B" data-wh="DEGOCT"><td>02/12/2026 10:30</td><td>Trần B</td><td><span class="badge b-bad">Hủy phiếu</span></td><td>PNK00205</td><td>Lý do: nhập nhầm kho; máy lập phiếu hủy PHU00007</td><td class="muted">Máy tính</td></tr>
+          <tr class="r" data-act="warehouse" data-who="Lê C" data-wh="DEGOCT"><td>01/12/2026 08:00</td><td>Lê C</td><td><span class="badge b-all">Sửa kho</span></td><td>Kho Dego Cần Thơ</td><td>Giờ nhận hàng: 8:00-16:00 → 7:30-16:30</td><td class="muted">Máy tính</td></tr>
+        </table></div>
+        <div class="legend">Người có quyền quản lý kho xem được cả nhật ký; thủ kho chỉ thấy nhật ký của kho mình được giao. Lịch sử riêng của từng phiếu vẫn hiện ngay trên phiếu.</div>
+      </div>
+    </section>
+
+    <!-- ============ 11. BÁO CÁO KHO ============ -->
+    <section id="v-rep" class="hidden">
+      <div class="row" style="margin-bottom:10px"><h1>Báo cáo kho</h1></div>
+      <div style="display:grid;grid-template-columns:230px minmax(0,1fr);gap:12px;align-items:start">
+        <div class="card pad replist">
+          <div class="gt" style="padding-left:2px">Tồn kho</div>
+          <a href="#" class="rp on">Xuất nhập tồn theo kỳ</a>
+          <a href="#" class="rp">Tồn theo kho con</a>
+          <a href="#" class="rp">Hàng dưới mức tối thiểu</a>
+          <a href="#" class="rp">Hàng lỗi và chờ tiêu hủy</a>
+          <a href="#" class="rp">Hàng tồn lâu không xuất</a>
+          <div class="gt" style="padding-left:2px">Luân chuyển</div>
+          <a href="#" class="rp">Hàng đang vận chuyển quá hạn</a>
+          <a href="#" class="rp">Nhận hàng lệch so với ĐMH</a>
+          <a href="#" class="rp">Xuất cho sản xuất theo yêu cầu</a>
+          <div class="gt" style="padding-left:2px">Tiền (cần quyền xem tiền)</div>
+          <a href="#" class="rp">Giá trị tồn theo kho</a>
+          <a href="#" class="rp">Bảng kê chứng từ cho kế toán</a>
+          <div class="gt" style="padding-left:2px">Kiểm kê</div>
+          <a href="#" class="rp">Chênh lệch kiểm kê</a>
+        </div>
+        <div>
+          <div class="card" id="rep-card">
+            <div class="filters">
+              <b style="font-size:15px">Xuất nhập tồn theo kỳ</b><span class="sp"></span>
+              <label class="chk"><input type="checkbox" id="rep-money" checked> Hiện tiền</label>
+              <button class="btn">In</button><button class="btn">Xuất Excel</button><button class="btn" id="btn-full5">Phóng to</button>
+            </div>
+            <div class="filters" style="padding-top:0">
+              <span class="f">Kỳ: Tháng 12/2026 (01/12 - 12/12)</span>
+              <span class="f">Kho: Dego Cần Thơ</span>
+              <span class="f">Kho con: Tất cả trừ Hủy</span>
+              <span class="f">Nhóm hàng: Tất cả</span>
+              <span class="f">Thương hiệu: Tất cả</span>
+              <span class="f">Gộp theo: Mã hàng</span>
+            </div>
+            <div class="tbl-wrap"><table id="t-xnt">
+              <tr><th rowspan="2">Mã</th><th rowspan="2">Tên hàng</th><th rowspan="2">ĐVT</th><th colspan="2" style="text-align:center">Đầu kỳ</th><th colspan="2" style="text-align:center">Nhập</th><th colspan="2" style="text-align:center">Xuất</th><th colspan="2" style="text-align:center">Cuối kỳ</th></tr>
+              <tr><th class="n">Số lượng</th><th class="n m">Giá trị</th><th class="n">Số lượng</th><th class="n m">Giá trị</th><th class="n">Số lượng</th><th class="n m">Giá trị</th><th class="n">Số lượng</th><th class="n m">Giá trị</th></tr>
+          <tr><td><a href="#" data-go="item" data-scope="DEGOCT">CHA0012</a></td><td>Chai PET 500ml trong</td><td>Cái</td><td class="n">4.580</td><td class="n m">13.511.000</td><td class="n in">7.000</td><td class="n m in">20.650.000</td><td class="n out">3.030</td><td class="n m out">8.938.500</td><td class="n tot">8.550</td><td class="n m tot">25.222.500</td></tr>
+          <tr><td><a href="#" data-go="item" data-scope="DEGOCT">NAP0144</a></td><td>Nắp HDPE cổ 49</td><td>Cái</td><td class="n">20.000</td><td class="n m">13.000.000</td><td class="n in">5.000</td><td class="n m in">3.250.000</td><td class="n out">3.000</td><td class="n m out">1.950.000</td><td class="n tot">22.000</td><td class="n m tot">14.300.000</td></tr>
+          <tr><td><a href="#" data-go="item" data-scope="DEGOCT">NHG4680</a></td><td>Nhãn sản phẩm A 250ml</td><td>Cái</td><td class="n">2.500</td><td class="n m">3.000.000</td><td class="n in"></td><td class="n m in"></td><td class="n out">560</td><td class="n m out">672.000</td><td class="n tot">1.940</td><td class="n m tot">2.328.000</td></tr>
+          <tr><td><a href="#" data-go="item" data-scope="DEGOCT">NL0031</a></td><td>Nguyên liệu B (giả)</td><td>Kg</td><td class="n">412,5</td><td class="n m">35.062.500</td><td class="n in"></td><td class="n m in"></td><td class="n out">62</td><td class="n m out">5.270.000</td><td class="n tot">350,5</td><td class="n m tot">29.792.500</td></tr>
+              <tr style="background:#f0f9ff"><td colspan="3"><b>Cộng 4 mã</b></td><td></td><td class="n m"><b>64.573.500</b></td><td></td><td class="n m"><b>23.900.000</b></td><td></td><td class="n m"><b>16.830.500</b></td><td></td><td class="n m"><b>71.643.000</b></td></tr>
+            </table></div>
+            <div class="legend">Số lượng không cộng dồn vì khác đơn vị tính. Chuyển giữa hai kho con trong cùng kho không tính là nhập hay xuất; đưa sang kho con Hủy tính là xuất. Bấm số để mở danh sách phiếu làm nên số đó. Bỏ dấu <i>Hiện tiền</i> (hoặc người không có quyền xem tiền) thì chỉ còn cột số lượng.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+  function show(v) {
+    document.querySelectorAll('.switch button').forEach(function (x) { x.classList.toggle('on', x.dataset.v === v); });
+    var navGo = (v === 'site' || v === 'edit') ? 'list' : (v === 'doc' || v === 'in') ? 'docs' : v;
+    document.querySelectorAll('.side a').forEach(function (x) { x.classList.toggle('on', x.dataset.go === navGo && !x.dataset.st); });
+    ['list','site','total','edit','docs','doc','item','stock','in','log','rep'].forEach(function (k) { document.getElementById('v-' + k).classList.toggle('hidden', k !== v); });
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-v]').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.v); }); });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-go]');
+    if (!a) return;
+    e.preventDefault();
+    show(a.dataset.go);
+    if (a.dataset.go === 'item') setItemScope(a.dataset.scope || 'DEGOCT');
+  });
+  function setItemScope(sc) {
+    document.getElementById('item-scope').value = sc;
+    document.querySelectorAll('[data-scope-box]').forEach(function (b) { b.classList.toggle('hidden', b.dataset.scopeBox !== sc); });
+    document.getElementById('item-crumb').innerHTML = sc === 'KHOTONG'
+      ? '<a href="#" data-go="total">Kho tổng</a> / CHA0012'
+      : '<a href="#" data-go="list">Danh mục kho</a> / <a href="#" data-go="site">Dego Cần Thơ</a> / CHA0012';
+  }
+  document.getElementById('item-scope').addEventListener('change', function (e) { setItemScope(e.target.value); });
+  document.querySelectorAll('tr[data-exp]').forEach(function (tr) {
+    tr.addEventListener('click', function (e) {
+      if (e.target.closest('a')) return;
+      var rows = document.querySelectorAll('tr.' + tr.dataset.exp);
+      var open = rows[0].classList.contains('hidden');
+      rows.forEach(function (r) { r.classList.toggle('hidden', !open); });
+      var tg = tr.querySelector('.tg'); if (tg) tg.textContent = open ? '▾' : '▸';
+    });
+  });
+  function fullToggle(btnId, cardId) {
+    var btn = document.getElementById(btnId), card = document.getElementById(cardId);
+    btn.addEventListener('click', function () {
+      var on = card.classList.toggle('full');
+      btn.textContent = on ? 'Thu nhỏ' : 'Phóng to';
+    });
+  }
+  fullToggle('btn-full', 'stock-card');
+  fullToggle('btn-full2', 'total-card');
+  function norm(x) { return (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
+  function applyBar(bar) {
+    if (!bar) return;
+    var bars = document.querySelectorAll('[data-ft="' + bar.dataset.ft + '"]');
+    var ctrls = [];
+    bars.forEach(function (b) { b.querySelectorAll('.fi, .segf').forEach(function (c) { ctrls.push(c); }); });
+    var shown = 0, total = 0;
+    bar.dataset.ft.split(' ').forEach(function (id) {
+      var t = document.getElementById(id);
+      if (!t || t.parentElement.style.display === 'none') return;
+      t.querySelectorAll('tr.r').forEach(function (tr) {
+        var ok = true;
+        if (tr.dataset.pin !== '1') ctrls.forEach(function (c) {
+          var k = c.dataset.k, v;
+          if (c.classList.contains('segf')) { var on = c.querySelector('button.on'); v = on ? on.dataset.val : ''; }
+          else if (c.type === 'checkbox') { if (c.checked && tr.dataset[k] !== '1') ok = false; return; }
+          else v = c.value;
+          if (!v) return;
+          if (k === 'q') { if (norm(tr.textContent).indexOf(norm(v)) < 0) ok = false; }
+          else if ((' ' + (tr.dataset[k] || '') + ' ').indexOf(' ' + v + ' ') < 0) ok = false;
+        });
+        tr.style.display = ok ? '' : 'none';
+        if (!ok && tr.dataset.exp) document.querySelectorAll('tr.' + tr.dataset.exp).forEach(function (r) { r.classList.add('hidden'); });
+        total++; if (ok) shown++;
+      });
+    });
+    bars.forEach(function (b) { var cnt = b.querySelector('.cnt'); if (cnt) cnt.textContent = 'Hiện ' + shown + ' / ' + total; });
+  }
+  document.querySelectorAll('[data-ft]').forEach(function (bar) {
+    bar.querySelectorAll('.fi').forEach(function (c) {
+      c.addEventListener(c.tagName === 'INPUT' && c.type !== 'checkbox' ? 'input' : 'change', function () { applyBar(bar); });
+    });
+    bar.querySelectorAll('.segf button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        b.parentElement.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on'); applyBar(bar);
+      });
+    });
+    var clr = bar.querySelector('.clr');
+    if (clr) clr.addEventListener('click', function () {
+      document.querySelectorAll('[data-ft="' + bar.dataset.ft + '"]').forEach(function (b) {
+        b.querySelectorAll('.fi').forEach(function (c) { if (c.type === 'checkbox') c.checked = false; else if (c.tagName === 'SELECT') c.selectedIndex = 0; else c.value = ''; });
+        b.querySelectorAll('.segf').forEach(function (sg) { sg.querySelectorAll('button').forEach(function (x, i) { x.classList.toggle('on', i === 0); }); });
+      });
+      applyBar(bar);
+    });
+    applyBar(bar);
+  });
+  document.querySelectorAll('#stock-mode button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#stock-mode button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      var sub = b.dataset.mode === 'sub';
+      document.getElementById('stock-item-wrap').style.display = sub ? 'none' : '';
+      document.getElementById('stock-sub-wrap').style.display = sub ? '' : 'none';
+      applyBar(document.querySelector('[data-ft="t-stock t-stock2"]'));
+    });
+  });
+  fullToggle('btn-full4', 'stock2-card');
+  fullToggle('btn-full5', 'rep-card');
+  document.getElementById('rep-money').addEventListener('change', function (e) {
+    document.getElementById('rep-card').classList.toggle('nomoney', !e.target.checked);
+  });
+  document.getElementById('btn-recv').addEventListener('click', function () {
+    document.getElementById('recv-box').classList.toggle('hidden');
+  });
+  document.querySelectorAll('.side a[data-st]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      var b = document.querySelector('#docs-tabs button[data-val="' + a.dataset.st + '"]');
+      if (b) b.click();
+      document.querySelectorAll('.side a').forEach(function (x) { x.classList.toggle('on', x === a); });
+    });
+  });
+  fullToggle('btn-full3', 'docs-card');
+
+  var PRICE = { NL0052: 60000, CHA0012: 2950, NAP0144: 650, NHG4680: 1200, NL0031: 85000, BTP0207: 42000, TP1103: 48000 };
+  var SUB = {
+    NLDEGO: { name:'Nguyên liệu', kind:'Dùng được', cls:'b-ok', count:64, rows:[
+      ['NL0031','Nguyên liệu B (giả)','DEGO','Kg','350,5','05/12/2026 · PNK00212','10/12/2026 · PXK00388','-','Chưa đặt mức'],
+      ['NL0045','Nguyên liệu E (giả)','DEGO','Kg','1.240','28/11/2026 · PNK00198','09/12/2026 · PXK00381','500','Đủ'] ] },
+    VTBBDEGO: { name:'Bao bì', kind:'Dùng được', cls:'b-ok', count:118, rows:[
+      ['CHA0012','Chai PET 500ml trong','DEGO','Cái','8.400','08/12/2026 · PNK00220','10/12/2026 · PCK00041','10.000','Thiếu 1.600'],
+      ['NAP0144','Nắp HDPE cổ 49','DEGO','Cái','22.000','01/12/2026 · PNK00205','07/12/2026 · PXK00370','5.000','Đủ'],
+      ['NHG4680','Nhãn sản phẩm A 250ml','IDA','Cái','1.900','20/11/2026 · PNK00180','06/12/2026 · PXK00366','3.000','Thiếu 1.100'] ] },
+    BTPDEGO: { name:'Bán thành phẩm', kind:'Dùng được', cls:'b-ok', count:5, rows:[
+      ['BTP0207','Bán thành phẩm C (giả)','N2SBIO','Lít','1.200','04/12/2026 · PNK00210','-','800','Đủ'] ] },
+    TPDEGO: { name:'Thành phẩm', kind:'Dùng được', cls:'b-ok', count:25, rows:[
+      ['TP1103','Thành phẩm D 1L (giả)','DEGO','Chai','3.600','09/12/2026 · PNK00216','11/12/2026 · PXK00392','-','Chưa đặt mức'] ] },
+    DEGOCTQ: { name:'Chờ kiểm', kind:'Chờ kiểm, tính vào kho tổng, chưa dùng được', cls:'b-wait', count:1, rows:[
+      ['NL0052','Nguyên liệu F (giả)','DEGO','Kg','200','11/12/2026 · PNK00223 (chờ kết quả mẫu)','-','-','Chờ kiểm'] ] },
+    DEGOCTL: { name:'Lỗi', kind:'Lỗi, vẫn tính vào kho tổng', cls:'b-bad', count:3, rows:[
+      ['CHA0012','Chai PET 500ml trong','DEGO','Cái','150','08/12/2026 · PDC00031 (kiểm thấy móp)','-','-','Chờ xử lý'],
+      ['NHG4680','Nhãn sản phẩm A 250ml','IDA','Cái','40','06/12/2026 · PDC00029 (in lệch)','-','-','Chờ xử lý'],
+      ['BTP0207','Bán thành phẩm C (giả)','N2SBIO','Lít','20','04/12/2026 · PDC00027','-','-','Chờ xử lý'] ] },
+    DEGOCTH: { name:'Hủy', kind:'Hủy, không tính vào kho tổng', cls:'b-off', count:2, rows:[
+      ['CHA0012','Chai PET 500ml trong','DEGO','Cái','30','09/12/2026 · PCK00040 (từ kho Lỗi)','-','-','Chờ tiêu hủy'],
+      ['NL0031','Nguyên liệu B (giả)','DEGO','Kg','12','02/12/2026 · PCK00036 (hết hạn)','-','-','Chờ tiêu hủy'] ] }
+  };
+  function pickSub(code) {
+    document.querySelectorAll('#seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.sub === code); });
+    var all = code === 'all';
+    document.getElementById('all-table-wrap').style.display = all ? '' : 'none';
+    document.getElementById('sub-table-wrap').style.display = all ? 'none' : '';
+    document.getElementById('sub-head').classList.toggle('hidden', all);
+    if (all) { applyBar(document.querySelector('[data-ft~="sub-table"]')); return; }
+    var d = SUB[code];
+    var lossy = code === 'DEGOCTL' || code === 'DEGOCTH' || code === 'DEGOCTQ';
+    document.getElementById('sub-head').innerHTML =
+      '<b>' + d.name + '</b><span class="muted">Mã kho con ' + code + '</span>' +
+      '<span class="badge ' + d.cls + '">' + d.kind + '</span>' +
+      '<span>' + d.count + ' mã đang có hàng</span>' +
+      '<span class="sp"></span><button class="btn sm">Mở sổ giao dịch của kho con</button>' +
+      (code === 'DEGOCTQ' ? '<button class="btn sm pri">Kiểm xong: chuyển sang kho dùng được hoặc Lỗi</button>' : lossy ? '<button class="btn sm">Lập phiếu chuyển ra</button>' : '');
+    var h = '<tr><th>Mã</th><th>Tên hàng</th><th>Thương hiệu</th><th>ĐVT</th><th class="n tot">Số lượng</th><th class="n">Giá bình quân</th><th class="n">Giá trị</th>' +
+      '<th>' + (lossy ? 'Vào kho con này lúc · phiếu · lý do' : 'Lần nhập gần nhất') + '</th><th>Lần xuất gần nhất</th>' +
+      '<th class="n">Mức tối thiểu</th><th>Tình trạng</th><th></th></tr>';
+    d.rows.forEach(function (r) {
+      var st = r[8].indexOf('Thiếu') === 0 ? '<span class="badge b-bad">' + r[8] + '</span>' : r[8] === 'Đủ' ? '<span class="badge b-ok">Đủ</span>' : '<span class="muted">' + r[8] + '</span>';
+      var grp = /^NL/.test(r[0]) ? 'nl' : /^BTP/.test(r[0]) ? 'btp' : /^TP/.test(r[0]) ? 'tp' : 'bb';
+      var attrs = ' data-grp="' + grp + '" data-brand="' + r[2] + '"' + (r[8].indexOf('Thiếu') === 0 ? ' data-short="1"' : '') +
+        (['CHA0012','NHG4680','BTP0207'].indexOf(r[0]) >= 0 ? ' data-defect="1"' : '') + (['CHA0012','NHG4680','NL0031'].indexOf(r[0]) >= 0 ? ' data-incoming="1"' : '') + (r[0] === 'NL0052' ? ' data-wait="1"' : '');
+      var price = PRICE[r[0]] || 0, qty = parseFloat(r[4].replace(/\./g, '').replace(',', '.'));
+      h += '<tr class="r"' + attrs + '><td><a href="#" data-go="item" data-scope="DEGOCT">' + r[0] + '</a></td><td>' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td><td class="n tot">' + r[4] +
+        '</td><td class="n">' + price.toLocaleString('vi-VN') + '</td><td class="n' + (code === 'DEGOCTH' ? ' off' : '') + '">' + Math.round(qty * price).toLocaleString('vi-VN') +
+        '</td><td>' + r[5] + '</td><td>' + r[6] + '</td><td class="n">' + r[7] + '</td><td>' + st + '</td><td><button class="btn sm">Sổ giao dịch</button></td></tr>';
+    });
+    document.getElementById('sub-table').innerHTML = h;
+    applyBar(document.querySelector('[data-ft~="sub-table"]'));
+  }
+  document.querySelectorAll('[data-sub]').forEach(function (el) {
+    el.addEventListener('click', function (e) { e.preventDefault(); pickSub(el.dataset.sub); document.getElementById('stock-card').scrollIntoView({behavior:'smooth'}); });
+  });
+
+  show('list');
+</script>
+</body>
+</html>
