@@ -21,6 +21,21 @@ vi.mock('@/core/api', () => ({
 vi.mock('@/core/authorization/use-permission', () => ({
   usePermission: () => ({ can: () => true, canAccess: () => true }),
 }))
+//  Khối dùng chung có bài kiểm riêng; ở đây chỉ cần biết trang gắn đúng entity, đúng id.
+vi.mock('@/modules/procurement/components/document-attachments-card', () => ({
+  DocumentAttachmentsCard: (props: { entity: string; entityId: number; canManage: boolean }) => (
+    <div>{`tệp ${props.entity} ${props.entityId} ${props.canManage ? 'sửa' : 'xem'}`}</div>
+  ),
+}))
+vi.mock('@/modules/procurement/components/document-comments', () => ({
+  DocumentComments: (props: { entity: string; entityId: number }) => <div>{`bình luận ${props.entity} ${props.entityId}`}</div>,
+}))
+vi.mock('@/shared/audit', () => ({
+  AuditTimeline: (props: { entity: string; entityId: number }) => <div>{`nhật ký ${props.entity} ${props.entityId}`}</div>,
+}))
+vi.mock('@/modules/procurement/components/line-attachments', () => ({
+  LineAttachments: (props: { entity: string; lineId: number }) => <div>{`tệp dòng ${props.entity} ${props.lineId}`}</div>,
+}))
 
 function draftDoc(over: Partial<StockDoc> = {}): StockDoc {
   return {
@@ -221,6 +236,19 @@ describe('StockDocDetailPage line dialog', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  it('hangs attachments, comments and history on the doc, and line files on the opened line id', async () => {
+    mockDoc(twoLineDoc({ status: 2 }))
+    renderPage()
+
+    //  Phiếu đã xác nhận vẫn gắn tệp được: tệp không đổi tồn.
+    expect(await screen.findByText('tệp stock_doc 5 sửa')).toBeInTheDocument()
+    expect(screen.getByText('bình luận stock_doc 5')).toBeInTheDocument()
+    expect(screen.getByText('nhật ký stock_doc 5')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Xem chi tiết dòng 2' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('tệp dòng stock_doc_line 86')).toBeInTheDocument()
   })
 
   it('shows a confirmed doc read-only: no inputs, no Xong, no Xóa dòng', async () => {

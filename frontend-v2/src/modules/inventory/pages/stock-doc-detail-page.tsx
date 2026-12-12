@@ -6,6 +6,9 @@ import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
+import { DocumentAttachmentsCard } from '@/modules/procurement/components/document-attachments-card'
+import { DocumentComments } from '@/modules/procurement/components/document-comments'
+import { AuditTimeline } from '@/shared/audit'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { STOCK_DOC_STATUS_CODE, STOCK_DOC_TYPE, WAREHOUSE_TYPE_CODE, labelOf } from '@/shared/constants/statuses'
@@ -200,6 +203,8 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const canConfirm = !!doc && isDraft && !isAuto && can('stock_doc', 'approve')
   const canCancel = !!doc && isPosted && !doc.reverses_doc_id && can('stock_doc', 'cancel')
   const canDelete = !!doc && isDraft && !isAuto && can('stock_doc', 'delete')
+  //  Tệp đính kèm không đổi tồn nên gắn / gỡ được ở mọi trạng thái, kể cả phiếu tự sinh.
+  const canManageFiles = !!doc && can('stock_doc', 'write')
 
   const fieldEditable = (field: keyof StockDocHeaderDraft) =>
     canSaveDraft || (canEditPostedText && (POSTED_EDITABLE_FIELDS as readonly string[]).includes(field))
@@ -671,6 +676,15 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
             stockByLine={stockByLine}
           />
         </Card>
+
+        {/*  Khung chung của chứng từ như ĐMH: tệp đính kèm, trao đổi, nhật ký thao tác. Chỉ khi phiếu đã có id. */}
+        {doc && (
+          <>
+            <DocumentAttachmentsCard entity="stock_doc" entityId={doc.id} canManage={canManageFiles} />
+            <DocumentComments entity="stock_doc" entityId={doc.id} />
+            <AuditTimeline entity="stock_doc" entityId={doc.id} showMessage dense />
+          </>
+        )}
       </div>
 
       <StockDocLineDialog
@@ -696,6 +710,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         onDelete={() => {
           if (openLineIndex !== null) changeLines(lines.filter((_, i) => i !== openLineIndex))
         }}
+        canManageFiles={canManageFiles}
       />
       <StockConfirmDialog
         open={confirmOpen}

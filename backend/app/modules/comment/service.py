@@ -436,6 +436,24 @@ def save_mentions(db: Session, c: Comment, user_id: int) -> list[int]:
     return real_ids
 
 
+def delete_comments_of_doc(db: Session, entity: str, entity_id: int) -> int:
+    """Xóa mọi bình luận (kèm phản hồi, lượt thích, nhắc tên, tệp) của MỘT chứng từ bị xóa cứng. KHÔNG commit.
+
+    Dùng cho chứng từ không có xóa mềm (phiếu kho nháp): để lại thì bình luận mồ côi, chuông nhắc tên trỏ về trang
+    không tìm thấy. Nơi gọi tự commit cùng giao dịch xóa chứng từ.
+    """
+    from app.modules.attachment.service import delete_attachments_for
+
+    ids = [i for (i,) in db.query(Comment.id).filter(Comment.entity == entity, Comment.entity_id == entity_id).all()]
+    if not ids:
+        return 0
+    delete_attachments_for(db, [("comment", i) for i in ids], commit=False)
+    db.query(CommentReaction).filter(CommentReaction.comment_id.in_(ids)).delete(synchronize_session=False)
+    db.query(CommentMention).filter(CommentMention.comment_id.in_(ids)).delete(synchronize_session=False)
+    db.query(Comment).filter(Comment.id.in_(ids)).delete(synchronize_session=False)
+    return len(ids)
+
+
 def delete_comment(db: Session, c: Comment) -> int:
     """Xóa bình luận; nếu là GỐC thì cuốn theo toàn bộ phản hồi của nó.
 

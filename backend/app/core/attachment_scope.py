@@ -160,6 +160,14 @@ def parent_records(db: Session, entity: str, entity_id: int):
         from app.modules.employee.model import Employee
         return _fk(EmployeeConcurrent.employee_id, Employee, EmployeeConcurrent.id)
 
+    if entity == "stock_doc":
+        from app.modules.stock.model import StockDoc
+        return StockDoc, [entity_id]
+    if entity == "stock_doc_line":
+        #  Tệp của một dòng phiếu kho (bao-CR-810): phạm vi xét trên PHIẾU CHA của dòng.
+        from app.modules.stock.model import StockDoc, StockDocLine
+        return _fk(StockDocLine.doc_id, StockDoc, StockDocLine.id)
+
     #  Các loại dưới đây chưa có mặt trong `SCOPE_FIELDS` nên `apply_scope` không
     #  sinh mệnh đề nào — vẫn khai ở đây để ngày B-07 khai thêm là đính kèm siết
     #  theo, không phải mở lại tệp này.

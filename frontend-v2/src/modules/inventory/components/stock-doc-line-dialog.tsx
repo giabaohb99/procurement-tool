@@ -11,6 +11,7 @@ import { RequiredMark } from '@/shared/ui/required-mark'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
+import { LineAttachments } from '@/modules/procurement/components/line-attachments'
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
 import type { StockDocLineDraft } from '../types/stock-doc'
 import { effectiveQty, type LineStockView } from '../utils/stock-doc-form'
@@ -57,6 +58,8 @@ interface StockDocLineDialogProps {
   /** Mỗi lần sửa một ô: ghi thẳng vào đúng dòng của biểu mẫu (lưu phiếu vẫn bằng nút Lưu của trang), như hộp dòng ĐMH. */
   onChange: (line: StockDocLineDraft) => void
   onDelete: () => void
+  /** Được gắn / gỡ tệp của dòng (quyền `stock_doc.write`); phiếu đã xác nhận vẫn gắn được vì tệp không đổi tồn. */
+  canManageFiles?: boolean
 }
 
 /**
@@ -80,6 +83,7 @@ export function StockDocLineDialog({
   onOpenChange,
   onChange,
   onDelete,
+  canManageFiles = false,
 }: StockDocLineDialogProps) {
   const open = line !== null
   const [entryOpened, setEntryOpened] = useState(false)
@@ -206,6 +210,20 @@ export function StockDocLineDialog({
               ))}
             </section>
           )}
+
+          {/*  Tệp của dòng treo vào id dòng: dòng chưa lưu chưa có id nên chỉ nhắc lưu phiếu trước. */}
+          {line.id ? (
+            <LineAttachments
+              entity="stock_doc_line"
+              lineId={line.id}
+              canManage={canManageFiles}
+              pendingFiles={NO_PENDING_FILES}
+              onPendingFilesChange={ignorePendingFiles}
+              title="Tệp đính kèm của dòng"
+            />
+          ) : (
+            <p className="border-t pt-4 text-xs text-muted-foreground">Lưu phiếu xong mới gắn được tệp cho dòng này.</p>
+          )}
         </div>
 
         <DialogFooter className="-mx-6 shrink-0 border-t px-6 pt-3">
@@ -237,6 +255,10 @@ export function StockDocLineDialog({
     </Dialog>
   )
 }
+
+//  Dòng đã lưu thì tải tệp lên ngay, không cần hàng chờ của `LineAttachments`.
+const NO_PENDING_FILES: File[] = []
+const ignorePendingFiles = () => {}
 
 /** Ô máy chủ trả mà màn không sửa (giữ nguyên khi lưu): bày để xem cho đủ. */
 function extraInfo(line: StockDocLineDraft): { label: string; value: string }[] {

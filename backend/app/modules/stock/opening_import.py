@@ -25,7 +25,7 @@ from app.modules.catalog.model import Warehouse
 from app.modules.product.model import Product, ProductBrand
 
 from . import doc_service
-from .model import StockDoc, StockDocLine, StockReason
+from .model import StockDoc, StockReason
 from .reason_seed import REASON_OPENING
 
 DEFECT_PREFIX = "xl_"
@@ -205,8 +205,7 @@ def apply_opening(db: Session, plan: OpeningPlan, *, as_of: date, actor_id: int 
             result["bỏ qua vì đã xác nhận"] += 1
             continue
         for draft in existing:
-            db.query(StockDocLine).filter(StockDocLine.doc_id == draft.id).delete(synchronize_session=False)
-            db.delete(draft)
+            doc_service.delete_doc(db, draft)     # gỡ cả tệp, bình luận của phiếu nháp cũ
             result["thay phiếu nháp"] += 1
         db.commit()
         for start in range(0, len(lines), MAX_LINES_PER_DOC):

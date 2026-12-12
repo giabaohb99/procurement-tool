@@ -36,6 +36,9 @@ COMMENT_POLICY: dict[str, tuple[str, str, str]] = {
     # Route ghi dạng v2 và trỏ tới TRANG MỞ MỘT VIỆC (`/project/tasks/{id}`) —
     # panel chi tiết không có route riêng, trang đó lo việc dẫn về đúng dự án.
     "work_task":        ("work_task",        "Công việc",        "/project/tasks"),
+    # Phiếu kho sản xuất (bao-CR-810): trao đổi trên phiếu nhập / xuất / chuyển / điều chỉnh.
+    # Phạm vi đi `apply_scope` của `stock_doc` (công ty + người lập). Route dạng v2.
+    "stock_doc":        ("stock_doc",        "Phiếu kho",        "/inventory/docs"),
 }
 
 
@@ -82,4 +85,7 @@ def doc_model(entity: str):
     if entity == "work_task":
         from app.modules.work.task_model import WorkTask
         return WorkTask
+    if entity == "stock_doc":
+        from app.modules.stock.model import StockDoc
+        return StockDoc
     return None

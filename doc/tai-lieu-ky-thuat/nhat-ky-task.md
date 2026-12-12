@@ -290,6 +290,10 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
 - Màn một phiếu kho có hộp chi tiết dòng theo khuôn hộp dòng của Đơn mua hàng: mở bằng nút ở cột Hành động hoặc bấm số thứ
   tự (cột này ghim trái nên khỏi cuộn ngang), trên điện thoại chạm thẻ dòng; phiếu nháp sửa ngay trong hộp và ghi vào đúng dòng,
   phiếu đã xác nhận chỉ xem, người không có quyền xem giá không thấy nhóm giá. Đã bấm thử trên trình duyệt ở máy lập trình.
+- Đối chiếu chức năng phụ với ERPNext và Odoo (tạo dữ liệu mẫu trên bản ERPNext dùng thử, rà 100 chức năng, ghi ở
+  `doc/erp/kho/nghien-cuu/tham-khao-erpnext-odoo-chuc-nang-phu.md`). Làm ngay ba việc rẻ nhất: phiếu kho có tệp đính kèm ở đầu
+  phiếu và ở từng dòng (phiếu đã xác nhận vẫn gắn được vì tệp không đổi tồn), có khung bình luận gọi tên người, có nhật ký
+  thao tác ngay trên màn phiếu. Xóa phiếu nháp gỡ luôn tệp của phiếu và của dòng; dòng xóa từng cái để lịch sử thay đổi ghi được.
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.

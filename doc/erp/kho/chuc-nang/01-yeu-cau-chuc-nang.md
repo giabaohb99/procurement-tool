@@ -47,6 +47,7 @@ nói đã lên prod hay chưa.
 | CN-KHO-15 | Tồn dự kiến (đang đặt, đang yêu cầu) và mức đặt hàng lại tự sinh YCMH nháp (KHO-2.14, 2.15) | Thu mua | Tổng quan kho | Chưa | chưa có |
 | CN-KHO-16 | Chi phí thu mua vào giá kho bằng phiếu điều chỉnh giá trị (KHO-2.17) | Kế toán kho | Phiếu kho | Chưa | chưa có |
 | CN-KHO-17 | Nấc 3: bảng kê nhập xuất theo mẫu MISA, đóng kỳ kho, tuổi tồn, xuất cho sản xuất, giữ chỗ, gửi gia công (KHO-3.1..3.8) | Kế toán kho, sản xuất | Nhiều màn | Chưa | chưa có |
+| CN-KHO-18 | Khung chung của phiếu kho sản xuất: tệp đính kèm ở đầu phiếu và từng dòng, bình luận gọi tên người, nhật ký thao tác — [tham khảo ERPNext, Odoo nhóm C](../nghien-cuu/tham-khao-erpnext-odoo-chuc-nang-phu.md) | Mọi người mở được phiếu | `/inventory/docs/:id` | Có (12/12/2026) | bao-CR-810 |
 
 Phiếu xuất theo mục đích và giao hàng có tài liệu riêng ở phân hệ [Xuất hàng](../../xuat-hang/chuc-nang/01-yeu-cau-chuc-nang.md);
 phiếu nhập do thủ kho lập ở [Nhận hàng](../../nhan-hang/chuc-nang/01-yeu-cau-chuc-nang.md); lô và hạn dùng ở

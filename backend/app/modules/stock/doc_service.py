@@ -179,9 +179,15 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         if not keeps_amount:
             line.amount = None
         line.updated_by = actor_id
-    for line_id, line in current.items():
-        if line_id not in kept:
-            db.delete(line)
+    dropped = [line for line_id, line in current.items() if line_id not in kept]
+    for line in dropped:
+        db.delete(line)
+    if dropped:
+        #  Dòng bị bỏ thì gỡ luôn tệp của dòng. Đặt cuối hàm, sau mọi bước kiểm: tệp không còn ai dùng bị xóa khỏi kho lưu
+        #  trữ ngay, nên không được để một lỗi kiểm phía sau làm lùi giao dịch mà tệp đã mất.
+        from app.modules.attachment.service import delete_attachments_for
+
+        delete_attachments_for(db, [("stock_doc_line", line.id) for line in dropped], commit=False)
 
 
 # ── Tạo, sửa, xóa phiếu nháp ─────────────────────────────────────────────────────────────────────────
@@ -244,8 +250,18 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
 
 def delete_doc(db: Session, doc: StockDoc) -> None:
     """Xóa phiếu nháp cùng các dòng (luật 18: chỉ xóa được phiếu nháp). Nơi gọi tự commit."""
+    from app.modules.attachment.service import delete_attachments_for
+    from app.modules.comment.service import delete_comments_of_doc
+
     ensure_draft(doc, "xóa")
-    db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).delete(synchronize_session=False)
+    lines = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all()
+    # Gỡ tệp đính kèm của phiếu và của từng dòng, đi chung giao dịch (nơi gọi commit):
+    # để lại thì liên kết tệp mồ côi trỏ vào id không còn tồn tại.
+    delete_attachments_for(db, [("stock_doc", doc.id)] + [("stock_doc_line", ln.id) for ln in lines], commit=False)
+    delete_comments_of_doc(db, "stock_doc", doc.id)
+    # Xóa từng dòng bằng `db.delete` (không xóa hàng loạt) để lớp lịch sử thay đổi ghi được.
+    for line in lines:
+        db.delete(line)
     db.delete(doc)
     db.flush()
 

@@ -90,6 +90,11 @@ FILE_POLICY: dict[str, tuple[str, set[str], int]] = {
     # (chính chủ đọc; người khác cần `employee_sensitive.read`; gắn/gỡ cần `employee.write`
     # + phạm vi ghi phủ cặp phòng/công ty) ở `employee/concurrent_access.check_file`.
     "employee_concurrent":    ("employee", _DOC, 50),
+    # Phiếu kho sản xuất (bao-CR-810): biên bản giao nhận, ảnh hàng, phiếu cân... gắn vào ĐẦU
+    # phiếu (`entity_id` = id phiếu) hoặc vào MỘT DÒNG (`entity_id` = id dòng). Phiếu đã xác
+    # nhận vẫn gắn / gỡ tệp được (tệp không đổi tồn kho); gác bằng `stock_doc.write` + phạm vi.
+    "stock_doc":              ("stock_doc", _DOC, 50),
+    "stock_doc_line":         ("stock_doc", _DOC, 50),
 }
 
 #  CỬA NHẬN TỆP KHÔNG ĐI QUA `FileLink` — ảnh đại diện, ảnh chữ ký, ảnh chèn bài HDSD.
