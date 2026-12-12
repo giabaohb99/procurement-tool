@@ -363,6 +363,15 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   `backend/migrations/versions/stock814_thu_kho_nhan_hang.py`, `test/backend/test_nhan_hang_*_cr810.py`,
   `test/backend/test_dong_bo_*_cr810.py`.
 
+- Mô hình kho ba cấp, phần màn danh mục (dừng giữa chừng ngày 12/12/2026): dựng kiểu dữ liệu theo hợp đồng của máy chủ, hàm gọi API
+  cây kho, kho vật lý, kho con, bảng tồn một kho; hộp thêm, sửa kho có bảng kho con (ô nhận phân loại hàng chọn nhiều, loại kho con
+  khóa khi đã có phiếu, cột tính vào kho tổng chỉ đọc); bảng tồn mỗi kho con một cột, sáu ô số, hộp Kiểm xong hai ô. Hai màn mới
+  để ở tệp riêng, chưa nối vào đường dẫn; màn cũ vẫn chạy. Mã chưa commit vì chưa qua cổng kiểm. Việc kế: cổng kiểm, bài kiểm,
+  nối màn, nối API thật, sắp menu bốn nhóm.
+  Mã nguồn: `frontend-v2/src/modules/inventory/` (types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
+  utils/site-stock.ts, utils/warehouse-tree-rows.ts, utils/sub-warehouse-draft.ts, utils/qc-split.ts, components/site-*.tsx,
+  components/sub-warehouse-*.tsx, components/qc-done-dialog.tsx, pages/warehouse-site-*-page.tsx).
+
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.
 

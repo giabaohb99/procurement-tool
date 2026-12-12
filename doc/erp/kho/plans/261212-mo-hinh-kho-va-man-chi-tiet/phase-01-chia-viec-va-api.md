@@ -23,6 +23,22 @@ và cho làm trên ERP chính ngày 12/12/2026: **màu sắc, bố cục, cách 
 
 Số màn theo bảng mục 5 của `plan.md`.
 
+**Chỗ dừng phần B (12/12/2026, Agent 3).** Mã màn 1, 2, 4 đã viết nhưng CHƯA commit vì chưa qua cổng kiểm (nằm ở worktree
+`procurement-cr810b`, chưa nối vào route): kiểu
+dữ liệu khớp `warehouse_schema.py` (`types/warehouse-site.ts`), hàm gọi API theo đường mục 3.2 (`api/warehouse-site-api.ts`,
+`hooks/use-warehouse-sites.ts`), luật bày số (`utils/site-stock.ts`, `utils/warehouse-tree-rows.ts`,
+`utils/sub-warehouse-draft.ts`, `utils/qc-split.ts`), các thành phần (`components/site-form-dialog.tsx`,
+`sub-warehouse-editor.tsx`, `site-info-cards.tsx`, `site-stock-panel.tsx`, `qc-done-dialog.tsx`, `sub-warehouse-badges.tsx`)
+và hai màn mới ở tệp riêng `pages/warehouse-site-list-page.tsx`, `pages/warehouse-site-detail-page.tsx`; thêm khóa `warehouseTree`, `siteMatrix` ở
+`shared/constants/query-keys.ts`, tùy chọn `enabled` cho `useItemGroupOptions`. Route
+`/inventory/warehouses` và `/:id` vẫn chạy màn cũ (khung CRUD). Chưa có bài kiểm cho phần mới. Việc kế: (0) chạy cổng kiểm cho phần mã trên rồi commit; (1) viết bài kiểm
+dữ liệu giả cho ba màn; (2) nối hai màn mới vào route, gỡ màn cũ (`config/warehouse-crud.tsx`, `warehouse-columns.tsx`, bốn
+tab `components/warehouse-*-tab.tsx`, `warehouse-children-table.tsx`, `warehouse-ref-fields.tsx`) và thay
+`pages/warehouse-detail-page.test.tsx`; (3) nối API thật khi Agent 2 xong bước 2, link mã hàng đổi sang `appRoutes.inventory.stockItem(code, siteId)` (đường *Kiểm xong*
+`POST /api/stock/subs/{id}/qc-done` là tên đề xuất, chưa có trong hợp đồng); (4) sắp lại menu bốn nhóm sau khi merge ba mục
+của Agent 4 (Kho tổng, Tồn kho, chuyển hướng `production-stock`), Tồn theo Thu mua chỉ bỏ khỏi menu. Bỏ tab Thủ kho thì
+chưa có chỗ gán thủ kho trên giao diện mới: cần A1 chốt chỗ đặt.
+
 ## 2. Luật chung cho cả ba phần
 
 1. Làm ở **worktree riêng**, nhánh tính từ `origin/erp-v2`; đẩy lên `erp-v2` theo luật đẩy mã: fetch + merge (cấm rebase, cấm đẩy ép), soát dấu
