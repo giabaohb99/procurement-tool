@@ -202,8 +202,15 @@ def test_kb12_so_phieu_nhap_voi_don_mua_hang(env_kb, client_as, world):
     deleted = _delivery(env, "7", days_ago(7))
 
     def purchase(delivery, qty, cost):
-        doc = make_doc(env, 1, "NHAP_MUA", [{"qty": str(qty), "unit_cost": cost, "source_line_id": delivery.id}],
+        #  bao-CR-810: KB12 đối chiếu phiếu CŨ (mã 0, lập trước khi phiếu theo ĐMH tự cộng số nhận). Phiếu lập bây giờ mang mã 1,
+        #  không mang giá lúc nháp và cộng vào ĐMH khi xác nhận, nên dựng lại đúng hình dạng phiếu cũ: mã 0, giá gõ tay.
+        from app.modules.stock.model import StockDocLine
+
+        doc = make_doc(env, 1, "NHAP_MUA", [{"qty": str(qty), "source_line_id": delivery.id}],
                        source_type=1, source_id=delivery.po_id, source_code="DMH")
+        doc.po_sync_mode = 0
+        env.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).update({"unit_cost": D(cost)})
+        env.db.commit()
         assert post(env, doc).posted
 
     purchase(qty_gap, 15, "2000")

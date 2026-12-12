@@ -12,7 +12,7 @@ import { formatMoney, formatQuantity, formatUnitPrice } from '@/shared/utils/for
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
 import type { StockDocLineDraft } from '../types/stock-doc'
-import { countDiff, effectiveQty, usesEntryUnit, type LineStockView } from '../utils/stock-doc-form'
+import { countDiff, effectiveQty, isPoLinkedLine, usesEntryUnit, type LineStockView } from '../utils/stock-doc-form'
 import { CountedQtyInput } from './counted-qty-input'
 import { SignedNumberInput } from './signed-number-input'
 import { StockProductPicker } from './stock-product-picker'
@@ -195,9 +195,11 @@ function renderConditionSelect(value: number, onPick: (v: number) => void, label
 /** Vẽ một ô của dòng (ô nhập khi sửa được, chữ khi chỉ xem). Khóa lạ trả `null`. */
 export function renderStockDocLineField(key: string, line: StockDocLineDraft, ctx: StockDocLineFieldContext): ReactNode {
   const { layout, editable, brands, units, stock, rowLabel, update } = ctx
+  //  Dòng theo ĐMH: mã hàng gắn với lần giao, giá do máy điền lúc xác nhận — không cho đổi mã, không cho gõ giá.
+  const poLinked = isPoLinkedLine(line)
   switch (key) {
     case 'product':
-      return editable ? (
+      return editable && !poLinked ? (
         <StockProductPicker
           code={line.product_code}
           name={line.product_name}
@@ -360,7 +362,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       )
     case 'entry_unit_cost':
       if (!ctx.entryOpen) return ''
-      return editable ? (
+      return editable && !poLinked ? (
         <NumberInput
           value={line.entry_unit_cost ?? 0}
           onChange={(v) => update({ entry_unit_cost: v || null })}
@@ -464,6 +466,9 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       const derived = usesEntryUnit(line) && line.entry_unit_cost !== null ? line.entry_unit_cost / (line.entry_factor || 1) : null
       const cost = derived ?? line.unit_cost
       const withVat = cost && line.vat_rate ? cost * (1 + line.vat_rate / 100) : null
+      if (poLinked && editable) {
+        return <span className="text-xs text-muted-foreground">Giá ĐMH, máy điền lúc xác nhận</span>
+      }
       return (
         <div className="min-w-0">
           {editable && derived === null ? (

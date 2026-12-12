@@ -20,12 +20,12 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.product_codes import StockCondition
-from app.core.stock_codes import StockDocStatus, StockDocType, StockOwner
+from app.core.stock_codes import PoSyncMode, StockDocStatus, StockDocType, StockOwner
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
 from app.modules.product.model import Product, ProductBrand
 
-from . import count_service, doc_service, rules
+from . import count_service, doc_service, po_receipt_sync, rules
 from .model import StockBalance, StockDoc, StockDocLine, StockLedger, StockLot, StockReason
 from .reason_seed import REASON_OPENING
 from .rules import BLOCK, DocContext, Issue
@@ -486,8 +486,14 @@ def preview_stock_doc(db: Session, doc: StockDoc, actor_id: int, *, may_backdate
         drift = _count_drift_warnings(counted, diffs, doc)
     else:
         drift = []
-    _, _, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id, enforce_maker_checker=True, lock=False,
-                                              is_reversal=False, may_backdate=may_backdate)
+    #  bao-CR-810 (tài liệu Kho 03 mục 8.3): phiếu theo ĐMH điền giá ĐMH TRONG BỘ NHỚ như lúc xác nhận, để không cảnh báo
+    #  luật 13 nhầm; không ghi gì (tắt tự đẩy, xong thì bỏ giá vừa điền).
+    with db.no_autoflush:
+        priced = po_receipt_sync.fill_po_prices(db, doc, lines)
+        _, _, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id, enforce_maker_checker=True,
+                                                  lock=False, is_reversal=False, may_backdate=may_backdate)
+    for line, _, _ in priced:
+        db.expire(line, ["unit_cost", "amount"])
     warnings = drift + warnings
     return PostResult(posted=False, doc=doc, errors=errors, warnings=warnings, lines=views)
 
@@ -583,6 +589,9 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
         drift = []
     if not doc.company_id:
         legs = []
+    if not is_reversal:
+        #  bao-CR-810 (tài liệu Kho 03 mục 6.3): phiếu theo ĐMH (mã 1, 2, 3) không mang giá lúc nháp; giá ĐMH điền ở đây.
+        po_receipt_sync.fill_po_prices(db, doc, lines)
     #  Bước 3 đến 5.
     ctx, ledger, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id,
                                                      enforce_maker_checker=enforce_maker_checker, lock=True,
@@ -601,6 +610,14 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
         db.rollback()
         if "ck_tab_stock_balance" in str(exc):
             return PostResult(posted=False, errors=[Issue(7, BLOCK, "Phiếu làm tồn hoặc giá trị tồn âm, xem trước lại")])
+        raise
+    #  bao-CR-810 (tài liệu Kho 03 mục 8.3): phiếu mã 1, 2 (kể cả phiếu hủy của chúng) cộng, trừ số nhận của ĐMH TRONG CÙNG giao
+    #  dịch. Dòng tồn đã khóa ở trên, đơn khóa sau. Lỗi khóa của MySQL thì làm lại cả lần xác nhận.
+    try:
+        po_receipt_sync.apply_doc_to_po(db, doc, lines, actor_id, is_reversal=is_reversal)
+    except OperationalError as exc:
+        if po_receipt_sync.is_lock_error(exc):
+            raise _Retry() from None
         raise
     doc.doc_no = doc.code
     doc.posted_at, doc.posted_by, doc.updated_by = now, actor_id, actor_id
@@ -628,7 +645,7 @@ def post_stock_doc(db: Session, doc_id: int, actor_id: int, *, acknowledged: boo
 # ── Hủy phiếu (mục 6.4) ──────────────────────────────────────────────────────────────────────────────
 
 _COPY_DOC_FIELDS = ("doc_type", "reason_id", "company_id", "warehouse_id", "to_warehouse_id", "partner_id", "source_type",
-                    "source_id", "source_code", "counter_company_id", "dest_warehouse_id")
+                    "source_id", "source_code", "counter_company_id", "dest_warehouse_id", "po_sync_mode")
 _COPY_LINE_FIELDS = ("line_no", "product_id", "product_code", "brand_id", "condition", "lot_id", "owner_type", "owner_id",
                      "to_brand_id", "to_condition", "to_lot_id", "qty", "unit_id", "source_line_id", "reservation_id")
 
@@ -649,7 +666,9 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
     if origin.is_auto and not allow_auto:
         db.rollback()
         raise HTTPException(400, "Phiếu do hệ thống sinh từ chứng từ khác, không hủy ở đây; đổi ở chứng từ gốc")
-    if (origin.created_by and origin.created_by == actor_id and not origin.is_auto and rules.distinct_confirmer_required()):
+    #  bao-CR-810: phiếu do màn thủ kho lập (mã 2) được miễn: thủ kho tự hủy được lần nhận mình ghi (tài liệu Kho 03 mục 5.2).
+    if (origin.created_by and origin.created_by == actor_id and not origin.is_auto
+            and int(origin.po_sync_mode or 0) != int(PoSyncMode.RECEIVING) and rules.distinct_confirmer_required()):
         db.rollback()
         raise HTTPException(400, "Người hủy phiếu phải khác người lập phiếu")
     today = vn_today()

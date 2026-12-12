@@ -19,6 +19,7 @@ thứ tự nào, bài kiểm nào ứng với tình huống nghiệm thu nào. B
 7. [Bài kiểm](#7-bài-kiểm)
 8. [Khi gặp điểm tài liệu chưa nói](#8-khi-gặp-điểm-tài-liệu-chưa-nói)
 9. [Kiểm kê bản nhẹ trên phiếu điều chỉnh](#9-kiểm-kê-bản-nhẹ-trên-phiếu-điều-chỉnh)
+10. [Thủ kho nhận hàng theo ĐMH, đồng bộ hai chiều](#10-thủ-kho-nhận-hàng-theo-đmh-đồng-bộ-hai-chiều)
 
 ## 1. Mã đặt ở đâu
 
@@ -323,3 +324,29 @@ sau ở bảng và hộp chi tiết dòng; chỉ là cách bày trên màn, máy
 tồn. **Trang in phiếu đếm** (mẫu in giấu tồn sổ để người đếm ghi tay) làm cùng bước L8.
 
 **Chưa làm, để đợt 3:** phiếu kiểm kê riêng theo đợt, chia người đếm, đếm bằng điện thoại (E3), chốt số đếm nhiều lần.
+
+## 10. Thủ kho nhận hàng theo ĐMH, đồng bộ hai chiều
+
+Phần máy chủ của [chức năng 03](../chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md) (bao-CR-810, 12/12/2026). Bảng, cột ở mục 4.14 tệp
+01 (migration `stock814_thu_kho_nhan_hang.py`); hợp đồng đường API ở `doc/erp/nhan-hang/tai-lieu-ky-thuat/api.md` (màn thủ kho) và
+`api.md` của Kho (ô chọn *Theo ĐMH*, gán thủ kho).
+
+| Tệp | Việc |
+|---|---|
+| `app/core/stock_codes.py` | Thêm sáu bộ mã: `DeliverySource`, `PoSyncMode`, `ReceiptDeltaDirection`, `ReceiptDeltaCause`, `ReceiptDeltaState`, `ReceiptState` (máy tính, không lưu) |
+| `catalog/model.py`, `schema.py` | Cột `is_defect`, `alias` của kho; lớp `WarehouseKeeper` |
+| `catalog/warehouse_rules.py` | `get_keeper_scopes`, `get_keeper_warehouse_ids` (kho được gán, kho con, kho lỗi cùng kho tổng; lọc công ty), `before_delete_warehouse` |
+| `catalog/keeper_controller.py` | Ba đường gán thủ kho dưới `/api/warehouses/{id}/keepers` (quyền `role.read` / `role.write`) |
+| `goods_receipt/receiving_service.py` | Ai thấy đơn nào (kho được giao HỢP phạm vi `goods_receipt`), danh sách, ô lọc, ghi lần nhận bốn bước (khóa đơn, lập phiếu nháp mã 2, xác nhận, đồng bộ), kho chưa bật sổ cộng thẳng vào lần giao, hủy lần nhận, sửa / xóa lần giao, thử ghi lại sổ kho, bỏ qua phần chờ |
+| `goods_receipt/receiving_serializer.py`, `receiving_schema.py`, `receiving_controller.py` | Dữ liệu ra bằng danh sách trắng (không giá), dữ liệu vào có trần độ dài, chín đường `/api/goods-receipt/...` |
+| `stock/receipt_delta.py` | Chụp số nhận của ĐMH trước khi sửa (`snapshot`) và ghi phần chênh chờ sang sổ kho (`capture`) |
+| `stock/po_receipt_sync.py` | Hai chiều: phiếu kho mã 1, 2 cộng trừ ĐMH ngay lúc xác nhận / hủy; phần chênh của ĐMH sinh phiếu mã 3 (`sync_po`); tóm tắt ba số đối chiếu từng lần giao (`summarize_deliveries`); hệ số đơn vị lần trước |
+| `stock/po_lines_controller.py` | Ô chọn *Theo ĐMH* của phiếu kho và *Lần nhận mới* |
+| `stock/scope_guard.py` | Thêm `is_company_in_scope` (một công ty có nằm trong phạm vi một hành động của `stock_doc` không) |
+| `stock/posting_service.py`, `rules.py`, `doc_service.py`, `controller.py` | Phiếu mã 1, 2 cộng trừ ĐMH trong cùng giao dịch xác nhận / hủy; luật 12, 24, 26 cũ chỉ giữ cho phiếu mã 0 |
+| `purchase_order/edit_service.py`, `delivery_service.py`, `controller.py`, `serializer.py` | Lưu ĐMH khóa đơn, chụp và ghi phần chênh, đồng bộ sau commit; số gốc `base` của ba ô nhận hàng; chặn xóa lần giao còn phiếu kho; ĐMH trả `stock_sync` và `created_source` của lần giao |
+| `import_tool/po_import.py`, `service.py` | Nhập liệu và hoàn tác lô nhập ĐMH cũng ghi phần chênh; hoàn tác bị chặn khi lần giao đã có phiếu kho mã 1, 2 |
+| `app/seed.py` | Vai trò mẫu `warehouse_receiver` chỉ ở seed local (không ở `STD_ROLES`, không ở `seed_prod`) |
+
+Bài kiểm: `test/backend/test_nhan_hang_*_cr810.py`, `test_dong_bo_*_cr810.py`, `test_gan_thu_kho_cr810.py`,
+`test_noi_goi_dong_bo_so_kho_cr810.py` (canh mọi chỗ ghi số nhận của ĐMH đều gọi chụp phần chênh).

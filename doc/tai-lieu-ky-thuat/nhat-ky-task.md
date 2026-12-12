@@ -336,6 +336,32 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   `backend/app/modules/product/schema.py`, `backend/app/modules/import_tool/catalog_import.py`, `frontend-v2/src/shared/crud/plain-code.ts`,
   `backend/app/modules/stock/opening_import.py`, `backend/app/modules/catalog/standard_units.py`,
   `test/backend/test_ma_danh_muc_viet_lien_cr810.py`.
+- Phần máy chủ của chức năng thủ kho nhận hàng theo ĐMH và đồng bộ hai chiều với sổ kho (thiết kế Kho 03 bản 0.6): quản trị gán
+  thủ kho cho từng kho, có thể giới hạn theo công ty (gán kho tổng là gồm mọi kho con, kho lỗi cùng kho tổng tính là kho mình);
+  thủ kho thấy các ĐMH đã duyệt có dòng về kho mình, ghi từng lần nhận (kể cả lần nhận ngoài kế hoạch), hủy lần nhận, sửa kết
+  quả kiểm; màn này không trả bất kỳ ô tiền nào. Kho đã bật sổ thì mỗi lần nhận máy lập và xác nhận phiếu nhập, ĐMH cộng số
+  ngay trong cùng giao dịch; kho chưa bật sổ thì cộng thẳng vào lần giao. Chiều ngược lại: thu mua sửa số nhận trên ĐMH, nhập
+  liệu hay hoàn tác lô nhập liệu thì máy ghi phần chênh rồi sinh phiếu kho tự động (hủy phiếu tự sinh trước, hết mới điều
+  chỉnh giảm); phần không ghi được nằm chờ, có nút thử ghi lại và nút bỏ qua kèm lý do. Lưu ĐMH không còn xóa ngầm lần nhận
+  do kho ghi; hai người cùng sửa thì cộng phần người sau sửa rồi cảnh báo. Đơn vị ĐMH khác đơn vị tồn thì hỏi hệ số và gợi ý
+  hệ số lần trước. Có đường trả kho của tôi và giá trị ô lọc lấy từ chính các đơn thấy được, ô chọn *Theo ĐMH* trên màn phiếu
+  kho. Theo quyết định của chủ dự án, chỉ quản trị hệ thống thấy tồn kho: không thêm quyền nào vào vai trò chuẩn, vai trò
+  thủ kho mẫu chỉ nạp ở máy lập trình. Thêm một migration (hai bảng gán thủ kho và phần chờ, bốn cột), sáu bộ mã, 65 bài
+  kiểm mới; các bài kiểm Kho, ĐMH, nhập liệu liên quan đạt; ruff sạch; migration lùi rồi chạy lại đạt.
+  Sửa theo hai lượt rà độc lập: lần giao hay dòng hàng bị xóa sau khi đã có phiếu tự sinh thì vẫn trừ được hàng khỏi sổ; nhập
+  liệu ĐMH chỉ khóa đơn theo khóa chính và chỉ khi chạy thật; form không gửi số gốc mà số nhận ở kho bật sổ đã đổi thì báo tải
+  lại; không đổi đơn vị vận chuyển của lần giao đã nhận; đổi kho cùng lúc giảm số thì trừ ở kho cũ; hủy lần nhận bị chặn khi đơn
+  hoàn thành hoặc đang khóa; ngày nhận không ở tương lai, số không vượt trần cột; ô lọc của thủ kho chỉ lấy từ kho mình.
+  Lượt rà lại thứ ba: người ghi theo phạm vi không ghi được lần nhận vào kho công ty khác; trần số nhận kiểm sau khi ghép số
+  gốc; chỉ phiếu kho đã xác nhận còn hiệu lực mới chặn sửa số nhận; đơn bị hủy duyệt mà lần giao đã có phiếu tự sinh thì bắt
+  phần chênh cả hai chiều; Trợ lý AI gửi số gốc khi ghi lần nhận; màn ĐMH bản cũ nhận câu báo chỉ sang ERP v2; lưu đơn kẹt khóa
+  sau khi đã lưu thì báo thành công kèm cảnh báo. Ô chọn theo ĐMH trên màn phiếu kho trả thêm mã nhà cung cấp của đơn và cách
+  quy đổi đơn vị cho dòng và từng lần giao, để giao diện khỏi gọi đường mã hàng.
+  Mã nguồn: `backend/app/modules/goods_receipt/receiving_*.py`, `backend/app/modules/stock/po_receipt_sync.py`,
+  `backend/app/modules/stock/receipt_delta.py`, `backend/app/modules/stock/po_lines_controller.py`,
+  `backend/app/modules/catalog/keeper_controller.py`, `backend/app/modules/purchase_order/edit_service.py`,
+  `backend/migrations/versions/stock814_thu_kho_nhan_hang.py`, `test/backend/test_nhan_hang_*_cr810.py`,
+  `test/backend/test_dong_bo_*_cr810.py`.
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.

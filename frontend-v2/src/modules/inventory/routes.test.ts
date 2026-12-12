@@ -64,9 +64,31 @@ describe('inventory module menu (bao-CR-810)', () => {
       'Kho sản xuất',
       'Kho sản xuất',
       'Kho sản xuất',
+      'Kho sản xuất',
       'Thiết lập',
       'Tồn theo Thu mua',
       'Tồn theo Thu mua',
     ])
+  })
+
+  it('opens the receiving screens for a warehouse keeper who only holds goods_receipt (bao-CR-810)', () => {
+    const can = allowRead('goods_receipt')
+    expect(canOpenModule(inventoryModule, can)).toBe(true)
+    expect(visibleNavItems(inventoryModule, can).map((item) => item.path)).toEqual(['/inventory/receiving'])
+    expect(firstAccessibleNavPath(inventoryModule, can)).toBe('/inventory/receiving')
+    expect(canAccessRoute(inventoryModule, '/inventory/receiving/45', can)).toBe(true)
+    //  Thủ kho không có `stock_doc`: không lọt sang màn phiếu kho.
+    expect(canAccessRoute(inventoryModule, '/inventory/docs', can)).toBe(false)
+  })
+
+  it('closes the receiving detail to someone without goods_receipt even when typing the URL', () => {
+    const can = allowRead('stock_doc', 'stock')
+    expect(canAccessRoute(inventoryModule, '/inventory/receiving', can)).toBe(false)
+    expect(canAccessRoute(inventoryModule, '/inventory/receiving/45', can)).toBe(false)
+  })
+
+  it('registers the receiving list and detail routes', () => {
+    const paths = inventoryModule.routes.map((route) => route.path)
+    expect(paths).toEqual(expect.arrayContaining(['/inventory/receiving', '/inventory/receiving/:poId']))
   })
 })

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,14 +9,16 @@ import type { Warehouse } from '../types/warehouse'
 import { WarehouseDetailPage } from './warehouse-detail-page'
 
 const apiGet = vi.fn()
+const apiPost = vi.fn()
+const apiDelete = vi.fn()
 /** Quyền đang cấp, dạng `entity.action`; mỗi bài đặt lại trong `beforeEach`. */
 let granted = new Set<string>()
 
 vi.mock('@/core/api', () => ({
   apiGet: (...args: unknown[]) => apiGet(...args),
-  apiPost: vi.fn(),
+  apiPost: (...args: unknown[]) => apiPost(...args),
   apiPatch: vi.fn(),
-  apiDelete: vi.fn(),
+  apiDelete: (...args: unknown[]) => apiDelete(...args),
   downloadFile: vi.fn(),
   extractErrorMessage: () => 'lỗi',
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
@@ -76,12 +78,18 @@ const REPORTS: StockReportMeta[] = [
   },
 ]
 
+const KEEPERS = [
+  { id: 5, warehouse_id: 33, user_id: 80, user_name: 'Lê Văn Kho', company_id: null, company_name: 'Mọi công ty', note: '' },
+]
+
 function routeApi(warehouse: Warehouse) {
   apiGet.mockImplementation((url: string) => {
     if (url === `/api/warehouses/${warehouse.id}`) return Promise.resolve(warehouse)
     if (url === '/api/warehouses') return Promise.resolve({ items: CATALOG, total: CATALOG.length })
     if (url === '/api/stock/reports') return Promise.resolve({ items: REPORTS })
     if (url === '/api/stock/reports/KB02') return Promise.resolve({ code: 'KB02', columns: [], items: [], total: 0 })
+    if (url === `/api/warehouses/${warehouse.id}/keepers`) return Promise.resolve(KEEPERS)
+    if (url === '/api/users') return Promise.resolve({ items: [{ id: 81, full_name: 'Trần Thủ Kho', code: 'NV081' }], total: 1 })
     return Promise.resolve({ items: [], total: 0 })
   })
 }
@@ -119,6 +127,7 @@ async function tabNames() {
 
 beforeEach(() => {
   apiGet.mockReset()
+  apiPost.mockReset()
   granted = new Set(ALL_READ)
 })
 
@@ -255,5 +264,68 @@ describe('WarehouseDetailPage info form', () => {
       //  Nút sau nằm SAU nút trước trong tài liệu.
       expect(headings[i - 1].compareDocumentPosition(headings[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     }
+  })
+})
+
+describe('WarehouseDetailPage keeper tab (bao-CR-810)', () => {
+  it('hides the keeper tab from someone without role.read', async () => {
+    routeApi(LEDGER_WAREHOUSE)
+    renderAt('/inventory/warehouses/33')
+    expect(await tabNames()).not.toContain('Thủ kho')
+    expect(apiGet.mock.calls.some(([url]) => url === '/api/warehouses/33/keepers')).toBe(false)
+  })
+
+  it('lists keepers read-only for role.read without role.write', async () => {
+    granted.add('role.read')
+    routeApi(LEDGER_WAREHOUSE)
+    renderAt('/inventory/warehouses/33?tab=keepers')
+    expect(await screen.findByText('Lê Văn Kho')).toBeInTheDocument()
+    expect(screen.getByText('Mọi công ty')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Gán thủ kho/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Gỡ/ })).toBeNull()
+  })
+
+  it('assigns a keeper for every company with role.write, sending company_id null not 0', async () => {
+    granted = new Set([...ALL_READ, 'role.read', 'role.write', 'user.read'])
+    apiPost.mockResolvedValue(KEEPERS)
+    routeApi(LEDGER_WAREHOUSE)
+    renderAt('/inventory/warehouses/33?tab=keepers')
+    const assign = await screen.findByRole('button', { name: /Gán thủ kho/ })
+    expect(assign).toBeDisabled()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Tài khoản thủ kho' }))
+    await userEvent.click(await screen.findByText('Trần Thủ Kho'))
+    await userEvent.click(assign)
+    await waitFor(() =>
+      expect(apiPost).toHaveBeenCalledWith('/api/warehouses/33/keepers', { user_id: 81, company_id: null, note: '' }),
+    )
+  })
+
+  it('removes a keeper after confirming, with a single request even when the confirm button is hit twice', async () => {
+    granted = new Set([...ALL_READ, 'role.read', 'role.write'])
+    let settle: (rows: unknown) => void = () => {}
+    apiDelete.mockReset()
+    apiDelete.mockImplementation(() => new Promise((resolve) => (settle = resolve)))
+    routeApi(LEDGER_WAREHOUSE)
+    renderAt('/inventory/warehouses/33?tab=keepers')
+    await userEvent.click(await screen.findByRole('button', { name: 'Gỡ Lê Văn Kho khỏi kho' }))
+    const dialog = await screen.findByRole('alertdialog')
+    const confirm = within(dialog).getByRole('button', { name: 'Gỡ' })
+    //  Bấm đúp trước khi máy chủ trả lời: lần thứ hai không được gửi request nữa.
+    fireEvent.click(confirm)
+    fireEvent.click(confirm)
+    await waitFor(() => expect(apiDelete).toHaveBeenCalledTimes(1))
+    expect(apiDelete).toHaveBeenCalledWith('/api/warehouses/33/keepers/5')
+    settle([])
+    await waitFor(() => expect(screen.queryByText('Lê Văn Kho')).toBeNull())
+  })
+})
+
+describe('WarehouseDetailPage defect and alias fields (bao-CR-810)', () => {
+  it('shows the defect switch and the alias box in the stock-ledger section', async () => {
+    routeApi(LEDGER_WAREHOUSE)
+    renderAt('/inventory/warehouses/33')
+    await screen.findByRole('tab', { name: 'Thông tin' })
+    expect(screen.getByText('Là kho lỗi')).toBeInTheDocument()
+    expect(screen.getByText('Mã liên kết')).toBeInTheDocument()
   })
 })

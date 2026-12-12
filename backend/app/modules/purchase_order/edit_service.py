@@ -369,7 +369,7 @@ def block_edit_approved_order(db: Session, po: PurchaseOrder, data: POUpdate) ->
             continue
         line_name = (it.product_name or "").strip() or (it.product_code or "").strip() or f"#{it.id}"
         for k, v in r.items():
-            if k in ("id", "deliveries") or k in LINE_FIELDS_EDITABLE_AFTER_APPROVAL:
+            if k in ("id", "deliveries", "delete_delivery_ids") or k in LINE_FIELDS_EDITABLE_AFTER_APPROVAL:
                 continue
             if _differs(getattr(it, k, None), v):
                 label = LINE_FIELD_LABELS.get(k, k)
@@ -457,8 +457,45 @@ def unapprove_po(db: Session, pid: int, user_id: int, reason: str = "") -> Purch
     return set_status(db, pid, "draft", user_id, reason)
 
 
+def lock_po(db: Session, pid: int) -> PurchaseOrder:
+    """Mở giao dịch mới rồi khóa đơn, đọc lại bản mới nhất (bao-CR-810, luật khóa mục 7.1 tài liệu Kho 03).
+
+    Không commit trước khi khóa thì MySQL đọc lại ảnh chụp cũ của giao dịch, phần chênh số nhận tính sai.
+    """
+    db.commit()
+    po = db.query(PurchaseOrder).filter(PurchaseOrder.id == pid).with_for_update().populate_existing().first()
+    if not po or po.is_deleted:
+        raise HTTPException(404, "Không tìm thấy đơn mua hàng")
+    return po
+
+
+def after_receipt_saved(db: Session, po: PurchaseOrder, user_id: int) -> None:
+    """Việc phụ của ĐMH sau mỗi lần số nhận đổi, chạy SAU commit (bao-CR-810, tách từ đuôi `update_po`).
+
+    Tự tiến trạng thái dòng, đồng bộ YCMH, sổ giá, lịch sử mua hàng. Lỗi ở tự tiến trạng thái không làm hỏng việc chính.
+    """
+    try:
+        apply_auto_progress(db, po, user_id)   # tự tiến trạng thái dòng + đồng bộ YCMH (chỉ khi có đổi)
+    except Exception:
+        db.rollback()   # auto-progress không được phép làm hỏng thao tác chính (đã commit)
+    # LUÔN đồng bộ lại YCMH sau khi lưu ĐMH — kể cả khi trạng thái dòng KHÔNG đổi nhưng
+    # SL đặt/nhận thay đổi (vd sửa SL nhận 1800→1900). apply_auto_progress chỉ sync khi có
+    # đổi trạng thái nên nếu thiếu bước này, tiến độ SL bên YCMH sẽ bị cũ.
+    _sync_pr(db, po.pr_code)
+    sync_po_price_ledger(db, po)   # duoc-CR-784: giá / SL / VAT / dòng bị xóa đổi → cập nhật sổ giá
+    sync_po_history_safe(db, po)   # bao-CR-790: hàng về kho là có lịch sử; giá / SL đổi thì bản ghi chưa chốt đổi theo
+
+
 def update_po(db: Session, pid: int, data: POUpdate, user_id: int) -> PurchaseOrder:
-    po = get_po(db, pid)
+    """Lưu cả đơn. bao-CR-810: khóa đơn trên giao dịch mới, chụp số nhận, bắt phần chênh trước commit, đồng bộ sổ kho sau commit.
+
+    Cảnh báo của luật số gốc (mục 7.3) nằm ở `db.info["po_receipt_warnings"]` cho nơi gọi ghép vào câu báo.
+    """
+    from app.core.stock_codes import ReceiptDeltaCause
+    from app.modules.stock import po_receipt_sync, receipt_delta
+
+    db.info.pop("po_receipt_warnings", None)
+    po = lock_po(db, pid)
     if po.status in ("completed", "cancelled"):
         raise HTTPException(400, "Đơn đã hoàn thành/đã hủy — không sửa được. Dùng 'Nhân bản' để tạo đơn mới.")
     # duoc-CR-803: YCMH nguồn đang trả về sửa công ty nhận hóa đơn → chặn cứng. Màn Sửa ĐMH gọi
@@ -487,25 +524,32 @@ def update_po(db: Session, pid: int, data: POUpdate, user_id: int) -> PurchaseOr
             po.nspt_id = 0
         sync_employee_ref(db, po, "nspt_id", "nspt")
     po.updated_by = user_id
+    before = receipt_delta.snapshot(db, po)
+    warnings = list(db.info.get("po_receipt_warnings", []))
     _save_items(db, po, data.items, user_id)
     _save_import_costs(db, po, data.import_costs, user_id)
     recompute_effects(db, po, user_id)
+    receipt_delta.capture(db, po, before, user_id, ReceiptDeltaCause.PO_SAVE)
+    warnings = list(db.info.get("po_receipt_warnings", warnings))
     db.commit()
     db.refresh(po)
-    # Cờ Đơn gấp đổi → đồng bộ ngược về YCMH + các ĐMH anh em cùng pr_code (hai chiều)
-    if bool(po.is_urgent) != old_urgent and po.pr_code:
-        sync_urgent_group(db, po.pr_code, bool(po.is_urgent), exclude_po_id=po.id)
-    record(db, user_id, ENTITY, pid, "update")
+    from sqlalchemy.exc import OperationalError
     try:
-        apply_auto_progress(db, po, user_id)   # tự tiến trạng thái dòng + đồng bộ YCMH (chỉ khi có đổi)
-    except Exception:
-        db.rollback()   # auto-progress không được phép làm hỏng thao tác chính (đã commit)
-    # LUÔN đồng bộ lại YCMH sau khi lưu ĐMH — kể cả khi trạng thái dòng KHÔNG đổi nhưng
-    # SL đặt/nhận thay đổi (vd sửa SL nhận 1800→1900). apply_auto_progress chỉ sync khi có
-    # đổi trạng thái nên nếu thiếu bước này, tiến độ SL bên YCMH sẽ bị cũ.
-    _sync_pr(db, po.pr_code)
-    sync_po_price_ledger(db, po)   # duoc-CR-784: giá / SL / VAT / dòng bị xóa đổi → cập nhật sổ giá
-    sync_po_history_safe(db, po)   # bao-CR-790: hàng về kho là có lịch sử; giá / SL đổi thì bản ghi chưa chốt đổi theo
+        # Cờ Đơn gấp đổi → đồng bộ ngược về YCMH + các ĐMH anh em cùng pr_code (hai chiều)
+        if bool(po.is_urgent) != old_urgent and po.pr_code:
+            sync_urgent_group(db, po.pr_code, bool(po.is_urgent), exclude_po_id=po.id)
+        record(db, user_id, ENTITY, pid, "update")
+        after_receipt_saved(db, po, user_id)
+        po_receipt_sync.sync_po(db, po.id, user_id)    # bao-CR-810: phần chênh số nhận ghi sang sổ kho
+    except OperationalError as exc:
+        #  bao-CR-810: đơn ĐÃ lưu ở commit trên; kẹt khóa ở bước sau thì không báo lỗi lưu (người dùng lưu lại sẽ ghi đôi ý định),
+        #  chỉ cảnh báo. Dòng chờ đồng bộ còn nguyên, bấm *Thử ghi lại* hoặc lần lưu sau chạy tiếp.
+        if not po_receipt_sync.is_lock_error(exc):
+            raise
+        db.rollback()
+        warnings.append("Đã lưu đơn nhưng bước cập nhật sau khi lưu (YCMH, sổ kho) bị kẹt khóa; mở lại đơn kiểm tra, "
+                        "còn dòng chờ ghi sổ kho thì bấm Thử ghi lại")
+    db.info["po_receipt_warnings"] = warnings
     db.refresh(po)
     return po
 

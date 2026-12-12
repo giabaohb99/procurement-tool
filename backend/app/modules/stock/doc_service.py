@@ -12,8 +12,8 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.product_codes import STOCK_CONDITION_LABELS
-from app.core.stock_codes import (STOCK_DOC_STATUS_LABELS, STOCK_DOC_TYPE_LABELS, STOCK_OWNER_LABELS, StockDocStatus,
-                                  StockDocType)
+from app.core.stock_codes import (STOCK_DOC_STATUS_LABELS, STOCK_DOC_TYPE_LABELS, STOCK_OWNER_LABELS, PoSyncMode,
+                                  StockDocStatus, StockDocType, StockSourceType)
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Unit, Warehouse
 from app.modules.company.model import Company
@@ -179,6 +179,10 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         if not keeps_amount:
             line.amount = None
         _apply_count_mode(doc, line, values, is_new, where)
+        if (int(doc.doc_type) == int(StockDocType.RECEIPT) and int(doc.po_sync_mode or 0) and line.source_line_id):
+            #  bao-CR-810 (tài liệu Kho 03 mục 6.3): dòng nhập trỏ lần giao của ĐMH không mang giá lúc nháp; giá ĐMH điền lúc xác
+            #  nhận. Người sửa phiếu không gõ được giá cho dòng này.
+            line.unit_cost, line.amount = None, None
         line.updated_by = actor_id
     dropped = [line for line_id, line in current.items() if line_id not in kept]
     for line in dropped:
@@ -227,10 +231,15 @@ def copy_doc(db: Session, source: StockDoc, actor_id: int) -> StockDoc:
 
     if source.reverses_doc_id:
         raise HTTPException(400, "Không sao chép phiếu hủy; sao chép phiếu gốc nếu cần lập lại")
+    mode = int(source.po_sync_mode or 0)
+    if mode in (int(PoSyncMode.RECEIVING), int(PoSyncMode.FROM_PO)):
+        #  bao-CR-810: phiếu của màn thủ kho, phiếu tự sinh từ ĐMH mang giá ĐMH; chép ra là lộ giá và cộng ĐMH lần hai.
+        raise HTTPException(400, "Phiếu do màn thủ kho lập hoặc tự sinh từ ĐMH không sao chép được; ghi lần nhận mới")
     header = {key: getattr(source, key) for key in StockDocCreate.model_fields if key not in ("lines", "doc_date")
               and hasattr(source, key)}
     lines = db.query(StockDocLine).filter(StockDocLine.doc_id == source.id).order_by(StockDocLine.line_no, StockDocLine.id).all()
-    line_keys = [k for k in StockDocLineIn.model_fields if k not in _COPY_SKIP_LINE_KEYS]
+    skip = _COPY_SKIP_LINE_KEYS | ({"unit_cost", "amount"} if mode else set())     # phiếu mã 1: chép không kèm giá
+    line_keys = [k for k in StockDocLineIn.model_fields if k not in skip]
     payload = StockDocCreate(**header, lines=[{**{k: getattr(ln, k) for k in line_keys if hasattr(ln, k)},
                                                "is_count_line": ln.book_qty is not None,
                                                #  Số đếm là của lần đếm cũ: phiếu chép giữ dòng đếm, để trống số đếm.
@@ -255,6 +264,8 @@ def create_doc(db: Session, data: dict, actor_id: int) -> StockDoc:
     lines = values.pop("lines", None) or []
     _check_header(db, values)
     values["doc_date"] = values.get("doc_date") or vn_today()
+    if "po_sync_mode" not in values:
+        values["po_sync_mode"] = default_po_sync_mode(db, values.get("source_type"), values.get("reason_id"))
     doc = StockDoc(**values, status=int(StockDocStatus.DRAFT), code=placeholder_code(), created_by=actor_id,
                    updated_by=actor_id)
     db.add(doc)
@@ -290,8 +301,14 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
         if key in values and values[key] is None:
             raise HTTPException(400, "Công ty, kho và ngày của phiếu không được để trống")
     _check_header(db, values)
+    old_key = (int(doc.source_type or 0), int(doc.reason_id or 0))
     for key, value in values.items():
         setattr(doc, key, value)
+    #  Chỉ tính lại mã theo ĐMH khi chứng từ gốc hoặc loại nhập xuất THẬT SỰ đổi: phiếu nháp cũ mã 0 sửa ghi chú vẫn là mã 0
+    #  (giữ luật cũ, tài liệu Kho 03 mục 13.3 điểm h).
+    if (int(doc.po_sync_mode or 0) in (0, int(PoSyncMode.STOCK_SCREEN))
+            and (int(doc.source_type or 0), int(doc.reason_id or 0)) != old_key):
+        doc.po_sync_mode = default_po_sync_mode(db, doc.source_type, doc.reason_id)
     doc.updated_by = actor_id
     if lines is not None:
         _sync_lines(db, doc, lines, actor_id)
@@ -306,12 +323,19 @@ def _refresh_counts(db: Session, doc: StockDoc) -> None:
     refresh_count_lines(db, doc)
 
 
-def delete_doc(db: Session, doc: StockDoc) -> None:
-    """Xóa phiếu nháp cùng các dòng (luật 18: chỉ xóa được phiếu nháp). Nơi gọi tự commit."""
+def delete_doc(db: Session, doc: StockDoc, *, allow_auto: bool = False) -> None:
+    """Xóa phiếu nháp cùng các dòng (luật 18: chỉ xóa được phiếu nháp). Nơi gọi tự commit.
+
+    `allow_auto=True` chỉ dùng cho nút *Bỏ qua* phần chờ của ĐMH: xóa phiếu nháp tự sinh (mã 3) đang gắn dòng chờ.
+    """
     from app.modules.attachment.service import delete_attachments_for
     from app.modules.comment.service import delete_comments_of_doc
 
-    ensure_draft(doc, "xóa")
+    if allow_auto and doc.is_auto:
+        if int(doc.status) != int(StockDocStatus.DRAFT):
+            raise HTTPException(400, "Chỉ xóa được phiếu nháp")
+    else:
+        ensure_draft(doc, "xóa")
     lines = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all()
     # Gỡ tệp đính kèm của phiếu và của từng dòng, đi chung giao dịch (nơi gọi commit):
     # để lại thì liên kết tệp mồ côi trỏ vào id không còn tồn tại.
@@ -337,8 +361,20 @@ def hides_cost(doc: StockDoc) -> bool:
     """Giá trên phiếu này do HỆ THỐNG điền (theo bình quân), nên phải che với người thiếu quyền xem giá trị kho.
 
     Chỉ phiếu nhập thường (không phải phiếu hủy) mang giá người lập gõ, luôn hiện cho người lập (quy ước 5 mục 16 thiết kế).
+    Phiếu theo ĐMH (`po_sync_mode` khác 0) mang giá ĐMH do máy điền lúc xác nhận, nên cũng che (bao-CR-810).
     """
-    return int(doc.doc_type) != int(StockDocType.RECEIPT) or doc.reverses_doc_id is not None
+    return (int(doc.doc_type) != int(StockDocType.RECEIPT) or doc.reverses_doc_id is not None
+            or int(doc.po_sync_mode or 0) != 0)
+
+
+def default_po_sync_mode(db: Session, source_type, reason_id) -> int:
+    """Phiếu *Nhập mua*, *Trả nhà cung cấp* có chứng từ gốc là ĐMH lập ở màn phiếu kho: mã 1 (xác nhận, hủy thì cộng, trừ ĐMH)."""
+    from .reason_seed import REASON_PURCHASE
+
+    if int(source_type or 0) != int(StockSourceType.PURCHASE_ORDER) or not reason_id:
+        return 0
+    code = db.query(StockReason.code).filter(StockReason.id == reason_id).scalar()
+    return int(PoSyncMode.STOCK_SCREEN) if code in (REASON_PURCHASE, "XUAT_TRA") else 0
 
 
 def _user_names(db: Session, user_ids: set) -> dict[int, str]:

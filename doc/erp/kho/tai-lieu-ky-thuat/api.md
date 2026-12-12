@@ -15,7 +15,7 @@ Tệp này giữ phần Swagger không nói được: **quyền, phạm vi, lu�
 
 > Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 12/12/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
 
-Mã backend: `inventory`, `stock`; danh mục dựng bằng `make_crud_router`: `/api/warehouses`
+Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho, bao-CR-810); danh mục dựng bằng `make_crud_router`: `/api/warehouses`
 
 ## 1. Bảng đường API
 
@@ -35,6 +35,8 @@ Mã backend: `inventory`, `stock`; danh mục dựng bằng `make_crud_router`: 
 | POST | `/api/stock/docs/{doc_id}/copy` | Sao chép một phiếu thành phiếu nháp mới (ngày hôm nay, cùng đầu phiếu và các dòng). | `stock_doc.create` | Phiếu nguồn trong phạm vi đọc, phiếu mới trong phạm vi tạo; chép từ phiếu đã hủy thì ghi `replaces_doc_id`; không chép phiếu hủy (400) | Màn phiếu kho (M2), nút *Sao chép* / *Lập lại từ phiếu này* |
 | POST | `/api/stock/docs/{doc_id}/count-lines` | Lấy tồn sổ của kho vào phiếu điều chỉnh nháp (kiểm kê bản nhẹ): mỗi dòng tồn đang có hàng thêm một dòng đếm. | `stock.read`, `stock_doc.write` | Phiếu trong phạm vi ghi (`_load` + `_ensure_in_scope`); chỉ phiếu điều chỉnh nháp (400); không lấy dòng tồn đã có trên phiếu | Màn phiếu kho (M2), nút *Lấy tồn sổ của kho* |
 | POST | `/api/stock/docs/{doc_id}/preview` | Xem trước một phiếu nháp: tồn trước, tồn sau từng dòng, lỗi chặn và cảnh báo. | `stock_doc.read` | `get_scoped`; số tiền chỉ có khi giữ `stock_value.read` | Màn phiếu kho (M2) |
+| GET | `/api/stock/po-lines` | Dòng ĐMH cho ô chọn *Theo ĐMH* của phiếu kho, kèm các lần giao; không giá. | `stock_doc.create` | `is_company_in_scope` (công ty của phiếu trong phạm vi `stock_doc.create`; ngoài: danh sách rỗng); thiếu `company_id`: 400 | Màn phiếu kho (M2), ô chọn *Theo ĐMH* |
+| POST | `/api/stock/po-lines/{po_item_id}/deliveries` | *Lần nhận mới*: tạo một lần giao nguồn 2 (ngoài kế hoạch), số nhận 0, kho thường của kho phiếu, để phiếu kho trỏ vào. | `stock_doc.create` | Như trên theo công ty của đơn (ngoài: 404); kho tổng, kho ngưng dùng, đơn nháp / từ chối / hủy: 400 | Màn phiếu kho (M2), *Lần nhận mới* |
 | GET | `/api/stock/reasons` | Danh sách loại nhập xuất (cột Phân loại trên sheet), dùng cho ô chọn của phiếu kho và bộ lọc. | một trong: `stock_doc.read` / `stock.read` |  | tự dò: v2 `inventory` |
 | GET | `/api/stock/reports` | Danh sách báo cáo kho kèm các ô lọc của từng báo cáo; giao diện dựng ô lọc theo đây. | `stock.read` |  | tự dò: v2 `inventory` |
 | GET | `/api/stock/reports/{code}` | Một báo cáo kho theo bộ lọc: cột, các dòng (xếp, phân trang tại máy chủ), dòng tổng hoặc dòng kiểm, chú thích. | `stock.read` |  | tự dò: v2 `inventory` |
@@ -46,10 +48,19 @@ Mã backend: `inventory`, `stock`; danh mục dựng bằng `make_crud_router`: 
 | GET | `/api/warehouses/{oid}` | Xem một dòng kho theo id. | `warehouse.read` | `get_scoped` |  |
 | PATCH | `/api/warehouses/{oid}` | Sửa một dòng kho; chỉ ghi các ô gửi lên, ghi nhật ký. | `warehouse.write` | `get_scoped` |  |
 | DELETE | `/api/warehouses/{oid}` | Xóa một dòng kho; danh mục có xóa mềm thì chỉ đánh dấu, đang được nơi khác dùng thì chặn. | `warehouse.delete` | `get_scoped` |  |
+| GET | `/api/warehouses/{warehouse_id}/keepers` | Danh sách thủ kho được gán cho một kho. | `role.read` | Không lọc (quản trị phân quyền) | tự dò: v2 `inventory` |
+| POST | `/api/warehouses/{warehouse_id}/keepers` | Gán một tài khoản làm thủ kho của kho này (gán kho tổng là gồm mọi kho con). | `role.write` | Không lọc; trùng (kho, người, công ty): 409; tài khoản ngưng hoạt động: 400 | tự dò: v2 `inventory` |
+| DELETE | `/api/warehouses/{warehouse_id}/keepers/{keeper_id}` | Gỡ một dòng gán thủ kho khỏi kho. | `role.write` | Không lọc; dòng không thuộc kho: 404 | tự dò: v2 `inventory` |
 
 ## 2. Dữ liệu vào / ra chính
 
-Chưa có — người phụ trách điền các trường mang luật nghiệp vụ.
+- **Ô chọn *Theo ĐMH*** (`GET /api/stock/po-lines`, bao-CR-810): tham số `company_id` (bắt buộc), `po_id` (lọc đúng một đơn, trước khi đếm và phân trang; không phải số: 400), `q`, phân trang. Mỗi dòng `po_id, po_code, misa_code, po_status, supplier_id,
+  supplier_code, supplier_name, order_date, po_item_id, product_id, product_code, product_name, unit, unit_plan, warehouse_code,
+  qty_order, progress_status, deliveries[]`; lần giao `id, delivery_no, warehouse_code, effective_warehouse_code, po_unit, unit_plan,
+  ship_qty, received_qty, promised_date, received_date, created_source, created_source_label`. `unit_plan = {po_unit, stock_unit,
+  needs_factor, suggested_factor}` tính cùng cách màn thủ kho (đơn vị dòng cho *Lần nhận mới*, đơn vị vận chuyển cho từng lần
+  giao), nên hộp chọn không phải gọi API mã hàng (đòi `product.read`). `supplier_id` trống khi mã nhà cung cấp không còn trong
+  danh mục. Không có trường giá nào. `POST .../deliveries` trả đúng một dòng lần giao như trên.
 
 ## 3. Lỗi riêng của phân hệ
 
@@ -63,4 +74,5 @@ Chưa có.
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 12/12/2026 | bao-CR-810 | Thêm hai đường ô chọn *Theo ĐMH* của phiếu kho (`stock/po_lines_controller.py`, dòng có `product_id`) và ba đường gán thủ kho (`catalog/keeper_controller.py`). Ô chọn trả thêm `supplier_id` của đơn và `unit_plan` cho dòng, từng lần giao; nhận tham số `po_id` |
 | 03/11/2026 | bao-CR-712 | Dựng bản đầu từ mã |

@@ -1,0 +1,289 @@
+import { useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+
+import { appConfig } from '@/core/config/app-config'
+import { appRoutes } from '@/shared/constants/app-routes'
+import { labelOf, RECEIPT_STATE, RECEIPT_STATE_CODE } from '@/shared/constants/statuses'
+import { DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
+import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
+import { useClearUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
+import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
+import type { ListParams } from '@/shared/types/api'
+import { Badge } from '@/shared/ui/badge'
+import { Card } from '@/shared/ui/card'
+import { PageContainer } from '@/shared/ui/page-container'
+import { PageHeader } from '@/shared/ui/page-header'
+import { QuickFilterField, QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
+import { SearchField } from '@/shared/ui/search-field'
+import { SearchSelect } from '@/shared/ui/search-select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { cn } from '@/shared/utils/cn'
+import { formatDate } from '@/shared/utils/format-date'
+import { useReceivingFilterOptions, useReceivingPos } from '../hooks/use-receiving'
+import type { ReceivingPoRow } from '../types/receiving'
+
+/** Mốc "tất cả" của ô chọn. KHÔNG dùng `0`: `brand_id = 0` là nhóm *Dùng chung* thật (bẫy bảng có bộ lọc). */
+const ALL = 'all'
+const FILTER_KEYS = ['warehouse_code', 'company_id', 'brand_id', 'receipt_state']
+
+const STATE_TONE: Record<number, string> = {
+  [RECEIPT_STATE_CODE.WAITING]: 'bg-muted text-muted-foreground',
+  [RECEIPT_STATE_CODE.PARTIAL]: 'bg-warning/10 text-warning',
+  [RECEIPT_STATE_CODE.FULL]: 'bg-success/10 text-success',
+}
+
+function stateLabel(state: number | undefined): string {
+  return state == null ? '' : labelOf(RECEIPT_STATE, String(state))
+}
+
+/**
+ * Danh sách *Nhận hàng theo ĐMH* (tài liệu Kho 03 mục 5.1): các đơn mua hàng đã duyệt có hàng về kho người xem được giao
+ * (hoặc trong phạm vi `goods_receipt` của họ). Khung giống màn danh sách YCMH của Thu mua để người dùng quen tay: ô tìm,
+ * các ô lọc chính, tờ lọc ở khổ hẹp, xếp tại máy chủ.
+ *
+ * Không có cột tiền: máy chủ cắt giá khỏi dữ liệu, màn cũng không khai cột nào để hiện giá.
+ */
+export function ReceivingListPage() {
+  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const { value: keyword, setValue: setKeyword, debouncedValue } = useUrlSearchParam()
+  const [warehouseCode, setWarehouseCode] = useUrlParamState('warehouse_code', ALL)
+  const [companyId, setCompanyId] = useUrlParamState('company_id', ALL)
+  const [brandId, setBrandId] = useUrlParamState('brand_id', ALL)
+  const [receiptState, setReceiptState] = useUrlParamState('receipt_state', ALL)
+  const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
+  const clearUrlParams = useClearUrlParams()
+
+  const sortBy = searchParams.get('sort_by') || ''
+  const sortDir = (searchParams.get('sort_dir') as 'asc' | 'desc') || 'asc'
+
+  //  Ô lọc lấy từ chính các đơn người này thấy (chỉ cần `goods_receipt.read`), không mượn danh mục kho, công ty, thương
+  //  hiệu: thủ kho thường không có quyền đọc ba danh mục đó.
+  const { data: options } = useReceivingFilterOptions()
+
+  const [page, setPage] = usePageResetOnFilterChange([
+    debouncedValue,
+    warehouseCode,
+    companyId,
+    brandId,
+    receiptState,
+    sortBy,
+    sortDir,
+  ])
+
+  const params: ListParams = { page, page_size: pageSize }
+  if (debouncedValue) params.q = debouncedValue
+  if (warehouseCode !== ALL) params.warehouse_code = warehouseCode
+  if (companyId !== ALL) params.company_id = Number(companyId)
+  if (brandId !== ALL) params.brand_id = Number(brandId)
+  if (receiptState !== ALL) params.receipt_state = Number(receiptState)
+  if (sortBy) {
+    params.sort_by = sortBy
+    params.sort_dir = sortDir
+  }
+
+  const { data, isLoading, isError } = useReceivingPos(params)
+
+  const handleSortChange = (nextSortBy: string, nextSortDir: 'asc' | 'desc') => {
+    const next = new URLSearchParams(searchParams)
+    //  Khóa rỗng = nhịp thứ ba của tiêu đề cột: thôi xếp, XÓA tham số chứ đừng ghi chuỗi rỗng.
+    if (nextSortBy) {
+      next.set('sort_by', nextSortBy)
+      next.set('sort_dir', nextSortDir)
+    } else {
+      next.delete('sort_by')
+      next.delete('sort_dir')
+    }
+    setSearchParams(next)
+  }
+
+  const columns = useMemo<DataTableColumn<ReceivingPoRow>[]>(
+    () => [
+      {
+        key: 'code',
+        header: 'Số ĐMH',
+        width: 150,
+        sortable: true,
+        hideable: false,
+        cell: (po) => <RowLink to={appRoutes.inventory.receivingDetail(po.id)}>{po.code}</RowLink>,
+      },
+      { key: 'misa_code', header: 'Mã đơn MISA', width: 140, sortable: true, cell: (po) => po.misa_code ?? '' },
+      {
+        key: 'supplier_name',
+        header: 'Nhà cung cấp',
+        width: 260,
+        sortable: true,
+        wrap: true,
+        cell: (po) => po.supplier_name ?? '',
+      },
+      { key: 'company_name', header: 'Công ty', width: 200, sortable: true, wrap: true, cell: (po) => po.company_name ?? '' },
+      { key: 'order_date', header: 'Ngày đặt', width: 110, sortable: true, cell: (po) => formatDate(po.order_date) },
+      {
+        key: 'warehouses',
+        header: 'Kho nhận',
+        width: 200,
+        wrap: true,
+        cell: (po) => po.warehouses.map((w) => w.name || w.code).join(', '),
+      },
+      {
+        key: 'next_promised_date',
+        header: 'Hẹn giao gần nhất',
+        width: 140,
+        cell: (po) => formatDate(po.next_promised_date),
+      },
+      {
+        key: 'progress',
+        header: 'Tiến độ nhận',
+        width: 190,
+        sortable: true,
+        cell: (po) => (
+          <div className="flex items-center gap-2">
+            <span className="tabular-nums">
+              {po.full_lines}/{po.active_lines} dòng
+            </span>
+            {po.receipt_state ? (
+              <Badge variant="secondary" className={cn('border-0', STATE_TONE[po.receipt_state])}>
+                {stateLabel(po.receipt_state)}
+              </Badge>
+            ) : null}
+          </div>
+        ),
+      },
+    ],
+    [],
+  )
+
+  const activeCount = [warehouseCode, companyId, brandId, receiptState].filter((value) => value !== ALL).length
+  const filtering = activeCount > 0 || Boolean(debouncedValue)
+  const emptyMessage = data?.message
+    ? data.message
+    : filtering
+      ? 'Không có đơn nào khớp bộ lọc đang chọn; bỏ bớt điều kiện lọc để xem thêm.'
+      : 'Chưa có đơn mua hàng nào chờ nhận ở kho bạn được giao.'
+
+  const warehouseSelect = (
+    <SearchSelect
+      value={warehouseCode}
+      onChange={setWarehouseCode}
+      options={[
+        { value: ALL, label: 'Tất cả kho nhận' },
+        ...(options?.warehouses ?? []).map((w) => ({
+          value: w.code,
+          label: `${w.name} (${w.code})${w.is_defect ? ' · Kho lỗi' : ''}`,
+        })),
+      ]}
+      placeholder="Kho nhận"
+      searchPlaceholder="Tìm kho…"
+      emptyMessage="Không tìm thấy kho nào."
+      ariaLabel="Lọc theo kho nhận"
+      className="h-9 w-full text-xs md:w-40"
+    />
+  )
+  const companySelect = (
+    <SearchSelect
+      value={companyId}
+      onChange={setCompanyId}
+      options={[
+        { value: ALL, label: 'Tất cả công ty' },
+        ...(options?.companies ?? []).map((company) => ({ value: String(company.id), label: company.name })),
+      ]}
+      placeholder="Công ty"
+      searchPlaceholder="Tìm công ty…"
+      emptyMessage="Không tìm thấy công ty nào."
+      ariaLabel="Lọc theo công ty"
+      className="h-9 w-full text-xs md:w-40"
+    />
+  )
+  const brandSelect = (
+    <SearchSelect
+      value={brandId}
+      onChange={setBrandId}
+      options={[
+        { value: ALL, label: 'Tất cả thương hiệu' },
+        //  Máy chủ đã trả nhóm *Dùng chung* với `id` 0 khi có mã hàng chưa gắn thương hiệu.
+        ...(options?.brands ?? []).map((brand) => ({ value: String(brand.id), label: brand.name })),
+      ]}
+      placeholder="Thương hiệu"
+      searchPlaceholder="Tìm thương hiệu…"
+      emptyMessage="Không tìm thấy thương hiệu nào."
+      ariaLabel="Lọc theo thương hiệu"
+      className="h-9 w-full text-xs md:w-40"
+    />
+  )
+  const stateSelect = (
+    <Select value={receiptState} onValueChange={setReceiptState}>
+      <SelectTrigger className="h-9 w-full text-xs md:w-40" aria-label="Lọc theo tình trạng nhận">
+        <SelectValue placeholder="Tình trạng nhận" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL}>Tất cả tình trạng nhận</SelectItem>
+        {RECEIPT_STATE.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+
+  return (
+    <PageContainer fill className="max-md:h-auto">
+      <PageHeader
+        title="Nhận hàng theo ĐMH"
+        description={
+          <span className="max-md:hidden">Đơn mua hàng đã duyệt có hàng về kho bạn được giao; mở một đơn để ghi lần nhận.</span>
+        }
+      />
+      <Card className="flex min-h-0 flex-1 flex-col p-4">
+        <DataTable
+          fillHeight
+          columns={columns}
+          rows={data?.items}
+          getRowId={(po) => po.id}
+          isLoading={isLoading}
+          isError={isError}
+          emptyMessage={emptyMessage}
+          storageKey="inventory.receiving"
+          onRowClick={(po) => navigate(appRoutes.inventory.receivingDetail(po.id))}
+          getRowHref={(po) => appRoutes.inventory.receivingDetail(po.id)}
+          sortBy={sortBy}
+          sortDir={sortDir}
+          onSortChange={handleSortChange}
+          pagination={{
+            page,
+            pageSize,
+            total: data?.total ?? 0,
+            onPageChange: setPage,
+            onPageSizeChange: setPageSize,
+            unitLabel: 'đơn',
+          }}
+          toolbar={
+            <>
+              <SearchField
+                value={keyword}
+                onChange={setKeyword}
+                placeholder="Tìm số ĐMH, mã MISA, nhà cung cấp, mã hàng…"
+                placeholderShort="Tìm ĐMH…"
+                aria-label="Tìm đơn mua hàng"
+                className="md:min-w-56 md:max-w-xs"
+              />
+              <div className="hidden md:contents">
+                {warehouseSelect}
+                {companySelect}
+                {brandSelect}
+                {stateSelect}
+              </div>
+              <QuickFilterSheet iconOnly activeCount={activeCount} onClearAll={() => clearUrlParams(FILTER_KEYS)}>
+                <QuickFilterField label="Kho nhận">{warehouseSelect}</QuickFilterField>
+                <QuickFilterField label="Công ty">{companySelect}</QuickFilterField>
+                <QuickFilterField label="Thương hiệu">{brandSelect}</QuickFilterField>
+                <QuickFilterField label="Tình trạng nhận">{stateSelect}</QuickFilterField>
+              </QuickFilterSheet>
+            </>
+          }
+        />
+      </Card>
+    </PageContainer>
+  )
+}

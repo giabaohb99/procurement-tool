@@ -70,6 +70,56 @@ class StockPeriodStatus(IntEnum):
     CLOSED = 2       # đã chốt
 
 
+#  ── Thủ kho nhận hàng theo ĐMH và đồng bộ hai chiều (bao-CR-810, `doc/erp/kho/chuc-nang/03-...md` mục 7.2, 8.1) ──
+
+class DeliverySource(IntEnum):
+    """Ai lập lần giao của ĐMH — cột `tab_po_delivery.created_source`."""
+
+    PURCHASING = 1   # thu mua lập ở tab vận chuyển (mọi lần giao cũ)
+    WAREHOUSE = 2    # kho thêm: lần nhận ngoài kế hoạch ở màn thủ kho, hoặc *Lần nhận mới* ở màn phiếu kho
+
+
+class ReceiptState(IntEnum):
+    """Tình trạng nhận của một ĐMH ở danh sách màn thủ kho (máy tính, không lưu)."""
+
+    WAITING = 1      # chưa dòng nào nhận
+    PARTIAL = 2      # đã nhận một phần
+    FULL = 3         # mọi dòng còn hiệu lực đã nhận đủ
+
+
+class PoSyncMode(IntEnum):
+    """Phiếu kho theo ĐMH thế nào — cột `tab_stock_doc.po_sync_mode`."""
+
+    NONE = 0         # không theo ĐMH: xác nhận, hủy không đụng ĐMH
+    STOCK_SCREEN = 1   # kho lập ở màn phiếu kho, dòng trỏ lần giao: cộng, trừ ĐMH ngay
+    RECEIVING = 2    # màn thủ kho lập: cộng, trừ ĐMH ngay
+    FROM_PO = 3      # tự sinh từ phần chênh của ĐMH: KHÔNG đụng ĐMH (chống vòng lặp)
+
+
+class ReceiptDeltaDirection(IntEnum):
+    """Chiều của một dòng phần chênh — cột `tab_po_receipt_delta.direction`."""
+
+    PO_TO_STOCK = 1  # thu mua, nhập liệu, hoàn tác lô đổi số nhận: sổ kho phải theo
+    STOCK_TO_PO = 2  # phiếu kho đã xác nhận mà chưa ghi được vào ĐMH
+
+
+class ReceiptDeltaCause(IntEnum):
+    """Vì sao có dòng phần chênh — cột `tab_po_receipt_delta.cause`."""
+
+    PO_SAVE = 1      # lưu ĐMH
+    IMPORT = 2       # nhập liệu
+    REVERT = 3       # hoàn tác lô nhập liệu
+    REMAINDER = 4    # phần còn lại khi hủy phiếu tự sinh
+    DOC_PENDING = 5  # phiếu kho chưa ghi được vào ĐMH
+    BEFORE_LEDGER = 6   # số nhận có từ trước khi kho bật sổ
+
+
+class ReceiptDeltaState(IntEnum):
+    PENDING = 1      # chờ
+    DONE = 2         # xong
+    SKIPPED = 3      # bỏ qua
+
+
 WAREHOUSE_TYPE_LABELS = {
     WarehouseType.UNSET: "Chưa phân loại",
     WarehouseType.COMPANY: "Kho công ty",
@@ -114,6 +164,38 @@ STOCK_PERIOD_STATUS_LABELS = {
     StockPeriodStatus.OPEN: "Đang mở",
     StockPeriodStatus.CLOSED: "Đã chốt",
 }
+DELIVERY_SOURCE_LABELS = {
+    DeliverySource.PURCHASING: "Kế hoạch",
+    DeliverySource.WAREHOUSE: "Ngoài kế hoạch",
+}
+RECEIPT_STATE_LABELS = {
+    ReceiptState.WAITING: "Chờ nhận",
+    ReceiptState.PARTIAL: "Nhận một phần",
+    ReceiptState.FULL: "Đã nhận đủ",
+}
+PO_SYNC_MODE_LABELS = {
+    PoSyncMode.NONE: "Không theo ĐMH",
+    PoSyncMode.STOCK_SCREEN: "Kho lập theo ĐMH",
+    PoSyncMode.RECEIVING: "Thủ kho ghi lần nhận",
+    PoSyncMode.FROM_PO: "Từ ĐMH",
+}
+RECEIPT_DELTA_DIRECTION_LABELS = {
+    ReceiptDeltaDirection.PO_TO_STOCK: "ĐMH sang sổ kho",
+    ReceiptDeltaDirection.STOCK_TO_PO: "Sổ kho sang ĐMH",
+}
+RECEIPT_DELTA_CAUSE_LABELS = {
+    ReceiptDeltaCause.PO_SAVE: "Lưu ĐMH",
+    ReceiptDeltaCause.IMPORT: "Nhập liệu",
+    ReceiptDeltaCause.REVERT: "Hoàn tác lô nhập liệu",
+    ReceiptDeltaCause.REMAINDER: "Phần còn lại khi hủy phiếu tự sinh",
+    ReceiptDeltaCause.DOC_PENDING: "Phiếu kho chưa ghi được vào ĐMH",
+    ReceiptDeltaCause.BEFORE_LEDGER: "Trước bật sổ",
+}
+RECEIPT_DELTA_STATE_LABELS = {
+    ReceiptDeltaState.PENDING: "Chờ",
+    ReceiptDeltaState.DONE: "Xong",
+    ReceiptDeltaState.SKIPPED: "Bỏ qua",
+}
 
 
 def _set(name: str, title: str, labels: dict) -> CodeSet:
@@ -127,6 +209,12 @@ STOCK_OWNER_SET = _set("stock_owner", "Chủ hàng", STOCK_OWNER_LABELS)
 STOCK_SOURCE_TYPE_SET = _set("stock_source_type", "Chứng từ gốc của phiếu kho", STOCK_SOURCE_TYPE_LABELS)
 STOCK_REPORT_GROUP_SET = _set("stock_report_group", "Nhóm báo cáo xuất nhập tồn", STOCK_REPORT_GROUP_LABELS)
 STOCK_PERIOD_STATUS_SET = _set("stock_period_status", "Trạng thái sổ tháng", STOCK_PERIOD_STATUS_LABELS)
+DELIVERY_SOURCE_SET = _set("delivery_source", "Nguồn lần giao của ĐMH", DELIVERY_SOURCE_LABELS)
+RECEIPT_STATE_SET = _set("receipt_state", "Tình trạng nhận của ĐMH ở màn thủ kho", RECEIPT_STATE_LABELS)
+PO_SYNC_MODE_SET = _set("po_sync_mode", "Phiếu kho theo ĐMH", PO_SYNC_MODE_LABELS)
+RECEIPT_DELTA_DIRECTION_SET = _set("receipt_delta_direction", "Chiều phần chênh số nhận", RECEIPT_DELTA_DIRECTION_LABELS)
+RECEIPT_DELTA_CAUSE_SET = _set("receipt_delta_cause", "Lý do phần chênh số nhận", RECEIPT_DELTA_CAUSE_LABELS)
+RECEIPT_DELTA_STATE_SET = _set("receipt_delta_state", "Trạng thái phần chênh số nhận", RECEIPT_DELTA_STATE_LABELS)
 
 #  Kho loại này không cho chọn ở yêu cầu mua hàng, đơn mua hàng: hàng mua không về kho trung chuyển.
 NON_PURCHASING_WAREHOUSE_TYPES = frozenset({int(WarehouseType.TRANSIT)})

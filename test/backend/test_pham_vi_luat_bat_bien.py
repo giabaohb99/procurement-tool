@@ -241,6 +241,15 @@ BB4_CONTROLLER_MIEN_TRU = {
                                               "Nhật ký hệ thống là khóa toàn hệ, không có phạm vi phòng / người",
     "release_info/controller.py": "bao-CR-722: phiên bản + ghi chú phát hành đọc từ TỆP trong mã nguồn, không có dữ liệu "
                                   "theo người; chỉ đòi đăng nhập (`get_current_user`)",
+    "catalog/keeper_controller.py": "bao-CR-810: gán thủ kho với kho là việc PHÂN QUYỀN, gác `require('role', read/write)` "
+                                     "như màn vai trò; bảng gán không có cột nhân sự / phòng ban của người xem để lọc.",
+    "goods_receipt/receiving_controller.py": "bao-CR-810: phạm vi nằm ở `receiving_service`: mọi đường nạp đơn qua "
+                                             "`visible_po_query` (kho được gán HỢP `scope_condition(PurchaseOrder, "
+                                             "'goods_receipt', ...)`), không thấy thì 404; ghi kiểm thêm `_in_scope` hành động "
+                                             "write; bỏ qua phần chờ qua `scope_guard.is_company_in_scope` (stock_doc.approve).",
+    "stock/po_lines_controller.py": "bao-CR-810: ô chọn *Theo ĐMH* lọc theo công ty của phiếu bằng "
+                                    "`scope_guard.is_company_in_scope` (dựng từ `scope_condition` của `stock_doc`, hành "
+                                    "động create); ngoài phạm vi thì danh sách rỗng, tạo *Lần nhận mới* 404.",
     # -- gác bằng hàm tự viết trong thân hàm, grep không thấy --
     "import_tool/controller.py": "gác bằng `_guard` → user_has_permission(..., 'import')",
     "assistant/change_controller.py": "ai-CR-182: sổ thay đổi do bot ghi — danh sách lọc theo `user_id` của CHÍNH người "

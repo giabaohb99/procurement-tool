@@ -1,4 +1,4 @@
-import { BookCheck, CircleCheck, CircleX, FolderTree, Hash } from 'lucide-react'
+import { BookCheck, CircleCheck, CircleX, FolderTree, Hash, ShieldAlert } from 'lucide-react'
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { queryKeys } from '@/shared/constants/query-keys'
@@ -14,6 +14,7 @@ import {
   WarehouseParentField,
   WarehouseSupplierField,
 } from '../components/warehouse-ref-fields'
+import { WarehouseKeepersTab } from '../components/warehouse-keepers-tab'
 import { WarehouseStockTab } from '../components/warehouse-stock-tab'
 import type { Warehouse } from '../types/warehouse'
 import { WAREHOUSE_COLUMNS } from './warehouse-columns'
@@ -39,6 +40,13 @@ function buildWarehousePayload(payload: CrudRecord): CrudRecord {
     company_id: toRefId(payload.company_id),
     supplier_id: toRefId(payload.supplier_id),
     is_group: isGroup,
+    is_defect: isGroup ? false : Boolean(payload.is_defect),
+    //  Mã liên kết: gọn khoảng trắng quanh từng mã, bỏ mã rỗng (người gõ "A, ,B," thì lưu "A,B").
+    alias: String(payload.alias ?? '')
+      .split(',')
+      .map((code) => code.trim())
+      .filter(Boolean)
+      .join(','),
     //  Kho tổng không dùng sổ kho (máy chủ chặn): bật *là kho tổng* thì tự tắt cờ sổ kho — ô đó đã ẩn nên người dùng không
     //  thấy để tự tắt.
     uses_stock_ledger: isGroup ? false : Boolean(payload.uses_stock_ledger),
@@ -91,6 +99,7 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
   chips: (w) => [
     ...(w.code ? [{ icon: Hash, text: w.code, tone: 'code' as const }] : []),
     ...(w.is_group ? [{ icon: FolderTree, text: 'Kho tổng', tone: 'muted' as const }] : []),
+    ...(w.is_defect ? [{ icon: ShieldAlert, text: 'Kho lỗi', tone: 'muted' as const }] : []),
     ...(w.uses_stock_ledger ? [{ icon: BookCheck, text: 'Dùng sổ kho sản xuất', tone: 'ok' as const }] : []),
     {
       icon: w.is_active ? CircleCheck : CircleX,
@@ -211,6 +220,24 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
       render: (ctx) => <WarehouseSupplierField {...ctx} />,
     },
     {
+      //  bao-CR-810 (tài liệu Kho 03 mục 3): mỗi nơi gia công một kho thường và một kho lỗi cùng kho tổng.
+      name: 'is_defect',
+      label: 'Là kho lỗi',
+      type: 'switch',
+      section: 'Sổ kho sản xuất',
+      defaultValue: false,
+      showWhen: (values) => !values.is_group,
+      hint: 'Hàng lỗi khi nhận nhập vào kho này. Đặt kho lỗi cùng kho tổng với kho thường để thủ kho được gợi ý khi ghi lần nhận.',
+    },
+    {
+      name: 'alias',
+      label: 'Mã liên kết',
+      type: 'text',
+      section: 'Sổ kho sản xuất',
+      placeholder: 'VD: KHOHN-CU, Kho HN',
+      hint: 'Các mã cũ hoặc tên gọi khác của kho, cách nhau dấu phẩy. Dùng để nhận ra kho khi đọc tệp nhập, form cũ.',
+    },
+    {
       name: 'misa_code',
       label: 'Mã kho bên kế toán',
       type: 'text',
@@ -260,6 +287,14 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
       label: 'Sổ giao dịch',
       showWhen: (w, can) => Boolean(w.is_group || w.uses_stock_ledger) && can('stock', 'read'),
       render: (w) => <WarehouseLedgerTab warehouseId={w.id} />,
+    },
+    {
+      //  bao-CR-810 (tài liệu Kho 03 mục 4.1): ai được giao kho này ở màn Nhận hàng theo ĐMH. Gán người là việc phân quyền
+      //  nên gác `role.read` (thêm, gỡ cần `role.write`, tab tự gác bên trong).
+      key: 'keepers',
+      label: 'Thủ kho',
+      showWhen: (_w, can) => can('role', 'read'),
+      render: (w) => <WarehouseKeepersTab warehouse={w} />,
     },
     {
       key: 'children',

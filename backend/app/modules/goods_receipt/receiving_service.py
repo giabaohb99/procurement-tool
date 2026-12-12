@@ -1,0 +1,730 @@
+"""Màn thủ kho nhận hàng theo ĐMH (bao-CR-810, `doc/erp/kho/chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md` mục 4, 5, 7).
+
+Ai thấy đơn nào (mục 4.2) là HỢP hai đường: theo kho được giao (`tab_warehouse_keeper`) và theo phạm vi `goods_receipt`. Ghi một lần
+nhận ở kho đã bật sổ đi bốn giao dịch (mục 7.1): khóa đơn, kiểm, tạo lần giao nếu cần; lập phiếu nháp mã 2; xác nhận (ĐMH cộng số
+cùng giao dịch); việc phụ và đồng bộ. Kho chưa bật sổ thì cộng thẳng vào lần giao (mục 7.4).
+
+Màn này không trả giá: dữ liệu ra dựng ở `receiving_serializer.py` bằng danh sách trắng.
+"""
+import logging
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+
+from fastapi import HTTPException
+from sqlalchemy import and_, case, exists, false, func, or_, true
+from sqlalchemy.orm import Session
+
+from app.core.audit import record
+from app.core.auth import get_perm_profile
+from app.core.scoping import scope_condition
+from app.core.stock_codes import (DeliverySource, PoSyncMode, ReceiptDeltaState, ReceiptState, StockDocStatus,
+                                  StockDocType, StockSourceType)
+from app.core.vn_time import vn_today
+from app.modules.catalog.model import Unit, Warehouse
+from app.modules.catalog.warehouse_rules import get_keeper_scopes
+from app.modules.product.model import Product
+from app.modules.purchase_order.base_service import PROG_CANCELLED, PROG_COMPLETED, PROG_NOT_ORDERED
+from app.modules.purchase_order.model import STATUS_AFTER_APPROVE, PODelivery, POItem, PurchaseOrder
+from app.modules.stock import po_receipt_sync
+from app.modules.stock.model import PoReceiptDelta, StockDoc, StockDocLine, StockReason
+
+logger = logging.getLogger("app.goods_receipt.receiving")
+
+ENTITY = "goods_receipt"
+WRITABLE_STATUSES = tuple(s for s in STATUS_AFTER_APPROVE if s != "completed")
+ZERO = Decimal("0")
+#  Trần của cột số lượng DECIMAL(18,3): vượt thì MySQL chế độ chặt trả lỗi hệ thống, nên chặn trước bằng câu báo.
+MAX_QTY = Decimal("999999999999999.999")
+QTY_TOO_LARGE = "Số lượng quá lớn (vượt trần của ô số lượng)"
+NO_ASSIGNMENT_MESSAGE = "Bạn chưa được giao kho nào; nhờ quản trị gán ở màn chi tiết kho, nhóm Thủ kho"
+
+
+def _dec(value) -> Decimal:
+    return Decimal(str(value)) if value is not None else ZERO
+
+
+def _fmt(value: Decimal) -> str:
+    return f"{value.normalize():f}"
+
+
+# ── Ai thấy, ai ghi (mục 4) ──────────────────────────────────────────────────────────────────────────
+
+@dataclass
+class Access:
+    """Bối cảnh quyền của một người trên màn thủ kho."""
+    user: object
+    profile: dict
+    keeper: list[tuple[frozenset[int], int | None]]
+    warehouses: dict[int, Warehouse] = field(default_factory=dict)
+
+    def keeper_ids(self, company_id: int | None) -> set[int]:
+        """Kho mình theo công ty của đơn: dòng gán trống công ty khớp mọi đơn; đơn công ty 0 chỉ khớp dòng trống công ty."""
+        out: set[int] = set()
+        for ids, row_company in self.keeper:
+            if row_company is None or (company_id and row_company == company_id):
+                out |= ids
+        return out
+
+    def codes_of(self, ids) -> set[str]:
+        return {self.warehouses[i].code for i in ids if i in self.warehouses}
+
+    def all_keeper_ids(self) -> set[int]:
+        return {i for ids, _ in self.keeper for i in ids}
+
+
+def load_access(db: Session, user) -> Access:
+    keeper = get_keeper_scopes(db, user.id)
+    warehouses = {w.id: w for w in db.query(Warehouse).all()}
+    return Access(user=user, profile=get_perm_profile(db, user), keeper=keeper, warehouses=warehouses)
+
+
+def has_action(profile: dict, entity: str, action: str) -> bool:
+    return any(g["perms"].get(entity, {}).get(action) for g in profile.get("grants", []))
+
+
+def has_broad_read(access: Access) -> bool:
+    """Có quyền xem `goods_receipt` phạm vi rộng hơn *Của mình* (thấy đơn không cần được gán kho)."""
+    return any((g["perms"].get(ENTITY, {}).get("read") and g["perms"][ENTITY].get("scope", "own") != "own")
+               for g in access.profile.get("grants", []))
+
+
+def _effective_code():
+    """Kho hiệu lực của lần giao: kho của lần giao, trống thì kho của dòng hàng."""
+    return func.coalesce(func.nullif(PODelivery.warehouse_code, ""), POItem.warehouse_code)
+
+
+def _active_item_exists():
+    return exists().where(POItem.po_id == PurchaseOrder.id, POItem.progress_status != PROG_CANCELLED)
+
+
+def _keeper_condition(access: Access):
+    """Đường theo kho được giao: đơn có ít nhất một dòng thuộc kho mình, công ty khớp dòng gán."""
+    parts = []
+    for ids, company_id in access.keeper:
+        codes = access.codes_of(ids)
+        if not codes:
+            continue
+        line = or_(
+            exists().where(POItem.po_id == PurchaseOrder.id, POItem.progress_status != PROG_CANCELLED,
+                           POItem.warehouse_code.in_(codes)),
+            exists().where(PODelivery.po_id == PurchaseOrder.id, POItem.id == PODelivery.po_item_id,
+                           POItem.progress_status != PROG_CANCELLED, _effective_code().in_(codes)),
+            exists().where(StockDoc.source_type == int(StockSourceType.PURCHASE_ORDER), StockDoc.source_id == PurchaseOrder.id,
+                           StockDoc.warehouse_id.in_(ids)))
+        parts.append(line if company_id is None else and_(PurchaseOrder.company_id == company_id, line))
+    return or_(*parts) if parts else false()
+
+
+def _scope_part(access: Access, action: str):
+    if not has_action(access.profile, ENTITY, action):
+        return false()
+    cond = scope_condition(PurchaseOrder, ENTITY, access.user, access.profile, action)
+    return true() if cond is None else cond
+
+
+def visible_po_query(db: Session, access: Access):
+    """Đơn người này thấy trên màn thủ kho (mục 4.2)."""
+    return (db.query(PurchaseOrder)
+            .filter(PurchaseOrder.is_deleted.is_(False), PurchaseOrder.status.in_(STATUS_AFTER_APPROVE), _active_item_exists(),
+                    or_(_keeper_condition(access), _scope_part(access, "read"))))
+
+
+def _in_scope(db: Session, access: Access, po_id: int, action: str) -> bool:
+    cond = _scope_part(access, action)
+    return db.query(PurchaseOrder.id).filter(PurchaseOrder.id == po_id, cond).first() is not None
+
+
+def get_visible_po(db: Session, access: Access, po_id: int) -> PurchaseOrder:
+    po = visible_po_query(db, access).filter(PurchaseOrder.id == po_id).first()
+    if po is None:
+        raise HTTPException(404, "Không tìm thấy đơn mua hàng")
+    return po
+
+
+def _is_locked(db: Session, po) -> bool:
+    from app.modules.purchase_request.invoice_company_return_service import is_po_locked_by_pr_return
+
+    return is_po_locked_by_pr_return(db, po)
+
+
+@dataclass
+class PoView:
+    """Những gì một người thấy và ghi được trên một đơn."""
+    po: PurchaseOrder
+    items: list[POItem]
+    deliveries: dict[int, list[PODelivery]]
+    summary: dict[int, dict]
+    scope_read: bool
+    scope_write: bool
+    can_write_any: bool
+    po_reasons: list[str]
+    mine: set[int]
+    mine_codes: set[str]
+
+    def delivery_is_mine(self, d: PODelivery, item: POItem) -> bool:
+        code = (d.warehouse_code or "").strip() or (item.warehouse_code or "").strip()
+        if code in self.mine_codes:
+            return True
+        return any(r["warehouse_id"] in self.mine for r in self.summary.get(d.id, {}).get("receipts", []))
+
+    def delivery_visible(self, d: PODelivery, item: POItem) -> bool:
+        return self.scope_read or self.delivery_is_mine(d, item)
+
+    def item_is_mine(self, item: POItem) -> bool:
+        if (item.warehouse_code or "").strip() in self.mine_codes:
+            return True
+        return any(self.delivery_is_mine(d, item) for d in self.deliveries.get(item.id, []))
+
+    def item_visible(self, item: POItem) -> bool:
+        return self.scope_read or self.item_is_mine(item)
+
+    def item_reasons(self, item: POItem) -> list[str]:
+        """Lý do không ghi được lần nhận cho dòng này (rỗng là ghi được)."""
+        reasons = list(self.po_reasons)
+        if item.progress_status == PROG_COMPLETED:
+            reasons.append("Dòng đã hoàn thành")
+        elif item.progress_status == PROG_CANCELLED:
+            reasons.append("Dòng đã hủy")
+        if not (self.scope_write or (self.can_write_any and self.item_is_mine(item))):
+            reasons.append("Dòng không thuộc kho bạn được giao")
+        return reasons
+
+    def delivery_reasons(self, d: PODelivery, item: POItem) -> list[str]:
+        reasons = [r for r in self.item_reasons(item) if r != "Dòng không thuộc kho bạn được giao"]
+        if not (self.scope_write or (self.can_write_any and self.delivery_is_mine(d, item))):
+            reasons.append("Lần giao không thuộc kho bạn được giao")
+        return reasons
+
+
+def build_view(db: Session, access: Access, po: PurchaseOrder) -> PoView:
+    from app.modules.purchase_order import service as po_service
+
+    items = po_service.items_of(db, po.id)
+    deliveries: dict[int, list[PODelivery]] = {it.id: [] for it in items}
+    for d in db.query(PODelivery).filter(PODelivery.po_id == po.id).order_by(PODelivery.id).all():   # một truy vấn cho cả đơn
+        if d.po_item_id in deliveries:
+            deliveries[d.po_item_id].append(d)
+    summary = po_receipt_sync.summarize_deliveries(db, [d for ds in deliveries.values() for d in ds], {it.id: it for it in items})
+    can_write_any = has_action(access.profile, ENTITY, "write")
+    reasons = []
+    if not can_write_any:
+        reasons.append("Bạn chỉ có quyền xem")
+    if po.status not in WRITABLE_STATUSES:
+        reasons.append("Đơn đã hoàn thành" if po.status == "completed" else "Đơn chưa duyệt")
+    if _is_locked(db, po):
+        reasons.append("Đơn đang khóa vì YCMH trả về sửa công ty nhận hóa đơn")
+    mine = access.keeper_ids(int(po.company_id or 0))
+    return PoView(po=po, items=items, deliveries=deliveries, summary=summary,
+                  scope_read=_in_scope(db, access, po.id, "read"),
+                  scope_write=can_write_any and _in_scope(db, access, po.id, "write"),
+                  can_write_any=can_write_any, po_reasons=reasons, mine=mine, mine_codes=access.codes_of(mine))
+
+
+def allowed_warehouses(access: Access, view: PoView) -> list[Warehouse]:
+    """Kho nhận chọn được: kho mình theo công ty của đơn; người ghi theo phạm vi thì mọi kho thường đang dùng không ghi công ty
+    hoặc cùng công ty với đơn."""
+    rows = {i: access.warehouses[i] for i in view.mine if i in access.warehouses
+            and access.warehouses[i].is_active and not access.warehouses[i].is_group}
+    if view.scope_write:
+        company_id = int(view.po.company_id or 0)
+        rows.update({w.id: w for w in access.warehouses.values() if w.is_active and not w.is_group
+                     and (not w.company_id or not company_id or int(w.company_id) == company_id)})
+    return sorted(rows.values(), key=lambda w: (w.code or ""))
+
+
+# ── Danh sách (mục 5.1) ──────────────────────────────────────────────────────────────────────────────
+
+def _progress_subquery(db: Session):
+    """Mỗi đơn: số dòng còn hiệu lực, số dòng đã nhận đủ, tổng đã nhận."""
+    full = case((and_(POItem.qty_order > 0, POItem.qty_received >= POItem.qty_order), 1), else_=0)
+    return (db.query(POItem.po_id.label("po_id"), func.count(POItem.id).label("active_lines"),
+                     func.sum(full).label("full_lines"), func.sum(func.coalesce(POItem.qty_received, 0)).label("received"))
+            .filter(POItem.progress_status != PROG_CANCELLED).group_by(POItem.po_id).subquery())
+
+
+def list_pos(db: Session, access: Access, params, pg: dict) -> dict:
+    """Danh sách 5.1. Lọc `warehouse_code`, `company_id`, `brand_id` (0 là *Dùng chung*), `receipt_state`, `q`; xếp tại máy chủ."""
+    from app.modules.company.model import Company
+
+    progress = _progress_subquery(db)
+    query = visible_po_query(db, access).outerjoin(progress, progress.c.po_id == PurchaseOrder.id)
+    company = (params.get("company_id") or "").strip()
+    if company.isdigit():
+        query = query.filter(PurchaseOrder.company_id == int(company))
+    code = (params.get("warehouse_code") or "").strip()
+    if code:
+        query = query.filter(or_(
+            exists().where(POItem.po_id == PurchaseOrder.id, POItem.warehouse_code == code),
+            exists().where(PODelivery.po_id == PurchaseOrder.id, POItem.id == PODelivery.po_item_id, _effective_code() == code)))
+    brand = (params.get("brand_id") or "").strip()
+    if brand.isdigit():
+        brand_cond = Product.brand_id.is_(None) if int(brand) == 0 else Product.brand_id == int(brand)
+        query = query.filter(exists().where(POItem.po_id == PurchaseOrder.id, POItem.progress_status != PROG_CANCELLED,
+                                            Product.code == POItem.product_code, brand_cond))
+    state = (params.get("receipt_state") or "").strip()
+    active, full_lines, received = (func.coalesce(progress.c.active_lines, 0), func.coalesce(progress.c.full_lines, 0),
+                                    func.coalesce(progress.c.received, 0))
+    if state == str(int(ReceiptState.FULL)):
+        query = query.filter(active > 0, full_lines >= active)
+    elif state == str(int(ReceiptState.PARTIAL)):
+        query = query.filter(received > 0, full_lines < active)
+    elif state == str(int(ReceiptState.WAITING)):
+        query = query.filter(received <= 0)
+    keyword = (params.get("q") or "").strip()
+    if keyword:
+        like = f"%{keyword}%"
+        query = query.filter(or_(PurchaseOrder.code.like(like), PurchaseOrder.misa_code.like(like),
+                                 PurchaseOrder.supplier_name.like(like), PurchaseOrder.supplier_code.like(like),
+                                 exists().where(POItem.po_id == PurchaseOrder.id, POItem.product_code.like(like))))
+    total = query.count()
+    company_name = (db.query(Company.name).filter(Company.id == PurchaseOrder.company_id).correlate(PurchaseOrder)
+                    .scalar_subquery())
+    sort_keys = {"code": PurchaseOrder.code, "misa_code": PurchaseOrder.misa_code, "supplier_name": PurchaseOrder.supplier_name,
+                 "company_name": company_name, "order_date": PurchaseOrder.order_date,
+                 "progress": func.coalesce(full_lines * 1.0 / func.nullif(active, 0), 0)}
+    from app.core.sort_order import build_blank_last_order, with_stable_tiebreak
+
+    sort_by = (params.get("sort_by") or "").strip()
+    sort_dir = (params.get("sort_dir") or "asc").strip().lower()
+    if sort_by in sort_keys:
+        order = with_stable_tiebreak(build_blank_last_order(sort_keys[sort_by], sort_dir), PurchaseOrder.id)
+    else:
+        order = [PurchaseOrder.order_date.desc(), PurchaseOrder.id.desc()]
+    pos = query.order_by(*order).offset(pg["offset"]).limit(pg["limit"]).all()
+    from .receiving_serializer import serialize_list
+
+    return {"total": total, "items": serialize_list(db, access, pos)}
+
+
+def get_filter_options(db: Session, access: Access) -> dict:
+    """Giá trị cho ô lọc của danh sách, lấy từ chính các đơn người này thấy (không đòi `warehouse.read`, `company.read`,
+    `product.read`): kho của tôi (kho được gán, gồm kho con và kho lỗi cùng kho tổng), kho có trên đơn, công ty, thương hiệu."""
+    from app.modules.company.model import Company
+    from app.modules.product.model import ProductBrand
+
+    po_ids = visible_po_query(db, access).with_entities(PurchaseOrder.id).subquery()
+    active = and_(POItem.po_id.in_(db.query(po_ids.c.id)), POItem.progress_status != PROG_CANCELLED)
+    mine = [access.warehouses[i] for i in access.all_keeper_ids() if i in access.warehouses]
+    broad = has_broad_read(access)
+    if not broad:
+        #  Thủ kho chỉ thấy dòng, lần giao kho mình: ô lọc cũng chỉ lấy từ đó (không lộ kho, thương hiệu của kho khác).
+        mine_codes = {w.code for w in mine}
+        active = and_(active, or_(POItem.warehouse_code.in_(mine_codes),
+                                  exists().where(PODelivery.po_item_id == POItem.id, _effective_code().in_(mine_codes))))
+        codes: set[str] = set()
+    else:
+        codes = {c for (c,) in db.query(POItem.warehouse_code).filter(active).distinct() if (c or "").strip()}
+        codes |= {c for (c,) in db.query(_effective_code()).select_from(PODelivery)
+                  .join(POItem, POItem.id == PODelivery.po_item_id).filter(active).distinct()
+                  if (c or "").strip()}
+    codes |= {w.code for w in mine}
+    by_code = {w.code: w for w in access.warehouses.values()}
+
+    def _row(w: Warehouse) -> dict:
+        return {"id": w.id, "code": w.code, "name": w.name, "is_defect": bool(w.is_defect), "parent_id": w.parent_id,
+                "uses_stock_ledger": bool(w.uses_stock_ledger), "company_id": w.company_id}
+
+    company_ids = [c for (c,) in db.query(PurchaseOrder.company_id).filter(PurchaseOrder.id.in_(db.query(po_ids.c.id)))
+                   .distinct() if c]
+    companies = (db.query(Company.id, Company.name).filter(Company.id.in_(company_ids)).order_by(Company.name).all()
+                 if company_ids else [])
+    brand_ids = {b for (b,) in db.query(Product.brand_id).select_from(Product)
+                 .join(POItem, POItem.product_code == Product.code).filter(active).distinct()}
+    named = (db.query(ProductBrand.id, ProductBrand.name).filter(ProductBrand.id.in_({b for b in brand_ids if b}))
+             .order_by(ProductBrand.name).all() if any(brand_ids) else [])
+    brands = [{"id": i, "name": n} for i, n in named]
+    if None in brand_ids:
+        brands.append({"id": 0, "name": "Dùng chung"})
+    return {"my_warehouses": [_row(w) for w in sorted(mine, key=lambda w: w.code or "") if not w.is_group],
+            "warehouses": [_row(by_code[c]) for c in sorted(codes) if c in by_code],
+            "companies": [{"id": i, "name": n} for i, n in companies], "brands": brands}
+
+
+# ── Ghi lần nhận (mục 7.1, 7.4) ──────────────────────────────────────────────────────────────────────
+
+def _lock_view(db: Session, access: Access, po_id: int) -> PoView:
+    """Mở giao dịch mới, khóa đơn, đọc lại (luật khóa 7.1); không thấy thì 404."""
+    db.commit()
+    po = (db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).with_for_update().populate_existing().first())
+    if po is None or visible_po_query(db, access).filter(PurchaseOrder.id == po_id).first() is None:
+        db.rollback()
+        raise HTTPException(404, "Không tìm thấy đơn mua hàng")
+    return build_view(db, access, po)
+
+
+def _po_unit_row(db: Session, name: str) -> Unit | None:
+    if not (name or "").strip():
+        return None
+    return db.query(Unit).filter(func.lower(Unit.name) == name.strip().lower()).first()
+
+
+def unit_plan(db: Session, item: POItem, po_unit: str) -> dict:
+    """Đơn vị ĐMH so với đơn vị tồn của mã (mục 8.5): cần hệ số không, hệ số gợi ý."""
+    from app.modules.stock.doc_service import resolve_stock_unit
+
+    product = db.query(Product).filter(Product.code == item.product_code).first()
+    stock_unit = resolve_stock_unit(db, product) if product else None
+    same = stock_unit is None or (stock_unit.name or "").strip().lower() == (po_unit or "").strip().lower()
+    row = None if same else _po_unit_row(db, po_unit)
+    suggested = po_receipt_sync.previous_factor(db, product.id, row.id) if (product and row) else None
+    return {"po_unit": po_unit, "stock_unit": stock_unit.name if stock_unit else "", "needs_factor": not same,
+            "suggested_factor": float(suggested) if suggested is not None else None}
+
+
+def _next_delivery_no(db: Session, item_id: int) -> int:
+    top = db.query(func.max(PODelivery.delivery_no)).filter(PODelivery.po_item_id == item_id).scalar()
+    return int(top or 0) + 1
+
+
+def _check_receipt_input(access: Access, view: PoView, item: POItem, delivery: PODelivery | None,
+                         warehouse: Warehouse | None, qty: Decimal, when: date) -> None:
+    reasons = view.delivery_reasons(delivery, item) if delivery is not None else view.item_reasons(item)
+    if reasons:
+        raise HTTPException(400, reasons[0])
+    if warehouse is None or warehouse.is_group or not warehouse.is_active:
+        raise HTTPException(400, "Kho nhận không tồn tại, đã ngưng dùng hoặc là kho tổng")
+    if warehouse.id not in {w.id for w in allowed_warehouses(access, view)}:
+        #  Cả người ghi theo phạm vi: chỉ kho thường cùng công ty với đơn hoặc kho không ghi công ty (mục 6.3).
+        raise HTTPException(400, f"Kho {warehouse.code} không thuộc kho bạn được giao hoặc khác công ty của đơn")
+    if qty <= 0:
+        raise HTTPException(400, "Số lượng nhận phải lớn hơn 0")
+    if when > vn_today():
+        raise HTTPException(400, "Ngày nhận không được ở tương lai")
+
+
+def record_receipt(db: Session, user, po_id: int, data) -> dict:
+    """Ghi một lần nhận. Trả {delivery_id, doc_id, doc_no, posted, warnings, sync_errors}; lỗi chặn của hàm xác nhận: 400 kèm
+    danh sách, phiếu nháp nằm lại (*Thử ghi lại sổ kho* xác nhận tiếp)."""
+    from app.modules.purchase_order.delivery_service import recompute_effects
+    from app.modules.purchase_order.edit_service import after_receipt_saved
+
+    access = load_access(db, user)
+    view = _lock_view(db, access, po_id)
+    po = view.po
+    item = next((it for it in view.items if it.id == data.po_item_id), None)
+    if item is None:
+        db.rollback()
+        raise HTTPException(404, "Dòng hàng không thuộc đơn này")
+    delivery = None
+    if data.delivery_id:
+        delivery = (db.query(PODelivery).filter(PODelivery.id == data.delivery_id).with_for_update().populate_existing().first())
+        if delivery is None or delivery.po_item_id != item.id:
+            db.rollback()
+            raise HTTPException(404, "Lần giao không thuộc dòng hàng này")
+    warehouse = db.query(Warehouse).filter(Warehouse.code == (data.warehouse_code or "").strip()).first()
+    qty = _dec(data.qty)
+    when = data.receipt_date or vn_today()
+    try:
+        _check_receipt_input(access, view, item, delivery, warehouse, qty, when)
+    except HTTPException:
+        db.rollback()
+        raise
+    warnings = []
+    if item.progress_status == PROG_NOT_ORDERED:
+        warnings.append("Dòng chưa tới Đã đặt hàng")
+    total = sum((_dec(d.received_qty) for d in view.deliveries.get(item.id, [])), ZERO) + qty
+    if total > _dec(item.qty_order):
+        warnings.append(f"Tổng nhận {_fmt(total)} vượt SL đặt {_fmt(_dec(item.qty_order))}")
+    po_unit = po_receipt_sync.po_unit_of(delivery, item) if delivery is not None else (item.unit or "")
+    plan = unit_plan(db, item, po_unit) if warehouse.uses_stock_ledger else {"needs_factor": False}
+    factor = _dec(data.entry_factor) if data.entry_factor is not None else None
+    if plan["needs_factor"] and (factor is None or factor <= 0):
+        db.rollback()
+        raise HTTPException(400, f"Đơn vị ĐMH ({po_unit or 'trống'}) khác đơn vị tồn ({plan['stock_unit']}); nhập hệ số "
+                                 f"1 {po_unit or 'đơn vị'} = ? {plan['stock_unit']}")
+    stock_qty = qty * factor if (plan["needs_factor"] and factor) else qty
+    if max(total, _dec(delivery.received_qty if delivery is not None else 0) + qty, stock_qty) > MAX_QTY:
+        db.rollback()
+        raise HTTPException(400, QTY_TOO_LARGE)
+    if delivery is None:
+        normal = po_receipt_sync.normal_warehouse_of(db, warehouse)
+        delivery = PODelivery(po_id=po.id, po_item_id=item.id, delivery_no=_next_delivery_no(db, item.id),
+                              warehouse_code=(normal.code if normal else warehouse.code), ship_qty=0, received_qty=0,
+                              created_source=int(DeliverySource.WAREHOUSE), created_by=user.id, updated_by=user.id)
+        db.add(delivery)
+        db.flush()
+    if data.qc_result is not None:
+        delivery.qc_result = data.qc_result
+    delivery.updated_by = user.id
+
+    if not warehouse.uses_stock_ledger:
+        #  Mục 7.4: kho chưa bật sổ, cộng thẳng vào lần giao; không bắt phần chênh (miễn ở bài dò mã).
+        delivery.received_qty = _dec(delivery.received_qty) + qty
+        text = when.isoformat()
+        if not (delivery.received_date or "").strip() or text > delivery.received_date:
+            delivery.received_date = text
+        db.flush()
+        recompute_effects(db, po, user.id)
+        db.commit()
+        after_receipt_saved(db, po, user.id)
+        record(db, user.id, "purchase_order", po.id, "receive",
+               f"Ghi lần nhận {_fmt(qty)} mã {item.product_code} lần giao {delivery.delivery_no}, kho {warehouse.code} "
+               "(kho chưa bật sổ)", doc_code=po.code)
+        return {"delivery_id": delivery.id, "doc_id": None, "doc_no": "", "posted": False, "warnings": warnings,
+                "sync_errors": []}
+
+    delivery_id, delivery_no = delivery.id, delivery.delivery_no
+    db.commit()                                     # bước 1 xong: lần giao mới, kết quả kiểm
+    try:
+        doc = _create_receipt_doc(db, po, item, delivery, warehouse, qty, when, po_unit, factor if plan["needs_factor"] else None,
+                                  user.id)
+    except po_receipt_sync.SyncError as exc:
+        db.rollback()
+        raise HTTPException(400, str(exc)) from None
+    doc_id, doc_code = doc.id, doc.code
+    db.commit()                                     # bước 2: phiếu nháp mã 2
+    result = _post(db, doc_id, user.id)
+    if result.errors:
+        db.rollback()
+        sync_errors = po_receipt_sync.sync_po(db, po.id, user.id)
+        return {"delivery_id": delivery_id, "doc_id": doc_id, "doc_no": doc_code, "posted": False, "warnings": warnings,
+                "errors": [i.message for i in result.errors], "sync_errors": sync_errors}
+    db.commit()                                     # bước 3: phiếu đã xác nhận, ĐMH đã cộng số
+    po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
+    after_receipt_saved(db, po, user.id)
+    sync_errors = po_receipt_sync.sync_po(db, po_id, user.id)
+    doc = db.query(StockDoc).filter(StockDoc.id == doc_id).first()
+    record(db, user.id, "purchase_order", po_id, "receive",
+           f"Ghi lần nhận {_fmt(qty)} mã {item.product_code} lần giao {delivery_no}, kho {warehouse.code}, phiếu "
+           f"{doc.doc_no or doc.code}", doc_code=po.code)
+    return {"delivery_id": delivery_id, "doc_id": doc_id, "doc_no": doc.doc_no or doc.code, "posted": True,
+            "warnings": warnings + [i.message for i in result.warnings], "sync_errors": sync_errors}
+
+
+def _post(db: Session, doc_id: int, actor_id: int):
+    from app.modules.stock import posting_service
+
+    return posting_service.post_stock_doc(db, doc_id, actor_id, acknowledged=True, enforce_maker_checker=False, may_backdate=True)
+
+
+def _create_receipt_doc(db: Session, po, item, delivery, warehouse: Warehouse, qty: Decimal, when: date, po_unit: str,
+                        factor: Decimal | None, actor_id: int) -> StockDoc:
+    """Phiếu nháp *Nhập mua* mã 2: một dòng trỏ lần giao, kho nhận đã chọn, tình trạng thường, KHÔNG giá (mục 7.1 bước 2)."""
+    from app.modules.stock import doc_service
+    from app.modules.stock.reason_seed import REASON_PURCHASE
+    from app.modules.supplier.model import Supplier
+
+    product = db.query(Product).filter(Product.code == item.product_code).first()
+    if product is None:
+        raise po_receipt_sync.SyncError(f"Không tìm thấy mã {item.product_code} trong danh mục mã hàng")
+    company_id = int(po.company_id or 0) or int(warehouse.company_id or 0)
+    if not company_id:
+        raise po_receipt_sync.SyncError("Đơn chưa có công ty")
+    if factor is not None:
+        unit_row = _po_unit_row(db, po_unit)
+        if unit_row is None:
+            raise po_receipt_sync.SyncError(f"Đơn vị ĐMH ({po_unit or 'trống'}) không có trong danh mục đơn vị")
+        po_receipt_sync.ensure_stock_unit(db, product, po_unit, actor_id, po.code)
+        line = {"entry_unit_id": unit_row.id, "entry_qty": qty, "entry_factor": factor}
+    else:
+        if po_receipt_sync.ensure_stock_unit(db, product, po_unit, actor_id, po.code) is None:
+            raise po_receipt_sync.SyncError(f"Mã {product.code} chưa có đơn vị tính và đơn vị ĐMH ({po_unit or 'trống'}) không "
+                                            "có trong danh mục đơn vị")
+        line = {"qty": qty}
+    line.update({"product_id": product.id, "brand_id": po_receipt_sync._brand_for(db, product, warehouse.id), "condition": 1,
+                 "source_line_id": delivery.id})
+    reason_id = db.query(StockReason.id).filter(StockReason.code == REASON_PURCHASE).scalar()
+    if not reason_id:
+        raise po_receipt_sync.SyncError(f"Chưa có loại nhập xuất {REASON_PURCHASE}")
+    partner_id = db.query(Supplier.id).filter(Supplier.code == po.supplier_code).scalar() if po.supplier_code else None
+    data = {"doc_type": int(StockDocType.RECEIPT), "company_id": company_id, "warehouse_id": warehouse.id, "doc_date": when,
+            "reason_id": reason_id, "partner_id": partner_id, "source_type": int(StockSourceType.PURCHASE_ORDER),
+            "source_id": po.id, "source_code": (po.code or "")[:50], "po_sync_mode": int(PoSyncMode.RECEIVING),
+            "note": f"Thủ kho ghi lần nhận ĐMH {po.code} lần giao {delivery.delivery_no}"[:500], "lines": [line]}
+    return doc_service.create_doc(db, data, actor_id)
+
+
+# ── Hủy lần nhận, sửa và xóa lần giao, thử ghi lại, bỏ qua ───────────────────────────────────────────
+
+def _receipt_doc(db: Session, doc_id: int) -> StockDoc:
+    doc = db.query(StockDoc).filter(StockDoc.id == doc_id).first()
+    if (doc is None or int(doc.source_type or 0) != int(StockSourceType.PURCHASE_ORDER) or doc.reverses_doc_id
+            or int(doc.po_sync_mode or 0) not in (int(PoSyncMode.STOCK_SCREEN), int(PoSyncMode.RECEIVING))
+            or int(doc.doc_type) != int(StockDocType.RECEIPT)):
+        raise HTTPException(404, "Không tìm thấy lần nhận")
+    return doc
+
+
+def cancel_receipt(db: Session, user, doc_id: int, reason: str) -> dict:
+    """Hủy lần nhận: phiếu nhập mã 1 hoặc 2 của kho mình (hoặc đơn trong phạm vi ghi); ĐMH trừ lại cùng giao dịch."""
+    from app.modules.stock import posting_service
+
+    reason = (reason or "").strip()
+    if not reason:
+        raise HTTPException(400, "Hủy lần nhận phải ghi lý do")
+    doc = _receipt_doc(db, doc_id)
+    access = load_access(db, user)
+    view = _lock_view(db, access, int(doc.source_id or 0))
+    doc = _receipt_doc(db, doc_id)
+    if not view.can_write_any:
+        db.rollback()
+        raise HTTPException(403, "Bạn chỉ có quyền xem")
+    if view.po_reasons:          # đơn hoàn thành, chưa duyệt, đang khóa vì YCMH trả về (duoc-CR-803): không trừ ĐMH
+        db.rollback()
+        raise HTTPException(400, view.po_reasons[0])
+    if not view.scope_write and doc.warehouse_id not in view.mine:
+        db.rollback()
+        raise HTTPException(400, "Lần nhận này ở kho không thuộc kho bạn được giao")
+    if int(doc.status) != int(StockDocStatus.POSTED):
+        db.rollback()
+        raise HTTPException(400, "Chỉ hủy được lần nhận đã xác nhận và chưa bị hủy")
+    code, po_id = doc.doc_no or doc.code, int(doc.source_id)
+    db.commit()
+    result = posting_service.cancel_stock_doc(db, doc_id, user.id, reason)
+    if not result.posted:
+        db.rollback()
+        raise HTTPException(400, result.errors[0].message if result.errors else "Không hủy được lần nhận")
+    reversal_no = result.doc.doc_no
+    db.commit()
+    po_receipt_sync.after_doc_saved(db, {po_id}, user.id)
+    record(db, user.id, "purchase_order", po_id, "receive", f"Hủy lần nhận phiếu {code} bằng phiếu hủy {reversal_no}: {reason}")
+    return {"doc_id": doc_id, "reversal_no": reversal_no}
+
+
+def _delivery_for_write(db: Session, user, delivery_id: int) -> tuple[PoView, PODelivery, POItem]:
+    d = db.query(PODelivery).filter(PODelivery.id == delivery_id).first()
+    if d is None:
+        raise HTTPException(404, "Không tìm thấy lần giao")
+    access = load_access(db, user)
+    view = _lock_view(db, access, int(d.po_id))
+    d = db.query(PODelivery).filter(PODelivery.id == delivery_id).with_for_update().populate_existing().first()
+    item = next((it for it in view.items if d is not None and it.id == d.po_item_id), None)
+    if d is None or item is None or not view.delivery_visible(d, item):
+        db.rollback()
+        raise HTTPException(404, "Không tìm thấy lần giao")
+    reasons = view.delivery_reasons(d, item)
+    if reasons:
+        db.rollback()
+        raise HTTPException(400, reasons[0])
+    return view, d, item
+
+
+def update_delivery(db: Session, user, delivery_id: int, data) -> dict:
+    """Sửa kết quả kiểm; kho chưa bật sổ thì sửa cả số nhận, ngày nhận theo luật số gốc (mục 7.3, 7.4)."""
+    from app.modules.purchase_order.delivery_service import RECEIPT_WARNINGS_KEY, _merge_with_base, recompute_effects
+    from app.modules.purchase_order.edit_service import after_receipt_saved
+
+    view, d, item = _delivery_for_write(db, user, delivery_id)
+    values = data.model_dump(exclude_unset=True)
+    base = values.pop("base", None) or {}
+    touches_qty = any(k in values for k in ("received_qty", "received_date"))
+    if touches_qty:
+        code = (d.warehouse_code or "").strip() or (item.warehouse_code or "").strip()
+        warehouse = db.query(Warehouse).filter(Warehouse.code == code).first() if code else None
+        #  Lần giao trống mã kho mà đã có phiếu kho đã xác nhận còn hiệu lực (nháp, đã hủy không tính).
+        has_docs = any(int(r["status"]) == int(StockDocStatus.POSTED) for r in view.summary.get(d.id, {}).get("receipts", []))
+        if has_docs or (warehouse is not None and warehouse.uses_stock_ledger and not warehouse.is_group):
+            db.rollback()
+            raise HTTPException(400, "Kho đã bật sổ: sửa số nhận bằng cách hủy lần nhận rồi ghi lại")
+        if values.get("received_date") is not None:
+            if values["received_date"] > vn_today():
+                db.rollback()
+                raise HTTPException(400, "Ngày nhận không được ở tương lai")
+            values["received_date"] = values["received_date"].isoformat()
+    db.info.pop(RECEIPT_WARNINGS_KEY, None)
+    if base:
+        _merge_with_base(d, values, base, db)
+    if touches_qty and values.get("received_qty") is not None:       # kiểm sau khi ghép số gốc: số ghép mới là số ghi xuống
+        if _dec(values["received_qty"]) < 0:
+            db.rollback()
+            raise HTTPException(400, "Số nhận không được âm")
+        if _dec(values["received_qty"]) > MAX_QTY:
+            db.rollback()
+            raise HTTPException(400, QTY_TOO_LARGE)
+    for key in ("qc_result", "received_qty", "received_date"):
+        if key in values and values[key] is not None:
+            setattr(d, key, values[key])
+    d.updated_by = user.id
+    db.flush()
+    if touches_qty:
+        recompute_effects(db, view.po, user.id)
+    db.commit()
+    if touches_qty:
+        after_receipt_saved(db, view.po, user.id)
+    record(db, user.id, "purchase_order", view.po.id, "receive", f"Sửa lần giao {d.delivery_no} mã {item.product_code}",
+           doc_code=view.po.code)
+    return {"delivery_id": delivery_id, "warnings": db.info.pop(RECEIPT_WARNINGS_KEY, None) or []}
+
+
+def delete_delivery(db: Session, user, delivery_id: int) -> None:
+    """Xóa lần nhận ngoài kế hoạch (nguồn 2) còn trống: số nhận 0, không còn phiếu kho nào (nháp hay đã xác nhận) trỏ tới."""
+    from app.modules.purchase_order.delivery_service import _cleanup_delivery, recompute_effects
+
+    view, d, item = _delivery_for_write(db, user, delivery_id)
+    if int(d.created_source or 1) != int(DeliverySource.WAREHOUSE):
+        db.rollback()
+        raise HTTPException(400, "Chỉ xóa được lần nhận ngoài kế hoạch do kho thêm")
+    if _dec(d.received_qty) != 0:
+        db.rollback()
+        raise HTTPException(400, "Lần nhận còn số nhận; hủy các lần nhận trước")
+    active = (db.query(StockDoc.doc_no, StockDoc.code).join(StockDocLine, StockDocLine.doc_id == StockDoc.id)
+              .filter(StockDocLine.source_line_id == d.id, StockDoc.reverses_doc_id.is_(None),
+                      StockDoc.status.in_((int(StockDocStatus.DRAFT), int(StockDocStatus.POSTED)))).first())
+    if active is not None:
+        db.rollback()
+        raise HTTPException(400, f"Lần nhận còn phiếu kho {active[0] or active[1]} trỏ tới; hủy hoặc xóa phiếu trước")
+    no = d.delivery_no
+    _cleanup_delivery(db, d.id)
+    db.delete(d)
+    db.flush()
+    recompute_effects(db, view.po, user.id)
+    db.commit()
+    record(db, user.id, "purchase_order", view.po.id, "receive", f"Xóa lần nhận ngoài kế hoạch {no} mã {item.product_code}",
+           doc_code=view.po.code)
+
+
+def retry_sync(db: Session, user, po_id: int) -> dict:
+    """*Thử ghi lại sổ kho*: xác nhận phiếu nháp mã 2 còn sót của đơn, rồi chạy `sync_po`."""
+    from app.modules.purchase_order.edit_service import after_receipt_saved
+
+    access = load_access(db, user)
+    view = _lock_view(db, access, po_id)
+    if not view.can_write_any:
+        db.rollback()
+        raise HTTPException(403, "Bạn chỉ có quyền xem")
+    drafts = (db.query(StockDoc.id, StockDoc.warehouse_id)
+              .filter(StockDoc.source_type == int(StockSourceType.PURCHASE_ORDER), StockDoc.source_id == po_id,
+                      StockDoc.po_sync_mode == int(PoSyncMode.RECEIVING), StockDoc.status == int(StockDocStatus.DRAFT))
+              .order_by(StockDoc.id).all())
+    drafts = [doc_id for doc_id, wid in drafts if view.scope_write or wid in view.mine]
+    db.commit()
+    errors, posted = [], 0
+    for doc_id in drafts:
+        db.commit()
+        result = _post(db, doc_id, user.id)
+        if result.errors:
+            db.rollback()
+            errors.append(result.errors[0].message)
+            continue
+        db.commit()
+        posted += 1
+    if posted:
+        po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
+        after_receipt_saved(db, po, user.id)
+    errors += po_receipt_sync.sync_po(db, po_id, user.id)
+    pending = db.query(func.count(PoReceiptDelta.id)).filter(PoReceiptDelta.po_id == po_id, PoReceiptDelta.state == int(ReceiptDeltaState.PENDING)).scalar()
+    return {"posted_drafts": posted, "errors": errors, "pending_count": int(pending or 0)}
+
+
+def skip_delta(db: Session, user, row_id: int, reason: str) -> dict:
+    """Bỏ qua một phần chờ (người có quyền duyệt phiếu kho): quyền `stock_doc.approve` trong phạm vi theo công ty của đơn."""
+    from app.modules.stock.scope_guard import is_company_in_scope
+
+    row = db.query(PoReceiptDelta).filter(PoReceiptDelta.id == row_id).first()
+    if row is None:
+        raise HTTPException(404, "Không tìm thấy phần chờ")
+    po = db.query(PurchaseOrder).filter(PurchaseOrder.id == row.po_id).first()
+    company_id = int(po.company_id or 0) if po else 0
+    if not company_id:
+        warehouse = db.query(Warehouse).filter(Warehouse.code == row.warehouse_code).first() if row.warehouse_code else None
+        company_id = int(warehouse.company_id or 0) if warehouse else 0
+    if not is_company_in_scope(db, company_id, user, "approve"):
+        raise HTTPException(404, "Không tìm thấy phần chờ")
+    db.commit()
+    row = db.query(PoReceiptDelta).filter(PoReceiptDelta.id == row_id).with_for_update().populate_existing().first()
+    po_receipt_sync.skip_delta(db, row, user.id, reason)
+    db.commit()
+    record(db, user.id, "purchase_order", row.po_id, "receive",
+           f"Bỏ qua phần chờ {_fmt(_dec(row.qty_delta))} lần giao {row.delivery_no} mã {row.product_code}: {reason.strip()}")
+    return {"id": row.id, "state": int(row.state)}

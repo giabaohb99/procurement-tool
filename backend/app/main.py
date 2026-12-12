@@ -54,6 +54,9 @@ from app.modules.dashboard.controller import router as dashboard_router
 from app.modules.inventory.controller import router as inventory_router
 from app.modules.stock import references as _stock_references  # noqa: F401  bao-CR-810: sổ chặn xóa của bảng kho mới
 from app.modules.stock.controller import router as stock_router
+from app.modules.stock.po_lines_controller import router as stock_po_lines_router
+from app.modules.catalog.keeper_controller import router as warehouse_keeper_router
+from app.modules.goods_receipt.receiving_controller import router as goods_receiving_router
 from app.modules.stock.report_controller import router as stock_report_router
 from app.modules.payable.controller import router as payable_router
 from app.modules.payment_request.controller import router as payment_request_router
@@ -418,6 +421,7 @@ app.include_router(dashboard_router)
 app.include_router(pr_router)
 app.include_router(attachment_router)
 app.include_router(warehouse_router)
+app.include_router(warehouse_keeper_router)   # bao-CR-810: gán thủ kho cho kho
 app.include_router(unit_router)
 app.include_router(item_group_router)
 app.include_router(brand_router)
@@ -466,7 +470,9 @@ app.include_router(packaging_bom_router)        # duoc-CR-784: định mức bao
 app.include_router(packaging_batch_purge_router)  # duoc-CR-784: xem trước / xóa dữ liệu theo lô nhập (định mức, báo giá, sổ Misa)
 app.include_router(product_price_quote_router)  # duoc-CR-784: báo giá
 app.include_router(inventory_router)
+app.include_router(stock_po_lines_router)   # bao-CR-810: ô chọn Theo ĐMH của phiếu kho
 app.include_router(stock_router)   # bao-CR-810: phiếu kho của Kho sản xuất
+app.include_router(goods_receiving_router)   # bao-CR-810: thủ kho nhận hàng theo ĐMH
 app.include_router(stock_report_router)   # bao-CR-810: loại nhập xuất, tồn kho
 app.include_router(payable_router)
 app.include_router(payment_request_router)

@@ -5,7 +5,7 @@
 | Bản | 0.6 |
 | Ngày | 12/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
-| Trạng thái | Nháp; chủ dự án đã chốt các điểm ở mục 13.1; điểm thiết kế tự quyết ở mục 13.2; chưa lập trình |
+| Trạng thái | Nháp; chủ dự án đã chốt các điểm ở mục 13.1; điểm thiết kế tự quyết ở mục 13.2; phần máy chủ đã lập trình (bao-CR-810, điểm tự quyết khi lập trình ở mục 13.3) |
 | CR liên quan | Cấp số khi bắt đầu lập trình; nối tiếp bao-CR-810 (sổ kho sản xuất). Gộp tồn theo thu mua vào sổ: [tệp 04](04-gop-ton-thu-mua-vao-so-kho.md) |
 
 Tài liệu này là thiết kế, chưa phải mã. Căn cứ là mã thật trên `erp-v2` ngày 12/12/2026, các tệp ghi ở từng mục.
@@ -252,6 +252,7 @@ Màn thủ kho ở `backend/app/modules/goods_receipt/` (`receiving_controller.p
 |---|---|---|
 | `GET /api/goods-receipt/purchase-orders` | `goods_receipt.read` | Danh sách 5.1; lọc `warehouse_code`, `company_id`, `brand_id`, `receipt_state`, `q`; phân trang, xếp tại máy chủ |
 | `GET /api/goods-receipt/purchase-orders/{po_id}` | `goods_receipt.read` | Chi tiết 5.2. Không thấy theo 4.2 thì 404 |
+| `GET /api/goods-receipt/filter-options` | `goods_receipt.read` | Kho của tôi (kho được gán, gồm kho con, kho lỗi) và giá trị ô lọc kho, công ty, thương hiệu lấy từ chính các đơn thấy được; không đòi `warehouse.read`, `company.read`, `product.read` (thêm khi lập trình) |
 | `POST /api/goods-receipt/purchase-orders/{po_id}/receipts` | `goods_receipt.write` | Ghi một lần nhận: `delivery_id` (trống là lần nhận mới), `po_item_id`, `warehouse_code`, `qty`, `receipt_date`, `qc_result` |
 | `POST /api/goods-receipt/receipts/{doc_id}/cancel` | `goods_receipt.write` | Hủy lần nhận: phiếu mã 1 hoặc 2 (8.1), kho mình; bắt buộc lý do |
 | `PATCH /api/goods-receipt/deliveries/{delivery_id}` | `goods_receipt.write` | Sửa kết quả kiểm. Kho chưa bật sổ: sửa cả số nhận, ngày nhận (kèm `base`, 7.3) |
@@ -594,6 +595,12 @@ Rủi ro đếm trùng còn lại: số đếm đã gồm hàng về **trước 
 Lần giao cũ nhận `created_source = 1` theo mặc định của migration. Thu mua sửa số nhận của lần giao cũ: tăng thì lập phiếu tự sinh;
 giảm thì phiếu điều chỉnh giảm tự sinh (8.4).
 
+Rủi ro đếm trùng thứ hai (ghi khi lập trình, bao-CR-810): lô nhập liệu ĐMH từ Excel **tạo đơn mới** thì số nhận trước lô coi là 0, nên
+toàn bộ số nhận lịch sử trên tệp của lần giao ở kho đã bật sổ thành phiếu nhập mã 3. Nếu số đó đã nằm trong tồn ban đầu thì tồn bị
+đếm hai lần. Ví dụ: tồn ban đầu kho HL có 300 hộp, gồm 100 hộp của đơn Misa X; sau đó lần đầu nạp đơn X từ Excel với số nhận 100 thì
+máy lập thêm phiếu nhập 100, tồn thành 400. Cách tránh: nạp đủ ĐMH cũ **trước** khi bật sổ cho kho; đã lỡ thì hủy phiếu mã 3 vừa
+sinh (hoặc *Bỏ qua* dòng chờ nếu chưa ghi) và ghi lý do.
+
 ## 10. Thay đổi dữ liệu
 
 Migration ở `backend/migrations/versions/`, chỉ thêm. Nối sau đầu hiện tại `stock813` (kiểm lại bằng `alembic heads`). Phần đụng bảng
@@ -681,6 +688,39 @@ Chốt ngày 12/12/2026.
 | c | Thu mua sửa số nhận trên form cũ | Cộng phần người sửa vào số đang lưu, cảnh báo | Chặn, bắt tải lại |
 | d | Phiếu trỏ lần giao của đơn khác, công ty khác | Chặn | Hạ thành cảnh báo ở luật 12 |
 | e | Chênh âm: hủy phiếu mã 3 trước, hết mới điều chỉnh giảm | Giữ đúng giá vốn từng phiếu | Luôn điều chỉnh giảm, không hủy phiếu |
+
+### 13.3. Điểm tự quyết khi lập trình phần máy chủ (bao-CR-810, 12/12/2026)
+
+| # | Điểm | Chọn |
+|---|---|---|
+| f | Dòng ĐMH có đơn vị trống | Coi như khác đơn vị tồn: phần chênh để chờ, không tự đoán hệ số |
+| g | Lần giao có kho hiệu lực không phải kho bật sổ (kho cũ, kho tổng, mã kho không có) | `capture` bỏ qua, không ghi phần chờ (không có sổ để ghi) |
+| h | Phiếu kho cũ `po_sync_mode = 0` trỏ lần giao | Giữ nguyên luật 12, 24, 26 cũ; báo cáo KB12 vẫn theo cách tính cũ cho phiếu mã 0. Với phiếu mã 1: trả nhà cung cấp vượt số đã nhận của lần giao chỉ cảnh báo (luật 24); luật 7 tồn không âm vẫn chặn |
+| i | ĐMH trả số đối chiếu với sổ kho | Thêm khóa riêng `stock_sync` (theo id lần giao) ở dữ liệu ra của ĐMH, không trộn vào từng lần giao; lần giao thêm `created_source`, `created_source_label` |
+| j | Hoàn tác lô nhập liệu ĐMH khi lần giao đã có phiếu kho mã 1, 2 đã xác nhận | Chặn hoàn tác, nêu số phiếu (cùng tinh thần điểm b). `_revert_po` cũ vẫn gọi `delete_po` (chỉ cho đơn nháp / bị từ chối, có commit giữa chừng): không đổi trong đợt này |
+| k | Ô chọn *Theo ĐMH* lấy đơn nào | Mọi đơn chưa xóa, trừ nháp / bị từ chối / đã hủy (gồm đơn đang chờ duyệt, theo ca biên đơn chưa duyệt vẫn cho xác nhận phiếu); dòng có thêm `product_id` |
+| l | Nhận vào kho lỗi | Không đổi kho của lần giao; phiếu ghi kho lỗi, lần nhận hiện nhãn kho lỗi |
+| m | Nhật ký thao tác của màn thủ kho | Thêm mã hành động `receive` (*Nhận hàng*) vào sổ hành động |
+| n | Cổng phạm vi theo công ty cho ô chọn *Theo ĐMH*, *Bỏ qua* | Hàm mới `is_company_in_scope` ở `stock/scope_guard.py` |
+| o | Quyền xem tồn | Không thêm `stock.read`, `stock_value.read`, quyền màn thủ kho vào vai trò chuẩn nào (`STD_ROLES`, `seed_prod`), không migration cấp quyền; vai trò mẫu `warehouse_receiver` chỉ ở seed local |
+| p | Gợi ý tìm kho theo tên (`find_warehouse`, tệp 04) | Chưa làm |
+
+| q | Lần giao / dòng hàng bị xóa (lưu ĐMH, *Hủy duyệt* rồi bỏ dòng, hoàn tác lô nhập liệu) mà đã có phiếu mã 3 | Phần chênh âm vẫn hủy phiếu mã 3 mới nhất qua lần giao của dòng phiếu; cần điều chỉnh giảm thì lấy mã ở dòng chờ, đơn vị ở dòng phiếu mã 3 cũ. Đơn chưa duyệt vẫn bắt phần chênh CẢ HAI CHIỀU của lần giao đã có lịch sử phiếu mã 3 (kể cả phiếu đã hủy): giảm 10 thành 4 rồi tăng lại 10 thì sổ kho cũng về 10; lần giao chưa từng có phiếu mã 3 thì không bắt. Phần dư dương còn lại sau khi hủy phiếu mã 3 (dòng *phần còn lại*) của lần giao đã xóa vẫn nhập lại được |
+| r | Form ĐMH không gửi `base` (màn ĐMH bản cũ v1) | Lần giao ở kho đã bật sổ có số gửi lên khác số đang lưu: từ chối 409 "kho đã bật sổ, sửa số nhận ở ERP v2 hoặc màn Nhận hàng theo ĐMH" (thiếu số gốc thì không phân biệt được người sửa với form tải trước khi kho ghi); gửi đúng số đang lưu thì lưu được; kho chưa bật sổ giữ như cũ. Trợ lý AI gửi số gốc (số nhận lúc soạn nháp) nên không bị chặn. Mã kho bật sổ nạp một lần cho cả lần lưu đơn |
+| z | Lưu ĐMH kẹt khóa | Trước commit chính: 409 thử lưu lại. Sau commit chính (đơn đã lưu, đang cập nhật YCMH / sổ kho): trả thành công kèm cảnh báo, dòng chờ còn nguyên để *Thử ghi lại* |
+| aa | Ghi lần nhận, người ghi theo phạm vi | Kho nhận vẫn phải nằm trong danh sách kho chọn được (kho thường cùng công ty với đơn hoặc kho không ghi công ty, cộng kho mình được giao); gọi thẳng API với kho công ty khác bị chặn 400 |
+| ab | PATCH lần giao kho chưa bật sổ | Trần số nhận (không âm, không vượt DECIMAL(18,3)) kiểm SAU khi ghép số gốc. Chặn sửa số chỉ khi lần giao có phiếu kho đã xác nhận còn hiệu lực (phiếu nháp, phiếu đã hủy không tính) |
+| ac | Số gốc có khóa mà giá trị null hoặc chuỗi rỗng | Ô đó vẫn được bảo vệ (số gốc là ô trống): kho vừa ghi ngày nhận, kết quả kiểm vào ô đang trống thì form không đụng ô đó giữ số của kho. Khóa vắng hẳn trong `base` mới là không bảo vệ |
+| s | Đổi đơn vị vận chuyển của lần giao đã có số nhận | Chặn 400 (số nhận, phiếu kho đã tính theo đơn vị cũ) |
+| t | Đổi kho của lần giao cùng lúc giảm số | Phần giảm ghi vào kho CŨ (nơi hàng đã vào sổ), phần tăng vào kho mới |
+| u | Phiếu nháp cũ mã 0 sửa | Chỉ tính lại `po_sync_mode` khi chứng từ gốc hoặc loại nhập xuất thật sự đổi |
+| v | *Thử ghi lại sổ kho* | Chỉ xác nhận phiếu nháp mã 2 ở kho của người bấm (người ghi theo phạm vi: mọi kho); phiếu tự sinh mã 3 của phần chờ ghi người bấm là người xác nhận, không giới hạn kho, vì nó chỉ phản ánh số thu mua đã lưu |
+| w | Hủy lần nhận khi đơn hoàn thành, chưa duyệt, đang khóa vì YCMH trả về | Chặn 400, `can_cancel` false |
+| x | Ô lọc của thủ kho (không có phạm vi rộng) | Kho, thương hiệu chỉ lấy từ dòng, lần giao thuộc kho mình |
+| y | Nhập liệu ĐMH tìm đơn theo mã Misa | Tìm id không khóa (cột `misa_code` không có chỉ mục), khóa theo khóa chính và chỉ khi chạy thật; chưa thêm chỉ mục |
+
+Bài kiểm mục 11 chưa phủ: nhập liệu chạy thử / hoàn tác chạy thật đầu cuối, lỗi khóa sau mười lần thử, hai người tranh khóa (409),
+đọc lại bằng `populate_existing`, loại nhập xuất `DC_DOI_CHIEU` ngưng dùng.
 
 ## 14. Tệp sẽ đụng khi lập trình
 

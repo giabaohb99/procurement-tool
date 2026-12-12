@@ -3,7 +3,8 @@ from app.core.crud import make_crud_router
 from . import references  # noqa: F401  — ai-CR-191: đăng ký chỗ tham chiếu (kho / ĐVT / nhóm hàng)
 from .item_group_rules import validate_item_group_row
 from .model import Brand, ItemGroup, Unit, Warehouse
-from .warehouse_rules import before_create_warehouse, before_update_warehouse, enrich_warehouse_rows
+from .warehouse_rules import (before_create_warehouse, before_delete_warehouse, before_update_warehouse,
+                              enrich_warehouse_rows)
 from .schema import (BrandCreate, BrandOut, BrandUpdate, ItemGroupCreate,
                      ItemGroupOut, ItemGroupUpdate, UnitCreate, UnitOut,
                      UnitUpdate, WarehouseCreate, WarehouseOut, WarehouseUpdate)
@@ -16,6 +17,7 @@ warehouse_router = make_crud_router(
     code_prefix=None, csv_headers={"id": "ID", "code": "Mã", "name": "Tên kho", "address": "Địa chỉ"},
     #  bao-CR-810: loại kho, kho tổng, cờ sổ kho sản xuất — luật ở `warehouse_rules.py`.
     before_create=before_create_warehouse, before_update=before_update_warehouse, enrich_out=enrich_warehouse_rows,
+    before_delete=before_delete_warehouse,   #  bao-CR-810 (tài liệu Kho 03 mục 4.1): xóa kho thì xóa dòng gán thủ kho
     plain_code=True)   #  bao-CR-810: mã mới viết liền, cả ở dòng mới của CSV
 
 unit_router = make_crud_router(

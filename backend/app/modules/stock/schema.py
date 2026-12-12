@@ -132,3 +132,8 @@ class StockDocConfirm(BaseModel):
 class StockDocCancel(BaseModel):
     reason: Str255                        # bắt buộc ghi lý do hủy
     use_original_date: bool = False       # phiếu hủy lấy ngày của phiếu gốc (kỳ còn mở); mặc định lấy ngày hủy
+
+
+class NewDeliveryIn(BaseModel):
+    """*Lần nhận mới* từ ô chọn *Theo ĐMH* của phiếu kho (bao-CR-810): kho của phiếu."""
+    warehouse_id: RefId

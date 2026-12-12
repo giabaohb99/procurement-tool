@@ -12,6 +12,7 @@ import json
 from sqlalchemy import inspect as sa_inspect
 
 from app.core.status_codes import PO_PROGRESS_STATUS
+from app.core.stock_codes import ReceiptDeltaCause
 from app.modules.catalog.model import ItemGroup, Unit, Warehouse
 from app.modules.company.model import Company
 from app.modules.department.service import sync_department_ref
@@ -24,6 +25,7 @@ from app.modules.product_price.ledger_sync_service import sync_po_price_ledger  
 from app.modules.purchase_history import service as ph_service
 from app.modules.purchase_order import service as po_service
 from app.modules.purchase_order.model import POItem, PODelivery, PurchaseOrder
+from app.modules.stock import po_receipt_sync, receipt_delta   # bao-CR-810
 from app.modules.supplier.model import Supplier
 
 from .model import ImportBatch, LogLevel
@@ -211,8 +213,15 @@ def run(db, batch: ImportBatch, wb, apply: bool, default_nspt: str = "") -> None
 
     def upsert_po(misa, d) -> tuple:
         #  ai-CR-176: đơn cùng mã Misa đã xóa mềm coi như không có — tạo đơn mới, không ghi đè lên đơn đã xóa.
-        po = db.query(PurchaseOrder).filter(PurchaseOrder.misa_code == misa,
-                                            PurchaseOrder.is_deleted.is_(False)).first()
+        #  bao-CR-810: chạy thật thì khóa đơn trong cả lô (nạp không commit giữa chừng) để chụp số nhận đúng cho phần chênh sang sổ
+        #  kho. Tìm id KHÔNG khóa rồi khóa theo khóa chính: `misa_code` không có chỉ mục, khóa theo nó là khóa cả bảng đơn suốt lô.
+        #  Chạy thử không khóa.
+        found = (db.query(PurchaseOrder.id).filter(PurchaseOrder.misa_code == misa, PurchaseOrder.is_deleted.is_(False))
+                 .order_by(PurchaseOrder.id).limit(1).scalar())
+        po = None
+        if found:
+            query = db.query(PurchaseOrder).filter(PurchaseOrder.id == found)
+            po = (query.with_for_update().populate_existing() if apply else query).first()
         was_new = po is None
         sup = db.query(Supplier).filter(Supplier.code == d["supplier"]).first()
         fields = {"misa_code": misa, "supplier_code": d["supplier"],
@@ -299,11 +308,13 @@ def run(db, batch: ImportBatch, wb, apply: bool, default_nspt: str = "") -> None
                 log(r, LogLevel.WARNING, "duplicate_line",
                     f"Lần giao trùng (Misa {po.misa_code} + SP {it.product_code} + HĐ {d['invoice_no']} + ngày {d['received_date']} + kho {d['warehouse']} + VC {d['carrier']}) — ghi đè", ref_key=it.product_code, target_code=po.code)
 
+    synced_po_ids: list[int] = []
     # ---- xử lý từng Misa ----
     for misa in misa_order:
         grp = by_misa[misa]
         po, was_new = upsert_po(misa, grp[0][1])
         snap = "" if was_new else po_snapshot(po)   # chụp TRƯỚC khi sửa dòng
+        receipt_before = {} if (was_new or not apply) else receipt_delta.snapshot(db, po)   # bao-CR-810: chạy thật mới chụp
         # gom theo (product + invoice)
         item_order: list = []
         item_rows: dict = {}
@@ -329,6 +340,10 @@ def run(db, batch: ImportBatch, wb, apply: bool, default_nspt: str = "") -> None
                 done_items.append(it)
         db.flush()
         po_service.recompute_effects(db, po, uid)
+        if apply:
+            # bao-CR-810: phần chênh số nhận của đơn -> dòng chờ ghi sổ kho; ghi sổ chạy sau commit cuối lô.
+            receipt_delta.capture(db, po, receipt_before, uid, ReceiptDeltaCause.IMPORT)
+            synced_po_ids.append(po.id)
         _auto_pay(db, po, done_items, apply, uid, log, counts)
         # Tự tiến trạng thái dòng theo thực tế (nhận/số HĐ/đã trả) — forward-only, không hạ cấp.
         # Dòng đã auto-pay đã được set_status đẩy lên 'Hoàn thành'; các dòng còn lại tiến tới bước đạt được.
@@ -349,6 +364,8 @@ def run(db, batch: ImportBatch, wb, apply: bool, default_nspt: str = "") -> None
 
     if apply:
         db.commit()
+        for po_id in synced_po_ids:
+            po_receipt_sync.sync_po(db, po_id, uid)   # bao-CR-810: không ném lỗi; lỗi nằm ở dòng chờ của đơn
     else:
         db.rollback()
     _persist(db, batch, counts, logs, changes if apply else [], total_rows)

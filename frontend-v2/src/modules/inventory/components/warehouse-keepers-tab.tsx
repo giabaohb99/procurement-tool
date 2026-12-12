@@ -1,0 +1,173 @@
+import { Loader2, Trash2, UserPlus } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
+
+import { usePermission } from '@/core/authorization/use-permission'
+import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
+import { Button } from '@/shared/ui/button'
+import { Card } from '@/shared/ui/card'
+import { ConfirmIconButton } from '@/shared/ui/confirm-icon-button'
+import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
+import { SearchSelect, type SearchSelectOption } from '@/shared/ui/search-select'
+import { useWarehouseKeeperMutations, useWarehouseKeepers } from '../hooks/use-receiving'
+import { useStockCompanies, useUserSearch } from '../hooks/use-stock-catalog'
+import type { WarehouseKeeper } from '../types/receiving'
+import type { Warehouse } from '../types/warehouse'
+
+/** Mốc *mọi công ty* của ô chọn công ty — gửi `company_id = null`. Không dùng `0` (bẫy bảng có bộ lọc). */
+const ANY_COMPANY = 'any'
+const NOTE_MAX = 255
+
+/**
+ * Nhóm *Thủ kho* ở màn chi tiết kho (tài liệu Kho 03 mục 4.1): ai được giao kho này để ghi lần nhận ở màn *Nhận hàng theo
+ * ĐMH*. Gán kho tổng là gồm mọi kho con. Xem cần `role.read` (tab ẩn khi thiếu); thêm, gỡ cần `role.write` — gán người là
+ * việc phân quyền, không thêm khóa quyền mới.
+ */
+export function WarehouseKeepersTab({ warehouse }: { warehouse: Warehouse }) {
+  const { can } = usePermission()
+  const canWrite = can('role', 'write')
+  const { data, isLoading, isError } = useWarehouseKeepers(warehouse.id, { enabled: can('role', 'read') })
+  const { remove } = useWarehouseKeeperMutations(warehouse.id)
+  //  Chặn bấm đúp ngay trong tick (`isPending` chỉ đúng ở lượt vẽ sau): một lần gỡ, một request.
+  const removing = useRef(false)
+
+  const columns = useMemo<DataTableColumn<WarehouseKeeper>[]>(
+    () => [
+      { key: 'user_name', header: 'Thủ kho', width: 240, hideable: false, cell: (k) => k.user_name || `Tài khoản #${k.user_id}` },
+      { key: 'company_name', header: 'Nhận hàng của công ty', width: 240, wrap: true, cell: (k) => k.company_name },
+      { key: 'note', header: 'Ghi chú', width: 260, wrap: true, cell: (k) => k.note },
+      ...(canWrite
+        ? [
+            {
+              key: 'actions',
+              header: 'Thao tác',
+              width: 90,
+              hideable: false,
+              align: 'center' as const,
+              cell: (k: WarehouseKeeper) => (
+                <div onClick={(event) => event.stopPropagation()}>
+                  <ConfirmIconButton
+                    icon={Trash2}
+                    title={`Gỡ ${k.user_name || 'thủ kho'} khỏi kho`}
+                    confirmTitle={`Gỡ ${k.user_name || 'thủ kho'} khỏi kho ${warehouse.code}?`}
+                    confirmDescription="Người này sẽ không còn thấy đơn mua hàng về kho này ở màn Nhận hàng theo ĐMH."
+                    confirmLabel="Gỡ"
+                    destructive
+                    onConfirm={() => {
+                      if (removing.current) return
+                      removing.current = true
+                      remove.mutate(k.id, {
+                        onSuccess: () => toast.success('Đã gỡ thủ kho'),
+                        onSettled: () => {
+                          removing.current = false
+                        },
+                      })
+                    }}
+                  />
+                </div>
+              ),
+            },
+          ]
+        : []),
+    ],
+    [canWrite, remove, warehouse.code],
+  )
+
+  return (
+    <Card className="gap-4 p-4">
+      {canWrite && <KeeperAddForm warehouseId={warehouse.id} />}
+      <DataTable
+        columns={columns}
+        rows={data}
+        getRowId={(k) => k.id}
+        isLoading={isLoading}
+        isError={isError}
+        storageKey="inventory.warehouse.keepers"
+        emptyMessage="Kho này chưa giao cho thủ kho nào."
+      />
+    </Card>
+  )
+}
+
+function KeeperAddForm({ warehouseId }: { warehouseId: number }) {
+  const { can } = usePermission()
+  const { add } = useWarehouseKeeperMutations(warehouseId)
+  const [userId, setUserId] = useState('')
+  const [companyId, setCompanyId] = useState(ANY_COMPANY)
+  const [note, setNote] = useState('')
+  const [keyword, setKeyword] = useState('')
+  const debounced = useDebouncedValue(keyword)
+  const inFlight = useRef(false)
+  //  Hai danh mục mượn: tắt khi thiếu quyền đọc để khỏi ăn toast 403.
+  const { data: users } = useUserSearch(debounced, { enabled: can('user', 'read') })
+  const { data: companies } = useStockCompanies({ enabled: can('company', 'read') })
+
+  const userOptions: SearchSelectOption[] = (users?.items ?? []).map((user) => ({
+    value: String(user.id),
+    label: user.full_name || user.username || `Tài khoản #${user.id}`,
+    hint: user.code || user.username,
+  }))
+  const companyOptions: SearchSelectOption[] = [
+    { value: ANY_COMPANY, label: 'Mọi công ty' },
+    ...(companies?.items ?? []).map((company) => ({ value: String(company.id), label: company.name })),
+  ]
+
+  const submit = async () => {
+    if (!userId || inFlight.current) return
+    inFlight.current = true
+    try {
+      await add.mutateAsync({
+        user_id: Number(userId),
+        company_id: companyId === ANY_COMPANY ? null : Number(companyId),
+        note: note.trim(),
+      })
+      toast.success('Đã gán thủ kho')
+      setUserId('')
+      setNote('')
+    } catch {
+      //  Trùng (409) hay tài khoản không có (400): toast chung của `httpClient` đã báo.
+    } finally {
+      inFlight.current = false
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      <div className="space-y-1.5">
+        <Label htmlFor="keeper-user">Tài khoản thủ kho</Label>
+        <SearchSelect
+          id="keeper-user"
+          value={userId}
+          onChange={setUserId}
+          options={userOptions}
+          placeholder="Chọn tài khoản"
+          searchPlaceholder="Tìm tên, mã tài khoản…"
+          emptyMessage="Không tìm thấy tài khoản nào."
+          onSearchChange={setKeyword}
+          className="w-64"
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="keeper-company">Nhận hàng của công ty</Label>
+        <SearchSelect
+          id="keeper-company"
+          value={companyId}
+          onChange={(value) => setCompanyId(value || ANY_COMPANY)}
+          options={companyOptions}
+          searchPlaceholder="Tìm công ty…"
+          className="w-56"
+        />
+      </div>
+      <div className="min-w-48 flex-1 space-y-1.5">
+        <Label htmlFor="keeper-note">Ghi chú</Label>
+        <Input id="keeper-note" maxLength={NOTE_MAX} value={note} onChange={(event) => setNote(event.target.value)} />
+      </div>
+      <Button type="button" disabled={!userId || add.isPending} onClick={() => void submit()}>
+        {add.isPending ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />}
+        Gán thủ kho
+      </Button>
+    </div>
+  )
+}

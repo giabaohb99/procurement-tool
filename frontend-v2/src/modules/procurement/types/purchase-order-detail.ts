@@ -37,6 +37,60 @@ export interface PurchaseOrderDelivery {
   goods_total?: number
   paid?: number
   remaining?: number
+  /** bao-CR-810: nguồn của lần giao (`DELIVERY_SOURCE`: 1 thu mua lập, 2 kho thêm) — máy chủ đặt, gửi lên bị bỏ qua. */
+  created_source?: number
+  created_source_label?: string
+  /**
+   * bao-CR-810 (tài liệu Kho 03 mục 7.3): số gốc của ba ô nhận hàng lúc lần giao vào form. Chỉ ở giao diện; đặt ở lần sửa
+   * đầu tiên (`applyDeliveriesChange`), gửi lên kèm lần giao để máy chủ biết ô nào người dùng thật sự sửa.
+   */
+  base?: PurchaseOrderDeliveryBase
+}
+
+/** Số gốc ba ô nhận hàng (`DeliveryBase` ở `purchase_order/schema.py`). */
+export interface PurchaseOrderDeliveryBase {
+  received_qty: number | null
+  received_date: string | null
+  qc_result: string | null
+}
+
+/** Một lần nhận (phiếu kho trỏ lần giao) trong `stock_sync` của ĐMH — không giá. */
+export interface PurchaseOrderStockReceipt {
+  doc_id: number
+  doc_no: string
+  doc_date: string
+  status: number
+  reason_code?: string
+  po_sync_mode?: number
+  qty: number | null
+  warehouse_code: string
+  warehouse_name: string
+  is_defect: boolean
+  created_by_name: string
+}
+
+/** Một dòng phần chờ giữa ĐMH và sổ kho. */
+export interface PurchaseOrderStockPending {
+  id: number
+  direction: number
+  cause: number
+  qty_delta: number
+  warehouse_code: string
+  receipt_date?: string | null
+  error: string
+}
+
+/** Đối chiếu một lần giao với sổ kho (`summarize_deliveries`, tài liệu Kho 03 mục 8.8). Số theo đơn vị ĐMH. */
+export interface PurchaseOrderDeliveryStockSync {
+  receipt_count: number
+  receipts: PurchaseOrderStockReceipt[]
+  po_received_qty: number
+  stock_qty: number
+  pending_qty: number
+  before_ledger_qty: number
+  skipped_qty: number
+  pending: PurchaseOrderStockPending[]
+  is_mismatch: boolean
 }
 
 /** Một dòng hàng của ĐMH. */
@@ -115,6 +169,11 @@ export interface PurchaseOrderItem {
   remaining_total?: number
 
   deliveries: PurchaseOrderDelivery[]
+  /**
+   * bao-CR-810 (tài liệu Kho 03 mục 7.2): id lần giao người dùng đã xóa trên form. Lần giao do kho thêm chỉ bị xóa khi id
+   * nằm ở đây; vắng khỏi danh sách gửi lên thôi thì máy chủ giữ (form tải từ trước khi kho thêm lần nhận).
+   */
+  delete_delivery_ids?: number[]
 }
 
 /** ĐMH bản chi tiết — `GET /api/purchase-orders/{id}`. */
@@ -209,6 +268,8 @@ export interface PurchaseOrderDetail {
   order_total: number
   /** Công nợ chưa trả (hàng + vận chuyển + chi phí lô hàng) — bật nút tạo yêu cầu thanh toán. */
   unpaid_total: number
+  /** bao-CR-810: đối chiếu từng lần giao với sổ kho, khóa là id lần giao (chuỗi). */
+  stock_sync?: Record<string, PurchaseOrderDeliveryStockSync>
 }
 
 /**

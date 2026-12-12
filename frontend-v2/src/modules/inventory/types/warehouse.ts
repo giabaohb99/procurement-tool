@@ -22,6 +22,10 @@ export type Warehouse = {
   /** Dùng sổ kho sản xuất: chỉ kho bật cờ này mới lập phiếu kho được. */
   uses_stock_ledger?: boolean
   misa_code?: string
+  /** Kho lỗi của một nơi (bao-CR-810, tài liệu Kho 03 mục 3): hàng lỗi nhập vào đây; cùng kho tổng với kho thường. */
+  is_defect?: boolean
+  /** Mã liên kết: các mã cũ, tên gọi khác, cách nhau dấu phẩy — chỉ để tra kho khi đọc tệp nhập, form cũ. */
+  alias?: string
   contact_name?: string
   contact_phone?: string
   note?: string

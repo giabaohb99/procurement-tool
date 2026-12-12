@@ -458,6 +458,7 @@ EXPECTED_PO_ITEM = {'id': 1,
  'goods_total': 1000.55,
  'paid_total': 400.0,
  'remaining_total': 600.55,
+ #  bao-CR-810: mỗi lần giao thêm nguồn (1 thu mua lập, 2 kho thêm) kèm nhãn, ở CUỐI dict.
  'deliveries': [{'id': 1,
                  'delivery_no': 1,
                  'warehouse_code': '',
@@ -485,7 +486,9 @@ EXPECTED_PO_ITEM = {'id': 1,
                  'progress_note': '',
                  'goods_total': 1000.555,
                  'paid': 400.0,
-                 'remaining': 600.555},
+                 'remaining': 600.555,
+                 'created_source': 1,
+                 'created_source_label': 'Kế hoạch'},
                 {'id': 2,
                  'delivery_no': 2,
                  'warehouse_code': '',
@@ -513,7 +516,9 @@ EXPECTED_PO_ITEM = {'id': 1,
                  'progress_note': '',
                  'goods_total': 0.0,
                  'paid': 0.0,
-                 'remaining': 0.0}]}
+                 'remaining': 0.0,
+                 'created_source': 1,
+                 'created_source_label': 'Kế hoạch'}]}
 
 
 def test_item_dmh_chup_ket_qua(db):

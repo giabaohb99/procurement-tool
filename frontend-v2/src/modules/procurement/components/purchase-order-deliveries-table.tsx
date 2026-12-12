@@ -20,7 +20,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/ui/select'
-import { labelOf, PO_DELIVERY_STATUS } from '@/shared/constants/statuses'
+import {
+  DELIVERY_SOURCE,
+  DELIVERY_SOURCE_CODE,
+  labelOf,
+  PO_DELIVERY_STATUS,
+} from '@/shared/constants/statuses'
 import { cn } from '@/shared/utils/cn'
 import { getStatusRank } from '@/shared/utils/status-rank'
 import { formatDate } from '@/shared/utils/format-date'
@@ -28,10 +33,17 @@ import { formatMoney, formatQuantity, formatUnitPrice } from '@/shared/utils/for
 import { usePurchaseRequestWarehouses } from '../hooks/use-purchase-request-support'
 import { PurchaseOrderDeliveryCard } from './purchase-order-delivery-card'
 import { PurchaseOrderDeliveryFiles } from './purchase-order-delivery-files'
+import { PurchaseOrderDeliveryStockCell } from './purchase-order-delivery-stock-cell'
 import type {
   PurchaseOrderDelivery,
+  PurchaseOrderDeliveryStockSync,
   PurchaseOrderItem,
 } from '../types/purchase-order-detail'
+import {
+  describeDeleteBlocker,
+  describeWarehouseMismatch,
+  isShipUnitLocked,
+} from '../utils/purchase-order-delivery-base'
 
 /** Đơn vị tính của cước vận chuyển — cố định theo nghiệp vụ, không lấy từ danh mục ĐVT. */
 const SHIP_UNITS = ['Kiện', 'Chuyến', 'm2', 'tấn'] as const
@@ -45,7 +57,7 @@ const SELF_CARRIER = '__self__'
  * sách cột ẩn thì bám luôn theo lần mở đầu tiên — người dùng cũ sẽ vẫn thấy bảng
  * rút gọn dù mã nguồn đã bỏ chế độ đó.
  */
-const TABLE_STORAGE_KEY = 'purchase-order-deliveries-v3'
+const TABLE_STORAGE_KEY = 'purchase-order-deliveries-v4'
 
 /** NCC tự vận chuyển đã có sẵn lựa chọn riêng — lọc bản ghi trùng tên trong danh mục. */
 const SELF_CARRIER_NAME = 'ncc tự vận chuyển'
@@ -67,6 +79,8 @@ interface PurchaseOrderDeliveriesTableProps {
   onDeliveryRemoved?: (deliveryIndex: number) => void
   /** Nút "Thêm lần giao" nằm trên thanh công cụ của bảng. */
   onAdd?: () => void
+  /** bao-CR-810: đối chiếu với sổ kho theo id lần giao (`stock_sync` của chi tiết ĐMH). */
+  stockSync?: Record<string, PurchaseOrderDeliveryStockSync>
 }
 
 /**
@@ -92,6 +106,7 @@ export function PurchaseOrderDeliveriesTable({
   onPendingFilesChange,
   onDeliveryRemoved,
   onAdd,
+  stockSync,
 }: PurchaseOrderDeliveriesTableProps) {
   const { data: warehouses } = usePurchaseRequestWarehouses()
   const deliveries = item.deliveries ?? []
@@ -116,6 +131,8 @@ export function PurchaseOrderDeliveriesTable({
       defaultPinned: true,
       align: 'center',
     },
+    //  bao-CR-810: lần giao do thu mua lập hay do kho thêm lúc nhận hàng.
+    { key: 'source', header: 'Nguồn', width: 110, minWidth: 70 },
     { key: 'warehouse', header: 'Kho nhận', width: 140, minWidth: 90 },
     { key: 'carrier', header: 'Đơn vị vận chuyển', width: 190, minWidth: 120 },
     { key: 'ship_qty', header: 'SL gửi', width: 100, minWidth: 60, align: 'right' },
@@ -235,6 +252,8 @@ export function PurchaseOrderDeliveriesTable({
       compactHidden: true,
     },
     { key: 'status', header: 'Trạng thái giao', width: 130, minWidth: 90, align: 'center' },
+    //  bao-CR-810 (tài liệu Kho 03 mục 5.3): số lần nhận, ĐMH / sổ kho / chờ ghi, phiếu kho trỏ lần giao.
+    { key: 'stock', header: 'Sổ kho', width: 220, minWidth: 140 },
     {
       key: 'shipping_unit_price',
       header: 'Đơn giá VC',
@@ -285,6 +304,14 @@ export function PurchaseOrderDeliveriesTable({
     patch(index, { carrier_code: value, carrier_name: carrier?.name ?? '' })
   }
 
+  //  Nhãn nguồn theo bộ mã `DELIVERY_SOURCE`; lần giao chưa lưu máy chủ sẽ gắn nguồn thu mua — hiện sẵn cho khỏi ô trống.
+  const sourceLabel = (delivery: PurchaseOrderDelivery) =>
+    delivery.created_source_label ||
+    labelOf(DELIVERY_SOURCE, String(delivery.created_source ?? DELIVERY_SOURCE_CODE.PURCHASING))
+
+  const syncOf = (delivery: PurchaseOrderDelivery) =>
+    delivery.id ? stockSync?.[String(delivery.id)] : undefined
+
   function remove(index: number) {
     onChange(deliveries.filter((_, current) => current !== index))
     onDeliveryRemoved?.(index)
@@ -304,6 +331,10 @@ export function PurchaseOrderDeliveriesTable({
     switch (key) {
       case 'delivery_no':
         return delivery.delivery_no
+      case 'source':
+        return sourceLabel(delivery)
+      case 'stock':
+        return syncOf(delivery)?.stock_qty ?? null
       case 'warehouse':
         return delivery.warehouse_code
       case 'carrier':
@@ -368,8 +399,15 @@ export function PurchaseOrderDeliveriesTable({
           />
         )
 
-      case 'warehouse':
-        return editable ? (
+      case 'source':
+        return sourceLabel(delivery)
+
+      case 'stock':
+        return <PurchaseOrderDeliveryStockCell sync={syncOf(delivery)} />
+
+      case 'warehouse': {
+        const mismatch = describeWarehouseMismatch(delivery.warehouse_code, syncOf(delivery))
+        const field = editable ? (
           <SearchSelect
             searchInTrigger
             wrap
@@ -389,6 +427,16 @@ export function PurchaseOrderDeliveriesTable({
         ) : (
           delivery.warehouse_code || ''
         )
+        if (!mismatch) return field
+        return (
+          <div className="space-y-1">
+            {field}
+            <p role="alert" className="text-xs whitespace-normal text-warning">
+              {mismatch}
+            </p>
+          </div>
+        )
+      }
 
       case 'carrier':
         return editable ? (
@@ -426,6 +474,13 @@ export function PurchaseOrderDeliveriesTable({
         )
 
       case 'ship_unit':
+        //  bao-CR-810: lần giao đã có số nhận thì máy chủ từ chối đổi đơn vị giao (số nhận, phiếu kho tính theo nó).
+        if (editable && isShipUnitLocked(delivery))
+          return (
+            <span title="Lần giao đã nhận hàng, không đổi được đơn vị giao. Hủy các lần nhận hoặc thêm lần giao mới">
+              {delivery.ship_unit || item.unit || ''}
+            </span>
+          )
         return editable ? (
           <Select
             value={delivery.ship_unit || undefined}
@@ -628,20 +683,28 @@ export function PurchaseOrderDeliveriesTable({
           />
         )
 
-      case 'action':
-        return (
-          editable && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="text-destructive hover:text-destructive"
-              title="Xóa lần giao"
-              onClick={() => remove(index)}
-            >
-              <Trash2 />
-            </Button>
+      case 'action': {
+        if (!editable) return null
+        const blocker = describeDeleteBlocker(syncOf(delivery))
+        if (blocker)
+          return (
+            <span className="text-xs whitespace-normal text-muted-foreground" title={blocker}>
+              Có phiếu kho
+            </span>
           )
+        return (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="text-destructive hover:text-destructive"
+            title="Xóa lần giao"
+            onClick={() => remove(index)}
+          >
+            <Trash2 />
+          </Button>
         )
+      }
 
       default:
         return null
@@ -683,7 +746,11 @@ export function PurchaseOrderDeliveriesTable({
                   renderField={(key) => renderCell(key, delivery, index)}
                   receivedAmount={renderCell('received_amount', delivery, index)}
                   status={renderCell('status', delivery, index)}
-                  onRemove={editable ? () => remove(index) : undefined}
+                  onRemove={
+                    editable && !describeDeleteBlocker(syncOf(delivery))
+                      ? () => remove(index)
+                      : undefined
+                  }
                   defaultOpen={editable && !delivery.id}
                 />
               ))}
@@ -704,7 +771,9 @@ export function PurchaseOrderDeliveriesTable({
       getSortValue={getSortValue}
       title={`Giao hàng nhiều lần (${deliveries.length} lần)`}
       emptyMessage="Chưa có lần giao nào."
-      cellClassName={(key) => (key === 'files' ? 'whitespace-normal' : undefined)}
+      cellClassName={(key) =>
+        key === 'files' || key === 'stock' ? 'whitespace-normal' : undefined
+      }
       actions={addButton}
     />
   )

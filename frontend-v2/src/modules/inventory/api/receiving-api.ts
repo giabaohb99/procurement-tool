@@ -1,0 +1,83 @@
+import type { AxiosRequestConfig } from 'axios'
+
+import { apiDelete, apiGet, apiPatch, apiPost, extractErrorMessage } from '@/core/api'
+import type { ListParams } from '@/shared/types/api'
+import type {
+  DeliveryPatchInput,
+  ReceiptInput,
+  ReceiptResult,
+  ReceivingFilterOptions,
+  ReceivingPoDetail,
+  ReceivingPoPage,
+  RetrySyncResult,
+  WarehouseKeeper,
+  WarehouseKeeperInput,
+} from '../types/receiving'
+
+/**
+ * Đường API màn thủ kho nhận hàng theo ĐMH (bao-CR-810, tài liệu Kho 03 mục 6.2), docstring ở
+ * `backend/app/modules/goods_receipt/receiving_controller.py`. Gán thủ kho ở `catalog/keeper_controller.py`.
+ *
+ * Ghi lần nhận gọi `_silent`: phiếu nháp nằm lại (400 `receipt_blocked`) mang `doc_id` ở `error.details`, hộp thoại tự bày
+ * lý do và gợi ý *Thử ghi lại sổ kho*; để toast tự động thì người dùng đọc một câu cụt trong khi hộp vẫn mở.
+ */
+const BASE = '/api/goods-receipt'
+const SILENT = { _silent: true } as AxiosRequestConfig
+
+export const receivingApi = {
+  listPos: (params: ListParams) => apiGet<ReceivingPoPage>(`${BASE}/purchase-orders`, { params }),
+  filterOptions: () => apiGet<ReceivingFilterOptions>(`${BASE}/filter-options`),
+  getPo: (id: number) => apiGet<ReceivingPoDetail>(`${BASE}/purchase-orders/${id}`),
+  recordReceipt: (poId: number, payload: ReceiptInput) =>
+    apiPost<ReceiptResult>(`${BASE}/purchase-orders/${poId}/receipts`, payload, SILENT),
+  cancelReceipt: (docId: number, reason: string) =>
+    apiPost<{ doc_id: number; reversal_no: string }>(`${BASE}/receipts/${docId}/cancel`, { reason }),
+  updateDelivery: (deliveryId: number, payload: DeliveryPatchInput) =>
+    apiPatch<{ delivery_id: number; warnings: string[] }>(`${BASE}/deliveries/${deliveryId}`, payload),
+  deleteDelivery: (deliveryId: number) => apiDelete<null>(`${BASE}/deliveries/${deliveryId}`),
+  retrySync: (poId: number) => apiPost<RetrySyncResult>(`${BASE}/purchase-orders/${poId}/stock-sync`),
+  skipDelta: (rowId: number, reason: string) =>
+    apiPost<{ id: number; state: number }>(`${BASE}/receipt-deltas/${rowId}/skip`, { reason }),
+}
+
+export const warehouseKeeperApi = {
+  list: (warehouseId: number) => apiGet<WarehouseKeeper[]>(`/api/warehouses/${warehouseId}/keepers`),
+  add: (warehouseId: number, payload: WarehouseKeeperInput) =>
+    apiPost<WarehouseKeeper[]>(`/api/warehouses/${warehouseId}/keepers`, payload),
+  remove: (warehouseId: number, keeperId: number) =>
+    apiDelete<WarehouseKeeper[]>(`/api/warehouses/${warehouseId}/keepers/${keeperId}`),
+}
+
+/**
+ * Lỗi của lần ghi lần nhận. `blocked` = 400 `receipt_blocked`: hàm xác nhận phiếu chặn, phiếu nháp `docNo` nằm lại, `errors`
+ * là mọi lý do chặn, `warnings` là cảnh báo không chặn của cùng lần ghi. Lỗi khác chỉ có câu lỗi.
+ */
+export interface ReceiptFailure {
+  message: string
+  docNo: string
+  blocked: boolean
+  errors: string[]
+  warnings: string[]
+}
+
+function readTexts(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((text): text is string => typeof text === 'string' && text !== '') : []
+}
+
+/** Đọc lỗi của lần ghi lần nhận (gọi `_silent` nên không có toast chung). */
+export function readReceiptFailure(error: unknown): ReceiptFailure {
+  const data = (error as {
+    response?: { data?: { message?: string; error?: { code?: string; message?: string; details?: unknown } } }
+  })?.response?.data
+  const err = data?.error
+  const details = (err?.details && typeof err.details === 'object' ? err.details : {}) as Record<string, unknown>
+  const blocked = err?.code === 'receipt_blocked'
+  return {
+    //  Ca không phải chặn ở bước xác nhận (422 kiểm dữ liệu, rớt mạng...) đọc câu như toast chung, để hai nơi nói cùng một câu.
+    message: blocked ? err?.message || 'Không ghi được lần nhận, thử lại sau' : extractErrorMessage(error),
+    docNo: blocked && typeof details.doc_no === 'string' ? details.doc_no : '',
+    blocked,
+    errors: blocked ? readTexts(details.errors) : [],
+    warnings: blocked ? [...readTexts(details.warnings), ...readTexts(details.sync_errors)] : [],
+  }
+}

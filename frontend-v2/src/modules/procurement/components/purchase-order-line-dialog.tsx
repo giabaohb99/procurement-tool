@@ -39,6 +39,7 @@ import {
 import { buildStdDaysMap, calcRegulatedDate, findStdDays } from '../utils/lead-time'
 import { PurchaseOrderDeliveriesTable } from './purchase-order-deliveries-table'
 import { PurchaseOrderLineProgressCell } from './purchase-order-line-progress-cell'
+import { applyDeliveriesChange } from '../utils/purchase-order-delivery-base'
 import {
   CURRENCY_OPTIONS,
   isImportOrder,
@@ -65,7 +66,8 @@ const CURRENCY_FOLLOW_ORDER = '__order__'
 interface PurchaseOrderLineDialogProps {
   item: PurchaseOrderItem | null
   /** bao-CR-319 — loại đơn + đồng tiền / tỷ giá của đơn (dòng để trống thì theo đơn). */
-  order: Pick<PurchaseOrderDetail, 'order_type' | 'currency' | 'exchange_rate'>
+  order: Pick<PurchaseOrderDetail, 'order_type' | 'currency' | 'exchange_rate'> &
+    Partial<Pick<PurchaseOrderDetail, 'stock_sync'>>
   lineNumber: number
   open: boolean
   /** Sửa được nội dung dòng (đơn chưa chốt + có quyền ghi). */
@@ -644,9 +646,10 @@ export function PurchaseOrderLineDialog({
               attachEditable={attachEditable && !locked}
               purchaseOrderId={purchaseOrderId}
               pendingFiles={pendingFiles}
-              onChange={(deliveries) => patch({ deliveries })}
+              onChange={(deliveries) => patch(applyDeliveriesChange(item, deliveries))}
               onPendingFilesChange={onPendingFilesChange}
               onDeliveryRemoved={onDeliveryRemoved}
+              stockSync={order.stock_sync}
               onAdd={
                 canEditDeliveries && purchaseOrderId > 0
                   ? () =>

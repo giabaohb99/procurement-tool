@@ -92,6 +92,8 @@ _EDIT = (
     #  bao-CR-656 (khai ở bao-CR-714): sao lưu — chấp nhận cỡ CSDL mới, gỡ dấu đáng ngờ để lượt sau dọn bản cũ.
     ActionCode("accept_size", "Chấp nhận cỡ sao lưu mới", ACTION_GROUP_EDIT),
     ActionCode("adjust", "Điều chỉnh tồn", ACTION_GROUP_EDIT),
+    #  bao-CR-810: thủ kho ghi, hủy lần nhận, sửa kết quả kiểm, bỏ qua phần chờ ở màn nhận hàng theo ĐMH.
+    ActionCode("receive", "Nhận hàng", ACTION_GROUP_EDIT),
     ActionCode("assign", "Phân bổ", ACTION_GROUP_EDIT),
     #  `ticket/service.py` ghi `"assign" if assignee_id else "unassign"` —
     #  nhánh gỡ người phụ trách trước CR-358 KHÔNG có nhãn.

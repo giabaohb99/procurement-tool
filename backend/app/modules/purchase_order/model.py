@@ -394,3 +394,6 @@ class PODelivery(Base, AuditMixin):
     status: Mapped[str] = mapped_column(String(30), default="")
     extra_request: Mapped[str] = mapped_column(Text, default="")           # yêu cầu khác (AC)
     progress_note: Mapped[str] = mapped_column(Text, default="")           # chi tiết tiến độ (AG)
+    #  bao-CR-810: ai lập lần giao (`DeliverySource`): 1 thu mua; 2 kho thêm (lần nhận ngoài kế hoạch). Lưu cả đơn từ form
+    #  ĐMH KHÔNG xóa ngầm lần giao nguồn 2 (`delivery_service._save_deliveries`).
+    created_source: Mapped[int] = mapped_column(SmallInteger, default=1, server_default="1")

@@ -11,7 +11,7 @@ from app.modules.catalog import lead_time
 
 from .model import DEFAULT_CURRENCY, OrderType, POItem, PurchaseOrder
 from .base_service import PROG_CANCELLED, PROG_COMPLETED, deliveries_of, items_of, rate_of
-from .delivery_service import _cleanup_delivery, _save_deliveries
+from .delivery_service import _cleanup_delivery, _save_deliveries, ensure_deliveries_deletable
 
 
 def _product_specs_map(db: Session, items) -> dict:
@@ -165,7 +165,15 @@ def _block_identity_change_after_receipt(it: POItem, data: dict) -> None:
 
 
 def _delete_dropped_items(db: Session, existing_items: dict, keep_item_ids: set) -> None:
-    """Bước GHI cuối: xóa dòng hàng (và lần giao + side-effect) không còn trong payload."""
+    """Bước GHI cuối: xóa dòng hàng (và lần giao + side-effect) không còn trong payload.
+
+    bao-CR-810: xóa luôn mọi lần giao của dòng, kể cả nguồn 2; lần giao còn phiếu kho theo ĐMH thì chặn cả lần lưu.
+    """
+    dropped = [old_id for old_id in existing_items if old_id not in keep_item_ids]
+    if dropped:
+        from .model import PODelivery
+
+        ensure_deliveries_deletable(db, db.query(PODelivery).filter(PODelivery.po_item_id.in_(dropped)).all())
     for old_id, it in existing_items.items():
         if old_id not in keep_item_ids:
             for d in deliveries_of(db, old_id):
@@ -191,10 +199,12 @@ def _save_items(db: Session, po: PurchaseOrder, items, user_id: int):
     # YCMH vẫn chặn trùng (assert_unique_product_codes) — trùng bên đó mới làm tiến độ
     # nhân đôi. Giao diện hỏi xác nhận trước khi lưu để chặn gõ nhầm.
     keep_item_ids = set()
+    ledger_cache: dict = {}             # bao-CR-810: mã kho bật sổ nạp một lần cho cả đơn
     defaults = _load_item_defaults(db, po, items)
     for raw in items:
         delivs = raw.deliveries or []
-        data = raw.model_dump(exclude={"deliveries"})
+        delete_ids = getattr(raw, "delete_delivery_ids", None) or []
+        data = raw.model_dump(exclude={"deliveries", "delete_delivery_ids"})
         _fill_spec_and_invoice_name(data, defaults)
         _fill_money_defaults(data, po)
         _fill_expected_date(data, po, defaults)
@@ -214,7 +224,7 @@ def _save_items(db: Session, po: PurchaseOrder, items, user_id: int):
             db.add(it)
         db.flush()
         keep_item_ids.add(it.id)
-        _save_deliveries(db, po, it, delivs, user_id, defaults.std_map)
+        _save_deliveries(db, po, it, delivs, user_id, defaults.std_map, delete_ids, ledger_cache)
 
     _delete_dropped_items(db, existing_items, keep_item_ids)
 

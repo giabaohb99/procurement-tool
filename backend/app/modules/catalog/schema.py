@@ -29,6 +29,9 @@ class WarehouseCreate(BaseModel):
     contact_name: Str100 = ""
     contact_phone: Str30 = ""
     note: Str500 = ""
+    #  bao-CR-810 (tài liệu Kho 03 mục 4, tệp 04 mục 3): kho lỗi và mã liên kết (nhiều mã cách nhau dấu phẩy).
+    is_defect: bool = False
+    alias: Str255 = ""
 
 
 class WarehouseUpdate(BaseModel):
@@ -45,6 +48,8 @@ class WarehouseUpdate(BaseModel):
     contact_name: Str100 | None = None
     contact_phone: Str30 | None = None
     note: Str500 | None = None
+    is_defect: bool | None = None
+    alias: Str255 | None = None
 
 
 class WarehouseOut(WarehouseCreate):

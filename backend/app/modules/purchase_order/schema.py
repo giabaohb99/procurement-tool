@@ -4,6 +4,14 @@ from app.modules.employee.field_limits import Str10, Str20, Str25, Str30, Str50,
 from .model import AllocationMethod, DEFAULT_CURRENCY, ImportCostType, OrderType
 
 
+class DeliveryBase(BaseModel):
+    """Số gốc lúc tải màn của ba ô nhận hàng (bao-CR-810, tài liệu Kho 03 mục 7.3). Ô trống là không gửi số gốc của ô đó."""
+
+    received_qty: float | None = None
+    received_date: Str10 | None = None
+    qc_result: Str20 | None = None
+
+
 class DeliveryIn(BaseModel):
     id: int | None = None
     delivery_no: int = 1
@@ -24,6 +32,9 @@ class DeliveryIn(BaseModel):
     qc_result: Str20 = ""
     extra_request: str = ""
     progress_note: str = ""
+    #  bao-CR-810: số gốc lúc tải màn; người không chạm ô thì giữ số đang lưu (kho có thể vừa ghi lần nhận). `created_source`
+    #  gửi lên bị bỏ qua: nguồn của lần giao do máy chủ đặt.
+    base: DeliveryBase | None = None
 
 
 class POItemIn(BaseModel):
@@ -57,6 +68,8 @@ class POItemIn(BaseModel):
     warehouse_code: Str50 = ""
     note: Str355 = ""
     deliveries: list[DeliveryIn] = []
+    #  bao-CR-810: id lần giao do kho thêm (nguồn 2) mà người lưu muốn xóa; vắng trong `deliveries` thôi thì lần giao đó được giữ.
+    delete_delivery_ids: list[int] = Field(default_factory=list, max_length=500)
 
 
 class POImportCostIn(BaseModel):

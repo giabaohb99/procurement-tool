@@ -967,6 +967,33 @@ def seed_standard_roles(db):
     db.commit()
 
 
+#  bao-CR-810: vai trò mẫu CHỈ cho máy lập trình (không nằm trong STD_ROLES nên `seed_prod` không tạo; prod cấu hình tay). Thủ kho
+#  thấy đơn qua bảng gán kho (`tab_warehouse_keeper`), nên `goods_receipt` phạm vi `own`; không cấp ĐMH, phiếu kho, giá trị kho.
+LOCAL_SAMPLE_ROLES = {
+    "warehouse_receiver": {"name": "Thủ kho nhận hàng theo ĐMH (mẫu máy lập trình)", "perms": {
+        "goods_receipt": (["read", "write"], "own"),
+        "warehouse": (["read"], "all"),
+        "product": (["read"], "all"),
+        "unit": (["read"], "all"),
+        "company": (["read"], "all"),
+    }},
+}
+
+
+def seed_local_sample_roles(db):
+    """Tạo vai trò mẫu của máy lập trình (chỉ `seed.py` gọi). Vai trò đã có thì giữ nguyên quyền."""
+    for code, info in LOCAL_SAMPLE_ROLES.items():
+        if db.query(Role).filter(Role.code == code).first() is not None:
+            continue
+        role = Role(code=code, name=info["name"])
+        db.add(role)
+        db.flush()
+        for entity, (actions, scope) in info["perms"].items():
+            db.add(Permission(role_id=role.id, entity=entity, scope=scope, can_read="read" in actions,
+                              can_create="create" in actions, can_write="write" in actions))
+        db.commit()
+
+
 def resync_role_perms(db, code: str, perms: dict):
     """Ghi ĐÈ toàn bộ ma trận quyền của 1 vai trò theo `perms` (xóa cũ → tạo lại).
 
@@ -1585,6 +1612,7 @@ def run():
         # Vai trò chuẩn (Nhân sự / Trưởng phòng / Quản lý cty / NV thu mua / QL thu mua / Admin thu mua)
         seed_standard_roles(db)
         force_resync_roles(db)
+        seed_local_sample_roles(db)   # bao-CR-810: thủ kho mẫu, chỉ máy lập trình
         seed_cost_types(db)   # bao-CR-453 — danh mục Loại chi phí thu mua, chỉ thêm mã thiếu
 
         # Deduplication tracking sets (using upper case for case-insensitivity)

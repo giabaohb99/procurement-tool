@@ -1,0 +1,185 @@
+"""bao-CR-810 — thủ kho ghi lần nhận theo ĐMH (tài liệu Kho 03 mục 5.2, 7.1, 7.4, 8.5).
+
+Ghi lần nhận lập phiếu mã 2, xác nhận, ĐMH cộng trong cùng giao dịch; kho lỗi; thủ kho tự hủy được; xác nhận hỏng thì nháp nằm
+lại; kho chưa bật sổ cộng thẳng; hệ số khi hai đơn vị khác nhau; mã chưa có đơn vị thì máy điền.
+"""
+from decimal import Decimal
+
+import pytest
+
+from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
+from nhan_hang_factory import build_stock_env, deltas, keeper_env, make_po, received
+
+
+@pytest.fixture
+def env(db):
+    return build_stock_env(db)
+
+
+def _post_receipt(client, po, item, **body):
+    payload = {"po_item_id": item.id, "warehouse_code": "HL", "qty": "60"}
+    payload.update(body)
+    return client.post(f"/api/goods-receipt/purchase-orders/{po.id}/receipts", json=payload)
+
+
+def _docs(env, po):
+    from app.modules.stock.model import StockDoc
+
+    env.db.expire_all()
+    return env.db.query(StockDoc).filter(StockDoc.source_id == po.id).order_by(StockDoc.id).all()
+
+
+def test_ghi_lan_nhan_lap_phieu_ma_2_xac_nhan_va_dmh_cong(env, client_as):
+    from app.core.stock_codes import PoSyncMode, StockDocStatus
+    from app.modules.stock.model import StockDocLine
+    from kho_factory import balance
+
+    po, item, (d1,) = make_po(env)
+    keeper = keeper_env(env)
+    res = _post_receipt(client_as(keeper), po, item, delivery_id=d1.id)
+    assert res.status_code == 200, res.text
+    assert res.json()["data"]["posted"] is True
+    assert received(env, d1) == Decimal("60")
+    (doc,) = _docs(env, po)
+    assert int(doc.po_sync_mode) == int(PoSyncMode.RECEIVING) and int(doc.status) == int(StockDocStatus.POSTED)
+    line = env.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).one()
+    assert line.source_line_id == d1.id
+    assert Decimal(str(line.unit_cost)) == Decimal("1000")         # giá ĐMH điền lúc xác nhận
+    assert balance(env, brand=None)[0] == Decimal("60")
+    assert not deltas(env, po)                                      # chiều kho -> ĐMH không sinh phần chênh
+
+
+def test_loi_o_buoc_cong_dmh_thi_so_cung_lui_va_nhap_nam_lai(env, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.core.stock_codes import StockDocStatus
+    from app.modules.goods_receipt import receiving_service
+    from app.modules.stock import po_receipt_sync
+    from app.modules.stock.model import StockLedger
+
+    po, item, (d1,) = make_po(env)
+    keeper = keeper_env(env)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("lỗi giả ở bước cộng ĐMH")
+
+    monkeypatch.setattr(po_receipt_sync, "apply_doc_to_po", boom)
+    data = SimpleNamespace(po_item_id=item.id, delivery_id=d1.id, warehouse_code="HL", qty=Decimal("60"), receipt_date=None,
+                           qc_result=None, entry_factor=None)
+    with pytest.raises(RuntimeError):
+        receiving_service.record_receipt(env.db, keeper, po.id, data)
+    env.db.rollback()
+    assert env.db.query(StockLedger).count() == 0
+    assert received(env, d1) == Decimal("0")
+    (doc,) = _docs(env, po)
+    assert int(doc.status) == int(StockDocStatus.DRAFT)              # nháp nằm lại, Thử ghi lại xác nhận tiếp
+
+
+def test_vao_kho_loi_dmh_cong_du_kho_lan_giao_giu_nguyen(env, client_as):
+    from app.modules.catalog.model import Warehouse
+
+    env.kho.parent_id = env.kho_tong.id
+    loi = Warehouse(code="HL-L", name="Hà Long hàng lỗi", parent_id=env.kho_tong.id, is_defect=True, uses_stock_ledger=True)
+    env.db.add(loi)
+    env.db.commit()
+    po, item, (d1,) = make_po(env)
+    keeper = keeper_env(env)
+    client = client_as(keeper)
+    assert _post_receipt(client, po, item, delivery_id=d1.id, qty="95").status_code == 200
+    res = _post_receipt(client, po, item, delivery_id=d1.id, qty="5", warehouse_code="HL-L")
+    assert res.status_code == 200, res.text
+    assert received(env, d1) == Decimal("100")
+    env.db.refresh(d1)
+    assert d1.warehouse_code == ""                                  # kho của lần giao không đổi
+    detail = client.get(f"/api/goods-receipt/purchase-orders/{po.id}").json()["data"]
+    receipts = detail["items"][0]["deliveries"][0]["receipts"]
+    assert [r["is_defect"] for r in receipts] == [False, True]
+    assert detail["items"][0]["deliveries"][0]["receipt_count"] == 2
+
+
+def test_thu_kho_tu_huy_duoc_lan_nhan_minh_lap(env, client_as):
+    from app.core.stock_codes import StockDocStatus
+
+    po, item, (d1,) = make_po(env)
+    keeper = keeper_env(env)
+    client = client_as(keeper)
+    _post_receipt(client, po, item, delivery_id=d1.id)
+    (doc,) = _docs(env, po)
+    assert client.post(f"/api/goods-receipt/receipts/{doc.id}/cancel", json={"reason": ""}).status_code == 422
+    res = client.post(f"/api/goods-receipt/receipts/{doc.id}/cancel", json={"reason": "đếm nhầm"})
+    assert res.status_code == 200, res.text
+    assert received(env, d1) == Decimal("0")
+    assert int(_docs(env, po)[0].status) == int(StockDocStatus.CANCELLED)
+
+
+def test_kho_chua_bat_so_cong_thang_vao_lan_giao(env, client_as):
+    from app.modules.stock.model import StockDoc
+
+    po, item, (d1,) = make_po(env, warehouse="CU")
+    keeper = keeper_env(env, warehouse=env.kho_cu)
+    res = _post_receipt(client_as(keeper), po, item, delivery_id=d1.id, warehouse_code="CU", qty="40", qc_result="Đạt")
+    assert res.status_code == 200, res.text
+    assert res.json()["data"]["doc_id"] is None
+    assert received(env, d1) == Decimal("40")
+    assert env.db.query(StockDoc).count() == 0
+    assert not deltas(env, po)
+    env.db.refresh(d1)
+    assert d1.qc_result == "Đạt"
+
+
+def test_don_vi_khac_nhau_bat_buoc_he_so_va_tinh_gia_theo_8_5(env, client_as):
+    from app.modules.stock.model import StockDocLine
+
+    po, item, (d1,) = make_po(env, unit="Cuộn", qty=10, price=1000)
+    keeper = keeper_env(env)
+    client = client_as(keeper)
+    res = _post_receipt(client, po, item, delivery_id=d1.id, qty="2")
+    assert res.status_code == 400 and "hệ số" in res.json()["error"]["message"]
+    plan = client.get(f"/api/goods-receipt/purchase-orders/{po.id}").json()["data"]["items"][0]["unit_plan"]
+    assert plan["needs_factor"] is True and plan["suggested_factor"] is None
+    res = _post_receipt(client, po, item, delivery_id=d1.id, qty="2", entry_factor="5000")
+    assert res.status_code == 200, res.text
+    (doc,) = _docs(env, po)
+    line = env.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).one()
+    assert Decimal(str(line.qty)) == Decimal("10000") and Decimal(str(line.entry_qty)) == Decimal("2")
+    assert Decimal(str(line.unit_cost)) == Decimal("0.2") and Decimal(str(line.amount)) == Decimal("2000")
+    assert received(env, d1) == Decimal("2")                        # ĐMH theo đơn vị ĐMH
+    plan = client.get(f"/api/goods-receipt/purchase-orders/{po.id}").json()["data"]["items"][0]["unit_plan"]
+    assert plan["suggested_factor"] == 5000.0                       # gợi ý hệ số lần trước
+
+
+def test_ma_chua_co_don_vi_thi_may_dien_tu_don_vi_dmh(env, client_as):
+    env.nhan.unit = ""
+    env.db.commit()
+    po, item, (d1,) = make_po(env, product=env.nhan)
+    keeper = keeper_env(env)
+    res = _post_receipt(client_as(keeper), po, item, delivery_id=d1.id, qty="10")
+    assert res.status_code == 200, res.text
+    env.db.refresh(env.nhan)
+    assert env.nhan.unit == "Cái"
+
+
+def test_lan_nhan_ngoai_ke_hoach_tao_lan_giao_nguon_2(env, client_as):
+    from app.modules.purchase_order.model import PODelivery
+
+    po, item, (d1,) = make_po(env)
+    keeper = keeper_env(env)
+    res = _post_receipt(client_as(keeper), po, item, qty="7")
+    assert res.status_code == 200, res.text
+    extra = env.db.query(PODelivery).filter(PODelivery.id == res.json()["data"]["delivery_id"]).one()
+    assert int(extra.created_source) == 2 and extra.delivery_no == 2 and Decimal(str(extra.received_qty)) == Decimal("7")
+
+
+def test_chan_ngay_tuong_lai_so_khong_duong_va_kho_khong_duoc_giao(env, client_as):
+    from datetime import timedelta
+
+    from kho_factory import today
+
+    po, item, (d1,) = make_po(env)
+    keeper = keeper_env(env)
+    client = client_as(keeper)
+    tomorrow = (today() + timedelta(days=1)).isoformat()
+    assert _post_receipt(client, po, item, delivery_id=d1.id, receipt_date=tomorrow).status_code == 400
+    assert _post_receipt(client, po, item, delivery_id=d1.id, qty="0").status_code == 422
+    res = _post_receipt(client, po, item, delivery_id=d1.id, warehouse_code="BS")
+    assert res.status_code == 400 and "không thuộc kho" in res.json()["error"]["message"]

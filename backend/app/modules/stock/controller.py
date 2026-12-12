@@ -16,7 +16,7 @@ from app.core.database import get_db
 from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
-from . import count_service, doc_service, notify_service, posting_service, scope_guard
+from . import count_service, doc_service, notify_service, po_receipt_sync, posting_service, scope_guard
 from .model import StockDoc
 from .schema import StockDocCancel, StockDocConfirm, StockDocCreate, StockDocUpdate
 
@@ -263,6 +263,9 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: Back
     if not result.posted:
         return success(result.as_dict(show_value=_can_see_value(db, user, doc_id)), "Phiếu có cảnh báo, đọc rồi xác nhận lại")
     db.commit()
+    #  bao-CR-810 (tài liệu Kho 03 mục 8.3, 8.7): phiếu theo ĐMH vừa cộng số nhận trong cùng giao dịch; sau commit chạy việc phụ
+    #  của đơn và phần chờ.
+    po_receipt_sync.after_doc_saved(db, po_receipt_sync.doc_po_ids(db, [doc_id]), user.id)
     doc = _load(db, doc_id, user, "read")
     record(db, user.id, ENTITY, doc.id, "approve", f"Xác nhận phiếu, số chính thức {doc.doc_no}", doc_code=code)
     show_value = _can_see_value(db, user, doc.id)
@@ -287,6 +290,7 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
         return _blocked(result)
     reversal_id, reversal_no = result.doc.id, result.doc.doc_no
     db.commit()
+    po_receipt_sync.after_doc_saved(db, po_receipt_sync.doc_po_ids(db, [doc_id]), user.id)   # bao-CR-810: ĐMH trừ lại
     record(db, user.id, ENTITY, doc_id, "cancel", f"Hủy phiếu bằng phiếu hủy {reversal_no}: {data.reason}", doc_code=code)
     show_value = _can_see_value(db, user, reversal_id)
     reversal = _load(db, reversal_id, user, "read")

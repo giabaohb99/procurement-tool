@@ -99,6 +99,8 @@ export function emptyHeader(docType: number, today: string): StockDocHeaderDraft
     dest_warehouse_id: null,
     partner_id: null,
     counter_company_id: null,
+    source_type: 0,
+    source_id: 0,
     source_code: '',
     invoice_no: '',
     ext_order_code: '',
@@ -128,6 +130,8 @@ export function headerFromDoc(doc: StockDoc): StockDocHeaderDraft {
     dest_warehouse_id: doc.dest_warehouse_id ?? null,
     partner_id: doc.partner_id ?? null,
     counter_company_id: doc.counter_company_id ?? null,
+    source_type: doc.source_type ?? 0,
+    source_id: doc.source_id ?? 0,
     source_code: doc.source_code ?? '',
     invoice_no: doc.invoice_no ?? '',
     ext_order_code: doc.ext_order_code ?? '',
@@ -242,6 +246,16 @@ export function effectiveQty(line: Pick<StockDocLineDraft, 'qty' | 'entry_unit_i
   return Math.round((line.entry_qty ?? 0) * (line.entry_factor || 1) * 1000) / 1000
 }
 
+/**
+ * Dòng trỏ một lần giao của ĐMH (`source_line_id` > 0 — cột này chỉ dùng cho lần giao ĐMH). Dòng này KHÔNG mang giá lúc nháp:
+ * máy chủ điền giá ĐMH lúc xác nhận và xóa giá người lập gửi lên (tài liệu Kho 03 mục 6.3), nên màn không cho gõ giá, không
+ * cho đổi mã hàng (đổi mã là lệch với lần giao).
+ */
+export function isPoLinkedLine(line: Pick<StockDocLineDraft, 'preserved'>): boolean {
+  const id = line.preserved.source_line_id
+  return typeof id === 'number' && id > 0
+}
+
 /** Loại nhập xuất có giá bán (bán nội bộ, bán cho nơi gia công) — theo MÃ loại, mã hệ thống không đổi. */
 export const SALE_REASON_CODES: readonly string[] = ['XUAT_BAN_NB', 'XUAT_BAN_GC']
 /** Loại nhập xuất có công ty mua bên kia (bán nội bộ). */
@@ -295,6 +309,8 @@ export function buildDocPayload(
     dest_warehouse_id: transfer ? header.dest_warehouse_id : null,
     partner_id: transfer ? null : header.partner_id,
     counter_company_id: header.counter_company_id,
+    //  Chỉ gửi chứng từ gốc khi đã có (ô chọn *Theo ĐMH* đặt): phiếu cũ không bị gửi đè số 0 lên.
+    ...(header.source_type ? { source_type: header.source_type, source_id: header.source_id } : {}),
     source_code: header.source_code,
     invoice_no: header.invoice_no,
     ext_order_code: header.ext_order_code,
@@ -314,6 +330,7 @@ export function buildDocPayload(
       .filter((line) => line.product_id)
       .map((line) => {
         const entry = usesEntryUnit(line)
+        const priced = withCost && !isPoLinkedLine(line)
         return {
           ...line.preserved,
           ...(line.id ? { id: line.id } : {}),
@@ -331,8 +348,9 @@ export function buildDocPayload(
           entry_unit_id: entry ? line.entry_unit_id : null,
           entry_qty: entry ? (negativeOk ? line.entry_qty : Math.abs(line.entry_qty ?? 0)) : null,
           entry_factor: entry ? line.entry_factor || 1 : 1,
-          ...(entry && withCost && line.entry_unit_cost !== null ? { entry_unit_cost: line.entry_unit_cost } : {}),
-          unit_cost: withCost ? line.unit_cost : null,
+          ...(entry && priced && line.entry_unit_cost !== null ? { entry_unit_cost: line.entry_unit_cost } : {}),
+          //  Dòng theo ĐMH: giá do máy điền lúc xác nhận, không gửi giá nào.
+          unit_cost: priced ? line.unit_cost : null,
           vat_rate: withCost ? line.vat_rate : null,
           pack_qty: line.pack_qty,
           pack_size: line.pack_size,

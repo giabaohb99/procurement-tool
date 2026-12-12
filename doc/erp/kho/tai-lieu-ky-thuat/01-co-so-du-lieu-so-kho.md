@@ -586,6 +586,30 @@ thương hiệu, lô, công ty), vì số nơi gia công gửi không tách tớ
 hàm xác nhận khóa dòng đếm, tăng một, ghi vào `doc_no`. Số đã cấp không cấp lại, kể cả khi phiếu bị hủy. Phiếu hủy cũng là một
 phiếu đã xác nhận nên có số riêng.
 
+### 4.14 Thủ kho nhận hàng theo ĐMH (bao-CR-810, migration `stock814`)
+
+Phần máy chủ của [chức năng 03](../chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md) mục 6.1. Bốn cột thêm vào bảng có sẵn, hai bảng mới.
+
+| Bảng | Cột | Nghĩa |
+|---|---|---|
+| `tab_warehouse` | `is_defect` BOOL, mặc định 0 | Kho lỗi: thủ kho được gán kho tổng hay kho anh em cùng kho tổng thì kho lỗi tính là kho mình |
+| `tab_warehouse` | `alias` VARCHAR(255), mặc định rỗng | Tên gọi khác của kho, để tìm |
+| `tab_po_delivery` | `created_source` SMALLINT, mặc định 1 | Bộ mã `DeliverySource`: 1 kế hoạch (thu mua lập, mọi lần giao cũ) · 2 ngoài kế hoạch (kho thêm) |
+| `tab_stock_doc` | `po_sync_mode` SMALLINT, mặc định 0 | Bộ mã `PoSyncMode`: phiếu theo ĐMH thế nào (mục 5); phiếu cũ là 0, giữ luật cũ |
+
+**`tab_warehouse_keeper` (mới): gán thủ kho.** `warehouse_id` (FK kho, xóa theo) · `user_id` (FK tài khoản, xóa theo) ·
+`company_id` (FK công ty, trống là mọi công ty) · `note` VARCHAR(255) · bốn cột người tạo / sửa. Cột tính `company_key =
+COALESCE(company_id, 0)` để unique `(warehouse_id, user_id, company_key)` chặn trùng cả khi công ty trống. Chỉ mục `user_id`. Gán
+kho tổng là gồm mọi kho con. Xóa kho thì xóa tường minh các dòng gán trước (`before_delete_warehouse`).
+
+**`tab_po_receipt_delta` (mới): phần chờ giữa ĐMH và sổ kho.** Một dòng là một phần chênh số nhận chưa ghi xong sang phía bên kia.
+`direction` (`ReceiptDeltaDirection`: 1 ĐMH sang sổ kho · 2 sổ kho sang ĐMH) · `po_id` (FK đơn, xóa theo) · `po_item_id`,
+`delivery_id`, `delivery_no`, `product_code`, `warehouse_code` (chép lại, không FK, để dòng còn đọc được khi lần giao bị xóa) ·
+`receipt_date` DATE · `qty_delta` DECIMAL(18,3) có dấu, theo đơn vị ĐMH · `cause` (`ReceiptDeltaCause`: 1 lưu ĐMH · 2 nhập liệu ·
+3 hoàn tác lô nhập liệu · 4 phần còn lại khi hủy phiếu tự sinh · 5 phiếu kho chưa ghi được vào ĐMH · 6 trước bật sổ) · `state`
+(`ReceiptDeltaState`: 1 chờ · 2 xong · 3 bỏ qua) · `stock_doc_id` (FK phiếu, trống khi phiếu bị xóa) · `error` VARCHAR(500) lỗi
+lần chạy gần nhất · `note` VARCHAR(255) lý do bỏ qua · bốn cột người tạo / sửa. Chỉ mục `(po_id, state)`, `(delivery_id, state)`.
+
 ## 5. Bộ mã
 
 | Bộ mã | Giá trị |
@@ -602,6 +626,10 @@ phiếu đã xác nhận nên có số riêng.
 | `StockReconType` | 1 đối chiếu với nơi gia công · 2 kiểm kê |
 | `StockReconStatus` | 1 nháp · 2 đã chốt |
 | `StockReconResult` | 0 chưa xét · 1 khớp · 2 lệch trong mức lệch cho phép · 3 lệch phải xử lý · 4 đã xử lý |
+| `DeliverySource` (bao-CR-810) | 1 kế hoạch · 2 ngoài kế hoạch |
+| `PoSyncMode` (bao-CR-810) | 0 không theo ĐMH · 1 kho lập theo ĐMH ở màn phiếu kho · 2 thủ kho ghi lần nhận · 3 từ ĐMH (tự sinh, không đụng ngược ĐMH) |
+| `ReceiptDeltaDirection`, `ReceiptDeltaCause`, `ReceiptDeltaState` (bao-CR-810) | Xem mục 4.14 |
+| `ReceiptState` (bao-CR-810, máy tính, không lưu) | 1 chờ nhận · 2 nhận một phần · 3 đã nhận đủ: tình trạng nhận của ĐMH ở danh sách màn thủ kho |
 
 Ba nhóm tồn trên các sổ đang dùng ứng với: *thực tế* = tình trạng thường; *lỗi* = tình trạng lỗi và thu hồi; *tạm* tách làm hai
 thứ khác nhau: **nhập tạm** = tình trạng chờ kiểm, **xuất tạm** (đang giữ) = bảng giữ hàng.
@@ -816,7 +844,7 @@ của báo cáo tính thẳng từ sổ. Mọi danh sách phân trang và xếp 
 | Điểm | Thiết kế |
 |---|---|
 | Khóa quyền mới | Đợt 1 có ba khóa: `stock_doc` (phiếu kho: xem, tạo, sửa nháp, xóa nháp, **duyệt** = xác nhận, **hủy**, in, xuất) · `stock` (tồn, sổ kho, báo cáo: xem, xuất; **sửa** = danh mục loại nhập xuất, mức tối thiểu, lô; **duyệt** = chốt và mở lại sổ tháng) · `stock_value` (chỉ xem: thấy đơn giá, thành tiền, giá trị tồn). Đợt 3 thêm `stock_recon` (đối chiếu, kiểm kê). Vai trò mẫu ở [tệp 06 mục 4](06-thiet-ke-phan-mem.md) |
-| Phạm vi dữ liệu | `stock_doc`: theo công ty và người lập. `stock`, `stock_value`: theo công ty (như khóa quyền tồn kho đang có). Phân theo từng kho cho thủ kho: để sau |
+| Phạm vi dữ liệu | `stock_doc`: theo công ty và người lập. `stock`, `stock_value`: theo công ty (như khóa quyền tồn kho đang có). Thủ kho theo từng kho: chỉ ở màn nhận hàng theo ĐMH, qua bảng `tab_warehouse_keeper` (bao-CR-810, mục 4.14); tồn và phiếu kho chưa phân theo kho |
 | Nơi phải khai khi thêm khóa quyền | Bảy sổ theo quy trình thêm khóa quyền của repo: danh sách khóa và nhãn, bảng phạm vi, bảng nối khóa với model, vai trò mẫu trong seed (prod tick tay), hai tệp kiểu và nhóm quyền của giao diện v2, danh mục hành động (xác nhận, hủy, chốt sổ tháng, chốt đối chiếu), bài kiểm canh. Thêm: danh sách model cho migration, tệp bộ mã và lệnh sinh bản TypeScript |
 | Danh mục | Kho giữ khóa `warehouse` đang có. Loại nhập xuất, mức tối thiểu, chính sách hao hụt: người có quyền duyệt của `stock_doc` |
 | Giá | Người không có `stock_value` chỉ thấy số lượng; cột giá bị che thì không cho xếp theo cột đó |

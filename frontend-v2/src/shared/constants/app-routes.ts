@@ -48,6 +48,9 @@ export const appRoutes = {
     /** Báo cáo kho (M6): danh sách báo cáo và một báo cáo theo mã. */
     stockReports: '/inventory/reports',
     stockReport: (code: string) => `/inventory/reports/${encodeURIComponent(code)}`,
+    /** Thủ kho nhận hàng theo ĐMH (bao-CR-810): danh sách đơn và một đơn. */
+    receiving: '/inventory/receiving',
+    receivingDetail: (poId: number | string) => `/inventory/receiving/${poId}`,
   },
   procurement: {
     root: '/procurement',

@@ -314,11 +314,15 @@ def test_every_order_change_point_syncs_history_too():
     from app.modules.import_tool import service as import_service
     from app.modules.purchase_order import edit_service, price_adjust_service, progress_service, reprice_service
 
-    sites = [edit_service.update_po, edit_service.delete_po, edit_service.set_status, progress_service.set_item_progress,
-             price_adjust_service.adjust_prices, reprice_service.reprice_po, import_service._revert_po]
+    #  bao-CR-810: đuôi của `update_po` tách thành `after_receipt_saved` (dùng chung với màn thủ kho, tài liệu Kho 03 mục 7.1),
+    #  nên canh hàm đuôi đó, và canh `update_po` còn gọi nó.
+    sites = [edit_service.after_receipt_saved, edit_service.delete_po, edit_service.set_status,
+             progress_service.set_item_progress, price_adjust_service.adjust_prices, reprice_service.reprice_po,
+             import_service._revert_po]
     for fn in sites:
         source = inspect.getsource(fn)
         assert "sync_po_price_ledger(" in source and "sync_po_history_safe(" in source, fn.__name__
+    assert "after_receipt_saved(" in inspect.getsource(edit_service.update_po)
     whole = inspect.getsource(po_import)
     assert whole.count("sync_po_price_ledger(db, po, commit=False)") == whole.count("sync_po_history_safe(db, po, commit=False)") == 1
 

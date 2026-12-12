@@ -273,6 +273,6 @@ function extraInfo(line: StockDocLineDraft): { label: string; value: string }[] 
   const agedFrom = line.preserved.aged_from
   if (typeof agedFrom === 'string' && agedFrom) out.push({ label: 'Ngày hàng về (tồn ban đầu)', value: formatDate(agedFrom) })
   const sourceLine = line.preserved.source_line_id
-  if (typeof sourceLine === 'number' && sourceLine > 0) out.push({ label: 'Dòng gốc', value: `Dòng #${sourceLine}` })
+  if (typeof sourceLine === 'number' && sourceLine > 0) out.push({ label: 'Lần giao ĐMH', value: `Lần giao #${sourceLine}` })
   return out
 }

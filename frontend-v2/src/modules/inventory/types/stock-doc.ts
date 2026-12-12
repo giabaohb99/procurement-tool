@@ -256,6 +256,10 @@ export interface StockDocHeaderDraft {
   dest_warehouse_id: number | null
   partner_id: number | null
   counter_company_id: number | null
+  /** Chứng từ gốc (`STOCK_SOURCE_TYPE`): 1 là đơn mua hàng, đặt bởi ô chọn *Theo ĐMH*. 0 là không có. */
+  source_type: number
+  /** Id chứng từ gốc (đơn mua hàng khi `source_type` = 1). 0 là không có. */
+  source_id: number
   source_code: string
   invoice_no: string
   ext_order_code: string
