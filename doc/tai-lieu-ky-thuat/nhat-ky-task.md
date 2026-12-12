@@ -114,6 +114,25 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-816-san-pham-p6-quyen-nhat-ky | Sản xuất: phần Sản phẩm P6, vai mẫu, che công thức trong nhật ký lúc đọc, dấu xem công thức, lịch sử theo bản ghi
+- status: xong
+- date: 2026-12-12
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** công thức định mức là bí mật của công ty; cần vai trò mẫu cho phòng Sản xuất, cần che công thức trong nhật ký với người không có quyền xem định mức, và biết ai đã xem công thức.
+
+**Đã làm**
+- Thêm bốn vai mẫu cho phòng Sản xuất (quản lý, soạn định mức, pháp lý, chỉ xem). Seed chỉ tạo vai còn thiếu, không gán cho ai và không ghi đè phân quyền đã chỉnh trên giao diện.
+- Chuyển cách che công thức trong nhật ký từ lúc ghi sang lúc đọc: người có quyền xem định mức thấy giá trị cũ và mới trong lịch sử của bản, người khác chỉ thấy tên trường. Áp ở màn Nhật ký hệ thống, danh sách nhật ký, lịch sử theo bản ghi, câu nhật ký của cặp mã nhà cung cấp và câu nhật ký pháp lý; ô tìm kiếm không dò được qua nội dung bị che. Thân yêu cầu của các đường định mức cũng được che.
+- Ghi dấu xem công thức khi một đường đọc trả dòng nguyên liệu hoặc phụ gia (sáu đường đọc; đường ghi và hàm nội bộ của Kho không ghi); mỗi người mỗi bản chỉ ghi một dòng trong 10 phút, ẩn mặc định khỏi danh sách nhật ký.
+- Thêm đường lịch sử theo bản ghi cho mã, bản định mức và tên pháp lý, quy dòng con về đúng cha, trần 2.000 dòng; đo 5 ms một trang trên 200.000 dòng thay đổi.
+- Thêm danh sách nơi được phép (chỉ mã và tên), in và xuất định mức, xuất tên pháp lý; tách quyền sửa trạng thái pháp lý sang quyền tên pháp lý.
+- Rà mã độc lập tìm năm điểm nên sửa (mất dòng sửa của dòng con đã xóa, trần cắt sai phía, công thức còn trong thân yêu cầu, ngưỡng hết hạn cứng, hàm trùng tên), đã sửa kèm bài kiểm.
+
+Hệ quả đã nhận: giá trị công thức nằm lâu dài trong bảng thay đổi và gói lưu trữ tháng; kênh truy vấn quản trị của bot vẫn đọc được mọi bảng (nợ ghi ở kế hoạch). Trước khi gộp vào main cần đọc bản sao prod xem đã có vai mã mfg_ chưa.
+Mã nguồn: backend/app/core/change_log_read_policy.py, modules/product_history, allowed_processor, bom; kế hoạch ở doc/erp/san-xuat/plans/261212-san-pham-p6-quyen-nhat-ky-duoc-cr-816/.
+Commit: nhánh feature-product (không đẩy erp-v2).
+
 ## duoc-CR-815-san-pham-p5-ma-theo-nha-cung-cap | Sản xuất: phần Sản phẩm P5, mã hàng theo nhà cung cấp và hàm đổi mã bên họ sang mã của DEGO cho phần Kho
 - status: xong
 - date: 2026-12-12

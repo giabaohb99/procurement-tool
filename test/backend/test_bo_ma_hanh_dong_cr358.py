@@ -40,7 +40,7 @@ from app.core.permissions import ACTIONS
 APP_ROOT = pathlib.Path(app.__file__).parent
 
 #  Tên hàm nào coi là "ghi một dòng dấu vết".
-RECORD_FUNCS = ("record", "audit_record")
+RECORD_FUNCS = ("record", "audit_record", "record_many")   # duoc-CR-816: record_many cùng chữ ký (mã ở vị trí 4)
 
 #  Hàm trung gian nhận mã hành động qua THAM SỐ rồi mới gọi `record(...)`:
 #  tên hàm -> vị trí của đối số mã trong lời gọi. Quét lời gọi tới chúng là dò

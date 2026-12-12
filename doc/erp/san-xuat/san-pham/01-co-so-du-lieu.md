@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.2 | 10/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm |
+| 1.3 | 12/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm; duoc-CR-816 (P6: quyền, nhật ký, mục 9 và 15.1 điểm 34 đến 41) |
 
 Thuộc bộ tài liệu [Sản phẩm của phân hệ Sản xuất gia công](README.md). Đi cùng:
 [danh sách báo cáo và bộ lọc](02-bao-cao-va-bo-loc.md) (căn cứ của mục chỉ mục),
@@ -813,18 +813,22 @@ Không thêm lớp gác theo dòng.
 |---|---|---|
 | `product` (đã có) | Mã, tính chất của mã, thương hiệu, danh sách tính chất | `write`: sửa mã, thêm lựa chọn. `approve`: quản lý từ điển tính chất, duyệt cặp mã nhà cung cấp |
 | `bom` (mới) | Định mức mọi tầng | Tách khỏi `product` vì định mức của ruột là công thức phối |
-| `legal_name` (mới) | Tên pháp lý, hồ sơ pháp lý, các bên, giấy tờ, phạm vi áp dụng | `write` gồm cả đổi `legal_status` trên mã |
+| `legal_name` (mới) | Tên pháp lý, hồ sơ pháp lý, các bên, giấy tờ, phạm vi áp dụng, nơi được phép | `write` gồm cả đổi **giá trị** `legal_status` trên mã (đổi `biz_status`, `design_status` cần `product.write`; gửi lại nguyên giá trị không đòi quyền). `export`: xuất danh sách tên pháp lý (B10) |
 | `supplier` (đã có) | Cờ nơi gia công | |
 
 Lưu ý quan trọng khi cài:
 
 - **`product.read` là quyền của mọi tài khoản** (vai trò mặc định). Vì vậy danh sách cặp mã nhà cung cấp (B13) và danh sách nơi
-  được phép làm **không** gác bằng `product.read` mà bằng *một trong hai* `bom.read`, `supplier.read`.
+  được phép làm **không** gác bằng `product.read`. Cặp mã nhà cung cấp gác *một trong hai* `bom.read`, `supplier.read`; **nơi được phép**
+  (ma trận B12, thẻ sản phẩm) gác *một trong hai* `bom.read`, `legal_name.read` — **không** nhận `supplier.read` (ma trận có số hồ sơ,
+  quan hệ, hạn; `supplier.read` nằm trong `_CATALOG_READ` của mọi vai danh mục). Sửa ở duoc-CR-816, xem 15.1 điểm 12 và 34.
 - Ô chọn nơi gia công đi **đường riêng chỉ trả mã và tên**, gác bằng *một trong hai* `bom.read`, `legal_name.read` (đã có tiền
   lệ ô chọn rút gọn ở Đặt xe và Giá nguyên vật liệu).
 - Vai trò Quản lý thu mua đang **tự nhận mọi hành động trên khóa quyền mới**. `bom` và `legal_name` phải đưa vào danh sách
   khóa hệ thống của seed để không bị cấp tự động.
-- Chưa có vai trò mẫu nào của Sản xuất. Giai đoạn này hai khóa mới chỉ quản trị có; ma trận vai trò viết cùng phần màn hình.
+- **Bốn vai trò mẫu** (duoc-CR-816, P6; seed chỉ tạo khi thiếu, **chưa gán ai**, vai đã có trên database không đổi): `mfg_manager`
+  (Quản lý sản xuất), `mfg_bom_editor` (Lập định mức và khai mã), `mfg_legal` (Pháp lý), `mfg_bom_viewer` (Xem định mức, không `bom.export`).
+  Ma trận ở `seed.py` (`STD_ROLES`), mô tả ở `ROLE_DESCRIPTIONS`. Người quản trị gán ở màn Phân quyền sau khi triển khai.
 - 16 báo cáo ở tệp 02 không phải báo cáo của phân hệ Báo cáo, không cần khóa xem từng báo cáo.
 
 **Mười ba chỗ phải khai khi thêm hai khóa `bom`, `legal_name`** (skill *them-entity-moi* đang ghi thiếu):
@@ -852,9 +856,9 @@ Lưu ý quan trọng khi cài:
 | Tạo, sửa, ngưng, đổi trạng thái | Bộ theo dõi thay đổi **tự động** ở tầng ORM cho mọi bảng mới, không phải khai. Điều kiện: ghi qua ORM từng dòng (mục 4.0), sửa dòng theo id, lưu tính chất theo phần chênh |
 | Thay đổi ở bảng con (tính chất, cặp mã, dòng định mức) | Nhật ký thay đổi chỉ biết bảng và id của dòng con. Mỗi lần lưu ghi thêm **một dòng hành động ở cấp mã hoặc cấp định mức** tóm tắt thay đổi, để lịch sử của một mã thấy đủ |
 | Hành động kèm ghi chú | `core/audit.py` |
-| **Xem công thức** | Hành động mới *xem công thức*, ghi khi: mở chi tiết, bung nhiều tầng, so phiên bản, in, xuất một bản định mức có dòng vai nguyên liệu hoặc phụ gia. Không chống lặp (khối lượng nhỏ) |
-| Giá trị cũ và mới của dòng định mức trong nhật ký thay đổi | Người xem nhật ký thay đổi mà không có `bom.read` thì bị **che** các trường của `tab_bom_line` (theo khuôn che trường của hợp đồng lao động) |
-| Xuất tệp có bộ lọc | Tự ghi một dòng nhật ký xuất kèm bộ lọc (theo khuôn xuất dòng hải quan); không dùng đường xuất chung vì đường đó nạp cả bảng |
+| **Xem công thức** | Hành động `formula_view` (nhóm XEM), ghi ở **sáu đường đọc** trả dòng vai nguyên liệu (9) hoặc phụ gia (10): mở chi tiết, bung lượng, thẻ sản phẩm (khi trả dòng), tra ngược, in, xuất một bản. So phiên bản qua hai lượt mở. Bảy đường ghi không ghi (đã có `bom_change` / `bom_status`). **Chống lặp:** một dòng mỗi (người, bản) trong 10 phút (đồng hồ MySQL), tối đa 100 bản mỗi lượt, một câu chèn. Không đếm vào hồ sơ cách làm việc |
+| Giá trị cũ và mới của dòng định mức trong nhật ký thay đổi | **Lưu giá trị thật** và che **lúc đọc** (không che lúc ghi như P4): `core/change_log_read_policy.py`; ai thiếu `bom.read` thấy `null` kèm `mask_reason`. Mọi đường trả giá trị nhật ký đi qua chính sách này (bài canh quét `app/`). Đường lịch sử theo bản ghi `GET /api/product-history` cho người có quyền thấy "đổi từ bao nhiêu sang bao nhiêu" |
+| Xuất tệp có bộ lọc | Ghi `tab_export_log` (`entity`, `row_count`, `filename`, `filter_summary`, `file_id = 0`, không lưu tệp); không dùng đường xuất chung vì đường đó nạp cả bảng |
 | Nạp bằng script | Ghi một dòng tổng hợp cho mỗi lần nạp: tệp nguồn, số thêm, sửa, bỏ |
 
 **Nhiều công ty:** danh mục dùng chung cho mọi công ty trong holding. Cột công ty chỉ có ở `tab_bom.company_id` (bộ định mức
@@ -1203,7 +1207,7 @@ Theo nguyên tắc 10 (ít phải hỏi nhất), các điểm trước đây ghi
 | 9 | Tên pháp lý lặp nhiều dòng; mã thuộc dòng nào | Mỗi dòng một hồ sơ; hồ sơ chưa khai phạm vi thì áp cho mọi mã của tên | Dữ liệu (thêm dòng phạm vi) |
 | 10 | Mã có nhiều hồ sơ pháp lý | Lấy hồ sơ **tốt nhất** | Một dòng trong hàm kiểm pháp lý |
 | 11 | Chứng nhận, công bố hợp quy không có ngày hết | Coi là còn hạn; có ngày hết thì xét như giấy khác | Một dòng trong hàm kiểm pháp lý |
-| 12 | Danh sách nơi được phép và cặp mã nhà cung cấp ai xem được | Người có quyền định mức hoặc quyền nhà cung cấp; không mở cho mọi tài khoản | Khóa quyền ở hai đường API |
+| 12 | Danh sách nơi được phép và cặp mã nhà cung cấp ai xem được | Cặp mã: người có quyền định mức hoặc quyền nhà cung cấp. **Nơi được phép: `bom.read` hoặc `legal_name.read`** (sửa ở duoc-CR-816, xem điểm 34); không mở cho mọi tài khoản | Khóa quyền ở hai đường API và ở thẻ |
 | 13 | Ngưỡng *sắp hết hạn* | 180 ngày, để ở cấu hình | Cấu hình |
 | 14 | *Thông báo tiếp nhận hợp quy* có tính vào hạn không | **Có** (chủ dự án chốt 10/12/2026); hiện rõ giấy nào hết hạn | Một dòng trong hàm kiểm pháp lý |
 | 15 | Đơn vị *Túi/Gói* trên sheet | Gộp về đơn vị *Túi*; thêm riêng *Gói*, *Lon*, *Bao* | Dữ liệu danh mục đơn vị |
@@ -1218,13 +1222,22 @@ Theo nguyên tắc 10 (ít phải hỏi nhất), các điểm trước đây ghi
 | 24 | Kiểm vòng lặp (P4) | Duyệt từng tầng bằng Python hai chiều (xem T5b ở mục 10.3), trần 10 tầng tính cho cả chuỗi qua mã đang lưu. Luật 7 *kiểm khi đổi ghim*: không gọi riêng, vì cạnh của đồ thị theo mã và ghim không đổi cạnh; đổi ghim nằm trong lưu dòng nên kiểm vẫn chạy | Viết lại bằng CTE đệ quy |
 | 25 | Chọn bản khi chưa biết nơi làm (P4) | Hai chế độ: `exact` (đúng nơi làm, rồi dùng chung) và `card` (một bản mặc định thì lấy, nhiều thì trả danh sách theo số bản để P8 lấy bản đầu) | Một nhánh ở `pick.py` |
 | 26 | Bung lượng (P4) | Hai truy vấn mỗi tầng (không phải một); cộng theo (bản cha, mã, bên lo) chứ không chỉ (mã, bên lo) để Kho có mã cha của từng dòng; làm tròn nửa lên, nhân trước chia sau trong ngữ cảnh 60 chữ số; ba trần (tràn 10^15, 5.000 dòng đầu ra, 2.000 bản một tầng) trả 400; thêm trường `effective_supplied_by`, `child_bom_id`, `is_stock_item`; đổi đơn vị giữa thể tích và khối lượng cả hai chiều | Hằng ở `explode.py`, `quantity_math.py` |
-| 27 | Hết hiệu lực và nhật ký (P4) | Cho hết hiệu lực bắt buộc ghi chú (chép vào đầu `note`); nhật ký thay đổi che cột công thức của `tab_bom_line` (giữ `line_no`, `line_role`, `supplied_by`...), nhật ký yêu cầu che khóa `lines`; hai hành động `bom_change`, `bom_status` ghi SAU commit | Bỏ che: công thức đọc được qua nhật ký tới khi P6 che lúc đọc |
+| 27 | Hết hiệu lực và nhật ký (P4) | Cho hết hiệu lực bắt buộc ghi chú (chép vào đầu `note`); nhật ký thay đổi che cột công thức của `tab_bom_line` (giữ `line_no`, `line_role`, `supplied_by`...), nhật ký yêu cầu che khóa `lines`; hai hành động `bom_change`, `bom_status` ghi SAU commit | Bỏ che: công thức đọc được qua nhật ký tới khi P6 che lúc đọc. **Đã đảo ở duoc-CR-816 (điểm 35): che lúc đọc thay cho che lúc ghi** |
 | 28 | Cặp mã nhà cung cấp (P5, duoc-CR-815): quyền | **Không thêm khóa quyền**. Đọc gác một trong hai `bom.read`, `supplier.read` (phạm vi theo khóa người đó giữ); thêm, sửa, xóa, đặt mặc định, ngưng, mở lại gác `product.write`; duyệt gác `product.approve`. Hệ quả đã nhận: `supplier.read` nằm trong `_CATALOG_READ` nên mọi Trưởng phòng, Quản lý công ty cũng đọc được mọi cặp | Khóa mới `product_supplier_code` như khóa `bom` (khai mười chỗ, bài đếm 97 thành 98), đổi gác ở hai controller |
 | 29 | Cặp mã (P5): chỗ để mã, luật 22, chỉ mục | Module riêng `product_supplier_code/` (không đặt trong `product/`); luật 22 do hai cột sinh và hai khóa duy nhất chặn; chỉ mục `(product_id, supplier_id)` thay bằng khóa duy nhất mặc định; bảng ghim collation `utf8mb4_unicode_ci`; không chép `product_code` lên bảng (không bảng cũ nào nối vào bảng này bằng chuỗi mã) | Dời vào `product/`; bỏ hai cột sinh thì chỉ service kiểm |
 | 30 | Cặp mã (P5): vòng đời và mặc định | Thêm = chờ duyệt; duyệt `product.approve`; ngưng (từ 1 hoặc 2) chỉ cần `product.write`; mở lại về chờ duyệt; xóa được ở mọi trạng thái; `product_id`, `supplier_id`, `stock_condition` không sửa sau khi thêm; ngưng hay xóa dòng mặc định thì cặp kế tiếp nhận cờ; ghi chú ngưng tối đa 200, ghép xong quá 500 là 400 | Chặn xóa cặp đã duyệt; cho sửa bộ |
 | 31 | Cặp mã (P5): hàm đổi mã | Tình trạng 4 (chờ kiểm) tra như 1; 2, 3 tra đúng, không lùi về 1; `ambiguous` khi các cặp đã duyệt khớp trỏ từ hai mã khác nhau; mã bên họ rỗng không bao giờ dùng để đổi ngược | Lùi về 1 khi 2, 3 không có cặp riêng |
 | 32 | Cặp mã (P5): chặn xóa và đổi đơn vị | Xóa mã (năm đường), nhà cung cấp (năm đường, gồm dòng *xóa* của Excel danh mục Nhà cung cấp, trước đó xóa thẳng không qua bộ đếm), đơn vị bên họ bị chặn khi có cặp (dòng *xóa* của Excel danh mục Đơn vị tính cũng đi qua sổ chặn xóa, câu báo nói rõ ở đâu); đổi đơn vị tồn của mã còn cặp chưa ngưng bị chặn (trống sang có luôn được) | Không chặn đổi đơn vị tồn mà đưa cặp về chờ duyệt |
 | 33 | Cặp mã (P5): hệ số | Không gửi hệ số thì tự tính `hệ số đơn vị bên họ / hệ số đơn vị tồn` (6 số lẻ, nửa lên) khi cùng nhóm vật lý; gửi khác số tính thì lưu và cảnh báo `factor_differs_from_units`; mã trống đơn vị tồn lưu được kèm cảnh báo `product_no_stock_unit` | Chặn thay vì cảnh báo |
+| 34 | Nơi được phép ai xem (duoc-CR-816, P6) | Ma trận B12, ô chọn nơi gia công, thẻ sản phẩm: **`bom.read` hoặc `legal_name.read`** (theo B03, B12 tệp 02); sửa điểm 12 và tệp 02 mục 6 điểm 5 | Thêm `supplier.read`: một cặp trong `require_any` ở hai đường và ở thẻ |
+| 35 | Che giá trị công thức trong nhật ký (P6) | **Che lúc đọc theo `bom.read` của người xem**, bỏ che lúc ghi của P4 (đúng chữ thiết kế mục 9). Hệ quả đã nhận (chủ dự án chấp nhận): giá trị công thức nằm **lâu dài trong `tab_change_log` (16 tháng)** và trong **gói lưu trữ tháng** (chỉ quản trị tải được); bản nháp bị xóa còn giá trị ở `snapshot_json` (chỉ quản trị đọc). Dòng ghi từ P4 tới P6 không lưu giá trị (`mask_reason = not_stored`), không điền lùi. Lùi: chạy `che_lai_nhat_ky_dinh_muc.py --from <ngày> --apply` rồi revert | Giữ che lúc ghi: bỏ bảng `READ_GATED_COLUMNS` |
+| 36 | Năm bảng pháp lý, cặp mã, `legal_change` (P6) | Năm bảng pháp lý **giữ che lúc ghi** của P3; dòng thay đổi và câu hành động của cặp mã gác `bom.read` hoặc `supplier.read`; câu `legal_change` (có số giấy) gác `legal_name.read`, kể cả người có `audit.read` mà thiếu `change_log.read`; ô tìm của `/api/audit-logs` không khớp câu bị che | Dời năm bảng sang chính sách che lúc đọc |
+| 37 | Đường lịch sử theo bản ghi (P6, lõi B15) | `GET /api/product-history` cho mã, bản định mức, tên pháp lý; dòng con **quy về đúng cha** (một lượt gọi chạm nhiều mã không lẫn), trần 2.000 dòng thay đổi mỗi trang kèm `truncated`, lọc `views`, số truy vấn cố định. Đo MySQL: dưới 10 ms mỗi trang 50 trên 200.000 dòng thay đổi, `EXPLAIN` dùng chỉ mục `entity_id` nên **không cần thêm chỉ mục** | Thêm chỉ mục `(entity, entity_id, id)` nếu bảng phình gấp nhiều lần |
+| 38 | *Xem công thức* (P6) | Điểm này thay chữ *không chống lặp* của mục 9: chống lặp 10 phút theo (người, bản); sáu đường đọc ghi, bảy đường ghi và hàm nội bộ không ghi; tối đa 100 bản mỗi lượt. Kho, giá vốn gọi hàm đọc định mức từ ngoài `modules/bom` phải gọi `log_formula_views` (bài canh bắt) | Ghi cả đường ghi: thêm bảy lời gọi |
+| 39 | In, xuất (P6) | In và xuất một bản cần `bom.read` **và** `bom.print` / `bom.export`; xuất danh sách tên pháp lý `legal_name.export` (tối đa 5.000 dòng); đều ghi `tab_export_log` (in ghi dòng hành động `print`). Khóa đã chốt cho P9: xuất B05 `bom.export`, xuất B13 một trong `bom.export`, `supplier.export` | Gác một khóa |
+| 40 | Tách `legal_status` (P6) | Đổi **giá trị** `legal_status` cần `legal_name.write`; đổi `biz_status` / `design_status` cần `product.write`; gửi lại nguyên giá trị không đòi quyền (màn gửi cả ba trường không bị 403 oan) | Kiểm theo trường gửi lên |
+| 41 | Vai trò mẫu `mfg_*` (P6) | Bốn vai, chưa gán ai; vai và quyền cùng một giao dịch trong seed; không sửa `seed_prod.py`, không cần `SEED_FORCE_SYNC` (bật thì dòng quyền đã gỡ hẳn khỏi vai `mfg_*` bị chèn lại). Trước khi gộp vào `main`: đọc `prod_snap` xem đã có vai mã `mfg_*` chưa | Thêm, bớt vai: một khối ở `seed.py` |
+| 42 | Nợ ngoài phạm vi P6: kênh truy vấn quản trị của bot | Kênh SELECT của bot đọc được mọi bảng, nên đọc được cả `tab_change_log` (nay chứa giá trị công thức, điểm 35) và `snapshot_json` của bản nháp đã xóa. **Không đổi ở P6** (có từ trước, thuộc việc riêng của kênh bot); ghi thành nợ để không bị coi là đã đóng ở F3 | Chặn bảng `tab_change_log` ở kênh bot |
 
 ### 15.2 Dữ liệu cần người cung cấp
 

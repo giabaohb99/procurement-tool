@@ -581,6 +581,18 @@ không đếm ngoặc (giá trị tham số có thể chứa `]`, có thể xu�
 vì trong đó chỉ có chỗ giữ tham số `%(u)s`, không có giá trị — mất nó thì đọc vết lỗi không
 biết câu nào hỏng.
 
+### Che LÚC ĐỌC theo quyền người xem (duoc-CR-816, định mức sản phẩm)
+
+Ngoài che lúc ghi ở trên, bộ định mức (`tab_bom`, `tab_bom_line`) **lưu giá trị thật** và che **lúc đọc**: giá trị cũ, mới của dòng định
+mức là công thức, chỉ người có `bom.read` được thấy "đổi từ bao nhiêu sang bao nhiêu". Một chính sách duy nhất ở
+`backend/app/core/change_log_read_policy.py` (ba bảng khai: cột bị che, bảng bị bỏ dòng, hành động bị đổi câu), MỌI đường trả giá trị
+nhật ký phải đi qua `mask_changes_for_viewer` và mọi đường trả câu hành động qua `audit_message_for_viewer`: Nhật ký hệ thống (danh sách
+khóa `summary`, chi tiết), `/api/audit-logs` (kể cả ô `search`, không khớp vào câu bị che), đường lịch sử `/api/product-history`. Người có
+`audit.read` mà thiếu `change_log.read` vẫn thấy câu hành động, đã che. Dòng bị che mang `mask_reason`: `no_permission` (thiếu quyền) hoặc
+`not_stored` (dòng ghi từ P4 tới P6, lúc đó giá trị vốn không lưu). Hệ quả đã nhận: giá trị công thức nằm lâu trong `tab_change_log`
+(16 tháng) và trong gói lưu trữ tháng (chỉ quản trị tải). Lùi: script `backend/scripts/che_lai_nhat_ky_dinh_muc.py`. Hành động
+`formula_view` (*Xem công thức*) ghi ở các đường đọc, chống lặp 10 phút theo (người, bản).
+
 ### Bốn cái bẫy, xử từ đầu
 
 1. **`record(...)` tự `db.commit()`** — nhiều service commit nhiều nhịp. Gom bộ đệm, ghi cuối.

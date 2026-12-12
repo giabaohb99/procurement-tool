@@ -222,7 +222,7 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 | Cột | Nơi gia công · tên pháp lý · hồ sơ số · quan hệ · tình trạng hạn của hồ sơ · ghi chú |
 | Bảng đọc | `tab_legal_record_scope` (các dòng có nơi gia công), `tab_legal_record`, `tab_legal_name`, `tab_supplier` |
 | Truy vấn | Theo chỉ mục `(supplier_id)` hoặc `(legal_record_id)` của bảng phạm vi |
-| Quyền | Một trong hai `legal_name.read`, `bom.read` |
+| Quyền | Một trong hai `legal_name.read`, `bom.read` (**không** nhận `supplier.read`). Lõi đã làm ở duoc-CR-816: `GET /api/allowed-processors` (xếp tại máy chủ theo nơi gia công, tên pháp lý, số hồ sơ), ô chọn `GET /api/processors/options`, thẻ trả `allowed_processors` |
 | Ghi chú | Hồ sơ **không có dòng nơi gia công nào** là không giới hạn nơi làm; báo cáo hiện các hồ sơ đó ở một nhóm riêng |
 
 ### B13. Tra ngược mã nhà cung cấp
@@ -257,8 +257,8 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 | Cột | Lúc · người · hành động · đối tượng · trường đổi · giá trị cũ · giá trị mới · ghi chú |
 | Bảng đọc | Ba bảng nhật ký sẵn có: nhật ký thay đổi, nhật ký hành động, nhật ký xuất tệp |
 | Truy vấn | Theo chỉ mục bảng + id sẵn có. Lịch sử của một mã thấy cả thay đổi ở bảng con nhờ dòng hành động tóm tắt ghi ở cấp mã (mục 9 của tệp cơ sở dữ liệu) |
-| Che | Người không có `bom.read` không thấy giá trị cũ và mới của dòng định mức |
-| Quyền | Trong trang chi tiết: ai xem được bản ghi thì xem được lịch sử của nó. Màn tổng: quyền xem nhật ký sẵn có |
+| Che | Người không có `bom.read` không thấy giá trị cũ và mới của dòng định mức (che lúc đọc, kèm `mask_reason`); câu cặp mã nhà cung cấp cần `bom.read` hoặc `supplier.read`; câu `legal_change` cần `legal_name.read` |
+| Quyền | Trong trang chi tiết: ai xem được bản ghi thì xem được lịch sử của nó. Màn tổng: quyền xem nhật ký sẵn có. **Lõi đã làm ở duoc-CR-816:** `GET /api/product-history` (mã, bản định mức, tên pháp lý), quyền theo loại đối tượng |
 
 ### B16. Dữ liệu chưa sạch
 
@@ -331,4 +331,4 @@ bảng đã thiết kế không cản việc làm chúng sau.
 | 2 | Ngưỡng *sắp hết hạn*: đã tự quyết 180 ngày, để ở cấu hình (mục 15 của tệp cơ sở dữ liệu) | Đã chốt, đổi được |
 | 3 | Soát lại tài liệu nghiên cứu 21 (*Quản lý nhãn mác IDA GROUP*) theo bản chép 08/12/2026: sheet, tiêu đề cột, số dòng | A1 Điều phối |
 | 4 | Phiếu định mức gửi nơi gia công in những cột nào; có cần cột *luồng hóa đơn* theo từng dòng như phiếu đang dùng không | Phòng Sản xuất |
-| 5 | B13 và danh sách nơi được phép: đã tự quyết gác bằng quyền định mức hoặc quyền nhà cung cấp (mục 15 của tệp cơ sở dữ liệu) | Đã chốt, đổi được |
+| 5 | B13 gác bằng quyền định mức hoặc quyền nhà cung cấp; **danh sách nơi được phép (B12) gác bằng quyền định mức hoặc quyền pháp lý** (`bom.read` hoặc `legal_name.read`, sửa ở duoc-CR-816; mục 15.1 điểm 34 của tệp cơ sở dữ liệu) | Đã chốt, đổi được |

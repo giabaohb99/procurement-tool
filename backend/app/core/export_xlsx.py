@@ -171,6 +171,12 @@ def cell_value(col: Col, row: dict) -> Any:
     return "" if v is None else str(v)
 
 
+def response_filename(response: Response) -> str:
+    """Tên tệp THẬT (kèm ngày) mà `xlsx_response` đã gắn vào tiêu đề tải về — để nhật ký xuất ghi đúng tên người dùng nhận."""
+    disposition = response.headers.get("content-disposition", "")
+    return disposition.split('filename="', 1)[1].rstrip('"') if 'filename="' in disposition else ""
+
+
 def xlsx_response(filename: str, columns: list[Col], rows: list[dict], sheet_title: str = "") -> Response:
     """Dựng file .xlsx và trả về cho trình duyệt tải xuống.
 

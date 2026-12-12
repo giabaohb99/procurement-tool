@@ -8,8 +8,8 @@ Chọn bản: `bom_id` truyền vào thì lấy đúng bản đó (phải thuộ
 rồi dùng chung); không truyền gì thì chế độ `card`: một bản mặc định thì lấy, nhiều thì trả `candidates` (không dòng) để người xem chọn.
 
 Quyền (quyết 17): route gác `product.read`. Công thức (dòng, cảnh báo của bản) chỉ trả khi `can_read_bom`; thiếu thì chỉ trả quy cách thùng,
-hộp. Nhãn và câu cảnh báo pháp lý trả cho mọi người có `product.read`; danh sách hồ sơ chỉ khi `can_read_legal`. KHÔNG trả *nơi được phép*
-(P6).
+hộp. Nhãn và câu cảnh báo pháp lý trả cho mọi người có `product.read`; danh sách hồ sơ chỉ khi `can_read_legal`. *Nơi được phép* (`allowed_processors`,
+duoc-CR-816) chỉ trả khi `can_read_bom` hoặc `can_read_legal`: một lần gọi `list_allowed_processors`, hai truy vấn cố định.
 """
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core import bom_codes as bc
 from app.core.product_codes import ITEM_ROLE_SET
+from app.modules.allowed_processor.service import list_allowed_processors
 from app.modules.catalog.model import Unit
 from app.modules.legal_name.legal_check import check_product_legal
 from app.modules.legal_name.legal_state import read_legal_warn_days
@@ -71,6 +72,11 @@ def get_product_card(db: Session, product: Product, *, processor_id: int | None 
         else:
             out["bom"] = {"id": chosen.id, "code": meta[chosen.id].code, "carton_qty": chosen.carton_qty, "box_qty": chosen.box_qty}
     proc = chosen.processor_id if chosen is not None else processor_id
-    check = check_product_legal(db, [product.id], processor_id=proc, warn_days=read_legal_warn_days(), detail=can_read_legal).get(product.id)
+    warn_days = read_legal_warn_days()      # MỘT lần: cảnh báo pháp lý và nơi được phép dùng cùng một ngưỡng
+    check = check_product_legal(db, [product.id], processor_id=proc, warn_days=warn_days, detail=can_read_legal).get(product.id)
     out["legal"] = check.to_dict() if check is not None else None
+    if can_read_bom or can_read_legal:
+        allowed = list_allowed_processors(db, [product.id], warn_days=warn_days).get(product.id)
+        out["allowed_processors"] = ({"has_records": allowed.has_records, "unrestricted": allowed.unrestricted,
+                                      "processors": allowed.processors} if allowed else None)
     return out

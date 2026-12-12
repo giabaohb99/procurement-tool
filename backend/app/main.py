@@ -148,6 +148,9 @@ from app.modules.product_supplier_code.controller import router as psc_router  #
 from app.modules.bom.lifecycle_controller import router as bom_lifecycle_router  # duoc-CR-814
 from app.modules.bom.explode_controller import router as bom_explode_router  # duoc-CR-814
 from app.modules.bom.card_controller import router as bom_card_router  # duoc-CR-814
+from app.modules.product_history.controller import router as product_history_router  # duoc-CR-816
+from app.modules.allowed_processor.controller import router as allowed_processor_router  # duoc-CR-816
+from app.modules.bom.print_export_controller import router as bom_print_export_router  # duoc-CR-816
 from app.modules.product.status_controller import router as product_status_router  # duoc-CR-809
 from app.modules.purchase_history.controller import router as purchase_history_router
 from app.modules.product_price.quote_limit_controller import quote_router as product_price_quote_router  # duoc-CR-784
@@ -430,6 +433,9 @@ app.include_router(bom_router)   # duoc-CR-814: /api/boms (danh sách, tra ngư�
 app.include_router(bom_lifecycle_router)   # duoc-CR-814: /api/boms/{id}/revise|activate|set-default|retire
 app.include_router(bom_explode_router)   # duoc-CR-814: POST /api/boms/{id}/explode
 app.include_router(bom_card_router)   # duoc-CR-814: GET /api/products/{pid}/card
+app.include_router(bom_print_export_router)   # duoc-CR-816: GET /api/boms/{id}/print|export
+app.include_router(product_history_router)   # duoc-CR-816: GET /api/product-history
+app.include_router(allowed_processor_router)   # duoc-CR-816: /api/processors/options, /api/allowed-processors
 app.include_router(psc_action_router)   # duoc-CR-815: /api/product-supplier-codes/approve, /{id}/set-default|stop|reopen
 app.include_router(psc_router)   # duoc-CR-815: /api/product-supplier-codes (danh sách, chi tiết, thêm, sửa, xóa)
 app.include_router(role_router)

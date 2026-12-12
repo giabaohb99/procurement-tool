@@ -57,6 +57,21 @@ def _dim_ok(dim: str, value):
     return or_(value.is_(None), ok) if hasattr(value, "is_") else ok
 
 
+def dimension_flags(company_id: int | None = None, processor_id: int | None = None) -> dict:
+    """Điều kiện bốn chiều áp hồ sơ cho mã (dùng chung với `allowed_processor`, duoc-CR-816): mỗi chiều một biểu thức SQL.
+
+    Đầu vào trống (công ty, nơi làm chưa biết) thì chiều đó không loại hồ sơ."""
+    P = Product
+    return {"product": _dim_ok("product", P.id), "brand": _dim_ok("brand", P.brand_id),
+            "company": _dim_ok("company", company_id), "processor": _dim_ok("processor", processor_id)}
+
+
+def record_state(documents: list[dict]) -> int:
+    """Tình trạng hạn của một hồ sơ = tình trạng xấu nhất trong các giấy có tình trạng (không giấy: 0)."""
+    states = [d["state"] for d in documents if d["state"] is not None]
+    return max(states) if states else 0
+
+
 def _fmt(day: date | None) -> str:
     return day.strftime("%d/%m/%Y") if day else ""
 
@@ -81,8 +96,7 @@ def _worst_document_sentence(rec: dict) -> str:
 def _assemble(product_id: int, name_id, legal_status: int, records: list[dict], detail: bool) -> LegalCheck:
     """Bước 3 và 4 của mục 6.8 trên các hồ sơ của MỘT mã (đã có tình trạng từng hồ sơ và cờ áp dụng)."""
     for rec in records:
-        states = [d["state"] for d in rec["documents"] if d["state"] is not None]
-        rec["state"] = max(states) if states else 0
+        rec["state"] = record_state(rec["documents"])
         rec["applies"] = all(rec["ok"].values())
         rec["excluded_by"] = [d for d in DIMS if not rec["ok"][d]]
     applying = [r for r in records if r["applies"]]
@@ -120,8 +134,7 @@ def check_product_legal(db: Session, product_ids: list[int], company_id: int | N
         return {}
     day, warn_until = today_and_warn_until(warn_days, today)
     P, R, D = Product, LegalRecord, LegalDocument
-    oks = {"product": _dim_ok("product", P.id), "brand": _dim_ok("brand", P.brand_id),
-           "company": _dim_ok("company", company_id), "processor": _dim_ok("processor", processor_id)}
+    oks = dimension_flags(company_id, processor_id)
     stmt = (select(P.id, P.legal_name_id, P.legal_status, R.id.label("rid"), R.record_no, R.biz_status,
                    *[case((ok, 1), else_=0).label(f"ok_{dim}") for dim, ok in oks.items()],
                    D.id.label("did"), D.doc_type, D.doc_no, D.valid_to, D.is_renewing, D.is_perpetual,

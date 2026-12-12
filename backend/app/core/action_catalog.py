@@ -325,6 +325,9 @@ _VIEW = (
     #  bảng mới. `entity_id` của dòng này là id NGƯỜI bị cảnh báo, không phải id
     #  văn bản — đọc nhầm thì tra ra một văn bản không liên quan.
     ActionCode("file_alert", "Cảnh báo mở tệp dồn dập", ACTION_GROUP_VIEW),
+    #  duoc-CR-816: người có `bom.read` mở / bung / in / xuất / tra ngược công thức (dòng định mức vai nguyên liệu, phụ gia).
+    #  Hệ thống tự ghi khi đọc (`bom/formula_view_log.py`), không phải thao tác chủ động nên `usage_profile` không đếm.
+    ActionCode("formula_view", "Xem công thức", ACTION_GROUP_VIEW),
 )
 
 #  =====================================================================

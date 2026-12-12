@@ -290,8 +290,10 @@ def test_detail_and_card_query_count_does_not_grow_with_lines(api):
     small_owner, small = _bom_with_lines(db, s, "HH9081", 5)
     big_owner, big = _bom_with_lines(db, s, "HH9082", 50)
     ids = (small.id, big.id, small_owner.id, big_owner.id)
-    data(c.get(f"/api/boms/{ids[0]}"))                                       # làm nóng bộ nhớ đệm quyền, cấu hình
-    data(c.get(f"/api/products/{ids[2]}/card"))
+    #  Làm nóng bộ nhớ đệm quyền, cấu hình, VÀ dấu *Xem công thức* (duoc-CR-816): lượt đầu mở bản có nguyên liệu ghi thêm một dòng nhật ký
+    #  (chèn + commit làm phiên nạp lại), lượt sau trong 10 phút thì không. Mở cả hai cỡ một lần để hai bên so cùng một đường.
+    for warm in (f"/api/boms/{ids[0]}", f"/api/boms/{ids[1]}", f"/api/products/{ids[2]}/card", f"/api/products/{ids[3]}/card"):
+        data(c.get(warm))
     counts = {}
     for key, url in (("d5", f"/api/boms/{ids[0]}"), ("d50", f"/api/boms/{ids[1]}"),
                      ("c5", f"/api/products/{ids[2]}/card"), ("c50", f"/api/products/{ids[3]}/card")):
@@ -308,6 +310,7 @@ def test_list_and_where_used_query_count_fixed(api):
     _, few = selects_during(db, lambda: c.get("/api/boms", params={"page_size": 2}))
     _, many = selects_during(db, lambda: c.get("/api/boms", params={"page_size": 50}))
     assert few == many
+    #  Hai thành phần bao bì (không dòng nguyên liệu, phụ gia): không ghi *Xem công thức* nên số câu so được với nhau.
     _, wu = selects_during(db, lambda: c.get("/api/boms/where-used", params={"component_id": s.p.cht.id}))
-    _, wu2 = selects_during(db, lambda: c.get("/api/boms/where-used", params={"component_id": s.p.nlt1.id}))
+    _, wu2 = selects_during(db, lambda: c.get("/api/boms/where-used", params={"component_id": s.p.nap.id}))
     assert wu == wu2

@@ -1,10 +1,11 @@
 from datetime import datetime, time
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.action_catalog import ACTION_LABELS, label_of_action
 from app.core.audit import resolve_actor
+from app.core.change_log_read_policy import audit_message_for_viewer, blocked_actions, viewer_gates
 from app.core.auth import get_current_user, get_perm_profile, user_has_permission
 from app.core.database import get_db
 from app.core.entity_models import model_of
@@ -152,6 +153,7 @@ def list_logs(
     entity: str | None = Query(None, description="Tên entity (vd product, contract). Bỏ trống = tất cả"),
     entity_id: int | None = Query(None, description="ID của bản ghi"),
     action: str | None = Query(None, description="Hành động (vd create, update, delete)"),
+    include_views: bool = Query(False, description="Mặc định ẩn dòng *Xem công thức* (`formula_view`) cho đỡ ngập dòng thời gian; true để hiện (lọc đúng `action=formula_view` cũng hiện)"),
     search: str | None = Query(None, description="Từ khóa tìm kiếm trong ghi chú hoặc entity"),
     created_by: int | None = Query(None, description="ID người thao tác"),
     from_date: str | None = Query(None, description="Từ ngày (YYYY-MM-DD)"),
@@ -163,6 +165,7 @@ def list_logs(
     user=Depends(get_current_user),
 ):
     loc_pham_vi = _guard(db, user, entity, entity_id)
+    gates = viewer_gates(db, user)       # duoc-CR-816: một lần mỗi lượt
 
     q = db.query(AuditLog).filter(_archive_filter(db, user))
     if loc_pham_vi is not None:
@@ -173,11 +176,18 @@ def list_logs(
         q = q.filter(AuditLog.entity_id == entity_id)
     if action:
         q = q.filter(AuditLog.action == action)
+    elif not include_views:
+        q = q.filter(AuditLog.action != "formula_view")       # duoc-CR-816: dấu xem công thức không ngập dòng thời gian
     if created_by:
         q = q.filter(AuditLog.created_by == created_by)
     if search and search.strip():
         k = f"%{search.strip()}%"
-        q = q.filter(or_(AuditLog.message.like(k), AuditLog.entity.like(k)))
+        #  duoc-CR-816: câu của hành động bị gác không được dò qua ô tìm (tìm "A-001" ra dòng = lộ mã bên họ).
+        blocked = blocked_actions(gates)
+        if blocked:
+            q = q.filter(or_(and_(AuditLog.message.like(k), AuditLog.action.notin_(blocked)), AuditLog.entity.like(k)))
+        else:
+            q = q.filter(or_(AuditLog.message.like(k), AuditLog.entity.like(k)))
 
     if from_date:
         try:
@@ -210,7 +220,7 @@ def list_logs(
             #  tố (`tool:list_pr` → "Trợ lý AI gọi công cụ ‹list_pr›"), thứ mà
             #  tra bảng phẳng luôn trượt.
             "action_label": label_of_action(l.action),
-            "message": l.message,
+            "message": audit_message_for_viewer(l.action, l.message, gates),
             "by": by,
             "by_id": l.created_by,
             "at": l.created_at,

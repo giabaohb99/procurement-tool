@@ -12,12 +12,25 @@ from app.core.scoping import apply_scope, get_scoped
 from app.core.text_fold import fold
 from fastapi import HTTPException
 
-from . import name_service
+from . import export_service, name_service
 from .model import LegalName
 from .schema import LegalNameCreate, LegalNameUpdate
 from .serializer import serialize_name_detail, serialize_names
 
 router = APIRouter(prefix="/api/legal-names", tags=["legal-name"])
+
+
+def _filtered_query(db: Session, user, q: str, category: int | None, is_active: bool | None, action: str = "read"):
+    """Phạm vi, bộ lọc của danh sách — dùng chung với đường xuất để hai bên không lệch nhau."""
+    query = apply_scope(db.query(LegalName), LegalName, "legal_name", user, get_perm_profile(db, user), action)
+    key = fold(q.strip())
+    if len(key) >= 2:
+        query = query.filter(or_(LegalName.code.like(f"{q.strip()}%"), LegalName.search_text.like(f"%{key}%")))
+    if category is not None:
+        query = query.filter(LegalName.category == category)
+    if is_active is not None:
+        query = query.filter(LegalName.is_active == is_active)
+    return query
 
 
 @router.get("")
@@ -33,18 +46,31 @@ def list_legal_names(
 
     Quyền `legal_name.read`. Xếp tại máy chủ theo tên, mã, loại (`sort_by`, `sort_dir`); số truy vấn cố định.
     """
-    query = apply_scope(db.query(LegalName), LegalName, "legal_name", user, get_perm_profile(db, user), "read")
-    key = fold(q.strip())
-    if len(key) >= 2:
-        query = query.filter(or_(LegalName.code.like(f"{q.strip()}%"), LegalName.search_text.like(f"%{key}%")))
-    if category is not None:
-        query = query.filter(LegalName.category == category)
-    if is_active is not None:
-        query = query.filter(LegalName.is_active == is_active)
+    query = _filtered_query(db, user, q, category, is_active)
     total = query.count()
     query = apply_sort_from_request(query, LegalName, request, default=LegalName.name.asc())
     rows = query.offset(pg["offset"]).limit(pg["limit"]).all()
     return success({"total": total, "items": serialize_names(db, rows)})
+
+
+#  ⚠️ `/export` khai TRƯỚC `/{name_id}`: khai sau thì FastAPI thử bắt `export` làm `name_id` (kiểu int) và trả 422.
+@router.get("/export")
+def export_legal_names_xlsx(
+    request: Request,
+    q: str = Query("", max_length=100, description="Như danh sách"),
+    category: int | None = Query(None, description="Như danh sách"),
+    is_active: bool | None = Query(None, description="Như danh sách"),
+    db: Session = Depends(get_db), user=Depends(require("legal_name", "export")),
+):
+    """Xuất Excel danh sách tên pháp lý (B10) theo đúng bộ lọc và thứ tự của danh sách.
+
+    Quyền `legal_name.export`. Tối đa 5.000 dòng (quá thì 400, hãy thu hẹp bộ lọc). Ghi `tab_export_log` kèm bộ lọc.
+    """
+    query = _filtered_query(db, user, q, category, is_active, "export")
+    query = apply_sort_from_request(query, LegalName, request, default=LegalName.name.asc())
+    filters = {"q": q.strip(), "category": category, "is_active": is_active,
+               "sort_by": request.query_params.get("sort_by"), "sort_dir": request.query_params.get("sort_dir")}
+    return export_service.export_legal_names(db, user, query, filters)
 
 
 @router.get("/{name_id}")

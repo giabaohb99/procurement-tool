@@ -9,6 +9,7 @@ from app.core.scoping import get_scoped
 from app.modules.product.model import Product
 
 from .card_service import get_product_card
+from .formula_view_log import log_detail_views
 
 router = APIRouter(prefix="/api/products", tags=["bom"])
 
@@ -21,7 +22,8 @@ def get_card(product_id: int,
     """Thẻ một mã: thương hiệu, đơn vị, bản định mức đang dùng kèm dòng, tình trạng pháp lý.
 
     Quyền `product.read`. Dòng và cảnh báo của định mức chỉ trả khi có thêm `bom.read` (thiếu thì chỉ quy cách thùng, hộp); nhãn và câu
-    cảnh báo pháp lý trả cho mọi người, danh sách hồ sơ chỉ khi có `legal_name.read`. Số truy vấn cố định bất kể số dòng.
+    cảnh báo pháp lý trả cho mọi người, danh sách hồ sơ chỉ khi có `legal_name.read`. Nơi được phép (`allowed_processors`) chỉ trả khi có
+    `bom.read` hoặc `legal_name.read`. Trả dòng nguyên liệu, phụ gia thì ghi dấu *Xem công thức*. Số truy vấn cố định bất kể số dòng.
     """
     product = get_scoped(db, Product, "product", product_id, user, get_perm_profile(db, user), "read")
     if product is None:
@@ -29,4 +31,6 @@ def get_card(product_id: int,
     card = get_product_card(db, product, processor_id=processor_id if processor_id and processor_id > 0 else None, bom_id=bom_id,
                             can_read_bom=user_has_permission(db, user, "bom", "read"),
                             can_read_legal=user_has_permission(db, user, "legal_name", "read"))
+    if card.get("bom") and card["bom"].get("lines"):
+        log_detail_views(db, user.id, card["bom"], "thẻ sản phẩm")      # duoc-CR-816: chỉ khi thẻ trả dòng (đã có `bom.read`)
     return success(card)

@@ -21,7 +21,8 @@ def test_bom_entity_is_declared_in_every_register():
     assert SCOPE_FIELDS["bom"] is PUBLIC
     assert model_of("bom") is None                                    # PUBLIC: KHÔNG khai entity_models.py
     assert "bom" in _SYS_ENTITIES and "bom" not in STD_ROLES["pur_manager"]["perms"]
-    assert not any("bom" in role["perms"] for key, role in STD_ROLES.items() if key != "admin")
+    #  duoc-CR-816: bốn vai mẫu `mfg_*` được giữ khóa; ngoài ra chỉ `admin`. So BẰNG tập, `pur_manager` vẫn không.
+    assert {key for key, role in STD_ROLES.items() if "bom" in role["perms"]} == {"mfg_manager", "mfg_bom_editor", "mfg_legal", "mfg_bom_viewer"}
 
 
 def test_admin_role_gets_every_bom_action_from_ensure_admin_role(db):
@@ -80,7 +81,7 @@ def test_every_bom_route_has_vietnamese_docstring_tag_and_stays_in_its_module(fk
     from app.core.route_iter import api_routes
     from app.main import app
     routes = [r for r in api_routes(app) if r.path.startswith("/api/boms") or r.path.endswith("/card")]
-    assert len(routes) == 13, [r.path for r in routes]
+    assert len(routes) == 15, [r.path for r in routes]      # 13 của P4 + in, xuất một bản (duoc-CR-816)
     for r in routes:
         doc = (r.endpoint.__doc__ or "").strip()
         assert "bom" in r.tags and len(doc.splitlines()[0]) > 15 and re.search(r"Quyền `(bom|product)\.\w+`", doc), r.path

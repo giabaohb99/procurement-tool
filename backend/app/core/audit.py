@@ -6,6 +6,51 @@ from app.core.logging_codes import ACTOR_KIND_SYSTEM
 from app.core.request_context import bump_audit_count, current_ai_channel, get_context
 
 
+def _build_audit_row(user_id: int, entity: str, entity_id: int, action: str, message: str = "",
+                     doc_code: str = "", parent: tuple[str, int] | None = None, on_behalf_of: int = 0):
+    """Dựng (chưa thêm vào phiên) một dòng `AuditLog` với ngữ cảnh lượt gọi — dùng chung cho `record` và `record_many`."""
+    from app.modules.audit.model import AuditLog
+
+    ctx = get_context()
+    parent_entity, parent_id = (parent or ("", 0))
+    return AuditLog(
+        entity=entity, entity_id=entity_id, action=action, message=message,
+        created_by=user_id, updated_by=user_id,
+        actor_kind=ctx.actor_kind if ctx else ACTOR_KIND_SYSTEM,
+        session_id=ctx.session_id if ctx else None,
+        request_id=ctx.request_id if ctx else None,
+        ip=(ctx.ip if ctx else "")[:45],
+        on_behalf_of=on_behalf_of,
+        doc_code=(doc_code or "")[:50],
+        parent_entity=(parent_entity or "")[:50],
+        parent_id=int(parent_id or 0),
+        action_group=group_of_action(action),
+        ai_channel=current_ai_channel(),       # ai-CR-230: AI làm hộ thì mang số kênh
+    )
+
+
+def record_many(db: Session, user_id: int, entity: str, entity_ids: list[int], action: str,
+                message_of=None) -> int:
+    """Ghi NHIỀU dòng nhật ký cùng hành động bằng MỘT câu chèn (duoc-CR-816). KHÔNG commit: nơi gọi commit.
+
+    `message_of(entity_id) -> str` dựng câu từng dòng (bỏ trống thì câu rỗng). Trả số dòng đã thêm.
+    Mã hành động phải là hằng ở lời gọi (bài canh nhật ký đọc được vị trí 4 như `record`)."""
+    ids = list(entity_ids)
+    if not ids:
+        return 0
+    from sqlalchemy import inspect as sa_inspect, insert
+
+    from app.modules.audit.model import AuditLog
+
+    rows = [_build_audit_row(user_id, entity, int(i), action, message_of(i) if message_of else "") for i in ids]
+    #  Chèn LÔ bằng `insert(Model)` + danh sách dict (executemany): MỘT câu `INSERT ... VALUES (...), (...)`. Đi qua `session.add_all`
+    #  thì MySQL (không có RETURNING) chèn từng dòng để lấy khóa chính: 100 dòng = 100 câu. Không cần khóa chính trả về ở đây.
+    keys = [c.key for c in sa_inspect(AuditLog).column_attrs if getattr(rows[0], c.key) is not None]
+    db.execute(insert(AuditLog), [{k: getattr(r, k) for k in keys} for r in rows])
+    bump_audit_count(len(rows))
+    return len(rows)
+
+
 def record(db: Session, user_id: int, entity: str, entity_id: int, action: str, message: str = "",
            doc_code: str = "", parent: tuple[str, int] | None = None, on_behalf_of: int = 0,
            *, commit: bool = True):
@@ -42,24 +87,7 @@ def record(db: Session, user_id: int, entity: str, entity_id: int, action: str, 
     chỉ ghi thứ đã commit) chứ không đụng lớp này. BM-013 còn mở, đường đi đã
     ghi ở `doc/tai-lieu-ky-thuat/van-hanh/so-ghi-nhan-loi-bao-mat.md`.
     """
-    from app.modules.audit.model import AuditLog
-
-    ctx = get_context()
-    parent_entity, parent_id = (parent or ("", 0))
-    log = AuditLog(
-        entity=entity, entity_id=entity_id, action=action, message=message,
-        created_by=user_id, updated_by=user_id,
-        actor_kind=ctx.actor_kind if ctx else ACTOR_KIND_SYSTEM,
-        session_id=ctx.session_id if ctx else None,
-        request_id=ctx.request_id if ctx else None,
-        ip=(ctx.ip if ctx else "")[:45],
-        on_behalf_of=on_behalf_of,
-        doc_code=(doc_code or "")[:50],
-        parent_entity=(parent_entity or "")[:50],
-        parent_id=int(parent_id or 0),
-        action_group=group_of_action(action),
-        ai_channel=current_ai_channel(),       # ai-CR-230: AI làm hộ thì mang số kênh
-    )
+    log = _build_audit_row(user_id, entity, entity_id, action, message, doc_code, parent, on_behalf_of)
     db.add(log)
     #  `commit=False` (duoc-CR-653): dong nhat ky di CUNG giao dich voi thay doi kich hoat no
     #  (tu cap quyen theo chuc vu) — rollback thi dong nhat ky cung mat, khong ghi ma.

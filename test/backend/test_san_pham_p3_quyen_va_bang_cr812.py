@@ -64,7 +64,8 @@ def test_legal_name_entity_is_declared_everywhere():
     assert model_of("legal_name") is None                       # PUBLIC: KHÔNG khai entity_models.py (B3)
     assert "legal_name" in _SYS_ENTITIES
     assert "legal_name" not in STD_ROLES["pur_manager"]["perms"]
-    assert not any("legal_name" in role["perms"] for key, role in STD_ROLES.items() if key != "admin")
+    #  duoc-CR-816: bốn vai mẫu `mfg_*` được giữ khóa; ngoài ra chỉ `admin`. So BẰNG tập, `pur_manager` vẫn không.
+    assert {key for key, role in STD_ROLES.items() if "legal_name" in role["perms"]} == {"mfg_manager", "mfg_bom_editor", "mfg_legal", "mfg_bom_viewer"}
 
 
 def test_legal_actions_are_in_action_catalog():

@@ -17,6 +17,7 @@ from app.core.scoping import apply_scope, get_scoped, scope_condition
 
 from . import header_service, line_service, where_used_service
 from .common import NOT_FOUND
+from .formula_view_log import log_detail_views, log_lines_views
 from .list_service import apply_filters, list_boms
 from .model import Bom
 from .schema import BomCreate, BomUpdate
@@ -68,21 +69,25 @@ def where_used(
 ):
     """Tra ngược một tầng: mã này là thành phần của những bản định mức nào (báo cáo B06).
 
-    Quyền `bom.read`. Phân trang 50 mỗi trang, xếp theo mã sản phẩm rồi id; trả tổng số. Nhiều tầng là việc của màn P9.
+    Quyền `bom.read`. Ghi dấu *Xem công thức* cho bản cha có dòng nguyên liệu, phụ gia. Phân trang 50 mỗi trang, xếp theo mã sản phẩm rồi id; trả tổng số. Nhiều tầng là việc của màn P9.
     """
     cond = scope_condition(Bom, "bom", user, get_perm_profile(db, user), "read")
-    return success(where_used_service.where_used(db, component_id, scope_cond=cond, statuses=status, default_only=default_only,
-                                                 processor_id=processor_id, offset=(page - 1) * page_size, limit=page_size))
+    result = where_used_service.where_used(db, component_id, scope_cond=cond, statuses=status, default_only=default_only,
+                                           processor_id=processor_id, offset=(page - 1) * page_size, limit=page_size)
+    log_lines_views(db, user.id, [(i["bom_id"], i["line_role"]) for i in result["items"]], "tra ngược")
+    return success(result)
 
 
 @router.get("/{bom_id}")
 def get_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require("bom", "read"))):
     """Chi tiết một bản kèm dòng (công thức một tầng) và cảnh báo tính lúc đọc.
 
-    Quyền `bom.read`. Cảnh báo không lưu, không chặn: thiếu bao bì chứa, quy cách bằng 0, lệch đơn vị, thiếu tỷ trọng, lệch cổ chai...
+    Quyền `bom.read`. Ghi dấu *Xem công thức* khi bản có dòng nguyên liệu, phụ gia. Cảnh báo không lưu, không chặn: thiếu bao bì chứa, quy cách bằng 0, lệch đơn vị, thiếu tỷ trọng, lệch cổ chai...
     Số truy vấn cố định bất kể số dòng.
     """
-    return success(serialize_bom_detail(db, _scoped_or_404(db, user, bom_id, "read")))
+    detail = serialize_bom_detail(db, _scoped_or_404(db, user, bom_id, "read"))
+    log_detail_views(db, user.id, detail, "mở chi tiết")      # duoc-CR-816: dấu "xem công thức" (chống lặp 10 phút)
+    return success(detail)
 
 
 @router.post("")

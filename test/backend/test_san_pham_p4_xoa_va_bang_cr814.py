@@ -178,12 +178,15 @@ def test_company_merge_moves_a_lone_tax_bom(w):
 
 
 # ── Nhật ký thay đổi, nhật ký yêu cầu ───────────────────────────────────────────
-def test_change_log_masks_formula_columns_but_keeps_who_changed_which_line():
-    masked = change_tracker._table_field_denylist()["tab_bom_line"]
+def test_change_log_masks_formula_columns_at_read_time_not_at_write_time():
+    """duoc-CR-816: che chuyển từ lúc GHI sang lúc ĐỌC (`core/change_log_read_policy.py`): giá trị lưu thật, dòng nào đổi vẫn hiện."""
+    assert "tab_bom_line" not in change_tracker._table_field_denylist() and "tab_bom" not in change_tracker._table_field_denylist()
+    from app.core.change_log_read_policy import READ_GATED_COLUMNS
+    masked = READ_GATED_COLUMNS["tab_bom_line"][1]
     cols = {c.name for c in BomLine.__table__.columns}
     assert masked <= cols                                                                       # tên cột che khớp model
     assert {"qty", "loss_pct", "density", "component_id", "component_code", "component_text", "same_as_product_id", "note"} == masked
-    assert change_tracker._table_field_denylist()["tab_bom"] == {"density"} <= {c.name for c in Bom.__table__.columns}
+    assert READ_GATED_COLUMNS["tab_bom"][1] == {"density"} <= {c.name for c in Bom.__table__.columns}
     assert {"bom_id", "line_no", "line_role", "qty_basis", "unit_id", "supplied_by", "component_bom_id"}.isdisjoint(masked)
 
 

@@ -279,7 +279,9 @@ _PAYMENT_REQUEST_AMOUNT_KEYS = frozenset({"amount", "total", "allocated_amount"}
 
 #  duoc-CR-814 (rà N1): công thức phối của định mức (`lines`) nằm sau khóa quyền riêng `bom`.
 _BOM_PATH_PREFIX = "/api/boms"
-_BOM_KEYS = frozenset({"lines", "items"})   # `lines` trong thân lập bản; `items` là thân của PUT /api/boms/{id}/lines
+#  `lines` trong thân lập bản; `items` là thân của PUT /api/boms/{id}/lines; `density` (tỷ trọng) là cột công thức của ĐẦU phiếu
+#  (duoc-CR-816: cùng `READ_GATED_COLUMNS` của nhật ký thay đổi) — người có `change_log.read` mà thiếu `bom.read` không được đọc qua thân yêu cầu.
+_BOM_KEYS = frozenset({"lines", "items", "density"})
 
 
 def sensitive_keys_for_path(path: str) -> frozenset:
