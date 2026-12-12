@@ -1,0 +1,157 @@
+import { appConfig } from '@/core/config/app-config'
+import type { ListParams } from '@/shared/types/api'
+import { formatMoney, formatQuantity } from '@/shared/utils/format-money'
+import { formatDate } from '@/shared/utils/format-date'
+import { subKindStyle } from '../config/sub-warehouse-kind-style'
+import type { Num, StockLevelFields, TotalMatrixExpand } from '../types/stock-matrix'
+
+/**
+ * Hàm thuần của ba màn tồn (bao-CR-810 phần C): đọc số, định dạng ô, tình trạng so mức tối thiểu, bộ lọc thành tham số API.
+ * Luật số theo mục 3 `plan.md` — máy chủ tính, giao diện chỉ bày.
+ */
+
+/** Mốc *tất cả* của các ô chọn. KHÔNG dùng `0`: `brand_id=0` là hàng dùng chung, một giá trị lọc thật. */
+export const ALL = 'all'
+/** Ngưỡng *quá N ngày* của phiếu đang vận chuyển (plan mục 5, màn 3). */
+export const TRANSIT_LATE_DAYS = 7
+
+export function toNum(value: Num): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const num = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(num) ? num : null
+}
+
+/** Ô số lượng trên ma trận: 0 hay trống thì để trống như bản phác (ô trống dễ đọc hơn một cột số 0). */
+export function qtyText(value: Num): string {
+  const num = toNum(value)
+  return num === null || num === 0 ? '' : formatQuantity(num)
+}
+
+/** Ô tiền: `null` (thiếu quyền, hoặc máy chủ không có) trả chuỗi rỗng; 0 vẫn hiện 0. */
+export function moneyText(value: Num): string {
+  const num = toNum(value)
+  return num === null ? '' : formatMoney(num)
+}
+
+/**
+ * Tiền rút gọn cho ô số đầu màn: từ 10 triệu trở lên ghi theo tỷ, hai chữ số lẻ (*4,12 tỷ*, *0,18 tỷ* như bản phác); nhỏ
+ * hơn thì ghi đủ. `null` trả `-` (thiếu quyền xem tiền thì ô số không lộ gì).
+ */
+export function formatCompactMoney(value: Num): string {
+  const num = toNum(value)
+  if (num === null) return '-'
+  if (Math.abs(num) >= 10_000_000) {
+    return `${(num / 1_000_000_000).toLocaleString(appConfig.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tỷ`
+  }
+  return formatMoney(num)
+}
+
+export type StockStatusTone = 'short' | 'ok' | 'pending' | 'none'
+
+export interface StockStatus {
+  tone: StockStatusTone
+  text: string
+}
+
+/**
+ * Cột *Tình trạng*. Thiếu = mức tối thiểu − (dùng được + đang vận chuyển + Kho cảng) — máy chủ tính sẵn ở `short_qty`.
+ * - có mức và thiếu > 0: *Thiếu N*;
+ * - có mức, không thiếu: *Đủ*;
+ * - chưa đặt mức: dòng chỉ có hàng chờ kiểm thì *Chờ kiểm* (bản phác màn 8), còn lại *Chưa đặt mức*.
+ */
+export function stockStatus(row: StockLevelFields): StockStatus {
+  const min = toNum(row.min_qty)
+  if (min === null || min <= 0) {
+    const pending = toNum(row.pending_qc_qty) ?? 0
+    const usable = toNum(row.usable_qty) ?? 0
+    if (pending > 0 && usable <= 0) return { tone: 'pending', text: 'Chờ kiểm' }
+    return { tone: 'none', text: 'Chưa đặt mức' }
+  }
+  const short = toNum(row.short_qty) ?? 0
+  if (short > 0) return { tone: 'short', text: `Thiếu ${formatQuantity(short)}` }
+  return { tone: 'ok', text: 'Đủ' }
+}
+
+export interface StockMatrixFilters {
+  q: string
+  /** Công ty của dòng tồn (plan 3.2, N8). */
+  companyId: string
+  itemRole: string
+  brandId: string
+  siteId: string
+  subKind: string
+  shortOnly: boolean
+  defectOnly: boolean
+}
+
+export const EMPTY_FILTERS: StockMatrixFilters = {
+  q: '',
+  companyId: ALL,
+  itemRole: ALL,
+  brandId: ALL,
+  siteId: ALL,
+  subKind: ALL,
+  shortOnly: false,
+  defectOnly: false,
+}
+
+/**
+ * Bộ lọc thành tham số `total-matrix` / `lookup`. Mốc *tất cả* không gửi; giá trị không phải số (đường dẫn sửa tay) bỏ, vì
+ * máy chủ trả 400 cho tham số số hỏng. `0` chỉ có nghĩa ở thương hiệu (hàng dùng chung) và công ty (Dego Organic mang
+ * `company_id = 0` trên prod).
+ */
+export function buildMatrixParams(filters: StockMatrixFilters): ListParams {
+  const params: ListParams = {}
+  const putId = (key: string, raw: string, allowZero = false) => {
+    if (raw === ALL || !/^\d+$/.test(raw)) return
+    const num = Number(raw)
+    if (num === 0 && !allowZero) return
+    params[key] = num
+  }
+  putId('company_id', filters.companyId, true)
+  //  Máy chủ gọi ô này là `product_group` (số theo `ItemRole`), schema 35bb60a47.
+  putId('product_group', filters.itemRole)
+  putId('brand_id', filters.brandId, true)
+  putId('site_id', filters.siteId)
+  putId('sub_kind', filters.subKind)
+  if (filters.shortOnly) params.short = 1
+  if (filters.defectOnly) params.defect = 1
+  const keyword = filters.q.trim()
+  if (keyword) params.q = keyword
+  return params
+}
+
+export function isFiltering(filters: StockMatrixFilters): boolean {
+  return (
+    Boolean(filters.q.trim()) ||
+    [filters.companyId, filters.itemRole, filters.brandId, filters.siteId, filters.subKind].some((v) => v !== ALL) ||
+    filters.shortOnly ||
+    filters.defectOnly
+  )
+}
+
+/**
+ * Dòng con khi mở một mã, mỗi kho vật lý một dòng: *Dego CT › Bao bì 8.400 · Lỗi 150 · (Hủy 30)* (Hủy, Giữ hộ trong ngoặc vì
+ * không tính), rồi mỗi phiếu đang chuyển một dòng *Vận chuyển › PCK00041 Dego CT → Agri, xuất 10/12*.
+ */
+export function expandLines(data: TotalMatrixExpand): string[] {
+  const bySite = new Map<string, string[]>()
+  for (const sub of data.subs ?? []) {
+    const qty = qtyText(sub.qty)
+    if (!qty) continue
+    const site = sub.site_name || 'Kho'
+    const style = subKindStyle(sub.sub_kind)
+    const part = `${sub.sub_name || style?.label || ''} ${qty}`.trim()
+    const parts = bySite.get(site) ?? []
+    parts.push(style && !style.countsInTotal ? `(${part})` : part)
+    bySite.set(site, parts)
+  }
+  const lines = [...bySite.entries()].map(([site, parts]) => `${site} › ${parts.join(' · ')}`)
+  for (const t of data.transit ?? []) {
+    const route = [t.from_name, t.to_name].filter(Boolean).join(' → ')
+    const shipped = t.shipped_at ? `, xuất ${formatDate(t.shipped_at).slice(0, 5)}` : ''
+    const qty = qtyText(t.qty)
+    lines.push(`Vận chuyển › ${t.doc_code}${route ? ` ${route}` : ''}${shipped}${qty ? ` (${qty})` : ''}`)
+  }
+  return lines.length > 0 ? lines : ['Mã này không còn số ở kho con nào.']
+}

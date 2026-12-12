@@ -51,6 +51,13 @@ export const appRoutes = {
     /** Thủ kho nhận hàng theo ĐMH (bao-CR-810): danh sách đơn và một đơn. */
     receiving: '/inventory/receiving',
     receivingDetail: (poId: number | string) => `/inventory/receiving/${poId}`,
+    /** Mô hình kho ba cấp (bao-CR-810 phần C): màn 3 Kho tổng, màn 8 Tồn kho (tra cứu), màn 7 Chi tiết một mã. */
+    totalStock: '/inventory/total',
+    stockLookup: '/inventory/lookup',
+    stockItems: '/inventory/items',
+    /** Chi tiết một mã; `siteId` bỏ trống = đang xem Kho tổng. */
+    stockItem: (productCode: string, siteId?: number | null) =>
+      `/inventory/items/${encodeURIComponent(productCode)}${siteId ? `?site_id=${siteId}` : ''}`,
   },
   procurement: {
     root: '/procurement',

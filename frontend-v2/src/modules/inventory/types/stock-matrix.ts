@@ -1,0 +1,257 @@
+/**
+ * Kiểu dữ liệu ba màn tồn của mô hình kho ba cấp (bao-CR-810 phần C): màn 3 Kho tổng, màn 8 Tồn kho, màn 7 Chi tiết một mã.
+ * Hợp đồng ở mục 3.2 `doc/erp/kho/plans/261212-mo-hinh-kho-va-man-chi-tiet/phase-01-chia-viec-va-api.md`.
+ *
+ * Số lượng và tiền máy chủ có thể trả dạng chuỗi thập phân; mọi trường TIỀN là `null` khi người xem thiếu `stock_value.read`
+ * (luật 4 mục 2 của tệp chia việc) — giao diện ẩn cột, không cho xếp.
+ */
+
+export type Num = number | string | null | undefined
+
+/** Mã hàng: các trường chung của mọi dòng tồn. */
+export interface StockProductRef {
+  product_id?: number
+  product_code: string
+  product_name?: string | null
+  brand_id?: number | null
+  brand_name?: string | null
+  unit_name?: string | null
+  /** Nhóm hàng (`ItemRole`: bao bì, nguyên liệu, bán thành phẩm, thành phẩm). */
+  item_role?: number | null
+  group_name?: string | null
+}
+
+/** Loại cột kho của màn Kho tổng: kho vật lý thường, Đang vận chuyển, Kho cảng. */
+export type SiteColumnKind = 'site' | 'transit' | 'port'
+
+export interface SiteColumn {
+  id: number
+  code?: string
+  name: string
+  kind?: SiteColumnKind
+  sub_kind?: number | null
+  /** Có cộng vào kho tổng không. */
+  counted?: boolean
+}
+
+/** Số đếm đầu màn (năm ô số). Trường tiền `null` khi thiếu quyền. */
+export interface StockKpi {
+  items_in_stock?: number | null
+  total_value?: Num
+  defect_value?: Num
+  defect_items?: number | null
+  scrap_value?: Num
+  short_items?: number | null
+  transit_docs?: number | null
+  transit_late_docs?: number | null
+}
+
+/** Mức tối thiểu và phần thiếu — dùng chung cho cột *Tình trạng*. */
+export interface StockLevelFields {
+  min_qty?: Num
+  short_qty?: Num
+  /** Chờ kiểm: dòng chỉ có hàng chờ kiểm thì tình trạng ghi *Chờ kiểm* (màn 8). */
+  pending_qc_qty?: Num
+  usable_qty?: Num
+}
+
+/** Màn 3: một mã, số theo từng kho vật lý. */
+export interface TotalMatrixRow extends StockProductRef, StockLevelFields {
+  /** Số theo kho vật lý, khóa là id kho (chuỗi). */
+  by_site?: Record<string, Num>
+  transit_qty?: Num
+  port_qty?: Num
+  total_qty?: Num
+  total_value?: Num
+  defect_qty?: Num
+  defect_value?: Num
+  scrap_qty?: Num
+  incoming_qty?: Num
+  /** *Đang tới* = hàng thường ở Đang vận chuyển + Kho cảng › Hàng về cảng. */
+  arriving_qty?: Num
+  /** *Cần đặt thêm* (dành cho báo cáo; màn kho hiện *Thiếu so với mức*). */
+  reorder_qty?: Num
+}
+
+export interface TotalMatrixResult {
+  sites: SiteColumn[]
+  items: TotalMatrixRow[]
+  total: number
+  kpi?: StockKpi
+  /** Máy chủ báo người xem có được thấy tiền không (gộp luật nhiều công ty, plan 3.2). */
+  can_see_value?: boolean
+}
+
+/** Mở một dòng của màn 3: số theo kho con và phiếu đang chuyển của mã đó. */
+export interface SubQtyRow {
+  site_id?: number | null
+  site_name?: string | null
+  sub_id?: number | null
+  sub_name?: string | null
+  /** 1..5 theo `SUB_KIND`; `null` ở dòng Đang vận chuyển / Kho cảng. */
+  sub_kind?: number | null
+  site_kind?: SiteColumnKind | null
+  brand_id?: number | null
+  brand_name?: string | null
+  qty?: Num
+  value?: Num
+  last_in_date?: string | null
+  last_in_doc_id?: number | null
+  last_in_doc_code?: string | null
+}
+
+export interface TransitLine {
+  doc_id?: number | null
+  doc_code: string
+  from_name?: string | null
+  to_name?: string | null
+  shipped_at?: string | null
+  qty?: Num
+}
+
+export interface TotalMatrixExpand {
+  subs: SubQtyRow[]
+  transit: TransitLine[]
+}
+
+/** Bảng *Đang vận chuyển* của màn 3. */
+export interface TransitDoc {
+  id: number
+  code: string
+  from_name?: string | null
+  to_name?: string | null
+  shipped_at?: string | null
+  item_count?: number | null
+  days?: number | null
+  is_late?: boolean
+}
+
+/** Màn 8 cách xem *Mỗi mã một dòng*. */
+export interface LookupItemRow extends StockProductRef, StockLevelFields {
+  defect_qty?: Num
+  transit_qty?: Num
+  port_qty?: Num
+  total_qty?: Num
+  scrap_qty?: Num
+  incoming_qty?: Num
+  avg_cost?: Num
+  value?: Num
+  arriving_qty?: Num
+  reorder_qty?: Num
+}
+
+/** Màn 8 cách xem *Mỗi mã, mỗi kho con một dòng* (có hàng giữ hộ). */
+export interface LookupSubRow extends StockProductRef, SubQtyRow {
+  avg_cost?: Num
+}
+
+export type LookupMode = 'item' | 'sub'
+
+export interface LookupResult<T> {
+  items: T[]
+  total: number
+  kpi?: StockKpi
+  /** Kho vật lý + hai kho hệ thống cho ô lọc *Kho*. Máy chủ chưa trả thì ô lọc ẩn. */
+  sites?: SiteColumn[]
+  can_see_value?: boolean
+}
+
+/** Màn 7: một lần nhập xuất của mã. */
+export interface StockItemMove {
+  date: string
+  doc_id?: number | null
+  doc_code: string
+  reason?: string | null
+  /** *Bao bì*, *Bao bì → Lỗi*, *Dego CT › Bao bì*... máy chủ ghép sẵn theo phạm vi đang xem. */
+  sub_label?: string | null
+  in_qty?: Num
+  out_qty?: Num
+  balance_qty?: Num
+  unit_cost?: Num
+  in_value?: Num
+  out_value?: Num
+  balance_value?: Num
+  /** Chuyển nội bộ (giữa hai kho con, sang Đang vận chuyển): không đổi tồn / giá trị của phạm vi đang xem. */
+  internal?: boolean
+  source_label?: string | null
+  source_url?: string | null
+}
+
+export interface DocRef {
+  id: number
+  code: string
+}
+
+/** Màn 7: một ĐMH có mã này. */
+export interface StockItemPurchaseOrder {
+  po_id: number
+  po_code: string
+  supplier_name?: string | null
+  order_date?: string | null
+  ordered_qty?: Num
+  received_qty?: Num
+  remaining_qty?: Num
+  unit_price?: Num
+  amount?: Num
+  receipts?: DocRef[]
+  payment_requests?: DocRef[]
+  payment_label?: string | null
+}
+
+export interface StockItemPeriod {
+  date_from?: string | null
+  date_to?: string | null
+  opening_qty?: Num
+  opening_value?: Num
+  in_value?: Num
+  out_value?: Num
+  closing_value?: Num
+  scrap_value?: Num
+}
+
+export interface StockItemKpi {
+  qty?: Num
+  usable_qty?: Num
+  defect_qty?: Num
+  pending_qc_qty?: Num
+  transit_qty?: Num
+  avg_cost?: Num
+  value?: Num
+  min_qty?: Num
+  short_qty?: Num
+  incoming_qty?: Num
+  arriving_qty?: Num
+  reorder_qty?: Num
+}
+
+/** Tham số màn 7: bỏ trống `site_id` = Kho tổng; `company_id` lọc theo công ty của dòng tồn (plan 3.2). */
+export type StockItemParams = {
+  site_id?: number
+  company_id?: number
+  date_from?: string
+  date_to?: string
+}
+
+export interface StockItemDetail {
+  product: {
+    code: string
+    name?: string | null
+    brand_name?: string | null
+    group_name?: string | null
+    unit_name?: string | null
+  }
+  /** `null` = đang xem Kho tổng. */
+  site?: { id: number; name: string } | null
+  /** Các kho vật lý cho ô *Đang xem tại*. */
+  sites?: { id: number; name: string }[]
+  kpi?: StockItemKpi
+  subs?: SubQtyRow[]
+  transit?: TransitLine[]
+  period?: StockItemPeriod | null
+  moves?: StockItemMove[]
+  /** Tổng số dòng sổ trong kỳ (máy chủ có thể cắt bớt `moves`). */
+  moves_total?: number
+  can_see_value?: boolean
+  /** `null` khi thiếu quyền xem giá — khối ĐMH ẩn. */
+  purchase_orders?: StockItemPurchaseOrder[] | null
+}

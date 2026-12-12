@@ -1,0 +1,460 @@
+import { useQueries } from '@tanstack/react-query'
+import { ChevronDown, ChevronRight, Maximize2, Minimize2 } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+
+import { usePermission } from '@/core/authorization/use-permission'
+import { appConfig } from '@/core/config/app-config'
+import { appRoutes } from '@/shared/constants/app-routes'
+import { queryKeys } from '@/shared/constants/query-keys'
+import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
+import { useUrlSort } from '@/shared/hooks/use-url-sort'
+import { Button } from '@/shared/ui/button'
+import { Card } from '@/shared/ui/card'
+import { Checkbox } from '@/shared/ui/checkbox'
+import { PageContainer } from '@/shared/ui/page-container'
+import { PageHeader } from '@/shared/ui/page-header'
+import { cn } from '@/shared/utils/cn'
+import { formatDate } from '@/shared/utils/format-date'
+import { stockMatrixApi } from '../api/stock-matrix-api'
+import { StockKpiTiles, StockStatusBadge } from '../components/stock-kpi-tiles'
+import {
+  BAD_CELL_CLASS,
+  MoneyCell,
+  OFF_CELL_CLASS,
+  ProductCodeLink,
+  QtyCell,
+  TableLegend,
+  TOTAL_CELL_CLASS,
+  TwoLineHeader,
+} from '../components/stock-matrix-cells'
+import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
+import { SubKindBadge } from '../components/sub-kind-badge'
+import { SUB_KIND } from '../config/sub-warehouse-kind-style'
+import { useStockMatrixFilters } from '../hooks/use-stock-matrix-filters'
+import { useTotalMatrix, useTransitDocs } from '../hooks/use-stock-matrix'
+import type { SiteColumn, TotalMatrixRow, TransitDoc } from '../types/stock-matrix'
+import {
+  buildMatrixParams,
+  expandLines,
+  formatCompactMoney,
+  isFiltering,
+  qtyText,
+  stockStatus,
+  TRANSIT_LATE_DAYS,
+} from '../utils/stock-matrix'
+
+/** Một hàng của bảng: dòng mã, hoặc dòng con mở ra dưới nó (kho con / phiếu đang chuyển). */
+/** Khóa một dòng tồn: máy chủ tách dòng theo mã + thương hiệu. */
+const rowKey = (row: TotalMatrixRow) => `${row.product_code}|${row.brand_id ?? ''}`
+
+type MatrixLine =
+  | { kind: 'item'; key: string; row: TotalMatrixRow }
+  | { kind: 'sub'; key: string; text: string }
+
+/**
+ * Màn 3. Kho tổng (bao-CR-810 phần C, bản phác 8 mục `v-total`).
+ *
+ * Kho tổng = mọi kho vật lý + Kho cảng + hàng đang vận chuyển; Hủy và Giữ hộ không tính; *ĐMH đang về* chỉ ghi lại. Mỗi kho
+ * vật lý một cột (thứ tự cột máy chủ trả ở `sites`). Mũi tên mở dòng gọi `total-matrix/expand` của riêng mã đó. Bảng dưới
+ * là phiếu đang vận chuyển, lọc *quá 7 ngày*. Cột tiền chỉ có với người có `stock_value.read`.
+ */
+export function TotalStockPage() {
+  const { can } = usePermission()
+  const canSeeValueByRole = can('stock_value', 'read')
+  const filterState = useStockMatrixFilters()
+  const { filters } = filterState
+  const { sortBy, sortDir, handleSortChange } = useUrlSort()
+  const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
+  const [page, setPage] = usePageResetOnFilterChange([filters, sortBy, sortDir])
+  const [full, setFull] = useState(false)
+  //  Khóa `rowKey` của các dòng đang mở.
+  const [expanded, setExpanded] = useState<string[]>([])
+  const [onlyLate, setOnlyLate] = useState(false)
+
+  const params = {
+    ...buildMatrixParams(filters),
+    page,
+    page_size: pageSize,
+    ...(sortBy ? { sort_by: sortBy, sort_dir: sortDir } : {}),
+  }
+  //  Mỗi dòng đang mở một lượt gọi riêng; đóng rồi mở lại dùng bản đã nạp.
+  const { data, isLoading, isError } = useTotalMatrix(params)
+  const transit = useTransitDocs(onlyLate)
+  //  Máy chủ có thể tắt tiền riêng (dòng gộp nhiều công ty mà người xem không được xem tiền hết, plan 3.2).
+  const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
+
+  const expandQueries = useQueries({
+    queries: expanded.map((key) => {
+      const [code, brand] = splitRowKey(key)
+      return {
+        queryKey: queryKeys.inventory.totalMatrixExpand(code, brand),
+        queryFn: () => stockMatrixApi.totalMatrixExpand(code, brand),
+        staleTime: 30 * 1000,
+      }
+    }),
+  })
+
+  const toggle = (key: string) =>
+    setExpanded((current) => (current.includes(key) ? current.filter((c) => c !== key) : [...current, key]))
+
+  const sites = useMemo(() => data?.sites ?? [], [data?.sites])
+  const physicalSites = sites.filter((s) => (s.kind ?? 'site') === 'site')
+
+  const lines = useMemo<MatrixLine[]>(() => {
+    const out: MatrixLine[] = []
+    for (const row of data?.items ?? []) {
+      const key = rowKey(row)
+      out.push({ kind: 'item', key, row })
+      const at = expanded.indexOf(key)
+      if (at < 0) continue
+      const query = expandQueries[at]
+      if (!query?.data) {
+        out.push({
+          kind: 'sub',
+          key: `${key}:loading`,
+          text: query?.isError ? 'Không tải được số theo kho con.' : 'Đang tải số theo kho con...',
+        })
+        continue
+      }
+      expandLines(query.data).forEach((text, i) => out.push({ kind: 'sub', key: `${key}:${i}`, text }))
+    }
+    return out
+  }, [data?.items, expanded, expandQueries])
+
+  const columns = useMemo<DataTableColumn<MatrixLine>[]>(
+    () => buildColumns({ physicalSites, canSeeValue, expanded, toggle }),
+    [physicalSites, canSeeValue, expanded],
+  )
+
+  const kpi = data?.kpi
+  const tiles = [
+    { id: 'items', value: qtyText(kpi?.items_in_stock) || '0', label: 'Mã còn hàng trong kho tổng' },
+    ...(canSeeValue
+      ? [
+          { id: 'value', value: formatCompactMoney(kpi?.total_value), label: 'Giá trị tồn (không gồm Hủy)' },
+          {
+            id: 'defect',
+            value: formatCompactMoney(kpi?.defect_value),
+            label: `Trong đó hàng lỗi (${kpi?.defect_items ?? 0} mã)`,
+            tone: 'warn' as const,
+          },
+        ]
+      : []),
+    { id: 'short', value: String(kpi?.short_items ?? 0), label: 'Mã dưới mức tối thiểu', tone: 'bad' as const },
+    {
+      id: 'transit',
+      value: String(kpi?.transit_docs ?? 0),
+      label: `Phiếu đang vận chuyển, ${kpi?.transit_late_docs ?? 0} phiếu quá ${TRANSIT_LATE_DAYS} ngày`,
+    },
+  ]
+
+  const filtering = isFiltering(filters)
+
+  return (
+    <PageContainer>
+      <PageHeader
+        title="Kho tổng"
+        description={
+          <span className="flex flex-col gap-1">
+            <span>
+              <SubKindBadge kind="total" long />
+            </span>
+            <span>
+              Kho tổng = mọi kho vật lý + Kho cảng + hàng đang vận chuyển. Hàng lỗi và hàng chờ kiểm vẫn tính. Kho con Hủy và
+              Giữ hộ không tính. Không lập phiếu vào kho tổng.
+            </span>
+          </span>
+        }
+        actions={
+          <Button type="button" variant="outline" size="sm" onClick={() => setFull((v) => !v)}>
+            {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+            {full ? 'Thu nhỏ' : 'Phóng to'}
+          </Button>
+        }
+      />
+
+      <StockKpiTiles tiles={tiles} loading={isLoading} />
+
+      <Card
+        className={cn(
+          'mt-3 flex flex-col gap-2 p-4',
+          full && 'fixed inset-0 z-50 m-0 rounded-none',
+        )}
+      >
+        <div className="flex items-center gap-2">
+          <b className="text-sm">Tồn theo kho</b>
+          {full && (
+            <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => setFull(false)}>
+              <Minimize2 className="size-4" />
+              Thu nhỏ
+            </Button>
+          )}
+        </div>
+        <DataTable
+          fillHeight={full}
+          idColumn={false}
+          columns={columns}
+          rows={lines}
+          getRowId={(line) => line.key}
+          rowClassName={(line) =>
+            line.kind === 'sub' ? 'odd:bg-muted/40 even:bg-muted/40 text-xs text-muted-foreground' : undefined
+          }
+          isLoading={isLoading}
+          isError={isError}
+          emptyMessage={filtering ? 'Không có mã nào khớp bộ lọc.' : 'Kho tổng chưa có mã nào còn hàng.'}
+          storageKey="inventory.total-stock"
+          sortBy={sortBy}
+          sortDir={sortDir}
+          onSortChange={handleSortChange}
+          pagination={{
+            page,
+            pageSize,
+            total: data?.total ?? 0,
+            onPageChange: setPage,
+            onPageSizeChange: setPageSize,
+            unitLabel: 'mã',
+          }}
+          toolbar={<StockMatrixFilterBar state={filterState} sites={sites} siteLabel="Có hàng ở kho" />}
+        />
+        <TableLegend>
+          Mỗi kho vật lý một cột, cộng Kho cảng và hàng đang vận chuyển ra cột Kho tổng. Hàng lỗi và chờ kiểm vẫn tính; kho con
+          Hủy và Giữ hộ không tính. <i>ĐMH đang về</i> chỉ ghi lại để theo dõi, chưa cộng vào kho tổng; hàng vào tới kho nào mới
+          tính cho kho đó. Bấm dấu mũi tên để thấy kho con và phiếu chuyển, bấm mã để mở chi tiết mã. Muốn tra cứu theo mã, theo
+          giá trị thì dùng màn <Link to={appRoutes.inventory.stockLookup} className="text-primary hover:underline">Tồn kho</Link>.
+        </TableLegend>
+      </Card>
+
+      <TransitDocsCard
+        docs={transit.data?.items}
+        isLoading={transit.isLoading}
+        isError={transit.isError}
+        onlyLate={onlyLate}
+        onOnlyLateChange={setOnlyLate}
+      />
+    </PageContainer>
+  )
+}
+
+function splitRowKey(key: string): [string, number | null] {
+  const at = key.lastIndexOf('|')
+  const brand = key.slice(at + 1)
+  return [key.slice(0, at), brand === '' ? null : Number(brand)]
+}
+
+function buildColumns({
+  physicalSites,
+  canSeeValue,
+  expanded,
+  toggle,
+}: {
+  physicalSites: SiteColumn[]
+  canSeeValue: boolean
+  expanded: string[]
+  toggle: (code: string) => void
+}): DataTableColumn<MatrixLine>[] {
+  const item = (fn: (row: TotalMatrixRow) => ReactNode) => (line: MatrixLine) =>
+    line.kind === 'item' ? fn(line.row) : null
+  const num = (key: string, header: string, pick: (r: TotalMatrixRow) => unknown, extra: Partial<DataTableColumn<MatrixLine>> = {}) =>
+    ({
+      key,
+      header,
+      width: 110,
+      align: 'right',
+      cell: item((r) => <QtyCell value={pick(r) as never} />),
+      ...extra,
+    }) satisfies DataTableColumn<MatrixLine>
+
+  const cols: DataTableColumn<MatrixLine>[] = [
+    {
+      key: 'product_code',
+      header: 'Mã',
+      width: 140,
+      hideable: false,
+      defaultPinned: true,
+      sortable: true,
+      cell: (line) => {
+        if (line.kind === 'sub') return null
+        const key = rowKey(line.row)
+        const open = expanded.includes(key)
+        return (
+          <span className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label={open ? `Đóng ${line.row.product_code}` : `Mở ${line.row.product_code}`}
+              aria-expanded={open}
+              className="rounded p-0.5 text-muted-foreground hover:bg-accent"
+              onClick={(event) => {
+                event.stopPropagation()
+                toggle(key)
+              }}
+            >
+              {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+            </button>
+            <ProductCodeLink code={line.row.product_code} />
+          </span>
+        )
+      },
+    },
+    {
+      key: 'product_name',
+      header: 'Tên hàng',
+      width: 240,
+      wrap: true,
+      cell: (line) => (line.kind === 'sub' ? <span className="pl-2">{line.text}</span> : (line.row.product_name ?? '')),
+    },
+    { key: 'brand_name', header: 'Thương hiệu', width: 110, cell: item((r) => r.brand_name ?? '') },
+    { key: 'unit_name', header: 'ĐVT', width: 70, cell: item((r) => r.unit_name ?? '') },
+    ...physicalSites.map((site) => num(`site_${site.id}`, site.name, (r) => r.by_site?.[String(site.id)])),
+    num('transit_qty', 'Đang vận chuyển', (r) => r.transit_qty),
+    num('port_qty', 'Kho cảng', (r) => r.port_qty),
+    {
+      key: 'total_qty',
+      header: 'Kho tổng',
+      width: 120,
+      align: 'right',
+      hideable: false,
+      sortable: true,
+      sortDescFirst: true,
+      cell: item((r) => <QtyCell value={r.total_qty} className={TOTAL_CELL_CLASS} />),
+    },
+  ]
+  if (canSeeValue) {
+    cols.push({
+      key: 'total_value',
+      header: 'Giá trị',
+      width: 140,
+      align: 'right',
+      sortable: true,
+      sortDescFirst: true,
+      cell: item((r) => <MoneyCell value={r.total_value} />),
+    })
+  }
+  cols.push(
+    {
+      key: 'defect_qty',
+      header: 'Lỗi (số lượng)',
+      width: 110,
+      align: 'right',
+      cell: item((r) => <QtyCell value={r.defect_qty} className={BAD_CELL_CLASS} />),
+    },
+    {
+      key: 'scrap_qty',
+      header: 'Hủy (không tính)',
+      headerContent: <TwoLineHeader label="Hủy" note="không tính" />,
+      width: 100,
+      align: 'right',
+      cell: item((r) => <QtyCell value={r.scrap_qty} className={OFF_CELL_CLASS} />),
+    },
+    {
+      key: 'incoming_qty',
+      header: 'ĐMH đang về (chưa tính)',
+      headerContent: <TwoLineHeader label="ĐMH đang về" note="chưa tính" />,
+      width: 120,
+      align: 'right',
+      cell: item((r) => <QtyCell value={r.incoming_qty} />),
+    },
+    {
+      key: 'min_qty',
+      header: 'Mức tối thiểu',
+      width: 110,
+      align: 'right',
+      cell: item((r) => <QtyCell value={r.min_qty} />),
+    },
+    {
+      key: 'status',
+      header: 'Tình trạng',
+      width: 130,
+      cell: item((r) => <StockStatusBadge status={stockStatus(r)} />),
+    },
+  )
+  return cols
+}
+
+function TransitDocsCard({
+  docs,
+  isLoading,
+  isError,
+  onlyLate,
+  onOnlyLateChange,
+}: {
+  docs: TransitDoc[] | undefined
+  isLoading: boolean
+  isError: boolean
+  onlyLate: boolean
+  onOnlyLateChange: (on: boolean) => void
+}) {
+  const columns = useMemo<DataTableColumn<TransitDoc>[]>(
+    () => [
+      {
+        key: 'code',
+        header: 'Phiếu chuyển',
+        width: 130,
+        hideable: false,
+        cell: (d) => (
+          <Link to={appRoutes.inventory.stockDocDetail(d.id)} className="font-semibold text-primary hover:underline">
+            {d.code}
+          </Link>
+        ),
+      },
+      { key: 'from_name', header: 'Từ kho', width: 180, cell: (d) => d.from_name ?? '' },
+      { key: 'to_name', header: 'Đến kho', width: 180, cell: (d) => d.to_name ?? '' },
+      { key: 'shipped_at', header: 'Ngày xuất', width: 110, cell: (d) => formatDate(d.shipped_at ?? '') },
+      { key: 'item_count', header: 'Số mã', width: 80, align: 'right', cell: (d) => <QtyCell value={d.item_count} /> },
+      {
+        key: 'days',
+        header: 'Số ngày',
+        width: 100,
+        cell: (d) =>
+          d.days === null || d.days === undefined ? null : (d.is_late ?? d.days > TRANSIT_LATE_DAYS) ? (
+            <SubKindBadge kind={SUB_KIND.DEFECT}>{d.days} ngày</SubKindBadge>
+          ) : (
+            <span>{d.days} ngày</span>
+          ),
+      },
+      {
+        key: 'open',
+        header: 'Mở phiếu',
+        width: 110,
+        hideable: false,
+        cell: (d) => (
+          <Button asChild variant="outline" size="sm">
+            <Link to={appRoutes.inventory.stockDocDetail(d.id)}>Mở phiếu</Link>
+          </Button>
+        ),
+      },
+    ],
+    [],
+  )
+  return (
+    <Card className="mt-3 flex flex-col gap-2 p-4">
+      <DataTable
+        idColumn={false}
+        columns={columns}
+        rows={docs}
+        getRowId={(d) => d.id}
+        isLoading={isLoading}
+        isError={isError}
+        emptyMessage={onlyLate ? `Không có phiếu nào đi quá ${TRANSIT_LATE_DAYS} ngày.` : 'Không có phiếu nào đang vận chuyển.'}
+        storageKey="inventory.total-stock.transit"
+        onResetFilters={() => onOnlyLateChange(false)}
+        filtersActive={onlyLate}
+        toolbar={
+          <>
+            <b className="text-sm">Đang vận chuyển</b>
+            <label className="flex h-9 items-center gap-2 rounded-md border px-2 text-xs">
+              <Checkbox
+                checked={onlyLate}
+                onCheckedChange={(on) => onOnlyLateChange(on === true)}
+                aria-label={`Chỉ quá ${TRANSIT_LATE_DAYS} ngày`}
+              />
+              Chỉ quá {TRANSIT_LATE_DAYS} ngày
+            </label>
+            {docs && <span className="text-xs text-muted-foreground">{docs.length} phiếu</span>}
+          </>
+        }
+      />
+    </Card>
+  )
+}

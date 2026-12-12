@@ -97,3 +97,17 @@ script chuyển dữ liệu cũ (chạy thử in danh sách trước; chỉ ch�
 
 Lượt rà theo vai thủ kho và kế toán xong ngày 12/12/2026: [reports/ra-soat-vai-thu-kho-ke-toan.md](reports/ra-soat-vai-thu-kho-ke-toan.md).
 Năm điểm chặn đã gỡ ở `plan.md` bản 0.3. Phần chờ kế toán xác nhận (plan mục 8) không chặn lập trình.
+
+## 5. Chỗ dừng ngày 12/12/2026
+
+**Phần C (Agent 4), commit `4aa038f61`:** xong giao diện màn 3 Kho tổng, màn 8 Tồn kho, màn 7 Chi tiết một mã theo schema máy chủ
+`35bb60a47`, chạy bằng dữ liệu giả trong bài kiểm; đã gỡ màn Tồn kho sản xuất cũ (đường cũ chuyển hướng sang màn 8). Hai màn
+Tồn theo Thu mua giữ nguyên tới khi làm thiết kế 04.
+
+Việc kế của phần C:
+
+1. Nối đường API thật khi phần A đẩy các đường mục 3.2; đề nghị phần A trả thêm `sites` ở `lookup` cho ô lọc Kho của màn 8.
+2. Ba chỗ nhỏ theo plan bản 0.3 / 0.4 chưa làm: khối ĐMH ở màn 7 thêm điều kiện giao diện có quyền xem ĐMH và thanh toán (hiện
+   chỉ dựa vào máy chủ trả `null`); ghi chú *tiền để trống vì dòng gộp nhiều công ty* ở chú thích màn 3 và màn 7 (màn 8 đã có);
+   câu giải thích *Thiếu so với mức* ở chú thích màn 8 và chú thích hàm `stockStatus` đổi sang công thức *mức − (dùng được + đang tới)*.
+3. Soát trên trình duyệt với dữ liệu thật; Xuất Excel màn 7 và 8 chờ có đường xuất trong hợp đồng.

@@ -1,0 +1,730 @@
+import { ArrowLeft } from 'lucide-react'
+import { useMemo, type ReactNode } from 'react'
+import { Link, useParams } from 'react-router-dom'
+
+import { usePermission } from '@/core/authorization/use-permission'
+import { appRoutes } from '@/shared/constants/app-routes'
+import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { useUrlParamState } from '@/shared/hooks/use-url-param-state'
+import { Badge } from '@/shared/ui/badge'
+import { Card } from '@/shared/ui/card'
+import { DateRangePicker } from '@/shared/ui/date-range-picker'
+import { PageContainer } from '@/shared/ui/page-container'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { Skeleton } from '@/shared/ui/skeleton'
+import { cn } from '@/shared/utils/cn'
+import { formatDate } from '@/shared/utils/format-date'
+import { StockDocCreateMenu } from '../components/stock-doc-create-menu'
+import { StockKpiTiles, type StockKpiTile } from '../components/stock-kpi-tiles'
+import { BAD_CELL_CLASS, MoneyCell, OFF_CELL_CLASS, QtyCell, TableLegend, TOTAL_CELL_CLASS } from '../components/stock-matrix-cells'
+import { SubKindBadge } from '../components/sub-kind-badge'
+import { SUB_KIND, subKindStyle } from '../config/sub-warehouse-kind-style'
+import { useStockCompanies } from '../hooks/use-stock-catalog'
+import { useStockItem } from '../hooks/use-stock-matrix'
+import type {
+  DocRef,
+  StockItemDetail,
+  StockItemMove,
+  StockItemPeriod,
+  StockItemPurchaseOrder,
+  SubQtyRow,
+} from '../types/stock-matrix'
+import { ALL, moneyText, qtyText, toNum } from '../utils/stock-matrix'
+
+/** Mốc *Kho tổng* của ô *Đang xem tại* (không gửi `site_id`). */
+const TOTAL_SCOPE = 'total'
+
+/** Dòng bảng sổ: dòng *Tồn đầu kỳ* đứng đầu, rồi các lần nhập xuất. */
+type MoveLine = { kind: 'opening'; period: StockItemPeriod } | { kind: 'move'; move: StockItemMove; index: number }
+
+/**
+ * Màn 7. Chi tiết một mã (bao-CR-810 phần C, bản phác 9 `v-item`; thay màn *Thẻ kho*). Mở khi bấm mã ở màn 2, 3, 8.
+ *
+ * Ô *Đang xem tại* chọn một kho vật lý hoặc Kho tổng (giữ ở `site_id` trên đường dẫn); ô *Công ty* lọc theo công ty của dòng
+ * tồn (plan 3.2). Khối *Tiền trong kỳ* và khối ĐMH máy chủ trả `null` khi người xem thiếu quyền tiền thì ẩn.
+ */
+export function StockItemPage() {
+  const { productCode = '' } = useParams()
+  const { can } = usePermission()
+  const [scope, setScope] = useUrlParamState('site_id', TOTAL_SCOPE)
+  const [companyId, setCompanyId] = useUrlParamState('company_id', ALL)
+  const [dateFrom, setDateFrom] = useUrlParamState('date_from', '')
+  const [dateTo, setDateTo] = useUrlParamState('date_to', '')
+  const { data: companies } = useStockCompanies({ enabled: can('company', 'read') })
+
+  const siteId = /^\d+$/.test(scope) && Number(scope) > 0 ? Number(scope) : undefined
+  const params = {
+    ...(siteId ? { site_id: siteId } : {}),
+    ...(/^\d+$/.test(companyId) ? { company_id: Number(companyId) } : {}),
+    ...(dateFrom ? { date_from: dateFrom } : {}),
+    ...(dateTo ? { date_to: dateTo } : {}),
+  }
+  const { data, isLoading, isError } = useStockItem(productCode, params)
+  const canSeeValue = can('stock_value', 'read') && data?.can_see_value !== false
+  const atSite = Boolean(data?.site ?? siteId)
+  const scopeName = data?.site?.name ?? (siteId ? '' : 'Kho tổng')
+
+  const selectClass = 'h-9 w-full text-xs md:w-auto md:min-w-48'
+
+  return (
+    <PageContainer>
+      <div className="flex flex-col gap-2">
+        <Link
+          to={appRoutes.inventory.stockLookup}
+          className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-3.5" />
+          Tồn kho
+        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-lg font-semibold">
+            {productCode}
+            {data?.product.name ? ` · ${data.product.name}` : ''}
+          </h1>
+          {[data?.product.brand_name, data?.product.group_name, data?.product.unit_name]
+            .filter((v): v is string => Boolean(v))
+            .map((text) => (
+              <Badge key={text} variant="outline" className="font-normal">
+                {text}
+              </Badge>
+            ))}
+          <span className="flex-1" />
+          <Select value={siteId ? String(siteId) : TOTAL_SCOPE} onValueChange={setScope}>
+            <SelectTrigger className={selectClass} aria-label="Đang xem tại">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(data?.sites ?? []).map((s) => (
+                <SelectItem key={s.id} value={String(s.id)}>
+                  Đang xem tại: {s.name}
+                </SelectItem>
+              ))}
+              {siteId && !(data?.sites ?? []).some((s) => s.id === siteId) && (
+                <SelectItem value={String(siteId)}>Đang xem tại: {data?.site?.name ?? `kho ${siteId}`}</SelectItem>
+              )}
+              <SelectItem value={TOTAL_SCOPE}>Đang xem tại: Kho tổng (mọi kho)</SelectItem>
+            </SelectContent>
+          </Select>
+          {(companies?.items?.length ?? 0) > 0 && (
+            <Select value={companyId} onValueChange={setCompanyId}>
+              <SelectTrigger className={selectClass} aria-label="Công ty">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>Mọi công ty</SelectItem>
+                {(companies?.items ?? []).map((c) => (
+                  <SelectItem key={c.id} value={String(c.id)}>
+                    {c.short_name || c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {can('stock_doc', 'create') && <StockDocCreateMenu label="Lập phiếu" />}
+        </div>
+      </div>
+
+      {isError ? (
+        <Card className="mt-3 p-6 text-sm text-muted-foreground">Không tải được mã {productCode}. Mã có thể không tồn tại.</Card>
+      ) : (
+        <>
+          <div className="mt-3">
+            <StockKpiTiles tiles={buildTiles(data, atSite, canSeeValue)} loading={isLoading} />
+          </div>
+
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            <Card className="p-4">
+              <b className="text-sm">{atSite ? `Số lượng ở các kho con của ${scopeName}` : 'Số lượng ở các kho'}</b>
+              {isLoading ? (
+                <Skeleton className="mt-2 h-32 w-full" />
+              ) : atSite ? (
+                <SiteSubsTable data={data} canSeeValue={canSeeValue} />
+              ) : (
+                <TotalSubsTable data={data} canSeeValue={canSeeValue} productCode={productCode} />
+              )}
+            </Card>
+            {data?.period && canSeeValue && <PeriodCard period={data.period} />}
+          </div>
+
+          <MovesCard
+            data={data}
+            isLoading={isLoading}
+            atSite={atSite}
+            scopeName={scopeName}
+            canSeeValue={canSeeValue}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            onDateChange={(from, to) => {
+              setDateFrom(from)
+              setDateTo(to)
+            }}
+          />
+
+          {data?.purchase_orders && data.purchase_orders.length > 0 && (
+            <PurchaseOrdersCard orders={data.purchase_orders} atSite={atSite} scopeName={scopeName} />
+          )}
+        </>
+      )}
+    </PageContainer>
+  )
+}
+
+/** Năm ô số đầu màn, theo phạm vi đang xem (bản phác 9 hai khối `DEGOCT` / `KHOTONG`). */
+function buildTiles(data: StockItemDetail | undefined, atSite: boolean, canSeeValue: boolean): StockKpiTile[] {
+  const kpi = data?.kpi
+  const parts = [
+    ['dùng được', kpi?.usable_qty],
+    ['lỗi', kpi?.defect_qty],
+    ...(atSite ? [] : [['đang đi', kpi?.transit_qty] as const]),
+  ]
+    .map(([label, value]) => (qtyText(value as never) ? `${label} ${qtyText(value as never)}` : ''))
+    .filter(Boolean)
+  const head = atSite ? 'Tồn tại kho' : 'Kho tổng'
+  const min = qtyText(kpi?.min_qty)
+  const short = toNum(kpi?.short_qty) ?? 0
+  return [
+    { id: 'qty', value: qtyText(kpi?.qty) || '0', label: parts.length ? `${head} (${parts.join(', ')})` : head },
+    ...(canSeeValue
+      ? [
+          { id: 'avg_cost', value: moneyText(kpi?.avg_cost) || '-', label: 'Giá bình quân' },
+          {
+            id: 'value',
+            value: moneyText(kpi?.value) || '0',
+            label: atSite ? 'Giá trị tồn tại kho' : 'Giá trị tồn kho tổng',
+          },
+        ]
+      : []),
+    min
+      ? short > 0
+        ? { id: 'short', value: qtyText(short), label: `Thiếu so với mức tối thiểu ${min}`, tone: 'bad' as const }
+        : { id: 'short', value: 'Đủ', label: `Mức tối thiểu ${min}` }
+      : { id: 'short', value: '-', label: 'Chưa đặt mức tối thiểu' },
+    {
+      id: 'incoming',
+      value: qtyText(kpi?.incoming_qty) || '0',
+      label: atSite ? 'ĐMH đang về kho này' : 'ĐMH đang về',
+    },
+  ]
+}
+
+function KindCell({ row }: { row: SubQtyRow }) {
+  if (row.site_kind === 'transit') return <SubKindBadge kind="system">Đang đi</SubKindBadge>
+  if (row.site_kind === 'port') return <SubKindBadge kind="system">Kho cảng, có tính</SubKindBadge>
+  return <SubKindBadge kind={row.sub_kind} long />
+}
+
+function qtyClass(row: SubQtyRow) {
+  if (row.sub_kind === SUB_KIND.DEFECT) return BAD_CELL_CLASS
+  return subKindStyle(row.sub_kind)?.countsInTotal === false ? OFF_CELL_CLASS : undefined
+}
+
+function LastIn({ row }: { row: SubQtyRow }) {
+  if (!row.last_in_date && !row.last_in_doc_code) return null
+  return (
+    <span>
+      {row.last_in_date ? formatDate(row.last_in_date).slice(0, 5) : ''}
+      {row.last_in_date && row.last_in_doc_code ? ' · ' : ''}
+      {row.last_in_doc_id ? (
+        <Link to={appRoutes.inventory.stockDocDetail(row.last_in_doc_id)} className="text-primary hover:underline">
+          {row.last_in_doc_code}
+        </Link>
+      ) : (
+        row.last_in_doc_code
+      )}
+    </span>
+  )
+}
+
+function MiniTable({ head, children }: { head: ReactNode; children: ReactNode }) {
+  return (
+    <div className="mt-2 overflow-x-auto">
+      <table className="w-full text-xs [&_td]:border-b [&_td]:px-2 [&_td]:py-1.5 [&_th]:border-b [&_th]:bg-muted/60 [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-medium">
+        <thead>{head}</thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  )
+}
+
+/** Phạm vi một kho vật lý: mỗi kho con một dòng (kể cả kho con trống), dòng cuối *Tồn tại kho (không gồm Hủy)*. */
+function SiteSubsTable({ data, canSeeValue }: { data: StockItemDetail | undefined; canSeeValue: boolean }) {
+  const subs = data?.subs ?? []
+  const transit = data?.transit ?? []
+  const incoming = qtyText(data?.kpi?.incoming_qty)
+  return (
+    <>
+      <MiniTable
+        head={
+          <tr>
+            <th>Kho con</th>
+            <th>Loại</th>
+            <th className="!text-right">Số lượng</th>
+            {canSeeValue && <th className="!text-right">Giá trị</th>}
+            <th>Vào gần nhất</th>
+          </tr>
+        }
+      >
+        {subs.map((row) => {
+          const has = Boolean(qtyText(row.qty))
+          return (
+            <tr key={`${row.sub_id ?? row.sub_name}|${row.brand_id ?? ''}`}>
+              <td className={cn(has && 'font-semibold')}>{row.sub_name}</td>
+              <td>
+                <KindCell row={row} />
+              </td>
+              <td className="text-right">
+                <QtyCell value={row.qty} className={cn(has && 'font-semibold', qtyClass(row))} />
+              </td>
+              {canSeeValue && (
+                <td className="text-right">
+                  <MoneyCell value={row.value} className={qtyClass(row) === OFF_CELL_CLASS ? OFF_CELL_CLASS : undefined} />
+                </td>
+              )}
+              <td>
+                <LastIn row={row} />
+              </td>
+            </tr>
+          )
+        })}
+        <tr className="bg-sky-50 dark:bg-sky-950/40">
+          <td colSpan={2}>
+            <b>Tồn tại kho</b> (không gồm Hủy)
+          </td>
+          <td className="text-right">
+            <QtyCell value={data?.kpi?.qty} className={TOTAL_CELL_CLASS} />
+          </td>
+          {canSeeValue && (
+            <td className="text-right font-bold">
+              <MoneyCell value={data?.kpi?.value} />
+            </td>
+          )}
+          <td />
+        </tr>
+      </MiniTable>
+      {(transit.length > 0 || incoming) && (
+        <div className="mt-2 text-xs text-muted-foreground">
+          {transit.map((t, i) => (
+            <span key={`${t.doc_code}-${i}`}>
+              {i > 0 ? ' · ' : ''}Đang chuyển đi: {qtyText(t.qty)} (
+              {t.doc_id ? (
+                <Link to={appRoutes.inventory.stockDocDetail(t.doc_id)} className="text-primary hover:underline">
+                  {t.doc_code}
+                </Link>
+              ) : (
+                t.doc_code
+              )}
+              {t.to_name ? ` sang ${t.to_name}` : ''})
+            </span>
+          ))}
+          {incoming && `${transit.length > 0 ? ' · ' : ''}ĐMH đang về kho này: ${incoming}`}
+        </div>
+      )}
+    </>
+  )
+}
+
+/** Phạm vi Kho tổng: mỗi kho con có hàng một dòng, gộp theo kho; phiếu đang chuyển một dòng; tên kho mở màn này tại kho đó. */
+function TotalSubsTable({
+  data,
+  canSeeValue,
+  productCode,
+}: {
+  data: StockItemDetail | undefined
+  canSeeValue: boolean
+  productCode: string
+}) {
+  const subs = (data?.subs ?? []).filter((row) => qtyText(row.qty))
+  const transit = data?.transit ?? []
+  return (
+    <>
+      <MiniTable
+        head={
+          <tr>
+            <th>Kho</th>
+            <th>Kho con</th>
+            <th>Loại</th>
+            <th className="!text-right">Số lượng</th>
+            {canSeeValue && <th className="!text-right">Giá trị</th>}
+          </tr>
+        }
+      >
+        {subs.map((row, i) => {
+          const firstOfSite = i === 0 || subs[i - 1].site_id !== row.site_id
+          return (
+            <tr key={`${row.site_id}|${row.sub_id ?? row.sub_name}|${row.brand_id ?? ''}`}>
+              <td>
+                {firstOfSite &&
+                  (row.site_kind === 'site' || !row.site_kind) && row.site_id ? (
+                  <Link
+                    to={appRoutes.inventory.stockItem(productCode, row.site_id)}
+                    className="text-primary hover:underline"
+                  >
+                    {row.site_name}
+                  </Link>
+                ) : firstOfSite ? (
+                  row.site_name
+                ) : null}
+              </td>
+              <td>{row.sub_name}</td>
+              <td>
+                <KindCell row={row} />
+              </td>
+              <td className="text-right">
+                <QtyCell value={row.qty} className={qtyClass(row)} />
+              </td>
+              {canSeeValue && (
+                <td className="text-right">
+                  <MoneyCell value={row.value} className={qtyClass(row) === OFF_CELL_CLASS ? OFF_CELL_CLASS : undefined} />
+                </td>
+              )}
+            </tr>
+          )
+        })}
+        {transit.map((t, i) => (
+          <tr key={`transit-${t.doc_code}-${i}`}>
+            <td>{i === 0 ? 'Đang vận chuyển' : null}</td>
+            <td>
+              {t.doc_id ? (
+                <Link to={appRoutes.inventory.stockDocDetail(t.doc_id)} className="text-primary hover:underline">
+                  {t.doc_code}
+                </Link>
+              ) : (
+                t.doc_code
+              )}
+              {[t.from_name, t.to_name].filter(Boolean).length > 0 && ` ${[t.from_name, t.to_name].filter(Boolean).join(' → ')}`}
+            </td>
+            <td>
+              <SubKindBadge kind="system">Đang đi</SubKindBadge>
+            </td>
+            <td className="text-right">
+              <QtyCell value={t.qty} />
+            </td>
+            {canSeeValue && <td />}
+          </tr>
+        ))}
+        <tr className="bg-sky-50 dark:bg-sky-950/40">
+          <td colSpan={3}>
+            <b>Kho tổng</b> (không gồm Hủy)
+          </td>
+          <td className="text-right">
+            <QtyCell value={data?.kpi?.qty} className={TOTAL_CELL_CLASS} />
+          </td>
+          {canSeeValue && (
+            <td className="text-right font-bold">
+              <MoneyCell value={data?.kpi?.value} />
+            </td>
+          )}
+        </tr>
+      </MiniTable>
+      <div className="mt-2 text-xs text-muted-foreground">Bấm tên kho để xem mã này tại riêng kho đó.</div>
+    </>
+  )
+}
+
+function PeriodCard({ period }: { period: StockItemPeriod }) {
+  const from = period.date_from ? formatDate(period.date_from).slice(0, 5) : ''
+  const to = period.date_to ? formatDate(period.date_to).slice(0, 5) : ''
+  const rows: [string, ReactNode][] = [
+    ['Giá trị đầu kỳ', moneyText(period.opening_value) || '0'],
+    ['Nhập vào', <span className="text-emerald-700 dark:text-emerald-400">+{moneyText(period.in_value) || '0'}</span>],
+    ['Xuất ra', <span className="text-red-700 dark:text-red-400">-{moneyText(period.out_value) || '0'}</span>],
+    ['Giá trị cuối kỳ', <b>{moneyText(period.closing_value) || '0'}</b>],
+    ['Hàng Hủy', <span className="text-muted-foreground">{moneyText(period.scrap_value) || '0'} (không tính vào giá trị tồn)</span>],
+  ]
+  return (
+    <Card className="p-4" data-testid="period-card">
+      <b className="text-sm">Tiền trong kỳ{from || to ? ` ${from} - ${to}` : ''}</b>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="text-right tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  )
+}
+
+function signed(value: StockItemMove['in_qty'], sign: '+' | '-') {
+  const text = qtyText(value)
+  return text ? `${sign}${text}` : ''
+}
+
+function MovesCard({
+  data,
+  isLoading,
+  atSite,
+  scopeName,
+  canSeeValue,
+  dateFrom,
+  dateTo,
+  onDateChange,
+}: {
+  data: StockItemDetail | undefined
+  isLoading: boolean
+  atSite: boolean
+  scopeName: string
+  canSeeValue: boolean
+  dateFrom: string
+  dateTo: string
+  onDateChange: (from: string, to: string) => void
+}) {
+  const period = data?.period
+  const moves = data?.moves
+  const lines = useMemo<MoveLine[]>(() => {
+    const out: MoveLine[] = []
+    if (period && toNum(period.opening_qty) !== null) out.push({ kind: 'opening', period })
+    ;(moves ?? []).forEach((move, index) => out.push({ kind: 'move', move, index }))
+    return out
+  }, [period, moves])
+
+  const columns = useMemo(() => buildMoveColumns(canSeeValue), [canSeeValue])
+  const shown = data?.moves?.length ?? 0
+  const total = data?.moves_total ?? shown
+
+  return (
+    <Card className="mt-3 flex flex-col gap-2 p-4">
+      <DataTable
+        idColumn={false}
+        columns={columns}
+        rows={lines}
+        getRowId={(line) => (line.kind === 'opening' ? 'opening' : `${line.move.doc_id ?? line.move.doc_code}-${line.index}`)}
+        rowClassName={(line) => (line.kind === 'opening' ? 'bg-muted/50 font-semibold' : undefined)}
+        isLoading={isLoading}
+        emptyMessage="Trong kỳ này mã chưa có phiếu nào."
+        storageKey="inventory.stock-item.moves"
+        filtersActive={Boolean(dateFrom || dateTo)}
+        onResetFilters={() => onDateChange('', '')}
+        toolbar={
+          <>
+            <b className="text-sm">{atSite ? `Phiếu kho của mã này tại ${scopeName}` : 'Phiếu kho của mã này ở mọi kho'}</b>
+            <DateRangePicker from={dateFrom} to={dateTo} onChange={onDateChange} placeholder="Trong kỳ..." />
+            {total > shown && (
+              <span className="text-xs text-muted-foreground">
+                Đang hiện {shown} / {total} dòng, thu hẹp kỳ để xem đủ.
+              </span>
+            )}
+          </>
+        }
+      />
+      <TableLegend>
+        Mỗi dòng là một phiếu đã xác nhận có mã này. Cột Tồn sau và Giá trị tồn sau là của {atSite ? `cả kho ${scopeName}` : 'Kho tổng'},
+        không gồm kho con Hủy; chuyển giữa hai kho con {atSite ? '' : 'hoặc sang Đang vận chuyển '}ghi <i>nội bộ</i>, không làm
+        đổi tồn.
+      </TableLegend>
+    </Card>
+  )
+}
+
+function buildMoveColumns(canSeeValue: boolean): DataTableColumn<MoveLine>[] {
+  const move = (fn: (m: StockItemMove) => ReactNode) => (line: MoveLine) => (line.kind === 'move' ? fn(line.move) : null)
+  const internal = (m: StockItemMove, value: StockItemMove['in_value'], className: string) =>
+    m.internal && qtyText(value) ? (
+      <span className="text-muted-foreground">nội bộ</span>
+    ) : (
+      <MoneyCell value={value} className={className} />
+    )
+  const cols: DataTableColumn<MoveLine>[] = [
+    {
+      key: 'date',
+      header: 'Ngày',
+      width: 100,
+      cell: (line) => formatDate(line.kind === 'opening' ? (line.period.date_from ?? '') : line.move.date),
+    },
+    {
+      key: 'doc_code',
+      header: 'Số phiếu',
+      width: 110,
+      hideable: false,
+      cell: (line) =>
+        line.kind === 'opening' ? (
+          <span>Tồn đầu kỳ</span>
+        ) : line.move.doc_id ? (
+          <Link to={appRoutes.inventory.stockDocDetail(line.move.doc_id)} className="font-semibold text-primary hover:underline">
+            {line.move.doc_code}
+          </Link>
+        ) : (
+          line.move.doc_code
+        ),
+    },
+    { key: 'reason', header: 'Lý do', width: 150, cell: move((m) => m.reason ?? '') },
+    { key: 'sub_label', header: 'Kho con', width: 180, wrap: true, cell: move((m) => m.sub_label ?? '') },
+    {
+      key: 'in_qty',
+      header: 'Nhập',
+      width: 90,
+      align: 'right',
+      cell: move((m) => <span className="tabular-nums text-emerald-700 dark:text-emerald-400">{signed(m.in_qty, '+')}</span>),
+    },
+    {
+      key: 'out_qty',
+      header: 'Xuất',
+      width: 90,
+      align: 'right',
+      cell: move((m) => <span className="tabular-nums text-red-700 dark:text-red-400">{signed(m.out_qty, '-')}</span>),
+    },
+    {
+      key: 'balance_qty',
+      header: 'Tồn sau',
+      width: 100,
+      align: 'right',
+      hideable: false,
+      cell: (line) => (
+        <QtyCell value={line.kind === 'opening' ? line.period.opening_qty : line.move.balance_qty} className={TOTAL_CELL_CLASS} />
+      ),
+    },
+  ]
+  if (canSeeValue) {
+    cols.push(
+      { key: 'unit_cost', header: 'Đơn giá', width: 100, align: 'right', cell: move((m) => <MoneyCell value={m.unit_cost} />) },
+      {
+        key: 'in_value',
+        header: 'Tiền nhập',
+        width: 120,
+        align: 'right',
+        cell: move((m) => internal(m, m.in_value, 'text-emerald-700 dark:text-emerald-400')),
+      },
+      {
+        key: 'out_value',
+        header: 'Tiền xuất',
+        width: 120,
+        align: 'right',
+        cell: move((m) => internal(m, m.out_value, 'text-red-700 dark:text-red-400')),
+      },
+      {
+        key: 'balance_value',
+        header: 'Giá trị tồn sau',
+        width: 130,
+        align: 'right',
+        cell: (line) => (
+          <MoneyCell
+            value={line.kind === 'opening' ? line.period.opening_value : line.move.balance_value}
+            className={line.kind === 'opening' ? 'font-bold' : undefined}
+          />
+        ),
+      },
+    )
+  }
+  cols.push({
+    key: 'source',
+    header: 'Chứng từ gốc',
+    width: 150,
+    cell: move((m) =>
+      m.source_url && m.source_url.startsWith('/') ? (
+        <Link to={m.source_url} className="text-primary hover:underline">
+          {m.source_label || m.source_url}
+        </Link>
+      ) : (
+        (m.source_label ?? '')
+      ),
+    ),
+  })
+  return cols
+}
+
+function DocLinks({ docs, to }: { docs: DocRef[] | undefined; to: (id: number) => string }) {
+  if (!docs || docs.length === 0) return null
+  return (
+    <span className="flex flex-wrap gap-x-2">
+      {docs.map((d) => (
+        <Link key={d.id} to={to(d.id)} className="text-primary hover:underline">
+          {d.code}
+        </Link>
+      ))}
+    </span>
+  )
+}
+
+function PurchaseOrdersCard({
+  orders,
+  atSite,
+  scopeName,
+}: {
+  orders: StockItemPurchaseOrder[]
+  atSite: boolean
+  scopeName: string
+}) {
+  const columns = useMemo<DataTableColumn<StockItemPurchaseOrder>[]>(
+    () => [
+      {
+        key: 'po_code',
+        header: 'ĐMH',
+        width: 110,
+        hideable: false,
+        cell: (o) => (
+          <Link to={appRoutes.procurement.purchaseOrderDetail(o.po_id)} className="font-semibold text-primary hover:underline">
+            {o.po_code}
+          </Link>
+        ),
+      },
+      { key: 'supplier_name', header: 'Nhà cung cấp', width: 200, wrap: true, cell: (o) => o.supplier_name ?? '' },
+      { key: 'order_date', header: 'Ngày đặt', width: 100, cell: (o) => formatDate(o.order_date ?? '') },
+      { key: 'ordered_qty', header: 'Đặt', width: 90, align: 'right', cell: (o) => <QtyCell value={o.ordered_qty} /> },
+      {
+        key: 'received_qty',
+        header: 'Đã nhận',
+        width: 90,
+        align: 'right',
+        //  `0` là số thật ở đây (chưa nhận), không để trống như ô tồn.
+        cell: (o) => <span className="tabular-nums">{qtyText(o.received_qty) || '0'}</span>,
+      },
+      {
+        key: 'remaining_qty',
+        header: 'Còn về',
+        width: 90,
+        align: 'right',
+        cell: (o) => <span className="tabular-nums">{qtyText(o.remaining_qty) || '0'}</span>,
+      },
+      { key: 'unit_price', header: 'Đơn giá', width: 100, align: 'right', cell: (o) => <MoneyCell value={o.unit_price} /> },
+      { key: 'amount', header: 'Thành tiền', width: 120, align: 'right', cell: (o) => <MoneyCell value={o.amount} /> },
+      {
+        key: 'receipts',
+        header: 'Phiếu nhập kho',
+        width: 140,
+        cell: (o) =>
+          o.receipts?.length ? (
+            <DocLinks docs={o.receipts} to={appRoutes.inventory.stockDocDetail} />
+          ) : (
+            <span className="text-muted-foreground">chưa nhận</span>
+          ),
+      },
+      {
+        key: 'payment_requests',
+        header: 'Đề nghị thanh toán',
+        width: 140,
+        cell: (o) => <DocLinks docs={o.payment_requests} to={appRoutes.finance.paymentRequestDetail} />,
+      },
+      {
+        key: 'payment_label',
+        header: 'Thanh toán',
+        width: 130,
+        cell: (o) =>
+          o.payment_label ? (
+            <Badge variant="outline" className="font-normal">
+              {o.payment_label}
+            </Badge>
+          ) : null,
+      },
+    ],
+    [],
+  )
+  return (
+    <Card className="mt-3 flex flex-col gap-2 p-4" data-testid="po-card">
+      <DataTable
+        idColumn={false}
+        columns={columns}
+        rows={orders}
+        getRowId={(o) => o.po_id}
+        emptyMessage="Chưa có đơn mua hàng nào có mã này."
+        storageKey="inventory.stock-item.po"
+        toolbar={
+          <b className="text-sm">
+            {atSite ? `Đơn mua hàng có mã này, giao về ${scopeName}` : 'Đơn mua hàng có mã này, ở mọi kho'}
+          </b>
+        }
+      />
+      <TableLegend>Phiếu xuất luôn lấy giá bình quân lúc xuất. Khối này chỉ hiện với người được xem giá.</TableLegend>
+    </Card>
+  )
+}

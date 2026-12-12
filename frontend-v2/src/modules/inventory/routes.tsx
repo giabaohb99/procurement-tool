@@ -3,11 +3,13 @@ import {
   Boxes,
   ClipboardList,
   FileSpreadsheet,
+  Layers,
   LayoutDashboard,
   PackageCheck,
   PackageSearch,
   Warehouse,
 } from 'lucide-react'
+import { Navigate } from 'react-router-dom'
 
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -50,10 +52,28 @@ export const inventoryModule: ErpModule = {
       group: 'Kho sản xuất',
     },
     {
+      //  Màn 3 (bao-CR-810 phần C): kho định danh, mỗi kho vật lý một cột.
+      label: 'Kho tổng',
+      path: appRoutes.inventory.totalStock,
+      icon: Layers,
+      entity: 'stock',
+      group: 'Kho sản xuất',
+    },
+    {
+      //  Màn 8 (bao-CR-810 phần C), thay màn Tồn kho sản xuất cũ. Màn 7 Chi tiết một mã (`/inventory/items/:code`) không lên
+      //  menu, mở từ mã ở màn 2, 3, 8 — `matchPaths` cho nó cùng chốt quyền `stock.read` và làm sáng mục này.
       label: 'Tồn kho',
-      path: appRoutes.inventory.productionStock,
+      path: appRoutes.inventory.stockLookup,
       icon: PackageSearch,
       entity: 'stock',
+      matchPaths: [appRoutes.inventory.stockItems],
+      group: 'Kho sản xuất',
+    },
+    {
+      label: 'Chi tiết một mã',
+      path: appRoutes.inventory.stockItems,
+      entity: 'stock',
+      hidden: true,
       group: 'Kho sản xuất',
     },
     {
@@ -155,9 +175,29 @@ export const inventoryModule: ErpModule = {
       }),
     },
     {
+      //  Màn Tồn kho sản xuất cũ đã thay bằng màn 8 (bao-CR-810 phần C); giữ đường để link cũ, dấu trang không chết.
       path: appRoutes.inventory.productionStock,
+      element: <Navigate to={appRoutes.inventory.stockLookup} replace />,
+    },
+    {
+      //  Màn 3 Kho tổng (bao-CR-810 phần C).
+      path: appRoutes.inventory.totalStock,
       lazy: async () => ({
-        Component: (await import('./pages/production-stock-page')).ProductionStockPage,
+        Component: (await import('./pages/total-stock-page')).TotalStockPage,
+      }),
+    },
+    {
+      //  Màn 8 Tồn kho, thay màn Tồn kho sản xuất cũ (bao-CR-810 phần C).
+      path: appRoutes.inventory.stockLookup,
+      lazy: async () => ({
+        Component: (await import('./pages/stock-lookup-page')).StockLookupPage,
+      }),
+    },
+    {
+      //  Màn 7 Chi tiết một mã (thay màn Thẻ kho), `?site_id=` chọn kho vật lý, bỏ trống là Kho tổng.
+      path: `${appRoutes.inventory.stockItems}/:productCode`,
+      lazy: async () => ({
+        Component: (await import('./pages/stock-item-page')).StockItemPage,
       }),
     },
     {
