@@ -333,6 +333,35 @@ Kiểm: vitest phân hệ accounting 114 bài và approval-seal 83 bài xanh, ty
 iPhone 13, 1280px và 1557px, không có phần tử tràn ngang.
 Mã nguồn: `frontend-v2/src/modules/approval-seal/`, `frontend-v2/src/modules/accounting/`, `frontend-v2/src/shared/utils/short-company-name.ts`, `frontend-v2/src/app/pages/module-launcher-page.tsx`, `backend/scripts/seed_help_duyet_dau.py`.
 
+## bao-CR-810-man-ton-kho-ba-cap | Kho: ba màn tồn của mô hình kho ba cấp (Kho tổng, Tồn kho, Chi tiết một mã)
+- status: dang-lam
+- date: 2026-12-12
+- list: Sản xuất gia công
+- pic: NSU209
+**Bối cảnh:** chủ dự án duyệt bản phác 9 của mô hình kho ba cấp (kho tổng, kho vật lý, kho con) ngày 12/12/2026; phần C là
+ba màn xem tồn trên giao diện mới, dựng trước bằng dữ liệu giả theo hợp đồng API rồi nối đường thật khi phần máy chủ xong.
+
+**Đã làm**
+
+- Màn *Kho tổng*: năm ô số; bảng mỗi kho vật lý một cột, thêm Đang vận chuyển, Kho cảng, Kho tổng, giá trị, Lỗi (số lượng),
+  Hủy (không tính), ĐMH đang về (chưa tính), mức tối thiểu, tình trạng; mũi tên mở số theo kho con và phiếu đang chuyển của
+  từng mã; bảng phiếu đang vận chuyển có lọc quá 7 ngày; nút phóng to bảng.
+- Màn *Tồn kho*: hai cách xem (mỗi mã một dòng; mỗi mã mỗi kho con một dòng, hàng giữ hộ xem ở cách này), giữ trên đường dẫn.
+- Màn *Chi tiết một mã* thay màn Thẻ kho: mở khi bấm mã ở các màn tồn; ô *Đang xem tại* một kho vật lý hoặc Kho tổng; số
+  theo kho con, tiền trong kỳ, các lần nhập xuất kèm tiền (chuyển nội bộ ghi *nội bộ*), các ĐMH của mã kèm phiếu nhập và đề
+  nghị thanh toán.
+- Bộ lọc chung: tìm mã, công ty, nhóm hàng, thương hiệu (có *Dùng chung*), kho, loại kho con, chỉ mã thiếu, chỉ mã có lỗi.
+- Cột tiền ẩn khi người xem thiếu quyền xem giá trị kho hoặc máy chủ báo không được xem tiền (dòng gộp nhiều công ty).
+- Màu và nhãn loại kho con đặt ở một tệp dùng chung với màn danh mục kho.
+- Gỡ màn *Tồn kho sản xuất* cũ; đường cũ chuyển hướng sang màn *Tồn kho*. Menu thêm *Kho tổng* và *Tồn kho* (khóa xem tồn).
+  Hai màn *Tồn theo Thu mua* còn giữ, chờ điều phối chọn thời điểm gỡ.
+
+**Kiểm tra:** 15 bài kiểm màn (thiếu quyền tiền, mở dòng, đổi cách xem, đổi phạm vi xem, dữ liệu rỗng, mã không tồn tại) và
+các bài hàm thuần đạt; cả thư mục Kho, bộ định tuyến, hằng số dùng chung, thông báo: 397 bài đạt; kiểm kiểu và lint toàn cây
+không lỗi.
+
+**Còn lại:** nối đường API thật khi phần máy chủ đẩy; soát trên trình duyệt với dữ liệu thật.
+
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam
 - date: 2026-12-11
@@ -483,6 +512,15 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   `backend/app/modules/catalog/keeper_controller.py`, `backend/app/modules/purchase_order/edit_service.py`,
   `backend/migrations/versions/stock814_thu_kho_nhan_hang.py`, `test/backend/test_nhan_hang_*_cr810.py`,
   `test/backend/test_dong_bo_*_cr810.py`.
+
+- Mô hình kho ba cấp, phần màn danh mục (dừng giữa chừng ngày 12/12/2026): dựng kiểu dữ liệu theo hợp đồng của máy chủ, hàm gọi API
+  cây kho, kho vật lý, kho con, bảng tồn một kho; hộp thêm, sửa kho có bảng kho con (ô nhận phân loại hàng chọn nhiều, loại kho con
+  khóa khi đã có phiếu, cột tính vào kho tổng chỉ đọc); bảng tồn mỗi kho con một cột, sáu ô số, hộp Kiểm xong hai ô. Hai màn mới
+  để ở tệp riêng, chưa nối vào đường dẫn; màn cũ vẫn chạy. Mã chưa commit vì chưa qua cổng kiểm. Việc kế: cổng kiểm, bài kiểm,
+  nối màn, nối API thật, sắp menu bốn nhóm.
+  Mã nguồn: `frontend-v2/src/modules/inventory/` (types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
+  utils/site-stock.ts, utils/warehouse-tree-rows.ts, utils/sub-warehouse-draft.ts, utils/qc-split.ts, components/site-*.tsx,
+  components/sub-warehouse-*.tsx, components/qc-done-dialog.tsx, pages/warehouse-site-*-page.tsx).
 
 **Việc tay khi lên bản đang chạy thật:** vai trò mẫu không tự nạp ở đó; phải tick ba khóa quyền mới cho các vai trò ở màn
 Phân quyền.

@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| Bản | 1.1 |
-| Ngày | 09/12/2026 |
+| Bản | 1.2 |
+| Ngày | 12/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp, chủ dự án đọc và gửi cấp trên duyệt trước, sau đó mới gửi các bộ phận |
 | CR liên quan | — |
 
 Sau vòng 2, nhóm chuyển đổi số (DX) đọc lại toàn bộ Drive giá vốn, Drive quản lý dữ liệu, sổ xuất nhập tồn vật tư bao bì bản
 07/12 và các quy trình; bản 1.1 (09/12) đọc thêm tệp điều phối thành phẩm đang chạy và tệp yêu cầu đặt hàng
-thành phẩm của các thương hiệu, thêm ba câu ở mục 3 và mục 7. Vòng này chỉ gồm câu **chưa hỏi ở vòng 2** và **chưa có đáp án trong sổ vật tư bao bì**. Phần lớn là
+thành phẩm của các thương hiệu, thêm ba câu ở mục 3 và mục 7; bản 1.2 (12/12) thêm mục 8 cho Kế toán về sổ kho mới. Vòng này chỉ gồm câu **chưa hỏi ở vòng 2** và **chưa có đáp án trong sổ vật tư bao bì**. Phần lớn là
 chỗ hai tài liệu ghi khác nhau, hoặc chỗ sheet có cột nhưng chưa ghi cách tính.
 
 **Cách đọc và trả lời** (như vòng 2)
@@ -31,7 +31,8 @@ chỗ hai tài liệu ghi khác nhau, hoặc chỗ sheet có cột nhưng chưa 
 | [5](#5-báo-cáo) | Báo cáo | 4 |
 | [6](#6-khó-khăn-khi-dùng-sheet) | Khó khăn khi dùng sheet | 5 |
 | [7](#7-đơn-hàng-gia-công) | Đơn hàng gia công | 4 |
-| | **Tổng** | **63** |
+| [8](#8-kế-toán-sổ-kho-mới) | Kế toán: sổ kho mới | 7 |
+| | **Tổng** | **70** |
 
 ---
 
@@ -430,5 +431,62 @@ Trả lời: ………………………………
 
 **7.4 Đơn đặt nhà máy của DEGO (Cần Thơ, Đồng Tháp) có qua đủ các bước duyệt và nhận tờ đơn như nơi gia công bên ngoài không?**
 Mục đích: biết phần mềm dùng chung một luồng hay cần luồng riêng cho nhà máy của mình.
+
+Trả lời: ………………………………
+
+---
+
+## 8. Kế toán: sổ kho mới
+
+**Mục tiêu:** số tồn và giá trị tồn trên phần mềm khớp với Misa; bảng kê xuất cho Kế toán ghi đúng mã kho Misa; chốt sổ đúng
+phạm vi Kế toán đang chốt.
+
+**Cách hiểu nhanh:** phần mềm chia kho thành *kho vật lý* (một địa điểm, ví dụ nhà máy Cần Thơ) và *kho con* (một ngăn trong
+địa điểm đó theo loại hàng: Nguyên liệu, Bao bì, Chờ kiểm, Lỗi, Hủy). Tồn ghi ở kho con.
+
+**Đã đọc:** thiết kế sổ kho bản 0.9 và mô hình kho ba tầng (kho tổng, kho vật lý, kho con) của nhóm DX.
+
+Góp ý cho mục tiêu: ………………………………
+
+**8.1 Hàng đã tách ra chờ hủy nhưng chưa có biên bản hủy có còn tính vào giá trị tồn kho trên sổ không?**
+Mục đích: màn kho không tính hàng chờ hủy vào số dùng được; báo cáo cho Kế toán vẫn tính cho tới khi lập phiếu xuất hủy.
+Ví dụ để hiểu câu hỏi: kho có 1.000 kg, tách 50 kg chờ hủy. Màn kho ghi dùng được 950 kg; báo cáo tồn của Kế toán vẫn ghi 1.000
+kg cho tới ngày xuất hủy 50 kg.
+
+Trả lời: ………………………………
+
+**8.2 Chốt sổ tháng đang làm theo từng công ty hay theo từng kho?**
+Mục đích: phần mềm khóa sửa phiếu của tháng đã chốt; cần biết khóa cho cả công ty hay riêng từng kho.
+Ví dụ để hiểu câu hỏi: công ty A chốt tháng 11 ngày 05/12, công ty B chưa chốt; phiếu tháng 11 của B vẫn sửa được.
+
+Trả lời: ………………………………
+
+**8.3 Trong Misa, mỗi địa điểm kho có một mã kho, hay tách mã theo loại hàng (nguyên liệu, bao bì, hàng lỗi)?**
+Mục đích: biết gắn mã kho Misa ở kho vật lý hay ở từng kho con.
+
+Trả lời: ………………………………
+
+**8.4 Giá xuất kho trong Misa tính bình quân theo từng mã kho hay chung cả công ty?**
+Mục đích: phần mềm tính giá bình quân theo đúng phạm vi Misa đang tính để hai bên ra cùng một số.
+Ví dụ để hiểu câu hỏi: cùng một mã nguyên liệu, kho Cần Thơ bình quân 60.000 đ/kg, kho Đồng Tháp 62.000 đ/kg.
+
+Trả lời: ………………………………
+
+**8.5 Chuyển hàng giữa hai kho con có cùng mã kho Misa có cần đưa vào bảng kê gửi Kế toán không?**
+Mục đích: bảng kê chỉ ghi các lần chuyển mà Misa cần ghi.
+Ví dụ để hiểu câu hỏi: chuyển 200 kg từ Chờ kiểm sang Nguyên liệu trong cùng nhà máy, hai ngăn dùng chung một mã kho Misa.
+
+Trả lời: ………………………………
+
+**8.6 Thuế nhập khẩu, phí cảng, cước có hóa đơn sau khi hàng đã nhập kho thì cộng vào giá trị lô hàng hay ghi chi phí trong kỳ?**
+Mục đích: nếu cộng vào giá trị lô hàng, phần mềm lập phiếu điều chỉnh giá trị tại kho con đang chứa hàng đó.
+Ví dụ để hiểu câu hỏi: nhập 2.000 kg ngày 01/12 giá 75.000 đ/kg; ngày 20/12 mới có hóa đơn cước 4.000.000 đ, lúc đó đã xuất
+500 kg.
+
+Trả lời: ………………………………
+
+**8.7 Chuyển hàng từ kho của công ty này sang kho của công ty khác trong nội bộ có phải lập hóa đơn bán không?**
+Mục đích: phần mềm nhắc lập hóa đơn khi phiếu chuyển đi qua hai công ty (chỉ nhắc, không chặn).
+Ví dụ để hiểu câu hỏi: chuyển 100 thùng thành phẩm từ kho công ty A sang kho thương mại của công ty B.
 
 Trả lời: ………………………………

@@ -610,6 +610,15 @@ export const queryKeys = {
     receivingPo: (id: number) => ['inventory', 'receiving', 'detail', id] as const,
     receivingFilterOptions: () => ['inventory', 'receiving', 'filter-options'] as const,
     warehouseKeepers: (warehouseId: number) => ['inventory', 'warehouse-keepers', warehouseId] as const,
+    //  Ba màn tồn của mô hình kho ba cấp (bao-CR-810 phần C): Kho tổng, Tồn kho, Chi tiết một mã.
+    totalMatrix: (params?: Record<string, unknown>) => ['inventory', 'total-matrix', params ?? {}] as const,
+    totalMatrixExpand: (productCode: string, brandId: number | null | undefined) =>
+      ['inventory', 'total-matrix', 'expand', productCode, brandId ?? null] as const,
+    transitDocs: (onlyLate: boolean) => ['inventory', 'transit-docs', onlyLate] as const,
+    stockLookup: (mode: string, params?: Record<string, unknown>) =>
+      ['inventory', 'stock-lookup', mode, params ?? {}] as const,
+    stockItem: (productCode: string, params?: Record<string, unknown>) =>
+      ['inventory', 'stock-item', productCode, params ?? {}] as const,
   },
   /** Kế toán › Phân quyền kết nối — bản gương VPN của webvpn (duoc-CR-805). */
   accounting: {

@@ -10,13 +10,37 @@ from app.core.status_catalog import Code, CodeSet, register
 
 
 class WarehouseType(IntEnum):
-    """Loại kho — cột `tab_warehouse.warehouse_type`. Kho tổng KHÔNG phải một loại: là cờ `is_group`."""
+    """Loại địa điểm — cột `tab_warehouse.warehouse_type`, chỉ có nghĩa ở kho vật lý (cấp 1, `WarehouseLevel.SITE`).
+
+    Mô hình ba cấp: `doc/erp/kho/plans/261212-mo-hinh-kho-va-man-chi-tiet/plan.md` mục 2. `TRANSIT` và `PORT` là hai kho hệ thống
+    do máy tạo, không sửa, không xóa.
+    """
 
     UNSET = 0        # chưa phân loại (mọi kho có trước bao-CR-810)
-    COMPANY = 1      # kho công ty
-    PROCESSOR = 2    # kho tại nơi gia công: hàng của mình gửi ở nhà máy gia công
+    COMPANY = 1      # nhà máy của công ty
+    PROCESSOR = 2    # nơi gia công: hàng của mình gửi ở nhà máy gia công
     TRADING = 3      # kho thương mại: kho thành phẩm để bán
-    TRANSIT = 4      # kho trung chuyển: không có thật, ghi hàng đang đi đường, ở cảng
+    TRANSIT = 4      # Đang vận chuyển: hàng đã xuất khỏi kho đi, chưa nhận ở kho đến
+    PORT = 5         # Kho cảng: hàng nhập khẩu đã nhận ở cảng, chưa chở về kho
+
+
+class WarehouseLevel(IntEnum):
+    """Cấp kho — cột `tab_warehouse.level` (plan mục 2.1). Chỉ cấp `SUB` có tồn và nhận phiếu."""
+
+    TOTAL = 0        # Kho tổng: một dòng cho cả hệ thống, chỉ cộng số
+    SITE = 1         # Kho vật lý: một địa điểm thật hoặc một kho hệ thống; cộng các kho con
+    SUB = 2          # Kho con: một ngăn trong kho vật lý, mỗi kho con là một cột tồn
+
+
+class SubWarehouseKind(IntEnum):
+    """Loại kho con — cột `tab_warehouse.sub_kind` (plan mục 2.3). `NONE` cho kho tổng và kho vật lý."""
+
+    NONE = 0         # không phải kho con
+    USABLE = 1       # Dùng được: tính vào kho tổng, dùng được, có giá trị
+    PENDING_QC = 2   # Chờ kiểm: tính vào kho tổng, chưa dùng được, có giá trị
+    DEFECT = 3       # Lỗi: tính vào kho tổng, không dùng được, có giá trị
+    HELD = 4         # Giữ hộ: hàng của người khác; không tính, không giá trị (chỉ số lượng)
+    SCRAP = 5        # Hủy: chờ tiêu hủy; không tính vào kho tổng, có giá trị (để biết giá trị mất)
 
 
 class StockDocType(IntEnum):
@@ -122,10 +146,26 @@ class ReceiptDeltaState(IntEnum):
 
 WAREHOUSE_TYPE_LABELS = {
     WarehouseType.UNSET: "Chưa phân loại",
-    WarehouseType.COMPANY: "Kho công ty",
-    WarehouseType.PROCESSOR: "Kho tại nơi gia công",
-    WarehouseType.TRADING: "Kho thương mại",
-    WarehouseType.TRANSIT: "Kho trung chuyển",
+    WarehouseType.COMPANY: "Nhà máy",
+    WarehouseType.PROCESSOR: "Nơi gia công",
+    WarehouseType.TRADING: "Thương mại",
+    WarehouseType.TRANSIT: "Đang vận chuyển",
+    WarehouseType.PORT: "Kho cảng",
+}
+
+WAREHOUSE_LEVEL_LABELS = {
+    WarehouseLevel.TOTAL: "Kho tổng",
+    WarehouseLevel.SITE: "Kho vật lý",
+    WarehouseLevel.SUB: "Kho con",
+}
+
+SUB_WAREHOUSE_KIND_LABELS = {
+    SubWarehouseKind.NONE: "Không phải kho con",
+    SubWarehouseKind.USABLE: "Dùng được",
+    SubWarehouseKind.PENDING_QC: "Chờ kiểm",
+    SubWarehouseKind.DEFECT: "Lỗi",
+    SubWarehouseKind.HELD: "Giữ hộ",
+    SubWarehouseKind.SCRAP: "Hủy",
 }
 STOCK_DOC_TYPE_LABELS = {
     StockDocType.RECEIPT: "Phiếu nhập",
@@ -202,7 +242,9 @@ def _set(name: str, title: str, labels: dict) -> CodeSet:
     return register(CodeSet(name, title, [Code(str(int(k)), v, sort_order=int(k), key=k.name) for k, v in labels.items()]))
 
 
-WAREHOUSE_TYPE_SET = _set("warehouse_type", "Loại kho", WAREHOUSE_TYPE_LABELS)
+WAREHOUSE_TYPE_SET = _set("warehouse_type", "Loại địa điểm của kho", WAREHOUSE_TYPE_LABELS)
+WAREHOUSE_LEVEL_SET = _set("warehouse_level", "Cấp kho", WAREHOUSE_LEVEL_LABELS)
+SUB_WAREHOUSE_KIND_SET = _set("sub_warehouse_kind", "Loại kho con", SUB_WAREHOUSE_KIND_LABELS)
 STOCK_DOC_TYPE_SET = _set("stock_doc_type", "Loại phiếu kho", STOCK_DOC_TYPE_LABELS)
 STOCK_DOC_STATUS_SET = _set("stock_doc_status", "Trạng thái phiếu kho", STOCK_DOC_STATUS_LABELS)
 STOCK_OWNER_SET = _set("stock_owner", "Chủ hàng", STOCK_OWNER_LABELS)
@@ -216,5 +258,44 @@ RECEIPT_DELTA_DIRECTION_SET = _set("receipt_delta_direction", "Chiều phần ch
 RECEIPT_DELTA_CAUSE_SET = _set("receipt_delta_cause", "Lý do phần chênh số nhận", RECEIPT_DELTA_CAUSE_LABELS)
 RECEIPT_DELTA_STATE_SET = _set("receipt_delta_state", "Trạng thái phần chênh số nhận", RECEIPT_DELTA_STATE_LABELS)
 
-#  Kho loại này không cho chọn ở yêu cầu mua hàng, đơn mua hàng: hàng mua không về kho trung chuyển.
+#  Kho loại này không cho chọn ở yêu cầu mua hàng, đơn mua hàng: hàng mua không về Đang vận chuyển. Kho cảng VẪN chọn được
+#  (hàng nhập khẩu nhận ở cảng, plan mục 4.4).
 NON_PURCHASING_WAREHOUSE_TYPES = frozenset({int(WarehouseType.TRANSIT)})
+
+#  Hai kho hệ thống (cấp 1), máy tạo ở migration `stock815`: không sửa, không xóa.
+SYSTEM_SITE_TYPES = frozenset({int(WarehouseType.TRANSIT), int(WarehouseType.PORT)})
+#  Loại địa điểm người dùng chọn được khi tạo kho vật lý.
+USER_SITE_TYPES = (WarehouseType.COMPANY, WarehouseType.PROCESSOR, WarehouseType.TRADING)
+
+#  Luật số theo loại kho con (plan mục 3): tính vào *Tồn tại kho* và kho tổng / có giá trị / dùng được.
+SUB_KIND_COUNTED = frozenset({int(SubWarehouseKind.USABLE), int(SubWarehouseKind.PENDING_QC), int(SubWarehouseKind.DEFECT)})
+SUB_KIND_VALUED = SUB_KIND_COUNTED | {int(SubWarehouseKind.SCRAP)}
+SUB_KIND_USABLE = frozenset({int(SubWarehouseKind.USABLE)})
+
+#  Mã cố định của ba dòng máy tạo (migration `stock815`) và hậu tố gợi ý mã kho con (plan mục 2.4).
+TOTAL_WAREHOUSE_CODE = "KHOTONG"
+TRANSIT_SITE_CODE = "VANCHUYEN"
+PORT_SITE_CODE = "KHOCANG"
+SUB_CODE_SUFFIX = {
+    SubWarehouseKind.PENDING_QC: "Q",
+    SubWarehouseKind.DEFECT: "L",
+    SubWarehouseKind.SCRAP: "H",
+    SubWarehouseKind.HELD: "G",
+}
+
+#  Mẫu kho con máy tạo khi lập một kho vật lý (plan mục 2.4): (tên, loại). Người dùng thêm, bớt, đổi tên sau.
+SUB_TEMPLATES: dict[int, tuple[tuple[str, SubWarehouseKind], ...]] = {
+    int(WarehouseType.COMPANY): (
+        ("Nguyên liệu", SubWarehouseKind.USABLE), ("Bao bì", SubWarehouseKind.USABLE),
+        ("Bán thành phẩm", SubWarehouseKind.USABLE), ("Thành phẩm", SubWarehouseKind.USABLE),
+        ("Chờ kiểm", SubWarehouseKind.PENDING_QC), ("Lỗi", SubWarehouseKind.DEFECT), ("Hủy", SubWarehouseKind.SCRAP),
+    ),
+    int(WarehouseType.PROCESSOR): (
+        ("Hàng DEGO", SubWarehouseKind.USABLE), ("Lỗi", SubWarehouseKind.DEFECT), ("Hủy", SubWarehouseKind.SCRAP),
+        ("Giữ hộ", SubWarehouseKind.HELD),
+    ),
+    int(WarehouseType.TRADING): (
+        ("Thành phẩm", SubWarehouseKind.USABLE), ("Hàng khách trả lỗi", SubWarehouseKind.DEFECT),
+        ("Hủy", SubWarehouseKind.SCRAP),
+    ),
+}

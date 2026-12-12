@@ -172,7 +172,7 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
       section: 'Sổ kho sản xuất',
       options: WAREHOUSE_TYPE_OPTIONS,
       defaultValue: WAREHOUSE_TYPE_CODE.UNSET,
-      hint: 'Kho trung chuyển là kho không có thật, ghi hàng đang đi đường.',
+      hint: 'Đang vận chuyển và Kho cảng là kho hệ thống do máy tạo.',
     },
     {
       name: 'is_group',

@@ -1,0 +1,335 @@
+import { Maximize2, Minimize2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import { usePermission } from '@/core/authorization/use-permission'
+import { appConfig } from '@/core/config/app-config'
+import { appRoutes } from '@/shared/constants/app-routes'
+import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
+import { useUrlParamState } from '@/shared/hooks/use-url-param-state'
+import { useUrlSort } from '@/shared/hooks/use-url-sort'
+import { Button } from '@/shared/ui/button'
+import { Card } from '@/shared/ui/card'
+import { PageContainer } from '@/shared/ui/page-container'
+import { PageHeader } from '@/shared/ui/page-header'
+import { cn } from '@/shared/utils/cn'
+import { formatDate } from '@/shared/utils/format-date'
+import { StockKpiTiles, StockStatusBadge } from '../components/stock-kpi-tiles'
+import {
+  BAD_CELL_CLASS,
+  MoneyCell,
+  OFF_CELL_CLASS,
+  ProductCodeLink,
+  QtyCell,
+  TableLegend,
+  TOTAL_CELL_CLASS,
+  TwoLineHeader,
+} from '../components/stock-matrix-cells'
+import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
+import { SubKindBadge } from '../components/sub-kind-badge'
+import { subKindStyle } from '../config/sub-warehouse-kind-style'
+import { useStockMatrixFilters } from '../hooks/use-stock-matrix-filters'
+import { useStockLookup } from '../hooks/use-stock-matrix'
+import type { LookupItemRow, LookupMode, LookupSubRow } from '../types/stock-matrix'
+import { buildMatrixParams, formatCompactMoney, isFiltering, qtyText, stockStatus } from '../utils/stock-matrix'
+
+const MODES: { value: LookupMode; label: string }[] = [
+  { value: 'item', label: 'Mỗi mã một dòng' },
+  { value: 'sub', label: 'Mỗi mã, mỗi kho con một dòng' },
+]
+
+/**
+ * Màn 8. Tồn kho (bao-CR-810 phần C, bản phác 9 `v-stock`): màn tra cứu tồn và giá trị theo mã, theo kho, theo kho con.
+ *
+ * Hai cách xem giữ trên đường dẫn (`mode`): mỗi mã một dòng, hoặc mỗi mã mỗi kho con một dòng (hàng giữ hộ chỉ xem ở cách
+ * này). Bấm mã mở màn 7; ở cách xem kho con thì mở đúng kho của dòng. Cột tiền chỉ có với `stock_value.read`.
+ */
+export function StockLookupPage() {
+  const { can } = usePermission()
+  const canSeeValueByRole = can('stock_value', 'read')
+  const [modeParam, setModeParam] = useUrlParamState('mode', 'item')
+  const mode: LookupMode = modeParam === 'sub' ? 'sub' : 'item'
+  const filterState = useStockMatrixFilters()
+  const { filters } = filterState
+  const { sortBy, sortDir, handleSortChange } = useUrlSort()
+  const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
+  const [page, setPage] = usePageResetOnFilterChange([filters, sortBy, sortDir, mode])
+  const [full, setFull] = useState(false)
+
+  const params = {
+    ...buildMatrixParams(filters),
+    page,
+    page_size: pageSize,
+    ...(sortBy ? { sort_by: sortBy, sort_dir: sortDir } : {}),
+  }
+  const { data, isLoading, isError } = useStockLookup(mode, params)
+  const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
+
+  const itemColumns = useMemo(() => buildItemColumns(canSeeValue), [canSeeValue])
+  const subColumns = useMemo(() => buildSubColumns(canSeeValue), [canSeeValue])
+
+  const kpi = data?.kpi
+  const tiles = [
+    { id: 'items', value: qtyText(kpi?.items_in_stock) || '0', label: 'Mã đang có hàng' },
+    ...(canSeeValue
+      ? [
+          { id: 'value', value: formatCompactMoney(kpi?.total_value), label: 'Giá trị tồn (không gồm Hủy)' },
+          { id: 'defect', value: formatCompactMoney(kpi?.defect_value), label: 'Giá trị hàng lỗi', tone: 'warn' as const },
+          { id: 'scrap', value: formatCompactMoney(kpi?.scrap_value), label: 'Giá trị chờ tiêu hủy (không tính)' },
+        ]
+      : []),
+    { id: 'short', value: String(kpi?.short_items ?? 0), label: 'Mã dưới mức tối thiểu', tone: 'bad' as const },
+  ]
+
+  const emptyMessage = isFiltering(filters) ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có mã nào còn hàng.'
+  const pagination = {
+    page,
+    pageSize,
+    total: data?.total ?? 0,
+    onPageChange: setPage,
+    onPageSizeChange: setPageSize,
+    unitLabel: 'dòng',
+  }
+  const toolbar = <StockMatrixFilterBar state={filterState} sites={data?.sites} siteLabel="Kho" />
+  const sortProps = { sortBy, sortDir, onSortChange: handleSortChange }
+
+  return (
+    <PageContainer>
+      <PageHeader
+        title="Tồn kho"
+        description="Tra cứu tồn và giá trị theo mã, theo kho, theo kho con. Hàng đang vận chuyển tạm xem chung ở đây."
+        actions={
+          <Button type="button" variant="outline" size="sm" onClick={() => setFull((v) => !v)}>
+            {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+            {full ? 'Thu nhỏ' : 'Phóng to'}
+          </Button>
+        }
+      />
+
+      <StockKpiTiles tiles={tiles} loading={isLoading} />
+
+      <Card className={cn('mt-3 flex flex-col gap-2 p-4', full && 'fixed inset-0 z-50 m-0 rounded-none')}>
+        <div className="flex flex-wrap items-center gap-2">
+          <b className="text-sm">Xem theo</b>
+          <div role="radiogroup" aria-label="Cách xem" className="inline-flex rounded-md border p-0.5">
+            {MODES.map((m) => (
+              <button
+                key={m.value}
+                type="button"
+                role="radio"
+                aria-checked={mode === m.value}
+                onClick={() => setModeParam(m.value)}
+                className={cn(
+                  'rounded px-3 py-1 text-xs',
+                  mode === m.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent',
+                )}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          {full && (
+            <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => setFull(false)}>
+              <Minimize2 className="size-4" />
+              Thu nhỏ
+            </Button>
+          )}
+        </div>
+        {mode === 'item' ? (
+          <DataTable
+            fillHeight={full}
+            idColumn={false}
+            columns={itemColumns}
+            rows={data?.items as LookupItemRow[] | undefined}
+            getRowId={(r) => `${r.product_code}|${r.brand_id ?? ''}`}
+            isLoading={isLoading}
+            isError={isError}
+            emptyMessage={emptyMessage}
+            storageKey="inventory.stock-lookup.item"
+            keepFilterParams={['mode']}
+            pagination={pagination}
+            toolbar={toolbar}
+            {...sortProps}
+          />
+        ) : (
+          <DataTable
+            fillHeight={full}
+            idColumn={false}
+            columns={subColumns}
+            rows={data?.items as LookupSubRow[] | undefined}
+            getRowId={(r) => `${r.product_code}:${r.sub_id ?? r.site_id ?? r.site_kind ?? ''}:${r.brand_id ?? ''}`}
+            isLoading={isLoading}
+            isError={isError}
+            emptyMessage={emptyMessage}
+            storageKey="inventory.stock-lookup.sub"
+            keepFilterParams={['mode']}
+            pagination={pagination}
+            toolbar={toolbar}
+            {...sortProps}
+          />
+        )}
+        <TableLegend>
+          Bấm mã để mở chi tiết mã (ở cách xem kho con thì mở đúng kho của dòng đó). <i>Thiếu so với mức</i> = mức tối thiểu trừ
+          (dùng được + đang vận chuyển + Kho cảng); hàng lỗi và hàng chờ kiểm không bù cho thiếu. Hàng giữ hộ không tính, xem ở
+          cách xem <i>Mỗi mã, mỗi kho con một dòng</i>. <i>ĐMH đang về</i> chưa cộng vào tồn. Cột giá và giá trị chỉ hiện với
+          người có quyền xem tiền; dòng gộp nhiều công ty chỉ hiện tiền khi được xem tiền mọi công ty trong dòng. Xem theo kho
+          vật lý thì sang <Link to={appRoutes.inventory.totalStock} className="text-primary hover:underline">Kho tổng</Link>.
+        </TableLegend>
+      </Card>
+    </PageContainer>
+  )
+}
+
+function buildItemColumns(canSeeValue: boolean): DataTableColumn<LookupItemRow>[] {
+  const qty = (key: keyof LookupItemRow & string, header: string, className?: string): DataTableColumn<LookupItemRow> => ({
+    key,
+    header,
+    width: 110,
+    align: 'right',
+    cell: (r) => <QtyCell value={r[key] as never} className={className} />,
+  })
+  const cols: DataTableColumn<LookupItemRow>[] = [
+    {
+      key: 'product_code',
+      header: 'Mã',
+      width: 120,
+      hideable: false,
+      defaultPinned: true,
+      sortable: true,
+      cell: (r) => <ProductCodeLink code={r.product_code} />,
+    },
+    { key: 'product_name', header: 'Tên hàng', width: 240, wrap: true, cell: (r) => r.product_name ?? '' },
+    { key: 'group_name', header: 'Nhóm hàng', width: 120, cell: (r) => r.group_name ?? '' },
+    { key: 'brand_name', header: 'Thương hiệu', width: 110, cell: (r) => r.brand_name ?? '' },
+    { key: 'unit_name', header: 'ĐVT', width: 70, cell: (r) => r.unit_name ?? '' },
+    qty('usable_qty', 'Dùng được'),
+    qty('defect_qty', 'Lỗi', BAD_CELL_CLASS),
+    qty('pending_qc_qty', 'Chờ kiểm'),
+    qty('transit_qty', 'Đang vận chuyển'),
+    qty('port_qty', 'Kho cảng'),
+    {
+      key: 'total_qty',
+      header: 'Kho tổng',
+      width: 120,
+      align: 'right',
+      hideable: false,
+      sortable: true,
+      sortDescFirst: true,
+      cell: (r) => <QtyCell value={r.total_qty} className={TOTAL_CELL_CLASS} />,
+    },
+    {
+      key: 'scrap_qty',
+      header: 'Hủy (không tính)',
+      headerContent: <TwoLineHeader label="Hủy" note="không tính" />,
+      width: 100,
+      align: 'right',
+      cell: (r) => <QtyCell value={r.scrap_qty} className={OFF_CELL_CLASS} />,
+    },
+    {
+      key: 'incoming_qty',
+      header: 'ĐMH đang về (chưa tính)',
+      headerContent: <TwoLineHeader label="ĐMH đang về" note="chưa tính" />,
+      width: 120,
+      align: 'right',
+      cell: (r) => <QtyCell value={r.incoming_qty} />,
+    },
+  ]
+  if (canSeeValue) {
+    cols.push(
+      { key: 'avg_cost', header: 'Giá bình quân', width: 120, align: 'right', cell: (r) => <MoneyCell value={r.avg_cost} /> },
+      {
+        key: 'value',
+        header: 'Giá trị',
+        width: 140,
+        align: 'right',
+        sortable: true,
+        sortDescFirst: true,
+        cell: (r) => <MoneyCell value={r.value} />,
+      },
+    )
+  }
+  cols.push(qty('min_qty', 'Mức tối thiểu'), {
+    key: 'status',
+    header: 'Tình trạng',
+    width: 170,
+    cell: (r) => <StockStatusBadge status={stockStatus(r)} />,
+  })
+  return cols
+}
+
+/** Nhãn loại của dòng kho con: kho hệ thống ghi *có tính*, Hủy / Giữ hộ ghi *không tính*. */
+function SubRowKindBadge({ row }: { row: LookupSubRow }) {
+  if (row.site_kind === 'port') return <SubKindBadge kind="system">Kho cảng, có tính</SubKindBadge>
+  if (row.site_kind === 'transit') return <SubKindBadge kind="system">Đang vận chuyển, có tính</SubKindBadge>
+  return <SubKindBadge kind={row.sub_kind} long />
+}
+
+function buildSubColumns(canSeeValue: boolean): DataTableColumn<LookupSubRow>[] {
+  const isOff = (r: LookupSubRow) => subKindStyle(r.sub_kind)?.countsInTotal === false
+  const cols: DataTableColumn<LookupSubRow>[] = [
+    {
+      key: 'product_code',
+      header: 'Mã',
+      width: 120,
+      hideable: false,
+      defaultPinned: true,
+      sortable: true,
+      //  Dòng ở kho vật lý mở màn 7 tại kho đó; dòng Kho cảng / Đang vận chuyển mở tại Kho tổng.
+      cell: (r) => <ProductCodeLink code={r.product_code} siteId={r.site_kind && r.site_kind !== 'site' ? null : r.site_id} />,
+    },
+    { key: 'product_name', header: 'Tên hàng', width: 240, wrap: true, cell: (r) => r.product_name ?? '' },
+    { key: 'site_name', header: 'Kho', width: 150, cell: (r) => r.site_name ?? '' },
+    { key: 'sub_name', header: 'Kho con', width: 130, cell: (r) => r.sub_name ?? '' },
+    { key: 'sub_kind', header: 'Loại', width: 170, cell: (r) => <SubRowKindBadge row={r} /> },
+    { key: 'unit_name', header: 'ĐVT', width: 70, cell: (r) => r.unit_name ?? '' },
+    {
+      key: 'qty',
+      header: 'Số lượng',
+      width: 120,
+      align: 'right',
+      hideable: false,
+      sortable: true,
+      sortDescFirst: true,
+      cell: (r) => <QtyCell value={r.qty} className={isOff(r) ? OFF_CELL_CLASS : TOTAL_CELL_CLASS} />,
+    },
+  ]
+  if (canSeeValue) {
+    cols.push(
+      { key: 'avg_cost', header: 'Giá bình quân', width: 120, align: 'right', cell: (r) => <MoneyCell value={r.avg_cost} /> },
+      {
+        key: 'value',
+        header: 'Giá trị',
+        width: 140,
+        align: 'right',
+        sortable: true,
+        sortDescFirst: true,
+        cell: (r) => <MoneyCell value={r.value} className={isOff(r) ? OFF_CELL_CLASS : undefined} />,
+      },
+    )
+  }
+  cols.push({
+    key: 'last_in',
+    header: 'Lần nhập gần nhất',
+    width: 170,
+    cell: (r) => {
+      if (!r.last_in_date && !r.last_in_doc_code) return null
+      const date = r.last_in_date ? formatDate(r.last_in_date).slice(0, 5) : ''
+      return (
+        <span>
+          {date}
+          {date && r.last_in_doc_code ? ' · ' : ''}
+          {r.last_in_doc_code &&
+            (r.last_in_doc_id ? (
+              <Link to={appRoutes.inventory.stockDocDetail(r.last_in_doc_id)} className="text-primary hover:underline">
+                {r.last_in_doc_code}
+              </Link>
+            ) : (
+              r.last_in_doc_code
+            ))}
+        </span>
+      )
+    },
+  })
+  return cols
+}

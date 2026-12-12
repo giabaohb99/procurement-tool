@@ -55,6 +55,14 @@ class WarehouseUpdate(BaseModel):
 class WarehouseOut(WarehouseCreate):
     id: int
     code: str = ""   # bản đọc ra không áp luật mã mới: mã CŨ có gạch vẫn hiện được
+    #  bao-CR-810 phần A (mô hình ba cấp): chỉ đọc ở đây; ghi qua `/api/stock/sites`, `/api/stock/subs`.
+    level: int = 2
+    sub_kind: int = 0
+    ward: str = ""
+    province: str = ""
+    contact_email: str = ""
+    receiving_hours: str = ""
+    sort_order: int = 0
     model_config = {"from_attributes": True}
 
 

@@ -1,0 +1,512 @@
+"""Hợp đồng dữ liệu của bộ màn kho ba cấp (bao-CR-810 phần A).
+
+Thiết kế: `doc/erp/kho/plans/261212-mo-hinh-kho-va-man-chi-tiet/plan.md` (mô hình, luật số) và `phase-01-chia-viec-va-api.md` mục 3.2
+(bảng đường). Mô tả từng trường cho người dựng giao diện: `doc/erp/kho/tai-lieu-ky-thuat/api.md` mục 2.
+
+Quy ước chung của mọi bản trả về ở đây:
+- Phong bì `{success, message, data}`; `data` là đúng các lớp `*Out` dưới đây.
+- Danh sách: `items` + `total` (số dòng trước phân trang) + `kpi`; tham số `page`, `page_size`, `sort_by`, `sort_dir`.
+- Số lượng theo đơn vị kho của mã (`Decimal`, ra JSON là số).
+- **Trường tiền** (`avg_cost`, `value`, `*_value`, `amount`, `unit_cost`, `unit_price`) là `None` khi người xem không giữ `stock_value.read` trong phạm
+  vi công ty của dòng tồn; giao diện ẩn cột, không cho xếp theo cột đó.
+- *ĐMH đang về* (`incoming_po_qty`) KHÔNG cộng vào tồn nào.
+- Kho con loại Giữ hộ không có giá trị: trường tiền của nó luôn `None`.
+- Dòng gộp nhiều công ty (màn 3, 7, 8) chỉ có tiền khi người xem được xem tiền MỌI công ty có trong dòng (plan bản 0.4 mục 3.2); ba
+  màn này nhận tham số `company_id`. Số theo công ty lấy công ty của dòng tồn, không lấy của kho.
+- Tên số theo plan bản 0.4 mục 3.1: *Đang tới* `arriving_qty`, *Thiếu so với mức* `short_qty`, *Cần đặt thêm* `reorder_qty`.
+"""
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, Field, StringConstraints
+
+from app.core.code_format import NewCode, NewCodeOrAuto
+from app.modules.employee.field_limits import Str30, Str50, Str100, Str255, Str500
+
+from .schema import RefId
+
+Qty = Decimal
+Money = Decimal | None
+#  Email tùy chọn: trống hoặc dạng `a@b.c` (image chưa có `email-validator` nên không dùng `EmailStr`).
+OptEmail = Annotated[str, StringConstraints(strip_whitespace=True, max_length=255, pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+
+
+# ════════════════════════════ Dữ liệu vào (màn 4: tạo, sửa kho vật lý và kho con) ════════════════════════════
+
+class _SiteContact(BaseModel):
+    """Địa chỉ và liên hệ của kho vật lý (plan mục 2.5). Ghi chú giao hàng là `note`."""
+
+    address: str = Field("", max_length=2000)
+    ward: Str100 = ""
+    province: Str100 = ""
+    contact_name: Str100 = ""
+    contact_phone: Str30 = ""
+    contact_email: OptEmail = ""
+    receiving_hours: Str100 = ""
+    note: Str500 = ""
+
+
+class SiteSubIn(BaseModel):
+    """Một kho con trong hộp tạo kho vật lý. Trống cả danh sách thì máy tạo theo mẫu của loại địa điểm (plan mục 2.4).
+
+    Mã trống: máy gợi ý mã kho vật lý + hậu tố theo loại (`Q` chờ kiểm, `L` lỗi, `H` hủy, `G` giữ hộ; Dùng được đánh số).
+    """
+
+    code: NewCodeOrAuto = ""
+    name: Str255
+    sub_kind: int = Field(ge=1, le=5)           # `SubWarehouseKind`
+    sort_order: int = Field(0, ge=0, le=32767)
+    item_group_ids: list[RefId] = Field(default_factory=list, max_length=200)   # phân loại hàng kho con nhận (plan 2.3, M1)
+
+
+class SiteCreate(_SiteContact):
+    """`POST /api/stock/sites`. `warehouse_type` chỉ nhận Nhà máy (1), Nơi gia công (2), Thương mại (3)."""
+
+    code: NewCode
+    name: Str255
+    warehouse_type: int = Field(ge=1, le=3)
+    company_id: RefId | None = None
+    supplier_id: RefId | None = None            # bắt buộc khi là Nơi gia công
+    misa_code: Str50 = ""
+    alias: Str255 = ""
+    subs: list[SiteSubIn] | None = Field(None, max_length=50)
+
+
+class SiteUpdate(BaseModel):
+    """`PATCH /api/stock/sites/{id}`: chỉ ghi các ô gửi lên. Không đổi mã, không đổi loại địa điểm; kho hệ thống: 400."""
+
+    name: Str255 | None = None
+    company_id: RefId | None = None
+    supplier_id: RefId | None = None
+    misa_code: Str50 | None = None
+    alias: Str255 | None = None
+    is_active: bool | None = None
+    address: str | None = Field(None, max_length=2000)
+    ward: Str100 | None = None
+    province: Str100 | None = None
+    contact_name: Str100 | None = None
+    contact_phone: Str30 | None = None
+    contact_email: OptEmail | None = None
+    receiving_hours: Str100 | None = None
+    note: Str500 | None = None
+
+
+class SubCreate(BaseModel):
+    """`POST /api/stock/sites/{id}/subs`. Mã trống thì máy gợi ý: mã kho vật lý + hậu tố theo loại."""
+
+    code: NewCodeOrAuto = ""
+    name: Str255
+    sub_kind: int = Field(ge=1, le=5)
+    sort_order: int | None = Field(None, ge=0, le=32767)   # trống: đứng cuối
+    misa_code: Str50 = ""                       # trống: lấy của kho vật lý
+    alias: Str255 = ""
+    item_group_ids: list[RefId] = Field(default_factory=list, max_length=200)   # phân loại hàng kho con nhận (plan 2.3, M1)
+
+
+class SubUpdate(BaseModel):
+    """`PATCH /api/stock/subs/{id}`. Đổi `code` / `sub_kind` chỉ khi kho con chưa có phiếu (400 nếu đã có).
+
+    `item_group_ids` gửi lên là THAY cả bộ phân loại hàng của kho con.
+    """
+
+    code: NewCode | None = None
+    name: Str255 | None = None
+    sub_kind: int | None = Field(None, ge=1, le=5)
+    sort_order: int | None = Field(None, ge=0, le=32767)
+    is_active: bool | None = None
+    misa_code: Str50 | None = None
+    alias: Str255 | None = None
+    item_group_ids: list[RefId] | None = Field(None, max_length=200)
+
+
+# ════════════════════════════ Màn 1: cây kho (`GET /api/stock/warehouse-tree`) ════════════════════════════
+
+class SubOut(BaseModel):
+    id: int
+    code: str
+    name: str
+    sub_kind: int
+    sub_kind_label: str
+    sort_order: int
+    is_active: bool
+    counted: bool                               # có tính vào tồn tại kho / kho tổng (máy suy từ loại, hiện chữ xám)
+    misa_code: str = ""                         # trống: lấy của kho vật lý
+    alias: str = ""
+    item_group_ids: list[int] = Field(default_factory=list)
+    item_group_names: list[str] = Field(default_factory=list)
+    uses_stock_ledger: bool                     # sai: nhãn *Chưa bật sổ* (kho cũ chưa chuyển dữ liệu)
+    has_stock: bool                             # còn dòng tồn khác 0
+    has_docs: bool                              # đã có phiếu: không xóa, không đổi mã / loại
+
+
+class SiteOut(BaseModel):
+    id: int
+    code: str
+    name: str
+    warehouse_type: int
+    warehouse_type_label: str
+    kind: Literal["total", "site", "transit", "port"]
+    is_system: bool                             # Kho tổng, Đang vận chuyển, Kho cảng: không sửa, không xóa
+    is_active: bool
+    company_id: int | None = None
+    company_name: str = ""
+    supplier_id: int | None = None
+    supplier_name: str = ""
+    misa_code: str = ""
+    alias: str = ""
+    address: str = ""
+    ward: str = ""
+    province: str = ""
+    contact_name: str = ""
+    contact_phone: str = ""
+    contact_email: str = ""
+    receiving_hours: str = ""
+    note: str = ""                              # ghi chú giao hàng
+    subs: list[SubOut]
+    item_count: int                             # số mã còn hàng (tồn tại kho khác 0)
+    short_count: int                            # số mã thiếu so với mức tối thiểu của kho vật lý
+    value: Money = None                         # giá trị tồn tại kho
+
+
+class WarehouseTreeOut(BaseModel):
+    total: SiteOut                              # dòng Kho tổng (`subs` rỗng; số mã, số thiếu theo mức kho tổng)
+    sites: list[SiteOut]                        # kho vật lý thường, theo `sort_order` rồi mã
+    system_sites: list[SiteOut]                 # Đang vận chuyển, Kho cảng
+
+
+# ════════════════════════════ Phần chung của các bảng tồn ════════════════════════════
+#  Tên trường theo đề xuất của Agent 4 (màn 3 / 7 / 8, 12/12/2026) để giao diện dựng ngay; màn 2 dùng cùng cách đặt tên.
+
+class ProductCols(BaseModel):
+    """Các trường mã hàng đứng đầu mọi dòng bảng tồn."""
+
+    product_id: int
+    product_code: str
+    product_name: str
+    brand_id: int | None = None
+    brand_name: str = ""
+    unit_name: str = ""
+    group_name: str = ""
+
+
+class ColumnOut(BaseModel):
+    """Một cột số: kho con (màn 2) hoặc kho vật lý / kho hệ thống (màn 3). Khóa trong `by_sub` / `by_site` là `str(id)`."""
+
+    id: int
+    code: str
+    name: str
+    kind: Literal["site", "transit", "port", "sub"]
+    sub_kind: int | None = None                 # chỉ cột kho con
+    counted: bool                               # có cộng vào *Tồn tại kho* / kho tổng không
+
+
+# ════════════════════════════ Màn 2: tồn một kho vật lý (`GET /api/stock/sites/{id}/matrix`) ════════════════════════════
+#  Tham số: q, product_group, brand_id, sub_id, short=1, defect=1, pending_qc=1, incoming=1, page, page_size, sort_by, sort_dir.
+
+class SiteMatrixRow(ProductCols):
+    by_sub: dict[str, Qty]                      # số theo kho con; kho con không có hàng thì vắng khóa
+    on_hand_qty: Qty                            # tồn tại kho = Dùng được + Chờ kiểm + Lỗi
+    usable_qty: Qty
+    pending_qc_qty: Qty
+    defect_qty: Qty
+    scrap_qty: Qty                              # không cộng vào tồn tại kho
+    held_qty: Qty                               # giữ hộ: không cộng, không giá trị
+    arriving_qty: Qty                           # *Đang tới*: hàng thường của phiếu gửi tới kho này chưa nhận + Kho cảng › Hàng về cảng có kho đích này
+    incoming_qty: Qty                           # ĐMH đang về kho này, không cộng
+    min_qty: Qty | None = None                  # mức tối thiểu ở kho vật lý; `None` là chưa đặt mức
+    short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới); `None` khi chưa đặt mức hoặc không thiếu
+    avg_cost: Money = None
+    value: Money = None                         # tồn tại kho × giá bình quân, không gồm VAT
+    scrap_value: Money = None
+
+
+class SubStockRow(ProductCols):
+    """`?sub_id=`: tồn riêng một kho con, mỗi dòng tồn một dòng (thương hiệu, tình trạng, lô, chủ hàng)."""
+
+    condition: int                              # `StockCondition`
+    lot_code: str = ""
+    owner_type: int                             # `StockOwner`
+    qty: Qty
+    avg_cost: Money = None
+    value: Money = None
+    last_in_date: date | None = None
+    last_out_date: date | None = None
+
+
+class SiteKpi(BaseModel):
+    items_in_stock: int
+    value: Money = None
+    defect_items: int
+    pending_qc_items: int
+    short_items: int
+    arriving_docs: int                          # phiếu gửi tới kho này chưa nhận đủ
+
+
+class SiteMatrixOut(BaseModel):
+    site: SiteOut
+    subs: list[ColumnOut]                       # thứ tự cột
+    items: list[SiteMatrixRow] | list[SubStockRow]
+    total: int                                  # số dòng trước phân trang
+    kpi: SiteKpi
+    can_see_value: bool
+
+
+# ════════════════════════════ Màn 3: tồn kho tổng (`GET /api/stock/total-matrix`) ════════════════════════════
+#  Tham số: q, company_id, product_group, brand_id, site_id (có hàng ở kho), sub_kind, short=1, defect=1, page, page_size, sort_by,
+#  sort_dir.
+
+class TotalMatrixRow(ProductCols):
+    by_site: dict[str, Qty]                     # tồn tại kho theo kho vật lý thường (khóa = `ColumnOut.id`)
+    transit_qty: Qty
+    port_qty: Qty
+    total_qty: Qty                              # kho tổng = tồn tại kho mọi kho vật lý + Kho cảng + Đang vận chuyển
+    total_value: Money = None
+    usable_qty: Qty                             # chỉ kho con Dùng được của kho vật lý thường
+    pending_qc_qty: Qty
+    defect_qty: Qty
+    defect_value: Money = None
+    scrap_qty: Qty
+    arriving_qty: Qty                           # *Đang tới* = hàng thường ở Đang vận chuyển + Kho cảng › Hàng về cảng (Chờ thông quan không bù)
+    incoming_qty: Qty                           # ĐMH đang về, không cộng
+    min_qty: Qty | None = None                  # mức ở kho tổng
+    short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới)
+    reorder_qty: Qty | None = None              # *Cần đặt thêm* = thiếu so với mức − ĐMH đang về (nhỏ hơn 0 thì 0)
+
+
+class TotalKpi(BaseModel):
+    items_in_stock: int
+    total_value: Money = None
+    defect_value: Money = None
+    defect_items: int
+    short_items: int
+    transit_docs: int
+    transit_late_docs: int                      # quá `late_days` (mặc định 7)
+
+
+class TotalMatrixOut(BaseModel):
+    sites: list[ColumnOut]                      # thứ tự cột: kho vật lý thường, rồi Đang vận chuyển, Kho cảng
+    items: list[TotalMatrixRow]
+    total: int
+    kpi: TotalKpi
+    can_see_value: bool
+
+
+class SubQty(BaseModel):
+    """Số của một mã ở một kho con (phần mở dòng màn 3, ô kho con màn 7)."""
+
+    site_id: int
+    site_name: str
+    sub_id: int
+    sub_name: str
+    sub_kind: int | None = None                 # `None` ở kho con của Đang vận chuyển / Kho cảng
+    site_kind: Literal["site", "transit", "port"] = "site"
+    brand_id: int | None = None
+    brand_name: str = ""
+    qty: Qty
+    value: Money = None
+    last_in_date: date | None = None
+    last_in_doc_id: int | None = None
+    last_in_doc_code: str = ""
+
+
+class TransitLine(BaseModel):
+    """Một phiếu chuyển hai bước còn hàng của một mã ở Đang vận chuyển."""
+
+    doc_id: int
+    doc_code: str
+    from_name: str
+    to_name: str
+    shipped_at: date
+    qty: Qty
+
+
+class TotalExpandOut(BaseModel):
+    """`GET /api/stock/total-matrix/expand?product_code=&brand_id=`."""
+
+    subs: list[SubQty]
+    transit: list[TransitLine]
+
+
+# ════════════════════════════ Màn 3: phiếu đang vận chuyển (`GET /api/stock/transit-docs?late_days=7&only_late=1`) ════════════
+
+class TransitDocOut(BaseModel):
+    id: int
+    code: str
+    from_name: str
+    to_name: str
+    shipped_at: date
+    item_count: int
+    days: int                                   # số ngày từ lúc xuất
+    is_late: bool                               # `days` > `late_days`
+
+
+class TransitDocsOut(BaseModel):
+    items: list[TransitDocOut]
+    total: int
+
+
+# ════════════════════════════ Màn 8: tra tồn (`GET /api/stock/lookup?mode=item|sub`) ════════════════════════════
+#  Cùng bộ lọc, phân trang, sắp xếp như `total-matrix`.
+
+class LookupItemRow(ProductCols):
+    usable_qty: Qty
+    defect_qty: Qty
+    pending_qc_qty: Qty
+    transit_qty: Qty
+    port_qty: Qty
+    total_qty: Qty
+    scrap_qty: Qty
+    incoming_qty: Qty
+    arriving_qty: Qty
+    avg_cost: Money = None
+    value: Money = None
+    min_qty: Qty | None = None
+    short_qty: Qty | None = None
+    reorder_qty: Qty | None = None
+
+
+class LookupSubRow(ProductCols):
+    """Mỗi mã mỗi kho con một dòng; có cả Giữ hộ, Hủy, Đang vận chuyển, Kho cảng."""
+
+    site_id: int
+    site_name: str
+    sub_id: int
+    sub_name: str
+    sub_kind: int | None = None                 # `None` ở dòng Đang vận chuyển / Kho cảng
+    site_kind: Literal["site", "transit", "port"] = "site"
+    qty: Qty
+    avg_cost: Money = None
+    value: Money = None
+    last_in_date: date | None = None
+    last_in_doc_id: int | None = None
+    last_in_doc_code: str = ""
+
+
+class LookupKpi(BaseModel):
+    items_in_stock: int
+    total_value: Money = None
+    defect_value: Money = None
+    scrap_value: Money = None
+    short_items: int
+
+
+class LookupOut(BaseModel):
+    mode: Literal["item", "sub"]
+    items: list[LookupItemRow] | list[LookupSubRow]
+    total: int
+    kpi: LookupKpi
+    can_see_value: bool
+
+
+# ════════════════════════════ Màn 7: chi tiết một mã (`GET /api/stock/items/{product_code}?site_id=&date_from=&date_to=`) ═════
+
+class ItemProduct(BaseModel):
+    id: int
+    code: str
+    name: str
+    brand_name: str = ""
+    group_name: str = ""
+    unit_name: str = ""
+
+
+class SiteRef(BaseModel):
+    id: int
+    name: str
+
+
+class ItemKpi(BaseModel):
+    qty: Qty                                    # tồn tại kho (kho vật lý) hoặc kho tổng
+    usable_qty: Qty
+    defect_qty: Qty
+    transit_qty: Qty
+    arriving_qty: Qty
+    incoming_qty: Qty
+    avg_cost: Money = None
+    value: Money = None
+    min_qty: Qty | None = None
+    short_qty: Qty | None = None
+    reorder_qty: Qty | None = None
+
+
+class ItemPeriod(BaseModel):
+    """Ô *Tiền trong kỳ*; cả ô là `None` khi thiếu `stock_value.read`."""
+
+    date_from: date
+    date_to: date
+    opening_qty: Qty
+    opening_value: Decimal
+    in_value: Decimal
+    out_value: Decimal
+    closing_value: Decimal
+    scrap_value: Decimal
+
+
+class ItemMove(BaseModel):
+    """Một dòng sổ của mã. `internal` = chuyển giữa hai kho con cùng phạm vi đang xem (không đổi tồn tổng)."""
+
+    date: date
+    doc_id: int
+    doc_code: str
+    reason: str = ""
+    sub_label: str = ""
+    in_qty: Qty
+    out_qty: Qty
+    balance_qty: Qty
+    unit_cost: Money = None
+    in_value: Money = None
+    out_value: Money = None
+    balance_value: Money = None
+    internal: bool = False
+    source_label: str = ""                      # chứng từ gốc, ví dụ mã ĐMH
+    source_url: str = ""                        # đường dẫn trong ERP v2 tới chứng từ gốc
+
+
+class DocRef(BaseModel):
+    id: int
+    code: str
+
+
+class ItemPurchaseOrder(BaseModel):
+    po_id: int
+    po_code: str
+    supplier_name: str = ""
+    order_date: date | None = None
+    ordered_qty: Qty
+    received_qty: Qty
+    remaining_qty: Qty
+    unit_price: Decimal
+    amount: Decimal
+    receipts: list[DocRef]                      # phiếu nhập kho theo ĐMH
+    payment_requests: list[DocRef]              # yêu cầu thanh toán
+    payment_label: str = ""                     # ví dụ *Đã trả 60%*
+
+
+class ItemDetailOut(BaseModel):
+    product: ItemProduct
+    site: SiteRef | None = None                 # `None` = Kho tổng
+    sites: list[SiteRef]                        # ô *Đang xem tại*
+    kpi: ItemKpi
+    subs: list[SubQty]
+    transit: list[TransitLine]
+    period: ItemPeriod | None = None
+    moves: list[ItemMove]
+    moves_total: int
+    purchase_orders: list[ItemPurchaseOrder] | None = None   # `None` khi thiếu quyền xem giá
+    can_see_value: bool
+
+
+# ════════════════════════════ Màn 6 (đợt 2): nhận phiếu chuyển hai bước ════════════════════════════
+
+class ReceiveLineIn(BaseModel):
+    line_id: RefId                              # dòng của phiếu chuyển
+    received_qty: Decimal = Field(max_digits=18, decimal_places=3, ge=0)
+    to_sub_id: RefId | None = None              # trống: kho con đích ghi trên phiếu
+    shortage_action: Literal["in_transit", "loss", "defect"] | None = None   # bắt buộc khi nhận thiếu
+
+
+class ReceiveIn(BaseModel):
+    """`POST /api/stock/docs/{id}/receive`."""
+
+    lines: list[ReceiveLineIn] = Field(min_length=1, max_length=2000)
+    note: Str255 = ""

@@ -2,26 +2,42 @@
 
 | | |
 |---|---|
-| Bản | 0.1 |
+| Bản | 0.2 |
 | Ngày | 12/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Hiệu lực |
 | CR liên quan | bao-CR-810 |
 
-Thiết kế: [plan.md](plan.md) bản 0.2. Bản phác: [mockup-chi-tiet-kho.html](mockup-chi-tiet-kho.html) (bản phác 8). Chủ dự án duyệt bản phác
+Thiết kế: [plan.md](plan.md) bản 0.3 (đã gỡ năm điểm chặn của lượt rà). Bản phác: [mockup-chi-tiet-kho.html](mockup-chi-tiet-kho.html) (bản phác 9). Chủ dự án duyệt bản phác
 và cho làm trên ERP chính ngày 12/12/2026: **màu sắc, bố cục, cách bày làm theo bản phác**.
 
 ## 1. Chia việc
 
 | Phần | Người làm | Nội dung | Phụ thuộc |
 |---|---|---|---|
-| **A. Nền máy chủ** | Agent 2 | Model, migration, bộ mã, script chuyển dữ liệu cũ, luật kho con, các đường API ở mục 3, chuyển hai bước (nhận hàng ở kho đến) | Không. Làm TRƯỚC: đẩy mục 3.1 + schema trả về sớm nhất để B, C nối |
+| **A. Nền máy chủ** | Agent 2 | Theo bốn cụm của plan mục 12: (a) mô hình, migration, bộ mã, luật kho con, script chuyển dữ liệu, API danh mục và tồn ở mục 3; (b) màn thủ kho và đồng bộ ĐMH theo kho con mặc định (plan 4.4); (c) chuyển hai bước và tách phiếu (plan 4.2, 4.3, 4.5); (d) báo cáo (Cần đặt thêm, Hủy với kế toán, mã Misa). Danh sách tệp phải đổi: mục 7 của báo cáo rà | Không. Làm TRƯỚC: đẩy mục 3.1 + schema trả về sớm nhất để B, C nối |
 | **B. Màn danh mục** | Agent 3 | Menu Kho bốn nhóm; màn 1 Danh mục kho; màn 2 Chi tiết kho vật lý; màn 4 Thêm / sửa kho và kho con | Hợp đồng mục 3; dựng giao diện trước bằng dữ liệu giả trong bài kiểm |
 | **C. Màn tồn** | Agent 4 | Màn 3 Kho tổng; màn 8 Tồn kho; màn 7 Chi tiết một mã (thay màn Thẻ kho) | Như B |
 | **D. Phiếu, nhật ký, báo cáo** (đợt 2) | Ai xong đợt 1 trước | Màn 5, 6, 9 (làm lại theo bản phác, có hộp Nhận hàng hai bước), màn 10, màn 11 | A xong phần chuyển hai bước |
 | Điều phối, rà, gộp | A1 | Chuyển kết quả rà vai thủ kho + kế toán; rà độc lập từng phần trước khi coi là xong; báo chủ dự án | |
 
 Số màn theo bảng mục 5 của `plan.md`.
+
+**Chỗ dừng phần B (12/12/2026, Agent 3).** Mã màn 1, 2, 4 đã viết nhưng CHƯA commit vì chưa qua cổng kiểm (nằm ở worktree
+`procurement-cr810b`, chưa nối vào route): kiểu
+dữ liệu khớp `warehouse_schema.py` (`types/warehouse-site.ts`), hàm gọi API theo đường mục 3.2 (`api/warehouse-site-api.ts`,
+`hooks/use-warehouse-sites.ts`), luật bày số (`utils/site-stock.ts`, `utils/warehouse-tree-rows.ts`,
+`utils/sub-warehouse-draft.ts`, `utils/qc-split.ts`), các thành phần (`components/site-form-dialog.tsx`,
+`sub-warehouse-editor.tsx`, `site-info-cards.tsx`, `site-stock-panel.tsx`, `qc-done-dialog.tsx`, `sub-warehouse-badges.tsx`)
+và hai màn mới ở tệp riêng `pages/warehouse-site-list-page.tsx`, `pages/warehouse-site-detail-page.tsx`; thêm khóa `warehouseTree`, `siteMatrix` ở
+`shared/constants/query-keys.ts`, tùy chọn `enabled` cho `useItemGroupOptions`. Route
+`/inventory/warehouses` và `/:id` vẫn chạy màn cũ (khung CRUD). Chưa có bài kiểm cho phần mới. Việc kế: (0) chạy cổng kiểm cho phần mã trên rồi commit; (1) viết bài kiểm
+dữ liệu giả cho ba màn; (2) nối hai màn mới vào route, gỡ màn cũ (`config/warehouse-crud.tsx`, `warehouse-columns.tsx`, bốn
+tab `components/warehouse-*-tab.tsx`, `warehouse-children-table.tsx`, `warehouse-ref-fields.tsx`) và thay
+`pages/warehouse-detail-page.test.tsx`; (3) nối API thật khi Agent 2 xong bước 2, link mã hàng đổi sang `appRoutes.inventory.stockItem(code, siteId)` (đường *Kiểm xong*
+`POST /api/stock/subs/{id}/qc-done` là tên đề xuất, chưa có trong hợp đồng); (4) sắp lại menu bốn nhóm sau khi merge ba mục
+của Agent 4 (Kho tổng, Tồn kho, chuyển hướng `production-stock`), Tồn theo Thu mua chỉ bỏ khỏi menu. Bỏ tab Thủ kho thì
+chưa có chỗ gán thủ kho trên giao diện mới: cần A1 chốt chỗ đặt.
 
 ## 2. Luật chung cho cả ba phần
 
@@ -46,7 +62,9 @@ Tên đường dưới là đề xuất; Agent 2 được đổi nhưng phải g
 - `SubWarehouseKind`: `USABLE = 1`, `PENDING_QC = 2`, `DEFECT = 3`, `HELD = 4`, `SCRAP = 5` → cột `tab_warehouse.sub_kind` (chỉ cấp 2).
 - `WarehouseType` thêm `PORT = 5` (Kho cảng). `TRANSIT` chỉ còn là Đang vận chuyển.
 - Cột mới: `ward`, `province`, `contact_email`, `receiving_hours`, `sort_order` (thứ tự cột kho con). Ghi chú giao hàng dùng `note`.
-- Bộ mã khai ở `status_catalog.py` + `code_sets.py`, sinh bản TypeScript bằng `gen_status_ts.py`.
+- Bộ mã khai ở `backend/app/core/stock_codes.py` (nạp qua `code_sets.py`), sinh bản TypeScript bằng `gen_status_ts.py`.
+  `SubWarehouseKind` có thêm `NONE = 0` (kho tổng, kho vật lý, kho cũ chưa xếp). Migration `stock815` tạo `KHOTONG`, `VANCHUYEN`
+  (kho con `VANCHUYEN1`), `KHOCANG` (kho con `KHOCANG1`). Kho cảng vẫn chọn được ở ĐMH (hàng nhập khẩu nhận ở cảng).
 
 ### 3.2. Đường API
 
@@ -63,14 +81,33 @@ Tên đường dưới là đề xuất; Agent 2 được đổi nhưng phải g
 | `GET /api/stock/items/{product_code}?site_id=` | Màn 7 | Không có `site_id` = Kho tổng. Số theo kho con, tiền trong kỳ (đầu kỳ, nhập, xuất, cuối kỳ), các lần nhập xuất kèm tiền, các ĐMH của mã (lần giao, YCTT, đã trả) |
 | `POST /api/stock/docs/{id}/receive` | Màn 6 (đợt 2) | Kho đến nhận phiếu chuyển hai bước, số thực nhận, cách xử lý phần thiếu (còn trên đường, hao hụt, lỗi) |
 
-Luật số theo mục 3 của `plan.md` (tồn tại kho, kho tổng, dùng được, thiếu, ĐMH đang về không cộng, giá trị không gồm VAT, giữ hộ không giá trị).
+**Đã chốt 12/12/2026 (Agent 2, theo đề xuất dạng dữ liệu của Agent 4):** dạng trả về đầy đủ ở `doc/erp/kho/tai-lieu-ky-thuat/api.md`
+mục 2 và lớp Pydantic `backend/app/modules/stock/warehouse_schema.py`. Đổi so với bảng trên: phần mở dòng màn 3 là đường riêng
+`GET /api/stock/total-matrix/expand?product_code=`; `transit-docs` nhận `late_days`, `only_late`; danh sách trả `items` + `total` + `kpi`;
+tên trường `incoming_qty` (ĐMH đang về), `by_site` / `by_sub` (số theo cột).
+
+Luật số theo mục 3 của `plan.md` bản 0.3 (bảng theo từng cấp 3.1). Đổi tên so với bản phác 8: cột *Đang chuyển tới* thành **Đang tới**, *Thiếu* thành **Thiếu so với mức**; báo cáo đề xuất đặt dùng **Cần đặt thêm**. Dòng gộp nhiều công ty chỉ trả tiền khi người xem được xem tiền mọi công ty trong dòng (plan 3.2); màn 3, 7, 8 nhận tham số `company_id`.
 
 ### 3.3. Thay đổi mã cũ (Agent 2)
 
 Theo mục 6 và 7 của `plan.md`: bỏ kiểm vòng lặp cha ở `catalog/warehouse_rules.py`, suy `condition` và `owner_type` từ loại kho con nhận,
 script chuyển dữ liệu cũ (chạy thử in danh sách trước; chỉ chạy ở local), bỏ `is_group` / `is_defect` / `uses_stock_ledger` khỏi API ghi.
 
-## 4. Lượt rà thiết kế đang chạy
+## 4. Lượt rà thiết kế
 
-Một agent đang rà `plan.md` theo vai thủ kho và kế toán. Có điểm **chặn** thì A1 gửi tới người làm phần liên quan và sửa tệp này; phần
-không dính điểm chặn cứ làm tiếp.
+Lượt rà theo vai thủ kho và kế toán xong ngày 12/12/2026: [reports/ra-soat-vai-thu-kho-ke-toan.md](reports/ra-soat-vai-thu-kho-ke-toan.md).
+Năm điểm chặn đã gỡ ở `plan.md` bản 0.3. Phần chờ kế toán xác nhận (plan mục 8) không chặn lập trình.
+
+## 5. Chỗ dừng ngày 12/12/2026
+
+**Phần C (Agent 4), commit `4aa038f61`:** xong giao diện màn 3 Kho tổng, màn 8 Tồn kho, màn 7 Chi tiết một mã theo schema máy chủ
+`35bb60a47`, chạy bằng dữ liệu giả trong bài kiểm; đã gỡ màn Tồn kho sản xuất cũ (đường cũ chuyển hướng sang màn 8). Hai màn
+Tồn theo Thu mua giữ nguyên tới khi làm thiết kế 04.
+
+Việc kế của phần C:
+
+1. Nối đường API thật khi phần A đẩy các đường mục 3.2; đề nghị phần A trả thêm `sites` ở `lookup` cho ô lọc Kho của màn 8.
+2. Ba chỗ nhỏ theo plan bản 0.3 / 0.4 chưa làm: khối ĐMH ở màn 7 thêm điều kiện giao diện có quyền xem ĐMH và thanh toán (hiện
+   chỉ dựa vào máy chủ trả `null`); ghi chú *tiền để trống vì dòng gộp nhiều công ty* ở chú thích màn 3 và màn 7 (màn 8 đã có);
+   câu giải thích *Thiếu so với mức* ở chú thích màn 8 và chú thích hàm `stockStatus` đổi sang công thức *mức − (dùng được + đang tới)*.
+3. Soát trên trình duyệt với dữ liệu thật; Xuất Excel màn 7 và 8 chờ có đường xuất trong hợp đồng.
