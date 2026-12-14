@@ -17,15 +17,18 @@ from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
 from . import count_service, doc_service, notify_service, po_receipt_sync, posting_service, scope_guard
-from .model import StockDoc
-from .schema import StockDocCancel, StockDocConfirm, StockDocCreate, StockDocUpdate
+from app.core.stock_codes import StockDocType, TransferKind
+
+from .model import StockDoc, StockReason
+from .reason_seed import REASON_TRANSFER
+from .schema import InternalMoveIn, StockDocCancel, StockDocConfirm, StockDocCreate, StockDocUpdate
 
 router = APIRouter(prefix="/api/stock", tags=["stock"])
 
 ENTITY = "stock_doc"
 VALUE_ENTITY = "stock_value"
 DOC_FILTERABLE = ["doc_type", "status", "company_id", "reason_id", "partner_id", "source_type", "source_id", "is_auto",
-                  "created_by"]
+                  "created_by", "transfer_kind"]
 OUT_OF_SCOPE = "Công ty của phiếu nằm ngoài phạm vi dữ liệu của bạn"
 
 
@@ -87,9 +90,11 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
 
     Quyền `stock_doc.read`, trong phạm vi pháp nhân và người lập. Lọc: loại phiếu, trạng thái, công ty, loại nhập xuất, nhà
     cung cấp, người lập (`created_by`), `warehouse_id` (kho xuất hoặc kho nhận), `date_from` / `date_to` theo ngày của phiếu, `q` tìm theo số phiếu,
-    số chứng từ gốc, số hóa đơn.
+    số chứng từ gốc, số hóa đơn, `transfer_kind`. Không gửi `transfer_kind` thì ẩn phiếu *ghi nhận nội bộ* (D15); sổ vẫn có dòng.
     """
     query = apply_filters(db.query(StockDoc), StockDoc, request, DOC_FILTERABLE)
+    if not (request.query_params.get("transfer_kind") or "").strip():
+        query = query.filter(StockDoc.transfer_kind != int(TransferKind.INTERNAL))
     query = apply_scope(query, StockDoc, ENTITY, user, get_perm_profile(db, user))
     params = request.query_params
     warehouse_id = (params.get("warehouse_id") or "").strip()
@@ -143,6 +148,40 @@ def create_stock_doc(data: StockDocCreate, background_tasks: BackgroundTasks, db
     payload = doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id))
     notify_service.notify_pending_confirmation(db, payload["id"], user, background_tasks)
     return success(payload, "Đã tạo phiếu nháp", 201)
+
+
+@router.post("/docs/internal-move")
+def internal_move(data: InternalMoveIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
+    """Ghi nhận nội bộ (plan bản 0.5 mục 4.1, 05-man-hinh D15): chuyển giữa hai kho con của CÙNG một kho vật lý.
+
+    Máy lập phiếu chuyển kiểu *ghi nhận nội bộ* và xác nhận ngay trong một giao dịch: không nháp, không bước duyệt, không bắt lý
+    do, không cần người xác nhận khác người lập. Quyền `stock_doc.create` trong phạm vi công ty. Kho con đến là Lỗi / Hủy, hai kho
+    khác kho vật lý, thiếu tồn: 400 kèm `details`, không phiếu nào được ghi. Cảnh báo (nếu có) trả kèm, không chặn.
+    """
+    reason_id = db.query(StockReason.id).filter(StockReason.code == REASON_TRANSFER).scalar()
+    if not reason_id:
+        raise HTTPException(400, "Chưa có loại nhập xuất Chuyển kho; chạy seed loại nhập xuất")
+    payload = {"doc_type": int(StockDocType.TRANSFER), "transfer_kind": int(TransferKind.INTERNAL), "company_id": data.company_id,
+               "warehouse_id": data.from_sub_id, "to_warehouse_id": data.to_sub_id, "reason_id": reason_id,
+               "doc_date": data.doc_date, "note": data.note, "lines": [line.model_dump() for line in data.lines]}
+    try:
+        doc = doc_service.create_doc(db, payload, user.id)
+    except HTTPException:
+        db.rollback()
+        raise
+    _ensure_in_scope(db, doc, user, "create")
+    doc_id = doc.id
+    #  Chưa commit: lỗi chặn thì hàm xác nhận lùi cả giao dịch, phiếu vừa lập cũng mất (không để lại nháp).
+    result = posting_service.post_stock_doc(db, doc_id, user.id, acknowledged=True, enforce_maker_checker=False,
+                                            may_backdate=_may_backdate(db, user))
+    if result.errors:
+        return _blocked(result)
+    db.commit()
+    doc = db.get(StockDoc, doc_id)
+    record(db, user.id, ENTITY, doc.id, "create", f"Ghi nhận nội bộ, số {doc.doc_no}", doc_code=doc.code)
+    show_value = _can_see_value(db, user, doc.id)
+    return success({**result.as_dict(show_value=show_value), "doc": doc_service.serialize_doc(db, doc, show_value)},
+                   "Đã ghi nhận", 201)
 
 
 @router.post("/docs/{doc_id}/copy")

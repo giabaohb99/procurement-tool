@@ -230,14 +230,22 @@ def _host(accs: dict, product_id: int) -> Acc:
     return rows[0] if rows else _acc(accs, product_id, None)
 
 
+def _held_only(acc: Acc) -> bool:
+    """Dòng chỉ có hàng giữ hộ (hàng của người khác): không tính vào tồn, không mang mức chung (bản rà vòng 3, G3-2)."""
+    has_held = acc.held > 0 or acc.qty.get(HELD, ZERO) > 0
+    return has_held and not (acc.on_hand or acc.transit_qty or acc.port_qty or acc.arriving or acc.qty.get(SCRAP, ZERO))
+
+
 def _attach_levels(accs: dict, levels: dict[tuple[int, int | None], Decimal]) -> None:
-    """Mức có thương hiệu gắn đúng dòng đó (trước). Mức chung (A1 chốt N2-1): gắn vào dòng đầu chưa có mức riêng, cờ `level_common`;
-    mã chưa có dòng nào thì tạo dòng trống; mọi thương hiệu đã có mức riêng thì bỏ qua mức chung (không sinh dòng ma)."""
+    """Mức có thương hiệu gắn đúng dòng đó (trước). Mức chung (A1 chốt N2-1, N3-1): có hiệu lực khi mã còn ít nhất một dòng tồn
+    chưa có mức riêng (gắn vào dòng đầu, cờ `level_common`), hoặc mã chưa có dòng tồn nào (gắn vào dòng không thương hiệu, tạo
+    nếu chưa có). Mọi dòng tồn đã có mức riêng thì bỏ qua, không sinh dòng ma. Dòng chỉ có hàng giữ hộ không tính là dòng tồn."""
+    stocked = {key for key, acc in accs.items() if not _held_only(acc)}
     for (product_id, brand_id), min_qty in sorted(levels.items(), key=lambda kv: kv[0][1] is None):
         if brand_id is not None:
             _acc(accs, product_id, brand_id).min_qty = min_qty
             continue
-        rows = sorted((a for (p, _), a in accs.items() if p == product_id), key=lambda a: (a.brand_id is not None, a.brand_id or 0))
+        rows = sorted((accs[k] for k in stocked if k[0] == product_id), key=lambda a: (a.brand_id is not None, a.brand_id or 0))
         free = [a for a in rows if a.min_qty is None]
         if rows and not free:
             continue

@@ -612,6 +612,7 @@ Phần máy chủ của [chức năng 03](../chuc-nang/03-thu-kho-nhan-hang-theo
 | `tab_warehouse` | `alias` VARCHAR(255), mặc định rỗng | Tên gọi khác của kho, để tìm |
 | `tab_po_delivery` | `created_source` SMALLINT, mặc định 1 | Bộ mã `DeliverySource`: 1 kế hoạch (thu mua lập, mọi lần giao cũ) · 2 ngoài kế hoạch (kho thêm) |
 | `tab_stock_doc` | `po_sync_mode` SMALLINT, mặc định 0 | Bộ mã `PoSyncMode`: phiếu theo ĐMH thế nào (mục 5); phiếu cũ là 0, giữ luật cũ |
+| `tab_stock_doc` | `transfer_kind` SMALLINT, mặc định 0 (migration `stock820`) | Bộ mã `TransferKind`: 0 chuyển thường · 1 ghi nhận nội bộ · 2 chuyển lỗi / hủy (plan phần kho ba cấp bản 0.5 mục 4.1); phiếu khác loại chuyển luôn 0 |
 
 **`tab_warehouse_keeper` (mới): gán thủ kho.** `warehouse_id` (FK kho, xóa theo) · `user_id` (FK tài khoản, xóa theo) ·
 `company_id` (FK công ty, trống là mọi công ty) · `note` VARCHAR(255) · bốn cột người tạo / sửa. Cột tính `company_key =
@@ -813,6 +814,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 29 | Dòng đếm của phiếu điều chỉnh (kiểm kê bản nhẹ) phải có số đếm; câu báo ghi số dòng và mã | Chặn |
 | 30 | Một dòng tồn đã có dòng đếm trên phiếu thì không có thêm dòng nào khác cùng dòng tồn đó | Chặn |
 | 31 | Lúc xác nhận phiếu đếm, tồn sổ ngày của phiếu khác số đã lưu (có phát sinh tới ngày đó ghi sau lần lưu): số đếm sẽ hút phát sinh đó vào chênh; câu báo nêu số dòng, mã, gợi ý lưu lại phiếu để lấy lại tồn sổ | Cảnh báo |
+| 32 | Kiểu phiếu chuyển (`transfer_kind`, bao-CR-810 D15): ghi nhận nội bộ và chuyển lỗi / hủy chỉ giữa hai kho con cùng kho vật lý; ghi nhận nội bộ không đưa hàng vào kho con Lỗi / Hủy; phiếu chuyển vào Lỗi / Hủy cùng kho vật lý phải là chuyển lỗi / hủy (máy xếp lúc lưu) và có ghi lý do ở ô Ghi chú. Phiếu hủy được miễn | Chặn |
 
 ## 8. Báo cáo, truy vấn và chỉ mục
 

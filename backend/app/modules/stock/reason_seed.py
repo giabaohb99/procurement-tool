@@ -55,6 +55,7 @@ SYSTEM_REASONS: tuple[tuple, ...] = (
 #  Mã các loại mà hàm xác nhận phiếu và các script gọi đích danh.
 REASON_OPENING = "NHAP_DAU"
 REASON_PURCHASE = "NHAP_MUA"
+REASON_TRANSFER = "CHUYEN_KHO"   # loại nhập xuất máy gắn cho phiếu ghi nhận nội bộ (D15)
 
 
 def ensure_stock_reasons(db: Session) -> int:

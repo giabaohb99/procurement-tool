@@ -685,6 +685,13 @@ export const SUPPLIER_LEGAL_TYPE: readonly StatusOption[] = [
   {"value": "household", "label": "Hộ kinh doanh", "sort_order": 0, "is_terminal": false, "is_exception": false},
 ]
 
+/** Kiểu phiếu chuyển */
+export const TRANSFER_KIND: readonly StatusOption[] = [
+  {"value": "0", "label": "Chuyển thường", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Ghi nhận nội bộ", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Chuyển lỗi / hủy", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
 /** Chức năng được bấm */
 export const UI_ACTION: readonly StatusOption[] = [
   {"value": "1", "label": "Ẩn/hiện cột", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -1287,6 +1294,13 @@ export const SUPPLIER_CODE_STATUS_CODE = {
   STOPPED: 3,
 } as const
 
+/** Kiểu phiếu chuyển — khóa → mã gửi lên backend. */
+export const TRANSFER_KIND_CODE = {
+  NORMAL: 0,
+  INTERNAL: 1,
+  TO_DEFECT: 2,
+} as const
+
 /** Chức năng được bấm — khóa → mã gửi lên backend. */
 export const UI_ACTION_CODE = {
   COLUMN_TOGGLE: 1,
@@ -1530,6 +1544,7 @@ export const STATUS_SETS = {
   sub_warehouse_kind: SUB_WAREHOUSE_KIND,
   supplier_code_status: SUPPLIER_CODE_STATUS,
   supplier_legal_type: SUPPLIER_LEGAL_TYPE,
+  transfer_kind: TRANSFER_KIND,
   ui_action: UI_ACTION,
   ui_app: UI_APP,
   ui_event_type: UI_EVENT_TYPE,
