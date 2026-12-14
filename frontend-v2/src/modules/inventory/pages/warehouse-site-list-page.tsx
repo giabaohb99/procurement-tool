@@ -105,9 +105,18 @@ export function WarehouseSiteListPage() {
         wrap: true,
         cell: (row) => {
           const item = row.kind === 'total' ? row.total : row.site
+          const alias = item.alias?.trim()
           return (
-            <span>
-              <span className="font-semibold">{item.code}</span> {item.name}
+            <span className="flex min-w-0 flex-col">
+              <span>
+                <span className="font-semibold">{item.code}</span> {item.name}
+              </span>
+              {/* Mã liên kết có khi là tên pháp lý rất dài: cắt một dòng, rê chuột xem đủ (A1 soát màn 1, 14/12). */}
+              {alias && (
+                <span className="truncate text-xs text-muted-foreground" title={alias}>
+                  {alias}
+                </span>
+              )}
             </span>
           )
         },

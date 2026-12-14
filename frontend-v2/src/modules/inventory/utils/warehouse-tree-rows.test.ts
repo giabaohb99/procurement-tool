@@ -8,7 +8,7 @@ import {
   listProvinces,
   SYSTEM_KIND_FILTER,
 } from './warehouse-tree-rows'
-import { TREE } from './warehouse-site-fixture'
+import { AGRI, DEGO_CT, OLD_SITE, TREE } from './warehouse-site-fixture'
 
 const codes = (filters = DEFAULT_WAREHOUSE_LIST_FILTERS) =>
   buildWarehouseListRows(TREE, filters).map((row) => (row.kind === 'total' ? row.total.code : row.site.code))
@@ -16,6 +16,20 @@ const codes = (filters = DEFAULT_WAREHOUSE_LIST_FILTERS) =>
 describe('warehouse list rows', () => {
   it('pins the total warehouse first and the two system warehouses last', () => {
     expect(codes()).toEqual(['KHOTONG', 'AGRI', 'DEGOCT', 'VANCHUYEN', 'KHOCANG'])
+  })
+
+  it('keeps the server order of sites (sort_order then code), not the code order', () => {
+    //  Máy chủ xếp Nhà máy (DEGOCT) trước Nơi gia công (AGRI) theo `sort_order`; giao diện không được xếp lại theo mã
+    //  (A1 soát màn 1 ngày 14/12: bản trước xếp theo mã nên AGRI nhảy lên đầu).
+    const tree = { ...TREE, sites: [DEGO_CT, AGRI, OLD_SITE] }
+    const order = (status: string) =>
+      buildWarehouseListRows(tree, { ...DEFAULT_WAREHOUSE_LIST_FILTERS, status }).map((row) =>
+        row.kind === 'total' ? row.total.code : row.site.code,
+      )
+    expect(order('on')).toEqual(['KHOTONG', 'DEGOCT', 'AGRI', 'VANCHUYEN', 'KHOCANG'])
+    //  Kho ngừng dùng vẫn xuống sau, phần còn lại giữ nguyên thứ tự máy chủ.
+    expect(buildWarehouseListRows({ ...tree, sites: [OLD_SITE, DEGO_CT, AGRI] }, { ...DEFAULT_WAREHOUSE_LIST_FILTERS, status: 'all' })
+      .map((row) => (row.kind === 'total' ? row.total.code : row.site.code))).toEqual(['KHOTONG', 'DEGOCT', 'AGRI', 'CU', 'VANCHUYEN', 'KHOCANG'])
   })
 
   it('keeps the pinned rows when a filter matches nothing', () => {

@@ -88,6 +88,22 @@ describe('WarehouseSiteListPage (screen 1)', () => {
     expect(within(getRowOf('CU')).getByText('Ngừng dùng')).toBeInTheDocument()
   })
 
+  it('shows the link code as a grey line under the name, full text on hover, nothing when empty', async () => {
+    const longAlias = 'Công ty TNHH Một thành viên Sản xuất Thương mại Hà Long, chi nhánh khu công nghiệp số 2'
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/api/stock/warehouse-tree'
+          ? { ...TREE, sites: TREE.sites.map((site) => (site.code === 'AGRI' ? { ...site, alias: `  ${longAlias} ` } : site)) }
+          : { items: [], total: 0 },
+      ),
+    )
+    renderAt()
+    await screen.findByText('DEGOCT')
+    expect(within(getRowOf('DEGOCT')).getByText('CT,DEGO-CT')).toHaveAttribute('title', 'CT,DEGO-CT')
+    //  Tên dài cắt một dòng, rê chuột xem đủ; khoảng trắng đầu cuối bỏ.
+    expect(within(getRowOf('AGRI')).getByText(longAlias)).toHaveAttribute('title', longAlias)
+  })
+
   it('labels each sub warehouse and flags the one whose ledger is not on', async () => {
     renderAt()
     await screen.findByText('DEGOCT')

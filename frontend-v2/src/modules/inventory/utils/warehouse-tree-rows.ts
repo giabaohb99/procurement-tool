@@ -71,14 +71,19 @@ export function matchesSiteFilters(site: WarehouseSite, filters: WarehouseListFi
   return true
 }
 
-/** Dựng dòng cho bảng: Kho tổng · kho vật lý khớp lọc (đang dùng trước, rồi theo mã) · hai kho hệ thống. */
+/**
+ * Dựng dòng cho bảng: Kho tổng · kho vật lý khớp lọc · hai kho hệ thống.
+ *
+ * Kho vật lý giữ ĐÚNG thứ tự máy chủ trả (`sort_order` rồi mã, `warehouse_tree._sort_key`; `SiteOut` không mang
+ * `sort_order`), cùng thứ tự cột kho của màn 3. Chỉ đẩy kho ngừng dùng xuống sau (sắp ổn định, không đảo thứ tự còn lại).
+ */
 export function buildWarehouseListRows(tree: WarehouseTree | undefined, filters: WarehouseListFilters): WarehouseListRow[] {
   if (!tree) return []
   const rows: WarehouseListRow[] = []
   if (tree.total) rows.push({ kind: 'total', id: `total-${tree.total.id}`, total: tree.total })
   const sites = tree.sites
     .filter((site) => matchesSiteFilters(site, filters))
-    .sort((a, b) => Number(b.is_active) - Number(a.is_active) || a.code.localeCompare(b.code))
+    .sort((a, b) => Number(b.is_active) - Number(a.is_active))
   for (const site of sites) rows.push({ kind: 'site', id: `site-${site.id}`, site })
   for (const site of tree.system_sites) rows.push({ kind: 'system', id: `system-${site.id}`, site })
   return rows
