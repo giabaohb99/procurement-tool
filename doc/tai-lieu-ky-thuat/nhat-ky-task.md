@@ -448,6 +448,10 @@ chuyển vào kho con Lỗi / Hủy ghi nhãn cạnh trạng thái, ô Ghi chú 
 báo đúng câu của máy chủ. Đường lập phiếu điền sẵn nhận thêm kho nhận và số lượng để nút chuyển kho con ở màn chi tiết kho dùng.
 Bấm Enter trên dòng mở phiếu ở màn Phiếu kho và bảng phiếu đang vận chuyển. 430 bài kiểm của thư mục Kho đạt.
 
+**Chuyển ra khỏi kho Lỗi / Hủy cũng phải ghi lý do (14/12/2026, N4-1):** phiếu chuyển có kho đi là kho con Lỗi hoặc Hủy (ví dụ
+hàng sửa xong đưa về kho dùng được) cũng mang nhãn *Chuyển lỗi / hủy* và bắt ô lý do như chiều vào, cùng câu báo. Phiếu đang soạn
+xét loại kho con của cả hai đầu; phiếu đã lưu theo kiểu máy chủ xếp. 452 bài kiểm của thư mục Kho đạt.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
