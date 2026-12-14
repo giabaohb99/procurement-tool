@@ -168,10 +168,11 @@ export function moveDraft<T>(rows: T[], index: number, step: -1 | 1): T[] {
   return next
 }
 
+/** Một việc của bảng kho con; `key` là khóa dòng nháp sinh ra việc đó, để ghi kết quả về đúng dòng khi lưu dừng giữa chừng. */
 export type SubSaveOperation =
-  | { type: 'create'; payload: SubCreatePayload }
-  | { type: 'update'; id: number; payload: SubUpdatePayload }
-  | { type: 'delete'; id: number }
+  | { type: 'create'; key: string; payload: SubCreatePayload }
+  | { type: 'update'; key: string; id: number; payload: SubUpdatePayload }
+  | { type: 'delete'; key: string; id: number }
 
 function toPayload(draft: SubWarehouseDraft, sortOrder: number): SubCreatePayload {
   return {
@@ -209,13 +210,13 @@ export function diffSubWarehouses(original: SubWarehouse[], drafts: SubWarehouse
   let order = 0
   for (const draft of drafts) {
     if (draft.removed) {
-      if (draft.id !== null && !draft.has_docs) deletes.push({ type: 'delete', id: draft.id })
+      if (draft.id !== null && !draft.has_docs) deletes.push({ type: 'delete', key: draft.key, id: draft.id })
       continue
     }
     order += 1
     const payload = toPayload(draft, order)
     if (draft.id === null) {
-      others.push({ type: 'create', payload })
+      others.push({ type: 'create', key: draft.key, payload })
       continue
     }
     const before = byId.get(draft.id)
@@ -233,7 +234,7 @@ export function diffSubWarehouses(original: SubWarehouse[], drafts: SubWarehouse
       if (payload.code !== before.code) changes.code = payload.code
       if (payload.sub_kind !== before.sub_kind) changes.sub_kind = payload.sub_kind
     }
-    if (Object.keys(changes).length > 0) others.push({ type: 'update', id: draft.id, payload: changes })
+    if (Object.keys(changes).length > 0) others.push({ type: 'update', key: draft.key, id: draft.id, payload: changes })
   }
   return [...deletes, ...others]
 }
