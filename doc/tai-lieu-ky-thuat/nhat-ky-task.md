@@ -564,6 +564,13 @@ giao kho nào. Liên hệ quản lý kho để được giao.* thay cho bảng t
 không tự suy ra. Danh sách phiếu kho và màn nhận hàng chưa có câu vì máy chủ chưa gửi ở hai đường đó. Kiểm kiểu,
 lint không lỗi; 16 bài kiểm mới trong đó; 485 trên 486 bài của thư mục Kho đạt, bài còn lại là hộp Thêm kho hết giờ khi chạy chung (chạy riêng đạt).
 
+Sửa theo bản rà (cùng ngày): câu lỗi gán tắt ngay khi người dùng đổi ô chọn; gán bị từ chối vì người đó còn dòng gán cũ ở kho con
+thì hiện nguyên văn câu của máy chủ. Câu *Chưa được giao kho nào* nay hiện thêm ở danh sách phiếu kho, màn nhận hàng theo ĐMH và tab
+Tồn kho của sản phẩm. Phiếu kho: khi máy chủ giấu số tồn (người xem thiếu quyền xem tồn hoặc kho ngoài phạm vi), cột *Tồn trước* /
+*Tồn sau* ghi dấu gạch, di chuột vào ghi *Không có quyền xem tồn kho này*, không còn ghi 0 và không tính thiếu hàng ở dòng đó (máy
+chủ vẫn chặn khi xác nhận). Mã: đổi tên hàm sang động từ, gom hằng gọi API im lặng về một chỗ, dời kiểu thủ kho sang nhóm kho vật lý.
+Kiểm kiểu, lint không lỗi; 793 bài của thư mục Kho và Sản xuất đạt (hộp Thêm kho có lượt hết giờ khi chạy chung như trước).
+
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam
 - date: 2026-12-11

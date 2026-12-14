@@ -1,7 +1,6 @@
-import type { AxiosRequestConfig } from 'axios'
-
 import { apiDelete, apiGet, apiPatch, apiPost, extractErrorMessage } from '@/core/api'
 import type { ListParams } from '@/shared/types/api'
+import { SILENT } from './request-options'
 import type {
   DeliveryPatchInput,
   ReceiptInput,
@@ -20,7 +19,6 @@ import type {
  * lý do và gợi ý *Thử ghi lại sổ kho*; để toast tự động thì người dùng đọc một câu cụt trong khi hộp vẫn mở.
  */
 const BASE = '/api/goods-receipt'
-const SILENT = { _silent: true } as AxiosRequestConfig
 
 export const receivingApi = {
   listPos: (params: ListParams) => apiGet<ReceivingPoPage>(`${BASE}/purchase-orders`, { params }),

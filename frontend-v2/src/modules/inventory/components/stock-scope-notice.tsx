@@ -1,10 +1,10 @@
 import { Info } from 'lucide-react'
 
-import { scopeNotice } from '../utils/stock-scope'
+import { buildScopeNotice } from '../utils/stock-scope'
 
 /** Dòng báo *Chưa được giao kho nào* (chữ của máy chủ), dạng thông tin, không phải lỗi. Không có `message` thì không vẽ gì. */
 export function StockScopeNotice({ message }: { message: string | null | undefined }) {
-  const text = scopeNotice(message)
+  const text = buildScopeNotice(message)
   if (!text) return null
   return (
     <p

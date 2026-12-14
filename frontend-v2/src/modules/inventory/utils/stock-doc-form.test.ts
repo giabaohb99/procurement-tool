@@ -13,6 +13,7 @@ import {
   emptyLine,
   hasBlockingErrors,
   lineFromDoc,
+  formatStockQty,
   mapPreviewByLine,
   parseCountedQty,
   parseDocType,
@@ -255,6 +256,20 @@ describe('mapPreviewByLine', () => {
     expect(mapPreviewByLine({ lines: legs }, 2).get(5)).toEqual({ before: 1, after: -1, shortage: 1 })
     //  Không biết kho giao (null) thì lấy lần đổi đầu tiên, không nổ.
     expect(mapPreviewByLine({ lines: legs }, null).get(5)?.after).toBe(2)
+  })
+
+  it('keeps hidden stock (null, viewer without stock rights or out of scope) as null: a dash, never 0 or a shortage', () => {
+    const map = mapPreviewByLine(
+      {
+        lines: [
+          { line_id: 3, line_no: 1, product_id: 7, warehouse_id: 2, brand_id: null, condition: 1, qty_before: null, qty_change: '-5', qty_after: null },
+        ],
+      },
+      2,
+    )
+    expect(map.get(3)).toEqual({ before: null, after: null, shortage: 0 })
+    expect(formatStockQty(null)).toBe('—')
+    expect(formatStockQty(0)).toBe('0')
   })
 })
 

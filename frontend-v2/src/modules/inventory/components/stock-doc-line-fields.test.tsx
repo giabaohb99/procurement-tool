@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { STOCK_DOC_TYPE_CODE } from '@/shared/constants/statuses'
-import { emptyLine } from '../utils/stock-doc-form'
+import { emptyLine, type LineStockView } from '../utils/stock-doc-form'
 import { getStockDocLineLayout, renderStockDocLineField, type StockDocLineFieldContext } from './stock-doc-line-fields'
 
 vi.mock('@/core/api', () => ({
@@ -15,7 +15,7 @@ vi.mock('@/core/api', () => ({
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
 
-function renderCell(key: string, line = emptyLine()) {
+function renderCell(key: string, line = emptyLine(), stock?: LineStockView) {
   const ctx: StockDocLineFieldContext = {
     layout: getStockDocLineLayout(STOCK_DOC_TYPE_CODE.RECEIPT, [line], true, false),
     editable: true,
@@ -26,6 +26,7 @@ function renderCell(key: string, line = emptyLine()) {
     onOpenEntry: vi.fn(),
     onCloseEntry: vi.fn(),
     update: vi.fn(),
+    stock,
   }
   render(<QueryClientProvider client={new QueryClient()}>{renderStockDocLineField(key, line, ctx)}</QueryClientProvider>)
 }
@@ -89,5 +90,23 @@ describe('receipt price updated from the PO (D19, price_updated_at)', () => {
   it('shows nothing, not a zero, when the server hides the money', () => {
     renderCell('amount', posted({ unit_cost: null, amount: null, current_unit_cost: null, current_amount: null }))
     expect(screen.queryByText(/^0$|lúc nhập|kế toán/)).not.toBeInTheDocument()
+  })
+})
+
+describe('stock before / after from the preview (hidden as null since aaf2b15b9)', () => {
+  const hidden: LineStockView = { before: null, after: null, shortage: 0 }
+
+  it('writes a dash, not 0, and reports no shortage', () => {
+    renderCell('qty_before', emptyLine(), hidden)
+    renderCell('qty_after', emptyLine(), hidden)
+    expect(screen.getAllByText('—')).toHaveLength(2)
+    expect(screen.getAllByTitle('Không có quyền xem tồn kho này')).toHaveLength(2)
+    expect(screen.queryByText(/thiếu/)).not.toBeInTheDocument()
+  })
+
+  it('still flags a real shortage', () => {
+    renderCell('qty_after', emptyLine(), { before: 3, after: -2, shortage: 2 })
+    expect(screen.getByText(/thiếu 2/)).toBeInTheDocument()
+    expect(screen.queryByTitle('Không có quyền xem tồn kho này')).not.toBeInTheDocument()
   })
 })

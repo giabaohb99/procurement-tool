@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Api from '@/core/api'
 
-import type { WarehouseKeeper } from '../types/receiving'
+import type { WarehouseKeeper } from '../types/warehouse-site'
 import { WarehouseKeepersTab } from './warehouse-keepers-tab'
 
 /**
@@ -134,6 +134,54 @@ describe('WarehouseKeepersTab (keepers by physical site)', () => {
     await user.click(screen.getByRole('button', { name: 'Gán thủ kho' }))
     await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+
+  it('shows the 409 sentence (still assigned at a sub-warehouse) word for word and clears it once the user changes a select', async () => {
+    const user = userEvent.setup()
+    apiPost.mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: {
+          success: false,
+          error: { code: '409', message: 'Người này đã được gán ở kho con Chờ kiểm (DEGOCT-CK): gỡ ở đó trước hoặc chạy script dời dòng gán lên kho vật lý' },
+        },
+      },
+    })
+    renderTab()
+    await screen.findByText('Thủ kho Cũ')
+    await user.selectOptions(screen.getByLabelText('keeper-user'), '7')
+    await user.click(screen.getByRole('button', { name: 'Gán thủ kho' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Người này đã được gán ở kho con Chờ kiểm (DEGOCT-CK): gỡ ở đó trước hoặc chạy script dời dòng gán lên kho vật lý',
+    )
+
+    await user.selectOptions(screen.getByLabelText('keeper-user'), '')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('redraws the table from the list the assign call returns, without a second read', async () => {
+    const user = userEvent.setup()
+    apiPost.mockResolvedValueOnce([
+      ...ROWS,
+      {
+        id: 9,
+        warehouse_id: 10,
+        warehouse_name: 'Dego Cần Thơ',
+        user_id: 7,
+        user_name: 'Thủ kho Giả',
+        company_id: 2,
+        company_name: 'Công ty B',
+        note: 'ca đêm',
+      },
+    ])
+    renderTab()
+    await screen.findByText('Thủ kho Cũ')
+    expect(screen.queryByText('Công ty B')).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('keeper-user'), '7')
+    await user.click(screen.getByRole('button', { name: 'Gán thủ kho' }))
+    expect(await screen.findByText('Công ty B')).toBeInTheDocument()
+    expect(screen.getByText('ca đêm')).toBeInTheDocument()
+    expect(apiGet.mock.calls.filter(([url]) => url === '/api/stock/sites/10/keepers')).toHaveLength(1)
   })
 
   it('removes an old sub-warehouse row through the site route', async () => {

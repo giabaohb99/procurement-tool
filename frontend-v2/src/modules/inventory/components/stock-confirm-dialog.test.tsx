@@ -58,6 +58,16 @@ describe('StockConfirmDialog', () => {
     expect(onAgree).toHaveBeenCalledTimes(1)
   })
 
+  it('writes a dash for hidden stock (null) and paints nothing red', () => {
+    renderDialog({ posted: false, errors: [], warnings: [], lines: [{ ...leg, qty_before: null, qty_after: null }] })
+    const cells = screen.getByText('VT01').closest('tr')!.querySelectorAll('td')
+    expect(cells[3].textContent).toBe('—')
+    expect(cells[5].textContent).toBe('—')
+    expect(cells[5].className).not.toContain('text-destructive')
+    expect(cells[3]).toHaveAttribute('title', 'Không có quyền xem tồn kho này')
+    expect(cells[5]).toHaveAttribute('title', 'Không có quyền xem tồn kho này')
+  })
+
   it('shows a loading line, not an agree button, while the preview is still coming', () => {
     renderDialog(null)
     expect(screen.getByText(/Đang tính tồn/)).toBeInTheDocument()
