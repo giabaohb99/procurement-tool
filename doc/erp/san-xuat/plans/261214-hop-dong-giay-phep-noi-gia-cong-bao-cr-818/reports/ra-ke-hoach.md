@@ -227,3 +227,123 @@ Vai: **nhân viên phòng Sản xuất** (Điều phối, QLDL) và **quản lý
 | A1 hỏi: script demo | Chặn bằng `APP_ENV == "prod"` lách được qua worker, `run -e`, đường hầm, deploy thiếu tệp compose (C6) |
 
 Kết luận: **trả lại**.
+
+## Vòng 2 (14/12/2026)
+
+| Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
+|---|---|---|---|---|
+| 0.3 (rà vòng 2) | 14/12/2026 | Agent rà kế hoạch (giao qua A1 Điều phối) | Hiệu lực | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+
+Rà bản 0.3 (commit bb6ac0e78, merge 7421e8cb4) đối chiếu mã nguồn. Chỉ ghi phần này, không sửa tệp khác, không commit.
+
+### V2.1 Sáu lỗi chặn vòng 1
+
+| Mã | Tình trạng | Căn cứ |
+|---|---|---|
+| C1 | Đã sửa. Bỏ tích sẵn, thêm ô *Nơi gia công* ở biểu mẫu nhà cung cấp. Còn phụ thuộc Thu mua bật ô (xem V2.3 S2) | phase-01:42; phase-02:51-54; plan:126-127 |
+| C2 | Đã sửa. Hàm kiểm che chi tiết pháp lý khi thiếu `legal_name.read`, nơi được phép dùng cổng cũ, sản phẩm lọc theo `apply_scope`, hợp đồng ngoài phạm vi chỉ hiện câu không mã | phase-01 mục 4; phase-02:66-67 |
+| C3 | Đã sửa về thiết kế (hai đường riêng, gác `supplier_license.write` cộng phạm vi đọc). Có ca K28 khóa việc gửi kèm `name`. Lỗ còn lại ở V2.2 | phase-01:87-98, 190-191; phase-03:47 |
+| C4 | Phần lớn đã sửa: chỉ đổi ba cột, kiểm phạm vi ghi, trùng mã là lỗi, bỏ dòng xóa mềm, hoàn tác chỉ trả ba cột, có `revert_blockers`. Còn một chỗ hoàn tác dòng tạo mới gần như luôn bị từ chối (V2.3 S3) | phase-01:250-264 |
+| C5 | Đã sửa về thiết kế. Bước `view` không đổi hành vi đối tượng cũ nếu làm đúng (V2.2) | phase-01:21, 241-250; phase-03:45 |
+| C6 | Đã sửa: danh sách trắng `APP_ENV == "dev"` hoặc rỗng cộng `DEV_MODE`, bắt `--db` khớp `settings.DB_NAME`, từ chối tên DB prod. Ghi nhận ở V2.4 G1 | phase-01:294-298 |
+
+### V2.2 Trả lời hai câu soi kỹ
+
+**C3, người chỉ có `supplier_license` có sửa được cột Thu mua không?** Theo kế hoạch thì không, với điều kiện mã làm đúng ba việc
+mà kế hoạch chưa viết thành chữ:
+- Đường `PATCH /api/contracts/{cid}/processing-flags` phải dùng schema riêng chỉ ba trường, nên đặt `extra="forbid"` hoặc bỏ qua
+  trường lạ; **không** dùng lại `ContractUpdate` rồi `setattr` vòng `model_dump(exclude_unset=True)` như đường `PATCH /{cid}` cũ
+  (`contract/controller.py`, vòng setattr của hàm cập nhật), và **không** gọi `_fill_party`. Ca K28 (phase-03:47) đã khóa trường
+  `name`; nên thêm một ca gửi `end_date`, `company_id`, `signed` để chắc schema riêng.
+- Đường `POST /api/suppliers/{sid}/processing-contracts/mark` phải lọc `apply_scope(..., "contract", ..., "read")` **trong câu
+  UPDATE**, không đếm trước rồi cập nhật theo `supplier_id` trần; nếu không, nút *Đánh dấu cả N* chạm cả hợp đồng ngoài phạm vi.
+- `is_renewing` đặt trên hợp đồng không gia công vẫn làm đổi kết quả lọc `expiry=renewing` của Thu mua. Nên để đường mới từ chối
+  `is_renewing = 1` khi `is_processing = 0` (ghi nhận).
+
+**C5, bước `view` có đổi hành vi đối tượng nhập cũ không?** Không, nếu: (a) `_guard_module(..., "view")` trả qua khi đối tượng không
+khai `view` (như khuôn `file` hiện có); (b) danh sách lô loại đối tượng thiếu quyền **trong câu SQL trước `q.count()`**
+(`import_tool/service.py:110-140` đếm rồi mới phân trang; lọc sau khi lấy trang sẽ sai tổng và trang rỗng); (c) thêm mô-đun 7, 8 vào
+`_SUBSYSTEM_MODULES` để lọc theo phân hệ ra đúng. Hàm `distinct_creators` vẫn liệt kê người tạo của mọi lô, lộ tên người nhập hợp
+đồng gia công cho người không xem được lô (ghi nhận). Kế hoạch nói *bài kiểm nhập Nhân sự và định mức bao bì cũ phải xanh nguyên*
+(phase-01:243) là đúng cổng; nên ghi rõ ý (b) vào mục 9.1.
+
+### V2.3 Điểm mới
+
+**Chặn**
+
+- **C7. Phòng không tự nhập được hợp đồng gia công, cũng không tự cập nhật được hạn khi gia hạn.** phase-01:221-230 chỉ giao vai trò
+  Sản xuất `contract.read`, không `contract.create`, không `contract.write`. Hệ quả đối chiếu mã:
+  1. Nhập tay (plan:122): chỉ *đánh dấu* hợp đồng Thu mua đã nhập. Hợp đồng chỉ có trên Drive của phòng (plan:37) thì phòng không có
+     đường tạo trên màn.
+  2. Nhập Excel đối tượng 7 gác `create` bằng `contract.create` (phase-01:247; phase-02:125), vai trò mẫu không có, plan:128 chỉ dặn
+     quản trị gán `import`. Kể cả dòng trùng mã chỉ đánh dấu ba cột cũng bị gác bằng `contract.create`.
+  3. Khi hợp đồng gia hạn, ngày hết hạn mới là cột của bảng hợp đồng; đường `processing-flags` chỉ ghi ba cột mới, nên phòng phải
+     nhờ Thu mua sửa `end_date` cho mỗi lần gia hạn. Vòng nhắc hạn 90 ngày không đóng được bởi chính người nhận nhắc.
+  Như vậy HGP-09 (plan:66) và nguyên tắc *phòng tự nhập sau khi phần mềm xong* (plan:116-119) không đạt với vai trò mẫu.
+  Hướng sửa gợi ý (A1 chọn): giao vai trò Sản xuất `contract.create` phạm vi công ty và `contract.write` phạm vi `own`
+  (`core/scoping.py:62` có sẵn chiều `owner = created_by`), như thế phòng sửa được hợp đồng mình tạo mà không chạm hợp đồng Thu mua;
+  hợp đồng Thu mua đã có thì vẫn đi đường đánh dấu. Đối tượng 7: dòng mới gác `contract.create`, dòng trùng mã gác
+  `supplier_license.write` cộng phạm vi đọc (như mục 2.4) thay vì `contract.create`. Nếu chủ dự án muốn Thu mua là nơi duy nhất nhập
+  hợp đồng thì phải viết rõ thành quyết định và sửa HGP-09, plan mục 7, khung F cho khớp.
+
+**Nên sửa**
+
+- **S1.** Lọc `expiry` rẽ nhánh theo `is_processing` (phase-01 mục 3) cũng đổi kết quả công cụ MCP `erp_read` tài nguyên hợp đồng
+  (`erp_read_tool.py:183-186` gọi thẳng `contract.controller.list_` với lọc `expiry`), trong khi nhãn `expiry_label` của tool vẫn
+  theo 30 ngày. T03 (phase-03:103) chỉ kể ba công cụ, thiếu `erp_read`. Thêm vào T03.
+- **S2.** Tab *Giấy phép* chỉ hiện khi nhà cung cấp đã có cờ hoặc đã có giấy (phase-02:62-65), cờ lại cần `supplier.write` của Thu mua
+  (plan:126-127). Nơi gia công mới thì phòng phải chờ Thu mua bật ô mới thêm được giấy đầu tiên trên màn. Gợi ý: hiện tab cho người
+  có `supplier_license.write` bất kể cờ, hoặc thêm đường riêng bật `is_processor` gác `supplier_license.write` theo đúng khuôn C3.
+- **S3.** Hoàn tác dòng tạo mới của đối tượng 7 xóa mềm *theo `delete_block_reason`* (phase-01:261-263). Hàm này
+  (`contract/controller.py:182-200`) chặn mọi hợp đồng đã ký, hoặc `active` đã tới ngày bắt đầu. Hợp đồng gia công nhập từ Excel hầu
+  hết đã ký và đang hiệu lực, nên *Hoàn tác cả lô* gần như luôn bị từ chối, trái với lời hứa ở khung F (phase-02:121). Gợi ý: dòng do
+  chính lô tạo, chưa sửa sau lô, chưa có tệp thì cho xóa mềm, không xét `delete_block_reason`.
+- **S4.** Quyết 18 (plan:112) **có tạo hai nguồn cho cùng một hạn** khi một hợp đồng gia công vừa nằm ở `tab_contract`, vừa được nhập
+  làm giấy loại 7 trong hồ sơ pháp lý P3 (`core/legal_codes.py`, `LegalDocType.PROCESSOR_CONTRACT = 7`) với `valid_to` riêng:
+  - hàm kiểm báo hai lần qua nhóm *Hợp đồng* và nhóm *Pháp lý sản phẩm*, và khi một bên gia hạn mà bên kia chưa thì hai câu ngược nhau;
+  - màn hạn D liệt kê hai lần, vì bảng giấy pháp lý đọc `GET /api/legal-documents/expiring`
+    (`legal_name/document_controller.py:28-46`) không có tham số bỏ loại 7.
+  Không chặn vì hai nơi khác mục đích và kế hoạch đã báo anh Được (plan:114). Nên thêm: câu HDSD *gia hạn hợp đồng thì sửa ở màn Hợp
+  đồng, giấy loại 7 trong hồ sơ pháp lý là bản nộp cơ quan*; ở màn hạn D gắn nhãn *(hồ sơ pháp lý)* cho dòng loại 7; và ghi phương
+  án dài hạn ở cột *Hướng khác* làm việc kế khi P3 mở lại.
+- **S5.** Mục 9.1 nên ghi rõ cách lọc lô ở máy chủ (V2.2 ý b) và mô-đun 7, 8 vào `_SUBSYSTEM_MODULES` (V2.2 ý c).
+- **S6.** Mục 2.4 nên ghi rõ schema riêng `extra="forbid"`, không `_fill_party`, và lọc phạm vi trong câu UPDATE của đường *mark*
+  (V2.2 câu C3).
+
+**Ghi nhận**
+
+- **G1.** Tên DB: theo nhật ký triển khai, prod là `procurement`, dev VPS là `procurement_dev`; `.env.example` mặc định
+  `DB_NAME=procurement`. Hằng *tên DB prod* trong script sẽ chặn luôn máy local nào để tên mặc định. Chấp nhận được (an toàn hơn),
+  chỉ cần câu báo lỗi hướng dẫn đổi tên DB local.
+- **G2.** `APP_ENV: prod` chỉ đặt ở dịch vụ `api` (`docker-compose.production.yml:52`); worker và beat không có. Với danh sách trắng
+  mới, `APP_ENV` rỗng còn cần `DEV_MODE` bật, prod không bật, nên chạy nhầm trong worker vẫn bị chặn. Đạt.
+- **G3.** `distinct_creators` của danh sách lô không lọc theo `view` (V2.2).
+- **G4.** Mặc định số ngày của `/api/legal-documents/expiring` là 180, màn hạn truyền cửa sổ 90 ngày theo kế hoạch; khớp.
+- **G5.** Tiền lệ P3 ở `bom/card_service.py:60-100` trả câu cảnh báo pháp lý kể cả khi thiếu `legal_name.read`; kế hoạch 0.3 che chặt
+  hơn tiền lệ, không lỗi của CR này.
+- **G6.** N1 đến N14 còn lại: đã lướt bảng plan mục 10, các điểm đều có chỗ sửa tương ứng trong phase; không thấy điểm nào bị bỏ ngoài
+  S1 (N1 lan sang `erp_read`) và S4 (N12, quyết 18).
+
+### V2.4 Đi lại các khung theo vai người dùng
+
+| Vai | Khung | Đi được | Vướng |
+|---|---|---|---|
+| Điều phối kho (`stock_coordinator`) | A Hợp đồng: chi tiết, nút *Đánh dấu hợp đồng gia công* | Có, nếu hợp đồng Thu mua đã nhập và trong phạm vi công ty | Không tạo được hợp đồng mới; gia hạn không sửa được ngày hết hạn (C7) |
+| Điều phối kho | B Nhà cung cấp: tab Hợp đồng, cột *Còn lại*, *Đánh dấu cả N* | Có | Ô *Nơi gia công* cần Thu mua bật (S2) |
+| Điều phối kho | C tab *Giấy phép*, khung chi tiết bấm cả dòng | Có, không cột nút (đúng D16) | Tab ẩn tới khi Thu mua bật cờ (S2) |
+| Quản lý sản xuất (`stock_manager`) | C xóa giấy phép | Có (`supplier_license.delete`) | — |
+| Điều phối kho, có `legal_name.read` | D màn hạn: bảng hợp đồng + bảng giấy pháp lý | Có | Một hợp đồng có thể hiện hai lần (S4) |
+| Điều phối kho, không `legal_name.read` | D, E hàm kiểm | Có, chi tiết pháp lý bị che (C2 đạt) | — |
+| Điều phối kho, được gán `import` | F nhập Excel giấy phép (đối tượng 8) | Có | — |
+| Điều phối kho, được gán `import` | F nhập Excel hợp đồng (đối tượng 7) | **Không**: nút không hiện vì thiếu `contract.create` | C7 |
+| Thu mua (Admin thu mua) | A, B cũ | Y như cũ; chỉ thêm ô, thêm cột | Lọc *Sắp hết hạn* đổi nghĩa cho hợp đồng gia công, cũng lan sang `erp_read` (S1) |
+| Thu mua | F đối tượng 7 | Có nếu có `contract.create`; hoàn tác lô tạo mới gần như luôn bị từ chối | S3 |
+| Quản trị | Script dữ liệu giả | Chỉ chạy ở dev, local; prod bị chặn hai lớp | G1 |
+
+### V2.5 Kết luận vòng 2
+
+C1 đến C6 đã sửa đủ ở mức thiết kế. Còn **một lỗi chặn mới, C7**: với vai trò mẫu, phòng Sản xuất không tự tạo được hợp đồng gia công
+(trên màn lẫn Excel) và không tự sửa được ngày hết hạn khi gia hạn, trái HGP-09 và nguyên tắc phòng tự nhập. S1 đến S6 nên sửa cùng
+lượt nhưng không chặn.
+
+Kết luận vòng 2: **trả lại** (lỗi chặn: C7).
