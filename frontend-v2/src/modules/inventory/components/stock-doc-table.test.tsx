@@ -87,6 +87,43 @@ describe('Stock doc list (screen 5), D16', () => {
     expect(screen.queryByRole('button', { name: /Xóa phiếu nháp/ })).not.toBeInTheDocument()
   })
 
+  it('shows the physical site with the sub in the Kho column and in the warehouse filter (A1, 14/12)', async () => {
+    const user = userEvent.setup()
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs')
+        return Promise.resolve({
+          items: [
+            {
+              ...DRAFT,
+              id: 58,
+              doc_type: 3,
+              warehouse_name: 'Bao bì',
+              warehouse_site_name: 'Dego Cần Thơ',
+              to_warehouse_id: 2,
+              to_warehouse_name: 'Thành phẩm',
+              to_warehouse_site_name: 'Dego Cần Thơ',
+            },
+          ],
+          total: 1,
+        })
+      if (url === '/api/warehouses')
+        return Promise.resolve({
+          items: [
+            { id: 7, code: 'AGAMA', name: 'Agama', level: 1, parent_name: 'Kho tổng', uses_stock_ledger: true, is_active: true },
+            { id: 8, code: 'AGAMAD', name: 'Hàng DEGO', level: 2, parent_name: 'Agama', uses_stock_ledger: true, is_active: true },
+          ],
+          total: 2,
+        })
+      return Promise.resolve({ items: [], total: 0 })
+    })
+    renderTable()
+    expect(await screen.findByText('Dego Cần Thơ › Bao bì')).toBeInTheDocument()
+    expect(screen.getByText('sang Thành phẩm', { exact: false })).toBeInTheDocument()
+    await user.click(screen.getByRole('combobox', { name: 'Kho' }))
+    expect(await screen.findByRole('option', { name: 'Agama › Hàng DEGO' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Agama' })).toBeInTheDocument()
+  })
+
   it('opens the doc when the row is clicked', async () => {
     const user = userEvent.setup()
     renderTable()

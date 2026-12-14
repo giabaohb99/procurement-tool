@@ -36,6 +36,7 @@ import { useStockDocs } from '../hooks/use-stock-docs'
 import type { StockDoc } from '../types/stock-doc'
 import { buildStockDocListParams, OPEN_STATUSES, STATUS_ALL } from '../utils/stock-doc-list-params'
 import { displayDocNo, reversalLabel, toNumber } from '../utils/stock-doc-form'
+import { docWarehouseText, warehouseOptionLabel } from '../utils/warehouse-label'
 
 /** Mốc "tất cả" của ô chọn id: KHÔNG dùng `0` (id 0 là giá trị thật — bẫy bảng có bộ lọc, duoc-CR-322). */
 const ALL = 'all'
@@ -167,12 +168,15 @@ export function StockDocTable({
         header: 'Kho',
         width: 220,
         wrap: true,
-        cell: (doc) => (
-          <span>
-            {doc.warehouse_name}
-            {doc.to_warehouse_name && <span className="text-muted-foreground"> sang {doc.to_warehouse_name}</span>}
-          </span>
-        ),
+        cell: (doc) => {
+          const { from, to } = docWarehouseText(doc)
+          return (
+            <span>
+              {from}
+              {to && <span className="text-muted-foreground"> sang {to}</span>}
+            </span>
+          )
+        },
       },
       { key: 'company_name', header: 'Công ty', width: 200, wrap: true, cell: (doc) => doc.company_name ?? '' },
       { key: 'partner_name', header: 'Nhà cung cấp, nơi gia công', width: 200, wrap: true, cell: (doc) => doc.partner_name ?? '' },
@@ -290,7 +294,7 @@ export function StockDocTable({
               .filter((w) => w.uses_stock_ledger && !w.is_group)
               .map((w) => (
                 <SelectItem key={w.id} value={String(w.id)}>
-                  {w.name}
+                  {warehouseOptionLabel(w)}
                 </SelectItem>
               ))}
           </SelectContent>
@@ -411,6 +415,7 @@ export function StockDocTable({
 
 /** Một phiếu ở khổ điện thoại: số phiếu, loại, kho, ngày, trạng thái. */
 function StockDocCard({ doc }: { doc: StockDoc }) {
+  const { from, to } = docWarehouseText(doc)
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2">
@@ -423,8 +428,8 @@ function StockDocCard({ doc }: { doc: StockDoc }) {
         {doc.reason_name ? ` · ${doc.reason_name}` : ''}
       </div>
       <div className="text-xs text-muted-foreground">
-        {formatDate(doc.doc_date)} · {doc.warehouse_name}
-        {doc.to_warehouse_name ? ` sang ${doc.to_warehouse_name}` : ''} · {doc.line_count ?? 0} dòng
+        {formatDate(doc.doc_date)} · {from}
+        {to ? ` sang ${to}` : ''} · {doc.line_count ?? 0} dòng
       </div>
     </div>
   )
