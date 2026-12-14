@@ -18,6 +18,7 @@ Việc làm, theo thứ tự:
 6. Gắn phân loại hàng cho kho con Nguyên liệu và Bao bì của nhà máy (bảng `tab_warehouse_item_group`).
 7. Dời mức tối thiểu và gán thủ kho từ kho con lên kho vật lý; trùng khóa thì giữ dòng đã có ở kho vật lý, in ra.
 Không dời tồn: hàng nằm sai kho con thì in ra để người phụ trách ghi nhận chuyển nội bộ trên màn.
+Mọi kho con sau bước này BẬT SỔ (`uses_stock_ledger`); chạy ở DB dev / prod là bật sổ hàng loạt, phải hỏi chủ dự án.
 """
 import argparse
 import sys
@@ -146,6 +147,7 @@ def run(db, apply: bool) -> None:
         first_name = SUB_TEMPLATES.get(wtype, (("Dùng được", None),))[0][0]
         old.name = first_name
         old.sort_order = 1
+        old.uses_stock_ledger = True
         old.updated_by = ACTOR_ID
         _inherit(site, old)
         mirror_legacy_flags(old)
@@ -164,6 +166,10 @@ def run(db, apply: bool) -> None:
         if new_name and w.name != new_name:
             w.alias = w.alias or w.name
             w.name = new_name
+        template_order = {name: i + 1 for i, (name, _k) in enumerate(SUB_TEMPLATES.get(int(site.warehouse_type or 0), ()))}
+        w.sort_order = template_order.get(w.name, w.sort_order or 0)
+        #  Mô hình ba cấp: mọi kho con ghi sổ kho mới (BẬT SỔ). Ở DB dev / prod đây là việc phải hỏi chủ dự án trước khi chạy.
+        w.uses_stock_ledger = True
         _inherit(site, w)
         mirror_legacy_flags(w)
         w.updated_by = ACTOR_ID
