@@ -1,4 +1,5 @@
 import { ArrowLeft, CircleCheck, CircleX, Hash, Loader2, Save } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -61,6 +62,7 @@ export function CrudDetailPage<T extends CrudRecord>({ config }: CrudDetailPageP
 function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProps<T>) {
   const { id } = useParams()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { can } = usePermission()
   const idKey = (config.idKey as string) || 'id'
 
@@ -440,7 +442,14 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
                 Thông tin
               </TabsTrigger>
               {visibleTabs.map((tab) => (
-                <TabsTrigger key={tab.key} value={tab.key} className={TAB_TRIGGER_UNDERLINE}>
+                <TabsTrigger
+                  key={tab.key}
+                  value={tab.key}
+                  className={TAB_TRIGGER_UNDERLINE}
+                  //  duoc-CR-823: nạp trước dữ liệu tab khi rê / dừng bàn phím trên tiêu đề (tab nào khai `prefetch`).
+                  onPointerEnter={() => tab.prefetch?.(item, queryClient)}
+                  onFocus={() => tab.prefetch?.(item, queryClient)}
+                >
                   {tab.label}
                 </TabsTrigger>
               ))}

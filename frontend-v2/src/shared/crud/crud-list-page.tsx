@@ -173,7 +173,9 @@ function CrudListContent<T extends CrudRecord>({
     }
   }
 
-  const { data, isLoading, isError, isFetching } = useCrudList<T>(config.apiPath, params)
+  const { data, isLoading, isError, isFetching } = useCrudList<T>(config.apiPath, params, {
+    staleTime: config.listStaleTime,
+  })
   useSearchTelemetry(debouncedValue, data?.total, isFetching) // duoc-CR-641
 
   const handleRowClick = (row: T) => {

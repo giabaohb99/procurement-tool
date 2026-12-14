@@ -17,7 +17,7 @@ def prepare(engine) -> dict:
     with engine.begin() as c:
         r3 = [r[0] for r in c.execute(text("SELECT b.id FROM tab_bom b JOIN tab_product p ON p.id=b.product_id WHERE b.code LIKE 'BDM_A_%' AND b.version_no=1 AND p.item_role=3 ORDER BY b.id"))]
         r4 = [r[0] for r in c.execute(text("SELECT b.id FROM tab_bom b JOIN tab_product p ON p.id=b.product_id WHERE b.code LIKE 'BDM_A_%' AND b.version_no=1 AND p.item_role=4 ORDER BY b.id LIMIT 300"))]
-        pid_of = {b: p for b, p in c.execute(text("SELECT id, product_id FROM tab_bom WHERE id IN :ids").bindparams(__import__("sqlalchemy").bindparam("ids", expanding=True)), {"ids": r3 + r4})}
+        pid_of = dict(c.execute(text("SELECT id, product_id FROM tab_bom WHERE id IN :ids").bindparams(__import__("sqlalchemy").bindparam("ids", expanding=True)), {"ids": r3 + r4}).fetchall())
         for k, a in enumerate(r4[:300]):
             b, cc = r3[k], r3[300 + k]
             for owner, target in ((a, b), (b, cc)):
@@ -29,7 +29,7 @@ def prepare(engine) -> dict:
                "tier3": r4[0], "big_supplier": c.execute(text("SELECT MIN(id) FROM tab_supplier WHERE code LIKE 'ZZPS%'")).scalar(),
                "fin_with_bom": [r[0] for r in c.execute(text("SELECT product_id FROM tab_bom WHERE code LIKE 'BDM_A_%' AND status=3 ORDER BY id LIMIT 60"))],
                "boms": [r[0] for r in c.execute(text("SELECT id FROM tab_bom WHERE code LIKE 'BDM_A_%' ORDER BY id LIMIT 4000"))],
-               "attr": {k: v for k, v in c.execute(text("SELECT code, id FROM tab_attribute WHERE code IN ('zzpa0','zzpa20','zzpa35')"))}}
+               "attr": dict(c.execute(text("SELECT code, id FROM tab_attribute WHERE code IN ('zzpa0','zzpa20','zzpa35')")).fetchall())}
         out["opts"] = [r[0] for r in c.execute(text("SELECT id FROM tab_attribute_option WHERE attribute_id=:a ORDER BY id LIMIT 4"), {"a": out["attr"]["zzpa0"]})]
         out["names"] = [r[0] for r in c.execute(text("SELECT id FROM tab_legal_name WHERE code LIKE 'ZZPL%' ORDER BY id LIMIT 60"))]
         out["codes"] = [r[0] for r in c.execute(text("SELECT supplier_item_code FROM tab_product_supplier_code WHERE supplier_id=:s AND status=2 LIMIT 500"), {"s": out["big_supplier"]})]
@@ -63,7 +63,12 @@ def build_cases(engine, actors, client_for):
     yield "P08 lọc unit(LIKE) + name(LIKE) khoảng", variants(full, "/api/products", lambda i: {"unit": f"ĐV thử {i % 30}", "name": SEARCH_WORDS[i % 10], "item_role": "1,2,4", "page_size": 50})
     yield "P09 lọc hh_code(LIKE) / code(LIKE)", variants(full, "/api/products", lambda i: {"hh_code": f"HH{(i * 37) % 4000:05d}", "item_role": "0,1,2,3,4,5", "page_size": 50})
     yield "P10 lọc bộ lọc điều kiện name__contains + item_role__in", variants(full, "/api/products", lambda i: {"name__contains": SEARCH_WORDS[i % 10], "item_role": "1,2,4", "page_size": 50})
-    yield "P11 lọc theo thương hiệu (brand_id) / biz_status (chưa mở?)", variants(full, "/api/products", lambda i: {"brand_id": 1 + i % 9, "biz_status": 1, "item_role": "1,2,4", "page_size": 50})
+    yield "P11 lọc theo thương hiệu (brand_id) + biz_status (đã mở ở bước 1)", variants(full, "/api/products", lambda i: {"brand_id": 1 + i % 9, "biz_status": 1, "item_role": "1,2,4", "page_size": 50})
+    with engine.connect() as conn:
+        group_base = conn.execute(text("SELECT MIN(id) FROM tab_item_group")).scalar() or 1
+    yield "P11b lọc item_group_id + design_status + legal_status", variants(full, "/api/products", lambda i: {"item_group_id": group_base + i % 84, "design_status": i % 3, "legal_status": i % 3, "item_role": "1,2,4", "page_size": 50})
+    yield "P15a ô chọn mã: page_size=30 + search (CÓ câu đếm)", variants(full, "/api/products", lambda i: {"search": SEARCH_WORDS[i % len(SEARCH_WORDS)], "page_size": 30, "is_active": "true"})
+    yield "P15b ô chọn mã: page_size=30 + search + with_total=false", variants(full, "/api/products", lambda i: {"search": SEARCH_WORDS[i % len(SEARCH_WORDS)], "page_size": 30, "is_active": "true", "with_total": "false"})
     yield "P12 tải đủ list page_size=5000 (đổ ô chọn)", [get(full, "/api/products", page=1, page_size=5000, item_role="1,2,4") for _ in range(10)]
     yield "P13 chi tiết GET /api/products/{id}", variants(full, "/api/products/%d" % (ids["chai"] + 1), lambda i: {})
     yield "P14 xuất CSV toàn bộ (export/csv)", [get(full, "/api/products/export/csv", item_role="1,2,4") for _ in range(5)]

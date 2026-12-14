@@ -114,6 +114,24 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-823-san-pham-toc-do-api-loc-cache | Sản xuất: tăng tốc API phần Sản phẩm, sửa các bộ lọc bị bỏ qua và thêm bộ nhớ đệm danh mục
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** dữ liệu thật sắp đổ vào hàng chục nghìn mã, anh Được muốn API, bộ lọc và tìm kiếm nhanh, có bộ nhớ đệm chỗ hợp lý.
+
+**Đã làm**
+- Đo trên MySQL với 30.000 và 60.000 mã giả: phần lớn đường API đã nhanh (danh sách một chục mili giây, thẻ và chi tiết dưới 15 mili giây); điểm yếu là tải đồng thời, xuất toàn bộ danh sách và vài đường xếp, tìm theo chữ tăng theo số mã.
+- Sửa lỗi bộ lọc: danh sách sản phẩm trước đây bỏ qua im lặng các tham số lọc theo thương hiệu, nhóm, trạng thái sử dụng, trạng thái thiết kế, trạng thái pháp lý, tên pháp lý và loại mã nhiều giá trị. Nay lọc thật, tham số sai báo 422, lọc nhóm không còn khớp nhầm nhóm cùng tiền tố. Ô Trạng thái trên màn danh sách lọc theo trạng thái sử dụng ba mức; đường dẫn cũ dùng tham số đang dùng được tự đổi sang tham số mới.
+- Tìm chữ chỉ một câu so khớp trên cột tìm kiếm, xếp theo cột bằng cách chọn mã trước rồi lấy dòng sau, giữ nguyên thứ tự cũ (ô trống xuống cuối, khóa phụ mã); ô chọn mã có thể tắt câu đếm tổng. Có thêm một migration dựng bù cột tìm kiếm cho dòng lệch, chạy lại được, không đổi cấu trúc.
+- Bộ nhớ đệm cho danh mục ít đổi (đơn vị, nhóm, thương hiệu, tính chất, nhà cung cấp cho ô chọn) bằng Redis, khóa có phiên bản tăng sau khi ghi; không đệm các đường phụ thuộc quyền công thức hoặc che theo người xem. Giao diện thêm thời gian giữ dữ liệu cho danh sách và lịch sử, tải trước danh sách bản định mức (không tải trước chi tiết bản vì chi tiết ghi dấu xem công thức).
+- Rà mã độc lập tìm một lỗi ở bộ đệm khi giao dịch có savepoint và vài điểm nhỏ, đã sửa kèm bài kiểm.
+
+Chưa làm: ghi nhật ký yêu cầu GET theo lô (anh Được chưa chốt), xuất toàn bộ danh sách chạy nền, đo tải đồng thời sau sửa, chụp màn.
+Mã nguồn: backend/app/modules/product/list_filters.py, core/catalog_read_cache.py, migration cr823stxt; kế hoạch và số đo ở doc/erp/san-xuat/plans/261214-toc-do-api-san-pham-duoc-cr-823/.
+Commit: nhánh feature-product.
+
 ## duoc-CR-821-san-pham-cong-cu-mcp-tro-ly-ai | Sản xuất: công cụ cho Trợ lý AI, cổng MCP và bot hỏi về định mức, mã nhà cung cấp, pháp lý của sản phẩm
 - status: xong
 - date: 2026-12-14

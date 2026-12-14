@@ -1,6 +1,7 @@
 import { Boxes, CircleCheck, CircleX, Hash, ImageIcon, Tag } from 'lucide-react'
 
 import { appRoutes } from '@/shared/constants/app-routes'
+import { PRODUCT_BIZ_STATUS, PRODUCT_DESIGN_STATUS, PRODUCT_LEGAL_STATUS } from '@/shared/constants/statuses'
 import type { CrudConfig } from '@/shared/crud'
 import { Badge } from '@/shared/ui/badge'
 import { formatDateTime } from '@/shared/utils/format-date'
@@ -21,15 +22,25 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   detailRoute: (id) => appRoutes.production.productDetail(id),
   searchParam: 'search',
   searchPlaceholder: 'Tìm theo mã, tên, mã HH…',
+  //  duoc-CR-823: danh sách ít đổi, nhiều người mở; ghi xong vẫn làm mới ngay (invalidate bỏ qua staleTime).
+  listStaleTime: 60 * 1000,
+  //  Ba ô lọc nhanh GỌI THẬT tham số của `GET /api/products` (backend mở ở duoc-CR-823): so khớp chính xác theo mã / id,
+  //  không còn LIKE chữ ("Nhóm 3" không kéo "Nhóm 30"). Giá trị 'all' là "bỏ lọc", id thật không bao giờ là chuỗi 'all'.
   quickFilters: [
     {
-      key: 'is_active',
+      key: 'biz_status',
       label: 'Trạng thái',
       type: 'select',
-      options: [
-        { value: 'true', label: 'Đang dùng' },
-        { value: 'false', label: 'Ngừng / Ẩn' },
-      ],
+      options: PRODUCT_BIZ_STATUS.map(({ value, label }) => ({ value, label })),
+    },
+    { key: 'brand_id', label: 'Thương hiệu', type: 'select', sourceUrl: '/api/product-brands' },
+    //  Danh mục KHÁC của khóa quyền `product`: người thiếu `item_group.read` sẽ ăn 403, nên ẩn ô thay vì dựng ô hỏng.
+    {
+      key: 'item_group_id',
+      label: 'Phân loại',
+      type: 'select',
+      sourceUrl: '/api/item-groups',
+      permission: { entity: 'item_group', action: 'read' },
     },
   ],
   getItemName: (p) => `${p.name} (${p.code})`,
@@ -142,6 +153,19 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
           { value: 'true', label: 'Đang dùng' },
           { value: 'false', label: 'Ngừng / Ẩn' },
         ],
+      },
+      //  duoc-CR-823: hai cột mã trạng thái, lọc chính xác ở máy chủ (`design_status__eq`, `legal_status__eq`...).
+      {
+        name: 'design_status',
+        label: 'Trạng thái thiết kế',
+        type: 'select',
+        options: PRODUCT_DESIGN_STATUS.map(({ value, label }) => ({ value, label })),
+      },
+      {
+        name: 'legal_status',
+        label: 'Trạng thái pháp lý',
+        type: 'select',
+        options: PRODUCT_LEGAL_STATUS.map(({ value, label }) => ({ value, label })),
       },
     ],
   },

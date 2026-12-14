@@ -1,5 +1,6 @@
 import type { CrudTab } from '@/shared/crud'
 import { ProductBomTab } from '../components/product-bom-tab'
+import { prefetchProductBoms } from '../hooks/use-boms'
 import { ProductSupplierCodeTab } from '../components/product-supplier-code-tab'
 import { ProductHistoryTimeline } from '../components/product-history-timeline'
 import type { Product } from '../types/product'
@@ -16,6 +17,8 @@ export const PRODUCT_P4_P6_TABS: CrudTab<Product>[] = [
     key: 'bom',
     label: 'Định mức',
     permission: { entity: 'bom', action: 'read' },
+    //  Rê lên tab thì nạp trước danh sách bản (không nạp chi tiết bản: nó ghi dấu xem công thức).
+    prefetch: (product, queryClient) => prefetchProductBoms(queryClient, product.id),
     render: (product) => <ProductBomTab productId={product.id} />,
   },
   {

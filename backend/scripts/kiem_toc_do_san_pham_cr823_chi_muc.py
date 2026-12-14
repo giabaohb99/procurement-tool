@@ -54,14 +54,14 @@ def main() -> None:
         like = "(code LIKE :l OR name LIKE :l OR hh_code LIKE :l OR hh_name LIKE :l OR search_text LIKE :f)"
         for kw in ("zzperf059999", "chai 500ml", "nap"):
             show(c, f"gốc LIKE %{kw}% x5 cột, ORDER BY id DESC LIMIT 20", f"SELECT * FROM tab_product WHERE {like} ORDER BY id DESC LIMIT 20", l=f"%{kw}%", f=f"%{kw}%")
-            show(c, f"  đếm tổng COUNT(*) cùng điều kiện", f"SELECT COUNT(*) FROM tab_product WHERE {like}", l=f"%{kw}%", f=f"%{kw}%")
+            show(c, "  đếm tổng COUNT(*) cùng điều kiện", f"SELECT COUNT(*) FROM tab_product WHERE {like}", l=f"%{kw}%", f=f"%{kw}%")
         show(c, "tìm đầu mã (code LIKE 'ZZPERF0599%')", "SELECT * FROM tab_product WHERE code LIKE 'ZZPERF0599%' ORDER BY id DESC LIMIT 20")
         ms = ddl(c, "SET SESSION innodb_ft_enable_stopword = 0")
         ms = ddl(c, "ALTER TABLE tab_product ADD FULLTEXT INDEX ix_tmp_ft_search (search_text) WITH PARSER ngram")
         print(f"   [tạo FULLTEXT ngram trên search_text: {ms:.0f} ms]")
         for kw in ("zzperf059999", "chai 500ml", "nap"):
             show(c, f"FULLTEXT ngram BOOLEAN \"{kw}\" LIMIT 20", "SELECT * FROM tab_product WHERE MATCH(search_text) AGAINST(:q IN BOOLEAN MODE) ORDER BY id DESC LIMIT 20", q=f'"{kw}"')
-            show(c, f"  đếm FULLTEXT", "SELECT COUNT(*) FROM tab_product WHERE MATCH(search_text) AGAINST(:q IN BOOLEAN MODE)", q=f'"{kw}"')
+            show(c, "  đếm FULLTEXT", "SELECT COUNT(*) FROM tab_product WHERE MATCH(search_text) AGAINST(:q IN BOOLEAN MODE)", q=f'"{kw}"')
         print("   [stopword] 'nap' dài 3 nên ngram n=2 cắt thành 'na','ap'; 'xo' (2 ký tự) và 'ô' đều tìm được; kiểm bẫy từ dừng bằng cách tìm 'an','to','is','be':")
         for kw in ("an", "to", "is", "be"):
             n = c.execute(text("SELECT COUNT(*) FROM tab_product WHERE MATCH(search_text) AGAINST(:q IN BOOLEAN MODE)"), {"q": f'"{kw}"'}).scalar()

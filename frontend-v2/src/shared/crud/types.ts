@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query'
 import type { ComponentType, ReactNode } from 'react'
 import type { Control } from 'react-hook-form'
 
@@ -154,6 +155,12 @@ export interface CrudTab<T> {
    * chỉ ở kho tổng). Ẩn hẳn chứ không dựng tab rồi báo thiếu quyền; bỏ trống = luôn hiện.
    */
   showWhen?: (row: T, can: (entity: PermissionEntity, action: PermissionAction) => boolean) => boolean
+  /**
+   * Nạp trước dữ liệu của tab khi con trỏ rê / bàn phím dừng trên tiêu đề tab (duoc-CR-823), để lúc bấm khỏi chờ vòng gọi đầu.
+   * ⚠️ CHỈ nạp thứ KHÔNG ghi dấu / nhật ký khi đọc (danh sách, danh mục); đừng nạp chi tiết có ghi "đã xem".
+   * `prefetchQuery` tự bỏ qua khi dữ liệu còn tươi nên rê qua lại không sinh thêm lượt gọi.
+   */
+  prefetch?: (row: T, queryClient: QueryClient) => void
 }
 
 export interface QuickFilterConfig {
@@ -219,6 +226,8 @@ export interface CrudConfig<T> {
    * không đổi, và họ tin là "không có kết quả" trong khi backend đã lặng lẽ bỏ qua tham số.
    */
   hideSearch?: boolean
+  /** Thời gian (ms) danh sách coi là còn tươi — xem `useCrudList`. Bỏ trống = mặc định của ứng dụng. */
+  listStaleTime?: number
   /** Cấu hình thanh lọc nhanh ngoài bảng. */
   quickFilters?: QuickFilterConfig[]
   /** Cấu hình các cột hiển thị trên DataTable. */

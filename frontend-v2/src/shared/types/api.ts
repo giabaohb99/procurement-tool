@@ -6,6 +6,15 @@ export interface PaginatedResult<T> {
   items: T[]
 }
 
+/**
+ * Kết quả của ô chọn (picker) gọi với `with_total=false` (duoc-CR-823): backend bỏ câu đếm nên `total` là `null`.
+ * Ô chọn chỉ cần `items`; cần tổng thì dùng `PaginatedResult` và đừng gửi cờ.
+ */
+export interface PickerResult<T> {
+  total: number | null
+  items: T[]
+}
+
 /** Tham số phân trang + tìm kiếm chuẩn của mọi endpoint danh sách. */
 export interface ListParams {
   page?: number

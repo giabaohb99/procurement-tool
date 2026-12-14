@@ -7,7 +7,11 @@ from app.core.crud import commit_or_conflict
 from .model import Product
 from .schema import ProductCreate, ProductUpdate
 
-FILTERABLE = ["code", "name", "item_group", "unit", "hh_code", "hh_name", "is_active", "item_role"]
+# Tham số TRẦN do `apply_filters` lo (chữ -> LIKE, `is_*` -> bool). Cột số + `item_group` do `list_filters.py` lo (duoc-CR-823).
+FILTERABLE = ["code", "name", "unit", "hh_code", "hh_name", "is_active"]
+# Bộ lọc điều kiện `<cột>__<toán tử>`: thêm cột số / nhóm để `brand_id__in`, `item_role__in`... chạy như trước.
+OPERATOR_FILTERABLE = [*FILTERABLE, "item_group", "item_role", "brand_id", "item_group_id", "legal_name_id",
+                       "biz_status", "design_status", "legal_status"]
 ENTITY = "product"
 #  duoc-CR-812: ba loại tệp gắn vào MÃ — ảnh (`product`), tệp thiết kế, tệp chứng nhận; xóa mã xóa dây cả ba.
 #  Ảnh đại diện ở danh sách mã vẫn chỉ đọc loại `product` (`product/controller.py`).
@@ -17,12 +21,21 @@ LINK_ENTITIES = ("product", "product_artwork", "product_certificate")
 _NULLABLE_UPDATE_FIELDS = frozenset({"item_group_id", "stock_unit_id", "brand_id", "shelf_life_days"})
 
 
-def list_products(db: Session, base_query, pg: dict):
-    total = base_query.count()
+def list_products(db: Session, base_query, pg: dict, with_total: bool = True):
+    """Trả `(total, items)`. `with_total=False` bỏ câu đếm (ô chọn mã không dùng tổng), khi đó `total` là None.
+
+    "Nối hoãn" (duoc-CR-823): chọn `id` đã xếp + LIMIT trước, rồi lấy dòng rộng theo `id`. Cùng ORDER BY nên cùng thứ tự
+    (ô trống cuối, khóa phụ `id` do `apply_sort` gắn); sắp xếp theo cột chữ không phải kéo cả dòng rộng
+    (`search_text` 1.200 ký tự) qua filesort: 84 xuống 47 ms ở 60.000 mã.
+    """
+    total = base_query.count() if with_total else None
     if not base_query._order_by_clauses:
         base_query = base_query.order_by(Product.id.desc())
-    items = base_query.offset(pg["offset"]).limit(pg["limit"]).all()
-    return total, items
+    ids = [row[0] for row in base_query.with_entities(Product.id).offset(pg["offset"]).limit(pg["limit"]).all()]
+    if not ids:
+        return total, []
+    by_id = {p.id: p for p in db.query(Product).filter(Product.id.in_(ids)).all()}
+    return total, [by_id[i] for i in ids if i in by_id]
 
 
 def get_product(db: Session, pid: int) -> Product:
