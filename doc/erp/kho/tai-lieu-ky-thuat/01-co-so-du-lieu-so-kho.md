@@ -814,7 +814,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 29 | Dòng đếm của phiếu điều chỉnh (kiểm kê bản nhẹ) phải có số đếm; câu báo ghi số dòng và mã | Chặn |
 | 30 | Một dòng tồn đã có dòng đếm trên phiếu thì không có thêm dòng nào khác cùng dòng tồn đó | Chặn |
 | 31 | Lúc xác nhận phiếu đếm, tồn sổ ngày của phiếu khác số đã lưu (có phát sinh tới ngày đó ghi sau lần lưu): số đếm sẽ hút phát sinh đó vào chênh; câu báo nêu số dòng, mã, gợi ý lưu lại phiếu để lấy lại tồn sổ | Cảnh báo |
-| 32 | Kiểu phiếu chuyển (`transfer_kind`, bao-CR-810 D15): ghi nhận nội bộ và chuyển lỗi / hủy chỉ giữa hai kho con cùng kho vật lý; ghi nhận nội bộ không đưa hàng vào kho con Lỗi / Hủy; phiếu chuyển vào Lỗi / Hủy cùng kho vật lý phải là chuyển lỗi / hủy (máy xếp lúc lưu) và có ghi lý do ở ô Ghi chú. Phiếu hủy được miễn | Chặn |
+| 32 | Kiểu phiếu chuyển (`transfer_kind`, bao-CR-810 D15): ghi nhận nội bộ và chuyển lỗi / hủy chỉ giữa hai kho con cùng kho vật lý; ghi nhận nội bộ chỉ đi giữa các kho con không phải Lỗi / Hủy; phiếu chuyển vào hoặc ra khỏi Lỗi / Hủy cùng kho vật lý (hàng sửa xong đưa về dùng) phải là chuyển lỗi / hủy (máy xếp lúc lưu), có ghi lý do ở ô Ghi chú và không xóa được lý do sau khi xác nhận (bản rà vòng 4 N4-1, N4-4). Phiếu hủy được miễn | Chặn |
 
 ## 8. Báo cáo, truy vấn và chỉ mục
 

@@ -119,7 +119,7 @@ def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int)
         "source_code": (po_code or "")[:50], "is_auto": True, "po_sync_mode": 0,
         "note": f"Giá ĐMH {po_code} đổi: cập nhật giá trị phiếu nhập {doc.doc_no or doc.code}"[:500], "lines": out_lines,
     }, actor_id)
-    result = posting_service.post_stock_doc(db, adjust.id, actor_id, acknowledged=True, enforce_maker_checker=False)
+    result = posting_service.post_stock_doc(db, adjust.id, actor_id, acknowledged=True, enforce_maker_checker=False, retry=False)
     if not result.posted:
         logger.warning("Không cập nhật được giá trị phiếu nhập %s theo ĐMH %s: %s", doc_id, po_id,
                        "; ".join(i.message for i in result.errors))
@@ -145,17 +145,26 @@ def sync_po_prices(db: Session, po_id: int, actor_id: int) -> int:
         db.rollback()
         logger.exception("Không đọc được phiếu nhập của ĐMH %s để cập nhật giá", po_id)
         return 0
+    from .posting_service import RETRIES, ConcurrentWrite
+
     written = 0
     for doc_id in doc_ids:
-        try:
-            if _sync_doc(db, doc_id, po_id, po_code, actor_id):
-                db.commit()
-                written += 1
-            else:
+        for _ in range(RETRIES):     # hai người cùng tạo một dòng tồn: giao dịch đã lùi, lập lại phiếu điều chỉnh
+            try:
+                if _sync_doc(db, doc_id, po_id, po_code, actor_id):
+                    db.commit()
+                    written += 1
+                else:
+                    db.rollback()
+                break
+            except ConcurrentWrite:
+                continue
+            except Exception:  # noqa: BLE001
                 db.rollback()
-        except Exception:  # noqa: BLE001
-            db.rollback()
-            logger.exception("Cập nhật giá trị phiếu nhập %s theo ĐMH %s lỗi", doc_id, po_id)
+                logger.exception("Cập nhật giá trị phiếu nhập %s theo ĐMH %s lỗi", doc_id, po_id)
+                break
+        else:
+            logger.warning("Cập nhật giá trị phiếu nhập %s theo ĐMH %s: đang có người ghi cùng lúc, để lần sau", doc_id, po_id)
     return written
 
 

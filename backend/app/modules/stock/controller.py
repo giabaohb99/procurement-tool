@@ -198,16 +198,24 @@ def internal_move(data: InternalMoveIn, db: Session = Depends(get_db), user=Depe
     payload = {"doc_type": int(StockDocType.TRANSFER), "transfer_kind": int(TransferKind.INTERNAL), "company_id": data.company_id,
                "warehouse_id": data.from_sub_id, "to_warehouse_id": data.to_sub_id, "reason_id": reason_id,
                "doc_date": data.doc_date, "note": data.note, "lines": [line.model_dump() for line in data.lines]}
-    try:
-        doc = doc_service.create_doc(db, payload, user.id)
-    except HTTPException:
-        db.rollback()
-        raise
-    _ensure_in_scope(db, doc, user, "create")
-    doc_id = doc.id
-    #  Chưa commit: lỗi chặn thì hàm xác nhận lùi cả giao dịch, phiếu vừa lập cũng mất (không để lại nháp).
-    result = posting_service.post_stock_doc(db, doc_id, user.id, acknowledged=True, enforce_maker_checker=False,
-                                            may_backdate=_may_backdate(db, user))
+    may_backdate = _may_backdate(db, user)
+    for attempt in range(posting_service.RETRIES):
+        try:
+            doc = doc_service.create_doc(db, payload, user.id)
+        except HTTPException:
+            db.rollback()
+            raise
+        _ensure_in_scope(db, doc, user, "create")
+        doc_id = doc.id
+        #  Chưa commit: lỗi chặn thì hàm xác nhận lùi cả giao dịch, phiếu vừa lập cũng mất (không để lại nháp). Hai người cùng tạo
+        #  một dòng tồn thì lập lại cả phiếu (bản rà vòng 4 N4-3).
+        try:
+            result = posting_service.post_stock_doc(db, doc_id, user.id, acknowledged=True, enforce_maker_checker=False,
+                                                    may_backdate=may_backdate, retry=False)
+            break
+        except posting_service.ConcurrentWrite:
+            if attempt == posting_service.RETRIES - 1:
+                raise HTTPException(409, "Đang có người ghi cùng lúc, bấm lại") from None
     if result.errors:
         return _blocked(result)
     db.commit()

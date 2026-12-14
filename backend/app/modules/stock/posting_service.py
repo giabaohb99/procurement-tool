@@ -39,6 +39,13 @@ _RECEIPT, _ISSUE, _TRANSFER, _ADJUSTMENT = (int(StockDocType.RECEIPT), int(Stock
 _OWN = int(StockOwner.OWN)
 
 
+RETRIES = _RETRIES
+
+
+class ConcurrentWrite(Exception):
+    """Hai giao dịch cùng tạo một dòng tồn: giao dịch đã lùi, nơi gọi lập lại cả bước (`post_stock_doc(retry=False)`)."""
+
+
 class _Retry(Exception):
     """Đụng người khác vừa tạo cùng dòng tồn hoặc cùng bộ đếm: lùi giao dịch rồi làm lại từ đầu."""
 
@@ -627,17 +634,22 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
 
 
 def post_stock_doc(db: Session, doc_id: int, actor_id: int, *, acknowledged: bool = False,
-                   enforce_maker_checker: bool = True, may_backdate: bool = True) -> PostResult:
+                   enforce_maker_checker: bool = True, may_backdate: bool = True, retry: bool = True) -> PostResult:
     """Xác nhận một phiếu nháp: ghi sổ kho, cập nhật tồn, cấp số chính thức. KHÔNG tự commit.
 
     Trả `posted=False` kèm danh sách lỗi chặn, hoặc kèm cảnh báo khi chưa có cờ `acknowledged` (đã đọc cảnh báo); khi đó giao
     dịch đã bị lùi, phiếu vẫn là nháp, không dòng sổ nào được ghi.
+
+    `retry=False` cho nơi lập phiếu và xác nhận trong CÙNG giao dịch (phiếu nháp chưa commit): gặp hai người cùng tạo một dòng tồn
+    thì lùi giao dịch (phiếu nháp mất theo) rồi ném `ConcurrentWrite` để nơi gọi lập lại từ đầu, không thử lại trên phiếu đã mất.
     """
     for attempt in range(_RETRIES):
         try:
             return _post_once(db, doc_id, actor_id, acknowledged, enforce_maker_checker, may_backdate)
         except _Retry:
             db.rollback()
+            if not retry:
+                raise ConcurrentWrite() from None
             if attempt == _RETRIES - 1:
                 raise HTTPException(409, "Kho đang có người khác ghi cùng lúc, thử lại") from None
     raise AssertionError("không tới được đây")

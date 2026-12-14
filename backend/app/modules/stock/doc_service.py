@@ -175,7 +175,8 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
             #  bên gửi, ghi ngay lúc lưu để dòng phiếu đúng điều sẽ vào sổ (`posting_service._line_key` đọc thẳng ô bên nhận).
             #  Dòng đang theo bên gửi thì theo tiếp khi đổi bên gửi; ô bên nhận ghi rõ (phiếu *Chuyển thương hiệu*) thì giữ.
             for src, dst in (("brand_id", "to_brand_id"), ("lot_id", "to_lot_id")):
-                if getattr(line, dst) is None or (dst not in values and before[dst] == before[src]):
+                #  Gửi lại đúng ô bên nhận cũ (biểu mẫu giữ nguyên ô không hiển thị) vẫn là *đang theo bên gửi* (bản rà vòng 4 N4-2).
+                if getattr(line, dst) is None or (before[dst] == before[src] and values.get(dst, before[dst]) == before[dst]):
                     setattr(line, dst, getattr(line, src))
         defaults = {"condition": 1, "owner_type": 1, "owner_id": 0, "source_line_id": 0, "qty": Decimal("0"),
                     "entry_factor": Decimal("1"), "note": ""}
@@ -304,6 +305,9 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
         if locked or lines is not None:
             raise HTTPException(400, "Phiếu đã xác nhận: chỉ sửa được ghi chú, số hóa đơn, mã đơn, tài xế, số xe, người nhận, "
                                      "người giao, địa chỉ giao. Muốn đổi số lượng, giá thì hủy phiếu rồi lập lại")
+        if (int(doc.transfer_kind or 0) == int(TransferKind.TO_DEFECT) and "note" in values
+                and not (values["note"] or "").strip()):
+            raise HTTPException(400, "Phiếu chuyển lỗi / hủy phải giữ lý do (ô Ghi chú)")   # bản rà vòng 4 N4-4
         for key, value in values.items():
             setattr(doc, key, value if value is not None else "")
         doc.updated_by = actor_id
@@ -373,13 +377,21 @@ def same_site(source: Warehouse | None, target: Warehouse | None) -> bool:
             and int(target.level if target.level is not None else -1) == int(WarehouseLevel.SUB))
 
 
+def touches_defect(source: Warehouse | None, target: Warehouse | None) -> bool:
+    """Kho con đi hoặc kho con đến là Lỗi / Hủy."""
+    return any(w is not None and int(w.sub_kind or 0) in SUB_KIND_TO_DEFECT for w in (source, target))
+
+
 def expected_transfer_kind(doc: StockDoc, source: Warehouse | None, target: Warehouse | None) -> int:
-    """Kiểu phiếu chuyển máy tự xếp (plan bản 0.5 mục 4.1). *Ghi nhận nội bộ* chỉ do đường ghi nhận đặt, giữ nguyên."""
+    """Kiểu phiếu chuyển máy tự xếp (plan bản 0.5 mục 4.1). *Ghi nhận nội bộ* chỉ do đường ghi nhận đặt, giữ nguyên.
+
+    Cùng kho vật lý mà kho con đến HOẶC kho con đi là Lỗi / Hủy (đưa vào, hay lấy hàng sửa xong ra dùng) là *chuyển lỗi / hủy*:
+    bắt lý do, qua bước xác nhận (bản rà vòng 4 N4-1, A1 chốt 14/12/2026)."""
     if int(doc.doc_type) != int(StockDocType.TRANSFER):
         return int(TransferKind.NORMAL)
     if int(doc.transfer_kind or 0) == int(TransferKind.INTERNAL):
         return int(TransferKind.INTERNAL)
-    if same_site(source, target) and int(target.sub_kind or 0) in SUB_KIND_TO_DEFECT:
+    if same_site(source, target) and touches_defect(source, target):
         return int(TransferKind.TO_DEFECT)
     return int(TransferKind.NORMAL)
 
