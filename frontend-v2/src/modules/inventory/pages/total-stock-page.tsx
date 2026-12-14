@@ -365,6 +365,8 @@ function buildColumns({
       header: 'Tên hàng',
       width: 240,
       wrap: true,
+      //  Ghim Mã + Tên hàng bên trái, Kho tổng bên phải: 20 cột kho thì phải cuộn ngang (A1 chốt sau lần soát 14/12/2026).
+      defaultPinned: true,
       cell: (line) =>
         line.kind === 'sub' ? (
           <span className={line.detail ? 'pl-8' : 'pl-2'}>{line.text}</span>
@@ -385,6 +387,8 @@ function buildColumns({
       width: 120,
       align: 'right',
       hideable: false,
+      //  Cố định bên phải, luôn đứng cuối bảng, có viền trái tách khỏi các cột kho (bảng dùng chung lo viền và chỗ đứng).
+      stickyRight: true,
       sortable: true,
       sortDescFirst: true,
       cell: item((r) => <QtyCell value={r.total_qty} className={TOTAL_CELL_CLASS} />),

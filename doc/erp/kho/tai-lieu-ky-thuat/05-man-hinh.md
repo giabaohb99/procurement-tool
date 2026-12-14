@@ -949,6 +949,7 @@ tệp nếu cần). Các dòng còn giữ dưới đây nói về màn đang ch�
 | 11/12/2026 | M5, M6 | Xuất Excel | Nút trên đầu trang, chỉ hiện khi có `stock.export`; gửi đúng bộ lọc và thứ tự đang xem, không gửi trang |
 | 11/12/2026 | M6 | Bỏ danh sách bên trái | **Hết hiệu lực** từ bản 0.3: màn 11 theo bản phác có danh sách bên trái (mục 5.5) |
 | 14/12/2026 | 3, 7 | Hàng đang vận chuyển khi mở dòng | Dòng kho con *Hàng đang đi đường* mang số, phiếu là dòng chi tiết không cộng (rà phần C vòng 2, M1) |
+| 14/12/2026 | 3 | Bảng nhiều cột kho (20 kho vật lý phải cuộn ngang) | A1 chốt sau lần soát: ghim *Mã*, *Tên hàng* bên trái; ghim *Kho tổng* bên phải, luôn đứng cuối bảng (sau *Tình trạng*), có viền trái. Chưa làm hàng tiêu đề nhóm Nhà máy / Gia công / Thương mại, chờ chủ dự án xem màn thật. Ghim phải do màn quy định nên áp cho mọi người; ghim *Tên hàng* với người đã lưu bố cục cột cũ thì cần bấm *Khôi phục mặc định* ở menu *Cột* |
 | 14/12/2026 | 3, 7 | Số của dòng chi tiết phiếu đang chuyển | Vẫn ghi số của phiếu nhưng để trong ngoặc, chữ xám (cùng cách ghi số *không tính* như *(Hủy 30)*), để biết mỗi phiếu chở bao nhiêu |
 | 14/12/2026 | 3 | Bảng *Đang vận chuyển* khi lọc một kho | Gửi `site_id` của ô *Có hàng ở kho*; máy chủ chỉ trả phiếu đi / đến kho đó, bảng thêm cột *Hướng* (*Chuyển đi* / *Chuyển tới*) |
 | 14/12/2026 | 7 | Hướng phiếu khi máy chủ không trả `direction` | Ghi *Đang vận chuyển* kèm cả hai đầu *từ → tới*, không đoán hướng theo tên kho |
