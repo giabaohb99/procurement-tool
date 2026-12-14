@@ -18,7 +18,7 @@ def test_kho_cua_toi_va_gia_tri_o_loc_chi_tu_don_thay_duoc(env, client_as):
     from app.modules.catalog.model import Warehouse
 
     env.kho.parent_id = env.kho_tong.id
-    env.db.add(Warehouse(code="HL-L", name="Hà Long lỗi", parent_id=env.kho_tong.id, is_defect=True, uses_stock_ledger=True))
+    env.db.add(Warehouse(code="HL-L", name="Hà Long lỗi", parent_id=env.kho.id, is_defect=True, uses_stock_ledger=True))
     env.chai.brand_id = env.ida.id
     env.db.commit()
     make_po(env)

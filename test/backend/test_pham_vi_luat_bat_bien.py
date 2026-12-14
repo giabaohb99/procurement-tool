@@ -107,6 +107,8 @@ BB3_PUBLIC_CO_LY_DO = {
     "supplier": "danh mục NCC dùng chung — giấu NCC thì tắt bằng QUYỀN supplier.read",
     "product": "danh mục SP/vật tư dùng chung, hạt dữ liệu của cả hệ (D-025)",
     "bom": "định mức sản phẩm (mã là PUBLIC): công thức gốc dùng chung mọi pháp nhân, giấu bằng quyền bom.read (duoc-CR-814)",
+    "supplier_license": "giấy phép nơi gia công: hồ sơ của nhà cung cấp (nhà cung cấp cũng PUBLIC), không có pháp nhân để lọc dòng; "
+                        "giấu bằng quyền supplier_license.read (bao-CR-818)",
     "legal_name": "tên pháp lý gắn mã (mã là PUBLIC): dữ liệu gốc dùng chung mọi pháp nhân, giấu bằng quyền legal_name.read (duoc-CR-812)",
     "customs_price": "dữ liệu thị trường BÊN NGOÀI (tờ khai hải quan GTT02, bao-CR-470), "
                      "không thuộc pháp nhân/phòng ban nào — giấu thì tắt bằng QUYỀN customs_price.read",
@@ -219,6 +221,12 @@ def test_bb3_khong_entity_nao_vua_public_vua_co_cot():
 #  Giá trị của bài kiểm này KHÔNG nằm ở 40 dòng đang có, mà ở dòng thứ 41: ai
 #  thêm controller mới buộc phải trả lời "màn này có phải lọc phạm vi không".
 BB4_CONTROLLER_MIEN_TRU = {
+    "processor_check/license_controller.py": "bao-CR-818: giấy phép nơi gia công — `supplier_license` và `supplier` đều PUBLIC, gác bằng quyền "
+                                              "`supplier_license.*`. Hai đường hợp đồng của phòng Sản xuất lọc phạm vi ĐỌC hợp đồng bằng "
+                                              "`apply_scope` ở `contract_flag_service` (ngoài phạm vi là 404; *mark* lọc ngay trong câu UPDATE).",
+    "processor_check/check_controller.py": "bao-CR-818: hàm kiểm nơi gia công và màn hạn gộp — lọc phạm vi ở service: `check_service` gọi `apply_scope` "
+                                            "cho hợp đồng (che mã hợp đồng ngoài phạm vi) và mã sản phẩm; `due_service` gọi `apply_scope` cho phần "
+                                            "hợp đồng; giấy phép PUBLIC, giấu bằng quyền `supplier_license.read`.",
     "allowed_processor/controller.py": "duoc-CR-816: ô chọn nơi gia công và ma trận B12 — nhà cung cấp (`supplier`) và tên pháp lý (`legal_name`) đều PUBLIC "
                                         "trong SCOPE_FIELDS, không cột nhân sự / phòng ban để lọc; cổng là `require_any(bom.read, legal_name.read)` "
                                         "(cố ý KHÔNG nhận `supplier.read`: ma trận có số hồ sơ, quan hệ, hạn). Thẻ từng mã gọi `get_scoped` ở `bom/card_controller.py`.",

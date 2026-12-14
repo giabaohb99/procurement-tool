@@ -256,6 +256,11 @@ FIELDS = [
      "label": "Báo giấy pháp lý sắp hết hạn trước (ngày)",
      "hint": "Giấy pháp lý của sản phẩm còn từng này ngày (hoặc đã quá hạn) thì mã mang tên đó hiện nhãn sắp hết hạn / hết hạn "
              "và vào danh sách giấy sắp hết hạn. 1–3650 ngày. Để trống = 180."},
+    #  bao-CR-818 — Hợp đồng và giấy phép nơi gia công: một ngưỡng cho cả hai.
+    {"key": "processor_expiry_warn_days", "group": "system", "type": "int", "min": 1, "max": 3650,
+     "label": "Báo hợp đồng gia công và giấy phép nơi gia công sắp hết hạn trước (ngày)",
+     "hint": "Hợp đồng gia công và giấy phép của nơi gia công còn từng này ngày thì hiện nhãn sắp hết hạn, vào chuông và màn "
+             "Hạn giấy tờ nơi gia công. Hợp đồng thường vẫn nhắc trước 30 ngày. 1–3650 ngày. Để trống = 90."},
     #  bao-CR-810 — Kho sản xuất.
     {"key": "stock_distinct_confirmer", "group": "system", "type": "bool",
      "label": "Kho sản xuất: người xác nhận phải khác người lập",

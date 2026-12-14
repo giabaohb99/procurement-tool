@@ -13,7 +13,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.core import app_settings
-from app.core.stock_codes import (SUB_KIND_TO_DEFECT, PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType,
+from app.core.stock_codes import (PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType,
                                   SubWarehouseKind, TransferKind, WarehouseLevel, WarehouseType)
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
@@ -177,6 +177,9 @@ def _check_period(db: Session, ctx: DocContext) -> list[Issue]:
     return out
 
 
+_PRICED_PO_MODES = (int(PoSyncMode.STOCK_SCREEN), int(PoSyncMode.RECEIVING), int(PoSyncMode.FROM_PO))
+
+
 def _check_lines(ctx: DocContext) -> list[Issue]:
     """Luật 4, 5, 6, 10, 13, 14, 29 trên từng dòng."""
     doc, out = ctx.doc, []
@@ -207,8 +210,10 @@ def _check_lines(ctx: DocContext) -> list[Issue]:
         if doc_type == int(StockDocType.RECEIPT) and not ctx.is_reversal:
             zero_cost = bool(ctx.reason and ctx.reason.is_zero_cost)
             own = int(line.owner_type) == int(StockOwner.OWN)
-            if own and not zero_cost and not Decimal(line.unit_cost or 0):
-                out.append(_warn(13, f"Mã {code} nhập chưa có giá; giá trị ghi 0, bổ sung sau bằng phiếu điều chỉnh giá trị", n))
+            #  D19: dòng theo ĐMH không cảnh báo (giá ĐMH đổi thì sổ kho tự cập nhật); dòng khác máy đã điền giá mua gần nhất.
+            by_po = int(doc.po_sync_mode or 0) in _PRICED_PO_MODES and bool(line.source_line_id)
+            if own and not zero_cost and not by_po and not Decimal(line.unit_cost or 0):
+                out.append(_warn(13, f"Mã {code} chưa có giá: mã chưa từng mua và phiếu không theo ĐMH, giá trị tạm ghi 0", n))
         if doc_type == int(StockDocType.ISSUE) and line.lot_id and not ctx.is_reversal:
             lot = ctx.lots.get(line.lot_id)
             if lot is not None and lot.exp_date and lot.exp_date < doc.doc_date:
@@ -469,7 +474,7 @@ def _check_transfer_kind(ctx: DocContext) -> list[Issue]:
     """Luật 32 (plan bản 0.5 mục 4.1, 05-man-hinh D15): *ghi nhận nội bộ* và *chuyển lỗi / hủy* chỉ trong cùng một kho vật lý;
     ghi nhận nội bộ không đưa hàng vào kho con Lỗi / Hủy; đưa hàng vào Lỗi / Hủy cùng kho vật lý phải là phiếu chuyển lỗi / hủy
     và có ghi lý do. Phiếu hủy được miễn."""
-    from .doc_service import expected_transfer_kind, same_site
+    from .doc_service import expected_transfer_kind, same_site, touches_defect
 
     doc = ctx.doc
     kind = int(doc.transfer_kind or 0)
@@ -479,12 +484,12 @@ def _check_transfer_kind(ctx: DocContext) -> list[Issue]:
         return [_block(32, "Chỉ phiếu chuyển mới có kiểu ghi nhận nội bộ hoặc chuyển lỗi / hủy")] if kind else []
     if kind and not same_site(ctx.warehouse, ctx.to_warehouse):
         return [_block(32, "Ghi nhận nội bộ và phiếu chuyển lỗi / hủy chỉ dùng giữa hai kho con của cùng một kho vật lý")]
-    target_kind = int(ctx.to_warehouse.sub_kind or 0) if ctx.to_warehouse is not None else 0
-    if kind == int(TransferKind.INTERNAL) and target_kind in SUB_KIND_TO_DEFECT:
-        return [_block(32, "Đưa hàng vào kho con Lỗi hoặc Hủy phải lập phiếu chuyển lỗi / hủy, không ghi nhận nội bộ")]
+    if kind == int(TransferKind.INTERNAL) and touches_defect(ctx.warehouse, ctx.to_warehouse):
+        return [_block(32, "Đưa hàng vào hoặc lấy hàng ra khỏi kho con Lỗi, Hủy phải lập phiếu chuyển lỗi / hủy, không ghi nhận "
+                           "nội bộ")]
     if kind != expected_transfer_kind(doc, ctx.warehouse, ctx.to_warehouse):
-        return [_block(32, "Đưa hàng vào kho con Lỗi hoặc Hủy trong cùng kho vật lý phải là phiếu chuyển lỗi / hủy; lưu lại phiếu "
-                           "để máy xếp lại kiểu phiếu")]
+        return [_block(32, "Đưa hàng vào hoặc lấy hàng ra khỏi kho con Lỗi, Hủy trong cùng kho vật lý phải là phiếu chuyển lỗi / "
+                           "hủy; lưu lại phiếu để máy xếp lại kiểu phiếu")]
     if kind == int(TransferKind.TO_DEFECT) and not (doc.note or "").strip():
         return [_block(32, "Phiếu chuyển lỗi / hủy phải ghi lý do (ô Ghi chú)")]
     return []

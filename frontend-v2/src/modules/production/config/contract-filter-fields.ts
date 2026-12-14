@@ -1,3 +1,4 @@
+import { apiGet } from '@/core/api'
 import { supplierApi } from '@/modules/production/api/supplier-api'
 import type { FilterFieldDefinition, SelectOption } from '@/shared/conditional-filter'
 import { CONTRACT_PARTY_TYPE, CONTRACT_STATUS } from '@/shared/constants/statuses'
@@ -13,6 +14,14 @@ async function fetchSupplierCodeOptions(search: string): Promise<SelectOption[]>
     value: item.code,
     label: `${item.name} (${item.code})`,
   }))
+}
+
+/** Pháp nhân ký hợp đồng (bao-CR-818): lọc theo `company_id`, tìm theo tên. */
+async function fetchCompanyOptions(search: string): Promise<SelectOption[]> {
+  const res = await apiGet<{ items: { id: number; name: string; short_name?: string }[] }>('/api/companies', {
+    params: { name: search || undefined, page_size: 50 },
+  })
+  return res.items.map((item) => ({ value: String(item.id), label: item.short_name || item.name }))
 }
 
 export const CONTRACT_FILTER_FIELDS: FilterFieldDefinition[] = [
@@ -65,6 +74,19 @@ export const CONTRACT_FILTER_FIELDS: FilterFieldDefinition[] = [
     name: 'signed',
     label: 'Đã ký kết',
     type: 'boolean',
+  },
+  {
+    //  bao-CR-818: bộ lọc nâng cao gửi `is_processing__eq` / `company_id__eq` (máy chủ mở hai cột ở `FILTER_OPS`).
+    name: 'is_processing',
+    label: 'Hợp đồng gia công',
+    type: 'boolean',
+  },
+  {
+    name: 'company_id',
+    label: 'Công ty ký',
+    type: 'combobox',
+    operators: ['is', 'is_not'],
+    fetchOptions: fetchCompanyOptions,
   },
   {
     name: 'start_date',

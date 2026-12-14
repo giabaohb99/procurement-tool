@@ -22,6 +22,7 @@ from app.modules.payable.model import Payable
 from app.modules.payment_request.model import PaymentRequest, PaymentRequestLine
 from app.modules.product_price.ledger_sync_service import sync_po_price_ledger
 from app.modules.purchase_history.service import sync_po_history_safe
+from app.modules.stock.po_price_sync import sync_po_prices
 
 from .base_service import ENTITY, PROG_CANCELLED, PROG_COMPLETED, _sync_pr, get_po, items_of
 from .delivery_service import recompute_effects
@@ -125,5 +126,6 @@ def adjust_prices(db: Session, pid: int, data: PriceAdjustIn, user_id: int) -> d
     _sync_pr(db, po.pr_code)
     sync_po_price_ledger(db, po)   # duoc-CR-784: sổ giá đi theo giá mới
     sync_po_history_safe(db, po)   # bao-CR-790: bản ghi lịch sử mua hàng chưa chốt đi theo giá mới
+    sync_po_prices(db, po.id, user_id)   # bao-CR-810 D19: giá trị phiếu nhập kho theo giá mới; tự nuốt lỗi
     db.refresh(po)
     return {"po": po, "changed": changed, "draft_requests": draft_requests}

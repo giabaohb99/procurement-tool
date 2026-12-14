@@ -140,3 +140,6 @@ from app.modules.bom import model as _bom  # noqa: F401
 
 # Cặp mã nhà cung cấp của sản phẩm (duoc-CR-815): bảng `tab_product_supplier_code`.
 from app.modules.product_supplier_code import model as _product_supplier_code  # noqa: F401
+
+# Hợp đồng và giấy phép nơi gia công (bao-CR-818): bảng `tab_supplier_license`.
+from app.modules.processor_check import model as _processor_check  # noqa: F401

@@ -15,7 +15,7 @@ Tệp này giữ phần Swagger không nói được: **quyền, phạm vi, lu�
 
 > Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 14/12/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
 
-Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `allowed_processor`, `formula_view_session`
+Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `allowed_processor`, `formula_view_session`, `processor_check`
 
 ## 1. Bảng đường API
 
@@ -40,6 +40,7 @@ Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `a
 | POST | `/api/formula-view-sessions/{sid}/beat` | Một nhịp của phiên xem: số thứ tự nhịp và hai khoảng đo (chủ động, hiện trên màn) tính bằng mili giây. | đăng nhập | chỉ chủ phiên |  |
 | POST | `/api/formula-view-sessions/{sid}/end` | Đóng phiên xem và cộng phần đo còn dư (không chịu luật khoảng cách 5 giây). | đăng nhập | chỉ chủ phiên |  |
 | GET | `/api/formula-view-stats` | Thời lượng xem công thức của một bản theo từng người: số phiên, khoảng phiên, hiện trên màn, chủ động, phiên rỗng, lượt xem không đo được. | `bom.read` + `bom.approve` | `get_scoped` (approve) |  |
+| PATCH | `/api/contracts/{cid}/processing-flags` | Đổi cờ hợp đồng gia công, cờ đang gia hạn, ghi chú gia hạn và ngày hết hạn của một hợp đồng. | `supplier_license.write` | `apply_scope` (đọc hợp đồng) |  |
 | POST | `/api/legal-checks` | Kiểm pháp lý của tối đa 200 mã: nhãn, câu cảnh báo nói rõ giấy nào, kèm từng hồ sơ khi `detail`. | `legal_name.read` | `apply_scope` |  |
 | GET | `/api/legal-documents/expiring` | Danh sách giấy pháp lý sắp hết hạn, đã hết hạn hoặc đang gia hạn, kèm số mã bị ảnh hưởng. | `legal_name.read` | `apply_scope` |  |
 | PATCH | `/api/legal-documents/{did}` | Sửa giấy tờ (loại, số, ngày, vô hạn, đang gia hạn, ghi chú, ngưng dùng). | `legal_name.write` |  |  |
@@ -56,6 +57,8 @@ Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `a
 | POST | `/api/legal-records/{rid}/documents` | Thêm giấy tờ vào hồ sơ; gửi kèm `replaces_id` là gia hạn (giấy cũ ngưng trong cùng giao dịch). | `legal_name.create` | `get_scoped` |  |
 | PUT | `/api/legal-records/{rid}/parties` | Lưu cả bộ bên của hồ sơ theo phần chênh (có `id` là sửa, không `id` là thêm, vắng mặt là xóa). | `legal_name.write` |  |  |
 | PUT | `/api/legal-records/{rid}/scopes` | Lưu cả bộ phạm vi của hồ sơ theo phần chênh; mỗi dòng đúng một thương hiệu, công ty, nơi gia công hoặc mã. | `legal_name.write` |  |  |
+| POST | `/api/processor-checks` | Kiểm một nơi gia công trước khi gửi làm: hợp đồng gia công, giấy phép, pháp lý và nơi được phép của các mã. | `supplier.read` | `apply_scope` (hợp đồng, mã) |  |
+| GET | `/api/processor-documents/due` | Hạn giấy tờ nơi gia công: hợp đồng gia công và giấy phép, kèm bốn số đếm cho bốn ô đầu màn. | một trong: `supplier_license.read` / `contract.read` | `apply_scope` (hợp đồng) |  |
 | GET | `/api/processors/options` | Ô chọn nơi gia công rút gọn: chỉ `id`, `code`, `name` của nhà cung cấp đang dùng có cờ nơi gia công. | một trong: `bom.read` / `legal_name.read` | PUBLIC (cổng `require_any`) |  |
 | GET | `/api/product-history` | Lịch sử một mã, một bản định mức hoặc một tên pháp lý: dòng hành động kèm dòng thay đổi của chính bản ghi đó và các dòng con. | một trong: `product.read` / `bom.read` / `legal_name.read` | `get_scoped` |  |
 | GET | `/api/product-supplier-codes` | Danh sách cặp mã nhà cung cấp kèm mã, tên của mình, đơn vị bên họ, người duyệt (lõi báo cáo B13). | một trong: `bom.read` / `supplier.read` | `apply_scope` |  |
@@ -69,6 +72,14 @@ Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `a
 | POST | `/api/product-supplier-codes/{pair_id}/stop` | Ngưng cặp (chờ duyệt hay đã duyệt sang ngưng dùng); ghi chú ngưng tùy chọn tối đa 200 ký tự, chép vào ĐẦU ghi chú của cặp. | `product.write` | `get_scoped` |  |
 | PUT | `/api/products/legal-name` | Gắn một tên pháp lý cho một hay nhiều mã (tối đa 500), hoặc bỏ tên khi `legal_name_id` là null. | `legal_name.write` | `apply_scope` |  |
 | GET | `/api/products/{product_id}/card` | Thẻ một mã: thương hiệu, đơn vị, bản định mức đang dùng kèm dòng, tình trạng pháp lý. | `product.read` | `get_scoped` |  |
+| PATCH | `/api/supplier-licenses/{lid}` | Sửa giấy đang dùng; đánh dấu *đang gia hạn* (`is_renewing`, `renewal_note`) cũng đi đường này. | `supplier_license.write` | PUBLIC |  |
+| DELETE | `/api/supplier-licenses/{lid}` | Xóa hẳn một giấy lẻ (chưa thay giấy nào, chưa bị thay), kèm dây tệp đính kèm. | `supplier_license.delete` | PUBLIC |  |
+| POST | `/api/supplier-licenses/{lid}/deactivate` | Ngưng một giấy (không xóa); lý do ghi nối vào ghi chú của giấy. | `supplier_license.write` | PUBLIC |  |
+| POST | `/api/supplier-licenses/{lid}/renew` | Gia hạn: thêm giấy mới thay giấy cũ; giấy cũ ngưng trong cùng giao dịch. | `supplier_license.write` | PUBLIC |  |
+| GET | `/api/suppliers/{sid}/licenses` | Giấy phép của một nhà cung cấp, kèm tình trạng hạn và số ngày còn lại. | `supplier_license.read` | PUBLIC |  |
+| POST | `/api/suppliers/{sid}/licenses` | Thêm một giấy phép cho nhà cung cấp. | `supplier_license.create` | PUBLIC |  |
+| POST | `/api/suppliers/{sid}/processing-contracts/mark` | Đánh dấu gia công cả các hợp đồng chưa tích của một nhà cung cấp (nút *Đánh dấu cả N*); trả số đã đánh dấu. | `supplier_license.write` | `apply_scope` (trong câu UPDATE) |  |
+| PATCH | `/api/suppliers/{sid}/processor-flag` | Bật cờ *nơi gia công* của nhà cung cấp; chỉ bật, không ghi trường nào khác. | `supplier_license.write` | PUBLIC |  |
 
 ## 2. Dữ liệu vào / ra chính
 
@@ -115,6 +126,15 @@ Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `a
 - `GET /api/processors/options?q=&limit=50`: ô chọn nơi gia công, chỉ `{id, code, name}` của nhà cung cấp đang dùng có cờ nơi gia công; `bom.read` hoặc `legal_name.read` (KHÔNG nhận `supplier.read`). `GET /api/allowed-processors?processor_id=&legal_name_id=&relation_type=&name_type=&biz_status=&page=&page_size=&sort_by=&sort_dir=`: ma trận B12 (nơi gia công, tên pháp lý, số hồ sơ, quan hệ, tình trạng hạn, ghi chú), xếp tại máy chủ theo `processor_name` (mặc định), `legal_name`, `record_no`; lọc theo tên thì thêm `unrestricted_records` (hồ sơ của tên không giới hạn nơi làm). Thẻ sản phẩm thêm `allowed_processors {has_records, unrestricted, processors[]}` khi người xem có `bom.read` hoặc `legal_name.read`. Ngưỡng *sắp hết hạn* đọc từ cấu hình `legal_expiry_warn_days` (cùng cảnh báo pháp lý của thẻ). Chỉ thông tin, không chặn việc nào.
 - `POST /api/products/{pid}/status`: đổi **giá trị** `legal_status` cần `legal_name.write`; đổi `biz_status` / `design_status` cần `product.write`; gửi lại nguyên giá trị không đòi quyền (403 nói rõ thiếu khóa nào).
 
+### Hợp đồng và giấy phép nơi gia công (bao-CR-818, modules `processor_check`, `contract`, `supplier`)
+
+- Đường có sẵn đổi theo: `GET /api/contracts` nhận thêm lọc nâng cao `is_processing__eq`, `company_id__eq`, `signed__eq`, `start_date__*`; mỗi dòng thêm `is_processing`, `is_renewing`, `renewal_note`, `days_left`, `processor_expiry`, `processor_expiry_label`, `can_edit`. Dòng gia công thì nhãn cũ `expiry` cũng tính theo ngưỡng gia công (90 ngày, cấu hình `processor_expiry_warn_days`) cho khớp bộ lọc `expiry`; dòng thường giữ luật cũ.
+- `POST /api/contracts`: chỉ tự đặt `is_processing` theo cờ nơi gia công của bên ký khi người lập có `supplier_license.write` (phòng Sản xuất) và không gửi trường; người khác không gửi thì `false`.
+- `PATCH /api/contracts/{cid}`: `renewal_note: null` hiểu là xóa ghi chú. Sau khi ghi tạm, hỏi lại phạm vi cả SỬA lẫn ĐỌC trên giá trị mới; lọt ra ngoài thì 403, không ghi gì.
+- `GET /api/suppliers/{sid}` thêm `license_count` (đếm cả giấy đã ngưng) để màn quyết định hiện tab *Giấy phép*.
+- `POST /api/processor-checks`: ghi chú gia hạn chỉ hiện khi người xem đọc được hợp đồng đó. `GET /api/processor-documents/due`: ô trống (không có ngày) luôn nằm cuối, cả khi xếp giảm dần; khóa phụ là id nên phân trang không lặp.
+- Chuông: hợp đồng gia công đã hủy không nhắc (khớp màn hạn); hợp đồng thường giữ luật cũ.
+
 ## 3. Lỗi riêng của phân hệ
 
 - 400: tên trùng sau bỏ dấu; mã gõ tay trùng; xóa tên còn mã gắn; ngày hết hạn trước ngày bắt đầu; dòng phạm vi không đúng một đối tượng, trùng dòng, nơi gia công chưa bật cờ, quan hệ ở dòng không phải nơi gia công; `replaces_id` của hồ sơ khác hoặc giấy đã ngưng; id mã không có hoặc ngoài phạm vi khi gắn tên; xóa mã, nhà cung cấp, công ty, thương hiệu hàng hóa đang nằm trong hồ sơ pháp lý.
@@ -157,3 +177,4 @@ Tra tham số ở `/api/docs`, nhóm `formula-view-session`. Công tắc `formul
 | 12/12/2026 | duoc-CR-816 | Thêm đường lịch sử theo bản ghi `/api/product-history`; in, xuất một bản định mức; xuất danh sách tên pháp lý; ô chọn nơi gia công, ma trận nơi được phép, `allowed_processors` ở thẻ; `formula_view` ở sáu đường đọc; che nhật ký lúc đọc; đổi `legal_status` cần `legal_name.write` |
 | 12/12/2026 | duoc-CR-815 (rà mã) | Duyệt lô: id không có hoặc ngoài phạm vi là 400 cùng một câu, cả lô không ghi gì; cặp đã ngưng không sửa mã bên họ, đơn vị, hệ số |
 | 14/12/2026 | duoc-CR-818 | Thêm đo thời lượng xem công thức: `POST /api/formula-view-sessions` (+ `/{sid}/beat`, `/{sid}/end`), `GET /api/formula-view-stats`; ba khóa `view_*` ở dòng *Xem công thức* của `/api/product-history` (chỉ người duyệt); `/api/auth/me` thêm `formula_view_timing` |
+| 14/12/2026 | bao-CR-818 | Thêm đường giấy phép nơi gia công, cờ hợp đồng gia công, hàm kiểm, màn hạn gộp; đổi đường hợp đồng có sẵn (lọc, trường mới, tự đặt cờ chỉ cho phòng Sản xuất, hỏi lại phạm vi đọc khi sửa); `license_count` ở chi tiết nhà cung cấp |

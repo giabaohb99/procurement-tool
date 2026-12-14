@@ -196,7 +196,7 @@ interface SiteContactPayload {
   note: string
 }
 
-/** `POST /api/stock/sites` (`SiteCreate`). Không gửi `subs`: máy tạo kho con theo mẫu của loại địa điểm. */
+/** `POST /api/stock/sites` (`SiteCreate`). Hộp Thêm kho gửi `subs` là bảng kho con đã sửa (tệp 05 mục 4.4). */
 export interface SiteCreatePayload extends SiteContactPayload {
   code: string
   name: string
@@ -207,6 +207,17 @@ export interface SiteCreatePayload extends SiteContactPayload {
   supplier_id: number | null
   misa_code: string
   alias: string
+  /** Bảng kho con của hộp tạo (`SiteSubIn`); vắng hoặc rỗng thì máy tạo theo mẫu của loại địa điểm. */
+  subs?: SiteSubPayload[]
+}
+
+/** Một kho con trong thân tạo kho vật lý (`SiteSubIn`). Mã trống thì máy gợi ý. Không có mã kế toán, mã liên kết. */
+export interface SiteSubPayload {
+  code: string
+  name: string
+  sub_kind: number
+  sort_order: number
+  item_group_ids: number[]
 }
 
 /** `PATCH /api/stock/sites/{id}` (`SiteUpdate`). Không đổi mã, không đổi loại địa điểm. */

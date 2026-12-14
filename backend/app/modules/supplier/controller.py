@@ -34,8 +34,9 @@ def list_suppliers(
 
 @router.get("/{sid}")
 def get_supplier(sid: int, db: Session = Depends(get_db), user=Depends(require("supplier", "read"))):
-    """Xem một nhà cung cấp theo id."""
-    return success(SupplierOut.model_validate(service.get_supplier(db, sid)).model_dump())
+    """Xem một nhà cung cấp theo id; `license_count` là số giấy phép nơi gia công (kể cả giấy đã thay) để màn biết hiện tab Giấy phép."""
+    out = SupplierOut.model_validate(service.get_supplier(db, sid)).model_dump()
+    return success({**out, "license_count": service.count_licenses(db, sid)})
 
 
 @router.post("")

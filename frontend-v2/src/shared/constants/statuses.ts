@@ -693,6 +693,17 @@ export const SUPPLIER_LEGAL_TYPE: readonly StatusOption[] = [
   {"value": "household", "label": "Hộ kinh doanh", "sort_order": 0, "is_terminal": false, "is_exception": false},
 ]
 
+/** Loại giấy phép của nơi gia công */
+export const SUPPLIER_LICENSE_TYPE: readonly StatusOption[] = [
+  {"value": "1", "label": "Giấy chứng nhận đăng ký doanh nghiệp", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Giấy chứng nhận đủ điều kiện sản xuất phân bón", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Giấy chứng nhận đủ điều kiện sản xuất thuốc bảo vệ thực vật", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Giấy chứng nhận hệ thống quản lý chất lượng (ISO, GMP)", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Giấy phép môi trường", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "6", "label": "Giấy chứng nhận phòng cháy chữa cháy", "sort_order": 6, "is_terminal": false, "is_exception": false},
+  {"value": "9", "label": "Khác", "sort_order": 9, "is_terminal": false, "is_exception": false},
+]
+
 /** Kiểu phiếu chuyển */
 export const TRANSFER_KIND: readonly StatusOption[] = [
   {"value": "0", "label": "Chuyển thường", "sort_order": 0, "is_terminal": false, "is_exception": false},
@@ -1310,6 +1321,17 @@ export const SUPPLIER_CODE_STATUS_CODE = {
   STOPPED: 3,
 } as const
 
+/** Loại giấy phép của nơi gia công — khóa → mã gửi lên backend. */
+export const SUPPLIER_LICENSE_TYPE_CODE = {
+  BUSINESS_REGISTRATION: 1,
+  FERTILIZER_PRODUCTION: 2,
+  PESTICIDE_PRODUCTION: 3,
+  QUALITY_SYSTEM: 4,
+  ENVIRONMENT: 5,
+  FIRE_SAFETY: 6,
+  OTHER: 9,
+} as const
+
 /** Kiểu phiếu chuyển — khóa → mã gửi lên backend. */
 export const TRANSFER_KIND_CODE = {
   NORMAL: 0,
@@ -1561,6 +1583,7 @@ export const STATUS_SETS = {
   sub_warehouse_kind: SUB_WAREHOUSE_KIND,
   supplier_code_status: SUPPLIER_CODE_STATUS,
   supplier_legal_type: SUPPLIER_LEGAL_TYPE,
+  supplier_license_type: SUPPLIER_LICENSE_TYPE,
   transfer_kind: TRANSFER_KIND,
   ui_action: UI_ACTION,
   ui_app: UI_APP,

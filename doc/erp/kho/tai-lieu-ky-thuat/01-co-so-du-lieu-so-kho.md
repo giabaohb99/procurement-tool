@@ -795,7 +795,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 10 | Dòng của phiếu chuyển đổi ít nhất một trong kho, thương hiệu, tình trạng, lô | Chặn |
 | 11 | Loại nhập xuất có cờ cần chứng từ gốc thì phiếu phải có chứng từ gốc | Chặn |
 | 12 | Với mỗi **lần giao** của đơn mua hàng: tổng số lượng các dòng phiếu loại *Nhập mua* đang hiệu lực (không tính phiếu đã hủy và phiếu hủy) trỏ về lần giao đó, trừ phần *Xuất trả nhà cung cấp* trỏ về nó, không vượt số đã nhận. Chỉ **chặn** khi đơn vị của dòng đơn mua hàng trùng đơn vị tồn; khác đơn vị thì cảnh báo. *Nhập hàng đổi* không tính vào tổng này | Chặn hoặc cảnh báo |
-| 13 | Phiếu nhập không có giá, hoặc giá 0 mà loại nhập xuất không thuộc nhóm giá 0 | Cảnh báo |
+| 13 | Phiếu nhập không có giá, hoặc giá 0 mà loại nhập xuất không thuộc nhóm giá 0. Từ bao-CR-810 D19 giá phiếu nhập do máy điền (giá ĐMH, không theo ĐMH thì giá mua gần nhất, chưa có thì 0): chỉ cảnh báo dòng không theo ĐMH của mã chưa từng mua, câu *Mã ... chưa có giá: mã chưa từng mua và phiếu không theo ĐMH, giá trị tạm ghi 0* | Cảnh báo |
 | 14 | Hàng đã quá hạn dùng, hoặc lô đã tắt cờ dùng được, mà vẫn xuất cho sản xuất | Cảnh báo |
 | 15 | Xuất cho đơn nhiều hơn phần đang giữ của đơn đó | Cảnh báo |
 | 16 | Xuất hàng thường làm *tồn có thể sản xuất* âm (ăn vào phần đang giữ cho đơn khác) | Cảnh báo |
@@ -814,7 +814,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 29 | Dòng đếm của phiếu điều chỉnh (kiểm kê bản nhẹ) phải có số đếm; câu báo ghi số dòng và mã | Chặn |
 | 30 | Một dòng tồn đã có dòng đếm trên phiếu thì không có thêm dòng nào khác cùng dòng tồn đó | Chặn |
 | 31 | Lúc xác nhận phiếu đếm, tồn sổ ngày của phiếu khác số đã lưu (có phát sinh tới ngày đó ghi sau lần lưu): số đếm sẽ hút phát sinh đó vào chênh; câu báo nêu số dòng, mã, gợi ý lưu lại phiếu để lấy lại tồn sổ | Cảnh báo |
-| 32 | Kiểu phiếu chuyển (`transfer_kind`, bao-CR-810 D15): ghi nhận nội bộ và chuyển lỗi / hủy chỉ giữa hai kho con cùng kho vật lý; ghi nhận nội bộ không đưa hàng vào kho con Lỗi / Hủy; phiếu chuyển vào Lỗi / Hủy cùng kho vật lý phải là chuyển lỗi / hủy (máy xếp lúc lưu) và có ghi lý do ở ô Ghi chú. Phiếu hủy được miễn | Chặn |
+| 32 | Kiểu phiếu chuyển (`transfer_kind`, bao-CR-810 D15): ghi nhận nội bộ và chuyển lỗi / hủy chỉ giữa hai kho con cùng kho vật lý; ghi nhận nội bộ chỉ đi giữa các kho con không phải Lỗi / Hủy; phiếu chuyển vào hoặc ra khỏi Lỗi / Hủy cùng kho vật lý (hàng sửa xong đưa về dùng) phải là chuyển lỗi / hủy (máy xếp lúc lưu), có ghi lý do ở ô Ghi chú và không xóa được lý do sau khi xác nhận (bản rà vòng 4 N4-1, N4-4). Phiếu hủy được miễn | Chặn |
 
 ## 8. Báo cáo, truy vấn và chỉ mục
 

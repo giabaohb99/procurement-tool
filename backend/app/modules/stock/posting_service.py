@@ -20,7 +20,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.product_codes import StockCondition
-from app.core.stock_codes import PoSyncMode, StockDocStatus, StockDocType, StockOwner
+from app.core.stock_codes import PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
 from app.modules.product.model import Product, ProductBrand
@@ -30,6 +30,10 @@ from .model import StockBalance, StockDoc, StockDocLine, StockLedger, StockLot, 
 from .reason_seed import REASON_OPENING
 from .rules import BLOCK, DocContext, Issue
 
+#  Phiếu điều chỉnh giá trị ngầm theo ĐMH (`po_price_sync`): máy đã chia sẵn phần vào tồn / vào chi phí. Dòng mang ghi chú này là
+#  phần đưa thẳng vào chi phí; dòng khác của phiếu đó vào trọn giá trị dòng tồn của nó. Người không lập được phiếu `is_auto`.
+PO_EXPENSE_NOTE = "Phần hàng đã xuất: vào chi phí"
+
 CENT = Decimal("0.01")
 COST_STEP = Decimal("0.0001")
 ZERO = Decimal("0")
@@ -37,6 +41,13 @@ _RETRIES = 3
 _RECEIPT, _ISSUE, _TRANSFER, _ADJUSTMENT = (int(StockDocType.RECEIPT), int(StockDocType.ISSUE), int(StockDocType.TRANSFER),
                                             int(StockDocType.ADJUSTMENT))
 _OWN = int(StockOwner.OWN)
+
+
+RETRIES = _RETRIES
+
+
+class ConcurrentWrite(Exception):
+    """Hai giao dịch cùng tạo một dòng tồn: giao dịch đã lùi, nơi gọi lập lại cả bước (`post_stock_doc(retry=False)`)."""
 
 
 class _Retry(Exception):
@@ -299,11 +310,15 @@ def _fmt(value: Decimal) -> str:
 
 
 def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx: DocContext, ref_lines: dict[int, StockDocLine],
-              names: dict) -> tuple[list[dict], list[Issue], list[Issue], list[dict]]:
+              names: dict, ref_extra: dict[int, Decimal] | None = None) -> tuple[list[dict], list[Issue], list[Issue], list[dict]]:
     """Bước 4: đi từng lần đổi tồn theo thứ tự, tính tiền, kiểm tồn không âm. `state[key] = [tồn, giá trị]` bị sửa tại chỗ.
 
+    `ref_extra`: id dòng nhập gốc -> tổng các lần điều chỉnh giá trị đã xác nhận (giá trả nhà cung cấp theo giá hiện tại).
     Trả (dòng sổ sẽ ghi, lỗi chặn, cảnh báo, bảng tồn trước và sau cho màn xem trước).
     """
+    ref_extra = ref_extra or {}
+    po_split = (bool(doc.is_auto) and int(doc.doc_type) == _ADJUSTMENT
+                and int(doc.source_type or 0) == int(StockSourceType.PURCHASE_ORDER))
     zero_cost = bool(ctx.reason and ctx.reason.is_zero_cost)
     shares = _extra_cost_shares(doc, legs, zero_cost)
     reason_code = ctx.reason_code
@@ -325,7 +340,8 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
             if leg.kind == "issue" and reason_code == rules.REASON_SUPPLIER_RETURN and line.ref_line_id in ref_lines:
                 ref = ref_lines[line.ref_line_id]
                 ref_qty = _dec(ref.qty)
-                price = _dec(ref.amount) / ref_qty if ref_qty > 0 else ZERO
+                #  Giá trả theo giá hiện tại của dòng nhập (gồm các lần điều chỉnh giá trị theo ĐMH), bản rà D18/D19 lỗi nhỏ 5.
+                price = (_dec(ref.amount) + ref_extra.get(ref.id, ZERO)) / ref_qty if ref_qty > 0 else ZERO
                 amount = have_value if need >= have_qty else min(money(need * price), have_value)
             else:
                 amount = _out_amount(need, have_qty, have_value)
@@ -372,7 +388,10 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
                 total_diff = _dec(line.amount)
                 ref = ref_lines.get(line.ref_line_id) if line.ref_line_id else None
                 ref_qty = _dec(ref.qty) if ref is not None else ZERO
-                if ref_qty > 0:
+                if po_split:
+                    #  Máy đã chia theo tổng tồn của mã ở mọi kho cùng công ty (bản rà D18/D19 C1, A1 chốt 14/12).
+                    ratio = ZERO if (line.note or "") == PO_EXPENSE_NOTE or have_qty <= 0 else Decimal("1")
+                elif ref_qty > 0:
                     ratio = min(Decimal("1"), have_qty / ref_qty)
                 else:
                     ratio = Decimal("1") if have_qty > 0 else ZERO
@@ -457,7 +476,13 @@ def _evaluate(db: Session, doc: StockDoc, lines: list[StockDocLine], legs: list[
     before = {key: Decimal(values[0]) for key, values in state.items()}
     ledger, views = [], []
     if not errors:
-        ledger, sim_errors, sim_warnings, views = _simulate(doc, legs, state, ctx, _ref_lines(db, lines), names)
+        refs = _ref_lines(db, lines)
+        ref_extra = {}
+        if refs and rules.REASON_SUPPLIER_RETURN == ctx.reason_code:
+            from .po_price_sync import value_adjustments
+
+            ref_extra = {i: total for i, (total, _) in value_adjustments(db, refs).items()}
+        ledger, sim_errors, sim_warnings, views = _simulate(doc, legs, state, ctx, refs, names, ref_extra)
         errors += sim_errors
         warnings += sim_warnings
     if not errors:
@@ -489,7 +514,7 @@ def preview_stock_doc(db: Session, doc: StockDoc, actor_id: int, *, may_backdate
     #  bao-CR-810 (tài liệu Kho 03 mục 8.3): phiếu theo ĐMH điền giá ĐMH TRONG BỘ NHỚ như lúc xác nhận, để không cảnh báo
     #  luật 13 nhầm; không ghi gì (tắt tự đẩy, xong thì bỏ giá vừa điền).
     with db.no_autoflush:
-        priced = po_receipt_sync.fill_po_prices(db, doc, lines)
+        priced = po_receipt_sync.fill_receipt_prices(db, doc, lines)
         _, _, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id, enforce_maker_checker=True,
                                                   lock=False, is_reversal=False, may_backdate=may_backdate)
     for line, _, _ in priced:
@@ -590,8 +615,9 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
     if not doc.company_id:
         legs = []
     if not is_reversal:
-        #  bao-CR-810 (tài liệu Kho 03 mục 6.3): phiếu theo ĐMH (mã 1, 2, 3) không mang giá lúc nháp; giá ĐMH điền ở đây.
-        po_receipt_sync.fill_po_prices(db, doc, lines)
+        #  bao-CR-810 (tài liệu Kho 03 mục 6.3; D18, D19): phiếu theo ĐMH (mã 1, 2, 3) không mang giá lúc nháp, giá ĐMH điền ở đây;
+        #  dòng nhập khác còn trống giá lấy giá mua gần nhất của mã, không có thì 0.
+        po_receipt_sync.fill_receipt_prices(db, doc, lines)
     #  Bước 3 đến 5.
     ctx, ledger, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id,
                                                      enforce_maker_checker=enforce_maker_checker, lock=True,
@@ -626,17 +652,22 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
 
 
 def post_stock_doc(db: Session, doc_id: int, actor_id: int, *, acknowledged: bool = False,
-                   enforce_maker_checker: bool = True, may_backdate: bool = True) -> PostResult:
+                   enforce_maker_checker: bool = True, may_backdate: bool = True, retry: bool = True) -> PostResult:
     """Xác nhận một phiếu nháp: ghi sổ kho, cập nhật tồn, cấp số chính thức. KHÔNG tự commit.
 
     Trả `posted=False` kèm danh sách lỗi chặn, hoặc kèm cảnh báo khi chưa có cờ `acknowledged` (đã đọc cảnh báo); khi đó giao
     dịch đã bị lùi, phiếu vẫn là nháp, không dòng sổ nào được ghi.
+
+    `retry=False` cho nơi lập phiếu và xác nhận trong CÙNG giao dịch (phiếu nháp chưa commit): gặp hai người cùng tạo một dòng tồn
+    thì lùi giao dịch (phiếu nháp mất theo) rồi ném `ConcurrentWrite` để nơi gọi lập lại từ đầu, không thử lại trên phiếu đã mất.
     """
     for attempt in range(_RETRIES):
         try:
             return _post_once(db, doc_id, actor_id, acknowledged, enforce_maker_checker, may_backdate)
         except _Retry:
             db.rollback()
+            if not retry:
+                raise ConcurrentWrite() from None
             if attempt == _RETRIES - 1:
                 raise HTTPException(409, "Kho đang có người khác ghi cùng lúc, thử lại") from None
     raise AssertionError("không tới được đây")
@@ -671,6 +702,15 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
             and int(origin.po_sync_mode or 0) != int(PoSyncMode.RECEIVING) and rules.distinct_confirmer_required()):
         db.rollback()
         raise HTTPException(400, "Người hủy phiếu phải khác người lập phiếu")
+    if int(origin.doc_type) == int(StockDocType.RECEIPT):
+        #  bao-CR-810 D19: hủy phiếu nhập thì hủy luôn các phiếu điều chỉnh giá trị máy lập theo giá ĐMH trỏ vào nó, cùng giao
+        #  dịch, mới nhất trước. Một phiếu không hủy được thì cả giao dịch lùi, phiếu nhập giữ nguyên.
+        from .po_price_sync import auto_adjustment_ids
+
+        for adjust_id in auto_adjustment_ids(db, origin.id):
+            result = _cancel_once(db, adjust_id, actor_id, f"Hủy theo phiếu nhập {origin.doc_no or origin.code}", None, True)
+            if not result.posted:
+                return result
     today = vn_today()
     reversal = StockDoc(**{name: getattr(origin, name) for name in _COPY_DOC_FIELDS},
                         code=doc_service.placeholder_code(), status=int(StockDocStatus.DRAFT),

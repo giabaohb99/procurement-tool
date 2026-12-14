@@ -209,6 +209,14 @@ export const queryKeys = {
     allFormulaViewStats: ['production', 'formula-view-stats'] as const,
     formulaViewStats: (bomId: number, days: number) =>
       ['production', 'formula-view-stats', bomId, days] as const,
+    /** bao-CR-818 — giấy phép, hàm kiểm và màn hạn của nơi gia công; một gốc chung để ghi xong dọn một lần. */
+    processorAll: ['production', 'processor'] as const,
+    supplierLicenses: (sid: number, includeInactive: boolean) =>
+      ['production', 'processor', 'licenses', sid, includeInactive] as const,
+    processorCheck: (sid: number) => ['production', 'processor', 'check', sid] as const,
+    processorDue: (params?: Record<string, unknown>) => ['production', 'processor', 'due', params ?? {}] as const,
+    legalExpiring: (params?: Record<string, unknown>) =>
+      ['production', 'processor', 'legal-expiring', params ?? {}] as const,
   },
   hr: {
     all: ['hr'] as const,

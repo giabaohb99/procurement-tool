@@ -89,12 +89,17 @@ export function getSubAction(kind: number): 'qc-done' | 'move-out' | null {
   return null
 }
 
-/**
- * Kho con đến là Lỗi hoặc Hủy (tệp 05 D15, luật 32): không ghi nhận nội bộ được, phải lập phiếu chuyển thường có ghi lý do để
- * máy xếp vào kiểu chuyển lỗi / hủy.
- */
-export function needsDefectTransfer(kind: number | null | undefined): boolean {
+function isDefectOrScrap(kind: number | null | undefined): boolean {
   return kind === SUB_KIND.DEFECT || kind === SUB_KIND.SCRAP
+}
+
+/**
+ * Chuyển giữa hai kho con có đầu nào là Lỗi hoặc Hủy (tệp 05 D15, N4-1, luật 32): đi từ Lỗi / Hủy (hàng lỗi sửa xong đưa về
+ * Dùng được) hay đến Lỗi / Hủy đều không ghi nhận nội bộ được, phải lập phiếu chuyển có ghi lý do, qua bước xác nhận; máy xếp
+ * phiếu vào kiểu chuyển lỗi / hủy. Ghi nhận nội bộ chỉ khi CẢ HAI đầu là kho con thường.
+ */
+export function needsDefectTransfer(fromKind: number | null | undefined, toKind: number | null | undefined): boolean {
+  return isDefectOrScrap(fromKind) || isDefectOrScrap(toKind)
 }
 
 /**

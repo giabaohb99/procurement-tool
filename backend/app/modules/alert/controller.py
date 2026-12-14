@@ -12,6 +12,7 @@ from app.core.auth import get_current_user, get_perm_profile, user_has_permissio
 from app.core.database import get_db
 from app.core.response import success
 from app.core.scoping import apply_scope
+from app.core.supplier_license_codes import license_label
 from app.core.vn_time import vn_today
 from app.modules.contract.model import Contract
 from app.modules.dashboard.service import load_dismissed_keys
@@ -19,9 +20,28 @@ from app.modules.labor_contract.expiry_service import find_expiring as find_expi
 from app.modules.payable.due_alerts import group_due_payables
 from app.modules.payable.model import Payable
 from app.modules.payable.service import ST_PAID
+from app.modules.processor_check import expiry as proc_expiry
+from app.modules.processor_check.model import SupplierLicense
 from app.modules.purchase_order.model import PODelivery, POItem, PurchaseOrder
+from app.modules.supplier.model import Supplier
 
 router = APIRouter(prefix="/api/alerts", tags=["alert"])
+
+#  bao-CR-818: tình trạng hạn của hợp đồng gia công / giấy phép -> mức chuông. `renewing` là mức RIÊNG trong key (N8), hiện màu vàng.
+_PROCESSOR_LEVEL = {proc_expiry.SOON: "warn", proc_expiry.RENEWING: "renewing", proc_expiry.EXPIRED: "danger"}
+
+
+def _push_processing_contract(push, c: Contract, who: str, link: str, window: tuple) -> None:
+    """Hợp đồng GIA CÔNG (bao-CR-818): ngưỡng của gia công (mặc định 90 ngày), giờ Việt Nam; hợp đồng thường không đổi một chữ."""
+    state = proc_expiry.compute_contract_expiry_state(c.end_date, bool(c.is_renewing), *window)
+    level = _PROCESSOR_LEVEL.get(state)
+    if level is None:
+        return
+    left = proc_expiry.days_left(proc_expiry.parse_contract_date(c.end_date), window[0])
+    head = {"warn": "HĐ gia công sắp hết hạn", "renewing": "HĐ gia công hết hạn, đang gia hạn",
+            "danger": "HĐ gia công HẾT HẠN"}[level]
+    push(f"contract:{c.id}:{level}", {"type": "contract", "level": "warn" if level == "renewing" else level,
+                                      "title": f"{head}: {c.code} · {who} · {proc_expiry.days_text(left)}", "link": link})
 
 
 def build(db: Session, user=None) -> dict:
@@ -44,6 +64,8 @@ def build(db: Session, user=None) -> dict:
     see_payable = user is None or user_has_permission(db, user, "payable", "read")
     see_contract = user is None or user_has_permission(db, user, "contract", "read")
     see_labor_contract = user is None or user_has_permission(db, user, "labor_contract", "read")
+    see_license = user is None or user_has_permission(db, user, "supplier_license", "read")
+    proc_window = proc_expiry.window(proc_expiry.read_processor_warn_days())   # bao-CR-818: đọc ngưỡng MỘT lần
     profile = get_perm_profile(db, user) if user is not None else None
     dismissed = load_dismissed_keys(db, user) if user is not None else set()
 
@@ -98,10 +120,35 @@ def build(db: Session, user=None) -> dict:
                 continue
             link = f"/contracts/{c.id}"
             who = c.party_name or c.party_code
+            if c.is_processing:
+                #  Khớp màn hạn: hợp đồng gia công đã hủy cũng thôi nhắc (rà cụm 1, G4); hợp đồng thường giữ luật cũ.
+                if c.status != "cancelled":
+                    _push_processing_contract(push, c, who, link, proc_window)
+                continue
             if c.end_date < tstr:
                 push(f"contract:{c.id}:danger", {"type": "contract", "level": "danger", "title": f"Hợp đồng HẾT HẠN: {c.code} · {who} ({c.end_date})", "link": link})
             elif d_le(c.end_date, 30):
                 push(f"contract:{c.id}:warn", {"type": "contract", "level": "warn", "title": f"HĐ sắp hết hạn: {c.code} · {who} ({c.end_date})", "link": link})
+
+    # 3b) Giấy phép nơi gia công (bao-CR-818): ngưỡng của gia công, giờ Việt Nam. Key kèm mức: đã ẩn *sắp hết* vẫn nổi lại khi sang
+    #     *đang gia hạn* hay *hết hạn*.
+    if see_license:
+        for lic, sname in (db.query(SupplierLicense, Supplier.name).join(Supplier, Supplier.id == SupplierLicense.supplier_id)
+                           .filter(SupplierLicense.is_active.is_(True), SupplierLicense.is_perpetual.is_(False),
+                                   SupplierLicense.valid_to.isnot(None), SupplierLicense.valid_to <= proc_window[1])
+                           .order_by(SupplierLicense.valid_to, SupplierLicense.id)):
+            state = proc_expiry.compute_expiry_state(lic.valid_to, False, lic.is_renewing, *proc_window)
+            level = _PROCESSOR_LEVEL.get(state)
+            if level is None:
+                continue
+            left = proc_expiry.days_left(lic.valid_to, proc_window[0])
+            name = license_label(lic.license_type, lic.license_name)
+            head = {"warn": "Giấy phép sắp hết hạn", "renewing": "Giấy phép hết hạn, đang gia hạn",
+                    "danger": "Giấy phép hết hạn"}[level]
+            push(f"supplier_license:{lic.id}:{level}",
+                 {"type": "supplier_license", "level": "warn" if level == "renewing" else level,
+                  "title": f"{head}: {name} · {sname} · {proc_expiry.days_text(left)}",
+                  "link": f"/suppliers/{lic.supplier_id}?tab=licenses&license={lic.id}"})
 
     # 4) Hợp đồng LAO ĐỘNG sắp hết / đã hết hạn (duoc-CR-620) — luật lọc nằm ở `expiry_service`,
     #    dùng chung với thẻ Tổng quan Nhân sự. Key kèm mức: "vàng" đã ẩn vẫn nổi lại khi sang "đỏ".

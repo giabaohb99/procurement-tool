@@ -227,9 +227,12 @@ class SiteMatrixRow(ProductCols):
 class SubStockRow(ProductCols):
     """`?sub_id=`: tồn riêng một kho con, mỗi dòng tồn một dòng (thương hiệu, tình trạng, lô, chủ hàng)."""
 
+    company_id: int                             # công ty của dòng tồn (một kho vật lý có thể giữ hàng nhiều công ty)
     condition: int                              # `StockCondition`
+    lot_id: int | None = None
     lot_code: str = ""
     owner_type: int                             # `StockOwner`
+    owner_id: int = 0                           # nơi gia công / khách khi `owner_type` khác 1
     qty: Qty
     avg_cost: Money = None
     value: Money = None
