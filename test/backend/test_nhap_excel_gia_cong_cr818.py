@@ -264,6 +264,12 @@ def test_n3_renewing_without_end_date_is_row_error(fk_db, world):  # noqa: F811
     assert all("chỉ dùng cho hợp đồng có ngày hết hạn" in m for m in _messages(fk_db, b))
     fk_db.refresh(old)
     assert (old.is_renewing, old.is_processing) == (False, False)
+    stuck = add_contract(fk_db, sup, "DEMOHD03", None, company_id=world.co["A"], processing=False, renewing=True)
+    b = _run(fk_db, world, "a1", M_CONTRACT, [_row("DEMOHD03")])            # R2: cờ có sẵn, hai ô trong tệp đều trống
+    assert _messages(fk_db, b) == ["Hợp đồng DEMOHD03 đang gia hạn mà chưa có ngày hết hạn; điền Ngày hết hạn, hoặc ghi 0 ở ô "
+                                   "Đang gia hạn"]
+    fk_db.refresh(stuck)
+    assert stuck.is_processing is False
 
 
 def test_n4_non_supplier_contract_message(fk_db, world):  # noqa: F811

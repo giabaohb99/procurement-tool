@@ -311,6 +311,8 @@ def _mark_existing_contract(ctx: _Ctx, r: int, c: Contract, party_code: str, end
         c.is_renewing = renewing
     if c.is_renewing and not (c.end_date or ""):
         db.expire(c)
+        if renewing is None:       # rà cụm 3 vòng 2, R2: cờ có sẵn trên hợp đồng, ô trong tệp đã trống
+            raise RowError(f"Hợp đồng {c.code} đang gia hạn mà chưa có ngày hết hạn; điền Ngày hết hạn, hoặc ghi 0 ở ô Đang gia hạn")
         raise RowError("Đang gia hạn chỉ dùng cho hợp đồng có ngày hết hạn; điền Ngày hết hạn hoặc để trống ô Đang gia hạn")
     if renewal_note:
         c.renewal_note = renewal_note

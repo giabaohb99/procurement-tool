@@ -437,6 +437,14 @@ hết hạn là lỗi dòng. Mỗi hợp đồng nhập vào có một dòng l�
 xem; câu báo trùng nêu số dòng gặp trước; tệp có hàng trăm dòng trống ở cuối không làm tải lên chậm. Thêm 9 bài kiểm cho cả hai
 lối ghi; bài HDSD nhập Excel thêm hai dòng luật và câu nhắc không đặt mã dạng HD + 5 chữ số.
 
+**14/12/2026, rà vòng 2 được nhận; sửa hai lỗi nhỏ:** hộp *Gia hạn hợp đồng* báo *Ngày mới trùng ngày hết hạn hiện tại* khi
+chọn đúng ngày cũ; hợp đồng đang gia hạn mà chưa có ngày hết hạn, nhập lại với hai ô đều trống thì báo câu riêng cho đúng tình
+huống đó.
+
+**14/12/2026, chạy thử trên MySQL:** trên một container MySQL tạm riêng: lùi rồi nâng lại migration của CR sạch, lược đồ khớp
+model; nạp dữ liệu giả; gọi các đường chính (lọc hạn, cờ gia công, đánh dấu, màn hạn, nhập Excel chạy thử, ghi thật, hoàn tác)
+đều đạt; màn hạn chạy 7 câu SQL dù 8 hay 200 hợp đồng. Báo cáo ở `reports/chay-thu-mysql.md` của kế hoạch.
+
 ## bao-CR-810-man-ton-kho-ba-cap | Kho: ba màn tồn của mô hình kho ba cấp (Kho tổng, Tồn kho, Chi tiết một mã)
 - status: dang-lam
 - date: 2026-12-12
