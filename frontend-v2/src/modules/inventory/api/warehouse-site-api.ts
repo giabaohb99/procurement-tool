@@ -1,5 +1,3 @@
-import type { AxiosRequestConfig } from 'axios'
-
 import { apiDelete, apiGet, apiPatch, apiPost } from '@/core/api'
 import type { ListParams } from '@/shared/types/api'
 import type {
@@ -10,10 +8,12 @@ import type {
   SubCreatePayload,
   SubUpdatePayload,
   SubWarehouse,
+  WarehouseKeeper,
+  WarehouseKeeperInput,
   WarehouseSite,
   WarehouseTree,
 } from '../types/warehouse-site'
-import type { WarehouseKeeper, WarehouseKeeperInput } from '../types/receiving'
+import { SILENT } from './request-options'
 
 /**
  * Đường API của mô hình kho ba cấp (bao-CR-810, hợp đồng mục 3.2 tệp `phase-01-chia-viec-va-api.md`; dạng vào / ra theo
@@ -40,8 +40,6 @@ export const warehouseSiteApi = {
    */
   completeQc: (subId: number, payload: QcDonePayload) => apiPost<unknown>(`${BASE}/subs/${subId}/qc-done`, payload),
 }
-
-const SILENT = { _silent: true } as AxiosRequestConfig
 
 /**
  * Thủ kho theo kho vật lý (bao-CR-810 cụm b, `backend/app/modules/stock/warehouse_controller.py`): xem cần `role.read`, gán và gỡ

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/shared/constants/query-keys'
 import { siteKeeperApi } from '../api/warehouse-site-api'
-import type { WarehouseKeeper, WarehouseKeeperInput } from '../types/receiving'
+import type { WarehouseKeeper, WarehouseKeeperInput } from '../types/warehouse-site'
 
 /**
  * Thủ kho của một kho vật lý (bao-CR-810 cụm b): đường `/api/stock/sites/{id}/keepers`, thủ kho thấy mọi kho con. Danh sách gồm

@@ -129,6 +129,18 @@ describe('ReceivingListPage', () => {
     expect(await screen.findByText(/Bạn chưa được giao kho nào/)).toBeInTheDocument()
   })
 
+  it('prefers scope_message, the same notice as the stock screens, over the old long message', async () => {
+    routeApi({
+      total: 0,
+      items: [],
+      message: 'Bạn chưa được giao kho nào; nhờ quản trị gán ở màn chi tiết kho, nhóm Thủ kho',
+      scope_message: 'Chưa được giao kho nào',
+    })
+    renderAt('/inventory/receiving?receipt_state=3')
+    expect(await screen.findByText('Chưa được giao kho nào. Liên hệ quản lý kho để được giao.')).toBeInTheDocument()
+    expect(screen.queryByText(/nhóm Thủ kho|khớp bộ lọc/)).not.toBeInTheDocument()
+  })
+
   it('says the filter is the reason when a filtered list comes back empty', async () => {
     routeApi({ total: 0, items: [] })
     renderAt('/inventory/receiving?receipt_state=3')

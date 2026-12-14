@@ -14,8 +14,8 @@ import { Label } from '@/shared/ui/label'
 import { SearchSelect, type SearchSelectOption } from '@/shared/ui/search-select'
 import { useSiteKeeperMutations, useSiteKeepers } from '../hooks/use-site-keepers'
 import { useStockCompanies, useUserSearch } from '../hooks/use-stock-catalog'
-import type { WarehouseKeeper } from '../types/receiving'
-import { keeperPlace } from '../utils/site-keepers'
+import type { WarehouseKeeper } from '../types/warehouse-site'
+import { formatKeeperPlace } from '../utils/site-keepers'
 
 /** Mốc *mọi công ty* của ô chọn công ty — gửi `company_id = null`. Không dùng `0` (bẫy bảng có bộ lọc). */
 const ANY_COMPANY = 'any'
@@ -37,7 +37,7 @@ export function WarehouseKeepersTab({ warehouse }: { warehouse: { id: number; co
   const columns = useMemo<DataTableColumn<WarehouseKeeper>[]>(
     () => [
       { key: 'user_name', header: 'Thủ kho', width: 240, hideable: false, cell: (k) => k.user_name || `Tài khoản #${k.user_id}` },
-      { key: 'warehouse_name', header: 'Gán ở', width: 220, wrap: true, cell: (k) => keeperPlace(k, warehouse.id) },
+      { key: 'warehouse_name', header: 'Gán ở', width: 220, wrap: true, cell: (k) => formatKeeperPlace(k, warehouse.id) },
       { key: 'company_name', header: 'Nhận hàng của công ty', width: 240, wrap: true, cell: (k) => k.company_name },
       { key: 'note', header: 'Ghi chú', width: 260, wrap: true, cell: (k) => k.note },
       ...(canWrite
@@ -102,6 +102,15 @@ function KeeperAddForm({ warehouseId }: { warehouseId: number }) {
   const [keyword, setKeyword] = useState('')
   //  Câu lỗi của máy chủ (Kho tổng, kho hệ thống: 400; trùng: 409) hiện nguyên văn dưới ô gán.
   const [failure, setFailure] = useState('')
+  //  Đổi ô chọn là bắt đầu lần gán mới: câu lỗi của lần trước tắt, khỏi treo dưới lựa chọn đã khác.
+  const pickUser = (value: string) => {
+    setUserId(value)
+    setFailure('')
+  }
+  const pickCompany = (value: string) => {
+    setCompanyId(value || ANY_COMPANY)
+    setFailure('')
+  }
   const debounced = useDebouncedValue(keyword)
   const inFlight = useRef(false)
   //  Hai danh mục mượn: tắt khi thiếu quyền đọc để khỏi ăn toast 403.
@@ -146,7 +155,7 @@ function KeeperAddForm({ warehouseId }: { warehouseId: number }) {
           <SearchSelect
             id="keeper-user"
             value={userId}
-            onChange={setUserId}
+            onChange={pickUser}
             options={userOptions}
             placeholder="Chọn tài khoản"
             searchPlaceholder="Tìm tên, mã tài khoản…"
@@ -160,7 +169,7 @@ function KeeperAddForm({ warehouseId }: { warehouseId: number }) {
           <SearchSelect
             id="keeper-company"
             value={companyId}
-            onChange={(value) => setCompanyId(value || ANY_COMPANY)}
+            onChange={pickCompany}
             options={companyOptions}
             searchPlaceholder="Tìm công ty…"
             className="w-56"

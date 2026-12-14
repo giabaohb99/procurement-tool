@@ -259,3 +259,24 @@ export interface QcDonePayload {
   passed_qty: number
   failed_qty: number
 }
+
+/** Một dòng gán thủ kho với kho (mục 4.1; đường `/api/stock/sites/{id}/keepers`, bao-CR-810 cụm b). */
+export interface WarehouseKeeper {
+  id: number
+  /** Kho của dòng gán: kho vật lý, hoặc kho con với dòng gán cũ chưa dời lên. */
+  warehouse_id: number
+  /** Tên kho của dòng gán (đường theo kho vật lý trả; vắng thì màn không ghi tên kho con). */
+  warehouse_name?: string
+  user_id: number
+  user_name: string
+  /** Trống là nhận hàng của mọi công ty. */
+  company_id: number | null
+  company_name: string
+  note: string
+}
+
+export interface WarehouseKeeperInput {
+  user_id: number
+  company_id: number | null
+  note: string
+}

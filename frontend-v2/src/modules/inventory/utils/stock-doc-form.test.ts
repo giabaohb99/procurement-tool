@@ -13,6 +13,8 @@ import {
   emptyLine,
   hasBlockingErrors,
   lineFromDoc,
+  formatStockQty,
+  hidesBookQty,
   mapPreviewByLine,
   parseCountedQty,
   parseDocType,
@@ -227,6 +229,16 @@ describe('round trip of a saved line', () => {
   })
 })
 
+describe('hidesBookQty', () => {
+  it('is true only for a saved count line whose book quantity came back null', () => {
+    expect(hidesBookQty({ id: 4, is_count_line: true, book_qty: null })).toBe(true)
+    expect(hidesBookQty({ id: 4, is_count_line: true, book_qty: 0 })).toBe(false)
+    //  Dòng đếm mới thêm, chưa lưu: chờ máy chủ tính, không phải bị giấu.
+    expect(hidesBookQty({ is_count_line: true, book_qty: null })).toBe(false)
+    expect(hidesBookQty({ id: 4, is_count_line: false, book_qty: null })).toBe(false)
+  })
+})
+
 describe('mapPreviewByLine', () => {
   it('returns an empty map when there is no preview yet', () => {
     expect(mapPreviewByLine(null, 1).size).toBe(0)
@@ -255,6 +267,20 @@ describe('mapPreviewByLine', () => {
     expect(mapPreviewByLine({ lines: legs }, 2).get(5)).toEqual({ before: 1, after: -1, shortage: 1 })
     //  Không biết kho giao (null) thì lấy lần đổi đầu tiên, không nổ.
     expect(mapPreviewByLine({ lines: legs }, null).get(5)?.after).toBe(2)
+  })
+
+  it('keeps hidden stock (null, viewer without stock rights or out of scope) as null: a dash, never 0 or a shortage', () => {
+    const map = mapPreviewByLine(
+      {
+        lines: [
+          { line_id: 3, line_no: 1, product_id: 7, warehouse_id: 2, brand_id: null, condition: 1, qty_before: null, qty_change: '-5', qty_after: null },
+        ],
+      },
+      2,
+    )
+    expect(map.get(3)).toEqual({ before: null, after: null, shortage: 0 })
+    expect(formatStockQty(null)).toBe('—')
+    expect(formatStockQty(0)).toBe('0')
   })
 })
 

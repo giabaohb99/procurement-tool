@@ -1,5 +1,6 @@
 import { STOCK_CONDITION_CODE, STOCK_DOC_STATUS_CODE, STOCK_DOC_TYPE_CODE, STOCK_OWNER_CODE } from '@/shared/constants/statuses'
 import { formatNumberVn, parseNumberVn } from '@/shared/ui/number-input'
+import { formatQuantity } from '@/shared/utils/format-money'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
 import type {
   DecimalValue,
@@ -221,6 +222,14 @@ export function countDiff(line: Pick<StockDocLineDraft, 'is_count_line' | 'book_
   return Math.round((line.counted_qty - line.book_qty) * 1000) / 1000
 }
 
+/**
+ * Dòng đếm đã lưu mà tồn sổ về `null`: máy chủ giấu số vì kho ngoài phạm vi xem tồn của người xem (máy chủ luôn điền tồn sổ
+ * cho dòng đếm khi lưu, kể cả 0). Dòng đếm mới thêm chưa lưu (chưa có `id`) không tính, nó chỉ đang chờ máy chủ tính.
+ */
+export function hidesBookQty(line: Pick<StockDocLineDraft, 'id' | 'is_count_line' | 'book_qty'>): boolean {
+  return line.is_count_line && line.id !== undefined && line.book_qty === null
+}
+
 /** Ô số đếm: chuỗi trống là CHƯA ĐẾM (`null`), khác hẳn số 0. Số âm không có nghĩa: bỏ dấu trừ. */
 export function parseCountedQty(text: string): number | null {
   if (!text.trim()) return null
@@ -364,10 +373,24 @@ export function buildDocPayload(
 
 /** Tồn trước / tồn sau của MỘT dòng phiếu theo kết quả xem trước. */
 export interface LineStockView {
-  before: number
-  after: number
-  /** Số còn thiếu khi tồn sau âm (số dương), 0 khi đủ. */
+  /** `null`: máy chủ giấu số (người xem thiếu quyền xem tồn hoặc kho ngoài phạm vi), màn ghi dấu gạch, không ghi 0. */
+  before: number | null
+  after: number | null
+  /** Số còn thiếu khi tồn sau âm (số dương), 0 khi đủ hoặc khi số bị giấu. */
   shortage: number
+}
+
+/** Câu khi di chuột vào dấu gạch của số tồn bị giấu (máy chủ vẫn chặn vượt tồn lúc xác nhận). */
+export const HIDDEN_STOCK_HINT = 'Không có quyền xem tồn kho này'
+
+/** Có số tồn nào của dòng bị giấu không — để gắn câu di chuột `HIDDEN_STOCK_HINT`. */
+export function hidesStock(...values: (number | null)[]): boolean {
+  return values.some((value) => value === null)
+}
+
+/** Số tồn xem trước: số bị giấu (`null`) ghi dấu gạch để không ai đọc nhầm thành kho hết hàng. */
+export function formatStockQty(value: number | null): string {
+  return value === null ? '—' : formatQuantity(value)
 }
 
 /**
@@ -387,9 +410,9 @@ export function mapPreviewByLine(
   }
   for (const [lineId, list] of legs) {
     const leg = list.find((item) => item.warehouse_id === warehouseId) ?? list[0]
-    const before = toNumber(leg.qty_before) ?? 0
-    const after = toNumber(leg.qty_after) ?? 0
-    result.set(lineId, { before, after, shortage: after < 0 ? -after : 0 })
+    const before = toNumber(leg.qty_before)
+    const after = toNumber(leg.qty_after)
+    result.set(lineId, { before, after, shortage: after !== null && after < 0 ? -after : 0 })
   }
   return result
 }

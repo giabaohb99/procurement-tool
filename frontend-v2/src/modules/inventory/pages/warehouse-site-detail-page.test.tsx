@@ -343,6 +343,15 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(screen.getAllByTitle('cần quyền xem ĐMH').length).toBeGreaterThan(0)
   })
 
+  it('shows the not-assigned notice from the server instead of an empty-stock sentence', async () => {
+    matrixPatch = { items: [], total: 0, scope_message: 'Chưa được giao kho nào' }
+    renderAt()
+    expect(
+      await screen.findByText('Chưa được giao kho nào. Liên hệ quản lý kho để được giao.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Kho này chưa có tồn nào.')).not.toBeInTheDocument()
+  })
+
   it('marks a common minimum level and writes - when no level is set', async () => {
     matrixPatch = {
       items: [
