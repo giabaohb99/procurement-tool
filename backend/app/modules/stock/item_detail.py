@@ -60,11 +60,11 @@ def _kpi(viewer: Viewer, product: Product, site, params: dict, tree) -> dict:
     short = sum(shorts, ZERO) if shorts else None
     return {"qty": qty, "usable_qty": sums["usable_qty"] or ZERO, "defect_qty": sums["defect_qty"] or ZERO,
             "transit_qty": sums[transit_key] or ZERO, "arriving_qty": sums["arriving_qty"] or ZERO,
-            "incoming_qty": sums["incoming_qty"] or ZERO,
+            "incoming_qty": (sums["incoming_qty"] or ZERO) if viewer.can_incoming else None,
             "avg_cost": (value / qty).quantize(Decimal("0.0001")) if value is not None and qty > 0 else None,
             "value": value if rows else (ZERO if viewer.can_value else None),
             "min_qty": sum(mins, ZERO) if mins else None, "short_qty": short,
-            "reorder_qty": max(ZERO, short - (sums["incoming_qty"] or ZERO)) if short is not None else None}
+            "reorder_qty": max(ZERO, short - (sums["incoming_qty"] or ZERO)) if short is not None and viewer.can_incoming else None}
 
 
 def _ledger_query(viewer: Viewer, product: Product, warehouse_ids: list[int] | None, company_id: int | None):
@@ -155,7 +155,7 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
     size = min(500, max(1, param_int(params, "page_size") or 50))
     end = max(0, len(moves) - (page - 1) * size)
     chunk = moves[max(0, end - size): end]
-    page_opening = chunk[0]["_before"] if chunk else (balance_qty, balance_value)
+    page_opening = chunk[0]["_before"] if chunk else (opening_qty, opening_value)   # G2-1: trang rỗng trả tồn đầu kỳ
     for m in chunk:
         m.pop("_before", None)
     opening = {"qty": page_opening[0], "value": page_opening[1] if money else None}
@@ -246,4 +246,4 @@ def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
             "kpi": kpi, "subs": sub_out, "transit": transit, "period": period, "moves": moves, "moves_total": moves_total,
             "moves_opening_qty": moves_opening["qty"], "moves_opening_value": moves_opening["value"],
             "purchase_orders": _purchase_orders(viewer, product, period is not None, param_int(params, "company_id")),
-            "can_see_value": viewer.can_value}
+            "can_see_value": viewer.can_value, "can_see_incoming": viewer.can_incoming}
