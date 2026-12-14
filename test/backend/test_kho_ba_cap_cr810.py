@@ -227,3 +227,77 @@ def test_so_ma_dang_co_ton_cua_kho_con(env, client_as):
     assert counts["NM1"] == (2, True) and counts["NML"] == (1, True) and counts["NM2"] == (0, False)
     res = client_as(env.admin).patch(f"/api/stock/subs/{subs['NM1'].id}", json={"name": "Nguyên liệu chính"})
     assert res.json()["data"]["item_count"] == 2
+
+
+def test_xep_o_trong_xuong_cuoi_va_khoa_phu_on_dinh(env, client_as):
+    """Bản rà phần C mục 3: ô trống cuối cả hai chiều; trùng giá trị thì thứ tự cố định qua các trang."""
+    from app.modules.product.model import Product
+    from app.modules.stock.model import StockLevel
+
+    data = _site(env, client_as)
+    subs = _subs(env, data["id"])
+    products = [env.chai, env.nhan]
+    for i in range(4):
+        product = Product(code=f"THU900{i}", name=f"Mã thử {i}", unit="Cái")
+        env.db.add(product)
+        products.append(product)
+    env.db.commit()
+    for product in products:
+        _bal(env, subs["NM1"], "5", "500", product=product)
+    env.db.add(StockLevel(warehouse_id=env.total.id, product_id=env.chai.id, min_qty=D("20")))   # chỉ một mã có mức
+    env.db.commit()
+    client = client_as(env.admin)
+    for direction in ("asc", "desc"):
+        items = client.get("/api/stock/total-matrix", params={"sort_by": "short_qty", "sort_dir": direction}).json()["data"]["items"]
+        assert items[0]["product_code"] == env.chai.code and all(r["short_qty"] is None for r in items[1:]), direction
+    pages = [client.get("/api/stock/total-matrix", params={"sort_by": "total_qty", "page_size": 2, "page": p}).json()["data"]["items"]
+             for p in (1, 2, 3)]
+    codes = [r["product_code"] for page in pages for r in page]
+    assert sorted(codes) == sorted(p.code for p in products) and len(set(codes)) == 6
+
+
+def test_so_man_7_cu_truoc_va_chieu_phieu_dang_chuyen(env, client_as):
+    from kho_factory import receipt
+
+    nm = _site(env, client_as)
+    tm = _site(env, client_as, code="TM", name="Kho thương mại", warehouse_type=3)
+    nm_subs, tm_subs = _subs(env, nm["id"]), _subs(env, tm["id"])
+    receipt(env, "5", "100", warehouse_id=nm_subs["NM1"].id)
+    receipt(env, "3", "100", warehouse_id=nm_subs["NM1"].id)
+    send = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "4"}], warehouse_id=nm_subs["NM1"].id,
+                    to_warehouse_id=env.transit_sub.id, dest_warehouse_id=tm_subs["TM1"].id)
+    result = post(env, send)
+    assert result.posted, [i.message for i in result.errors]
+    client = client_as(env.money)
+    detail = client.get(f"/api/stock/items/{env.chai.code}", params={"site_id": nm["id"]}).json()["data"]
+    assert [D(str(m["balance_qty"])) for m in detail["moves"]] == [D("5"), D("8"), D("4")]   # cũ trước
+    assert [t["direction"] for t in detail["transit"]] == ["out"]
+    assert client.get(f"/api/stock/items/{env.chai.code}", params={"site_id": tm["id"]}).json()["data"]["transit"][0][
+        "direction"] == "in"
+    docs = client.get("/api/stock/transit-docs").json()["data"]["items"]
+    assert [d["direction"] for d in docs] == [None]
+    assert client.get("/api/stock/transit-docs", params={"site_id": tm["id"]}).json()["data"]["items"][0]["direction"] == "in"
+    assert client.get("/api/stock/transit-docs", params={"site_id": env.port.id}).json()["data"]["items"] == []
+
+
+def test_loc_cach_xem_kho_con_va_giu_ho_o_kho_tong(env, client_as):
+    from app.modules.stock.model import StockLevel
+
+    gc = _site(env, client_as, code="GC", name="Gia công", warehouse_type=2, supplier_id=env.supplier.id)
+    subs = _subs(env, gc["id"])
+    _bal(env, subs["GC1"], "10", "1000")
+    _bal(env, subs["GC1"], "2", "200", product=env.nhan)
+    _bal(env, subs["GCG"], "7", "0", owner_type=3, product=env.nhan)
+    env.db.add(StockLevel(warehouse_id=gc["id"], product_id=env.chai.id, min_qty=D("50")))
+    env.db.commit()
+    client = client_as(env.admin)
+    url = f"/api/stock/sites/{gc['id']}/matrix"
+    rows = client.get(url, params={"sub_id": subs["GC1"].id, "short": "1"}).json()["data"]["items"]
+    assert [r["product_code"] for r in rows] == [env.chai.code]
+    assert client.get(url, params={"sub_id": subs["GC1"].id, "defect": "1"}).json()["data"]["items"] == []
+    assert len(client.get(url, params={"sub_id": subs["GCL"].id, "defect": "1"}).json()["data"]["items"]) == 0
+    held = client.get("/api/stock/total-matrix", params={"sub_kind": 4}).json()["data"]["items"]
+    assert [(r["product_code"], r["held_qty"]) for r in held] == [(env.nhan.code, 7)]
+    rows = client.get("/api/stock/total-matrix").json()["data"]["items"]
+    nhan = next(r for r in rows if r["product_code"] == env.nhan.code)
+    assert (nhan["total_qty"], nhan["held_qty"]) == (2, 7)   # giữ hộ không cộng vào kho tổng
