@@ -260,6 +260,7 @@ class SiteMatrixOut(BaseModel):
 
 class TotalMatrixRow(ProductCols):
     by_site: dict[str, Qty]                     # tồn tại kho theo kho vật lý thường (khóa = `ColumnOut.id`)
+    held_qty: Qty = 0                           # giữ hộ: không cộng vào kho tổng; `sub_kind=4` lọc mã có giữ hộ
     transit_qty: Qty
     port_qty: Qty
     total_qty: Qty                              # kho tổng = tồn tại kho mọi kho vật lý + Kho cảng + Đang vận chuyển
@@ -321,6 +322,7 @@ class TransitLine(BaseModel):
     to_name: str
     shipped_at: date
     qty: Qty
+    direction: Literal["out", "in"] | None = None   # theo kho đang xem (`site_id`); `None` ở Kho tổng
 
 
 class TotalExpandOut(BaseModel):
@@ -341,6 +343,7 @@ class TransitDocOut(BaseModel):
     item_count: int
     days: int                                   # số ngày từ lúc xuất
     is_late: bool                               # `days` > `late_days`
+    direction: Literal["out", "in"] | None = None   # có `site_id`: `out` phiếu gửi đi, `in` phiếu gửi tới; không có: `None`
 
 
 class TransitDocsOut(BaseModel):
@@ -353,6 +356,7 @@ class TransitDocsOut(BaseModel):
 
 class LookupItemRow(ProductCols):
     usable_qty: Qty
+    held_qty: Qty = 0
     defect_qty: Qty
     pending_qc_qty: Qty
     transit_qty: Qty

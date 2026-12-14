@@ -147,7 +147,7 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
                       "out_value": -amount if row_money and amount < 0 else (ZERO if row_money else None),
                       "balance_value": balance_value if money else None, "internal": r.doc_id in internal,
                       "source_label": doc.source_code if doc else "", "source_url": _source_url(doc)})
-    moves.reverse()   # mới nhất trước
+    #  Cũ trước (ngày, giờ ghi sổ, id tăng dần) để cột *Tồn sau* đọc từ trên xuống (bản rà phần C mục 1); tồn đầu kỳ ở `period`.
     page = max(1, param_int(params, "page") or 1)
     size = min(500, max(1, param_int(params, "page_size") or 50))
     return period, moves[(page - 1) * size: page * size], len(moves)
@@ -220,9 +220,7 @@ def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
     sub_out = [{k: r[k] for k in ("site_id", "site_name", "sub_id", "sub_name", "sub_kind", "site_kind", "brand_id",
                                   "brand_name", "qty", "value", "last_in_date", "last_in_doc_id", "last_in_doc_code")}
                for r in subs]
-    transit = transit_lines(db, tree, product.id, None, param_int(params, "company_id"))
-    if site is not None:
-        transit = [t for t in transit if site.name in (t["from_name"], t["to_name"])]
+    transit = transit_lines(db, tree, product.id, None, param_int(params, "company_id"), site.id if site is not None else None)
     period, moves, moves_total = _period_and_moves(viewer, product, tree, warehouse_ids, params)
     kpi = _kpi(viewer, product, site, params)
     return {"product": {"id": product.id, "code": product.code, "name": product.name, "brand_name": "",   # tồn tách theo thương hiệu ở `subs`

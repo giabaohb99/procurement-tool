@@ -97,6 +97,12 @@ Luật số theo mục 3 của `plan.md` bản 0.3 (bảng theo từng cấp 3.1
 
 `SubOut` (cây kho, sửa kho con) có thêm `item_count`: số mã đang có tồn khác 0 trong kho con đó.
 
+**Sửa theo bản rà phần C ([reports/ra-ma-phan-c.md](reports/ra-ma-phan-c.md)), ngày 14/12/2026:** sổ màn 7 (`moves[]`) xếp cũ trước,
+khóa phụ `id`, tồn đầu kỳ vẫn ở `period`; `direction` (`out` / `in`) theo kho đang xem trên `transit[]` màn 7 và dòng `transit-docs`
+(nhận thêm `site_id`); mọi đường có `sort_by` để ô trống xuống cuối và có khóa phụ cố định (cùng nghĩa `core/sort_order.py`, làm trong
+bộ nhớ vì dòng được gộp sau truy vấn), truy vấn tồn có `order_by`. Ô lọc nhận ở máy chủ: *Chỉ mã thiếu* / *Chỉ mã có lỗi* / Chờ kiểm
+ở cách xem kho con (`short`, `defect`, `pending_qc` đi cùng `sub_id`), *Giữ hộ* ở Kho tổng (`sub_kind=4`, dòng có `held_qty`).
+
 ### 3.3. Thay đổi mã cũ (Agent 2)
 
 Theo mục 6 và 7 của `plan.md`: bỏ kiểm vòng lặp cha ở `catalog/warehouse_rules.py`, suy `condition` và `owner_type` từ loại kho con nhận,
@@ -129,7 +135,8 @@ Năm điểm chặn đã gỡ ở `plan.md` bản 0.3. Phần chờ kế toán x
 ## 5. Chỗ dừng ngày 12/12/2026
 
 **Phần A (Agent 2):** cụm (a) đẩy `cdb1551e3` ngày 12/12. Ngày 14/12 sửa N1..N7 của bản rà bước 1 (mục 3.3), thêm `item_count`, ghi hợp
-đồng *Kiểm xong* và gán thủ kho theo kho vật lý (mục 3.2). Việc kế: sửa theo bản rà cụm (a) (`reports/ra-ma-phan-a-cum-a.md`) khi A1
+đồng *Kiểm xong* và gán thủ kho theo kho vật lý (mục 3.2); cùng ngày sửa ba điểm máy chủ của bản rà phần C và nhận các ô lọc kho con /
+Giữ hộ (mục 3.2). Việc kế: sửa theo bản rà cụm (a) (`reports/ra-ma-phan-a-cum-a.md`) khi A1
 gửi, rồi mới mở cụm (b). Script xếp loại kho vẫn chỉ in, chưa chạy trên DB dev.
 
 **Phần C (Agent 4), commit `4aa038f61`:** xong giao diện màn 3 Kho tổng, màn 8 Tồn kho, màn 7 Chi tiết một mã theo schema máy chủ
