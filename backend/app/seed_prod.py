@@ -35,7 +35,7 @@ from app.modules.user.model import User, UserRole
 from app.modules.report_access.seed_defaults import ensure_report_access_defaults
 from app.modules.labor_contract.variable_seed import ensure_system_variables
 from app.modules.stock.reason_seed import ensure_stock_reasons
-from app.seed import (ensure_admin_role, force_resync_roles,
+from app.seed import (ensure_admin_role, ensure_default_product_brand, force_resync_roles,
                       seed_cost_types, seed_document_phase1, seed_help_admin,
                       seed_help_home_sections, seed_standard_roles)
 
@@ -118,6 +118,9 @@ def run():
         db.commit()
         if n_stock_reasons:
             print(f"Nạp {n_stock_reasons} loại nhập xuất của Kho sản xuất.")
+        if ensure_default_product_brand(db):   # bao-CR-810 N13: thương hiệu DEGO cho mã chưa có thương hiệu
+            db.commit()
+            print("Thêm thương hiệu hàng hóa DEGO.")
         if n_lc_vars:
             print(f"Nạp {n_lc_vars} biến mẫu hợp đồng lao động.")
 

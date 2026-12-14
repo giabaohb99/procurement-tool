@@ -246,6 +246,8 @@ cờ giá tạm, nhãn, nhắc sau N ngày, nút giá chính thức, phân bổ 
 |---|---|
 | C4 | Một hàm `stock/receipt_brand.resolve_receipt_brand` cho mọi lối nhập: thương hiệu của mã, chưa có thì DEGO (dòng L3 ở bảng trên). Tồn ban đầu rồi nhận theo ĐMH cùng mã cùng kho còn một dòng tồn |
 | N6 | `po_price_sync._split`: chia trên phần chênh cộng dồn từ lúc nhập như thể lần đầu (kẹp theo giá trị dòng khi bỏ phần mọi phiếu ngầm của phiếu nhập), rồi ghi phần khác so với các phiếu ngầm đã ghi vào từng dòng tồn (`_written_by_row`); phần còn lại vào chi phí. Sửa giá A → B → A khi tồn không đổi thì mọi dòng tồn và chi phí về như cũ. Phần đã ghi vào dòng nay hết hàng tính như đã vào chi phí. Giới hạn: hàng chuyển, xuất giữa hai lần sửa giá thì phần đã ghi đi theo hàng, lần sau chỉ sửa phần còn lại |
+| C5 (vòng 5) | Bản N6 ở trên bị trả lại (rà vòng 4 C5). A1 chọn hướng 2: `_split` quay về chia phần chênh của từng lần; phần bị kẹp ghi dòng `posting_service.PO_CLAMP_NOTE` ở khóa dòng bị kẹp (posting_service.py đổi đúng một dòng: ghi chú kẹp cũng vào chi phí), lần tăng sau hoàn về đúng dòng (`_sum_clamped_by_row`). Đổi tên `_row_key` thành `_build_row_key`, bỏ `_written_by_row` (N18). Bài `test_gia_kho_theo_dmh_vong5_cr810.py` |
+| N13 (vòng 5) | `seed.ensure_default_product_brand`: `seed.py`, `seed_prod.py` khai thương hiệu DEGO khi danh mục chưa có, không ghi đè |
 | N7 | `_lock_on_hand`: khóa từng dòng tồn theo `BalanceKey.order` như hàm xác nhận phiếu; kẹt khóa thành `ConcurrentWrite` (thử lại) |
 | N8 | `last_purchase_costs`: đơn không ghi công ty xét cả kho ghi riêng ở lần giao; kho con không ghi công ty theo công ty của kho vật lý cha |
 | N9, N12 | Ghi lại, không sửa (A1) |
