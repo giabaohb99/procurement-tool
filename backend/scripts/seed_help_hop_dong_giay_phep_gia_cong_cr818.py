@@ -194,10 +194,13 @@ TREE = {
 <tr><th>Trường hợp</th><th>Hệ thống làm gì</th></tr>
 <tr><td>Mã hợp đồng chưa có</td><td>Tạo hợp đồng mới, đánh dấu gia công. Cần quyền tạo hợp đồng và công ty ký nằm trong phạm vi của bạn.</td></tr>
 <tr><td>Mã hợp đồng đã có</td><td>Chỉ đánh dấu gia công, đang gia hạn, ghi chú gia hạn và ngày hết hạn; không đổi nội dung hợp đồng. Mã nơi gia công trong tệp phải khớp bên ký.</td></tr>
+<tr><td>Ghi ngày hết hạn mới, để trống ô Đang gia hạn</td><td>Hiểu là đã ký lại xong: hợp đồng thôi đang gia hạn, ghi chú gia hạn cũ bị xóa. Còn đang chờ ký thì ghi 1 ở ô Đang gia hạn.</td></tr>
+<tr><td>Ngày hết hạn trước ngày bắt đầu, hoặc Đang gia hạn = 1 mà không có ngày hết hạn</td><td>Báo lỗi dòng, hợp đồng giữ nguyên. Cùng luật với nút Gia hạn hợp đồng trên màn.</td></tr>
 <tr><td>Giấy cùng nơi, cùng loại, cùng số đã có</td><td>Cập nhật giấy đó.</td></tr>
 <tr><td>Giấy mới mà nơi đó đã có giấy cùng loại</td><td>Tạo giấy mới và cảnh báo: gia hạn nên làm trên màn (nút Gia hạn) để nối giấy cũ.</td></tr>
-<tr><td>Một mã hợp đồng lặp hai lần trong tệp</td><td>Báo lỗi dòng sau.</td></tr>
+<tr><td>Một mã hợp đồng lặp hai lần trong tệp</td><td>Báo lỗi dòng sau, nêu số dòng gặp trước.</td></tr>
 </table>
+<p>Mỗi hợp đồng nhập vào có một dòng lịch sử <em>Nhập Excel lô #...</em>. Không đặt mã hợp đồng dạng HD và 5 chữ số (ví dụ HD00002): kiểu mã này hệ thống tự sinh cho hợp đồng lập trên màn, dễ trùng.</p>
 <h2>4. Hoàn tác</h2>
 <p>Mở lô đã nhập ở <strong>Hệ thống</strong> &gt; <strong>Nhập dữ liệu</strong>, bấm <strong>Hoàn tác</strong>. Hợp đồng, giấy tạo mới bị gỡ; dòng cập nhật trả về giá trị trước khi nhập. Hệ thống không hoàn tác (và nêu lý do từng dòng) khi dòng đã sửa sau lô, hợp đồng đã đổi trạng thái ký, đã gắn tệp, hoặc giấy đã được gia hạn bằng giấy mới.</p>""",
         },

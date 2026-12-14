@@ -23,6 +23,7 @@ from typing import Callable
 
 from sqlalchemy.orm import Session
 
+from app.core.audit import record_many
 from app.core.auth import get_perm_profile, user_has_permission
 from app.core.base_model import mark_deleted
 from app.core.contract_types import CONTRACT_TYPE_SET
@@ -36,10 +37,13 @@ from app.modules.import_tool.model import ImportBatch, ImportModule, LogLevel
 from app.modules.supplier.model import Supplier
 from app.modules.user.model import User
 
+from .contract_flag_service import apply_new_end_date
 from .model import SupplierLicense
 from .schema import MAX_YEAR, MIN_YEAR
 
 MAX_ROWS = 2000
+#  Gặp chừng này dòng trống liền nhau thì coi như hết dữ liệu (rà cụm 3, N8).
+BLANK_RUN_STOP = 500
 CONTRACT_FILE_ENTITY = "contract"
 LICENSE_FILE_ENTITY = "supplier_license"
 
@@ -91,7 +95,8 @@ TEMPLATE_NOTES = {
         ("Loại hợp đồng", "Bỏ trống hoặc một trong: " + ", ".join(CONTRACT_TYPE_SET.labels.values()) + "."),
         ("Ngày bắt đầu, Ngày hết hạn", "dd/mm/yyyy hoặc ô ngày của Excel. Hợp đồng đã có: ô trống thì giữ ngày hết hạn cũ."),
         ("Đã ký (1/0)", "1 là đã ký, 0 hoặc bỏ trống là chưa ký. Chỉ dùng khi tạo mới."),
-        ("Đang gia hạn (1/0)", "1 là đang làm thủ tục gia hạn. Bỏ trống: tạo mới là 0, hợp đồng đã có thì giữ như cũ."),
+        ("Đang gia hạn (1/0)", "1 là đang làm thủ tục gia hạn (cần có ngày hết hạn). Bỏ trống: tạo mới là 0; hợp đồng đã có mà ghi "
+                               "ngày hết hạn mới thì bỏ đang gia hạn (đã ký lại xong), không thì giữ như cũ."),
         ("Ghi chú gia hạn", "Tối đa 255 ký tự; chỉ giữ khi đang gia hạn."),
         ("Tệp hợp đồng quét", "Không nhập qua Excel; đính kèm sau ở chi tiết hợp đồng."),
     ],
@@ -124,8 +129,16 @@ class _Ctx:
         ("created", "updated", "skipped", "deleted", "warning", "review", "error"), 0))
     logs: list = field(default_factory=list)
     changes: list = field(default_factory=list)
-    seen: set = field(default_factory=set)
+    seen: dict = field(default_factory=dict)       # khóa dòng -> số dòng gặp đầu tiên (N9)
     perms: dict = field(default_factory=dict)
+    audits: list = field(default_factory=list)     # (id hợp đồng, hành động, câu) ghi nhật ký sau khi lưu (N2)
+
+    def first_seen(self, key: str, row_no: int) -> int | None:
+        """Số dòng đã gặp khóa này (None = lần đầu, và ghi nhận dòng hiện tại)."""
+        if key in self.seen:
+            return self.seen[key]
+        self.seen[key] = row_no
+        return None
 
     def can(self, entity: str, action: str) -> bool:
         key = (entity, action)
@@ -256,9 +269,9 @@ def _contract_row(ctx: _Ctx, r: int, raw: dict) -> None:
     code = _text(raw, "code", _CONTRACT_LIMITS, "Mã hợp đồng")
     if not code:
         raise RowError("Thiếu mã hợp đồng")
-    if code.upper() in ctx.seen:
-        raise RowError(f"Mã hợp đồng {code} trùng một dòng phía trên trong tệp")
-    ctx.seen.add(code.upper())
+    earlier = ctx.first_seen(code.upper(), r)
+    if earlier is not None:
+        raise RowError(f"Mã hợp đồng {code} trùng dòng {earlier} trong tệp")
     party_code = _text(raw, "party_code", _CONTRACT_LIMITS, "Mã nơi gia công")
     if not party_code:
         raise RowError("Thiếu mã nơi gia công")
@@ -281,18 +294,28 @@ def _mark_existing_contract(ctx: _Ctx, r: int, c: Contract, party_code: str, end
         raise RowError(f"Hợp đồng {c.code} đã có; đánh dấu gia công cần quyền của phòng Sản xuất (sửa giấy phép nơi gia công)")
     if not _in_scope(db, ctx.user, Contract, "contract", c.id, "read"):
         raise RowError(f"Hợp đồng {c.code} ngoài phạm vi của bạn")
-    if c.party_type != "supplier" or (c.party_code or "").upper() != party_code.upper():
+    if c.party_type != "supplier":
+        raise RowError(f"Hợp đồng {c.code} không phải hợp đồng với nhà cung cấp, không đánh dấu gia công được")
+    if (c.party_code or "").upper() != party_code.upper():
         raise RowError(f"Mã nơi gia công {party_code} khác bên ký của hợp đồng {c.code} ({c.party_code or 'trống'})")
     before = _snap(c, _CONTRACT_IMPORT_COLS)
-    new_end = end_day.isoformat() if end_day else c.end_date
+    if end_day:
+        #  Cùng luật với nút Gia hạn hợp đồng (rà cụm 3, C1 C2): ngày từ ngày bắt đầu trở đi; ngày đổi mà ô Đang gia hạn trống thì
+        #  bỏ cờ đang gia hạn và ghi chú cũ.
+        problem = apply_new_end_date(c, end_day.isoformat(), renewing is not None)
+        if problem:
+            db.expire(c)
+            raise RowError(problem)
     c.is_processing = True
     if renewing is not None:
         c.is_renewing = renewing
+    if c.is_renewing and not (c.end_date or ""):
+        db.expire(c)
+        raise RowError("Đang gia hạn chỉ dùng cho hợp đồng có ngày hết hạn; điền Ngày hết hạn hoặc để trống ô Đang gia hạn")
     if renewal_note:
         c.renewal_note = renewal_note
     if not c.is_renewing:
         c.renewal_note = ""
-    c.end_date = new_end
     after = _snap(c, _CONTRACT_IMPORT_COLS)
     if after == before:
         db.expire(c)
@@ -305,6 +328,7 @@ def _mark_existing_contract(ctx: _Ctx, r: int, c: Contract, party_code: str, end
         message += f"; ngày hết hạn: {before['end_date'] or 'trống'} → {after['end_date']}"
     ctx.log(r, LogLevel.INFO, message + ".", c.code, c.code)
     ctx.counts["updated"] += 1
+    ctx.audits.append((c.id, "update", message))
     if ctx.apply:
         db.flush()
         ctx.changes.append({"target_id": c.id, "was_new": 0,
@@ -328,6 +352,8 @@ def _create_contract(ctx: _Ctx, r: int, raw: dict, code: str, party_code: str, e
     start_day = _day(raw, "start_date", "Ngày bắt đầu")
     if start_day and end_day and end_day < start_day:
         raise RowError("Ngày hết hạn phải sau ngày bắt đầu")
+    if renewing and not end_day:
+        raise RowError("Đang gia hạn chỉ dùng cho hợp đồng có ngày hết hạn; điền Ngày hết hạn hoặc để trống ô Đang gia hạn")
     c = Contract(code=code, party_type="supplier", party_code=sup.code, party_name=sup.name, company_id=company.id, title=title,
                  contract_type=_contract_type(raw), start_date=start_day.isoformat() if start_day else "",
                  end_date=end_day.isoformat() if end_day else "", signed=bool(_flag(raw, "signed", "Đã ký")), status="active",
@@ -342,6 +368,7 @@ def _create_contract(ctx: _Ctx, r: int, raw: dict, code: str, party_code: str, e
     _processor_warnings(ctx, r, sup, code)
     ctx.log(r, LogLevel.INFO, "Thêm hợp đồng gia công mới.", code, code)
     ctx.counts["created"] += 1
+    ctx.audits.append((c.id, "create", "Thêm hợp đồng gia công"))
     ctx.changes.append({"target_id": c.id, "was_new": 1,
                         "snapshot": json.dumps({"after": _snap(c, _CONTRACT_TRACKED)}, ensure_ascii=False)})
 
@@ -412,9 +439,9 @@ def _license_row(ctx: _Ctx, r: int, raw: dict) -> None:
     perpetual = _flag(raw, "is_perpetual", "Không thời hạn")
     renewing = _flag(raw, "is_renewing", "Đang gia hạn")
     key = (sup.id, kind, _fold(number))
-    if key in ctx.seen:
-        raise RowError(f"Giấy số {number} trùng một dòng phía trên trong tệp")
-    ctx.seen.add(key)
+    earlier = ctx.first_seen(key, r)
+    if earlier is not None:
+        raise RowError(f"Giấy số {number} trùng dòng {earlier} trong tệp")
     ref = f"{sup.code} / {number}"
     active = (db.query(SupplierLicense)
               .filter(SupplierLicense.supplier_id == sup.id, SupplierLicense.license_type == kind,
@@ -535,10 +562,16 @@ def _rows(ws, spec: _Spec) -> list[tuple[int, dict]]:
     ensure_file_matches(spec.sheet, spec.fields, field_col)
     cols = {attr: col for attr, col in field_col.items() if col}
     out = []
+    blank_run = 0
     for r in range(DATA_START, (ws.max_row or 0) + 1):
         raw = {attr: ws.cell(row=r, column=col).value for attr, col in cols.items()}
         if not any(_s(v) for v in raw.values()):
+            #  Rà cụm 3, N8: tệp định dạng sẵn tới dòng 1 048 576 làm `max_row` rất lớn; gặp một khúc dài toàn dòng trống thì dừng.
+            blank_run += 1
+            if blank_run >= BLANK_RUN_STOP:
+                break
             continue
+        blank_run = 0
         out.append((r, raw))
         if len(out) > MAX_ROWS:
             raise ImportValidationError(f"Tệp có hơn {MAX_ROWS} dòng dữ liệu; tách thành nhiều tệp (mỗi tệp tối đa {MAX_ROWS} dòng).")
@@ -567,6 +600,14 @@ def run(db: Session, batch: ImportBatch, wb, apply: bool) -> None:
     if not apply:
         db.rollback()
     _persist(db, batch, ctx.counts, ctx.logs, ctx.changes if apply else [], len(rows), ctx.sheet)
+    if apply and ctx.audits:
+        #  Rà cụm 3, N2: lịch sử từng hợp đồng ghi rõ đổi do nhập Excel lô nào; một câu chèn cho mỗi loại hành động.
+        notes = {target_id: f"Nhập Excel lô #{batch.id}: {message}" for target_id, _, message in ctx.audits}
+        created = [t for t, action, _ in ctx.audits if action == "create"]
+        updated = [t for t, action, _ in ctx.audits if action == "update"]
+        record_many(db, ctx.user.id, "contract", created, "create", notes.get)
+        record_many(db, ctx.user.id, "contract", updated, "update", notes.get)
+        db.commit()
 
 
 def revert_blockers(db: Session, module: int, changes, user_id: int) -> list[str]:

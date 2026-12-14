@@ -83,6 +83,9 @@ hợp đồng thường vẫn 30 ngày.
 - Luật: mã hợp đồng mới thì tạo (cần quyền tạo, công ty trong phạm vi lập); mã đã có thì chỉ đổi bốn ô gia công (cần
   `supplier_license.write`, mã nơi gia công khớp bên ký); giấy trùng nơi, loại, số thì cập nhật; giấy mới cùng loại với giấy đang
   có thì tạo kèm cảnh báo nên dùng Gia hạn.
+- Ngày hết hạn theo cùng luật với nút **Gia hạn hợp đồng**: không trước ngày bắt đầu; ghi ngày mới mà để trống **Đang gia hạn**
+  thì hợp đồng thôi đang gia hạn (đã ký lại xong). **Đang gia hạn** = 1 cần có ngày hết hạn. Mỗi hợp đồng nhập vào có một dòng
+  lịch sử *Nhập Excel lô #N*. Không đặt mã hợp đồng dạng `HD` + 5 số (trùng kiểu mã máy tự sinh).
 - Quyền: đối tượng 7 tải lên và hoàn tác cần `contract.create` hoặc `supplier_license.write`, xem cần `contract.read`; đối tượng 8
   tải lên cần `supplier_license.create`, hoàn tác cần `supplier_license.delete`, xem cần `supplier_license.read`. Lô ngoài quyền
   xem không hiện ở danh sách.

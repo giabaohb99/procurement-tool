@@ -259,6 +259,8 @@ def commit_import(bid: int, db: Session = Depends(get_db), user=Depends(get_curr
         raise HTTPException(404, "Không tìm thấy lần import")
     _guard(db, user, "create")
     _guard_module(db, user, b.module, "create")
+    #  Rà cụm 3, N7: ghi thật bản chạy thử theo số lô thì phải xem được lô đó (cùng bước `view` như mở lô).
+    _guard_module(db, user, b.module, "view")
     if b.mode != ImportMode.DRY_RUN:
         raise HTTPException(400, "Chỉ ghi thật được từ bản chạy thử")
     if b.status != ImportStatus.DONE:

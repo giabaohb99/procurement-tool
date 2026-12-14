@@ -126,7 +126,7 @@ def test_contract_existing_code_guards(fk_db, world):  # noqa: F811
     assert "ngoài phạm vi của bạn" in errors[0]
     assert "khác bên ký" in errors[1]
     assert "trùng nhiều hợp đồng" in errors[2]
-    assert "trùng một dòng phía trên" in errors[3]
+    assert "Mã hợp đồng DEMOHD02 trùng dòng 5 trong tệp" in errors[3]                # N9: nêu dòng gặp trước
     assert (b.updated_count, b.created_count) == (1, 1)                       # DEMOHD02 đánh dấu; DEMOHD05 đã xóa mềm → tạo mới
     assert fk_db.query(Contract).filter(Contract.code == "DEMOHD05", Contract.is_deleted.is_(False)).count() == 1
 
@@ -223,6 +223,92 @@ def test_contract_revert_refused_outside_scope_of_clicker(fk_db, world):  # noqa
     assert not res["ok"] and "DEMOHD01: ngoài phạm vi của bạn" in res["message"]
 
 
+# ── Rà cụm 3: nhánh mã đã có giữ cùng luật với nút Gia hạn hợp đồng (C1, C2), N2, N3, N4, N7, N8 ──────────────────
+def test_c1_new_end_date_clears_renewing_when_cell_blank(fk_db, world):  # noqa: F811
+    sup = add_processor(fk_db)
+    a = world.co["A"]
+    signed_again = add_contract(fk_db, sup, "DEMOHD01", None, company_id=a, end_date="2026-11-01", renewing=True,
+                                renewal_note="đang ký lại")
+    same_date = add_contract(fk_db, sup, "DEMOHD02", None, company_id=a, end_date="2026-11-01", renewing=True,
+                             renewal_note="đang chờ")
+    still = add_contract(fk_db, sup, "DEMOHD03", None, company_id=a, end_date="2026-11-01", renewing=True, renewal_note="cũ")
+    _kho(world)
+    b = _run(fk_db, world, "a1", M_CONTRACT, [_row("DEMOHD01", end_date="01/01/2029"), _row("DEMOHD02", end_date="01/11/2026"),
+                                              _row("DEMOHD03", end_date="01/01/2029", is_renewing=1, renewal_note="vẫn chờ")])
+    assert b.error_count == 0
+    for row in (signed_again, same_date, still):
+        fk_db.refresh(row)
+    assert (signed_again.end_date, signed_again.is_renewing, signed_again.renewal_note) == ("2029-01-01", False, "")
+    assert (same_date.is_renewing, same_date.renewal_note) == (True, "đang chờ")      # ngày không đổi: giữ như cũ
+    assert (still.end_date, still.is_renewing, still.renewal_note) == ("2029-01-01", True, "vẫn chờ")   # tệp ghi rõ 1
+
+
+def test_c2_existing_code_end_date_before_start_is_row_error(fk_db, world):  # noqa: F811
+    sup = add_processor(fk_db)
+    hd = add_contract(fk_db, sup, "DEMOHD01", None, company_id=world.co["A"], end_date="2028-01-01", start_date="2027-06-01",
+                      processing=False)
+    _kho(world)
+    b = _run(fk_db, world, "a1", M_CONTRACT, [_row("DEMOHD01", end_date="01/01/2027")])
+    assert (b.updated_count, b.error_count) == (0, 1)
+    assert "sau ngày bắt đầu hợp đồng (01/06/2027)" in _messages(fk_db, b)[0]
+    fk_db.refresh(hd)
+    assert (hd.end_date, hd.is_processing) == ("2028-01-01", False)
+
+
+def test_n3_renewing_without_end_date_is_row_error(fk_db, world):  # noqa: F811
+    sup = add_processor(fk_db)
+    old = add_contract(fk_db, sup, "DEMOHD02", None, company_id=world.co["A"], processing=False)
+    _kho(world)
+    b = _run(fk_db, world, "a1", M_CONTRACT, [_row("DEMOHD01", is_renewing=1), _row("DEMOHD02", is_renewing=1)])
+    assert (b.created_count, b.updated_count, b.error_count) == (0, 0, 2)
+    assert all("chỉ dùng cho hợp đồng có ngày hết hạn" in m for m in _messages(fk_db, b))
+    fk_db.refresh(old)
+    assert (old.is_renewing, old.is_processing) == (False, False)
+
+
+def test_n4_non_supplier_contract_message(fk_db, world):  # noqa: F811
+    sup = add_processor(fk_db)
+    hd = add_contract(fk_db, sup, "DEMOHD01", 100, company_id=world.co["A"], processing=False)
+    hd.party_type = "customer"
+    fk_db.commit()
+    _kho(world)
+    b = _run(fk_db, world, "a1", M_CONTRACT, [_row("DEMOHD01")])
+    assert _messages(fk_db, b) == ["Hợp đồng DEMOHD01 không phải hợp đồng với nhà cung cấp, không đánh dấu gia công được"]
+
+
+def test_n2_audit_log_per_contract_names_batch(fk_db, world):  # noqa: F811
+    from app.modules.audit.model import AuditLog
+    sup = add_processor(fk_db)
+    old = add_contract(fk_db, sup, "DEMOHD01", None, company_id=world.co["A"], processing=False)
+    _kho(world)
+    _run(fk_db, world, "a1", M_CONTRACT, [_row("DEMOHD01"), _row("DEMOHD02")], apply=False)
+    assert fk_db.query(AuditLog).filter(AuditLog.entity == "contract").count() == 0          # chạy thử không ghi nhật ký
+    b = _run(fk_db, world, "a1", M_CONTRACT, [_row("DEMOHD01"), _row("DEMOHD02")])
+    new = fk_db.query(Contract).filter(Contract.code == "DEMOHD02").one()
+    logs = {(lg.entity_id, lg.action): lg.message for lg in fk_db.query(AuditLog).filter(AuditLog.entity == "contract")}
+    assert logs[(old.id, "update")].startswith(f"Nhập Excel lô #{b.id}: Chỉ đánh dấu gia công")
+    assert logs[(new.id, "create")] == f"Nhập Excel lô #{b.id}: Thêm hợp đồng gia công"
+
+
+def test_n8_rows_stop_after_long_blank_run(monkeypatch):
+    monkeypatch.setattr(proc_import, "BLANK_RUN_STOP", 3)
+    wb = _workbook(M_LICENSE, [_lic("GP-1"), {}, {}, {}, _lic("GP-2")])
+    rows = proc_import._rows(wb.active, proc_import._SPECS[M_LICENSE])
+    assert [raw["license_no"] for _, raw in rows] == ["GP-1"]
+    wb = _workbook(M_LICENSE, [_lic("GP-1"), {}, {}, _lic("GP-2")])
+    assert len(proc_import._rows(wb.active, proc_import._SPECS[M_LICENSE])) == 2
+
+
+def test_n7_commit_needs_view_step(fk_db, world, client_as):  # noqa: F811
+    add_processor(fk_db)
+    _kho(world)
+    dry = _run(fk_db, world, "a1", M_CONTRACT, [_row("DEMOHD01")], apply=False)
+    world.grant("a2", "import", "all", actions=("read", "create"))
+    grant(world, "a2", supplier_license=("write",))                       # qua bước tạo của lô hợp đồng, thiếu contract.read
+    res = client_as(world.actor("a2")).post(f"/api/imports/{dry.id}/commit")
+    assert res.status_code == 403 and "cần quyền xem hợp đồng" in res.text
+
+
 # ── Giấy phép ─────────────────────────────────────────────────────────────────────
 def _lic(no: str, kind="Giấy chứng nhận đủ điều kiện sản xuất phân bón", sup="DEMOGCA", **over) -> dict:
     return {"supplier_code": sup, "license_type": kind, "license_no": no, **over}
@@ -249,7 +335,7 @@ def test_license_new_update_and_warning(fk_db, world):  # noqa: F811
     assert "Loại Khác phải ghi tên giấy" in errors[0]
     assert "sau ngày cấp" in errors[1]
     assert "Loại giấy không có" in errors[2]
-    assert "trùng một dòng phía trên" in errors[3]
+    assert "Giấy số GP-02 trùng dòng 3 trong tệp" in errors[3]
 
 
 def test_license_update_needs_write_right(fk_db, world):  # noqa: F811

@@ -125,3 +125,21 @@ Mã tệp trong container khớp mã trên đĩa (so `md5sum` `import_service.py
 1. Sửa C1, C2 ở `_mark_existing_contract` (nên tách hàm luật dùng chung với đường riêng), thêm hai bài kiểm.
 2. Tùy chọn trong cùng lượt: N3, N4, N5, N7.
 3. Gửi lại rà vòng 2 chỉ phần nhánh *mã đã có*.
+
+## 7. Phản hồi bên làm (Agent 5, 14/12/2026)
+
+| Điểm | Đã làm |
+|---|---|
+| C1, C2 | Tách `contract_flag_service.apply_new_end_date(c, new_end, renewing_sent)`, đường `processing-flags` và `_mark_existing_contract` cùng gọi. Ngày trước ngày bắt đầu là lỗi (đường riêng 422, nhập Excel lỗi dòng, hợp đồng giữ nguyên); ngày đổi mà không gửi cờ thì bỏ cờ đang gia hạn và ghi chú. Đổi nhỏ ở đường riêng: gửi lại đúng ngày cũ nay giữ cờ (trước bỏ cờ mỗi khi gửi `end_date`). Câu hướng dẫn cột *Đang gia hạn* trong mẫu sửa theo luật này |
+| N1 | Ghi ở phase-01 mục 9.1 và plan mục 10.4: cố ý khác đường riêng |
+| N2 | Sau khi ghi thật, `record_many` một dòng mỗi hợp đồng (`create` / `update`), lời *Nhập Excel lô #N: ...*; chạy thử không ghi |
+| N3 | *Đang gia hạn* = 1 mà không có ngày hết hạn là lỗi dòng, cả dòng mới lẫn mã đã có |
+| N4 | Tách câu: *Hợp đồng X không phải hợp đồng với nhà cung cấp, không đánh dấu gia công được* |
+| N5 | Nút Nhập Excel xét thêm `contract.read` / `supplier_license.read` |
+| N7 | `commit` gác thêm bước `view` |
+| N8 | `_rows` dừng sau 500 dòng trống liền nhau (`BLANK_RUN_STOP`) |
+| N9 | Câu trùng nêu dòng gặp trước: *Mã hợp đồng X trùng dòng 5 trong tệp*, *Giấy số Y trùng dòng 3 trong tệp* |
+| N6, N10 | Để lại, lỗ có sẵn không do CR này (N6 chờ Đ-13c; N10 thêm câu nhắc ở bài HDSD nhập Excel: không đặt mã dạng `HD` + 5 số) |
+
+Bài kiểm thêm: `test_nhap_excel_gia_cong_cr818.py` (C1, C2, N2, N3, N4, N7, N8, N9) và
+`test_hop_dong_giay_phep_gia_cong_cr818.py::test_shared_end_date_rule_on_flags_route` (lối ghi thứ hai).

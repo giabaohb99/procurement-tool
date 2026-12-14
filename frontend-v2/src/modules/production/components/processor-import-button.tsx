@@ -25,7 +25,8 @@ const LABELS: Record<ProcessorImportKind, string> = {
  *
  * Hiện khi có `import.create` + `import.read` (trang lô gác `import.read`) + quyền của đối tượng: hợp đồng là `contract.create`
  * HOẶC `supplier_license.write` (người chỉ có quyền sau nhập được dòng trùng mã để đánh dấu gia công); giấy phép là
- * `supplier_license.create`. Máy chủ gác lại y hệt và gác từng dòng (phase-01 mục 9.1).
+ * `supplier_license.create`. Cộng quyền XEM của đối tượng (`contract.read` / `supplier_license.read`): tải lên xong là mở trang lô,
+ * trang đó gác bước xem (rà cụm 3, N5). Máy chủ gác lại y hệt và gác từng dòng (phase-01 mục 9.1).
  */
 export function ProcessorImportButton({ kind }: { kind: ProcessorImportKind }) {
   const { can } = usePermission()
@@ -34,8 +35,8 @@ export function ProcessorImportButton({ kind }: { kind: ProcessorImportKind }) {
 
   const ownRight =
     kind === 'contract'
-      ? can('contract', 'create') || can('supplier_license', 'write')
-      : can('supplier_license', 'create')
+      ? can('contract', 'read') && (can('contract', 'create') || can('supplier_license', 'write'))
+      : can('supplier_license', 'read') && can('supplier_license', 'create')
   if (!(can('import', 'create') && can('import', 'read') && ownRight)) return null
 
   return (

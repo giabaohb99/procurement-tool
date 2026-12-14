@@ -43,13 +43,15 @@ beforeEach(() => {
 
 describe('ProcessorImportButton', () => {
   it.each([
-    ['contract', { ...IMPORT, contract: { create: true } }, true],
-    ['contract', { ...IMPORT, supplier_license: { write: true } }, true],      // chỉ đánh dấu dòng đã có
+    ['contract', { ...IMPORT, contract: { create: true, read: true } }, true],
+    ['contract', { ...IMPORT, contract: { read: true }, supplier_license: { write: true } }, true],      // chỉ đánh dấu dòng đã có
     ['contract', { ...IMPORT, contract: { write: true, read: true } }, false],
-    ['contract', { import: { create: true }, contract: { create: true } }, false],   // thiếu import.read: trang lô 403
-    ['license', { ...IMPORT, supplier_license: { create: true } }, true],
+    ['contract', { import: { create: true }, contract: { create: true, read: true } }, false],   // thiếu import.read: trang lô 403
+    ['contract', { ...IMPORT, contract: { create: true } }, false],   // rà cụm 3 N5: thiếu contract.read, trang lô 403
+    ['license', { ...IMPORT, supplier_license: { create: true, read: true } }, true],
     ['license', { ...IMPORT, supplier_license: { write: true, read: true } }, false],
-    ['license', { import: { read: true }, supplier_license: { create: true } }, false],
+    ['license', { import: { read: true }, supplier_license: { create: true, read: true } }, false],
+    ['license', { ...IMPORT, supplier_license: { create: true } }, false],   // rà cụm 3 N5: thiếu supplier_license.read
   ] as [ProcessorImportKind, Grants, boolean][])('%s với quyền %j → hiện %s', (kind, given, shown) => {
     grants = given
     build(kind)
@@ -60,7 +62,7 @@ describe('ProcessorImportButton', () => {
     ['contract', 7],
     ['license', 8],
   ] as [ProcessorImportKind, number][])('%s khóa đúng đối tượng %i rồi sang trang lô', (kind, module) => {
-    grants = { ...IMPORT, contract: { create: true }, supplier_license: { create: true } }
+    grants = { ...IMPORT, contract: { create: true, read: true }, supplier_license: { create: true, read: true } }
     build(kind)
     fireEvent.click(screen.getByRole('button', { name: /Nhập Excel/ }))
     expect(screen.getByTestId('dialog').getAttribute('data-locked')).toBe(String(module))

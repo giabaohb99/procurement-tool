@@ -274,3 +274,12 @@ S3 (cách hiểu *trạng thái ký không đổi sau lô*): A1 xác nhận 14/1
 | G8 | Không làm: lỗ có sẵn của `PATCH /api/contracts/{cid}` (không kiểm lại phạm vi sau khi đổi `company_id`), ngoài CR này; A1 báo chủ dự án |
 | G9 | Đạt, không cần sửa |
 | Ghi nhận `end_date` (V3.1) | Giữ: bật cờ rồi gửi `end_date` sửa được ngày hết hạn hợp đồng Thu mua trong phạm vi đọc, là đánh đổi A1 đã chọn; nhật ký ghi ngày cũ và mới |
+
+### 10.4 Rà mã cụm 3 (nhập Excel)
+
+| Điểm | Xử lý |
+|---|---|
+| C1, C2 | Làm: một hàm luật `apply_new_end_date` dùng chung cho nút Gia hạn hợp đồng và nhập Excel (phase-01 mục 9.1) |
+| N1 | Giữ có chủ ý: bộ nhập bật cờ và đổi `end_date` cùng một dòng (quyết 16, K23 b); đường riêng vẫn chỉ đổi ngày khi đã có cờ |
+| N2, N3, N4, N5, N7, N8, N9 | Làm (nhật ký theo lô, lỗi dòng *Đang gia hạn* thiếu ngày, câu báo không phải hợp đồng nhà cung cấp, nút Nhập Excel xét quyền xem, Ghi thật gác bước xem, dừng đọc sau 500 dòng trống liền, câu trùng nêu số dòng) |
+| N6, N10 | Không làm ở CR này: lỗ có sẵn (nút trang lô chỉ xét `import.*`; mã tay trùng mã tự sinh `HD` + 5 số). N10 thêm một câu nhắc ở bài HDSD |

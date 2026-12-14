@@ -306,6 +306,22 @@ def test_k32_end_date_rules(fk_db, world, client_as):  # noqa: F811
     assert any(new_end in (row.message or "") for row in log)
 
 
+def test_shared_end_date_rule_on_flags_route(fk_db, world, client_as):  # noqa: F811
+    """Rà cụm 3: nút Gia hạn hợp đồng và nhập Excel dùng chung `apply_new_end_date`. Ngày không đổi thì giữ cờ đang gia hạn;
+    ngày đổi thì bỏ cả cờ lẫn ghi chú cũ; ngày trước ngày bắt đầu bị từ chối và nêu ngày bắt đầu."""
+    sup = add_processor(fk_db)
+    hd = add_contract(fk_db, sup, "DEMOHD01", None, company_id=world.co["A"], end_date="2026-11-01", renewing=True,
+                      renewal_note="đang ký lại", start_date="2025-01-01")
+    c = _prod_client(world, client_as)
+    url = f"/api/contracts/{hd.id}/processing-flags"
+    got = data(c.patch(url, json={"end_date": "2026-11-01"}))
+    assert (got["is_renewing"], got["renewal_note"]) == (True, "đang ký lại")
+    got = data(c.patch(url, json={"end_date": "2029-01-01"}))
+    assert (got["end_date"], got["is_renewing"], got["renewal_note"]) == ("2029-01-01", False, "")
+    res = c.patch(url, json={"end_date": "2024-12-31"})
+    assert res.status_code == 422 and "01/01/2025" in res.text
+
+
 def test_k33_mark_only_contracts_in_read_scope(fk_db, world, client_as):  # noqa: F811
     sup = add_processor(fk_db)
     a1 = add_contract(fk_db, sup, "DEMOHD01", 100, company_id=world.co["A"], processing=False)
