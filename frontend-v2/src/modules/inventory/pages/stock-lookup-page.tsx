@@ -43,7 +43,7 @@ import {
   qtyText,
   stockStatus,
 } from '../utils/stock-matrix'
-import { scopeNotice } from '../utils/stock-scope'
+import { buildScopeNotice } from '../utils/stock-scope'
 
 /** Cách xem mỗi mã một dòng gộp theo Kho tổng, không có hàng Giữ hộ. */
 
@@ -125,7 +125,7 @@ export function StockLookupPage() {
   ]
 
   const emptyMessage =
-    scopeNotice(data?.scope_message) ?? (isFiltering(filters) ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có tồn nào.')
+    buildScopeNotice(data?.scope_message) ?? (isFiltering(filters) ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có tồn nào.')
   const pagination = {
     page,
     pageSize,

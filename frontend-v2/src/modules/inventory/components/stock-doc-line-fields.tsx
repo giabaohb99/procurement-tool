@@ -12,7 +12,15 @@ import { formatMoney, formatQuantity, formatUnitPrice } from '@/shared/utils/for
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
 import type { StockDocLineDraft } from '../types/stock-doc'
-import { countDiff, effectiveQty, isPoLinkedLine, usesEntryUnit, type LineStockView } from '../utils/stock-doc-form'
+import {
+  countDiff,
+  effectiveQty,
+  formatStockQty,
+  HIDDEN_STOCK_HINT,
+  isPoLinkedLine,
+  usesEntryUnit,
+  type LineStockView,
+} from '../utils/stock-doc-form'
 import { CountedQtyInput } from './counted-qty-input'
 import { SignedNumberInput } from './signed-number-input'
 import { StockProductPicker } from './stock-product-picker'
@@ -503,15 +511,23 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       return ''
     }
     case 'qty_before':
-      return stock ? <span className="tabular-nums">{formatQuantity(stock.before)}</span> : ''
+      return stock ? (
+        <span className="tabular-nums" title={stock.before === null ? HIDDEN_STOCK_HINT : undefined}>
+          {formatStockQty(stock.before)}
+        </span>
+      ) : (
+        ''
+      )
     case 'qty_after':
       if (!stock) return ''
       return stock.shortage > 0 ? (
         <span className="font-semibold text-destructive tabular-nums" title={`Thiếu ${formatQuantity(stock.shortage)}`}>
-          {formatQuantity(stock.after)} (thiếu {formatQuantity(stock.shortage)})
+          {formatStockQty(stock.after)} (thiếu {formatQuantity(stock.shortage)})
         </span>
       ) : (
-        <span className="tabular-nums">{formatQuantity(stock.after)}</span>
+        <span className="tabular-nums" title={stock.after === null ? HIDDEN_STOCK_HINT : undefined}>
+          {formatStockQty(stock.after)}
+        </span>
       )
     case 'note':
       return editable ? (

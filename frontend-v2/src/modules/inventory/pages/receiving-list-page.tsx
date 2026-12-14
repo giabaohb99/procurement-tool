@@ -21,6 +21,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { useReceivingFilterOptions, useReceivingPos } from '../hooks/use-receiving'
 import type { ReceivingPoRow } from '../types/receiving'
+import { buildScopeNotice } from '../utils/stock-scope'
 
 /** Mốc "tất cả" của ô chọn. KHÔNG dùng `0`: `brand_id = 0` là nhóm *Dùng chung* thật (bẫy bảng có bộ lọc). */
 const ALL = 'all'
@@ -156,11 +157,13 @@ export function ReceivingListPage() {
 
   const activeCount = [warehouseCode, companyId, brandId, receiptState].filter((value) => value !== ALL).length
   const filtering = activeCount > 0 || Boolean(debouncedValue)
-  const emptyMessage = data?.message
-    ? data.message
-    : filtering
-      ? 'Không có đơn nào khớp bộ lọc đang chọn; bỏ bớt điều kiện lọc để xem thêm.'
-      : 'Chưa có đơn mua hàng nào chờ nhận ở kho bạn được giao.'
+  const emptyMessage =
+    buildScopeNotice(data?.scope_message) ??
+    (data?.message
+      ? data.message
+      : filtering
+        ? 'Không có đơn nào khớp bộ lọc đang chọn; bỏ bớt điều kiện lọc để xem thêm.'
+        : 'Chưa có đơn mua hàng nào chờ nhận ở kho bạn được giao.')
 
   const warehouseSelect = (
     <SearchSelect

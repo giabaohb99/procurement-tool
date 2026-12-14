@@ -6,7 +6,7 @@ export const SCOPE_HINT = 'Liên hệ quản lý kho để được giao.'
  * mình* mà chưa được giao kho nào. Màn KHÔNG tự suy ra trường hợp này, chỉ hiện đúng chữ máy chủ gửi (kèm câu hướng dẫn).
  * `null` khi máy chủ không gửi.
  */
-export function scopeNotice(message: string | null | undefined): string | null {
+export function buildScopeNotice(message: string | null | undefined): string | null {
   const text = (message ?? '').trim()
   if (!text) return null
   return /[.!?]$/.test(text) ? `${text} ${SCOPE_HINT}` : `${text}. ${SCOPE_HINT}`

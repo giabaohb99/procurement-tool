@@ -51,7 +51,7 @@ import {
   stockStatus,
   TRANSIT_LATE_DAYS,
 } from '../utils/stock-matrix'
-import { scopeNotice } from '../utils/stock-scope'
+import { buildScopeNotice } from '../utils/stock-scope'
 
 /** Khóa một dòng tồn: máy chủ tách dòng theo mã + thương hiệu. */
 const rowKey = (row: TotalMatrixRow) => `${row.product_code}|${row.brand_id ?? ''}`
@@ -248,7 +248,7 @@ export function TotalStockPage() {
           isLoading={isLoading}
           isError={isError}
           emptyMessage={
-            scopeNotice(data?.scope_message) ?? (filtering ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có tồn nào.')
+            buildScopeNotice(data?.scope_message) ?? (filtering ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có tồn nào.')
           }
           storageKey="inventory.total-stock"
           sortBy={sortBy}

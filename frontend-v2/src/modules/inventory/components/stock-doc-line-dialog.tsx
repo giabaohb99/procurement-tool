@@ -14,7 +14,7 @@ import { formatQuantity } from '@/shared/utils/format-money'
 import { LineAttachments } from '@/modules/procurement/components/line-attachments'
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
 import type { StockDocLineDraft } from '../types/stock-doc'
-import { effectiveQty, type LineStockView } from '../utils/stock-doc-form'
+import { effectiveQty, formatStockQty, HIDDEN_STOCK_HINT, hidesStock, type LineStockView } from '../utils/stock-doc-form'
 import {
   buildStockDocLineColumns,
   getStockDocLineLayout,
@@ -155,7 +155,11 @@ export function StockDocLineDialog({
           <DialogDescription>
             {line.is_count_line ? (headlineQty === null ? 'Chưa đếm' : `Đếm ${formatQuantity(headlineQty)}`) : formatQuantity(headlineQty)}{' '}
             {line.unit_name}
-            {shownStock && ` · Tồn trước ${formatQuantity(shownStock.before)} · Tồn sau ${formatQuantity(shownStock.after)}`}
+            {shownStock && (
+              <span title={hidesStock(shownStock.before, shownStock.after) ? HIDDEN_STOCK_HINT : undefined}>
+                {` · Tồn trước ${formatStockQty(shownStock.before)} · Tồn sau ${formatStockQty(shownStock.after)}`}
+              </span>
+            )}
             {editable ? ' · Sửa tới đâu ghi vào phiếu tới đó; phiếu chỉ lưu khi bấm Lưu của trang.' : ' · Phiếu không còn sửa được, hộp chỉ để xem.'}
           </DialogDescription>
         </DialogHeader>
