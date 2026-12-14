@@ -2,7 +2,13 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.4 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 3 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+| 0.5 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 4 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+
+Bản 0.5 (14/12/2026): sửa theo [rà vòng 3](reports/ra-ke-hoach.md) (mục *Vòng 3*, lỗi chặn C8), cách sửa A1 chốt. Bảng quyền không chở
+được hai phạm vi cho cùng entity trên một vai trò, nên tách **hai vai trò mẫu gán cùng nhau**: vai trò Kho giữ `contract` read, create
+phạm vi công ty; vai trò mới `processing_contract_owner` *Sản xuất — Sửa hợp đồng mình lập* chỉ `contract` write phạm vi `own` (C8).
+Đường `processor-flag` chỉ bật cờ (S7); bài canh lớp lọc loại 7 ép đi qua hàm tính lại (S8); hoàn tác lô kiểm phạm vi từng dòng (S9);
+chi tiết hợp đồng trả `can_edit` (S10). Bảng đối chiếu ở mục 10.3.
 
 Bản 0.4 (14/12/2026): sửa theo [rà vòng 2](reports/ra-ke-hoach.md) (mục *Vòng 2*, kết luận *trả lại*, lỗi chặn C7), cách sửa A1 chốt.
 Phòng Sản xuất **tự tạo** hợp đồng gia công (`contract.create` phạm vi công ty, `contract.write` phạm vi người tạo) và **tự cập nhật
@@ -101,10 +107,10 @@ nên giai đoạn này **lập chỗ lưu mới**. Dữ liệu thật do phòng 
 | # | Quyết | Vì sao | Nếu đổi thì sửa gì |
 |---|---|---|---|
 | 1 | Đánh dấu bằng **cột mới `is_processing`** trên `tab_contract`, không thêm mã vào bộ *Loại hợp đồng* | Một hợp đồng gia công vẫn có thể là *nguyên tắc* hay *kinh tế* | Thêm mã `processing` vào `contract_types.py`, bỏ cột |
-| 2 | **Không tích sẵn** trong migration (C1). Thêm ô *Nơi gia công* vào biểu mẫu nhà cung cấp v2 (người có `supplier.write`) và **đường hẹp** `PATCH /api/suppliers/{sid}/processor-flag` chỉ ghi `is_processor`, gác `supplier_license.write` (S2), để phòng không chờ Thu mua. Khi nơi gia công có hợp đồng chưa đánh dấu, tab Hợp đồng hiện *Có N hợp đồng chưa đánh dấu* kèm nút *Đánh dấu cả N* | Cờ `is_processor` có từ P1 (`sanpham809`) mà chưa ai bật, câu tích sẵn sẽ tích 0 dòng trên prod | P9 làm ô cờ thì bỏ ô của CR này (giữ một ô, giữ đường hẹp) |
+| 2 | **Không tích sẵn** trong migration (C1). Thêm ô *Nơi gia công* vào biểu mẫu nhà cung cấp v2 (người có `supplier.write`) và **đường hẹp** `PATCH /api/suppliers/{sid}/processor-flag` **chỉ bật** `is_processor`, gác `supplier_license.write` (S2, S7), để phòng không chờ Thu mua; tắt cờ vẫn chỉ ở biểu mẫu (`supplier.write`) vì đổi định mức và nơi được phép của P1, P3. Khi nơi gia công có hợp đồng chưa đánh dấu, tab Hợp đồng hiện *Có N hợp đồng chưa đánh dấu* kèm nút *Đánh dấu cả N* | Cờ `is_processor` có từ P1 (`sanpham809`) mà chưa ai bật, câu tích sẵn sẽ tích 0 dòng trên prod | P9 làm ô cờ thì bỏ ô của CR này (giữ một ô, giữ đường hẹp) |
 | 3 | Nối hợp đồng với nhà cung cấp **theo `party_code`** như hiện nay | Không đổi cách Thu mua đang ghi | Thêm `supplier_id` có khóa ngoài |
 | 4 | **Một** ô cấu hình `processor_expiry_warn_days` (mặc định 90) cho hợp đồng gia công và giấy phép | Phòng nói *trước 3 tháng* cho cả cụm | Tách hai ô |
-| 5 | Khóa quyền riêng **`supplier_license`** (read, create, write, delete), `SCOPE_FIELDS` `PUBLIC` (C3). Đánh dấu hợp đồng gia công có **đường riêng** gác `supplier_license.write` + phạm vi đọc hợp đồng, ghi được ba cột mới và **`end_date`** (chỉ với hợp đồng đã có cờ gia công, C7), không cột Thu mua nào khác. Vai trò mẫu Sản xuất nhận thêm `contract.create` phạm vi công ty và `contract.write` phạm vi `own` (người tạo, `core/scoping.py`) để tự tạo và sửa hợp đồng của mình (C7, A1 chốt) | Gác `supplier.write` thì phải giao quyền sửa số tài khoản, mã số thuế; `contract.write` phạm vi công ty thì sửa được hợp đồng Thu mua. Phạm vi `own` chỉ chạm hợp đồng phòng tạo | Thu mua là nơi duy nhất tạo hợp đồng: bỏ `contract.create` của phòng, sửa HGP-01, HGP-09, mục 7, khung F |
+| 5 | Khóa quyền riêng **`supplier_license`** (read, create, write, delete), `SCOPE_FIELDS` `PUBLIC` (C3). Đánh dấu hợp đồng gia công có **đường riêng** gác `supplier_license.write` + phạm vi đọc hợp đồng, ghi được ba cột mới và **`end_date`** (chỉ với hợp đồng đã có cờ gia công, C7), không cột Thu mua nào khác. Phòng tự tạo và sửa hợp đồng mình lập bằng **hai vai trò mẫu gán cùng nhau** (C7, C8, A1 chốt): vai trò Kho nhận `contract` read, create phạm vi công ty; vai trò mới `processing_contract_owner` chỉ `contract` write phạm vi `own` (người tạo). Nút *Sửa* theo trường `can_edit` của chi tiết hợp đồng (S10) | Gác `supplier.write` thì phải giao quyền sửa số tài khoản, mã số thuế; `contract.write` phạm vi công ty thì sửa được hợp đồng Thu mua. Phạm vi `own` chỉ chạm hợp đồng phòng tạo | Thu mua là nơi duy nhất tạo hợp đồng: bỏ `contract.create` của phòng, sửa HGP-01, HGP-09, mục 7, khung F |
 | 6 | Gia hạn giấy phép = **thêm giấy mới** có `replaces_id`; giấy cũ ngưng trong cùng giao dịch | Giữ lịch sử và tệp quét giấy cũ | Sửa thẳng ngày trên giấy cũ |
 | 7 | Tình trạng hạn dùng **bộ mã có sẵn `LegalExpiryState`** và một hàm tính riêng `compute_expiry_state` ở mô-đun mới; không sửa `legal_state.py` | Cùng nhãn với pháp lý sản phẩm; không đụng mã anh Được | Gộp hàm chung ở `core/` (cần anh Được đồng ý) |
 | 8 | Đường kiểm gác `supplier.read` (C2, A1 chốt). Pháp lý sản phẩm: có `legal_name.read` thì câu đầy đủ; không có thì chỉ nhãn và câu chung, không số giấy, không số hồ sơ. Nơi được phép: theo cổng có sẵn (`bom.read` hoặc `legal_name.read`). Mã lọc qua `apply_scope` của `product`. Hợp đồng ngoài phạm vi công ty: câu không kèm mã, `ref` trống (N6) | Người lập đơn phải biết *nơi này chưa có hợp đồng còn hạn* mà không lộ chi tiết họ không được xem | Gác thêm `legal_name.read` cả đường (người kho mất nhóm pháp lý) |
@@ -131,8 +137,9 @@ không cầm tệp thật. Khi CR lên dev bản đủ, phòng tự nhập theo 
 | Nhập tay trên màn | Bấm *Đánh dấu là nơi gia công* ở nhà cung cấp → tab Hợp đồng bấm *Đánh dấu cả N* cho hợp đồng Thu mua đã có, hoặc *Thêm hợp đồng* cho hợp đồng chỉ có trên Drive → tab *Giấy phép* thêm giấy kèm tệp quét. Gia hạn: nút *Gia hạn hợp đồng* ghi ngày hết hạn mới | Ít nơi gia công, cần đính kèm tệp |
 | Nhập từ Excel theo mẫu | *Nhập Excel* → tải mẫu → điền → *Chạy thử* → xem lỗi từng dòng → sửa, chạy lại → *Ghi thật*; sai thì *Hoàn tác* cả lô | Nhiều dòng một lần; tệp quét đính kèm sau |
 
-Quyền phòng cần: vai trò mẫu Sản xuất nhận `supplier_license`, `contract.read` và `contract.create` phạm vi công ty, `contract.write`
-phạm vi người tạo (phase-01 mục 7). Bật cờ *Nơi gia công* qua nút riêng, không cần `supplier.write`. Nhập Excel cần `import` read,
+Quyền phòng cần: quản trị gán **cả hai** vai trò mẫu cho người phòng Sản xuất: *Kho sản xuất — Điều phối kho* (hoặc *Quản lý sản
+xuất*), nhận thêm `supplier_license`, `contract` read và create phạm vi công ty; và vai trò mới *Sản xuất — Sửa hợp đồng mình lập*
+(`contract` write phạm vi người tạo) (phase-01 mục 7). Bật cờ *Nơi gia công* qua nút riêng, không cần `supplier.write`; tắt cờ nhờ Thu mua. Nhập Excel cần `import` read,
 create, delete, quản trị gán khi phòng bắt đầu nhập.
 
 Trước khi phòng nhập: gỡ dữ liệu giả (`--remove`); prod không bao giờ có dữ liệu giả. Bộ loại giấy phép là bộ tạm; loại chưa có thì
@@ -246,3 +253,19 @@ Tổng khoảng **8 ngày** sau khi duyệt. `down_revision`: chạy `alembic he
 | G2, G4, G6 | Đạt, không cần sửa |
 | G3 | Làm: `distinct_creators` lọc cùng điều kiện `view` (phase-01 mục 9.1) |
 | G5 | Không làm: tiền lệ P3 ở `bom/card_service.py`, ngoài phạm vi CR này |
+
+S3 (cách hiểu *trạng thái ký không đổi sau lô*): A1 xác nhận 14/12/2026, giữ nguyên.
+
+### 10.3 Vòng 3
+
+| Điểm | Xử lý ở 0.5 |
+|---|---|
+| C8 | Làm theo A1: hai vai trò mẫu gán cùng nhau, vai trò mới `processing_contract_owner` chỉ `contract` write `own`, không entity mới (phase-01 mục 7; quyết 5; mục 7; phase-02 mục 10; K30, K33 dựng bằng đúng hai vai trò seed) |
+| S7 | Làm: `processor-flag` chỉ bật; tắt qua biểu mẫu `supplier.write` (quyết 2; phase-01 mục 2.4; phase-02 khung C; K35 d, e) |
+| S8 | Làm: hàm lọc loại 7 chép đủ nhánh của `_assemble`, bài canh ép mọi mã đi qua hàm với `drop_types` rỗng; thêm ca hồ sơ chỉ có loại 7 (phase-01 mục 4.1; C24, C25, C26) |
+| S9 | Làm: `revert_blockers` đối tượng 7 và 8 kiểm phạm vi từng dòng của người bấm (phase-01 mục 9.1; K36) |
+| S10 | Làm: chi tiết hợp đồng trả `can_edit`, nút *Sửa* theo trường này (phase-01 mục 7; phase-02 khung B; K33 g) |
+| G7 | Làm: câu HDSD phòng chỉ nhập hợp đồng gia công (phase-02 mục 10) |
+| G8 | Không làm: lỗ có sẵn của `PATCH /api/contracts/{cid}` (không kiểm lại phạm vi sau khi đổi `company_id`), ngoài CR này; A1 báo chủ dự án |
+| G9 | Đạt, không cần sửa |
+| Ghi nhận `end_date` (V3.1) | Giữ: bật cờ rồi gửi `end_date` sửa được ngày hết hạn hợp đồng Thu mua trong phạm vi đọc, là đánh đổi A1 đã chọn; nhật ký ghi ngày cũ và mới |
