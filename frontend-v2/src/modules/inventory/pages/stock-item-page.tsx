@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react'
 import type { AxiosError } from 'axios'
-import { useMemo, type ReactNode } from 'react'
+import { Fragment, useMemo, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { extractErrorMessage } from '@/core/api'
@@ -65,7 +65,8 @@ export function StockItemPage() {
   const [dateTo] = useUrlParamState('date_to', '')
   const setUrlParams = useSetUrlParams()
   //  Ghi hai mốc kỳ trong MỘT lượt: hai lượt `setSearchParams` liền nhau thì lượt sau đè lượt trước.
-  const setPeriod = (from: string, to: string) => setUrlParams({ date_from: from || null, date_to: to || null })
+  const setPeriod = (from: string, to: string) =>
+    setUrlParams({ date_from: from || null, date_to: to || null })
   const { data: companies } = useStockCompanies({ enabled: can('company', 'read') })
 
   const siteId = /^\d+$/.test(scope) && Number(scope) > 0 ? Number(scope) : undefined
@@ -230,7 +231,7 @@ function ItemLoadError({
     return (
       <Card className="mt-3 flex flex-col items-start gap-2 p-6 text-sm" data-testid="item-error">
         <span>
-          {message}. {atSite ? '' : `Không thấy mã ${productCode} trong danh mục sản phẩm.`}
+          {atSite ? `${message}.` : `Không thấy mã ${productCode} trong danh mục sản phẩm.`}
         </span>
         {atSite && (
           <Button type="button" variant="outline" size="sm" onClick={onViewTotal}>
@@ -273,12 +274,14 @@ function buildTiles(
   const parts = [
     ['dùng được', kpi?.usable_qty],
     ['lỗi', kpi?.defect_qty],
-    ...(atSite ? [] : [['đang đi', kpi?.transit_qty] as const]),
+    ...(atSite ? [] : [['đang vận chuyển', kpi?.transit_qty] as const]),
   ]
     .map(([label, value]) => (qtyText(value as never) ? `${label} ${qtyText(value as never)}` : ''))
     .filter(Boolean)
   const head = atSite ? 'Tồn tại kho' : 'Kho tổng'
-  const min = qtyText(kpi?.min_qty)
+  //  Mức 0 là đã đặt mức (ghi *Đủ*, như cột *Tình trạng* ở màn 3 và 8); chỉ trống mới là chưa đặt (lượt rà vòng 2, gợi ý 3).
+  const minNum = toNum(kpi?.min_qty)
+  const min = minNum === null ? '' : qtyText(minNum) || '0'
   const short = toNum(kpi?.short_qty) ?? 0
   return [
     {
@@ -474,7 +477,31 @@ function SiteSubsTable({
   )
 }
 
-/** Phạm vi Kho tổng: mỗi kho con có hàng một dòng, gộp theo kho; phiếu đang chuyển một dòng; tên kho mở màn này tại kho đó. */
+/** Mã phiếu đang chuyển (mở phiếu nếu có id) kèm đường đi *từ → tới*. */
+function TransitDocName({ line }: { line: TransitLine }) {
+  const route = [line.from_name, line.to_name].filter(Boolean).join(' → ')
+  return (
+    <>
+      {line.doc_id ? (
+        <Link
+          to={appRoutes.inventory.stockDocDetail(line.doc_id)}
+          className="text-primary hover:underline"
+        >
+          {line.doc_code}
+        </Link>
+      ) : (
+        line.doc_code
+      )}
+      {route && ` ${route}`}
+    </>
+  )
+}
+
+/**
+ * Phạm vi Kho tổng: mỗi kho con có hàng một dòng, gộp theo kho; tên kho mở màn này tại kho đó. Dòng kho con *Hàng đang đi
+ * đường* mang số; phiếu đang chuyển thụt vào ngay dưới nó, số để trong ngoặc, không cộng thêm (lượt rà vòng 2, M1). Máy chủ cũ
+ * chưa trả dòng kho con đó thì phiếu đứng riêng, mang số như trước.
+ */
 function TotalSubsTable({
   data,
   canSeeValue,
@@ -486,6 +513,10 @@ function TotalSubsTable({
 }) {
   const subs = (data?.subs ?? []).filter((row) => qtyText(row.qty))
   const transit = data?.transit ?? []
+  let lastTransitSub = -1
+  subs.forEach((row, i) => {
+    if (row.site_kind === 'transit') lastTransitSub = i
+  })
   return (
     <>
       <MiniTable
@@ -502,65 +533,73 @@ function TotalSubsTable({
         {subs.map((row, i) => {
           const firstOfSite = i === 0 || subs[i - 1].site_id !== row.site_id
           return (
-            <tr key={`${row.site_id}|${row.sub_id ?? row.sub_name}|${row.brand_id ?? ''}`}>
-              <td>
-                {firstOfSite && (row.site_kind === 'site' || !row.site_kind) && row.site_id ? (
-                  <Link
-                    to={appRoutes.inventory.stockItem(productCode, row.site_id)}
-                    className="text-primary hover:underline"
-                  >
-                    {row.site_name}
-                  </Link>
-                ) : firstOfSite ? (
-                  row.site_name
-                ) : null}
-              </td>
-              <td>
-                <SubNameCell row={row} />
-              </td>
-              <td>
-                <KindCell row={row} />
-              </td>
-              <td className="text-right">
-                <QtyCell value={row.qty} className={qtyClass(row)} />
-              </td>
-              {canSeeValue && (
-                <td className="text-right">
-                  <MoneyCell
-                    value={row.value}
-                    className={qtyClass(row) === OFF_CELL_CLASS ? OFF_CELL_CLASS : undefined}
-                  />
+            <Fragment key={`${row.site_id}|${row.sub_id ?? row.sub_name}|${row.brand_id ?? ''}`}>
+              <tr>
+                <td>
+                  {firstOfSite && (row.site_kind === 'site' || !row.site_kind) && row.site_id ? (
+                    <Link
+                      to={appRoutes.inventory.stockItem(productCode, row.site_id)}
+                      className="text-primary hover:underline"
+                    >
+                      {row.site_name}
+                    </Link>
+                  ) : firstOfSite ? (
+                    row.site_name
+                  ) : null}
                 </td>
-              )}
-            </tr>
+                <td>
+                  <SubNameCell row={row} />
+                </td>
+                <td>
+                  <KindCell row={row} />
+                </td>
+                <td className="text-right">
+                  <QtyCell value={row.qty} className={qtyClass(row)} />
+                </td>
+                {canSeeValue && (
+                  <td className="text-right">
+                    <MoneyCell
+                      value={row.value}
+                      className={qtyClass(row) === OFF_CELL_CLASS ? OFF_CELL_CLASS : undefined}
+                    />
+                  </td>
+                )}
+              </tr>
+              {i === lastTransitSub &&
+                transit.map((t, j) => (
+                  <tr
+                    key={`transit-${t.doc_code}-${j}`}
+                    className="text-xs text-muted-foreground"
+                    data-testid="transit-detail"
+                  >
+                    <td />
+                    <td className="pl-6">
+                      └ <TransitDocName line={t} />
+                    </td>
+                    <td />
+                    <td className="text-right">({qtyText(t.qty) || '0'})</td>
+                    {canSeeValue && <td />}
+                  </tr>
+                ))}
+            </Fragment>
           )
         })}
-        {transit.map((t, i) => (
-          <tr key={`transit-${t.doc_code}-${i}`}>
-            <td>{i === 0 ? 'Đang vận chuyển' : null}</td>
-            <td>
-              {t.doc_id ? (
-                <Link
-                  to={appRoutes.inventory.stockDocDetail(t.doc_id)}
-                  className="text-primary hover:underline"
-                >
-                  {t.doc_code}
-                </Link>
-              ) : (
-                t.doc_code
-              )}
-              {[t.from_name, t.to_name].filter(Boolean).length > 0 &&
-                ` ${[t.from_name, t.to_name].filter(Boolean).join(' → ')}`}
-            </td>
-            <td>
-              <SubKindBadge kind="system">Đang vận chuyển</SubKindBadge>
-            </td>
-            <td className="text-right">
-              <QtyCell value={t.qty} />
-            </td>
-            {canSeeValue && <td />}
-          </tr>
-        ))}
+        {lastTransitSub < 0 &&
+          transit.map((t, i) => (
+            <tr key={`transit-${t.doc_code}-${i}`}>
+              <td>{i === 0 ? 'Đang vận chuyển' : null}</td>
+              <td>
+                <TransitDocName line={t} />
+              </td>
+              <td>
+                <SubKindBadge kind="system">Đang vận chuyển</SubKindBadge>
+              </td>
+              <td className="text-right">
+                <QtyCell value={t.qty} />
+              </td>
+              {canSeeValue && <td />}
+            </tr>
+          ))}
         <tr className="bg-sky-50 dark:bg-sky-950/40">
           <td colSpan={3}>
             <b>Kho tổng</b> (không gồm Hủy)

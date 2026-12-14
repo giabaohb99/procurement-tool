@@ -3,7 +3,7 @@ import type { ListParams } from '@/shared/types/api'
 import { formatMoney, formatQuantity } from '@/shared/utils/format-money'
 import { formatDate } from '@/shared/utils/format-date'
 import { subKindStyle } from '../config/sub-warehouse-kind-style'
-import type { Num, StockLevelFields, TotalMatrixExpand } from '../types/stock-matrix'
+import type { Num, StockLevelFields, TotalMatrixExpand, TransitLine } from '../types/stock-matrix'
 
 /**
  * Hàm thuần của ba màn tồn (bao-CR-810 phần C): đọc số, định dạng ô, tình trạng so mức tối thiểu, bộ lọc thành tham số API.
@@ -139,7 +139,9 @@ export function companyFilterId(filters: StockMatrixFilters): number | undefined
 export function isFiltering(filters: StockMatrixFilters): boolean {
   return (
     Boolean(filters.q.trim()) ||
-    [filters.companyId, filters.itemRole, filters.brandId, filters.siteId, filters.subKind].some((v) => v !== ALL) ||
+    [filters.companyId, filters.itemRole, filters.brandId, filters.siteId, filters.subKind].some(
+      (v) => v !== ALL,
+    ) ||
     filters.shortOnly ||
     filters.defectOnly
   )
@@ -149,24 +151,51 @@ export function isFiltering(filters: StockMatrixFilters): boolean {
  * Dòng con khi mở một mã, mỗi kho vật lý một dòng: *Dego CT › Bao bì 8.400 · Lỗi 150 · (Hủy 30)* (Hủy, Giữ hộ trong ngoặc vì
  * không tính), rồi mỗi phiếu đang chuyển một dòng *Vận chuyển › PCK00041 Dego CT → Agri, xuất 10/12*.
  */
-export function expandLines(data: TotalMatrixExpand): string[] {
-  const bySite = new Map<string, string[]>()
+/** Một dòng con khi mở một mã ở màn 3. `detail`: phiếu thuộc dòng *Hàng đang đi đường* ngay trên, không cộng thêm. */
+export interface ExpandLine {
+  text: string
+  detail?: boolean
+}
+
+/** Phiếu đang chuyển viết gọn: mã phiếu, đường đi, ngày xuất, số trong ngoặc. */
+export function transitDocText(t: TransitLine): string {
+  const route = [t.from_name, t.to_name].filter(Boolean).join(' → ')
+  const shipped = t.shipped_at ? `, xuất ${formatDate(t.shipped_at).slice(0, 5)}` : ''
+  const qty = qtyText(t.qty)
+  return `${t.doc_code}${route ? ` ${route}` : ''}${shipped}${qty ? ` (${qty})` : ''}`
+}
+
+/**
+ * Dòng con khi mở một mã ở màn 3: mỗi kho một dòng (gộp theo id kho, hai kho trùng tên không dồn vào nhau). Dòng kho con
+ * *Hàng đang đi đường* mang số; các phiếu đang chuyển chỉ là chi tiết thụt vào dưới dòng đó, không cộng thêm (lượt rà
+ * vòng 2, M1). Máy chủ cũ không trả dòng kho con đang vận chuyển thì phiếu đứng riêng như cũ.
+ */
+export function expandLines(data: TotalMatrixExpand): ExpandLine[] {
+  const bySite = new Map<string, { name: string; transit: boolean; parts: string[] }>()
   for (const sub of data.subs ?? []) {
     const qty = qtyText(sub.qty)
     if (!qty) continue
-    const site = sub.site_name || 'Kho'
+    const key = sub.site_id != null ? `id:${sub.site_id}` : `name:${sub.site_name ?? ''}`
     const style = subKindStyle(sub.sub_kind)
     const part = `${sub.sub_name || style?.label || ''} ${qty}`.trim()
-    const parts = bySite.get(site) ?? []
-    parts.push(style && !style.countsInTotal ? `(${part})` : part)
-    bySite.set(site, parts)
+    const group = bySite.get(key) ?? {
+      name: sub.site_name || 'Kho',
+      transit: sub.site_kind === 'transit',
+      parts: [],
+    }
+    group.parts.push(style && !style.countsInTotal ? `(${part})` : part)
+    bySite.set(key, group)
   }
-  const lines = [...bySite.entries()].map(([site, parts]) => `${site} › ${parts.join(' · ')}`)
-  for (const t of data.transit ?? []) {
-    const route = [t.from_name, t.to_name].filter(Boolean).join(' → ')
-    const shipped = t.shipped_at ? `, xuất ${formatDate(t.shipped_at).slice(0, 5)}` : ''
-    const qty = qtyText(t.qty)
-    lines.push(`Vận chuyển › ${t.doc_code}${route ? ` ${route}` : ''}${shipped}${qty ? ` (${qty})` : ''}`)
+  const docs = data.transit ?? []
+  const lines: ExpandLine[] = []
+  let docsPlaced = false
+  for (const group of bySite.values()) {
+    lines.push({ text: `${group.name} › ${group.parts.join(' · ')}` })
+    if (group.transit && !docsPlaced) {
+      docs.forEach((t) => lines.push({ text: `└ ${transitDocText(t)}`, detail: true }))
+      docsPlaced = true
+    }
   }
-  return lines.length > 0 ? lines : ['Mã này không còn số ở kho con nào.']
+  if (!docsPlaced) docs.forEach((t) => lines.push({ text: `Vận chuyển › ${transitDocText(t)}` }))
+  return lines.length > 0 ? lines : [{ text: 'Mã này không còn số ở kho con nào.' }]
 }
