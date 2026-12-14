@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useMemo } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { apiGet } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
-import { SUPPLIER_LICENSE_TYPE } from '@/shared/constants/statuses'
 import { useCrudSourceOptions } from '@/shared/crud'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
-import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
+import { useSetUrlParams } from '@/shared/hooks/use-url-param-state'
+import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
 import { Card } from '@/shared/ui/card'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
@@ -18,9 +18,10 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import type { DueParams } from '../api/processor-api'
 import { DaysLeftCell, ToneBadge } from '../components/expiry-cells'
+import { ProcessorImportButton } from '../components/processor-import-button'
 import { useLegalExpiring, useProcessorDue } from '../hooks/use-processor-docs'
 import type { DueItem, LegalExpiringItem } from '../types/processor'
-import { dueRowTarget, withoutProcessorContractDocs } from '../utils/processor-documents'
+import { dueRowTarget, kindOptions, withoutProcessorContractDocs } from '../utils/processor-documents'
 import { PROCESSOR_STATE_TONE } from '../utils/expiry-display'
 
 const ALL = 'all'
@@ -42,13 +43,8 @@ const STATE_OPTIONS = [
   { value: 'valid', label: 'Còn hạn' },
 ]
 
-/** Ô *Loại*: gom *loại hồ sơ* (hợp đồng / giấy phép) và *loại giấy* thành một ô. */
-const KIND_OPTIONS = [
-  { value: ALL, label: 'Tất cả loại' },
-  { value: 'contract', label: 'Hợp đồng gia công' },
-  { value: 'license', label: 'Giấy phép: tất cả' },
-  ...SUPPLIER_LICENSE_TYPE.map((t) => ({ value: `license:${t.value}`, label: `Giấy phép: ${t.label}` })),
-]
+/** Tham số URL của màn: bộ lọc và trang giữ trên URL để mở một dòng rồi quay về vẫn còn (rà cụm 2 N2). */
+const P = { q: 'q', state: 'state', kind: 'kind', supplier: 'supplier', company: 'company', within: 'within', page: 'page', size: 'size' }
 
 const WITHIN_OPTIONS = [30, 60, 90, 180]
 
@@ -60,15 +56,21 @@ export function ProcessorDocumentsPage() {
   const { can } = usePermission()
   const navigate = useNavigate()
   const location = useLocation()
-  const [q, setQ] = useState('')
-  const [state, setState] = useState<string>(ALL)
-  const [kind, setKind] = useState<string>(ALL)
-  const [supplierId, setSupplierId] = useState<string>(ALL)
-  const [companyId, setCompanyId] = useState<string>(ALL)
-  const [within, setWithin] = useState<string>('')
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
-  const debouncedQ = useDebouncedValue(q.trim())
+  const [searchParams] = useSearchParams()
+  const setUrl = useSetUrlParams()
+  const search = useUrlSearchParam(P.q)
+  const debouncedQ = search.debouncedValue.trim()
+  const state = searchParams.get(P.state) ?? ALL
+  const kind = searchParams.get(P.kind) ?? ALL
+  const supplierId = searchParams.get(P.supplier) ?? ALL
+  const companyId = searchParams.get(P.company) ?? ALL
+  const within = searchParams.get(P.within) ?? ''
+  const page = Math.max(1, Number(searchParams.get(P.page)) || 1)
+  const pageSize = Number(searchParams.get(P.size)) || appConfig.defaultPageSize
+  const canContract = can('contract', 'read')
+  const canLicense = can('supplier_license', 'read')
+  const canSupplier = can('supplier', 'read')
+  const canCompany = can('company', 'read')
 
   const params: DueParams = {
     q: debouncedQ || undefined,
@@ -82,6 +84,9 @@ export function ProcessorDocumentsPage() {
   }
   const { data, isLoading, isError, refetch } = useProcessorDue(params)
   const warnDays = data?.warn_days ?? 90
+  //  Nhóm pháp lý CÙNG mốc với bảng chính (N11, rà cụm 2 N1): chưa chọn *Mốc nhắc* thì lấy mốc máy chủ trả cho bảng chính (ô cấu hình
+  //  gia công), không để đường pháp lý tự dùng ngưỡng riêng; chờ bảng chính về rồi mới gọi.
+  const legalWithin = within ? Number(within) : data?.warn_days
 
   const { data: processors } = useQuery({
     queryKey: ['production', 'processor', 'processor-suppliers'],
@@ -89,20 +94,17 @@ export function ProcessorDocumentsPage() {
       apiGet<{ items: { id: number; code: string; name: string }[] }>('/api/suppliers', {
         params: { is_processor: true, page_size: 200 },
       }),
-    enabled: can('supplier', 'read'),
+    enabled: canSupplier,
     staleTime: 5 * 60 * 1000,
   })
-  const { data: companies } = useCrudSourceOptions(can('company', 'read') ? { url: '/api/companies' } : undefined)
+  const { data: companies } = useCrudSourceOptions(canCompany ? { url: '/api/companies' } : undefined)
 
   const canLegal = can('legal_name', 'read')
-  const legal = useLegalExpiring({ within_days: within ? Number(within) : undefined, size: 200 }, canLegal)
+  const legal = useLegalExpiring({ within_days: legalWithin, size: 200 }, canLegal && legalWithin !== undefined)
   const legalRows = useMemo(() => withoutProcessorContractDocs(legal.data?.items ?? []), [legal.data])
 
-  //  Đổi bộ lọc thì về trang 1, kẻo đứng ở trang 5 của một danh sách giờ chỉ còn hai trang.
-  const change = (setter: (v: string) => void) => (v: string) => {
-    setter(v)
-    setPage(1)
-  }
+  //  Đổi bộ lọc thì về trang 1 (cùng MỘT lượt ghi URL), kẻo đứng ở trang 5 của một danh sách giờ chỉ còn hai trang.
+  const setFilter = (key: string) => (v: string) => setUrl({ [key]: v === ALL ? null : v, [P.page]: null })
 
   const columns = useMemo<DataTableColumn<DueItem>[]>(
     () => [
@@ -123,7 +125,7 @@ export function ProcessorDocumentsPage() {
       { key: 'doc_label', header: 'Giấy / hợp đồng', width: 220, wrap: true, cell: (r) => r.doc_label },
       { key: 'company_name', header: 'Công ty ký', width: 160, wrap: true, cell: (r) => r.company_name },
       { key: 'end_date', header: 'Ngày hết hạn', width: 120, cell: (r) => formatDate(r.end_date ?? '') },
-      { key: 'days_left', header: 'Còn lại', width: 130, cell: (r) => <DaysLeftCell days={r.days_left} warnDays={warnDays} /> },
+      { key: 'days_left', header: 'Còn lại', width: 130, cell: (r) => <DaysLeftCell days={r.days_left} state={r.state} /> },
       {
         key: 'state',
         header: 'Tình trạng',
@@ -132,7 +134,7 @@ export function ProcessorDocumentsPage() {
       },
       { key: 'renewal_note', header: 'Ghi chú gia hạn', width: 220, wrap: true, cell: (r) => r.renewal_note },
     ],
-    [warnDays],
+    [],
   )
 
   const legalColumns = useMemo<DataTableColumn<LegalExpiringItem>[]>(
@@ -152,7 +154,7 @@ export function ProcessorDocumentsPage() {
       { key: 'doc_type_label', header: 'Loại giấy', width: 220, wrap: true, cell: (r) => r.doc_type_label },
       { key: 'doc_no', header: 'Số giấy', width: 140, cell: (r) => r.doc_no },
       { key: 'valid_to', header: 'Ngày hết hạn', width: 120, cell: (r) => formatDate(r.valid_to ?? '') },
-      { key: 'days_left', header: 'Còn lại', width: 130, cell: (r) => <DaysLeftCell days={r.days_left} /> },
+      { key: 'days_left', header: 'Còn lại', width: 130, cell: (r) => <DaysLeftCell days={r.days_left} state={r.state} /> },
       {
         key: 'state',
         header: 'Tình trạng',
@@ -171,7 +173,7 @@ export function ProcessorDocumentsPage() {
     options: { value: string; label: string }[],
     width = 'md:w-44',
   ) => (
-    <Select value={value} onValueChange={change(onChange)}>
+    <Select value={value} onValueChange={onChange}>
       <SelectTrigger className={cn('h-9 w-full text-xs', width)} aria-label={label}>
         <SelectValue placeholder={label} />
       </SelectTrigger>
@@ -190,6 +192,7 @@ export function ProcessorDocumentsPage() {
       <PageHeader
         title="Hạn giấy tờ nơi gia công"
         description="Hợp đồng gia công và giấy phép của các nơi gia công sắp hết hạn, đã hết hạn, đang gia hạn hoặc thiếu ngày."
+        actions={<ProcessorImportButton kind="license" />}
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -200,7 +203,7 @@ export function ProcessorDocumentsPage() {
               key={t.state}
               type="button"
               aria-pressed={active}
-              onClick={() => change(setState)(active ? ALL : t.state)}
+              onClick={() => setFilter(P.state)(active ? ALL : t.state)}
               className={cn(
                 'rounded-lg border-l-4 bg-card px-4 py-3 text-left shadow-sm transition-colors hover:bg-accent/40',
                 t.className,
@@ -220,26 +223,31 @@ export function ProcessorDocumentsPage() {
       <Card className="space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <SearchField
-            value={q}
+            value={search.value}
             onChange={(v) => {
-              setQ(v)
-              setPage(1)
+              search.setValue(v)
+              if (page !== 1) setUrl({ [P.page]: null })
             }}
             placeholder="Tìm mã hợp đồng, số giấy, tên nơi gia công…"
             className="w-full md:w-72"
           />
-          {selectBox('Tình trạng', state, setState, STATE_OPTIONS)}
-          {selectBox('Loại', kind, setKind, KIND_OPTIONS, 'md:w-56')}
-          {selectBox('Nơi gia công', supplierId, setSupplierId, [
-            { value: ALL, label: 'Tất cả nơi gia công' },
-            ...(processors?.items ?? []).map((s) => ({ value: String(s.id), label: s.name || s.code })),
-          ])}
-          {selectBox('Công ty ký', companyId, setCompanyId, [
-            { value: ALL, label: 'Tất cả công ty ký' },
-            ...(companies ?? []).map((c) => ({ value: String(c.value), label: c.label })),
-          ])}
-          {selectBox('Mốc nhắc', within || ALL, (v) => setWithin(v === ALL ? '' : v), [
-            { value: ALL, label: `Mốc nhắc: theo cấu hình (${warnDays} ngày)` },
+          {selectBox('Tình trạng', state, setFilter(P.state), STATE_OPTIONS)}
+          {selectBox('Loại', kind, setFilter(P.kind), kindOptions(canContract, canLicense), 'md:w-56')}
+          {/* Thiếu quyền đọc danh mục thì ẩn ô, khỏi hiện một ô chọn rỗng (rà cụm 2 N6). */}
+          {canSupplier &&
+            selectBox('Nơi gia công', supplierId, setFilter(P.supplier), [
+              { value: ALL, label: 'Tất cả nơi gia công' },
+              ...(processors?.items ?? []).map((s) => ({ value: String(s.id), label: s.name || s.code })),
+            ])}
+          {canCompany &&
+            canContract &&
+            selectBox('Công ty ký', companyId, setFilter(P.company), [
+              { value: ALL, label: 'Tất cả công ty ký' },
+              ...(companies ?? []).map((c) => ({ value: String(c.value), label: c.label })),
+            ])}
+          {selectBox('Mốc nhắc', within || ALL, setFilter(P.within), [
+            //  Đã chọn mốc thì máy chủ trả đúng mốc đó ở `warn_days`; chỉ ghi số ngày cấu hình khi đang theo cấu hình (rà cụm 2 G2).
+            { value: ALL, label: within ? 'Mốc nhắc: theo cấu hình' : `Mốc nhắc: theo cấu hình (${warnDays} ngày)` },
             ...WITHIN_OPTIONS.map((d) => ({ value: String(d), label: `Mốc nhắc: ${d} ngày` })),
           ], 'md:w-60')}
         </div>
@@ -248,21 +256,20 @@ export function ProcessorDocumentsPage() {
           columns={columns}
           rows={data?.items}
           getRowId={(r) => `${r.kind}-${r.id}`}
+          //  Bảng gộp: hợp đồng số 5 và giấy phép số 5 cùng ra *5*, cột ID vô nghĩa (rà cụm 2 N7).
+          idColumn={false}
           isLoading={isLoading}
           isError={isError}
           onRefresh={() => refetch()}
-          onRowClick={(r) => navigate(dueRowTarget(r), { state: { backTo: location.pathname } })}
+          onRowClick={(r) => navigate(dueRowTarget(r), { state: { backTo: location.pathname + location.search } })}
           storageKey="production.processor-documents"
           emptyMessage="Không có giấy tờ nào cần chú ý."
           pagination={{
             page,
             pageSize,
             total: data?.total ?? 0,
-            onPageChange: setPage,
-            onPageSizeChange: (size) => {
-              setPageSize(size)
-              setPage(1)
-            },
+            onPageChange: (next) => setUrl({ [P.page]: next > 1 ? String(next) : null }),
+            onPageSizeChange: (size) => setUrl({ [P.size]: String(size), [P.page]: null }),
             unitLabel: 'dòng',
           }}
         />
@@ -281,6 +288,7 @@ export function ProcessorDocumentsPage() {
             columns={legalColumns}
             rows={legalRows}
             getRowId={(r) => r.id}
+            idColumn={false}
             isLoading={legal.isLoading}
             isError={legal.isError}
             onRefresh={() => legal.refetch()}

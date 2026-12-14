@@ -76,7 +76,7 @@ export function LicenseDetailSheet({
                 {license.replaced_by_id ? `Đã thay bằng giấy ${license.replaced_by_no || 'mới'}` : 'Đã ngưng dùng'}
               </span>
             )}
-            <DaysLeftCell days={license.days_left} warnDays={90} />
+            <DaysLeftCell days={license.days_left} state={license.expiry_state} />
           </div>
 
           <dl className="divide-y">

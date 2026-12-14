@@ -162,6 +162,11 @@ export interface QuickFilterConfig {
   type: 'select' | 'date-range' | 'chip'
   options?: CrudOption[]
   sourceUrl?: string
+  /**
+   * Quyền cần có mới hiện ô lọc (bao-CR-818): ô nạp lựa chọn từ `sourceUrl` của danh mục KHÁC thì người thiếu quyền
+   * đọc danh mục đó sẽ nhận 403 và thấy ô rỗng. Ẩn hẳn ô thay vì dựng ô hỏng; bỏ trống = luôn hiện.
+   */
+  permission?: { entity: PermissionEntity; action: PermissionAction }
 }
 
 export interface CrudConfig<T> {
@@ -335,8 +340,12 @@ export interface CrudConfig<T> {
    * ngoài phạm vi ghi thì biểu mẫu chỉ xem, không để người dùng sửa xong mới ăn 404. Bỏ trống = theo quyền `write` như cũ.
    */
   canEditItem?: (row: T) => boolean
-  /** Nút thao tác riêng của bản ghi, đặt cạnh nút Lưu / Xóa ở trang chi tiết (vd *Gia hạn hợp đồng*). Tự gác quyền. */
-  renderDetailActions?: (row: T) => ReactNode
+  /**
+   * Nút thao tác riêng của bản ghi, đặt cạnh nút Lưu / Xóa ở trang chi tiết (vd *Gia hạn hợp đồng*). Tự gác quyền.
+   * `formDirty`: biểu mẫu đang có sửa chưa lưu. Nút gọi đường riêng làm chi tiết nạp lại và biểu mẫu `reset`, nên nên tắt khi
+   * `formDirty` để sửa dở không mất mà không hỏi (bao-CR-818, rà cụm 2 G6).
+   */
+  renderDetailActions?: (row: T, ctx: { formDirty: boolean }) => ReactNode
   /**
    * Ghi đè hộp thoại Thêm/Sửa bằng component RIÊNG khi biểu mẫu quá đặc thù cho khung
    * generic (vd form Tài xế có nút Nội bộ/Thuê ngoài + tìm nhân sự theo SĐT). Nhận đúng

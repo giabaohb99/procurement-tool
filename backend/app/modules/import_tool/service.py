@@ -28,7 +28,7 @@ _SUBSYSTEM_MODULES = {
                     ImportModule.CUSTOMS_DECLARATION, ImportModule.PACKAGING_BOM, ImportModule.PACKAGING_QUOTE,
                     ImportModule.PACKAGING_MISA],
     "production": [ImportModule.SUPPLIER, ImportModule.PRODUCT, ImportModule.UNIT,
-                   ImportModule.ITEM_GROUP],
+                   ImportModule.ITEM_GROUP, ImportModule.PROCESSOR_CONTRACT, ImportModule.SUPPLIER_LICENSE],
     "inventory": [ImportModule.WAREHOUSE],
     "vehicle-booking": [ImportModule.VEHICLE, ImportModule.DRIVER, ImportModule.VEHICLE_BOOKING],
     "seal": [ImportModule.SEAL_TYPE, ImportModule.SEAL_REQUEST],
@@ -109,8 +109,11 @@ def add_log(db: Session, batch: ImportBatch, sheet: str, row_no: int, level: int
 
 def list_batches(db: Session, request, module: int | None, status: int | None, mode: int | None,
                  date_from: str | None, date_to: str | None,
-                 created_by_name: str | None, filename: str | None, subsystem: str | None, pg: dict):
+                 created_by_name: str | None, filename: str | None, subsystem: str | None, pg: dict,
+                 hidden_modules: list[int] | None = None):
     q = db.query(ImportBatch)
+    if hidden_modules:      # bao-CR-818: đối tượng người xem thiếu quyền `view`, loại trước khi đếm tổng
+        q = q.filter(ImportBatch.module.notin_(hidden_modules))
     if module:
         q = q.filter(ImportBatch.module == module)
     if subsystem in _SUBSYSTEM_MODULES:
@@ -147,10 +150,13 @@ def _resolve_creator_ids(db: Session, name: str) -> list[int]:
     return [uid for (uid,) in uid_rows if resolve_actor(db, uid) == name]
 
 
-def distinct_creators(db: Session) -> list[str]:
-    """Return sorted list of distinct creator names across all batches."""
+def distinct_creators(db: Session, hidden_modules: list[int] | None = None) -> list[str]:
+    """Return sorted list of distinct creator names across all batches (trừ lô của đối tượng người xem không được xem)."""
     from app.core.audit import resolve_actor
-    uid_rows = db.query(ImportBatch.created_by).distinct().all()
+    q = db.query(ImportBatch.created_by)
+    if hidden_modules:
+        q = q.filter(ImportBatch.module.notin_(hidden_modules))
+    uid_rows = q.distinct().all()
     names = sorted({resolve_actor(db, uid) for (uid,) in uid_rows})
     return names
 
@@ -218,6 +224,19 @@ def revert_batch(db: Session, batch: ImportBatch, user_id: int) -> dict:
                .order_by(ImportChange.id.desc()).all())    # duoc-CR-628: hoàn tác theo thứ tự NGƯỢC lúc ghi
     if not changes:
         return {"ok": False, "message": "Không có bản ghi snapshot để hoàn tác"}
+    from app.modules.processor_check import import_service as processor_imports
+    if processor_imports.is_processor_module(batch.module):
+        #  bao-CR-818: kiểm cả lượt trước (sửa sau lô, gắn tệp, đổi trạng thái ký, ngoài phạm vi NGƯỜI BẤM), rồi mới đụng dòng nào.
+        problems = processor_imports.revert_blockers(db, batch.module, changes, user_id)
+        if problems:
+            shown = "; ".join(problems[:10]) + (f"; … và {len(problems) - 10} mục nữa" if len(problems) > 10 else "")
+            return {"ok": False, "problems": problems, "message": "Không hoàn tác được — " + shown}
+        deleted, restored = processor_imports.revert(db, batch.module, changes, user_id)
+        batch.status = ImportStatus.REVERTED
+        batch.updated_by = user_id
+        db.commit()
+        return {"ok": True, "deleted": deleted, "restored": restored,
+                "message": f"Đã hoàn tác: xoá {deleted} bản ghi mới, khôi phục {restored} bản ghi cũ"}
 
     from . import catalog_import, doc_import
     #  ai-CR-169: kiểm TỪNG chứng từ TRƯỚC khi xóa gì — còn đúng trạng thái lúc nhập và chưa phát

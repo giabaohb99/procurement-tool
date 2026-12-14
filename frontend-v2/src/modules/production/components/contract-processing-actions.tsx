@@ -26,8 +26,11 @@ const NOTE_MAX = 255
  * Ba nút đi đường hẹp `PATCH /api/contracts/{cid}/processing-flags` (quyền `supplier_license.write`), dùng được cả với
  * hợp đồng Thu mua tạo mà phòng không sửa được bằng biểu mẫu. Đường đó chỉ nhận bốn trường, nên các nút không bao giờ
  * đụng ô nào khác của hợp đồng.
+ *
+ * `formDirty` (rà cụm 2, G6): bấm nút làm chi tiết nạp lại và biểu mẫu `reset`, sửa dở trên biểu mẫu sẽ mất mà không hỏi; nên
+ * tắt cả ba nút tới khi người dùng lưu hoặc bỏ sửa.
  */
-export function ContractProcessingActions({ contract }: { contract: Contract }) {
+export function ContractProcessingActions({ contract, formDirty = false }: { contract: Contract; formDirty?: boolean }) {
   const { can } = usePermission()
   const flags = useContractFlags(contract.id)
   const [dialog, setDialog] = useState<'renewing' | 'renew' | null>(null)
@@ -35,13 +38,16 @@ export function ContractProcessingActions({ contract }: { contract: Contract }) 
   if (!can('supplier_license', 'write')) return null
 
   const isProcessing = Boolean(contract.is_processing)
+  const busy = flags.isPending || formDirty
+  const hint = formDirty ? 'Lưu hoặc bỏ phần đang sửa trên biểu mẫu trước' : undefined
   return (
     <>
       <Button
         type="button"
         variant="outline"
         size="sm"
-        disabled={flags.isPending}
+        disabled={busy}
+        title={hint}
         onClick={() => flags.mutate({ is_processing: !isProcessing })}
       >
         <Factory />
@@ -53,7 +59,8 @@ export function ContractProcessingActions({ contract }: { contract: Contract }) 
           type="button"
           variant="outline"
           size="sm"
-          disabled={flags.isPending}
+          disabled={busy}
+          title={hint}
           onClick={() => (contract.is_renewing ? flags.mutate({ is_renewing: false }) : setDialog('renewing'))}
         >
           <Hourglass />
@@ -62,7 +69,7 @@ export function ContractProcessingActions({ contract }: { contract: Contract }) 
       )}
 
       {isProcessing && (
-        <Button type="button" variant="outline" size="sm" onClick={() => setDialog('renew')}>
+        <Button type="button" variant="outline" size="sm" disabled={busy} title={hint} onClick={() => setDialog('renew')}>
           <CalendarClock />
           Gia hạn hợp đồng
         </Button>
@@ -70,6 +77,7 @@ export function ContractProcessingActions({ contract }: { contract: Contract }) 
 
       {dialog === 'renewing' && (
         <MarkRenewingDialog
+          description={'Hợp đồng đã quá hạn mà đang làm thủ tục gia hạn thì hiện nhãn vàng "Hết hạn, đang gia hạn" thay cho nhãn đỏ.'}
           pending={flags.isPending}
           onClose={() => setDialog(null)}
           onSave={(note) =>
@@ -91,12 +99,17 @@ export function ContractProcessingActions({ contract }: { contract: Contract }) 
   )
 }
 
-/** Hộp *Đánh dấu đang gia hạn*: chỉ một ô ghi chú (cũng dùng cho giấy phép). */
+const LICENSE_RENEWING_TEXT =
+  'Giấy đã quá hạn mà đang làm thủ tục gia hạn thì hiện nhãn vàng "Hết hạn, đang gia hạn" thay cho nhãn đỏ.'
+
+/** Hộp *Đánh dấu đang gia hạn*: chỉ một ô ghi chú; dùng chung cho giấy phép (câu mặc định) và hợp đồng (truyền câu riêng, G7). */
 export function MarkRenewingDialog({
+  description = LICENSE_RENEWING_TEXT,
   pending,
   onClose,
   onSave,
 }: {
+  description?: string
   pending: boolean
   onClose: () => void
   onSave: (note: string) => void
@@ -107,9 +120,7 @@ export function MarkRenewingDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Đánh dấu đang gia hạn</DialogTitle>
-          <DialogDescription>
-            Giấy đã quá hạn mà đang làm thủ tục gia hạn thì hiện nhãn vàng "Hết hạn, đang gia hạn" thay cho nhãn đỏ.
-          </DialogDescription>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="space-y-1.5">
           <Label htmlFor="renewing-note">Ghi chú gia hạn</Label>

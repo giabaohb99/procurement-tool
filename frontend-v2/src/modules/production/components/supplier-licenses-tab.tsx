@@ -89,7 +89,7 @@ export function SupplierLicensesTab({ supplier }: { supplier: Supplier }) {
         width: 120,
         cell: (l) => (l.is_perpetual ? 'Không thời hạn' : formatDate(l.valid_to ?? '')),
       },
-      { key: 'days_left', header: 'Còn lại', width: 130, cell: (l) => <DaysLeftCell days={l.days_left} warnDays={90} /> },
+      { key: 'days_left', header: 'Còn lại', width: 130, cell: (l) => <DaysLeftCell days={l.days_left} state={l.expiry_state} /> },
       {
         key: 'expiry_label',
         header: 'Tình trạng',

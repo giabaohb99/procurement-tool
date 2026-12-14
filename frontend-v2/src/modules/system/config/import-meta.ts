@@ -16,6 +16,9 @@ export const IMPORT_MODULE_PACKAGING_BOM = 4
 // duoc-CR-784: báo giá VTBB + Sổ chi tiết mua hàng Misa (.xlsx) của cụm Giá NVL sản xuất.
 export const IMPORT_MODULE_PACKAGING_QUOTE = 5
 export const IMPORT_MODULE_PACKAGING_MISA = 6
+// bao-CR-818: hợp đồng gia công + giấy phép nơi gia công — nút nhập ở màn Hợp đồng và màn Hạn giấy tờ nơi gia công.
+export const IMPORT_MODULE_PROCESSOR_CONTRACT = 7
+export const IMPORT_MODULE_SUPPLIER_LICENSE = 8
 /** Ba loại nhập của cụm Giá NVL sản xuất: không có "Hoàn tác" (không lưu bản chụp), thay bằng "Xóa dữ liệu của lô này". */
 export const IMPORT_MODULES_WITHOUT_REVERT: readonly number[] = [
   IMPORT_MODULE_PACKAGING_BOM,
@@ -61,6 +64,8 @@ export const IMPORT_MODULE_LABELS: Record<number, string> = {
   [IMPORT_MODULE_PACKAGING_BOM]: 'Định mức bao bì',
   [IMPORT_MODULE_PACKAGING_QUOTE]: 'Báo giá VTBB',
   [IMPORT_MODULE_PACKAGING_MISA]: 'Sổ Misa (giá NVL)',
+  [IMPORT_MODULE_PROCESSOR_CONTRACT]: 'Hợp đồng gia công',
+  [IMPORT_MODULE_SUPPLIER_LICENSE]: 'Giấy phép nơi gia công',
   [IMPORT_MODULE_COMPANY]: 'Công ty',
   [IMPORT_MODULE_DEPARTMENT]: 'Phòng ban',
   [IMPORT_MODULE_EMPLOYEE]: 'Nhân sự',
@@ -102,6 +107,8 @@ export const IMPORT_MODULE_OPTIONS: {
   { value: IMPORT_MODULE_PRODUCT, label: 'Sản phẩm & Vật tư', moduleId: 'production', hasTemplate: true },
   { value: IMPORT_MODULE_UNIT, label: 'Đơn vị tính', moduleId: 'production', hasTemplate: true },
   { value: IMPORT_MODULE_ITEM_GROUP, label: 'Phân loại VTBB', moduleId: 'production', hasTemplate: true },
+  { value: IMPORT_MODULE_PROCESSOR_CONTRACT, label: 'Hợp đồng gia công', moduleId: 'production', hasTemplate: true },
+  { value: IMPORT_MODULE_SUPPLIER_LICENSE, label: 'Giấy phép nơi gia công', moduleId: 'production', hasTemplate: true },
   { value: IMPORT_MODULE_WAREHOUSE, label: 'Danh mục kho', moduleId: 'inventory', hasTemplate: true },
   { value: IMPORT_MODULE_VEHICLE, label: 'Xe', moduleId: 'vehicle-booking', hasTemplate: true },
   { value: IMPORT_MODULE_DRIVER, label: 'Tài xế', moduleId: 'vehicle-booking', hasTemplate: true },

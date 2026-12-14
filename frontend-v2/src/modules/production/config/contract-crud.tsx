@@ -9,6 +9,7 @@ import {
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import {
+  CONTRACT_EXPIRY,
   CONTRACT_PARTY_TYPE,
   CONTRACT_STATUS,
   type StatusOption,
@@ -24,6 +25,7 @@ import { ContractPartnerTab } from '../components/contract-partner-tab'
 import { ContractProcessingActions } from '../components/contract-processing-actions'
 import { ContractExpiryCell, DaysLeftCell, ProcessingChip } from '../components/expiry-cells'
 import { ProcessingContractField } from '../components/processing-contract-field'
+import { ProcessorImportButton } from '../components/processor-import-button'
 import type { Contract } from '../types/contract'
 import { daysText } from '../utils/expiry-display'
 
@@ -32,9 +34,8 @@ import { daysText } from '../utils/expiry-display'
  * thường theo mốc 30. *Đang gia hạn* gom vào đây thay vì một ô riêng.
  */
 export const EXPIRY_FILTER_OPTIONS = [
-  { value: 'valid', label: 'Còn hạn' },
-  { value: 'expiring_soon', label: 'Sắp hết hạn' },
-  { value: 'expired', label: 'Hết hạn' },
+  //  Ba nhãn của bộ mã `CONTRACT_EXPIRY` (sinh tự động), cộng hai lựa chọn lọc riêng máy chủ nhận ở tham số `expiry`.
+  ...CONTRACT_EXPIRY.map(({ value, label }) => ({ value, label })),
   { value: 'renewing', label: 'Đang gia hạn' },
   { value: 'no_end', label: 'Không có ngày hết hạn' },
 ]
@@ -77,11 +78,18 @@ export const CONTRACT_CRUD_CONFIG: CrudConfig<Contract> = {
       type: 'select',
       options: STATUS_OPTIONS,
     },
-    { key: 'expiry', label: 'Hạn', type: 'select', options: EXPIRY_FILTER_OPTIONS },
-    { key: 'company_id', label: 'Công ty ký', type: 'select', sourceUrl: '/api/companies' },
+    //  Nhãn ô ghép với *Tất cả* của khung: *Tất cả tình trạng hạn*, *Tất cả hợp đồng gia công* (rà cụm 2 G5).
+    { key: 'expiry', label: 'Tình trạng hạn', type: 'select', options: EXPIRY_FILTER_OPTIONS },
+    {
+      key: 'company_id',
+      label: 'Công ty ký',
+      type: 'select',
+      sourceUrl: '/api/companies',
+      permission: { entity: 'company', action: 'read' },
+    },
     {
       key: 'is_processing',
-      label: 'Gia công',
+      label: 'Hợp đồng gia công',
       type: 'select',
       options: [
         { value: 'true', label: 'Hợp đồng gia công' },
@@ -112,7 +120,9 @@ export const CONTRACT_CRUD_CONFIG: CrudConfig<Contract> = {
   //  Bỏ cờ gia công thì bỏ luôn *đang gia hạn* đã nạp sẵn, kẻo máy chủ trả 422 (rà cụm 1, G10).
   buildPayload: (payload) =>
     payload.is_processing === false ? { ...payload, is_renewing: false, renewal_note: '' } : payload,
-  renderDetailActions: (c) => <ContractProcessingActions contract={c} />,
+  renderDetailActions: (c, { formDirty }) => <ContractProcessingActions contract={c} formDirty={formDirty} />,
+  //  bao-CR-818: nhập Excel hợp đồng gia công (đối tượng 7); nút tự ẩn khi thiếu quyền.
+  renderToolbarExtra: () => <ProcessorImportButton kind="contract" />,
   columns: [
     {
       key: 'code',
@@ -180,7 +190,7 @@ export const CONTRACT_CRUD_CONFIG: CrudConfig<Contract> = {
       width: 130,
       sortable: true,
       sortKey: 'end_date',
-      cell: (c) => <DaysLeftCell days={c.days_left} />,
+      cell: (c) => <DaysLeftCell days={c.days_left} state={c.is_processing ? (c.processor_expiry ?? null) : undefined} />,
     },
     {
       key: 'expiry',
@@ -317,7 +327,9 @@ export const CONTRACT_CRUD_CONFIG: CrudConfig<Contract> = {
       type: 'switch',
       defaultValue: false,
       hint: 'Hợp đồng gia công đã quá hạn mà đang làm thủ tục gia hạn.',
-      showWhen: (v) => Boolean(v.end_date),
+      //  Chỉ hợp đồng gia công (máy chủ trả 422 cho hợp đồng thường, rà cụm 2 C2). Hợp đồng mới chưa chạm ô gia công (`null`) cũng ẩn:
+      //  muốn đánh dấu thì dùng nút riêng ở chi tiết sau khi lưu.
+      showWhen: (v) => Boolean(v.end_date) && v.is_processing === true,
     },
     {
       name: 'renewal_note',
@@ -325,7 +337,7 @@ export const CONTRACT_CRUD_CONFIG: CrudConfig<Contract> = {
       type: 'text',
       defaultValue: '',
       placeholder: 'VD: đã gửi bản gia hạn cho nơi gia công ký',
-      showWhen: (v) => Boolean(v.end_date) && v.is_renewing === true,
+      showWhen: (v) => Boolean(v.end_date) && v.is_processing === true && v.is_renewing === true,
     },
     {
       name: 'signed',

@@ -91,7 +91,7 @@ def test_list_filters_is_processing_company_renewing_no_end(fk_db, world, client
     codes = lambda **p: sorted(i["code"] for i in data(c.get("/api/contracts", params=p))["items"])  # noqa: E731
     assert codes(expiry="renewing") == ["DEMOHD01"]
     assert codes(expiry="no_end") == ["DEMOHD02"]
-    assert codes(expiry="expired") == ["DEMOHD03"]
+    assert codes(expiry="expired") == ["DEMOHD01", "DEMOHD03"]        # đang gia hạn vẫn mang nhãn `expired` (M2)
     assert codes(is_processing="false") == ["DEMOHD03"]
     assert codes(is_processing="true") == ["DEMOHD01", "DEMOHD02"]
     assert codes(company_id=str(world.co["B"])) == []
@@ -189,6 +189,24 @@ def test_n1_old_expiry_label_follows_processing_threshold(fk_db, world, client_a
     assert items["DEMOHD04"]["expiry"] == "valid"
     soon = data(c.get("/api/contracts", params={"expiry": "expiring_soon"}))["items"]
     assert {i["code"] for i in soon} == {"DEMOHD01"} and all(i["expiry"] == "expiring_soon" for i in soon)
+    # Rà cụm 1 vòng 2, M2: mỗi mã lọc ra đúng các dòng đang mang nhãn đó, kể cả dòng gia công đang gia hạn (nhãn `expired`).
+    for code in ("expired", "expiring_soon", "valid"):
+        got = {i["code"] for i in data(c.get("/api/contracts", params={"expiry": code}))["items"]}
+        assert got == {k for k, v in items.items() if v["expiry"] == code}, code
+
+
+def test_m1_custom_read_all_role_cannot_move_contract_to_other_company(fk_db, world, client_as):  # noqa: F811
+    """Rà cụm 1 vòng 2, M1: hai vai seed cộng vai tự dựng chỉ đọc phạm vi `all`: hỏi ĐỌC lọt, phải chặn ở phạm vi LẬP."""
+    sup = add_processor(fk_db)
+    _grant_seed_role(world, "a1", "stock_coordinator")
+    _grant_seed_role(world, "a1", "processing_contract_owner")
+    world.grant("a1", "contract", "all", actions=("read",))
+    c = client_as(world.actor("a1"))
+    mine = data(c.post("/api/contracts", json={"party_type": "supplier", "party_code": sup.code, "company_id": world.co["A"],
+                                               "title": "Hợp đồng gia công"}))
+    assert c.patch(f"/api/contracts/{mine['id']}", json={"company_id": world.co["B"]}).status_code == 403
+    assert fk_db.get(Contract, mine["id"]).company_id == world.co["A"]
+    assert c.patch(f"/api/contracts/{mine['id']}", json={"note": "giữ công ty"}).status_code == 200
 
 
 def test_n4_patch_null_renewal_note_clears_it(fk_db, world, client_as):  # noqa: F811
@@ -710,7 +728,8 @@ def test_k21_demo_load_twice_then_remove_keeps_referenced_supplier(fk_db, world)
     rel = "doc/erp/san-xuat/du-lieu/hop-dong-giay-phep-gia-cong-demo.json"
     copy = Path(__file__).resolve().parent / "data" / "hop_dong_giay_phep_gia_cong_demo_cr818.json"
     payload = json.loads(copy.read_text(encoding="utf-8"))
-    for origin in (Path(__file__).resolve().parents[2] / rel, Path("/app") / rel):
+    #  Rà cụm 1 vòng 2, M3: container `api` gắn cả repo ở `/repo` (chỉ đọc, `docker-compose.yml`), nên dò thêm chỗ đó.
+    for origin in (Path(__file__).resolve().parents[2] / rel, Path("/app") / rel, Path("/repo") / rel):
         if origin.exists():
             assert json.loads(origin.read_text(encoding="utf-8")) == payload
     first = mod.load(fk_db, payload, apply=True)
@@ -726,3 +745,18 @@ def test_k21_demo_load_twice_then_remove_keeps_referenced_supplier(fk_db, world)
     assert gone["suppliers"] == 3 and any("DEMOGCD" in s for s in gone["skipped"])
     assert fk_db.query(Supplier).filter(Supplier.code.like("DEMO%")).count() == 1
     assert fk_db.query(SupplierLicense).count() == 0
+
+
+def test_n8_supplier_detail_license_count_counts_all_licenses(fk_db, world, client_as):  # noqa: F811
+    """Rà cụm 2, N8: `license_count` ở `GET /api/suppliers/{sid}` đếm cả giấy đã ngưng; nơi khác không lẫn vào."""
+    sup = add_processor(fk_db)
+    other = add_supplier(fk_db, "DEMONCC")
+    add_license(fk_db, sup, 2, 300)
+    stopped = add_license(fk_db, sup, 3, -10)
+    stopped.is_active = False
+    fk_db.commit()
+    add_license(fk_db, other, 2, 300)
+    grant(world, "a1", supplier=("read",))
+    c = client_as(world.actor("a1"))
+    assert data(c.get(f"/api/suppliers/{sup.id}"))["license_count"] == 2
+    assert data(c.get(f"/api/suppliers/{add_supplier(fk_db, 'DEMONCC2').id}"))["license_count"] == 0

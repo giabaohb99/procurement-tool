@@ -123,12 +123,13 @@ Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `a
 
 ### Hợp đồng và giấy phép nơi gia công (bao-CR-818, modules `processor_check`, `contract`, `supplier`)
 
-- Đường có sẵn đổi theo: `GET /api/contracts` nhận thêm lọc nâng cao `is_processing__eq`, `company_id__eq`, `signed__eq`, `start_date__*`; mỗi dòng thêm `is_processing`, `is_renewing`, `renewal_note`, `days_left`, `processor_expiry`, `processor_expiry_label`, `can_edit`. Dòng gia công thì nhãn cũ `expiry` cũng tính theo ngưỡng gia công (90 ngày, cấu hình `processor_expiry_warn_days`) cho khớp bộ lọc `expiry`; dòng thường giữ luật cũ.
+- Đường có sẵn đổi theo: `GET /api/contracts` nhận thêm lọc nâng cao `is_processing__eq`, `company_id__eq`, `signed__eq`, `start_date__*`; mỗi dòng thêm `is_processing`, `is_renewing`, `renewal_note`, `days_left`, `processor_expiry`, `processor_expiry_label`, `can_edit`. Dòng gia công thì nhãn cũ `expiry` cũng tính theo ngưỡng gia công (90 ngày, cấu hình `processor_expiry_warn_days`) cho khớp bộ lọc `expiry`; dòng thường giữ luật cũ. Dòng gia công *hết hạn, đang gia hạn* mang nhãn `expired`, nên `expiry=expired` ra cả dòng đó; `expiry=renewing` chỉ ra dòng đang gia hạn.
 - `POST /api/contracts`: chỉ tự đặt `is_processing` theo cờ nơi gia công của bên ký khi người lập có `supplier_license.write` (phòng Sản xuất) và không gửi trường; người khác không gửi thì `false`.
-- `PATCH /api/contracts/{cid}`: `renewal_note: null` hiểu là xóa ghi chú. Sau khi ghi tạm, hỏi lại phạm vi cả SỬA lẫn ĐỌC trên giá trị mới; lọt ra ngoài thì 403, không ghi gì.
+- `PATCH /api/contracts/{cid}`: `renewal_note: null` hiểu là xóa ghi chú. Sau khi ghi tạm, hỏi lại phạm vi cả SỬA lẫn ĐỌC trên giá trị mới, và khi `company_id` đổi thì hỏi thêm phạm vi LẬP; lọt ra ngoài thì 403, không ghi gì.
 - `GET /api/suppliers/{sid}` thêm `license_count` (đếm cả giấy đã ngưng) để màn quyết định hiện tab *Giấy phép*.
 - `POST /api/processor-checks`: ghi chú gia hạn chỉ hiện khi người xem đọc được hợp đồng đó. `GET /api/processor-documents/due`: ô trống (không có ngày) luôn nằm cuối, cả khi xếp giảm dần; khóa phụ là id nên phân trang không lặp.
 - Chuông: hợp đồng gia công đã hủy không nhắc (khớp màn hạn); hợp đồng thường giữ luật cũ.
+- Nhập Excel (khung `import_tool`, phân hệ Sản xuất): đối tượng 7 *Hợp đồng gia công*, đối tượng 8 *Giấy phép nơi gia công*. Dùng chung các đường `/api/imports` (tải tệp mẫu, tải lên, chạy thử, ghi, hoàn tác, xem lô, xem nhật ký). Quyền theo bước: đối tượng 7 tải lên và hoàn tác cần `contract.create` hoặc `supplier_license.write`, xem lô và tệp cần `contract.read`; đối tượng 8 tải lên cần `supplier_license.create`, hoàn tác cần `supplier_license.delete`, xem cần `supplier_license.read`. Danh sách lô và ô người lập ẩn lô của đối tượng người xem không có quyền xem; mở thẳng một lô hay nhật ký của lô đó trả 403. Mã hợp đồng đã có thì chỉ đổi bốn ô gia công (`is_processing`, `is_renewing`, `renewal_note`, `end_date`), không đổi nội dung hợp đồng. Hoàn tác bị chặn (nêu lý do từng dòng) khi dòng đã sửa sau lô, đã ký, đã gắn tệp, hoặc giấy đã được gia hạn bằng giấy mới.
 
 ## 3. Lỗi riêng của phân hệ
 
@@ -151,4 +152,5 @@ Chưa có.
 | 12/12/2026 | duoc-CR-815 | Thêm đường cặp mã nhà cung cấp: danh sách, chi tiết, thêm, sửa, xóa, duyệt một hay nhiều cặp, đặt mặc định, ngưng, mở lại; hàm đổi mã `resolve_supplier_items` cho Kho (không qua HTTP) |
 | 12/12/2026 | duoc-CR-816 | Thêm đường lịch sử theo bản ghi `/api/product-history`; in, xuất một bản định mức; xuất danh sách tên pháp lý; ô chọn nơi gia công, ma trận nơi được phép, `allowed_processors` ở thẻ; `formula_view` ở sáu đường đọc; che nhật ký lúc đọc; đổi `legal_status` cần `legal_name.write` |
 | 12/12/2026 | duoc-CR-815 (rà mã) | Duyệt lô: id không có hoặc ngoài phạm vi là 400 cùng một câu, cả lô không ghi gì; cặp đã ngưng không sửa mã bên họ, đơn vị, hệ số |
+| 14/12/2026 | bao-CR-818 (cụm 3, rà vòng 2) | Nhập Excel đối tượng 7 và 8 qua `/api/imports`; lọc `expiry=expired` ra cả dòng gia công đang gia hạn; sửa hợp đồng đổi `company_id` hỏi thêm phạm vi lập |
 | 14/12/2026 | bao-CR-818 | Thêm đường giấy phép nơi gia công, cờ hợp đồng gia công, hàm kiểm, màn hạn gộp; đổi đường hợp đồng có sẵn (lọc, trường mới, tự đặt cờ chỉ cho phòng Sản xuất, hỏi lại phạm vi đọc khi sửa); `license_count` ở chi tiết nhà cung cấp |

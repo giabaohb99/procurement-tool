@@ -7,13 +7,15 @@ import type * as ReactQuery from '@tanstack/react-query'
 import type * as Router from 'react-router-dom'
 
 import type { DueItem } from '../types/processor'
-import { dueRowTarget, withoutProcessorContractDocs } from '../utils/processor-documents'
+import { dueRowTarget, kindOptions, withoutProcessorContractDocs } from '../utils/processor-documents'
 import { ProcessorDocumentsPage } from './processor-documents-page'
 
 const state = vi.hoisted(() => ({
   perms: new Set<string>(),
   dueCalls: [] as Record<string, unknown>[],
   legalEnabled: [] as boolean[],
+  legalParams: [] as Record<string, unknown>[],
+  warnDays: 90 as number | undefined,
   navigate: vi.fn(),
 }))
 
@@ -54,14 +56,20 @@ vi.mock('../hooks/use-processor-docs', () => ({
   useProcessorDue: (params: Record<string, unknown>) => {
     state.dueCalls.push(params)
     return {
-      data: { total: 1, items: [licenseRow], counts: { soon: 2, missing_date: 1, renewing: 0, expired: 4 }, warn_days: 90 },
+      data: {
+        total: 1,
+        items: [licenseRow],
+        counts: { soon: 2, missing_date: 1, renewing: 0, expired: 4 },
+        warn_days: state.warnDays,
+      },
       isLoading: false,
       isError: false,
       refetch: vi.fn(),
     }
   },
-  useLegalExpiring: (_p: unknown, enabled: boolean) => {
+  useLegalExpiring: (p: Record<string, unknown>, enabled: boolean) => {
     state.legalEnabled.push(enabled)
+    state.legalParams.push(p)
     return {
       data: {
         total: 2,
@@ -77,10 +85,10 @@ vi.mock('../hooks/use-processor-docs', () => ({
   },
 }))
 
-function renderPage() {
+function renderPage(url = '/production/processor-documents') {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={['/production/processor-documents']}>
+      <MemoryRouter initialEntries={[url]}>
         <ProcessorDocumentsPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -92,7 +100,49 @@ describe('ProcessorDocumentsPage', () => {
     state.perms = new Set(['supplier_license.read'])
     state.dueCalls = []
     state.legalEnabled = []
+    state.legalParams = []
+    state.warnDays = 90
     state.navigate = vi.fn()
+  })
+
+  it('reads filters and page from the URL, and keeps them in the way back (N2)', () => {
+    renderPage('/production/processor-documents?state=expired&kind=license&page=2')
+    expect(state.dueCalls[0]).toMatchObject({ state: 'expired', kind: 'license', page: 2 })
+    fireEvent.click(screen.getByText('GPMT-9'))
+    expect(state.navigate).toHaveBeenCalledWith(expect.any(String), {
+      state: { backTo: '/production/processor-documents?state=expired&kind=license&page=2' },
+    })
+  })
+
+  it('changing a filter goes back to page 1 (N2)', () => {
+    renderPage('/production/processor-documents?page=3')
+    expect(state.dueCalls.at(-1)?.page).toBe(3)
+    fireEvent.click(screen.getByRole('button', { name: /Đã hết hạn/ }))
+    expect(state.dueCalls.at(-1)).toMatchObject({ state: 'expired', page: 1 })
+  })
+
+  it('legal group uses the same reminder window as the main table, and waits for it (N1)', () => {
+    state.perms.add('legal_name.read')
+    state.warnDays = undefined
+    const { unmount } = renderPage()
+    expect(state.legalEnabled.every((e) => e === false)).toBe(true)
+    unmount()
+    state.warnDays = 120
+    renderPage()
+    expect(state.legalParams.at(-1)).toMatchObject({ within_days: 120 })
+    renderPage('/production/processor-documents?within=30')
+    expect(state.legalParams.at(-1)).toMatchObject({ within_days: 30 })
+  })
+
+  it('no ID column in the merged table (N7)', () => {
+    renderPage()
+    expect(screen.queryByRole('columnheader', { name: 'ID' })).toBeNull()
+  })
+
+  it('hides the processor and company filters without supplier.read / company.read (N6)', () => {
+    renderPage()
+    expect(screen.queryByLabelText('Nơi gia công')).toBeNull()
+    expect(screen.queryByLabelText('Công ty ký')).toBeNull()
   })
 
   it('starts with the attention list (no state sent) and filters when a count tile is clicked', () => {
@@ -124,6 +174,16 @@ describe('ProcessorDocumentsPage', () => {
     expect(screen.getByText('Giấy pháp lý sản phẩm')).toBeInTheDocument()
     expect(screen.getByText('Phân bón Y')).toBeInTheDocument()
     expect(screen.queryByText('Phân bón X')).toBeNull()
+  })
+})
+
+describe('kindOptions (N6)', () => {
+  it('offers only what the viewer can read', () => {
+    const values = (c: boolean, l: boolean) => kindOptions(c, l).map((o) => o.value)
+    expect(values(true, false)).toEqual(['all', 'contract'])
+    expect(values(false, true)).not.toContain('contract')
+    expect(values(false, true)).toContain('license')
+    expect(values(true, true)).toEqual(expect.arrayContaining(['contract', 'license']))
   })
 })
 
