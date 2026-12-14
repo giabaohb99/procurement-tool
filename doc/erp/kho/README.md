@@ -4,7 +4,7 @@
 |---|---|
 | Bản | 0.1 |
 | Ngày | 03/11/2026 |
-| Người phụ trách | đại ca và các agent |
+| Người phụ trách | chủ dự án và các agent |
 | Trạng thái | Nháp |
 | CR liên quan | bao-CR-712 (dựng bộ tài liệu bắt buộc) · CR-001 (thiết kế lại danh mục kho, theo [tdd-redesign-kho.md](tai-lieu-ky-thuat/tdd-redesign-kho.md)) |
 
@@ -53,7 +53,7 @@ Chia theo lớp, để xong tài liệu là lập trình, không phải hỏi l�
 | Dữ liệu | Dữ liệu nạp sẵn, mẫu tệp phòng phải đưa, kết quả ướm vào dữ liệu thật | [07 mục 1, 2, 7](tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md) | Có; **chờ bản mới của tệp sổ vật tư và việc điền đơn vị cho mã** |
 | Báo cáo | 14 báo cáo, bộ lọc, chỉ mục | [02](tai-lieu-ky-thuat/02-bao-cao-va-bo-loc.md) | Có |
 | Giấy tờ in | 18 mẫu in, từng ô lấy từ đâu | [04](tai-lieu-ky-thuat/04-giay-to-in.md) | Có cho năm mẫu của đợt 1 |
-| Giao diện | Từng màn: ô, nút, quyền, câu báo, in ở đâu; **thao tác từng việc hằng ngày** (thay cho bản phác, chủ dự án chốt không vẽ) | [05](tai-lieu-ky-thuat/05-man-hinh.md) | Có |
+| Giao diện | Menu bốn nhóm, 11 màn theo bản phác 9 (mô hình kho ba cấp): ô số, lọc, cột lấy từ trường API nào, nút, quyền, câu báo, in ở đâu; **thao tác từng việc hằng ngày** theo kho con | [05](tai-lieu-ky-thuat/05-man-hinh.md) | Có |
 | Phần mềm | Tệp mã, hàm chính, đường API, quyền, thứ tự làm, bài kiểm | [06](tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md) | Có |
 | Nghiệm thu | 112 tình huống: làm gì, phải thấy gì | [03](tai-lieu-ky-thuat/03-nghiem-thu.md) | Có |
 | Triển khai | Thứ tự đưa lên dev, prod, quay lui, việc định kỳ | [07 mục 3 đến 5](tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md) | Có |
@@ -79,7 +79,7 @@ nhận bảng *Khác với cách làm hiện tại*; danh mục kho và tồn ba
 | [tai-lieu-ky-thuat/02-bao-cao-va-bo-loc.md](tai-lieu-ky-thuat/02-bao-cao-va-bo-loc.md) | 13 báo cáo của phần Kho: ai dùng, lọc theo gì, cột gì, tính ra sao; các chỉ mục và bộ lọc nào dùng chỉ mục nào | Bản 0.1, nháp |
 | [tai-lieu-ky-thuat/03-nghiem-thu.md](tai-lieu-ky-thuat/03-nghiem-thu.md) | Thế nào là xong đợt 1: 112 tình huống (làm gì, phải thấy gì), dùng cho bài kiểm tự động, agent rà và thử tay | Bản 0.1, nháp |
 | [tai-lieu-ky-thuat/04-giay-to-in.md](tai-lieu-ky-thuat/04-giay-to-in.md) | 18 mẫu giấy tờ kho phòng đang in; năm mẫu của đợt 1 lấy từng ô từ cột nào; cách in trên hệ thống | Bản 0.1, nháp |
-| [tai-lieu-ky-thuat/05-man-hinh.md](tai-lieu-ky-thuat/05-man-hinh.md) | Màn hình đợt 1: menu, mười một màn, ô, nút, điều kiện, quyền, câu báo; giấy tờ in bấm ở đâu | Bản 0.1, nháp |
+| [tai-lieu-ky-thuat/05-man-hinh.md](tai-lieu-ky-thuat/05-man-hinh.md) | Màn hình theo bản phác 9 và mô hình kho ba cấp: menu bốn nhóm, 11 màn (đợt 1, đợt 2), ô số, lọc, cột, nút, quyền, câu báo; giấy tờ in bấm ở đâu; thao tác hằng ngày; điểm bản phác còn lệch quyết định sau rà | Bản 0.3, hiệu lực để lập trình |
 | [tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md](tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md) | Tệp mã, hàm chính, đường API, quyền và vai trò mẫu, chỗ phải khai thêm, mười một bước lập trình, bài kiểm, khi nào phải hỏi | Bản 0.1, nháp |
 | [tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md](tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md) | 37 loại nhập xuất nạp sẵn, ba mẫu tệp phòng phải đưa, thứ tự đưa vào dùng, quay lui, kết quả đối chiếu với dữ liệu thật | Bản 0.2, nháp |
 | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) | Bảng đường API dựng tự động từ mã | Nháp |

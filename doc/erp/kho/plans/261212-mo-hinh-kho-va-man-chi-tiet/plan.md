@@ -165,6 +165,8 @@ xế khi giao tới).
 
 ## 5. Màn hình (theo bản phác 9)
 
+Chi tiết từng màn (ô số, lọc, cột lấy từ trường API nào, nút, quyền, câu báo, thao tác hằng ngày, chỗ bản phác lệch quyết định sau rà): [05-man-hinh.md bản 0.3](../../tai-lieu-ky-thuat/05-man-hinh.md).
+
 **Menu Kho** bốn nhóm:
 
 - *Việc hằng ngày*: Nhận hàng theo ĐMH (màn đã có) · Phiếu kho · Hàng đang vận chuyển.

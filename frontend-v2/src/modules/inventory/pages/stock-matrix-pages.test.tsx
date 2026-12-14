@@ -85,6 +85,8 @@ const EXPAND: TotalMatrixExpand = {
   subs: [
     { site_id: 1, site_name: 'Dego CT', sub_id: 11, sub_name: 'Bao bì', sub_kind: 1, qty: 8400 },
     { site_id: 1, site_name: 'Dego CT', sub_id: 13, sub_name: 'Lỗi', sub_kind: 3, qty: 150 },
+    //  Kho con máy tạo của Đang vận chuyển mang số; phiếu bên dưới chỉ là chi tiết (lượt rà vòng 2, M1).
+    { site_id: 9, site_name: 'Đang vận chuyển', site_kind: 'transit', sub_id: 91, sub_name: 'Hàng đang đi đường', sub_kind: 0, qty: 1000 },
   ],
   transit: [{ doc_id: 41, doc_code: 'PCK00041', from_name: 'Dego CT', to_name: 'Agri', shipped_at: '2026-12-10', qty: 1000 }],
 }
@@ -282,7 +284,9 @@ describe('Total stock page (screen 3)', () => {
     renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
     await user.click(await screen.findByRole('button', { name: 'Mở CHA0012' }))
     expect(await screen.findByText('Dego CT › Bao bì 8.400 · Lỗi 150')).toBeInTheDocument()
-    expect(screen.getByText(/Vận chuyển › PCK00041 Dego CT → Agri/)).toBeInTheDocument()
+    expect(screen.getByText('Đang vận chuyển › Hàng đang đi đường 1.000')).toBeInTheDocument()
+    expect(screen.getByText(/└ PCK00041 Dego CT → Agri, xuất 10\/12 \(1\.000\)/)).toBeInTheDocument()
+    expect(screen.queryByText(/^Vận chuyển ›/)).not.toBeInTheDocument()
     expect(lastParams('/api/stock/total-matrix/expand')).toEqual({ product_code: 'CHA0012', brand_id: 3 })
     await user.click(screen.getByRole('button', { name: 'Đóng CHA0012' }))
     await waitFor(() => expect(screen.queryByText('Dego CT › Bao bì 8.400 · Lỗi 150')).not.toBeInTheDocument())
@@ -332,11 +336,31 @@ describe('Total stock page (screen 3)', () => {
     expect(lastParams('/api/stock/total-matrix')).not.toHaveProperty('sort_by')
   })
 
-  //  Lượt rà N5: Kho tổng không tính hàng Giữ hộ nên máy chủ bỏ qua lọc loại đó.
-  it('does not send sub_kind=4 (held) because the total warehouse excludes held stock', async () => {
+  //  Máy chủ lọc được Giữ hộ từ 14/12; số giữ hộ ở cột riêng, không cộng vào Kho tổng.
+  it('sends sub_kind=4 (held) and shows the held column only while filtering by it', async () => {
     renderAt('/inventory/total?sub_kind=4', <TotalStockPage />, '/inventory/total')
     await screen.findByText('Chai PET 500ml trong')
-    expect(lastParams('/api/stock/total-matrix')).not.toHaveProperty('sub_kind')
+    expect(lastParams('/api/stock/total-matrix')).toMatchObject({ sub_kind: 4 })
+    expect(screen.getByRole('columnheader', { name: /Giữ hộ/ })).toBeInTheDocument()
+  })
+
+  it('has no held column without the held filter', async () => {
+    renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    await screen.findByText('Chai PET 500ml trong')
+    expect(screen.queryByRole('columnheader', { name: /Giữ hộ/ })).not.toBeInTheDocument()
+  })
+
+  it('sends site_id to the transit table and shows the direction column when a site is picked', async () => {
+    routeApi({
+      '/api/stock/transit-docs': {
+        items: [{ ...TRANSIT.items[0], direction: 'out' }, { ...TRANSIT.items[1], direction: 'in' }],
+        total: 2,
+      },
+    })
+    renderAt('/inventory/total?site_id=1', <TotalStockPage />, '/inventory/total')
+    expect(await screen.findByText('Chuyển đi')).toBeInTheDocument()
+    expect(screen.getByText('Chuyển tới')).toBeInTheDocument()
+    expect(lastParams('/api/stock/transit-docs')).toMatchObject({ site_id: 1 })
   })
 
   it('sends short=1 and returns to page 1 when only-short is ticked', async () => {
@@ -384,11 +408,21 @@ describe('Stock lookup page (screen 8)', () => {
     expect(lastParams('/api/stock/lookup')).not.toHaveProperty('defect')
   })
 
-  it('in item mode keeps the shortage tile and does not send sub_kind=4', async () => {
+  it('in item mode keeps the shortage tile and sends sub_kind=4', async () => {
     renderAt('/inventory/lookup?sub_kind=4', <StockLookupPage />, '/inventory/lookup')
-    await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'item' }))
-    expect(lastParams('/api/stock/lookup')).not.toHaveProperty('sub_kind')
+    await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'item', sub_kind: 4 }))
     expect(document.querySelector('[data-kpi="short"]')).not.toBeNull()
+  })
+
+  //  Lượt rà vòng 2, gợi ý 1: ô bị ẩn mà giá trị còn trên đường dẫn thì màn vẫn coi là đang lọc.
+  it('clears short and defect from the URL when switching to sub mode', async () => {
+    const user = userEvent.setup()
+    renderAt('/inventory/lookup?short=1&defect=1', <StockLookupPage />, '/inventory/lookup')
+    await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ short: 1 }))
+    await user.click(screen.getByRole('radio', { name: 'Mỗi mã, mỗi kho con một dòng' }))
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('mode=sub'))
+    expect(screen.getByTestId('location')).not.toHaveTextContent('short')
+    expect(screen.getByTestId('location')).not.toHaveTextContent('defect')
   })
 
   it('hides the average cost and value columns without stock_value.read', async () => {
@@ -496,15 +530,16 @@ describe('Stock item page (screen 7)', () => {
     )
   })
 
-  //  Lượt rà N3: phiếu đang chuyển TỚI kho đang xem trước đây vẫn ghi *Đang chuyển đi*.
-  it('labels transit lines by direction, falling back to the destination name', async () => {
+  //  Lượt rà N3: hướng lấy từ `direction` của máy chủ (lọc theo id kho), không so tên kho vì hai kho có thể trùng tên.
+  it('labels transit lines by the server direction, not by comparing site names', async () => {
     routeApi({
       '/api/stock/items/': {
         ...ITEM,
         site: { id: 2, name: 'Agrifuture' },
         transit: [
-          { doc_id: 41, doc_code: 'PCK00041', from_name: 'Dego CT', to_name: 'Agrifuture', shipped_at: '2026-12-10', qty: 1000 },
-          { doc_id: 42, doc_code: 'PCK00042', from_name: 'Agrifuture', to_name: 'Mekong', qty: 50, direction: 'out' },
+          { doc_id: 41, doc_code: 'PCK00041', from_name: 'Dego CT', to_name: 'Agrifuture', shipped_at: '2026-12-10', qty: 1000, direction: 'in' },
+          //  Kho đến trùng tên kho đang xem nhưng máy chủ báo chuyển đi: tin máy chủ.
+          { doc_id: 42, doc_code: 'PCK00042', from_name: 'Agrifuture', to_name: 'Agrifuture', qty: 50, direction: 'out' },
         ],
       },
     })
@@ -524,6 +559,53 @@ describe('Stock item page (screen 7)', () => {
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
     expect(await screen.findByText('Chưa xếp loại')).toBeInTheDocument()
     expect(screen.queryByText('0', { selector: '[data-slot="badge"]' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Stock item page (screen 7), round 2', () => {
+  const ROUTE = '/inventory/items/:productCode'
+
+  //  Lượt rà vòng 2, M1: trước đây phiếu đang chuyển thêm một dòng mang số, cộng cột ra lệch với dòng Kho tổng.
+  it('shows transit docs in the total scope as uncounted detail rows under the in-transit sub row', async () => {
+    routeApi({
+      '/api/stock/items/': {
+        ...ITEM,
+        site: null,
+        subs: [
+          ...(ITEM.subs ?? []),
+          { site_id: 9, site_name: 'Đang vận chuyển', site_kind: 'transit', sub_id: 91, sub_name: 'Hàng đang đi đường', sub_kind: 0, qty: 1000 },
+        ],
+        transit: [{ doc_id: 41, doc_code: 'PCK00041', from_name: 'Dego CT', to_name: 'Agri', shipped_at: '2026-12-10', qty: 1000 }],
+      },
+    })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
+    const detail = await screen.findByTestId('transit-detail')
+    expect(detail).toHaveTextContent('PCK00041 Dego CT → Agri')
+    expect(detail).toHaveTextContent('(1.000)')
+    expect(screen.getAllByTestId('transit-detail')).toHaveLength(1)
+    //  Chỉ một nhãn *Đang vận chuyển* (của dòng kho con), không có dòng phiếu mang nhãn riêng.
+    expect(screen.getAllByText('Hàng đang đi đường')).toHaveLength(1)
+  })
+
+  it('reports a 404 at the total scope in a single sentence', async () => {
+    rejectItem(404)
+    renderAt('/inventory/items/KHONGCO', <StockItemPage />, ROUTE)
+    const box = await screen.findByTestId('item-error')
+    expect(box).toHaveTextContent(/^Không thấy mã KHONGCO trong danh mục sản phẩm\.$/)
+  })
+
+  it('shows Đủ, not Chưa đặt mức, for a zero minimum', async () => {
+    routeApi({ '/api/stock/items/': { ...ITEM, kpi: { ...ITEM.kpi, min_qty: 0, short_qty: 0 } } })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByText('Mức tối thiểu 0')).toBeInTheDocument()
+    expect(screen.queryByText('Chưa đặt mức tối thiểu')).not.toBeInTheDocument()
+  })
+
+  it('says đang vận chuyển, not đang đi, in the total quantity tile', async () => {
+    routeApi({ '/api/stock/items/': { ...ITEM, site: null, kpi: { ...ITEM.kpi, transit_qty: 1000 } } })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
+    expect(await screen.findByText(/Kho tổng \(.*đang vận chuyển 1\.000\)/)).toBeInTheDocument()
+    expect(screen.queryByText(/đang đi/)).not.toBeInTheDocument()
   })
 })
 

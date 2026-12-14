@@ -371,8 +371,15 @@ chỗ; ô lọc nào máy chủ không áp ở cách xem đang chọn thì ẩn;
 giữ ô tìm khi chuyển hướng; mức tối thiểu 0 ghi *Đủ*; kho con chưa xếp loại ghi *Chưa xếp loại*; chữ *Đang đi* đổi thành *Đang vận
 chuyển*. 414 bài kiểm đạt (thư mục Kho, bộ định tuyến, hằng số, thông báo).
 
-**Còn lại:** chờ phần máy chủ trả thứ tự dòng sổ cũ trước và hướng phiếu đang chuyển; rà vòng hai; soát trên trình duyệt với dữ
-liệu thật (cơ sở dữ liệu ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
+**Vòng hai (14/12/2026, được nhận):** ở phạm vi Kho tổng và khi mở một dòng, phiếu đang chuyển nay là dòng chi tiết thụt vào dưới
+dòng kho con *Hàng đang đi đường*, số để trong ngoặc, không cộng thêm (trước đây cộng cột ra lệch với dòng tổng). Phiếu đang chuyển
+ghi hướng theo máy chủ, không so tên kho; mở dòng gộp theo id kho. Màn Kho tổng và cách xem mỗi mã lọc được Giữ hộ, có cột số giữ hộ
+không tính; bảng phiếu đang chuyển theo kho đang lọc, có cột *Hướng*. Đổi sang cách xem kho con thì xóa luôn hai ô lọc bị ẩn. Mức
+tối thiểu 0 ở màn chi tiết ghi *Đủ*. Hợp đồng ghi rõ `company_id` và `brand_id=0`. 494 bài kiểm đạt.
+
+**Còn lại:** sổ nhập xuất của màn chi tiết chờ máy chủ phân trang theo cách đã chốt (trang đầu là các dòng mới nhất, có tồn đầu
+trang, nút *Xem cũ hơn*); soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
+ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam
