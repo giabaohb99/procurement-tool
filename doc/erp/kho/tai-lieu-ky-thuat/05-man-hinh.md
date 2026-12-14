@@ -2,7 +2,17 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.4 | 14/12/2026 | NSU209 (A1 Điều phối); Agent 2 viết bản 0.3 | Hiệu lực để lập trình. Bản 0.4 thêm D15 (ghi nhận nội bộ giữa kho con; chỉ vào Lỗi, Hủy mới cần phiếu chuyển dạng hủy). Viết lại theo bản phác 9 mà chủ dự án đã duyệt ngày 12/12/2026 (màu sắc, bố cục, cách bày theo bản phác) và các quyết định sau lượt rà | bao-CR-810 |
+| 0.5 | 14/12/2026 | NSU209 (A1 Điều phối); Agent 2 viết bản 0.3 | Hiệu lực để lập trình. Bản 0.4 thêm D15 (ghi nhận nội bộ giữa kho con; chỉ vào Lỗi, Hủy mới cần phiếu chuyển dạng hủy). Viết lại theo bản phác 9 mà chủ dự án đã duyệt ngày 12/12/2026 (màu sắc, bố cục, cách bày theo bản phác) và các quyết định sau lượt rà | bao-CR-810 |
+
+## Cập nhật theo trả lời sửa 11–12/12 (bản 0.5, 14/12/2026)
+
+Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](../../san-xuat/nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.
+
+| Câu | Phần cũ được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| KHO-2.3 | Mục 6 (biểu mẫu phiếu), màn 9 | Phiếu nhập mua có ô **mã đơn mua Misa** và **ảnh phiếu nhập** bắt buộc; thương hiệu bắt buộc (không tự đưa về DEGO khi bỏ trống) | Thêm hai ô, đổi luật ô thương hiệu |
+| KHO-7.2 | Mục 8 (câu báo) | Câu báo vượt tồn ghi số thiếu và vài giao dịch gần nhất, có liên kết mở sổ của mã | Sửa câu báo |
+| KHO-6.7 | Màn 7, màn 9 | Dòng nhập giá tạm có nhãn *giá tạm*; nhắc quá hạn chưa có hóa đơn | Theo việc giá tạm ở tệp 01 |
 
 Thay cho bản 0.2 (11/12/2026). Bản 0.2 viết theo mô hình kho cũ (kho tổng chỉ là tên gom, bốn ô cờ trên danh mục kho, công tắc dùng
 sổ kho, không vẽ bản phác). Phần còn đúng của bản 0.2 được giữ ở mục 6 (biểu mẫu phiếu), mục 7 (giấy tờ in), mục 8 (câu báo), mục 9

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.1 |
-| Ngày | 03/11/2026 |
+| Bản | 0.2 |
+| Ngày | 14/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | bao-CR-712 |
@@ -91,6 +91,7 @@ danh mục đó thuộc tài liệu của Thu mua và Mặt hàng, không thuộ
 | [`nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md`](nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md) | Thuật ngữ, quan hệ với Tồn kho / Mua hàng / Bán hàng / Kế toán, quy trình chuẩn, hạch toán giá thành theo Thông tư 99/2025, dở dang, phân bổ chi phí chung, giá chuẩn / thực tế, hàng lỗi, gia công ngoài, đối chiếu mã ERP, 15 câu phải chốt | Tài liệu nghiên cứu (bản 1.0, 21/10/2026) |
 | [`nghien-cuu/ban-do-tep/README.md`](nghien-cuu/ban-do-tep/README.md) | Bản đồ tệp Sheets của phòng (cây tệp → sheet → cột): mỗi sheet ghi nhận dữ liệu từ đâu, cấp cho đâu, căn cứ (công thức / hướng dẫn / chữ chú / đoán), cột nào nhập tay hay tính. Dựng lại bằng `backend/scripts/dung_mo_hinh_tep_san_xuat.py`; trang 31 tới 35 (tệp thật 08/12) thêm tay, chạy lại script sẽ xóa | 07/12/2026, thêm 09/12/2026 |
 | [`nghien-cuu/26-ra-soat-lai-gia-san-pham-kho-0712.md`](nghien-cuu/26-ra-soat-lai-gia-san-pham-kho-0712.md) | Rà soát lại Giá, Sản phẩm, Kho sau khi thấy sót chi phí nhập khẩu (bốn bản rà soát cộng tệp 4. XUẤT NHẬP TỒN - VTBB): điểm nào đã sửa vào tài liệu nào, điểm nào còn ngỏ | 07/12/2026 |
+| [`nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md`](nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md) | Vòng 1: câu trả lời lần đầu (05/12) và lần sửa 11–12/12 của 25 câu (Ms Mi), chia ba nhóm: đổi ý lệch thiết kế, nói rõ thêm, chỉ thêm ý. Các tài liệu bị ảnh hưởng đã nâng bản và có mục *Cập nhật theo trả lời sửa 11–12/12* ở đầu tệp | 14/12/2026 |
 | [`nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md`](nghien-cuu/22-ket-qua-phong-van-vong-1-san-pham-kho.md) | Kết quả phỏng vấn vòng 1 phần Sản phẩm và Kho: điều đã chốt, 12 mâu thuẫn, việc DX tự đọc, ảnh hưởng thiết kế; câu hỏi vòng 2 ở [`chuc-nang/cau-hoi/04-cau-hoi-vong-2.md`](chuc-nang/cau-hoi/04-cau-hoi-vong-2.md) | 05/12/2026 |
 | [`nghien-cuu/24-doi-chieu-cau-hoi-vong-2-voi-tai-lieu-phong.md`](nghien-cuu/24-doi-chieu-cau-hoi-vong-2-voi-tai-lieu-phong.md) | Đối chiếu 50 câu vòng 2 (bản 3.3) với quy trình và sheet phòng đã có: câu nào đã có đáp án, đơn vị tính đang dùng, 25 chỗ khác vòng 1 | 07/12/2026 |
 | [`nghien-cuu/25-tong-hop-tai-lieu-phong-san-xuat-0712.md`](nghien-cuu/25-tong-hop-tai-lieu-phong-san-xuat-0712.md) | Bản mới nhất phòng đưa ngày 07/12 (23 tệp): so với bộ 26/11, mẫu khai mã có ô chọn, quy tắc mã chứng từ, quy cách thùng, công thức tính lượng và giá, hao hụt, câu vòng 2 đã có trả lời một phần, 8 chỗ còn lệch | 07/12/2026 |
