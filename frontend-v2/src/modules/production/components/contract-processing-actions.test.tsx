@@ -53,6 +53,11 @@ describe('ContractProcessingActions', () => {
     expect(screen.getByText('Chọn ngày hết hạn mới')).toBeInTheDocument()
     expect(state.mutate).not.toHaveBeenCalled()
 
+    fireEvent.change(screen.getByLabelText('Ngày hết hạn mới'), { target: { value: '2026-03-01' } })   // R1: đúng ngày cũ
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu ngày mới' }))
+    expect(screen.getByText('Ngày mới trùng ngày hết hạn hiện tại')).toBeInTheDocument()
+    expect(state.mutate).not.toHaveBeenCalled()
+
     fireEvent.change(screen.getByLabelText('Ngày hết hạn mới'), { target: { value: '2027-03-01' } })
     fireEvent.change(screen.getByLabelText('Ghi chú'), { target: { value: 'ký phụ lục' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu ngày mới' }))
