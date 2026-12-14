@@ -28,7 +28,7 @@ import {
 } from '../components/stock-matrix-cells'
 import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
 import { SubKindBadge } from '../components/sub-kind-badge'
-import { SUB_KIND, subKindStyle } from '../config/sub-warehouse-kind-style'
+import { subKindStyle } from '../config/sub-warehouse-kind-style'
 import { useStockMatrixFilters } from '../hooks/use-stock-matrix-filters'
 import { useStockLookup } from '../hooks/use-stock-matrix'
 import type { LookupItemRow, LookupMode, LookupSubRow } from '../types/stock-matrix'
@@ -42,7 +42,6 @@ import {
 } from '../utils/stock-matrix'
 
 /** Cách xem mỗi mã một dòng gộp theo Kho tổng, không có hàng Giữ hộ. */
-const HIDDEN_KINDS_BY_ITEM = [SUB_KIND.HELD] as const
 
 const MODES: { value: LookupMode; label: string }[] = [
   { value: 'item', label: 'Mỗi mã một dòng' },
@@ -67,23 +66,18 @@ export function StockLookupPage() {
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
   const [page, setPage] = usePageResetOnFilterChange([filters, sortBy, sortDir, mode])
   const [full, setFull] = useState(false)
-  //  Đổi cách xem thì xóa luôn giá trị của ô lọc sắp bị ẩn, kẻo ô trống mà màn vẫn coi là đang lọc (lượt rà vòng 2, gợi ý 1).
+  //  Sang cách xem kho con thì xóa luôn *Chỉ mã thiếu* / *Chỉ mã có lỗi* (ô bị ẩn), kẻo màn vẫn coi là đang lọc (lượt rà vòng 2,
+  //  gợi ý 1).
   const changeMode = (next: LookupMode) =>
-    setUrlParams(
-      next === 'sub'
-        ? { mode: 'sub', short: null, defect: null }
-        : { mode: null, ...(Number(filters.subKind) === SUB_KIND.HELD ? { sub_kind: null } : {}) },
-    )
+    setUrlParams(next === 'sub' ? { mode: 'sub', short: null, defect: null } : { mode: null })
 
   const sortKey = allowedSort(sortBy, canSeeValueByRole)
-  //  Lượt rà N5: lọc nào máy chủ bỏ qua ở cách xem đang chọn thì không gửi và ẩn ô lọc. Cách xem kho con không áp *Chỉ mã thiếu*,
-  //  *Chỉ mã có lỗi*; cách xem mỗi mã không có hàng Giữ hộ (Kho tổng không tính) nên không lọc được theo loại đó.
+  //  Lượt rà N5: cách xem kho con không áp *Chỉ mã thiếu*, *Chỉ mã có lỗi* nên không gửi và ẩn ô lọc. Cách xem mỗi mã lọc được
+  //  Giữ hộ (máy chủ nhận từ 14/12), số giữ hộ ở cột riêng, không cộng vào Kho tổng.
   const matrixParams = buildMatrixParams(filters)
   if (mode === 'sub') {
     delete matrixParams.short
     delete matrixParams.defect
-  } else if (matrixParams.sub_kind === SUB_KIND.HELD) {
-    delete matrixParams.sub_kind
   }
   const params = {
     ...matrixParams,
@@ -150,7 +144,6 @@ export function StockLookupPage() {
       sites={data?.sites}
       siteLabel="Kho"
       hideItemFlags={mode === 'sub'}
-      hiddenSubKinds={mode === 'item' ? HIDDEN_KINDS_BY_ITEM : undefined}
     />
   )
   const sortProps = { sortBy, sortDir, onSortChange: handleSortChange }
@@ -322,6 +315,14 @@ function buildItemColumns(canSeeValue: boolean): DataTableColumn<LookupItemRow>[
       width: 100,
       align: 'right',
       cell: (r) => <QtyCell value={r.scrap_qty} className={OFF_CELL_CLASS} />,
+    },
+    {
+      key: 'held_qty',
+      header: 'Giữ hộ (không tính)',
+      headerContent: <TwoLineHeader label="Giữ hộ" note="không tính" />,
+      width: 100,
+      align: 'right',
+      cell: (r) => <QtyCell value={r.held_qty} className={OFF_CELL_CLASS} />,
     },
     {
       key: 'incoming_qty',

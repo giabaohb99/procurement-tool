@@ -43,12 +43,10 @@ import {
   formatCompactMoney,
   isFiltering,
   qtyText,
+  siteFilterId,
   stockStatus,
   TRANSIT_LATE_DAYS,
 } from '../utils/stock-matrix'
-
-/** Loại kho con không lọc được ở Kho tổng (hàng Giữ hộ không tính vào Kho tổng). */
-const HIDDEN_KINDS_IN_TOTAL = [SUB_KIND.HELD] as const
 
 /** Khóa một dòng tồn: máy chủ tách dòng theo mã + thương hiệu. */
 const rowKey = (row: TotalMatrixRow) => `${row.product_code}|${row.brand_id ?? ''}`
@@ -84,8 +82,9 @@ export function TotalStockPage() {
   const sortKey = allowedSort(sortBy, canSeeValueByRole)
   const companyId = companyFilterId(filters)
   const matrixParams = buildMatrixParams(filters)
-  //  Kho tổng không tính hàng Giữ hộ nên máy chủ không lọc được theo loại đó (lượt rà N5): ẩn ô và không gửi.
-  if (matrixParams.sub_kind === SUB_KIND.HELD) delete matrixParams.sub_kind
+  //  Lọc Giữ hộ (máy chủ nhận từ 14/12) thì hiện thêm cột số giữ hộ; số này không cộng vào Kho tổng.
+  const showHeld = matrixParams.sub_kind === SUB_KIND.HELD
+  const siteId = siteFilterId(filters)
   const params = {
     ...matrixParams,
     page,
@@ -93,7 +92,7 @@ export function TotalStockPage() {
     ...(sortKey ? { sort_by: sortKey, sort_dir: sortDir } : {}),
   }
   const { data, isLoading, isError } = useTotalMatrix(params)
-  const transit = useTransitDocs(onlyLate, companyId)
+  const transit = useTransitDocs(onlyLate, companyId, siteId)
   //  Máy chủ có thể tắt tiền riêng (dòng gộp nhiều công ty mà người xem không được xem tiền hết, plan 3.2).
   const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
 
@@ -141,8 +140,8 @@ export function TotalStockPage() {
   }, [data?.items, expanded, expandQueries])
 
   const columns = useMemo<DataTableColumn<MatrixLine>[]>(
-    () => buildColumns({ physicalSites, canSeeValue, expanded, toggle }),
-    [physicalSites, canSeeValue, expanded],
+    () => buildColumns({ physicalSites, canSeeValue, expanded, toggle, showHeld }),
+    [physicalSites, canSeeValue, expanded, showHeld],
   )
 
   const kpi = data?.kpi
@@ -257,12 +256,7 @@ export function TotalStockPage() {
             unitLabel: 'mã',
           }}
           toolbar={
-            <StockMatrixFilterBar
-              state={filterState}
-              sites={sites}
-              siteLabel="Có hàng ở kho"
-              hiddenSubKinds={HIDDEN_KINDS_IN_TOTAL}
-            />
+            <StockMatrixFilterBar state={filterState} sites={sites} siteLabel="Có hàng ở kho" />
           }
         />
         <TableLegend>
@@ -285,6 +279,7 @@ export function TotalStockPage() {
         isError={transit.isError}
         onlyLate={onlyLate}
         onOnlyLateChange={setOnlyLate}
+        showDirection={siteId !== undefined}
       />
     </PageContainer>
   )
@@ -301,11 +296,13 @@ function buildColumns({
   canSeeValue,
   expanded,
   toggle,
+  showHeld,
 }: {
   physicalSites: SiteColumn[]
   canSeeValue: boolean
   expanded: string[]
   toggle: (code: string) => void
+  showHeld: boolean
 }): DataTableColumn<MatrixLine>[] {
   const item = (fn: (row: TotalMatrixRow) => ReactNode) => (line: MatrixLine) =>
     line.kind === 'item' ? fn(line.row) : null
@@ -384,6 +381,14 @@ function buildColumns({
       sortDescFirst: true,
       cell: item((r) => <QtyCell value={r.total_qty} className={TOTAL_CELL_CLASS} />),
     },
+    ...(showHeld
+      ? [
+          num('held_qty', 'Giữ hộ (không tính)', (r) => r.held_qty, {
+            headerContent: <TwoLineHeader label="Giữ hộ" note="không tính" />,
+            cell: item((r) => <QtyCell value={r.held_qty} className={OFF_CELL_CLASS} />),
+          }),
+        ]
+      : []),
   ]
   if (canSeeValue) {
     cols.push({
@@ -443,12 +448,15 @@ function TransitDocsCard({
   isError,
   onlyLate,
   onOnlyLateChange,
+  showDirection,
 }: {
   docs: TransitDoc[] | undefined
   isLoading: boolean
   isError: boolean
   onlyLate: boolean
   onOnlyLateChange: (on: boolean) => void
+  /** Đang lọc một kho: máy chủ chỉ trả phiếu đi / đến kho đó, kèm hướng. */
+  showDirection: boolean
 }) {
   const columns = useMemo<DataTableColumn<TransitDoc>[]>(
     () => [
@@ -466,6 +474,17 @@ function TransitDocsCard({
           </Link>
         ),
       },
+      ...(showDirection
+        ? [
+            {
+              key: 'direction',
+              header: 'Hướng',
+              width: 110,
+              cell: (d: TransitDoc) =>
+                d.direction === 'in' ? 'Chuyển tới' : d.direction === 'out' ? 'Chuyển đi' : '',
+            },
+          ]
+        : []),
       { key: 'from_name', header: 'Từ kho', width: 180, cell: (d) => d.from_name ?? '' },
       { key: 'to_name', header: 'Đến kho', width: 180, cell: (d) => d.to_name ?? '' },
       {
@@ -505,7 +524,7 @@ function TransitDocsCard({
         ),
       },
     ],
-    [],
+    [showDirection],
   )
   return (
     <Card className="mt-3 flex flex-col gap-2 p-4">

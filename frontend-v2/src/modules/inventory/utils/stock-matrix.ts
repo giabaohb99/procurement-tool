@@ -136,6 +136,11 @@ export function companyFilterId(filters: StockMatrixFilters): number | undefined
   return /^\d+$/.test(filters.companyId) ? Number(filters.companyId) : undefined
 }
 
+/** Id kho đang lọc ở ô *Kho*, hoặc `undefined` khi xem mọi kho. */
+export function siteFilterId(filters: StockMatrixFilters): number | undefined {
+  return /^\d+$/.test(filters.siteId) ? Number(filters.siteId) : undefined
+}
+
 export function isFiltering(filters: StockMatrixFilters): boolean {
   return (
     Boolean(filters.q.trim()) ||

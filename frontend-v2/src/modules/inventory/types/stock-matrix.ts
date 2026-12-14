@@ -57,6 +57,8 @@ export interface StockLevelFields {
 
 /** Màn 3: một mã, số theo từng kho vật lý. */
 export interface TotalMatrixRow extends StockProductRef, StockLevelFields {
+  /** Giữ hộ, không cộng vào `total_qty` (phần A thêm 14/12). */
+  held_qty?: Num
   /** Số theo kho vật lý, khóa là id kho (chuỗi). */
   by_site?: Record<string, Num>
   transit_qty?: Num
@@ -104,8 +106,8 @@ export interface TransitLine {
   doc_id?: number | null
   doc_code: string
   /**
-   * Hướng phiếu so với kho đang xem ở màn 7: `out` chuyển đi, `in` chuyển tới (A1 chốt sau lượt rà N3, phần A thêm). Máy chủ
-   * chưa trả thì giao diện so tên kho đến với kho đang xem.
+   * Hướng phiếu so với kho đang xem ở màn 7: `out` chuyển đi, `in` chuyển tới. Máy chủ chỉ trả khi có `site_id` và đã lọc phiếu
+   * theo id kho; ở Kho tổng là null.
    */
   direction?: 'out' | 'in' | null
   from_name?: string | null
@@ -129,10 +131,14 @@ export interface TransitDoc {
   item_count?: number | null
   days?: number | null
   is_late?: boolean
+  /** Có lọc `site_id` thì `out` đi từ kho đó, `in` đến kho đó; không lọc kho thì null. */
+  direction?: 'out' | 'in' | null
 }
 
 /** Màn 8 cách xem *Mỗi mã một dòng*. */
 export interface LookupItemRow extends StockProductRef, StockLevelFields {
+  /** Giữ hộ, không cộng vào `total_qty`. */
+  held_qty?: Num
   defect_qty?: Num
   transit_qty?: Num
   port_qty?: Num

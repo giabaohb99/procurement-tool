@@ -167,7 +167,7 @@ export function StockItemPage() {
               {isLoading ? (
                 <Skeleton className="mt-2 h-32 w-full" />
               ) : atSite ? (
-                <SiteSubsTable data={data} canSeeValue={canSeeValue} scopeName={scopeName} />
+                <SiteSubsTable data={data} canSeeValue={canSeeValue} />
               ) : (
                 <TotalSubsTable data={data} canSeeValue={canSeeValue} productCode={productCode} />
               )}
@@ -369,21 +369,13 @@ function MiniTable({ head, children }: { head: ReactNode; children: ReactNode })
   )
 }
 
-/** Hướng phiếu so với kho đang xem: theo trường `direction` của máy chủ; chưa có thì so tên kho đến (lượt rà N3). */
-function transitDirection(line: TransitLine, scopeName: string): 'out' | 'in' {
-  if (line.direction === 'in' || line.direction === 'out') return line.direction
-  return scopeName && line.to_name === scopeName ? 'in' : 'out'
-}
-
 /** Phạm vi một kho vật lý: mỗi kho con còn số một dòng (máy chủ chỉ trả kho con có tồn), dòng cuối *Tồn tại kho (không gồm Hủy)*. */
 function SiteSubsTable({
   data,
   canSeeValue,
-  scopeName,
 }: {
   data: StockItemDetail | undefined
   canSeeValue: boolean
-  scopeName: string
 }) {
   const subs = data?.subs ?? []
   const transit = data?.transit ?? []
@@ -448,8 +440,12 @@ function SiteSubsTable({
           {transit.map((t, i) => (
             <span key={`${t.doc_code}-${i}`}>
               {i > 0 ? ' · ' : ''}
-              {transitDirection(t, scopeName) === 'in' ? 'Đang chuyển tới' : 'Đang chuyển đi'}:{' '}
-              {qtyText(t.qty)} (
+              {t.direction === 'in'
+                ? 'Đang chuyển tới'
+                : t.direction === 'out'
+                  ? 'Đang chuyển đi'
+                  : 'Đang vận chuyển'}
+              : {qtyText(t.qty)} (
               {t.doc_id ? (
                 <Link
                   to={appRoutes.inventory.stockDocDetail(t.doc_id)}
@@ -460,14 +456,7 @@ function SiteSubsTable({
               ) : (
                 t.doc_code
               )}
-              {transitDirection(t, scopeName) === 'in'
-                ? t.from_name
-                  ? ` từ ${t.from_name}`
-                  : ''
-                : t.to_name
-                  ? ` sang ${t.to_name}`
-                  : ''}
-              )
+              {transitRouteText(t)})
             </span>
           ))}
           {incoming && `${transit.length > 0 ? ' · ' : ''}ĐMH đang về kho này: ${incoming}`}
@@ -475,6 +464,17 @@ function SiteSubsTable({
       )}
     </>
   )
+}
+
+/**
+ * Phần đường đi sau mã phiếu ở phạm vi một kho: chuyển tới thì ghi kho gửi, chuyển đi thì ghi kho nhận. Hướng do máy chủ trả theo
+ * id kho (`direction`, lượt rà N3), không so tên kho vì hai kho có thể trùng tên; thiếu hướng thì ghi cả hai đầu.
+ */
+function transitRouteText(t: TransitLine): string {
+  if (t.direction === 'in') return t.from_name ? ` từ ${t.from_name}` : ''
+  if (t.direction === 'out') return t.to_name ? ` sang ${t.to_name}` : ''
+  const route = [t.from_name, t.to_name].filter(Boolean).join(' → ')
+  return route ? ` ${route}` : ''
 }
 
 /** Mã phiếu đang chuyển (mở phiếu nếu có id) kèm đường đi *từ → tới*. */
