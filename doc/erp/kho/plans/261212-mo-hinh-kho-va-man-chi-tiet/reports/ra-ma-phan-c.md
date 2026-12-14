@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 1.0 |
+| Bản | 1.1 |
 | Ngày | 14/12/2026 |
 | Người phụ trách | agent rà mã |
 | Trạng thái | Hiệu lực |
@@ -237,3 +237,108 @@ Hai tài liệu còn ghi màn Tồn kho là `/inventory/production-stock`:
 1. Người viết (Agent 4) sửa C1, rồi N1..N5. N6, N7 là việc đã tự ghi ở phase-01 mục 5.
 2. A1 chốt với phần A thứ tự `moves` (N1), hướng của phiếu đang chuyển (N3) và khóa phụ khi xếp (mục 6, điểm 4).
 3. Sửa xong thì rà lại vòng 2, chỉ trên phần sửa, rồi mới soát màn trên trình duyệt với dữ liệu thật.
+
+## Vòng 2 (14/12/2026)
+
+Rà bản `71f065a47` trên `erp-v2` (gồm `dda596631`, `2e6639e7b`, `fefee87e4`), chỉ phần đổi so với `4aa038f61`. Máy chủ đối chiếu là
+`origin/erp-v2` ở cùng mốc `71f065a47` (`warehouse_schema.py`, `warehouse_controller.py`, `stock_matrix.py`, `item_detail.py`). Số dòng
+ghi theo bản `71f065a47`; đường dẫn giao diện tính từ `frontend-v2/src/modules/inventory/`.
+
+### V2.1. Kết luận
+
+**Được nhận.** C1 đã gỡ, các điểm N2, N4..N10 đã gỡ. Không còn lỗi chặn. N1 và N3 chỉ còn chờ máy chủ (mục V2.3), không tính là chặn.
+
+Còn một điểm NÊN SỬA mới thấy, có từ vòng 1 (mục V2.4, điểm M1). Điểm này không do lần sửa này gây ra, sửa ở lượt sau cũng được.
+
+### V2.2. Cổng kiểm
+
+Em chạy trong container riêng `ra810c2`, dùng ảnh `procurement-tool-erp`, mount bản `git archive 71f065a47 frontend-v2` ở
+`D:/tmp/ra810c2`, đặt `-m 3g` và `NODE_OPTIONS=--max-old-space-size=2600`. `node_modules` để ở volume tạm, có cài thêm `cmdk@^1.1.1`.
+Chạy xong em đã gỡ container và volume. Thư mục `D:/tmp/ra810c2` còn lại vì luật cấm `rm -rf`.
+
+| Cổng | Kết quả |
+|---|---|
+| `npm run typecheck` | 0 lỗi |
+| `npm run lint` | 0 lỗi, 30 cảnh báo cũ, không cảnh báo nào trong `modules/inventory` |
+| `npx vitest run src/modules/inventory` | 30 tệp, 282 bài, xanh hết (vòng 1: 264 bài) |
+| Dấu xung đột | Không có |
+
+### V2.3. Đối chiếu từng điểm vòng 1
+
+| Điểm | Kết quả | Chỗ kiểm |
+|---|---|---|
+| C1 | **Đã gỡ.** Mở dòng gửi `brand_id: brandId ?? 0` và `company_id`; khóa cache có `brandId ?? 0` và công ty. Máy chủ nhận cả hai: `build_expand` lọc `(brand_id or 0) == brand_id`, `transit_lines` và `sub_rows` lọc `company_id` | `api/stock-matrix-api.ts:28-31`; `pages/total-stock-page.tsx:82, 98-106`; `shared/constants/query-keys.ts:615-616`; bài kiểm `stock-matrix-pages.test.tsx:308-317` |
+| N1 | **Chờ máy chủ.** Giao diện giữ dòng *Tồn đầu kỳ* ở đầu và không tự đảo, dữ liệu giả đã xếp ngày tăng dần theo chốt của A1. Máy chủ vẫn `moves.reverse()   # mới nhất trước` (`item_detail.py:150`), nên với dữ liệu thật hiện tại thứ tự vẫn sai như vòng 1 | `pages/stock-item-page.tsx:649-654`; `stock-matrix-pages.test.tsx:160` |
+| N2 | **Đã gỡ.** Lỗi 404 báo câu máy chủ; nếu đang xem tại một kho thì có nút *Xem mã này tại Kho tổng*. Lỗi khác hiện câu máy chủ và giữ ô chọn kỳ, có nút *Bỏ chọn kỳ*. `retry` của `query-client.ts` không thử lại lỗi 4xx nên câu báo hiện ngay | `pages/stock-item-page.tsx:145-154, 205-264`; bài kiểm `:466-490` |
+| N3 | **Chờ máy chủ.** Giao diện đọc `direction`; nếu chưa có thì so `to_name` với tên kho đang xem. `TransitLine` của máy chủ chưa có `direction` (`warehouse_schema.py`, lớp `TransitLine`). Cách so tên sai khi hai kho trùng tên, xem mục V2.5 | `types/stock-matrix.ts:106-110`; `pages/stock-item-page.tsx:369-373, 448-466`; bài kiểm `:500-515` |
+| N4 | **Đã gỡ.** Bảng phiếu đang vận chuyển gửi `company_id`, khóa cache có công ty, máy chủ `build_transit_docs` có nhận | `api/stock-matrix-api.ts:33-36`; `hooks/use-stock-matrix.ts:19-26`; `query-keys.ts:617-618`; `pages/total-stock-page.tsx:93`; bài kiểm `:300-305` |
+| N5 | **Đã gỡ.** Ở cách xem kho con, màn ẩn và không gửi *Chỉ mã thiếu* / *Chỉ mã có lỗi*, đồng thời ẩn ô *Mã dưới mức*. Ở màn 3 và màn 8 cách xem mỗi mã, màn bỏ *Giữ hộ* khỏi ô *Loại kho con* và không gửi `sub_kind=4` | `components/stock-matrix-filter-bar.tsx:23-29, 121, 128`; `pages/stock-lookup-page.tsx:71-79, 103-105, 122-123`; `pages/total-stock-page.tsx:84-85, 229-236`; bài kiểm `:336-340, 377-392` |
+| N6 | **Đã gỡ.** Câu giải thích đúng công thức *mức − (dùng được + đang tới)*, có ví dụ số | `utils/stock-matrix.ts:57-58`; `pages/stock-lookup-page.tsx:204-207` |
+| N7 | **Đã gỡ.** Có ghi chú ô tiền để trống ở dòng gộp nhiều công ty | `pages/total-stock-page.tsx:243`; `pages/stock-item-page.tsx:699-700` |
+| N8 | **Đã gỡ.** Tên bài kiểm đã viết tiếng Anh. Còn vài tên chứa nhãn giao diện tiếng Việt (*Đủ*, *Chờ kiểm*, *Chưa xếp loại*), coi là chấp nhận được vì đó là chữ trên màn | `stock-matrix-pages.test.tsx`, `utils/stock-matrix.test.ts`, `config/sub-warehouse-kind-style.test.ts` |
+| N9 | **Đã gỡ.** Có bài bấm cột xếp lần đầu `desc`, bài không gửi khóa tiền có sẵn trên đường dẫn khi thiếu quyền (`allowedSort`), bài công ty 0 ở màn 7 | bài kiểm `:320-334, 492-497`; `utils/stock-matrix.ts:126-132` |
+| N10 | **Đã gỡ.** Hai tài liệu đã trỏ `/inventory/lookup`, `/inventory/total`, `/inventory/items/:code` | `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md:61`; `doc/erp/kho/chuc-nang/04-gop-ton-thu-mua-vao-so-kho.md:183` |
+
+Gợi ý vòng 1 đã làm: 1 (giữ `q` khi chuyển hướng, `components/production-stock-redirect.tsx`), 2 (`OFF_CELL_CLASS` dùng lại
+`NOT_COUNTED_CELL_CLASS`), 5 (*Chưa xếp loại*), 6 (mức 0 ghi *Đủ*), 9 (chú thích bảng kho con), 11 (`physicalSites` có `useMemo`), nhãn Kho
+tổng của gợi ý 4. Gợi ý 3, 7 người viết giữ lại, có ghi lý do ở phase-01 mục 5.
+
+### V2.4. Điểm mới
+
+**NÊN SỬA**
+
+- **M1. Hàng đang vận chuyển hiện hai lần ở màn 7 (Kho tổng) và khi mở dòng ở màn 3.** Điểm này có từ vòng 1, vòng 1 không bắt được.
+  Ở phạm vi Kho tổng, `sub_rows` của máy chủ trả cả dòng kho con *Đang vận chuyển › Hàng đang đi đường* (`site_kind: 'transit'`,
+  `stock_matrix.py`, hàm `sub_rows`). Giao diện lại thêm mỗi phiếu đang chuyển một dòng (`pages/stock-item-page.tsx:487, 538-563`;
+  `utils/stock-matrix.ts`, hàm `expandLines`). Ví dụ: Kho tổng 12.550, trong đó có 1.000 đang đi. Bảng ghi dòng *Hàng đang đi đường
+  1.000* rồi thêm dòng *PCK00041 Dego CT → Agri 1.000*. Người đọc cộng cột ra 13.550, lệch với dòng *Kho tổng 12.550*. Dòng tổng lấy
+  từ `kpi` nên số máy tính không sai, chỉ có bảng đọc sai. Dữ liệu giả của bài kiểm không có dòng kho con đang vận chuyển, nên bài kiểm
+  không bắt được.
+  **Cách sửa:** bỏ dòng `site_kind === 'transit'` khỏi `subs` khi đã liệt kê phiếu, hoặc chỉ giữ dòng kho con mà không liệt kê phiếu.
+  Thêm một dòng như vậy vào dữ liệu giả.
+
+**GỢI Ý**
+
+1. **Ô lọc bị ẩn nhưng giá trị vẫn nằm trên đường dẫn.** Ví dụ: chọn *Giữ hộ* ở cách xem kho con rồi đổi sang cách xem mỗi mã. Màn
+   không gửi `sub_kind` nữa, nhưng ô *Loại kho con* hiện trống vì không có mục khớp. `isFiltering` vẫn coi là đang lọc, nên khi bảng
+   rỗng thì ghi *Không có mã nào khớp bộ lọc*. Trường hợp *Chỉ mã thiếu* ở cách xem kho con cũng vậy (`pages/stock-lookup-page.tsx:74-79,
+   108`). Nên xóa giá trị khỏi đường dẫn khi đổi cách xem.
+2. **Câu 404 lặp ý.** Khi không chọn kho, màn hiện *Không thấy mã hàng. Không thấy mã KHONGCO trong danh mục sản phẩm.*
+   (`pages/stock-item-page.tsx:233`). Chỉ cần giữ một câu.
+3. **Ô số mức tối thiểu ở màn 7 chưa theo gợi ý 6.** Hàm `qtyText(0)` trả chuỗi rỗng, nên mức 0 vẫn ra *Chưa đặt mức tối thiểu*
+   (`pages/stock-item-page.tsx:281, 299-308`), trong khi cột *Tình trạng* ở màn 3 và màn 8 đã ghi *Đủ*.
+4. **Màn 7 còn chữ *đang đi*.** Nhãn ô số đầu màn vẫn ghi *Kho tổng (dùng được ..., lỗi ..., đang đi ...)*
+   (`pages/stock-item-page.tsx:276`). Các chỗ khác đều ghi *Đang vận chuyển*.
+5. **Chú thích lạc chỗ.** Chú thích *Một hàng của bảng...* nằm trên `HIDDEN_KINDS_IN_TOTAL` thay vì trên kiểu `MatrixLine`
+   (`pages/total-stock-page.tsx:50-52`).
+6. **`api.md` chưa ghi tham số mới.** Mục 2 vẫn ghi `total-matrix/expand?product_code=&brand_id=` và `transit-docs?late_days=7&only_late=1`,
+   chưa có `company_id` (`doc/erp/kho/tai-lieu-ky-thuat/api.md`, dòng của hai đường này). Hợp đồng nên nói rõ `brand_id=0` là hàng dùng
+   chung.
+7. **Cho A1 khi máy chủ đổi thứ tự sổ (N1).** Máy chủ cắt 50 dòng mỗi trang và giao diện không gửi `page`. Nếu đổi sang ngày tăng dần
+   thì trang 1 là 50 dòng **cũ nhất**: kỳ có hơn 50 dòng sẽ giấu các phiếu mới nhất, dù màn có ghi *thu hẹp kỳ để xem đủ*. Nên chốt
+   luôn cách xử lý, ví dụ trả 50 dòng cuối kỳ kèm số dư đầu đoạn, hoặc cho lật trang.
+
+### V2.5. N3 khi hai kho trùng tên
+
+Có sai. Tên kho không có ràng buộc duy nhất: `tab_warehouse.name` là `String(255)` thường (`catalog/model.py`, lớp `Warehouse`), và
+cũng không có đoạn mã nào kiểm trùng tên. Hai nơi gia công đều đặt tên *Kho chính* là chuyện có thể xảy ra. Khi máy chủ chưa trả
+`direction`, có hai cách sai:
+
+1. **Giao diện ghi sai hướng.** Kho A và kho B cùng tên *Kho chính*, phiếu chuyển từ A sang B. Đang xem tại A thì `to_name` bằng tên
+   kho đang xem, nên màn ghi *Đang chuyển tới ... từ Kho chính*, trong khi đúng là *Đang chuyển đi*.
+2. **Máy chủ đưa nhầm phiếu.** Máy chủ lọc phiếu theo tên (`item_detail.py:224-225`,
+   `site.name in (t["from_name"], t["to_name"])`). Kho A và kho C cùng tên, phiếu từ D sang C cũng hiện khi xem tại A, và màn ghi
+   *Đang chuyển tới*. Lỗi này nằm ở máy chủ, giao diện không tự gỡ được.
+
+Mở dòng ở màn 3 (`expandLines`) cũng gộp theo `site_name`. Hai kho trùng tên sẽ dồn số vào một dòng.
+
+**Cách sửa:** phần A trả `direction`, kèm `from_site_id` / `to_site_id`, và lọc theo id thay vì theo tên. Giao diện so `to_site_id` với
+`site.id` khi chưa có `direction`, và gộp `expandLines` theo `site_id`. Vì vậy N3 vẫn chỉ ghi là *chờ máy chủ*, nhưng phải nhắc Agent 2
+lọc theo id, không chỉ thêm trường `direction`.
+
+### V2.6. Việc kế
+
+1. Agent 2 (phần A): đổi thứ tự `moves` (N1, kèm gợi ý 7); trả `direction` và `from_site_id` / `to_site_id`, lọc phiếu theo id (N3,
+   mục V2.5).
+2. Agent 4: sửa M1 và các gợi ý 1 đến 6 ở lượt sau; khi máy chủ có trường mới thì đổi phần dự phòng của N3 sang so id.
+3. Sau đó soát ba màn trên trình duyệt với dữ liệu thật; lần soát này phải có phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng.
