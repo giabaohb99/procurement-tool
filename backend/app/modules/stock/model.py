@@ -35,7 +35,6 @@ class StockReason(Base, AuditMixin):
     code: Mapped[str] = mapped_column(String(25), unique=True)
     name: Mapped[str] = mapped_column(String(100), unique=True)
     doc_type: Mapped[int] = mapped_column(SmallInteger)                    # `StockDocType`
-    transfer_kind: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")   # `TransferKind`, chỉ phiếu chuyển
     report_group: Mapped[int] = mapped_column(SmallInteger)                # `StockReportGroup`
     is_loss: Mapped[bool] = mapped_column(Boolean, default=False)          # tính vào hao hụt
     is_zero_cost: Mapped[bool] = mapped_column(Boolean, default=False)     # phiếu nhập loại này mang giá 0
