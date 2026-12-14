@@ -114,6 +114,21 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-819-hop-dong-doi-cong-ty-ngoai-pham-vi | Hợp đồng: chặn sửa hợp đồng sang pháp nhân ngoài phạm vi của người sửa
+- status: xong
+- date: 2026-12-14
+- pic: NSU209
+- tag: Bảo
+**Bối cảnh:** khi rà kế hoạch bao-CR-818 (vòng 3) phát hiện một lỗi có sẵn trên prod: đường sửa hợp đồng chỉ kiểm phạm vi trên hợp đồng cũ, không kiểm lại sau khi đổi pháp nhân. Người có quyền sửa hợp đồng trong phạm vi công ty A đổi được hợp đồng sang công ty B ngoài phạm vi của mình, rồi chính họ không thấy lại hợp đồng đó.
+
+**Đã làm**
+- Viết bài kiểm đỏ trước: sáu ca, trong đó ba ca đổi sang pháp nhân ngoài phạm vi đều lọt khi chưa vá.
+- Vá đường sửa hợp đồng theo đúng cách đường lập hợp đồng đang làm: áp giá trị mới, ghi tạm, hỏi lại bộ lọc phạm vi với hành động sửa; lọt ra ngoài thì hủy cả lượt sửa và trả 403. Sửa trong phạm vi, chuyển giữa các pháp nhân được chọn đích danh và người có phạm vi tất cả vẫn làm được như cũ.
+
+Kiểm: hai tệp kiểm phạm vi hợp đồng đạt 22/22; chạy theo từ khóa contract đạt 52, không trượt (chín tệp lỗi lúc nạp là lỗi có sẵn, tìm tệp migration theo đường dẫn không có trong container).
+Còn lại: lỗi có trên prod, chưa deploy; cần đưa vào đợt phát hành sau.
+Mã nguồn: backend/app/modules/contract/controller.py (hàm update_), test/backend/test_hop_dong_doi_cong_ty_cr819.py.
+
 ## duoc-CR-816-san-pham-p6-quyen-nhat-ky | Sản xuất: phần Sản phẩm P6, vai mẫu, che công thức trong nhật ký lúc đọc, dấu xem công thức, lịch sử theo bản ghi
 - status: xong
 - date: 2026-12-12
@@ -427,6 +442,12 @@ máy chủ (trả trống và bỏ qua giá gửi lên) do người làm máy ch
 người có quyền xem giá trị kho và ở phiếu nháp; giá lấy theo ĐMH hoặc do máy điền. Giá bán của phiếu xuất bán không đổi. Dòng *giá đã
 cập nhật theo ĐMH ngày ...* làm khi máy chủ có trường. 417 bài kiểm của thư mục Kho đạt.
 
+**Kiểu phiếu chuyển trên màn Phiếu kho (14/12/2026, D15):** danh sách ghi kiểu dưới loại phiếu (*Chuyển lỗi / hủy*, *Ghi nhận nội
+bộ*); khi lọc loại phiếu chuyển có thêm ô *Kiểu chuyển*, mặc định ẩn ghi nhận nội bộ như máy chủ, chọn *Ghi nhận nội bộ* thì hiện. Phiếu
+chuyển vào kho con Lỗi / Hủy ghi nhãn cạnh trạng thái, ô Ghi chú thành ô lý do bắt buộc; để trống thì không lưu, không xác nhận và
+báo đúng câu của máy chủ. Đường lập phiếu điền sẵn nhận thêm kho nhận và số lượng để nút chuyển kho con ở màn chi tiết kho dùng.
+Bấm Enter trên dòng mở phiếu ở màn Phiếu kho và bảng phiếu đang vận chuyển. 430 bài kiểm của thư mục Kho đạt.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
@@ -596,7 +617,10 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   giao ĐMH), kho hệ thống chỉ xem, cột kho con bấm số mở sổ giao dịch, thương hiệu trống ghi Dùng chung, ĐMH đang về ghi gạch
   khi thiếu quyền, mức chung, xếp cột ở máy chủ, cột vào kho con lúc · phiếu · lý do ở Chờ kiểm, Lỗi, Hủy, Kiểm xong cần cả
   quyền lập và xác nhận phiếu. Gỡ màn chi tiết kho cũ và khung CRUD của danh mục kho cũ; bài kiểm canh không màn nào còn gọi
-  đường tạo kho cũ. Việc kế: hộp Thêm / sửa kho theo tệp 05 mục 4.4.
+  đường tạo kho cũ. Màn chi tiết kho có thêm nút Chuyển giữa kho con: chọn kho con đi, kho con đến, mã và số lượng rồi
+  ghi nhận ngay vào sổ khi cả hai đầu là kho con thường; kho con đi hoặc kho con đến là Lỗi, Hủy thì mở phiếu chuyển điền
+  sẵn có ô ghi chú bắt buộc, nút Lập phiếu chuyển ra ở Lỗi, Hủy mở thẳng phiếu chuyển. Gỡ bảng tồn kho
+  cũ không còn màn nào dùng. Việc kế: hộp Thêm / sửa kho theo tệp 05 mục 4.4.
   Mã nguồn: `frontend-v2/src/modules/inventory/` (types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
   utils/site-stock.ts, utils/warehouse-tree-rows.ts, utils/sub-warehouse-draft.ts, utils/qc-split.ts, components/site-*.tsx,
   components/sub-warehouse-*.tsx, components/qc-done-dialog.tsx, pages/warehouse-site-*-page.tsx).

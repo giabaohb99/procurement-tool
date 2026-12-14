@@ -16,6 +16,11 @@ export interface StockDocListFilters {
   partnerId?: string
   /** Người lập: id TÀI KHOẢN. */
   createdBy?: string
+  /**
+   * Kiểu phiếu chuyển (D15). Không gửi thì máy chủ ẩn phiếu *ghi nhận nội bộ*; muốn xem thì gửi `1`. Chỉ có nghĩa khi đang lọc
+   * loại phiếu chuyển, nơi gọi tự bỏ khi loại phiếu khác.
+   */
+  transferKind?: string
   dateFrom: string
   dateTo: string
   q: string
@@ -40,6 +45,7 @@ export function buildStockDocListParams(filters: StockDocListFilters, allValue: 
   putId('company_id', filters.companyId)
   putId('partner_id', filters.partnerId ?? allValue)
   putId('created_by', filters.createdBy ?? allValue)
+  putId('transfer_kind', filters.transferKind ?? allValue)
   if (filters.status === OPEN_STATUSES) {
     params.status__in = `${STOCK_DOC_STATUS_CODE.DRAFT},${STOCK_DOC_STATUS_CODE.POSTED}`
   } else if (filters.status !== STATUS_ALL) {

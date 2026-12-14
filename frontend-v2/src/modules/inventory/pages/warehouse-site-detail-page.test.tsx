@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DEFECT_ROW, makeMatrixResult, MATRIX_ROWS, PENDING_ROW, PORT, TREE } from '../utils/warehouse-site-fixture'
@@ -50,6 +50,10 @@ function matrixParams(): Record<string, unknown> | undefined {
   return (calls.at(-1)?.[1] as { params?: Record<string, unknown> } | undefined)?.params
 }
 
+function DocFormProbe() {
+  return <p data-testid="doc-form">{useLocation().search}</p>
+}
+
 function renderAt(path = '/inventory/warehouses/10') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
@@ -57,6 +61,7 @@ function renderAt(path = '/inventory/warehouses/10') {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/inventory/warehouses/:id" element={<WarehouseSiteDetailPage />} />
+          <Route path="/inventory/docs/new" element={<DocFormProbe />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -269,6 +274,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(screen.queryByRole('button', { name: 'Gán thủ kho' })).toBeNull()
     await screen.findByText('TP1103')
     expect(screen.queryByRole('button', { name: 'Kiểm xong' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Chuyển giữa kho con' })).toBeNull()
   })
 
   it('has no Lập phiếu on a stopped site', async () => {
@@ -279,6 +285,34 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     renderAt()
     expect(await screen.findByText('Ngừng dùng')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Lập phiếu/ })).toBeNull()
+    await screen.findByText('NAP0144')
+    expect(screen.queryByRole('button', { name: 'Chuyển giữa kho con' })).toBeNull()
+  })
+
+  it('opens the move-between-subs dialog from the first usable sub (D15)', async () => {
+    const user = renderAt()
+    await user.click(await screen.findByRole('button', { name: 'Chuyển giữa kho con' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Chuyển giữa kho con' })
+    expect(within(dialog).getByRole('combobox', { name: 'Kho con đi' })).toHaveTextContent('Nguyên liệu')
+    await waitFor(() =>
+      expect(apiGet).toHaveBeenCalledWith('/api/stock/balances', expect.objectContaining({ params: expect.objectContaining({ warehouse_id: 11 }) })),
+    )
+  })
+
+  it('has no move-between-subs button without stock_doc.create', async () => {
+    granted.delete('stock_doc.create')
+    renderAt()
+    await screen.findByText('NAP0144')
+    expect(screen.queryByRole('button', { name: 'Chuyển giữa kho con' })).toBeNull()
+  })
+
+  it('makes Lập phiếu chuyển ra on the defect sub open the transfer form directly, never the internal move (N4-1)', async () => {
+    const user = renderAt('/inventory/warehouses/10?sub=15')
+    await user.click(await screen.findByRole('button', { name: 'Lập phiếu chuyển ra' }))
+    const search = new URLSearchParams((await screen.findByTestId('doc-form')).textContent ?? '')
+    expect(Object.fromEntries(search)).toEqual({ type: '3', warehouse_id: '15', company_id: '4' })
+    expect(screen.queryByRole('dialog', { name: 'Chuyển giữa kho con' })).toBeNull()
+    expect(apiPost).not.toHaveBeenCalled()
   })
 
   it('shows five tiles with defect / pending together and no ĐMH delivery tile (D5)', async () => {

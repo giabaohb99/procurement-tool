@@ -2,7 +2,9 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { queryKeys } from '@/shared/constants/query-keys'
 import type { ListParams } from '@/shared/types/api'
+import { stockApi } from '../api/stock-api'
 import { warehouseSiteApi } from '../api/warehouse-site-api'
+import type { InternalMovePayload } from '../types/stock-doc'
 import type { QcDonePayload, SiteCreatePayload, SiteUpdatePayload } from '../types/warehouse-site'
 import type { SubSaveOperation } from '../utils/sub-warehouse-draft'
 
@@ -71,6 +73,23 @@ export function useCompleteQc(siteId: number) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.siteMatrixAll(siteId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.warehouseTree() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockDocsAll() })
+    },
+  })
+}
+
+/**
+ * *Chuyển giữa kho con* (tệp 05 D15): ghi nhận nội bộ, sổ ghi ngay. Xong thì nạp lại bảng tồn của kho, cây kho (số mã của kho
+ * con), tồn kho theo dòng (ô chọn dòng của chính hộp này) và danh sách phiếu.
+ */
+export function useInternalMove(siteId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: InternalMovePayload) => stockApi.internalMove(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.siteMatrixAll(siteId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.warehouseTree() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockBalancesAll() })
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockDocsAll() })
     },
   })
