@@ -586,6 +586,11 @@ chuyển, điều chỉnh và các màn tồn, ô lọc, tab Tồn kho của s�
 nhãn máy chủ gửi. Ba đường máy chủ vẫn gửi chữ *Dùng chung* (bảng tồn, báo cáo, thẻ nhận hàng) nên màn còn hiện chữ cũ tới khi
 phần máy chủ đổi.
 
+Sửa theo bản rà (bản đầu bị trả lại): phiếu nhập đã xác nhận mà dòng không có thương hiệu nay ghi *Chưa có thương hiệu*, vì hàng
+đã vào dòng tồn trống; chỉ phiếu nhập đang sửa mới ghi gợi ý *Theo mã (chưa có thì DEGO)*. Đổi mã ở dòng phiếu nhập thì thương
+hiệu về trống để máy chủ theo mã mới. Ô *Thương hiệu nhận* của phiếu chuyển: mục trống ghi *Giữ thương hiệu nguồn*. Màn Kho tổng
+và Tồn kho ghi *Chưa có thương hiệu* như màn kho. Hộp xác nhận gạch cột *Thay đổi* cả khi máy chủ chỉ giấu riêng số thay đổi.
+
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam
 - date: 2026-12-11

@@ -10,7 +10,7 @@ import type { Num, StockLevelFields, TotalMatrixExpand, TransitLine } from '../t
  * Luật số theo mục 3 `plan.md` — máy chủ tính, giao diện chỉ bày.
  */
 
-/** Mốc *tất cả* của các ô chọn. KHÔNG dùng `0`: `brand_id=0` là hàng dùng chung, một giá trị lọc thật. */
+/** Mốc *tất cả* của các ô chọn. KHÔNG dùng `0`: `brand_id=0` là hàng chưa có thương hiệu, một giá trị lọc thật. */
 export const ALL = 'all'
 /** Ngưỡng *quá N ngày* của phiếu đang vận chuyển (plan mục 5, màn 3). */
 export const TRANSIT_LATE_DAYS = 7
@@ -99,7 +99,7 @@ export const EMPTY_FILTERS: StockMatrixFilters = {
 
 /**
  * Bộ lọc thành tham số `total-matrix` / `lookup`. Mốc *tất cả* không gửi; giá trị không phải số (đường dẫn sửa tay) bỏ, vì
- * máy chủ trả 400 cho tham số số hỏng. `0` chỉ có nghĩa ở thương hiệu (hàng dùng chung) và công ty (Dego Organic mang
+ * máy chủ trả 400 cho tham số số hỏng. `0` chỉ có nghĩa ở thương hiệu (hàng chưa có thương hiệu) và công ty (Dego Organic mang
  * `company_id = 0` trên prod).
  */
 export function buildMatrixParams(filters: StockMatrixFilters): ListParams {
