@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 
+import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { labelOf, WAREHOUSE_TYPE, WAREHOUSE_TYPE_CODE } from '@/shared/constants/statuses'
 import { isPlainCode, PLAIN_CODE_MESSAGE } from '@/shared/crud'
@@ -17,7 +18,7 @@ import { SUB_KIND_STYLE } from '../config/sub-warehouse-kind-style'
 import { useItemGroupOptions } from '../hooks/use-inventory-catalog'
 import { useStockCompanies, useSupplierById, useSupplierSearch } from '../hooks/use-stock-catalog'
 import { useSaveWarehouseSite } from '../hooks/use-warehouse-sites'
-import type { SiteCreatePayload, SiteUpdatePayload, WarehouseSite } from '../types/warehouse-site'
+import type { SiteCreatePayload, SiteUpdatePayload, SubWarehouse, WarehouseSite } from '../types/warehouse-site'
 import {
   buildTemplateDrafts,
   diffSubWarehouses,
@@ -25,6 +26,7 @@ import {
   toSiteSubPayloads,
   toSubDraft,
   validateSubDrafts,
+  type SubSaveOperation,
   type SubWarehouseDraft,
 } from '../utils/sub-warehouse-draft'
 import { RefSelectField } from './ref-select-field'
@@ -145,6 +147,13 @@ function SiteFormBody({
       ? [...site.subs].sort((a, b) => a.sort_order - b.sort_order || a.id - b.id).map(toSubDraft)
       : buildTemplateDrafts(WAREHOUSE_TYPE_CODE.COMPANY),
   )
+  /**
+   * Kho con máy chủ ĐANG giữ, làm mốc so bảng nháp (C2 của lượt rà phần B). Lưu dừng giữa chừng (việc thứ n lỗi) thì các việc
+   * trước đã ghi ở đây và ở bảng nháp ngay khi xong: dòng mới nhận id thật, dòng đã xóa rời bảng, nên bấm Lưu lần nữa chỉ gửi
+   * phần còn lại. Chọn cách này thay vì nạp lại kho từ máy chủ: không thêm một lượt gọi, không làm mất chữ người dùng đang sửa
+   * dở ở các dòng khác.
+   */
+  const [savedSubs, setSavedSubs] = useState<SubWarehouse[]>(() => site?.subs ?? [])
   const [errors, setErrors] = useState<string[]>([])
   const saving = useRef(false)
   const save = useSaveWarehouseSite()
@@ -188,16 +197,54 @@ function SiteFormBody({
     setErrors(found)
     if (found.length > 0) return
     saving.current = true
+    const subOps = isNew ? [] : diffSubWarehouses(savedSubs, subs)
+    let siteDone = false
+    let opsDone = 0
     try {
       const saved = isNew
-        ? await save.mutateAsync({ siteId: null, site: buildCreatePayload(form, subs), subOps: [] })
-        : await save.mutateAsync({ siteId: site.id, site: buildUpdatePayload(form), subOps: diffSubWarehouses(site.subs, subs) })
+        ? await save.mutateAsync({ siteId: null, site: buildCreatePayload(form, subs), subOps })
+        : await save.mutateAsync({
+            siteId: site.id,
+            site: buildUpdatePayload(form),
+            subOps,
+            onSiteSaved: () => {
+              siteDone = true
+            },
+            onSubSaved: (op, created) => {
+              opsDone += 1
+              applySavedStep(op, created)
+            },
+          })
       onSaved?.(saved)
       onClose()
-    } catch {
-      //  Lỗi máy chủ đã hiện bằng thông báo chung của lớp gọi API; hộp giữ nguyên để sửa tiếp.
+    } catch (error) {
+      //  N7: nêu ngay trong hộp phần nào chưa lưu được (thông báo chung ở góc màn vẫn hiện); hộp giữ nguyên để sửa tiếp.
+      const message = extractErrorMessage(error)
+      const failed = subOps[opsDone]
+      const row = failed && subs.find((draft) => draft.key === failed.key)
+      setErrors([
+        !siteDone
+          ? `Chưa lưu được thông tin kho: ${message}`
+          : row
+            ? `Kho con ${row.name.trim() || row.code.trim() || 'mới'}: ${message}`
+            : message,
+      ])
     } finally {
       saving.current = false
+    }
+  }
+
+  /** Ghi một việc vừa xong vào mốc và bảng nháp (C2). */
+  const applySavedStep = (op: SubSaveOperation, created: SubWarehouse | null) => {
+    if (op.type === 'create') {
+      if (!created) return
+      setSavedSubs((current) => [...current, created])
+      setSubs((current) => current.map((draft) => (draft.key === op.key ? { ...toSubDraft(created), key: op.key } : draft)))
+    } else if (op.type === 'update') {
+      setSavedSubs((current) => current.map((sub) => (sub.id === op.id ? { ...sub, ...op.payload } : sub)))
+    } else {
+      setSavedSubs((current) => current.filter((sub) => sub.id !== op.id))
+      setSubs((current) => current.filter((draft) => draft.key !== op.key))
     }
   }
 
@@ -335,31 +382,37 @@ function SiteFormBody({
           onChange={setSubs}
           itemGroups={itemGroups}
           isNew={isNew}
+          //  N1: máy chủ đòi `warehouse.create` để thêm, `warehouse.delete` để xóa kho con của kho đã có. Kho mới chưa lưu gì.
+          canCreate={isNew || can('warehouse', 'create')}
+          canDelete={isNew || can('warehouse', 'delete')}
         />
       </div>
 
-      <div className="space-y-2 border-t pt-3">
-        <h3 className="text-sm font-semibold">Mẫu kho con khi tạo kho mới</h3>
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th className="py-1 pr-3 font-medium">Loại địa điểm</th>
-              <th className="py-1 font-medium">Kho con máy tạo sẵn</th>
-            </tr>
-          </thead>
-          <tbody>
-            {SUB_TEMPLATES.map((item) => (
-              <tr key={item.siteType} className={cn('border-t', isNew && item === template && 'font-semibold')}>
-                <td className="py-1 pr-3">{labelOf(WAREHOUSE_TYPE, String(item.siteType))}</td>
-                <td className="py-1">{item.subs.map((sub) => `${sub.name} (${SUB_KIND_STYLE[sub.kind].label})`).join(', ')}</td>
+      {/* G9: bảng mẫu chỉ có nghĩa lúc tạo kho. */}
+      {isNew && (
+        <div className="space-y-2 border-t pt-3">
+          <h3 className="text-sm font-semibold">Mẫu kho con khi tạo kho mới</h3>
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="text-left text-muted-foreground">
+                <th className="py-1 pr-3 font-medium">Loại địa điểm</th>
+                <th className="py-1 font-medium">Kho con máy tạo sẵn</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="text-xs text-muted-foreground">
-          Tạo xong người dùng đổi tên, thêm, bớt tùy ý. Kho cảng và Đang vận chuyển là kho hệ thống, không tạo bằng hộp này.
-        </p>
-      </div>
+            </thead>
+            <tbody>
+              {SUB_TEMPLATES.map((item) => (
+                <tr key={item.siteType} className={cn('border-t', item === template && 'font-semibold')}>
+                  <td className="py-1 pr-3">{labelOf(WAREHOUSE_TYPE, String(item.siteType))}</td>
+                  <td className="py-1">{item.subs.map((sub) => `${sub.name} (${SUB_KIND_STYLE[sub.kind].label})`).join(', ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="text-xs text-muted-foreground">
+            Tạo xong người dùng đổi tên, thêm, bớt tùy ý. Kho cảng và Đang vận chuyển là kho hệ thống, không tạo bằng hộp này.
+          </p>
+        </div>
+      )}
 
       {errors.length > 0 && (
         <ul className="space-y-1 rounded-md border border-destructive/40 bg-red-50 p-3 text-sm text-destructive dark:bg-red-950" role="alert">

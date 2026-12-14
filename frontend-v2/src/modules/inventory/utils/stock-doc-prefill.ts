@@ -12,7 +12,7 @@ import type { StockBalance, StockDocLineDraft } from '../types/stock-doc'
  */
 export function buildTransferPrefillUrl(
   balance: StockBalance,
-  { toWarehouseId, qty }: { toWarehouseId?: number; qty?: number } = {},
+  { toWarehouseId, qty, reasonCode }: { toWarehouseId?: number; qty?: number; reasonCode?: string } = {},
 ): string {
   const params = new URLSearchParams({
     type: String(STOCK_DOC_TYPE_CODE.TRANSFER),
@@ -33,6 +33,7 @@ export function buildTransferPrefillUrl(
   if (balance.owner_id) params.set('owner_id', String(balance.owner_id))
   if (toWarehouseId) params.set('to_warehouse_id', String(toWarehouseId))
   if (qty && qty > 0) params.set('qty', String(qty))
+  if (reasonCode) params.set('reason_code', reasonCode)
   return `${appRoutes.inventory.stockDocNew()}?${params.toString()}`
 }
 
@@ -45,10 +46,12 @@ export function buildDocForWarehouseUrl(
   docType: number,
   warehouse: { id: number; company_id?: number | null },
   toWarehouseId?: number,
+  reasonCode?: string,
 ): string {
   const params = new URLSearchParams({ type: String(docType), warehouse_id: String(warehouse.id) })
   if (warehouse.company_id) params.set('company_id', String(warehouse.company_id))
   if (toWarehouseId) params.set('to_warehouse_id', String(toWarehouseId))
+  if (reasonCode) params.set('reason_code', reasonCode)
   return `${appRoutes.inventory.stockDocNew()}?${params.toString()}`
 }
 
@@ -57,6 +60,8 @@ export interface StockDocPrefill {
   warehouse_id: number | null
   /** Kho nhận của phiếu chuyển (nút *Chuyển kho con* vào Lỗi / Hủy, D15). */
   to_warehouse_id: number | null
+  /** MÃ loại nhập xuất điền sẵn (L6, ví dụ `XU_LY_XONG`); rỗng là không điền. Trang phiếu đổi mã ra id khi danh mục loại tải xong. */
+  reason_code: string
   line: Partial<StockDocLineDraft> | null
 }
 
@@ -85,6 +90,7 @@ export function readDocPrefill(params: URLSearchParams): StockDocPrefill {
     company_id: readId(params, 'company_id'),
     warehouse_id: readId(params, 'warehouse_id'),
     to_warehouse_id: readId(params, 'to_warehouse_id'),
+    reason_code: /^[A-Z0-9_]{1,40}$/.test(params.get('reason_code') ?? '') ? (params.get('reason_code') as string) : '',
     line: productId
       ? {
           product_id: productId,
