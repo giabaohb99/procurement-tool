@@ -81,6 +81,7 @@
   .bell .it { display:flex; gap:10px; padding:10px 14px; border-top:1px solid var(--line); }
   .dot { width:8px; height:8px; border-radius:50%; margin-top:6px; flex:none; }
   .grp-t { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin:8px 0 2px; }
+  .filters .f.new, .btn.chip.new { border-color:#38bdf8; box-shadow:0 0 0 1px #bae6fd; }
   tr.clk td { cursor:pointer; }
   tr.clk:hover td { background:#f0f9ff; }
   tr.sel td { background:#e0f2fe; }
@@ -120,8 +121,10 @@
       <div class="row" style="margin-bottom:10px"><h1>Hợp đồng</h1><span class="sp"></span><button class="btn" data-go2="F">Nhập Excel hợp đồng gia công</button><button class="btn pri">+ Thêm hợp đồng</button></div>
       <div class="card">
         <div class="filters">
-          <span class="f">Tìm mã, tên, đối tác...</span><span class="f">Trạng thái: tất cả</span><span class="f">Hạn: tất cả</span>
-          <button class="btn chip on">Hợp đồng gia công</button>
+          <span class="f">Tìm theo tên, mã hợp đồng...</span><span class="f">Bên ký kết: tất cả</span><span class="f">Trạng thái: tất cả</span>
+          <span class="f new">Hạn: Còn hạn · Sắp hết · Hết hạn · Đang gia hạn · Không có ngày</span><span class="f new">Công ty ký: tất cả</span>
+          <button class="btn chip on new">Hợp đồng gia công</button>
+          <span class="f">Lọc nâng cao</span>
           <span class="sp"></span><span class="muted">4 hợp đồng</span>
         </div>
         <table>
@@ -134,7 +137,7 @@
           </tbody>
         </table>
       </div>
-      <p class="muted">Hợp đồng gia công dùng ngưỡng 90 ngày; hợp đồng thường giữ ngưỡng 30 ngày như hiện nay. Cột <b>Còn lại</b> xếp được.</p>
+      <p class="muted">Ô viền xanh là ô lọc thêm vào màn cũ; ô cũ giữ nguyên. <b>Đang gia hạn</b> là một lựa chọn của ô Hạn (gom, không thành ô riêng). Bật chip gia công thì ô Hạn và cột Hạn tính theo mốc 90 ngày; hợp đồng thường giữ 30 ngày như hiện nay. Cột <b>Còn lại</b> xếp được. Màn Nhà cung cấp thêm một ô lọc nhanh <b>Nơi gia công</b> (Có / Không).</p>
     </section>
 
     <!-- B -->
@@ -242,7 +245,7 @@
         <div class="kpi"><div class="v">1</div><div class="l">Thiếu ngày hết hạn</div></div>
       </div>
       <div class="card">
-        <div class="filters"><span class="f">Nơi gia công: tất cả</span><span class="f">Loại: hợp đồng và giấy phép</span><span class="f">Tình trạng: cần chú ý</span><span class="f">Trong vòng 90 ngày</span><span class="f">Công ty ký: tất cả</span></div>
+        <div class="filters"><span class="f">Tìm mã hợp đồng, số giấy, tên nơi gia công...</span><span class="f">Tình trạng: Cần chú ý</span><span class="f">Loại: Tất cả (Hợp đồng gia công / Giấy phép / từng loại giấy)</span><span class="f">Nơi gia công: tất cả</span><span class="f">Công ty ký: tất cả</span><span class="f">Mốc nhắc: 90 ngày</span></div>
         <table>
           <thead><tr><th>Nơi gia công</th><th>Loại</th><th>Giấy / hợp đồng</th><th>Công ty ký</th><th>Ngày hết hạn</th><th>Còn lại</th><th>Tình trạng</th><th>Ghi chú gia hạn</th></tr></thead>
           <tbody>
@@ -256,6 +259,7 @@
           </tbody>
         </table>
       </div>
+      <p class="muted">Bốn ô số đầu màn chính là ô Tình trạng (bấm ô số là đặt Tình trạng, không có bộ lọc thứ hai). Loại hồ sơ và loại giấy gom chung một ô Loại. Công ty ký chỉ áp cho dòng hợp đồng.</p>
       <p class="muted">Người chỉ có quyền xem hợp đồng thấy phần hợp đồng trong phạm vi công ty của mình; người chỉ có quyền xem nhà cung cấp thấy phần giấy phép.</p>
     </section>
 

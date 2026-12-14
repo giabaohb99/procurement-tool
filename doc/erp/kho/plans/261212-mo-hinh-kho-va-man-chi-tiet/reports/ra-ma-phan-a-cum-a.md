@@ -307,3 +307,86 @@ vào `/app/test`, `PYTHONPATH=/app`) cùng MySQL tạm `ra810a2-db` (mysql:8.0, 
 | Migration trên MySQL tạm (bảng tối thiểu ở `stock814`) | `upgrade stock815` / `downgrade stock814` / `upgrade` / `upgrade head` qua `gopsp817` tới `stock818`: đúng sáu dòng, đúng cấp, loại, cờ; lùi chỉ xóa dòng máy tạo, giữ kho cũ. Mã `KHOCANG` của người dùng có sẵn: dừng kèm câu báo, không ghi đè, `alembic_version` giữ `stock814`; đổi mã rồi chạy lại qua. Giả lập DB chạy bản đầu (kho con loại 0, VANCHUYEN1 loại 1 tên cũ) rồi chạy lại `stock818`: ra loại 4 / 5, VANCHUYEN1 loại 0, tên *Hàng đang đi đường*. `alembic heads` một đầu `stock818` |
 
 Chưa rà: giao diện (`typecheck`, `vitest`), đối chiếu từng trường với bản phác 9, dev đã nâng `stock818` bản đầu hay chưa (quyết định N2-4).
+
+## Vòng 3 (14/12/2026)
+
+Rà `84a79f7bf` (gộp ở `12317ea26`). Khoảng `84a79f7bf..12317ea26` không đổi `backend/app/modules/stock` và `backend/migrations`. Số dòng theo
+bản ở `12317ea26`. Tự đọc mã và tự chạy thử, không dựa vào lời báo của người viết.
+
+### V3.1. Kết luận
+
+**Không còn lỗi chặn.** C6 đã gỡ thật, thử trên mọi màn dùng hàm. N2-1..N2-5 đạt; còn một ca biên của mức chung lệch với api.md (N3-1)
+và một lỗi ghi phiếu chuyển có từ trước, không thuộc lần sửa này (N3-2, lỗi `to_brand_id` Agent 2 nêu, kèm lỗi cùng gốc với lô).
+
+### V3.2. Từng điểm
+
+| Điểm | Kết quả | Bằng chứng |
+|---|---|---|
+| C6 số phiếu lần vào gần nhất | **Đạt** | `_last_in_docs` (`stock_matrix.py:952-975`) khóa theo (mã, thương hiệu, kho con), lọc `viewer.scope(StockLedger)` (`:963`), lọc `company_id` gửi lên, bỏ phiếu hủy. Thử tay ở KHOCANG1: A nhập 5, B nhập 7, rồi B nhập 3 thương hiệu ABA. Người phạm vi công ty A gọi `lookup?mode=sub` (không lọc, `company_id` = A, `company_id` = B), `total-matrix/expand`, `items/{code}` (Kho tổng và `site_id` = Kho cảng), màn 2 `sub_id` = KHOCANG1: mọi `last_in_doc_id` là phiếu của A, `company_id` = B ra rỗng. Kho con thường NM1 hai công ty: cùng kết quả ở `lookup?mode=sub`, `items?site_id=`, màn 2 `sub_id`; người xem mọi công ty lọc `company_id` = A ra phiếu A, không lọc ra phiếu mới nhất (B), đúng |
+| C6 đường khác trả số phiếu, ngày | **Đạt** | Đã soát mọi chỗ trả `doc_code` / `doc_no` / `last_in_*` ở `stock_matrix.py` và `item_detail.py`: `_last_in_by_balance` (màn 2 cách xem kho con) đọc sổ không lọc phạm vi nhưng khóa theo đủ khóa dòng tồn gồm `company_id`, chỉ gắn vào dòng tồn đã qua phạm vi; sổ màn 7 qua `_ledger_query` có `scope_condition(StockLedger, "stock")`; `transit[]`, `transit-docs` qua `_transits` có phạm vi trên `StockDoc`; phiếu nhận của ĐMH ở màn 7 chỉ lấy theo ĐMH đã qua phạm vi `purchase_order`. Không trả tên người. Thử tay: B chuyển 4 từ NM1 sang Đang vận chuyển; người phạm vi A thấy sổ màn 7 chỉ phiếu A, `transit[]` và `transit-docs` rỗng |
+| N2-1 mức chung | **Đạt**, trừ N3-1 | `_attach_levels` (`stock_matrix.py:233-246`). IDA 30 mức 40, ABA 50 mức 60, thêm mức chung 60 (cả kho vật lý và Kho tổng): màn 2, 3, 8 đều hai dòng, không dòng ma, `short_items` = 2, màn 1 `short_count` = 2. ABA mức 60 + mức chung 60, không mức IDA: dòng IDA mang mức chung, thiếu 30; ABA thiếu 10. Mã chưa có tồn, chỉ mức chung 60: một dòng không thương hiệu, thiếu 60 |
+| N2-2 cờ `level_common` | **Đạt** | Có ở `SiteMatrixRow`, `TotalMatrixRow`, `LookupItemRow`; đúng `true` ở dòng mang mức chung, `false` ở dòng mức riêng trên cả ba màn. Xem G3-1 về màn 7 |
+| N2-3 *Đang tới* theo dòng gửi | **Đạt** | `transit_service.py:76` (gửi: `to_brand_id`, `to_condition`) và `:86` (nhận: `brand_id`, `condition`) khớp `posting_service._line_key(receiving=True)` (`posting_service.py:108-111`) và khóa bên ra của phiếu nhận. Bài `test_dong_con_tren_duong_tinh_theo_tung_dong_gui` (chai 12 / nhãn 8 trên gửi 10 / 10) xanh; thử thêm hàng Lỗi `condition` 3 → `to_condition` 3: còn 6 trước khi nhận, hết sau khi nhận. Thử phiếu gửi không ghi `to_brand_id`: số dư VANCHUYEN1 và `open_transits` đều mang thương hiệu trống, khớp nhau (lỗi nằm ở chỗ ghi sổ, xem N3-2) |
+| N2-4 migration | **Đạt** | `stock818` ở `12317ea26` giống hệt bản `dd7b33e35` (`git diff` rỗng). `stock819` trên MySQL 8.4 tạm (bảng tối thiểu, `alembic_version` = `stock818`, kho con hệ thống loại 0, thêm một dòng mã `KHOCANG` cấp 2 của người dùng): `upgrade` ra VANCHUYEN1 4, KHOCANG1 5, KHOCANGQ 5, không đụng dòng cấp 2 trùng mã và kho thường; `downgrade stock818` chạy, không đổi dữ liệu (đúng thiết kế); đặt lại loại 0 rồi `upgrade` lần hai: cùng kết quả. Câu `UPDATE ... IN (SELECT id FROM (SELECT ...) AS p)` không vướng lỗi 1093 trên 8.4. `alembic heads` một đầu `stock819` |
+| N2-5 quyền ĐMH | **Đạt** | Người thiếu `purchase_order.read`: màn 2, 3, 8 (`item`), màn 7 (Kho tổng và theo kho) trả `incoming_qty` / `reorder_qty` null, `can_see_incoming` = false; `_incoming` trả rỗng ngay đầu hàm nên không số ĐMH nào vào `Acc`. Không lộ qua đường khác: `kpi` không có trường dựa trên ĐMH; xếp theo `incoming_qty` / `reorder_qty` ra 200 với mọi ô null (thứ tự không dò được gì); lọc `incoming=1` bị bỏ qua; lọc `short=1` chỉ dựa `short_qty` (không trừ ĐMH); `lookup?mode=sub` không có trường ĐMH; màn 1 không có trường ĐMH; `purchase_orders` màn 7 null |
+
+### V3.3. Phân trang sổ màn 7 (theo lời nhờ thêm của điều phối)
+
+| Mục | Kết quả | Bằng chứng |
+|---|---|---|
+| Số dư đầu trang + các dòng = Tồn sau từng dòng | **Đạt** | `item_detail.py:145-163`. Thử tay 80 dòng trong kỳ chia hai công ty (ngày lộn xộn so với id), tồn trước kỳ A 100, B 1 000; người phạm vi công ty A có `stock_value.read` phạm vi công ty: trang 1 đúng 40 dòng của A, `moves_total` 40, `moves_opening_qty` 100 (chỉ tính A), cộng dồn từng dòng khớp `balance_qty`, `moves_opening_value` 1 000 khớp. Vòng 2 đã thử 123 dòng một công ty, ba trang |
+| Không lộ tiền khi thiếu `stock_value.read` | **Đạt** | `moves_opening_value`, `period`, `unit_cost`, `in_value`, `out_value`, `balance_value`, `purchase_orders` đều null |
+| Trang trống (G2-1) | **Đạt** | Trang 9: `moves` rỗng, `moves_opening_qty` 100 = tồn đầu kỳ, `moves_opening_value` 1 000 |
+| Giao diện | **Đạt** | `stock-item-page.tsx:725-799`: nút *Xem cũ hơn* khi `page < pages`, *Xem mới hơn* khi `page > 1`; dòng đầu bảng là *Tồn trước các dòng này* hoặc *Tồn đầu kỳ* ở trang cuối; cột Tồn sau ghi `0` khi số dư bằng 0 (`:883-893`). Trang này không đổi từ `12317ea26` tới `HEAD` (`c98317a3b`). `vitest run src/modules/inventory` trong container `erp`: 39 tệp, 396 bài đạt |
+
+### V3.4. Lỗi
+
+**Chặn:** không có.
+
+**Nên sửa**
+
+**N3-1. Mức chung của mã chưa có tồn bị bỏ khi một thương hiệu đã có mức riêng.** `stock_matrix.py:242`. api.md (`:106-107`) ghi mức
+chung có hiệu lực khi *mã chưa có dòng tồn nào*. Nhưng mức riêng gắn trước tạo dòng (mã, IDA) trống, nên `rows` khác rỗng, `free` rỗng và
+mức chung bị bỏ. Tái hiện (đã chạy): mã không có tồn, mức IDA 40, mức chung 60 ở kho vật lý và Kho tổng: màn 2, 3 chỉ một dòng IDA thiếu
+40, không báo mức chung 60. Sửa: xét `rows` theo dòng có tồn thật (bỏ dòng chỉ do mức riêng tạo), hoặc sửa api.md nếu A1 muốn luật hiện tại.
+Ca hiếm, không chặn.
+
+**N3-2. Phiếu chuyển không ghi `to_brand_id` / `to_lot_id` thì hàng sang kho nhận mất thương hiệu / mất lô.** Nhận xét của Agent 2 là
+**đúng**, và lỗi rộng hơn: `posting_service.py:110` lấy thẳng `line.to_brand_id`, `line.to_lot_id` cho chân nhận, không lùi về `brand_id`,
+`lot_id`. Lỗi có từ trước, không do `84a79f7bf`; `transit_service` chỉ đọc khớp với sổ nên không sai thêm.
+- Thương hiệu: biểu mẫu v2 điền sẵn `to_brand_id ?? brand_id` (`frontend-v2/.../utils/stock-doc-form.ts:343`) nên phiếu lập trên màn không
+  dính. Dính khi gọi thẳng `POST /api/stock/docs` (Swagger, script, công cụ sau này) mà bỏ trống. Tái hiện (đã chạy): NM1 có IDA 15, chuyển
+  10 sang Đang vận chuyển không ghi `to_brand_id`: số dư VANCHUYEN1 thương hiệu trống 10. Số trên màn: Kho tổng tách thành dòng IDA tồn 5
+  và một dòng không thương hiệu (`transit_qty` 10, `arriving_qty` 10); màn 2 kho nhận hiện *Đang tới* 10 ở dòng không thương hiệu, nên mức
+  riêng của IDA ở kho nhận không được trừ phần đang tới (báo thiếu cao hơn thật); nhận xong hàng nằm ở kho nhận với thương hiệu trống mãi,
+  lệch mọi số theo thương hiệu (mức riêng, lọc `brand_id`, xếp hàng giữ hộ).
+- Lô: biểu mẫu v2 **không** điền `to_lot_id` (chỉ giữ lại nếu dòng cũ đã có, `stock-doc-form.ts:157`; không có ô nhập). Tái hiện (đã
+  chạy): NM1 có lô L1 10, chuyển 4 sang TM1 ghi đủ `to_brand_id`, `to_condition`: TM1 nhận 4 **không lô**. Mọi phiếu chuyển lập trên màn
+  của hàng theo lô đều mất lô ở kho nhận.
+- Đề nghị: ở `doc_service._sync_lines` (phiếu chuyển), khóa nào không gửi thì chép từ bên đi (`to_brand_id = brand_id`, `to_lot_id =
+  lot_id`), còn muốn bỏ thương hiệu thì phải có cách ghi rõ; luật 10 (`rules.py:200-205`) giữ nguyên. Thêm bài kiểm chuyển không ghi hai
+  khóa. Việc của phần phiếu (cụm c hoặc CR riêng), không chặn cụm (a). Hàng đã ghi sai trên DB nào thì phải soát bằng sổ.
+
+**Gợi ý**
+
+| # | Tệp:dòng | Mô tả |
+|---|---|---|
+| G3-1 | `item_detail.py:62-66`, `warehouse_schema.py:439`; `stock-item-page.tsx:312` | Giao diện màn 7 đọc `kpi.level_common` để ghi *(mức chung)*, máy chủ không trả trường này ở `ItemKpi` (Pydantic còn lọc bỏ). Màn 7 không bao giờ ghi *mức chung*. Thêm vào `ItemKpi` (đúng khi mọi mức cộng vào là mức chung) hoặc bỏ ở giao diện |
+| G3-2 | `stock_matrix.py:240-245` | Mức chung có thể gắn vào dòng chỉ có hàng giữ hộ (dòng đó đứng đầu `free` khi thương hiệu trống); số thiếu vẫn đúng vì dòng giữ hộ dùng được 0, chỉ là dòng hiện mức nằm ở dòng hàng của người khác. Chưa dựng được ca thật (mẫu kho con không có loại Giữ hộ) |
+
+### V3.5. Đã chạy
+
+Xuất `12317ea26` (`backend`, `test`) ra `D:\tmp\ra810v3`; chạy trong container riêng từ ảnh `procurement-tool-api:latest`, mạng riêng
+`ra810v3net` có MySQL 8.4 tạm `ra810v3-db` (bí danh `db`). Không đụng cây chung, không đụng DB local chung. Đã xóa container và mạng tạm.
+
+| Lệnh | Kết quả |
+|---|---|
+| `pytest test_kho_ba_cap_cr810.py test_kho_danh_muc.py test_pham_vi_luat_bat_bien.py -n 3 --timeout=300` | 94 đạt (60 giây), BB4 xanh |
+| `pytest test/backend/test_kho_*.py -n 3 --timeout=300` (15 tệp) | 204 đạt (173 giây) |
+| Bài thử tay `test_ra_tay_810a_v3.py` (chỉ ở thư mục tạm, 13 ca): C6 kho con hệ thống / kho con thường / sổ và phiếu đang chuyển, mức chung bốn ca, *Đang tới* không ghi `to_brand_id` và hàng Lỗi, ĐMH qua kpi / xếp / lọc, sổ màn 7 phạm vi công ty, lô khi chuyển | 13 đạt; ra N3-1, N3-2 |
+| `alembic upgrade stock819` / `downgrade stock818` / `upgrade stock819` lần hai trên MySQL 8.4 tạm, `alembic heads` | Như V3.2 N2-4 |
+| `npx vitest run src/modules/inventory` (container `erp`, chỉ đọc) | 396 đạt |
+
+Chưa rà: `typecheck` / `lint` giao diện; đối chiếu từng trường với bản phác 9.
+
+**Kết luận vòng 3: được nhận.** N3-1, N3-2 và G3-x làm ở cụm sau, không chặn cụm (a).

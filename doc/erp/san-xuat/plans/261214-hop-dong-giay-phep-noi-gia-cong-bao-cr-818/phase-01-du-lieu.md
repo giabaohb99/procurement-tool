@@ -170,7 +170,9 @@ Kết quả:
 | POST | `/api/processor-checks` | `supplier.read` | Hàm kiểm HGP-08 (thân: `supplier_id`, `product_ids`, `company_id`, `on_date`) |
 | GET | `/api/processor-documents/due` | `supplier.read` **hoặc** `contract.read` | Màn hạn gộp HGP-06: phần hợp đồng chỉ có khi có `contract.read` (lọc `apply_scope`), phần giấy phép khi có `supplier.read` |
 
-Đường cũ `/api/contracts*` chỉ thêm ba trường vào thân và ba trường đọc (mục 3); thêm tham số lọc `is_processing=true|false`.
+Đường cũ `/api/contracts*` chỉ thêm ba trường vào thân và ba trường đọc (mục 3); thêm tham số lọc `is_processing=true|false`,
+`company_id`, giá trị mới của `expiry`: `renewing` (đang gia hạn), `no_end` (không có ngày hết hạn). Khi gửi kèm `is_processing=true`
+thì `expiry=expiring_soon|valid` tính theo mốc 90; không gửi thì giữ mốc 30 như cũ. Bộ lọc của màn hạn gộp ở phase-02 mục 8.
 
 Mọi đường mới có docstring tiếng Việt và `tags=["processor_check"]`; `doc/erp/san-xuat/tai-lieu-ky-thuat/api.md` dựng lại bằng
 `dung_bang_api.py` (giữ đúng tệp của Sản xuất, `git restore` tệp phân hệ khác).
