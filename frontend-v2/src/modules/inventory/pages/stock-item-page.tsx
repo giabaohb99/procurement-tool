@@ -23,6 +23,7 @@ import { StockKpiTiles, type StockKpiTile } from '../components/stock-kpi-tiles'
 import {
   BAD_CELL_CLASS,
   MoneyCell,
+  NO_INCOMING_HINT,
   OFF_CELL_CLASS,
   QtyCell,
   TableLegend,
@@ -306,6 +307,7 @@ function buildTiles(
   const minNum = toNum(kpi?.min_qty)
   const min = minNum === null ? '' : qtyText(minNum) || '0'
   const short = toNum(kpi?.short_qty) ?? 0
+  const common = kpi?.level_common ? ' (mức chung)' : ''
   return [
     {
       id: 'qty',
@@ -327,16 +329,19 @@ function buildTiles(
         ? {
             id: 'short',
             value: qtyText(short),
-            label: `Thiếu so với mức tối thiểu ${min}`,
+            label: `Thiếu so với mức tối thiểu ${min}${common}`,
             tone: 'bad' as const,
           }
-        : { id: 'short', value: 'Đủ', label: `Mức tối thiểu ${min}` }
+        : { id: 'short', value: 'Đủ', label: `Mức tối thiểu ${min}${common}` }
       : { id: 'short', value: '-', label: 'Chưa đặt mức tối thiểu' },
-    {
-      id: 'incoming',
-      value: qtyText(kpi?.incoming_qty) || '0',
-      label: atSite ? 'ĐMH đang về kho này' : 'ĐMH đang về',
-    },
+    //  Thiếu quyền ĐMH: máy chủ trả null, ghi — kèm gợi ý, không ghi 0.
+    data?.can_see_incoming === false
+      ? { id: 'incoming', value: '—', label: `ĐMH đang về (${NO_INCOMING_HINT})` }
+      : {
+          id: 'incoming',
+          value: qtyText(kpi?.incoming_qty) || '0',
+          label: atSite ? 'ĐMH đang về kho này' : 'ĐMH đang về',
+        },
   ]
 }
 

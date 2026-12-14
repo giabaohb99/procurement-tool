@@ -49,6 +49,8 @@ export interface StockKpi {
 /** Mức tối thiểu và phần thiếu — dùng chung cho cột *Tình trạng*. */
 export interface StockLevelFields {
   min_qty?: Num
+  /** Dòng đang dùng mức chung của mã (không phải mức riêng của thương hiệu này). Tên trường tạm theo A1, chờ phần A chốt. */
+  level_common?: boolean
   short_qty?: Num
   /** Chờ kiểm: dòng chỉ có hàng chờ kiểm thì tình trạng ghi *Chờ kiểm* (màn 8). */
   pending_qc_qty?: Num
@@ -82,6 +84,8 @@ export interface TotalMatrixResult {
   kpi?: StockKpi
   /** Máy chủ báo người xem có được thấy tiền không (gộp luật nhiều công ty, plan 3.2). */
   can_see_value?: boolean
+  /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
+  can_see_incoming?: boolean
 }
 
 /** Mở một dòng của màn 3: số theo kho con và phiếu đang chuyển của mã đó. */
@@ -169,6 +173,8 @@ export interface LookupResult<T> {
   /** Kho vật lý + hai kho hệ thống cho ô lọc *Kho*. Máy chủ chưa trả thì ô lọc ẩn. */
   sites?: SiteColumn[]
   can_see_value?: boolean
+  /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
+  can_see_incoming?: boolean
 }
 
 /** Màn 7: một lần nhập xuất của mã. */
@@ -238,6 +244,7 @@ export interface StockItemKpi {
   incoming_qty?: Num
   arriving_qty?: Num
   reorder_qty?: Num
+  level_common?: boolean
 }
 
 /** Tham số màn 7: bỏ trống `site_id` = Kho tổng; `company_id` lọc theo công ty của dòng tồn (plan 3.2). */
@@ -273,6 +280,8 @@ export interface StockItemDetail {
   moves_opening_qty?: Num
   moves_opening_value?: Num
   can_see_value?: boolean
+  /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
+  can_see_incoming?: boolean
   /** `null` khi thiếu quyền xem giá — khối ĐMH ẩn. */
   purchase_orders?: StockItemPurchaseOrder[] | null
 }

@@ -380,7 +380,8 @@ tối thiểu 0 ở màn chi tiết ghi *Đủ*. Hợp đồng ghi rõ `company_
 **Đối chiếu tài liệu màn hình bản 0.3 và phần máy chủ mới (14/12/2026):** sổ nhập xuất của màn chi tiết mở ở 50 dòng mới nhất, dòng
 đầu là số dư ngay trước các dòng đó, nút *Xem cũ hơn* / *Xem mới hơn*; trang chạm đầu kỳ thì dòng đầu là *Tồn đầu kỳ*. Kỳ không có
 phiếu nay báo rõ. Màn tra cứu cách xem kho con lọc được mã thiếu, mã có lỗi và có ô số mã dưới mức. Màn Kho tổng và màn chi tiết có
-đường mảnh đầu màn; thẻ tiền trong kỳ có câu giải thích theo phạm vi. 504 bài kiểm đạt.
+đường mảnh đầu màn; thẻ tiền trong kỳ có câu giải thích theo phạm vi. Mức tối thiểu dùng chung của mã ghi kèm *(mức chung)*;
+người thiếu quyền xem ĐMH thấy dấu gạch kèm gợi ý thay cho số 0 ở *ĐMH đang về*. 511 bài kiểm đạt.
 
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.

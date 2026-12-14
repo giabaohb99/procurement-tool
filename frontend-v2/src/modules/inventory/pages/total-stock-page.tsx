@@ -22,6 +22,9 @@ import { StockKpiTiles, StockStatusBadge } from '../components/stock-kpi-tiles'
 import {
   BAD_CELL_CLASS,
   MoneyCell,
+  IncomingCell,
+  MinQtyCell,
+  NO_INCOMING_HINT,
   OFF_CELL_CLASS,
   ProductCodeLink,
   QtyCell,
@@ -96,6 +99,7 @@ export function TotalStockPage() {
   const transit = useTransitDocs(onlyLate, companyId, siteId)
   //  Máy chủ có thể tắt tiền riêng (dòng gộp nhiều công ty mà người xem không được xem tiền hết, plan 3.2).
   const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
+  const canSeeIncoming = data?.can_see_incoming !== false
 
   //  Mỗi dòng đang mở một lượt gọi riêng, cùng công ty với bảng (lượt rà C1); đóng rồi mở lại dùng bản đã nạp.
   const expandQueries = useQueries({
@@ -141,8 +145,8 @@ export function TotalStockPage() {
   }, [data?.items, expanded, expandQueries])
 
   const columns = useMemo<DataTableColumn<MatrixLine>[]>(
-    () => buildColumns({ physicalSites, canSeeValue, expanded, toggle, showHeld }),
-    [physicalSites, canSeeValue, expanded, showHeld],
+    () => buildColumns({ physicalSites, canSeeValue, expanded, toggle, showHeld, canSeeIncoming }),
+    [physicalSites, canSeeValue, expanded, showHeld, canSeeIncoming],
   )
 
   const kpi = data?.kpi
@@ -299,12 +303,14 @@ function buildColumns({
   expanded,
   toggle,
   showHeld,
+  canSeeIncoming,
 }: {
   physicalSites: SiteColumn[]
   canSeeValue: boolean
   expanded: string[]
   toggle: (code: string) => void
   showHeld: boolean
+  canSeeIncoming: boolean
 }): DataTableColumn<MatrixLine>[] {
   const item = (fn: (row: TotalMatrixRow) => ReactNode) => (line: MatrixLine) =>
     line.kind === 'item' ? fn(line.row) : null
@@ -422,17 +428,19 @@ function buildColumns({
     {
       key: 'incoming_qty',
       header: 'ĐMH đang về (chưa tính)',
-      headerContent: <TwoLineHeader label="ĐMH đang về" note="chưa tính" />,
+      headerContent: (
+        <TwoLineHeader label="ĐMH đang về" note={canSeeIncoming ? 'chưa tính' : NO_INCOMING_HINT} />
+      ),
       width: 120,
       align: 'right',
-      cell: item((r) => <QtyCell value={r.incoming_qty} />),
+      cell: item((r) => <IncomingCell value={r.incoming_qty} hidden={!canSeeIncoming} />),
     },
     {
       key: 'min_qty',
       header: 'Mức tối thiểu',
       width: 110,
       align: 'right',
-      cell: item((r) => <QtyCell value={r.min_qty} />),
+      cell: item((r) => <MinQtyCell row={r} />),
     },
     {
       key: 'status',

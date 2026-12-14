@@ -19,6 +19,9 @@ import { StockKpiTiles, StockStatusBadge } from '../components/stock-kpi-tiles'
 import {
   BAD_CELL_CLASS,
   MoneyCell,
+  IncomingCell,
+  MinQtyCell,
+  NO_INCOMING_HINT,
   OFF_CELL_CLASS,
   ProductCodeLink,
   QtyCell,
@@ -81,7 +84,11 @@ export function StockLookupPage() {
 
   //  Cột Giữ hộ chỉ khi đang lọc loại đó, như màn 3 (tài liệu 05 mục 4.3).
   const showHeld = matrixParams.sub_kind === SUB_KIND.HELD
-  const itemColumns = useMemo(() => buildItemColumns(canSeeValue, showHeld), [canSeeValue, showHeld])
+  const canSeeIncoming = data?.can_see_incoming !== false
+  const itemColumns = useMemo(
+    () => buildItemColumns(canSeeValue, showHeld, canSeeIncoming),
+    [canSeeValue, showHeld, canSeeIncoming],
+  )
   const subColumns = useMemo(() => buildSubColumns(canSeeValue), [canSeeValue])
 
   const kpi = data?.kpi
@@ -247,7 +254,11 @@ export function StockLookupPage() {
   )
 }
 
-function buildItemColumns(canSeeValue: boolean, showHeld: boolean): DataTableColumn<LookupItemRow>[] {
+function buildItemColumns(
+  canSeeValue: boolean,
+  showHeld: boolean,
+  canSeeIncoming: boolean,
+): DataTableColumn<LookupItemRow>[] {
   const qty = (
     key: keyof LookupItemRow & string,
     header: string,
@@ -317,10 +328,12 @@ function buildItemColumns(canSeeValue: boolean, showHeld: boolean): DataTableCol
     {
       key: 'incoming_qty',
       header: 'ĐMH đang về (chưa tính)',
-      headerContent: <TwoLineHeader label="ĐMH đang về" note="chưa tính" />,
+      headerContent: (
+        <TwoLineHeader label="ĐMH đang về" note={canSeeIncoming ? 'chưa tính' : NO_INCOMING_HINT} />
+      ),
       width: 120,
       align: 'right',
-      cell: (r) => <QtyCell value={r.incoming_qty} />,
+      cell: (r) => <IncomingCell value={r.incoming_qty} hidden={!canSeeIncoming} />,
     },
   ]
   if (canSeeValue) {
@@ -343,7 +356,9 @@ function buildItemColumns(canSeeValue: boolean, showHeld: boolean): DataTableCol
       },
     )
   }
-  cols.push(qty('min_qty', 'Mức tối thiểu'), {
+  cols.push(
+    { key: 'min_qty', header: 'Mức tối thiểu', width: 130, align: 'right', cell: (r) => <MinQtyCell row={r} /> },
+    {
     key: 'status',
     header: 'Tình trạng',
     width: 170,

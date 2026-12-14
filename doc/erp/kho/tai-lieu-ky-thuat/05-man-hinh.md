@@ -942,4 +942,5 @@ tệp nếu cần). Các dòng còn giữ dưới đây nói về màn đang ch�
 | 14/12/2026 | 7 | Hướng phiếu khi máy chủ không trả `direction` | Ghi *Đang vận chuyển* kèm cả hai đầu *từ → tới*, không đoán hướng theo tên kho |
 | 14/12/2026 | 7 | Kỳ không có phiếu | Bảng sổ luôn có dòng số dư nên không bao giờ rỗng: thêm câu *Không có phiếu nào trong kỳ này.* dưới bảng |
 | 14/12/2026 | 7 | Dòng số dư khi thiếu quyền tiền | Vẫn hiện (số lượng từ `moves_opening_qty`), ô tiền trống |
+| 14/12/2026 | 3, 7, 8 | Mức chung, thiếu quyền ĐMH (A1 báo trước, tên trường tạm `level_common`, `can_see_incoming`) | Mức ghi kèm *(mức chung)*; thiếu quyền ĐMH thì ô *ĐMH đang về* ghi *—*, tiêu đề cột ghi *cần quyền xem ĐMH* thay *chưa tính*, ô số màn 7 ghi *ĐMH đang về (cần quyền xem ĐMH)* |
 | 14/12/2026 | 8 | Đổi cách xem | Xóa khỏi đường dẫn các ô lọc cách xem mới không dùng (rà phần C vòng 2, gợi ý 1) |

@@ -692,6 +692,59 @@ describe('Stock item page (screen 7), moves paging', () => {
   })
 })
 
+describe('Common minimum and hidden incoming (A1, 14/12)', () => {
+  const ROUTE = '/inventory/items/:productCode'
+  const row = MATRIX.items[0]
+
+  it('screen 3 marks a common minimum and shows — with a hint instead of 0 when incoming is hidden', async () => {
+    routeApi({
+      '/api/stock/total-matrix': {
+        ...MATRIX,
+        can_see_incoming: false,
+        items: [{ ...row, min_qty: 12000, level_common: true, incoming_qty: null }],
+      },
+    })
+    renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    expect(await screen.findByText('(mức chung)')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /cần quyền xem ĐMH/ })).toBeInTheDocument()
+    expect(screen.getByTitle('cần quyền xem ĐMH')).toHaveTextContent('—')
+  })
+
+  it('screen 3 keeps the plain header and no common mark by default', async () => {
+    renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    await screen.findByText('Chai PET 500ml trong')
+    expect(screen.queryByText('(mức chung)')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('cần quyền xem ĐMH')).not.toBeInTheDocument()
+  })
+
+  it('screen 8 item mode applies the same rules', async () => {
+    routeApi({
+      '/api/stock/lookup': {
+        mode: 'item',
+        items: [{ ...row, total_qty: 11550, min_qty: 12000, level_common: true, incoming_qty: null }],
+        total: 1,
+        can_see_incoming: false,
+      },
+    })
+    renderAt('/inventory/lookup', <StockLookupPage />, '/inventory/lookup')
+    expect(await screen.findByText('(mức chung)')).toBeInTheDocument()
+    expect(screen.getByTitle('cần quyền xem ĐMH')).toHaveTextContent('—')
+  })
+
+  it('screen 7 tiles show — for hidden incoming and mark a common minimum', async () => {
+    routeApi({
+      '/api/stock/items/': {
+        ...ITEM,
+        can_see_incoming: false,
+        kpi: { ...ITEM.kpi, incoming_qty: null, level_common: true },
+      },
+    })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByText('ĐMH đang về (cần quyền xem ĐMH)')).toBeInTheDocument()
+    expect(screen.getByText('Thiếu so với mức tối thiểu 10.000 (mức chung)')).toBeInTheDocument()
+  })
+})
+
 describe('Old production stock path', () => {
   //  Lượt rà phần C, gợi ý 1: chuyển hướng trước đây làm mất ô tìm `q`.
   it('redirects to the lookup page and keeps the search keyword only', async () => {
