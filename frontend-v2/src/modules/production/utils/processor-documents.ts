@@ -1,0 +1,28 @@
+import { appRoutes } from '@/shared/constants/app-routes'
+import type { DueItem, LegalExpiringItem } from '../types/processor'
+import type { Supplier } from '../types/supplier'
+
+/** Tham số URL giữ giấy đang mở, để màn hạn và chuông mở thẳng khung chi tiết (`?tab=licenses&license=<id>`). */
+export const LICENSE_PARAM = 'license'
+
+/** Loại giấy *Hợp đồng với nơi gia công* của hồ sơ pháp lý sản phẩm: hạn hợp đồng đã ở bảng chính (quyết 18). */
+export const LEGAL_DOC_TYPE_PROCESSOR_CONTRACT = 7
+
+/** Đường mở một dòng: hợp đồng mở chi tiết hợp đồng, giấy phép mở thẳng khung chi tiết giấy ở tab Giấy phép (N10). */
+export function dueRowTarget(row: DueItem): string {
+  if (row.kind === 'contract') return appRoutes.production.contractDetail(row.id)
+  return `${appRoutes.production.supplierDetail(row.supplier_id ?? 0)}?tab=licenses&license=${row.id}`
+}
+
+/** Bỏ giấy loại 7 khỏi nhóm pháp lý sản phẩm (quyết 18). */
+export function withoutProcessorContractDocs(items: LegalExpiringItem[]): LegalExpiringItem[] {
+  return items.filter((i) => i.doc_type !== LEGAL_DOC_TYPE_PROCESSOR_CONTRACT)
+}
+
+/** Tab có hiện ở chi tiết nhà cung cấp không: nơi gia công hoặc đã có giấy, và người xem đọc được giấy phép. */
+export function showLicensesTab(
+  supplier: Supplier,
+  can: (entity: 'supplier_license', action: 'read') => boolean,
+): boolean {
+  return can('supplier_license', 'read') && (Boolean(supplier.is_processor) || (supplier.license_count ?? 0) > 0)
+}

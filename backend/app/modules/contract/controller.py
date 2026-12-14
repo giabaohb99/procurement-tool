@@ -30,7 +30,9 @@ FILTERABLE = ["code", "party_type", "party_code", "party_name", "status", "contr
 #   nó vào whitelist trần thì `apply_filters` sẽ dịch thành LIKE '%true%' — sai kiểu.
 # - `start_date` không có ô lọc trần nào, chỉ dùng ở bộ lọc nâng cao.
 # Thiếu hai tên này thì FE gửi `signed__eq` / `start_date__gte` mà backend BỎ QUA im lặng.
-FILTER_OPS = FILTERABLE + ["signed", "start_date"]
+# - `is_processing`, `company_id` (bao-CR-818): ô *Hợp đồng gia công* và *Công ty ký* ở bộ lọc nâng cao; param trần đi nhánh
+#   riêng trong `list_`.
+FILTER_OPS = FILTERABLE + ["signed", "start_date", "is_processing", "company_id"]
 
 
 def expiry_state(end_date: str) -> str:

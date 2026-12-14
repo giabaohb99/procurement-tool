@@ -43,4 +43,16 @@ export type Contract = {
   contract_type_label: string
   /** Lần sửa gần nhất — cột "Ngày cập nhật" (bao-CR-300, ticket 21). */
   updated_at?: string
+  /** bao-CR-818: hợp đồng với nơi gia công (nhắc hạn theo ngưỡng riêng, mặc định 90 ngày). */
+  is_processing?: boolean
+  /** bao-CR-818: đã quá hạn mà đang làm thủ tục gia hạn (chỉ hợp đồng gia công). */
+  is_renewing?: boolean
+  renewal_note?: string
+  /** Số ngày còn lại tới ngày hết hạn, âm là đã quá; `null` khi không có ngày. */
+  days_left?: number | null
+  /** Mã `LegalExpiryState` theo ngưỡng gia công; chỉ có ở hợp đồng gia công. */
+  processor_expiry?: number | null
+  processor_expiry_label?: string
+  /** Chỉ ở chi tiết: người xem sửa được hợp đồng này không (quyền ghi và phạm vi ghi). */
+  can_edit?: boolean
 }

@@ -1,5 +1,6 @@
 import {
   Calendar,
+  Factory,
   FileCheck,
   FileText,
   Hash,
@@ -14,26 +15,29 @@ import {
 } from '@/shared/constants/statuses'
 import type { CrudConfig } from '@/shared/crud'
 import { Badge } from '@/shared/ui/badge'
-import { TONE_CLASS, type StatusTone } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
 import { formatDate, formatDateTime } from '@/shared/utils/format-date'
 import { CONTRACT_FILTER_FIELDS } from './contract-filter-fields'
 import { contractTypeLabel } from './contract-type-options'
 import { ContractFilesTab } from '../components/contract-files-tab'
 import { ContractPartnerTab } from '../components/contract-partner-tab'
+import { ContractProcessingActions } from '../components/contract-processing-actions'
+import { ContractExpiryCell, DaysLeftCell, ProcessingChip } from '../components/expiry-cells'
+import { ProcessingContractField } from '../components/processing-contract-field'
 import type { Contract } from '../types/contract'
+import { daysText } from '../utils/expiry-display'
 
 /**
- * Tô màu theo MÃ tình trạng hạn (B-02), không theo nhãn tiếng Việt nữa.
- *
- * Trước đây khóa là chuỗi hiển thị, nên sửa một chữ trong nhãn là mất màu mà không ai
- * biết — hỏng lặng lẽ, chỉ lộ ra khi có người nhìn kỹ cột đó.
+ * Ô lọc *Hạn* (bao-CR-818, N1): lọc theo ĐÚNG nhãn đang hiện ở cột Hiệu lực — dòng gia công theo ngưỡng gia công, dòng
+ * thường theo mốc 30. *Đang gia hạn* gom vào đây thay vì một ô riêng.
  */
-const EXPIRY_TONE: Record<string, StatusTone> = {
-  expired: 'danger',
-  expiring_soon: 'pending',
-  valid: 'done',
-}
+export const EXPIRY_FILTER_OPTIONS = [
+  { value: 'valid', label: 'Còn hạn' },
+  { value: 'expiring_soon', label: 'Sắp hết hạn' },
+  { value: 'expired', label: 'Hết hạn' },
+  { value: 'renewing', label: 'Đang gia hạn' },
+  { value: 'no_end', label: 'Không có ngày hết hạn' },
+]
 
 /**
  * Màu viền của trạng thái hợp đồng. `expired`/`cancelled` rơi vào nhánh xám mặc định.
@@ -73,6 +77,17 @@ export const CONTRACT_CRUD_CONFIG: CrudConfig<Contract> = {
       type: 'select',
       options: STATUS_OPTIONS,
     },
+    { key: 'expiry', label: 'Hạn', type: 'select', options: EXPIRY_FILTER_OPTIONS },
+    { key: 'company_id', label: 'Công ty ký', type: 'select', sourceUrl: '/api/companies' },
+    {
+      key: 'is_processing',
+      label: 'Gia công',
+      type: 'select',
+      options: [
+        { value: 'true', label: 'Hợp đồng gia công' },
+        { value: 'false', label: 'Không phải gia công' },
+      ],
+    },
   ],
   filterConfig: {
     fields: CONTRACT_FILTER_FIELDS,
@@ -89,7 +104,12 @@ export const CONTRACT_CRUD_CONFIG: CrudConfig<Contract> = {
     { icon: FileText, text: contractTypeLabel(c.contract_type) || 'Chưa phân loại' },
     { icon: Calendar, text: c.end_date ? `Hết hạn: ${formatDate(c.end_date)}` : 'Không thời hạn' },
     { icon: FileCheck, text: c.signed ? 'Đã ký kết' : 'Chưa ký' },
+    ...(c.is_processing ? [{ icon: Factory, text: 'Hợp đồng gia công' }] : []),
+    ...(daysText(c.days_left) ? [{ icon: Calendar, text: daysText(c.days_left) }] : []),
   ],
+  //  bao-CR-818: nút Lưu theo `can_edit` của máy chủ (phạm vi ghi), không chỉ theo quyền `contract.write` (S10).
+  canEditItem: (c) => c.can_edit !== false,
+  renderDetailActions: (c) => <ContractProcessingActions contract={c} />,
   columns: [
     {
       key: 'code',
@@ -98,7 +118,12 @@ export const CONTRACT_CRUD_CONFIG: CrudConfig<Contract> = {
       sortable: true,
       hideable: false,
       defaultPinned: true,
-      cell: (c) => <span className="font-semibold text-navy dark:text-foreground">{c.code}</span>,
+      cell: (c) => (
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <span className="font-semibold text-navy dark:text-foreground">{c.code}</span>
+          {c.is_processing && <ProcessingChip />}
+        </span>
+      ),
     },
     {
       key: 'title',
@@ -146,21 +171,20 @@ export const CONTRACT_CRUD_CONFIG: CrudConfig<Contract> = {
       cell: (c) => formatDate(c.end_date) || 'Không thời hạn',
     },
     {
+      //  bao-CR-818: đếm ngược tới ngày hết hạn; xếp theo chính ngày hết hạn.
+      key: 'days_left',
+      header: 'Còn lại',
+      width: 130,
+      sortable: true,
+      sortKey: 'end_date',
+      cell: (c) => <DaysLeftCell days={c.days_left} />,
+    },
+    {
       key: 'expiry',
       header: 'Hiệu lực',
       sortable: true,
-      width: 120,
-      cell: (c) =>
-        c.expiry ? (
-          <Badge
-            variant="secondary"
-            className={cn('border-0', TONE_CLASS[EXPIRY_TONE[c.expiry] ?? 'neutral'])}
-          >
-            {c.expiry_label || c.expiry}
-          </Badge>
-        ) : (
-          <span className="text-xs text-muted-foreground">Không thời hạn</span>
-        ),
+      width: 160,
+      cell: (c) => <ContractExpiryCell contract={c} />,
     },
     {
       key: 'signed',
@@ -273,6 +297,32 @@ export const CONTRACT_CRUD_CONFIG: CrudConfig<Contract> = {
       name: 'end_date',
       label: 'Ngày hết hạn',
       type: 'date',
+    },
+    {
+      //  bao-CR-818: `null` = chưa chạm, máy chủ tự đặt theo cờ nơi gia công của bên ký (xem `ProcessingContractField`).
+      name: 'is_processing',
+      label: 'Hợp đồng gia công',
+      type: 'custom',
+      defaultValue: null,
+      render: ({ control, name, disabled }) => (
+        <ProcessingContractField control={control} name={name} disabled={disabled} />
+      ),
+    },
+    {
+      name: 'is_renewing',
+      label: 'Đang gia hạn',
+      type: 'switch',
+      defaultValue: false,
+      hint: 'Hợp đồng gia công đã quá hạn mà đang làm thủ tục gia hạn.',
+      showWhen: (v) => Boolean(v.end_date),
+    },
+    {
+      name: 'renewal_note',
+      label: 'Ghi chú gia hạn',
+      type: 'text',
+      defaultValue: '',
+      placeholder: 'VD: đã gửi bản gia hạn cho nơi gia công ký',
+      showWhen: (v) => Boolean(v.end_date) && v.is_renewing === true,
     },
     {
       name: 'signed',
