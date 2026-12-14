@@ -441,6 +441,10 @@ lối ghi; bài HDSD nhập Excel thêm hai dòng luật và câu nhắc không 
 chọn đúng ngày cũ; hợp đồng đang gia hạn mà chưa có ngày hết hạn, nhập lại với hai ô đều trống thì báo câu riêng cho đúng tình
 huống đó.
 
+**14/12/2026, chạy thử trên MySQL:** trên một container MySQL tạm riêng: lùi rồi nâng lại migration của CR sạch, lược đồ khớp
+model; nạp dữ liệu giả; gọi các đường chính (lọc hạn, cờ gia công, đánh dấu, màn hạn, nhập Excel chạy thử, ghi thật, hoàn tác)
+đều đạt; màn hạn chạy 7 câu SQL dù 8 hay 200 hợp đồng. Báo cáo ở `reports/chay-thu-mysql.md` của kế hoạch.
+
 ## bao-CR-810-man-ton-kho-ba-cap | Kho: ba màn tồn của mô hình kho ba cấp (Kho tổng, Tồn kho, Chi tiết một mã)
 - status: dang-lam
 - date: 2026-12-12
