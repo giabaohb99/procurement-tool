@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.4 | 14/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm; duoc-CR-816 (P6: quyền, nhật ký, mục 9 và 15.1 điểm 34 đến 41) |
+| 1.5 | 14/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm; duoc-CR-816 (P6: quyền, nhật ký, mục 9 và 15.1 điểm 34 đến 41); duoc-CR-818 (bảng phiên xem công thức, 15.1 điểm 43) |
 
 ## Cập nhật theo trả lời sửa 11–12/12 (bản 1.4, 14/12/2026)
 
@@ -106,6 +106,10 @@ pháp lý và cách hiện giấy hết hạn (mục 6.8); thêm mục 11.6 nói
 | | `tab_legal_record_party` | Mới | Một bên của hồ sơ (bên cho thuê, bên nhận thuê tên); một hồ sơ có nhiều bên |
 | | `tab_legal_document` | Mới | Một giấy tờ có hạn của hồ sơ |
 | | `tab_legal_record_scope` | Mới | Hồ sơ áp cho ai: một thương hiệu, một công ty, một nơi gia công hoặc một mã |
+
+**Bảng thêm sau giai đoạn đầu (không nằm trong 13 bảng mới, dòng A1 của tệp 03 giữ nguyên):** `tab_formula_view_session` (duoc-CR-818,
+`backend/app/modules/formula_view_session/`, migration `fvsess818`): một phiên xem công thức của một người trên một bản định mức, bảng máy ghi
+(không `AuditMixin`), không khóa ngoài. Chi tiết ở mục 15.1 điểm 43.
 
 **Dùng lại, không đổi cấu trúc:** `tab_file`, `tab_file_link` (khai thêm ba loại đối tượng, mục 11.4), `tab_item_group`,
 `tab_company`.
@@ -1248,6 +1252,7 @@ Theo nguyên tắc 10 (ít phải hỏi nhất), các điểm trước đây ghi
 | 40 | Tách `legal_status` (P6) | Đổi **giá trị** `legal_status` cần `legal_name.write`; đổi `biz_status` / `design_status` cần `product.write`; gửi lại nguyên giá trị không đòi quyền (màn gửi cả ba trường không bị 403 oan) | Kiểm theo trường gửi lên |
 | 41 | Vai trò mẫu `mfg_*` (P6) | Bốn vai, chưa gán ai; vai và quyền cùng một giao dịch trong seed; không sửa `seed_prod.py`, không cần `SEED_FORCE_SYNC` (bật thì dòng quyền đã gỡ hẳn khỏi vai `mfg_*` bị chèn lại). Trước khi gộp vào `main`: đọc `prod_snap` xem đã có vai mã `mfg_*` chưa | Thêm, bớt vai: một khối ở `seed.py` |
 | 42 | Nợ ngoài phạm vi P6: kênh truy vấn quản trị của bot | Kênh SELECT của bot đọc được mọi bảng, nên đọc được cả `tab_change_log` (nay chứa giá trị công thức, điểm 35) và `snapshot_json` của bản nháp đã xóa. **Không đổi ở P6** (có từ trước, thuộc việc riêng của kênh bot); ghi thành nợ để không bị coi là đã đóng ở F3 | Chặn bảng `tab_change_log` ở kênh bot |
+| 43 | Phiên xem công thức (duoc-CR-818) | Bảng `tab_formula_view_session`: `user_id`, `bom_id`, `view_audit_id` (dòng `formula_view` gánh phiên, chống lặp 10 phút), `login_session_id` (nối tới thiết bị, IP ở `tab_login_session`), `started_at`, `last_beat_at`, `ended_at` (đồng hồ cơ sở dữ liệu), `active_ms`, `visible_ms`, `beat_count`, `end_reason` (bộ mã `formula_view_end_reason`: 0 đang mở, 1 người xem đóng, 2 hết nhịp, 3 chạm trần). **Không khóa ngoài**: `bom_id` để phiên sống sau khi bản nháp bị xóa cứng; `view_audit_id` vì `tab_audit_log` phân vùng `RANGE(YEAR(created_at))` với khóa chính `(id, created_at)`, MySQL không cho khóa ngoài trỏ vào bảng phân vùng (dòng nhật ký bị dọn thì cột treo, vô hại vì lịch sử chỉ tra `IN (id của trang)`). Năm chỉ mục: `ix_fvs_bom_started`, `ix_fvs_user_started` (luật *trừ lướt* của phiên rỗng), `ix_fvs_view_audit`, `ix_fvs_open_beat`, `ix_fvs_started`. Cố ý KHÔNG thêm cột vào `tab_audit_log` (nhật ký chỉ thêm, mà phiên được cập nhật mỗi 30 giây). Giữ 500 ngày (lâu hơn hạn 16 tháng của nhật ký), xóa hẳn, không gói R2; việc đêm 04:25. Số đo là cận trên do trình duyệt khai, không phải bằng chứng | Bỏ bảng: `alembic downgrade` (mất số đo, không mất dữ liệu nghiệp vụ) |
 
 ### 15.2 Dữ liệu cần người cung cấp
 

@@ -134,6 +134,8 @@ def _me_payload(db: Session, user) -> dict:
         "report_keys": sorted(viewable_keys(db, user)),
         #  duoc-CR-641: công tắc thu sự kiện giao diện (hồ sơ cách làm việc) — FE bật/tắt bộ thu theo đây.
         "usage_tracking": bool(app_settings.get("usage_tracking_enabled")),
+        #  duoc-CR-818: công tắc đo thời lượng xem công thức định mức — FE bật bộ đo + dòng thông báo theo đây.
+        "formula_view_timing": bool(app_settings.get("formula_view_timing_enabled")),
         #  Tuỳ chọn hiển thị cá nhân (hiện có: bảng màu giao diện). Gửi kèm ở đây
         #  chứ không để client gọi thêm một vòng: nó cần NGAY ở khung hình đầu
         #  tiên, gọi sau thì người dùng thấy màu mặc định lóe lên rồi mới nhảy

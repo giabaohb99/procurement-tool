@@ -205,6 +205,10 @@ export const queryKeys = {
     allProductHistory: ['production', 'product-history'] as const,
     productHistory: (object: string, id: number, views: string) =>
       ['production', 'product-history', object, id, views] as const,
+    /** Số liệu *Ai đã xem bản này* (duoc-CR-818). Gốc riêng: số đổi theo thời gian chứ không theo thao tác ghi. */
+    allFormulaViewStats: ['production', 'formula-view-stats'] as const,
+    formulaViewStats: (bomId: number, days: number) =>
+      ['production', 'formula-view-stats', bomId, days] as const,
   },
   hr: {
     all: ['hr'] as const,

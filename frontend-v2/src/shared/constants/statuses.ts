@@ -218,6 +218,14 @@ export const FEATURE_KIND: readonly StatusOption[] = [
   {"value": "5", "label": "Lỗi giao diện", "sort_order": 5, "is_terminal": false, "is_exception": false},
 ]
 
+/** Lý do kết thúc phiên xem công thức */
+export const FORMULA_VIEW_END_REASON: readonly StatusOption[] = [
+  {"value": "0", "label": "Đang mở", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Người xem đóng", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Hết nhịp", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Chạm trần phiên", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
 /** Prefix chủ đề diễn đàn */
 export const FORUM_PREFIX: readonly StatusOption[] = [
   {"value": "0", "label": "Không prefix", "sort_order": 0, "is_terminal": false, "is_exception": false},
@@ -993,6 +1001,14 @@ export const FEATURE_KIND_CODE = {
   CLIENT_ERROR: 5,
 } as const
 
+/** Lý do kết thúc phiên xem công thức — khóa → mã gửi lên backend. */
+export const FORMULA_VIEW_END_REASON_CODE = {
+  OPEN: 0,
+  CLIENT: 1,
+  TIMEOUT: 2,
+  CAP: 3,
+} as const
+
 /** Loại mã sản phẩm — khóa → mã gửi lên backend. */
 export const ITEM_ROLE_CODE = {
   UNCLASSIFIED: 0,
@@ -1479,6 +1495,7 @@ export const STATUS_SETS = {
   employee_change_request_status: EMPLOYEE_CHANGE_REQUEST_STATUS,
   employee_status: EMPLOYEE_STATUS,
   feature_kind: FEATURE_KIND,
+  formula_view_end_reason: FORMULA_VIEW_END_REASON,
   forum_prefix: FORUM_PREFIX,
   item_role: ITEM_ROLE,
   job_group: JOB_GROUP,

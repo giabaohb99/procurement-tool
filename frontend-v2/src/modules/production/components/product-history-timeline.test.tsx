@@ -130,4 +130,36 @@ describe('ProductHistoryTimeline', () => {
     expect(state.calls.length).toBeGreaterThan(0)
     expect(state.calls[0]).toMatchObject({ object: 'bom', id: 11 })
   })
+  describe('thời lượng của dòng Xem công thức (duoc-CR-818)', () => {
+    const viewEntry = (patch: Record<string, unknown>) => {
+      const base = page().items[0]
+      return ok(page({ items: [{ ...base, id: 20, action: 'formula_view', action_label: 'Xem công thức', changes: [], ...patch }] }))
+    }
+
+    it('có ba khóa thì ghi rõ do trình duyệt khai', () => {
+      state.query = viewEntry({ view_visible_seconds: 720, view_active_seconds: 480, view_sessions: 2 })
+      renderTimeline()
+      expect(screen.getByText('(trình duyệt khai: hiện 12 phút, chủ động 8 phút, 2 phiên)')).toBeTruthy()
+    })
+
+    it('không có phiên nào thì ghi không đo được', () => {
+      state.query = viewEntry({ view_visible_seconds: 0, view_active_seconds: 0, view_sessions: 0 })
+      renderTimeline()
+      expect(screen.getByText('(không đo được: không có phiên đo)')).toBeTruthy()
+    })
+
+    it('thiếu ba khóa (người không có quyền duyệt) thì không hiện gì thêm', () => {
+      state.query = viewEntry({})
+      renderTimeline()
+      expect(screen.getByText('Xem công thức')).toBeTruthy()
+      expect(screen.queryByText(/trình duyệt khai/)).toBeNull()
+      expect(screen.queryByText(/không đo được/)).toBeNull()
+    })
+
+    it('dòng khác không phải xem công thức thì không hiện dù có khóa', () => {
+      state.query = viewEntry({ action: 'bom_lines', view_sessions: 3, view_visible_seconds: 5, view_active_seconds: 5 })
+      renderTimeline()
+      expect(screen.queryByText(/trình duyệt khai/)).toBeNull()
+    })
+  })
 })

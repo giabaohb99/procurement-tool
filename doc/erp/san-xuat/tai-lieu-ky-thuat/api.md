@@ -13,9 +13,9 @@ Tệp này giữ phần Swagger không nói được: **quyền, phạm vi, lu�
 
 **Phong bì chung:** mọi đường trả `{success, message, data}`; lỗi trả `{success: false, error: {code, message, details}}`.
 
-> Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 12/12/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
+> Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 14/12/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
 
-Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `allowed_processor`
+Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `allowed_processor`, `formula_view_session`
 
 ## 1. Bảng đường API
 
@@ -36,6 +36,10 @@ Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `a
 | POST | `/api/boms/{bom_id}/retire` | Cho bản đang hiệu lực hết hiệu lực; BẮT BUỘC ghi chú lý do (chép vào đầu ghi chú của bản). | `bom.approve` | `get_scoped` |  |
 | POST | `/api/boms/{bom_id}/revise` | Lập bản thay NHÁP từ một bản đang hiệu lực (chép đầu phiếu và mọi dòng, giữ ghim và mã cùng ruột). | `bom.create` | `get_scoped` |  |
 | POST | `/api/boms/{bom_id}/set-default` | Đặt bản đang hiệu lực làm mặc định của bộ (mã, nơi làm, mục đích, công ty); bản mặc định cũ thôi mặc định. | `bom.approve` | `get_scoped` |  |
+| POST | `/api/formula-view-sessions` | Mở một phiên đo thời lượng xem công thức của một bản định mức. | `bom.read` | `get_scoped` |  |
+| POST | `/api/formula-view-sessions/{sid}/beat` | Một nhịp của phiên xem: số thứ tự nhịp và hai khoảng đo (chủ động, hiện trên màn) tính bằng mili giây. | đăng nhập | chỉ chủ phiên |  |
+| POST | `/api/formula-view-sessions/{sid}/end` | Đóng phiên xem và cộng phần đo còn dư (không chịu luật khoảng cách 5 giây). | đăng nhập | chỉ chủ phiên |  |
+| GET | `/api/formula-view-stats` | Thời lượng xem công thức của một bản theo từng người: số phiên, khoảng phiên, hiện trên màn, chủ động, phiên rỗng, lượt xem không đo được. | `bom.read` + `bom.approve` | `get_scoped` (approve) |  |
 | POST | `/api/legal-checks` | Kiểm pháp lý của tối đa 200 mã: nhãn, câu cảnh báo nói rõ giấy nào, kèm từng hồ sơ khi `detail`. | `legal_name.read` | `apply_scope` |  |
 | GET | `/api/legal-documents/expiring` | Danh sách giấy pháp lý sắp hết hạn, đã hết hạn hoặc đang gia hạn, kèm số mã bị ảnh hưởng. | `legal_name.read` | `apply_scope` |  |
 | PATCH | `/api/legal-documents/{did}` | Sửa giấy tờ (loại, số, ngày, vô hạn, đang gia hạn, ghi chú, ngưng dùng). | `legal_name.write` |  |  |
@@ -72,6 +76,7 @@ Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `a
 - `PUT .../parties`, `PUT .../scopes`: lưu CẢ BỘ theo phần chênh (có `id` thì sửa, không `id` thì thêm, vắng mặt thì xóa); gửi lại y nguyên thì không ghi gì. Tối đa 50 bên, 200 dòng phạm vi. Mỗi dòng phạm vi đúng một trong thương hiệu, công ty, nơi gia công, mã.
 - `POST /api/legal-checks`: `{product_ids (1 đến 200), company_id?, processor_id?, detail}` trả `{id mã: {display, label, warning, records?}}`. CHỈ cảnh báo, không bao giờ chặn. Ngưỡng *sắp hết hạn* đọc từ ô *Báo giấy pháp lý sắp hết hạn trước (ngày)* ở màn Cấu hình hệ thống (1 đến 3650, mặc định 180).
 - `GET /api/legal-documents/expiring`: `within_days`, `state` (soon, expired, renewing, missing_date; lặp được), `doc_type`, `only_in_business`, `page`, `size` (tối đa 200). Mặc định chỉ hồ sơ đang kinh doanh.
+  **Hợp đồng đã ghim (duoc-CR-819):** màn Hạn giấy tờ của phần Kho / Hợp đồng đọc đường này, nên tên đường, sáu tham số, phong bì `{success, message, data}`, `data` (`total, page, size, within_days, items`) và mười tám khóa của mỗi dòng không được đổi mà không báo trước; bài canh `test_san_pham_p3_khoa_hop_dong_expiring_cr819.py`. Hạn hợp đồng gia công lấy từ phân hệ Hợp đồng; giấy loại *Hợp đồng với nơi gia công* (7) vẫn do phần pháp lý quản và vẫn có trong danh sách này.
 - Tệp đính kèm đi qua `/api/attachments` chung với ba loại đối tượng mới: `legal_document` (bản quét giấy, riêng tư, gác `legal_name`), `product_artwork`, `product_certificate` (gác `product`), trần 50 MB.
 
 ### Định mức sản phẩm (duoc-CR-814, module `bom`)
@@ -121,6 +126,26 @@ Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `a
 
 Chưa có.
 
+### Đo thời lượng xem công thức (duoc-CR-818, module `formula_view_session`)
+
+Tra tham số ở `/api/docs`, nhóm `formula-view-session`. Công tắc `formula_view_timing_enabled` (mặc định bật, màn Cấu hình hệ thống, nhóm `system`); `/api/auth/me` trả `formula_view_timing`. Số đo là **cận trên do trình duyệt khai, không phải bằng chứng** (máy chủ chỉ kẹp theo đồng hồ cơ sở dữ liệu); `span_seconds` là số duy nhất máy chủ tự thấy. Không thêm khóa quyền (`ENTITIES` giữ 97).
+
+| Phương thức, đường | Quyền, phạm vi | Vào | Ra | Lỗi riêng |
+|---|---|---|---|---|
+| `POST /api/formula-view-sessions` | `bom.read`; `get_scoped` hành động `read` | `{bom_id}` (số nguyên, không chuỗi) | `{session_id, beat_seconds: 30, idle_seconds: 120}`; `session_id = null` khi công tắc tắt hoặc bản chỉ có bao bì | 404 bản không có hoặc ngoài phạm vi; 413 thân quá 2 KB; 422; **429** trần 20 lượt mỗi phút mỗi tài khoản (`core/rate_limit.py`, Redis hỏng thì cho qua) |
+| `POST /api/formula-view-sessions/{sid}/beat` | đăng nhập; chỉ chủ phiên (không cần `bom.read`: phiên đã mở thì đo tiếp, dữ liệu đã ở trình duyệt) | `{seq, active_ms, visible_ms}`: `seq` 1 đến 100000, hai số đo 0 đến 120000, đều số nguyên | `{accepted, beat_count, closed}`; `accepted = false` khi gửi lại `seq` cũ, gửi dồn dưới 5 giây, hay công tắc đã tắt (kèm `closed = true`) | 404 phiên không có hoặc của người khác (không lộ phiên có tồn tại); 409 với `error.details.code`: `closed` (kèm `end_reason`, `beat_count`), `seq_gap` (kèm `beat_count`), `conflict` (hai nhịp chen nhau, kèm `beat_count` đọc lại) |
+| `POST /api/formula-view-sessions/{sid}/end` | như nhịp | như nhịp | `{beat_count}` | 404; 409 `seq_gap`, `conflict`; phiên đã đóng: 200 không đổi gì; không chịu luật 5 giây, không có trần tần suất riêng |
+| `GET /api/formula-view-stats?bom_id=&days=90` | `bom.read` **và** `bom.approve`; `get_scoped` hành động **`approve`** (không phải `read`) | `days` 1 đến 450 | `{items, period_days}`; mỗi dòng: `user_id, user_name, sessions, span_seconds, visible_seconds, active_seconds, longest_active_seconds, last_viewed_at, silent_sessions, unmeasured_views`, xếp theo `span_seconds` giảm; không email, không IP | 403 thiếu `bom.approve`; 404 bản ngoài phạm vi duyệt; 422 `days` ngoài khoảng |
+
+- **Giao thức.** Mở, nhịp 30 giây khi tab hiện, đóng bằng `fetch(..., {keepalive: true})` kèm `Authorization: Bearer`. Đồng hồ chỉ ở cơ sở dữ liệu; thân không có trường giờ (`extra="forbid"`). Kẹp theo **tổng dồn**: mỗi nhịp cộng `min(khai, max(0, (lúc nhận - lúc mở) + 2 giây - đã có))`, nên `visible_ms <= (nhịp cuối - lúc mở) + 2 giây` sau mọi nhịp; `active_ms <= visible_ms`. Ghi bằng một câu `UPDATE ... WHERE beat_count = seq - 1 AND end_reason = 0` (chống gửi lại, chen nhau). Im quá 10 phút: phiên coi như đóng (nhịp sau 409 `closed`, việc đêm 04:25 đóng hẳn `TIMEOUT`); quá 4 giờ: đóng `CAP`.
+- **Không ghi `tab_request_log`**: `/api/formula-view-sessions` nằm trong `SKIP_PATH_PREFIXES`; `/api/formula-view-stats` vẫn ghi (dấu vết ai xem số liệu).
+- **`silent_sessions` (phiên rỗng):** phiên đã đóng (hay im quá 10 phút) mà `visible_ms` dưới 3 giây, trừ khi phiên **kế tiếp** của cùng người (theo id, mọi bản) bắt đầu trong khoảng từ 2 giây trước đến 10 giây sau lúc phiên này kết thúc (lướt qua bản). Phiên khác bắt đầu **trong lúc** phiên rỗng còn sống (tab khác) không tính là đi tiếp (rà mã N-1). Tính bằng một lượt quét cửa sổ `LEAD` theo người, không dùng truy vấn con tương quan (rà mã N-2). **`unmeasured_views`:** dòng `formula_view` của người đó trong kỳ không có phiên nào trỏ tới (gồm cả dòng có trước khi tính năng lên, và lượt mở bị 429). Hai số này cùng là *không đo được*.
+- **Lịch sử của bản** (`GET /api/product-history?object=bom`): dòng *Xem công thức* thêm `view_active_seconds`, `view_visible_seconds`, `view_sessions` (tổng các phiên trỏ tới dòng đó) **chỉ khi** người xem có `bom.read` + `bom.approve` kèm phạm vi duyệt của bản; người khác không có ba khóa. Số câu SQL cố định.
+- **Giới hạn đã biết (rà mã G-1, G-4, G-5):** (1) mở bị 429 (20 lượt mỗi phút mỗi tài khoản) thì không có phiên; lượt xem do `GET /api/boms/{id}` ghi vẫn nằm ở `formula_view` nên hiện ở `unmeasured_views`, không biến mất (bài `test_g4_*`); người duyệt lướt nhanh qua nhiều bản sẽ tự tạo tín hiệu *không đo được* giả. (2) `end` bằng `fetch keepalive` dùng token đang lưu, không làm mới: token hết hạn lúc rời trang thì `end` ăn 401, phiên nằm `OPEN` tới việc đêm, mất phần đo cuối (tối đa khoảng 30 giây và phần dư). (3) Thời lượng trên lịch sử chỉ gắn ở `object=bom`; dòng `formula_view` ở lịch sử đối tượng khác không có ba khóa `view_*` và không ghi *không đo được* (chủ ý, chờ xác nhận).
+- **Nợ:** lời thông báo cho người xem hứa *liên hệ phòng Nhân sự để xem số liệu về mình*, nhưng **chưa có đường API nào cho người thường xem số của chính mình** (câu chờ chốt 3: không trên màn; Nhân sự xuất theo yêu cầu). Cần Nhân sự có quy trình thật (xuất từ cơ sở dữ liệu qua yêu cầu chính thức) hoặc làm đường riêng ở CR sau, và pháp chế xác nhận có đủ cho quyền của chủ thể dữ liệu.
+- **`formula_view` thêm đường thứ bảy:** mở phiên gọi `log_formula_views` (chống lặp 10 phút sẵn) với chữ `(phiên xem)`, nên lần mở lại từ bộ đệm giao diện (không gọi GET) cũng để dấu.
+- **Giữ 500 ngày** rồi xóa hẳn theo lô (không gói R2); kỳ số liệu tối đa 450 ngày để mép hạn không làm *không đo được* sai.
+
 ## 5. Thay đổi gần đây
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
@@ -131,3 +156,4 @@ Chưa có.
 | 12/12/2026 | duoc-CR-815 | Thêm đường cặp mã nhà cung cấp: danh sách, chi tiết, thêm, sửa, xóa, duyệt một hay nhiều cặp, đặt mặc định, ngưng, mở lại; hàm đổi mã `resolve_supplier_items` cho Kho (không qua HTTP) |
 | 12/12/2026 | duoc-CR-816 | Thêm đường lịch sử theo bản ghi `/api/product-history`; in, xuất một bản định mức; xuất danh sách tên pháp lý; ô chọn nơi gia công, ma trận nơi được phép, `allowed_processors` ở thẻ; `formula_view` ở sáu đường đọc; che nhật ký lúc đọc; đổi `legal_status` cần `legal_name.write` |
 | 12/12/2026 | duoc-CR-815 (rà mã) | Duyệt lô: id không có hoặc ngoài phạm vi là 400 cùng một câu, cả lô không ghi gì; cặp đã ngưng không sửa mã bên họ, đơn vị, hệ số |
+| 14/12/2026 | duoc-CR-818 | Thêm đo thời lượng xem công thức: `POST /api/formula-view-sessions` (+ `/{sid}/beat`, `/{sid}/end`), `GET /api/formula-view-stats`; ba khóa `view_*` ở dòng *Xem công thức* của `/api/product-history` (chỉ người duyệt); `/api/auth/me` thêm `formula_view_timing` |

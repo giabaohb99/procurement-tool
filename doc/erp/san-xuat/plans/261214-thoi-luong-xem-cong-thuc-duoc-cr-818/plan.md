@@ -123,7 +123,7 @@ lập trình). Phase 02 làm song song phase 01 theo hợp đồng ở phase-01 
 ## 9. Nợ
 
 HDSD tab Định mức và nạp lại RAG (gộp với P9); báo cáo theo người (câu 5); đo ở màn P9; phương án triệt để chặn nạp dòng công thức khi chưa có
-phiên (câu 11, đổi hợp đồng P4/P6); chủ thể dữ liệu tự xem số của mình (câu 3).
+phiên (câu 11, đổi hợp đồng P4/P6); chủ thể dữ liệu tự xem số của mình (câu 3): **lời thông báo hứa *liên hệ Nhân sự xem số liệu về mình* mà chưa có đường API cho người thường**, Nhân sự cần quy trình xuất thật trước khi lên prod (rà mã 14/12/2026); mở bị 429 hiện ở *không đo được* (đã ghi ở `api.md`).
 
 ## 10. Câu chờ chốt cuối cùng
 

@@ -68,6 +68,11 @@ export interface AuthUser {
    */
   usage_tracking?: boolean
   /**
+   * Công tắc đo thời lượng xem công thức định mức (duoc-CR-818, `/api/auth/me`). Chỉ `false` mới tắt: tắt thì giao diện
+   * không gọi đường phiên nào và không hiện dòng thông báo; thiếu trường = coi như BẬT (máy chủ vẫn trả `session_id: null`).
+   */
+  formula_view_timing?: boolean
+  /**
    * Vai trò ĐANG GIỮ (id), không phải quyền — quyền nằm ở `permissions`.
    *
    * Màn Phân quyền dùng nó để khóa ma trận của chính vai trò mình đang giữ.

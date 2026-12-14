@@ -12,6 +12,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatDateTime } from '@/shared/utils/format-date'
 import { useProductHistory } from '../hooks/use-product-history'
 import type { HistoryObject, ProductHistoryEntry } from '../types/product-history'
+import { formatViewDuration } from '../utils/format-view-duration'
 import { ProductHistoryChangeList } from './product-history-change-list'
 
 interface ProductHistoryTimelineProps {
@@ -27,9 +28,17 @@ function isNotFound(error: unknown): boolean {
   return (error as { response?: { status?: number } } | null)?.response?.status === 404
 }
 
+/** Dòng thời lượng của lượt *Xem công thức*; không có khóa thì không hiện gì (người thiếu quyền duyệt). */
+function viewDurationText(entry: ProductHistoryEntry): string | null {
+  if (entry.action !== 'formula_view' || entry.view_sessions === undefined) return null
+  if (entry.view_sessions === 0) return 'không đo được: không có phiên đo'
+  return `trình duyệt khai: hiện ${formatViewDuration(entry.view_visible_seconds)}, chủ động ${formatViewDuration(entry.view_active_seconds)}, ${entry.view_sessions} phiên`
+}
+
 function Entry({ entry, last }: { entry: ProductHistoryEntry; last: boolean }) {
   const [open, setOpen] = useState(false)
   const count = entry.changes.length
+  const viewText = viewDurationText(entry)
   return (
     <TimelineItem
       last={last}
@@ -39,6 +48,7 @@ function Entry({ entry, last }: { entry: ProductHistoryEntry; last: boolean }) {
         <span className="text-xs tabular-nums text-muted-foreground">{formatDateTime(entry.at)}</span>
         <span>{entry.by}</span>
         <span className="font-medium">{entry.action_label}</span>
+        {viewText && <span className="text-xs text-muted-foreground">({viewText})</span>}
       </div>
       {entry.message && <p className="break-words text-sm text-muted-foreground">{entry.message}</p>}
       {count > 0 && (

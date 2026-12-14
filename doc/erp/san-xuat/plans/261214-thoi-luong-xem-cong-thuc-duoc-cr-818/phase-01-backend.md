@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 0.2 | 14/12/2026 | anh Được (NSU231) | Nháp, đã sửa theo [rà cổng 2](reports/ra-ke-hoach-cong-2.md) | duoc-CR-818-san-pham-thoi-luong-xem-cong-thuc |
 
-Ưu tiên P2 · chưa làm · ước 3,25 ngày · trước: không (P6 đã có `formula_view`) · sau: phase 03. Quyết định đánh số theo [plan.md](plan.md) mục 4.
+Ưu tiên P2 · **backend xong 14/12/2026, chưa commit** (thêm `access.py`, `clock.py`, `beat_service.py` ngoài danh sách tệp; `ruff check app` còn 2 lỗi cũ ở `modules/stock/`, không thuộc CR này) · ước 3,25 ngày · trước: không (P6 đã có `formula_view`) · sau: phase 03. Quyết định đánh số theo [plan.md](plan.md) mục 4.
 
 ## 1. Mã đã soát (14/12/2026)
 
@@ -142,13 +142,13 @@ Mỗi tệp dưới 200 dòng; `service.py` tách luật nhịp khỏi luật m�
 
 ## 7. Việc cần làm
 
-- [ ] `alembic heads` (đang `stock818`), viết migration, chạy lên, lùi, lên trên `procurement` cục bộ
-- [ ] Model, bộ mã, `gen_status_ts.py`, `all_models.py`
-- [ ] Công tắc ba chỗ, cờ `/api/auth/me`, `SKIP_PATH_PREFIXES`, dòng `HEAVY_RULES`
-- [ ] Mở, nhịp, đóng theo mục 5 (kẹp tổng dồn, khoảng cách 5 giây, mã 409)
-- [ ] Số liệu theo bản (phiên rỗng, trừ lướt, phạm vi `approve`); ba khóa trên dòng lịch sử
-- [ ] Việc đêm, đăng ký Celery
-- [ ] `ruff check app` 0 lỗi; `api.md`, tệp 01, tệp 02
+- [x] `alembic heads` (đang `stock819`), viết migration `fvsess818`; lên, lùi, lên chạy ở database tạm `sp_cr818_*` bằng `scripts/kiem_cr818_mysql.py` (không đụng `procurement`)
+- [x] Model, bộ mã, `gen_status_ts.py`, `all_models.py`
+- [x] Công tắc ba chỗ, cờ `/api/auth/me`, `SKIP_PATH_PREFIXES`, dòng `HEAVY_RULES`
+- [x] Mở, nhịp, đóng theo mục 5 (kẹp tổng dồn, khoảng cách 5 giây, mã 409)
+- [x] Số liệu theo bản (phiên rỗng, trừ lướt, phạm vi `approve`); ba khóa trên dòng lịch sử
+- [x] Việc đêm, đăng ký Celery
+- [x] `ruff check app` 0 lỗi; `api.md`, tệp 01, tệp 02
 
 ## 8. Xong khi
 
@@ -165,3 +165,16 @@ B07, `test_bo_ma_hanh_dong_cr358`, bài docstring route, bài đếm 15 đườn
 | `DATETIME` MySQL làm tròn giây làm `allowed` lệch tới 1 giây | `CLOCK_SLACK_MS = 2000`; ca (M-T) kiểm cận 2 giây |
 | Trần Redis cho đường mở làm đỏ bài chạy nhiều lần | Bài tắt `RATE_LIMIT_ENABLED` trong ca không kiểm trần (theo nếp bài bao-CR-729) |
 | Mở phiên ghi thêm dòng `formula_view` (lần mở từ bộ đệm) | Ghi ở `api.md` của `formula_view`; bài P6 không gọi đường mới |
+
+## 10. Sửa theo rà mã ([ra-ma-sau-lap-trinh.md](reports/ra-ma-sau-lap-trinh.md), 14/12/2026)
+
+| Mục | Sửa | Bài kiểm |
+|---|---|---|
+| N-1 | *Đi tiếp* không còn là *có phiên nào khác bắt đầu khi nó còn sống*: chỉ tính phiên **kế tiếp** của cùng người (id lớn hơn) bắt đầu trong `[kết thúc - 2 giây, kết thúc + 10 giây]` (`MOVE_ON_SLACK_SECONDS`, `MOVE_ON_SECONDS` ở `rules.py`). Dựng một phiên dài rồi mở / đóng nhiều phiên rỗng không còn che được cột *không đo được* | `test_n1_*` (4 ca: phiên dài + 5 rỗng, hai phiên cùng giây, phiên mở trong lúc còn sống, ranh giới 9 và 11 giây); đổi cận dưới về `S.started_at` thì `test_n1_next_session_started_while_...` đỏ |
+| N-2 | Đo trên MySQL: truy vấn con tương quan, dù so cột với biểu thức tính trước (`date_add`), vẫn `ref` trên `user_id` rồi lọc (MySQL không tìm theo khoảng khi cận là biểu thức của dòng ngoài): 1,57 triệu dòng InnoDB, 260 ms cho một người 5.000 phiên. Viết lại bằng **một lượt quét cửa sổ `LEAD(started_at) OVER (PARTITION BY user_id ORDER BY id)`** theo những người có phiên ở bản này: 5.626 dòng, 10 đến 12 ms. Hệ quả nhỏ: chỉ xét phiên kế tiếp theo id, chặt hơn định nghĩa cũ ở chỗ phiên kế tiếp bắt đầu trong lúc phiên rỗng còn sống thì không đi tiếp, dù một phiên xa hơn bắt đầu trong khoảng | `scripts/kiem_cr818_mysql_ca.py` ca `M-N2` (5.000 phiên một người: số dòng đọc dưới 40 nghìn, dưới 150 ms, EXPLAIN không còn `DEPENDENT SUBQUERY`); `test_n2_*` (SQLite: một lượt cửa sổ, không `EXISTS`) |
+| N-5 | `_close_timeout` thêm `beat_count` đã đọc vào `WHERE`; thua cuộc thì 409 `conflict` kèm `beat_count` đọc lại (không đóng nhầm phiên đang sống, cũng không báo `closed` sai). Dùng ở cả `record_beat` và `end_session` | `test_n5_close_timeout_loses_to_a_beat_that_just_landed` |
+| G-4 | Mở bị 429: không có phiên, lượt xem ở `formula_view` hiện ở `unmeasured_views`; ghi ở `api.md` | `test_g4_a_rate_limited_open_leaves_the_view_as_unmeasured` (qua middleware thật, Redis giả) |
+| G-1, G-5 | Ghi vào `api.md` mục *Giới hạn đã biết* (token hết hạn lúc rời trang; thời lượng chỉ ở lịch sử `object=bom`) | |
+| Nợ | Lời thông báo hứa *liên hệ Nhân sự xem số liệu về mình*: chưa có đường API cho người thường; ghi nợ ở `api.md` và [plan.md](plan.md) mục 9 | |
+
+N-3, N-4 (giao diện) do agent giao diện sửa, không thuộc phase này. G-2, G-3 (giao diện) không làm ở đây.

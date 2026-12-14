@@ -122,6 +122,7 @@ from app.modules.usage_profile import model as _usage_profile  # noqa: F401
 from app.modules.feature_usage import model as _feature_usage  # noqa: F401  # duoc-CR-655
 from app.modules.ai_usage import model as _ai_usage  # noqa: F401  ai-CR-230
 from app.modules.capability import model as _capability  # noqa: F401  # duoc-CR-656
+from app.modules.formula_view_session import model as _formula_view_session  # noqa: F401  # duoc-CR-818
 from app.modules.ai_plan import model as _ai_plan  # noqa: F401  kh-AI1-3
 from app.modules.job_run import model as _job_run  # noqa: F401  bao-CR-703
 from app.modules.vpn import model as _vpn  # noqa: F401  duoc-CR-805 (bản gương VPN của webvpn)

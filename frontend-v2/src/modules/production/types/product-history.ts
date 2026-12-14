@@ -35,6 +35,13 @@ export interface ProductHistoryEntry {
   action_label: string
   message: string
   changes: ProductHistoryChange[]
+  /**
+   * Thời lượng của dòng *Xem công thức* (duoc-CR-818), chỉ có khi người xem có `bom.read` + `bom.approve` trong phạm vi duyệt
+   * của bản. Số do trình duyệt khai; `view_sessions = 0` là dòng xem không có phiên đo.
+   */
+  view_active_seconds?: number
+  view_visible_seconds?: number
+  view_sessions?: number
 }
 
 export interface ProductHistoryPage {

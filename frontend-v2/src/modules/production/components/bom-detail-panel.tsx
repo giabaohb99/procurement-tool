@@ -4,13 +4,16 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { Button } from '@/shared/ui/button'
 import { formatDate } from '@/shared/utils/format-date'
 import { useBom } from '../hooks/use-boms'
+import { hasFormulaLines, useFormulaViewTiming } from '../hooks/use-formula-view-timing'
 import type { BomDetail } from '../types/bom'
 import { BomDecimalCell } from './bom-decimal-cell'
 import { BomExplodePanel } from './bom-explode-panel'
 import { BomLifecycleActions, type BomExportScope } from './bom-lifecycle-actions'
 import { BomLinesTable } from './bom-lines-table'
 import { BomStatusBadge } from './bom-status-badge'
+import { BomViewStatsPanel } from './bom-view-stats-panel'
 import { BomWarningList } from './bom-warning-list'
+import { FormulaViewNotice } from './formula-view-notice'
 import { ProductHistoryTimeline } from './product-history-timeline'
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
@@ -23,6 +26,9 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 }
 
 function Body({ bom }: { bom: BomDetail }) {
+  const { can } = usePermission()
+  // Đo thời lượng xem công thức (duoc-CR-818): theo bom.id, nên tải lại bản sau khi sửa dòng không mở phiên thứ hai.
+  const timing = useFormulaViewTiming(bom.id, hasFormulaLines(bom.lines))
   // Kết quả bung gần nhất, để *Xuất Excel* xuất đúng số vừa bung (chỉ khi bung mọi tầng).
   const [exportScope, setExportScope] = useState<BomExportScope | null>(null)
   const warnedLineNos = useMemo(
@@ -57,10 +63,13 @@ function Body({ bom }: { bom: BomDetail }) {
         </div>
         {bom.note && <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{bom.note}</p>}
         <BomWarningList title="Cảnh báo" items={warningItems} />
+        {timing && <FormulaViewNotice />}
         <BomLinesTable lines={bom.lines} warnedLineNos={warnedLineNos} />
       </section>
 
       <BomExplodePanel key={bom.id} bom={bom} onScopeChange={setExportScope} />
+
+      {can('bom', 'approve') && <BomViewStatsPanel bomId={bom.id} />}
 
       <ProductHistoryTimeline object="bom" id={bom.id} collapsible />
     </div>

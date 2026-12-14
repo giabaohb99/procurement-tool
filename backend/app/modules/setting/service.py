@@ -281,6 +281,13 @@ FIELDS = [
              "biểu mẫu, số lần tìm kiếm và số kết quả (KHÔNG ghi từ khóa, KHÔNG ghi nội dung nhập), giữ 90 ngày. "
              "Chỉ tài khoản được giao xem báo cáo \"Hồ sơ cách làm việc\" mới đọc được. Phải thông báo nhân viên "
              "trước khi bật. TẮT: máy chủ bỏ mọi lô sự kiện, không ghi gì; số liệu gom từ nhật ký sẵn có vẫn chạy."},
+    #  duoc-CR-818 — đo thời lượng xem công thức định mức.
+    {"key": "formula_view_timing_enabled", "group": "system", "type": "bool",
+     "label": "Ghi thời gian xem công thức định mức",
+     "hint": "BẬT: khi người dùng mở công thức của một bản định mức, hệ thống ghi bản nào, lúc nào, thời gian hiện trên màn "
+             "và thời gian thao tác, kèm phiên đăng nhập; không ghi xem dòng nào. Người có quyền duyệt định mức xem được, "
+             "dùng làm số tham khảo. Người xem thấy dòng thông báo. TẮT: không đo, không hiện thông báo; dấu Xem công thức "
+             "của phần Sản phẩm vẫn ghi."},
 ]
 # Trường bí mật: NHẬP được (mã hóa lưu DB), KHÔNG hiển thị lại
 #
