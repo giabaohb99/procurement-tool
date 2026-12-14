@@ -116,10 +116,10 @@ def add_site_keeper(site_id: int, data: KeeperIn, db: Session = Depends(get_db),
 
     Quyền `role.write`. Kho hệ thống: 400. Tài khoản, công ty không có, tài khoản ngưng: 400. Trùng người, kho, công ty: 409.
     """
-    from app.modules.catalog.keeper_service import add_keeper, keeper_rows
+    from app.modules.catalog.keeper_service import add_keeper, ensure_assignable, keeper_rows
 
     site, ids = _keeper_warehouse_ids(db, site_id)
-    warehouse_admin.ensure_editable_site(site)
+    ensure_assignable(db, site)
     add_keeper(db, site, data.user_id, data.company_id, data.note, user.id)
     return success(keeper_rows(db, ids), "Đã gán thủ kho", 201)
 

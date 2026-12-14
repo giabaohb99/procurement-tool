@@ -2,8 +2,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { queryKeys } from '@/shared/constants/query-keys'
 import type { ListParams } from '@/shared/types/api'
-import { receivingApi, warehouseKeeperApi } from '../api/receiving-api'
-import type { DeliveryPatchInput, ReceiptInput, WarehouseKeeperInput } from '../types/receiving'
+import { receivingApi } from '../api/receiving-api'
+import type { DeliveryPatchInput, ReceiptInput } from '../types/receiving'
 
 /** Danh sách *Nhận hàng theo ĐMH*; lọc, xếp, phân trang tại máy chủ. */
 export function useReceivingPos(params: ListParams) {
@@ -81,31 +81,4 @@ export function useReceivingMutations() {
     onSuccess: () => void refreshAll(),
   })
   return { record, cancel, updateDelivery, removeDelivery, retrySync, skipDelta }
-}
-
-/** Thủ kho được gán cho một kho (nhóm *Thủ kho* ở màn chi tiết kho). Tắt khi thiếu `role.read`. */
-export function useWarehouseKeepers(warehouseId: number, { enabled = true }: { enabled?: boolean } = {}) {
-  return useQuery({
-    queryKey: queryKeys.inventory.warehouseKeepers(warehouseId),
-    queryFn: () => warehouseKeeperApi.list(warehouseId),
-    enabled: enabled && warehouseId > 0,
-  })
-}
-
-export function useWarehouseKeeperMutations(warehouseId: number) {
-  const queryClient = useQueryClient()
-  //  Đường gán / gỡ trả lại cả danh sách mới: ghi thẳng vào bộ nhớ, khỏi gọi lại.
-  const store = (rows: Awaited<ReturnType<typeof warehouseKeeperApi.list>>) => {
-    queryClient.setQueryData(queryKeys.inventory.warehouseKeepers(warehouseId), rows)
-    void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.receivingAll() })
-  }
-  const add = useMutation({
-    mutationFn: (payload: WarehouseKeeperInput) => warehouseKeeperApi.add(warehouseId, payload),
-    onSuccess: store,
-  })
-  const remove = useMutation({
-    mutationFn: (keeperId: number) => warehouseKeeperApi.remove(warehouseId, keeperId),
-    onSuccess: store,
-  })
-  return { add, remove }
 }

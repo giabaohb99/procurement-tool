@@ -43,6 +43,7 @@ import { useStockDocs } from '../hooks/use-stock-docs'
 import type { StockDoc } from '../types/stock-doc'
 import { buildStockDocListParams, OPEN_STATUSES, STATUS_ALL } from '../utils/stock-doc-list-params'
 import { displayDocNo, reversalLabel, toNumber } from '../utils/stock-doc-form'
+import { buildScopeNotice } from '../utils/stock-scope'
 import { docWarehouseText, warehouseOptionLabel } from '../utils/warehouse-label'
 
 /** Mốc "tất cả" của ô chọn id: KHÔNG dùng `0` (id 0 là giá trị thật — bẫy bảng có bộ lọc, duoc-CR-322). */
@@ -399,11 +400,13 @@ export function StockDocTable({
     Boolean(dateFrom || dateTo),
   ].filter(Boolean).length
 
-  const emptyMessage = filtering
-    ? 'Không có phiếu kho nào khớp bộ lọc.'
-    : fixedWarehouseId
-      ? 'Kho này chưa có phiếu kho nào.'
-      : 'Chưa có phiếu kho nào.'
+  const emptyMessage =
+    buildScopeNotice(data?.scope_message) ??
+    (filtering
+      ? 'Không có phiếu kho nào khớp bộ lọc.'
+      : fixedWarehouseId
+        ? 'Kho này chưa có phiếu kho nào.'
+        : 'Chưa có phiếu kho nào.')
 
   return (
     <Card className={cn('flex flex-col p-4', fillHeight && 'min-h-0 flex-1')}>

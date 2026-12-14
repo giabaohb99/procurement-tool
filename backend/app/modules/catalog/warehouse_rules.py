@@ -153,6 +153,42 @@ def is_purchasing_warehouse(warehouse: Warehouse, parent_level: int | None = Non
     return not real_sub and not warehouse.is_group and not system_type
 
 
+def site_names(db: Session, warehouse_ids) -> dict[int, str]:
+    """Tên kho vật lý chứa mỗi kho con. Không có khi kho là kho vật lý, kho tổng, kho cũ chưa xếp (không cha) hoặc kho con của kho
+    hệ thống (Đang vận chuyển, Kho cảng: tên kho con đã đủ nghĩa). MỘT hàm cho màn danh sách phiếu và mọi câu báo (bản rà vòng 3
+    N11)."""
+    from app.core.stock_codes import SYSTEM_SITE_TYPES
+
+    ids = {i for i in warehouse_ids if i}
+    if not ids:
+        return {}
+    subs = db.query(Warehouse.id, Warehouse.parent_id).filter(
+        Warehouse.id.in_(ids), Warehouse.level == int(WarehouseLevel.SUB), Warehouse.parent_id.isnot(None)).all()
+    if not subs:
+        return {}
+    parents = {i: (name, int(wtype or 0)) for i, name, wtype in db.query(Warehouse.id, Warehouse.name, Warehouse.warehouse_type)
+               .filter(Warehouse.id.in_({p for _, p in subs}), Warehouse.level == int(WarehouseLevel.SITE)).all()}
+    return {i: parents[p][0] for i, p in subs if p in parents and parents[p][1] not in SYSTEM_SITE_TYPES}
+
+
+def warehouse_labels(db: Session, warehouse_ids) -> dict[int, str]:
+    """Tên kho dùng trong câu báo (L7 chạy thử 14/12): kho con của kho vật lý ghi *Kho vật lý › Kho con* (*Kho Lab Dego › Hủy*), vì
+    một công ty có hàng chục kho con cùng tên Hủy, Lỗi, Chờ kiểm. Kho khác giữ tên (luật ở `site_names`)."""
+    ids = {i for i in warehouse_ids if i}
+    if not ids:
+        return {}
+    sites = site_names(db, ids)
+    return {wid: f"{sites[wid]} › {name}" if wid in sites else name
+            for wid, name in db.query(Warehouse.id, Warehouse.name).filter(Warehouse.id.in_(ids)).all()}
+
+
+def warehouse_label(db: Session, warehouse) -> str:
+    """Tên một kho cho câu báo, theo `warehouse_labels`."""
+    if warehouse is None:
+        return ""
+    return warehouse_labels(db, [warehouse.id]).get(warehouse.id, warehouse.name)
+
+
 def get_descendant_ids(db: Session, warehouse_id: int) -> list[int]:
     """Id của kho đó và mọi kho con bên dưới (mọi tầng). Báo cáo tồn lọc theo kho tổng dùng hàm này."""
     rows = db.query(Warehouse.id, Warehouse.parent_id).all()
@@ -218,48 +254,35 @@ def guard_warehouse_deactivation(session: Session, flush_context, instances) -> 
 
 # ── Thủ kho được giao kho nào (bao-CR-810, `doc/erp/kho/chuc-nang/03-...md` mục 4.1) ───────────────────
 
-def _children_map(db: Session) -> tuple[dict[int, list[int]], dict[int, Warehouse]]:
-    rows = db.query(Warehouse).all()
-    children: dict[int, list[int]] = {}
-    for w in rows:
-        if w.parent_id is not None:
-            children.setdefault(w.parent_id, []).append(w.id)
-    return children, {w.id: w for w in rows}
+def keeper_warehouses(user_id: int):
+    """MỘT định nghĩa *kho mình* (bản rà cụm b lượt 2 N3, A1 chốt): câu SQL đệ quy ra các dòng (`keeper_id`, `warehouse_id`,
+    `company_id`): kho của từng dòng gán (dòng ở kho con đã xếp tính lên kho vật lý cha) cùng MỌI kho con, hết cây; `company_id`
+    của dòng gán (trống là mọi công ty). Điều kiện phạm vi (`keeper_scope_cond`) và hàm Python (`get_keeper_scopes`) cùng đọc câu
+    này. Bỏ luật cũ cộng kho lỗi cùng kho tổng theo cờ `is_defect`: kho con Lỗi nay là kho con của chính kho vật lý."""
+    from sqlalchemy import and_, case, select
+    from sqlalchemy.orm import aliased
 
+    from .model import WarehouseKeeper
 
-def keeper_root(by_id: dict[int, Warehouse], warehouse_id: int) -> int:
-    """Kho tính *kho mình* của một dòng gán: dòng gán ở kho con đã xếp tính lên kho vật lý cha (bao-CR-810 cụm b, A1 chốt 14/12);
-    kho cũ chưa xếp, kho vật lý, Kho tổng giữ nguyên."""
-    row = by_id.get(warehouse_id)
-    if row is None or row.parent_id is None or int(row.level if row.level is not None else -1) != int(WarehouseLevel.SUB):
-        return warehouse_id
-    parent = by_id.get(row.parent_id)
-    return parent.id if parent is not None and int(parent.level or 0) == int(WarehouseLevel.SITE) else warehouse_id
-
-
-def _expand(children: dict[int, list[int]], by_id: dict[int, Warehouse], warehouse_id: int) -> set[int]:
-    """Kho tính của dòng gán (`keeper_root`) cùng mọi kho con của nó: gán kho vật lý là gồm mọi kho con (plan mục 6, N11).
-
-    Bỏ luật cũ cộng kho lỗi cùng kho tổng theo cờ `is_defect`: kho con Lỗi nay là kho con của chính kho vật lý."""
-    found, queue = set(), [keeper_root(by_id, warehouse_id)]
-    while queue:
-        current = queue.pop()
-        if current in found or len(found) > 10_000:
-            continue
-        found.add(current)
-        queue.extend(children.get(current, []))
-    return found
+    keeper, row, parent, child = aliased(WarehouseKeeper), aliased(Warehouse), aliased(Warehouse), aliased(Warehouse)
+    root_id = case((and_(row.level == int(WarehouseLevel.SUB), parent.level == int(WarehouseLevel.SITE)), parent.id),
+                   else_=row.id)
+    tree = (select(keeper.id.label("keeper_id"), root_id.label("warehouse_id"), keeper.company_id.label("company_id"))
+            .select_from(keeper).join(row, row.id == keeper.warehouse_id).outerjoin(parent, parent.id == row.parent_id)
+            .where(keeper.user_id == user_id).cte(recursive=True))
+    #  UNION (không ALL): cây kho lỡ có vòng thì câu vẫn dừng.
+    return tree.union(select(tree.c.keeper_id, child.id, tree.c.company_id).join(child, child.parent_id == tree.c.warehouse_id))
 
 
 def get_keeper_scopes(db: Session, user_id: int) -> list[tuple[frozenset[int], int | None]]:
-    """Mỗi dòng gán của thủ kho: (các id kho mình theo dòng đó, công ty của dòng hoặc None là mọi công ty)."""
-    from .model import WarehouseKeeper
+    """Mỗi dòng gán của thủ kho: (các id kho mình theo dòng đó, công ty của dòng hoặc None là mọi công ty). Đọc `keeper_warehouses`."""
+    from sqlalchemy import select
 
-    rows = db.query(WarehouseKeeper.warehouse_id, WarehouseKeeper.company_id).filter(WarehouseKeeper.user_id == user_id).all()
-    if not rows:
-        return []
-    children, by_id = _children_map(db)
-    return [(frozenset(_expand(children, by_id, wid)), company_id) for wid, company_id in rows]
+    mine = keeper_warehouses(user_id)
+    groups: dict[int, tuple[set[int], int | None]] = {}
+    for keeper_id, warehouse_id, company_id in db.execute(select(mine.c.keeper_id, mine.c.warehouse_id, mine.c.company_id)):
+        groups.setdefault(keeper_id, (set(), company_id))[0].add(warehouse_id)
+    return [(frozenset(ids), company_id) for _, (ids, company_id) in sorted(groups.items())]
 
 
 def get_keeper_warehouse_ids(db: Session, user_id: int, company_id: int | None = None) -> set[int]:
@@ -273,6 +296,47 @@ def get_keeper_warehouse_ids(db: Session, user_id: int, company_id: int | None =
         if company_id is None or row_company is None or (company_id and row_company == company_id):
             out |= ids
     return out
+
+
+NO_KEEPER_MESSAGE = "Chưa được giao kho nào"
+#  Phạm vi mà `core/scoping._role_scope_cond` tính như *của mình* với `stock` / `stock_doc` (hai khóa chưa có phân bổ).
+OWN_LIKE_SCOPES = frozenset({"own", "assigned", "proc"})
+#  Cột kho của một dòng: kho đi, kho nhận, kho đến thật của phiếu gửi qua Đang vận chuyển (`stock/transit_service.py`).
+KEEPER_WAREHOUSE_COLUMNS = ("warehouse_id", "to_warehouse_id", "dest_warehouse_id")
+
+
+def keeper_scope_cond(model, user_id: int, *, include_created: bool = False):
+    """Điều kiện SQL phạm vi *của mình* cho `stock` / `stock_doc` (bao-CR-810 cụm b, D13 / G5, A1 chốt 14/12).
+
+    Dòng có một cột kho (`KEEPER_WAREHOUSE_COLUMNS` bảng có) thuộc *kho mình* (`keeper_warehouses`) khớp công ty của dòng gán (trống
+    là mọi công ty). `include_created`: cộng thêm dòng chính người đó lập (`created_by`). Chưa được giao kho thì chỉ còn phần
+    `include_created`, hoặc không thấy gì; KHÔNG lùi về phạm vi công ty. Bảng không có cột kho: không thấy gì.
+    """
+    from sqlalchemy import false, literal, select
+
+    parts = []
+    if include_created and hasattr(model, "created_by"):
+        parts.append(model.created_by == user_id)
+    columns = [getattr(model, name) for name in KEEPER_WAREHOUSE_COLUMNS if hasattr(model, name)]
+    if columns:
+        mine = keeper_warehouses(user_id)
+        company_ok = or_(mine.c.company_id.is_(None), mine.c.company_id == model.company_id) \
+            if hasattr(model, "company_id") else literal(True)
+        parts.append(select(literal(1)).select_from(mine).where(mine.c.warehouse_id.in_(columns), company_ok).exists())
+    return or_(*parts) if parts else false()
+
+
+def keeper_scope_message(db: Session, user, profile: dict, entity: str) -> str | None:
+    """Câu báo cho màn tồn khi mọi grant đọc `entity` của người xem đều tính như *của mình* (`OWN_LIKE_SCOPES`) mà chưa được
+    giao kho nào."""
+    from .model import WarehouseKeeper
+
+    scopes = [g["perms"][entity].get("scope", "all") for g in profile.get("grants", [])
+              if (g["perms"].get(entity) or {}).get("read")]
+    if not scopes or any(s not in OWN_LIKE_SCOPES for s in scopes):
+        return None             # có grant rộng hơn (công ty, tất cả...): không báo
+    has_row = db.query(WarehouseKeeper.id).filter(WarehouseKeeper.user_id == user.id).first() is not None
+    return None if has_row else NO_KEEPER_MESSAGE
 
 
 def before_delete_warehouse(db: Session, obj: Warehouse) -> None:

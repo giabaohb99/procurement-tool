@@ -133,24 +133,36 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
     docs = {d.id: d for d in db.query(StockDoc).filter(StockDoc.id.in_({r.doc_id for r in rows} or {0})).all()}
     reasons = dict(db.query(StockReason.id, StockReason.name).filter(
         StockReason.id.in_({d.reason_id for d in docs.values() if d.reason_id} or {0})).all())
+    #  L8 chạy thử 14/12: dòng của phiếu hủy ghi *Hủy phiếu <số gốc>*, không mang nhãn loại của phiếu gốc (tồn đi ngược chiều).
+    origin_ids = {d.reverses_doc_id for d in docs.values() if d.reverses_doc_id}
+    origins = {i: (n or c) for i, n, c in db.query(StockDoc.id, StockDoc.doc_no, StockDoc.code)
+               .filter(StockDoc.id.in_(origin_ids or {0}))}
+
+    def _reason(doc) -> str:
+        if doc is None:
+            return ""
+        if doc.reverses_doc_id:
+            return f"Hủy phiếu {origins.get(doc.reverses_doc_id, '')}".strip()
+        return reasons.get(doc.reason_id, "")
+
     moves, balance_qty, balance_value = [], opening_qty, opening_value
     for r in rows:
         qty, amount = Decimal(str(r.qty or 0)), Decimal(str(r.amount or 0))
-        before_qty, before_value = balance_qty, balance_value
+        prev_qty, prev_value = balance_qty, balance_value
         balance_qty += qty
         balance_value += amount
         doc = docs.get(r.doc_id)
         row_money = viewer.sees_money({r.company_id})
         sub = tree.by_id.get(r.warehouse_id)
         moves.append({"id": r.id, "date": r.doc_date, "doc_id": r.doc_id, "doc_code": (doc.doc_no or doc.code) if doc else "",
-                      "reason": reasons.get(doc.reason_id, "") if doc else "", "sub_label": sub.name if sub else "",
+                      "reason": _reason(doc), "is_reversal": bool(doc and doc.reverses_doc_id), "sub_label": sub.name if sub else "",
                       "in_qty": qty if qty > 0 else ZERO, "out_qty": -qty if qty < 0 else ZERO, "balance_qty": balance_qty,
                       "unit_cost": Decimal(str(r.unit_cost or 0)) if row_money else None,
                       "in_value": amount if row_money and amount > 0 else (ZERO if row_money else None),
                       "out_value": -amount if row_money and amount < 0 else (ZERO if row_money else None),
                       "balance_value": balance_value if money else None, "internal": r.doc_id in internal,
                       "source_label": doc.source_code if doc else "", "source_url": _source_url(doc),
-                      "_before": (before_qty, before_value)})
+                      "_before": (prev_qty, prev_value)})
     #  Trang 1 = các dòng MỚI nhất của kỳ, trang sau lùi dần; trong trang xếp cũ trước (ngày, giờ ghi sổ, id tăng dần) để cột
     #  *Tồn sau* đọc từ trên xuống. Mỗi trang trả tồn đầu của chính trang đó (rà phần C vòng 2, mục 1).
     page = max(1, param_int(params, "page") or 1)
@@ -248,4 +260,5 @@ def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
             "kpi": kpi, "subs": sub_out, "transit": transit, "period": period, "moves": moves, "moves_total": moves_total,
             "moves_opening_qty": moves_opening["qty"], "moves_opening_value": moves_opening["value"],
             "purchase_orders": _purchase_orders(viewer, product, period is not None, param_int(params, "company_id")),
-            "can_see_value": viewer.can_value, "can_see_incoming": viewer.can_incoming}
+            "can_see_value": viewer.can_value, "can_see_incoming": viewer.can_incoming,
+            "scope_message": viewer.scope_message}

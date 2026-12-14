@@ -341,6 +341,14 @@ Dùng khung `import_tool` (quyết 14). Có **sửa thân khung ở mức nhỏ,
   mới và `end_date`** (`end_date` chỉ đổi khi ô trong tệp có giá trị và khác giá trị đang có). Tên, công ty ký, loại, ngày bắt đầu, đã ký,
   ghi chú giữ nguyên dù ô trong tệp khác; chạy thử ghi *chỉ đánh dấu gia công, không đổi nội dung hợp đồng* (kèm *ngày hết hạn: cũ → mới*
   khi đổi). Ngoài phạm vi đọc: lỗi dòng.
+  - **Luật ngày hết hạn dùng chung với nút Gia hạn hợp đồng** (rà mã cụm 3, C1 C2): cả hai lối gọi một hàm
+    `contract_flag_service.apply_new_end_date`. Ngày hết hạn phải từ ngày bắt đầu trở đi (sai là lỗi dòng, hợp đồng giữ nguyên);
+    ngày đổi mà ô *Đang gia hạn* bỏ trống thì bỏ cờ đang gia hạn và ghi chú gia hạn cũ (đã ký lại xong); ngày không đổi thì giữ.
+  - *Đang gia hạn* = 1 mà hợp đồng không có ngày hết hạn (dòng mới hay mã đã có) là lỗi dòng (N3).
+  - **Cố ý khác đường riêng** (N1): bộ nhập bật cờ gia công VÀ đổi `end_date` trong cùng một dòng, kể cả hợp đồng chưa đánh
+    dấu; đường `processing-flags` chỉ cho đổi `end_date` khi hợp đồng đã có cờ trước lời gọi (C7). Đây là quyết 16 và K23 (b),
+    lượt rà sau không bắt lại.
+  - Mỗi hợp đồng tạo hay đánh dấu có một dòng nhật ký thao tác *Nhập Excel lô #N: ...* (N2); chạy thử không ghi.
 - **Mã trùng nhiều hợp đồng**: lỗi dòng, không chọn bừa. Hợp đồng đã xóa mềm không được dò.
 - Hoàn tác (S3):
   - Dòng cập nhật: trả lại **bốn cột** (ba cột mới, `end_date`) về giá trị chụp lúc ghi.

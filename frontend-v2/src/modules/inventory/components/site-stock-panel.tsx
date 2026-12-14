@@ -39,6 +39,7 @@ import {
   splitSubColumns,
 } from '../utils/site-stock'
 import { buildDocForWarehouseUrl } from '../utils/stock-doc-prefill'
+import { buildScopeNotice } from '../utils/stock-scope'
 import { allowedSort } from '../utils/stock-matrix'
 import { LEDGER_REPORT_CODE } from '../utils/stock-report-params'
 import { InternalMoveDialog } from './internal-move-dialog'
@@ -564,11 +565,10 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
     </>
   )
 
-  const emptyMessage = filtering
-    ? 'Không có mã nào khớp bộ lọc.'
-    : selectedSub
-      ? 'Kho con này chưa có hàng.'
-      : 'Kho này chưa có tồn nào.'
+  //  bao-CR-810 cụm b: máy chủ báo *Chưa được giao kho nào* thì hiện đúng câu đó thay cho bảng trống.
+  const emptyMessage =
+    buildScopeNotice(active.data?.scope_message) ??
+    (filtering ? 'Không có mã nào khớp bộ lọc.' : selectedSub ? 'Kho con này chưa có hàng.' : 'Kho này chưa có tồn nào.')
   const pagination = {
     page,
     pageSize,

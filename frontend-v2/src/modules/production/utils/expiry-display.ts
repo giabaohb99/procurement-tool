@@ -1,3 +1,4 @@
+import { LEGAL_EXPIRY_STATE_CODE as STATE } from '@/shared/constants/statuses'
 import type { StatusTone } from '@/shared/ui/status-tone'
 
 /**
@@ -15,13 +16,13 @@ export function daysText(days: number | null | undefined): string {
   return `đã quá ${-days} ngày`
 }
 
-/** Màu theo mã `LegalExpiryState` (1 còn hạn, 2 sắp hết, 3 thiếu ngày, 4 hết hạn đang gia hạn, 5 hết hạn). */
+/** Màu theo mã `LegalExpiryState` (bộ mã sinh tự động `LEGAL_EXPIRY_STATE_CODE`). */
 export const PROCESSOR_STATE_TONE: Record<number, StatusTone> = {
-  1: 'done',
-  2: 'pending',
-  3: 'neutral',
-  4: 'pending',
-  5: 'danger',
+  [STATE.VALID]: 'done',
+  [STATE.EXPIRING_SOON]: 'pending',
+  [STATE.MISSING_DATE]: 'neutral',
+  [STATE.EXPIRED_RENEWING]: 'pending',
+  [STATE.EXPIRED]: 'danger',
 }
 
 /** Màu theo mã `expiry` cũ của hợp đồng thường (mốc 30 ngày). */
@@ -46,11 +47,22 @@ export function contractExpiryBadge(c: {
 }): ExpiryBadge | null {
   if (c.is_processing && c.processor_expiry) {
     //  Gia công mà thiếu ngày: cột vẫn ghi *Không thời hạn* như hợp đồng thường, không đổi chữ trên màn cũ.
-    if (c.processor_expiry === 3) return null
+    if (c.processor_expiry === STATE.MISSING_DATE) return null
     return { label: c.processor_expiry_label || '', tone: PROCESSOR_STATE_TONE[c.processor_expiry] ?? 'neutral' }
   }
   if (!c.expiry) return null
   return { label: c.expiry_label || c.expiry, tone: CONTRACT_EXPIRY_TONE[c.expiry] ?? 'neutral' }
+}
+
+/**
+ * Lớp chữ của cột *Còn lại* theo mã tình trạng máy chủ đã tính (ngưỡng theo ô cấu hình, rà cụm 2 G1): quá hạn đỏ, sắp hết vàng.
+ * Dùng cho giấy phép và màn hạn; hợp đồng thường không có mã này nên đi `daysLeftClass`.
+ */
+export function stateDaysClass(days: number | null | undefined, state: number | null | undefined): string {
+  if (days === null || days === undefined) return ''
+  if (state === STATE.EXPIRED || state === STATE.EXPIRED_RENEWING) return 'text-destructive font-medium'
+  if (state === STATE.EXPIRING_SOON) return 'text-amber-600 dark:text-amber-400'
+  return ''
 }
 
 /** Lớp chữ của cột *Còn lại*: đã quá hạn đỏ, còn dưới hoặc bằng `warnDays` ngày vàng. */

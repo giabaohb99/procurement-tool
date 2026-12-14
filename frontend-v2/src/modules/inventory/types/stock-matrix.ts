@@ -84,6 +84,8 @@ export interface TotalMatrixResult {
   kpi?: StockKpi
   /** Máy chủ báo người xem có được thấy tiền không (gộp luật nhiều công ty, plan 3.2). */
   can_see_value?: boolean
+  /** *Chưa được giao kho nào* (bao-CR-810 cụm b): phạm vi `stock` chỉ của mình mà chưa được giao kho; còn lại `null`. */
+  scope_message?: string | null
   /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
   can_see_incoming?: boolean
 }
@@ -173,6 +175,8 @@ export interface LookupResult<T> {
   /** Kho vật lý + hai kho hệ thống cho ô lọc *Kho*. Máy chủ chưa trả thì ô lọc ẩn. */
   sites?: SiteColumn[]
   can_see_value?: boolean
+  /** *Chưa được giao kho nào* (bao-CR-810 cụm b): phạm vi `stock` chỉ của mình mà chưa được giao kho; còn lại `null`. */
+  scope_message?: string | null
   /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
   can_see_incoming?: boolean
 }
@@ -280,6 +284,8 @@ export interface StockItemDetail {
   moves_opening_qty?: Num
   moves_opening_value?: Num
   can_see_value?: boolean
+  /** *Chưa được giao kho nào* (bao-CR-810 cụm b): phạm vi `stock` chỉ của mình mà chưa được giao kho; còn lại `null`. */
+  scope_message?: string | null
   /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
   can_see_incoming?: boolean
   /** `null` khi thiếu quyền xem giá — khối ĐMH ẩn. */

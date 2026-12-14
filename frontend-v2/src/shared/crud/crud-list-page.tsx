@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { UI_ACTION_CODE } from '@/core/telemetry/ui-event-codes'
 import { trackUiAction } from '@/core/telemetry/track-ui-action'
 import { PermissionGate } from '@/core/authorization/permission-gate'
+import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
 import { AdvancedFilterSection } from '@/shared/ui/advanced-filter-section'
 import {
@@ -122,6 +123,7 @@ function CrudListContent<T extends CrudRecord>({
   toolbarClassName,
 }: CrudListPageProps<T>) {
   const navigate = useNavigate()
+  const { can } = usePermission()
   const [searchParams, setSearchParams] = useSearchParams()
   const idKey = (config.idKey as string) || 'id'
   const searchParamName = config.searchParam || 'name'
@@ -156,13 +158,18 @@ function CrudListContent<T extends CrudRecord>({
     params.sort_dir = sortDir
   }
 
+  //  Ô lọc nhanh người xem được thấy. Ô khai `permission` mà người xem thiếu quyền
+  //  thì bỏ hẳn: khỏi hàng ô, khỏi số đếm huy hiệu, và khỏi tham số gửi máy chủ —
+  //  kẻo đường dẫn ai gửi kèm `company_id=` âm thầm thu hẹp bảng (bao-CR-818).
+  const visibleQuickFilters = (config.quickFilters ?? []).filter(
+    (qf) => !qf.permission || can(qf.permission.entity, qf.permission.action),
+  )
+
   // Merge quick filters from URL params
-  if (config.quickFilters) {
-    for (const qf of config.quickFilters) {
-      const val = searchParams.get(qf.key)
-      if (val !== null && val !== '') {
-        params[qf.key] = val
-      }
+  for (const qf of visibleQuickFilters) {
+    const val = searchParams.get(qf.key)
+    if (val !== null && val !== '') {
+      params[qf.key] = val
     }
   }
 
@@ -209,7 +216,7 @@ function CrudListContent<T extends CrudRecord>({
   //  bằng `md:hidden` thì mỗi ô nằm hai lần trong cây DOM — trình đọc màn hình
   //  đọc cả hai, và mọi bài kiểm tìm theo tên đều vớ phải hai kết quả.
   //  `sourceUrl` (bao-CR-818): ô nạp lựa chọn từ máy chủ (vd *Công ty ký* đọc `/api/companies`).
-  const quickFilterSelects = (config.quickFilters ?? [])
+  const quickFilterSelects = visibleQuickFilters
     .filter((qf) => qf.type === 'select' && (qf.options || qf.sourceUrl))
     .map((qf) => ({
       key: qf.key,
@@ -227,7 +234,7 @@ function CrudListContent<T extends CrudRecord>({
 
   //  Đếm để gắn huy hiệu lên nút "Bộ lọc": không có nó thì người dùng thấy nút
   //  trơn mà danh sách vẫn đang bị thu hẹp, rồi đi tìm lỗi ở dữ liệu.
-  const activeQuickFilters = (config.quickFilters ?? []).filter((qf) => {
+  const activeQuickFilters = visibleQuickFilters.filter((qf) => {
     const val = searchParams.get(qf.key)
     return Boolean(val) && val !== 'all'
   }).length

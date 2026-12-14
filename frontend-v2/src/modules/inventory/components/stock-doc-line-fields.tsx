@@ -12,7 +12,16 @@ import { formatMoney, formatQuantity, formatUnitPrice } from '@/shared/utils/for
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
 import type { StockDocLineDraft } from '../types/stock-doc'
-import { countDiff, effectiveQty, isPoLinkedLine, usesEntryUnit, type LineStockView } from '../utils/stock-doc-form'
+import {
+  countDiff,
+  effectiveQty,
+  formatStockQty,
+  HIDDEN_STOCK_HINT,
+  hidesBookQty,
+  isPoLinkedLine,
+  usesEntryUnit,
+  type LineStockView,
+} from '../utils/stock-doc-form'
 import { CountedQtyInput } from './counted-qty-input'
 import { SignedNumberInput } from './signed-number-input'
 import { StockProductPicker } from './stock-product-picker'
@@ -265,7 +274,14 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
     case 'lot':
       return line.lot_no
     case 'book_qty':
-      return line.is_count_line && !layout.hideBook ? <span className="tabular-nums">{formatQuantity(line.book_qty)}</span> : ''
+      if (!line.is_count_line || layout.hideBook) return ''
+      return hidesBookQty(line) ? (
+        <span className="tabular-nums text-muted-foreground" title={HIDDEN_STOCK_HINT}>
+          —
+        </span>
+      ) : (
+        <span className="tabular-nums">{formatQuantity(line.book_qty)}</span>
+      )
     case 'counted_qty':
       if (!line.is_count_line) return ''
       return editable ? (
@@ -419,7 +435,8 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
     case 'qty': {
       //  Dòng đếm: số chênh do máy tính (số đếm trừ tồn sổ), không gõ tay; đếm mù thì giấu vì lộ tồn sổ.
       if (line.is_count_line) {
-        if (layout.hideBook) return ''
+        //  Tồn sổ bị giấu: số chênh sẽ lộ tồn sổ, để trống (máy chủ tính lại khi xác nhận).
+        if (layout.hideBook || hidesBookQty(line)) return ''
         const diff = countDiff(line)
         if (diff === null) {
           //  Có số đếm mà chưa có tồn sổ: dòng đếm mới thêm tay, máy chủ tính tồn sổ khi lưu.
@@ -503,15 +520,23 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       return ''
     }
     case 'qty_before':
-      return stock ? <span className="tabular-nums">{formatQuantity(stock.before)}</span> : ''
+      return stock ? (
+        <span className="tabular-nums" title={stock.before === null ? HIDDEN_STOCK_HINT : undefined}>
+          {formatStockQty(stock.before)}
+        </span>
+      ) : (
+        ''
+      )
     case 'qty_after':
       if (!stock) return ''
       return stock.shortage > 0 ? (
         <span className="font-semibold text-destructive tabular-nums" title={`Thiếu ${formatQuantity(stock.shortage)}`}>
-          {formatQuantity(stock.after)} (thiếu {formatQuantity(stock.shortage)})
+          {formatStockQty(stock.after)} (thiếu {formatQuantity(stock.shortage)})
         </span>
       ) : (
-        <span className="tabular-nums">{formatQuantity(stock.after)}</span>
+        <span className="tabular-nums" title={stock.after === null ? HIDDEN_STOCK_HINT : undefined}>
+          {formatStockQty(stock.after)}
+        </span>
       )
     case 'note':
       return editable ? (

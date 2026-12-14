@@ -33,6 +33,28 @@ def _fail(db: Session, message: str) -> None:
     raise HTTPException(422, message)
 
 
+def apply_new_end_date(c: Contract, new_end: str, renewing_sent: bool) -> str:
+    """Luật chung của HAI lối ghi bốn cột gia công: đường riêng `processing-flags` và nhập Excel (rà cụm 3, C1 C2).
+
+    Ngày hết hạn phải đúng dạng và từ ngày bắt đầu trở đi; ngày ĐỔI mà không gửi cờ *đang gia hạn* thì bỏ cờ và ghi chú gia hạn
+    (ký lại xong, HGP-03), kẻo lần hết hạn sau bị che thành vàng. Trả câu lỗi (chuỗi rỗng = hợp lệ, đã ghi vào `c`); nơi gọi tự đổi
+    câu thành lỗi của lối mình (422 hay lỗi dòng).
+    """
+    new_end = new_end.strip()
+    end_day = expiry.parse_contract_date(new_end)
+    if end_day is None:
+        return "Ngày hết hạn phải đúng dạng năm-tháng-ngày (YYYY-MM-DD)"
+    start_day = expiry.parse_contract_date(c.start_date)
+    if start_day and end_day < start_day:
+        return f"Ngày hết hạn phải sau ngày bắt đầu hợp đồng ({start_day.strftime('%d/%m/%Y')})"
+    if new_end != (c.end_date or ""):
+        c.end_date = new_end
+        if not renewing_sent:
+            c.is_renewing = False
+            c.renewal_note = ""
+    return ""
+
+
 def update_processing_flags(db: Session, cid: int, data: ProcessingFlagsIn, user) -> Contract:
     """Đổi cờ gia công, cờ đang gia hạn, ghi chú gia hạn và ngày hết hạn (gia hạn, C7) của MỘT hợp đồng.
 
@@ -43,18 +65,13 @@ def update_processing_flags(db: Session, cid: int, data: ProcessingFlagsIn, user
     was_processing, old_end = bool(c.is_processing), c.end_date or ""
     changes: list[str] = []
     if "end_date" in sent:
-        new_end = sent["end_date"].strip()
         if not was_processing:
             _fail(db, "Chỉ sửa được ngày hết hạn của hợp đồng gia công")
-        if expiry.parse_contract_date(new_end) is None:
-            _fail(db, "Ngày hết hạn phải đúng dạng năm-tháng-ngày (YYYY-MM-DD)")
-        if expiry.parse_contract_date(c.start_date) and new_end < c.start_date:
-            _fail(db, "Ngày hết hạn phải sau ngày bắt đầu hợp đồng")
-        if new_end != old_end:
-            c.end_date = new_end
-            changes.append(f"gia hạn ngày hết hạn {old_end or '(trống)'} -> {new_end}")
-        if "is_renewing" not in sent:
-            c.is_renewing = False
+        problem = apply_new_end_date(c, sent["end_date"], "is_renewing" in sent)
+        if problem:
+            _fail(db, problem)
+        if (c.end_date or "") != old_end:
+            changes.append(f"gia hạn ngày hết hạn {old_end or '(trống)'} -> {c.end_date}")
     if "is_processing" in sent and bool(sent["is_processing"]) != was_processing:
         c.is_processing = sent["is_processing"]
         changes.append("đánh dấu hợp đồng gia công" if c.is_processing else "bỏ dấu hợp đồng gia công")

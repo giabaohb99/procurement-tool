@@ -28,7 +28,8 @@ from datetime import date, datetime
 import pytest
 
 from app.core.permissions import ENTITIES, SCOPES
-from app.core.scoping import PUBLIC, SCOPE_FIELDS, _role_scope_cond
+from app.core.scoping import KEEPER_SCOPED_ENTITIES, PUBLIC, SCOPE_FIELDS, _role_scope_cond
+from app.modules.catalog.warehouse_rules import KEEPER_WAREHOUSE_COLUMNS
 from scope_factory import ENTITY_MODEL_PATHS, Actor, model_of
 
 #  Bốn entity có nhánh viết tay riêng cho `assigned`/`proc` (`scoping.py:285-341`).
@@ -120,6 +121,12 @@ def expect_outcome(entity: str, scope: str, profile: dict, model):
         return COND, tuple(dept_cols), False
 
     if scope == "own":
+        if entity in KEEPER_SCOPED_ENTITIES:
+            #  bao-CR-810 cụm b (D13 / G5): *của mình* theo kho được giao làm thủ kho (`warehouse_rules.keeper_scope_cond`),
+            #  không lùi về pháp nhân, nên hồ sơ chưa gắn công ty vẫn có điều kiện thật (chưa gán kho thì SQL không ra dòng nào).
+            cols = (("created_by",) if entity == "stock_doc" else ()) + tuple(
+                c for c in KEEPER_WAREHOUSE_COLUMNS if hasattr(model, c))      # gồm kho đến thật (cụm b lượt 3 C1)
+            return (COND, cols, False) if cols else (BLOCK, (), False)
         if f.get("owner"):
             cols = [f["owner"]]
             if emp_id and hasattr(model, "requester_id"):

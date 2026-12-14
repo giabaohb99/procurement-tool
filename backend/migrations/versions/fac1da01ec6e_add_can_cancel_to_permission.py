@@ -28,10 +28,18 @@ def upgrade() -> None:
                nullable=False,
                existing_server_default=sa.text("'Chính thức'"))
     op.add_column('tab_permission', sa.Column('can_cancel', sa.Boolean(), nullable=False))
-    op.alter_column('tab_user', 'avatar',
-               existing_type=mysql.VARCHAR(length=500),
-               nullable=False,
-               existing_server_default=sa.text("''"))
+    # Cột tab_user.avatar chưa từng có migration tạo: DB dev gốc dựng bằng create_all nên
+    # có sẵn và autogenerate chỉ sinh lệnh ALTER. DB trống (chạy chuỗi từ đầu) thì thiếu
+    # cột, lệnh ALTER vỡ 1054. Thiếu thì thêm đúng dạng ALTER sẽ cho ra; có rồi (dev, prod)
+    # thì giữ nguyên lệnh cũ. a3f7c012e9b5 về sau chuyển cột này sang avatar_file_id.
+    if 'avatar' in {c['name'] for c in sa.inspect(op.get_bind()).get_columns('tab_user')}:
+        op.alter_column('tab_user', 'avatar',
+                   existing_type=mysql.VARCHAR(length=500),
+                   nullable=False,
+                   existing_server_default=sa.text("''"))
+    else:
+        op.add_column('tab_user', sa.Column('avatar', sa.String(length=500), nullable=False,
+                                            server_default=''))
     # ### end Alembic commands ###
 
 

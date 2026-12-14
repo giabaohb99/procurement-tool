@@ -555,6 +555,8 @@ export const appRoutes = {
     /** Phân loại vật tư / bao bì / nguyên liệu. */
     itemGroups: '/production/item-groups',
     itemGroupDetail: (id: number | string) => `/production/item-groups/${id}`,
+    /** Màn Duyệt mã nhà cung cấp (duoc-CR-817): cặp mã chờ duyệt của mọi sản phẩm. */
+    supplierCodeApproval: '/production/supplier-codes/pending',
     /** Danh mục Hợp đồng. */
     contracts: '/production/contracts',
     contractDetail: (id: number | string) => `/production/contracts/${id}`,

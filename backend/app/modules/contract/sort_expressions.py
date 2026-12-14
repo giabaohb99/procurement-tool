@@ -38,8 +38,10 @@ def _old_expiry_parts():
     }
 
 
-#  bao-CR-818: mã lọc `expiry` -> số `LegalExpiryState` của dòng gia công.
-_PROCESSING_STATE = {"valid": VALID, "expiring_soon": SOON, "expired": EXPIRED, "renewing": RENEWING, "no_end": NO_DATE}
+#  bao-CR-818: mã lọc `expiry` -> các số `LegalExpiryState` của dòng gia công. `expired` gồm cả *Hết hạn, đang gia hạn*: cột
+#  `expiry` của dòng đó trả `expired` (giao diện cũ `thumua` hiện *Hết hạn*), nên lọc *Hết hạn* phải ra nó (rà cụm 1 vòng 2, M2).
+_PROCESSING_STATE = {"valid": [VALID], "expiring_soon": [SOON], "expired": [EXPIRED, RENEWING], "renewing": [RENEWING],
+                     "no_end": [NO_DATE]}
 
 
 def expiry_code_condition(code: str, window: tuple):
@@ -51,7 +53,7 @@ def expiry_code_condition(code: str, window: tuple):
     if code not in _PROCESSING_STATE:
         return None
     day, warn_until = window
-    processing = contract_state_filter(Contract.end_date, Contract.is_renewing, [_PROCESSING_STATE[code]], day, warn_until)
+    processing = contract_state_filter(Contract.end_date, Contract.is_renewing, _PROCESSING_STATE[code], day, warn_until)
     old = _old_expiry_parts().get(code)
     normal = and_(Contract.is_processing.is_(False), old) if old is not None else false()
     return or_(and_(Contract.is_processing.is_(True), processing), normal)

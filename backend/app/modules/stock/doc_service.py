@@ -140,6 +140,14 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         for key in ("brand_id", "to_brand_id"):
             if values.get(key) is not None and values[key] not in brands:
                 raise HTTPException(400, f"{where}: thương hiệu không tồn tại")
+        if int(doc.doc_type) == int(StockDocType.RECEIPT) and values.get("brand_id") is None:
+            #  L3 (bản rà vòng 3 C4): dòng nhập bỏ trống thương hiệu thì lấy thương hiệu của mã, không có thì DEGO; cùng hàm với
+            #  nhận theo ĐMH và nạp tồn ban đầu (`receipt_brand.resolve_receipt_brand`).
+            from .receipt_brand import resolve_receipt_brand
+
+            brand_id = resolve_receipt_brand(db, product)
+            if brand_id is not None:
+                values = {**values, "brand_id": brand_id}
         for key in ("lot_id", "to_lot_id"):
             if values.get(key) is not None and values[key] not in lots:
                 raise HTTPException(400, f"{where}: lô không tồn tại")
@@ -477,18 +485,10 @@ def _user_names(db: Session, user_ids: set) -> dict[int, str]:
 
 
 def _site_names(db: Session, warehouse_ids: set) -> dict[int, str]:
-    """Tên kho vật lý chứa mỗi kho con (màn danh sách hiện *Kho vật lý › Kho con*). Không có khi kho là kho vật lý, kho tổng, kho
-    cũ chưa xếp (không cha) hoặc kho con của kho hệ thống (Đang vận chuyển, Kho cảng)."""
-    from app.core.stock_codes import SYSTEM_SITE_TYPES
+    """Tên kho vật lý chứa mỗi kho con (màn danh sách hiện *Kho vật lý › Kho con*): `warehouse_rules.site_names`."""
+    from app.modules.catalog.warehouse_rules import site_names
 
-    warehouse_ids = {w for w in warehouse_ids if w}
-    if not warehouse_ids:
-        return {}
-    subs = db.query(Warehouse.id, Warehouse.parent_id).filter(
-        Warehouse.id.in_(warehouse_ids), Warehouse.level == int(WarehouseLevel.SUB), Warehouse.parent_id.isnot(None)).all()
-    parents = {i: (name, int(wtype or 0)) for i, name, wtype in db.query(Warehouse.id, Warehouse.name, Warehouse.warehouse_type)
-               .filter(Warehouse.id.in_({p for _, p in subs}), Warehouse.level == int(WarehouseLevel.SITE)).all()} if subs else {}
-    return {i: parents[p][0] for i, p in subs if p in parents and parents[p][1] not in SYSTEM_SITE_TYPES}
+    return site_names(db, warehouse_ids)
 
 
 def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:

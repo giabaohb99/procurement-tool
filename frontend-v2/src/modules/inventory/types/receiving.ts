@@ -36,7 +36,9 @@ export interface ReceivingPoRow {
 export interface ReceivingPoPage {
   total: number
   items: ReceivingPoRow[]
+  /** Câu dài cũ khi chưa được giao kho nào; màn ưu tiên `scope_message` (cùng chữ với các màn tồn). */
   message?: string
+  scope_message?: string | null
 }
 
 /** Một kho của màn thủ kho: kho chọn được ở hộp *Ghi lần nhận* (kho mình theo công ty của đơn) và kho của ô lọc. */
@@ -170,7 +172,7 @@ export interface ReceivingPoDetail {
   my_warehouses: ReceivingWarehouse[]
 }
 
-/** Một giá trị của ô lọc công ty / thương hiệu. Thương hiệu `id` 0 là *Dùng chung*. */
+/** Một giá trị của ô lọc công ty / thương hiệu. Thương hiệu `id` 0 là mã chưa có thương hiệu (máy chủ đặt tên, nhập kho là DEGO). */
 export interface ReceivingFilterOption {
   id: number
   name: string
@@ -222,22 +224,4 @@ export interface DeliveryPatchInput {
   received_date?: string
   /** Số gốc lúc tải màn; ô trống là không gửi số gốc của ô đó. */
   base?: { received_qty?: number | null; received_date?: string | null; qc_result?: string | null }
-}
-
-/** Một dòng gán thủ kho với kho (mục 4.1). */
-export interface WarehouseKeeper {
-  id: number
-  warehouse_id: number
-  user_id: number
-  user_name: string
-  /** Trống là nhận hàng của mọi công ty. */
-  company_id: number | null
-  company_name: string
-  note: string
-}
-
-export interface WarehouseKeeperInput {
-  user_id: number
-  company_id: number | null
-  note: string
 }

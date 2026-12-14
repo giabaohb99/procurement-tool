@@ -41,6 +41,9 @@ PUBLIC = _Public()
 # nhờ). Khai chiều này thì `_dept_match` coi phiếu thuộc phòng mình khi phòng lập phiếu HOẶC
 # phòng được nhờ là phòng mình — cùng một chỗ, nên bậc `dept`, ô "Phòng ban được xem" và bậc
 # `dept_proc` đều tự thấy phiếu được nhờ.
+#  Entity có phạm vi *của mình* tính theo kho được giao làm thủ kho (bao-CR-810 cụm b, `catalog.warehouse_rules.keeper_scope_cond`).
+KEEPER_SCOPED_ENTITIES = frozenset({"stock", "stock_doc"})
+
 SCOPE_FIELDS = {
     "purchase_request": {"company": "company_id", "dept_id": "department_id",
                          "dept_name": "department", "handler_dept": "handler_dept_id",
@@ -765,6 +768,13 @@ def _role_scope_cond(model, entity, scope, user, profile, perms=None):
             return dm
         scope = "own"   # entity khác chưa có phân bổ → coi như của mình
 
+    if scope == "own" and entity in KEEPER_SCOPED_ENTITIES:
+        #  bao-CR-810 cụm b (D13 / G5, A1 chốt 14/12/2026): tồn kho *của mình* = tồn ở kho được giao làm thủ kho; phiếu kho
+        #  *của mình* = phiếu mình lập HỢP phiếu có kho đi hoặc kho đến là kho mình. Chưa được giao kho thì tồn rỗng, phiếu chỉ
+        #  còn phiếu mình lập; KHÔNG lùi về phạm vi công ty.
+        from app.modules.catalog.warehouse_rules import keeper_scope_cond  # nhập trong hàm: tránh vòng nhập
+
+        return keeper_scope_cond(model, user.id, include_created=entity == "stock_doc")
     if scope == "own":
         if f.get("owner"):
             cond = getattr(model, f["owner"]) == user.id

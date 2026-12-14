@@ -53,6 +53,11 @@ describe('ContractProcessingActions', () => {
     expect(screen.getByText('Chọn ngày hết hạn mới')).toBeInTheDocument()
     expect(state.mutate).not.toHaveBeenCalled()
 
+    fireEvent.change(screen.getByLabelText('Ngày hết hạn mới'), { target: { value: '2026-03-01' } })   // R1: đúng ngày cũ
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu ngày mới' }))
+    expect(screen.getByText('Ngày mới trùng ngày hết hạn hiện tại')).toBeInTheDocument()
+    expect(state.mutate).not.toHaveBeenCalled()
+
     fireEvent.change(screen.getByLabelText('Ngày hết hạn mới'), { target: { value: '2027-03-01' } })
     fireEvent.change(screen.getByLabelText('Ghi chú'), { target: { value: 'ký phụ lục' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu ngày mới' }))
@@ -76,6 +81,22 @@ describe('ContractProcessingActions', () => {
   it('no renewing button when the contract has no end date', () => {
     render(<ContractProcessingActions contract={contract({ end_date: '' })} />)
     expect(screen.queryByRole('button', { name: 'Đánh dấu đang gia hạn' })).toBeNull()
+  })
+
+  it('G6: all three buttons are disabled while the form has unsaved edits', () => {
+    render(<ContractProcessingActions contract={contract()} formDirty />)
+    for (const name of ['Bỏ đánh dấu hợp đồng gia công', 'Đánh dấu đang gia hạn', 'Gia hạn hợp đồng']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled()
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ đánh dấu hợp đồng gia công' }))
+    expect(state.mutate).not.toHaveBeenCalled()
+  })
+
+  it('G7: the renewing dialog talks about the contract, not a license', () => {
+    render(<ContractProcessingActions contract={contract()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Đánh dấu đang gia hạn' }))
+    expect(screen.getByText(/^Hợp đồng đã quá hạn/)).toBeInTheDocument()
+    expect(screen.queryByText(/^Giấy đã quá hạn/)).toBeNull()
   })
 })
 

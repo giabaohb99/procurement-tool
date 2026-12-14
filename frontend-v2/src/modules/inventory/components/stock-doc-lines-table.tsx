@@ -10,7 +10,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatQuantity } from '@/shared/utils/format-money'
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
 import type { StockDocLineDraft } from '../types/stock-doc'
-import { effectiveQty, type LineStockView } from '../utils/stock-doc-form'
+import { effectiveQty, formatStockQty, HIDDEN_STOCK_HINT, hidesStock, type LineStockView } from '../utils/stock-doc-form'
 import {
   buildStockDocLineColumns,
   getStockDocLineLayout,
@@ -223,8 +223,11 @@ function StockDocLineCard({ line, index, brands, stock, onOpen }: StockDocLineCa
           {brand} · {labelOf(STOCK_CONDITION, String(line.condition))}
         </span>
         {stock && (
-          <span className={cn('block text-xs tabular-nums', stock.shortage > 0 ? 'text-destructive' : 'text-muted-foreground')}>
-            Tồn trước {formatQuantity(stock.before)}, tồn sau {formatQuantity(stock.after)}
+          <span
+            className={cn('block text-xs tabular-nums', stock.shortage > 0 ? 'text-destructive' : 'text-muted-foreground')}
+            title={hidesStock(stock.before, stock.after) ? HIDDEN_STOCK_HINT : undefined}
+          >
+            Tồn trước {formatStockQty(stock.before)}, tồn sau {formatStockQty(stock.after)}
           </span>
         )}
       </span>

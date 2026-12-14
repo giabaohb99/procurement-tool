@@ -15,7 +15,7 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import HTTPException
-from sqlalchemy import func
+from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
@@ -23,6 +23,7 @@ from app.core.product_codes import StockCondition
 from app.core.stock_codes import PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
+from app.modules.catalog.warehouse_rules import warehouse_labels
 from app.modules.product.model import Product, ProductBrand
 
 from . import count_service, doc_service, po_receipt_sync, rules
@@ -454,7 +455,7 @@ def _names(db: Session, keys: list[BalanceKey], ctx: DocContext) -> dict:
     from app.core.product_codes import STOCK_CONDITION_LABELS
     return {
         "products": {pid: p.code for pid, p in ctx.products.items()},
-        "warehouses": dict(db.query(Warehouse.id, Warehouse.name).filter(Warehouse.id.in_(warehouse_ids)).all()) if warehouse_ids else {},
+        "warehouses": warehouse_labels(db, warehouse_ids),     # L7: kho con kèm tên kho vật lý
         "brands": dict(db.query(ProductBrand.id, ProductBrand.name).filter(ProductBrand.id.in_(brand_ids)).all()) if brand_ids else {},
         "conditions": {int(k): v for k, v in STOCK_CONDITION_LABELS.items()},
     }
@@ -681,6 +682,34 @@ _COPY_LINE_FIELDS = ("line_no", "product_id", "product_code", "brand_id", "condi
                      "to_brand_id", "to_condition", "to_lot_id", "qty", "unit_id", "source_line_id", "reservation_id")
 
 
+def _receipt_cancel_hint(db: Session, origin_id: int, origin_label: str) -> str:
+    """L5 chạy thử 14/12: hủy phiếu nhập mà hàng đã đi: nêu các phiếu đã lấy hàng ra từ đúng dòng tồn của phiếu nhập sau khi nhập
+    (chưa hủy), không thì nêu kho đang thiếu."""
+    lines = db.query(StockDocLine).filter(StockDocLine.doc_id == origin_id).all()
+    warehouse_id = db.query(StockDoc.warehouse_id).filter(StockDoc.id == origin_id).scalar()
+    start = db.query(func.max(StockLedger.id)).filter(StockLedger.doc_id == origin_id).scalar() or 0
+    conds = [and_(StockLedger.warehouse_id == warehouse_id,
+                  StockLedger.product_id == ln.product_id,
+                  (StockLedger.brand_id == ln.brand_id) if ln.brand_id else StockLedger.brand_id.is_(None),
+                  StockLedger.condition == int(ln.condition or 1),
+                  (StockLedger.lot_id == ln.lot_id) if ln.lot_id else StockLedger.lot_id.is_(None),
+                  StockLedger.owner_type == int(ln.owner_type or 1), StockLedger.owner_id == int(ln.owner_id or 0))
+             for ln in lines if _dec(ln.qty) > 0]
+    takers = []
+    if conds:
+        takers = [n or c for (n, c) in db.query(StockDoc.doc_no, StockDoc.code)
+                  .join(StockLedger, StockLedger.doc_id == StockDoc.id)
+                  .filter(StockLedger.id > start, StockLedger.qty < 0, or_(*conds),
+                          StockDoc.status == int(StockDocStatus.POSTED), StockDoc.reverses_doc_id.is_(None))
+                  .group_by(StockDoc.id, StockDoc.doc_no, StockDoc.code).order_by(StockDoc.id).limit(6).all()]
+    if takers:
+        shown = ", ".join(takers[:5]) + (" ..." if len(takers) > 5 else "")
+        return (f"Không hủy được phiếu nhập {origin_label}: hàng của phiếu đã chuyển hoặc xuất ở {shown}; hủy các phiếu đó trước "
+                "rồi hủy phiếu nhập")
+    where = warehouse_labels(db, [warehouse_id]).get(warehouse_id, "kho nhập")
+    return f"Không hủy được phiếu nhập {origin_label}: {where} không còn đủ hàng của phiếu; đưa hàng về đủ rồi hủy"
+
+
 def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_date: date | None, allow_auto: bool) -> PostResult:
     claimed = (db.query(StockDoc).filter(StockDoc.id == doc_id, StockDoc.status == int(StockDocStatus.POSTED),
                                          StockDoc.reverses_doc_id.is_(None))
@@ -724,9 +753,13 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
         db.add(StockDocLine(doc_id=reversal.id, **{name: getattr(line, name) for name in _COPY_LINE_FIELDS},
                             ref_line_id=line.id, created_by=actor_id, updated_by=actor_id))
     db.flush()
+    origin_id, origin_label, origin_type = origin.id, origin.doc_no or origin.code, int(origin.doc_type)
     result = _post_once(db, reversal.id, actor_id, True, False)
     if not result.posted:
-        return result          # `_post_once` đã lùi cả giao dịch: phiếu gốc vẫn là đã xác nhận
+        #  `_post_once` đã lùi cả giao dịch: phiếu gốc vẫn là đã xác nhận.
+        if origin_type == int(StockDocType.RECEIPT) and any(i.message.startswith("Không đủ tồn") for i in result.errors):
+            result.errors.insert(0, Issue(7, BLOCK, _receipt_cancel_hint(db, origin_id, origin_label)))
+        return result
     origin.updated_by = actor_id
     db.flush()
     return result

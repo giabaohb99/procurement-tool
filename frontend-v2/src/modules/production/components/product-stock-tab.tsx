@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { useStockBalances } from '@/modules/inventory/hooks/use-stock-balances'
+import { buildScopeNotice } from '@/modules/inventory/utils/stock-scope'
 import { Badge } from '@/shared/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { formatMoney, formatQuantity } from '@/shared/utils/format-money'
@@ -47,7 +48,7 @@ export function ProductStockTab({ productId }: { productId: number }) {
   if (rows.length === 0) {
     return (
       <p className="py-8 text-center text-sm text-muted-foreground">
-        Mã này hiện không còn tồn ở kho nào.
+        {buildScopeNotice(data?.scope_message) ?? 'Mã này hiện không còn tồn ở kho nào.'}
       </p>
     )
   }

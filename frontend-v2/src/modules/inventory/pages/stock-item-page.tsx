@@ -44,6 +44,7 @@ import type {
   TransitLine,
 } from '../types/stock-matrix'
 import { ALL, moneyText, qtyText, toNum } from '../utils/stock-matrix'
+import { StockScopeNotice } from '../components/stock-scope-notice'
 
 /** Mốc *Kho tổng* của ô *Đang xem tại* (không gửi `site_id`). */
 const TOTAL_SCOPE = 'total'
@@ -179,7 +180,8 @@ export function StockItemPage() {
         />
       ) : (
         <>
-          <div className="mt-3">
+          <div className="mt-3 space-y-3">
+            <StockScopeNotice message={data?.scope_message} />
             <StockKpiTiles tiles={buildTiles(data, atSite, canSeeValue)} loading={isLoading} />
           </div>
 

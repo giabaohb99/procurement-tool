@@ -221,14 +221,21 @@ def build_view(db: Session, access: Access, po: PurchaseOrder) -> PoView:
                   can_write_any=can_write_any, po_reasons=reasons, mine=mine, mine_codes=access.codes_of(mine))
 
 
+def _receivable(w: Warehouse) -> bool:
+    """Kho nhận được hàng mua: đang dùng, không phải nhóm, kho con chỉ loại Dùng được / Chờ kiểm / Lỗi (Giữ hộ, Hủy: không);
+    kho cũ chưa xếp (`sub_kind` 0) nhận như trước."""
+    from app.core.stock_codes import SUB_KIND_COUNTED
+
+    return bool(w.is_active) and not w.is_group and (not w.sub_kind or int(w.sub_kind) in SUB_KIND_COUNTED)
+
+
 def allowed_warehouses(access: Access, view: PoView) -> list[Warehouse]:
     """Kho nhận chọn được: kho mình theo công ty của đơn; người ghi theo phạm vi thì mọi kho thường đang dùng không ghi công ty
-    hoặc cùng công ty với đơn."""
-    rows = {i: access.warehouses[i] for i in view.mine if i in access.warehouses
-            and access.warehouses[i].is_active and not access.warehouses[i].is_group}
+    hoặc cùng công ty với đơn. Cả hai chỉ lấy kho nhận được hàng mua (`_receivable`)."""
+    rows = {i: access.warehouses[i] for i in view.mine if i in access.warehouses and _receivable(access.warehouses[i])}
     if view.scope_write:
         company_id = int(view.po.company_id or 0)
-        rows.update({w.id: w for w in access.warehouses.values() if w.is_active and not w.is_group
+        rows.update({w.id: w for w in access.warehouses.values() if _receivable(w)
                      and (not w.company_id or not company_id or int(w.company_id) == company_id)})
     return sorted(rows.values(), key=lambda w: (w.code or ""))
 
@@ -244,7 +251,7 @@ def _progress_subquery(db: Session):
 
 
 def list_pos(db: Session, access: Access, params, pg: dict) -> dict:
-    """Danh sách 5.1. Lọc `warehouse_code`, `company_id`, `brand_id` (0 là *Dùng chung*), `receipt_state`, `q`; xếp tại máy chủ."""
+    """Danh sách 5.1. Lọc `warehouse_code`, `company_id`, `brand_id` (0 là mã chưa có thương hiệu), `receipt_state`, `q`; xếp tại máy chủ."""
     from app.modules.company.model import Company
 
     progress = _progress_subquery(db)
@@ -318,7 +325,7 @@ def get_filter_options(db: Session, access: Access) -> dict:
         codes |= {c for (c,) in db.query(_effective_code()).select_from(PODelivery)
                   .join(POItem, POItem.id == PODelivery.po_item_id).filter(active).distinct()
                   if (c or "").strip()}
-    codes |= {w.code for w in mine}
+    codes |= {w.code for w in mine if not w.is_group}     # kho vật lý, kho nhóm không nằm trên dòng ĐMH: lọc theo đó không ra đơn
     by_code = {w.code: w for w in access.warehouses.values()}
 
     def _row(w: Warehouse) -> dict:
@@ -335,7 +342,7 @@ def get_filter_options(db: Session, access: Access) -> dict:
              .order_by(ProductBrand.name).all() if any(brand_ids) else [])
     brands = [{"id": i, "name": n} for i, n in named]
     if None in brand_ids:
-        brands.append({"id": 0, "name": "Dùng chung"})
+        brands.append({"id": 0, "name": "Chưa có thương hiệu (nhập kho là DEGO)"})     # mã chưa gán thương hiệu: nhập kho lấy DEGO (bản rà vòng 3 C4)
     return {"my_warehouses": [_row(w) for w in sorted(mine, key=lambda w: w.code or "") if not w.is_group],
             "warehouses": [_row(by_code[c]) for c in sorted(codes) if c in by_code],
             "companies": [{"id": i, "name": n} for i, n in companies], "brands": brands}
@@ -377,13 +384,19 @@ def _next_delivery_no(db: Session, item_id: int) -> int:
     return int(top or 0) + 1
 
 
-def _check_receipt_input(access: Access, view: PoView, item: POItem, delivery: PODelivery | None,
+def _check_receipt_input(db: Session, access: Access, view: PoView, item: POItem, delivery: PODelivery | None,
                          warehouse: Warehouse | None, qty: Decimal, when: date) -> None:
     reasons = view.delivery_reasons(delivery, item) if delivery is not None else view.item_reasons(item)
     if reasons:
         raise HTTPException(400, reasons[0])
     if warehouse is None or warehouse.is_group or not warehouse.is_active:
         raise HTTPException(400, "Kho nhận không tồn tại, đã ngưng dùng hoặc là kho tổng")
+    if not _receivable(warehouse):
+        from app.modules.catalog.warehouse_rules import warehouse_label
+
+        label = warehouse_label(db, warehouse)       # L7, bản rà vòng 3 N11: *Kho vật lý › Kho con*
+        raise HTTPException(400, f"Kho {label} là kho Giữ hộ hoặc Hủy: không nhận hàng mua; chọn kho Dùng được, "
+                                 "Chờ kiểm hoặc Lỗi")
     if warehouse.id not in {w.id for w in allowed_warehouses(access, view)}:
         #  Cả người ghi theo phạm vi: chỉ kho thường cùng công ty với đơn hoặc kho không ghi công ty (mục 6.3).
         raise HTTPException(400, f"Kho {warehouse.code} không thuộc kho bạn được giao hoặc khác công ty của đơn")
@@ -416,7 +429,7 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
     qty = _dec(data.qty)
     when = data.receipt_date or vn_today()
     try:
-        _check_receipt_input(access, view, item, delivery, warehouse, qty, when)
+        _check_receipt_input(db, access, view, item, delivery, warehouse, qty, when)
     except HTTPException:
         db.rollback()
         raise

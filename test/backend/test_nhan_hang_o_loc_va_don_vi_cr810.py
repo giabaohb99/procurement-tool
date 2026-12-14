@@ -6,7 +6,7 @@
 import pytest
 
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
-from nhan_hang_factory import build_stock_env, grant, keeper_env, make_po, make_user
+from nhan_hang_factory import build_stock_env, grant, keeper_env, make_po, make_user, site_with_defect_sub
 
 
 @pytest.fixture
@@ -15,10 +15,7 @@ def env(db):
 
 
 def test_kho_cua_toi_va_gia_tri_o_loc_chi_tu_don_thay_duoc(env, client_as):
-    from app.modules.catalog.model import Warehouse
-
-    env.kho.parent_id = env.kho_tong.id
-    env.db.add(Warehouse(code="HL-L", name="Hà Long lỗi", parent_id=env.kho.id, is_defect=True, uses_stock_ledger=True))
+    site_with_defect_sub(env)                     # HL và HL-L là hai kho con của cùng một kho vật lý
     env.chai.brand_id = env.ida.id
     env.db.commit()
     make_po(env)
@@ -40,7 +37,7 @@ def test_o_loc_cua_nguoi_pham_vi_rong_co_thuong_hieu_dung_chung(env, client_as):
     assert data["my_warehouses"] == []
     assert [w["code"] for w in data["warehouses"]] == ["BS", "HL"]
     assert {c["id"] for c in data["companies"]} == {env.company.id, env.company_b.id}
-    assert data["brands"] == [{"id": 0, "name": "Dùng chung"}]
+    assert data["brands"] == [{"id": 0, "name": "Chưa có thương hiệu (nhập kho là DEGO)"}]      # bản rà vòng 3 C4: nhập kho lấy DEGO
 
 
 def test_unit_plan_theo_tung_lan_giao(env, client_as):

@@ -31,6 +31,9 @@ const PREFIX_MAP: [from: string, to: string][] = [
   //  Mẻ nhập: backend ghi `/import-batches/12` (import_tool/tasks.py), v2 đặt ở
   //  phân hệ Quản trị. Trước Đ-13a màn này chưa có nên link rơi xuống `null`.
   ['/import-batches', '/system/imports'],
+  //  Chuông hợp đồng (thường và gia công, bao-CR-818): backend ghi `/contracts/{id}` (alert/controller.py). v2 chỉ có MỘT màn Hợp
+  //  đồng, ở phân hệ Sản xuất, gác bằng `contract` nên Thu mua lẫn phòng Sản xuất cùng mở được; trước đây link này trả `null`.
+  ['/contracts', '/production/contracts'],
 ]
 
 /**

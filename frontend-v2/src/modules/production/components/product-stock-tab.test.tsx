@@ -88,6 +88,19 @@ describe('ProductStockTab', () => {
     expect(screen.getByText('Giá trị')).toBeInTheDocument()
   })
 
+  it('shows the not-assigned notice from the server (scope_message) instead of "no stock"', () => {
+    state.query = {
+      data: { items: [], total: 0, scope_message: 'Chưa được giao kho nào' },
+      isLoading: false,
+      isError: false,
+    }
+    renderTab()
+    expect(
+      screen.getByText('Chưa được giao kho nào. Liên hệ quản lý kho để được giao.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Mã này hiện không còn tồn ở kho nào.')).not.toBeInTheDocument()
+  })
+
   it('says there is no stock for an empty list, and reports load errors', () => {
     state.query = { data: { items: [], total: 0 }, isLoading: false, isError: false }
     const { unmount } = renderTab()

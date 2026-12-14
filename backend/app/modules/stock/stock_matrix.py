@@ -24,6 +24,7 @@ from app.core.scoping import scope_condition
 from app.core.product_codes import StockCondition
 from app.core.stock_codes import StockOwner, SubWarehouseKind, WarehouseLevel
 from app.modules.catalog.model import Warehouse
+from app.modules.catalog.warehouse_rules import keeper_scope_message
 from app.modules.product.model import Product, ProductBrand
 
 from .model import StockBalance, StockLevel
@@ -48,12 +49,14 @@ class Viewer:
     value_companies: set[int] | None = field(default_factory=set)   # None = mọi công ty
     can_stock: bool = True               # có `stock.read` (màn 1 mở bằng `warehouse.read` cũng được)
     can_incoming: bool = True            # có `purchase_order.read`: thấy *ĐMH đang về*, *Cần đặt thêm* (N2-5)
+    scope_message: str | None = None     # *Chưa được giao kho nào*: phạm vi `stock` chỉ là *của mình* mà chưa gán kho (D13)
 
     @classmethod
     def of(cls, db: Session, user, profile: dict) -> "Viewer":
         viewer = cls(db, user, profile, can_value=user_has_permission(db, user, "stock_value", "read"),
                      can_stock=user_has_permission(db, user, "stock", "read"),
                      can_incoming=user_has_permission(db, user, "purchase_order", "read"))
+        viewer.scope_message = keeper_scope_message(db, user, profile, "stock")
         if viewer.can_value:
             cond = scope_condition(StockBalance, "stock_value", user, profile, "read")
             viewer.value_companies = None if cond is None else {
@@ -616,7 +619,7 @@ def build_site_matrix(viewer: Viewer, site: Warehouse, params: dict) -> dict:
         r.pop("_companies", None)
     return {"site": serialize_site(db, site, tree, summary=None, sub_stock=_stock_map(balances), used=used,
                                    groups=groups, names=names),
-            "subs": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value,
+            "subs": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
             "can_see_incoming": viewer.can_incoming}
 
 
@@ -685,7 +688,7 @@ def _sub_stock(viewer: Viewer, site: Warehouse, tree: WarehouseTree, sub_id: int
         r.pop("_companies", None)
     return {"site": serialize_site(db, site, tree, summary=None, sub_stock=_stock_map(balances), used=used,
                                    groups=groups, names=names),
-            "subs": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value,
+            "subs": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
             "can_see_incoming": viewer.can_incoming}
 
 
@@ -821,7 +824,7 @@ def build_total_matrix(viewer: Viewer, params: dict, *, late_days: int = 7) -> d
     page, total = _sort_page(rows, params, viewer.can_value, ("product_code", "asc"))
     for r in page:
         r.pop("_companies", None)
-    return {"sites": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value,
+    return {"sites": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
             "can_see_incoming": viewer.can_incoming}
 
 
@@ -843,7 +846,7 @@ def build_lookup(viewer: Viewer, params: dict) -> dict:
         for r in page:
             for k in ("_companies", "scrap_value", "defect_value"):
                 r.pop(k, None)
-        return {"mode": mode, "sites": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value,
+        return {"mode": mode, "sites": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
             "can_see_incoming": viewer.can_incoming}
     rows = sub_rows(viewer, params)
     site_id, kind = param_int(params, "site_id"), param_int(params, "sub_kind")
@@ -871,7 +874,7 @@ def build_lookup(viewer: Viewer, params: dict) -> dict:
             r.pop(k, None)
     columns = [{"id": s.id, "code": s.code, "name": s.name, "kind": site_kind(s), "sub_kind": None, "counted": True}
                for s in tree.all_sites()]
-    return {"mode": mode, "sites": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value,
+    return {"mode": mode, "sites": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
             "can_see_incoming": viewer.can_incoming}
 
 

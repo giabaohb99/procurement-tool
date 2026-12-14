@@ -93,7 +93,8 @@ export function ReceivingItemCard({
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {item.spec && <span>Quy cách: {item.spec}</span>}
-            <span>Thương hiệu: {item.brand_name || 'Dùng chung'}</span>
+            {/*  Mã chưa gán thương hiệu: mọi lối nhập ghi DEGO (70c8dca1c), cùng chữ ô lọc của máy chủ. */}
+            <span>Thương hiệu: {item.brand_name || 'Chưa có thương hiệu (nhập kho là DEGO)'}</span>
             <span>Đơn vị: {item.unit}</span>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">

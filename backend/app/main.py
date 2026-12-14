@@ -634,6 +634,9 @@ app.include_router(delegation_router)
 from app.modules.usage_profile.telemetry_controller import router as telemetry_router  # noqa: E402
 from app.modules.usage_profile.controller import router as usage_profile_router  # noqa: E402
 app.include_router(telemetry_router)
+from app.modules.formula_view_session.controller import sessions_router as formula_view_session_router, stats_router as formula_view_stats_router  # noqa: E402,E501  duoc-CR-818
+app.include_router(formula_view_session_router)   # duoc-CR-818: /api/formula-view-sessions (mở, nhịp, đóng)
+app.include_router(formula_view_stats_router)     # duoc-CR-818: /api/formula-view-stats (số liệu theo bản, chỉ người duyệt)
 app.include_router(usage_profile_router)
 #  duoc-CR-655: báo cáo "Mức dùng chức năng" (ReportKey 15)
 from app.modules.feature_usage.controller import router as feature_usage_router  # noqa: E402
