@@ -5,7 +5,13 @@ import type { ListParams } from '@/shared/types/api'
 import { stockApi } from '../api/stock-api'
 import { warehouseSiteApi } from '../api/warehouse-site-api'
 import type { InternalMovePayload } from '../types/stock-doc'
-import type { QcDonePayload, SiteCreatePayload, SiteUpdatePayload } from '../types/warehouse-site'
+import type {
+  QcDonePayload,
+  SiteCreatePayload,
+  SiteUpdatePayload,
+  SubWarehouse,
+  WarehouseSite,
+} from '../types/warehouse-site'
 import type { SubSaveOperation } from '../utils/sub-warehouse-draft'
 
 /** Danh mục kho dạng cây (màn 1, màn 2). Vài chục dòng, nạp trọn một lần rồi lọc tại chỗ. */
@@ -27,28 +33,39 @@ export function useSiteMatrix<Row>(siteId: number, params: ListParams, { enabled
   })
 }
 
+/** Báo từng bước đã xong cho hộp thoại, để lưu dừng giữa chừng thì bấm Lưu lần nữa chỉ gửi phần còn lại (rà phần B, C2). */
+export interface SiteSaveProgress {
+  /** Kho vật lý đã lưu. */
+  onSiteSaved?: (site: WarehouseSite) => void
+  /** Một việc của bảng kho con đã xong; `created` là kho con máy chủ trả về cho việc tạo. */
+  onSubSaved?: (op: SubSaveOperation, created: SubWarehouse | null) => void
+}
+
 /**
  * Lưu hộp thoại Thêm / sửa kho: kho vật lý trước, rồi lần lượt từng việc của bảng kho con. Chạy tuần tự để lỗi ở việc thứ n
- * dừng ngay, những việc trước đã lưu vẫn hiện đúng sau khi nạp lại.
+ * dừng ngay; mỗi bước xong báo qua `SiteSaveProgress` để hộp ghi ngay vào bảng của nó.
  */
 export function useSaveWarehouseSite() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (
       input:
-        | { siteId: null; site: SiteCreatePayload; subOps: SubSaveOperation[] }
-        | { siteId: number; site: SiteUpdatePayload; subOps: SubSaveOperation[] },
+        | ({ siteId: null; site: SiteCreatePayload; subOps: SubSaveOperation[] } & SiteSaveProgress)
+        | ({ siteId: number; site: SiteUpdatePayload; subOps: SubSaveOperation[] } & SiteSaveProgress),
     ) => {
       const saved =
         input.siteId === null
           ? await warehouseSiteApi.createSite(input.site)
           : await warehouseSiteApi.updateSite(input.siteId, input.site)
+      input.onSiteSaved?.(saved)
       const targetId = input.siteId ?? saved.id
       const { subOps } = input
       for (const op of subOps) {
-        if (op.type === 'create') await warehouseSiteApi.createSub(targetId, op.payload)
+        let created: SubWarehouse | null = null
+        if (op.type === 'create') created = await warehouseSiteApi.createSub(targetId, op.payload)
         else if (op.type === 'update') await warehouseSiteApi.updateSub(op.id, op.payload)
         else await warehouseSiteApi.deleteSub(op.id)
+        input.onSubSaved?.(op, created)
       }
       return saved
     },

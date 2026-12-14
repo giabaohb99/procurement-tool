@@ -172,7 +172,7 @@ export interface ReceivingPoDetail {
   my_warehouses: ReceivingWarehouse[]
 }
 
-/** Một giá trị của ô lọc công ty / thương hiệu. Thương hiệu `id` 0 là *Dùng chung*. */
+/** Một giá trị của ô lọc công ty / thương hiệu. Thương hiệu `id` 0 là mã chưa có thương hiệu (máy chủ đặt tên, nhập kho là DEGO). */
 export interface ReceivingFilterOption {
   id: number
   name: string

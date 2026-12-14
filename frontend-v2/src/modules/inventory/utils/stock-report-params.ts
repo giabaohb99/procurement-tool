@@ -11,7 +11,7 @@ export const LEDGER_REPORT_CODE = 'KB02'
 export const BOOL_ON = '1'
 export const BOOL_OFF = '0'
 
-/** Ô lọc chọn một id: chỉ nhận chuỗi số; riêng thương hiệu nhận cả `0` (*Dùng chung*). */
+/** Ô lọc chọn một id: chỉ nhận chuỗi số; riêng thương hiệu nhận cả `0` (*Chưa có thương hiệu*). */
 const ID_TYPES: ReadonlySet<StockReportFilterType> = new Set([
   'warehouse',
   'warehouse_group',
@@ -99,7 +99,7 @@ export function buildReportFilterParams(
     if (ID_TYPES.has(spec.type)) {
       if (!/^\d+$/.test(raw)) continue
       const num = Number(raw)
-      //  `0` chỉ có nghĩa ở thương hiệu (hàng dùng chung); id 0 của kho, mã... là giá trị không tồn tại.
+      //  `0` chỉ có nghĩa ở thương hiệu (hàng chưa có thương hiệu); id 0 của kho, mã... là giá trị không tồn tại.
       if (num === 0 && spec.type !== 'brand') continue
       params[spec.key] = num
     } else if (spec.type === 'date_from' || spec.type === 'date_to') {
@@ -124,7 +124,7 @@ export function buildReportFilterParams(
 export interface LedgerDrillTarget {
   warehouseId: number
   productId: number
-  /** `null` = hàng dùng chung, gửi `0`. */
+  /** `null` = hàng chưa có thương hiệu, gửi `0`. */
   brandId: number | null
   condition: number
 }

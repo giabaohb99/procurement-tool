@@ -8,6 +8,9 @@ import {
   describeSubStock,
   formatCompactMoney,
   getFirstUsableSub,
+  getMoveFromSub,
+  formatSubLabel,
+  pickDefectReasonCode,
   getSubAction,
   needsDefectTransfer,
   sortSubColumns,
@@ -37,6 +40,42 @@ describe('sub warehouse columns', () => {
     expect(getFirstUsableSub(DEGO_CT.subs)?.code).toBe('NLDEGO')
     expect(getFirstUsableSub([makeSub({ id: 1, code: 'L', name: 'Lỗi', sub_kind: 3 })])).toBeUndefined()
     expect(getFirstUsableSub([])).toBeUndefined()
+  })
+
+  //  L6 (chạy thử phiếu kho 14/12): phiếu chuyển lỗi / hủy mở từ hộp D15 thiếu Loại nhập xuất, phải bấm thêm mấy bước.
+  it('picks the reason of a defect transfer from the two ends', () => {
+    expect(pickDefectReasonCode(1, 3)).toBe('PHAT_HIEN_LOI')
+    expect(pickDefectReasonCode(2, 5)).toBe('PHAT_HIEN_LOI')
+    expect(pickDefectReasonCode(3, 5)).toBe('PHAT_HIEN_LOI')
+    expect(pickDefectReasonCode(3, 1)).toBe('XU_LY_XONG')
+    expect(pickDefectReasonCode(5, 2)).toBe('XU_LY_XONG')
+    expect(pickDefectReasonCode(1, 2)).toBe('')
+    expect(pickDefectReasonCode(undefined, null)).toBe('')
+  })
+
+  //  L7: công ty có hơn chục kho con cùng tên Hủy, Lỗi, Chờ kiểm.
+  it('names a sub warehouse together with its physical site', () => {
+    expect(formatSubLabel('Kho Lab Dego', 'Chờ kiểm')).toBe('Kho Lab Dego / Chờ kiểm')
+    expect(formatSubLabel('', 'Lỗi')).toBe('Lỗi')
+  })
+
+  //  N4 (rà phần B): hộp *Chuyển giữa kho con* mở ở kho con Dùng được đầu tiên dù nó trống, thủ kho phải đổi thêm một bước.
+  it('opens the move dialog from the first usable sub that holds goods', () => {
+    const emptyFirst = DEGO_CT.subs.map((sub) => (sub.id === 11 ? { ...sub, item_count: 0 } : sub))
+    expect(getMoveFromSub(DEGO_CT.subs)?.code).toBe('NLDEGO')
+    expect(getMoveFromSub(emptyFirst)?.code).toBe('VTBBDEGO')
+  })
+
+  it('falls back to the first usable sub, then to any active ledger sub, never to a stopped or ledger-off one', () => {
+    const noCounts = DEGO_CT.subs.map((sub) => ({ ...sub, item_count: undefined }))
+    expect(getMoveFromSub(noCounts)?.code).toBe('NLDEGO')
+    const onlyDefect = [
+      makeSub({ id: 1, code: 'H', name: 'Hủy', sub_kind: 5, uses_stock_ledger: false, item_count: 3 }),
+      makeSub({ id: 2, code: 'U', name: 'Nguyên liệu', sub_kind: 1, is_active: false, item_count: 9 }),
+      makeSub({ id: 3, code: 'L', name: 'Lỗi', sub_kind: 3, item_count: 0 }),
+    ]
+    expect(getMoveFromSub(onlyDefect)?.code).toBe('L')
+    expect(getMoveFromSub([])).toBeUndefined()
   })
 
   it('offers QC done on pending, move out on defect and scrap, nothing elsewhere', () => {

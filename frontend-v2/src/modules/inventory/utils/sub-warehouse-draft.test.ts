@@ -50,23 +50,23 @@ describe('diffSubWarehouses', () => {
 
   it('sends code and kind for a sub warehouse without documents', () => {
     const next = drafts().map((d) => (d.code === 'TPDEGO' ? { ...d, code: 'TPMOI', sub_kind: 2 } : d))
-    expect(diffSubWarehouses(original, next)).toEqual([{ type: 'update', id: 13, payload: { code: 'TPMOI', sub_kind: 2 } }])
+    expect(diffSubWarehouses(original, next)).toEqual([{ type: 'update', key: 'sub-13', id: 13, payload: { code: 'TPMOI', sub_kind: 2 } }])
   })
 
   it('replaces the whole item group set, sorted and without duplicates, only when it changed', () => {
     const same = drafts().map((d) => (d.id === 12 ? { ...d, item_group_ids: [7, 7] } : d))
     expect(diffSubWarehouses(original, same)).toEqual([])
     const next = drafts().map((d) => (d.id === 12 ? { ...d, item_group_ids: [9, 7, 9] } : d))
-    expect(diffSubWarehouses(original, next)).toEqual([{ type: 'update', id: 12, payload: { item_group_ids: [7, 9] } }])
+    expect(diffSubWarehouses(original, next)).toEqual([{ type: 'update', key: 'sub-12', id: 12, payload: { item_group_ids: [7, 9] } }])
     const cleared = drafts().map((d) => (d.id === 12 ? { ...d, item_group_ids: [] } : d))
-    expect(diffSubWarehouses(original, cleared)).toEqual([{ type: 'update', id: 12, payload: { item_group_ids: [] } }])
+    expect(diffSubWarehouses(original, cleared)).toEqual([{ type: 'update', key: 'sub-12', id: 12, payload: { item_group_ids: [] } }])
   })
 
   it('deletes first, skips documented ones, and renumbers the order without removed rows', () => {
     const next = drafts().map((d) => (d.id === 11 || d.id === 13 ? { ...d, removed: true } : d))
     const ops = diffSubWarehouses(original, next)
     //  11 có phiếu: không xóa; 13 chưa có phiếu: xóa, đứng đầu danh sách việc.
-    expect(ops[0]).toEqual({ type: 'delete', id: 13 })
+    expect(ops[0]).toEqual({ type: 'delete', key: 'sub-13', id: 13 })
     expect(ops.some((op) => op.type === 'delete' && op.id === 11)).toBe(false)
   })
 
@@ -77,6 +77,7 @@ describe('diffSubWarehouses', () => {
     expect(ops).toEqual([
       {
         type: 'create',
+        key: added.key,
         payload: {
           code: 'DEGOCTL2',
           name: 'Lỗi 2',
@@ -92,12 +93,12 @@ describe('diffSubWarehouses', () => {
 
   it('normalises the alias list and keeps old codes untouched', () => {
     const next = drafts().map((d) => (d.id === 13 ? { ...d, alias: ' a , ,b ' } : d))
-    expect(diffSubWarehouses(original, next)).toEqual([{ type: 'update', id: 13, payload: { alias: 'a,b' } }])
+    expect(diffSubWarehouses(original, next)).toEqual([{ type: 'update', key: 'sub-13', id: 13, payload: { alias: 'a,b' } }])
   })
 
   it('sends is_active only for saved rows that were switched off', () => {
     const next = drafts().map((d) => (d.id === 15 ? { ...d, is_active: false } : d))
-    expect(diffSubWarehouses(original, next)).toEqual([{ type: 'update', id: 15, payload: { is_active: false } }])
+    expect(diffSubWarehouses(original, next)).toEqual([{ type: 'update', key: 'sub-15', id: 15, payload: { is_active: false } }])
   })
 })
 

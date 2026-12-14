@@ -23,7 +23,7 @@ import { useReceivingFilterOptions, useReceivingPos } from '../hooks/use-receivi
 import type { ReceivingPoRow } from '../types/receiving'
 import { buildScopeNotice } from '../utils/stock-scope'
 
-/** Mốc "tất cả" của ô chọn. KHÔNG dùng `0`: `brand_id = 0` là nhóm *Dùng chung* thật (bẫy bảng có bộ lọc). */
+/** Mốc "tất cả" của ô chọn. KHÔNG dùng `0`: `brand_id = 0` là nhóm mã chưa có thương hiệu thật (bẫy bảng có bộ lọc). */
 const ALL = 'all'
 const FILTER_KEYS = ['warehouse_code', 'company_id', 'brand_id', 'receipt_state']
 
@@ -204,7 +204,7 @@ export function ReceivingListPage() {
       onChange={setBrandId}
       options={[
         { value: ALL, label: 'Tất cả thương hiệu' },
-        //  Máy chủ đã trả nhóm *Dùng chung* với `id` 0 khi có mã hàng chưa gắn thương hiệu.
+        //  Máy chủ đã trả nhóm `RECEIPT_NO_BRAND_LABEL` với `id` 0 khi có mã hàng chưa gắn thương hiệu; màn không ghi cứng chữ.
         ...(options?.brands ?? []).map((brand) => ({ value: String(brand.id), label: brand.name })),
       ]}
       placeholder="Thương hiệu"

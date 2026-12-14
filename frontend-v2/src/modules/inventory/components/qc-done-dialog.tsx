@@ -2,12 +2,12 @@ import { useRef, useState } from 'react'
 
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { NumberInput } from '@/shared/ui/number-input'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { useCompleteQc } from '../hooks/use-warehouse-sites'
 import type { SubStockRow } from '../types/warehouse-site'
-import { parseQcQty, validateQcSplit } from '../utils/qc-split'
+import { validateQcSplit } from '../utils/qc-split'
 
 interface QcDoneDialogProps {
   siteId: number
@@ -32,16 +32,15 @@ export function QcDoneDialog({ siteId, subId, row, onClose }: QcDoneDialogProps)
 }
 
 function QcDoneBody({ siteId, subId, row, onClose }: { siteId: number; subId: number; row: SubStockRow; onClose: () => void }) {
-  const [passedText, setPassedText] = useState(String(row.qty))
-  const [failedText, setFailedText] = useState('0')
+  //  Ô số chung đọc kiểu Việt (dấu chấm ngăn nghìn, dấu phẩy thập phân); tự đọc thì 1.000 thành 1 (rà phần B, C1).
+  const [passed, setPassed] = useState(Number(row.qty))
+  const [failed, setFailed] = useState(0)
   const [error, setError] = useState('')
   const sending = useRef(false)
   const complete = useCompleteQc(siteId)
 
   const handleSubmit = async () => {
     if (sending.current) return
-    const passed = parseQcQty(passedText)
-    const failed = parseQcQty(failedText)
     const message = validateQcSplit(passed, failed, row.qty)
     setError(message)
     if (message) return
@@ -84,11 +83,11 @@ function QcDoneBody({ siteId, subId, row, onClose }: { siteId: number; subId: nu
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <Label htmlFor="qc-passed">Số đạt</Label>
-          <Input id="qc-passed" inputMode="decimal" value={passedText} onChange={(event) => setPassedText(event.target.value)} />
+          <NumberInput id="qc-passed" value={passed} onChange={setPassed} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="qc-failed">Số không đạt</Label>
-          <Input id="qc-failed" inputMode="decimal" value={failedText} onChange={(event) => setFailedText(event.target.value)} />
+          <NumberInput id="qc-failed" value={failed} onChange={setFailed} placeholder="0" />
         </div>
       </div>
       {error && (

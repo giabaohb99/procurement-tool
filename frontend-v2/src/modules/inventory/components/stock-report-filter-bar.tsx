@@ -24,11 +24,12 @@ import {
   useSupplierSearch,
 } from '../hooks/use-stock-catalog'
 import type { StockReportFilterSpec } from '../types/stock-report'
+import { NO_BRAND_LABEL } from '../utils/stock-brand'
 import { BOOL_OFF, BOOL_ON } from '../utils/stock-report-params'
 
 /**
  * Mốc *tất cả* của ô chọn (Radix không nhận mục có giá trị rỗng). Đổi ra chuỗi rỗng trước khi ghi đường dẫn; KHÔNG dùng `0`
- * vì `0` ở ô thương hiệu là *Dùng chung*, một giá trị lọc thật.
+ * vì `0` ở ô thương hiệu là *Chưa có thương hiệu*, một giá trị lọc thật.
  */
 const ALL = '__all'
 
@@ -223,12 +224,12 @@ function CompanyFilter({ spec, value, onChange }: FilterControlProps) {
   return <OptionSelect spec={spec} value={value} onChange={onChange} options={options} allLabel="Mọi công ty" />
 }
 
-/** Thương hiệu hàng hóa, có mục *Dùng chung* (`0`). Danh sách thương hiệu cần `product.read`; thiếu thì còn *Dùng chung*. */
+/** Thương hiệu hàng hóa, có mục *Chưa có thương hiệu* (`0`). Danh sách thương hiệu cần `product.read`; thiếu thì còn mục đó. */
 function BrandFilter({ spec, value, onChange }: FilterControlProps) {
   const { can } = usePermission()
   const { data } = useProductBrands({ enabled: can('product', 'read') })
   const options = [
-    { value: '0', label: 'Dùng chung' },
+    { value: '0', label: NO_BRAND_LABEL },
     ...(data?.items ?? []).map((b) => ({ value: String(b.id), label: b.name })),
   ]
   return <OptionSelect spec={spec} value={value} onChange={onChange} options={options} allLabel="Mọi thương hiệu" />

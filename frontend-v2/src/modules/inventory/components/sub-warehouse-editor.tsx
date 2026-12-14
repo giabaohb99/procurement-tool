@@ -26,6 +26,10 @@ interface SubWarehouseEditorProps {
    * (`SiteSubIn`) không nhận hai mã đó, sửa sau khi tạo.
    */
   isNew?: boolean
+  /** Có nút *Thêm kho con* (kho đã có cần `warehouse.create`, rà phần B N1). */
+  canCreate?: boolean
+  /** Có nút xóa ở dòng ĐÃ LƯU (cần `warehouse.delete`); dòng mới chưa lưu luôn bỏ được. */
+  canDelete?: boolean
 }
 
 function formatCounted(counted: boolean | undefined): string {
@@ -53,6 +57,8 @@ export function SubWarehouseEditor({
   onChange,
   itemGroups,
   isNew = false,
+  canCreate = true,
+  canDelete = true,
 }: SubWarehouseEditorProps) {
   const [expanded, setExpanded] = useState<Set<string>>(
     () => new Set(drafts.filter((draft) => draft.misa_code || draft.alias).map((draft) => draft.key)),
@@ -227,7 +233,7 @@ export function SubWarehouseEditor({
                           {draft.is_active ? 'Ngừng dùng' : 'Dùng lại'}
                         </Button>
                       )}
-                      {!locked && (
+                      {!locked && (draft.id === null || canDelete) && (
                         <Button
                           type="button"
                           variant="ghost"
@@ -283,10 +289,12 @@ export function SubWarehouseEditor({
         </table>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...drafts, createSubDraft()])}>
-          <Plus className="size-4" />
-          Thêm kho con
-        </Button>
+        {canCreate && (
+          <Button type="button" variant="outline" size="sm" onClick={() => onChange([...drafts, createSubDraft()])}>
+            <Plus className="size-4" />
+            Thêm kho con
+          </Button>
+        )}
         {drafts.some((draft) => draft.removed) && (
           <Button
             type="button"

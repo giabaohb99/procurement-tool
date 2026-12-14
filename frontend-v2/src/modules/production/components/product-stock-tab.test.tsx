@@ -77,7 +77,7 @@ describe('ProductStockTab', () => {
       isError: false,
     }
     renderTab()
-    expect(screen.getAllByText('Dùng chung')).toHaveLength(2)
+    expect(screen.getAllByText('Chưa có thương hiệu')).toHaveLength(2)
     expect(screen.getByText(/1\.510,5 cái|1,510\.5 cái|1510,5 cái/)).toBeInTheDocument()
     expect(screen.queryByText('Giá trị')).not.toBeInTheDocument()
   })

@@ -550,6 +550,10 @@ cập nhật theo ĐMH ngày dd/mm/yyyy* trên bảng dòng. Ô đơn giá, thà
 chữ nhỏ bên dưới, giá không đổi thì chỉ một số. Người không được xem giá không thấy câu này, không thấy số nào, không có số 0 hay
 nhãn thay thế. 470 bài kiểm của thư mục Kho đạt.
 
+**Dòng phiếu hủy trên thẻ kho (14/12/2026, L8):** màn lịch sử nhập xuất của mã hiện chữ máy chủ ghi sẵn *Hủy phiếu <số gốc>* ở
+cột Lý do, in nghiêng màu xám để tách khỏi dòng thường. Máy chủ gửi id phiếu gốc thì chữ đó bấm được để mở phiếu gốc; số phiếu ở cột
+Số phiếu vẫn mở chính phiếu hủy. Id phiếu gốc trên dòng thẻ kho đã nhờ phần máy chủ thêm; chưa có thì chữ chỉ để đọc.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
@@ -573,6 +577,19 @@ Kiểm kiểu, lint không lỗi; 793 bài của thư mục Kho và Sản xuất
 
 Phiếu kiểm kê: dòng đếm đã lưu mà máy chủ giấu tồn sổ (kho ngoài phạm vi xem tồn của người xem) thì cột *Tồn sổ* ghi dấu gạch kèm
 câu *Không có quyền xem tồn kho này*, cột chênh lệch để trống để khỏi lộ tồn sổ; dòng đếm mới chưa lưu vẫn ghi *Lưu để tính*.
+Hộp xác nhận phiếu: tồn bị giấu thì cột *Thay đổi* cũng ghi dấu gạch, vì lấy số đếm trừ số thay đổi là ra tồn sổ. Màn nhận hàng theo
+ĐMH: mã chưa có thương hiệu ghi *Chưa có thương hiệu (nhập kho là DEGO)* như ô lọc của máy chủ, thay chữ *Dùng chung*.
+
+Bỏ hẳn chữ *Dùng chung* của thương hiệu ở giao diện Kho theo luật nhập mới (thương hiệu của mã, chưa có thì DEGO). Phiếu nhập lập
+tay: ô thương hiệu để trống ghi *Theo mã (chưa có thì DEGO)*, máy chủ điền khi lưu; vẫn chọn được thương hiệu khác. Phiếu xuất,
+chuyển, điều chỉnh và các màn tồn, ô lọc, tab Tồn kho của sản phẩm: dòng không thương hiệu ghi *Chưa có thương hiệu*; màn ưu tiên
+nhãn máy chủ gửi. Ba đường máy chủ vẫn gửi chữ *Dùng chung* (bảng tồn, báo cáo, thẻ nhận hàng) nên màn còn hiện chữ cũ tới khi
+phần máy chủ đổi.
+
+Sửa theo bản rà (bản đầu bị trả lại): phiếu nhập đã xác nhận mà dòng không có thương hiệu nay ghi *Chưa có thương hiệu*, vì hàng
+đã vào dòng tồn trống; chỉ phiếu nhập đang sửa mới ghi gợi ý *Theo mã (chưa có thì DEGO)*. Đổi mã ở dòng phiếu nhập thì thương
+hiệu về trống để máy chủ theo mã mới. Ô *Thương hiệu nhận* của phiếu chuyển: mục trống ghi *Giữ thương hiệu nguồn*. Màn Kho tổng
+và Tồn kho ghi *Chưa có thương hiệu* như màn kho. Hộp xác nhận gạch cột *Thay đổi* cả khi máy chủ chỉ giấu riêng số thay đổi.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam
@@ -745,8 +762,16 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   sẵn có ô ghi chú bắt buộc, nút Lập phiếu chuyển ra ở Lỗi, Hủy mở thẳng phiếu chuyển. Gỡ bảng tồn kho
   cũ không còn màn nào dùng. Hộp Thêm / sửa kho: bỏ nút Xóa kho, hộp Thêm kho có bảng kho con điền sẵn theo mẫu của loại
   địa điểm (đổi loại thì điền lại, sửa được rồi gửi cùng lần tạo), mã kế toán và mã liên kết của kho con chuyển xuống dòng
-  mở rộng, cột Đang có hàng ghi số mã.
-  Mã nguồn: `frontend-v2/src/modules/inventory/` (types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
+  mở rộng, cột Đang có hàng ghi số mã. Sửa theo lượt rà độc lập phần B: ô số lượng của hộp Chuyển giữa kho con và hai ô của hộp
+  Kiểm xong dùng ô số chung (gõ 1.000 là một nghìn, trước đó bị ghi thành 1), dưới ô ghi số sẽ chuyển kèm đơn vị; hộp Sửa kho
+  lưu dừng giữa chừng thì việc đã xong ghi ngay vào bảng trong hộp nên bấm Lưu lần nữa không tạo trùng kho con, không gửi lại
+  việc xóa, câu lỗi nêu đúng kho con hỏng; nút Thêm kho con và nút xóa kho con theo quyền tạo, quyền xóa kho; nút Kiểm xong ẩn
+  bằng một công tắc tới khi máy chủ có đường kiểm xong; đổi kho con đi thì ô mã bỏ ngay dòng của kho con cũ; hộp mở ở kho con
+  Dùng được đầu tiên đang có hàng; ô tồn và giá trị bằng 0 để trống; bảng mẫu kho con chỉ ở hộp Thêm kho; bài kiểm hộp Thêm /
+  sửa kho chạy nhanh lại (đặt chữ một lần thay vì gõ từng phím). Theo lượt chạy thử phiếu kho: ô số lượng không điền sẵn số
+  tồn, có nút Chuyển hết, bấm vào ô là bôi đen hết nên gõ là thay số cũ; phiếu chuyển lỗi / hủy mở từ hộp đã điền sẵn Loại nhập
+  xuất (Phát hiện lỗi khi vào Lỗi / Hủy, Xử lý xong khi ra); ô chọn kho con, câu báo và dải đầu kho con ghi kèm tên kho vật lý.
+  Mã nguồn: `frontend-v2/src/modules/inventory/` (config/stock-features.ts, types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
   utils/site-stock.ts, utils/warehouse-tree-rows.ts, utils/sub-warehouse-draft.ts, utils/qc-split.ts, components/site-*.tsx,
   components/sub-warehouse-*.tsx, components/qc-done-dialog.tsx, pages/warehouse-site-*-page.tsx).
 

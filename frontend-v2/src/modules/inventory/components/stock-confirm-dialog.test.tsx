@@ -58,10 +58,21 @@ describe('StockConfirmDialog', () => {
     expect(onAgree).toHaveBeenCalledTimes(1)
   })
 
+  it('writes a dash in Thay đổi when only qty_change is hidden, never 0', () => {
+    renderDialog({ posted: false, errors: [], warnings: [], lines: [{ ...leg, qty_change: null }] })
+    const cells = screen.getByText('VT01').closest('tr')!.querySelectorAll('td')
+    expect(cells[3].textContent).toBe('10')
+    expect(cells[4].textContent).toBe('—')
+    expect(cells[4]).toHaveAttribute('title', 'Không có quyền xem tồn kho này')
+  })
+
   it('writes a dash for hidden stock (null) and paints nothing red', () => {
     renderDialog({ posted: false, errors: [], warnings: [], lines: [{ ...leg, qty_before: null, qty_after: null }] })
     const cells = screen.getByText('VT01').closest('tr')!.querySelectorAll('td')
     expect(cells[3].textContent).toBe('—')
+    //  Cột Thay đổi cũng gạch: số đếm trừ thay đổi là ra tồn sổ.
+    expect(cells[4].textContent).toBe('—')
+    expect(cells[4]).toHaveAttribute('title', 'Không có quyền xem tồn kho này')
     expect(cells[5].textContent).toBe('—')
     expect(cells[5].className).not.toContain('text-destructive')
     expect(cells[3]).toHaveAttribute('title', 'Không có quyền xem tồn kho này')

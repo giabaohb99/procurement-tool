@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { STOCK_FEATURES } from '../config/stock-features'
 import { DEFECT_ROW, makeMatrixResult, MATRIX_ROWS, PENDING_ROW, PORT, TREE } from '../utils/warehouse-site-fixture'
 import { WarehouseSiteDetailPage } from './warehouse-site-detail-page'
 
@@ -74,6 +75,7 @@ beforeEach(() => {
   apiPost.mockReset()
   serverSeesValue = true
   matrixPatch = {}
+  STOCK_FEATURES.qcDone = false
   granted = new Set([
     'warehouse.read',
     'warehouse.write',
@@ -153,18 +155,26 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(await screen.findByText('L2611')).toBeInTheDocument()
   })
 
-  it('splits pass and fail on QC done and posts both numbers for the stock line', async () => {
+  //  N2 (rà phần B): máy chủ chưa có đường qc-done, nút bấm ra 404. Ẩn bằng một công tắc tới khi cụm (c) lên.
+  it('hides QC done while the server has no qc-done route', async () => {
+    renderAt('/inventory/warehouses/10?sub=14')
+    await screen.findByText('L2611')
+    expect(screen.queryByRole('button', { name: 'Kiểm xong' })).toBeNull()
+    expect(screen.queryByText(/Kiểm xong: bấm nút/)).toBeNull()
+  })
+
+  it('splits pass and fail on QC done and posts both numbers for the stock line, read the Vietnamese way', async () => {
+    STOCK_FEATURES.qcDone = true
     apiPost.mockResolvedValue({})
     const user = renderAt('/inventory/warehouses/10?sub=14')
     await user.click(await screen.findByRole('button', { name: 'Kiểm xong' }))
     const passed = screen.getByLabelText('Số đạt')
     expect(passed).toHaveValue('100')
-    expect(screen.getByLabelText('Số không đạt')).toHaveValue('0')
+    expect(screen.getByLabelText('Số không đạt')).toHaveValue('')
     await user.clear(passed)
-    await user.type(passed, '70')
+    await user.type(passed, '70,5')
     const failed = screen.getByLabelText('Số không đạt')
-    await user.clear(failed)
-    await user.type(failed, '30')
+    await user.type(failed, '29,5')
     await user.click(screen.getByRole('button', { name: 'Xác nhận kiểm xong' }))
     await waitFor(() =>
       expect(apiPost).toHaveBeenCalledWith('/api/stock/subs/14/qc-done', {
@@ -172,17 +182,19 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
         brand_id: null,
         lot_code: 'L2611',
         owner_type: 1,
-        passed_qty: 70,
-        failed_qty: 30,
+        passed_qty: 70.5,
+        failed_qty: 29.5,
       }),
     )
   })
 
-  it('refuses a QC split above the pending quantity', async () => {
+  //  C1 (rà phần B): ô tự đọc dấu chấm là thập phân nên 1.000 thành 1 và lọt qua kiểm.
+  it('refuses a QC split above the pending quantity, reading 1.000 as one thousand', async () => {
+    STOCK_FEATURES.qcDone = true
     const user = renderAt('/inventory/warehouses/10?sub=14')
     await user.click(await screen.findByRole('button', { name: 'Kiểm xong' }))
-    await user.clear(screen.getByLabelText('Số không đạt'))
-    await user.type(screen.getByLabelText('Số không đạt'), '5')
+    await user.clear(screen.getByLabelText('Số đạt'))
+    await user.type(screen.getByLabelText('Số đạt'), '1.000')
     await user.click(screen.getByRole('button', { name: 'Xác nhận kiểm xong' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/vượt số đang chờ kiểm/)
     expect(apiPost).not.toHaveBeenCalled()
@@ -194,6 +206,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
   })
 
   it.each(['stock_doc.create', 'stock_doc.approve'])('has no QC button without %s', async (key) => {
+    STOCK_FEATURES.qcDone = true
     granted.delete(key)
     renderAt('/inventory/warehouses/10?sub=14')
     await screen.findByText('L2611')
@@ -289,6 +302,27 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(screen.queryByRole('button', { name: 'Chuyển giữa kho con' })).toBeNull()
   })
 
+  //  N6 (rà phần B): mã chỉ có ĐMH đang về ghi Tồn tại kho 0, Giá trị tồn 0, trái luật ô 0 để trống.
+  it('leaves zero on-hand and zero value blank for a code that is only on its way', async () => {
+    const onlyIncoming = {
+      ...MATRIX_ROWS[0],
+      product_code: 'CAN0029',
+      by_sub: {},
+      on_hand_qty: 0,
+      usable_qty: 0,
+      pending_qc_qty: 0,
+      defect_qty: 0,
+      scrap_qty: 0,
+      value: 0,
+      scrap_value: 0,
+    }
+    matrixPatch = { items: [onlyIncoming] }
+    renderAt()
+    const row = (await screen.findByText('CAN0029')).closest('tr')
+    expect(row).not.toBeNull()
+    expect(within(row as HTMLElement).queryByText('0')).toBeNull()
+  })
+
   it('opens the move-between-subs dialog from the first usable sub (D15)', async () => {
     const user = renderAt()
     await user.click(await screen.findByRole('button', { name: 'Chuyển giữa kho con' }))
@@ -328,10 +362,10 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(document.querySelectorAll('[data-kpi]')).toHaveLength(5)
   })
 
-  it('writes Dùng chung for a row without brand and sends brand_id 0 for the shared brand filter', async () => {
+  it('writes Chưa có thương hiệu for a row without brand and sends brand_id 0 for that filter', async () => {
     renderAt('/inventory/warehouses/10?brand=0')
     await screen.findByText('NAP0144')
-    expect(within(screen.getByText('NAP0144').closest('tr') as HTMLElement).getByText('Dùng chung')).toBeInTheDocument()
+    expect(within(screen.getByText('NAP0144').closest('tr') as HTMLElement).getByText('Chưa có thương hiệu')).toBeInTheDocument()
     expect(matrixParams()).toMatchObject({ brand_id: '0' })
   })
 
