@@ -114,6 +114,23 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-820-chuoi-migration-tu-db-trong | Nền tảng: chuỗi migration chạy được từ DB trống, kèm lệnh kiểm một bước
+- status: xong
+- date: 2026-12-14
+- pic: NSU209
+- tag: Bảo
+**Bối cảnh:** khi chạy thử bao-CR-818 trên MySQL tạm, chuỗi migration dựng từ DB trống bị vỡ giữa chừng nên phải dựng DB bằng create_all. Máy local mới cũng dựng DB trống bằng chính chuỗi này, nên ai dựng máy mới đều sẽ vấp.
+
+**Đã làm**
+- Dựng MySQL 8 tạm riêng, chạy lại từ trống và tìm đúng chỗ vỡ: migration fac1da01ec6e đổi cột ảnh đại diện của bảng tài khoản thành bắt buộc, nhưng cột đó chưa từng có migration nào tạo (DB dev gốc dựng từ model nên có sẵn). Báo cáo trước ghi nhầm là vỡ ở revision liền trước.
+- Sửa migration đó: có cột thì chạy đúng câu cũ, thiếu cột thì thêm cột đúng dạng câu cũ sẽ cho ra. DB đã có (dev, prod) không chạy lại migration này nên không đổi gì; không thêm migration mới.
+- Sau khi sửa, cả chuỗi chạy trọn từ trống tới head trong khoảng 4 phút. So lược đồ với model còn 189 chỗ lệch có sẵn từ trước (cột để trống được trong DB nhưng bắt buộc ở model, chỉ mục khác tên, một bảng sao lưu cũ); ghi thành tệp nền theo hướng đã chốt, không dọn trong việc này.
+- Thêm lệnh kiểm một bước: tự dựng MySQL tạm riêng, nâng từ trống, so lược đồ với tệp nền, đạt khi chuỗi chạy trọn và không có lệch mới, xong tự dọn. Đã chạy lệnh này: đạt.
+
+Còn lại: dọn 189 lệch nền là việc riêng, chỉ làm sau khi có ảnh lược đồ dev và prod để biết lệch nào có thật ở đó.
+Kiểm: lệnh kiểm chạy trên DB trống mới đạt (chuỗi tới head gopfv821, 0 khác biệt mới ngoài nền).
+Mã nguồn: backend/migrations/versions/fac1da01ec6e_add_can_cancel_to_permission.py, backend/scripts/kiem_chuoi_migration_tu_trong.sh, backend/scripts/so_luoc_do_voi_model.py, backend/scripts/chuoi_migration_lech_nen.txt; ghi chú vận hành doc/tai-lieu-ky-thuat/van-hanh/kiem-chuoi-migration-tu-db-trong.md.
+
 ## duoc-CR-818-san-pham-thoi-luong-xem-cong-thuc | Sản xuất: đo thời lượng xem công thức định mức, để đánh giá hành vi xem bất thường
 - status: xong
 - date: 2026-12-14
@@ -535,6 +552,17 @@ nhãn thay thế. 470 bài kiểm của thư mục Kho đạt.
 
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
+
+### bao-CR-810-giao-dien-cum-b | Giao diện cụm (b): gán thủ kho theo kho vật lý, câu *Chưa được giao kho nào*
+- status: xong
+- date: 2026-12-14
+Màn chi tiết kho vật lý gán thủ kho qua đường mới theo kho vật lý (thủ kho thấy mọi kho con) thay đường cũ theo từng kho. Dòng
+gán cũ còn nằm ở kho con ghi rõ *Kho con Chờ kiểm (dòng gán cũ)* và gỡ được ngay ở đó. Gán bị máy chủ từ chối (Kho tổng, kho hệ
+thống, trùng người) thì câu lỗi của máy chủ hiện nguyên văn dưới ô gán. Nút gán, gỡ theo quyền sửa phân quyền như cũ; không còn
+chỗ nào cho chọn kho con để gán. Bốn màn tồn (Kho tổng, Tồn kho, Chi tiết một mã, bảng tồn ở chi tiết kho) hiện câu *Chưa được
+giao kho nào. Liên hệ quản lý kho để được giao.* thay cho bảng trống khi máy chủ gửi câu này, dạng thông tin, không phải lỗi; màn
+không tự suy ra. Danh sách phiếu kho và màn nhận hàng chưa có câu vì máy chủ chưa gửi ở hai đường đó. Kiểm kiểu,
+lint không lỗi; 16 bài kiểm mới trong đó; 485 trên 486 bài của thư mục Kho đạt, bài còn lại là hộp Thêm kho hết giờ khi chạy chung (chạy riêng đạt).
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam

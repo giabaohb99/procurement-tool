@@ -644,7 +644,8 @@ export const queryKeys = {
     receivingPos: (params?: Record<string, unknown>) => ['inventory', 'receiving', 'list', params ?? {}] as const,
     receivingPo: (id: number) => ['inventory', 'receiving', 'detail', id] as const,
     receivingFilterOptions: () => ['inventory', 'receiving', 'filter-options'] as const,
-    warehouseKeepers: (warehouseId: number) => ['inventory', 'warehouse-keepers', warehouseId] as const,
+    //  Thủ kho của một kho vật lý (bao-CR-810 cụm b, `/api/stock/sites/{id}/keepers`), gồm dòng gán cũ còn ở kho con.
+    siteKeepers: (siteId: number) => ['inventory', 'site-keepers', siteId] as const,
     //  Ba màn tồn của mô hình kho ba cấp (bao-CR-810 phần C): Kho tổng, Tồn kho, Chi tiết một mã.
     totalMatrix: (params?: Record<string, unknown>) => ['inventory', 'total-matrix', params ?? {}] as const,
     totalMatrixExpand: (productCode: string, brandId: number | null | undefined, companyId?: number) =>

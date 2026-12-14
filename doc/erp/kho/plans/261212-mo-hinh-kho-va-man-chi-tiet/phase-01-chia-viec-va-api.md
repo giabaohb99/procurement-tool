@@ -275,6 +275,14 @@ kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ
 | Script dời dòng gán | Nhật ký ghi tên tài khoản kèm số |
 | Bài kiểm | `test_pham_vi_cua_minh_theo_kho_cr810.py` thêm 10 ca: kho đến thật, lập / sửa ngoài kho mình, luật theo hành động, hai vai, lấy tồn sổ, xem trước, công ty theo dòng gán, câu báo khi có quyền rộng hơn, KB06 cùng xuất Excel, cây kho cũ năm tầng. Sửa bảng khai: `test_pham_vi_cap_bac_ma_tran` lấy cột kho từ `KEEPER_WAREHOUSE_COLUMNS` (C1); `test_kho_phieu_nhap_xuat` người lập chưa có `stock.read` thì xem trước không có tồn (C2 b) |
 
+**Cụm (b) phần giao diện (14/12/2026, Agent 5, chỉ `frontend-v2`):**
+
+| Việc | Đã làm |
+|---|---|
+| Gán thủ kho | `api/warehouse-site-api.ts` `siteKeeperApi` gọi `/api/stock/sites/{id}/keepers`; `hooks/use-site-keepers.ts` thôi bọc đường cũ, bỏ `warehouseKeeperApi` và hai hook cũ. Bảng thủ kho thêm cột *Gán ở* (*Cả kho (mọi kho con)* hoặc *Kho con X (dòng gán cũ)*), ô thủ kho ở thẻ Thông tin chung ghi *đang gán ở kho con X*. Gán gọi `_silent`, câu lỗi 400 / 409 hiện nguyên văn dưới ô gán. Nút theo `role.write`, danh sách theo `role.read`. Không còn chỗ nào chọn kho con để gán |
+| Câu *Chưa được giao kho nào* | `scope_message` đọc ở bốn đường tồn (`total-matrix`, `lookup`, `sites/{id}/matrix`, `items/{code}`): thay câu bảng trống bằng chữ máy chủ kèm *Liên hệ quản lý kho để được giao.*; màn chi tiết một mã hiện một dòng thông tin. Danh sách phiếu kho, màn nhận hàng và `GET /api/stock/balances` chưa trả `scope_message`, nên chưa hiện |
+| Bài kiểm | `warehouse-keepers-tab.test.tsx`, `site-keepers-field.test.tsx`, `utils/site-keepers.test.ts`, `utils/stock-scope.test.ts`, bốn ca mới ở `stock-matrix-pages.test.tsx`; `warehouse-site-detail-page.test.tsx` đổi đường giả sang đường mới |
+
 ## 4. Lượt rà thiết kế
 
 Lượt rà theo vai thủ kho và kế toán xong ngày 12/12/2026: [reports/ra-soat-vai-thu-kho-ke-toan.md](reports/ra-soat-vai-thu-kho-ke-toan.md).

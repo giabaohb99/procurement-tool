@@ -378,6 +378,42 @@ describe('Total stock page (screen 3)', () => {
   })
 })
 
+//  bao-CR-810 cụm b (D13): máy chủ trả `scope_message` khi người xem chỉ có phạm vi *của mình* mà chưa được giao kho nào.
+describe('Not-assigned notice from the server (scope_message)', () => {
+  const NOTICE = 'Chưa được giao kho nào. Liên hệ quản lý kho để được giao.'
+
+  it('replaces the empty total-stock table with the server sentence, not an error', async () => {
+    routeApi({
+      '/api/stock/total-matrix': { sites: [], items: [], total: 0, kpi: undefined, scope_message: 'Chưa được giao kho nào' },
+    })
+    renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    expect(await screen.findByText(NOTICE)).toBeInTheDocument()
+    expect(screen.queryByText('Chưa có tồn nào.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps the server sentence on the lookup page even while filtering', async () => {
+    routeApi({ '/api/stock/lookup': { items: [], total: 0, scope_message: 'Chưa được giao kho nào' } })
+    renderAt('/inventory/lookup?short=1', <StockLookupPage />, '/inventory/lookup')
+    expect(await screen.findByText(NOTICE)).toBeInTheDocument()
+    expect(screen.queryByText('Không có mã nào khớp bộ lọc.')).not.toBeInTheDocument()
+  })
+
+  it('shows nothing extra when the server sends null (does not infer it from an empty table)', async () => {
+    granted = new Set(['stock.read'])
+    routeApi({ '/api/stock/total-matrix': { sites: [], items: [], total: 0, kpi: undefined, scope_message: null } })
+    renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    expect(await screen.findByText('Chưa có tồn nào.')).toBeInTheDocument()
+    expect(screen.queryByText(/Chưa được giao kho nào/)).not.toBeInTheDocument()
+  })
+
+  it('shows the sentence as a status line on the item page', async () => {
+    routeApi({ '/api/stock/items/': { ...ITEM, scope_message: 'Chưa được giao kho nào' } })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, '/inventory/items/:productCode')
+    expect(await screen.findByRole('status')).toHaveTextContent(NOTICE)
+  })
+})
+
 describe('Stock lookup page (screen 8)', () => {
   it('defaults to one row per item and switches to mode=sub, keeping it in the URL', async () => {
     const user = userEvent.setup()
