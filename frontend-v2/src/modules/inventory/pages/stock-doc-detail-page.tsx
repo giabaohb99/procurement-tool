@@ -247,13 +247,17 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const { data: reasonsData } = useStockReasons(docType)
   const warehouses = useMemo(() => warehousesData?.items ?? [], [warehousesData])
   const warehouseNameById = useMemo(() => new Map(warehouses.map((w) => [w.id, w.name])), [warehouses])
-  //  D15: phiếu chuyển vào kho con Lỗi / Hủy là *chuyển lỗi / hủy*, bắt lý do ở ô Ghi chú (luật 32). Phiếu đã lưu thì máy chủ đã
-  //  xếp kiểu; phiếu đang soạn thì đoán theo loại kho con của kho nhận trong danh mục.
-  const toSubKind = warehouses.find((w) => w.id === header.to_warehouse_id)?.sub_kind
+  //  D15 + N4-1: phiếu chuyển có một đầu (kho đi hoặc kho nhận) là kho con Lỗi / Hủy là *chuyển lỗi / hủy*, bắt lý do ở ô Ghi chú
+  //  (luật 32). Ví dụ hàng sửa xong từ kho Lỗi đưa về kho dùng được cũng phải ghi lý do. Phiếu đã lưu thì máy chủ đã xếp kiểu;
+  //  phiếu đang soạn thì đoán theo loại kho con của hai đầu trong danh mục.
+  const isDefectSub = (id: number | null | undefined) => {
+    const kind = id ? warehouses.find((w) => w.id === id)?.sub_kind : undefined
+    return kind === SUB_KIND.DEFECT || kind === SUB_KIND.SCRAP
+  }
   const defectTransfer =
     isTransferDoc(docType) &&
     (doc?.transfer_kind === TRANSFER_KIND_CODE.TO_DEFECT ||
-      (isDraft && (toSubKind === SUB_KIND.DEFECT || toSubKind === SUB_KIND.SCRAP)))
+      (isDraft && (isDefectSub(header.warehouse_id) || isDefectSub(header.to_warehouse_id))))
   const noteMissing = defectTransfer && !header.note.trim()
   //  Chỉ kho bật sổ kho sản xuất, không phải kho tổng, đang dùng mới nhận phiếu (máy chủ cũng chặn lúc xác nhận).
   const ledgerWarehouses = warehouses.filter((w) => w.uses_stock_ledger && !w.is_group && w.is_active)
@@ -760,7 +764,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
               header={header}
               editable={fieldEditable('note')}
               onChange={patchHeader}
-              hint={defectTransfer ? 'Phiếu chuyển vào kho con Lỗi hoặc Hủy phải ghi lý do.' : undefined}
+              hint={defectTransfer ? 'Phiếu chuyển vào hoặc ra khỏi kho con Lỗi / Hủy phải ghi lý do.' : undefined}
             />
             <TextField label="Ghi chú in trên phiếu" field="print_note" maxLength={500} multiline header={header} editable={fieldEditable('print_note')} onChange={patchHeader} />
           </div>
