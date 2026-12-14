@@ -185,13 +185,13 @@ def test_seed_khai_thuong_hieu_dego_khi_chua_co_va_khong_ghi_de(db):
     """N13: seed bảo đảm có thương hiệu DEGO để mã chưa có thương hiệu luôn nhận vào dòng DEGO; đã có (kể cả chữ thường, tên khác)
     thì không thêm, không sửa."""
     from app.modules.product.model import ProductBrand
-    from app.modules.stock.receipt_brand import default_brand_id
+    from app.modules.stock.receipt_brand import find_default_brand_id
     from app.seed import ensure_default_product_brand
 
-    assert default_brand_id(db) is None
+    assert find_default_brand_id(db) is None
     assert ensure_default_product_brand(db) is True
     db.commit()
-    brand_id = default_brand_id(db)
+    brand_id = find_default_brand_id(db)
     assert brand_id is not None
     assert ensure_default_product_brand(db) is False
     assert db.query(ProductBrand).filter(ProductBrand.code == "DEGO").count() == 1

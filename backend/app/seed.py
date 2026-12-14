@@ -1312,9 +1312,9 @@ def ensure_default_product_brand(db) -> bool:
     DEGO cho mã chưa có thương hiệu (thiếu DEGO thì lần nhận theo ĐMH vào dòng trống, nạp tồn ban đầu sau đó vào dòng DEGO: cùng mã
     cùng kho tách hai dòng tồn). Chỉ thêm khi chưa có (so mã không phân biệt hoa thường), không ghi đè. Nơi gọi tự commit."""
     from app.modules.product.model import ProductBrand
-    from app.modules.stock.receipt_brand import DEFAULT_BRAND_CODE, default_brand_id
+    from app.modules.stock.receipt_brand import DEFAULT_BRAND_CODE, find_default_brand_id
 
-    if default_brand_id(db):
+    if find_default_brand_id(db):
         return False
     db.add(ProductBrand(code=DEFAULT_BRAND_CODE, name=DEFAULT_BRAND_CODE, is_active=True))
     db.flush()
