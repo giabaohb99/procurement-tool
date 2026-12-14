@@ -105,7 +105,7 @@
     <a data-go="D">Hạn giấy tờ nơi gia công <span class="nn">mới</span></a>
   </nav>
   <main class="main">
-    <div class="note">Bản phác bao-CR-818, dữ liệu giả. Bản 0.3. Sáu khung: A danh sách hợp đồng · B biểu mẫu và chi tiết hợp đồng · C nhà cung cấp: ô Nơi gia công, tab Hợp đồng có sẵn, tab Giấy phép mới · D màn Hạn giấy tờ · E chuông và hộp cảnh báo trên đơn gia công (mẫu cho phần đơn hàng, CR này không làm màn đơn) · F phòng tự nhập Excel. Danh sách không có cột thao tác: bấm cả dòng mở chi tiết (luật D16).</div>
+    <div class="note">Bản phác bao-CR-818, dữ liệu giả. Bản 0.4. Sáu khung: A danh sách hợp đồng · B biểu mẫu và chi tiết hợp đồng · C nhà cung cấp: ô Nơi gia công, tab Hợp đồng có sẵn, tab Giấy phép mới · D màn Hạn giấy tờ · E chuông và hộp cảnh báo trên đơn gia công (mẫu cho phần đơn hàng, CR này không làm màn đơn) · F phòng tự nhập Excel. Danh sách không có cột thao tác: bấm cả dòng mở chi tiết (luật D16).</div>
     <div class="switch">
       <button data-v="A" class="on">A. Danh sách hợp đồng</button>
       <button data-v="B">B. Biểu mẫu hợp đồng</button>
@@ -168,9 +168,21 @@
       <div class="card drawer" style="margin-top:14px">
         <div class="hd row"><span>Chi tiết hợp đồng HD00037</span><span class="sp"></span><span class="badge b-gc">Gia công</span><span class="badge b-renew">Hết hạn, đang gia hạn</span></div>
         <div class="pad muted">Thông tin hợp đồng như màn thật. Ghi chú gia hạn: <i>Đã gửi bản ký lại ngày 05/12, chờ nơi gia công ký</i></div>
-        <div class="ft"><button class="btn">Bỏ đánh dấu hợp đồng gia công</button><button class="btn">Bỏ đánh dấu đang gia hạn</button><button class="btn">Sửa</button></div>
+        <div class="ft"><button class="btn">Bỏ đánh dấu hợp đồng gia công</button><button class="btn">Bỏ đánh dấu đang gia hạn</button><button class="btn pri">Gia hạn hợp đồng</button></div>
       </div>
-      <p class="muted">Nút <b>Đánh dấu hợp đồng gia công</b> và <b>Đánh dấu đang gia hạn</b> trên chi tiết: người phòng Sản xuất (quyền giấy phép, không có quyền sửa hợp đồng) bấm được, chỉ đổi phần gia công, không đụng nội dung hợp đồng của Thu mua. Đánh dấu đang gia hạn mở hộp nhỏ chỉ có ô ghi chú.</p>
+      <p class="muted">Hợp đồng này do Thu mua tạo nên người phòng Sản xuất không thấy nút <b>Sửa</b>; hợp đồng phòng tự tạo thì có <b>Sửa</b>. Các nút trên chi tiết chỉ đổi phần gia công và ngày hết hạn, không đụng nội dung hợp đồng của Thu mua. Đánh dấu đang gia hạn mở hộp nhỏ chỉ có ô ghi chú.</p>
+
+      <div class="card modal" style="margin-top:14px;max-width:460px">
+        <div class="hd">Gia hạn hợp đồng HD00037</div>
+        <div class="pad">
+          <p class="muted" style="margin-top:0">Ngày hết hạn cũ: 01/12/2026. Lưu thì bỏ nhãn <i>đang gia hạn</i>, đếm ngược theo ngày mới. Các ô khác của hợp đồng không đổi.</p>
+          <div class="form">
+            <div class="full"><label>Ngày hết hạn mới</label><div class="in muted">dd/mm/yyyy</div></div>
+            <div class="full"><label>Ghi chú</label><div class="in muted">Ví dụ: đã ký phụ lục gia hạn ngày 10/12</div></div>
+          </div>
+        </div>
+        <div class="ft"><button class="btn">Hủy</button><button class="btn pri">Lưu</button></div>
+      </div>
     </section>
 
     <!-- C -->
@@ -185,7 +197,12 @@
           <div><label>Tên nhà cung cấp</label><div class="in">Nơi gia công B</div></div>
           <div class="full"><div class="chk"><span class="box on">✓</span><b>Nơi gia công</b> <span class="badge b-gc">mới</span><span class="muted">Bật để nhắc hạn hợp đồng, giấy phép và kiểm khi chọn nơi gia công trên đơn</span></div></div>
         </div>
-        <p class="muted" style="margin:8px 0 0">Các ô cũ (địa chỉ, mã số thuế, ngân hàng...) giữ nguyên. Ai có quyền sửa nhà cung cấp mới tích được; phòng Sản xuất nhờ Thu mua hoặc quản trị bật một lần cho mỗi nơi.</p>
+        <p class="muted" style="margin:8px 0 0">Các ô cũ (địa chỉ, mã số thuế, ngân hàng...) giữ nguyên. Ô này dành cho người có quyền sửa nhà cung cấp (Thu mua).</p>
+      </div>
+
+      <div class="card pad" style="max-width:760px">
+        <div class="row"><h3>Nhà cung cấp GCD, người phòng Sản xuất xem</h3><span class="sp"></span><button class="btn pri">Đánh dấu là nơi gia công</button></div>
+        <p class="muted" style="margin:6px 0 0">Phòng không có quyền sửa nhà cung cấp nên không thấy biểu mẫu; nút này chỉ bật cờ nơi gia công, không đổi ô nào khác. Bật xong tab <b>Giấy phép</b> hiện ngay.</p>
       </div>
 
       <div class="card">
@@ -302,7 +319,7 @@
       <p class="muted">Bấm dòng hợp đồng mở chi tiết hợp đồng; bấm dòng giấy phép mở thẳng <b>Chi tiết giấy phép</b> của giấy đó (đóng thì về màn này). Người chỉ có quyền xem hợp đồng thấy phần hợp đồng trong phạm vi công ty của mình; người có quyền giấy phép thấy phần giấy phép. Không có xuất Excel ở đợt này.</p>
 
       <div class="card">
-        <div class="pad row"><h3>Giấy pháp lý sản phẩm</h3><span class="muted">chỉ hiện với người được xem hồ sơ pháp lý; nhập giấy ở phần Sản phẩm (P9)</span></div>
+        <div class="pad row"><h3>Giấy pháp lý sản phẩm</h3><span class="muted">chỉ hiện với người được xem hồ sơ pháp lý; không hiện giấy <i>Hợp đồng với nơi gia công</i> (hạn hợp đồng đã ở bảng trên); nhập giấy ở phần Sản phẩm (P9)</span></div>
         <table>
           <thead><tr><th>Mã hàng</th><th>Loại giấy</th><th>Số giấy</th><th>Ngày hết hạn</th><th>Còn lại</th><th>Tình trạng</th></tr></thead>
           <tbody>
@@ -376,7 +393,7 @@
         <div class="pad row"><span class="muted">Sửa tệp rồi tải lại, hoặc ghi thật các dòng hợp lệ. Ghi sai thì Hoàn tác cả lô ở trang lô nhập.</span><span class="sp"></span>
           <button class="btn">Tải lại tệp đã sửa</button><button class="btn pri">Ghi thật 9 dòng</button></div>
       </div>
-      <p class="muted">Tệp quét không đi theo Excel; đính kèm sau ở Chi tiết giấy phép. Nhập hợp đồng gia công cùng cách, tệp mẫu riêng: dòng trùng số hợp đồng đã có ghi <i>chỉ đánh dấu gia công, không đổi nội dung hợp đồng</i>. Nút chỉ hiện với người được giao quyền nhập; hoàn tác bị từ chối kèm lý do khi dòng đã được sửa sau lô.</p>
+      <p class="muted">Tệp quét không đi theo Excel; đính kèm sau ở Chi tiết giấy phép. Nhập hợp đồng gia công cùng cách, tệp mẫu riêng: dòng trùng số hợp đồng đã có ghi <i>chỉ đánh dấu gia công, không đổi nội dung hợp đồng</i>. Người chưa được tạo hợp đồng mới chỉ nhập được dòng trùng số (đánh dấu, ngày hết hạn mới). Nút chỉ hiện với người được giao quyền nhập; hoàn tác bị từ chối kèm lý do khi dòng đã được sửa sau lô, đã gắn tệp hoặc đổi trạng thái ký sau lô.</p>
     </section>
   </main>
 </div>

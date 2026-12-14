@@ -288,12 +288,14 @@ export function buildDocPayload(
   header: StockDocHeaderDraft,
   lines: StockDocLineDraft[],
   posted: boolean,
+  /** D18: người thiếu quyền xem giá không gửi ô tiền nào; máy chủ giữ hoặc tự điền giá. */
+  withPrices = true,
 ): Record<string, unknown> {
   if (posted) {
     return Object.fromEntries(POSTED_EDITABLE_FIELDS.map((field) => [field, header[field]]))
   }
   const transfer = isTransferDoc(header.doc_type)
-  const withCost = typesUnitCost(header.doc_type)
+  const withCost = withPrices && typesUnitCost(header.doc_type)
   const negativeOk = allowsNegativeQty(header.doc_type)
   return {
     doc_type: header.doc_type,
@@ -344,11 +346,10 @@ export function buildDocPayload(
           entry_factor: entry ? line.entry_factor || 1 : 1,
           ...(entry && priced && line.entry_unit_cost !== null ? { entry_unit_cost: line.entry_unit_cost } : {}),
           //  Dòng theo ĐMH: giá do máy điền lúc xác nhận, không gửi giá nào.
-          unit_cost: priced ? line.unit_cost : null,
-          vat_rate: withCost ? line.vat_rate : null,
+          ...(withPrices ? { unit_cost: priced ? line.unit_cost : null, vat_rate: withCost ? line.vat_rate : null } : {}),
           pack_qty: line.pack_qty,
           pack_size: line.pack_size,
-          sale_price: line.sale_price,
+          ...(withPrices ? { sale_price: line.sale_price } : {}),
           note: line.note,
           //  Kiểm kê bản nhẹ, chỉ phiếu điều chỉnh: gửi cờ dòng đếm và số đếm; máy chủ tự tính số chênh theo sổ.
           ...(negativeOk
