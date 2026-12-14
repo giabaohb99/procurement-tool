@@ -248,7 +248,8 @@ def copy_doc(db: Session, source: StockDoc, actor_id: int) -> StockDoc:
     header = {key: getattr(source, key) for key in StockDocCreate.model_fields if key not in ("lines", "doc_date")
               and hasattr(source, key)}
     lines = db.query(StockDocLine).filter(StockDocLine.doc_id == source.id).order_by(StockDocLine.line_no, StockDocLine.id).all()
-    skip = _COPY_SKIP_LINE_KEYS | ({"unit_cost", "amount"} if mode else set())     # phiếu mã 1: chép không kèm giá
+    #  Phiếu mã 1 và mọi phiếu nhập (bao-CR-810 D19: giá nhập do máy điền lúc xác nhận): chép không kèm giá.
+    skip = _COPY_SKIP_LINE_KEYS | ({"unit_cost", "amount"} if mode or int(source.doc_type) == int(StockDocType.RECEIPT) else set())
     line_keys = [k for k in StockDocLineIn.model_fields if k not in skip]
     payload = StockDocCreate(**header, lines=[{**{k: getattr(ln, k) for k in line_keys if hasattr(ln, k)},
                                                "is_count_line": ln.book_qty is not None,
@@ -433,14 +434,9 @@ def _names(db: Session, model, ids: set, column: str = "name") -> dict:
     return dict(db.query(model.id, getattr(model, column)).filter(model.id.in_(ids)).all())
 
 
-def hides_cost(doc: StockDoc) -> bool:
-    """Giá trên phiếu này do HỆ THỐNG điền (theo bình quân), nên phải che với người thiếu quyền xem giá trị kho.
-
-    Chỉ phiếu nhập thường (không phải phiếu hủy) mang giá người lập gõ, luôn hiện cho người lập (quy ước 5 mục 16 thiết kế).
-    Phiếu theo ĐMH (`po_sync_mode` khác 0) mang giá ĐMH do máy điền lúc xác nhận, nên cũng che (bao-CR-810).
-    """
-    return (int(doc.doc_type) != int(StockDocType.RECEIPT) or doc.reverses_doc_id is not None
-            or int(doc.po_sync_mode or 0) != 0)
+#  Ô tiền của dòng phiếu: chỉ người có `stock_value.read` trong phạm vi công ty của phiếu mới thấy (bao-CR-810 D18: thủ kho không
+#  thấy, không nhập tiền; giá bán cũng là tiền).
+MONEY_LINE_KEYS = ("unit_cost", "amount", "expense_amount", "sale_price", "sale_amount", "current_unit_cost", "current_amount")
 
 
 def default_po_sync_mode(db: Session, source_type, reason_id) -> int:
@@ -486,8 +482,8 @@ def _site_names(db: Session, warehouse_ids: set) -> dict[int, str]:
 def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
     """Đầu phiếu kèm nhãn và tên, cho danh sách. Gom mỗi danh mục một truy vấn cho cả trang.
 
-    `show_value`: True / False cho mọi phiếu, hoặc tập id các phiếu người xem được thấy giá. Tổng tiền chỉ có ở phiếu người xem
-    được thấy giá, hoặc phiếu nhập thường (giá do người lập gõ).
+    `show_value`: True / False cho mọi phiếu, hoặc tập id các phiếu người xem được thấy giá. Tổng tiền, chi phí kèm lần nhập chỉ có
+    ở phiếu người xem được thấy giá.
     """
     if not docs:
         return []
@@ -541,21 +537,32 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
             "created_by_name": people.get(d.created_by, "") if d.created_by else "Hệ thống",
             "posted_by_name": people.get(d.posted_by, "") if d.posted_by else "",
         })
-        total = line_stats.get(d.id, (0, None))[1]
-        row["total_amount"] = total if (row["can_see_value"] or not hides_cost(d)) else None
+        row["total_amount"] = line_stats.get(d.id, (0, None))[1] if row["can_see_value"] else None
+        if not row["can_see_value"]:
+            row["extra_cost"] = None
         rows.append(row)
     return rows
 
 
 def serialize_doc(db: Session, doc: StockDoc, show_value: bool) -> dict:
-    """Một phiếu kèm các dòng. Không có quyền xem giá trị kho thì giá của phiếu xuất, phiếu chuyển bị bỏ trống ngay ở đây."""
+    """Một phiếu kèm các dòng. Không có quyền xem giá trị kho thì mọi ô tiền bị bỏ trống ngay ở đây.
+
+    Phiếu nhập đã xác nhận (bao-CR-810 D19): `unit_cost` / `amount` là giá lúc nhập; `current_unit_cost` / `current_amount` là giá
+    sau các lần điều chỉnh giá trị (máy cập nhật theo giá ĐMH); đầu phiếu `price_updated_at` là lúc máy cập nhật gần nhất.
+    """
+    from .po_price_sync import current_costs
+
     row = serialize_docs(db, [doc], show_value)[0]
     lines = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no, StockDocLine.id).all()
+    current, updated_at = {}, None
+    if (int(doc.doc_type) == int(StockDocType.RECEIPT) and not doc.reverses_doc_id
+            and int(doc.status) in (int(StockDocStatus.POSTED), int(StockDocStatus.CANCELLED))):
+        current, updated_at = current_costs(db, doc, lines)
+    row["price_updated_at"] = updated_at if show_value else None
     products = {p.id: p for p in db.query(Product).filter(Product.id.in_({ln.product_id for ln in lines})).all()} if lines else {}
     units = _names(db, Unit, {u for ln in lines for u in (ln.unit_id, ln.entry_unit_id)})
     brands = _names(db, ProductBrand, {b for ln in lines for b in (ln.brand_id, ln.to_brand_id)})
     lots = _names(db, StockLot, {lot for ln in lines for lot in (ln.lot_id, ln.to_lot_id)}, "lot_no")
-    hide_cost = not show_value and hides_cost(doc)
     out_lines = []
     for ln in lines:
         item = {c.name: getattr(ln, c.name) for c in StockDocLine.__table__.columns}
@@ -573,11 +580,9 @@ def serialize_doc(db: Session, doc: StockDoc, show_value: bool) -> dict:
             "owner_type_label": _OWNER_LABELS.get(int(ln.owner_type or 0), ""),
             "is_count_line": ln.book_qty is not None,
         })
+        item["current_unit_cost"], item["current_amount"] = current.get(ln.id, (ln.unit_cost, ln.amount))
         if not show_value:
-            item["expense_amount"] = None
-        if hide_cost:
-            item["unit_cost"] = None
-            item["amount"] = None
+            item.update(dict.fromkeys(MONEY_LINE_KEYS))
         out_lines.append(item)
     row["lines"] = out_lines
     return row

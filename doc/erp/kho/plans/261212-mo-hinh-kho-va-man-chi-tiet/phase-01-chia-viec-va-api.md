@@ -184,6 +184,19 @@ Luật chuyển kho con cùng kho vật lý (D15, plan bản 0.5 mục 4.1; A1 c
 | Danh sách phiếu | `warehouse_site_name`, `to_warehouse_site_name` (A1 giao thêm 14/12) |
 | Để sang cụm (c) | *Kiểm xong* (đạt là ghi nhận, không đạt là chuyển lỗi / hủy), nhận ĐMH và nhận chuyển tới có phần lỗi. Bảng bước duyệt cho phiếu chuyển lỗi / hủy: chưa có cấu hình, phiếu đi đường xác nhận như cũ |
 
+Giá trên phiếu kho (05-man-hinh D18 + D19; A1 chốt ba câu ngày 14/12/2026). Phần còn lại của cụm (e) tách thành tính năng riêng:
+cờ giá tạm, nhãn, nhắc sau N ngày, nút giá chính thức, phân bổ chênh lệch giá ĐMH vào giá thành.
+
+| Phần | Đã làm |
+|---|---|
+| Không gõ giá phiếu nhập | `stock/controller._strip_money` bỏ `unit_cost`, `entry_unit_cost`, `amount` của dòng phiếu nhập ở `POST` / `PATCH`, mọi người; `copy_doc` chép phiếu nhập không kèm giá. Lúc xác nhận `po_receipt_sync.fill_receipt_prices`: theo ĐMH lấy giá ĐMH (`po_line_costs`), không theo ĐMH lấy `last_purchase_costs`, chưa có thì 0 |
+| Luật 13 | Câu mới *Mã ... chưa có giá: mã chưa từng mua và phiếu không theo ĐMH, giá trị tạm ghi 0*; dòng theo ĐMH không cảnh báo |
+| Thủ kho không thấy, không nhập tiền | Thiếu `stock_value.read` trong phạm vi công ty của phiếu: bỏ mọi ô tiền gửi lên (sửa thì bỏ trước khi ghi, tạo thì xóa sau khi lập); `serialize_doc` trả `null` mọi ô tiền ở mọi loại phiếu (bỏ `hides_cost`). Ô vắng mặt thì giữ số đã lưu |
+| Giá ĐMH đổi | `stock/po_price_sync.sync_po_prices` gọi cuối `po_receipt_sync.sync_po` (*Lưu* đơn), `reprice_service.reprice_po` (*Sửa giá*), `price_adjust_service.update_po`; tự commit từng phiếu, nuốt lỗi. Phần chênh = giá trị theo giá ĐMH hiện tại − (giá trị lúc nhập + các lần điều chỉnh đã xác nhận), khóa phiếu nhập trước khi tính: gọi lại không cộng đôi |
+| Hủy phiếu nhập | `posting_service._cancel_once` hủy trước các phiếu ngầm trỏ vào phiếu nhập (mới nhất trước), cùng giao dịch |
+| Trả về | Chi tiết phiếu nhập: `price_updated_at`, `current_unit_cost`, `current_amount` (`po_price_sync.current_costs`). `SubStockRow` thêm `company_id`, `lot_id`, `owner_id` (Agent 4 mở phiếu chuyển Lỗi / Hủy từ dòng tồn) |
+| Bài kiểm | `test_gia_kho_theo_dmh_cr810.py`: hàng còn nguyên, đã xuất một phần, hai lần đổi liên tiếp, phiếu đã hủy không điều chỉnh, hủy phiếu nhập hủy phiếu ngầm, lỗi không chặn *Sửa giá*, giá mua gần nhất hoặc 0, thủ kho xem phiếu nhập thường, lưu lại không mất giá bán |
+
 **Việc của cụm (b), ghi trước theo A1:** script chuyển dữ liệu dời các dòng gán thủ kho đang nằm ở kho con (`tab_warehouse_keeper`) lên
 kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ in kết quả. Agent 3 dùng `/api/stock/sites/{id}/keepers` khi có đường.
 

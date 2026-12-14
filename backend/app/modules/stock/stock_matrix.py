@@ -661,6 +661,7 @@ def _sub_stock(viewer: Viewer, site: Warehouse, tree: WarehouseTree, sub_id: int
                      "brand_name": brands.get(b.brand_id, "") if b.brand_id else "", "unit_name": product.unit if product else "",
                      "group_name": product.item_group if product else "", "item_role": int(product.item_role or 0) if product else 0,
                      "condition": int(b.condition or 1),
+                     "company_id": b.company_id, "lot_id": b.lot_id, "owner_id": int(b.owner_id or 0),
                      "lot_code": lots.get(b.lot_id, ""), "owner_type": int(b.owner_type or 1), "qty": _dec(b.qty),
                      "avg_cost": _avg(_dec(b.value), _dec(b.qty)) if money else None, "value": _dec(b.value) if money else None,
                      "last_in_date": b.last_in_date, "last_out_date": b.last_out_date, "_companies": {b.company_id},

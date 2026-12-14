@@ -75,6 +75,25 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
   giao), nên hộp chọn không phải gọi API mã hàng (đòi `product.read`). `supplier_id` trống khi mã nhà cung cấp không còn trong
   danh mục. Không có trường giá nào. `POST .../deliveries` trả đúng một dòng lần giao như trên.
 
+- **Giá trên phiếu kho** (bao-CR-810 phần A, 05-man-hinh D18 + D19):
+  - Không ai gõ giá phiếu nhập qua `POST` / `PATCH /api/stock/docs`, kể cả người có `stock_value.read`: máy chủ bỏ `unit_cost`,
+    `entry_unit_cost`, `amount` của dòng phiếu nhập (mọi lý do, kể cả *Nhập tồn ban đầu*, *Nhập thành phẩm* lập trên màn). Lúc xác
+    nhận máy điền: dòng theo ĐMH lấy giá dòng ĐMH; dòng khác lấy giá mua gần nhất của mã (dòng ĐMH đã duyệt, cùng đơn vị tồn, giá
+    lớn hơn 0, quy theo tỷ giá), chưa có thì 0 kèm cảnh báo luật 13 *Mã ... chưa có giá: mã chưa từng mua và phiếu không theo ĐMH,
+    giá trị tạm ghi 0*. Lý do *không tính giá* giữ 0, không cảnh báo. Script nạp tồn ban đầu giữ giá của nó (không qua API).
+  - Người thiếu `stock_value.read` trong phạm vi công ty của phiếu: máy chủ bỏ qua `unit_cost`, `entry_unit_cost`, `amount`,
+    `sale_price`, `sale_amount`, `vat_rate`, `expense_amount` của dòng và `extra_cost` của đầu phiếu; phiếu trả về có mọi ô tiền
+    `null` (`unit_cost`, `amount`, `expense_amount`, `sale_price`, `sale_amount`, `current_unit_cost`, `current_amount`, đầu phiếu
+    `total_amount`, `extra_cost`, `price_updated_at`), mọi loại phiếu. Dòng đang có mà không gửi ô tiền thì giữ số đã lưu: kế toán
+    điền giá bán rồi thủ kho lưu lại phiếu không làm mất số. Người có quyền vẫn nhập qua API giá bán và số tiền điều chỉnh giá trị.
+  - Giá dòng ĐMH đổi (nút *Sửa giá*, *Điều chỉnh giá* sau duyệt, *Lưu* đơn đổi giá dòng đã nhận): sau khi ĐMH đã lưu, máy lập ngầm
+    một phiếu điều chỉnh giá trị (`is_auto`, lý do *Điều chỉnh giá trị*, `source_type` 1 = ĐMH, mỗi dòng `qty` 0, `ref_line_id` trỏ
+    dòng nhập gốc, `amount` là phần chênh) cho từng phiếu nhập theo ĐMH đã xác nhận, chưa hủy, rồi xác nhận ngay: phần còn tồn vào
+    giá trị tồn, phần đã xuất vào chi phí (`expense_amount`). Lỗi ở bước này chỉ ghi log, không chặn việc của Thu mua. Hủy phiếu nhập
+    thì máy hủy luôn các phiếu ngầm đó trong cùng giao dịch.
+  - `GET /api/stock/docs/{id}` của phiếu nhập: `unit_cost` / `amount` là giá lúc nhập; mỗi dòng có `current_unit_cost` /
+    `current_amount` (giá sau các lần điều chỉnh giá trị; không có điều chỉnh thì bằng giá lúc nhập), đầu phiếu `price_updated_at`
+    (lúc máy cập nhật theo ĐMH gần nhất, `null` nếu chưa lần nào). Màn ghi *giá đã cập nhật theo ĐMH ngày ...* theo trường này.
 - **Mô hình kho ba cấp** (bao-CR-810 phần A, thiết kế `doc/erp/kho/plans/261212-mo-hinh-kho-va-man-chi-tiet/`). Bộ mã ở
   `backend/app/core/stock_codes.py`, bản TypeScript ở `frontend-v2/src/shared/constants/statuses.ts`:
   - `warehouse_level` (`WarehouseLevel`): 0 Kho tổng, 1 Kho vật lý, 2 Kho con. Chỉ cấp 2 có tồn và nhận phiếu.
@@ -140,6 +159,7 @@ Chưa có.
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 14/12/2026 | bao-CR-810 phần A (D18, D19) | Phiếu nhập qua API không nhận giá gõ tay; máy điền giá ĐMH hoặc giá mua gần nhất, chưa có thì 0 (câu luật 13 mới). Người thiếu `stock_value.read` không nhập, không thấy ô tiền nào ở mọi loại phiếu (bỏ miễn trừ phiếu nhập thường); ô tiền vắng mặt khi lưu thì giữ số đã lưu. Giá ĐMH đổi thì máy lập ngầm phiếu điều chỉnh giá trị; hủy phiếu nhập hủy luôn phiếu ngầm. Chi tiết phiếu nhập thêm `price_updated_at`, `current_unit_cost`, `current_amount`. `SubStockRow` thêm `company_id`, `lot_id`, `owner_id` |
 | 14/12/2026 | bao-CR-810 phần A (D15) | Thêm `POST /api/stock/docs/internal-move` (ghi nhận nội bộ). Phiếu kho có `transfer_kind` (bộ mã `TransferKind`, migration `stock820`) và `transfer_kind_label`; phiếu chuyển vào kho con Lỗi / Hủy cùng kho vật lý máy xếp là chuyển lỗi / hủy, bắt ghi lý do (luật 32). `GET /api/stock/docs` ẩn ghi nhận nội bộ khi không gửi `transfer_kind`. Phiếu chuyển: `to_brand_id` / `to_lot_id` trống thì lấy `brand_id` / `lot_id` ngay lúc lưu. `ItemKpi` (màn 7) thêm `level_common`. Danh sách phiếu thêm `warehouse_site_name`, `to_warehouse_site_name`. Mức chung vẫn áp khi mã chưa có dòng tồn dù có mức riêng (N3-1); dòng chỉ giữ hộ không mang mức chung (G3-2) |
 | 14/12/2026 | bao-CR-810 phần A (rà cụm a vòng 2) | `last_in_doc_*` của cách xem kho con lọc theo công ty, phạm vi `stock`, bỏ dòng phiếu hủy (C6, G2-3). Mức chung bỏ qua khi mọi thương hiệu đã có mức riêng; cờ `level_common` ở dòng màn 2, 3, 8. *Đang tới* theo từng dòng gửi. `incoming_qty` / `reorder_qty` null khi thiếu `purchase_order.read`, cờ `can_see_incoming` ở gốc màn 2, 3, 7, 8. Màn 7 trang trống trả tồn đầu kỳ ở `moves_opening_*`. `PATCH /api/warehouses/{id}` không đổi loại của kho con (400). Migration `stock819` (thay cho sửa `stock818`) |
 | 14/12/2026 | bao-CR-810 phần A (rà cụm a, rà phần C vòng 2) | Phạm vi: phiếu đang vận chuyển (`transit-docs`, *Đang tới*, `transit[]`) lọc phạm vi `stock`; *ĐMH đang về* và ĐMH màn 7 lọc phạm vi `purchase_order` + `company_id`, YCTT lọc phạm vi `payment_request`. Mức chung so với tổng các thương hiệu chưa có mức riêng; `short_count` màn 1 trừ đang tới, null khi thiếu `stock.read`. Sổ màn 7: trang 1 mới nhất, trong trang cũ trước, thêm `moves_opening_qty` / `moves_opening_value` và `id` của dòng. `from_site_id` / `to_site_id` trên `transit[]` và `transit-docs`. `lookup?mode=sub` không cộng Hủy vào `total_value`. `PATCH /api/stock/sites/{id}` bỏ qua `name` / `is_active` null. `POST /api/warehouses` và dòng mới của CSV không tạo kho (400). `lookup?mode=sub` nhận `short`, `defect`, `pending_qc` và trả đúng `short_items`. `SubStockRow` thêm `last_in_doc_id`, `last_in_doc_code`, `last_in_reason` (05-man-hinh D6). Phiếu ghi tình trạng và luật 31 đọc loại địa điểm theo kho cha; `stock818` chép loại 4 / 5 xuống kho con hệ thống |

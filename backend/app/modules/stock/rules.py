@@ -177,6 +177,9 @@ def _check_period(db: Session, ctx: DocContext) -> list[Issue]:
     return out
 
 
+_PRICED_PO_MODES = (int(PoSyncMode.STOCK_SCREEN), int(PoSyncMode.RECEIVING), int(PoSyncMode.FROM_PO))
+
+
 def _check_lines(ctx: DocContext) -> list[Issue]:
     """Luật 4, 5, 6, 10, 13, 14, 29 trên từng dòng."""
     doc, out = ctx.doc, []
@@ -207,8 +210,10 @@ def _check_lines(ctx: DocContext) -> list[Issue]:
         if doc_type == int(StockDocType.RECEIPT) and not ctx.is_reversal:
             zero_cost = bool(ctx.reason and ctx.reason.is_zero_cost)
             own = int(line.owner_type) == int(StockOwner.OWN)
-            if own and not zero_cost and not Decimal(line.unit_cost or 0):
-                out.append(_warn(13, f"Mã {code} nhập chưa có giá; giá trị ghi 0, bổ sung sau bằng phiếu điều chỉnh giá trị", n))
+            #  D19: dòng theo ĐMH không cảnh báo (giá ĐMH đổi thì sổ kho tự cập nhật); dòng khác máy đã điền giá mua gần nhất.
+            by_po = int(doc.po_sync_mode or 0) in _PRICED_PO_MODES and bool(line.source_line_id)
+            if own and not zero_cost and not by_po and not Decimal(line.unit_cost or 0):
+                out.append(_warn(13, f"Mã {code} chưa có giá: mã chưa từng mua và phiếu không theo ĐMH, giá trị tạm ghi 0", n))
         if doc_type == int(StockDocType.ISSUE) and line.lot_id and not ctx.is_reversal:
             lot = ctx.lots.get(line.lot_id)
             if lot is not None and lot.exp_date and lot.exp_date < doc.doc_date:

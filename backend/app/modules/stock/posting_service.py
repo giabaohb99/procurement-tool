@@ -489,7 +489,7 @@ def preview_stock_doc(db: Session, doc: StockDoc, actor_id: int, *, may_backdate
     #  bao-CR-810 (tài liệu Kho 03 mục 8.3): phiếu theo ĐMH điền giá ĐMH TRONG BỘ NHỚ như lúc xác nhận, để không cảnh báo
     #  luật 13 nhầm; không ghi gì (tắt tự đẩy, xong thì bỏ giá vừa điền).
     with db.no_autoflush:
-        priced = po_receipt_sync.fill_po_prices(db, doc, lines)
+        priced = po_receipt_sync.fill_receipt_prices(db, doc, lines)
         _, _, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id, enforce_maker_checker=True,
                                                   lock=False, is_reversal=False, may_backdate=may_backdate)
     for line, _, _ in priced:
@@ -590,8 +590,9 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
     if not doc.company_id:
         legs = []
     if not is_reversal:
-        #  bao-CR-810 (tài liệu Kho 03 mục 6.3): phiếu theo ĐMH (mã 1, 2, 3) không mang giá lúc nháp; giá ĐMH điền ở đây.
-        po_receipt_sync.fill_po_prices(db, doc, lines)
+        #  bao-CR-810 (tài liệu Kho 03 mục 6.3; D18, D19): phiếu theo ĐMH (mã 1, 2, 3) không mang giá lúc nháp, giá ĐMH điền ở đây;
+        #  dòng nhập khác còn trống giá lấy giá mua gần nhất của mã, không có thì 0.
+        po_receipt_sync.fill_receipt_prices(db, doc, lines)
     #  Bước 3 đến 5.
     ctx, ledger, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id,
                                                      enforce_maker_checker=enforce_maker_checker, lock=True,
@@ -671,6 +672,15 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
             and int(origin.po_sync_mode or 0) != int(PoSyncMode.RECEIVING) and rules.distinct_confirmer_required()):
         db.rollback()
         raise HTTPException(400, "Người hủy phiếu phải khác người lập phiếu")
+    if int(origin.doc_type) == int(StockDocType.RECEIPT):
+        #  bao-CR-810 D19: hủy phiếu nhập thì hủy luôn các phiếu điều chỉnh giá trị máy lập theo giá ĐMH trỏ vào nó, cùng giao
+        #  dịch, mới nhất trước. Một phiếu không hủy được thì cả giao dịch lùi, phiếu nhập giữ nguyên.
+        from .po_price_sync import auto_adjustment_ids
+
+        for adjust_id in auto_adjustment_ids(db, origin.id):
+            result = _cancel_once(db, adjust_id, actor_id, f"Hủy theo phiếu nhập {origin.doc_no or origin.code}", on_date, True)
+            if not result.posted:
+                return result
     today = vn_today()
     reversal = StockDoc(**{name: getattr(origin, name) for name in _COPY_DOC_FIELDS},
                         code=doc_service.placeholder_code(), status=int(StockDocStatus.DRAFT),

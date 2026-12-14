@@ -51,6 +51,37 @@ def _can_see_value(db: Session, user, doc_id: int) -> bool:
     return doc_id in _value_doc_ids(db, user, [doc_id])
 
 
+#  bao-CR-810 D18, D19: phiếu kho không ai gõ giá nhập (giá trị hàng lấy theo ĐMH, không theo ĐMH thì giá mua gần nhất, chưa có
+#  thì 0); người thiếu `stock_value.read` không nhập ô tiền nào (giá bán, thuế suất, số tiền điều chỉnh, chi phí kèm lần nhập).
+#  Bỏ ô khỏi dữ liệu gửi lên chứ không ghi trống: dòng đang có không gửi ô nào thì giữ số đã lưu (kế toán điền rồi thủ kho lưu
+#  lại phiếu không làm mất số).
+_RECEIPT_PRICE_KEYS = frozenset({"unit_cost", "entry_unit_cost", "amount"})
+_MONEY_LINE_INPUT = frozenset({"unit_cost", "entry_unit_cost", "amount", "sale_price", "sale_amount", "vat_rate",
+                               "expense_amount"})
+
+
+def _strip_money(values: dict, doc_type, may_price: bool) -> dict:
+    drop = (set() if may_price else set(_MONEY_LINE_INPUT)) | (
+        set(_RECEIPT_PRICE_KEYS) if int(doc_type or 0) == int(StockDocType.RECEIPT) else set())
+    values = dict(values)
+    if not may_price:
+        values.pop("extra_cost", None)
+    if drop and values.get("lines") is not None:
+        values["lines"] = [{k: v for k, v in line.items() if k not in drop} for line in values["lines"]]
+    return values
+
+
+def _clear_money(db: Session, doc: StockDoc) -> None:
+    """Phiếu vừa lập bởi người thiếu `stock_value.read` trong phạm vi công ty của phiếu: bỏ mọi ô tiền đã nhận. Không commit."""
+    from .model import StockDocLine
+
+    doc.extra_cost = 0
+    for line in db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all():
+        for key in _MONEY_LINE_INPUT - {"entry_unit_cost"}:
+            setattr(line, key, None)
+    db.flush()
+
+
 def _may_backdate(db: Session, user) -> bool:
     """Ghi lùi quá số ngày cấu hình (luật 19) cần quyền chốt sổ kho `stock.approve`."""
     return user_has_permission(db, user, "stock", "approve")
@@ -136,12 +167,15 @@ def create_stock_doc(data: StockDocCreate, background_tasks: BackgroundTasks, db
     tính thì chưa lập phiếu được (400). Người tạo không tự xác nhận được phiếu thì chuông *chờ xác nhận* báo người xác nhận
     được (một lần, lưu nháp về sau không báo lại).
     """
+    values = data.model_dump()
     try:
-        doc = doc_service.create_doc(db, data.model_dump(), user.id)
+        doc = doc_service.create_doc(db, _strip_money(values, values.get("doc_type"), True), user.id)
     except HTTPException:
         db.rollback()   # dòng sai làm dừng giữa chừng: không để lại đầu phiếu mồ côi
         raise
     _ensure_in_scope(db, doc, user, "create")
+    if not _can_see_value(db, user, doc.id):
+        _clear_money(db, doc)
     db.commit()
     db.refresh(doc)
     record(db, user.id, ENTITY, doc.id, "create", doc_code=doc.code)
@@ -217,8 +251,10 @@ def update_stock_doc(doc_id: int, data: StockDocUpdate, db: Session = Depends(ge
     người nhận, người giao, địa chỉ giao); đổi ô khác, phiếu đã hủy, hoặc phiếu do hệ thống sinh ngầm: 400.
     """
     doc = _load(db, doc_id, user, "write")
+    values = data.model_dump(exclude_unset=True)
+    values = _strip_money(values, values.get("doc_type") or doc.doc_type, _can_see_value(db, user, doc.id))
     try:
-        doc_service.update_doc(db, doc, data.model_dump(exclude_unset=True), user.id)
+        doc_service.update_doc(db, doc, values, user.id)
     except HTTPException:
         db.rollback()   # không ghi dở dang nửa phiếu
         raise
