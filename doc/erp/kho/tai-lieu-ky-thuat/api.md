@@ -117,6 +117,13 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
   `assigned`, `proc` của hai khóa này rơi về *của mình* như cũ. Các đường tồn (`sites/{id}/matrix`, `total-matrix`, `lookup`,
   `items/{product_code}`) trả thêm `scope_message`: *Chưa được giao kho nào* khi mọi quyền đọc `stock` của người xem là *của mình* và
   họ chưa có dòng gán thủ kho nào; còn lại `null`. Script chỉ đọc `backend/scripts/kho_dem_pham_vi_own.py` đếm người bị ảnh hưởng.
+  Cụm b lượt 3: *kho mình* là một câu SQL đệ quy (`warehouse_rules.keeper_warehouses`), hết cây kho; cột kho của phiếu gồm cả kho
+  đến thật `dest_warehouse_id`. Người chỉ có phạm vi *của mình* (`own`, `assigned`, `proc`) trên `stock_doc`: lập, sửa, xác nhận
+  phiếu khi kho đi, kho nhận hoặc kho đến thật thuộc kho mình; sửa, xóa, hủy chỉ phiếu mình lập; sai luật trả 403 kèm câu báo (phiếu
+  ngoài phạm vi xem vẫn 404). `POST /api/stock/docs/{id}/count-lines` cần kho của phiếu trong phạm vi `stock.read` (403); `POST
+  /api/stock/docs/{id}/preview` trả `qty_before` / `qty_after` null ở dòng có kho ngoài phạm vi `stock.read`. KB06 (màn và xuất
+  Excel) của người chỉ có phạm vi *của mình* trên `stock`: chỉ mức của kho mình. `scope_message` chỉ khác null khi mọi quyền đọc là
+  `own`, `assigned`, `proc`.
 - **Nhật ký thay đổi của phiếu kho** (bản rà D18/D19 lỗi nhỏ 8): `core/change_log_read_policy.READ_GATED_COLUMNS` che `unit_cost`,
   `amount`, `expense_amount`, `sale_price`, `sale_amount` của `tab_stock_doc_line` và `extra_cost` của `tab_stock_doc` với người thiếu
   `stock_value.read`. Hạn chế đã biết: cổng xét theo khóa quyền, không theo phạm vi công ty; đường đọc nhật ký (Nhật ký hệ thống)
@@ -189,6 +196,7 @@ Chưa có.
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 14/12/2026 | bao-CR-810 phần A (cụm b lượt 3) | Phạm vi *của mình* tính cả kho đến thật; lập, sửa, xác nhận phiếu chỉ ở kho mình, sửa, xóa, hủy chỉ phiếu mình lập (403 kèm câu báo); `count-lines` cần tồn trong phạm vi, `preview` che tồn ở kho ngoài phạm vi; KB06 lọc theo kho mình; `scope_message` không báo khi có quyền rộng hơn |
 | 14/12/2026 | bao-CR-810 phần A (giá vòng 3) | Phiếu ngầm theo ĐMH vào dòng tồn của phiếu nhập trước, giá giảm không làm giá trị tồn âm; lỗi một kho không bỏ cả lượt, có nhật ký `stock_sync_failed` trên ĐMH và câu báo ở ba đường sửa ĐMH; dòng nhập một luật thương hiệu (thương hiệu của mã, không thì Dùng chung); câu báo hủy phiếu nhập nêu phiếu đã lấy hàng; câu báo gọi kho con kèm kho vật lý; thẻ kho thêm `is_reversal`, dòng phiếu hủy ghi *Hủy phiếu <số>* |
 | 14/12/2026 | bao-CR-810 phần A (cụm b lượt 2) | Phạm vi *của mình* của `stock` / `stock_doc` theo kho được giao làm thủ kho (D13 / G5); `scope_message` ở các đường tồn; nhật ký phiếu kho che cột tiền với người thiếu `stock_value.read`; hai đường gán thủ kho chung một luật (Kho tổng, kho hệ thống: 400); nhận hàng mua không vào kho Giữ hộ, Hủy |
 | 14/12/2026 | bao-CR-810 phần A (rà D18/D19) | Phiếu ngầm theo ĐMH chia phần còn tồn theo tổng tồn của mã ở mọi kho cùng công ty, mỗi kho một phiếu, phần còn lại một dòng vào chi phí (C1); giá mua gần nhất chỉ ĐMH đã duyệt cùng công ty (C2); chênh dưới 1 đồng bỏ qua, phiếu tay không bị bù, trả nhà cung cấp theo giá hiện tại, phiếu hủy của phiếu ngầm mang ngày hôm nay; sao chép phiếu bỏ ô tiền và không xếp theo `extra_cost` khi thiếu quyền |

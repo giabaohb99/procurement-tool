@@ -142,7 +142,7 @@ def apply_keeper_moves(db: Session, plan: list[dict], actor_id: int) -> None:
         WarehouseKeeper.id.in_({p["keeper_id"] for p in plan} | {p["into_id"] for p in plan if p["into_id"]})).all()}
     for step in plan:
         row = rows[step["keeper_id"]]
-        who = f"tài khoản #{step['user_id']}"
+        who = f"{step['user_name']} (tài khoản #{step['user_id']})" if step.get("user_name") else f"tài khoản #{step['user_id']}"
         if step["action"] == "move":
             row.warehouse_id, row.updated_by = step["to_id"], actor_id
             message = f"Dời thủ kho {who} từ kho con {step['from_code']} lên kho {step['to_code']}"

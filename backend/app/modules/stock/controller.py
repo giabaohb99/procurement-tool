@@ -108,9 +108,15 @@ def _parse_date(raw: str | None, label: str) -> date | None:
 
 
 def _load(db: Session, doc_id: int, user, action: str) -> StockDoc:
+    """Phiếu trong phạm vi `action`; ngoài phạm vi xem: 404. Người chỉ có phạm vi *của mình* mà phiếu không theo luật của hành
+    động (`scope_guard`, cụm b lượt 3): 403 kèm câu báo."""
     doc = get_scoped(db, StockDoc, ENTITY, doc_id, user, get_perm_profile(db, user), action)
     if doc is None:
         raise HTTPException(404, "Không tìm thấy phiếu kho")
+    if action != "read":
+        why = scope_guard.doc_scope_error(db, doc.id, user, action)
+        if why:
+            raise HTTPException(403, why)
     return doc
 
 
@@ -120,9 +126,10 @@ def _ensure_in_scope(db: Session, doc: StockDoc, user, action: str) -> None:
     Điều kiện ở `scope_guard.is_doc_in_scope`, dùng chung với chuông phiếu kho.
     """
     db.flush()
-    if not scope_guard.is_doc_in_scope(db, doc.id, user, action):
+    why = scope_guard.doc_scope_error(db, doc.id, user, action)
+    if why is not None:
         db.rollback()
-        raise HTTPException(403, OUT_OF_SCOPE)
+        raise HTTPException(403, why or OUT_OF_SCOPE)
 
 
 @router.get("/docs")
@@ -295,11 +302,14 @@ def update_stock_doc(doc_id: int, data: StockDocUpdate, db: Session = Depends(ge
 def fill_stock_count_lines(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
     """Lấy tồn sổ của kho vào phiếu điều chỉnh nháp (kiểm kê bản nhẹ): mỗi dòng tồn đang có hàng thêm một dòng đếm.
 
-    Quyền `stock_doc.write` trong phạm vi, cộng `stock.read` (đọc tồn của cả kho); thiếu một trong hai 403, ngoài phạm vi 404. Dòng đếm mang tồn sổ tại ngày của phiếu, số đếm để trống;
+    Quyền `stock_doc.write` trong phạm vi, cộng `stock.read` phủ kho của phiếu; thiếu: 403, ngoài phạm vi 404. Dòng đếm mang tồn sổ tại ngày của phiếu, số đếm để trống;
     dòng tồn đã có trên phiếu thì bỏ qua (bấm hai lần không thêm trùng). Phiếu không phải điều chỉnh, không còn nháp: 400.
     Chỉ có số lượng, không có giá: người thiếu `stock_value.read` không thấy tiền.
     """
     doc = _load(db, doc_id, user, "write")
+    if not scope_guard.stock_scope_allows(db, user, int(doc.company_id or 0), doc.warehouse_id):
+        #  C2 b (bản rà cụm b lượt 2): tồn sổ chỉ đọc được ở kho trong phạm vi `stock` của người gọi.
+        raise HTTPException(403, "Kho của phiếu không thuộc phạm vi xem tồn của bạn: không lấy tồn sổ được")
     try:
         added = count_service.fill_count_lines(db, doc, user.id)
     except HTTPException:
@@ -337,10 +347,20 @@ def _blocked(result) -> object:
 def preview_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
     """Xem trước một phiếu nháp: tồn trước, tồn sau từng dòng, lỗi chặn và cảnh báo. Không ghi gì.
 
-    Quyền `stock_doc.read` trong phạm vi. Chạy cùng phép tính với đường xác nhận.
+    Quyền `stock_doc.read` trong phạm vi. Chạy cùng phép tính với đường xác nhận. Dòng ở kho ngoài phạm vi `stock.read` của
+    người xem: `qty_before` / `qty_after` là null.
     """
     doc = _load(db, doc_id, user, "read")
     result = posting_service.preview_stock_doc(db, doc, user.id, may_backdate=_may_backdate(db, user))
+    #  C2 b: dòng ở kho ngoài phạm vi `stock` của người xem thì không trả tồn trước / tồn sau.
+    company_id = int(doc.company_id or 0)
+    allowed: dict[int, bool] = {}
+    for line in result.lines:
+        wid = line.get("warehouse_id")
+        if wid not in allowed:
+            allowed[wid] = scope_guard.stock_scope_allows(db, user, company_id, wid)
+        if not allowed[wid]:
+            line["qty_before"] = line["qty_after"] = None
     return success(result.as_dict(show_value=_can_see_value(db, user, doc_id)))
 
 

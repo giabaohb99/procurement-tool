@@ -184,6 +184,7 @@ def test_script_bao_ghi_chu_bi_cat_va_ghi_nhat_ky(env):
     logs = env.db.query(AuditLog).order_by(AuditLog.id).all()[before:]
     assert len(logs) == 2 and {(x.entity, x.entity_id) for x in logs} == {("warehouse", env.site_id)}
     assert any("bị cắt" in x.message for x in logs)
+    assert all("thukho_" in x.message for x in logs)                      # ghi tên tài khoản, không chỉ số (cụm b lượt 3)
 
 
 def test_hai_duong_gan_chung_mot_luat_kho_tong_kho_he_thong(env, client_as):
