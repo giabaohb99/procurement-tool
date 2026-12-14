@@ -419,7 +419,7 @@ trên đường dẫn, nhóm pháp lý cùng mốc nhắc với bảng chính, �
 dòng nhắc *Đánh dấu cả N* đếm đúng như đường đánh dấu (N5); màu cột *Còn lại* theo tình trạng máy chủ trả (G1); nút riêng ở chi
 tiết hợp đồng tắt khi biểu mẫu đang sửa dở (G6); hộp *Đánh dấu đang gia hạn* của hợp đồng nói về hợp đồng (G7). Kèm các mục của
 lượt rà cụm 1 vòng 2: đổi công ty của hợp đồng hỏi thêm phạm vi lập (M1), lọc *Hết hạn* ra cả dòng gia công đang gia hạn (M2).
-G3, G4 để P9 (ghi ở phase-02). Còn HDSD.
+G3, G4 để P9 (ghi ở phase-02). HDSD cụm 2 và 3 đã viết trong repo (`seed_help_hop_dong_giay_phep_gia_cong_cr818.py`, 7 bài, kèm câu quyết 18 và câu M5; tài liệu `doc/erp/san-xuat/chuc-nang/16-hop-dong-giay-phep-noi-gia-cong.md`), chưa chạy seed trên dev: chờ hai lượt rà đạt và chủ dự án cho phép.
 
 ### bao-CR-818-cum-3 | Cụm 3: nhập Excel hợp đồng gia công và giấy phép
 - status: dang-lam
@@ -428,7 +428,7 @@ Thêm hai đối tượng vào khung nhập Excel có sẵn (đối tượng 7 *
 mẫu, chạy thử, hoàn tác. Mã hợp đồng đã có thì chỉ đánh dấu gia công và cập nhật ngày hết hạn, không đổi nội dung hợp đồng. Hoàn
 tác bị chặn kèm lý do khi dòng đã sửa sau lô, đã ký, đã gắn tệp, hoặc giấy đã được gia hạn. Quyền xem lô theo từng đối tượng
 (người không có quyền không thấy lô). Nút *Nhập Excel* ở màn Hợp đồng và màn hạn giấy tờ. 21 bài kiểm máy chủ, bài kiểm nút.
-Chờ Agent 1 rà; còn HDSD.
+Chờ Agent 1 rà; HDSD nằm chung bài với cụm 2.
 
 ## bao-CR-810-man-ton-kho-ba-cap | Kho: ba màn tồn của mô hình kho ba cấp (Kho tổng, Tồn kho, Chi tiết một mã)
 - status: dang-lam
