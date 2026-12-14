@@ -165,6 +165,11 @@ export function RenewContractDialog({
       setError('Chọn ngày hết hạn mới')
       return
     }
+    //  Rà cụm 3 vòng 2, R1: máy chủ giữ cờ đang gia hạn khi ngày không đổi, nên chặn ở đây cho câu "nhãn tự bỏ" luôn đúng.
+    if (endDate === oldEndDate) {
+      setError('Ngày mới trùng ngày hết hạn hiện tại')
+      return
+    }
     onSave(endDate, note.trim())
   }
   return (
