@@ -457,6 +457,12 @@ BB4_CONTROLLER_MIEN_TRU = {
                                     "trong `compute_procurement_summary` (cùng luật bảng `/matrix`), chiều "
                                     "NCC/NSPT gác bằng `_can_see_ncc`; công nợ toàn công ty chỉ trả cho "
                                     "người xem toàn công ty (bao-CR-533)",
+    "stock/warehouse_controller.py": "bao-CR-810 phần A: controller chỉ chuyển tham số; phạm vi nằm ở tầng dựng bảng — tồn qua "
+                                     "`stock_matrix._balance_rows` (`scope_condition(StockBalance, stock)`), sổ qua "
+                                     "`item_detail._ledger_query`, phiếu đang vận chuyển qua `stock_matrix._transits` "
+                                     "(`StockDoc`, stock), ĐMH đang về và ĐMH màn 7 qua `apply_scope(PurchaseOrder, purchase_order)`, "
+                                     "YCTT qua `apply_scope(PaymentRequest, payment_request)`. Danh mục kho (cây, kho vật lý, kho "
+                                     "con) PUBLIC như `/api/warehouses`",
 }
 
 _SCOPE_CALLS = ("apply_scope", "get_scoped", "scope_condition")

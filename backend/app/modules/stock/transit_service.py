@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.stock_codes import StockDocStatus, StockDocType, StockSourceType, WarehouseType
@@ -51,20 +52,38 @@ def _posted(query):
 
 
 def open_transits(db: Session, tree: WarehouseTree, *, product_id: int | None = None, company_id: int | None = None,
-                  today: date | None = None) -> list[OpenTransit]:
-    """Các phiếu gửi còn hàng trên đường, mới nhất trước."""
+                  today: date | None = None, scope=None) -> list[OpenTransit]:
+    """Các phiếu gửi còn hàng trên đường, mới nhất trước.
+
+    `scope`: điều kiện phạm vi trên `StockDoc` của người xem (bản rà cụm a, C3); `None` là không lọc (việc nội bộ của máy).
+    Lọc trước bằng tổng số gửi và tổng số đã nhận / hao hụt theo phiếu (một truy vấn gộp mỗi phía), rồi mới đọc dòng của các
+    phiếu còn hàng (N-e): phiếu đã nhận đủ không phải nạp vào bộ nhớ.
+    """
     transit_sub_ids = [sub.id for site in tree.system_sites if int(site.warehouse_type or 0) == int(WarehouseType.TRANSIT)
                        for sub in tree.subs_of.get(site.id, [])]
     if not transit_sub_ids:
         return []
-    sends = _posted(db.query(StockDoc)).filter(StockDoc.doc_type == int(StockDocType.TRANSFER),
-                                               StockDoc.to_warehouse_id.in_(transit_sub_ids),
-                                               StockDoc.warehouse_id.notin_(transit_sub_ids))
+    send_filter = _posted(db.query(StockDoc.id)).filter(StockDoc.doc_type == int(StockDocType.TRANSFER),
+                                                        StockDoc.to_warehouse_id.in_(transit_sub_ids),
+                                                        StockDoc.warehouse_id.notin_(transit_sub_ids))
     if company_id is not None:
-        sends = sends.filter(StockDoc.company_id == company_id)
-    sends = sends.order_by(StockDoc.doc_date.desc(), StockDoc.id.desc()).all()
-    if not sends:
+        send_filter = send_filter.filter(StockDoc.company_id == company_id)
+    if scope is not None:
+        send_filter = send_filter.filter(scope)
+    sent = dict(db.query(StockDocLine.doc_id, func.sum(StockDocLine.qty))
+                .filter(StockDocLine.doc_id.in_(send_filter.statement)).group_by(StockDocLine.doc_id).all())
+    if not sent:
         return []
+    received = dict(_posted(db.query(StockDoc.source_id, func.sum(StockDocLine.qty)))
+                    .join(StockDocLine, StockDocLine.doc_id == StockDoc.id)
+                    .filter(StockDoc.warehouse_id.in_(transit_sub_ids), StockDoc.source_type == int(StockSourceType.STOCK_DOC),
+                            StockDoc.source_id.in_(list(sent)))
+                    .group_by(StockDoc.source_id).all())
+    open_ids = [d for d, q in sent.items() if Decimal(str(q or 0)) > Decimal(str(received.get(d) or 0))]
+    if not open_ids:
+        return []
+    sends = (db.query(StockDoc).filter(StockDoc.id.in_(open_ids))
+             .order_by(StockDoc.doc_date.desc(), StockDoc.id.desc()).all())
     send_ids = [d.id for d in sends]
     out_docs = _posted(db.query(StockDoc.id, StockDoc.source_id)).filter(
         StockDoc.warehouse_id.in_(transit_sub_ids), StockDoc.source_type == int(StockSourceType.STOCK_DOC),
