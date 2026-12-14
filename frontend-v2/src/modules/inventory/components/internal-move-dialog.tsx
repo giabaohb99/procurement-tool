@@ -19,6 +19,7 @@ import { useInternalMove } from '../hooks/use-warehouse-sites'
 import type { StockBalance } from '../types/stock-doc'
 import type { WarehouseSite } from '../types/warehouse-site'
 import { formatSubLabel, needsDefectTransfer, pickDefectReasonCode, sortSubColumns } from '../utils/site-stock'
+import { formatBrandName } from '../utils/stock-brand'
 import { buildDocForWarehouseUrl, buildTransferPrefillUrl } from '../utils/stock-doc-prefill'
 
 interface InternalMoveDialogProps {
@@ -50,7 +51,7 @@ export function InternalMoveDialog({ site, fromSubId, onClose }: InternalMoveDia
 }
 
 function describeBalance(balance: StockBalance): string {
-  const parts = [balance.brand_name || 'Dùng chung']
+  const parts = [formatBrandName(balance.brand_name)]
   if (balance.lot_no) parts.push(`Lô ${balance.lot_no}`)
   if (balance.owner_type && balance.owner_type !== STOCK_OWNER_CODE.OWN) {
     parts.push(balance.owner_type_label || labelOf(STOCK_OWNER, String(balance.owner_type)))

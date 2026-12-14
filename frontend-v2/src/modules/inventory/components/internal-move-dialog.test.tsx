@@ -368,6 +368,21 @@ describe('InternalMoveDialog (D15)', () => {
     expect((apiPost.mock.calls[0][1] as { lines: { qty: number }[] }).lines[0].qty).toBe(1000)
   })
 
+  //  Luật thương hiệu mới (2ddb395cb): dòng tồn không thương hiệu ghi *Chưa có thương hiệu*, bỏ chữ cũ *Dùng chung*.
+  it('names a stock line without brand as having no brand yet', async () => {
+    apiGet.mockImplementation((url: string, config?: { params?: { warehouse_id?: number } }) =>
+      Promise.resolve(
+        url === '/api/stock/balances'
+          ? { items: [{ ...LOT_LINE, brand_id: null, brand_name: '', warehouse_id: config?.params?.warehouse_id ?? 11 }], total: 1 }
+          : { items: [], total: 0 },
+      ),
+    )
+    const user = renderDialog()
+    await chooseLine(user)
+    expect(screen.getAllByText(/^Chưa có thương hiệu · Lô L2611/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Dùng chung/)).toBeNull()
+  })
+
   it('names the defect sub with its physical site in the notice (L7)', async () => {
     const user = renderDialog()
     await chooseSelect(user, 'Kho con đến', 'Lỗi')
