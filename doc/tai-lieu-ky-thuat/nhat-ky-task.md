@@ -363,6 +363,17 @@ Migration `procgc818`; khóa quyền `supplier_license`; vai trò mẫu `process
 `POST /api/processor-checks`; `GET /api/processor-documents/due`; chuông; script dữ liệu giả. 61 bài kiểm xanh; migration thử
 lùi, nâng, nâng lại trên MySQL tạm. Chưa chạy migration hay seed trên dev, prod.
 
+### bao-CR-818-cum-1-ra | Cụm 1: sửa theo báo cáo rà mã của Agent 1
+- status: xong
+- date: 2026-12-14
+Agent 1 trả lại cụm 1 (`reports/ra-ma-cum-1.md`). Đã sửa lỗi chặn C1: người có vai Kho (đọc, lập hợp đồng theo công ty A) cộng vai
+*Sửa hợp đồng mình lập* (phạm vi `own`) từng đổi được hợp đồng của mình sang công ty B; nay sau khi ghi tạm hỏi lại cả phạm vi đọc.
+Sửa thêm: nhãn hạn cũ của hợp đồng gia công khớp bộ lọc (N1); chỉ phòng Sản xuất mới được tự đặt cờ gia công khi lập hợp đồng (N2);
+màn hạn xếp giảm dần vẫn để ô trống cuối (N3); xóa ghi chú gia hạn không còn lỗi 500 (N4); hàm kiểm không lộ ghi chú của hợp đồng
+ngoài phạm vi (N5); chuông bỏ hợp đồng gia công đã hủy (G4); bỏ tích gia công thì giao diện gửi luôn `is_renewing: false` (G10).
+Bài kiểm dựng bằng đúng hai vai trò seed, thêm K04, K09, K15, K16, K17, C14, bài canh model khớp migration, K21 không còn bị bỏ qua.
+77 bài cr818 xanh; thử gỡ bản vá C1 thì bài C1 đỏ.
+
 ### bao-CR-818-cum-2 | Cụm 2: màn hình (hợp đồng, nhà cung cấp, màn hạn gộp), HDSD
 - status: dang-lam
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useController, useWatch, type Control } from 'react-hook-form'
 
+import { usePermission } from '@/core/authorization/use-permission'
 import type { CrudRecord } from '@/shared/crud'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { Label } from '@/shared/ui/label'
@@ -26,12 +27,14 @@ export function ProcessingContractField({
   disabled: boolean
 }) {
   const { field } = useController({ control, name })
+  //  Máy chủ chỉ tự đặt cờ cho người có `supplier_license.write` (rà cụm 1, N2); người khác không đoán, để trống là `false`.
+  const autoFlag = usePermission().can('supplier_license', 'write')
   const partyType = useWatch({ control, name: 'party_type' }) as string | undefined
   const partyCode = String(useWatch({ control, name: 'party_code' }) ?? '').trim()
   const touched = field.value === true || field.value === false
   //  Mã đã tra được là nơi gia công. Đoán chỉ có giá trị khi khớp ĐÚNG mã đang gõ, nên đổi mã là tự hết tích, khỏi xóa tay.
   const [processorCode, setProcessorCode] = useState('')
-  const lookup = !touched && partyType === 'supplier' && Boolean(partyCode)
+  const lookup = autoFlag && !touched && partyType === 'supplier' && Boolean(partyCode)
 
   useEffect(() => {
     if (!lookup) return
@@ -64,9 +67,9 @@ export function ProcessingContractField({
         <Label htmlFor="contract-is-processing">Hợp đồng gia công</Label>
       </div>
       <p className="text-xs text-muted-foreground">
-        {touched
-          ? 'Hợp đồng gia công được nhắc hạn sớm hơn hợp đồng thường và được kiểm khi chọn nơi gia công trên đơn.'
-          : 'Để trống thì hệ thống tự tích khi bên ký là nơi gia công.'}
+        {!touched && autoFlag
+          ? 'Để trống thì hệ thống tự tích khi bên ký là nơi gia công.'
+          : 'Hợp đồng gia công được nhắc hạn sớm hơn hợp đồng thường và được kiểm khi chọn nơi gia công trên đơn.'}
       </p>
     </div>
   )

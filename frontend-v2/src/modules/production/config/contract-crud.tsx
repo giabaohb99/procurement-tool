@@ -109,6 +109,9 @@ export const CONTRACT_CRUD_CONFIG: CrudConfig<Contract> = {
   ],
   //  bao-CR-818: nút Lưu theo `can_edit` của máy chủ (phạm vi ghi), không chỉ theo quyền `contract.write` (S10).
   canEditItem: (c) => c.can_edit !== false,
+  //  Bỏ cờ gia công thì bỏ luôn *đang gia hạn* đã nạp sẵn, kẻo máy chủ trả 422 (rà cụm 1, G10).
+  buildPayload: (payload) =>
+    payload.is_processing === false ? { ...payload, is_renewing: false, renewal_note: '' } : payload,
   renderDetailActions: (c) => <ContractProcessingActions contract={c} />,
   columns: [
     {

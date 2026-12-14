@@ -104,11 +104,19 @@ def processing_window() -> tuple:
     return proc_expiry.window(proc_expiry.read_processor_warn_days())
 
 
+#  bao-CR-818 (rà cụm 1, N1): mã `expiry` của hợp đồng gia công suy từ tình trạng theo ngưỡng gia công, để nhãn cũ khớp bộ lọc
+#  `expiry=` (cùng nhánh ngưỡng) ở cả giao diện cũ `thumua` lẫn v2. Thiếu ngày thì rỗng như hợp đồng không đặt hạn.
+_PROCESSOR_TO_EXPIRY = {proc_expiry.VALID: "valid", proc_expiry.SOON: "expiring_soon", proc_expiry.NO_DATE: "",
+                        proc_expiry.RENEWING: "expired", proc_expiry.EXPIRED: "expired"}
+
+
 def _out(c: Contract, window: tuple | None = None) -> dict:
     # B-02: ba trường `party_type` / `status` / `expiry` trả MÃ; nhãn tiếng Việt đi kèm ở
     # `*_label` để giao diện cũ (`frontend/`, service `web` ở dev) chỉ phải đổi chỗ đọc chứ
     # không phải tự khai lại bảng nhãn. Xem `doc/erp/15` §4.1.
-    expiry = expiry_state(c.end_date)
+    processing = _processing_fields(c, window or processing_window())
+    state = processing["processor_expiry"]
+    expiry = _PROCESSOR_TO_EXPIRY.get(state, "") if state is not None else expiry_state(c.end_date)
     return {"id": c.id, "code": c.code, "party_type": c.party_type, "party_code": c.party_code,
             "party_name": c.party_name, "company_id": c.company_id, "title": c.title,
             "contract_type": c.contract_type, "start_date": c.start_date, "end_date": c.end_date,
@@ -118,7 +126,7 @@ def _out(c: Contract, window: tuple | None = None) -> dict:
             "expiry_label": CONTRACT_EXPIRY.label_of(expiry),
             "contract_type_label": CONTRACT_TYPE_LABEL.get(c.contract_type, ""),
             "updated_at": c.updated_at,   # bao-CR-294 — cột "Ngày cập nhật" ở màn danh sách
-            **_processing_fields(c, window or processing_window())}
+            **processing}
 
 
 def contract_out(c: Contract) -> dict:
@@ -203,10 +211,12 @@ def create_(data: ContractCreate, db: Session = Depends(get_db), user=Depends(re
     if data.code:
         c.code = data.code
     _fill_party(db, c)
-    # bao-CR-818: không gửi `is_processing` thì theo cờ nơi gia công của bên ký; gửi rõ `false` thì giữ `false`.
+    # bao-CR-818: không gửi `is_processing` thì CHỈ người phòng Sản xuất (`supplier_license.write`) được tự đặt theo cờ nơi gia
+    # công của bên ký; người khác (Thu mua trên giao diện cũ, không có ô để bỏ) mặc định `false` (rà cụm 1, N2).
     if data.is_processing is None:
-        c.is_processing = bool(c.party_type == "supplier" and c.party_code and db.query(Supplier.is_processor).filter(
-            Supplier.code == c.party_code).scalar())
+        c.is_processing = bool(c.party_type == "supplier" and c.party_code
+                               and user_has_permission(db, user, "supplier_license", "write")
+                               and db.query(Supplier.is_processor).filter(Supplier.code == c.party_code).scalar())
     else:
         c.is_processing = data.is_processing
     ensure_renewing_rule(c, sent)
@@ -242,6 +252,8 @@ def update_(cid: int, data: ContractUpdate, db: Session = Depends(get_db), user=
     for k, v in sent.items():
         if v is None and k in ("is_processing", "is_renewing"):
             continue
+        if v is None and k == "renewal_note":   # cột NOT NULL: null hiểu là xóa ghi chú (rà cụm 1, N4)
+            v = ""
         setattr(c, k, v)
     _fill_party(db, c)
     try:
@@ -252,11 +264,15 @@ def update_(cid: int, data: ContractUpdate, db: Session = Depends(get_db), user=
     c.updated_by = user.id
     # bao-CR-819: cùng cách `create_` — `flush` rồi hỏi lại bộ lọc phạm vi trên giá trị MỚI.
     # Thiếu bước này thì phạm vi `company` A đổi được hợp đồng sang pháp nhân B.
+    # bao-CR-818 (rà cụm 1, C1): hỏi cả phạm vi ĐỌC. Người có vai đọc / lập theo công ty A cộng vai sửa phạm vi `own` thì `own`
+    # vẫn khớp sau khi đổi `company_id` sang B; hợp đồng mình sửa xong phải còn nằm trong phạm vi mình xem được.
     db.flush()
-    if apply_scope(db.query(Contract).filter(Contract.id == c.id), Contract, "contract",
-                   user, get_perm_profile(db, user), "write").first() is None:
-        db.rollback()
-        raise HTTPException(403, "Ngoài phạm vi được phép sửa hợp đồng")
+    profile = get_perm_profile(db, user)
+    for action in ("write", "read"):
+        if apply_scope(db.query(Contract).filter(Contract.id == c.id), Contract, "contract",
+                       user, profile, action).first() is None:
+            db.rollback()
+            raise HTTPException(403, "Ngoài phạm vi được phép sửa hợp đồng")
     db.commit()
     record(db, user.id, "contract", cid, "update")
     db.refresh(c)

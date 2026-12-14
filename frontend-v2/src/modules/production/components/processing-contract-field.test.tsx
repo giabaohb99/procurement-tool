@@ -7,6 +7,10 @@ import type { CrudRecord } from '@/shared/crud'
 import { ProcessingContractField } from './processing-contract-field'
 
 const state = vi.hoisted(() => ({ list: vi.fn() }))
+const perms = vi.hoisted(() => ({ set: new Set<string>(['supplier_license.write']) }))
+vi.mock('@/core/authorization/use-permission', () => ({
+  usePermission: () => ({ can: (e: string, a: string) => perms.set.has(`${e}.${a}`) }),
+}))
 vi.mock('../api/supplier-api', () => ({ supplierApi: { list: (...args: unknown[]) => state.list(...args) } }))
 
 let form: UseFormReturn<CrudRecord>
@@ -23,6 +27,7 @@ const ready = (f: UseFormReturn<CrudRecord>) => {
 
 describe('ProcessingContractField', () => {
   beforeEach(() => {
+    perms.set = new Set(['supplier_license.write'])
     state.list = vi.fn().mockResolvedValue({ items: [{ code: 'NGC', is_processor: true }], total: 1 })
   })
 
@@ -47,6 +52,14 @@ describe('ProcessingContractField', () => {
     fireEvent.click(screen.getByRole('checkbox'))
     expect(form.getValues('is_processing')).toBe(false)
     act(() => form.setValue('party_code', 'NGC'))
+    expect(screen.getByRole('checkbox')).not.toBeChecked()
+  })
+
+  it('without supplier_license.write it never guesses (the server would not set the flag either)', async () => {
+    perms.set = new Set()
+    render(<Harness onReady={ready} initial={{ party_type: 'supplier', party_code: 'NGC', is_processing: null }} />)
+    await new Promise((r) => setTimeout(r, 600))
+    expect(state.list).not.toHaveBeenCalled()
     expect(screen.getByRole('checkbox')).not.toBeChecked()
   })
 })

@@ -98,9 +98,15 @@ def test_list_filters_is_processing_company_renewing_no_end(fk_db, world, client
 
 
 def test_create_sets_processing_from_supplier_flag_unless_sent(fk_db, world, client_as):  # noqa: F811
+    """Tự đặt cờ chỉ cho người có `supplier_license.write` (phòng Sản xuất); Thu mua không gửi trường thì `false` (rà cụm 1, N2)."""
     proc = add_processor(fk_db)
     plain = add_supplier(fk_db, "DEMONCC")
+    body0 = {"party_type": "supplier", "company_id": world.co["A"], "title": "Hợp đồng Thu mua", "party_code": proc.code}
+    buyer = _contract_client(world, client_as, key="a2")
+    assert data(buyer.post("/api/contracts", json=body0))["is_processing"] is False
+    assert data(buyer.post("/api/contracts", json={**body0, "is_processing": True}))["is_processing"] is True
     c = _contract_client(world, client_as)
+    grant(world, "a1", supplier_license=("write",))
     body = {"party_type": "supplier", "company_id": world.co["A"], "title": "Hợp đồng thử"}
     assert data(c.post("/api/contracts", json={**body, "party_code": proc.code}))["is_processing"] is True
     assert data(c.post("/api/contracts", json={**body, "party_code": proc.code, "is_processing": False}))["is_processing"] is False
@@ -118,19 +124,117 @@ def test_old_patch_rejects_renewing_on_normal_contract(fk_db, world, client_as):
     assert hd.is_renewing is False
 
 
-def test_can_edit_follows_write_scope(fk_db, world, client_as):  # noqa: F811
-    """S10: người có `contract` read, create (công ty) và write (`own`) sửa được hợp đồng mình lập, không sửa được hợp đồng khác."""
+def _grant_seed_role(world, key: str, role: str):
+    """Cấp đúng quyền của vai trò mẫu `STD_ROLES[role]` (mỗi khóa một dòng quyền, cùng phạm vi như seed)."""
+    from app.seed import STD_ROLES
+    for entity, (actions, scope) in STD_ROLES[role]["perms"].items():
+        world.grant(key, entity, scope, actions=tuple(actions))
+
+
+def test_k33_can_edit_with_seed_roles(fk_db, world, client_as):  # noqa: F811
+    """S10, K33: hai vai trò seed `stock_coordinator` + `processing_contract_owner`: sửa hợp đồng mình lập, không sửa hợp đồng khác."""
     sup = add_processor(fk_db)
-    me = world.user_id("a1")
-    mine = add_contract(fk_db, sup, "DEMOHD01", 100, company_id=world.co["A"], created_by=me)
-    other = add_contract(fk_db, sup, "DEMOHD02", 100, company_id=world.co["A"], created_by=0)
-    grant(world, "a1", contract=(("read", "create"), "company"))
-    grant(world, "a1", contract=(("write",), "own"))
+    _grant_seed_role(world, "a1", "stock_coordinator")
+    _grant_seed_role(world, "a1", "processing_contract_owner")
     c = client_as(world.actor("a1"))
-    assert data(c.get(f"/api/contracts/{mine.id}"))["can_edit"] is True
+    mine = data(c.post("/api/contracts", json={"party_type": "supplier", "party_code": sup.code, "company_id": world.co["A"],
+                                               "title": "Hợp đồng gia công tự lập"}))
+    assert mine["is_processing"] is True                     # có `supplier_license.write` nên tự đặt theo cờ nơi gia công
+    other = add_contract(fk_db, sup, "DEMOHD02", 100, company_id=world.co["A"], created_by=0)
+    assert data(c.get(f"/api/contracts/{mine['id']}"))["can_edit"] is True
     assert data(c.get(f"/api/contracts/{other.id}"))["can_edit"] is False
     assert c.patch(f"/api/contracts/{other.id}", json={"note": "x"}).status_code in (403, 404)
-    assert c.patch(f"/api/contracts/{mine.id}", json={"note": "x"}).status_code == 200
+    assert c.patch(f"/api/contracts/{mine['id']}", json={"note": "x"}).status_code == 200
+
+
+def test_c1_seed_roles_cannot_move_own_contract_to_other_company(fk_db, world, client_as):  # noqa: F811
+    """Rà cụm 1, C1: phạm vi `own` của vai sửa vẫn khớp sau khi đổi `company_id`; phải hỏi thêm phạm vi đọc trên giá trị mới."""
+    sup = add_processor(fk_db)
+    _grant_seed_role(world, "a1", "stock_coordinator")
+    _grant_seed_role(world, "a1", "processing_contract_owner")
+    c = client_as(world.actor("a1"))
+    body = {"party_type": "supplier", "party_code": sup.code, "title": "Hợp đồng gia công"}
+    assert c.post("/api/contracts", json={**body, "company_id": world.co["B"]}).status_code == 403
+    mine = data(c.post("/api/contracts", json={**body, "company_id": world.co["A"]}))
+    res = c.patch(f"/api/contracts/{mine['id']}", json={"company_id": world.co["B"]})
+    assert res.status_code == 403
+    assert fk_db.get(Contract, mine["id"]).company_id == world.co["A"]
+    assert data(c.get(f"/api/contracts/{mine['id']}"))["company_id"] == world.co["A"]
+
+
+def test_kho_role_alone_cannot_edit_even_own_contract(fk_db, world, client_as):  # noqa: F811
+    """Chỉ vai Kho (không có vai *Sửa hợp đồng mình lập*): tạo được, không sửa được kể cả hợp đồng mình lập."""
+    sup = add_processor(fk_db)
+    _grant_seed_role(world, "a1", "stock_coordinator")
+    c = client_as(world.actor("a1"))
+    mine = data(c.post("/api/contracts", json={"party_type": "supplier", "party_code": sup.code, "company_id": world.co["A"],
+                                               "title": "Hợp đồng gia công"}))
+    assert data(c.get(f"/api/contracts/{mine['id']}"))["can_edit"] is False
+    assert c.patch(f"/api/contracts/{mine['id']}", json={"note": "x"}).status_code == 403
+
+
+def test_n1_old_expiry_label_follows_processing_threshold(fk_db, world, client_as):  # noqa: F811
+    """Rà cụm 1, N1: nhãn `expiry` cũ (giao diện `thumua`) của dòng gia công khớp bộ lọc theo ngưỡng gia công."""
+    sup = add_processor(fk_db)
+    a = world.co["A"]
+    add_contract(fk_db, sup, "DEMOHD01", 60, company_id=a)
+    add_contract(fk_db, sup, "DEMOHD02", -5, company_id=a, renewing=True)
+    add_contract(fk_db, sup, "DEMOHD03", None, company_id=a)
+    add_contract(fk_db, sup, "DEMOHD04", 60, company_id=a, processing=False)
+    c = _contract_client(world, client_as, scope="all")
+    items = {i["code"]: i for i in data(c.get("/api/contracts"))["items"]}
+    assert (items["DEMOHD01"]["expiry"], items["DEMOHD01"]["expiry_label"]) == ("expiring_soon", "Sắp hết hạn")
+    assert items["DEMOHD02"]["expiry"] == "expired"
+    assert items["DEMOHD03"]["expiry"] == ""
+    assert items["DEMOHD04"]["expiry"] == "valid"
+    soon = data(c.get("/api/contracts", params={"expiry": "expiring_soon"}))["items"]
+    assert {i["code"] for i in soon} == {"DEMOHD01"} and all(i["expiry"] == "expiring_soon" for i in soon)
+
+
+def test_n4_patch_null_renewal_note_clears_it(fk_db, world, client_as):  # noqa: F811
+    sup = add_processor(fk_db)
+    hd = add_contract(fk_db, sup, "DEMOHD01", -3, company_id=world.co["A"], renewing=True, renewal_note="đang ký lại")
+    c = _contract_client(world, client_as)
+    assert data(c.patch(f"/api/contracts/{hd.id}", json={"renewal_note": None}))["renewal_note"] == ""
+
+
+def test_k04_long_text_is_422_not_500(fk_db, world, client_as):  # noqa: F811
+    sup = add_processor(fk_db)
+    hd = add_contract(fk_db, sup, "DEMOHD01", -3, company_id=world.co["A"])
+    lic = add_license(fk_db, sup)
+    c = _prod_client(world, client_as)
+    long = "x" * 256
+    assert c.patch(f"/api/contracts/{hd.id}/processing-flags", json={"is_renewing": True, "renewal_note": long}).status_code == 422
+    for field, size in (("license_no", 101), ("issuer", 256), ("license_name", 256), ("note", 501)):
+        res = c.post(f"/api/suppliers/{sup.id}/licenses", json={"license_type": 9, "license_name": "Giấy X", field: "x" * size})
+        assert res.status_code == 422, field
+    assert c.patch(f"/api/supplier-licenses/{lic.id}", json={"renewal_note": long}).status_code == 422
+
+
+@pytest.mark.parametrize("raw,expected", [("", 90), (None, 90), ("0", 90), ("abc", 90), ("5000", 3650), ("30", 30)])
+def test_k09_warn_days_setting(monkeypatch, raw, expected):
+    monkeypatch.setattr(expiry.app_settings, "get", lambda key, *a, **k: raw)
+    assert expiry.read_processor_warn_days() == expected
+
+
+def test_k15_license_file_needs_supplier_license_read(fk_db, world, client_as):  # noqa: F811
+    from app.modules.attachment.model import FileLink, StoredFile
+    sup = add_processor(fk_db)
+    lic = add_license(fk_db, sup)
+    sf = StoredFile(filename="gp.pdf", file_key="dev/attachment/2026/12/1-gp.pdf", url="http://x/gp.pdf",
+                    content_type="application/pdf", size=10, sha256="", created_by=0, updated_by=0)
+    fk_db.add(sf)
+    fk_db.flush()
+    link = FileLink(file_id=sf.id, entity="supplier_license", entity_id=lic.id, created_by=0, updated_by=0)
+    fk_db.add(link)
+    fk_db.commit()
+    grant(world, "a1", supplier=("read",), contract=("read",))
+    outsider = client_as(world.actor("a1"))
+    assert outsider.get(f"/api/attachments/{link.id}/download").status_code == 403
+    assert outsider.get("/api/attachments", params={"entity": "supplier_license", "entity_id": lic.id}).status_code == 403
+    grant(world, "a2", supplier_license=("read",))
+    files = data(client_as(world.actor("a2")).get("/api/attachments", params={"entity": "supplier_license", "entity_id": lic.id}))
+    assert [f["id"] for f in files] == [link.id]
 
 
 # ── Ba đường riêng phòng Sản xuất (phase-01 mục 2.4) ────────────────────────────
@@ -329,6 +433,9 @@ def test_c06_c07_renewing_contract_and_expired_license(fk_db, world):  # noqa: F
     res = _check(fk_db, _checker(world, scope="all"), sup)
     assert _codes(res) == ["contract_renewing", "license_expired"] and res["level"] == "danger"
     assert "đã gửi bản ký lại" in res["items"][0]["message"]
+    #  Rà cụm 1, N5: người không đọc được hợp đồng đó không thấy ghi chú gia hạn (ghi chú lộ nhiều hơn mã).
+    masked = _check(fk_db, _checker(world, "a2", contract=False), sup)["items"][0]
+    assert masked["code"] == "contract_renewing" and "đã gửi bản ký lại" not in masked["message"]
 
 
 def test_c16_contract_out_of_scope_is_masked(fk_db, world):  # noqa: F811
@@ -477,8 +584,12 @@ def test_k_alerts_processing_contract_and_license(fk_db, world):  # noqa: F811
     norm = add_contract(fk_db, sup, "DEMOHD02", 45, processing=False)
     renew = add_contract(fk_db, sup, "DEMOHD03", -2, renewing=True)
     lic = add_license(fk_db, sup, 2, -13)
+    cancelled = add_contract(fk_db, sup, "DEMOHD04", 10, status="cancelled")
+    norm_cancelled = add_contract(fk_db, sup, "DEMOHD05", 10, processing=False, status="cancelled")
     keys = {i["key"] for i in build(fk_db)["items"]}
     assert f"contract:{proc.id}:warn" in keys
+    assert not any(k.startswith(f"contract:{cancelled.id}:") for k in keys)          # rà cụm 1, G4: khớp màn hạn
+    assert any(k.startswith(f"contract:{norm_cancelled.id}:") for k in keys)         # hợp đồng thường giữ luật cũ
     assert not any(k.startswith(f"contract:{norm.id}:") for k in keys)
     assert f"contract:{renew.id}:renewing" in keys
     assert f"supplier_license:{lic.id}:danger" in keys
@@ -500,6 +611,50 @@ def test_due_list_counts_and_sections(fk_db, world, client_as):  # noqa: F811
     grant(world, "a2", supplier_license=("read",))
     only_license = data(client_as(world.actor("a2")).get("/api/processor-documents/due"))
     assert {i["kind"] for i in only_license["items"]} == {"license"} and only_license["sections"]["contract"] is False
+
+
+def test_k16_due_list_contract_reader_company_a_only(fk_db, world, client_as):  # noqa: F811
+    sup = add_processor(fk_db)
+    add_contract(fk_db, sup, "DEMOHD01", 30, company_id=world.co["A"])
+    add_contract(fk_db, sup, "DEMOHD02", 30, company_id=world.co["B"])
+    add_license(fk_db, sup, 2, -13)
+    grant(world, "a1", contract=(("read",), "company"))
+    got = data(client_as(world.actor("a1")).get("/api/processor-documents/due"))
+    assert [(i["kind"], i["doc_label"]) for i in got["items"]] == [("contract", "DEMOHD01")]
+    assert got["sections"] == {"contract": True, "license": False}
+
+
+def test_k17_due_sort_blank_last_both_ways_and_pages_do_not_repeat(fk_db, world, client_as):  # noqa: F811
+    """Rà cụm 1, N3: xếp giảm dần không đưa ô trống lên đầu; khóa phụ cố định nên phân trang không lặp, không sót."""
+    sup = add_processor(fk_db)
+    add_license(fk_db, sup, 2, None)
+    add_license(fk_db, sup, 3, 10)
+    add_license(fk_db, sup, 4, -10)
+    add_license(fk_db, sup, 5, 10)
+    add_license(fk_db, sup, 6, None)
+    grant(world, "a1", supplier_license=("read",))
+    c = client_as(world.actor("a1"))
+
+    def days(**params):
+        return [i["days_left"] for i in data(c.get("/api/processor-documents/due", params=params))["items"]]
+    assert days(sort_dir="asc") == [-10, 10, 10, None, None]
+    assert days(sort_dir="desc") == [10, 10, -10, None, None]
+    for direction in ("asc", "desc"):
+        full = [i["id"] for i in data(c.get("/api/processor-documents/due", params={"sort_dir": direction}))["items"]]
+        paged = [i["id"] for p in (1, 2, 3)
+                 for i in data(c.get("/api/processor-documents/due", params={"sort_dir": direction, "size": 2, "page": p}))["items"]]
+        assert paged == full and len(set(paged)) == 5
+
+
+def test_c14_check_on_past_date(fk_db, world):  # noqa: F811
+    """C14: `on_date` quá khứ: hợp đồng và giấy phép tính theo ngày đó (hôm nay hết hạn, khi đó còn hạn)."""
+    sup = add_processor(fk_db)
+    add_contract(fk_db, sup, "DEMOHD01", -10, company_id=world.co["A"])
+    add_license(fk_db, sup, 2, -10)
+    user = _checker(world, scope="all")
+    assert set(_codes(_check(fk_db, user, sup))) == {"contract_expired", "license_expired"}
+    past = _check(fk_db, user, sup, on_date=today() - timedelta(days=200))
+    assert past["level"] == "ok" and past["on_date"] == (today() - timedelta(days=200)).isoformat()
 
 
 # ── Vai trò mẫu (phase-01 mục 7) ────────────────────────────────────────────────
@@ -550,12 +705,14 @@ def test_k21_demo_load_twice_then_remove_keeps_referenced_supplier(fk_db, world)
     from app.modules.purchase_order.model import PurchaseOrder
     from app.modules.supplier.model import Supplier
     mod = _demo_script()
-    root = Path(__file__).resolve().parents[2]
-    candidates = [root / "doc/erp/san-xuat/du-lieu/hop-dong-giay-phep-gia-cong-demo.json"]
-    src = next((p for p in candidates if p.exists()), None)
-    if src is None:
-        pytest.skip("không thấy tệp dữ liệu giả trong container (thư mục doc không được gắn)")
-    payload = json.loads(src.read_text(encoding="utf-8"))
+    #  Rà cụm 1, N6: container `api` không gắn `doc/` nên bài từng luôn bỏ qua. Bản chép ở `test/backend/data/` luôn có; khi
+    #  thấy được bản gốc thì canh hai bản giống hệt (sửa bản gốc mà quên bản chép là bài này đỏ).
+    rel = "doc/erp/san-xuat/du-lieu/hop-dong-giay-phep-gia-cong-demo.json"
+    copy = Path(__file__).resolve().parent / "data" / "hop_dong_giay_phep_gia_cong_demo_cr818.json"
+    payload = json.loads(copy.read_text(encoding="utf-8"))
+    for origin in (Path(__file__).resolve().parents[2] / rel, Path("/app") / rel):
+        if origin.exists():
+            assert json.loads(origin.read_text(encoding="utf-8")) == payload
     first = mod.load(fk_db, payload, apply=True)
     assert (first["suppliers"], first["contracts"], first["licenses"]) == (4, 7, 8)
     again = mod.load(fk_db, payload, apply=True)

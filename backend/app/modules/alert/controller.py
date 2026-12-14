@@ -121,7 +121,9 @@ def build(db: Session, user=None) -> dict:
             link = f"/contracts/{c.id}"
             who = c.party_name or c.party_code
             if c.is_processing:
-                _push_processing_contract(push, c, who, link, proc_window)
+                #  Khớp màn hạn: hợp đồng gia công đã hủy cũng thôi nhắc (rà cụm 1, G4); hợp đồng thường giữ luật cũ.
+                if c.status != "cancelled":
+                    _push_processing_contract(push, c, who, link, proc_window)
                 continue
             if c.end_date < tstr:
                 push(f"contract:{c.id}:danger", {"type": "contract", "level": "danger", "title": f"Hợp đồng HẾT HẠN: {c.code} · {who} ({c.end_date})", "link": link})
