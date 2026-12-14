@@ -599,7 +599,9 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   đường tạo kho cũ. Màn chi tiết kho có thêm nút Chuyển giữa kho con: chọn kho con đi, kho con đến, mã và số lượng rồi
   ghi nhận ngay vào sổ khi cả hai đầu là kho con thường; kho con đi hoặc kho con đến là Lỗi, Hủy thì mở phiếu chuyển điền
   sẵn có ô ghi chú bắt buộc, nút Lập phiếu chuyển ra ở Lỗi, Hủy mở thẳng phiếu chuyển. Gỡ bảng tồn kho
-  cũ không còn màn nào dùng. Việc kế: hộp Thêm / sửa kho theo tệp 05 mục 4.4.
+  cũ không còn màn nào dùng. Hộp Thêm / sửa kho: bỏ nút Xóa kho, hộp Thêm kho có bảng kho con điền sẵn theo mẫu của loại
+  địa điểm (đổi loại thì điền lại, sửa được rồi gửi cùng lần tạo), mã kế toán và mã liên kết của kho con chuyển xuống dòng
+  mở rộng, cột Đang có hàng ghi số mã.
   Mã nguồn: `frontend-v2/src/modules/inventory/` (types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
   utils/site-stock.ts, utils/warehouse-tree-rows.ts, utils/sub-warehouse-draft.ts, utils/qc-split.ts, components/site-*.tsx,
   components/sub-warehouse-*.tsx, components/qc-done-dialog.tsx, pages/warehouse-site-*-page.tsx).
