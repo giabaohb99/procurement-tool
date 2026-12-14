@@ -362,10 +362,10 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(document.querySelectorAll('[data-kpi]')).toHaveLength(5)
   })
 
-  it('writes Dùng chung for a row without brand and sends brand_id 0 for the shared brand filter', async () => {
+  it('writes Chưa có thương hiệu for a row without brand and sends brand_id 0 for that filter', async () => {
     renderAt('/inventory/warehouses/10?brand=0')
     await screen.findByText('NAP0144')
-    expect(within(screen.getByText('NAP0144').closest('tr') as HTMLElement).getByText('Dùng chung')).toBeInTheDocument()
+    expect(within(screen.getByText('NAP0144').closest('tr') as HTMLElement).getByText('Chưa có thương hiệu')).toBeInTheDocument()
     expect(matrixParams()).toMatchObject({ brand_id: '0' })
   })
 

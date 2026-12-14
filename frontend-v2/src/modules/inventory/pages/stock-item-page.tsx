@@ -701,6 +701,27 @@ function signed(value: StockItemMove['in_qty'], sign: '+' | '-') {
   return text ? `${sign}${text}` : ''
 }
 
+/**
+ * Cột Lý do. Dòng phiếu hủy (L8): chữ máy chủ ghi sẵn *Hủy phiếu <số gốc>*, in nghiêng màu xám để tách khỏi dòng thường; có id
+ * phiếu gốc thì chữ đó là liên kết mở phiếu gốc.
+ */
+function reasonCell(m: StockItemMove): ReactNode {
+  const text = m.reason ?? ''
+  if (!m.is_reversal) return text
+  if (m.reverses_doc_id) {
+    return (
+      <Link
+        to={appRoutes.inventory.stockDocDetail(m.reverses_doc_id)}
+        className="text-muted-foreground italic hover:text-primary hover:underline"
+        title="Mở phiếu gốc"
+      >
+        {text}
+      </Link>
+    )
+  }
+  return <span className="text-muted-foreground italic">{text}</span>
+}
+
 function MovesCard({
   data,
   isLoading,
@@ -851,7 +872,7 @@ function buildMoveColumns(canSeeValue: boolean): DataTableColumn<MoveLine>[] {
           line.move.doc_code
         ),
     },
-    { key: 'reason', header: 'Lý do', width: 150, cell: move((m) => m.reason ?? '') },
+    { key: 'reason', header: 'Lý do', width: 150, wrap: true, cell: move(reasonCell) },
     {
       key: 'sub_label',
       header: 'Kho con',

@@ -204,7 +204,7 @@ export function ReceivingListPage() {
       onChange={setBrandId}
       options={[
         { value: ALL, label: 'Tất cả thương hiệu' },
-        //  Máy chủ đã trả nhóm *Chưa có thương hiệu (nhập kho là DEGO)* với `id` 0 khi có mã hàng chưa gắn thương hiệu; màn không ghi cứng chữ.
+        //  Máy chủ đã trả nhóm `RECEIPT_NO_BRAND_LABEL` với `id` 0 khi có mã hàng chưa gắn thương hiệu; màn không ghi cứng chữ.
         ...(options?.brands ?? []).map((brand) => ({ value: String(brand.id), label: brand.name })),
       ]}
       placeholder="Thương hiệu"

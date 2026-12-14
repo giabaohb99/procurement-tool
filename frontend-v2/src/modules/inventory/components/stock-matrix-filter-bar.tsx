@@ -7,12 +7,13 @@ import { SUB_KIND_ORDER, SUB_KIND_STYLE } from '../config/sub-warehouse-kind-sty
 import type { StockMatrixFilterState } from '../hooks/use-stock-matrix-filters'
 import { useProductBrands, useStockCompanies } from '../hooks/use-stock-catalog'
 import type { SiteColumn } from '../types/stock-matrix'
+import { NO_BRAND_LABEL } from '../utils/stock-brand'
 import { ALL } from '../utils/stock-matrix'
 
 /** Nhóm hàng của ô lọc: bốn loại mã có tồn (bỏ *Chưa phân loại* và *Phí, dịch vụ*), số theo `ItemRole`. */
 const GROUP_OPTIONS = ITEM_ROLE.filter((o) => ['1', '2', '3', '4'].includes(o.value))
-/** Ô thương hiệu chọn *Dùng chung*: máy chủ hiểu `brand_id=0` là hàng không gắn thương hiệu. */
-const SHARED_BRAND = '0'
+/** Ô thương hiệu chọn *Chưa có thương hiệu*: máy chủ hiểu `brand_id=0` là hàng không gắn thương hiệu. */
+const NO_BRAND = '0'
 
 interface StockMatrixFilterBarProps {
   state: StockMatrixFilterState
@@ -80,7 +81,7 @@ export function StockMatrixFilterBar({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>Thương hiệu: Tất cả</SelectItem>
-          <SelectItem value={SHARED_BRAND}>Dùng chung</SelectItem>
+          <SelectItem value={NO_BRAND}>{NO_BRAND_LABEL}</SelectItem>
           {(brands?.items ?? []).map((b) => (
             <SelectItem key={b.id} value={String(b.id)}>
               {b.name}
