@@ -110,3 +110,27 @@ describe('stock before / after from the preview (hidden as null since aaf2b15b9)
     expect(screen.queryByTitle('Không có quyền xem tồn kho này')).not.toBeInTheDocument()
   })
 })
+
+describe('count line whose book quantity the server hides (null on a saved line)', () => {
+  const hiddenBook = emptyLine({ id: 41, is_count_line: true, book_qty: null, counted_qty: 7 })
+
+  it('writes a dash with the hover sentence in Tồn sổ, and leaves the difference blank', () => {
+    renderCell('book_qty', hiddenBook)
+    expect(screen.getByTitle('Không có quyền xem tồn kho này')).toHaveTextContent('—')
+    renderCell('qty', hiddenBook)
+    expect(screen.queryByText(/Lưu để tính|^0$|^-7$/)).not.toBeInTheDocument()
+  })
+
+  it('still shows the book quantity and the difference when the server sends them', () => {
+    renderCell('book_qty', { ...hiddenBook, book_qty: 10 })
+    renderCell('qty', { ...hiddenBook, book_qty: 10 })
+    expect(screen.getByText('10')).toBeInTheDocument()
+    expect(screen.getByText('-3')).toBeInTheDocument()
+    expect(screen.queryByTitle('Không có quyền xem tồn kho này')).not.toBeInTheDocument()
+  })
+
+  it('keeps Lưu để tính for a new count line not saved yet', () => {
+    renderCell('qty', emptyLine({ is_count_line: true, book_qty: null, counted_qty: 7 }))
+    expect(screen.getByText('Lưu để tính')).toBeInTheDocument()
+  })
+})
