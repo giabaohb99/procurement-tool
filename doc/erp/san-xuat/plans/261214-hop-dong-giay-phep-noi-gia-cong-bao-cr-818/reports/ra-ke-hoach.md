@@ -347,3 +347,138 @@ C1 đến C6 đã sửa đủ ở mức thiết kế. Còn **một lỗi chặn 
 lượt nhưng không chặn.
 
 Kết luận vòng 2: **trả lại** (lỗi chặn: C7).
+
+## Vòng 3 (14/12/2026)
+
+| Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
+|---|---|---|---|---|
+| 0.4 (rà vòng 3) | 14/12/2026 | Agent rà kế hoạch (giao qua A1 Điều phối) | Hiệu lực | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+
+Rà bản 0.4 (commit 6350b067d, merge ded753f91), đọc từ `origin/erp-v2` vì cây làm việc chưa kéo. Số dòng dưới đây là số dòng của
+bản 0.4 trên `origin/erp-v2`. Chỉ ghi phần này, không sửa tệp khác, không commit.
+
+### V3.1 C7 đối chiếu mã
+
+**Phạm vi `own` của `contract` có lọc theo `created_by` không?** Có. `SCOPE_FIELDS["contract"]` khai
+`{"company": "company_id", "owner": "created_by"}` (`core/scoping.py:62`). Nhánh `own` (`core/scoping.py:765-768`) ra điều kiện
+`Contract.created_by == user.id`; nhánh cộng `requester_id` không áp vì `Contract` không có cột đó. Trả lời câu A1 hỏi thêm: nếu
+entity **có** trong `SCOPE_FIELDS` mà không khai `owner` lẫn `self` thì `own` **rơi về công ty chính** (`own_fallback`,
+`core/scoping.py:795`), không ra `false()` cũng không ra *thấy hết*; chỉ khi entity **vắng hẳn** khỏi `SCOPE_FIELDS` mới ra `false()`
+(`core/scoping.py:631`). Với `contract` thì đúng ý kế hoạch.
+
+**Nhưng một vai trò không mang được hai phạm vi cho cùng một entity.** Xem lỗi chặn C8 ở V3.5.
+
+Các ý còn lại của C7:
+
+| Ý | Kết quả | Căn cứ |
+|---|---|---|
+| `processing-flags` ghi ba cột mới và `end_date`; `end_date` chỉ nhận khi hợp đồng đã có cờ | Đạt về chữ | phase-01:95, 103-105; K32 phase-03:54 |
+| Schema riêng `extra="forbid"`, không `ContractUpdate`, không vòng `setattr`, không `_fill_party` | Đạt; K28 thử từng trường lạ, mong 422 | phase-01:100-102; phase-03:50 |
+| Đường *mark* lọc phạm vi trong câu UPDATE, trả `rowcount` | Đạt | phase-01:107-108 |
+| `is_renewing = 1` trên hợp đồng không gia công: 422 | Đạt; K31 | phase-01:106; phase-03:53 |
+| Excel đối tượng 7 gác hai kiểu: dòng mới cần `contract.create` cộng phạm vi tạo sau `flush`; dòng trùng mã cần `supplier_license.write` cộng phạm vi đọc, chỉ đổi ba cột và `end_date` | Đạt; cổng mô-đun là `contract.create` **hoặc** `supplier_license.write` rồi gác lại từng dòng | phase-01:286, 294-300 |
+| K33 vai trò Sản xuất tạo, sửa, xóa hợp đồng; K34 Thu mua không đổi | Ca đúng ý. K33 phải dựng vai trò **bằng seed thật**, không tự dựng quyền trong bài, mới bắt được C8 | phase-03:55-56 |
+
+Ghi nhận về `end_date`: điều kiện *đã có cờ trước lời gọi* chặn được gửi một lần (K32 c), nhưng phòng gọi hai lần (bật cờ, rồi gửi
+`end_date`) là sửa được ngày hết hạn của bất kỳ hợp đồng Thu mua nào trong phạm vi đọc. Đây là đánh đổi A1 đã chọn (đánh dấu hợp đồng
+Thu mua là quyết 2); nhật ký ghi ngày cũ và mới (phase-01:110) nên truy được. Không chặn.
+
+### V3.2 Đường `PATCH /api/suppliers/{sid}/processor-flag`
+
+- **Phạm vi:** `supplier` là `PUBLIC` (`core/scoping.py:120`), nên đường này không có lọc dòng; ai có `supplier_license.write` bật, tắt
+  được cờ của **mọi** nhà cung cấp mọi công ty. Đúng với cách nhà cung cấp đang dùng chung, chấp nhận được.
+- **Lộ cột khác:** không, nếu schema riêng `extra="forbid"` như phase-01:100-101; K35 (c) gửi `bank_account`, `tax_code` mong 422
+  (phase-03:57). Đạt.
+- **Nên sửa (S7): tắt cờ đụng phân hệ của anh Được.** `is_processor` đang được đọc ở `bom/header_service.py:71` (đổi nơi làm của định
+  mức sẽ báo 400 *Nơi làm phải là nhà cung cấp được đánh dấu nơi gia công*), `allowed_processor/matrix_service.py:25` (nơi bị tắt cờ
+  biến khỏi ma trận nơi được phép) và `legal_name/record_party_scope_service.py:139`. Phòng tắt nhầm một nơi đang có định mức là làm đổi
+  màn của P1 và P3. Gợi ý: đường hẹp chỉ cho **bật**; tắt thì vẫn qua biểu mẫu nhà cung cấp (`supplier.write`), hoặc tắt kèm câu cảnh báo
+  số định mức, số dòng nơi được phép đang trỏ tới (cảnh báo, không chặn, đúng luật dự án). Thêm một ý vào K35.
+
+### V3.3 Quyết 18, lớp lọc giấy loại 7
+
+Hướng đúng: `tab_contract` thành nguồn hạn duy nhất của hợp đồng gia công; hàm kiểm lọc trên kết quả `detail=True`
+(phase-01:194-205), màn hạn bỏ dòng loại 7 ở giao diện (phase-01:234-236; phase-02:106). Hết lo hai nguồn của vòng 2 (S4). Hai chỗ:
+
+- **Nên sửa (S8): bài canh C24 đang tự so với chính nó.** phase-01:198-199 nói mã **không có** giấy loại 7 thì *dùng nguyên* `display`,
+  `warning` của P3; C24 (phase-03:86) lại chạy trên dữ liệu không có giấy loại 7. Vậy C24 so kết quả P3 với kết quả P3, không bao giờ đi
+  qua `_drop_processor_contract_docs`, nên không bắt được lệch luật như phase-01:204 mong. Sửa: bài canh ép đi qua hàm tính lại (bỏ một
+  tập rỗng giấy) trên 20 mã đủ nhãn 5 đến 8, so với P3; thêm hai ca có giấy loại 7: (a) hồ sơ có loại 7 cùng giấy khác, (b) hồ sơ **chỉ
+  có** loại 7.
+- **Ghi nhận:** ca (b) trên là ca dễ sai. Bỏ hết giấy thì `record_state` ra 0, hồ sơ rơi khỏi `best_pool`, và `_assemble`
+  (`legal_name/legal_check.py:96-124`) đi nhánh `best_rec is None` lấy nhãn trạng thái tay của mã, cộng nhánh *thiếu giấy tờ* có câu
+  riêng. Hàm của CR này phải chép đủ các nhánh đó, không chỉ bước *nhãn = tình trạng + 2*. Lưu ý thêm: ở bản `detail`, `valid_to` đã
+  thành chuỗi ISO, nên không gọi lại được `_worst_document_sentence` (hàm riêng của P3, lại cần `date`); kế hoạch tự lập câu là đúng.
+
+### V3.4 S3, hoàn tác khi đã ký sẵn
+
+Câu chữ phase-01:302-309 khớp cách hiểu A1 đã chấp nhận: dòng tạo mới xóa mềm **không xét `delete_block_reason`**, với điều kiện do
+chính lô tạo, chưa sửa sau lô, chưa có tệp, trạng thái ký không đổi sau lô; đã ký từ lúc nhập vẫn hoàn tác được. K24 (phase-03:46)
+khớp: ca (a) đã ký sẵn và đang hiệu lực thì hoàn tác được; (b) sửa ngày sau lô, (c) ký sau lô, (d) có tệp thì từ chối cả lượt. Ca (c)
+cũng bị `updated_at` bắt, hai điều kiện trùng nhau nhưng không mâu thuẫn. Đạt.
+
+Một ý **nên sửa (S9)** ở cùng chỗ: `POST /api/imports/{bid}/revert` (`import_tool/controller.py:207-217`) chỉ gác `import.delete` và
+cổng mô-đun, **không** kiểm người hoàn tác có phải người tạo lô, cũng không lọc phạm vi từng dòng. Với đối tượng 7, cổng `revert` là
+*như `create`* (phase-01:287), tức `contract.create` hoặc `supplier_license.write`. Một người phòng Sản xuất công ty A, được gán
+`import.delete`, hoàn tác được lô của người khác: xóa mềm hợp đồng công ty B và trả bốn cột của hợp đồng Thu mua về giá trị cũ, dù
+không có `contract.delete`. `revert_blockers` của đối tượng 7 nên thêm điều kiện: mọi dòng của lô phải nằm trong phạm vi ghi
+(`apply_scope(..., "contract", ..., "write")`) của người hoàn tác với dòng tạo mới, và phạm vi đọc cộng `supplier_license.write` với
+dòng cập nhật. Thêm một ý vào K26 hoặc K24.
+
+### V3.5 Điểm mới
+
+**Chặn**
+
+- **C8. Vai trò mẫu Sản xuất không thể vừa `contract` read, create phạm vi công ty vừa `contract` write phạm vi `own`.** phase-01:252-253
+  ghi cả hai cho cùng `stock_coordinator` và `stock_manager`. Mã không chở được điều đó:
+  - `tab_permission` mỗi dòng là một cặp (vai trò, entity) với **một** cột `scope` chung mọi hành động (`role/model.py:23-41`);
+  - seed khai `entity: ([hành động], phạm vi)` trong một dict, mỗi entity một khóa (`seed.py:193`, `seed.py:804-808`);
+  - `_grant_scope_condition` lấy phạm vi của grant (vai trò) có hành động đó (`core/scoping.py:1109-1146`).
+  Người viết mã buộc phải chọn một: để `company` thì phòng sửa được **mọi** hợp đồng Thu mua của công ty qua `PATCH /api/contracts/{cid}`
+  (`contract/controller.py:168-179` chỉ lọc phạm vi `write` rồi `setattr` mọi trường), mở lại đúng lỗ C3; để `own` thì phòng không đọc
+  được hợp đồng Thu mua, mất đường đánh dấu và màn hạn. K33 (c) và (d) không thể cùng đạt với một vai trò.
+  Hướng sửa gợi ý: tách thành **hai vai trò mẫu** gán cùng nhau. Vai trò Kho giữ `contract` read, create phạm vi `company`; thêm một vai
+  trò mới, ví dụ `processing_contract_owner` *Sản xuất: sửa hợp đồng mình tạo*, chỉ `contract` write phạm vi `own`. Hợp theo grant cho
+  đúng ý: đọc, tạo theo công ty; ghi chỉ hợp đồng mình tạo. Cập nhật phase-01 mục 7, plan mục 7, bài HDSD (quản trị gán cả hai), và K33
+  dựng người dùng bằng đúng hai vai trò seed.
+
+**Nên sửa**
+
+- **S7.** Đường `processor-flag` chỉ bật, hoặc tắt kèm cảnh báo (V3.2).
+- **S8.** Bài canh C24 phải đi qua hàm tính lại, thêm hai ca có giấy loại 7 (V3.3).
+- **S9.** Hoàn tác lô đối tượng 7 kiểm phạm vi từng dòng của người hoàn tác (V3.4).
+- **S10.** Nút *Sửa* trên chi tiết hợp đồng *ẩn với hợp đồng người khác tạo khi chỉ có phạm vi người tạo* (phase-02:37-38, 163), nhưng
+  `_out` của hợp đồng (`contract/controller.py:83-97`) không trả `created_by` hay cờ quyền sửa, và quyền ở giao diện chỉ biết *có
+  `contract.write`*. Kế hoạch cần nói cách giao diện biết: thêm trường `can_edit` vào kết quả chi tiết (tính bằng `apply_scope(...,
+  "write")`, chỉ thêm, không đổi trường cũ). Thiếu thì phòng thấy nút *Sửa* trên hợp đồng Thu mua rồi lưu ra 404.
+
+**Ghi nhận**
+
+- **G7.** Có `contract.create`, phòng cũng tạo được hợp đồng **không** gia công trên màn Hợp đồng của Thu mua (bỏ tích ô). Chấp nhận
+  được (theo luật linh hoạt, không chặn); bài HDSD nên nói phòng chỉ nhập hợp đồng gia công.
+- **G8.** `PATCH /api/contracts/{cid}` cũ không kiểm lại phạm vi sau khi đổi `company_id`; người phạm vi `own` đổi được công ty ký của
+  hợp đồng mình tạo sang công ty ngoài phạm vi tạo. Lỗ có sẵn từ trước, không do CR này; báo A1 để mở việc riêng nếu cần.
+- **G9.** Bảng plan mục 10.2 và các điểm S1, S2, S5, S6, G1, G3 của vòng 2: đã có chỗ sửa tương ứng (T03 thêm `erp_read`; tab *Giấy
+  phép* và đường `processor-flag`; lọc lô trong SQL trước `q.count()`, `distinct_creators` lọc cùng tập, mô-đun 7, 8 vào
+  `_SUBSYSTEM_MODULES` ở phase-01:273-282; câu hướng dẫn `--db` ở K20).
+
+### V3.6 Đi lại vai người dùng (chỉ các khung đổi ở bản 0.4)
+
+| Vai | Việc | Đi được | Vướng |
+|---|---|---|---|
+| Điều phối kho, hai vai trò sau khi sửa C8 | Thêm hợp đồng gia công trên màn, nhập Excel dòng mới | Có | — |
+| Điều phối kho | *Gia hạn hợp đồng* trên hợp đồng mình tạo hoặc hợp đồng Thu mua đã đánh dấu | Có (`processing-flags`) | — |
+| Điều phối kho | Mở chi tiết hợp đồng Thu mua | Đọc được, có nút đánh dấu, gia hạn | Nút *Sửa* có thể hiện nhầm (S10) |
+| Điều phối kho | Bật *Nơi gia công* cho nơi mới, thêm giấy phép đầu tiên | Có (`processor-flag`), không chờ Thu mua | Tắt nhầm đụng định mức (S7) |
+| Điều phối kho, có `import.delete` | Hoàn tác lô hợp đồng | Có, kể cả lô của người khác | S9 |
+| Điều phối kho, có `legal_name.read` | Màn hạn: bảng pháp lý sản phẩm | Không còn dòng loại 7 trùng | — |
+| Thu mua | Màn Hợp đồng, Nhà cung cấp | Y như cũ (K34) | — |
+
+### V3.7 Kết luận vòng 3
+
+C7 đã sửa đúng hướng về đường riêng, schema, Excel và hoàn tác; quyết 18 và S3 đạt. Còn **một lỗi chặn, C8**: cách giao quyền
+*`contract` read, create phạm vi công ty cộng write phạm vi `own` trên cùng một vai trò* không biểu diễn được trong bảng quyền, và làm
+theo cách dễ nhất (để `company`) là mở lại lỗ C3. Sửa bằng hai vai trò mẫu là xong, không đổi thiết kế khác. S7 đến S10 nên sửa cùng
+lượt nhưng không chặn.
+
+Kết luận vòng 3: **trả lại** (lỗi chặn: C8).
