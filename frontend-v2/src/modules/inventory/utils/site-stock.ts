@@ -82,6 +82,16 @@ export function getFirstUsableSub(subs: SubWarehouse[]): SubWarehouse | undefine
   return sortSubColumns(subs).find((sub) => sub.sub_kind === SUB_KIND.USABLE)
 }
 
+/**
+ * Kho con đi mặc định của hộp *Chuyển giữa kho con* khi chưa chọn kho con nào (N4): kho con Dùng được đầu tiên ĐANG CÓ HÀNG
+ * (`item_count > 0`); không có thì kho con Dùng được đầu tiên; vẫn không có thì kho con đầu tiên còn dùng và đã bật sổ.
+ */
+export function getMoveFromSub(subs: SubWarehouse[]): SubWarehouse | undefined {
+  const movable = sortSubColumns(subs).filter((sub) => sub.uses_stock_ledger)
+  const usable = movable.filter((sub) => sub.sub_kind === SUB_KIND.USABLE)
+  return usable.find((sub) => (sub.item_count ?? 0) > 0) ?? usable[0] ?? movable[0]
+}
+
 /** Nút ở dải tiêu đề kho con: Chờ kiểm có *Kiểm xong*, Lỗi và Hủy có *Lập phiếu chuyển ra*. */
 export function getSubAction(kind: number): 'qc-done' | 'move-out' | null {
   if (kind === SUB_KIND.PENDING_QC) return 'qc-done'

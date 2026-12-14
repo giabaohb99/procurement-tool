@@ -626,8 +626,14 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   sẵn có ô ghi chú bắt buộc, nút Lập phiếu chuyển ra ở Lỗi, Hủy mở thẳng phiếu chuyển. Gỡ bảng tồn kho
   cũ không còn màn nào dùng. Hộp Thêm / sửa kho: bỏ nút Xóa kho, hộp Thêm kho có bảng kho con điền sẵn theo mẫu của loại
   địa điểm (đổi loại thì điền lại, sửa được rồi gửi cùng lần tạo), mã kế toán và mã liên kết của kho con chuyển xuống dòng
-  mở rộng, cột Đang có hàng ghi số mã.
-  Mã nguồn: `frontend-v2/src/modules/inventory/` (types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
+  mở rộng, cột Đang có hàng ghi số mã. Sửa theo lượt rà độc lập phần B: ô số lượng của hộp Chuyển giữa kho con và hai ô của hộp
+  Kiểm xong dùng ô số chung (gõ 1.000 là một nghìn, trước đó bị ghi thành 1), dưới ô ghi số sẽ chuyển kèm đơn vị; hộp Sửa kho
+  lưu dừng giữa chừng thì việc đã xong ghi ngay vào bảng trong hộp nên bấm Lưu lần nữa không tạo trùng kho con, không gửi lại
+  việc xóa, câu lỗi nêu đúng kho con hỏng; nút Thêm kho con và nút xóa kho con theo quyền tạo, quyền xóa kho; nút Kiểm xong ẩn
+  bằng một công tắc tới khi máy chủ có đường kiểm xong; đổi kho con đi thì ô mã bỏ ngay dòng của kho con cũ; hộp mở ở kho con
+  Dùng được đầu tiên đang có hàng; ô tồn và giá trị bằng 0 để trống; bảng mẫu kho con chỉ ở hộp Thêm kho; bài kiểm hộp Thêm /
+  sửa kho chạy nhanh lại (đặt chữ một lần thay vì gõ từng phím).
+  Mã nguồn: `frontend-v2/src/modules/inventory/` (config/stock-features.ts, types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
   utils/site-stock.ts, utils/warehouse-tree-rows.ts, utils/sub-warehouse-draft.ts, utils/qc-split.ts, components/site-*.tsx,
   components/sub-warehouse-*.tsx, components/qc-done-dialog.tsx, pages/warehouse-site-*-page.tsx).
 

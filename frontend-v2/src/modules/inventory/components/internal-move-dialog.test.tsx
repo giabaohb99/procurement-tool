@@ -111,7 +111,7 @@ describe('InternalMoveDialog (D15)', () => {
     const user = renderDialog()
     await chooseSelect(user, 'Kho con đến', 'Bao bì')
     await chooseLine(user)
-    expect(screen.getByLabelText('Số lượng')).toHaveValue('12.5')
+    expect(screen.getByLabelText('Số lượng')).toHaveValue('12,5')
     await user.clear(screen.getByLabelText('Số lượng'))
     await user.type(screen.getByLabelText('Số lượng'), '5')
     await user.type(screen.getByLabelText('Ghi chú'), 'xếp lại kệ')
@@ -209,10 +209,12 @@ describe('InternalMoveDialog (D15)', () => {
     expect(search.get('product_id')).toBeNull()
   })
 
+  //  Ô số chung bỏ dấu trừ và chữ ngay lúc gõ: chữ thành 0, số âm không gõ được.
   it.each([
     ['0', /lớn hơn 0/],
-    ['-3', /lớn hơn 0/],
     ['abc', /lớn hơn 0/],
+    ['12,6', /vượt tồn/],
+    //  Dấu chấm là ngăn nghìn: 12.6 là 126, vượt tồn 12,5.
     ['12.6', /vượt tồn/],
   ])('blocks quantity %s without calling the server', async (qty, message) => {
     const user = renderDialog()
@@ -223,6 +225,63 @@ describe('InternalMoveDialog (D15)', () => {
     await user.click(screen.getByRole('button', { name: 'Ghi nhận' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(apiPost).not.toHaveBeenCalled()
+  })
+
+  //  C1 (rà phần B): ô số tự đọc dấu chấm là dấu thập phân nên thủ kho gõ 1.000 (một nghìn) bị ghi sổ thành 1.
+  it.each([
+    ['1.000', 1000, 'Sẽ chuyển 1.000 kg'],
+    ['1,5', 1.5, 'Sẽ chuyển 1,5 kg'],
+    ['2.500,25', 2500.25, 'Sẽ chuyển 2.500,25 kg'],
+  ])('reads %s the Vietnamese way, shows the amount under the field and sends it', async (typed, qty, shown) => {
+    apiGet.mockImplementation((url: string, config?: { params?: { warehouse_id?: number } }) =>
+      Promise.resolve(
+        url === '/api/stock/balances'
+          ? { items: [{ ...LOT_LINE, qty: '5000', warehouse_id: config?.params?.warehouse_id ?? 11 }], total: 1 }
+          : { items: [], total: 0 },
+      ),
+    )
+    const user = renderDialog()
+    await chooseSelect(user, 'Kho con đến', 'Bao bì')
+    await chooseLine(user)
+    await user.clear(screen.getByLabelText('Số lượng'))
+    await user.type(screen.getByLabelText('Số lượng'), typed)
+    expect(screen.getByText(shown)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ghi nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect((apiPost.mock.calls[0][1] as { lines: { qty: number }[] }).lines[0].qty).toBe(qty)
+  })
+
+  it('carries the quantity read the Vietnamese way to the transfer form', async () => {
+    apiGet.mockImplementation((url: string, config?: { params?: { warehouse_id?: number } }) =>
+      Promise.resolve(
+        url === '/api/stock/balances'
+          ? { items: [{ ...LOT_LINE, qty: '5000', warehouse_id: config?.params?.warehouse_id ?? 11 }], total: 1 }
+          : { items: [], total: 0 },
+      ),
+    )
+    const user = renderDialog()
+    await chooseSelect(user, 'Kho con đến', 'Lỗi')
+    await chooseLine(user)
+    await user.clear(screen.getByLabelText('Số lượng'))
+    await user.type(screen.getByLabelText('Số lượng'), '1.000')
+    await user.click(screen.getByRole('button', { name: 'Mở phiếu chuyển lỗi / hủy' }))
+    const search = new URLSearchParams((await screen.findByTestId('doc-form')).textContent ?? '')
+    expect(search.get('qty')).toBe('1000')
+  })
+
+  //  N3 (rà phần B): bảng tồn giữ dữ liệu cũ trong lúc tải, nên ô mã vẫn bày dòng của kho con vừa bỏ.
+  it('clears the old lines at once when the from sub changes, before the new ones arrive', async () => {
+    const user = renderDialog()
+    await chooseLine(user)
+    apiGet.mockImplementation((url: string, config?: { params?: { warehouse_id?: number } }) =>
+      url === '/api/stock/balances' && config?.params?.warehouse_id === 12
+        ? new Promise(() => undefined)
+        : Promise.resolve({ items: [{ ...LOT_LINE, warehouse_id: config?.params?.warehouse_id ?? 11 }], total: 1 }),
+    )
+    await chooseSelect(user, 'Kho con đi', 'Bao bì')
+    await waitFor(() => expect(balanceParams()).toMatchObject({ warehouse_id: 12 }))
+    await user.click(screen.getByRole('combobox', { name: 'Mã hàng' }))
+    expect(screen.queryByText('NL0001 · Gừng khô')).toBeNull()
   })
 
   it('asks for a destination and a line before saving', async () => {

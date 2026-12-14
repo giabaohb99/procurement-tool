@@ -7,8 +7,8 @@ import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { labelOf, STOCK_DOC_TYPE_CODE, STOCK_OWNER, STOCK_OWNER_CODE } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { NumberInput } from '@/shared/ui/number-input'
 import { SearchSelect, type SearchSelectOption } from '@/shared/ui/search-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Textarea } from '@/shared/ui/textarea'
@@ -18,7 +18,6 @@ import { useStockBalances } from '../hooks/use-stock-balances'
 import { useInternalMove } from '../hooks/use-warehouse-sites'
 import type { StockBalance } from '../types/stock-doc'
 import type { WarehouseSite } from '../types/warehouse-site'
-import { parseQcQty } from '../utils/qc-split'
 import { needsDefectTransfer, sortSubColumns } from '../utils/site-stock'
 import { buildDocForWarehouseUrl, buildTransferPrefillUrl } from '../utils/stock-doc-prefill'
 
@@ -43,7 +42,7 @@ const BALANCE_PAGE_SIZE = 100
 export function InternalMoveDialog({ site, fromSubId, onClose }: InternalMoveDialogProps) {
   return (
     <Dialog open={fromSubId !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-xl">
         {fromSubId !== null && <InternalMoveBody key={fromSubId} site={site} initialFromId={fromSubId} onClose={onClose} />}
       </DialogContent>
     </Dialog>
@@ -68,7 +67,8 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
   const [balance, setBalance] = useState<StockBalance | null>(null)
   const [keyword, setKeyword] = useState('')
   const debouncedKeyword = useDebouncedValue(keyword.trim())
-  const [qtyText, setQtyText] = useState('')
+  //  Số lượng đọc bằng ô số chung (dấu chấm ngăn nghìn, dấu phẩy thập phân) — C1: tự đọc thì 1.000 thành 1.
+  const [qty, setQty] = useState(0)
   const [note, setNote] = useState('')
   const [errors, setErrors] = useState<string[]>([])
   const sending = useRef(false)
@@ -78,7 +78,8 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
     { warehouse_id: Number(fromId), has_stock: 1, page: 1, page_size: BALANCE_PAGE_SIZE, q: debouncedKeyword || undefined },
     { enabled: Number(fromId) > 0 },
   )
-  const balanceItems = balances.data?.items ?? []
+  //  N3: hook giữ dữ liệu cũ trong lúc tải; chỉ bày dòng của ĐÚNG kho con đi, kẻo chọn trúng dòng của kho con vừa bỏ.
+  const balanceItems = (balances.data?.items ?? []).filter((item) => item.warehouse_id === Number(fromId))
   const lineOptions: SearchSelectOption[] = balanceItems.map((item) => ({
     value: String(item.id),
     label: `${item.product_code} · ${item.product_name ?? ''}`,
@@ -98,20 +99,19 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
   const changeFrom = (value: string) => {
     setFromId(value)
     setBalance(null)
-    setQtyText('')
+    setQty(0)
     if (value === toId) setToId('')
   }
 
   const pickLine = (value: string) => {
     const picked = balanceItems.find((item) => String(item.id) === value) ?? null
     setBalance(picked)
-    setQtyText(picked ? String(Number(picked.qty)) : '')
+    setQty(picked ? Number(picked.qty) : 0)
   }
 
   const openDocForm = () => {
-    const qty = parseQcQty(qtyText)
     const url = balance
-      ? buildTransferPrefillUrl(balance, { toWarehouseId: Number(toId), qty: Number.isFinite(qty) ? qty : undefined })
+      ? buildTransferPrefillUrl(balance, { toWarehouseId: Number(toId), qty })
       : buildDocForWarehouseUrl(STOCK_DOC_TYPE_CODE.TRANSFER, { id: Number(fromId), company_id: site.company_id }, Number(toId))
     onClose()
     navigate(url)
@@ -127,10 +127,9 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
       openDocForm()
       return
     }
-    const qty = parseQcQty(qtyText)
     const problem = !balance
       ? 'Chọn mã cần chuyển.'
-      : !Number.isFinite(qty) || qty <= 0
+      : qty <= 0
         ? 'Nhập số lượng lớn hơn 0.'
         : qty > Number(balance.qty)
           ? `Số lượng vượt tồn của dòng này (${formatQuantity(Number(balance.qty))}).`
@@ -239,13 +238,18 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="move-qty">Số lượng</Label>
-          <Input id="move-qty" inputMode="decimal" value={qtyText} onChange={(event) => setQtyText(event.target.value)} />
+          <NumberInput id="move-qty" value={qty} onChange={setQty} />
+          {balance && qty > 0 && (
+            <p className="text-xs text-muted-foreground">
+              Sẽ chuyển {formatQuantity(qty)} {balance.unit_name ?? ''}
+            </p>
+          )}
         </div>
       </div>
       {viaDoc ? (
         <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950">
-          {defectEnd?.name} là kho con {defectEnd?.sub_kind_label || 'Lỗi / Hủy'}: hàng ra, vào kho con này không ghi nhận nội bộ
-          được. Bấm nút dưới để mở phiếu chuyển điền sẵn, ghi lý do ở ô Ghi chú, lưu rồi xác nhận.
+          Hàng vào hoặc ra kho con {defectEnd?.name} cần phiếu chuyển có ghi lý do. Bấm nút dưới để mở phiếu điền sẵn, ghi lý do
+          ở ô Ghi chú, lưu rồi xác nhận.
         </p>
       ) : (
         <div className="space-y-1.5">
@@ -260,7 +264,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
           ))}
         </ul>
       )}
-      <DialogFooter className="items-center gap-2 sm:justify-between">
+      <DialogFooter className="flex-wrap items-center gap-2 sm:justify-between">
         <Button
           type="button"
           variant="link"
@@ -272,7 +276,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
         >
           Chuyển sang kho khác: lập phiếu chuyển
         </Button>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             Đóng
           </Button>
