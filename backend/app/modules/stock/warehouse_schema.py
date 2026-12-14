@@ -215,8 +215,9 @@ class SiteMatrixRow(ProductCols):
     scrap_qty: Qty                              # không cộng vào tồn tại kho
     held_qty: Qty                               # giữ hộ: không cộng, không giá trị
     arriving_qty: Qty                           # *Đang tới*: hàng thường của phiếu gửi tới kho này chưa nhận. CHƯA cộng Kho cảng › Hàng về cảng có kho đích (cụm c, N-b)
-    incoming_qty: Qty                           # ĐMH đang về kho này, không cộng
+    incoming_qty: Qty | None = None             # ĐMH đang về kho này, không cộng; null khi thiếu `purchase_order.read`
     min_qty: Qty | None = None                  # mức tối thiểu ở kho vật lý; `None` là chưa đặt mức
+    level_common: bool = False                  # `min_qty` là mức chung của mã, không phải mức của thương hiệu dòng này
     short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới), không âm; `None` khi chưa đặt mức
     avg_cost: Money = None
     value: Money = None                         # tồn tại kho × giá bình quân, không gồm VAT
@@ -255,6 +256,7 @@ class SiteMatrixOut(BaseModel):
     total: int                                  # số dòng trước phân trang
     kpi: SiteKpi
     can_see_value: bool
+    can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
 # ════════════════════════════ Màn 3: tồn kho tổng (`GET /api/stock/total-matrix`) ════════════════════════════
@@ -274,8 +276,9 @@ class TotalMatrixRow(ProductCols):
     defect_value: Money = None
     scrap_qty: Qty
     arriving_qty: Qty                           # *Đang tới* = hàng thường ở Đang vận chuyển + Kho cảng › Hàng về cảng (Chờ thông quan không bù)
-    incoming_qty: Qty                           # ĐMH đang về, không cộng
+    incoming_qty: Qty | None = None             # ĐMH đang về, không cộng; null khi thiếu `purchase_order.read`
     min_qty: Qty | None = None                  # mức ở kho tổng
+    level_common: bool = False                  # `min_qty` là mức chung của mã, không phải mức của thương hiệu dòng này
     short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới)
     reorder_qty: Qty | None = None              # *Cần đặt thêm* = thiếu so với mức − ĐMH đang về (nhỏ hơn 0 thì 0)
 
@@ -296,6 +299,7 @@ class TotalMatrixOut(BaseModel):
     total: int
     kpi: TotalKpi
     can_see_value: bool
+    can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
 class SubQty(BaseModel):
@@ -370,11 +374,12 @@ class LookupItemRow(ProductCols):
     port_qty: Qty
     total_qty: Qty
     scrap_qty: Qty
-    incoming_qty: Qty
+    incoming_qty: Qty | None = None             # null khi thiếu `purchase_order.read` (N2-5)
     arriving_qty: Qty
     avg_cost: Money = None
     value: Money = None
     min_qty: Qty | None = None
+    level_common: bool = False                  # `min_qty` là mức chung của mã, không phải mức của thương hiệu dòng này
     short_qty: Qty | None = None
     reorder_qty: Qty | None = None
 
@@ -411,6 +416,7 @@ class LookupOut(BaseModel):
     total: int
     kpi: LookupKpi
     can_see_value: bool
+    can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
 # ════════════════════════════ Màn 7: chi tiết một mã (`GET /api/stock/items/{product_code}?site_id=&date_from=&date_to=`) ═════
@@ -436,7 +442,7 @@ class ItemKpi(BaseModel):
     defect_qty: Qty
     transit_qty: Qty
     arriving_qty: Qty
-    incoming_qty: Qty
+    incoming_qty: Qty | None = None             # null khi thiếu `purchase_order.read` (N2-5)
     avg_cost: Money = None
     value: Money = None
     min_qty: Qty | None = None
@@ -512,6 +518,7 @@ class ItemDetailOut(BaseModel):
     moves_opening_value: Money = None
     purchase_orders: list[ItemPurchaseOrder] | None = None   # `None` khi thiếu quyền xem giá
     can_see_value: bool
+    can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
 # ════════════════════════════ Màn 6 (đợt 2): nhận phiếu chuyển hai bước ════════════════════════════

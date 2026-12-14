@@ -122,6 +122,9 @@ def test_kho_he_thong_khong_sua_khong_xoa(env, client_as):
         assert client.patch(f"/api/warehouses/{row.id}", json={"name": "Đổi"}).status_code == 400, row.code
         assert client.delete(f"/api/warehouses/{row.id}").status_code == 400, row.code
     assert client.patch(f"/api/warehouses/{env.kho.id}", json={"warehouse_type": 5}).status_code == 400
+    nm = _site(env, client_as)
+    nm1 = _subs(env, nm["id"])["NM1"]
+    assert client.patch(f"/api/warehouses/{nm1.id}", json={"warehouse_type": 2}).status_code == 400   # G2-2
     grant(env, env.admin, "warehouse", "all", ("import",))
     csv_bytes = "Mã,Tên kho,Hành động\nKHOTONG,Tổng đổi tên,\nKHOCANG,,ngừng\nKHOCANGQ,,xóa\n".encode("utf-8")
     res = client.post("/api/warehouses/import/csv", files={"file": ("kho.csv", csv_bytes, "text/csv")})
@@ -324,10 +327,11 @@ def test_muc_chung_so_voi_tong_cac_thuong_hieu(env, client_as):
     env.db.add(StockLevel(warehouse_id=data["id"], product_id=env.chai.id, min_qty=D("60")))
     env.db.add(StockLevel(warehouse_id=env.total.id, product_id=env.chai.id, min_qty=D("100")))
     env.db.commit()
+    grant(env, env.admin, "purchase_order", "all", ("read",))
     client = client_as(env.admin)
     body = client.get(f"/api/stock/sites/{data['id']}/matrix").json()["data"]
     assert body["kpi"]["short_items"] == 0
-    assert [r["short_qty"] for r in body["items"] if r["min_qty"] is not None] == [0]
+    assert [(r["short_qty"], r["level_common"]) for r in body["items"] if r["min_qty"] is not None] == [(0, True)]
     tree = client.get("/api/stock/warehouse-tree").json()["data"]
     assert tree["sites"][0]["short_count"] == 0
     rows = client.get("/api/stock/total-matrix").json()["data"]["items"]
@@ -336,9 +340,16 @@ def test_muc_chung_so_voi_tong_cac_thuong_hieu(env, client_as):
     env.db.add(StockLevel(warehouse_id=data["id"], product_id=env.chai.id, brand_id=env.ida.id, min_qty=D("40")))
     env.db.commit()
     items = client.get(f"/api/stock/sites/{data['id']}/matrix").json()["data"]["items"]
-    by_brand = {r["brand_id"]: (r["min_qty"], r["short_qty"]) for r in items}
-    assert by_brand[env.ida.id] == (40, 10) and by_brand[env.aba.id] == (60, 10)
+    by_brand = {r["brand_id"]: (r["min_qty"], r["short_qty"], r["level_common"]) for r in items}
+    assert by_brand[env.ida.id] == (40, 10, False) and by_brand[env.aba.id] == (60, 10, True)
     assert client.get("/api/stock/warehouse-tree").json()["data"]["sites"][0]["short_count"] == 2
+    #  N2-1: mọi thương hiệu đã có mức riêng thì bỏ qua mức chung, không sinh dòng trống.
+    env.db.add(StockLevel(warehouse_id=data["id"], product_id=env.chai.id, brand_id=env.aba.id, min_qty=D("55")))
+    env.db.commit()
+    body = client.get(f"/api/stock/sites/{data['id']}/matrix").json()["data"]
+    assert sorted((r["brand_id"], r["min_qty"], r["short_qty"], r["level_common"]) for r in body["items"]) == sorted(
+        [(env.ida.id, 40, 10, False), (env.aba.id, 55, 5, False)])
+    assert body["kpi"]["short_items"] == 2
 
 
 def test_man_1_tru_dang_toi_va_an_so_thieu_khi_khong_xem_ton(env, client_as):
@@ -497,3 +508,74 @@ def test_ton_kho_con_kem_phieu_va_ly_do_lan_vao_gan_nhat(env, client_as):
     rows = client_as(env.admin).get(f"/api/stock/sites/{nm['id']}/matrix", params={"sub_id": sub.id}).json()["data"]["items"]
     assert [(r["last_in_doc_id"], r["last_in_doc_code"], r["last_in_reason"]) for r in rows] == [
         (doc.id, doc.doc_no or doc.code, reason)]
+
+
+def test_phieu_lan_vao_gan_nhat_khong_lo_cong_ty_khac_o_kho_con_he_thong(env, world, client_as):
+    """C6 bản rà vòng 2: kho con hệ thống chứa hàng nhiều công ty; số phiếu lần vào gần nhất chỉ lấy phiếu của công ty người xem thấy."""
+    from kho_factory import receipt
+
+    from app.modules.company.model import Company
+
+    env.company = env.db.query(Company).filter(Company.id == world.co["A"]).one()
+    env.company_b = env.db.query(Company).filter(Company.id == world.co["B"]).one()
+    mine = receipt(env, "5", "10", warehouse_id=env.port_sub.id)
+    receipt(env, "7", "10", warehouse_id=env.port_sub.id, company_id=env.company_b.id)
+    a1 = world.actor("a1")
+    a1.grant("stock", "company", actions=("read",))
+    client = client_as(a1)
+    rows = client.get("/api/stock/lookup", params={"mode": "sub"}).json()["data"]["items"]
+    assert [(r["qty"], r["last_in_doc_id"]) for r in rows] == [(5, mine.id)]
+    detail = client.get(f"/api/stock/items/{env.chai.code}").json()["data"]
+    assert [s["last_in_doc_id"] for s in detail["subs"]] == [mine.id]
+
+
+def test_dong_con_tren_duong_tinh_theo_tung_dong_gui(env, client_as):
+    """N2-3: phiếu nhận vượt dòng này, thiếu dòng kia (tổng bằng nhau) thì dòng thiếu vẫn còn trên đường."""
+    from kho_factory import receipt
+
+    from app.core.stock_codes import StockSourceType
+
+    nm = _site(env, client_as)
+    tm = _site(env, client_as, code="TM", name="Kho thương mại", warehouse_type=3)
+    nm1, tm1 = _subs(env, nm["id"])["NM1"], _subs(env, tm["id"])["TM1"]
+    receipt(env, "15", "10", warehouse_id=nm1.id)
+    receipt(env, "10", "10", warehouse_id=nm1.id, line={"product_id": env.nhan.id})
+    ida = {"to_brand_id": env.ida.id}
+    send = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "10", **ida}, {"qty": "10", "product_id": env.nhan.id, **ida}], warehouse_id=nm1.id,
+                    to_warehouse_id=env.transit_sub.id, dest_warehouse_id=tm1.id)
+    assert post(env, send).posted
+    other = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "5", **ida}], warehouse_id=nm1.id, to_warehouse_id=env.transit_sub.id,
+                     dest_warehouse_id=tm1.id)
+    assert post(env, other).posted
+    got = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "12"}, {"qty": "8", "product_id": env.nhan.id}], warehouse_id=env.transit_sub.id,
+                   to_warehouse_id=tm1.id, source_type=int(StockSourceType.STOCK_DOC), source_id=send.id)
+    result = post(env, got)
+    assert result.posted, [i.message for i in result.errors]
+    docs = {d["id"]: d["item_count"] for d in client_as(env.admin).get("/api/stock/transit-docs").json()["data"]["items"]}
+    assert docs == {send.id: 1, other.id: 1}
+    detail = client_as(env.admin).get(f"/api/stock/items/{env.nhan.code}", params={"site_id": tm["id"]}).json()["data"]
+    assert [(t["doc_id"], t["qty"]) for t in detail["transit"]] == [(send.id, 2)]
+
+
+def test_thieu_quyen_dmh_thi_dmh_dang_ve_va_can_dat_them_la_null(env, client_as):
+    """N2-5: người chỉ có `stock.read` thấy *ĐMH đang về*, *Cần đặt thêm* là null kèm `can_see_incoming` = false."""
+    from nhan_hang_factory import make_po
+
+    from app.modules.purchase_order.model import POItem
+    from app.modules.stock.model import StockLevel
+
+    data = _site(env, client_as)
+    _bal(env, _subs(env, data["id"])["NM1"], "30", "300")
+    env.db.add(StockLevel(warehouse_id=env.total.id, product_id=env.chai.id, min_qty=D("100")))
+    make_po(env, warehouse="NM", deliveries=((50, 0, None),))
+    env.db.query(POItem).update({"qty_remaining": 50})
+    env.db.commit()
+    grant(env, env.money, "purchase_order", "all", ("read",))
+    seen = client_as(env.money).get("/api/stock/total-matrix").json()["data"]
+    row = seen["items"][0]
+    assert seen["can_see_incoming"] is True and (row["short_qty"], row["incoming_qty"], row["reorder_qty"]) == (70, 50, 20)
+    blind = client_as(env.admin).get("/api/stock/total-matrix", params={"incoming": 1}).json()["data"]
+    row = blind["items"][0]
+    assert blind["can_see_incoming"] is False and (row["short_qty"], row["incoming_qty"], row["reorder_qty"]) == (70, None, None)
+    kpi = client_as(env.admin).get(f"/api/stock/items/{env.chai.code}").json()["data"]
+    assert (kpi["can_see_incoming"], kpi["kpi"]["incoming_qty"], kpi["kpi"]["reorder_qty"]) == (False, None, None)
