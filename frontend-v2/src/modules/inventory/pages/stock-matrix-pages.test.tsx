@@ -610,16 +610,27 @@ describe('Screens 3, 7, 8 against doc 05 v0.3', () => {
     expect(screen.queryByRole('button', { name: /Xuất Excel/ })).not.toBeInTheDocument()
   })
 
-  it('screen 7 breadcrumb follows the scope', async () => {
+  //  A1 chốt sau lần soát 14/12: đường mảnh cùng nguồn với mục menu đang sáng (*Tồn kho*).
+  it('screen 7 breadcrumb starts at Tồn kho and adds the site at a site scope', async () => {
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
     expect(await screen.findByRole('link', { name: 'Dego Cần Thơ' })).toHaveAttribute('href', '/inventory/warehouses/1')
-    expect(screen.getByRole('link', { name: 'Danh mục kho' })).toHaveAttribute('href', '/inventory/warehouses')
+    expect(screen.getByRole('link', { name: 'Tồn kho' })).toHaveAttribute('href', '/inventory/lookup')
   })
 
-  it('screen 7 at the total scope links the breadcrumb to Kho tổng', async () => {
+  it('screen 7 at the total scope shows Tồn kho / code', async () => {
     routeApi({ '/api/stock/items/': { ...ITEM, site: null } })
     renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
-    expect(await screen.findByRole('link', { name: 'Kho tổng' })).toHaveAttribute('href', '/inventory/total')
+    expect(await screen.findByRole('link', { name: 'Tồn kho' })).toHaveAttribute('href', '/inventory/lookup')
+    expect(screen.queryByRole('link', { name: 'Danh mục kho' })).not.toBeInTheDocument()
+  })
+
+  it('screen 7 writes 0 in the balance column when the opening stock is 0', async () => {
+    routeApi({
+      '/api/stock/items/': { ...ITEM, period: { ...ITEM.period, opening_qty: 0 }, moves: [], moves_total: 0 },
+    })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const opening = (await screen.findByText('Tồn đầu kỳ')).closest('tr') as HTMLElement
+    expect(within(opening).getByText('0')).toBeInTheDocument()
   })
 
   it('screen 7 explains what moves the period value at a site and at the total scope', async () => {

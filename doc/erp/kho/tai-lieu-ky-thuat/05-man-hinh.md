@@ -428,7 +428,8 @@ nêu câu máy chủ trả (mục 8.2) ở đúng dòng. Lưu xong nạp lại c
 Thay màn *Thẻ kho*. **Mở từ:** bấm mã ở màn 2, 3, 8, 9, 11. Không có mục menu riêng (chủ dự án bỏ *Tra cứu mã hàng* ngày 12/12/2026): muốn xem
 một mã thì tìm ở Tồn kho rồi bấm mã.
 
-**Đầu màn.** Đường mảnh theo phạm vi: *Kho tổng / CHA0012* hoặc *Danh mục kho / Dego Cần Thơ / CHA0012*. Tiêu đề *CHA0012 · Chai PET 500ml trong*
+**Đầu màn.** Đường mảnh cùng nguồn với mục menu đang sáng (*Tồn kho*, A1 chốt sau lần soát 14/12/2026): *Tồn kho / CHA0012* hoặc *Tồn
+kho / Dego Cần Thơ / CHA0012* (tên kho mở màn 2). Tiêu đề *CHA0012 · Chai PET 500ml trong*
 kèm nhãn thương hiệu, nhóm hàng, ĐVT. Ô **Đang xem tại** (`sites[]`: *Kho tổng (mọi kho)* và từng kho vật lý; đổi ô thì đổi `site_id` trên
 đường dẫn). Nút *Xuất Excel* (D2). Nút *Lập phiếu ▾* (`stock_doc.create`) chỉ khi đang xem tại một kho vật lý.
 
@@ -941,6 +942,7 @@ tệp nếu cần). Các dòng còn giữ dưới đây nói về màn đang ch�
 | 14/12/2026 | 3 | Bảng *Đang vận chuyển* khi lọc một kho | Gửi `site_id` của ô *Có hàng ở kho*; máy chủ chỉ trả phiếu đi / đến kho đó, bảng thêm cột *Hướng* (*Chuyển đi* / *Chuyển tới*) |
 | 14/12/2026 | 7 | Hướng phiếu khi máy chủ không trả `direction` | Ghi *Đang vận chuyển* kèm cả hai đầu *từ → tới*, không đoán hướng theo tên kho |
 | 14/12/2026 | 7 | Kỳ không có phiếu | Bảng sổ luôn có dòng số dư nên không bao giờ rỗng: thêm câu *Không có phiếu nào trong kỳ này.* dưới bảng |
+| 14/12/2026 | 7 | Cột *Tồn sau* khi số dư bằng 0 | Ghi *0* (tồn đầu kỳ 0, xuất hết); các cột số lượng khác vẫn để trống khi 0 |
 | 14/12/2026 | 7 | Dòng số dư khi thiếu quyền tiền | Vẫn hiện (số lượng từ `moves_opening_qty`), ô tiền trống |
 | 14/12/2026 | 3, 7, 8 | Mức chung, thiếu quyền ĐMH (A1 báo trước, tên trường tạm `level_common`, `can_see_incoming`) | Mức ghi kèm *(mức chung)*; thiếu quyền ĐMH thì ô *ĐMH đang về* ghi *—*, tiêu đề cột ghi *cần quyền xem ĐMH* thay *chưa tính*, ô số màn 7 ghi *ĐMH đang về (cần quyền xem ĐMH)* |
 | 14/12/2026 | 8 | Đổi cách xem | Xóa khỏi đường dẫn các ô lọc cách xem mới không dùng (rà phần C vòng 2, gợi ý 1) |

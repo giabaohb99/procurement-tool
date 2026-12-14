@@ -101,19 +101,20 @@ export function StockItemPage() {
   return (
     <PageContainer>
       <div className="flex flex-col gap-2">
+        {/* Đường mảnh cùng nguồn với mục menu đang sáng (*Tồn kho*, theo `matchPaths`), A1 chốt 14/12/2026 sau lần soát. */}
         <StockBreadcrumb
-          items={
-            atSite
+          items={[
+            { label: 'Tồn kho', to: appRoutes.inventory.stockLookup },
+            ...(atSite
               ? [
-                  { label: 'Danh mục kho', to: appRoutes.inventory.warehouses },
                   {
                     label: data?.site?.name ?? `Kho ${siteId ?? ''}`.trim(),
                     to: siteId ? appRoutes.inventory.warehouseDetail(siteId) : undefined,
                   },
-                  { label: productCode },
                 ]
-              : [{ label: 'Kho tổng', to: appRoutes.inventory.totalStock }, { label: productCode }]
-          }
+              : []),
+            { label: productCode },
+          ]}
         />
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-lg font-semibold">
@@ -882,12 +883,12 @@ function buildMoveColumns(canSeeValue: boolean): DataTableColumn<MoveLine>[] {
       width: 100,
       align: 'right',
       hideable: false,
-      cell: (line) => (
-        <QtyCell
-          value={line.kind === 'opening' ? line.qty : line.move.balance_qty}
-          className={TOTAL_CELL_CLASS}
-        />
-      ),
+      //  Cột số dư ghi cả số 0 (tồn đầu kỳ 0, xuất hết), khác các cột số lượng khác để trống khi 0.
+      cell: (line) => {
+        const value = line.kind === 'opening' ? line.qty : line.move.balance_qty
+        if (toNum(value) === null) return null
+        return <span className={cn('tabular-nums', TOTAL_CELL_CLASS)}>{qtyText(value) || '0'}</span>
+      },
     },
   ]
   if (canSeeValue) {
