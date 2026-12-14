@@ -11,13 +11,13 @@ import { confirm } from '@/shared/ui/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import { NumberInput } from '@/shared/ui/number-input'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { RequiredMark } from '@/shared/ui/required-mark'
 import { SearchSelect } from '@/shared/ui/search-select'
 import { Textarea } from '@/shared/ui/textarea'
 import { useSupplierCodeOptions } from '../hooks/use-supplier-code-options'
 import { useSupplierCodeMutations } from '../hooks/use-product-supplier-codes'
+import { SupplierCodeConversionField } from './supplier-code-conversion-field'
 import { productSupplierCodeSchema, type ProductSupplierCodeFormValues } from '../schemas/product-supplier-code-schema'
 import type { ProductSupplierCode } from '../types/product-supplier-code'
 import { factorSentence } from '../utils/decimal-format'
@@ -140,7 +140,7 @@ function FormBody({ productId, stockUnitName, pair, onClose }: Omit<Props, 'open
           )} />
         )}
       </Field>
-      <Field label="Tình trạng hàng">
+      <Field label="Tình trạng hàng" hint="Loại hàng mà cặp mã này áp dụng. Phần lớn là Dùng được.">
         {pair ? (
           <ReadOnlyValue>{pair.stock_condition_label}</ReadOnlyValue>
         ) : (
@@ -149,31 +149,22 @@ function FormBody({ productId, stockUnitName, pair, onClose }: Omit<Props, 'open
           )} />
         )}
       </Field>
-      <Field label="Mã bên họ" error={form.formState.errors.supplier_item_code?.message}>
+      <Field label="Mã bên họ" hint="Mã nhà cung cấp ghi trên báo giá hoặc phiếu giao hàng của họ." error={form.formState.errors.supplier_item_code?.message}>
         {stopped ? <ReadOnlyValue>{pair?.supplier_item_code}</ReadOnlyValue> : <Input maxLength={100} {...form.register('supplier_item_code')} />}
       </Field>
-      <Field label="Tên bên họ" error={form.formState.errors.supplier_item_name?.message}>
+      <Field label="Tên bên họ" hint="Tên hàng họ ghi, để đối chiếu cho dễ." error={form.formState.errors.supplier_item_name?.message}>
         <Input maxLength={255} {...form.register('supplier_item_name')} />
       </Field>
-      <Field label="Đơn vị bên họ">
-        {stopped ? <ReadOnlyValue>{pair?.supplier_unit_name}</ReadOnlyValue> : (
-          <Controller control={form.control} name="supplier_unit_id" render={({ field }) => (
-            <SearchSelect clearable value={field.value ? String(field.value) : ''} onChange={(v) => field.onChange(v ? Number(v) : null)} options={unitOptions} placeholder="Chọn đơn vị" searchPlaceholder="Tìm đơn vị" />
-          )} />
-        )}
-      </Field>
-      <Field label="Hệ số quy đổi" error={form.formState.errors.conversion_factor?.message}>
-        {stopped ? <ReadOnlyValue>{factorSentence(pair?.supplier_unit_name, pair?.conversion_factor, pair?.stock_unit_name)}</ReadOnlyValue> : (
-          <Controller control={form.control} name="conversion_factor" render={({ field }) => (
-            <NumberInput value={field.value ?? 0} onChange={(n) => field.onChange(n || null)} maxDecimals={6} placeholder={pair ? 'Để trống: giữ nguyên' : 'Để trống: tự tính'} />
-          )} />
-        )}
-        <p className="text-xs text-muted-foreground">
-          {sentence ?? (pair ? 'Để trống thì giữ nguyên hệ số hiện có (đổi đơn vị thì tự tính lại).' : 'Để trống thì tự tính theo đơn vị (cùng nhóm vật lý), không thì bằng 1.')}
-          {sentence && <> Lượng của mình = lượng bên họ nhân hệ số.</>}
-        </p>
-        {recompute && <p className="text-xs text-warning">Hệ số sẽ được tính lại theo đơn vị mới.</p>}
-      </Field>
+      <SupplierCodeConversionField
+        control={form.control}
+        pair={pair}
+        stopped={stopped}
+        unitOptions={unitOptions}
+        stockUnitName={stockUnitName}
+        sentence={sentence}
+        recompute={recompute}
+        error={form.formState.errors.conversion_factor?.message}
+      />
       <Field label="Ghi chú" error={form.formState.errors.note?.message}>
         <Textarea rows={3} maxLength={500} {...form.register('note')} />
       </Field>
@@ -188,10 +179,11 @@ function FormBody({ productId, stockUnitName, pair, onClose }: Omit<Props, 'open
   )
 }
 
-function Field({ label, required, error, children }: { label: string; required?: boolean; error?: string; children: React.ReactNode }) {
+function Field({ label, required, hint, error, children }: { label: string; required?: boolean; hint?: string; error?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
       <Label>{label}{required && <RequiredMark hint="Bắt buộc" />}</Label>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       {children}
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>

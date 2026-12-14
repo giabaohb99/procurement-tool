@@ -52,11 +52,11 @@ const pair = (patch: Partial<ProductSupplierCode> = {}): ProductSupplierCode =>
     approved_by: null, approved_by_name: '', note: '', created_at: '', updated_at: '', ...patch,
   }) as ProductSupplierCode
 
-const renderTab = () =>
+const renderTab = (productCode = 'X') =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <ProductSupplierCodeTab productId={7} productCode="X" stockUnitName="chai" />
+        <ProductSupplierCodeTab productId={7} productCode={productCode} stockUnitName="chai" />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -184,5 +184,26 @@ describe('ProductSupplierCodeTab', () => {
     fireEvent.click(button)
     fireEvent.click(button)
     await waitFor(() => expect(state.approve).toHaveBeenCalledTimes(1))
+  })
+
+  // duoc-CR-817: tiêu đề nằm trong thanh công cụ, mã dài tối đa (50 ký tự liền, không dấu cách) từng làm tiêu đề tràn / bị nén thành cột hẹp.
+  it('shows the full 100-char unbroken code with a matching title attribute when total exceeds the page size', () => {
+    const code = 'Z'.repeat(100)
+    state.list = { items: [pair()], total: 345 }
+    renderTab(code)
+    const heading = screen.getByTitle(`Mã nhà cung cấp của mã ${code}`)
+    expect(heading).toHaveTextContent(code)
+    expect(heading).toHaveTextContent('(hiện 200 / 345 cặp đầu)')
+    expect(heading.className).toContain('min-w-0')
+    expect(heading.className).toContain('[overflow-wrap:anywhere]')
+  })
+
+  it('renders the heading without the truncation note for a short code and for an empty code', () => {
+    const { unmount } = renderTab('A1')
+    expect(screen.getByTitle('Mã nhà cung cấp của mã A1')).not.toHaveTextContent('cặp đầu')
+    unmount()
+    state.list = { items: [], total: 0 }
+    renderTab('')
+    expect(screen.getByText(/Mã nhà cung cấp của mã/)).toBeInTheDocument()
   })
 })

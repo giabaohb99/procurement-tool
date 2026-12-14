@@ -84,12 +84,12 @@ describe('ProductSupplierCodeFormDialog', () => {
 
   it('ô hệ số trống: thêm ghi tự tính, sửa ghi giữ nguyên', () => {
     const { unmount } = renderDialog(null)
-    expect(screen.getByPlaceholderText('Để trống: tự tính')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Tự tính')).toBeInTheDocument()
     unmount()
     renderDialog(pair())
-    expect(screen.queryByPlaceholderText('Để trống: tự tính')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('Tự tính')).not.toBeInTheDocument()
     fireEvent.change(screen.getByDisplayValue('24'), { target: { value: '' } })
-    expect(screen.getByPlaceholderText('Để trống: giữ nguyên')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Giữ nguyên')).toBeInTheDocument()
   })
 
   it('ô tình trạng hàng khi thêm chỉ có 1 đến 3, không có Chờ kiểm', () => {
