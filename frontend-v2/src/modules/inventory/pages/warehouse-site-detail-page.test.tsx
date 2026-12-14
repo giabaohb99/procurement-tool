@@ -35,7 +35,7 @@ vi.mock('@/core/authorization/use-permission', () => ({
 function routeApi() {
   apiGet.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
     if (url === '/api/stock/warehouse-tree') return Promise.resolve(TREE)
-    if (url === '/api/warehouses/10/keepers') return Promise.resolve(KEEPERS)
+    if (url === '/api/stock/sites/10/keepers') return Promise.resolve(KEEPERS)
     if (url === '/api/stock/sites/10/matrix' || url === '/api/stock/sites/95/matrix') {
       const subId = config?.params?.sub_id
       const items = subId === 14 ? [PENDING_ROW] : subId ? [DEFECT_ROW] : MATRIX_ROWS
@@ -236,7 +236,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     await user.click(await screen.findByRole('button', { name: 'Gán thủ kho' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('heading', { name: 'Thủ kho của Dego Cần Thơ' })).toBeInTheDocument()
-    expect(apiGet.mock.calls.filter(([url]) => url === '/api/warehouses/10/keepers').length).toBeGreaterThan(0)
+    expect(apiGet.mock.calls.filter(([url]) => url === '/api/stock/sites/10/keepers').length).toBeGreaterThan(0)
   })
 
   it('shows the keepers without the assign button for role.read only', async () => {
@@ -250,7 +250,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     renderAt()
     await screen.findByRole('heading', { name: 'Thông tin chung' })
     expect(screen.queryByText('Thủ kho')).toBeNull()
-    expect(apiGet.mock.calls.some(([url]) => url === '/api/warehouses/10/keepers')).toBe(false)
+    expect(apiGet.mock.calls.some(([url]) => url === '/api/stock/sites/10/keepers')).toBe(false)
   })
 
   it('has the Danh mục kho breadcrumb, the in-use badge, Sửa kho and Lập phiếu', async () => {

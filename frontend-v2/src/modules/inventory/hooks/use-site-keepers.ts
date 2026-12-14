@@ -1,16 +1,35 @@
-import { useWarehouseKeeperMutations, useWarehouseKeepers } from './use-receiving'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { queryKeys } from '@/shared/constants/query-keys'
+import { siteKeeperApi } from '../api/warehouse-site-api'
+import type { WarehouseKeeper, WarehouseKeeperInput } from '../types/receiving'
 
 /**
- * Thủ kho của một kho vật lý (bao-CR-810 phần B, A1 chọn phương án A ngày 14/12/2026).
- *
- * Tạm đi đường cũ `/api/warehouses/{id}/keepers` với id kho vật lý (đường đó nhận mọi id kho). Khi phần A có
- * `/api/stock/sites/{id}/keepers` (phase-01 mục 3.2, cụm b) thì CHỈ đổi hai hàm này, màn và hộp thoại giữ nguyên.
- * Chỗ hở đã biết: dòng gán cũ nằm trên id kho con thì không hiện ở kho vật lý, chờ script dời của phần A.
+ * Thủ kho của một kho vật lý (bao-CR-810 cụm b): đường `/api/stock/sites/{id}/keepers`, thủ kho thấy mọi kho con. Danh sách gồm
+ * cả dòng gán cũ còn ở kho con; gỡ được ngay ở đây. Tắt khi thiếu `role.read`.
  */
-export function useSiteKeepers(siteId: number, options: { enabled?: boolean } = {}) {
-  return useWarehouseKeepers(siteId, options)
+export function useSiteKeepers(siteId: number, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.siteKeepers(siteId),
+    queryFn: () => siteKeeperApi.list(siteId),
+    enabled: enabled && siteId > 0,
+  })
 }
 
 export function useSiteKeeperMutations(siteId: number) {
-  return useWarehouseKeeperMutations(siteId)
+  const queryClient = useQueryClient()
+  //  Đường gán / gỡ trả lại cả danh sách mới: ghi thẳng vào bộ nhớ, khỏi gọi lại; màn nhận hàng đổi theo người được giao.
+  const store = (rows: WarehouseKeeper[]) => {
+    queryClient.setQueryData(queryKeys.inventory.siteKeepers(siteId), rows)
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.receivingAll() })
+  }
+  const add = useMutation({
+    mutationFn: (payload: WarehouseKeeperInput) => siteKeeperApi.add(siteId, payload),
+    onSuccess: store,
+  })
+  const remove = useMutation({
+    mutationFn: (keeperId: number) => siteKeeperApi.remove(siteId, keeperId),
+    onSuccess: store,
+  })
+  return { add, remove }
 }

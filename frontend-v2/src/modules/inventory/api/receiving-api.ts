@@ -10,13 +10,11 @@ import type {
   ReceivingPoDetail,
   ReceivingPoPage,
   RetrySyncResult,
-  WarehouseKeeper,
-  WarehouseKeeperInput,
 } from '../types/receiving'
 
 /**
  * Đường API màn thủ kho nhận hàng theo ĐMH (bao-CR-810, tài liệu Kho 03 mục 6.2), docstring ở
- * `backend/app/modules/goods_receipt/receiving_controller.py`. Gán thủ kho ở `catalog/keeper_controller.py`.
+ * `backend/app/modules/goods_receipt/receiving_controller.py`. Gán thủ kho theo kho vật lý ở `warehouse-site-api.ts`.
  *
  * Ghi lần nhận gọi `_silent`: phiếu nháp nằm lại (400 `receipt_blocked`) mang `doc_id` ở `error.details`, hộp thoại tự bày
  * lý do và gợi ý *Thử ghi lại sổ kho*; để toast tự động thì người dùng đọc một câu cụt trong khi hộp vẫn mở.
@@ -38,14 +36,6 @@ export const receivingApi = {
   retrySync: (poId: number) => apiPost<RetrySyncResult>(`${BASE}/purchase-orders/${poId}/stock-sync`),
   skipDelta: (rowId: number, reason: string) =>
     apiPost<{ id: number; state: number }>(`${BASE}/receipt-deltas/${rowId}/skip`, { reason }),
-}
-
-export const warehouseKeeperApi = {
-  list: (warehouseId: number) => apiGet<WarehouseKeeper[]>(`/api/warehouses/${warehouseId}/keepers`),
-  add: (warehouseId: number, payload: WarehouseKeeperInput) =>
-    apiPost<WarehouseKeeper[]>(`/api/warehouses/${warehouseId}/keepers`, payload),
-  remove: (warehouseId: number, keeperId: number) =>
-    apiDelete<WarehouseKeeper[]>(`/api/warehouses/${warehouseId}/keepers/${keeperId}`),
 }
 
 /**
