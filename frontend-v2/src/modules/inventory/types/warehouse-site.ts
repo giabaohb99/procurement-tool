@@ -142,9 +142,14 @@ export interface SiteMatrixRow extends ProductCols {
 export interface SubStockRow extends ProductCols {
   /** Bộ `stock_condition`. */
   condition: number
+  /** Công ty của dòng tồn: một kho con có thể giữ hàng của nhiều công ty, mỗi công ty một dòng. */
+  company_id: number | null
+  lot_id?: number | null
   lot_code: string
   /** Bộ `stock_owner`. */
   owner_type: number
+  /** Chủ hàng cụ thể (khách, nơi gia công); 0 là hàng của mình. Cùng `owner_type` khác `owner_id` là hai dòng tồn. */
+  owner_id: number
   qty: number
   avg_cost: number | null
   value: number | null

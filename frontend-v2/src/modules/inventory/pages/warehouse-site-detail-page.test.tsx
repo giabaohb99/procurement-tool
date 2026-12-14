@@ -188,6 +188,24 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     )
   })
 
+  it('keeps two lines of the same product apart by company and by owner, and QC done takes the clicked one (N5)', async () => {
+    STOCK_FEATURES.qcDone = true
+    matrixPatch = {
+      items: [
+        { ...PENDING_ROW, company_id: 1, qty: 100 },
+        { ...PENDING_ROW, company_id: 2, qty: 40 },
+        { ...PENDING_ROW, owner_type: 2, owner_id: 7, qty: 12 },
+        { ...PENDING_ROW, owner_type: 2, owner_id: 8, qty: 5 },
+      ],
+      total: 4,
+    }
+    const user = renderAt('/inventory/warehouses/10?sub=14')
+    const buttons = await screen.findAllByRole('button', { name: 'Kiểm xong' })
+    expect(buttons).toHaveLength(4)
+    await user.click(buttons[1])
+    expect(screen.getByLabelText('Số đạt')).toHaveValue('40')
+  })
+
   //  C1 (rà phần B): ô tự đọc dấu chấm là thập phân nên 1.000 thành 1 và lọt qua kiểm.
   it('refuses a QC split above the pending quantity, reading 1.000 as one thousand', async () => {
     STOCK_FEATURES.qcDone = true

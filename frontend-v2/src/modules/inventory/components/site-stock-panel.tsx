@@ -40,6 +40,7 @@ import {
 } from '../utils/site-stock'
 import { buildDocForWarehouseUrl } from '../utils/stock-doc-prefill'
 import { formatBrandName, NO_BRAND_LABEL } from '../utils/stock-brand'
+import { getSubStockRowId } from '../utils/sub-stock-row'
 import { buildScopeNotice } from '../utils/stock-scope'
 import { allowedSort } from '../utils/stock-matrix'
 import { LEDGER_REPORT_CODE } from '../utils/stock-report-params'
@@ -73,7 +74,6 @@ const FILTER_KEYS = ['q', 'role', 'brand', 'short', 'defect', 'pending', 'incomi
 const STOCK_ITEM_ROLES = ITEM_ROLE.filter((option) => ['1', '2', '3', '4'].includes(option.value))
 /** Ba loại kho con mà cột lần vào đổi thành *Vào kho con này lúc · phiếu · lý do* (tệp 05 D6). */
 const ENTRY_TRAIL_KINDS: readonly number[] = [SUB_KIND.PENDING_QC, SUB_KIND.DEFECT, SUB_KIND.SCRAP]
-
 
 /** Ô ghi *-* thật (DataTable nuốt chuỗi `'-'` trơn): mức chưa đặt, giá của hàng giữ hộ. */
 const DASH = <span className="text-muted-foreground">-</span>
@@ -670,7 +670,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
             key={`sub-${selectedSub.id}`}
             columns={buildSubColumns(selectedSub, subRows)}
             rows={subQuery.data?.items}
-            getRowId={(row) => `${row.product_id}-${row.brand_id ?? 0}-${row.condition}-${row.lot_code}-${row.owner_type}`}
+            getRowId={getSubStockRowId}
             storageKey={`inventory.site-sub-stock.${selectedSub.sub_kind}`}
             {...tableProps}
           />
