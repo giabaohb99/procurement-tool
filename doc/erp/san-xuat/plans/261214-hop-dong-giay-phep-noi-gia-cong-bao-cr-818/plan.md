@@ -111,7 +111,7 @@ nên giai đoạn này **lập chỗ lưu mới**. Dữ liệu thật do phòng 
 | 17 | Dữ liệu giả tính ngày theo ngày chạy; mã giả mở đầu `DEMO` viết liền; script chặn bằng **danh sách trắng** (`APP_ENV == "dev"`, hoặc rỗng và `DEV_MODE` bật) cộng `--db` khớp và khác tên DB prod, cho cả `--apply` và `--remove` (C6) | Danh sách đen `APP_ENV == "prod"` lọt qua worker, `run -e`, đường hầm, deploy thiếu tệp compose | Ghi ngày cố định |
 | 18 | `tab_contract` là **nguồn hạn hợp đồng gia công** cho nhóm *hợp đồng* của hàm kiểm, màn hạn, chuông. Giấy loại 7 *Hợp đồng với nơi gia công* trong hồ sơ pháp lý sản phẩm (P3) vẫn là một giấy của hồ sơ pháp lý, hàm kiểm chỉ thấy nó qua nhóm *pháp lý sản phẩm* với nhãn của P3 (N12) | Không sửa mã P3; hai nơi khác mục đích (hồ sơ nộp cơ quan và hợp đồng để gửi đơn) | Hàm kiểm bỏ giấy loại 7 khỏi nhóm pháp lý (cần anh Được) |
 
-Báo anh Được qua A1 về quyết 18 và về việc màn hạn giấy tờ đọc `GET /api/legal-documents/expiring` (N11).
+Đã báo anh Được 14/12/2026 (chủ dự án báo, qua A1) về quyết 18 và về việc màn hạn giấy tờ đọc `GET /api/legal-documents/expiring` (N11).
 
 ## 7. Dữ liệu thật: phòng tự nhập sau khi phần mềm xong
 
@@ -191,7 +191,7 @@ Tổng khoảng **8 ngày** sau khi duyệt. `down_revision`: chạy `alembic he
 | N9 | Làm: nút *Đánh dấu đang gia hạn* riêng (giấy phép và hợp đồng) |
 | N10 | Làm: dòng giấy phép trên màn hạn mở thẳng khung chi tiết giấy |
 | N11 | Làm: mục đích 4, HGP-06; phụ thuộc P9 ghi ở mục 8 |
-| N12 | Làm: quyết 18; báo anh Được qua A1 |
+| N12 | Làm: quyết 18; đã báo anh Được 14/12/2026 |
 | N13 | Làm: phase-01 mục 3; K05 thêm dòng sai dạng |
 | N14 | Làm: phase-01 mục 9.2; K19 thêm ca |
 | G1 | Làm: phase-01 mục 2.3 đổi tiêu đề |
