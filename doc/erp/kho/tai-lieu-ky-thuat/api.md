@@ -13,7 +13,7 @@ Tệp này giữ phần Swagger không nói được: **quyền, phạm vi, lu�
 
 **Phong bì chung:** mọi đường trả `{success, message, data}`; lỗi trả `{success: false, error: {code, message, details}}`.
 
-> Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 12/12/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
+> Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 14/12/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
 
 Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho, bao-CR-810); danh mục dựng bằng `make_crud_router`: `/api/warehouses`
 
@@ -25,39 +25,39 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
 | POST | `/api/inventory/adjust` | adjust | `inventory.write` |  | tự dò: v2 `inventory` |
 | GET | `/api/inventory/moves` | list moves | `inventory.read` | `apply_scope` | tự dò: v2 `inventory` |
 | GET | `/api/stock/balances` | Tồn kho hiện tại theo từng dòng tồn (màn Tồn kho của Kho sản xuất). | `stock.read` | `apply_scope`, `scope_condition` | tự dò: v2 `inventory` |
-| GET | `/api/stock/docs` | Danh sách phiếu kho của sổ kho sản xuất, có lọc và phân trang. Lọc thêm `transfer_kind`; không gửi thì ẩn phiếu ghi nhận nội bộ (D15). Mỗi phiếu có `transfer_kind`, `transfer_kind_label`, `warehouse_site_name`, `to_warehouse_site_name` (tên kho vật lý chứa kho con; rỗng khi là kho vật lý, kho cũ chưa xếp hoặc kho con của kho hệ thống) | `stock_doc.read` | `apply_scope` (pháp nhân đứng tên phiếu, người lập) | Màn danh sách phiếu kho (M1) |
+| GET | `/api/stock/docs` | Danh sách phiếu kho của sổ kho sản xuất, có lọc và phân trang. | `stock_doc.read` | `apply_scope` (pháp nhân đứng tên phiếu, người lập) | Màn danh sách phiếu kho (M1) |
 | POST | `/api/stock/docs` | Tạo phiếu kho nháp kèm các dòng; cấp số phiếu (tiền tố + id), tồn chưa đổi. | `stock_doc.create` | Công ty của phiếu phải trong phạm vi của người tạo (ngoài: 403) | Màn phiếu kho (M2) |
+| POST | `/api/stock/docs/internal-move` | Ghi nhận nội bộ (plan bản 0.5 mục 4.1, 05-man-hinh D15): chuyển giữa hai kho con của CÙNG một kho vật lý. | `stock_doc.create` | Công ty trong phạm vi tạo (403); kho con đi hoặc đến là Lỗi / Hủy, khác kho vật lý, thiếu tồn: 400 `stock_doc_blocked` (luật 32, 7), không để lại phiếu; hai người cùng ghi tạo một dòng tồn thì máy lập lại cả phiếu, quá ba lần: 409 *Đang có người ghi cùng lúc, bấm lại* | Màn 2, nút *Ghi nhận* |
 | GET | `/api/stock/docs/{doc_id}` | Một phiếu kho kèm các dòng. | `stock_doc.read` | `get_scoped` (ngoài phạm vi: 404); giá của phiếu xuất, phiếu chuyển chỉ có khi giữ `stock_value.read` | Màn phiếu kho (M2) |
 | PATCH | `/api/stock/docs/{doc_id}` | Sửa phiếu kho nháp; chỉ ghi các ô gửi lên, `lines` gửi lên là thay cả bộ dòng. | `stock_doc.write` | `get_scoped`; sau khi sửa phiếu vẫn phải trong phạm vi (403) | Màn phiếu kho (M2) |
 | DELETE | `/api/stock/docs/{doc_id}` | Xóa phiếu kho nháp cùng các dòng. | `stock_doc.delete` |  | Màn danh sách phiếu kho (M1), màn phiếu kho (M2) |
 | POST | `/api/stock/docs/{doc_id}/cancel` | Hủy một phiếu đã xác nhận: lập phiếu hủy ngược lại, xác nhận ngay; phiếu gốc chuyển đã hủy. | `stock_doc.cancel` | `get_scoped`; người hủy khác người lập (ô cấu hình `stock_distinct_confirmer`) | Màn phiếu kho (M2) |
 | POST | `/api/stock/docs/{doc_id}/confirm` | Xác nhận phiếu kho: ghi sổ kho, đổi tồn; số phiếu giữ nguyên. | `stock_doc.approve` | `get_scoped`; lỗi chặn trả 400 mã `stock_doc_blocked`, danh sách ở `details`; ghi lùi quá ô `stock_backdate_days` (mặc định 7 ngày) cần thêm `stock.approve` | Màn phiếu kho (M2) |
-| POST | `/api/stock/docs/internal-move` | Ghi nhận nội bộ (D15): chuyển giữa hai kho con cùng kho vật lý; máy lập phiếu chuyển `transfer_kind` = 1 và xác nhận ngay trong một giao dịch (không nháp, không duyệt, không bắt lý do). Vào `InternalMoveIn {company_id, from_sub_id, to_sub_id, doc_date?, note, lines[{product_id, brand_id?, condition, lot_id?, owner_type, owner_id, qty}]}`; ra như đường xác nhận (`posted`, `warnings`, `lines`, `doc`), 201 | `stock_doc.create` | Công ty trong phạm vi tạo (403); kho con đi hoặc đến là Lỗi / Hủy, khác kho vật lý, thiếu tồn: 400 `stock_doc_blocked` (luật 32, 7), không để lại phiếu; hai người cùng ghi tạo một dòng tồn thì máy lập lại cả phiếu, quá ba lần: 409 *Đang có người ghi cùng lúc, bấm lại* | Màn 2, nút *Ghi nhận* |
 | POST | `/api/stock/docs/{doc_id}/copy` | Sao chép một phiếu thành phiếu nháp mới (ngày hôm nay, cùng đầu phiếu và các dòng). | `stock_doc.create` | Phiếu nguồn trong phạm vi đọc, phiếu mới trong phạm vi tạo; chép từ phiếu đã hủy thì ghi `replaces_doc_id`; không chép phiếu hủy (400) | Màn phiếu kho (M2), nút *Sao chép* / *Lập lại từ phiếu này* |
 | POST | `/api/stock/docs/{doc_id}/count-lines` | Lấy tồn sổ của kho vào phiếu điều chỉnh nháp (kiểm kê bản nhẹ): mỗi dòng tồn đang có hàng thêm một dòng đếm. | `stock.read`, `stock_doc.write` | Phiếu trong phạm vi ghi (`_load` + `_ensure_in_scope`); chỉ phiếu điều chỉnh nháp (400); không lấy dòng tồn đã có trên phiếu | Màn phiếu kho (M2), nút *Lấy tồn sổ của kho* |
 | POST | `/api/stock/docs/{doc_id}/preview` | Xem trước một phiếu nháp: tồn trước, tồn sau từng dòng, lỗi chặn và cảnh báo. | `stock_doc.read` | `get_scoped`; số tiền chỉ có khi giữ `stock_value.read` | Màn phiếu kho (M2) |
+| GET | `/api/stock/items/{product_code}` | Chi tiết một mã ở một kho vật lý (`site_id`) hoặc Kho tổng: số theo kho con, tiền trong kỳ, nhập xuất, ĐMH. | `stock.read` | Như trên; ĐMH cần thêm `purchase_order.read`, `payment_request.read` và quyền tiền, lọc `apply_scope` của `purchase_order` và `company_id`; YCTT lọc `apply_scope` của `payment_request` | Màn chi tiết mã |
+| GET | `/api/stock/lookup` | Tra tồn: `mode=item` mỗi mã một dòng, `mode=sub` mỗi mã mỗi kho con một dòng (có giữ hộ, hủy). | `stock.read` | Như trên | Màn tra cứu tồn |
 | GET | `/api/stock/po-lines` | Dòng ĐMH cho ô chọn *Theo ĐMH* của phiếu kho, kèm các lần giao; không giá. | `stock_doc.create` | `is_company_in_scope` (công ty của phiếu trong phạm vi `stock_doc.create`; ngoài: danh sách rỗng); thiếu `company_id`: 400 | Màn phiếu kho (M2), ô chọn *Theo ĐMH* |
 | POST | `/api/stock/po-lines/{po_item_id}/deliveries` | *Lần nhận mới*: tạo một lần giao nguồn 2 (ngoài kế hoạch), số nhận 0, kho thường của kho phiếu, để phiếu kho trỏ vào. | `stock_doc.create` | Như trên theo công ty của đơn (ngoài: 404); kho tổng, kho ngưng dùng, đơn nháp / từ chối / hủy: 400 | Màn phiếu kho (M2), *Lần nhận mới* |
 | GET | `/api/stock/reasons` | Danh sách loại nhập xuất (cột Phân loại trên sheet), dùng cho ô chọn của phiếu kho và bộ lọc. | một trong: `stock_doc.read` / `stock.read` |  | tự dò: v2 `inventory` |
 | GET | `/api/stock/reports` | Danh sách báo cáo kho kèm các ô lọc của từng báo cáo; giao diện dựng ô lọc theo đây. | `stock.read` |  | tự dò: v2 `inventory` |
 | GET | `/api/stock/reports/{code}` | Một báo cáo kho theo bộ lọc: cột, các dòng (xếp, phân trang tại máy chủ), dòng tổng hoặc dòng kiểm, chú thích. | `stock.read` |  | tự dò: v2 `inventory` |
 | GET | `/api/stock/reports/{code}/export` | Xuất Excel một báo cáo kho theo đúng bộ lọc và thứ tự đang xem. | `stock.export` |  | tự dò: v2 `inventory` |
-| GET | `/api/stock/warehouse-tree` | Cây kho ba cấp: Kho tổng, kho vật lý kèm kho con, kho hệ thống (màn 1, 4). | `warehouse.read` | Danh mục kho không lọc; số mã, giá trị theo phạm vi `stock`; `short_count` null khi thiếu `stock.read`; tiền của kho vật lý chỉ có khi giữ `stock_value.read` cho mọi công ty của kho | Màn cây kho, màn sửa kho (bao-CR-810 phần A) |
-| POST | `/api/stock/sites` | Tạo kho vật lý; không gửi kho con thì máy tạo theo mẫu loại địa điểm, mã kho con trống thì máy gợi ý. | `warehouse.create` | Không lọc; loại 1..3 (422 ngoài khoảng); Nơi gia công thiếu nơi gia công: 400; trùng mã: 409 | Màn sửa kho |
-| PATCH | `/api/stock/sites/{site_id}` | Sửa thông tin, địa chỉ, liên hệ kho vật lý; kho con chép công ty, nơi gia công. | `warehouse.write` | Kho hệ thống: 400; đổi công ty khi kho con đã có phiếu: 400 | Màn sửa kho |
-| POST | `/api/stock/sites/{site_id}/subs` | Thêm kho con. | `warehouse.create` | Kho hệ thống: 400 | Màn sửa kho |
-| PATCH | `/api/stock/subs/{sub_id}` | Sửa kho con; mã, loại khóa khi đã có phiếu; `item_group_ids` thay cả bộ. | `warehouse.write` | Kho con của kho hệ thống: 400 | Màn sửa kho |
-| DELETE | `/api/stock/subs/{sub_id}` | Xóa kho con chưa có phiếu, chưa có tồn. | `warehouse.delete` | Đã có phiếu: 400 (chỉ ngừng dùng) | Màn sửa kho |
-| GET | `/api/stock/sites/{site_id}/matrix` | Bảng tồn một kho vật lý theo cột kho con (màn 2). | `stock.read` | Tồn và phiếu đang vận chuyển: `scope_condition` của `stock` (công ty); *ĐMH đang về*: `apply_scope` của `purchase_order` và `company_id` gửi lên (thiếu `purchase_order.read` thì 0); tiền null khi thiếu `stock_value.read` | Màn tồn kho vật lý |
-| GET | `/api/stock/total-matrix` | Bảng Kho tổng theo cột kho vật lý, Đang vận chuyển, Kho cảng (màn 3). | `stock.read` | Như trên | Màn Kho tổng |
-| GET | `/api/stock/total-matrix/expand` | Mở một dòng màn 3: tồn theo kho con và phiếu đang vận chuyển. | `stock.read` | Như trên | Màn Kho tổng |
-| GET | `/api/stock/transit-docs` | Phiếu chuyển đang trên đường, đánh dấu trễ. | `stock.read` | Như trên | Màn Kho tổng |
-| GET | `/api/stock/lookup` | Tra cứu tồn theo mã hoặc theo kho con (màn 8). | `stock.read` | Như trên | Màn tra cứu tồn |
-| GET | `/api/stock/items/{product_code}` | Chi tiết một mã: tồn theo kho, nhập xuất trong kỳ, ĐMH đang về (màn 7). | `stock.read` | Như trên; ĐMH cần thêm `purchase_order.read`, `payment_request.read` và quyền tiền, lọc `apply_scope` của `purchase_order` và `company_id`; YCTT lọc `apply_scope` của `payment_request` | Màn chi tiết mã |
+| POST | `/api/stock/sites` | Tạo kho vật lý; không gửi kho con thì máy tạo kho con theo mẫu của loại địa điểm. | `warehouse.create` | Không lọc; loại 1..3 (422 ngoài khoảng); Nơi gia công thiếu nơi gia công: 400; trùng mã: 409 | Màn sửa kho |
+| PATCH | `/api/stock/sites/{site_id}` | Sửa thông tin, địa chỉ, liên hệ của kho vật lý; kho con chép theo công ty, nơi gia công. | `warehouse.write` | Kho hệ thống: 400; đổi công ty khi kho con đã có phiếu: 400 | Màn sửa kho |
+| GET | `/api/stock/sites/{site_id}/matrix` | Tồn một kho vật lý: mỗi mã một dòng, số theo từng kho con; `sub_id` thì tồn riêng một kho con. | `stock.read` | Tồn và phiếu đang vận chuyển: `scope_condition` của `stock` (công ty); *ĐMH đang về*: `apply_scope` của `purchase_order` và `company_id` gửi lên (thiếu `purchase_order.read` thì 0); tiền null khi thiếu `stock_value.read` | Màn tồn kho vật lý |
+| POST | `/api/stock/sites/{site_id}/subs` | Thêm một kho con vào kho vật lý; mã trống thì máy gợi ý theo mã kho vật lý và loại. | `warehouse.create` | Kho hệ thống: 400 | Màn sửa kho |
+| PATCH | `/api/stock/subs/{sub_id}` | Sửa kho con: tên, thứ tự, ngừng dùng, phân loại hàng nhận; mã và loại chỉ đổi khi chưa có phiếu. | `warehouse.write` | Kho con của kho hệ thống: 400 | Màn sửa kho |
+| DELETE | `/api/stock/subs/{sub_id}` | Xóa kho con chưa có phiếu; có phiếu rồi thì chỉ ngừng dùng. | `warehouse.delete` | Đã có phiếu: 400 (chỉ ngừng dùng) | Màn sửa kho |
+| GET | `/api/stock/total-matrix` | Tồn Kho tổng: mỗi mã một dòng, số theo từng kho vật lý, Đang vận chuyển, Kho cảng, thiếu so với mức. | `stock.read` | Như trên | Màn Kho tổng |
+| GET | `/api/stock/total-matrix/expand` | Mở một dòng của Kho tổng: số theo kho con và các phiếu đang chuyển của một mã. | `stock.read` | Như trên | Màn Kho tổng |
+| GET | `/api/stock/transit-docs` | Phiếu gửi còn hàng ở Đang vận chuyển, số ngày trên đường; `only_late=1` chỉ phiếu quá `late_days` (mặc định 7). | `stock.read` | Như trên | Màn Kho tổng |
+| GET | `/api/stock/warehouse-tree` | Cây kho: Kho tổng, các kho vật lý kèm kho con, hai kho hệ thống; số mã còn hàng, số mã thiếu của mỗi kho. | `warehouse.read` | Danh mục kho không lọc; số mã, giá trị theo phạm vi `stock`; `short_count` null khi thiếu `stock.read`; tiền của kho vật lý chỉ có khi giữ `stock_value.read` cho mọi công ty của kho | Màn cây kho, màn sửa kho (bao-CR-810 phần A) |
 | GET | `/api/warehouses` | Danh sách kho, có lọc và phân trang. | `warehouse.read` | `apply_scope` | tự dò: v2 `inventory`, v2 `procurement`, v2 dùng chung |
-| POST | `/api/warehouses` | Từ bao-CR-810 phần A: luôn trả 400 *Tạo kho ở màn Danh sách kho mới (Kho > Thiết lập)*; tạo kho ở `POST /api/stock/sites`. | `warehouse.create` |  | tự dò: v2 `inventory`, v2 `procurement`, v2 dùng chung |
+| POST | `/api/warehouses` | Thêm một dòng kho; chặn trùng mã, ghi nhật ký. | `warehouse.create` | Từ bao-CR-810 phần A luôn trả 400 *Tạo kho ở màn Danh sách kho mới (Kho > Thiết lập)*; tạo kho ở `POST /api/stock/sites` | tự dò: v2 `inventory`, v2 `procurement`, v2 dùng chung |
 | GET | `/api/warehouses/export/csv` | Xuất kho ra tệp CSV theo bộ lọc đang chọn. | `warehouse.export` | `apply_scope` |  |
-| POST | `/api/warehouses/import/csv` | Nhập kho hàng loạt từ tệp CSV (sửa, xóa theo cột hành động); dòng mới và dòng kho hệ thống bị bỏ qua kèm câu báo. | `warehouse.import` | `scope_condition` |  |
+| POST | `/api/warehouses/import/csv` | Nhập kho hàng loạt từ tệp CSV (thêm, sửa, xóa theo cột hành động). | `warehouse.import` | `scope_condition`; từ bao-CR-810 phần A dòng mới và dòng kho hệ thống bị bỏ qua kèm câu báo |  |
 | GET | `/api/warehouses/{oid}` | Xem một dòng kho theo id. | `warehouse.read` | `get_scoped` |  |
 | PATCH | `/api/warehouses/{oid}` | Sửa một dòng kho; chỉ ghi các ô gửi lên, ghi nhật ký. | `warehouse.write` | `get_scoped` |  |
 | DELETE | `/api/warehouses/{oid}` | Xóa một dòng kho; danh mục có xóa mềm thì chỉ đánh dấu, đang được nơi khác dùng thì chặn. | `warehouse.delete` | `get_scoped` |  |
@@ -75,6 +75,10 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
   giao), nên hộp chọn không phải gọi API mã hàng (đòi `product.read`). `supplier_id` trống khi mã nhà cung cấp không còn trong
   danh mục. Không có trường giá nào. `POST .../deliveries` trả đúng một dòng lần giao như trên.
 
+- **Ghi nhận nội bộ** (`POST /api/stock/docs/internal-move`, D15): vào `InternalMoveIn {company_id, from_sub_id, to_sub_id, doc_date?,
+  note, lines[{product_id, brand_id?, condition, lot_id?, owner_type, owner_id, qty}]}`; máy lập phiếu chuyển `transfer_kind` = 1
+  và xác nhận ngay trong một giao dịch (không nháp, không duyệt, không bắt lý do); ra như đường xác nhận (`posted`, `warnings`,
+  `lines`, `doc`), 201.
 - **Giá trên phiếu kho** (bao-CR-810 phần A, 05-man-hinh D18 + D19):
   - Không ai gõ giá phiếu nhập qua `POST` / `PATCH /api/stock/docs`, kể cả người có `stock_value.read`: máy chủ bỏ `unit_cost`,
     `entry_unit_cost`, `amount` của dòng phiếu nhập (mọi lý do, kể cả *Nhập tồn ban đầu*, *Nhập thành phẩm* lập trên màn). Lúc xác
@@ -153,7 +157,9 @@ Chưa có.
 
 ## 4. Bộ lọc danh sách
 
-Chưa có.
+- `GET /api/stock/docs` (bao-CR-810 D15): lọc thêm `transfer_kind`; không gửi thì ẩn phiếu ghi nhận nội bộ (kiểu 1). Mỗi phiếu có
+  `transfer_kind`, `transfer_kind_label`, `warehouse_site_name`, `to_warehouse_site_name` (tên kho vật lý chứa kho con; rỗng khi là
+  kho vật lý, kho cũ chưa xếp hoặc kho con của kho hệ thống).
 
 ## 5. Thay đổi gần đây
 
