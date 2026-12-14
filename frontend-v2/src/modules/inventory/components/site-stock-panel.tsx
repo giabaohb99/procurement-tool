@@ -1,4 +1,4 @@
-import { Maximize2, Minimize2 } from 'lucide-react'
+import { ArrowLeftRight, Maximize2, Minimize2 } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
@@ -32,6 +32,7 @@ import {
   describeStockStatus,
   describeSubLineState,
   formatCompactMoney,
+  getFirstUsableSub,
   getSubAction,
   sortSubColumns,
   splitSubColumns,
@@ -39,6 +40,7 @@ import {
 import { buildDocForWarehouseUrl } from '../utils/stock-doc-prefill'
 import { allowedSort } from '../utils/stock-matrix'
 import { LEDGER_REPORT_CODE } from '../utils/stock-report-params'
+import { InternalMoveDialog } from './internal-move-dialog'
 import { QcDoneDialog } from './qc-done-dialog'
 import { StockKpiTiles, StockStatusBadge, type StockKpiTile } from './stock-kpi-tiles'
 import {
@@ -166,8 +168,9 @@ interface SiteStockPanelProps {
  *
  * *Tất cả kho con*: mỗi mã + thương hiệu một dòng, mỗi kho con có tính một cột (bấm số mở Sổ giao dịch), *Tồn tại kho*, giá,
  * cột Hủy / Giữ hộ (*không tính*), *Đang tới*, *ĐMH đang về*, mức, tình trạng. Bấm tiêu đề cột hoặc nút kho con thì xem riêng
- * kho con đó: mỗi dòng tồn một dòng; Chờ kiểm có *Kiểm xong* ở từng dòng (A1 chốt theo dòng), Lỗi và Hủy có *Lập phiếu
- * chuyển ra* (giữ như cũ tới khi có đường ghi nhận nội bộ D15).
+ * kho con đó: mỗi dòng tồn một dòng; Chờ kiểm có *Kiểm xong* ở từng dòng (A1 chốt theo dòng). Nút *Chuyển giữa kho con*
+ * (D15) mở hộp `InternalMoveDialog`: hai đầu đều là kho con thường thì ghi nhận ngay, có đầu Lỗi / Hủy thì mở phiếu chuyển có
+ * ghi lý do (N4-1). *Lập phiếu chuyển ra* ở Lỗi / Hủy mở thẳng phiếu chuyển.
  *
  * Giao diện không tự tính số: thiếu so với mức lấy `short_qty`, tồn tại kho lấy `on_hand_qty`. Cột tiền chỉ có khi người xem giữ
  * `stock_value.read` VÀ máy chủ trả `can_see_value`; *ĐMH đang về* ghi *—* khi máy chủ trả `can_see_incoming = false`.
@@ -180,6 +183,9 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
   const canQcDone = canCreateDoc && can('stock_doc', 'approve')
 
   const subs = sortSubColumns(site.subs)
+  //  D15: kho hệ thống (readOnly), kho ngừng dùng không có nút chuyển; cần ít nhất hai kho con đang dùng, đã bật sổ.
+  const canMove =
+    canCreateDoc && site.is_active && subs.filter((sub) => sub.is_active && sub.uses_stock_ledger).length > 1
   const { counted, notCounted } = splitSubColumns(site.subs)
   const [subParam, setSubParam] = useUrlParamState(SUB_PARAM, '')
   const selectedSub = subs.find((sub) => String(sub.id) === subParam) ?? null
@@ -197,6 +203,8 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
   const [qcRow, setQcRow] = useState<SubStockRow | null>(null)
   const [full, setFull] = useState(false)
+  //  Hộp *Chuyển giữa kho con* (D15): kho con đi chọn sẵn; `null` là hộp đóng.
+  const [moveFrom, setMoveFrom] = useState<number | null>(null)
 
   const canReadBrands = can('product', 'read')
   const { data: brands } = useProductBrands({ enabled: canReadBrands })
@@ -585,6 +593,17 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
           <h2 className="text-sm font-bold">Tồn tại kho này</h2>
           {segment}
           <span className="flex-1" />
+          {canMove && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setMoveFrom(selectedSub?.id ?? getFirstUsableSub(site.subs)?.id ?? subs[0]?.id ?? null)}
+            >
+              <ArrowLeftRight className="size-4" />
+              Chuyển giữa kho con
+            </Button>
+          )}
           <Button type="button" variant="outline" size="sm" onClick={() => setFull((value) => !value)}>
             {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
             {full ? 'Thu nhỏ' : 'Phóng to'}
@@ -618,15 +637,14 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
               </span>
             )}
             {subAction === 'move-out' && canCreateDoc && site.is_active && (
+              //  N4-1: hàng ra khỏi Lỗi / Hủy luôn là phiếu chuyển có lý do, qua xác nhận; mở thẳng phiếu, không qua hộp ghi
+              //  nhận nội bộ.
               <Button
                 type="button"
                 size="sm"
                 onClick={() =>
                   navigate(
-                    buildDocForWarehouseUrl(STOCK_DOC_TYPE_CODE.TRANSFER, {
-                      id: selectedSub.id,
-                      company_id: site.company_id,
-                    }),
+                    buildDocForWarehouseUrl(STOCK_DOC_TYPE_CODE.TRANSFER, { id: selectedSub.id, company_id: site.company_id }),
                   )
                 }
               >
@@ -659,6 +677,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
           đang tới). <i>Đang tới</i> và <i>ĐMH đang về</i> chỉ để xem, chưa nằm trong kho. Bấm số để mở sổ giao dịch của ô đó.
         </TableLegend>
         <QcDoneDialog siteId={site.id} subId={selectedSub?.id ?? 0} row={qcRow} onClose={() => setQcRow(null)} />
+        {canMove && <InternalMoveDialog site={site} fromSubId={moveFrom} onClose={() => setMoveFrom(null)} />}
       </Card>
     </div>
   )

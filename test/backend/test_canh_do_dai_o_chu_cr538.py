@@ -43,6 +43,7 @@ MODULES = ["survey", "survey_request", "purchase_request", "purchase_order", "pa
            "product_supplier_code",   # duoc-CR-815: cặp mã nhà cung cấp — mã bên họ 100, tên bên họ 255, ghi chú 500 (ghi chú ngưng 200), duyệt tối đa 500 id
            "stock",          # bao-CR-810: phiếu kho của Kho sản xuất — đầu phiếu và dòng phiếu, trần 30..500
            "goods_receipt",  # bao-CR-810: màn thủ kho nhận hàng theo ĐMH — ghi lần giao của ĐMH và dòng chờ của sổ kho
+           "processor_check",   # bao-CR-818: giấy phép nơi gia công — tên / nơi cấp / ghi chú gia hạn 255, số giấy 100, ghi chú 500 (một model, tự ghép)
            "ai_plan"]        # kh-AI1-3: đề xuất kế hoạch AI — `reject_reason` 500, kế hoạch JSON chặn ở service.normalize
 #  ↑ usage_profile: duoc-CR-641 (khai ở bao-CR-647): hồ sơ cách làm việc — UiEvent.route_pattern, UsageDaily.first_route 120
 #  ↑ work_schedule: duoc-CR-589 (05/10) — Lịch làm việc, `name` 150 / `note` 500

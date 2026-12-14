@@ -1,0 +1,277 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { StockBalance } from '../types/stock-doc'
+import { DEGO_CT } from '../utils/warehouse-site-fixture'
+import { InternalMoveDialog } from './internal-move-dialog'
+
+const apiGet = vi.fn()
+const apiPost = vi.fn()
+const onClose = vi.fn()
+
+vi.mock('@/core/api', () => ({
+  apiGet: (...args: unknown[]) => apiGet(...args),
+  apiPost: (...args: unknown[]) => apiPost(...args),
+  apiPatch: vi.fn(),
+  apiDelete: vi.fn(),
+  extractErrorMessage: () => 'Mất kết nối',
+  httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+}))
+
+//  Dòng tồn có lô và chủ hàng: bảng tồn của màn 2 không mang `lot_id` / `owner_id`, hộp này phải lấy từ `/api/stock/balances`.
+const LOT_LINE: StockBalance = {
+  id: 501,
+  company_id: 7,
+  warehouse_id: 11,
+  product_id: 300,
+  product_code: 'NL0001',
+  product_name: 'Gừng khô',
+  unit_name: 'kg',
+  brand_id: 3,
+  brand_name: 'Dego',
+  condition: 1,
+  lot_id: 44,
+  lot_no: 'L2611',
+  owner_type: 1,
+  owner_id: 0,
+  qty: '12.5',
+}
+
+function DocFormProbe() {
+  const location = useLocation()
+  return <p data-testid="doc-form">{location.search}</p>
+}
+
+//  Hủy (16) bật sổ như dữ liệu local: để thử nhánh đi từ Hủy.
+const SITE_SCRAP_ON = { ...DEGO_CT, subs: DEGO_CT.subs.map((sub) => (sub.id === 16 ? { ...sub, uses_stock_ledger: true } : sub)) }
+
+function renderDialog(fromSubId = 11, site = DEGO_CT) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={['/inventory/warehouses/10']}>
+        <Routes>
+          <Route path="/inventory/warehouses/:id" element={<InternalMoveDialog site={site} fromSubId={fromSubId} onClose={onClose} />} />
+          <Route path="/inventory/docs/new" element={<DocFormProbe />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  return userEvent.setup()
+}
+
+async function chooseSelect(user: ReturnType<typeof userEvent.setup>, label: string, option: string) {
+  await user.click(screen.getByRole('combobox', { name: label }))
+  await user.click(await screen.findByRole('option', { name: option }))
+}
+
+async function chooseLine(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('combobox', { name: 'Mã hàng' }))
+  await user.click(await screen.findByText('NL0001 · Gừng khô'))
+}
+
+function balanceParams(): Record<string, unknown> | undefined {
+  const calls = apiGet.mock.calls.filter(([url]) => url === '/api/stock/balances')
+  return (calls.at(-1)?.[1] as { params?: Record<string, unknown> } | undefined)?.params
+}
+
+beforeEach(() => {
+  apiGet.mockReset()
+  apiPost.mockReset()
+  onClose.mockReset()
+  //  Dòng tồn nằm ở đúng kho con đang hỏi, như máy chủ trả.
+  apiGet.mockImplementation((url: string, config?: { params?: { warehouse_id?: number } }) =>
+    Promise.resolve(
+      url === '/api/stock/balances'
+        ? { items: [{ ...LOT_LINE, warehouse_id: config?.params?.warehouse_id ?? 11 }], total: 1 }
+        : { items: [], total: 0 },
+    ),
+  )
+  apiPost.mockResolvedValue({ posted: true, errors: [], warnings: [], lines: [] })
+})
+
+describe('InternalMoveDialog (D15)', () => {
+  it('loads only lines that still have stock in the from sub warehouse', async () => {
+    renderDialog()
+    await waitFor(() => expect(balanceParams()).toMatchObject({ warehouse_id: 11, has_stock: 1 }))
+  })
+
+  it('offers only active ledger subs of this site, never the from sub as destination', async () => {
+    const user = renderDialog()
+    await user.click(screen.getByRole('combobox', { name: 'Kho con đến' }))
+    const names = within(await screen.findByRole('listbox')).getAllByRole('option').map((option) => option.textContent)
+    //  Hủy (16) chưa bật sổ nên không nhận phiếu; Nguyên liệu (11) là kho con đi.
+    expect(names).toEqual(['Bao bì', 'Thành phẩm', 'Chờ kiểm', 'Lỗi'])
+  })
+
+  it('records an internal move in one step, carrying lot, owner and the company of the stock line', async () => {
+    const user = renderDialog()
+    await chooseSelect(user, 'Kho con đến', 'Bao bì')
+    await chooseLine(user)
+    expect(screen.getByLabelText('Số lượng')).toHaveValue('12.5')
+    await user.clear(screen.getByLabelText('Số lượng'))
+    await user.type(screen.getByLabelText('Số lượng'), '5')
+    await user.type(screen.getByLabelText('Ghi chú'), 'xếp lại kệ')
+    await user.click(screen.getByRole('button', { name: 'Ghi nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][0]).toBe('/api/stock/docs/internal-move')
+    expect(apiPost.mock.calls[0][1]).toEqual({
+      company_id: 7,
+      from_sub_id: 11,
+      to_sub_id: 12,
+      note: 'xếp lại kệ',
+      lines: [{ product_id: 300, brand_id: 3, condition: 1, lot_id: 44, owner_type: 1, owner_id: 0, qty: 5 }],
+    })
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(screen.queryByTestId('doc-form')).toBeNull()
+  })
+
+  it('does not call internal-move when the destination is the defect sub, opens the transfer form instead', async () => {
+    const user = renderDialog()
+    await chooseSelect(user, 'Kho con đến', 'Lỗi')
+    await chooseLine(user)
+    expect(screen.queryByLabelText('Ghi chú')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Mở phiếu chuyển lỗi / hủy' }))
+    const search = new URLSearchParams((await screen.findByTestId('doc-form')).textContent ?? '')
+    expect(apiPost).not.toHaveBeenCalled()
+    expect(Object.fromEntries(search)).toEqual({
+      type: '3',
+      company_id: '7',
+      warehouse_id: '11',
+      to_warehouse_id: '15',
+      product_id: '300',
+      product_code: 'NL0001',
+      product_name: 'Gừng khô',
+      unit_name: 'kg',
+      condition: '1',
+      brand_id: '3',
+      lot_id: '44',
+      lot_no: 'L2611',
+      qty: '12.5',
+    })
+    //  Hàng của mình (owner_type 1) không gửi chủ hàng: thiếu tham số thì phiếu mặc định là hàng của mình.
+    expect(search.has('owner_type')).toBe(false)
+    expect(search.has('owner_id')).toBe(false)
+  })
+
+  it('goes to the transfer form when goods leave the defect sub for a usable one, never internal-move (N4-1)', async () => {
+    const user = renderDialog(15)
+    await chooseSelect(user, 'Kho con đến', 'Nguyên liệu')
+    await chooseLine(user)
+    expect(screen.queryByRole('button', { name: 'Ghi nhận' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Mở phiếu chuyển lỗi / hủy' }))
+    const search = new URLSearchParams((await screen.findByTestId('doc-form')).textContent ?? '')
+    expect(apiPost).not.toHaveBeenCalled()
+    expect(search.get('warehouse_id')).toBe('15')
+    expect(search.get('to_warehouse_id')).toBe('11')
+  })
+
+  it('goes to the transfer form when goods leave the scrap sub for a normal one (N4-1)', async () => {
+    const user = renderDialog(16, SITE_SCRAP_ON)
+    await chooseSelect(user, 'Kho con đến', 'Bao bì')
+    await chooseLine(user)
+    await user.click(screen.getByRole('button', { name: 'Mở phiếu chuyển lỗi / hủy' }))
+    const search = new URLSearchParams((await screen.findByTestId('doc-form')).textContent ?? '')
+    expect(apiPost).not.toHaveBeenCalled()
+    expect(search.get('warehouse_id')).toBe('16')
+    expect(search.get('to_warehouse_id')).toBe('12')
+  })
+
+  it('switches back to internal-move when the from sub changes from defect to a normal one', async () => {
+    const user = renderDialog(15)
+    expect(screen.getByRole('button', { name: 'Mở phiếu chuyển lỗi / hủy' })).toBeInTheDocument()
+    await chooseSelect(user, 'Kho con đi', 'Nguyên liệu')
+    await chooseSelect(user, 'Kho con đến', 'Bao bì')
+    expect(screen.getByRole('button', { name: 'Ghi nhận' })).toBeInTheDocument()
+  })
+
+  it('carries the owner of held goods to the transfer form', async () => {
+    apiGet.mockResolvedValue({ items: [{ ...LOT_LINE, owner_type: 3, owner_id: 40 }], total: 1 })
+    const user = renderDialog()
+    await chooseSelect(user, 'Kho con đến', 'Lỗi')
+    await chooseLine(user)
+    await user.click(screen.getByRole('button', { name: 'Mở phiếu chuyển lỗi / hủy' }))
+    const search = new URLSearchParams((await screen.findByTestId('doc-form')).textContent ?? '')
+    expect(search.get('owner_type')).toBe('3')
+    expect(search.get('owner_id')).toBe('40')
+  })
+
+  it('opens the transfer form to the defect sub even before a line is chosen', async () => {
+    const user = renderDialog()
+    await chooseSelect(user, 'Kho con đến', 'Lỗi')
+    await user.click(screen.getByRole('button', { name: 'Mở phiếu chuyển lỗi / hủy' }))
+    const search = new URLSearchParams((await screen.findByTestId('doc-form')).textContent ?? '')
+    expect(apiPost).not.toHaveBeenCalled()
+    expect(search.get('to_warehouse_id')).toBe('15')
+    expect(search.get('product_id')).toBeNull()
+  })
+
+  it.each([
+    ['0', /lớn hơn 0/],
+    ['-3', /lớn hơn 0/],
+    ['abc', /lớn hơn 0/],
+    ['12.6', /vượt tồn/],
+  ])('blocks quantity %s without calling the server', async (qty, message) => {
+    const user = renderDialog()
+    await chooseSelect(user, 'Kho con đến', 'Bao bì')
+    await chooseLine(user)
+    await user.clear(screen.getByLabelText('Số lượng'))
+    await user.type(screen.getByLabelText('Số lượng'), qty)
+    await user.click(screen.getByRole('button', { name: 'Ghi nhận' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(apiPost).not.toHaveBeenCalled()
+  })
+
+  it('asks for a destination and a line before saving', async () => {
+    const user = renderDialog()
+    await user.click(screen.getByRole('button', { name: 'Ghi nhận' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Chọn kho con đến.')
+    await chooseSelect(user, 'Kho con đến', 'Bao bì')
+    await user.click(screen.getByRole('button', { name: 'Ghi nhận' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Chọn mã cần chuyển.')
+    expect(apiPost).not.toHaveBeenCalled()
+  })
+
+  it('keeps the dialog open and shows the blocking rule the server returned', async () => {
+    apiPost.mockRejectedValue({
+      response: {
+        data: {
+          error: {
+            code: 'stock_doc_blocked',
+            details: { errors: [{ rule: 7, level: 'error', message: 'Kho con đi không đủ tồn' }], warnings: [], lines: [] },
+          },
+        },
+      },
+    })
+    const user = renderDialog()
+    await chooseSelect(user, 'Kho con đến', 'Bao bì')
+    await chooseLine(user)
+    await user.click(screen.getByRole('button', { name: 'Ghi nhận' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kho con đi không đủ tồn')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('sends one request on a double click', async () => {
+    let finish: (value: unknown) => void = () => undefined
+    apiPost.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const user = renderDialog()
+    await chooseSelect(user, 'Kho con đến', 'Bao bì')
+    await chooseLine(user)
+    const save = screen.getByRole('button', { name: 'Ghi nhận' })
+    await user.dblClick(save)
+    finish({ posted: true, errors: [], warnings: [], lines: [] })
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(apiPost).toHaveBeenCalledTimes(1)
+  })
+
+  it('reloads the line list when the from sub changes and drops the chosen line', async () => {
+    const user = renderDialog()
+    await chooseLine(user)
+    await chooseSelect(user, 'Kho con đi', 'Bao bì')
+    await waitFor(() => expect(balanceParams()).toMatchObject({ warehouse_id: 12 }))
+    expect(screen.getByLabelText('Số lượng')).toHaveValue('')
+  })
+})

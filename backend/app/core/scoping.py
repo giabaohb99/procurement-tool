@@ -395,6 +395,9 @@ SCOPE_FIELDS = {
     #  duoc-CR-814: định mức sản phẩm — công thức gốc dùng chung mọi pháp nhân (mã là PUBLIC), không có cột chủ sở hữu để lọc dòng;
     #  giấu bằng QUYỀN `bom.read` (chỉ `admin` có sẵn), không bằng phạm vi.
     "bom":              PUBLIC,
+    #  bao-CR-818: giấy phép của nơi gia công — hồ sơ của nhà cung cấp, mà nhà cung cấp là PUBLIC; không có pháp nhân để lọc dòng.
+    #  Giấu bằng QUYỀN `supplier_license.read`.
+    "supplier_license": PUBLIC,
 }
 
 #  duoc-CR-757 (N1): entity mà ô "Phòng ban được xem" phải AND thêm công ty HIỆN TẠI của người xem, vì id phòng có thể dùng

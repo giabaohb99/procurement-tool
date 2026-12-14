@@ -164,6 +164,27 @@ export interface StockPreviewResult {
   doc?: StockDoc
 }
 
+/**
+ * Vào của `POST /api/stock/docs/internal-move` (`InternalMoveIn`, tệp 05 D15): chuyển giữa hai kho con cùng kho vật lý, máy
+ * lập và xác nhận ngay. Kho con đến là Lỗi / Hủy thì máy chặn (luật 32): màn không gọi đường này mà mở phiếu chuyển thường.
+ */
+export interface InternalMovePayload {
+  company_id: number
+  from_sub_id: number
+  to_sub_id: number
+  doc_date?: string
+  note: string
+  lines: {
+    product_id: number
+    brand_id: number | null
+    condition: number
+    lot_id: number | null
+    owner_type: number
+    owner_id: number
+    qty: number
+  }[]
+}
+
 export interface StockReason {
   id: number
   code: string

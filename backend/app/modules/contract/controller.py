@@ -1,10 +1,10 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.core.audit import record
-from app.core.auth import get_perm_profile, require
+from app.core.auth import get_perm_profile, require, user_has_permission
 from app.core.base_model import mark_deleted
 from app.core.base_controller import apply_filters, apply_range_filters, apply_sort_from_request, pagination
 from app.core.contract_types import CONTRACT_TYPE_LABEL, CONTRACT_TYPES
@@ -13,11 +13,12 @@ from app.core.status_codes import (CONTRACT_EXPIRY, CONTRACT_PARTY_TYPE,
 from app.core.database import get_db
 from app.core.response import success
 from app.core.scoping import apply_scope
+from app.modules.processor_check import expiry as proc_expiry
 from app.modules.supplier.model import Supplier
 
 from .model import Contract
 from .schema import ContractCreate, ContractUpdate
-from .sort_expressions import list_sort_allow
+from .sort_expressions import expiry_code_condition, list_sort_allow
 
 router = APIRouter(prefix="/api/contracts", tags=["contract"])
 # end_date nằm trong whitelist để bộ lọc điều kiện lọc theo ngày hết hạn (end_date__lte/between…);
@@ -80,7 +81,28 @@ def _in_scope(db: Session, cid: int, user, action: str = "read") -> Contract:
     return c
 
 
-def _out(c: Contract) -> dict:
+def ensure_renewing_rule(c: Contract, sent: dict) -> None:
+    """bao-CR-818: *đang gia hạn* chỉ có nghĩa ở hợp đồng gia công.
+
+    Thân gửi rõ `is_renewing = true` cho hợp đồng không gia công: 422 (lọc `expiry=renewing` của Thu mua không đổi). Bỏ cờ gia công
+    thì cờ *đang gia hạn* và ghi chú đi theo. Chung cho đường sửa cũ, đường riêng của phòng Sản xuất và bộ nhập Excel.
+    """
+    if c.is_processing:
+        if not c.is_renewing and "renewal_note" not in sent:
+            c.renewal_note = ""
+        return
+    if sent.get("is_renewing"):
+        raise HTTPException(422, "Chỉ hợp đồng gia công mới đánh dấu đang gia hạn được")
+    c.is_renewing = False
+    c.renewal_note = ""
+
+
+def processing_window() -> tuple:
+    """(hôm nay giờ Việt Nam, hôm nay + ngưỡng nhắc hợp đồng gia công); đọc ô cấu hình MỘT lần cho cả lượt."""
+    return proc_expiry.window(proc_expiry.read_processor_warn_days())
+
+
+def _out(c: Contract, window: tuple | None = None) -> dict:
     # B-02: ba trường `party_type` / `status` / `expiry` trả MÃ; nhãn tiếng Việt đi kèm ở
     # `*_label` để giao diện cũ (`frontend/`, service `web` ở dev) chỉ phải đổi chỗ đọc chứ
     # không phải tự khai lại bảng nhãn. Xem `doc/erp/15` §4.1.
@@ -93,7 +115,27 @@ def _out(c: Contract) -> dict:
             "status_label": CONTRACT_STATUS.label_of(c.status),
             "expiry_label": CONTRACT_EXPIRY.label_of(expiry),
             "contract_type_label": CONTRACT_TYPE_LABEL.get(c.contract_type, ""),
-            "updated_at": c.updated_at}   # bao-CR-294 — cột "Ngày cập nhật" ở màn danh sách
+            "updated_at": c.updated_at,   # bao-CR-294 — cột "Ngày cập nhật" ở màn danh sách
+            **_processing_fields(c, window or processing_window())}
+
+
+def contract_out(c: Contract) -> dict:
+    """Dạng trả ra của một hợp đồng, dùng chung cho đường riêng của phòng Sản xuất (bao-CR-818)."""
+    return _out(c)
+
+
+def _processing_fields(c: Contract, window: tuple) -> dict:
+    """bao-CR-818 — trường CHỈ ĐỌC thêm vào hợp đồng; `expiry` cũ (mốc 30) giữ nguyên.
+
+    `processor_expiry` là số `LegalExpiryState` theo ngưỡng của hợp đồng gia công, chỉ có khi `is_processing`.
+    """
+    day, warn_until = window
+    left = proc_expiry.days_left(proc_expiry.parse_contract_date(c.end_date), day)
+    state = (proc_expiry.compute_contract_expiry_state(c.end_date, bool(c.is_renewing), day, warn_until)
+             if c.is_processing else None)
+    return {"is_processing": bool(c.is_processing), "is_renewing": bool(c.is_renewing), "renewal_note": c.renewal_note or "",
+            "days_left": left, "processor_expiry": state,
+            "processor_expiry_label": proc_expiry.state_label(state) if state is not None else ""}
 
 
 @router.get("")
@@ -106,22 +148,24 @@ def list_(request: Request, pg: dict = Depends(pagination), db: Session = Depend
     signed = request.query_params.get("signed")
     if signed in ("true", "false"):
         q = q.filter(Contract.signed == (signed == "true"))
-    # Tình trạng hết hạn (tính theo end_date so với hôm nay)
+    #  bao-CR-818: hợp đồng gia công hay không (nhánh riêng như `signed`, không vào FILTERABLE) và công ty ký.
+    processing = request.query_params.get("is_processing")
+    if processing in ("true", "false"):
+        q = q.filter(Contract.is_processing.is_(processing == "true"))
+    company_id = (request.query_params.get("company_id") or "").strip()
+    if company_id.isdigit():
+        q = q.filter(Contract.company_id == int(company_id))
+    # Tình trạng hạn THEO ĐÚNG NHÃN ĐANG HIỆN ở cột Hiệu lực (bao-CR-818, N1): dòng gia công theo ngưỡng của gia công,
+    # dòng thường theo mốc 30 như cũ. Giá trị: expired · expiring_soon · valid · renewing · no_end; giá trị lạ bỏ qua.
+    window = processing_window()
     expiry = (request.query_params.get("expiry") or "").strip()
-    if expiry:
-        today = datetime.now().date()
-        tstr = today.strftime("%Y-%m-%d")
-        t30 = (today + timedelta(days=30)).strftime("%Y-%m-%d")
-        if expiry == "expired":
-            q = q.filter(Contract.end_date != "", Contract.end_date < tstr)
-        elif expiry == "expiring_soon":
-            q = q.filter(Contract.end_date >= tstr, Contract.end_date <= t30)
-        elif expiry == "valid":
-            q = q.filter(Contract.end_date > t30)
+    cond = expiry_code_condition(expiry, window) if expiry else None
+    if cond is not None:
+        q = q.filter(cond)
     total = q.count()
-    q = apply_sort_from_request(q, Contract, request, default=Contract.id.desc(), allow=list_sort_allow())
+    q = apply_sort_from_request(q, Contract, request, default=Contract.id.desc(), allow=list_sort_allow(window))
     items = q.offset(pg["offset"]).limit(pg["limit"]).all()
-    return success({"total": total, "items": [_out(c) for c in items]})
+    return success({"total": total, "items": [_out(c, window) for c in items]})
 
 
 @router.get("/meta/types")
@@ -135,17 +179,35 @@ def list_contract_types(user=Depends(require("contract", "read"))):
 
 @router.get("/{cid}")
 def get_(cid: int, db: Session = Depends(get_db), user=Depends(require("contract", "read"))):
-    """Chi tiết một hợp đồng."""
-    return success(_out(_in_scope(db, cid, user)))
+    """Chi tiết một hợp đồng; `can_edit` cho biết người xem có sửa được không (cùng điều kiện với `PATCH /api/contracts/{cid}`)."""
+    c = _in_scope(db, cid, user)
+    return success({**_out(c), "can_edit": can_edit(db, c.id, user)})
+
+
+def can_edit(db: Session, cid: int, user) -> bool:
+    """bao-CR-818: đúng điều kiện của `_in_scope(..., "write")` — có `contract.write` và hợp đồng nằm trong phạm vi ghi."""
+    if not user_has_permission(db, user, "contract", "write"):
+        return False
+    q = apply_scope(db.query(Contract.id).filter(Contract.id == cid), Contract, "contract", user, get_perm_profile(db, user),
+                    "write")
+    return db.query(q.exists()).scalar()
 
 
 @router.post("")
 def create_(data: ContractCreate, db: Session = Depends(get_db), user=Depends(require("contract", "create"))):
     """Tạo hợp đồng; tự điền thông tin bên ký từ danh mục."""
-    c = Contract(**data.model_dump(exclude={"code"}), created_by=user.id, updated_by=user.id)
+    sent = data.model_dump(exclude_unset=True)
+    c = Contract(**data.model_dump(exclude={"code", "is_processing"}), created_by=user.id, updated_by=user.id)
     if data.code:
         c.code = data.code
     _fill_party(db, c)
+    # bao-CR-818: không gửi `is_processing` thì theo cờ nơi gia công của bên ký; gửi rõ `false` thì giữ `false`.
+    if data.is_processing is None:
+        c.is_processing = bool(c.party_type == "supplier" and c.party_code and db.query(Supplier.is_processor).filter(
+            Supplier.code == c.party_code).scalar())
+    else:
+        c.is_processing = data.is_processing
+    ensure_renewing_rule(c, sent)
     db.add(c)
     # Chặn lập hợp đồng ĐỨNG TÊN công ty ngoài phạm vi của mình: `flush` cấp id nhưng chưa
     # commit, nên hỏi ngược lại đúng bộ lọc phạm vi rồi rollback nếu lọt ra ngoài. Không có
@@ -174,9 +236,17 @@ def update_(cid: int, data: ContractUpdate, db: Session = Depends(get_db), user=
     ngoài phạm vi ghi của người sửa (bao-CR-819).
     """
     c = _in_scope(db, cid, user, "write")
-    for k, v in data.model_dump(exclude_unset=True).items():
+    sent = data.model_dump(exclude_unset=True)
+    for k, v in sent.items():
+        if v is None and k in ("is_processing", "is_renewing"):
+            continue
         setattr(c, k, v)
     _fill_party(db, c)
+    try:
+        ensure_renewing_rule(c, sent)
+    except HTTPException:
+        db.rollback()
+        raise
     c.updated_by = user.id
     # bao-CR-819: cùng cách `create_` — `flush` rồi hỏi lại bộ lọc phạm vi trên giá trị MỚI.
     # Thiếu bước này thì phạm vi `company` A đổi được hợp đồng sang pháp nhân B.

@@ -348,6 +348,27 @@ Kiểm: vitest phân hệ accounting 114 bài và approval-seal 83 bài xanh, ty
 iPhone 13, 1280px và 1557px, không có phần tử tràn ngang.
 Mã nguồn: `frontend-v2/src/modules/approval-seal/`, `frontend-v2/src/modules/accounting/`, `frontend-v2/src/shared/utils/short-company-name.ts`, `frontend-v2/src/app/pages/module-launcher-page.tsx`, `backend/scripts/seed_help_duyet_dau.py`.
 
+## bao-CR-818-hop-dong-giay-phep-noi-gia-cong | Sản xuất: hợp đồng và giấy phép nơi gia công (KH-5.1)
+- status: dang-lam
+- date: 2026-12-14
+- list: Sản xuất gia công
+- pic: NSU209
+**Bối cảnh:** phòng Sản xuất cần biết hợp đồng và giấy phép của nơi gia công sắp hết hạn (nhắc trước 90 ngày) và một hàm kiểm
+dùng chung cho đơn gia công. Kế hoạch 0.6 đã duyệt sau bốn vòng rà ngày 14/12/2026.
+
+### bao-CR-818-cum-1 | Cụm 1: bảng, quyền, hàm kiểm, dữ liệu giả
+- status: xong
+- date: 2026-12-14
+Migration `procgc818`; khóa quyền `supplier_license`; vai trò mẫu `processing_contract_owner`; ba đường riêng phòng Sản xuất;
+`POST /api/processor-checks`; `GET /api/processor-documents/due`; chuông; script dữ liệu giả. 61 bài kiểm xanh; migration thử
+lùi, nâng, nâng lại trên MySQL tạm. Chưa chạy migration hay seed trên dev, prod.
+
+### bao-CR-818-cum-2 | Cụm 2: màn hình (hợp đồng, nhà cung cấp, màn hạn gộp), HDSD
+- status: dang-lam
+
+### bao-CR-818-cum-3 | Cụm 3: nhập Excel hợp đồng gia công và giấy phép
+- status: dang-lam
+
 ## bao-CR-810-man-ton-kho-ba-cap | Kho: ba màn tồn của mô hình kho ba cấp (Kho tổng, Tồn kho, Chi tiết một mã)
 - status: dang-lam
 - date: 2026-12-12
@@ -426,6 +447,10 @@ bộ*); khi lọc loại phiếu chuyển có thêm ô *Kiểu chuyển*, mặc 
 chuyển vào kho con Lỗi / Hủy ghi nhãn cạnh trạng thái, ô Ghi chú thành ô lý do bắt buộc; để trống thì không lưu, không xác nhận và
 báo đúng câu của máy chủ. Đường lập phiếu điền sẵn nhận thêm kho nhận và số lượng để nút chuyển kho con ở màn chi tiết kho dùng.
 Bấm Enter trên dòng mở phiếu ở màn Phiếu kho và bảng phiếu đang vận chuyển. 430 bài kiểm của thư mục Kho đạt.
+
+**Chuyển ra khỏi kho Lỗi / Hủy cũng phải ghi lý do (14/12/2026, N4-1):** phiếu chuyển có kho đi là kho con Lỗi hoặc Hủy (ví dụ
+hàng sửa xong đưa về kho dùng được) cũng mang nhãn *Chuyển lỗi / hủy* và bắt ô lý do như chiều vào, cùng câu báo. Phiếu đang soạn
+xét loại kho con của cả hai đầu; phiếu đã lưu theo kiểu máy chủ xếp. 452 bài kiểm của thư mục Kho đạt.
 
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
@@ -596,7 +621,12 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   giao ĐMH), kho hệ thống chỉ xem, cột kho con bấm số mở sổ giao dịch, thương hiệu trống ghi Dùng chung, ĐMH đang về ghi gạch
   khi thiếu quyền, mức chung, xếp cột ở máy chủ, cột vào kho con lúc · phiếu · lý do ở Chờ kiểm, Lỗi, Hủy, Kiểm xong cần cả
   quyền lập và xác nhận phiếu. Gỡ màn chi tiết kho cũ và khung CRUD của danh mục kho cũ; bài kiểm canh không màn nào còn gọi
-  đường tạo kho cũ. Việc kế: hộp Thêm / sửa kho theo tệp 05 mục 4.4.
+  đường tạo kho cũ. Màn chi tiết kho có thêm nút Chuyển giữa kho con: chọn kho con đi, kho con đến, mã và số lượng rồi
+  ghi nhận ngay vào sổ khi cả hai đầu là kho con thường; kho con đi hoặc kho con đến là Lỗi, Hủy thì mở phiếu chuyển điền
+  sẵn có ô ghi chú bắt buộc, nút Lập phiếu chuyển ra ở Lỗi, Hủy mở thẳng phiếu chuyển. Gỡ bảng tồn kho
+  cũ không còn màn nào dùng. Hộp Thêm / sửa kho: bỏ nút Xóa kho, hộp Thêm kho có bảng kho con điền sẵn theo mẫu của loại
+  địa điểm (đổi loại thì điền lại, sửa được rồi gửi cùng lần tạo), mã kế toán và mã liên kết của kho con chuyển xuống dòng
+  mở rộng, cột Đang có hàng ghi số mã.
   Mã nguồn: `frontend-v2/src/modules/inventory/` (types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
   utils/site-stock.ts, utils/warehouse-tree-rows.ts, utils/sub-warehouse-draft.ts, utils/qc-split.ts, components/site-*.tsx,
   components/sub-warehouse-*.tsx, components/qc-done-dialog.tsx, pages/warehouse-site-*-page.tsx).

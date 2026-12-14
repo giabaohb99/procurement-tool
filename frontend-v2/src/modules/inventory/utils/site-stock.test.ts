@@ -9,6 +9,7 @@ import {
   formatCompactMoney,
   getFirstUsableSub,
   getSubAction,
+  needsDefectTransfer,
   sortSubColumns,
   splitSubColumns,
 } from './site-stock'
@@ -114,5 +115,28 @@ describe('describeSubLineState', () => {
     expect(describeSubLineState(3)).toBe('Chờ xử lý')
     expect(describeSubLineState(5)).toBe('Chờ tiêu hủy')
     for (const kind of [0, 1, 2, 4, 99]) expect(describeSubLineState(kind)).toBe('')
+  })
+})
+
+describe('needsDefectTransfer (D15, N4-1)', () => {
+  it('sends any move touching a defect or scrap sub to a transfer doc, whichever end it is', () => {
+    for (const [from, to] of [
+      [3, 1],
+      [5, 1],
+      [1, 3],
+      [1, 5],
+      [3, 5],
+      [5, 3],
+    ]) {
+      expect(needsDefectTransfer(from, to)).toBe(true)
+    }
+  })
+
+  it('records internally only when both ends are normal subs, including an unknown end', () => {
+    expect(needsDefectTransfer(1, 1)).toBe(false)
+    expect(needsDefectTransfer(1, 2)).toBe(false)
+    expect(needsDefectTransfer(4, 1)).toBe(false)
+    expect(needsDefectTransfer(undefined, null)).toBe(false)
+    expect(needsDefectTransfer(0, 1)).toBe(false)
   })
 })

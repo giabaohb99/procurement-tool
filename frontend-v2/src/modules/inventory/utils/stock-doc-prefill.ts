@@ -3,14 +3,17 @@ import { STOCK_CONDITION_CODE, STOCK_DOC_TYPE_CODE, STOCK_OWNER_CODE } from '@/s
 import type { StockBalance, StockDocLineDraft } from '../types/stock-doc'
 
 /**
- * Nút *Lập phiếu chuyển* trên một dòng tồn (M4) mở phiếu chuyển mới điền sẵn kho, công ty, mã, thương hiệu, tình trạng,
- * lô, chủ hàng (việc 4 ở mục 11 tệp 05: chuyển hàng *chờ kiểm* sang *dùng được* sau khi kiểm). Thiếu lô hay chủ hàng thì
- * phiếu trừ vào một dòng tồn KHÁC dòng người dùng vừa bấm.
+ * Phiếu chuyển mới điền sẵn từ một dòng tồn: kho, công ty, mã, thương hiệu, tình trạng, lô, chủ hàng; thêm kho nhận và số
+ * lượng khi có. Hộp *Chuyển giữa kho con* (tệp 05 D15) gọi hàm này khi kho con đến là Lỗi / Hủy. Thiếu lô hay chủ hàng thì
+ * phiếu trừ vào một dòng tồn KHÁC dòng người dùng vừa chọn.
  *
  * Gửi qua tham số đường dẫn chứ không qua bộ nhớ của trang: mở tab mới, tải lại, gửi link cho người khác vẫn còn. Mã, tên,
  * đơn vị đi kèm chỉ để HIỆN ngay trên dòng; thứ gửi lên máy chủ là `product_id`.
  */
-export function buildTransferPrefillUrl(balance: StockBalance): string {
+export function buildTransferPrefillUrl(
+  balance: StockBalance,
+  { toWarehouseId, qty }: { toWarehouseId?: number; qty?: number } = {},
+): string {
   const params = new URLSearchParams({
     type: String(STOCK_DOC_TYPE_CODE.TRANSFER),
     company_id: String(balance.company_id),
@@ -28,16 +31,24 @@ export function buildTransferPrefillUrl(balance: StockBalance): string {
   }
   if (balance.owner_type && balance.owner_type !== STOCK_OWNER_CODE.OWN) params.set('owner_type', String(balance.owner_type))
   if (balance.owner_id) params.set('owner_id', String(balance.owner_id))
+  if (toWarehouseId) params.set('to_warehouse_id', String(toWarehouseId))
+  if (qty && qty > 0) params.set('qty', String(qty))
   return `${appRoutes.inventory.stockDocNew()}?${params.toString()}`
 }
 
 /**
  * Đường lập phiếu mới loại `docType`, điền sẵn kho và công ty (nút *Lập phiếu* ở tab Phiếu kho của màn chi tiết kho). Kho
- * chưa khai công ty thì chỉ điền kho. Cùng tham số với `buildTransferPrefillUrl` nên `readDocPrefill` đọc được.
+ * chưa khai công ty thì chỉ điền kho; `toWarehouseId` điền sẵn kho nhận của phiếu chuyển. Cùng tham số với
+ * `buildTransferPrefillUrl` nên `readDocPrefill` đọc được.
  */
-export function buildDocForWarehouseUrl(docType: number, warehouse: { id: number; company_id?: number | null }): string {
+export function buildDocForWarehouseUrl(
+  docType: number,
+  warehouse: { id: number; company_id?: number | null },
+  toWarehouseId?: number,
+): string {
   const params = new URLSearchParams({ type: String(docType), warehouse_id: String(warehouse.id) })
   if (warehouse.company_id) params.set('company_id', String(warehouse.company_id))
+  if (toWarehouseId) params.set('to_warehouse_id', String(toWarehouseId))
   return `${appRoutes.inventory.stockDocNew()}?${params.toString()}`
 }
 

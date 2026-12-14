@@ -220,9 +220,11 @@ def test_du_55_entity():
     NẰM trong `_SYS_ENTITIES` (Quản lý thu mua không tự nhận); chưa vai trò mẫu nào ngoài `admin`.
     96 → 97 ngày 12/12/2026 (duoc-CR-814): Định mức sản phẩm — `bom` (PUBLIC: công thức gốc dùng chung, giấu bằng quyền `bom.read`).
     NẰM trong `_SYS_ENTITIES`; chưa vai trò mẫu nào ngoài `admin` (vai trò mẫu Sản xuất là P6).
+    97 → 98 ngày 14/12/2026 (bao-CR-818): Giấy phép nơi gia công — `supplier_license` (PUBLIC: danh mục giấy của nhà cung cấp
+    dùng chung, giấu bằng quyền). NẰM trong `_SYS_ENTITIES`; vai trò mẫu `stock_coordinator` / `stock_manager` có sẵn.
     """
-    assert len(ENTITIES) == 97
-    assert len(SCOPE_FIELDS) == 97
+    assert len(ENTITIES) == 98
+    assert len(SCOPE_FIELDS) == 98
 
 
 # ── 2. Không dựng nổi điều kiện thì chặn ────────────────────────────────────────
