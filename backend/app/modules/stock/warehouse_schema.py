@@ -166,7 +166,7 @@ class SiteOut(BaseModel):
     note: str = ""                              # ghi chú giao hàng
     subs: list[SubOut]
     item_count: int                             # số mã còn hàng (tồn tại kho khác 0)
-    short_count: int                            # số mã thiếu so với mức tối thiểu của kho vật lý
+    short_count: int | None = None              # số mã thiếu so với mức (cùng luật màn 2); `None` khi thiếu `stock.read`
     value: Money = None                         # giá trị tồn tại kho
 
 
@@ -214,7 +214,7 @@ class SiteMatrixRow(ProductCols):
     defect_qty: Qty
     scrap_qty: Qty                              # không cộng vào tồn tại kho
     held_qty: Qty                               # giữ hộ: không cộng, không giá trị
-    arriving_qty: Qty                           # *Đang tới*: hàng thường của phiếu gửi tới kho này chưa nhận + Kho cảng › Hàng về cảng có kho đích này
+    arriving_qty: Qty                           # *Đang tới*: hàng thường của phiếu gửi tới kho này chưa nhận. CHƯA cộng Kho cảng › Hàng về cảng có kho đích (cụm c, N-b)
     incoming_qty: Qty                           # ĐMH đang về kho này, không cộng
     min_qty: Qty | None = None                  # mức tối thiểu ở kho vật lý; `None` là chưa đặt mức
     short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới), không âm; `None` khi chưa đặt mức
@@ -318,7 +318,9 @@ class TransitLine(BaseModel):
 
     doc_id: int
     doc_code: str
+    from_site_id: int | None = None             # kho vật lý đi / đến (so theo id, tên kho không duy nhất)
     from_name: str
+    to_site_id: int | None = None
     to_name: str
     shipped_at: date
     qty: Qty
@@ -337,7 +339,9 @@ class TotalExpandOut(BaseModel):
 class TransitDocOut(BaseModel):
     id: int
     code: str
+    from_site_id: int | None = None
     from_name: str
+    to_site_id: int | None = None
     to_name: str
     shipped_at: date
     item_count: int
@@ -453,6 +457,7 @@ class ItemPeriod(BaseModel):
 class ItemMove(BaseModel):
     """Một dòng sổ của mã. `internal` = chuyển giữa hai kho con cùng phạm vi đang xem (không đổi tồn tổng)."""
 
+    id: int | None = None                       # id dòng sổ: khóa phụ khi cùng ngày, cùng giờ
     date: date
     doc_id: int
     doc_code: str
@@ -498,8 +503,10 @@ class ItemDetailOut(BaseModel):
     subs: list[SubQty]
     transit: list[TransitLine]
     period: ItemPeriod | None = None
-    moves: list[ItemMove]
+    moves: list[ItemMove]                       # trang 1 = các dòng mới nhất của kỳ; trong trang cũ trước
     moves_total: int
+    moves_opening_qty: Qty = 0                  # tồn trước dòng đầu của trang này (để tính cột *Tồn sau*)
+    moves_opening_value: Money = None
     purchase_orders: list[ItemPurchaseOrder] | None = None   # `None` khi thiếu quyền xem giá
     can_see_value: bool
 

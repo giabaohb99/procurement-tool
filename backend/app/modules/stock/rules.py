@@ -134,7 +134,7 @@ def _check_warehouses(ctx: DocContext) -> list[Issue]:
     return out
 
 
-def _check_held_owner(ctx: DocContext) -> list[Issue]:
+def _check_held_owner(db: Session, ctx: DocContext) -> list[Issue]:
     """Luật 31 (bao-CR-810 phần A, plan mục 2.3, N10): hàng vào kho con Giữ hộ phải chọn chủ hàng (khách hoặc nơi gia công);
     hàng của người khác chỉ vào kho con Giữ hộ (Đang vận chuyển giữ chủ hàng của dòng). Phiếu hủy được miễn."""
     if ctx.is_reversal:
@@ -144,8 +144,10 @@ def _check_held_owner(ctx: DocContext) -> list[Issue]:
     if target is None or int(target.level if target.level is not None else WarehouseLevel.SUB) != WarehouseLevel.SUB:
         return []
     kind = int(target.sub_kind or 0)
-    #  Kho con của Đang vận chuyển giữ chủ hàng của dòng (M2); cột loại địa điểm của kho con chép theo kho vật lý.
-    in_transit = int(target.warehouse_type or 0) == WarehouseType.TRANSIT
+    #  Kho con của Đang vận chuyển giữ chủ hàng của dòng (M2); loại địa điểm đọc theo kho vật lý cha (bản rà cụm a, N-a).
+    from .warehouse_tree import site_type_of
+
+    in_transit = site_type_of(db, target) == WarehouseType.TRANSIT
     if kind == SubWarehouseKind.NONE or doc_type == StockDocType.ISSUE or in_transit:
         return []
     out = []
@@ -468,7 +470,7 @@ def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_make
     issues = _check_header(ctx)
     issues += _check_backdate(ctx)
     issues += _check_warehouses(ctx)
-    issues += _check_held_owner(ctx)
+    issues += _check_held_owner(db, ctx)
     issues += _check_period(db, ctx)
     issues += _check_lines(ctx)
     issues += _check_count_lines(ctx)

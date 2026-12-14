@@ -64,7 +64,8 @@ def _error(res, fragment: str):
 
 # ── Nhóm A: danh mục kho ─────────────────────────────────────────────────────────────────────────────
 
-def test_nt01_tao_kho_tai_noi_gia_cong_khong_cong_ty_bat_so_moi(db, world, client_as):
+def test_nt01_duong_cu_khong_tao_kho_moi_sua_kho_cu_van_duoc(db, world, client_as):
+    """bao-CR-810 phần A, N-d (A1 chốt 14/12): tạo kho chỉ ở màn mới (`/api/stock/sites`); danh mục cũ trả 400, sửa vẫn được."""
     client = _client(world, client_as)
     supplier = _supplier(db)
     db.commit()
@@ -72,54 +73,55 @@ def test_nt01_tao_kho_tai_noi_gia_cong_khong_cong_ty_bat_so_moi(db, world, clien
     res = client.post("/api/warehouses", json={
         "code": "HL", "name": "Kho Hà Long", "warehouse_type": 2, "supplier_id": supplier.id,
         "uses_stock_ledger": True, "misa_code": "KHO NCC_HL", "contact_name": "Người nhận", "contact_phone": "0900000000"})
-
-    assert res.status_code == 201, res.text
+    _error(res, "Tạo kho ở màn Danh sách kho mới")
+    kho = _warehouse(db, "HL", warehouse_type=2, supplier_id=supplier.id)
+    db.commit()
+    res = client.patch(f"/api/warehouses/{kho.id}", json={"contact_name": "Người nhận"})
+    assert res.status_code == 200, res.text
     data = res.json()["data"]
     assert data["warehouse_type"] == 2 and data["warehouse_type_label"] == "Nơi gia công"
     assert data["company_id"] is None and data["supplier_name"] == supplier.name
-    #  bao-CR-810 phần A: cờ kỹ thuật không còn ghi qua API danh mục; máy tự đặt theo cấp, loại kho con.
-    assert data["uses_stock_ledger"] is False and data["is_group"] is False
     listed = client.get("/api/warehouses", params={"warehouse_type": 2}).json()["data"]
     rows = listed["items"] if isinstance(listed, dict) else listed
     assert [r["code"] for r in rows] == ["HL"]
 
 
-def test_kho_co_truoc_cr810_mac_dinh_chua_phan_loai_va_khong_bat_so_moi(db, world, client_as):
+def test_kho_co_truoc_cr810_mac_dinh_chua_phan_loai(db, world, client_as):
     client = _client(world, client_as)
+    kho = _warehouse(db, "CU")
+    db.commit()
 
-    res = client.post("/api/warehouses", json={"code": "CU", "name": "Kho cũ"})
-
-    assert res.status_code == 201, res.text
-    data = res.json()["data"]
-    assert (data["warehouse_type"], data["is_group"], data["uses_stock_ledger"], data["parent_id"]) == (0, False, False, None)
+    data = client.get(f"/api/warehouses/{kho.id}").json()["data"]
+    assert (data["warehouse_type"], data["parent_id"]) == (0, None)
     assert data["warehouse_type_label"] == "Chưa phân loại"
 
 
 def test_loai_kho_cong_ty_noi_gia_cong_kho_cha_khong_ton_tai_bi_chan(db, world, client_as):
     client = _client(world, client_as)
+    kho = _warehouse(db, "A")
+    db.commit()
+    url = f"/api/warehouses/{kho.id}"
 
-    _error(client.post("/api/warehouses", json={"code": "A", "name": "A", "warehouse_type": 9}), "Loại kho không hợp lệ")
-    _error(client.post("/api/warehouses", json={"code": "A", "name": "A", "company_id": 999}), "Công ty không tồn tại")
-    _error(client.post("/api/warehouses", json={"code": "A", "name": "A", "supplier_id": 999}), "không tồn tại")
-    res = client.post("/api/warehouses", json={"code": "A", "name": "A", "parent_id": 999})   # kho cha không còn chọn tay
-    assert res.status_code == 201 and res.json()["data"]["parent_id"] is None, res.text
+    _error(client.patch(url, json={"warehouse_type": 9}), "Loại kho không hợp lệ")
+    _error(client.patch(url, json={"company_id": 999}), "Công ty không tồn tại")
+    _error(client.patch(url, json={"supplier_id": 999}), "không tồn tại")
+    res = client.patch(url, json={"parent_id": 999})   # kho cha không còn chọn tay
+    assert res.status_code == 200 and res.json()["data"]["parent_id"] is None, res.text
 
 
 def test_nt03_co_ky_thuat_va_kho_cha_gui_len_bi_bo_qua(db, world, client_as):
     """bao-CR-810 phần A: kho tổng, kho vật lý, kho con dựng ở `/api/stock/sites`; API danh mục bỏ qua bốn cờ cũ."""
     client = _client(world, client_as)
-    company = _company(db)
     tong = _warehouse(db, "DEGOCT", is_group=True, level=1)
     _warehouse(db, "NLDEGO", parent_id=tong.id, uses_stock_ledger=True)
+    kho = _warehouse(db, "X")
     db.commit()
 
-    res = client.post("/api/warehouses", json={"code": "X", "name": "X", "is_group": True, "uses_stock_ledger": True,
-                                               "is_defect": True, "parent_id": tong.id, "company_id": company.id})
-    assert res.status_code == 201, res.text
+    res = client.patch(f"/api/warehouses/{kho.id}", json={"is_group": True, "uses_stock_ledger": True, "is_defect": True,
+                                                          "parent_id": tong.id})
+    assert res.status_code == 200, res.text
     data = res.json()["data"]
-    assert (data["is_group"], data["uses_stock_ledger"], data["is_defect"], data["parent_id"]) == (False, False, False, None)
-    res = client.patch(f"/api/warehouses/{data['id']}", json={"is_group": True, "parent_id": tong.id})
-    assert res.status_code == 200 and res.json()["data"]["parent_id"] is None, res.text
+    assert (data["is_group"], data["is_defect"], data["parent_id"]) == (False, False, None)
     #  Kho còn kho con thì không xóa được.
     res = client.delete(f"/api/warehouses/{tong.id}")
     assert res.status_code == 400 and "kho con" in res.json()["error"]["message"], res.text

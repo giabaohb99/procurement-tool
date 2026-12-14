@@ -127,6 +127,31 @@ Sửa theo bản rà bước 1 ([reports/ra-ma-phan-a-buoc-1.md](reports/ra-ma-p
 `upgrade stock815` trong ảnh `procurement-tool-api` với `DB_HOST=kho815db`. Ba ca: mã `KHOCANG` của người dùng có sẵn (phải dừng, không
 ghi đè), lên / lùi / lên, và `stock818` (thêm dòng `mancc815` vào `alembic_version` để qua bản gộp `gopsp817`).
 
+Sửa theo bản rà cụm (a) ([reports/ra-ma-phan-a-cum-a.md](reports/ra-ma-phan-a-cum-a.md)), ngày 14/12/2026. Bản rà soi `cdb1551e3`;
+điểm đã gỡ trước ở `b32b0fb7c` (sửa N1..N7 bước 1) ghi *đã có*:
+
+| Điểm | Đã sửa |
+|---|---|
+| C1 | `stock/warehouse_controller.py` có tên trong miễn trừ BB4 kèm chỗ lọc thật (tồn, sổ, phiếu đang vận chuyển, ĐMH, YCTT) |
+| C2 | Mức chung gắn vào một dòng chưa có mức riêng (cờ `level_common`) và so với tổng các dòng chưa có mức riêng; mức riêng không bị ghi đè |
+| C3 | `open_transits` nhận điều kiện phạm vi; mọi đường đọc phiếu đang vận chuyển đi qua `stock_matrix._transits` (phạm vi `stock`) |
+| C4 | *ĐMH đang về* và ĐMH màn 7 qua `apply_scope(purchase_order)` và `company_id`; YCTT qua `apply_scope(payment_request)` |
+| C5 | Đã có ở `b32b0fb7c` (N3, N7: kho con hệ thống, đổi loại 4 / 5, CSV). Bài `test_kho_he_thong_khong_sua_khong_xoa` gọi PATCH, DELETE và CSV thật |
+| N-a | `doc_service._derived` và luật 31 đọc loại theo kho cha (`site_type_of`); `stock818` chép loại 4 / 5 xuống kho con hệ thống |
+| N-b | Chưa làm: dòng tồn ở Kho cảng chưa mang kho đích. Ghi rõ ở api.md và chú thích schema; làm ở cụm (c) |
+| N-c | Màn 1 dùng chung `_short` với màn 2 (trừ cả đang tới) |
+| N-d | A1 chọn cách A: `POST /api/warehouses` và dòng mới của CSV trả 400 *Tạo kho ở màn Danh sách kho mới*; sửa kho cũ vẫn được; kho cũ lạc ở `orphans` do script xếp loại xếp. Ghi ở plan mục 7 bước 7 |
+| N-e | Mức của mọi kho đọc một truy vấn; màn 7 chỉ dựng dòng của một mã; `open_transits` lọc trước phiếu chưa nhận đủ bằng tổng gửi / tổng nhận. Chưa thêm chỉ mục cho bảng tồn: đo khi có dữ liệu thật |
+| N-f | `lookup?mode=sub` không cộng Hủy vào `total_value` |
+| N-g | api.md mục 1, 2, 5 |
+| N-h | Thêm bài: mức chung hai thương hiệu, màn 1 trừ đang tới, phạm vi công ty (phiếu, ĐMH, ĐMH đang về), Hủy ở `mode=sub`, tình trạng hàng lỗi vào Đang vận chuyển trên DB cũ, phân trang sổ màn 7 |
+| G1, G2, G3 | Lọc phiếu theo id kho; `PATCH /api/stock/sites/{id}` bỏ qua `name` / `is_active` null; `short_count` null khi thiếu `stock.read` |
+| Thêm (A1) | `lookup?mode=sub` nhận `short`, `defect`, `pending_qc`, trả đúng `short_items` |
+| G5 | A1 chốt: thủ kho chỉ thấy kho vật lý được gán (plan dòng 209); làm ở cụm (b) cùng đường keepers |
+
+**Việc của cụm (b), ghi trước theo A1:** script chuyển dữ liệu dời các dòng gán thủ kho đang nằm ở kho con (`tab_warehouse_keeper`) lên
+kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ in kết quả. Agent 3 dùng `/api/stock/sites/{id}/keepers` khi có đường.
+
 ## 4. Lượt rà thiết kế
 
 Lượt rà theo vai thủ kho và kế toán xong ngày 12/12/2026: [reports/ra-soat-vai-thu-kho-ke-toan.md](reports/ra-soat-vai-thu-kho-ke-toan.md).
@@ -136,8 +161,7 @@ Năm điểm chặn đã gỡ ở `plan.md` bản 0.3. Phần chờ kế toán x
 
 **Phần A (Agent 2):** cụm (a) đẩy `cdb1551e3` ngày 12/12. Ngày 14/12 sửa N1..N7 của bản rà bước 1 (mục 3.3), thêm `item_count`, ghi hợp
 đồng *Kiểm xong* và gán thủ kho theo kho vật lý (mục 3.2); cùng ngày sửa ba điểm máy chủ của bản rà phần C và nhận các ô lọc kho con /
-Giữ hộ (mục 3.2). Việc kế: sửa theo bản rà cụm (a) (`reports/ra-ma-phan-a-cum-a.md`) khi A1
-gửi, rồi mới mở cụm (b). Script xếp loại kho vẫn chỉ in, chưa chạy trên DB dev.
+Giữ hộ (mục 3.2). Cùng ngày sửa theo bản rà cụm (a) và rà phần C vòng 2 (mục 3.3); chờ A1 rà vòng 2 rồi mới mở cụm (b). Script xếp loại kho vẫn chỉ in, chưa chạy trên DB dev.
 
 **Phần C (Agent 4), commit `4aa038f61`:** xong giao diện màn 3 Kho tổng, màn 8 Tồn kho, màn 7 Chi tiết một mã theo schema máy chủ
 `35bb60a47`, chạy bằng dữ liệu giả trong bài kiểm; đã gỡ màn Tồn kho sản xuất cũ (đường cũ chuyển hướng sang màn 8). Hai màn

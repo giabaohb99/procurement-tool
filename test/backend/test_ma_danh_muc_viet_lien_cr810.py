@@ -86,7 +86,6 @@ def test_api_tao_kho_ma_sai_luat_tra_422_cau_tieng_viet(db, world, client_as, co
 
 
 @pytest.mark.parametrize("path,body", [
-    ("/api/warehouses", {"name": "Kho NL"}),
     ("/api/units", {"name": "Thùng"}),
     ("/api/item-groups", {"name": "Nguyên liệu"}),
     ("/api/brands", {"department": "Bộ phận NL"}),
@@ -101,10 +100,11 @@ def test_api_tao_moi_ma_co_gach_bi_chan_ma_viet_lien_qua(db, world, client_as, p
     assert res.json()["data"]["code"] == "NLDEGO"
 
 
-def test_api_kho_ma_chu_thuong_giu_nguyen(db, world, client_as):  # noqa: F811
+def test_api_kho_ma_chu_thuong_qua_luat_ma_nhung_duong_cu_khong_tao(db, world, client_as):  # noqa: F811
+    """Mã chữ thường qua luật mã (không 422); bao-CR-810 phần A N-d: đường danh mục cũ không tạo kho mới (400)."""
     res = _client(world, client_as).post("/api/warehouses", json={"code": "kho1", "name": "Kho một"})
-    assert res.status_code == 201, res.text
-    assert res.json()["data"]["code"] == "kho1"
+    assert res.status_code == 400, res.text
+    assert db.query(Warehouse).count() == 0
 
 
 def test_api_bo_trong_ma_don_vi_van_tu_sinh_ma_viet_lien(db, world, client_as):  # noqa: F811
@@ -143,9 +143,10 @@ def test_csv_dong_moi_ma_co_gach_bi_bo_qua_dong_ma_cu_van_cap_nhat(db, world, cl
 
     assert res.status_code == 200, res.text
     msg = res.json()["message"]
-    assert "Bỏ qua 1 dòng" in msg and "NL_DEGO" in msg, msg
+    #  bao-CR-810 phần A N-d: CSV danh mục kho cũ không tạo kho mới; luật mã viết liền của dòng mới xem ở danh mục đơn vị.
+    assert "Bỏ qua 2 dòng" in msg and "NL_DEGO" in msg and "màn Danh sách kho mới" in msg, msg
     db.expire_all()
-    assert sorted(w.code for w in db.query(Warehouse).all()) == ["KHO_CU", "NLDEGO"]
+    assert sorted(w.code for w in db.query(Warehouse).all()) == ["KHO_CU"]
     assert db.query(Warehouse).filter_by(code="KHO_CU").one().name == "Kho cũ đổi tên"
 
 
@@ -207,13 +208,14 @@ def test_doc_ra_thuong_hieu_hang_hoa_ma_cu_co_gach_khong_hong():
     assert ProductBrandOut.model_validate(old).code == "QLTM_Ms Ngân"
 
 
-def test_csv_kho_dong_moi_thieu_ma_bi_bo_qua_vi_kho_khong_tu_sinh_ma(db, world, client_as):  # noqa: F811
+def test_csv_kho_dong_moi_deu_bi_bo_qua(db, world, client_as):  # noqa: F811
+    """bao-CR-810 phần A N-d: dòng mới (có mã hay không) đều bỏ qua; tạo kho ở màn mới."""
     res = _client(world, client_as).post("/api/warehouses/import/csv",
                                          files=_csv("Mã,Tên kho", ",Kho không mã", "KHO2,Kho có mã"))
     assert res.status_code == 200, res.text
     msg = res.json()["message"]
-    assert "Bỏ qua 1 dòng" in msg and "Kho không mã" in msg and "thiếu mã" in msg, msg
-    assert [w.code for w in db.query(Warehouse).all()] == ["KHO2"]
+    assert "Bỏ qua 2 dòng" in msg and "Kho không mã" in msg and "màn Danh sách kho mới" in msg, msg
+    assert db.query(Warehouse).count() == 0
 
 
 def test_don_vi_chuan_chen_moi_co_ma_viet_lien_khong_dau(db):

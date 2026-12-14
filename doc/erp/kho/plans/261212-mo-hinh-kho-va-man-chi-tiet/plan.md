@@ -230,6 +230,9 @@ thay đổi chính.
    mục 3, `05`, `06` trong cùng CR (ghi *thay bằng* bản này).
 5. Bỏ `is_group`, `is_defect`, `uses_stock_ledger` khỏi form và API ghi; xóa cột ở migration sau, khi không còn mã nào đọc.
 6. Chạy trên DB dev / prod phải hỏi chủ dự án trước.
+7. Đường danh mục cũ (`POST /api/warehouses` và dòng mới của CSV) không tạo kho nữa (400, *Tạo kho ở màn Danh sách kho mới*); sửa kho
+   cũ vẫn được. Kho tạo bằng đường cũ trước đây (cấp 2, không cha) do script ở bước 2 xếp vào cây, không có khối riêng trên màn 1
+   (A1 chốt 14/12/2026, bản rà cụm (a) N-d). **Phần A chỉ lên prod cùng các màn mới**: lúc đó màn v1 trên prod mất nút *Thêm kho*.
 
 ## 8. Khác với cách làm hiện tại, cần xác nhận
 

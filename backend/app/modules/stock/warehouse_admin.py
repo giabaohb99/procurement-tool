@@ -185,7 +185,9 @@ def update_site(db: Session, site: Warehouse, values: dict, actor_id: int) -> Wa
             if has_draft_docs(db, sub.id):
                 raise HTTPException(400, f"Kho con {sub.code} còn phiếu nháp; xác nhận hoặc xóa trước khi ngưng dùng")
     for key, value in values.items():
-        setattr(site, key, "" if value is None and key not in ("company_id", "supplier_id", "is_active") else value)
+        if value is None and key in ("name", "is_active"):   # G2: cột bắt buộc, `null` gửi lên là bỏ qua
+            continue
+        setattr(site, key, "" if value is None and key not in ("company_id", "supplier_id") else value)
     site.updated_by = actor_id
     if changes_owner:
         for sub in subs:
