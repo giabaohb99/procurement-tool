@@ -1,0 +1,235 @@
+/**
+ * Mô hình kho ba cấp (bao-CR-810, plan 261212 mục 2): Kho tổng (cấp 0) · kho vật lý (cấp 1) · kho con (cấp 2).
+ *
+ * Kiểu dưới khớp đúng lớp Pydantic ở `backend/app/modules/stock/warehouse_schema.py` (mô tả: `doc/erp/kho/tai-lieu-ky-thuat/api.md`
+ * mục 2): `SubOut`, `SiteOut`, `WarehouseTreeOut`, `SiteMatrixOut`, `SiteMatrixRow`, `SubStockRow`, `SiteKpi`, và bốn lớp vào
+ * `SiteCreate`, `SiteUpdate`, `SubCreate`, `SubUpdate`. Trường tiền là `null` khi người xem thiếu `stock_value.read` (máy chủ tự bỏ).
+ */
+
+/** Một kho con (`SubOut`): một ngăn trong kho vật lý, một cột tồn. Chỉ cấp này có tồn và nhận phiếu. */
+export interface SubWarehouse {
+  id: number
+  code: string
+  name: string
+  /** Loại kho con, bộ `sub_warehouse_kind` (1 Dùng được, 2 Chờ kiểm, 3 Lỗi, 4 Giữ hộ, 5 Hủy). */
+  sub_kind: number
+  sub_kind_label?: string
+  /** Thứ tự cột trong bảng tồn của kho vật lý. */
+  sort_order: number
+  is_active: boolean
+  /** Có tính vào tồn tại kho / kho tổng: máy suy từ loại, màn chỉ hiện chữ xám. */
+  counted: boolean
+  /** Mã kho kế toán của kho con; trống thì dùng của kho vật lý. */
+  misa_code: string
+  /** Mã liên kết của kho con; trống thì dùng của kho vật lý. */
+  alias: string
+  /** Phân loại hàng kho con này nhận (plan 0.4 mục 2.3, M1). `item_group_names` cùng thứ tự với `item_group_ids`. */
+  item_group_ids: number[]
+  item_group_names: string[]
+  /** Sai thì gắn nhãn *Chưa bật sổ* (kho cũ chưa chuyển dữ liệu). Chỉ máy bật; màn không có ô sửa. */
+  uses_stock_ledger: boolean
+  /** Còn dòng tồn khác 0. */
+  has_stock: boolean
+  /** Đã có phiếu: không xóa, khóa mã và loại. */
+  has_docs: boolean
+}
+
+/** Bốn kiểu dòng của cây kho. */
+export type SiteKind = 'total' | 'site' | 'transit' | 'port'
+
+/** Một kho vật lý, một kho hệ thống, hoặc dòng Kho tổng (`SiteOut`). */
+export interface WarehouseSite {
+  id: number
+  code: string
+  name: string
+  /** Loại địa điểm, bộ `warehouse_type` (1 Nhà máy, 2 Nơi gia công, 3 Thương mại, 4 Đang vận chuyển, 5 Kho cảng). */
+  warehouse_type: number
+  warehouse_type_label: string
+  kind: SiteKind
+  /** Kho tổng, Đang vận chuyển, Kho cảng: máy tạo, không sửa, không xóa. */
+  is_system: boolean
+  is_active: boolean
+  company_id: number | null
+  company_name: string
+  /** Nhà cung cấp gia công (chỉ nơi gia công). */
+  supplier_id: number | null
+  supplier_name: string
+  /** Mã kho bên kế toán. */
+  misa_code: string
+  /** Mã liên kết: mã cũ, tên gọi khác, cách nhau dấu phẩy. */
+  alias: string
+  address: string
+  ward: string
+  province: string
+  contact_name: string
+  contact_phone: string
+  contact_email: string
+  receiving_hours: string
+  /** Ghi chú giao hàng: hiện cho nhà cung cấp và tài xế khi giao tới kho. */
+  note: string
+  subs: SubWarehouse[]
+  /** Số mã còn hàng (tồn tại kho khác 0). */
+  item_count: number
+  /** Số mã thiếu so với mức tối thiểu của kho vật lý. */
+  short_count: number
+  /** Giá trị tồn tại kho; `null` khi thiếu quyền. */
+  value: number | null
+}
+
+/** Kết quả `GET /api/stock/warehouse-tree` (`WarehouseTreeOut`). */
+export interface WarehouseTree {
+  /** Dòng Kho tổng (`subs` rỗng; số mã, số thiếu theo mức kho tổng). */
+  total: WarehouseSite
+  /** Kho vật lý thường. */
+  sites: WarehouseSite[]
+  /** Hai kho hệ thống: Đang vận chuyển, Kho cảng. */
+  system_sites: WarehouseSite[]
+}
+
+/** Một cột số của bảng tồn (`ColumnOut`); ở màn 2 mỗi cột là một kho con. Khóa trong `by_sub` là `String(id)`. */
+export interface StockColumn {
+  id: number
+  code: string
+  name: string
+  kind: 'site' | 'transit' | 'port' | 'sub'
+  sub_kind: number | null
+  counted: boolean
+}
+
+/** Các trường mã hàng đứng đầu mọi dòng bảng tồn (`ProductCols`). */
+interface ProductCols {
+  product_id: number
+  product_code: string
+  product_name: string
+  brand_id: number | null
+  brand_name: string
+  unit_name: string
+  group_name: string
+}
+
+/** Một mã ở bảng tồn của kho vật lý, cách xem *tất cả kho con* (`SiteMatrixRow`). */
+export interface SiteMatrixRow extends ProductCols {
+  /** Số theo kho con, khóa là id kho con (chuỗi); kho con không có hàng thì vắng khóa. */
+  by_sub: Record<string, number>
+  /** Tồn tại kho = Dùng được + Chờ kiểm + Lỗi. */
+  on_hand_qty: number
+  usable_qty: number
+  pending_qc_qty: number
+  defect_qty: number
+  /** Không cộng vào tồn tại kho. */
+  scrap_qty: number
+  /** Giữ hộ: không cộng, không giá trị. */
+  held_qty: number
+  /** *Đang tới*: hàng thường của phiếu gửi tới kho này chưa nhận, cộng Kho cảng › Hàng về cảng có kho đích này. */
+  arriving_qty: number
+  /** *ĐMH đang về* kho này: không cộng vào tồn nào. */
+  incoming_qty: number
+  /** Mức tối thiểu ở kho vật lý; `null` là chưa đặt mức. */
+  min_qty: number | null
+  /** *Thiếu so với mức* = mức − (dùng được + đang tới), máy chủ tính sẵn; `null` khi chưa đặt mức hoặc không thiếu. */
+  short_qty: number | null
+  avg_cost: number | null
+  /** Tồn tại kho × giá bình quân, không gồm VAT. */
+  value: number | null
+  scrap_value: number | null
+}
+
+/** `?sub_id=`: tồn riêng một kho con, mỗi dòng tồn một dòng (thương hiệu, tình trạng, lô, chủ hàng) — `SubStockRow`. */
+export interface SubStockRow extends ProductCols {
+  /** Bộ `stock_condition`. */
+  condition: number
+  lot_code: string
+  /** Bộ `stock_owner`. */
+  owner_type: number
+  qty: number
+  avg_cost: number | null
+  value: number | null
+  last_in_date: string | null
+  last_out_date: string | null
+}
+
+/** Sáu ô số của màn chi tiết kho vật lý (`SiteKpi`). */
+export interface SiteKpi {
+  items_in_stock: number
+  /** Giá trị tồn tại kho; `null` khi thiếu quyền. */
+  value: number | null
+  defect_items: number
+  pending_qc_items: number
+  short_items: number
+  /** Phiếu gửi tới kho này chưa nhận đủ. */
+  arriving_docs: number
+}
+
+/** Kết quả `GET /api/stock/sites/{id}/matrix` (`SiteMatrixOut`). Có `sub_id` thì `items` là `SubStockRow`. */
+export interface SiteMatrixResult<Row> {
+  site: WarehouseSite
+  /** Thứ tự cột kho con. */
+  subs: StockColumn[]
+  items: Row[]
+  total: number
+  kpi: SiteKpi
+  can_see_value: boolean
+}
+
+/** Phần địa chỉ và liên hệ dùng chung của `SiteCreate` / `SiteUpdate`. */
+interface SiteContactPayload {
+  address: string
+  ward: string
+  province: string
+  contact_name: string
+  contact_phone: string
+  contact_email: string
+  receiving_hours: string
+  note: string
+}
+
+/** `POST /api/stock/sites` (`SiteCreate`). Không gửi `subs`: máy tạo kho con theo mẫu của loại địa điểm. */
+export interface SiteCreatePayload extends SiteContactPayload {
+  code: string
+  name: string
+  /** Chỉ 1 Nhà máy, 2 Nơi gia công, 3 Thương mại. */
+  warehouse_type: number
+  company_id: number | null
+  /** Bắt buộc khi là Nơi gia công. */
+  supplier_id: number | null
+  misa_code: string
+  alias: string
+}
+
+/** `PATCH /api/stock/sites/{id}` (`SiteUpdate`). Không đổi mã, không đổi loại địa điểm. */
+export interface SiteUpdatePayload extends SiteContactPayload {
+  name: string
+  company_id: number | null
+  supplier_id: number | null
+  misa_code: string
+  alias: string
+  is_active: boolean
+}
+
+/** `POST /api/stock/sites/{id}/subs` (`SubCreate`). Mã trống thì máy gợi ý. */
+export interface SubCreatePayload {
+  code: string
+  name: string
+  sub_kind: number
+  sort_order: number
+  misa_code: string
+  alias: string
+  item_group_ids: number[]
+}
+
+/** `PATCH /api/stock/subs/{id}` (`SubUpdate`): chỉ gửi ô đổi. `item_group_ids` gửi lên là THAY cả bộ. */
+export type SubUpdatePayload = Partial<SubCreatePayload & { is_active: boolean }>
+
+/**
+ * Thân gửi của *Kiểm xong* (plan 0.3 mục 4.5): giao diện chỉ gửi hai số, máy chủ tự lập phiếu chuyển phần đạt sang kho con
+ * Dùng được, phần không đạt sang kho con Lỗi. Đường và thân CHƯA có trong hợp đồng: tạm đặt, nhận diện dòng tồn bằng đủ bốn
+ * khóa của `SubStockRow` (mã, thương hiệu, lô, chủ hàng).
+ */
+export interface QcDonePayload {
+  product_id: number
+  brand_id: number | null
+  lot_code: string
+  owner_type: number
+  passed_qty: number
+  failed_qty: number
+}

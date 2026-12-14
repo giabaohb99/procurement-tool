@@ -575,6 +575,12 @@ export const queryKeys = {
     // Ba danh mục nền dưới đây không mang tham số lọc: nạp trọn danh sách một
     // lần rồi lọc tại chỗ, trừ ô tìm sản phẩm (danh mục hàng nghìn mã).
     warehouses: () => ['inventory', 'warehouses'] as const,
+    //  Mô hình kho ba cấp (bao-CR-810): danh mục kho dạng cây và bảng tồn của một kho vật lý. Gốc `siteMatrixAll` để sửa
+    //  kho con dọn mọi bảng tồn của kho đó.
+    warehouseTree: () => ['inventory', 'warehouse-tree'] as const,
+    siteMatrixAll: (siteId: number) => ['inventory', 'site-matrix', siteId] as const,
+    siteMatrix: (siteId: number, params?: Record<string, unknown>) =>
+      ['inventory', 'site-matrix', siteId, params ?? {}] as const,
     itemGroups: () => ['inventory', 'item-groups'] as const,
     products: (search: string) => ['inventory', 'products', search] as const,
     //  Kho sản xuất (bao-CR-810). Gốc `stockDocsAll` để xác nhận / hủy phiếu dọn cả danh sách lẫn từng phiếu.
