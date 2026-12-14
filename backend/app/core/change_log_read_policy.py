@@ -28,12 +28,15 @@ REASON_NOT_STORED = "not_stored"
 _BOM_READ: Gate = (("bom", "read"),)
 _SUPPLIER_CODE_READ: Gate = (("bom", "read"), ("supplier", "read"))
 _LEGAL_READ: Gate = (("legal_name", "read"),)
+_STOCK_VALUE_READ: Gate = (("stock_value", "read"),)   # bao-CR-810 D18: tiền phiếu kho
 
 #  Bảng -> (cổng, tập cột bị che). Đúng tám cột P4 đã che lúc ghi và `tab_bom.density`.
 READ_GATED_COLUMNS: dict[str, tuple[Gate, frozenset[str]]] = {
     "tab_bom_line": (_BOM_READ, frozenset({"qty", "loss_pct", "density", "component_id", "component_code",
                                            "component_text", "same_as_product_id", "note"})),
     "tab_bom": (_BOM_READ, frozenset({"density"})),
+    "tab_stock_doc_line": (_STOCK_VALUE_READ, frozenset({"unit_cost", "amount", "expense_amount", "sale_price", "sale_amount"})),
+    "tab_stock_doc": (_STOCK_VALUE_READ, frozenset({"extra_cost"})),
 }
 
 #  Bảng mà thiếu cổng thì BỎ cả dòng thay đổi (mã bên nhà cung cấp, tên nhà cung cấp nằm trong giá trị).

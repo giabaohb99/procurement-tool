@@ -221,14 +221,21 @@ def build_view(db: Session, access: Access, po: PurchaseOrder) -> PoView:
                   can_write_any=can_write_any, po_reasons=reasons, mine=mine, mine_codes=access.codes_of(mine))
 
 
+def _receivable(w: Warehouse) -> bool:
+    """Kho nhận được hàng mua: đang dùng, không phải nhóm, kho con chỉ loại Dùng được / Chờ kiểm / Lỗi (Giữ hộ, Hủy: không);
+    kho cũ chưa xếp (`sub_kind` 0) nhận như trước."""
+    from app.core.stock_codes import SUB_KIND_COUNTED
+
+    return bool(w.is_active) and not w.is_group and (not w.sub_kind or int(w.sub_kind) in SUB_KIND_COUNTED)
+
+
 def allowed_warehouses(access: Access, view: PoView) -> list[Warehouse]:
     """Kho nhận chọn được: kho mình theo công ty của đơn; người ghi theo phạm vi thì mọi kho thường đang dùng không ghi công ty
-    hoặc cùng công ty với đơn."""
-    rows = {i: access.warehouses[i] for i in view.mine if i in access.warehouses
-            and access.warehouses[i].is_active and not access.warehouses[i].is_group}
+    hoặc cùng công ty với đơn. Cả hai chỉ lấy kho nhận được hàng mua (`_receivable`)."""
+    rows = {i: access.warehouses[i] for i in view.mine if i in access.warehouses and _receivable(access.warehouses[i])}
     if view.scope_write:
         company_id = int(view.po.company_id or 0)
-        rows.update({w.id: w for w in access.warehouses.values() if w.is_active and not w.is_group
+        rows.update({w.id: w for w in access.warehouses.values() if _receivable(w)
                      and (not w.company_id or not company_id or int(w.company_id) == company_id)})
     return sorted(rows.values(), key=lambda w: (w.code or ""))
 
@@ -318,7 +325,7 @@ def get_filter_options(db: Session, access: Access) -> dict:
         codes |= {c for (c,) in db.query(_effective_code()).select_from(PODelivery)
                   .join(POItem, POItem.id == PODelivery.po_item_id).filter(active).distinct()
                   if (c or "").strip()}
-    codes |= {w.code for w in mine}
+    codes |= {w.code for w in mine if not w.is_group}     # kho vật lý, kho nhóm không nằm trên dòng ĐMH: lọc theo đó không ra đơn
     by_code = {w.code: w for w in access.warehouses.values()}
 
     def _row(w: Warehouse) -> dict:
@@ -384,6 +391,9 @@ def _check_receipt_input(access: Access, view: PoView, item: POItem, delivery: P
         raise HTTPException(400, reasons[0])
     if warehouse is None or warehouse.is_group or not warehouse.is_active:
         raise HTTPException(400, "Kho nhận không tồn tại, đã ngưng dùng hoặc là kho tổng")
+    if not _receivable(warehouse):
+        raise HTTPException(400, f"Kho {warehouse.name} là kho Giữ hộ hoặc Hủy: không nhận hàng mua; chọn kho Dùng được, "
+                                 "Chờ kiểm hoặc Lỗi")
     if warehouse.id not in {w.id for w in allowed_warehouses(access, view)}:
         #  Cả người ghi theo phạm vi: chỉ kho thường cùng công ty với đơn hoặc kho không ghi công ty (mục 6.3).
         raise HTTPException(400, f"Kho {warehouse.code} không thuộc kho bạn được giao hoặc khác công ty của đơn")

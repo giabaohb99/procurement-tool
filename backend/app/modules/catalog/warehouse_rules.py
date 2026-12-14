@@ -275,6 +275,63 @@ def get_keeper_warehouse_ids(db: Session, user_id: int, company_id: int | None =
     return out
 
 
+#  Số tầng kho con tính từ kho của dòng gán (Kho tổng → kho vật lý → kho con chỉ cần hai; kho gom cũ chưa xếp ít khi sâu hơn).
+KEEPER_SCOPE_DEPTH = 3
+NO_KEEPER_MESSAGE = "Chưa được giao kho nào"
+
+
+def keeper_scope_cond(model, user_id: int, *, include_created: bool = False):
+    """Điều kiện SQL phạm vi *của mình* cho `stock` / `stock_doc` (bao-CR-810 cụm b, D13 / G5, A1 chốt 14/12).
+
+    Dòng thuộc *kho mình* (`warehouse_id`, hoặc `to_warehouse_id` nếu bảng có) theo cùng luật `get_keeper_scopes`: kho của dòng gán
+    (kho con đã xếp tính lên kho vật lý cha) cùng các kho con tới `KEEPER_SCOPE_DEPTH` tầng, khớp công ty của dòng gán (trống là mọi
+    công ty). `include_created`: cộng thêm dòng chính người đó lập (`created_by`). Chưa được giao kho thì chỉ còn phần
+    `include_created`, hoặc không thấy gì; KHÔNG lùi về phạm vi công ty. Bảng không có cột kho: không thấy gì.
+    """
+    from sqlalchemy import and_, case, false, literal, select, union_all
+    from sqlalchemy.orm import aliased
+
+    from .model import WarehouseKeeper
+
+    parts = []
+    if include_created and hasattr(model, "created_by"):
+        parts.append(model.created_by == user_id)
+    columns = [getattr(model, name) for name in ("warehouse_id", "to_warehouse_id") if hasattr(model, name)]
+    if columns:
+        keeper, row, parent = aliased(WarehouseKeeper), aliased(Warehouse), aliased(Warehouse)
+        root_id = case((and_(row.level == int(WarehouseLevel.SUB), parent.level == int(WarehouseLevel.SITE)), parent.id),
+                       else_=row.id)
+        roots = (select(root_id.label("root_id"), keeper.company_id.label("company_id"))
+                 .select_from(keeper).join(row, row.id == keeper.warehouse_id).outerjoin(parent, parent.id == row.parent_id)
+                 .where(keeper.user_id == user_id).subquery())
+        levels = [select(roots.c.root_id.label("warehouse_id"), roots.c.company_id)]
+        chain = []
+        for _ in range(KEEPER_SCOPE_DEPTH):
+            chain.append(aliased(Warehouse))
+            query = select(chain[-1].id.label("warehouse_id"), roots.c.company_id).select_from(chain[-1])
+            for child, up in zip(chain[::-1], chain[-2::-1]):
+                query = query.join(up, child.parent_id == up.id)
+            levels.append(query.join(roots, chain[0].parent_id == roots.c.root_id))
+        mine = union_all(*levels).subquery()
+        company_ok = or_(mine.c.company_id.is_(None), mine.c.company_id == model.company_id) \
+            if hasattr(model, "company_id") else literal(True)
+        for column in columns:
+            parts.append(select(literal(1)).where(mine.c.warehouse_id == column, company_ok).exists())
+    return or_(*parts) if parts else false()
+
+
+def keeper_scope_message(db: Session, user, profile: dict, entity: str) -> str | None:
+    """Câu báo cho màn tồn khi người xem chỉ có phạm vi *của mình* trên `entity` mà chưa được giao kho nào."""
+    from .model import WarehouseKeeper
+
+    scopes = [g["perms"][entity].get("scope", "all") for g in profile.get("grants", [])
+              if (g["perms"].get(entity) or {}).get("read")]
+    if not scopes or any(s != "own" for s in scopes):
+        return None
+    has_row = db.query(WarehouseKeeper.id).filter(WarehouseKeeper.user_id == user.id).first() is not None
+    return None if has_row else NO_KEEPER_MESSAGE
+
+
 def before_delete_warehouse(db: Session, obj: Warehouse) -> None:
     """Xóa kho thì xóa tường minh các dòng gán thủ kho, phân loại hàng nhận trước (hai bảng không khai vào `reference_guard`)."""
     from .model import WarehouseItemGroup, WarehouseKeeper

@@ -30,6 +30,26 @@ def keeper_rows(db: Session, warehouse_ids: list[int]) -> list[dict]:
             for k in keepers]
 
 
+def ensure_assignable(db: Session, warehouse: Warehouse) -> None:
+    """Luật chung của hai đường gán thủ kho (cũ theo kho, mới theo kho vật lý): Kho tổng, kho hệ thống (Đang vận chuyển,
+    Kho cảng) cùng kho con của chúng không gán; kho con đã xếp thì gán ở kho vật lý cha. Sai: 400."""
+    from app.core.stock_codes import WarehouseLevel
+
+    from .warehouse_rules import is_system_warehouse
+
+    level = int(warehouse.level) if warehouse.level is not None else None
+    if level == int(WarehouseLevel.TOTAL):
+        raise HTTPException(400, "Kho tổng không gán thủ kho: gán thủ kho ở từng kho vật lý")
+    if is_system_warehouse(db, warehouse):
+        raise HTTPException(400, f"Kho hệ thống {warehouse.name} không gán thủ kho: hàng đang đi đường hoặc nằm ở cảng, "
+                                 "thủ kho của kho vật lý nhận khi hàng về")
+    if level == int(WarehouseLevel.SUB) and warehouse.parent_id:
+        parent = db.get(Warehouse, warehouse.parent_id)
+        if parent is not None and int(parent.level or 0) == int(WarehouseLevel.SITE):
+            raise HTTPException(400, f"Gán thủ kho ở kho vật lý {parent.name} ({parent.code}): thủ kho của kho vật lý thấy "
+                                     "mọi kho con")
+
+
 def add_keeper(db: Session, warehouse: Warehouse, user_id: int, company_id: int | None, note: str, actor_id: int) -> None:
     """Gán một tài khoản làm thủ kho của kho. Tài khoản, công ty không có hoặc tài khoản ngưng: 400; trùng (kho, người, công ty): 409."""
     from app.modules.user.model import User
@@ -71,16 +91,28 @@ def remove_keeper(db: Session, warehouse_ids: list[int], keeper_id: int, actor_i
 
 # ── Dời dòng gán ở kho con lên kho vật lý (script `kho_doi_thu_kho.py`, cụm b) ─────────────────────────────────────
 
+NOTE_MAX = 255
+
+
+def _merge_notes(*notes: str | None) -> str:
+    """Ghép ghi chú, bỏ trống và bỏ trùng, giữ thứ tự."""
+    return "; ".join(dict.fromkeys(n.strip() for n in notes if n and n.strip()))
+
+
 def plan_keeper_moves(db: Session) -> list[dict]:
     """Việc sẽ làm với mỗi dòng gán đang nằm ở kho con đã xếp: `move` (đổi sang kho vật lý cha) hoặc `merge` (đã có dòng cùng người,
-    cùng kho vật lý, cùng công ty: gộp ghi chú vào dòng đó rồi xóa dòng này). Không ghi."""
+    cùng kho vật lý, cùng công ty: gộp ghi chú vào dòng đó rồi xóa dòng này). Mỗi bước kèm tên tài khoản, tên kho, ghi chú sau
+    khi gộp (`note`) và `truncated` khi ghi chú gộp dài quá 255 ký tự phải cắt. Không ghi."""
     from app.core.stock_codes import WarehouseLevel
+    from app.modules.stock.doc_service import _user_names
 
     sites = {w.id: w for w in db.query(Warehouse).filter(Warehouse.level == int(WarehouseLevel.SITE)).all()}
     subs = {w.id: w for w in db.query(Warehouse).filter(Warehouse.level == int(WarehouseLevel.SUB),
                                                          Warehouse.parent_id.in_(set(sites) or {0})).all()}
     rows = db.query(WarehouseKeeper).order_by(WarehouseKeeper.id).all()
+    names = _user_names(db, {r.user_id for r in rows if r.warehouse_id in subs})
     kept = {(r.user_id, r.warehouse_id, r.company_id): r for r in rows if r.warehouse_id in sites}
+    notes = {r.id: r.note or "" for r in kept.values()}
     plan = []
     for row in rows:
         sub = subs.get(row.warehouse_id)
@@ -89,27 +121,36 @@ def plan_keeper_moves(db: Session) -> list[dict]:
         site = sites[sub.parent_id]
         key = (row.user_id, site.id, row.company_id)
         target = kept.get(key)
-        plan.append({"keeper_id": row.id, "user_id": row.user_id, "company_id": row.company_id, "from_code": sub.code,
-                     "to_id": site.id, "to_code": site.code, "action": "merge" if target else "move",
-                     "into_id": target.id if target else None})
+        step = {"keeper_id": row.id, "user_id": row.user_id, "user_name": names.get(row.user_id, ""),
+                "company_id": row.company_id, "from_code": sub.code, "from_name": sub.name, "to_id": site.id,
+                "to_code": site.code, "to_name": site.name, "action": "merge" if target else "move",
+                "into_id": target.id if target else None, "note": row.note or "", "truncated": False}
         if target is None:
             kept[key] = row          # dòng sau cùng người, cùng kho vật lý, cùng công ty sẽ gộp vào dòng này
+            notes[row.id] = row.note or ""
+        else:
+            full = _merge_notes(notes[target.id], row.note)
+            step["note"], step["truncated"] = full[:NOTE_MAX], len(full) > NOTE_MAX
+            notes[target.id] = full[:NOTE_MAX]
+        plan.append(step)
     return plan
 
 
 def apply_keeper_moves(db: Session, plan: list[dict], actor_id: int) -> None:
-    """Ghi theo `plan_keeper_moves`, một giao dịch. Không commit."""
+    """Ghi theo `plan_keeper_moves`, một giao dịch, kèm nhật ký vào kho vật lý nhận dòng. Không commit."""
     rows = {r.id: r for r in db.query(WarehouseKeeper).filter(
         WarehouseKeeper.id.in_({p["keeper_id"] for p in plan} | {p["into_id"] for p in plan if p["into_id"]})).all()}
     for step in plan:
         row = rows[step["keeper_id"]]
+        who = f"tài khoản #{step['user_id']}"
         if step["action"] == "move":
             row.warehouse_id, row.updated_by = step["to_id"], actor_id
-            db.flush()
-            continue
-        into = rows[step["into_id"]]
-        notes = [n for n in ((into.note or "").strip(), (row.note or "").strip()) if n]
-        into.note = "; ".join(dict.fromkeys(notes))[:255]
-        into.updated_by = actor_id
-        db.delete(row)
+            message = f"Dời thủ kho {who} từ kho con {step['from_code']} lên kho {step['to_code']}"
+        else:
+            into = rows[step["into_id"]]
+            into.note, into.updated_by = step["note"], actor_id
+            db.delete(row)
+            message = (f"Gộp dòng gán thủ kho {who} ở kho con {step['from_code']} vào dòng #{step['into_id']} của kho "
+                       f"{step['to_code']}" + ("; ghi chú gộp bị cắt còn 255 ký tự" if step["truncated"] else ""))
         db.flush()
+        record(db, actor_id, "warehouse", step["to_id"], "update", message, commit=False)

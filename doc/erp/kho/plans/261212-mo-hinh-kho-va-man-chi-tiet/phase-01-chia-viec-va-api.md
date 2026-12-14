@@ -218,7 +218,7 @@ cờ giá tạm, nhãn, nhắc sau N ngày, nút giá chính thức, phân bổ 
 | Nhỏ 2 | Phần chênh chỉ trừ các phiếu ngầm theo ĐMH (`value_adjustments(auto_only=True)`); phiếu tay giữ nguyên, không bị bù |
 | Nhỏ 3, 4, 7 | Sao chép phiếu gọi `_clear_money`; `sort_by=extra_cost` chỉ nhận khi có `stock_value.read` phạm vi toàn bộ; docstring `get_stock_doc` và `api.md` |
 | Nhỏ 5, 6 | Trả nhà cung cấp theo giá hiện tại của dòng nhập gốc; phiếu hủy của phiếu ngầm mang ngày hôm nay |
-| Nhỏ 8 | Chưa làm: phải thêm dòng che `tab_stock_doc_line` (`unit_cost`, `amount`, `expense_amount`, `sale_price`, `sale_amount`) và `tab_stock_doc.extra_cost` vào `core/change_log_read_policy.py` (tệp dùng chung của duoc-CR-816); chờ A1 đồng ý |
+| Nhỏ 8 | Làm ở cụm (b) lượt 2 (A1 đồng ý): chỉ thêm dòng khai `READ_GATED_COLUMNS` cho `tab_stock_doc_line` (`unit_cost`, `amount`, `expense_amount`, `sale_price`, `sale_amount`) và `tab_stock_doc.extra_cost`, cổng `stock_value.read`. Hạn chế: cổng theo khóa, không theo công ty; Nhật ký hệ thống không lọc theo phạm vi phiếu |
 | Nhỏ 9 + bài kiểm | `test_gia_kho_theo_dmh_vong2_cr810.py`: chuyển hết sang kho khác, chuyển một phần và xuất một phần, hủy phiếu nhập hủy phiếu ngầm ở hai kho, ngày phiếu hủy, giá mua gần nhất (bị trả lại, chờ duyệt, công ty khác), đơn vị giao dịch có chi phí kèm, phiếu tay, trả nhà cung cấp, sao chép, xếp cột tiền, *Điều chỉnh giá*, ghi trùng lập lại / quá số lần |
 
 **Việc của cụm (b), ghi trước theo A1:** script chuyển dữ liệu dời các dòng gán thủ kho đang nằm ở kho con (`tab_warehouse_keeper`) lên
@@ -229,9 +229,19 @@ kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ
 | Việc | Đã làm |
 |---|---|
 | 1. Đường gán thủ kho | `GET` / `POST /api/stock/sites/{id}/keepers`, `DELETE /api/stock/sites/{id}/keepers/{keeper_id}` (`stock/warehouse_controller.py`, dùng chung `catalog/keeper_service.py`). Danh sách gồm cả dòng gán cũ còn ở kho con. Đường cũ `/api/warehouses/{id}/keepers` gán vào kho con đã xếp: 400 *Gán thủ kho ở kho vật lý <tên> (<mã>)*; kho cũ chưa xếp gán như trước |
-| 2. *Kho mình* | `warehouse_rules.keeper_root`: dòng gán ở kho con đã xếp tính lên kho vật lý cha, rồi gồm mọi kho con. Bỏ luật cộng kho lỗi cùng kho tổng theo `is_defect` (dữ liệu prod chưa xếp sẽ thôi thấy kho lỗi anh em; A1 nhận, phần A chỉ lên prod sau khi xếp kho) |
-| 5. Script dời dòng gán | `backend/scripts/kho_doi_thu_kho.py`: mặc định chỉ in; `--ghi` ghi một giao dịch; dòng trùng (người, kho vật lý, công ty) gộp ghi chú. Chỉ chạy local; dev / prod xin chủ dự án qua A1 |
+| 2. *Kho mình* | `warehouse_rules.keeper_root`: dòng gán ở kho con đã xếp tính lên kho vật lý cha, rồi gồm mọi kho con. Bỏ luật cộng kho lỗi cùng kho tổng theo `is_defect` (không ảnh hưởng prod: prod chưa có bảng gán thủ kho và cờ kho lỗi) |
+| 5. Script dời dòng gán | `backend/scripts/kho_doi_thu_kho.py`: mặc định chỉ in; `--apply` ghi một giao dịch, có nhật ký ở kho vật lý nhận dòng; in tên tài khoản, tên kho; dòng trùng (người, kho vật lý, công ty) gộp ghi chú, ghi chú gộp quá 255 ký tự bị cắt thì in rõ dòng nào. Chỉ chạy local; dev / prod xin chủ dự án qua A1 |
 | Bài kiểm | `test_thu_kho_kho_vat_ly_cr810.py` (đường mới, đường cũ 400, dòng gán ở kho con tính lên kho vật lý, ca màn nhận hàng theo luật mới, script); ba bài nhận hàng cũ dựng kho lỗi là kho con của HL thay vì anh em cùng kho tổng |
+
+**Cụm (b) lượt 2 (14/12/2026, bước 3: D13 / G5):**
+
+| Việc | Đã làm |
+|---|---|
+| Phạm vi *của mình* | `core/scoping.KEEPER_SCOPED_ENTITIES` = `stock`, `stock_doc`: nhánh `own` gọi `catalog/warehouse_rules.keeper_scope_cond` (một câu SQL, kho mình khớp công ty dòng gán, kho con tới ba tầng). `stock`: chỉ kho mình, chưa gán kho thì rỗng. `stock_doc`: phiếu mình lập hợp phiếu có kho đi / đến là kho mình |
+| Câu báo | `Viewer.scope_message` = *Chưa được giao kho nào* (`warehouse_rules.keeper_scope_message`), trả ở `sites/{id}/matrix`, `total-matrix`, `lookup`, `items/{code}` |
+| Script đếm | `backend/scripts/kho_dem_pham_vi_own.py`, chỉ đọc; chưa chạy ở dev / prod |
+| Bài kiểm | `test_pham_vi_cua_minh_theo_kho_cr810.py`: tồn theo kho được giao và công ty, chưa gán kho thì rỗng kèm câu, kho cũ chưa xếp, phiếu mình lập hợp phiếu kho mình (cả kho đến), chưa gán kho chỉ phiếu mình lập, nhật ký phiếu kho che cột tiền |
+| Sửa theo rà lượt 1 ([reports/ra-ma-cum-b-luot-1.md](reports/ra-ma-cum-b-luot-1.md)) | N1: nhận hàng mua chỉ vào kho con Dùng được, Chờ kiểm, Lỗi (kho cũ chưa xếp như trước); Giữ hộ, Hủy: 400. N2: hai đường gán chung `keeper_service.ensure_assignable` (Kho tổng, kho hệ thống cùng kho con của chúng: 400; kho con đã xếp: gán ở kho vật lý cha). N3: script `--apply`, in tên, báo ghi chú bị cắt, có nhật ký. N4: hai bài nhận hàng cũ dựng HL, HL-L là hai kho con của một kho vật lý. N5: sửa câu prod mục lượt 1, thêm bài kiểm đường mới thiếu `role.read`, đường cũ xem / gỡ dòng ở kho con. Ô lọc kho màn thủ kho bỏ kho nhóm (lọc theo đó không ra đơn) |
 
 ## 4. Lượt rà thiết kế
 

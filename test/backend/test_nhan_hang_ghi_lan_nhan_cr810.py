@@ -8,7 +8,7 @@ from decimal import Decimal
 import pytest
 
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
-from nhan_hang_factory import build_stock_env, deltas, keeper_env, make_po, received
+from nhan_hang_factory import build_stock_env, deltas, keeper_env, make_po, received, site_with_defect_sub
 
 
 @pytest.fixture
@@ -76,12 +76,7 @@ def test_loi_o_buoc_cong_dmh_thi_so_cung_lui_va_nhap_nam_lai(env, monkeypatch):
 
 
 def test_vao_kho_loi_dmh_cong_du_kho_lan_giao_giu_nguyen(env, client_as):
-    from app.modules.catalog.model import Warehouse
-
-    env.kho.parent_id = env.kho_tong.id
-    loi = Warehouse(code="HL-L", name="Hà Long hàng lỗi", parent_id=env.kho.id, is_defect=True, uses_stock_ledger=True)
-    env.db.add(loi)
-    env.db.commit()
+    site_with_defect_sub(env)                     # HL và HL-L là hai kho con của cùng một kho vật lý
     po, item, (d1,) = make_po(env)
     keeper = keeper_env(env)
     client = client_as(keeper)

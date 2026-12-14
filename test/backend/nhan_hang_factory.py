@@ -91,3 +91,20 @@ def keeper_env(env, *, company_id=None, warehouse=None):
     grant(env, user, "goods_receipt", "own", ("read", "write"))
     assign_keeper(env, warehouse or env.kho, user.id, company_id)
     return user
+
+
+def site_with_defect_sub(env):
+    """Xếp HL thành kho con Dùng được của một kho vật lý, thêm kho con Lỗi HL-L cùng kho vật lý (mô hình ba cấp, cụm b).
+    Thủ kho gán ở HL thấy cả HL-L vì dòng gán ở kho con tính lên kho vật lý cha."""
+    from app.modules.catalog.model import Warehouse
+
+    site = Warehouse(code="HLVL", name="Hà Long (kho vật lý)", level=1, sub_kind=0, warehouse_type=1, is_group=True,
+                     is_active=True, company_id=env.company.id)
+    env.db.add(site)
+    env.db.flush()
+    env.kho.level, env.kho.sub_kind, env.kho.parent_id = 2, 1, site.id
+    defect = Warehouse(code="HL-L", name="Hà Long hàng lỗi", level=2, sub_kind=3, parent_id=site.id, is_defect=True,
+                       uses_stock_ledger=True, is_active=True)
+    env.db.add(defect)
+    env.db.commit()
+    return site, defect

@@ -13,7 +13,6 @@ from sqlalchemy.orm import Session
 from app.core.auth import require
 from app.core.database import get_db
 from app.core.response import success
-from app.core.stock_codes import WarehouseLevel
 from app.modules.employee.field_limits import Str255
 
 from . import keeper_service
@@ -35,14 +34,6 @@ def _warehouse(db: Session, warehouse_id: int) -> Warehouse:
     return row
 
 
-def _site_parent(db: Session, warehouse: Warehouse) -> Warehouse | None:
-    """Kho vật lý cha của một kho con đã xếp; kho khác: None."""
-    if warehouse.parent_id is None or int(warehouse.level if warehouse.level is not None else -1) != int(WarehouseLevel.SUB):
-        return None
-    parent = db.query(Warehouse).filter(Warehouse.id == warehouse.parent_id).first()
-    return parent if parent is not None and int(parent.level or 0) == int(WarehouseLevel.SITE) else None
-
-
 @router.get("/{warehouse_id}/keepers")
 def list_warehouse_keepers(warehouse_id: int, db: Session = Depends(get_db), user=Depends(require("role", "read"))):
     """Danh sách thủ kho được gán cho một kho.
@@ -58,13 +49,11 @@ def add_warehouse_keeper(warehouse_id: int, data: KeeperIn, db: Session = Depend
                          user=Depends(require("role", "write"))):
     """Gán một tài khoản làm thủ kho của kho này (gán kho tổng là gồm mọi kho con).
 
-    Quyền `role.write`. Tài khoản hoặc công ty không có, tài khoản ngưng hoạt động: 400. Kho con đã xếp vào kho vật lý: 400 (gán ở
-    kho vật lý). Đã gán đúng tài khoản, kho, công ty đó: 409.
+    Quyền `role.write`. Tài khoản hoặc công ty không có, tài khoản ngưng hoạt động: 400. Kho tổng, kho hệ thống: 400;
+    kho con đã xếp vào kho vật lý: 400 (gán ở kho vật lý); luật chung `keeper_service.ensure_assignable`. Đã gán đúng tài khoản, kho, công ty đó: 409.
     """
     warehouse = _warehouse(db, warehouse_id)
-    parent = _site_parent(db, warehouse)
-    if parent is not None:
-        raise HTTPException(400, f"Gán thủ kho ở kho vật lý {parent.name} ({parent.code}): thủ kho của kho vật lý thấy mọi kho con")
+    keeper_service.ensure_assignable(db, warehouse)
     keeper_service.add_keeper(db, warehouse, data.user_id, data.company_id, data.note, user.id)
     return success(keeper_service.keeper_rows(db, [warehouse_id]), "Đã gán thủ kho", 201)
 
