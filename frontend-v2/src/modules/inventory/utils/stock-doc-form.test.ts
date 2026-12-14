@@ -90,7 +90,12 @@ describe('buildDocPayload', () => {
     expect((receipt.lines as Record<string, unknown>[])[0].unit_cost).toBe(1500)
     const issue = buildDocPayload({ ...header, doc_type: ISSUE }, [line({ qty: 1, unit_cost: 1500 })], false)
     expect((issue.lines as Record<string, unknown>[])[0].unit_cost).toBeNull()
-    expect(issue.extra_cost).toBe(0)
+  })
+
+  it('never sends the purchase extra cost, so the server keeps the stored value (D17)', () => {
+    const receipt = buildDocPayload(header, [line({ qty: 1, unit_cost: 1500 })], false)
+    expect(receipt).not.toHaveProperty('extra_cost')
+    expect(receipt).not.toHaveProperty('extra_cost_in_stock')
   })
 
   it('never sends a negative quantity outside adjustment docs', () => {

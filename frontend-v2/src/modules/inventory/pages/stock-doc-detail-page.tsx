@@ -27,7 +27,6 @@ import { DetailPageHeader, type HeaderActionList } from '@/shared/ui/detail-page
 import { ErrorState } from '@/shared/ui/error-state'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import { NumberInput } from '@/shared/ui/number-input'
 import { PageContainer } from '@/shared/ui/page-container'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { SearchSelect, type SearchSelectOption } from '@/shared/ui/search-select'
@@ -36,7 +35,6 @@ import { Switch } from '@/shared/ui/switch'
 import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
-import { formatMoney } from '@/shared/utils/format-money'
 import { readBlockedResult } from '../api/stock-api'
 import { StockCancelDialog } from '../components/stock-cancel-dialog'
 import { StockConfirmDialog } from '../components/stock-confirm-dialog'
@@ -711,25 +709,6 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
             )}
             {show('cost_note') && (
               <TextField label="Khoản mục chi phí" field="cost_note" maxLength={255} header={header} editable={fieldEditable('cost_note')} onChange={patchHeader} hint="Loại hao hụt, đưa vào chi phí: khoản mục và bên chịu." />
-            )}
-            {show('extra_cost') && (
-              <FieldBox label="Chi phí kèm lần nhập (chưa VAT)">
-                <div className="flex items-center gap-3">
-                  {fieldEditable('extra_cost') ? (
-                    <NumberInput value={header.extra_cost} onChange={(v) => patchHeader({ extra_cost: v })} aria-label="Chi phí kèm lần nhập" className="max-w-48" />
-                  ) : (
-                    <ReadOnlyValue className="max-w-48">{formatMoney(header.extra_cost)}</ReadOnlyValue>
-                  )}
-                  <label className="flex items-center gap-2 text-sm">
-                    <Switch
-                      checked={header.extra_cost_in_stock}
-                      disabled={!fieldEditable('extra_cost_in_stock')}
-                      onCheckedChange={(v) => patchHeader({ extra_cost_in_stock: v })}
-                    />
-                    Cộng vào giá vốn
-                  </label>
-                </div>
-              </FieldBox>
             )}
             {show('delivery') && (
               <>
