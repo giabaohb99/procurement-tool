@@ -23,7 +23,7 @@ import { ProductionStockRedirect } from './components/production-stock-redirect'
  * - *Tồn kho*: kho tổng, tồn kho, mục ẩn chi tiết một mã (khóa `stock`).
  * - *Kiểm soát*: báo cáo kho (khóa `stock`); sổ giao dịch ẩn khỏi menu (D1), mở từ nút ở màn 2.
  * - *Thiết lập*: danh mục kho (khóa `warehouse`).
- * Hai màn tồn theo Thu mua (khóa `inventory`) ẩn khỏi menu, giữ route và chốt quyền.
+ * Nhóm *Tồn theo Thu mua* (khóa `inventory`) chỉ hiện với người không có `stock` (`hiddenWhenReadable`).
  *
  * KHÔNG khai `entity` cấp phân hệ: phân hệ mở cho bốn khóa khác nhau, `canOpenModule` đếm mục menu còn hiện.
  */
@@ -108,8 +108,9 @@ export const inventoryModule: ErpModule = {
       group: 'Thiết lập',
     },
     {
-      //  Hai màn tồn theo Thu mua: bỏ khỏi menu (bao-CR-810 phần B, A1 chốt 14/12/2026) nhưng GIỮ route và chốt quyền
-      //  `inventory`; `hidden` để gõ thẳng URL vẫn bị chặn tử tế (xem `NavItem.hidden`).
+      //  Hai màn tồn theo Thu mua (bao-CR-810 phần B, A1 chốt 14/12/2026): chỉ hiện với người có `inventory` mà KHÔNG có
+      //  `stock` (Thu mua trên prod đang xem tồn qua nhóm này); người có `stock` không thấy, đúng bản phác. Gỡ hẳn khi làm
+      //  thiết kế 04 (gộp tồn Thu mua vào sổ kho). Route và chốt quyền `inventory` giữ nguyên.
       //  ⚠️ ĐÚNG MỘT KHÓA `inventory` (bao-CR-380, 11/09/2026): trang Tổng quan đòi đúng `inventory.read`; người chỉ giữ
       //  danh mục kho được `ModuleLayout` đẩy thẳng tới *Danh mục kho* — xem `firstAccessibleNavPath`.
       label: 'Tổng quan',
@@ -117,15 +118,15 @@ export const inventoryModule: ErpModule = {
       icon: LayoutDashboard,
       end: true,
       entity: 'inventory',
-      hidden: true,
+      hiddenWhenReadable: ['stock'],
       group: 'Tồn theo Thu mua',
     },
     {
-      label: 'Tồn kho theo Thu mua',
+      label: 'Tồn kho',
       path: appRoutes.inventory.stock,
       icon: Warehouse,
       entity: 'inventory',
-      hidden: true,
+      hiddenWhenReadable: ['stock'],
       group: 'Tồn theo Thu mua',
     },
   ],
@@ -144,9 +145,11 @@ export const inventoryModule: ErpModule = {
       }),
     },
     {
+      //  Màn 1 Danh mục kho (bao-CR-810 phần B, tệp 05 mục 4.1): Kho tổng ghim đầu, kho hệ thống ghim cuối, mỗi kho vật lý
+      //  bày các kho con. Thay màn danh sách kho cũ.
       path: appRoutes.inventory.warehouses,
       lazy: async () => ({
-        Component: (await import('./pages/warehouse-list-page')).WarehouseListPage,
+        Component: (await import('./pages/warehouse-site-list-page')).WarehouseSiteListPage,
       }),
     },
     {

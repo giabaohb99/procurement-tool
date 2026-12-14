@@ -4,6 +4,7 @@ import {
   canAccessRoute,
   canOpenModule,
   firstAccessibleNavPath,
+  isNavItemHidden,
   visibleNavItems,
   type CanFn,
 } from '@/app/router/module-visibility'
@@ -60,7 +61,7 @@ describe('inventory module menu (bao-CR-810)', () => {
     expect(canOpenModule(inventoryModule, allowRead('supplier'))).toBe(false)
   })
 
-  it('groups the menu in the four groups of the plan, purchasing stock last and hidden (bao-CR-810 part B)', () => {
+  it('groups the menu in the four groups of the plan, purchasing stock last (bao-CR-810 part B)', () => {
     expect(inventoryModule.nav.map((item) => [item.group, item.label, Boolean(item.hidden)])).toEqual([
       ['Việc hằng ngày', 'Nhận hàng theo ĐMH', false],
       ['Việc hằng ngày', 'Phiếu kho', false],
@@ -70,9 +71,29 @@ describe('inventory module menu (bao-CR-810)', () => {
       ['Kiểm soát', 'Báo cáo kho', false],
       ['Kiểm soát', 'Sổ giao dịch', true],
       ['Thiết lập', 'Danh mục kho', false],
-      ['Tồn theo Thu mua', 'Tổng quan', true],
-      ['Tồn theo Thu mua', 'Tồn kho theo Thu mua', true],
+      ['Tồn theo Thu mua', 'Tổng quan', false],
+      ['Tồn theo Thu mua', 'Tồn kho', false],
     ])
+  })
+
+  it('draws the purchasing stock group for someone with inventory but no stock', () => {
+    const inventoryOnly = allowRead('inventory')
+    const drawn = visibleNavItems(inventoryModule, inventoryOnly).filter((item) => !isNavItemHidden(item, inventoryOnly))
+    expect(drawn.map((item) => [item.group, item.path])).toEqual([
+      ['Tồn theo Thu mua', '/inventory'],
+      ['Tồn theo Thu mua', '/inventory/stock'],
+    ])
+    expect(canOpenModule(inventoryModule, inventoryOnly)).toBe(true)
+    expect(firstAccessibleNavPath(inventoryModule, inventoryOnly)).toBe('/inventory/stock')
+  })
+
+  it('hides the purchasing stock group from someone who also reads stock, keeping its routes', () => {
+    const both = allowRead('inventory', 'stock', 'warehouse')
+    const drawn = visibleNavItems(inventoryModule, both).filter((item) => !isNavItemHidden(item, both))
+    expect(drawn.some((item) => item.group === 'Tồn theo Thu mua')).toBe(false)
+    expect(drawn.map((item) => item.path)).toEqual(['/inventory/total', '/inventory/lookup', '/inventory/reports', '/inventory/warehouses'])
+    expect(canAccessRoute(inventoryModule, '/inventory/stock', both)).toBe(true)
+    expect(firstAccessibleNavPath(inventoryModule, both)).toBe('/inventory/total')
   })
 
   it('keeps the purchasing stock routes and their inventory guard after leaving the menu', () => {

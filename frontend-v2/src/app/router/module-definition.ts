@@ -92,6 +92,13 @@ export interface ModuleNavItem {
    */
   hidden?: boolean
   /**
+   * **Không vẽ trên menu khi người dùng ĐỌC ĐƯỢC bất kỳ khóa nào trong danh sách** (bao-CR-810 phần B, A1 chốt 14/12/2026).
+   * Giống `hidden` nhưng theo người: mục vẫn giữ khóa quyền cho `canAccessRoute`, chỉ thôi hiện trên menu trái, ô tìm màn
+   * và lựa chọn trang đầu. Sinh ra cho nhóm *Tồn theo Thu mua* của Kho: chỉ hiện với người có `inventory` mà không có
+   * `stock`, để Thu mua trên prod còn đường vào tới khi gộp tồn Thu mua vào sổ kho. Xem `isNavItemHidden`.
+   */
+  hiddenWhenReadable?: PermissionEntity[]
+  /**
    * **Mục ẩn ghi TÊN MÌNH làm cấp cuối của breadcrumb** (chỉ có nghĩa khi đi cùng `hidden`, ở mục con).
    *
    * Mặc định một mục ẩn được gom qua `matchPaths` thì breadcrumb ghi tên mục ĐANG SÁNG bên trái (bốn thẻ ẩn của Tra

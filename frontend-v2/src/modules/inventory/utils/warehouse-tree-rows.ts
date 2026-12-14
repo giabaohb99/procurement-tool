@@ -67,7 +67,7 @@ export function matchesSiteFilters(site: WarehouseSite, filters: WarehouseListFi
   if (filters.province !== ALL_FILTER && (site.province ?? '') !== filters.province) return false
   if (filters.status === STATUS_ACTIVE && !site.is_active) return false
   if (filters.status === STATUS_INACTIVE && site.is_active) return false
-  if (filters.shortOnly && !(site.short_count > 0)) return false
+  if (filters.shortOnly && !((site.short_count ?? 0) > 0)) return false
   return true
 }
 
