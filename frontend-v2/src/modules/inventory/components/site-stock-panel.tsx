@@ -33,7 +33,6 @@ import {
   describeStockStatus,
   describeSubLineState,
   formatCompactMoney,
-  formatSubLabel,
   getMoveFromSub,
   getSubAction,
   sortSubColumns,
@@ -45,6 +44,7 @@ import { getSubStockRowId } from '../utils/sub-stock-row'
 import { buildScopeNotice } from '../utils/stock-scope'
 import { allowedSort } from '../utils/stock-matrix'
 import { LEDGER_REPORT_CODE } from '../utils/stock-report-params'
+import { siteSubLabel } from '../utils/warehouse-label'
 import { InternalMoveDialog } from './internal-move-dialog'
 import { QcDoneDialog } from './qc-done-dialog'
 import { StockKpiTiles, StockStatusBadge, type StockKpiTile } from './stock-kpi-tiles'
@@ -623,7 +623,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
         {selectedSub && (
           <div className="flex flex-wrap items-center gap-3 rounded-md border bg-sky-50 px-3 py-2 text-sm dark:bg-sky-950">
             {/* L7: tên kho con kèm tên kho vật lý, nhiều kho có kho con cùng tên. */}
-            <b>{formatSubLabel(site.name, selectedSub.name)}</b>
+            <b>{siteSubLabel(site.name, selectedSub.name)}</b>
             <span className="text-muted-foreground">Mã kho con {selectedSub.code}</span>
             <SubKindBadge kind={selectedSub.sub_kind === 0 && site.is_system ? 'system' : selectedSub.sub_kind} long />
             {!selectedSub.uses_stock_ledger && (

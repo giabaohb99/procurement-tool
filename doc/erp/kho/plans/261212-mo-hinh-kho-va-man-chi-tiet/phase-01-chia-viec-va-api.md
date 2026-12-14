@@ -39,6 +39,18 @@ tab `components/warehouse-*-tab.tsx`, `warehouse-children-table.tsx`, `warehouse
 của Agent 4 (Kho tổng, Tồn kho, chuyển hướng `production-stock`), Tồn theo Thu mua chỉ bỏ khỏi menu. Bỏ tab Thủ kho thì
 chưa có chỗ gán thủ kho trên giao diện mới: cần A1 chốt chỗ đặt.
 
+**Phần B, các mục rà để lại (14/12/2026).** Lượt rà 1 (`reports/ra-ma-phan-b.md`) đã sửa ở cef0f50d2. G4 (hỏi trước khi
+điền lại bảng mẫu) sửa riêng ở 55e898a45. Các mục còn lại, mỗi mục một lý do:
+
+- N5: bảng kho con thiếu `owner_id`, `company_id` ở khóa dòng; phải chờ máy chủ trả thêm hai trường, A1 chuyển Agent 2.
+- N8: ô *Nhận phân loại hàng* bày hết thẻ; muốn thu gọn phải sửa ô chọn nhiều dùng chung, để lượt riêng.
+- G1: *Sửa kho con* chưa cuộn tới phần kho con; lỗi nhỏ, để lượt sau.
+- G3: mã quá 25 ký tự hoặc có gạch đã bị máy chủ chặn bằng 422 kèm câu báo; giao diện chưa chặn trước.
+- G5: máy chủ chưa chặn `internal-move` đi từ Lỗi / Hủy; thuộc phần A.
+- G6: `rowKeyboardOpen` thiếu vai trò, nhãn đọc màn hình và Ctrl + Enter; nằm ở bảng dùng chung, để lượt riêng.
+- G8: phiếu chuyển mở từ hộp D15 hiện số id khi danh mục chưa tải xong; màn phiếu của Agent 4.
+- G10: chỉ là ghi nhận mã chết, không có việc phải làm.
+
 ## 2. Luật chung cho cả ba phần
 
 1. Làm ở **worktree riêng**, nhánh tính từ `origin/erp-v2`; đẩy lên `erp-v2` theo luật đẩy mã: fetch + merge (cấm rebase, cấm đẩy ép), soát dấu
@@ -308,6 +320,8 @@ kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ
 | Lỗi nhỏ bản rà giá vòng 4 (A1 gộp vào lượt 4) | N14: phiếu mã 3 giảm số lấy thương hiệu của lần nhập gần nhất của lần giao ở kho đó (`po_receipt_sync._find_received_brand`), kể cả dòng nhập trống thương hiệu trước luật DEGO; chưa có lần nhập thì theo luật chung. N15: dòng điều chỉnh tăng gõ tay bỏ trống thương hiệu theo `resolve_receipt_brand` (`doc_service._is_inbound_line`; dòng đếm, dòng giảm giữ nguyên). N16: câu *chưa bật sổ* của nạp tồn ban đầu gọi *Kho vật lý › Kho con*. N17: `_sync_lines` tra DEGO một lần mỗi phiếu. N18: `site_names` thành `list_site_names`, `default_brand_id` thành `find_default_brand_id`; `_written_by_row`, `_row_key` ở `po_price_sync.py` để Agent 4 đổi cùng C5 (A1 dặn Agent 2 không sửa tệp đó lúc này). Bài kiểm `test_thuong_hieu_dong_nhap_luot4_cr810.py` 4 ca |
 | Nhãn thương hiệu trống (A1 chốt) | Bỏ chữ *Dùng chung*: dòng tồn không thương hiệu (`GET /api/stock/balances`, báo cáo tồn và sổ) ghi *Chưa có thương hiệu*; dòng nhận hàng của mã chưa có thương hiệu ghi *Chưa có thương hiệu (nhập kho là DEGO)*. Hai hằng ở `stock/receipt_brand.py`. Câu báo thiếu tồn (`posting_service._describe`) ghi *thương hiệu chưa có* thay *thương hiệu dùng chung* |
 | Bài kiểm | `test_pham_vi_cua_minh_luot4_cr810.py` 13 ca, `test_thuong_hieu_dong_nhap_luot4_cr810.py` 4 ca; `test_gia_kho_theo_dmh_vong3_cr810` thêm khẳng định `reverses_doc_id`. Sửa bảng khai kèm lý do: `test_pham_vi_cap_bac_ma_tran` (điều kiện *của mình* dựng từ kho đã gán, hồ sơ mẫu chưa gán kho nên không có vế kho; vế kho canh ở bài N2 mới), `test_kho_phieu_nhap_xuat` và `test_kho_kiem_ke_nhe` (người xác nhận được cấp `stock.read`: phiếu trả về che tồn ở kho ngoài phạm vi xem tồn) |
+
+**Đang dở sau lượt 4 (tối 14/12/2026):** chờ bản rà lượt 4 (`reports/ra-ma-cum-b-luot-4.md`). Việc kế của Agent 2 (A1 chốt, làm 15/12): máy chủ trả `owner_name` ở dòng tồn kho con (`SubStockRow`, `stock_matrix.py` cách xem kho con) theo `owner_type` (bộ mã `StockOwner` quyết bảng: công ty / khách / nơi gia công), một hàm dùng chung, không tra được thì để trống; ghi api.md, bài kiểm. Khóa dòng bảng kho con (`owner_id`, `company_id`) là việc giao diện của Agent 5.
 
 **Cụm (b) phần giao diện (14/12/2026, Agent 5, chỉ `frontend-v2`):**
 

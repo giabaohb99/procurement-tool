@@ -123,11 +123,6 @@ export function pickDefectReasonCode(fromKind: number | null | undefined, toKind
   return ''
 }
 
-/** Tên kho con kèm tên kho vật lý, *Kho Lab Dego / Chờ kiểm* (L7: nhiều kho có kho con cùng tên Hủy, Lỗi, Chờ kiểm). */
-export function formatSubLabel(siteName: string, subName: string): string {
-  return siteName ? `${siteName} / ${subName}` : subName
-}
-
 /**
  * Đường Sổ giao dịch lọc sẵn một kho con (và một mã nếu có). Tên tham số lấy theo LOẠI ô trong bộ ô lọc KB02 máy chủ trả về
  * (cùng cách `buildLedgerDrillUrl`), không đoán tên. Chưa có bộ ô lọc thì về Sổ giao dịch trống bộ lọc.
