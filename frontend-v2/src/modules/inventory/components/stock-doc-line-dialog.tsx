@@ -62,6 +62,8 @@ interface StockDocLineDialogProps {
   canManageFiles?: boolean
   /** Đếm mù (công tắc *Ẩn tồn sổ* của trang): giấu tồn sổ, số chênh của dòng đếm, tồn trước, tồn sau. */
   hideBook?: boolean
+  /** D18: người xem không được xem giá của phiếu, bỏ nhóm *Giá và tiền* kể cả khi đang sửa. */
+  hideMoney?: boolean
 }
 
 /**
@@ -87,6 +89,7 @@ export function StockDocLineDialog({
   onDelete,
   canManageFiles = false,
   hideBook = false,
+  hideMoney = false,
 }: StockDocLineDialogProps) {
   const open = line !== null
   const [entryOpened, setEntryOpened] = useState(false)
@@ -96,7 +99,7 @@ export function StockDocLineDialog({
 
   if (!line) return <Dialog open={false} onOpenChange={onOpenChange} />
 
-  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook)
+  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook, hideMoney)
   //  Dòng đếm: số lượng hiện ở đầu hộp là số đếm (số chênh để lộ tồn sổ khi đếm mù).
   const headlineQty = line.is_count_line ? line.counted_qty : effectiveQty(line)
   const shownStock = layout.hideBook ? undefined : stock

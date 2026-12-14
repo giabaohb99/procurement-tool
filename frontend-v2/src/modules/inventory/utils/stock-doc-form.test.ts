@@ -92,6 +92,18 @@ describe('buildDocPayload', () => {
     expect((issue.lines as Record<string, unknown>[])[0].unit_cost).toBeNull()
   })
 
+  it('sends no money field at all for someone who may not see prices (D18)', () => {
+    const payload = buildDocPayload(
+      header,
+      [line({ qty: 1, unit_cost: 1500, vat_rate: 8, sale_price: 2000, entry_unit_id: 3, entry_qty: 1, entry_factor: 12, entry_unit_cost: 18000 })],
+      false,
+      false,
+    )
+    const sent = (payload.lines as Record<string, unknown>[])[0]
+    for (const key of ['unit_cost', 'vat_rate', 'sale_price', 'entry_unit_cost']) expect(sent).not.toHaveProperty(key)
+    expect(sent.qty).toBe(1)
+  })
+
   it('never sends the purchase extra cost, so the server keeps the stored value (D17)', () => {
     const receipt = buildDocPayload(header, [line({ qty: 1, unit_cost: 1500 })], false)
     expect(receipt).not.toHaveProperty('extra_cost')

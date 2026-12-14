@@ -212,6 +212,9 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const canConfirm = !!doc && isDraft && !isAuto && can('stock_doc', 'approve')
   const canCancel = !!doc && isPosted && !doc.reverses_doc_id && can('stock_doc', 'cancel')
   const canDelete = !!doc && isDraft && !isAuto && can('stock_doc', 'delete')
+  //  D18: không xem giá của phiếu (thiếu khóa, hoặc máy chủ báo không được xem ở công ty của phiếu) thì không thấy, không gõ
+  //  ô tiền nào, kể cả phiếu nháp và phiếu nhập thường.
+  const hideMoney = !(can('stock_value', 'read') && doc?.can_see_value !== false)
   //  Tệp đính kèm không đổi tồn nên gắn / gỡ được ở mọi trạng thái, kể cả phiếu tự sinh.
   const canManageFiles = !!doc && can('stock_doc', 'write')
 
@@ -293,7 +296,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       return null
     }
     try {
-      const saved = await save.mutateAsync({ id: doc?.id ?? null, payload: buildDocPayload(header, lines, !isDraft) })
+      const saved = await save.mutateAsync({ id: doc?.id ?? null, payload: buildDocPayload(header, lines, !isDraft, !hideMoney) })
       queryClient.setQueryData(queryKeys.inventory.stockDoc(saved.id), saved)
       //  Nạp lại từ phiếu máy chủ trả: dòng mới nhận id (lần lưu sau là sửa, không thêm trùng), số quy đổi đúng như đã ghi.
       setHeader(headerFromDoc(saved))
@@ -768,6 +771,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
             units={unitsData?.items ?? []}
             stockByLine={stockByLine}
             hideBook={hideBook}
+            hideMoney={hideMoney}
           />
         </Card>
 
@@ -821,6 +825,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         }}
         canManageFiles={canManageFiles}
         hideBook={hideBook}
+        hideMoney={hideMoney}
       />
       <StockConfirmDialog
         open={confirmOpen}
