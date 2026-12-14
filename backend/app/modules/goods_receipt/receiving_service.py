@@ -392,7 +392,9 @@ def _check_receipt_input(access: Access, view: PoView, item: POItem, delivery: P
     if warehouse is None or warehouse.is_group or not warehouse.is_active:
         raise HTTPException(400, "Kho nhận không tồn tại, đã ngưng dùng hoặc là kho tổng")
     if not _receivable(warehouse):
-        raise HTTPException(400, f"Kho {warehouse.name} là kho Giữ hộ hoặc Hủy: không nhận hàng mua; chọn kho Dùng được, "
+        parent = access.warehouses.get(warehouse.parent_id) if warehouse.parent_id else None
+        label = f"{parent.name} › {warehouse.name}" if parent is not None else warehouse.name     # L7: kèm tên kho vật lý
+        raise HTTPException(400, f"Kho {label} là kho Giữ hộ hoặc Hủy: không nhận hàng mua; chọn kho Dùng được, "
                                  "Chờ kiểm hoặc Lỗi")
     if warehouse.id not in {w.id for w in allowed_warehouses(access, view)}:
         #  Cả người ghi theo phạm vi: chỉ kho thường cùng công ty với đơn hoặc kho không ghi công ty (mục 6.3).
