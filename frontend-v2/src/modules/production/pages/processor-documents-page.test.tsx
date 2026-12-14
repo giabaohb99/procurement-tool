@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
   legalEnabled: [] as boolean[],
   legalParams: [] as Record<string, unknown>[],
   warnDays: 90 as number | undefined,
+  dueError: false,
   navigate: vi.fn(),
 }))
 
@@ -63,7 +64,7 @@ vi.mock('../hooks/use-processor-docs', () => ({
         warn_days: state.warnDays,
       },
       isLoading: false,
-      isError: false,
+      isError: state.dueError,
       refetch: vi.fn(),
     }
   },
@@ -102,7 +103,32 @@ describe('ProcessorDocumentsPage', () => {
     state.legalEnabled = []
     state.legalParams = []
     state.warnDays = 90
+    state.dueError = false
     state.navigate = vi.fn()
+  })
+
+  it('V1: hidden filters do not send their URL value', () => {
+    state.perms = new Set(['contract.read'])
+    renderPage('/production/processor-documents?supplier=5&company=2&kind=license')
+    const sent = state.dueCalls.at(-1)
+    expect(sent?.supplier_id).toBeUndefined()
+    expect(sent?.company_id).toBeUndefined()
+    expect(sent?.kind).toBeUndefined()
+  })
+
+  it('V1: visible filters still send their URL value', () => {
+    state.perms = new Set(['contract.read', 'supplier_license.read', 'supplier.read', 'company.read'])
+    renderPage('/production/processor-documents?supplier=5&company=2&kind=license')
+    expect(state.dueCalls.at(-1)).toMatchObject({ supplier_id: 5, company_id: 2, kind: 'license' })
+  })
+
+  it('V2: main table failed -> legal group still loads with the default window', () => {
+    state.perms.add('legal_name.read')
+    state.warnDays = undefined
+    state.dueError = true
+    renderPage()
+    expect(state.legalEnabled.at(-1)).toBe(true)
+    expect(state.legalParams.at(-1)).toMatchObject({ within_days: 90 })
   })
 
   it('reads filters and page from the URL, and keeps them in the way back (N2)', () => {

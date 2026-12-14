@@ -48,6 +48,9 @@ const P = { q: 'q', state: 'state', kind: 'kind', supplier: 'supplier', company:
 
 const WITHIN_OPTIONS = [30, 60, 90, 180]
 
+/** Mốc nhắc mặc định của máy chủ (`processor_expiry_warn_days` để trống); dùng khi chưa đọc được mốc thật. */
+const DEFAULT_WARN_DAYS = 90
+
 /**
  * Màn *Hạn giấy tờ nơi gia công* (bao-CR-818, phase-02 mục 4): hợp đồng gia công và giấy phép của các nơi gia công,
  * cùng một bảng, mặc định những dòng cần chú ý; nhóm giấy pháp lý sản phẩm bên dưới cho người đọc được hồ sơ pháp lý.
@@ -71,22 +74,26 @@ export function ProcessorDocumentsPage() {
   const canLicense = can('supplier_license', 'read')
   const canSupplier = can('supplier', 'read')
   const canCompany = can('company', 'read')
+  //  Rà cụm 2 vòng 2, V1: ô bị ẩn theo quyền (hoặc lựa chọn không có trong ô) thì KHÔNG lấy giá trị trên URL gửi lên, kẻo
+  //  đường dẫn ai đó gửi kèm `supplier=` / `kind=license` âm thầm thu hẹp bảng mà người xem không thấy ô nào để bỏ.
+  const kindAllowed = kindOptions(canContract, canLicense).some((o) => o.value === kind)
 
   const params: DueParams = {
     q: debouncedQ || undefined,
     state: state === ALL ? undefined : state,
-    kind: kind === ALL ? undefined : kind,
-    supplier_id: supplierId === ALL ? undefined : Number(supplierId),
-    company_id: companyId === ALL ? undefined : Number(companyId),
+    kind: kind === ALL || !kindAllowed ? undefined : kind,
+    supplier_id: supplierId === ALL || !canSupplier ? undefined : Number(supplierId),
+    company_id: companyId === ALL || !canCompany ? undefined : Number(companyId),
     within_days: within ? Number(within) : undefined,
     page,
     size: pageSize,
   }
   const { data, isLoading, isError, refetch } = useProcessorDue(params)
-  const warnDays = data?.warn_days ?? 90
+  const warnDays = data?.warn_days ?? DEFAULT_WARN_DAYS
   //  Nhóm pháp lý CÙNG mốc với bảng chính (N11, rà cụm 2 N1): chưa chọn *Mốc nhắc* thì lấy mốc máy chủ trả cho bảng chính (ô cấu hình
-  //  gia công), không để đường pháp lý tự dùng ngưỡng riêng; chờ bảng chính về rồi mới gọi.
-  const legalWithin = within ? Number(within) : data?.warn_days
+  //  gia công), không để đường pháp lý tự dùng ngưỡng riêng; chờ bảng chính về rồi mới gọi. Bảng chính lỗi thì vẫn gọi với mốc mặc
+  //  định (rà cụm 2 vòng 2, V2), kẻo nhóm pháp lý nằm trống như thể không có giấy nào sắp hết hạn.
+  const legalWithin = within ? Number(within) : (data?.warn_days ?? (isError ? DEFAULT_WARN_DAYS : undefined))
 
   const { data: processors } = useQuery({
     queryKey: ['production', 'processor', 'processor-suppliers'],
