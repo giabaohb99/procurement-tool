@@ -201,13 +201,13 @@ describe('brand cell under the new brand rule (product brand, else DEGO)', () =>
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ product_id: 2, brand_id: null }))
   })
 
-  it('issue: switching product keeps the brand already on the line when the new product has none', async () => {
+  it('issue: switching to a product without brand also clears the brand of the previous product', async () => {
     const user = userEvent.setup()
     const update = renderCell('product', emptyLine({ product_id: 1, product_code: 'VT001', brand_id: 4 }), undefined, {
       docType: STOCK_DOC_TYPE_CODE.ISSUE,
     })
     await user.click(screen.getByRole('button', { name: 'Chọn mã B' }))
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ product_id: 2, brand_id: 4 }))
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ product_id: 2, brand_id: null }))
   })
 
   it('transfer: the empty item of the receiving brand reads Giữ thương hiệu nguồn', async () => {

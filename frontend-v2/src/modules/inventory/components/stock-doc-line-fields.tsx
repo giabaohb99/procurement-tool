@@ -249,9 +249,9 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
               product_code: product.code,
               product_name: product.name,
               unit_name: product.unit,
-              //  Điền sẵn thương hiệu của mã nếu có (mục 5 tệp 05); người lập đổi được. Phiếu nhập đổi sang mã chưa có
-              //  thương hiệu thì về trống để máy chủ điền theo mã mới (luật L3), không giữ thương hiệu của mã cũ.
-              brand_id: product.brand_id ?? (layout.receipt ? null : line.brand_id),
+              //  Thương hiệu theo mã mới (mục 5 tệp 05), người lập đổi được; mã mới chưa có thì về trống, không giữ thương hiệu
+              //  của mã cũ. Phiếu nhập: máy chủ điền theo mã (luật L3); phiếu khác: người lập chọn dòng tồn đúng.
+              brand_id: product.brand_id ?? null,
             })
           }
         />
