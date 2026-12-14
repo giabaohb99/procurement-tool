@@ -365,32 +365,13 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       ) : (
         <span className="tabular-nums">{formatQuantity(line.entry_factor)}</span>
       )
+    //  D19 (14/12/2026): trên phiếu kho không ai sửa giá, kể cả người có `stock_value.read`. Giá theo ĐMH hoặc máy điền;
+    //  ba ô giá (giá một đơn vị giao dịch, VAT, đơn giá) chỉ để xem.
     case 'entry_unit_cost':
       if (!ctx.entryOpen) return ''
-      return editable && !poLinked ? (
-        <NumberInput
-          value={line.entry_unit_cost ?? 0}
-          onChange={(v) => update({ entry_unit_cost: v || null })}
-          maxDecimals={2}
-          aria-label={`Giá một đơn vị giao dịch ${rowLabel}`}
-          className="h-8 text-right"
-        />
-      ) : (
-        <span className="tabular-nums">{line.entry_unit_cost !== null ? formatUnitPrice(line.entry_unit_cost) : ''}</span>
-      )
+      return <span className="tabular-nums">{line.entry_unit_cost !== null ? formatUnitPrice(line.entry_unit_cost) : ''}</span>
     case 'vat_rate':
-      return editable ? (
-        <NumberInput
-          value={line.vat_rate ?? 0}
-          onChange={(v) => update({ vat_rate: v || null })}
-          max={100}
-          maxDecimals={2}
-          aria-label={`VAT ${rowLabel}`}
-          className="h-8 text-right"
-        />
-      ) : (
-        <span className="tabular-nums">{line.vat_rate !== null ? `${line.vat_rate}%` : ''}</span>
-      )
+      return <span className="tabular-nums">{line.vat_rate !== null ? `${line.vat_rate}%` : ''}</span>
     case 'sale_price':
       return editable ? (
         <NumberInput
@@ -476,17 +457,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       }
       return (
         <div className="min-w-0">
-          {editable && derived === null ? (
-            <NumberInput
-              value={line.unit_cost ?? 0}
-              onChange={(value) => update({ unit_cost: value })}
-              maxDecimals={PRICE_MAX_DECIMALS}
-              aria-label={`Đơn giá ${rowLabel}`}
-              className="h-8 text-right"
-            />
-          ) : (
-            <span className="tabular-nums">{cost !== null ? formatUnitPrice(cost) : ''}</span>
-          )}
+          <span className="tabular-nums">{cost !== null ? formatUnitPrice(cost) : ''}</span>
           {withVat !== null && (
             <div className="text-[11px] text-muted-foreground tabular-nums">giá gồm VAT {formatUnitPrice(withVat)}</div>
           )}
