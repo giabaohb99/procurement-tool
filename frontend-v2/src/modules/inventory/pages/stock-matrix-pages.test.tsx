@@ -602,6 +602,19 @@ describe('Stock item page (screen 7), round 2', () => {
 describe('Screens 3, 7, 8 against doc 05 v0.3', () => {
   const ROUTE = '/inventory/items/:productCode'
 
+  //  A1 chốt 14/12: 20 cột kho thì phải cuộn ngang, nên Mã + Tên hàng ghim trái, Kho tổng ghim phải.
+  it('screen 3 pins code and name on the left and Kho tổng as the last, sticky column', async () => {
+    renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    await screen.findByText('Chai PET 500ml trong')
+    const stockTable = screen.getAllByRole('table')[0]
+    const headers = within(stockTable).getAllByRole('columnheader')
+    const total = headers.at(-1) as HTMLElement
+    expect(total).toHaveTextContent(/^Kho tổng/)
+    expect(total.className).toMatch(/sticky/)
+    const name = headers.find((h) => /^Tên hàng/.test(h.textContent ?? '')) as HTMLElement
+    expect(name.className).toMatch(/sticky/)
+  })
+
   it('screen 3 shows the Danh mục kho / KHOTONG breadcrumb and no Excel button', async () => {
     renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
     await screen.findByText('Chai PET 500ml trong')
