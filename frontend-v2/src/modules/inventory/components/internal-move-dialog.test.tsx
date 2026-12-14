@@ -45,13 +45,16 @@ function DocFormProbe() {
   return <p data-testid="doc-form">{location.search}</p>
 }
 
-function renderDialog(fromSubId = 11) {
+//  Hủy (16) bật sổ như dữ liệu local: để thử nhánh đi từ Hủy.
+const SITE_SCRAP_ON = { ...DEGO_CT, subs: DEGO_CT.subs.map((sub) => (sub.id === 16 ? { ...sub, uses_stock_ledger: true } : sub)) }
+
+function renderDialog(fromSubId = 11, site = DEGO_CT) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/inventory/warehouses/10']}>
         <Routes>
-          <Route path="/inventory/warehouses/:id" element={<InternalMoveDialog site={DEGO_CT} fromSubId={fromSubId} onClose={onClose} />} />
+          <Route path="/inventory/warehouses/:id" element={<InternalMoveDialog site={site} fromSubId={fromSubId} onClose={onClose} />} />
           <Route path="/inventory/docs/new" element={<DocFormProbe />} />
         </Routes>
       </MemoryRouter>
@@ -79,8 +82,13 @@ beforeEach(() => {
   apiGet.mockReset()
   apiPost.mockReset()
   onClose.mockReset()
-  apiGet.mockImplementation((url: string) =>
-    Promise.resolve(url === '/api/stock/balances' ? { items: [LOT_LINE], total: 1 } : { items: [], total: 0 }),
+  //  Dòng tồn nằm ở đúng kho con đang hỏi, như máy chủ trả.
+  apiGet.mockImplementation((url: string, config?: { params?: { warehouse_id?: number } }) =>
+    Promise.resolve(
+      url === '/api/stock/balances'
+        ? { items: [{ ...LOT_LINE, warehouse_id: config?.params?.warehouse_id ?? 11 }], total: 1 }
+        : { items: [], total: 0 },
+    ),
   )
   apiPost.mockResolvedValue({ posted: true, errors: [], warnings: [], lines: [] })
 })
@@ -147,6 +155,37 @@ describe('InternalMoveDialog (D15)', () => {
     //  Hàng của mình (owner_type 1) không gửi chủ hàng: thiếu tham số thì phiếu mặc định là hàng của mình.
     expect(search.has('owner_type')).toBe(false)
     expect(search.has('owner_id')).toBe(false)
+  })
+
+  it('goes to the transfer form when goods leave the defect sub for a usable one, never internal-move (N4-1)', async () => {
+    const user = renderDialog(15)
+    await chooseSelect(user, 'Kho con đến', 'Nguyên liệu')
+    await chooseLine(user)
+    expect(screen.queryByRole('button', { name: 'Ghi nhận' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Mở phiếu chuyển lỗi / hủy' }))
+    const search = new URLSearchParams((await screen.findByTestId('doc-form')).textContent ?? '')
+    expect(apiPost).not.toHaveBeenCalled()
+    expect(search.get('warehouse_id')).toBe('15')
+    expect(search.get('to_warehouse_id')).toBe('11')
+  })
+
+  it('goes to the transfer form when goods leave the scrap sub for a normal one (N4-1)', async () => {
+    const user = renderDialog(16, SITE_SCRAP_ON)
+    await chooseSelect(user, 'Kho con đến', 'Bao bì')
+    await chooseLine(user)
+    await user.click(screen.getByRole('button', { name: 'Mở phiếu chuyển lỗi / hủy' }))
+    const search = new URLSearchParams((await screen.findByTestId('doc-form')).textContent ?? '')
+    expect(apiPost).not.toHaveBeenCalled()
+    expect(search.get('warehouse_id')).toBe('16')
+    expect(search.get('to_warehouse_id')).toBe('12')
+  })
+
+  it('switches back to internal-move when the from sub changes from defect to a normal one', async () => {
+    const user = renderDialog(15)
+    expect(screen.getByRole('button', { name: 'Mở phiếu chuyển lỗi / hủy' })).toBeInTheDocument()
+    await chooseSelect(user, 'Kho con đi', 'Nguyên liệu')
+    await chooseSelect(user, 'Kho con đến', 'Bao bì')
+    expect(screen.getByRole('button', { name: 'Ghi nhận' })).toBeInTheDocument()
   })
 
   it('carries the owner of held goods to the transfer form', async () => {

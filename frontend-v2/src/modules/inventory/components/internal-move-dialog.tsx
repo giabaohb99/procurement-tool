@@ -36,9 +36,9 @@ const BALANCE_PAGE_SIZE = 100
  * Hộp *Chuyển giữa kho con* (tệp 05 D15): chuyển một dòng tồn sang kho con khác của CÙNG kho vật lý, một bước, sổ ghi ngay
  * (`POST /api/stock/docs/internal-move`, không nháp, không duyệt).
  *
- * Kho con đến là Lỗi hoặc Hủy thì KHÔNG gọi đường đó (máy chặn theo luật 32): nút đổi thành *Mở phiếu chuyển lỗi / hủy*, mở
- * phiếu chuyển thường điền sẵn, ô Ghi chú bắt buộc, máy xếp phiếu vào kiểu chuyển lỗi / hủy. Chuyển sang kho vật lý khác
- * cũng đi bằng phiếu chuyển thường (liên kết cuối hộp).
+ * Kho con đi HOẶC kho con đến là Lỗi / Hủy (N4-1) thì KHÔNG gọi đường đó (máy chặn theo luật 32): nút đổi thành *Mở phiếu
+ * chuyển lỗi / hủy*, mở phiếu chuyển điền sẵn, ô Ghi chú bắt buộc, qua bước xác nhận; máy xếp phiếu vào kiểu chuyển lỗi / hủy.
+ * Chuyển sang kho vật lý khác cũng đi bằng phiếu chuyển thường (liên kết cuối hộp).
  */
 export function InternalMoveDialog({ site, fromSubId, onClose }: InternalMoveDialogProps) {
   return (
@@ -89,8 +89,11 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
     lineOptions.unshift({ value: String(balance.id), label: `${balance.product_code} · ${balance.product_name ?? ''}`, hint: describeBalance(balance) })
   }
 
+  const fromSub = subs.find((sub) => String(sub.id) === fromId)
   const toSub = subs.find((sub) => String(sub.id) === toId)
-  const viaDoc = needsDefectTransfer(toSub?.sub_kind)
+  //  N4-1: đầu đi HOẶC đầu đến là Lỗi / Hủy thì rẽ sang phiếu chuyển trước khi gọi gì, không thử internal-move rồi bắt lỗi.
+  const viaDoc = needsDefectTransfer(fromSub?.sub_kind, toSub?.sub_kind)
+  const defectEnd = needsDefectTransfer(toSub?.sub_kind, null) ? toSub : fromSub
 
   const changeFrom = (value: string) => {
     setFromId(value)
@@ -180,7 +183,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
       <DialogHeader>
         <DialogTitle>Chuyển giữa kho con</DialogTitle>
         <DialogDescription>
-          Chuyển hàng giữa hai kho con của {site.name}. Lưu là sổ ghi ngay, không qua bước duyệt. Chuyển vào kho con Lỗi hoặc
+          Chuyển hàng giữa hai kho con của {site.name}. Lưu là sổ ghi ngay, không qua bước duyệt. Hàng ra hoặc vào kho con Lỗi,
           Hủy thì lập phiếu chuyển có ghi lý do.
         </DialogDescription>
       </DialogHeader>
@@ -241,8 +244,8 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
       </div>
       {viaDoc ? (
         <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950">
-          {toSub?.name} là kho con {toSub?.sub_kind_label || 'Lỗi / Hủy'}: không ghi nhận nội bộ được. Bấm nút dưới để mở phiếu
-          chuyển điền sẵn, ghi lý do ở ô Ghi chú rồi lưu.
+          {defectEnd?.name} là kho con {defectEnd?.sub_kind_label || 'Lỗi / Hủy'}: hàng ra, vào kho con này không ghi nhận nội bộ
+          được. Bấm nút dưới để mở phiếu chuyển điền sẵn, ghi lý do ở ô Ghi chú, lưu rồi xác nhận.
         </p>
       ) : (
         <div className="space-y-1.5">

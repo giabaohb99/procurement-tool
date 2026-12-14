@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { ITEM_ROLE, labelOf, STOCK_OWNER } from '@/shared/constants/statuses'
+import { ITEM_ROLE, labelOf, STOCK_DOC_TYPE_CODE, STOCK_OWNER } from '@/shared/constants/statuses'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useClearUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
@@ -37,6 +37,7 @@ import {
   sortSubColumns,
   splitSubColumns,
 } from '../utils/site-stock'
+import { buildDocForWarehouseUrl } from '../utils/stock-doc-prefill'
 import { allowedSort } from '../utils/stock-matrix'
 import { LEDGER_REPORT_CODE } from '../utils/stock-report-params'
 import { InternalMoveDialog } from './internal-move-dialog'
@@ -168,8 +169,8 @@ interface SiteStockPanelProps {
  * *Tất cả kho con*: mỗi mã + thương hiệu một dòng, mỗi kho con có tính một cột (bấm số mở Sổ giao dịch), *Tồn tại kho*, giá,
  * cột Hủy / Giữ hộ (*không tính*), *Đang tới*, *ĐMH đang về*, mức, tình trạng. Bấm tiêu đề cột hoặc nút kho con thì xem riêng
  * kho con đó: mỗi dòng tồn một dòng; Chờ kiểm có *Kiểm xong* ở từng dòng (A1 chốt theo dòng). Nút *Chuyển giữa kho con*
- * (D15) và *Lập phiếu chuyển ra* ở Lỗi / Hủy cùng mở hộp `InternalMoveDialog`: kho con đến thường thì ghi nhận ngay, Lỗi /
- * Hủy thì mở phiếu chuyển có ghi lý do.
+ * (D15) mở hộp `InternalMoveDialog`: hai đầu đều là kho con thường thì ghi nhận ngay, có đầu Lỗi / Hủy thì mở phiếu chuyển có
+ * ghi lý do (N4-1). *Lập phiếu chuyển ra* ở Lỗi / Hủy mở thẳng phiếu chuyển.
  *
  * Giao diện không tự tính số: thiếu so với mức lấy `short_qty`, tồn tại kho lấy `on_hand_qty`. Cột tiền chỉ có khi người xem giữ
  * `stock_value.read` VÀ máy chủ trả `can_see_value`; *ĐMH đang về* ghi *—* khi máy chủ trả `can_see_incoming = false`.
@@ -635,8 +636,18 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
                 Kiểm xong: bấm nút ở từng dòng hàng, nhập số đạt (sang kho dùng được) và không đạt (sang Lỗi).
               </span>
             )}
-            {subAction === 'move-out' && canMove && (
-              <Button type="button" size="sm" onClick={() => setMoveFrom(selectedSub.id)}>
+            {subAction === 'move-out' && canCreateDoc && site.is_active && (
+              //  N4-1: hàng ra khỏi Lỗi / Hủy luôn là phiếu chuyển có lý do, qua xác nhận; mở thẳng phiếu, không qua hộp ghi
+              //  nhận nội bộ.
+              <Button
+                type="button"
+                size="sm"
+                onClick={() =>
+                  navigate(
+                    buildDocForWarehouseUrl(STOCK_DOC_TYPE_CODE.TRANSFER, { id: selectedSub.id, company_id: site.company_id }),
+                  )
+                }
+              >
                 Lập phiếu chuyển ra
               </Button>
             )}
