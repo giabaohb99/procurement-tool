@@ -13,14 +13,13 @@ export type StockDocHeaderField =
   | 'invoice_no'
   | 'ext_order_code'
   | 'sales_order_code'
-  | 'extra_cost'
   | 'cost_note'
   | 'delivery'
 
 const { RECEIPT, ISSUE, TRANSFER, ADJUSTMENT } = STOCK_DOC_TYPE_CODE
 
 const FIELDS_BY_TYPE: Record<number, readonly StockDocHeaderField[]> = {
-  [RECEIPT]: ['partner_id', 'source_code', 'invoice_no', 'ext_order_code', 'sales_order_code', 'extra_cost', 'delivery'],
+  [RECEIPT]: ['partner_id', 'source_code', 'invoice_no', 'ext_order_code', 'sales_order_code', 'delivery'],
   [ISSUE]: [
     'partner_id',
     'source_code',

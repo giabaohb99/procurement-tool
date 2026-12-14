@@ -4,6 +4,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { StockDoc } from '../types/stock-doc'
+
+const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
+vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn(), info: vi.fn(), warning: vi.fn() } }))
 import { StockDocDetailPage } from './stock-doc-detail-page'
 
 const apiGet = vi.fn()
@@ -109,6 +112,7 @@ function renderPage() {
 beforeEach(() => {
   apiGet.mockReset()
   apiPost.mockReset()
+  toastError.mockReset()
   apiPatch.mockReset()
   apiGet.mockImplementation((url: string) =>
     Promise.resolve(url === '/api/stock/docs/5' ? draftDoc() : { total: 0, items: [] }),
@@ -142,6 +146,53 @@ describe('StockDocDetailPage', () => {
     const payload = apiPatch.mock.calls[0][1] as { note: string; lines: Record<string, unknown>[] }
     expect(payload.note).toBe('sửa')
     expect(payload.lines[0]).toMatchObject({ id: 85, aged_from: '2026-05-05' })
+  })
+})
+
+describe('StockDocDetailPage, transfer into Lỗi / Hủy (D15)', () => {
+  const defectDraft = (over: Partial<StockDoc> = {}) =>
+    draftDoc({
+      doc_type: 3,
+      to_warehouse_id: 40,
+      to_warehouse_name: 'Lỗi',
+      transfer_kind: 2,
+      transfer_kind_label: 'Chuyển lỗi / hủy',
+      ...over,
+    })
+
+  it('labels the doc and marks the note as the required reason', async () => {
+    mockDoc(defectDraft())
+    renderPage()
+    expect(await screen.findByText('Chuyển lỗi / hủy')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Ghi chú \(lý do chuyển lỗi \/ hủy\)/)).toBeInTheDocument()
+  })
+
+  it('does not save or confirm while the reason is empty, and says why', async () => {
+    mockDoc(defectDraft())
+    renderPage()
+    const note = await screen.findByLabelText(/Ghi chú \(lý do/)
+    fireEvent.change(note, { target: { value: '   ' } })
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Xác nhận/ }))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Phiếu chuyển lỗi / hủy phải ghi lý do (ô Ghi chú)'))
+    expect(apiPatch).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('saves once the reason is written', async () => {
+    mockDoc(defectDraft())
+    renderPage()
+    fireEvent.change(await screen.findByLabelText(/Ghi chú \(lý do/), { target: { value: 'Rách bao' } })
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    expect((apiPatch.mock.calls[0][1] as { note: string }).note).toBe('Rách bao')
+  })
+
+  it('keeps a plain transfer free of the reason rule', async () => {
+    mockDoc(defectDraft({ transfer_kind: 0, transfer_kind_label: 'Chuyển thường', to_warehouse_name: 'Thành phẩm' }))
+    renderPage()
+    expect(await screen.findByLabelText('Ghi chú')).toBeInTheDocument()
+    expect(screen.queryByText('Chuyển lỗi / hủy')).not.toBeInTheDocument()
   })
 })
 
@@ -300,6 +351,14 @@ describe('StockDocDetailPage line dialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Đóng' })).toBeInTheDocument()
   })
 
+  it('has no purchase extra cost box or cost switch on a draft receipt, even if the doc carries one (D17)', async () => {
+    mockDoc(twoLineDoc({ extra_cost: '250000.00', extra_cost_in_stock: true }))
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Xem chi tiết dòng 1' })).toBeInTheDocument()
+    expect(screen.queryByText(/Chi phí kèm lần nhập/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Cộng vào giá vốn')).not.toBeInTheDocument()
+  })
+
   it('hides price fields when the server withholds prices (user without stock_value)', async () => {
     //  Máy chủ che giá: `can_see_value` false, mọi dòng `unit_cost` / `amount` rỗng. Hộp không được bày ô giá trống.
     mockDoc(twoLineDoc({ status: 2, can_see_value: false }))
@@ -311,6 +370,38 @@ describe('StockDocDetailPage line dialog', () => {
     expect(within(dialog).queryByRole('region', { name: 'Giá và tiền' })).not.toBeInTheDocument()
     expect(within(dialog).queryByText(/Đơn giá/)).not.toBeInTheDocument()
     expect(within(dialog).queryByText(/Thành tiền/)).not.toBeInTheDocument()
+  })
+
+  it('hides every money field on a draft plain receipt from someone without stock_value.read (D18)', async () => {
+    deniedPermissions.add('stock_value.read')
+    try {
+      const base = twoLineDoc()
+      mockDoc({ ...base, lines: (base.lines ?? []).map((line) => ({ ...line, unit_cost: '5000.0000', amount: '50000.00' })) })
+      renderPage()
+      fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết dòng 1' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).queryByRole('region', { name: 'Giá và tiền' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('columnheader', { name: /Đơn giá/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('columnheader', { name: /Thành tiền/ })).not.toBeInTheDocument()
+    } finally {
+      deniedPermissions.clear()
+    }
+  })
+
+  it('hides money when the server says the doc price is outside the viewer company scope (D18)', async () => {
+    mockDoc(twoLineDoc({ can_see_value: false }))
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết dòng 1' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).queryByRole('region', { name: 'Giá và tiền' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the price box on a draft receipt for someone with stock_value.read', async () => {
+    mockDoc(twoLineDoc())
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết dòng 1' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('region', { name: 'Giá và tiền' })).toBeInTheDocument()
   })
 
   it('shows price fields on a confirmed receipt when the server sends prices', async () => {

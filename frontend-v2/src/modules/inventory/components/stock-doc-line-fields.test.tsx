@@ -51,8 +51,16 @@ describe('PO-linked line on a draft receipt (doc Kho 03 section 6.3)', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('still lets a free line type its price', () => {
-    renderCell('unit_cost', emptyLine({ product_id: 5 }))
-    expect(screen.getByLabelText('Đơn giá dòng 1')).toBeInTheDocument()
+  it('shows the price of a free line on a draft as read-only text, no input (D19)', () => {
+    renderCell('unit_cost', emptyLine({ product_id: 5, unit_cost: 4200 }))
+    expect(screen.queryByLabelText('Đơn giá dòng 1')).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByText('4.200')).toBeInTheDocument()
+  })
+
+  it('has no VAT input on a draft either (D19)', () => {
+    renderCell('vat_rate', emptyLine({ product_id: 5, vat_rate: 8 }))
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByText('8%')).toBeInTheDocument()
   })
 })

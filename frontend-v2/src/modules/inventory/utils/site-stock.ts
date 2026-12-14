@@ -58,6 +58,25 @@ export function describeStockStatus(row: StockStatusInput, formatQty: (value: nu
   return { tone: 'ok', text: 'Đủ' }
 }
 
+/**
+ * Chữ của ô *Số mã* một kho con (thẻ kho con, bảng kho con trong hộp sửa): có `item_count` thì bày số mã như bản phác
+ * (*12 mã*, *Trống*); máy chủ cũ chưa trả trường đó thì quay về *Có hàng* / *Trống* theo `has_stock`.
+ */
+export function describeSubStock(
+  sub: { has_stock: boolean; item_count?: number | null },
+  formatQty: (value: number) => string,
+): string {
+  if (typeof sub.item_count === 'number') return sub.item_count > 0 ? `${formatQty(sub.item_count)} mã` : 'Trống'
+  return sub.has_stock ? 'Có hàng' : 'Trống'
+}
+
+/** Ô *Tình trạng* của dòng ở kho con Lỗi, Hủy (tệp 05 mục 4.2): hàng ở đó đang chờ người xử lý. Kho con khác: không có chữ. */
+export function describeSubLineState(kind: number): string {
+  if (kind === SUB_KIND.DEFECT) return 'Chờ xử lý'
+  if (kind === SUB_KIND.SCRAP) return 'Chờ tiêu hủy'
+  return ''
+}
+
 /** Kho con Dùng được đầu tiên theo thứ tự cột: nút *Lập phiếu* chọn sẵn kho con này (plan 0.3 G8). */
 export function getFirstUsableSub(subs: SubWarehouse[]): SubWarehouse | undefined {
   return sortSubColumns(subs).find((sub) => sub.sub_kind === SUB_KIND.USABLE)
@@ -68,6 +87,14 @@ export function getSubAction(kind: number): 'qc-done' | 'move-out' | null {
   if (kind === SUB_KIND.PENDING_QC) return 'qc-done'
   if (kind === SUB_KIND.DEFECT || kind === SUB_KIND.SCRAP) return 'move-out'
   return null
+}
+
+/**
+ * Kho con đến là Lỗi hoặc Hủy (tệp 05 D15, luật 32): không ghi nhận nội bộ được, phải lập phiếu chuyển thường có ghi lý do để
+ * máy xếp vào kiểu chuyển lỗi / hủy.
+ */
+export function needsDefectTransfer(kind: number | null | undefined): boolean {
+  return kind === SUB_KIND.DEFECT || kind === SUB_KIND.SCRAP
 }
 
 /**

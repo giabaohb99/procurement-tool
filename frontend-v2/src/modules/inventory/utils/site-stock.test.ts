@@ -4,6 +4,8 @@ import { formatQuantity } from '@/shared/utils/format-money'
 import {
   buildSubLedgerUrl,
   describeStockStatus,
+  describeSubLineState,
+  describeSubStock,
   formatCompactMoney,
   getFirstUsableSub,
   getSubAction,
@@ -92,5 +94,25 @@ describe('compact money', () => {
     expect(formatCompactMoney(null)).toBe('')
     expect(formatCompactMoney(undefined)).toBe('')
     expect(formatCompactMoney(Number.NaN)).toBe('')
+  })
+})
+
+describe('describeSubStock', () => {
+  it('prints the item count when the server sends it, even when has_stock disagrees', () => {
+    expect(describeSubStock({ has_stock: false, item_count: 3 }, formatQuantity)).toBe('3 mã')
+    expect(describeSubStock({ has_stock: true, item_count: 0 }, formatQuantity)).toBe('Trống')
+  })
+
+  it('falls back to has_stock when item_count is missing or null', () => {
+    expect(describeSubStock({ has_stock: true }, formatQuantity)).toBe('Có hàng')
+    expect(describeSubStock({ has_stock: false, item_count: null }, formatQuantity)).toBe('Trống')
+  })
+})
+
+describe('describeSubLineState', () => {
+  it('says what waits in the defect and scrap sub warehouses, nothing elsewhere', () => {
+    expect(describeSubLineState(3)).toBe('Chờ xử lý')
+    expect(describeSubLineState(5)).toBe('Chờ tiêu hủy')
+    for (const kind of [0, 1, 2, 4, 99]) expect(describeSubLineState(kind)).toBe('')
   })
 })

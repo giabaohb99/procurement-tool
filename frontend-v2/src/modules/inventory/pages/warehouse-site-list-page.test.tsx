@@ -115,14 +115,13 @@ describe('WarehouseSiteListPage (screen 1)', () => {
     expect(within(getRowOf('AGRI')).queryByText('Chưa bật sổ')).toBeNull()
   })
 
-  it('gives the port warehouse its two sub warehouses and no edit button', async () => {
+  it('gives the port warehouse its two sub warehouses', async () => {
     renderAt()
     await screen.findByText('KHOCANG')
     const row = getRowOf('KHOCANG')
     expect(within(row).getByText('Hàng về cảng')).toBeInTheDocument()
     expect(within(row).getByText('Chờ thông quan')).toBeInTheDocument()
     expect(within(row).getByText('Hệ thống')).toBeInTheDocument()
-    expect(within(row).queryByRole('button', { name: 'Sửa' })).toBeNull()
     //  Kho hệ thống không đặt mức: bày gạch, không bày 0.
     expect(within(row).getByText('-')).toBeInTheDocument()
   })
@@ -145,25 +144,53 @@ describe('WarehouseSiteListPage (screen 1)', () => {
     expect(within(dialog).queryByText(/Kho cha|Là kho tổng/)).toBeNull()
   })
 
-  it('labels the total row Kho tổng (chỉ xem) and opens screen 3 from it', async () => {
-    const user = userEvent.setup()
+  it('has no action column: no Xem or Sửa button on any row (D16)', async () => {
     renderAt()
-    await screen.findByText('KHOTONG')
-    const row = getRowOf('KHOTONG')
-    expect(within(row).getByText('Kho tổng (chỉ xem)')).toBeInTheDocument()
-    expect(within(row).queryByRole('button', { name: 'Sửa' })).toBeNull()
-    await user.click(within(row).getByRole('button', { name: 'Xem' }))
-    expect(await screen.findByText('màn 3')).toBeInTheDocument()
+    await screen.findByText('DEGOCT')
+    expect(screen.queryByRole('columnheader', { name: 'Thao tác' })).toBeNull()
+    for (const code of ['KHOTONG', 'DEGOCT', 'KHOCANG']) {
+      expect(within(getRowOf(code)).queryByRole('button', { name: /^(Xem|Sửa)$/ })).toBeNull()
+    }
+    //  Thêm kho vẫn ở màn 1.
+    expect(screen.getByRole('button', { name: /Thêm kho/ })).toBeInTheDocument()
   })
 
-  it('opens screen 2 for a system warehouse too (read-only there, D3)', async () => {
+  it.each([
+    ['KHOTONG', 'màn 3'],
+    ['DEGOCT', 'màn 2 #10'],
+    ['KHOCANG', 'màn 2 #95'],
+  ])('opens the right screen when the %s row is clicked', async (code, screenText) => {
     const user = userEvent.setup()
     renderAt()
-    await screen.findByText('KHOCANG')
-    const row = getRowOf('KHOCANG')
-    expect(within(row).getByText(/chờ thông quan hoặc đã về cảng/)).toBeInTheDocument()
-    await user.click(within(row).getByRole('button', { name: 'Xem' }))
-    expect(await screen.findByText('màn 2 #95')).toBeInTheDocument()
+    await screen.findByText(code)
+    if (code === 'KHOTONG') expect(within(getRowOf(code)).getByText('Kho tổng (chỉ xem)')).toBeInTheDocument()
+    if (code === 'KHOCANG') expect(within(getRowOf(code)).getByText(/chờ thông quan hoặc đã về cảng/)).toBeInTheDocument()
+    await user.click(within(getRowOf(code)).getByText(code, { exact: true }))
+    expect(await screen.findByText(screenText)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['KHOTONG', 'màn 3'],
+    ['AGRI', 'màn 2 #20'],
+    ['VANCHUYEN', 'màn 2 #90'],
+  ])('opens the %s row with Enter after tabbing to it', async (code, screenText) => {
+    const user = userEvent.setup()
+    renderAt()
+    await screen.findByText(code)
+    const row = getRowOf(code)
+    expect(row).toHaveAttribute('tabindex', '0')
+    row.focus()
+    expect(row).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText(screenText)).toBeInTheDocument()
+  })
+
+  it('does not open a row when Enter is pressed in the search box', async () => {
+    const user = userEvent.setup()
+    renderAt()
+    await screen.findByText('DEGOCT')
+    await user.type(screen.getByRole('textbox', { name: 'Tìm kho' }), 'dego{Enter}')
+    expect(screen.queryByText(/^màn /)).toBeNull()
   })
 
   it('finds a site by the code of one of its sub warehouses', async () => {
@@ -191,11 +218,13 @@ describe('WarehouseSiteListPage (screen 1)', () => {
     expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
   })
 
-  it('hides add and edit without the warehouse write rights', async () => {
+  it('hides Thêm kho without warehouse.create, rows still open', async () => {
+    const user = userEvent.setup()
     granted = new Set(['warehouse.read'])
     renderAt()
     await screen.findByText('DEGOCT')
     expect(screen.queryByRole('button', { name: /Thêm kho/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull()
+    await user.click(screen.getByText('DEGOCT', { exact: true }))
+    expect(await screen.findByText('màn 2 #10')).toBeInTheDocument()
   })
 })

@@ -73,7 +73,7 @@ export const DEGO_CT = makeSite({
   item_count: 128,
   short_count: 3,
   subs: [
-    makeSub({ id: 11, code: 'NLDEGO', name: 'Nguyên liệu', sub_kind: 1, has_docs: true, has_stock: true }),
+    makeSub({ id: 11, code: 'NLDEGO', name: 'Nguyên liệu', sub_kind: 1, has_docs: true, has_stock: true, item_count: 40 }),
     makeSub({
       id: 12,
       code: 'VTBBDEGO',
@@ -81,13 +81,15 @@ export const DEGO_CT = makeSite({
       sub_kind: 1,
       has_docs: true,
       has_stock: true,
+      item_count: 1250,
       item_group_ids: [7],
       item_group_names: ['Vật tư bao bì'],
     }),
+    //  Không có `item_count`: như máy chủ cũ, ô Hàng quay về Có hàng / Trống.
     makeSub({ id: 13, code: 'TPDEGO', name: 'Thành phẩm', sub_kind: 1, has_stock: true }),
-    makeSub({ id: 14, code: 'DEGOCTQ', name: 'Chờ kiểm', sub_kind: 2, has_docs: true, has_stock: true }),
-    makeSub({ id: 15, code: 'DEGOCTL', name: 'Lỗi', sub_kind: 3, has_stock: true }),
-    makeSub({ id: 16, code: 'DEGOCTH', name: 'Hủy', sub_kind: 5, uses_stock_ledger: false }),
+    makeSub({ id: 14, code: 'DEGOCTQ', name: 'Chờ kiểm', sub_kind: 2, has_docs: true, has_stock: true, item_count: 1 }),
+    makeSub({ id: 15, code: 'DEGOCTL', name: 'Lỗi', sub_kind: 3, has_stock: true, item_count: 2 }),
+    makeSub({ id: 16, code: 'DEGOCTH', name: 'Hủy', sub_kind: 5, uses_stock_ledger: false, item_count: 0 }),
   ],
 })
 
@@ -117,7 +119,7 @@ export const TRANSIT = makeSite({
   is_system: true,
   company_id: null,
   company_name: '',
-  subs: [makeSub({ id: 91, code: 'VANCHUYEN1', name: 'Đang vận chuyển', sub_kind: 1 })],
+  subs: [makeSub({ id: 91, code: 'VANCHUYEN1', name: 'Hàng đang đi đường', sub_kind: 0 })],
 })
 
 export const PORT = makeSite({
@@ -209,6 +211,25 @@ export const PENDING_ROW: SubStockRow = {
   value: 120000,
   last_in_date: '2026-12-10',
   last_out_date: null,
+  last_in_doc_id: 224,
+  last_in_doc_code: 'PNK00224',
+  last_in_reason: 'Nhập mua chờ kiểm',
+}
+
+/** Dòng ở kho con Lỗi: lần vào gần nhất chưa có phiếu (máy chủ trả rỗng) để kiểm ô để trống. */
+export const DEFECT_ROW: SubStockRow = {
+  ...PENDING_ROW,
+  product_id: 502,
+  product_code: 'TP1103',
+  product_name: 'Trà gừng 1103',
+  brand_id: 3,
+  brand_name: 'Dego',
+  lot_code: '',
+  qty: 20,
+  last_in_date: null,
+  last_in_doc_id: null,
+  last_in_doc_code: '',
+  last_in_reason: '',
 }
 
 export function makeMatrixResult<Row>(items: Row[], canSeeValue = true): SiteMatrixResult<Row> {

@@ -57,6 +57,9 @@ export interface StockDocLine {
 
 export interface StockDoc {
   id: number
+  /** Kiểu phiếu chuyển (D15, `TRANSFER_KIND_CODE`): 0 chuyển thường, 1 ghi nhận nội bộ, 2 chuyển lỗi / hủy. Máy chủ tự xếp. */
+  transfer_kind?: number
+  transfer_kind_label?: string
   /** Số tạm, cấp lúc tạo. */
   code: string
   /** Số chính thức, cấp lúc xác nhận. */
@@ -102,6 +105,7 @@ export interface StockDoc {
   ext_order_code: string
   sales_order_code: string
   cost_note: string
+  /** D17 (14/12/2026): màn phiếu không hiện, không gửi; chi phí mua sẽ là chứng từ riêng ở phần tiền. */
   extra_cost?: DecimalValue
   extra_cost_in_stock?: boolean
   extra_cost_note?: string
@@ -158,6 +162,27 @@ export interface StockPreviewResult {
   warnings: StockRuleIssue[]
   lines: StockPreviewLine[]
   doc?: StockDoc
+}
+
+/**
+ * Vào của `POST /api/stock/docs/internal-move` (`InternalMoveIn`, tệp 05 D15): chuyển giữa hai kho con cùng kho vật lý, máy
+ * lập và xác nhận ngay. Kho con đến là Lỗi / Hủy thì máy chặn (luật 32): màn không gọi đường này mà mở phiếu chuyển thường.
+ */
+export interface InternalMovePayload {
+  company_id: number
+  from_sub_id: number
+  to_sub_id: number
+  doc_date?: string
+  note: string
+  lines: {
+    product_id: number
+    brand_id: number | null
+    condition: number
+    lot_id: number | null
+    owner_type: number
+    owner_id: number
+    qty: number
+  }[]
 }
 
 export interface StockReason {
@@ -268,8 +293,6 @@ export interface StockDocHeaderDraft {
   ext_order_code: string
   sales_order_code: string
   cost_note: string
-  extra_cost: number
-  extra_cost_in_stock: boolean
   requested_by: number | null
   deliverer_name: string
   receiver_name: string

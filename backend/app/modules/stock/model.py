@@ -82,6 +82,7 @@ class StockDoc(Base, AuditMixin):
 
     code: Mapped[str] = mapped_column(String(30), unique=True)             # số tạm, sinh lúc tạo
     doc_type: Mapped[int] = mapped_column(SmallInteger)                    # `StockDocType`
+    transfer_kind: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")   # `TransferKind`, chỉ phiếu chuyển
     reason_id: Mapped[int | None] = _fk("tab_stock_reason.id", nullable=True)
     status: Mapped[int] = mapped_column(SmallInteger, default=1)           # `StockDocStatus`
     doc_date: Mapped[date] = mapped_column(Date)                           # ngày hàng thật sự vào, ra

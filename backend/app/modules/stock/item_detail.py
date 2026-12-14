@@ -64,6 +64,8 @@ def _kpi(viewer: Viewer, product: Product, site, params: dict, tree) -> dict:
             "avg_cost": (value / qty).quantize(Decimal("0.0001")) if value is not None and qty > 0 else None,
             "value": value if rows else (ZERO if viewer.can_value else None),
             "min_qty": sum(mins, ZERO) if mins else None, "short_qty": short,
+            #  Ô mức có phần mức chung (không thương hiệu) thì giao diện ghi *mức chung*, cùng nghĩa cờ của dòng.
+            "level_common": any(r.get("level_common") for r in rows if r.get("min_qty") is not None),
             "reorder_qty": max(ZERO, short - (sums["incoming_qty"] or ZERO)) if short is not None and viewer.can_incoming else None}
 
 

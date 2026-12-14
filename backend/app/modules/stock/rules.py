@@ -13,8 +13,8 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.core import app_settings
-from app.core.stock_codes import (PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType, SubWarehouseKind,
-                                  WarehouseLevel, WarehouseType)
+from app.core.stock_codes import (SUB_KIND_TO_DEFECT, PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType,
+                                  SubWarehouseKind, TransferKind, WarehouseLevel, WarehouseType)
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import get_descendant_ids
@@ -465,6 +465,31 @@ def _check_backdate(ctx: DocContext) -> list[Issue]:
                        f"chốt sổ kho xác nhận được, hoặc sửa ngày từ {earliest:%d/%m/%Y} trở đi")]
 
 
+def _check_transfer_kind(ctx: DocContext) -> list[Issue]:
+    """Luật 32 (plan bản 0.5 mục 4.1, 05-man-hinh D15): *ghi nhận nội bộ* và *chuyển lỗi / hủy* chỉ trong cùng một kho vật lý;
+    ghi nhận nội bộ không đưa hàng vào kho con Lỗi / Hủy; đưa hàng vào Lỗi / Hủy cùng kho vật lý phải là phiếu chuyển lỗi / hủy
+    và có ghi lý do. Phiếu hủy được miễn."""
+    from .doc_service import expected_transfer_kind, same_site
+
+    doc = ctx.doc
+    kind = int(doc.transfer_kind or 0)
+    if ctx.is_reversal:
+        return []
+    if int(doc.doc_type) != int(StockDocType.TRANSFER):
+        return [_block(32, "Chỉ phiếu chuyển mới có kiểu ghi nhận nội bộ hoặc chuyển lỗi / hủy")] if kind else []
+    if kind and not same_site(ctx.warehouse, ctx.to_warehouse):
+        return [_block(32, "Ghi nhận nội bộ và phiếu chuyển lỗi / hủy chỉ dùng giữa hai kho con của cùng một kho vật lý")]
+    target_kind = int(ctx.to_warehouse.sub_kind or 0) if ctx.to_warehouse is not None else 0
+    if kind == int(TransferKind.INTERNAL) and target_kind in SUB_KIND_TO_DEFECT:
+        return [_block(32, "Đưa hàng vào kho con Lỗi hoặc Hủy phải lập phiếu chuyển lỗi / hủy, không ghi nhận nội bộ")]
+    if kind != expected_transfer_kind(doc, ctx.warehouse, ctx.to_warehouse):
+        return [_block(32, "Đưa hàng vào kho con Lỗi hoặc Hủy trong cùng kho vật lý phải là phiếu chuyển lỗi / hủy; lưu lại phiếu "
+                           "để máy xếp lại kiểu phiếu")]
+    if kind == int(TransferKind.TO_DEFECT) and not (doc.note or "").strip():
+        return [_block(32, "Phiếu chuyển lỗi / hủy phải ghi lý do (ô Ghi chú)")]
+    return []
+
+
 def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_maker_checker: bool = True) -> list[Issue]:
     """Mọi luật kiểm trước khi tính tồn. Trả cả lỗi chặn lẫn cảnh báo; nơi gọi tách theo `level`."""
     issues = _check_header(ctx)
@@ -478,4 +503,5 @@ def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_make
     issues += _check_deliveries(db, ctx)
     issues += _check_opening(db, ctx)
     issues += _check_people(ctx, actor_id, enforce_maker_checker)
+    issues += _check_transfer_kind(ctx)
     return issues

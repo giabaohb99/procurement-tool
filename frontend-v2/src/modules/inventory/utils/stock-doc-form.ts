@@ -106,8 +106,6 @@ export function emptyHeader(docType: number, today: string): StockDocHeaderDraft
     ext_order_code: '',
     sales_order_code: '',
     cost_note: '',
-    extra_cost: 0,
-    extra_cost_in_stock: true,
     requested_by: null,
     deliverer_name: '',
     receiver_name: '',
@@ -137,8 +135,6 @@ export function headerFromDoc(doc: StockDoc): StockDocHeaderDraft {
     ext_order_code: doc.ext_order_code ?? '',
     sales_order_code: doc.sales_order_code ?? '',
     cost_note: doc.cost_note ?? '',
-    extra_cost: toNumber(doc.extra_cost) ?? 0,
-    extra_cost_in_stock: doc.extra_cost_in_stock ?? true,
     requested_by: doc.requested_by ?? null,
     deliverer_name: doc.deliverer_name ?? '',
     receiver_name: doc.receiver_name ?? '',
@@ -292,12 +288,14 @@ export function buildDocPayload(
   header: StockDocHeaderDraft,
   lines: StockDocLineDraft[],
   posted: boolean,
+  /** D18: người thiếu quyền xem giá không gửi ô tiền nào; máy chủ giữ hoặc tự điền giá. */
+  withPrices = true,
 ): Record<string, unknown> {
   if (posted) {
     return Object.fromEntries(POSTED_EDITABLE_FIELDS.map((field) => [field, header[field]]))
   }
   const transfer = isTransferDoc(header.doc_type)
-  const withCost = typesUnitCost(header.doc_type)
+  const withCost = withPrices && typesUnitCost(header.doc_type)
   const negativeOk = allowsNegativeQty(header.doc_type)
   return {
     doc_type: header.doc_type,
@@ -316,8 +314,6 @@ export function buildDocPayload(
     ext_order_code: header.ext_order_code,
     sales_order_code: header.sales_order_code,
     cost_note: header.cost_note,
-    extra_cost: withCost ? header.extra_cost || 0 : 0,
-    extra_cost_in_stock: header.extra_cost_in_stock,
     deliverer_name: header.deliverer_name,
     receiver_name: header.receiver_name,
     delivery_address: header.delivery_address,
@@ -350,11 +346,10 @@ export function buildDocPayload(
           entry_factor: entry ? line.entry_factor || 1 : 1,
           ...(entry && priced && line.entry_unit_cost !== null ? { entry_unit_cost: line.entry_unit_cost } : {}),
           //  Dòng theo ĐMH: giá do máy điền lúc xác nhận, không gửi giá nào.
-          unit_cost: priced ? line.unit_cost : null,
-          vat_rate: withCost ? line.vat_rate : null,
+          ...(withPrices ? { unit_cost: priced ? line.unit_cost : null, vat_rate: withCost ? line.vat_rate : null } : {}),
           pack_qty: line.pack_qty,
           pack_size: line.pack_size,
-          sale_price: line.sale_price,
+          ...(withPrices ? { sale_price: line.sale_price } : {}),
           note: line.note,
           //  Kiểm kê bản nhẹ, chỉ phiếu điều chỉnh: gửi cờ dòng đếm và số đếm; máy chủ tự tính số chênh theo sổ.
           ...(negativeOk

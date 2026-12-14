@@ -125,6 +125,27 @@ class StockDocUpdate(BaseModel):
     lines: list[StockDocLineIn] | None = Field(None, max_length=MAX_DOC_LINES)
 
 
+class InternalMoveLineIn(BaseModel):
+    product_id: RefId
+    brand_id: RefId | None = None
+    condition: int = Field(1, ge=1, le=4)   # tình trạng của dòng tồn ở kho con đi (máy ghi lại theo loại kho con nếu có)
+    lot_id: RefId | None = None
+    owner_type: int = Field(1, ge=1, le=3)
+    owner_id: ZeroId = 0
+    qty: Annotated[Decimal, Field(max_digits=18, decimal_places=3, gt=0)]
+
+
+class InternalMoveIn(BaseModel):
+    """Ghi nhận nội bộ (05-man-hinh D15): chuyển giữa hai kho con cùng kho vật lý, máy lập và xác nhận ngay."""
+
+    company_id: RefId
+    from_sub_id: RefId
+    to_sub_id: RefId
+    doc_date: DocDate | None = None       # trống là hôm nay
+    note: Str500 = ""
+    lines: list[InternalMoveLineIn] = Field(min_length=1, max_length=MAX_DOC_LINES)
+
+
 class StockDocConfirm(BaseModel):
     acknowledged: bool = False            # đã đọc cảnh báo; thiếu cờ mà có cảnh báo thì chưa xác nhận
 

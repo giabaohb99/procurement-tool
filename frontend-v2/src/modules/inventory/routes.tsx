@@ -153,9 +153,11 @@ export const inventoryModule: ErpModule = {
       }),
     },
     {
+      //  Màn 2 Chi tiết kho vật lý (bao-CR-810 phần B, tệp 05 mục 4.2): ba thẻ, năm ô số, bảng tồn mỗi kho con một cột.
+      //  Thay màn chi tiết kho cũ; nhóm Thủ kho cũ mở từ nút *Gán thủ kho* ở thẻ Thông tin chung (D9).
       path: `${appRoutes.inventory.warehouses}/:id`,
       lazy: async () => ({
-        Component: (await import('./pages/warehouse-detail-page')).WarehouseDetailPage,
+        Component: (await import('./pages/warehouse-site-detail-page')).WarehouseSiteDetailPage,
       }),
     },
     {

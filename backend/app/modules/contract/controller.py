@@ -167,12 +167,24 @@ def create_(data: ContractCreate, db: Session = Depends(get_db), user=Depends(re
 
 @router.patch("/{cid}")
 def update_(cid: int, data: ContractUpdate, db: Session = Depends(get_db), user=Depends(require("contract", "write"))):
-    """Sửa hợp đồng; tự điền lại thông tin bên ký từ danh mục."""
+    """Sửa hợp đồng; tự điền lại thông tin bên ký từ danh mục.
+
+    Quyền `contract.write`, phạm vi kiểm HAI lần: trên hợp đồng cũ và trên giá trị mới.
+    Lỗi 403 khi hợp đồng ngoài phạm vi, hoặc khi sửa xong (vd đổi `company_id`) nó lọt ra
+    ngoài phạm vi ghi của người sửa (bao-CR-819).
+    """
     c = _in_scope(db, cid, user, "write")
     for k, v in data.model_dump(exclude_unset=True).items():
         setattr(c, k, v)
     _fill_party(db, c)
     c.updated_by = user.id
+    # bao-CR-819: cùng cách `create_` — `flush` rồi hỏi lại bộ lọc phạm vi trên giá trị MỚI.
+    # Thiếu bước này thì phạm vi `company` A đổi được hợp đồng sang pháp nhân B.
+    db.flush()
+    if apply_scope(db.query(Contract).filter(Contract.id == c.id), Contract, "contract",
+                   user, get_perm_profile(db, user), "write").first() is None:
+        db.rollback()
+        raise HTTPException(403, "Ngoài phạm vi được phép sửa hợp đồng")
     db.commit()
     record(db, user.id, "contract", cid, "update")
     db.refresh(c)

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -19,8 +19,9 @@ vi.mock('@/core/api', () => ({
   extractErrorMessage: () => 'lỗi',
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
+let denied = new Set<string>()
 vi.mock('@/core/authorization/use-permission', () => ({
-  usePermission: () => ({ can: () => true, canAccess: () => true }),
+  usePermission: () => ({ can: (entity: string, action: string) => !denied.has(`${entity}.${action}`), canAccess: () => true }),
 }))
 
 const DRAFT = {
@@ -51,11 +52,11 @@ function LocationProbe() {
   return <div data-testid="location">{location.pathname}</div>
 }
 
-function renderTable() {
+function renderTable(path = '/inventory/docs') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/inventory/docs']}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route
             path="*"
@@ -73,6 +74,7 @@ function renderTable() {
 }
 
 beforeEach(() => {
+  denied = new Set()
   apiGet.mockReset()
   apiGet.mockImplementation((url: string) =>
     Promise.resolve(url === '/api/stock/docs' ? { items: [DRAFT], total: 1 } : { items: [], total: 0 }),
@@ -124,10 +126,71 @@ describe('Stock doc list (screen 5), D16', () => {
     expect(screen.getByRole('option', { name: 'Agama' })).toBeInTheDocument()
   })
 
+  it('shows Tổng tiền only to someone with stock_value.read (D18)', async () => {
+    const { unmount } = renderTable()
+    expect(await screen.findByRole('columnheader', { name: /Tổng tiền/ })).toBeInTheDocument()
+    unmount()
+    denied = new Set(['stock_value.read'])
+    renderTable()
+    expect(await screen.findByText('Dego CT')).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: /Tổng tiền/ })).not.toBeInTheDocument()
+  })
+
   it('opens the doc when the row is clicked', async () => {
     const user = userEvent.setup()
     renderTable()
     await user.click(await screen.findByText('Dego CT'))
     expect(screen.getByTestId('location')).toHaveTextContent('/inventory/docs/57')
+  })
+})
+
+/** Tham số của lần gọi danh sách phiếu gần nhất. */
+function lastDocParams(): Record<string, unknown> {
+  const calls = apiGet.mock.calls.filter(([url]) => url === '/api/stock/docs')
+  return (calls.at(-1)?.[1] as { params: Record<string, unknown> }).params
+}
+
+describe('Stock doc list (screen 5), transfer kinds (D15)', () => {
+  it('labels a transfer into Lỗi / Hủy under its doc type', async () => {
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/api/stock/docs'
+          ? {
+              items: [{ ...DRAFT, id: 60, doc_type: 3, doc_type_label: 'Chuyển kho', transfer_kind: 2, transfer_kind_label: 'Chuyển lỗi / hủy' }],
+              total: 1,
+            }
+          : { items: [], total: 0 },
+      ),
+    )
+    renderTable()
+    expect(await screen.findByText('Chuyển lỗi / hủy')).toBeInTheDocument()
+    expect(screen.getByText('Chuyển kho')).toBeInTheDocument()
+  })
+
+  it('offers the kind filter only for transfers, and sends nothing by default so the server hides internal moves', async () => {
+    const { unmount } = renderTable()
+    expect(await screen.findByText('Dego CT')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Kiểu chuyển' })).not.toBeInTheDocument()
+    expect(lastDocParams()).not.toHaveProperty('transfer_kind')
+    unmount()
+
+    renderTable('/inventory/docs?doc_type=3')
+    expect(await screen.findByRole('combobox', { name: 'Kiểu chuyển' })).toBeInTheDocument()
+    await waitFor(() => expect(lastDocParams()).toMatchObject({ doc_type: 3 }))
+    expect(lastDocParams()).not.toHaveProperty('transfer_kind')
+  })
+
+  it('shows internal moves when that kind is picked', async () => {
+    const user = userEvent.setup()
+    renderTable('/inventory/docs?doc_type=3')
+    await user.click(await screen.findByRole('combobox', { name: 'Kiểu chuyển' }))
+    await user.click(await screen.findByRole('option', { name: 'Ghi nhận nội bộ' }))
+    await waitFor(() => expect(lastDocParams()).toMatchObject({ doc_type: 3, transfer_kind: 1 }))
+  })
+
+  it('ignores a leftover transfer_kind in the URL when the doc type is not transfer', async () => {
+    renderTable('/inventory/docs?doc_type=1&transfer_kind=1')
+    expect(await screen.findByText('Dego CT')).toBeInTheDocument()
+    expect(lastDocParams()).not.toHaveProperty('transfer_kind')
   })
 })

@@ -645,7 +645,7 @@ def post_stock_doc(db: Session, doc_id: int, actor_id: int, *, acknowledged: boo
 # ── Hủy phiếu (mục 6.4) ──────────────────────────────────────────────────────────────────────────────
 
 _COPY_DOC_FIELDS = ("doc_type", "reason_id", "company_id", "warehouse_id", "to_warehouse_id", "partner_id", "source_type",
-                    "source_id", "source_code", "counter_company_id", "dest_warehouse_id", "po_sync_mode")
+                    "source_id", "source_code", "counter_company_id", "dest_warehouse_id", "po_sync_mode", "transfer_kind")
 _COPY_LINE_FIELDS = ("line_no", "product_id", "product_code", "brand_id", "condition", "lot_id", "owner_type", "owner_id",
                      "to_brand_id", "to_condition", "to_lot_id", "qty", "unit_id", "source_line_id", "reservation_id")
 

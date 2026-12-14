@@ -36,6 +36,8 @@ interface StockDocLinesTableProps {
   stockByLine: Map<number, LineStockView>
   /** Đếm mù của kiểm kê bản nhẹ: giấu tồn sổ, số chênh của dòng đếm, tồn trước, tồn sau. */
   hideBook?: boolean
+  /** D18: người xem không được xem giá của phiếu, bỏ mọi cột tiền kể cả khi đang sửa. */
+  hideMoney?: boolean
 }
 
 /**
@@ -61,9 +63,10 @@ export function StockDocLinesTable({
   units,
   stockByLine,
   hideBook = false,
+  hideMoney = false,
 }: StockDocLinesTableProps) {
   const asCards = useIsMobile()
-  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook)
+  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook, hideMoney)
   const stockOf = (line: StockDocLineDraft) => (line.id && !layout.hideBook ? stockByLine.get(line.id) : undefined)
   //  Dòng đang mở phần *nhập theo đơn vị khác* (chưa gõ gì). Dòng đã có đơn vị giao dịch thì luôn mở.
   const [entryOpen, setEntryOpen] = useState<ReadonlySet<string>>(() => new Set())

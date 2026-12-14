@@ -552,3 +552,49 @@ describe('DataTable — bấm vào ô tick chọn', () => {
     expect(onRowClick).toHaveBeenCalledTimes(1)
   })
 })
+
+/** bao-CR-810 D16: màn danh sách bỏ cột Thao tác, hàng phải mở được bằng bàn phím khi màn bật `rowKeyboardOpen`. */
+describe('DataTable — mở hàng bằng bàn phím', () => {
+  function buildKeyboard(rowKeyboardOpen?: boolean) {
+    const onRowClick = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <DataTable
+          columns={[{ key: 'name', header: 'Tên', cell: (r: Row) => <input aria-label={`Ô ${r.id}`} defaultValue={r.name} /> }]}
+          rows={ROWS}
+          getRowId={(r) => r.id}
+          idColumn={false}
+          onRowClick={onRowClick}
+          rowKeyboardOpen={rowKeyboardOpen}
+        />
+      </QueryClientProvider>,
+    )
+    const row = screen.getByLabelText('Ô 1').closest('tr') as HTMLTableRowElement
+    return { onRowClick, row }
+  }
+
+  it('mặc định tắt: hàng không nhận Tab, thứ tự Tab của các màn cũ không đổi', () => {
+    const { row } = buildKeyboard()
+    expect(row).not.toHaveAttribute('tabindex')
+  })
+
+  it('bật: Tab tới hàng, Enter gọi onRowClick đúng một lần', async () => {
+    const user = userEvent.setup()
+    const { onRowClick, row } = buildKeyboard(true)
+    expect(row).toHaveAttribute('tabindex', '0')
+    row.focus()
+    await user.keyboard('{Enter}')
+    expect(onRowClick).toHaveBeenCalledTimes(1)
+    expect(onRowClick).toHaveBeenCalledWith(ROWS[0])
+  })
+
+  it('Enter trong ô nhập nằm trong hàng thuộc về ô đó, không mở hàng', async () => {
+    const user = userEvent.setup()
+    const { onRowClick } = buildKeyboard(true)
+    //  Đặt focus thẳng vào ô (không bấm chuột: cú bấm chuột vào hàng vốn đã mở hàng).
+    screen.getByLabelText('Ô 1').focus()
+    await user.keyboard('{Enter}')
+    expect(onRowClick).not.toHaveBeenCalled()
+  })
+})

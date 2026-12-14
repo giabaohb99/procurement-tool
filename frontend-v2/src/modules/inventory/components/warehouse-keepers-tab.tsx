@@ -11,10 +11,9 @@ import { ConfirmIconButton } from '@/shared/ui/confirm-icon-button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { SearchSelect, type SearchSelectOption } from '@/shared/ui/search-select'
-import { useWarehouseKeeperMutations, useWarehouseKeepers } from '../hooks/use-receiving'
+import { useSiteKeeperMutations, useSiteKeepers } from '../hooks/use-site-keepers'
 import { useStockCompanies, useUserSearch } from '../hooks/use-stock-catalog'
 import type { WarehouseKeeper } from '../types/receiving'
-import type { Warehouse } from '../types/warehouse'
 
 /** Mốc *mọi công ty* của ô chọn công ty — gửi `company_id = null`. Không dùng `0` (bẫy bảng có bộ lọc). */
 const ANY_COMPANY = 'any'
@@ -25,11 +24,11 @@ const NOTE_MAX = 255
  * ĐMH*. Gán kho tổng là gồm mọi kho con. Xem cần `role.read` (tab ẩn khi thiếu); thêm, gỡ cần `role.write` — gán người là
  * việc phân quyền, không thêm khóa quyền mới.
  */
-export function WarehouseKeepersTab({ warehouse }: { warehouse: Warehouse }) {
+export function WarehouseKeepersTab({ warehouse }: { warehouse: { id: number; code: string } }) {
   const { can } = usePermission()
   const canWrite = can('role', 'write')
-  const { data, isLoading, isError } = useWarehouseKeepers(warehouse.id, { enabled: can('role', 'read') })
-  const { remove } = useWarehouseKeeperMutations(warehouse.id)
+  const { data, isLoading, isError } = useSiteKeepers(warehouse.id, { enabled: can('role', 'read') })
+  const { remove } = useSiteKeeperMutations(warehouse.id)
   //  Chặn bấm đúp ngay trong tick (`isPending` chỉ đúng ở lượt vẽ sau): một lần gỡ, một request.
   const removing = useRef(false)
 
@@ -93,7 +92,7 @@ export function WarehouseKeepersTab({ warehouse }: { warehouse: Warehouse }) {
 
 function KeeperAddForm({ warehouseId }: { warehouseId: number }) {
   const { can } = usePermission()
-  const { add } = useWarehouseKeeperMutations(warehouseId)
+  const { add } = useSiteKeeperMutations(warehouseId)
   const [userId, setUserId] = useState('')
   const [companyId, setCompanyId] = useState(ANY_COMPANY)
   const [note, setNote] = useState('')

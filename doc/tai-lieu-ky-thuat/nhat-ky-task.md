@@ -149,6 +149,20 @@ Commit: nhánh feature-product.
 Chưa làm (để P9): màn tạo và sửa bản định mức, so hai bản, tra ngược, ma trận nơi được phép, phiếu in; chưa chụp được với tài khoản chỉ có quyền xem sản phẩm (chỉ có bài kiểm tự động).
 Mã nguồn: frontend-v2/src/modules/production/ (components, hooks, pages, utils), kế hoạch ở doc/erp/san-xuat/plans/261212-san-pham-giao-dien-p4-p6-duoc-cr-817/.
 Commit: nhánh feature-product.
+## bao-CR-819-hop-dong-doi-cong-ty-ngoai-pham-vi | Hợp đồng: chặn sửa hợp đồng sang pháp nhân ngoài phạm vi của người sửa
+- status: xong
+- date: 2026-12-14
+- pic: NSU209
+- tag: Bảo
+**Bối cảnh:** khi rà kế hoạch bao-CR-818 (vòng 3) phát hiện một lỗi có sẵn trên prod: đường sửa hợp đồng chỉ kiểm phạm vi trên hợp đồng cũ, không kiểm lại sau khi đổi pháp nhân. Người có quyền sửa hợp đồng trong phạm vi công ty A đổi được hợp đồng sang công ty B ngoài phạm vi của mình, rồi chính họ không thấy lại hợp đồng đó.
+
+**Đã làm**
+- Viết bài kiểm đỏ trước: sáu ca, trong đó ba ca đổi sang pháp nhân ngoài phạm vi đều lọt khi chưa vá.
+- Vá đường sửa hợp đồng theo đúng cách đường lập hợp đồng đang làm: áp giá trị mới, ghi tạm, hỏi lại bộ lọc phạm vi với hành động sửa; lọt ra ngoài thì hủy cả lượt sửa và trả 403. Sửa trong phạm vi, chuyển giữa các pháp nhân được chọn đích danh và người có phạm vi tất cả vẫn làm được như cũ.
+
+Kiểm: hai tệp kiểm phạm vi hợp đồng đạt 22/22; chạy theo từ khóa contract đạt 52, không trượt (chín tệp lỗi lúc nạp là lỗi có sẵn, tìm tệp migration theo đường dẫn không có trong container).
+Còn lại: lỗi có trên prod, chưa deploy; cần đưa vào đợt phát hành sau.
+Mã nguồn: backend/app/modules/contract/controller.py (hàm update_), test/backend/test_hop_dong_doi_cong_ty_cr819.py.
 
 ## duoc-CR-816-san-pham-p6-quyen-nhat-ky | Sản xuất: phần Sản phẩm P6, vai mẫu, che công thức trong nhật ký lúc đọc, dấu xem công thức, lịch sử theo bản ghi
 - status: xong
@@ -429,6 +443,25 @@ kiểm của thư mục Kho đạt.
 ngay tên kho cha có sẵn trong danh mục kho; cột *Kho* chờ máy chủ trả tên kho vật lý của phiếu, chưa có thì vẫn ghi tên kho con.
 403 bài kiểm của thư mục Kho đạt.
 
+**Bỏ ô chi phí kèm lần nhập (14/12/2026, D17):** màn phiếu nhập không còn ô *Chi phí kèm lần nhập (chưa VAT)* và công tắc *Cộng
+vào giá vốn*, vì thủ kho không biết chi phí; chi phí mua sẽ là chứng từ riêng ở phần tiền. Giao diện thôi gửi hai trường này nên số
+đã lưu ở phiếu cũ giữ nguyên; máy chủ không đổi. Bản in phiếu không có ô này. 411 bài kiểm của thư mục Kho đạt.
+
+**Thủ kho không thấy tiền trên phiếu (14/12/2026, D18):** người thiếu quyền xem giá trị kho, hoặc phiếu thuộc công ty ngoài phạm vi
+xem giá của họ, không thấy và không gõ ô tiền nào trên màn phiếu (đơn giá, VAT, thành tiền, giá bán), kể cả phiếu nháp đang sửa
+và phiếu nhập thường; khi lưu, giao diện không gửi các ô tiền. Danh sách Phiếu kho bỏ cột *Tổng tiền* với người thiếu quyền. Phần
+máy chủ (trả trống và bỏ qua giá gửi lên) do người làm máy chủ sửa. 416 bài kiểm của thư mục Kho đạt.
+
+**Không ai sửa giá trên phiếu kho (14/12/2026, D19):** ô đơn giá, VAT và giá một đơn vị giao dịch trên phiếu chỉ để xem, kể cả với
+người có quyền xem giá trị kho và ở phiếu nháp; giá lấy theo ĐMH hoặc do máy điền. Giá bán của phiếu xuất bán không đổi. Dòng *giá đã
+cập nhật theo ĐMH ngày ...* làm khi máy chủ có trường. 417 bài kiểm của thư mục Kho đạt.
+
+**Kiểu phiếu chuyển trên màn Phiếu kho (14/12/2026, D15):** danh sách ghi kiểu dưới loại phiếu (*Chuyển lỗi / hủy*, *Ghi nhận nội
+bộ*); khi lọc loại phiếu chuyển có thêm ô *Kiểu chuyển*, mặc định ẩn ghi nhận nội bộ như máy chủ, chọn *Ghi nhận nội bộ* thì hiện. Phiếu
+chuyển vào kho con Lỗi / Hủy ghi nhãn cạnh trạng thái, ô Ghi chú thành ô lý do bắt buộc; để trống thì không lưu, không xác nhận và
+báo đúng câu của máy chủ. Đường lập phiếu điền sẵn nhận thêm kho nhận và số lượng để nút chuyển kho con ở màn chi tiết kho dùng.
+Bấm Enter trên dòng mở phiếu ở màn Phiếu kho và bảng phiếu đang vận chuyển. 430 bài kiểm của thư mục Kho đạt.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
@@ -590,8 +623,17 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   đủ ba cổng kiểm rồi commit phần mã dở kèm bài kiểm bằng dữ liệu giả cho ba màn: ghim Kho tổng và kho hệ thống, nhãn Chưa bật
   sổ, cột Đang tới, số thiếu lấy từ máy chủ, ẩn cột tiền, hộp thoại không có ô kỹ thuật, loại kho con khóa khi đã có phiếu, cột
   tính vào kho tổng chỉ đọc, ô nhận phân loại hàng chọn nhiều, hộp Kiểm xong tách đạt và không đạt. Sửa kèm: kho ngừng dùng chưa
-  có kho con vẫn hiện nhãn Ngừng dùng; ô email sai dạng báo câu lỗi tiếng Việt thay bóng báo của trình duyệt. Việc kế: nối màn,
-  nối API thật, sắp menu bốn nhóm.
+  có kho con vẫn hiện nhãn Ngừng dùng; ô email sai dạng báo câu lỗi tiếng Việt thay bóng báo của trình duyệt. Cùng ngày, mỗi
+  bước một commit: menu Kho chia bốn nhóm (bỏ mục Sổ giao dịch, nhóm Tồn theo Thu mua chỉ hiện với người không có quyền tồn
+  kho); màn Danh mục kho thay màn danh sách cũ (mã liên kết thành dòng phụ, giữ thứ tự kho của máy chủ, bỏ cột Thao tác, bấm
+  dòng hoặc Enter để mở); màn Chi tiết kho vật lý thay màn chi tiết cũ: đường mảnh Danh mục kho, nhãn Đang dùng / Ngừng dùng,
+  thủ kho chỉ đọc ở thẻ Thông tin chung kèm nút Gán thủ kho mở lại nhóm Thủ kho cũ, thẻ kho con ghi số mã, năm ô số (ẩn ô lần
+  giao ĐMH), kho hệ thống chỉ xem, cột kho con bấm số mở sổ giao dịch, thương hiệu trống ghi Dùng chung, ĐMH đang về ghi gạch
+  khi thiếu quyền, mức chung, xếp cột ở máy chủ, cột vào kho con lúc · phiếu · lý do ở Chờ kiểm, Lỗi, Hủy, Kiểm xong cần cả
+  quyền lập và xác nhận phiếu. Gỡ màn chi tiết kho cũ và khung CRUD của danh mục kho cũ; bài kiểm canh không màn nào còn gọi
+  đường tạo kho cũ. Màn chi tiết kho có thêm nút Chuyển giữa kho con: chọn kho con đi, kho con đến, mã và số lượng rồi
+  ghi nhận ngay vào sổ; kho con đến là Lỗi hoặc Hủy thì mở phiếu chuyển điền sẵn có ô ghi chú bắt buộc. Gỡ bảng tồn kho
+  cũ không còn màn nào dùng. Việc kế: hộp Thêm / sửa kho theo tệp 05 mục 4.4.
   Mã nguồn: `frontend-v2/src/modules/inventory/` (types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
   utils/site-stock.ts, utils/warehouse-tree-rows.ts, utils/sub-warehouse-draft.ts, utils/qc-split.ts, components/site-*.tsx,
   components/sub-warehouse-*.tsx, components/qc-done-dialog.tsx, pages/warehouse-site-*-page.tsx).

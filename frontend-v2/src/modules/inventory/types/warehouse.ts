@@ -19,6 +19,8 @@ export type Warehouse = {
   parent_id?: number | null
   /** Cấp kho, `WAREHOUSE_LEVEL_CODE`: 0 Kho tổng, 1 kho vật lý, 2 kho con. */
   level?: number
+  /** Loại kho con (`SUB_KIND`) khi `level` là kho con. */
+  sub_kind?: number
   /** Là kho tổng: chỉ để gom kho con, không lập phiếu thẳng vào. */
   is_group?: boolean
   /** Dùng sổ kho sản xuất: chỉ kho bật cờ này mới lập phiếu kho được. */

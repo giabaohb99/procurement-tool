@@ -105,11 +105,11 @@
     <a data-go="D">Hạn giấy tờ nơi gia công <span class="nn">mới</span></a>
   </nav>
   <main class="main">
-    <div class="note">Bản phác bao-CR-818, dữ liệu giả. Sáu khung: A danh sách hợp đồng · B biểu mẫu hợp đồng · C tab Hợp đồng và giấy phép của nơi gia công · D màn Hạn giấy tờ · E chuông và hộp cảnh báo trên đơn gia công (mẫu cho phần đơn hàng, CR này không làm màn đơn) · F phòng tự nhập Excel. Danh sách không có cột thao tác: bấm cả dòng mở chi tiết (luật D16).</div>
+    <div class="note">Bản phác bao-CR-818, dữ liệu giả. Bản 0.4. Sáu khung: A danh sách hợp đồng · B biểu mẫu và chi tiết hợp đồng · C nhà cung cấp: ô Nơi gia công, tab Hợp đồng có sẵn, tab Giấy phép mới · D màn Hạn giấy tờ · E chuông và hộp cảnh báo trên đơn gia công (mẫu cho phần đơn hàng, CR này không làm màn đơn) · F phòng tự nhập Excel. Danh sách không có cột thao tác: bấm cả dòng mở chi tiết (luật D16).</div>
     <div class="switch">
       <button data-v="A" class="on">A. Danh sách hợp đồng</button>
       <button data-v="B">B. Biểu mẫu hợp đồng</button>
-      <button data-v="C">C. Nơi gia công: hợp đồng và giấy phép</button>
+      <button data-v="C">C. Nơi gia công: ô cờ, tab Hợp đồng, tab Giấy phép</button>
       <button data-v="D">D. Hạn giấy tờ nơi gia công</button>
       <button data-v="E">E. Chuông và cảnh báo trên đơn</button>
       <button data-v="F">F. Phòng tự nhập Excel</button>
@@ -128,16 +128,16 @@
           <span class="sp"></span><span class="muted">4 hợp đồng</span>
         </div>
         <table>
-          <thead><tr><th>Mã</th><th>Tên hợp đồng</th><th>Đối tác</th><th>Công ty ký</th><th>Ngày hết hạn</th><th>Còn lại</th><th>Hạn</th><th>Đã ký</th></tr></thead>
+          <thead><tr><th>Số hợp đồng</th><th>Tên / Trích yếu hợp đồng</th><th>Bên ký kết</th><th>Loại hợp đồng</th><th>Ngày ký</th><th>Ngày hết hạn</th><th>Còn lại <span class="badge b-gc">mới</span></th><th>Hiệu lực</th><th>Trạng thái ký</th><th>Trạng thái</th></tr></thead>
           <tbody>
-            <tr class="clk"><td><a class="lk">HD00041</a> <span class="badge b-gc">GC</span></td><td>Hợp đồng nguyên tắc gia công 2026</td><td>Nơi gia công A</td><td>Công ty X</td><td>10/02/2027</td><td class="n left warn">còn 58 ngày</td><td><span class="badge b-warn">Sắp hết hạn</span></td><td>Đã ký</td></tr>
-            <tr class="clk"><td><a class="lk">HD00037</a> <span class="badge b-gc">GC</span></td><td>Hợp đồng gia công đóng gói</td><td>Nơi gia công B</td><td>Công ty Y</td><td>01/12/2026</td><td class="n left bad">đã quá 13 ngày</td><td><span class="badge b-renew">Hết hạn, đang gia hạn</span></td><td>Đã ký</td></tr>
-            <tr class="clk"><td><a class="lk">HD00029</a> <span class="badge b-gc">GC</span></td><td>Hợp đồng gia công phối trộn</td><td>Nơi gia công C</td><td>Công ty X</td><td>30/11/2026</td><td class="n left bad">đã quá 14 ngày</td><td><span class="badge b-bad">Hết hạn</span></td><td>Đã ký</td></tr>
-            <tr class="clk"><td><a class="lk">HD00052</a> <span class="badge b-gc">GC</span></td><td>Hợp đồng gia công sang chiết</td><td>Nơi gia công D</td><td>Công ty X</td><td>30/09/2027</td><td class="n left">còn 290 ngày</td><td><span class="badge b-ok">Còn hạn</span></td><td>Đã ký</td></tr>
+            <tr class="clk"><td><a class="lk">HD00041</a> <span class="badge b-gc">Gia công</span></td><td>Hợp đồng nguyên tắc gia công 2026</td><td>Nơi gia công A</td><td>Nguyên tắc</td><td>10/02/2026</td><td>10/02/2027</td><td class="n left warn">còn 58 ngày</td><td><span class="badge b-warn">Sắp hết hạn</span></td><td>Đã ký</td><td>Đang hiệu lực</td></tr>
+            <tr class="clk"><td><a class="lk">HD00037</a> <span class="badge b-gc">Gia công</span></td><td>Hợp đồng gia công đóng gói</td><td>Nơi gia công B</td><td>Nguyên tắc</td><td>01/12/2025</td><td>01/12/2026</td><td class="n left bad">đã quá 13 ngày</td><td><span class="badge b-renew">Hết hạn, đang gia hạn</span></td><td>Đã ký</td><td>Đang hiệu lực</td></tr>
+            <tr class="clk"><td><a class="lk">HD00029</a> <span class="badge b-gc">Gia công</span></td><td>Hợp đồng gia công phối trộn</td><td>Nơi gia công C</td><td>Kinh tế</td><td>30/11/2025</td><td>30/11/2026</td><td class="n left bad">đã quá 14 ngày</td><td><span class="badge b-bad">Hết hạn</span></td><td>Đã ký</td><td>Đang hiệu lực</td></tr>
+            <tr class="clk"><td><a class="lk">HD00052</a> <span class="badge b-gc">Gia công</span></td><td>Hợp đồng gia công sang chiết</td><td>Nơi gia công D</td><td>Nguyên tắc</td><td>30/09/2026</td><td>30/09/2027</td><td class="n left">còn 290 ngày</td><td><span class="badge b-ok">Còn hiệu lực</span></td><td>Đã ký</td><td>Đang hiệu lực</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="muted">Ô viền xanh là ô lọc thêm vào màn cũ; ô cũ giữ nguyên. <b>Đang gia hạn</b> là một lựa chọn của ô Hạn (gom, không thành ô riêng). Bật chip gia công thì ô Hạn và cột Hạn tính theo mốc 90 ngày; hợp đồng thường giữ 30 ngày như hiện nay. Cột <b>Còn lại</b> xếp được. Màn Nhà cung cấp thêm một ô lọc nhanh <b>Nơi gia công</b> (Có / Không).</p>
+      <p class="muted">Bộ cột theo màn thật (hai cột cuối Ghi chú, Ngày cập nhật giữ nguyên, lược cho gọn); thêm cột <b>Còn lại</b> và chip <b>Gia công</b>. Ô viền xanh là ô lọc thêm vào màn cũ; ô cũ giữ nguyên. <b>Đang gia hạn</b> là một lựa chọn của ô Hạn. Ô Hạn lọc và cột Hiệu lực xếp theo <b>đúng nhãn đang hiện</b>: dòng gia công mốc 90 ngày, dòng thường 30 ngày, bật hay tắt chip đều vậy. Màn Nhà cung cấp thêm ô lọc nhanh <b>Nơi gia công</b> (Có / Không).</p>
     </section>
 
     <!-- B -->
@@ -149,13 +149,13 @@
           <div><label>Số / Mã hợp đồng</label><div class="in">HD00037</div></div>
           <div><label>Tên / Trích yếu hợp đồng</label><div class="in">Hợp đồng gia công đóng gói</div></div>
           <div><label>Loại đối tác ký kết</label><div class="in">Nhà cung cấp</div></div>
-          <div><label>Đối tác</label><div class="in">Nơi gia công B</div></div>
+          <div><label>Mã bên ký kết</label><div class="in">GCB</div><div class="hint">Ô chữ gõ mã (như màn thật); rời ô thì tra ra: Nơi gia công B (nơi gia công)</div></div>
           <div><label>Loại hợp đồng</label><div class="in">Hợp đồng nguyên tắc</div></div>
           <div><label>Công ty pháp nhân ký</label><div class="in">Công ty Y</div></div>
           <div><label>Ngày ký / Bắt đầu</label><div class="in">01/12/2025</div></div>
           <div><label>Ngày hết hạn</label><div class="in">01/12/2026</div></div>
           <div class="full" style="border-top:1px solid var(--line);padding-top:10px">
-            <div class="chk"><span class="box on">✓</span><b>Hợp đồng gia công</b><span class="muted">Tự tích vì đối tác là nơi gia công. Nhắc trước 90 ngày.</span></div>
+            <div class="chk"><span class="box on">✓</span><b>Hợp đồng gia công</b><span class="muted">Tự tích vì bên ký là nơi gia công (bỏ tích được). Nhắc trước 90 ngày.</span></div>
           </div>
           <div class="full"><div class="chk"><span class="box on">✓</span><b>Đang gia hạn</b></div></div>
           <div class="full"><label>Ghi chú gia hạn</label><div class="in">Đã gửi bản ký lại ngày 05/12, chờ nơi gia công ký</div><div class="hint">Tối đa 255 ký tự</div></div>
@@ -163,27 +163,75 @@
           <div><label>Trạng thái hợp đồng</label><div class="in">Đang hiệu lực</div></div>
         </div>
       </div>
-      <p class="muted">Ba ô mới nằm cuối biểu mẫu (vạch ngăn). Các ô cũ không đổi.</p>
+      <p class="muted">Ba ô mới nằm cuối biểu mẫu (vạch ngăn), dành cho người có quyền sửa hợp đồng. Các ô cũ không đổi.</p>
+
+      <div class="card drawer" style="margin-top:14px">
+        <div class="hd row"><span>Chi tiết hợp đồng HD00037</span><span class="sp"></span><span class="badge b-gc">Gia công</span><span class="badge b-renew">Hết hạn, đang gia hạn</span></div>
+        <div class="pad muted">Thông tin hợp đồng như màn thật. Ghi chú gia hạn: <i>Đã gửi bản ký lại ngày 05/12, chờ nơi gia công ký</i></div>
+        <div class="ft"><button class="btn">Bỏ đánh dấu hợp đồng gia công</button><button class="btn">Bỏ đánh dấu đang gia hạn</button><button class="btn pri">Gia hạn hợp đồng</button></div>
+      </div>
+      <p class="muted">Hợp đồng này do Thu mua tạo nên người phòng Sản xuất không thấy nút <b>Sửa</b>; hợp đồng phòng tự tạo thì có <b>Sửa</b>. Các nút trên chi tiết chỉ đổi phần gia công và ngày hết hạn, không đụng nội dung hợp đồng của Thu mua. Đánh dấu đang gia hạn mở hộp nhỏ chỉ có ô ghi chú.</p>
+
+      <div class="card modal" style="margin-top:14px;max-width:460px">
+        <div class="hd">Gia hạn hợp đồng HD00037</div>
+        <div class="pad">
+          <p class="muted" style="margin-top:0">Ngày hết hạn cũ: 01/12/2026. Lưu thì bỏ nhãn <i>đang gia hạn</i>, đếm ngược theo ngày mới. Các ô khác của hợp đồng không đổi.</p>
+          <div class="form">
+            <div class="full"><label>Ngày hết hạn mới</label><div class="in muted">dd/mm/yyyy</div></div>
+            <div class="full"><label>Ghi chú</label><div class="in muted">Ví dụ: đã ký phụ lục gia hạn ngày 10/12</div></div>
+          </div>
+        </div>
+        <div class="ft"><button class="btn">Hủy</button><button class="btn pri">Lưu</button></div>
+      </div>
     </section>
 
     <!-- C -->
     <section data-view="C" class="hidden">
-      <div class="crumb">Sản xuất / Nhà cung cấp / GC-B</div>
+      <div class="crumb">Sản xuất / Nhà cung cấp / GCB</div>
       <div class="row" style="margin-bottom:10px"><h1>Nơi gia công B</h1><span class="badge b-gc">Nơi gia công</span></div>
+
+      <div class="card pad" style="max-width:760px">
+        <h3 style="margin-bottom:8px">C1. Biểu mẫu nhà cung cấp: thêm một ô</h3>
+        <div class="form">
+          <div><label>Mã nhà cung cấp</label><div class="in">GCB</div></div>
+          <div><label>Tên nhà cung cấp</label><div class="in">Nơi gia công B</div></div>
+          <div class="full"><div class="chk"><span class="box on">✓</span><b>Nơi gia công</b> <span class="badge b-gc">mới</span><span class="muted">Bật để nhắc hạn hợp đồng, giấy phép và kiểm khi chọn nơi gia công trên đơn</span></div></div>
+        </div>
+        <p class="muted" style="margin:8px 0 0">Các ô cũ (địa chỉ, mã số thuế, ngân hàng...) giữ nguyên. Ô này dành cho người có quyền sửa nhà cung cấp (Thu mua).</p>
+      </div>
+
+      <div class="card pad" style="max-width:760px">
+        <div class="row"><h3>Nhà cung cấp GCD, người phòng Sản xuất xem</h3><span class="sp"></span><button class="btn pri">Đánh dấu là nơi gia công</button></div>
+        <p class="muted" style="margin:6px 0 0">Phòng không có quyền sửa nhà cung cấp nên không thấy biểu mẫu; nút này chỉ bật cờ nơi gia công, không đổi ô nào khác. Bật xong tab <b>Giấy phép</b> hiện ngay.</p>
+      </div>
+
       <div class="card">
-        <div class="tabs"><span>Thông tin</span><span>Tệp đính kèm</span><span class="on">Hợp đồng và giấy phép</span></div>
+        <div class="tabs"><span class="on">Hợp đồng</span><span>Công nợ &amp; Đánh giá</span><span>Lịch sử mua hàng</span><span>Khảo sát của NCC</span><span>Tệp đính kèm</span><span>Giấy phép <span class="badge b-gc">mới</span></span></div>
         <div class="pad">
+          <h3 style="margin-bottom:8px">C2. Tab Hợp đồng (có sẵn): thêm cột Còn lại, chip Gia công, dòng nhắc</h3>
+          <div class="strip warn" style="margin-bottom:8px"><div class="row" style="width:100%"><span>Có <b>2</b> hợp đồng của nơi này chưa đánh dấu hợp đồng gia công.</span><span class="sp"></span><button class="btn sm pri">Đánh dấu cả 2</button></div></div>
+          <table>
+            <thead><tr><th>Số hợp đồng</th><th>Tên / Trích yếu</th><th>Ngày hết hạn</th><th>Còn lại <span class="badge b-gc">mới</span></th><th>Hiệu lực</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              <tr class="clk"><td><a class="lk">HD00037</a> <span class="badge b-gc">Gia công</span></td><td>Hợp đồng gia công đóng gói</td><td>01/12/2026</td><td class="n left bad">đã quá 13 ngày</td><td><span class="badge b-renew">Hết hạn, đang gia hạn</span></td><td>Đang hiệu lực</td></tr>
+              <tr class="clk"><td><a class="lk">HD00061</a></td><td>Phụ lục giá 2027</td><td>31/12/2027</td><td class="n left">còn 382 ngày</td><td><span class="badge b-ok">Còn hiệu lực</span></td><td>Đang hiệu lực</td></tr>
+              <tr class="clk"><td><a class="lk">HD00062</a></td><td>Hợp đồng sang chiết</td><td>30/06/2027</td><td class="n left">còn 198 ngày</td><td><span class="badge b-ok">Còn hiệu lực</span></td><td>Đang hiệu lực</td></tr>
+            </tbody>
+          </table>
+          <p class="muted" style="margin:6px 0 0">Dòng nhắc chỉ hiện khi nhà cung cấp là nơi gia công và còn hợp đồng chưa đánh dấu. <b>Đánh dấu cả 2</b> mở hộp hỏi lại kèm số hai hợp đồng.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tabs"><span>Hợp đồng</span><span>Công nợ &amp; Đánh giá</span><span>Lịch sử mua hàng</span><span>Khảo sát của NCC</span><span>Tệp đính kèm</span><span class="on">Giấy phép</span></div>
+        <div class="pad">
+          <h3 style="margin-bottom:8px">C3. Tab Giấy phép (mới): chỉ hiện với nơi gia công hoặc nhà cung cấp đã có giấy</h3>
           <div class="strip bad"><div><b>Có giấy tờ đã hết hạn</b>
             <ul><li>Giấy chứng nhận đủ điều kiện sản xuất phân bón số 123/GCN đã hết hạn ngày 01/12/2026 (đã quá 13 ngày)</li>
-                <li>Hợp đồng HD00037 đã hết hạn ngày 01/12/2026, đang gia hạn: <i>Đã gửi bản ký lại ngày 05/12</i></li></ul></div></div>
+                <li>Hợp đồng HD00037 đã hết hạn ngày 01/12/2026, đang gia hạn: <i>Đã gửi bản ký lại ngày 05/12</i></li></ul>
+            <div class="muted" style="margin-top:4px">Người không được xem hợp đồng của công ty ký thấy câu không kèm số hợp đồng.</div></div></div>
 
-          <div class="row" style="margin:6px 0 8px"><h3>Hợp đồng gia công</h3><span class="sp"></span><button class="btn sm">+ Thêm hợp đồng gia công</button></div>
-          <table>
-            <thead><tr><th>Mã</th><th>Tên</th><th>Công ty ký</th><th>Ngày hết hạn</th><th>Còn lại</th><th>Hạn</th></tr></thead>
-            <tbody><tr class="clk"><td><a class="lk">HD00037</a></td><td>Hợp đồng gia công đóng gói</td><td>Công ty Y</td><td>01/12/2026</td><td class="n left bad">đã quá 13 ngày</td><td><span class="badge b-renew">Hết hạn, đang gia hạn</span></td></tr></tbody>
-          </table>
-
-          <div class="row" style="margin:18px 0 8px"><h3>Giấy phép</h3><span class="sp"></span>
+          <div class="row" style="margin:12px 0 8px"><h3>Giấy phép</h3><span class="sp"></span>
             <span class="chk muted"><span class="box on">✓</span>Xem cả giấy đã thay</span>
             <button class="btn sm pri">+ Thêm giấy phép</button></div>
           <table>
@@ -195,7 +243,7 @@
               <tr class="clk old"><td>Giấy chứng nhận hệ thống quản lý chất lượng (ISO, GMP)</td><td>ISO-9001-0123</td><td>Tổ chức chứng nhận (giả)</td><td>15/03/2021</td><td>14/03/2024</td><td></td><td>Đã thay bằng ISO-9001-0456</td><td>1</td></tr>
             </tbody>
           </table>
-          <p class="muted" style="margin:6px 0 0">Không có cột thao tác (luật D16): bấm cả dòng mở <b>Chi tiết giấy phép</b> bên phải; Sửa, Gia hạn, Tệp, Ngưng nằm trong đó.</p>
+          <p class="muted" style="margin:6px 0 0">Không có cột thao tác (luật D16): bấm cả dòng mở <b>Chi tiết giấy phép</b> bên phải; các nút nằm trong đó. Hợp đồng không lặp lại ở tab này (đã có tab Hợp đồng).</p>
         </div>
       </div>
 
@@ -212,7 +260,7 @@
             <div class="full"><label>Lịch sử</label><div class="muted">Thêm 03/01/2026 bởi Người dùng A (giả)</div></div>
           </div>
         </div>
-        <div class="ft"><button class="btn">Ngưng dùng</button><button class="btn">Thêm tệp</button><button class="btn">Sửa</button><button class="btn pri">Gia hạn</button></div>
+        <div class="ft"><button class="btn">Ngưng dùng</button><button class="btn">Thêm tệp</button><button class="btn">Sửa</button><button class="btn">Đánh dấu đang gia hạn</button><button class="btn pri">Gia hạn</button></div>
       </div>
 
       <div class="card modal">
@@ -227,17 +275,25 @@
             <div><label>Ngày hết hạn</label><div class="in muted">dd/mm/yyyy</div></div>
             <div class="full"><div class="chk"><span class="box"></span>Không thời hạn</div></div>
             <div class="full"><label>Tệp quét</label><div class="drop">Kéo thả tệp vào đây hoặc bấm để chọn</div></div>
-            <div class="full"><div class="chk"><span class="box"></span>Chưa có giấy mới, chỉ <b>đánh dấu đang gia hạn</b> cho giấy cũ</div></div>
           </div>
         </div>
         <div class="ft"><button class="btn">Hủy</button><button class="btn pri">Lưu giấy mới</button></div>
+      </div>
+
+      <div class="card modal" style="margin-top:14px;max-width:460px">
+        <div class="hd">Đánh dấu đang gia hạn</div>
+        <div class="pad">
+          <p class="muted" style="margin-top:0">Chưa có giấy mới. Giấy 123/GCN sẽ mang nhãn <b>Hết hạn, đang gia hạn</b> (vàng) thay cho đỏ.</p>
+          <div class="form"><div class="full"><label>Ghi chú gia hạn</label><div class="in muted">Ví dụ: đã nộp hồ sơ gia hạn ngày 05/12, có biên nhận</div></div></div>
+        </div>
+        <div class="ft"><button class="btn">Hủy</button><button class="btn pri">Lưu</button></div>
       </div>
     </section>
 
     <!-- D -->
     <section data-view="D" class="hidden">
       <div class="crumb">Sản xuất / Hạn giấy tờ nơi gia công</div>
-      <div class="row"><h1>Hạn giấy tờ nơi gia công</h1><span class="sp"></span><button class="btn" data-go2="F">Nhập Excel giấy phép</button><button class="btn">Xuất Excel</button></div>
+      <div class="row"><h1>Hạn giấy tờ nơi gia công</h1><span class="sp"></span><button class="btn" data-go2="F">Nhập Excel giấy phép</button></div>
       <div class="kpis">
         <div class="kpi bad"><div class="v">2</div><div class="l">Đã hết hạn</div></div>
         <div class="kpi warn"><div class="v">3</div><div class="l">Sắp hết hạn trong 90 ngày</div></div>
@@ -260,7 +316,17 @@
         </table>
       </div>
       <p class="muted">Bốn ô số đầu màn chính là ô Tình trạng (bấm ô số là đặt Tình trạng, không có bộ lọc thứ hai). Loại hồ sơ và loại giấy gom chung một ô Loại. Công ty ký chỉ áp cho dòng hợp đồng.</p>
-      <p class="muted">Người chỉ có quyền xem hợp đồng thấy phần hợp đồng trong phạm vi công ty của mình; người chỉ có quyền xem nhà cung cấp thấy phần giấy phép.</p>
+      <p class="muted">Bấm dòng hợp đồng mở chi tiết hợp đồng; bấm dòng giấy phép mở thẳng <b>Chi tiết giấy phép</b> của giấy đó (đóng thì về màn này). Người chỉ có quyền xem hợp đồng thấy phần hợp đồng trong phạm vi công ty của mình; người có quyền giấy phép thấy phần giấy phép. Không có xuất Excel ở đợt này.</p>
+
+      <div class="card">
+        <div class="pad row"><h3>Giấy pháp lý sản phẩm</h3><span class="muted">chỉ hiện với người được xem hồ sơ pháp lý; không hiện giấy <i>Hợp đồng với nơi gia công</i> (hạn hợp đồng đã ở bảng trên); nhập giấy ở phần Sản phẩm (P9)</span></div>
+        <table>
+          <thead><tr><th>Mã hàng</th><th>Loại giấy</th><th>Số giấy</th><th>Ngày hết hạn</th><th>Còn lại</th><th>Tình trạng</th></tr></thead>
+          <tbody>
+            <tr class="clk"><td>HH0101 (giả)</td><td>Giấy đăng ký lưu hành</td><td>DEMO-LH-01</td><td>23/01/2027</td><td class="n left warn">còn 40 ngày</td><td><span class="badge b-warn">Sắp hết hạn</span></td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- E -->
@@ -268,7 +334,7 @@
       <h1 style="margin-bottom:12px">Chuông</h1>
       <div class="card bell">
         <div class="pad" style="font-weight:700">Thông báo</div>
-        <div class="it"><span class="dot" style="background:#dc2626"></span><div>Giấy phép HẾT HẠN: Đủ điều kiện sản xuất phân bón · Nơi gia công B · đã quá 13 ngày<div class="muted">Bấm để mở tab Hợp đồng và giấy phép</div></div></div>
+        <div class="it"><span class="dot" style="background:#dc2626"></span><div>Giấy phép HẾT HẠN: Đủ điều kiện sản xuất phân bón · Nơi gia công B · đã quá 13 ngày<div class="muted">Bấm để mở chi tiết giấy phép</div></div></div>
         <div class="it"><span class="dot" style="background:#dc2626"></span><div>Hợp đồng HẾT HẠN: HD00029 · Nơi gia công C (30/11/2026)</div></div>
         <div class="it"><span class="dot" style="background:#f59e0b"></span><div>HĐ gia công hết hạn, đang gia hạn: HD00037 · Nơi gia công B</div></div>
         <div class="it"><span class="dot" style="background:#f59e0b"></span><div>HĐ gia công sắp hết hạn: HD00041 · Nơi gia công A · còn 58 ngày</div></div>
@@ -294,7 +360,7 @@
           <div class="muted">Các mã trong đơn đều cho phép làm ở nơi này</div>
         </div></div>
         <div class="form" style="margin-top:10px">
-          <div class="full"><label>Lý do vẫn gửi đơn <span style="color:var(--bad)">*</span></label><div class="in muted">Bắt buộc khi có điểm đỏ. Ví dụ: nơi gia công đã nộp hồ sơ gia hạn, có biên nhận</div></div>
+          <div class="full"><label>Lý do vẫn gửi đơn</label><div class="in muted">Ví dụ: nơi gia công đã nộp hồ sơ gia hạn, có biên nhận</div><div class="hint">Có bắt buộc hay không do phần đơn hàng gia công quyết (luật 7: chỉ cảnh báo, không chặn)</div></div>
         </div>
         <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn">Lưu nháp</button><button class="btn pri">Gửi đơn</button></div>
       </div>
@@ -319,7 +385,7 @@
         <table>
           <thead><tr><th>Dòng</th><th>Mức</th><th>Cột</th><th>Lý do</th></tr></thead>
           <tbody>
-            <tr><td class="n">4</td><td><span class="badge b-bad">Lỗi</span></td><td>Mã nơi gia công</td><td>Không có nhà cung cấp mã DEMO-GC-X trên hệ thống</td></tr>
+            <tr><td class="n">4</td><td><span class="badge b-bad">Lỗi</span></td><td>Mã nơi gia công</td><td>Không có nhà cung cấp mã DEMOGCX trên hệ thống</td></tr>
             <tr><td class="n">7</td><td><span class="badge b-bad">Lỗi</span></td><td>Ngày hết hạn</td><td>Ngày hết hạn 01/01/2020 trước ngày cấp 05/05/2021</td></tr>
             <tr><td class="n">9</td><td><span class="badge b-warn">Cảnh báo</span></td><td>Loại giấy</td><td>Nơi này đã có giấy cùng loại khác số; nên dùng Gia hạn trên màn để nối giấy cũ</td></tr>
           </tbody>
@@ -327,7 +393,7 @@
         <div class="pad row"><span class="muted">Sửa tệp rồi tải lại, hoặc ghi thật các dòng hợp lệ. Ghi sai thì Hoàn tác cả lô ở trang lô nhập.</span><span class="sp"></span>
           <button class="btn">Tải lại tệp đã sửa</button><button class="btn pri">Ghi thật 9 dòng</button></div>
       </div>
-      <p class="muted">Tệp quét không đi theo Excel; đính kèm sau ở Chi tiết giấy phép. Nhập hợp đồng gia công cùng cách, tệp mẫu riêng.</p>
+      <p class="muted">Tệp quét không đi theo Excel; đính kèm sau ở Chi tiết giấy phép. Nhập hợp đồng gia công cùng cách, tệp mẫu riêng: dòng trùng số hợp đồng đã có ghi <i>chỉ đánh dấu gia công, không đổi nội dung hợp đồng</i>. Người chưa được tạo hợp đồng mới chỉ nhập được dòng trùng số (đánh dấu, ngày hết hạn mới). Nút chỉ hiện với người được giao quyền nhập; hoàn tác bị từ chối kèm lý do khi dòng đã được sửa sau lô, đã gắn tệp hoặc đổi trạng thái ký sau lô.</p>
     </section>
   </main>
 </div>
