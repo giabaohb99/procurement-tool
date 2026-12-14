@@ -861,3 +861,50 @@ describe('Transit docs table without action column (D16)', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/inventory/docs/41')
   })
 })
+
+describe('Stock item page (screen 7), cancellation rows (L8)', () => {
+  const ROUTE = '/inventory/items/:productCode'
+  const withMoves = (moves: Array<Record<string, unknown>>) =>
+    routeApi({ '/api/stock/items/': { ...ITEM, moves, moves_total: moves.length } })
+  const cancelRow = (over: Record<string, unknown> = {}) => ({
+    date: '2026-12-12',
+    doc_id: 52,
+    doc_code: 'PN00052',
+    reason: 'Hủy phiếu PN26-00001',
+    is_reversal: true,
+    reverses_doc_id: 37,
+    out_qty: 10,
+    balance_qty: 0,
+    ...over,
+  })
+
+  it('shows the server label in grey italics and opens the original doc from it', async () => {
+    withMoves([cancelRow()])
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const label = await screen.findByRole('link', { name: 'Hủy phiếu PN26-00001' })
+    expect(label).toHaveClass('italic', 'text-muted-foreground')
+    expect(label).toHaveAttribute('href', '/inventory/docs/37')
+  })
+
+  it('keeps the doc number opening the cancellation doc itself', async () => {
+    withMoves([cancelRow()])
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByRole('link', { name: 'PN00052' })).toHaveAttribute('href', '/inventory/docs/52')
+  })
+
+  it('shows the label as plain grey text when the server sends no original doc id', async () => {
+    withMoves([cancelRow({ reverses_doc_id: undefined })])
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const label = await screen.findByText('Hủy phiếu PN26-00001')
+    expect(label.closest('a')).toBeNull()
+    expect(label).toHaveClass('italic')
+  })
+
+  it('leaves an ordinary row as plain text', async () => {
+    withMoves([cancelRow({ reason: 'Nhập khác', is_reversal: false, reverses_doc_id: null, doc_code: 'PN00037', doc_id: 37 })])
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const label = await screen.findByText('Nhập khác')
+    expect(label.closest('a')).toBeNull()
+    expect(label).not.toHaveClass('italic')
+  })
+})

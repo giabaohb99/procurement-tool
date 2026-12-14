@@ -550,6 +550,10 @@ cập nhật theo ĐMH ngày dd/mm/yyyy* trên bảng dòng. Ô đơn giá, thà
 chữ nhỏ bên dưới, giá không đổi thì chỉ một số. Người không được xem giá không thấy câu này, không thấy số nào, không có số 0 hay
 nhãn thay thế. 470 bài kiểm của thư mục Kho đạt.
 
+**Dòng phiếu hủy trên thẻ kho (14/12/2026, L8):** màn lịch sử nhập xuất của mã hiện chữ máy chủ ghi sẵn *Hủy phiếu <số gốc>* ở
+cột Lý do, in nghiêng màu xám để tách khỏi dòng thường. Máy chủ gửi id phiếu gốc thì chữ đó bấm được để mở phiếu gốc; số phiếu ở cột
+Số phiếu vẫn mở chính phiếu hủy. Id phiếu gốc trên dòng thẻ kho đã nhờ phần máy chủ thêm; chưa có thì chữ chỉ để đọc.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
