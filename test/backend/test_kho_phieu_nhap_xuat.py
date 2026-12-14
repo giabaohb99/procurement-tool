@@ -416,6 +416,8 @@ def test_duong_api_xac_nhan_xem_truoc_huy_va_nt80_nt38_nt106(db, world, client_a
     kho, chai, body = _api_env(db, world)
     lap = _api(db, world, client_as, "a1", actions=("read", "create", "write", "delete"), value=False)
     duyet = _api(db, world, client_as, "a2")
+    #  Cụm b lượt 4 (bản rà lượt 3 C2): xác nhận che tồn trước / tồn sau ở kho ngoài phạm vi `stock.read` của người xác nhận.
+    world.actor("a2").grant("stock", "company", actions=("read",))
 
     nhap = lap.post("/api/stock/docs", json=body(1, "NHAP_KHAC", 100, doc_date=str(days_ago(5)))).json()["data"]
     assert lap.post(f"/api/stock/docs/{nhap['id']}/confirm", json={}).status_code == 403            # NT-80
@@ -439,7 +441,9 @@ def test_duong_api_xac_nhan_xem_truoc_huy_va_nt80_nt38_nt106(db, world, client_a
     assert duyet.post(f"/api/stock/docs/{them['id']}/confirm", json={}).json()["data"]["posted"] is True
     xuat_qua = lap.post("/api/stock/docs", json=body(2, "XUAT_KHAC", 500)).json()["data"]
     preview = lap.post(f"/api/stock/docs/{xuat_qua['id']}/preview").json()["data"]
-    assert preview["posted"] is False and "tồn 110, cần 500" in preview["errors"][0]["message"]
+    #  Cụm b lượt 4 (C2): người lập chưa có `stock.read` nhận câu thiếu tồn không kèm số; người xác nhận xem được tồn thì có số.
+    assert preview["posted"] is False and preview["errors"][0]["message"].startswith("Không đủ tồn: mã ")
+    assert "cần 500" not in preview["errors"][0]["message"]
     res = duyet.post(f"/api/stock/docs/{xuat_qua['id']}/confirm", json={"acknowledged": True})
     assert res.status_code == 400 and res.json()["error"]["code"] == "stock_doc_blocked"
     assert "tồn 110, cần 500" in res.json()["error"]["message"]

@@ -112,7 +112,7 @@ def test_gia_mua_gan_nhat_don_khong_cong_ty_xet_kho_o_lan_giao_va_kho_vat_ly_cha
 def test_mot_ham_ten_kho_cho_cau_bao(env):
     """N11: câu báo gọi kho con là *Kho vật lý › Kho con*; kho con của kho hệ thống giữ tên; màn danh sách cùng một luật."""
     from app.modules.catalog.model import Warehouse
-    from app.modules.catalog.warehouse_rules import site_names, warehouse_labels
+    from app.modules.catalog.warehouse_rules import list_site_names, warehouse_labels
     from app.modules.stock.model import StockPeriod
     from kho_factory import today
 
@@ -129,6 +129,6 @@ def test_mot_ham_ten_kho_cho_cau_bao(env):
     env.db.commit()
     assert warehouse_labels(env.db, [sub.id, road.id, env.kho.id]) == {
         sub.id: "Kho NM › Dùng được", road.id: "Hàng đang đi đường", env.kho.id: env.kho.name}
-    assert site_names(env.db, [sub.id, road.id]) == {sub.id: "Kho NM"}
+    assert list_site_names(env.db, [sub.id, road.id]) == {sub.id: "Kho NM"}
     result = post(env, make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "unit_cost": "10"}], warehouse_id=sub.id))
     assert not result.posted and any("Kho NM › Dùng được" in i.message and "chốt sổ" in i.message for i in result.errors)

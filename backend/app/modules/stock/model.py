@@ -137,7 +137,7 @@ class StockDocLine(Base, AuditMixin):
     line_no: Mapped[int] = mapped_column(SmallInteger, default=1)
     product_id: Mapped[int] = _fk("tab_product.id")
     product_code: Mapped[str] = mapped_column(String(50), default="")
-    brand_id: Mapped[int | None] = _fk("tab_product_brand.id", nullable=True)     # thương hiệu sở hữu tồn; NULL = dùng chung
+    brand_id: Mapped[int | None] = _fk("tab_product_brand.id", nullable=True)     # thương hiệu sở hữu tồn; NULL = chưa có thương hiệu
     condition: Mapped[int] = mapped_column(SmallInteger, default=1)               # `StockCondition`
     lot_id: Mapped[int | None] = _fk("tab_stock_lot.id", nullable=True)
     owner_type: Mapped[int] = mapped_column(SmallInteger, default=1)              # `StockOwner`

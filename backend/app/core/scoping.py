@@ -774,7 +774,9 @@ def _role_scope_cond(model, entity, scope, user, profile, perms=None):
         #  còn phiếu mình lập; KHÔNG lùi về phạm vi công ty.
         from app.modules.catalog.warehouse_rules import keeper_scope_cond  # nhập trong hàm: tránh vòng nhập
 
-        return keeper_scope_cond(model, user.id, include_created=entity == "stock_doc")
+        from sqlalchemy.orm import object_session
+
+        return keeper_scope_cond(model, user.id, include_created=entity == "stock_doc", db=object_session(user))
     if scope == "own":
         if f.get("owner"):
             cond = getattr(model, f["owner"]) == user.id

@@ -303,6 +303,16 @@ def ensure_in_scope(db: Session, user, entity: str, entity_id: int, mode: str = 
     if not ids:
         raise HTTPException(404, "Chứng từ của tệp không còn tồn tại")
 
+    if parent == "stock_doc" and mode != "read":
+        #  bao-CR-810 cụm b lượt 4: người chỉ có phạm vi *của mình* chỉ gắn, gỡ tệp ở phiếu mình lập (luật ở `stock/scope_guard`).
+        from app.modules.stock.scope_guard import attach_error
+
+        whys = [attach_error(db, doc_id, user) for doc_id in ids]
+        if None in whys:
+            return
+        log.warning("Chan dinh kem phieu kho: user=%s entity=%s entity_id=%s", getattr(user, "id", "?"), entity, entity_id)
+        raise HTTPException(403, next((w for w in whys if w), "Chứng từ của tệp nằm ngoài phạm vi được phép xem"))
+
     profile = get_perm_profile(db, user)
     actions = ("read",) if mode == "read" else ("write", "create")
     #  Đọc thì soi phạm vi theo ĐÚNG entity mà `_check` đã hỏi quyền đọc (`READ_PARENT`) — soi theo

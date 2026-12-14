@@ -181,10 +181,21 @@ def test_nt82_nguoi_cong_ty_a_khong_thay_phieu_cong_ty_b_o_danh_sach_lan_theo_id
 
 
 def test_pham_vi_nguoi_lap_chi_thay_phieu_minh_lap(db, world, client_as):
+    from app.modules.catalog.model import Warehouse, WarehouseKeeper
+
     kho, _, chai, _, _ = _setup(db, world)
+    #  Cụm b lượt 3 (C2 a): phạm vi *của mình* chỉ lập phiếu ở kho được giao; a2 giữ một kho khác nên không thấy phiếu của a1.
+    kho_2 = Warehouse(code="BS", name="Kho Basel", warehouse_type=2, uses_stock_ledger=True)
+    db.add(kho_2)
+    db.flush()
+    db.add_all([WarehouseKeeper(warehouse_id=kho.id, user_id=world.user_id("a1")),
+                WarehouseKeeper(warehouse_id=kho_2.id, user_id=world.user_id("a2"))])
+    db.commit()
     client_1 = client_as(_actor(world, "a1", scope="own"))
     client_2 = client_as(_actor(world, "a2", scope="own"))
-    doc_1 = client_1.post("/api/stock/docs", json=_body(world, kho, chai)).json()["data"]
+    res = client_1.post("/api/stock/docs", json=_body(world, kho, chai))
+    assert res.status_code == 201, res.text
+    doc_1 = res.json()["data"]
 
     assert client_2.get("/api/stock/docs").json()["data"]["total"] == 0
     assert client_2.get(f"/api/stock/docs/{doc_1['id']}").status_code == 404
