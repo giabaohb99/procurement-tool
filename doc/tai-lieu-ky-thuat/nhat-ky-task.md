@@ -383,6 +383,11 @@ phiếu nay báo rõ. Màn tra cứu cách xem kho con lọc được mã thiế
 đường mảnh đầu màn; thẻ tiền trong kỳ có câu giải thích theo phạm vi. Mức tối thiểu dùng chung của mã ghi kèm *(mức chung)*;
 người thiếu quyền xem ĐMH thấy dấu gạch kèm gợi ý thay cho số 0 ở *ĐMH đang về*. 511 bài kiểm đạt.
 
+**Bỏ cột thao tác ở màn danh sách (14/12/2026, D16 bản 0.6):** bảng phiếu đang vận chuyển ở màn Kho tổng bỏ cột *Mở phiếu*, bấm cả
+dòng là mở phiếu; màn Phiếu kho bỏ cột nút xóa phiếu nháp, xóa phiếu nháp làm trong màn chi tiết phiếu như trước. Số phiếu vẫn là
+liên kết để mở bằng bàn phím. Bảng tồn ở tab Tồn kho của màn chi tiết kho là bảng con trong màn chi tiết nên giữ nguyên. 396 bài
+kiểm của thư mục Kho đạt.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
