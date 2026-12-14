@@ -21,15 +21,18 @@ const BASE = '/api/stock'
 export const stockMatrixApi = {
   /** Màn 3: mỗi mã một dòng, mỗi kho vật lý một cột. */
   totalMatrix: (params: ListParams) => apiGet<TotalMatrixResult>(`${BASE}/total-matrix`, { params }),
-  /** Màn 3, mũi tên mở dòng: số theo kho con và phiếu đang chuyển của một mã + thương hiệu (dòng tồn tách theo thương hiệu). */
-  totalMatrixExpand: (productCode: string, brandId: number | null | undefined) =>
+  /**
+   * Màn 3, mũi tên mở dòng: số theo kho con và phiếu đang chuyển của một mã + thương hiệu (dòng tồn tách theo thương hiệu).
+   * Dòng hàng dùng chung (`brandId` null) gửi `brand_id=0`: bỏ tham số thì máy chủ trả số của MỌI thương hiệu (lượt rà C1).
+   */
+  totalMatrixExpand: (productCode: string, brandId: number | null | undefined, companyId?: number) =>
     apiGet<TotalMatrixExpand>(`${BASE}/total-matrix/expand`, {
-      params: { product_code: productCode, brand_id: brandId ?? undefined },
+      params: { product_code: productCode, brand_id: brandId ?? 0, company_id: companyId },
     }),
   /** Màn 3, bảng *Đang vận chuyển*; `only_late` lọc phiếu quá `late_days` ngày. */
-  transitDocs: (params: { late_days?: number; only_late?: boolean }) =>
+  transitDocs: (params: { late_days?: number; only_late?: boolean; company_id?: number }) =>
     apiGet<{ items: TransitDoc[]; total?: number }>(`${BASE}/transit-docs`, {
-      params: { late_days: params.late_days, only_late: params.only_late ? 1 : undefined },
+      params: { late_days: params.late_days, only_late: params.only_late ? 1 : undefined, company_id: params.company_id },
     }),
   /** Màn 8: tra cứu tồn, hai cách xem. */
   lookup: <M extends LookupMode>(mode: M, params: ListParams) =>

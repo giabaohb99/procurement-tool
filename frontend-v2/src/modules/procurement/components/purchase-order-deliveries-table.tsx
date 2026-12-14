@@ -30,6 +30,7 @@ import { cn } from '@/shared/utils/cn'
 import { getStatusRank } from '@/shared/utils/status-rank'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney, formatQuantity, formatUnitPrice } from '@/shared/utils/format-money'
+import { purchasableWarehouses } from '../api/purchase-request-support-api'
 import { usePurchaseRequestWarehouses } from '../hooks/use-purchase-request-support'
 import { PurchaseOrderDeliveryCard } from './purchase-order-delivery-card'
 import { PurchaseOrderDeliveryFiles } from './purchase-order-delivery-files'
@@ -414,7 +415,7 @@ export function PurchaseOrderDeliveriesTable({
             value={delivery.warehouse_code || ''}
             placeholder="Chọn kho"
             searchPlaceholder="Tìm theo mã hoặc tên kho…"
-            options={(warehouses?.items ?? []).map((warehouse) => ({
+            options={purchasableWarehouses(warehouses?.items).map((warehouse) => ({
               value: warehouse.code,
               label: `${warehouse.code} — ${warehouse.name}`,
             }))}

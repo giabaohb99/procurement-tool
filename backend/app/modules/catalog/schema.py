@@ -22,16 +22,15 @@ class WarehouseCreate(BaseModel):
     warehouse_type: int = Field(0, ge=0, le=32767)
     company_id: RefId | None = None
     supplier_id: RefId | None = None
-    parent_id: RefId | None = None
-    is_group: bool = False
-    uses_stock_ledger: bool = False
     misa_code: Str50 = ""
     contact_name: Str100 = ""
     contact_phone: Str30 = ""
     note: Str500 = ""
-    #  bao-CR-810 (tài liệu Kho 03 mục 4, tệp 04 mục 3): kho lỗi và mã liên kết (nhiều mã cách nhau dấu phẩy).
-    is_defect: bool = False
+    #  bao-CR-810 (tệp 04 mục 3): mã liên kết (nhiều mã cách nhau dấu phẩy).
     alias: Str255 = ""
+    #  bao-CR-810 phần A (plan bản 0.4 mục 6, 7.5): `parent_id`, `is_group`, `is_defect`, `uses_stock_ledger` KHÔNG còn ghi qua
+    #  đường này (gửi lên thì bỏ qua). Cấp, cha, loại kho con ghi qua `/api/stock/sites`, `/api/stock/subs`; bật sổ ở script
+    #  chuyển dữ liệu. Bốn cột vẫn đọc ra ở `WarehouseOut` cho mã cũ.
 
 
 class WarehouseUpdate(BaseModel):
@@ -41,14 +40,10 @@ class WarehouseUpdate(BaseModel):
     warehouse_type: int | None = Field(None, ge=0, le=32767)
     company_id: RefId | None = None
     supplier_id: RefId | None = None
-    parent_id: RefId | None = None
-    is_group: bool | None = None
-    uses_stock_ledger: bool | None = None
     misa_code: Str50 | None = None
     contact_name: Str100 | None = None
     contact_phone: Str30 | None = None
     note: Str500 | None = None
-    is_defect: bool | None = None
     alias: Str255 | None = None
 
 
@@ -56,6 +51,10 @@ class WarehouseOut(WarehouseCreate):
     id: int
     code: str = ""   # bản đọc ra không áp luật mã mới: mã CŨ có gạch vẫn hiện được
     #  bao-CR-810 phần A (mô hình ba cấp): chỉ đọc ở đây; ghi qua `/api/stock/sites`, `/api/stock/subs`.
+    parent_id: int | None = None
+    is_group: bool = False
+    uses_stock_ledger: bool = False
+    is_defect: bool = False
     level: int = 2
     sub_kind: int = 0
     ward: str = ""

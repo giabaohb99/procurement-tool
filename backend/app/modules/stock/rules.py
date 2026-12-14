@@ -13,7 +13,8 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.core import app_settings
-from app.core.stock_codes import PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType
+from app.core.stock_codes import (PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType, SubWarehouseKind,
+                                  WarehouseLevel, WarehouseType)
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import get_descendant_ids
@@ -123,12 +124,40 @@ def _check_warehouses(ctx: DocContext) -> list[Issue]:
     for label, warehouse in (("Kho", ctx.warehouse), ("Kho nhận", ctx.to_warehouse)):
         if warehouse is None:
             continue
-        if warehouse.is_group:
-            out.append(_block(3, f"{label} \"{warehouse.name}\" là kho tổng, không lập phiếu thẳng vào; chọn kho con"))
+        if warehouse.is_group or int(warehouse.level if warehouse.level is not None else WarehouseLevel.SUB) != WarehouseLevel.SUB:
+            #  bao-CR-810 phần A: chỉ kho con (cấp 2) có tồn; Kho tổng và kho vật lý chỉ cộng số.
+            out.append(_block(3, f"{label} \"{warehouse.name}\" là kho tổng hoặc kho vật lý, không lập phiếu thẳng vào; chọn kho con"))
         elif not warehouse.uses_stock_ledger:
             out.append(_block(3, f"{label} \"{warehouse.name}\" chưa bật sổ kho sản xuất"))
         elif not warehouse.is_active:
             out.append(_block(3, f"{label} \"{warehouse.name}\" đang ngưng dùng"))
+    return out
+
+
+def _check_held_owner(ctx: DocContext) -> list[Issue]:
+    """Luật 31 (bao-CR-810 phần A, plan mục 2.3, N10): hàng vào kho con Giữ hộ phải chọn chủ hàng (khách hoặc nơi gia công);
+    hàng của người khác chỉ vào kho con Giữ hộ (Đang vận chuyển giữ chủ hàng của dòng). Phiếu hủy được miễn."""
+    if ctx.is_reversal:
+        return []
+    doc_type = int(ctx.doc.doc_type)
+    target = ctx.to_warehouse if doc_type == StockDocType.TRANSFER else ctx.warehouse
+    if target is None or int(target.level if target.level is not None else WarehouseLevel.SUB) != WarehouseLevel.SUB:
+        return []
+    kind = int(target.sub_kind or 0)
+    #  Kho con của Đang vận chuyển giữ chủ hàng của dòng (M2); cột loại địa điểm của kho con chép theo kho vật lý.
+    in_transit = int(target.warehouse_type or 0) == WarehouseType.TRANSIT
+    if kind == SubWarehouseKind.NONE or doc_type == StockDocType.ISSUE or in_transit:
+        return []
+    out = []
+    for line in ctx.lines:
+        if doc_type == StockDocType.ADJUSTMENT and Decimal(str(line.qty or 0)) <= 0:
+            continue
+        own = int(line.owner_type or StockOwner.OWN) == StockOwner.OWN
+        if kind == SubWarehouseKind.HELD and own:
+            out.append(_block(31, f"Dòng {line.line_no}: kho \"{target.name}\" là kho Giữ hộ, chọn chủ hàng (khách hoặc nơi gia "
+                                  "công)", line.line_no))
+        elif kind != SubWarehouseKind.HELD and not own:
+            out.append(_block(31, f"Dòng {line.line_no}: hàng của người khác chỉ vào kho con Giữ hộ", line.line_no))
     return out
 
 
@@ -439,6 +468,7 @@ def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_make
     issues = _check_header(ctx)
     issues += _check_backdate(ctx)
     issues += _check_warehouses(ctx)
+    issues += _check_held_owner(ctx)
     issues += _check_period(db, ctx)
     issues += _check_lines(ctx)
     issues += _check_count_lines(ctx)

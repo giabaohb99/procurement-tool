@@ -103,6 +103,11 @@ export interface SubQtyRow {
 export interface TransitLine {
   doc_id?: number | null
   doc_code: string
+  /**
+   * Hướng phiếu so với kho đang xem ở màn 7: `out` chuyển đi, `in` chuyển tới (A1 chốt sau lượt rà N3, phần A thêm). Máy chủ
+   * chưa trả thì giao diện so tên kho đến với kho đang xem.
+   */
+  direction?: 'out' | 'in' | null
   from_name?: string | null
   to_name?: string | null
   shipped_at?: string | null

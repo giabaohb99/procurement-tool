@@ -20,13 +20,26 @@ interface StockMatrixFilterBarProps {
   sites?: SiteColumn[]
   /** Nhãn ô lọc kho: màn 3 *Có hàng ở kho*, màn 8 *Kho*. */
   siteLabel: string
+  /**
+   * Ẩn hai ô *Chỉ mã thiếu* / *Chỉ mã có lỗi*: màn 8 cách xem kho con, máy chủ không áp hai lọc này (lượt rà N5). Ô đang tích
+   * thì vẫn gửi, nên trang tự bỏ khỏi tham số.
+   */
+  hideItemFlags?: boolean
+  /** Loại kho con không đưa vào ô chọn: bảng gộp theo mã (màn 3, màn 8 mỗi mã) bỏ Giữ hộ vì Kho tổng không tính hàng giữ hộ. */
+  hiddenSubKinds?: readonly number[]
 }
 
 /**
  * Thanh lọc của màn 3 Kho tổng và màn 8 Tồn kho, theo bản phác 8: tìm mã · công ty (plan bản 0.4, N8) · nhóm hàng · thương hiệu · kho · loại kho con ·
  * *Chỉ mã thiếu* · *Chỉ mã có lỗi*. Nút *Xóa lọc* do `DataTable` lo (xóa mọi tham số lọc trên đường dẫn).
  */
-export function StockMatrixFilterBar({ state, sites, siteLabel }: StockMatrixFilterBarProps) {
+export function StockMatrixFilterBar({
+  state,
+  sites,
+  siteLabel,
+  hideItemFlags = false,
+  hiddenSubKinds = [],
+}: StockMatrixFilterBarProps) {
   const { can } = usePermission()
   const { data: brands } = useProductBrands({ enabled: can('product', 'read') })
   const { data: companies } = useStockCompanies({ enabled: can('company', 'read') })
@@ -105,21 +118,33 @@ export function StockMatrixFilterBar({ state, sites, siteLabel }: StockMatrixFil
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>Loại kho con: Tất cả</SelectItem>
-          {SUB_KIND_ORDER.map((k) => (
+          {SUB_KIND_ORDER.filter((k) => !hiddenSubKinds.includes(k)).map((k) => (
             <SelectItem key={k} value={String(k)}>
               {SUB_KIND_STYLE[k].label}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-      <label className="flex h-9 items-center gap-2 rounded-md border px-2 text-xs">
-        <Checkbox checked={filters.shortOnly} onCheckedChange={(on) => state.setShortOnly(on === true)} aria-label="Chỉ mã thiếu" />
-        Chỉ mã thiếu
-      </label>
-      <label className="flex h-9 items-center gap-2 rounded-md border px-2 text-xs">
-        <Checkbox checked={filters.defectOnly} onCheckedChange={(on) => state.setDefectOnly(on === true)} aria-label="Chỉ mã có lỗi" />
-        Chỉ mã có lỗi
-      </label>
+      {!hideItemFlags && (
+        <>
+          <label className="flex h-9 items-center gap-2 rounded-md border px-2 text-xs">
+            <Checkbox
+              checked={filters.shortOnly}
+              onCheckedChange={(on) => state.setShortOnly(on === true)}
+              aria-label="Chỉ mã thiếu"
+            />
+            Chỉ mã thiếu
+          </label>
+          <label className="flex h-9 items-center gap-2 rounded-md border px-2 text-xs">
+            <Checkbox
+              checked={filters.defectOnly}
+              onCheckedChange={(on) => state.setDefectOnly(on === true)}
+              aria-label="Chỉ mã có lỗi"
+            />
+            Chỉ mã có lỗi
+          </label>
+        </>
+      )}
     </>
   )
 }

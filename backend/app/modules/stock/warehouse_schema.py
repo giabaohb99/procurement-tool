@@ -138,6 +138,7 @@ class SubOut(BaseModel):
     uses_stock_ledger: bool                     # sai: nhãn *Chưa bật sổ* (kho cũ chưa chuyển dữ liệu)
     has_stock: bool                             # còn dòng tồn khác 0
     has_docs: bool                              # đã có phiếu: không xóa, không đổi mã / loại
+    item_count: int = 0                         # số mã đang có tồn khác 0 trong kho con này
 
 
 class SiteOut(BaseModel):
@@ -188,6 +189,7 @@ class ProductCols(BaseModel):
     brand_name: str = ""
     unit_name: str = ""
     group_name: str = ""
+    item_role: int = 0   # ItemRole: 1 bao bì, 2 nguyên liệu, 3 bán thành phẩm, 4 thành phẩm
 
 
 class ColumnOut(BaseModel):
@@ -215,7 +217,7 @@ class SiteMatrixRow(ProductCols):
     arriving_qty: Qty                           # *Đang tới*: hàng thường của phiếu gửi tới kho này chưa nhận + Kho cảng › Hàng về cảng có kho đích này
     incoming_qty: Qty                           # ĐMH đang về kho này, không cộng
     min_qty: Qty | None = None                  # mức tối thiểu ở kho vật lý; `None` là chưa đặt mức
-    short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới); `None` khi chưa đặt mức hoặc không thiếu
+    short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới), không âm; `None` khi chưa đặt mức
     avg_cost: Money = None
     value: Money = None                         # tồn tại kho × giá bình quân, không gồm VAT
     scrap_value: Money = None
@@ -258,6 +260,7 @@ class SiteMatrixOut(BaseModel):
 
 class TotalMatrixRow(ProductCols):
     by_site: dict[str, Qty]                     # tồn tại kho theo kho vật lý thường (khóa = `ColumnOut.id`)
+    held_qty: Qty = 0                           # giữ hộ: không cộng vào kho tổng; `sub_kind=4` lọc mã có giữ hộ
     transit_qty: Qty
     port_qty: Qty
     total_qty: Qty                              # kho tổng = tồn tại kho mọi kho vật lý + Kho cảng + Đang vận chuyển
@@ -299,7 +302,7 @@ class SubQty(BaseModel):
     site_name: str
     sub_id: int
     sub_name: str
-    sub_kind: int | None = None                 # `None` ở kho con của Đang vận chuyển / Kho cảng
+    sub_kind: int | None = None                 # `None` chỉ ở kho con của Đang vận chuyển (M2); Kho cảng có loại
     site_kind: Literal["site", "transit", "port"] = "site"
     brand_id: int | None = None
     brand_name: str = ""
@@ -319,6 +322,7 @@ class TransitLine(BaseModel):
     to_name: str
     shipped_at: date
     qty: Qty
+    direction: Literal["out", "in"] | None = None   # theo kho đang xem (`site_id`); `None` ở Kho tổng
 
 
 class TotalExpandOut(BaseModel):
@@ -339,6 +343,7 @@ class TransitDocOut(BaseModel):
     item_count: int
     days: int                                   # số ngày từ lúc xuất
     is_late: bool                               # `days` > `late_days`
+    direction: Literal["out", "in"] | None = None   # có `site_id`: `out` phiếu gửi đi, `in` phiếu gửi tới; không có: `None`
 
 
 class TransitDocsOut(BaseModel):
@@ -351,6 +356,7 @@ class TransitDocsOut(BaseModel):
 
 class LookupItemRow(ProductCols):
     usable_qty: Qty
+    held_qty: Qty = 0
     defect_qty: Qty
     pending_qc_qty: Qty
     transit_qty: Qty
@@ -373,7 +379,7 @@ class LookupSubRow(ProductCols):
     site_name: str
     sub_id: int
     sub_name: str
-    sub_kind: int | None = None                 # `None` ở dòng Đang vận chuyển / Kho cảng
+    sub_kind: int | None = None                 # `None` chỉ ở dòng Đang vận chuyển; Kho cảng có loại (Hàng về cảng, Chờ thông quan)
     site_kind: Literal["site", "transit", "port"] = "site"
     qty: Qty
     avg_cost: Money = None
@@ -393,6 +399,7 @@ class LookupKpi(BaseModel):
 
 class LookupOut(BaseModel):
     mode: Literal["item", "sub"]
+    sites: list[ColumnOut] = Field(default_factory=list)   # cột cho ô lọc Kho, giống total-matrix
     items: list[LookupItemRow] | list[LookupSubRow]
     total: int
     kpi: LookupKpi
@@ -407,6 +414,7 @@ class ItemProduct(BaseModel):
     name: str
     brand_name: str = ""
     group_name: str = ""
+    item_role: int = 0   # ItemRole: 1 bao bì, 2 nguyên liệu, 3 bán thành phẩm, 4 thành phẩm
     unit_name: str = ""
 
 

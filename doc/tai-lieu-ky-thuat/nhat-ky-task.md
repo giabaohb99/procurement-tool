@@ -378,7 +378,19 @@ ba màn xem tồn trên giao diện mới, dựng trước bằng dữ liệu gi
 các bài hàm thuần đạt; cả thư mục Kho, bộ định tuyến, hằng số dùng chung, thông báo: 397 bài đạt; kiểm kiểu và lint toàn cây
 không lỗi.
 
-**Còn lại:** nối đường API thật khi phần máy chủ đẩy; soát trên trình duyệt với dữ liệu thật.
+**14/12/2026:** đối chiếu với đường API thật của phần máy chủ (tên đường, tham số, trường trả về) thấy khớp; bảng phiếu đang vận
+chuyển lọc theo công ty như bảng tồn; khối đơn mua hàng ở màn chi tiết một mã chỉ hiện khi người xem có quyền xem đơn mua hàng
+và yêu cầu thanh toán; kho con có nhiều thương hiệu ghi kèm thương hiệu; chú thích thêm câu *ô tiền để trống ở dòng gộp nhiều
+công ty*; câu giải thích *Thiếu so với mức* đổi sang công thức mức trừ (dùng được + đang tới). 270 bài kiểm của thư mục Kho đạt.
+
+**Sửa theo lượt rà mã độc lập (14/12/2026, kết luận lần một: trả lại):** mở một dòng ở màn Kho tổng nay lấy đúng số của dòng hàng
+dùng chung và theo công ty đang lọc; màn chi tiết một mã phân biệt *không thấy mã* với *kỳ chọn sai* và giữ ô chọn kỳ để sửa tại
+chỗ; ô lọc nào máy chủ không áp ở cách xem đang chọn thì ẩn; phiếu đang chuyển ghi đúng *chuyển đi* hay *chuyển tới*; đường cũ
+giữ ô tìm khi chuyển hướng; mức tối thiểu 0 ghi *Đủ*; kho con chưa xếp loại ghi *Chưa xếp loại*; chữ *Đang đi* đổi thành *Đang vận
+chuyển*. 414 bài kiểm đạt (thư mục Kho, bộ định tuyến, hằng số, thông báo).
+
+**Còn lại:** chờ phần máy chủ trả thứ tự dòng sổ cũ trước và hướng phiếu đang chuyển; rà vòng hai; soát trên trình duyệt với dữ
+liệu thật (cơ sở dữ liệu ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam
@@ -534,8 +546,12 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
 - Mô hình kho ba cấp, phần màn danh mục (dừng giữa chừng ngày 12/12/2026): dựng kiểu dữ liệu theo hợp đồng của máy chủ, hàm gọi API
   cây kho, kho vật lý, kho con, bảng tồn một kho; hộp thêm, sửa kho có bảng kho con (ô nhận phân loại hàng chọn nhiều, loại kho con
   khóa khi đã có phiếu, cột tính vào kho tổng chỉ đọc); bảng tồn mỗi kho con một cột, sáu ô số, hộp Kiểm xong hai ô. Hai màn mới
-  để ở tệp riêng, chưa nối vào đường dẫn; màn cũ vẫn chạy. Mã chưa commit vì chưa qua cổng kiểm. Việc kế: cổng kiểm, bài kiểm,
-  nối màn, nối API thật, sắp menu bốn nhóm.
+  để ở tệp riêng, chưa nối vào đường dẫn; màn cũ vẫn chạy. Ngày 14/12/2026 gộp bản mới có API thật của cụm kho ba cấp, qua
+  đủ ba cổng kiểm rồi commit phần mã dở kèm bài kiểm bằng dữ liệu giả cho ba màn: ghim Kho tổng và kho hệ thống, nhãn Chưa bật
+  sổ, cột Đang tới, số thiếu lấy từ máy chủ, ẩn cột tiền, hộp thoại không có ô kỹ thuật, loại kho con khóa khi đã có phiếu, cột
+  tính vào kho tổng chỉ đọc, ô nhận phân loại hàng chọn nhiều, hộp Kiểm xong tách đạt và không đạt. Sửa kèm: kho ngừng dùng chưa
+  có kho con vẫn hiện nhãn Ngừng dùng; ô email sai dạng báo câu lỗi tiếng Việt thay bóng báo của trình duyệt. Việc kế: nối màn,
+  nối API thật, sắp menu bốn nhóm.
   Mã nguồn: `frontend-v2/src/modules/inventory/` (types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
   utils/site-stock.ts, utils/warehouse-tree-rows.ts, utils/sub-warehouse-draft.ts, utils/qc-split.ts, components/site-*.tsx,
   components/sub-warehouse-*.tsx, components/qc-done-dialog.tsx, pages/warehouse-site-*-page.tsx).

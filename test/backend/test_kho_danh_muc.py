@@ -77,7 +77,8 @@ def test_nt01_tao_kho_tai_noi_gia_cong_khong_cong_ty_bat_so_moi(db, world, clien
     data = res.json()["data"]
     assert data["warehouse_type"] == 2 and data["warehouse_type_label"] == "Nơi gia công"
     assert data["company_id"] is None and data["supplier_name"] == supplier.name
-    assert data["uses_stock_ledger"] is True and data["is_group"] is False
+    #  bao-CR-810 phần A: cờ kỹ thuật không còn ghi qua API danh mục; máy tự đặt theo cấp, loại kho con.
+    assert data["uses_stock_ledger"] is False and data["is_group"] is False
     listed = client.get("/api/warehouses", params={"warehouse_type": 2}).json()["data"]
     rows = listed["items"] if isinstance(listed, dict) else listed
     assert [r["code"] for r in rows] == ["HL"]
@@ -100,32 +101,27 @@ def test_loai_kho_cong_ty_noi_gia_cong_kho_cha_khong_ton_tai_bi_chan(db, world, 
     _error(client.post("/api/warehouses", json={"code": "A", "name": "A", "warehouse_type": 9}), "Loại kho không hợp lệ")
     _error(client.post("/api/warehouses", json={"code": "A", "name": "A", "company_id": 999}), "Công ty không tồn tại")
     _error(client.post("/api/warehouses", json={"code": "A", "name": "A", "supplier_id": 999}), "không tồn tại")
-    _error(client.post("/api/warehouses", json={"code": "A", "name": "A", "parent_id": 999}), "Kho tổng không tồn tại")
+    res = client.post("/api/warehouses", json={"code": "A", "name": "A", "parent_id": 999})   # kho cha không còn chọn tay
+    assert res.status_code == 201 and res.json()["data"]["parent_id"] is None, res.text
 
 
-def test_nt03_kho_tong_gom_bon_kho_con_va_khong_bat_so_moi(db, world, client_as):
+def test_nt03_co_ky_thuat_va_kho_cha_gui_len_bi_bo_qua(db, world, client_as):
+    """bao-CR-810 phần A: kho tổng, kho vật lý, kho con dựng ở `/api/stock/sites`; API danh mục bỏ qua bốn cờ cũ."""
     client = _client(world, client_as)
     company = _company(db)
+    tong = _warehouse(db, "DEGOCT", is_group=True, level=1)
+    _warehouse(db, "NLDEGO", parent_id=tong.id, uses_stock_ledger=True)
     db.commit()
 
-    tong = client.post("/api/warehouses", json={"code": "DEGOCT", "name": "Nhà máy DEGO Cần Thơ", "is_group": True,
-                                                "warehouse_type": 1, "company_id": company.id}).json()["data"]
-    for code in ("VTBBDEGO", "NLDEGO", "BTPDEGO", "TPDEGO"):   # bao-CR-810: mã viết liền
-        res = client.post("/api/warehouses", json={"code": code, "name": code, "warehouse_type": 1, "parent_id": tong["id"],
-                                                   "company_id": company.id, "uses_stock_ledger": True})
-        assert res.status_code == 201, res.text
-        assert res.json()["data"]["parent_name"] == "Nhà máy DEGO Cần Thơ"
-
-    _error(client.patch(f"/api/warehouses/{tong['id']}", json={"uses_stock_ledger": True}), "Kho tổng chỉ để gom kho con")
-    _error(client.post("/api/warehouses", json={"code": "X", "name": "X", "is_group": True, "uses_stock_ledger": True}),
-           "Kho tổng chỉ để gom kho con")
-    #  Kho thường không gom được kho khác.
-    thuong = _warehouse(db, "THUONG")
-    db.commit()
-    _error(client.post("/api/warehouses", json={"code": "Y", "name": "Y", "parent_id": thuong.id}), "không phải kho tổng")
-    #  Kho tổng còn kho con thì không bỏ cờ kho tổng, không xóa được.
-    _error(client.patch(f"/api/warehouses/{tong['id']}", json={"is_group": False}), "đang có kho con")
-    res = client.delete(f"/api/warehouses/{tong['id']}")
+    res = client.post("/api/warehouses", json={"code": "X", "name": "X", "is_group": True, "uses_stock_ledger": True,
+                                               "is_defect": True, "parent_id": tong.id, "company_id": company.id})
+    assert res.status_code == 201, res.text
+    data = res.json()["data"]
+    assert (data["is_group"], data["uses_stock_ledger"], data["is_defect"], data["parent_id"]) == (False, False, False, None)
+    res = client.patch(f"/api/warehouses/{data['id']}", json={"is_group": True, "parent_id": tong.id})
+    assert res.status_code == 200 and res.json()["data"]["parent_id"] is None, res.text
+    #  Kho còn kho con thì không xóa được.
+    res = client.delete(f"/api/warehouses/{tong.id}")
     assert res.status_code == 400 and "kho con" in res.json()["error"]["message"], res.text
 
 
@@ -175,40 +171,19 @@ def test_nt05_ngung_dung_kho_con_hang_hoac_con_phieu_nhap_bi_chan(db, world, cli
 def test_nt06_kho_trung_chuyen_va_kho_tong_khong_chon_duoc_khi_mua_hang(db):
     from app.modules.catalog.warehouse_rules import is_purchasing_warehouse
 
+    #  Kho cũ chưa xếp (cấp 2 mặc định, không cha): luật chuyển tiếp giữ như trước bao-CR-810 phần A.
     assert is_purchasing_warehouse(_warehouse(db, "CTY", warehouse_type=1))
     assert is_purchasing_warehouse(_warehouse(db, "GC", warehouse_type=2))
     assert is_purchasing_warehouse(_warehouse(db, "CU"))                      # kho chưa phân loại vẫn chọn được như cũ
     assert not is_purchasing_warehouse(_warehouse(db, "DD", warehouse_type=4))
     assert not is_purchasing_warehouse(_warehouse(db, "TONG", warehouse_type=1, is_group=True))
-
-
-def test_nt90_dat_kho_cha_thanh_vong_lap_bi_chan(db, world, client_as):
-    client = _client(world, client_as)
-    kho_a = _warehouse(db, "A", is_group=True)
-    kho_b = _warehouse(db, "B", is_group=True, parent_id=kho_a.id)
-    kho_c = _warehouse(db, "C", is_group=True, parent_id=kho_b.id)
-    db.commit()
-
-    _error(client.patch(f"/api/warehouses/{kho_a.id}", json={"parent_id": kho_b.id}), "vòng lặp")
-    _error(client.patch(f"/api/warehouses/{kho_a.id}", json={"parent_id": kho_c.id}), "vòng lặp")
-    _error(client.patch(f"/api/warehouses/{kho_a.id}", json={"parent_id": kho_a.id}), "của chính nó")
-    db.expire_all()
-    assert kho_a.parent_id is None
-
-
-def test_cay_kho_sau_qua_tran_thi_chan_khong_do_tiep(db):
-    from fastapi import HTTPException
-
-    from app.modules.catalog.warehouse_rules import MAX_TREE_DEPTH, check_parent
-
-    parent_id = None
-    for level in range(MAX_TREE_DEPTH + 2):
-        parent_id = _warehouse(db, f"T{level}", is_group=True, parent_id=parent_id).id
-    db.commit()
-
-    with pytest.raises(HTTPException) as exc:
-        check_parent(db, None, parent_id)
-    assert "sâu quá" in str(exc.value.detail)
+    #  Mô hình ba cấp (N2 của bản rà bước 1): chỉ kho vật lý thường; không Kho cảng, không kho tổng, không kho con.
+    assert is_purchasing_warehouse(_warehouse(db, "NM", warehouse_type=1, level=1, is_group=True))
+    assert not is_purchasing_warehouse(_warehouse(db, "CANG", warehouse_type=5, level=1, is_group=True))
+    assert not is_purchasing_warehouse(_warehouse(db, "KT", level=0, is_group=True))
+    assert not is_purchasing_warehouse(_warehouse(db, "NM1", warehouse_type=1, sub_kind=1), parent_level=1)
+    assert not is_purchasing_warehouse(_warehouse(db, "VC1", warehouse_type=4), parent_level=1)   # VANCHUYEN1: loại 0
+    assert is_purchasing_warehouse(_warehouse(db, "NL", warehouse_type=1), parent_level=2)        # con của kho tổng cũ chưa xếp
 
 
 def test_nt91_kho_da_co_phieu_khong_thanh_kho_tong_va_khong_tat_so_moi_khi_co_dong_so(db, world, client_as):
@@ -233,10 +208,11 @@ def test_nt91_kho_da_co_phieu_khong_thanh_kho_tong_va_khong_tat_so_moi_khi_co_do
                        company_id=company.id, warehouse_id=kho.id, product_id=product.id, qty=Decimal("1")))
     db.commit()
 
-    _error(client.patch(f"/api/warehouses/{kho.id}", json={"is_group": True, "uses_stock_ledger": False}), "đã có phiếu kho")
-    _error(client.patch(f"/api/warehouses/{kho_nhan.id}", json={"is_group": True, "uses_stock_ledger": False}),
-           "đã có phiếu kho")
-    _error(client.patch(f"/api/warehouses/{kho.id}", json={"uses_stock_ledger": False}), "đã có dòng sổ kho")
+    #  bao-CR-810 phần A: cờ gửi lên bị bỏ qua nên kho đã có phiếu không thể thành kho gom hay tắt sổ qua API.
+    for target in (kho, kho_nhan):
+        res = client.patch(f"/api/warehouses/{target.id}", json={"is_group": True, "uses_stock_ledger": False})
+        assert res.status_code == 200, res.text
+        assert (res.json()["data"]["is_group"], res.json()["data"]["uses_stock_ledger"]) == (False, True)
     res = client.delete(f"/api/warehouses/{kho.id}")
     assert res.status_code == 400 and "phiếu kho" in res.json()["error"]["message"], res.text
 
@@ -305,6 +281,41 @@ def test_bo_ma_kho_da_dang_ky_va_tinh_trang_hang_du_bon_so():
     assert [int(c) for c in StockCondition] == [1, 2, 3, 4]
     assert sets["stock_condition"].labels == {"1": "Dùng được", "2": "Lỗi", "3": "Thu hồi", "4": "Chờ kiểm"}
     assert sets["warehouse_type"].labels["4"] == "Đang vận chuyển"
+    #  bao-CR-810 phần A (N6): hai bộ mã mới và loại Kho cảng.
+    assert sets["warehouse_type"].labels["5"] == "Kho cảng"
+    assert sets["warehouse_level"].labels == {"0": "Kho tổng", "1": "Kho vật lý", "2": "Kho con"}
+    assert set(sets["sub_warehouse_kind"].labels) == {"0", "1", "2", "3", "4", "5"}
+    assert sets["sub_warehouse_kind"].labels["4"] == "Giữ hộ"
+
+
+def test_mau_kho_con_va_luat_so_theo_loai_khop_plan():
+    """Plan bản 0.4 mục 2.3 (bảng năm loại) và mục 2.4 (mẫu kho con)."""
+    from app.core.stock_codes import (SUB_CODE_SUFFIX, SUB_KIND_COUNTED, SUB_KIND_USABLE, SUB_KIND_VALUED, SUB_TEMPLATES,
+                                      SubWarehouseKind as K, WarehouseType as T)
+
+    def names(wtype):
+        return [(n, int(k)) for n, k in SUB_TEMPLATES[int(wtype)]]
+
+    assert names(T.COMPANY) == [("Nguyên liệu", 1), ("Bao bì", 1), ("Bán thành phẩm", 1), ("Thành phẩm", 1), ("Chờ kiểm", 2),
+                                ("Lỗi", 3), ("Hủy", 5)]
+    assert names(T.PROCESSOR) == [("Hàng DEGO", 1), ("Lỗi", 3), ("Hủy", 5), ("Giữ hộ", 4)]
+    assert names(T.TRADING) == [("Thành phẩm", 1), ("Hàng khách trả lỗi", 3), ("Hủy", 5)]
+    assert set(SUB_TEMPLATES) == {1, 2, 3}
+    assert SUB_KIND_COUNTED == {int(K.USABLE), int(K.PENDING_QC), int(K.DEFECT)}
+    assert SUB_KIND_VALUED == {int(K.USABLE), int(K.PENDING_QC), int(K.DEFECT), int(K.SCRAP)}
+    assert SUB_KIND_USABLE == {int(K.USABLE)}
+    assert {k: v for k, v in SUB_CODE_SUFFIX.items() if v} == {K.PENDING_QC: "Q", K.DEFECT: "L", K.SCRAP: "H", K.HELD: "G"}
+
+
+def test_schema_kho_vat_ly_tu_choi_email_sai_va_loai_he_thong():
+    from app.modules.stock.warehouse_schema import SiteCreate
+
+    with pytest.raises(ValidationError):
+        SiteCreate(code="NM", name="Nhà máy", warehouse_type=1, contact_email="khong-phai-email")
+    for wtype in (0, 4, 5):
+        with pytest.raises(ValidationError):
+            SiteCreate(code="NM", name="Nhà máy", warehouse_type=wtype)
+    assert SiteCreate(code="NM", name="Nhà máy", warehouse_type=1, contact_email="").contact_email == ""
 
 
 # ── Khóa của bảng tồn ────────────────────────────────────────────────────────────────────────────────
