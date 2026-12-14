@@ -1,4 +1,4 @@
-import { Factory, FileText, Layers, LayoutDashboard, Package, Ruler, Users } from 'lucide-react'
+import { ClipboardCheck, Factory, FileText, Layers, LayoutDashboard, Package, Ruler, Users } from 'lucide-react'
 
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -40,6 +40,15 @@ export const productionModule: ErpModule = {
       path: appRoutes.production.products,
       icon: Package,
       entity: 'product',
+      group: 'Danh mục',
+    },
+    {
+      // Mục menu này là cái GÁC đường (gác điều hướng mặc định mở): thiếu `product.approve` thì không có mục và gõ thẳng bị chặn.
+      label: 'Duyệt mã nhà cung cấp',
+      path: appRoutes.production.supplierCodeApproval,
+      icon: ClipboardCheck,
+      entity: 'product',
+      action: 'approve',
       group: 'Danh mục',
     },
     {
@@ -95,6 +104,12 @@ export const productionModule: ErpModule = {
       path: `${appRoutes.production.products}/:id`,
       lazy: async () => ({
         Component: (await import('./pages/product-detail-page')).ProductDetailPage,
+      }),
+    },
+    {
+      path: appRoutes.production.supplierCodeApproval,
+      lazy: async () => ({
+        Component: (await import('./pages/supplier-code-approval-page')).SupplierCodeApprovalPage,
       }),
     },
     {

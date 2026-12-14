@@ -114,6 +114,24 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-817-san-pham-giao-dien-dinh-muc-ma-ncc | Sản xuất: giao diện sớm cho phần Sản phẩm P4 đến P6, tab Định mức, Mã nhà cung cấp, Lịch sử thay đổi và màn Duyệt mã nhà cung cấp
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** định mức, mã nhà cung cấp và lịch sử của mã hàng đã có phần máy chủ nhưng chưa ai bấm được trên màn hình; anh Được muốn thấy sớm thay vì đợi P9.
+
+**Đã làm**
+- Trang chi tiết **Sản phẩm & Vật tư** thêm tab **Định mức**: danh sách bản, mở sẵn bản mặc định với dòng thành phần và cảnh báo; nút Lên hiệu lực, Đặt mặc định, Hết hiệu lực (lý do bắt buộc) theo quyền; bung lượng thử chỉ chạy khi bấm; xuất Excel một bản; lịch sử riêng của bản.
+- Thêm tab **Mã nhà cung cấp**: xem, thêm, sửa, đặt mặc định, ngưng, mở lại, xóa theo quyền sản phẩm; duyệt từng dòng hoặc cả lô (lỗi cả lô hiện nguyên câu của máy chủ, giữ nguyên các ô đã chọn).
+- Thêm tab **Lịch sử thay đổi**: dòng thời gian của mã, bản định mức, tên pháp lý; ô bị che hiện đúng lý do (không đủ quyền hoặc không lưu giá trị); công tắc hiện lượt xem công thức.
+- Thêm màn **Duyệt mã nhà cung cấp** trong Sản xuất, mục Danh mục: liệt kê mọi cặp chờ duyệt, lọc, phân trang, duyệt hàng loạt; gác quyền duyệt kèm quyền đọc, thiếu thì báo thiếu quyền và không gọi máy chủ.
+- Rà mã độc lập tìm toast lỗi hiện hai lần ở định mức, dòng cặp mã dựng nặng, thiếu gác quyền ở nút Thêm, duyệt lô không hỏi lại; đã sửa kèm bài kiểm.
+
+Chưa làm (để P9): màn tạo và sửa bản định mức, so hai bản, tra ngược, ma trận nơi được phép, phiếu in; chưa chụp được với tài khoản chỉ có quyền xem sản phẩm (chỉ có bài kiểm tự động).
+Mã nguồn: frontend-v2/src/modules/production/ (components, hooks, pages, utils), kế hoạch ở doc/erp/san-xuat/plans/261212-san-pham-giao-dien-p4-p6-duoc-cr-817/.
+Commit: nhánh feature-product.
+
 ## duoc-CR-816-san-pham-p6-quyen-nhat-ky | Sản xuất: phần Sản phẩm P6, vai mẫu, che công thức trong nhật ký lúc đọc, dấu xem công thức, lịch sử theo bản ghi
 - status: xong
 - date: 2026-12-12
