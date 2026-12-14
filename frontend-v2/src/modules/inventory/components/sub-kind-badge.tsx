@@ -20,10 +20,12 @@ interface SubKindBadgeProps {
  */
 export function SubKindBadge({ kind, long = false, children, className }: SubKindBadgeProps) {
   const style = subKindStyle(kind)
-  //  Kho con cũ chưa xếp loại (`sub_kind` null) ghi rõ thay vì một nhãn viền trống (lượt rà, gợi ý 5).
+  //  Kho con chưa xếp loại ghi rõ thay vì một nhãn viền trống (lượt rà, gợi ý 5). Máy chủ trả `sub_kind` 0 (NONE) cho
+  //  kho con không mang loại, bản cũ có thể trả null.
+  const unclassified = kind == null || kind === 0
   const text =
     children ??
-    (style ? (long ? style.longLabel : style.label) : kind == null ? 'Chưa xếp loại' : String(kind))
+    (style ? (long ? style.longLabel : style.label) : unclassified ? 'Chưa xếp loại' : String(kind))
   return (
     <Badge variant="outline" className={cn('font-normal', style?.badgeClass, className)}>
       {text}

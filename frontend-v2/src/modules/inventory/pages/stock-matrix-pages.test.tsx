@@ -514,15 +514,16 @@ describe('Stock item page (screen 7)', () => {
     expect(screen.getByText(/Đang chuyển đi: 50/)).toBeInTheDocument()
   })
 
-  it('labels an unclassified sub-warehouse as Chưa xếp loại', async () => {
+  it.each([null, 0])('labels a sub-warehouse with sub_kind %s as Chưa xếp loại', async (subKind) => {
     routeApi({
       '/api/stock/items/': {
         ...ITEM,
-        subs: [{ site_id: 1, sub_id: 19, sub_name: 'Kho cũ', sub_kind: null, qty: 70 }],
+        subs: [{ site_id: 1, sub_id: 19, sub_name: 'Kho cũ', sub_kind: subKind, qty: 70 }],
       },
     })
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
     expect(await screen.findByText('Chưa xếp loại')).toBeInTheDocument()
+    expect(screen.queryByText('0', { selector: '[data-slot="badge"]' })).not.toBeInTheDocument()
   })
 })
 
