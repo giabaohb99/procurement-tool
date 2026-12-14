@@ -596,7 +596,9 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   giao ĐMH), kho hệ thống chỉ xem, cột kho con bấm số mở sổ giao dịch, thương hiệu trống ghi Dùng chung, ĐMH đang về ghi gạch
   khi thiếu quyền, mức chung, xếp cột ở máy chủ, cột vào kho con lúc · phiếu · lý do ở Chờ kiểm, Lỗi, Hủy, Kiểm xong cần cả
   quyền lập và xác nhận phiếu. Gỡ màn chi tiết kho cũ và khung CRUD của danh mục kho cũ; bài kiểm canh không màn nào còn gọi
-  đường tạo kho cũ. Việc kế: hộp Thêm / sửa kho theo tệp 05 mục 4.4.
+  đường tạo kho cũ. Màn chi tiết kho có thêm nút Chuyển giữa kho con: chọn kho con đi, kho con đến, mã và số lượng rồi
+  ghi nhận ngay vào sổ; kho con đến là Lỗi hoặc Hủy thì mở phiếu chuyển điền sẵn có ô ghi chú bắt buộc. Gỡ bảng tồn kho
+  cũ không còn màn nào dùng. Việc kế: hộp Thêm / sửa kho theo tệp 05 mục 4.4.
   Mã nguồn: `frontend-v2/src/modules/inventory/` (types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
   utils/site-stock.ts, utils/warehouse-tree-rows.ts, utils/sub-warehouse-draft.ts, utils/qc-split.ts, components/site-*.tsx,
   components/sub-warehouse-*.tsx, components/qc-done-dialog.tsx, pages/warehouse-site-*-page.tsx).

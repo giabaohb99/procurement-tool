@@ -90,6 +90,14 @@ export function getSubAction(kind: number): 'qc-done' | 'move-out' | null {
 }
 
 /**
+ * Kho con đến là Lỗi hoặc Hủy (tệp 05 D15, luật 32): không ghi nhận nội bộ được, phải lập phiếu chuyển thường có ghi lý do để
+ * máy xếp vào kiểu chuyển lỗi / hủy.
+ */
+export function needsDefectTransfer(kind: number | null | undefined): boolean {
+  return kind === SUB_KIND.DEFECT || kind === SUB_KIND.SCRAP
+}
+
+/**
  * Đường Sổ giao dịch lọc sẵn một kho con (và một mã nếu có). Tên tham số lấy theo LOẠI ô trong bộ ô lọc KB02 máy chủ trả về
  * (cùng cách `buildLedgerDrillUrl`), không đoán tên. Chưa có bộ ô lọc thì về Sổ giao dịch trống bộ lọc.
  */

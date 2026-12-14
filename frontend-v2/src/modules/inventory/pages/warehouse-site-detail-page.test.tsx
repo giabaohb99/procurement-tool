@@ -269,6 +269,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(screen.queryByRole('button', { name: 'Gán thủ kho' })).toBeNull()
     await screen.findByText('TP1103')
     expect(screen.queryByRole('button', { name: 'Kiểm xong' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Chuyển giữa kho con' })).toBeNull()
   })
 
   it('has no Lập phiếu on a stopped site', async () => {
@@ -279,6 +280,32 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     renderAt()
     expect(await screen.findByText('Ngừng dùng')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Lập phiếu/ })).toBeNull()
+    await screen.findByText('NAP0144')
+    expect(screen.queryByRole('button', { name: 'Chuyển giữa kho con' })).toBeNull()
+  })
+
+  it('opens the move-between-subs dialog from the first usable sub (D15)', async () => {
+    const user = renderAt()
+    await user.click(await screen.findByRole('button', { name: 'Chuyển giữa kho con' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Chuyển giữa kho con' })
+    expect(within(dialog).getByRole('combobox', { name: 'Kho con đi' })).toHaveTextContent('Nguyên liệu')
+    await waitFor(() =>
+      expect(apiGet).toHaveBeenCalledWith('/api/stock/balances', expect.objectContaining({ params: expect.objectContaining({ warehouse_id: 11 }) })),
+    )
+  })
+
+  it('has no move-between-subs button without stock_doc.create', async () => {
+    granted.delete('stock_doc.create')
+    renderAt()
+    await screen.findByText('NAP0144')
+    expect(screen.queryByRole('button', { name: 'Chuyển giữa kho con' })).toBeNull()
+  })
+
+  it('makes Lập phiếu chuyển ra on the defect sub open the same dialog from that sub, not a blank doc', async () => {
+    const user = renderAt('/inventory/warehouses/10?sub=15')
+    await user.click(await screen.findByRole('button', { name: 'Lập phiếu chuyển ra' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Chuyển giữa kho con' })
+    expect(within(dialog).getByRole('combobox', { name: 'Kho con đi' })).toHaveTextContent('Lỗi')
   })
 
   it('shows five tiles with defect / pending together and no ĐMH delivery tile (D5)', async () => {

@@ -87,6 +87,28 @@ describe('prefill of a transfer into Lỗi / Hủy (D15)', () => {
   })
 })
 
+describe('building the transfer into Lỗi / Hủy (D15 dialog)', () => {
+  it('round-trips the receiving sub and the quantity the dialog chose', () => {
+    const prefill = readDocPrefill(paramsOf(buildTransferPrefillUrl(balance, { toWarehouseId: 40, qty: 2.5 })))
+    expect(prefill.to_warehouse_id).toBe(40)
+    expect(prefill.warehouse_id).toBe(31)
+    expect(prefill.line?.qty).toBe(2.5)
+  })
+
+  it('sends neither the receiving sub nor a zero or negative quantity when absent', () => {
+    for (const qty of [undefined, 0, -1]) {
+      const params = paramsOf(buildTransferPrefillUrl(balance, { qty }))
+      expect(params.has('qty')).toBe(false)
+      expect(params.has('to_warehouse_id')).toBe(false)
+    }
+  })
+
+  it('opens an empty transfer to the receiving sub when no line was chosen', () => {
+    const prefill = readDocPrefill(paramsOf(buildDocForWarehouseUrl(3, { id: 31, company_id: 3 }, 40)))
+    expect(prefill).toEqual({ company_id: 3, warehouse_id: 31, to_warehouse_id: 40, line: null })
+  })
+})
+
 describe('buildDocForWarehouseUrl', () => {
   it('prefills warehouse and company that readDocPrefill reads back, with no line', () => {
     const url = buildDocForWarehouseUrl(2, { id: 33, company_id: 4 })
