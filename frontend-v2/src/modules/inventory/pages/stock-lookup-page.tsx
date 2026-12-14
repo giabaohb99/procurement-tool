@@ -7,7 +7,7 @@ import { appConfig } from '@/core/config/app-config'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
-import { useSetUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
+import { useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -57,8 +57,7 @@ const MODES: { value: LookupMode; label: string }[] = [
 export function StockLookupPage() {
   const { can } = usePermission()
   const canSeeValueByRole = can('stock_value', 'read')
-  const [modeParam] = useUrlParamState('mode', 'item')
-  const setUrlParams = useSetUrlParams()
+  const [modeParam, setModeParam] = useUrlParamState('mode', 'item')
   const mode: LookupMode = modeParam === 'sub' ? 'sub' : 'item'
   const filterState = useStockMatrixFilters()
   const { filters } = filterState
@@ -66,19 +65,11 @@ export function StockLookupPage() {
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
   const [page, setPage] = usePageResetOnFilterChange([filters, sortBy, sortDir, mode])
   const [full, setFull] = useState(false)
-  //  Sang cách xem kho con thì xóa luôn *Chỉ mã thiếu* / *Chỉ mã có lỗi* (ô bị ẩn), kẻo màn vẫn coi là đang lọc (lượt rà vòng 2,
-  //  gợi ý 1).
-  const changeMode = (next: LookupMode) =>
-    setUrlParams(next === 'sub' ? { mode: 'sub', short: null, defect: null } : { mode: null })
 
   const sortKey = allowedSort(sortBy, canSeeValueByRole)
-  //  Lượt rà N5: cách xem kho con không áp *Chỉ mã thiếu*, *Chỉ mã có lỗi* nên không gửi và ẩn ô lọc. Cách xem mỗi mã lọc được
-  //  Giữ hộ (máy chủ nhận từ 14/12), số giữ hộ ở cột riêng, không cộng vào Kho tổng.
+  //  Từ 14/12 máy chủ áp đủ ô lọc ở cả hai cách xem (cách xem kho con nhận *Chỉ mã thiếu*, *Chỉ mã có lỗi*, trả đúng số mã
+  //  dưới mức); cách xem mỗi mã lọc được Giữ hộ, số giữ hộ ở cột riêng, không cộng vào Kho tổng.
   const matrixParams = buildMatrixParams(filters)
-  if (mode === 'sub') {
-    delete matrixParams.short
-    delete matrixParams.defect
-  }
   const params = {
     ...matrixParams,
     page,
@@ -116,17 +107,13 @@ export function StockLookupPage() {
           },
         ]
       : []),
-    //  Cách xem kho con không có mức tối thiểu (máy chủ trả cứng 0): ẩn ô, kẻo đọc thành *không mã nào thiếu* (lượt rà N5).
-    ...(mode === 'item'
-      ? [
-          {
-            id: 'short',
-            value: String(kpi?.short_items ?? 0),
-            label: 'Mã dưới mức tối thiểu',
-            tone: 'bad' as const,
-          },
-        ]
-      : []),
+    //  Cách xem kho con: máy chủ đếm theo từng cặp (kho vật lý, mã).
+    {
+      id: 'short',
+      value: String(kpi?.short_items ?? 0),
+      label: mode === 'item' ? 'Mã dưới mức tối thiểu' : 'Mã dưới mức tối thiểu (đếm theo từng kho)',
+      tone: 'bad' as const,
+    },
   ]
 
   const emptyMessage = isFiltering(filters) ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có tồn nào.'
@@ -143,7 +130,6 @@ export function StockLookupPage() {
       state={filterState}
       sites={data?.sites}
       siteLabel="Kho"
-      hideItemFlags={mode === 'sub'}
     />
   )
   const sortProps = { sortBy, sortDir, onSortChange: handleSortChange }
@@ -182,7 +168,7 @@ export function StockLookupPage() {
                 type="button"
                 role="radio"
                 aria-checked={mode === m.value}
-                onClick={() => changeMode(m.value)}
+                onClick={() => setModeParam(m.value)}
                 className={cn(
                   'rounded px-3 py-1 text-xs',
                   mode === m.value

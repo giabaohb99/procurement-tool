@@ -6,6 +6,7 @@ import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useSetUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -33,6 +34,7 @@ import { useStockCompanies } from '../hooks/use-stock-catalog'
 import { useStockItem } from '../hooks/use-stock-matrix'
 import type {
   DocRef,
+  Num,
   StockItemDetail,
   StockItemMove,
   StockItemPeriod,
@@ -46,8 +48,15 @@ import { ALL, moneyText, qtyText, toNum } from '../utils/stock-matrix'
 const TOTAL_SCOPE = 'total'
 
 /** Dòng bảng sổ: dòng *Tồn đầu kỳ* đứng đầu, rồi các lần nhập xuất. */
+/** Cỡ một trang sổ (máy chủ mặc định 50). */
+const MOVES_PAGE_SIZE = 50
+
+/**
+ * Một hàng của sổ. `opening`: số dư ngay trước dòng cũ nhất của trang; trang đã chạm đầu kỳ thì là *Tồn đầu kỳ* (tài liệu 05
+ * mục 4.5, D10).
+ */
 type MoveLine =
-  | { kind: 'opening'; period: StockItemPeriod }
+  | { kind: 'opening'; label: string; date: string; qty: Num; value: Num }
   | { kind: 'move'; move: StockItemMove; index: number }
 
 /**
@@ -76,7 +85,12 @@ export function StockItemPage() {
     ...(dateFrom ? { date_from: dateFrom } : {}),
     ...(dateTo ? { date_to: dateTo } : {}),
   }
-  const { data, isLoading, error } = useStockItem(productCode, params)
+  //  Trang sổ: 1 là 50 dòng mới nhất; đổi kho, công ty, kỳ thì về trang 1.
+  const [movesPage, setMovesPage] = usePageResetOnFilterChange([productCode, params])
+  const { data, isLoading, error } = useStockItem(
+    productCode,
+    movesPage > 1 ? { ...params, page: movesPage } : params,
+  )
   const canSeeValue = can('stock_value', 'read') && data?.can_see_value !== false
   const atSite = Boolean(data?.site ?? siteId)
   const scopeName = data?.site?.name ?? (siteId ? '' : 'Kho tổng')
@@ -191,6 +205,8 @@ export function StockItemPage() {
             dateFrom={dateFrom}
             dateTo={dateTo}
             onDateChange={setPeriod}
+            page={movesPage}
+            onPageChange={setMovesPage}
           />
 
           {/* Khối ĐMH cần quyền xem ĐMH và yêu cầu thanh toán (plan G5); máy chủ cũng trả `null` khi thiếu. */}
@@ -685,6 +701,8 @@ function MovesCard({
   dateFrom,
   dateTo,
   onDateChange,
+  page,
+  onPageChange,
 }: {
   data: StockItemDetail | undefined
   isLoading: boolean
@@ -694,19 +712,34 @@ function MovesCard({
   dateFrom: string
   dateTo: string
   onDateChange: (from: string, to: string) => void
+  page: number
+  onPageChange: (page: number) => void
 }) {
-  const period = data?.period
-  const moves = data?.moves
-  const lines = useMemo<MoveLine[]>(() => {
-    const out: MoveLine[] = []
-    if (period && toNum(period.opening_qty) !== null) out.push({ kind: 'opening', period })
-    ;(moves ?? []).forEach((move, index) => out.push({ kind: 'move', move, index }))
-    return out
-  }, [period, moves])
-
-  const columns = useMemo(() => buildMoveColumns(canSeeValue), [canSeeValue])
   const shown = data?.moves?.length ?? 0
   const total = data?.moves_total ?? shown
+  const pages = Math.max(1, Math.ceil(total / MOVES_PAGE_SIZE))
+  //  Trang cuối là trang chạm đầu kỳ.
+  const atPeriodStart = page >= pages
+  const lines = useMemo<MoveLine[]>(() => {
+    const out: MoveLine[] = []
+    const period = data?.period
+    //  Máy chủ cũ chưa trả `moves_opening_*` thì chỉ trang chạm đầu kỳ mới biết số dư (tồn đầu kỳ của `period`).
+    const qty = data?.moves_opening_qty ?? (atPeriodStart ? period?.opening_qty : undefined)
+    const value = data?.moves_opening_value ?? (atPeriodStart ? period?.opening_value : undefined)
+    if (toNum(qty) !== null) {
+      out.push({
+        kind: 'opening',
+        label: atPeriodStart ? 'Tồn đầu kỳ' : 'Tồn trước các dòng này',
+        date: atPeriodStart ? (period?.date_from ?? '') : '',
+        qty,
+        value,
+      })
+    }
+    ;(data?.moves ?? []).forEach((move, index) => out.push({ kind: 'move', move, index }))
+    return out
+  }, [data, atPeriodStart])
+
+  const columns = useMemo(() => buildMoveColumns(canSeeValue), [canSeeValue])
 
   return (
     <Card className="mt-3 flex flex-col gap-2 p-4">
@@ -717,7 +750,7 @@ function MovesCard({
         getRowId={(line) =>
           line.kind === 'opening'
             ? 'opening'
-            : `${line.move.doc_id ?? line.move.doc_code}-${line.index}`
+            : `${line.move.id ?? `${line.move.doc_id ?? line.move.doc_code}-${line.index}`}`
         }
         rowClassName={(line) => (line.kind === 'opening' ? 'bg-muted/50 font-semibold' : undefined)}
         isLoading={isLoading}
@@ -736,14 +769,28 @@ function MovesCard({
               onChange={onDateChange}
               placeholder="Trong kỳ..."
             />
-            {total > shown && (
+            {pages > 1 && (
               <span className="text-xs text-muted-foreground">
-                Đang hiện {shown} / {total} dòng, thu hẹp kỳ để xem đủ.
+                {page === 1 ? `${shown} dòng mới nhất` : `Trang ${page} / ${pages}`} trong {total} dòng của kỳ
               </span>
             )}
           </>
         }
       />
+      {pages > 1 && (
+        <div className="flex flex-wrap gap-2">
+          {page < pages && (
+            <Button type="button" variant="outline" size="sm" onClick={() => onPageChange(page + 1)}>
+              Xem cũ hơn
+            </Button>
+          )}
+          {page > 1 && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => onPageChange(page - 1)}>
+              Xem mới hơn
+            </Button>
+          )}
+        </div>
+      )}
       {/* Dòng *Tồn đầu kỳ* luôn có nên bảng không bao giờ rỗng: báo riêng khi kỳ không có phiếu (tài liệu 05 mục 4.5). */}
       {!isLoading && data && shown === 0 && lines.length > 0 && (
         <p className="text-sm text-muted-foreground">Không có phiếu nào trong kỳ này.</p>
@@ -773,7 +820,7 @@ function buildMoveColumns(canSeeValue: boolean): DataTableColumn<MoveLine>[] {
       header: 'Ngày',
       width: 100,
       cell: (line) =>
-        formatDate(line.kind === 'opening' ? (line.period.date_from ?? '') : line.move.date),
+        line.kind === 'opening' ? (line.date ? formatDate(line.date) : '') : formatDate(line.move.date),
     },
     {
       key: 'doc_code',
@@ -782,7 +829,7 @@ function buildMoveColumns(canSeeValue: boolean): DataTableColumn<MoveLine>[] {
       hideable: false,
       cell: (line) =>
         line.kind === 'opening' ? (
-          <span>Tồn đầu kỳ</span>
+          <span>{line.label}</span>
         ) : line.move.doc_id ? (
           <Link
             to={appRoutes.inventory.stockDocDetail(line.move.doc_id)}
@@ -832,7 +879,7 @@ function buildMoveColumns(canSeeValue: boolean): DataTableColumn<MoveLine>[] {
       hideable: false,
       cell: (line) => (
         <QtyCell
-          value={line.kind === 'opening' ? line.period.opening_qty : line.move.balance_qty}
+          value={line.kind === 'opening' ? line.qty : line.move.balance_qty}
           className={TOTAL_CELL_CLASS}
         />
       ),
@@ -868,7 +915,7 @@ function buildMoveColumns(canSeeValue: boolean): DataTableColumn<MoveLine>[] {
         align: 'right',
         cell: (line) => (
           <MoneyCell
-            value={line.kind === 'opening' ? line.period.opening_value : line.move.balance_value}
+            value={line.kind === 'opening' ? line.value : line.move.balance_value}
             className={line.kind === 'opening' ? 'font-bold' : undefined}
           />
         ),

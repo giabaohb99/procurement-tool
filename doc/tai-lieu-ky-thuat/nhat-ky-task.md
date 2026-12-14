@@ -377,8 +377,12 @@ ghi hướng theo máy chủ, không so tên kho; mở dòng gộp theo id kho. 
 không tính; bảng phiếu đang chuyển theo kho đang lọc, có cột *Hướng*. Đổi sang cách xem kho con thì xóa luôn hai ô lọc bị ẩn. Mức
 tối thiểu 0 ở màn chi tiết ghi *Đủ*. Hợp đồng ghi rõ `company_id` và `brand_id=0`. 494 bài kiểm đạt.
 
-**Còn lại:** sổ nhập xuất của màn chi tiết chờ máy chủ phân trang theo cách đã chốt (trang đầu là các dòng mới nhất, có tồn đầu
-trang, nút *Xem cũ hơn*); soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
+**Đối chiếu tài liệu màn hình bản 0.3 và phần máy chủ mới (14/12/2026):** sổ nhập xuất của màn chi tiết mở ở 50 dòng mới nhất, dòng
+đầu là số dư ngay trước các dòng đó, nút *Xem cũ hơn* / *Xem mới hơn*; trang chạm đầu kỳ thì dòng đầu là *Tồn đầu kỳ*. Kỳ không có
+phiếu nay báo rõ. Màn tra cứu cách xem kho con lọc được mã thiếu, mã có lỗi và có ô số mã dưới mức. Màn Kho tổng và màn chi tiết có
+đường mảnh đầu màn; thẻ tiền trong kỳ có câu giải thích theo phạm vi. 504 bài kiểm đạt.
+
+**Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước

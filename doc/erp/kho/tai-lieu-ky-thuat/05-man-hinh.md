@@ -465,8 +465,8 @@ cần `stock_value.read`) · Chứng từ gốc (`source_label`, liên kết `so
 **Thứ tự và phân trang của sổ (quyết định sau rà, A1 chốt 14/12/2026):** trang 1 là **50 dòng mới nhất**; trong một trang các dòng **xếp ngày
 tăng dần** (cũ ở trên, mới ở dưới) để cột *Tồn sau* đọc từ trên xuống cộng trừ ra được; dòng đầu bảng là số dư ngay trước dòng cũ nhất của
 trang (khi trang đã chạm đầu kỳ thì dòng này là *Tồn đầu kỳ*, `period.opening_qty`); dưới bảng có nút **Xem cũ hơn** mở 50 dòng trước đó.
-*Khác mã đang chạy:* máy chủ hiện xếp cũ trước và trang 1 là 50 dòng **cũ nhất** (`item_detail.py`), không trả số dư đầu trang: chờ phần A
-(D10). Chú thích dưới bảng (lời bản phác): *Mỗi dòng là một phiếu đã xác nhận có mã này. Cột Tồn sau và Giá trị tồn sau là của cả kho, không
+Máy chủ trả `moves_opening_qty` / `moves_opening_value` (số dư trước dòng đầu trang, phần A `1d4128d1c`); trang chưa chạm đầu kỳ thì dòng đầu
+ghi *Tồn trước các dòng này*. Từ trang 2 có thêm nút *Xem mới hơn*. Chú thích dưới bảng (lời bản phác): *Mỗi dòng là một phiếu đã xác nhận có mã này. Cột Tồn sau và Giá trị tồn sau là của cả kho, không
 gồm kho con Hủy; chuyển giữa hai kho con không làm đổi tồn của kho.*
 
 *Khác bản phác:* bản phác có thêm hai ô lọc *Kho con* và *Lý do*; hợp đồng chưa nhận hai tham số này (D11). Chưa có thì không hiện.
@@ -491,14 +491,15 @@ kỳ này.*
 tạm để chung ở đây, sau sẽ tách màn riêng.*
 
 **Năm ô số** (`kpi` kiểu `LookupKpi`): Mã đang có hàng (`items_in_stock`) · Giá trị tồn (không gồm Hủy) (`total_value`, $) · Giá trị hàng lỗi
-(`defect_value`, $, cam) · Giá trị chờ tiêu hủy (không tính) (`scrap_value`, $) · Mã dưới mức tối thiểu (`short_items`, đỏ; **ẩn ở cách xem kho
-con** vì máy chủ không tính ở cách xem đó).
+(`defect_value`, $, cam) · Giá trị chờ tiêu hủy (không tính) (`scrap_value`, $) · Mã dưới mức tối thiểu (`short_items`, đỏ; ở cách xem kho con
+máy chủ đếm theo từng cặp kho vật lý và mã, nhãn ghi *Mã dưới mức tối thiểu (đếm theo từng kho)*).
 
-**Xem theo** (nút chọn, tham số `mode`): *Mỗi mã một dòng* (`item`, mặc định) · *Mỗi mã, mỗi kho con một dòng* (`sub`). Đổi cách xem thì xóa
-khỏi đường dẫn các ô lọc cách xem mới không dùng.
+**Xem theo** (nút chọn, tham số `mode`): *Mỗi mã một dòng* (`item`, mặc định) · *Mỗi mã, mỗi kho con một dòng* (`sub`). Hai cách xem dùng chung
+bộ lọc. Cách xem mỗi mã có thêm cột *Giữ hộ (không tính)* (`held_qty`) khi đang lọc loại kho con Giữ hộ, như màn 3.
 
 **Bộ lọc:** Tìm mã, tên hàng (`q`) · Kho (`site_id`, danh sách từ `sites[]`) · Loại kho con (`sub_kind`) · Nhóm hàng · Thương hiệu · Công ty
-(`company_id`; *khác bản phác*, thêm theo N8) · *Chỉ mã thiếu* · *Chỉ mã có lỗi* (hai ô tích **ẩn ở cách xem kho con**, rà phần C N5).
+(`company_id`; *khác bản phác*, thêm theo N8) · *Chỉ mã thiếu* · *Chỉ mã có lỗi* (cả hai cách xem; máy chủ áp ở cách xem kho con từ
+`1d4128d1c`, trước đó hai ô bị ẩn theo rà phần C N5).
 
 **Cột, cách xem mỗi mã** (`LookupItemRow`): Mã (liên kết màn 7 Kho tổng) · Tên hàng · Nhóm hàng · Thương hiệu · ĐVT · Dùng được (`usable_qty`)
 · Lỗi (`defect_qty`, đỏ) · Chờ kiểm (`pending_qc_qty`) · Đang vận chuyển (`transit_qty`) · Kho cảng (`port_qty`) · **Kho tổng** (`total_qty`) · Hủy
@@ -936,4 +937,9 @@ tệp nếu cần). Các dòng còn giữ dưới đây nói về màn đang ch�
 | 11/12/2026 | M5, M6 | Xuất Excel | Nút trên đầu trang, chỉ hiện khi có `stock.export`; gửi đúng bộ lọc và thứ tự đang xem, không gửi trang |
 | 11/12/2026 | M6 | Bỏ danh sách bên trái | **Hết hiệu lực** từ bản 0.3: màn 11 theo bản phác có danh sách bên trái (mục 5.5) |
 | 14/12/2026 | 3, 7 | Hàng đang vận chuyển khi mở dòng | Dòng kho con *Hàng đang đi đường* mang số, phiếu là dòng chi tiết không cộng (rà phần C vòng 2, M1) |
+| 14/12/2026 | 3, 7 | Số của dòng chi tiết phiếu đang chuyển | Vẫn ghi số của phiếu nhưng để trong ngoặc, chữ xám (cùng cách ghi số *không tính* như *(Hủy 30)*), để biết mỗi phiếu chở bao nhiêu |
+| 14/12/2026 | 3 | Bảng *Đang vận chuyển* khi lọc một kho | Gửi `site_id` của ô *Có hàng ở kho*; máy chủ chỉ trả phiếu đi / đến kho đó, bảng thêm cột *Hướng* (*Chuyển đi* / *Chuyển tới*) |
+| 14/12/2026 | 7 | Hướng phiếu khi máy chủ không trả `direction` | Ghi *Đang vận chuyển* kèm cả hai đầu *từ → tới*, không đoán hướng theo tên kho |
+| 14/12/2026 | 7 | Kỳ không có phiếu | Bảng sổ luôn có dòng số dư nên không bao giờ rỗng: thêm câu *Không có phiếu nào trong kỳ này.* dưới bảng |
+| 14/12/2026 | 7 | Dòng số dư khi thiếu quyền tiền | Vẫn hiện (số lượng từ `moves_opening_qty`), ô tiền trống |
 | 14/12/2026 | 8 | Đổi cách xem | Xóa khỏi đường dẫn các ô lọc cách xem mới không dùng (rà phần C vòng 2, gợi ý 1) |
