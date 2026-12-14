@@ -124,6 +124,8 @@ _EDIT = (
     ActionCode("adjust_price", "Sửa giá sau duyệt", ACTION_GROUP_EDIT),
     #  ĐMH đã duyệt: đổi SL đặt / Đơn giá / VAT qua đường riêng `POST /purchase-orders/{id}/reprice`.
     ActionCode("reprice", "Sửa SL / giá / VAT sau duyệt", ACTION_GROUP_EDIT),
+    #  bao-CR-810 L2b: giá ĐMH đổi mà máy chưa cập nhật được giá trị phiếu nhập kho (ghi vào ĐMH, không chặn Thu mua).
+    ActionCode("stock_sync_failed", "Chưa cập nhật được giá trị kho", ACTION_GROUP_EDIT),
     ActionCode("line_status", "Đổi trạng thái dòng", ACTION_GROUP_EDIT),
     ActionCode("expected_date", "Đổi ngày dự kiến", ACTION_GROUP_EDIT),
     #  bao-CR-568 — thu mua gắn / đổi mã VTBB của dòng YCMH sau điều phối.

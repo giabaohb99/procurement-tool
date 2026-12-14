@@ -221,6 +221,25 @@ cờ giá tạm, nhãn, nhắc sau N ngày, nút giá chính thức, phân bổ 
 | Nhỏ 8 | Làm ở cụm (b) lượt 2 (A1 đồng ý): chỉ thêm dòng khai `READ_GATED_COLUMNS` cho `tab_stock_doc_line` (`unit_cost`, `amount`, `expense_amount`, `sale_price`, `sale_amount`) và `tab_stock_doc.extra_cost`, cổng `stock_value.read`. Hạn chế: cổng theo khóa, không theo công ty; Nhật ký hệ thống không lọc theo phạm vi phiếu |
 | Nhỏ 9 + bài kiểm | `test_gia_kho_theo_dmh_vong2_cr810.py`: chuyển hết sang kho khác, chuyển một phần và xuất một phần, hủy phiếu nhập hủy phiếu ngầm ở hai kho, ngày phiếu hủy, giá mua gần nhất (bị trả lại, chờ duyệt, công ty khác), đơn vị giao dịch có chi phí kèm, phiếu tay, trả nhà cung cấp, sao chép, xếp cột tiền, *Điều chỉnh giá*, ghi trùng lập lại / quá số lần |
 
+**Sửa theo bản rà D18/D19 vòng 2 ([reports/ra-ma-d18-d19-vong2.md](reports/ra-ma-d18-d19-vong2.md)) và lần chạy thử 14/12
+([../../kiem-thu/261214-chay-thu-nghiep-vu-phieu-kho.md](../../kiem-thu/261214-chay-thu-nghiep-vu-phieu-kho.md)), A1 chốt:**
+
+| Mục | Đã làm |
+|---|---|
+| C3 + N1 (L2) | `po_price_sync._split`: phần còn tồn vào dòng tồn của chính phiếu nhập trước (tối đa số nhập), còn thiếu mới chia theo số lượng cho các dòng tồn khác cùng công ty; giá giảm thì mỗi dòng chỉ giảm tới hết giá trị đang có, phần vượt vào chi phí. Bất biến vào tồn + vào chi phí = phần chênh |
+| N2 | Giữ luật *mọi kho con*: kho Lỗi, kho Hủy vẫn tính là còn tồn khi chia phần chênh (ghi ở đầu `po_price_sync.py`) |
+| N3 | `last_purchase_costs`: ĐMH không ghi công ty (0 hoặc trống) thì lấy công ty của kho trên dòng ĐMH |
+| N4 | `base_amount`: mọi dòng giá 0 lúc nhập (chi phí kèm chia theo số lượng) thì giá trị hàng là 0, không mất chi phí kèm |
+| N5 | `_lock_on_hand`: khóa ghi các dòng tồn của mọi mã trong phiếu nhập MỘT lần, theo thứ tự id |
+| L2a | Một kho không xác nhận được phiếu ngầm thì bỏ kho đó, chạy lại phiếu nhập với các kho còn lại; lần lưu đơn sau tính lại phần còn thiếu |
+| L2b | A1 chọn A: log `app.stock.po_price_sync` mức warning + nhật ký `stock_sync_failed` (*Chưa cập nhật được giá trị kho*) trên chính ĐMH. Lưu đơn, *Sửa giá*, *Điều chỉnh giá* nối câu *Chưa cập nhật được giá trị kho, xem Lịch sử của đơn.*, vẫn 200 |
+| L3 | Một luật thương hiệu cho dòng nhập: thương hiệu của mã, không có thì *Dùng chung*. `po_receipt_sync._brand_for` bỏ lùi về tồn ban đầu và DEGO; phiếu nhập lập tay bỏ trống thương hiệu thì lấy thương hiệu của mã |
+| L4 | Chuyển một bước giữa hai kho vật lý: để cụm (c) (màn gửi / nhận); chưa chặn ở máy chủ |
+| L5 | Hủy phiếu nhập bị chặn vì thiếu tồn: câu báo đầu nêu các phiếu đã chuyển / xuất hàng của phiếu (tối đa năm số), không có thì nêu kho đang thiếu |
+| L7 | `warehouse_rules.warehouse_labels`: câu báo của phiếu kho gọi kho con kèm tên kho vật lý (*Kho Lab Dego › Hủy*); câu báo kho Giữ hộ / Hủy ở màn nhận hàng cũng vậy |
+| L8 | Thẻ kho (`GET /api/stock/items/{code}`): dòng của phiếu hủy ghi *Hủy phiếu <số gốc>*, thêm `is_reversal` |
+| Bài kiểm | `test_gia_kho_theo_dmh_vong3_cr810.py` (13 bài) |
+
 **Việc của cụm (b), ghi trước theo A1:** script chuyển dữ liệu dời các dòng gán thủ kho đang nằm ở kho con (`tab_warehouse_keeper`) lên
 kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ in kết quả. Agent 3 dùng `/api/stock/sites/{id}/keepers` khi có đường.
 
