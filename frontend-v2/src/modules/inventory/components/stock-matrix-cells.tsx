@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { cn } from '@/shared/utils/cn'
+import { NOT_COUNTED_CELL_CLASS } from '../config/sub-warehouse-kind-style'
 import type { Num } from '../types/stock-matrix'
 import { moneyText, qtyText } from '../utils/stock-matrix'
 
@@ -12,7 +13,8 @@ import { moneyText, qtyText } from '../utils/stock-matrix'
  */
 
 export const TOTAL_CELL_CLASS = 'font-bold text-sky-900 dark:text-sky-200'
-export const OFF_CELL_CLASS = 'text-gray-400 dark:text-gray-500'
+/** Cột không tính (Hủy, Giữ hộ): cùng màu với `NOT_COUNTED_CELL_CLASS` của tệp màu dùng chung, giữ màu ở một chỗ. */
+export const OFF_CELL_CLASS = NOT_COUNTED_CELL_CLASS
 export const BAD_CELL_CLASS = 'text-red-700 dark:text-red-400'
 
 /** Ô số lượng: 0 / trống để trống. */

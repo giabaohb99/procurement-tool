@@ -28,11 +28,21 @@ import {
 } from '../components/stock-matrix-cells'
 import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
 import { SubKindBadge } from '../components/sub-kind-badge'
-import { subKindStyle } from '../config/sub-warehouse-kind-style'
+import { SUB_KIND, subKindStyle } from '../config/sub-warehouse-kind-style'
 import { useStockMatrixFilters } from '../hooks/use-stock-matrix-filters'
 import { useStockLookup } from '../hooks/use-stock-matrix'
 import type { LookupItemRow, LookupMode, LookupSubRow } from '../types/stock-matrix'
-import { buildMatrixParams, formatCompactMoney, isFiltering, qtyText, stockStatus } from '../utils/stock-matrix'
+import {
+  allowedSort,
+  buildMatrixParams,
+  formatCompactMoney,
+  isFiltering,
+  qtyText,
+  stockStatus,
+} from '../utils/stock-matrix'
+
+/** Cách xem mỗi mã một dòng gộp theo Kho tổng, không có hàng Giữ hộ. */
+const HIDDEN_KINDS_BY_ITEM = [SUB_KIND.HELD] as const
 
 const MODES: { value: LookupMode; label: string }[] = [
   { value: 'item', label: 'Mỗi mã một dòng' },
@@ -57,11 +67,21 @@ export function StockLookupPage() {
   const [page, setPage] = usePageResetOnFilterChange([filters, sortBy, sortDir, mode])
   const [full, setFull] = useState(false)
 
+  const sortKey = allowedSort(sortBy, canSeeValueByRole)
+  //  Lượt rà N5: lọc nào máy chủ bỏ qua ở cách xem đang chọn thì không gửi và ẩn ô lọc. Cách xem kho con không áp *Chỉ mã thiếu*,
+  //  *Chỉ mã có lỗi*; cách xem mỗi mã không có hàng Giữ hộ (Kho tổng không tính) nên không lọc được theo loại đó.
+  const matrixParams = buildMatrixParams(filters)
+  if (mode === 'sub') {
+    delete matrixParams.short
+    delete matrixParams.defect
+  } else if (matrixParams.sub_kind === SUB_KIND.HELD) {
+    delete matrixParams.sub_kind
+  }
   const params = {
-    ...buildMatrixParams(filters),
+    ...matrixParams,
     page,
     page_size: pageSize,
-    ...(sortBy ? { sort_by: sortBy, sort_dir: sortDir } : {}),
+    ...(sortKey ? { sort_by: sortKey, sort_dir: sortDir } : {}),
   }
   const { data, isLoading, isError } = useStockLookup(mode, params)
   const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
@@ -79,7 +99,10 @@ export function StockLookupPage() {
           { id: 'scrap', value: formatCompactMoney(kpi?.scrap_value), label: 'Giá trị chờ tiêu hủy (không tính)' },
         ]
       : []),
-    { id: 'short', value: String(kpi?.short_items ?? 0), label: 'Mã dưới mức tối thiểu', tone: 'bad' as const },
+    //  Cách xem kho con không có mức tối thiểu (máy chủ trả cứng 0): ẩn ô, kẻo đọc thành *không mã nào thiếu* (lượt rà N5).
+    ...(mode === 'item'
+      ? [{ id: 'short', value: String(kpi?.short_items ?? 0), label: 'Mã dưới mức tối thiểu', tone: 'bad' as const }]
+      : []),
   ]
 
   const emptyMessage = isFiltering(filters) ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có mã nào còn hàng.'
@@ -91,7 +114,15 @@ export function StockLookupPage() {
     onPageSizeChange: setPageSize,
     unitLabel: 'dòng',
   }
-  const toolbar = <StockMatrixFilterBar state={filterState} sites={data?.sites} siteLabel="Kho" />
+  const toolbar = (
+    <StockMatrixFilterBar
+      state={filterState}
+      sites={data?.sites}
+      siteLabel="Kho"
+      hideItemFlags={mode === 'sub'}
+      hiddenSubKinds={mode === 'item' ? HIDDEN_KINDS_BY_ITEM : undefined}
+    />
+  )
   const sortProps = { sortBy, sortDir, onSortChange: handleSortChange }
 
   return (
@@ -171,7 +202,9 @@ export function StockLookupPage() {
         )}
         <TableLegend>
           Bấm mã để mở chi tiết mã (ở cách xem kho con thì mở đúng kho của dòng đó). <i>Thiếu so với mức</i> = mức tối thiểu trừ
-          (dùng được + đang vận chuyển + Kho cảng); hàng lỗi và hàng chờ kiểm không bù cho thiếu. Hàng giữ hộ không tính, xem ở
+          (dùng được + đang tới); <i>đang tới</i> chỉ tính hàng thường ở Đang vận chuyển và Kho cảng › Hàng về cảng, nên hàng lỗi,
+          hàng chờ kiểm và hàng chờ thông quan không bù cho thiếu. Ví dụ: mức 12.000, dùng được 10.400, đang tới 1.000 thì còn
+          thiếu 600. Hàng giữ hộ không tính, xem ở
           cách xem <i>Mỗi mã, mỗi kho con một dòng</i>. <i>ĐMH đang về</i> chưa cộng vào tồn. Cột giá và giá trị chỉ hiện với
           người có quyền xem tiền; dòng gộp nhiều công ty chỉ hiện tiền khi được xem tiền mọi công ty trong dòng. Xem theo kho
           vật lý thì sang <Link to={appRoutes.inventory.totalStock} className="text-primary hover:underline">Kho tổng</Link>.

@@ -360,7 +360,19 @@ ba màn xem tồn trên giao diện mới, dựng trước bằng dữ liệu gi
 các bài hàm thuần đạt; cả thư mục Kho, bộ định tuyến, hằng số dùng chung, thông báo: 397 bài đạt; kiểm kiểu và lint toàn cây
 không lỗi.
 
-**Còn lại:** nối đường API thật khi phần máy chủ đẩy; soát trên trình duyệt với dữ liệu thật.
+**14/12/2026:** đối chiếu với đường API thật của phần máy chủ (tên đường, tham số, trường trả về) thấy khớp; bảng phiếu đang vận
+chuyển lọc theo công ty như bảng tồn; khối đơn mua hàng ở màn chi tiết một mã chỉ hiện khi người xem có quyền xem đơn mua hàng
+và yêu cầu thanh toán; kho con có nhiều thương hiệu ghi kèm thương hiệu; chú thích thêm câu *ô tiền để trống ở dòng gộp nhiều
+công ty*; câu giải thích *Thiếu so với mức* đổi sang công thức mức trừ (dùng được + đang tới). 270 bài kiểm của thư mục Kho đạt.
+
+**Sửa theo lượt rà mã độc lập (14/12/2026, kết luận lần một: trả lại):** mở một dòng ở màn Kho tổng nay lấy đúng số của dòng hàng
+dùng chung và theo công ty đang lọc; màn chi tiết một mã phân biệt *không thấy mã* với *kỳ chọn sai* và giữ ô chọn kỳ để sửa tại
+chỗ; ô lọc nào máy chủ không áp ở cách xem đang chọn thì ẩn; phiếu đang chuyển ghi đúng *chuyển đi* hay *chuyển tới*; đường cũ
+giữ ô tìm khi chuyển hướng; mức tối thiểu 0 ghi *Đủ*; kho con chưa xếp loại ghi *Chưa xếp loại*; chữ *Đang đi* đổi thành *Đang vận
+chuyển*. 414 bài kiểm đạt (thư mục Kho, bộ định tuyến, hằng số, thông báo).
+
+**Còn lại:** chờ phần máy chủ trả thứ tự dòng sổ cũ trước và hướng phiếu đang chuyển; rà vòng hai; soát trên trình duyệt với dữ
+liệu thật (cơ sở dữ liệu ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam

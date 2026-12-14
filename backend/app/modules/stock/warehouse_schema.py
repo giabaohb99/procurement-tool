@@ -138,6 +138,7 @@ class SubOut(BaseModel):
     uses_stock_ledger: bool                     # sai: nhãn *Chưa bật sổ* (kho cũ chưa chuyển dữ liệu)
     has_stock: bool                             # còn dòng tồn khác 0
     has_docs: bool                              # đã có phiếu: không xóa, không đổi mã / loại
+    item_count: int = 0                         # số mã đang có tồn khác 0 trong kho con này
 
 
 class SiteOut(BaseModel):
@@ -300,7 +301,7 @@ class SubQty(BaseModel):
     site_name: str
     sub_id: int
     sub_name: str
-    sub_kind: int | None = None                 # `None` ở kho con của Đang vận chuyển / Kho cảng
+    sub_kind: int | None = None                 # `None` chỉ ở kho con của Đang vận chuyển (M2); Kho cảng có loại
     site_kind: Literal["site", "transit", "port"] = "site"
     brand_id: int | None = None
     brand_name: str = ""
@@ -374,7 +375,7 @@ class LookupSubRow(ProductCols):
     site_name: str
     sub_id: int
     sub_name: str
-    sub_kind: int | None = None                 # `None` ở dòng Đang vận chuyển / Kho cảng
+    sub_kind: int | None = None                 # `None` chỉ ở dòng Đang vận chuyển; Kho cảng có loại (Hàng về cảng, Chờ thông quan)
     site_kind: Literal["site", "transit", "port"] = "site"
     qty: Qty
     avg_cost: Money = None

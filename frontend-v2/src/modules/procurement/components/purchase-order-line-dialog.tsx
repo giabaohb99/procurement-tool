@@ -31,6 +31,7 @@ import { Textarea } from '@/shared/ui/textarea'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney, formatQuantity, formatUnitPrice } from '@/shared/utils/format-money'
 import { PurchaseOrderRepriceLineFields } from './purchase-order-reprice-line-fields'
+import { purchasableWarehouses } from '../api/purchase-request-support-api'
 import {
   usePurchaseRequestItemGroups,
   usePurchaseRequestUnits,
@@ -426,7 +427,7 @@ export function PurchaseOrderLineDialog({
                   value={item.warehouse_code || ''}
                   placeholder="Chọn kho"
                   searchPlaceholder="Tìm theo mã hoặc tên kho…"
-                  options={(warehouses?.items ?? []).map((warehouse) => ({
+                  options={purchasableWarehouses(warehouses?.items).map((warehouse) => ({
                     value: warehouse.code,
                     label: `${warehouse.code} — ${warehouse.name}`,
                   }))}

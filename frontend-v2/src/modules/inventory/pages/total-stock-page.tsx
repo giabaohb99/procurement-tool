@@ -36,7 +36,9 @@ import { useStockMatrixFilters } from '../hooks/use-stock-matrix-filters'
 import { useTotalMatrix, useTransitDocs } from '../hooks/use-stock-matrix'
 import type { SiteColumn, TotalMatrixRow, TransitDoc } from '../types/stock-matrix'
 import {
+  allowedSort,
   buildMatrixParams,
+  companyFilterId,
   expandLines,
   formatCompactMoney,
   isFiltering,
@@ -46,6 +48,9 @@ import {
 } from '../utils/stock-matrix'
 
 /** Một hàng của bảng: dòng mã, hoặc dòng con mở ra dưới nó (kho con / phiếu đang chuyển). */
+/** Loại kho con không lọc được ở Kho tổng (hàng Giữ hộ không tính vào Kho tổng). */
+const HIDDEN_KINDS_IN_TOTAL = [SUB_KIND.HELD] as const
+
 /** Khóa một dòng tồn: máy chủ tách dòng theo mã + thương hiệu. */
 const rowKey = (row: TotalMatrixRow) => `${row.product_code}|${row.brand_id ?? ''}`
 
@@ -73,24 +78,29 @@ export function TotalStockPage() {
   const [expanded, setExpanded] = useState<string[]>([])
   const [onlyLate, setOnlyLate] = useState(false)
 
+  const sortKey = allowedSort(sortBy, canSeeValueByRole)
+  const companyId = companyFilterId(filters)
+  const matrixParams = buildMatrixParams(filters)
+  //  Kho tổng không tính hàng Giữ hộ nên máy chủ không lọc được theo loại đó (lượt rà N5): ẩn ô và không gửi.
+  if (matrixParams.sub_kind === SUB_KIND.HELD) delete matrixParams.sub_kind
   const params = {
-    ...buildMatrixParams(filters),
+    ...matrixParams,
     page,
     page_size: pageSize,
-    ...(sortBy ? { sort_by: sortBy, sort_dir: sortDir } : {}),
+    ...(sortKey ? { sort_by: sortKey, sort_dir: sortDir } : {}),
   }
-  //  Mỗi dòng đang mở một lượt gọi riêng; đóng rồi mở lại dùng bản đã nạp.
   const { data, isLoading, isError } = useTotalMatrix(params)
-  const transit = useTransitDocs(onlyLate)
+  const transit = useTransitDocs(onlyLate, companyId)
   //  Máy chủ có thể tắt tiền riêng (dòng gộp nhiều công ty mà người xem không được xem tiền hết, plan 3.2).
   const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
 
+  //  Mỗi dòng đang mở một lượt gọi riêng, cùng công ty với bảng (lượt rà C1); đóng rồi mở lại dùng bản đã nạp.
   const expandQueries = useQueries({
     queries: expanded.map((key) => {
       const [code, brand] = splitRowKey(key)
       return {
-        queryKey: queryKeys.inventory.totalMatrixExpand(code, brand),
-        queryFn: () => stockMatrixApi.totalMatrixExpand(code, brand),
+        queryKey: queryKeys.inventory.totalMatrixExpand(code, brand, companyId),
+        queryFn: () => stockMatrixApi.totalMatrixExpand(code, brand, companyId),
         staleTime: 30 * 1000,
       }
     }),
@@ -100,7 +110,7 @@ export function TotalStockPage() {
     setExpanded((current) => (current.includes(key) ? current.filter((c) => c !== key) : [...current, key]))
 
   const sites = useMemo(() => data?.sites ?? [], [data?.sites])
-  const physicalSites = sites.filter((s) => (s.kind ?? 'site') === 'site')
+  const physicalSites = useMemo(() => sites.filter((s) => (s.kind ?? 'site') === 'site'), [sites])
 
   const lines = useMemo<MatrixLine[]>(() => {
     const out: MatrixLine[] = []
@@ -216,13 +226,21 @@ export function TotalStockPage() {
             onPageSizeChange: setPageSize,
             unitLabel: 'mã',
           }}
-          toolbar={<StockMatrixFilterBar state={filterState} sites={sites} siteLabel="Có hàng ở kho" />}
+          toolbar={
+            <StockMatrixFilterBar
+              state={filterState}
+              sites={sites}
+              siteLabel="Có hàng ở kho"
+              hiddenSubKinds={HIDDEN_KINDS_IN_TOTAL}
+            />
+          }
         />
         <TableLegend>
           Mỗi kho vật lý một cột, cộng Kho cảng và hàng đang vận chuyển ra cột Kho tổng. Hàng lỗi và chờ kiểm vẫn tính; kho con
           Hủy và Giữ hộ không tính. <i>ĐMH đang về</i> chỉ ghi lại để theo dõi, chưa cộng vào kho tổng; hàng vào tới kho nào mới
           tính cho kho đó. Bấm dấu mũi tên để thấy kho con và phiếu chuyển, bấm mã để mở chi tiết mã. Muốn tra cứu theo mã, theo
           giá trị thì dùng màn <Link to={appRoutes.inventory.stockLookup} className="text-primary hover:underline">Tồn kho</Link>.
+          Ô tiền để trống ở dòng gộp nhiều công ty khi người xem không được xem tiền của mọi công ty trong dòng.
         </TableLegend>
       </Card>
 

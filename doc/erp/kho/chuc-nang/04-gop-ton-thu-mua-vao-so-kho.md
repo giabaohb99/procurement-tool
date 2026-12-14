@@ -180,7 +180,7 @@ Dòng không vào được phiếu thì **ghi vào danh sách cảnh báo** trê
 | `catalog/references.py`, `company/references.py`, `company/merge_service.py` | Chặn xóa kho, công ty; gộp công ty | Giữ tới khi xóa bảng |
 | `core/entity_models.py`, `sync_phanloai.py` | Khai khóa `inventory`; script cũ | Giữ tới Đ-15 |
 | frontend-v2 `inventory-dashboard-page`, `inventory-list-page`, `inventory-adjust-dialog`, `inventory-detail-dialog`, `inventory-product-picker`, `use-inventory`, `inventory-api` | Hai màn *Tổng quan*, *Tồn kho* theo thu mua | Xóa. Số liệu tổng quan đọc từ `/api/dashboard` đã chuyển ở dòng đầu |
-| frontend-v2 `routes.tsx` (nhóm menu *Tồn theo Thu mua*) | Hai mục menu | Bỏ nhóm. `/inventory/stock` và `/inventory` chuyển hướng sang màn tồn của sổ (`/inventory/production-stock`), đổi tên mục thành **Tồn kho** |
+| frontend-v2 `routes.tsx` (nhóm menu *Tồn theo Thu mua*) | Hai mục menu | Bỏ nhóm. `/inventory/stock` và `/inventory` chuyển hướng sang màn tồn của sổ (`/inventory/lookup`; Kho tổng `/inventory/total`, chi tiết một mã `/inventory/items/:code`, bao-CR-810 phần C), đổi tên mục thành **Tồn kho** |
 | Giao diện v1 (`frontend/`) | `/api/inventory` | Không sửa (đóng băng) |
 
 ### 6.2. Quyền

@@ -58,7 +58,7 @@ Kho
 | M1 Danh sách phiếu kho | `/inventory/docs` | NHẬP KHO VTBB, XUẤT KHO VTBB NGOÀI SX | Điều phối, Quản lý sản xuất, Kế toán | `stock_doc.read` |
 | M2 Phiếu kho | `/inventory/docs/new`, `/inventory/docs/:id` | Một dòng của hai sheet trên | Điều phối lập; Quản lý sản xuất xác nhận | `stock_doc.read`; tạo cần `create` |
 | M3 Lập phiếu nhập từ đơn mua hàng | Hộp thoại mở từ M1 và từ trang đơn mua hàng | Cột kéo từ sheet kết quả thu mua | Điều phối | `stock_doc.create` |
-| M4 Tồn kho | `/inventory/production-stock` | TỒN KHO | Mọi bộ phận được cấp | `stock.read` |
+| M4 Tồn kho | `/inventory/lookup` (đường cũ `/inventory/production-stock` chuyển hướng về đây); thêm Kho tổng `/inventory/total` và Chi tiết một mã `/inventory/items/:code` (bao-CR-810 phần C) | TỒN KHO | Mọi bộ phận được cấp | `stock.read` |
 | M5 Sổ giao dịch | `/inventory/ledger` | TỒN KHO THEO KỲ | Điều phối, Kế toán | `stock.read` |
 | M6 Báo cáo kho | `/inventory/reports/:mã` | XNT VTBB, MIN MOQ, báo cáo tháng | Quản lý sản xuất, Kinh doanh, Kế toán | `stock.read` |
 | M7 Danh mục kho | `/inventory/warehouses` (sẵn có) | DATA MỚI | Quản trị kho | `warehouse.*` như hiện nay |
