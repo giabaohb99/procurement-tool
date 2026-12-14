@@ -114,6 +114,21 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-819-hop-dong-doi-cong-ty-ngoai-pham-vi | Hợp đồng: chặn sửa hợp đồng sang pháp nhân ngoài phạm vi của người sửa
+- status: xong
+- date: 2026-12-14
+- pic: NSU209
+- tag: Bảo
+**Bối cảnh:** khi rà kế hoạch bao-CR-818 (vòng 3) phát hiện một lỗi có sẵn trên prod: đường sửa hợp đồng chỉ kiểm phạm vi trên hợp đồng cũ, không kiểm lại sau khi đổi pháp nhân. Người có quyền sửa hợp đồng trong phạm vi công ty A đổi được hợp đồng sang công ty B ngoài phạm vi của mình, rồi chính họ không thấy lại hợp đồng đó.
+
+**Đã làm**
+- Viết bài kiểm đỏ trước: sáu ca, trong đó ba ca đổi sang pháp nhân ngoài phạm vi đều lọt khi chưa vá.
+- Vá đường sửa hợp đồng theo đúng cách đường lập hợp đồng đang làm: áp giá trị mới, ghi tạm, hỏi lại bộ lọc phạm vi với hành động sửa; lọt ra ngoài thì hủy cả lượt sửa và trả 403. Sửa trong phạm vi, chuyển giữa các pháp nhân được chọn đích danh và người có phạm vi tất cả vẫn làm được như cũ.
+
+Kiểm: hai tệp kiểm phạm vi hợp đồng đạt 22/22; chạy theo từ khóa contract đạt 52, không trượt (chín tệp lỗi lúc nạp là lỗi có sẵn, tìm tệp migration theo đường dẫn không có trong container).
+Còn lại: lỗi có trên prod, chưa deploy; cần đưa vào đợt phát hành sau.
+Mã nguồn: backend/app/modules/contract/controller.py (hàm update_), test/backend/test_hop_dong_doi_cong_ty_cr819.py.
+
 ## duoc-CR-816-san-pham-p6-quyen-nhat-ky | Sản xuất: phần Sản phẩm P6, vai mẫu, che công thức trong nhật ký lúc đọc, dấu xem công thức, lịch sử theo bản ghi
 - status: xong
 - date: 2026-12-12
