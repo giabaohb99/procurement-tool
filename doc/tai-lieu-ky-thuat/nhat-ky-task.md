@@ -421,6 +421,12 @@ máy chủ (trả trống và bỏ qua giá gửi lên) do người làm máy ch
 người có quyền xem giá trị kho và ở phiếu nháp; giá lấy theo ĐMH hoặc do máy điền. Giá bán của phiếu xuất bán không đổi. Dòng *giá đã
 cập nhật theo ĐMH ngày ...* làm khi máy chủ có trường. 417 bài kiểm của thư mục Kho đạt.
 
+**Kiểu phiếu chuyển trên màn Phiếu kho (14/12/2026, D15):** danh sách ghi kiểu dưới loại phiếu (*Chuyển lỗi / hủy*, *Ghi nhận nội
+bộ*); khi lọc loại phiếu chuyển có thêm ô *Kiểu chuyển*, mặc định ẩn ghi nhận nội bộ như máy chủ, chọn *Ghi nhận nội bộ* thì hiện. Phiếu
+chuyển vào kho con Lỗi / Hủy ghi nhãn cạnh trạng thái, ô Ghi chú thành ô lý do bắt buộc; để trống thì không lưu, không xác nhận và
+báo đúng câu của máy chủ. Đường lập phiếu điền sẵn nhận thêm kho nhận và số lượng để nút chuyển kho con ở màn chi tiết kho dùng.
+Bấm Enter trên dòng mở phiếu ở màn Phiếu kho và bảng phiếu đang vận chuyển. 430 bài kiểm của thư mục Kho đạt.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
