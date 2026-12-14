@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
+import { WAREHOUSE_TYPE_CODE } from '@/shared/constants/statuses'
 import {
+  buildTemplateDrafts,
   createSubDraft,
   diffSubWarehouses,
   moveDraft,
   suggestSubCode,
+  toSiteSubPayloads,
   toSubDraft,
   validateSubDrafts,
 } from './sub-warehouse-draft'
@@ -124,5 +127,45 @@ describe('validateSubDrafts', () => {
   it('ignores removed rows, so their code can be reused', () => {
     const rows = [{ ...drafts()[0], removed: true }, { ...createSubDraft(1), name: 'Mới', code: 'NLDEGO' }]
     expect(validateSubDrafts(rows)).toEqual([])
+  })
+})
+
+describe('sub warehouse table of a new site (screen 4)', () => {
+  it('fills the template of each site type, new rows with empty codes for the server to suggest', () => {
+    const factory = buildTemplateDrafts(WAREHOUSE_TYPE_CODE.COMPANY)
+    expect(factory.map((d) => [d.name, d.sub_kind])).toEqual([
+      ['Nguyên liệu', 1],
+      ['Bao bì', 1],
+      ['Bán thành phẩm', 1],
+      ['Thành phẩm', 1],
+      ['Chờ kiểm', 2],
+      ['Lỗi', 3],
+      ['Hủy', 5],
+    ])
+    expect(factory.every((d) => d.id === null && d.code === '' && d.is_active)).toBe(true)
+    expect(new Set(factory.map((d) => d.key)).size).toBe(factory.length)
+    expect(buildTemplateDrafts(WAREHOUSE_TYPE_CODE.PROCESSOR).map((d) => d.name)).toEqual(['Hàng DEGO', 'Lỗi', 'Hủy', 'Giữ hộ'])
+  })
+
+  it('gives an empty table for a type with no template instead of guessing', () => {
+    expect(buildTemplateDrafts(WAREHOUSE_TYPE_CODE.TRANSIT)).toEqual([])
+    expect(buildTemplateDrafts(0)).toEqual([])
+  })
+
+  it('sends SiteSubIn only: table order from 1, removed rows dropped, no accounting code, alias or active flag', () => {
+    const [first, second, third] = buildTemplateDrafts(WAREHOUSE_TYPE_CODE.TRADING)
+    const payload = toSiteSubPayloads([
+      { ...second, code: ' ctl ', item_group_ids: [9, 2, 9] },
+      { ...first, removed: true },
+      { ...third, misa_code: 'KT', alias: 'X' },
+    ])
+    expect(payload).toEqual([
+      { code: 'CTL', name: 'Hàng khách trả lỗi', sub_kind: 3, sort_order: 1, item_group_ids: [2, 9] },
+      { code: '', name: 'Hủy', sub_kind: 5, sort_order: 2, item_group_ids: [] },
+    ])
+  })
+
+  it('keeps the item count of a saved sub for the editor to show', () => {
+    expect(toSubDraft(original[0]).item_count).toBe(40)
   })
 })

@@ -6,6 +6,9 @@
 """
 from decimal import Decimal
 
+import pytest
+from fastapi import HTTPException
+
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
 from kho_factory import CHECKER, MAKER, make_doc, post, receipt
 from nhan_hang_factory import grant, make_user
@@ -192,3 +195,82 @@ def test_danh_sach_phieu_co_ten_kho_vat_ly(env, client_as):
     row = client_as(reader).get("/api/stock/docs").json()["data"]["items"][0]
     assert (row["warehouse_site_name"], row["warehouse_name"]) == ("Agama", nm["NM1"].name)
     assert (row["to_warehouse_site_name"], row["to_warehouse_name"]) == ("", "Hàng đang đi đường")
+
+
+def test_lay_hang_ra_khoi_loi_huy_phai_la_phieu_chuyen_loi_huy(env, client_as):
+    """Bản rà vòng 4 N4-1 (A1 chốt): ghi nhận nội bộ chỉ giữa các kho con không phải Lỗi / Hủy; ra khỏi Lỗi / Hủy cũng bắt lý do."""
+    from app.modules.stock import doc_service
+
+    nm = _subs(env, _site(env, client_as)["id"])
+    for sub in ("NML", "NMH"):
+        receipt(env, "5", "100", warehouse_id=nm[sub].id)
+    client = client_as(_keeper(env))
+    for src in ("NML", "NMH"):
+        res = _move(env, client, nm[src], nm["NM1"])
+        assert res.status_code == 400 and "lấy hàng ra khỏi" in res.json()["error"]["message"], res.text
+    doc = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "2"}], warehouse_id=nm["NML"].id, to_warehouse_id=nm["NM1"].id)
+    assert doc.transfer_kind == 2
+    result = post(env, doc)
+    assert not result.posted and "ghi lý do" in result.errors[0].message
+    doc_service.update_doc(env.db, doc, {"note": "Sửa xong, đưa về dùng"}, MAKER)
+    env.db.commit()
+    assert post(env, doc).posted and _qty(env, nm["NM1"].id) == 2
+    #  N4-4: phiếu chuyển lỗi / hủy đã xác nhận không xóa được lý do; sửa sang lý do khác thì được.
+    with pytest.raises(HTTPException) as err:
+        doc_service.update_doc(env.db, doc, {"note": "  "}, MAKER)
+    assert err.value.status_code == 400 and "giữ lý do" in err.value.detail
+    env.db.rollback()
+    doc_service.update_doc(env.db, doc, {"note": "Đã sửa xong, đưa về dùng"}, MAKER)
+
+
+def test_doi_lo_ben_gui_keo_ben_nhan_ke_ca_khi_gui_lai_o_cu(env, client_as):
+    """Bản rà vòng 4 N4-2: biểu mẫu gửi lại `to_lot_id` cũ (L1) khi đổi lô bên gửi sang L2: bên nhận phải theo L2."""
+    from app.modules.stock import doc_service
+    from app.modules.stock.model import StockDocLine, StockLot
+
+    nm = _subs(env, _site(env, client_as)["id"])
+    l1, l2 = (StockLot(product_id=env.chai.id, product_code=env.chai.code, lot_no=no) for no in ("L1", "L2"))
+    env.db.add_all([l1, l2])
+    env.db.commit()
+    doc = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "1", "lot_id": l1.id}, {"qty": "1", "lot_id": l1.id, "to_lot_id": l2.id}],
+                   warehouse_id=nm["NM1"].id, to_warehouse_id=nm["NM2"].id)
+    ids = [ln.id for ln in env.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no)]
+    doc_service.update_doc(env.db, doc, {"lines": [
+        {"id": ids[0], "product_id": env.chai.id, "brand_id": env.ida.id, "lot_id": l2.id, "to_lot_id": l1.id, "qty": D(1)},
+        {"id": ids[1], "product_id": env.chai.id, "brand_id": env.ida.id, "lot_id": l2.id, "to_lot_id": l2.id, "qty": D(1)}]},
+        MAKER)
+    env.db.commit()
+    env.db.expire_all()
+    got = [(ln.lot_id, ln.to_lot_id) for ln in env.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id)
+           .order_by(StockDocLine.line_no)]
+    assert got == [(l2.id, l2.id), (l2.id, l2.id)]
+
+
+def test_ghi_nhan_noi_bo_trung_dong_ton_thi_lap_lai_ca_phieu(env, client_as, monkeypatch):
+    """Bản rà vòng 4 N4-3: hai người cùng tạo một dòng tồn thì lập lại cả phiếu; mãi không được thì 409, không để lại phiếu."""
+    from app.modules.stock import posting_service
+
+    nm = _subs(env, _site(env, client_as)["id"])
+    receipt(env, "10", "100", warehouse_id=nm["NM1"].id)
+    client = client_as(_keeper(env))
+    real, calls = posting_service._post_once, []
+
+    def flaky(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise posting_service._Retry()
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(posting_service, "_post_once", flaky)
+    before = _doc_count(env)
+    res = _move(env, client, nm["NM1"], nm["NM2"])
+    assert res.status_code == 201, res.text
+    assert _doc_count(env) == before + 1 and _qty(env, nm["NM2"].id) == 4
+
+    def always(*args, **kwargs):
+        raise posting_service._Retry()
+
+    monkeypatch.setattr(posting_service, "_post_once", always)
+    res = _move(env, client, nm["NM1"], nm["NM2"])
+    assert res.status_code == 409 and "bấm lại" in res.json()["error"]["message"], res.text
+    assert _doc_count(env) == before + 1

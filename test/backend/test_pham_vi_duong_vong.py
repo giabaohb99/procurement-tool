@@ -404,6 +404,12 @@ DB_GET_TRONG_CONTROLLER: dict[str, list[tuple[str, str]]] = {
     "ticket/controller.py": [
         (OK_KHONG_CAN, "L44 `User` — tra tên hiển thị người tạo/xử lý"),
     ],
+    # ── Kho sản xuất (bao-CR-810) ────────────────────────────────────────────
+    "stock/controller.py": [
+        (OK_DA_KIEM, "L222 `db.get(StockDoc, doc_id)` — D15 `internal-move`: đọc lại phiếu chính người gọi vừa lập và xác "
+                     "nhận trong cùng request, sau `_ensure_in_scope(create)` (ngoài phạm vi đã 403 và lùi giao dịch); "
+                     "`doc_id` do máy cấp, không lấy từ URL"),
+    ],
     # ── Phiên đăng nhập (bao-CR-394/395) + Báo cáo thực hiện YCBG (bao-CR-388) ──
     "login_session/controller.py": [
         (OK_DA_KIEM, "L134 `User` của `logout-all` — ngay sau đó `_assert_user_in_scope` "
@@ -544,7 +550,8 @@ def test_a1_bang_65_lan_db_get_trong_controller_da_phan_loai_du():
     #  100 → 102 (duoc-CR-803, khai ở đợt rà trước prod 2.29.0): `attachment/controller.py` +2 —
     #    `_block_po_locked_by_pr_return` tra lần giao và ĐMH chỉ để chặn thêm / gỡ tệp khi ĐMH đang khóa, sau `_check`.
     #  102 → 103 (duoc-CR-805): `vpn/controller.py` +1 — đọc lại dòng quyền vừa ghi sau khi đẩy sang webvpn.
-    assert sum(that.values()) == 103, f"tổng phải là 103, đang là {sum(that.values())}"
+    #  103 → 104 (bao-CR-810 D15): `stock/controller.py` +1 — `internal-move` đọc lại phiếu vừa lập sau `_ensure_in_scope`.
+    assert sum(that.values()) == 104, f"tổng phải là 104, đang là {sum(that.values())}"
 
 
 def test_a1b_moi_dong_deu_co_nhan_hop_le_va_ly_do_that():

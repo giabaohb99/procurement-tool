@@ -42,6 +42,7 @@ MODULES = ["survey", "survey_request", "purchase_request", "purchase_order", "pa
            "bom",            # duoc-CR-814: định mức sản phẩm — mã 64, ghi chú đầu phiếu 500, mô tả / ghi chú dòng 255, tối đa 200 dòng
            "product_supplier_code",   # duoc-CR-815: cặp mã nhà cung cấp — mã bên họ 100, tên bên họ 255, ghi chú 500 (ghi chú ngưng 200), duyệt tối đa 500 id
            "stock",          # bao-CR-810: phiếu kho của Kho sản xuất — đầu phiếu và dòng phiếu, trần 30..500
+           "goods_receipt",  # bao-CR-810: màn thủ kho nhận hàng theo ĐMH — ghi lần giao của ĐMH và dòng chờ của sổ kho
            "processor_check",   # bao-CR-818: giấy phép nơi gia công — tên / nơi cấp / ghi chú gia hạn 255, số giấy 100, ghi chú 500 (một model, tự ghép)
            "ai_plan"]        # kh-AI1-3: đề xuất kế hoạch AI — `reject_reason` 500, kế hoạch JSON chặn ở service.normalize
 #  ↑ usage_profile: duoc-CR-641 (khai ở bao-CR-647): hồ sơ cách làm việc — UiEvent.route_pattern, UsageDaily.first_route 120
@@ -70,6 +71,21 @@ TARGETS: dict[str, list[str]] = {
     #  bao-CR-810: phiếu kho — đầu phiếu ghi `tab_stock_doc`, dòng ghi `tab_stock_doc_line`.
     **{f"stock.{n}": ["StockDoc"] for n in ("StockDocCreate", "StockDocUpdate", "_StockDocText")},
     "stock.StockDocLineIn": ["StockDocLine"],
+    #  bao-CR-810 phần A: ghi nhận nội bộ (D15) và nhận phiếu chuyển lập phiếu kho; kho vật lý / kho con ghi `tab_warehouse` của
+    #  phân hệ catalog; *Lần nhận mới* ghi lần giao của ĐMH. Tên có dấu chấm là model của phân hệ khác (`_target_model`).
+    "stock.InternalMoveIn": ["StockDoc"], "stock.ReceiveIn": ["StockDoc"],
+    "stock.InternalMoveLineIn": ["StockDocLine"], "stock.ReceiveLineIn": ["StockDocLine"],
+    **{f"stock.{n}": ["catalog.Warehouse"] for n in ("_SiteContact", "SiteCreate", "SiteUpdate", "SiteSubIn", "SubCreate",
+                                                      "SubUpdate")},
+    "stock.NewDeliveryIn": ["purchase_order.PODelivery"],
+    #  bao-CR-810: số gốc của ba ô nhận hàng (so với số đang lưu của lần giao); gán thủ kho cho kho.
+    "purchase_order.DeliveryBase": ["PODelivery"],
+    "catalog.KeeperIn": ["WarehouseKeeper"],
+    #  bao-CR-810: màn thủ kho ghi lần nhận vào lần giao của ĐMH; lý do hủy / bỏ qua ghi `note` 255 của dòng chờ sổ kho
+    #  (`stock.PoReceiptDelta`, service cắt 255) và ghi chú phiếu hủy (500).
+    "goods_receipt.ReceiptIn": ["purchase_order.PODelivery"],
+    "goods_receipt.DeliveryPatch": ["purchase_order.PODelivery"],
+    "goods_receipt.ReasonIn": ["stock.PoReceiptDelta"],
     #  duoc-CR-805 (08/12): app nhân viên VPN ghi danh máy (`tab_vpn_device`) và báo mở app (`tab_vpn_app_session`).
     "vpn_app.DeviceRegisterBody": ["VpnDevice"],
     "vpn_app.AppSessionStartBody": ["VpnAppSession"],
@@ -205,6 +221,9 @@ TARGETS.update({
 
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
+    #  bao-CR-810 phần A: lớp TRẢ RA của các màn kho (`stock/warehouse_schema.py`), tên không theo đuôi READ_SUFFIXES; không ghi bảng.
+    *(f"stock.{n}" for n in ("DocRef", "ItemKpi", "ItemMove", "ItemPeriod", "ItemProduct", "ItemPurchaseOrder", "LookupKpi",
+                             "ProductCols", "SiteKpi", "SiteRef", "SubQty", "TotalKpi", "TransitLine")),
     #  duoc-CR-815: duyệt cặp mã chỉ mang danh sách id (1 đến 500 ở schema), không có cột chữ. Ghi chú ngưng (`PairStop.note`, 200) ghép vào `note` 500 ở service.
     "product_supplier_code.PairApprove",
     #  duoc-CR-814: bộ dòng chỉ bọc danh sách (tối đa 200 ở schema); yêu cầu bung chỉ mang số (lượng, số tầng, id thương hiệu).
@@ -348,6 +367,14 @@ def _auto_targets(module: str, cls_name: str, models: dict) -> list[str] | None:
     return [stem] if stem in models else None
 
 
+def _target_model(models: dict, name: str):
+    """Model đích: tên trần là model của chính phân hệ; `phân_hệ.Lớp` là model của phân hệ khác (schema ghi chéo phân hệ)."""
+    if "." in name:
+        module, cls_name = name.split(".", 1)
+        return _models(module).get(cls_name)
+    return models.get(name)
+
+
 def _holes() -> tuple[list[str], list[str]]:
     holes, unmapped = [], []
     for module in MODULES:
@@ -361,7 +388,7 @@ def _holes() -> tuple[list[str], list[str]]:
             if not names:
                 unmapped.append(key)
                 continue
-            targets = [models[n] for n in names if n in models]
+            targets = [m for m in (_target_model(models, n) for n in names) if m is not None]
             for field, info in cls.model_fields.items():
                 limit = _limit(targets, field)
                 if not limit or "str" not in repr(info.annotation) or f"{key}.{field}" in ALLOWED:

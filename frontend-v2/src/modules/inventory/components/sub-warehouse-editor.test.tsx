@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 
+import type { SubWarehouse } from '../types/warehouse-site'
 import { toSubDraft, type SubWarehouseDraft } from '../utils/sub-warehouse-draft'
 import { DEGO_CT } from '../utils/warehouse-site-fixture'
 import { SubWarehouseEditor } from './sub-warehouse-editor'
@@ -14,8 +15,8 @@ const ITEM_GROUPS = [
 
 let latest: SubWarehouseDraft[] = []
 
-function Harness() {
-  const [drafts, setDrafts] = useState(() => DEGO_CT.subs.map(toSubDraft))
+function Harness({ subs = DEGO_CT.subs, isNew = false }: { subs?: SubWarehouse[]; isNew?: boolean }) {
+  const [drafts, setDrafts] = useState(() => subs.map(toSubDraft))
   return (
     <SubWarehouseEditor
       siteCode="DEGOCT"
@@ -28,6 +29,7 @@ function Harness() {
         setDrafts(next)
       }}
       itemGroups={ITEM_GROUPS}
+      isNew={isNew}
     />
   )
 }
@@ -87,10 +89,44 @@ describe('SubWarehouseEditor (screen 4)', () => {
     expect(latest.find((d) => d.id === 13)?.item_group_ids).toEqual([8])
   })
 
-  it('shows the site accounting code as a hint in an empty sub warehouse cell', () => {
+  it('keeps the sub accounting code and alias in an expandable row, with the site codes as hint (D8)', async () => {
+    const user = userEvent.setup()
     render(<Harness />)
+    expect(screen.queryByRole('columnheader', { name: 'Mã kho kế toán' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Mã kho kế toán dòng 1' })).toBeNull()
+    const toggle = screen.getByRole('button', { name: 'Mã kế toán, mã liên kết dòng 1' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('textbox', { name: 'Mã kho kế toán dòng 1' })).toHaveAttribute('placeholder', 'KCT')
     expect(screen.getByRole('textbox', { name: 'Mã liên kết dòng 1' })).toHaveAttribute('placeholder', 'CT')
+    await user.type(screen.getByRole('textbox', { name: 'Mã kho kế toán dòng 1' }), 'K1')
+    expect(latest.find((d) => d.id === 11)?.misa_code).toBe('K1')
+    await user.click(toggle)
+    expect(screen.queryByRole('textbox', { name: 'Mã kho kế toán dòng 1' })).toBeNull()
+  })
+
+  it('opens the expandable row already when the sub has its own codes, so they are not hidden', () => {
+    render(<Harness subs={DEGO_CT.subs.map((sub) => (sub.id === 12 ? { ...sub, alias: 'BAOBI-CU' } : sub))} />)
+    expect(screen.getByRole('textbox', { name: 'Mã liên kết dòng 2' })).toHaveValue('BAOBI-CU')
+    expect(screen.queryByRole('textbox', { name: 'Mã liên kết dòng 1' })).toBeNull()
+  })
+
+  it('shows the item count of each sub, and nothing on an unsaved row', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    expect(within(rowOf('Nguyên liệu')).getByText('40 mã')).toBeInTheDocument()
+    expect(within(rowOf('Chờ kiểm')).getByText('1 mã')).toBeInTheDocument()
+    //  Thành phẩm không có item_count: quay về Có hàng / Trống theo has_stock.
+    expect(within(rowOf('Thành phẩm')).getByText('Có hàng')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Thêm kho con/ }))
+    expect(screen.getByRole('textbox', { name: 'Mã kho con dòng 7' })).toHaveAttribute('placeholder', 'Máy gợi ý')
+  })
+
+  it('has no stock column and no accounting code row on a new site', () => {
+    render(<Harness isNew />)
+    expect(screen.queryByRole('columnheader', { name: 'Đang có hàng' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Mã kế toán, mã liên kết/ })).toBeNull()
   })
 
   it('cannot delete a documented sub warehouse, can delete one without documents', async () => {

@@ -388,6 +388,7 @@ def _api(db, world, client_as, key="a1", actions=("read", "create", "write", "de
 def _api_env(db, world):
     from app.modules.catalog.model import Unit, Warehouse
     from app.modules.product.model import Product
+    from app.modules.purchase_order.model import POItem, PurchaseOrder
     from app.modules.stock.model import StockReason
     from app.modules.stock.reason_seed import ensure_stock_reasons
 
@@ -395,6 +396,11 @@ def _api_env(db, world):
     chai = Product(code="CHT9001", name="Chai thử", unit="Cái")
     db.add_all([kho, chai, Unit(code="DVT01", name="Cái")])
     ensure_stock_reasons(db)
+    #  bao-CR-810 D19: phiếu nhập qua API không nhận giá gõ tay; máy lấy giá mua gần nhất của mã (dòng ĐMH đã duyệt) là 2000.
+    po = PurchaseOrder(code="PO-GIA", status="approved", company_id=world.co["A"], order_date="2026-12-01")
+    db.add(po)
+    db.flush()
+    db.add(POItem(po_id=po.id, product_code=chai.code, product_name=chai.name, unit="Cái", qty_order=1, price=2000))
     db.commit()
     reasons = {r.code: r.id for r in db.query(StockReason).all()}
 
@@ -489,9 +495,9 @@ def test_danh_sach_phieu_co_lien_ket_phieu_huy_nguoi_lap_va_tong_tien(db, world,
     assert rows[huy["id"]]["reverses_doc_no"] == goc["doc_no"]
     assert goc["created_by_name"] and goc["posted_by_name"] and goc["created_by_name"] != goc["posted_by_name"]
     assert D(str(rows[nhap["id"]]["total_amount"])) == D("20000") and D(str(goc["total_amount"])) == D("8000")
-    #  Người không xem được giá: phiếu nhập vẫn có tổng (giá người lập gõ), phiếu xuất thì không.
+    #  Người không xem được giá (bao-CR-810 D18): không thấy tổng tiền của phiếu nào, kể cả phiếu nhập thường.
     rows_lap = {d["id"]: d for d in lap.get("/api/stock/docs").json()["data"]["items"]}
-    assert rows_lap[nhap["id"]]["total_amount"] is not None and rows_lap[xuat["id"]]["total_amount"] is None
+    assert rows_lap[nhap["id"]]["total_amount"] is None and rows_lap[xuat["id"]]["total_amount"] is None
     #  Lọc theo người lập.
     lap_id = world.user_id("a1")
     assert {d["id"] for d in duyet.get("/api/stock/docs", params={"created_by": lap_id}).json()["data"]["items"]} == {

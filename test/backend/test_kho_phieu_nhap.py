@@ -230,7 +230,7 @@ def test_khong_co_quyen_xem_gia_thi_khong_nhan_gia_cua_phieu_xuat_va_phieu_chuye
     db.commit()
 
     nhap_line = client.get(f"/api/stock/docs/{nhap['id']}").json()["data"]["lines"][0]
-    assert Decimal(str(nhap_line["unit_cost"])) == Decimal("2000")          # giá phiếu nhập luôn mở cho người lập
+    assert nhap_line["unit_cost"] is None              # bao-CR-810 D18: thiếu quyền thì không thấy giá, kể cả phiếu nhập thường
     xuat_data = client.get(f"/api/stock/docs/{xuat['id']}").json()["data"]
     assert xuat_data["can_see_value"] is False
     assert xuat_data["lines"][0]["unit_cost"] is None and xuat_data["lines"][0]["amount"] is None
@@ -279,7 +279,7 @@ def test_sua_phieu_gui_dong_thieu_o_khong_lam_mat_o_cu(db, world, client_as):
     from app.modules.stock.model import StockDocLine
 
     kho, _, chai, _, brand = _setup(db, world)
-    client = client_as(_actor(world))
+    client = client_as(_actor(world, value=True))      # thuế suất là ô tiền: chỉ người có stock_value.read nhập được (D18)
     doc = client.post("/api/stock/docs", json=_body(world, kho, chai, lines=[
         {"product_id": chai.id, "qty": "100", "unit_cost": "2000", "aged_from": "2026-06-01", "owner_type": 2, "owner_id": 7,
          "qty_requested": "120", "pack_qty": "4", "pack_size": 25, "vat_rate": "8", "brand_id": brand.id}])).json()["data"]

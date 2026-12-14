@@ -1,7 +1,7 @@
 import { WAREHOUSE_TYPE_CODE } from '@/shared/constants/statuses'
 import { isPlainCode, PLAIN_CODE_MESSAGE } from '@/shared/crud'
 import { SUB_KIND, type SubKind } from '../config/sub-warehouse-kind-style'
-import type { SubCreatePayload, SubUpdatePayload, SubWarehouse } from '../types/warehouse-site'
+import type { SiteSubPayload, SubCreatePayload, SubUpdatePayload, SubWarehouse } from '../types/warehouse-site'
 
 /**
  * Bảng kho con trong hộp thoại Thêm / sửa kho (màn 4, bao-CR-810). Sửa trong bộ nhớ, bấm *Lưu* mới gửi: so bản nháp với bản
@@ -20,6 +20,8 @@ export interface SubWarehouseDraft {
   alias: string
   /** Còn hàng: chỉ để hiện, không quyết gì ở giao diện (máy chủ chặn xóa theo `has_docs`). */
   has_stock: boolean
+  /** Số mã đang có tồn (`SubOut.item_count`); vắng khi máy chủ cũ chưa trả. */
+  item_count?: number
   has_docs: boolean
   /** *Tính vào kho tổng* máy chủ trả (`SubOut.counted`); `null` khi dòng mới hoặc vừa đổi loại thì giao diện suy theo loại. */
   counted: boolean | null
@@ -105,6 +107,7 @@ export function toSubDraft(sub: SubWarehouse): SubWarehouseDraft {
     misa_code: sub.misa_code,
     alias: sub.alias,
     has_stock: sub.has_stock,
+    item_count: sub.item_count,
     has_docs: sub.has_docs,
     counted: sub.counted,
     item_group_ids: [...sub.item_group_ids],
@@ -130,6 +133,28 @@ export function createSubDraft(kind: number = SUB_KIND.USABLE): SubWarehouseDraf
     item_group_ids: [],
     removed: false,
   }
+}
+
+/**
+ * Bảng kho con của hộp *Thêm kho* điền sẵn theo mẫu của loại địa điểm (tệp 05 mục 4.4): đổi loại thì điền lại. Mã để trống,
+ * máy chủ gợi ý lúc tạo.
+ */
+export function buildTemplateDrafts(siteType: number): SubWarehouseDraft[] {
+  const template = SUB_TEMPLATES.find((item) => item.siteType === siteType)
+  return (template?.subs ?? []).map((sub) => ({ ...createSubDraft(sub.kind), name: sub.name }))
+}
+
+/**
+ * `subs` của `POST /api/stock/sites` (`SiteSubIn`): thứ tự theo bảng, bỏ dòng đã xóa. `SiteSubIn` không có mã kế toán, mã liên
+ * kết, cờ đang dùng: kho con mới tạo luôn đang dùng, hai mã kia sửa sau khi tạo.
+ */
+export function toSiteSubPayloads(drafts: SubWarehouseDraft[]): SiteSubPayload[] {
+  return drafts
+    .filter((draft) => !draft.removed)
+    .map((draft, index) => {
+      const { code, name, sub_kind, sort_order, item_group_ids } = toPayload(draft, index + 1)
+      return { code, name, sub_kind, sort_order, item_group_ids }
+    })
 }
 
 /** Đổi chỗ dòng `index` với dòng kề trên (`-1`) hoặc kề dưới (`+1`); ra ngoài biên thì giữ nguyên. */

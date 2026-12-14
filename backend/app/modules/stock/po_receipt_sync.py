@@ -108,26 +108,20 @@ def normal_warehouse_of(db: Session, warehouse: Warehouse | None) -> Warehouse |
 
 # ── Giá ĐMH điền lúc xác nhận (mục 6.3) ──────────────────────────────────────────────────────────────
 
-def fill_po_prices(db: Session, doc: StockDoc, lines: list[StockDocLine]) -> list[tuple[StockDocLine, object, object]]:
-    """Điền `unit_cost` (và `amount` khi dòng gõ theo đơn vị giao dịch) cho dòng phiếu nhập mã 1, 2, 3 trỏ lần giao, bằng giá chưa
-    VAT của dòng ĐMH quy VND. Trả danh sách (dòng, giá cũ, tiền cũ) để xem trước trả lại như cũ.
-
-    Phiếu nháp KHÔNG mang giá ĐMH (người sửa phiếu không thấy, không gõ được); chỉ lúc xác nhận mới điền.
-    """
+def po_line_costs(db: Session, lines: list[StockDocLine]) -> dict[int, tuple[Decimal, Decimal | None]]:
+    """Giá chưa VAT của dòng ĐMH quy VND cho từng dòng phiếu nhập trỏ lần giao: id dòng -> (đơn giá theo đơn vị tồn, tiền khi dòng
+    gõ theo đơn vị giao dịch, không thì None). Dòng không đổi được đơn vị thì không có trong kết quả (không đoán)."""
     from app.modules.purchase_order.base_service import rate_of
     from app.modules.purchase_order.model import PODelivery, POItem
 
-    if (int(doc.doc_type) != int(StockDocType.RECEIPT) or doc.reverses_doc_id
-            or int(doc.po_sync_mode or 0) not in _PRICED_MODES):
-        return []
     targets = [ln for ln in lines if ln.source_line_id]
     if not targets:
-        return []
+        return {}
     deliveries = {d.id: d for d in db.query(PODelivery).filter(PODelivery.id.in_({ln.source_line_id for ln in targets})).all()}
     item_ids = {d.po_item_id for d in deliveries.values()}
     items = {i.id: i for i in db.query(POItem).filter(POItem.id.in_(item_ids)).all()} if item_ids else {}
     units = _units_by_id(db, {u for ln in targets for u in (ln.unit_id, ln.entry_unit_id)})
-    saved = []
+    out = {}
     for line in targets:
         delivery = deliveries.get(line.source_line_id)
         item = items.get(delivery.po_item_id) if delivery else None
@@ -139,15 +133,81 @@ def fill_po_prices(db: Session, doc: StockDoc, lines: list[StockDocLine]) -> lis
         stock_unit = units.get(line.unit_id)
         if entry_unit is not None and line.entry_qty is not None and _same(entry_unit.name, po_unit):
             factor = _dec(line.entry_factor) or Decimal("1")
-            cost = (price / factor).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
-            amount = (_dec(line.entry_qty) * price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            out[line.id] = ((price / factor).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
+                            (_dec(line.entry_qty) * price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
         elif stock_unit is not None and _same(stock_unit.name, po_unit):
-            cost = price.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
-            amount = None
-        else:
-            continue          # không đổi được đơn vị: để trống giá (luật 13 cảnh báo), không đoán
+            out[line.id] = (price.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP), None)
+    return out
+
+
+def is_po_priced(doc: StockDoc) -> bool:
+    """Phiếu nhập mang giá ĐMH (mã 1, 2, 3), không phải phiếu hủy."""
+    return (int(doc.doc_type) == int(StockDocType.RECEIPT) and not doc.reverses_doc_id
+            and int(doc.po_sync_mode or 0) in _PRICED_MODES)
+
+
+def fill_po_prices(db: Session, doc: StockDoc, lines: list[StockDocLine]) -> list[tuple[StockDocLine, object, object]]:
+    """Điền `unit_cost` (và `amount` khi dòng gõ theo đơn vị giao dịch) cho dòng phiếu nhập mã 1, 2, 3 trỏ lần giao, bằng giá chưa
+    VAT của dòng ĐMH quy VND. Trả danh sách (dòng, giá cũ, tiền cũ) để xem trước trả lại như cũ.
+
+    Phiếu nháp KHÔNG mang giá ĐMH (người sửa phiếu không thấy, không gõ được); chỉ lúc xác nhận mới điền.
+    """
+    if not is_po_priced(doc):
+        return []
+    saved = []
+    costs = po_line_costs(db, lines)
+    for line in lines:
+        if line.id in costs:
+            saved.append((line, line.unit_cost, line.amount))
+            line.unit_cost, line.amount = costs[line.id]
+    return saved
+
+
+def last_purchase_costs(db: Session, products: dict[int, tuple[str, str]]) -> dict[int, Decimal]:
+    """Giá mua gần nhất chưa VAT quy VND của từng mã (D19), chỉ lấy dòng ĐMH có đơn vị trùng đơn vị tồn (khác đơn vị thì xét lần mua
+    trước đó, không quy đổi). `products`: id mã -> (mã, tên đơn vị tồn). Đơn chưa duyệt, đã hủy không tính."""
+    from app.modules.purchase_order.base_service import rate_of
+    from app.modules.purchase_order.model import POItem, PurchaseOrder
+
+    by_code = {code: (pid, unit) for pid, (code, unit) in products.items() if code}
+    if not by_code:
+        return {}
+    rows = (db.query(POItem).join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
+            .filter(POItem.product_code.in_(set(by_code)), POItem.price > 0, PurchaseOrder.status.notin_(("draft", "cancelled")))
+            .order_by(PurchaseOrder.order_date.desc(), POItem.id.desc()).all())
+    out: dict[int, Decimal] = {}
+    for item in rows:
+        pid, unit = by_code[item.product_code]
+        if pid in out or not _same(item.unit, unit):
+            continue
+        out[pid] = (_dec(item.price) * Decimal(str(rate_of(item)))).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+    return out
+
+
+def fill_receipt_prices(db: Session, doc: StockDoc, lines: list[StockDocLine]) -> list[tuple[StockDocLine, object, object]]:
+    """Giá máy điền lúc xác nhận phiếu nhập (D18, D19): dòng theo ĐMH lấy giá ĐMH; dòng hàng của mình còn trống giá thì lấy giá mua
+    gần nhất của mã, không có thì 0 (luật 13 cảnh báo). Trả (dòng, giá cũ, tiền cũ) như `fill_po_prices`."""
+    from app.core.stock_codes import StockOwner
+    from app.modules.product.model import Product
+
+    if int(doc.doc_type) != int(StockDocType.RECEIPT) or doc.reverses_doc_id:
+        return []
+    saved = fill_po_prices(db, doc, lines)
+    priced = {id(line) for line, _, _ in saved}
+    rest = [ln for ln in lines if id(ln) not in priced and ln.unit_cost is None
+            and int(ln.owner_type or 1) == int(StockOwner.OWN) and not (is_po_priced(doc) and ln.source_line_id)]
+    zero_cost = bool(doc.reason_id and db.query(StockReason.is_zero_cost).filter(StockReason.id == doc.reason_id).scalar())
+    if not rest or zero_cost:
+        return saved
+    units = _units_by_id(db, {ln.unit_id for ln in rest})
+    codes = dict(db.query(Product.id, Product.code).filter(Product.id.in_({ln.product_id for ln in rest})).all())
+    costs = last_purchase_costs(db, {ln.product_id: (codes.get(ln.product_id, ln.product_code),
+                                                     units[ln.unit_id].name if ln.unit_id in units else "") for ln in rest})
+    for line in rest:
         saved.append((line, line.unit_cost, line.amount))
-        line.unit_cost, line.amount = cost, amount
+        line.unit_cost = costs.get(line.product_id, ZERO)
+        if line.entry_qty is not None:
+            line.amount = None          # tiền tính lại theo giá vừa điền, không giữ tiền cũ của đơn vị giao dịch
     return saved
 
 
@@ -672,7 +732,8 @@ def retry_stock_rows(db: Session, po_id: int, actor_id: int) -> bool:
 def sync_po(db: Session, po_id: int, actor_id: int) -> list[str]:
     """Chạy dòng chờ chiều kho → ĐMH rồi chiều ĐMH → kho của một đơn. Tự commit từng bước; nuốt mọi lỗi (ghi log). Trả lỗi.
 
-    CHỈ gọi ở hàm ngoài cùng, SAU commit cuối của nó (không gọi trong vòng nhập liệu, trong `_revert_po`).
+    CHỈ gọi ở hàm ngoài cùng, SAU commit cuối của nó (không gọi trong vòng nhập liệu, trong `_revert_po`). Cuối cùng cập nhật
+    giá trị các phiếu nhập theo giá ĐMH hiện tại (`po_price_sync`, bao-CR-810 D19): *Lưu* đơn đổi giá dòng đã nhận đi qua đây.
     """
     try:
         db.commit()
@@ -683,11 +744,15 @@ def sync_po(db: Session, po_id: int, actor_id: int) -> list[str]:
             po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
             if po is not None:
                 after_receipt_saved(db, po, actor_id)
-        return apply_po_deltas(db, po_id, actor_id)
+        errors = apply_po_deltas(db, po_id, actor_id)
     except Exception:  # noqa: BLE001
         db.rollback()
         logger.exception("Đồng bộ số nhận ĐMH %s với sổ kho lỗi", po_id)
-        return [GENERIC_ERROR]
+        errors = [GENERIC_ERROR]
+    from .po_price_sync import sync_po_prices
+
+    sync_po_prices(db, po_id, actor_id)     # tự nuốt lỗi
+    return errors
 
 
 def skip_delta(db: Session, row: PoReceiptDelta, actor_id: int, note: str) -> None:

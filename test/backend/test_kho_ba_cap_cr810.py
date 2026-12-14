@@ -510,6 +510,8 @@ def test_ton_kho_con_kem_phieu_va_ly_do_lan_vao_gan_nhat(env, client_as):
     rows = client_as(env.admin).get(f"/api/stock/sites/{nm['id']}/matrix", params={"sub_id": sub.id}).json()["data"]["items"]
     assert [(r["last_in_doc_id"], r["last_in_doc_code"], r["last_in_reason"]) for r in rows] == [
         (doc.id, doc.doc_no or doc.code, reason)]
+    #  Agent 4 mở phiếu chuyển Lỗi / Hủy từ một dòng tồn: dòng mang đủ khóa tồn (công ty, lô, chủ hàng).
+    assert [(r["company_id"], r["lot_id"], r["owner_id"]) for r in rows] == [(env.company.id, None, 0)]
 
 
 def test_phieu_lan_vao_gan_nhat_khong_lo_cong_ty_khac_o_kho_con_he_thong(env, world, client_as):
