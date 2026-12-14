@@ -287,16 +287,24 @@ def _avg(value: Decimal, qty: Decimal) -> Decimal | None:
 
 # ════════════════════════════ Màn 1: cây kho ════════════════════════════
 
+def _stock_map(balances) -> dict[int, set[int]]:
+    """{kho con: các mã đang có tồn khác 0}: `has_stock` và `item_count` của `SubOut`."""
+    out: dict[int, set[int]] = defaultdict(set)
+    for b in balances:
+        if _dec(b.qty) != 0:
+            out[b.warehouse_id].add(b.product_id)
+    return dict(out)
+
+
 def _site_summary(viewer: Viewer, tree: WarehouseTree, balances: list[StockBalance]) -> dict[int, dict]:
     """Số mã còn hàng, số mã thiếu, giá trị theo từng kho vật lý; tồn theo kho con."""
     per_site: dict[int, dict] = defaultdict(lambda: {"items": defaultdict(lambda: ZERO), "usable": defaultdict(lambda: ZERO),
                                                      "value": ZERO, "companies": set()})
-    sub_stock: set[int] = set()
+    sub_stock = _stock_map(balances)
     for b in balances:
         site = tree.site_of(b.warehouse_id)
         if site is None:
             continue
-        sub_stock.add(b.warehouse_id)
         bucket = balance_bucket(tree.by_id[b.warehouse_id], site_kind(site), b.condition, b.owner_type)
         entry = per_site[site.id]
         if bucket in COUNTED_BUCKETS:
@@ -318,7 +326,8 @@ def _site_summary(viewer: Viewer, tree: WarehouseTree, balances: list[StockBalan
     return out
 
 
-def serialize_sub(db: Session, sub: Warehouse, *, has_stock: bool, has_docs: bool, groups: dict[int, list[tuple[int, str]]]) -> dict:
+def serialize_sub(db: Session, sub: Warehouse, *, has_stock: bool, has_docs: bool, groups: dict[int, list[tuple[int, str]]],
+                  item_count: int = 0) -> dict:
     from .warehouse_tree import sub_kind_label
 
     pairs = groups.get(sub.id, [])
@@ -326,7 +335,8 @@ def serialize_sub(db: Session, sub: Warehouse, *, has_stock: bool, has_docs: boo
             "sub_kind_label": sub_kind_label(sub.sub_kind), "sort_order": int(sub.sort_order or 0), "is_active": bool(sub.is_active),
             "counted": sub_counted(sub), "misa_code": sub.misa_code or "", "alias": sub.alias or "",
             "item_group_ids": [i for i, _ in pairs], "item_group_names": [n for _, n in pairs],
-            "uses_stock_ledger": bool(sub.uses_stock_ledger), "has_stock": has_stock, "has_docs": has_docs}
+            "uses_stock_ledger": bool(sub.uses_stock_ledger), "has_stock": has_stock, "has_docs": has_docs,
+            "item_count": item_count}
 
 
 def item_groups_of(db: Session, sub_ids: list[int]) -> dict[int, list[tuple[int, str]]]:
@@ -354,7 +364,7 @@ def used_warehouse_ids(db: Session, ids: list[int]) -> set[int]:
     return used
 
 
-def serialize_site(db: Session, site: Warehouse, tree: WarehouseTree, *, summary: dict | None, sub_stock: set[int],
+def serialize_site(db: Session, site: Warehouse, tree: WarehouseTree, *, summary: dict | None, sub_stock: dict[int, set[int]],
                    used: set[int], groups: dict, names: dict) -> dict:
     from .warehouse_tree import warehouse_type_label
 
@@ -369,7 +379,8 @@ def serialize_site(db: Session, site: Warehouse, tree: WarehouseTree, *, summary
             "alias": site.alias or "", "address": site.address or "", "ward": site.ward or "", "province": site.province or "",
             "contact_name": site.contact_name or "", "contact_phone": site.contact_phone or "",
             "contact_email": site.contact_email or "", "receiving_hours": site.receiving_hours or "", "note": site.note or "",
-            "subs": [serialize_sub(db, s, has_stock=s.id in sub_stock, has_docs=s.id in used, groups=groups) for s in subs],
+            "subs": [serialize_sub(db, s, has_stock=s.id in sub_stock, has_docs=s.id in used, groups=groups,
+                                   item_count=len(sub_stock.get(s.id, ()))) for s in subs],
             "item_count": summary["item_count"], "short_count": summary["short_count"], "value": summary["value"]}
 
 
@@ -420,9 +431,10 @@ def site_out(viewer: Viewer, site: Warehouse) -> dict:
 
 def sub_out(viewer: Viewer, sub: Warehouse) -> dict:
     db = viewer.db
-    has_stock = db.query(StockBalance.id).filter(StockBalance.warehouse_id == sub.id, StockBalance.qty != 0).first() is not None
-    return serialize_sub(db, sub, has_stock=has_stock, has_docs=sub.id in used_warehouse_ids(db, [sub.id]),
-                         groups=item_groups_of(db, [sub.id]))
+    item_count = (db.query(func.count(func.distinct(StockBalance.product_id)))
+                  .filter(StockBalance.warehouse_id == sub.id, StockBalance.qty != 0).scalar() or 0)
+    return serialize_sub(db, sub, has_stock=item_count > 0, has_docs=sub.id in used_warehouse_ids(db, [sub.id]),
+                         groups=item_groups_of(db, [sub.id]), item_count=int(item_count))
 
 
 # ════════════════════════════ Màn 2: một kho vật lý ════════════════════════════
@@ -502,7 +514,7 @@ def build_site_matrix(viewer: Viewer, site: Warehouse, params: dict) -> dict:
     page, total = _sort_page(rows, params, viewer.can_value, ("product_code", "asc"))
     for r in page:
         r.pop("_companies", None)
-    return {"site": serialize_site(db, site, tree, summary=None, sub_stock={b.warehouse_id for b in balances}, used=used,
+    return {"site": serialize_site(db, site, tree, summary=None, sub_stock=_stock_map(balances), used=used,
                                    groups=groups, names=names),
             "subs": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value}
 
@@ -556,7 +568,7 @@ def _sub_stock(viewer: Viewer, site: Warehouse, tree: WarehouseTree, sub_id: int
     page, total = _sort_page(rows, params, viewer.can_value, ("product_code", "asc"))
     for r in page:
         r.pop("_companies", None)
-    return {"site": serialize_site(db, site, tree, summary=None, sub_stock={sub_id} if balances else set(), used=used,
+    return {"site": serialize_site(db, site, tree, summary=None, sub_stock=_stock_map(balances), used=used,
                                    groups=groups, names=names),
             "subs": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value}
 

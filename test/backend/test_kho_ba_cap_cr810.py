@@ -28,7 +28,7 @@ def _system(db):
 
     total = add("KHOTONG", "Kho tổng", 0, 0, 0, None)
     transit = add("VANCHUYEN", "Đang vận chuyển", 1, 0, 4, total)
-    transit_sub = add("VANCHUYEN1", "Đang vận chuyển", 2, 1, 4, transit)
+    transit_sub = add("VANCHUYEN1", "Hàng đang đi đường", 2, 0, 4, transit)   # N5: không mang loại kho con
     port = add("KHOCANG", "Kho cảng", 1, 0, 5, total)
     port_sub = add("KHOCANG1", "Hàng về cảng", 2, 1, 5, port)
     port_qc = add("KHOCANGQ", "Chờ thông quan", 2, 2, 5, port)
@@ -182,3 +182,48 @@ def test_tinh_trang_dong_theo_loai_kho_con_va_luat_31(env, client_as):
     held = make_doc(env, 1, "NHAP_KHAC", [{"qty": "3", "unit_cost": "10"}], warehouse_id=subs["GCG"].id)
     result = post(env, held)
     assert not result.posted and any(i.rule == 31 for i in result.errors), [i.message for i in result.errors]
+
+
+def test_danh_muc_cu_khoa_dong_he_thong_va_gan_co_chon_khi_mua(env, client_as):
+    """N2, N3, N7 của bản rà bước 1: dòng máy tạo không sửa / xóa qua danh mục cũ, không tạo tay loại 4 / 5, cờ `purchasable`."""
+    from app.modules.catalog.warehouse_rules import validate_warehouse_import_row
+
+    data = _site(env, client_as)
+    client = client_as(env.admin)
+    for row in (env.transit_sub, env.port_qc, env.port, env.total):
+        assert client.patch(f"/api/warehouses/{row.id}", json={"name": "Đổi"}).status_code == 400, row.code
+        assert client.delete(f"/api/warehouses/{row.id}").status_code == 400, row.code
+    for wtype in (4, 5):
+        res = client.post("/api/warehouses", json={"code": f"X{wtype}", "name": "X", "warehouse_type": wtype})
+        assert res.status_code == 400, res.text
+    assert client.patch(f"/api/warehouses/{env.kho.id}", json={"warehouse_type": 5}).status_code == 400
+    assert validate_warehouse_import_row(env.db, env.port_sub, {"code": "KHOCANG1", "name": "Đổi"})
+    assert validate_warehouse_import_row(env.db, None, {"code": "MOI", "warehouse_type": "4"})
+    assert validate_warehouse_import_row(env.db, None, {"code": "MOI", "warehouse_type": "1"}) is None
+    rows = client.get("/api/warehouses", params={"page_size": 100}).json()["data"]["items"]
+    flags = {r["code"]: r["purchasable"] for r in rows}
+    assert flags["NM"] is True and flags["HL"] is True            # kho vật lý mới, kho cũ chưa xếp
+    for code in ("NM1", "NMQ", "KHOTONG", "VANCHUYEN", "VANCHUYEN1", "KHOCANG", "KHOCANG1", "KHOCANGQ", "TONG"):
+        assert flags[code] is False, code
+    nm = next(r for r in rows if r["code"] == "NM")
+    assert (nm["level"], nm["sub_kind"], nm["parent_id"]) == (1, 0, env.total.id)
+    assert data["subs"][0]["item_count"] == 0
+
+
+def test_so_ma_dang_co_ton_cua_kho_con(env, client_as):
+    from app.modules.product.model import Product
+
+    data = _site(env, client_as)
+    subs = _subs(env, data["id"])
+    _bal(env, subs["NM1"], "10", "1000")
+    _bal(env, subs["NM1"], "3", "300", product=env.nhan)
+    _bal(env, subs["NML"], "2", "200", condition=2)
+    zero = Product(code="KHT9001", name="Hết hàng", unit="Cái")
+    env.db.add(zero)
+    env.db.commit()
+    _bal(env, subs["NM2"], "0", "0", product=zero)
+    tree = client_as(env.admin).get("/api/stock/warehouse-tree").json()["data"]
+    counts = {s["code"]: (s["item_count"], s["has_stock"]) for s in tree["sites"][0]["subs"]}
+    assert counts["NM1"] == (2, True) and counts["NML"] == (1, True) and counts["NM2"] == (0, False)
+    res = client_as(env.admin).patch(f"/api/stock/subs/{subs['NM1'].id}", json={"name": "Nguyên liệu chính"})
+    assert res.json()["data"]["item_count"] == 2

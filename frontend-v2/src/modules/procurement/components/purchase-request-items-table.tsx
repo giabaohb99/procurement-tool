@@ -36,9 +36,10 @@ import {
   formatQuantity,
   formatUnitPrice,
 } from '@/shared/utils/format-money'
-import type {
-  ProductOption,
-  PurchaseHistoryRow,
+import {
+  purchasableWarehouses,
+  type ProductOption,
+  type PurchaseHistoryRow,
 } from '../api/purchase-request-support-api'
 import {
   usePurchaseRequestItemGroups,
@@ -494,7 +495,7 @@ export function PurchaseRequestItemsTable({
           <CatalogSelect
             value={item.warehouse}
             placeholder="-- Kho --"
-            options={(warehouses.data?.items ?? []).map((warehouse) => ({
+            options={purchasableWarehouses(warehouses.data?.items).map((warehouse) => ({
               value: warehouse.name,
               label: warehouse.code
                 ? `${warehouse.code} - ${warehouse.name}`

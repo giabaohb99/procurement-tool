@@ -195,7 +195,7 @@ EXPORT_ADAPTERS: dict[str, dict] = {
             Col("address", "Địa chỉ", width=30),
             Col("is_active", "Hoạt động", kind="bool", width=12),
             #  bao-CR-810: cột của phần Kho sản xuất.
-            Col("warehouse_type", "Loại kho (0 chưa phân loại, 1 công ty, 2 nơi gia công, 3 thương mại, 4 trung chuyển)", kind="int", width=14),
+            Col("warehouse_type", "Loại địa điểm (0 chưa phân loại, 1 nhà máy, 2 nơi gia công, 3 thương mại, 4 đang vận chuyển, 5 Kho cảng)", kind="int", width=14),
             Col("is_group", "Kho tổng", kind="bool", width=10),
             Col("uses_stock_ledger", "Sổ kho sản xuất", kind="bool", width=12),
             Col("misa_code", "Mã kho kế toán", width=16),

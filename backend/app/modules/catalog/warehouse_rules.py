@@ -7,7 +7,8 @@ from fastapi import HTTPException
 from sqlalchemy import event, inspect, or_
 from sqlalchemy.orm import Session
 
-from app.core.stock_codes import NON_PURCHASING_WAREHOUSE_TYPES, StockDocStatus, WarehouseType
+from app.core.stock_codes import (NON_PURCHASING_WAREHOUSE_TYPES, SYSTEM_SITE_TYPES, StockDocStatus, SubWarehouseKind,
+                                  WarehouseLevel, WarehouseType)
 from app.modules.company.model import Company
 from app.modules.supplier.model import Supplier
 
@@ -60,6 +61,10 @@ def validate_warehouse(db: Session, obj: Warehouse | None, values: dict) -> None
     warehouse_type = effective("warehouse_type", 0)
     if int(warehouse_type or 0) not in _WAREHOUSE_TYPES:
         raise HTTPException(400, "Loại kho không hợp lệ")
+    #  N7: Đang vận chuyển, Kho cảng chỉ do migration tạo. Kho cũ đã mang loại đó (trước bao-CR-810) vẫn sửa được ô khác.
+    changes_type = obj is None or int(values.get("warehouse_type", obj.warehouse_type) or 0) != int(obj.warehouse_type or 0)
+    if changes_type and int(warehouse_type or 0) in SYSTEM_SITE_TYPES:
+        raise HTTPException(400, "Loại Đang vận chuyển, Kho cảng là kho hệ thống do máy tạo: không chọn được")
     is_active = bool(effective("is_active", True))
 
     if values.get("company_id") is not None and not db.query(Company.id).filter(Company.id == values["company_id"]).first():
@@ -69,7 +74,7 @@ def validate_warehouse(db: Session, obj: Warehouse | None, values: dict) -> None
     #  bao-CR-810 phần A: cha, kho tổng, cờ sổ kho không còn ghi qua danh mục kho (cây ba cấp cố định, không kiểm vòng lặp).
     if obj is None:
         return
-    ensure_not_system(obj)
+    ensure_not_system(obj, db)
     if "is_active" in values and not is_active and obj.is_active:
         if has_stock_on_hand(db, obj.id):
             raise HTTPException(400, "Kho còn hàng trên sổ kho sản xuất nên chưa ngưng dùng được")
@@ -77,14 +82,37 @@ def validate_warehouse(db: Session, obj: Warehouse | None, values: dict) -> None
             raise HTTPException(400, "Kho còn phiếu kho nháp; xác nhận hoặc xóa phiếu nháp trước khi ngưng dùng")
 
 
-def ensure_not_system(obj: Warehouse) -> None:
-    """Kho tổng và hai kho hệ thống (Đang vận chuyển, Kho cảng) do migration `stock815` tạo: không sửa, không xóa."""
-    from app.core.stock_codes import SYSTEM_SITE_TYPES, WarehouseLevel
+def _is_system_site(row) -> bool:
+    return (row is not None and int(row.level if row.level is not None else WarehouseLevel.SUB) == int(WarehouseLevel.SITE)
+            and int(row.warehouse_type or 0) in SYSTEM_SITE_TYPES)
 
+
+def is_system_warehouse(db: Session | None, obj: Warehouse) -> bool:
+    """Kho tổng, hai kho hệ thống (Đang vận chuyển, Kho cảng) và kho con của chúng: các dòng migration `stock815` tạo."""
     level = int(obj.level if obj.level is not None else WarehouseLevel.SUB)
-    if level == int(WarehouseLevel.TOTAL) or (level == int(WarehouseLevel.SITE)
-                                              and int(obj.warehouse_type or 0) in SYSTEM_SITE_TYPES):
+    if level == int(WarehouseLevel.TOTAL) or _is_system_site(obj):
+        return True
+    if level == int(WarehouseLevel.SUB) and obj.parent_id and db is not None:
+        return _is_system_site(db.get(Warehouse, obj.parent_id))
+    return False
+
+
+def ensure_not_system(obj: Warehouse, db: Session | None = None) -> None:
+    """Dòng kho hệ thống (N3 của bản rà bước 1): không sửa, không xóa qua danh mục kho."""
+    if is_system_warehouse(db, obj):
         raise HTTPException(400, "Kho hệ thống do máy tạo: không sửa, không xóa")
+
+
+def validate_warehouse_import_row(db: Session, existing: Warehouse | None, data: dict) -> str | None:
+    """CSV chung không đi qua `before_create` / `before_update`: chặn sửa dòng hệ thống và chọn loại hệ thống (N3, N7)."""
+    code = data.get("code") or (existing.code if existing is not None else "")
+    if existing is not None and is_system_warehouse(db, existing):
+        return f"{code}: kho hệ thống do máy tạo, không sửa"
+    raw = str(data.get("warehouse_type") or "").strip()
+    wtype = int(raw) if raw.isdigit() else None
+    if wtype in SYSTEM_SITE_TYPES and (existing is None or int(existing.warehouse_type or 0) != wtype):
+        return f"{code}: loại Đang vận chuyển, Kho cảng chỉ do máy tạo"
+    return None
 
 
 def before_create_warehouse(db: Session, data) -> None:
@@ -95,9 +123,24 @@ def before_update_warehouse(db: Session, obj: Warehouse, values: dict) -> None:
     validate_warehouse(db, obj, values)
 
 
-def is_purchasing_warehouse(warehouse: Warehouse) -> bool:
-    """Kho chọn được ở yêu cầu mua hàng, đơn mua hàng: không phải kho tổng, không phải kho trung chuyển."""
-    return not warehouse.is_group and int(warehouse.warehouse_type or 0) not in NON_PURCHASING_WAREHOUSE_TYPES
+def is_purchasing_warehouse(warehouse: Warehouse, parent_level: int | None = None) -> bool:
+    """Kho chọn được ở yêu cầu mua hàng, đơn mua hàng (plan mục 4.4: chỉ kho vật lý, không kho hệ thống).
+
+    - Cấp 1: được, trừ Đang vận chuyển, Kho cảng.
+    - Cấp 0 và kho con thật (có loại kho con, hoặc cha là kho cấp 0 / 1): không.
+    - Luật chuyển tiếp cho kho cũ chưa xếp (cấp 2, chưa có loại kho con, cha không phải kho cấp 0 / 1): giữ luật cũ, không phải
+      kho gom và không mang loại hệ thống. Script chuyển dữ liệu chạy xong thì nhánh này không còn dòng nào.
+    `parent_level` là cấp của kho cha (`None` khi không có cha).
+    """
+    level = int(warehouse.level if warehouse.level is not None else WarehouseLevel.SUB)
+    system_type = int(warehouse.warehouse_type or 0) in NON_PURCHASING_WAREHOUSE_TYPES
+    if level == int(WarehouseLevel.SITE):
+        return not system_type
+    if level != int(WarehouseLevel.SUB):
+        return False
+    real_sub = int(warehouse.sub_kind or 0) != int(SubWarehouseKind.NONE) or parent_level in (int(WarehouseLevel.TOTAL),
+                                                                                                int(WarehouseLevel.SITE))
+    return not real_sub and not warehouse.is_group and not system_type
 
 
 def get_descendant_ids(db: Session, warehouse_id: int) -> list[int]:
@@ -128,12 +171,19 @@ def enrich_warehouse_rows(db: Session, rows: list[dict]) -> None:
     parent_ids = {r["parent_id"] for r in rows if r.get("parent_id")}
     companies = (dict(db.query(Company.id, Company.name).filter(Company.id.in_(company_ids)).all()) if company_ids else {})
     suppliers = (dict(db.query(Supplier.id, Supplier.name).filter(Supplier.id.in_(supplier_ids)).all()) if supplier_ids else {})
-    parents = (dict(db.query(Warehouse.id, Warehouse.name).filter(Warehouse.id.in_(parent_ids)).all()) if parent_ids else {})
+    parent_rows = (db.query(Warehouse.id, Warehouse.name, Warehouse.level).filter(Warehouse.id.in_(parent_ids)).all()
+                   if parent_ids else [])
+    parents = {pid: name for pid, name, _ in parent_rows}
+    parent_levels = {pid: level for pid, _, level in parent_rows}
     for r in rows:
         r["warehouse_type_label"] = type_labels.get(int(r.get("warehouse_type") or 0), "")
         r["company_name"] = companies.get(r.get("company_id"), "")
         r["supplier_name"] = suppliers.get(r.get("supplier_id"), "")
         r["parent_name"] = parents.get(r.get("parent_id"), "")
+        #  N2 / N3: ô chọn kho của YCMH, ĐMH chỉ lấy dòng có cờ này; nhãn của dòng cũ vẫn tra trên cả danh sách.
+        probe = Warehouse(level=r.get("level"), sub_kind=r.get("sub_kind"), is_group=r.get("is_group"),
+                          warehouse_type=r.get("warehouse_type"))
+        r["purchasable"] = is_purchasing_warehouse(probe, parent_levels.get(r.get("parent_id")))
 
 
 @event.listens_for(Session, "before_flush")
@@ -210,7 +260,7 @@ def before_delete_warehouse(db: Session, obj: Warehouse) -> None:
     """Xóa kho thì xóa tường minh các dòng gán thủ kho, phân loại hàng nhận trước (hai bảng không khai vào `reference_guard`)."""
     from .model import WarehouseItemGroup, WarehouseKeeper
 
-    ensure_not_system(obj)
+    ensure_not_system(obj, db)
     for row in db.query(WarehouseItemGroup).filter(WarehouseItemGroup.warehouse_id == obj.id).all():
         db.delete(row)
 
