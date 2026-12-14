@@ -309,6 +309,8 @@ kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ
 | Nhãn thương hiệu trống (A1 chốt) | Bỏ chữ *Dùng chung*: dòng tồn không thương hiệu (`GET /api/stock/balances`, báo cáo tồn và sổ) ghi *Chưa có thương hiệu*; dòng nhận hàng của mã chưa có thương hiệu ghi *Chưa có thương hiệu (nhập kho là DEGO)*. Hai hằng ở `stock/receipt_brand.py`. Câu báo thiếu tồn (`posting_service._describe`) ghi *thương hiệu chưa có* thay *thương hiệu dùng chung* |
 | Bài kiểm | `test_pham_vi_cua_minh_luot4_cr810.py` 13 ca, `test_thuong_hieu_dong_nhap_luot4_cr810.py` 4 ca; `test_gia_kho_theo_dmh_vong3_cr810` thêm khẳng định `reverses_doc_id`. Sửa bảng khai kèm lý do: `test_pham_vi_cap_bac_ma_tran` (điều kiện *của mình* dựng từ kho đã gán, hồ sơ mẫu chưa gán kho nên không có vế kho; vế kho canh ở bài N2 mới), `test_kho_phieu_nhap_xuat` và `test_kho_kiem_ke_nhe` (người xác nhận được cấp `stock.read`: phiếu trả về che tồn ở kho ngoài phạm vi xem tồn) |
 
+**Đang dở sau lượt 4 (tối 14/12/2026):** chờ bản rà lượt 4 (`reports/ra-ma-cum-b-luot-4.md`). Việc kế của Agent 2 (A1 chốt, làm 15/12): máy chủ trả `owner_name` ở dòng tồn kho con (`SubStockRow`, `stock_matrix.py` cách xem kho con) theo `owner_type` (bộ mã `StockOwner` quyết bảng: công ty / khách / nơi gia công), một hàm dùng chung, không tra được thì để trống; ghi api.md, bài kiểm. Khóa dòng bảng kho con (`owner_id`, `company_id`) là việc giao diện của Agent 5.
+
 **Cụm (b) phần giao diện (14/12/2026, Agent 5, chỉ `frontend-v2`):**
 
 | Việc | Đã làm |
