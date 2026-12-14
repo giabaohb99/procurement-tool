@@ -605,8 +605,41 @@ cập nhật theo ĐMH ngày dd/mm/yyyy* trên bảng dòng. Ô đơn giá, thà
 chữ nhỏ bên dưới, giá không đổi thì chỉ một số. Người không được xem giá không thấy câu này, không thấy số nào, không có số 0 hay
 nhãn thay thế. 470 bài kiểm của thư mục Kho đạt.
 
+**Dòng phiếu hủy trên thẻ kho (14/12/2026, L8):** màn lịch sử nhập xuất của mã hiện chữ máy chủ ghi sẵn *Hủy phiếu <số gốc>* ở
+cột Lý do, in nghiêng màu xám để tách khỏi dòng thường. Máy chủ gửi id phiếu gốc thì chữ đó bấm được để mở phiếu gốc; số phiếu ở cột
+Số phiếu vẫn mở chính phiếu hủy. Id phiếu gốc trên dòng thẻ kho đã nhờ phần máy chủ thêm; chưa có thì chữ chỉ để đọc.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
+
+### bao-CR-810-giao-dien-cum-b | Giao diện cụm (b): gán thủ kho theo kho vật lý, câu *Chưa được giao kho nào*
+- status: xong
+- date: 2026-12-14
+Màn chi tiết kho vật lý gán thủ kho qua đường mới theo kho vật lý (thủ kho thấy mọi kho con) thay đường cũ theo từng kho. Dòng
+gán cũ còn nằm ở kho con ghi rõ *Kho con Chờ kiểm (dòng gán cũ)* và gỡ được ngay ở đó. Gán bị máy chủ từ chối (Kho tổng, kho hệ
+thống, trùng người) thì câu lỗi của máy chủ hiện nguyên văn dưới ô gán. Nút gán, gỡ theo quyền sửa phân quyền như cũ; không còn
+chỗ nào cho chọn kho con để gán. Bốn màn tồn (Kho tổng, Tồn kho, Chi tiết một mã, bảng tồn ở chi tiết kho) hiện câu *Chưa được
+giao kho nào. Liên hệ quản lý kho để được giao.* thay cho bảng trống khi máy chủ gửi câu này, dạng thông tin, không phải lỗi; màn
+không tự suy ra. Danh sách phiếu kho và màn nhận hàng chưa có câu vì máy chủ chưa gửi ở hai đường đó. Kiểm kiểu,
+lint không lỗi; 16 bài kiểm mới trong đó; 485 trên 486 bài của thư mục Kho đạt, bài còn lại là hộp Thêm kho hết giờ khi chạy chung (chạy riêng đạt).
+
+Sửa theo bản rà (cùng ngày): câu lỗi gán tắt ngay khi người dùng đổi ô chọn; gán bị từ chối vì người đó còn dòng gán cũ ở kho con
+thì hiện nguyên văn câu của máy chủ. Câu *Chưa được giao kho nào* nay hiện thêm ở danh sách phiếu kho, màn nhận hàng theo ĐMH và tab
+Tồn kho của sản phẩm. Phiếu kho: khi máy chủ giấu số tồn (người xem thiếu quyền xem tồn hoặc kho ngoài phạm vi), cột *Tồn trước* /
+*Tồn sau* ghi dấu gạch, di chuột vào ghi *Không có quyền xem tồn kho này*, không còn ghi 0 và không tính thiếu hàng ở dòng đó (máy
+chủ vẫn chặn khi xác nhận). Mã: đổi tên hàm sang động từ, gom hằng gọi API im lặng về một chỗ, dời kiểu thủ kho sang nhóm kho vật lý.
+Kiểm kiểu, lint không lỗi; 793 bài của thư mục Kho và Sản xuất đạt (hộp Thêm kho có lượt hết giờ khi chạy chung như trước).
+
+Phiếu kiểm kê: dòng đếm đã lưu mà máy chủ giấu tồn sổ (kho ngoài phạm vi xem tồn của người xem) thì cột *Tồn sổ* ghi dấu gạch kèm
+câu *Không có quyền xem tồn kho này*, cột chênh lệch để trống để khỏi lộ tồn sổ; dòng đếm mới chưa lưu vẫn ghi *Lưu để tính*.
+Hộp xác nhận phiếu: tồn bị giấu thì cột *Thay đổi* cũng ghi dấu gạch, vì lấy số đếm trừ số thay đổi là ra tồn sổ. Màn nhận hàng theo
+ĐMH: mã chưa có thương hiệu ghi *Chưa có thương hiệu (nhập kho là DEGO)* như ô lọc của máy chủ, thay chữ *Dùng chung*.
+
+Bỏ hẳn chữ *Dùng chung* của thương hiệu ở giao diện Kho theo luật nhập mới (thương hiệu của mã, chưa có thì DEGO). Phiếu nhập lập
+tay: ô thương hiệu để trống ghi *Theo mã (chưa có thì DEGO)*, máy chủ điền khi lưu; vẫn chọn được thương hiệu khác. Phiếu xuất,
+chuyển, điều chỉnh và các màn tồn, ô lọc, tab Tồn kho của sản phẩm: dòng không thương hiệu ghi *Chưa có thương hiệu*; màn ưu tiên
+nhãn máy chủ gửi. Ba đường máy chủ vẫn gửi chữ *Dùng chung* (bảng tồn, báo cáo, thẻ nhận hàng) nên màn còn hiện chữ cũ tới khi
+phần máy chủ đổi.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam

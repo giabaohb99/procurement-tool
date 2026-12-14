@@ -10,9 +10,8 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { cn } from '@/shared/utils/cn'
-import { formatQuantity } from '@/shared/utils/format-money'
 import type { StockPreviewResult, StockRuleIssue } from '../types/stock-doc'
-import { hasBlockingErrors, toNumber } from '../utils/stock-doc-form'
+import { formatStockQty, hasBlockingErrors, HIDDEN_STOCK_HINT, toNumber } from '../utils/stock-doc-form'
 
 interface StockConfirmDialogProps {
   open: boolean
@@ -76,20 +75,30 @@ export function StockConfirmDialog({
                 </thead>
                 <tbody>
                   {result.lines.map((leg, index) => {
-                    const after = toNumber(leg.qty_after) ?? 0
-                    const change = toNumber(leg.qty_change) ?? 0
+                    const before = toNumber(leg.qty_before)
+                    const after = toNumber(leg.qty_after)
+                    //  Tồn bị giấu: số thay đổi cũng gạch, vì người gõ số đếm trừ ngược ra được tồn sổ.
+                    const change = before === null || after === null ? null : (toNumber(leg.qty_change) ?? 0)
                     return (
                       <tr key={`${leg.line_id}-${index}`} className="border-b last:border-0">
                         <td className="py-1.5 pr-2 tabular-nums">{leg.line_no}</td>
                         <td className="py-1.5 pr-2 font-medium">{productCodeByLine.get(leg.line_id) ?? ''}</td>
                         <td className="py-1.5 pr-2 text-muted-foreground">{warehouseNameById.get(leg.warehouse_id) ?? ''}</td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums">{formatQuantity(leg.qty_before)}</td>
-                        <td className={cn('py-1.5 pr-2 text-right tabular-nums', change < 0 && 'text-orange-700 dark:text-orange-400')}>
-                          {change > 0 ? '+' : ''}
-                          {formatQuantity(change)}
+                        <td className="py-1.5 pr-2 text-right tabular-nums" title={before === null ? HIDDEN_STOCK_HINT : undefined}>
+                          {formatStockQty(before)}
                         </td>
-                        <td className={cn('py-1.5 text-right font-semibold tabular-nums', after < 0 && 'text-destructive')}>
-                          {formatQuantity(after)}
+                        <td
+                          className={cn('py-1.5 pr-2 text-right tabular-nums', change !== null && change < 0 && 'text-orange-700 dark:text-orange-400')}
+                          title={change === null ? HIDDEN_STOCK_HINT : undefined}
+                        >
+                          {change !== null && change > 0 ? '+' : ''}
+                          {formatStockQty(change)}
+                        </td>
+                        <td
+                          className={cn('py-1.5 text-right font-semibold tabular-nums', after !== null && after < 0 && 'text-destructive')}
+                          title={after === null ? HIDDEN_STOCK_HINT : undefined}
+                        >
+                          {formatStockQty(after)}
                         </td>
                       </tr>
                     )

@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { STOCK_DOC_TYPE_CODE } from '@/shared/constants/statuses'
-import { emptyLine } from '../utils/stock-doc-form'
+import { emptyLine, type LineStockView } from '../utils/stock-doc-form'
 import { getStockDocLineLayout, renderStockDocLineField, type StockDocLineFieldContext } from './stock-doc-line-fields'
 
 vi.mock('@/core/api', () => ({
@@ -15,10 +15,15 @@ vi.mock('@/core/api', () => ({
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
 
-function renderCell(key: string, line = emptyLine()) {
+function renderCell(
+  key: string,
+  line = emptyLine(),
+  stock?: LineStockView,
+  { docType = STOCK_DOC_TYPE_CODE.RECEIPT as number, editable = true } = {},
+) {
   const ctx: StockDocLineFieldContext = {
-    layout: getStockDocLineLayout(STOCK_DOC_TYPE_CODE.RECEIPT, [line], true, false),
-    editable: true,
+    layout: getStockDocLineLayout(docType, [line], editable, false),
+    editable,
     brands: [],
     units: [],
     rowLabel: 'dòng 1',
@@ -26,6 +31,7 @@ function renderCell(key: string, line = emptyLine()) {
     onOpenEntry: vi.fn(),
     onCloseEntry: vi.fn(),
     update: vi.fn(),
+    stock,
   }
   render(<QueryClientProvider client={new QueryClient()}>{renderStockDocLineField(key, line, ctx)}</QueryClientProvider>)
 }
@@ -89,5 +95,67 @@ describe('receipt price updated from the PO (D19, price_updated_at)', () => {
   it('shows nothing, not a zero, when the server hides the money', () => {
     renderCell('amount', posted({ unit_cost: null, amount: null, current_unit_cost: null, current_amount: null }))
     expect(screen.queryByText(/^0$|lúc nhập|kế toán/)).not.toBeInTheDocument()
+  })
+})
+
+describe('stock before / after from the preview (hidden as null since aaf2b15b9)', () => {
+  const hidden: LineStockView = { before: null, after: null, shortage: 0 }
+
+  it('writes a dash, not 0, and reports no shortage', () => {
+    renderCell('qty_before', emptyLine(), hidden)
+    renderCell('qty_after', emptyLine(), hidden)
+    expect(screen.getAllByText('—')).toHaveLength(2)
+    expect(screen.getAllByTitle('Không có quyền xem tồn kho này')).toHaveLength(2)
+    expect(screen.queryByText(/thiếu/)).not.toBeInTheDocument()
+  })
+
+  it('still flags a real shortage', () => {
+    renderCell('qty_after', emptyLine(), { before: 3, after: -2, shortage: 2 })
+    expect(screen.getByText(/thiếu 2/)).toBeInTheDocument()
+    expect(screen.queryByTitle('Không có quyền xem tồn kho này')).not.toBeInTheDocument()
+  })
+})
+
+describe('count line whose book quantity the server hides (null on a saved line)', () => {
+  const hiddenBook = emptyLine({ id: 41, is_count_line: true, book_qty: null, counted_qty: 7 })
+
+  it('writes a dash with the hover sentence in Tồn sổ, and leaves the difference blank', () => {
+    renderCell('book_qty', hiddenBook)
+    expect(screen.getByTitle('Không có quyền xem tồn kho này')).toHaveTextContent('—')
+    renderCell('qty', hiddenBook)
+    expect(screen.queryByText(/Lưu để tính|^0$|^-7$/)).not.toBeInTheDocument()
+  })
+
+  it('still shows the book quantity and the difference when the server sends them', () => {
+    renderCell('book_qty', { ...hiddenBook, book_qty: 10 })
+    renderCell('qty', { ...hiddenBook, book_qty: 10 })
+    expect(screen.getByText('10')).toBeInTheDocument()
+    expect(screen.getByText('-3')).toBeInTheDocument()
+    expect(screen.queryByTitle('Không có quyền xem tồn kho này')).not.toBeInTheDocument()
+  })
+
+  it('keeps Lưu để tính for a new count line not saved yet', () => {
+    renderCell('qty', emptyLine({ is_count_line: true, book_qty: null, counted_qty: 7 }))
+    expect(screen.getByText('Lưu để tính')).toBeInTheDocument()
+  })
+})
+
+describe('brand cell under the new brand rule (product brand, else DEGO)', () => {
+  it('receipt left blank: shows the hint, no Dùng chung option, still lets the user pick another brand', () => {
+    renderCell('brand', emptyLine({ brand_id: null }))
+    const select = screen.getByRole('combobox', { name: 'Thương hiệu dòng 1' })
+    expect(select).toHaveTextContent('Theo mã (chưa có thì DEGO)')
+    expect(screen.queryByText('Dùng chung')).not.toBeInTheDocument()
+  })
+
+  it('receipt read-only with no brand yet: the same hint', () => {
+    renderCell('brand', emptyLine({ brand_id: null }), undefined, { editable: false })
+    expect(screen.getByText('Theo mã (chưa có thì DEGO)')).toBeInTheDocument()
+  })
+
+  it('issue line on an old stock row without brand: Chưa có thương hiệu', () => {
+    renderCell('brand', emptyLine({ brand_id: null }), undefined, { docType: STOCK_DOC_TYPE_CODE.ISSUE, editable: false })
+    expect(screen.getByText('Chưa có thương hiệu')).toBeInTheDocument()
+    expect(screen.queryByText(/Dùng chung|DEGO/)).not.toBeInTheDocument()
   })
 })

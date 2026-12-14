@@ -52,7 +52,7 @@ const FILTER_OPTIONS = {
   companies: [{ id: 4, name: 'Dego Organic' }],
   brands: [
     { id: 3, name: 'Dego' },
-    { id: 0, name: 'Dùng chung' },
+    { id: 0, name: 'Chưa có thương hiệu (nhập kho là DEGO)' },
   ],
 }
 
@@ -102,7 +102,7 @@ describe('ReceivingListPage', () => {
     expect(headers.some((text) => /tiền|giá|thuế/i.test(text))).toBe(false)
   })
 
-  it('sends every filter from the URL to the server, brand 0 meaning the shared group', async () => {
+  it('sends every filter from the URL to the server, brand 0 meaning products without a brand', async () => {
     renderAt('/inventory/receiving?q=VT001&warehouse_code=GCBD&company_id=4&brand_id=0&receipt_state=1&sort_by=progress&sort_dir=desc')
     await waitFor(() => expect(lastListParams()).toBeDefined())
     expect(lastListParams()).toMatchObject({
@@ -129,6 +129,18 @@ describe('ReceivingListPage', () => {
     expect(await screen.findByText(/Bạn chưa được giao kho nào/)).toBeInTheDocument()
   })
 
+  it('prefers scope_message, the same notice as the stock screens, over the old long message', async () => {
+    routeApi({
+      total: 0,
+      items: [],
+      message: 'Bạn chưa được giao kho nào; nhờ quản trị gán ở màn chi tiết kho, nhóm Thủ kho',
+      scope_message: 'Chưa được giao kho nào',
+    })
+    renderAt('/inventory/receiving?receipt_state=3')
+    expect(await screen.findByText('Chưa được giao kho nào. Liên hệ quản lý kho để được giao.')).toBeInTheDocument()
+    expect(screen.queryByText(/nhóm Thủ kho|khớp bộ lọc/)).not.toBeInTheDocument()
+  })
+
   it('says the filter is the reason when a filtered list comes back empty', async () => {
     routeApi({ total: 0, items: [] })
     renderAt('/inventory/receiving?receipt_state=3')
@@ -139,8 +151,9 @@ describe('ReceivingListPage', () => {
     granted = new Set(['goods_receipt.read', 'warehouse.read', 'company.read', 'product.read'])
     renderAt('/inventory/receiving?warehouse_code=GCBD&company_id=4&brand_id=0')
     expect(await screen.findByText('GC Bình Dương (GCBD)')).toBeInTheDocument()
-    //  Nhóm *Dùng chung* đến từ máy chủ (id 0); màn không tự thêm lần nữa.
-    expect(screen.getAllByText('Dùng chung')).toHaveLength(1)
+    //  Nhóm mã chưa có thương hiệu đến từ máy chủ (id 0), chữ của máy chủ; màn không tự thêm lần nữa.
+    expect(screen.getAllByText('Chưa có thương hiệu (nhập kho là DEGO)')).toHaveLength(1)
+    expect(screen.queryByText('Dùng chung')).not.toBeInTheDocument()
     const urls = apiGet.mock.calls.map(([url]) => url)
     expect(urls).toContain('/api/goods-receipt/filter-options')
     expect(urls).not.toContain('/api/companies')

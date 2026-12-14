@@ -37,7 +37,7 @@ def test_o_loc_cua_nguoi_pham_vi_rong_co_thuong_hieu_dung_chung(env, client_as):
     assert data["my_warehouses"] == []
     assert [w["code"] for w in data["warehouses"]] == ["BS", "HL"]
     assert {c["id"] for c in data["companies"]} == {env.company.id, env.company_b.id}
-    assert data["brands"] == [{"id": 0, "name": "Dùng chung"}]
+    assert data["brands"] == [{"id": 0, "name": "Chưa có thương hiệu (nhập kho là DEGO)"}]      # bản rà vòng 3 C4: nhập kho lấy DEGO
 
 
 def test_unit_plan_theo_tung_lan_giao(env, client_as):

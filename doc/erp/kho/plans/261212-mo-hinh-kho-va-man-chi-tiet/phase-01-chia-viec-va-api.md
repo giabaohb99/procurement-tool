@@ -233,12 +233,25 @@ cờ giá tạm, nhãn, nhắc sau N ngày, nút giá chính thức, phân bổ 
 | N5 | `_lock_on_hand`: khóa ghi các dòng tồn của mọi mã trong phiếu nhập MỘT lần, theo thứ tự id |
 | L2a | Một kho không xác nhận được phiếu ngầm thì bỏ kho đó, chạy lại phiếu nhập với các kho còn lại; lần lưu đơn sau tính lại phần còn thiếu |
 | L2b | A1 chọn A: log `app.stock.po_price_sync` mức warning + nhật ký `stock_sync_failed` (*Chưa cập nhật được giá trị kho*) trên chính ĐMH. Lưu đơn, *Sửa giá*, *Điều chỉnh giá* nối câu *Chưa cập nhật được giá trị kho, xem Lịch sử của đơn.*, vẫn 200 |
-| L3 | Một luật thương hiệu cho dòng nhập: thương hiệu của mã, không có thì *Dùng chung*. `po_receipt_sync._brand_for` bỏ lùi về tồn ban đầu và DEGO; phiếu nhập lập tay bỏ trống thương hiệu thì lấy thương hiệu của mã |
+| L3 | MỌI lối nhập (nhận theo ĐMH, màn thủ kho, phiếu nhập lập tay bỏ trống, nạp tồn ban đầu, gộp tồn Thu mua) lấy thương hiệu của mã, mã chưa có thì DEGO (luật chủ dự án chốt 11/12, tệp 04 dòng 128, tệp 03 dòng 516; A1 chốt lại sau bản rà vòng 3 C4). Một hàm `stock/receipt_brand.resolve_receipt_brand` cho `po_receipt_sync._brand_for`, `doc_service._sync_lines`, `opening_import`; danh mục chưa có DEGO thì trống (nạp tồn ban đầu tự khai DEGO). Ô lọc thương hiệu màn thủ kho: id 0 đổi tên thành *Chưa có thương hiệu (nhập kho là DEGO)* |
 | L4 | Chuyển một bước giữa hai kho vật lý: để cụm (c) (màn gửi / nhận); chưa chặn ở máy chủ |
 | L5 | Hủy phiếu nhập bị chặn vì thiếu tồn: câu báo đầu nêu các phiếu đã chuyển / xuất hàng của phiếu (tối đa năm số), không có thì nêu kho đang thiếu |
 | L7 | `warehouse_rules.warehouse_labels`: câu báo của phiếu kho gọi kho con kèm tên kho vật lý (*Kho Lab Dego › Hủy*); câu báo kho Giữ hộ / Hủy ở màn nhận hàng cũng vậy |
 | L8 | Thẻ kho (`GET /api/stock/items/{code}`): dòng của phiếu hủy ghi *Hủy phiếu <số gốc>*, thêm `is_reversal` |
 | Bài kiểm | `test_gia_kho_theo_dmh_vong3_cr810.py` (13 bài) |
+
+**Giá vòng 4 (14/12/2026, sửa theo [bản rà vòng 3](reports/ra-ma-d18-d19-vong3.md), A1 chốt):**
+
+| Mục | Đã làm |
+|---|---|
+| C4 | Một hàm `stock/receipt_brand.resolve_receipt_brand` cho mọi lối nhập: thương hiệu của mã, chưa có thì DEGO (dòng L3 ở bảng trên). Tồn ban đầu rồi nhận theo ĐMH cùng mã cùng kho còn một dòng tồn |
+| N6 | `po_price_sync._split`: chia trên phần chênh cộng dồn từ lúc nhập như thể lần đầu (kẹp theo giá trị dòng khi bỏ phần mọi phiếu ngầm của phiếu nhập), rồi ghi phần khác so với các phiếu ngầm đã ghi vào từng dòng tồn (`_written_by_row`); phần còn lại vào chi phí. Sửa giá A → B → A khi tồn không đổi thì mọi dòng tồn và chi phí về như cũ. Phần đã ghi vào dòng nay hết hàng tính như đã vào chi phí. Giới hạn: hàng chuyển, xuất giữa hai lần sửa giá thì phần đã ghi đi theo hàng, lần sau chỉ sửa phần còn lại |
+| N7 | `_lock_on_hand`: khóa từng dòng tồn theo `BalanceKey.order` như hàm xác nhận phiếu; kẹt khóa thành `ConcurrentWrite` (thử lại) |
+| N8 | `last_purchase_costs`: đơn không ghi công ty xét cả kho ghi riêng ở lần giao; kho con không ghi công ty theo công ty của kho vật lý cha |
+| N9, N12 | Ghi lại, không sửa (A1) |
+| N10 | `api.md` mục D19 ghi `PATCH /api/purchase-orders/{id}` |
+| N11 | Một luật tên kho: `warehouse_rules.site_names` (bỏ kho vật lý hệ thống) dùng cho màn danh sách phiếu, `warehouse_labels` / `warehouse_label` cho mọi câu báo: chưa bật sổ, ngưng dùng, Giữ hộ chọn chủ hàng, tháng đã chốt sổ, kho Giữ hộ / Hủy ở màn nhận hàng |
+| Bài kiểm | `test_gia_kho_theo_dmh_vong4_cr810.py` (N6 hai bài, N7, N8, N11); `test_gia_kho_theo_dmh_vong3_cr810.py` thêm ca tồn ban đầu rồi nhận theo ĐMH (C4), sửa ca L3 theo luật DEGO; `test_nhan_hang_o_loc_va_don_vi_cr810.py` sửa tên ô lọc thương hiệu id 0 |
 
 **Việc của cụm (b), ghi trước theo A1:** script chuyển dữ liệu dời các dòng gán thủ kho đang nằm ở kho con (`tab_warehouse_keeper`) lên
 kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ in kết quả. Agent 3 dùng `/api/stock/sites/{id}/keepers` khi có đường.
@@ -261,6 +274,30 @@ kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ
 | Script đếm | `backend/scripts/kho_dem_pham_vi_own.py`, chỉ đọc; chưa chạy ở dev / prod |
 | Bài kiểm | `test_pham_vi_cua_minh_theo_kho_cr810.py`: tồn theo kho được giao và công ty, chưa gán kho thì rỗng kèm câu, kho cũ chưa xếp, phiếu mình lập hợp phiếu kho mình (cả kho đến), chưa gán kho chỉ phiếu mình lập, nhật ký phiếu kho che cột tiền |
 | Sửa theo rà lượt 1 ([reports/ra-ma-cum-b-luot-1.md](reports/ra-ma-cum-b-luot-1.md)) | N1: nhận hàng mua chỉ vào kho con Dùng được, Chờ kiểm, Lỗi (kho cũ chưa xếp như trước); Giữ hộ, Hủy: 400. N2: hai đường gán chung `keeper_service.ensure_assignable` (Kho tổng, kho hệ thống cùng kho con của chúng: 400; kho con đã xếp: gán ở kho vật lý cha). N3: script `--apply`, in tên, báo ghi chú bị cắt, có nhật ký. N4: hai bài nhận hàng cũ dựng HL, HL-L là hai kho con của một kho vật lý. N5: sửa câu prod mục lượt 1, thêm bài kiểm đường mới thiếu `role.read`, đường cũ xem / gỡ dòng ở kho con. Ô lọc kho màn thủ kho bỏ kho nhóm (lọc theo đó không ra đơn) |
+
+**Cụm (b) lượt 3 (14/12/2026, sửa theo [bản rà lượt 2](reports/ra-ma-cum-b-luot-2.md)):**
+
+| Việc | Đã làm |
+|---|---|
+| C1 kho đến thật | `warehouse_rules.KEEPER_WAREHOUSE_COLUMNS` = `warehouse_id`, `to_warehouse_id`, `dest_warehouse_id`: phiếu đi qua Đang vận chuyển mà kho đến thật là kho mình thì thủ kho nơi nhận thấy ở danh sách phiếu kho và màn Phiếu đang vận chuyển |
+| C2 a lập, sửa ở kho mình | `stock/scope_guard.doc_scope_error`: người chỉ có phạm vi *của mình* trên `stock_doc` lập, sửa, xác nhận được phiếu khi kho đi, kho nhận hoặc kho đến thật thuộc kho mình; sửa, xóa, hủy chỉ phiếu mình lập. Sai luật: 403 kèm câu báo (`OUTSIDE_MY_WAREHOUSES`, `NOT_MY_DOC`). Luật ở lớp phân hệ Kho, không đổi lõi `core/scoping.apply_scope`. `is_doc_in_scope`, `is_company_in_scope` (theo công ty của dòng gán thủ kho) cùng luật |
+| C2 b tồn ở đường phiếu | `count-lines`: kho của phiếu phải trong phạm vi `stock.read` (`scope_guard.stock_scope_allows`), không thì 403. `preview`: dòng ở kho ngoài phạm vi `stock.read` trả `qty_before` / `qty_after` null. `count-lines` thêm vào bảng chốt `test_pham_vi_duong_vong.CHOT_TRONG_ROUTE_GHI`; `preview` là đường đọc nên canh ở bài kiểm riêng |
+| Một định nghĩa kho mình | `warehouse_rules.keeper_warehouses`: câu SQL đệ quy (thay `keeper_root` và vòng Python cũ), hết cây kho; điều kiện phạm vi và `get_keeper_scopes` / `get_keeper_warehouse_ids` cùng đọc câu này |
+| KB06 | Người chỉ có phạm vi *của mình* trên `stock` chỉ thấy mức tối thiểu của kho mình (bảng mức không có cột công ty), cả màn lẫn xuất Excel |
+| Câu *Chưa được giao kho nào* | Chỉ khi mọi quyền đọc là `own`, `assigned`, `proc`; có thêm quyền công ty, phòng, tất cả thì không báo |
+| Script dời dòng gán | Nhật ký ghi tên tài khoản kèm số |
+| `scope_message` ba đường nữa (A1 giao thêm) | `GET /api/stock/docs` (chỉ khi chưa lập phiếu nào), `GET /api/stock/balances`, `GET /api/goods-receipt/purchase-orders`; luật ghi ở api.md |
+| Gán trùng ở kho con (bản rà giao diện thủ kho) | `keeper_service.add_keeper`: gán ở kho vật lý mà người đó còn dòng gán cũ ở kho con: 409 nêu kho con |
+| Bài kiểm | `test_pham_vi_cua_minh_theo_kho_cr810.py` thêm 10 ca: kho đến thật, lập / sửa ngoài kho mình, luật theo hành động, hai vai, lấy tồn sổ, xem trước, công ty theo dòng gán, câu báo khi có quyền rộng hơn, KB06 cùng xuất Excel, cây kho cũ năm tầng. Sửa bảng khai: `test_pham_vi_cap_bac_ma_tran` lấy cột kho từ `KEEPER_WAREHOUSE_COLUMNS` (C1); `test_kho_phieu_nhap_xuat` người lập chưa có `stock.read` thì xem trước không có tồn (C2 b) |
+
+**Cụm (b) phần giao diện (14/12/2026, Agent 5, chỉ `frontend-v2`):**
+
+| Việc | Đã làm |
+|---|---|
+| Gán thủ kho | `api/warehouse-site-api.ts` `siteKeeperApi` gọi `/api/stock/sites/{id}/keepers`; `hooks/use-site-keepers.ts` thôi bọc đường cũ, bỏ `warehouseKeeperApi` và hai hook cũ. Bảng thủ kho thêm cột *Gán ở* (*Cả kho (mọi kho con)* hoặc *Kho con X (dòng gán cũ)*), ô thủ kho ở thẻ Thông tin chung ghi *đang gán ở kho con X*. Gán gọi `_silent`, câu lỗi 400 / 409 hiện nguyên văn dưới ô gán. Nút theo `role.write`, danh sách theo `role.read`. Không còn chỗ nào chọn kho con để gán |
+| Câu *Chưa được giao kho nào* | `scope_message` đọc ở bốn đường tồn (`total-matrix`, `lookup`, `sites/{id}/matrix`, `items/{code}`): thay câu bảng trống bằng chữ máy chủ kèm *Liên hệ quản lý kho để được giao.*; màn chi tiết một mã hiện một dòng thông tin. Sau `ccfda266e` đọc thêm ở `GET /api/stock/docs` (bảng phiếu kho), `GET /api/goods-receipt/purchase-orders` (ưu tiên hơn câu `message` cũ) và `GET /api/stock/balances` (tab Tồn kho của sản phẩm) |
+| Sửa theo bản rà | Tên hàm `buildScopeNotice`, `formatKeeperPlace`; một hằng `SILENT` ở `api/request-options.ts`; `WarehouseKeeper` dời sang `types/warehouse-site.ts`; câu lỗi gán tắt khi đổi ô chọn; preview phiếu `qty_before` / `qty_after` null (`aaf2b15b9`) ghi dấu gạch kèm *Không có quyền xem tồn kho này*, không tính thiếu (`LineStockView` cho `null`, `formatStockQty`); dòng đếm đã lưu có `book_qty` null (`hidesBookQty`) ghi dấu gạch cùng câu đó, chênh lệch để trống; hộp xác nhận gạch cả cột *Thay đổi* khi tồn bị giấu; thẻ nhận hàng ghi *Chưa có thương hiệu (nhập kho là DEGO)* thay *Dùng chung* (theo `70c8dca1c`). Chữ thương hiệu gom ở `utils/stock-brand.ts`: phiếu nhập để trống ghi *Theo mã (chưa có thì DEGO)*, bỏ mục *Dùng chung*; nơi khác ghi *Chưa có thương hiệu* khi máy chủ để trống |
+| Bài kiểm | `warehouse-keepers-tab.test.tsx` (thêm 409 kho con, bảng vẽ lại từ danh sách máy chủ trả), `site-keepers-field.test.tsx`, `utils/site-keepers.test.ts`, `utils/stock-scope.test.ts`, bốn ca mới ở `stock-matrix-pages.test.tsx`; `warehouse-site-detail-page.test.tsx` đổi đường giả sang đường mới |
 
 ## 4. Lượt rà thiết kế
 

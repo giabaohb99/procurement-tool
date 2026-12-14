@@ -6,7 +6,8 @@ mỗi kho + công ty một phiếu; **không tự xác nhận**, người phụ 
 
 - Tìm kho theo mã, tên, mã kho bên kế toán, hoặc tên gọi khác truyền vào; không phân biệt hoa thường, bỏ chữ *kho* ở đầu.
   Tên bắt đầu bằng `XL_` (kho hàng lỗi của phòng) nạp vào kho chính cùng tên với tình trạng *lỗi*.
-- Thương hiệu trống thì về **DEGO** (chủ dự án chốt 11/12/2026). Thương hiệu chưa có trong danh mục thì khai thêm khi `prepare`.
+- Thương hiệu trống thì lấy thương hiệu của mã, mã chưa có thì **DEGO** (chủ dự án chốt 11/12/2026; cùng hàm với mọi lối nhập:
+  `receipt_brand.resolve_receipt_brand`, bản rà D18/D19 vòng 3 C4). Thương hiệu chưa có trong danh mục thì khai thêm khi `prepare`.
 - Công ty: công ty mặc định của thương hiệu, không có thì công ty mặc định của tệp.
 - Giá: giá mua gần nhất chưa VAT trên đơn mua hàng (đã quy đổi tỷ giá); không có thì 0 (hàm xác nhận phiếu cảnh báo).
 - Dòng không nạp được thì ghi vào danh sách lỗi kèm lý do, không dừng cả tệp.
@@ -27,9 +28,9 @@ from app.modules.product.model import Product, ProductBrand
 from . import doc_service
 from .model import StockDoc, StockReason
 from .reason_seed import REASON_OPENING
+from .receipt_brand import DEFAULT_BRAND_CODE, resolve_receipt_brand
 
 DEFECT_PREFIX = "xl_"
-DEFAULT_BRAND_CODE = "DEGO"
 MAX_LINES_PER_DOC = 1500
 
 
@@ -122,12 +123,15 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
     plan = OpeningPlan()
     index = WarehouseIndex(db, aliases)
     brands: dict[str, ProductBrand] = {}
+    brand_by_id: dict[int, ProductBrand] = {}
     for b in db.query(ProductBrand).all():
+        brand_by_id[b.id] = b
         brands.setdefault(fold(b.code), b)
         brands.setdefault(fold(b.name), b)
     products = {p.code: p for p in db.query(Product).filter(Product.code.in_({r.product_code for r in rows})).all()}
     prices = last_purchase_prices(db, set(products)) if suggest_price else {}
     brand_companies = {brand_code_of(k): v for k, v in (brand_companies or {}).items()}
+    default_id = next((b.id for b in brand_by_id.values() if b.code.upper() == DEFAULT_BRAND_CODE), None)
 
     for row in rows:
         if row.qty <= 0:
@@ -150,7 +154,11 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
         if not (product.unit or "").strip():
             plan.errors.append((row.source, f"mã {row.product_code} chưa có đơn vị tính"))
             continue
-        brand_text = (row.brand or "").strip() or DEFAULT_BRAND_CODE
+        brand_text = (row.brand or "").strip()
+        if not brand_text:
+            #  Cùng luật mọi lối nhập: thương hiệu của mã, không có thì DEGO (DEGO chưa khai thì khai thêm như cũ).
+            chosen = brand_by_id.get(resolve_receipt_brand(db, product, default_id=default_id or 0) or 0)
+            brand_text = chosen.code if chosen is not None else DEFAULT_BRAND_CODE
         brand = brands.get(fold(brand_text))
         brand_key = brand_code_of(brand.code) if brand else brand_code_of(brand_text)
         if brand is None:

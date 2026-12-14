@@ -8,6 +8,12 @@
 
 export type DecimalValue = number | string | null | undefined
 
+/**
+ * Trang danh sách kèm câu báo phạm vi (bao-CR-810 cụm b): *Chưa được giao kho nào* khi người xem chỉ có quyền *của mình* mà
+ * chưa được gán kho; null hoặc vắng (máy chủ cũ) là không báo.
+ */
+export type WithScopeMessage<T> = T & { scope_message?: string | null }
+
 export interface StockDocLine {
   id: number
   doc_id?: number

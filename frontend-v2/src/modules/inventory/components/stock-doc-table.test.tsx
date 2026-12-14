@@ -150,6 +150,21 @@ function lastDocParams(): Record<string, unknown> {
   return (calls.at(-1)?.[1] as { params: Record<string, unknown> }).params
 }
 
+describe('Stock doc list (screen 5), not-assigned notice (scope_message)', () => {
+  it('shows the server notice instead of the empty-list sentence', async () => {
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/api/stock/docs'
+          ? { items: [], total: 0, scope_message: 'Chưa được giao kho nào' }
+          : { items: [], total: 0 },
+      ),
+    )
+    renderTable()
+    expect(await screen.findByText('Chưa được giao kho nào. Liên hệ quản lý kho để được giao.')).toBeInTheDocument()
+    expect(screen.queryByText('Chưa có phiếu kho nào.')).not.toBeInTheDocument()
+  })
+})
+
 describe('Stock doc list (screen 5), transfer kinds (D15)', () => {
   it('labels a transfer into Lỗi / Hủy under its doc type', async () => {
     apiGet.mockImplementation((url: string) =>

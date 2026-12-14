@@ -11,6 +11,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
 import type { ReceivingDelivery, ReceivingItem, ReceivingPendingDelta, ReceivingReceipt } from '../types/receiving'
+import { RECEIPT_NO_BRAND_LABEL } from '../utils/stock-brand'
 
 interface ReceivingItemCardProps {
   item: ReceivingItem
@@ -93,7 +94,8 @@ export function ReceivingItemCard({
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {item.spec && <span>Quy cách: {item.spec}</span>}
-            <span>Thương hiệu: {item.brand_name || 'Dùng chung'}</span>
+            {/*  Mã chưa gán thương hiệu: mọi lối nhập ghi DEGO (70c8dca1c), cùng chữ ô lọc của máy chủ. */}
+            <span>Thương hiệu: {item.brand_name || RECEIPT_NO_BRAND_LABEL}</span>
             <span>Đơn vị: {item.unit}</span>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">

@@ -378,6 +378,42 @@ describe('Total stock page (screen 3)', () => {
   })
 })
 
+//  bao-CR-810 cụm b (D13): máy chủ trả `scope_message` khi người xem chỉ có phạm vi *của mình* mà chưa được giao kho nào.
+describe('Not-assigned notice from the server (scope_message)', () => {
+  const NOTICE = 'Chưa được giao kho nào. Liên hệ quản lý kho để được giao.'
+
+  it('replaces the empty total-stock table with the server sentence, not an error', async () => {
+    routeApi({
+      '/api/stock/total-matrix': { sites: [], items: [], total: 0, kpi: undefined, scope_message: 'Chưa được giao kho nào' },
+    })
+    renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    expect(await screen.findByText(NOTICE)).toBeInTheDocument()
+    expect(screen.queryByText('Chưa có tồn nào.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps the server sentence on the lookup page even while filtering', async () => {
+    routeApi({ '/api/stock/lookup': { items: [], total: 0, scope_message: 'Chưa được giao kho nào' } })
+    renderAt('/inventory/lookup?short=1', <StockLookupPage />, '/inventory/lookup')
+    expect(await screen.findByText(NOTICE)).toBeInTheDocument()
+    expect(screen.queryByText('Không có mã nào khớp bộ lọc.')).not.toBeInTheDocument()
+  })
+
+  it('shows nothing extra when the server sends null (does not infer it from an empty table)', async () => {
+    granted = new Set(['stock.read'])
+    routeApi({ '/api/stock/total-matrix': { sites: [], items: [], total: 0, kpi: undefined, scope_message: null } })
+    renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    expect(await screen.findByText('Chưa có tồn nào.')).toBeInTheDocument()
+    expect(screen.queryByText(/Chưa được giao kho nào/)).not.toBeInTheDocument()
+  })
+
+  it('shows the sentence as a status line on the item page', async () => {
+    routeApi({ '/api/stock/items/': { ...ITEM, scope_message: 'Chưa được giao kho nào' } })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, '/inventory/items/:productCode')
+    expect(await screen.findByRole('status')).toHaveTextContent(NOTICE)
+  })
+})
+
 describe('Stock lookup page (screen 8)', () => {
   it('defaults to one row per item and switches to mode=sub, keeping it in the URL', async () => {
     const user = userEvent.setup()
@@ -823,5 +859,52 @@ describe('Transit docs table without action column (D16)', () => {
     expect(screen.queryByRole('link', { name: 'Mở phiếu' })).not.toBeInTheDocument()
     await user.click(within(code.closest('tr') as HTMLElement).getByText('Agri'))
     expect(screen.getByTestId('location')).toHaveTextContent('/inventory/docs/41')
+  })
+})
+
+describe('Stock item page (screen 7), cancellation rows (L8)', () => {
+  const ROUTE = '/inventory/items/:productCode'
+  const withMoves = (moves: Array<Record<string, unknown>>) =>
+    routeApi({ '/api/stock/items/': { ...ITEM, moves, moves_total: moves.length } })
+  const cancelRow = (over: Record<string, unknown> = {}) => ({
+    date: '2026-12-12',
+    doc_id: 52,
+    doc_code: 'PN00052',
+    reason: 'Hủy phiếu PN26-00001',
+    is_reversal: true,
+    reverses_doc_id: 37,
+    out_qty: 10,
+    balance_qty: 0,
+    ...over,
+  })
+
+  it('shows the server label in grey italics and opens the original doc from it', async () => {
+    withMoves([cancelRow()])
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const label = await screen.findByRole('link', { name: 'Hủy phiếu PN26-00001' })
+    expect(label).toHaveClass('italic', 'text-muted-foreground')
+    expect(label).toHaveAttribute('href', '/inventory/docs/37')
+  })
+
+  it('keeps the doc number opening the cancellation doc itself', async () => {
+    withMoves([cancelRow()])
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByRole('link', { name: 'PN00052' })).toHaveAttribute('href', '/inventory/docs/52')
+  })
+
+  it('shows the label as plain grey text when the server sends no original doc id', async () => {
+    withMoves([cancelRow({ reverses_doc_id: undefined })])
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const label = await screen.findByText('Hủy phiếu PN26-00001')
+    expect(label.closest('a')).toBeNull()
+    expect(label).toHaveClass('italic')
+  })
+
+  it('leaves an ordinary row as plain text', async () => {
+    withMoves([cancelRow({ reason: 'Nhập khác', is_reversal: false, reverses_doc_id: null, doc_code: 'PN00037', doc_id: 37 })])
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const label = await screen.findByText('Nhập khác')
+    expect(label.closest('a')).toBeNull()
+    expect(label).not.toHaveClass('italic')
   })
 })

@@ -17,7 +17,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import HTTPException
-from sqlalchemy import and_, func, or_
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.stock_codes import (PoSyncMode, ReceiptDeltaCause, ReceiptDeltaDirection, ReceiptDeltaState, StockDocStatus,
@@ -171,20 +171,30 @@ _LAST_PRICE_ROWS = 20
 def last_purchase_costs(db: Session, products: dict[int, tuple[str, str]], company_id: int) -> dict[int, Decimal]:
     """Giá mua gần nhất chưa VAT quy VND của từng mã (D19), chỉ lấy dòng ĐMH có đơn vị trùng đơn vị tồn (khác đơn vị thì xét lần mua
     trước đó, không quy đổi). `products`: id mã -> (mã, tên đơn vị tồn). Chỉ ĐMH đã duyệt (đã duyệt, nhận một phần, đã nhận, hoàn
-    tất) CÙNG công ty với phiếu (đơn không ghi công ty thì lấy công ty của kho trên dòng, như lúc nhận, bản rà vòng 2 N3); đơn bị trả lại, chờ duyệt, đã hủy, đơn của công ty khác không tính (bản rà D18/D19 C2). Mỗi mã
+    tất) CÙNG công ty với phiếu (đơn không ghi công ty thì lấy công ty của kho trên dòng hoặc kho ghi riêng ở lần giao, kho con không ghi công ty theo kho
+    vật lý cha: bản rà vòng 2 N3, vòng 3 N8); đơn bị trả lại, chờ duyệt, đã hủy, đơn của công ty khác không tính (bản rà D18/D19 C2). Mỗi mã
     xét tối đa `_LAST_PRICE_ROWS` dòng mới nhất."""
-    from app.modules.purchase_order.base_service import rate_of
-    from app.modules.purchase_order.model import POItem, PurchaseOrder
+    from sqlalchemy.orm import aliased
 
+    from app.modules.purchase_order.base_service import rate_of
+    from app.modules.purchase_order.model import PODelivery, POItem, PurchaseOrder
+
+    #  Bản rà vòng 3 N8: kho của công ty gồm kho con không ghi công ty mà kho vật lý cha ghi; đơn không ghi công ty thì xét cả kho
+    #  trên dòng lẫn kho ghi riêng ở lần giao.
+    parent = aliased(Warehouse)
+    company_codes = (select(Warehouse.code).select_from(Warehouse).outerjoin(parent, parent.id == Warehouse.parent_id)
+                     .where(func.coalesce(func.nullif(Warehouse.company_id, 0), parent.company_id) == company_id))
+    delivered_here = (select(PODelivery.id).where(PODelivery.po_item_id == POItem.id,
+                                                  PODelivery.warehouse_code.in_(company_codes)).exists())
     out: dict[int, Decimal] = {}
     for pid, (code, unit) in products.items():
         if not code:
             continue
         rows = (db.query(POItem).join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
-                .outerjoin(Warehouse, Warehouse.code == POItem.warehouse_code)
                 .filter(POItem.product_code == code, POItem.price > 0, PurchaseOrder.status.in_(_LAST_PRICE_STATUSES),
                         or_(PurchaseOrder.company_id == company_id,
-                            and_(func.coalesce(PurchaseOrder.company_id, 0) == 0, Warehouse.company_id == company_id)))
+                            and_(func.coalesce(PurchaseOrder.company_id, 0) == 0,
+                                 or_(POItem.warehouse_code.in_(company_codes), delivered_here))))
                 .order_by(PurchaseOrder.order_date.desc(), POItem.id.desc()).limit(_LAST_PRICE_ROWS).all())
         item = next((it for it in rows if _same(it.unit, unit)), None)
         if item is not None:
@@ -396,10 +406,11 @@ def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id
 
 
 def _brand_for(db: Session, product, warehouse_id: int) -> int | None:
-    """Thương hiệu của dòng nhập: thương hiệu của mã, mã không có thì *Dùng chung* (trống). Một luật cho mọi đường nhập (nhận theo
-    ĐMH, màn thủ kho, phiếu nhập lập tay: `doc_service`), để một mã ở một kho không tách hai dòng tồn theo đường vào (L3 chạy thử
-    14/12, A1 chốt)."""
-    return product.brand_id or None
+    """Thương hiệu của dòng nhập: thương hiệu của mã, mã không có thì DEGO (`receipt_brand.resolve_receipt_brand`, một luật cho mọi
+    lối nhập, bản rà vòng 3 C4)."""
+    from .receipt_brand import resolve_receipt_brand
+
+    return resolve_receipt_brand(db, product)
 
 
 def _doc_date(db: Session, warehouse_id: int, wanted: date) -> tuple[date, str]:

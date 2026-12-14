@@ -63,6 +63,8 @@ def test_duong_moi_xem_gan_go_thu_kho_kho_vat_ly(env, client_as):
     assert res.status_code == 201, res.text
     assert admin.post(url, json={"user_id": keeper.id}).status_code == 409
     assert admin.post(url, json={"user_id": 999999}).status_code == 400
+    res = admin.post(url, json={"user_id": old.id})                  # còn dòng gán cũ ở kho con: không hiện hai dòng cho một người
+    assert res.status_code == 409 and "kho con" in res.json()["error"]["message"] and "NML" in res.json()["error"]["message"]
     rows = client_as(reader).get(url).json()["data"]
     assert {(r["warehouse_name"], r["user_id"]) for r in rows} == {("Nhà máy thử", keeper.id), (_subs(env)["NML"].name, old.id)}
     new_row = env.db.query(WarehouseKeeper).filter(WarehouseKeeper.user_id == keeper.id).one()
@@ -73,6 +75,7 @@ def test_duong_moi_xem_gan_go_thu_kho_kho_vat_ly(env, client_as):
     res = admin.delete(f"{url}/{old_row['id']}")
     assert res.status_code == 200, res.text
     assert [r["user_id"] for r in res.json()["data"]] == [keeper.id]
+    assert admin.post(url, json={"user_id": old.id}).status_code == 201    # gỡ dòng ở kho con rồi thì gán được
     #  Kho hệ thống không gán; Kho tổng, kho con không phải kho vật lý: 404
     assert admin.post(f"/api/stock/sites/{env.port.id}/keepers", json={"user_id": keeper.id}).status_code == 400
     assert admin.get(f"/api/stock/sites/{env.total.id}/keepers").status_code == 404
@@ -184,6 +187,7 @@ def test_script_bao_ghi_chu_bi_cat_va_ghi_nhat_ky(env):
     logs = env.db.query(AuditLog).order_by(AuditLog.id).all()[before:]
     assert len(logs) == 2 and {(x.entity, x.entity_id) for x in logs} == {("warehouse", env.site_id)}
     assert any("bị cắt" in x.message for x in logs)
+    assert all("thukho_" in x.message for x in logs)                      # ghi tên tài khoản, không chỉ số (cụm b lượt 3)
 
 
 def test_hai_duong_gan_chung_mot_luat_kho_tong_kho_he_thong(env, client_as):

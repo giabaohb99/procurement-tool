@@ -6,11 +6,12 @@ import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { useSiteKeepers } from '../hooks/use-site-keepers'
 import type { WarehouseSite } from '../types/warehouse-site'
+import { isLegacySubRow } from '../utils/site-keepers'
 import { WarehouseKeepersTab } from './warehouse-keepers-tab'
 
 /**
- * Ô *Thủ kho* ở thẻ Thông tin chung của màn Chi tiết kho vật lý (bao-CR-810 phần B, A1 chọn phương án A ngày 14/12/2026).
- * Danh sách chỉ đọc; người có `role.write` có nút *Gán thủ kho* mở hộp thoại dùng lại nhóm Thủ kho cũ, gán theo id kho vật lý.
+ * Ô *Thủ kho* ở thẻ Thông tin chung của màn Chi tiết kho vật lý (bao-CR-810 phần B; cụm b đổi sang đường theo kho vật lý).
+ * Danh sách chỉ đọc, dòng gán cũ còn ở kho con ghi kèm tên kho con; người có `role.write` có nút *Gán thủ kho* mở hộp thoại.
  * Màn chỉ dựng ô này khi người xem có `role.read` (đường thủ kho đòi quyền đó).
  */
 export function SiteKeepersField({ site }: { site: Pick<WarehouseSite, 'id' | 'code' | 'name'> }) {
@@ -30,6 +31,12 @@ export function SiteKeepersField({ site }: { site: Pick<WarehouseSite, 'id' | 'c
           <li key={keeper.id}>
             {keeper.user_name || `Tài khoản #${keeper.user_id}`}
             <span className="text-xs text-muted-foreground"> · {keeper.company_name}</span>
+            {isLegacySubRow(keeper, site.id) && (
+              <span className="text-xs text-amber-700 dark:text-amber-400">
+                {' '}
+                · đang gán ở kho con {keeper.warehouse_name || `#${keeper.warehouse_id}`}
+              </span>
+            )}
           </li>
         ))}
       </ul>

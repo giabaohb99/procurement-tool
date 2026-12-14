@@ -126,6 +126,15 @@ def _today() -> str:
     return vn_today().isoformat()
 
 
+def _only_own_like(profile: dict, entity: str) -> bool:
+    """Mọi grant đọc `entity` đều tính như *của mình* (kho được giao làm thủ kho)."""
+    from app.modules.catalog.warehouse_rules import OWN_LIKE_SCOPES
+
+    scopes = {g["perms"][entity].get("scope", "all") for g in profile.get("grants", [])
+              if (g["perms"].get(entity) or {}).get("read")}
+    return bool(scopes) and scopes <= OWN_LIKE_SCOPES
+
+
 def _scoped(query, ctx: ReportContext, model):
     cond = ctx.stock_cond(model)
     return query if cond is None else query.filter(cond)
@@ -395,6 +404,11 @@ def _on_order(db: Session, pairs: set[tuple[str, str]]) -> dict[tuple[str, str],
 def build_reorder(ctx: ReportContext) -> ReportResult:
     db = ctx.db
     levels = db.query(StockLevel).filter(*_key_filters(ctx, StockLevel))
+    if _only_own_like(ctx.profile, "stock"):
+        #  Bản rà cụm b lượt 2 N1: người chỉ có phạm vi *của mình* chỉ thấy mức tối thiểu của kho mình (bảng mức không có công ty).
+        from app.modules.catalog.warehouse_rules import keeper_scope_cond
+
+        levels = levels.filter(keeper_scope_cond(StockLevel, ctx.user.id))
     if ctx.params.get("supplier_id"):
         levels = levels.filter(StockLevel.supplier_id == ctx.params["supplier_id"])
     levels = levels.all()

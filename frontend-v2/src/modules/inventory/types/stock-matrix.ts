@@ -84,6 +84,8 @@ export interface TotalMatrixResult {
   kpi?: StockKpi
   /** Máy chủ báo người xem có được thấy tiền không (gộp luật nhiều công ty, plan 3.2). */
   can_see_value?: boolean
+  /** *Chưa được giao kho nào* (bao-CR-810 cụm b): phạm vi `stock` chỉ của mình mà chưa được giao kho; còn lại `null`. */
+  scope_message?: string | null
   /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
   can_see_incoming?: boolean
 }
@@ -173,6 +175,8 @@ export interface LookupResult<T> {
   /** Kho vật lý + hai kho hệ thống cho ô lọc *Kho*. Máy chủ chưa trả thì ô lọc ẩn. */
   sites?: SiteColumn[]
   can_see_value?: boolean
+  /** *Chưa được giao kho nào* (bao-CR-810 cụm b): phạm vi `stock` chỉ của mình mà chưa được giao kho; còn lại `null`. */
+  scope_message?: string | null
   /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
   can_see_incoming?: boolean
 }
@@ -183,7 +187,12 @@ export interface StockItemMove {
   date: string
   doc_id?: number | null
   doc_code: string
+  /** Lý do của phiếu; dòng phiếu hủy máy chủ ghi sẵn *Hủy phiếu <số gốc>* (L8). */
   reason?: string | null
+  /** Dòng của phiếu hủy: tồn đi ngược chiều phiếu gốc (L8). */
+  is_reversal?: boolean
+  /** Id phiếu gốc của dòng phiếu hủy; có thì lý do bấm được để mở phiếu gốc. */
+  reverses_doc_id?: number | null
   /** *Bao bì*, *Bao bì → Lỗi*, *Dego CT › Bao bì*... máy chủ ghép sẵn theo phạm vi đang xem. */
   sub_label?: string | null
   in_qty?: Num
@@ -280,6 +289,8 @@ export interface StockItemDetail {
   moves_opening_qty?: Num
   moves_opening_value?: Num
   can_see_value?: boolean
+  /** *Chưa được giao kho nào* (bao-CR-810 cụm b): phạm vi `stock` chỉ của mình mà chưa được giao kho; còn lại `null`. */
+  scope_message?: string | null
   /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
   can_see_incoming?: boolean
   /** `null` khi thiếu quyền xem giá — khối ĐMH ẩn. */
