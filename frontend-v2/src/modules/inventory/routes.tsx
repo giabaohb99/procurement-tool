@@ -9,10 +9,10 @@ import {
   PackageSearch,
   Warehouse,
 } from 'lucide-react'
-import { Navigate } from 'react-router-dom'
 
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
+import { ProductionStockRedirect } from './components/production-stock-redirect'
 
 /**
  * Phân hệ KHO.
@@ -177,7 +177,7 @@ export const inventoryModule: ErpModule = {
     {
       //  Màn Tồn kho sản xuất cũ đã thay bằng màn 8 (bao-CR-810 phần C); giữ đường để link cũ, dấu trang không chết.
       path: appRoutes.inventory.productionStock,
-      element: <Navigate to={appRoutes.inventory.stockLookup} replace />,
+      element: <ProductionStockRedirect />,
     },
     {
       //  Màn 3 Kho tổng (bao-CR-810 phần C).

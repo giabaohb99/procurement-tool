@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   ALL,
+  allowedSort,
   buildMatrixParams,
   EMPTY_FILTERS,
   expandLines,
@@ -13,7 +14,7 @@ import {
 } from './stock-matrix'
 
 describe('qtyText / moneyText', () => {
-  it('ô số lượng 0, rỗng, chuỗi hỏng thì để trống; số lẻ giữ phần thập phân', () => {
+  it('leaves zero, empty and malformed quantities blank and keeps decimals', () => {
     expect(qtyText(0)).toBe('')
     expect(qtyText('0.000')).toBe('')
     expect(qtyText(null)).toBe('')
@@ -22,7 +23,7 @@ describe('qtyText / moneyText', () => {
     expect(qtyText(-30)).toBe('-30')
   })
 
-  it('ô tiền: null rỗng (thiếu quyền), 0 vẫn là 0', () => {
+  it('leaves null money blank (no permission) but shows zero', () => {
     expect(moneyText(null)).toBe('')
     expect(moneyText(0)).toBe('0')
     expect(moneyText('34072500')).toBe('34.072.500')
@@ -30,7 +31,7 @@ describe('qtyText / moneyText', () => {
 })
 
 describe('formatCompactMoney', () => {
-  it('từ 10 triệu ghi theo tỷ hai chữ số lẻ, nhỏ hơn ghi đủ, null là gạch', () => {
+  it('writes amounts from 10 million in billions with two decimals, smaller ones in full, null as a dash', () => {
     expect(formatCompactMoney(4_120_000_000)).toBe('4,12 tỷ')
     expect(formatCompactMoney(180_000_000)).toBe('0,18 tỷ')
     expect(formatCompactMoney(20_000_000)).toBe('0,02 tỷ')
@@ -42,26 +43,43 @@ describe('formatCompactMoney', () => {
 })
 
 describe('stockStatus', () => {
-  it('có mức và thiếu thì Thiếu N, không thiếu thì Đủ', () => {
+  it('reports the shortage when below the minimum and Đủ otherwise', () => {
     expect(stockStatus({ min_qty: 12000, short_qty: 600 })).toEqual({ tone: 'short', text: 'Thiếu 600' })
     expect(stockStatus({ min_qty: '8000', short_qty: '0' })).toEqual({ tone: 'ok', text: 'Đủ' })
     expect(stockStatus({ min_qty: 8000, short_qty: -500 })).toEqual({ tone: 'ok', text: 'Đủ' })
   })
 
-  it('chưa đặt mức: chỉ có hàng chờ kiểm thì Chờ kiểm, còn lại Chưa đặt mức', () => {
+  it('without a minimum reports Chờ kiểm for pending-only rows and Chưa đặt mức otherwise', () => {
     expect(stockStatus({ min_qty: null, pending_qc_qty: 200, usable_qty: null })).toEqual({ tone: 'pending', text: 'Chờ kiểm' })
-    expect(stockStatus({ min_qty: 0, pending_qc_qty: 200, usable_qty: 10 })).toEqual({ tone: 'none', text: 'Chưa đặt mức' })
+    expect(stockStatus({ min_qty: null, pending_qc_qty: 200, usable_qty: 10 })).toEqual({ tone: 'none', text: 'Chưa đặt mức' })
     expect(stockStatus({})).toEqual({ tone: 'none', text: 'Chưa đặt mức' })
   })
 })
 
+describe('stockStatus with a zero minimum', () => {
+  //  Lượt rà phần C, gợi ý 6: mức 0 trước đây bị ghi *Chưa đặt mức*.
+  it('treats a minimum of 0 as set, so a row without shortage reads Đủ', () => {
+    expect(stockStatus({ min_qty: 0, short_qty: null })).toEqual({ tone: 'ok', text: 'Đủ' })
+  })
+})
+
+describe('allowedSort', () => {
+  it('drops money sort keys for viewers who cannot see money and keeps the rest', () => {
+    expect(allowedSort('total_value', false)).toBe('')
+    expect(allowedSort('avg_cost', false)).toBe('')
+    expect(allowedSort('total_value', true)).toBe('total_value')
+    expect(allowedSort('total_qty', false)).toBe('total_qty')
+    expect(allowedSort('', true)).toBe('')
+  })
+})
+
 describe('buildMatrixParams', () => {
-  it('bộ lọc trống không gửi gì', () => {
+  it('sends nothing for empty filters', () => {
     expect(buildMatrixParams(EMPTY_FILTERS)).toEqual({})
     expect(isFiltering(EMPTY_FILTERS)).toBe(false)
   })
 
-  it('gửi đủ ô đang chọn; thương hiệu 0 (dùng chung) và công ty 0 (Dego Organic) vẫn gửi, kho 0 và số hỏng thì bỏ', () => {
+  it('sends every chosen filter, keeps brand 0 and company 0, drops site 0 and malformed numbers', () => {
     const params = buildMatrixParams({
       q: '  CHA ',
       companyId: '0',
@@ -75,7 +93,7 @@ describe('buildMatrixParams', () => {
     expect(params).toEqual({ q: 'CHA', company_id: 0, product_group: 1, brand_id: 0, short: 1, defect: 1 })
   })
 
-  it('isFiltering bắt được từng ô', () => {
+  it('detects each active filter', () => {
     expect(isFiltering({ ...EMPTY_FILTERS, q: ' ' })).toBe(false)
     expect(isFiltering({ ...EMPTY_FILTERS, siteId: '5' })).toBe(true)
     expect(isFiltering({ ...EMPTY_FILTERS, companyId: '0' })).toBe(true)
@@ -85,7 +103,7 @@ describe('buildMatrixParams', () => {
 })
 
 describe('expandLines', () => {
-  it('gộp kho con theo kho vật lý; Hủy và Giữ hộ trong ngoặc; số 0 bỏ; phiếu đang chuyển một dòng', () => {
+  it('groups subs by site, brackets scrap and held stock, drops zeros and adds one line per transit doc', () => {
     const lines = expandLines({
       subs: [
         { site_name: 'Dego CT', sub_name: 'Bao bì', sub_kind: 1, qty: '8400' },
@@ -103,7 +121,7 @@ describe('expandLines', () => {
     ])
   })
 
-  it('không còn số ở đâu thì báo một dòng', () => {
+  it('returns a single message when nothing is left anywhere', () => {
     expect(expandLines({ subs: [], transit: [] })).toEqual(['Mã này không còn số ở kho con nào.'])
   })
 })

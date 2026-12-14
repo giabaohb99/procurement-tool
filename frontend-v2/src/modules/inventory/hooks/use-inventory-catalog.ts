@@ -14,11 +14,12 @@ export function useWarehouseOptions() {
   })
 }
 
-export function useItemGroupOptions() {
+export function useItemGroupOptions({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.inventory.itemGroups(),
     queryFn: inventoryCatalogApi.listItemGroups,
     staleTime: CATALOG_STALE_TIME,
+    enabled,
   })
 }
 

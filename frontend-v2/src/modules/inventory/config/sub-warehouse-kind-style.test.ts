@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { SUB_KIND, SUB_KIND_ORDER, SUB_KIND_STYLE, subKindStyle } from './sub-warehouse-kind-style'
 
 describe('sub-warehouse-kind-style', () => {
-  it('khớp luật tính của plan mục 2.3: Giữ hộ và Hủy không tính vào kho tổng, chỉ Dùng được là dùng được', () => {
+  it('follows plan 2.3: held and scrap are not counted, only usable stock is usable', () => {
     const counted = SUB_KIND_ORDER.filter((k) => SUB_KIND_STYLE[k].countsInTotal)
     expect(counted).toEqual([SUB_KIND.USABLE, SUB_KIND.PENDING_QC, SUB_KIND.DEFECT])
     expect(SUB_KIND_ORDER.filter((k) => SUB_KIND_STYLE[k].usable)).toEqual([SUB_KIND.USABLE])
@@ -11,12 +11,12 @@ describe('sub-warehouse-kind-style', () => {
     expect(SUB_KIND_STYLE[SUB_KIND.SCRAP].hasValue).toBe(true)
   })
 
-  it('mỗi loại một màu riêng', () => {
+  it('gives every kind its own colour', () => {
     const classes = Object.values(SUB_KIND_STYLE).map((s) => s.badgeClass)
     expect(new Set(classes).size).toBe(classes.length)
   })
 
-  it('đọc được số dạng chuỗi, số lạ và rỗng trả null', () => {
+  it('reads numeric strings and returns null for unknown or empty kinds', () => {
     expect(subKindStyle('3')?.label).toBe('Lỗi')
     expect(subKindStyle('system')?.label).toBe('Kho hệ thống')
     expect(subKindStyle(9)).toBeNull()

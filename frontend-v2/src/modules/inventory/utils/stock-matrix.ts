@@ -62,7 +62,8 @@ export interface StockStatus {
  */
 export function stockStatus(row: StockLevelFields): StockStatus {
   const min = toNum(row.min_qty)
-  if (min === null || min <= 0) {
+  //  Mức 0 là mức đã đặt (không cần giữ hàng): không thiếu thì *Đủ*, không phải *Chưa đặt mức* (lượt rà, gợi ý 6).
+  if (min === null) {
     const pending = toNum(row.pending_qc_qty) ?? 0
     const usable = toNum(row.usable_qty) ?? 0
     if (pending > 0 && usable <= 0) return { tone: 'pending', text: 'Chờ kiểm' }
@@ -120,6 +121,19 @@ export function buildMatrixParams(filters: StockMatrixFilters): ListParams {
   const keyword = filters.q.trim()
   if (keyword) params.q = keyword
   return params
+}
+
+/** Khóa xếp theo tiền: người thiếu `stock_value.read` không được xếp theo các khóa này (đường dẫn có sẵn thì bỏ). */
+export const MONEY_SORT_KEYS: ReadonlySet<string> = new Set(['total_value', 'value', 'avg_cost'])
+
+/** Khóa xếp được gửi lên máy chủ: bỏ khóa tiền khi không được xem tiền. */
+export function allowedSort(sortBy: string, canSeeValue: boolean): string {
+  return sortBy && !(MONEY_SORT_KEYS.has(sortBy) && !canSeeValue) ? sortBy : ''
+}
+
+/** Công ty đang lọc dạng số (`0` hợp lệ); *tất cả* hoặc giá trị hỏng thì không lọc. */
+export function companyFilterId(filters: StockMatrixFilters): number | undefined {
+  return /^\d+$/.test(filters.companyId) ? Number(filters.companyId) : undefined
 }
 
 export function isFiltering(filters: StockMatrixFilters): boolean {
