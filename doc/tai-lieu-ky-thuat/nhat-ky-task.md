@@ -393,6 +393,10 @@ kiểm của thư mục Kho đạt.
 ngay tên kho cha có sẵn trong danh mục kho; cột *Kho* chờ máy chủ trả tên kho vật lý của phiếu, chưa có thì vẫn ghi tên kho con.
 403 bài kiểm của thư mục Kho đạt.
 
+**Bỏ ô chi phí kèm lần nhập (14/12/2026, D17):** màn phiếu nhập không còn ô *Chi phí kèm lần nhập (chưa VAT)* và công tắc *Cộng
+vào giá vốn*, vì thủ kho không biết chi phí; chi phí mua sẽ là chứng từ riêng ở phần tiền. Giao diện thôi gửi hai trường này nên số
+đã lưu ở phiếu cũ giữ nguyên; máy chủ không đổi. Bản in phiếu không có ô này. 411 bài kiểm của thư mục Kho đạt.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 

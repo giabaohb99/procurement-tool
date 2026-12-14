@@ -300,6 +300,14 @@ describe('StockDocDetailPage line dialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Đóng' })).toBeInTheDocument()
   })
 
+  it('has no purchase extra cost box or cost switch on a draft receipt, even if the doc carries one (D17)', async () => {
+    mockDoc(twoLineDoc({ extra_cost: '250000.00', extra_cost_in_stock: true }))
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Xem chi tiết dòng 1' })).toBeInTheDocument()
+    expect(screen.queryByText(/Chi phí kèm lần nhập/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Cộng vào giá vốn')).not.toBeInTheDocument()
+  })
+
   it('hides price fields when the server withholds prices (user without stock_value)', async () => {
     //  Máy chủ che giá: `can_see_value` false, mọi dòng `unit_cost` / `amount` rỗng. Hộp không được bày ô giá trống.
     mockDoc(twoLineDoc({ status: 2, can_see_value: false }))
