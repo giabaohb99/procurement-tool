@@ -25,7 +25,7 @@ def list_receiving_pos(request: Request, pg: dict = Depends(pagination), db: Ses
     """Danh sách ĐMH chờ thủ kho nhận, không có cột tiền.
 
     Quyền `goods_receipt.read`. Thấy đơn đã duyệt có dòng chưa hủy, thuộc kho được giao (công ty khớp dòng gán) hoặc nằm trong phạm
-    vi `goods_receipt`. Lọc `warehouse_code`, `company_id`, `brand_id` (0 là *Dùng chung*), `receipt_state` (1 chờ nhận, 2 nhận một
+    vi `goods_receipt`. Lọc `warehouse_code`, `company_id`, `brand_id` (0 là mã chưa có thương hiệu), `receipt_state` (1 chờ nhận, 2 nhận một
     phần, 3 đã nhận đủ), `q` (số ĐMH, mã MISA, nhà cung cấp, mã hàng). Xếp tại máy chủ: `sort_by` = code, misa_code,
     supplier_name, company_name, order_date, progress. Chưa được giao kho nào và không có phạm vi rộng: danh sách rỗng kèm câu báo
     `message` (câu dài, giữ cho màn cũ) và `scope_message` = *Chưa được giao kho nào*; còn lại `scope_message` null.
@@ -47,7 +47,7 @@ def get_receiving_filter_options(db: Session = Depends(get_db), user=Depends(req
 
     Quyền `goods_receipt.read`, không cần `warehouse.read` / `company.read` / `product.read`. Trả `my_warehouses` (kho được gán qua
     nhóm Thủ kho, gồm kho con và kho lỗi cùng kho tổng; bỏ kho tổng), `warehouses` (kho có trên đơn thấy được cộng kho của tôi),
-    `companies`, `brands` (`id` 0 là *Dùng chung*). Mỗi kho: id, code, name, is_defect, parent_id, uses_stock_ledger, company_id.
+    `companies`, `brands` (`id` 0 là *Chưa có thương hiệu (nhập kho là DEGO)*). Mỗi kho: id, code, name, is_defect, parent_id, uses_stock_ledger, company_id.
     """
     return success(service.get_filter_options(db, service.load_access(db, user)))
 

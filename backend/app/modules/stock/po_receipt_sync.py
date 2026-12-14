@@ -413,6 +413,17 @@ def _brand_for(db: Session, product, warehouse_id: int) -> int | None:
     return resolve_receipt_brand(db, product)
 
 
+def _find_received_brand(db: Session, delivery_id: int, warehouse_id: int, product_id: int) -> tuple[bool, int | None]:
+    """(có dòng nhập, thương hiệu) của lần nhập gần nhất (đã xác nhận, chưa hủy) của lần giao ở kho này. Bản rà giá vòng 4 N14:
+    phiếu giảm số trừ đúng dòng tồn hàng đã vào, kể cả dòng nhập trước luật DEGO (thương hiệu trống)."""
+    row = (db.query(StockDocLine.brand_id).join(StockDoc, StockDoc.id == StockDocLine.doc_id)
+           .filter(StockDoc.doc_type == int(StockDocType.RECEIPT), StockDoc.status == int(StockDocStatus.POSTED),
+                   StockDoc.reverses_doc_id.is_(None), StockDoc.warehouse_id == warehouse_id,
+                   StockDocLine.source_line_id == delivery_id, StockDocLine.product_id == product_id)
+           .order_by(StockDoc.id.desc(), StockDocLine.id.desc()).first())
+    return (row is not None, row[0] if row is not None else None)
+
+
 def _doc_date(db: Session, warehouse_id: int, wanted: date) -> tuple[date, str]:
     """Ngày phiếu tự sinh: ngày nhận; ngày ở tương lai hoặc tháng đã chốt sổ thì lấy hôm nay, ghi chú ngày thật."""
     from .rules import PERIOD_CLOSED
@@ -521,8 +532,12 @@ def _create_auto_doc(db: Session, po, delivery, item, warehouse, product, compan
     line = stock_line_for(db, product, po_unit_of(delivery, item), qty_po, actor_id, po.code)
     if decrease:
         line = {k: (-v if k in ("qty", "entry_qty") else v) for k, v in line.items()}
-    line.update({"product_id": product.id, "brand_id": _brand_for(db, product, warehouse.id), "condition": 1,
-                 "source_line_id": delivery.id})
+    brand_id = _brand_for(db, product, warehouse.id)
+    if decrease:
+        found, received_brand = _find_received_brand(db, delivery.id, warehouse.id, product.id)
+        if found:
+            brand_id = received_brand
+    line.update({"product_id": product.id, "brand_id": brand_id, "condition": 1, "source_line_id": delivery.id})
     doc_date, date_note = _doc_date(db, warehouse.id, when)
     have = _dec(delivery.received_qty)
     before = have + qty_po if decrease else have - qty_po

@@ -21,6 +21,7 @@ from app.modules.company.model import Company
 from app.modules.product.model import Product, ProductBrand
 
 from .model import StockBalance, StockLot, StockReason
+from .receipt_brand import NO_BRAND_LABEL
 
 router = APIRouter(prefix="/api/stock", tags=["stock"])
 
@@ -78,7 +79,7 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
     """Tồn kho hiện tại theo từng dòng tồn (màn Tồn kho của Kho sản xuất).
 
     Quyền `stock.read`, phạm vi theo pháp nhân của dòng tồn. Lọc: `warehouse_id` (chọn kho tổng thì gồm mọi kho con),
-    `company_id`, `brand_id` (0 là hàng dùng chung), `product_id`, `condition`, `owner_type`, `has_stock=1` (chỉ dòng còn hàng),
+    `company_id`, `brand_id` (0 là hàng chưa có thương hiệu), `product_id`, `condition`, `owner_type`, `has_stock=1` (chỉ dòng còn hàng),
     `q` (mã hoặc tên hàng). Cột tiền chỉ có ở dòng người xem giữ `stock_value.read` trong phạm vi công ty của dòng.
     `scope_message`: *Chưa được giao kho nào* khi mọi quyền đọc `stock` là *của mình* mà chưa gán kho (cùng luật bốn đường tồn).
     """
@@ -137,7 +138,7 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
             "warehouse_id": r.warehouse_id, "warehouse_name": warehouses.get(r.warehouse_id, ""),
             "product_id": r.product_id, "product_code": r.product_code, "product_name": product.name if product else "",
             "unit_name": units.get(unit_text.casefold(), unit_text),
-            "brand_id": r.brand_id, "brand_name": brands.get(r.brand_id, "") if r.brand_id else "Dùng chung",
+            "brand_id": r.brand_id, "brand_name": brands.get(r.brand_id, "") if r.brand_id else NO_BRAND_LABEL,
             "condition": r.condition, "condition_label": _CONDITION_LABELS.get(int(r.condition), ""),
             "lot_id": r.lot_id, "lot_no": lots.get(r.lot_id, ""),
             "owner_type": r.owner_type, "owner_type_label": _OWNER_LABELS.get(int(r.owner_type), ""), "owner_id": r.owner_id,

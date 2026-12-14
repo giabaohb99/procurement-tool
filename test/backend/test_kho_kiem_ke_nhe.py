@@ -492,6 +492,8 @@ def test_nt121_duong_api_lay_ton_va_dem_xac_nhan_nguoi_thieu_quyen_gia(db, world
     maker.grant("stock", "company", actions=("read",))
     checker = world.actor("a2")
     checker.grant("stock_doc", "company", actions=ALL)
+    #  Cụm b lượt 4 (bản rà lượt 3 C2): phiếu trả về che tồn sổ của dòng đếm khi người xác nhận không xem được tồn của kho.
+    checker.grant("stock", "company", actions=("read",))
     base = {"company_id": world.co["A"], "warehouse_id": kho.id}
     nhap = client_as(maker).post("/api/stock/docs", json={
         **base, "doc_type": 1, "reason_id": reasons["NHAP_KHAC"],

@@ -7,7 +7,7 @@ một luật:
 - Phạm vi theo pháp nhân của khóa `stock` (dòng nào ngoài phạm vi thì không có mặt).
 - Cột tiền (`money=True`) chỉ có khi người xem giữ `stock_value.read`; dòng của công ty ngoài phạm vi `stock_value` thì ô tiền để
   trống.
-- Ô lọc Kho chọn được kho tổng: báo cáo cộng mọi kho con. Thương hiệu `0` là hàng dùng chung.
+- Ô lọc Kho chọn được kho tổng: báo cáo cộng mọi kho con. Thương hiệu `0` là hàng chưa có thương hiệu.
 
 Báo cáo đã có màn riêng: KB01 (Tồn kho), KB04 (Danh sách phiếu). Đợt sau: KB09 (giữ hàng), KB10 (hao hụt), KB11 (đối chiếu).
 """
@@ -34,6 +34,7 @@ from app.modules.supplier.model import Supplier
 
 from .model import StockBalance, StockDoc, StockDocLine, StockLedger, StockLevel, StockLot, StockReason
 from .reason_seed import REASON_OPENING, REASON_PURCHASE
+from .receipt_brand import NO_BRAND_LABEL
 
 ZERO = Decimal("0")
 MAX_REPORT_ROWS = 50000
@@ -191,7 +192,7 @@ def _date_range(ctx: ReportContext) -> tuple[date, date]:
 
 
 def _brand_label(brand_names: dict, brand_id) -> str:
-    return brand_names.get(brand_id, "") if brand_id else "Dùng chung"
+    return brand_names.get(brand_id, "") if brand_id else NO_BRAND_LABEL
 
 
 # ── KB02 Sổ giao dịch ────────────────────────────────────────────────────────────────────────────────
@@ -408,7 +409,7 @@ def build_reorder(ctx: ReportContext) -> ReportResult:
         #  Bản rà cụm b lượt 2 N1: người chỉ có phạm vi *của mình* chỉ thấy mức tối thiểu của kho mình (bảng mức không có công ty).
         from app.modules.catalog.warehouse_rules import keeper_scope_cond
 
-        levels = levels.filter(keeper_scope_cond(StockLevel, ctx.user.id))
+        levels = levels.filter(keeper_scope_cond(StockLevel, ctx.user.id, db=db))
     if ctx.params.get("supplier_id"):
         levels = levels.filter(StockLevel.supplier_id == ctx.params["supplier_id"])
     levels = levels.all()

@@ -85,7 +85,7 @@ Công ty đặt một nơi gia công (ví dụ Hà Long) làm 2.000 chai thuốc
 |---|---|---|
 | Tồn | Số hàng đang có trên sổ | |
 | Thương hiệu sở hữu tồn | Hàng trong kho là **của thương hiệu nào**. Cùng một loại vỏ chai, phần của IDA và phần của ABA đếm riêng | 2.000 vỏ chai của IDA, 500 của ABA |
-| Dùng chung | Hàng chưa gán cho thương hiệu nào | |
+| Dùng chung | Tên cũ của *Chưa có thương hiệu*: hàng chưa gán cho thương hiệu nào. Từ 14/12/2026 màn ghi *Chưa có thương hiệu*; dòng nhận hàng của mã chưa có thương hiệu ghi *Chưa có thương hiệu (nhập kho là DEGO)* vì nhập kho lấy DEGO | |
 | Tình trạng hàng | Hàng đang ở dạng nào: **thường** (dùng được), **chờ kiểm** (mới về, chưa kiểm), **lỗi**, **thu hồi** (ruột lấy lại từ hàng lỗi, mục 8) | 2.990 cái thường, 10 cái lỗi |
 | Lô | Một mẻ hàng làm cùng lúc, có số lô, ngày sản xuất, hạn dùng | Ruột lô `L2612-01`, hạn 12/2028 |
 | Chủ hàng | Hàng nằm trong kho nhưng **của ai**: của mình, của khách gửi, hay của nơi gia công | Vỏ chai khách tự cấp cho đơn của họ |

@@ -115,6 +115,20 @@ def apply_entry_unit(values: dict) -> dict:
     return values
 
 
+def _is_inbound_line(doc: StockDoc, values: dict) -> bool:
+    """Dòng đưa hàng VÀO một dòng tồn theo thương hiệu người lập chọn: dòng phiếu nhập; dòng phiếu điều chỉnh tăng gõ tay (dòng đếm
+    giữ thương hiệu của dòng tồn sổ, dòng giảm trừ đúng dòng đang có nên không đoán)."""
+    doc_type = int(doc.doc_type)
+    if doc_type == int(StockDocType.RECEIPT):
+        return True
+    if doc_type != int(StockDocType.ADJUSTMENT) or values.get("is_count_line") or values.get("counted_qty") is not None:
+        return False
+    try:
+        return Decimal(str(values.get("qty") or 0)) > 0
+    except (ArithmeticError, ValueError):
+        return False
+
+
 def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) -> None:
     """Thay cả bộ dòng của một phiếu nháp. Mã chưa có đơn vị tính thì chặn: dòng phiếu phải mang đơn vị tồn."""
     current = {line.id: line for line in db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all()}
@@ -127,6 +141,7 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
     lots = {r[0] for r in db.query(StockLot.id).filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else set()
     entry_units = {r[0] for r in db.query(Unit.id).filter(Unit.id.in_(unit_ids)).all()} if unit_ids else set()
     unit_by_name = _unit_map(db)
+    dego_id: int | None = None      # id DEGO tra một lần cho cả phiếu (0 = danh mục chưa có), bản rà giá vòng 4 N17
 
     kept: set[int] = set()
     for line_no, values in enumerate(lines, start=1):
@@ -140,12 +155,17 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         for key in ("brand_id", "to_brand_id"):
             if values.get(key) is not None and values[key] not in brands:
                 raise HTTPException(400, f"{where}: thương hiệu không tồn tại")
-        if int(doc.doc_type) == int(StockDocType.RECEIPT) and values.get("brand_id") is None:
+        old_line = current.get(values.get("id"))
+        if (values.get("brand_id") is None and _is_inbound_line(doc, values)
+                and not (old_line is not None and old_line.book_qty is not None)):
             #  L3 (bản rà vòng 3 C4): dòng nhập bỏ trống thương hiệu thì lấy thương hiệu của mã, không có thì DEGO; cùng hàm với
-            #  nhận theo ĐMH và nạp tồn ban đầu (`receipt_brand.resolve_receipt_brand`).
-            from .receipt_brand import resolve_receipt_brand
+            #  nhận theo ĐMH và nạp tồn ban đầu (`receipt_brand.resolve_receipt_brand`). Bản rà giá vòng 4 N15: cả dòng điều chỉnh
+            #  tăng gõ tay (không phải dòng đếm).
+            from .receipt_brand import find_default_brand_id, resolve_receipt_brand
 
-            brand_id = resolve_receipt_brand(db, product)
+            if dego_id is None and not product.brand_id:
+                dego_id = find_default_brand_id(db) or 0
+            brand_id = resolve_receipt_brand(db, product, default_id=dego_id)
             if brand_id is not None:
                 values = {**values, "brand_id": brand_id}
         for key in ("lot_id", "to_lot_id"):
@@ -485,10 +505,10 @@ def _user_names(db: Session, user_ids: set) -> dict[int, str]:
 
 
 def _site_names(db: Session, warehouse_ids: set) -> dict[int, str]:
-    """Tên kho vật lý chứa mỗi kho con (màn danh sách hiện *Kho vật lý › Kho con*): `warehouse_rules.site_names`."""
-    from app.modules.catalog.warehouse_rules import site_names
+    """Tên kho vật lý chứa mỗi kho con (màn danh sách hiện *Kho vật lý › Kho con*): `warehouse_rules.list_site_names`."""
+    from app.modules.catalog.warehouse_rules import list_site_names
 
-    return site_names(db, warehouse_ids)
+    return list_site_names(db, warehouse_ids)
 
 
 def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
@@ -556,8 +576,11 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
     return rows
 
 
-def serialize_doc(db: Session, doc: StockDoc, show_value: bool) -> dict:
+def serialize_doc(db: Session, doc: StockDoc, show_value: bool, hide_stock: bool = False) -> dict:
     """Một phiếu kèm các dòng. Không có quyền xem giá trị kho thì mọi ô tiền bị bỏ trống ngay ở đây.
+
+    `hide_stock` (bản rà cụm b lượt 3 C2, người xem không có `stock.read` ở kho của phiếu): dòng đếm trả `book_qty` và `qty`
+    (= đếm trừ sổ) là null; cờ `is_count_line` vẫn tính theo dữ liệu thật trước khi che.
 
     Phiếu nhập đã xác nhận (bao-CR-810 D19): `unit_cost` / `amount` là giá lúc nhập; `current_unit_cost` / `current_amount` là giá
     sau các lần điều chỉnh giá trị (máy cập nhật theo giá ĐMH); đầu phiếu `price_updated_at` là lúc máy cập nhật gần nhất.
@@ -592,6 +615,8 @@ def serialize_doc(db: Session, doc: StockDoc, show_value: bool) -> dict:
             "owner_type_label": _OWNER_LABELS.get(int(ln.owner_type or 0), ""),
             "is_count_line": ln.book_qty is not None,
         })
+        if hide_stock and ln.book_qty is not None:
+            item["book_qty"] = item["qty"] = None
         item["current_unit_cost"], item["current_amount"] = current.get(ln.id, (ln.unit_cost, ln.amount))
         if not show_value:
             item.update(dict.fromkeys(MONEY_LINE_KEYS))
