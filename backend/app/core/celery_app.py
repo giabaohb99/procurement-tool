@@ -68,6 +68,7 @@ celery_app.conf.update(
         "app.modules.usage_profile.tasks_snapshot",  # ... snapshot tuần thứ Hai 05:15
         "app.modules.usage_profile.tasks_cleanup",   # ... dọn sự kiện thô 90 ngày + số gom 3 năm 04:20
         "app.modules.feature_usage.tasks",           # ... gom theo chức năng 04:45 (duoc-CR-655)
+        "app.modules.formula_view_session.tasks",    # Đo thời lượng xem công thức (duoc-CR-818): đóng phiên treo + dọn 500 ngày 04:25
         "app.modules.capability.tasks",              # Năng lực theo loại việc (duoc-CR-656): dựng vòng đời phiếu 05:00
         "app.modules.sync_log.tasks",       # Chuông 08:00 cho dòng sổ đồng bộ lỗi quá 24h (bao-CR-449)
         "app.modules.customs.tasks",        # Dọn nhật ký từng dòng lô hải quan 02:45 (bao-CR-698)
@@ -193,6 +194,10 @@ celery_app.conf.update(
         "usage-cleanup-ui-events": {
             "task": "usage.cleanup_ui_events",
             "schedule": crontab(hour=4, minute=20),  # 04:20 VN, mỗi ngày
+        },
+        "formula-view-close-and-purge": {
+            "task": "formula_view.close_and_purge",
+            "schedule": crontab(hour=4, minute=25),  # 04:25 VN (duoc-CR-818): không trùng 04:20, 04:30, 04:45
         },
         "usage-aggregate-daily": {
             "task": "usage.aggregate_daily",

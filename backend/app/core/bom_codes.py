@@ -60,6 +60,15 @@ class BomSupplier(IntEnum):
     PROCESSOR = 3          # nơi gia công
 
 
+class FormulaViewEndReason(IntEnum):
+    """Lý do kết thúc phiên xem công thức, cột `tab_formula_view_session.end_reason` (duoc-CR-818). Số đã cấp không đổi, không tái dùng."""
+
+    OPEN = 0               # đang mở
+    CLIENT = 1             # người xem đóng (đổi bản, rời trang)
+    TIMEOUT = 2            # hết nhịp: im quá hạn, máy chủ hoặc việc đêm đóng
+    CAP = 3                # chạm trần thời lượng một phiên
+
+
 NOT_RETIRED: tuple[int, ...] = (BomStatus.DRAFT, BomStatus.PENDING, BomStatus.ACTIVE)
 PACKAGING_ROLES: tuple[int, ...] = (1, 2, 3, 4, 5)        # trùng `PackagingRole`
 COST_ROLES: tuple[int, ...] = (BomLineRole.MIXING_FEE, BomLineRole.PACKING_FEE, BomLineRole.OTHER_COST)
@@ -99,6 +108,14 @@ BOM_SUPPLIER_LABELS: dict[BomSupplier, str] = {
 }
 
 
+FORMULA_VIEW_END_REASON_LABELS: dict[FormulaViewEndReason, str] = {
+    FormulaViewEndReason.OPEN: "Đang mở",
+    FormulaViewEndReason.CLIENT: "Người xem đóng",
+    FormulaViewEndReason.TIMEOUT: "Hết nhịp",
+    FormulaViewEndReason.CAP: "Chạm trần phiên",
+}
+
+
 def _codes(labels: dict) -> list[Code]:
     return [Code(str(int(k)), v, sort_order=int(k), key=k.name) for k, v in labels.items()]
 
@@ -108,3 +125,5 @@ BOM_PURPOSE_SET = register(CodeSet("bom_purpose", "Mục đích bản định m�
 BOM_LINE_ROLE_SET = register(CodeSet("bom_line_role", "Vai của dòng định mức", _codes(BOM_LINE_ROLE_LABELS)))
 BOM_QTY_BASIS_SET = register(CodeSet("bom_qty_basis", "Cách tính lượng của dòng định mức", _codes(BOM_QTY_BASIS_LABELS)))
 BOM_SUPPLIER_SET = register(CodeSet("bom_supplier", "Bên lo thành phần của dòng định mức", _codes(BOM_SUPPLIER_LABELS)))
+FORMULA_VIEW_END_REASON_SET = register(CodeSet("formula_view_end_reason", "Lý do kết thúc phiên xem công thức",
+                                               _codes(FORMULA_VIEW_END_REASON_LABELS)))

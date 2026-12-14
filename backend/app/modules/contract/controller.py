@@ -248,6 +248,7 @@ def update_(cid: int, data: ContractUpdate, db: Session = Depends(get_db), user=
     ngoài phạm vi ghi của người sửa (bao-CR-819).
     """
     c = _in_scope(db, cid, user, "write")
+    old_company = c.company_id
     sent = data.model_dump(exclude_unset=True)
     for k, v in sent.items():
         if v is None and k in ("is_processing", "is_renewing"):
@@ -266,9 +267,12 @@ def update_(cid: int, data: ContractUpdate, db: Session = Depends(get_db), user=
     # Thiếu bước này thì phạm vi `company` A đổi được hợp đồng sang pháp nhân B.
     # bao-CR-818 (rà cụm 1, C1): hỏi cả phạm vi ĐỌC. Người có vai đọc / lập theo công ty A cộng vai sửa phạm vi `own` thì `own`
     # vẫn khớp sau khi đổi `company_id` sang B; hợp đồng mình sửa xong phải còn nằm trong phạm vi mình xem được.
+    # Rà cụm 1 vòng 2, M1: đổi `company_id` là ĐẶT hợp đồng sang pháp nhân mới, nên hỏi thêm phạm vi LẬP trên giá trị mới. Vai
+    # tự dựng chỉ đọc phạm vi `all` làm bước hỏi ĐỌC lọt; vai lập theo công ty vẫn chặn được đúng như lúc tạo.
     db.flush()
     profile = get_perm_profile(db, user)
-    for action in ("write", "read"):
+    actions = ("write", "read", "create") if c.company_id != old_company else ("write", "read")
+    for action in actions:
         if apply_scope(db.query(Contract).filter(Contract.id == c.id), Contract, "contract",
                        user, profile, action).first() is None:
             db.rollback()

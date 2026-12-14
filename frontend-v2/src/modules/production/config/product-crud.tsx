@@ -6,6 +6,7 @@ import { Badge } from '@/shared/ui/badge'
 import { formatDateTime } from '@/shared/utils/format-date'
 import { ProductStockTab } from '../components/product-stock-tab'
 import { PurchaseHistoryTable } from '../components/purchase-history-table'
+import { PRODUCT_P4_P6_TABS } from './product-detail-tabs'
 import type { Product } from '../types/product'
 
 export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
@@ -232,5 +233,6 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       permission: { entity: 'stock', action: 'read' },
       render: (product) => <ProductStockTab productId={product.id} />,
     },
+    ...PRODUCT_P4_P6_TABS,
   ],
 }

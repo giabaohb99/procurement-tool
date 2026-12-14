@@ -1,8 +1,10 @@
+import { SUPPLIER_LICENSE_TYPE_CODE } from '@/shared/constants/statuses'
+
 import type { SupplierLicense, SupplierLicenseInput } from '../types/processor'
 
-/** Mã loại *Khác* (phải ghi tên giấy) và *Đăng ký doanh nghiệp* (mặc định không có hạn) — khớp `SupplierLicenseType`. */
-export const LICENSE_TYPE_OTHER = 9
-export const LICENSE_TYPE_BUSINESS_REGISTRATION = 1
+/** Mã loại *Khác* (phải ghi tên giấy) và *Đăng ký doanh nghiệp* (mặc định không có hạn), lấy từ bộ mã sinh tự động. */
+export const LICENSE_TYPE_OTHER = SUPPLIER_LICENSE_TYPE_CODE.OTHER
+export const LICENSE_TYPE_BUSINESS_REGISTRATION = SUPPLIER_LICENSE_TYPE_CODE.BUSINESS_REGISTRATION
 
 export type LicenseFormMode = 'create' | 'edit' | 'renew'
 

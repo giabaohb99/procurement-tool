@@ -8,13 +8,15 @@ Giới hạn (ghi ở `api.md`): thay đổi không kèm dòng hành động (nh
 trần `MAX_CHANGES` dòng thay đổi mỗi trang SAU khi quy về cha, cắt phía CŨ (giữ dòng mới nhất), chạm trần trả `truncated = true`; một lượt gọi mà hai dòng hành động của cùng đối tượng chung
 `request_id` thì dòng thay đổi gắn vào dòng hành động MỚI NHẤT (không lặp).
 """
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.action_catalog import label_of_action
 from app.core.change_log_read_policy import audit_message_for_viewer, mask_changes_for_viewer, viewer_gates
 from app.modules.audit.model import AuditLog
 from app.modules.change_log.model import ChangeLog
+from app.modules.formula_view_session.access import can_view_stats
+from app.modules.formula_view_session.model import FormulaViewSession
 from app.modules.login_session.history import resolve_user_names
 from app.modules.system_log.service import serialize_change
 
@@ -52,6 +54,25 @@ def _changes_of_page(db: Session, spec: HistorySpec, object_id: int, request_ids
     return scoped, truncated
 
 
+def _view_durations(db: Session, user, spec: HistorySpec, object_id: int, page: list[AuditLog]) -> dict[int, dict] | None:
+    """Thời lượng gắn vào các dòng *Xem công thức* của trang (duoc-CR-818): `{id dòng: {view_active_seconds, view_visible_seconds,
+    view_sessions}}`. `None` = người xem không qua cổng (không có ba khóa). Cổng là `can_view_stats` (`bom.read` + `bom.approve` kèm
+    phạm vi của hành động `approve`). Một câu gom theo `view_audit_id`; không có dòng xem trong trang thì không tốn câu nào."""
+    ids = [r.id for r in page if r.action == FORMULA_VIEW]
+    if spec.name != "bom" or not ids or not can_view_stats(db, user, object_id):
+        return None
+    S = FormulaViewSession
+    sums = {r[0]: r for r in db.execute(
+        select(S.view_audit_id, func.sum(S.active_ms), func.sum(S.visible_ms), func.count(S.id))
+        .where(S.view_audit_id.in_(ids)).group_by(S.view_audit_id))}
+    out = {}
+    for i in ids:
+        _id, act, vis, n = sums.get(i, (i, 0, 0, 0))
+        out[i] = {"view_active_seconds": round(int(act or 0) / 1000), "view_visible_seconds": round(int(vis or 0) / 1000),
+                  "view_sessions": int(n)}
+    return out
+
+
 def _request_key(row) -> bytes | None:
     return bytes(row.request_id) if row.request_id else None
 
@@ -74,6 +95,7 @@ def build_history(db: Session, user, spec: HistorySpec, object_id: int, *, befor
         if key and r.action != FORMULA_VIEW and key not in owner:
             owner[key] = r.id
     names = resolve_user_names(db, {r.created_by for r in page})
+    durations = _view_durations(db, user, spec, object_id, page) or {}
     items = []
     for r in page:
         key = _request_key(r)
@@ -83,5 +105,6 @@ def build_history(db: Session, user, spec: HistorySpec, object_id: int, *, befor
             "action": r.action, "action_label": label_of_action(r.action),
             "message": audit_message_for_viewer(r.action, r.message, gates),
             "changes": mask_changes_for_viewer(mine, gates),
+            **durations.get(r.id, {}),
         })
     return {"items": items, "next_before_id": page[-1].id if has_more and page else None, "truncated": truncated}

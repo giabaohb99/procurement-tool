@@ -67,7 +67,29 @@ _MODULE_GUARDS = {
         "create": ([("department", "write")], "Nhập Phòng ban cần quyền sửa Phòng ban"),
         "revert": ([("department", "write")], "Hoàn tác lô Phòng ban cần quyền sửa Phòng ban"),
     },
+    #  bao-CR-818 (quyết 15): hợp đồng gia công nhận cả người chỉ đánh dấu dòng đã có (`supplier_license.write`); từng dòng gác
+    #  lại trong bộ đọc. Bước `view` (xem lô, nhật ký, có trong danh sách lô): nhật ký nêu mã hợp đồng, số giấy của phòng.
+    ImportModule.PROCESSOR_CONTRACT: {
+        "create": ([("contract", "create"), ("supplier_license", "write")],
+                   "Nhập hợp đồng gia công cần quyền tạo hợp đồng hoặc quyền sửa giấy phép nơi gia công"),
+        "revert": ([("contract", "create"), ("supplier_license", "write")],
+                   "Hoàn tác lô hợp đồng gia công cần quyền tạo hợp đồng hoặc quyền sửa giấy phép nơi gia công"),
+        "file": ([("contract", "read")], "Tải tệp gốc cần quyền xem hợp đồng"),
+        "view": ([("contract", "read")], "Xem lô nhập hợp đồng gia công cần quyền xem hợp đồng"),
+    },
+    ImportModule.SUPPLIER_LICENSE: {
+        "create": ([("supplier_license", "create")], "Nhập giấy phép nơi gia công cần quyền thêm giấy phép"),
+        "revert": ([("supplier_license", "delete")], "Hoàn tác lô giấy phép nơi gia công cần quyền xóa giấy phép"),
+        "file": ([("supplier_license", "read")], "Tải tệp gốc cần quyền xem giấy phép nơi gia công"),
+        "view": ([("supplier_license", "read")], "Xem lô nhập giấy phép cần quyền xem giấy phép nơi gia công"),
+    },
 }
+
+
+def hidden_modules(db, user) -> list[int]:
+    """Đối tượng có bước `view` mà người xem không qua: loại khỏi danh sách lô NGAY trong câu SQL (trước khi đếm tổng)."""
+    return [int(m) for m, rules in _MODULE_GUARDS.items() if "view" in rules
+            and not any(user_has_permission(db, user, ent, act) for ent, act in rules["view"][0])]
 
 
 def _guard_module(db, user, module: int, step: str):
@@ -132,9 +154,10 @@ def list_imports(request: Request, module: int | None = Query(None), status: int
                  created_by_name: str | None = Query(None), filename: str | None = Query(None),
                  pg: dict = Depends(pagination), db: Session = Depends(get_db), user=Depends(get_current_user)):
     _guard_view(db, user)
+    hidden = hidden_modules(db, user)
     total, items = service.list_batches(db, request, module, status, mode, date_from, date_to,
-                                        created_by_name, filename, subsystem, pg)
-    creators = service.distinct_creators(db)
+                                        created_by_name, filename, subsystem, pg, hidden_modules=hidden)
+    creators = service.distinct_creators(db, hidden_modules=hidden)
     return success({"total": total, "items": [_batch_out(db, b) for b in items], "creators": creators})
 
 
@@ -145,7 +168,14 @@ def download_template(module: int = Query(...), db: Session = Depends(get_db), u
     _guard_view(db, user)
     from app.modules.packaging_cost.import_templates import TEMPLATES as PACKAGING_TEMPLATES
 
+    from app.modules.processor_check import import_service as processor_imports
+
     from . import catalog_import, doc_import
+    if processor_imports.is_processor_module(module):      # bao-CR-818
+        _guard_module(db, user, module, "view")
+        name, data = processor_imports.build_template(module)
+        return Response(content=data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": _content_disposition(name)})
     if module in PACKAGING_TEMPLATES:       # duoc-CR-784: định mức bao bì, báo giá VTBB, Sổ Misa (có sheet Hướng dẫn)
         name, build = PACKAGING_TEMPLATES[module]
         return Response(content=build(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -170,6 +200,7 @@ def get_import(bid: int, db: Session = Depends(get_db), user=Depends(get_current
     b = service.get_batch(db, bid)
     if not b:
         raise HTTPException(404, "Không tìm thấy lần import")
+    _guard_module(db, user, b.module, "view")
     return success(_batch_out(db, b))
 
 
@@ -177,6 +208,9 @@ def get_import(bid: int, db: Session = Depends(get_db), user=Depends(get_current
 def get_import_logs(bid: int, level: int | None = Query(None),
                     pg: dict = Depends(pagination), db: Session = Depends(get_db), user=Depends(get_current_user)):
     _guard_view(db, user)
+    b = service.get_batch(db, bid)
+    if b:
+        _guard_module(db, user, b.module, "view")
     total, items = service.get_logs(db, bid, level, pg)
     return success({"total": total, "items": [_log_out(x) for x in items],
                     "pruned_note": service.pruned_note(service.get_batch(db, bid))})
@@ -225,6 +259,8 @@ def commit_import(bid: int, db: Session = Depends(get_db), user=Depends(get_curr
         raise HTTPException(404, "Không tìm thấy lần import")
     _guard(db, user, "create")
     _guard_module(db, user, b.module, "create")
+    #  Rà cụm 3, N7: ghi thật bản chạy thử theo số lô thì phải xem được lô đó (cùng bước `view` như mở lô).
+    _guard_module(db, user, b.module, "view")
     if b.mode != ImportMode.DRY_RUN:
         raise HTTPException(400, "Chỉ ghi thật được từ bản chạy thử")
     if b.status != ImportStatus.DONE:

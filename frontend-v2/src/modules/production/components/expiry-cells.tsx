@@ -3,14 +3,26 @@ import { Factory } from 'lucide-react'
 import { Badge } from '@/shared/ui/badge'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
-import { contractExpiryBadge, daysLeftClass, daysText, type ExpiryBadge } from '../utils/expiry-display'
+import { contractExpiryBadge, daysLeftClass, daysText, stateDaysClass, type ExpiryBadge } from '../utils/expiry-display'
 import type { Contract } from '../types/contract'
 
-/** Ô *Còn lại*: `còn 58 ngày` / `hết hạn hôm nay` / `đã quá 13 ngày`; không có ngày thì để trống. */
-export function DaysLeftCell({ days, warnDays }: { days: number | null | undefined; warnDays?: number }) {
+/**
+ * Ô *Còn lại*: `còn 58 ngày` / `hết hạn hôm nay` / `đã quá 13 ngày`; không có ngày thì để trống. Có `state` (mã tình trạng máy chủ)
+ * thì tô theo mã đó, khỏi tự đặt ngưỡng ở giao diện.
+ */
+export function DaysLeftCell({
+  days,
+  warnDays,
+  state,
+}: {
+  days: number | null | undefined
+  warnDays?: number
+  state?: number | null
+}) {
   const text = daysText(days)
   if (!text) return null
-  return <span className={cn('tabular-nums', daysLeftClass(days, warnDays))}>{text}</span>
+  const tone = state === undefined ? daysLeftClass(days, warnDays) : stateDaysClass(days, state)
+  return <span className={cn('tabular-nums', tone)}>{text}</span>
 }
 
 export function ToneBadge({ badge }: { badge: ExpiryBadge }) {

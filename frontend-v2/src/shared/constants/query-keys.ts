@@ -188,6 +188,27 @@ export const queryKeys = {
      * mặc định NĂM HIỆN TẠI khi không gửi tham số.
      */
     supplierKpi: (year: string) => ['production', 'suppliers', 'kpi', year] as const,
+    /**
+     * Định mức sản phẩm (duoc-CR-817). Một GỐC chung `allBoms` để làm mới theo tiền tố trúng cả
+     * danh sách lẫn chi tiết một bản; vòng đời (lên hiệu lực, đặt mặc định, hết hiệu lực) làm mới gốc này.
+     */
+    allBoms: ['production', 'boms'] as const,
+    boms: (params?: Record<string, unknown>) => ['production', 'boms', 'list', params ?? {}] as const,
+    bom: (id: number) => ['production', 'boms', 'detail', id] as const,
+    /** Cặp mã nhà cung cấp: tab của mã và màn duyệt chung gốc này nên duyệt ở bên nào bên kia cũng tải lại. */
+    allSupplierCodes: ['production', 'supplier-codes'] as const,
+    supplierCodes: (params?: Record<string, unknown>) =>
+      ['production', 'supplier-codes', 'list', params ?? {}] as const,
+    /** Nguồn ô chọn nhà cung cấp / đơn vị của hộp cặp mã (danh mục đang dùng, nạp đủ một lần). */
+    supplierCodeOptions: (kind: 'suppliers' | 'units') => ['production', 'supplier-code-options', kind] as const,
+    /** Lịch sử thay đổi theo bản ghi; mọi mutation định mức và cặp mã làm mới `allProductHistory`. */
+    allProductHistory: ['production', 'product-history'] as const,
+    productHistory: (object: string, id: number, views: string) =>
+      ['production', 'product-history', object, id, views] as const,
+    /** Số liệu *Ai đã xem bản này* (duoc-CR-818). Gốc riêng: số đổi theo thời gian chứ không theo thao tác ghi. */
+    allFormulaViewStats: ['production', 'formula-view-stats'] as const,
+    formulaViewStats: (bomId: number, days: number) =>
+      ['production', 'formula-view-stats', bomId, days] as const,
     /** bao-CR-818 — giấy phép, hàm kiểm và màn hạn của nơi gia công; một gốc chung để ghi xong dọn một lần. */
     processorAll: ['production', 'processor'] as const,
     supplierLicenses: (sid: number, includeInactive: boolean) =>

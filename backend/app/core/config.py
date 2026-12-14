@@ -175,6 +175,8 @@ class Settings(BaseSettings):
     # Công tắc thu sự kiện giao diện (POST /api/telemetry/ui-events). MẶC ĐỊNH BẬT (chủ sản phẩm chốt);
     # tắt thì máy chủ nhận rồi bỏ lô (204), không ghi. Gom số từ bảng sẵn có thì luôn chạy.
     USAGE_TRACKING_ENABLED: bool = True
+    # duoc-CR-818: đo thời lượng xem công thức định mức (công tắc RIÊNG, không dùng chung hồ sơ cách làm việc). MẶC ĐỊNH BẬT.
+    FORMULA_VIEW_TIMING_ENABLED: bool = True
     #  bao-CR-810 — Kho sản xuất, luật 21: phiếu điều chỉnh, phiếu xuất hủy, việc hủy phiếu phải do người KHÁC người lập làm.
     STOCK_DISTINCT_CONFIRMER: bool = True
     #  bao-CR-810 — luật 19: ghi lùi quá chừng này ngày cần quyền chốt sổ kho `stock.approve`; 0 = không giới hạn.

@@ -102,7 +102,7 @@ export function SupplierContractsTable({ supplier }: { supplier: Supplier }) {
         width: 130,
         cell: (c) => formatDate(c.end_date) || '—',
       },
-      { key: 'days_left', header: 'Còn lại', width: 130, cell: (c) => <DaysLeftCell days={c.days_left} /> },
+      { key: 'days_left', header: 'Còn lại', width: 130, cell: (c) => <DaysLeftCell days={c.days_left} state={c.is_processing ? (c.processor_expiry ?? null) : undefined} /> },
       { key: 'expiry', header: 'Hiệu lực', width: 160, cell: (c) => <ContractExpiryCell contract={c} /> },
       {
         key: 'signed',
@@ -166,7 +166,14 @@ export function SupplierContractsTable({ supplier }: { supplier: Supplier }) {
 function UnmarkedProcessingReminder({ supplier }: { supplier: Supplier }) {
   const { can } = usePermission()
   const { data } = useContracts(
-    { party_code: supplier.code, is_processing: 'false', page_size: MARK_PREVIEW_LIMIT },
+    //  Khớp ĐÚNG điều kiện của đường *Đánh dấu cả N* (`contract_flag_service`): bên ký là nhà cung cấp và mã trùng
+    //  nguyên văn. Param trần `party_code=` là LIKE, mã NCC001 sẽ đếm lẫn NCC0011 (rà cụm 2, N5).
+    {
+      party_type: 'supplier',
+      party_code__eq: supplier.code,
+      is_processing: 'false',
+      page_size: MARK_PREVIEW_LIMIT,
+    },
     { enabled: Boolean(supplier.code) },
   )
   const mark = useMarkSupplierContracts(supplier.id)

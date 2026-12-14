@@ -122,7 +122,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
     control,
     reset,
     watch,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<Record<string, unknown>>({
     //  ⚠️ Bộ ô dựng theo **bản ghi**, không theo giá trị đang gõ: chỗ này chạy
     //  TRƯỚC khi có form nên chưa có gì để `watch`. Đúng thứ cần — giá trị khởi
@@ -227,7 +227,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
   //  Nút Lưu / Xóa — dùng chung cho hai bố cục.
   const actionButtons = (
     <>
-      {item && config.renderDetailActions?.(item)}
+      {item && config.renderDetailActions?.(item, { formDirty: isDirty })}
       {canSave && (
         <Button type="submit" form="crud-detail-form" disabled={saveMutation.isPending}>
           {saveMutation.isPending ? <Loader2 className="animate-spin" /> : <Save />}

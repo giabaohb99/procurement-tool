@@ -114,6 +114,41 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-818-san-pham-thoi-luong-xem-cong-thuc | Sản xuất: đo thời lượng xem công thức định mức, để đánh giá hành vi xem bất thường
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** hệ thống mới chỉ ghi ai xem công thức và lúc nào, không biết xem bao lâu; anh Được muốn có số đo thời gian để đánh giá người xem có ý đồ gì không.
+
+**Đã làm**
+- Thêm bảng phiên xem và ba đường mở, nhịp, đóng phiên. Giao diện mở một phiên khi người dùng xem một bản định mức, gửi nhịp mỗi 30 giây khi tab đang hiện, đóng khi đổi bản hoặc đóng trang. Máy chủ tự tính theo đồng hồ của nó, không tin giờ do trình duyệt gửi; mỗi nhịp bị kẹp theo tổng thời gian đã trôi và cách nhau tối thiểu 5 giây, nên gửi nhịp dồn không thổi phồng được số đo.
+- Ba con số cho mỗi lượt xem: thời gian chủ động (có thao tác trong 120 giây gần nhất), thời gian tab hiện, và khoảng từ lúc mở đến nhịp cuối do máy chủ tự đo. Phiên rỗng và lượt xem không có phiên đo được tính vào cột không đo được. Số đo là cận trên của thời gian hoạt động máy chủ chấp nhận, chỉ để tham khảo, không phải bằng chứng.
+- Ở lịch sử của bản hiện thời lượng cạnh từng dòng xem công thức, và có bảng Ai đã xem bản này (số phiên, hoạt động, tab hiện, khoảng phiên, phiên dài nhất, lần xem cuối). Chỉ người có quyền xem định mức kèm quyền duyệt thấy; người khác không thấy số và giao diện không gọi máy chủ.
+- Tab Định mức hiện dòng thông báo cho người xem biết hệ thống ghi thời gian xem (kèm nút Chi tiết nói rõ có ghi phiên đăng nhập, mục đích, ai xem được, giữ 500 ngày). Có công tắc cấu hình riêng, mặc định bật. Việc đêm 04:25 đóng phiên treo và xóa dữ liệu quá 500 ngày.
+- Rà mã độc lập tìm năm điểm nên sửa (phiên rỗng bị che, truy vấn chậm với người nhiều phiên, đóng nhầm phiên vừa nhận nhịp, đo dừng sau 4 giờ, phiên bị bỏ lửng lấy mất phần đo của phiên mới), đã sửa kèm bài kiểm.
+
+Chưa làm: đường cho người thường xem số đo của chính mình (lời thông báo có hứa liên hệ Nhân sự, nên Nhân sự cần quy trình xuất trước khi lên prod); lời thông báo cần Nhân sự và Pháp lý rà trước khi bật trên prod.
+Mã nguồn: backend/app/modules/formula_view_session/, migration fvsess818, frontend-v2/src/modules/production (hooks/use-formula-view-timing, components/bom-view-stats-panel); kế hoạch ở doc/erp/san-xuat/plans/261214-thoi-luong-xem-cong-thuc-duoc-cr-818/.
+Commit: nhánh feature-product.
+
+## duoc-CR-817-san-pham-giao-dien-dinh-muc-ma-ncc | Sản xuất: giao diện sớm cho phần Sản phẩm P4 đến P6, tab Định mức, Mã nhà cung cấp, Lịch sử thay đổi và màn Duyệt mã nhà cung cấp
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** định mức, mã nhà cung cấp và lịch sử của mã hàng đã có phần máy chủ nhưng chưa ai bấm được trên màn hình; anh Được muốn thấy sớm thay vì đợi P9.
+
+**Đã làm**
+- Trang chi tiết **Sản phẩm & Vật tư** thêm tab **Định mức**: danh sách bản, mở sẵn bản mặc định với dòng thành phần và cảnh báo; nút Lên hiệu lực, Đặt mặc định, Hết hiệu lực (lý do bắt buộc) theo quyền; bung lượng thử chỉ chạy khi bấm; xuất Excel một bản; lịch sử riêng của bản.
+- Thêm tab **Mã nhà cung cấp**: xem, thêm, sửa, đặt mặc định, ngưng, mở lại, xóa theo quyền sản phẩm; duyệt từng dòng hoặc cả lô (lỗi cả lô hiện nguyên câu của máy chủ, giữ nguyên các ô đã chọn).
+- Thêm tab **Lịch sử thay đổi**: dòng thời gian của mã, bản định mức, tên pháp lý; ô bị che hiện đúng lý do (không đủ quyền hoặc không lưu giá trị); công tắc hiện lượt xem công thức.
+- Thêm màn **Duyệt mã nhà cung cấp** trong Sản xuất, mục Danh mục: liệt kê mọi cặp chờ duyệt, lọc, phân trang, duyệt hàng loạt; gác quyền duyệt kèm quyền đọc, thiếu thì báo thiếu quyền và không gọi máy chủ.
+- Rà mã độc lập tìm toast lỗi hiện hai lần ở định mức, dòng cặp mã dựng nặng, thiếu gác quyền ở nút Thêm, duyệt lô không hỏi lại; đã sửa kèm bài kiểm.
+
+Chưa làm (để P9): màn tạo và sửa bản định mức, so hai bản, tra ngược, ma trận nơi được phép, phiếu in; chưa chụp được với tài khoản chỉ có quyền xem sản phẩm (chỉ có bài kiểm tự động).
+Mã nguồn: frontend-v2/src/modules/production/ (components, hooks, pages, utils), kế hoạch ở doc/erp/san-xuat/plans/261212-san-pham-giao-dien-p4-p6-duoc-cr-817/.
+Commit: nhánh feature-product.
 ## bao-CR-819-hop-dong-doi-cong-ty-ngoai-pham-vi | Hợp đồng: chặn sửa hợp đồng sang pháp nhân ngoài phạm vi của người sửa
 - status: xong
 - date: 2026-12-14
@@ -376,9 +411,31 @@ Bài kiểm dựng bằng đúng hai vai trò seed, thêm K04, K09, K15, K16, K1
 
 ### bao-CR-818-cum-2 | Cụm 2: màn hình (hợp đồng, nhà cung cấp, màn hạn gộp), HDSD
 - status: dang-lam
+- date: 2026-12-14
+Mã màn đã đẩy erp-v2. Agent 1 trả lại lượt rà một (`reports/ra-ma-cum-2.md`), đã sửa: bấm chuông hợp đồng mở đúng chi tiết hợp
+đồng (C1); ô *Đang gia hạn* chỉ hiện ở hợp đồng gia công, hết lỗi 422 khi lưu hợp đồng thường (C2); màn hạn giữ bộ lọc và trang
+trên đường dẫn, nhóm pháp lý cùng mốc nhắc với bảng chính, ô *Loại* chỉ có lựa chọn người xem đọc được, ẩn ô *Nơi gia công* và
+*Công ty ký* khi thiếu quyền, bỏ cột ID (N1, N2, N6, N7); ô lọc *Công ty ký* ở màn Hợp đồng ẩn khi thiếu quyền đọc công ty (N4);
+dòng nhắc *Đánh dấu cả N* đếm đúng như đường đánh dấu (N5); màu cột *Còn lại* theo tình trạng máy chủ trả (G1); nút riêng ở chi
+tiết hợp đồng tắt khi biểu mẫu đang sửa dở (G6); hộp *Đánh dấu đang gia hạn* của hợp đồng nói về hợp đồng (G7). Kèm các mục của
+lượt rà cụm 1 vòng 2: đổi công ty của hợp đồng hỏi thêm phạm vi lập (M1), lọc *Hết hạn* ra cả dòng gia công đang gia hạn (M2).
+G3, G4 để P9 (ghi ở phase-02). HDSD cụm 2 và 3 đã viết trong repo (`seed_help_hop_dong_giay_phep_gia_cong_cr818.py`, 7 bài, kèm câu quyết 18 và câu M5; tài liệu `doc/erp/san-xuat/chuc-nang/16-hop-dong-giay-phep-noi-gia-cong.md`), chưa chạy seed trên dev: chờ hai lượt rà đạt và chủ dự án cho phép.
 
 ### bao-CR-818-cum-3 | Cụm 3: nhập Excel hợp đồng gia công và giấy phép
 - status: dang-lam
+- date: 2026-12-14
+Thêm hai đối tượng vào khung nhập Excel có sẵn (đối tượng 7 *Hợp đồng gia công*, đối tượng 8 *Giấy phép nơi gia công*), có tệp
+mẫu, chạy thử, hoàn tác. Mã hợp đồng đã có thì chỉ đánh dấu gia công và cập nhật ngày hết hạn, không đổi nội dung hợp đồng. Hoàn
+tác bị chặn kèm lý do khi dòng đã sửa sau lô, đã ký, đã gắn tệp, hoặc giấy đã được gia hạn. Quyền xem lô theo từng đối tượng
+(người không có quyền không thấy lô). Nút *Nhập Excel* ở màn Hợp đồng và màn hạn giấy tờ. 21 bài kiểm máy chủ, bài kiểm nút.
+Chờ Agent 1 rà; HDSD nằm chung bài với cụm 2.
+
+**14/12/2026, sửa theo lượt rà một của Agent 1:** ghi ngày hết hạn qua Excel và qua nút *Gia hạn hợp đồng* nay dùng chung một
+luật: ngày hết hạn không được trước ngày bắt đầu; ghi ngày mới mà để trống ô *Đang gia hạn* thì hợp đồng thôi đang gia hạn và
+xóa ghi chú gia hạn cũ (trước đây nhập Excel giữ cờ, làm hợp đồng hết hạn lần sau vẫn hiện vàng). *Đang gia hạn* mà không có ngày
+hết hạn là lỗi dòng. Mỗi hợp đồng nhập vào có một dòng lịch sử *Nhập Excel lô #N*. Nút *Nhập Excel* và *Ghi thật* xét thêm quyền
+xem; câu báo trùng nêu số dòng gặp trước; tệp có hàng trăm dòng trống ở cuối không làm tải lên chậm. Thêm 9 bài kiểm cho cả hai
+lối ghi; bài HDSD nhập Excel thêm hai dòng luật và câu nhắc không đặt mã dạng HD + 5 chữ số.
 
 ## bao-CR-810-man-ton-kho-ba-cap | Kho: ba màn tồn của mô hình kho ba cấp (Kho tổng, Tồn kho, Chi tiết một mã)
 - status: dang-lam
