@@ -110,6 +110,10 @@ def count_references(db: Session, code: str) -> list[tuple[str, int]]:
         from app.modules.product_supplier_code.model import ProductSupplierCode
 
         checks.append(("cặp mã nhà cung cấp", db.query(ProductSupplierCode).filter(ProductSupplierCode.supplier_id == supplier_id)))
+        #  bao-CR-818: giấy phép nơi gia công (khóa ngoài thật RESTRICT, mọi trạng thái kể cả giấy đã thay).
+        from app.modules.processor_check.model import SupplierLicense
+
+        checks.append(("giấy phép nơi gia công", db.query(SupplierLicense).filter(SupplierLicense.supplier_id == supplier_id)))
     return [(label, n) for label, q in checks if (n := q.count())]
 
 

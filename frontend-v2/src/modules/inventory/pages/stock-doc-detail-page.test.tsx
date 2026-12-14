@@ -194,6 +194,53 @@ describe('StockDocDetailPage, transfer into Lỗi / Hủy (D15)', () => {
     expect(await screen.findByLabelText('Ghi chú')).toBeInTheDocument()
     expect(screen.queryByText('Chuyển lỗi / hủy')).not.toBeInTheDocument()
   })
+
+  //  N4-1: hàng ĐI RA từ kho con Lỗi / Hủy (sửa xong đưa về dùng) cũng là chuyển lỗi / hủy. Máy chủ chưa xếp kiểu (0) thì trang
+  //  tự đoán theo loại kho con của kho đi trong danh mục.
+  const mockDocWithCatalog = (doc: StockDoc, fromSubKind: number) =>
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(doc)
+      if (url === '/api/warehouses')
+        return Promise.resolve({
+          total: 2,
+          items: [
+            { id: 32, name: 'Lỗi', level: 2, sub_kind: fromSubKind, uses_stock_ledger: true, is_group: false, is_active: true, company_id: 1 },
+            { id: 41, name: 'Thành phẩm', level: 2, sub_kind: 1, uses_stock_ledger: true, is_group: false, is_active: true, company_id: 1 },
+          ],
+        })
+      return Promise.resolve({ total: 0, items: [] })
+    })
+  const outOfDefect = () =>
+    draftDoc({ doc_type: 3, warehouse_id: 32, to_warehouse_id: 41, to_warehouse_name: 'Thành phẩm', transfer_kind: 0 })
+
+  it.each([
+    ['Lỗi', 3],
+    ['Hủy', 5],
+  ])('treats a move out of the %s sub-warehouse as a defect transfer and blocks without a reason', async (_name, subKind) => {
+    mockDocWithCatalog(outOfDefect(), subKind)
+    renderPage()
+    expect(await screen.findByText('Chuyển lỗi / hủy')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/Ghi chú \(lý do chuyển lỗi \/ hủy\)/), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Phiếu chuyển lỗi / hủy phải ghi lý do (ô Ghi chú)'))
+    expect(apiPatch).not.toHaveBeenCalled()
+  })
+
+  it('saves a move out of the Lỗi sub-warehouse once the reason is written', async () => {
+    mockDocWithCatalog(outOfDefect(), 3)
+    renderPage()
+    fireEvent.change(await screen.findByLabelText(/Ghi chú \(lý do/), { target: { value: 'Sửa xong, đưa về dùng' } })
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+  })
+
+  it('leaves a move between two usable sub-warehouses free of the reason rule', async () => {
+    mockDocWithCatalog(outOfDefect(), 1)
+    renderPage()
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/warehouses', expect.anything()))
+    expect(await screen.findByLabelText('Ghi chú')).toBeInTheDocument()
+    expect(screen.queryByText('Chuyển lỗi / hủy')).not.toBeInTheDocument()
+  })
 })
 
 /** Phiếu hai dòng: mở dòng 2 rồi sửa, kiểm đúng dòng 2 đổi, dòng 1 giữ nguyên. */

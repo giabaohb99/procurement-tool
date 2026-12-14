@@ -97,6 +97,8 @@ FILE_POLICY: dict[str, tuple[str, set[str], int]] = {
     # duoc-CR-812: bản quét giấy pháp lý (ủy quyền, giấy đăng ký, hợp đồng thuê tên...) — `entity_id` = id GIẤY (`tab_legal_document`),
     # không phải id hồ sơ. Gác bằng khóa quyền `legal_name` (xem `PRIVATE_ENTITIES`: URL đọc thẳng bucket không được lộ ra).
     "legal_document":         ("legal_name", _DOC | _IMG, 50),
+    # bao-CR-818: bản quét giấy phép của nơi gia công — `entity_id` = id GIẤY (`tab_supplier_license`). Riêng tư như giấy pháp lý.
+    "supplier_license":       ("supplier_license", _DOC | _IMG, 50),
     # Phiếu kho sản xuất (bao-CR-810): biên bản giao nhận, ảnh hàng, phiếu cân... gắn vào ĐẦU
     # phiếu (`entity_id` = id phiếu) hoặc vào MỘT DÒNG (`entity_id` = id dòng). Phiếu đã xác
     # nhận vẫn gắn / gỡ tệp được (tệp không đổi tồn kho); gác bằng `stock_doc.write` + phạm vi.
@@ -161,7 +163,8 @@ def direct_policy(kind: str) -> tuple[set[str], int]:
 #  `employee_concurrent` (duoc-CR-755): tệp QĐ kiêm nhiệm — cùng nhóm với QĐ quá trình công tác.
 #  `legal_document` (duoc-CR-812): bản quét giấy pháp lý, hợp đồng thuê tên — cùng lý do `dossier`.
 PRIVATE_ENTITIES: set[str] = {"document_version", "dossier", "leave_request",
-                             "employee_work_history", "employee_concurrent", "legal_document"}
+                             "employee_work_history", "employee_concurrent", "legal_document",
+                             "supplier_license"}   # bao-CR-818
 
 
 def is_private(entity: str) -> bool:

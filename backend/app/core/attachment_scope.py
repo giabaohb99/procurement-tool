@@ -188,6 +188,10 @@ def parent_records(db: Session, entity: str, entity_id: int):
         #  duoc-CR-812 — tra CÓ kiểm tồn tại: giấy đã xóa thì 404 (id không bao giờ cấp lại cho giấy khác).
         from app.modules.legal_name.model import LegalDocument
         return LegalDocument, [i for (i,) in db.query(LegalDocument.id).filter(LegalDocument.id == entity_id)]
+    if entity == "supplier_license":
+        #  bao-CR-818 — tra CÓ kiểm tồn tại: giấy đã xóa thì 404 (khóa `supplier_license` là PUBLIC, không lọc dòng).
+        from app.modules.processor_check.model import SupplierLicense
+        return SupplierLicense, [i for (i,) in db.query(SupplierLicense.id).filter(SupplierLicense.id == entity_id)]
     if entity == "customs_pesticide":
         #  duoc-CR-494 — tra CÓ kiểm tồn tại: thuốc bị xóa / rơi khỏi nguồn thì 404, không để gắn
         #  tệp vào một id không còn ai (id đó cũng không bao giờ bị cấp lại cho thuốc khác).

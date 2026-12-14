@@ -31,7 +31,7 @@ Mã backend: `purchase_request`, `survey_request`, `survey`, `survey_progress`, 
 | POST | `/api/contracts` | Tạo hợp đồng; tự điền thông tin bên ký từ danh mục. | `contract.create` | `apply_scope` | tự dò: v2 `production` |
 | DELETE | `/api/contracts` | Xóa nhiều hợp đồng theo danh sách id trong phạm vi được xóa. | `contract.delete` | `apply_scope` | tự dò: v2 `production` |
 | GET | `/api/contracts/meta/types` | Bộ loại hợp đồng cố định cho FE dựng ô chọn (CR-118). | `contract.read` |  | tự dò: v2 `production` |
-| GET | `/api/contracts/{cid}` | Chi tiết một hợp đồng. | `contract.read` |  | tự dò: v2 `production` |
+| GET | `/api/contracts/{cid}` | Chi tiết một hợp đồng; `can_edit` cho biết người xem có sửa được không (cùng điều kiện với `PATCH /api/contracts/{cid}`). | `contract.read` |  | tự dò: v2 `production` |
 | PATCH | `/api/contracts/{cid}` | Sửa hợp đồng; tự điền lại thông tin bên ký từ danh mục. | `contract.write` |  | tự dò: v2 `production` |
 | DELETE | `/api/contracts/{cid}` | Xóa MỀM một hợp đồng (ai-CR-177): đánh cờ `is_deleted` + mốc + người xóa. | `contract.delete` |  | tự dò: v2 `production` |
 | GET | `/api/execution-report/{entity}/{owner_id}` | Đọc khối Báo cáo thực hiện của một YCBG hoặc ĐMH (nút, giai đoạn, hồ sơ). | đăng nhập |  | tự dò: v2 `procurement`, v2 dùng chung |
