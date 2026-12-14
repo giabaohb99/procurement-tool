@@ -183,6 +183,11 @@ export interface DataTableProps<T> {
    */
   getRowHref?: (row: T) => string | undefined
   /**
+   * Mở hàng bằng bàn phím (bao-CR-810 D16, màn danh sách bỏ cột Thao tác): mỗi hàng nhận focus bằng Tab, nhấn Enter chạy
+   * `onRowClick`. Bật riêng từng màn (mặc định tắt) để không đổi thứ tự Tab của các màn đang có nút trong hàng.
+   */
+  rowKeyboardOpen?: boolean
+  /**
    * Bấm ĐÚP vào một hàng — cộng thêm, không đổi hành vi mặc định của
    * `onRowClick` (vẫn chạy trên MỌI cú bấm, kể cả cú đầu của một lượt bấm
    * đúp). Dùng cho màn cần tách "chọn" (bấm thường) khỏi "mở" (bấm đúp) kiểu
@@ -336,6 +341,7 @@ export function DataTable<T>({
   errorMessage = 'Không tải được danh sách. Kiểm tra kết nối hoặc quyền truy cập.',
   onRowClick,
   getRowHref,
+  rowKeyboardOpen = false,
   onRowDoubleClick,
   rowClassName,
   onRowHover,
@@ -444,6 +450,7 @@ export function DataTable<T>({
   const tableRef = useRef<HTMLTableElement>(null)
 
   const columnCount = visibleColumns.length
+  const keyboardOpen = rowKeyboardOpen && Boolean(onRowClick)
   const widthOf = (column: DataTableColumn<T>) => layout.columnWidths[column.key] ?? column.width
 
   /**
@@ -873,8 +880,20 @@ export function DataTable<T>({
                   className={cn(
                     ROW_BG,
                     (onRowClick || getRowHref) && 'cursor-pointer',
+                    keyboardOpen && 'focus-visible:bg-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                     rowClassName?.(row),
                   )}
+                  tabIndex={keyboardOpen ? 0 : undefined}
+                  onKeyDown={
+                    keyboardOpen
+                      ? (event) => {
+                          //  Chỉ khi focus ĐANG Ở hàng: Enter trong ô nhập / nút con thuộc về chính ô đó.
+                          if (event.key !== 'Enter' || event.target !== event.currentTarget) return
+                          event.preventDefault()
+                          onRowClick?.(row)
+                        }
+                      : undefined
+                  }
                   onClick={(event) => {
                     //  Bấm trúng ô tick chọn (kể cả phần đệm quanh ô vuông) là CHỌN dòng, không phải mở chi tiết
                     //  (anh Được 07/12/2026, màn Quyền kết nối) — `createSelectionColumn` chỉ chặn nổi bọt trên ô vuông.
