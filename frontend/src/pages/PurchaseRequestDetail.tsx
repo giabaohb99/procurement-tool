@@ -117,7 +117,8 @@ export default function PurchaseRequestDetail() {
   const [itemGroups, setItemGroups] = useState<any[]>([])
   const [groups, setGroups] = useState<string[]>([])
   const [units, setUnits] = useState<string[]>([])
-  const [warehouses, setWarehouses] = useState<{ code: string; name: string }[]>([])
+  //  bao-CR-810 phần A: `purchasable` = false là kho hệ thống / kho con, không cho chọn (nhãn dòng cũ vẫn tra cả danh sách).
+  const [warehouses, setWarehouses] = useState<{ code: string; name: string; purchasable?: boolean }[]>([])
   const [employees, setEmployees] = useState<any[]>([])
   // bao-CR-499: người DUYỆT ĐƯỢC chứng từ — nguồn ô "Trưởng phòng phê duyệt" (chỉ nạp khi ô còn chọn được).
   const [approverCands, setApproverCands] = useState<any[]>([])
@@ -165,7 +166,7 @@ export default function PurchaseRequestDetail() {
     api.get('/api/companies', { params: { page_size: 200 } }).then((r) => setCompanies(r.data.data.items)).catch(() => {})
     api.get('/api/item-groups', { params: { page_size: 500 } }).then((r) => { setItemGroups(r.data.data.items); setGroups(r.data.data.items.map((x: any) => x.name)) }).catch(() => {})
     api.get('/api/units', { params: { page_size: 200 } }).then((r) => setUnits(r.data.data.items.map((x: any) => x.name))).catch(() => {})
-    api.get('/api/warehouses', { params: { page_size: 200 } }).then((r) => setWarehouses(r.data.data.items.map((x: any) => ({ code: x.code, name: x.name })))).catch(() => {})
+    api.get('/api/warehouses', { params: { page_size: 200 } }).then((r) => setWarehouses(r.data.data.items.map((x: any) => ({ code: x.code, name: x.name, purchasable: x.purchasable })))).catch(() => {})
     api.get('/api/employees', { params: { page_size: 1000 } }).then((r) => setEmployees(r.data.data.items)).catch(() => {}).finally(() => setEmpLoaded(true))
     api.get('/api/departments', { params: { page_size: 500 } }).then((r) => setDepartments(r.data.data.items)).catch(() => {})
   }, [])
@@ -367,7 +368,7 @@ export default function PurchaseRequestDetail() {
       : []),
   ]
   const employeeOptions = employees.map(e => ({ value: e.full_name, label: e.full_name }))
-  const warehouseOptions = warehouses.map(w => ({ value: w.name, label: `${w.code} - ${w.name}` }))
+  const warehouseOptions = warehouses.filter(w => w.purchasable !== false).map(w => ({ value: w.name, label: `${w.code} - ${w.name}` }))
   // Nhãn hiển thị "MÃ - Tên" cho kho đã lưu (giá trị lưu vẫn là name); fallback name nếu không tìm thấy
   const whLabel = (name: string) => { const w = warehouses.find(w => w.name === name); return w ? `${w.code} - ${w.name}` : name }
 
@@ -1350,7 +1351,7 @@ export default function PurchaseRequestDetail() {
                         {editable ? (
                           <select className="cell-input" value={it.warehouse || ''} onChange={(e) => setWarehouse(i, e.target.value)} style={{ width: '100%' }}>
                             <option value="">-- Kho --</option>
-                            {warehouses.map((w) => <option key={w.name} value={w.name}>{w.code} - {w.name}</option>)}
+                            {warehouses.filter((w) => w.purchasable !== false).map((w) => <option key={w.name} value={w.name}>{w.code} - {w.name}</option>)}
                           </select>
                         ) : <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }} title={whLabel(it.warehouse)}>{it.warehouse ? whLabel(it.warehouse) : ''}</span>}
                       </td>

@@ -2350,7 +2350,7 @@ export default function PurchaseOrderDetail() {
                     )}
                     <div className="form-row"><label>Kho nhận mặc định<Req /></label>
                       <SearchSelect autoSelectSingle value={it.warehouse_code ?? ''} disabled={deSau} placeholder="Chọn/tìm kho…"
-                        options={warehouses.map((w) => ({ value: w.code, label: `${w.code} — ${w.name}` }))}
+                        options={warehouses.filter((w) => w.purchasable !== false).map((w) => ({ value: w.code, label: `${w.code} — ${w.name}` }))}
                         onChange={(v) => setItem(ii, { warehouse_code: v })} />
                     </div>
                     <div className="form-row"><label>SL yêu cầu<Req /></label><NumberInput decimals value={it.qty_request} disabled={de} onChange={(v) => setItem(ii, { qty_request: v })} /></div>
@@ -2453,7 +2453,7 @@ export default function PurchaseOrderDetail() {
                           <td><NumberInput className="cell-input" style={{ width: 44 }} value={d.delivery_no} disabled={dis} onChange={(v) => setDelivery(ii, di, { delivery_no: v })} /></td>
                           <td>
                             <select className="cell-input" style={{ width: 120 }} value={d.warehouse_code ?? ''} disabled={dis} onChange={(e) => setDelivery(ii, di, { warehouse_code: e.target.value })} title="Kho nhận">
-                              <option value="">—</option>{warehouses.map((w) => <option key={w.id} value={w.code}>{w.code}</option>)}
+                              <option value="">—</option>{warehouses.filter((w) => w.purchasable !== false).map((w) => <option key={w.id} value={w.code}>{w.code}</option>)}
                             </select>
                           </td>
                           <td>

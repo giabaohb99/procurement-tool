@@ -19,7 +19,11 @@ import { WarehouseStockTab } from '../components/warehouse-stock-tab'
 import type { Warehouse } from '../types/warehouse'
 import { WAREHOUSE_COLUMNS } from './warehouse-columns'
 
-const WAREHOUSE_TYPE_OPTIONS = WAREHOUSE_TYPE.map((option) => ({ value: option.value, label: option.label }))
+//  bao-CR-810 phần A (N7): Đang vận chuyển, Kho cảng là kho hệ thống do máy tạo, không chọn tay (máy chủ cũng từ chối).
+const SYSTEM_WAREHOUSE_TYPES: readonly number[] = [WAREHOUSE_TYPE_CODE.TRANSIT, WAREHOUSE_TYPE_CODE.PORT]
+const WAREHOUSE_TYPE_OPTIONS = WAREHOUSE_TYPE.filter((option) => !SYSTEM_WAREHOUSE_TYPES.includes(Number(option.value))).map(
+  (option) => ({ value: option.value, label: option.label }),
+)
 
 /** Ô chọn tham chiếu của biểu mẫu: số dương là id, còn lại (rỗng, 0, mảng mặc định của ô tự vẽ) là chưa chọn. */
 function toRefId(value: unknown): number | null {
@@ -172,7 +176,7 @@ export const WAREHOUSE_CRUD_CONFIG: CrudConfig<Warehouse> = {
       section: 'Sổ kho sản xuất',
       options: WAREHOUSE_TYPE_OPTIONS,
       defaultValue: WAREHOUSE_TYPE_CODE.UNSET,
-      hint: 'Đang vận chuyển và Kho cảng là kho hệ thống do máy tạo.',
+      hint: 'Đang vận chuyển và Kho cảng là kho hệ thống do máy tạo, không chọn ở đây.',
     },
     {
       name: 'is_group',

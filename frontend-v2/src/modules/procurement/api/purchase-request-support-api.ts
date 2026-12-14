@@ -93,6 +93,13 @@ export interface WarehouseOption {
   id: number
   code: string
   name: string
+  /** bao-CR-810 phần A: máy chủ gắn; `false` là kho hệ thống / kho con, không cho chọn ở YCMH, ĐMH. */
+  purchasable?: boolean
+}
+
+/** Kho cho ô chọn của YCMH, ĐMH (plan Kho mục 4.4: chỉ kho vật lý). Nhãn dòng cũ vẫn tra trên cả danh sách. */
+export function purchasableWarehouses<T extends { purchasable?: boolean }>(items: readonly T[] | undefined): T[] {
+  return (items ?? []).filter((item) => item.purchasable !== false)
 }
 
 export interface UnitOption {

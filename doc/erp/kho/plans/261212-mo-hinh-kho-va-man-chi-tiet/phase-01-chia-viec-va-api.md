@@ -63,8 +63,13 @@ Tên đường dưới là đề xuất; Agent 2 được đổi nhưng phải g
 - `WarehouseType` thêm `PORT = 5` (Kho cảng). `TRANSIT` chỉ còn là Đang vận chuyển.
 - Cột mới: `ward`, `province`, `contact_email`, `receiving_hours`, `sort_order` (thứ tự cột kho con). Ghi chú giao hàng dùng `note`.
 - Bộ mã khai ở `backend/app/core/stock_codes.py` (nạp qua `code_sets.py`), sinh bản TypeScript bằng `gen_status_ts.py`.
-  `SubWarehouseKind` có thêm `NONE = 0` (kho tổng, kho vật lý, kho cũ chưa xếp). Migration `stock815` tạo `KHOTONG`, `VANCHUYEN`
-  (kho con `VANCHUYEN1`), `KHOCANG` (kho con `KHOCANG1`). Kho cảng vẫn chọn được ở ĐMH (hàng nhập khẩu nhận ở cảng).
+  `SubWarehouseKind` có thêm `NONE = 0` (kho tổng, kho vật lý, kho cũ chưa xếp, và kho con `VANCHUYEN1`). Migration `stock815` tạo
+  `KHOTONG`, `VANCHUYEN` (kho con `VANCHUYEN1` *Hàng đang đi đường*, không mang loại kho con: tình trạng của dòng quyết định), `KHOCANG`
+  (kho con `KHOCANG1` *Hàng về cảng* Dùng được, `KHOCANGQ` *Chờ thông quan* Chờ kiểm). Kho con hệ thống chép loại địa điểm của cha (4 / 5).
+  Migration `stock818` sửa `VANCHUYEN1` ở DB đã chạy bản đầu của `stock815`.
+- **Ô chọn kho của YCMH, ĐMH chỉ hiện kho vật lý** (plan 4.4; đính chính 14/12: Kho cảng KHÔNG chọn được ở ĐMH, việc nhận ở cảng thuộc
+  bước nhận). `GET /api/warehouses` trả thêm `purchasable` cho mỗi dòng; ô chọn của v1, v2 lọc theo cờ này, nhãn của dòng cũ vẫn tra trên
+  cả danh sách. Luật ở `catalog/warehouse_rules.py::is_purchasing_warehouse` (kho cũ chưa xếp giữ luật cũ tới khi chạy script chuyển dữ liệu).
 
 ### 3.2. Đường API
 
@@ -79,6 +84,8 @@ Tên đường dưới là đề xuất; Agent 2 được đổi nhưng phải g
 | `GET /api/stock/transit-docs` | Màn 3 | Phiếu đang vận chuyển, số ngày, lọc quá N ngày |
 | `GET /api/stock/lookup?mode=item\|sub` | Màn 8 | `item`: dùng được, lỗi, chờ kiểm, đang vận chuyển, Kho cảng, kho tổng, hủy, ĐMH đang về, BQ, giá trị, mức, tình trạng. `sub`: mỗi mã mỗi kho con một dòng (có giữ hộ) |
 | `GET /api/stock/items/{product_code}?site_id=` | Màn 7 | Không có `site_id` = Kho tổng. Số theo kho con, tiền trong kỳ (đầu kỳ, nhập, xuất, cuối kỳ), các lần nhập xuất kèm tiền, các ĐMH của mã (lần giao, YCTT, đã trả) |
+| `POST /api/stock/subs/{id}/qc-done` | Màn 2, 9 (cụm c) | *Kiểm xong* ở kho con Chờ kiểm: mỗi dòng (công ty, mã, thương hiệu, lô, chủ hàng) số đạt, số không đạt; máy tách phiếu chuyển theo C1, xác nhận trong một giao dịch. Dạng dữ liệu ở `api.md` mục 2 |
+| `GET /api/stock/sites/{id}/keepers`, `POST` cùng đường, `DELETE /api/stock/sites/{id}/keepers/{keeper_id}` | Màn 4 (cụm b) | Gán thủ kho theo kho vật lý (gồm mọi kho con), thay tab Thủ kho cũ (plan mục 6, 7.2) |
 | `POST /api/stock/docs/{id}/receive` | Màn 6 (đợt 2) | Kho đến nhận phiếu chuyển hai bước, số thực nhận, cách xử lý phần thiếu (còn trên đường, hao hụt, lỗi) |
 
 **Đã chốt 12/12/2026 (Agent 2, theo đề xuất dạng dữ liệu của Agent 4):** dạng trả về đầy đủ ở `doc/erp/kho/tai-lieu-ky-thuat/api.md`
@@ -88,10 +95,31 @@ tên trường `incoming_qty` (ĐMH đang về), `by_site` / `by_sub` (số theo
 
 Luật số theo mục 3 của `plan.md` bản 0.3 (bảng theo từng cấp 3.1). Đổi tên so với bản phác 8: cột *Đang chuyển tới* thành **Đang tới**, *Thiếu* thành **Thiếu so với mức**; báo cáo đề xuất đặt dùng **Cần đặt thêm**. Dòng gộp nhiều công ty chỉ trả tiền khi người xem được xem tiền mọi công ty trong dòng (plan 3.2); màn 3, 7, 8 nhận tham số `company_id`.
 
+`SubOut` (cây kho, sửa kho con) có thêm `item_count`: số mã đang có tồn khác 0 trong kho con đó.
+
 ### 3.3. Thay đổi mã cũ (Agent 2)
 
 Theo mục 6 và 7 của `plan.md`: bỏ kiểm vòng lặp cha ở `catalog/warehouse_rules.py`, suy `condition` và `owner_type` từ loại kho con nhận,
 script chuyển dữ liệu cũ (chạy thử in danh sách trước; chỉ chạy ở local), bỏ `is_group` / `is_defect` / `uses_stock_ledger` khỏi API ghi.
+
+Sửa theo bản rà bước 1 ([reports/ra-ma-phan-a-buoc-1.md](reports/ra-ma-phan-a-buoc-1.md)), ngày 14/12/2026:
+
+| Điểm | Đã sửa |
+|---|---|
+| N1 | Kho con hệ thống mang loại của cha (4 / 5): KB13 và form phiếu dò *đang đi đường* đúng (cụm a) |
+| N2 | `NON_PURCHASING_WAREHOUSE_TYPES` thêm Kho cảng; `is_purchasing_warehouse` chỉ nhận kho vật lý thường, loại mọi kho con và `VANCHUYEN1` |
+| N3 | Cờ `purchasable` + lọc ô chọn kho YCMH / ĐMH ở v1, v2; danh mục cũ và CSV không sửa / xóa dòng hệ thống (kể cả kho con của chúng); `VANCHUYEN1` đổi tên *Hàng đang đi đường* |
+| N4 | `stock815` gặp mã trùng mà không phải dòng máy tạo thì dừng kèm câu báo mã; đường lùi chỉ xóa dòng máy tạo |
+| N5 | `VANCHUYEN1` loại 0 (`stock815` mới + `stock818` cho DB cũ); chú thích `warehouse_schema.py` chỉ còn `None` ở Đang vận chuyển |
+| N6 | Bài kiểm: bộ mã `warehouse_level`, `sub_warehouse_kind`, `PORT`; mẫu kho con và luật số theo plan 2.3, 2.4; schema `SiteCreate`; cờ `purchasable`, bảy trường của `/api/warehouses`; `item_count` |
+| N7 | Danh mục cũ (form v2, API, CSV) không tạo / đổi sang loại 4, 5 |
+| G1, G2, G3, G6 | `_columns()` thay `Column.copy()`; câu Kho cảng ở 3.1; chú thích `export_log/registry.py`; chú thích `WarehouseType` |
+
+**Cách thử migration ở local** (người rà lặp lại được; không đụng DB dùng chung): dựng MySQL riêng
+`docker run -d --rm --name kho815db --network kho815net -e MYSQL_ROOT_PASSWORD=... -e MYSQL_DATABASE=kho815_thu mysql:8.4`, tạo
+`tab_warehouse`, `tab_item_group` tối thiểu và `alembic_version` = `stock814`, rồi chạy `alembic upgrade stock815` / `downgrade stock814` /
+`upgrade stock815` trong ảnh `procurement-tool-api` với `DB_HOST=kho815db`. Ba ca: mã `KHOCANG` của người dùng có sẵn (phải dừng, không
+ghi đè), lên / lùi / lên, và `stock818` (thêm dòng `mancc815` vào `alembic_version` để qua bản gộp `gopsp817`).
 
 ## 4. Lượt rà thiết kế
 
@@ -99,6 +127,10 @@ Lượt rà theo vai thủ kho và kế toán xong ngày 12/12/2026: [reports/ra
 Năm điểm chặn đã gỡ ở `plan.md` bản 0.3. Phần chờ kế toán xác nhận (plan mục 8) không chặn lập trình.
 
 ## 5. Chỗ dừng ngày 12/12/2026
+
+**Phần A (Agent 2):** cụm (a) đẩy `cdb1551e3` ngày 12/12. Ngày 14/12 sửa N1..N7 của bản rà bước 1 (mục 3.3), thêm `item_count`, ghi hợp
+đồng *Kiểm xong* và gán thủ kho theo kho vật lý (mục 3.2). Việc kế: sửa theo bản rà cụm (a) (`reports/ra-ma-phan-a-cum-a.md`) khi A1
+gửi, rồi mới mở cụm (b). Script xếp loại kho vẫn chỉ in, chưa chạy trên DB dev.
 
 **Phần C (Agent 4), commit `4aa038f61`:** xong giao diện màn 3 Kho tổng, màn 8 Tồn kho, màn 7 Chi tiết một mã theo schema máy chủ
 `35bb60a47`, chạy bằng dữ liệu giả trong bài kiểm; đã gỡ màn Tồn kho sản xuất cũ (đường cũ chuyển hướng sang màn 8). Hai màn

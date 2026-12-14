@@ -10,10 +10,11 @@ from app.core.status_catalog import Code, CodeSet, register
 
 
 class WarehouseType(IntEnum):
-    """Loại địa điểm — cột `tab_warehouse.warehouse_type`, chỉ có nghĩa ở kho vật lý (cấp 1, `WarehouseLevel.SITE`).
+    """Loại địa điểm — cột `tab_warehouse.warehouse_type`. Luật đích (sau khi chạy script chuyển dữ liệu): loại đặt ở kho vật lý
+    (cấp 1, `WarehouseLevel.SITE`), kho con chép loại của kho vật lý. Kho cũ chưa xếp (cấp 2 không cha) vẫn mang loại thật của nó.
 
     Mô hình ba cấp: `doc/erp/kho/plans/261212-mo-hinh-kho-va-man-chi-tiet/plan.md` mục 2. `TRANSIT` và `PORT` là hai kho hệ thống
-    do máy tạo, không sửa, không xóa.
+    do máy tạo, không sửa, không xóa, không tạo tay.
     """
 
     UNSET = 0        # chưa phân loại (mọi kho có trước bao-CR-810)
@@ -258,9 +259,9 @@ RECEIPT_DELTA_DIRECTION_SET = _set("receipt_delta_direction", "Chiều phần ch
 RECEIPT_DELTA_CAUSE_SET = _set("receipt_delta_cause", "Lý do phần chênh số nhận", RECEIPT_DELTA_CAUSE_LABELS)
 RECEIPT_DELTA_STATE_SET = _set("receipt_delta_state", "Trạng thái phần chênh số nhận", RECEIPT_DELTA_STATE_LABELS)
 
-#  Kho loại này không cho chọn ở yêu cầu mua hàng, đơn mua hàng: hàng mua không về Đang vận chuyển. Kho cảng VẪN chọn được
-#  (hàng nhập khẩu nhận ở cảng, plan mục 4.4).
-NON_PURCHASING_WAREHOUSE_TYPES = frozenset({int(WarehouseType.TRANSIT)})
+#  Kho loại này không cho chọn ở yêu cầu mua hàng, đơn mua hàng. Plan mục 4.4: ô chọn chỉ hiện kho vật lý; hàng nhập khẩu
+#  nhận ở Kho cảng là việc của bước NHẬN (thủ kho đổi kho con lúc nhận), ĐMH vẫn mang kho đích (plan 4.6).
+NON_PURCHASING_WAREHOUSE_TYPES = frozenset({int(WarehouseType.TRANSIT), int(WarehouseType.PORT)})
 
 #  Hai kho hệ thống (cấp 1), máy tạo ở migration `stock815`: không sửa, không xóa.
 SYSTEM_SITE_TYPES = frozenset({int(WarehouseType.TRANSIT), int(WarehouseType.PORT)})

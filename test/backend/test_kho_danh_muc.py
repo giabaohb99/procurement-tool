@@ -171,11 +171,19 @@ def test_nt05_ngung_dung_kho_con_hang_hoac_con_phieu_nhap_bi_chan(db, world, cli
 def test_nt06_kho_trung_chuyen_va_kho_tong_khong_chon_duoc_khi_mua_hang(db):
     from app.modules.catalog.warehouse_rules import is_purchasing_warehouse
 
+    #  Kho cũ chưa xếp (cấp 2 mặc định, không cha): luật chuyển tiếp giữ như trước bao-CR-810 phần A.
     assert is_purchasing_warehouse(_warehouse(db, "CTY", warehouse_type=1))
     assert is_purchasing_warehouse(_warehouse(db, "GC", warehouse_type=2))
     assert is_purchasing_warehouse(_warehouse(db, "CU"))                      # kho chưa phân loại vẫn chọn được như cũ
     assert not is_purchasing_warehouse(_warehouse(db, "DD", warehouse_type=4))
     assert not is_purchasing_warehouse(_warehouse(db, "TONG", warehouse_type=1, is_group=True))
+    #  Mô hình ba cấp (N2 của bản rà bước 1): chỉ kho vật lý thường; không Kho cảng, không kho tổng, không kho con.
+    assert is_purchasing_warehouse(_warehouse(db, "NM", warehouse_type=1, level=1, is_group=True))
+    assert not is_purchasing_warehouse(_warehouse(db, "CANG", warehouse_type=5, level=1, is_group=True))
+    assert not is_purchasing_warehouse(_warehouse(db, "KT", level=0, is_group=True))
+    assert not is_purchasing_warehouse(_warehouse(db, "NM1", warehouse_type=1, sub_kind=1), parent_level=1)
+    assert not is_purchasing_warehouse(_warehouse(db, "VC1", warehouse_type=4), parent_level=1)   # VANCHUYEN1: loại 0
+    assert is_purchasing_warehouse(_warehouse(db, "NL", warehouse_type=1), parent_level=2)        # con của kho tổng cũ chưa xếp
 
 
 def test_nt91_kho_da_co_phieu_khong_thanh_kho_tong_va_khong_tat_so_moi_khi_co_dong_so(db, world, client_as):
@@ -273,6 +281,41 @@ def test_bo_ma_kho_da_dang_ky_va_tinh_trang_hang_du_bon_so():
     assert [int(c) for c in StockCondition] == [1, 2, 3, 4]
     assert sets["stock_condition"].labels == {"1": "Dùng được", "2": "Lỗi", "3": "Thu hồi", "4": "Chờ kiểm"}
     assert sets["warehouse_type"].labels["4"] == "Đang vận chuyển"
+    #  bao-CR-810 phần A (N6): hai bộ mã mới và loại Kho cảng.
+    assert sets["warehouse_type"].labels["5"] == "Kho cảng"
+    assert sets["warehouse_level"].labels == {"0": "Kho tổng", "1": "Kho vật lý", "2": "Kho con"}
+    assert set(sets["sub_warehouse_kind"].labels) == {"0", "1", "2", "3", "4", "5"}
+    assert sets["sub_warehouse_kind"].labels["4"] == "Giữ hộ"
+
+
+def test_mau_kho_con_va_luat_so_theo_loai_khop_plan():
+    """Plan bản 0.4 mục 2.3 (bảng năm loại) và mục 2.4 (mẫu kho con)."""
+    from app.core.stock_codes import (SUB_CODE_SUFFIX, SUB_KIND_COUNTED, SUB_KIND_USABLE, SUB_KIND_VALUED, SUB_TEMPLATES,
+                                      SubWarehouseKind as K, WarehouseType as T)
+
+    def names(wtype):
+        return [(n, int(k)) for n, k in SUB_TEMPLATES[int(wtype)]]
+
+    assert names(T.COMPANY) == [("Nguyên liệu", 1), ("Bao bì", 1), ("Bán thành phẩm", 1), ("Thành phẩm", 1), ("Chờ kiểm", 2),
+                                ("Lỗi", 3), ("Hủy", 5)]
+    assert names(T.PROCESSOR) == [("Hàng DEGO", 1), ("Lỗi", 3), ("Hủy", 5), ("Giữ hộ", 4)]
+    assert names(T.TRADING) == [("Thành phẩm", 1), ("Hàng khách trả lỗi", 3), ("Hủy", 5)]
+    assert set(SUB_TEMPLATES) == {1, 2, 3}
+    assert SUB_KIND_COUNTED == {int(K.USABLE), int(K.PENDING_QC), int(K.DEFECT)}
+    assert SUB_KIND_VALUED == {int(K.USABLE), int(K.PENDING_QC), int(K.DEFECT), int(K.SCRAP)}
+    assert SUB_KIND_USABLE == {int(K.USABLE)}
+    assert {k: v for k, v in SUB_CODE_SUFFIX.items() if v} == {K.PENDING_QC: "Q", K.DEFECT: "L", K.SCRAP: "H", K.HELD: "G"}
+
+
+def test_schema_kho_vat_ly_tu_choi_email_sai_va_loai_he_thong():
+    from app.modules.stock.warehouse_schema import SiteCreate
+
+    with pytest.raises(ValidationError):
+        SiteCreate(code="NM", name="Nhà máy", warehouse_type=1, contact_email="khong-phai-email")
+    for wtype in (0, 4, 5):
+        with pytest.raises(ValidationError):
+            SiteCreate(code="NM", name="Nhà máy", warehouse_type=wtype)
+    assert SiteCreate(code="NM", name="Nhà máy", warehouse_type=1, contact_email="").contact_email == ""
 
 
 # ── Khóa của bảng tồn ────────────────────────────────────────────────────────────────────────────────
