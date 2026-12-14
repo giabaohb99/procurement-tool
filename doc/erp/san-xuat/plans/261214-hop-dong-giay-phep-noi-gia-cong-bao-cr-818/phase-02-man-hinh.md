@@ -107,9 +107,26 @@ tượng.
 Nút hiện khi có đủ `import.create`, `import.read` và quyền của đối tượng (hợp đồng: `contract.create` hoặc `contract.write`; giấy phép:
 `supplier.write`); máy chủ gác lại y hệt. Tệp quét không đi theo Excel, đính kèm sau ở chi tiết giấy phép hoặc chi tiết hợp đồng.
 
-## 8. Bài kiểm giao diện
+## 8. Bộ lọc (chủ dự án dặn 14/12/2026: rà lại, gom được thì gom, sửa màn cũ được)
+
+Rà màn đang chạy: màn Hợp đồng chỉ có hai ô lọc nhanh (*Bên ký kết*, *Trạng thái*), máy chủ đã nhận tham số `expiry` nhưng màn
+**chưa có ô nào gửi**, chưa lọc được *công ty ký*. Màn Nhà cung cấp: máy chủ đã nhận `is_processor`, `is_internal` nhưng màn chưa có ô.
+Mọi thay đổi ở màn cũ là **thêm ô**, không đổi ô cũ; tham số cũ gọi như cũ ra kết quả như cũ.
+
+| Màn | Lọc nhanh (hàng ô trên bảng) | Lọc nâng cao (thêm vào bộ lọc điều kiện) | Gom |
+|---|---|---|---|
+| Hợp đồng (cũ) | *Bên ký kết*, *Trạng thái* (giữ); thêm **Hạn** (Còn hạn / Sắp hết hạn / Hết hạn / Đang gia hạn / Không có ngày hết hạn), **Công ty ký**, chip **Hợp đồng gia công** | *Hợp đồng gia công*, *Đang gia hạn*, *Công ty ký* | *Đang gia hạn* là một lựa chọn của ô **Hạn**, không thành ô riêng. Khi bật chip gia công thì ô Hạn tính theo mốc 90 ngày (cùng nhãn cột Hạn); không bật thì vẫn 30 ngày như cũ |
+| Nhà cung cấp (cũ) | *Vai trò*, *Trạng thái* (giữ); thêm **Nơi gia công** (Có / Không) | *Nơi gia công*, *Nội bộ* | — |
+| Hạn giấy tờ nơi gia công (mới, khung D) | Ô tìm (mã hợp đồng, số giấy, tên nơi gia công); **Tình trạng** (mặc định *Cần chú ý* = hết hạn + sắp hết + đang gia hạn + thiếu ngày; chọn được từng nhãn hoặc *Tất cả*); **Loại** (Tất cả / Hợp đồng gia công / Giấy phép: tất cả / từng loại giấy); **Nơi gia công**; **Công ty ký**; **Mốc nhắc** (30 / 60 / 90 / 180 ngày, mặc định theo ô cấu hình) | Không cần (màn đã đủ ô nhanh) | Bốn ô số đầu màn **là** ô Tình trạng: bấm ô số đặt Tình trạng, không có bộ lọc thứ hai. *Loại hồ sơ* và *Loại giấy* gom thành một ô **Loại**. *Công ty ký* chỉ áp cho dòng hợp đồng (giấy phép không có công ty ký; chọn công ty thì dòng giấy phép vẫn hiện) |
+| Tab *Hợp đồng và giấy phép* (khung C) | Ô tích *Xem cả giấy đã thay* | — | Bảng ngắn, không cần thêm |
+
+Tham số máy chủ (phase-01 mục 5): `GET /api/contracts` thêm `is_processing`, `company_id`, giá trị `expiry=renewing` và
+`expiry=no_end` (chỉ thêm); `GET /api/processor-documents/due` nhận `q`, `state` (nhiều giá trị, mặc định `attention`), `kind`
+(`contract` | `license` | `license:<số loại>`), `supplier_id`, `company_id`, `within_days`.
+
+## 9. Bài kiểm giao diện
 
 `vitest` ở `src/modules/production`: cột *Còn lại* (dương, 0, âm, trống), nhãn đang gia hạn, ô tích tự tích theo cờ nơi gia công nhưng
 không ghi đè khi người dùng đã bỏ, bảng giấy phép không có cột nút và bấm dòng mở chi tiết, chi tiết giấy phép ẩn nút khi thiếu quyền,
 hộp gia hạn gửi đúng thân, màn hạn gửi bộ lọc khi bấm ô số, nút *Nhập Excel* ẩn khi thiếu một trong ba quyền và khóa đúng mã đối
-tượng.
+tượng, ô lọc mới của màn Hợp đồng và Nhà cung cấp gửi đúng tham số (mục 8).

@@ -8,8 +8,9 @@ Bản 0.2 (14/12/2026, theo chủ dự án qua A1): dữ liệu hợp đồng v�
 xong**. Bỏ mục *dữ liệu phòng gửi trước*; thay bằng **dữ liệu giả** để demo và kiểm thử trên dev (HGP-10) và **đường để phòng tự
 nhập** trên màn và từ Excel theo mẫu có báo dòng lỗi (HGP-09). Đội phần mềm không cần cầm dữ liệu thật.
 
-Trạng thái kế hoạch: **đang làm** (bước 1 của bốn cổng: viết kế hoạch → agent khác rà → chủ dự án duyệt kế hoạch và bản phác →
-lập trình). **Chưa viết mã.** Chi tiết: [dữ liệu](phase-01-du-lieu.md), [màn hình](phase-02-man-hinh.md),
+Trạng thái kế hoạch: **đang làm**. Chủ dự án đồng ý hướng bản 0.2 và cho viết mã ngày 14/12/2026 (dặn thêm: rà và gom bộ lọc, sửa
+màn cũ được, xem phase-02 mục 8); agent rà kế hoạch vẫn chạy song song, lỗi chặn sẽ sửa giữa chừng. Thứ tự làm: cụm 1 bảng, hàm kiểm,
+dữ liệu giả → cụm 2 màn → cụm 3 nhập Excel; quyết 16 làm sau cùng khi có kết quả rà. Chi tiết: [dữ liệu](phase-01-du-lieu.md), [màn hình](phase-02-man-hinh.md),
 [kiểm thử](phase-03-kiem-thu.md), [bản phác](mockup-hop-dong-giay-phep.html).
 
 Căn cứ: câu KH-5.1 vòng 1 phòng Sản xuất sửa ngày 12/12/2026 ([nghiên cứu 27](../../nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md)
