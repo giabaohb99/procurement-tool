@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.5 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 4 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+| 0.6 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Đã duyệt (rà vòng 4), đang viết mã | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
 
 Bản 0.5 (rà vòng 3): nút *Sửa* hợp đồng theo trường `can_edit` (S10); nút *Đánh dấu là nơi gia công* chỉ bật, không có nút tắt (S7);
 bài HDSD nói gán đủ hai vai trò (C8) và phòng chỉ nhập hợp đồng gia công (G7).

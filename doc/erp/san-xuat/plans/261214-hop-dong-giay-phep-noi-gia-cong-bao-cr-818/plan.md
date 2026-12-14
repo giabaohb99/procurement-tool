@@ -2,7 +2,12 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.5 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 4 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+| 0.6 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Đã duyệt (rà vòng 4), đang viết mã | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+
+Bản 0.6 (14/12/2026): [rà vòng 4](reports/ra-ke-hoach.md) **được duyệt**, không còn lỗi chặn. Sửa chữ ba điểm, không rà thêm vòng:
+tập nhãn pháp lý sản phẩm ra dòng cảnh báo là *1 và 4 đến 8* (S11, phase-01 mục 4 và 4.1); vai trò mới khai thêm `ROLE_DESCRIPTIONS`
+(S12, phase-01 mục 7); hàm lọc loại 7 chép thêm nhánh *mã chưa có hồ sơ*, khóa phụ `record_no`, khóa xếp giấy và luật tiền tố *Giấy*,
+C24 thêm ba mã (S13, phase-01 mục 4.1, phase-03 C24).
 
 Bản 0.5 (14/12/2026): sửa theo [rà vòng 3](reports/ra-ke-hoach.md) (mục *Vòng 3*, lỗi chặn C8), cách sửa A1 chốt. Bảng quyền không chở
 được hai phạm vi cho cùng entity trên một vai trò, nên tách **hai vai trò mẫu gán cùng nhau**: vai trò Kho giữ `contract` read, create

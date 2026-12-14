@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.5 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 4 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+| 0.6 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Đã duyệt (rà vòng 4), đang viết mã | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
 
 Bản 0.5 (rà vòng 3): K33 dựng người dùng bằng đúng hai vai trò seed, thêm `can_edit`; K35 thêm ca tắt cờ bị từ chối; thêm K36 (hoàn tác
 kiểm phạm vi từng dòng); C24 ép đi qua hàm tính lại; thêm C25, C26; người thử T đăng nhập bằng tài khoản có đủ hai vai trò.
@@ -87,7 +87,7 @@ phép thật của phòng. Ca K01 chỉ dùng bản sao cấu trúc và hợp đ
 | C21 | Hợp đồng duy nhất có `company_id = 0` | Thông tin `contract_company_unknown`, không ra `contract_other_company` |
 | C22 | Đường kiểm với nhà cung cấp không tồn tại | 404 |
 | C23 | Mã có hồ sơ áp dụng chỉ có một giấy loại 7 đã hết hạn và một giấy loại khác còn hạn | Nhóm pháp lý sản phẩm không ra dòng hết hạn (giấy loại 7 bị bỏ); nhóm hợp đồng lấy từ bảng hợp đồng |
-| C24 | Bài canh (S8): 20 mã đủ nhãn 5 đến 8 và đủ nhánh (không hồ sơ áp dụng; hồ sơ áp dụng mà không giấy có tình trạng; mã đánh dấu thiếu giấy tờ), **ép mọi mã đi qua** `_drop_processor_contract_docs` với `drop_types` rỗng | Nhãn và câu trùng kết quả `check_product_legal` từng mã |
+| C24 | Bài canh (S8, S13): khoảng 23 mã đủ nhãn **1 và 4 đến 8** và đủ năm nhánh (mã chưa có hồ sơ nào; không hồ sơ áp dụng; hồ sơ áp dụng mà không giấy có tình trạng; mã đánh dấu thiếu giấy tờ; hai hồ sơ áp dụng cùng tình trạng; một hồ sơ có hai giấy cùng tình trạng khác ngày hết hạn; nhãn loại giấy mở đầu bằng *Giấy*), **ép mọi mã đi qua** `_drop_processor_contract_docs` với `drop_types` rỗng | Nhãn và câu trùng kết quả `check_product_legal` từng mã |
 | C25 | Giấy loại 7: (a) hồ sơ áp dụng có giấy loại 7 hết hạn cùng một giấy loại khác sắp hết hạn; (b) hồ sơ áp dụng **chỉ có** một giấy loại 7 hết hạn, mã có nhãn trạng thái tay *đủ giấy tờ*; (c) như (b) mà mã đánh dấu *thiếu giấy tờ* | (a) nhãn *sắp hết hạn*, câu nói giấy loại khác; (b) nhãn theo trạng thái tay, không câu hết hạn; (c) nhãn thiếu giấy tờ, câu *Mã đang được đánh dấu thiếu giấy tờ pháp lý* | 
 | C26 | Hàm kiểm với 200 mã, một nửa có giấy loại 7 | Số truy vấn bằng ca 1 mã (lớp lọc không thêm truy vấn theo mã) |
 

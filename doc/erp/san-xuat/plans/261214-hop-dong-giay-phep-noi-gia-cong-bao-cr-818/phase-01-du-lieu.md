@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.5 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 4 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+| 0.6 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Đã duyệt (rà vòng 4), đang viết mã | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
 
 Bản 0.5 (rà vòng 3): hai vai trò mẫu gán cùng nhau, thêm vai trò `processing_contract_owner` (mục 7, C8); đường `processor-flag` chỉ bật
 (mục 2.4, S7); hàm lọc loại 7 chép đủ nhánh, bài canh ép đi qua hàm (mục 4.1, S8); hoàn tác kiểm phạm vi từng dòng (mục 9.1, S9);
@@ -159,7 +159,7 @@ check_processor(db, user, supplier_id, product_ids=[], company_id=None, on_date=
 | 1 Nơi gia công | `tab_supplier` theo id | Không tồn tại: 404. Chưa có cờ `is_processor`: dòng thông tin `supplier_not_processor` |
 | 2 Hợp đồng | Hợp đồng `is_processing = 1` của `party_code` nơi đó, `party_type = supplier`, chưa xóa mềm | Chọn hợp đồng tốt nhất (quyết 9). Không có hợp đồng hiệu lực: vàng `contract_missing` (câu nói rõ có hợp đồng chưa ký / đã thanh lý nếu có). Sắp hết: vàng `contract_expiring`. Hết hạn đang gia hạn: vàng `contract_renewing`. Hết hạn: đỏ `contract_expired`. Chỉ có hợp đồng của công ty khác: vàng `contract_other_company`. Hợp đồng có `company_id = 0`: thông tin `contract_company_unknown` (N7) |
 | 3 Giấy phép | `tab_supplier_license` đang dùng của nơi đó | Mỗi giấy sắp hết / hết hạn / đang gia hạn / thiếu ngày một dòng. Không có giấy nào: thông tin `license_none` (quyết 11) |
-| 4 Pháp lý sản phẩm | `product_ids` lọc qua `apply_scope(..., "product", ..., "read")`; `check_product_legal(db, ids, company_id, processor_id=supplier_id, today=on_date, warn_days=read_legal_warn_days(), detail=True)`, rồi **bỏ giấy loại 7** (mục 4.1) | Mỗi mã nhãn 5 đến 8 một dòng `product_legal_*` |
+| 4 Pháp lý sản phẩm | `product_ids` lọc qua `apply_scope(..., "product", ..., "read")`; `check_product_legal(db, ids, company_id, processor_id=supplier_id, today=on_date, warn_days=read_legal_warn_days(), detail=True)`, rồi **bỏ giấy loại 7** (mục 4.1) | Mỗi mã nhãn **1 và 4 đến 8** (`ProductLegalDisplay`: 1 thiếu giấy tờ, 4 sắp hết hạn, 5 thiếu ngày, 6 hết hạn đang gia hạn, 7 hết hạn, 8 không hồ sơ áp dụng) một dòng `product_legal_*` |
 | 5 Nơi được phép | `list_allowed_processors(db, ids, company_id, warn_days=read_legal_warn_days())` | Mã có giới hạn nơi làm mà nơi này không nằm trong danh sách: vàng `processor_not_allowed` |
 
 **Quyền (C2, A1 chốt):** đường gác `supplier.read`.
@@ -203,17 +203,24 @@ lọc trên kết quả `detail=True`:
   của P3.
 - Mã có giấy loại 7: bỏ các giấy đó khỏi từng hồ sơ, tính lại tình trạng hồ sơ bằng `record_state` (hàm công khai của P3), rồi chọn
   nhãn trong một hàm nhỏ `_drop_processor_contract_docs(check, drop_types)` ở `check_service.py`, chú thích nguồn luật là
-  `legal_check._assemble`. Hàm chép **đủ mọi nhánh** của `_assemble`, không chỉ bước *nhãn = tình trạng + 2*:
-  - không có hồ sơ nào áp dụng (`excluded_by`): nhãn 8, câu *chưa có hồ sơ áp dụng* như P3;
-  - có hồ sơ áp dụng nhưng mọi hồ sơ tình trạng 0 (ví dụ hồ sơ **chỉ có** giấy loại 7, bỏ đi thì không còn giấy): rơi khỏi nhóm chọn,
-    dùng nhãn trạng thái tay của mã (`legal_status`), cộng nhánh *thiếu giấy tờ* với câu riêng như P3;
-  - còn lại: hồ sơ áp dụng có tình trạng tốt nhất, nhãn = tình trạng + 2, câu khi nhãn từ *sắp hết hạn* trở lên.
-  Câu cảnh báo tự lập theo cùng mẫu câu P3 (loại giấy, số, ngày, số hồ sơ; che theo quyền như bảng trên). Ở bản `detail`, `valid_to` đã
-  là chuỗi ISO nên không gọi lại được `_worst_document_sentence` (cần `date`); hàm đổi chuỗi về ngày trước khi lập câu.
-  `legal_status` của mã lấy kèm khi lọc phạm vi mã ở bước 4 (cùng truy vấn), không thêm truy vấn theo mã.
-- Bài kiểm canh (S8): ép **mọi** mã đi qua `_drop_processor_contract_docs` với `drop_types` rỗng (không bỏ giấy nào) trên 20 mã đủ
-  nhãn 5 đến 8 và đủ các nhánh trên; kết quả phải **trùng** `check_product_legal` (bắt lệch khi P3 đổi luật). Thêm hai ca có giấy
-  loại 7: hồ sơ có loại 7 cùng giấy khác; hồ sơ **chỉ có** loại 7 (phase-03 C24, C25).
+  `legal_check._assemble`. Hàm chép **đủ mọi nhánh** của `_assemble`, đúng thứ tự xét của P3, không chỉ bước *nhãn = tình trạng + 2*:
+  1. mã **chưa có hồ sơ nào** (danh sách hồ sơ rỗng, gồm cả mã chưa gắn tên pháp lý): nhãn trạng thái tay của mã (`legal_status`),
+     không câu. Xét **trước** nhánh 2 (S13);
+  2. có hồ sơ mà không hồ sơ nào áp dụng (`excluded_by`): nhãn 8, câu *chưa có hồ sơ áp dụng (loại bởi: ...)* kê chiều theo thứ tự P3;
+  3. có hồ sơ áp dụng nhưng mọi hồ sơ tình trạng 0 (ví dụ hồ sơ **chỉ có** giấy loại 7, bỏ đi thì không còn giấy): rơi khỏi nhóm chọn,
+     dùng nhãn trạng thái tay của mã;
+  4. còn lại: hồ sơ áp dụng chọn bằng `min` theo khóa **(tình trạng, `record_no`)** (hai hồ sơ cùng tình trạng thì lấy hồ sơ số nhỏ
+     hơn), nhãn = tình trạng + 2, có câu khi nhãn từ 4 *sắp hết hạn* trở lên;
+  5. cuối hàm, áp **mọi nhánh**: nhãn 1 *thiếu giấy tờ* mà chưa có câu thì câu *Mã đang được đánh dấu thiếu giấy tờ pháp lý*.
+  Câu giấy xấu nhất chép đúng `_worst_document_sentence` (S13): chọn giấy bằng `max` theo khóa (tình trạng, ngày hết hạn **sớm nhất**,
+  ngày trống xếp cuối); tên = nhãn loại giấy + số giấy; tiền tố *Giấy* **bỏ** khi nhãn loại đã mở đầu bằng *Giấy*; bốn mẫu câu theo
+  tình trạng; đuôi *(hồ sơ số N)*. Che theo quyền như bảng trên. Ở bản `detail`, `valid_to` đã là chuỗi ISO nên không gọi lại được
+  `_worst_document_sentence` (cần `date`); hàm đổi chuỗi về ngày trước khi lập câu. `legal_status` của mã lấy kèm khi lọc phạm vi mã ở
+  bước 4 (cùng truy vấn), không thêm truy vấn theo mã.
+- Bài kiểm canh (S8, S13): ép **mọi** mã đi qua `_drop_processor_contract_docs` với `drop_types` rỗng (không bỏ giấy nào) trên các mã
+  đủ nhãn **1 và 4 đến 8** và đủ năm nhánh trên, gồm ba mã: một mã chưa có hồ sơ nào; một mã có hai hồ sơ áp dụng cùng tình trạng;
+  một hồ sơ có hai giấy cùng tình trạng khác ngày hết hạn. Kết quả phải **trùng** `check_product_legal` (bắt lệch khi P3 đổi luật).
+  Thêm các ca có giấy loại 7: hồ sơ có loại 7 cùng giấy khác; hồ sơ **chỉ có** loại 7 (phase-03 C24, C25).
 - Khi P3 thêm tham số bỏ loại giấy thì xóa hàm này (plan quyết 18, cột *Nếu đổi*).
 
 ## 5. Đường API
@@ -272,7 +279,14 @@ vi `own`* (C8). Tách thành **hai vai trò mẫu**, quản trị gán **cùng n
 | `admin` | đủ (như mọi khóa) |
 
 Vai trò mới **không cần entity mới** (dùng `contract` có sẵn); khai một mục trong `STD_ROLES` cạnh bốn vai trò Kho, kèm chú thích
-bao-CR-818 (tên vai trò chỉ xuất hiện ở `seed.py`, không có sổ nào khác phải khai). Không giao `contract.delete` cho vai trò nào của phòng.
+bao-CR-818. Tên vai trò chỉ xuất hiện ở `seed.py`, nhưng trong tệp đó có **hai chỗ** phải khai (S12): mục `STD_ROLES` và một dòng
+`ROLE_DESCRIPTIONS["processing_contract_owner"]` = *Sửa hợp đồng gia công do chính mình lập; gán kèm vai trò Kho sản xuất* (seed điền
+qua `fill_role_description`; màn vai trò theo bao-CR-428 dựa vào câu mô tả). Không giao `contract.delete` cho vai trò nào của phòng.
+
+Ghi cho người viết mã: thêm khóa `supplier_license` làm đỏ bốn bài đếm `len(ENTITIES) == 97` (`test_pham_vi_khai_du_b07.py`,
+`test_san_pham_p4_quyen_va_canh_cr814.py`, `test_san_pham_p5_quyen_api_cr815.py`, `test_san_pham_p6_vai_tro_mau_cr816.py`): **nâng số**
+lên 98 theo skill `them-entity-moi`, không bỏ bài. `can_edit` dùng chung đúng điều kiện của `_in_scope(..., "write")` ở
+`contract/controller.py` để nút và đường `PATCH` không lệch nhau.
 
 Phạm vi `own` của `contract` là `created_by = người gọi` (`SCOPE_FIELDS["contract"]` có khóa `owner`, `core/scoping.py`). Hệ quả, kiểm
 lại khi viết mã:
