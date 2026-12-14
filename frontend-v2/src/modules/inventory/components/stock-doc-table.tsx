@@ -1,8 +1,6 @@
-import { Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
 
 import { useAuthStore } from '@/core/auth/auth-store'
 import { usePermission } from '@/core/authorization/use-permission'
@@ -16,9 +14,7 @@ import { useClearUrlParams, useSetUrlParams, useUrlParamState } from '@/shared/h
 import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
 import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import type { ListParams } from '@/shared/types/api'
-import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
-import { confirm } from '@/shared/ui/confirm-dialog'
 import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
 import { SearchField } from '@/shared/ui/search-field'
@@ -36,7 +32,7 @@ import {
   useSupplierSearch,
   useUserSearch,
 } from '../hooks/use-stock-catalog'
-import { useStockDocMutations, useStockDocs } from '../hooks/use-stock-docs'
+import { useStockDocs } from '../hooks/use-stock-docs'
 import type { StockDoc } from '../types/stock-doc'
 import { buildStockDocListParams, OPEN_STATUSES, STATUS_ALL } from '../utils/stock-doc-list-params'
 import { displayDocNo, reversalLabel, toNumber } from '../utils/stock-doc-form'
@@ -78,7 +74,6 @@ export function StockDocTable({
 }: StockDocTableProps) {
   const navigate = useNavigate()
   const { can } = usePermission()
-  const canDelete = can('stock_doc', 'delete')
 
   const { value: keyword, setValue: setKeyword, debouncedValue } = useUrlSearchParam(`${paramPrefix}q`)
   const [docType, setDocType] = useUrlParamState(`${paramPrefix}doc_type`, ALL)
@@ -123,7 +118,6 @@ export function StockDocTable({
     ...(sortBy ? { sort_by: sortBy, sort_dir: sortDir } : {}),
   }
   const { data, isLoading, isError } = useStockDocs(params)
-  const { remove } = useStockDocMutations()
 
   const filtering =
     Boolean(debouncedValue) ||
@@ -131,27 +125,7 @@ export function StockDocTable({
     status !== OPEN_STATUSES ||
     Boolean(dateFrom || dateTo)
 
-  //  Chặn bấm đúp bằng ref (đổi ngay trong tick), `disabled` chỉ để báo hiệu — bẫy biểu mẫu thứ tư.
-  const deletingRef = useRef(false)
   const columns = useMemo<DataTableColumn<StockDoc>[]>(() => {
-    const handleDelete = async (doc: StockDoc) => {
-      if (deletingRef.current) return
-      const ok = await confirm({
-        title: 'Xóa phiếu nháp',
-        message: `Xóa hẳn phiếu nháp ${displayDocNo(doc)}? Phiếu nháp chưa đổi tồn nên xóa không ảnh hưởng số tồn.`,
-        confirmLabel: 'Xóa phiếu',
-      })
-      if (!ok) return
-      deletingRef.current = true
-      try {
-        await remove.mutateAsync(doc.id)
-        toast.success('Đã xóa phiếu nháp')
-      } catch {
-        //  Toast lỗi chung của `httpClient` đã báo (vd phiếu vừa được người khác xác nhận).
-      } finally {
-        deletingRef.current = false
-      }
-    }
     return [
       {
         key: 'doc_no',
@@ -255,31 +229,8 @@ export function StockDocTable({
         width: 150,
         cell: (doc) => doc.posted_by_name ?? '',
       },
-      {
-        key: 'actions',
-        header: 'Thao tác',
-        width: 80,
-        align: 'center',
-        hideable: false,
-        cell: (doc) =>
-          canDelete && doc.status === STOCK_DOC_STATUS_CODE.DRAFT && !doc.is_auto ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={`Xóa phiếu nháp ${displayDocNo(doc)}`}
-              title="Xóa phiếu nháp"
-              onClick={(event) => {
-                event.stopPropagation()
-                void handleDelete(doc)
-              }}
-            >
-              <Trash2 className="size-4 text-destructive" />
-            </Button>
-          ) : null,
-      },
     ]
-  }, [canDelete, remove])
+  }, [])
 
   const selectClass = 'w-full md:w-44 h-9 text-xs'
   const filterControls = (
