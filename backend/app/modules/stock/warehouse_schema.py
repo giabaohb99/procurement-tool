@@ -446,6 +446,7 @@ class ItemKpi(BaseModel):
     avg_cost: Money = None
     value: Money = None
     min_qty: Qty | None = None
+    level_common: bool = False                  # ô mức có phần mức chung (cùng nghĩa cờ của dòng)
     short_qty: Qty | None = None
     reorder_qty: Qty | None = None
 

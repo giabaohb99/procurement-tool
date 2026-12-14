@@ -102,6 +102,7 @@ export interface StockDoc {
   ext_order_code: string
   sales_order_code: string
   cost_note: string
+  /** D17 (14/12/2026): màn phiếu không hiện, không gửi; chi phí mua sẽ là chứng từ riêng ở phần tiền. */
   extra_cost?: DecimalValue
   extra_cost_in_stock?: boolean
   extra_cost_note?: string
@@ -268,8 +269,6 @@ export interface StockDocHeaderDraft {
   ext_order_code: string
   sales_order_code: string
   cost_note: string
-  extra_cost: number
-  extra_cost_in_stock: boolean
   requested_by: number | null
   deliverer_name: string
   receiver_name: string

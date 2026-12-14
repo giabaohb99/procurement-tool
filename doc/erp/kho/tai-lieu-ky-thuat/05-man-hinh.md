@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.6 | 14/12/2026 | NSU209 (A1 Điều phối); Agent 2 viết bản 0.3 | Hiệu lực để lập trình. Bản 0.4 thêm D15 (ghi nhận nội bộ giữa kho con; chỉ vào Lỗi, Hủy mới cần phiếu chuyển dạng hủy). Viết lại theo bản phác 9 mà chủ dự án đã duyệt ngày 12/12/2026 (màu sắc, bố cục, cách bày theo bản phác) và các quyết định sau lượt rà | bao-CR-810 |
+| 0.7 | 14/12/2026 | NSU209 (A1 Điều phối); Agent 2 viết bản 0.3 | Hiệu lực để lập trình. Bản 0.7 thêm D17 (phiếu kho bỏ ô chi phí kèm lần nhập) , D18 (thủ kho không thấy, không nhập tiền) và D19 (giá theo ĐMH, sửa giá ĐMH tự cập nhật phiếu kho và tồn). Bản 0.4 thêm D15 (ghi nhận nội bộ giữa kho con; chỉ vào Lỗi, Hủy mới cần phiếu chuyển dạng hủy). Viết lại theo bản phác 9 mà chủ dự án đã duyệt ngày 12/12/2026 (màu sắc, bố cục, cách bày theo bản phác) và các quyết định sau lượt rà | bao-CR-810 |
 
 ## Cập nhật theo trả lời sửa 11–12/12 (bản 0.5, 14/12/2026)
 
@@ -730,7 +730,7 @@ phiếu; phiếu nháp và lập mới vẫn dùng biểu mẫu này. Đổi the
 | Chứng từ gốc | Có | Có | Có | Có (kiểm kê) |
 | Công ty mua | | Chỉ loại bán nội bộ | | |
 | Số hóa đơn, mã đơn kế toán, mã đơn Kinh doanh | Có | Có | | |
-| Chi phí kèm lần nhập, có cộng vào giá vốn | Có | | | |
+| Chi phí kèm lần nhập, có cộng vào giá vốn | **Bỏ theo D17**, làm ở chứng từ phân bổ chi phí mua | | | |
 | Khoản mục chi phí | | Loại hao hụt, đưa vào chi phí | | |
 | Người giao, người nhận, địa chỉ giao, tài xế, số xe | Có | Có | Có | |
 | Nhân sự yêu cầu, ghi chú, ghi chú in trên phiếu, tệp đính kèm | Có | Có | Có | Có |
@@ -913,6 +913,9 @@ con, bảng kê bỏ phiếu chuyển giữa hai kho con cùng mã Misa, giá tr
 | D14 | Theo đề xuất | Phần A cụm (c) |
 | D15 | **Chủ dự án chốt 14/12/2026.** Chuyển giữa hai kho con cùng kho vật lý là **ghi nhận nội bộ**: một bước, máy xác nhận ngay, không nháp, không duyệt, không in, không bắt lý do; danh sách Phiếu kho ẩn mặc định, sổ vẫn hiện. Chỉ đưa hàng **vào Lỗi hoặc Hủy** mới cần **phiếu chuyển dạng hủy** (có số, bắt lý do, in được). Plan bản 0.5 mục 4.1 | Phần A cụm (c), rồi C |
 | D16 | **Chủ dự án chốt 14/12/2026.** Màn **danh sách** của Kho **không có cột Thao tác** (bỏ các nút *Xem*, *Sửa*, *Mở phiếu* trên dòng). Bấm vào dòng (cả dòng, con trỏ hình bàn tay) là mở màn chi tiết; mọi việc *Sửa*, *Ngừng dùng*, *Gán thủ kho*, thêm kho con làm **trong màn chi tiết**. Áp cho: màn 1 (dòng kho vật lý mở màn 2, dòng Kho tổng mở màn 3, kho hệ thống mở màn 2 chỉ xem), màn 3 bảng *Đang vận chuyển* (dòng mở phiếu), màn 5 Phiếu kho, các bảng danh sách khác của Kho. Không áp cho bảng dòng **trong biểu mẫu** (nút xóa dòng của phiếu) và bảng con trong màn chi tiết (danh sách thủ kho) | Phần B (màn 1, 2), phần C (màn 3, 5) |
+| D17 | **Chủ dự án chốt 14/12/2026.** Phiếu kho **không có ô chi phí kèm lần nhập** (bỏ ô *Chi phí kèm lần nhập (chưa VAT)* và công tắc *Cộng vào giá vốn* trên màn và bản in). Thủ kho chỉ nhập số lượng; đơn giá lấy từ đơn mua hàng. Chi phí mua (vận chuyển, bốc xếp, thuế nhập khẩu) làm thành **chứng từ phân bổ chi phí mua** riêng trong phần tiền, do kế toán hoặc thu mua lập sau khi có hóa đơn, một hóa đơn chia được cho nhiều phiếu nhập, ghi vào sổ bằng dòng chỉ giá trị (giống *Landed Cost Voucher* của ERPNext). Theo chuẩn mực kế toán số 02 đoạn 06, chi phí vận chuyển, bốc xếp khi mua thuộc giá gốc hàng tồn; giá vốn quản trị dùng để định giá bán để ở bảng riêng (màn Giá NVL), không đổi sổ kho. Cột `extra_cost`, `extra_cost_in_stock`, `extra_cost_note` giữ trong cơ sở dữ liệu, mặc định 0 | Phần C (màn phiếu); chứng từ phân bổ: phần tiền |
+| D18 | **Chủ dự án chốt 14/12/2026.** **Thủ kho không thấy và không nhập tiền** trên mọi loại phiếu; chỉ người có `stock_value.read` mới thấy giá, thành tiền, giá trị. Giá do máy điền: phiếu nhập theo ĐMH lấy giá dòng ĐMH (đã có); phiếu nhập không theo ĐMH lấy **giá mua gần nhất** của mã, không có thì 0; người có `stock_value.read` vẫn sửa được giá trên phiếu nháp. Máy chủ bỏ qua `unit_cost` gửi từ người thiếu quyền và trả `null` cho họ ở **cả phiếu nhập thường** (hiện đang trả giá người lập gõ). **Không** có nhãn *chờ kế toán điền giá*. Nhận hàng ghi trên ĐMH vẫn tự sinh phiếu nhập (đồng bộ hai chiều, `po_receipt_sync.py`). **Giá ĐMH đổi sau khi đã nhận** thì tác động lên giá vốn bằng **một chức năng riêng, làm sau** (gộp phần *giá tạm* của plan 0.6 mục 4.9: nhãn giá tạm, nhắc sau N ngày, nút cập nhật giá chính thức đều dời sang chức năng đó) | Phần A cụm (e) thu gọn: điền giá tự động + che giá; màn phiếu: phần C |
+| D19 | **Chủ dự án chốt 14/12/2026, thay một phần D18.** Giai đoạn đầu **chưa đưa kế toán vào luồng kho**. **Giá trị hàng dựa vào ĐMH**; trên phiếu kho **không ai sửa giá** (bỏ câu *người có `stock_value.read` vẫn sửa được giá trên phiếu nháp* của D18). Khi giá dòng ĐMH đổi (nút **Sửa giá** của ĐMH, `purchase_order/reprice_service.py`, hoặc Lưu thường đổi giá dòng đã nhận), máy **tự cập nhật phiếu kho và tồn kho** theo giá mới: sổ chỉ ghi thêm nên máy lập ngầm một phiếu điều chỉnh giá trị (`is_auto`, `qty = 0`, trỏ từng dòng nhập gốc) và xác nhận ngay; phần chênh ứng với hàng còn tồn cộng vào giá trị tồn, phần ứng với hàng đã xuất đưa vào chi phí theo luật đã có của điều chỉnh giá trị (tệp 01). Màn phiếu nhập hiện giá mới kèm dòng *giá đã cập nhật theo ĐMH ngày ...*. Phiếu nhập không theo ĐMH vẫn lấy giá mua gần nhất, không có thì 0. Thay cho *chức năng riêng làm sau* của D18 | Phần A cụm (e) |
 
 ## 12. Điểm tự quyết khi lập trình
 

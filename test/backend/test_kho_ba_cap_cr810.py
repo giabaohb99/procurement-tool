@@ -332,6 +332,8 @@ def test_muc_chung_so_voi_tong_cac_thuong_hieu(env, client_as):
     body = client.get(f"/api/stock/sites/{data['id']}/matrix").json()["data"]
     assert body["kpi"]["short_items"] == 0
     assert [(r["short_qty"], r["level_common"]) for r in body["items"] if r["min_qty"] is not None] == [(0, True)]
+    kpi = client.get(f"/api/stock/items/{env.chai.code}", params={"site_id": data["id"]}).json()["data"]["kpi"]
+    assert (kpi["min_qty"], kpi["level_common"]) == (60, True)     # ô mức màn 7 cũng ghi *mức chung*
     tree = client.get("/api/stock/warehouse-tree").json()["data"]
     assert tree["sites"][0]["short_count"] == 0
     rows = client.get("/api/stock/total-matrix").json()["data"]["items"]
@@ -579,3 +581,29 @@ def test_thieu_quyen_dmh_thi_dmh_dang_ve_va_can_dat_them_la_null(env, client_as)
     assert blind["can_see_incoming"] is False and (row["short_qty"], row["incoming_qty"], row["reorder_qty"]) == (70, None, None)
     kpi = client_as(env.admin).get(f"/api/stock/items/{env.chai.code}").json()["data"]
     assert (kpi["can_see_incoming"], kpi["kpi"]["incoming_qty"], kpi["kpi"]["reorder_qty"]) == (False, None, None)
+
+
+def test_muc_chung_khi_ma_chua_co_ton_va_dong_chi_giu_ho(env, client_as):
+    """N3-1: mã chưa có dòng tồn, có mức riêng IDA lẫn mức chung: vẫn áp mức chung (dòng không thương hiệu).
+    G3-2: dòng chỉ có hàng giữ hộ không mang mức chung."""
+    from app.modules.stock.model import StockLevel
+
+    data = _site(env, client_as)
+    env.db.add(StockLevel(warehouse_id=data["id"], product_id=env.chai.id, brand_id=env.ida.id, min_qty=D("40")))
+    env.db.add(StockLevel(warehouse_id=data["id"], product_id=env.chai.id, min_qty=D("60")))
+    env.db.commit()
+    client = client_as(env.admin)
+
+    def levels():
+        rows = client.get(f"/api/stock/sites/{data['id']}/matrix").json()["data"]["items"]
+        return sorted(((r["brand_id"] or 0), r["min_qty"], r["short_qty"], r["level_common"]) for r in rows if r["min_qty"] is not None)
+
+    assert levels() == [(0, 60, 60, True), (env.ida.id, 40, 40, False)]
+    #  Hàng giữ hộ của ABA ở kho con Giữ hộ (nơi gia công có kho con Giữ hộ): mức chung không gắn vào dòng đó.
+    gc = _site(env, client_as, code="GC", name="Gia công", warehouse_type=2, supplier_id=env.supplier.id)
+    env.db.add(StockLevel(warehouse_id=gc["id"], product_id=env.chai.id, min_qty=D("50")))
+    env.db.commit()
+    _bal(env, _subs(env, gc["id"])["GCG"], "7", "0", owner_type=3, brand=env.aba)
+    rows = client.get(f"/api/stock/sites/{gc['id']}/matrix").json()["data"]["items"]
+    by_brand = {r["brand_id"]: (r["held_qty"], r["min_qty"], r["level_common"]) for r in rows}
+    assert by_brand == {env.aba.id: (7, None, False), None: (0, 50, True)}

@@ -300,6 +300,14 @@ describe('StockDocDetailPage line dialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Đóng' })).toBeInTheDocument()
   })
 
+  it('has no purchase extra cost box or cost switch on a draft receipt, even if the doc carries one (D17)', async () => {
+    mockDoc(twoLineDoc({ extra_cost: '250000.00', extra_cost_in_stock: true }))
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Xem chi tiết dòng 1' })).toBeInTheDocument()
+    expect(screen.queryByText(/Chi phí kèm lần nhập/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Cộng vào giá vốn')).not.toBeInTheDocument()
+  })
+
   it('hides price fields when the server withholds prices (user without stock_value)', async () => {
     //  Máy chủ che giá: `can_see_value` false, mọi dòng `unit_cost` / `amount` rỗng. Hộp không được bày ô giá trống.
     mockDoc(twoLineDoc({ status: 2, can_see_value: false }))
@@ -311,6 +319,38 @@ describe('StockDocDetailPage line dialog', () => {
     expect(within(dialog).queryByRole('region', { name: 'Giá và tiền' })).not.toBeInTheDocument()
     expect(within(dialog).queryByText(/Đơn giá/)).not.toBeInTheDocument()
     expect(within(dialog).queryByText(/Thành tiền/)).not.toBeInTheDocument()
+  })
+
+  it('hides every money field on a draft plain receipt from someone without stock_value.read (D18)', async () => {
+    deniedPermissions.add('stock_value.read')
+    try {
+      const base = twoLineDoc()
+      mockDoc({ ...base, lines: (base.lines ?? []).map((line) => ({ ...line, unit_cost: '5000.0000', amount: '50000.00' })) })
+      renderPage()
+      fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết dòng 1' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).queryByRole('region', { name: 'Giá và tiền' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('columnheader', { name: /Đơn giá/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('columnheader', { name: /Thành tiền/ })).not.toBeInTheDocument()
+    } finally {
+      deniedPermissions.clear()
+    }
+  })
+
+  it('hides money when the server says the doc price is outside the viewer company scope (D18)', async () => {
+    mockDoc(twoLineDoc({ can_see_value: false }))
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết dòng 1' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).queryByRole('region', { name: 'Giá và tiền' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the price box on a draft receipt for someone with stock_value.read', async () => {
+    mockDoc(twoLineDoc())
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem chi tiết dòng 1' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('region', { name: 'Giá và tiền' })).toBeInTheDocument()
   })
 
   it('shows price fields on a confirmed receipt when the server sends prices', async () => {

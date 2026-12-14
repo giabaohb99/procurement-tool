@@ -16,6 +16,7 @@ Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp 
 |---|---|---|---|
 | KHO-5.2 | Báo cáo kho | Báo cáo theo người nhận (Kinh doanh, Kế toán, Ban giám đốc), như tệp Kho 02 | Thêm cột người nhận; báo cáo chưa có ghi *chưa* |
 | KH-3.5 | Báo cáo điều hành | Dự chi theo nơi gia công, theo ngày / tuần / tháng; khối lượng công việc; KPI (bảng KPI phòng gửi sau) | Thêm ba dòng, màn thay thế *chưa* |
+| KH-5.1 | Tệp thống kê hợp đồng NCC GC trên Drive (chủ dự án dặn bỏ qua khi khảo sát 07/12, nên không có trang bản đồ tệp) | Bảng theo dõi hạn hợp đồng và giấy phép nơi gia công, đếm ngược, nhắc trước 90 ngày | Màn thay thế: *Hạn giấy tờ nơi gia công* (bao-CR-818, HGP-06) |
 
 ## Mục đích
 

@@ -75,6 +75,7 @@ export function StockDocTable({
 }: StockDocTableProps) {
   const navigate = useNavigate()
   const { can } = usePermission()
+  const canSeeValue = can('stock_value', 'read')
 
   const { value: keyword, setValue: setKeyword, debouncedValue } = useUrlSearchParam(`${paramPrefix}q`)
   const [docType, setDocType] = useUrlParamState(`${paramPrefix}doc_type`, ALL)
@@ -187,19 +188,23 @@ export function StockDocTable({
         align: 'right',
         cell: (doc) => <span className="tabular-nums">{doc.line_count ?? 0}</span>,
       },
-      {
-        //  Không tự che theo quyền: máy chủ trả `null` ở phiếu người xem không được xem giá.
-        key: 'total_amount',
-        header: 'Tổng tiền',
-        width: 130,
-        align: 'right',
-        cell: (doc) =>
-          toNumber(doc.total_amount) !== null ? (
-            <span className="tabular-nums">{formatMoney(doc.total_amount)}</span>
-          ) : (
-            ''
-          ),
-      },
+      //  D18: người thiếu `stock_value.read` không có cột tiền. Có khóa mà phiếu ngoài phạm vi công ty thì máy chủ trả `null`.
+      ...(canSeeValue
+        ? [
+            {
+              key: 'total_amount',
+              header: 'Tổng tiền',
+              width: 130,
+              align: 'right' as const,
+              cell: (doc: StockDoc) =>
+                toNumber(doc.total_amount) !== null ? (
+                  <span className="tabular-nums">{formatMoney(doc.total_amount)}</span>
+                ) : (
+                  ''
+                ),
+            },
+          ]
+        : []),
       {
         key: 'status',
         header: 'Trạng thái',
@@ -234,7 +239,7 @@ export function StockDocTable({
         cell: (doc) => doc.posted_by_name ?? '',
       },
     ]
-  }, [])
+  }, [canSeeValue])
 
   const selectClass = 'w-full md:w-44 h-9 text-xs'
   const filterControls = (

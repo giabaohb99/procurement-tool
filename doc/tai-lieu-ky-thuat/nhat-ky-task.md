@@ -393,6 +393,19 @@ kiểm của thư mục Kho đạt.
 ngay tên kho cha có sẵn trong danh mục kho; cột *Kho* chờ máy chủ trả tên kho vật lý của phiếu, chưa có thì vẫn ghi tên kho con.
 403 bài kiểm của thư mục Kho đạt.
 
+**Bỏ ô chi phí kèm lần nhập (14/12/2026, D17):** màn phiếu nhập không còn ô *Chi phí kèm lần nhập (chưa VAT)* và công tắc *Cộng
+vào giá vốn*, vì thủ kho không biết chi phí; chi phí mua sẽ là chứng từ riêng ở phần tiền. Giao diện thôi gửi hai trường này nên số
+đã lưu ở phiếu cũ giữ nguyên; máy chủ không đổi. Bản in phiếu không có ô này. 411 bài kiểm của thư mục Kho đạt.
+
+**Thủ kho không thấy tiền trên phiếu (14/12/2026, D18):** người thiếu quyền xem giá trị kho, hoặc phiếu thuộc công ty ngoài phạm vi
+xem giá của họ, không thấy và không gõ ô tiền nào trên màn phiếu (đơn giá, VAT, thành tiền, giá bán), kể cả phiếu nháp đang sửa
+và phiếu nhập thường; khi lưu, giao diện không gửi các ô tiền. Danh sách Phiếu kho bỏ cột *Tổng tiền* với người thiếu quyền. Phần
+máy chủ (trả trống và bỏ qua giá gửi lên) do người làm máy chủ sửa. 416 bài kiểm của thư mục Kho đạt.
+
+**Không ai sửa giá trên phiếu kho (14/12/2026, D19):** ô đơn giá, VAT và giá một đơn vị giao dịch trên phiếu chỉ để xem, kể cả với
+người có quyền xem giá trị kho và ở phiếu nháp; giá lấy theo ĐMH hoặc do máy điền. Giá bán của phiếu xuất bán không đổi. Dòng *giá đã
+cập nhật theo ĐMH ngày ...* làm khi máy chủ có trường. 417 bài kiểm của thư mục Kho đạt.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 

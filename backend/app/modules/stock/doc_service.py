@@ -12,8 +12,9 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.product_codes import STOCK_CONDITION_LABELS
-from app.core.stock_codes import (STOCK_DOC_STATUS_LABELS, STOCK_DOC_TYPE_LABELS, STOCK_OWNER_LABELS, PoSyncMode,
-                                  StockDocStatus, StockDocType, StockSourceType)
+from app.core.stock_codes import (STOCK_DOC_STATUS_LABELS, STOCK_DOC_TYPE_LABELS, STOCK_OWNER_LABELS, SUB_KIND_TO_DEFECT,
+                                  TRANSFER_KIND_LABELS, PoSyncMode, StockDocStatus, StockDocType, StockSourceType,
+                                  TransferKind, WarehouseLevel)
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Unit, Warehouse
 from app.modules.company.model import Company
@@ -32,6 +33,7 @@ _LINE_FIELDS = ("brand_id", "condition", "lot_id", "owner_type", "owner_id", "to
                 "aged_from", "counted_qty", "note")
 _DOC_LABELS = {int(k): v for k, v in STOCK_DOC_TYPE_LABELS.items()}
 _STATUS_LABELS = {int(k): v for k, v in STOCK_DOC_STATUS_LABELS.items()}
+_TRANSFER_KIND_LABELS = {int(k): v for k, v in TRANSFER_KIND_LABELS.items()}
 _CONDITION_LABELS = {int(k): v for k, v in STOCK_CONDITION_LABELS.items()}
 _OWNER_LABELS = {int(k): v for k, v in STOCK_OWNER_LABELS.items()}
 
@@ -164,9 +166,17 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         line.product_id, line.product_code, line.unit_id = product.id, product.code, unit.id
         #  Dòng ĐANG CÓ chỉ ghi các ô được gửi lên: màn nào không hiển thị ô nào (ngày hàng về của tồn ban đầu, lô, chủ hàng...)
         #  thì lưu lại phiếu cũng không làm mất ô đó (lượt rà giao diện 11/12/2026). Dòng mới thì ô không gửi lấy mặc định.
+        before = {key: getattr(line, key) for key in ("brand_id", "to_brand_id", "lot_id", "to_lot_id")}
         for key in _LINE_FIELDS:
             if is_new or key in values:
                 setattr(line, key, values.get(key))
+        if int(doc.doc_type) == int(StockDocType.TRANSFER):
+            #  Chuyển kho không đổi thương hiệu, không đổi lô (A1 chốt 14/12/2026; bản rà vòng 3 mục 1): ô bên nhận trống thì lấy
+            #  bên gửi, ghi ngay lúc lưu để dòng phiếu đúng điều sẽ vào sổ (`posting_service._line_key` đọc thẳng ô bên nhận).
+            #  Dòng đang theo bên gửi thì theo tiếp khi đổi bên gửi; ô bên nhận ghi rõ (phiếu *Chuyển thương hiệu*) thì giữ.
+            for src, dst in (("brand_id", "to_brand_id"), ("lot_id", "to_lot_id")):
+                if getattr(line, dst) is None or (dst not in values and before[dst] == before[src]):
+                    setattr(line, dst, getattr(line, src))
         defaults = {"condition": 1, "owner_type": 1, "owner_id": 0, "source_line_id": 0, "qty": Decimal("0"),
                     "entry_factor": Decimal("1"), "note": ""}
         for key, default in defaults.items():
@@ -274,6 +284,7 @@ def create_doc(db: Session, data: dict, actor_id: int) -> StockDoc:
     _sync_lines(db, doc, lines, actor_id)
     db.flush()
     apply_sub_conditions(db, doc)
+    apply_transfer_kind(db, doc)
     _refresh_counts(db, doc)
     return doc
 
@@ -315,6 +326,7 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
         _sync_lines(db, doc, lines, actor_id)
     db.flush()
     apply_sub_conditions(db, doc)   # đổi kho cũng đổi tình trạng theo loại kho con mới
+    apply_transfer_kind(db, doc)
     _refresh_counts(db, doc)     # đổi ngày, kho, công ty cũng làm tồn sổ của dòng đếm đổi theo
     return doc
 
@@ -349,6 +361,35 @@ def apply_sub_conditions(db: Session, doc: StockDoc) -> None:
         if is_transfer:
             to_derived = _derived(db, target, line.to_condition or line.condition)
             line.to_condition = to_derived if to_derived is not None else (line.to_condition or line.condition)
+    db.flush()
+
+
+def same_site(source: Warehouse | None, target: Warehouse | None) -> bool:
+    """Hai kho con cùng một kho vật lý (cấp 2, cùng cha). Kho cũ chưa xếp (không cha) không tính là cùng."""
+    return (source is not None and target is not None and source.parent_id is not None
+            and source.parent_id == target.parent_id
+            and int(source.level if source.level is not None else -1) == int(WarehouseLevel.SUB)
+            and int(target.level if target.level is not None else -1) == int(WarehouseLevel.SUB))
+
+
+def expected_transfer_kind(doc: StockDoc, source: Warehouse | None, target: Warehouse | None) -> int:
+    """Kiểu phiếu chuyển máy tự xếp (plan bản 0.5 mục 4.1). *Ghi nhận nội bộ* chỉ do đường ghi nhận đặt, giữ nguyên."""
+    if int(doc.doc_type) != int(StockDocType.TRANSFER):
+        return int(TransferKind.NORMAL)
+    if int(doc.transfer_kind or 0) == int(TransferKind.INTERNAL):
+        return int(TransferKind.INTERNAL)
+    if same_site(source, target) and int(target.sub_kind or 0) in SUB_KIND_TO_DEFECT:
+        return int(TransferKind.TO_DEFECT)
+    return int(TransferKind.NORMAL)
+
+
+def apply_transfer_kind(db: Session, doc: StockDoc) -> None:
+    """Phiếu nháp: đưa hàng vào kho con Lỗi / Hủy trong cùng kho vật lý là *chuyển lỗi / hủy*; đổi kho thì xếp lại."""
+    if int(doc.status) != int(StockDocStatus.DRAFT):
+        return
+    source = db.get(Warehouse, doc.warehouse_id) if doc.warehouse_id else None
+    target = db.get(Warehouse, doc.to_warehouse_id) if doc.to_warehouse_id else None
+    doc.transfer_kind = expected_transfer_kind(doc, source, target)
     db.flush()
 
 
@@ -427,6 +468,21 @@ def _user_names(db: Session, user_ids: set) -> dict[int, str]:
     return {uid: employees.get(eid) or email or f"Tài khoản #{uid}" for uid, eid, email in users}
 
 
+def _site_names(db: Session, warehouse_ids: set) -> dict[int, str]:
+    """Tên kho vật lý chứa mỗi kho con (màn danh sách hiện *Kho vật lý › Kho con*). Không có khi kho là kho vật lý, kho tổng, kho
+    cũ chưa xếp (không cha) hoặc kho con của kho hệ thống (Đang vận chuyển, Kho cảng)."""
+    from app.core.stock_codes import SYSTEM_SITE_TYPES
+
+    warehouse_ids = {w for w in warehouse_ids if w}
+    if not warehouse_ids:
+        return {}
+    subs = db.query(Warehouse.id, Warehouse.parent_id).filter(
+        Warehouse.id.in_(warehouse_ids), Warehouse.level == int(WarehouseLevel.SUB), Warehouse.parent_id.isnot(None)).all()
+    parents = {i: (name, int(wtype or 0)) for i, name, wtype in db.query(Warehouse.id, Warehouse.name, Warehouse.warehouse_type)
+               .filter(Warehouse.id.in_({p for _, p in subs}), Warehouse.level == int(WarehouseLevel.SITE)).all()} if subs else {}
+    return {i: parents[p][0] for i, p in subs if p in parents and parents[p][1] not in SYSTEM_SITE_TYPES}
+
+
 def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
     """Đầu phiếu kèm nhãn và tên, cho danh sách. Gom mỗi danh mục một truy vấn cho cả trang.
 
@@ -437,6 +493,7 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
         return []
     warehouse_ids = {w for d in docs for w in (d.warehouse_id, d.to_warehouse_id, d.dest_warehouse_id)}
     warehouses = _names(db, Warehouse, warehouse_ids)
+    sites = _site_names(db, {w for d in docs for w in (d.warehouse_id, d.to_warehouse_id)})
     companies = _names(db, Company, {c for d in docs for c in (d.company_id, d.counter_company_id)})
     partners = _names(db, Supplier, {d.partner_id for d in docs})
     reasons = _names(db, StockReason, {d.reason_id for d in docs})
@@ -463,8 +520,11 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
         row.update({
             "doc_type_label": _DOC_LABELS.get(int(d.doc_type), ""),
             "status_label": _STATUS_LABELS.get(int(d.status), ""),
+            "transfer_kind_label": _TRANSFER_KIND_LABELS.get(int(d.transfer_kind or 0), ""),
             "warehouse_name": warehouses.get(d.warehouse_id, ""),
             "to_warehouse_name": warehouses.get(d.to_warehouse_id, ""),
+            "warehouse_site_name": sites.get(d.warehouse_id, ""),
+            "to_warehouse_site_name": sites.get(d.to_warehouse_id, ""),
             "dest_warehouse_name": warehouses.get(d.dest_warehouse_id, ""),
             "company_name": companies.get(d.company_id, ""),
             "counter_company_name": companies.get(d.counter_company_id, ""),
