@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.5 | 14/12/2026 | NSU209 (A1 Điều phối); Agent 2 viết bản 0.3 | Hiệu lực để lập trình. Bản 0.4 thêm D15 (ghi nhận nội bộ giữa kho con; chỉ vào Lỗi, Hủy mới cần phiếu chuyển dạng hủy). Viết lại theo bản phác 9 mà chủ dự án đã duyệt ngày 12/12/2026 (màu sắc, bố cục, cách bày theo bản phác) và các quyết định sau lượt rà | bao-CR-810 |
+| 0.6 | 14/12/2026 | NSU209 (A1 Điều phối); Agent 2 viết bản 0.3 | Hiệu lực để lập trình. Bản 0.4 thêm D15 (ghi nhận nội bộ giữa kho con; chỉ vào Lỗi, Hủy mới cần phiếu chuyển dạng hủy). Viết lại theo bản phác 9 mà chủ dự án đã duyệt ngày 12/12/2026 (màu sắc, bố cục, cách bày theo bản phác) và các quyết định sau lượt rà | bao-CR-810 |
 
 ## Cập nhật theo trả lời sửa 11–12/12 (bản 0.5, 14/12/2026)
 
@@ -912,6 +912,7 @@ con, bảng kê bỏ phiếu chuyển giữa hai kho con cùng mã Misa, giá tr
 | D13 | **Có lọc**: thủ kho chỉ thấy kho vật lý được giao (plan dòng 209), làm ở cụm (b); màn 10 dùng `stock.read` | Phần A cụm (b) |
 | D14 | Theo đề xuất | Phần A cụm (c) |
 | D15 | **Chủ dự án chốt 14/12/2026.** Chuyển giữa hai kho con cùng kho vật lý là **ghi nhận nội bộ**: một bước, máy xác nhận ngay, không nháp, không duyệt, không in, không bắt lý do; danh sách Phiếu kho ẩn mặc định, sổ vẫn hiện. Chỉ đưa hàng **vào Lỗi hoặc Hủy** mới cần **phiếu chuyển dạng hủy** (có số, bắt lý do, in được). Plan bản 0.5 mục 4.1 | Phần A cụm (c), rồi C |
+| D16 | **Chủ dự án chốt 14/12/2026.** Màn **danh sách** của Kho **không có cột Thao tác** (bỏ các nút *Xem*, *Sửa*, *Mở phiếu* trên dòng). Bấm vào dòng (cả dòng, con trỏ hình bàn tay) là mở màn chi tiết; mọi việc *Sửa*, *Ngừng dùng*, *Gán thủ kho*, thêm kho con làm **trong màn chi tiết**. Áp cho: màn 1 (dòng kho vật lý mở màn 2, dòng Kho tổng mở màn 3, kho hệ thống mở màn 2 chỉ xem), màn 3 bảng *Đang vận chuyển* (dòng mở phiếu), màn 5 Phiếu kho, các bảng danh sách khác của Kho. Không áp cho bảng dòng **trong biểu mẫu** (nút xóa dòng của phiếu) và bảng con trong màn chi tiết (danh sách thủ kho) | Phần B (màn 1, 2), phần C (màn 3, 5) |
 
 ## 12. Điểm tự quyết khi lập trình
 
