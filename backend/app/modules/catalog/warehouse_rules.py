@@ -153,6 +153,23 @@ def is_purchasing_warehouse(warehouse: Warehouse, parent_level: int | None = Non
     return not real_sub and not warehouse.is_group and not system_type
 
 
+def warehouse_labels(db: Session, warehouse_ids) -> dict[int, str]:
+    """Tên kho dùng trong câu báo (L7 chạy thử 14/12): kho con của kho vật lý ghi kèm tên kho vật lý *Kho Lab Dego › Hủy*, vì một
+    công ty có hàng chục kho con cùng tên Hủy, Lỗi, Chờ kiểm. Kho khác giữ tên."""
+    ids = {i for i in warehouse_ids if i}
+    if not ids:
+        return {}
+    rows = {w.id: w for w in db.query(Warehouse).filter(Warehouse.id.in_(ids)).all()}
+    parent_ids = {w.parent_id for w in rows.values() if w.parent_id and int(w.level if w.level is not None else 2) == 2}
+    parents = {p.id: p for p in db.query(Warehouse).filter(Warehouse.id.in_(parent_ids)).all()} if parent_ids else {}
+    out = {}
+    for wid, w in rows.items():
+        parent = parents.get(w.parent_id)
+        is_site = parent is not None and int(parent.level if parent.level is not None else 2) == 1
+        out[wid] = f"{parent.name} › {w.name}" if is_site else w.name
+    return out
+
+
 def get_descendant_ids(db: Session, warehouse_id: int) -> list[int]:
     """Id của kho đó và mọi kho con bên dưới (mọi tầng). Báo cáo tồn lọc theo kho tổng dùng hàm này."""
     rows = db.query(Warehouse.id, Warehouse.parent_id).all()

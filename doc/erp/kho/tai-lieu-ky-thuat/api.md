@@ -96,11 +96,14 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
   - Giá dòng ĐMH đổi (nút *Sửa giá*, *Điều chỉnh giá* sau duyệt, *Lưu* đơn đổi giá dòng đã nhận): sau khi ĐMH đã lưu, máy lập ngầm
     một phiếu điều chỉnh giá trị (`is_auto`, lý do *Điều chỉnh giá trị*, `source_type` 1 = ĐMH, mỗi dòng `qty` 0, `ref_line_id` trỏ
     dòng nhập gốc, `amount` là phần chênh) cho từng phiếu nhập theo ĐMH đã xác nhận, chưa hủy, rồi xác nhận ngay. Chia phần chênh:
-    phần còn tồn = min(số nhập, tổng tồn hiện tại của mã ở mọi kho cùng công ty, hàng của mình), chia cho các dòng tồn đang có hàng
-    theo tỷ lệ số lượng (mỗi kho một phiếu ngầm; hàng đã chuyển sang kho / kho con khác vẫn là còn tồn); phần còn lại vào chi phí
-    (dòng có ghi chú *Phần hàng đã xuất: vào chi phí*, `expense_amount`). Phần chênh tính so với giá lúc nhập cộng các phiếu NGẦM
-    trước đó: phiếu điều chỉnh người lập tay giữ nguyên, máy không bù. Chênh dưới 1 đồng thì bỏ qua. Lỗi ở bước này chỉ ghi log,
-    không chặn việc của Thu mua. Hủy phiếu nhập thì máy hủy luôn các phiếu ngầm đó trong cùng giao dịch (phiếu hủy của phiếu ngầm
+    phần còn tồn = min(số nhập, tổng tồn hiện tại của mã ở mọi kho cùng công ty, hàng của mình; kho Lỗi, Hủy vẫn tính), vào dòng
+    tồn của chính phiếu nhập trước (tối đa số nhập), còn thiếu mới chia theo số lượng cho các dòng tồn khác (mỗi kho một phiếu
+    ngầm; hàng đã chuyển sang kho / kho con khác vẫn là còn tồn); giá giảm thì mỗi dòng chỉ giảm tới hết giá trị đang có; phần còn
+    lại vào chi phí (dòng có ghi chú *Phần hàng đã xuất: vào chi phí*, `expense_amount`). Vào tồn + vào chi phí luôn bằng phần chênh.
+    Phần chênh tính so với giá lúc nhập cộng các phiếu NGẦM trước đó: phiếu điều chỉnh người lập tay giữ nguyên, máy không bù.
+    Chênh dưới 1 đồng thì bỏ qua. Lỗi ở bước này không chặn việc của Thu mua: kho lỗi bị bỏ qua, các kho khác vẫn ghi; ghi log và
+    một dòng nhật ký `stock_sync_failed` trên ĐMH; `PUT /api/purchase-orders/{id}`, `POST .../reprice`, `POST .../adjust-prices`
+    trả 200 kèm câu *Chưa cập nhật được giá trị kho, xem Lịch sử của đơn.* Hủy phiếu nhập thì máy hủy luôn các phiếu ngầm đó trong cùng giao dịch (phiếu hủy của phiếu ngầm
     mang ngày hôm nay). Trả nhà cung cấp theo dòng nhập gốc lấy giá hiện tại của dòng đó (gồm các lần điều chỉnh giá trị).
   - Sao chép phiếu (`POST /api/stock/docs/{id}/copy`) bởi người thiếu `stock_value.read`: phiếu mới bỏ mọi ô tiền như đường tạo.
   - `GET /api/stock/docs/{id}` của phiếu nhập: `unit_cost` / `amount` là giá lúc nhập; mỗi dòng có `current_unit_cost` /
@@ -186,6 +189,7 @@ Chưa có.
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 14/12/2026 | bao-CR-810 phần A (giá vòng 3) | Phiếu ngầm theo ĐMH vào dòng tồn của phiếu nhập trước, giá giảm không làm giá trị tồn âm; lỗi một kho không bỏ cả lượt, có nhật ký `stock_sync_failed` trên ĐMH và câu báo ở ba đường sửa ĐMH; dòng nhập một luật thương hiệu (thương hiệu của mã, không thì Dùng chung); câu báo hủy phiếu nhập nêu phiếu đã lấy hàng; câu báo gọi kho con kèm kho vật lý; thẻ kho thêm `is_reversal`, dòng phiếu hủy ghi *Hủy phiếu <số>* |
 | 14/12/2026 | bao-CR-810 phần A (cụm b lượt 2) | Phạm vi *của mình* của `stock` / `stock_doc` theo kho được giao làm thủ kho (D13 / G5); `scope_message` ở các đường tồn; nhật ký phiếu kho che cột tiền với người thiếu `stock_value.read`; hai đường gán thủ kho chung một luật (Kho tổng, kho hệ thống: 400); nhận hàng mua không vào kho Giữ hộ, Hủy |
 | 14/12/2026 | bao-CR-810 phần A (rà D18/D19) | Phiếu ngầm theo ĐMH chia phần còn tồn theo tổng tồn của mã ở mọi kho cùng công ty, mỗi kho một phiếu, phần còn lại một dòng vào chi phí (C1); giá mua gần nhất chỉ ĐMH đã duyệt cùng công ty (C2); chênh dưới 1 đồng bỏ qua, phiếu tay không bị bù, trả nhà cung cấp theo giá hiện tại, phiếu hủy của phiếu ngầm mang ngày hôm nay; sao chép phiếu bỏ ô tiền và không xếp theo `extra_cost` khi thiếu quyền |
 | 14/12/2026 | bao-CR-810 phần A (rà vòng 4) | Bỏ cột `transfer_kind` thêm nhầm ở `StockReason` (C1). Ghi nhận nội bộ chỉ đi giữa các kho con không phải Lỗi / Hủy; chuyển ra khỏi Lỗi / Hủy cùng kho vật lý cũng là chuyển lỗi / hủy (N4-1). Phiếu chuyển: gửi lại đúng ô bên nhận cũ thì bên nhận vẫn theo bên gửi mới (N4-2). `internal-move` lập lại cả phiếu khi hai người cùng tạo dòng tồn, quá ba lần trả 409 (N4-3). Phiếu chuyển lỗi / hủy đã xác nhận không sửa ghi chú thành rỗng (N4-4) |
