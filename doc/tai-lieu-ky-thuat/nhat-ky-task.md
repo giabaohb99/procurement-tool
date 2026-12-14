@@ -554,8 +554,15 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   đủ ba cổng kiểm rồi commit phần mã dở kèm bài kiểm bằng dữ liệu giả cho ba màn: ghim Kho tổng và kho hệ thống, nhãn Chưa bật
   sổ, cột Đang tới, số thiếu lấy từ máy chủ, ẩn cột tiền, hộp thoại không có ô kỹ thuật, loại kho con khóa khi đã có phiếu, cột
   tính vào kho tổng chỉ đọc, ô nhận phân loại hàng chọn nhiều, hộp Kiểm xong tách đạt và không đạt. Sửa kèm: kho ngừng dùng chưa
-  có kho con vẫn hiện nhãn Ngừng dùng; ô email sai dạng báo câu lỗi tiếng Việt thay bóng báo của trình duyệt. Việc kế: nối màn,
-  nối API thật, sắp menu bốn nhóm.
+  có kho con vẫn hiện nhãn Ngừng dùng; ô email sai dạng báo câu lỗi tiếng Việt thay bóng báo của trình duyệt. Cùng ngày, mỗi
+  bước một commit: menu Kho chia bốn nhóm (bỏ mục Sổ giao dịch, nhóm Tồn theo Thu mua chỉ hiện với người không có quyền tồn
+  kho); màn Danh mục kho thay màn danh sách cũ (mã liên kết thành dòng phụ, giữ thứ tự kho của máy chủ, bỏ cột Thao tác, bấm
+  dòng hoặc Enter để mở); màn Chi tiết kho vật lý thay màn chi tiết cũ: đường mảnh Danh mục kho, nhãn Đang dùng / Ngừng dùng,
+  thủ kho chỉ đọc ở thẻ Thông tin chung kèm nút Gán thủ kho mở lại nhóm Thủ kho cũ, thẻ kho con ghi số mã, năm ô số (ẩn ô lần
+  giao ĐMH), kho hệ thống chỉ xem, cột kho con bấm số mở sổ giao dịch, thương hiệu trống ghi Dùng chung, ĐMH đang về ghi gạch
+  khi thiếu quyền, mức chung, xếp cột ở máy chủ, cột vào kho con lúc · phiếu · lý do ở Chờ kiểm, Lỗi, Hủy, Kiểm xong cần cả
+  quyền lập và xác nhận phiếu. Gỡ màn chi tiết kho cũ và khung CRUD của danh mục kho cũ; bài kiểm canh không màn nào còn gọi
+  đường tạo kho cũ. Việc kế: hộp Thêm / sửa kho theo tệp 05 mục 4.4.
   Mã nguồn: `frontend-v2/src/modules/inventory/` (types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
   utils/site-stock.ts, utils/warehouse-tree-rows.ts, utils/sub-warehouse-draft.ts, utils/qc-split.ts, components/site-*.tsx,
   components/sub-warehouse-*.tsx, components/qc-done-dialog.tsx, pages/warehouse-site-*-page.tsx).

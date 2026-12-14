@@ -5,8 +5,9 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { cn } from '@/shared/utils/cn'
+import { formatQuantity } from '@/shared/utils/format-money'
 import type { WarehouseSite } from '../types/warehouse-site'
-import { sortSubColumns } from '../utils/site-stock'
+import { describeSubStock, sortSubColumns } from '../utils/site-stock'
 import { SubKindBadge } from './sub-kind-badge'
 
 interface SiteInfoCardsProps {
@@ -16,6 +17,8 @@ interface SiteInfoCardsProps {
   onSelectSub: (subId: number) => void
   /** Bỏ trống thì không có nút *Sửa kho con* (người thiếu quyền sửa, kho hệ thống). */
   onEditSubs?: () => void
+  /** Ô *Thủ kho* (chỉ đọc kèm nút gán, D9); bỏ trống thì không có dòng này (người thiếu `role.read`). */
+  keepers?: ReactNode
 }
 
 function KeyValue({ items }: { items: [string, ReactNode][] }) {
@@ -35,7 +38,7 @@ function KeyValue({ items }: { items: [string, ReactNode][] }) {
  * Ba thẻ đầu màn Chi tiết kho vật lý (màn 2, bản phác 9): thông tin chung · địa chỉ và liên hệ · kho con (bấm tên để xem riêng
  * tồn của kho con đó, đúng thứ tự cột của bảng tồn).
  */
-export function SiteInfoCards({ site, selectedSubId, onSelectSub, onEditSubs }: SiteInfoCardsProps) {
+export function SiteInfoCards({ site, selectedSubId, onSelectSub, onEditSubs, keepers }: SiteInfoCardsProps) {
   const subs = sortSubColumns(site.subs)
   return (
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -50,6 +53,7 @@ export function SiteInfoCards({ site, selectedSubId, onSelectSub, onEditSubs }: 
             ...(site.supplier_name ? [['Nhà cung cấp gia công', site.supplier_name] as [string, ReactNode]] : []),
             ['Mã kho kế toán', site.misa_code],
             ['Mã liên kết', site.alias?.split(',').join(', ')],
+            ...(keepers ? [['Thủ kho', keepers] as [string, ReactNode]] : []),
           ]}
         />
       </Card>
@@ -86,7 +90,7 @@ export function SiteInfoCards({ site, selectedSubId, onSelectSub, onEditSubs }: 
               <tr className="text-left text-xs text-muted-foreground">
                 <th className="py-1 font-medium">Kho con</th>
                 <th className="py-1 font-medium">Loại</th>
-                <th className="py-1 font-medium">Hàng</th>
+                <th className="py-1 text-right font-medium">Số mã</th>
               </tr>
             </thead>
             <tbody>
@@ -108,9 +112,10 @@ export function SiteInfoCards({ site, selectedSubId, onSelectSub, onEditSubs }: 
                     )}
                   </td>
                   <td className="py-1">
-                    <SubKindBadge kind={sub.sub_kind} long />
+                    {/* Kho con của kho hệ thống chưa xếp loại (Hàng đang đi đường): nhãn tím của kho hệ thống. */}
+                    <SubKindBadge kind={sub.sub_kind === 0 && site.is_system ? 'system' : sub.sub_kind} long />
                   </td>
-                  <td className="py-1 text-muted-foreground">{sub.has_stock ? 'Có hàng' : 'Trống'}</td>
+                  <td className="py-1 text-right text-muted-foreground tabular-nums">{describeSubStock(sub, formatQuantity)}</td>
                 </tr>
               ))}
             </tbody>

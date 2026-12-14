@@ -4,13 +4,18 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { makeMatrixResult, MATRIX_ROWS, PENDING_ROW, TREE } from '../utils/warehouse-site-fixture'
+import { DEFECT_ROW, makeMatrixResult, MATRIX_ROWS, PENDING_ROW, PORT, TREE } from '../utils/warehouse-site-fixture'
 import { WarehouseSiteDetailPage } from './warehouse-site-detail-page'
 
 const apiGet = vi.fn()
 const apiPost = vi.fn()
 let granted = new Set<string>()
 let serverSeesValue = true
+let matrixPatch: Record<string, unknown> = {}
+
+const KEEPERS = [
+  { id: 1, warehouse_id: 10, user_id: 5, user_name: 'Trần Thủ Kho', company_id: null, company_name: 'Mọi công ty', note: '' },
+]
 
 vi.mock('@/core/api', () => ({
   apiGet: (...args: unknown[]) => apiGet(...args),
@@ -30,11 +35,11 @@ vi.mock('@/core/authorization/use-permission', () => ({
 function routeApi() {
   apiGet.mockImplementation((url: string, config?: { params?: Record<string, unknown> }) => {
     if (url === '/api/stock/warehouse-tree') return Promise.resolve(TREE)
-    if (url === '/api/stock/sites/10/matrix') {
+    if (url === '/api/warehouses/10/keepers') return Promise.resolve(KEEPERS)
+    if (url === '/api/stock/sites/10/matrix' || url === '/api/stock/sites/95/matrix') {
       const subId = config?.params?.sub_id
-      return Promise.resolve(
-        subId ? makeMatrixResult([PENDING_ROW], serverSeesValue) : makeMatrixResult(MATRIX_ROWS, serverSeesValue),
-      )
+      const items = subId === 14 ? [PENDING_ROW] : subId ? [DEFECT_ROW] : MATRIX_ROWS
+      return Promise.resolve({ ...makeMatrixResult<unknown>(items, serverSeesValue), ...matrixPatch })
     }
     return Promise.resolve({ items: [], total: 0 })
   })
@@ -63,7 +68,15 @@ beforeEach(() => {
   apiGet.mockReset()
   apiPost.mockReset()
   serverSeesValue = true
-  granted = new Set(['warehouse.read', 'warehouse.write', 'stock.read', 'stock_value.read', 'stock_doc.create'])
+  matrixPatch = {}
+  granted = new Set([
+    'warehouse.read',
+    'warehouse.write',
+    'stock.read',
+    'stock_value.read',
+    'stock_doc.create',
+    'stock_doc.approve',
+  ])
   routeApi()
 })
 
@@ -104,7 +117,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     await screen.findByText('NAP0144')
     expect(screen.queryByRole('columnheader', { name: /Giá trị tồn/ })).toBeNull()
     expect(screen.queryByRole('columnheader', { name: /Giá bình quân/ })).toBeNull()
-    expect(screen.queryByText('Giá trị tồn')).toBeNull()
+    expect(screen.queryByText(/Giá trị tồn tại kho/)).toBeNull()
   })
 
   it('hides the money columns when the server says the viewer cannot see value', async () => {
@@ -175,8 +188,8 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(await screen.findByRole('button', { name: 'Lập phiếu chuyển ra' })).toBeInTheDocument()
   })
 
-  it('has no QC button for someone without stock_doc.create', async () => {
-    granted.delete('stock_doc.create')
+  it.each(['stock_doc.create', 'stock_doc.approve'])('has no QC button without %s', async (key) => {
+    granted.delete(key)
     renderAt('/inventory/warehouses/10?sub=14')
     await screen.findByText('L2611')
     expect(screen.queryByRole('button', { name: 'Kiểm xong' })).toBeNull()
@@ -185,5 +198,165 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
   it('says so when the site does not exist', async () => {
     renderAt('/inventory/warehouses/999')
     expect(await screen.findByText(/Không tìm thấy kho này/)).toBeInTheDocument()
+  })
+
+  it('shows the item count of each sub warehouse and falls back to has_stock when the server has none', async () => {
+    renderAt()
+    const card = (await screen.findByRole('heading', { name: 'Kho con của kho này' })).closest('[data-slot="card"]')
+    if (!(card instanceof HTMLElement)) throw new Error('không thấy thẻ kho con')
+    const stockOf = (name: string) => within(card).getByRole('button', { name }).closest('tr')?.lastElementChild?.textContent
+    expect(within(card).getByRole('columnheader', { name: 'Số mã' })).toBeInTheDocument()
+    expect(stockOf('Nguyên liệu')).toBe('40 mã')
+    expect(stockOf('Bao bì')).toMatch(/^1[.,]250 mã$/)
+    expect(stockOf('Hủy')).toBe('Trống')
+    //  Thành phẩm không có item_count: quay về cách cũ.
+    expect(stockOf('Thành phẩm')).toBe('Có hàng')
+  })
+
+  it('lists the keepers read-only and offers Gán thủ kho only with role.write (D9)', async () => {
+    granted.add('role.read')
+    granted.add('role.write')
+    renderAt()
+    const list = await screen.findByRole('list', { name: 'Thủ kho của kho này' })
+    expect(within(list).getByText('Trần Thủ Kho')).toBeInTheDocument()
+    //  Chỉ đọc: không có nút gỡ ngay trong danh sách.
+    expect(within(list).queryByRole('button')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Gán thủ kho' })).toBeInTheDocument()
+  })
+
+  it('opens the old keepers panel in a dialog from Gán thủ kho, on the site id', async () => {
+    granted.add('role.read')
+    granted.add('role.write')
+    const user = renderAt()
+    await user.click(await screen.findByRole('button', { name: 'Gán thủ kho' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: 'Thủ kho của Dego Cần Thơ' })).toBeInTheDocument()
+    expect(apiGet.mock.calls.filter(([url]) => url === '/api/warehouses/10/keepers').length).toBeGreaterThan(0)
+  })
+
+  it('shows the keepers without the assign button for role.read only', async () => {
+    granted.add('role.read')
+    renderAt()
+    expect(await screen.findByText('Trần Thủ Kho')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Gán thủ kho' })).toBeNull()
+  })
+
+  it('does not ask for keepers without role.read', async () => {
+    renderAt()
+    await screen.findByRole('heading', { name: 'Thông tin chung' })
+    expect(screen.queryByText('Thủ kho')).toBeNull()
+    expect(apiGet.mock.calls.some(([url]) => url === '/api/warehouses/10/keepers')).toBe(false)
+  })
+
+  it('has the Danh mục kho breadcrumb, the in-use badge, Sửa kho and Lập phiếu', async () => {
+    renderAt()
+    await screen.findByRole('heading', { name: 'Thông tin chung' })
+    expect(screen.getByRole('link', { name: 'Danh mục kho' })).toHaveAttribute('href', '/inventory/warehouses')
+    expect(screen.getAllByText('DEGOCT').length).toBeGreaterThan(0)
+    expect(screen.getByText('Đang dùng')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sửa kho' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Lập phiếu/ })).toBeInTheDocument()
+  })
+
+  it('opens a system warehouse read-only: no Sửa kho, no Lập phiếu, no keepers, no QC (D3)', async () => {
+    granted.add('role.read')
+    granted.add('role.write')
+    renderAt(`/inventory/warehouses/${PORT.id}?sub=97`)
+    expect(await screen.findByText('Kho hệ thống, chỉ xem')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sửa kho' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Sửa kho con' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Lập phiếu/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Gán thủ kho' })).toBeNull()
+    await screen.findByText('TP1103')
+    expect(screen.queryByRole('button', { name: 'Kiểm xong' })).toBeNull()
+  })
+
+  it('has no Lập phiếu on a stopped site', async () => {
+    const stopped = { ...TREE, sites: TREE.sites.map((s) => (s.id === 10 ? { ...s, is_active: false } : s)) }
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/warehouse-tree' ? stopped : makeMatrixResult(MATRIX_ROWS)),
+    )
+    renderAt()
+    expect(await screen.findByText('Ngừng dùng')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Lập phiếu/ })).toBeNull()
+  })
+
+  it('shows five tiles with defect / pending together and no ĐMH delivery tile (D5)', async () => {
+    renderAt()
+    await screen.findByText('NAP0144')
+    const defectTile = document.querySelector('[data-kpi="defect"]')
+    expect(defectTile?.textContent).toContain('4 / 2')
+    expect(defectTile?.textContent).toContain('Mã có hàng lỗi / đang chờ kiểm')
+    expect(screen.getByText('Mã dưới mức tối thiểu')).toBeInTheDocument()
+    expect(screen.getByText('Phiếu chuyển đang tới kho này')).toBeInTheDocument()
+    expect(screen.getByText('Giá trị tồn tại kho (không gồm Hủy)')).toBeInTheDocument()
+    expect(screen.queryByText(/Lần giao ĐMH/)).toBeNull()
+    expect(document.querySelectorAll('[data-kpi]')).toHaveLength(5)
+  })
+
+  it('writes Dùng chung for a row without brand and sends brand_id 0 for the shared brand filter', async () => {
+    renderAt('/inventory/warehouses/10?brand=0')
+    await screen.findByText('NAP0144')
+    expect(within(screen.getByText('NAP0144').closest('tr') as HTMLElement).getByText('Dùng chung')).toBeInTheDocument()
+    expect(matrixParams()).toMatchObject({ brand_id: '0' })
+  })
+
+  it('writes — for ĐMH đang về without purchase rights, never 0', async () => {
+    matrixPatch = { can_see_incoming: false, items: MATRIX_ROWS.map((row) => ({ ...row, incoming_qty: null })) }
+    renderAt()
+    await screen.findByText('NAP0144')
+    expect(screen.getByRole('columnheader', { name: /cần quyền xem ĐMH/ })).toBeInTheDocument()
+    expect(screen.getAllByTitle('cần quyền xem ĐMH').length).toBeGreaterThan(0)
+  })
+
+  it('marks a common minimum level and writes - when no level is set', async () => {
+    matrixPatch = {
+      items: [
+        { ...MATRIX_ROWS[0], level_common: true },
+        { ...MATRIX_ROWS[1], min_qty: null, short_qty: null },
+      ],
+    }
+    renderAt()
+    await screen.findByText('NAP0144')
+    expect(screen.getByText('(mức chung)')).toBeInTheDocument()
+    const minCell = within(screen.getByText('TP1103').closest('tr') as HTMLElement)
+      .getAllByRole('cell')
+      .find((cell) => cell.getAttribute('data-column-key') === 'min_qty')
+    expect(minCell?.textContent).toBe('-')
+    expect(screen.getByText('Chưa đặt mức')).toBeInTheDocument()
+  })
+
+  it('links each sub warehouse quantity to the ledger of that cell', async () => {
+    renderAt()
+    await screen.findByText('NAP0144')
+    const link = screen.getByRole('link', { name: '350' })
+    expect(link.getAttribute('href')).toMatch(/^\/inventory\/ledger/)
+  })
+
+  it('shows date · document · reason of the last entry in the QC sub warehouse, the document opens (D6)', async () => {
+    renderAt('/inventory/warehouses/10?sub=14')
+    await screen.findByText('L2611')
+    expect(screen.getByRole('columnheader', { name: /Vào kho con này lúc · phiếu · lý do/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'PNK00224' })).toHaveAttribute('href', '/inventory/docs/224')
+    expect(screen.getByText('Nhập mua chờ kiểm')).toBeInTheDocument()
+  })
+
+  it('leaves the entry cell empty, hides the lot column and says Chờ xử lý in the defect sub warehouse', async () => {
+    renderAt('/inventory/warehouses/10?sub=15')
+    await screen.findByText('TP1103')
+    const cell = within(screen.getByText('TP1103').closest('tr') as HTMLElement)
+      .getAllByRole('cell')
+      .find((c) => c.getAttribute('data-column-key') === 'last_in_date')
+    expect(cell?.textContent).toBe('')
+    expect(screen.queryByRole('columnheader', { name: 'Lô' })).toBeNull()
+    expect(screen.getByText('Chờ xử lý')).toBeInTheDocument()
+    expect(screen.getByText('2 mã đang có hàng')).toBeInTheDocument()
+  })
+
+  it('says the viewer cannot see stock, cards still shown', async () => {
+    granted.delete('stock.read')
+    renderAt()
+    expect(await screen.findByRole('heading', { name: 'Thông tin chung' })).toBeInTheDocument()
+    expect(screen.getByText('Bạn chưa được xem tồn kho.')).toBeInTheDocument()
   })
 })
