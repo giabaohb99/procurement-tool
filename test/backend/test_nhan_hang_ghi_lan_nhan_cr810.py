@@ -79,7 +79,7 @@ def test_vao_kho_loi_dmh_cong_du_kho_lan_giao_giu_nguyen(env, client_as):
     from app.modules.catalog.model import Warehouse
 
     env.kho.parent_id = env.kho_tong.id
-    loi = Warehouse(code="HL-L", name="Hà Long hàng lỗi", parent_id=env.kho_tong.id, is_defect=True, uses_stock_ledger=True)
+    loi = Warehouse(code="HL-L", name="Hà Long hàng lỗi", parent_id=env.kho.id, is_defect=True, uses_stock_ledger=True)
     env.db.add(loi)
     env.db.commit()
     po, item, (d1,) = make_po(env)

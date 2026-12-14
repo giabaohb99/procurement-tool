@@ -1,6 +1,6 @@
 """bao-CR-810 — ai thấy đơn nào trên màn thủ kho (tài liệu Kho 03 mục 4.1, 4.2, 4.4).
 
-Thấy theo kho được gán (kho tổng gồm kho con, kho lỗi cùng kho tổng), dòng gán có công ty / trống công ty, đơn `company_id = 0`,
+Thấy theo kho được gán (kho tổng gồm kho con; kho lỗi cùng kho tổng không còn tính, cụm b), dòng gán có công ty / trống công ty, đơn `company_id = 0`,
 lần giao về hai kho, không gán thì trống, phạm vi rộng thấy cả đơn, ngoài kho mình 404, bộ lọc.
 """
 import pytest
@@ -39,7 +39,8 @@ def test_khong_gan_kho_thi_trong_kem_cau_bao(env, client_as):
     assert data["items"] == [] and "chưa được giao kho" in data["message"]
 
 
-def test_kho_tong_gom_kho_con_va_kho_loi_cung_kho_tong_chon_duoc(env, client_as):
+def test_kho_tong_gom_kho_con_kho_loi_cung_kho_tong_khong_con_tinh(env, client_as):
+    """Cụm b (A1 chốt 14/12): bỏ luật cộng kho lỗi cùng kho tổng theo cờ `is_defect`; kho Lỗi nay là kho con của kho vật lý."""
     from app.modules.catalog.model import Warehouse
 
     env.kho.parent_id = env.kho_tong.id
@@ -53,7 +54,7 @@ def test_kho_tong_gom_kho_con_va_kho_loi_cung_kho_tong_chon_duoc(env, client_as)
     grant(env, via_child, "goods_receipt", "own", ("read", "write"))
     assign_keeper(env, env.kho, via_child.id)
     detail = client_as(via_child).get(f"/api/goods-receipt/purchase-orders/{po.id}").json()["data"]
-    assert {w["code"] for w in detail["my_warehouses"]} == {"HL", "HL-L"}
+    assert {w["code"] for w in detail["my_warehouses"]} == {"HL"}
 
 
 def test_dong_gan_co_cong_ty_trong_cong_ty_va_don_cong_ty_0(env, client_as):

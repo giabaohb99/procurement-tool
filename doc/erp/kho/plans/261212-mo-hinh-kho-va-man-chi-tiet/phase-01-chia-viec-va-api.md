@@ -211,6 +211,15 @@ cờ giá tạm, nhãn, nhắc sau N ngày, nút giá chính thức, phân bổ 
 **Việc của cụm (b), ghi trước theo A1:** script chuyển dữ liệu dời các dòng gán thủ kho đang nằm ở kho con (`tab_warehouse_keeper`) lên
 kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ in kết quả. Agent 3 dùng `/api/stock/sites/{id}/keepers` khi có đường.
 
+**Cụm (b) lượt 1 (14/12/2026, A1 chốt phương án A cho cả năm câu; đẩy ba lượt: 1+2+5, 3, 4):**
+
+| Việc | Đã làm |
+|---|---|
+| 1. Đường gán thủ kho | `GET` / `POST /api/stock/sites/{id}/keepers`, `DELETE /api/stock/sites/{id}/keepers/{keeper_id}` (`stock/warehouse_controller.py`, dùng chung `catalog/keeper_service.py`). Danh sách gồm cả dòng gán cũ còn ở kho con. Đường cũ `/api/warehouses/{id}/keepers` gán vào kho con đã xếp: 400 *Gán thủ kho ở kho vật lý <tên> (<mã>)*; kho cũ chưa xếp gán như trước |
+| 2. *Kho mình* | `warehouse_rules.keeper_root`: dòng gán ở kho con đã xếp tính lên kho vật lý cha, rồi gồm mọi kho con. Bỏ luật cộng kho lỗi cùng kho tổng theo `is_defect` (dữ liệu prod chưa xếp sẽ thôi thấy kho lỗi anh em; A1 nhận, phần A chỉ lên prod sau khi xếp kho) |
+| 5. Script dời dòng gán | `backend/scripts/kho_doi_thu_kho.py`: mặc định chỉ in; `--ghi` ghi một giao dịch; dòng trùng (người, kho vật lý, công ty) gộp ghi chú. Chỉ chạy local; dev / prod xin chủ dự án qua A1 |
+| Bài kiểm | `test_thu_kho_kho_vat_ly_cr810.py` (đường mới, đường cũ 400, dòng gán ở kho con tính lên kho vật lý, ca màn nhận hàng theo luật mới, script); ba bài nhận hàng cũ dựng kho lỗi là kho con của HL thay vì anh em cùng kho tổng |
+
 ## 4. Lượt rà thiết kế
 
 Lượt rà theo vai thủ kho và kế toán xong ngày 12/12/2026: [reports/ra-soat-vai-thu-kho-ke-toan.md](reports/ra-soat-vai-thu-kho-ke-toan.md).
