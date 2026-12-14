@@ -59,7 +59,6 @@ export function WarehouseSiteListPage() {
   const navigate = useNavigate()
   const { can } = usePermission()
   const canCreate = can('warehouse', 'create')
-  const canWrite = can('warehouse', 'write')
 
   const { value: keyword, setValue: setKeyword, debouncedValue } = useUrlSearchParam('q')
   const [kind, setKind] = useUrlParamState('kind', ALL_FILTER)
@@ -69,7 +68,8 @@ export function WarehouseSiteListPage() {
   const [short, setShort] = useUrlParamState('short', '')
   const clearUrlParams = useClearUrlParams()
 
-  const [dialog, setDialog] = useState<{ open: boolean; site: WarehouseSite | null }>({ open: false, site: null })
+  //  Hộp thoại ở màn 1 chỉ để THÊM kho; sửa kho làm ở màn 2 (D16).
+  const [creating, setCreating] = useState(false)
 
   const { data: tree, isLoading, isError, refetch } = useWarehouseTree()
 
@@ -181,42 +181,8 @@ export function WarehouseSiteListPage() {
           return <span className={cn('tabular-nums', value > 0 && 'font-semibold text-destructive')}>{formatQuantity(value)}</span>
         },
       },
-      {
-        key: 'actions',
-        header: 'Thao tác',
-        width: 140,
-        hideable: false,
-        cell: (row) => (
-          <div className="flex gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={(event) => {
-                event.stopPropagation()
-                navigate(row.kind === 'total' ? appRoutes.inventory.totalStock : appRoutes.inventory.warehouseDetail(row.site.id))
-              }}
-            >
-              Xem
-            </Button>
-            {row.kind === 'site' && canWrite && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  setDialog({ open: true, site: row.site })
-                }}
-              >
-                Sửa
-              </Button>
-            )}
-          </div>
-        ),
-      },
     ],
-    [canWrite, navigate],
+    [],
   )
 
   const rowHref = (row: WarehouseListRow) =>
@@ -298,7 +264,7 @@ export function WarehouseSiteListPage() {
         title="Danh mục kho"
         actions={
           canCreate ? (
-            <Button type="button" onClick={() => setDialog({ open: true, site: null })}>
+            <Button type="button" onClick={() => setCreating(true)}>
               <Plus className="size-4" />
               Thêm kho
             </Button>
@@ -316,9 +282,16 @@ export function WarehouseSiteListPage() {
           errorMessage="Không tải được danh mục kho."
           emptyMessage={filtering ? 'Không có kho nào khớp bộ lọc.' : 'Chưa có kho nào.'}
           storageKey="inventory.warehouse-tree"
+          //  D16 (tệp 05 bản 0.6): màn danh sách không có cột Thao tác. Bấm dòng (hoặc Tab tới dòng rồi Enter) để mở: kho vật lý
+          //  và kho hệ thống mở màn 2 (kho hệ thống chỉ xem), Kho tổng mở màn 3. Sửa, ngừng dùng, thủ kho, kho con làm ở màn 2.
           onRowClick={(row) => navigate(rowHref(row))}
           getRowHref={rowHref}
-          rowClassName={(row) => (row.kind === 'total' ? 'odd:bg-indigo-50 even:bg-indigo-50 dark:odd:bg-indigo-950 dark:even:bg-indigo-950' : undefined)}
+          rowKeyboardOpen
+          rowClassName={(row) =>
+            row.kind === 'total'
+              ? 'odd:bg-indigo-50 even:bg-indigo-50 hover:bg-indigo-100 dark:odd:bg-indigo-950 dark:even:bg-indigo-950 dark:hover:bg-indigo-900'
+              : undefined
+          }
           filtersActive={filtering}
           onResetFilters={() => {
             setKeyword('')
@@ -364,12 +337,10 @@ export function WarehouseSiteListPage() {
         </p>
       </Card>
       <SiteFormDialog
-        open={dialog.open}
-        site={dialog.site}
-        onOpenChange={(open) => setDialog((current) => ({ ...current, open }))}
-        onSaved={(saved) => {
-          if (!dialog.site) navigate(appRoutes.inventory.warehouseDetail(saved.id))
-        }}
+        open={creating}
+        site={null}
+        onOpenChange={setCreating}
+        onSaved={(saved) => navigate(appRoutes.inventory.warehouseDetail(saved.id))}
       />
     </PageContainer>
   )
