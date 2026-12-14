@@ -39,6 +39,18 @@ tab `components/warehouse-*-tab.tsx`, `warehouse-children-table.tsx`, `warehouse
 của Agent 4 (Kho tổng, Tồn kho, chuyển hướng `production-stock`), Tồn theo Thu mua chỉ bỏ khỏi menu. Bỏ tab Thủ kho thì
 chưa có chỗ gán thủ kho trên giao diện mới: cần A1 chốt chỗ đặt.
 
+**Phần B, các mục rà để lại (14/12/2026).** Lượt rà 1 (`reports/ra-ma-phan-b.md`) đã sửa ở cef0f50d2. G4 (hỏi trước khi
+điền lại bảng mẫu) sửa riêng ở 55e898a45. Các mục còn lại, mỗi mục một lý do:
+
+- N5: bảng kho con thiếu `owner_id`, `company_id` ở khóa dòng; phải chờ máy chủ trả thêm hai trường, A1 chuyển Agent 2.
+- N8: ô *Nhận phân loại hàng* bày hết thẻ; muốn thu gọn phải sửa ô chọn nhiều dùng chung, để lượt riêng.
+- G1: *Sửa kho con* chưa cuộn tới phần kho con; lỗi nhỏ, để lượt sau.
+- G3: mã quá 25 ký tự hoặc có gạch đã bị máy chủ chặn bằng 422 kèm câu báo; giao diện chưa chặn trước.
+- G5: máy chủ chưa chặn `internal-move` đi từ Lỗi / Hủy; thuộc phần A.
+- G6: `rowKeyboardOpen` thiếu vai trò, nhãn đọc màn hình và Ctrl + Enter; nằm ở bảng dùng chung, để lượt riêng.
+- G8: phiếu chuyển mở từ hộp D15 hiện số id khi danh mục chưa tải xong; màn phiếu của Agent 4.
+- G10: chỉ là ghi nhận mã chết, không có việc phải làm.
+
 ## 2. Luật chung cho cả ba phần
 
 1. Làm ở **worktree riêng**, nhánh tính từ `origin/erp-v2`; đẩy lên `erp-v2` theo luật đẩy mã: fetch + merge (cấm rebase, cấm đẩy ép), soát dấu
@@ -319,7 +331,7 @@ kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ
 |---|---|
 | Gán thủ kho | `api/warehouse-site-api.ts` `siteKeeperApi` gọi `/api/stock/sites/{id}/keepers`; `hooks/use-site-keepers.ts` thôi bọc đường cũ, bỏ `warehouseKeeperApi` và hai hook cũ. Bảng thủ kho thêm cột *Gán ở* (*Cả kho (mọi kho con)* hoặc *Kho con X (dòng gán cũ)*), ô thủ kho ở thẻ Thông tin chung ghi *đang gán ở kho con X*. Gán gọi `_silent`, câu lỗi 400 / 409 hiện nguyên văn dưới ô gán. Nút theo `role.write`, danh sách theo `role.read`. Không còn chỗ nào chọn kho con để gán |
 | Câu *Chưa được giao kho nào* | `scope_message` đọc ở bốn đường tồn (`total-matrix`, `lookup`, `sites/{id}/matrix`, `items/{code}`): thay câu bảng trống bằng chữ máy chủ kèm *Liên hệ quản lý kho để được giao.*; màn chi tiết một mã hiện một dòng thông tin. Sau `ccfda266e` đọc thêm ở `GET /api/stock/docs` (bảng phiếu kho), `GET /api/goods-receipt/purchase-orders` (ưu tiên hơn câu `message` cũ) và `GET /api/stock/balances` (tab Tồn kho của sản phẩm) |
-| Sửa theo bản rà | Tên hàm `buildScopeNotice`, `formatKeeperPlace`; một hằng `SILENT` ở `api/request-options.ts`; `WarehouseKeeper` dời sang `types/warehouse-site.ts`; câu lỗi gán tắt khi đổi ô chọn; preview phiếu `qty_before` / `qty_after` null (`aaf2b15b9`) ghi dấu gạch kèm *Không có quyền xem tồn kho này*, không tính thiếu (`LineStockView` cho `null`, `formatStockQty`); dòng đếm đã lưu có `book_qty` null (`hidesBookQty`) ghi dấu gạch cùng câu đó, chênh lệch để trống; hộp xác nhận gạch cả cột *Thay đổi* khi tồn bị giấu; thẻ nhận hàng ghi *Chưa có thương hiệu (nhập kho là DEGO)* thay *Dùng chung* (theo `70c8dca1c`). Chữ thương hiệu gom ở `utils/stock-brand.ts`: phiếu nhập để trống ghi *Theo mã (chưa có thì DEGO)*, bỏ mục *Dùng chung*; nơi khác ghi *Chưa có thương hiệu* khi máy chủ để trống. Sửa theo bản rà thương hiệu: gợi ý chỉ khi phiếu nhập đang sửa (`getEmptyBrandLabel`), phiếu đã xác nhận ghi *Chưa có thương hiệu*; đổi mã ở phiếu nhập đặt thương hiệu về trống; mục trống của ô thương hiệu nhận ghi *Giữ thương hiệu nguồn* |
+| Sửa theo bản rà | Tên hàm `buildScopeNotice`, `formatKeeperPlace`; một hằng `SILENT` ở `api/request-options.ts`; `WarehouseKeeper` dời sang `types/warehouse-site.ts`; câu lỗi gán tắt khi đổi ô chọn; preview phiếu `qty_before` / `qty_after` null (`aaf2b15b9`) ghi dấu gạch kèm *Không có quyền xem tồn kho này*, không tính thiếu (`LineStockView` cho `null`, `formatStockQty`); dòng đếm đã lưu có `book_qty` null (`hidesBookQty`) ghi dấu gạch cùng câu đó, chênh lệch để trống; hộp xác nhận gạch cả cột *Thay đổi* khi tồn bị giấu; thẻ nhận hàng ghi *Chưa có thương hiệu (nhập kho là DEGO)* thay *Dùng chung* (theo `70c8dca1c`). Chữ thương hiệu gom ở `utils/stock-brand.ts`: phiếu nhập để trống ghi *Theo mã (chưa có thì DEGO)*, bỏ mục *Dùng chung*; nơi khác ghi *Chưa có thương hiệu* khi máy chủ để trống. Sửa theo bản rà thương hiệu: gợi ý chỉ khi phiếu nhập đang sửa (`getEmptyBrandLabel`), phiếu đã xác nhận ghi *Chưa có thương hiệu*; đổi mã ở phiếu nhập đặt thương hiệu về trống; mục trống của ô thương hiệu nhận ghi *Giữ thương hiệu nguồn*. N5 phần B: khóa dòng tồn kho con `getSubStockRowId` (`utils/sub-stock-row.ts`) gồm công ty, lô, chủ hàng (`owner_type`, `owner_id`); đổi mã ở mọi loại phiếu đặt thương hiệu theo mã mới. Cột Chủ hàng chờ máy chủ gửi `owner_name` |
 | Bài kiểm | `warehouse-keepers-tab.test.tsx` (thêm 409 kho con, bảng vẽ lại từ danh sách máy chủ trả), `site-keepers-field.test.tsx`, `utils/site-keepers.test.ts`, `utils/stock-scope.test.ts`, bốn ca mới ở `stock-matrix-pages.test.tsx`; `warehouse-site-detail-page.test.tsx` đổi đường giả sang đường mới |
 
 ## 4. Lượt rà thiết kế

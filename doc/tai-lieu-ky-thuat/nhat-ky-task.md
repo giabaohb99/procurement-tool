@@ -596,6 +596,10 @@ Sửa theo bản rà (bản đầu bị trả lại): phiếu nhập đã xác n
 hiệu về trống để máy chủ theo mã mới. Ô *Thương hiệu nhận* của phiếu chuyển: mục trống ghi *Giữ thương hiệu nguồn*. Màn Kho tổng
 và Tồn kho ghi *Chưa có thương hiệu* như màn kho. Hộp xác nhận gạch cột *Thay đổi* cả khi máy chủ chỉ giấu riêng số thay đổi.
 
+Bảng tồn của một kho con tách dòng theo cả công ty và chủ hàng: hai dòng cùng mã nhưng khác công ty hoặc khác chủ hàng không còn
+gộp nhầm, bấm *Kiểm xong* ở dòng nào thì hộp nhận đúng dòng đó. Đổi mã hàng ở mọi loại phiếu thì thương hiệu theo mã mới, mã chưa
+có thì để trống. Cột Chủ hàng chưa làm, chờ máy chủ gửi tên chủ hàng.
+
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam
 - date: 2026-12-11
