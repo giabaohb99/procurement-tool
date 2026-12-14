@@ -262,6 +262,19 @@ kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ
 | Bài kiểm | `test_pham_vi_cua_minh_theo_kho_cr810.py`: tồn theo kho được giao và công ty, chưa gán kho thì rỗng kèm câu, kho cũ chưa xếp, phiếu mình lập hợp phiếu kho mình (cả kho đến), chưa gán kho chỉ phiếu mình lập, nhật ký phiếu kho che cột tiền |
 | Sửa theo rà lượt 1 ([reports/ra-ma-cum-b-luot-1.md](reports/ra-ma-cum-b-luot-1.md)) | N1: nhận hàng mua chỉ vào kho con Dùng được, Chờ kiểm, Lỗi (kho cũ chưa xếp như trước); Giữ hộ, Hủy: 400. N2: hai đường gán chung `keeper_service.ensure_assignable` (Kho tổng, kho hệ thống cùng kho con của chúng: 400; kho con đã xếp: gán ở kho vật lý cha). N3: script `--apply`, in tên, báo ghi chú bị cắt, có nhật ký. N4: hai bài nhận hàng cũ dựng HL, HL-L là hai kho con của một kho vật lý. N5: sửa câu prod mục lượt 1, thêm bài kiểm đường mới thiếu `role.read`, đường cũ xem / gỡ dòng ở kho con. Ô lọc kho màn thủ kho bỏ kho nhóm (lọc theo đó không ra đơn) |
 
+**Cụm (b) lượt 3 (14/12/2026, sửa theo [bản rà lượt 2](reports/ra-ma-cum-b-luot-2.md)):**
+
+| Việc | Đã làm |
+|---|---|
+| C1 kho đến thật | `warehouse_rules.KEEPER_WAREHOUSE_COLUMNS` = `warehouse_id`, `to_warehouse_id`, `dest_warehouse_id`: phiếu đi qua Đang vận chuyển mà kho đến thật là kho mình thì thủ kho nơi nhận thấy ở danh sách phiếu kho và màn Phiếu đang vận chuyển |
+| C2 a lập, sửa ở kho mình | `stock/scope_guard.doc_scope_error`: người chỉ có phạm vi *của mình* trên `stock_doc` lập, sửa, xác nhận được phiếu khi kho đi, kho nhận hoặc kho đến thật thuộc kho mình; sửa, xóa, hủy chỉ phiếu mình lập. Sai luật: 403 kèm câu báo (`OUTSIDE_MY_WAREHOUSES`, `NOT_MY_DOC`). Luật ở lớp phân hệ Kho, không đổi lõi `core/scoping.apply_scope`. `is_doc_in_scope`, `is_company_in_scope` (theo công ty của dòng gán thủ kho) cùng luật |
+| C2 b tồn ở đường phiếu | `count-lines`: kho của phiếu phải trong phạm vi `stock.read` (`scope_guard.stock_scope_allows`), không thì 403. `preview`: dòng ở kho ngoài phạm vi `stock.read` trả `qty_before` / `qty_after` null. `count-lines` thêm vào bảng chốt `test_pham_vi_duong_vong.CHOT_TRONG_ROUTE_GHI`; `preview` là đường đọc nên canh ở bài kiểm riêng |
+| Một định nghĩa kho mình | `warehouse_rules.keeper_warehouses`: câu SQL đệ quy (thay `keeper_root` và vòng Python cũ), hết cây kho; điều kiện phạm vi và `get_keeper_scopes` / `get_keeper_warehouse_ids` cùng đọc câu này |
+| KB06 | Người chỉ có phạm vi *của mình* trên `stock` chỉ thấy mức tối thiểu của kho mình (bảng mức không có cột công ty), cả màn lẫn xuất Excel |
+| Câu *Chưa được giao kho nào* | Chỉ khi mọi quyền đọc là `own`, `assigned`, `proc`; có thêm quyền công ty, phòng, tất cả thì không báo |
+| Script dời dòng gán | Nhật ký ghi tên tài khoản kèm số |
+| Bài kiểm | `test_pham_vi_cua_minh_theo_kho_cr810.py` thêm 10 ca: kho đến thật, lập / sửa ngoài kho mình, luật theo hành động, hai vai, lấy tồn sổ, xem trước, công ty theo dòng gán, câu báo khi có quyền rộng hơn, KB06 cùng xuất Excel, cây kho cũ năm tầng. Sửa bảng khai: `test_pham_vi_cap_bac_ma_tran` lấy cột kho từ `KEEPER_WAREHOUSE_COLUMNS` (C1); `test_kho_phieu_nhap_xuat` người lập chưa có `stock.read` thì xem trước không có tồn (C2 b) |
+
 ## 4. Lượt rà thiết kế
 
 Lượt rà theo vai thủ kho và kế toán xong ngày 12/12/2026: [reports/ra-soat-vai-thu-kho-ke-toan.md](reports/ra-soat-vai-thu-kho-ke-toan.md).

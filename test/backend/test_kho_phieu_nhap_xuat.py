@@ -447,7 +447,10 @@ def test_duong_api_xac_nhan_xem_truoc_huy_va_nt80_nt38_nt106(db, world, client_a
     xuat_lui = lap.post("/api/stock/docs", json=body(2, "XUAT_KHAC", 30, doc_date=str(days_ago(3)))).json()["data"]
     preview = lap.post(f"/api/stock/docs/{xuat_lui['id']}/preview").json()["data"]
     assert not preview["errors"] and [w["rule"] for w in preview["warnings"]] == [19]
-    line = preview["lines"][0]
+    #  bao-CR-810 cụm b lượt 3 (bản rà C2 b): người lập chưa có `stock.read` thì xem trước không trả tồn trước / tồn sau.
+    assert (preview["lines"][0]["qty_before"], preview["lines"][0]["qty_after"]) == (None, None)
+    world.actor("a1").grant("stock", "company", actions=("read",))
+    line = lap.post(f"/api/stock/docs/{xuat_lui['id']}/preview").json()["data"]["lines"][0]
     assert (D(str(line["qty_before"])), D(str(line["qty_after"]))) == (D("110"), D("80")) and "amount" not in line   # che giá
     res = duyet.post(f"/api/stock/docs/{xuat_lui['id']}/confirm", json={})
     assert res.status_code == 200 and res.json()["data"]["posted"] is False            # có cảnh báo, chưa gửi cờ đã đọc

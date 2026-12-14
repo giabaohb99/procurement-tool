@@ -832,6 +832,10 @@ CHOT_TRONG_ROUTE_GHI = {
     "payment_request/controller.py::refund_": True,
     "payment_request/controller.py::delete_": True,
     "payment_request/controller.py::bulk_delete_requests": True,
+    #  bao-CR-810 cụm b lượt 3 (bản rà C2): lấy tồn sổ vào phiếu kiểm kê nạp phiếu bằng `_load(..., "write")` rồi soi thêm
+    #  kho của phiếu trong phạm vi `stock.read` (`scope_guard.stock_scope_allows`). Xem trước (route đọc) che tồn ở kho ngoài
+    #  phạm vi `stock`: canh ở `test_pham_vi_cua_minh_theo_kho_cr810.py`.
+    "stock/controller.py::fill_stock_count_lines": True,
     # ── mượn phạm vi của action khác ────────────────────────────────────────
     "employee/controller.py::export_employees_xlsx": False,   # export → read (B2)
     "document/controller.py::approve_document": False,        # approve → read (B4)
@@ -860,7 +864,7 @@ def test_b1_anh_chup_cac_chot_pham_vi_trong_route_ghi():
     """
     lech = sorted(k for k, dung in CHOT_TRONG_ROUTE_GHI.items() if not dung)
     assert len(lech) == 9, f"số chốt lệch action vừa đổi: {lech}"
-    assert sum(CHOT_TRONG_ROUTE_GHI.values()) == 47
+    assert sum(CHOT_TRONG_ROUTE_GHI.values()) == 48
 
 
 def test_b2_xuat_excel_di_theo_pham_vi_read_khong_theo_export(world):
