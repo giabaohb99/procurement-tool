@@ -124,6 +124,8 @@ def upload_import(module: int = Form(...), mode: int = Form(0), file: UploadFile
     """Upload .xlsx/.csv -> lưu file -> tạo batch -> đẩy Celery task (trả batch_id ngay)."""
     _guard(db, user, "create")
     _guard_module(db, user, module, "create")      # trước khi lưu tệp
+    if module == ImportModule.PRODUCT_MASTER:
+        raise HTTPException(400, "Lô nạp sản phẩm chỉ chạy bằng dòng lệnh của script nạp, không tải tệp ở đây")
     name = (file.filename or "").lower()
     if not name.endswith(".xlsx") and not name.endswith(".csv"):
         raise HTTPException(400, "Chỉ nhận file .xlsx hoặc .csv")

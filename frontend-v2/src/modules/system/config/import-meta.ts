@@ -56,9 +56,12 @@ export const IMPORT_MODULE_SEAL_TYPE = 22
 // Chứng từ header-only — Đặt xe + Duyệt dấu.
 export const IMPORT_MODULE_VEHICLE_BOOKING = 23
 export const IMPORT_MODULE_SEAL_REQUEST = 24
+// Nạp dữ liệu phần Sản phẩm (duoc-CR-822): chỉ do dòng lệnh của script nạp ghi, KHÔNG có ô chọn tải tệp ở màn; chỉ hiện nhãn ở danh sách lô.
+export const IMPORT_MODULE_PRODUCT_MASTER = 25
 
 export const IMPORT_MODULE_LABELS: Record<number, string> = {
   [IMPORT_MODULE_SURVEY]: 'Khảo sát',
+  [IMPORT_MODULE_PRODUCT_MASTER]: 'Nạp dữ liệu sản phẩm (dòng lệnh)',
   [IMPORT_MODULE_PURCHASE_ORDER]: 'Đơn mua hàng',
   [IMPORT_MODULE_CUSTOMS_DECLARATION]: 'Dữ liệu hải quan',
   [IMPORT_MODULE_PACKAGING_BOM]: 'Định mức bao bì',

@@ -74,3 +74,11 @@ graphify-out/*
 !graphify-out/GRAPH_REPORT.md
 !graphify-out/graph.html
 backend/graphify-out/
+
+# duoc-CR-822: báo cáo lệch của script nạp sản phẩm chứa dữ liệu thật, luôn ghi ngoài repo; đây là lưới cuối
+bao-cao-lech-*.xlsx
+tom-tat-ghi-*.md
+tom-tat-chay-thu-*.md
+sao-luu-procurement-*.sql
+.p7-loader.env
+ket-qua-nap-p7/

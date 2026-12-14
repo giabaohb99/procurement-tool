@@ -114,6 +114,24 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-822-san-pham-p7-script-nap-du-lieu | Sản xuất: P7a nạp dữ liệu thật vào phần Sản phẩm (mã, tính chất, pháp lý), loại phần dữ liệu lỗi
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** dữ liệu mã hàng, tính chất và pháp lý đang nằm trong các tệp Excel của phòng Sản xuất; anh Được muốn nạp vào hệ thống, loại những dòng bị lỗi để khỏi đưa dữ liệu bẩn vào.
+
+**Đã làm**
+- Viết bộ đọc và bộ nạp riêng (không dùng công cụ nhập Excel sẵn có vì tiêu đề các sheet trải nhiều dòng, tên cột lặp lại và hai sheet định mức đặt cột khác nhau). Bộ đọc nhận cột theo tên qua từ điển tiêu đề, coi mọi ô lỗi công thức Excel và chữ giữ chỗ là ô thiếu chứ không bao giờ là chữ, và kiểm tệp nén trước khi mở.
+- Chạy thử trên dữ liệu thật ở chế độ chỉ đọc, ra báo cáo lệch (xuất ngoài kho mã vì chứa dữ liệu thật) với hai mươi loại lệch; dòng thiếu tên, mã sai khuôn, mã trùng hoặc không có mã, ô tên và đơn vị lỗi công thức bị loại; ô tùy chọn lỗi để trống kèm cảnh báo.
+- Nạp phần dữ liệu sạch vào cơ sở dữ liệu local của máy lập trình sau khi sao lưu và diễn tập trên cơ sở dữ liệu tạm: thêm 6.626 mã mới, điền ô trống cho 6.104 mã đã có, gắn tên pháp lý cho 5.692 mã, tạo 262 tên pháp lý, 366 hồ sơ, 1.147 giấy tờ, 19.254 giá trị tính chất. Chạy lại lần hai thêm 0 sửa 0. Mỗi đối tượng một giao dịch, giữ nhật ký từng đối tượng cộng một dòng tổng hợp, không đè dữ liệu người đã sửa tay.
+- Bộ nạp chỉ ghi vào cơ sở dữ liệu tạm hoặc cơ sở dữ liệu local có xác nhận tường minh và có bản sao lưu mới; không có đường ghi lên dev hay prod trong mã. Cờ xóa lô in cảnh báo vì không hoàn tác được phần điền ô trống của mã cũ.
+- Rà mã độc lập không có điểm chặn, tám điểm nên sửa đã sửa kèm bài kiểm (bộ đọc cắt cụt khi tệp khai kích thước sai, một ô số quá lớn làm chết cả lô, chống bom nén, siết kiểm đích ghi, cổng sao lưu).
+
+Chưa làm: định mức (P7b, chờ phòng Sản xuất chốt sheet nguồn) và mã theo nhà cung cấp (P7c, chờ tệp đồng bộ mã với nơi gia công). Chưa chạy trên dev hay prod; kiểm đích vẫn dựa trên biến môi trường do người chạy đặt nên cần CR riêng nếu muốn đường ghi dev.
+Mã nguồn: backend/app/modules/production_data_loader/; kế hoạch ở doc/erp/san-xuat/plans/261214-san-pham-p7-script-nap-duoc-cr-822/. Dữ liệu thật và báo cáo lệch nằm ngoài kho mã.
+Commit: nhánh feature-product.
+
 ## duoc-CR-823-san-pham-toc-do-api-loc-cache | Sản xuất: tăng tốc API phần Sản phẩm, sửa các bộ lọc bị bỏ qua và thêm bộ nhớ đệm danh mục
 - status: xong
 - date: 2026-12-14
