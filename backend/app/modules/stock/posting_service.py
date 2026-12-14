@@ -295,7 +295,7 @@ def _extra_cost_shares(doc: StockDoc, legs: list[Leg], zero_cost: bool) -> dict[
 
 
 def _describe(key: BalanceKey, names: dict) -> str:
-    brand = names["brands"].get(key.brand_id, "dùng chung") if key.brand_id else "dùng chung"
+    brand = names["brands"].get(key.brand_id, "") if key.brand_id else "chưa có"   # A1 chốt 14/12: bỏ chữ *dùng chung*
     warehouse = str(names["warehouses"].get(key.warehouse_id, key.warehouse_id))
     #  Tên kho thường đã có chữ *Kho* ở đầu ("Kho VTBB của nhà máy..."): không thêm lần nữa.
     warehouse = warehouse if warehouse.casefold().startswith("kho") else f"kho {warehouse}"
@@ -336,7 +336,7 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
             need = -qty
             if need > have_qty:
                 errors.append(Issue(7, BLOCK, f"Không đủ tồn: {_describe(key, names)}: tồn {_fmt(have_qty)}, cần {_fmt(need)}",
-                                    line.line_no))
+                                    line.line_no, key.warehouse_id, f"Không đủ tồn: {_describe(key, names)}"))
                 continue
             if leg.kind == "issue" and reason_code == rules.REASON_SUPPLIER_RETURN and line.ref_line_id in ref_lines:
                 ref = ref_lines[line.ref_line_id]
@@ -444,7 +444,8 @@ def _check_dates(db: Session, doc: StockDoc, ledger: list[dict], before: dict[Ba
             running += by_date[d]
             if running < 0:
                 errors.append(Issue(7, BLOCK, f"Ghi lùi làm tồn âm ngày {d:%d/%m/%Y}: {_describe(key, names)}: thiếu "
-                                              f"{_fmt(-running)}"))
+                                              f"{_fmt(-running)}", 0, key.warehouse_id,
+                                    f"Ghi lùi làm tồn âm ngày {d:%d/%m/%Y}: {_describe(key, names)}"))
                 break
     return errors, warnings
 

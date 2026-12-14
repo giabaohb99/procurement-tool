@@ -218,7 +218,7 @@ def test_phieu_nhap_lap_tay_bo_trong_thuong_hieu_lay_thuong_hieu_cua_ma(env):
     assert _brand_for(env.db, env.chai, env.kho.id) == env.ida.id
     env.chai.brand_id = None
     env.db.commit()
-    assert _brand_for(env.db, env.chai, env.kho.id) is None          # danh mục chưa có DEGO: Dùng chung
+    assert _brand_for(env.db, env.chai, env.kho.id) is None          # danh mục chưa có DEGO: dòng không thương hiệu
     dego = _dego(env)
     assert _brand_for(env.db, env.chai, env.kho.id) == dego.id       # mã không thương hiệu: DEGO (C4)
     doc = make_doc(env, 1, "NHAP_KHAC", [{"qty": "5", "brand_id": None}])
@@ -305,3 +305,5 @@ def test_the_kho_ghi_dong_phieu_huy(env, client_as):
     moves = res.json()["data"]["moves"]
     rev = [m for m in moves if m["is_reversal"]]
     assert len(rev) == 1 and rev[0]["reason"] == f"Hủy phiếu {out.doc_no or out.code}" and D(str(rev[0]["in_qty"])) == 4
+    assert rev[0]["reverses_doc_id"] == out.id                     # màn 7 nối sang phiếu gốc (Agent 4, L8)
+    assert all(m["reverses_doc_id"] is None for m in moves if not m["is_reversal"])

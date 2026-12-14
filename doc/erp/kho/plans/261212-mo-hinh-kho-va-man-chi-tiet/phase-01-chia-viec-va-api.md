@@ -250,7 +250,7 @@ cờ giá tạm, nhãn, nhắc sau N ngày, nút giá chính thức, phân bổ 
 | N8 | `last_purchase_costs`: đơn không ghi công ty xét cả kho ghi riêng ở lần giao; kho con không ghi công ty theo công ty của kho vật lý cha |
 | N9, N12 | Ghi lại, không sửa (A1) |
 | N10 | `api.md` mục D19 ghi `PATCH /api/purchase-orders/{id}` |
-| N11 | Một luật tên kho: `warehouse_rules.site_names` (bỏ kho vật lý hệ thống) dùng cho màn danh sách phiếu, `warehouse_labels` / `warehouse_label` cho mọi câu báo: chưa bật sổ, ngưng dùng, Giữ hộ chọn chủ hàng, tháng đã chốt sổ, kho Giữ hộ / Hủy ở màn nhận hàng |
+| N11 | Một luật tên kho: `warehouse_rules.list_site_names` (tên cũ `site_names`, đổi ở cụm b lượt 4 N18) (bỏ kho vật lý hệ thống) dùng cho màn danh sách phiếu, `warehouse_labels` / `warehouse_label` cho mọi câu báo: chưa bật sổ, ngưng dùng, Giữ hộ chọn chủ hàng, tháng đã chốt sổ, kho Giữ hộ / Hủy ở màn nhận hàng |
 | Bài kiểm | `test_gia_kho_theo_dmh_vong4_cr810.py` (N6 hai bài, N7, N8, N11); `test_gia_kho_theo_dmh_vong3_cr810.py` thêm ca tồn ban đầu rồi nhận theo ĐMH (C4), sửa ca L3 theo luật DEGO; `test_nhan_hang_o_loc_va_don_vi_cr810.py` sửa tên ô lọc thương hiệu id 0 |
 
 **Việc của cụm (b), ghi trước theo A1:** script chuyển dữ liệu dời các dòng gán thủ kho đang nằm ở kho con (`tab_warehouse_keeper`) lên
@@ -289,6 +289,25 @@ kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ
 | `scope_message` ba đường nữa (A1 giao thêm) | `GET /api/stock/docs` (chỉ khi chưa lập phiếu nào), `GET /api/stock/balances`, `GET /api/goods-receipt/purchase-orders`; luật ghi ở api.md |
 | Gán trùng ở kho con (bản rà giao diện thủ kho) | `keeper_service.add_keeper`: gán ở kho vật lý mà người đó còn dòng gán cũ ở kho con: 409 nêu kho con |
 | Bài kiểm | `test_pham_vi_cua_minh_theo_kho_cr810.py` thêm 10 ca: kho đến thật, lập / sửa ngoài kho mình, luật theo hành động, hai vai, lấy tồn sổ, xem trước, công ty theo dòng gán, câu báo khi có quyền rộng hơn, KB06 cùng xuất Excel, cây kho cũ năm tầng. Sửa bảng khai: `test_pham_vi_cap_bac_ma_tran` lấy cột kho từ `KEEPER_WAREHOUSE_COLUMNS` (C1); `test_kho_phieu_nhap_xuat` người lập chưa có `stock.read` thì xem trước không có tồn (C2 b) |
+
+**Cụm (b) lượt 4 (14/12/2026, sửa theo [bản rà lượt 3](reports/ra-ma-cum-b-luot-3.md)):**
+
+| Việc | Đã làm |
+|---|---|
+| C1 hai grant | `scope_guard.scoped_doc`: được khi `get_scoped` với RIÊNG các grant rộng (công ty, phòng, tất cả) thấy phiếu, HOẶC grant *của mình* thấy phiếu và luật kho mình cho phép; vế *phiếu mình lập* không mở đường cho công ty, kho bất kỳ. Grant công ty của người không gắn công ty nào không phủ gì. `_load` gọi `scoped_doc` một lần (bỏ lần tra lặp và `_ensure_in_scope` thừa ở xác nhận) |
+| C2 một hàm che tồn | `controller._hide_stock` dùng chung cho xem trước, xác nhận (chặn, cảnh báo, xong), hủy, ghi nhận nội bộ: dòng ở kho ngoài phạm vi `stock.read` trả `qty_before` / `qty_after` / `qty_change` null; `rules.Issue` thêm `warehouse_id`, `masked_message` (không ra JSON), câu *Không đủ tồn* và *Ghi lùi làm tồn âm* ở kho bị che bỏ số |
+| C2 dòng đếm | Tạo, sửa (phiếu nháp), sao chép phiếu có dòng đếm ở kho ngoài phạm vi `stock.read`: 403, lùi giao dịch (`_ensure_count_lines_visible`, cùng câu với `count-lines`). `serialize_doc(hide_stock=)`: `is_count_line` tính từ dữ liệu thật trước, rồi `book_qty` và `qty` (= đếm trừ sổ) của dòng đếm là null; mọi đường trả phiếu đi qua `controller._serialize`. `refresh_count_lines` không có người gọi để che: kết quả của nó không lưu được với người bị che (403 + lùi) và không có in / xuất Excel một phiếu phía máy chủ |
+| C3 bài kiểm cũ | `test_kho_phieu_nhap::test_pham_vi_nguoi_lap_chi_thay_phieu_minh_lap` gán kho cho a1, a2 (hai kho khác nhau) |
+| Xác nhận phiếu chuyển | A1 quyết: chỉ thủ kho KHO GIAO (kho nguồn) xác nhận; nguồn là kho con của kho hệ thống (hàng đi đường về) thì thủ kho kho nhận (`NOT_SOURCE_KEEPER`) |
+| Tệp đính kèm | `attachment_scope.ensure_in_scope` nhánh `stock_doc` ghi: grant rộng thấy phiếu thì được; chỉ grant *của mình* thì chỉ phiếu mình lập (`scope_guard.attach_error`); xem tệp giữ luật cũ |
+| *Lần nhận mới* | `POST /api/stock/po-lines/{id}/deliveries`: `scope_guard.warehouse_allowed`, người chỉ có phạm vi *của mình* chỉ thêm vào kho mình (403) |
+| Lọc kho | `GET /api/stock/docs?warehouse_id=` khớp cả `dest_warehouse_id` |
+| Hiệu năng | `keeper_scope_cond(db=)`: đọc danh sách id kho mình một lần rồi `cột IN (...)` từng cột; lõi `core/scoping` truyền `object_session(user)` (A1 giao); không có phiên thì giữ câu đệ quy |
+| Gán thủ kho 409 | Chỉ khi cùng công ty (trống khớp trống); chặn cả chiều ngược: gán ở kho con mà kho vật lý cha đã có dòng gán cùng người, cùng công ty |
+| Thẻ kho (Agent 4, A1 đồng ý) | `GET /api/stock/items/{code}`: mỗi dòng `moves` thêm `reverses_doc_id` (id phiếu gốc ở dòng phiếu hủy) |
+| Lỗi nhỏ bản rà giá vòng 4 (A1 gộp vào lượt 4) | N14: phiếu mã 3 giảm số lấy thương hiệu của lần nhập gần nhất của lần giao ở kho đó (`po_receipt_sync._find_received_brand`), kể cả dòng nhập trống thương hiệu trước luật DEGO; chưa có lần nhập thì theo luật chung. N15: dòng điều chỉnh tăng gõ tay bỏ trống thương hiệu theo `resolve_receipt_brand` (`doc_service._is_inbound_line`; dòng đếm, dòng giảm giữ nguyên). N16: câu *chưa bật sổ* của nạp tồn ban đầu gọi *Kho vật lý › Kho con*. N17: `_sync_lines` tra DEGO một lần mỗi phiếu. N18: `site_names` thành `list_site_names`, `default_brand_id` thành `find_default_brand_id`; `_written_by_row`, `_row_key` ở `po_price_sync.py` để Agent 4 đổi cùng C5 (A1 dặn Agent 2 không sửa tệp đó lúc này). Bài kiểm `test_thuong_hieu_dong_nhap_luot4_cr810.py` 4 ca |
+| Nhãn thương hiệu trống (A1 chốt) | Bỏ chữ *Dùng chung*: dòng tồn không thương hiệu (`GET /api/stock/balances`, báo cáo tồn và sổ) ghi *Chưa có thương hiệu*; dòng nhận hàng của mã chưa có thương hiệu ghi *Chưa có thương hiệu (nhập kho là DEGO)*. Hai hằng ở `stock/receipt_brand.py`. Câu báo thiếu tồn (`posting_service._describe`) ghi *thương hiệu chưa có* thay *thương hiệu dùng chung* |
+| Bài kiểm | `test_pham_vi_cua_minh_luot4_cr810.py` 13 ca, `test_thuong_hieu_dong_nhap_luot4_cr810.py` 4 ca; `test_gia_kho_theo_dmh_vong3_cr810` thêm khẳng định `reverses_doc_id`. Sửa bảng khai kèm lý do: `test_pham_vi_cap_bac_ma_tran` (điều kiện *của mình* dựng từ kho đã gán, hồ sơ mẫu chưa gán kho nên không có vế kho; vế kho canh ở bài N2 mới), `test_kho_phieu_nhap_xuat` và `test_kho_kiem_ke_nhe` (người xác nhận được cấp `stock.read`: phiếu trả về che tồn ở kho ngoài phạm vi xem tồn) |
 
 **Cụm (b) phần giao diện (14/12/2026, Agent 5, chỉ `frontend-v2`):**
 

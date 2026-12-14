@@ -38,6 +38,9 @@ class Issue:
     level: str
     message: str
     line_no: int = 0
+    #  Bản rà cụm (b) lượt 3 C2: câu có số tồn nêu kho của nó và câu thay khi người xem không có quyền xem tồn kho đó.
+    warehouse_id: int | None = None
+    masked_message: str = ""
 
     def as_dict(self) -> dict:
         return {"rule": self.rule, "level": self.level, "message": self.message, "line_no": self.line_no}

@@ -28,6 +28,7 @@ from app.modules.purchase_order.base_service import PROG_CANCELLED, PROG_COMPLET
 from app.modules.purchase_order.model import STATUS_AFTER_APPROVE, PODelivery, POItem, PurchaseOrder
 from app.modules.stock import po_receipt_sync
 from app.modules.stock.model import PoReceiptDelta, StockDoc, StockDocLine, StockReason
+from app.modules.stock.receipt_brand import NO_BRAND_RECEIPT_LABEL
 
 logger = logging.getLogger("app.goods_receipt.receiving")
 
@@ -342,7 +343,7 @@ def get_filter_options(db: Session, access: Access) -> dict:
              .order_by(ProductBrand.name).all() if any(brand_ids) else [])
     brands = [{"id": i, "name": n} for i, n in named]
     if None in brand_ids:
-        brands.append({"id": 0, "name": "Chưa có thương hiệu (nhập kho là DEGO)"})     # mã chưa gán thương hiệu: nhập kho lấy DEGO (bản rà vòng 3 C4)
+        brands.append({"id": 0, "name": NO_BRAND_RECEIPT_LABEL})     # mã chưa gán thương hiệu: nhập kho lấy DEGO (bản rà vòng 3 C4)
     return {"my_warehouses": [_row(w) for w in sorted(mine, key=lambda w: w.code or "") if not w.is_group],
             "warehouses": [_row(by_code[c]) for c in sorted(codes) if c in by_code],
             "companies": [{"id": i, "name": n} for i, n in companies], "brands": brands}

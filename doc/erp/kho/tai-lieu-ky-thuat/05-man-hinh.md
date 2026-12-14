@@ -254,7 +254,7 @@ Bên phải: *Xóa lọc*, *Ẩn / hiện cột*, *Xuất Excel* (`stock.export`
 | Cột | Nguồn | Ghi chú |
 |---|---|---|
 | Mã | `product_code` | Liên kết màn 7 với `site_id` là kho này |
-| Tên hàng · Thương hiệu · ĐVT | `product_name`, `brand_name` (trống ghi *Dùng chung*), `unit_name` | |
+| Tên hàng · Thương hiệu · ĐVT | `product_name`, `brand_name` (trống ghi *Chưa có thương hiệu*, máy chủ trả sẵn chữ này từ 14/12), `unit_name` | |
 | Mỗi kho con một cột (trừ Hủy, Giữ hộ) | `by_sub["<sub_id>"]` | Tiêu đề là tên kho con gạch chân, dòng nhỏ là mã kho con; bấm tiêu đề thì chọn kho con đó. Cột Lỗi chữ đỏ |
 | **Tồn tại kho** (dòng nhỏ *không gồm Hủy*) | `on_hand_qty` | Nền xanh nhạt, đậm. = Dùng được + Chờ kiểm + Lỗi |
 | Giá bình quân | `avg_cost` | Cần `stock_value.read` |
