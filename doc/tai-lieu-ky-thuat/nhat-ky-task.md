@@ -383,6 +383,29 @@ phiếu nay báo rõ. Màn tra cứu cách xem kho con lọc được mã thiế
 đường mảnh đầu màn; thẻ tiền trong kỳ có câu giải thích theo phạm vi. Mức tối thiểu dùng chung của mã ghi kèm *(mức chung)*;
 người thiếu quyền xem ĐMH thấy dấu gạch kèm gợi ý thay cho số 0 ở *ĐMH đang về*. 511 bài kiểm đạt.
 
+**Bỏ cột thao tác ở màn danh sách (14/12/2026, D16 bản 0.6):** bảng phiếu đang vận chuyển ở màn Kho tổng bỏ cột *Mở phiếu*, bấm cả
+dòng là mở phiếu; màn Phiếu kho bỏ cột nút xóa phiếu nháp, xóa phiếu nháp làm trong màn chi tiết phiếu như trước. Số phiếu vẫn là
+liên kết để mở bằng bàn phím. Bảng tồn ở tab Tồn kho của màn chi tiết kho là bảng con trong màn chi tiết nên giữ nguyên. 396 bài
+kiểm của thư mục Kho đạt.
+
+**Tên kho kèm kho vật lý ở màn Phiếu kho (14/12/2026):** nhiều nơi cùng có kho con *Hàng DEGO* nên cột *Kho* và ô lọc kho ghi
+*kho vật lý › kho con* (ví dụ *Agama › Hàng DEGO*); phiếu chuyển trong cùng một kho vật lý không lặp tên kho vật lý. Ô lọc dùng
+ngay tên kho cha có sẵn trong danh mục kho; cột *Kho* chờ máy chủ trả tên kho vật lý của phiếu, chưa có thì vẫn ghi tên kho con.
+403 bài kiểm của thư mục Kho đạt.
+
+**Bỏ ô chi phí kèm lần nhập (14/12/2026, D17):** màn phiếu nhập không còn ô *Chi phí kèm lần nhập (chưa VAT)* và công tắc *Cộng
+vào giá vốn*, vì thủ kho không biết chi phí; chi phí mua sẽ là chứng từ riêng ở phần tiền. Giao diện thôi gửi hai trường này nên số
+đã lưu ở phiếu cũ giữ nguyên; máy chủ không đổi. Bản in phiếu không có ô này. 411 bài kiểm của thư mục Kho đạt.
+
+**Thủ kho không thấy tiền trên phiếu (14/12/2026, D18):** người thiếu quyền xem giá trị kho, hoặc phiếu thuộc công ty ngoài phạm vi
+xem giá của họ, không thấy và không gõ ô tiền nào trên màn phiếu (đơn giá, VAT, thành tiền, giá bán), kể cả phiếu nháp đang sửa
+và phiếu nhập thường; khi lưu, giao diện không gửi các ô tiền. Danh sách Phiếu kho bỏ cột *Tổng tiền* với người thiếu quyền. Phần
+máy chủ (trả trống và bỏ qua giá gửi lên) do người làm máy chủ sửa. 416 bài kiểm của thư mục Kho đạt.
+
+**Không ai sửa giá trên phiếu kho (14/12/2026, D19):** ô đơn giá, VAT và giá một đơn vị giao dịch trên phiếu chỉ để xem, kể cả với
+người có quyền xem giá trị kho và ở phiếu nháp; giá lấy theo ĐMH hoặc do máy điền. Giá bán của phiếu xuất bán không đổi. Dòng *giá đã
+cập nhật theo ĐMH ngày ...* làm khi máy chủ có trường. 417 bài kiểm của thư mục Kho đạt.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 

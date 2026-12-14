@@ -813,3 +813,15 @@ describe('Old production stock path', () => {
     expect(await screen.findByTestId('location')).toHaveTextContent(/^\/inventory\/lookup\?q=COC$/)
   })
 })
+
+describe('Transit docs table without action column (D16)', () => {
+  it('has no Mở phiếu column; clicking the row opens the doc, the code stays a link for the keyboard', async () => {
+    const user = userEvent.setup()
+    renderAt('/inventory/total', <TotalStockPage />, '*')
+    const code = await screen.findByRole('link', { name: 'PCK00041' })
+    expect(screen.queryByRole('columnheader', { name: 'Mở phiếu' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Mở phiếu' })).not.toBeInTheDocument()
+    await user.click(within(code.closest('tr') as HTMLElement).getByText('Agri'))
+    expect(screen.getByTestId('location')).toHaveTextContent('/inventory/docs/41')
+  })
+})

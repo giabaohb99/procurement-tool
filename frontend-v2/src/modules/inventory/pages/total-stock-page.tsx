@@ -1,7 +1,7 @@
 import { useQueries } from '@tanstack/react-query'
 import { ChevronDown, ChevronRight, Maximize2, Minimize2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
@@ -472,6 +472,7 @@ function TransitDocsCard({
   /** Đang lọc một kho: máy chủ chỉ trả phiếu đi / đến kho đó, kèm hướng. */
   showDirection: boolean
 }) {
+  const navigate = useNavigate()
   const columns = useMemo<DataTableColumn<TransitDoc>[]>(
     () => [
       {
@@ -482,6 +483,7 @@ function TransitDocsCard({
         cell: (d) => (
           <Link
             to={appRoutes.inventory.stockDocDetail(d.id)}
+            onClick={(event) => event.stopPropagation()}
             className="font-semibold text-primary hover:underline"
           >
             {d.code}
@@ -526,17 +528,6 @@ function TransitDocsCard({
             <span>{d.days} ngày</span>
           ),
       },
-      {
-        key: 'open',
-        header: 'Mở phiếu',
-        width: 110,
-        hideable: false,
-        cell: (d) => (
-          <Button asChild variant="outline" size="sm">
-            <Link to={appRoutes.inventory.stockDocDetail(d.id)}>Mở phiếu</Link>
-          </Button>
-        ),
-      },
     ],
     [showDirection],
   )
@@ -547,6 +538,8 @@ function TransitDocsCard({
         columns={columns}
         rows={docs}
         getRowId={(d) => d.id}
+        onRowClick={(d) => navigate(appRoutes.inventory.stockDocDetail(d.id))}
+        getRowHref={(d) => appRoutes.inventory.stockDocDetail(d.id)}
         isLoading={isLoading}
         isError={isError}
         emptyMessage={

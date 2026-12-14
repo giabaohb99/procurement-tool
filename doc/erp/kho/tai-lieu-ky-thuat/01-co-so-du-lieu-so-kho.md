@@ -338,7 +338,7 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 | ext_order_code | VARCHAR(50) | Mã đơn bên phần mềm kế toán |
 | sales_order_code | VARCHAR(50) | Mã đơn đặt hàng của Kinh doanh (khi có) |
 | cost_note | VARCHAR(255) | Khoản mục chi phí và bên chịu, dùng cho phiếu *xuất đưa vào chi phí* |
-| extra_cost | DECIMAL(18,2), mặc định 0 | **Chi phí kèm lần nhập**, chưa VAT: vận chuyển, bốc xếp, phí khác của cả phiếu nhập |
+| extra_cost | DECIMAL(18,2), mặc định 0 | **Chi phí kèm lần nhập**, chưa VAT: vận chuyển, bốc xếp, phí khác của cả phiếu nhập. **Từ 14/12/2026 (D17, tệp 05) không hiện trên màn phiếu kho**, thủ kho không nhập; giữ cột để chứng từ phân bổ chi phí mua của phần tiền dùng lại |
 | extra_cost_in_stock | BOOL, mặc định có | Có **cộng chi phí đó vào giá vốn** của hàng nhập hay không |
 | extra_cost_note | VARCHAR(255) | Chi phí gì, trả cho ai |
 | driver_name, vehicle_no | VARCHAR(100), VARCHAR(30) | Tài xế, số xe (in trên phiếu) |

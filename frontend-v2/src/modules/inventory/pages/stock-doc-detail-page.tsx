@@ -27,7 +27,6 @@ import { DetailPageHeader, type HeaderActionList } from '@/shared/ui/detail-page
 import { ErrorState } from '@/shared/ui/error-state'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import { NumberInput } from '@/shared/ui/number-input'
 import { PageContainer } from '@/shared/ui/page-container'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { SearchSelect, type SearchSelectOption } from '@/shared/ui/search-select'
@@ -36,7 +35,6 @@ import { Switch } from '@/shared/ui/switch'
 import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
-import { formatMoney } from '@/shared/utils/format-money'
 import { readBlockedResult } from '../api/stock-api'
 import { StockCancelDialog } from '../components/stock-cancel-dialog'
 import { StockConfirmDialog } from '../components/stock-confirm-dialog'
@@ -214,6 +212,9 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const canConfirm = !!doc && isDraft && !isAuto && can('stock_doc', 'approve')
   const canCancel = !!doc && isPosted && !doc.reverses_doc_id && can('stock_doc', 'cancel')
   const canDelete = !!doc && isDraft && !isAuto && can('stock_doc', 'delete')
+  //  D18: không xem giá của phiếu (thiếu khóa, hoặc máy chủ báo không được xem ở công ty của phiếu) thì không thấy, không gõ
+  //  ô tiền nào, kể cả phiếu nháp và phiếu nhập thường.
+  const hideMoney = !(can('stock_value', 'read') && doc?.can_see_value !== false)
   //  Tệp đính kèm không đổi tồn nên gắn / gỡ được ở mọi trạng thái, kể cả phiếu tự sinh.
   const canManageFiles = !!doc && can('stock_doc', 'write')
 
@@ -295,7 +296,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       return null
     }
     try {
-      const saved = await save.mutateAsync({ id: doc?.id ?? null, payload: buildDocPayload(header, lines, !isDraft) })
+      const saved = await save.mutateAsync({ id: doc?.id ?? null, payload: buildDocPayload(header, lines, !isDraft, !hideMoney) })
       queryClient.setQueryData(queryKeys.inventory.stockDoc(saved.id), saved)
       //  Nạp lại từ phiếu máy chủ trả: dòng mới nhận id (lần lưu sau là sửa, không thêm trùng), số quy đổi đúng như đã ghi.
       setHeader(headerFromDoc(saved))
@@ -712,25 +713,6 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
             {show('cost_note') && (
               <TextField label="Khoản mục chi phí" field="cost_note" maxLength={255} header={header} editable={fieldEditable('cost_note')} onChange={patchHeader} hint="Loại hao hụt, đưa vào chi phí: khoản mục và bên chịu." />
             )}
-            {show('extra_cost') && (
-              <FieldBox label="Chi phí kèm lần nhập (chưa VAT)">
-                <div className="flex items-center gap-3">
-                  {fieldEditable('extra_cost') ? (
-                    <NumberInput value={header.extra_cost} onChange={(v) => patchHeader({ extra_cost: v })} aria-label="Chi phí kèm lần nhập" className="max-w-48" />
-                  ) : (
-                    <ReadOnlyValue className="max-w-48">{formatMoney(header.extra_cost)}</ReadOnlyValue>
-                  )}
-                  <label className="flex items-center gap-2 text-sm">
-                    <Switch
-                      checked={header.extra_cost_in_stock}
-                      disabled={!fieldEditable('extra_cost_in_stock')}
-                      onCheckedChange={(v) => patchHeader({ extra_cost_in_stock: v })}
-                    />
-                    Cộng vào giá vốn
-                  </label>
-                </div>
-              </FieldBox>
-            )}
             {show('delivery') && (
               <>
                 <TextField label="Người giao" field="deliverer_name" maxLength={100} header={header} editable={fieldEditable('deliverer_name')} onChange={patchHeader} />
@@ -789,6 +771,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
             units={unitsData?.items ?? []}
             stockByLine={stockByLine}
             hideBook={hideBook}
+            hideMoney={hideMoney}
           />
         </Card>
 
@@ -842,6 +825,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         }}
         canManageFiles={canManageFiles}
         hideBook={hideBook}
+        hideMoney={hideMoney}
       />
       <StockConfirmDialog
         open={confirmOpen}
