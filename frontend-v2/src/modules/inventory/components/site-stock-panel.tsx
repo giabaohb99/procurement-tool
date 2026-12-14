@@ -38,6 +38,7 @@ import {
   splitSubColumns,
 } from '../utils/site-stock'
 import { buildDocForWarehouseUrl } from '../utils/stock-doc-prefill'
+import { formatBrandName, NO_BRAND_LABEL } from '../utils/stock-brand'
 import { buildScopeNotice } from '../utils/stock-scope'
 import { allowedSort } from '../utils/stock-matrix'
 import { LEDGER_REPORT_CODE } from '../utils/stock-report-params'
@@ -61,8 +62,8 @@ import { SubKindBadge } from './sub-kind-badge'
 
 /** Mốc *tất cả* của ô chọn: không dùng `0` (`brand_id=0` là hàng dùng chung, một giá trị thật). */
 const ALL = 'all'
-/** Mục *Dùng chung* của ô Thương hiệu: máy chủ nhận `brand_id=0` là hàng không thương hiệu (tệp 05 mục 4.2). */
-const SHARED_BRAND = '0'
+/** Mục *Chưa có thương hiệu* của ô Thương hiệu: máy chủ nhận `brand_id=0` là hàng không thương hiệu (tệp 05 mục 4.2). */
+const NO_BRAND = '0'
 /** Tham số đường dẫn giữ kho con đang xem riêng, để tải lại / gửi link vẫn mở đúng kho con. */
 const SUB_PARAM = 'sub'
 const FILTER_KEYS = ['q', 'role', 'brand', 'short', 'defect', 'pending', 'incoming']
@@ -72,7 +73,6 @@ const STOCK_ITEM_ROLES = ITEM_ROLE.filter((option) => ['1', '2', '3', '4'].inclu
 const ENTRY_TRAIL_KINDS: readonly number[] = [SUB_KIND.PENDING_QC, SUB_KIND.DEFECT, SUB_KIND.SCRAP]
 
 /** Thương hiệu trống là hàng dùng chung (tệp 05 mục 4.2). */
-const brandText = (name: string) => name || 'Dùng chung'
 
 /** Ô ghi *-* thật (DataTable nuốt chuỗi `'-'` trơn): mức chưa đặt, giá của hàng giữ hộ. */
 const DASH = <span className="text-muted-foreground">-</span>
@@ -263,7 +263,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
       cell: (row) => <ProductCodeLink code={row.product_code} siteId={site.id} />,
     },
     { key: 'product_name', header: 'Tên hàng', width: 220, wrap: true, sortable: true, cell: (row) => row.product_name },
-    { key: 'brand_name', header: 'Thương hiệu', width: 110, sortable: true, cell: (row) => brandText(row.brand_name) },
+    { key: 'brand_name', header: 'Thương hiệu', width: 110, sortable: true, cell: (row) => formatBrandName(row.brand_name) },
     { key: 'unit_name', header: 'ĐVT', width: 70, sortable: true, cell: (row) => row.unit_name },
   ]
 
@@ -509,7 +509,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL}>Thương hiệu: Tất cả</SelectItem>
-        <SelectItem value={SHARED_BRAND}>Dùng chung</SelectItem>
+        <SelectItem value={NO_BRAND}>{NO_BRAND_LABEL}</SelectItem>
         {(brands?.items ?? []).map((brand) => (
           <SelectItem key={brand.id} value={String(brand.id)}>
             {brand.name}

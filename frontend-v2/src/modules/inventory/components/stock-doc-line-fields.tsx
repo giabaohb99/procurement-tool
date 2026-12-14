@@ -2,7 +2,7 @@ import { Repeat, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import type { LinesTableColumn } from '@/shared/data-table/types'
-import { STOCK_CONDITION, labelOf } from '@/shared/constants/statuses'
+import { STOCK_CONDITION, STOCK_DOC_TYPE_CODE, labelOf } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { NumberInput, PRICE_MAX_DECIMALS } from '@/shared/ui/number-input'
@@ -22,6 +22,7 @@ import {
   usesEntryUnit,
   type LineStockView,
 } from '../utils/stock-doc-form'
+import { NO_BRAND_LABEL, RECEIPT_BRAND_HINT } from '../utils/stock-brand'
 import { CountedQtyInput } from './counted-qty-input'
 import { SignedNumberInput } from './signed-number-input'
 import { StockProductPicker } from './stock-product-picker'
@@ -33,10 +34,12 @@ import { StockProductPicker } from './stock-product-picker'
  * ô nhập. Tách đôi thì sửa một bên là bên kia lệch, đúng loại lỗi người dùng không thấy cho tới khi số trên hai chỗ khác nhau.
  */
 
-/** Giá trị ô thương hiệu cho *Dùng chung* (`brand_id = null`). Radix không nhận chuỗi rỗng làm giá trị mục. */
-const SHARED_BRAND = 'shared'
+/** Giá trị mục `brand_id = null` của ô thương hiệu. Radix không nhận chuỗi rỗng làm giá trị mục. */
+const NO_BRAND = 'none'
 
 export interface StockDocLineLayout {
+  /** Phiếu nhập: thương hiệu để trống là *theo mã, chưa có thì DEGO* (máy chủ điền khi lưu). */
+  receipt: boolean
   transfer: boolean
   /** Có các ô giá theo đơn vị tồn, VAT, giá theo đơn vị giao dịch. */
   withCost: boolean
@@ -77,6 +80,7 @@ export function getStockDocLineLayout(
   const signed = allowsNegativeQty(docType)
   const countMode = signed && lines.some((line) => line.is_count_line)
   return {
+    receipt: docType === STOCK_DOC_TYPE_CODE.RECEIPT,
     transfer: isTransferDoc(docType),
     withCost,
     showMoney: !hideMoney && (withCost || lines.some((line) => line.amount !== null)),
@@ -166,8 +170,13 @@ function priceChanged(atReceipt: number | null, current: number | null | undefin
   return atReceipt !== null && current !== null && current !== undefined && Math.abs(current - atReceipt) >= 0.001
 }
 
-function brandLabel(brands: readonly ProductBrandOption[], id: number | null): string {
-  return id ? (brands.find((b) => b.id === id)?.name ?? `#${id}`) : 'Dùng chung'
+/**
+ * Chữ thương hiệu của dòng phiếu. `brand_id` null: phiếu nhập ghi gợi ý *Theo mã (chưa có thì DEGO)* vì máy chủ điền khi lưu;
+ * phiếu khác là dòng tồn cũ không thương hiệu, ghi *Chưa có thương hiệu*.
+ */
+export function lineBrandLabel(brands: readonly ProductBrandOption[], id: number | null, receipt: boolean): string {
+  if (id) return brands.find((b) => b.id === id)?.name ?? `#${id}`
+  return receipt ? RECEIPT_BRAND_HINT : NO_BRAND_LABEL
 }
 
 function renderBrandSelect(
@@ -175,15 +184,16 @@ function renderBrandSelect(
   value: number | null,
   onPick: (id: number | null) => void,
   label: string,
+  emptyLabel: string,
   highlight = false,
 ) {
   return (
-    <Select value={value ? String(value) : SHARED_BRAND} onValueChange={(v) => onPick(v === SHARED_BRAND ? null : Number(v))}>
+    <Select value={value ? String(value) : NO_BRAND} onValueChange={(v) => onPick(v === NO_BRAND ? null : Number(v))}>
       <SelectTrigger aria-label={label} className={cn('h-8 w-full text-xs', highlight && 'bg-amber-50 dark:bg-amber-950/40')}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={SHARED_BRAND}>Dùng chung</SelectItem>
+        <SelectItem value={NO_BRAND}>{emptyLabel}</SelectItem>
         {brands.map((b) => (
           <SelectItem key={b.id} value={String(b.id)}>
             {b.name}
@@ -244,8 +254,14 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       return line.unit_name
     case 'brand':
       return editable
-        ? renderBrandSelect(brands, line.brand_id, (id) => update({ brand_id: id }), `Thương hiệu ${rowLabel}`)
-        : brandLabel(brands, line.brand_id)
+        ? renderBrandSelect(
+            brands,
+            line.brand_id,
+            (id) => update({ brand_id: id }),
+            `Thương hiệu ${rowLabel}`,
+            lineBrandLabel(brands, null, layout.receipt),
+          )
+        : lineBrandLabel(brands, line.brand_id, layout.receipt)
     case 'condition':
       return editable
         ? renderConditionSelect(line.condition, (v) => update({ condition: v }), `Tình trạng ${rowLabel}`)
@@ -255,9 +271,9 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       const effective = line.to_brand_id ?? line.brand_id
       const changed = effective !== line.brand_id
       return editable ? (
-        renderBrandSelect(brands, effective, (id) => update({ to_brand_id: id }), `Thương hiệu nhận ${rowLabel}`, changed)
+        renderBrandSelect(brands, effective, (id) => update({ to_brand_id: id }), `Thương hiệu nhận ${rowLabel}`, NO_BRAND_LABEL, changed)
       ) : (
-        <span className={cn(changed && 'font-semibold text-amber-700 dark:text-amber-400')}>{brandLabel(brands, effective)}</span>
+        <span className={cn(changed && 'font-semibold text-amber-700 dark:text-amber-400')}>{lineBrandLabel(brands, effective, false)}</span>
       )
     }
     case 'to_condition': {

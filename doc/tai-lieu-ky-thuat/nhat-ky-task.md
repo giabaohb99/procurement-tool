@@ -617,6 +617,12 @@ câu *Không có quyền xem tồn kho này*, cột chênh lệch để trống 
 Hộp xác nhận phiếu: tồn bị giấu thì cột *Thay đổi* cũng ghi dấu gạch, vì lấy số đếm trừ số thay đổi là ra tồn sổ. Màn nhận hàng theo
 ĐMH: mã chưa có thương hiệu ghi *Chưa có thương hiệu (nhập kho là DEGO)* như ô lọc của máy chủ, thay chữ *Dùng chung*.
 
+Bỏ hẳn chữ *Dùng chung* của thương hiệu ở giao diện Kho theo luật nhập mới (thương hiệu của mã, chưa có thì DEGO). Phiếu nhập lập
+tay: ô thương hiệu để trống ghi *Theo mã (chưa có thì DEGO)*, máy chủ điền khi lưu; vẫn chọn được thương hiệu khác. Phiếu xuất,
+chuyển, điều chỉnh và các màn tồn, ô lọc, tab Tồn kho của sản phẩm: dòng không thương hiệu ghi *Chưa có thương hiệu*; màn ưu tiên
+nhãn máy chủ gửi. Ba đường máy chủ vẫn gửi chữ *Dùng chung* (bảng tồn, báo cáo, thẻ nhận hàng) nên màn còn hiện chữ cũ tới khi
+phần máy chủ đổi.
+
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam
 - date: 2026-12-11
