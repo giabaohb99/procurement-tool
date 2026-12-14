@@ -2,7 +2,9 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+| 0.2 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+
+Bản 0.2: mục 8 thay script nạp tệp phòng gửi bằng **nhập Excel cho phòng tự làm** (khung `import_tool`) và **dữ liệu giả cho dev**.
 
 Kế hoạch: [plan.md](plan.md). Số quyết nói ở tệp này là số ở plan mục 6.
 
@@ -17,6 +19,10 @@ Kế hoạch: [plan.md](plan.md). Số quyết nói ở tệp này là số ở 
 | Loại đính kèm mới | `supplier_license` | `core/file_registry.py` (cha `supplier`), `core/attachment_scope.py` (lớp 2 theo nhà cung cấp) |
 | Mô-đun mới | `backend/app/modules/processor_check/` | `expiry.py`, `license_service.py`, `license_controller.py`, `check_service.py`, `check_controller.py`, `due_service.py` |
 | Migration | `procgc818` | Nối sau đầu hiện tại (`alembic heads` ngay trước commit) |
+| Mã đối tượng nhập mới | `ImportModule.PROCESSOR_CONTRACT = 7`, `ImportModule.SUPPLIER_LICENSE = 8` | Dải 3 đến 9 dành cho nghiệp vụ; khai thêm ở `import-meta.ts` của frontend-v2 |
+| Bộ chuyển nhập | `backend/app/modules/processor_check/license_import.py`, `contract_import.py` | Cắm vào `ADAPTERS` + `_MODULE_GUARDS` của `import_tool` |
+| Dữ liệu giả | `doc/erp/san-xuat/du-lieu/hop-dong-giay-phep-gia-cong-demo.json` | Vài nơi gia công giả, đủ các ca hạn |
+| Script demo | `backend/scripts/seed_demo_processor_docs.py` | Nạp / gỡ dữ liệu giả trên dev |
 
 **Không sửa** mã của `legal_name`, `allowed_processor`, `product`; chỉ gọi hàm công khai của chúng.
 
@@ -164,7 +170,9 @@ Kết quả:
 | POST | `/api/processor-checks` | `supplier.read` | Hàm kiểm HGP-08 (thân: `supplier_id`, `product_ids`, `company_id`, `on_date`) |
 | GET | `/api/processor-documents/due` | `supplier.read` **hoặc** `contract.read` | Màn hạn gộp HGP-06: phần hợp đồng chỉ có khi có `contract.read` (lọc `apply_scope`), phần giấy phép khi có `supplier.read` |
 
-Đường cũ `/api/contracts*` chỉ thêm ba trường vào thân và ba trường đọc (mục 3); thêm tham số lọc `is_processing=true|false`.
+Đường cũ `/api/contracts*` chỉ thêm ba trường vào thân và ba trường đọc (mục 3); thêm tham số lọc `is_processing=true|false`,
+`company_id`, giá trị mới của `expiry`: `renewing` (đang gia hạn), `no_end` (không có ngày hết hạn). Khi gửi kèm `is_processing=true`
+thì `expiry=expiring_soon|valid` tính theo mốc 90; không gửi thì giữ mốc 30 như cũ. Bộ lọc của màn hạn gộp ở phase-02 mục 8.
 
 Mọi đường mới có docstring tiếng Việt và `tags=["processor_check"]`; `doc/erp/san-xuat/tai-lieu-ky-thuat/api.md` dựng lại bằng
 `dung_bang_api.py` (giữ đúng tệp của Sản xuất, `git restore` tệp phân hệ khác).
@@ -183,12 +191,56 @@ không đổi một chữ.
 - Xóa nhà cung cấp còn giấy phép: chặn bằng khóa ngoài RESTRICT và câu báo *đang có N giấy phép* (thêm vào bộ đếm *đang được dùng*
   của nhà cung cấp; không 500).
 
-## 8. Script nạp (HGP-09)
+## 8. Phòng tự nhập và dữ liệu giả
 
-`backend/scripts/import_supplier_licenses.py <tệp.xlsx> [--apply]`: cột *Mã NCC, Loại giấy, Tên giấy, Số giấy, Nơi cấp, Ngày cấp,
-Ngày hết hạn, Không thời hạn, Ghi chú*. Chạy thử mặc định in số dòng thêm / bỏ qua / lỗi; khóa chống trùng là (nhà cung cấp, loại,
-số giấy) của giấy đang dùng; mã nhà cung cấp lạ thì báo dòng, không dừng. Không đọc tệp quét (đính kèm tay trên màn). Tệp nguồn để
-ngoài repo; không chép giá trị ô vào tài liệu hay bài kiểm.
+### 8.1 Nhập Excel cho phòng tự làm (HGP-09)
+
+Dùng khung `import_tool` có sẵn (quyết 14): người dùng tải tệp ở hộp *Nhập Excel*, chọn *Chạy thử* hay *Ghi thật*, xem nhật ký
+từng dòng ở trang chi tiết lô (`/api/imports/{bid}/logs`), *Ghi thật* từ lô chạy thử (`/commit`), *Hoàn tác* (`/revert`). Tệp mẫu tải
+ở `/api/imports/template?module=...` có dòng tiêu đề, dòng hướng dẫn và ô chọn cho cột có bộ mã. Chỉ thêm hai bộ chuyển, không sửa thân
+khung.
+
+| Đối tượng | Sheet mẫu | Cột (dấu * là bắt buộc) | Khóa chống trùng | Luật riêng (`validate_row` / `apply_row`) |
+|---|---|---|---|---|
+| 7 *Hợp đồng gia công* | `Hop dong gia cong` | Mã hợp đồng *, Tên hợp đồng *, Mã nơi gia công *, Công ty ký (mã) *, Loại hợp đồng, Ngày bắt đầu, Ngày hết hạn, Đã ký (1/0), Đang gia hạn (1/0), Ghi chú gia hạn, Ghi chú | `code` | Nơi gia công phải là nhà cung cấp có trên hệ thống (lạ thì lỗi dòng); luôn ghi `is_processing = 1`, `party_type = supplier`, tên bên ký lấy theo mã như `_fill_party`; trùng mã đã có thì cập nhật (quyết 16), chạy thử ghi mức *cảnh báo* *đã có, sẽ cập nhật*; ngày sai dạng hoặc hết hạn trước ngày bắt đầu là lỗi dòng |
+| 8 *Giấy phép nơi gia công* | `Giay phep` | Mã nơi gia công *, Loại giấy * (chọn từ danh sách nhãn), Tên giấy, Số giấy *, Nơi cấp, Ngày cấp, Ngày hết hạn, Không thời hạn (1/0), Đang gia hạn (1/0), Ghi chú | (nhà cung cấp, loại, số giấy) của giấy đang dùng | Loại *Khác* thì bắt buộc Tên giấy; không thời hạn thì bỏ ngày hết hạn; cùng nhà cung cấp và loại đã có giấy đang dùng **khác số** thì không tự thay: ghi giấy mới, cảnh báo dòng *nên dùng Gia hạn trên màn để nối giấy cũ* |
+
+- Gác: `import.create` / `import.read` như mọi lô, cộng `_MODULE_GUARDS` (quyết 15): đối tượng 7 cần `contract.create` hoặc
+  `contract.write`, hoàn tác cần `contract.write`; đối tượng 8 cần `supplier.write`, hoàn tác cần `supplier.write`.
+- Hoàn tác: dòng tạo mới thì xóa (giấy phép đã gắn tệp hoặc đã được gia hạn thì `revert_blockers` từ chối cả lượt với câu rõ); dòng
+  cập nhật hợp đồng thì trả giá trị cũ từ `ImportChange`.
+- Trần: 2 000 dòng mỗi tệp (`max_rows`). Không đọc tệp quét; tệp đính kèm sau trên màn.
+- Không viết script nạp dữ liệu thật: phòng tự làm, đội phần mềm không nhận tệp.
+
+### 8.2 Dữ liệu giả cho dev (HGP-10)
+
+Tệp `doc/erp/san-xuat/du-lieu/hop-dong-giay-phep-gia-cong-demo.json`: tên và số đều bịa, mã mở đầu `DEMO-`. Ngày ghi bằng **số ngày
+lệch so với ngày chạy** (`end_offset_days`, `valid_to_offset_days`) để ca không trôi (quyết 17). Bộ ca tối thiểu:
+
+| Ca | Hợp đồng | Giấy phép |
+|---|---|---|
+| Còn xa hạn (trên 90 ngày) | có | có |
+| Còn dưới 90 ngày | có | có |
+| Đúng biên 90 ngày | | có |
+| Đã hết hạn | có | có |
+| Hết hạn, đang gia hạn | có (kèm ghi chú) | có |
+| Thiếu ngày hết hạn | | có |
+| Không thời hạn | | có (đăng ký doanh nghiệp) |
+| Đã được thay (giấy cũ + giấy mới nối `replaces_id`) | | có |
+| Chưa ký / đã thanh lý | có | |
+| Đứng tên công ty khác | có | |
+| Nơi gia công chưa có hợp đồng, chưa có giấy | một nơi | |
+
+Script `backend/scripts/seed_demo_processor_docs.py <tệp.json> [--apply] [--remove]`:
+
+- Mặc định chạy thử: in số nhà cung cấp, hợp đồng, giấy sẽ tạo. `--apply` mới ghi; chạy lại không tạo trùng (khóa theo mã `DEMO-`).
+- Tạo nhà cung cấp giả (`is_processor = 1`), hợp đồng gia công, giấy phép; công ty ký lấy theo mã công ty có trên máy (tệp ghi
+  `company_code`; `null` thì lấy công ty đầu tiên theo `id`, `__second__` thì lấy công ty thứ hai để dựng ca *đứng tên công ty khác*;
+  không đủ công ty thì bỏ ca đó và in cảnh báo).
+- `--remove` gỡ mọi dòng có mã `DEMO-` theo thứ tự giấy phép → hợp đồng → nhà cung cấp; in số dòng đã gỡ.
+- Từ chối chạy khi `settings.APP_ENV == "prod"` (in câu báo, thoát mã 2). Không đính tệp quét giả.
+- Bài kiểm (S): nạp tệp demo vào SQLite, kiểm từng ca ra đúng nhãn ở bảng trên; `--remove` xong còn 0 dòng `DEMO-`; chạy lại `--apply`
+  không thêm dòng.
 
 ## 9. Bẫy đã biết (rút từ P1 đến P3, bao-CR-810)
 

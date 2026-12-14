@@ -15,8 +15,10 @@ export type Warehouse = {
   company_id?: number | null
   /** Nơi gia công: nhà cung cấp giữ hàng của mình (kho loại 2). */
   supplier_id?: number | null
-  /** Kho tổng chứa kho này. */
+  /** Kho cha: kho vật lý của một kho con (cấp 2), Kho tổng của một kho vật lý. */
   parent_id?: number | null
+  /** Cấp kho, `WAREHOUSE_LEVEL_CODE`: 0 Kho tổng, 1 kho vật lý, 2 kho con. */
+  level?: number
   /** Là kho tổng: chỉ để gom kho con, không lập phiếu thẳng vào. */
   is_group?: boolean
   /** Dùng sổ kho sản xuất: chỉ kho bật cờ này mới lập phiếu kho được. */
