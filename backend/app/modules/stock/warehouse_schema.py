@@ -234,6 +234,9 @@ class SubStockRow(ProductCols):
     value: Money = None
     last_in_date: date | None = None
     last_out_date: date | None = None
+    last_in_doc_id: int | None = None           # phiếu của lần vào gần nhất của dòng tồn này (05-man-hinh D6)
+    last_in_doc_code: str = ""
+    last_in_reason: str = ""                    # lý do của phiếu đó
 
 
 class SiteKpi(BaseModel):

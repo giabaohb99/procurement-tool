@@ -147,6 +147,7 @@ Sửa theo bản rà cụm (a) ([reports/ra-ma-phan-a-cum-a.md](reports/ra-ma-ph
 | N-h | Thêm bài: mức chung hai thương hiệu, màn 1 trừ đang tới, phạm vi công ty (phiếu, ĐMH, ĐMH đang về), Hủy ở `mode=sub`, tình trạng hàng lỗi vào Đang vận chuyển trên DB cũ, phân trang sổ màn 7 |
 | G1, G2, G3 | Lọc phiếu theo id kho; `PATCH /api/stock/sites/{id}` bỏ qua `name` / `is_active` null; `short_count` null khi thiếu `stock.read` |
 | Thêm (A1) | `lookup?mode=sub` nhận `short`, `defect`, `pending_qc`, trả đúng `short_items` |
+| D6 (05-man-hinh) | `SubStockRow` có số phiếu, lý do của lần vào gần nhất (`last_in_doc_id`, `last_in_doc_code`, `last_in_reason`) |
 | G5 | A1 chốt: thủ kho chỉ thấy kho vật lý được gán (plan dòng 209); làm ở cụm (b) cùng đường keepers |
 
 **Việc của cụm (b), ghi trước theo A1:** script chuyển dữ liệu dời các dòng gán thủ kho đang nằm ở kho con (`tab_warehouse_keeper`) lên
