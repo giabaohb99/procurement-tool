@@ -11,7 +11,7 @@ export const LEDGER_REPORT_CODE = 'KB02'
 export const BOOL_ON = '1'
 export const BOOL_OFF = '0'
 
-/** Ô lọc chọn một id: chỉ nhận chuỗi số; riêng thương hiệu nhận cả `0` (*Dùng chung*). */
+/** Ô lọc chọn một id: chỉ nhận chuỗi số; riêng thương hiệu nhận cả `0` (*Chưa có thương hiệu*). */
 const ID_TYPES: ReadonlySet<StockReportFilterType> = new Set([
   'warehouse',
   'warehouse_group',

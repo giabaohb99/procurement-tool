@@ -15,10 +15,15 @@ vi.mock('@/core/api', () => ({
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
 
-function renderCell(key: string, line = emptyLine(), stock?: LineStockView) {
+function renderCell(
+  key: string,
+  line = emptyLine(),
+  stock?: LineStockView,
+  { docType = STOCK_DOC_TYPE_CODE.RECEIPT as number, editable = true } = {},
+) {
   const ctx: StockDocLineFieldContext = {
-    layout: getStockDocLineLayout(STOCK_DOC_TYPE_CODE.RECEIPT, [line], true, false),
-    editable: true,
+    layout: getStockDocLineLayout(docType, [line], editable, false),
+    editable,
     brands: [],
     units: [],
     rowLabel: 'dòng 1',
@@ -132,5 +137,25 @@ describe('count line whose book quantity the server hides (null on a saved line)
   it('keeps Lưu để tính for a new count line not saved yet', () => {
     renderCell('qty', emptyLine({ is_count_line: true, book_qty: null, counted_qty: 7 }))
     expect(screen.getByText('Lưu để tính')).toBeInTheDocument()
+  })
+})
+
+describe('brand cell under the new brand rule (product brand, else DEGO)', () => {
+  it('receipt left blank: shows the hint, no Dùng chung option, still lets the user pick another brand', () => {
+    renderCell('brand', emptyLine({ brand_id: null }))
+    const select = screen.getByRole('combobox', { name: 'Thương hiệu dòng 1' })
+    expect(select).toHaveTextContent('Theo mã (chưa có thì DEGO)')
+    expect(screen.queryByText('Dùng chung')).not.toBeInTheDocument()
+  })
+
+  it('receipt read-only with no brand yet: the same hint', () => {
+    renderCell('brand', emptyLine({ brand_id: null }), undefined, { editable: false })
+    expect(screen.getByText('Theo mã (chưa có thì DEGO)')).toBeInTheDocument()
+  })
+
+  it('issue line on an old stock row without brand: Chưa có thương hiệu', () => {
+    renderCell('brand', emptyLine({ brand_id: null }), undefined, { docType: STOCK_DOC_TYPE_CODE.ISSUE, editable: false })
+    expect(screen.getByText('Chưa có thương hiệu')).toBeInTheDocument()
+    expect(screen.queryByText(/Dùng chung|DEGO/)).not.toBeInTheDocument()
   })
 })

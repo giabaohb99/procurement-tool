@@ -15,6 +15,7 @@ import {
   buildStockDocLineColumns,
   getStockDocLineLayout,
   isLineEntryOpen,
+  lineBrandLabel,
   renderStockDocLineField,
 } from './stock-doc-line-fields'
 
@@ -71,16 +72,16 @@ export function StockDocLinesTable({
   //  Dòng đang mở phần *nhập theo đơn vị khác* (chưa gõ gì). Dòng đã có đơn vị giao dịch thì luôn mở.
   const [entryOpen, setEntryOpen] = useState<ReadonlySet<string>>(() => new Set())
 
-  const { transfer, withCost, showMoney, signed, countMode } = layout
+  const { receipt, transfer, withCost, showMoney, signed, countMode } = layout
   const blind = layout.hideBook
   const columns = useMemo<LinesTableColumn[]>(() => {
     const cols: LinesTableColumn[] = [
       { key: 'no', header: '#', width: 52, minWidth: 44, hideable: false, defaultPinned: true, align: 'center' },
-      ...buildStockDocLineColumns({ transfer, withCost, showMoney, signed, saleLine, countMode, hideBook: blind }),
+      ...buildStockDocLineColumns({ receipt, transfer, withCost, showMoney, signed, saleLine, countMode, hideBook: blind }),
     ]
     cols.push({ key: 'actions', header: 'Hành động', width: editable ? 96 : 64, align: 'center', hideable: false })
     return cols
-  }, [transfer, withCost, showMoney, signed, editable, saleLine, countMode, blind])
+  }, [receipt, transfer, withCost, showMoney, signed, editable, saleLine, countMode, blind])
 
   const update = (index: number, patch: Partial<StockDocLineDraft>) =>
     onChange(lines.map((line, i) => (i === index ? { ...line, ...patch } : line)))
@@ -165,6 +166,7 @@ export function StockDocLinesTable({
                 line={line}
                 index={index}
                 brands={brands}
+                receipt={layout.receipt}
                 stock={stockOf(line)}
                 onOpen={() => onOpenLine(index)}
               />
@@ -197,6 +199,8 @@ interface StockDocLineCardProps {
   line: StockDocLineDraft
   index: number
   brands: readonly ProductBrandOption[]
+  /** Phiếu nhập: thương hiệu trống ghi gợi ý *Theo mã (chưa có thì DEGO)*. */
+  receipt: boolean
   stock?: LineStockView
   onOpen: () => void
 }
@@ -205,8 +209,8 @@ interface StockDocLineCardProps {
  * Một dòng phiếu ở khổ điện thoại: mã, tên, số lượng, thương hiệu, tình trạng; bấm cả thẻ mở hộp chi tiết (sửa ở đó).
  * Ruột thẻ dựng bằng `<span>`: nội dung của `<button>` chỉ được là chữ / phần tử dòng.
  */
-function StockDocLineCard({ line, index, brands, stock, onOpen }: StockDocLineCardProps) {
-  const brand = line.brand_id ? (brands.find((b) => b.id === line.brand_id)?.name ?? `#${line.brand_id}`) : 'Dùng chung'
+function StockDocLineCard({ line, index, brands, receipt, stock, onOpen }: StockDocLineCardProps) {
+  const brand = lineBrandLabel(brands, line.brand_id, receipt)
   return (
     <button
       type="button"
