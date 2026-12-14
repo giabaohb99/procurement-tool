@@ -638,6 +638,7 @@ def _sub_stock(viewer: Viewer, site: Warehouse, tree: WarehouseTree, sub_id: int
     lot_ids = {b.lot_id for b in balances if b.lot_id}
     lots = dict(db.query(StockLot.id, StockLot.lot_no).filter(StockLot.id.in_(lot_ids)).all()) if lot_ids else {}
     held = int(tree.by_id[sub_id].sub_kind or 0) == int(SubWarehouseKind.HELD)
+    last_in = _last_in_by_balance(db, sub_id)
     rows = []
     for b in balances:
         product = products.get(b.product_id)
@@ -649,7 +650,8 @@ def _sub_stock(viewer: Viewer, site: Warehouse, tree: WarehouseTree, sub_id: int
                      "condition": int(b.condition or 1),
                      "lot_code": lots.get(b.lot_id, ""), "owner_type": int(b.owner_type or 1), "qty": _dec(b.qty),
                      "avg_cost": _avg(_dec(b.value), _dec(b.qty)) if money else None, "value": _dec(b.value) if money else None,
-                     "last_in_date": b.last_in_date, "last_out_date": b.last_out_date, "_companies": {b.company_id}})
+                     "last_in_date": b.last_in_date, "last_out_date": b.last_out_date, "_companies": {b.company_id},
+                     **last_in.get(_balance_key(b), {"last_in_doc_id": None, "last_in_doc_code": "", "last_in_reason": ""})})
     rows = [r for r in rows if _match_product(r, params)]
     sub_kind = int(tree.by_id[sub_id].sub_kind or 0)
     if _flag(params, "defect"):
@@ -906,6 +908,34 @@ def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = Non
                     "last_in_doc_id": doc[0] if doc else None, "last_in_doc_code": doc[1] if doc else "",
                     "_companies": g["companies"], "_defect": g["defect"], "_pending": g["pending"]})
     return [r for r in out if _match_product(r, params)]
+
+
+def _balance_key(row) -> tuple:
+    return (row.company_id, row.product_id, row.brand_id, row.lot_id, int(row.condition or 1), int(row.owner_type or 1),
+            int(row.owner_id or 0))
+
+
+def _last_in_by_balance(db: Session, sub_id: int) -> dict[tuple, dict]:
+    """Lần vào gần nhất (dòng sổ dương) của mỗi dòng tồn ở một kho con: số phiếu, lý do (05-man-hinh D6). Một truy vấn gộp lấy id
+    dòng sổ lớn nhất theo khóa dòng tồn, rồi đọc phiếu và lý do của các dòng đó."""
+    from .model import StockDoc, StockLedger, StockReason
+
+    cols = (StockLedger.company_id, StockLedger.product_id, StockLedger.brand_id, StockLedger.lot_id, StockLedger.condition,
+            StockLedger.owner_type, StockLedger.owner_id)
+    ids = [i for (i,) in db.query(func.max(StockLedger.id)).filter(StockLedger.warehouse_id == sub_id, StockLedger.qty > 0)
+           .group_by(*cols).all()]
+    if not ids:
+        return {}
+    ledgers = db.query(StockLedger).filter(StockLedger.id.in_(ids)).all()
+    docs = {d.id: d for d in db.query(StockDoc).filter(StockDoc.id.in_({lg.doc_id for lg in ledgers})).all()}
+    reason_ids = {lg.reason_id for lg in ledgers if lg.reason_id}
+    reasons = dict(db.query(StockReason.id, StockReason.name).filter(StockReason.id.in_(reason_ids)).all()) if reason_ids else {}
+    out = {}
+    for lg in ledgers:
+        doc = docs.get(lg.doc_id)
+        out[_balance_key(lg)] = {"last_in_doc_id": lg.doc_id, "last_in_doc_code": (doc.doc_no or doc.code) if doc else "",
+                                 "last_in_reason": reasons.get(lg.reason_id, "")}
+    return out
 
 
 def _last_in_docs(db: Session, pairs: set[tuple[int, int]]) -> dict[tuple[int, int], tuple[int, str]]:

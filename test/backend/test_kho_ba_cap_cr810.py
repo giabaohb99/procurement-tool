@@ -479,3 +479,21 @@ def test_tra_cuu_theo_kho_con_loc_thieu_loi_cho_kiem(env, client_as):
     assert codes(defect=1)[0] == [(env.chai.code, subs["NML"].id)]
     assert codes(pending_qc=1)[0] == [(env.nhan.code, subs["NMQ"].id)]
     assert codes()[1] == 1
+
+
+def test_ton_kho_con_kem_phieu_va_ly_do_lan_vao_gan_nhat(env, client_as):
+    """05-man-hinh D6: cách xem kho con trả số phiếu và lý do của lần vào gần nhất của mỗi dòng tồn."""
+    from kho_factory import receipt
+
+    from app.modules.stock.model import StockDoc, StockReason
+
+    nm = _site(env, client_as)
+    sub = _subs(env, nm["id"])["NM1"]
+    receipt(env, "2", "10", warehouse_id=sub.id)
+    last = receipt(env, "3", "10", warehouse_id=sub.id)
+    env.db.expire_all()
+    doc = env.db.get(StockDoc, last.id)
+    reason = env.db.get(StockReason, doc.reason_id).name
+    rows = client_as(env.admin).get(f"/api/stock/sites/{nm['id']}/matrix", params={"sub_id": sub.id}).json()["data"]["items"]
+    assert [(r["last_in_doc_id"], r["last_in_doc_code"], r["last_in_reason"]) for r in rows] == [
+        (doc.id, doc.doc_no or doc.code, reason)]
