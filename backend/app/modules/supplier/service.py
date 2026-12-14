@@ -26,6 +26,12 @@ def get_supplier(db: Session, sid: int) -> Supplier:
     return obj
 
 
+def count_licenses(db: Session, sid: int) -> int:
+    """Số giấy phép nơi gia công của nhà cung cấp, kể cả giấy đã thay hoặc đã ngưng (bao-CR-818)."""
+    from app.modules.processor_check.model import SupplierLicense   # nhập trễ như `count_references`: tránh vòng nhập
+    return db.query(SupplierLicense).filter(SupplierLicense.supplier_id == sid).count()
+
+
 def create_supplier(db: Session, data: SupplierCreate, user_id: int) -> Supplier:
     if not data.code:
         data.code = generate_code(db, Supplier, "NCC")

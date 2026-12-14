@@ -7,23 +7,19 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import { useCompanies } from '@/modules/hr/hooks/use-companies'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
-import { TONE_CLASS, type StatusTone } from '@/shared/ui/status-tone'
-import { cn } from '@/shared/utils/cn'
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { formatDate } from '@/shared/utils/format-date'
 import { contractTypeLabel } from '../config/contract-type-options'
 import { useContracts } from '../hooks/use-contracts'
+import { useMarkSupplierContracts } from '../hooks/use-processor-docs'
 import type { Contract } from '../types/contract'
+import type { Supplier } from '../types/supplier'
+import { ContractExpiryCell, DaysLeftCell, ProcessingChip } from './expiry-cells'
 
-/**
- * Tình trạng hiệu lực do backend tính. Hết hạn = đỏ, sắp hết = vàng để lọt mắt.
- * B-02: khóa là MÃ (`expired`…), không phải nhãn — đổi chữ hiển thị không làm mất màu.
- */
-const EXPIRY_TONE: Record<string, StatusTone> = {
-  expired: 'danger',
-  expiring_soon: 'pending',
-  valid: 'done',
-}
+/** Dòng nhắc liệt kê tối đa chừng này số hợp đồng trong hộp hỏi lại; còn lại ghi *và N hợp đồng khác*. */
+const MARK_PREVIEW_LIMIT = 50
 
 /**
  * Hợp đồng đã ký với một nhà cung cấp.
@@ -31,7 +27,8 @@ const EXPIRY_TONE: Record<string, StatusTone> = {
  * Lọc theo `party_code` chứ không theo tên: tên pháp lý đổi là mất sạch hợp đồng
  * cũ, còn mã NCC là khóa duy nhất toàn hệ.
  */
-export function SupplierContractsTable({ supplierCode }: { supplierCode: string }) {
+export function SupplierContractsTable({ supplier }: { supplier: Supplier }) {
+  const supplierCode = supplier.code
   const navigate = useNavigate()
   const { can } = usePermission()
   const canRead = can('contract', 'read')
@@ -65,7 +62,12 @@ export function SupplierContractsTable({ supplierCode }: { supplierCode: string 
         width: 160,
         hideable: false,
         defaultPinned: true,
-        cell: (c) => <span className="font-semibold text-primary">{c.code || '—'}</span>,
+        cell: (c) => (
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-primary">{c.code || '—'}</span>
+            {c.is_processing && <ProcessingChip />}
+          </span>
+        ),
       },
       {
         key: 'title',
@@ -100,19 +102,8 @@ export function SupplierContractsTable({ supplierCode }: { supplierCode: string 
         width: 130,
         cell: (c) => formatDate(c.end_date) || '—',
       },
-      {
-        key: 'expiry',
-        header: 'Hiệu lực',
-        width: 130,
-        cell: (c) =>
-          c.expiry ? (
-            <Badge variant="secondary" className={cn('border-0', TONE_CLASS[EXPIRY_TONE[c.expiry] ?? 'neutral'])}>
-              {c.expiry_label || c.expiry}
-            </Badge>
-          ) : (
-            <span className="text-muted-foreground">Không thời hạn</span>
-          ),
-      },
+      { key: 'days_left', header: 'Còn lại', width: 130, cell: (c) => <DaysLeftCell days={c.days_left} /> },
+      { key: 'expiry', header: 'Hiệu lực', width: 160, cell: (c) => <ContractExpiryCell contract={c} /> },
       {
         key: 'signed',
         header: 'Đã ký',
@@ -143,7 +134,8 @@ export function SupplierContractsTable({ supplierCode }: { supplierCode: string 
   }
 
   return (
-    <Card className="p-4">
+    <Card className="space-y-3 p-4">
+      {supplier.is_processor && <UnmarkedProcessingReminder supplier={supplier} />}
       <DataTable
         columns={columns}
         rows={data?.items}
@@ -164,5 +156,43 @@ export function SupplierContractsTable({ supplierCode }: { supplierCode: string 
         }}
       />
     </Card>
+  )
+}
+
+/**
+ * Dòng nhắc *Có N hợp đồng của nơi này chưa đánh dấu hợp đồng gia công* kèm nút *Đánh dấu cả N* (bao-CR-818, phase-02
+ * mục 3.2). Chỉ ở nơi gia công; nút cần `supplier_license.write` (đường máy chủ gác đúng khóa đó).
+ */
+function UnmarkedProcessingReminder({ supplier }: { supplier: Supplier }) {
+  const { can } = usePermission()
+  const { data } = useContracts(
+    { party_code: supplier.code, is_processing: 'false', page_size: MARK_PREVIEW_LIMIT },
+    { enabled: Boolean(supplier.code) },
+  )
+  const mark = useMarkSupplierContracts(supplier.id)
+  const count = data?.total ?? 0
+  if (count === 0) return null
+
+  const onMark = async () => {
+    const codes = (data?.items ?? []).map((c) => c.code).filter(Boolean)
+    const rest = count - codes.length
+    const ok = await confirm({
+      title: `Đánh dấu ${count} hợp đồng gia công?`,
+      message: `${codes.join(', ')}${rest > 0 ? ` và ${rest} hợp đồng khác` : ''}. Các hợp đồng này sẽ được nhắc hạn theo ngưỡng của hợp đồng gia công.`,
+      confirmLabel: `Đánh dấu cả ${count}`,
+      tone: 'default',
+    })
+    if (ok) mark.mutate()
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+      <span>Có {count} hợp đồng của nơi này chưa đánh dấu hợp đồng gia công.</span>
+      {can('supplier_license', 'write') && (
+        <Button type="button" size="sm" variant="outline" disabled={mark.isPending} onClick={onMark}>
+          Đánh dấu cả {count}
+        </Button>
+      )}
+    </div>
   )
 }

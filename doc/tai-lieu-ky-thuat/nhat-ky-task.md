@@ -363,6 +363,17 @@ Migration `procgc818`; khóa quyền `supplier_license`; vai trò mẫu `process
 `POST /api/processor-checks`; `GET /api/processor-documents/due`; chuông; script dữ liệu giả. 61 bài kiểm xanh; migration thử
 lùi, nâng, nâng lại trên MySQL tạm. Chưa chạy migration hay seed trên dev, prod.
 
+### bao-CR-818-cum-1-ra | Cụm 1: sửa theo báo cáo rà mã của Agent 1
+- status: xong
+- date: 2026-12-14
+Agent 1 trả lại cụm 1 (`reports/ra-ma-cum-1.md`). Đã sửa lỗi chặn C1: người có vai Kho (đọc, lập hợp đồng theo công ty A) cộng vai
+*Sửa hợp đồng mình lập* (phạm vi `own`) từng đổi được hợp đồng của mình sang công ty B; nay sau khi ghi tạm hỏi lại cả phạm vi đọc.
+Sửa thêm: nhãn hạn cũ của hợp đồng gia công khớp bộ lọc (N1); chỉ phòng Sản xuất mới được tự đặt cờ gia công khi lập hợp đồng (N2);
+màn hạn xếp giảm dần vẫn để ô trống cuối (N3); xóa ghi chú gia hạn không còn lỗi 500 (N4); hàm kiểm không lộ ghi chú của hợp đồng
+ngoài phạm vi (N5); chuông bỏ hợp đồng gia công đã hủy (G4); bỏ tích gia công thì giao diện gửi luôn `is_renewing: false` (G10).
+Bài kiểm dựng bằng đúng hai vai trò seed, thêm K04, K09, K15, K16, K17, C14, bài canh model khớp migration, K21 không còn bị bỏ qua.
+77 bài cr818 xanh; thử gỡ bản vá C1 thì bài C1 đỏ.
+
 ### bao-CR-818-cum-2 | Cụm 2: màn hình (hợp đồng, nhà cung cấp, màn hạn gộp), HDSD
 - status: dang-lam
 
@@ -451,6 +462,11 @@ Bấm Enter trên dòng mở phiếu ở màn Phiếu kho và bảng phiếu đa
 **Chuyển ra khỏi kho Lỗi / Hủy cũng phải ghi lý do (14/12/2026, N4-1):** phiếu chuyển có kho đi là kho con Lỗi hoặc Hủy (ví dụ
 hàng sửa xong đưa về kho dùng được) cũng mang nhãn *Chuyển lỗi / hủy* và bắt ô lý do như chiều vào, cùng câu báo. Phiếu đang soạn
 xét loại kho con của cả hai đầu; phiếu đã lưu theo kiểu máy chủ xếp. 452 bài kiểm của thư mục Kho đạt.
+
+**Giá phiếu nhập cập nhật theo ĐMH (14/12/2026, D19):** phiếu nhập đã xác nhận mà máy đã cập nhật giá theo ĐMH ghi câu *Giá đã
+cập nhật theo ĐMH ngày dd/mm/yyyy* trên bảng dòng. Ô đơn giá, thành tiền hiện giá hiện tại; dòng có giá đổi ghi giá lúc nhập bằng
+chữ nhỏ bên dưới, giá không đổi thì chỉ một số. Người không được xem giá không thấy câu này, không thấy số nào, không có số 0 hay
+nhãn thay thế. 470 bài kiểm của thư mục Kho đạt.
 
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.

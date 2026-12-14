@@ -20,7 +20,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.product_codes import StockCondition
-from app.core.stock_codes import PoSyncMode, StockDocStatus, StockDocType, StockOwner
+from app.core.stock_codes import PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
 from app.modules.product.model import Product, ProductBrand
@@ -29,6 +29,10 @@ from . import count_service, doc_service, po_receipt_sync, rules
 from .model import StockBalance, StockDoc, StockDocLine, StockLedger, StockLot, StockReason
 from .reason_seed import REASON_OPENING
 from .rules import BLOCK, DocContext, Issue
+
+#  Phiếu điều chỉnh giá trị ngầm theo ĐMH (`po_price_sync`): máy đã chia sẵn phần vào tồn / vào chi phí. Dòng mang ghi chú này là
+#  phần đưa thẳng vào chi phí; dòng khác của phiếu đó vào trọn giá trị dòng tồn của nó. Người không lập được phiếu `is_auto`.
+PO_EXPENSE_NOTE = "Phần hàng đã xuất: vào chi phí"
 
 CENT = Decimal("0.01")
 COST_STEP = Decimal("0.0001")
@@ -306,11 +310,15 @@ def _fmt(value: Decimal) -> str:
 
 
 def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx: DocContext, ref_lines: dict[int, StockDocLine],
-              names: dict) -> tuple[list[dict], list[Issue], list[Issue], list[dict]]:
+              names: dict, ref_extra: dict[int, Decimal] | None = None) -> tuple[list[dict], list[Issue], list[Issue], list[dict]]:
     """Bước 4: đi từng lần đổi tồn theo thứ tự, tính tiền, kiểm tồn không âm. `state[key] = [tồn, giá trị]` bị sửa tại chỗ.
 
+    `ref_extra`: id dòng nhập gốc -> tổng các lần điều chỉnh giá trị đã xác nhận (giá trả nhà cung cấp theo giá hiện tại).
     Trả (dòng sổ sẽ ghi, lỗi chặn, cảnh báo, bảng tồn trước và sau cho màn xem trước).
     """
+    ref_extra = ref_extra or {}
+    po_split = (bool(doc.is_auto) and int(doc.doc_type) == _ADJUSTMENT
+                and int(doc.source_type or 0) == int(StockSourceType.PURCHASE_ORDER))
     zero_cost = bool(ctx.reason and ctx.reason.is_zero_cost)
     shares = _extra_cost_shares(doc, legs, zero_cost)
     reason_code = ctx.reason_code
@@ -332,7 +340,8 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
             if leg.kind == "issue" and reason_code == rules.REASON_SUPPLIER_RETURN and line.ref_line_id in ref_lines:
                 ref = ref_lines[line.ref_line_id]
                 ref_qty = _dec(ref.qty)
-                price = _dec(ref.amount) / ref_qty if ref_qty > 0 else ZERO
+                #  Giá trả theo giá hiện tại của dòng nhập (gồm các lần điều chỉnh giá trị theo ĐMH), bản rà D18/D19 lỗi nhỏ 5.
+                price = (_dec(ref.amount) + ref_extra.get(ref.id, ZERO)) / ref_qty if ref_qty > 0 else ZERO
                 amount = have_value if need >= have_qty else min(money(need * price), have_value)
             else:
                 amount = _out_amount(need, have_qty, have_value)
@@ -379,7 +388,10 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
                 total_diff = _dec(line.amount)
                 ref = ref_lines.get(line.ref_line_id) if line.ref_line_id else None
                 ref_qty = _dec(ref.qty) if ref is not None else ZERO
-                if ref_qty > 0:
+                if po_split:
+                    #  Máy đã chia theo tổng tồn của mã ở mọi kho cùng công ty (bản rà D18/D19 C1, A1 chốt 14/12).
+                    ratio = ZERO if (line.note or "") == PO_EXPENSE_NOTE or have_qty <= 0 else Decimal("1")
+                elif ref_qty > 0:
                     ratio = min(Decimal("1"), have_qty / ref_qty)
                 else:
                     ratio = Decimal("1") if have_qty > 0 else ZERO
@@ -464,7 +476,13 @@ def _evaluate(db: Session, doc: StockDoc, lines: list[StockDocLine], legs: list[
     before = {key: Decimal(values[0]) for key, values in state.items()}
     ledger, views = [], []
     if not errors:
-        ledger, sim_errors, sim_warnings, views = _simulate(doc, legs, state, ctx, _ref_lines(db, lines), names)
+        refs = _ref_lines(db, lines)
+        ref_extra = {}
+        if refs and rules.REASON_SUPPLIER_RETURN == ctx.reason_code:
+            from .po_price_sync import value_adjustments
+
+            ref_extra = {i: total for i, (total, _) in value_adjustments(db, refs).items()}
+        ledger, sim_errors, sim_warnings, views = _simulate(doc, legs, state, ctx, refs, names, ref_extra)
         errors += sim_errors
         warnings += sim_warnings
     if not errors:
@@ -690,7 +708,7 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
         from .po_price_sync import auto_adjustment_ids
 
         for adjust_id in auto_adjustment_ids(db, origin.id):
-            result = _cancel_once(db, adjust_id, actor_id, f"Hủy theo phiếu nhập {origin.doc_no or origin.code}", on_date, True)
+            result = _cancel_once(db, adjust_id, actor_id, f"Hủy theo phiếu nhập {origin.doc_no or origin.code}", None, True)
             if not result.posted:
                 return result
     today = vn_today()

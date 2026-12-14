@@ -1,4 +1,4 @@
-import { Factory, FileText, Layers, LayoutDashboard, Package, Ruler, Users } from 'lucide-react'
+import { CalendarClock, Factory, FileText, Layers, LayoutDashboard, Package, Ruler, Users } from 'lucide-react'
 
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -26,7 +26,7 @@ export const productionModule: ErpModule = {
       end: true,
       // Không có quyền đọc khóa nào của phân hệ thì ẩn luôn Tổng quan —
       // cùng luật với Thu mua, xem procurement/routes.tsx.
-      entities: ['supplier', 'product', 'unit', 'item_group', 'contract'],
+      entities: ['supplier', 'product', 'unit', 'item_group', 'contract', 'supplier_license'],
     },
     {
       label: 'Nhà cung cấp',
@@ -61,6 +61,14 @@ export const productionModule: ErpModule = {
       path: appRoutes.production.contracts,
       icon: FileText,
       entity: 'contract',
+      group: 'Danh mục',
+    },
+    {
+      //  bao-CR-818: phòng Sản xuất (giấy phép) hoặc người đọc hợp đồng đều xem được; máy chủ trả phần nào theo quyền nấy.
+      label: 'Hạn giấy tờ nơi gia công',
+      path: appRoutes.production.processorDocuments,
+      icon: CalendarClock,
+      entities: ['supplier_license', 'contract'],
       group: 'Danh mục',
     },
   ],
@@ -131,6 +139,12 @@ export const productionModule: ErpModule = {
       path: `${appRoutes.production.contracts}/:id`,
       lazy: async () => ({
         Component: (await import('./pages/contract-detail-page')).ContractDetailPage,
+      }),
+    },
+    {
+      path: appRoutes.production.processorDocuments,
+      lazy: async () => ({
+        Component: (await import('./pages/processor-documents-page')).ProcessorDocumentsPage,
       }),
     },
   ],

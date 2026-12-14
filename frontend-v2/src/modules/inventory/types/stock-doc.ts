@@ -38,6 +38,9 @@ export interface StockDocLine {
   entry_factor?: DecimalValue
   unit_cost?: DecimalValue
   amount?: DecimalValue
+  /** Phiếu nhập đã xác nhận: đơn giá, thành tiền sau các lần máy cập nhật theo giá ĐMH (`unit_cost` / `amount` là lúc nhập). */
+  current_unit_cost?: DecimalValue
+  current_amount?: DecimalValue
   sale_price?: DecimalValue
   sale_amount?: DecimalValue
   vat_rate?: DecimalValue
@@ -130,6 +133,8 @@ export interface StockDoc {
   /** Tổng tiền của phiếu; `null` khi người xem không được xem giá của phiếu này. */
   total_amount?: DecimalValue
   can_see_value?: boolean
+  /** Lần gần nhất máy cập nhật giá phiếu nhập theo ĐMH; `null` khi chưa cập nhật hoặc người xem không được xem giá. */
+  price_updated_at?: string | null
   lines?: StockDocLine[]
 }
 
@@ -243,6 +248,9 @@ export interface StockDocLineDraft {
   note: string
   /** Thành tiền máy chủ trả (chỉ đọc). */
   amount: number | null
+  /** Giá, thành tiền hiện tại sau khi máy cập nhật theo ĐMH (chỉ đọc, không gửi lên). */
+  current_unit_cost?: number | null
+  current_amount?: number | null
   lot_id: number | null
   lot_no: string
   owner_type: number

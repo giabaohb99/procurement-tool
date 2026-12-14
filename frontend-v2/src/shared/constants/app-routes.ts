@@ -558,6 +558,8 @@ export const appRoutes = {
     /** Danh mục Hợp đồng. */
     contracts: '/production/contracts',
     contractDetail: (id: number | string) => `/production/contracts/${id}`,
+    /** Hạn giấy tờ nơi gia công: hợp đồng gia công và giấy phép (bao-CR-818). */
+    processorDocuments: '/production/processor-documents',
   },
   hr: {
     root: '/hr',

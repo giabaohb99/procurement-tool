@@ -330,6 +330,14 @@ export interface CrudConfig<T> {
   /** Render thêm nội dung ở đầu thanh công cụ. */
   renderToolbarExtra?: () => ReactNode
   /**
+   * Bản ghi này người đang xem có SỬA được không, ngoài quyền `write` của entity (bao-CR-818). Dùng khi máy chủ tính quyền
+   * theo PHẠM VI GHI của từng bản ghi (vd trường `can_edit` của chi tiết hợp đồng): có `contract.write` mà hợp đồng nằm
+   * ngoài phạm vi ghi thì biểu mẫu chỉ xem, không để người dùng sửa xong mới ăn 404. Bỏ trống = theo quyền `write` như cũ.
+   */
+  canEditItem?: (row: T) => boolean
+  /** Nút thao tác riêng của bản ghi, đặt cạnh nút Lưu / Xóa ở trang chi tiết (vd *Gia hạn hợp đồng*). Tự gác quyền. */
+  renderDetailActions?: (row: T) => ReactNode
+  /**
    * Ghi đè hộp thoại Thêm/Sửa bằng component RIÊNG khi biểu mẫu quá đặc thù cho khung
    * generic (vd form Tài xế có nút Nội bộ/Thuê ngoài + tìm nhân sự theo SĐT). Nhận đúng
    * props như `CrudFormDialog`; bỏ trống thì dùng form dựng từ `formFields`.

@@ -160,7 +160,8 @@ def _contract_items(db: Session, user, supplier: Supplier, company_id: int | Non
         state = state_of(c)
         end = expiry.parse_contract_date(c.end_date)
         left = expiry.days_left(end, day)
-        note = f" ({c.renewal_note})" if c.renewal_note else ""
+        #  Ghi chú tự do lộ nhiều hơn mã hợp đồng: chỉ nối khi người xem đọc được hợp đồng đó (rà cụm 1, N5).
+        note = f" ({c.renewal_note})" if c.renewal_note and c.id in visible else ""
         if state == expiry.SOON:
             items.append(_item("contract", "warn", "contract_expiring",
                                f"{label} hết hạn ngày {_fmt(end)}, {expiry.days_text(left)}", ref, left))

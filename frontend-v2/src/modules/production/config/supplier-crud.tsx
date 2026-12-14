@@ -10,6 +10,9 @@ import { formatPercent } from '@/shared/utils/format-money'
 import { PurchaseHistoryTable } from '../components/purchase-history-table'
 import { SupplierContractsTable } from '../components/supplier-contracts-table'
 import { SupplierFilesTab } from '../components/supplier-files-tab'
+import { ProcessorFlagButton } from '../components/processor-flag-button'
+import { SupplierLicensesTab } from '../components/supplier-licenses-tab'
+import { showLicensesTab } from '../utils/processor-documents'
 import { SupplierPayablesPanel } from '../components/supplier-payables-panel'
 import { SupplierSurveysPanel } from '../components/supplier-surveys-panel'
 import { SUPPLIER_TYPE_LABELS, type Supplier } from '../types/supplier'
@@ -70,7 +73,18 @@ export const SUPPLIER_CRUD_CONFIG: CrudConfig<Supplier> = {
         { value: 'false', label: 'Ngừng giao dịch' },
       ],
     },
+    {
+      //  bao-CR-818: máy chủ đã nhận `is_processor` (duoc-CR-809), màn chưa có ô.
+      key: 'is_processor',
+      label: 'Nơi gia công',
+      type: 'select',
+      options: [
+        { value: 'true', label: 'Là nơi gia công' },
+        { value: 'false', label: 'Không phải nơi gia công' },
+      ],
+    },
   ],
+  renderDetailActions: (s) => <ProcessorFlagButton supplier={s} />,
   getItemName: (s) => `${s.name} (${s.code})`,
   deleteWarning:
     'Đơn mua hàng, hợp đồng, công nợ và phiếu khảo sát cũ đang gắn với mã nhà cung cấp này. Xóa rồi thì các phiếu đó mất tên nhà cung cấp. Muốn ngừng làm ăn với họ thì tắt "Đang giao dịch" thay vì xóa.',
@@ -184,6 +198,8 @@ export const SUPPLIER_CRUD_CONFIG: CrudConfig<Supplier> = {
           { value: 'false', label: 'Ngừng giao dịch' },
         ],
       },
+      { name: 'is_processor', label: 'Nơi gia công', type: 'boolean' },
+      { name: 'is_internal', label: 'Nhà máy nội bộ', type: 'boolean' },
     ],
   },
   formFields: [
@@ -313,12 +329,25 @@ export const SUPPLIER_CRUD_CONFIG: CrudConfig<Supplier> = {
       defaultValue: true,
       hint: 'Tắt sẽ ẩn khỏi ô chọn nhà cung cấp khi lập chứng từ mới; chứng từ cũ giữ nguyên.',
     },
+    {
+      name: 'is_processor',
+      label: 'Nơi gia công',
+      type: 'switch',
+      defaultValue: false,
+      hint: 'Bật để nhắc hạn hợp đồng, giấy phép và kiểm khi chọn nơi gia công trên đơn.',
+    },
   ],
   tabs: [
     {
       key: 'contracts',
       label: 'Hợp đồng',
-      render: (supplier) => <SupplierContractsTable supplierCode={supplier.code} />,
+      render: (supplier) => <SupplierContractsTable supplier={supplier} />,
+    },
+    {
+      key: 'licenses',
+      label: 'Giấy phép',
+      render: (supplier) => <SupplierLicensesTab supplier={supplier} />,
+      showWhen: showLicensesTab,
     },
     {
       key: 'payables',

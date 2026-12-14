@@ -163,24 +163,29 @@ def fill_po_prices(db: Session, doc: StockDoc, lines: list[StockDocLine]) -> lis
     return saved
 
 
-def last_purchase_costs(db: Session, products: dict[int, tuple[str, str]]) -> dict[int, Decimal]:
+_LAST_PRICE_STATUSES = ("approved", "partial", "received", "completed")    # cùng bộ `purchase_order.serializer._PO_APPROVED_STATUSES`
+_LAST_PRICE_ROWS = 20
+
+
+def last_purchase_costs(db: Session, products: dict[int, tuple[str, str]], company_id: int) -> dict[int, Decimal]:
     """Giá mua gần nhất chưa VAT quy VND của từng mã (D19), chỉ lấy dòng ĐMH có đơn vị trùng đơn vị tồn (khác đơn vị thì xét lần mua
-    trước đó, không quy đổi). `products`: id mã -> (mã, tên đơn vị tồn). Đơn chưa duyệt, đã hủy không tính."""
+    trước đó, không quy đổi). `products`: id mã -> (mã, tên đơn vị tồn). Chỉ ĐMH đã duyệt (đã duyệt, nhận một phần, đã nhận, hoàn
+    tất) CÙNG công ty với phiếu; đơn bị trả lại, chờ duyệt, đã hủy, đơn của công ty khác không tính (bản rà D18/D19 C2). Mỗi mã
+    xét tối đa `_LAST_PRICE_ROWS` dòng mới nhất."""
     from app.modules.purchase_order.base_service import rate_of
     from app.modules.purchase_order.model import POItem, PurchaseOrder
 
-    by_code = {code: (pid, unit) for pid, (code, unit) in products.items() if code}
-    if not by_code:
-        return {}
-    rows = (db.query(POItem).join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
-            .filter(POItem.product_code.in_(set(by_code)), POItem.price > 0, PurchaseOrder.status.notin_(("draft", "cancelled")))
-            .order_by(PurchaseOrder.order_date.desc(), POItem.id.desc()).all())
     out: dict[int, Decimal] = {}
-    for item in rows:
-        pid, unit = by_code[item.product_code]
-        if pid in out or not _same(item.unit, unit):
+    for pid, (code, unit) in products.items():
+        if not code:
             continue
-        out[pid] = (_dec(item.price) * Decimal(str(rate_of(item)))).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+        rows = (db.query(POItem).join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
+                .filter(POItem.product_code == code, POItem.price > 0, PurchaseOrder.status.in_(_LAST_PRICE_STATUSES),
+                        PurchaseOrder.company_id == company_id)
+                .order_by(PurchaseOrder.order_date.desc(), POItem.id.desc()).limit(_LAST_PRICE_ROWS).all())
+        item = next((it for it in rows if _same(it.unit, unit)), None)
+        if item is not None:
+            out[pid] = (_dec(item.price) * Decimal(str(rate_of(item)))).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
     return out
 
 
@@ -202,7 +207,8 @@ def fill_receipt_prices(db: Session, doc: StockDoc, lines: list[StockDocLine]) -
     units = _units_by_id(db, {ln.unit_id for ln in rest})
     codes = dict(db.query(Product.id, Product.code).filter(Product.id.in_({ln.product_id for ln in rest})).all())
     costs = last_purchase_costs(db, {ln.product_id: (codes.get(ln.product_id, ln.product_code),
-                                                     units[ln.unit_id].name if ln.unit_id in units else "") for ln in rest})
+                                                     units[ln.unit_id].name if ln.unit_id in units else "") for ln in rest},
+                                doc.company_id)
     for line in rest:
         saved.append((line, line.unit_cost, line.amount))
         line.unit_cost = costs.get(line.product_id, ZERO)

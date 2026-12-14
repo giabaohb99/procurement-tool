@@ -227,18 +227,27 @@ def _children_map(db: Session) -> tuple[dict[int, list[int]], dict[int, Warehous
     return children, {w.id: w for w in rows}
 
 
+def keeper_root(by_id: dict[int, Warehouse], warehouse_id: int) -> int:
+    """Kho tính *kho mình* của một dòng gán: dòng gán ở kho con đã xếp tính lên kho vật lý cha (bao-CR-810 cụm b, A1 chốt 14/12);
+    kho cũ chưa xếp, kho vật lý, Kho tổng giữ nguyên."""
+    row = by_id.get(warehouse_id)
+    if row is None or row.parent_id is None or int(row.level if row.level is not None else -1) != int(WarehouseLevel.SUB):
+        return warehouse_id
+    parent = by_id.get(row.parent_id)
+    return parent.id if parent is not None and int(parent.level or 0) == int(WarehouseLevel.SITE) else warehouse_id
+
+
 def _expand(children: dict[int, list[int]], by_id: dict[int, Warehouse], warehouse_id: int) -> set[int]:
-    """Kho đó, mọi kho con, cộng kho lỗi cùng kho tổng với một kho trong tập (kho thường A thì có kho lỗi A')."""
-    found, queue = set(), [warehouse_id]
+    """Kho tính của dòng gán (`keeper_root`) cùng mọi kho con của nó: gán kho vật lý là gồm mọi kho con (plan mục 6, N11).
+
+    Bỏ luật cũ cộng kho lỗi cùng kho tổng theo cờ `is_defect`: kho con Lỗi nay là kho con của chính kho vật lý."""
+    found, queue = set(), [keeper_root(by_id, warehouse_id)]
     while queue:
         current = queue.pop()
         if current in found or len(found) > 10_000:
             continue
         found.add(current)
         queue.extend(children.get(current, []))
-    parents = {by_id[w].parent_id for w in found if w in by_id and by_id[w].parent_id is not None}
-    for parent_id in parents:
-        found.update(w for w in children.get(parent_id, []) if by_id[w].is_defect)
     return found
 
 
@@ -254,7 +263,7 @@ def get_keeper_scopes(db: Session, user_id: int) -> list[tuple[frozenset[int], i
 
 
 def get_keeper_warehouse_ids(db: Session, user_id: int, company_id: int | None = None) -> set[int]:
-    """*Kho mình* của thủ kho: kho được gán (kể cả kho con) cộng kho lỗi cùng kho tổng.
+    """*Kho mình* của thủ kho: kho vật lý được gán (dòng gán ở kho con tính lên kho vật lý cha) cùng mọi kho con.
 
     `company_id` có giá trị thì chỉ tính dòng gán khớp công ty đó (dòng trống công ty khớp mọi công ty; đơn `company_id = 0`
     chỉ khớp dòng trống công ty).

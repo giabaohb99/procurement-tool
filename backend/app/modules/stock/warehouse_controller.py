@@ -10,6 +10,7 @@ from app.core.audit import record
 from app.core.auth import get_perm_profile, require
 from app.core.database import get_db
 from app.core.response import success
+from app.modules.catalog.keeper_controller import KeeperIn
 from app.modules.product.model import Product
 
 from . import item_detail, stock_matrix, warehouse_admin
@@ -83,6 +84,57 @@ def delete_sub(sub_id: int, db: Session = Depends(get_db), user=Depends(require(
     record(db, user.id, ENTITY, sub_id, "delete", f"Xóa kho con {code}")
     db.commit()
     return success({"id": sub_id})
+
+
+# ── Thủ kho của kho vật lý (cụm b, 05-man-hinh D9) ─────────────────────────────────────────────────────────────────
+
+def _keeper_warehouse_ids(db: Session, site_id: int) -> tuple:
+    """Kho vật lý và các kho con của nó: dòng gán cũ còn nằm ở kho con (chờ script dời) vẫn hiện và gỡ được ở đây."""
+    from app.modules.catalog.model import Warehouse
+
+    site = warehouse_admin.load_site(db, site_id)
+    subs = [i for (i,) in db.query(Warehouse.id).filter(Warehouse.parent_id == site.id).all()]
+    return site, [site.id, *subs]
+
+
+@router.get("/sites/{site_id}/keepers")
+def list_site_keepers(site_id: int, db: Session = Depends(get_db), user=Depends(require("role", "read"))):
+    """Thủ kho của một kho vật lý (thấy mọi kho con), kể cả dòng gán cũ còn ở kho con.
+
+    Quyền `role.read`. Mỗi dòng: `id, warehouse_id, warehouse_name, user_id, user_name, company_id, company_name, note`. Không phải
+    kho vật lý: 404.
+    """
+    from app.modules.catalog.keeper_service import keeper_rows
+
+    _, ids = _keeper_warehouse_ids(db, site_id)
+    return success(keeper_rows(db, ids))
+
+
+@router.post("/sites/{site_id}/keepers")
+def add_site_keeper(site_id: int, data: KeeperIn, db: Session = Depends(get_db), user=Depends(require("role", "write"))):
+    """Gán một tài khoản làm thủ kho của kho vật lý (gồm mọi kho con); công ty trống là nhận hàng của mọi công ty.
+
+    Quyền `role.write`. Kho hệ thống: 400. Tài khoản, công ty không có, tài khoản ngưng: 400. Trùng người, kho, công ty: 409.
+    """
+    from app.modules.catalog.keeper_service import add_keeper, keeper_rows
+
+    site, ids = _keeper_warehouse_ids(db, site_id)
+    warehouse_admin.ensure_editable_site(site)
+    add_keeper(db, site, data.user_id, data.company_id, data.note, user.id)
+    return success(keeper_rows(db, ids), "Đã gán thủ kho", 201)
+
+
+@router.delete("/sites/{site_id}/keepers/{keeper_id}")
+def remove_site_keeper(site_id: int, keeper_id: int, db: Session = Depends(get_db), user=Depends(require("role", "write"))):
+    """Gỡ một dòng gán thủ kho của kho vật lý hoặc của một kho con của nó.
+
+    Quyền `role.write`. Dòng gán không thuộc kho vật lý này: 404.
+    """
+    from app.modules.catalog.keeper_service import keeper_rows, remove_keeper
+
+    _, ids = _keeper_warehouse_ids(db, site_id)
+    remove_keeper(db, ids, keeper_id, user.id)
+    return success(keeper_rows(db, ids), "Đã gỡ thủ kho")
 
 
 @router.get("/sites/{site_id}/matrix")

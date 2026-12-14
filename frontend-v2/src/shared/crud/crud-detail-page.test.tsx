@@ -289,3 +289,27 @@ describe('CrudDetailPage — tab có điều kiện', () => {
     expect(screen.queryByRole('tab')).toBeNull()
   })
 })
+
+/** bao-CR-818: nút Lưu theo quyền ghi CỦA TỪNG BẢN GHI (`can_edit` của máy chủ), không chỉ theo quyền `write`. */
+describe('CrudDetailPage — canEditItem và nút riêng', () => {
+  const config: CrudConfig<LeaveType> = {
+    ...CONFIG,
+    canEditItem: (row) => row.can_edit !== false,
+    renderDetailActions: (row) => <button type="button">Nút riêng {row.code}</button>,
+  }
+
+  it('hides Lưu and locks the form when the record says can_edit false, but keeps the record actions', async () => {
+    apiGet.mockResolvedValue({ id: 5, code: 'annual', name: 'Phép năm', can_edit: false })
+    build('/hr/leave-types/5', config)
+    expect(await screen.findByRole('button', { name: 'Nút riêng annual' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Lưu' })).toBeNull()
+    //  Ô chỉ xem hiện thành chữ, không còn ô nhập mang nhãn (cùng cách bài *khóa ô đó lại khi SỬA*).
+    expect(screen.queryByLabelText(/Tên loại nghỉ/)).toBeNull()
+  })
+
+  it('shows Lưu when can_edit is true', async () => {
+    apiGet.mockResolvedValue({ id: 5, code: 'annual', name: 'Phép năm', can_edit: true })
+    build('/hr/leave-types/5', config)
+    expect(await screen.findByRole('button', { name: 'Lưu' })).toBeInTheDocument()
+  })
+})
