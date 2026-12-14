@@ -27,9 +27,9 @@ export const stockMatrixApi = {
       params: { product_code: productCode, brand_id: brandId ?? undefined },
     }),
   /** Màn 3, bảng *Đang vận chuyển*; `only_late` lọc phiếu quá `late_days` ngày. */
-  transitDocs: (params: { late_days?: number; only_late?: boolean }) =>
+  transitDocs: (params: { late_days?: number; only_late?: boolean; company_id?: number }) =>
     apiGet<{ items: TransitDoc[]; total?: number }>(`${BASE}/transit-docs`, {
-      params: { late_days: params.late_days, only_late: params.only_late ? 1 : undefined },
+      params: { late_days: params.late_days, only_late: params.only_late ? 1 : undefined, company_id: params.company_id },
     }),
   /** Màn 8: tra cứu tồn, hai cách xem. */
   lookup: <M extends LookupMode>(mode: M, params: ListParams) =>

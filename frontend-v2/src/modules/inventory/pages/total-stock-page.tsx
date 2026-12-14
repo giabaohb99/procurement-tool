@@ -81,7 +81,7 @@ export function TotalStockPage() {
   }
   //  Mỗi dòng đang mở một lượt gọi riêng; đóng rồi mở lại dùng bản đã nạp.
   const { data, isLoading, isError } = useTotalMatrix(params)
-  const transit = useTransitDocs(onlyLate)
+  const transit = useTransitDocs(onlyLate, /^\d+$/.test(filters.companyId) ? Number(filters.companyId) : undefined)
   //  Máy chủ có thể tắt tiền riêng (dòng gộp nhiều công ty mà người xem không được xem tiền hết, plan 3.2).
   const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
 
@@ -223,6 +223,7 @@ export function TotalStockPage() {
           Hủy và Giữ hộ không tính. <i>ĐMH đang về</i> chỉ ghi lại để theo dõi, chưa cộng vào kho tổng; hàng vào tới kho nào mới
           tính cho kho đó. Bấm dấu mũi tên để thấy kho con và phiếu chuyển, bấm mã để mở chi tiết mã. Muốn tra cứu theo mã, theo
           giá trị thì dùng màn <Link to={appRoutes.inventory.stockLookup} className="text-primary hover:underline">Tồn kho</Link>.
+          Ô tiền để trống ở dòng gộp nhiều công ty khi người xem không được xem tiền của mọi công ty trong dòng.
         </TableLegend>
       </Card>
 

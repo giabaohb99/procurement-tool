@@ -16,11 +16,11 @@ export function useTotalMatrix(params: ListParams) {
 }
 
 
-/** Màn 3: bảng phiếu đang vận chuyển; `onlyLate` = chỉ phiếu quá 7 ngày. */
-export function useTransitDocs(onlyLate: boolean) {
+/** Màn 3: bảng phiếu đang vận chuyển; `onlyLate` = chỉ phiếu quá 7 ngày; `companyId` theo ô lọc Công ty của màn. */
+export function useTransitDocs(onlyLate: boolean, companyId?: number) {
   return useQuery({
-    queryKey: queryKeys.inventory.transitDocs(onlyLate),
-    queryFn: () => stockMatrixApi.transitDocs({ late_days: TRANSIT_LATE_DAYS, only_late: onlyLate }),
+    queryKey: queryKeys.inventory.transitDocs(onlyLate, companyId),
+    queryFn: () => stockMatrixApi.transitDocs({ late_days: TRANSIT_LATE_DAYS, only_late: onlyLate, company_id: companyId }),
     placeholderData: keepPreviousData,
   })
 }

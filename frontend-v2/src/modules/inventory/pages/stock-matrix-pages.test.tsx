@@ -225,7 +225,15 @@ function lastParams(url: string): Record<string, unknown> {
 
 beforeEach(() => {
   apiGet.mockReset()
-  granted = new Set(['stock.read', 'stock_value.read', 'company.read', 'product.read', 'stock_doc.read'])
+  granted = new Set([
+    'stock.read',
+    'stock_value.read',
+    'company.read',
+    'product.read',
+    'stock_doc.read',
+    'purchase_order.read',
+    'payment_request.read',
+  ])
   routeApi()
 })
 
@@ -276,6 +284,13 @@ describe('Màn 3 Kho tổng', () => {
     expect(screen.getByText('2 ngày')).toBeInTheDocument()
     await user.click(screen.getByRole('checkbox', { name: 'Chỉ quá 7 ngày' }))
     await waitFor(() => expect(lastParams('/api/stock/transit-docs')).toMatchObject({ late_days: 7, only_late: 1 }))
+  })
+
+  it('lọc Công ty gửi company_id cho cả bảng tồn và bảng phiếu đang vận chuyển (công ty 0 vẫn gửi)', async () => {
+    renderAt('/inventory/total?company_id=0', <TotalStockPage />, '/inventory/total')
+    await screen.findByText('Chai PET 500ml trong')
+    expect(lastParams('/api/stock/total-matrix')).toMatchObject({ company_id: 0 })
+    expect(lastParams('/api/stock/transit-docs')).toMatchObject({ company_id: 0 })
   })
 
   it('lọc Chỉ mã thiếu gửi short=1 và về trang 1', async () => {
@@ -354,6 +369,28 @@ describe('Màn 7 Chi tiết một mã', () => {
     expect(screen.queryByTestId('po-card')).not.toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: /Tiền nhập/ })).not.toBeInTheDocument()
     expect(document.querySelector('[data-kpi="value"]')).toBeNull()
+  })
+
+  it('có quyền tiền nhưng thiếu quyền ĐMH hoặc thanh toán: ẩn khối ĐMH dù máy chủ có trả', async () => {
+    granted.delete('payment_request.read')
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByTestId('period-card')).toBeInTheDocument()
+    expect(screen.queryByTestId('po-card')).not.toBeInTheDocument()
+  })
+
+  it('kho con có hai thương hiệu ra hai dòng, ghi kèm thương hiệu', async () => {
+    routeApi({
+      '/api/stock/items/': {
+        ...ITEM,
+        subs: [
+          { site_id: 1, sub_id: 11, sub_name: 'Bao bì', sub_kind: 1, brand_id: 3, brand_name: 'DEGO', qty: 8000 },
+          { site_id: 1, sub_id: 11, sub_name: 'Bao bì', sub_kind: 1, brand_id: 4, brand_name: 'IDA', qty: 400 },
+        ],
+      },
+    })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByText('· IDA')).toBeInTheDocument()
+    expect(screen.getByText('· DEGO')).toBeInTheDocument()
   })
 
   it('site_id hỏng trên đường dẫn thì coi là Kho tổng', async () => {

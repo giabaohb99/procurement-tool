@@ -54,7 +54,8 @@ export interface StockStatus {
 }
 
 /**
- * Cột *Tình trạng*. Thiếu = mức tối thiểu − (dùng được + đang vận chuyển + Kho cảng) — máy chủ tính sẵn ở `short_qty`.
+ * Cột *Tình trạng*. *Thiếu so với mức* = mức tối thiểu − (dùng được + đang tới), plan bản 0.4 mục 3.1; *đang tới* chỉ tính
+ * hàng thường (Đang vận chuyển, Kho cảng › Hàng về cảng). Máy chủ tính sẵn ở `short_qty`.
  * - có mức và thiếu > 0: *Thiếu N*;
  * - có mức, không thiếu: *Đủ*;
  * - chưa đặt mức: dòng chỉ có hàng chờ kiểm thì *Chờ kiểm* (bản phác màn 8), còn lại *Chưa đặt mức*.

@@ -171,7 +171,8 @@ export function StockLookupPage() {
         )}
         <TableLegend>
           Bấm mã để mở chi tiết mã (ở cách xem kho con thì mở đúng kho của dòng đó). <i>Thiếu so với mức</i> = mức tối thiểu trừ
-          (dùng được + đang vận chuyển + Kho cảng); hàng lỗi và hàng chờ kiểm không bù cho thiếu. Hàng giữ hộ không tính, xem ở
+          (dùng được + đang tới); <i>đang tới</i> chỉ tính hàng thường ở Đang vận chuyển và Kho cảng › Hàng về cảng, nên hàng lỗi,
+          hàng chờ kiểm và hàng chờ thông quan không bù cho thiếu. Hàng giữ hộ không tính, xem ở
           cách xem <i>Mỗi mã, mỗi kho con một dòng</i>. <i>ĐMH đang về</i> chưa cộng vào tồn. Cột giá và giá trị chỉ hiện với
           người có quyền xem tiền; dòng gộp nhiều công ty chỉ hiện tiền khi được xem tiền mọi công ty trong dòng. Xem theo kho
           vật lý thì sang <Link to={appRoutes.inventory.totalStock} className="text-primary hover:underline">Kho tổng</Link>.

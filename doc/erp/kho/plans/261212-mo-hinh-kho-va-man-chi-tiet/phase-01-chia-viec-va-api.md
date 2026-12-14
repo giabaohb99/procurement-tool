@@ -111,3 +111,6 @@ Việc kế của phần C:
    chỉ dựa vào máy chủ trả `null`); ghi chú *tiền để trống vì dòng gộp nhiều công ty* ở chú thích màn 3 và màn 7 (màn 8 đã có);
    câu giải thích *Thiếu so với mức* ở chú thích màn 8 và chú thích hàm `stockStatus` đổi sang công thức *mức − (dùng được + đang tới)*.
 3. Soát trên trình duyệt với dữ liệu thật; Xuất Excel màn 7 và 8 chờ có đường xuất trong hợp đồng.
+
+**14/12/2026:** mục 1 và 2 xong (giao diện khớp đường API thật `cdb1551e3`, ba chỗ nhỏ đã sửa, bảng phiếu đang vận chuyển nhận
+thêm `company_id`). Còn mục 3 và các điểm của lượt rà mã phần C.
