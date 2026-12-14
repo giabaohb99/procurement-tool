@@ -18,7 +18,8 @@ import { useStockBalances } from '../hooks/use-stock-balances'
 import { useInternalMove } from '../hooks/use-warehouse-sites'
 import type { StockBalance } from '../types/stock-doc'
 import type { WarehouseSite } from '../types/warehouse-site'
-import { formatSubLabel, needsDefectTransfer, pickDefectReasonCode, sortSubColumns } from '../utils/site-stock'
+import { needsDefectTransfer, pickDefectReasonCode, sortSubColumns } from '../utils/site-stock'
+import { siteSubLabel } from '../utils/warehouse-label'
 import { formatBrandName } from '../utils/stock-brand'
 import { buildDocForWarehouseUrl, buildTransferPrefillUrl } from '../utils/stock-doc-prefill'
 
@@ -99,7 +100,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
   const sending = useRef(false)
   const move = useInternalMove(site.id)
   const selectAllOnFocus = useSelectAllOnFocus()
-  const subLabel = (name: string | undefined) => formatSubLabel(site.name, name ?? '')
+  const subLabel = (name: string | undefined) => siteSubLabel(site.name, name)
 
   const balances = useStockBalances(
     { warehouse_id: Number(fromId), has_stock: 1, page: 1, page_size: BALANCE_PAGE_SIZE, q: debouncedKeyword || undefined },

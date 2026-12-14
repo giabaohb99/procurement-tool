@@ -39,6 +39,18 @@ tab `components/warehouse-*-tab.tsx`, `warehouse-children-table.tsx`, `warehouse
 của Agent 4 (Kho tổng, Tồn kho, chuyển hướng `production-stock`), Tồn theo Thu mua chỉ bỏ khỏi menu. Bỏ tab Thủ kho thì
 chưa có chỗ gán thủ kho trên giao diện mới: cần A1 chốt chỗ đặt.
 
+**Phần B, các mục rà để lại (14/12/2026).** Lượt rà 1 (`reports/ra-ma-phan-b.md`) đã sửa ở cef0f50d2. G4 (hỏi trước khi
+điền lại bảng mẫu) sửa riêng ở 55e898a45. Các mục còn lại, mỗi mục một lý do:
+
+- N5: bảng kho con thiếu `owner_id`, `company_id` ở khóa dòng; phải chờ máy chủ trả thêm hai trường, A1 chuyển Agent 2.
+- N8: ô *Nhận phân loại hàng* bày hết thẻ; muốn thu gọn phải sửa ô chọn nhiều dùng chung, để lượt riêng.
+- G1: *Sửa kho con* chưa cuộn tới phần kho con; lỗi nhỏ, để lượt sau.
+- G3: mã quá 25 ký tự hoặc có gạch đã bị máy chủ chặn bằng 422 kèm câu báo; giao diện chưa chặn trước.
+- G5: máy chủ chưa chặn `internal-move` đi từ Lỗi / Hủy; thuộc phần A.
+- G6: `rowKeyboardOpen` thiếu vai trò, nhãn đọc màn hình và Ctrl + Enter; nằm ở bảng dùng chung, để lượt riêng.
+- G8: phiếu chuyển mở từ hộp D15 hiện số id khi danh mục chưa tải xong; màn phiếu của Agent 4.
+- G10: chỉ là ghi nhận mã chết, không có việc phải làm.
+
 ## 2. Luật chung cho cả ba phần
 
 1. Làm ở **worktree riêng**, nhánh tính từ `origin/erp-v2`; đẩy lên `erp-v2` theo luật đẩy mã: fetch + merge (cấm rebase, cấm đẩy ép), soát dấu

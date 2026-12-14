@@ -65,8 +65,8 @@ function renderDialog(fromSubId = 11, site = DEGO_CT) {
 
 async function chooseSelect(user: ReturnType<typeof userEvent.setup>, label: string, option: string) {
   await user.click(screen.getByRole('combobox', { name: label }))
-  //  L7: ô chọn ghi kho con kèm tên kho vật lý (*Dego Cần Thơ / Bao bì*).
-  await user.click(await screen.findByRole('option', { name: `${DEGO_CT.name} / ${option}` }))
+  //  L7: ô chọn ghi kho con kèm tên kho vật lý (*Dego Cần Thơ › Bao bì*).
+  await user.click(await screen.findByRole('option', { name: `${DEGO_CT.name} › ${option}` }))
 }
 
 async function typeQty(user: ReturnType<typeof userEvent.setup>, text: string) {
@@ -111,7 +111,7 @@ describe('InternalMoveDialog (D15)', () => {
     await user.click(screen.getByRole('combobox', { name: 'Kho con đến' }))
     const names = within(await screen.findByRole('listbox')).getAllByRole('option').map((option) => option.textContent)
     //  Hủy (16) chưa bật sổ nên không nhận phiếu; Nguyên liệu (11) là kho con đi.
-    expect(names).toEqual(['Bao bì', 'Thành phẩm', 'Chờ kiểm', 'Lỗi'].map((name) => `Dego Cần Thơ / ${name}`))
+    expect(names).toEqual(['Bao bì', 'Thành phẩm', 'Chờ kiểm', 'Lỗi'].map((name) => `Dego Cần Thơ › ${name}`))
   })
 
   it('records an internal move in one step, carrying lot, owner and the company of the stock line', async () => {
@@ -386,6 +386,6 @@ describe('InternalMoveDialog (D15)', () => {
   it('names the defect sub with its physical site in the notice (L7)', async () => {
     const user = renderDialog()
     await chooseSelect(user, 'Kho con đến', 'Lỗi')
-    expect(screen.getByText(/kho con Dego Cần Thơ \/ Lỗi cần phiếu chuyển/)).toBeInTheDocument()
+    expect(screen.getByText(/kho con Dego Cần Thơ › Lỗi cần phiếu chuyển/)).toBeInTheDocument()
   })
 })

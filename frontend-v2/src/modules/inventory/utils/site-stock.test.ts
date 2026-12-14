@@ -9,7 +9,6 @@ import {
   formatCompactMoney,
   getFirstUsableSub,
   getMoveFromSub,
-  formatSubLabel,
   pickDefectReasonCode,
   getSubAction,
   needsDefectTransfer,
@@ -51,12 +50,6 @@ describe('sub warehouse columns', () => {
     expect(pickDefectReasonCode(5, 2)).toBe('XU_LY_XONG')
     expect(pickDefectReasonCode(1, 2)).toBe('')
     expect(pickDefectReasonCode(undefined, null)).toBe('')
-  })
-
-  //  L7: công ty có hơn chục kho con cùng tên Hủy, Lỗi, Chờ kiểm.
-  it('names a sub warehouse together with its physical site', () => {
-    expect(formatSubLabel('Kho Lab Dego', 'Chờ kiểm')).toBe('Kho Lab Dego / Chờ kiểm')
-    expect(formatSubLabel('', 'Lỗi')).toBe('Lỗi')
   })
 
   //  N4 (rà phần B): hộp *Chuyển giữa kho con* mở ở kho con Dùng được đầu tiên dù nó trống, thủ kho phải đổi thêm một bước.

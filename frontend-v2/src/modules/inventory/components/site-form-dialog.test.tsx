@@ -115,6 +115,8 @@ describe('SiteFormDialog (screen 4)', () => {
     await user.click(screen.getByRole('combobox', { name: 'Loại địa điểm' }))
     await user.click(await screen.findByRole('option', { name: 'Thương mại' }))
     const question = await screen.findByRole('alertdialog')
+    //  Câu hỏi nêu đúng tên loại mới (lần đầu truyền số vào labelOf nên tên loại ra rỗng).
+    expect(question).toHaveTextContent('Điền lại theo mẫu Thương mại sẽ bỏ hết chỗ đã sửa.')
     //  Mặc định Không: con trỏ đứng ở nút Không, nhấn Enter là giữ nguyên.
     expect(screen.getByRole('button', { name: 'Không' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Không' }))
