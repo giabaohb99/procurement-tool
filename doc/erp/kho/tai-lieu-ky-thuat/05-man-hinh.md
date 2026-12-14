@@ -126,7 +126,7 @@ Kho
 | Chốt sổ tháng | Kiểm soát | `stock.approve` | **Chưa**, chưa phác | Như trên. Chốt theo công ty (plan mục 6) |
 | Báo cáo kho | Kiểm soát | `stock` | **Có bản cũ** (`/inventory/reports`, trang thẻ) | Làm lại theo màn 11 ở đợt 2 |
 | Nhật ký kho | Kiểm soát | chờ chốt (mục 11, D13) | **Chưa** | Màn 10, đợt 2 |
-| Danh mục kho | Thiết lập | `warehouse` | **Có màn cũ** (khung danh mục kho có bốn ô cờ); màn 1, 2, 4 mới **đang làm**, mã ở `pages/warehouse-site-*.tsx`, chưa nối đường | Nối `/inventory/warehouses` và `/:id` vào màn mới, gỡ màn cũ (phase-01 mục 1, chỗ dừng phần B) |
+| Danh mục kho | Thiết lập | `warehouse` | **Có**: `/inventory/warehouses` và `/:id` đã nối màn 1, 2 mới (`pages/warehouse-site-*.tsx`), hộp màn 4; màn cũ đã gỡ | Phần gán thủ kho của màn 4 chờ cụm (b) |
 | Sổ giao dịch | (đang ở nhóm *Kho sản xuất*) | `stock` | **Có** (`/inventory/ledger` = báo cáo KB02) | Bản phác không có mục này: xem mục 11, D1 |
 | Tổng quan, Tồn kho (nhóm *Tồn theo Thu mua*) | | `inventory` | **Có** | **Bỏ khỏi menu** (plan mục 6); giữ đường để link cũ không chết, tới khi làm thiết kế 04 |
 
@@ -140,10 +140,10 @@ phần D (màn 5, 6, 9, 10, 11). *Trạng thái* tính tới `origin/erp-v2` ng�
 
 | # | Màn | Đường dẫn | Ai dùng | Khóa quyền mở | Đợt | Trạng thái |
 |---|---|---|---|---|---|---|
-| 1 | Danh mục kho | `/inventory/warehouses` | Quản trị kho, điều phối, thủ kho | `warehouse.read` (cột số mã cần thêm `stock.read`) | 1 | **Đang làm**: mã và bài kiểm đã đẩy (`ac25c26d1`), chưa nối đường; đường đang chạy màn cũ |
-| 2 | Chi tiết kho vật lý | `/inventory/warehouses/:id` | Thủ kho, điều phối, kế toán | `warehouse.read`; bảng tồn cần `stock.read` | 1 | **Đang làm**, như màn 1 |
+| 1 | Danh mục kho | `/inventory/warehouses` | Quản trị kho, điều phối, thủ kho | `warehouse.read` (cột số mã cần thêm `stock.read`) | 1 | **Có**: đã nối đường, màn cũ đã gỡ (phần B) |
+| 2 | Chi tiết kho vật lý | `/inventory/warehouses/:id` | Thủ kho, điều phối, kế toán | `warehouse.read`; bảng tồn cần `stock.read` | 1 | **Có**: đã nối đường; nút *Kiểm xong* ẩn tới khi máy chủ có đường `qc-done` (cụm c) |
 | 3 | Kho tổng | `/inventory/total` | Quản lý sản xuất, kế hoạch, kế toán | `stock.read` | 1 | **Có**: giao diện nối API thật, qua rà vòng 2 phần C; chờ soát trên trình duyệt với dữ liệu thật |
-| 4 | Thêm / sửa kho và kho con | Hộp thoại, mở từ màn 1 (*+ Thêm kho*, *Sửa*) và màn 2 (*Sửa kho*, *Sửa kho con*) | Quản trị kho | `warehouse.create` / `warehouse.write`; phần thủ kho `role.read` / `role.write` | 1 | **Đang làm** (`site-form-dialog.tsx`, `sub-warehouse-editor.tsx`); phần gán thủ kho chưa có (cụm b) |
+| 4 | Thêm / sửa kho và kho con | Hộp thoại, mở từ màn 1 (*+ Thêm kho*, *Sửa*) và màn 2 (*Sửa kho*, *Sửa kho con*) | Quản trị kho | `warehouse.create` / `warehouse.write`; phần thủ kho `role.read` / `role.write` | 1 | **Có** (`site-form-dialog.tsx`, `sub-warehouse-editor.tsx`); phần gán thủ kho chưa có (cụm b) |
 | 5 | Danh sách phiếu kho | `/inventory/docs` | Điều phối, thủ kho, kế toán | `stock_doc.read` | 2 | **Có bản cũ** (M1 bản 0.2); bố cục bản phác **chưa** |
 | 6 | Chi tiết phiếu chuyển | `/inventory/docs/:id` (phiếu chuyển) | Thủ kho kho đi, thủ kho kho đến | `stock_doc.read`; nhận hàng cần `stock_doc.create` + `approve` | 2 | **Chưa** (đang dùng chung biểu mẫu M2 cũ; đường *Nhận hàng* chưa có) |
 | 7 | Chi tiết một mã | `/inventory/items/:code` (`?site_id=` là kho vật lý, bỏ trống là Kho tổng) | Mọi người có quyền xem tồn | `stock.read`; khối ĐMH cần thêm quyền ở mục 1.3 | 1 | **Có**: còn hai điểm chờ máy chủ (thứ tự sổ, mục 4.5) |
@@ -188,7 +188,7 @@ Dòng Kho tổng **ghim đầu**, hai kho hệ thống **ghim cuối**; bộ l�
 | Kho con (cột tồn) | `subs[]` theo `sort_order`: `name`, `sub_kind`, `is_active`, `uses_stock_ledger` | Một nhãn màu mỗi kho con, đúng thứ tự cột ở màn 2. Kho con ngừng dùng nhãn xám; kho ngừng dùng thêm nhãn *Ngừng dùng*; kho con chưa chuyển dữ liệu nhãn *Chưa bật sổ*. Kho tổng, kho hệ thống: một câu xám giải thích (chép lời bản phác) |
 | Mã còn hàng | `item_count` | Số |
 | Mã thiếu | `short_count` | Đỏ khi lớn hơn 0; kho hệ thống ghi *-* |
-| (thao tác) | | *Xem*: kho vật lý mở màn 2; Kho tổng mở màn 3; kho hệ thống mở màn 2 chỉ xem (D3). *Sửa* (`warehouse.write`): mở màn 4; không có ở Kho tổng, kho hệ thống |
+| (không có cột thao tác, D16) | | Bấm dòng: kho vật lý mở màn 2; Kho tổng mở màn 3; kho hệ thống mở màn 2 chỉ xem (D3). *Sửa kho* (`warehouse.write`) nằm ở màn 2 |
 
 Không có cột tiền trên bản phác; trường `value` của `SiteOut` chưa dùng ở màn này.
 
@@ -375,9 +375,8 @@ tính cho kho đó. Thiếu so với mức = mức − (dùng được + đang t
 khai kho con nhận phân loại hàng nào; gán thủ kho. **Mở từ:** *+ Thêm kho*, *Sửa* ở màn 1; *Sửa kho*, *Sửa kho con* ở màn 2. Hộp thoại rộng
 (bản phác 820 điểm ảnh), cuộn trong hộp.
 
-**Đầu hộp.** Tiêu đề *Thêm kho* hoặc *Sửa kho: <tên>*. Nút *Xóa kho* (`warehouse.delete`) chỉ khi mọi kho con hết tồn và chưa có phiếu, kèm câu
-xám *Xóa kho chỉ được khi mọi kho con đã hết tồn và chưa có phiếu; có phiếu rồi thì chỉ ngừng dùng.* Hợp đồng chưa có đường xóa kho vật lý
-(D7): chưa có thì ẩn nút.
+**Đầu hộp.** Tiêu đề *Thêm kho* hoặc *Sửa kho: <tên>*. Không có nút *Xóa kho* (D7): kho vật lý chỉ ngừng dùng, bằng công tắc *Đang dùng*
+ở cuối hộp *Sửa kho*.
 
 **Phần *Thông tin kho*** (vào `SiteCreate` / `SiteUpdate`):
 
@@ -964,10 +963,10 @@ tệp nếu cần). Các dòng còn giữ dưới đây nói về màn đang ch�
 | 14/12/2026 | 8 | Đổi cách xem | Xóa khỏi đường dẫn các ô lọc cách xem mới không dùng (rà phần C vòng 2, gợi ý 1) |
 | 14/12/2026 | 1 | Mã liên kết và thứ tự dòng (A1 chốt sau lần soát) | Mã liên kết (`alias`) hiện thành dòng phụ chữ xám nhỏ dưới tên ở cột *Kho*, cắt một dòng khi dài (tên pháp lý), rê chuột xem đủ; trống thì không có dòng phụ. Kho vật lý giữ đúng thứ tự máy chủ trả (`sort_order` rồi mã, như cột kho của màn 3), giao diện không xếp lại theo mã; chỉ kho ngừng dùng xuống sau. Kho tổng vẫn đầu, hai kho hệ thống vẫn cuối |
 | 14/12/2026 | 1 | Mở dòng bằng bàn phím (D16) | Bảng dùng chung có tùy chọn `rowKeyboardOpen` (mặc định tắt): hàng nhận Tab, Enter mở hàng; Enter trong ô nhập nằm trong hàng không mở. Màn 1 bật |
-| 14/12/2026 | 2 | Kiểm xong | Nút ở từng dòng hàng của kho con Chờ kiểm (A1 chốt theo dòng), dải đầu kho con chỉ ghi cách làm; cần cả `stock_doc.create` và `stock_doc.approve`. Đường `qc-done` chưa có (cụm c) |
+| 14/12/2026 | 2 | Kiểm xong | Nút ở từng dòng hàng của kho con Chờ kiểm (A1 chốt theo dòng), dải đầu kho con chỉ ghi cách làm; cần cả `stock_doc.create` và `stock_doc.approve`. Đường `qc-done` chưa có (cụm c) nên nút và câu hướng dẫn **ẩn** bằng công tắc `qcDone` ở `config/stock-features.ts`; cụm (c) lên thì bật. Hai ô số đạt / không đạt là ô số chung (dấu chấm ngăn nghìn, dấu phẩy thập phân) |
 | 14/12/2026 | 2 | Bảng kho con: Mức tối thiểu, Tình trạng | Bảng kho con không có cột Mức tối thiểu (A1 chốt: mức đặt ở kho vật lý); cột Tình trạng chỉ có ở Lỗi (*Chờ xử lý*) và Hủy (*Chờ tiêu hủy*) |
 | 14/12/2026 | 2 | Kho hệ thống chỉ xem (D3) | Không *Sửa kho*, *Sửa kho con*, *Lập phiếu*, *Kiểm xong*, *Lập phiếu chuyển ra*; không có dòng Thủ kho (kho hệ thống không giao thủ kho). Kho vật lý ngừng dùng cũng không có *Lập phiếu* |
 | 14/12/2026 | 2 | Ô số lỗi / chờ kiểm | Một ô *Mã có hàng lỗi / đang chờ kiểm* ghi *x / y* màu cam như bảng sáu ô; ô *Lần giao ĐMH đang về* ẩn (D5) nên còn năm ô |
 | 14/12/2026 | 2 | Giữ hộ ở bảng kho con | Cột Giá bình quân, Giá trị vẫn có (người có quyền tiền) nhưng ô ghi *-*, không xếp được |
-| 14/12/2026 | 2 | Chuyển giữa kho con (D15) | Nút *Chuyển giữa kho con* ở đầu khối tồn mở hộp: kho con đi, kho con đến (cùng kho vật lý, đang dùng, đã bật sổ), mã (dòng tồn còn hàng của kho con đi, đọc từ `GET /api/stock/balances` vì bảng kho con chưa có lô, chủ hàng), số lượng, ghi chú; *Ghi nhận* gọi `internal-move`, sổ ghi ngay, CHỈ khi cả hai đầu là kho con thường (N4-1). Kho con đi HOẶC kho con đến là Lỗi / Hủy (ví dụ hàng lỗi sửa xong đưa về Dùng được) thì không gọi đường đó: nút đổi thành *Mở phiếu chuyển lỗi / hủy*, mở phiếu chuyển điền sẵn (ghi lý do, qua bước xác nhận). *Lập phiếu chuyển ra* ở Lỗi / Hủy mở thẳng phiếu chuyển, không qua hộp; chuyển sang kho vật lý khác đi bằng liên kết cuối hộp. Kho hệ thống, kho ngừng dùng, người thiếu `stock_doc.create` không có nút |
-| 14/12/2026 | 4 | Hộp Thêm / sửa kho | Không có nút *Xóa kho* (D7), kho vật lý chỉ ngừng dùng. Hộp *Thêm kho* có bảng kho con điền sẵn theo mẫu của loại địa điểm, đổi loại thì điền lại; sửa tên, mã (trống thì máy gợi ý), loại, phân loại hàng nhận, thêm, xóa, đổi thứ tự rồi gửi cùng `POST /api/stock/sites` (`subs`); xóa hết dòng thì chặn (máy chủ nhận bảng rỗng sẽ tạo theo mẫu). Mã kho kế toán, mã liên kết của kho con nằm ở dòng mở rộng (D8), dòng nào đã có hai mã đó thì mở sẵn; hộp *Thêm kho* không có dòng mở rộng vì `SiteSubIn` không nhận hai mã đó. Cột *Đang có hàng* ghi *N mã* theo `item_count` |
+| 14/12/2026 | 2 | Chuyển giữa kho con (D15) | Nút *Chuyển giữa kho con* ở đầu khối tồn mở hộp: kho con đi, kho con đến (cùng kho vật lý, đang dùng, đã bật sổ), mã (dòng tồn còn hàng của kho con đi, đọc từ `GET /api/stock/balances` vì bảng kho con chưa có lô, chủ hàng), số lượng, ghi chú; *Ghi nhận* gọi `internal-move`, sổ ghi ngay, CHỈ khi cả hai đầu là kho con thường (N4-1). Kho con đi HOẶC kho con đến là Lỗi / Hủy (ví dụ hàng lỗi sửa xong đưa về Dùng được) thì không gọi đường đó: nút đổi thành *Mở phiếu chuyển lỗi / hủy*, mở phiếu chuyển điền sẵn (ghi lý do, qua bước xác nhận). *Lập phiếu chuyển ra* ở Lỗi / Hủy mở thẳng phiếu chuyển, không qua hộp; chuyển sang kho vật lý khác đi bằng liên kết cuối hộp. Kho hệ thống, kho ngừng dùng, người thiếu `stock_doc.create` không có nút. Ô số lượng là ô số chung: dấu chấm ngăn nghìn, dấu phẩy thập phân (gõ *1.000* là một nghìn), dưới ô ghi *Sẽ chuyển 1.000 Cái*. Ô không điền sẵn số tồn (bấm vào gõ tiếp từng thành *1001.000*); nút *Chuyển hết N* điền số tồn, bấm vào ô là bôi đen hết nên gõ là thay số cũ. Phiếu chuyển lỗi / hủy mở ra đã có Loại nhập xuất qua tham số `reason_code`: vào Lỗi / Hủy là *Phát hiện lỗi*, ra khỏi Lỗi / Hủy là *Xử lý xong* (L6 của lượt chạy thử 14/12). Ô chọn kho con, câu báo, thông báo ghi kho con kèm kho vật lý, *Dego Cần Thơ / Lỗi* (L7). Hộp mở với kho con đang chọn; chưa chọn thì kho con Dùng được đầu tiên đang có hàng. Đổi kho con đi thì ô mã bỏ ngay dòng của kho con cũ, không chờ tải xong |
+| 14/12/2026 | 4 | Hộp Thêm / sửa kho | Không có nút *Xóa kho* (D7), kho vật lý chỉ ngừng dùng. Hộp *Thêm kho* có bảng kho con điền sẵn theo mẫu của loại địa điểm, đổi loại thì điền lại; sửa tên, mã (trống thì máy gợi ý), loại, phân loại hàng nhận, thêm, xóa, đổi thứ tự rồi gửi cùng `POST /api/stock/sites` (`subs`); xóa hết dòng thì chặn (máy chủ nhận bảng rỗng sẽ tạo theo mẫu). Mã kho kế toán, mã liên kết của kho con nằm ở dòng mở rộng (D8), dòng nào đã có hai mã đó thì mở sẵn; hộp *Thêm kho* không có dòng mở rộng vì `SiteSubIn` không nhận hai mã đó. Cột *Đang có hàng* ghi *N mã* theo `item_count`. Kho đã có: nút *Thêm kho con* cần `warehouse.create`, nút xóa kho con đã lưu cần `warehouse.delete` (dòng mới chưa lưu luôn bỏ được); bảng *Mẫu kho con* chỉ ở hộp *Thêm kho*. Lưu dừng giữa chừng (một việc kho con bị máy chủ từ chối): việc đã xong ghi ngay vào bảng trong hộp (dòng mới nhận mã thật, dòng đã xóa rời bảng), bấm *Lưu* lần nữa chỉ gửi phần còn lại; câu lỗi nêu tên kho con hỏng ngay trong hộp |
