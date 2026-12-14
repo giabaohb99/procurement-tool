@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Bản | 0.5 |
+| Bản | 0.6 |
 | Ngày | 14/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
-| Trạng thái | Nháp; chủ dự án đã duyệt bản phác và cho lập trình; bản 0.3 gỡ năm điểm chặn của lượt rà, bản 0.4 gỡ M1..M9 của lượt rà bản 0.3; bản 0.5 thêm luật chuyển kho con cùng kho vật lý (ghi nhận nội bộ, chỉ vào Lỗi và Hủy mới cần phiếu chuyển dạng hủy) |
+| Trạng thái | Nháp; chủ dự án đã duyệt bản phác và cho lập trình; bản 0.3 gỡ năm điểm chặn của lượt rà, bản 0.4 gỡ M1..M9 của lượt rà bản 0.3; bản 0.5 thêm luật chuyển kho con cùng kho vật lý (ghi nhận nội bộ, chỉ vào Lỗi và Hủy mới cần phiếu chuyển dạng hủy); bản 0.6 thêm giá tạm (mục 4.9) |
 | Trạng thái kế hoạch | đang làm |
 | CR liên quan | bao-CR-810 (sửa danh mục kho, màn chi tiết kho, màn tồn) |
 
@@ -171,6 +171,18 @@ xế khi giao tới).
 7. **Hủy:** **phiếu chuyển dạng hủy** vào kho con Hủy trong cùng kho vật lý, rồi phiếu xuất hủy kèm biên bản (có giá trị).
 8. **Chuyển giữa hai kho khác công ty (N8):** cảnh báo *đây là bán hàng nội bộ, cần hóa đơn*, vẫn cho lưu (luật *kiểm tuân thủ chỉ cảnh
    báo*); cặp phiếu bán nội bộ làm ở đợt L5.
+9. **Giá tạm khi chưa có hóa đơn (bản 0.6, KHO-6.7 phòng sửa 12/12; A1 quyết 14/12 theo ý chủ dự án *đang code thì chen vào*):**
+   nhập kho **không cần** ĐMH hay hóa đơn trước. Làm hai bước:
+   - **Bước 1, làm cùng đợt Kho (cụm e):** dòng nhập thêm cờ `is_provisional_cost`. Lúc lưu, dòng để trống giá thì máy điền **giá tạm**
+     theo thứ tự: giá dòng ĐMH của lần giao (nếu phiếu có chứng từ gốc là ĐMH) → giá mua gần nhất của mã (lịch sử mua) → để trống, cảnh
+     báo như hiện nay. Dòng có giá tạm hiện nhãn *giá tạm* ở màn 7, 9 và báo cáo; lọc *chỉ giá tạm*; nhắc khi quá N ngày chưa có giá
+     chính thức (N ở màn Cấu hình hệ thống, để trống là 30). Nút **Cập nhật giá chính thức** trên dòng nhập: gõ giá hóa đơn, máy lập
+     **phiếu điều chỉnh chỉ đổi giá trị** trỏ dòng đó (cơ chế đã có ở tệp 01 mục 6.2) và tắt cờ. Không sửa dòng sổ cũ.
+   - **Bước 2, làm khi có giá vốn đơn (sau đơn hàng gia công):** phần chênh ứng với hàng **đã xuất** trong kỳ chưa chốt **không** đưa vào
+     chi phí như hiện nay mà phân về các phiếu xuất đã dùng giá tạm (cộng vào giá vốn đơn của phiếu đó, hàng đã chuyển sang kho khác thì
+     cộng vào giá trị ở kho đến), bằng dòng sổ chỉ đổi giá trị trỏ từng phiếu xuất. Kỳ đã chốt: phần chênh ghi vào kỳ hiện tại. Đây là
+     cách **tính lại phiếu đã xuất** mà phòng muốn nhưng **giữ luật không sửa dòng sổ đã xác nhận**. Cần một lượt rà độc lập trước khi
+     lập trình (luật thiết kế 8) và Kế toán xác nhận cách ghi phần chênh của kỳ đã chốt.
 
 ## 5. Màn hình (theo bản phác 9)
 
