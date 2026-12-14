@@ -261,7 +261,7 @@ function SiteFormBody({
     if (!untouched) {
       const refill = await confirm({
         title: 'Điền lại bảng kho con?',
-        message: `Bảng kho con đã sửa. Điền lại theo mẫu ${labelOf(WAREHOUSE_TYPE, type)} sẽ bỏ hết chỗ đã sửa.`,
+        message: `Bảng kho con đã sửa. Điền lại theo mẫu ${labelOf(WAREHOUSE_TYPE, String(type))} sẽ bỏ hết chỗ đã sửa.`,
         confirmLabel: 'Điền lại',
         cancelLabel: 'Không',
       })
