@@ -233,12 +233,25 @@ cờ giá tạm, nhãn, nhắc sau N ngày, nút giá chính thức, phân bổ 
 | N5 | `_lock_on_hand`: khóa ghi các dòng tồn của mọi mã trong phiếu nhập MỘT lần, theo thứ tự id |
 | L2a | Một kho không xác nhận được phiếu ngầm thì bỏ kho đó, chạy lại phiếu nhập với các kho còn lại; lần lưu đơn sau tính lại phần còn thiếu |
 | L2b | A1 chọn A: log `app.stock.po_price_sync` mức warning + nhật ký `stock_sync_failed` (*Chưa cập nhật được giá trị kho*) trên chính ĐMH. Lưu đơn, *Sửa giá*, *Điều chỉnh giá* nối câu *Chưa cập nhật được giá trị kho, xem Lịch sử của đơn.*, vẫn 200 |
-| L3 | Một luật thương hiệu cho dòng nhập: thương hiệu của mã, không có thì *Dùng chung*. `po_receipt_sync._brand_for` bỏ lùi về tồn ban đầu và DEGO; phiếu nhập lập tay bỏ trống thương hiệu thì lấy thương hiệu của mã |
+| L3 | MỌI lối nhập (nhận theo ĐMH, màn thủ kho, phiếu nhập lập tay bỏ trống, nạp tồn ban đầu, gộp tồn Thu mua) lấy thương hiệu của mã, mã chưa có thì DEGO (luật chủ dự án chốt 11/12, tệp 04 dòng 128, tệp 03 dòng 516; A1 chốt lại sau bản rà vòng 3 C4). Một hàm `stock/receipt_brand.resolve_receipt_brand` cho `po_receipt_sync._brand_for`, `doc_service._sync_lines`, `opening_import`; danh mục chưa có DEGO thì trống (nạp tồn ban đầu tự khai DEGO). Ô lọc thương hiệu màn thủ kho: id 0 đổi tên thành *Chưa có thương hiệu (nhập kho là DEGO)* |
 | L4 | Chuyển một bước giữa hai kho vật lý: để cụm (c) (màn gửi / nhận); chưa chặn ở máy chủ |
 | L5 | Hủy phiếu nhập bị chặn vì thiếu tồn: câu báo đầu nêu các phiếu đã chuyển / xuất hàng của phiếu (tối đa năm số), không có thì nêu kho đang thiếu |
 | L7 | `warehouse_rules.warehouse_labels`: câu báo của phiếu kho gọi kho con kèm tên kho vật lý (*Kho Lab Dego › Hủy*); câu báo kho Giữ hộ / Hủy ở màn nhận hàng cũng vậy |
 | L8 | Thẻ kho (`GET /api/stock/items/{code}`): dòng của phiếu hủy ghi *Hủy phiếu <số gốc>*, thêm `is_reversal` |
 | Bài kiểm | `test_gia_kho_theo_dmh_vong3_cr810.py` (13 bài) |
+
+**Giá vòng 4 (14/12/2026, sửa theo [bản rà vòng 3](reports/ra-ma-d18-d19-vong3.md), A1 chốt):**
+
+| Mục | Đã làm |
+|---|---|
+| C4 | Một hàm `stock/receipt_brand.resolve_receipt_brand` cho mọi lối nhập: thương hiệu của mã, chưa có thì DEGO (dòng L3 ở bảng trên). Tồn ban đầu rồi nhận theo ĐMH cùng mã cùng kho còn một dòng tồn |
+| N6 | `po_price_sync._split`: chia trên phần chênh cộng dồn từ lúc nhập như thể lần đầu (kẹp theo giá trị dòng khi bỏ phần mọi phiếu ngầm của phiếu nhập), rồi ghi phần khác so với các phiếu ngầm đã ghi vào từng dòng tồn (`_written_by_row`); phần còn lại vào chi phí. Sửa giá A → B → A khi tồn không đổi thì mọi dòng tồn và chi phí về như cũ. Phần đã ghi vào dòng nay hết hàng tính như đã vào chi phí. Giới hạn: hàng chuyển, xuất giữa hai lần sửa giá thì phần đã ghi đi theo hàng, lần sau chỉ sửa phần còn lại |
+| N7 | `_lock_on_hand`: khóa từng dòng tồn theo `BalanceKey.order` như hàm xác nhận phiếu; kẹt khóa thành `ConcurrentWrite` (thử lại) |
+| N8 | `last_purchase_costs`: đơn không ghi công ty xét cả kho ghi riêng ở lần giao; kho con không ghi công ty theo công ty của kho vật lý cha |
+| N9, N12 | Ghi lại, không sửa (A1) |
+| N10 | `api.md` mục D19 ghi `PATCH /api/purchase-orders/{id}` |
+| N11 | Một luật tên kho: `warehouse_rules.site_names` (bỏ kho vật lý hệ thống) dùng cho màn danh sách phiếu, `warehouse_labels` / `warehouse_label` cho mọi câu báo: chưa bật sổ, ngưng dùng, Giữ hộ chọn chủ hàng, tháng đã chốt sổ, kho Giữ hộ / Hủy ở màn nhận hàng |
+| Bài kiểm | `test_gia_kho_theo_dmh_vong4_cr810.py` (N6 hai bài, N7, N8, N11); `test_gia_kho_theo_dmh_vong3_cr810.py` thêm ca tồn ban đầu rồi nhận theo ĐMH (C4), sửa ca L3 theo luật DEGO; `test_nhan_hang_o_loc_va_don_vi_cr810.py` sửa tên ô lọc thương hiệu id 0 |
 
 **Việc của cụm (b), ghi trước theo A1:** script chuyển dữ liệu dời các dòng gán thủ kho đang nằm ở kho con (`tab_warehouse_keeper`) lên
 kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ in kết quả. Agent 3 dùng `/api/stock/sites/{id}/keepers` khi có đường.
