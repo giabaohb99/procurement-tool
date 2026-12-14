@@ -19,8 +19,9 @@ vi.mock('@/core/api', () => ({
   extractErrorMessage: () => 'lỗi',
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
+let denied = new Set<string>()
 vi.mock('@/core/authorization/use-permission', () => ({
-  usePermission: () => ({ can: () => true, canAccess: () => true }),
+  usePermission: () => ({ can: (entity: string, action: string) => !denied.has(`${entity}.${action}`), canAccess: () => true }),
 }))
 
 const DRAFT = {
@@ -73,6 +74,7 @@ function renderTable() {
 }
 
 beforeEach(() => {
+  denied = new Set()
   apiGet.mockReset()
   apiGet.mockImplementation((url: string) =>
     Promise.resolve(url === '/api/stock/docs' ? { items: [DRAFT], total: 1 } : { items: [], total: 0 }),
@@ -122,6 +124,16 @@ describe('Stock doc list (screen 5), D16', () => {
     await user.click(screen.getByRole('combobox', { name: 'Kho' }))
     expect(await screen.findByRole('option', { name: 'Agama › Hàng DEGO' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Agama' })).toBeInTheDocument()
+  })
+
+  it('shows Tổng tiền only to someone with stock_value.read (D18)', async () => {
+    const { unmount } = renderTable()
+    expect(await screen.findByRole('columnheader', { name: /Tổng tiền/ })).toBeInTheDocument()
+    unmount()
+    denied = new Set(['stock_value.read'])
+    renderTable()
+    expect(await screen.findByText('Dego CT')).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: /Tổng tiền/ })).not.toBeInTheDocument()
   })
 
   it('opens the doc when the row is clicked', async () => {

@@ -51,6 +51,9 @@ export interface StockDocLineLayout {
  * Tiền không che theo quyền ở giao diện: máy chủ trả `null` cho người không được xem giá. Phiếu đang sửa luôn có ô giá (người
  * lập gõ); phiếu chỉ xem chỉ có ô giá / thành tiền khi máy chủ trả ít nhất một số, nên người thiếu `stock_value.read` không
  * thấy cột giá trống trơn, cả ở bảng lẫn ở hộp chi tiết.
+ *
+ * `hideMoney` (D18, 14/12/2026): người thiếu quyền xem giá của phiếu không thấy, không gõ ô tiền nào (đơn giá, VAT, thành
+ * tiền, giá bán), kể cả ở phiếu nháp đang sửa và phiếu nhập thường.
  */
 export function getStockDocLineLayout(
   docType: number,
@@ -58,16 +61,18 @@ export function getStockDocLineLayout(
   editable: boolean,
   saleLine: boolean,
   hideBook = false,
+  hideMoney = false,
 ): StockDocLineLayout {
-  const withCost = typesUnitCost(docType) && (editable || lines.some((line) => line.unit_cost !== null))
+  const withCost =
+    !hideMoney && typesUnitCost(docType) && (editable || lines.some((line) => line.unit_cost !== null))
   const signed = allowsNegativeQty(docType)
   const countMode = signed && lines.some((line) => line.is_count_line)
   return {
     transfer: isTransferDoc(docType),
     withCost,
-    showMoney: withCost || lines.some((line) => line.amount !== null),
+    showMoney: !hideMoney && (withCost || lines.some((line) => line.amount !== null)),
     signed,
-    saleLine,
+    saleLine: saleLine && !hideMoney,
     countMode,
     hideBook: countMode && hideBook,
   }
