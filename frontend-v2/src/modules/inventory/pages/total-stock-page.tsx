@@ -540,6 +540,7 @@ function TransitDocsCard({
         getRowId={(d) => d.id}
         onRowClick={(d) => navigate(appRoutes.inventory.stockDocDetail(d.id))}
         getRowHref={(d) => appRoutes.inventory.stockDocDetail(d.id)}
+        rowKeyboardOpen
         isLoading={isLoading}
         isError={isError}
         emptyMessage={

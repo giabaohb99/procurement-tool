@@ -15,6 +15,8 @@ import {
   STOCK_DOC_STATUS_CODE,
   STOCK_DOC_TYPE,
   STOCK_DOC_TYPE_CODE,
+  TRANSFER_KIND,
+  TRANSFER_KIND_CODE,
   WAREHOUSE_TYPE_CODE,
   labelOf,
 } from '@/shared/constants/statuses'
@@ -43,6 +45,7 @@ import { StockDocLinesTable } from '../components/stock-doc-lines-table'
 import { PoLinePickerDialog } from '../components/po-line-picker-dialog'
 import { StockDocStatusBadge } from '../components/stock-doc-status-badge'
 import { isTransferDoc, showsHeaderField, type StockDocHeaderField } from '../config/stock-doc-fields'
+import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import {
   useProductBrands,
   useStockCompanies,
@@ -181,7 +184,12 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const [header, setHeader] = useState<StockDocHeaderDraft>(() => {
     if (doc) return headerFromDoc(doc)
     const prefill = readDocPrefill(searchParams)
-    return { ...emptyHeader(docType, todayIso()), company_id: prefill.company_id, warehouse_id: prefill.warehouse_id }
+    return {
+      ...emptyHeader(docType, todayIso()),
+      company_id: prefill.company_id,
+      warehouse_id: prefill.warehouse_id,
+      ...(isTransferDoc(docType) && prefill.to_warehouse_id ? { to_warehouse_id: prefill.to_warehouse_id } : {}),
+    }
   })
   const [lines, setLines] = useState<StockDocLineDraft[]>(() => {
     if (doc) return (doc.lines ?? []).map(lineFromDoc)
@@ -239,6 +247,14 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const { data: reasonsData } = useStockReasons(docType)
   const warehouses = useMemo(() => warehousesData?.items ?? [], [warehousesData])
   const warehouseNameById = useMemo(() => new Map(warehouses.map((w) => [w.id, w.name])), [warehouses])
+  //  D15: phiếu chuyển vào kho con Lỗi / Hủy là *chuyển lỗi / hủy*, bắt lý do ở ô Ghi chú (luật 32). Phiếu đã lưu thì máy chủ đã
+  //  xếp kiểu; phiếu đang soạn thì đoán theo loại kho con của kho nhận trong danh mục.
+  const toSubKind = warehouses.find((w) => w.id === header.to_warehouse_id)?.sub_kind
+  const defectTransfer =
+    isTransferDoc(docType) &&
+    (doc?.transfer_kind === TRANSFER_KIND_CODE.TO_DEFECT ||
+      (isDraft && (toSubKind === SUB_KIND.DEFECT || toSubKind === SUB_KIND.SCRAP)))
+  const noteMissing = defectTransfer && !header.note.trim()
   //  Chỉ kho bật sổ kho sản xuất, không phải kho tổng, đang dùng mới nhận phiếu (máy chủ cũng chặn lúc xác nhận).
   const ledgerWarehouses = warehouses.filter((w) => w.uses_stock_ledger && !w.is_group && w.is_active)
   const warehouseOptions: SearchSelectOption[] = ledgerWarehouses.map((w) => ({ value: String(w.id), label: w.name, hint: w.code }))
@@ -295,6 +311,10 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       toast.error('Chọn kho nhận trước khi lưu phiếu chuyển')
       return null
     }
+    if (canSaveDraft && noteMissing) {
+      toast.error(DEFECT_NOTE_MESSAGE)
+      return null
+    }
     try {
       const saved = await save.mutateAsync({ id: doc?.id ?? null, payload: buildDocPayload(header, lines, !isDraft, !hideMoney) })
       queryClient.setQueryData(queryKeys.inventory.stockDoc(saved.id), saved)
@@ -336,6 +356,10 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
 
   const handleOpenConfirm = () =>
     runExclusive(async () => {
+      if (noteMissing) {
+        toast.error(DEFECT_NOTE_MESSAGE)
+        return
+      }
       const target = dirty ? await persist() : doc
       if (!target) return
       setConfirmResult(null)
@@ -537,6 +561,9 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         badges={
           <>
             <StockDocStatusBadge status={status} label={doc?.status_label} />
+            {transferKindBadge(doc, defectTransfer) && (
+              <span className="rounded-md border px-2 py-0.5 text-xs text-muted-foreground">{transferKindBadge(doc, defectTransfer)}</span>
+            )}
             {doc && !doc.doc_no && <span className="text-xs text-muted-foreground">Số tạm, có số chính thức khi xác nhận</span>}
             {doc?.reverses_doc_id ? (
               <Link to={appRoutes.inventory.stockDocDetail(doc.reverses_doc_id)} className="text-sm text-primary italic hover:underline">
@@ -724,7 +751,17 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
             )}
           </div>
           <div className="grid gap-x-4 gap-y-3 md:grid-cols-2">
-            <TextField label="Ghi chú" field="note" maxLength={500} multiline header={header} editable={fieldEditable('note')} onChange={patchHeader} />
+            <TextField
+              label={defectTransfer ? 'Ghi chú (lý do chuyển lỗi / hủy)' : 'Ghi chú'}
+              required={defectTransfer}
+              field="note"
+              maxLength={500}
+              multiline
+              header={header}
+              editable={fieldEditable('note')}
+              onChange={patchHeader}
+              hint={defectTransfer ? 'Phiếu chuyển vào kho con Lỗi hoặc Hủy phải ghi lý do.' : undefined}
+            />
             <TextField label="Ghi chú in trên phiếu" field="print_note" maxLength={500} multiline header={header} editable={fieldEditable('print_note')} onChange={patchHeader} />
           </div>
         </Card>
@@ -865,6 +902,16 @@ function withCurrent(options: SearchSelectOption[], value: number | null, label:
   return [...options, { value: String(value), label }]
 }
 
+const DEFECT_NOTE_MESSAGE = 'Phiếu chuyển lỗi / hủy phải ghi lý do (ô Ghi chú)'
+
+/** Nhãn kiểu chuyển cạnh trạng thái (D15): *Ghi nhận nội bộ*, *Chuyển lỗi / hủy*; chuyển thường không ghi. */
+function transferKindBadge(doc: StockDoc | null, defectTransfer: boolean): string {
+  if (doc?.transfer_kind && doc.transfer_kind !== TRANSFER_KIND_CODE.NORMAL) {
+    return doc.transfer_kind_label || labelOf(TRANSFER_KIND, String(doc.transfer_kind))
+  }
+  return defectTransfer ? labelOf(TRANSFER_KIND, String(TRANSFER_KIND_CODE.TO_DEFECT)) : ''
+}
+
 function FieldBox({ label, required, hint, children }: { label: string; required?: boolean; hint?: string; children: ReactNode }) {
   return (
     <div className="min-w-0 space-y-1.5">
@@ -891,8 +938,10 @@ function TextField({
   onChange,
   multiline,
   hint,
+  required,
 }: {
   label: string
+  required?: boolean
   field: TextFieldKey
   maxLength: number
   header: StockDocHeaderDraft
@@ -904,7 +953,10 @@ function TextField({
   const id = `stock-doc-${field}`
   return (
     <div className="min-w-0 space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>
+        {label}
+        {required && <span className="text-destructive">*</span>}
+      </Label>
       {!editable ? (
         <ReadOnlyValue multiline={multiline}>{header[field]}</ReadOnlyValue>
       ) : multiline ? (

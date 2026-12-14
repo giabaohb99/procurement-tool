@@ -2,7 +2,10 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.4 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 3 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+| 0.6 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Đã duyệt (rà vòng 4), đang viết mã | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+
+Bản 0.5 (rà vòng 3): K33 dựng người dùng bằng đúng hai vai trò seed, thêm `can_edit`; K35 thêm ca tắt cờ bị từ chối; thêm K36 (hoàn tác
+kiểm phạm vi từng dòng); C24 ép đi qua hàm tính lại; thêm C25, C26; người thử T đăng nhập bằng tài khoản có đủ hai vai trò.
 
 Bản 0.4 (rà vòng 2): K20 kiểm câu hướng dẫn `--db`; K23, K24, K26, K28, K29 thêm ca; thêm K31 đến K35, C23, C24; T03 thêm `erp_read`;
 người thử T tạo hợp đồng và gia hạn hợp đồng.
@@ -49,12 +52,13 @@ phép thật của phòng. Ca K01 chỉ dùng bản sao cấu trúc và hợp đ
 | K27 | Bước gác `view` của khung không làm đổi đối tượng cũ | Bài kiểm nhập Nhân sự, định mức bao bì, danh mục cũ xanh nguyên | S |
 | K28 | Đường đánh dấu: người chỉ có `supplier_license.write` (không `contract.write`) gọi `PATCH /api/contracts/{cid}/processing-flags` gửi kèm từng trường lạ `name`, `company_id`, `signed`, `party_code` | 422 cho mỗi lần, hợp đồng không đổi cột nào; hợp đồng ngoài phạm vi đọc thì 404 | S |
 | K29 | `POST /api/suppliers/{sid}/processing-contracts/mark` với nơi có 3 hợp đồng chưa tích: 2 công ty A, 1 công ty B; người gọi phạm vi đọc công ty A | Chỉ 2 hợp đồng công ty A đổi (lọc trong câu UPDATE); trả 2; hợp đồng công ty B và dòng đã xóa mềm giữ nguyên; gọi lại trả 0 | S |
-| K30 | Khóa quyền `supplier_license` | Bài kiểm canh bảy sổ xanh; vai trò mẫu `stock_coordinator`, `stock_manager` có đúng quyền ở phase-01 mục 7 (kể cả `contract.create` công ty, `contract.write` `own`, không `contract.delete`) | S |
+| K30 | Khóa quyền `supplier_license` | Bài kiểm canh bảy sổ xanh; vai trò mẫu `stock_coordinator`, `stock_manager`, `processing_contract_owner` có đúng quyền ở phase-01 mục 7 (`contract` read, create phạm vi `company` ở hai vai trò Kho; vai trò mới chỉ `contract` write phạm vi `own`; không vai trò nào có `contract.delete`) | S |
 | K31 | `processing-flags` gửi `is_renewing = 1` cho hợp đồng `is_processing = 0` | 422, không đổi; lọc `expiry=renewing` của Thu mua không đổi | S |
 | K32 | `processing-flags` gửi `end_date`: (a) hợp đồng đã có cờ gia công; (b) hợp đồng chưa có cờ; (c) gửi cùng `is_processing = true` cho hợp đồng chưa có cờ; (d) `end_date` trước `start_date`; (e) hợp đồng đang `is_renewing` | (a) đổi `end_date`, nhật ký ghi ngày cũ và mới; (b), (c), (d) 422; (e) đổi ngày và tự bỏ `is_renewing` | S |
-| K33 | Vai trò Sản xuất với hợp đồng: (a) tạo hợp đồng công ty mình; (b) tạo hợp đồng công ty khác; (c) sửa hợp đồng mình tạo; (d) `PATCH /api/contracts/{cid}` hợp đồng Thu mua tạo; (e) xóa hợp đồng mình tạo | (a), (c) được; (b) 403 hoặc lỗi phạm vi như Thu mua; (d) 403/404, hợp đồng không đổi; (e) 403 (không giao `contract.delete`) | S |
+| K33 | Vai trò Sản xuất với hợp đồng. Người dùng dựng bằng **đúng hai vai trò seed** `stock_coordinator` + `processing_contract_owner` (đọc từ `STD_ROLES`, không tự dựng quyền trong bài), công ty A: (a) tạo hợp đồng công ty A; (b) tạo hợp đồng công ty B; (c) sửa hợp đồng mình lập; (d) `PATCH /api/contracts/{cid}` hợp đồng Thu mua tạo ở công ty A; (e) xóa hợp đồng mình lập; (f) đọc danh sách hợp đồng; (g) `GET /api/contracts/{cid}` của (c) và (d); (h) người chỉ có `stock_coordinator` sửa hợp đồng mình lập | (a), (c) được; (b) 403 hoặc lỗi phạm vi như Thu mua; (d) 403/404, hợp đồng không đổi; (e) 403 (không giao `contract.delete`); (f) thấy cả hợp đồng Thu mua công ty A; (g) `can_edit` lần lượt `true`, `false`; (h) 403 | S |
 | K34 | Thu mua không đổi quyền | Người Admin thu mua tạo, sửa, xóa hợp đồng y như trước; không thấy gì mới ngoài cột, ô, chip | S |
-| K35 | `PATCH /api/suppliers/{sid}/processor-flag`: (a) người có `supplier_license.write`; (b) thiếu quyền; (c) gửi kèm `bank_account`, `tax_code` | (a) chỉ `is_processor` đổi, có nhật ký; (b) 403; (c) 422, không đổi gì | S |
+| K35 | `PATCH /api/suppliers/{sid}/processor-flag`: (a) người có `supplier_license.write` bật cờ; (b) thiếu quyền; (c) gửi kèm `bank_account`, `tax_code`; (d) gửi `is_processor = false` cho nơi đang bật; (e) bật lại nơi đã bật | (a) chỉ `is_processor` thành 1, có nhật ký; (b) 403; (c) 422, không đổi gì; (d) 422 với câu chỉ sang biểu mẫu nhà cung cấp, cờ giữ 1; (e) 200, không đổi, không ghi nhật ký thừa | S |
+| K36 | Hoàn tác lô kiểm phạm vi từng dòng (S9): lô đối tượng 7 do người X (công ty A, B) nhập, có một dòng tạo mới công ty B và một dòng cập nhật hợp đồng công ty B; người Y (phòng Sản xuất công ty A, có `import.delete`) bấm hoàn tác; lô chỉ có dòng công ty A do người khác lập; lô đối tượng 8 | Lô có dòng công ty B: từ chối cả lượt, câu nêu mã hợp đồng *ngoài phạm vi của bạn*, không dòng nào đổi; lô dòng tạo mới do người khác lập: từ chối (ngoài phạm vi `write` `own`); lô đối tượng 8: qua (`supplier_license` là `PUBLIC`) | S |
 
 ## 2. Hàm kiểm `check_processor`
 
@@ -83,11 +87,14 @@ phép thật của phòng. Ca K01 chỉ dùng bản sao cấu trúc và hợp đ
 | C21 | Hợp đồng duy nhất có `company_id = 0` | Thông tin `contract_company_unknown`, không ra `contract_other_company` |
 | C22 | Đường kiểm với nhà cung cấp không tồn tại | 404 |
 | C23 | Mã có hồ sơ áp dụng chỉ có một giấy loại 7 đã hết hạn và một giấy loại khác còn hạn | Nhóm pháp lý sản phẩm không ra dòng hết hạn (giấy loại 7 bị bỏ); nhóm hợp đồng lấy từ bảng hợp đồng |
-| C24 | Bài canh: dữ liệu không có giấy loại 7, 20 mã đủ các nhãn 5 đến 8 | Nhãn và câu sau lớp lọc loại 7 trùng kết quả `check_product_legal` |
+| C24 | Bài canh (S8, S13): khoảng 23 mã đủ nhãn **1 và 4 đến 8** và đủ năm nhánh (mã chưa có hồ sơ nào; không hồ sơ áp dụng; hồ sơ áp dụng mà không giấy có tình trạng; mã đánh dấu thiếu giấy tờ; hai hồ sơ áp dụng cùng tình trạng; một hồ sơ có hai giấy cùng tình trạng khác ngày hết hạn; nhãn loại giấy mở đầu bằng *Giấy*), **ép mọi mã đi qua** `_drop_processor_contract_docs` với `drop_types` rỗng | Nhãn và câu trùng kết quả `check_product_legal` từng mã |
+| C25 | Giấy loại 7: (a) hồ sơ áp dụng có giấy loại 7 hết hạn cùng một giấy loại khác sắp hết hạn; (b) hồ sơ áp dụng **chỉ có** một giấy loại 7 hết hạn, mã có nhãn trạng thái tay *đủ giấy tờ*; (c) như (b) mà mã đánh dấu *thiếu giấy tờ* | (a) nhãn *sắp hết hạn*, câu nói giấy loại khác; (b) nhãn theo trạng thái tay, không câu hết hạn; (c) nhãn thiếu giấy tờ, câu *Mã đang được đánh dấu thiếu giấy tờ pháp lý* | 
+| C26 | Hàm kiểm với 200 mã, một nửa có giấy loại 7 | Số truy vấn bằng ca 1 mã (lớp lọc không thêm truy vấn theo mã) |
 
 ## 3. Người dùng thử (T), trên dev, theo việc hằng ngày của phòng
 
-Người thử: một người QLDL hoặc Điều phối của phòng Sản xuất, đăng nhập bằng tài khoản **vai trò mẫu Sản xuất** (không dùng quản trị),
+Người thử: một người QLDL hoặc Điều phối của phòng Sản xuất, đăng nhập bằng tài khoản có **hai vai trò mẫu** *Kho sản xuất — Điều phối
+kho* và *Sản xuất — Sửa hợp đồng mình lập* (không dùng quản trị),
 trên bộ dữ liệu giả (`DEMOGC...`). Tệp quét dùng một PDF trắng. Ghi mọi chỗ vướng vào bảng cuối mục.
 
 1. **Đánh dấu và tạo hợp đồng gia công.** Ở nơi demo chưa bật, bấm *Đánh dấu là nơi gia công*; mở tab *Hợp đồng*, thấy dòng *Có N hợp

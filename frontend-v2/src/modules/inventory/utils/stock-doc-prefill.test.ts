@@ -32,6 +32,7 @@ describe('transfer prefill from a stock line', () => {
     expect(prefill).toEqual({
       company_id: 3,
       warehouse_id: 31,
+      to_warehouse_id: null,
       line: {
         product_id: 77,
         //  Ký tự đặc biệt trong mã / tên không được làm gãy đường dẫn.
@@ -62,7 +63,7 @@ describe('transfer prefill from a stock line', () => {
 
   it('ignores broken parameters instead of blocking the new doc', () => {
     const prefill = readDocPrefill(new URLSearchParams('warehouse_id=abc&company_id=0&product_id=-4&condition=9'))
-    expect(prefill).toEqual({ company_id: null, warehouse_id: null, line: null })
+    expect(prefill).toEqual({ company_id: null, warehouse_id: null, to_warehouse_id: null, line: null })
   })
 
   it('falls back to the usable condition when the condition code is unknown', () => {
@@ -72,13 +73,27 @@ describe('transfer prefill from a stock line', () => {
   })
 })
 
+describe('prefill of a transfer into Lỗi / Hủy (D15)', () => {
+  it('reads the receiving sub and the quantity', () => {
+    const prefill = readDocPrefill(new URLSearchParams('type=3&warehouse_id=31&to_warehouse_id=40&product_id=5&qty=12.5'))
+    expect(prefill.to_warehouse_id).toBe(40)
+    expect(prefill.line?.qty).toBe(12.5)
+  })
+
+  it('drops a broken or non-positive quantity', () => {
+    for (const qty of ['0', '-3', 'abc', '1.23456']) {
+      expect(readDocPrefill(new URLSearchParams(`product_id=5&qty=${qty}`)).line).not.toHaveProperty('qty')
+    }
+  })
+})
+
 describe('buildDocForWarehouseUrl', () => {
   it('prefills warehouse and company that readDocPrefill reads back, with no line', () => {
     const url = buildDocForWarehouseUrl(2, { id: 33, company_id: 4 })
     expect(url.startsWith('/inventory/docs/new?')).toBe(true)
     const params = paramsOf(url)
     expect(params.get('type')).toBe('2')
-    expect(readDocPrefill(params)).toEqual({ company_id: 4, warehouse_id: 33, line: null })
+    expect(readDocPrefill(params)).toEqual({ company_id: 4, warehouse_id: 33, to_warehouse_id: null, line: null })
   })
 
   it('leaves the company out when the warehouse has none, instead of sending 0 or null', () => {

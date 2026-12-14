@@ -44,12 +44,22 @@ export function buildDocForWarehouseUrl(docType: number, warehouse: { id: number
 export interface StockDocPrefill {
   company_id: number | null
   warehouse_id: number | null
+  /** Kho nhận của phiếu chuyển (nút *Chuyển kho con* vào Lỗi / Hủy, D15). */
+  to_warehouse_id: number | null
   line: Partial<StockDocLineDraft> | null
 }
 
 function readId(params: URLSearchParams, key: string): number | null {
   const raw = params.get(key) ?? ''
   return /^\d+$/.test(raw) && Number(raw) > 0 ? Number(raw) : null
+}
+
+/** Số lượng điền sẵn: số dương, tối đa ba số lẻ; sai thì bỏ. */
+function readQty(params: URLSearchParams): number | null {
+  const raw = params.get('qty') ?? ''
+  if (!/^\d+(\.\d{1,3})?$/.test(raw)) return null
+  const qty = Number(raw)
+  return qty > 0 ? qty : null
 }
 
 /** Đọc lại phần điền sẵn. Tham số hỏng (sửa tay đường dẫn) thì bỏ qua ô đó, không chặn lập phiếu. */
@@ -63,6 +73,7 @@ export function readDocPrefill(params: URLSearchParams): StockDocPrefill {
   return {
     company_id: readId(params, 'company_id'),
     warehouse_id: readId(params, 'warehouse_id'),
+    to_warehouse_id: readId(params, 'to_warehouse_id'),
     line: productId
       ? {
           product_id: productId,
@@ -75,6 +86,7 @@ export function readDocPrefill(params: URLSearchParams): StockDocPrefill {
           lot_no: lotId ? (params.get('lot_no') ?? '') : '',
           owner_type: validOwner && ownerType ? ownerType : STOCK_OWNER_CODE.OWN,
           owner_id: readId(params, 'owner_id') ?? 0,
+          ...(readQty(params) !== null ? { qty: readQty(params) as number } : {}),
         }
       : null,
   }

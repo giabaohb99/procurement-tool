@@ -57,6 +57,9 @@ export interface StockDocLine {
 
 export interface StockDoc {
   id: number
+  /** Kiểu phiếu chuyển (D15, `TRANSFER_KIND_CODE`): 0 chuyển thường, 1 ghi nhận nội bộ, 2 chuyển lỗi / hủy. Máy chủ tự xếp. */
+  transfer_kind?: number
+  transfer_kind_label?: string
   /** Số tạm, cấp lúc tạo. */
   code: string
   /** Số chính thức, cấp lúc xác nhận. */

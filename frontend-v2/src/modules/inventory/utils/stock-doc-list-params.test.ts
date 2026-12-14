@@ -43,6 +43,12 @@ describe('buildStockDocListParams', () => {
     expect(buildStockDocListParams({ ...base, partnerId: ALL, createdBy: 'x' }, ALL)).toEqual({ status__in: '1,2' })
   })
 
+  it('sends transfer_kind only when one is picked, 0 included (D15)', () => {
+    expect(buildStockDocListParams({ ...base, transferKind: '1' }, ALL)).toMatchObject({ transfer_kind: 1 })
+    expect(buildStockDocListParams({ ...base, transferKind: '0' }, ALL)).toMatchObject({ transfer_kind: 0 })
+    expect(buildStockDocListParams({ ...base, transferKind: ALL }, ALL)).not.toHaveProperty('transfer_kind')
+  })
+
   it('trims the keyword and passes the date range through', () => {
     const params = buildStockDocListParams({ ...base, q: '  PN-01 ', dateFrom: '2026-12-01', dateTo: '2026-12-31' }, ALL)
     expect(params).toMatchObject({ q: 'PN-01', date_from: '2026-12-01', date_to: '2026-12-31' })

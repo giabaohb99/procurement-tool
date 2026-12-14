@@ -32,6 +32,8 @@ export interface SubWarehouse {
   has_stock: boolean
   /** Đã có phiếu: không xóa, khóa mã và loại. */
   has_docs: boolean
+  /** Số mã đang có tồn khác 0 ở kho con này. Máy chủ cũ chưa trả thì vắng: màn quay về *Có hàng* / *Trống* theo `has_stock`. */
+  item_count?: number
 }
 
 /** Bốn kiểu dòng của cây kho. */
@@ -122,10 +124,12 @@ export interface SiteMatrixRow extends ProductCols {
   held_qty: number
   /** *Đang tới*: hàng thường của phiếu gửi tới kho này chưa nhận, cộng Kho cảng › Hàng về cảng có kho đích này. */
   arriving_qty: number
-  /** *ĐMH đang về* kho này: không cộng vào tồn nào. */
-  incoming_qty: number
+  /** *ĐMH đang về* kho này: không cộng vào tồn nào. `null` khi người xem thiếu `purchase_order.read` (xem `can_see_incoming`). */
+  incoming_qty: number | null
   /** Mức tối thiểu ở kho vật lý; `null` là chưa đặt mức. */
   min_qty: number | null
+  /** `min_qty` là mức chung của mã, không phải mức của thương hiệu dòng này: màn ghi thêm *(mức chung)*. */
+  level_common?: boolean
   /** *Thiếu so với mức* = mức − (dùng được + đang tới), máy chủ tính sẵn; `null` khi chưa đặt mức hoặc không thiếu. */
   short_qty: number | null
   avg_cost: number | null
@@ -146,6 +150,13 @@ export interface SubStockRow extends ProductCols {
   value: number | null
   last_in_date: string | null
   last_out_date: string | null
+  /**
+   * Phiếu và lý do của lần vào gần nhất của dòng tồn này (tệp 05 D6). Máy chủ đã lọc cùng công ty với dòng, trong phạm vi `stock`
+   * của người xem, bỏ phiếu đã hủy; giao diện không lọc lại. Vắng hết thì ô để trống.
+   */
+  last_in_doc_id?: number | null
+  last_in_doc_code?: string
+  last_in_reason?: string
 }
 
 /** Sáu ô số của màn chi tiết kho vật lý (`SiteKpi`). */
@@ -169,6 +180,8 @@ export interface SiteMatrixResult<Row> {
   total: number
   kpi: SiteKpi
   can_see_value: boolean
+  /** `false`: người xem thiếu `purchase_order.read`, `incoming_qty` là `null` (ghi *—*, không ghi 0). Vắng coi như `true`. */
+  can_see_incoming?: boolean
 }
 
 /** Phần địa chỉ và liên hệ dùng chung của `SiteCreate` / `SiteUpdate`. */

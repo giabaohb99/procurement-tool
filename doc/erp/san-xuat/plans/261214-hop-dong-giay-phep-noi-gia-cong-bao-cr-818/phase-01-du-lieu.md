@@ -2,7 +2,11 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.4 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 3 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+| 0.6 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Đã duyệt (rà vòng 4), đang viết mã | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+
+Bản 0.5 (rà vòng 3): hai vai trò mẫu gán cùng nhau, thêm vai trò `processing_contract_owner` (mục 7, C8); đường `processor-flag` chỉ bật
+(mục 2.4, S7); hàm lọc loại 7 chép đủ nhánh, bài canh ép đi qua hàm (mục 4.1, S8); hoàn tác kiểm phạm vi từng dòng (mục 9.1, S9);
+chi tiết hợp đồng trả `can_edit` (mục 7, S10).
 
 Kế hoạch: [plan.md](plan.md). Số quyết nói ở tệp này là số ở plan mục 6. Bản 0.3 sửa theo [báo cáo rà](reports/ra-ke-hoach.md) vòng 1
 (C1 đến C6); bản 0.4 sửa theo vòng 2 (C7, S1 đến S6, G1, G3). Bảng đối chiếu từng điểm ở plan mục 10.
@@ -94,7 +98,7 @@ Phòng có `contract.write` chỉ phạm vi `own` (hợp đồng mình tạo, m�
 |---|---|
 | `PATCH /api/contracts/{cid}/processing-flags` | Đổi `is_processing`, `is_renewing`, `renewal_note`, và **`end_date`** (gia hạn, C7) của một hợp đồng |
 | `POST /api/suppliers/{sid}/processing-contracts/mark` | Đánh dấu cả các hợp đồng chưa tích của một nơi gia công (nút *Đánh dấu cả N*); trả số đã đánh dấu |
-| `PATCH /api/suppliers/{sid}/processor-flag` | Bật / tắt `is_processor` của nhà cung cấp, không ghi cột nào khác (S2) |
+| `PATCH /api/suppliers/{sid}/processor-flag` | **Chỉ bật** `is_processor` của nhà cung cấp, không ghi cột nào khác (S2, S7). Schema `is_processor: Literal[True]`; gửi `false` là 422 *Tắt cờ nơi gia công ở biểu mẫu nhà cung cấp (cần quyền sửa nhà cung cấp)*. Tắt cờ đổi màn định mức (`bom/header_service.py`), ma trận nơi được phép (`allowed_processor/matrix_service.py`) và hồ sơ pháp lý của P1, P3, nên vẫn chỉ qua biểu mẫu, gác `supplier.write` như cũ. Đã bật rồi gọi lại: 200, không đổi gì |
 
 Luật bắt buộc của mã (S6, V2.2):
 - Mỗi đường một **schema riêng** chỉ các trường trên, `model_config = ConfigDict(extra="forbid")`: gửi `name`, `company_id`, `signed`,
@@ -155,7 +159,7 @@ check_processor(db, user, supplier_id, product_ids=[], company_id=None, on_date=
 | 1 Nơi gia công | `tab_supplier` theo id | Không tồn tại: 404. Chưa có cờ `is_processor`: dòng thông tin `supplier_not_processor` |
 | 2 Hợp đồng | Hợp đồng `is_processing = 1` của `party_code` nơi đó, `party_type = supplier`, chưa xóa mềm | Chọn hợp đồng tốt nhất (quyết 9). Không có hợp đồng hiệu lực: vàng `contract_missing` (câu nói rõ có hợp đồng chưa ký / đã thanh lý nếu có). Sắp hết: vàng `contract_expiring`. Hết hạn đang gia hạn: vàng `contract_renewing`. Hết hạn: đỏ `contract_expired`. Chỉ có hợp đồng của công ty khác: vàng `contract_other_company`. Hợp đồng có `company_id = 0`: thông tin `contract_company_unknown` (N7) |
 | 3 Giấy phép | `tab_supplier_license` đang dùng của nơi đó | Mỗi giấy sắp hết / hết hạn / đang gia hạn / thiếu ngày một dòng. Không có giấy nào: thông tin `license_none` (quyết 11) |
-| 4 Pháp lý sản phẩm | `product_ids` lọc qua `apply_scope(..., "product", ..., "read")`; `check_product_legal(db, ids, company_id, processor_id=supplier_id, today=on_date, warn_days=read_legal_warn_days(), detail=True)`, rồi **bỏ giấy loại 7** (mục 4.1) | Mỗi mã nhãn 5 đến 8 một dòng `product_legal_*` |
+| 4 Pháp lý sản phẩm | `product_ids` lọc qua `apply_scope(..., "product", ..., "read")`; `check_product_legal(db, ids, company_id, processor_id=supplier_id, today=on_date, warn_days=read_legal_warn_days(), detail=True)`, rồi **bỏ giấy loại 7** (mục 4.1) | Mỗi mã nhãn **1 và 4 đến 8** (`ProductLegalDisplay`: 1 thiếu giấy tờ, 4 sắp hết hạn, 5 thiếu ngày, 6 hết hạn đang gia hạn, 7 hết hạn, 8 không hồ sơ áp dụng) một dòng `product_legal_*` |
 | 5 Nơi được phép | `list_allowed_processors(db, ids, company_id, warn_days=read_legal_warn_days())` | Mã có giới hạn nơi làm mà nơi này không nằm trong danh sách: vàng `processor_not_allowed` |
 
 **Quyền (C2, A1 chốt):** đường gác `supplier.read`.
@@ -198,10 +202,25 @@ lọc trên kết quả `detail=True`:
 - Mã nào không có giấy `doc_type = 7` (`LegalDocType.PROCESSOR_CONTRACT`) trong các hồ sơ áp dụng: dùng nguyên `display`, `warning`
   của P3.
 - Mã có giấy loại 7: bỏ các giấy đó khỏi từng hồ sơ, tính lại tình trạng hồ sơ bằng `record_state` (hàm công khai của P3), rồi chọn
-  nhãn theo đúng bước 3 và 4 của P3 (hồ sơ áp dụng có tình trạng tốt nhất; nhãn = tình trạng + 2) trong một hàm nhỏ
-  `_drop_processor_contract_docs` ở `check_service.py`, chú thích nguồn luật là `legal_check._assemble`. Câu cảnh báo tự lập theo cùng
-  mẫu câu P3 (loại giấy, số, ngày, số hồ sơ; che theo quyền như bảng trên).
-- Bài kiểm canh: với dữ liệu không có giấy loại 7, kết quả sau lọc **trùng** kết quả P3 (bắt lệch khi P3 đổi luật).
+  nhãn trong một hàm nhỏ `_drop_processor_contract_docs(check, drop_types)` ở `check_service.py`, chú thích nguồn luật là
+  `legal_check._assemble`. Hàm chép **đủ mọi nhánh** của `_assemble`, đúng thứ tự xét của P3, không chỉ bước *nhãn = tình trạng + 2*:
+  1. mã **chưa có hồ sơ nào** (danh sách hồ sơ rỗng, gồm cả mã chưa gắn tên pháp lý): nhãn trạng thái tay của mã (`legal_status`),
+     không câu. Xét **trước** nhánh 2 (S13);
+  2. có hồ sơ mà không hồ sơ nào áp dụng (`excluded_by`): nhãn 8, câu *chưa có hồ sơ áp dụng (loại bởi: ...)* kê chiều theo thứ tự P3;
+  3. có hồ sơ áp dụng nhưng mọi hồ sơ tình trạng 0 (ví dụ hồ sơ **chỉ có** giấy loại 7, bỏ đi thì không còn giấy): rơi khỏi nhóm chọn,
+     dùng nhãn trạng thái tay của mã;
+  4. còn lại: hồ sơ áp dụng chọn bằng `min` theo khóa **(tình trạng, `record_no`)** (hai hồ sơ cùng tình trạng thì lấy hồ sơ số nhỏ
+     hơn), nhãn = tình trạng + 2, có câu khi nhãn từ 4 *sắp hết hạn* trở lên;
+  5. cuối hàm, áp **mọi nhánh**: nhãn 1 *thiếu giấy tờ* mà chưa có câu thì câu *Mã đang được đánh dấu thiếu giấy tờ pháp lý*.
+  Câu giấy xấu nhất chép đúng `_worst_document_sentence` (S13): chọn giấy bằng `max` theo khóa (tình trạng, ngày hết hạn **sớm nhất**,
+  ngày trống xếp cuối); tên = nhãn loại giấy + số giấy; tiền tố *Giấy* **bỏ** khi nhãn loại đã mở đầu bằng *Giấy*; bốn mẫu câu theo
+  tình trạng; đuôi *(hồ sơ số N)*. Che theo quyền như bảng trên. Ở bản `detail`, `valid_to` đã là chuỗi ISO nên không gọi lại được
+  `_worst_document_sentence` (cần `date`); hàm đổi chuỗi về ngày trước khi lập câu. `legal_status` của mã lấy kèm khi lọc phạm vi mã ở
+  bước 4 (cùng truy vấn), không thêm truy vấn theo mã.
+- Bài kiểm canh (S8, S13): ép **mọi** mã đi qua `_drop_processor_contract_docs` với `drop_types` rỗng (không bỏ giấy nào) trên các mã
+  đủ nhãn **1 và 4 đến 8** và đủ năm nhánh trên, gồm ba mã: một mã chưa có hồ sơ nào; một mã có hai hồ sơ áp dụng cùng tình trạng;
+  một hồ sơ có hai giấy cùng tình trạng khác ngày hết hạn. Kết quả phải **trùng** `check_product_legal` (bắt lệch khi P3 đổi luật).
+  Thêm các ca có giấy loại 7: hồ sơ có loại 7 cùng giấy khác; hồ sơ **chỉ có** loại 7 (phase-03 C24, C25).
 - Khi P3 thêm tham số bỏ loại giấy thì xóa hàm này (plan quyết 18, cột *Nếu đổi*).
 
 ## 5. Đường API
@@ -216,7 +235,7 @@ lọc trên kết quả `detail=True`:
 | DELETE | `/api/supplier-licenses/{id}` | `supplier_license.delete` | Chỉ giấy lẻ (chưa thay, chưa bị thay); xóa kèm dây tệp |
 | PATCH | `/api/contracts/{cid}/processing-flags` | `supplier_license.write` + phạm vi đọc hợp đồng | Mục 2.4 (ba cột mới + `end_date`) |
 | POST | `/api/suppliers/{sid}/processing-contracts/mark` | `supplier_license.write` + phạm vi đọc hợp đồng | Mục 2.4 |
-| PATCH | `/api/suppliers/{sid}/processor-flag` | `supplier_license.write` | Mục 2.4, chỉ `is_processor` |
+| PATCH | `/api/suppliers/{sid}/processor-flag` | `supplier_license.write` | Mục 2.4, chỉ **bật** `is_processor` |
 | POST | `/api/processor-checks` | `supplier.read` | Hàm kiểm HGP-08 |
 | GET | `/api/processor-documents/due` | `supplier_license.read` **hoặc** `contract.read` | Màn hạn gộp HGP-06 (mục 5.1) |
 
@@ -247,16 +266,40 @@ giấy phép (`supplier_license.read`), key `supplier_license:{id}:{warn|renewin
 Khóa `supplier_license` (read, create, write, delete), khai đủ bảy sổ theo skill `them-entity-moi`; `SCOPE_FIELDS` là `PUBLIC`
 (giấy phép là hồ sơ của nhà cung cấp, nhà cung cấp cũng `PUBLIC`). Loại đính kèm `supplier_license` cha là khóa này, riêng tư.
 
-| Vai trò mẫu (seed) | Nhận thêm |
+Bảng quyền mỗi dòng là một cặp (vai trò, entity) với **một** phạm vi chung cho mọi hành động (`role/model.py`; seed khai
+`entity: ([hành động], phạm vi)`), nên một vai trò không mang được *`contract` read, create phạm vi công ty* cùng *`contract` write phạm
+vi `own`* (C8). Tách thành **hai vai trò mẫu**, quản trị gán **cùng nhau** cho người phòng Sản xuất; quyền hợp theo từng vai trò
+(`_grant_scope_condition` lấy phạm vi của vai trò có hành động đó), nên đọc, tạo theo công ty, sửa chỉ hợp đồng mình lập.
+
+| Vai trò mẫu (`STD_ROLES` ở `seed.py`) | Nhận thêm |
 |---|---|
-| `stock_coordinator` (Điều phối kho) | `supplier_license` read, create, write; `contract` read, create phạm vi công ty; `contract` write phạm vi `own` |
-| `stock_manager` (Quản lý sản xuất) | `supplier_license` read, create, write, delete; `contract` read, create phạm vi công ty; `contract` write phạm vi `own` |
+| `stock_coordinator` (Điều phối kho, có sẵn) | `supplier_license` read, create, write; `contract` read, create phạm vi `company` |
+| `stock_manager` (Quản lý sản xuất, có sẵn) | `supplier_license` read, create, write, delete; `contract` read, create phạm vi `company` |
+| `processing_contract_owner` (**mới**), tên *Sản xuất — Sửa hợp đồng mình lập* | **Chỉ** `contract` write phạm vi `own` |
 | `admin` | đủ (như mọi khóa) |
 
-Phạm vi `own` của `contract` là `created_by = người gọi` (`core/scoping.py`, đã có). Hệ quả, kiểm lại khi viết mã:
-- Phòng tạo hợp đồng (màn, Excel) trong công ty mình; sửa, xóa mềm (`contract.delete` **không** giao) chỉ hợp đồng mình tạo.
+Vai trò mới **không cần entity mới** (dùng `contract` có sẵn); khai một mục trong `STD_ROLES` cạnh bốn vai trò Kho, kèm chú thích
+bao-CR-818. Tên vai trò chỉ xuất hiện ở `seed.py`, nhưng trong tệp đó có **hai chỗ** phải khai (S12): mục `STD_ROLES` và một dòng
+`ROLE_DESCRIPTIONS["processing_contract_owner"]` = *Sửa hợp đồng gia công do chính mình lập; gán kèm vai trò Kho sản xuất* (seed điền
+qua `fill_role_description`; màn vai trò theo bao-CR-428 dựa vào câu mô tả). Không giao `contract.delete` cho vai trò nào của phòng.
+
+Ghi cho người viết mã: thêm khóa `supplier_license` làm đỏ bốn bài đếm `len(ENTITIES) == 97` (`test_pham_vi_khai_du_b07.py`,
+`test_san_pham_p4_quyen_va_canh_cr814.py`, `test_san_pham_p5_quyen_api_cr815.py`, `test_san_pham_p6_vai_tro_mau_cr816.py`): **nâng số**
+lên 98 theo skill `them-entity-moi`, không bỏ bài. `can_edit` dùng chung đúng điều kiện của `_in_scope(..., "write")` ở
+`contract/controller.py` để nút và đường `PATCH` không lệch nhau.
+
+Phạm vi `own` của `contract` là `created_by = người gọi` (`SCOPE_FIELDS["contract"]` có khóa `owner`, `core/scoping.py`). Hệ quả, kiểm
+lại khi viết mã:
+- Người có cả hai vai trò: tạo hợp đồng (màn, Excel) trong công ty mình; sửa chỉ hợp đồng mình lập.
 - Hợp đồng Thu mua tạo: phòng chỉ đọc (trong công ty) và đi ba đường riêng ở mục 2.4.
+- Chỉ có vai trò Kho, thiếu vai trò mới: tạo được, không sửa được (kể cả hợp đồng mình lập), HDSD nhắc quản trị gán đủ hai vai trò.
 - Thu mua không bị ảnh hưởng (vai trò Thu mua giữ nguyên).
+- Có `contract.create` thì phòng cũng tạo được hợp đồng không gia công (bỏ tích ô); không chặn (luật linh hoạt), HDSD ghi phòng chỉ nhập
+  hợp đồng gia công (G7).
+
+Giao diện biết được sửa hay không qua trường **`can_edit`** (S10): `GET /api/contracts/{cid}` trả thêm `can_edit` (bool, tính bằng
+`apply_scope(..., "contract", user, "write")` trên đúng hợp đồng đó, một truy vấn `exists`); chỉ thêm trường, không đổi trường cũ.
+Danh sách không trả trường này (bấm dòng mới mở chi tiết, D16). Nút *Sửa* trên chi tiết hiện khi `can_edit = true`.
 
 Nhập Excel cần thêm `import` read, create, delete; vai trò mẫu Sản xuất **không** tự nhận (quản trị gán khi phòng bắt đầu nhập),
 ghi ở bài HDSD. Seed không ghi đè phân quyền đã sửa trên prod: khi lên prod, A1 hỏi chủ dự án trước khi bật `SEED_FORCE_SYNC` hay gán tay.
@@ -306,7 +349,10 @@ Dùng khung `import_tool` (quyết 14). Có **sửa thân khung ở mức nhỏ,
     thái ký không đổi sau lô** (đã ký từ lúc nhập vẫn hoàn tác được; chưa ký lúc nhập mà sau đó được ký thì không). Cách hiểu câu A1
     *chỉ hoàn tác được khi hợp đồng chưa ký* ghi ở plan mục 10.2.
   - `revert_blockers` từ chối **cả lượt** khi có một dòng vi phạm: hợp đồng bị sửa sau lô (`updated_at` mới hơn lúc ghi lô), có tệp
-    đính kèm, hoặc trạng thái ký đổi sau lô. Câu báo nêu mã hợp đồng và lý do.
+    đính kèm, trạng thái ký đổi sau lô, hoặc **dòng ngoài phạm vi của người bấm hoàn tác** (S9; khung `revert` chỉ gác `import.delete`
+    và cổng mô-đun, không xét người tạo lô): dòng tạo mới phải nằm trong `apply_scope(..., "contract", user, "write")`, dòng cập nhật
+    phải trong phạm vi **đọc** và người bấm có `supplier_license.write`. Câu báo nêu mã hợp đồng và lý do (*ngoài phạm vi của bạn*).
+    Như thế người phòng Sản xuất công ty A không hoàn tác được lô có hợp đồng công ty B, cũng không xóa mềm hợp đồng người khác lập.
 - Tắt `allow_delete` và `template_action_col` (không có cột *Hành động* xóa theo mã).
 
 **Đối tượng 8, giấy phép:**
@@ -314,7 +360,9 @@ Dùng khung `import_tool` (quyết 14). Có **sửa thân khung ở mức nhỏ,
   hạn (1/0), Ghi chú. Khóa chống trùng (nhà cung cấp, loại, số giấy) của giấy đang dùng: trùng thì cập nhật giấy đó.
 - Loại *Khác* bắt buộc Tên giấy; không thời hạn thì bỏ ngày hết hạn; cùng nhà cung cấp và loại đã có giấy đang dùng **khác số** thì ghi
   giấy mới kèm cảnh báo *nên dùng Gia hạn trên màn để nối giấy cũ*.
-- Hoàn tác: dòng tạo xóa (kèm dây tệp); `revert_blockers` từ chối cả lượt khi giấy đã gắn tệp, đã được gia hạn, hoặc bị sửa sau lô.
+- Hoàn tác: dòng tạo xóa (kèm dây tệp); `revert_blockers` từ chối cả lượt khi giấy đã gắn tệp, đã được gia hạn, bị sửa sau lô, hoặc
+  nằm ngoài phạm vi `apply_scope(..., "supplier_license", user, "delete")` của người bấm (S9). `supplier_license` là `PUBLIC` nên hôm
+  nay điều kiện này luôn qua; vẫn gọi để khi đổi phạm vi khóa này thì hoàn tác tự đúng.
 - Trần 2 000 dòng mỗi tệp. Không đọc tệp quét.
 
 Không viết script nạp dữ liệu thật: phòng tự làm, đội phần mềm không nhận tệp.
