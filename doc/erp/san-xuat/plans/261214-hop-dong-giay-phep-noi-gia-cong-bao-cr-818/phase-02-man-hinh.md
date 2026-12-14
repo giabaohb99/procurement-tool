@@ -2,7 +2,10 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.3 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 2 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+| 0.4 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 3 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+
+Bản 0.4 (rà vòng 2): phòng Sản xuất tự tạo hợp đồng gia công và có nút *Gia hạn hợp đồng* ghi ngày hết hạn mới (C7); nút *Đánh dấu là
+nơi gia công* cho phòng (S2); màn hạn bỏ giấy loại 7 của hồ sơ pháp lý (quyết 18); khung F nói rõ hoàn tác (S3).
 
 Bản 0.3 (theo [báo cáo rà](reports/ra-ke-hoach.md)): ô *Nơi gia công* trên biểu mẫu nhà cung cấp (C1); tab *Giấy phép* riêng thay tab
 gộp, tab *Hợp đồng* cũ chỉ thêm cột (N2, D3); nút *Đánh dấu đang gia hạn* tách khỏi hộp gia hạn (N9); màn hạn mở thẳng chi tiết giấy
@@ -31,7 +34,8 @@ Bấm cả dòng mở chi tiết hợp đồng như hiện nay; không thêm c�
 
 ## 2. Biểu mẫu và chi tiết hợp đồng (khung B): màn có sẵn, chỉ thêm
 
-Biểu mẫu (người có `contract.write`), ba ô thêm:
+Biểu mẫu: ba ô thêm. Người phòng Sản xuất thấy nút *Thêm hợp đồng* (có `contract.create`) và nút *Sửa* chỉ trên hợp đồng mình tạo
+(`contract.write` phạm vi người tạo); hợp đồng Thu mua tạo thì phòng không thấy *Sửa*, dùng các nút ở chi tiết bên dưới.
 
 | Ô | Kiểu | Luật |
 |---|---|---|
@@ -43,6 +47,9 @@ Chi tiết hợp đồng, vùng nút (người có `supplier_license.write` ho�
 - *Đánh dấu hợp đồng gia công* / *Bỏ đánh dấu hợp đồng gia công*: một bấm, gọi đường riêng (phase-01 mục 2.4).
 - *Đánh dấu đang gia hạn* (chỉ hiện với hợp đồng gia công có ngày hết hạn): hộp nhỏ chỉ có ô ghi chú; đã đánh dấu thì nút thành *Bỏ đánh
   dấu đang gia hạn*. Còn 3 bước thay vì 4 qua biểu mẫu.
+- *Gia hạn hợp đồng* (chỉ hiện với hợp đồng gia công, C7): hộp nhỏ có *Ngày hết hạn mới* (bắt buộc) và ghi chú; đầu hộp nhắc ngày hết hạn
+  cũ. Lưu thì nhãn tự bỏ *đang gia hạn*, cột *Còn lại* tính theo ngày mới. Dùng được cả với hợp đồng Thu mua tạo; không sửa ô nào khác
+  của hợp đồng.
 
 Không đổi ô nào khác, không đổi luật xóa.
 
@@ -52,6 +59,9 @@ Không đổi ô nào khác, không đổi luật xóa.
 
 Ô tích *Nơi gia công* trong nhóm thông tin chung của `supplier-crud.tsx` (người có `supplier.write`, như các ô khác). Dòng nhắc nhỏ:
 *Bật để nhắc hạn hợp đồng, giấy phép và kiểm khi chọn nơi gia công trên đơn*. Ô lọc *Nơi gia công* ở danh sách (mục 8).
+
+Người có `supplier_license.write` mà không có `supplier.write` (phòng Sản xuất): vùng nút của chi tiết nhà cung cấp có **Đánh dấu là
+nơi gia công** / *Bỏ đánh dấu nơi gia công* (S2), gọi đường hẹp `processor-flag`; bật xong tab *Giấy phép* hiện ngay.
 
 ### 3.2 Tab *Hợp đồng* (có sẵn): thêm cột và dòng nhắc
 
@@ -93,7 +103,7 @@ sáu nơi theo skill `them-man-v2`.
 | Ô lọc | Mục 8 |
 | Bảng | Nơi gia công · Loại · Giấy / hợp đồng (mã hoặc loại + số) · Công ty ký · Ngày hết hạn · *Còn lại* · Tình trạng · Ghi chú gia hạn. Mặc định ngày hết hạn tăng dần, ô trống cuối; phân trang tại máy chủ |
 | Bấm dòng | Hợp đồng: mở chi tiết hợp đồng. Giấy phép: mở thẳng khung *Chi tiết giấy phép* của giấy đó (N10), đóng khung thì về màn hạn |
-| Nhóm *Giấy pháp lý sản phẩm* | Chỉ hiện với người có `legal_name.read`: bảng thứ hai dưới bảng chính, đọc `GET /api/legal-documents/expiring` cùng mốc ngày (N11); bấm dòng mở hồ sơ pháp lý. Nhập giấy pháp lý vẫn ở P9 |
+| Nhóm *Giấy pháp lý sản phẩm* | Chỉ hiện với người có `legal_name.read`: bảng thứ hai dưới bảng chính, đọc `GET /api/legal-documents/expiring` cùng mốc ngày (N11); **bỏ dòng giấy loại 7** *Hợp đồng với nơi gia công* (hạn hợp đồng đã ở bảng chính, quyết 18); bấm dòng mở hồ sơ pháp lý. Nhập giấy pháp lý vẫn ở P9 |
 | Nhập Excel giấy phép | Đầu màn; mở hộp nhập khóa đối tượng 8 |
 
 Không có xuất Excel ở CR này (D5, ghi nợ).
@@ -120,11 +130,12 @@ Dùng lại `ImportUploadDialog` (khuôn `employee-import-button.tsx`, prop `loc
 |---|---|
 | 1 Tải tệp | *Tải tệp mẫu* (tiêu đề, dòng hướng dẫn, ô chọn loại giấy); ô kéo thả; *Chạy thử trước* mặc định bật |
 | 2 Kết quả chạy thử | Ba con số *hợp lệ / cảnh báo / lỗi*; bảng dòng lỗi (số dòng, mức, cột, lý do bằng lời thường). Dòng trùng mã hợp đồng đã có ghi *chỉ đánh dấu gia công, không đổi nội dung hợp đồng* |
-| 3 Ghi | *Tải lại tệp đã sửa* hoặc *Ghi thật*; sai thì *Hoàn tác* cả lô ở trang lô (bị từ chối kèm lý do khi dòng đã sửa sau lô) |
+| 3 Ghi | *Tải lại tệp đã sửa* hoặc *Ghi thật*; sai thì *Hoàn tác* cả lô ở trang lô. Hoàn tác bị từ chối cả lượt, kèm mã hợp đồng và lý do, khi có dòng đã sửa sau lô, đã gắn tệp, hoặc đã đổi trạng thái ký sau lô; hợp đồng nhập vào đã ký sẵn vẫn hoàn tác được |
 
-Nút hiện khi có `import.create`, `import.read` và quyền `create` của đối tượng (hợp đồng: `contract.create`; giấy phép:
-`supplier_license.create`). Nút *Hoàn tác* ở trang lô cần thêm `import.delete` và quyền `revert` của đối tượng. Máy chủ gác lại y hệt
-(phase-01 mục 9.1). Tệp quét đính kèm sau ở chi tiết giấy phép hoặc chi tiết hợp đồng.
+Nút hiện khi có `import.create`, `import.read` và quyền `create` của đối tượng (hợp đồng: `contract.create` hoặc
+`supplier_license.write`; giấy phép: `supplier_license.create`). Người chỉ có `supplier_license.write` nhập được dòng trùng mã (đánh
+dấu, ngày hết hạn mới), dòng mới báo lỗi *Bạn chưa được tạo hợp đồng mới*. Nút *Hoàn tác* ở trang lô cần thêm `import.delete`. Máy
+chủ gác lại y hệt (phase-01 mục 9.1). Tệp quét đính kèm sau ở chi tiết giấy phép hoặc chi tiết hợp đồng.
 
 ## 8. Bộ lọc (chủ dự án dặn 14/12/2026: rà lại, gom được thì gom, sửa màn cũ được)
 
@@ -148,11 +159,14 @@ Tham số máy chủ (phase-01 mục 3 và 5): `GET /api/contracts` thêm `is_pr
 khi chưa chạm, tích sẵn theo mã bên ký, không ghi đè khi người dùng đã bỏ; ô *Nơi gia công* trên biểu mẫu nhà cung cấp gửi đúng trường;
 tab *Giấy phép* ẩn với nhà cung cấp thường không có giấy; dòng nhắc *Đánh dấu cả N*; bảng giấy phép không có cột nút, bấm dòng mở chi
 tiết; chi tiết giấy ẩn nút khi thiếu `supplier_license.write`; hộp gia hạn và hộp *Đánh dấu đang gia hạn* gửi đúng thân; màn hạn gửi bộ
-lọc khi bấm ô số, bấm dòng giấy phép mở chi tiết giấy, nhóm pháp lý sản phẩm ẩn khi thiếu `legal_name.read`; nút *Nhập Excel* ẩn khi
+lọc khi bấm ô số, bấm dòng giấy phép mở chi tiết giấy, nhóm pháp lý sản phẩm ẩn khi thiếu `legal_name.read` và không có dòng loại 7;
+hộp *Gia hạn hợp đồng* chỉ gửi `end_date` và ghi chú; nút *Sửa* hợp đồng ẩn với hợp đồng người khác tạo khi chỉ có phạm vi người tạo;
+nút *Đánh dấu là nơi gia công* hiện khi có `supplier_license.write` mà không có `supplier.write`; nút *Nhập Excel* ẩn khi
 thiếu quyền và khóa đúng mã đối tượng; ô lọc mới của màn Hợp đồng và Nhà cung cấp gửi đúng tham số.
 
 ## 10. Bài hướng dẫn sử dụng
 
-Viết theo skill `viet-hdsd` khi cụm 2 lên dev: cách bật *Nơi gia công*, đánh dấu hợp đồng gia công, thêm và gia hạn giấy phép, đọc màn
-hạn, nhập Excel. Có một đoạn chỉ cách chuyển tệp ĐKKD, hồ sơ năng lực đang đính kèm chung ở nhà cung cấp sang mục giấy phép (G13), và
+Viết theo skill `viet-hdsd` khi cụm 2 lên dev: cách bật *Nơi gia công*, tạo hoặc đánh dấu hợp đồng gia công, gia hạn hợp đồng, thêm và
+gia hạn giấy phép, đọc màn hạn, nhập Excel. Có câu (quyết 18): *Gia hạn hợp đồng gia công thì sửa ngày hết hạn ở màn Hợp đồng (nút Gia
+hạn hợp đồng). Giấy "Hợp đồng với nơi gia công" trong hồ sơ pháp lý sản phẩm là bản nộp cơ quan, không dùng để nhắc hạn.* Có một đoạn chỉ cách chuyển tệp ĐKKD, hồ sơ năng lực đang đính kèm chung ở nhà cung cấp sang mục giấy phép (G13), và
 đoạn *thiếu quyền thì không thấy nút nào, nhờ quản trị gán*.

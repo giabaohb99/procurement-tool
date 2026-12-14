@@ -2,7 +2,13 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.3 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 2 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+| 0.4 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 3 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+
+Bản 0.4 (14/12/2026): sửa theo [rà vòng 2](reports/ra-ke-hoach.md) (mục *Vòng 2*, kết luận *trả lại*, lỗi chặn C7), cách sửa A1 chốt.
+Phòng Sản xuất **tự tạo** hợp đồng gia công (`contract.create` phạm vi công ty, `contract.write` phạm vi người tạo) và **tự cập nhật
+ngày hết hạn** khi gia hạn hợp đồng Thu mua đã đánh dấu (đường riêng, C7); phòng tự bật cờ *Nơi gia công* qua đường hẹp (S2); hàm kiểm
+và màn hạn bỏ giấy loại 7 của hồ sơ pháp lý, hạn hợp đồng chỉ lấy từ bảng hợp đồng (quyết 18, S4); ghi rõ cách gác đường riêng, lọc
+lô nhập, hoàn tác dòng tạo mới (S3, S5, S6); thêm `erp_read` vào ca không đổi hành vi (S1). Bảng đối chiếu ở mục 10.2.
 
 Bản 0.3 (14/12/2026): sửa theo [báo cáo rà vòng 1](reports/ra-ke-hoach.md) (kết luận *trả lại*, sáu lỗi chặn). Cách sửa sáu lỗi chặn
 do A1 chốt; các điểm nên sửa, ghi nhận, chỗ dư do người lập kế hoạch quyết, điểm nào không làm có ghi lý do ở mục 10. Đổi lớn so với
@@ -55,12 +61,12 @@ nên giai đoạn này **lập chỗ lưu mới**. Dữ liệu thật do phòng 
 
 | Mã | Chức năng | Ai dùng |
 |---|---|---|
-| HGP-01 | Đánh dấu một hợp đồng là *hợp đồng gia công*: ô trên biểu mẫu hợp đồng (người có `contract.write`), nút *Đánh dấu hợp đồng gia công* trên chi tiết hợp đồng và nút *Đánh dấu cả N* trên tab Hợp đồng của nơi gia công (người có `supplier_license.write`) | Điều phối, QLDL |
+| HGP-01 | Đánh dấu một hợp đồng là *hợp đồng gia công*: ô trên biểu mẫu hợp đồng (người được sửa hợp đồng đó), nút *Đánh dấu hợp đồng gia công* trên chi tiết hợp đồng và nút *Đánh dấu cả N* trên tab Hợp đồng của nơi gia công (người có `supplier_license.write`). Phòng **tự tạo** hợp đồng gia công mới (chỉ có trên Drive) và sửa hợp đồng mình tạo | Điều phối, QLDL |
 | HGP-02 | Danh sách và chi tiết hợp đồng hiện **số ngày còn lại** và nhãn hạn; hợp đồng gia công dùng ngưỡng 90 ngày cả khi hiện, lọc và xếp | Mọi người có `contract.read` |
-| HGP-03 | Ghi *đang gia hạn* kèm ghi chú (nút riêng); hết hạn mà đang gia hạn thì nhãn *Hết hạn, đang gia hạn* (vàng) | Điều phối, QLDL |
+| HGP-03 | Ghi *đang gia hạn* kèm ghi chú (nút riêng); hết hạn mà đang gia hạn thì nhãn *Hết hạn, đang gia hạn* (vàng). Ký lại xong thì nút *Gia hạn hợp đồng* ghi **ngày hết hạn mới** (cả với hợp đồng Thu mua đã đánh dấu gia công), tự bỏ *đang gia hạn* | Điều phối, QLDL |
 | HGP-04 | Giấy phép nơi gia công: thêm, sửa, ngưng, đánh dấu đang gia hạn; đính kèm tệp quét; **gia hạn** = thêm giấy mới trỏ giấy cũ | Điều phối, QLDL |
-| HGP-05 | Tab *Giấy phép* trên chi tiết nhà cung cấp (dải tình trạng chung + bảng giấy); chỉ hiện khi là nơi gia công hoặc đã có giấy. Ô tích *Nơi gia công* trên biểu mẫu nhà cung cấp | Điều phối, Thu mua |
-| HGP-06 | Màn *Hạn giấy tờ nơi gia công*: danh sách gộp hợp đồng gia công, giấy phép và (khi có `legal_name.read`) giấy pháp lý sản phẩm sắp hết hạn, đã hết hạn, đang gia hạn | QLSX, Điều phối |
+| HGP-05 | Tab *Giấy phép* trên chi tiết nhà cung cấp (dải tình trạng chung + bảng giấy); chỉ hiện khi là nơi gia công hoặc đã có giấy. Ô tích *Nơi gia công* trên biểu mẫu nhà cung cấp; nút *Đánh dấu là nơi gia công* cho người có `supplier_license.write` (không cần quyền sửa nhà cung cấp) | Điều phối, Thu mua |
+| HGP-06 | Màn *Hạn giấy tờ nơi gia công*: danh sách gộp hợp đồng gia công, giấy phép và (khi có `legal_name.read`) giấy pháp lý sản phẩm sắp hết hạn, đã hết hạn, đang gia hạn; giấy loại 7 *Hợp đồng với nơi gia công* của hồ sơ pháp lý không hiện (hạn hợp đồng đã có ở bảng hợp đồng) | QLSX, Điều phối |
 | HGP-07 | Chuông: báo trước 90 ngày (vàng), quá hạn (đỏ), hết hạn đang gia hạn (mức riêng) | Người có quyền đọc tương ứng |
 | HGP-08 | Hàm kiểm dùng chung `check_processor(nơi gia công, các mã, công ty, ngày)` và đường đọc | Màn đơn gia công về sau; thử được ở tab Giấy phép |
 | HGP-09 | **Phòng tự nhập từ Excel** hai đối tượng (hợp đồng gia công, giấy phép) | QLDL, Điều phối |
@@ -71,7 +77,9 @@ nên giai đoạn này **lập chỗ lưu mới**. Dữ liệu thật do phòng 
 | Chỗ | Trước | Sau |
 |---|---|---|
 | Hợp đồng (Thu mua đang dùng trên prod, 177 dòng) | Không phân biệt hợp đồng gia công | Có ô *Hợp đồng gia công*, mặc định 0 cho mọi dòng cũ; phòng tự đánh dấu. Hợp đồng khác **giữ nguyên** mọi hành vi |
-| Nhà cung cấp | Biểu mẫu không có ô *Nơi gia công* (cột có từ P1, chưa ai bật) | Có ô tích; bật cờ cho nơi có hợp đồng chưa đánh dấu thì màn nhắc kèm nút *Đánh dấu cả N* |
+| Nhà cung cấp | Biểu mẫu không có ô *Nơi gia công* (cột có từ P1, chưa ai bật) | Có ô tích (Thu mua) và nút *Đánh dấu là nơi gia công* (phòng Sản xuất); bật cờ cho nơi có hợp đồng chưa đánh dấu thì màn nhắc kèm nút *Đánh dấu cả N* |
+| Ai nhập hợp đồng | Chỉ Thu mua (`contract.create/write`) | Thêm phòng Sản xuất: tạo hợp đồng trong công ty mình, sửa hợp đồng **mình tạo**; hợp đồng Thu mua tạo thì phòng chỉ đánh dấu gia công, đang gia hạn, ghi ngày hết hạn mới khi gia hạn |
+| Công cụ MCP `erp_read` tài nguyên hợp đồng, lọc `expiry` | Mọi dòng theo 30 ngày | Dòng gia công lọc theo 90 (cùng hàm `list_` của hợp đồng); nhãn `expiry_label` của công cụ vẫn 30. Có chủ ý; đổi nhãn công cụ để cùng đợt nợ `processing_only` |
 | Ngưỡng nhắc hợp đồng | Mọi hợp đồng nhắc trước 30 ngày | Hợp đồng thường vẫn 30. Hợp đồng gia công **90 ngày** (ô cấu hình), áp cả lọc và xếp cột *Hiệu lực* |
 | Hợp đồng quá hạn đang chờ ký lại | Chỉ có *Hết hạn* (đỏ) | Thêm *đang gia hạn* + ghi chú; nhãn vàng *Hết hạn, đang gia hạn* |
 | Giấy phép nơi gia công | Không có; có người đính kèm ĐKKD vào tệp chung của nhà cung cấp | Mục giấy phép riêng có hạn, có tệp quét, có nhắc; bài HDSD chỉ cách chuyển tệp cũ sang mục giấy phép |
@@ -93,10 +101,10 @@ nên giai đoạn này **lập chỗ lưu mới**. Dữ liệu thật do phòng 
 | # | Quyết | Vì sao | Nếu đổi thì sửa gì |
 |---|---|---|---|
 | 1 | Đánh dấu bằng **cột mới `is_processing`** trên `tab_contract`, không thêm mã vào bộ *Loại hợp đồng* | Một hợp đồng gia công vẫn có thể là *nguyên tắc* hay *kinh tế* | Thêm mã `processing` vào `contract_types.py`, bỏ cột |
-| 2 | **Không tích sẵn** trong migration (C1). Thêm ô *Nơi gia công* vào biểu mẫu nhà cung cấp v2; khi nơi gia công có hợp đồng chưa đánh dấu, tab Hợp đồng hiện *Có N hợp đồng chưa đánh dấu hợp đồng gia công* kèm nút *Đánh dấu cả N* | Cờ `is_processor` có từ P1 (`sanpham809`) mà chưa ai bật, câu tích sẵn sẽ tích 0 dòng trên prod | P9 làm ô cờ thì bỏ ô của CR này (giữ một ô) |
+| 2 | **Không tích sẵn** trong migration (C1). Thêm ô *Nơi gia công* vào biểu mẫu nhà cung cấp v2 (người có `supplier.write`) và **đường hẹp** `PATCH /api/suppliers/{sid}/processor-flag` chỉ ghi `is_processor`, gác `supplier_license.write` (S2), để phòng không chờ Thu mua. Khi nơi gia công có hợp đồng chưa đánh dấu, tab Hợp đồng hiện *Có N hợp đồng chưa đánh dấu* kèm nút *Đánh dấu cả N* | Cờ `is_processor` có từ P1 (`sanpham809`) mà chưa ai bật, câu tích sẵn sẽ tích 0 dòng trên prod | P9 làm ô cờ thì bỏ ô của CR này (giữ một ô, giữ đường hẹp) |
 | 3 | Nối hợp đồng với nhà cung cấp **theo `party_code`** như hiện nay | Không đổi cách Thu mua đang ghi | Thêm `supplier_id` có khóa ngoài |
 | 4 | **Một** ô cấu hình `processor_expiry_warn_days` (mặc định 90) cho hợp đồng gia công và giấy phép | Phòng nói *trước 3 tháng* cho cả cụm | Tách hai ô |
-| 5 | Khóa quyền riêng **`supplier_license`** (read, create, write, delete), `SCOPE_FIELDS` `PUBLIC` (C3). Đánh dấu ba cột mới của hợp đồng có **đường riêng** gác `supplier_license.write` + phạm vi đọc hợp đồng | Gác `supplier.write` thì phải giao quyền sửa số tài khoản, mã số thuế của nhà cung cấp; gác `contract.write` thì phải giao quyền sửa nội dung hợp đồng Thu mua | Gộp về `supplier.write` (không nên) |
+| 5 | Khóa quyền riêng **`supplier_license`** (read, create, write, delete), `SCOPE_FIELDS` `PUBLIC` (C3). Đánh dấu hợp đồng gia công có **đường riêng** gác `supplier_license.write` + phạm vi đọc hợp đồng, ghi được ba cột mới và **`end_date`** (chỉ với hợp đồng đã có cờ gia công, C7), không cột Thu mua nào khác. Vai trò mẫu Sản xuất nhận thêm `contract.create` phạm vi công ty và `contract.write` phạm vi `own` (người tạo, `core/scoping.py`) để tự tạo và sửa hợp đồng của mình (C7, A1 chốt) | Gác `supplier.write` thì phải giao quyền sửa số tài khoản, mã số thuế; `contract.write` phạm vi công ty thì sửa được hợp đồng Thu mua. Phạm vi `own` chỉ chạm hợp đồng phòng tạo | Thu mua là nơi duy nhất tạo hợp đồng: bỏ `contract.create` của phòng, sửa HGP-01, HGP-09, mục 7, khung F |
 | 6 | Gia hạn giấy phép = **thêm giấy mới** có `replaces_id`; giấy cũ ngưng trong cùng giao dịch | Giữ lịch sử và tệp quét giấy cũ | Sửa thẳng ngày trên giấy cũ |
 | 7 | Tình trạng hạn dùng **bộ mã có sẵn `LegalExpiryState`** và một hàm tính riêng `compute_expiry_state` ở mô-đun mới; không sửa `legal_state.py` | Cùng nhãn với pháp lý sản phẩm; không đụng mã anh Được | Gộp hàm chung ở `core/` (cần anh Được đồng ý) |
 | 8 | Đường kiểm gác `supplier.read` (C2, A1 chốt). Pháp lý sản phẩm: có `legal_name.read` thì câu đầy đủ; không có thì chỉ nhãn và câu chung, không số giấy, không số hồ sơ. Nơi được phép: theo cổng có sẵn (`bom.read` hoặc `legal_name.read`). Mã lọc qua `apply_scope` của `product`. Hợp đồng ngoài phạm vi công ty: câu không kèm mã, `ref` trống (N6) | Người lập đơn phải biết *nơi này chưa có hợp đồng còn hạn* mà không lộ chi tiết họ không được xem | Gác thêm `legal_name.read` cả đường (người kho mất nhóm pháp lý) |
@@ -107,9 +115,9 @@ nên giai đoạn này **lập chỗ lưu mới**. Dữ liệu thật do phòng 
 | 13 | Kết quả kiểm **không lưu** ở CR này | Chưa có bảng đơn | Thêm bảng nhật ký kiểm |
 | 14 | Nhập Excel dùng **khung `import_tool`** (đối tượng 7 và 8) | Khung có sẵn tải mẫu, chạy thử, nhật ký dòng, hoàn tác | Viết hộp nhập riêng |
 | 15 | Nhập Excel gác đủ bốn bước theo đối tượng: `create`, `revert` (cộng `import.delete` của khung), `file`, `view` (C5). Bước `view` là **sửa nhỏ thân khung** chung (xem lô, nhật ký, danh sách lô), đối tượng cũ không khai thì y cũ | Nhật ký và tệp gốc có dữ liệu nhạy cảm của phòng; `import.read` thì Admin thu mua có | Bỏ bước `view` (lộ nhật ký) |
-| 16 | Dòng Excel trùng mã hợp đồng đã có: **chỉ đổi ba cột mới**; trùng nhiều dòng là lỗi; không dò dòng đã xóa mềm; kiểm phạm vi công ty từng dòng; hoàn tác chỉ trả ba cột mới, dòng tạo mới xóa mềm theo `delete_block_reason`, có `revert_blockers`; tắt cột *Hành động* xóa (C4, A1 chốt) | Mục đích chỉ cần *đánh dấu*; sửa nội dung hợp đồng Thu mua qua Excel là rủi ro không cần | Trùng mã là lỗi dòng |
+| 16 | Dòng Excel **mới**: tạo hợp đồng, gác `contract.create` + phạm vi tạo. Dòng **trùng mã** hợp đồng đã có: gác `supplier_license.write` + phạm vi **đọc**, **chỉ đổi ba cột mới và `end_date`** (C7); trùng nhiều dòng là lỗi; không dò dòng đã xóa mềm. Hoàn tác: dòng cập nhật trả bốn cột; dòng tạo mới xóa mềm khi do chính lô tạo, chưa sửa sau lô, chưa có tệp, **trạng thái ký không đổi sau lô** (không xét `delete_block_reason`, S3); có `revert_blockers`; tắt cột *Hành động* xóa (C4) | Mục đích chỉ cần *đánh dấu* và giữ đúng hạn; sửa nội dung hợp đồng Thu mua qua Excel là rủi ro không cần | Trùng mã là lỗi dòng |
 | 17 | Dữ liệu giả tính ngày theo ngày chạy; mã giả mở đầu `DEMO` viết liền; script chặn bằng **danh sách trắng** (`APP_ENV == "dev"`, hoặc rỗng và `DEV_MODE` bật) cộng `--db` khớp và khác tên DB prod, cho cả `--apply` và `--remove` (C6) | Danh sách đen `APP_ENV == "prod"` lọt qua worker, `run -e`, đường hầm, deploy thiếu tệp compose | Ghi ngày cố định |
-| 18 | `tab_contract` là **nguồn hạn hợp đồng gia công** cho nhóm *hợp đồng* của hàm kiểm, màn hạn, chuông. Giấy loại 7 *Hợp đồng với nơi gia công* trong hồ sơ pháp lý sản phẩm (P3) vẫn là một giấy của hồ sơ pháp lý, hàm kiểm chỉ thấy nó qua nhóm *pháp lý sản phẩm* với nhãn của P3 (N12) | Không sửa mã P3; hai nơi khác mục đích (hồ sơ nộp cơ quan và hợp đồng để gửi đơn) | Hàm kiểm bỏ giấy loại 7 khỏi nhóm pháp lý (cần anh Được) |
+| 18 | `tab_contract` là **nguồn hạn duy nhất của hợp đồng gia công** cho hàm kiểm, màn hạn, chuông (N12, S4, A1 chốt). Hàm kiểm **bỏ giấy loại 7** *Hợp đồng với nơi gia công* khi tính nhóm *pháp lý sản phẩm* (lọc trên kết quả `detail` của P3, không sửa mã P3, phase-01 mục 4); màn hạn bỏ dòng loại 7 **ở giao diện** (không xin đổi API của anh Được). Giấy loại 7 vẫn là bản nộp cơ quan trong hồ sơ pháp lý; bài HDSD ghi *gia hạn hợp đồng thì sửa ở màn Hợp đồng* | Một hạn chỉ một nguồn: không báo hai lần, không hai câu ngược nhau khi một bên gia hạn trước | Khi P3 mở lại: thêm tham số bỏ loại cho `check_product_legal` và `/api/legal-documents/expiring`, bỏ lớp lọc ở CR này |
 
 Đã báo anh Được 14/12/2026 (chủ dự án báo, qua A1) về quyết 18 và về việc màn hạn giấy tờ đọc `GET /api/legal-documents/expiring` (N11).
 
@@ -120,12 +128,12 @@ không cầm tệp thật. Khi CR lên dev bản đủ, phòng tự nhập theo 
 
 | Đường | Làm thế nào | Hợp với |
 |---|---|---|
-| Nhập tay trên màn | Tích *Nơi gia công* trên biểu mẫu nhà cung cấp → tab Hợp đồng bấm *Đánh dấu cả N* (hoặc đánh dấu từng hợp đồng) → tab *Giấy phép* thêm giấy kèm tệp quét | Ít nơi gia công, cần đính kèm tệp |
+| Nhập tay trên màn | Bấm *Đánh dấu là nơi gia công* ở nhà cung cấp → tab Hợp đồng bấm *Đánh dấu cả N* cho hợp đồng Thu mua đã có, hoặc *Thêm hợp đồng* cho hợp đồng chỉ có trên Drive → tab *Giấy phép* thêm giấy kèm tệp quét. Gia hạn: nút *Gia hạn hợp đồng* ghi ngày hết hạn mới | Ít nơi gia công, cần đính kèm tệp |
 | Nhập từ Excel theo mẫu | *Nhập Excel* → tải mẫu → điền → *Chạy thử* → xem lỗi từng dòng → sửa, chạy lại → *Ghi thật*; sai thì *Hoàn tác* cả lô | Nhiều dòng một lần; tệp quét đính kèm sau |
 
-Quyền phòng cần: vai trò mẫu Sản xuất nhận `supplier_license` và `contract.read` (phase-01 mục 7). Tích ô *Nơi gia công* trên biểu mẫu
-nhà cung cấp cần `supplier.write`: phòng nhờ Thu mua hoặc quản trị bật (một lần cho mỗi nơi), không giao `supplier.write` cho phòng.
-Nhập Excel cần `import` read, create, delete, quản trị gán khi phòng bắt đầu nhập.
+Quyền phòng cần: vai trò mẫu Sản xuất nhận `supplier_license`, `contract.read` và `contract.create` phạm vi công ty, `contract.write`
+phạm vi người tạo (phase-01 mục 7). Bật cờ *Nơi gia công* qua nút riêng, không cần `supplier.write`. Nhập Excel cần `import` read,
+create, delete, quản trị gán khi phòng bắt đầu nhập.
 
 Trước khi phòng nhập: gỡ dữ liệu giả (`--remove`); prod không bao giờ có dữ liệu giả. Bộ loại giấy phép là bộ tạm; loại chưa có thì
 chọn *Khác* kèm tên, phòng chỉ báo **tên loại** để thêm mã. Danh mục loại *bắt buộc* (quyết 11) để sau.
@@ -143,7 +151,8 @@ xuất Excel màn hạn (D5); cột *Nơi gia công* trong mẫu Excel nhà cung
 |---|---|---|
 | Đổi hành vi hợp đồng của Thu mua trên prod | Thấp x Cao | Ngưỡng 90 chỉ rẽ nhánh khi `is_processing = 1`; giữ bài kiểm cũ; bài canh *hợp đồng thường vẫn 30 ngày* ở hiện, lọc, xếp |
 | `end_date` là chuỗi, có dòng trống hoặc sai dạng | Trung bình x Trung bình | Bản Python và bản SQL cùng coi sai dạng là *thiếu ngày*; K05 có dòng sai dạng |
-| Nhập Excel sửa hợp đồng Thu mua | Thấp x Cao | Quyết 16: chỉ ba cột mới, kiểm phạm vi từng dòng, hoàn tác có chặn |
+| Nhập Excel sửa hợp đồng Thu mua | Thấp x Cao | Quyết 16: chỉ ba cột mới và `end_date`, kiểm phạm vi từng dòng, hoàn tác có chặn |
+| Phòng Sản xuất sửa nhầm hợp đồng Thu mua | Thấp x Cao | `contract.write` phạm vi `own` (chỉ hợp đồng mình tạo); hợp đồng Thu mua chỉ qua đường riêng, schema riêng cấm trường lạ; ca K28, K33 |
 | Lộ nhật ký, tệp gốc lô nhập | Thấp x Trung bình | Quyết 15: bước `view`, `file` |
 | Bước `view` làm hỏng lô nhập cũ | Thấp x Trung bình | Đối tượng không khai `view` thì y cũ; chạy bài kiểm nhập Nhân sự và định mức bao bì |
 | Dữ liệu giả lọt lên prod | Thấp x Cao | Quyết 17; bài kiểm ba ca từ chối |
@@ -170,7 +179,9 @@ trong vai trò không gây lỗi.
 
 Tổng khoảng **8 ngày** sau khi duyệt. `down_revision`: chạy `alembic heads` ngay trước commit migration.
 
-## 10. Đối chiếu báo cáo rà vòng 1
+## 10. Đối chiếu báo cáo rà
+
+### 10.1 Vòng 1
 
 | Điểm | Xử lý ở 0.3 |
 |---|---|
@@ -217,3 +228,21 @@ Tổng khoảng **8 ngày** sau khi duyệt. `down_revision`: chạy `alembic he
 | D4 | Bỏ đề xuất đổi ngưỡng pháp lý; để anh Được |
 | D5 | Bỏ xuất Excel màn hạn, ghi nợ |
 | D6 | Bỏ (cùng C4) |
+
+### 10.2 Vòng 2
+
+| Điểm | Xử lý ở 0.4 |
+|---|---|
+| C7 | Làm theo A1: quyết 5, 16; mục 4, 7; phase-01 mục 2.4, 7, 9.1; phase-02 khung B, C, F; phase-03 K28, K33, K34, K23 |
+| V2.2 câu C3 | Làm: schema riêng `extra="forbid"`, không `_fill_party`, lọc phạm vi trong câu UPDATE của đường *mark*, từ chối `is_renewing` trên hợp đồng không gia công (phase-01 mục 2.4; K28, K29, K31) |
+| V2.2 câu C5 | Làm: phase-01 mục 9.1 (bước `view` trả qua khi đối tượng không khai; lọc lô trong SQL trước `count`; mô-đun 7, 8 vào `_SUBSYSTEM_MODULES`); K26, K27 |
+| S1 | Làm: mục 4 (bảng Khác); phase-03 T03 thêm `erp_read` |
+| S2 | Làm: quyết 2, đường hẹp `processor-flag`; phase-02 khung C; K35 |
+| S3 | Làm: quyết 16. A1 dặn *lô tạo mới chỉ hoàn tác được khi hợp đồng chưa ký*; hiểu là **trạng thái ký không đổi sau lô** (dòng nhập vào đã ký sẵn thì vẫn hoàn tác được, dòng đổi từ chưa ký sang đã ký sau lô thì không). Nếu ý A1 là *chỉ hợp đồng chưa ký*, đổi một câu ở phase-01 mục 9.1 và ca K24 |
+| S4 | Làm theo A1: quyết 18; phase-01 mục 4 bước 4, mục 5.1; phase-02 khung D, mục 10; C23 |
+| S5 | Làm: phase-01 mục 9.1 |
+| S6 | Làm: phase-01 mục 2.4 |
+| G1 | Làm: câu báo lỗi script chỉ cách đặt `--db` và đổi tên DB local (phase-01 mục 9.2; K20) |
+| G2, G4, G6 | Đạt, không cần sửa |
+| G3 | Làm: `distinct_creators` lọc cùng điều kiện `view` (phase-01 mục 9.1) |
+| G5 | Không làm: tiền lệ P3 ở `bom/card_service.py`, ngoài phạm vi CR này |

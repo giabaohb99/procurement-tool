@@ -2,7 +2,10 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.3 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 2 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+| 0.4 | 14/12/2026 | NSU209 (giao qua A1 Điều phối) | Nháp, chờ rà cổng 2 vòng 3 | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+
+Bản 0.4 (rà vòng 2): K20 kiểm câu hướng dẫn `--db`; K23, K24, K26, K28, K29 thêm ca; thêm K31 đến K35, C23, C24; T03 thêm `erp_read`;
+người thử T tạo hợp đồng và gia hạn hợp đồng.
 
 Bản 0.3 (theo [báo cáo rà](reports/ra-ke-hoach.md)): bỏ K02 (không tích sẵn); K05 thêm dòng sai dạng; K19 thêm ca còn tham chiếu; K20
 ba ca; K23, K24 thêm ca; thêm K26 đến K30 và C17 đến C22; C13 đổi thành *không tăng theo số mã*; C16 theo phạm vi; T03 ghi rõ.
@@ -36,17 +39,22 @@ phép thật của phòng. Ca K01 chỉ dùng bản sao cấu trúc và hợp đ
 | K17 | Màn hạn gộp: xếp theo ngày hết hạn, ô trống cuối, khóa phụ `id`, phân trang không lặp | Đúng | S |
 | K18 | Script demo `--apply` trên SQLite với tệp JSON | Mỗi ca ở phase-01 mục 9.2 ra đúng nhãn và số ngày theo ngày chạy; chạy lại không thêm dòng; ô cấu hình khác 90 thì in cảnh báo | S |
 | K19 | Script demo `--remove`; thêm ca một nhà cung cấp demo đã có khảo sát trỏ tới | Còn 0 dòng `DEMO` ở ba bảng trừ nhà cung cấp còn tham chiếu: bỏ qua và in tên, không lỗi khóa ngoài; dòng không phải demo giữ nguyên | S |
-| K20 | Script demo, ba ca: `APP_ENV = prod`; `APP_ENV` rỗng và `DEV_MODE` tắt; `--db` không khớp `DB_NAME` hoặc là tên DB prod. Mỗi ca chạy cả `--apply` và `--remove` | Cả sáu lần từ chối, thoát mã 2, không ghi gì | S |
+| K20 | Script demo, ba ca: `APP_ENV = prod`; `APP_ENV` rỗng và `DEV_MODE` tắt; `--db` không khớp `DB_NAME` hoặc là tên DB prod. Mỗi ca chạy cả `--apply` và `--remove` | Cả sáu lần từ chối, thoát mã 2, không ghi gì; câu báo có hướng dẫn đặt `--db`, ca tên DB trùng prod có hướng dẫn đổi `DB_NAME` local | S |
 | K21 | Nhập Excel giấy phép, chạy thử: mã nơi gia công lạ, ngày hết hạn trước ngày cấp, loại *Khác* thiếu tên, một dòng đúng | Ba dòng lỗi đúng số dòng, cột, lý do; không ghi gì vào bảng | S |
 | K22 | Nhập Excel giấy phép, ghi thật rồi hoàn tác | Thêm đúng số dòng hợp lệ; hoàn tác xóa hết; giấy đã gắn tệp, đã gia hạn hoặc sửa sau lô thì hoàn tác bị từ chối cả lượt | S |
-| K23 | Nhập Excel hợp đồng gia công: (a) mã mới; (b) mã trùng một hợp đồng Thu mua, ô tên và ngày trong tệp khác; (c) mã trùng hợp đồng công ty B, người nhập phạm vi công ty A; (d) mã trùng hai hợp đồng; (e) mã chỉ trùng hợp đồng đã xóa mềm; (f) mã mới đứng tên công ty B | (a) tạo; (b) chỉ đổi ba cột mới, tên và ngày giữ nguyên, chạy thử ghi *chỉ đánh dấu gia công*; (c), (d), (f) lỗi dòng; (e) coi là mã mới | S |
-| K24 | Hoàn tác lô hợp đồng: (a) không ai sửa; (b) Thu mua sửa ngày hết hạn sau lô; (c) dòng tạo mới đã ký sau lô; (d) dòng tạo mới có tệp đính kèm | (a) ba cột trả về cũ, dòng mới xóa mềm; (b), (c), (d) từ chối cả lượt với câu rõ | S |
+| K23 | Nhập Excel hợp đồng gia công: (a) mã mới; (b) mã trùng một hợp đồng Thu mua, ô tên, ngày bắt đầu, đã ký trong tệp khác, ngày hết hạn mới hơn; (c) mã trùng hợp đồng công ty B, người nhập phạm vi đọc công ty A; (d) mã trùng hai hợp đồng; (e) mã chỉ trùng hợp đồng đã xóa mềm; (f) mã mới đứng tên công ty B; (g) người chỉ có `supplier_license.write` (không `contract.create`): một dòng mới, một dòng trùng mã | (a) tạo, `created_by` là người nhập; (b) chỉ đổi ba cột mới và `end_date`, tên, ngày bắt đầu, đã ký giữ nguyên, chạy thử ghi *chỉ đánh dấu gia công* kèm *ngày hết hạn: cũ → mới*; (c), (d), (f) lỗi dòng; (e) coi là mã mới; (g) dòng mới lỗi *chưa được tạo hợp đồng mới*, dòng trùng mã ghi được | S |
+| K24 | Hoàn tác lô hợp đồng: (a) không ai sửa, có dòng tạo mới **đã ký sẵn và đang hiệu lực**; (b) Thu mua sửa ngày hết hạn sau lô; (c) dòng tạo mới chưa ký lúc nhập, được ký sau lô; (d) dòng tạo mới có tệp đính kèm | (a) bốn cột của dòng cập nhật trả về cũ, dòng mới xóa mềm (không bị `delete_block_reason` chặn); (b), (c), (d) từ chối cả lượt với câu nêu mã hợp đồng và lý do | S |
 | K25 | Tệp mẫu hai đối tượng | Tải được, đúng tên sheet và cột như phase-01 mục 9.1, có ô chọn loại giấy; đối tượng 7 không có cột *Hành động* | S |
-| K26 | Gác quyền nhập: (a) có `import` thiếu `supplier_license.create` (đối tượng 8); (b) có `import` thiếu `contract.create` (7); (c) đủ quyền đối tượng thiếu `import`; (d) hoàn tác thiếu `import.delete`; (e) có `import.read` thiếu quyền đối tượng: xem lô, nhật ký, tải tệp gốc; (f) danh sách lô | (a) đến (e) 403; (f) không có lô của đối tượng không được xem | S |
+| K26 | Gác quyền nhập: (a) có `import` thiếu `supplier_license.create` (đối tượng 8); (b) có `import` thiếu cả `contract.create` lẫn `supplier_license.write` (7); (c) đủ quyền đối tượng thiếu `import`; (d) hoàn tác thiếu `import.delete`; (e) có `import.read` thiếu quyền đối tượng: xem lô, nhật ký, tải tệp gốc; (f) danh sách lô 25 lô, 20 lô của đối tượng không được xem, `size = 10`; (g) ô lọc người tạo | (a) đến (e) 403; (f) `total = 5`, trang 1 có 5 dòng, không trang rỗng; (g) không có tên người chỉ tạo lô không được xem | S |
 | K27 | Bước gác `view` của khung không làm đổi đối tượng cũ | Bài kiểm nhập Nhân sự, định mức bao bì, danh mục cũ xanh nguyên | S |
-| K28 | Đường đánh dấu: người có `supplier_license.write` không có `contract.write` gọi `PATCH /api/contracts/{cid}/processing-flags` gửi kèm `name` | Chỉ ba cột mới đổi, `name` bị bỏ qua; hợp đồng ngoài phạm vi đọc thì 404 | S |
-| K29 | `POST /api/suppliers/{sid}/processing-contracts/mark` | Đánh dấu đúng các hợp đồng chưa tích, trong phạm vi đọc, chưa xóa mềm; trả số đã đánh dấu; gọi lại trả 0 | S |
-| K30 | Khóa quyền `supplier_license` | Bài kiểm canh bảy sổ xanh; vai trò mẫu `stock_coordinator`, `stock_manager` có đúng quyền ở phase-01 mục 7 | S |
+| K28 | Đường đánh dấu: người chỉ có `supplier_license.write` (không `contract.write`) gọi `PATCH /api/contracts/{cid}/processing-flags` gửi kèm từng trường lạ `name`, `company_id`, `signed`, `party_code` | 422 cho mỗi lần, hợp đồng không đổi cột nào; hợp đồng ngoài phạm vi đọc thì 404 | S |
+| K29 | `POST /api/suppliers/{sid}/processing-contracts/mark` với nơi có 3 hợp đồng chưa tích: 2 công ty A, 1 công ty B; người gọi phạm vi đọc công ty A | Chỉ 2 hợp đồng công ty A đổi (lọc trong câu UPDATE); trả 2; hợp đồng công ty B và dòng đã xóa mềm giữ nguyên; gọi lại trả 0 | S |
+| K30 | Khóa quyền `supplier_license` | Bài kiểm canh bảy sổ xanh; vai trò mẫu `stock_coordinator`, `stock_manager` có đúng quyền ở phase-01 mục 7 (kể cả `contract.create` công ty, `contract.write` `own`, không `contract.delete`) | S |
+| K31 | `processing-flags` gửi `is_renewing = 1` cho hợp đồng `is_processing = 0` | 422, không đổi; lọc `expiry=renewing` của Thu mua không đổi | S |
+| K32 | `processing-flags` gửi `end_date`: (a) hợp đồng đã có cờ gia công; (b) hợp đồng chưa có cờ; (c) gửi cùng `is_processing = true` cho hợp đồng chưa có cờ; (d) `end_date` trước `start_date`; (e) hợp đồng đang `is_renewing` | (a) đổi `end_date`, nhật ký ghi ngày cũ và mới; (b), (c), (d) 422; (e) đổi ngày và tự bỏ `is_renewing` | S |
+| K33 | Vai trò Sản xuất với hợp đồng: (a) tạo hợp đồng công ty mình; (b) tạo hợp đồng công ty khác; (c) sửa hợp đồng mình tạo; (d) `PATCH /api/contracts/{cid}` hợp đồng Thu mua tạo; (e) xóa hợp đồng mình tạo | (a), (c) được; (b) 403 hoặc lỗi phạm vi như Thu mua; (d) 403/404, hợp đồng không đổi; (e) 403 (không giao `contract.delete`) | S |
+| K34 | Thu mua không đổi quyền | Người Admin thu mua tạo, sửa, xóa hợp đồng y như trước; không thấy gì mới ngoài cột, ô, chip | S |
+| K35 | `PATCH /api/suppliers/{sid}/processor-flag`: (a) người có `supplier_license.write`; (b) thiếu quyền; (c) gửi kèm `bank_account`, `tax_code` | (a) chỉ `is_processor` đổi, có nhật ký; (b) 403; (c) 422, không đổi gì | S |
 
 ## 2. Hàm kiểm `check_processor`
 
@@ -74,14 +82,17 @@ phép thật của phòng. Ca K01 chỉ dùng bản sao cấu trúc và hợp đ
 | C20 | Mã có hồ sơ chỉ giới hạn nơi khác (bị loại vì chiều nơi gia công) | **Một** dòng `processor_not_allowed`, không có thêm dòng nhãn 8 cho cùng mã |
 | C21 | Hợp đồng duy nhất có `company_id = 0` | Thông tin `contract_company_unknown`, không ra `contract_other_company` |
 | C22 | Đường kiểm với nhà cung cấp không tồn tại | 404 |
+| C23 | Mã có hồ sơ áp dụng chỉ có một giấy loại 7 đã hết hạn và một giấy loại khác còn hạn | Nhóm pháp lý sản phẩm không ra dòng hết hạn (giấy loại 7 bị bỏ); nhóm hợp đồng lấy từ bảng hợp đồng |
+| C24 | Bài canh: dữ liệu không có giấy loại 7, 20 mã đủ các nhãn 5 đến 8 | Nhãn và câu sau lớp lọc loại 7 trùng kết quả `check_product_legal` |
 
 ## 3. Người dùng thử (T), trên dev, theo việc hằng ngày của phòng
 
 Người thử: một người QLDL hoặc Điều phối của phòng Sản xuất, đăng nhập bằng tài khoản **vai trò mẫu Sản xuất** (không dùng quản trị),
 trên bộ dữ liệu giả (`DEMOGC...`). Tệp quét dùng một PDF trắng. Ghi mọi chỗ vướng vào bảng cuối mục.
 
-1. **Đánh dấu hợp đồng gia công.** Nhờ quản trị tích *Nơi gia công* cho nơi demo chưa bật; mở tab *Hợp đồng* của nơi đó, thấy dòng *Có N
-   hợp đồng chưa đánh dấu*, bấm *Đánh dấu cả N*; mở danh sách hợp đồng, bấm chip *Gia công*: cột *Còn lại* hiện số ngày.
+1. **Đánh dấu và tạo hợp đồng gia công.** Ở nơi demo chưa bật, bấm *Đánh dấu là nơi gia công*; mở tab *Hợp đồng*, thấy dòng *Có N hợp
+   đồng chưa đánh dấu*, bấm *Đánh dấu cả N*; bấm *Thêm hợp đồng* tạo một hợp đồng gia công mới (số bịa). Mở danh sách hợp đồng, bấm chip
+   *Gia công*: cột *Còn lại* hiện số ngày. Mở một hợp đồng demo sắp hết hạn, bấm *Gia hạn hợp đồng*, nhập ngày mới: nhãn đổi.
 2. **Thêm giấy phép kèm tệp.** Mở nơi gia công demo chưa có giấy, tab *Giấy phép*, thêm một giấy (số bịa) kèm tệp.
 3. **Gia hạn.** Bấm dòng giấy demo đã hết hạn, trong *Chi tiết giấy phép* bấm *Gia hạn*, nhập số và ngày mới; bật *Xem cả giấy đã thay*
    thì thấy giấy cũ. Với một giấy khác bấm *Đánh dấu đang gia hạn*, ghi chú: nhãn thành *Hết hạn, đang gia hạn*.
@@ -100,6 +111,6 @@ trên bộ dữ liệu giả (`DEMOGC...`). Tệp quét dùng một PDF trắng.
 |---|---|---|
 | T01 | Bài kiểm hợp đồng cũ (danh sách, lọc `expiry`, xếp *Hiệu lực*, xóa, xóa hàng loạt, phạm vi) trên dữ liệu không có hợp đồng gia công | Xanh, không sửa bài |
 | T02 | Chuông với hợp đồng thường hết hạn trong 20 ngày | Giữ nguyên câu và key cũ |
-| T03 | Công cụ MCP `contract_list_by_expiry`, `supplier_contracts`, `contract_count_by_status` | Kết quả y như trước: các công cụ chọn trường tường minh nên cột mới không lọt ra. Hợp đồng không có đường xuất Excel ở máy chủ, không cần ca |
+| T03 | Công cụ MCP `contract_list_by_expiry`, `supplier_contracts`, `contract_count_by_status`; `erp_read` tài nguyên hợp đồng | Ba công cụ đầu y như trước: chọn trường tường minh nên cột mới không lọt ra. `erp_read` lọc `expiry`: dữ liệu không có hợp đồng gia công thì y như trước; có hợp đồng gia công còn 45 ngày thì lọc `expiring` ra dòng đó (đổi có chủ ý, plan mục 4), nhãn `expiry_label` của công cụ vẫn theo 30. Hợp đồng không có đường xuất Excel ở máy chủ, không cần ca |
 | T04 | Giao diện cũ `frontend/` mở màn hợp đồng | Không lỗi vì trường mới (chỉ thêm khóa vào JSON) |
 | T05 | Thẻ Tổng quan *Hợp đồng sắp hết hạn* | Vẫn đếm theo 30 ngày |
