@@ -2,7 +2,18 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.0 | 05/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án đọc | — |
+| 1.1 | 14/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án đọc | — |
+
+## Cập nhật theo trả lời sửa 11–12/12 (bản 1.1, 14/12/2026)
+
+Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.
+
+| Câu | Phần cũ được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| KHO-1.4 | Mục 4 dòng *Hàng lỗi*, mâu thuẫn M4 | Đảo lại: hàng lỗi ở **kho lỗi riêng** của từng nơi. M4 đã giải theo hướng kho riêng (kho con Lỗi) | — |
+| SP-1.9 | Mục 3.1 | Phần khách mang qua chỉ chuyển thành *công ty chuẩn bị* khi công ty đã mua lại có hóa đơn; không thì là vật tư của khách | — |
+| KHO-6.7, KHO-7.3 | Mục Kho: giá, trừ vật tư | Bỏ điều kiện có hóa đơn mới nhập (giá tạm); trừ vật tư theo số sản xuất, không theo số thực nhận | — |
+| SP-2.3, SP-1.4, KH-5.1 | Mục Sản phẩm, mục 8 | Bốn trạng thái mã; BTPCT không quản tồn; phần nơi gia công làm ngay sau dữ liệu gốc | — |
 
 Nguồn: bảng trả lời bộ câu hỏi phòng Sản xuất bản 2.0, xuất từ trang hỏi đáp lúc 08:11 ngày 05/12/2026 (tệp
 `[DX] bang-tra-loi-cau-hoi-phong-sx-ban-2.0-20261205-0811.xlsx`, không đưa vào repo). Câu hỏi gốc ở

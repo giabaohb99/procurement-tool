@@ -2,7 +2,17 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.3 | 14/12/2026 | NSU209 (A1 Điều phối); Agent 2 viết bản 0.3 | Hiệu lực để lập trình. Viết lại theo bản phác 9 mà chủ dự án đã duyệt ngày 12/12/2026 (màu sắc, bố cục, cách bày theo bản phác) và các quyết định sau lượt rà | bao-CR-810 |
+| 0.5 | 14/12/2026 | NSU209 (A1 Điều phối); Agent 2 viết bản 0.3 | Hiệu lực để lập trình. Bản 0.4 thêm D15 (ghi nhận nội bộ giữa kho con; chỉ vào Lỗi, Hủy mới cần phiếu chuyển dạng hủy). Viết lại theo bản phác 9 mà chủ dự án đã duyệt ngày 12/12/2026 (màu sắc, bố cục, cách bày theo bản phác) và các quyết định sau lượt rà | bao-CR-810 |
+
+## Cập nhật theo trả lời sửa 11–12/12 (bản 0.5, 14/12/2026)
+
+Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](../../san-xuat/nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.
+
+| Câu | Phần cũ được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| KHO-2.3 | Mục 6 (biểu mẫu phiếu), màn 9 | Phiếu nhập mua có ô **mã đơn mua Misa** và **ảnh phiếu nhập** bắt buộc; thương hiệu bắt buộc (không tự đưa về DEGO khi bỏ trống) | Thêm hai ô, đổi luật ô thương hiệu |
+| KHO-7.2 | Mục 8 (câu báo) | Câu báo vượt tồn ghi số thiếu và vài giao dịch gần nhất, có liên kết mở sổ của mã | Sửa câu báo |
+| KHO-6.7 | Màn 7, màn 9 | Dòng nhập giá tạm có nhãn *giá tạm*; nhắc quá hạn chưa có hóa đơn | Theo việc giá tạm ở tệp 01 |
 
 Thay cho bản 0.2 (11/12/2026). Bản 0.2 viết theo mô hình kho cũ (kho tổng chỉ là tên gom, bốn ô cờ trên danh mục kho, công tắc dùng
 sổ kho, không vẽ bản phác). Phần còn đúng của bản 0.2 được giữ ở mục 6 (biểu mẫu phiếu), mục 7 (giấy tờ in), mục 8 (câu báo), mục 9
@@ -269,7 +279,7 @@ hàng*, nút *Mở sổ giao dịch của kho con* (KB02 lọc kho con). Thêm n
 | Loại kho con | Nút | Quyền | Làm gì |
 |---|---|---|---|
 | Chờ kiểm | **Kiểm xong: chuyển sang kho dùng được hoặc Lỗi** | `stock_doc.create` + `stock_doc.approve` | Mở hộp *Kiểm xong* (mục 9, việc 4): mỗi dòng ô *đạt* (mặc định bằng hết) và ô *không đạt*; gọi `POST /api/stock/subs/{id}/qc-done` (cụm c, chưa có đường) |
-| Lỗi, Hủy | *Lập phiếu chuyển ra* | `stock_doc.create` | Mở phiếu chuyển nháp, kho đi là kho con này. Hủy chỉ chuyển trong cùng kho vật lý hoặc xuất hủy (plan 2.2) |
+| Lỗi, Hủy | *Lập phiếu chuyển ra* | `stock_doc.create` | Lỗi: ra kho con khác cùng kho vật lý là **ghi nhận nội bộ** (D15), sang Hủy là phiếu chuyển dạng hủy, sang kho vật lý khác là chuyển hai bước. Hủy chỉ xuất hủy tại chỗ (plan 2.2) |
 
 Bảng kho con:
 
@@ -548,7 +558,7 @@ kho đến thuộc kho đó) · Chứng từ gốc (Đơn mua hàng, Yêu cầu 
 | Cột | Ghi chú |
 |---|---|
 | Số phiếu | Liên kết: phiếu chuyển mở màn 6, phiếu nhập mở màn 9, loại khác mở biểu mẫu phiếu (mục 6) |
-| Ngày · Loại phiếu | *Chuyển nội bộ* khi hai kho con cùng kho vật lý (một bước); *Chuyển* khi hai kho vật lý (hai bước) |
+| Ngày · Loại phiếu | *Ghi nhận nội bộ* khi hai kho con cùng kho vật lý (ẩn mặc định, D15); *Chuyển lỗi / hủy* khi vào kho con Lỗi hoặc Hủy; *Chuyển* khi hai kho vật lý (hai bước) |
 | Lý do nhập xuất | Tên loại nhập xuất |
 | Từ kho › kho con · Đến kho › kho con | Dạng *DEGOCT › Bao bì*; không có ghi *-* xám |
 | Chứng từ gốc | *ĐMH DMH00530*, *YCSX0041*, *Sự cố SC0012*... liên kết |
@@ -556,7 +566,7 @@ kho đến thuộc kho đó) · Chứng từ gốc (Đơn mua hàng, Yêu cầu 
 | Trạng thái | Nhãn *Nháp* / *Đã xác nhận* (xanh) / *Đang vận chuyển* (tím) kèm số ngày, quá 7 ngày thêm nhãn đỏ *quá 10 ngày* / *Đã hủy* (xám) kèm *bởi <số phiếu hủy>* |
 | Người lập | |
 
-Chú thích dưới bảng (lời bản phác): *Chuyển nội bộ (giữa hai kho con của cùng một kho) xác nhận một lần là xong. Chuyển giữa hai kho vật lý đi hai
+Chú thích dưới bảng (sửa theo D15): *Ghi nhận nội bộ (giữa hai kho con của cùng một kho) lưu là xong, không cần giấy tờ; chỉ hàng vào Lỗi hoặc Hủy mới có phiếu chuyển dạng hủy. Chuyển giữa hai kho vật lý đi hai
 bước: xác nhận xuất thì hàng sang Đang vận chuyển, kho đến bấm Nhận hàng thì hàng mới vào kho đến. Phiếu đã xác nhận không sửa, không xóa;
 muốn bỏ thì bấm Hủy, máy tự lập phiếu hủy ngược lại.* Nhóm phiếu do máy tách (Kiểm xong, nhận có phần lỗi) hiện liền nhau, chung chứng từ gốc
 (plan 4.3).
@@ -810,13 +820,13 @@ Mỗi việc ghi đúng các bước người dùng bấm. Ví dụ số theo d�
 | # | Việc | Ai | Các bước | Kết quả thấy ngay |
 |---|---|---|---|---|
 | 1 | Hàng mua về, nhận theo ĐMH | Thủ kho | *Nhận hàng theo ĐMH* › mở đơn DMH00512 › ghi lần nhận: gõ số thực nhận; ô kho con đã điền **kho con nhận mặc định** theo phân loại hàng (chai về *Bao bì*), đổi được sang Chờ kiểm, Lỗi cùng kho vật lý › *Lưu* | Phiếu nhập tự sinh và xác nhận; Bao bì của DEGOCT tăng 5.000; ĐMH ghi đã nhận. Màn 2 cột Bao bì tăng ngay |
-| 2 | Nhận theo ĐMH có phần lỗi | Thủ kho | Như việc 1, gõ thêm số lỗi (ví dụ 50 trên 5.000) › *Lưu* | Máy nhập cả 5.000 vào Bao bì rồi tự lập phiếu chuyển nội bộ 50 sang Lỗi (một lần bấm, hai phiếu chung chứng từ gốc). Lần giao ĐMH chỉ có một kho |
+| 2 | Nhận theo ĐMH có phần lỗi | Thủ kho | Như việc 1, gõ thêm số lỗi (ví dụ 50 trên 5.000) › *Lưu* | Máy nhập cả 5.000 vào Bao bì rồi tự lập phiếu chuyển dạng hủy 50 sang Lỗi (một lần bấm, hai phiếu chung chứng từ gốc, D15). Lần giao ĐMH chỉ có một kho |
 | 3 | Hàng về chưa có kết quả kiểm | Thủ kho | Như việc 1, chọn kho con *Chờ kiểm* | NL0052 200 kg nằm ở Chờ kiểm: tính vào tồn tại kho, **không** dùng được, không bù thiếu; cột Tình trạng nhãn vàng |
-| 4 | Kiểm xong | Thủ kho (QA báo kết quả) | *Danh mục kho* › DEGOCT › chọn kho con *Chờ kiểm* › **Kiểm xong** (hoặc nút ở phiếu nhập, màn 9) › ô *đạt* mặc định 200, gõ đạt 180, không đạt 20 › *Xác nhận* | Máy lập hai phiếu chuyển trong một giao dịch: 180 sang Nguyên liệu, 20 sang Lỗi. Tồn tại kho vẫn 200; dùng được tăng 180 |
-| 5 | Phát hiện hàng lỗi trong kho | Thủ kho | Màn 2 › *Lập phiếu ▾* › *Chuyển* › kho đi *DEGOCT › Bao bì*, kho đến *DEGOCT › Lỗi*, mã, số › *Lưu nháp* › *Xác nhận* | Chuyển nội bộ một bước: Bao bì giảm 180, Lỗi tăng 180; tồn tại kho không đổi |
+| 4 | Kiểm xong | Thủ kho (QA báo kết quả) | *Danh mục kho* › DEGOCT › chọn kho con *Chờ kiểm* › **Kiểm xong** (hoặc nút ở phiếu nhập, màn 9) › ô *đạt* mặc định 200, gõ đạt 180, không đạt 20 › *Xác nhận* | Trong một giao dịch: máy ghi nhận nội bộ 180 sang Nguyên liệu, lập phiếu chuyển dạng hủy 20 sang Lỗi (D15). Tồn tại kho vẫn 200; dùng được tăng 180 |
+| 5 | Phát hiện hàng lỗi trong kho | Thủ kho | Màn 2 › *Lập phiếu ▾* › *Chuyển lỗi / hủy* › kho đi *DEGOCT › Bao bì*, kho đến *DEGOCT › Lỗi*, mã, số, lý do › *Xác nhận* | Phiếu chuyển dạng hủy (D15), một bước: Bao bì giảm 180, Lỗi tăng 180; tồn tại kho không đổi |
 | 6 | Chuyển hàng sang kho vật lý khác | Thủ kho kho đi | *Lập phiếu ▾* › *Chuyển* › kho đi *DEGOCT › Bao bì*, kho đến **AGRI** (kho vật lý) › mã CHA0012, 1.000 › *Lưu nháp* › *In phiếu* đề nghị chuyển kho › *Xác nhận* | DEGOCT Bao bì giảm 1.000; Đang vận chuyển tăng 1.000; Kho tổng vẫn 11.550. Phiếu hiện ở thẻ *Đang vận chuyển* (màn 5), bảng *Đang vận chuyển* (màn 3), cột *Đang tới* của AGRI |
 | 7 | Nhận hàng chuyển tới | Thủ kho kho đến | Menu *Hàng đang vận chuyển* › mở PCK00041 › **Nhận hàng** › gõ thực nhận 980; kho con nhận *Hàng DEGO* đã điền sẵn; phần thiếu 20 chọn một trong ba › **Xác nhận nhận hàng** | *Vẫn còn đang đi*: 20 nằm lại ở Đang vận chuyển, nhận tiếp lần sau. *Hao hụt*: máy lập phiếu xuất hao hụt 20, Kho tổng còn 11.530. *Hàng lỗi*: 20 vào Lỗi của AGRI, Kho tổng vẫn 11.550 |
-| 8 | Đưa hàng vào chờ hủy, rồi tiêu hủy | Thủ kho, kế toán | (a) Chọn kho con *Lỗi* ở màn 2 › *Lập phiếu chuyển ra* › kho đến *DEGOCT › Hủy*, 30 › xác nhận. (b) Khi có biên bản: chọn kho con *Hủy* › *Lập phiếu ▾ › Xuất* loại *Tiêu hủy* › đính biên bản › xác nhận | (a) Màn kho: tồn tại kho giảm 30, cột Hủy tăng 30, giá trị màn kho giảm 88.500; báo cáo kế toán **chưa** coi là xuất. (b) Lúc này mới là xuất, cả trên báo cáo kế toán. Hàng ở Hủy không chuyển sang kho vật lý khác |
+| 8 | Đưa hàng vào chờ hủy, rồi tiêu hủy | Thủ kho, kế toán | (a) Chọn kho con *Lỗi* ở màn 2 › *Lập phiếu chuyển ra* › kho đến *DEGOCT › Hủy*, 30, lý do › xác nhận (phiếu chuyển dạng hủy, D15). (b) Khi có biên bản: chọn kho con *Hủy* › *Lập phiếu ▾ › Xuất* loại *Tiêu hủy* › đính biên bản › xác nhận | (a) Màn kho: tồn tại kho giảm 30, cột Hủy tăng 30, giá trị màn kho giảm 88.500; báo cáo kế toán **chưa** coi là xuất. (b) Lúc này mới là xuất, cả trên báo cáo kế toán. Hàng ở Hủy không chuyển sang kho vật lý khác |
 | 9 | Xem một mã | Ai có quyền xem tồn | *Tồn kho* › gõ CHA0012 › bấm mã › màn 7 xem tại Kho tổng › đổi *Đang xem tại* sang Dego Cần Thơ › bấm số phiếu ở sổ › bấm chứng từ gốc | Lần ngược từ con số tới phiếu, tới ĐMH và đề nghị thanh toán |
 | 10 | Xuất cho tặng, mẫu thử, hao hụt | Điều phối | Màn 2 › *Lập phiếu ▾* › *Xuất* › chọn loại nhập xuất, kho con, thương hiệu, mã, số, người nhận › *Lưu nháp* › **In** phiếu đề nghị để lấy chữ ký › *Xác nhận* | Dòng hiện tồn trước, tồn sau; vượt tồn thì ô tồn sau đỏ |
 | 11 | Phiếu đã xác nhận bị sai | Quản lý sản xuất | Mở phiếu › **Hủy phiếu** › gõ lý do › đồng ý › **Sao chép** phiếu cũ, sửa, lưu, xác nhận | Phiếu cũ *Đã hủy* kèm phiếu hủy; tồn về như trước. Nhóm phiếu do máy tách thì hủy cả nhóm |
@@ -901,6 +911,7 @@ con, bảng kê bỏ phiếu chuyển giữa hai kho con cùng mã Misa, giá tr
 | D12 | Theo đề xuất | Phần C |
 | D13 | **Có lọc**: thủ kho chỉ thấy kho vật lý được giao (plan dòng 209), làm ở cụm (b); màn 10 dùng `stock.read` | Phần A cụm (b) |
 | D14 | Theo đề xuất | Phần A cụm (c) |
+| D15 | **Chủ dự án chốt 14/12/2026.** Chuyển giữa hai kho con cùng kho vật lý là **ghi nhận nội bộ**: một bước, máy xác nhận ngay, không nháp, không duyệt, không in, không bắt lý do; danh sách Phiếu kho ẩn mặc định, sổ vẫn hiện. Chỉ đưa hàng **vào Lỗi hoặc Hủy** mới cần **phiếu chuyển dạng hủy** (có số, bắt lý do, in được). Plan bản 0.5 mục 4.1 | Phần A cụm (c), rồi C |
 
 ## 12. Điểm tự quyết khi lập trình
 

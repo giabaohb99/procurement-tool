@@ -2,7 +2,16 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 10/12/2026 | NSU209 (A1 Điều phối) | Nháp, chưa chạy thử | Cấp số CR khi bắt đầu làm |
+| 0.2 | 14/12/2026 | NSU209 (A1 Điều phối) | Nháp, chưa chạy thử | Cấp số CR khi bắt đầu làm |
+
+## Cập nhật theo trả lời sửa 11–12/12 (bản 0.2, 14/12/2026)
+
+Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](../../san-xuat/nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.
+
+| Câu | Phần cũ được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| KHO-5.2 | Mục 1 (danh mục KB01..KB14) | Báo cáo theo người nhận. **Kinh doanh:** tồn theo thương hiệu, hàng sắp thiếu, tồn lâu, phí lưu kho, tiến độ. **Kế toán:** xuất nhập tồn tháng, biên bản đối chiếu tồn, công nợ, giá vốn thực tế, hàng chưa có hóa đơn. **Ban giám đốc:** tổng giá trị tồn, tồn lâu, sự cố, công nợ | Đối chiếu với KB01..KB14: thêm cột *người nhận*; ba báo cáo có thể chưa có (phí lưu kho, hàng chưa có hóa đơn, biên bản đối chiếu tồn) ghi vào danh mục báo cáo |
+| KHO-6.7 | KB về giá trị tồn | Hàng nhập với giá tạm phải nhận ra được trên báo cáo (cờ *giá tạm*); thêm lọc *chỉ giá tạm* | Theo việc giá tạm ở tệp 01 |
 
 Đi cùng [01. Cơ sở dữ liệu sổ kho](01-co-so-du-lieu-so-kho.md); từ ngữ xem [00. Giải thích từ ngữ](00-giai-thich-tu-ngu.md).
 Tệp này trả lời: phần Kho có **những báo cáo nào**, mỗi báo cáo ai dùng, lọc theo gì, hiện cột gì, tính ra sao, và **chỉ mục nào**

@@ -2,11 +2,20 @@
 
 | | |
 |---|---|
-| Bản | 0.1 |
-| Ngày | 09/12/2026 |
+| Bản | 0.2 |
+| Ngày | 14/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | — |
+
+## Cập nhật theo trả lời sửa 11–12/12 (bản 0.2, 14/12/2026)
+
+Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](../nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.
+
+| Câu | Phần cũ được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| KHO-5.2 | Báo cáo kho | Báo cáo theo người nhận (Kinh doanh, Kế toán, Ban giám đốc), như tệp Kho 02 | Thêm cột người nhận; báo cáo chưa có ghi *chưa* |
+| KH-3.5 | Báo cáo điều hành | Dự chi theo nơi gia công, theo ngày / tuần / tháng; khối lượng công việc; KPI (bảng KPI phòng gửi sau) | Thêm ba dòng, màn thay thế *chưa* |
 
 ## Mục đích
 
