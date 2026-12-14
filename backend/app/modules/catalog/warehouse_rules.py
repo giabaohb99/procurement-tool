@@ -153,21 +153,40 @@ def is_purchasing_warehouse(warehouse: Warehouse, parent_level: int | None = Non
     return not real_sub and not warehouse.is_group and not system_type
 
 
-def warehouse_labels(db: Session, warehouse_ids) -> dict[int, str]:
-    """Tên kho dùng trong câu báo (L7 chạy thử 14/12): kho con của kho vật lý ghi kèm tên kho vật lý *Kho Lab Dego › Hủy*, vì một
-    công ty có hàng chục kho con cùng tên Hủy, Lỗi, Chờ kiểm. Kho khác giữ tên."""
+def site_names(db: Session, warehouse_ids) -> dict[int, str]:
+    """Tên kho vật lý chứa mỗi kho con. Không có khi kho là kho vật lý, kho tổng, kho cũ chưa xếp (không cha) hoặc kho con của kho
+    hệ thống (Đang vận chuyển, Kho cảng: tên kho con đã đủ nghĩa). MỘT hàm cho màn danh sách phiếu và mọi câu báo (bản rà vòng 3
+    N11)."""
+    from app.core.stock_codes import SYSTEM_SITE_TYPES
+
     ids = {i for i in warehouse_ids if i}
     if not ids:
         return {}
-    rows = {w.id: w for w in db.query(Warehouse).filter(Warehouse.id.in_(ids)).all()}
-    parent_ids = {w.parent_id for w in rows.values() if w.parent_id and int(w.level if w.level is not None else 2) == 2}
-    parents = {p.id: p for p in db.query(Warehouse).filter(Warehouse.id.in_(parent_ids)).all()} if parent_ids else {}
-    out = {}
-    for wid, w in rows.items():
-        parent = parents.get(w.parent_id)
-        is_site = parent is not None and int(parent.level if parent.level is not None else 2) == 1
-        out[wid] = f"{parent.name} › {w.name}" if is_site else w.name
-    return out
+    subs = db.query(Warehouse.id, Warehouse.parent_id).filter(
+        Warehouse.id.in_(ids), Warehouse.level == int(WarehouseLevel.SUB), Warehouse.parent_id.isnot(None)).all()
+    if not subs:
+        return {}
+    parents = {i: (name, int(wtype or 0)) for i, name, wtype in db.query(Warehouse.id, Warehouse.name, Warehouse.warehouse_type)
+               .filter(Warehouse.id.in_({p for _, p in subs}), Warehouse.level == int(WarehouseLevel.SITE)).all()}
+    return {i: parents[p][0] for i, p in subs if p in parents and parents[p][1] not in SYSTEM_SITE_TYPES}
+
+
+def warehouse_labels(db: Session, warehouse_ids) -> dict[int, str]:
+    """Tên kho dùng trong câu báo (L7 chạy thử 14/12): kho con của kho vật lý ghi *Kho vật lý › Kho con* (*Kho Lab Dego › Hủy*), vì
+    một công ty có hàng chục kho con cùng tên Hủy, Lỗi, Chờ kiểm. Kho khác giữ tên (luật ở `site_names`)."""
+    ids = {i for i in warehouse_ids if i}
+    if not ids:
+        return {}
+    sites = site_names(db, ids)
+    return {wid: f"{sites[wid]} › {name}" if wid in sites else name
+            for wid, name in db.query(Warehouse.id, Warehouse.name).filter(Warehouse.id.in_(ids)).all()}
+
+
+def warehouse_label(db: Session, warehouse) -> str:
+    """Tên một kho cho câu báo, theo `warehouse_labels`."""
+    if warehouse is None:
+        return ""
+    return warehouse_labels(db, [warehouse.id]).get(warehouse.id, warehouse.name)
 
 
 def get_descendant_ids(db: Session, warehouse_id: int) -> list[int]:

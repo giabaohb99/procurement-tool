@@ -17,7 +17,7 @@ from app.core.stock_codes import (PoSyncMode, StockDocStatus, StockDocType, Stoc
                                   SubWarehouseKind, TransferKind, WarehouseLevel, WarehouseType)
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
-from app.modules.catalog.warehouse_rules import get_descendant_ids
+from app.modules.catalog.warehouse_rules import get_descendant_ids, warehouse_label
 from app.modules.product.model import Product
 from app.modules.purchase_order.model import PODelivery, POItem
 
@@ -116,7 +116,7 @@ def _check_header(ctx: DocContext) -> list[Issue]:
     return out
 
 
-def _check_warehouses(ctx: DocContext) -> list[Issue]:
+def _check_warehouses(db: Session, ctx: DocContext) -> list[Issue]:
     """Luật 3: kho bật sổ kho sản xuất, đang dùng, không phải kho tổng. Phiếu hủy được miễn."""
     if ctx.is_reversal:
         return []
@@ -128,9 +128,9 @@ def _check_warehouses(ctx: DocContext) -> list[Issue]:
             #  bao-CR-810 phần A: chỉ kho con (cấp 2) có tồn; Kho tổng và kho vật lý chỉ cộng số.
             out.append(_block(3, f"{label} \"{warehouse.name}\" là kho tổng hoặc kho vật lý, không lập phiếu thẳng vào; chọn kho con"))
         elif not warehouse.uses_stock_ledger:
-            out.append(_block(3, f"{label} \"{warehouse.name}\" chưa bật sổ kho sản xuất"))
+            out.append(_block(3, f"{label} \"{warehouse_label(db, warehouse)}\" chưa bật sổ kho sản xuất"))
         elif not warehouse.is_active:
-            out.append(_block(3, f"{label} \"{warehouse.name}\" đang ngưng dùng"))
+            out.append(_block(3, f"{label} \"{warehouse_label(db, warehouse)}\" đang ngưng dùng"))
     return out
 
 
@@ -156,7 +156,7 @@ def _check_held_owner(db: Session, ctx: DocContext) -> list[Issue]:
             continue
         own = int(line.owner_type or StockOwner.OWN) == StockOwner.OWN
         if kind == SubWarehouseKind.HELD and own:
-            out.append(_block(31, f"Dòng {line.line_no}: kho \"{target.name}\" là kho Giữ hộ, chọn chủ hàng (khách hoặc nơi gia "
+            out.append(_block(31, f"Dòng {line.line_no}: kho \"{warehouse_label(db, target)}\" là kho Giữ hộ, chọn chủ hàng (khách hoặc nơi gia "
                                   "công)", line.line_no))
         elif kind != SubWarehouseKind.HELD and not own:
             out.append(_block(31, f"Dòng {line.line_no}: hàng của người khác chỉ vào kho con Giữ hộ", line.line_no))
@@ -173,7 +173,7 @@ def _check_period(db: Session, ctx: DocContext) -> list[Issue]:
         closed = db.query(StockPeriod.id).filter(StockPeriod.warehouse_id == warehouse.id, StockPeriod.period == period,
                                                  StockPeriod.status == PERIOD_CLOSED).first()
         if closed:
-            out.append(_block(8, f"Tháng {ctx.doc.doc_date:%m/%Y} của kho \"{warehouse.name}\" đã chốt sổ"))
+            out.append(_block(8, f"Tháng {ctx.doc.doc_date:%m/%Y} của kho \"{warehouse_label(db, warehouse)}\" đã chốt sổ"))
     return out
 
 
@@ -499,7 +499,7 @@ def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_make
     """Mọi luật kiểm trước khi tính tồn. Trả cả lỗi chặn lẫn cảnh báo; nơi gọi tách theo `level`."""
     issues = _check_header(ctx)
     issues += _check_backdate(ctx)
-    issues += _check_warehouses(ctx)
+    issues += _check_warehouses(db, ctx)
     issues += _check_held_owner(db, ctx)
     issues += _check_period(db, ctx)
     issues += _check_lines(ctx)

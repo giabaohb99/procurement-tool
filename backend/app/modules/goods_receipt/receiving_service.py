@@ -251,7 +251,7 @@ def _progress_subquery(db: Session):
 
 
 def list_pos(db: Session, access: Access, params, pg: dict) -> dict:
-    """Danh sách 5.1. Lọc `warehouse_code`, `company_id`, `brand_id` (0 là *Dùng chung*), `receipt_state`, `q`; xếp tại máy chủ."""
+    """Danh sách 5.1. Lọc `warehouse_code`, `company_id`, `brand_id` (0 là mã chưa có thương hiệu), `receipt_state`, `q`; xếp tại máy chủ."""
     from app.modules.company.model import Company
 
     progress = _progress_subquery(db)
@@ -342,7 +342,7 @@ def get_filter_options(db: Session, access: Access) -> dict:
              .order_by(ProductBrand.name).all() if any(brand_ids) else [])
     brands = [{"id": i, "name": n} for i, n in named]
     if None in brand_ids:
-        brands.append({"id": 0, "name": "Dùng chung"})
+        brands.append({"id": 0, "name": "Chưa có thương hiệu (nhập kho là DEGO)"})     # mã chưa gán thương hiệu: nhập kho lấy DEGO (bản rà vòng 3 C4)
     return {"my_warehouses": [_row(w) for w in sorted(mine, key=lambda w: w.code or "") if not w.is_group],
             "warehouses": [_row(by_code[c]) for c in sorted(codes) if c in by_code],
             "companies": [{"id": i, "name": n} for i, n in companies], "brands": brands}
@@ -384,7 +384,7 @@ def _next_delivery_no(db: Session, item_id: int) -> int:
     return int(top or 0) + 1
 
 
-def _check_receipt_input(access: Access, view: PoView, item: POItem, delivery: PODelivery | None,
+def _check_receipt_input(db: Session, access: Access, view: PoView, item: POItem, delivery: PODelivery | None,
                          warehouse: Warehouse | None, qty: Decimal, when: date) -> None:
     reasons = view.delivery_reasons(delivery, item) if delivery is not None else view.item_reasons(item)
     if reasons:
@@ -392,8 +392,9 @@ def _check_receipt_input(access: Access, view: PoView, item: POItem, delivery: P
     if warehouse is None or warehouse.is_group or not warehouse.is_active:
         raise HTTPException(400, "Kho nhận không tồn tại, đã ngưng dùng hoặc là kho tổng")
     if not _receivable(warehouse):
-        parent = access.warehouses.get(warehouse.parent_id) if warehouse.parent_id else None
-        label = f"{parent.name} › {warehouse.name}" if parent is not None else warehouse.name     # L7: kèm tên kho vật lý
+        from app.modules.catalog.warehouse_rules import warehouse_label
+
+        label = warehouse_label(db, warehouse)       # L7, bản rà vòng 3 N11: *Kho vật lý › Kho con*
         raise HTTPException(400, f"Kho {label} là kho Giữ hộ hoặc Hủy: không nhận hàng mua; chọn kho Dùng được, "
                                  "Chờ kiểm hoặc Lỗi")
     if warehouse.id not in {w.id for w in allowed_warehouses(access, view)}:
@@ -428,7 +429,7 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
     qty = _dec(data.qty)
     when = data.receipt_date or vn_today()
     try:
-        _check_receipt_input(access, view, item, delivery, warehouse, qty, when)
+        _check_receipt_input(db, access, view, item, delivery, warehouse, qty, when)
     except HTTPException:
         db.rollback()
         raise

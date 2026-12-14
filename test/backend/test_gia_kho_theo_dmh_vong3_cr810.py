@@ -5,7 +5,7 @@
 - N3: giá mua gần nhất, ĐMH không ghi công ty thì lấy công ty của kho trên dòng.
 - N4: nhập theo đơn vị giao dịch, giá 0, chi phí kèm tính vào tồn: không mất chi phí kèm khi giá đổi.
 - L2a / L2b: một kho không ghi được thì các kho khác vẫn ghi; có dòng nhật ký trên ĐMH, câu báo người bấm Sửa giá nói rõ.
-- L3: dòng nhập một luật thương hiệu (thương hiệu của mã, không có thì Dùng chung).
+- L3: dòng nhập một luật thương hiệu ở mọi lối nhập: thương hiệu của mã, không có thì DEGO (bản rà vòng 3 C4, A1 chốt lại).
 - L5: hủy phiếu nhập bị chặn thì câu báo nêu phiếu đã lấy hàng đi. L7: câu báo kho con kèm tên kho vật lý. L8: thẻ kho ghi phiếu hủy.
 """
 from decimal import Decimal
@@ -218,7 +218,50 @@ def test_phieu_nhap_lap_tay_bo_trong_thuong_hieu_lay_thuong_hieu_cua_ma(env):
     assert _brand_for(env.db, env.chai, env.kho.id) == env.ida.id
     env.chai.brand_id = None
     env.db.commit()
-    assert _brand_for(env.db, env.chai, env.kho.id) is None          # mã không thương hiệu: Dùng chung, không lùi về DEGO
+    assert _brand_for(env.db, env.chai, env.kho.id) is None          # danh mục chưa có DEGO: Dùng chung
+    dego = _dego(env)
+    assert _brand_for(env.db, env.chai, env.kho.id) == dego.id       # mã không thương hiệu: DEGO (C4)
+    doc = make_doc(env, 1, "NHAP_KHAC", [{"qty": "5", "brand_id": None}])
+    assert env.db.query(StockDocLine.brand_id).filter(StockDocLine.doc_id == doc.id).scalar() == dego.id
+
+
+def _dego(env):
+    from app.modules.product.model import ProductBrand
+
+    dego = ProductBrand(code="DEGO", name="DEGO", default_company_id=env.company.id, is_active=True)
+    env.db.add(dego)
+    env.db.commit()
+    return dego
+
+
+def test_ton_ban_dau_roi_nhan_theo_dmh_cung_ma_cung_kho_mot_dong_ton(env):
+    """Bản rà vòng 3 C4: tồn ban đầu và nhận theo ĐMH của mã chưa có thương hiệu cùng về DEGO, không tách hai dòng tồn."""
+    from datetime import date
+
+    from app.core.stock_codes import ReceiptDeltaCause
+    from app.modules.purchase_order.model import PODelivery
+    from app.modules.stock import po_receipt_sync, receipt_delta
+    from app.modules.stock.model import StockBalance, StockDoc
+    from app.modules.stock.opening_import import OpeningRow, apply_opening, plan_opening
+
+    dego = _dego(env)
+    assert env.chai.brand_id is None
+    rows = [OpeningRow("TỒN KHO dòng 5", env.kho.name, "", env.chai.code, D(10), 1, date(2026, 6, 1))]
+    plan = plan_opening(env.db, rows, default_company_id=env.company.id, suggest_price=False)
+    assert not plan.errors and not plan.new_brands
+    assert [ln["brand_id"] for lines in plan.docs.values() for ln in lines] == [dego.id]
+    apply_opening(env.db, plan, as_of=date(2026, 12, 1))
+    assert post(env, env.db.query(StockDoc).one()).posted
+    po, item, (d1,) = make_po(env)
+    before = receipt_delta.snapshot(env.db, po)
+    env.db.query(PODelivery).filter(PODelivery.id == d1.id).one().received_qty = 6
+    env.db.flush()
+    receipt_delta.capture(env.db, po, before, 7, ReceiptDeltaCause.PO_SAVE)
+    env.db.commit()
+    assert po_receipt_sync.sync_po(env.db, po.id, 7) == []
+    env.db.expire_all()
+    rows = env.db.query(StockBalance).filter(StockBalance.product_id == env.chai.id, StockBalance.warehouse_id == env.kho.id).all()
+    assert [(r.brand_id, D(str(r.qty))) for r in rows] == [(dego.id, D(16))]
 
 
 def test_huy_phieu_nhap_khi_hang_da_chuyen_cau_bao_neu_phieu_chuyen(env):

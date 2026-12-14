@@ -12,11 +12,15 @@ Chia phần chênh (A1 chốt 14/12/2026, bản rà D18/D19 vòng 2 C3 + N1):
    khác cùng công ty (hàng đã chuyển đi). Không lần theo từng phiếu chuyển.
 3. Giá giảm: mỗi dòng tồn chỉ giảm tới hết giá trị đang có (không âm); phần vượt vào chi phí.
 4. Bất biến: vào tồn + vào chi phí = phần chênh (= (giá mới − giá cũ) × số nhập khi chưa có phiếu tay).
+5. Chia trên phần chênh CỘNG DỒN từ lúc nhập (giá hiện tại − giá lúc nhập) như thể lần đầu, rồi chỉ ghi phần khác so với những gì
+   các phiếu ngầm trước đã ghi vào từng dòng tồn (bản rà vòng 3 N6, A1 chốt). Sửa giá A → B → A khi tồn không đổi thì mọi dòng tồn
+   và phần chi phí về đúng như cũ. Phần đã ghi vào dòng tồn nay hết hàng đã ra theo hàng xuất, tính như đã vào chi phí.
 Mỗi kho một phiếu ngầm; dòng chi phí mang ghi chú `posting_service.PO_EXPENSE_NOTE` ở kho của phiếu nhập. Dòng sổ cũ không sửa.
 
 Phần chênh = giá trị theo giá ĐMH hiện tại − (giá trị lúc nhập + các phiếu NGẦM theo ĐMH đã xác nhận trỏ vào dòng đó). Phiếu điều
 chỉnh người lập tay không tính vào và không bị máy bù lại. Chênh dưới 1 đồng thì bỏ qua (lệch do làm tròn). Tính lại từ đầu mỗi lần
-nên gọi bao nhiêu lần cũng đúng; khóa phiếu nhập và khóa ghi các dòng tồn của mã (một lần, theo thứ tự id) trước khi tính.
+nên gọi bao nhiêu lần cũng đúng; khóa phiếu nhập rồi khóa ghi các dòng tồn của mã theo CÙNG thứ tự khóa với hàm xác nhận phiếu
+(`BalanceKey.order`, bản rà vòng 3 N7) trước khi tính; kẹt khóa thì như ghi cùng lúc (`ConcurrentWrite`), thử lại.
 
 Móc ở `po_receipt_sync.sync_po` và cuối các hàm sửa giá của ĐMH, SAU commit của ĐMH; tự commit từng phiếu, nuốt mọi lỗi: không bao
 giờ chặn việc của Thu mua. Một kho không ghi được thì bỏ kho đó, các kho khác vẫn ghi (L2a); lần lưu đơn sau tính lại phần còn
@@ -108,15 +112,63 @@ def _receipt_doc_ids(db: Session, po_id: int) -> list[int]:
                     StockDoc.po_sync_mode.in_(_PRICED_MODES)).distinct().order_by(StockDoc.id).all()]
 
 
+def _row_key(row) -> tuple:
+    """Khóa so một dòng tồn với dòng phiếu ngầm đã ghi (kho, thương hiệu, tình trạng, lô; cùng công ty, hàng của mình)."""
+    return (row.warehouse_id, row.brand_id, int(row.condition or 1), row.lot_id)
+
+
 def _lock_on_hand(db: Session, company_id: int, product_ids: set[int]) -> dict[int, list[StockBalance]]:
-    """Các dòng tồn đang có hàng của các mã, hàng của mình, ở mọi kho cùng công ty; khóa ghi MỘT lần theo thứ tự id (bản rà vòng 2
-    N5: khóa đọc rồi khóa ghi cùng dòng dễ deadlock khi hai lần đồng bộ chạy cùng lúc)."""
-    rows = (db.query(StockBalance).filter(StockBalance.company_id == company_id, StockBalance.product_id.in_(product_ids or {0}),
-                                          StockBalance.owner_type == int(StockOwner.OWN), StockBalance.qty > 0)
-            .order_by(StockBalance.id).with_for_update().populate_existing().all())
+    """Các dòng tồn đang có hàng của các mã, hàng của mình, ở mọi kho cùng công ty; khóa ghi từng dòng theo `BalanceKey.order`
+    như `posting_service._lock_balances` (bản rà vòng 3 N7: khóa theo id lệch thứ tự với phiếu chuyển cùng mã dễ kẹt khóa). Một
+    lần khóa ghi, không đọc trước rồi khóa sau (bản rà vòng 2 N5). Kẹt khóa: `ConcurrentWrite`."""
+    from sqlalchemy.exc import OperationalError
+
+    from .po_receipt_sync import is_lock_error
+    from .posting_service import BalanceKey, ConcurrentWrite
+
+    keys = (db.query(StockBalance.id, StockBalance.company_id, StockBalance.warehouse_id, StockBalance.product_id,
+                     StockBalance.brand_id, StockBalance.condition, StockBalance.lot_id, StockBalance.owner_type,
+                     StockBalance.owner_id)
+            .filter(StockBalance.company_id == company_id, StockBalance.product_id.in_(product_ids or {0}),
+                    StockBalance.owner_type == int(StockOwner.OWN), StockBalance.qty > 0).all())
+    ordered = sorted(keys, key=lambda k: BalanceKey(k.company_id, k.warehouse_id, k.product_id, k.brand_id, int(k.condition or 1),
+                                                    k.lot_id, int(k.owner_type), int(k.owner_id or 0)).order())
     out: dict[int, list[StockBalance]] = {}
-    for row in rows:
-        out.setdefault(row.product_id, []).append(row)
+    try:
+        for key in ordered:
+            row = (db.query(StockBalance).filter(StockBalance.id == key.id).with_for_update().populate_existing().one())
+            if _dec(row.qty) > 0:          # đã hết hàng giữa lúc tìm và lúc khóa: bỏ
+                out.setdefault(row.product_id, []).append(row)
+    except OperationalError as exc:
+        if is_lock_error(exc):
+            db.rollback()
+            raise ConcurrentWrite() from None
+        raise
+    return out
+
+
+def _written_by_row(db: Session, line_ids) -> dict[int, dict[tuple, Decimal]]:
+    """Dòng nhập -> khóa dòng tồn -> phần các phiếu NGẦM theo ĐMH đã xác nhận, chưa hủy, đã ghi VÀO GIÁ TRỊ TỒN của dòng đó
+    (`amount`; phần vào chi phí không tính)."""
+    from .posting_service import PO_EXPENSE_NOTE
+
+    line_ids = {i for i in line_ids if i}
+    if not line_ids:
+        return {}
+    rows = (db.query(StockDocLine.ref_line_id, StockDoc.warehouse_id, StockDocLine.brand_id, StockDocLine.condition,
+                     StockDocLine.lot_id, StockDocLine.amount, StockDocLine.note)
+            .join(StockDoc, StockDoc.id == StockDocLine.doc_id)
+            .filter(StockDocLine.ref_line_id.in_(line_ids), StockDocLine.qty == 0,
+                    StockDoc.doc_type == int(StockDocType.ADJUSTMENT), StockDoc.status == int(StockDocStatus.POSTED),
+                    StockDoc.reverses_doc_id.is_(None), StockDoc.is_auto.is_(True),
+                    StockDoc.source_type == int(StockSourceType.PURCHASE_ORDER)).all())
+    out: dict[int, dict[tuple, Decimal]] = {}
+    for ref, warehouse_id, brand_id, condition, lot_id, amount, note in rows:
+        if (note or "") == PO_EXPENSE_NOTE:
+            continue
+        key = (warehouse_id, brand_id, int(condition or 1), lot_id)
+        bucket = out.setdefault(ref, {})
+        bucket[key] = bucket.get(key, ZERO) + _dec(amount)
     return out
 
 
@@ -134,28 +186,41 @@ def _take_by_qty(rows: list[StockBalance], need: Decimal) -> list[tuple[StockBal
     return [(r, need * _dec(r.qty) / total) for r in rows]
 
 
-def _split(doc: StockDoc, line: StockDocLine, delta: Decimal, rows: list[StockBalance],
+def _split(doc: StockDoc, line: StockDocLine, cumulative: Decimal, delta: Decimal, rows: list[StockBalance],
+           written: dict[tuple, Decimal], base: dict[int, Decimal], wanted: dict[int, Decimal],
            planned: dict[int, Decimal]) -> dict[int, list[dict]]:
-    """Chia phần chênh của một dòng nhập: kho -> các dòng phiếu ngầm (luật ở đầu tệp). `planned`: id dòng tồn -> phần đã chia cho
-    dòng đó trong cùng phiếu nhập (để kẹp giá trị đúng khi hai dòng nhập cùng mã)."""
+    """Chia phần chênh của một dòng nhập: kho -> các dòng phiếu ngầm (luật ở đầu tệp).
+
+    `cumulative`: phần chênh cộng dồn từ lúc nhập; `delta`: phần còn phải ghi lần này (= cộng dồn − mọi phiếu ngầm đã ghi).
+    `written`: khóa dòng tồn -> phần các phiếu ngầm trước của dòng nhập này đã ghi vào dòng đó. `base`: id dòng tồn -> giá trị
+    dòng đó khi bỏ phần mọi phiếu ngầm của phiếu nhập này. `wanted` / `planned`: id dòng tồn -> phần muốn có / phần sẽ ghi lần này
+    của các dòng nhập trước trong cùng phiếu nhập (để kẹp đúng khi hai dòng nhập cùng mã)."""
     from .posting_service import PO_EXPENSE_NOTE
 
     receipt_qty = _dec(line.qty)
     on_hand = sum((_dec(r.qty) for r in rows), ZERO)
     kept = min(receipt_qty, on_hand)
-    stock_part = _money(delta * kept / receipt_qty) if receipt_qty > 0 and kept > 0 else ZERO
+    stock_part = _money(cumulative * kept / receipt_qty) if receipt_qty > 0 and kept > 0 else ZERO
     own = [r for r in rows if _is_own_row(r, doc, line)]
     others = [r for r in rows if not _is_own_row(r, doc, line)]
     own_take = min(kept, sum((_dec(r.qty) for r in own), ZERO))
     takes = _take_by_qty(own, own_take) + _take_by_qty(others, kept - own_take)
     takes = [(r, t) for r, t in takes if t > 0]
-    out: dict[int, list[dict]] = {}
+    want: dict[int, Decimal] = {}
     used = ZERO
     for index, (row, take) in enumerate(takes):
         share = stock_part - used if index == len(takes) - 1 else _money(stock_part * take / kept)
         used += share
         if share < 0:
-            share = max(share, -(_dec(row.value) + planned.get(row.id, ZERO)))     # không để giá trị tồn âm (C3)
+            #  Như lần đầu: không để giá trị tồn (khi chưa có phiếu ngầm của phiếu nhập này) âm (C3).
+            share = max(share, -(base.get(row.id, ZERO) + wanted.get(row.id, ZERO)))
+        want[row.id] = share
+        wanted[row.id] = wanted.get(row.id, ZERO) + share
+    out: dict[int, list[dict]] = {}
+    for row in rows:
+        share = want.get(row.id, ZERO) - written.get(_row_key(row), ZERO)
+        if share < 0:
+            share = max(share, -(_dec(row.value) + planned.get(row.id, ZERO)))     # giá trị tồn hiện tại không âm
         if share == 0:
             continue
         planned[row.id] = planned.get(row.id, ZERO) + share
@@ -201,16 +266,26 @@ def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int,
     for line in lines:
         if line.id not in costs:
             continue        # không đổi được đơn vị: giữ nguyên như lúc nhập
-        delta = _target(line, *costs[line.id]) - base_amount(doc, line, doc_lines) - done.get(line.id, (ZERO, None))[0]
+        cumulative = _target(line, *costs[line.id]) - base_amount(doc, line, doc_lines)
+        delta = cumulative - done.get(line.id, (ZERO, None))[0]
         if abs(delta) >= ONE:   # lệch dưới 1 đồng là do làm tròn
-            deltas.append((line, delta))
+            deltas.append((line, cumulative, delta))
     if not deltas:
         return False
-    on_hand = _lock_on_hand(db, doc.company_id, {line.product_id for line, _ in deltas})
+    on_hand = _lock_on_hand(db, doc.company_id, {line.product_id for line, _, _ in deltas})
+    written = _written_by_row(db, [ln.id for ln in lines])
+    written_all: dict[tuple, Decimal] = {}
+    for per_line in written.values():
+        for key, amount in per_line.items():
+            written_all[key] = written_all.get(key, ZERO) + amount
+    base = {row.id: max(ZERO, _dec(row.value) - written_all.get(_row_key(row), ZERO))
+            for rows in on_hand.values() for row in rows}
+    wanted: dict[int, Decimal] = {}
     planned: dict[int, Decimal] = {}
     by_warehouse: dict[int, list[dict]] = {}
-    for line, delta in deltas:
-        for warehouse_id, items in _split(doc, line, delta, on_hand.get(line.product_id, []), planned).items():
+    for line, cumulative, delta in deltas:
+        for warehouse_id, items in _split(doc, line, cumulative, delta, on_hand.get(line.product_id, []),
+                                          written.get(line.id, {}), base, wanted, planned).items():
             if warehouse_id not in skip:
                 by_warehouse.setdefault(warehouse_id, []).extend(items)
     if not by_warehouse:
