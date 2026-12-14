@@ -114,6 +114,25 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-820-san-pham-huong-dan-su-dung | Sản xuất: bài hướng dẫn sử dụng Help Center cho phần Sản phẩm, tab Định mức, Mã nhà cung cấp, Lịch sử thay đổi và màn Duyệt mã nhà cung cấp
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phần Sản phẩm đã có màn xem định mức, cặp mã nhà cung cấp, lịch sử thay đổi, màn duyệt và dòng thông báo ghi thời gian xem công thức (duoc-CR-817, duoc-CR-818) nhưng nhân viên phòng Sản xuất, Thu mua và Pháp lý chưa có bài hướng dẫn nào để đọc.
+
+**Đã làm**
+- Viết một thẻ phân hệ **Hướng dẫn sử dụng Sản phẩm: định mức và mã nhà cung cấp** với chín bài theo tác vụ: xem định mức của một mã (bản, dòng thành phần, cảnh báo, bung lượng thử, xuất Excel); cho bản lên hiệu lực, đặt mặc định, hết hiệu lực (kể cả bản thay thế); khai cặp mã nhà cung cấp và điền quy đổi đơn vị theo câu *1 [đơn vị họ] = [số] [đơn vị mình]* lấy từ báo giá hay phiếu giao của họ; duyệt, ngưng, mở lại cặp mã kèm bảng lỗi duyệt cả lô; màn **Duyệt mã nhà cung cấp**; đọc lịch sử thay đổi và vì sao có ô *đã che*, *Không đủ quyền xem*; hệ thống ghi thời gian xem công thức (nói đúng như lời thông báo trên màn, có mục dành cho quản trị về bảng *Ai đã xem bản này* và công tắc); ai thấy gì theo quyền và vai mẫu; bảng lỗi thường gặp.
+- Mỗi bài ghi rõ phần **chưa có** (màn tạo và sửa bản định mức, tra ngược, so hai bản, phiếu in, chỗ cho người thường tự xem số đo của mình) để không hứa tính năng chưa làm.
+- Viết tài liệu chức năng song song, thêm dòng vào mục lục chức năng và hai bảng README (phân hệ Sản xuất và thư mục tài liệu chức năng).
+
+**Kết quả:** seed chạy hai lần trên máy local không lỗi, dựng đúng 10 bài (một thẻ gốc cộng chín bài con, độ dài 2.700 đến 7.000 ký tự mỗi bài), tiêu đề không trùng bài nào đang có, không có khóa hay ký tự cấm, mọi liên kết chéo đều trỏ đúng bài; cổng kiểm tài liệu không có lỗi mới. Nhãn nút lấy từ mã giao diện, chưa soát bằng mắt trên dev vì nhánh feature-product chưa gộp lên dev.
+
+**Còn lại:** chưa nạp lại chỉ mục Trợ lý AI (cờ AI_RAG_ENABLED tắt và máy local không có dịch vụ vector), cần chạy trên dev sau khi gộp erp-v2; chưa thêm mục vào trang Có gì mới vì số phiên bản dùng chung với nhánh erp-v2 và tính năng chưa lên dev; chưa có cẩm nang riêng cho Trợ lý AI về phần Sản xuất. Chưa commit.
+
+Mã nguồn: backend/scripts/seed_help_san_pham_dinh_muc_ma_ncc_cr820.py; doc/erp/san-xuat/chuc-nang/16-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md.
+Commit: chưa.
+
 ## duoc-CR-818-san-pham-thoi-luong-xem-cong-thuc | Sản xuất: đo thời lượng xem công thức định mức, để đánh giá hành vi xem bất thường
 - status: xong
 - date: 2026-12-14
