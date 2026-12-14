@@ -4,7 +4,7 @@
 |---|---|
 | Bản | 0.1 |
 | Ngày | 03/11/2026 |
-| Người phụ trách | đại ca và các agent |
+| Người phụ trách | chủ dự án và các agent |
 | Trạng thái | Nháp |
 | CR liên quan | bao-CR-712 (dựng bộ tài liệu bắt buộc) · CR-001 (thiết kế lại danh mục kho, theo [tdd-redesign-kho.md](tai-lieu-ky-thuat/tdd-redesign-kho.md)) |
 

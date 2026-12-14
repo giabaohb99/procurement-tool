@@ -881,6 +881,25 @@ con, bảng kê bỏ phiếu chuyển giữa hai kho con cùng mã Misa, giá tr
 | D13 | 10, phạm vi | Thủ kho chỉ thấy nhật ký và tồn của kho được giao: phạm vi hiện chỉ theo công ty (rà vai N11, rà cụm a G5); màn 10 chưa có khóa quyền | Chốt có lọc theo kho được giao không; khóa đề xuất `stock.read` cho nhật ký phần kho |
 | D14 | 6 | Hủy phiếu gửi đã nhận một phần | Không cho hủy phiếu gửi khi đã có phiếu nhận; muốn sửa thì hủy phiếu nhận trước |
 
+**Đã chốt (A1 Điều phối, 14/12/2026).** Chỗ khác đề xuất ghi in đậm.
+
+| Mã | Chốt | Ai làm |
+|---|---|---|
+| D1 | Theo đề xuất, bám bản phác: bỏ mục menu *Sổ giao dịch* (giữ đường dẫn); KB02 vào nhóm *Luân chuyển* của màn 11 và mở từ nút *Sổ giao dịch* ở màn 2 | Phần B (menu) |
+| D2 | **Đợt 1 ẩn nút Xuất Excel**; đường `.../export` làm sau khi năm màn ổn định | Phần B, C ẩn nút |
+| D3 | Theo đề xuất | Phần B |
+| D4 | **Không làm nhóm *Kho chưa xếp***: kho cũ được xếp bằng script chuyển dữ liệu trước khi dùng màn mới; đường cũ không tạo kho mới nữa (N-d cách A) | Phần A (script) |
+| D5 | **Đợt 1 ẩn ô** *Lần giao ĐMH đang về* | Phần B |
+| D6 | Theo đề xuất, làm sau các lỗi chặn của cụm (a) | Phần A, rồi B |
+| D7 | **Bỏ nút Xóa kho**; kho vật lý chỉ *Ngừng dùng* | Phần B |
+| D8 | Theo đề xuất | Phần B |
+| D9 | **Thẻ *Thông tin chung* của màn 2 hiện danh sách thủ kho (chỉ đọc); người có `role.write` có nút *Gán thủ kho* mở hộp thoại, gán theo kho vật lý** | Phần B; đường `sites/{id}/keepers` ở phần A cụm (b) |
+| D10 | Theo đề xuất (đã giao) | Phần A, rồi C |
+| D11 | **Đợt 1 bỏ hai ô** *Kho con*, *Lý do* | Phần C |
+| D12 | Theo đề xuất | Phần C |
+| D13 | **Có lọc**: thủ kho chỉ thấy kho vật lý được giao (plan dòng 209), làm ở cụm (b); màn 10 dùng `stock.read` | Phần A cụm (b) |
+| D14 | Theo đề xuất | Phần A cụm (c) |
+
 ## 12. Điểm tự quyết khi lập trình
 
 Người lập trình ghi vào đây mỗi điểm về màn mà tài liệu chưa nói và mình đã tự chọn, mỗi điểm một dòng.
