@@ -174,10 +174,6 @@ describe('module-registry', () => {
     //
     //  Ràng thêm chiều ngược lại: mục `hidden` mà KHÔNG mục nào trỏ tới thì nó
     //  vô hình hoàn toàn — không nằm trên menu, cũng không tô sáng chỗ nào.
-    //  Ngoại lệ có chủ đích: mục ẩn chỉ để GIỮ CHỐT QUYỀN của một route đã rời menu, mà đường của nó là gốc phân hệ nên
-    //  không mục nào trỏ `matchPaths` tới được (gốc là tiền tố của mọi màn, trỏ tới là mục đó sáng ở mọi nơi). Kho: trang
-    //  Tổng quan theo Thu mua bỏ khỏi menu nhưng vẫn đòi `inventory.read` (bao-CR-810 phần B, A1 chốt 14/12/2026).
-    const guardOnly = new Set(['inventory - Tổng quan'])
     const sai: string[] = []
     for (const module of moduleRegistry) {
       const allItems = module.nav.flatMap((i) => [i, ...(i.children ?? [])])
@@ -187,7 +183,7 @@ describe('module-registry', () => {
         for (const p of item.matchPaths ?? []) {
           if (!paths.has(p)) sai.push(`${module.id} - ${item.label}: ${p} không có mục nào khai`)
         }
-        if (item.hidden && !pointedAt.has(item.path) && !guardOnly.has(`${module.id} - ${item.label}`)) {
+        if (item.hidden && !pointedAt.has(item.path)) {
           sai.push(`${module.id} - ${item.label}: mục ẩn không mục nào trỏ tới`)
         }
       }

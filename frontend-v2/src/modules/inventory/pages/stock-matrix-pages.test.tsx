@@ -374,7 +374,7 @@ describe('Total stock page (screen 3)', () => {
   it('shows an empty message when the total warehouse has no stock', async () => {
     routeApi({ '/api/stock/total-matrix': { sites: [], items: [], total: 0, kpi: undefined } })
     renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
-    expect(await screen.findByText('Kho tổng chưa có mã nào còn hàng.')).toBeInTheDocument()
+    expect(await screen.findByText('Chưa có tồn nào.')).toBeInTheDocument()
   })
 })
 
@@ -397,33 +397,23 @@ describe('Stock lookup page (screen 8)', () => {
     expect(screen.getByRole('link', { name: 'PNK00224' })).toHaveAttribute('href', '/inventory/docs/224')
   })
 
-  //  Lượt rà N5: cách xem kho con không áp *Chỉ mã thiếu* / *Chỉ mã có lỗi* và không có mức tối thiểu.
-  it('in sub mode hides the item-only filters and shortage tile and does not send short or defect', async () => {
+  //  Từ 14/12 máy chủ áp *Chỉ mã thiếu* / *Chỉ mã có lỗi* ở cách xem kho con và đếm đúng mã dưới mức.
+  it('in sub mode keeps the item flags and shortage tile and sends short and defect', async () => {
     renderAt('/inventory/lookup?mode=sub&short=1&defect=1', <StockLookupPage />, '/inventory/lookup')
     await screen.findByText('Giữ hộ, không tính')
-    expect(screen.queryByRole('checkbox', { name: 'Chỉ mã thiếu' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: 'Chỉ mã có lỗi' })).not.toBeInTheDocument()
-    expect(document.querySelector('[data-kpi="short"]')).toBeNull()
-    expect(lastParams('/api/stock/lookup')).not.toHaveProperty('short')
-    expect(lastParams('/api/stock/lookup')).not.toHaveProperty('defect')
+    expect(screen.getByRole('checkbox', { name: 'Chỉ mã thiếu' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Chỉ mã có lỗi' })).toBeChecked()
+    expect(document.querySelector('[data-kpi="short"]')).not.toBeNull()
+    expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'sub', short: 1, defect: 1 })
   })
 
   it('in item mode keeps the shortage tile and sends sub_kind=4', async () => {
     renderAt('/inventory/lookup?sub_kind=4', <StockLookupPage />, '/inventory/lookup')
     await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'item', sub_kind: 4 }))
     expect(document.querySelector('[data-kpi="short"]')).not.toBeNull()
+    expect(await screen.findByRole('columnheader', { name: /Giữ hộ/ })).toBeInTheDocument()
   })
 
-  //  Lượt rà vòng 2, gợi ý 1: ô bị ẩn mà giá trị còn trên đường dẫn thì màn vẫn coi là đang lọc.
-  it('clears short and defect from the URL when switching to sub mode', async () => {
-    const user = userEvent.setup()
-    renderAt('/inventory/lookup?short=1&defect=1', <StockLookupPage />, '/inventory/lookup')
-    await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ short: 1 }))
-    await user.click(screen.getByRole('radio', { name: 'Mỗi mã, mỗi kho con một dòng' }))
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('mode=sub'))
-    expect(screen.getByTestId('location')).not.toHaveTextContent('short')
-    expect(screen.getByTestId('location')).not.toHaveTextContent('defect')
-  })
 
   it('hides the average cost and value columns without stock_value.read', async () => {
     granted.delete('stock_value.read')
@@ -606,6 +596,206 @@ describe('Stock item page (screen 7), round 2', () => {
     renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
     expect(await screen.findByText(/Kho tổng \(.*đang vận chuyển 1\.000\)/)).toBeInTheDocument()
     expect(screen.queryByText(/đang đi/)).not.toBeInTheDocument()
+  })
+})
+
+describe('Screens 3, 7, 8 against doc 05 v0.3', () => {
+  const ROUTE = '/inventory/items/:productCode'
+
+  //  A1 chốt 14/12: 20 cột kho thì phải cuộn ngang, nên Mã + Tên hàng ghim trái, Kho tổng ghim phải.
+  it('screen 3 pins code and name on the left and Kho tổng as the last, sticky column', async () => {
+    renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    await screen.findByText('Chai PET 500ml trong')
+    const stockTable = screen.getAllByRole('table')[0]
+    const headers = within(stockTable).getAllByRole('columnheader')
+    const total = headers.at(-1) as HTMLElement
+    expect(total).toHaveTextContent(/^Kho tổng/)
+    expect(total.className).toMatch(/sticky/)
+    const name = headers.find((h) => /^Tên hàng/.test(h.textContent ?? '')) as HTMLElement
+    expect(name.className).toMatch(/sticky/)
+  })
+
+  it('screen 3 shows the Danh mục kho / KHOTONG breadcrumb and no Excel button', async () => {
+    renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    await screen.findByText('Chai PET 500ml trong')
+    expect(screen.getByRole('link', { name: 'Danh mục kho' })).toHaveAttribute('href', '/inventory/warehouses')
+    expect(screen.getByText('KHOTONG')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Xuất Excel/ })).not.toBeInTheDocument()
+  })
+
+  //  A1 chốt sau lần soát 14/12: đường mảnh cùng nguồn với mục menu đang sáng (*Tồn kho*).
+  it('screen 7 breadcrumb starts at Tồn kho and adds the site at a site scope', async () => {
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByRole('link', { name: 'Dego Cần Thơ' })).toHaveAttribute('href', '/inventory/warehouses/1')
+    expect(screen.getByRole('link', { name: 'Tồn kho' })).toHaveAttribute('href', '/inventory/lookup')
+  })
+
+  it('screen 7 at the total scope shows Tồn kho / code', async () => {
+    routeApi({ '/api/stock/items/': { ...ITEM, site: null } })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
+    expect(await screen.findByRole('link', { name: 'Tồn kho' })).toHaveAttribute('href', '/inventory/lookup')
+    expect(screen.queryByRole('link', { name: 'Danh mục kho' })).not.toBeInTheDocument()
+  })
+
+  //  Lần soát trên localhost 14/12 (dữ liệu xếp ba cấp).
+  it('screen 7 offers Lập phiếu only at a physical site', async () => {
+    granted.add('stock_doc.create')
+    routeApi({ '/api/stock/items/': { ...ITEM, site: null } })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
+    await screen.findByText('Số lượng ở các kho')
+    expect(screen.queryByRole('button', { name: /Lập phiếu/ })).not.toBeInTheDocument()
+  })
+
+  it('screen 7 shows Lập phiếu at a physical site', async () => {
+    granted.add('stock_doc.create')
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByRole('button', { name: /Lập phiếu/ })).toBeInTheDocument()
+  })
+
+  it('screen 7 leaves zero money cells blank and writes 0, not -0, for an empty out total', async () => {
+    routeApi({
+      '/api/stock/items/': {
+        ...ITEM,
+        period: { ...ITEM.period, out_value: 0 },
+        moves: [{ date: '2026-12-11', doc_id: 37, doc_code: 'PN00037', reason: 'Nhập khác', in_qty: 10, balance_qty: 10, in_value: 10000, out_value: 0, balance_value: 10000 }],
+        moves_total: 1,
+      },
+    })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const row = (await screen.findByRole('link', { name: 'PN00037' })).closest('tr') as HTMLElement
+    expect(within(row).queryByText('0')).not.toBeInTheDocument()
+    expect(screen.queryByText('-0')).not.toBeInTheDocument()
+  })
+
+  it('screen 7 writes 0 in the balance column when the opening stock is 0', async () => {
+    routeApi({
+      '/api/stock/items/': { ...ITEM, period: { ...ITEM.period, opening_qty: 0 }, moves: [], moves_total: 0 },
+    })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const opening = (await screen.findByText('Tồn đầu kỳ')).closest('tr') as HTMLElement
+    expect(within(opening).getByText('0')).toBeInTheDocument()
+  })
+
+  it('screen 7 explains what moves the period value at a site and at the total scope', async () => {
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByText(/Xuất ra gồm xuất cho sản xuất, chuyển đi kho khác và đưa sang Hủy/)).toBeInTheDocument()
+  })
+
+  it('screen 7 at the total scope says transfers do not change the total value', async () => {
+    routeApi({ '/api/stock/items/': { ...ITEM, site: null } })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
+    expect(await screen.findByText(/Chuyển giữa các kho và sang Đang vận chuyển không làm đổi giá trị kho tổng/)).toBeInTheDocument()
+  })
+
+  it('screen 7 says Không có phiếu nào trong kỳ này when the period has no moves', async () => {
+    routeApi({ '/api/stock/items/': { ...ITEM, moves: [], moves_total: 0 } })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByText('Không có phiếu nào trong kỳ này.')).toBeInTheDocument()
+  })
+
+  it('screen 8 shows the held column only while filtering by held', async () => {
+    renderAt('/inventory/lookup', <StockLookupPage />, '/inventory/lookup')
+    await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'item' }))
+    expect(screen.queryByRole('columnheader', { name: /Giữ hộ/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('Stock item page (screen 7), moves paging', () => {
+  const ROUTE = '/inventory/items/:productCode'
+  //  Kỳ có 120 dòng: trang 1 là 50 dòng mới nhất, trang 3 chạm đầu kỳ (tài liệu 05 mục 4.5, D10).
+  const PAGED = { ...ITEM, moves_total: 120, moves_opening_qty: 9000, moves_opening_value: 26550000 }
+
+  it('opens on the newest page with the balance before its first row and a Xem cũ hơn button', async () => {
+    const user = userEvent.setup()
+    routeApi({ '/api/stock/items/': PAGED })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByText('Tồn trước các dòng này')).toBeInTheDocument()
+    expect(screen.queryByText('Tồn đầu kỳ')).not.toBeInTheDocument()
+    expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: { site_id: 1 } })
+    await user.click(screen.getByRole('button', { name: 'Xem cũ hơn' }))
+    await waitFor(() =>
+      expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: { site_id: 1, page: 2 } }),
+    )
+    expect(await screen.findByRole('button', { name: 'Xem mới hơn' })).toBeInTheDocument()
+  })
+
+  it('labels the first row Tồn đầu kỳ once the page reaches the start of the period', async () => {
+    const user = userEvent.setup()
+    routeApi({ '/api/stock/items/': PAGED })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    await screen.findByText('Tồn trước các dòng này')
+    await user.click(screen.getByRole('button', { name: 'Xem cũ hơn' }))
+    await user.click(await screen.findByRole('button', { name: 'Xem cũ hơn' }))
+    expect(await screen.findByText('Tồn đầu kỳ')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xem cũ hơn' })).not.toBeInTheDocument()
+  })
+
+  it('shows the opening row without money permission when the server sends moves_opening_qty', async () => {
+    granted.delete('stock_value.read')
+    routeApi({
+      '/api/stock/items/': { ...ITEM, period: null, can_see_value: false, moves_opening_qty: 4580, moves_opening_value: null },
+    })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByText('Tồn đầu kỳ')).toBeInTheDocument()
+  })
+
+  it('has no paging buttons when the period fits on one page', async () => {
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    await screen.findByText('Tồn đầu kỳ')
+    expect(screen.queryByRole('button', { name: 'Xem cũ hơn' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Common minimum and hidden incoming (A1, 14/12)', () => {
+  const ROUTE = '/inventory/items/:productCode'
+  const row = MATRIX.items[0]
+
+  it('screen 3 marks a common minimum and shows — with a hint instead of 0 when incoming is hidden', async () => {
+    routeApi({
+      '/api/stock/total-matrix': {
+        ...MATRIX,
+        can_see_incoming: false,
+        items: [{ ...row, min_qty: 12000, level_common: true, incoming_qty: null }],
+      },
+    })
+    renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    expect(await screen.findByText('(mức chung)')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /cần quyền xem ĐMH/ })).toBeInTheDocument()
+    expect(screen.getByTitle('cần quyền xem ĐMH')).toHaveTextContent('—')
+  })
+
+  it('screen 3 keeps the plain header and no common mark by default', async () => {
+    renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    await screen.findByText('Chai PET 500ml trong')
+    expect(screen.queryByText('(mức chung)')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('cần quyền xem ĐMH')).not.toBeInTheDocument()
+  })
+
+  it('screen 8 item mode applies the same rules', async () => {
+    routeApi({
+      '/api/stock/lookup': {
+        mode: 'item',
+        items: [{ ...row, total_qty: 11550, min_qty: 12000, level_common: true, incoming_qty: null }],
+        total: 1,
+        can_see_incoming: false,
+      },
+    })
+    renderAt('/inventory/lookup', <StockLookupPage />, '/inventory/lookup')
+    expect(await screen.findByText('(mức chung)')).toBeInTheDocument()
+    expect(screen.getByTitle('cần quyền xem ĐMH')).toHaveTextContent('—')
+  })
+
+  it('screen 7 tiles show — for hidden incoming and mark a common minimum', async () => {
+    routeApi({
+      '/api/stock/items/': {
+        ...ITEM,
+        can_see_incoming: false,
+        kpi: { ...ITEM.kpi, incoming_qty: null, level_common: true },
+      },
+    })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByText('ĐMH đang về (cần quyền xem ĐMH)')).toBeInTheDocument()
+    expect(screen.getByText('Thiếu so với mức tối thiểu 10.000 (mức chung)')).toBeInTheDocument()
   })
 })
 

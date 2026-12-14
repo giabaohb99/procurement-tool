@@ -91,6 +91,14 @@ export function navItemLandingPath(item: ModuleNavItem, can: CanFn, ctx: NavCont
   return children[0].path
 }
 
+/**
+ * Mục có bị giấu khỏi menu (menu trái, ô tìm màn, trang đầu) với người này không: `hidden` cố định, hoặc người đọc được
+ * một khóa trong `hiddenWhenReadable`. Chốt quyền của route KHÔNG đổi theo hàm này.
+ */
+export function isNavItemHidden(item: ModuleNavItem, can: CanFn): boolean {
+  return Boolean(item.hidden) || Boolean(item.hiddenWhenReadable?.some((entity) => can(entity, 'read')))
+}
+
 export function canOpenModule(module: ErpModule, can: CanFn, ctx: NavContext = {}) {
   //  ⚠️ Phân hệ LINK RA NGOÀI luôn mở. Nó không có mục menu nào theo đúng bản
   //  chất (`nav: []` — màn hình nằm ở app khác), nên đo bằng "còn mục nào hiện
@@ -188,7 +196,7 @@ export function firstAccessibleNavPath(
 ): string | null {
   const allItems = module.nav.flatMap((i) => (i.children?.length ? [i, ...i.children] : [i]))
   const item = allItems.find(
-    (i) => i.path !== module.path && !i.crossModule && !i.hidden && itemAllowed(i, can, ctx),
+    (i) => i.path !== module.path && !i.crossModule && !isNavItemHidden(i, can) && itemAllowed(i, can, ctx),
   )
   return item ? navItemLandingPath(item, can, ctx) : null
 }

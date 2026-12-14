@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { TREE } from '../utils/warehouse-site-fixture'
+import { DEGO_CT, TREE } from '../utils/warehouse-site-fixture'
 import { WarehouseSiteListPage } from './warehouse-site-list-page'
 
 const apiGet = vi.fn()
@@ -24,6 +25,11 @@ vi.mock('@/core/authorization/use-permission', () => ({
   }),
 }))
 
+function DetailStub() {
+  const { id } = useParams()
+  return <p>màn 2 #{id}</p>
+}
+
 const ALL_CODES = ['KHOTONG', 'AGRI', 'CU', 'DEGOCT', 'VANCHUYEN', 'KHOCANG']
 
 function renderAt(path = '/inventory/warehouses') {
@@ -33,6 +39,8 @@ function renderAt(path = '/inventory/warehouses') {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/inventory/warehouses" element={<WarehouseSiteListPage />} />
+          <Route path="/inventory/total" element={<p>màn 3</p>} />
+          <Route path="/inventory/warehouses/:id" element={<DetailStub />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -107,6 +115,64 @@ describe('WarehouseSiteListPage (screen 1)', () => {
     renderAt('/inventory/warehouses?short=1')
     await screen.findByText('DEGOCT')
     expect(rowCodes()).toEqual(['KHOTONG', 'DEGOCT', 'VANCHUYEN', 'KHOCANG'])
+  })
+
+  it('opens the new site dialog from Thêm kho, not the old warehouse form', async () => {
+    const user = userEvent.setup()
+    renderAt()
+    await screen.findByText('DEGOCT')
+    await user.click(screen.getByRole('button', { name: /Thêm kho/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: 'Thêm kho' })).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Mã kho')).toBeInTheDocument()
+    //  Form cũ có ô Kho cha / Là kho tổng; hộp mới không có.
+    expect(within(dialog).queryByText(/Kho cha|Là kho tổng/)).toBeNull()
+  })
+
+  it('labels the total row Kho tổng (chỉ xem) and opens screen 3 from it', async () => {
+    const user = userEvent.setup()
+    renderAt()
+    await screen.findByText('KHOTONG')
+    const row = getRowOf('KHOTONG')
+    expect(within(row).getByText('Kho tổng (chỉ xem)')).toBeInTheDocument()
+    expect(within(row).queryByRole('button', { name: 'Sửa' })).toBeNull()
+    await user.click(within(row).getByRole('button', { name: 'Xem' }))
+    expect(await screen.findByText('màn 3')).toBeInTheDocument()
+  })
+
+  it('opens screen 2 for a system warehouse too (read-only there, D3)', async () => {
+    const user = userEvent.setup()
+    renderAt()
+    await screen.findByText('KHOCANG')
+    const row = getRowOf('KHOCANG')
+    expect(within(row).getByText(/chờ thông quan hoặc đã về cảng/)).toBeInTheDocument()
+    await user.click(within(row).getByRole('button', { name: 'Xem' }))
+    expect(await screen.findByText('màn 2 #95')).toBeInTheDocument()
+  })
+
+  it('finds a site by the code of one of its sub warehouses', async () => {
+    renderAt('/inventory/warehouses?q=degoctq')
+    await screen.findByText('DEGOCT')
+    expect(rowCodes()).toEqual(['KHOTONG', 'DEGOCT', 'VANCHUYEN', 'KHOCANG'])
+  })
+
+  it('leaves the item counts blank, not zero, when the server hides them', async () => {
+    const hidden = { ...TREE, sites: [{ ...DEGO_CT, item_count: null, short_count: null }] }
+    apiGet.mockImplementation(() => Promise.resolve(hidden))
+    renderAt()
+    await screen.findByText('DEGOCT')
+    const cells = within(getRowOf('DEGOCT')).getAllByRole('cell')
+    const stocked = cells.find((cell) => cell.getAttribute('data-column-key') === 'stocked')
+    const short = cells.find((cell) => cell.getAttribute('data-column-key') === 'short')
+    expect(stocked?.textContent).toBe('')
+    expect(short?.textContent).toBe('')
+  })
+
+  it('says the warehouse list could not load and offers a retry', async () => {
+    apiGet.mockImplementation(() => Promise.reject(new Error('mạng')))
+    renderAt()
+    expect(await screen.findByText('Không tải được danh mục kho.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
   })
 
   it('hides add and edit without the warehouse write rights', async () => {

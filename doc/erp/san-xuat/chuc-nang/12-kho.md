@@ -2,11 +2,25 @@
 
 | | |
 |---|---|
-| Bản | 0.5 |
-| Ngày | 07/12/2026 |
+| Bản | 0.6 |
+| Ngày | 14/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | — |
+
+## Cập nhật theo trả lời sửa 11–12/12 (bản 0.6, 14/12/2026)
+
+Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](../nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.
+
+| Câu | Phần cũ được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| KHO-1.4 | Các loại nhập, xuất *Lỗi*; mục hàng lỗi | Hàng lỗi ở kho lỗi riêng của từng nơi (kho con Lỗi), chuyển bằng phiếu; báo cáo có cột *Tồn lỗi* lấy từ kho lỗi | Đã có trong mô hình kho ba cấp |
+| KHO-7.3 | Trừ vật tư khi nhập thành phẩm | Trừ theo số thực sản xuất, ghi lúc nơi gia công báo có hàng; đơn hoàn thành khi khớp ba số | Tệp Kho 01 mục 6.5 |
+| KHO-6.7 | Giá bình quân | Nhập với giá tạm khi chưa có hóa đơn; giá về muộn tính lại kỳ chưa khóa | Tệp Kho 01 |
+| KHO-2.3 | Phiếu nhập VTBB | Cột bắt buộc, tự lấy, tùy chọn như tệp 27 | Tệp Kho 05 mục 6 |
+| KHO-7.6, KHO-7.2 | Khóa sổ tháng; xuất quá tồn | Mở lại kỳ đã gửi Kế toán cần Kế toán đồng ý; câu báo vượt tồn ghi số thiếu | Tệp Kho 01 |
+| KHO-5.2 | Mục 10 (báo cáo) | Báo cáo theo người nhận: Kinh doanh, Kế toán, Ban giám đốc | Tệp Kho 02 |
+| KH-2.2 | Mục 9 (câu hỏi) | Còn thiếu quy trình nhập ruột thu hồi, vật tư dư sau sản xuất (nhập trên sổ dù hàng để ở nơi gia công) và kiểm đếm, khóa sổ tháng | Ghi cạnh câu KHO-4.9 |
 
 ## Phần này là gì
 

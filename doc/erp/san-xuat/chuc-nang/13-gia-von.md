@@ -2,11 +2,22 @@
 
 | | |
 |---|---|
-| Bản | 0.2 |
-| Ngày | 07/12/2026 |
+| Bản | 0.3 |
+| Ngày | 14/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | — |
+
+## Cập nhật theo trả lời sửa 11–12/12 (bản 0.3, 14/12/2026)
+
+Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](../nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.
+
+| Câu | Phần cũ được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| SP-6.5 | Giá vốn sản xuất và kinh doanh | Hiện có hai giá; sắp tới **một giá vốn chung**; khoản Kinh doanh cộng thêm tách thành **giá tham chiếu bán**; số cũ giữ hai cột để tra | Khớp hướng M3 |
+| SP-6.7 | Giá vốn gắn với gì | Gắn **từng đơn**: mã + nơi gia công + phiên bản định mức + thời điểm; hiện giá thực tế gần nhất; **cảnh báo khi giá mới lệch nhiều** | Thêm ngưỡng lệch (chờ phòng cho số) |
+| KHO-6.7 | Giá nhập | Giá tạm khi chưa có hóa đơn; giá về muộn tính lại các phiếu đã xuất của kỳ chưa khóa, nên giá vốn đơn trong kỳ có thể đổi | Giá vốn đơn hiện cờ *có giá tạm* |
+| KH-5.1 | Thứ tự làm | Giá vốn làm **sau Kho**, chờ Kế toán chốt cách tính | Lộ trình 26/11 bản 4 |
 
 ## 1. Phần này là gì
 

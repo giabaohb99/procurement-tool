@@ -2,11 +2,22 @@
 
 | | |
 |---|---|
-| Bản | 0.6 |
-| Ngày | 08/12/2026 |
+| Bản | 0.7 |
+| Ngày | 14/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp, chờ phòng Sản xuất chốt câu hỏi |
 | CR liên quan | — |
+
+## Cập nhật theo trả lời sửa 11–12/12 (bản 0.7, 14/12/2026)
+
+Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](../nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.
+
+| Câu | Phần cũ được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| KH-2.2 | Danh sách quy trình | 13 quy trình là bản phòng chọn để xây phần mềm. Còn thiếu: nhập ruột thu hồi và vật tư dư; khảo sát nguyên liệu, ruột; xử lý hao hụt phía thuế; test mẫu với Lab; phân quyền ký hồ sơ; kiểm đếm và khóa sổ kho tháng | Thêm sáu dòng chức năng ở trạng thái *chưa* |
+| KH-1.2 | Các bên tham gia | Thêm chức năng nạp tệp của nơi gia công và xuất tệp / phiếu gửi nơi gia công | Tệp 14 |
+| KH-3.2, KH-3.3 | Ưu tiên | Chín ưu tiên của phòng (dữ liệu gốc; kho nhập một lần dùng chung; giá vốn tức thời; pháp lý tự kiểm; lịch sử trễ của đơn; sự cố; hợp đồng nơi gia công; luồng ký; nối Thu mua, Thiết kế, Kế toán, Kinh doanh) | Dùng để xếp lộ trình |
+| KH-8.3, KH-8.4 | Cách làm việc với phòng | Đổi yêu cầu sau khi đã xác nhận: ghi sổ thay đổi; sửa nhỏ đầu mối duyệt, đổi quy trình / cách tính / phân quyền thì Trưởng phòng duyệt. Từ 3 vấn đề trở lên thì họp, sau họp gửi biên bản | Không phải chức năng phần mềm; ghi để làm theo |
 
 **Đọc trước.** Đây là tệp đọc đầu tiên của phân hệ: mỗi dòng là một tính năng, có mã để tra sang tệp chi tiết. Danh sách
 rút từ bộ Google Sheets *quy trình làm việc* phòng Sản xuất gửi ngày 26/11/2026 (dữ liệu trong đó là **mô phỏng**, chỉ dùng

@@ -15,6 +15,18 @@ created: 2026-11-26
 | 1 | 26/11/2026 | NSU209 (A1 Điều phối) | Nháp | — |
 | 2 | 26/11/2026 | NSU209 (A1 Điều phối) | **Chủ dự án đã duyệt thứ tự phase** (26/11/2026) | — |
 | 3 | 30/11/2026 | NSU209 (A1 Điều phối) | **Chủ dự án giữ thứ tự phase** (30/11/2026); thêm cách chạy mỗi phase (mục 2.1), dữ liệu ban đầu và hai luồng song song (mục 2.2), tác động lên phân hệ Thu mua (mục 6) | — |
+| 4 | 14/12/2026 | NSU209 (A1 Điều phối) | Có cập nhật theo trả lời sửa 11–12/12 (KH-5.1, KH-3.2), xem mục ngay dưới | — |
+
+## Cập nhật theo trả lời sửa 11–12/12 (bản 4, 14/12/2026)
+
+Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Thứ tự phase
+bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết: [nghiên cứu 27](../../nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md).
+
+| Câu | Phần cũ được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| KH-5.1 | Mục 2 (thứ tự phase): phần nơi gia công ở phase 8 | Làm xen **ngay sau dữ liệu gốc** (Sản phẩm): hợp đồng nơi gia công, cảnh báo hết hạn **trước 3 tháng** và đếm ngược ngày, hồ sơ giấy phép nơi gia công, **giấy tờ pháp lý sản phẩm**. Lý do: độc lập, có hạn pháp lý, chặn gửi đơn khi giấy tờ hết hạn. **Giá vốn làm sau Kho**, chờ Kế toán chốt cách tính | Chủ dự án chọn có đưa phần này lên song song với Kho hay không (đụng người làm: Sản phẩm đang giao Được) |
+| KH-3.2 | Mục 2 (căn cứ xếp thứ tự) | Chín ưu tiên của phòng: dữ liệu gốc; kho nhập một lần dùng chung; giá vốn tức thời; pháp lý tự kiểm theo giấy phép gốc; lịch sử trễ của đơn; sự cố; hợp đồng nơi gia công đối soát tự động; luồng ký có thể ký số; nối Thu mua, Thiết kế, Kế toán, Kinh doanh | Khớp thứ tự đang làm (Sản phẩm, Kho, đơn hàng, sự cố) |
+| KH-2.2 | Danh sách phase | Sáu quy trình chưa có: nhập ruột thu hồi và vật tư dư; khảo sát nguyên liệu, ruột; hao hụt phía thuế; test mẫu với Lab; phân quyền ký hồ sơ; kiểm đếm và khóa sổ kho tháng | Hai việc thuộc Kho (thu hồi, khóa sổ) đã có chỗ trong thiết kế Kho; bốn việc còn lại xếp phase sau |
 
 Tệp này trả lời ba câu: **làm phần nào trước**, **hai module Sản phẩm và Kho gồm những chức năng gì, dùng ra sao**, và
 **thay được sheet nào, báo cáo nào** của phòng Sản xuất. Không ước thời gian. Chi tiết từng tính năng (mã SX-SP, SX-KHO) ở

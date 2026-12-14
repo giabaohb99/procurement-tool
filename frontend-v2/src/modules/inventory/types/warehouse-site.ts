@@ -68,10 +68,10 @@ export interface WarehouseSite {
   /** Ghi chú giao hàng: hiện cho nhà cung cấp và tài xế khi giao tới kho. */
   note: string
   subs: SubWarehouse[]
-  /** Số mã còn hàng (tồn tại kho khác 0). */
-  item_count: number
-  /** Số mã thiếu so với mức tối thiểu của kho vật lý. */
-  short_count: number
+  /** Số mã còn hàng (tồn tại kho khác 0). `null` khi người xem thiếu `stock.read` (tệp 05 mục 4.1; chờ máy chủ trả). */
+  item_count: number | null
+  /** Số mã thiếu so với mức tối thiểu của kho vật lý; `null` như `item_count`. */
+  short_count: number | null
   /** Giá trị tồn tại kho; `null` khi thiếu quyền. */
   value: number | null
 }

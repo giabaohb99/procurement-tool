@@ -23,6 +23,32 @@ export function QtyCell({ value, className }: { value: Num; className?: string }
   return text ? <span className={cn('tabular-nums', className)}>{text}</span> : null
 }
 
+/** Gợi ý khi người xem thiếu quyền ĐMH: số *ĐMH đang về* là null, không phải 0. */
+export const NO_INCOMING_HINT = 'cần quyền xem ĐMH'
+
+/** Ô *ĐMH đang về*: thiếu quyền ĐMH thì ghi — (span thật, `DataTable` nuốt chuỗi `'—'` trơn), không ghi 0. */
+export function IncomingCell({ value, hidden }: { value: Num; hidden: boolean }) {
+  if (hidden)
+    return (
+      <span className="text-muted-foreground" title={NO_INCOMING_HINT}>
+        —
+      </span>
+    )
+  return <QtyCell value={value} />
+}
+
+/** Ô *Mức tối thiểu*: dòng dùng mức chung của mã thì ghi thêm *(mức chung)*, kẻo đọc thành mức riêng của thương hiệu đó. */
+export function MinQtyCell({ row }: { row: { min_qty?: Num; level_common?: boolean } }) {
+  const text = qtyText(row.min_qty)
+  if (!text) return null
+  return (
+    <span className="tabular-nums">
+      {text}
+      {row.level_common && <span className="ml-1 text-xs text-muted-foreground">(mức chung)</span>}
+    </span>
+  )
+}
+
 /** Ô tiền: `null` (thiếu quyền) để trống. */
 export function MoneyCell({ value, className }: { value: Num; className?: string }) {
   const text = moneyText(value)

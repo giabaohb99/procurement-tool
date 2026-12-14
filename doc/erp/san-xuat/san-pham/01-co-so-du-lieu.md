@@ -2,7 +2,17 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.3 | 12/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm; duoc-CR-816 (P6: quyền, nhật ký, mục 9 và 15.1 điểm 34 đến 41) |
+| 1.4 | 14/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm; duoc-CR-816 (P6: quyền, nhật ký, mục 9 và 15.1 điểm 34 đến 41) |
+
+## Cập nhật theo trả lời sửa 11–12/12 (bản 1.4, 14/12/2026)
+
+Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](../nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.
+
+| Câu | Phần cũ được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| SP-2.3 | Mục 4 (`biz_status`, `design_status`), mục 5 (`ProductBizStatus`) | Bốn trạng thái: thêm **Chờ duyệt** (mã mới lập, chưa được lên đơn) vào trước *Đang dùng*; *Ngưng hẳn* chỉ khi hết tồn và hết công nợ. Việc nơi gia công duyệt nhãn theo dõi trên đơn, không trên mã | `ProductBizStatus` thêm một số mới (không đổi số cũ 1, 2, 3; số mới là 4 *Chờ duyệt*), mã đang dùng giữ 1. Giá trị *Chờ nơi gia công duyệt* của `design_status` chuyển sang đơn hàng gia công. Đụng mã Sản phẩm (duoc-CR), chờ chủ dự án |
+| SP-1.4 | Mục 4 (`is_stock_item`) | BTPCT không quản tồn | Khi tạo mã loại BTPCT thì mặc định `is_stock_item` = không; dữ liệu nạp cũng vậy |
+| SP-1.9 | Định mức thuế | Phần khách mang qua chỉ tính là công ty chuẩn bị khi có hóa đơn mua lại | Dòng định mức thuế có chiều bên chuẩn bị; ghi khi làm phần định mức thuế |
 
 Thuộc bộ tài liệu [Sản phẩm của phân hệ Sản xuất gia công](README.md). Đi cùng:
 [danh sách báo cáo và bộ lọc](02-bao-cao-va-bo-loc.md) (căn cứ của mục chỉ mục),
