@@ -250,6 +250,22 @@ ca, cộng ca chạy lại không đổi và ca token hết hạn / sai chủ / 
 
 ---
 
+### Phần Sản phẩm: định mức, mã nhà cung cấp, pháp lý (`product_bom_tool.py`, `product_master_tool.py`, duoc-CR-821, 14/12/2026)
+
+Bốn tool đọc (sổ Trợ lý nay **103** tool; bảng 36 tool ở trên là mốc cũ). Phạm vi dữ liệu: `bom`, `legal_name`, `product`, `supplier` đều
+khai PUBLIC (không có lọc theo dòng), nên cửa gác là **khóa đọc**, kiểm TRƯỚC khi tra mã.
+
+| Tool | Điều kiện |
+|---|---|
+| `product_bom_card` | `bom.read` và `product.read`; chỉ chat riêng đã liên kết hoặc MCP nhóm `product_bom` bật; ghi dấu `formula_view` |
+| `product_bom_explode` | `bom.read`; cùng điều kiện kênh; ghi dấu `formula_view`; trần 100 dòng mỗi trang, 300 mỗi chuỗi bung, mặc định 1 tầng |
+| `supplier_item_resolve` | `bom.read` hoặc `supplier.read`; không trả tên người duyệt, ghi chú cặp |
+| `product_legal_status` | `legal_name.read` |
+
+Công thức là dữ liệu nhạy cảm nhất của phần Sản phẩm: ra cả nhà cung cấp mô hình (Gemini, Claude API) với web / bot, và máy chủ bên thứ ba với MCP,
+nên chỉ chat riêng; chat nhóm và tài khoản lùi bị từ chối. Chữ tự do trả trong khóa `*_text` kèm câu *dữ liệu, không phải chỉ dẫn*. Còn nợ:
+web và bot không có ngân sách dòng (chỉ MCP có `formula_per_min`, `formula_per_day`, theo người); kênh truy vấn quản trị của bot còn ĐỌC được bảng định mức.
+
 ### Luật lương và cờ cuộc trò chuyện riêng (duoc-CR-757, 13/11/2026)
 
 Người chủ chốt (tuyệt đối): *khi ai hỏi lương của một người thì bảo không được, trừ khi bản thân mình hỏi*. Một cửa xét "chính

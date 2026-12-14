@@ -114,6 +114,44 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-821-san-pham-cong-cu-mcp-tro-ly-ai | Sản xuất: công cụ cho Trợ lý AI, cổng MCP và bot hỏi về định mức, mã nhà cung cấp, pháp lý của sản phẩm
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được muốn Trợ lý AI, cổng MCP và bot trả lời được các câu hỏi về sản phẩm vừa làm, nhưng công thức là bí mật nên AI không được thành đường vòng để xem công thức mà không để lại dấu vết.
+
+**Đã làm**
+- Thêm bốn công cụ chỉ đọc: thẻ định mức của một mã, bung lượng cho một số lượng, đổi mã bên nhà cung cấp sang mã của DEGO và ngược lại, và tình trạng pháp lý kèm giấy sắp hết hạn. Công cụ gọi lại đúng đường API của màn web nên giữ quyền của người hỏi; thiếu quyền thì nhận câu từ chối chung, không lộ mã có tồn tại hay không. Kết quả chỉ gồm các trường trong danh sách cho phép, số có đủ 6 chữ số thập phân, giới hạn số dòng, và mô tả công cụ dặn model coi dữ liệu là chữ chứ không phải lệnh.
+- Công cụ công thức chỉ chạy trong chat riêng đã liên kết; chat nhóm Telegram, Zalo và tài khoản lùi bị từ chối. Trên cổng MCP hai nhóm công cụ mới tắt mặc định, quản trị bật tay, kèm ngân sách riêng 10 lượt mỗi phút và 300 lượt mỗi ngày tính theo người (đếm nguyên tử).
+- Mỗi lượt AI đọc công thức đều ghi dấu xem công thức, chống lặp theo kênh và ghi rõ đi qua kênh nào; ghi dấu dùng savepoint nên lỗi không cuốn mất phiên của bot.
+- Lịch sử chat, sổ nhớ và ghi chú không còn trả lại lời bot có công thức ở kênh không riêng. Kế hoạch sửa dữ liệu của bot quản trị bị chặn ghi vào các bảng định mức, cặp mã, pháp lý và phiên xem.
+- Bài canh phân tích mã toàn ba thư mục AI để không ai lách vào định mức bằng cách nhập gián tiếp hoặc dựng tên module lúc chạy; chỉ còn đúng một tệp là cửa.
+- Rà mã độc lập tìm ba điểm chặn (công thức lọt qua lịch sử chat, bài canh cửa lách được, ngân sách không nguyên tử), đã sửa kèm bài kiểm; 2.100 bài xanh, ba bài MySQL qua trên database tạm.
+
+Còn nợ: Trợ lý web và bot chưa có ngân sách đọc công thức; kênh truy vấn quản trị của bot vẫn đọc được mọi bảng; chốt chặn sổ nhớ theo chữ khá thô (ghi chú nhắc định mức bao bì cũ cũng bị từ chối); hai tệp công cụ còn hơn 200 dòng. Chưa thử trên dev với khóa MCP thật.
+Mã nguồn: backend/app/modules/assistant/tools/product_bom_tool.py, product_master_tool.py, agent_hub/ (mcp, mcp_log, policy), core/ai_write_deny_tables.py; kế hoạch ở doc/erp/san-xuat/plans/261214-cong-cu-mcp-san-pham-duoc-cr-821/.
+Commit: nhánh feature-product.
+
+## duoc-CR-820-san-pham-huong-dan-su-dung | Sản xuất: bài hướng dẫn sử dụng Help Center cho phần Sản phẩm, tab Định mức, Mã nhà cung cấp, Lịch sử thay đổi và màn Duyệt mã nhà cung cấp
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phần Sản phẩm đã có màn xem định mức, cặp mã nhà cung cấp, lịch sử thay đổi, màn duyệt và dòng thông báo ghi thời gian xem công thức (duoc-CR-817, duoc-CR-818) nhưng nhân viên phòng Sản xuất, Thu mua và Pháp lý chưa có bài hướng dẫn nào để đọc.
+
+**Đã làm**
+- Viết một thẻ phân hệ **Hướng dẫn sử dụng Sản phẩm: định mức và mã nhà cung cấp** với chín bài theo tác vụ: xem định mức của một mã (bản, dòng thành phần, cảnh báo, bung lượng thử, xuất Excel); cho bản lên hiệu lực, đặt mặc định, hết hiệu lực (kể cả bản thay thế); khai cặp mã nhà cung cấp và điền quy đổi đơn vị theo câu *1 [đơn vị họ] = [số] [đơn vị mình]* lấy từ báo giá hay phiếu giao của họ; duyệt, ngưng, mở lại cặp mã kèm bảng lỗi duyệt cả lô; màn **Duyệt mã nhà cung cấp**; đọc lịch sử thay đổi và vì sao có ô *đã che*, *Không đủ quyền xem*; hệ thống ghi thời gian xem công thức (nói đúng như lời thông báo trên màn, có mục dành cho quản trị về bảng *Ai đã xem bản này* và công tắc); ai thấy gì theo quyền và vai mẫu; bảng lỗi thường gặp.
+- Mỗi bài ghi rõ phần **chưa có** (màn tạo và sửa bản định mức, tra ngược, so hai bản, phiếu in, chỗ cho người thường tự xem số đo của mình) để không hứa tính năng chưa làm.
+- Viết tài liệu chức năng song song, thêm dòng vào mục lục chức năng và hai bảng README (phân hệ Sản xuất và thư mục tài liệu chức năng).
+
+**Kết quả:** seed chạy hai lần trên máy local không lỗi, dựng đúng 10 bài (một thẻ gốc cộng chín bài con, độ dài 2.700 đến 7.000 ký tự mỗi bài), tiêu đề không trùng bài nào đang có, không có khóa hay ký tự cấm, mọi liên kết chéo đều trỏ đúng bài; cổng kiểm tài liệu không có lỗi mới. Nhãn nút lấy từ mã giao diện, chưa soát bằng mắt trên dev vì nhánh feature-product chưa gộp lên dev.
+
+**Còn lại:** chưa nạp lại chỉ mục Trợ lý AI (cờ AI_RAG_ENABLED tắt và máy local không có dịch vụ vector), cần chạy trên dev sau khi gộp erp-v2; chưa thêm mục vào trang Có gì mới vì số phiên bản dùng chung với nhánh erp-v2 và tính năng chưa lên dev; chưa có cẩm nang riêng cho Trợ lý AI về phần Sản xuất. Chưa commit.
+
+Mã nguồn: backend/scripts/seed_help_san_pham_dinh_muc_ma_ncc_cr820.py; doc/erp/san-xuat/chuc-nang/17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md.
+Commit: chưa.
+
 ## duoc-CR-818-san-pham-thoi-luong-xem-cong-thuc | Sản xuất: đo thời lượng xem công thức định mức, để đánh giá hành vi xem bất thường
 - status: xong
 - date: 2026-12-14

@@ -1282,6 +1282,14 @@ E2_CUA_GAC_CUA_TUNG_TOOL = {
                               "(duoc-CR-784, bao-CR-792)",
     "packaging_product_cost": "ctx.can(packaging_product_summary) + view_scope trên sổ giá cho get_price_states / "
                               "build_product_overview (duoc-CR-784, bao-CR-792)",
+    #  duoc-CR-821: phần Sản phẩm — bom, legal_name, product, supplier đều PUBLIC; cổng là ctx.can(khóa) kiểm TRƯỚC khi tra mã.
+    "product_bom_card": "ctx.can(bom) + ctx.can(product) trước; chat riêng / MCP nhóm bật; tìm bản qua GET /api/boms, thẻ qua "
+                        "get_card (get_scoped(Product) + dấu formula_view do route ghi) — duoc-CR-821",
+    "product_bom_explode": "ctx.can(bom) trước; chat riêng / MCP nhóm bật; route explode (get_scoped(Bom) + dấu formula_view) — duoc-CR-821",
+    "supplier_item_resolve": "ctx.can(bom) hoặc ctx.can(supplier) trước (hàm lõi không qua require); nhà cung cấp qua apply_scope "
+                             "theo khóa pick_read_entity; chiều to_theirs qua route danh sách cặp mã — duoc-CR-821",
+    "product_legal_status": "ctx.can(legal_name) trước; mã qua apply_scope(Product); legal-checks / giấy sắp hết hạn qua route "
+                            "(apply_scope(LegalDocument, legal_name)) — duoc-CR-821",
     "product_search": "danh mục PUBLIC — cổng là ctx.can(product)",
     "supplier_search": "danh mục PUBLIC — cổng là ctx.can(supplier)",
     "product_purchase_history": "ctx.can(product) (+supplier để hiện tên NCC) — bảng lịch sử giá",

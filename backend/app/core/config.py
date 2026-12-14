@@ -603,6 +603,8 @@ class Settings(BaseSettings):
     # ai-CR-213 (đại ca lo erp_read nặng máy): ngân sách DỮ LIỆU mỗi phút mỗi khóa cho tool đọc danh sách — đủ thì từ
     # chối kèm lời dặn lọc hẹp, nhật ký ghi "Quá ngân sách dữ liệu". 0 = không chặn.
     AGENT_MCP_ROW_BUDGET_PER_MIN: int = 3000
+    AGENT_MCP_FORMULA_PER_MIN: int = 10     # duoc-CR-821: lượt đọc công thức mỗi phút mỗi khóa
+    AGENT_MCP_FORMULA_PER_DAY: int = 300    # duoc-CR-821: và mỗi ngày
     # ai-CR-018: `doc/` trên máy đại ca (gồm phần CHƯA commit) mount chỉ đọc vào runner. Rỗng =
     # không có; compose của stack bot đặt `/local-docs` cho agent-runner.
     AGENT_LOCAL_DOCS_DIR: str = ""

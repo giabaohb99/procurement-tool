@@ -57,7 +57,9 @@ _KEY_BY_FOLD = {fold(label): key for key, label in SECTIONS}
 #  chỉ bắt khi không đứng trước "duyet" (luồng duyệt).
 _SECRET_RE = re.compile(
     r"(mật khẩu|mat khau|password|passwd|token|api[\s_-]?key|secret|private key|số thẻ|so the|cvv|\botp\b|"
-    r"số tài khoản|so tai khoan|\d{12,}|lương|phụ cấp|thu nhập|\bluong\b(?!\s+duyet)|\bphu cap\b|\bthu nhap\b)",
+    r"số tài khoản|so tai khoan|\d{12,}|lương|phụ cấp|thu nhập|\bluong\b(?!\s+duyet)|\bphu cap\b|\bthu nhap\b|"
+    #  duoc-CR-821 (rà mã C1): công thức / định mức sản phẩm cũng không vào sổ nhớ và kho ghi chú (máy chặn thật, không chỉ lời dặn).
+    r"công\s*thức|cong\s*thuc|định\s*mức|dinh\s*muc|\bbdm[_-])",
     re.IGNORECASE)
 
 _CACHE: dict[int, tuple[float, str]] = {}
@@ -489,7 +491,10 @@ def salary_turn_spans(db: Session, user_id: int, chats: list[str], since) -> lis
     rows = db.execute(select(AgentIntent.message_id, AgentIntent.tools).where(
         AgentIntent.user_id == int(user_id or 0), AgentIntent.message_id > 0, AgentIntent.created_at >= since,
     ).order_by(AgentIntent.id.desc())).all()
-    qids = {int(m) for m, tools in rows if SALARY_TOOL in (tools or [])}
+    from app.modules.assistant.tools.salary_privacy import PRIVATE_TURN_TOOLS
+
+    #  duoc-CR-821 (rà mã C1): lượt riêng tư gồm cả hai tool công thức — dò theo TÊN TOOL (chung nhãn LOOKUP_PRODUCT với tra giá).
+    qids = {int(m) for m, tools in rows if PRIVATE_TURN_TOOLS & {str(t) for t in (tools or [])}}
     #  Lưới thứ hai: câu HỎI có chữ lương — câu trả lời ngay sau nó thường chỉ có con số, không có chữ lương.
     asked = db.execute(select(AgentMessage.id, AgentMessage.body).where(
         AgentMessage.chat_id.in_(chats), AgentMessage.direction == DIR_IN, AgentMessage.created_at >= since,
@@ -511,11 +516,11 @@ def _in_salary_turn(row, spans) -> bool:
     return any(row.chat_id == chat and lo <= row.id and (hi is None or row.id < hi) for chat, lo, hi in spans)
 
 
-def search_history(db: Session, user_id: int, query: str, days: int = 30, *, hide_salary: bool = False) -> list[dict]:
+def search_history(db: Session, user_id: int, query: str, days: int = 30, *, hide_private: bool = False) -> list[dict]:
     """Tin hỏi / trả lời / tra cứu cũ khớp `query` trong các chat của người đó; mới trước, khớp nhiều chữ trước.
 
-    `hide_salary` (duoc-CR-757, kênh KHÔNG riêng — MCP, nhóm, kênh lạ): bỏ mọi tin của lượt đã gọi `my_salary` (nhãn ở
-    sổ ý định) và, làm lưới dự phòng, mọi tin có chữ lương / phụ cấp / thu nhập."""
+    `hide_private` (duoc-CR-757, kênh KHÔNG riêng — MCP, nhóm, kênh lạ): bỏ mọi tin của lượt đã gọi `my_salary` hay hai tool công
+    thức của CR-821 (theo TÊN TOOL ở sổ ý định) và, làm lưới dự phòng, mọi tin có chữ lương / phụ cấp / thu nhập."""
     from datetime import timedelta
 
     from sqlalchemy import or_
@@ -536,7 +541,7 @@ def search_history(db: Session, user_id: int, query: str, days: int = 30, *, hid
         AgentMessage.created_at >= now_utc() - timedelta(days=days),
         or_(*[AgentMessage.body.ilike(f"%{w}%") for w in raw_words + words]),
     ).order_by(AgentMessage.id.desc()).limit(200)))
-    if hide_salary:
+    if hide_private:
         from app.modules.assistant.tools.salary_privacy import mentions_salary
 
         spans = salary_turn_spans(db, uid, chats, now_utc() - timedelta(days=days))
