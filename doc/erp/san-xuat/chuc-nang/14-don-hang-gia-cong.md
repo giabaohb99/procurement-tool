@@ -2,11 +2,22 @@
 
 | | |
 |---|---|
-| Bản | 0.2 |
-| Ngày | 09/12/2026 |
+| Bản | 0.3 |
+| Ngày | 14/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | — |
+
+## Cập nhật theo trả lời sửa 11–12/12 (bản 0.3, 14/12/2026)
+
+Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](../nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.
+
+| Câu | Phần cũ được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| KHO-7.3 | Hoàn thành đơn | Đơn chỉ *hoàn thành* khi khớp ba số: **số sản xuất** (nơi gia công báo), **số hóa đơn**, **số thực nhận**; lệch thì ghi thiếu / lỗi, bên có lỗi chịu | Thêm ô số sản xuất và trạng thái ba số |
+| SP-2.3 | Duyệt nhãn | Việc nơi gia công duyệt nhãn theo dõi **trên đơn**, không trên mã | Thêm trạng thái duyệt nhãn trên đơn |
+| KH-1.2 | Trao đổi với nơi gia công | Nơi gia công không dùng phần mềm; cần **nạp tệp** của nơi gia công và **xuất tệp / phiếu gửi** nơi gia công | Thêm chức năng nạp, xuất tệp |
+| KH-5.1 | Hợp đồng, giấy phép nơi gia công | Cảnh báo hợp đồng hết hạn **trước 3 tháng**, đếm ngược ngày; kiểm hồ sơ giấy phép trước khi gửi đơn (chỉ cảnh báo) | Lộ trình 26/11 bản 4 |
 
 ## 1. Phần này là gì
 

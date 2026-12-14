@@ -7,7 +7,7 @@ import { appConfig } from '@/core/config/app-config'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
-import { useSetUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
+import { useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -19,6 +19,9 @@ import { StockKpiTiles, StockStatusBadge } from '../components/stock-kpi-tiles'
 import {
   BAD_CELL_CLASS,
   MoneyCell,
+  IncomingCell,
+  MinQtyCell,
+  NO_INCOMING_HINT,
   OFF_CELL_CLASS,
   ProductCodeLink,
   QtyCell,
@@ -28,7 +31,7 @@ import {
 } from '../components/stock-matrix-cells'
 import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
 import { SubKindBadge } from '../components/sub-kind-badge'
-import { subKindStyle } from '../config/sub-warehouse-kind-style'
+import { SUB_KIND, subKindStyle } from '../config/sub-warehouse-kind-style'
 import { useStockMatrixFilters } from '../hooks/use-stock-matrix-filters'
 import { useStockLookup } from '../hooks/use-stock-matrix'
 import type { LookupItemRow, LookupMode, LookupSubRow } from '../types/stock-matrix'
@@ -57,8 +60,7 @@ const MODES: { value: LookupMode; label: string }[] = [
 export function StockLookupPage() {
   const { can } = usePermission()
   const canSeeValueByRole = can('stock_value', 'read')
-  const [modeParam] = useUrlParamState('mode', 'item')
-  const setUrlParams = useSetUrlParams()
+  const [modeParam, setModeParam] = useUrlParamState('mode', 'item')
   const mode: LookupMode = modeParam === 'sub' ? 'sub' : 'item'
   const filterState = useStockMatrixFilters()
   const { filters } = filterState
@@ -66,19 +68,11 @@ export function StockLookupPage() {
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
   const [page, setPage] = usePageResetOnFilterChange([filters, sortBy, sortDir, mode])
   const [full, setFull] = useState(false)
-  //  Sang cách xem kho con thì xóa luôn *Chỉ mã thiếu* / *Chỉ mã có lỗi* (ô bị ẩn), kẻo màn vẫn coi là đang lọc (lượt rà vòng 2,
-  //  gợi ý 1).
-  const changeMode = (next: LookupMode) =>
-    setUrlParams(next === 'sub' ? { mode: 'sub', short: null, defect: null } : { mode: null })
 
   const sortKey = allowedSort(sortBy, canSeeValueByRole)
-  //  Lượt rà N5: cách xem kho con không áp *Chỉ mã thiếu*, *Chỉ mã có lỗi* nên không gửi và ẩn ô lọc. Cách xem mỗi mã lọc được
-  //  Giữ hộ (máy chủ nhận từ 14/12), số giữ hộ ở cột riêng, không cộng vào Kho tổng.
+  //  Từ 14/12 máy chủ áp đủ ô lọc ở cả hai cách xem (cách xem kho con nhận *Chỉ mã thiếu*, *Chỉ mã có lỗi*, trả đúng số mã
+  //  dưới mức); cách xem mỗi mã lọc được Giữ hộ, số giữ hộ ở cột riêng, không cộng vào Kho tổng.
   const matrixParams = buildMatrixParams(filters)
-  if (mode === 'sub') {
-    delete matrixParams.short
-    delete matrixParams.defect
-  }
   const params = {
     ...matrixParams,
     page,
@@ -88,7 +82,13 @@ export function StockLookupPage() {
   const { data, isLoading, isError } = useStockLookup(mode, params)
   const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
 
-  const itemColumns = useMemo(() => buildItemColumns(canSeeValue), [canSeeValue])
+  //  Cột Giữ hộ chỉ khi đang lọc loại đó, như màn 3 (tài liệu 05 mục 4.3).
+  const showHeld = matrixParams.sub_kind === SUB_KIND.HELD
+  const canSeeIncoming = data?.can_see_incoming !== false
+  const itemColumns = useMemo(
+    () => buildItemColumns(canSeeValue, showHeld, canSeeIncoming),
+    [canSeeValue, showHeld, canSeeIncoming],
+  )
   const subColumns = useMemo(() => buildSubColumns(canSeeValue), [canSeeValue])
 
   const kpi = data?.kpi
@@ -114,22 +114,16 @@ export function StockLookupPage() {
           },
         ]
       : []),
-    //  Cách xem kho con không có mức tối thiểu (máy chủ trả cứng 0): ẩn ô, kẻo đọc thành *không mã nào thiếu* (lượt rà N5).
-    ...(mode === 'item'
-      ? [
-          {
-            id: 'short',
-            value: String(kpi?.short_items ?? 0),
-            label: 'Mã dưới mức tối thiểu',
-            tone: 'bad' as const,
-          },
-        ]
-      : []),
+    //  Cách xem kho con: máy chủ đếm theo từng cặp (kho vật lý, mã).
+    {
+      id: 'short',
+      value: String(kpi?.short_items ?? 0),
+      label: mode === 'item' ? 'Mã dưới mức tối thiểu' : 'Mã dưới mức tối thiểu (đếm theo từng kho)',
+      tone: 'bad' as const,
+    },
   ]
 
-  const emptyMessage = isFiltering(filters)
-    ? 'Không có mã nào khớp bộ lọc.'
-    : 'Chưa có mã nào còn hàng.'
+  const emptyMessage = isFiltering(filters) ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có tồn nào.'
   const pagination = {
     page,
     pageSize,
@@ -143,7 +137,6 @@ export function StockLookupPage() {
       state={filterState}
       sites={data?.sites}
       siteLabel="Kho"
-      hideItemFlags={mode === 'sub'}
     />
   )
   const sortProps = { sortBy, sortDir, onSortChange: handleSortChange }
@@ -152,7 +145,7 @@ export function StockLookupPage() {
     <PageContainer>
       <PageHeader
         title="Tồn kho"
-        description="Tra cứu tồn và giá trị theo mã, theo kho, theo kho con. Hàng đang vận chuyển tạm xem chung ở đây."
+        description="Tra cứu tồn và giá trị theo mã, theo kho, theo kho con. Đang vận chuyển tạm để chung ở đây, sau sẽ tách màn riêng."
         actions={
           <Button type="button" variant="outline" size="sm" onClick={() => setFull((v) => !v)}>
             {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -182,7 +175,7 @@ export function StockLookupPage() {
                 type="button"
                 role="radio"
                 aria-checked={mode === m.value}
-                onClick={() => changeMode(m.value)}
+                onClick={() => setModeParam(m.value)}
                 className={cn(
                   'rounded px-3 py-1 text-xs',
                   mode === m.value
@@ -261,7 +254,11 @@ export function StockLookupPage() {
   )
 }
 
-function buildItemColumns(canSeeValue: boolean): DataTableColumn<LookupItemRow>[] {
+function buildItemColumns(
+  canSeeValue: boolean,
+  showHeld: boolean,
+  canSeeIncoming: boolean,
+): DataTableColumn<LookupItemRow>[] {
   const qty = (
     key: keyof LookupItemRow & string,
     header: string,
@@ -316,21 +313,27 @@ function buildItemColumns(canSeeValue: boolean): DataTableColumn<LookupItemRow>[
       align: 'right',
       cell: (r) => <QtyCell value={r.scrap_qty} className={OFF_CELL_CLASS} />,
     },
-    {
-      key: 'held_qty',
-      header: 'Giữ hộ (không tính)',
-      headerContent: <TwoLineHeader label="Giữ hộ" note="không tính" />,
-      width: 100,
-      align: 'right',
-      cell: (r) => <QtyCell value={r.held_qty} className={OFF_CELL_CLASS} />,
-    },
+    ...(showHeld
+      ? [
+          {
+            key: 'held_qty',
+            header: 'Giữ hộ (không tính)',
+            headerContent: <TwoLineHeader label="Giữ hộ" note="không tính" />,
+            width: 100,
+            align: 'right',
+            cell: (r) => <QtyCell value={r.held_qty} className={OFF_CELL_CLASS} />,
+          } satisfies DataTableColumn<LookupItemRow>,
+        ]
+      : []),
     {
       key: 'incoming_qty',
       header: 'ĐMH đang về (chưa tính)',
-      headerContent: <TwoLineHeader label="ĐMH đang về" note="chưa tính" />,
+      headerContent: (
+        <TwoLineHeader label="ĐMH đang về" note={canSeeIncoming ? 'chưa tính' : NO_INCOMING_HINT} />
+      ),
       width: 120,
       align: 'right',
-      cell: (r) => <QtyCell value={r.incoming_qty} />,
+      cell: (r) => <IncomingCell value={r.incoming_qty} hidden={!canSeeIncoming} />,
     },
   ]
   if (canSeeValue) {
@@ -353,7 +356,9 @@ function buildItemColumns(canSeeValue: boolean): DataTableColumn<LookupItemRow>[
       },
     )
   }
-  cols.push(qty('min_qty', 'Mức tối thiểu'), {
+  cols.push(
+    { key: 'min_qty', header: 'Mức tối thiểu', width: 130, align: 'right', cell: (r) => <MinQtyCell row={r} /> },
+    {
     key: 'status',
     header: 'Tình trạng',
     width: 170,

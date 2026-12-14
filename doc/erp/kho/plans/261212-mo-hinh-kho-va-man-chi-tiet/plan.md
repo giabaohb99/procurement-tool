@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Bản | 0.4 |
-| Ngày | 12/12/2026 |
+| Bản | 0.5 |
+| Ngày | 14/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
-| Trạng thái | Nháp; chủ dự án đã duyệt bản phác và cho lập trình; bản 0.3 gỡ năm điểm chặn của lượt rà, bản 0.4 gỡ M1..M9 của lượt rà bản 0.3 |
+| Trạng thái | Nháp; chủ dự án đã duyệt bản phác và cho lập trình; bản 0.3 gỡ năm điểm chặn của lượt rà, bản 0.4 gỡ M1..M9 của lượt rà bản 0.3; bản 0.5 thêm luật chuyển kho con cùng kho vật lý (ghi nhận nội bộ, chỉ vào Lỗi và Hủy mới cần phiếu chuyển dạng hủy) |
 | Trạng thái kế hoạch | đang làm |
 | CR liên quan | bao-CR-810 (sửa danh mục kho, màn chi tiết kho, màn tồn) |
 
@@ -128,7 +128,16 @@ xế khi giao tới).
 
 ## 4. Luồng hàng
 
-1. **Chuyển giữa hai kho con của cùng kho vật lý:** một phiếu chuyển, một bước.
+1. **Chuyển giữa hai kho con của cùng kho vật lý (chủ dự án chốt 14/12/2026, bản 0.5):** kho con là cách chia để dễ quản lý, không phải
+   một kho thật, nên có hai mức:
+   - **Ghi nhận nội bộ** (mặc định): chọn kho con đến, số lượng, bấm *Ghi nhận*. Máy lập phiếu chuyển loại *ghi nhận nội bộ* và **xác
+     nhận ngay** (không nháp, không bước duyệt, không in, không bắt lý do). Sổ kho vẫn có dòng để lần lại (luật một sổ kho giữ nguyên);
+     danh sách Phiếu kho mặc định **ẩn** loại này, sổ của mã và của kho con vẫn hiện. Áp cho: sang Dùng được, sang Chờ kiểm, sang Giữ hộ,
+     đi **ra** từ Lỗi, *Kiểm xong* phần đạt.
+   - **Phiếu chuyển dạng hủy**: mọi lần đưa hàng **vào kho con Lỗi hoặc Hủy** phải có phiếu chuyển loại *chuyển lỗi / hủy*: có số phiếu,
+     bắt ghi lý do, in được, đi qua bảng bước duyệt nếu có cấu hình. Áp cho cả lối máy tự lập: *Kiểm xong* phần không đạt, nhận theo ĐMH
+     có phần lỗi, nhận chuyển tới có phần lỗi. Người dùng vẫn bấm một lần; phiếu dạng hủy máy lập kèm và cho sửa lý do.
+   - Hai loại trên đều chỉ trong **cùng một kho vật lý**. Khác kho vật lý thì theo mục 2 dưới đây.
 2. **Chuyển giữa hai kho vật lý (C2):** **hai phiếu** theo thiết kế 01 mục 4.1. Phiếu gửi (kho con đi → Đang vận chuyển, ghi kho đích); thủ kho
    kho đến bấm **Nhận hàng**, máy lập phiếu nhận trỏ phiếu gửi (Đang vận chuyển → kho con đến), cấm nhận vượt số đã gửi (luật 23). Trạng thái
    *Đang vận chuyển* trên danh sách là **tính ra** (phiếu gửi đã xác nhận, chưa nhận đủ), không thêm mã trạng thái lưu. Nhận thiếu, người nhận
@@ -154,18 +163,18 @@ xế khi giao tới).
    - đổi kho vật lý thành kho con làm **ở máy chủ**, chạy cho mọi lối ghi (form v2, màn v1, nhập Excel ĐMH, trợ lý AI, lập ĐMH từ YCMH);
    - form sửa ĐMH đang lưu kho con thì ô chọn hiện kho cha; lưu mà không đổi kho vật lý thì giữ nguyên kho con;
    - `normal_warehouse_of` đổi từ cờ `is_defect` sang *kho con nhận mặc định của cùng kho vật lý*.
-5. **Kiểm xong:** mở từ kho con Chờ kiểm, từ phiếu nhập hoặc từ lần giao ĐMH (G4). Hộp có ô *đạt* (mặc định bằng hết) và ô *không đạt*; máy lập
-   phiếu chuyển đạt sang kho con Dùng được, không đạt sang Lỗi (mục 4.3).
+5. **Kiểm xong:** mở từ kho con Chờ kiểm, từ phiếu nhập hoặc từ lần giao ĐMH (G4). Hộp có ô *đạt* (mặc định bằng hết) và ô *không đạt*; phần
+   đạt máy **ghi nhận nội bộ** sang kho con Dùng được, phần không đạt máy lập **phiếu chuyển dạng hủy** sang Lỗi (mục 4.1, bản 0.5).
 6. **Nhập khẩu (N14):** phiếu nhập vào Kho cảng › Chờ thông quan, mang kho đích là kho trên ĐMH; thông quan xong chuyển sang Hàng về cảng; chở
    về thì chuyển hai bước. Thuế nhập khẩu, phí cảng, cước về sau ghi bằng **phiếu điều chỉnh chỉ đổi giá trị** (đã có) trỏ phiếu nhập gốc, đặt ở **kho con hàng
    đang nằm** (máy lần theo phiếu chuyển của chuyến) để vào giá vốn, không thành chi phí (M6).
-7. **Hủy:** chuyển vào kho con Hủy trong cùng kho vật lý, rồi phiếu xuất hủy kèm biên bản (có giá trị).
+7. **Hủy:** **phiếu chuyển dạng hủy** vào kho con Hủy trong cùng kho vật lý, rồi phiếu xuất hủy kèm biên bản (có giá trị).
 8. **Chuyển giữa hai kho khác công ty (N8):** cảnh báo *đây là bán hàng nội bộ, cần hóa đơn*, vẫn cho lưu (luật *kiểm tuân thủ chỉ cảnh
    báo*); cặp phiếu bán nội bộ làm ở đợt L5.
 
 ## 5. Màn hình (theo bản phác 9)
 
-Chi tiết từng màn (ô số, lọc, cột lấy từ trường API nào, nút, quyền, câu báo, thao tác hằng ngày, chỗ bản phác lệch quyết định sau rà): [05-man-hinh.md bản 0.3](../../tai-lieu-ky-thuat/05-man-hinh.md).
+Chi tiết từng màn (ô số, lọc, cột lấy từ trường API nào, nút, quyền, câu báo, thao tác hằng ngày, chỗ bản phác lệch quyết định sau rà): [05-man-hinh.md bản 0.4](../../tai-lieu-ky-thuat/05-man-hinh.md).
 
 **Menu Kho** bốn nhóm:
 
@@ -260,6 +269,9 @@ Chủ dự án đã đồng ý ngày 12/12/2026: Kho cảng bù cho thiếu, ch�
 | Chốt sổ theo công ty | Có | Chốt theo kho vật lý: bảng chốt sổ trỏ kho vật lý, kho hệ thống chốt theo công ty của dòng tồn |
 | Mẫu Nhà máy không có Giữ hộ | Giữ như chủ dự án chọn | Thêm vào mẫu |
 | Người giữ Kho cảng | Điều phối kho | Đổi vai trò gán |
+| Lần ra khỏi Lỗi, sang Chờ kiểm, sang Giữ hộ (bản 0.5) | Ghi nhận nội bộ, không phiếu dạng hủy | Thêm loại kho con đến vào danh sách bắt phiếu dạng hủy (một hằng) |
+| Ghi nhận nội bộ trên danh sách Phiếu kho (bản 0.5) | Ẩn mặc định, sổ vẫn hiện | Bỏ bộ lọc mặc định ở màn Phiếu kho |
+| Xếp kho dữ liệu local 14/12/2026 | Loại địa điểm đoán cho 8 kho chưa có loại (bảng `SITE_TYPE_GUESS` trong `backend/scripts/kho_ba_cap_ghi.py`) | Sửa bảng rồi chạy lại trên bản sao lưu |
 
 ## 10. Chưa phác, để sau
 
