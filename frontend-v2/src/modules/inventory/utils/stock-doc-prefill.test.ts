@@ -33,6 +33,7 @@ describe('transfer prefill from a stock line', () => {
       company_id: 3,
       warehouse_id: 31,
       to_warehouse_id: null,
+      reason_code: '',
       line: {
         product_id: 77,
         //  Ký tự đặc biệt trong mã / tên không được làm gãy đường dẫn.
@@ -63,7 +64,7 @@ describe('transfer prefill from a stock line', () => {
 
   it('ignores broken parameters instead of blocking the new doc', () => {
     const prefill = readDocPrefill(new URLSearchParams('warehouse_id=abc&company_id=0&product_id=-4&condition=9'))
-    expect(prefill).toEqual({ company_id: null, warehouse_id: null, to_warehouse_id: null, line: null })
+    expect(prefill).toEqual({ company_id: null, warehouse_id: null, to_warehouse_id: null, reason_code: '', line: null })
   })
 
   it('falls back to the usable condition when the condition code is unknown', () => {
@@ -87,6 +88,22 @@ describe('prefill of a transfer into Lỗi / Hủy (D15)', () => {
   })
 })
 
+describe('prefill of the reason (L6)', () => {
+  it('round-trips the reason code on both builders', () => {
+    const fromBalance = buildTransferPrefillUrl(balance, { toWarehouseId: 40, reasonCode: 'PHAT_HIEN_LOI' })
+    expect(readDocPrefill(paramsOf(fromBalance)).reason_code).toBe('PHAT_HIEN_LOI')
+    expect(readDocPrefill(paramsOf(buildDocForWarehouseUrl(3, { id: 31 }, 40, 'XU_LY_XONG'))).reason_code).toBe('XU_LY_XONG')
+  })
+
+  it('drops a reason code that is not a plain code, and sends none when absent', () => {
+    for (const code of ['', 'phat hien', 'X'.repeat(41), '<b>']) {
+      expect(readDocPrefill(new URLSearchParams({ reason_code: code })).reason_code).toBe('')
+    }
+    expect(paramsOf(buildTransferPrefillUrl(balance)).has('reason_code')).toBe(false)
+    expect(paramsOf(buildDocForWarehouseUrl(3, { id: 31 }, 40)).has('reason_code')).toBe(false)
+  })
+})
+
 describe('building the transfer into Lỗi / Hủy (D15 dialog)', () => {
   it('round-trips the receiving sub and the quantity the dialog chose', () => {
     const prefill = readDocPrefill(paramsOf(buildTransferPrefillUrl(balance, { toWarehouseId: 40, qty: 2.5 })))
@@ -105,7 +122,7 @@ describe('building the transfer into Lỗi / Hủy (D15 dialog)', () => {
 
   it('opens an empty transfer to the receiving sub when no line was chosen', () => {
     const prefill = readDocPrefill(paramsOf(buildDocForWarehouseUrl(3, { id: 31, company_id: 3 }, 40)))
-    expect(prefill).toEqual({ company_id: 3, warehouse_id: 31, to_warehouse_id: 40, line: null })
+    expect(prefill).toEqual({ company_id: 3, warehouse_id: 31, to_warehouse_id: 40, reason_code: '', line: null })
   })
 })
 
@@ -115,7 +132,7 @@ describe('buildDocForWarehouseUrl', () => {
     expect(url.startsWith('/inventory/docs/new?')).toBe(true)
     const params = paramsOf(url)
     expect(params.get('type')).toBe('2')
-    expect(readDocPrefill(params)).toEqual({ company_id: 4, warehouse_id: 33, to_warehouse_id: null, line: null })
+    expect(readDocPrefill(params)).toEqual({ company_id: 4, warehouse_id: 33, to_warehouse_id: null, reason_code: '', line: null })
   })
 
   it('leaves the company out when the warehouse has none, instead of sending 0 or null', () => {

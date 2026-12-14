@@ -22,6 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
+import { STOCK_FEATURES } from '../config/stock-features'
 import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import { useProductBrands } from '../hooks/use-stock-catalog'
 import { useStockReports } from '../hooks/use-stock-reports'
@@ -32,7 +33,8 @@ import {
   describeStockStatus,
   describeSubLineState,
   formatCompactMoney,
-  getFirstUsableSub,
+  formatSubLabel,
+  getMoveFromSub,
   getSubAction,
   sortSubColumns,
   splitSubColumns,
@@ -60,7 +62,7 @@ import {
 } from './stock-matrix-cells'
 import { SubKindBadge } from './sub-kind-badge'
 
-/** Mốc *tất cả* của ô chọn: không dùng `0` (`brand_id=0` là hàng dùng chung, một giá trị thật). */
+/** Mốc *tất cả* của ô chọn: không dùng `0` (`brand_id=0` là hàng chưa có thương hiệu, một giá trị thật). */
 const ALL = 'all'
 /** Mục *Chưa có thương hiệu* của ô Thương hiệu: máy chủ nhận `brand_id=0` là hàng không thương hiệu (tệp 05 mục 4.2). */
 const NO_BRAND = '0'
@@ -72,7 +74,6 @@ const STOCK_ITEM_ROLES = ITEM_ROLE.filter((option) => ['1', '2', '3', '4'].inclu
 /** Ba loại kho con mà cột lần vào đổi thành *Vào kho con này lúc · phiếu · lý do* (tệp 05 D6). */
 const ENTRY_TRAIL_KINDS: readonly number[] = [SUB_KIND.PENDING_QC, SUB_KIND.DEFECT, SUB_KIND.SCRAP]
 
-/** Thương hiệu trống là hàng dùng chung (tệp 05 mục 4.2). */
 
 /** Ô ghi *-* thật (DataTable nuốt chuỗi `'-'` trơn): mức chưa đặt, giá của hàng giữ hộ. */
 const DASH = <span className="text-muted-foreground">-</span>
@@ -181,7 +182,8 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
   const { can } = usePermission()
   const canCreateDoc = can('stock_doc', 'create') && !readOnly
   //  Kiểm xong lập rồi xác nhận phiếu ngay: cần cả quyền lập và quyền xác nhận (tệp 05 mục 4.2).
-  const canQcDone = canCreateDoc && can('stock_doc', 'approve')
+  //  N2: máy chủ chưa có đường qc-done, công tắc ở `config/stock-features.ts`.
+  const canQcDone = STOCK_FEATURES.qcDone && canCreateDoc && can('stock_doc', 'approve')
 
   const subs = sortSubColumns(site.subs)
   //  D15: kho hệ thống (readOnly), kho ngừng dùng không có nút chuyển; cần ít nhất hai kho con đang dùng, đã bật sổ.
@@ -295,13 +297,22 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
         align: 'right',
         hideable: false,
         sortable: true,
-        cell: (row) => <span className={cn('tabular-nums', TOTAL_CELL_CLASS)}>{formatQuantity(row.on_hand_qty)}</span>,
+        //  N6: 0 để trống như mọi ô số của màn (tệp 05 mục 1.2).
+        cell: (row) => <QtyCell value={row.on_hand_qty} className={TOTAL_CELL_CLASS} />,
       },
     ]
     if (showValue) {
       cols.push(
         { key: 'avg_cost', header: 'Giá bình quân', width: 120, align: 'right', sortable: true, cell: (row) => <MoneyCell value={row.avg_cost} /> },
-        { key: 'value', header: 'Giá trị tồn', width: 140, align: 'right', sortable: true, cell: (row) => <MoneyCell value={row.value} /> },
+        {
+          key: 'value',
+          header: 'Giá trị tồn',
+          width: 140,
+          align: 'right',
+          sortable: true,
+          //  N6: mã chỉ có ĐMH đang về có giá trị 0; để trống. Thiếu quyền (null) MoneyCell cũng để trống.
+          cell: (row) => (Number(row.value) === 0 ? null : <MoneyCell value={row.value} />),
+        },
       )
     }
     cols.push(
@@ -598,7 +609,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setMoveFrom(selectedSub?.id ?? getFirstUsableSub(site.subs)?.id ?? subs[0]?.id ?? null)}
+              onClick={() => setMoveFrom((selectedSub?.uses_stock_ledger ? selectedSub.id : undefined) ?? getMoveFromSub(site.subs)?.id ?? null)}
             >
               <ArrowLeftRight className="size-4" />
               Chuyển giữa kho con
@@ -611,7 +622,8 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
         </div>
         {selectedSub && (
           <div className="flex flex-wrap items-center gap-3 rounded-md border bg-sky-50 px-3 py-2 text-sm dark:bg-sky-950">
-            <b>{selectedSub.name}</b>
+            {/* L7: tên kho con kèm tên kho vật lý, nhiều kho có kho con cùng tên. */}
+            <b>{formatSubLabel(site.name, selectedSub.name)}</b>
             <span className="text-muted-foreground">Mã kho con {selectedSub.code}</span>
             <SubKindBadge kind={selectedSub.sub_kind === 0 && site.is_system ? 'system' : selectedSub.sub_kind} long />
             {!selectedSub.uses_stock_ledger && (

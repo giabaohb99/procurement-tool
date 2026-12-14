@@ -13,6 +13,9 @@ export const RECEIPT_NO_BRAND_LABEL = 'Chưa có thương hiệu (nhập kho là
 /** Ô thương hiệu để trống ở phiếu nhập lập tay: máy chủ điền khi lưu (`resolve_receipt_brand`). */
 export const RECEIPT_BRAND_HINT = 'Theo mã (chưa có thì DEGO)'
 
+/** Mục trống của ô *Thương hiệu nhận* (phiếu chuyển): để trống là giữ thương hiệu của bên giao. */
+export const KEEP_SOURCE_BRAND_LABEL = 'Giữ thương hiệu nguồn'
+
 /** Tên thương hiệu máy chủ gửi; trống thì *Chưa có thương hiệu*. */
 export function formatBrandName(name: string | null | undefined): string {
   return name || NO_BRAND_LABEL

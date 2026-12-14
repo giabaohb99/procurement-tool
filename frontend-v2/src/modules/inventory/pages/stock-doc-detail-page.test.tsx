@@ -615,3 +615,65 @@ describe('StockDocDetailPage, receipt price updated from the PO (D19)', () => {
     }
   })
 })
+
+//  L6 (chạy thử phiếu kho 14/12, bao-CR-810 phần B): nút *Mở phiếu chuyển lỗi / hủy* của hộp *Chuyển giữa kho con* mở phiếu
+//  chưa có Loại nhập xuất; người dùng phải bấm thêm khoảng tám thao tác. Đường dẫn mang `reason_code`, phiếu điền sẵn loại.
+describe('StockDocDetailPage opened from the move-between-subs dialog (L6)', () => {
+  const REASONS = [
+    { id: 41, code: 'PHAT_HIEN_LOI', name: 'Phát hiện lỗi', doc_type: 3, is_active: true },
+    { id: 42, code: 'XU_LY_XONG', name: 'Xử lý xong', doc_type: 3, is_active: true },
+  ]
+  const WAREHOUSES = [
+    { id: 15, code: 'DEGOCTL', name: 'Dego Cần Thơ / Lỗi', level: 2, sub_kind: 3, uses_stock_ledger: true, is_group: false, is_active: true },
+    { id: 11, code: 'NLDEGO', name: 'Dego Cần Thơ / Nguyên liệu', level: 2, sub_kind: 1, uses_stock_ledger: true, is_group: false, is_active: true },
+  ]
+
+  function renderNew(search: string) {
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/api/stock/reasons'
+          ? { total: REASONS.length, items: REASONS }
+          : url === '/api/warehouses'
+            ? { total: WAREHOUSES.length, items: WAREHOUSES }
+            : { total: 0, items: [] },
+      ),
+    )
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[`/inventory/docs/new?${search}`]}>
+          <Routes>
+            <Route path="/inventory/docs/:id" element={<StockDocDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+  }
+
+  const DIALOG_LINK = new URLSearchParams({
+    type: '3',
+    company_id: '7',
+    warehouse_id: '15',
+    to_warehouse_id: '11',
+    product_id: '300',
+    product_code: 'NL0001',
+    product_name: 'Gừng khô',
+    unit_name: 'kg',
+    condition: '1',
+    reason_code: 'XU_LY_XONG',
+  }).toString()
+
+  it('fills the reason, both sub warehouses and the line', async () => {
+    renderNew(DIALOG_LINK)
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Loại nhập xuất' })).toHaveTextContent('Xử lý xong'))
+    expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent('Dego Cần Thơ / Lỗi')
+    expect(screen.getByRole('combobox', { name: 'Kho nhận' })).toHaveTextContent('Dego Cần Thơ / Nguyên liệu')
+    expect(screen.getAllByText(/NL0001/).length).toBeGreaterThan(0)
+  })
+
+  it('leaves the reason empty for an unknown code instead of guessing', async () => {
+    renderNew(DIALOG_LINK.replace('XU_LY_XONG', 'KHONG_CO'))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho nhận' })).toHaveTextContent('Dego Cần Thơ / Nguyên liệu'))
+    expect(screen.getByRole('combobox', { name: 'Loại nhập xuất' })).not.toHaveTextContent('Xử lý xong')
+  })
+})

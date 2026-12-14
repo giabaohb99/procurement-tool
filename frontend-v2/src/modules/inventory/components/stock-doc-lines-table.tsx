@@ -14,8 +14,9 @@ import { effectiveQty, formatStockQty, HIDDEN_STOCK_HINT, hidesStock, type LineS
 import {
   buildStockDocLineColumns,
   getStockDocLineLayout,
+  formatLineBrand,
+  getEmptyBrandLabel,
   isLineEntryOpen,
-  lineBrandLabel,
   renderStockDocLineField,
 } from './stock-doc-line-fields'
 
@@ -166,7 +167,7 @@ export function StockDocLinesTable({
                 line={line}
                 index={index}
                 brands={brands}
-                receipt={layout.receipt}
+                emptyBrandLabel={getEmptyBrandLabel(receipt, editable)}
                 stock={stockOf(line)}
                 onOpen={() => onOpenLine(index)}
               />
@@ -199,8 +200,8 @@ interface StockDocLineCardProps {
   line: StockDocLineDraft
   index: number
   brands: readonly ProductBrandOption[]
-  /** Phiếu nhập: thương hiệu trống ghi gợi ý *Theo mã (chưa có thì DEGO)*. */
-  receipt: boolean
+  /** Chữ khi dòng chưa có thương hiệu: gợi ý *Theo mã* chỉ ở phiếu nhập đang sửa, còn lại *Chưa có thương hiệu*. */
+  emptyBrandLabel: string
   stock?: LineStockView
   onOpen: () => void
 }
@@ -209,8 +210,8 @@ interface StockDocLineCardProps {
  * Một dòng phiếu ở khổ điện thoại: mã, tên, số lượng, thương hiệu, tình trạng; bấm cả thẻ mở hộp chi tiết (sửa ở đó).
  * Ruột thẻ dựng bằng `<span>`: nội dung của `<button>` chỉ được là chữ / phần tử dòng.
  */
-function StockDocLineCard({ line, index, brands, receipt, stock, onOpen }: StockDocLineCardProps) {
-  const brand = lineBrandLabel(brands, line.brand_id, receipt)
+function StockDocLineCard({ line, index, brands, emptyBrandLabel, stock, onOpen }: StockDocLineCardProps) {
+  const brand = formatLineBrand(brands, line.brand_id, emptyBrandLabel)
   return (
     <button
       type="button"

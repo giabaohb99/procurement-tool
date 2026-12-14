@@ -705,7 +705,7 @@ function signed(value: StockItemMove['in_qty'], sign: '+' | '-') {
  * Cột Lý do. Dòng phiếu hủy (L8): chữ máy chủ ghi sẵn *Hủy phiếu <số gốc>*, in nghiêng màu xám để tách khỏi dòng thường; có id
  * phiếu gốc thì chữ đó là liên kết mở phiếu gốc.
  */
-function reasonCell(m: StockItemMove): ReactNode {
+function renderReasonCell(m: StockItemMove): ReactNode {
   const text = m.reason ?? ''
   if (!m.is_reversal) return text
   if (m.reverses_doc_id) {
@@ -872,7 +872,7 @@ function buildMoveColumns(canSeeValue: boolean): DataTableColumn<MoveLine>[] {
           line.move.doc_code
         ),
     },
-    { key: 'reason', header: 'Lý do', width: 150, wrap: true, cell: move(reasonCell) },
+    { key: 'reason', header: 'Lý do', width: 150, wrap: true, cell: move(renderReasonCell) },
     {
       key: 'sub_label',
       header: 'Kho con',

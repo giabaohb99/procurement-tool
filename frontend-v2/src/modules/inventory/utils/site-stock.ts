@@ -82,6 +82,16 @@ export function getFirstUsableSub(subs: SubWarehouse[]): SubWarehouse | undefine
   return sortSubColumns(subs).find((sub) => sub.sub_kind === SUB_KIND.USABLE)
 }
 
+/**
+ * Kho con đi mặc định của hộp *Chuyển giữa kho con* khi chưa chọn kho con nào (N4): kho con Dùng được đầu tiên ĐANG CÓ HÀNG
+ * (`item_count > 0`); không có thì kho con Dùng được đầu tiên; vẫn không có thì kho con đầu tiên còn dùng và đã bật sổ.
+ */
+export function getMoveFromSub(subs: SubWarehouse[]): SubWarehouse | undefined {
+  const movable = sortSubColumns(subs).filter((sub) => sub.uses_stock_ledger)
+  const usable = movable.filter((sub) => sub.sub_kind === SUB_KIND.USABLE)
+  return usable.find((sub) => (sub.item_count ?? 0) > 0) ?? usable[0] ?? movable[0]
+}
+
 /** Nút ở dải tiêu đề kho con: Chờ kiểm có *Kiểm xong*, Lỗi và Hủy có *Lập phiếu chuyển ra*. */
 export function getSubAction(kind: number): 'qc-done' | 'move-out' | null {
   if (kind === SUB_KIND.PENDING_QC) return 'qc-done'
@@ -100,6 +110,22 @@ function isDefectOrScrap(kind: number | null | undefined): boolean {
  */
 export function needsDefectTransfer(fromKind: number | null | undefined, toKind: number | null | undefined): boolean {
   return isDefectOrScrap(fromKind) || isDefectOrScrap(toKind)
+}
+
+/**
+ * Mã *Loại nhập xuất* điền sẵn cho phiếu chuyển lỗi / hủy mở từ hộp *Chuyển giữa kho con* (L6 của lượt chạy thử 14/12): hàng VÀO
+ * Lỗi / Hủy là *Phát hiện lỗi*, hàng RA khỏi Lỗi / Hủy về kho con thường là *Xử lý xong*. Không phải phiếu chuyển lỗi / hủy thì
+ * rỗng. Gửi MÃ chứ không gửi id vì id loại khác nhau giữa các máy (mã hệ thống ở `stock/reason_seed.py` không đổi).
+ */
+export function pickDefectReasonCode(fromKind: number | null | undefined, toKind: number | null | undefined): string {
+  if (isDefectOrScrap(toKind)) return 'PHAT_HIEN_LOI'
+  if (isDefectOrScrap(fromKind)) return 'XU_LY_XONG'
+  return ''
+}
+
+/** Tên kho con kèm tên kho vật lý, *Kho Lab Dego / Chờ kiểm* (L7: nhiều kho có kho con cùng tên Hủy, Lỗi, Chờ kiểm). */
+export function formatSubLabel(siteName: string, subName: string): string {
+  return siteName ? `${siteName} / ${subName}` : subName
 }
 
 /**
