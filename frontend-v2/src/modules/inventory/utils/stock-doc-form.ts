@@ -222,6 +222,14 @@ export function countDiff(line: Pick<StockDocLineDraft, 'is_count_line' | 'book_
   return Math.round((line.counted_qty - line.book_qty) * 1000) / 1000
 }
 
+/**
+ * Dòng đếm đã lưu mà tồn sổ về `null`: máy chủ giấu số vì kho ngoài phạm vi xem tồn của người xem (máy chủ luôn điền tồn sổ
+ * cho dòng đếm khi lưu, kể cả 0). Dòng đếm mới thêm chưa lưu (chưa có `id`) không tính, nó chỉ đang chờ máy chủ tính.
+ */
+export function hidesBookQty(line: Pick<StockDocLineDraft, 'id' | 'is_count_line' | 'book_qty'>): boolean {
+  return line.is_count_line && line.id !== undefined && line.book_qty === null
+}
+
 /** Ô số đếm: chuỗi trống là CHƯA ĐẾM (`null`), khác hẳn số 0. Số âm không có nghĩa: bỏ dấu trừ. */
 export function parseCountedQty(text: string): number | null {
   if (!text.trim()) return null

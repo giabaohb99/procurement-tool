@@ -14,6 +14,7 @@ import {
   hasBlockingErrors,
   lineFromDoc,
   formatStockQty,
+  hidesBookQty,
   mapPreviewByLine,
   parseCountedQty,
   parseDocType,
@@ -225,6 +226,16 @@ describe('round trip of a saved line', () => {
     expect(fromCost.entry_unit_cost).toBe(100000)
     expect(Number.isInteger(Math.round((fromCost.entry_unit_cost ?? 0) * 100))).toBe(true)
     expect(String(fromCost.entry_unit_cost).split('.')[1]?.length ?? 0).toBeLessThanOrEqual(2)
+  })
+})
+
+describe('hidesBookQty', () => {
+  it('is true only for a saved count line whose book quantity came back null', () => {
+    expect(hidesBookQty({ id: 4, is_count_line: true, book_qty: null })).toBe(true)
+    expect(hidesBookQty({ id: 4, is_count_line: true, book_qty: 0 })).toBe(false)
+    //  Dòng đếm mới thêm, chưa lưu: chờ máy chủ tính, không phải bị giấu.
+    expect(hidesBookQty({ is_count_line: true, book_qty: null })).toBe(false)
+    expect(hidesBookQty({ id: 4, is_count_line: false, book_qty: null })).toBe(false)
   })
 })
 

@@ -571,6 +571,9 @@ Tồn kho của sản phẩm. Phiếu kho: khi máy chủ giấu số tồn (ng�
 chủ vẫn chặn khi xác nhận). Mã: đổi tên hàm sang động từ, gom hằng gọi API im lặng về một chỗ, dời kiểu thủ kho sang nhóm kho vật lý.
 Kiểm kiểu, lint không lỗi; 793 bài của thư mục Kho và Sản xuất đạt (hộp Thêm kho có lượt hết giờ khi chạy chung như trước).
 
+Phiếu kiểm kê: dòng đếm đã lưu mà máy chủ giấu tồn sổ (kho ngoài phạm vi xem tồn của người xem) thì cột *Tồn sổ* ghi dấu gạch kèm
+câu *Không có quyền xem tồn kho này*, cột chênh lệch để trống để khỏi lộ tồn sổ; dòng đếm mới chưa lưu vẫn ghi *Lưu để tính*.
+
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam
 - date: 2026-12-11
