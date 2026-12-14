@@ -536,6 +536,17 @@ nhãn thay thế. 470 bài kiểm của thư mục Kho đạt.
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
+### bao-CR-810-giao-dien-cum-b | Giao diện cụm (b): gán thủ kho theo kho vật lý, câu *Chưa được giao kho nào*
+- status: xong
+- date: 2026-12-14
+Màn chi tiết kho vật lý gán thủ kho qua đường mới theo kho vật lý (thủ kho thấy mọi kho con) thay đường cũ theo từng kho. Dòng
+gán cũ còn nằm ở kho con ghi rõ *Kho con Chờ kiểm (dòng gán cũ)* và gỡ được ngay ở đó. Gán bị máy chủ từ chối (Kho tổng, kho hệ
+thống, trùng người) thì câu lỗi của máy chủ hiện nguyên văn dưới ô gán. Nút gán, gỡ theo quyền sửa phân quyền như cũ; không còn
+chỗ nào cho chọn kho con để gán. Bốn màn tồn (Kho tổng, Tồn kho, Chi tiết một mã, bảng tồn ở chi tiết kho) hiện câu *Chưa được
+giao kho nào. Liên hệ quản lý kho để được giao.* thay cho bảng trống khi máy chủ gửi câu này, dạng thông tin, không phải lỗi; màn
+không tự suy ra. Danh sách phiếu kho và màn nhận hàng chưa có câu vì máy chủ chưa gửi ở hai đường đó. Kiểm kiểu,
+lint không lỗi; 16 bài kiểm mới trong đó; 485 trên 486 bài của thư mục Kho đạt, bài còn lại là hộp Thêm kho hết giờ khi chạy chung (chạy riêng đạt).
+
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam
 - date: 2026-12-11

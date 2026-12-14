@@ -261,7 +261,7 @@ Màn thủ kho ở `backend/app/modules/goods_receipt/` (`receiving_controller.p
 | `POST /api/goods-receipt/receipt-deltas/{id}/skip` | `stock_doc.approve` | Bỏ qua một phần chờ, bắt buộc lý do; lọc phạm vi |
 | `GET /api/stock/po-lines` | `stock_doc.create` | Ô chọn *Theo ĐMH*, không giá; lọc phạm vi và công ty của phiếu |
 | `POST /api/stock/po-lines/{po_item_id}/deliveries` | `stock_doc.create` | Tạo *Lần nhận mới* (nguồn 2); lọc phạm vi |
-| `GET`, `POST`, `DELETE /api/warehouses/{id}/keepers[/{keeper_id}]` | `role.read`, `role.write` | Xem, gán, gỡ thủ kho |
+| `GET`, `POST`, `DELETE /api/stock/sites/{id}/keepers[/{keeper_id}]` | `role.read`, `role.write` | Xem, gán, gỡ thủ kho theo kho vật lý (gồm mọi kho con); danh sách gồm cả dòng gán cũ còn ở kho con. Màn v2 dùng đường này từ 14/12/2026 (bao-CR-810 cụm b); đường cũ `/api/warehouses/{id}/keepers` vẫn còn ở máy chủ |
 
 ### 6.3. Cắt giá
 

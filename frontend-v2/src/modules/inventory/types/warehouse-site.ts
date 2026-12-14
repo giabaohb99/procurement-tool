@@ -180,6 +180,8 @@ export interface SiteMatrixResult<Row> {
   total: number
   kpi: SiteKpi
   can_see_value: boolean
+  /** *Chưa được giao kho nào* (bao-CR-810 cụm b): phạm vi `stock` chỉ của mình mà chưa được giao kho; còn lại `null`. */
+  scope_message?: string | null
   /** `false`: người xem thiếu `purchase_order.read`, `incoming_qty` là `null` (ghi *—*, không ghi 0). Vắng coi như `true`. */
   can_see_incoming?: boolean
 }

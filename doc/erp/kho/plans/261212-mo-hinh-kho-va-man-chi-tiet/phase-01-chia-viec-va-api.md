@@ -243,6 +243,14 @@ kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ
 | Bài kiểm | `test_pham_vi_cua_minh_theo_kho_cr810.py`: tồn theo kho được giao và công ty, chưa gán kho thì rỗng kèm câu, kho cũ chưa xếp, phiếu mình lập hợp phiếu kho mình (cả kho đến), chưa gán kho chỉ phiếu mình lập, nhật ký phiếu kho che cột tiền |
 | Sửa theo rà lượt 1 ([reports/ra-ma-cum-b-luot-1.md](reports/ra-ma-cum-b-luot-1.md)) | N1: nhận hàng mua chỉ vào kho con Dùng được, Chờ kiểm, Lỗi (kho cũ chưa xếp như trước); Giữ hộ, Hủy: 400. N2: hai đường gán chung `keeper_service.ensure_assignable` (Kho tổng, kho hệ thống cùng kho con của chúng: 400; kho con đã xếp: gán ở kho vật lý cha). N3: script `--apply`, in tên, báo ghi chú bị cắt, có nhật ký. N4: hai bài nhận hàng cũ dựng HL, HL-L là hai kho con của một kho vật lý. N5: sửa câu prod mục lượt 1, thêm bài kiểm đường mới thiếu `role.read`, đường cũ xem / gỡ dòng ở kho con. Ô lọc kho màn thủ kho bỏ kho nhóm (lọc theo đó không ra đơn) |
 
+**Cụm (b) phần giao diện (14/12/2026, Agent 5, chỉ `frontend-v2`):**
+
+| Việc | Đã làm |
+|---|---|
+| Gán thủ kho | `api/warehouse-site-api.ts` `siteKeeperApi` gọi `/api/stock/sites/{id}/keepers`; `hooks/use-site-keepers.ts` thôi bọc đường cũ, bỏ `warehouseKeeperApi` và hai hook cũ. Bảng thủ kho thêm cột *Gán ở* (*Cả kho (mọi kho con)* hoặc *Kho con X (dòng gán cũ)*), ô thủ kho ở thẻ Thông tin chung ghi *đang gán ở kho con X*. Gán gọi `_silent`, câu lỗi 400 / 409 hiện nguyên văn dưới ô gán. Nút theo `role.write`, danh sách theo `role.read`. Không còn chỗ nào chọn kho con để gán |
+| Câu *Chưa được giao kho nào* | `scope_message` đọc ở bốn đường tồn (`total-matrix`, `lookup`, `sites/{id}/matrix`, `items/{code}`): thay câu bảng trống bằng chữ máy chủ kèm *Liên hệ quản lý kho để được giao.*; màn chi tiết một mã hiện một dòng thông tin. Danh sách phiếu kho, màn nhận hàng và `GET /api/stock/balances` chưa trả `scope_message`, nên chưa hiện |
+| Bài kiểm | `warehouse-keepers-tab.test.tsx`, `site-keepers-field.test.tsx`, `utils/site-keepers.test.ts`, `utils/stock-scope.test.ts`, bốn ca mới ở `stock-matrix-pages.test.tsx`; `warehouse-site-detail-page.test.tsx` đổi đường giả sang đường mới |
+
 ## 4. Lượt rà thiết kế
 
 Lượt rà theo vai thủ kho và kế toán xong ngày 12/12/2026: [reports/ra-soat-vai-thu-kho-ke-toan.md](reports/ra-soat-vai-thu-kho-ke-toan.md).
