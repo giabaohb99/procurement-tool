@@ -273,6 +273,8 @@ kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ
 | KB06 | Người chỉ có phạm vi *của mình* trên `stock` chỉ thấy mức tối thiểu của kho mình (bảng mức không có cột công ty), cả màn lẫn xuất Excel |
 | Câu *Chưa được giao kho nào* | Chỉ khi mọi quyền đọc là `own`, `assigned`, `proc`; có thêm quyền công ty, phòng, tất cả thì không báo |
 | Script dời dòng gán | Nhật ký ghi tên tài khoản kèm số |
+| `scope_message` ba đường nữa (A1 giao thêm) | `GET /api/stock/docs` (chỉ khi chưa lập phiếu nào), `GET /api/stock/balances`, `GET /api/goods-receipt/purchase-orders`; luật ghi ở api.md |
+| Gán trùng ở kho con (bản rà giao diện thủ kho) | `keeper_service.add_keeper`: gán ở kho vật lý mà người đó còn dòng gán cũ ở kho con: 409 nêu kho con |
 | Bài kiểm | `test_pham_vi_cua_minh_theo_kho_cr810.py` thêm 10 ca: kho đến thật, lập / sửa ngoài kho mình, luật theo hành động, hai vai, lấy tồn sổ, xem trước, công ty theo dòng gán, câu báo khi có quyền rộng hơn, KB06 cùng xuất Excel, cây kho cũ năm tầng. Sửa bảng khai: `test_pham_vi_cap_bac_ma_tran` lấy cột kho từ `KEEPER_WAREHOUSE_COLUMNS` (C1); `test_kho_phieu_nhap_xuat` người lập chưa có `stock.read` thì xem trước không có tồn (C2 b) |
 
 **Cụm (b) phần giao diện (14/12/2026, Agent 5, chỉ `frontend-v2`):**

@@ -27,12 +27,17 @@ def list_receiving_pos(request: Request, pg: dict = Depends(pagination), db: Ses
     Quyền `goods_receipt.read`. Thấy đơn đã duyệt có dòng chưa hủy, thuộc kho được giao (công ty khớp dòng gán) hoặc nằm trong phạm
     vi `goods_receipt`. Lọc `warehouse_code`, `company_id`, `brand_id` (0 là *Dùng chung*), `receipt_state` (1 chờ nhận, 2 nhận một
     phần, 3 đã nhận đủ), `q` (số ĐMH, mã MISA, nhà cung cấp, mã hàng). Xếp tại máy chủ: `sort_by` = code, misa_code,
-    supplier_name, company_name, order_date, progress. Chưa được giao kho nào và không có phạm vi rộng: danh sách rỗng kèm câu báo.
+    supplier_name, company_name, order_date, progress. Chưa được giao kho nào và không có phạm vi rộng: danh sách rỗng kèm câu báo
+    `message` (câu dài, giữ cho màn cũ) và `scope_message` = *Chưa được giao kho nào*; còn lại `scope_message` null.
     """
     access = service.load_access(db, user)
+    from app.modules.catalog.warehouse_rules import NO_KEEPER_MESSAGE
+
     data = service.list_pos(db, access, request.query_params, pg)
+    data["scope_message"] = None
     if not data["items"] and not access.keeper and not service.has_broad_read(access):
         data.setdefault("message", service.NO_ASSIGNMENT_MESSAGE)
+        data["scope_message"] = NO_KEEPER_MESSAGE      # cùng chữ với các đường tồn, màn đọc chung một trường
     return success(data)
 
 

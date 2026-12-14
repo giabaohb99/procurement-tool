@@ -37,6 +37,9 @@ def test_khong_gan_kho_thi_trong_kem_cau_bao(env, client_as):
     grant(env, user, "goods_receipt", "own", ("read", "write"))
     data = client_as(user).get("/api/goods-receipt/purchase-orders").json()["data"]
     assert data["items"] == [] and "chưa được giao kho" in data["message"]
+    assert data["scope_message"] == "Chưa được giao kho nào"              # cùng trường với các đường tồn (cụm b lượt 3)
+    keeper = client_as(keeper_env(env)).get("/api/goods-receipt/purchase-orders").json()["data"]
+    assert keeper["scope_message"] is None
 
 
 def test_kho_tong_gom_kho_con_kho_loi_cung_kho_tong_khong_con_tinh(env, client_as):

@@ -51,7 +51,9 @@ def ensure_assignable(db: Session, warehouse: Warehouse) -> None:
 
 
 def add_keeper(db: Session, warehouse: Warehouse, user_id: int, company_id: int | None, note: str, actor_id: int) -> None:
-    """Gán một tài khoản làm thủ kho của kho. Tài khoản, công ty không có hoặc tài khoản ngưng: 400; trùng (kho, người, công ty): 409."""
+    """Gán một tài khoản làm thủ kho của kho. Tài khoản, công ty không có hoặc tài khoản ngưng: 400; trùng (kho, người, công ty): 409.
+    Gán ở kho vật lý mà người đó còn dòng gán cũ ở một kho con của nó: 409 nêu kho con."""
+    from app.core.stock_codes import WarehouseLevel
     from app.modules.user.model import User
 
     account = db.query(User.id, User.is_active).filter(User.id == user_id).first()
@@ -66,6 +68,14 @@ def add_keeper(db: Session, warehouse: Warehouse, user_id: int, company_id: int 
             else same.filter(WarehouseKeeper.company_id == company_id))
     if same.first() is not None:
         raise HTTPException(409, DUPLICATE)
+    if warehouse.level is not None and int(warehouse.level) == int(WarehouseLevel.SITE):
+        #  Bản rà giao diện thủ kho (cụm b lượt 3): người đã có dòng gán cũ ở một kho con của kho vật lý này thì bảng hiện hai
+        #  dòng cho một người. Chặn, chỉ kho con đó; không xét công ty (dời bằng script thì công ty giữ nguyên).
+        old = (db.query(Warehouse.name, Warehouse.code).join(WarehouseKeeper, WarehouseKeeper.warehouse_id == Warehouse.id)
+               .filter(Warehouse.parent_id == warehouse.id, WarehouseKeeper.user_id == user_id).order_by(Warehouse.code).first())
+        if old is not None:
+            raise HTTPException(409, f"Người này đã được gán ở kho con {old.name} ({old.code}): gỡ ở đó trước hoặc chạy script "
+                                     "dời dòng gán lên kho vật lý")
     db.add(WarehouseKeeper(warehouse_id=warehouse.id, user_id=user_id, company_id=company_id, note=note,
                            created_by=actor_id, updated_by=actor_id))
     try:
