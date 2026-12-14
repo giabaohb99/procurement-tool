@@ -88,24 +88,32 @@ def _redis():
     return _redis_client
 
 
-def _count(bucket: str, now: float | None = None, by: int = 1) -> int:
-    """Cộng `by` vào bộ đếm của `bucket` trong phút hiện tại, trả giá trị sau khi cộng (`by=0` = chỉ đọc)."""
-    slot = int((now or time.time()) // WINDOW_SEC)
-    key = f"mcp:rl:{bucket}:{slot}"
+_mem_exp: dict[str, float] = {}      # hạn (giây, theo đồng hồ của `now`) của từng khóa đếm trong bộ nhớ — để dọn khóa cũ
+
+
+def _count(bucket: str, now: float | None = None, by: int = 1, window: int = WINDOW_SEC, offset: int = 0) -> int:
+    """Cộng `by` vào bộ đếm của `bucket` trong cửa sổ `window` giây hiện tại (mặc định một phút), trả giá trị sau khi cộng
+    (`by=0` = chỉ đọc). `offset` lệch múi giờ của ranh giới cửa sổ (ngày giờ Việt Nam) — hạn khóa vẫn tính theo đồng hồ thật."""
+    t = now or time.time()
+    slot = int((t + offset) // window)
+    key = f"mcp:rl:{bucket}:{window}:{slot}" if window != WINDOW_SEC else f"mcp:rl:{bucket}:{slot}"
     try:
         r = _redis()
         if by <= 0:
             return int(r.get(key) or 0)          # GET, không INCRBY 0 — khỏi đẻ khóa Redis không có hạn
         n = int(r.incrby(key, by))
         if n == by:
-            r.expire(key, WINDOW_SEC + 5)
+            r.expire(key, window + 5)
         return n
-    except Exception:  # noqa: BLE001 — Redis hỏng: đếm trong tiến trình
+    except Exception:  # noqa: BLE001 — Redis hỏng: đếm trong tiến trình (mỗi tiến trình một bộ đếm riêng)
         with _mem_lock:
-            for k in [k for k in _mem if not k.endswith(f":{slot}")]:
-                del _mem[k]
+            #  Dọn MỌI khóa đã quá hạn (rà mã N-6): bucket theo IP / khóa không quay lại thì không bị bỏ rơi mãi.
+            for k in [k for k, exp in _mem_exp.items() if exp <= t]:
+                _mem.pop(k, None)
+                _mem_exp.pop(k, None)
             if by > 0:
                 _mem[key] = _mem.get(key, 0) + by
+                _mem_exp[key] = (slot + 1) * window - offset
             return _mem.get(key, 0)
 
 
@@ -116,6 +124,28 @@ def rows_spent(key_id: int, now: float | None = None) -> int:
 
 def spend_rows(key_id: int, n: int, now: float | None = None) -> int:
     return _count(f"rows:{int(key_id)}", now, by=int(n)) if n > 0 else rows_spent(key_id, now)
+
+
+DAY_SEC = 86400
+VN_OFFSET_SEC = 7 * 3600     # "ngày" của bộ đếm công thức tính theo giờ Việt Nam
+
+
+REASON_FORMULA_MINUTE = "Quá ngân sách đọc công thức (lượt / phút)"
+REASON_FORMULA_DAY = "Quá ngân sách đọc công thức (lượt / ngày)"
+
+
+def formula_over_limit(user_id: int, per_min: int, per_day: int, now: float | None = None) -> str | None:
+    """duoc-CR-821: người này đã hết lượt đọc công thức trong phút / ngày chưa — `"minute"`, `"day"` hoặc None (còn lượt).
+
+    TĂNG RỒI MỚI SO (rà mã C3): `INCRBY` / khóa trong bộ nhớ là nguyên tử, nên 200 luồng cùng lúc cũng chỉ `per_min` lượt qua (đọc-rồi-tăng
+    cho lọt gần hết). Đếm theo NGƯỜI (không theo khóa: khóa OAuth cấp lại vô hạn). Lượt bị chặn ở phút thì không tốn ngân sách ngày.
+    0 = không chặn chiều đó."""
+    uid = int(user_id)
+    if per_min > 0 and _count(f"formula:{uid}", now) > per_min:
+        return "minute"
+    if per_day > 0 and _count(f"formula_day:{uid}", now, window=DAY_SEC, offset=VN_OFFSET_SEC) > per_day:
+        return "day"
+    return None
 
 
 def over_limit(bucket: str, limit: int, now: float | None = None) -> bool:

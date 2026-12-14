@@ -1,7 +1,7 @@
 ---
 title: "Công cụ MCP, Trợ lý web và bot cho phần Sản phẩm"
 description: "Bốn công cụ ĐỌC (định mức, bung lượng, đổi mã nhà cung cấp, pháp lý) chạy dưới quyền người hỏi; đọc công thức vẫn ghi dấu xem công thức"
-status: pending
+status: implemented-pending-review
 priority: P2
 effort: 7d
 branch: feature-product
@@ -15,7 +15,7 @@ created: 2026-12-14
 |---|---|---|---|---|
 | 0.2 | 14/12/2026 | anh Được (NSU231) | Nháp, đã sửa theo [rà cổng 2](reports/ra-ke-hoach-cong-2.md) B1 đến B5, N1 đến N10, G1 đến G3 | duoc-CR-821-san-pham-cong-cu-mcp-tro-ly-ai |
 
-Trạng thái kế hoạch: **chưa làm, chờ duyệt** (nhánh `feature-product`; số CR đã giữ chỗ ở `change-log.md`). Chi tiết:
+Trạng thái: **đã lập trình 14/12/2026, chờ rà mã** (nhánh `feature-product`, chưa commit; xem mục 12). Chi tiết:
 [công cụ](phase-01-cong-cu.md), [kiểm thử](phase-02-kiem-thu.md). Nền: [P4 định mức](../261212-san-pham-p4-dinh-muc-duoc-cr-814/plan.md),
 [P5 mã nhà cung cấp](../261212-san-pham-p5-ma-nha-cung-cap-duoc-cr-815/plan.md), [P6 quyền, nhật ký](../261212-san-pham-p6-quyen-nhat-ky-duoc-cr-816/plan.md)
 (quyết 6 `formula_view`, bài canh `test_san_pham_p6_canh_cr816.py`), [đo thời lượng xem](../261214-thoi-luong-xem-cong-thuc-duoc-cr-818/plan.md).
@@ -150,4 +150,42 @@ cho CR-820 bốn tên tool, hai nhóm tắt mặc định, ví dụ câu hỏi. 
 | `frontend-v2/` (câu giải thích ở khối *Ai đã xem*) | giao-dien-v2, em chỉ gửi hợp đồng: trường `ai_channel` và nhãn |
 | Khối `chatgpt` ở `mcp_setup.py` | Agent 2 (bao-CR-639), em không đụng |
 
-Kế hoạch này chỉ là kế hoạch. Chưa lập trình, chưa commit, chưa đẩy.
+## 12. Kết quả lập trình (14/12/2026) và bàn giao
+
+Đã làm đủ phase 01 và 02; chưa commit, chưa đẩy, không migration. Điểm lệch so với kế hoạch (đều nhỏ, có lý do):
+- Bài canh P6 `test_ai_modules_do_not_reach_bom` có **hai** tệp trong `AI_BOM_WHITELIST`: `product_bom_tool.py` (cửa) và `agent_hub/policy.py`
+  (chỉ khai tiền tố `tab_bom` trong `DATA_DENY_TABLE_PREFIXES`; khai tiền tố bắt buộc có chữ đó, và đó là việc CHẶN, không phải chạm định mức).
+- Hai khóa `AGENT_MCP_FORMULA_PER_MIN`, `AGENT_MCP_FORMULA_PER_DAY` thêm vào `core/config.py` (hai dòng) vì `mcp_settings.LIMITS` đọc mặc định từ đó.
+- `product_legal_status` trả câu cảnh báo ở khóa `warning_text` (câu máy chủ có chèn số giấy do người nhập nên coi như chữ tự do).
+- `supplier_item_resolve` chiều `to_theirs` trần 20 mã (đi từng mã qua route danh sách), chiều `to_ours` trần 50.
+- `log_formula_views` nay chạy trong SAVEPOINT (bài rà N3 đỏ trước khi sửa: bản cũ `rollback` cả phiên).
+- Số công cụ sổ Trợ lý 99 thành **103** (không đổi sau khi gộp `erp-v2`).
+
+**Bàn giao cho CR-820** (HDSD kết nối AI, `seed_help_ket_noi_ai_mcp.py` KHÔNG sửa ở CR này; bài hiện không liệt kê công cụ nào): bốn tên tool
+`product_bom_card`, `product_bom_explode`, `supplier_item_resolve`, `product_legal_status`; hai nhóm G7 tắt mặc định `product_bom` (Định mức
+sản phẩm), `product_master` (Dữ liệu gốc sản phẩm); ví dụ câu hỏi: *định mức mã HH0417.1 đang dùng bản nào*, *làm 500 cái thì cần bao nhiêu mỗi
+loại*, *mã P-123 của nhà cung cấp A là mã nào của mình*, *giấy nào sắp hết hạn*; công thức chỉ ở chat riêng hoặc MCP nhóm bật, MCP giới hạn 10 lượt
+mỗi phút / 300 mỗi ngày mỗi khóa. Khối *Ai đã xem bản này* của CR-818 cần một dòng giải thích lượt AI (trường `ai_channel` + nhãn).
+
+
+## 13. Sửa theo rà mã (14/12/2026, [báo cáo rà](reports/ra-ma-sau-lap-trinh.md))
+
+Chưa commit. Mỗi mục có bài kiểm hành vi (tệp `test_cong_cu_san_pham_cr821_*.py`, `test_ai_cua_dinh_muc_cr821.py`). Anh Được chốt: C1 dò theo TÊN TOOL, C3 tính theo NGƯỜI.
+
+| Mã | Đã sửa |
+|---|---|
+| C1 | `salary_privacy.PRIVATE_TURN_TOOLS` (`my_salary` + hai tool công thức): `personal_memory.salary_turn_spans` dò theo tên tool ở `tab_agent_intent.tools`, tham số `hide_salary` thành `hide_private`; `is_secret` chặn dòng nhắc công thức / định mức vào sổ nhớ và kho ghi chú; `search_notes` giấu ghi chú nhắc công thức ở kênh không riêng. Bài: `test_cong_cu_san_pham_cr821_lich_su_chat.py` (MCP, nhóm chat, kênh lạ rỗng; chat riêng tìm lại được; tra giá cùng nhãn không bị giấu) |
+| C2 | Bài canh AST quét MỌI tệp ba thư mục AI: import tuyệt đối và tương đối (đã giải quyết theo đường tệp), `from app.modules import bom`, chuỗi tên dạng `bom.*` / `product_history.*` / `formula_view_session.*` (`legal_name.*`, `product_supplier_code.*` chỉ ở cửa pháp lý), `importlib` chỉ ở bốn tệp đã khai và chỉ nhận f-string `app.modules.{biến}` (hoặc bảng `EXTERNAL_UNDO`); bài chạy thật soi `__module__` của `erp_read`, `report_summary`, `EXTERNAL_UNDO`. Sáu tiền tố bảng chuyển sang `core/ai_write_deny_tables.py`; `policy.py` ra khỏi danh sách trắng P6 (còn đúng MỘT tệp: cửa) |
+| C3 | `mcp_log.formula_over_limit` tăng rồi mới so (nguyên tử), đếm theo người (`user.id`), trả `"minute"` / `"day"`; bài 200 luồng trần 10 qua đúng 10; khóa OAuth cấp lại không có ngân sách mới |
+| N-1 | `_item_inputs` dừng khi đủ trần, duyệt tối đa `cap x 10`, chỉ nhận chuỗi |
+| N-2 | `days_left` dùng `vn_today()` (bài giờ 17:30 UTC) |
+| N-3 | `to_theirs` lọc theo `product_id` đúng mã (bài 60 biến thể cùng họ mã); trả mọi tình trạng hàng, nói rõ ở `note` |
+| N-4 | `supplier_item_code` thành `supplier_item_code_text`; mã, tên đơn vị cắt 100. `record_no` là số nguyên nên giữ tên |
+| N-5 | `guarded` gặp `SQLAlchemyError` thì `rollback` (bài: phiên dùng tiếp được, không lộ chi tiết) |
+| N-6 | Bộ đếm trong bộ nhớ lưu hạn từng khóa và dọn mọi khóa quá hạn (bài 1000 bucket cũ) |
+| N-7 | Lý do nhật ký riêng cho phút / ngày; câu chặn tách phút / ngày; kiểm ngân sách sau `tool_blocked` (nhóm tắt không đốt ngân sách) |
+| N-8 | Web, bot: giữ nợ (chủ dự án) |
+| N-9 | Tài liệu sửa: tên kênh chỉ ở `message` của dòng lịch sử, thống kê CR-818 chưa có cột kênh; `log_formula_views` rollback khi phiên đã hỏng (`not db.is_active`) |
+| Gợi ý | `processor_id` rác báo lỗi thay vì thành 0; `offset` giấy sắp hết hạn không lặp dòng; chú thích `fmt_exact` đúng sự thật; cắt chữ mã thành phần, tên đơn vị. Chưa làm: tách tệp quá 200 dòng (`product_bom_tool.py` 243, `product_master_tool.py` ~230), mục sổ `nhat-ky-task.md` (điều phối ghi), HDSD / RAG (CR-820) |
+
+Hạn chế còn lại, có tên: web, bot không có ngân sách công thức; kênh quản trị bot còn ĐỌC được bảng định mức; sổ nhớ chặn theo chữ (*công thức*, *định mức*, `BDM_`) nên ghi chú hợp lệ nhắc định mức bao bì cũng bị từ chối.

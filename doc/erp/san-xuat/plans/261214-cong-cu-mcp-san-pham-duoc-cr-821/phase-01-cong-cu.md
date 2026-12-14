@@ -113,3 +113,6 @@ Chế độ tách: kênh đi bằng header ký `x-agent-ai-channel`, chat riêng
 
 Dựng `api` (đổi mã ERP, `bom/`) và `agent-hub` (đổi `mcp.py`, `mcp_settings.py`, `policy.py`); không migration; thử `tools/list` bằng khóa chỉ đọc khi nhóm tắt và bật; `tools/call` từng công cụ;
 mở nhật ký thao tác và nhật ký hệ thống kiểm dòng `formula_view` có chữ nguồn.
+
+
+Sửa theo rà mã: xem [kế hoạch mục 13](plan.md#13-sửa-theo-rà-mã-14122026-báo-cáo-rà).

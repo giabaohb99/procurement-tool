@@ -97,3 +97,24 @@ def test_thu_tu_loi_dan_co_dinh_truoc_thay_doi_sau():
     text = _extra_system(True, "LOI DAN KENH", "CHAN DUNG", "THUAT NGU CAU NAY", routed_note=True)
     assert text.index("CHAN DUNG") < text.index("LOI DAN KENH") < text.index("THUAT NGU CAU NAY") \
         < text.index(tr.NEED_MORE_TOOLS)
+
+
+#  duoc-CR-821: nhóm product_spec — câu thật về định mức, bung lượng, mã nhà cung cấp, pháp lý khớp; câu thường ngày thì không.
+@pytest.mark.parametrize("text", [
+    "định mức mã HH0417.1 đang dùng bản nào", "công thức của sản phẩm này gồm những gì", "làm 500 cái thì cần bao nhiêu mỗi loại",
+    "bung 500 chai ra nguyên liệu", "bung lượng 2 tầng", "mã bên NCC A là mã nào của mình", "mã P-123 của nhà cung cấp A là mã nào",
+    "đổi mã giúp anh", "tên pháp lý của mã này là gì", "giấy nào sắp hết hạn", "giấy phép lưu hành còn hạn không",
+    "hồ sơ pháp lý của mã HH0417.1"])
+def test_nhom_san_pham_khop_cau_that(text):
+    assert "product_spec" in tr.groups_for(text), text
+    picked = tr.select(text)
+    assert {"product_bom_card", "product_bom_explode", "supplier_item_resolve", "product_legal_status"} <= picked
+
+
+@pytest.mark.parametrize("text", ["hôm nay hết hạn hợp đồng nào", "mở bụng chạy", "đơn hết hạn thanh toán", "chào em", "bung xung"])
+def test_nhom_san_pham_khong_khop_cau_khac(text):
+    assert "product_spec" not in tr.groups_for(text), text
+
+
+def test_nhom_san_pham_nho_cong_cu_vua_dung_cho_cau_noi_tiep():
+    assert "product_spec" in tr.groups_selected("còn bản khác không", ["product_bom_card"])

@@ -104,6 +104,19 @@ truy vấn tổng hợp mới (thường là group-by / min-max).
 - Quyền (bao-CR-792, 27/11/2026, mỗi công cụ theo khóa của màn tương ứng): `packaging_price_impact` cần `packaging_impact.read`; `packaging_price_lookup` cần `packaging_price_list.read` (n lần mua gần nhất chỉ kèm khi có thêm `packaging_last_price.read`); `packaging_product_cost` cần `packaging_product_summary.read`; kèm phạm vi pháp nhân trên sổ giá theo khóa đó (như màn web). Tiền VND trước VAT. Qua cổng MCP: nhóm G7
   riêng `packaging`, tắt mặc định. Hợp đồng đủ ở `doc/agent-hub/06-cong-mcp.md` §3.7c.
 
+### product_bom_card · product_bom_explode · supplier_item_resolve · product_legal_status — Phần Sản phẩm [ĐÃ CODE 14/12/2026, duoc-CR-821]
+- Mục đích: "định mức mã HH0417.1 đang dùng bản nào, gồm những gì" (`product_bom_card`); "làm 500 cái thì cần bao nhiêu mỗi loại"
+  (`product_bom_explode`, mặc định một tầng); "mã P-123 của nhà cung cấp A là mã nào của mình" (`supplier_item_resolve`, cả hai chiều);
+  "tên pháp lý của mã Y, giấy nào sắp hết hạn" (`product_legal_status`). Chỉ ĐỌC.
+- Nguồn: gọi LẠI route của màn web (`GET /api/boms`, `GET /api/products/{id}/card`, `POST /api/boms/{id}/explode`,
+  `GET /api/product-supplier-codes`, `/api/legal-checks`, `/api/legal-documents/expiring`) và hàm đổi mã `resolve_supplier_items`.
+  Không tính lại. Hai tool công thức là cửa DUY NHẤT của AI vào định mức, khóa bằng bài canh AST `test_ai_cua_dinh_muc_cr821.py`.
+- Quyền: `product_bom_card` cần `bom.read` + `product.read`; `product_bom_explode` cần `bom.read`; `supplier_item_resolve` cần `bom.read`
+  hoặc `supplier.read`; `product_legal_status` cần `legal_name.read`. Kiểm quyền trước, tra mã sau; mã ngoài phạm vi và mã không có cùng một
+  câu. Công thức chỉ chạy ở chat riêng đã liên kết hoặc MCP khi nhóm `product_bom` bật; mỗi lượt ghi dấu `formula_view` mang kênh AI.
+- Cổng MCP: nhóm `product_bom`, `product_master` tắt mặc định; công thức có ngân sách `formula_per_min` / `formula_per_day` tính theo người (nguyên tử). Lượt công thức không lấy lại được qua `search_chat_history`, `search_notes`, sổ nhớ ở kênh không riêng.
+  Hợp đồng đủ ở `doc/agent-hub/06-cong-mcp.md` §3.7d. Tổng số công cụ sổ Trợ lý: **103**.
+
 ---
 
 ## Nhóm 3 - Tra danh mục (giúp bot map câu hỏi mô tả sang mã)

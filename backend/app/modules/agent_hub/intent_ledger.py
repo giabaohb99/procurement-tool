@@ -175,6 +175,9 @@ TOOL_SUB: dict[str, Sub] = {
     #  duoc-CR-784: giá bao bì — cùng nhãn "Sản phẩm, giá mua".
     "packaging_price_impact": Sub.LOOKUP_PRODUCT, "packaging_price_lookup": Sub.LOOKUP_PRODUCT,
     "packaging_product_cost": Sub.LOOKUP_PRODUCT,
+    #  duoc-CR-821: phần Sản phẩm — định mức, mã nhà cung cấp, pháp lý: cùng nhãn "Sản phẩm, giá mua" (không thêm Sub mới).
+    "product_bom_card": Sub.LOOKUP_PRODUCT, "product_bom_explode": Sub.LOOKUP_PRODUCT,
+    "supplier_item_resolve": Sub.LOOKUP_PRODUCT, "product_legal_status": Sub.LOOKUP_PRODUCT,
     "customs_price_stats": Sub.LOOKUP_CUSTOMS, "customs_buy_timing": Sub.LOOKUP_CUSTOMS,
     "customs_market": Sub.LOOKUP_CUSTOMS, "customs_legal_check": Sub.LOOKUP_CUSTOMS,
     "document_read": Sub.LOOKUP_DOCUMENT, "document_search": Sub.LOOKUP_DOCUMENT, "my_documents": Sub.LOOKUP_DOCUMENT,

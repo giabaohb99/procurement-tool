@@ -86,3 +86,6 @@ Lệnh gợi ý: `docker compose exec -T api python -m pytest test/backend/test_
 
 Bài mới và bài canh cửa xanh; ruff 0 lỗi; ba chế độ thử đủ; không có đường nào trả dòng thành phần mà không ghi `formula_view` (bài chạy thật chứng minh); người thiếu quyền nhận câu từ chối,
 không lộ một ký tự dữ liệu; tài liệu `06-cong-mcp.md` và `change-log-ai.md` có dòng.
+
+
+Bài kiểm thêm sau rà mã: `test_cong_cu_san_pham_cr821_lich_su_chat.py`, bài AST toàn ba thư mục AI và bài 200 luồng ở các tệp hiện có; xem [kế hoạch mục 13](plan.md#13-sửa-theo-rà-mã-14122026-báo-cáo-rà).
