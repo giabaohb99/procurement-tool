@@ -36,8 +36,8 @@ describe('inventory module menu (bao-CR-810)', () => {
       '/inventory/total',
       '/inventory/lookup',
       '/inventory/items',
-      '/inventory/ledger',
       '/inventory/reports',
+      '/inventory/ledger',
     ])
     expect(canAccessRoute(inventoryModule, '/inventory', can)).toBe(false)
   })
@@ -60,19 +60,42 @@ describe('inventory module menu (bao-CR-810)', () => {
     expect(canOpenModule(inventoryModule, allowRead('supplier'))).toBe(false)
   })
 
-  it('groups the menu as the screen spec says', () => {
-    expect(inventoryModule.nav.map((item) => item.group)).toEqual([
-      'Kho sản xuất',
-      'Kho sản xuất',
-      'Kho sản xuất',
-      'Kho sản xuất',
-      'Kho sản xuất',
-      'Kho sản xuất',
-      'Kho sản xuất',
-      'Thiết lập',
-      'Tồn theo Thu mua',
-      'Tồn theo Thu mua',
+  it('groups the menu in the four groups of the plan, purchasing stock last and hidden (bao-CR-810 part B)', () => {
+    expect(inventoryModule.nav.map((item) => [item.group, item.label, Boolean(item.hidden)])).toEqual([
+      ['Việc hằng ngày', 'Nhận hàng theo ĐMH', false],
+      ['Việc hằng ngày', 'Phiếu kho', false],
+      ['Tồn kho', 'Kho tổng', false],
+      ['Tồn kho', 'Tồn kho', false],
+      ['Tồn kho', 'Chi tiết một mã', true],
+      ['Kiểm soát', 'Báo cáo kho', false],
+      ['Kiểm soát', 'Sổ giao dịch', true],
+      ['Thiết lập', 'Danh mục kho', false],
+      ['Tồn theo Thu mua', 'Tổng quan', true],
+      ['Tồn theo Thu mua', 'Tồn kho theo Thu mua', true],
     ])
+  })
+
+  it('keeps the purchasing stock routes and their inventory guard after leaving the menu', () => {
+    const inventoryOnly = allowRead('inventory')
+    expect(canAccessRoute(inventoryModule, '/inventory', inventoryOnly)).toBe(true)
+    expect(canAccessRoute(inventoryModule, '/inventory/stock', inventoryOnly)).toBe(true)
+    expect(canAccessRoute(inventoryModule, '/inventory/stock', allowRead('stock', 'warehouse'))).toBe(false)
+    const paths = inventoryModule.routes.map((route) => route.path)
+    expect(paths).toEqual(expect.arrayContaining(['/inventory', '/inventory/stock']))
+  })
+
+  it('keeps the ledger route behind stock after it left the menu (D1)', () => {
+    expect(canAccessRoute(inventoryModule, '/inventory/ledger', allowRead('stock'))).toBe(true)
+    expect(canAccessRoute(inventoryModule, '/inventory/ledger', allowRead('stock_doc', 'warehouse'))).toBe(false)
+    const reports = inventoryModule.nav.find((item) => item.label === 'Báo cáo kho')
+    expect(reports?.matchPaths).toContain('/inventory/ledger')
+  })
+
+  it('has no menu entry for a screen that does not exist yet', () => {
+    const labels = inventoryModule.nav.map((item) => item.label)
+    for (const notYet of ['Hàng đang vận chuyển', 'Kiểm kê', 'Chốt sổ tháng', 'Nhật ký kho', 'Tra cứu mã hàng']) {
+      expect(labels).not.toContain(notYet)
+    }
   })
 
   it('opens the receiving screens for a warehouse keeper who only holds goods_receipt (bao-CR-810)', () => {
