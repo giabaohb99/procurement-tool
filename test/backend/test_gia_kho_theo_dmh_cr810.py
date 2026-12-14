@@ -87,8 +87,9 @@ def test_doi_gia_sau_khi_da_xuat_mot_phan_vao_chi_phi(env):
     assert result.posted
     assert _set_price(env, item, 1200) == 1
     (adjust,) = _auto_docs(env, po)
-    (line,) = _lines(env, adjust)
-    assert (line.amount, line.expense_amount) == (8000, 4000)       # 40 còn tồn × 200, 20 đã xuất × 200
+    kept, gone = _lines(env, adjust)
+    assert (kept.amount, kept.expense_amount) == (8000, 0)          # 40 còn tồn × 200
+    assert (gone.amount, gone.expense_amount) == (0, 4000)          # 20 đã xuất × 200: dòng vào chi phí
     assert balance(env)[:2] == (40, 48000)
 
 

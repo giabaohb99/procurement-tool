@@ -51,6 +51,17 @@ def _can_see_value(db: Session, user, doc_id: int) -> bool:
     return doc_id in _value_doc_ids(db, user, [doc_id])
 
 
+#  Cột tiền của đầu phiếu: chỉ người thấy giá MỌI phiếu (`stock_value.read` phạm vi toàn bộ) được xếp theo (luật chung mục 8,
+#  bản rà D18/D19 lỗi nhỏ 4). Người khác gửi khóa này thì bỏ qua khóa, xếp mặc định, không báo lỗi.
+_MONEY_SORT_KEYS = frozenset({"extra_cost"})
+
+
+def _may_sort_money(db: Session, user) -> bool:
+    if not user_has_permission(db, user, VALUE_ENTITY, "read"):
+        return False
+    return scope_condition(StockDoc, VALUE_ENTITY, user, get_perm_profile(db, user), "read") is None
+
+
 #  bao-CR-810 D18, D19: phiếu kho không ai gõ giá nhập (giá trị hàng lấy theo ĐMH, không theo ĐMH thì giá mua gần nhất, chưa có
 #  thì 0); người thiếu `stock_value.read` không nhập ô tiền nào (giá bán, thuế suất, số tiền điều chỉnh, chi phí kèm lần nhập).
 #  Bỏ ô khỏi dữ liệu gửi lên chứ không ghi trống: dòng đang có không gửi ô nào thì giữ số đã lưu (kế toán điền rồi thủ kho lưu
@@ -142,7 +153,12 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
         query = query.filter(or_(StockDoc.code.like(like), StockDoc.doc_no.like(like), StockDoc.source_code.like(like),
                                  StockDoc.invoice_no.like(like)))
     total = query.count()
-    query = apply_sort_from_request(query, StockDoc, request, default=[StockDoc.doc_date.desc(), StockDoc.id.desc()])
+    default_order = [StockDoc.doc_date.desc(), StockDoc.id.desc()]
+    sort_by = (params.get("sort_by") or "").strip()
+    if sort_by in _MONEY_SORT_KEYS and not _may_sort_money(db, user):
+        query = query.order_by(*default_order)
+    else:
+        query = apply_sort_from_request(query, StockDoc, request, default=default_order)
     docs = query.offset(pg["offset"]).limit(pg["limit"]).all()
     return success({"total": total, "items": doc_service.serialize_docs(db, docs, _value_doc_ids(db, user, [d.id for d in docs]))})
 
@@ -151,8 +167,8 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
 def get_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
     """Một phiếu kho kèm các dòng.
 
-    Quyền `stock_doc.read` trong phạm vi; ngoài phạm vi trả 404. Người không có `stock_value.read` không nhận giá của phiếu
-    xuất và phiếu chuyển.
+    Quyền `stock_doc.read` trong phạm vi; ngoài phạm vi trả 404. Người thiếu `stock_value.read` trong phạm vi công ty của phiếu
+    nhận `null` ở mọi ô tiền của mọi loại phiếu (D18).
     """
     doc = _load(db, doc_id, user, "read")
     return success(doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id)))
@@ -242,6 +258,8 @@ def copy_stock_doc(doc_id: int, background_tasks: BackgroundTasks, db: Session =
         db.rollback()
         raise
     _ensure_in_scope(db, doc, user, "create")
+    if not _can_see_value(db, user, doc.id):
+        _clear_money(db, doc)          # như đường tạo: người thiếu quyền tiền không mang số tiền sang phiếu mới (lỗi nhỏ 3)
     db.commit()
     db.refresh(doc)
     record(db, user.id, ENTITY, doc.id, "create", f"Sao chép từ phiếu {source_code}", doc_code=doc.code)

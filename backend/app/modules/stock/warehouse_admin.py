@@ -158,7 +158,7 @@ def load_sub(db: Session, sub_id: int) -> Warehouse:
     return sub
 
 
-def _ensure_editable_site(site: Warehouse) -> None:
+def ensure_editable_site(site: Warehouse) -> None:
     if site_kind(site) in ("transit", "port"):
         raise HTTPException(400, "Kho hệ thống do máy tạo: không sửa, không xóa")
 
@@ -169,7 +169,7 @@ def sub_used(db: Session, sub_id: int) -> bool:
 
 
 def update_site(db: Session, site: Warehouse, values: dict, actor_id: int) -> Warehouse:
-    _ensure_editable_site(site)
+    ensure_editable_site(site)
     values = {k: v for k, v in values.items() if k in SITE_FIELDS}
     _check_refs(db, values)
     subs = db.query(Warehouse).filter(Warehouse.parent_id == site.id).all()
@@ -201,7 +201,7 @@ def update_site(db: Session, site: Warehouse, values: dict, actor_id: int) -> Wa
 
 
 def create_sub(db: Session, site: Warehouse, data: dict, actor_id: int) -> Warehouse:
-    _ensure_editable_site(site)
+    ensure_editable_site(site)
     code = data.get("code") or suggest_sub_code(db, site, data["sub_kind"])
     _ensure_free_code(db, code)
     order = data.get("sort_order")
@@ -218,7 +218,7 @@ def create_sub(db: Session, site: Warehouse, data: dict, actor_id: int) -> Wareh
 
 def update_sub(db: Session, sub: Warehouse, values: dict, actor_id: int) -> Warehouse:
     site = db.get(Warehouse, sub.parent_id)
-    _ensure_editable_site(site)
+    ensure_editable_site(site)
     values = dict(values)
     groups = values.pop("item_group_ids", None)
     used = sub_used(db, sub.id)
@@ -247,7 +247,7 @@ def update_sub(db: Session, sub: Warehouse, values: dict, actor_id: int) -> Ware
 
 def delete_sub(db: Session, sub: Warehouse) -> None:
     site = db.get(Warehouse, sub.parent_id)
-    _ensure_editable_site(site)
+    ensure_editable_site(site)
     if sub_used(db, sub.id) or has_stock_on_hand(db, sub.id):
         raise HTTPException(400, "Kho con đã có phiếu nên không xóa được; chỉ ngừng dùng")
     from app.core import reference_guard as rg

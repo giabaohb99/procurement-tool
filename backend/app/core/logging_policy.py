@@ -65,6 +65,10 @@ SKIP_PATH_PREFIXES = (
     #  duoc-CR-641: lô sự kiện giao diện (FE gửi mỗi vài chục giây). Ghi nhật ký request cho chính
     #  đường đo là mỗi lô đẻ thêm một dòng `tab_request_log` — NT-5, lớp tự động không ghi chính nó.
     "/api/telemetry",
+    #  duoc-CR-818: mở / nhịp 30 giây / đóng phiên xem công thức. Cùng lý với `/api/telemetry` (NT-5): mỗi nhịp đẻ một dòng
+    #  `tab_request_log` thì bảng nhật ký phình vô nghĩa. Đường ĐỌC số liệu `/api/formula-view-stats` (tiền tố khác) vẫn ghi:
+    #  đó là dấu vết ai đã xem số liệu.
+    "/api/formula-view-sessions",
     "/api/docs",
     "/api/redoc",
     "/api/openapi.json",

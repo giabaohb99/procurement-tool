@@ -208,8 +208,30 @@ cờ giá tạm, nhãn, nhắc sau N ngày, nút giá chính thức, phân bổ 
 | Trả về | Chi tiết phiếu nhập: `price_updated_at`, `current_unit_cost`, `current_amount` (`po_price_sync.current_costs`). `SubStockRow` thêm `company_id`, `lot_id`, `owner_id` (Agent 4 mở phiếu chuyển Lỗi / Hủy từ dòng tồn) |
 | Bài kiểm | `test_gia_kho_theo_dmh_cr810.py`: hàng còn nguyên, đã xuất một phần, hai lần đổi liên tiếp, phiếu đã hủy không điều chỉnh, hủy phiếu nhập hủy phiếu ngầm, lỗi không chặn *Sửa giá*, giá mua gần nhất hoặc 0, thủ kho xem phiếu nhập thường, lưu lại không mất giá bán |
 
+**Sửa theo bản rà D18/D19 ([reports/ra-ma-d18-d19-n4.md](reports/ra-ma-d18-d19-n4.md), 14/12/2026):**
+
+| Mục | Đã làm |
+|---|---|
+| C1 | `po_price_sync._split`: phần còn tồn = min(số nhập, tổng tồn của mã ở mọi kho cùng công ty, hàng của mình), chia cho các dòng tồn có hàng theo số lượng, mỗi kho một phiếu ngầm; phần còn lại một dòng ghi chú `posting_service.PO_EXPENSE_NOTE` ở kho của phiếu nhập. `posting_service._simulate` với phiếu ngầm theo ĐMH: dòng chi phí vào trọn chi phí, dòng khác vào trọn giá trị tồn. Không lần theo phiếu chuyển |
+| C2 | `po_receipt_sync.last_purchase_costs`: chỉ ĐMH `approved`, `partial`, `received`, `completed`, cùng `company_id` với phiếu, mỗi mã tối đa 20 dòng mới nhất |
+| Nhỏ 1 | `base_amount` dòng đơn vị giao dịch có chi phí kèm: bỏ phần chi phí kèm theo tỷ lệ giá trị, không nhân lại từ đơn giá 4 số lẻ; chênh dưới 1 đồng bỏ qua |
+| Nhỏ 2 | Phần chênh chỉ trừ các phiếu ngầm theo ĐMH (`value_adjustments(auto_only=True)`); phiếu tay giữ nguyên, không bị bù |
+| Nhỏ 3, 4, 7 | Sao chép phiếu gọi `_clear_money`; `sort_by=extra_cost` chỉ nhận khi có `stock_value.read` phạm vi toàn bộ; docstring `get_stock_doc` và `api.md` |
+| Nhỏ 5, 6 | Trả nhà cung cấp theo giá hiện tại của dòng nhập gốc; phiếu hủy của phiếu ngầm mang ngày hôm nay |
+| Nhỏ 8 | Chưa làm: phải thêm dòng che `tab_stock_doc_line` (`unit_cost`, `amount`, `expense_amount`, `sale_price`, `sale_amount`) và `tab_stock_doc.extra_cost` vào `core/change_log_read_policy.py` (tệp dùng chung của duoc-CR-816); chờ A1 đồng ý |
+| Nhỏ 9 + bài kiểm | `test_gia_kho_theo_dmh_vong2_cr810.py`: chuyển hết sang kho khác, chuyển một phần và xuất một phần, hủy phiếu nhập hủy phiếu ngầm ở hai kho, ngày phiếu hủy, giá mua gần nhất (bị trả lại, chờ duyệt, công ty khác), đơn vị giao dịch có chi phí kèm, phiếu tay, trả nhà cung cấp, sao chép, xếp cột tiền, *Điều chỉnh giá*, ghi trùng lập lại / quá số lần |
+
 **Việc của cụm (b), ghi trước theo A1:** script chuyển dữ liệu dời các dòng gán thủ kho đang nằm ở kho con (`tab_warehouse_keeper`) lên
 kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ in kết quả. Agent 3 dùng `/api/stock/sites/{id}/keepers` khi có đường.
+
+**Cụm (b) lượt 1 (14/12/2026, A1 chốt phương án A cho cả năm câu; đẩy ba lượt: 1+2+5, 3, 4):**
+
+| Việc | Đã làm |
+|---|---|
+| 1. Đường gán thủ kho | `GET` / `POST /api/stock/sites/{id}/keepers`, `DELETE /api/stock/sites/{id}/keepers/{keeper_id}` (`stock/warehouse_controller.py`, dùng chung `catalog/keeper_service.py`). Danh sách gồm cả dòng gán cũ còn ở kho con. Đường cũ `/api/warehouses/{id}/keepers` gán vào kho con đã xếp: 400 *Gán thủ kho ở kho vật lý <tên> (<mã>)*; kho cũ chưa xếp gán như trước |
+| 2. *Kho mình* | `warehouse_rules.keeper_root`: dòng gán ở kho con đã xếp tính lên kho vật lý cha, rồi gồm mọi kho con. Bỏ luật cộng kho lỗi cùng kho tổng theo `is_defect` (dữ liệu prod chưa xếp sẽ thôi thấy kho lỗi anh em; A1 nhận, phần A chỉ lên prod sau khi xếp kho) |
+| 5. Script dời dòng gán | `backend/scripts/kho_doi_thu_kho.py`: mặc định chỉ in; `--ghi` ghi một giao dịch; dòng trùng (người, kho vật lý, công ty) gộp ghi chú. Chỉ chạy local; dev / prod xin chủ dự án qua A1 |
+| Bài kiểm | `test_thu_kho_kho_vat_ly_cr810.py` (đường mới, đường cũ 400, dòng gán ở kho con tính lên kho vật lý, ca màn nhận hàng theo luật mới, script); ba bài nhận hàng cũ dựng kho lỗi là kho con của HL thay vì anh em cùng kho tổng |
 
 ## 4. Lượt rà thiết kế
 

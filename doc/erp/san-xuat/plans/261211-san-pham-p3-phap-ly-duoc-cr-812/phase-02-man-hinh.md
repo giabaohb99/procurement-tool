@@ -27,3 +27,17 @@ cây; `npx vitest run src/modules/system` (khu vừa đụng).
 | Ô tải tệp thiết kế, tệp chứng nhận của mã | | `/api/attachments` loại `product_artwork`, `product_certificate` |
 
 Màn **không** được chặn lưu hay chặn lên đơn vì tình trạng pháp lý: chỉ hiện nhãn và câu cảnh báo (luật 7 của cụm Sản xuất).
+
+## 3. Hợp đồng đã cam kết với màn Hạn giấy tờ của phần Kho / Hợp đồng (14/12/2026, duoc-CR-819)
+
+Phía dựng màn **Hạn giấy tờ** mới (tin nhắn chuyển qua anh Được, tên người nhắn chưa ghi rõ, em tạm hiểu là phần Kho / Hợp đồng) sẽ đọc thêm đường danh sách giấy pháp lý sắp hết hạn của phần pháp lý. Hai điều thống nhất:
+
+1. **Hạn hợp đồng gia công lấy từ phân hệ Hợp đồng**, không lấy từ giấy pháp lý. Giấy tờ loại *Hợp đồng với nơi gia công*
+   (`LegalDocType.PROCESSOR_CONTRACT` = 7) trong hồ sơ pháp lý sản phẩm **vẫn do phần pháp lý quản, không đổi**: vẫn tạo, gia hạn, tính
+   tình trạng hạn và hiện trong danh sách ở đây. Màn Hạn giấy tờ muốn khỏi đếm đôi thì tự bỏ loại 7 khỏi nguồn pháp lý (đường này chỉ lọc
+   được MỘT loại qua `doc_type`, không có tham số loại trừ; cần thì báo để thêm, đừng tự lọc phía giao diện rồi đoán).
+2. **Giữ nguyên đường `GET /api/legal-documents/expiring`**: tên đường, các tham số (`within_days`, `state`, `doc_type`,
+   `only_in_business`, `page`, `size`), phong bì `{success, message, data}`, `data` gồm `total, page, size, within_days, items`, và mười tám
+   khóa của mỗi dòng. Đổi tên hay đổi kiểu trả về là phá màn của người khác. **Bài canh:**
+   `test/backend/test_san_pham_p3_khoa_hop_dong_expiring_cr819.py` ghim đủ bộ khóa và kiểu; bài đỏ nghĩa là có người đang phá hợp đồng
+   này — thêm khóa MỚI thì sửa bài kèm lý do, bỏ / đổi tên / đổi kiểu khóa cũ thì báo phía màn Hạn giấy tờ trước.

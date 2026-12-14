@@ -114,6 +114,41 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-818-san-pham-thoi-luong-xem-cong-thuc | Sản xuất: đo thời lượng xem công thức định mức, để đánh giá hành vi xem bất thường
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** hệ thống mới chỉ ghi ai xem công thức và lúc nào, không biết xem bao lâu; anh Được muốn có số đo thời gian để đánh giá người xem có ý đồ gì không.
+
+**Đã làm**
+- Thêm bảng phiên xem và ba đường mở, nhịp, đóng phiên. Giao diện mở một phiên khi người dùng xem một bản định mức, gửi nhịp mỗi 30 giây khi tab đang hiện, đóng khi đổi bản hoặc đóng trang. Máy chủ tự tính theo đồng hồ của nó, không tin giờ do trình duyệt gửi; mỗi nhịp bị kẹp theo tổng thời gian đã trôi và cách nhau tối thiểu 5 giây, nên gửi nhịp dồn không thổi phồng được số đo.
+- Ba con số cho mỗi lượt xem: thời gian chủ động (có thao tác trong 120 giây gần nhất), thời gian tab hiện, và khoảng từ lúc mở đến nhịp cuối do máy chủ tự đo. Phiên rỗng và lượt xem không có phiên đo được tính vào cột không đo được. Số đo là cận trên của thời gian hoạt động máy chủ chấp nhận, chỉ để tham khảo, không phải bằng chứng.
+- Ở lịch sử của bản hiện thời lượng cạnh từng dòng xem công thức, và có bảng Ai đã xem bản này (số phiên, hoạt động, tab hiện, khoảng phiên, phiên dài nhất, lần xem cuối). Chỉ người có quyền xem định mức kèm quyền duyệt thấy; người khác không thấy số và giao diện không gọi máy chủ.
+- Tab Định mức hiện dòng thông báo cho người xem biết hệ thống ghi thời gian xem (kèm nút Chi tiết nói rõ có ghi phiên đăng nhập, mục đích, ai xem được, giữ 500 ngày). Có công tắc cấu hình riêng, mặc định bật. Việc đêm 04:25 đóng phiên treo và xóa dữ liệu quá 500 ngày.
+- Rà mã độc lập tìm năm điểm nên sửa (phiên rỗng bị che, truy vấn chậm với người nhiều phiên, đóng nhầm phiên vừa nhận nhịp, đo dừng sau 4 giờ, phiên bị bỏ lửng lấy mất phần đo của phiên mới), đã sửa kèm bài kiểm.
+
+Chưa làm: đường cho người thường xem số đo của chính mình (lời thông báo có hứa liên hệ Nhân sự, nên Nhân sự cần quy trình xuất trước khi lên prod); lời thông báo cần Nhân sự và Pháp lý rà trước khi bật trên prod.
+Mã nguồn: backend/app/modules/formula_view_session/, migration fvsess818, frontend-v2/src/modules/production (hooks/use-formula-view-timing, components/bom-view-stats-panel); kế hoạch ở doc/erp/san-xuat/plans/261214-thoi-luong-xem-cong-thuc-duoc-cr-818/.
+Commit: nhánh feature-product.
+
+## duoc-CR-817-san-pham-giao-dien-dinh-muc-ma-ncc | Sản xuất: giao diện sớm cho phần Sản phẩm P4 đến P6, tab Định mức, Mã nhà cung cấp, Lịch sử thay đổi và màn Duyệt mã nhà cung cấp
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** định mức, mã nhà cung cấp và lịch sử của mã hàng đã có phần máy chủ nhưng chưa ai bấm được trên màn hình; anh Được muốn thấy sớm thay vì đợi P9.
+
+**Đã làm**
+- Trang chi tiết **Sản phẩm & Vật tư** thêm tab **Định mức**: danh sách bản, mở sẵn bản mặc định với dòng thành phần và cảnh báo; nút Lên hiệu lực, Đặt mặc định, Hết hiệu lực (lý do bắt buộc) theo quyền; bung lượng thử chỉ chạy khi bấm; xuất Excel một bản; lịch sử riêng của bản.
+- Thêm tab **Mã nhà cung cấp**: xem, thêm, sửa, đặt mặc định, ngưng, mở lại, xóa theo quyền sản phẩm; duyệt từng dòng hoặc cả lô (lỗi cả lô hiện nguyên câu của máy chủ, giữ nguyên các ô đã chọn).
+- Thêm tab **Lịch sử thay đổi**: dòng thời gian của mã, bản định mức, tên pháp lý; ô bị che hiện đúng lý do (không đủ quyền hoặc không lưu giá trị); công tắc hiện lượt xem công thức.
+- Thêm màn **Duyệt mã nhà cung cấp** trong Sản xuất, mục Danh mục: liệt kê mọi cặp chờ duyệt, lọc, phân trang, duyệt hàng loạt; gác quyền duyệt kèm quyền đọc, thiếu thì báo thiếu quyền và không gọi máy chủ.
+- Rà mã độc lập tìm toast lỗi hiện hai lần ở định mức, dòng cặp mã dựng nặng, thiếu gác quyền ở nút Thêm, duyệt lô không hỏi lại; đã sửa kèm bài kiểm.
+
+Chưa làm (để P9): màn tạo và sửa bản định mức, so hai bản, tra ngược, ma trận nơi được phép, phiếu in; chưa chụp được với tài khoản chỉ có quyền xem sản phẩm (chỉ có bài kiểm tự động).
+Mã nguồn: frontend-v2/src/modules/production/ (components, hooks, pages, utils), kế hoạch ở doc/erp/san-xuat/plans/261212-san-pham-giao-dien-p4-p6-duoc-cr-817/.
+Commit: nhánh feature-product.
 ## bao-CR-819-hop-dong-doi-cong-ty-ngoai-pham-vi | Hợp đồng: chặn sửa hợp đồng sang pháp nhân ngoài phạm vi của người sửa
 - status: xong
 - date: 2026-12-14

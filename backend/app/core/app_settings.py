@@ -99,6 +99,8 @@ REGISTRY = {
     "backup_keep": ("int", "BACKUP_KEEP"),
     #  duoc-CR-641: công tắc thu sự kiện giao diện cho hồ sơ cách làm việc (mặc định BẬT).
     "usage_tracking_enabled": ("bool", "USAGE_TRACKING_ENABLED"),
+    #  duoc-CR-818: đo thời lượng xem công thức định mức (mặc định BẬT). Đọc ở `formula_view_session/rules.py`.
+    "formula_view_timing_enabled": ("bool", "FORMULA_VIEW_TIMING_ENABLED"),
     #  bao-CR-810: Kho sản xuất — người xác nhận phải khác người lập (mặc định BẬT).
     "stock_distinct_confirmer": ("bool", "STOCK_DISTINCT_CONFIRMER"),
     "stock_backdate_days": ("int", "STOCK_BACKDATE_DAYS"),

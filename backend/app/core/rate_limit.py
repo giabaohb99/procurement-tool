@@ -44,6 +44,7 @@ GROUP_GENERAL = "general"
 GROUP_EXPORT = "export"
 GROUP_MARKET_SEARCH = "market_search"
 GROUP_ASSISTANT = "assistant"
+GROUP_FORMULA_VIEW_OPEN = "formula_view_open"
 
 TOO_FAST_MESSAGE = "Thao tác quá nhanh, vui lòng thử lại sau ít giây"
 
@@ -103,6 +104,9 @@ HEAVY_RULES: tuple[tuple[str, PathRule], ...] = (
     (GROUP_MARKET_SEARCH, PathRule("/api/customs/importers", method="GET")),
     #  Trợ lý AI: mỗi lượt gửi gọi model (tốn tiền) + công cụ đọc dữ liệu. Chỉ POST; GET lịch sử hội thoại là nhẹ.
     (GROUP_ASSISTANT, PathRule("/api/assistant", prefix=True, method="POST")),
+    #  duoc-CR-818: MỞ phiên đo thời lượng xem công thức (mỗi lượt một câu chèn + một dòng nhật ký). Khớp ĐÚNG đường mở:
+    #  nhịp và đóng KHÔNG có trần riêng (số đã do điều kiện `UPDATE` giữ; 429 ở `end` là mất số đo).
+    (GROUP_FORMULA_VIEW_OPEN, PathRule("/api/formula-view-sessions", method="POST")),
 )
 
 
