@@ -4,6 +4,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { StockDoc } from '../types/stock-doc'
+
+const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
+vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn(), info: vi.fn(), warning: vi.fn() } }))
 import { StockDocDetailPage } from './stock-doc-detail-page'
 
 const apiGet = vi.fn()
@@ -109,6 +112,7 @@ function renderPage() {
 beforeEach(() => {
   apiGet.mockReset()
   apiPost.mockReset()
+  toastError.mockReset()
   apiPatch.mockReset()
   apiGet.mockImplementation((url: string) =>
     Promise.resolve(url === '/api/stock/docs/5' ? draftDoc() : { total: 0, items: [] }),
@@ -142,6 +146,53 @@ describe('StockDocDetailPage', () => {
     const payload = apiPatch.mock.calls[0][1] as { note: string; lines: Record<string, unknown>[] }
     expect(payload.note).toBe('sửa')
     expect(payload.lines[0]).toMatchObject({ id: 85, aged_from: '2026-05-05' })
+  })
+})
+
+describe('StockDocDetailPage, transfer into Lỗi / Hủy (D15)', () => {
+  const defectDraft = (over: Partial<StockDoc> = {}) =>
+    draftDoc({
+      doc_type: 3,
+      to_warehouse_id: 40,
+      to_warehouse_name: 'Lỗi',
+      transfer_kind: 2,
+      transfer_kind_label: 'Chuyển lỗi / hủy',
+      ...over,
+    })
+
+  it('labels the doc and marks the note as the required reason', async () => {
+    mockDoc(defectDraft())
+    renderPage()
+    expect(await screen.findByText('Chuyển lỗi / hủy')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Ghi chú \(lý do chuyển lỗi \/ hủy\)/)).toBeInTheDocument()
+  })
+
+  it('does not save or confirm while the reason is empty, and says why', async () => {
+    mockDoc(defectDraft())
+    renderPage()
+    const note = await screen.findByLabelText(/Ghi chú \(lý do/)
+    fireEvent.change(note, { target: { value: '   ' } })
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Xác nhận/ }))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Phiếu chuyển lỗi / hủy phải ghi lý do (ô Ghi chú)'))
+    expect(apiPatch).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('saves once the reason is written', async () => {
+    mockDoc(defectDraft())
+    renderPage()
+    fireEvent.change(await screen.findByLabelText(/Ghi chú \(lý do/), { target: { value: 'Rách bao' } })
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    expect((apiPatch.mock.calls[0][1] as { note: string }).note).toBe('Rách bao')
+  })
+
+  it('keeps a plain transfer free of the reason rule', async () => {
+    mockDoc(defectDraft({ transfer_kind: 0, transfer_kind_label: 'Chuyển thường', to_warehouse_name: 'Thành phẩm' }))
+    renderPage()
+    expect(await screen.findByLabelText('Ghi chú')).toBeInTheDocument()
+    expect(screen.queryByText('Chuyển lỗi / hủy')).not.toBeInTheDocument()
   })
 })
 

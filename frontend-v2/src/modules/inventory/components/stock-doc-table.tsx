@@ -7,7 +7,14 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
 import { DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { STOCK_DOC_STATUS, STOCK_DOC_STATUS_CODE, STOCK_DOC_TYPE } from '@/shared/constants/statuses'
+import {
+  STOCK_DOC_STATUS,
+  STOCK_DOC_STATUS_CODE,
+  STOCK_DOC_TYPE,
+  STOCK_DOC_TYPE_CODE,
+  TRANSFER_KIND,
+  TRANSFER_KIND_CODE,
+} from '@/shared/constants/statuses'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { useClearUrlParams, useSetUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
@@ -78,9 +85,13 @@ export function StockDocTable({
   const canSeeValue = can('stock_value', 'read')
 
   const { value: keyword, setValue: setKeyword, debouncedValue } = useUrlSearchParam(`${paramPrefix}q`)
-  const [docType, setDocType] = useUrlParamState(`${paramPrefix}doc_type`, ALL)
+  const [docType] = useUrlParamState(`${paramPrefix}doc_type`, ALL)
   const [status, setStatus] = useUrlParamState(`${paramPrefix}status`, OPEN_STATUSES)
   const [reasonId, setReasonId] = useUrlParamState(`${paramPrefix}reason_id`, ALL)
+  const [urlTransferKind] = useUrlParamState(`${paramPrefix}transfer_kind`, ALL)
+  //  Ô *Kiểu chuyển* chỉ có khi lọc phiếu chuyển; đường dẫn cũ còn sót tham số ở loại khác thì không áp.
+  const transferOnly = docType === String(STOCK_DOC_TYPE_CODE.TRANSFER)
+  const transferKind = transferOnly ? urlTransferKind : ALL
   const [urlWarehouseId, setWarehouseId] = useUrlParamState(`${paramPrefix}warehouse_id`, ALL)
   const warehouseId = fixedWarehouseId ? String(fixedWarehouseId) : urlWarehouseId
   //  Kho cố định không tính là *đang lọc*: bảng rỗng ở tab kho là kho chưa có phiếu, không phải bộ lọc quá chặt.
@@ -102,6 +113,7 @@ export function StockDocTable({
 
   const filters = {
     docType,
+    transferKind,
     status,
     reasonId,
     warehouseId,
@@ -123,7 +135,7 @@ export function StockDocTable({
 
   const filtering =
     Boolean(debouncedValue) ||
-    [docType, reasonId, userWarehouse, companyId, partnerId, createdBy].some((v) => v !== ALL) ||
+    [docType, transferKind, reasonId, userWarehouse, companyId, partnerId, createdBy].some((v) => v !== ALL) ||
     status !== OPEN_STATUSES ||
     Boolean(dateFrom || dateTo)
 
@@ -162,7 +174,21 @@ export function StockDocTable({
         sortDescFirst: true,
         cell: (doc) => <span className="tabular-nums">{formatDate(doc.doc_date)}</span>,
       },
-      { key: 'doc_type', header: 'Loại phiếu', width: 130, sortable: true, cell: (doc) => doc.doc_type_label ?? '' },
+      {
+        key: 'doc_type',
+        header: 'Loại phiếu',
+        width: 150,
+        sortable: true,
+        cell: (doc) => {
+          const kind = transferKindLabel(doc)
+          return (
+            <span className="flex flex-col leading-tight">
+              <span>{doc.doc_type_label ?? ''}</span>
+              {kind && <span className="text-xs text-muted-foreground">{kind}</span>}
+            </span>
+          )
+        },
+      },
       { key: 'reason_name', header: 'Loại nhập xuất', width: 190, wrap: true, cell: (doc) => doc.reason_name ?? '' },
       {
         key: 'warehouse_name',
@@ -244,7 +270,13 @@ export function StockDocTable({
   const selectClass = 'w-full md:w-44 h-9 text-xs'
   const filterControls = (
     <>
-      <Select value={docType} onValueChange={setDocType}>
+      <Select
+        value={docType}
+        //  Đổi loại phiếu thì bỏ luôn ô *Kiểu chuyển* trong một lượt ghi đường dẫn.
+        onValueChange={(value) =>
+          setUrlParams({ [`${paramPrefix}doc_type`]: value === ALL ? null : value, [`${paramPrefix}transfer_kind`]: null })
+        }
+      >
         <SelectTrigger className={selectClass} aria-label="Loại phiếu">
           <SelectValue />
         </SelectTrigger>
@@ -257,6 +289,25 @@ export function StockDocTable({
           ))}
         </SelectContent>
       </Select>
+
+      {transferOnly && (
+        <Select
+          value={transferKind}
+          onValueChange={(value) => setUrlParams({ [`${paramPrefix}transfer_kind`]: value === ALL ? null : value })}
+        >
+          <SelectTrigger className={selectClass} aria-label="Kiểu chuyển">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>Mọi kiểu, trừ ghi nhận nội bộ</SelectItem>
+            {TRANSFER_KIND.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
 
       <Select value={status} onValueChange={setStatus}>
         <SelectTrigger className={selectClass} aria-label="Trạng thái">
@@ -338,6 +389,7 @@ export function StockDocTable({
 
   const activeCount = [
     docType !== ALL,
+    transferKind !== ALL,
     status !== OPEN_STATUSES,
     reasonId !== ALL,
     userWarehouse !== ALL,
@@ -362,6 +414,7 @@ export function StockDocTable({
         getRowId={(doc) => doc.id}
         onRowClick={(doc) => navigate(appRoutes.inventory.stockDocDetail(doc.id))}
         getRowHref={(doc) => appRoutes.inventory.stockDocDetail(doc.id)}
+        rowKeyboardOpen
         isLoading={isLoading}
         isError={isError}
         emptyMessage={emptyMessage}
@@ -396,6 +449,7 @@ export function StockDocTable({
                 clearUrlParams(
                   [
                     'doc_type',
+                    'transfer_kind',
                     'status',
                     'reason_id',
                     'warehouse_id',
@@ -418,6 +472,12 @@ export function StockDocTable({
   )
 }
 
+/** Nhãn kiểu chuyển (D15) dưới loại phiếu: chỉ phiếu chuyển khác *chuyển thường*. */
+function transferKindLabel(doc: Pick<StockDoc, 'doc_type' | 'transfer_kind' | 'transfer_kind_label'>): string {
+  if (doc.doc_type !== STOCK_DOC_TYPE_CODE.TRANSFER || !doc.transfer_kind || doc.transfer_kind === TRANSFER_KIND_CODE.NORMAL) return ''
+  return doc.transfer_kind_label || (TRANSFER_KIND.find((o) => o.value === String(doc.transfer_kind))?.label ?? '')
+}
+
 /** Một phiếu ở khổ điện thoại: số phiếu, loại, kho, ngày, trạng thái. */
 function StockDocCard({ doc }: { doc: StockDoc }) {
   const { from, to } = docWarehouseText(doc)
@@ -430,6 +490,7 @@ function StockDocCard({ doc }: { doc: StockDoc }) {
       {doc.reverses_doc_id ? <div className="text-xs text-muted-foreground italic">{reversalLabel(doc)}</div> : null}
       <div className="text-sm">
         {doc.doc_type_label}
+        {transferKindLabel(doc) ? ` · ${transferKindLabel(doc)}` : ''}
         {doc.reason_name ? ` · ${doc.reason_name}` : ''}
       </div>
       <div className="text-xs text-muted-foreground">
