@@ -259,6 +259,7 @@ class SiteMatrixOut(BaseModel):
     total: int                                  # số dòng trước phân trang
     kpi: SiteKpi
     can_see_value: bool
+    scope_message: str | None = None   # *Chưa được giao kho nào* (phạm vi `stock` chỉ của mình, chưa gán kho)
     can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
@@ -302,6 +303,7 @@ class TotalMatrixOut(BaseModel):
     total: int
     kpi: TotalKpi
     can_see_value: bool
+    scope_message: str | None = None   # *Chưa được giao kho nào* (phạm vi `stock` chỉ của mình, chưa gán kho)
     can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
@@ -419,6 +421,7 @@ class LookupOut(BaseModel):
     total: int
     kpi: LookupKpi
     can_see_value: bool
+    scope_message: str | None = None   # *Chưa được giao kho nào* (phạm vi `stock` chỉ của mình, chưa gán kho)
     can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
@@ -522,6 +525,7 @@ class ItemDetailOut(BaseModel):
     moves_opening_value: Money = None
     purchase_orders: list[ItemPurchaseOrder] | None = None   # `None` khi thiếu quyền xem giá
     can_see_value: bool
+    scope_message: str | None = None   # *Chưa được giao kho nào* (phạm vi `stock` chỉ của mình, chưa gán kho)
     can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 

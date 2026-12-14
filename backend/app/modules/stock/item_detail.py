@@ -136,7 +136,7 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
     moves, balance_qty, balance_value = [], opening_qty, opening_value
     for r in rows:
         qty, amount = Decimal(str(r.qty or 0)), Decimal(str(r.amount or 0))
-        before_qty, before_value = balance_qty, balance_value
+        prev_qty, prev_value = balance_qty, balance_value
         balance_qty += qty
         balance_value += amount
         doc = docs.get(r.doc_id)
@@ -150,7 +150,7 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
                       "out_value": -amount if row_money and amount < 0 else (ZERO if row_money else None),
                       "balance_value": balance_value if money else None, "internal": r.doc_id in internal,
                       "source_label": doc.source_code if doc else "", "source_url": _source_url(doc),
-                      "_before": (before_qty, before_value)})
+                      "_before": (prev_qty, prev_value)})
     #  Trang 1 = các dòng MỚI nhất của kỳ, trang sau lùi dần; trong trang xếp cũ trước (ngày, giờ ghi sổ, id tăng dần) để cột
     #  *Tồn sau* đọc từ trên xuống. Mỗi trang trả tồn đầu của chính trang đó (rà phần C vòng 2, mục 1).
     page = max(1, param_int(params, "page") or 1)
@@ -248,4 +248,5 @@ def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
             "kpi": kpi, "subs": sub_out, "transit": transit, "period": period, "moves": moves, "moves_total": moves_total,
             "moves_opening_qty": moves_opening["qty"], "moves_opening_value": moves_opening["value"],
             "purchase_orders": _purchase_orders(viewer, product, period is not None, param_int(params, "company_id")),
-            "can_see_value": viewer.can_value, "can_see_incoming": viewer.can_incoming}
+            "can_see_value": viewer.can_value, "can_see_incoming": viewer.can_incoming,
+            "scope_message": viewer.scope_message}

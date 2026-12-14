@@ -68,7 +68,9 @@ def test_policy_columns_exist_on_models_and_bom_not_masked_at_write():
     from app.modules.legal_name.model import LegalRecord, LegalRecordScope
     from app.modules.product_supplier_code.model import ProductSupplierCode
 
-    models = {"tab_bom": Bom, "tab_bom_line": BomLine}
+    from app.modules.stock.model import StockDoc, StockDocLine
+
+    models = {"tab_bom": Bom, "tab_bom_line": BomLine, "tab_stock_doc": StockDoc, "tab_stock_doc_line": StockDocLine}
     for table, (_gate, cols) in READ_GATED_COLUMNS.items():
         assert cols <= {c.name for c in models[table].__table__.columns}, table
     assert set(READ_GATED_TABLES) == {ProductSupplierCode.__tablename__}
