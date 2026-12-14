@@ -56,6 +56,8 @@ export const PERMISSION_GROUPS: PermissionGroupDef[] = [
   { id: 'production-legal', title: 'Pháp lý sản phẩm', entities: ['legal_name'] },
   //  duoc-CR-814: định mức sản phẩm (công thức phối mọi tầng).
   { id: 'production-bom', title: 'Định mức sản phẩm', entities: ['bom'] },
+  //  bao-CR-818: giấy phép nơi gia công, đánh dấu hợp đồng gia công.
+  { id: 'production-processor', title: 'Nơi gia công', entities: ['supplier_license'] },
   { id: 'finance', title: 'Tài chính', entities: ['payable', 'payment', 'payment_request'] },
   //  duoc-CR-805: cụm Phân quyền kết nối của phân hệ Kế toán.
   { id: 'accounting', title: 'Kế toán', entities: ['vpn_access', 'vpn_server', 'vpn_device', 'vpn_session'] },

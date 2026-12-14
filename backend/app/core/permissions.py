@@ -223,6 +223,9 @@ ENTITIES = [
     # `write` sửa nháp; `delete` xóa nháp; `approve` lên hiệu lực, đặt mặc định, cho hết hiệu lực. `product.read` là quyền của mọi tài
     # khoản nên KHÔNG gác công thức phối bằng `product`.
     "bom",
+    # `supplier_license`: giấy phép của nơi gia công (bao-CR-818). Tách khỏi `supplier` vì `supplier.write` sửa được số tài
+    # khoản, mã số thuế; cũng gác ba đường riêng của phòng Sản xuất (đánh dấu hợp đồng gia công, ngày hết hạn, bật cờ nơi gia công).
+    "supplier_license",
 ]
 
 #  `import` (duoc-CR-660, Đ-13c): NHẬP file hàng loạt vào danh mục — tách khỏi `create`/`write`
@@ -334,6 +337,7 @@ ENTITY_LABELS = {
     "stock_value": "Kho sản xuất › Giá trị kho",
     "legal_name": "Pháp lý sản phẩm (tên, hồ sơ, giấy tờ)",
     "bom": "Định mức sản phẩm (mọi tầng, kể cả công thức ruột)",
+    "supplier_license": "Giấy phép nơi gia công (và đánh dấu hợp đồng gia công)",
 }
 
 ACTION_LABELS = {

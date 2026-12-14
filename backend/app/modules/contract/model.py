@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, Boolean, String, Text
+from sqlalchemy import BigInteger, Boolean, Index, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.base_model import AuditMixin, Base, SoftDeleteMixin
@@ -15,6 +15,8 @@ class Contract(Base, AuditMixin, SoftDeleteMixin):
     """
 
     __tablename__ = "tab_contract"
+    #  bao-CR-818: màn hạn giấy tờ nơi gia công và chuông lọc theo (gia công, ngày hết hạn).
+    __table_args__ = (Index("ix_tab_contract_processing", "is_processing", "end_date"),)
 
     code: Mapped[str] = mapped_column(String(50), default="")           # HD00001
     # MÃ tiếng Anh, bộ cố định `CONTRACT_PARTY_TYPE` ở `app/core/status_codes.py` (B-02).
@@ -34,3 +36,9 @@ class Contract(Base, AuditMixin, SoftDeleteMixin):
     # Đừng lẫn với `expiry` — cột này do người dùng đánh dấu, `expiry` do máy tính theo `end_date`.
     status: Mapped[str] = mapped_column(String(30), default="active")  # active|expired|liquidated|cancelled
     note: Mapped[str] = mapped_column(Text, default="")
+    #  bao-CR-818 (chỉ THÊM cột, không đổi cột cũ của Thu mua): hợp đồng gia công nhắc trước 90 ngày (ô cấu hình
+    #  `processor_expiry_warn_days`), hợp đồng thường giữ 30 ngày. `is_renewing` + `renewal_note`: hết hạn mà đang làm
+    #  thủ tục ký lại thì nhãn vàng *Hết hạn, đang gia hạn* thay cho đỏ.
+    is_processing: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    is_renewing: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
+    renewal_note: Mapped[str] = mapped_column(String(255), default="", server_default="")

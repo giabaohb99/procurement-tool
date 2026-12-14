@@ -44,6 +44,10 @@ class ContractCreate(BaseModel):
     signed: bool = False
     status: Str30 = "active"
     note: str = ""
+    #  bao-CR-818: không gửi `is_processing` thì máy chủ tự đặt theo cờ nơi gia công của bên ký; gửi rõ `false` thì giữ `false`.
+    is_processing: bool | None = None
+    is_renewing: bool = False
+    renewal_note: Str255 = ""
 
     _v_type = field_validator("contract_type")(_check_contract_type)
     _v_party_type = field_validator("party_type")(_check_party_type)
@@ -62,6 +66,9 @@ class ContractUpdate(BaseModel):
     signed: bool | None = None
     status: Str30 | None = None
     note: str | None = None
+    is_processing: bool | None = None
+    is_renewing: bool | None = None
+    renewal_note: Str255 | None = None
 
     _v_type = field_validator("contract_type")(_check_contract_type)
     _v_party_type = field_validator("party_type")(_check_party_type)

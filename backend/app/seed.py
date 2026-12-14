@@ -291,7 +291,10 @@ _SYS_ENTITIES = {"user", "role", "setting", "backup", "help_article", "mailbox",
                  "legal_name",
                  #  duoc-CR-814: Định mức sản phẩm (công thức phối mọi tầng) — Quản lý thu mua không tự nhận; `admin` đủ nhờ
                  #  `ensure_admin_role`, người phòng Sản xuất do anh Được tick tay ở màn Phân quyền tới khi P6 làm vai trò mẫu.
-                 "bom"}
+                 "bom",
+                 #  bao-CR-818: giấy phép nơi gia công + đánh dấu hợp đồng gia công — việc phòng Sản xuất; Quản lý thu mua
+                 #  không tự nhận. Vai trò mẫu `stock_coordinator` / `stock_manager` có sẵn, người khác tick tay.
+                 "supplier_license"}
 _PUR_MANAGER_PERMS = {e: (_ALL_ACTIONS, "all") for e in ENTITIES if e not in _SYS_ENTITIES}
 
 STD_ROLES = {
@@ -801,16 +804,26 @@ STD_ROLES["ai_skill_admin"] = {"name": "Quản trị kho skill AI", "perms": {
 #  Điều phối lập phiếu, Quản lý sản xuất xác nhận; chỉ Quản lý sản xuất và Kế toán kho thấy cột tiền (`stock_value`).
 _STOCK_CATALOG_READS = {"warehouse": (["read"], "all"), "product": (["read"], "all"), "supplier": (["read"], "all"),
                         "company": (["read"], "all"), "unit": (["read"], "all")}
+#  bao-CR-818: hai vai Kho nhận thêm giấy phép nơi gia công và hợp đồng (đọc, tạo theo công ty). SỬA hợp đồng mình lập nằm ở vai
+#  riêng `processing_contract_owner` (phạm vi `own`): một dòng quyền chỉ mang MỘT phạm vi cho mọi hành động của một khóa.
 STD_ROLES["stock_coordinator"] = {"name": "Kho sản xuất — Điều phối kho", "perms": {
     "stock_doc": (["read", "create", "write", "delete", "print", "export"], "company"),
     "stock": (["read", "export", "write"], "company"),
     **_STOCK_CATALOG_READS,
+    "supplier_license": (["read", "create", "write"], "all"),
+    "contract": (["read", "create"], "company"),
 }}
 STD_ROLES["stock_manager"] = {"name": "Kho sản xuất — Quản lý sản xuất", "perms": {
     "stock_doc": (["read", "create", "write", "delete", "approve", "cancel", "print", "export"], "company"),
     "stock": (["read", "export", "write", "approve"], "company"),
     "stock_value": (["read"], "company"),
     **_STOCK_CATALOG_READS,
+    "supplier_license": (["read", "create", "write", "delete"], "all"),
+    "contract": (["read", "create"], "company"),
+}}
+#  bao-CR-818 (C8): gán KÈM một vai Kho cho người phòng Sản xuất. Không `delete`.
+STD_ROLES["processing_contract_owner"] = {"name": "Sản xuất — Sửa hợp đồng mình lập", "perms": {
+    "contract": (["write"], "own"),
 }}
 STD_ROLES["stock_accountant"] = {"name": "Kho sản xuất — Kế toán kho", "perms": {
     "stock_doc": (["read", "print", "export"], "company"),
@@ -936,6 +949,7 @@ ROLE_DESCRIPTIONS = {
     "mfg_bom_editor": "Lập định mức và khai mã sản phẩm: tạo, sửa, in, xuất định mức; chỉ xem tên pháp lý.",
     "mfg_legal": "Pháp lý sản xuất: lập và sửa tên pháp lý, hồ sơ, giấy tờ; xem và in định mức; đổi trạng thái pháp lý của mã.",
     "mfg_bom_viewer": "Xem định mức: chỉ đọc và in định mức, không xuất tệp; dành cho giá vốn, kế toán, phòng lab.",
+    "processing_contract_owner": "Sửa hợp đồng gia công do chính mình lập; gán kèm vai trò Kho sản xuất.",
 }
 
 

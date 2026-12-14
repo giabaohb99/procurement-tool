@@ -149,6 +149,8 @@ from app.modules.legal_name.check_controller import router as legal_check_router
 from app.modules.bom.controller import router as bom_router  # duoc-CR-814
 from app.modules.product_supplier_code.action_controller import router as psc_action_router  # duoc-CR-815
 from app.modules.product_supplier_code.controller import router as psc_router  # duoc-CR-815
+from app.modules.processor_check.license_controller import router as supplier_license_router  # bao-CR-818
+from app.modules.processor_check.check_controller import router as processor_check_router  # bao-CR-818
 from app.modules.bom.lifecycle_controller import router as bom_lifecycle_router  # duoc-CR-814
 from app.modules.bom.explode_controller import router as bom_explode_router  # duoc-CR-814
 from app.modules.bom.card_controller import router as bom_card_router  # duoc-CR-814
@@ -442,6 +444,8 @@ app.include_router(product_history_router)   # duoc-CR-816: GET /api/product-his
 app.include_router(allowed_processor_router)   # duoc-CR-816: /api/processors/options, /api/allowed-processors
 app.include_router(psc_action_router)   # duoc-CR-815: /api/product-supplier-codes/approve, /{id}/set-default|stop|reopen
 app.include_router(psc_router)   # duoc-CR-815: /api/product-supplier-codes (danh sách, chi tiết, thêm, sửa, xóa)
+app.include_router(supplier_license_router)   # bao-CR-818: /api/suppliers/{sid}/licenses, /api/supplier-licenses/{id}, ba đường riêng phòng Sản xuất
+app.include_router(processor_check_router)   # bao-CR-818: POST /api/processor-checks, GET /api/processor-documents/due
 app.include_router(role_router)
 app.include_router(report_access_router)
 app.include_router(ai_skill_router)   # bao-CR-621 Kho skill AI
