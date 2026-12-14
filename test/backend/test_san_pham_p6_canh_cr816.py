@@ -1,5 +1,6 @@
 """duoc-CR-816 P6: bài CANH cấu trúc (không chạy nghiệp vụ) — đường đọc giá trị nhật ký, chính sách đủ cột, AI / xuất chung không chạm
 định mức, không xóa hàng loạt ở 13 bảng — (S) AST + đọc tệp."""
+import re
 import ast
 from pathlib import Path
 
@@ -22,7 +23,10 @@ READ_VALUE_WHITELIST = {
     "modules/capability/cycle_sources.py": "chỉ đọc cột `status`",
     "modules/capability/cycle_specs.py": "chỉ chú thích",
 }
-NEEDLES = ("before_value", "after_value", "snapshot_json", "serialize_change")
+NEEDLES = ("snapshot_json", "serialize_change")
+#  `before_value` / `after_value` là cột của tab_change_log; phải dò theo CÁCH TRUY CẬP (`.before_value`, `"before_value"`), không theo chuỗi con:
+#  biến cục bộ cùng tên của phần Kho (số dư trước / sau trong `stock/item_detail.py`) không đụng nhật ký (14/12/2026, bao-CR-810).
+VALUE_COLUMN_ACCESS = re.compile(r"""(?:\.|["'])(?:before_value|after_value)\b""")
 
 THIRTEEN_MODELS = {"ProductBrand", "Bom", "BomLine", "Attribute", "AttributeOption", "AttributeValue", "ItemGroupAttribute",
                    "ProductSupplierCode", "LegalName", "LegalRecord", "LegalRecordParty", "LegalDocument", "LegalRecordScope"}
@@ -45,7 +49,7 @@ def test_only_whitelisted_files_touch_change_log_values():
         if any(rel == w or rel.startswith(w + "/") for w in READ_VALUE_WHITELIST):
             continue
         text = p.read_text(encoding="utf-8")
-        if any(n in text for n in NEEDLES):
+        if any(n in text for n in NEEDLES) or VALUE_COLUMN_ACCESS.search(text):
             bad.append(rel)
     assert not bad, f"Đường đọc giá trị nhật ký chưa khai (phải đi qua core/change_log_read_policy.py): {bad}"
 
