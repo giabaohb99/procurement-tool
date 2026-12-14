@@ -23,7 +23,7 @@ export const stockMatrixApi = {
   totalMatrix: (params: ListParams) => apiGet<TotalMatrixResult>(`${BASE}/total-matrix`, { params }),
   /**
    * Màn 3, mũi tên mở dòng: số theo kho con và phiếu đang chuyển của một mã + thương hiệu (dòng tồn tách theo thương hiệu).
-   * Dòng hàng dùng chung (`brandId` null) gửi `brand_id=0`: bỏ tham số thì máy chủ trả số của MỌI thương hiệu (lượt rà C1).
+   * Dòng hàng chưa có thương hiệu (`brandId` null) gửi `brand_id=0`: bỏ tham số thì máy chủ trả số của MỌI thương hiệu (lượt rà C1).
    */
   totalMatrixExpand: (productCode: string, brandId: number | null | undefined, companyId?: number) =>
     apiGet<TotalMatrixExpand>(`${BASE}/total-matrix/expand`, {

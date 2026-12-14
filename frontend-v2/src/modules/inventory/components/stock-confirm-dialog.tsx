@@ -78,7 +78,8 @@ export function StockConfirmDialog({
                     const before = toNumber(leg.qty_before)
                     const after = toNumber(leg.qty_after)
                     //  Tồn bị giấu: số thay đổi cũng gạch, vì người gõ số đếm trừ ngược ra được tồn sổ.
-                    const change = before === null || after === null ? null : (toNumber(leg.qty_change) ?? 0)
+                    //  Máy chủ che riêng `qty_change` (dòng đếm) cũng là giấu: null không bao giờ thành 0.
+                    const change = before === null || after === null ? null : toNumber(leg.qty_change)
                     return (
                       <tr key={`${leg.line_id}-${index}`} className="border-b last:border-0">
                         <td className="py-1.5 pr-2 tabular-nums">{leg.line_no}</td>

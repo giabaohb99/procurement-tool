@@ -62,7 +62,7 @@ import {
 } from './stock-matrix-cells'
 import { SubKindBadge } from './sub-kind-badge'
 
-/** Mốc *tất cả* của ô chọn: không dùng `0` (`brand_id=0` là hàng dùng chung, một giá trị thật). */
+/** Mốc *tất cả* của ô chọn: không dùng `0` (`brand_id=0` là hàng chưa có thương hiệu, một giá trị thật). */
 const ALL = 'all'
 /** Mục *Chưa có thương hiệu* của ô Thương hiệu: máy chủ nhận `brand_id=0` là hàng không thương hiệu (tệp 05 mục 4.2). */
 const NO_BRAND = '0'
@@ -74,7 +74,6 @@ const STOCK_ITEM_ROLES = ITEM_ROLE.filter((option) => ['1', '2', '3', '4'].inclu
 /** Ba loại kho con mà cột lần vào đổi thành *Vào kho con này lúc · phiếu · lý do* (tệp 05 D6). */
 const ENTRY_TRAIL_KINDS: readonly number[] = [SUB_KIND.PENDING_QC, SUB_KIND.DEFECT, SUB_KIND.SCRAP]
 
-/** Thương hiệu trống là hàng dùng chung (tệp 05 mục 4.2). */
 
 /** Ô ghi *-* thật (DataTable nuốt chuỗi `'-'` trơn): mức chưa đặt, giá của hàng giữ hộ. */
 const DASH = <span className="text-muted-foreground">-</span>

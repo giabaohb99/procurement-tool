@@ -80,6 +80,13 @@ describe('buildDocPayload', () => {
     expect(payload.lines).toHaveLength(1)
   })
 
+  it('sends brand_id null for a receipt line left blank, so the server fills the product brand or DEGO', () => {
+    const payload = buildDocPayload(header, [line({ qty: 1, brand_id: null }), line({ qty: 1, brand_id: 4 })], false)
+    const lines = payload.lines as Record<string, unknown>[]
+    expect(lines[0].brand_id).toBeNull()
+    expect(lines[1].brand_id).toBe(4)
+  })
+
   it('keeps the line id so the server edits instead of re-creating the line', () => {
     const payload = buildDocPayload(header, [line({ id: 44, qty: 1 }), line({ qty: 1 })], false)
     const lines = payload.lines as Record<string, unknown>[]

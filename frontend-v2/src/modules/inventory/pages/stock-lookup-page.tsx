@@ -43,6 +43,7 @@ import {
   qtyText,
   stockStatus,
 } from '../utils/stock-matrix'
+import { formatBrandName } from '../utils/stock-brand'
 import { buildScopeNotice } from '../utils/stock-scope'
 
 /** Cách xem mỗi mã một dòng gộp theo Kho tổng, không có hàng Giữ hộ. */
@@ -290,7 +291,7 @@ function buildItemColumns(
       cell: (r) => r.product_name ?? '',
     },
     { key: 'group_name', header: 'Nhóm hàng', width: 120, cell: (r) => r.group_name ?? '' },
-    { key: 'brand_name', header: 'Thương hiệu', width: 110, cell: (r) => r.brand_name ?? '' },
+    { key: 'brand_name', header: 'Thương hiệu', width: 110, cell: (r) => formatBrandName(r.brand_name) },
     { key: 'unit_name', header: 'ĐVT', width: 70, cell: (r) => r.unit_name ?? '' },
     qty('usable_qty', 'Dùng được'),
     qty('defect_qty', 'Lỗi', BAD_CELL_CLASS),
