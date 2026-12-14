@@ -65,7 +65,14 @@ function renderDialog(fromSubId = 11, site = DEGO_CT) {
 
 async function chooseSelect(user: ReturnType<typeof userEvent.setup>, label: string, option: string) {
   await user.click(screen.getByRole('combobox', { name: label }))
-  await user.click(await screen.findByRole('option', { name: option }))
+  //  L7: ô chọn ghi kho con kèm tên kho vật lý (*Dego Cần Thơ / Bao bì*).
+  await user.click(await screen.findByRole('option', { name: `${DEGO_CT.name} / ${option}` }))
+}
+
+async function typeQty(user: ReturnType<typeof userEvent.setup>, text: string) {
+  //  Một lần bấm rồi gõ, như người dùng (`user.type` tự bấm thêm lần nữa, lần bấm thứ hai đặt con trỏ cuối chữ).
+  await user.click(screen.getByLabelText('Số lượng'))
+  await user.keyboard(text)
 }
 
 async function chooseLine(user: ReturnType<typeof userEvent.setup>) {
@@ -104,14 +111,15 @@ describe('InternalMoveDialog (D15)', () => {
     await user.click(screen.getByRole('combobox', { name: 'Kho con đến' }))
     const names = within(await screen.findByRole('listbox')).getAllByRole('option').map((option) => option.textContent)
     //  Hủy (16) chưa bật sổ nên không nhận phiếu; Nguyên liệu (11) là kho con đi.
-    expect(names).toEqual(['Bao bì', 'Thành phẩm', 'Chờ kiểm', 'Lỗi'])
+    expect(names).toEqual(['Bao bì', 'Thành phẩm', 'Chờ kiểm', 'Lỗi'].map((name) => `Dego Cần Thơ / ${name}`))
   })
 
   it('records an internal move in one step, carrying lot, owner and the company of the stock line', async () => {
     const user = renderDialog()
     await chooseSelect(user, 'Kho con đến', 'Bao bì')
     await chooseLine(user)
-    expect(screen.getByLabelText('Số lượng')).toHaveValue('12,5')
+    //  L1: không điền sẵn số tồn (gõ tiếp vào số có sẵn thì thành 1001.000).
+    expect(screen.getByLabelText('Số lượng')).toHaveValue('')
     await user.clear(screen.getByLabelText('Số lượng'))
     await user.type(screen.getByLabelText('Số lượng'), '5')
     await user.type(screen.getByLabelText('Ghi chú'), 'xếp lại kệ')
@@ -150,7 +158,8 @@ describe('InternalMoveDialog (D15)', () => {
       brand_id: '3',
       lot_id: '44',
       lot_no: 'L2611',
-      qty: '12.5',
+      //  L6: Loại nhập xuất điền sẵn, hàng vào Lỗi là *Phát hiện lỗi*.
+      reason_code: 'PHAT_HIEN_LOI',
     })
     //  Hàng của mình (owner_type 1) không gửi chủ hàng: thiếu tham số thì phiếu mặc định là hàng của mình.
     expect(search.has('owner_type')).toBe(false)
@@ -167,6 +176,7 @@ describe('InternalMoveDialog (D15)', () => {
     expect(apiPost).not.toHaveBeenCalled()
     expect(search.get('warehouse_id')).toBe('15')
     expect(search.get('to_warehouse_id')).toBe('11')
+    expect(search.get('reason_code')).toBe('XU_LY_XONG')
   })
 
   it('goes to the transfer form when goods leave the scrap sub for a normal one (N4-1)', async () => {
@@ -308,6 +318,7 @@ describe('InternalMoveDialog (D15)', () => {
     const user = renderDialog()
     await chooseSelect(user, 'Kho con đến', 'Bao bì')
     await chooseLine(user)
+    await typeQty(user, '5')
     await user.click(screen.getByRole('button', { name: 'Ghi nhận' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Kho con đi không đủ tồn')
     expect(onClose).not.toHaveBeenCalled()
@@ -319,6 +330,7 @@ describe('InternalMoveDialog (D15)', () => {
     const user = renderDialog()
     await chooseSelect(user, 'Kho con đến', 'Bao bì')
     await chooseLine(user)
+    await typeQty(user, '5')
     const save = screen.getByRole('button', { name: 'Ghi nhận' })
     await user.dblClick(save)
     finish({ posted: true, errors: [], warnings: [], lines: [] })
@@ -329,8 +341,36 @@ describe('InternalMoveDialog (D15)', () => {
   it('reloads the line list when the from sub changes and drops the chosen line', async () => {
     const user = renderDialog()
     await chooseLine(user)
+    await typeQty(user, '3')
     await chooseSelect(user, 'Kho con đi', 'Bao bì')
     await waitFor(() => expect(balanceParams()).toMatchObject({ warehouse_id: 12 }))
     expect(screen.getByLabelText('Số lượng')).toHaveValue('')
+  })
+
+  //  L1 (chạy thử phiếu kho 14/12): ô điền sẵn số tồn 100, bấm vào gõ 1.000 thành 1001.000. Bấm vào ô là bôi đen hết.
+  it('replaces the number already in the field when clicked and typed, never glues digits onto it', async () => {
+    apiGet.mockImplementation((url: string, config?: { params?: { warehouse_id?: number } }) =>
+      Promise.resolve(
+        url === '/api/stock/balances'
+          ? { items: [{ ...LOT_LINE, qty: '5000', warehouse_id: config?.params?.warehouse_id ?? 11 }], total: 1 }
+          : { items: [], total: 0 },
+      ),
+    )
+    const user = renderDialog()
+    await chooseSelect(user, 'Kho con đến', 'Bao bì')
+    await chooseLine(user)
+    await user.click(screen.getByRole('button', { name: 'Chuyển hết 5.000 kg' }))
+    expect(screen.getByLabelText('Số lượng')).toHaveValue('5.000')
+    await typeQty(user, '1.000')
+    expect(screen.getByText('Sẽ chuyển 1.000 kg')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ghi nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect((apiPost.mock.calls[0][1] as { lines: { qty: number }[] }).lines[0].qty).toBe(1000)
+  })
+
+  it('names the defect sub with its physical site in the notice (L7)', async () => {
+    const user = renderDialog()
+    await chooseSelect(user, 'Kho con đến', 'Lỗi')
+    expect(screen.getByText(/kho con Dego Cần Thơ \/ Lỗi cần phiếu chuyển/)).toBeInTheDocument()
   })
 })

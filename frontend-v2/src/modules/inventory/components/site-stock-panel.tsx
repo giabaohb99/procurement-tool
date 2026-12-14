@@ -33,6 +33,7 @@ import {
   describeStockStatus,
   describeSubLineState,
   formatCompactMoney,
+  formatSubLabel,
   getMoveFromSub,
   getSubAction,
   sortSubColumns,
@@ -622,7 +623,8 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
         </div>
         {selectedSub && (
           <div className="flex flex-wrap items-center gap-3 rounded-md border bg-sky-50 px-3 py-2 text-sm dark:bg-sky-950">
-            <b>{selectedSub.name}</b>
+            {/* L7: tên kho con kèm tên kho vật lý, nhiều kho có kho con cùng tên. */}
+            <b>{formatSubLabel(site.name, selectedSub.name)}</b>
             <span className="text-muted-foreground">Mã kho con {selectedSub.code}</span>
             <SubKindBadge kind={selectedSub.sub_kind === 0 && site.is_system ? 'system' : selectedSub.sub_kind} long />
             {!selectedSub.uses_stock_ledger && (

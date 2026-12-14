@@ -753,7 +753,9 @@ chuyển sang bước sau ghi ở tệp thiết kế phần mềm của Kho, m�
   việc xóa, câu lỗi nêu đúng kho con hỏng; nút Thêm kho con và nút xóa kho con theo quyền tạo, quyền xóa kho; nút Kiểm xong ẩn
   bằng một công tắc tới khi máy chủ có đường kiểm xong; đổi kho con đi thì ô mã bỏ ngay dòng của kho con cũ; hộp mở ở kho con
   Dùng được đầu tiên đang có hàng; ô tồn và giá trị bằng 0 để trống; bảng mẫu kho con chỉ ở hộp Thêm kho; bài kiểm hộp Thêm /
-  sửa kho chạy nhanh lại (đặt chữ một lần thay vì gõ từng phím).
+  sửa kho chạy nhanh lại (đặt chữ một lần thay vì gõ từng phím). Theo lượt chạy thử phiếu kho: ô số lượng không điền sẵn số
+  tồn, có nút Chuyển hết, bấm vào ô là bôi đen hết nên gõ là thay số cũ; phiếu chuyển lỗi / hủy mở từ hộp đã điền sẵn Loại nhập
+  xuất (Phát hiện lỗi khi vào Lỗi / Hủy, Xử lý xong khi ra); ô chọn kho con, câu báo và dải đầu kho con ghi kèm tên kho vật lý.
   Mã nguồn: `frontend-v2/src/modules/inventory/` (config/stock-features.ts, types/warehouse-site.ts, api/warehouse-site-api.ts, hooks/use-warehouse-sites.ts,
   utils/site-stock.ts, utils/warehouse-tree-rows.ts, utils/sub-warehouse-draft.ts, utils/qc-split.ts, components/site-*.tsx,
   components/sub-warehouse-*.tsx, components/qc-done-dialog.tsx, pages/warehouse-site-*-page.tsx).

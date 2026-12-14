@@ -280,6 +280,14 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
     reasonOptions.push({ value: String(header.reason_id), label: doc.reason_name })
   }
   const reasonCode = (reasonsData?.items ?? []).find((r) => r.id === header.reason_id)?.code ?? ''
+  //  L6 (bao-CR-810 phần B, Agent 3 thêm): phiếu mới mở với `reason_code` trên đường dẫn (hộp *Chuyển giữa kho con*) thì điền
+  //  sẵn Loại nhập xuất khi danh mục loại tải xong, một lần; mã không có trong danh mục thì để trống, không đoán.
+  const [pendingReasonCode, setPendingReasonCode] = useState(() => (doc ? '' : readDocPrefill(searchParams).reason_code))
+  if (pendingReasonCode && reasonsData) {
+    const match = reasonsData.items.find((r) => r.code === pendingReasonCode && r.is_active)
+    setPendingReasonCode('')
+    if (match && header.reason_id === null) setHeader((current) => ({ ...current, reason_id: match.id }))
+  }
   const saleLine = SALE_REASON_CODES.includes(reasonCode) || lines.some((l) => l.sale_price !== null)
   const internalSale = INTERNAL_SALE_REASON_CODES.includes(reasonCode) || header.counter_company_id !== null
   //  Ô chọn *Theo ĐMH* (tài liệu Kho 03 mục 5.4): phiếu nháp *Nhập mua* / *Xuất trả nhà cung cấp*, người có quyền lập phiếu.

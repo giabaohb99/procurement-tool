@@ -113,6 +113,22 @@ export function needsDefectTransfer(fromKind: number | null | undefined, toKind:
 }
 
 /**
+ * Mã *Loại nhập xuất* điền sẵn cho phiếu chuyển lỗi / hủy mở từ hộp *Chuyển giữa kho con* (L6 của lượt chạy thử 14/12): hàng VÀO
+ * Lỗi / Hủy là *Phát hiện lỗi*, hàng RA khỏi Lỗi / Hủy về kho con thường là *Xử lý xong*. Không phải phiếu chuyển lỗi / hủy thì
+ * rỗng. Gửi MÃ chứ không gửi id vì id loại khác nhau giữa các máy (mã hệ thống ở `stock/reason_seed.py` không đổi).
+ */
+export function pickDefectReasonCode(fromKind: number | null | undefined, toKind: number | null | undefined): string {
+  if (isDefectOrScrap(toKind)) return 'PHAT_HIEN_LOI'
+  if (isDefectOrScrap(fromKind)) return 'XU_LY_XONG'
+  return ''
+}
+
+/** Tên kho con kèm tên kho vật lý, *Kho Lab Dego / Chờ kiểm* (L7: nhiều kho có kho con cùng tên Hủy, Lỗi, Chờ kiểm). */
+export function formatSubLabel(siteName: string, subName: string): string {
+  return siteName ? `${siteName} / ${subName}` : subName
+}
+
+/**
  * Đường Sổ giao dịch lọc sẵn một kho con (và một mã nếu có). Tên tham số lấy theo LOẠI ô trong bộ ô lọc KB02 máy chủ trả về
  * (cùng cách `buildLedgerDrillUrl`), không đoán tên. Chưa có bộ ô lọc thì về Sổ giao dịch trống bộ lọc.
  */

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type FocusEvent, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
@@ -18,7 +18,7 @@ import { useStockBalances } from '../hooks/use-stock-balances'
 import { useInternalMove } from '../hooks/use-warehouse-sites'
 import type { StockBalance } from '../types/stock-doc'
 import type { WarehouseSite } from '../types/warehouse-site'
-import { needsDefectTransfer, sortSubColumns } from '../utils/site-stock'
+import { formatSubLabel, needsDefectTransfer, pickDefectReasonCode, sortSubColumns } from '../utils/site-stock'
 import { buildDocForWarehouseUrl, buildTransferPrefillUrl } from '../utils/stock-doc-prefill'
 
 interface InternalMoveDialogProps {
@@ -59,6 +59,30 @@ function describeBalance(balance: StockBalance): string {
   return parts.join(' · ')
 }
 
+/**
+ * L1 (chạy thử 14/12): bấm vào ô số lượng đang có số thì BÔI ĐEN hết, gõ là thay số cũ; không thì gõ *1.000* vào ô đang ghi
+ * *100* thành *1001.000*. Gắn ở khung bọc để không đổi ô số chung. Vào ô bằng chuột thì trình duyệt đặt con trỏ SAU sự kiện
+ * focus (lúc nhấn, lúc nhả chuột), làm mất chỗ bôi đen: lần nhả chuột đầu tiên bôi đen lại và chặn mặc định.
+ */
+function useSelectAllOnFocus() {
+  const justFocused = useRef(false)
+  return {
+    onFocus: (event: FocusEvent<HTMLDivElement>) => {
+      if (event.target instanceof HTMLInputElement) {
+        event.target.select()
+        justFocused.current = true
+      }
+    },
+    onMouseUp: (event: MouseEvent<HTMLDivElement>) => {
+      if (justFocused.current && event.target instanceof HTMLInputElement) {
+        event.preventDefault()
+        event.target.select()
+      }
+      justFocused.current = false
+    },
+  }
+}
+
 function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSite; initialFromId: number; onClose: () => void }) {
   const navigate = useNavigate()
   const subs = sortSubColumns(site.subs).filter((sub) => sub.is_active && sub.uses_stock_ledger)
@@ -73,6 +97,8 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
   const [errors, setErrors] = useState<string[]>([])
   const sending = useRef(false)
   const move = useInternalMove(site.id)
+  const selectAllOnFocus = useSelectAllOnFocus()
+  const subLabel = (name: string | undefined) => formatSubLabel(site.name, name ?? '')
 
   const balances = useStockBalances(
     { warehouse_id: Number(fromId), has_stock: 1, page: 1, page_size: BALANCE_PAGE_SIZE, q: debouncedKeyword || undefined },
@@ -95,6 +121,8 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
   //  N4-1: đầu đi HOẶC đầu đến là Lỗi / Hủy thì rẽ sang phiếu chuyển trước khi gọi gì, không thử internal-move rồi bắt lỗi.
   const viaDoc = needsDefectTransfer(fromSub?.sub_kind, toSub?.sub_kind)
   const defectEnd = needsDefectTransfer(toSub?.sub_kind, null) ? toSub : fromSub
+  //  L6: phiếu mở ra đã có Loại nhập xuất (*Phát hiện lỗi* khi vào Lỗi / Hủy, *Xử lý xong* khi ra), người dùng chỉ ghi lý do.
+  const reasonCode = pickDefectReasonCode(fromSub?.sub_kind, toSub?.sub_kind)
 
   const changeFrom = (value: string) => {
     setFromId(value)
@@ -106,13 +134,19 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
   const pickLine = (value: string) => {
     const picked = balanceItems.find((item) => String(item.id) === value) ?? null
     setBalance(picked)
-    setQty(picked ? Number(picked.qty) : 0)
+    //  L1: không điền sẵn số tồn; muốn chuyển hết thì bấm *Chuyển hết*.
+    setQty(0)
   }
 
   const openDocForm = () => {
     const url = balance
-      ? buildTransferPrefillUrl(balance, { toWarehouseId: Number(toId), qty })
-      : buildDocForWarehouseUrl(STOCK_DOC_TYPE_CODE.TRANSFER, { id: Number(fromId), company_id: site.company_id }, Number(toId))
+      ? buildTransferPrefillUrl(balance, { toWarehouseId: Number(toId), qty, reasonCode })
+      : buildDocForWarehouseUrl(
+          STOCK_DOC_TYPE_CODE.TRANSFER,
+          { id: Number(fromId), company_id: site.company_id },
+          Number(toId),
+          reasonCode,
+        )
     onClose()
     navigate(url)
   }
@@ -159,7 +193,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
         ],
       })
       const warnings = (result.warnings ?? []).map((issue) => issue.message)
-      const head = `Đã chuyển ${formatQuantity(qty)} ${balance.product_code} sang ${toSub.name}`
+      const head = `Đã chuyển ${formatQuantity(qty)} ${balance.product_code} sang ${subLabel(toSub.name)}`
       if (warnings.length) toast.warning(`${head}. ${warnings.join('. ')}`)
       else toast.success(head)
       onClose()
@@ -196,7 +230,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
             <SelectContent>
               {subs.map((sub) => (
                 <SelectItem key={sub.id} value={String(sub.id)}>
-                  {sub.name}
+                  {subLabel(sub.name)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -213,7 +247,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
                 .filter((sub) => String(sub.id) !== fromId)
                 .map((sub) => (
                   <SelectItem key={sub.id} value={String(sub.id)}>
-                    {sub.name}
+                    {subLabel(sub.name)}
                   </SelectItem>
                 ))}
             </SelectContent>
@@ -236,7 +270,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
         {balance && <p className="text-xs text-muted-foreground">{describeBalance(balance)}</p>}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
+        <div className="space-y-1.5" {...selectAllOnFocus}>
           <Label htmlFor="move-qty">Số lượng</Label>
           <NumberInput id="move-qty" value={qty} onChange={setQty} />
           {balance && qty > 0 && (
@@ -245,10 +279,17 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
             </p>
           )}
         </div>
+        {balance && Number(balance.qty) > 0 && (
+          <div className="flex items-end">
+            <Button type="button" variant="link" className="h-auto px-0" onClick={() => setQty(Number(balance.qty))}>
+              Chuyển hết {formatQuantity(Number(balance.qty))} {balance.unit_name ?? ''}
+            </Button>
+          </div>
+        )}
       </div>
       {viaDoc ? (
         <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950">
-          Hàng vào hoặc ra kho con {defectEnd?.name} cần phiếu chuyển có ghi lý do. Bấm nút dưới để mở phiếu điền sẵn, ghi lý do
+          Hàng vào hoặc ra kho con {subLabel(defectEnd?.name)} cần phiếu chuyển có ghi lý do. Bấm nút dưới để mở phiếu điền sẵn, ghi lý do
           ở ô Ghi chú, lưu rồi xác nhận.
         </p>
       ) : (

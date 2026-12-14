@@ -9,6 +9,8 @@ import {
   formatCompactMoney,
   getFirstUsableSub,
   getMoveFromSub,
+  formatSubLabel,
+  pickDefectReasonCode,
   getSubAction,
   needsDefectTransfer,
   sortSubColumns,
@@ -38,6 +40,23 @@ describe('sub warehouse columns', () => {
     expect(getFirstUsableSub(DEGO_CT.subs)?.code).toBe('NLDEGO')
     expect(getFirstUsableSub([makeSub({ id: 1, code: 'L', name: 'Lỗi', sub_kind: 3 })])).toBeUndefined()
     expect(getFirstUsableSub([])).toBeUndefined()
+  })
+
+  //  L6 (chạy thử phiếu kho 14/12): phiếu chuyển lỗi / hủy mở từ hộp D15 thiếu Loại nhập xuất, phải bấm thêm mấy bước.
+  it('picks the reason of a defect transfer from the two ends', () => {
+    expect(pickDefectReasonCode(1, 3)).toBe('PHAT_HIEN_LOI')
+    expect(pickDefectReasonCode(2, 5)).toBe('PHAT_HIEN_LOI')
+    expect(pickDefectReasonCode(3, 5)).toBe('PHAT_HIEN_LOI')
+    expect(pickDefectReasonCode(3, 1)).toBe('XU_LY_XONG')
+    expect(pickDefectReasonCode(5, 2)).toBe('XU_LY_XONG')
+    expect(pickDefectReasonCode(1, 2)).toBe('')
+    expect(pickDefectReasonCode(undefined, null)).toBe('')
+  })
+
+  //  L7: công ty có hơn chục kho con cùng tên Hủy, Lỗi, Chờ kiểm.
+  it('names a sub warehouse together with its physical site', () => {
+    expect(formatSubLabel('Kho Lab Dego', 'Chờ kiểm')).toBe('Kho Lab Dego / Chờ kiểm')
+    expect(formatSubLabel('', 'Lỗi')).toBe('Lỗi')
   })
 
   //  N4 (rà phần B): hộp *Chuyển giữa kho con* mở ở kho con Dùng được đầu tiên dù nó trống, thủ kho phải đổi thêm một bước.
