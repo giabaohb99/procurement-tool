@@ -160,7 +160,11 @@ export function StockItemPage() {
             }}
           />
 
-          {data?.purchase_orders && data.purchase_orders.length > 0 && (
+          {/* Khối ĐMH cần quyền xem ĐMH và yêu cầu thanh toán (plan G5); máy chủ cũng trả `null` khi thiếu. */}
+          {can('purchase_order', 'read') &&
+            can('payment_request', 'read') &&
+            data?.purchase_orders &&
+            data.purchase_orders.length > 0 && (
             <PurchaseOrdersCard orders={data.purchase_orders} atSite={atSite} scopeName={scopeName} />
           )}
         </>
@@ -211,6 +215,16 @@ function KindCell({ row }: { row: SubQtyRow }) {
   if (row.site_kind === 'transit') return <SubKindBadge kind="system">Đang đi</SubKindBadge>
   if (row.site_kind === 'port') return <SubKindBadge kind="system">Kho cảng, có tính</SubKindBadge>
   return <SubKindBadge kind={row.sub_kind} long />
+}
+
+/** Tên kho con; tồn tách theo thương hiệu nên một kho con có thể ra nhiều dòng, khi đó ghi kèm thương hiệu. */
+function SubNameCell({ row }: { row: SubQtyRow }) {
+  return (
+    <>
+      {row.sub_name}
+      {row.brand_name ? <span className="text-muted-foreground"> · {row.brand_name}</span> : null}
+    </>
+  )
 }
 
 function qtyClass(row: SubQtyRow) {
@@ -268,7 +282,9 @@ function SiteSubsTable({ data, canSeeValue }: { data: StockItemDetail | undefine
           const has = Boolean(qtyText(row.qty))
           return (
             <tr key={`${row.sub_id ?? row.sub_name}|${row.brand_id ?? ''}`}>
-              <td className={cn(has && 'font-semibold')}>{row.sub_name}</td>
+              <td className={cn(has && 'font-semibold')}>
+                <SubNameCell row={row} />
+              </td>
               <td>
                 <KindCell row={row} />
               </td>
@@ -365,7 +381,9 @@ function TotalSubsTable({
                   row.site_name
                 ) : null}
               </td>
-              <td>{row.sub_name}</td>
+              <td>
+                <SubNameCell row={row} />
+              </td>
               <td>
                 <KindCell row={row} />
               </td>
@@ -511,7 +529,7 @@ function MovesCard({
       <TableLegend>
         Mỗi dòng là một phiếu đã xác nhận có mã này. Cột Tồn sau và Giá trị tồn sau là của {atSite ? `cả kho ${scopeName}` : 'Kho tổng'},
         không gồm kho con Hủy; chuyển giữa hai kho con {atSite ? '' : 'hoặc sang Đang vận chuyển '}ghi <i>nội bộ</i>, không làm
-        đổi tồn.
+        đổi tồn. Ô tiền để trống khi người xem không được xem tiền của mọi công ty có trong phạm vi đang xem.
       </TableLegend>
     </Card>
   )
