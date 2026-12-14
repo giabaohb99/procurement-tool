@@ -799,6 +799,12 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
               <span className="text-xs text-muted-foreground">Chọn dòng đơn mua hàng; dòng thêm vào trỏ lần giao, không gõ giá.</span>
             </div>
           )}
+          {/*  D19: phiếu nhập đã xác nhận, máy đã cập nhật giá theo ĐMH. Máy chủ trả `null` cho người không được xem giá. */}
+          {!hideMoney && doc?.price_updated_at && (
+            <p className="mb-3 text-xs text-muted-foreground">
+              Giá đã cập nhật theo ĐMH ngày {formatDate(doc.price_updated_at)}. Dòng có giá đổi ghi giá lúc nhập ở dòng nhỏ bên dưới.
+            </p>
+          )}
           <StockDocLinesTable
             docType={docType}
             lines={lines}

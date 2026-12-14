@@ -66,9 +66,12 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
 
   //  Route tĩnh (`/hr/leave-types/new`) không có tham số `:id`.
   const isCreate = !id
-  const canSave = can(config.entity, isCreate ? 'create' : 'write')
 
   const { data: item, isLoading, isError } = useCrudDetail<T>(config.apiPath, id)
+  //  `canEditItem` (bao-CR-818): máy chủ nói bản ghi này nằm ngoài phạm vi ghi thì biểu mẫu chỉ xem và ẩn nút Lưu.
+  const canSave =
+    can(config.entity, isCreate ? 'create' : 'write') &&
+    (isCreate || !item || !config.canEditItem || config.canEditItem(item))
 
   //  Tín hiệu "trang đã cuộn" cho các dải ghim nằm SÂU bên trong (thanh công cụ
   //  của bảng trong tab — do `DataTable` vẽ, tầng này không với tới bằng prop).
@@ -224,12 +227,13 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
   //  Nút Lưu / Xóa — dùng chung cho hai bố cục.
   const actionButtons = (
     <>
-      <PermissionGate entity={config.entity} action={isCreate ? 'create' : 'write'}>
-        <Button type="submit" form="crud-detail-form" disabled={saveMutation.isPending || !canSave}>
+      {item && config.renderDetailActions?.(item)}
+      {canSave && (
+        <Button type="submit" form="crud-detail-form" disabled={saveMutation.isPending}>
           {saveMutation.isPending ? <Loader2 className="animate-spin" /> : <Save />}
           {isCreate ? `Tạo ${config.unitLabel}` : 'Lưu'}
         </Button>
-      </PermissionGate>
+      )}
 
       {item && (
         <PermissionGate entity={config.entity} action="delete">

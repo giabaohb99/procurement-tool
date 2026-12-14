@@ -111,6 +111,30 @@ def _sort_key(sort_by: str):
     return lambda r: (*by_end(r), r["kind"], r["id"])
 
 
+#  Giá trị của CỘT ĐANG XẾP; rỗng thì dòng đó luôn xuống cuối ở cả hai chiều (luật duoc-CR-744, `core/sort_order.py`).
+_PRIMARY = {
+    "end_date": lambda r: r["end_date"] or "",
+    "supplier": lambda r: (r["supplier_name"] or "").lower(),
+    "kind": lambda r: (r["kind"], r["type_label"]),
+    "state": lambda r: -r["state"],
+}
+
+
+def sort_rows(rows: list[dict], sort_by: str, sort_dir: str) -> list[dict]:
+    """Xếp dòng màn hạn: cột chính theo chiều chọn, ô trống cuối ở cả hai chiều, khóa phụ (ngày, loại, id) luôn tăng dần.
+
+    Đảo cả khóa bằng `reverse` là đưa ô trống lên đầu khi xếp giảm (rà cụm 1, N3). Ở đây xếp tăng đủ khóa trước, rồi xếp lại theo
+    riêng cột chính (Python xếp ổn định nên khóa phụ giữ nguyên thứ tự), cuối cùng dồn dòng trống xuống dưới.
+    """
+    sort_by = sort_by if sort_by in SORT_KEYS else "end_date"
+    primary = _PRIMARY[sort_by]
+    rows = sorted(rows, key=_sort_key(sort_by))
+    if sort_dir == "desc":
+        rows.sort(key=primary, reverse=True)
+    blank = [r for r in rows if primary(r) in ("", None)]
+    return [r for r in rows if primary(r) not in ("", None)] + blank
+
+
 def list_due(db: Session, user, *, q: str = "", states: list[str] | None = None, kind: str | None = None,
              supplier_id: int | None = None, company_id: int | None = None, within_days: int | None = None,
              page: int = 1, size: int = 50, sort_by: str = "end_date", sort_dir: str = "asc", today: date | None = None) -> dict:
@@ -148,7 +172,7 @@ def list_due(db: Session, user, *, q: str = "", states: list[str] | None = None,
     counts = {s: sum(1 for r in rows if r["state"] == STATE_CODES[s]) for s in ATTENTION}
     wanted = {STATE_CODES[s] for s in (states or ATTENTION) if s in STATE_CODES}
     rows = [r for r in rows if r["state"] in wanted]
-    rows.sort(key=_sort_key(sort_by if sort_by in SORT_KEYS else "end_date"), reverse=(sort_dir == "desc"))
+    rows = sort_rows(rows, sort_by, sort_dir)
     start = (page - 1) * size
     return {"total": len(rows), "items": rows[start:start + size], "counts": counts, "warn_days": (warn_until - day).days,
             "sections": {"contract": see_contract, "license": see_license}}

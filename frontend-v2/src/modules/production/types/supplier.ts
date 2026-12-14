@@ -32,6 +32,8 @@ export type Supplier = {
   is_internal?: boolean
   /** Lần sửa gần nhất — cột "Ngày cập nhật" (bao-CR-300, ticket 21). */
   updated_at?: string
+  /** bao-CR-818: số giấy phép nơi gia công (kể cả giấy đã thay); chỉ chi tiết trả, danh sách không có. */
+  license_count?: number
 }
 
 export type SupplierType = 'goods' | 'transport'

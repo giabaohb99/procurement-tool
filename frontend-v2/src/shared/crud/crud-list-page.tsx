@@ -28,8 +28,8 @@ import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { CrudFormDialog } from './crud-form-dialog'
 import { resolveSort } from './resolve-sort'
-import type { CrudConfig, CrudRecord } from './types'
-import { useCrudList } from './use-crud'
+import type { CrudConfig, CrudOption, CrudRecord } from './types'
+import { useCrudList, useCrudSourceOptions } from './use-crud'
 
 interface CrudListPageProps<T> {
   config: CrudConfig<T>
@@ -208,30 +208,22 @@ function CrudListContent<T extends CrudRecord>({
   //  ngang (khổ rộng) hoặc tờ trượt "Bộ lọc" (khổ hẹp). Dựng hai bản rồi ẩn bớt
   //  bằng `md:hidden` thì mỗi ô nằm hai lần trong cây DOM — trình đọc màn hình
   //  đọc cả hai, và mọi bài kiểm tìm theo tên đều vớ phải hai kết quả.
+  //  `sourceUrl` (bao-CR-818): ô nạp lựa chọn từ máy chủ (vd *Công ty ký* đọc `/api/companies`).
   const quickFilterSelects = (config.quickFilters ?? [])
-    .filter((qf) => qf.type === 'select' && qf.options)
-    .map((qf) => {
-      const val = searchParams.get(qf.key) || 'all'
-      return {
-        key: qf.key,
-        label: qf.label,
-        node: (
-          <Select value={val} onValueChange={(v) => handleQuickFilterChange(qf.key, v)}>
-            <SelectTrigger className="h-9 w-full text-xs md:w-40" aria-label={qf.label}>
-              <SelectValue placeholder={qf.label} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tất cả {qf.label.toLowerCase()}</SelectItem>
-              {(qf.options ?? []).map((opt) => (
-                <SelectItem key={String(opt.value)} value={String(opt.value)}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ),
-      }
-    })
+    .filter((qf) => qf.type === 'select' && (qf.options || qf.sourceUrl))
+    .map((qf) => ({
+      key: qf.key,
+      label: qf.label,
+      node: (
+        <QuickFilterSelect
+          label={qf.label}
+          value={searchParams.get(qf.key) || 'all'}
+          options={qf.options}
+          sourceUrl={qf.sourceUrl}
+          onChange={(v) => handleQuickFilterChange(qf.key, v)}
+        />
+      ),
+    }))
 
   //  Đếm để gắn huy hiệu lên nút "Bộ lọc": không có nó thì người dùng thấy nút
   //  trơn mà danh sách vẫn đang bị thu hẹp, rồi đi tìm lỗi ở dữ liệu.
@@ -414,5 +406,38 @@ function CrudListContent<T extends CrudRecord>({
           )
         })()}
     </PageContainer>
+  )
+}
+
+/** Một ô lọc nhanh dạng chọn: lựa chọn tĩnh (`options`) hoặc nạp từ máy chủ (`sourceUrl`, khóa `id` / `name`). */
+function QuickFilterSelect({
+  label,
+  value,
+  options,
+  sourceUrl,
+  onChange,
+}: {
+  label: string
+  value: string
+  options?: CrudOption[]
+  sourceUrl?: string
+  onChange: (value: string) => void
+}) {
+  const { data: remote } = useCrudSourceOptions(sourceUrl && !options ? { url: sourceUrl } : undefined)
+  const items = options ?? remote ?? []
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className="h-9 w-full text-xs md:w-40" aria-label={label}>
+        <SelectValue placeholder={label} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">Tất cả {label.toLowerCase()}</SelectItem>
+        {items.map((opt) => (
+          <SelectItem key={String(opt.value)} value={String(opt.value)}>
+            {opt.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
