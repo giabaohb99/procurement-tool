@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Api from '@/core/api'
+import { queryKeys } from '@/shared/constants/query-keys'
 
 import type { WarehouseKeeper } from '../types/warehouse-site'
 import { WarehouseKeepersTab } from './warehouse-keepers-tab'
@@ -32,7 +33,7 @@ vi.mock('../hooks/use-stock-catalog', () => ({
   useUserSearch: () => ({
     data: { items: [{ id: 7, full_name: 'Thủ kho Giả', username: 'tk', code: 'TK01' }] },
   }),
-  useStockCompanies: () => ({ data: { items: [] } }),
+  useStockCompanies: () => ({ data: { items: [{ id: 3, name: 'Công ty C' }] } }),
 }))
 vi.mock('@/shared/ui/search-select', () => ({
   SearchSelect: ({
@@ -84,11 +85,12 @@ function renderTab() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <WarehouseKeepersTab warehouse={{ id: 10, code: 'DEGOCT' }} />
     </QueryClientProvider>,
   )
+  return { ...view, client }
 }
 
 beforeEach(() => {
@@ -159,6 +161,21 @@ describe('WarehouseKeepersTab (keepers by physical site)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('clears the error sentence when the company select changes too', async () => {
+    const user = userEvent.setup()
+    apiPost.mockRejectedValueOnce({
+      response: { status: 400, data: { success: false, error: { code: '400', message: 'Kho tổng không gán thủ kho được' } } },
+    })
+    renderTab()
+    await screen.findByText('Thủ kho Cũ')
+    await user.selectOptions(screen.getByLabelText('keeper-user'), '7')
+    await user.click(screen.getByRole('button', { name: 'Gán thủ kho' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('keeper-company'), '3')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('redraws the table from the list the assign call returns, without a second read', async () => {
     const user = userEvent.setup()
     apiPost.mockResolvedValueOnce([
@@ -174,7 +191,8 @@ describe('WarehouseKeepersTab (keepers by physical site)', () => {
         note: 'ca đêm',
       },
     ])
-    renderTab()
+    const { client } = renderTab()
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
     await screen.findByText('Thủ kho Cũ')
     expect(screen.queryByText('Công ty B')).not.toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('keeper-user'), '7')
@@ -182,6 +200,8 @@ describe('WarehouseKeepersTab (keepers by physical site)', () => {
     expect(await screen.findByText('Công ty B')).toBeInTheDocument()
     expect(screen.getByText('ca đêm')).toBeInTheDocument()
     expect(apiGet.mock.calls.filter(([url]) => url === '/api/stock/sites/10/keepers')).toHaveLength(1)
+    //  Màn nhận hàng theo ĐMH lọc theo kho của thủ kho: gán xong phải làm mới cả nhóm đó.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.inventory.receivingAll() })
   })
 
   it('removes an old sub-warehouse row through the site route', async () => {
