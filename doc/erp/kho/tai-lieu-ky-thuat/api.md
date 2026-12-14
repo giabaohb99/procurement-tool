@@ -25,10 +25,10 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
 | POST | `/api/inventory/adjust` | adjust | `inventory.write` |  | tự dò: v2 `inventory` |
 | GET | `/api/inventory/moves` | list moves | `inventory.read` | `apply_scope` | tự dò: v2 `inventory` |
 | GET | `/api/stock/balances` | Tồn kho hiện tại theo từng dòng tồn (màn Tồn kho của Kho sản xuất). | `stock.read` | `apply_scope`, `scope_condition` | tự dò: v2 `inventory` |
-| GET | `/api/stock/docs` | Danh sách phiếu kho của sổ kho sản xuất, có lọc và phân trang. | `stock_doc.read` | `apply_scope` (pháp nhân đứng tên phiếu, người lập) | Màn danh sách phiếu kho (M1) |
+| GET | `/api/stock/docs` | Danh sách phiếu kho của sổ kho sản xuất, có lọc và phân trang. | `stock_doc.read` | `apply_scope` (pháp nhân đứng tên phiếu, người lập); `sort_by=extra_cost` chỉ nhận khi có `stock_value.read` phạm vi toàn bộ, thiếu thì bỏ khóa, xếp mặc định | Màn danh sách phiếu kho (M1) |
 | POST | `/api/stock/docs` | Tạo phiếu kho nháp kèm các dòng; cấp số phiếu (tiền tố + id), tồn chưa đổi. | `stock_doc.create` | Công ty của phiếu phải trong phạm vi của người tạo (ngoài: 403) | Màn phiếu kho (M2) |
 | POST | `/api/stock/docs/internal-move` | Ghi nhận nội bộ (plan bản 0.5 mục 4.1, 05-man-hinh D15): chuyển giữa hai kho con của CÙNG một kho vật lý. | `stock_doc.create` | Công ty trong phạm vi tạo (403); kho con đi hoặc đến là Lỗi / Hủy, khác kho vật lý, thiếu tồn: 400 `stock_doc_blocked` (luật 32, 7), không để lại phiếu; hai người cùng ghi tạo một dòng tồn thì máy lập lại cả phiếu, quá ba lần: 409 *Đang có người ghi cùng lúc, bấm lại* | Màn 2, nút *Ghi nhận* |
-| GET | `/api/stock/docs/{doc_id}` | Một phiếu kho kèm các dòng. | `stock_doc.read` | `get_scoped` (ngoài phạm vi: 404); giá của phiếu xuất, phiếu chuyển chỉ có khi giữ `stock_value.read` | Màn phiếu kho (M2) |
+| GET | `/api/stock/docs/{doc_id}` | Một phiếu kho kèm các dòng. | `stock_doc.read` | `get_scoped` (ngoài phạm vi: 404); thiếu `stock_value.read` trong phạm vi công ty của phiếu thì mọi ô tiền `null`, mọi loại phiếu (D18) | Màn phiếu kho (M2) |
 | PATCH | `/api/stock/docs/{doc_id}` | Sửa phiếu kho nháp; chỉ ghi các ô gửi lên, `lines` gửi lên là thay cả bộ dòng. | `stock_doc.write` | `get_scoped`; sau khi sửa phiếu vẫn phải trong phạm vi (403) | Màn phiếu kho (M2) |
 | DELETE | `/api/stock/docs/{doc_id}` | Xóa phiếu kho nháp cùng các dòng. | `stock_doc.delete` |  | Màn danh sách phiếu kho (M1), màn phiếu kho (M2) |
 | POST | `/api/stock/docs/{doc_id}/cancel` | Hủy một phiếu đã xác nhận: lập phiếu hủy ngược lại, xác nhận ngay; phiếu gốc chuyển đã hủy. | `stock_doc.cancel` | `get_scoped`; người hủy khác người lập (ô cấu hình `stock_distinct_confirmer`) | Màn phiếu kho (M2) |
@@ -85,8 +85,8 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
 - **Giá trên phiếu kho** (bao-CR-810 phần A, 05-man-hinh D18 + D19):
   - Không ai gõ giá phiếu nhập qua `POST` / `PATCH /api/stock/docs`, kể cả người có `stock_value.read`: máy chủ bỏ `unit_cost`,
     `entry_unit_cost`, `amount` của dòng phiếu nhập (mọi lý do, kể cả *Nhập tồn ban đầu*, *Nhập thành phẩm* lập trên màn). Lúc xác
-    nhận máy điền: dòng theo ĐMH lấy giá dòng ĐMH; dòng khác lấy giá mua gần nhất của mã (dòng ĐMH đã duyệt, cùng đơn vị tồn, giá
-    lớn hơn 0, quy theo tỷ giá), chưa có thì 0 kèm cảnh báo luật 13 *Mã ... chưa có giá: mã chưa từng mua và phiếu không theo ĐMH,
+    nhận máy điền: dòng theo ĐMH lấy giá dòng ĐMH; dòng khác lấy giá mua gần nhất của mã (dòng ĐMH trạng thái đã duyệt / nhận một phần / đã nhận / hoàn
+    tất, CÙNG công ty với phiếu, cùng đơn vị tồn, giá lớn hơn 0, quy theo tỷ giá; đơn bị trả lại, chờ duyệt, đơn công ty khác không tính), chưa có thì 0 kèm cảnh báo luật 13 *Mã ... chưa có giá: mã chưa từng mua và phiếu không theo ĐMH,
     giá trị tạm ghi 0*. Lý do *không tính giá* giữ 0, không cảnh báo. Script nạp tồn ban đầu giữ giá của nó (không qua API).
   - Người thiếu `stock_value.read` trong phạm vi công ty của phiếu: máy chủ bỏ qua `unit_cost`, `entry_unit_cost`, `amount`,
     `sale_price`, `sale_amount`, `vat_rate`, `expense_amount` của dòng và `extra_cost` của đầu phiếu; phiếu trả về có mọi ô tiền
@@ -95,9 +95,14 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
     điền giá bán rồi thủ kho lưu lại phiếu không làm mất số. Người có quyền vẫn nhập qua API giá bán và số tiền điều chỉnh giá trị.
   - Giá dòng ĐMH đổi (nút *Sửa giá*, *Điều chỉnh giá* sau duyệt, *Lưu* đơn đổi giá dòng đã nhận): sau khi ĐMH đã lưu, máy lập ngầm
     một phiếu điều chỉnh giá trị (`is_auto`, lý do *Điều chỉnh giá trị*, `source_type` 1 = ĐMH, mỗi dòng `qty` 0, `ref_line_id` trỏ
-    dòng nhập gốc, `amount` là phần chênh) cho từng phiếu nhập theo ĐMH đã xác nhận, chưa hủy, rồi xác nhận ngay: phần còn tồn vào
-    giá trị tồn, phần đã xuất vào chi phí (`expense_amount`). Lỗi ở bước này chỉ ghi log, không chặn việc của Thu mua. Hủy phiếu nhập
-    thì máy hủy luôn các phiếu ngầm đó trong cùng giao dịch.
+    dòng nhập gốc, `amount` là phần chênh) cho từng phiếu nhập theo ĐMH đã xác nhận, chưa hủy, rồi xác nhận ngay. Chia phần chênh:
+    phần còn tồn = min(số nhập, tổng tồn hiện tại của mã ở mọi kho cùng công ty, hàng của mình), chia cho các dòng tồn đang có hàng
+    theo tỷ lệ số lượng (mỗi kho một phiếu ngầm; hàng đã chuyển sang kho / kho con khác vẫn là còn tồn); phần còn lại vào chi phí
+    (dòng có ghi chú *Phần hàng đã xuất: vào chi phí*, `expense_amount`). Phần chênh tính so với giá lúc nhập cộng các phiếu NGẦM
+    trước đó: phiếu điều chỉnh người lập tay giữ nguyên, máy không bù. Chênh dưới 1 đồng thì bỏ qua. Lỗi ở bước này chỉ ghi log,
+    không chặn việc của Thu mua. Hủy phiếu nhập thì máy hủy luôn các phiếu ngầm đó trong cùng giao dịch (phiếu hủy của phiếu ngầm
+    mang ngày hôm nay). Trả nhà cung cấp theo dòng nhập gốc lấy giá hiện tại của dòng đó (gồm các lần điều chỉnh giá trị).
+  - Sao chép phiếu (`POST /api/stock/docs/{id}/copy`) bởi người thiếu `stock_value.read`: phiếu mới bỏ mọi ô tiền như đường tạo.
   - `GET /api/stock/docs/{id}` của phiếu nhập: `unit_cost` / `amount` là giá lúc nhập; mỗi dòng có `current_unit_cost` /
     `current_amount` (giá sau các lần điều chỉnh giá trị; không có điều chỉnh thì bằng giá lúc nhập), đầu phiếu `price_updated_at`
     (lúc máy cập nhật theo ĐMH gần nhất, `null` nếu chưa lần nào). Màn ghi *giá đã cập nhật theo ĐMH ngày ...* theo trường này.
@@ -168,6 +173,7 @@ Chưa có.
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 14/12/2026 | bao-CR-810 phần A (rà D18/D19) | Phiếu ngầm theo ĐMH chia phần còn tồn theo tổng tồn của mã ở mọi kho cùng công ty, mỗi kho một phiếu, phần còn lại một dòng vào chi phí (C1); giá mua gần nhất chỉ ĐMH đã duyệt cùng công ty (C2); chênh dưới 1 đồng bỏ qua, phiếu tay không bị bù, trả nhà cung cấp theo giá hiện tại, phiếu hủy của phiếu ngầm mang ngày hôm nay; sao chép phiếu bỏ ô tiền và không xếp theo `extra_cost` khi thiếu quyền |
 | 14/12/2026 | bao-CR-810 phần A (rà vòng 4) | Bỏ cột `transfer_kind` thêm nhầm ở `StockReason` (C1). Ghi nhận nội bộ chỉ đi giữa các kho con không phải Lỗi / Hủy; chuyển ra khỏi Lỗi / Hủy cùng kho vật lý cũng là chuyển lỗi / hủy (N4-1). Phiếu chuyển: gửi lại đúng ô bên nhận cũ thì bên nhận vẫn theo bên gửi mới (N4-2). `internal-move` lập lại cả phiếu khi hai người cùng tạo dòng tồn, quá ba lần trả 409 (N4-3). Phiếu chuyển lỗi / hủy đã xác nhận không sửa ghi chú thành rỗng (N4-4) |
 | 14/12/2026 | bao-CR-810 phần A (D18, D19) | Phiếu nhập qua API không nhận giá gõ tay; máy điền giá ĐMH hoặc giá mua gần nhất, chưa có thì 0 (câu luật 13 mới). Người thiếu `stock_value.read` không nhập, không thấy ô tiền nào ở mọi loại phiếu (bỏ miễn trừ phiếu nhập thường); ô tiền vắng mặt khi lưu thì giữ số đã lưu. Giá ĐMH đổi thì máy lập ngầm phiếu điều chỉnh giá trị; hủy phiếu nhập hủy luôn phiếu ngầm. Chi tiết phiếu nhập thêm `price_updated_at`, `current_unit_cost`, `current_amount`. `SubStockRow` thêm `company_id`, `lot_id`, `owner_id` |
 | 14/12/2026 | bao-CR-810 phần A (D15) | Thêm `POST /api/stock/docs/internal-move` (ghi nhận nội bộ). Phiếu kho có `transfer_kind` (bộ mã `TransferKind`, migration `stock820`) và `transfer_kind_label`; phiếu chuyển vào kho con Lỗi / Hủy cùng kho vật lý máy xếp là chuyển lỗi / hủy, bắt ghi lý do (luật 32). `GET /api/stock/docs` ẩn ghi nhận nội bộ khi không gửi `transfer_kind`. Phiếu chuyển: `to_brand_id` / `to_lot_id` trống thì lấy `brand_id` / `lot_id` ngay lúc lưu. `ItemKpi` (màn 7) thêm `level_common`. Danh sách phiếu thêm `warehouse_site_name`, `to_warehouse_site_name`. Mức chung vẫn áp khi mã chưa có dòng tồn dù có mức riêng (N3-1); dòng chỉ giữ hộ không mang mức chung (G3-2) |
