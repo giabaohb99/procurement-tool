@@ -28,6 +28,10 @@ class ImportModule(IntEnum):
     # Bộ đọc ở `packaging_cost/quote_import.py`, `packaging_cost/misa_xlsx_import.py`; chưa hỗ trợ hoàn tác.
     PACKAGING_QUOTE = 5
     PACKAGING_MISA = 6
+    # Hợp đồng gia công + giấy phép nơi gia công (bao-CR-818) — bộ đọc ở `processor_check/import_service.py`; gác theo đối tượng
+    # ở `_MODULE_GUARDS` (kể cả bước `view`: xem lô, nhật ký).
+    PROCESSOR_CONTRACT = 7
+    SUPPLIER_LICENSE = 8
     # Danh mục nền (Đ-13d) — chừa 3..9 cho nghiệp vụ, 10+ cho danh mục.
     COMPANY = 10
     DEPARTMENT = 11

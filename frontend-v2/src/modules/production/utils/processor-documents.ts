@@ -1,4 +1,5 @@
 import { appRoutes } from '@/shared/constants/app-routes'
+import { LEGAL_DOC_TYPE_CODE, SUPPLIER_LICENSE_TYPE } from '@/shared/constants/statuses'
 import type { DueItem, LegalExpiringItem } from '../types/processor'
 import type { Supplier } from '../types/supplier'
 
@@ -6,7 +7,7 @@ import type { Supplier } from '../types/supplier'
 export const LICENSE_PARAM = 'license'
 
 /** Loại giấy *Hợp đồng với nơi gia công* của hồ sơ pháp lý sản phẩm: hạn hợp đồng đã ở bảng chính (quyết 18). */
-export const LEGAL_DOC_TYPE_PROCESSOR_CONTRACT = 7
+export const LEGAL_DOC_TYPE_PROCESSOR_CONTRACT = LEGAL_DOC_TYPE_CODE.PROCESSOR_CONTRACT
 
 /** Đường mở một dòng: hợp đồng mở chi tiết hợp đồng, giấy phép mở thẳng khung chi tiết giấy ở tab Giấy phép (N10). */
 export function dueRowTarget(row: DueItem): string {
@@ -25,4 +26,22 @@ export function showLicensesTab(
   can: (entity: 'supplier_license', action: 'read') => boolean,
 ): boolean {
   return can('supplier_license', 'read') && (Boolean(supplier.is_processor) || (supplier.license_count ?? 0) > 0)
+}
+
+/** Ô *Loại*: gom *loại hồ sơ* (hợp đồng / giấy phép) và *loại giấy* thành một ô. */
+const LICENSE_KIND_OPTIONS = [
+  { value: 'license', label: 'Giấy phép: tất cả' },
+  ...SUPPLIER_LICENSE_TYPE.map((t) => ({ value: `license:${t.value}`, label: `Giấy phép: ${t.label}` })),
+]
+
+/**
+ * Lựa chọn của ô *Loại* theo phần người xem đọc được (rà cụm 2 N6): thiếu `supplier_license.read` thì không có lựa chọn giấy phép
+ * (chọn vào chỉ ra bảng trống), thiếu `contract.read` thì không có lựa chọn hợp đồng.
+ */
+export function kindOptions(canContract: boolean, canLicense: boolean) {
+  return [
+    { value: 'all', label: 'Tất cả loại' },
+    ...(canContract ? [{ value: 'contract', label: 'Hợp đồng gia công' }] : []),
+    ...(canLicense ? LICENSE_KIND_OPTIONS : []),
+  ]
 }

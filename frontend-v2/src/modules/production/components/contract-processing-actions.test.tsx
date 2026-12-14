@@ -77,6 +77,22 @@ describe('ContractProcessingActions', () => {
     render(<ContractProcessingActions contract={contract({ end_date: '' })} />)
     expect(screen.queryByRole('button', { name: 'Đánh dấu đang gia hạn' })).toBeNull()
   })
+
+  it('G6: all three buttons are disabled while the form has unsaved edits', () => {
+    render(<ContractProcessingActions contract={contract()} formDirty />)
+    for (const name of ['Bỏ đánh dấu hợp đồng gia công', 'Đánh dấu đang gia hạn', 'Gia hạn hợp đồng']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled()
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ đánh dấu hợp đồng gia công' }))
+    expect(state.mutate).not.toHaveBeenCalled()
+  })
+
+  it('G7: the renewing dialog talks about the contract, not a license', () => {
+    render(<ContractProcessingActions contract={contract()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Đánh dấu đang gia hạn' }))
+    expect(screen.getByText(/^Hợp đồng đã quá hạn/)).toBeInTheDocument()
+    expect(screen.queryByText(/^Giấy đã quá hạn/)).toBeNull()
+  })
 })
 
 describe('ProcessorFlagButton', () => {

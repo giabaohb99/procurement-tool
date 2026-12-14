@@ -28,6 +28,8 @@ describe('toAppPath', () => {
     //  Mẻ nhập: backend ghi `/import-batches/{id}` (import_tool/tasks.py); từ
     //  Đ-13a màn Quản lý Import đã có ở phân hệ Quản trị nên phải dịch được.
     expect(toAppPath('/import-batches/3')).toBe('/system/imports/3')
+    //  Chuông hợp đồng sắp hết hạn (thường và gia công, bao-CR-818): mở đúng chi tiết hợp đồng.
+    expect(toAppPath('/contracts/41')).toBe('/production/contracts/41')
   })
 
   it('link "Xử lý khảo sát" kiểu cũ phải rơi về chi tiết YCBG, không giữ đuôi /process', () => {

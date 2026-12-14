@@ -17,7 +17,7 @@ Chạy trong container api (chỉ LOCAL; seed lên dev theo đợt gộp erp-v2,
 
 Idempotent: có thẻ gốc cũ thì xóa nguyên cây con (con trước, cha sau — FK tự tham chiếu không cascade) rồi dựng lại.
 
-Lưu ý: Nội dung ở đây phải KHỚP với `doc/erp/san-xuat/chuc-nang/16-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md`.
+Lưu ý: Nội dung ở đây phải KHỚP với `doc/erp/san-xuat/chuc-nang/17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md`.
 Hai nơi lệch nhau thì người dùng đọc một đằng, tài liệu nói một nẻo.
 
 Lưu ý: Tiêu đề bài phải KHÁC mọi bài đang có trong Trung tâm trợ giúp: portal tra ngược slug -> id ngay trên client, hai bài trùng

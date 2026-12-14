@@ -109,7 +109,7 @@ sáu nơi theo skill `them-man-v2`.
 | Ô lọc | Mục 8 |
 | Bảng | Nơi gia công · Loại · Giấy / hợp đồng (mã hoặc loại + số) · Công ty ký · Ngày hết hạn · *Còn lại* · Tình trạng · Ghi chú gia hạn. Mặc định ngày hết hạn tăng dần, ô trống cuối; phân trang tại máy chủ |
 | Bấm dòng | Hợp đồng: mở chi tiết hợp đồng. Giấy phép: mở thẳng khung *Chi tiết giấy phép* của giấy đó (N10), đóng khung thì về màn hạn |
-| Nhóm *Giấy pháp lý sản phẩm* | Chỉ hiện với người có `legal_name.read`: bảng thứ hai dưới bảng chính, đọc `GET /api/legal-documents/expiring` cùng mốc ngày (N11); **bỏ dòng giấy loại 7** *Hợp đồng với nơi gia công* (hạn hợp đồng đã ở bảng chính, quyết 18); bấm dòng mở hồ sơ pháp lý. Nhập giấy pháp lý vẫn ở P9 |
+| Nhóm *Giấy pháp lý sản phẩm* | Chỉ hiện với người có `legal_name.read`: bảng thứ hai dưới bảng chính, đọc `GET /api/legal-documents/expiring` cùng mốc ngày (N11); **bỏ dòng giấy loại 7** *Hợp đồng với nơi gia công* (hạn hợp đồng đã ở bảng chính, quyết 18); bấm dòng mở hồ sơ pháp lý. Nhập giấy pháp lý vẫn ở P9. **Để P9 (rà cụm 2, G3 và G4):** nhóm này nạp tối đa 200 dòng, chưa phân trang; dòng chưa bấm được vì v2 chưa có màn chi tiết hồ sơ pháp lý. Cả hai làm khi P9 mở nhập giấy và màn chi tiết |
 | Nhập Excel giấy phép | Đầu màn; mở hộp nhập khóa đối tượng 8 |
 
 Không có xuất Excel ở CR này (D5, ghi nợ).

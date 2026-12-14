@@ -149,7 +149,7 @@ Commit: nhánh feature-product.
 
 **Còn lại:** chưa nạp lại chỉ mục Trợ lý AI (cờ AI_RAG_ENABLED tắt và máy local không có dịch vụ vector), cần chạy trên dev sau khi gộp erp-v2; chưa thêm mục vào trang Có gì mới vì số phiên bản dùng chung với nhánh erp-v2 và tính năng chưa lên dev; chưa có cẩm nang riêng cho Trợ lý AI về phần Sản xuất. Chưa commit.
 
-Mã nguồn: backend/scripts/seed_help_san_pham_dinh_muc_ma_ncc_cr820.py; doc/erp/san-xuat/chuc-nang/16-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md.
+Mã nguồn: backend/scripts/seed_help_san_pham_dinh_muc_ma_ncc_cr820.py; doc/erp/san-xuat/chuc-nang/17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md.
 Commit: chưa.
 
 ## duoc-CR-818-san-pham-thoi-luong-xem-cong-thuc | Sản xuất: đo thời lượng xem công thức định mức, để đánh giá hành vi xem bất thường
@@ -449,9 +449,31 @@ Bài kiểm dựng bằng đúng hai vai trò seed, thêm K04, K09, K15, K16, K1
 
 ### bao-CR-818-cum-2 | Cụm 2: màn hình (hợp đồng, nhà cung cấp, màn hạn gộp), HDSD
 - status: dang-lam
+- date: 2026-12-14
+Mã màn đã đẩy erp-v2. Agent 1 trả lại lượt rà một (`reports/ra-ma-cum-2.md`), đã sửa: bấm chuông hợp đồng mở đúng chi tiết hợp
+đồng (C1); ô *Đang gia hạn* chỉ hiện ở hợp đồng gia công, hết lỗi 422 khi lưu hợp đồng thường (C2); màn hạn giữ bộ lọc và trang
+trên đường dẫn, nhóm pháp lý cùng mốc nhắc với bảng chính, ô *Loại* chỉ có lựa chọn người xem đọc được, ẩn ô *Nơi gia công* và
+*Công ty ký* khi thiếu quyền, bỏ cột ID (N1, N2, N6, N7); ô lọc *Công ty ký* ở màn Hợp đồng ẩn khi thiếu quyền đọc công ty (N4);
+dòng nhắc *Đánh dấu cả N* đếm đúng như đường đánh dấu (N5); màu cột *Còn lại* theo tình trạng máy chủ trả (G1); nút riêng ở chi
+tiết hợp đồng tắt khi biểu mẫu đang sửa dở (G6); hộp *Đánh dấu đang gia hạn* của hợp đồng nói về hợp đồng (G7). Kèm các mục của
+lượt rà cụm 1 vòng 2: đổi công ty của hợp đồng hỏi thêm phạm vi lập (M1), lọc *Hết hạn* ra cả dòng gia công đang gia hạn (M2).
+G3, G4 để P9 (ghi ở phase-02). HDSD cụm 2 và 3 đã viết trong repo (`seed_help_hop_dong_giay_phep_gia_cong_cr818.py`, 7 bài, kèm câu quyết 18 và câu M5; tài liệu `doc/erp/san-xuat/chuc-nang/16-hop-dong-giay-phep-noi-gia-cong.md`), chưa chạy seed trên dev: chờ hai lượt rà đạt và chủ dự án cho phép.
 
 ### bao-CR-818-cum-3 | Cụm 3: nhập Excel hợp đồng gia công và giấy phép
 - status: dang-lam
+- date: 2026-12-14
+Thêm hai đối tượng vào khung nhập Excel có sẵn (đối tượng 7 *Hợp đồng gia công*, đối tượng 8 *Giấy phép nơi gia công*), có tệp
+mẫu, chạy thử, hoàn tác. Mã hợp đồng đã có thì chỉ đánh dấu gia công và cập nhật ngày hết hạn, không đổi nội dung hợp đồng. Hoàn
+tác bị chặn kèm lý do khi dòng đã sửa sau lô, đã ký, đã gắn tệp, hoặc giấy đã được gia hạn. Quyền xem lô theo từng đối tượng
+(người không có quyền không thấy lô). Nút *Nhập Excel* ở màn Hợp đồng và màn hạn giấy tờ. 21 bài kiểm máy chủ, bài kiểm nút.
+Chờ Agent 1 rà; HDSD nằm chung bài với cụm 2.
+
+**14/12/2026, sửa theo lượt rà một của Agent 1:** ghi ngày hết hạn qua Excel và qua nút *Gia hạn hợp đồng* nay dùng chung một
+luật: ngày hết hạn không được trước ngày bắt đầu; ghi ngày mới mà để trống ô *Đang gia hạn* thì hợp đồng thôi đang gia hạn và
+xóa ghi chú gia hạn cũ (trước đây nhập Excel giữ cờ, làm hợp đồng hết hạn lần sau vẫn hiện vàng). *Đang gia hạn* mà không có ngày
+hết hạn là lỗi dòng. Mỗi hợp đồng nhập vào có một dòng lịch sử *Nhập Excel lô #N*. Nút *Nhập Excel* và *Ghi thật* xét thêm quyền
+xem; câu báo trùng nêu số dòng gặp trước; tệp có hàng trăm dòng trống ở cuối không làm tải lên chậm. Thêm 9 bài kiểm cho cả hai
+lối ghi; bài HDSD nhập Excel thêm hai dòng luật và câu nhắc không đặt mã dạng HD + 5 chữ số.
 
 ## bao-CR-810-man-ton-kho-ba-cap | Kho: ba màn tồn của mô hình kho ba cấp (Kho tổng, Tồn kho, Chi tiết một mã)
 - status: dang-lam
