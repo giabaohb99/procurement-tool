@@ -100,9 +100,11 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
     tồn của chính phiếu nhập trước (tối đa số nhập), còn thiếu mới chia theo số lượng cho các dòng tồn khác (mỗi kho một phiếu
     ngầm; hàng đã chuyển sang kho / kho con khác vẫn là còn tồn); giá giảm thì mỗi dòng chỉ giảm tới hết giá trị đang có; phần còn
     lại vào chi phí (dòng có ghi chú *Phần hàng đã xuất: vào chi phí*, `expense_amount`). Vào tồn + vào chi phí luôn bằng phần chênh.
-    Mỗi lần chia trên phần chênh CỘNG DỒN từ lúc nhập (giá hiện tại − giá lúc nhập) như thể lần đầu, rồi chỉ ghi phần khác so với
-    các phiếu NGẦM đã ghi vào từng dòng tồn: sửa giá A → B → A khi tồn không đổi thì mọi dòng tồn và chi phí về như cũ (bản rà vòng 3
-    N6). Phiếu điều chỉnh người lập tay giữ nguyên, máy không bù.
+    Mỗi lần chia phần chênh CỦA LẦN ĐÓ theo dòng tồn đang có (bản rà vòng 4 C5, A1 chọn hướng 2). Phần giảm vượt giá trị của một dòng
+    vào chi phí ở dòng ghi chú *Phần giảm vượt giá trị dòng tồn: vào chi phí*, đặt ở khóa của chính dòng bị kẹp; lần tăng sau, phần
+    chia cho dòng đó (nếu còn hàng) trước hết hoàn phần bị kẹp còn treo về chi phí, phần dư mới vào giá trị dòng. Sửa giá A → B → A
+    khi tồn không đổi thì mọi dòng tồn và chi phí về như cũ (N6); hàng ra giữa hai lần sửa thì phần đã ghi đi theo hàng. Phiếu điều
+    chỉnh người lập tay giữ nguyên, máy không bù.
     Chênh dưới 1 đồng thì bỏ qua. Lỗi ở bước này không chặn việc của Thu mua: kho lỗi bị bỏ qua, các kho khác vẫn ghi; ghi log và
     một dòng nhật ký `stock_sync_failed` trên ĐMH; `PATCH /api/purchase-orders/{id}`, `POST .../reprice`, `POST .../adjust-prices`
     trả 200 kèm câu *Chưa cập nhật được giá trị kho, xem Lịch sử của đơn.* Hủy phiếu nhập thì máy hủy luôn các phiếu ngầm đó trong cùng giao dịch (phiếu hủy của phiếu ngầm
@@ -213,6 +215,7 @@ Chưa có.
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
 | 14/12/2026 | bao-CR-810 phần A (cụm b lượt 4) | Hai grant: grant rộng HOẶC luật kho mình; phiếu chuyển do thủ kho kho giao xác nhận; tệp đính kèm chỉ phiếu mình lập với phạm vi của mình; *Lần nhận mới* chỉ kho mình; che tồn chung ở `preview` / `confirm` / `cancel` / `internal-move` (thêm `qty_change`, câu thiếu tồn bỏ số); dòng đếm ở kho ngoài phạm vi tồn: 403 khi tạo, sửa, sao chép, đọc thì `book_qty` / `qty` null; lọc `warehouse_id` gồm kho đến thật; gán thủ kho 409 theo công ty, chặn cả chiều kho con; thẻ kho thêm `reverses_doc_id`; `brand_name` của dòng tồn không thương hiệu là *Chưa có thương hiệu*, của dòng nhận hàng mã chưa có thương hiệu là *Chưa có thương hiệu (nhập kho là DEGO)* (bỏ *Dùng chung*); dòng điều chỉnh tăng gõ tay bỏ trống thương hiệu lấy thương hiệu của mã, không có thì DEGO |
+| 14/12/2026 | bao-CR-810 phần A (giá vòng 5, C5) | Phiếu ngầm theo ĐMH quay về chia phần chênh của từng lần (bỏ cách cộng dồn của vòng 4, sai khi có hàng ra giữa hai lần sửa); phần bị kẹp ghi ở dòng ghi chú riêng *Phần giảm vượt giá trị dòng tồn: vào chi phí* tại khóa dòng bị kẹp và được hoàn ở lần tăng sau. Seed khai thương hiệu DEGO khi danh mục chưa có (N13) |
 | 14/12/2026 | bao-CR-810 phần A (giá vòng 4) | Phiếu ngầm theo ĐMH chia trên phần chênh cộng dồn, ghi phần khác so với các phiếu ngầm đã ghi (N6); khóa dòng tồn theo thứ tự của hàm xác nhận (N7); giá mua gần nhất của đơn không ghi công ty xét cả kho ở lần giao và kho vật lý cha (N8); câu báo phiếu kho (chưa bật sổ, ngưng dùng, Giữ hộ, chốt sổ) gọi kho con *Kho vật lý › Kho con* (N11) |
 | 14/12/2026 | bao-CR-810 phần A (giá vòng 3, C4) | Mọi lối nhập lấy thương hiệu của mã, mã chưa có thì DEGO (`stock/receipt_brand.resolve_receipt_brand`): nhận theo ĐMH, màn thủ kho, phiếu nhập lập tay bỏ trống, nạp tồn ban đầu. `GET /api/goods-receipt/filter-options` id thương hiệu 0 đổi tên *Chưa có thương hiệu (nhập kho là DEGO)* |
 | 14/12/2026 | bao-CR-810 phần A (cụm b lượt 3, phần 2) | Thêm `scope_message` ở `GET /api/stock/docs`, `GET /api/stock/balances`, `GET /api/goods-receipt/purchase-orders`; `POST /api/stock/sites/{id}/keepers` trả 409 khi người đó còn dòng gán cũ ở kho con |

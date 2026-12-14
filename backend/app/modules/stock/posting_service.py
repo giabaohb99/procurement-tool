@@ -34,6 +34,11 @@ from .rules import BLOCK, DocContext, Issue
 #  Phiếu điều chỉnh giá trị ngầm theo ĐMH (`po_price_sync`): máy đã chia sẵn phần vào tồn / vào chi phí. Dòng mang ghi chú này là
 #  phần đưa thẳng vào chi phí; dòng khác của phiếu đó vào trọn giá trị dòng tồn của nó. Người không lập được phiếu `is_auto`.
 PO_EXPENSE_NOTE = "Phần hàng đã xuất: vào chi phí"
+#  Phần giảm vượt giá trị đang có của một dòng tồn (dòng bị kẹp ở 0), cũng đưa thẳng vào chi phí, ghi ở khóa của CHÍNH dòng tồn bị
+#  kẹp. Tách khỏi `PO_EXPENSE_NOTE` vì dòng chi phí của hàng đã xuất nằm ở khóa dòng tồn của chính lần nhận: chung một ghi chú thì
+#  lần tăng giá sau không phân biệt được phần nào là phần bị kẹp cần hoàn về dòng, phần nào là của hàng đã đi (bản rà D18/D19 vòng 4
+#  C5, A1 chọn cách tách 14/12/2026).
+PO_CLAMP_NOTE = "Phần giảm vượt giá trị dòng tồn: vào chi phí"
 
 CENT = Decimal("0.01")
 COST_STEP = Decimal("0.0001")
@@ -391,7 +396,7 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
                 ref_qty = _dec(ref.qty) if ref is not None else ZERO
                 if po_split:
                     #  Máy đã chia theo tổng tồn của mã ở mọi kho cùng công ty (bản rà D18/D19 C1, A1 chốt 14/12).
-                    ratio = ZERO if (line.note or "") == PO_EXPENSE_NOTE or have_qty <= 0 else Decimal("1")
+                    ratio = ZERO if (line.note or "") in (PO_EXPENSE_NOTE, PO_CLAMP_NOTE) or have_qty <= 0 else Decimal("1")
                 elif ref_qty > 0:
                     ratio = min(Decimal("1"), have_qty / ref_qty)
                 else:

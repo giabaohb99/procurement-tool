@@ -591,6 +591,11 @@ nhãn thay thế. 470 bài kiểm của thư mục Kho đạt.
 cột Lý do, in nghiêng màu xám để tách khỏi dòng thường. Máy chủ gửi id phiếu gốc thì chữ đó bấm được để mở phiếu gốc; số phiếu ở cột
 Số phiếu vẫn mở chính phiếu hủy. Id phiếu gốc trên dòng thẻ kho đã nhờ phần máy chủ thêm; chưa có thì chữ chỉ để đọc.
 
+**Giá kho theo ĐMH khi có hàng ra giữa hai lần sửa giá (14/12/2026, rà vòng 4 C5 và N13):** máy quay về chia phần chênh của từng
+lần sửa giá theo tồn đang có. Ví dụ 60 cái giá 1.000, sửa 1.200, xuất 50, sửa lại 1.000 thì 10 cái còn lại là 10.000 (bản trước
+ra 0). Phần giảm vượt giá trị của một dòng tồn vào chi phí và được ghi riêng ở chính dòng đó; lần tăng giá sau trả phần này lại
+trước, nên sửa nhầm giá rồi sửa lại khi tồn không đổi thì mọi dòng về như cũ. Seed khai thương hiệu DEGO khi danh mục chưa có.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
