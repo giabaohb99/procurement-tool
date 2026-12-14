@@ -482,3 +482,95 @@ theo cách dễ nhất (để `company`) là mở lại lỗ C3. Sửa bằng ha
 lượt nhưng không chặn.
 
 Kết luận vòng 3: **trả lại** (lỗi chặn: C8).
+
+## Vòng 4 (14/12/2026)
+
+| Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
+|---|---|---|---|---|
+| 0.5 (rà vòng 4) | 14/12/2026 | Agent rà kế hoạch (giao qua A1 Điều phối) | Hiệu lực | bao-CR-818-hop-dong-giay-phep-noi-gia-cong |
+
+Rà bản 0.5 (commit 012254d1c, merge f152346e2), chỉ ba chỗ A1 giao. Số dòng là của bản 0.5. Chỉ ghi phần này, không sửa tệp khác,
+không commit.
+
+### V4.1 C8 ở phase-01 mục 7
+
+| Ý | Kết quả | Căn cứ |
+|---|---|---|
+| `stock_coordinator`, `stock_manager` giữ `contract` read, create phạm vi `company` | Đạt | phase-01:269-270 |
+| Vai trò mới `processing_contract_owner` chỉ `contract` write phạm vi `own`; quản trị gán cùng nhau; thiếu vai trò mới thì tạo được, không sửa được | Đạt | phase-01:262-281 |
+| Có cả hai vai trò thì `apply_scope(..., "write")` ra đúng `own` | **Đạt.** `_grant_scope_condition` bỏ qua grant không có hành động đang xét (`if not p or not p.get(action): continue`, `core/scoping.py:1123-1126`), nên grant `company` của vai trò Kho (không có `write`) không mở rộng `write`; chỉ còn grant `own` của vai trò mới, ra `Contract.created_by == user.id` (`core/scoping.py:765-768`). Vai trò nền `employee` không có `contract` (bài canh `test_pham_vi_hop_dong_cr117.py:198`), nên không có grant thứ ba chen vào | mã |
+| `can_edit` tính bằng `apply_scope(..., "write")` trên đúng hợp đồng, một `exists`, chỉ ở chi tiết | Đạt. Nên dùng chung đúng điều kiện của `_in_scope(..., "write")` (`contract/controller.py:64`) để nút và đường `PATCH` không lệch nhau | phase-01:286-288 |
+
+**Sổ phải khai cho vai trò mới.** Câu *tên vai trò chỉ xuất hiện ở `seed.py`, không có sổ nào khác* (phase-01:274-275) **đúng về tệp**:
+grep `stock_coordinator` cả `backend` lẫn `frontend-v2/src` chỉ ra `seed.py`; giao diện không có bảng nhãn mã vai trò. Nhưng trong
+`seed.py` còn **một sổ thứ hai** là `ROLE_DESCRIPTIONS` (`seed.py:902`), seed điền mô tả cho vai mới qua `fill_role_description`
+(`seed.py:942-955`). Không bắt buộc (bốn vai Kho cũng chưa có mô tả) nhưng màn vai trò theo bao-CR-428 dựa vào câu mô tả; vai trò mới
+tên khó hiểu nếu thiếu. Ghi ở S12.
+
+Ba điều có lợi đã kiểm:
+- `seed_prod` tạo vai còn thiếu từ `STD_ROLES` mà không cần `SEED_FORCE_SYNC` (`seed.py:966-990`), nên vai mới tự có trên prod; quyền
+  thêm vào hai vai Kho đã có thì không tự áp. Kế hoạch đã ghi A1 hỏi chủ dự án (phase-01:291). Đúng.
+- Bài canh bậc phạm vi `test_pham_vi_thu_mua.py:860` duyệt mọi `STD_ROLES`: `contract` có `company` và `owner`, nên cả `company`
+  lẫn `own` không bị báo. Xanh.
+- **Ghi nhận cho người viết mã:** khóa `supplier_license` mới làm đỏ bốn bài đếm `len(ENTITIES) == 97`
+  (`test_pham_vi_khai_du_b07.py:224`, `test_san_pham_p4_quyen_va_canh_cr814.py:20`, `test_san_pham_p5_quyen_api_cr815.py:77`,
+  `test_san_pham_p6_vai_tro_mau_cr816.py:28`). Đây là việc của skill `them-entity-moi` (phase-01:259), không phải lỗi kế hoạch; nhắc
+  để khỏi sửa nhầm thành *bỏ bài*.
+
+### V4.2 Ca K33 (g, h), K35 (d, e), K36
+
+- **K33 (g)** `can_edit` `true` với hợp đồng mình lập, `false` với hợp đồng Thu mua; **(h)** chỉ `stock_coordinator` sửa hợp đồng mình
+  lập ra 403. Người dùng dựng bằng đúng hai vai trò seed (phase-03:58). Đạt, bắt được C8 nếu ai gộp lại một vai trò.
+- **K35 (d)** gửi `is_processor = false`: 422, chỉ sang biểu mẫu nhà cung cấp, cờ giữ 1; **(e)** bật lại nơi đã bật: 200, không ghi nhật
+  ký thừa (phase-03:60). Đạt, khớp S7.
+- **K36** hoàn tác lô kiểm phạm vi từng dòng (phase-03:61): dòng công ty B, dòng tạo mới do người khác lập đều làm từ chối cả lượt; lô
+  đối tượng 8 qua. Đạt, khớp S9.
+
+### V4.3 C24, C25, C26 và hàm chép nhánh của `_assemble`
+
+C24 nay ép mọi mã đi qua `_drop_processor_contract_docs` với `drop_types` rỗng (phase-01:214-216; phase-03:90); C25 thêm ba ca loại 7,
+C26 khóa số truy vấn (phase-03:91-92). Hướng đúng. Đối chiếu từng nhánh `_assemble` (`legal_name/legal_check.py:96-124`) với danh sách
+phase-01:206-210:
+
+| Nhánh của P3 | Kế hoạch | Lệch |
+|---|---|---|
+| `name_id is None or not records`: nhãn tay, không câu (dòng 105-106), xét **trước** nhánh *không hồ sơ áp dụng* | **Không nêu** | Có. Hàm nhận mã có `records = []` mà đi thẳng nhánh *không hồ sơ áp dụng* thì ra nhãn 8 thay vì nhãn tay. Đường thật không chạm (mã không có giấy loại 7 dùng nguyên P3), nhưng C24 ép mọi mã qua hàm, nên phải có nhánh này và một mã *chưa có hồ sơ* trong 20 mã |
+| `not applying`: nhãn 8, câu kê chiều loại (dòng 107-110) | Có | Không |
+| `best_rec is None`: nhãn tay (dòng 111-112) | Có | Không |
+| Còn lại: `best_rec = min(..., key=(state, record_no))`, nhãn = tình trạng + 2, câu khi nhãn từ 4 (dòng 101-102, 113-115) | Có, nhưng không nói khóa phụ `record_no` | Nhỏ: hai hồ sơ cùng tình trạng thì câu phải nêu hồ sơ số nhỏ hơn |
+| Câu giấy xấu nhất: `max` theo (tình trạng, ngày hết hạn sớm nhất, ngày trống xếp cuối), tiền tố *Giấy* bỏ khi nhãn loại đã mở đầu bằng *Giấy* (dòng 79-93) | Nói *cùng mẫu câu* | Nhỏ: phải chép cả khóa xếp và luật tiền tố |
+| Cuối hàm: nhãn 1 *thiếu giấy tờ* mà chưa có câu thì câu riêng (dòng 120-121), áp **mọi nhánh** | Nêu ở nhánh *nhãn tay* | Không, nếu áp ở cuối như P3 |
+
+C24 cần thêm: một mã chưa có hồ sơ nào, một mã có hai hồ sơ áp dụng cùng tình trạng, một hồ sơ có hai giấy cùng tình trạng khác ngày.
+
+**Lệch số nhãn ở phase-01:162.** Bảng hàm kiểm ghi *mỗi mã nhãn 5 đến 8 một dòng `product_legal_*`*. Theo `ProductLegalDisplay`
+(`core/legal_codes.py:95-106`): 1 thiếu giấy tờ, 4 sắp hết hạn, 5 thiếu ngày, 6 hết hạn đang gia hạn, 7 hết hạn, 8 không hồ sơ áp
+dụng. Làm đúng chữ *5 đến 8* thì **mất cảnh báo sắp hết hạn** (nhãn 4), đúng việc chính của CR, và mất cả nhãn 1; trong khi ví dụ câu
+ngay dưới (*pháp lý sản phẩm sắp hết hạn*, phase-01:166) và C25 (a), (c) lại mong nhãn 4 và 1. Sửa chữ thành *nhãn 1 và 4 đến 8*
+(hoặc đúng tập A1 muốn) ở phase-01:162 và phase-01:215. Ghi ở S11.
+
+### V4.4 Điểm còn lại
+
+**Chặn:** không có.
+
+**Nên sửa (sửa chữ trong kế hoạch, không cần rà lại vòng nữa):**
+- **S11.** phase-01:162 và 215: tập nhãn ra dòng `product_legal_*` là *1 và 4 đến 8*, không phải *5 đến 8* (V4.3).
+- **S12.** Thêm một dòng `ROLE_DESCRIPTIONS["processing_contract_owner"]`, ví dụ *Sửa hợp đồng gia công do chính mình lập; gán kèm vai
+  trò Kho sản xuất*; sửa câu phase-01:274-275 cho đúng là hai chỗ trong `seed.py`.
+- **S13.** phase-01:206-210 thêm nhánh *mã chưa có hồ sơ: nhãn tay* đứng trước nhánh *không hồ sơ áp dụng*; nêu khóa phụ `record_no` và
+  khóa xếp giấy của câu; C24 thêm ba mã ở V4.3.
+
+**Ghi nhận:**
+- `can_edit` và `PATCH` dùng chung một điều kiện phạm vi (V4.1).
+- Bốn bài đếm 97 entity sẽ đỏ khi thêm `supplier_license`; nâng số theo skill `them-entity-moi`.
+- Người dùng có thêm một vai trò khác mang `contract` write phạm vi `company` (ví dụ ai đó kiêm Thu mua) thì quyền sửa hợp lên theo vai
+  rộng hơn; đó là đúng luật hợp quyền, không phải lỗ.
+
+### V4.5 Kết luận vòng 4
+
+C8 đã sửa đúng với mã: hai vai trò, hợp quyền theo grant cho `write` ra đúng `own`, `can_edit` tính cùng điều kiện. K33, K35, K36 đúng ý.
+C24 đến C26 đúng hướng. Không còn lỗi chặn; S11 đến S13 là sửa chữ trong kế hoạch, làm trước khi viết mã hoặc ngay đầu P1, không cần
+rà thêm vòng. Riêng S11 phải sửa trước khi viết `check_service`, vì làm đúng chữ hiện tại là mất cảnh báo sắp hết hạn của pháp lý sản
+phẩm.
+
+Kết luận vòng 4: **được duyệt** (kèm nên sửa S11, S12, S13).
