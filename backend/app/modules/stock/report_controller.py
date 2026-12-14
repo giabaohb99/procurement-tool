@@ -16,7 +16,7 @@ from app.core.response import success
 from app.core.scoping import apply_scope, scope_condition
 from app.core.stock_codes import STOCK_DOC_TYPE_LABELS, STOCK_OWNER_LABELS
 from app.modules.catalog.model import Unit, Warehouse
-from app.modules.catalog.warehouse_rules import get_descendant_ids
+from app.modules.catalog.warehouse_rules import get_descendant_ids, keeper_scope_message
 from app.modules.company.model import Company
 from app.modules.product.model import Product, ProductBrand
 
@@ -80,6 +80,7 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
     Quyền `stock.read`, phạm vi theo pháp nhân của dòng tồn. Lọc: `warehouse_id` (chọn kho tổng thì gồm mọi kho con),
     `company_id`, `brand_id` (0 là hàng dùng chung), `product_id`, `condition`, `owner_type`, `has_stock=1` (chỉ dòng còn hàng),
     `q` (mã hoặc tên hàng). Cột tiền chỉ có ở dòng người xem giữ `stock_value.read` trong phạm vi công ty của dòng.
+    `scope_message`: *Chưa được giao kho nào* khi mọi quyền đọc `stock` là *của mình* mà chưa gán kho (cùng luật bốn đường tồn).
     """
     profile = get_perm_profile(db, user)
     query = apply_scope(db.query(StockBalance), StockBalance, STOCK_ENTITY, user, profile)
@@ -146,7 +147,8 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
         if r.id in value_ids:
             item["value"], item["avg_cost"] = r.value, r.avg_cost
         items.append(item)
-    return success({"total": total, "items": items})
+    return success({"total": total, "items": items,
+                    "scope_message": keeper_scope_message(db, user, profile, STOCK_ENTITY)})
 
 
 # ── Báo cáo kho (KB02, KB03, KB05..KB08, KB12..KB14): một đường xem, một đường xuất Excel ──────────────

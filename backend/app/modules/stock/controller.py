@@ -140,6 +140,8 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
     Quyền `stock_doc.read`, trong phạm vi pháp nhân và người lập. Lọc: loại phiếu, trạng thái, công ty, loại nhập xuất, nhà
     cung cấp, người lập (`created_by`), `warehouse_id` (kho xuất hoặc kho nhận), `date_from` / `date_to` theo ngày của phiếu, `q` tìm theo số phiếu,
     số chứng từ gốc, số hóa đơn, `transfer_kind`. Không gửi `transfer_kind` thì ẩn phiếu *ghi nhận nội bộ* (D15); sổ vẫn có dòng.
+    `scope_message`: *Chưa được giao kho nào* khi mọi quyền đọc `stock_doc` là *của mình*, chưa gán kho và chưa lập phiếu nào
+    (không xét ô lọc, để câu không bật tắt theo bộ lọc); còn lại null.
     """
     query = apply_filters(db.query(StockDoc), StockDoc, request, DOC_FILTERABLE)
     if not (request.query_params.get("transfer_kind") or "").strip():
@@ -167,7 +169,19 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
     else:
         query = apply_sort_from_request(query, StockDoc, request, default=default_order)
     docs = query.offset(pg["offset"]).limit(pg["limit"]).all()
-    return success({"total": total, "items": doc_service.serialize_docs(db, docs, _value_doc_ids(db, user, [d.id for d in docs]))})
+    return success({"total": total, "items": doc_service.serialize_docs(db, docs, _value_doc_ids(db, user, [d.id for d in docs])),
+                    "scope_message": _doc_scope_message(db, user)})
+
+
+def _doc_scope_message(db: Session, user) -> str | None:
+    """Câu *Chưa được giao kho nào* của danh sách phiếu kho: người chưa gán kho vẫn thấy phiếu mình lập, nên chỉ báo khi họ
+    chưa lập phiếu nào (danh sách rỗng hẳn)."""
+    from app.modules.catalog.warehouse_rules import keeper_scope_message
+
+    message = keeper_scope_message(db, user, get_perm_profile(db, user), ENTITY)
+    if message and db.query(StockDoc.id).filter(StockDoc.created_by == user.id).first() is not None:
+        return None
+    return message
 
 
 @router.get("/docs/{doc_id}")

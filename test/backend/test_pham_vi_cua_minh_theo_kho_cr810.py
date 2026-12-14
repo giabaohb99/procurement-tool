@@ -371,3 +371,22 @@ def test_mot_dinh_nghia_kho_minh_cay_cu_nhieu_tang(env):
     assert get_keeper_warehouse_ids(env.db, keeper.id) == expected
     rows = env.db.query(StockBalance.warehouse_id).filter(keeper_scope_cond(StockBalance, keeper.id)).all()
     assert {w for (w,) in rows} == expected
+
+
+def test_cau_chua_giao_kho_o_danh_sach_phieu_va_dong_ton(env, client_as):
+    """Thêm `scope_message` ở `GET /api/stock/docs` và `GET /api/stock/balances` (A1 giao trong cụm b lượt 3)."""
+    _bal(env, "NM1", 10)
+    nobody = _user(env, "chua_gan", "stock_doc")
+    grant(env, nobody, "stock", "own", ("read",))
+    client = client_as(nobody)
+    data = client.get("/api/stock/docs").json()["data"]
+    assert data["items"] == [] and data["scope_message"] == "Chưa được giao kho nào"
+    data = client.get("/api/stock/balances").json()["data"]
+    assert data["items"] == [] and data["scope_message"] == "Chưa được giao kho nào"
+    _doc(env, "TM1", actor=nobody.id)                                      # đã lập phiếu: danh sách không rỗng, thôi báo
+    assert client.get("/api/stock/docs", params={"status": 2}).json()["data"]["scope_message"] is None   # không theo ô lọc
+    keeper = _keeper(env, "thukho", "stock_doc")
+    grant(env, keeper, "stock", "own", ("read",))
+    assert client_as(keeper).get("/api/stock/docs").json()["data"]["scope_message"] is None
+    data = client_as(keeper).get("/api/stock/balances").json()["data"]
+    assert data["scope_message"] is None and len(data["items"]) == 1
