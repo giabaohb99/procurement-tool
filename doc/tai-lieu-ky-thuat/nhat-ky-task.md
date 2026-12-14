@@ -151,6 +151,22 @@ Commit: nhánh feature-product.
 
 Mã nguồn: backend/scripts/seed_help_san_pham_dinh_muc_ma_ncc_cr820.py; doc/erp/san-xuat/chuc-nang/17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md.
 Commit: chưa.
+## bao-CR-820-chuoi-migration-tu-db-trong | Nền tảng: chuỗi migration chạy được từ DB trống, kèm lệnh kiểm một bước
+- status: xong
+- date: 2026-12-14
+- pic: NSU209
+- tag: Bảo
+**Bối cảnh:** khi chạy thử bao-CR-818 trên MySQL tạm, chuỗi migration dựng từ DB trống bị vỡ giữa chừng nên phải dựng DB bằng create_all. Máy local mới cũng dựng DB trống bằng chính chuỗi này, nên ai dựng máy mới đều sẽ vấp.
+
+**Đã làm**
+- Dựng MySQL 8 tạm riêng, chạy lại từ trống và tìm đúng chỗ vỡ: migration fac1da01ec6e đổi cột ảnh đại diện của bảng tài khoản thành bắt buộc, nhưng cột đó chưa từng có migration nào tạo (DB dev gốc dựng từ model nên có sẵn). Báo cáo trước ghi nhầm là vỡ ở revision liền trước.
+- Sửa migration đó: có cột thì chạy đúng câu cũ, thiếu cột thì thêm cột đúng dạng câu cũ sẽ cho ra. DB đã có (dev, prod) không chạy lại migration này nên không đổi gì; không thêm migration mới.
+- Sau khi sửa, cả chuỗi chạy trọn từ trống tới head trong khoảng 4 phút. So lược đồ với model còn 189 chỗ lệch có sẵn từ trước (cột để trống được trong DB nhưng bắt buộc ở model, chỉ mục khác tên, một bảng sao lưu cũ); ghi thành tệp nền theo hướng đã chốt, không dọn trong việc này.
+- Thêm lệnh kiểm một bước: tự dựng MySQL tạm riêng, nâng từ trống, so lược đồ với tệp nền, đạt khi chuỗi chạy trọn và không có lệch mới, xong tự dọn. Đã chạy lệnh này: đạt.
+
+Còn lại: dọn 189 lệch nền là việc riêng, chỉ làm sau khi có ảnh lược đồ dev và prod để biết lệch nào có thật ở đó.
+Kiểm: lệnh kiểm chạy trên DB trống mới đạt (chuỗi tới head gopfv821, 0 khác biệt mới ngoài nền).
+Mã nguồn: backend/migrations/versions/fac1da01ec6e_add_can_cancel_to_permission.py, backend/scripts/kiem_chuoi_migration_tu_trong.sh, backend/scripts/so_luoc_do_voi_model.py, backend/scripts/chuoi_migration_lech_nen.txt; ghi chú vận hành doc/tai-lieu-ky-thuat/van-hanh/kiem-chuoi-migration-tu-db-trong.md.
 
 ## duoc-CR-818-san-pham-thoi-luong-xem-cong-thuc | Sản xuất: đo thời lượng xem công thức định mức, để đánh giá hành vi xem bất thường
 - status: xong
@@ -478,6 +494,10 @@ lối ghi; bài HDSD nhập Excel thêm hai dòng luật và câu nhắc không 
 **14/12/2026, rà vòng 2 được nhận; sửa hai lỗi nhỏ:** hộp *Gia hạn hợp đồng* báo *Ngày mới trùng ngày hết hạn hiện tại* khi
 chọn đúng ngày cũ; hợp đồng đang gia hạn mà chưa có ngày hết hạn, nhập lại với hai ô đều trống thì báo câu riêng cho đúng tình
 huống đó.
+
+**14/12/2026, chạy thử trên MySQL:** trên một container MySQL tạm riêng: lùi rồi nâng lại migration của CR sạch, lược đồ khớp
+model; nạp dữ liệu giả; gọi các đường chính (lọc hạn, cờ gia công, đánh dấu, màn hạn, nhập Excel chạy thử, ghi thật, hoàn tác)
+đều đạt; màn hạn chạy 7 câu SQL dù 8 hay 200 hợp đồng. Báo cáo ở `reports/chay-thu-mysql.md` của kế hoạch.
 
 ## bao-CR-810-man-ton-kho-ba-cap | Kho: ba màn tồn của mô hình kho ba cấp (Kho tổng, Tồn kho, Chi tiết một mã)
 - status: dang-lam

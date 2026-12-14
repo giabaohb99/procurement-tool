@@ -276,7 +276,9 @@ def update_po(pid: int, data: POUpdate, db: Session = Depends(get_db), user=Depe
                        "Đơn đang khóa — chỉ lưu Mã đơn MISA")
     from sqlalchemy.exc import OperationalError
 
+    from app.modules.stock import po_price_sync
     from app.modules.stock.po_receipt_sync import is_lock_error
+    mark = po_price_sync.audit_mark(db)
     try:
         po = service.update_po(db, pid, data, user.id)
     except OperationalError as exc:
@@ -285,6 +287,8 @@ def update_po(pid: int, data: POUpdate, db: Session = Depends(get_db), user=Depe
         db.rollback()        # kẹt khóa với thủ kho đang ghi lần nhận cùng đơn: báo thử lại thay vì lỗi hệ thống
         raise HTTPException(409, "Đơn đang được ghi ở nơi khác, thử lưu lại") from None
     warnings = db.info.pop("po_receipt_warnings", None) or []
+    if po_price_sync.failed_since(db, pid, mark):     # bao-CR-810 L2b: đồng bộ giá kho chạy trong cùng yêu cầu, không chặn
+        warnings.append(po_price_sync.STOCK_FAILED_NOTE.rstrip("."))
     return success(_out(db, po), "Đã cập nhật" + (". " + ". ".join(warnings) if warnings else ""))
 
 
@@ -417,11 +421,16 @@ def adjust_po_prices(pid: int, data: PriceAdjustIn, db: Session = Depends(get_db
 
     Cùng người với Hủy duyệt: giá trên đơn đã duyệt là cam kết đã ký, đổi nó là quyết định của người có quyền DUYỆT.
     """
+    from app.modules.stock import po_price_sync
+
     _in_scope(db, pid, user, "approve")
+    mark = po_price_sync.audit_mark(db)
     result = service.adjust_prices(db, pid, data, user.id)
     message = f"Đã sửa giá {len(result['changed'])} dòng"
     if result["draft_requests"]:
         message += f". Kiểm lại số tiền trên yêu cầu thanh toán đang Nháp: {', '.join(result['draft_requests'])}"
+    if po_price_sync.failed_since(db, pid, mark):     # bao-CR-810 L2b
+        message += ". " + po_price_sync.STOCK_FAILED_NOTE
     return success(_out(db, result["po"]), message)
 
 
@@ -446,11 +455,16 @@ def reprice_po(pid: int, data: RepriceIn, db: Session = Depends(get_db),
     Lỗi 400: đơn chưa duyệt / đã hoàn thành; dòng Hoàn thành / Hủy; công nợ của dòng đã trả hoặc đã nằm trên
     YCTT đã gửi duyệt; SL đặt nhỏ hơn SL đã nhận. Công nợ, tồn kho, YCMH và YCTT nháp tự tính lại.
     """
+    from app.modules.stock import po_price_sync
+
     _in_scope(db, pid, user, "approve")
+    mark = po_price_sync.audit_mark(db)
     po, changed, refreshed = reprice_service.reprice_po(db, pid, data, user.id)
     message = f"Đã cập nhật giá {changed} dòng"
     if refreshed:
         message += f" · YCTT nháp {', '.join(refreshed)} đã cập nhật theo"
+    if po_price_sync.failed_since(db, pid, mark):     # bao-CR-810 L2b: không chỉ báo *Đã cập nhật giá* khi phần kho lỗi
+        message += ". " + po_price_sync.STOCK_FAILED_NOTE
     return success(_out(db, po), message)
 
 

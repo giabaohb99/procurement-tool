@@ -17,6 +17,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import HTTPException
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from app.core.stock_codes import (PoSyncMode, ReceiptDeltaCause, ReceiptDeltaDirection, ReceiptDeltaState, StockDocStatus,
@@ -25,7 +26,7 @@ from app.core.vn_time import vn_today
 from app.modules.catalog.model import Unit, Warehouse
 
 from .model import PoReceiptDelta, StockDoc, StockDocLine, StockPeriod, StockReason
-from .reason_seed import REASON_OPENING, REASON_PURCHASE
+from .reason_seed import REASON_PURCHASE
 
 logger = logging.getLogger("app.stock.po_receipt_sync")
 
@@ -170,7 +171,7 @@ _LAST_PRICE_ROWS = 20
 def last_purchase_costs(db: Session, products: dict[int, tuple[str, str]], company_id: int) -> dict[int, Decimal]:
     """Giá mua gần nhất chưa VAT quy VND của từng mã (D19), chỉ lấy dòng ĐMH có đơn vị trùng đơn vị tồn (khác đơn vị thì xét lần mua
     trước đó, không quy đổi). `products`: id mã -> (mã, tên đơn vị tồn). Chỉ ĐMH đã duyệt (đã duyệt, nhận một phần, đã nhận, hoàn
-    tất) CÙNG công ty với phiếu; đơn bị trả lại, chờ duyệt, đã hủy, đơn của công ty khác không tính (bản rà D18/D19 C2). Mỗi mã
+    tất) CÙNG công ty với phiếu (đơn không ghi công ty thì lấy công ty của kho trên dòng, như lúc nhận, bản rà vòng 2 N3); đơn bị trả lại, chờ duyệt, đã hủy, đơn của công ty khác không tính (bản rà D18/D19 C2). Mỗi mã
     xét tối đa `_LAST_PRICE_ROWS` dòng mới nhất."""
     from app.modules.purchase_order.base_service import rate_of
     from app.modules.purchase_order.model import POItem, PurchaseOrder
@@ -180,8 +181,10 @@ def last_purchase_costs(db: Session, products: dict[int, tuple[str, str]], compa
         if not code:
             continue
         rows = (db.query(POItem).join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
+                .outerjoin(Warehouse, Warehouse.code == POItem.warehouse_code)
                 .filter(POItem.product_code == code, POItem.price > 0, PurchaseOrder.status.in_(_LAST_PRICE_STATUSES),
-                        PurchaseOrder.company_id == company_id)
+                        or_(PurchaseOrder.company_id == company_id,
+                            and_(func.coalesce(PurchaseOrder.company_id, 0) == 0, Warehouse.company_id == company_id)))
                 .order_by(PurchaseOrder.order_date.desc(), POItem.id.desc()).limit(_LAST_PRICE_ROWS).all())
         item = next((it for it in rows if _same(it.unit, unit)), None)
         if item is not None:
@@ -393,19 +396,10 @@ def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id
 
 
 def _brand_for(db: Session, product, warehouse_id: int) -> int | None:
-    """Thương hiệu của dòng tồn ban đầu của mã ở kho đó; không có hoặc nhiều thì thương hiệu của mã; trống thì DEGO."""
-    from app.modules.product.model import ProductBrand
-
-    rows = (db.query(StockDocLine.brand_id).join(StockDoc, StockDoc.id == StockDocLine.doc_id)
-            .join(StockReason, StockReason.id == StockDoc.reason_id)
-            .filter(StockReason.code == REASON_OPENING, StockDoc.warehouse_id == warehouse_id,
-                    StockDoc.status == int(StockDocStatus.POSTED), StockDocLine.product_id == product.id).distinct().all())
-    brands = {b for (b,) in rows}
-    if len(brands) == 1:
-        return brands.pop()
-    if product.brand_id:
-        return product.brand_id
-    return db.query(ProductBrand.id).filter(ProductBrand.code == "DEGO").scalar()
+    """Thương hiệu của dòng nhập: thương hiệu của mã, mã không có thì *Dùng chung* (trống). Một luật cho mọi đường nhập (nhận theo
+    ĐMH, màn thủ kho, phiếu nhập lập tay: `doc_service`), để một mã ở một kho không tách hai dòng tồn theo đường vào (L3 chạy thử
+    14/12, A1 chốt)."""
+    return product.brand_id or None
 
 
 def _doc_date(db: Session, warehouse_id: int, wanted: date) -> tuple[date, str]:

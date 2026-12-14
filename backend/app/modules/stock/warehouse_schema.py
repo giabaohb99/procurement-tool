@@ -477,7 +477,8 @@ class ItemMove(BaseModel):
     date: date
     doc_id: int
     doc_code: str
-    reason: str = ""
+    reason: str = ""                            # loại nhập xuất; dòng của phiếu hủy: *Hủy phiếu <số gốc>* (L8)
+    is_reversal: bool = False                   # dòng của phiếu hủy (tồn đi ngược chiều phiếu gốc)
     sub_label: str = ""
     in_qty: Qty
     out_qty: Qty

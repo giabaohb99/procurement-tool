@@ -140,6 +140,9 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         for key in ("brand_id", "to_brand_id"):
             if values.get(key) is not None and values[key] not in brands:
                 raise HTTPException(400, f"{where}: thương hiệu không tồn tại")
+        if int(doc.doc_type) == int(StockDocType.RECEIPT) and values.get("brand_id") is None and product.brand_id:
+            #  L3: dòng nhập bỏ trống thương hiệu thì lấy thương hiệu của mã, như nhận theo ĐMH (`po_receipt_sync._brand_for`).
+            values = {**values, "brand_id": product.brand_id}
         for key in ("lot_id", "to_lot_id"):
             if values.get(key) is not None and values[key] not in lots:
                 raise HTTPException(400, f"{where}: lô không tồn tại")
