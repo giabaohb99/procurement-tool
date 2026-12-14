@@ -39,6 +39,13 @@ import {
 const SITE_KIND_CODES = [WAREHOUSE_TYPE_CODE.COMPANY, WAREHOUSE_TYPE_CODE.PROCESSOR, WAREHOUSE_TYPE_CODE.TRADING]
 const FILTER_KEYS = ['kind', 'company_id', 'province', 'status', 'short']
 
+/** Câu xám dưới nhãn kho con của dòng kho hệ thống (tệp 05 mục 4.1: kho hệ thống có một câu giải thích). */
+function getSystemSiteNote(site: WarehouseSite): string {
+  return site.kind === 'port'
+    ? 'Hàng nhập khẩu đang chờ thông quan hoặc đã về cảng, chưa về kho vật lý.'
+    : 'Hàng trên phiếu chuyển giữa hai kho vật lý, đã gửi đi mà chưa nhận.'
+}
+
 function getSiteKindLabel(site: WarehouseSite): string {
   return site.warehouse_type_label || labelOf(WAREHOUSE_TYPE, String(site.warehouse_type))
 }
@@ -64,7 +71,7 @@ export function WarehouseSiteListPage() {
 
   const [dialog, setDialog] = useState<{ open: boolean; site: WarehouseSite | null }>({ open: false, site: null })
 
-  const { data: tree, isLoading, isError } = useWarehouseTree()
+  const { data: tree, isLoading, isError, refetch } = useWarehouseTree()
 
   const filters: WarehouseListFilters = {
     q: debouncedValue,
@@ -98,9 +105,18 @@ export function WarehouseSiteListPage() {
         wrap: true,
         cell: (row) => {
           const item = row.kind === 'total' ? row.total : row.site
+          const alias = item.alias?.trim()
           return (
-            <span>
-              <span className="font-semibold">{item.code}</span> {item.name}
+            <span className="flex min-w-0 flex-col">
+              <span>
+                <span className="font-semibold">{item.code}</span> {item.name}
+              </span>
+              {/* Mã liên kết có khi là tên pháp lý rất dài: cắt một dòng, rê chuột xem đủ (A1 soát màn 1, 14/12). */}
+              {alias && (
+                <span className="truncate text-xs text-muted-foreground" title={alias}>
+                  {alias}
+                </span>
+              )}
             </span>
           )
         },
@@ -110,7 +126,7 @@ export function WarehouseSiteListPage() {
         header: 'Loại địa điểm',
         width: 150,
         cell: (row) => {
-          if (row.kind === 'total') return <SubKindBadge kind="total">Kho định danh</SubKindBadge>
+          if (row.kind === 'total') return <SubKindBadge kind="total" long />
           if (row.kind === 'system') return <SubKindBadge kind="system">Hệ thống</SubKindBadge>
           return getSiteKindLabel(row.site)
         },
@@ -130,7 +146,12 @@ export function WarehouseSiteListPage() {
         cell: (row) =>
           row.kind === 'total' ? (
             <span className="text-muted-foreground">
-              = mọi kho bên dưới + Kho cảng + đang vận chuyển, trừ kho con Hủy và Giữ hộ
+              = mọi kho vật lý + Kho cảng + hàng đang vận chuyển, trừ kho con Hủy và Giữ hộ
+            </span>
+          ) : row.kind === 'system' ? (
+            <span className="flex flex-col gap-1">
+              <SubWarehouseBadges site={row.site} />
+              <span className="text-xs text-muted-foreground">{getSystemSiteNote(row.site)}</span>
             </span>
           ) : (
             <SubWarehouseBadges site={row.site} />
@@ -143,7 +164,8 @@ export function WarehouseSiteListPage() {
         align: 'right',
         cell: (row) => {
           const value = row.kind === 'total' ? row.total.item_count : row.site.item_count
-          return <span className="tabular-nums">{formatQuantity(value)}</span>
+          //  Thiếu `stock.read` thì máy chủ trả `null`: để trống, không ghi 0.
+          return <span className="tabular-nums">{value == null ? '' : formatQuantity(value)}</span>
         },
       },
       {
@@ -155,6 +177,7 @@ export function WarehouseSiteListPage() {
           //  Kho hệ thống không đặt mức tối thiểu: bày gạch, không bày 0 (0 đọc ra *không thiếu*).
           if (row.kind === 'system') return <span className="text-muted-foreground">-</span>
           const value = row.kind === 'total' ? row.total.short_count : row.site.short_count
+          if (value == null) return null
           return <span className={cn('tabular-nums', value > 0 && 'font-semibold text-destructive')}>{formatQuantity(value)}</span>
         },
       },
@@ -273,11 +296,6 @@ export function WarehouseSiteListPage() {
     <PageContainer fill className="max-md:h-auto">
       <PageHeader
         title="Danh mục kho"
-        description={
-          <span className="max-md:hidden">
-            Mỗi kho vật lý tự đặt các kho con của mình; mỗi kho con là một cột trong bảng tồn của kho đó.
-          </span>
-        }
         actions={
           canCreate ? (
             <Button type="button" onClick={() => setDialog({ open: true, site: null })}>
@@ -295,6 +313,7 @@ export function WarehouseSiteListPage() {
           getRowId={(row) => row.id}
           isLoading={isLoading}
           isError={isError}
+          errorMessage="Không tải được danh mục kho."
           emptyMessage={filtering ? 'Không có kho nào khớp bộ lọc.' : 'Chưa có kho nào.'}
           storageKey="inventory.warehouse-tree"
           onRowClick={(row) => navigate(rowHref(row))}
@@ -330,12 +349,18 @@ export function WarehouseSiteListPage() {
                 {shortCheck}
               </QuickFilterSheet>
               <span className="text-xs text-muted-foreground">{siteCount} kho vật lý</span>
+              {isError && (
+                <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+                  Thử lại
+                </Button>
+              )}
             </>
           }
         />
         <p className="mt-3 text-xs text-muted-foreground">
-          Loại của kho con quyết định có tính vào kho tổng hay không. Hai kho hệ thống <i>Kho cảng</i> và{' '}
-          <i>Đang vận chuyển</i> do máy tạo, đều tính vào kho tổng, không sửa, không xóa.
+          Mỗi kho vật lý tự đặt các kho con của mình; mỗi kho con là một cột trong bảng tồn của kho đó. Loại của kho con quyết
+          định có tính vào kho tổng hay không. Hai kho hệ thống <i>Kho cảng</i> và <i>Đang vận chuyển</i> do máy tạo, đều tính
+          vào kho tổng.
         </p>
       </Card>
       <SiteFormDialog

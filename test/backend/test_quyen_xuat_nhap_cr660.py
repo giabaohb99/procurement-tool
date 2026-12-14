@@ -215,9 +215,13 @@ def test_nhap_csv_co_write_create_ma_thieu_import_bi_403(world, client_as, entit
 def test_nhap_csv_co_import_thi_qua_cong_kho(db, world, client_as):  # noqa: F811
     from app.modules.catalog.model import Warehouse
     world.grant("a1", "warehouse", "all", actions=("import",))      # CHỈ import, không write
+    #  bao-CR-810 phần A N-d: đường danh mục cũ không tạo kho mới; CSV chỉ sửa kho có sẵn.
+    db.add(Warehouse(code="KHO660", name="Tên cũ"))
+    db.commit()
     res = _upload(client_as(world.actor("a1")), "/api/warehouses/import/csv")
     assert res.status_code == 200, res.text
-    assert db.query(Warehouse).filter_by(code="KHO660").count() == 1
+    db.expire_all()
+    assert db.query(Warehouse).filter_by(code="KHO660").one().name == "Kho CR660"
 
 
 @pytest.mark.parametrize("path", ["/api/products/import/csv", "/api/suppliers/import/csv"])

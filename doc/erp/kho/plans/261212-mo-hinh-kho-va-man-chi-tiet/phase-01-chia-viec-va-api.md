@@ -66,7 +66,11 @@ Tên đường dưới là đề xuất; Agent 2 được đổi nhưng phải g
   `SubWarehouseKind` có thêm `NONE = 0` (kho tổng, kho vật lý, kho cũ chưa xếp, và kho con `VANCHUYEN1`). Migration `stock815` tạo
   `KHOTONG`, `VANCHUYEN` (kho con `VANCHUYEN1` *Hàng đang đi đường*, không mang loại kho con: tình trạng của dòng quyết định), `KHOCANG`
   (kho con `KHOCANG1` *Hàng về cảng* Dùng được, `KHOCANGQ` *Chờ thông quan* Chờ kiểm). Kho con hệ thống chép loại địa điểm của cha (4 / 5).
-  Migration `stock818` sửa `VANCHUYEN1` ở DB đã chạy bản đầu của `stock815`.
+  Migration `stock818` sửa `VANCHUYEN1` ở DB đã chạy bản đầu của `stock815`; `stock819` chép loại 4 / 5 xuống mọi kho con của
+  `VANCHUYEN`, `KHOCANG` (mỗi kho cha một câu UPDATE, phủ đủ `VANCHUYEN1`, `KHOCANG1`, `KHOCANGQ`; chạy lại được; không sửa `stock818` đã đẩy).
+  **Cảnh báo `stock815` dừng giữa chừng** (gặp mã trùng không phải dòng máy tạo): MySQL không lùi DDL, nên bảy cột mới đã thêm; dòng máy
+  tạo trước chỗ dừng có thể đã ghi; `alembic_version` vẫn `stock814`. Đổi mã trùng trên màn danh mục kho rồi chạy lại `upgrade`: cột đã
+  có thì bỏ qua, dòng của máy thì đặt lại cấp / loại, không tạo trùng.
 - **Ô chọn kho của YCMH, ĐMH chỉ hiện kho vật lý** (plan 4.4; đính chính 14/12: Kho cảng KHÔNG chọn được ở ĐMH, việc nhận ở cảng thuộc
   bước nhận). `GET /api/warehouses` trả thêm `purchasable` cho mỗi dòng; ô chọn của v1, v2 lọc theo cờ này, nhãn của dòng cũ vẫn tra trên
   cả danh sách. Luật ở `catalog/warehouse_rules.py::is_purchasing_warehouse` (kho cũ chưa xếp giữ luật cũ tới khi chạy script chuyển dữ liệu).
@@ -127,6 +131,47 @@ Sửa theo bản rà bước 1 ([reports/ra-ma-phan-a-buoc-1.md](reports/ra-ma-p
 `upgrade stock815` trong ảnh `procurement-tool-api` với `DB_HOST=kho815db`. Ba ca: mã `KHOCANG` của người dùng có sẵn (phải dừng, không
 ghi đè), lên / lùi / lên, và `stock818` (thêm dòng `mancc815` vào `alembic_version` để qua bản gộp `gopsp817`).
 
+Sửa theo bản rà cụm (a) ([reports/ra-ma-phan-a-cum-a.md](reports/ra-ma-phan-a-cum-a.md)), ngày 14/12/2026. Bản rà soi `cdb1551e3`;
+điểm đã gỡ trước ở `b32b0fb7c` (sửa N1..N7 bước 1) ghi *đã có*:
+
+| Điểm | Đã sửa |
+|---|---|
+| C1 | `stock/warehouse_controller.py` có tên trong miễn trừ BB4 kèm chỗ lọc thật (tồn, sổ, phiếu đang vận chuyển, ĐMH, YCTT) |
+| C2 | Mức chung gắn vào một dòng chưa có mức riêng (cờ `level_common`) và so với tổng các dòng chưa có mức riêng; mức riêng không bị ghi đè |
+| C3 | `open_transits` nhận điều kiện phạm vi; mọi đường đọc phiếu đang vận chuyển đi qua `stock_matrix._transits` (phạm vi `stock`) |
+| C4 | *ĐMH đang về* và ĐMH màn 7 qua `apply_scope(purchase_order)` và `company_id`; YCTT qua `apply_scope(payment_request)` |
+| C5 | Đã có ở `b32b0fb7c` (N3, N7: kho con hệ thống, đổi loại 4 / 5, CSV). Bài `test_kho_he_thong_khong_sua_khong_xoa` gọi PATCH, DELETE và CSV thật |
+| N-a | `doc_service._derived` và luật 31 đọc loại theo kho cha (`site_type_of`); `stock818` chép loại 4 / 5 xuống kho con hệ thống |
+| N-b | Chưa làm: dòng tồn ở Kho cảng chưa mang kho đích. Ghi rõ ở api.md và chú thích schema; làm ở cụm (c) |
+| N-c | Màn 1 dùng chung `_short` với màn 2 (trừ cả đang tới) |
+| N-d | A1 chọn cách A: `POST /api/warehouses` và dòng mới của CSV trả 400 *Tạo kho ở màn Danh sách kho mới*; sửa kho cũ vẫn được; kho cũ lạc ở `orphans` do script xếp loại xếp. Ghi ở plan mục 7 bước 7 |
+| N-e | Mức của mọi kho đọc một truy vấn; màn 7 chỉ dựng dòng của một mã; `open_transits` lọc trước phiếu chưa nhận đủ bằng tổng gửi / tổng nhận. Chưa thêm chỉ mục cho bảng tồn: đo khi có dữ liệu thật |
+| N-f | `lookup?mode=sub` không cộng Hủy vào `total_value` |
+| N-g | api.md mục 1, 2, 5 |
+| N-h | Thêm bài: mức chung hai thương hiệu, màn 1 trừ đang tới, phạm vi công ty (phiếu, ĐMH, ĐMH đang về), Hủy ở `mode=sub`, tình trạng hàng lỗi vào Đang vận chuyển trên DB cũ, phân trang sổ màn 7 |
+| G1, G2, G3 | Lọc phiếu theo id kho; `PATCH /api/stock/sites/{id}` bỏ qua `name` / `is_active` null; `short_count` null khi thiếu `stock.read` |
+| Thêm (A1) | `lookup?mode=sub` nhận `short`, `defect`, `pending_qc`, trả đúng `short_items` |
+| D6 (05-man-hinh) | `SubStockRow` có số phiếu, lý do của lần vào gần nhất (`last_in_doc_id`, `last_in_doc_code`, `last_in_reason`) |
+| G5 | A1 chốt: thủ kho chỉ thấy kho vật lý được gán (plan dòng 209); làm ở cụm (b) cùng đường keepers |
+
+Sửa theo bản rà cụm (a) vòng 2 (cùng báo cáo, mục *Vòng 2*), ngày 14/12/2026:
+
+| Điểm | Đã sửa |
+|---|---|
+| C6 | `stock_matrix._last_in_docs` lọc theo `company_id` của dòng, phạm vi `stock` (`viewer.scope`), khóa (mã, thương hiệu, kho con). Bài: hai công ty ở `KHOCANG1`, người phạm vi công ty A chỉ thấy phiếu của A (lookup `mode=sub` và màn 7) |
+| N2-1 | Mức chung chỉ có hiệu lực khi mã còn thương hiệu chưa có mức riêng hoặc chưa có dòng tồn; mọi thương hiệu có mức riêng thì bỏ qua, không sinh dòng trống |
+| N2-2 | Cờ `level_common` ở `SiteMatrixRow`, `TotalMatrixRow`, `LookupItemRow` |
+| N2-3 | `open_transits` tính còn lại theo từng dòng gửi (mã, thương hiệu nhận, tình trạng nhận, chủ hàng), khóa giống `posting_service._line_key(receiving=True)`. Luật cấm nhận vượt từng dòng ở cụm (c) |
+| N2-4 | `stock818` trả về bản `dd7b33e35`; thêm `stock819` (thử hai lần trên MySQL riêng: kho con của `VANCHUYEN`, `KHOCANG` lên 4 / 5, kho con thường giữ nguyên) |
+| N2-5 | Thiếu `purchase_order.read`: `incoming_qty`, `reorder_qty` null, cờ `can_see_incoming` |
+| G2-1 | Màn 7 trang trống: `moves_opening_*` = tồn đầu kỳ |
+| G2-2 | `PATCH /api/warehouses/{id}` đổi loại của kho con: 400 (loại theo kho vật lý) |
+| G2-3 | Dòng của phiếu hủy (`is_reversal`) không tính là lần vào gần nhất |
+| G2-4 | Câu cảnh báo `stock815` dừng giữa chừng ở mục 3.1 |
+
+**Việc của cụm (b), ghi trước theo A1:** script chuyển dữ liệu dời các dòng gán thủ kho đang nằm ở kho con (`tab_warehouse_keeper`) lên
+kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ in kết quả. Agent 3 dùng `/api/stock/sites/{id}/keepers` khi có đường.
+
 ## 4. Lượt rà thiết kế
 
 Lượt rà theo vai thủ kho và kế toán xong ngày 12/12/2026: [reports/ra-soat-vai-thu-kho-ke-toan.md](reports/ra-soat-vai-thu-kho-ke-toan.md).
@@ -136,8 +181,8 @@ Năm điểm chặn đã gỡ ở `plan.md` bản 0.3. Phần chờ kế toán x
 
 **Phần A (Agent 2):** cụm (a) đẩy `cdb1551e3` ngày 12/12. Ngày 14/12 sửa N1..N7 của bản rà bước 1 (mục 3.3), thêm `item_count`, ghi hợp
 đồng *Kiểm xong* và gán thủ kho theo kho vật lý (mục 3.2); cùng ngày sửa ba điểm máy chủ của bản rà phần C và nhận các ô lọc kho con /
-Giữ hộ (mục 3.2). Việc kế: sửa theo bản rà cụm (a) (`reports/ra-ma-phan-a-cum-a.md`) khi A1
-gửi, rồi mới mở cụm (b). Script xếp loại kho vẫn chỉ in, chưa chạy trên DB dev.
+Giữ hộ (mục 3.2). Cùng ngày sửa theo bản rà cụm (a) và rà phần C vòng 2 (mục 3.3), rồi theo bản rà cụm (a) vòng 2 (C6, N2-1..N2-5, G2-1..G2-4); chờ A1
+kiểm lại C6 rồi mới mở cụm (b). Script xếp loại kho vẫn chỉ in, chưa chạy trên DB dev.
 
 **Phần C (Agent 4), commit `4aa038f61`:** xong giao diện màn 3 Kho tổng, màn 8 Tồn kho, màn 7 Chi tiết một mã theo schema máy chủ
 `35bb60a47`, chạy bằng dữ liệu giả trong bài kiểm; đã gỡ màn Tồn kho sản xuất cũ (đường cũ chuyển hướng sang màn 8). Hai màn

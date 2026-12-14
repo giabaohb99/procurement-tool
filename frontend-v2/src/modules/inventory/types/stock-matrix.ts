@@ -49,6 +49,8 @@ export interface StockKpi {
 /** Mức tối thiểu và phần thiếu — dùng chung cho cột *Tình trạng*. */
 export interface StockLevelFields {
   min_qty?: Num
+  /** Dòng đang dùng mức chung của mã (không phải mức riêng của thương hiệu này). Tên trường tạm theo A1, chờ phần A chốt. */
+  level_common?: boolean
   short_qty?: Num
   /** Chờ kiểm: dòng chỉ có hàng chờ kiểm thì tình trạng ghi *Chờ kiểm* (màn 8). */
   pending_qc_qty?: Num
@@ -57,6 +59,8 @@ export interface StockLevelFields {
 
 /** Màn 3: một mã, số theo từng kho vật lý. */
 export interface TotalMatrixRow extends StockProductRef, StockLevelFields {
+  /** Giữ hộ, không cộng vào `total_qty` (phần A thêm 14/12). */
+  held_qty?: Num
   /** Số theo kho vật lý, khóa là id kho (chuỗi). */
   by_site?: Record<string, Num>
   transit_qty?: Num
@@ -80,6 +84,8 @@ export interface TotalMatrixResult {
   kpi?: StockKpi
   /** Máy chủ báo người xem có được thấy tiền không (gộp luật nhiều công ty, plan 3.2). */
   can_see_value?: boolean
+  /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
+  can_see_incoming?: boolean
 }
 
 /** Mở một dòng của màn 3: số theo kho con và phiếu đang chuyển của mã đó. */
@@ -104,10 +110,12 @@ export interface TransitLine {
   doc_id?: number | null
   doc_code: string
   /**
-   * Hướng phiếu so với kho đang xem ở màn 7: `out` chuyển đi, `in` chuyển tới (A1 chốt sau lượt rà N3, phần A thêm). Máy chủ
-   * chưa trả thì giao diện so tên kho đến với kho đang xem.
+   * Hướng phiếu so với kho đang xem ở màn 7: `out` chuyển đi, `in` chuyển tới. Máy chủ chỉ trả khi có `site_id` và đã lọc phiếu
+   * theo id kho; ở Kho tổng là null.
    */
   direction?: 'out' | 'in' | null
+  from_site_id?: number | null
+  to_site_id?: number | null
   from_name?: string | null
   to_name?: string | null
   shipped_at?: string | null
@@ -129,10 +137,16 @@ export interface TransitDoc {
   item_count?: number | null
   days?: number | null
   is_late?: boolean
+  /** Có lọc `site_id` thì `out` đi từ kho đó, `in` đến kho đó; không lọc kho thì null. */
+  direction?: 'out' | 'in' | null
+  from_site_id?: number | null
+  to_site_id?: number | null
 }
 
 /** Màn 8 cách xem *Mỗi mã một dòng*. */
 export interface LookupItemRow extends StockProductRef, StockLevelFields {
+  /** Giữ hộ, không cộng vào `total_qty`. */
+  held_qty?: Num
   defect_qty?: Num
   transit_qty?: Num
   port_qty?: Num
@@ -159,10 +173,13 @@ export interface LookupResult<T> {
   /** Kho vật lý + hai kho hệ thống cho ô lọc *Kho*. Máy chủ chưa trả thì ô lọc ẩn. */
   sites?: SiteColumn[]
   can_see_value?: boolean
+  /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
+  can_see_incoming?: boolean
 }
 
 /** Màn 7: một lần nhập xuất của mã. */
 export interface StockItemMove {
+  id?: number | null
   date: string
   doc_id?: number | null
   doc_code: string
@@ -227,6 +244,7 @@ export interface StockItemKpi {
   incoming_qty?: Num
   arriving_qty?: Num
   reorder_qty?: Num
+  level_common?: boolean
 }
 
 /** Tham số màn 7: bỏ trống `site_id` = Kho tổng; `company_id` lọc theo công ty của dòng tồn (plan 3.2). */
@@ -235,6 +253,8 @@ export type StockItemParams = {
   company_id?: number
   date_from?: string
   date_to?: string
+  /** Trang của sổ: 1 là các dòng mới nhất của kỳ, 2 là các dòng ngay trước đó. */
+  page?: number
 }
 
 export interface StockItemDetail {
@@ -256,7 +276,12 @@ export interface StockItemDetail {
   moves?: StockItemMove[]
   /** Tổng số dòng sổ trong kỳ (máy chủ có thể cắt bớt `moves`). */
   moves_total?: number
+  /** Tồn (và giá trị) ngay trước dòng đầu của trang sổ đang xem; tiền null khi thiếu quyền. */
+  moves_opening_qty?: Num
+  moves_opening_value?: Num
   can_see_value?: boolean
+  /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
+  can_see_incoming?: boolean
   /** `null` khi thiếu quyền xem giá — khối ĐMH ẩn. */
   purchase_orders?: StockItemPurchaseOrder[] | null
 }

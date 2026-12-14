@@ -389,8 +389,30 @@ chỗ; ô lọc nào máy chủ không áp ở cách xem đang chọn thì ẩn;
 giữ ô tìm khi chuyển hướng; mức tối thiểu 0 ghi *Đủ*; kho con chưa xếp loại ghi *Chưa xếp loại*; chữ *Đang đi* đổi thành *Đang vận
 chuyển*. 414 bài kiểm đạt (thư mục Kho, bộ định tuyến, hằng số, thông báo).
 
-**Còn lại:** chờ phần máy chủ trả thứ tự dòng sổ cũ trước và hướng phiếu đang chuyển; rà vòng hai; soát trên trình duyệt với dữ
-liệu thật (cơ sở dữ liệu ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
+**Vòng hai (14/12/2026, được nhận):** ở phạm vi Kho tổng và khi mở một dòng, phiếu đang chuyển nay là dòng chi tiết thụt vào dưới
+dòng kho con *Hàng đang đi đường*, số để trong ngoặc, không cộng thêm (trước đây cộng cột ra lệch với dòng tổng). Phiếu đang chuyển
+ghi hướng theo máy chủ, không so tên kho; mở dòng gộp theo id kho. Màn Kho tổng và cách xem mỗi mã lọc được Giữ hộ, có cột số giữ hộ
+không tính; bảng phiếu đang chuyển theo kho đang lọc, có cột *Hướng*. Đổi sang cách xem kho con thì xóa luôn hai ô lọc bị ẩn. Mức
+tối thiểu 0 ở màn chi tiết ghi *Đủ*. Hợp đồng ghi rõ `company_id` và `brand_id=0`. 494 bài kiểm đạt.
+
+**Đối chiếu tài liệu màn hình bản 0.3 và phần máy chủ mới (14/12/2026):** sổ nhập xuất của màn chi tiết mở ở 50 dòng mới nhất, dòng
+đầu là số dư ngay trước các dòng đó, nút *Xem cũ hơn* / *Xem mới hơn*; trang chạm đầu kỳ thì dòng đầu là *Tồn đầu kỳ*. Kỳ không có
+phiếu nay báo rõ. Màn tra cứu cách xem kho con lọc được mã thiếu, mã có lỗi và có ô số mã dưới mức. Màn Kho tổng và màn chi tiết có
+đường mảnh đầu màn; thẻ tiền trong kỳ có câu giải thích theo phạm vi. Mức tối thiểu dùng chung của mã ghi kèm *(mức chung)*;
+người thiếu quyền xem ĐMH thấy dấu gạch kèm gợi ý thay cho số 0 ở *ĐMH đang về*. 511 bài kiểm đạt.
+
+**Bỏ cột thao tác ở màn danh sách (14/12/2026, D16 bản 0.6):** bảng phiếu đang vận chuyển ở màn Kho tổng bỏ cột *Mở phiếu*, bấm cả
+dòng là mở phiếu; màn Phiếu kho bỏ cột nút xóa phiếu nháp, xóa phiếu nháp làm trong màn chi tiết phiếu như trước. Số phiếu vẫn là
+liên kết để mở bằng bàn phím. Bảng tồn ở tab Tồn kho của màn chi tiết kho là bảng con trong màn chi tiết nên giữ nguyên. 396 bài
+kiểm của thư mục Kho đạt.
+
+**Tên kho kèm kho vật lý ở màn Phiếu kho (14/12/2026):** nhiều nơi cùng có kho con *Hàng DEGO* nên cột *Kho* và ô lọc kho ghi
+*kho vật lý › kho con* (ví dụ *Agama › Hàng DEGO*); phiếu chuyển trong cùng một kho vật lý không lặp tên kho vật lý. Ô lọc dùng
+ngay tên kho cha có sẵn trong danh mục kho; cột *Kho* chờ máy chủ trả tên kho vật lý của phiếu, chưa có thì vẫn ghi tên kho con.
+403 bài kiểm của thư mục Kho đạt.
+
+**Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
+ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam

@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 
 import type { ErpModule, ModuleNavItem } from '@/app/router/module-definition'
-import { visibleNavItems } from '@/app/router/module-visibility'
+import { isNavItemHidden, visibleNavItems } from '@/app/router/module-visibility'
 import { useNavContext, usePermission } from '@/core/authorization/use-permission'
 import { env } from '@/core/config/env'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -143,7 +143,7 @@ export function ModuleSidebar({
   //  Cùng luật với màn chọn phân hệ — xem `module-visibility.ts`.
   //  ⚠️ `hidden` lọc ở ĐÂY thôi, không lọc trong `visibleNavItems`: mục ẩn vẫn
   //  phải giữ khóa quyền của nó cho `canAccessRoute`. Xem `ModuleNavItem.hidden`.
-  const visibleItems = visibleNavItems(module, can, navCtx).filter((item) => !item.hidden)
+  const visibleItems = visibleNavItems(module, can, navCtx).filter((item) => !isNavItemHidden(item, can))
   //  Khối đầu (không tiêu đề) luôn có — thường là "Tổng quan"; các khối sau theo thứ tự khai báo.
   const [leadingSection, ...sections] = buildNavSections(visibleItems)
 

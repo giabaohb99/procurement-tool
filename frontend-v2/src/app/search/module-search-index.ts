@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { ErpModule, ModuleNavItem } from '@/app/router/module-definition'
 import {
   canOpenModule,
+  isNavItemHidden,
   visibleNavItems,
   type CanFn,
   type NavContext,
@@ -78,7 +79,7 @@ export function buildModuleSearchEntries(
 
     const seenPaths = new Set<string>()
     const addItem = (item: ModuleNavItem, trail: string[]) => {
-      if (item.hidden || item.crossModule || seenPaths.has(item.path)) return
+      if (isNavItemHidden(item, can) || item.crossModule || seenPaths.has(item.path)) return
       seenPaths.add(item.path)
       entries.push({
         ...base,

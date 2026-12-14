@@ -19,6 +19,9 @@ import { StockKpiTiles, StockStatusBadge } from '../components/stock-kpi-tiles'
 import {
   BAD_CELL_CLASS,
   MoneyCell,
+  IncomingCell,
+  MinQtyCell,
+  NO_INCOMING_HINT,
   OFF_CELL_CLASS,
   ProductCodeLink,
   QtyCell,
@@ -42,7 +45,6 @@ import {
 } from '../utils/stock-matrix'
 
 /** Cách xem mỗi mã một dòng gộp theo Kho tổng, không có hàng Giữ hộ. */
-const HIDDEN_KINDS_BY_ITEM = [SUB_KIND.HELD] as const
 
 const MODES: { value: LookupMode; label: string }[] = [
   { value: 'item', label: 'Mỗi mã một dòng' },
@@ -68,15 +70,9 @@ export function StockLookupPage() {
   const [full, setFull] = useState(false)
 
   const sortKey = allowedSort(sortBy, canSeeValueByRole)
-  //  Lượt rà N5: lọc nào máy chủ bỏ qua ở cách xem đang chọn thì không gửi và ẩn ô lọc. Cách xem kho con không áp *Chỉ mã thiếu*,
-  //  *Chỉ mã có lỗi*; cách xem mỗi mã không có hàng Giữ hộ (Kho tổng không tính) nên không lọc được theo loại đó.
+  //  Từ 14/12 máy chủ áp đủ ô lọc ở cả hai cách xem (cách xem kho con nhận *Chỉ mã thiếu*, *Chỉ mã có lỗi*, trả đúng số mã
+  //  dưới mức); cách xem mỗi mã lọc được Giữ hộ, số giữ hộ ở cột riêng, không cộng vào Kho tổng.
   const matrixParams = buildMatrixParams(filters)
-  if (mode === 'sub') {
-    delete matrixParams.short
-    delete matrixParams.defect
-  } else if (matrixParams.sub_kind === SUB_KIND.HELD) {
-    delete matrixParams.sub_kind
-  }
   const params = {
     ...matrixParams,
     page,
@@ -86,7 +82,13 @@ export function StockLookupPage() {
   const { data, isLoading, isError } = useStockLookup(mode, params)
   const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
 
-  const itemColumns = useMemo(() => buildItemColumns(canSeeValue), [canSeeValue])
+  //  Cột Giữ hộ chỉ khi đang lọc loại đó, như màn 3 (tài liệu 05 mục 4.3).
+  const showHeld = matrixParams.sub_kind === SUB_KIND.HELD
+  const canSeeIncoming = data?.can_see_incoming !== false
+  const itemColumns = useMemo(
+    () => buildItemColumns(canSeeValue, showHeld, canSeeIncoming),
+    [canSeeValue, showHeld, canSeeIncoming],
+  )
   const subColumns = useMemo(() => buildSubColumns(canSeeValue), [canSeeValue])
 
   const kpi = data?.kpi
@@ -94,18 +96,34 @@ export function StockLookupPage() {
     { id: 'items', value: qtyText(kpi?.items_in_stock) || '0', label: 'Mã đang có hàng' },
     ...(canSeeValue
       ? [
-          { id: 'value', value: formatCompactMoney(kpi?.total_value), label: 'Giá trị tồn (không gồm Hủy)' },
-          { id: 'defect', value: formatCompactMoney(kpi?.defect_value), label: 'Giá trị hàng lỗi', tone: 'warn' as const },
-          { id: 'scrap', value: formatCompactMoney(kpi?.scrap_value), label: 'Giá trị chờ tiêu hủy (không tính)' },
+          {
+            id: 'value',
+            value: formatCompactMoney(kpi?.total_value),
+            label: 'Giá trị tồn (không gồm Hủy)',
+          },
+          {
+            id: 'defect',
+            value: formatCompactMoney(kpi?.defect_value),
+            label: 'Giá trị hàng lỗi',
+            tone: 'warn' as const,
+          },
+          {
+            id: 'scrap',
+            value: formatCompactMoney(kpi?.scrap_value),
+            label: 'Giá trị chờ tiêu hủy (không tính)',
+          },
         ]
       : []),
-    //  Cách xem kho con không có mức tối thiểu (máy chủ trả cứng 0): ẩn ô, kẻo đọc thành *không mã nào thiếu* (lượt rà N5).
-    ...(mode === 'item'
-      ? [{ id: 'short', value: String(kpi?.short_items ?? 0), label: 'Mã dưới mức tối thiểu', tone: 'bad' as const }]
-      : []),
+    //  Cách xem kho con: máy chủ đếm theo từng cặp (kho vật lý, mã).
+    {
+      id: 'short',
+      value: String(kpi?.short_items ?? 0),
+      label: mode === 'item' ? 'Mã dưới mức tối thiểu' : 'Mã dưới mức tối thiểu (đếm theo từng kho)',
+      tone: 'bad' as const,
+    },
   ]
 
-  const emptyMessage = isFiltering(filters) ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có mã nào còn hàng.'
+  const emptyMessage = isFiltering(filters) ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có tồn nào.'
   const pagination = {
     page,
     pageSize,
@@ -119,8 +137,6 @@ export function StockLookupPage() {
       state={filterState}
       sites={data?.sites}
       siteLabel="Kho"
-      hideItemFlags={mode === 'sub'}
-      hiddenSubKinds={mode === 'item' ? HIDDEN_KINDS_BY_ITEM : undefined}
     />
   )
   const sortProps = { sortBy, sortDir, onSortChange: handleSortChange }
@@ -129,7 +145,7 @@ export function StockLookupPage() {
     <PageContainer>
       <PageHeader
         title="Tồn kho"
-        description="Tra cứu tồn và giá trị theo mã, theo kho, theo kho con. Hàng đang vận chuyển tạm xem chung ở đây."
+        description="Tra cứu tồn và giá trị theo mã, theo kho, theo kho con. Đang vận chuyển tạm để chung ở đây, sau sẽ tách màn riêng."
         actions={
           <Button type="button" variant="outline" size="sm" onClick={() => setFull((v) => !v)}>
             {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -140,10 +156,19 @@ export function StockLookupPage() {
 
       <StockKpiTiles tiles={tiles} loading={isLoading} />
 
-      <Card className={cn('mt-3 flex flex-col gap-2 p-4', full && 'fixed inset-0 z-50 m-0 rounded-none')}>
+      <Card
+        className={cn(
+          'mt-3 flex flex-col gap-2 p-4',
+          full && 'fixed inset-0 z-50 m-0 rounded-none',
+        )}
+      >
         <div className="flex flex-wrap items-center gap-2">
           <b className="text-sm">Xem theo</b>
-          <div role="radiogroup" aria-label="Cách xem" className="inline-flex rounded-md border p-0.5">
+          <div
+            role="radiogroup"
+            aria-label="Cách xem"
+            className="inline-flex rounded-md border p-0.5"
+          >
             {MODES.map((m) => (
               <button
                 key={m.value}
@@ -153,7 +178,9 @@ export function StockLookupPage() {
                 onClick={() => setModeParam(m.value)}
                 className={cn(
                   'rounded px-3 py-1 text-xs',
-                  mode === m.value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent',
+                  mode === m.value
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-accent',
                 )}
               >
                 {m.label}
@@ -161,7 +188,13 @@ export function StockLookupPage() {
             ))}
           </div>
           {full && (
-            <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => setFull(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="ml-auto"
+              onClick={() => setFull(false)}
+            >
               <Minimize2 className="size-4" />
               Thu nhỏ
             </Button>
@@ -189,7 +222,9 @@ export function StockLookupPage() {
             idColumn={false}
             columns={subColumns}
             rows={data?.items as LookupSubRow[] | undefined}
-            getRowId={(r) => `${r.product_code}:${r.sub_id ?? r.site_id ?? r.site_kind ?? ''}:${r.brand_id ?? ''}`}
+            getRowId={(r) =>
+              `${r.product_code}:${r.sub_id ?? r.site_id ?? r.site_kind ?? ''}:${r.brand_id ?? ''}`
+            }
             isLoading={isLoading}
             isError={isError}
             emptyMessage={emptyMessage}
@@ -201,21 +236,34 @@ export function StockLookupPage() {
           />
         )}
         <TableLegend>
-          Bấm mã để mở chi tiết mã (ở cách xem kho con thì mở đúng kho của dòng đó). <i>Thiếu so với mức</i> = mức tối thiểu trừ
-          (dùng được + đang tới); <i>đang tới</i> chỉ tính hàng thường ở Đang vận chuyển và Kho cảng › Hàng về cảng, nên hàng lỗi,
-          hàng chờ kiểm và hàng chờ thông quan không bù cho thiếu. Ví dụ: mức 12.000, dùng được 10.400, đang tới 1.000 thì còn
-          thiếu 600. Hàng giữ hộ không tính, xem ở
-          cách xem <i>Mỗi mã, mỗi kho con một dòng</i>. <i>ĐMH đang về</i> chưa cộng vào tồn. Cột giá và giá trị chỉ hiện với
-          người có quyền xem tiền; dòng gộp nhiều công ty chỉ hiện tiền khi được xem tiền mọi công ty trong dòng. Xem theo kho
-          vật lý thì sang <Link to={appRoutes.inventory.totalStock} className="text-primary hover:underline">Kho tổng</Link>.
+          Bấm mã để mở chi tiết mã (ở cách xem kho con thì mở đúng kho của dòng đó).{' '}
+          <i>Thiếu so với mức</i> = mức tối thiểu trừ (dùng được + đang tới); <i>đang tới</i> chỉ
+          tính hàng thường ở Đang vận chuyển và Kho cảng › Hàng về cảng, nên hàng lỗi, hàng chờ kiểm
+          và hàng chờ thông quan không bù cho thiếu. Ví dụ: mức 12.000, dùng được 10.400, đang tới
+          1.000 thì còn thiếu 600. Hàng giữ hộ không tính, xem ở cách xem{' '}
+          <i>Mỗi mã, mỗi kho con một dòng</i>. <i>ĐMH đang về</i> chưa cộng vào tồn. Cột giá và giá
+          trị chỉ hiện với người có quyền xem tiền; dòng gộp nhiều công ty chỉ hiện tiền khi được
+          xem tiền mọi công ty trong dòng. Xem theo kho vật lý thì sang{' '}
+          <Link to={appRoutes.inventory.totalStock} className="text-primary hover:underline">
+            Kho tổng
+          </Link>
+          .
         </TableLegend>
       </Card>
     </PageContainer>
   )
 }
 
-function buildItemColumns(canSeeValue: boolean): DataTableColumn<LookupItemRow>[] {
-  const qty = (key: keyof LookupItemRow & string, header: string, className?: string): DataTableColumn<LookupItemRow> => ({
+function buildItemColumns(
+  canSeeValue: boolean,
+  showHeld: boolean,
+  canSeeIncoming: boolean,
+): DataTableColumn<LookupItemRow>[] {
+  const qty = (
+    key: keyof LookupItemRow & string,
+    header: string,
+    className?: string,
+  ): DataTableColumn<LookupItemRow> => ({
     key,
     header,
     width: 110,
@@ -232,7 +280,13 @@ function buildItemColumns(canSeeValue: boolean): DataTableColumn<LookupItemRow>[
       sortable: true,
       cell: (r) => <ProductCodeLink code={r.product_code} />,
     },
-    { key: 'product_name', header: 'Tên hàng', width: 240, wrap: true, cell: (r) => r.product_name ?? '' },
+    {
+      key: 'product_name',
+      header: 'Tên hàng',
+      width: 240,
+      wrap: true,
+      cell: (r) => r.product_name ?? '',
+    },
     { key: 'group_name', header: 'Nhóm hàng', width: 120, cell: (r) => r.group_name ?? '' },
     { key: 'brand_name', header: 'Thương hiệu', width: 110, cell: (r) => r.brand_name ?? '' },
     { key: 'unit_name', header: 'ĐVT', width: 70, cell: (r) => r.unit_name ?? '' },
@@ -259,18 +313,38 @@ function buildItemColumns(canSeeValue: boolean): DataTableColumn<LookupItemRow>[
       align: 'right',
       cell: (r) => <QtyCell value={r.scrap_qty} className={OFF_CELL_CLASS} />,
     },
+    ...(showHeld
+      ? [
+          {
+            key: 'held_qty',
+            header: 'Giữ hộ (không tính)',
+            headerContent: <TwoLineHeader label="Giữ hộ" note="không tính" />,
+            width: 100,
+            align: 'right',
+            cell: (r) => <QtyCell value={r.held_qty} className={OFF_CELL_CLASS} />,
+          } satisfies DataTableColumn<LookupItemRow>,
+        ]
+      : []),
     {
       key: 'incoming_qty',
       header: 'ĐMH đang về (chưa tính)',
-      headerContent: <TwoLineHeader label="ĐMH đang về" note="chưa tính" />,
+      headerContent: (
+        <TwoLineHeader label="ĐMH đang về" note={canSeeIncoming ? 'chưa tính' : NO_INCOMING_HINT} />
+      ),
       width: 120,
       align: 'right',
-      cell: (r) => <QtyCell value={r.incoming_qty} />,
+      cell: (r) => <IncomingCell value={r.incoming_qty} hidden={!canSeeIncoming} />,
     },
   ]
   if (canSeeValue) {
     cols.push(
-      { key: 'avg_cost', header: 'Giá bình quân', width: 120, align: 'right', cell: (r) => <MoneyCell value={r.avg_cost} /> },
+      {
+        key: 'avg_cost',
+        header: 'Giá bình quân',
+        width: 120,
+        align: 'right',
+        cell: (r) => <MoneyCell value={r.avg_cost} />,
+      },
       {
         key: 'value',
         header: 'Giá trị',
@@ -282,7 +356,9 @@ function buildItemColumns(canSeeValue: boolean): DataTableColumn<LookupItemRow>[
       },
     )
   }
-  cols.push(qty('min_qty', 'Mức tối thiểu'), {
+  cols.push(
+    { key: 'min_qty', header: 'Mức tối thiểu', width: 130, align: 'right', cell: (r) => <MinQtyCell row={r} /> },
+    {
     key: 'status',
     header: 'Tình trạng',
     width: 170,
@@ -294,7 +370,8 @@ function buildItemColumns(canSeeValue: boolean): DataTableColumn<LookupItemRow>[
 /** Nhãn loại của dòng kho con: kho hệ thống ghi *có tính*, Hủy / Giữ hộ ghi *không tính*. */
 function SubRowKindBadge({ row }: { row: LookupSubRow }) {
   if (row.site_kind === 'port') return <SubKindBadge kind="system">Kho cảng, có tính</SubKindBadge>
-  if (row.site_kind === 'transit') return <SubKindBadge kind="system">Đang vận chuyển, có tính</SubKindBadge>
+  if (row.site_kind === 'transit')
+    return <SubKindBadge kind="system">Đang vận chuyển, có tính</SubKindBadge>
   return <SubKindBadge kind={row.sub_kind} long />
 }
 
@@ -309,9 +386,20 @@ function buildSubColumns(canSeeValue: boolean): DataTableColumn<LookupSubRow>[] 
       defaultPinned: true,
       sortable: true,
       //  Dòng ở kho vật lý mở màn 7 tại kho đó; dòng Kho cảng / Đang vận chuyển mở tại Kho tổng.
-      cell: (r) => <ProductCodeLink code={r.product_code} siteId={r.site_kind && r.site_kind !== 'site' ? null : r.site_id} />,
+      cell: (r) => (
+        <ProductCodeLink
+          code={r.product_code}
+          siteId={r.site_kind && r.site_kind !== 'site' ? null : r.site_id}
+        />
+      ),
     },
-    { key: 'product_name', header: 'Tên hàng', width: 240, wrap: true, cell: (r) => r.product_name ?? '' },
+    {
+      key: 'product_name',
+      header: 'Tên hàng',
+      width: 240,
+      wrap: true,
+      cell: (r) => r.product_name ?? '',
+    },
     { key: 'site_name', header: 'Kho', width: 150, cell: (r) => r.site_name ?? '' },
     { key: 'sub_name', header: 'Kho con', width: 130, cell: (r) => r.sub_name ?? '' },
     { key: 'sub_kind', header: 'Loại', width: 170, cell: (r) => <SubRowKindBadge row={r} /> },
@@ -324,12 +412,20 @@ function buildSubColumns(canSeeValue: boolean): DataTableColumn<LookupSubRow>[] 
       hideable: false,
       sortable: true,
       sortDescFirst: true,
-      cell: (r) => <QtyCell value={r.qty} className={isOff(r) ? OFF_CELL_CLASS : TOTAL_CELL_CLASS} />,
+      cell: (r) => (
+        <QtyCell value={r.qty} className={isOff(r) ? OFF_CELL_CLASS : TOTAL_CELL_CLASS} />
+      ),
     },
   ]
   if (canSeeValue) {
     cols.push(
-      { key: 'avg_cost', header: 'Giá bình quân', width: 120, align: 'right', cell: (r) => <MoneyCell value={r.avg_cost} /> },
+      {
+        key: 'avg_cost',
+        header: 'Giá bình quân',
+        width: 120,
+        align: 'right',
+        cell: (r) => <MoneyCell value={r.avg_cost} />,
+      },
       {
         key: 'value',
         header: 'Giá trị',
@@ -337,7 +433,9 @@ function buildSubColumns(canSeeValue: boolean): DataTableColumn<LookupSubRow>[] 
         align: 'right',
         sortable: true,
         sortDescFirst: true,
-        cell: (r) => <MoneyCell value={r.value} className={isOff(r) ? OFF_CELL_CLASS : undefined} />,
+        cell: (r) => (
+          <MoneyCell value={r.value} className={isOff(r) ? OFF_CELL_CLASS : undefined} />
+        ),
       },
     )
   }
@@ -354,7 +452,10 @@ function buildSubColumns(canSeeValue: boolean): DataTableColumn<LookupSubRow>[] 
           {date && r.last_in_doc_code ? ' · ' : ''}
           {r.last_in_doc_code &&
             (r.last_in_doc_id ? (
-              <Link to={appRoutes.inventory.stockDocDetail(r.last_in_doc_id)} className="text-primary hover:underline">
+              <Link
+                to={appRoutes.inventory.stockDocDetail(r.last_in_doc_id)}
+                className="text-primary hover:underline"
+              >
                 {r.last_in_doc_code}
               </Link>
             ) : (

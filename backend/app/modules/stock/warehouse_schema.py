@@ -166,7 +166,7 @@ class SiteOut(BaseModel):
     note: str = ""                              # ghi chú giao hàng
     subs: list[SubOut]
     item_count: int                             # số mã còn hàng (tồn tại kho khác 0)
-    short_count: int                            # số mã thiếu so với mức tối thiểu của kho vật lý
+    short_count: int | None = None              # số mã thiếu so với mức (cùng luật màn 2); `None` khi thiếu `stock.read`
     value: Money = None                         # giá trị tồn tại kho
 
 
@@ -214,9 +214,10 @@ class SiteMatrixRow(ProductCols):
     defect_qty: Qty
     scrap_qty: Qty                              # không cộng vào tồn tại kho
     held_qty: Qty                               # giữ hộ: không cộng, không giá trị
-    arriving_qty: Qty                           # *Đang tới*: hàng thường của phiếu gửi tới kho này chưa nhận + Kho cảng › Hàng về cảng có kho đích này
-    incoming_qty: Qty                           # ĐMH đang về kho này, không cộng
+    arriving_qty: Qty                           # *Đang tới*: hàng thường của phiếu gửi tới kho này chưa nhận. CHƯA cộng Kho cảng › Hàng về cảng có kho đích (cụm c, N-b)
+    incoming_qty: Qty | None = None             # ĐMH đang về kho này, không cộng; null khi thiếu `purchase_order.read`
     min_qty: Qty | None = None                  # mức tối thiểu ở kho vật lý; `None` là chưa đặt mức
+    level_common: bool = False                  # `min_qty` là mức chung của mã, không phải mức của thương hiệu dòng này
     short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới), không âm; `None` khi chưa đặt mức
     avg_cost: Money = None
     value: Money = None                         # tồn tại kho × giá bình quân, không gồm VAT
@@ -234,6 +235,9 @@ class SubStockRow(ProductCols):
     value: Money = None
     last_in_date: date | None = None
     last_out_date: date | None = None
+    last_in_doc_id: int | None = None           # phiếu của lần vào gần nhất của dòng tồn này (05-man-hinh D6)
+    last_in_doc_code: str = ""
+    last_in_reason: str = ""                    # lý do của phiếu đó
 
 
 class SiteKpi(BaseModel):
@@ -252,6 +256,7 @@ class SiteMatrixOut(BaseModel):
     total: int                                  # số dòng trước phân trang
     kpi: SiteKpi
     can_see_value: bool
+    can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
 # ════════════════════════════ Màn 3: tồn kho tổng (`GET /api/stock/total-matrix`) ════════════════════════════
@@ -271,8 +276,9 @@ class TotalMatrixRow(ProductCols):
     defect_value: Money = None
     scrap_qty: Qty
     arriving_qty: Qty                           # *Đang tới* = hàng thường ở Đang vận chuyển + Kho cảng › Hàng về cảng (Chờ thông quan không bù)
-    incoming_qty: Qty                           # ĐMH đang về, không cộng
+    incoming_qty: Qty | None = None             # ĐMH đang về, không cộng; null khi thiếu `purchase_order.read`
     min_qty: Qty | None = None                  # mức ở kho tổng
+    level_common: bool = False                  # `min_qty` là mức chung của mã, không phải mức của thương hiệu dòng này
     short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới)
     reorder_qty: Qty | None = None              # *Cần đặt thêm* = thiếu so với mức − ĐMH đang về (nhỏ hơn 0 thì 0)
 
@@ -293,6 +299,7 @@ class TotalMatrixOut(BaseModel):
     total: int
     kpi: TotalKpi
     can_see_value: bool
+    can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
 class SubQty(BaseModel):
@@ -318,7 +325,9 @@ class TransitLine(BaseModel):
 
     doc_id: int
     doc_code: str
+    from_site_id: int | None = None             # kho vật lý đi / đến (so theo id, tên kho không duy nhất)
     from_name: str
+    to_site_id: int | None = None
     to_name: str
     shipped_at: date
     qty: Qty
@@ -337,7 +346,9 @@ class TotalExpandOut(BaseModel):
 class TransitDocOut(BaseModel):
     id: int
     code: str
+    from_site_id: int | None = None
     from_name: str
+    to_site_id: int | None = None
     to_name: str
     shipped_at: date
     item_count: int
@@ -363,11 +374,12 @@ class LookupItemRow(ProductCols):
     port_qty: Qty
     total_qty: Qty
     scrap_qty: Qty
-    incoming_qty: Qty
+    incoming_qty: Qty | None = None             # null khi thiếu `purchase_order.read` (N2-5)
     arriving_qty: Qty
     avg_cost: Money = None
     value: Money = None
     min_qty: Qty | None = None
+    level_common: bool = False                  # `min_qty` là mức chung của mã, không phải mức của thương hiệu dòng này
     short_qty: Qty | None = None
     reorder_qty: Qty | None = None
 
@@ -404,6 +416,7 @@ class LookupOut(BaseModel):
     total: int
     kpi: LookupKpi
     can_see_value: bool
+    can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
 # ════════════════════════════ Màn 7: chi tiết một mã (`GET /api/stock/items/{product_code}?site_id=&date_from=&date_to=`) ═════
@@ -429,7 +442,7 @@ class ItemKpi(BaseModel):
     defect_qty: Qty
     transit_qty: Qty
     arriving_qty: Qty
-    incoming_qty: Qty
+    incoming_qty: Qty | None = None             # null khi thiếu `purchase_order.read` (N2-5)
     avg_cost: Money = None
     value: Money = None
     min_qty: Qty | None = None
@@ -453,6 +466,7 @@ class ItemPeriod(BaseModel):
 class ItemMove(BaseModel):
     """Một dòng sổ của mã. `internal` = chuyển giữa hai kho con cùng phạm vi đang xem (không đổi tồn tổng)."""
 
+    id: int | None = None                       # id dòng sổ: khóa phụ khi cùng ngày, cùng giờ
     date: date
     doc_id: int
     doc_code: str
@@ -498,10 +512,13 @@ class ItemDetailOut(BaseModel):
     subs: list[SubQty]
     transit: list[TransitLine]
     period: ItemPeriod | None = None
-    moves: list[ItemMove]
+    moves: list[ItemMove]                       # trang 1 = các dòng mới nhất của kỳ; trong trang cũ trước
     moves_total: int
+    moves_opening_qty: Qty = 0                  # tồn trước dòng đầu của trang này (để tính cột *Tồn sau*)
+    moves_opening_value: Money = None
     purchase_orders: list[ItemPurchaseOrder] | None = None   # `None` khi thiếu quyền xem giá
     can_see_value: bool
+    can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
 # ════════════════════════════ Màn 6 (đợt 2): nhận phiếu chuyển hai bước ════════════════════════════

@@ -319,13 +319,14 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
     return doc
 
 
-def _derived(warehouse: Warehouse | None, current: int | None) -> int | None:
-    """Tình trạng máy ghi theo loại kho con; `None` là giữ nguyên (kho cũ chưa xếp loại, kho con của Đang vận chuyển)."""
+def _derived(db: Session, warehouse: Warehouse | None, current: int | None) -> int | None:
+    """Tình trạng máy ghi theo loại kho con; `None` là giữ nguyên (kho cũ chưa xếp loại, kho con của Đang vận chuyển).
+    Loại địa điểm đọc theo kho vật lý cha (bản rà cụm a, N-a), không theo cột của chính kho con."""
     from app.core.stock_codes import WarehouseType
 
-    from .warehouse_tree import derive_condition
+    from .warehouse_tree import derive_condition, site_type_of
 
-    if warehouse is None or int(warehouse.warehouse_type or 0) == int(WarehouseType.TRANSIT):
+    if warehouse is None or site_type_of(db, warehouse) == int(WarehouseType.TRANSIT):
         return None
     return derive_condition(int(warehouse.sub_kind or 0), current)
 
@@ -342,11 +343,11 @@ def apply_sub_conditions(db: Session, doc: StockDoc) -> None:
     target = db.get(Warehouse, doc.to_warehouse_id) if doc.to_warehouse_id else None
     is_transfer = int(doc.doc_type) == int(StockDocType.TRANSFER)
     for line in db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all():
-        derived = _derived(source, line.condition)
+        derived = _derived(db, source, line.condition)
         if derived is not None:
             line.condition = derived
         if is_transfer:
-            to_derived = _derived(target, line.to_condition or line.condition)
+            to_derived = _derived(db, target, line.to_condition or line.condition)
             line.to_condition = to_derived if to_derived is not None else (line.to_condition or line.condition)
     db.flush()
 

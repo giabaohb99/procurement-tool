@@ -17,11 +17,13 @@ import { ProductionStockRedirect } from './components/production-stock-redirect'
 /**
  * Phân hệ KHO.
  *
- * Ba nhóm menu (mục 2 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`, bao-CR-810):
- * - *Kho sản xuất*: phiếu kho, nhận hàng theo ĐMH (khóa `goods_receipt`, tài liệu Kho 03), tồn kho, sổ giao dịch, báo cáo
- *   kho theo sổ kho sản xuất (khóa `stock_doc`, `stock`).
+ * Bốn nhóm menu (plan mục 5 của `doc/erp/kho/plans/261212-mo-hinh-kho-va-man-chi-tiet/`, bao-CR-810 phần B). Chỉ đưa
+ * màn đã có; Hàng đang vận chuyển, Kiểm kê, Chốt sổ tháng, Nhật ký kho thêm khi có màn (A1 chọn phương án A, 14/12/2026):
+ * - *Việc hằng ngày*: nhận hàng theo ĐMH (khóa `goods_receipt`), phiếu kho (khóa `stock_doc`).
+ * - *Tồn kho*: kho tổng, tồn kho, mục ẩn chi tiết một mã (khóa `stock`).
+ * - *Kiểm soát*: báo cáo kho (khóa `stock`); sổ giao dịch ẩn khỏi menu (D1), mở từ nút ở màn 2.
  * - *Thiết lập*: danh mục kho (khóa `warehouse`).
- * - *Tồn theo Thu mua*: hai màn tồn cũ, không đổi (khóa `inventory`).
+ * Nhóm *Tồn theo Thu mua* (khóa `inventory`) chỉ hiện với người không có `stock` (`hiddenWhenReadable`).
  *
  * KHÔNG khai `entity` cấp phân hệ: phân hệ mở cho bốn khóa khác nhau, `canOpenModule` đếm mục menu còn hiện.
  */
@@ -36,28 +38,29 @@ export const inventoryModule: ErpModule = {
 
   nav: [
     {
-      label: 'Phiếu kho',
-      path: appRoutes.inventory.stockDocs,
-      icon: ClipboardList,
-      entity: 'stock_doc',
-      group: 'Kho sản xuất',
-    },
-    {
       //  Thủ kho nhận hàng theo ĐMH (bao-CR-810): danh sách `/inventory/receiving` và chi tiết `/:poId` (tiền tố khớp nên
       //  cùng chốt quyền). Không thêm khóa quyền mới: `goods_receipt.read`.
       label: 'Nhận hàng theo ĐMH',
       path: appRoutes.inventory.receiving,
       icon: PackageCheck,
       entity: 'goods_receipt',
-      group: 'Kho sản xuất',
+      group: 'Việc hằng ngày',
     },
     {
-      //  Màn 3 (bao-CR-810 phần C): kho định danh, mỗi kho vật lý một cột.
+      //  Kiểm kê bản nhẹ là một loại phiếu trong Phiếu kho (phiếu điều chỉnh có số đếm), không có mục menu riêng.
+      label: 'Phiếu kho',
+      path: appRoutes.inventory.stockDocs,
+      icon: ClipboardList,
+      entity: 'stock_doc',
+      group: 'Việc hằng ngày',
+    },
+    {
+      //  Màn 3 (bao-CR-810 phần C): kho tổng, mỗi kho vật lý một cột.
       label: 'Kho tổng',
       path: appRoutes.inventory.totalStock,
       icon: Layers,
       entity: 'stock',
-      group: 'Kho sản xuất',
+      group: 'Tồn kho',
     },
     {
       //  Màn 8 (bao-CR-810 phần C), thay màn Tồn kho sản xuất cũ. Màn 7 Chi tiết một mã (`/inventory/items/:code`) không lên
@@ -66,53 +69,56 @@ export const inventoryModule: ErpModule = {
       path: appRoutes.inventory.stockLookup,
       icon: PackageSearch,
       entity: 'stock',
-      matchPaths: [appRoutes.inventory.stockItems],
-      group: 'Kho sản xuất',
+      //  Màn tồn theo Thu mua cũ (`/inventory/stock`) đã rời menu: mở nó thì mục này sáng.
+      matchPaths: [appRoutes.inventory.stockItems, appRoutes.inventory.stock],
+      group: 'Tồn kho',
     },
     {
       label: 'Chi tiết một mã',
       path: appRoutes.inventory.stockItems,
       entity: 'stock',
       hidden: true,
-      group: 'Kho sản xuất',
+      group: 'Tồn kho',
     },
     {
-      //  M5 = báo cáo KB02 mở sẵn (bao-CR-810), mục menu riêng như sơ đồ mục 2 tệp 05.
-      label: 'Sổ giao dịch',
-      path: appRoutes.inventory.ledger,
-      icon: BookOpenText,
-      entity: 'stock',
-      group: 'Kho sản xuất',
-    },
-    {
-      //  M6: danh sách báo cáo và từng báo cáo `/inventory/reports/:code` (tiền tố khớp nên cùng chốt quyền).
+      //  M6: danh sách báo cáo và từng báo cáo `/inventory/reports/:code` (tiền tố khớp nên cùng chốt quyền). Sổ giao dịch
+      //  (KB02) là một báo cáo: mở nó thì mục này sáng.
       label: 'Báo cáo kho',
       path: appRoutes.inventory.stockReports,
       icon: FileSpreadsheet,
       entity: 'stock',
-      group: 'Kho sản xuất',
+      matchPaths: [appRoutes.inventory.ledger],
+      group: 'Kiểm soát',
     },
     {
-      label: 'Danh mục Kho',
+      //  M5 = báo cáo KB02 mở sẵn. Rời menu theo D1 (tệp 05 bản 0.3, A1 chốt 14/12/2026), vào từ nút *Sổ giao dịch* ở màn 2;
+      //  giữ route và chốt quyền `stock`. Khác mục *Nhật ký kho* của plan (ai làm gì, khi nào), chưa có màn.
+      label: 'Sổ giao dịch',
+      path: appRoutes.inventory.ledger,
+      icon: BookOpenText,
+      entity: 'stock',
+      hidden: true,
+      group: 'Kiểm soát',
+    },
+    {
+      label: 'Danh mục kho',
       path: appRoutes.inventory.warehouses,
       icon: Warehouse,
       entity: 'warehouse',
       group: 'Thiết lập',
     },
     {
+      //  Hai màn tồn theo Thu mua (bao-CR-810 phần B, A1 chốt 14/12/2026): chỉ hiện với người có `inventory` mà KHÔNG có
+      //  `stock` (Thu mua trên prod đang xem tồn qua nhóm này); người có `stock` không thấy, đúng bản phác. Gỡ hẳn khi làm
+      //  thiết kế 04 (gộp tồn Thu mua vào sổ kho). Route và chốt quyền `inventory` giữ nguyên.
+      //  ⚠️ ĐÚNG MỘT KHÓA `inventory` (bao-CR-380, 11/09/2026): trang Tổng quan đòi đúng `inventory.read`; người chỉ giữ
+      //  danh mục kho được `ModuleLayout` đẩy thẳng tới *Danh mục kho* — xem `firstAccessibleNavPath`.
       label: 'Tổng quan',
       path: appRoutes.inventory.root,
       icon: LayoutDashboard,
       end: true,
-      //  ⚠️ ĐÚNG MỘT KHÓA `inventory` (bao-CR-380, 11/09/2026). Trước đó mục này
-      //  khai `entities: ['inventory', 'warehouse']` — hiện khi có BẤT KỲ khóa
-      //  nào — trong khi trang Tổng quan bên trong lại đòi đúng `inventory.read`.
-      //  Hai luật lệch nhau nên người chỉ có `warehouse.read` được menu mời vào
-      //  rồi trang đóng cửa bằng một ô đỏ; khách bắt đúng ca này trên dev.
-      //  Trang nói về SỐ LIỆU TỒN KHO, nên khóa của nó là `inventory`. Người chỉ
-      //  giữ danh mục kho không mất gì: `ModuleLayout` đẩy họ thẳng tới *Danh mục
-      //  Kho* — xem `firstAccessibleNavPath`.
       entity: 'inventory',
+      hiddenWhenReadable: ['stock'],
       group: 'Tồn theo Thu mua',
     },
     {
@@ -120,6 +126,7 @@ export const inventoryModule: ErpModule = {
       path: appRoutes.inventory.stock,
       icon: Warehouse,
       entity: 'inventory',
+      hiddenWhenReadable: ['stock'],
       group: 'Tồn theo Thu mua',
     },
   ],
@@ -138,9 +145,11 @@ export const inventoryModule: ErpModule = {
       }),
     },
     {
+      //  Màn 1 Danh mục kho (bao-CR-810 phần B, tệp 05 mục 4.1): Kho tổng ghim đầu, kho hệ thống ghim cuối, mỗi kho vật lý
+      //  bày các kho con. Thay màn danh sách kho cũ.
       path: appRoutes.inventory.warehouses,
       lazy: async () => ({
-        Component: (await import('./pages/warehouse-list-page')).WarehouseListPage,
+        Component: (await import('./pages/warehouse-site-list-page')).WarehouseSiteListPage,
       }),
     },
     {

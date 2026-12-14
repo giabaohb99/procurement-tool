@@ -75,6 +75,9 @@ def validate_warehouse(db: Session, obj: Warehouse | None, values: dict) -> None
     if obj is None:
         return
     ensure_not_system(obj, db)
+    #  G2-2 bản rà vòng 2: kho con thật (cấp 2 có cha) mang loại địa điểm của kho vật lý; đổi ở `/api/stock/sites`.
+    if changes_type and int(obj.level if obj.level is not None else WarehouseLevel.SUB) == int(WarehouseLevel.SUB) and obj.parent_id:
+        raise HTTPException(400, "Kho con mang loại địa điểm của kho vật lý; đổi loại ở màn Danh sách kho mới")
     if "is_active" in values and not is_active and obj.is_active:
         if has_stock_on_hand(db, obj.id):
             raise HTTPException(400, "Kho còn hàng trên sổ kho sản xuất nên chưa ngưng dùng được")
@@ -108,15 +111,22 @@ def validate_warehouse_import_row(db: Session, existing: Warehouse | None, data:
     code = data.get("code") or (existing.code if existing is not None else "")
     if existing is not None and is_system_warehouse(db, existing):
         return f"{code}: kho hệ thống do máy tạo, không sửa"
+    if existing is None:
+        return f"{code or data.get('name', '')}: {CREATE_ON_NEW_SCREEN}"
     raw = str(data.get("warehouse_type") or "").strip()
     wtype = int(raw) if raw.isdigit() else None
-    if wtype in SYSTEM_SITE_TYPES and (existing is None or int(existing.warehouse_type or 0) != wtype):
+    if wtype in SYSTEM_SITE_TYPES and int(existing.warehouse_type or 0) != wtype:
         return f"{code}: loại Đang vận chuyển, Kho cảng chỉ do máy tạo"
     return None
 
 
+CREATE_ON_NEW_SCREEN = "Tạo kho ở màn Danh sách kho mới (Kho > Thiết lập)"
+
+
 def before_create_warehouse(db: Session, data) -> None:
-    validate_warehouse(db, None, data.model_dump())
+    """bao-CR-810 phần A, N-d (A1 chốt 14/12): đường danh mục cũ không tạo kho mới nữa. Kho tạo ở đây ra cấp 2 không cha, không
+    hiện trên cây mới và không còn chỗ bật sổ; kho vật lý và kho con tạo ở `/api/stock/sites`. Sửa kho cũ vẫn được."""
+    raise HTTPException(400, CREATE_ON_NEW_SCREEN)
 
 
 def before_update_warehouse(db: Session, obj: Warehouse, values: dict) -> None:

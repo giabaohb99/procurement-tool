@@ -72,8 +72,11 @@ export interface StockDoc {
   company_name?: string
   warehouse_id: number
   warehouse_name?: string
+  /** Tên kho vật lý chứa kho xuất (chờ máy chủ trả, A1 14/12/2026); thiếu thì chỉ ghi tên kho con. */
+  warehouse_site_name?: string
   to_warehouse_id: number | null
   to_warehouse_name?: string
+  to_warehouse_site_name?: string
   dest_warehouse_id?: number | null
   dest_warehouse_name?: string
   partner_id: number | null

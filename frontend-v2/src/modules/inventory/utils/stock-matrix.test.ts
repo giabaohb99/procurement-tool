@@ -44,14 +44,23 @@ describe('formatCompactMoney', () => {
 
 describe('stockStatus', () => {
   it('reports the shortage when below the minimum and Đủ otherwise', () => {
-    expect(stockStatus({ min_qty: 12000, short_qty: 600 })).toEqual({ tone: 'short', text: 'Thiếu 600' })
+    expect(stockStatus({ min_qty: 12000, short_qty: 600 })).toEqual({
+      tone: 'short',
+      text: 'Thiếu 600',
+    })
     expect(stockStatus({ min_qty: '8000', short_qty: '0' })).toEqual({ tone: 'ok', text: 'Đủ' })
     expect(stockStatus({ min_qty: 8000, short_qty: -500 })).toEqual({ tone: 'ok', text: 'Đủ' })
   })
 
   it('without a minimum reports Chờ kiểm for pending-only rows and Chưa đặt mức otherwise', () => {
-    expect(stockStatus({ min_qty: null, pending_qc_qty: 200, usable_qty: null })).toEqual({ tone: 'pending', text: 'Chờ kiểm' })
-    expect(stockStatus({ min_qty: null, pending_qc_qty: 200, usable_qty: 10 })).toEqual({ tone: 'none', text: 'Chưa đặt mức' })
+    expect(stockStatus({ min_qty: null, pending_qc_qty: 200, usable_qty: null })).toEqual({
+      tone: 'pending',
+      text: 'Chờ kiểm',
+    })
+    expect(stockStatus({ min_qty: null, pending_qc_qty: 200, usable_qty: 10 })).toEqual({
+      tone: 'none',
+      text: 'Chưa đặt mức',
+    })
     expect(stockStatus({})).toEqual({ tone: 'none', text: 'Chưa đặt mức' })
   })
 })
@@ -90,7 +99,14 @@ describe('buildMatrixParams', () => {
       shortOnly: true,
       defectOnly: true,
     })
-    expect(params).toEqual({ q: 'CHA', company_id: 0, product_group: 1, brand_id: 0, short: 1, defect: 1 })
+    expect(params).toEqual({
+      q: 'CHA',
+      company_id: 0,
+      product_group: 1,
+      brand_id: 0,
+      short: 1,
+      defect: 1,
+    })
   })
 
   it('detects each active filter', () => {
@@ -103,25 +119,68 @@ describe('buildMatrixParams', () => {
 })
 
 describe('expandLines', () => {
-  it('groups subs by site, brackets scrap and held stock, drops zeros and adds one line per transit doc', () => {
+  const doc = {
+    doc_code: 'PCK00041',
+    from_name: 'Dego CT',
+    to_name: 'Agri',
+    shipped_at: '2026-12-10',
+    qty: 1000,
+  }
+
+  it('groups subs by site, brackets scrap and held stock, drops zeros and lists transit docs on their own without a transit sub', () => {
     const lines = expandLines({
       subs: [
-        { site_name: 'Dego CT', sub_name: 'Bao bì', sub_kind: 1, qty: '8400' },
-        { site_name: 'Dego CT', sub_name: 'Lỗi', sub_kind: 3, qty: 150 },
-        { site_name: 'Dego CT', sub_name: 'Hủy', sub_kind: 5, qty: 30 },
-        { site_name: 'Dego CT', sub_name: 'Chờ kiểm', sub_kind: 2, qty: 0 },
-        { site_name: 'Agri', sub_name: 'Giữ hộ', sub_kind: 4, qty: 5 },
+        { site_id: 1, site_name: 'Dego CT', sub_name: 'Bao bì', sub_kind: 1, qty: '8400' },
+        { site_id: 1, site_name: 'Dego CT', sub_name: 'Lỗi', sub_kind: 3, qty: 150 },
+        { site_id: 1, site_name: 'Dego CT', sub_name: 'Hủy', sub_kind: 5, qty: 30 },
+        { site_id: 1, site_name: 'Dego CT', sub_name: 'Chờ kiểm', sub_kind: 2, qty: 0 },
+        { site_id: 2, site_name: 'Agri', sub_name: 'Giữ hộ', sub_kind: 4, qty: 5 },
       ],
-      transit: [{ doc_code: 'PCK00041', from_name: 'Dego CT', to_name: 'Agri', shipped_at: '2026-12-10', qty: 1000 }],
+      transit: [doc],
     })
     expect(lines).toEqual([
-      'Dego CT › Bao bì 8.400 · Lỗi 150 · (Hủy 30)',
-      'Agri › (Giữ hộ 5)',
-      'Vận chuyển › PCK00041 Dego CT → Agri, xuất 10/12 (1.000)',
+      { text: 'Dego CT › Bao bì 8.400 · Lỗi 150 · (Hủy 30)' },
+      { text: 'Agri › (Giữ hộ 5)' },
+      { text: 'Vận chuyển › PCK00041 Dego CT → Agri, xuất 10/12 (1.000)' },
     ])
   })
 
+  it('puts transit docs as uncounted detail lines right under the transit sub row', () => {
+    const lines = expandLines({
+      subs: [
+        {
+          site_id: 9,
+          site_name: 'Đang vận chuyển',
+          site_kind: 'transit',
+          sub_name: 'Hàng đang đi đường',
+          sub_kind: 0,
+          qty: 1000,
+        },
+        { site_id: 1, site_name: 'Dego CT', sub_name: 'Bao bì', sub_kind: 1, qty: 8400 },
+      ],
+      transit: [doc],
+    })
+    expect(lines).toEqual([
+      { text: 'Đang vận chuyển › Hàng đang đi đường 1.000' },
+      { text: '└ PCK00041 Dego CT → Agri, xuất 10/12 (1.000)', detail: true },
+      { text: 'Dego CT › Bao bì 8.400' },
+    ])
+  })
+
+  it('keeps two sites with the same name on separate lines', () => {
+    const lines = expandLines({
+      subs: [
+        { site_id: 1, site_name: 'Kho chính', sub_name: 'Bao bì', sub_kind: 1, qty: 10 },
+        { site_id: 2, site_name: 'Kho chính', sub_name: 'Bao bì', sub_kind: 1, qty: 20 },
+      ],
+      transit: [],
+    })
+    expect(lines.map((l) => l.text)).toEqual(['Kho chính › Bao bì 10', 'Kho chính › Bao bì 20'])
+  })
+
   it('returns a single message when nothing is left anywhere', () => {
-    expect(expandLines({ subs: [], transit: [] })).toEqual(['Mã này không còn số ở kho con nào.'])
+    expect(expandLines({ subs: [], transit: [] })).toEqual([
+      { text: 'Mã này không còn số ở kho con nào.' },
+    ])
   })
 })

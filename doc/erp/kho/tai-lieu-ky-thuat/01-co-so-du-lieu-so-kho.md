@@ -2,7 +2,23 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.10 | 11/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực để lập trình đợt 1 (chủ dự án chốt các điểm ở mục 13.3 ngày 11/12/2026); sửa dần khi làm | Cấp số CR khi bắt đầu làm |
+| 0.11 | 14/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực để lập trình đợt 1 (chủ dự án chốt các điểm ở mục 13.3 ngày 11/12/2026); sửa dần khi làm | Cấp số CR khi bắt đầu làm |
+
+## Cập nhật theo trả lời sửa 11–12/12 (bản 0.11, 14/12/2026)
+
+Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](../../san-xuat/nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.
+
+| Câu | Phần cũ được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| KHO-7.3 | Mục 6.5, mục 13.1 điểm 15 | Vật tư trừ theo số thành phẩm **thực sản xuất** tại nơi gia công, ghi lúc nơi gia công báo có hàng (không theo số thực nhận). Nơi gia công báo nhầm thì sửa số sản xuất và lượng đã trừ; thiếu, hỏng lúc giao thì giữ lượng đã trừ, ghi thiếu / lỗi thành phẩm. Đơn chỉ *hoàn thành* khi khớp ba số: sản xuất, hóa đơn, thực nhận | Phiếu xuất sinh ngầm (mục 6.5) lấy số sản xuất; thêm ô số sản xuất và trạng thái ba số trên đơn (phần K2) |
+| KHO-6.7 | Mục 6.2, mục 7 dòng 13, mục 13.1 điểm 9 | Bỏ điều kiện *có hóa đơn mới nhập*. Hàng chưa có giá nhập với **giá tạm** lấy từ đơn mua hoặc hợp đồng, gắn cờ *giá tạm*, nhắc khi quá hạn chưa có hóa đơn. Giá về muộn: kỳ chưa khóa thì **tính lại giá tồn và các phiếu đã xuất** từ lần nhập đó, có lịch sử; kỳ đã khóa ghi phần chênh vào kỳ hiện tại | Đổi lớn nhất: thêm cột cờ giá tạm trên dòng phiếu; hàm tính lại giá bình quân từ một lần nhập trở về sau (thay cách *giá 0 + phiếu điều chỉnh giá trị*). Cần Kế toán xác nhận cách ghi phần chênh |
+| KHO-1.4 | Mục 4.7 (nhóm tồn Lỗi trong khóa tồn) | Hàng lỗi ở **kho lỗi riêng** của từng nơi, chuyển sang bằng phiếu. Khớp mô hình kho ba cấp (kho con Lỗi, plan 261212 bản 0.5) | Không thêm; mô hình ba cấp đã làm. Nhóm tồn Lỗi trong khóa tồn chỉ còn để đọc dữ liệu cũ |
+| SP-1.4 | Mục 4.5, luật xuất | BTPCT chỉ để tính giá vốn, **không quản tồn**; BTPR hình thành thêm từ BTPNK + chi phí nhập khẩu, hoặc nguyên liệu + phí phối | Mã BTPCT mặc định `is_stock_item` = không (bảng Sản phẩm đã có cột); ô chọn mã của Kho đã lọc mã có quản tồn |
+| KHO-2.3 | Mục 4.4, 4.5 | Dòng nhập VTBB **bắt buộc**: ngày, phân loại nhập, kho, thương hiệu, mã, số lượng, **mã đơn mua trên Misa** (nhập mua), **ảnh phiếu nhập**. Tự lấy tên, đơn vị, NCC, hóa đơn, đơn giá. Hóa đơn về sau thì bổ sung, không chặn | Thêm cột mã đơn mua Misa trên đầu phiếu; đính kèm bắt buộc với phiếu nhập mua (luật kiểm, chỉ cảnh báo hay chặn: chờ chủ dự án) |
+| KHO-7.6 | Mục 4.8 | Khóa sổ sau khi đối chiếu với nơi gia công và Misa; sai sót ghi phiếu điều chỉnh ở tháng hiện tại. Mở lại: chỉ QLSX, có lý do; **kỳ đã gửi số cho Kế toán thì cần Kế toán đồng ý**; lưu bản trước khi mở | Thêm cờ *đã gửi Kế toán*, bước Kế toán đồng ý, bản chụp số dư trước khi mở |
+| KHO-7.2 | Mục 7 (luật cấm tồn âm) | Vượt tồn vẫn chặn, không ai được bỏ qua; câu báo ghi **thiếu bao nhiêu** và **các giao dịch gần nhất** của dòng tồn đó | Sửa câu báo; không đổi luật |
+| KH-3.6 | Mục 14 (để sau) | Tồn thuế lấy từ Misa theo công ty, **chỉ xem**; phần mềm hiện chênh lệch với tồn nội bộ trước khi duyệt đơn, chuyển kho, xuất bán (chỉ cảnh báo) | Bảng nạp tồn Misa và màn chênh lệch; đợt sau |
+| KH-2.2 (1) | Mục 4.2 (loại nhập xuất) | Ruột thu hồi, vật tư dư sau sản xuất để lại nơi gia công vẫn phải **nhập trên sổ** (kho con của nơi gia công) | Đã có loại *Nhập ruột thu hồi*, *Nhập dư sau sản xuất*; chỉ cần ghi rõ trong hướng dẫn |
 
 **Đọc trước:** [00. Giải thích từ ngữ](00-giai-thich-tu-ngu.md), có một ví dụ kể kho làm việc thế nào và nghĩa của các từ dùng
 trong tệp này (xác nhận, phiếu hủy, giữ hàng, tình trạng hàng, thu hồi, chốt sổ tháng...).

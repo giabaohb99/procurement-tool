@@ -637,8 +637,8 @@ export const queryKeys = {
     totalMatrix: (params?: Record<string, unknown>) => ['inventory', 'total-matrix', params ?? {}] as const,
     totalMatrixExpand: (productCode: string, brandId: number | null | undefined, companyId?: number) =>
       ['inventory', 'total-matrix', 'expand', productCode, brandId ?? 0, companyId ?? null] as const,
-    transitDocs: (onlyLate: boolean, companyId?: number) =>
-      ['inventory', 'transit-docs', onlyLate, companyId ?? null] as const,
+    transitDocs: (onlyLate: boolean, companyId?: number, siteId?: number) =>
+      ['inventory', 'transit-docs', onlyLate, companyId ?? null, siteId ?? null] as const,
     stockLookup: (mode: string, params?: Record<string, unknown>) =>
       ['inventory', 'stock-lookup', mode, params ?? {}] as const,
     stockItem: (productCode: string, params?: Record<string, unknown>) =>

@@ -2,11 +2,24 @@
 
 | | |
 |---|---|
-| Bản | 0.5 |
-| Ngày | 07/12/2026 |
+| Bản | 0.6 |
+| Ngày | 14/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | — |
+
+## Cập nhật theo trả lời sửa 11–12/12 (bản 0.6, 14/12/2026)
+
+Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](../nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.
+
+| Câu | Phần cũ được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| SP-2.3 | Tình trạng mã | Bốn trạng thái chung cho mọi loại mã: *Chờ duyệt* (chưa được dùng), *Đang dùng*, *Tạm ngưng* (không tạo đơn mới, vẫn xử lý đơn dở và tồn), *Ngưng hẳn* (chỉ tra cứu; chỉ chuyển khi hết tồn và hết công nợ). Không dùng cột tình trạng sổ nhãn mác. Việc nơi gia công duyệt nhãn theo dõi **trên đơn hàng**. Người chuyển: QLSX và người đang quản lý khai báo | Bảng Sản phẩm: thêm *Chờ duyệt*, kiểm tồn và công nợ khi ngưng hẳn (cảnh báo hay chặn: chờ chủ dự án) |
+| SP-1.4 | Loại mã BTP (BTPR, BTPM, BTPNK, BTPCT) | BTPR hình thành thêm từ BTPNK + chi phí nhập khẩu, hoặc nguyên liệu + phí phối; BTPM dự kiến bỏ năm 2027; BTPNK chưa gồm chi phí nhập khẩu; BTPCT chỉ để tính giá vốn, **không quản tồn** | BTPCT mặc định không quản tồn |
+| SP-1.9 | Cấu thành nội bộ, cấu thành thuế | Cấu thành nội bộ có ba bên: công ty, khách hàng, nơi gia công. Phần khách mang qua chỉ ghi là công ty chuẩn bị ở cấu thành thuế **khi công ty đã mua lại và có hóa đơn**; khách gửi gia công thì là **vật tư của khách** (kho con Giữ hộ). Hai bảng được khác nhau nhưng phải đối chiếu được | Định mức thuế: thêm chiều *bên chuẩn bị* có điều kiện hóa đơn |
+| SP-1.2 | Tên pháp lý, tên nhãn hiệu | Mã hàng hóa xác định theo SP-1.1, không chỉ theo tên nhãn hiệu + quy cách; hai tên pháp lý dùng chung ruột khi thành phần, hàm lượng, dạng thuốc khớp đăng ký của cả hai và Pháp lý sản xuất xác nhận | Không đổi thiết kế |
+| SP-4.1, SP-4.2 | Quy trình, khai báo mã | Tám quy trình (thêm QT5 duyệt pháp lý theo đơn, QT3 khảo sát và tính giá vốn). Khai mã hai luồng: A cần mã Misa (kiểm trùng, lập, duyệt, Kế toán tạo trên Misa rồi mới *Đang dùng*); B mã chỉ dùng trong sản xuất (lập, duyệt, dùng ngay) | Luồng A dùng trạng thái *Chờ duyệt* |
+| SP-6.5, SP-6.7 | Giá vốn | Sắp tới một giá vốn chung; khoản Kinh doanh cộng thêm thành *giá tham chiếu bán*. Giá vốn gắn từng đơn: mã + nơi gia công + phiên bản định mức + thời điểm; cảnh báo khi giá mới lệch nhiều | Xem tệp 13 |
 
 ## 1. Phần này là gì
 
