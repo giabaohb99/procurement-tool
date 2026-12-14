@@ -1,7 +1,9 @@
 import type { ComponentType, ReactNode } from 'react'
 import type { Control } from 'react-hook-form'
 
-import type { PermissionEntity } from '@/core/authorization/permission-types'
+import type { LucideIcon } from 'lucide-react'
+
+import type { PermissionAction, PermissionEntity } from '@/core/authorization/permission-types'
 import type { FilterFieldDefinition } from '@/shared/conditional-filter'
 import type { DataTableColumn } from '@/shared/data-table'
 import type { IdentityChip } from '@/shared/ui/record-identity-card'
@@ -78,6 +80,11 @@ export interface CrudFormField {
    */
   showWhen?: (values: CrudRecord) => boolean
   placeholder?: string
+  /**
+   * Bước của ô số (`<input step>`). Bỏ trống = số nguyên: trình duyệt CHẶN gửi biểu mẫu khi ô có số lẻ (2.5) mà không hiện
+   * gì trong khung — bấm Lưu như không ăn. Ô nhận số lẻ (tỷ lệ, số lượng) khai `'any'` hoặc `'0.01'`.
+   */
+  step?: string
   /** Tùy chọn tĩnh cho trường `select`. */
   options?: CrudOption[]
   /** Nạp tùy chọn động từ API (vd `/api/departments`). */
@@ -86,6 +93,12 @@ export interface CrudFormField {
     valueKey?: string
     labelKey?: string
   }
+  /**
+   * Ô `select` có Ô TÌM (dùng `SearchSelect` thay ô chọn Radix) — quy ước UX-03 của sổ `/ui`: ô lấy lựa chọn từ bảng dữ
+   * liệu (`source`, danh sách dài) phải gõ tìm được. Giá trị trả về dạng CHUỖI như nhánh Radix; bỏ chọn (ô không bắt
+   * buộc) gửi chuỗi rỗng. Bỏ trống = ô chọn Radix như cũ, hợp với bộ mã cố định ngắn.
+   */
+  searchable?: boolean
   /**
    * Giá trị mặc định khi tạo mới, khai theo DẠNG LƯU của backend (vd VAT 8% thì
    * khai `0.08`, không khai `8`).
@@ -132,14 +145,32 @@ export interface CrudFormField {
  * `resolveFormFields`. Ô lồng nhau khai bằng đường dẫn có dấu chấm
  * (`'extra_fields.so_giay_phep'`), react-hook-form hiểu sẵn.
  */
-export type CrudFormFieldsSpec =
-  | CrudFormField[]
-  | ((values: CrudRecord) => CrudFormField[])
+export type CrudFormFieldsSpec = CrudFormField[] | ((values: CrudRecord) => CrudFormField[])
 
 export interface CrudTab<T> {
   key: string
   label: string
   render: (row: T) => ReactNode
+  /** Icon tiêu đề khối khi `detailLayout = 'blocks'` (bỏ trống = không dựng icon riêng, dùng icon mặc định). */
+  icon?: LucideIcon
+  /** Lớp màu của icon tiêu đề khối, vd `'text-amber-600 dark:text-amber-400'`. */
+  iconColor?: string
+  /** Nhãn tiêu đề khối khi khác nhãn tab (vd tab "Thông tin" → khối "Thông tin sản phẩm"). */
+  blockTitle?: string
+  /**
+   * Chỉ hiện tab / khối khi người xem có quyền này — cho khối đọc dữ liệu của phân hệ KHÁC (vd khối Tồn kho trên trang sản
+   * phẩm cần `inventory.read`). Đây là che giao diện; máy chủ vẫn tự gác đường API của khối.
+   */
+  permission?: { entity: PermissionEntity; action: PermissionAction }
+  /** Chỉ hiện tab / khối khi bản ghi thỏa điều kiện (vd chỉ mã hàng hóa và vật tư bao bì mới có khối Bao bì). */
+  visible?: (row: T) => boolean
+}
+
+/** Tiêu đề khối biểu mẫu chính ở bố cục `blocks`. */
+export interface CrudInfoBlock {
+  title: string
+  icon: LucideIcon
+  iconColor?: string
 }
 
 export interface QuickFilterConfig {
@@ -148,6 +179,23 @@ export interface QuickFilterConfig {
   type: 'select' | 'date-range' | 'chip'
   options?: CrudOption[]
   sourceUrl?: string
+}
+
+/**
+ * Một thao tác HÀNG LOẠT trên các dòng đã tick ở màn danh sách (vd Chốt nhiều cặp mã NCC). Khai ít nhất một thao tác thì
+ * bảng mọc cột "Chọn"; nút chỉ hiện khi người xem có quyền `action` trên `CrudConfig.entity` — máy chủ vẫn kiểm lại.
+ */
+export interface CrudBulkAction<T> {
+  key: string
+  label: string
+  icon?: LucideIcon
+  action: PermissionAction
+  variant?: 'default' | 'outline'
+  /**
+   * Chạy với các dòng đã chọn (chỉ những dòng đã từng hiện trên trang — không có "chọn tất cả" phía máy chủ). Trả câu báo
+   * thành công. Ném `Error` thì hiện câu lỗi và GIỮ nguyên lựa chọn để người dùng bỏ bớt dòng.
+   */
+  run: (rows: T[]) => Promise<string>
 }
 
 export interface CrudConfig<T> {
@@ -312,9 +360,39 @@ export interface CrudConfig<T> {
    * tiêu đề dính, tab gạch chân, nhóm ngăn bằng đường kẻ gập / mở được, công tắc dòng gọn, chú thích (i), khối
    * "Hoạt động" dạng dòng thời gian. `detailMaxWidth` không áp ở bố cục `flat` (luôn tràn khung).
    */
-  detailLayout?: 'card' | 'flat'
+  detailLayout?: 'card' | 'flat' | 'blocks'
+  /**
+   * Bố cục `'blocks'` (07/12/2026, mẫu trang Duyệt dấu — sổ `/ui` C-03): KHÔNG có dải tab; biểu mẫu là khối đầu, mỗi tab là
+   * một khối xếp dọc bên dưới, khối nào cũng có tiêu đề icon + nhãn kẻ ngang tràn mép (`BlockSectionHeader`). Hợp với màn có
+   * ít tab và người dùng cần thấy hết một lượt. Khai `infoBlock` để đặt tên + icon cho khối biểu mẫu.
+   */
+  infoBlock?: CrudInfoBlock
+  /**
+   * CỘT PHẢI của trang chi tiết (bố cục `card`, chỉ khi đã có bản ghi) — quy ước UX-02 của sổ `/ui`: trang chi tiết bày
+   * **Trao đổi + Lịch sử thao tác** ở cột phải `lg:grid-cols-[minmax(0,1fr)_360px]`, nội dung + tab ở cột trái.
+   *
+   * Khai nó thì khối Lịch sử mặc định dưới biểu mẫu THÔI dựng (config tự đặt `AuditTimeline` trong cột phải, không bọc
+   * thêm Card — nó tự dựng Card). Bỏ trống = giữ bố cục một cột như cũ. Lớp CRUD không tự dựng Trao đổi vì khối đó thuộc
+   * phân hệ và cần entity khai ở `core/comment_registry` bên backend.
+   */
+  sidePanel?: (row: T) => ReactNode
   /** Render thêm nội dung ở đầu thanh công cụ. */
   renderToolbarExtra?: () => ReactNode
+  /** Màn danh sách luôn hiện tiêu đề lớn dù trùng breadcrumb — xem `PageHeader.showTitle`. Mặc định ẩn như mọi màn. */
+  showListTitle?: boolean
+  /**
+   * Nút **Xuất Excel** trên màn danh sách (gác quyền `export` của entity): tải `path` kèm ĐÚNG bộ lọc, ô tìm và thứ tự đang
+   * áp trên bảng, bỏ phân trang. Máy chủ tự áp phạm vi dữ liệu và trần số dòng.
+   */
+  exportExcel?: { path: string; filename: string }
+  /**
+   * Nút **Nhân bản** như ERP cũ: bấm thì hiện cột *Thao tác*, mỗi dòng một nút mở trang Thêm điền sẵn dữ liệu của dòng đó
+   * (`?copyFrom=<id>`). KHÔNG tạo bản ghi nào cho tới khi người dùng bấm Tạo. `omitFields` là các ô không chép (mã phải gõ
+   * mới, giá...). Cần `createRoute` và quyền `create`.
+   */
+  clone?: { omitFields: readonly string[] }
+  /** Thao tác hàng loạt trên dòng đã tick — xem `CrudBulkAction`. Bỏ trống thì bảng không có cột "Chọn". */
+  bulkActions?: CrudBulkAction<T>[]
   /**
    * Ghi đè hộp thoại Thêm/Sửa bằng component RIÊNG khi biểu mẫu quá đặc thù cho khung
    * generic (vd form Tài xế có nút Nội bộ/Thuê ngoài + tìm nhân sự theo SĐT). Nhận đúng

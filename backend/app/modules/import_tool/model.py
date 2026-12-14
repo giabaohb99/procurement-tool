@@ -48,6 +48,12 @@ class ImportModule(IntEnum):
     # Chứng từ header-only (không có dòng) — Đặt xe + Duyệt dấu.
     VEHICLE_BOOKING = 23
     SEAL_REQUEST = 24
+    # QLSX đợt đầu (kế hoạch 261128 P1 mục 1.8): bảng mã NCC gia công → mã DEGO. Bộ chuyển ở `supplier_item_map_import.py`,
+    # gác thêm bằng khóa `supplier_item_map` (xem `_MODULE_GUARDS`).
+    SUPPLIER_ITEM_MAP = 25
+    # QLSX 261128 P1 mục 1.8: sheet Data VTBB của DRIVE ĐẦU VÀO SX (tệp gốc, không qua tệp mẫu) → mã hàng + thuộc tính.
+    # Bộ đọc ở `vtbb_data_import.py`; gác thêm bằng khóa `product`.
+    VTBB_DATA = 26
 
 
 class ImportMode(IntEnum):

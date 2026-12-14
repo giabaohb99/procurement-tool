@@ -54,6 +54,7 @@ from app.modules.dashboard.controller import router as dashboard_router
 from app.modules.inventory.controller import router as inventory_router
 from app.modules.payable.controller import router as payable_router
 from app.modules.payment_request.controller import router as payment_request_router
+from app.modules.advance_request.controller import router as advance_request_router
 from app.modules.purchase_order.controller import router as po_router
 from app.modules.purchase_order.cost_type import router as po_cost_type_router
 from app.modules.purchase_progress.controller import router as purchase_progress_router
@@ -119,6 +120,26 @@ from app.modules.sync_log.controller import router as sync_log_router
 from app.modules.legacy_datxe.controller import router as legacy_datxe_router
 from app.modules.agent_hub.controller import router as agent_hub_router  # ai-CR-036
 from app.modules.product.controller import router as product_router
+from app.modules.product.controller import (product_group_router, product_status_router,  # trang sản phẩm mẫu MISA (261207)
+                                            status_change_router as product_status_change_router)
+from app.modules.product.related_controller import router as product_related_router  # khối Bao bì, Tồn kho (261207)
+from app.modules.item_master.controller import (attribute_router as item_attribute_router,  # QLSX đợt đầu (261128)
+                                                code_type_router as item_code_type_router,
+                                                map_action_router as supplier_item_map_action_router,
+                                                router as item_master_router,
+                                                supplier_item_map_router)
+from app.modules.item_code_request.controller import router as item_code_request_router  # QLSX 261128 P2
+from app.modules.stock_doc.controller import router as stock_doc_router  # QLSX 261128 P3
+from app.modules.stock_doc.controller import txn_type_router as stock_txn_type_router  # QLSX 261128 P3
+from app.modules.customer.controller import router as customer_router  # kế hoạch 261207 P8
+from app.modules.finished_stock.controller import lot_router as finished_lot_router  # tồn thành phẩm theo lô 14/12/2026
+from app.modules.finished_stock.controller import plan_router as stock_plan_router
+from app.modules.sales_order.controller import router as sales_order_router  # kế hoạch 261207 P9
+from app.modules.production_order.controller import router as production_order_router  # kế hoạch 261207 P10–P12
+from app.modules.production_order.board_controller import router as production_board_router  # điều phối SX 11/12/2026
+from app.modules.outsource_order.controller import router as outsource_order_router  # kế hoạch 261207 P13, P14
+from app.modules.finished_bom.controller import router as finished_bom_router  # định mức thành phẩm, 261207 08/12
+from app.modules.qc_inspection.controller import router as qc_inspection_router  # kế hoạch 261207 P15
 from app.modules.purchase_history.controller import router as purchase_history_router
 from app.modules.product_price.quote_limit_controller import quote_router as product_price_quote_router  # duoc-CR-784
 from app.modules.packaging_cost.batch_purge_controller import router as packaging_batch_purge_router  # duoc-CR-784
@@ -202,6 +223,8 @@ from app.modules.vehicle_booking import approval_bridge as _vehicle_booking_brid
 #  Cùng lý do, cho Duyệt dấu: nạp lười thì phiên duyệt đầu tiên chạy xong mà phiếu
 #  không đổi trạng thái, vì lúc đó chưa ai khai hàm hook.
 from app.modules.seal_request import approval_bridge as _seal_request_bridge  # noqa: F401
+from app.modules.item_code_request import approval_bridge as _item_code_request_bridge  # noqa: F401  QLSX 261128 P2
+from app.modules.stock_doc import approval_bridge as _stock_doc_bridge  # noqa: F401  QLSX 261128 P3 lát 2
 
 def build_docs_urls(enabled: bool) -> dict:
     """Đường trang tài liệu API: mở dưới `/api/` khi bật cờ (local + dev), tắt hẳn khi không (prod).
@@ -372,7 +395,31 @@ app.include_router(dossier_type_router)
 app.include_router(dossier_applicable_router)
 app.include_router(dossier_router)
 app.include_router(supplier_router)
+#  QLSX đợt đầu: loại mã, thuộc tính, giá trị thuộc tính, gợi ý mã. Nạp TRƯỚC `product_router` cho chắc thứ tự tuyến
+#  (`/api/products/meta/...`, `/api/products/{pid}/attributes` đều hai đoạn nên không đụng `/{pid}`, nhưng giữ thói quen).
+app.include_router(item_master_router)
+app.include_router(item_code_type_router)
+app.include_router(item_attribute_router)
+#  Mã NCC gia công: đường Chốt / Bỏ chốt (`/confirm`, `/unconfirm`) nạp TRƯỚC CRUD để không rơi vào tuyến `/{oid}`.
+app.include_router(supplier_item_map_action_router)
+app.include_router(supplier_item_map_router)
+app.include_router(item_code_request_router)
+app.include_router(stock_txn_type_router)
+app.include_router(stock_doc_router)
+app.include_router(customer_router)
+app.include_router(finished_lot_router)
+app.include_router(stock_plan_router)
+app.include_router(sales_order_router)
+app.include_router(production_order_router)
+app.include_router(production_board_router)
+app.include_router(outsource_order_router)
+app.include_router(finished_bom_router)
+app.include_router(qc_inspection_router)
+app.include_router(product_related_router)
 app.include_router(product_router)
+app.include_router(product_status_change_router)
+app.include_router(product_status_router)
+app.include_router(product_group_router)
 app.include_router(role_router)
 app.include_router(report_access_router)
 app.include_router(ai_skill_router)   # bao-CR-621 Kho skill AI
@@ -436,6 +483,7 @@ app.include_router(product_price_quote_router)  # duoc-CR-784: báo giá
 app.include_router(inventory_router)
 app.include_router(payable_router)
 app.include_router(payment_request_router)
+app.include_router(advance_request_router)
 app.include_router(report_summary_router)  # TRƯỚC report_router — xem docstring đầu summary_controller.py
 app.include_router(report_router)
 app.include_router(contract_router)

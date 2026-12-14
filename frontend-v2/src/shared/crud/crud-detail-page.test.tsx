@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { FileText } from 'lucide-react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -237,5 +238,60 @@ describe('CrudDetailPage — bố cục phẳng', () => {
     build('/hr/leave-types/5?tab=lines', FLAT)
     expect(await screen.findByText('nội dung dòng con')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Lưu' })).toBeNull()
+  })
+})
+
+/** Bố cục KHỐI (07/12/2026, mẫu trang Duyệt dấu): mỗi tab thành một thẻ có tiêu đề, không còn dải tab. */
+describe('CrudDetailPage — bố cục khối', () => {
+  const BLOCKS: CrudConfig<LeaveType> = {
+    ...CONFIG,
+    detailLayout: 'blocks',
+    infoBlock: { title: 'Thông tin loại nghỉ', icon: FileText },
+    tabs: [
+      { key: 'rules', label: 'Quy tắc', render: () => <div>nội dung quy tắc</div> },
+      { key: 'history', label: 'Lịch sử', blockTitle: 'Lịch sử áp dụng', render: () => <div>nội dung lịch sử</div> },
+    ],
+  }
+
+  it('dựng mọi khối cùng lúc, có tiêu đề, không có dải tab', async () => {
+    build('/hr/leave-types/5', BLOCKS)
+    expect(await screen.findByText('Thông tin loại nghỉ')).toBeInTheDocument()
+    expect(screen.getByText('Quy tắc')).toBeInTheDocument()
+    expect(screen.getByText('Lịch sử áp dụng')).toBeInTheDocument()
+    expect(screen.getByText('nội dung quy tắc')).toBeInTheDocument()
+    expect(screen.getByText('nội dung lịch sử')).toBeInTheDocument()
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+  })
+
+  it('trang thêm mới chỉ có khối biểu mẫu (tab cần bản ghi đã lưu)', async () => {
+    build('/hr/leave-types/new', BLOCKS)
+    expect(await screen.findByText('Thông tin loại nghỉ')).toBeInTheDocument()
+    expect(screen.queryByText('nội dung quy tắc')).not.toBeInTheDocument()
+  })
+})
+
+/** Nhân bản (09/12/2026): trang Thêm mở kèm `?copyFrom=<id>` thì điền sẵn bản gốc, trừ các ô khai bỏ qua. */
+describe('CrudDetailPage — nhân bản', () => {
+  const CLONE_CONFIG: CrudConfig<LeaveType> = { ...CONFIG, clone: { omitFields: ['code'] } }
+
+  it('điền sẵn tên từ bản gốc, để trống mã, và lưu thành bản MỚI bằng POST', async () => {
+    build('/hr/leave-types/new?copyFrom=5', CLONE_CONFIG)
+    expect(await screen.findByText(/Đang nhân bản từ/)).toBeInTheDocument()
+    expect(apiGet).toHaveBeenCalledWith('/api/leave-types/5')
+    await waitFor(() => expect(screen.getByLabelText(/Tên loại nghỉ/)).toHaveValue('Phép năm'))
+    expect(screen.getByLabelText(/Mã loại nghỉ/)).toHaveValue('')
+    await userEvent.type(screen.getByLabelText(/Mã loại nghỉ/), 'moi')
+    await userEvent.click(screen.getByRole('button', { name: 'Tạo loại nghỉ' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1]).toMatchObject({ code: 'moi', name: 'Phép năm' })
+    expect(apiPatch).not.toHaveBeenCalled()
+  })
+
+  it('bỏ qua copyFrom khi màn không bật nhân bản hoặc id lạ', async () => {
+    build('/hr/leave-types/new?copyFrom=5')
+    await screen.findByRole('heading', { name: 'Thêm loại nghỉ' })
+    build('/hr/leave-types/new?copyFrom=abc', CLONE_CONFIG)
+    expect(apiGet).not.toHaveBeenCalled()
+    expect(screen.queryByText(/Đang nhân bản từ/)).toBeNull()
   })
 })

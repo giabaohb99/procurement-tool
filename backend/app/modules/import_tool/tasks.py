@@ -12,7 +12,7 @@ from app.modules.attachment.model import StoredFile
 from app.modules.notification.model import Notification
 from app.modules.packaging_cost import import_registry as packaging_imports
 
-from . import catalog_import, doc_import
+from . import catalog_import, doc_import, vtbb_data_import
 from .model import ImportBatch, ImportMode, ImportModule, ImportStatus
 
 logger = logging.getLogger(__name__)
@@ -39,6 +39,8 @@ _MODULE_LABEL = {
     ImportModule.SEAL_TYPE: "Loại con dấu",
     ImportModule.VEHICLE_BOOKING: "Yêu cầu đặt xe",
     ImportModule.SEAL_REQUEST: "Yêu cầu đóng dấu",
+    ImportModule.SUPPLIER_ITEM_MAP: "Mã NCC gia công",
+    ImportModule.VTBB_DATA: "Data VTBB (mã hàng + thuộc tính)",
 }
 
 
@@ -69,7 +71,9 @@ def run_import(batch_id: int) -> dict:
         wb = _load_workbook(sf)
 
         # Khảo sát + ĐMH nay đi MẪU CHUẨN (doc_import), không còn Misa (CR-176).
-        if packaging_imports.is_packaging_module(batch.module):     # duoc-CR-784: định mức, báo giá VTBB, Sổ Misa
+        if batch.module == ImportModule.VTBB_DATA:     # QLSX 261128: đọc thẳng sheet Data VTBB của tệp DRIVE gốc
+            vtbb_data_import.run(db, batch, wb, apply=(batch.mode == ImportMode.APPLY))
+        elif packaging_imports.is_packaging_module(batch.module):     # duoc-CR-784: định mức, báo giá VTBB, Sổ Misa
             packaging_imports.get_importer(batch.module).run(db, batch, wb, apply=(batch.mode == ImportMode.APPLY))
         elif catalog_import.is_catalog_module(batch.module):
             catalog_import.run(db, batch, wb, apply=(batch.mode == ImportMode.APPLY))
@@ -131,6 +135,9 @@ def precheck_headers(module: int, wb) -> None:
     """Đối chiếu dòng tiêu đề của file với bảng đã chọn — sai thì raise
     `ImportValidationError`. Dùng để chặn NGAY tại bước upload (đồng bộ), không
     phải đợi chạy nền rồi mới biết chọn nhầm phân hệ/bảng."""
+    if module == ImportModule.VTBB_DATA:    # QLSX 261128: tệp DRIVE gốc, kiểm sheet + bố cục bốn khối
+        vtbb_data_import.precheck(wb)
+        return
     if packaging_imports.is_packaging_module(module):    # duoc-CR-784: kiểm sheet + dòng tiêu đề ngay lúc tải lên
         packaging_imports.get_importer(module).precheck(wb)
         return

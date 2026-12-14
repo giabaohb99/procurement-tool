@@ -5,7 +5,7 @@ from app.modules.notification.service import trigger_notification
 
 from app.core.bulk_delete import ensure_all_draft
 from app.core.audit import resolve_actor, resolve_actor_profile
-from app.core.auth import get_perm_profile, require
+from app.core.auth import get_perm_profile, require, user_has_permission
 from app.core.base_controller import apply_filters, apply_range_filters, apply_equals, apply_sort_from_request, pagination
 from app.core.database import get_db
 from app.core.response import success
@@ -94,6 +94,9 @@ def _out(db: Session, req: PaymentRequest) -> dict:
         sync_by_line = {r["line_id"]: r for r in plan["lines"]}
         d["out_of_sync"] = plan["out_of_sync"]
     d["lines"] = [_line(db, ln, misa_by_po, sync_by_line.get(ln.id)) for ln in lines]
+    #  Khối "Đã tạm ứng": phiếu tạm ứng cấn trừ trên phiếu này + còn phải chi / phải hoàn lại công ty.
+    from app.modules.advance_request.service import settlement_of_payment_request
+    d["advance_settlement"] = settlement_of_payment_request(db, req)
     return d
 
 
@@ -267,6 +270,14 @@ def create_(data: PRequestCreate, db: Session = Depends(get_db),
     """Tạo YCTT từ các dòng công nợ trong phạm vi được xem."""
     service.ensure_payables_in_scope(db, user, [ln.payable_id for ln in data.lines])
     reqs = service.create_requests(db, data, user.id)
+    if data.advance_offsets:
+        #  Cấn trừ tạm ứng của đơn: người tạo phải có quyền xem phiếu tạm ứng và phiếu đó trong phạm vi của họ.
+        from app.modules.advance_request import controller as advance_controller
+        from app.modules.advance_request import service as advance_service
+        if not user_has_permission(db, user, "advance_request", "read"):
+            raise HTTPException(403, "Chưa có quyền xem đề nghị tạm ứng nên không cấn trừ được")
+        advance_controller._ensure_advances_readable(db, user, [o.advance_id for o in data.advance_offsets])
+        advance_service.attach_on_create(db, reqs, data.advance_offsets, user.id)
     return success([_out(db, r) for r in reqs],
                    f"Đã tạo {len(reqs)} phiếu yêu cầu thanh toán", 201)
 

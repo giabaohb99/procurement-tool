@@ -47,6 +47,7 @@ export const ENTITIES = [
   'payable',
   'payment',
   'payment_request',
+  'advance_request',
   'report',
   'setting',
   'category_assignee',
@@ -176,6 +177,25 @@ export const ENTITIES = [
   'packaging_bom',
   // bao-CR-800 — giá nguyên liệu (sản phẩm nhóm NL) cấp quyền riêng, tách khỏi các màn VTBB.
   'packaging_material_price',
+  // QLSX đợt đầu (kế hoạch 261128) — bảng mã DEGO ↔ mã NCC gia công; QLDL chốt bằng quyền `approve`.
+  'supplier_item_map',
+  // QLSX 261128 P2 — phiếu khai mã mới có duyệt; Kế toán ghi mã MISA bằng quyền `write`.
+  'item_code_request',
+  // QLSX 261128 P3 — phiếu kho; ghi sổ bằng quyền `approve`.
+  'stock_doc',
+  // Kế hoạch 261207 — chuỗi Đơn hàng CRM → điều phối sản xuất gia công. `production_price` chỉ là cờ thấy giá bán trên đơn
+  // sản xuất (nhóm Giá vốn và QLSX).
+  'customer',
+  'sales_order',
+  'production_order',
+  'outsource_order',
+  'qc_inspection',
+  'production_price',
+  // Điều phối sản xuất (10/12/2026): write = Admin sản xuất duyệt, approve = QLSX duyệt và phân bổ nhân viên điều phối.
+  'production_dispatch',
+  // Tồn kho thành phẩm theo lô (14/12/2026); `stock_plan`: approve = Điều phối sản xuất duyệt / trả lại, write = xuất kho.
+  'finished_lot',
+  'stock_plan',
   // bao-CR-470 — Tra cứu giá hải quan (khớp ENTITIES của backend, canh bởi
   // test_dong_bo_giao_dien_v2.py).
   'customs_price',

@@ -63,6 +63,7 @@ lấy từ [bảng fit-gap 30/10/2026](nghien-cuu/11-do-phu-thu-mua-kho-so-voi-e
 | [chuc-nang/19-bao-cao-thuc-hien-ycbg.md](chuc-nang/19-bao-cao-thuc-hien-ycbg.md) | Khối Báo cáo thực hiện trên chi tiết YCBG | chưa ghi (đầu tệp: bản 1.0, 12/09/2026) |
 | [chuc-nang/20-hdsd-lap-bo-tai-khoan-phong-tu-mua-hang.md](chuc-nang/20-hdsd-lap-bo-tai-khoan-phong-tu-mua-hang.md) | Hướng dẫn lập bộ tài khoản phòng tự mua hàng và công ty con | chưa ghi |
 | [chuc-nang/21-tac-dong-gia-bao-bi.md](chuc-nang/21-tac-dong-gia-bao-bi.md) | Giá nguyên vật liệu sản xuất: công thức, sổ giá, luật giá cũ / mới, sáu màn (Tác động giá, Tổng hợp theo sản phẩm, Bảng giá VTBB + báo giá, Giá mua gần nhất, Lịch sử mua hàng, Định mức bao bì), xóa dữ liệu theo lô nhập, hai giao diện (duoc-CR-784) | Hiệu lực (chỉ trên dev) |
+| [chuc-nang/22-de-nghi-tam-ung.md](chuc-nang/22-de-nghi-tam-ung.md) | Đề nghị tạm ứng thu mua (PĐNTU): user story, vòng đời, quyền, luật cấn trừ vào yêu cầu thanh toán, bảng, API, màn hình, câu hỏi chờ chốt | Nháp (bản xem thử trên local, chưa commit) |
 | [du-lieu/erpnext-01-huong-dan-mua-hang-den-thanh-toan-va-kho.pdf](du-lieu/erpnext-01-huong-dan-mua-hang-den-thanh-toan-va-kho.pdf) | Bản PDF của hướng dẫn ERPNext 01 | chưa ghi |
 | [kiem-thu/00-muc-luc.md](kiem-thu/00-muc-luc.md) | Mục lục kịch bản kiểm thử tay dải `bao` | chưa ghi |
 | [kiem-thu/01-chung-tu-lien-quan-ycmh.md](kiem-thu/01-chung-tu-lien-quan-ycmh.md) | Thẻ Chứng từ liên quan trên YCMH (bao-CR-422) | chưa ghi |

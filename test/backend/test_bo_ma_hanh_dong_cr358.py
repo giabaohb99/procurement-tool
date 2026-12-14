@@ -68,6 +68,28 @@ DYNAMIC_ACTION_SITES: dict[str, tuple[str, ...]] = {
     #  `f"tool:{name}"` của công cụ trợ lý (HỌ mã) + thao tác chủ khóa kết nối AI (ai-CR-221).
     "modules/agent_hub/erp.py::audit": ("tool:list_purchase_orders", "key_reveal", "key_enable", "key_disable"),
     "modules/category_assignee/service.py::bulk_upsert": ("create", "update"),
+    #  Phiếu đề nghị tạm ứng thu mua: bốn bước chuyển trạng thái đi chung một hàm.
+    "modules/advance_request/service.py::_move": ("submitted", "approved", "reject", "paid"),
+    #  QLSX 261128 P1: chốt / bỏ chốt cặp mã NCC gia công ghi nhật ký trong cùng giao dịch với sổ vết quyết định.
+    "modules/item_master/controller.py::_change_status": ("approve", "update"),
+    #  Kế hoạch 261207: đổi trạng thái mã hàng — cần duyệt thì gửi duyệt, không thì sửa ngay.
+    "modules/product/status_service.py::request_change": ("submit", "update"),
+    #  QLSX 261128 P2: mọi bước của phiếu khai mã mới đi qua `_done` (ghi nhật ký + commit một lần).
+    "modules/item_code_request/controller.py::_done": ("create", "update", "submit", "approve", "return", "cancel",
+                                                       "activate_item_code"),
+    #  QLSX 261128 P3: mọi bước của phiếu kho đi qua `_done`.
+    "modules/stock_doc/controller.py::_done": ("create", "update", "post_stock_doc", "cancel"),
+    #  Kế hoạch 261207: mỗi chứng từ của chuỗi đơn hàng CRM → điều phối đi qua `_done` (ghi nhật ký + commit một lần).
+    "modules/sales_order/controller.py::_done": ("create", "update", "submit", "approve", "return", "reject", "cancel",
+                                                 "request_production", "withdraw_production"),
+    #  Điều phối sản xuất (10/12/2026): hai bước duyệt, trả về chỉnh sửa, đổi nhân viên điều phối cũng đi qua `_done`.
+    "modules/production_order/controller.py::_done": ("update", "confirm_production", "reject", "cancel", "approve",
+                                                       "return", "assign"),
+    #  Phương án dùng tồn kho (14/12/2026): duyệt, trả lại, luân chuyển, xuất kho đi qua `_done`.
+    "modules/finished_stock/controller.py::_done": ("approve", "return", "transfer_stock", "issue_stock"),
+    "modules/outsource_order/controller.py::_done": ("create", "update", "send_supplier", "record_output", "completed",
+                                                     "cancel"),
+    "modules/qc_inspection/controller.py::_done": ("create", "update"),
     #  duoc-CR-761: xếp ca theo ngày — đặt / áp hàng loạt / chép tuần ghi `update`, gỡ ca về mẫu tuần ghi `delete`.
     "modules/work_schedule/shift_controller.py::_finish": ("update", "delete"),
     #  bao-CR-621: nhập gói skill — tạo mới hay thay gói cho skill trùng tên.

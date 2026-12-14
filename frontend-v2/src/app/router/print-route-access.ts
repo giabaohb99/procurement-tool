@@ -56,6 +56,10 @@ export const PRINT_ROUTE_ACCESS: Readonly<Record<string, PrintRouteAccess>> = {
     entity: 'payment_request',
     action: 'print', // GET /api/payment-requests/{id}/print
   },
+  [appRoutes.finance.advanceRequestPrint(':id')]: {
+    entity: 'advance_request',
+    action: 'print', // GET /api/advance-requests/{id}/print
+  },
   [appRoutes.document.documentPrint(':id')]: {
     flow: 'Backend gác lớp văn bản (doc_reader + ensure_can): người duyệt trong luồng không có vai trò Văn bản vẫn phải mở được.',
   },

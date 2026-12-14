@@ -53,6 +53,11 @@ export const IMPORT_MODULE_SEAL_TYPE = 22
 // Chứng từ header-only — Đặt xe + Duyệt dấu.
 export const IMPORT_MODULE_VEHICLE_BOOKING = 23
 export const IMPORT_MODULE_SEAL_REQUEST = 24
+// QLSX đợt đầu (kế hoạch 261128 P1 mục 1.8): bảng mã NCC gia công → mã DEGO.
+export const IMPORT_MODULE_SUPPLIER_ITEM_MAP = 25
+// Sheet Data VTBB của tệp DRIVE ĐẦU VÀO SX (đọc thẳng tệp gốc, không có tệp mẫu) — nạp ở màn Sản phẩm & Vật tư, nên KHÔNG có
+// trong `IMPORT_MODULE_OPTIONS`; chỉ cần nhãn để trang lô nhập hiện chữ.
+export const IMPORT_MODULE_VTBB_DATA = 26
 
 export const IMPORT_MODULE_LABELS: Record<number, string> = {
   [IMPORT_MODULE_SURVEY]: 'Khảo sát',
@@ -76,6 +81,8 @@ export const IMPORT_MODULE_LABELS: Record<number, string> = {
   [IMPORT_MODULE_SEAL_TYPE]: 'Loại con dấu',
   [IMPORT_MODULE_VEHICLE_BOOKING]: 'Yêu cầu đặt xe',
   [IMPORT_MODULE_SEAL_REQUEST]: 'Yêu cầu đóng dấu',
+  [IMPORT_MODULE_SUPPLIER_ITEM_MAP]: 'Mã NCC gia công',
+  [IMPORT_MODULE_VTBB_DATA]: 'Data VTBB (mã hàng + thuộc tính)',
 }
 
 /**
@@ -102,6 +109,7 @@ export const IMPORT_MODULE_OPTIONS: {
   { value: IMPORT_MODULE_PRODUCT, label: 'Sản phẩm & Vật tư', moduleId: 'production', hasTemplate: true },
   { value: IMPORT_MODULE_UNIT, label: 'Đơn vị tính', moduleId: 'production', hasTemplate: true },
   { value: IMPORT_MODULE_ITEM_GROUP, label: 'Phân loại VTBB', moduleId: 'production', hasTemplate: true },
+  { value: IMPORT_MODULE_SUPPLIER_ITEM_MAP, label: 'Mã NCC gia công', moduleId: 'production', hasTemplate: true },
   { value: IMPORT_MODULE_WAREHOUSE, label: 'Danh mục kho', moduleId: 'inventory', hasTemplate: true },
   { value: IMPORT_MODULE_VEHICLE, label: 'Xe', moduleId: 'vehicle-booking', hasTemplate: true },
   { value: IMPORT_MODULE_DRIVER, label: 'Tài xế', moduleId: 'vehicle-booking', hasTemplate: true },

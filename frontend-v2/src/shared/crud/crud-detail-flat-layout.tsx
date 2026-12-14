@@ -81,7 +81,7 @@ export function CrudDetailFlatLayout({
               <Badge
                 key={chip.text}
                 variant={chip.tone === 'ok' ? 'default' : 'outline'}
-                className={cn('shrink-0', chip.tone === 'code' && 'font-mono')}
+                className={cn('shrink-0', chip.tone === 'code' && 'font-mono', chip.className)}
               >
                 {chip.icon && <chip.icon />}
                 {chip.text}

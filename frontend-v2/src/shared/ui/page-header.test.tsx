@@ -34,4 +34,11 @@ describe('PageHeader + breadcrumb', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only')
     expect(screen.getByText('Tab con')).toBeVisible()
   })
+
+  it('showTitle keeps a duplicate title visible (Sản phẩm & Vật tư, 09/12/2026), but hideTitle still wins', () => {
+    renderWith('Sản phẩm & Vật tư', <PageHeader title="Sản phẩm & Vật tư" showTitle />)
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveClass('sr-only')
+    renderWith('Sản phẩm & Vật tư', <PageHeader title="Sản phẩm & Vật tư" showTitle hideTitle />)
+    expect(screen.getAllByRole('heading', { level: 1 })[1]).toHaveClass('sr-only')
+  })
 })

@@ -29,6 +29,8 @@ export interface ProductOption {
   name: string
   item_group: string
   unit: string
+  /** Tên pháp lý của mã HH — đơn hàng CRM điền ngay khi chọn mã. */
+  legal_name?: string
 }
 
 export const inventoryCatalogApi = {

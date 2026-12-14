@@ -13,7 +13,7 @@ Tệp này giữ phần Swagger không nói được: **quyền, phạm vi, lu�
 
 **Phong bì chung:** mọi đường trả `{success, message, data}`; lỗi trả `{success: false, error: {code, message, details}}`.
 
-> Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 05/11/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
+> Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 07/12/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
 
 Mã backend: `customs`; danh mục dựng bằng `make_crud_router`: `/api/customs-formulation-codes`, `/api/customs-kind-keywords`, `/api/customs-regulations`, `/api/customs-search-synonyms`
 
@@ -59,7 +59,7 @@ Mã backend: `customs`; danh mục dựng bằng `make_crud_router`: `/api/custo
 | POST | `/api/customs/export-batches/{bid}/cancel` | Dừng lô đang chờ / chạy | `customs_price.export` | chỉ người xuất | màn Lô xuất |
 | GET | `/api/customs/export-batches/{bid}/files/{part}` | Tải một tệp của lô | `customs_price.export` | người xuất hoặc phạm vi tất cả | màn Lô xuất |
 | GET | `/api/customs/importers` | get importers | `customs_price.read` |  | tự dò: v2 `procurement` |
-| GET | `/api/customs/imports` | list batches | `customs_price.read` |  | tự dò: v2 `procurement` |
+| GET | `/api/customs/imports` | Lịch sử nạp. | `customs_price.read` |  | tự dò: v2 `procurement` |
 | POST | `/api/customs/imports` | Tải lên MỘT hoặc NHIỀU tệp của cùng một lần kết xuất → mỗi tệp một lô CHẠY THỬ. | `customs_price.write` |  | tự dò: v2 `procurement` |
 | GET | `/api/customs/imports/{bid}` | get batch | `customs_price.read` |  | tự dò: v2 `procurement` |
 | POST | `/api/customs/imports/{bid}/commit` | Ghi thật từ một lô chạy thử đã xong — dùng lại đúng tệp, không tải lại. | `customs_price.write` |  | tự dò: v2 `procurement` |
@@ -69,14 +69,14 @@ Mã backend: `customs`; danh mục dựng bằng `make_crud_router`: `/api/custo
 | GET | `/api/customs/imports/{bid}/rows` | batch rows | `customs_price.read` |  | tự dò: v2 `procurement` |
 | GET | `/api/customs/imports/{bid}/rows/summary` | batch row summary | `customs_price.read` |  | tự dò: v2 `procurement` |
 | POST | `/api/customs/kinds/retag` | Gắn lại hoạt chất + hàm lượng + nhãn Thành phẩm/Nguyên liệu cho MỌI dòng. | `customs_price.write` |  | tự dò: v2 `procurement` |
-| GET | `/api/customs/lines` | get lines | `customs_price.read` |  | tự dò: v2 `procurement` |
+| GET | `/api/customs/lines` | Danh sách dòng hàng. | `customs_price.read` |  | tự dò: v2 `procurement` |
 | GET | `/api/customs/lines/export` | export lines (xuất ngay, tối đa 50.000 dòng) | `customs_price.export` |  | màn Danh sách |
 | GET | `/api/customs/lines/{line_id}` | get line | `customs_price.read` |  | tự dò: v2 `procurement` |
 | PATCH | `/api/customs/lines/{line_id}` | bao-CR-608 — sửa tay một dòng; chụp bản trước khi sửa vào `tab_customs_line_change`. | `customs_price.write` |  | tự dò: v2 `procurement` |
 | DELETE | `/api/customs/lines/{line_id}` | bao-CR-608 — xóa tay một dòng; chụp bản trước khi xóa vào `tab_customs_line_change`. | `customs_price.delete` |  | tự dò: v2 `procurement` |
 | GET | `/api/customs/options` | get options | `customs_price.read` |  | tự dò: v2 `procurement` |
 | GET | `/api/customs/parties` | get parties | `customs_price.read` |  | tự dò: v2 `procurement` |
-| GET | `/api/customs/pesticides` | list pesticides | `customs_price.read` |  | tự dò: v2 `procurement` |
+| GET | `/api/customs/pesticides` | Danh sách thuốc BVTV. | `customs_price.read` |  | tự dò: v2 `procurement` |
 | POST | `/api/customs/pesticides` | create pesticide | `customs_pesticide.create` |  | tự dò: v2 `procurement` |
 | GET | `/api/customs/pesticides/export` | Xuất Excel mục "Thuốc BVTV" — đặt TRƯỚC `/{pesticide_id}` để "export" không bị nuốt làm id. | `customs_price.export` |  | tự dò: v2 `procurement` |
 | POST | `/api/customs/pesticides/import` | Nạp danh mục từ tệp `thuoc-bvtv.json`/`thuoc-bvtv.xlsx` của bản cào, HOẶC tệp hệ thống tự xuất (C1, 02/10/2026): tệp xuất TOÀN BỘ / bản cào gốc → THAY TOÀN BỘ như trước giờ; tệp xuất THEO TRANG (sheet ẩn `_xuat`… | `customs_pesticide.write` |  | tự dò: v2 `procurement` |

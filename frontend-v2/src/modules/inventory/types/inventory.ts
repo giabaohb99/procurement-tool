@@ -14,6 +14,8 @@
 export interface InventoryItem {
   id: number
   company_id: number
+  /** Tên công ty máy chủ trả kèm (người xem không có quyền danh mục Công ty vẫn đọc được). */
+  company_name?: string
   /** Mã kho — `tab_inventory` neo bằng MÃ, không có cột id kho. */
   warehouse_code: string
   /** Mã sản phẩm — hạt dữ liệu chung của cả hệ (xem D-025). */
@@ -26,6 +28,10 @@ export interface InventoryItem {
   avg_cost: number
   /** Giá trị tồn = Σ(qty × đơn giá nhập), backend tính sẵn. */
   value: number
+  /** QLSX 261128 P3: tồn tạm, tồn lỗi; tồn có thể sản xuất = thực tế + tạm. Máy chủ cũ chưa trả thì không có. */
+  qty_temp?: number
+  qty_defect?: number
+  qty_available?: number
 }
 
 /** Một dòng sổ phát sinh nhập/xuất. `qty > 0` = nhập, `< 0` = xuất / điều chỉnh giảm. */
@@ -45,6 +51,8 @@ export interface InventoryMove {
   at: string
   /** Họ tên người thao tác, backend join sẵn; rỗng thì trả "Hệ thống". */
   operator_name: string
+  /** QLSX 261128 P3: thương hiệu / phòng ban đặt hàng ghi trên dòng sổ (chưa là chiều của tồn, chờ chốt T1). */
+  brand_code?: string
 }
 
 /**
@@ -60,6 +68,7 @@ export const QTY_STATUS_OPTIONS = [
 const MOVE_KIND_LABELS: Record<string, string> = {
   gr: 'Nhập kho (nhận hàng)',
   adjust: 'Điều chỉnh tay',
+  stock_doc: 'Phiếu kho',
 }
 
 export function moveKindLabel(refType: string): string {

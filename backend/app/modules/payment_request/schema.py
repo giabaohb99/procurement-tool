@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from app.modules.employee.field_limits import Str10, Str20, Str50, Str255
 
 
@@ -18,6 +18,13 @@ class LineIn(BaseModel):
     offset_amount: float | None = None
 
 
+class AdvanceOffsetIn(BaseModel):
+    """Phần cấn trừ MỘT phiếu đề nghị tạm ứng vào phiếu này (xem `advance_request.service.attach_on_create`)."""
+
+    advance_id: int
+    amount: float = Field(0, ge=0, le=999_999_999_999)
+
+
 class PRequestCreate(BaseModel):
     request_date: Str10 = ""
     note: str = ""
@@ -32,6 +39,8 @@ class PRequestCreate(BaseModel):
     # bao-CR-553 — Trưởng bộ phận in trên phiếu (id NHÂN SỰ, 0 = trưởng phòng của người lập)
     head_of_dept_id: int = 0
     head_of_dept: Str255 = ""
+    # Tạm ứng đã chi cho đơn được cấn trừ trên phiếu: tổng đề nghị giữ nguyên, bản in tính còn phải chi / phải hoàn.
+    advance_offsets: list[AdvanceOffsetIn] = Field(default_factory=list, max_length=100)
 
 
 class PRequestUpdate(BaseModel):

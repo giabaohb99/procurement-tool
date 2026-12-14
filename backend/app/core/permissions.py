@@ -8,7 +8,7 @@ ENTITIES = [
     "warehouse", "unit", "item_group", "brand",
     "supplier", "product", "contract",
     "purchase_request", "survey", "purchase_order", "goods_receipt",
-    "inventory", "payable", "payment", "payment_request",
+    "inventory", "payable", "payment", "payment_request", "advance_request",
     "report", "setting", "category_assignee", "survey_request", "import", "backup",
     "help_article", "ticket", "mailbox",
     # Phân hệ Văn thư
@@ -167,6 +167,27 @@ ENTITIES = [
     # bao-CR-800 (chủ dự án 27/11/2026): giá NGUYÊN LIỆU (sản phẩm nhóm NL) cấp quyền riêng — có bộ phận được xem, có bộ phận
     # không. Các khóa VTBB ở trên không còn thấy mã nguyên liệu (`packaging_cost/material_scope.py`).
     "packaging_material_price",
+    # QLSX đợt đầu (kế hoạch 261128, câu 11 chốt 30/11/2026): bảng đối chiếu mã DEGO ↔ mã NCC gia công. QLDL khai và CHỐT
+    # (`approve`); chỉ cặp đã chốt dùng để tự đổi mã khi nạp tồn / công nợ NCC gửi.
+    "supplier_item_map",
+    # QLSX đợt đầu (kế hoạch 261128 P2): phiếu khai mã mới có duyệt. create = người khai (Thiết kế, ĐP VTBB, Thu mua, QLDL)
+    # · approve = người duyệt (tạm chốt A1) · write = Kế toán ghi mã MISA, hệ kích hoạt mã · cancel = hủy phiếu người khác.
+    "item_code_request",
+    # QLSX đợt đầu (kế hoạch 261128 P3): phiếu kho (nhập khác, xuất ngoài sản xuất, chuyển kho, đầu kỳ). create / write = lập,
+    # sửa nháp · approve = GHI SỔ (chặn tồn âm) · cancel = hủy nháp của người khác.
+    "stock_doc",
+    # Kế hoạch 261207 (07/12/2026): chuỗi Đơn hàng CRM → điều phối sản xuất gia công.
+    # customer: hồ sơ khách (phạm vi theo người phụ trách). sales_order: đơn hàng — approve = TBP thương hiệu duyệt (có hạn
+    # mức), print = in đơn. production_order: đơn sản xuất — write = 7 nhóm kiểm, điều chỉnh; approve = QLSX xác nhận / từ chối;
+    # cancel = hủy đơn. outsource_order: lệnh gia công, phiếu chuyển vật tư, báo có hàng. qc_inspection: yêu cầu và phiếu KTCL,
+    # nhập kho thành phẩm. production_price: chỉ `read` — thấy GIÁ BÁN trên đơn sản xuất (chốt 07/12: nhóm Giá vốn và QLSX).
+    "customer", "sales_order", "production_order", "outsource_order", "qc_inspection", "production_price",
+    # Điều phối sản xuất (10/12/2026, như điều phối YCMH): luồng duyệt tiếp nhận đơn sản xuất. write = Admin sản xuất duyệt
+    # bước 1; approve = Quản lý sản xuất duyệt bước 2 và phân bổ nhân viên điều phối từng dòng; read = xem luồng duyệt.
+    "production_dispatch",
+    # Tồn kho thành phẩm theo lô (14/12/2026). finished_lot: xem lô, khai lô tồn đầu (create), sửa số lô / HSD (write).
+    # stock_plan: phương án dùng tồn kho cho đơn hàng — approve = Điều phối sản xuất duyệt / trả lại, write = luân chuyển, xuất kho.
+    "finished_lot", "stock_plan",
     # Tra cứu giá hải quan (bao-CR-470, doc/erp/hai-quan). MỘT khóa cho cả màn tra cứu:
     # read = xem danh sách + biểu đồ · write = nạp tệp GTT02 · delete = hoàn tác lô.
     # Không vai trò nào tự có — đại ca tick tay trên màn Phân quyền (xem `_SYS_ENTITIES`).
@@ -233,6 +254,7 @@ ENTITY_LABELS = {
     "payable": "Công nợ",
     "payment": "Thanh toán",
     "payment_request": "Yêu cầu thanh toán",
+    "advance_request": "Đề nghị tạm ứng",
     "report": "Báo cáo",
     "setting": "Cấu hình hệ thống",
     "category_assignee": "Phân công phụ trách (theo phân loại)",
@@ -296,6 +318,18 @@ ENTITY_LABELS = {
     "packaging_history": "Giá NVL sản xuất › Lịch sử mua hàng",
     "packaging_bom": "Giá NVL sản xuất › Định mức bao bì",
     "packaging_material_price": "Giá NVL sản xuất › Bảng giá nguyên liệu",
+    "supplier_item_map": "Sản xuất › Mã NCC gia công",
+    "item_code_request": "Sản xuất › Khai báo mã mới",
+    "stock_doc": "Kho › Phiếu kho",
+    "customer": "CRM › Khách hàng",
+    "sales_order": "CRM › Đơn hàng",
+    "production_order": "Sản xuất › Đơn sản xuất (điều phối)",
+    "outsource_order": "Sản xuất › Lệnh gia công",
+    "qc_inspection": "Sản xuất › Kiểm tra chất lượng",
+    "production_price": "Sản xuất › Xem giá bán trên đơn sản xuất",
+    "production_dispatch": "Sản xuất › Duyệt điều phối đơn sản xuất",
+    "finished_lot": "Kho › Tồn kho thành phẩm theo lô",
+    "stock_plan": "Kho › Phương án dùng tồn kho cho đơn hàng",
     "agent_task": "Trợ lý Telegram › Việc của bot",
     "agent_group": "Trợ lý AI › Quản lý nhóm chat của bot",
     "agent_ops": "Trợ lý Telegram › Nhận tin vận hành của bot",

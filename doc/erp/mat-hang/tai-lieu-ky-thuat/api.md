@@ -13,7 +13,7 @@ Tệp này giữ phần Swagger không nói được: **quyền, phạm vi, lu�
 
 **Phong bì chung:** mọi đường trả `{success, message, data}`; lỗi trả `{success: false, error: {code, message, details}}`.
 
-> Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 05/11/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
+> Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 10/12/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
 
 Mã backend: `product`; danh mục dựng bằng `make_crud_router`: `/api/units`, `/api/item-groups`, `/api/brands`
 
@@ -35,14 +35,25 @@ Mã backend: `product`; danh mục dựng bằng `make_crud_router`: `/api/units
 | GET | `/api/item-groups/{oid}` | Xem một dòng phân loại VTBB/NL theo id. | `item_group.read` | `get_scoped` |  |
 | PATCH | `/api/item-groups/{oid}` | Sửa một dòng phân loại VTBB/NL; chỉ ghi các ô gửi lên, ghi nhật ký. | `item_group.write` | `get_scoped` |  |
 | DELETE | `/api/item-groups/{oid}` | Xóa một dòng phân loại VTBB/NL; danh mục có xóa mềm thì chỉ đánh dấu, đang được nơi khác dùng thì chặn. | `item_group.delete` | `get_scoped` |  |
-| GET | `/api/products` | list products | `product.read` |  | tự dò: v2 `dossier`, v2 `inventory`, v2 `procurement`, v2 `production` |
-| POST | `/api/products` | create product | `product.create` |  | tự dò: v2 `dossier`, v2 `inventory`, v2 `procurement`, v2 `production` |
+| POST | `/api/product-status-changes/{change_id}/approve` | Duyệt yêu cầu đổi trạng thái: mã chuyển sang trạng thái đích. | `product.approve` |  | tự dò: v2 `production` |
+| POST | `/api/product-status-changes/{change_id}/cancel` | Người gửi tự hủy bỏ yêu cầu đổi trạng thái còn mở (chờ duyệt, hoặc đang được yêu cầu chỉnh sửa). | `product.write` |  | tự dò: v2 `production` |
+| POST | `/api/product-status-changes/{change_id}/reject` | Hủy bỏ yêu cầu đổi trạng thái (bắt buộc ghi chú), kể cả yêu cầu đang chờ người gửi chỉnh sửa: mã giữ trạng thái cũ. | `product.approve` |  | tự dò: v2 `production` |
+| POST | `/api/product-status-changes/{change_id}/return` | Yêu cầu chỉnh sửa (bắt buộc ghi chú): trả về người gửi, mã giữ trạng thái cũ; người gửi sửa rồi gửi lại. | `product.approve` |  | tự dò: v2 `production` |
+| GET | `/api/products` | Danh sách sản phẩm / vật tư, lọc theo cột, nhóm mã hàng, Nhóm VTHH, yêu cầu chờ duyệt; tìm theo mã hoặc tên. | `product.read` |  | tự dò: v2 `dossier`, v2 `inventory`, v2 `procurement`, v2 `production` |
+| POST | `/api/products` | Tạo sản phẩm / vật tư. | `product.create` |  | tự dò: v2 `dossier`, v2 `inventory`, v2 `procurement`, v2 `production` |
 | DELETE | `/api/products` | bulk delete products | `product.delete` | `apply_scope` | tự dò: v2 `dossier`, v2 `inventory`, v2 `procurement`, v2 `production` |
 | GET | `/api/products/export/csv` | export products csv | `product.export` | `apply_scope` |  |
+| GET | `/api/products/export/xlsx` | Xuất Excel danh sách sản phẩm / vật tư theo đúng bộ lọc, ô tìm và thứ tự đang áp trên màn danh sách. | `product.export` | `apply_scope` | tự dò: v2 `production` |
 | POST | `/api/products/import/csv` | import products csv | `product.import` |  |  |
-| GET | `/api/products/{pid}` | get product | `product.read` |  |  |
-| PATCH | `/api/products/{pid}` | update product | `product.write` |  |  |
+| GET | `/api/products/meta/code-available` | Kiểm mã sản phẩm còn trống không (so không phân biệt hoa thường) — ô Mã sản phẩm gọi khi rời ô, trước khi lưu. | `product.read` |  | tự dò: v2 `production` |
+| GET | `/api/products/{pid}` | Chi tiết một sản phẩm / vật tư, kèm loại mã và `code_edit` (chỉ Quản trị hệ thống sửa được mã; kèm nơi mã đang dùng). | `product.read` |  |  |
+| PATCH | `/api/products/{pid}` | Sửa sản phẩm / vật tư (không đổi trạng thái). | `product.write` |  |  |
 | DELETE | `/api/products/{pid}` | delete product | `product.delete` | `get_scoped` |  |
+| GET | `/api/products/{pid}/outsource-history` | Nhận hàng gia công của một mã thành phẩm: các lệnh gia công, NCC, SL đặt / có hàng / đã nhập kho, ngày nhận, lô. | `outsource_order.read` | `apply_scope` | v2 `production` (trang sản phẩm) |
+| GET | `/api/products/{pid}/packaging` | Bao bì và định mức của một mã: thành phần định mức bao bì, vật tư liên kết, thành phẩm đang dùng mã này. | `product.read` |  | v2 `production` (trang sản phẩm) |
+| GET | `/api/products/{pid}/status-changes` | Lịch sử đổi trạng thái của một mã: từ, sang, lý do, người gửi, người duyệt, kết quả; mới nhất trước. | `product.read` |  | tự dò: v2 `production`, v2 dùng chung |
+| POST | `/api/products/{pid}/status-changes` | Gửi đổi trạng thái kèm lý do. | `product.write` |  | tự dò: v2 `production`, v2 dùng chung |
+| GET | `/api/products/{pid}/stock` | Tồn kho của một mã: tồn hiện tại theo pháp nhân và kho, tồn đầu kỳ / nhập / xuất / cuối kỳ của tháng chọn. | `inventory.read` | `apply_scope` | tự dò: v2 `production` |
 | GET | `/api/units` | Danh sách đơn vị tính, có lọc và phân trang. | `unit.read` | `apply_scope` | tự dò: v2 `procurement`, v2 `production` |
 | POST | `/api/units` | Thêm một dòng đơn vị tính; chặn trùng mã, ghi nhật ký. | `unit.create` |  | tự dò: v2 `procurement`, v2 `production` |
 | GET | `/api/units/export/csv` | Xuất đơn vị tính ra tệp CSV theo bộ lọc đang chọn. | `unit.export` | `apply_scope` |  |
@@ -68,3 +79,6 @@ Chưa có.
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
 | 03/11/2026 | bao-CR-712 | Dựng bản đầu từ mã |
+| 08/12/2026 | chưa cấp (kế hoạch 261207) | Thêm hai đường khối trang sản phẩm `/packaging`, `/stock`; bộ thuộc tính loại mã nhận thêm trường `section` (nhóm hiển thị) |
+| 08/12/2026 | chưa cấp (kế hoạch 261207) | Thêm `/outsource-history` và ba đường Định mức thành phẩm `/finished-bom`; thông số NCC gia công nhận thêm cờ `consume_whole_packs` (trừ theo thùng chẵn) |
+| 09/12/2026 | chưa cấp (kế hoạch 261207) | Thêm `/api/products/export/xlsx` cho nút Xuất Excel; danh sách và tệp xuất dùng chung một bộ lọc |

@@ -656,6 +656,10 @@ def _get_file_with_permission(db: Session, user, link_id: int,
         raise HTTPException(404, "Không tìm thấy file")
     if lk.entity == "comment":
         _check_comment(db, user, lk.entity_id, "read")
+    elif lk.entity == "decision_log":
+        #  Tệp của sổ vết quyết định: hỏi quyền đọc + phạm vi trên PHIẾU CHA của dòng vết (sổ không có khóa quyền riêng).
+        from app.modules.decision_log.service import ensure_parent_readable
+        ensure_parent_readable(db, user, lk.entity_id)
     elif lk.entity == "forum_post":
         _check_forum(db, user, lk.entity_id, "read")
     else:

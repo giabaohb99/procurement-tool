@@ -6,6 +6,7 @@ import { useFormSectionContext } from '@/shared/ui/form-section'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
+import { SearchSelect } from '@/shared/ui/search-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Switch } from '@/shared/ui/switch'
 import { Textarea } from '@/shared/ui/textarea'
@@ -58,9 +59,10 @@ export function CrudField({ field, register, control, errors, isReadonly }: Crud
   //  Ô TỰ VẼ — trả thẳng component của config, KHÔNG bọc nhãn/dấu sao/câu lỗi.
   //  Thứ dựng ở đây là bảng con hoặc trình khai động, tự có tiêu đề và luật báo
   //  lỗi riêng; thêm một cái nhãn bên trên là nói hai lần cùng một điều.
+  //  Mặc định trải hết hàng; khai `fullWidth: false` để ô tự vẽ đứng một cột cạnh ô khác (vd ô Mã cạnh Tên pháp lý).
   if (field.type === 'custom') {
     return (
-      <div className="col-span-full">
+      <div className={field.fullWidth === false ? 'min-w-0' : 'col-span-full'}>
         {field.render?.({ control, name: field.name, disabled: Boolean(isReadonly) })}
       </div>
     )
@@ -118,7 +120,7 @@ export function CrudField({ field, register, control, errors, isReadonly }: Crud
           //  Bố cục phẳng (duoc-CR-716) xếp 3 cột đều nhau — ô số rộng hết cột cho thẳng hàng với ô chọn bên cạnh.
           className={cn(isNumeric && !iconHints && 'max-w-[220px]')}
           type={isNumeric ? 'number' : 'text'}
-          step={field.type === 'percent' ? '0.1' : undefined}
+          step={field.step ?? (field.type === 'percent' ? '0.1' : undefined)}
           placeholder={field.placeholder}
           {...register(field.name, {
             required: field.required ? `${field.label} là bắt buộc` : false,
@@ -318,6 +320,34 @@ function CrudSelectField({
 }) {
   const { data: remoteOptions, isLoading } = useCrudSourceOptions(field.source)
   const options = field.options ?? remoteOptions ?? []
+
+  //  UX-03 (sổ `/ui`): ô lấy lựa chọn từ BẢNG DỮ LIỆU phải có ô tìm. Ô chọn Radix chỉ nhảy theo chữ cái đầu — gõ "PET"
+  //  là rơi vào "PĐG" (bắt được khi bấm thử màn mã hàng 28/11). `SearchSelect` không có thẻ `<select>` ẩn nên không dính
+  //  nhịp đồng bộ xóa trắng giá trị ghi ở nhánh Radix bên dưới.
+  if (field.searchable) {
+    return (
+      <Controller
+        control={control}
+        name={field.name}
+        rules={{ required: field.required ? `${field.label} là bắt buộc` : false }}
+        render={({ field: controllerField }) => (
+          <SearchSelect
+            id={field.name}
+            value={controllerField.value === null || controllerField.value === undefined ? '' : String(controllerField.value)}
+            clearable={!field.required}
+            disabled={isLoading}
+            options={withCurrentValue(options, controllerField.value).map((opt) => ({
+              value: String(opt.value),
+              label: opt.label,
+            }))}
+            placeholder={field.placeholder || `Chọn ${field.label.toLowerCase()}`}
+            searchPlaceholder="Gõ để tìm…"
+            onChange={(val) => controllerField.onChange(val)}
+          />
+        )}
+      />
+    )
+  }
 
   return (
     <Controller

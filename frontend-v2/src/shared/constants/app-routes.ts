@@ -36,6 +36,21 @@ export const appRoutes = {
     /** Danh mục Kho. */
     warehouses: '/inventory/warehouses',
     warehouseDetail: (id: number | string) => `/inventory/warehouses/${id}`,
+    /** QLSX 261128 P3: phiếu kho (nhập khác, xuất ngoài sản xuất, chuyển kho, đầu kỳ) — lập ở trang riêng. */
+    stockDocs: '/inventory/stock-docs',
+    stockDocNew: '/inventory/stock-docs/new',
+    stockDocDetail: (id: number | string) => `/inventory/stock-docs/${id}`,
+    /** Danh mục loại giao dịch kho (23 loại của sheet Admin, tạm chốt A3). */
+    stockTxnTypes: '/inventory/stock-txn-types',
+    stockTxnTypeNew: '/inventory/stock-txn-types/new',
+    stockTxnTypeDetail: (id: number | string) => `/inventory/stock-txn-types/${id}`,
+    /** Tồn kho thành phẩm (HH) theo lô: số lô, lệnh sản xuất, HSD, nơi sản xuất, kho đang chứa (14/12/2026). */
+    finishedLots: '/inventory/finished-lots',
+    finishedLotNew: '/inventory/finished-lots/new',
+    finishedLotDetail: (id: number | string) => `/inventory/finished-lots/${id}`,
+    /** Phương án dùng tồn kho cho đơn hàng — Điều phối sản xuất duyệt hoặc trả lại. */
+    stockPlans: '/inventory/stock-plans',
+    stockPlanDetail: (id: number | string) => `/inventory/stock-plans/${id}`,
   },
   procurement: {
     root: '/procurement',
@@ -168,6 +183,12 @@ export const appRoutes = {
     //  Bản in nằm NGOÀI khung phân hệ (không menu, không thanh tiêu đề) — cùng
     //  chỗ với bản in của Mua hàng và Văn bản.
     paymentRequestPrint: (id: number | string) => `/print/payment-request/${id}`,
+    /** Đề nghị tạm ứng thu mua (PĐNTU) — lập cho một đơn mua hàng, cấn trừ lại trên phiếu đề nghị thanh toán. */
+    advanceRequests: '/finance/advance-requests',
+    advanceRequestNew: '/finance/advance-requests/new',
+    advanceRequestDetail: (id: number | string) => `/finance/advance-requests/${id}`,
+    /** Bản in: `?mau=noi-bo` (mặc định) hoặc `?mau=thue`. */
+    advanceRequestPrint: (id: number | string) => `/print/advance-request/${id}`,
   },
   /**
    * Phân hệ HỖ TRỢ — phiếu hỗ trợ (ticket). Danh sách đứng ở gốc `/support`;
@@ -209,8 +230,16 @@ export const appRoutes = {
     logs: '/ai-skill/logs',
     settings: '/ai-skill/settings',
   },
+  /** Kế hoạch 261207 P8, P9: tab CRM của Kinh doanh — khách hàng, đơn hàng (màn theo ảnh MISA B1–B3). */
   customer: {
     root: '/customer',
+    customers: '/customer/customers',
+    customerNew: '/customer/customers/new',
+    customerDetail: (id: number | string) => `/customer/customers/${id}`,
+    orders: '/customer/orders',
+    orderNew: '/customer/orders/new',
+    orderDetail: (id: number | string) => `/customer/orders/${id}`,
+    approvalLimits: '/customer/approval-limits',
   },
   /**
    * Diễn đàn nội bộ (QĐ-D6) — phân hệ `customLayout`, một cột kiểu bảng tin,
@@ -517,6 +546,45 @@ export const appRoutes = {
     /** Phân loại vật tư / bao bì / nguyên liệu. */
     itemGroups: '/production/item-groups',
     itemGroupDetail: (id: number | string) => `/production/item-groups/${id}`,
+    /** QLSX đợt đầu (261128): loại mã (tiền tố mã) và từ điển thuộc tính mã hàng. */
+    itemCodeTypes: '/production/item-code-types',
+    itemCodeTypeNew: '/production/item-code-types/new',
+    itemCodeTypeDetail: (id: number | string) => `/production/item-code-types/${id}`,
+    attributes: '/production/attributes',
+    attributeNew: '/production/attributes/new',
+    attributeDetail: (id: number | string) => `/production/attributes/${id}`,
+    /** Kế hoạch 261207 (trang sản phẩm mẫu MISA): danh mục Nhóm VTHH và bảng quy định trạng thái mã hàng. */
+    productGroups: '/production/product-groups',
+    productGroupNew: '/production/product-groups/new',
+    productGroupDetail: (id: number | string) => `/production/product-groups/${id}`,
+    productStatuses: '/production/product-statuses',
+    productStatusNew: '/production/product-statuses/new',
+    productStatusDetail: (id: number | string) => `/production/product-statuses/${id}`,
+    /** Trang THÊM mã hàng (sổ `/ui` C-02: thêm mới là trang riêng, không popup). */
+    productNew: '/production/products/new',
+    /** Mã NCC gia công (đối chiếu mã NCC → mã DEGO). */
+    supplierItemMaps: '/production/supplier-item-maps',
+    supplierItemMapNew: '/production/supplier-item-maps/new',
+    supplierItemMapDetail: (id: number | string) => `/production/supplier-item-maps/${id}`,
+    /** QLSX 261128 P2: phiếu khai mã mới có duyệt (lập ở trang riêng, sổ `/ui` C-02). */
+    itemCodeRequests: '/production/item-code-requests',
+    itemCodeRequestNew: '/production/item-code-requests/new',
+    itemCodeRequestDetail: (id: number | string) => `/production/item-code-requests/${id}`,
+    /** Kế hoạch 261207 P10–P15: điều phối sản xuất gia công. */
+    productionOrders: '/production/orders',
+    productionOrderDetail: (id: number | string) => `/production/orders/${id}`,
+    /** Ba bảng theo dõi + bảng phân công chuyên viên của Điều phối sản xuất (11/12/2026), mỗi bảng một mục menu. */
+    productionProgress: '/production/progress',
+    batchProgress: '/production/batch-progress',
+    stockIn: '/production/stock-in',
+    coordinatorAssignments: '/production/coordinator-assignments',
+    outsourceOrders: '/production/outsource-orders',
+    outsourceOrderNew: '/production/outsource-orders/new',
+    outsourceOrderDetail: (id: number | string) => `/production/outsource-orders/${id}`,
+    outsourceOrderPrint: (id: number | string) => `/production/outsource-orders/${id}/print`,
+    qcRequests: '/production/qc-requests',
+    qcRequestDetail: (id: number | string) => `/production/qc-requests/${id}`,
+    planning: '/production/planning',
     /** Danh mục Hợp đồng. */
     contracts: '/production/contracts',
     contractDetail: (id: number | string) => `/production/contracts/${id}`,

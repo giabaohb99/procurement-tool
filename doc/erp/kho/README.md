@@ -32,6 +32,7 @@ Tài liệu cũ không ghi trạng thái lên prod. Độ phủ lấy từ [nghi
 |---|---|
 | Làm được gì | [chuc-nang/01-yeu-cau-chuc-nang.md](chuc-nang/01-yeu-cau-chuc-nang.md) |
 | Chạy tốt cỡ nào, ai được xem gì | [chuc-nang/02-yeu-cau-phi-chuc-nang.md](chuc-nang/02-yeu-cau-phi-chuc-nang.md) |
+| Tồn kho thành phẩm theo lô, dùng tồn kho cho đơn hàng | [chuc-nang/03-ton-kho-thanh-pham-theo-lo.md](chuc-nang/03-ton-kho-thanh-pham-theo-lo.md) |
 | Gọi API nào | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) · nhóm `inventory`, `warehouse` trên `/docs` |
 | Thiết kế, bảng dữ liệu, bẫy | [tai-lieu-ky-thuat/tdd-redesign-kho.md](tai-lieu-ky-thuat/tdd-redesign-kho.md); [nghiên cứu kho lõi mục 3.2, 3.3, 5](nghien-cuu/00-nghien-cuu-kho-erpnext.md) |
 | So sánh, khảo sát, câu hỏi chờ chốt | [nghien-cuu/00-nghien-cuu-kho-erpnext.md](nghien-cuu/00-nghien-cuu-kho-erpnext.md) mục 4, 7; [nghien-cuu/10-nghiep-vu-kho.md](nghien-cuu/10-nghiep-vu-kho.md) |
@@ -45,6 +46,7 @@ Tài liệu cũ không ghi trạng thái lên prod. Độ phủ lấy từ [nghi
 |---|---|---|
 | [chuc-nang/01-yeu-cau-chuc-nang.md](chuc-nang/01-yeu-cau-chuc-nang.md) | Danh sách chức năng CN-KHO-01..17 (đã có và dự kiến) | Nháp |
 | [chuc-nang/02-yeu-cau-phi-chuc-nang.md](chuc-nang/02-yeu-cau-phi-chuc-nang.md) | Yêu cầu phi chức năng PCN-KHO-01..12 | Nháp |
+| [chuc-nang/03-ton-kho-thanh-pham-theo-lo.md](chuc-nang/03-ton-kho-thanh-pham-theo-lo.md) | Tồn thành phẩm theo lô, phương án dùng tồn kho (Env 2, 14/12/2026) | Nháp |
 | [nghien-cuu/00-nghien-cuu-kho-erpnext.md](nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Kho lõi ERPNext v16 so với ERP DEGO, đề xuất kiến trúc, kế hoạch ba nấc | Tài liệu nghiên cứu, chưa phải tài liệu yêu cầu |
 | [nghien-cuu/10-nghiep-vu-kho.md](nghien-cuu/10-nghiep-vu-kho.md) | Giáo trình nghiệp vụ kho chuẩn | Tài liệu nghiên cứu, chưa phải tài liệu yêu cầu |
 | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) | Bảng đường API dựng tự động từ mã | Nháp |

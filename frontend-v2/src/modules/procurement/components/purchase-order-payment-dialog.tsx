@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { usePermission } from '@/core/authorization/use-permission'
 // CR-268: mượn hook tiền treo của phân hệ Tài chính.
+import { useOrderAdvances } from '@/modules/finance/hooks/use-advance-requests'
 import { usePrepayHanging } from '@/modules/finance/hooks/use-payment-requests'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { useHasChanged } from '@/shared/hooks/use-has-changed'
@@ -104,6 +105,16 @@ export function PurchaseOrderPaymentDialog({
   )
   const hangingTotal = hangingData?.total ?? 0
 
+  //  Tạm ứng đã chi cho đơn mà chưa cấn trừ hết: liệt kê để trừ vào phiếu đề nghị thanh toán sắp tạo.
+  const canAdvance = can('advance_request', 'read')
+  const { data: advanceData } = useOrderAdvances(order.code, open && canAdvance)
+  const advances = useMemo(
+    () => (advanceData?.items ?? []).filter((advance) => advance.available_amount > 0.01),
+    [advanceData?.items],
+  )
+  const [pickedAdvances, setPickedAdvances] = useState<number[]>([])
+  if (useHasChanged(advances)) setPickedAdvances(advances.map((advance) => advance.id))
+
   /** Chỉ những khoản còn nợ mới có việc để làm. */
   const payables = useMemo(
     () => (data?.items ?? []).filter((payable) => payable.remaining > 0.01),
@@ -146,6 +157,11 @@ export function PurchaseOrderPaymentDialog({
   const effectiveOffset = useOffset && canOffset ? offsetApplicable : 0
   /** Số thật sự phải chi thêm sau khi trừ tiền trả trước. */
   const payTotal = Math.max(0, total - effectiveOffset)
+  const advanceTotal = advances
+    .filter((advance) => pickedAdvances.includes(advance.id))
+    .reduce((sum, advance) => sum + advance.available_amount, 0)
+  /** Dương: công ty còn phải chi thêm. Âm: người tạm ứng phải hoàn lại cho công ty. */
+  const netAfterAdvance = payTotal - advanceTotal
 
   function togglePayable(payableId: number, checked: boolean) {
     setSelected((current) =>
@@ -208,6 +224,9 @@ export function PurchaseOrderPaymentDialog({
         note,
         payment_method: method,
         lines,
+        advance_offsets: advances
+          .filter((advance) => pickedAdvances.includes(advance.id))
+          .map((advance) => ({ advance_id: advance.id, amount: advance.available_amount })),
       })
       .then((requests) => {
         onOpenChange(false)
@@ -407,6 +426,75 @@ export function PurchaseOrderPaymentDialog({
                     </div>
                   </dl>
                 )}
+              </div>
+            )}
+
+            {/* Tạm ứng đã chi cho đơn: tick phiếu nào thì số còn lại của phiếu đó được cấn trừ trên phiếu
+                thanh toán. Tổng đề nghị thanh toán giữ nguyên; bản in tính còn phải chi hay phải hoàn lại. */}
+            {canAdvance && advances.length > 0 && (
+              <div className="space-y-3 rounded-lg border border-info/40 bg-info/5 px-4 py-3 text-sm">
+                <p className="font-semibold text-navy dark:text-foreground">
+                  Chi phí đã tạm ứng cho đơn {order.code}
+                </p>
+                <div className="space-y-2">
+                  {advances.map((advance) => (
+                    <label key={advance.id} className="flex cursor-pointer items-start gap-2">
+                      <Checkbox
+                        className="mt-0.5"
+                        checked={pickedAdvances.includes(advance.id)}
+                        onCheckedChange={(checked) =>
+                          setPickedAdvances((current) =>
+                            checked === true
+                              ? [...current, advance.id]
+                              : current.filter((id) => id !== advance.id),
+                          )
+                        }
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap justify-between gap-x-4">
+                          <span>
+                            <b>{advance.code}</b> · {formatDate(advance.request_date)} ·{' '}
+                            {advance.created_by_name}
+                          </span>
+                          <b className="tabular-nums">{formatMoney(advance.available_amount)} đ</b>
+                        </span>
+                        <span className="mt-1 block space-y-0.5 text-xs text-muted-foreground">
+                          {advance.lines.map((line) => (
+                            <span key={line.id} className="flex justify-between gap-4">
+                              <span>
+                                {line.po_item_id ? line.product_name || line.product_code : 'Cả đơn hàng'}
+                                {line.description ? ` · ${line.description}` : ''}
+                              </span>
+                              <span className="tabular-nums">{formatMoney(line.amount)}</span>
+                            </span>
+                          ))}
+                          {advance.settled_amount > 0.01 && (
+                            <span className="block">
+                              Đã cấn trừ trước đó {formatMoney(advance.settled_amount)} đ trên tổng{' '}
+                              {formatMoney(advance.total)} đ
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <dl className="grid gap-1 border-t pt-2 tabular-nums">
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">Đề nghị thanh toán</dt>
+                    <dd>{formatMoney(payTotal)} đ</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">Đã tạm ứng (cấn trừ)</dt>
+                    <dd>-{formatMoney(advanceTotal)} đ</dd>
+                  </div>
+                  <div className="flex justify-between gap-4 border-t pt-1 font-semibold">
+                    <dt>{netAfterAdvance < -0.01 ? 'Phải hoàn lại cho công ty' : 'Còn lại phải thanh toán'}</dt>
+                    <dd className={netAfterAdvance < -0.01 ? 'text-destructive' : undefined}>
+                      {formatMoney(Math.abs(netAfterAdvance))} đ
+                    </dd>
+                  </div>
+                </dl>
               </div>
             )}
 

@@ -1,3 +1,4 @@
+import type { AdvanceSettlement } from './advance-request'
 /**
  * Yêu cầu thanh toán (YCTT) — khớp `_out()` / `_line()` của
  * `backend/app/modules/payment_request/controller.py`.
@@ -229,6 +230,8 @@ export interface PrintTexts {
 export interface PaymentRequest extends PaymentRequestSummary {
   created_at: string
   lines: PaymentRequestLine[]
+  /** Phiếu đề nghị tạm ứng của đơn được cấn trừ trên phiếu này (máy chủ cũ chưa trả thì coi như không có). */
+  advance_settlement?: AdvanceSettlement
   /** CR-149: `_out()` trả dict đã parse (rỗng = chưa sửa, in câu tự động). */
   print_texts: PrintTexts
   /**

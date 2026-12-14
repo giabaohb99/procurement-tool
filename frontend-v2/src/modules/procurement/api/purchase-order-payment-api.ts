@@ -31,6 +31,12 @@ export interface PaymentRequestLine {
   amount: number
 }
 
+/** Phần cấn trừ một phiếu đề nghị tạm ứng của đơn vào phiếu thanh toán sắp tạo. */
+export interface PaymentAdvanceOffset {
+  advance_id: number
+  amount: number
+}
+
 export const purchaseOrderPaymentApi = {
   /**
    * Công nợ của một đơn. `year: 'all'` vì khoản nợ có thể phát sinh từ năm
@@ -50,5 +56,6 @@ export const purchaseOrderPaymentApi = {
     note: string
     payment_method: string
     lines: PaymentRequestLine[]
+    advance_offsets?: PaymentAdvanceOffset[]
   }) => apiPost<{ id: number; code: string }[]>('/api/payment-requests', payload),
 }

@@ -26,11 +26,13 @@ from app.modules.catalog.model import ItemGroup, Unit, Warehouse
 from app.modules.company.model import Company
 from app.modules.department.model import Department
 from app.modules.employee.model import Employee
+from app.modules.item_master.model import SupplierItemMap
 from app.modules.product.model import Product
 from app.modules.seal_request.model import SealType
 from app.modules.supplier.model import Supplier
 from app.modules.vehicle_booking.model import Driver, Vehicle
 
+from . import supplier_item_map_import as _sim
 from .employee_import_fields import EMPLOYEE_FIELDS
 from .employee_import_fields import TEMPLATE_NOTES as EMPLOYEE_TEMPLATE_NOTES
 from .model import (ImportBatch, ImportChange, ImportLog, ImportModule,
@@ -409,6 +411,28 @@ ADAPTERS: dict[int, dict] = {
             _f("Mô tả", "description"),
             _f("Đang dùng (1/0)", "is_active", kind="bool", default=True),
         ],
+    },
+    # ── QLSX: mã NCC gia công → mã DEGO (khóa bộ ba, xem `supplier_item_map_import.py`) ──
+    ImportModule.SUPPLIER_ITEM_MAP: {
+        "label": "Mã NCC gia công",
+        "model": SupplierItemMap,
+        "sheet": "Ma NCC gia cong",
+        "dedupe": "supplier_item_code",
+        "allow_delete": False,
+        "template_action_col": False,
+        "template_notes": _sim.TEMPLATE_NOTES,
+        "max_rows": _sim.MAX_ROWS,
+        "fields": [
+            _f("NCC gia công (mã/tên) *", "supplier_code", required=True, aliases=["NCC GC"]),
+            _f("Mã hàng của NCC *", "supplier_item_code", required=True, aliases=["Mã của NCC"]),
+            _f("Tên hàng của NCC", "supplier_item_name", aliases=["Tên của NCC"]),
+            _f("Mã DEGO *", "product_code", required=True, aliases=["Mã của DEGO"]),
+            _f("Số lượng trong 1 đơn vị NCC", "qty_per_unit"),
+            _f("Ghi chú", "note"),
+        ],
+        "prepare": _sim.prepare,
+        "apply_row": _sim.apply_row,
+        "revert": _sim.revert,
     },
 }
 

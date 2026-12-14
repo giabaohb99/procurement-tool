@@ -15,11 +15,24 @@ from .schema import AdjustIn
 router = APIRouter(prefix="/api/inventory", tags=["inventory"])
 
 
-def _out(r: Inventory) -> dict:
-    return {"id": r.id, "company_id": r.company_id, "warehouse_code": r.warehouse_code,
+def _company_names(db: Session, ids: set[int]) -> dict[int, str]:
+    """Tên công ty của các dòng tồn — trả kèm dòng để người xem không có `company.read` (vd Trưởng bộ phận duyệt phiếu kho)
+    vẫn đọc được tồn thuộc công ty nào (QLSX 261128 P3 lát 2: tồn tách theo công ty sở hữu)."""
+    from app.modules.company.model import Company
+
+    ids = {i for i in ids if i}
+    return {r.id: r.name for r in db.query(Company.id, Company.name).filter(Company.id.in_(ids))} if ids else {}
+
+
+def _out(r: Inventory, names: dict[int, str] | None = None) -> dict:
+    return {"id": r.id, "company_id": r.company_id, "company_name": (names or {}).get(r.company_id, ""),
+            "warehouse_code": r.warehouse_code,
             "product_code": r.product_code, "product_name": r.product_name,
             "unit": r.unit, "qty": float(r.qty or 0),
-            "avg_cost": float(r.avg_cost or 0), "value": float(r.value or 0)}
+            "avg_cost": float(r.avg_cost or 0), "value": float(r.value or 0),
+            #  QLSX 261128 P3: tồn tạm, tồn lỗi; tồn có thể sản xuất = thực tế + tạm.
+            "qty_temp": float(r.qty_temp or 0), "qty_defect": float(r.qty_defect or 0),
+            "qty_available": float(r.qty or 0) + float(r.qty_temp or 0)}
 
 
 @router.get("")
@@ -52,7 +65,8 @@ def list_inventory(request: Request, pg: dict = Depends(pagination), db: Session
                                             request.query_params.get("sort_dir") or "asc")
     q = q.order_by(*order) if order else q.order_by(Inventory.product_code.asc(), Inventory.id.desc())
     items = q.offset(pg["offset"]).limit(pg["limit"]).all()
-    return success({"total": total, "items": [_out(i) for i in items]})
+    names = _company_names(db, {i.company_id for i in items})
+    return success({"total": total, "items": [_out(i, names) for i in items]})
 
 
 @router.get("/moves")
@@ -70,6 +84,10 @@ def list_moves(request: Request, pg: dict = Depends(pagination), db: Session = D
     # `company_id` nên chiều `company` của entity `inventory` áp thẳng được.
     q = apply_scope(q, InventoryMove, "inventory", user, get_perm_profile(db, user))
 
+    for k in ("doc_id", "txn_type_id", "bucket"):   # QLSX 261128 P3: truy về phiếu gốc / lọc theo loại, nhóm tồn
+        v = request.query_params.get(k)
+        if v and v.isdigit():
+            q = q.filter(getattr(InventoryMove, k) == int(v))
     for k in ("warehouse_code", "product_code", "company_id"):
         v = request.query_params.get(k)
         if v:
@@ -92,6 +110,8 @@ def list_moves(request: Request, pg: dict = Depends(pagination), db: Session = D
             "ref_type": m.ref_type,
             "ref_id": m.ref_id,
             "note": m.note,
+            #  QLSX 261128 P3: dòng sinh từ phiếu kho mang loại giao dịch, nhóm tồn, phiếu gốc.
+            "txn_type_id": m.txn_type_id, "bucket": m.bucket, "doc_id": m.doc_id, "brand_code": m.brand_code,
             "at": m.created_at,
             "operator_name": emp_name or "Hệ thống"
         })

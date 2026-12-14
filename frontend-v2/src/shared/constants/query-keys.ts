@@ -12,6 +12,11 @@ export const queryKeys = {
     version: () => ['release', 'version'] as const,
     notes: () => ['release', 'notes'] as const,
   },
+  /** Sổ vết quyết định của một phiếu (kế hoạch 261128 P1 mục 1.6) — `all` để chốt / duyệt xong bỏ hiệu lực một lượt. */
+  decisions: {
+    all: ['decisions'] as const,
+    byRecord: (apiPath: string, id: number) => ['decisions', apiPath, id] as const,
+  },
   auth: {
     all: ['auth'] as const,
     me: () => ['auth', 'me'] as const,
@@ -188,6 +193,35 @@ export const queryKeys = {
      * mặc định NĂM HIỆN TẠI khi không gửi tham số.
      */
     supplierKpi: (year: string) => ['production', 'suppliers', 'kpi', year] as const,
+    /** QLSX 261128 P2: một phiếu khai mã mới (danh sách đi khóa CRUD chung của `/api/item-code-requests`). */
+    itemCodeRequest: (id: number) => ['production', 'item-code-requests', id] as const,
+    /** Loại mã đang dùng — ô chọn loại trên phiếu khai mã mới. */
+    activeCodeTypes: () => ['production', 'item-code-types', 'active'] as const,
+    /** QLSX đợt đầu (261128): gốc mọi khóa của loại mã — vô hiệu hóa cả nhánh khi giá trị chọn của thuộc tính đổi. */
+    allCodeTypes: ['production', 'item-code-types'] as const,
+    /** Bộ thuộc tính của một loại mã (`/api/item-code-types/{id}/attributes`). */
+    codeTypeAttributes: (typeId: number) => ['production', 'item-code-types', typeId, 'attributes'] as const,
+    /** Toàn bộ thuộc tính đang dùng — nguồn ô "Thêm thuộc tính" của bộ thuộc tính loại mã. */
+    attributeCatalog: ['production', 'attributes', 'catalog'] as const,
+    /** Giá trị chọn của một thuộc tính (`/api/attributes/{id}/options`). */
+    attributeOptions: (attributeId: number) => ['production', 'attributes', attributeId, 'options'] as const,
+    /** Thuộc tính theo loại mã của một mã hàng (`/api/products/{id}/attributes`). */
+    productAttributes: (productId: number) => ['production', 'products', productId, 'attributes'] as const,
+    productAddableAttributes: (productId: number) =>
+      ['production', 'products', productId, 'attributes', 'addable'] as const,
+    /** Lịch sử đổi trạng thái của một mã hàng (`/api/products/{id}/status-changes`), kế hoạch 261207. */
+    productStatusChanges: (productId: number) => ['production', 'products', productId, 'status-changes'] as const,
+    /** Khối Bao bì và định mức trên trang sản phẩm (kế hoạch 261207). */
+    productPackaging: (productId: number) => ['production', 'products', productId, 'packaging'] as const,
+    /** Khối Tồn kho trên trang sản phẩm, theo tháng `YYYY-MM`. */
+    productStock: (productId: number, month: string) => ['production', 'products', productId, 'stock', month] as const,
+    productFinishedBom: (productId: number) => ['production', 'products', productId, 'finished-bom'] as const,
+    productOutsourceHistory: (productId: number) =>
+      ['production', 'products', productId, 'outsource-history'] as const,
+    /** Danh mục trạng thái mã hàng đang dùng — nguồn hộp Đổi trạng thái. */
+    productStatusCatalog: ['production', 'product-statuses', 'catalog'] as const,
+    /** Danh mục Nhóm VTHH — nguồn ô chọn nhiều Nhóm VTHH. */
+    productGroupCatalog: ['production', 'product-groups', 'catalog'] as const,
   },
   hr: {
     all: ['hr'] as const,
@@ -577,6 +611,58 @@ export const queryKeys = {
     warehouses: () => ['inventory', 'warehouses'] as const,
     itemGroups: () => ['inventory', 'item-groups'] as const,
     products: (search: string) => ['inventory', 'products', search] as const,
+    /** QLSX 261128 P3: một phiếu kho; loại giao dịch đang dùng (ô chọn trên phiếu). */
+    stockDoc: (id: number) => ['inventory', 'stock-docs', id] as const,
+    stockDocPickOptions: () => ['inventory', 'stock-docs', 'pick-options'] as const,
+    stockDocAvailability: (id: number) => ['inventory', 'stock-docs', id, 'availability'] as const,
+    activeTxnTypes: () => ['inventory', 'stock-txn-types', 'active'] as const,
+    /** Tồn thành phẩm theo lô, tổng theo mã, hàng chưa khai lô và phương án dùng tồn (14/12/2026). */
+    finishedLots: (params?: Record<string, unknown>) => ['inventory', 'finished-lots', params ?? {}] as const,
+    finishedSummary: (params?: Record<string, unknown>) => ['inventory', 'finished-lots', 'summary', params ?? {}] as const,
+    unassignedFinished: () => ['inventory', 'finished-lots', 'unassigned'] as const,
+    finishedLotPickOptions: () => ['inventory', 'finished-lots', 'pick-options'] as const,
+    finishedLot: (id: number) => ['inventory', 'finished-lots', 'detail', id] as const,
+    stockPlans: (params?: Record<string, unknown>) => ['inventory', 'stock-plans', params ?? {}] as const,
+    stockPlan: (id: number) => ['inventory', 'stock-plans', 'detail', id] as const,
+    stockPlanOptions: (id: number) => ['inventory', 'stock-plans', 'detail', id, 'options'] as const,
+  },
+  /** Kế hoạch 261207 P8, P9: tab CRM — khách hàng, đơn hàng. */
+  crm: {
+    all: ['crm'] as const,
+    customers: (params?: Record<string, unknown>) => ['crm', 'customers', params ?? {}] as const,
+    customer: (id: number) => ['crm', 'customers', 'detail', id] as const,
+    customerOptions: (search: string) => ['crm', 'customers', 'options', search] as const,
+    customerOrders: (id: number) => ['crm', 'customers', 'detail', id, 'orders'] as const,
+    orders: (params?: Record<string, unknown>) => ['crm', 'orders', params ?? {}] as const,
+    order: (id: number) => ['crm', 'orders', 'detail', id] as const,
+    orderPickOptions: () => ['crm', 'orders', 'pick-options'] as const,
+    orderStock: (id: number) => ['crm', 'orders', 'detail', id, 'stock'] as const,
+    /** Đối chiếu tồn kho lúc gõ đơn: theo công ty đặt hàng và các cặp mã + số lượng. */
+    stockCheck: (input: Record<string, unknown>) => ['crm', 'orders', 'stock-check', input] as const,
+    leadDays: (productCode: string) => ['crm', 'orders', 'lead-days', productCode] as const,
+    formulaLines: (legalName: string, productCode: string) =>
+      ['crm', 'orders', 'formula-lines', legalName, productCode] as const,
+    approvalLimits: () => ['crm', 'approval-limits'] as const,
+  },
+  /** Kế hoạch 261207 P10–P15: điều phối sản xuất gia công. */
+  coordination: {
+    all: ['coordination'] as const,
+    productionOrders: (params?: Record<string, unknown>) => ['coordination', 'production-orders', params ?? {}] as const,
+    productionOrder: (id: number) => ['coordination', 'production-orders', 'detail', id] as const,
+    materials: (id: number) => ['coordination', 'production-orders', 'detail', id, 'materials'] as const,
+    supplierProfile: (supplierId: number) => ['coordination', 'supplier-profiles', supplierId] as const,
+    coordinatorOptions: ['coordination', 'coordinator-options'] as const,
+    /** Ba bảng theo dõi + bảng phân công chuyên viên (11/12/2026) — nằm dưới `coordination` để mọi thao tác điều phối nạp lại. */
+    progress: (params?: Record<string, unknown>) => ['coordination', 'progress', params ?? {}] as const,
+    batches: (params?: Record<string, unknown>) => ['coordination', 'batches', params ?? {}] as const,
+    stockIn: (params?: Record<string, unknown>) => ['coordination', 'stock-in', params ?? {}] as const,
+    stockInLine: (lineId: number) => ['coordination', 'stock-in', 'detail', lineId] as const,
+    coordinatorAssignments: ['coordination', 'coordinator-assignments'] as const,
+    planning: (params?: Record<string, unknown>) => ['coordination', 'planning', params ?? {}] as const,
+    outsourceOrders: (params?: Record<string, unknown>) => ['coordination', 'outsource-orders', params ?? {}] as const,
+    outsourceOrder: (id: number) => ['coordination', 'outsource-orders', 'detail', id] as const,
+    qcRequests: (params?: Record<string, unknown>) => ['coordination', 'qc-requests', params ?? {}] as const,
+    qcRequest: (id: number) => ['coordination', 'qc-requests', 'detail', id] as const,
   },
   finance: {
     all: ['finance'] as const,
@@ -604,6 +690,13 @@ export const queryKeys = {
       ['finance', 'payment-requests', 'hanging', params ?? {}] as const,
     /** bao-CR-553 — nguồn ô "Trưởng bộ phận" của YCTT (trưởng phòng mọi phòng). */
     departmentManagers: () => ['finance', 'payment-requests', 'department-managers'] as const,
+    /** Danh sách phiếu đề nghị tạm ứng thu mua (PĐNTU). */
+    advanceRequests: (params?: Record<string, unknown>) =>
+      ['finance', 'advance-requests', params ?? {}] as const,
+    advanceRequest: (id: number) => ['finance', 'advance-requests', id] as const,
+    /** Tổng hợp tạm ứng của một đơn mua hàng (khối trên chi tiết đơn, hộp tạo phiếu đề nghị thanh toán). */
+    orderAdvances: (poCode: string) => ['finance', 'advance-requests', 'by-order', poCode] as const,
+    advanceOrderLines: (poId: number) => ['finance', 'advance-requests', 'order-lines', poId] as const,
   },
   system: {
     all: ['system'] as const,

@@ -168,6 +168,24 @@ export function CompanyFormDialog({ open, onOpenChange, company }: CompanyFormDi
 
               <FormField
                 control={form.control}
+                name="order_letter"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Chữ đầu mã đơn hàng</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="VD: A"
+                        {...field}
+                        onChange={(e) => field.onChange(e.target.value.toUpperCase())}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
                 name="level"
                 render={({ field }) => (
                   <FormItem>

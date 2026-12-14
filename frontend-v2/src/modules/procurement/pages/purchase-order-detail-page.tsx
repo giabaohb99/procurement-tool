@@ -12,6 +12,7 @@ import {
   LockOpen,
   Plus,
   Printer,
+  HandCoins,
   Receipt,
   ReceiptText,
   RotateCcw,
@@ -74,6 +75,7 @@ import { PurchaseOrderInfoCard } from '../components/purchase-order-info-card'
 import { PurchaseOrderItemsTable } from '../components/purchase-order-items-table'
 import { PurchaseOrderDeliveryAttachDialog } from '../components/purchase-order-delivery-attach-dialog'
 import { PurchaseOrderLineDialog } from '../components/purchase-order-line-dialog'
+import { PurchaseOrderAdvancesCard } from '../components/purchase-order-advances-card'
 import { PurchaseOrderPaymentDialog } from '../components/purchase-order-payment-dialog'
 import { PurchaseOrderPaymentRequestsCard } from '../components/purchase-order-payment-requests-card'
 import { PurchaseOrderPriceAdjustDialog } from '../components/purchase-order-price-adjust-dialog'
@@ -709,6 +711,21 @@ export function PurchaseOrderDetailPage() {
           </Button>
         ),
       },
+    /* Tạm ứng chi phí cho đơn: mở trang lập phiếu với đơn này điền sẵn. Đơn đã hủy thì không lập. */
+    !isNew &&
+      data.status !== 'cancelled' &&
+      can('advance_request', 'create') && {
+        key: 'advance-request',
+        group: 'utility',
+        node: (
+          <Button variant="outline" asChild>
+            <Link to={`${appRoutes.finance.advanceRequestNew}?po_id=${purchaseOrderId}`}>
+              <HandCoins />
+              Tạo đề nghị tạm ứng
+            </Link>
+          </Button>
+        ),
+      },
     /* bao-CR-498: gom mọi bản in vào MỘT nút "In" thả xuống như bản v1 — trước đó năm nút
        in rời chiếm cả hàng tiêu đề, người dùng phải đọc từng nút để tìm bản cần in. */
     !isNew &&
@@ -1254,6 +1271,8 @@ export function PurchaseOrderDetailPage() {
             suppliers={suppliersData?.items ?? []}
             onChange={(import_costs) => patch({ import_costs })}
           />
+
+          {!isNew && <PurchaseOrderAdvancesCard poCode={data.code} />}
 
           {!isNew && <PurchaseOrderPaymentRequestsCard poCode={data.code} />}
 

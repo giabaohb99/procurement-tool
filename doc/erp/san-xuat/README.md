@@ -42,11 +42,15 @@ danh mục đó thuộc tài liệu của Thu mua và Mặt hàng, không thuộ
 | Danh sách tính năng (đọc đầu tiên) | [`chuc-nang/01-yeu-cau-chuc-nang.md`](chuc-nang/01-yeu-cau-chuc-nang.md) |
 | Sản phẩm: mã hàng, quy tắc, công thức, định mức / BOM | [`chuc-nang/11-san-pham.md`](chuc-nang/11-san-pham.md) |
 | Kho: nhập, xuất, tồn, kho tại NCC gia công, đối chiếu | [`chuc-nang/12-kho.md`](chuc-nang/12-kho.md) |
+| Công cụ QLSX đợt đầu trên ERP v2: chức năng CN-SX-01…14, hồ sơ sản phẩm 10 nhóm, sổ vết quyết định, 14 câu hỏi | [`chuc-nang/13-cong-cu-qlsx-dot-dau.md`](chuc-nang/13-cong-cu-qlsx-dot-dau.md) |
+| Từ đơn hàng Kinh doanh (tab CRM) tới điều phối sản xuất, nhập kho thành phẩm: 68 tính năng SX-DH, đối chiếu MISA AMIS | [`chuc-nang/14-don-hang-va-dieu-phoi-san-xuat.md`](chuc-nang/14-don-hang-va-dieu-phoi-san-xuat.md); phase P8–P16 ở [`plans/261207`](../../plans/261207-don-hang-den-dieu-phoi-san-xuat/plan.md) |
+| Duyệt điều phối đơn sản xuất (một vòng: TBP sản xuất duyệt, Admin SX duyệt thay; tự gán chuyên viên theo bảng phân công), bảy bên kiểm theo QT5–QT9, sổ điều phối theo dòng, ba bảng Tiến độ sản xuất / Tiến độ gia công / Quản lý nhập kho | [`chuc-nang/15-duyet-dieu-phoi-san-xuat-va-so-dieu-phoi.md`](chuc-nang/15-duyet-dieu-phoi-san-xuat-va-so-dieu-phoi.md) |
 | Chạy tốt cỡ nào, ai được xem gì | [`chuc-nang/02-yeu-cau-phi-chuc-nang.md`](chuc-nang/02-yeu-cau-phi-chuc-nang.md) |
 | Gọi API nào | [`tai-lieu-ky-thuat/api.md`](tai-lieu-ky-thuat/api.md) (chưa có đường nào) |
 | Thiết kế, bảng dữ liệu, bẫy | chưa có; ràng buộc thiết kế ở [`10`](nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md) §13.3 |
 | So sánh, khảo sát, câu hỏi chờ chốt | [`nghien-cuu/`](nghien-cuu/) — đọc nhanh [`04`](nghien-cuu/04-san-xuat-tom-tat-cho-ban-dieu-hanh.md); câu cần chốt ở [`10`](nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md) §14 |
 | Làm phần nào trước (lộ trình phase) | [`plans/261126-lo-trinh-san-xuat-gia-cong/plan.md`](plans/261126-lo-trinh-san-xuat-gia-cong/plan.md) |
+| Các bước dựng công cụ QLSX đợt đầu trên mã nguồn ERP v2 (P0…P7) | [`plans/261128-cong-cu-qlsx-san-pham-kho/plan.md`](plans/261128-cong-cu-qlsx-san-pham-kho/plan.md) |
 | Kế hoạch đang làm / đã xong | [`plans/`](plans/); việc cũ ở [kế hoạch theo module](../../plans/00-ke-hoach-theo-module.md) §12 (SX1-x, SX2-x, SX3-x) |
 | Kịch bản kiểm thử tay | chưa có |
 | Hướng dẫn người dùng | chưa có |
@@ -67,6 +71,8 @@ danh mục đó thuộc tài liệu của Thu mua và Mặt hàng, không thuộ
 | [`chuc-nang/02-yeu-cau-phi-chuc-nang.md`](chuc-nang/02-yeu-cau-phi-chuc-nang.md) | Yêu cầu phi chức năng PCN-SX-01..16 (phần lớn chưa có) | Nháp 0.2 |
 | [`chuc-nang/11-san-pham.md`](chuc-nang/11-san-pham.md) | Sản phẩm: mã hàng, quy tắc mã, công thức BTP, định mức / BOM ba tầng, tiêu chí đánh giá; 54 tính năng SX-SP | Nháp 0.2 (26/11/2026) |
 | [`chuc-nang/12-kho.md`](chuc-nang/12-kho.md) | Kho: loại kho, loại tồn, nhập / xuất / chuyển, xuất theo đơn và BĐM, đối chiếu NCC GC, báo cáo; 50 tính năng SX-KHO | Nháp 0.2 (26/11/2026) |
+| [`chuc-nang/14-don-hang-va-dieu-phoi-san-xuat.md`](chuc-nang/14-don-hang-va-dieu-phoi-san-xuat.md) | Đơn hàng trên CRM → đơn sản xuất → kế hoạch NVL → lệnh gia công → báo có hàng → KTCL → nhập kho TP; 68 tính năng SX-DH, 10 câu hỏi | Nháp 0.1 (07/12/2026) |
+| [`chuc-nang/15-duyet-dieu-phoi-san-xuat-va-so-dieu-phoi.md`](chuc-nang/15-duyet-dieu-phoi-san-xuat-va-so-dieu-phoi.md) | Duyệt điều phối một vòng, phân công chuyên viên, các bên kiểm QT5–QT9, sổ điều phối theo dòng, ba bảng theo dõi | Nháp 0.2 (11/12/2026) |
 | [`chuc-nang/90-phu-luc-cau-hoi-phong-san-xuat.md`](chuc-nang/90-phu-luc-cau-hoi-phong-san-xuat.md) | Phụ lục: 71 câu hỏi cần phòng Sản xuất chốt (10 câu chặn, Sản phẩm 26, Kho 30, sổ nhãn mác 5) | Chờ trả lời |
 | [`plans/261126-lo-trinh-san-xuat-gia-cong/plan.md`](plans/261126-lo-trinh-san-xuat-gia-cong/plan.md) | Lộ trình phase (đã duyệt thứ tự 26/11/2026); module Sản phẩm và Kho: chức năng, cách dùng, sheet thay thế, báo cáo | Đang làm |
 | [`nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md`](nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md) | Thuật ngữ, quan hệ với Tồn kho / Mua hàng / Bán hàng / Kế toán, quy trình chuẩn, hạch toán giá thành theo Thông tư 99/2025, dở dang, phân bổ chi phí chung, giá chuẩn / thực tế, hàng lỗi, gia công ngoài, đối chiếu mã ERP, 15 câu phải chốt | Tài liệu nghiên cứu (bản 1.0, 21/10/2026) |

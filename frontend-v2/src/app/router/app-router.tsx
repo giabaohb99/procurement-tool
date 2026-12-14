@@ -156,6 +156,14 @@ export const router = createBrowserRouter([
             errorElement: <RouteErrorPage />,
           },
           {
+            path: appRoutes.finance.advanceRequestPrint(':id'),
+            lazy: guardedPrintLazy(appRoutes.finance.advanceRequestPrint(':id'), async () => {
+              const { AdvanceRequestPrintPage } = await import('@/modules/finance/pages/advance-request-print-page')
+              return AdvanceRequestPrintPage
+            }),
+            errorElement: <RouteErrorPage />,
+          },
+          {
             path: appRoutes.document.documentPrint(':id'),
             lazy: guardedPrintLazy(appRoutes.document.documentPrint(':id'), async () => {
               const { DocumentPrintPage } = await import('@/modules/document/pages/document-print-page')
@@ -202,6 +210,16 @@ export const router = createBrowserRouter([
             lazy: guardedPrintLazy(appRoutes.hr.leaveRequestPrint(':id'), async () => {
               const { LeaveRequestPrintPage } = await import('@/modules/hr/pages/leave-request-print-page')
               return LeaveRequestPrintPage
+            }),
+            errorElement: <RouteErrorPage />,
+          },
+          {
+            //  Kế hoạch 261207 P13 — Đơn đặt hàng sản xuất gửi NCC gia công. Đường nằm dưới `/production/...` (không phải
+            //  `/print/...`) nên không đi `guardedPrintLazy` / `PRINT_ROUTE_ACCESS` (bảng đó chỉ nhận đường `/print/`):
+            //  trang TỰ gác `outsource_order:print` trước khi gọi API, fail-closed như cổng chung.
+            path: appRoutes.production.outsourceOrderPrint(':id'),
+            lazy: async () => ({
+              Component: (await import('@/modules/production/pages/outsource-order-print-page')).OutsourceOrderPrintPage,
             }),
             errorElement: <RouteErrorPage />,
           },

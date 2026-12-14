@@ -9,6 +9,7 @@ from app.modules.employee.field_limits import Str25, Str100, Str255
 #  Mã đi vào số hiệu văn bản: chỉ chữ HOA và số. Có dấu tiếng Việt hay khoảng
 #  trắng là hỏng cả chuỗi số hiệu, mà số đã ban hành thì không sửa lại được.
 ISSUE_CODE_PATTERN = r"^[A-Z0-9]*$"
+ORDER_LETTER_PATTERN = r"^[A-Z]{0,5}$"
 
 
 def _check_company_type(value):
@@ -38,6 +39,8 @@ class CompanyBase(BaseModel):
     #  Xem `Company.issue_code` — khác `code`, và khóa lại sau khi đã cấp số.
     issue_code: str = Field(default="", max_length=20, pattern=ISSUE_CODE_PATTERN)
     short_name: Str100 = ""
+    #  Chữ đầu mã đơn hàng CRM (A, I, N, X, S...) — chỉ chữ cái hoa không dấu.
+    order_letter: str = Field(default="", max_length=5, pattern=ORDER_LETTER_PATTERN)
     level: int = Field(default=2, ge=1, le=3)
     #  bao-CR-531: 1 Công ty · 2 Hộ kinh doanh (`CompanyType`).
     company_type: int = int(CompanyType.COMPANY)
@@ -68,6 +71,7 @@ class CompanyUpdate(BaseModel):
     name: Str255 | None = None
     issue_code: str | None = Field(default=None, max_length=20, pattern=ISSUE_CODE_PATTERN)
     short_name: Str100 | None = None
+    order_letter: str | None = Field(default=None, max_length=5, pattern=ORDER_LETTER_PATTERN)
     level: int | None = Field(default=None, ge=1, le=3)
     company_type: int | None = None
     tax_code: str | None = Field(default=None, max_length=25)

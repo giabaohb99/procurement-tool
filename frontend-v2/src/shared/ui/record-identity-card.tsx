@@ -3,12 +3,15 @@ import type { ReactNode } from 'react'
 
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
+import { cn } from '@/shared/utils/cn'
 
 export interface IdentityChip {
   icon?: LucideIcon
   text: string
   /** `code` = chữ mono cho mã; `ok`/`muted` cho trạng thái. */
   tone?: 'code' | 'ok' | 'muted'
+  /** Lớp thêm cho chip (vd màu chữ riêng của trạng thái) — đè lên `tone`. */
+  className?: string
 }
 
 interface RecordIdentityCardProps {
@@ -53,7 +56,7 @@ export function RecordIdentityCard({
               <Badge
                 key={chip.text}
                 variant={chip.tone === 'ok' ? 'default' : 'outline'}
-                className={chip.tone === 'code' ? 'font-mono' : undefined}
+                className={cn(chip.tone === 'code' && 'font-mono', chip.className)}
               >
                 {chip.icon && <chip.icon />}
                 {chip.text}

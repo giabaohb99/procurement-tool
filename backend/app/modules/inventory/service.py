@@ -55,8 +55,12 @@ def _recompute(db: Session, company_id: int, warehouse_code: str, product_code: 
         InventoryMove.warehouse_code == warehouse_code,
         InventoryMove.product_code == product_code,
     ).all()
-    total = sum(float(m.qty or 0) for m in moves)
-    value = sum(float(m.qty or 0) * float(m.unit_price or 0) for m in moves)
+    #  QLSX 261128 P3: tách ba nhóm tồn. Giá trị và bình quân chỉ tính trên nhóm THỰC TẾ (dòng cũ đều là thực tế).
+    actual = [m for m in moves if int(m.bucket or 1) == 1]
+    total = sum(float(m.qty or 0) for m in actual)
+    value = sum(float(m.qty or 0) * float(m.unit_price or 0) for m in actual)
+    row.qty_temp = round(sum(float(m.qty or 0) for m in moves if int(m.bucket or 1) == 2), 3)
+    row.qty_defect = round(sum(float(m.qty or 0) for m in moves if int(m.bucket or 1) == 3), 3)
     row.qty = round(total, 3)
     row.avg_cost = round(value / total, 4) if total else 0   # đơn giá: 4 số lẻ như cột DB
     row.value = round(value, 2)
@@ -118,9 +122,16 @@ def adjust(db: Session, *, company_id: int, warehouse_code: str, product_code: s
         price = unit_price
     else:
         price = float(cur.avg_cost or 0) if cur else 0
-    db.add(InventoryMove(company_id=company_id, warehouse_code=warehouse_code,
-                         product_code=product_code, qty=qty, unit_price=price, ref_type="adjust",
-                         note=note, created_by=user_id, updated_by=user_id))
+    #  Điều chỉnh giảm thì trừ đúng lô thành phẩm (hạn gần nhất trước) để tồn theo lô vẫn khớp tồn tổng; tăng thì chưa có lô.
+    parts = [(0, qty)]
+    if qty < 0:
+        from app.modules.finished_stock.lots import split_out
+
+        parts = [(lot_id, -part) for lot_id, part in split_out(db, company_id, warehouse_code, product_code, -qty)]
+    for lot_id, part in parts:
+        db.add(InventoryMove(company_id=company_id, warehouse_code=warehouse_code, product_code=product_code, qty=part,
+                             unit_price=price, ref_type="adjust", lot_id=lot_id, note=note, created_by=user_id,
+                             updated_by=user_id))
     db.flush()
     row = _recompute(db, company_id, warehouse_code, product_code, product_name, unit)
     db.commit()

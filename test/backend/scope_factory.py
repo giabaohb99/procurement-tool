@@ -67,6 +67,7 @@ ENTITY_MODEL_PATHS = {
     "goods_receipt": ("app.modules.goods_receipt.model", "GoodsReceipt"),
     "payable": ("app.modules.payable.model", "Payable"),
     "payment_request": ("app.modules.payment_request.model", "PaymentRequest"),
+    "advance_request": ("app.modules.advance_request.model", "AdvanceRequest"),
     "contract": ("app.modules.contract.model", "Contract"),
     "inventory": ("app.modules.inventory.model", "Inventory"),
     "survey": ("app.modules.survey.model", "Survey"),
@@ -79,6 +80,17 @@ ENTITY_MODEL_PATHS = {
     "document_book": ("app.modules.doc_catalog.book_model", "DocumentBook"),
     "approval_flow": ("app.modules.approval.flow_model", "ApprovalFlow"),
     "seal_request": ("app.modules.seal_request.model", "SealRequest"),
+    "item_code_request": ("app.modules.item_code_request.model", "ItemCodeRequest"),   # QLSX 261128 P2
+    "stock_doc": ("app.modules.stock_doc.model", "StockDoc"),   # QLSX 261128 P3
+    "customer": ("app.modules.customer.model", "Customer"),   # kế hoạch 261207 P8
+    "sales_order": ("app.modules.sales_order.model", "SalesOrder"),   # kế hoạch 261207 P9
+    "production_order": ("app.modules.production_order.model", "ProductionOrder"),   # kế hoạch 261207 P10
+    #  Điều phối sản xuất (10/12/2026): luồng duyệt dùng chung bảng đơn sản xuất, cùng cột lọc với `production_order`.
+    "production_dispatch": ("app.modules.production_order.model", "ProductionOrder"),
+    "outsource_order": ("app.modules.outsource_order.model", "OutsourceOrder"),   # kế hoạch 261207 P13
+    "finished_lot": ("app.modules.finished_stock.model", "FinishedLot"),   # tồn thành phẩm theo lô (14/12/2026)
+    "stock_plan": ("app.modules.finished_stock.model", "StockPlan"),
+    "qc_inspection": ("app.modules.qc_inspection.model", "QcRequest"),   # kế hoạch 261207 P15
     "vehicle_booking": ("app.modules.vehicle_booking.model", "VehicleBooking"),
     "leave_request": ("app.modules.leave.request_model", "LeaveRequest"),
     "leave_comp_request": ("app.modules.leave.comp_request_model", "LeaveCompRequest"),   # duoc-CR-715 C

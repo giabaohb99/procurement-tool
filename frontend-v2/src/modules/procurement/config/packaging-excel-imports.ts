@@ -23,8 +23,8 @@ export interface PackagingExcelImportKind {
   entity: PermissionEntity
   /** Quyền cần có trên `entity` (ngoài `import.create` + `import.read`). */
   action: 'create' | 'write'
-  /** Tên tệp dự phòng khi máy chủ không trả tên. */
-  templateName: string
+  /** Tên tệp dự phòng khi máy chủ không trả tên. Bỏ trống = loại nạp đọc thẳng tệp gốc, không có tệp mẫu (ẩn nút). */
+  templateName?: string
 }
 
 export const PACKAGING_BOM_IMPORT: PackagingExcelImportKind = {

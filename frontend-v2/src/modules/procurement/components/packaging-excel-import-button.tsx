@@ -65,7 +65,7 @@ export function PackagingExcelImportButton({ kind }: PackagingExcelImportButtonP
     once(async () => {
       setDownloading(true)
       try {
-        await downloadFile('/api/imports/template', kind.templateName, { module: kind.module })
+        await downloadFile('/api/imports/template', kind.templateName ?? 'mau-nhap.xlsx', { module: kind.module })
       } catch (error) {
         toast.error(extractErrorMessage(error))
       } finally {
@@ -93,17 +93,19 @@ export function PackagingExcelImportButton({ kind }: PackagingExcelImportButtonP
               <DialogTitle>{kind.title}</DialogTitle>
               <DialogDescription>{kind.description}</DialogDescription>
             </DialogHeader>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="w-fit"
-              disabled={downloading}
-              onClick={() => void downloadTemplate()}
-            >
-              {downloading ? <Loader2 className="size-4 animate-spin" /> : <FileDown />}
-              Tải tệp mẫu
-            </Button>
+            {kind.templateName && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="w-fit"
+                disabled={downloading}
+                onClick={() => void downloadTemplate()}
+              >
+                {downloading ? <Loader2 className="size-4 animate-spin" /> : <FileDown />}
+                Tải tệp mẫu
+              </Button>
+            )}
             <FileDropzone
               accept=".xlsx"
               busy={upload.isPending}

@@ -35,6 +35,13 @@ MODULES = ["survey", "survey_request", "purchase_request", "purchase_order", "pa
            "ai_skill",       # bao-CR-621 (17/10): Kho skill AI — 5 model, trần 50..500
            "usage_profile",  # duoc-CR-641 (khai ở bao-CR-647) — xem dòng dưới
            "product_price", "packaging_cost",   # duoc-CR-784: sổ giá / báo giá / ngưỡng + định mức bao bì
+           "item_master",    # QLSX đợt đầu (kế hoạch 261128): loại mã, thuộc tính, giá trị thuộc tính
+           "item_code_request",  # QLSX 261128 P2: phiếu khai mã mới (tên 255, ĐVT 25, mã 50, ghi chú / lý do 500)
+           "stock_doc",  # QLSX 261128 P3: loại giao dịch kho, phiếu kho + dòng
+           "advance_request",  # phiếu đề nghị tạm ứng thu mua: mã 50, tên 255, diễn giải 355, ngày 10
+           "customer", "sales_order", "production_order", "outsource_order", "qc_inspection",   # kế hoạch 261207
+           "finished_stock",   # 14/12/2026: lô thành phẩm (số lô 50, mã lệnh 30, ghi chú 500), phương án dùng tồn (lý do 500)
+           "finished_bom",   # 261207 đợt 08/12/2026: định mức thành phẩm (mã 50, ĐVT 25, ghi chú dòng 255, ghi chú 500)
            "ai_plan"]        # kh-AI1-3: đề xuất kế hoạch AI — `reject_reason` 500, kế hoạch JSON chặn ở service.normalize
 #  ↑ usage_profile: duoc-CR-641 (khai ở bao-CR-647): hồ sơ cách làm việc — UiEvent.route_pattern, UsageDaily.first_route 120
 #  ↑ work_schedule: duoc-CR-589 (05/10) — Lịch làm việc, `name` 150 / `note` 500
@@ -47,6 +54,27 @@ READ_SUFFIXES = ("Out", "Response", "Read", "Detail", "Summary", "Row", "Filter"
 #  đầu phiếu YCMH khác `note` dòng YCMH), nên khai tay. Một trường có ở nhiều model đích thì lấy
 #  trần NHỎ NHẤT. Schema ghi MỚI chưa khai ở đây (hay ở NO_TARGET) làm bài đỏ — buộc người thêm quyết.
 TARGETS: dict[str, list[str]] = {
+    #  Kế hoạch 261207: schema ghi khác tên model.
+    "sales_order.ReasonIn": ["SalesOrder"],   # return_note / cancel_reason 500
+    #  14/12/2026: phương án dùng tồn kho — ghi chú duyệt / lý do trả lại 500; mỗi chỗ lấy hàng mang mã kho 50.
+    "finished_stock.StockPlanApproveIn": ["StockPlan"], "finished_stock.StockPlanReasonIn": ["StockPlan"],
+    "finished_stock.StockPlanAllocationIn": ["StockPlanLine"],
+    #  10/12/2026: sản xuất ghi nội dung bổ sung và các lần sản xuất theo từng dòng đơn hàng.
+    "sales_order.LineProductionNoteIn": ["SalesOrderLine"],
+    "sales_order.SalesOrderLineBatchIn": ["SalesOrderLineBatch"],
+    "production_order.ReasonIn": ["ProductionOrder"],   # reject_reason / cancel_reason 500
+    #  Điều phối sản xuất (10/12/2026): ghi chú hai bước duyệt / lời KD gửi lại (500) trên đơn sản xuất.
+    "production_order.DispatchNoteIn": ["ProductionOrder"],   # admin_note / resubmit_note 500
+    "production_order.DispatchAssignIn": ["ProductionOrder"],   # manager_note 500
+    "production_order.CoordinatorAssignmentIn": ["ProductionCoordinatorAssignment"],   # note 500
+    "outsource_order.ProgressIn": ["OutsourceOrder"],   # progress_note 500
+    #  Kế hoạch 261207 (trang sản phẩm mẫu MISA): khối ô dùng chung của ProductCreate / ProductUpdate, và hai thân đổi trạng thái.
+    "product.ProductInfoFields": ["Product"],   # production_unit 25 (description TEXT, trần 4000 ở schema)
+    "product.StatusChangeIn": ["ProductStatusChange"],   # reason 500
+    "product.StatusDecisionIn": ["ProductStatusChange"],   # note ghi decision_note 500
+    "outsource_order.CancelIn": ["OutsourceOrder"],   # cancel_reason 500
+    "outsource_order.PauseIn": ["OutsourceOrder"],   # note (Str255) ghi progress_note 500
+    "qc_inspection.StockInIn": ["OutsourceReceipt"],   # warehouse_code 50 → stock_warehouse_code 50
     "survey.LineApproveItem": ["SurveySupplierLine", "SurveyProductLine"],
     "survey.ProductLineIn": ["SurveyProductLine"],
     "survey.SupplierLineIn": ["SurveySupplierLine"],
@@ -75,6 +103,10 @@ TARGETS: dict[str, list[str]] = {
     "purchase_order.ItemProgressIn": ["POItem"],
     **{f"purchase_order.{n}": ["PurchaseOrder"] for n in ("POCreate", "POUpdate", "DocumentStatusIn", "RejectIn")},
     "payment_request.LineIn": ["PaymentRequestLine"],
+    "payment_request.AdvanceOffsetIn": ["PaymentRequestAdvance"],
+    "advance_request.AdvanceLineIn": ["AdvanceRequestLine"],
+    "advance_request.AdvanceRequestCreate": ["AdvanceRequest"], "advance_request.AdvanceRequestUpdate": ["AdvanceRequest"],
+    "advance_request.ReasonIn": ["AdvanceRequest"], "advance_request.AdvanceOffsetIn": ["PaymentRequestAdvance"],
     "payment_request.PRequestCreate": ["PaymentRequest"], "payment_request.PRequestUpdate": ["PaymentRequest"],
     **{f"supplier.{n}": ["Supplier"] for n in ("SupplierBase", "SupplierCreate", "SupplierUpdate")},
 }
@@ -88,6 +120,18 @@ TARGETS.update({
     #  Mã thành phần (`bottle_code`...) là trường phẳng ghi sang `tab_packaging_bom_part.part_code` (String 50) — độ dài 50 của từng
     #  trường được canh ở `test_dinh_muc_bao_bi_cr784.py::test_schema_dinh_muc_chan_chuoi_dai_hon_cot`.
     **_same("packaging_cost", "PackagingBom", "BomCreate", "BomUpdate", "ImpactRequest"),
+    #  QLSX đợt đầu (261128): năm model chữ nên không tự ghép. Giá trị thuộc tính (`ProductAttributeValueIn.value`) là kiểu hỗn hợp
+    #  str | số | bool, trần 255 khớp `tab_product_attribute.value_text`, canh ở validator `_limit` của schema.
+    **_same("item_master", "ItemCodeType", "ItemCodeTypeCreate", "ItemCodeTypeUpdate"),
+    #  261207 (08/12/2026): định mức thành phẩm — đầu (ghi chú 500) và dòng (mã vật tư 50, ĐVT 25, ghi chú 255).
+    **_same("finished_bom", "FinishedBom", "FinishedBomIn"),
+    **_same("finished_bom", "FinishedBomLine", "FinishedBomLineIn"),
+    **_same("item_master", "Attribute", "AttributeCreate", "AttributeUpdate"),
+    **_same("item_master", "AttributeOption", "AttributeOptionIn", "AttributeOptionsPut"),
+    **_same("item_master", "CodeTypeAttribute", "CodeTypeAttributeIn", "CodeTypeAttributesPut"),
+    **_same("item_master", "ProductAttribute", "ProductAttributeValueIn", "ProductAttributesPut", "DuplicateCheckIn"),
+    #  30/11: bảng mã NCC gia công; `SupplierItemMapIdsIn` chỉ mang danh sách id (chốt / bỏ chốt) — xem NO_TARGET.
+    **_same("item_master", "SupplierItemMap", "SupplierItemMapCreate", "SupplierItemMapUpdate"),
     **_same("employee", "EmployeeWorkHistory", "WorkHistoryIn", "WorkHistoryUpdate"),
     #  duoc-CR-676: ba nhóm ô yêu cầu sửa hồ sơ mượn cột của hồ sơ nhân sự; thân gửi + lý do từ chối ghi vào bảng yêu cầu.
     **_same("employee", "Employee", "PersonalChange", "BankChange", "DocumentsChange"),
@@ -179,6 +223,29 @@ TARGETS.update({
 
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
+    "advance_request.SettlementIn",   # chỉ bọc danh sách phần cấn trừ (id phiếu tạm ứng + số tiền)
+    #  Kế hoạch 261207 (chuỗi đơn hàng CRM → điều phối sản xuất).
+    "sales_order.StockCheckIn",   # 14/12/2026: chỉ đọc — đối chiếu tồn lúc gõ đơn, không ghi gì
+    "sales_order.StockCheckLineIn",   # như trên: mã hàng 50 + số lượng để tra
+    "sales_order.StockChoiceIn",   # `note` (Str500) ghi `tab_stock_plan.request_note` 500 và sổ vết 500
+    "sales_order.StockChoiceLineIn",   # chỉ id dòng + lựa chọn + số lượng
+    "sales_order.BulkIdsIn",   # chỉ danh sách id đơn để gửi yêu cầu sản xuất hàng loạt
+    "sales_order.SalesOrderLineBatchesIn",   # chỉ bọc danh sách các lần sản xuất của một dòng
+    "production_order.ConfirmIn",   # chỉ id NCC gia công
+    "production_order.CoordinatorAssignIn",   # chỉ id dòng + id nhân sự điều phối
+    "production_order.CoordinatorReassignIn",   # bọc danh sách trên
+    "production_order.FlagIn",   # chỉ cờ đã lập đủ lệnh
+    "production_order.MaterialRequestItemIn",   # mã 50 + SL: lập YCMH qua PRCreate / PRItemIn (đã canh ở purchase_request)
+    "production_order.MaterialRequestIn",   # bọc danh sách trên + ngày cần (Str10 = need_date 10 của YCMH)
+    "outsource_order.TransferLineIn",   # mã 50 + SL: lập phiếu kho qua StockDocCreate / StockDocLineIn (đã canh ở stock_doc)
+    "outsource_order.TransferIn",   # bọc danh sách trên + mã kho 50 (= from_warehouse_code 50 của phiếu kho)
+    "qc_inspection.CriterionIn",   # một tiêu chí Lab, lồng trong cột JSON `criteria` (trần 50 dòng)
+    "item_master.SupplierItemMapIdsIn",   # QLSX 261128: danh sách id để chốt / bỏ chốt + `reason` (Field max 500, ghi sổ vết)
+    "item_code_request.ReasonIn",   # QLSX 261128 P2: lý do trả lại / hủy (Str500) — ghi `decision_note` 500 và sổ vết 500
+    "stock_doc.CancelIn",   # QLSX 261128 P3: lý do hủy phiếu kho (Str500) — ghi `reason` 500 và sổ vết 500
+    "stock_doc.ReasonIn",   # QLSX 261128 P3 lát 2: lý do trả lại / từ chối (Str500) — ghi `return_note` / `reason` 500
+    "stock_doc.CompanyTransferIn",   # QLSX 261128 P3 lát 2: chỉ mang id công ty chuyển đi, không ghi cột chữ
+    "item_code_request.MisaCodeIn",   # QLSX 261128 P2: mã MISA (Str50) — ghi `misa_code` 50 và `tab_product.code` 50
     "packaging_cost.PurgeBody",   # duoc-CR-784 phase 07: chỉ mang cờ `include_edited` (xóa dữ liệu theo lô nhập) — không có cột chữ
     #  duoc-CR-761: khung giờ tròn (số, ràng 0..24 ở schema) + chép tuần (chỉ id người / ngày / cờ ghi đè) — không có cột chữ
     "work_schedule.SegmentIn", "work_schedule.ShiftCopyWeek",

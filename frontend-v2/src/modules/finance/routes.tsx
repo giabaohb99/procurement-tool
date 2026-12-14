@@ -1,4 +1,4 @@
-import { FileText, LayoutDashboard, ReceiptText, Wallet } from 'lucide-react'
+import { FileText, HandCoins, LayoutDashboard, ReceiptText, Wallet } from 'lucide-react'
 
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -31,7 +31,7 @@ export const financeModule: ErpModule = {
       end: true,
       // Không có quyền đọc khóa nào của phân hệ thì ẩn luôn Tổng quan —
       // cùng luật với Thu mua, xem procurement/routes.tsx.
-      entities: ['payable', 'payment_request'],
+      entities: ['payable', 'payment_request', 'advance_request'],
     },
     {
       label: 'Công nợ phải trả',
@@ -44,6 +44,12 @@ export const financeModule: ErpModule = {
       path: appRoutes.finance.paymentRequests,
       icon: FileText,
       entity: 'payment_request',
+    },
+    {
+      label: 'Đề nghị tạm ứng',
+      path: appRoutes.finance.advanceRequests,
+      icon: HandCoins,
+      entity: 'advance_request',
     },
   ],
 
@@ -64,6 +70,24 @@ export const financeModule: ErpModule = {
       path: appRoutes.finance.paymentRequests,
       lazy: async () => ({
         Component: (await import('./pages/payment-request-list-page')).PaymentRequestListPage,
+      }),
+    },
+    {
+      path: appRoutes.finance.advanceRequests,
+      lazy: async () => ({
+        Component: (await import('./pages/advance-request-list-page')).AdvanceRequestListPage,
+      }),
+    },
+    {
+      path: appRoutes.finance.advanceRequestNew,
+      lazy: async () => ({
+        Component: (await import('./pages/advance-request-detail-page')).AdvanceRequestDetailPage,
+      }),
+    },
+    {
+      path: appRoutes.finance.advanceRequestDetail(':id'),
+      lazy: async () => ({
+        Component: (await import('./pages/advance-request-detail-page')).AdvanceRequestDetailPage,
       }),
     },
     // `/new` khai TRƯỚC `:id` để đường dẫn tạo mới không rơi vào nhánh tham số.

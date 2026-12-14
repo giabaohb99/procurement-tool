@@ -1,12 +1,22 @@
-import { ArrowLeft, CircleCheck, CircleX, Hash, Loader2, Save } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import {
+  ArrowLeft,
+  CircleCheck,
+  CircleX,
+  FileText,
+  Hash,
+  Loader2,
+  Save,
+  SquareStack,
+} from 'lucide-react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { PermissionGate } from '@/core/authorization/permission-gate'
 import { usePermission } from '@/core/authorization/use-permission'
 import { AuditActivityFeed, AuditTimeline } from '@/shared/audit'
 import { FormSection } from '@/shared/ui/form-section'
+import { BlockSectionHeader } from '@/shared/ui/block-section-header'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { DeleteConfirmButton } from '@/shared/ui/delete-confirm-button'
@@ -22,6 +32,7 @@ import { useScrolled } from '@/shared/hooks/use-scrolled'
 import { useSingleFlight } from '@/shared/hooks/use-single-flight'
 import { useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { cn } from '@/shared/utils/cn'
+import { CLONE_FROM_PARAM, buildCloneValues, parseCloneSourceId } from './clone-record'
 import { CrudDetailFlatLayout } from './crud-detail-flat-layout'
 import { CrudTabDraftProvider } from './crud-tab-draft-provider'
 import { CrudFormFields } from './crud-form-fields'
@@ -30,6 +41,7 @@ import { resolveFormFields } from './resolve-form-fields'
 import { TAB_INFO, resolveTabKey } from './resolve-tab-key'
 import type { CrudConfig, CrudRecord } from './types'
 import { useCrudDelete, useCrudDetail, useCrudSave } from './use-crud'
+import { notifyInvalidForm } from './form-invalid-toast'
 
 interface CrudDetailPageProps<T> {
   config: CrudConfig<T>
@@ -70,6 +82,13 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
 
   const { data: item, isLoading, isError } = useCrudDetail<T>(config.apiPath, id)
 
+  //  Nhân bản (`CrudConfig.clone`): trang Thêm mở kèm `?copyFrom=<id>` thì tải bản gốc rồi điền sẵn biểu mẫu, trừ các ô
+  //  phải gõ mới. Chưa lưu thì chưa có bản ghi nào được tạo.
+  const [searchParams] = useSearchParams()
+  const cloneSourceId =
+    isCreate && config.clone ? parseCloneSourceId(searchParams.get(CLONE_FROM_PARAM)) : undefined
+  const { data: cloneSource } = useCrudDetail<T>(config.apiPath, cloneSourceId)
+
   //  Tín hiệu "trang đã cuộn" cho các dải ghim nằm SÂU bên trong (thanh công cụ
   //  của bảng trong tab — do `DataTable` vẽ, tầng này không với tới bằng prop).
   //  Bóng đổ của chúng đọc `group-data-[scrolled]`; xem `list-sticky.ts`.
@@ -103,6 +122,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
   //  mẫu thì nó ngắn cụt nằm dưới thẻ danh tính rộng hết màn hình, trông như một
   //  khối bị lỗi chứ không phải một cột cố ý.
   const pageWidth = cn('mx-auto w-full', config.detailMaxWidth ?? 'max-w-5xl')
+  const isBlocks = config.detailLayout === 'blocks'
 
   const {
     register,
@@ -125,6 +145,17 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
       reset(buildFormDefaults(resolveFormFields(config.formFields, item), item))
     }
   }, [item, config.formFields, reset])
+
+  //  Bản gốc của lượt nhân bản về thì đổ vào form (chỉ trang Thêm).
+  const cloneOmit = config.clone?.omitFields
+  useEffect(() => {
+    if (!isCreate || !cloneSource || !cloneOmit) return
+    const values = buildCloneValues(cloneSource, cloneOmit, idKey)
+    reset(buildFormDefaults(resolveFormFields(config.formFields, values), values))
+  }, [isCreate, cloneSource, cloneOmit, idKey, config.formFields, reset])
+  const cloneSourceName =
+    cloneSource &&
+    (config.getItemName ? config.getItemName(cloneSource) : String(cloneSource.code || cloneSource.name || ''))
 
   if (!isCreate && isLoading) {
     return (
@@ -239,7 +270,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
     <div className="space-y-6">
       <form
         id="crud-detail-form"
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit(onSubmit, notifyInvalidForm)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
             e.preventDefault()
@@ -248,7 +279,20 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
       >
         {/*  Lớp khung NGOÀI CÙNG của ba lớp lồng nhau — xem ghi chú ở
              `crud-form-fields.tsx`. */}
-        <Card className="gap-4 p-3 sm:p-5">
+        <Card className={cn('gap-4', isBlocks ? 'p-5' : 'p-3 sm:p-5')}>
+          {isBlocks && (
+            <BlockSectionHeader
+              icon={config.infoBlock?.icon ?? FileText}
+              title={config.infoBlock?.title ?? 'Thông tin'}
+              iconColor={config.infoBlock?.iconColor}
+            />
+          )}
+          {cloneSourceName && (
+            <p className="rounded-md border border-dashed bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+              Đang nhân bản từ <span className="font-medium text-foreground">{cloneSourceName}</span>. Kiểm lại các ô
+              rồi bấm Tạo; mã và các ô không chép phải nhập mới.
+            </p>
+          )}
           <CrudFormFields
             fields={config.formFields}
             register={register}
@@ -265,13 +309,54 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
 
       {item && config.renderExtra && <div>{config.renderExtra(item)}</div>}
 
-      {Boolean(item?.[idKey]) && item && (
+      {/*  Có cột phải (`sidePanel`) thì Lịch sử nằm bên đó — đừng dựng hai lần. */}
+      {Boolean(item?.[idKey]) && item && !config.sidePanel && (
         <div>
-          <AuditTimeline entity={config.auditEntity ?? config.entity} entityId={Number(item[idKey])} />
+          <AuditTimeline
+            entity={config.auditEntity ?? config.entity}
+            entityId={Number(item[idKey])}
+          />
         </div>
       )}
     </div>
   )
+
+  //  UX-02: nội dung + tab ở cột trái, Trao đổi + Lịch sử ở cột phải. Chỉ khi config khai `sidePanel` và đã có bản ghi.
+  //  Bố cục khối (mẫu trang Duyệt dấu): biểu mẫu là khối đầu, mỗi tab một khối có tiêu đề icon, xếp dọc — không dải tab.
+  //  Tab / khối gác theo quyền hoặc theo bản ghi (`CrudTab.permission`, `CrudTab.visible`) — lọc một chỗ cho cả ba bố cục.
+  const shownTabs = item
+    ? (config.tabs ?? []).filter(
+        (tab) =>
+          (!tab.permission || can(tab.permission.entity, tab.permission.action)) &&
+          (!tab.visible || tab.visible(item)),
+      )
+    : []
+  const blocksPanel = (
+    <div className="flex flex-col gap-5">
+      {infoPanel}
+      {item &&
+        shownTabs.map((tab) => (
+          <Card key={tab.key} className="flex flex-col gap-4 p-5">
+            <BlockSectionHeader
+              icon={tab.icon ?? SquareStack}
+              title={tab.blockTitle ?? tab.label}
+              iconColor={tab.iconColor}
+            />
+            {tab.render(item)}
+          </Card>
+        ))}
+    </div>
+  )
+
+  const withSidePanel = (content: ReactNode) =>
+    item && config.sidePanel ? (
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0">{content}</div>
+        <aside className="min-w-0 space-y-5">{config.sidePanel(item)}</aside>
+      </div>
+    ) : (
+      content
+    )
 
   if (config.detailLayout === 'flat') {
     //  Nhãn cột cho khối "Hoạt động" lấy thẳng từ cấu hình ô — không khai lại một bảng thứ hai.
@@ -282,7 +367,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
       <>
         <form
           id="crud-detail-form"
-          onSubmit={handleSubmit(onSubmit)}
+          onSubmit={handleSubmit(onSubmit, notifyInvalidForm)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
               e.preventDefault()
@@ -327,7 +412,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
         tabs={[
           { key: TAB_INFO, label: 'Thông tin', content: flatInfo },
           ...(item
-            ? (config.tabs ?? []).map((tab) => ({
+            ? shownTabs.map((tab) => ({
                 key: tab.key,
                 label: tab.label,
                 content: tab.render(item),
@@ -412,36 +497,40 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
              neo còn thiếu, và khe hẹp lại thì dải tab với thẻ bên dưới đọc ra
              thành một khối. Màn rộng không đổi: ở đó dải co theo nội dung nên nó
              vốn đã ra hình một bộ điều khiển. Xem `shared/ui/tab-underline.ts`. */}
-        {item && config.tabs && config.tabs.length > 0 ? (
-          <Tabs value={activeTab} onValueChange={setTab} className="space-y-4 max-md:space-y-2">
-            {/*  ⚠️ Dải tab TỰ CUỘN NGANG: màn nhiều tab (Nhà cung cấp có 5)
+        {withSidePanel(
+          isBlocks ? (
+            blocksPanel
+          ) : item && shownTabs.length > 0 ? (
+            <Tabs value={activeTab} onValueChange={setTab} className="space-y-4 max-md:space-y-2">
+              {/*  ⚠️ Dải tab TỰ CUỘN NGANG: màn nhiều tab (Nhà cung cấp có 5)
                  không vừa một hàng 390px, mà để nó tràn là kéo theo CẢ TRANG
                  trôi ngang. `ScrollableTabsList` cũng lo việc kéo tab đang mở
                  vào tầm nhìn — thiếu nhịp đó thì link sâu `?tab=…` mở ra một
                  dải không tab nào sáng lên. */}
-            <ScrollableTabsList value={activeTab} className="mb-2 max-md:mb-0">
-              <TabsTrigger value={TAB_INFO} className={TAB_TRIGGER_UNDERLINE}>
-                Thông tin
-              </TabsTrigger>
-              {config.tabs.map((tab) => (
-                <TabsTrigger key={tab.key} value={tab.key} className={TAB_TRIGGER_UNDERLINE}>
-                  {tab.label}
+              <ScrollableTabsList value={activeTab} className="mb-2 max-md:mb-0">
+                <TabsTrigger value={TAB_INFO} className={TAB_TRIGGER_UNDERLINE}>
+                  Thông tin
                 </TabsTrigger>
-              ))}
-            </ScrollableTabsList>
+                {shownTabs.map((tab) => (
+                  <TabsTrigger key={tab.key} value={tab.key} className={TAB_TRIGGER_UNDERLINE}>
+                    {tab.label}
+                  </TabsTrigger>
+                ))}
+              </ScrollableTabsList>
 
-            <TabsContent value={TAB_INFO} className="space-y-6">
-              {infoPanel}
-            </TabsContent>
-
-            {config.tabs.map((tab) => (
-              <TabsContent key={tab.key} value={tab.key} className="space-y-4">
-                {tab.render(item)}
+              <TabsContent value={TAB_INFO} className="space-y-6">
+                {infoPanel}
               </TabsContent>
-            ))}
-          </Tabs>
-        ) : (
-          <div className="space-y-6">{infoPanel}</div>
+
+              {shownTabs.map((tab) => (
+                <TabsContent key={tab.key} value={tab.key} className="space-y-4">
+                  {tab.render(item)}
+                </TabsContent>
+              ))}
+            </Tabs>
+          ) : (
+            <div className="space-y-6">{infoPanel}</div>
+          ),
         )}
       </div>
     </PageContainer>

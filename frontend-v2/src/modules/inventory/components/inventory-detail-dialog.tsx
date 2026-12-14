@@ -105,6 +105,7 @@ export function InventoryDetailDialog({
                       <TableHead className="w-28 text-right">Thay đổi</TableHead>
                       <TableHead className="w-32 text-right">Đơn giá</TableHead>
                       <TableHead className="w-36 text-right">Thành tiền</TableHead>
+                      <TableHead className="w-32">Thương hiệu / BP đặt</TableHead>
                       <TableHead className="w-40">Người thực hiện</TableHead>
                       <TableHead>Ghi chú / Lý do</TableHead>
                     </TableRow>
@@ -112,7 +113,7 @@ export function InventoryDetailDialog({
                   <TableBody>
                     {moves.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={7} className="h-20 text-center text-muted-foreground">
+                        <TableCell colSpan={8} className="h-20 text-center text-muted-foreground">
                           Chưa có phát sinh kho nào cho sản phẩm này.
                         </TableCell>
                       </TableRow>
@@ -148,6 +149,7 @@ export function InventoryDetailDialog({
                         <TableCell className="text-right tabular-nums">
                           {moveAmount(move) !== 0 ? `${formatMoney(moveAmount(move))} đ` : '—'}
                         </TableCell>
+                        <TableCell>{move.brand_code || '—'}</TableCell>
                         <TableCell>{move.operator_name || '—'}</TableCell>
                         <TableCell className="whitespace-normal">{move.note || '—'}</TableCell>
                       </TableRow>

@@ -421,6 +421,11 @@ DB_GET_TRONG_CONTROLLER: dict[str, list[tuple[str, str]]] = {
                      "`approval_bridge.is_picked_legacy_approver` đúng (Chờ duyệt, đúng người được CHỌN trên phiếu, "
                      "không phiên nhiều bước đang chạy) — duoc-CR-681"),
     ],
+    "stock_doc/controller.py": [
+        (OK_DA_KIEM, "L58 `StockDoc` trong `_load` — CHỈ chạy khi `get_scoped` trả None và action là đọc / duyệt; phiếu chỉ "
+                     "trả về khi người gọi chính là người duyệt được CHỌN trên phiếu (`approver_user_id`), cùng khuôn "
+                     "`_scoped_or_404` của đặt xe — QLSX 261128 P3 lát 2"),
+    ],
 }
 
 
@@ -529,7 +534,9 @@ def test_a1_bang_65_lan_db_get_trong_controller_da_phan_loai_du():
     #    (kiểm người tạo / phạm vi ngay sau) và tệp của lô đã qua `_own_batch`.
     #  99 → 100 (duoc-CR-719): `leave/encashment_controller.py` +1 — `_get_or_404` nới cho `read` khi có việc duyệt treo
     #    (cùng khuôn `comp_request_controller`).
-    assert sum(that.values()) == 100, f"tổng phải là 100, đang là {sum(that.values())}"
+    #  100 → 101 (QLSX 261128 P3 lát 2, 01/12/2026): `stock_doc/controller.py` +1 — `_load` cho người duyệt CHỌN trên
+    #    phiếu kho (cùng khuôn duoc-CR-681).
+    assert sum(that.values()) == 101, f"tổng phải là 101, đang là {sum(that.values())}"
 
 
 def test_a1b_moi_dong_deu_co_nhan_hop_le_va_ly_do_that():

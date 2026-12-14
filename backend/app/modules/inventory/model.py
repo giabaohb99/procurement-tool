@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Numeric, SmallInteger, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.base_model import Base, AuditMixin
@@ -25,6 +25,10 @@ class Inventory(Base, AuditMixin):
     qty: Mapped[float] = mapped_column(Numeric(18, 3), default=0)
     avg_cost: Mapped[float] = mapped_column(Numeric(18, 4), default=0)   # đơn giá bình quân gia quyền — 4 số lẻ theo đơn giá ĐMH
     value: Mapped[float] = mapped_column(Numeric(18, 2), default=0)      # giá trị tồn = qty × avg_cost
+    #  QLSX 261128 P3: ba nhóm tồn (sheet Admin). `qty` giữ nghĩa cũ = tồn THỰC TẾ (giá trị, bình quân chỉ tính trên nhóm
+    #  này); tạm và lỗi tách riêng. Tồn có thể sản xuất = qty + qty_temp, tính khi đọc.
+    qty_temp: Mapped[float] = mapped_column(Numeric(18, 3), default=0, server_default="0")
+    qty_defect: Mapped[float] = mapped_column(Numeric(18, 3), default=0, server_default="0")
 
 
 class InventoryMove(Base, AuditMixin):
@@ -40,3 +44,11 @@ class InventoryMove(Base, AuditMixin):
     ref_type: Mapped[str] = mapped_column(String(20), default="")   # gr | adjust
     ref_id: Mapped[int] = mapped_column(BigInteger, default=0)       # delivery_id khi gr
     note: Mapped[str] = mapped_column(Text, default="")
+    #  QLSX 261128 P3: dòng sổ sinh từ phiếu kho. Dòng cũ (nhận hàng, điều chỉnh tay): txn_type_id = 0, bucket = 1 (thực tế).
+    txn_type_id: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    bucket: Mapped[int] = mapped_column(SmallInteger, default=1, server_default="1")   # StockBucket
+    doc_id: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0", index=True)
+    doc_line_id: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    brand_code: Mapped[str] = mapped_column(String(50), default="", server_default="")
+    #  14/12/2026: lô thành phẩm (`tab_finished_lot.id`), 0 = không theo lô. Tồn của lô = cộng cột này theo kho.
+    lot_id: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0", index=True)

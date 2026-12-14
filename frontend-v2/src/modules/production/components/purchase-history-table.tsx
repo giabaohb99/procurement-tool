@@ -17,6 +17,8 @@ import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney } from '@/shared/utils/format-money'
 
 interface PurchaseHistoryTableProps {
+  /** Bỏ thẻ bọc ngoài — khi bảng nằm sẵn trong một khối có thẻ (trang sản phẩm dạng khối), tránh thẻ lồng thẻ. */
+  bare?: boolean
   productCode?: string
   supplierCode?: string
 }
@@ -29,7 +31,7 @@ function legacyOrigin(extra?: Record<string, unknown>): string {
     : 'Lần mua trước khi dùng hệ thống — không có đơn mua hàng để mở.'
 }
 
-export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHistoryTableProps) {
+export function PurchaseHistoryTable({ productCode, supplierCode, bare = false }: PurchaseHistoryTableProps) {
   const { can } = usePermission()
   const [page, setPage] = useState<number>(1)
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
@@ -185,8 +187,7 @@ export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHist
     </div>
   )
 
-  return (
-    <Card className="p-4">
+  const table = (
       <DataTable
         toolbar={toolbar}
         columns={columns}
@@ -217,6 +218,6 @@ export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHist
           unitLabel: 'lần mua',
         }}
       />
-    </Card>
   )
+  return bare ? table : <Card className="p-4">{table}</Card>
 }

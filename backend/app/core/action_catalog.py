@@ -224,6 +224,20 @@ _APPROVAL = (
     ActionCode("withdraw", "Rút phiếu", ACTION_GROUP_APPROVE),
     ActionCode("withdrawn", "Rút phiếu", ACTION_GROUP_APPROVE),
     ActionCode("cancel", "Hủy", ACTION_GROUP_APPROVE),
+    #  QLSX 261128 P2: Kế toán ghi mã MISA, hệ kích hoạt mã hàng từ phiếu khai mã mới (khác "activate" = mở khóa tài khoản).
+    ActionCode("activate_item_code", "Kích hoạt mã hàng", ACTION_GROUP_APPROVE),
+    #  QLSX 261128 P3: ghi sổ phiếu kho (ghi dòng sổ, tính lại tồn, chặn âm).
+    ActionCode("post_stock_doc", "Ghi sổ phiếu kho", ACTION_GROUP_APPROVE),
+    #  Kế hoạch 261207: chuỗi Đơn hàng CRM → điều phối sản xuất gia công.
+    ActionCode("request_production", "Gửi yêu cầu sản xuất", ACTION_GROUP_APPROVE),
+    ActionCode("withdraw_production", "Thu hồi yêu cầu sản xuất", ACTION_GROUP_APPROVE),
+    ActionCode("confirm_production", "Xác nhận sản xuất", ACTION_GROUP_APPROVE),
+    ActionCode("send_supplier", "Gửi đơn cho NCC gia công", ACTION_GROUP_APPROVE),
+    ActionCode("record_output", "Ghi NCC báo có hàng", ACTION_GROUP_APPROVE),
+    ActionCode("stock_in", "Nhập kho thành phẩm", ACTION_GROUP_APPROVE),
+    #  Phương án dùng tồn kho cho đơn hàng (14/12/2026).
+    ActionCode("transfer_stock", "Luân chuyển kho", ACTION_GROUP_APPROVE),
+    ActionCode("issue_stock", "Xuất kho giao hàng", ACTION_GROUP_APPROVE),
     ActionCode("cancelled", "Hủy", ACTION_GROUP_APPROVE),
     ActionCode("line_approve", "Duyệt dòng", ACTION_GROUP_APPROVE),
     #  Duyệt dấu — cổng 2 (Văn thư): đóng dấu / trả / từ chối. Vai trò "(Văn thư)"

@@ -13,7 +13,7 @@ Tệp này giữ phần Swagger không nói được: **quyền, phạm vi, lu�
 
 **Phong bì chung:** mọi đường trả `{success, message, data}`; lỗi trả `{success: false, error: {code, message, details}}`.
 
-> Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 05/11/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
+> Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 07/12/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
 
 Mã backend: `approval`, `notification`, `comment`, `ticket`, `attachment`, `import_tool`, `export_log`, `dashboard`, `meta`, `user_preference`, `push`, `help_center`, `faq`, `alert`, `report`, `report_access`, `setting`, `system_log`, `job_run`, `audit`, `login_session`, `auth`, `user`, `role`, `company`, `department`, `sync_log`, `backup`, `feature_usage`, `usage_profile`, `capability`, `release_info`
 
@@ -49,7 +49,7 @@ Mã backend: `approval`, `notification`, `comment`, `ticket`, `attachment`, `imp
 | POST | `/api/approvals/{instance_id}/reject` | reject | đăng nhập |  | tự dò: v2 `approval`, v2 `hr` |
 | POST | `/api/approvals/{instance_id}/return` | return | đăng nhập |  | tự dò: v2 `approval`, v2 `hr` |
 | GET | `/api/approvals/{instance_id}/trail` | I20 — bản in dấu vết duyệt. | đăng nhập |  | tự dò: v2 `approval` |
-| GET | `/api/approvals/{instance_id}/upcoming` | Các chặng chưa tới lượt của phiên đang chạy, kèm người duyệt dự kiến (duoc-CR-766). Phiên đã xong trả `[]`. | đăng nhập, gác đọc như `/trail` |  | v2 `approval-trail-card` (`showUpcoming`) |
+| GET | `/api/approvals/{instance_id}/upcoming` | Các chặng chưa tới lượt của phiên duyệt đang chạy, kèm người duyệt dự kiến. | đăng nhập |  | v2 `approval-trail-card` (`showUpcoming`) |
 | POST | `/api/approvals/{instance_id}/withdraw` | withdraw | đăng nhập |  | tự dò: v2 `approval` |
 | GET | `/api/attachments` | list attachments | đăng nhập |  | tự dò: v2 `dossier`, v2 `forum`, v2 `hr`, v2 `procurement`, v2 `support`, v2 `work` |
 | POST | `/api/attachments` | Upload + gắn luôn (record đã có id) — tương thích FE cũ. | đăng nhập |  | tự dò: v2 `dossier`, v2 `forum`, v2 `hr`, v2 `procurement`, v2 `support`, v2 `work` |
@@ -99,6 +99,7 @@ Mã backend: `approval`, `notification`, `comment`, `ticket`, `attachment`, `imp
 | PATCH | `/api/companies/{cid}` | update company | `company.write` |  | tự dò: v2 `hr` |
 | DELETE | `/api/companies/{cid}` | delete company | `company.delete` |  | tự dò: v2 `hr` |
 | POST | `/api/companies/{cid}/logo` | Cập nhật logo công ty — lưu file thật vào tab_file và gắn link qua tab_file_link. | `company.write` |  | tự dò: v2 `hr` |
+| GET | `/api/dashboard/menu-badges` | Số phiếu chờ NGƯỜI XEM duyệt, cho bóng đỏ trên menu trái (duoc-CR-723). | đăng nhập |  | tự dò: v2 `procurement`, v2 dùng chung |
 | GET | `/api/dashboard/overview` | Tổng hợp trang chủ — LỌC THEO QUYỀN + PHẠM VI. | đăng nhập | `apply_scope` | tự dò: v2 `finance`, v2 `inventory`, v2 `procurement`, v2 `production`, v2 dùng chung |
 | GET | `/api/dashboard/production` | Tổng quan phân hệ Sản xuất — danh mục NCC · Sản phẩm · ĐVT · Phân loại · Hợp đồng. | đăng nhập | `apply_scope` | tự dò: v2 `production`, v2 dùng chung |
 | GET | `/api/dashboard/stats` | Thống kê nhanh — CÙNG LUẬT VỚI `/overview` (vá 05/09/2026). | đăng nhập | `apply_scope` |  |
@@ -144,7 +145,7 @@ Mã backend: `approval`, `notification`, `comment`, `ticket`, `attachment`, `imp
 | GET | `/api/imports` | list imports | đăng nhập |  | tự dò: v2 `hr`, v2 `system` |
 | POST | `/api/imports` | Upload .xlsx/.csv -> lưu file -> tạo batch -> đẩy Celery task (trả batch_id ngay). | đăng nhập |  | tự dò: v2 `hr`, v2 `system` |
 | DELETE | `/api/imports/dev/surveys` | DEV-ONLY: xóa phiếu khảo sát theo ids (vd '97,98,99') hoặc toàn bộ phiếu do import tạo (all_imported=true). | đăng nhập |  |  |
-| GET | `/api/imports/template` | Tải file .xlsx mẫu (đúng bộ cột) cho một đối tượng danh mục. | đăng nhập |  | tự dò: v2 `system` |
+| GET | `/api/imports/template` | Tải file .xlsx mẫu (đúng bộ cột) cho một đối tượng danh mục. | đăng nhập |  | tự dò: v2 `procurement`, v2 `system` |
 | GET | `/api/imports/{bid}` | get import | đăng nhập |  | tự dò: v2 `system` |
 | POST | `/api/imports/{bid}/commit` | Ghi thật từ một bản CHẠY THỬ: tạo batch APPLY dùng lại đúng file, chạy nền. | đăng nhập |  | tự dò: v2 `system` |
 | GET | `/api/imports/{bid}/file` | download import file | đăng nhập |  | tự dò: v2 `system` |
@@ -184,7 +185,7 @@ Mã backend: `approval`, `notification`, `comment`, `ticket`, `attachment`, `imp
 | GET | `/api/reports/import-landed-cost/export` | Xuất báo cáo giá vốn lô hàng ra Excel — hai sheet, theo lô và theo dòng hàng; nhận cùng bộ tham số `stage` / `include_domestic` với đường đọc. | `report.export` |  |  |
 | GET | `/api/reports/matrix` | Báo cáo ma trận (NCC/phân loại/NSPT/bộ phận/vận chuyển) — stale-while-revalidate. | `report.read` |  | tự dò: v2 `production` |
 | GET | `/api/reports/nspt-range` | Giao hàng theo NSPT trong khoảng NGÀY (date_from, date_to = YYYY-MM-DD). | `report.read` |  | tự dò: v2 `procurement` |
-| GET | `/api/reports/pr-lines` | Báo cáo Yêu cầu mua hàng theo DÒNG hàng (bao-CR-295) — phân trang server (50/trang). bao-CR-739: có `report.read` thì lọc phạm vi phòng ban cũ; chỉ có `purchase_request.read` thì lọc đúng phạm vi YCMH của người xem. | `report.read` hoặc `purchase_request.read` |  |  |
+| GET | `/api/reports/pr-lines` | Báo cáo Yêu cầu mua hàng theo DÒNG hàng (bao-CR-295) — phân trang server (50/trang). | đăng nhập |  |  |
 | GET | `/api/reports/pr-lines/export` | bao-CR-691: xuất Excel bảng Chi tiết YC mua hàng — cùng bộ lọc với `/pr-lines`, không phân trang, trần `export_xlsx.MAX_ROWS` dòng. | `report.export` |  |  |
 | GET | `/api/reports/pr-lines/summary` | Tổng hợp của báo cáo Chi tiết YC mua hàng (theo tiến độ / tháng / bộ phận / nhóm hàng / NSTM) cho màn biểu đồ. | `báo cáo 2`, `report.read` |  | tự dò: v2 `report` |
 | GET | `/api/reports/pr-lines/summary/export` | Xuất Excel bản THEO KỲ của báo cáo Chi tiết YC mua hàng (P03) — cùng bộ lọc với `/summary`. | `báo cáo 2`, `report.export` |  | tự dò: v2 `report` |

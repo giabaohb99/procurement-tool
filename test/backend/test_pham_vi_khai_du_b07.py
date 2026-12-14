@@ -210,9 +210,14 @@ def test_du_55_entity():
     đang có chuyển sang khóa mới bằng migration `permsplit792`; vẫn KHÔNG nằm trong `_SYS_ENTITIES`.
     87 → 88 ngày 27/11/2026 (bao-CR-800, chủ dự án yêu cầu): giá nguyên liệu cấp quyền riêng (`packaging_material_price`) —
     company đo trên sổ giá như các khóa có giá của cụm; migration `matprice800` chép Xem / Xuất từ `packaging_price_list`.
+    88 → 89 ngày 30/11/2026 (QLSX đợt đầu, kế hoạch 261128): `supplier_item_map` — bảng mã DEGO ↔ mã NCC gia công, PUBLIC
+    (danh mục dùng chung, không cột pháp nhân); QLDL chốt bằng quyền `approve` (câu 11).
     """
-    assert len(ENTITIES) == 88
-    assert len(SCOPE_FIELDS) == 88
+    #  91 → 97 (kế hoạch 261207, 07/12/2026): customer, sales_order, production_order, outsource_order, qc_inspection,
+    #  production_price (PUBLIC — chỉ là cờ thấy giá bán).
+    #  99 → 101 (14/12/2026): finished_lot, stock_plan — tồn thành phẩm theo lô, lọc theo công ty sở hữu hàng.
+    assert len(ENTITIES) == 101
+    assert len(SCOPE_FIELDS) == 101
 
 
 # ── 2. Không dựng nổi điều kiện thì chặn ────────────────────────────────────────

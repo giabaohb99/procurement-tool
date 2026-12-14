@@ -7,6 +7,8 @@ export interface Company {
   /** Mã chữ HOA/số đi vào số hiệu văn bản, khác mã hiển thị `code`. */
   issue_code: string
   short_name: string
+  /** Chữ đứng đầu mã đơn hàng CRM (ABA = A, IDA = I...). Backend cũ chưa gửi thì coi như trống. */
+  order_letter?: string
   /** 1 Tập đoàn · 2 công ty thành viên · 3 đơn vị trực thuộc. */
   level: 1 | 2 | 3
   /** bao-CR-531 — loại hình: xem `COMPANY_TYPE`. Backend cũ chưa gửi thì coi là Công ty. */

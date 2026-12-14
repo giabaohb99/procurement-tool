@@ -62,6 +62,16 @@ _MODULE_GUARDS = {
         "create": ([("packaging_history", "write")], "Nạp sổ Misa cần quyền sửa ở Lịch sử mua hàng"),
         "revert": ([("packaging_history", "write")], "Hoàn tác lô sổ Misa cần quyền sửa ở Lịch sử mua hàng"),
     },
+    #  QLSX 261128 P1 mục 1.8: nạp bảng mã NCC gia công cần quyền thêm ở màn Mã NCC gia công (QLDL / Admin thu mua).
+    ImportModule.SUPPLIER_ITEM_MAP: {
+        "create": ([("supplier_item_map", "create")], "Nhập mã NCC gia công cần quyền thêm ở Mã NCC gia công"),
+        "revert": ([("supplier_item_map", "delete")], "Hoàn tác lô mã NCC gia công cần quyền xóa ở Mã NCC gia công"),
+    },
+    #  QLSX 261128 P1 mục 1.8: nạp Data VTBB tạo mã mới và điền thuộc tính mã hàng — cần quyền tạo + sửa Sản phẩm.
+    ImportModule.VTBB_DATA: {
+        "create": ([("product", "write")], "Nạp Data VTBB cần quyền sửa Sản phẩm & Vật tư"),
+        "revert": ([("product", "write")], "Hoàn tác lô Data VTBB cần quyền sửa Sản phẩm & Vật tư"),
+    },
     #  M6: Phòng ban nhập Excel (CSV cũ đã ngừng và trỏ về đây) cần quyền sửa Phòng ban.
     ImportModule.DEPARTMENT: {
         "create": ([("department", "write")], "Nhập Phòng ban cần quyền sửa Phòng ban"),

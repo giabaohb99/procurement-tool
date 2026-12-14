@@ -21,6 +21,9 @@ FILE_POLICY: dict[str, tuple[str, set[str], int]] = {
     "survey_request_line":    ("survey_request", _DOC, 50),
     "purchase_order":         ("purchase_order", _DOC, 50),
     "delivery":               ("purchase_order", _DOC, 50),
+    #  Phiếu giao của MỘT lần sản xuất / nhận hàng của dòng đơn hàng CRM (11/12/2026) — `entity_id` = id lần
+    #  (`tab_sales_order_line_batch`). Phía sản xuất đính và xem (`production_order`); phạm vi ăn theo đơn sản xuất của đơn.
+    "sales_order_batch":      ("production_order", _DOC, 50),
     "contract":               ("contract", _DOC, 50),
     "payment_request":        ("payment_request", _DOC, 50),
     "product":                ("product", _IMG, 5),   # ảnh sản phẩm, ≤5MB, cần write/create trên product

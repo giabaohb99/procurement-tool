@@ -18,6 +18,9 @@ class Company(Base, AuditMixin, LegacyIdMixin):
     issue_code: Mapped[str] = mapped_column(String(20), default="", index=True)
     #  Tên gọi tắt dùng trên thể thức văn bản, vd "DEGO Holding".
     short_name: Mapped[str] = mapped_column(String(100), default="")
+    #  Chữ đứng đầu mã đơn hàng CRM (ABA = A, IDA = I, nội bộ DEGO = N, Dr.Xanh = X, N2SBIO = S — sổ đặt hàng KD
+    #  10/12/2026). Rỗng = lấy chữ đầu `code`.
+    order_letter: Mapped[str] = mapped_column(String(5), default="", server_default="")
     #  1 Tập đoàn · 2 công ty thành viên · 3 đơn vị trực thuộc.
     level: Mapped[int] = mapped_column(SmallInteger, default=2)
     #  Loại hình (bao-CR-531): 1 Công ty · 2 Hộ kinh doanh — mã ở `company/constants.py`.

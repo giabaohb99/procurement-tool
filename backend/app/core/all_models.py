@@ -21,6 +21,17 @@ from app.modules.dossier import model as _dossier  # noqa: F401
 from app.modules.dossier import progress_model as _dossier_progress  # noqa: F401
 from app.modules.supplier import model as _supplier  # noqa: F401
 from app.modules.product import model as _product  # noqa: F401
+from app.modules.item_master import model as _item_master  # noqa: F401  QLSX đợt đầu (261128)
+from app.modules.decision_log import model as _decision_log  # noqa: F401  sổ vết quyết định (261128 P1 mục 1.6)
+from app.modules.item_code_request import model as _item_code_request  # noqa: F401  khai mã mới có duyệt (261128 P2)
+from app.modules.stock_doc import model as _stock_doc  # noqa: F401  kho lõi: loại giao dịch, phiếu kho (261128 P3)
+from app.modules.customer import model as _customer  # noqa: F401  khách hàng CRM (261207 P8)
+from app.modules.finished_stock import model as _finished_stock  # noqa: F401  lô thành phẩm, phương án dùng tồn (14/12/2026)
+from app.modules.sales_order import model as _sales_order  # noqa: F401  đơn hàng CRM (261207 P9)
+from app.modules.production_order import model as _production_order  # noqa: F401  đơn sản xuất (261207 P10–P12)
+from app.modules.outsource_order import model as _outsource_order  # noqa: F401  lệnh gia công, báo có hàng (261207 P13, P14)
+from app.modules.finished_bom import model as _finished_bom  # noqa: F401  định mức thành phẩm (261207, 08/12/2026)
+from app.modules.qc_inspection import model as _qc_inspection  # noqa: F401  KTCL thành phẩm (261207 P15)
 from app.modules.survey import model as _survey  # noqa: F401
 from app.modules.purchase_request import model as _pr  # noqa: F401
 from app.modules.purchase_order import model as _po  # noqa: F401
@@ -31,6 +42,7 @@ from app.modules.goods_receipt import model as _gr  # noqa: F401
 from app.modules.inventory import model as _inventory  # noqa: F401
 from app.modules.payable import model as _payable  # noqa: F401
 from app.modules.payment_request import model as _payment_request  # noqa: F401
+from app.modules.advance_request import model as _advance_request  # noqa: F401
 from app.modules.role import model as _role  # noqa: F401
 from app.modules.user import model as _user  # noqa: F401
 from app.modules.notification import model as _notification  # noqa: F401

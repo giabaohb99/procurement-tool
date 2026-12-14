@@ -103,6 +103,14 @@ def parent_records(db: Session, entity: str, entity_id: int):
         from app.modules.purchase_order.model import PODelivery, PurchaseOrder
         return _live(*_fk(PODelivery.po_id, PurchaseOrder, PODelivery.id))
 
+    if entity == "sales_order_batch":
+        from app.modules.production_order.model import ProductionOrder
+        from app.modules.sales_order.model import SalesOrderLineBatch
+        order_ids = [i for (i,) in db.query(SalesOrderLineBatch.order_id).filter(SalesOrderLineBatch.id == entity_id)]
+        ids = ([i for (i,) in db.query(ProductionOrder.id).filter(ProductionOrder.sales_order_id.in_(order_ids))]
+               if order_ids else [])
+        return _live(ProductionOrder, ids)
+
     if entity == "contract":
         from app.modules.contract.model import Contract
         return _live(Contract, [entity_id])      # ai-CR-177: hợp đồng đã xóa mềm → 404

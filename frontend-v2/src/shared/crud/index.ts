@@ -24,6 +24,7 @@ export {
   useCrudSourceOptions,
 } from './use-crud'
 export type {
+  CrudBulkAction,
   CrudConfig,
   CrudFormDialogProps,
   CrudFormField,

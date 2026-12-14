@@ -117,7 +117,13 @@ function InventoryListContent() {
 
   const columns = useMemo<DataTableColumn<InventoryItem>[]>(
     () => [
-      { key: 'company', header: 'Công ty', width: 200, sortable: true, cell: (r) => companyName(r.company_id) },
+      {
+        key: 'company',
+        header: 'Công ty',
+        width: 200,
+        sortable: true,
+        cell: (r) => r.company_name || companyName(r.company_id),
+      },
       { key: 'warehouse_code', header: 'Kho', width: 110, sortable: true, cell: (r) => r.warehouse_code || '—' },
       {
         key: 'product_code',
@@ -153,6 +159,27 @@ function InventoryListContent() {
             {formatQuantity(r.qty)}
           </span>
         ),
+      },
+      {
+        key: 'qty_temp',
+        header: 'Tồn tạm',
+        width: 110,
+        align: 'right',
+        cell: (r) => <span className="tabular-nums text-muted-foreground">{formatQuantity(r.qty_temp ?? 0)}</span>,
+      },
+      {
+        key: 'qty_defect',
+        header: 'Tồn lỗi',
+        width: 110,
+        align: 'right',
+        cell: (r) => <span className="tabular-nums text-muted-foreground">{formatQuantity(r.qty_defect ?? 0)}</span>,
+      },
+      {
+        key: 'qty_available',
+        header: 'Có thể sản xuất',
+        width: 140,
+        align: 'right',
+        cell: (r) => <span className="tabular-nums">{formatQuantity(r.qty_available ?? r.qty)}</span>,
       },
       {
         key: 'avg_cost',
@@ -307,7 +334,7 @@ function InventoryListContent() {
         onOpenChange={(open) => {
           if (!open) setDetailItem(null)
         }}
-        companyName={detailItem ? companyName(detailItem.company_id) : '—'}
+        companyName={detailItem ? detailItem.company_name || companyName(detailItem.company_id) : '—'}
         onAdjust={
           canWrite
             ? () => {

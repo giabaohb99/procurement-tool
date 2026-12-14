@@ -57,6 +57,11 @@ interface PageHeaderProps {
    * xem bảng nào (duoc-CR-754): tiêu đề đứng thêm một hàng riêng phía trên tab là khoảng trống thừa.
    */
   hideTitle?: boolean
+  /**
+   * Luôn hiện tiêu đề, kể cả khi trùng chữ cuối của breadcrumb (bỏ luật ẩn của duoc-CR-714 cho riêng màn này). Dùng cho
+   * màn danh mục người dùng quen nhìn tiêu đề lớn như ERP cũ (Sản phẩm & Vật tư, 09/12/2026). `hideTitle` vẫn thắng.
+   */
+  showTitle?: boolean
 }
 
 /** Tiêu đề chuẩn cho mọi trang — giữ khoảng cách và cỡ chữ đồng nhất. */
@@ -68,6 +73,7 @@ export function PageHeader({
   actionsClassName,
   sticky = false,
   hideTitle = false,
+  showTitle = false,
 }: PageHeaderProps) {
   //  duoc-CR-714: tiêu đề lặp đúng chữ cuối của breadcrumb thì ẨN khỏi mắt (giữ `sr-only` cho trình đọc màn hình —
   //  trang vẫn có một `<h1>`). Mô tả, nút quay lại và cụm nút vẫn hiện như cũ.
@@ -97,7 +103,7 @@ export function PageHeader({
         {leading}
         {/*  `min-w-0`: cho dòng mô tả `truncate` (hàng tiêu đề gọn, duoc-CR-754) cắt được "…" thay vì đẩy tràn. */}
         <div className="min-w-0">
-          <h1 className={cn('text-xl font-semibold tracking-tight text-navy', (duplicate || hideTitle) && 'sr-only')}>
+          <h1 className={cn('text-xl font-semibold tracking-tight text-navy', ((duplicate && !showTitle) || hideTitle) && 'sr-only')}>
             {title}
           </h1>
           {description && (

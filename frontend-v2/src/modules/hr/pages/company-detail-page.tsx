@@ -279,6 +279,26 @@ export function CompanyDetailPage() {
 
               <FormField
                 control={form.control}
+                name="order_letter"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Chữ đầu mã đơn hàng</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="VD: A"
+                        disabled={!canWrite}
+                        {...field}
+                        onChange={(e) => field.onChange(e.target.value.toUpperCase())}
+                      />
+                    </FormControl>
+                    <FormDescription>Mã đơn hàng CRM của công ty này bắt đầu bằng chữ này (ATP…); trống thì lấy chữ đầu mã công ty.</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
                 name="tax_code"
                 render={({ field }) => (
                   <FormItem>

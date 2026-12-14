@@ -19,6 +19,7 @@ import { buildFormDefaults, toApiPayload } from './field-values'
 import { resolveFormFields } from './resolve-form-fields'
 import type { CrudConfig, CrudRecord } from './types'
 import { useCrudDelete, useCrudSave } from './use-crud'
+import { notifyInvalidForm } from './form-invalid-toast'
 
 interface CrudFormDialogProps<T> {
   open: boolean
@@ -104,7 +105,7 @@ export function CrudFormDialog<T extends CrudRecord>({
         </DialogHeader>
 
         <form
-          onSubmit={handleSubmit(onSubmit)}
+          onSubmit={handleSubmit(onSubmit, notifyInvalidForm)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
               e.preventDefault()

@@ -162,6 +162,11 @@ export function PaymentRequestPrintPage() {
   const contentText = printTexts.content || content
   const lineDescText = printTexts.line_desc || content
   const transferText = printTexts.transfer || content
+  //  Tạm ứng của đơn cấn trừ trên phiếu: tổng đề nghị trừ tạm ứng, âm là phải hoàn lại cho công ty.
+  const advances = req.advance_settlement?.items ?? []
+  const advanceTotal = req.advance_settlement?.advance_total ?? 0
+  const netAmount = req.advance_settlement ? req.advance_settlement.net_amount : req.total
+  const refundToCompany = netAmount < -0.01
   const isCash = req.payment_method === 'cash' // CR-035 — tiền mặt thì bỏ trống cụm chuyển khoản
 
   return (
@@ -364,20 +369,35 @@ export function PaymentRequestPrintPage() {
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td style={{ ...cell, height: 24 }} />
-              <td style={cell} />
-              <td style={cell} />
-              <td style={cell} />
-              <td style={cell} />
-              <td style={cell} />
-            </tr>
+            {advances.length === 0 && (
+              <tr>
+                <td style={{ ...cell, height: 24 }} />
+                <td style={cell} />
+                <td style={cell} />
+                <td style={cell} />
+                <td style={cell} />
+                <td style={cell} />
+              </tr>
+            )}
+            {/* Phiếu đề nghị tạm ứng của đơn được cấn trừ trên phiếu này. */}
+            {advances.map((advance) => (
+              <tr key={advance.advance_id}>
+                <td style={{ ...cellCenter, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{advance.code}</td>
+                <td style={cellCenter}>{formatDate(advance.request_date)}</td>
+                <td style={cell}>{advance.content}</td>
+                <td style={cellRight}>{formatMoney(advance.advance_total)}</td>
+                <td style={cellRight}>{formatMoney(advance.amount)}</td>
+                <td style={cell} />
+              </tr>
+            ))}
             <tr>
               <td style={{ ...cell, fontWeight: 700, textAlign: 'center' }}>Cộng</td>
               <td style={cell} />
-              <td style={{ ...cell, fontWeight: 700 }}>Số lượng: ....mục</td>
+              <td style={{ ...cell, fontWeight: 700 }}>
+                Số lượng: {advances.length ? advances.length : '....'} mục
+              </td>
               <td style={cell} />
-              <td style={cell} />
+              <td style={{ ...cellRight, fontWeight: 700 }}>{advances.length ? formatMoney(advanceTotal) : ''}</td>
               <td style={cell} />
             </tr>
           </tbody>
@@ -387,21 +407,26 @@ export function PaymentRequestPrintPage() {
           <div style={{ display: 'flex' }}>
             <div style={{ width: '3%' }} />
             <div style={{ width: '47%' }}>
-              <PrintCheckbox checked />
+              <PrintCheckbox checked={!refundToCompany} />
               Còn lại phải thanh toán:
             </div>
-            <div style={{ width: '20%', textAlign: 'left', fontWeight: 700 }}>{formatMoney(req.total)}</div>
+            <div style={{ width: '20%', textAlign: 'left', fontWeight: 700 }}>
+              {refundToCompany ? '' : formatMoney(netAmount)}
+            </div>
           </div>
           <div style={{ display: 'flex', marginTop: 3 }}>
             <div style={{ width: '3%' }} />
             <div style={{ width: '47%' }}>
-              <PrintCheckbox checked={false} />
+              <PrintCheckbox checked={refundToCompany} />
               Phải hoàn lại cho Công ty:
+            </div>
+            <div style={{ width: '20%', textAlign: 'left', fontWeight: 700 }}>
+              {refundToCompany ? formatMoney(-netAmount) : ''}
             </div>
           </div>
         </div>
         <div style={{ ...lbl, marginTop: 4 }}>
-          <b>Bằng chữ:</b> <i>{numberToVietnameseWords(req.total)}</i>
+          <b>Bằng chữ:</b> <i>{numberToVietnameseWords(Math.abs(netAmount))}</i>
         </div>
 
         {/* Hình thức thanh toán — trái (đơn vị + hình thức) / phải (thông tin chuyển khoản). */}

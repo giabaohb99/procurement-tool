@@ -171,6 +171,7 @@ def test_xuat_tap_trung_che_cot_nhay_cam(db, world, monkeypatch):
 # ── Cổng xuất: danh mục viết tay + factory ───────────────────────────────────────────
 @pytest.mark.parametrize("entity,path", [
     ("product", "/api/products/export/csv"),
+    ("product", "/api/products/export/xlsx"),          # nút Xuất Excel màn Sản phẩm & Vật tư (09/12/2026)
     ("supplier", "/api/suppliers/export/csv"),
     ("department", "/api/departments/export/csv"),
     ("warehouse", "/api/warehouses/export/csv"),       # make_crud_router

@@ -1,10 +1,14 @@
-import { Plus } from 'lucide-react'
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { Copy, FileSpreadsheet, Loader2, Plus } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { UI_ACTION_CODE } from '@/core/telemetry/ui-event-codes'
 import { trackUiAction } from '@/core/telemetry/track-ui-action'
 import { PermissionGate } from '@/core/authorization/permission-gate'
+import { usePermission } from '@/core/authorization/use-permission'
+import { downloadFile } from '@/core/api'
 import { appConfig } from '@/core/config/app-config'
 import { AdvancedFilterSection } from '@/shared/ui/advanced-filter-section'
 import {
@@ -13,14 +17,17 @@ import {
   useFilterQuery,
   useOptionalFilterContext,
 } from '@/shared/conditional-filter'
-import { DataTable } from '@/shared/data-table'
+import { createSelectionColumn, DataTable, type DataTableColumn } from '@/shared/data-table'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
+import { useRowSelection } from '@/shared/hooks/use-row-selection'
 import { useScrolled } from '@/shared/hooks/use-scrolled'
 import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
+import { queryKeys } from '@/shared/constants/query-keys'
 import { useSearchTelemetry } from '@/core/telemetry/use-search-telemetry'
 import type { ListParams } from '@/shared/types/api'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { buildCloneRoute } from './clone-record'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { QuickFilterField, QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
@@ -28,8 +35,8 @@ import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { CrudFormDialog } from './crud-form-dialog'
 import { resolveSort } from './resolve-sort'
-import type { CrudConfig, CrudRecord } from './types'
-import { useCrudList } from './use-crud'
+import type { CrudBulkAction, CrudConfig, CrudRecord } from './types'
+import { getCrudRootKey, useCrudList } from './use-crud'
 
 interface CrudListPageProps<T> {
   config: CrudConfig<T>
@@ -169,6 +176,106 @@ function CrudListContent<T extends CrudRecord>({
   const { data, isLoading, isError, isFetching } = useCrudList<T>(config.apiPath, params)
   useSearchTelemetry(debouncedValue, data?.total, isFetching) // duoc-CR-641
 
+  //  Thao tác HÀNG LOẠT (`config.bulkActions`): chỉ bật cột "Chọn" khi người xem có quyền ít nhất một thao tác. Dòng đã
+  //  tick nhớ theo id qua các trang; bản ghi của chúng giữ trong `seenRows` vì trang cũ không còn trong `data`.
+  const { can } = usePermission()
+  const queryClient = useQueryClient()
+  const bulkActions = (config.bulkActions ?? []).filter((a) => can(config.entity, a.action))
+  const selection = useRowSelection()
+  const seenRows = useRef(new Map<number, T>())
+  const [bulkBusy, setBulkBusy] = useState(false)
+  useEffect(() => {
+    for (const row of data?.items ?? []) seenRows.current.set(Number(row[idKey]), row)
+  }, [data?.items, idKey])
+  const hasBulk = bulkActions.length > 0
+  const idsOnPage = (data?.items ?? []).map((row) => Number(row[idKey]))
+  const allOnPageSelected = idsOnPage.length > 0 && idsOnPage.every((id) => selection.selectedIds.has(id))
+  const someOnPageSelected = idsOnPage.some((id) => selection.selectedIds.has(id))
+  //  Chế độ NHÂN BẢN (như ERP cũ): cột "Thao tác" chỉ hiện khi bật, để cú bấm trượt trên bảng không mở trang Thêm.
+  const canClone = Boolean(config.clone && config.createRoute) && can(config.entity, 'create')
+  const [cloneMode, setCloneMode] = useState(false)
+  const cloneColumn: DataTableColumn<T> | null =
+    canClone && cloneMode && config.createRoute
+      ? {
+          key: '__clone',
+          header: 'Thao tác',
+          width: 120,
+          minWidth: 100,
+          align: 'center',
+          hideable: false,
+          stickyRight: true,
+          cell: (row) => (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={(e) => {
+                e.stopPropagation()
+                navigate(buildCloneRoute(config.createRoute as string, row[idKey] as string | number))
+              }}
+            >
+              <Copy className="mr-1 size-3.5" /> Nhân bản
+            </Button>
+          ),
+        }
+      : null
+
+  //  Xuất Excel: cùng bộ lọc / ô tìm / thứ tự đang áp trên bảng, bỏ phân trang. `useRef` chặn bấm đúp trong cùng nhịp.
+  const [exporting, setExporting] = useState(false)
+  const exportBusy = useRef(false)
+  const exportExcel = async () => {
+    if (!config.exportExcel || exportBusy.current) return
+    exportBusy.current = true
+    setExporting(true)
+    try {
+      const { page: _page, page_size: _size, ...filters } = params
+      await downloadFile(config.exportExcel.path, config.exportExcel.filename, filters)
+    } catch {
+      toast.error('Không xuất được Excel, thử lại hoặc lọc bớt dữ liệu')
+    } finally {
+      exportBusy.current = false
+      setExporting(false)
+    }
+  }
+
+  const baseColumns = cloneColumn ? [...config.columns, cloneColumn] : config.columns
+  const columns = hasBulk
+    ? [
+        createSelectionColumn<T>({
+          getRowId: (row) => Number(row[idKey]),
+          selectedIds: selection.selectedIds,
+          onToggleRow: selection.toggleRow,
+          onToggleAllOnPage: () => selection.toggleAllOnPage(idsOnPage),
+          allOnPageSelected,
+          someOnPageSelected,
+          getRowLabel: config.getItemName,
+        }),
+        ...baseColumns,
+      ]
+    : baseColumns
+
+  const runBulkAction = async (bulkAction: CrudBulkAction<T>) => {
+    if (bulkBusy) return
+    const rows = [...selection.selectedIds].flatMap((id) => {
+      const row = seenRows.current.get(id)
+      return row ? [row] : []
+    })
+    setBulkBusy(true)
+    try {
+      const message = await bulkAction.run(rows)
+      toast.success(message)
+      selection.clear()
+      void queryClient.invalidateQueries({ queryKey: getCrudRootKey(config.apiPath) })
+      //  Thao tác hàng loạt thường là quyết định (chốt, duyệt) có ghi sổ vết: bỏ hiệu lực để trang chi tiết đọc dòng mới.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.decisions.all })
+    } catch (error) {
+      //  Lỗi API đã được lớp gọi API báo; lỗi do màn tự ném (vd không còn dòng hợp lệ) thì báo ở đây.
+      if (error instanceof Error && !('isAxiosError' in error)) toast.error(error.message)
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
   const handleRowClick = (row: T) => {
     // Mở popup Sửa tại chỗ, hoặc điều hướng sang trang chi tiết (mặc định).
     if (config.openFormOnRowClick) {
@@ -254,6 +361,7 @@ function CrudListContent<T extends CrudRecord>({
       <PageHeader
         title={config.title}
         hideTitle={compactHeader}
+        showTitle={config.showListTitle}
         //  ⚠️ Dòng mô tả ẨN ở khổ hẹp. Nó là câu GIỚI THIỆU màn — đọc một lần
         //  rồi thôi — nhưng ngốn hai dòng (~60px) ở đầu MỌI lần mở màn, ngay
         //  phía trên thứ người ta thật sự vào đây để xem. Trên màn rộng 60px đó
@@ -280,6 +388,36 @@ function CrudListContent<T extends CrudRecord>({
           //  lại — hành động chính của màn phải là thứ dễ chạm nhất.
           <div className="flex items-center gap-2 max-md:w-full">
             {config.renderToolbarExtra?.()}
+
+            {config.exportExcel && (
+              <PermissionGate entity={config.entity} action="export">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="max-md:hidden"
+                  title="Xuất toàn bộ kết quả đang lọc ra Excel"
+                  disabled={exporting}
+                  onClick={() => void exportExcel()}
+                >
+                  {exporting ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : <FileSpreadsheet className="mr-1.5 size-4" />}
+                  Xuất Excel
+                </Button>
+              </PermissionGate>
+            )}
+
+            {canClone && (
+              <Button
+                type="button"
+                variant={cloneMode ? 'default' : 'outline'}
+                aria-pressed={cloneMode}
+                className="max-md:hidden"
+                title="Bật chế độ nhân bản: hiện cột Thao tác để nhân bản từng dòng"
+                onClick={() => setCloneMode((on) => !on)}
+              >
+                <Copy className="mr-1.5 size-4" />
+                {cloneMode ? 'Xong' : 'Nhân bản'}
+              </Button>
+            )}
 
             <PermissionGate entity={config.entity} action="create">
               <Button
@@ -311,7 +449,7 @@ function CrudListContent<T extends CrudRecord>({
         <Card className="flex min-h-0 w-full min-w-0 flex-1 flex-col p-3 md:p-4">
         <DataTable
           fillHeight
-          columns={config.columns}
+          columns={columns}
           rows={data?.items}
           getRowId={(row: T) => String(row[idKey])}
           isLoading={isLoading}
@@ -382,6 +520,32 @@ function CrudListContent<T extends CrudRecord>({
                   ))}
                   {config.filterConfig && <AdvancedFilterSection />}
                 </QuickFilterSheet>
+              )}
+
+              {hasBulk && selection.selectedIds.size > 0 && (
+                <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 px-2 py-1">
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    Đã chọn {selection.selectedIds.size.toLocaleString('vi-VN')} {config.unitLabel}
+                  </span>
+                  {bulkActions.map((a) => {
+                    const Icon = a.icon
+                    return (
+                      <Button
+                        key={a.key}
+                        size="sm"
+                        variant={a.variant ?? 'default'}
+                        disabled={bulkBusy}
+                        onClick={() => void runBulkAction(a)}
+                      >
+                        {Icon && <Icon className="mr-1 size-4" />}
+                        {a.label}
+                      </Button>
+                    )
+                  })}
+                  <Button size="sm" variant="ghost" disabled={bulkBusy} onClick={selection.clear}>
+                    Bỏ chọn
+                  </Button>
+                </div>
               )}
 
               {/*  Cùng những ô chọn ấy dựng lần thứ hai cho hàng ngang khổ rộng.

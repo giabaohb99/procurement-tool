@@ -24,6 +24,8 @@ class SupplierBase(BaseModel):
     # Chặn dưới 1 = dưới 100% (CR-058). Trang chi tiết NCC nhập theo % rồi chia 100 trước khi gửi.
     vat: float = Field(0.08, ge=0, lt=1)
     is_active: bool = True
+    #  Chuyên viên sản xuất phụ trách NCC (0 = chưa phân công).
+    coordinator_employee_id: int = Field(0, ge=0)
     # bao-CR-321 — điều khoản in trên ĐMH theo NCC; 0 / rỗng = dùng mặc định của bản in
     inspection_days: int = Field(0, ge=0, le=365)
     return_days: int = Field(0, ge=0, le=365)
@@ -52,6 +54,7 @@ class SupplierUpdate(BaseModel):
     bank_account_name: Str255 | None = None
     vat: float | None = Field(None, ge=0, lt=1)   # tỉ lệ, dưới 1 = dưới 100% (CR-058)
     is_active: bool | None = None
+    coordinator_employee_id: int | None = Field(None, ge=0)
     inspection_days: int | None = Field(None, ge=0, le=365)
     return_days: int | None = Field(None, ge=0, le=365)
     invoice_deadline: str | None = Field(None, max_length=255)

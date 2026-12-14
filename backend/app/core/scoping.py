@@ -61,6 +61,8 @@ SCOPE_FIELDS = {
     # hợp đồng thuộc pháp nhân chứ không thuộc phòng nào.
     "contract":         {"company": "company_id", "owner": "created_by"},
     "payment_request":  {"company": "company_id", "dept_id": "department_id", "owner": "created_by"},
+    # Phiếu đề nghị tạm ứng thu mua: pháp nhân của đơn, phòng của người lập, người lập.
+    "advance_request":  {"company": "company_id", "dept_id": "department_id", "owner": "created_by"},
     "inventory":        {"company": "company_id"},
     "survey":           {"owner": "created_by"},
     "employee":         {"company": "company_id", "dept_id": "department_id", "self": "id"},
@@ -321,6 +323,30 @@ SCOPE_FIELDS = {
     "packaging_bom":             PUBLIC,
     #  bao-CR-800: giá nguyên liệu (nhóm NL) đo phạm vi pháp nhân trên sổ giá như các khóa có giá ở trên.
     "packaging_material_price":  {"company": "company_id"},
+    #  QLSX đợt đầu (261128): bảng mã DEGO ↔ mã NCC gia công là danh mục DÙNG CHUNG mọi pháp nhân, không có cột pháp nhân /
+    #  phòng / chủ sở hữu và không chứa giá — không có gì để lọc theo dòng. Ai xem / khai / chốt gác bằng quyền hành động.
+    "supplier_item_map":         PUBLIC,
+    #  QLSX 261128 P2: phiếu khai mã mới mang người khai, phòng ban, công ty chép lúc lập — người khai thấy phiếu mình, trưởng
+    #  phòng thấy phiếu phòng, người duyệt / Kế toán cấp phạm vi Công ty hoặc Tất cả.
+    "item_code_request":         {"company": "company_id", "dept_id": "department_id", "owner": "created_by"},
+    #  QLSX 261128 P3: phiếu kho mang công ty (chủ hàng), phòng ban và người lập chép lúc lập.
+    "stock_doc":                 {"company": "company_id", "dept_id": "department_id", "owner": "created_by"},
+    #  Kế hoạch 261207: khách hàng — "của mình" là khách mình PHỤ TRÁCH (`owner_user_id`, id tài khoản), không phải người nhập.
+    "customer":                  {"company": "company_id", "dept_id": "department_id", "owner": "owner_user_id"},
+    #  Đơn hàng CRM: pháp nhân bán, phòng KD, người phụ trách đơn.
+    "sales_order":               {"company": "company_id", "dept_id": "department_id", "owner": "owner_user_id"},
+    #  Đơn sản xuất, lệnh gia công, KTCL: dữ liệu của phòng Sản xuất — lọc theo công ty sở hữu hàng (người dùng thường cấp
+    #  Công ty / Tất cả). Đơn sản xuất mang thêm phòng KD gửi đơn để KD xem tiến độ đơn của phòng mình.
+    "production_order":          {"company": "company_id", "dept_id": "department_id"},
+    #  Duyệt điều phối: cùng bảng đơn sản xuất nên lọc y như `production_order`.
+    "production_dispatch":       {"company": "company_id", "dept_id": "department_id"},
+    #  Tồn thành phẩm theo lô và phương án dùng tồn: lọc theo công ty sở hữu hàng như `inventory`.
+    "finished_lot":              {"company": "company_id"},
+    "stock_plan":                {"company": "company_id"},
+    "outsource_order":           {"company": "company_id"},
+    "qc_inspection":             {"company": "company_id"},
+    #  Chỉ là cờ "được thấy giá bán" trên đơn sản xuất, không có bảng nào để lọc dòng.
+    "production_price":          PUBLIC,
 
     # --- Điểm cà phê × POS365 (doc/erp/diem-ca-phe/tai-lieu-ky-thuat/04-phan-quyen.md) ---
     #  Sổ điểm và thành viên khai `self` theo `employee_id` — "nhân viên chỉ thấy

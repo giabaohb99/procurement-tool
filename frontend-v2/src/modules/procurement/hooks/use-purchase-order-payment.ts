@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { queryKeys } from '@/shared/constants/query-keys'
 import {
   purchaseOrderPaymentApi,
+  type PaymentAdvanceOffset,
   type PaymentRequestLine,
 } from '../api/purchase-order-payment-api'
 
@@ -25,6 +26,7 @@ export function useCreatePaymentRequest() {
       note: string
       payment_method: string
       lines: PaymentRequestLine[]
+      advance_offsets?: PaymentAdvanceOffset[]
     }) => purchaseOrderPaymentApi.createPaymentRequest(payload),
     onSuccess: (requests) => {
       toast.success(`Đã tạo ${requests.length} phiếu yêu cầu thanh toán`)

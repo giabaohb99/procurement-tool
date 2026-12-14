@@ -52,6 +52,13 @@ _MODELS = {
     "leave_comp_request": ("app.modules.leave.comp_request_model", "LeaveCompRequest"),
     "leave_encashment": ("app.modules.leave.encashment_model", "LeaveEncashment"),
     "room_booking": ("app.modules.meeting_room.model", "RoomBooking"),
+    #  QLSX 261128 P2 (tạm chốt A1: mỗi bước duyệt mã mới là một quyền riêng): phạm vi Phòng ban / Công ty của phiếu khai mã
+    #  là phòng / công ty của NGƯỜI KHAI chép lúc lập — đúng nghĩa ở điều 1.
+    "item_code_request": ("app.modules.item_code_request.model", "ItemCodeRequest"),
+    #  QLSX 261128 P3 lát 2 (chốt 01/12/2026): phiếu kho có Trưởng bộ phận duyệt; Phòng ban = bộ phận NGƯỜI LẬP chép lúc lập,
+    #  Công ty = công ty sở hữu chọn trên phiếu — đúng nghĩa ở điều 1.
+    "stock_doc": ("app.modules.stock_doc.model", "StockDoc"),
+    "sales_order": ("app.modules.sales_order.model", "SalesOrder"),
 }
 SUPPORTED_ENTITIES = tuple(_MODELS)
 

@@ -46,6 +46,8 @@ ENTITY_LABELS = {
     "vehicle_booking": "Phiếu đặt xe",
     #  Duyệt dấu có hook duyệt (bridge) — thiếu nhãn thì thư báo ghi "Phiếu <mã>".
     "seal_request": "Phiếu đóng dấu",
+    "item_code_request": "Phiếu khai mã mới",
+    "stock_doc": "Phiếu kho",
 }
 
 #  Đường dẫn trong thư. Văn bản ghi thẳng đường của app v2; mấy loại còn lại ghi
@@ -76,6 +78,9 @@ ENTITY_LINKS = {
     "vehicle_booking": "/vehicle-booking/{id}",
     #  Duyệt dấu chỉ có ở app v2 (`/approval-seal`) — ghi thẳng đường v2 như trên.
     "seal_request": "/approval-seal/{id}",
+    #  QLSX 261128 P2: màn chỉ có ở app v2; `/production` nằm trong `V2_PREFIXES` nên đi thẳng.
+    "item_code_request": "/production/item-code-requests/{id}",
+    "stock_doc": "/inventory/stock-docs/{id}",
 }
 
 

@@ -281,7 +281,9 @@ _SYS_ENTITIES = {"user", "role", "setting", "backup", "help_article", "mailbox",
                  #  là Quản lý thu mua tự nhiên có quyền đó ngoài ý muốn, giống
                  #  hệt bài học `employee_sensitive`. Vai trò cần quản trị thư mục
                  #  khai tay bên dưới với scope "company", không "all".
-                 "doc_folder"}
+                 "doc_folder",
+                 #  14/12/2026: phương án dùng tồn kho cho đơn hàng do ĐIỀU PHỐI SẢN XUẤT duyệt, không phải Quản lý thu mua.
+                 "stock_plan"}
 _PUR_MANAGER_PERMS = {e: (_ALL_ACTIONS, "all") for e in ENTITIES if e not in _SYS_ENTITIES}
 
 STD_ROLES = {
@@ -375,6 +377,7 @@ STD_ROLES = {
         "inventory": (["read"], "company"),
         "payable": (["read"], "company"),
         "payment_request": (["read", "create", "write", "print", "export"], "company"),   # bao-CR-525
+        "advance_request": (["read", "create", "write", "delete", "print", "export"], "company"),   # PĐNTU: lập, gửi duyệt
         "report": (["read"], "company"),
     }},
     # Quản lý thu mua: toàn quyền nghiệp vụ (như admin, trừ quản trị hệ thống user/role/setting)
@@ -395,6 +398,7 @@ STD_ROLES = {
         "inventory": (["read"], "company"),
         "payable": (["read"], "company"),
         "payment_request": (["read", "create", "write", "print", "export"], "company"),   # bao-CR-525
+        "advance_request": (["read", "create", "write", "delete", "approve", "print", "export"], "company"),   # PĐNTU: lập + duyệt + ghi nhận chi
         "report": (["read"], "dept"),
     }},
     # bao-CR-526 — NHÂN VIÊN thu mua CỦA MỘT PHÒNG, đi cặp với `pur_dept_manager` thành bộ "thu mua
@@ -415,6 +419,7 @@ STD_ROLES = {
         "inventory": (["read"], "company"),
         "payable": (["read"], "company"),
         "payment_request": (["read", "create", "write", "print", "export"], "company"),   # như pur_staff (bao-CR-525)
+        "advance_request": (["read", "create", "write", "delete", "print", "export"], "company"),   # PĐNTU: lập, gửi duyệt
         "report": (["read"], "dept"),
     }},
     # bao-CR-545 — ADMIN thu mua CỦA MỘT PHÒNG, cùng bộ "thu mua theo phòng" với `pur_dept_staff` +
@@ -436,6 +441,7 @@ STD_ROLES = {
         "inventory": (["read"], "company"),
         "payable": (["read", "export"], "company"),
         "payment_request": (["read", "export"], "company"),
+        "advance_request": (["read", "create", "write", "delete", "approve", "print", "export"], "company"),   # PĐNTU: lập + duyệt + ghi nhận chi
         "report": (["read", "export"], "dept"),
     }},
     # Admin thu mua: CRUD toàn bộ danh mục; nghiệp vụ CHỈ ĐỌC.
@@ -459,7 +465,11 @@ STD_ROLES = {
         "inventory": (["read"], "all"),
         "payable": (["read", "export"], "all"),   # ticket #16: xuất Excel màn Công nợ
         "payment_request": (["read", "export"], "all"),   # bao-CR-525: cả cụm thu mua được xuất Excel YCTT
+        "advance_request": (["read", "create", "write", "delete", "approve", "print", "export"], "all"),   # PĐNTU: lập + duyệt + ghi nhận chi
         "report": (["read", "export"], "all"),
+        # QLSX 261128 P1 (câu 11, chốt 30/11/2026): Admin thu mua cùng QLDL khai / sửa mã NCC gia công để hỗ trợ, nhưng
+        # KHÔNG chốt — chốt là việc của vai trò `prod_map_approver` (người nhập và người chốt là hai người).
+        "supplier_item_map": (["read", "create", "write", "delete", "export"], "all"),
     }},
     # Quản trị Trung tâm Hướng dẫn sử dụng (app help-center chạy riêng, cổng 8082).
     # CHỈ có quyền trên tài liệu HDSD — không đụng tới nghiệp vụ / cấu hình hệ thống.
@@ -703,6 +713,9 @@ STD_ROLES["dept_head"]["perms"]["leave_balance"] = (["read"], "dept")
 #  duoc-CR-757 (Q1): Trưởng phòng gán lịch làm việc RIÊNG (cấp Nhân sự) cho người phòng mình. Chỉ chọn mẫu HR tạo sẵn,
 #  không gán cho chính mình, không đụng mẫu / cấp phòng ban / pháp nhân / toàn hệ thống (chốt ở `assignment_access`).
 STD_ROLES["dept_head"]["perms"]["work_schedule_personal"] = (["read", "create", "write", "delete"], "dept")
+#  QLSX 261128 P3 lát 2 (chốt 01/12/2026): mọi phiếu kho có Trưởng bộ phận duyệt như YCMH — Trưởng phòng xem + duyệt phiếu
+#  kho của phòng mình (phiếu mang bộ phận NGƯỜI LẬP). Cùng khuôn `purchase_request` / `seal_request` ở trên.
+STD_ROLES["dept_head"]["perms"]["stock_doc"] = (["read", "approve"], "dept")
 STD_ROLES["dept_head"]["perms"]["room_booking"] = (
     ["read", "create", "write", "delete", "approve", "cancel"], "dept")
 STD_ROLES["company_head"]["perms"]["leave_request"] = (
@@ -792,6 +805,166 @@ STD_ROLES["ai_skill_editor"] = {"name": "Biên tập skill AI phòng ban", "perm
     "ai_mcp_key_admin": (["read", "create", "delete"], "dept"),
 }}
 
+#  QLSX 261128 P1 (câu 11, chốt 30/11/2026): bảng mã NCC gia công tách HAI vai trò — người nhập (QLDL) và người chốt.
+#  Máy chủ còn chặn thêm: ai đã tạo / sửa một dòng thì không tự chốt dòng đó, kể cả khi giữ cả hai vai trò.
+#  Đọc danh mục NCC / mã hàng / ĐVT / phân loại để ô chọn trên trang thêm mới không rỗng.
+_PROD_CATALOG_READ = {
+    "supplier": (["read"], "all"), "product": (["read"], "all"),
+    "unit": (["read"], "all"), "item_group": (["read"], "all"),
+}
+STD_ROLES["prod_data_admin"] = {"name": "Sản xuất — Quản lý dữ liệu mã (QLDL)", "perms": {
+    **_PROD_CATALOG_READ,
+    #  Câu C4 (30/11/2026): QLDL sửa Loại mã và Thuộc tính mã hàng — hai màn này mượn khóa `item_group` (Phân loại VTBB).
+    "item_group": (["read", "create", "write"], "all"),
+    #  QLDL khai mã mới, điền thuộc tính và nạp Data VTBB (P1 mục 1.8) — không xóa mã.
+    "product": (["read", "create", "write"], "all"),
+    "supplier_item_map": (["read", "create", "write", "delete", "export"], "all"),
+    #  Nạp Excel bảng mã NCC (P1 mục 1.8) đi khung Import dùng chung: cần thêm quyền `import` (xem lô, tải lên, hoàn tác).
+    "import": (["read", "create", "delete"], "all"),
+    #  P2: QLDL khai mã mới như mọi người khai, và xem được mọi phiếu để theo dõi.
+    "item_code_request": (["read", "create", "export"], "all"),
+    #  Điều phối sản xuất (10/12/2026): QLDL là một bên kiểm đơn sản xuất (QT6 NCC GC, QT7 BĐM thành phẩm) — xem đơn để bấm nhóm QLDL.
+    "production_order": (["read"], "all"),
+    "production_dispatch": (["read"], "all"),
+}}
+STD_ROLES["prod_map_approver"] = {"name": "Sản xuất — Chốt mã NCC gia công", "perms": {
+    **_PROD_CATALOG_READ,
+    "supplier_item_map": (["read", "approve", "export"], "all"),
+}}
+#  Kế hoạch 261207 (trang sản phẩm mẫu MISA): duyệt yêu cầu đổi trạng thái mã hàng (Tạm ngưng, Ngưng sử dụng...). Tách vai trò
+#  riêng theo luật một vai trò một chức năng; máy chủ còn chặn người gửi tự duyệt yêu cầu của mình.
+STD_ROLES["prod_product_status_approver"] = {"name": "Sản xuất — Duyệt trạng thái mã hàng", "perms": {
+    **_PROD_CATALOG_READ,
+    "product": (["read", "approve"], "all"),
+}}
+
+#  QLSX 261128 P2 (CN-SX-03): phiếu khai mã mới tách BA vai trò — người khai, người duyệt, Kế toán ghi mã MISA. Tạm chốt A1:
+#  mã HH do Thiết kế khai, Pháp lý chung và ĐP VTBB duyệt (luồng nhiều bước khai ở màn Luồng phê duyệt, mỗi bước một quyền).
+#  Tạm chốt A2: MISA tạo mã trước, ERP lấy mã về — Kế toán ghi mã MISA bằng quyền `write`, hệ kích hoạt mã ngay lúc đó.
+STD_ROLES["prod_code_requester"] = {"name": "Sản xuất — Khai mã mới", "perms": {
+    **_PROD_CATALOG_READ,
+    "item_code_request": (["read", "create"], "own"),
+}}
+STD_ROLES["prod_code_approver"] = {"name": "Sản xuất — Duyệt mã mới", "perms": {
+    **_PROD_CATALOG_READ,
+    "item_code_request": (["read", "approve", "cancel", "export"], "all"),
+}}
+#  QLSX 261128 P3: Điều phối kho (VTBB, NL/BTP) lập và ghi sổ phiếu nhập khác, xuất ngoài sản xuất, chuyển kho, đầu kỳ.
+STD_ROLES["prod_stock_keeper"] = {"name": "Sản xuất — Điều phối kho (phiếu kho)", "perms": {
+    **_PROD_CATALOG_READ,
+    #  14/12/2026: khai lô tồn đầu, luân chuyển và xuất kho theo phương án đã được Điều phối sản xuất duyệt.
+    "finished_lot": (["read", "create", "write", "export"], "all"),
+    "stock_plan": (["read", "write"], "all"),
+    "warehouse": (["read"], "all"),
+    "inventory": (["read"], "all"),
+    #  Chốt 01/12/2026: phiếu kho do Trưởng bộ phận duyệt — Điều phối kho lập, ghi sổ phiếu đã duyệt, hủy; không tự duyệt.
+    "stock_doc": (["read", "create", "write", "cancel", "export"], "all"),
+}}
+STD_ROLES["prod_stock_requester"] = {"name": "Kho — Lập phiếu kho (phiếu của mình)", "perms": {
+    **_PROD_CATALOG_READ,
+    "finished_lot": (["read"], "all"),
+    "warehouse": (["read"], "all"),
+    "inventory": (["read"], "all"),
+    "stock_doc": (["read", "create", "write", "cancel"], "own"),
+}}
+STD_ROLES["prod_stock_approver"] = {"name": "Kho — Trưởng bộ phận duyệt phiếu kho", "perms": {
+    #  Xem tồn mọi công ty cùng kho để biết có cần chuyển công ty không (dòng tồn không mang phòng ban).
+    "inventory": (["read"], "all"),
+    "warehouse": (["read"], "all"),
+    "stock_doc": (["read", "approve"], "dept"),
+}}
+STD_ROLES["prod_code_misa"] = {"name": "Kế toán — Ghi mã MISA cho mã mới", "perms": {
+    **_PROD_CATALOG_READ,
+    "item_code_request": (["read", "write", "export"], "all"),
+}}
+
+#  Kế hoạch 261207 (07/12/2026): Đơn hàng CRM → điều phối sản xuất gia công. Một vai trò = một chức năng (CR-428).
+STD_ROLES["crm_sales"] = {"name": "CRM — Kinh doanh (khách và đơn hàng mình phụ trách)", "perms": {
+    **_PROD_CATALOG_READ,
+    #  Kinh doanh xem tồn theo lô để biết còn hàng trước khi đặt; phương án dùng tồn xem ngay trên đơn của mình.
+    "finished_lot": (["read"], "all"),
+    "customer": (["read", "create", "write", "export"], "own"),
+    "sales_order": (["read", "create", "write", "cancel", "print", "export"], "own"),
+    "inventory": (["read"], "all"),
+    #  Ô chọn Kho trên dòng đơn hàng gọi danh mục kho; thiếu khóa này thì ô rỗng (403).
+    "warehouse": (["read"], "all"),
+}}
+STD_ROLES["crm_sales_head"] = {"name": "CRM — Trưởng bộ phận thương hiệu duyệt đơn hàng", "perms": {
+    **_PROD_CATALOG_READ,
+    "finished_lot": (["read"], "all"),
+    "customer": (["read", "export"], "dept"),
+    "sales_order": (["read", "approve", "print", "export"], "dept"),
+    "inventory": (["read"], "all"),
+    "warehouse": (["read"], "all"),
+}}
+STD_ROLES["prod_coordinator"] = {"name": "Sản xuất — Nhân viên điều phối sản xuất (đơn sản xuất, lệnh gia công)", "perms": {
+    **_PROD_CATALOG_READ,
+    #  14/12/2026: Điều phối sản xuất duyệt / trả lại phương án dùng tồn kho của đơn hàng.
+    "finished_lot": (["read", "create", "write", "export"], "all"),
+    "stock_plan": (["read", "write", "approve"], "all"),
+    "warehouse": (["read"], "all"),
+    "inventory": (["read"], "all"),
+    "production_order": (["read", "write", "cancel", "export"], "all"),
+    "production_dispatch": (["read"], "all"),
+    "outsource_order": (["read", "create", "write", "cancel", "print", "export"], "all"),
+    "qc_inspection": (["read", "create", "write"], "all"),
+    "stock_doc": (["read", "create", "write"], "all"),
+    "purchase_request": (["read", "create"], "own"),
+}}
+STD_ROLES["prod_manager"] = {"name": "Sản xuất — QLSX xác nhận đơn, duyệt lệnh gia công", "perms": {
+    **_PROD_CATALOG_READ,
+    "finished_lot": (["read", "export"], "all"),
+    "stock_plan": (["read", "approve"], "all"),
+    "warehouse": (["read"], "all"),
+    "inventory": (["read"], "all"),
+    "production_order": (["read", "write", "approve", "cancel", "export"], "all"),
+    "production_dispatch": (["read", "approve"], "all"),
+    "outsource_order": (["read", "approve", "cancel", "export"], "all"),
+    "qc_inspection": (["read", "export"], "all"),
+    "production_price": (["read"], "all"),
+}}
+#  Điều phối sản xuất (10/12/2026): Admin sản xuất duyệt tiếp nhận đơn sản xuất (bước 1, trước QLSX), như Admin thu mua ở YCMH.
+STD_ROLES["prod_admin"] = {"name": "Sản xuất — Admin sản xuất duyệt tiếp nhận đơn sản xuất", "perms": {
+    **_PROD_CATALOG_READ,
+    "finished_lot": (["read", "export"], "all"),
+    "stock_plan": (["read"], "all"),
+    "warehouse": (["read"], "all"),
+    "inventory": (["read"], "all"),
+    "production_order": (["read", "write", "export"], "all"),
+    "production_dispatch": (["read", "write"], "all"),
+}}
+#  Các bên kiểm duyệt đơn sản xuất theo QT5–QT9 (10/12/2026, `production_order/check_parties.py`): mỗi bên bấm đúng nhóm kiểm
+#  của mình trên đơn đã phân bổ điều phối — chỉ cần XEM đơn, quyền bấm nhóm đi theo mã vai trò. Giá vốn (`prod_cost`) và QLDL
+#  (`prod_data_admin`) là hai bên còn lại, khai ở chỗ khác.
+_PROD_CHECK_PARTY_PERMS = {
+    **_PROD_CATALOG_READ,
+    "warehouse": (["read"], "all"),
+    "inventory": (["read"], "all"),
+    "production_order": (["read"], "all"),
+    "production_dispatch": (["read"], "all"),
+}
+STD_ROLES["prod_legal"] = {"name": "Sản xuất — Pháp lý sản xuất (duyệt pháp lý đơn sản xuất, QT5)",
+                           "perms": dict(_PROD_CHECK_PARTY_PERMS)}
+STD_ROLES["prod_incident"] = {"name": "Sản xuất — Xử lý sự cố (kiểm đơn sản xuất, QT11-12)",
+                              "perms": dict(_PROD_CHECK_PARTY_PERMS)}
+STD_ROLES["prod_nl_btp"] = {"name": "Sản xuất — Điều phối NL/BTP (kiểm đơn sản xuất, QT8)",
+                            "perms": dict(_PROD_CHECK_PARTY_PERMS)}
+STD_ROLES["prod_vtbb"] = {"name": "Sản xuất — Điều phối VTBB (kiểm đơn sản xuất, QT9)",
+                          "perms": dict(_PROD_CHECK_PARTY_PERMS)}
+STD_ROLES["prod_cost"] = {"name": "Sản xuất — Giá vốn (kiểm giá đơn sản xuất)", "perms": {
+    **_PROD_CATALOG_READ,
+    "production_order": (["read", "write"], "all"),
+    "production_price": (["read"], "all"),
+}}
+STD_ROLES["prod_qc"] = {"name": "Kho / Lab — Kiểm tra chất lượng, nhập kho thành phẩm", "perms": {
+    **_PROD_CATALOG_READ,
+    "finished_lot": (["read", "create", "write"], "all"),
+    "warehouse": (["read"], "all"),
+    "inventory": (["read"], "all"),
+    "outsource_order": (["read"], "all"),
+    "qc_inspection": (["read", "create", "write", "approve", "export"], "all"),
+}}
+
 
 #  ── Danh mục Loại hồ sơ (16/09/2026) ────────────────────────────────────────
 #  Cùng lý lẽ với danh mục Chức vụ: **mọi vai trò phải ĐỌC được**, vì nó là
@@ -824,6 +997,11 @@ for _role_info in STD_ROLES.values():
 #  `setdefault` không đè. Tạo/sửa/xóa thư mục vẫn chỉ `vanban_sua`.
 for _role_info in STD_ROLES.values():
     _role_info["perms"].setdefault("doc_folder", (["read"], "all"))
+
+#  Mã NCC gia công (QLSX 261128 P1, chốt 30/11/2026): MỌI nhân sự xem được — bảng chỉ có cặp mã và số lượng trong một bộ,
+#  không có giá. Cùng vị trí với các vòng trên (sau mọi dòng khai vai trò); thêm / sửa / chốt vẫn theo vai trò riêng.
+for _role_info in STD_ROLES.values():
+    _role_info["perms"].setdefault("supplier_item_map", (["read"], "all"))
 
 
 #  ── Mô tả một câu cho từng vai trò chuẩn (bao-CR-428) ─────────────────────
@@ -868,6 +1046,25 @@ ROLE_DESCRIPTIONS = {
     "market_lookup": "Tra cứu thị trường: xem, nạp và cấu hình dữ liệu giá tờ khai hải quan.",
     "ai_skill_admin": "Quản trị kho skill AI: soạn, xuất bản và gán quyền đọc mọi bộ skill; phát / thu hồi khóa AI hộ.",
     "ai_skill_editor": "Biên tập skill AI cho phòng mình: soạn, xuất bản, gán quyền đọc bộ của phòng; phát khóa AI hộ phòng mình.",
+    "prod_data_admin": "QLDL phòng Sản xuất: khai và sửa bảng mã NCC gia công; không tự chốt dòng mình nhập.",
+    "prod_map_approver": "Chốt và bỏ chốt cặp mã NCC gia công do QLDL nhập; không thêm, sửa dòng.",
+    "prod_code_requester": "Lập phiếu khai mã mới và gửi duyệt; chỉ thấy phiếu của mình.",
+    "prod_code_approver": "Duyệt, trả lại, hủy phiếu khai mã mới; không tự duyệt phiếu mình khai.",
+    "prod_code_misa": "Kế toán: xuất danh sách mã chờ tạo trên MISA, ghi mã MISA để hệ kích hoạt mã.",
+    "prod_stock_keeper": "Điều phối kho: lập phiếu kho, ghi sổ phiếu đã được Trưởng bộ phận duyệt, hủy phiếu chưa ghi sổ.",
+    "prod_stock_requester": "Lập và trình phiếu kho của mình (nhập khác, xuất ngoài sản xuất, chuyển kho, chuyển công ty).",
+    "prod_stock_approver": "Trưởng bộ phận: duyệt, trả lại, từ chối phiếu kho của bộ phận mình.",
+    "crm_sales": "Kinh doanh: lập khách hàng và đơn hàng mình phụ trách, trình duyệt, gửi yêu cầu sản xuất.",
+    "crm_sales_head": "Trưởng bộ phận thương hiệu: duyệt, trả lại, từ chối đơn hàng của bộ phận trong hạn mức được giao.",
+    "prod_coordinator": "Nhân viên điều phối sản xuất: theo dõi sổ điều phối các dòng được phân bổ, lập lệnh gia công, chuyển vật tư, ghi NCC báo có hàng, kế hoạch nhận hàng.",
+    "prod_admin": "Admin sản xuất: duyệt tiếp nhận đơn sản xuất Kinh doanh gửi sang (bước 1), yêu cầu Kinh doanh chỉnh sửa hoặc hủy bỏ.",
+    "prod_legal": "Pháp lý sản xuất: duyệt nhóm Pháp lý trên đơn sản xuất theo QT5.",
+    "prod_incident": "Xử lý sự cố: duyệt nhóm Sự cố trên đơn sản xuất (đơn tạm ngưng do sự cố trước đó).",
+    "prod_nl_btp": "Điều phối NL/BTP: duyệt nhóm NL/BTP trên đơn sản xuất theo QT8 (dòng công thức, BĐM BTP, tồn kho).",
+    "prod_vtbb": "Điều phối VTBB: duyệt nhóm VTBB trên đơn sản xuất theo QT9 (mockup, BĐM VTBB, tồn kho).",
+    "prod_manager": "QLSX: duyệt đơn sản xuất và phân bổ nhân viên điều phối, duyệt nhóm QLSX, xác nhận hoặc từ chối, chọn NCC gia công, hủy đơn; thấy giá bán.",
+    "prod_cost": "Giá vốn: kiểm giá nhóm Giá vốn trên đơn sản xuất; thấy giá bán.",
+    "prod_qc": "Kho / Lab: yêu cầu và phiếu kiểm tra chất lượng, nhập kho thành phẩm phần đạt.",
 }
 
 

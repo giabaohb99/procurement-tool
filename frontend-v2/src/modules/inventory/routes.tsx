@@ -1,4 +1,4 @@
-import { Boxes, LayoutDashboard, Warehouse } from 'lucide-react'
+import { ArrowRightLeft, Boxes, ClipboardCheck, ClipboardList, LayoutDashboard, PackageSearch, Warehouse } from 'lucide-react'
 
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -41,9 +41,33 @@ export const inventoryModule: ErpModule = {
       entity: 'inventory',
     },
     {
+      label: 'Tồn kho thành phẩm',
+      path: appRoutes.inventory.finishedLots,
+      icon: PackageSearch,
+      entity: 'finished_lot',
+    },
+    {
+      label: 'Phương án dùng tồn kho',
+      path: appRoutes.inventory.stockPlans,
+      icon: ClipboardCheck,
+      entity: 'stock_plan',
+    },
+    {
       label: 'Danh mục Kho',
       path: appRoutes.inventory.warehouses,
       icon: Warehouse,
+      entity: 'warehouse',
+    },
+    {
+      label: 'Phiếu kho',
+      path: appRoutes.inventory.stockDocs,
+      icon: ClipboardList,
+      entity: 'stock_doc',
+    },
+    {
+      label: 'Loại giao dịch kho',
+      path: appRoutes.inventory.stockTxnTypes,
+      icon: ArrowRightLeft,
       entity: 'warehouse',
     },
   ],
@@ -63,6 +87,27 @@ export const inventoryModule: ErpModule = {
       }),
     },
     {
+      path: appRoutes.inventory.finishedLots,
+      lazy: async () => ({ Component: (await import('./pages/finished-lot-list-page')).FinishedLotListPage }),
+    },
+    {
+      //  `/new` TRƯỚC `/:id`.
+      path: appRoutes.inventory.finishedLotNew,
+      lazy: async () => ({ Component: (await import('./pages/finished-lot-new-page')).FinishedLotNewPage }),
+    },
+    {
+      path: appRoutes.inventory.finishedLotDetail(':id'),
+      lazy: async () => ({ Component: (await import('./pages/finished-lot-page')).FinishedLotPage }),
+    },
+    {
+      path: appRoutes.inventory.stockPlans,
+      lazy: async () => ({ Component: (await import('./pages/stock-plan-list-page')).StockPlanListPage }),
+    },
+    {
+      path: appRoutes.inventory.stockPlanDetail(':id'),
+      lazy: async () => ({ Component: (await import('./pages/stock-plan-page')).StockPlanPage }),
+    },
+    {
       path: appRoutes.inventory.warehouses,
       lazy: async () => ({
         Component: (await import('./pages/warehouse-list-page')).WarehouseListPage,
@@ -73,6 +118,31 @@ export const inventoryModule: ErpModule = {
       lazy: async () => ({
         Component: (await import('./pages/warehouse-detail-page')).WarehouseDetailPage,
       }),
+    },
+    {
+      path: appRoutes.inventory.stockDocs,
+      lazy: async () => ({ Component: (await import('./pages/stock-doc-list-page')).StockDocListPage }),
+    },
+    {
+      //  `/new` TRƯỚC `/:id` — trang lập phiếu dùng chính trang phiếu.
+      path: appRoutes.inventory.stockDocNew,
+      lazy: async () => ({ Component: (await import('./pages/stock-doc-page')).StockDocPage }),
+    },
+    {
+      path: `${appRoutes.inventory.stockDocs}/:id`,
+      lazy: async () => ({ Component: (await import('./pages/stock-doc-page')).StockDocPage }),
+    },
+    {
+      path: appRoutes.inventory.stockTxnTypes,
+      lazy: async () => ({ Component: (await import('./pages/stock-txn-type-list-page')).StockTxnTypeListPage }),
+    },
+    {
+      path: appRoutes.inventory.stockTxnTypeNew,
+      lazy: async () => ({ Component: (await import('./pages/stock-txn-type-detail-page')).StockTxnTypeDetailPage }),
+    },
+    {
+      path: `${appRoutes.inventory.stockTxnTypes}/:id`,
+      lazy: async () => ({ Component: (await import('./pages/stock-txn-type-detail-page')).StockTxnTypeDetailPage }),
     },
   ],
 }

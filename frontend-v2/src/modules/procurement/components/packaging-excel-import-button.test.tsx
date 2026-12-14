@@ -6,7 +6,9 @@ import {
   PACKAGING_BOM_IMPORT,
   PACKAGING_MISA_IMPORT,
   PACKAGING_QUOTE_IMPORT,
+  type PackagingExcelImportKind,
 } from '../config/packaging-excel-imports'
+import { VTBB_DATA_IMPORT } from '@/modules/production/config/vtbb-data-import'
 import { PackagingExcelImportButton } from './packaging-excel-import-button'
 
 let granted: string[] = []
@@ -24,7 +26,7 @@ vi.mock('@/modules/system/hooks/use-imports', () => ({
 
 const IMPORT_RIGHTS = ['import:create', 'import:read']
 
-function renderButton(kind = PACKAGING_QUOTE_IMPORT) {
+function renderButton(kind: PackagingExcelImportKind = PACKAGING_QUOTE_IMPORT) {
   return render(
     <MemoryRouter>
       <PackagingExcelImportButton kind={kind} />
@@ -93,5 +95,13 @@ describe('PackagingExcelImportButton', () => {
     expect(downloadFile).toHaveBeenCalledWith('/api/imports/template', 'mau-nhap-bao-gia-vtbb.xlsx', {
       module: 5,
     })
+  })
+
+  it('hides Tải tệp mẫu for a kind that reads the original file (no templateName)', () => {
+    granted = [...IMPORT_RIGHTS, 'product:write']
+    renderButton(VTBB_DATA_IMPORT)
+    fireEvent.click(screen.getByRole('button', { name: 'Nạp Data VTBB' }))
+    expect(screen.queryByRole('button', { name: 'Tải tệp mẫu' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chạy thử' })).toBeDisabled()
   })
 })

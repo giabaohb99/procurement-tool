@@ -172,6 +172,12 @@ BB3_PUBLIC_CO_LY_DO = {
     "packaging_bom": "định mức bao bì (bao-CR-792, tách từ `packaging_cost`) — danh mục dùng chung mọi pháp nhân, bảng "
                      "`tab_packaging_bom` không có cột pháp nhân và màn không hiện giá; giá của cụm đo trên sổ giá bằng "
                      "năm khóa màn còn lại. Ai XEM / SỬA gác bằng packaging_bom.*",
+    "production_price": "cờ được thấy GIÁ BÁN trên đơn sản xuất (kế hoạch 261207, chốt 07/12/2026: nhóm Giá vốn và QLSX) — "
+                        "không có bảng nào của riêng nó để lọc dòng; đơn sản xuất vẫn lọc theo phạm vi `production_order`, "
+                        "khóa này chỉ quyết serializer có trả cột giá hay không",
+    "supplier_item_map": "bảng mã NCC gia công ↔ mã DEGO (QLSX 261128 P1) — danh mục dùng chung mọi pháp nhân, bảng "
+                         "`tab_supplier_item_map` không có cột pháp nhân, phòng ban hay người lập và không mang giá; "
+                         "ai XEM / SỬA / CHỐT gác bằng supplier_item_map.*",
     "purchase_cost_type": "danh mục loại chi phí thu mua dùng chung (bao-CR-453) — bảng "
                           "`tab_po_cost_type` không có cột pháp nhân hay phòng ban, mã là "
                           "duy nhất toàn hệ vì cột `tab_po_cost.cost_type` của MỌI đơn trỏ "
@@ -213,6 +219,9 @@ def test_bb3_khong_entity_nao_vua_public_vua_co_cot():
 #  Giá trị của bài kiểm này KHÔNG nằm ở 40 dòng đang có, mà ở dòng thứ 41: ai
 #  thêm controller mới buộc phải trả lời "màn này có phải lọc phạm vi không".
 BB4_CONTROLLER_MIEN_TRU = {
+    "finished_bom/controller.py": "261207 (08/12/2026): định mức thành phẩm gắn với mã hàng — gác `require('product', ...)`, "
+                                  "entity `product` là PUBLIC (danh mục chung) nên không lọc theo dòng; lấy mã qua "
+                                  "`product.service.get_product` như mọi đường của trang sản phẩm",
     "work_schedule/shift_controller.py": "duoc-CR-761: phạm vi nằm ở hai hàm dùng chung — đường ĐỌC qua "
                                           "`roster_visibility.apply_visible_employees` (→ `scope_condition` theo bậc Nhân sự / "
                                           "Trưởng phòng / chỉ mình), đường GHI qua `shift_access.check_cells` (→ `apply_scope` "

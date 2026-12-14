@@ -74,6 +74,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney } from '@/shared/utils/format-money'
 import { payableApi } from '../api/payable-api'
+import { PaymentRequestAdvanceCard } from '../components/payment-request-advance-card'
 import {
   PaymentRequestLinesTable,
   type EditablePaymentLine,
@@ -1225,6 +1226,8 @@ function PaymentRequestView({ paymentRequestId }: { paymentRequestId: number }) 
             Tổng đề nghị thanh toán: <b className="tabular-nums">{formatMoney(total)}</b>
           </span>
         </div>
+
+        <PaymentRequestAdvanceCard settlement={req.advance_settlement} />
 
         {/* CR-268 — sổ theo dõi tiền treo của phiếu trả trước đã chi: đã đối trừ
             bao nhiêu, NCC hoàn bao nhiêu, còn treo bao nhiêu. */}

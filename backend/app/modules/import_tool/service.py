@@ -28,7 +28,7 @@ _SUBSYSTEM_MODULES = {
                     ImportModule.CUSTOMS_DECLARATION, ImportModule.PACKAGING_BOM, ImportModule.PACKAGING_QUOTE,
                     ImportModule.PACKAGING_MISA],
     "production": [ImportModule.SUPPLIER, ImportModule.PRODUCT, ImportModule.UNIT,
-                   ImportModule.ITEM_GROUP],
+                   ImportModule.ITEM_GROUP, ImportModule.SUPPLIER_ITEM_MAP, ImportModule.VTBB_DATA],
     "inventory": [ImportModule.WAREHOUSE],
     "vehicle-booking": [ImportModule.VEHICLE, ImportModule.DRIVER, ImportModule.VEHICLE_BOOKING],
     "seal": [ImportModule.SEAL_TYPE, ImportModule.SEAL_REQUEST],
@@ -240,6 +240,13 @@ def revert_batch(db: Session, batch: ImportBatch, user_id: int) -> dict:
             shown = "; ".join(problems[:10]) + (f"; … và {len(problems) - 10} mục nữa" if len(problems) > 10 else "")
             return {"ok": False, "problems": problems,
                     "message": "Không hoàn tác được — " + shown}
+    #  QLSX 261128: Data VTBB — mã do lô tạo mà đã có chứng từ dùng thì từ chối cả lượt.
+    if batch.module == ImportModule.VTBB_DATA:
+        from . import vtbb_data_import
+        problems = vtbb_data_import.revert_blockers(db, changes)
+        if problems:
+            shown = "; ".join(problems[:10]) + (f"; … và {len(problems) - 10} mã nữa" if len(problems) > 10 else "")
+            return {"ok": False, "problems": problems, "message": "Không hoàn tác được vì mã đã có chứng từ dùng — " + shown}
     #  Khảo sát / ĐMH revert qua hàm chuyên dụng (dọn đủ 2 loại dòng KS / cascade GR-công
     #  nợ của ĐMH) — kể cả batch tạo bằng mẫu chuẩn mới (was_new=1 -> xoá đúng).
     if batch.module == ImportModule.PURCHASE_ORDER:
@@ -248,6 +255,10 @@ def revert_batch(db: Session, batch: ImportBatch, user_id: int) -> dict:
     elif batch.module == ImportModule.SURVEY:
         deleted, restored = _revert_survey(db, changes, user_id)
         what = "phiếu"
+    elif batch.module == ImportModule.VTBB_DATA:
+        from . import vtbb_data_import
+        deleted, restored = vtbb_data_import.revert(db, changes, user_id)
+        what = "mã hàng"
     elif catalog_import.is_catalog_module(batch.module):
         deleted, restored = catalog_import.revert(db, batch.module, changes, user_id)
         what = "bản ghi"

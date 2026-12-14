@@ -47,10 +47,17 @@ export const PERMISSION_GROUPS: PermissionGroupDef[] = [
   {
     id: 'production',
     title: 'Sản xuất & Danh mục',
-    entities: ['supplier', 'product', 'unit', 'item_group', 'brand', 'contract'],
+    entities: ['supplier', 'product', 'unit', 'item_group', 'brand', 'contract', 'supplier_item_map', 'item_code_request'],
   },
-  { id: 'inventory', title: 'Kho', entities: ['warehouse', 'inventory'] },
-  { id: 'finance', title: 'Tài chính', entities: ['payable', 'payment', 'payment_request'] },
+  //  Kế hoạch 261207: đơn hàng CRM → điều phối sản xuất gia công.
+  { id: 'crm', title: 'CRM', entities: ['customer', 'sales_order'] },
+  {
+    id: 'production-coordination',
+    title: 'Điều phối sản xuất',
+    entities: ['production_order', 'production_dispatch', 'outsource_order', 'qc_inspection', 'production_price'],
+  },
+  { id: 'inventory', title: 'Kho', entities: ['warehouse', 'inventory', 'stock_doc', 'finished_lot', 'stock_plan'] },
+  { id: 'finance', title: 'Tài chính', entities: ['payable', 'payment', 'payment_request', 'advance_request'] },
   {
     id: 'document',
     title: 'Văn thư',
