@@ -114,3 +114,11 @@ Việc kế của phần C:
 
 **14/12/2026:** mục 1 và 2 xong (giao diện khớp đường API thật `cdb1551e3`, ba chỗ nhỏ đã sửa, bảng phiếu đang vận chuyển nhận
 thêm `company_id`). Còn mục 3 và các điểm của lượt rà mã phần C.
+
+**14/12/2026, sửa theo [lượt rà phần C](reports/ra-ma-phan-c.md):** C1 (mở dòng gửi `brand_id=0` cho hàng dùng chung, gửi
+`company_id`, khóa cache có công ty), N2 (màn 7 phân biệt 404 với lỗi kỳ, giữ ô chọn kỳ), N5 (ẩn ô lọc máy chủ bỏ qua, ẩn ô số
+*Mã dưới mức* ở cách xem kho con), N8 (tên bài kiểm tiếng Anh), N9 (bấm cột xếp, khóa tiền trên đường dẫn khi thiếu quyền, công
+ty 0 ở màn 7), N10 (hai tài liệu trỏ đường cũ), mục 7 về chữ và gợi ý 1, 2, 5, 6, 9, 11 đã sửa. N4, N6, N7 đã có ở `dda596631`.
+N1 và N3: giao diện đã dựng theo chốt của A1 (dòng sổ cũ trước, không tự đảo; đọc trường `direction` của phiếu đang chuyển, chưa
+có thì so tên kho đến), chờ phần A trả trường mới để kiểm với dữ liệu thật. Gợi ý 3 (thuộc tính thừa của bảng màu) giữ vì phần B
+có thể dùng; gợi ý 7 (ô *Đang xem tại* có kho hệ thống) chờ máy chủ trả loại kho trong `sites`.

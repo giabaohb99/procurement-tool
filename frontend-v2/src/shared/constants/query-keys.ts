@@ -612,8 +612,8 @@ export const queryKeys = {
     warehouseKeepers: (warehouseId: number) => ['inventory', 'warehouse-keepers', warehouseId] as const,
     //  Ba màn tồn của mô hình kho ba cấp (bao-CR-810 phần C): Kho tổng, Tồn kho, Chi tiết một mã.
     totalMatrix: (params?: Record<string, unknown>) => ['inventory', 'total-matrix', params ?? {}] as const,
-    totalMatrixExpand: (productCode: string, brandId: number | null | undefined) =>
-      ['inventory', 'total-matrix', 'expand', productCode, brandId ?? null] as const,
+    totalMatrixExpand: (productCode: string, brandId: number | null | undefined, companyId?: number) =>
+      ['inventory', 'total-matrix', 'expand', productCode, brandId ?? 0, companyId ?? null] as const,
     transitDocs: (onlyLate: boolean, companyId?: number) =>
       ['inventory', 'transit-docs', onlyLate, companyId ?? null] as const,
     stockLookup: (mode: string, params?: Record<string, unknown>) =>

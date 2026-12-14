@@ -89,7 +89,7 @@ export const SUB_KIND_STYLE: Record<SubKindStyleKey, SubKindStyle> = {
   },
   total: {
     label: 'Kho tổng',
-    longLabel: 'Kho định danh, chỉ xem',
+    longLabel: 'Kho tổng (chỉ xem)',
     badgeClass: 'border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950 dark:text-indigo-200',
     countsInTotal: true,
     usable: false,
