@@ -162,7 +162,8 @@ export function StockItemPage() {
               </SelectContent>
             </Select>
           )}
-          {can('stock_doc', 'create') && <StockDocCreateMenu label="Lập phiếu" />}
+          {/* Không lập phiếu vào Kho tổng: nút chỉ có khi đang xem tại một kho vật lý (tài liệu 05 mục 4.5). */}
+          {atSite && can('stock_doc', 'create') && <StockDocCreateMenu label="Lập phiếu" />}
         </div>
       </div>
 
@@ -658,12 +659,12 @@ function PeriodCard({ period, atSite }: { period: StockItemPeriod; atSite: boole
     [
       'Nhập vào',
       <span className="text-emerald-700 dark:text-emerald-400">
-        +{moneyText(period.in_value) || '0'}
+        {toNum(period.in_value) ? `+${moneyText(period.in_value)}` : '0'}
       </span>,
     ],
     [
       'Xuất ra',
-      <span className="text-red-700 dark:text-red-400">-{moneyText(period.out_value) || '0'}</span>,
+      <span className="text-red-700 dark:text-red-400">{toNum(period.out_value) ? `-${moneyText(period.out_value)}` : '0'}</span>,
     ],
     ['Giá trị cuối kỳ', <b>{moneyText(period.closing_value) || '0'}</b>],
     [
@@ -814,12 +815,13 @@ function MovesCard({
 function buildMoveColumns(canSeeValue: boolean): DataTableColumn<MoveLine>[] {
   const move = (fn: (m: StockItemMove) => ReactNode) => (line: MoveLine) =>
     line.kind === 'move' ? fn(line.move) : null
+  //  Tiền nhập / xuất bằng 0 để trống (dòng nhập không có tiền xuất), như cột số lượng.
   const internal = (m: StockItemMove, value: StockItemMove['in_value'], className: string) =>
     m.internal && qtyText(value) ? (
       <span className="text-muted-foreground">nội bộ</span>
-    ) : (
+    ) : toNum(value) ? (
       <MoneyCell value={value} className={className} />
-    )
+    ) : null
   const cols: DataTableColumn<MoveLine>[] = [
     {
       key: 'date',

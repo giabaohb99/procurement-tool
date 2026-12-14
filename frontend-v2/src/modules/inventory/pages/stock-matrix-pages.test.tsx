@@ -624,6 +624,36 @@ describe('Screens 3, 7, 8 against doc 05 v0.3', () => {
     expect(screen.queryByRole('link', { name: 'Danh mục kho' })).not.toBeInTheDocument()
   })
 
+  //  Lần soát trên localhost 14/12 (dữ liệu xếp ba cấp).
+  it('screen 7 offers Lập phiếu only at a physical site', async () => {
+    granted.add('stock_doc.create')
+    routeApi({ '/api/stock/items/': { ...ITEM, site: null } })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
+    await screen.findByText('Số lượng ở các kho')
+    expect(screen.queryByRole('button', { name: /Lập phiếu/ })).not.toBeInTheDocument()
+  })
+
+  it('screen 7 shows Lập phiếu at a physical site', async () => {
+    granted.add('stock_doc.create')
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByRole('button', { name: /Lập phiếu/ })).toBeInTheDocument()
+  })
+
+  it('screen 7 leaves zero money cells blank and writes 0, not -0, for an empty out total', async () => {
+    routeApi({
+      '/api/stock/items/': {
+        ...ITEM,
+        period: { ...ITEM.period, out_value: 0 },
+        moves: [{ date: '2026-12-11', doc_id: 37, doc_code: 'PN00037', reason: 'Nhập khác', in_qty: 10, balance_qty: 10, in_value: 10000, out_value: 0, balance_value: 10000 }],
+        moves_total: 1,
+      },
+    })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const row = (await screen.findByRole('link', { name: 'PN00037' })).closest('tr') as HTMLElement
+    expect(within(row).queryByText('0')).not.toBeInTheDocument()
+    expect(screen.queryByText('-0')).not.toBeInTheDocument()
+  })
+
   it('screen 7 writes 0 in the balance column when the opening stock is 0', async () => {
     routeApi({
       '/api/stock/items/': { ...ITEM, period: { ...ITEM.period, opening_qty: 0 }, moves: [], moves_total: 0 },
