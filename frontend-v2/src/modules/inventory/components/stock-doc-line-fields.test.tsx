@@ -64,3 +64,30 @@ describe('PO-linked line on a draft receipt (doc Kho 03 section 6.3)', () => {
     expect(screen.getByText('8%')).toBeInTheDocument()
   })
 })
+
+describe('receipt price updated from the PO (D19, price_updated_at)', () => {
+  const posted = (over: Parameters<typeof emptyLine>[0]) => emptyLine({ product_id: 5, qty: 10, ...over })
+
+  it('shows the current unit price and keeps the receipt price in small text below', () => {
+    renderCell('unit_cost', posted({ unit_cost: 4200, current_unit_cost: 4500 }))
+    expect(screen.getByText('4.500')).toBeInTheDocument()
+    expect(screen.getByText('lúc nhập 4.200')).toBeInTheDocument()
+  })
+
+  it('shows the current amount and keeps the receipt amount below', () => {
+    renderCell('amount', posted({ unit_cost: 4200, amount: 42000, current_unit_cost: 4500, current_amount: 45000 }))
+    expect(screen.getByText('45.000')).toBeInTheDocument()
+    expect(screen.getByText('lúc nhập 42.000')).toBeInTheDocument()
+  })
+
+  it('shows one price only when the price did not change', () => {
+    renderCell('unit_cost', posted({ unit_cost: 4200, current_unit_cost: 4200 }))
+    expect(screen.getByText('4.200')).toBeInTheDocument()
+    expect(screen.queryByText(/lúc nhập/)).not.toBeInTheDocument()
+  })
+
+  it('shows nothing, not a zero, when the server hides the money', () => {
+    renderCell('amount', posted({ unit_cost: null, amount: null, current_unit_cost: null, current_amount: null }))
+    expect(screen.queryByText(/^0$|lúc nhập|kế toán/)).not.toBeInTheDocument()
+  })
+})

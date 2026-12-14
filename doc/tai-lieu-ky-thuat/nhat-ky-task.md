@@ -452,6 +452,11 @@ Bấm Enter trên dòng mở phiếu ở màn Phiếu kho và bảng phiếu đa
 hàng sửa xong đưa về kho dùng được) cũng mang nhãn *Chuyển lỗi / hủy* và bắt ô lý do như chiều vào, cùng câu báo. Phiếu đang soạn
 xét loại kho con của cả hai đầu; phiếu đã lưu theo kiểu máy chủ xếp. 452 bài kiểm của thư mục Kho đạt.
 
+**Giá phiếu nhập cập nhật theo ĐMH (14/12/2026, D19):** phiếu nhập đã xác nhận mà máy đã cập nhật giá theo ĐMH ghi câu *Giá đã
+cập nhật theo ĐMH ngày dd/mm/yyyy* trên bảng dòng. Ô đơn giá, thành tiền hiện giá hiện tại; dòng có giá đổi ghi giá lúc nhập bằng
+chữ nhỏ bên dưới, giá không đổi thì chỉ một số. Người không được xem giá không thấy câu này, không thấy số nào, không có số 0 hay
+nhãn thay thế. 470 bài kiểm của thư mục Kho đạt.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 

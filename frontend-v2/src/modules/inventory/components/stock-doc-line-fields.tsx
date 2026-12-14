@@ -152,6 +152,11 @@ export function isLineEntryOpen(line: StockDocLineDraft, openedByUser: boolean):
   return usesEntryUnit(line) || line.entry_unit_id !== null || openedByUser
 }
 
+/** Giá hiện tại (máy cập nhật theo ĐMH) khác giá lúc nhập. Lệch dưới một phần nghìn đồng coi như bằng (sai số làm tròn). */
+function priceChanged(atReceipt: number | null, current: number | null | undefined): boolean {
+  return atReceipt !== null && current !== null && current !== undefined && Math.abs(current - atReceipt) >= 0.001
+}
+
 function brandLabel(brands: readonly ProductBrandOption[], id: number | null): string {
   return id ? (brands.find((b) => b.id === id)?.name ?? `#${id}`) : 'Dùng chung'
 }
@@ -450,7 +455,10 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
     case 'unit_cost': {
       //  Nhập theo đơn vị khác có giá một đơn vị giao dịch: đơn giá theo đơn vị tồn = giá đó chia hệ số (máy chủ tính).
       const derived = usesEntryUnit(line) && line.entry_unit_cost !== null ? line.entry_unit_cost / (line.entry_factor || 1) : null
-      const cost = derived ?? line.unit_cost
+      const receiptCost = derived ?? line.unit_cost
+      //  Phiếu nhập đã xác nhận mà máy đã cập nhật giá theo ĐMH: hiện giá hiện tại, giá lúc nhập ghi nhỏ bên dưới.
+      const updated = priceChanged(receiptCost, line.current_unit_cost)
+      const cost = updated ? (line.current_unit_cost ?? null) : receiptCost
       const withVat = cost && line.vat_rate ? cost * (1 + line.vat_rate / 100) : null
       if (poLinked && editable) {
         return <span className="text-xs text-muted-foreground">Giá ĐMH, máy điền lúc xác nhận</span>
@@ -458,6 +466,9 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       return (
         <div className="min-w-0">
           <span className="tabular-nums">{cost !== null ? formatUnitPrice(cost) : ''}</span>
+          {updated && receiptCost !== null && (
+            <div className="text-[11px] text-muted-foreground tabular-nums">lúc nhập {formatUnitPrice(receiptCost)}</div>
+          )}
           {withVat !== null && (
             <div className="text-[11px] text-muted-foreground tabular-nums">giá gồm VAT {formatUnitPrice(withVat)}</div>
           )}
@@ -465,6 +476,14 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       )
     }
     case 'amount': {
+      if (line.amount !== null && priceChanged(line.amount, line.current_amount)) {
+        return (
+          <div className="min-w-0">
+            <span className="tabular-nums">{formatMoney(line.current_amount)}</span>
+            <div className="text-[11px] text-muted-foreground tabular-nums">lúc nhập {formatMoney(line.amount)}</div>
+          </div>
+        )
+      }
       if (line.amount !== null) return <span className="tabular-nums">{formatMoney(line.amount)}</span>
       //  Phiếu nhập chưa xác nhận: thành tiền tạm tính từ số và giá người lập gõ.
       if (layout.withCost && usesEntryUnit(line) && line.entry_unit_cost) {

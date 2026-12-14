@@ -572,3 +572,46 @@ describe('StockDocDetailPage, kiểm kê bản nhẹ', () => {
     expect(payload.lines[0]).toMatchObject({ id: 90, is_count_line: true, counted_qty: 0 })
   })
 })
+
+describe('StockDocDetailPage, receipt price updated from the PO (D19)', () => {
+  const updatedReceipt = () => {
+    const base = twoLineDoc({ status: 2, price_updated_at: '2026-12-13T09:30:00' })
+    return {
+      ...base,
+      lines: (base.lines ?? []).map((line) => ({
+        ...line,
+        unit_cost: '4200.0000',
+        amount: '42000.00',
+        current_unit_cost: '4500.0000',
+        current_amount: '45000.00',
+      })),
+    }
+  }
+
+  it('says when the price was last updated from the PO and shows the receipt price below the current one', async () => {
+    mockDoc(updatedReceipt())
+    renderPage()
+    expect(await screen.findByText(/Giá đã cập nhật theo ĐMH ngày 13\/12\/2026/)).toBeInTheDocument()
+    expect(screen.getAllByText('lúc nhập 4.200').length).toBeGreaterThan(0)
+  })
+
+  it('has no update sentence when the price was never updated', async () => {
+    mockDoc(twoLineDoc({ status: 2, price_updated_at: null }))
+    renderPage()
+    await screen.findByText('nhật ký stock_doc 5')
+    expect(screen.queryByText(/Giá đã cập nhật theo ĐMH/)).not.toBeInTheDocument()
+  })
+
+  it('shows neither the sentence nor any price to someone without stock_value.read', async () => {
+    deniedPermissions.add('stock_value.read')
+    try {
+      mockDoc(updatedReceipt())
+      renderPage()
+      await screen.findByText('nhật ký stock_doc 5')
+      expect(screen.queryByText(/Giá đã cập nhật theo ĐMH/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/lúc nhập|4\.500|chờ kế toán/)).not.toBeInTheDocument()
+    } finally {
+      deniedPermissions.delete('stock_value.read')
+    }
+  })
+})
