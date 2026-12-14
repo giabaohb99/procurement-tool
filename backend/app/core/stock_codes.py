@@ -53,6 +53,15 @@ class StockDocType(IntEnum):
     ADJUSTMENT = 4   # điều chỉnh
 
 
+class TransferKind(IntEnum):
+    """Kiểu của phiếu chuyển — cột `tab_stock_doc.transfer_kind` (plan bản 0.5 mục 4.1, 05-man-hinh D15). Phiếu khác loại chuyển
+    luôn là `NORMAL`. `INTERNAL` và `TO_DEFECT` chỉ trong cùng một kho vật lý (luật 32)."""
+
+    NORMAL = 0       # chuyển thường: nháp, xác nhận như mọi phiếu
+    INTERNAL = 1     # ghi nhận nội bộ: máy lập và xác nhận ngay, không duyệt, không in, không bắt lý do; danh sách ẩn mặc định
+    TO_DEFECT = 2    # chuyển lỗi / hủy: đưa hàng vào kho con Lỗi hoặc Hủy; có số, bắt ghi lý do, in được
+
+
 class StockDocStatus(IntEnum):
     DRAFT = 1        # nháp
     POSTED = 2       # đã xác nhận
@@ -174,6 +183,11 @@ STOCK_DOC_TYPE_LABELS = {
     StockDocType.TRANSFER: "Phiếu chuyển",
     StockDocType.ADJUSTMENT: "Phiếu điều chỉnh",
 }
+TRANSFER_KIND_LABELS = {
+    TransferKind.NORMAL: "Chuyển thường",
+    TransferKind.INTERNAL: "Ghi nhận nội bộ",
+    TransferKind.TO_DEFECT: "Chuyển lỗi / hủy",
+}
 STOCK_DOC_STATUS_LABELS = {
     StockDocStatus.DRAFT: "Nháp",
     StockDocStatus.POSTED: "Đã xác nhận",
@@ -247,6 +261,7 @@ WAREHOUSE_TYPE_SET = _set("warehouse_type", "Loại địa điểm của kho", W
 WAREHOUSE_LEVEL_SET = _set("warehouse_level", "Cấp kho", WAREHOUSE_LEVEL_LABELS)
 SUB_WAREHOUSE_KIND_SET = _set("sub_warehouse_kind", "Loại kho con", SUB_WAREHOUSE_KIND_LABELS)
 STOCK_DOC_TYPE_SET = _set("stock_doc_type", "Loại phiếu kho", STOCK_DOC_TYPE_LABELS)
+TRANSFER_KIND_SET = _set("transfer_kind", "Kiểu phiếu chuyển", TRANSFER_KIND_LABELS)
 STOCK_DOC_STATUS_SET = _set("stock_doc_status", "Trạng thái phiếu kho", STOCK_DOC_STATUS_LABELS)
 STOCK_OWNER_SET = _set("stock_owner", "Chủ hàng", STOCK_OWNER_LABELS)
 STOCK_SOURCE_TYPE_SET = _set("stock_source_type", "Chứng từ gốc của phiếu kho", STOCK_SOURCE_TYPE_LABELS)
@@ -272,6 +287,8 @@ USER_SITE_TYPES = (WarehouseType.COMPANY, WarehouseType.PROCESSOR, WarehouseType
 SUB_KIND_COUNTED = frozenset({int(SubWarehouseKind.USABLE), int(SubWarehouseKind.PENDING_QC), int(SubWarehouseKind.DEFECT)})
 SUB_KIND_VALUED = SUB_KIND_COUNTED | {int(SubWarehouseKind.SCRAP)}
 SUB_KIND_USABLE = frozenset({int(SubWarehouseKind.USABLE)})
+#  Kho con đến thuộc loại này thì phiếu chuyển cùng kho vật lý phải là *chuyển lỗi / hủy* (plan bản 0.5 mục 4.1).
+SUB_KIND_TO_DEFECT = frozenset({int(SubWarehouseKind.DEFECT), int(SubWarehouseKind.SCRAP)})
 
 #  Mã cố định của ba dòng máy tạo (migration `stock815`) và hậu tố gợi ý mã kho con (plan mục 2.4).
 TOTAL_WAREHOUSE_CODE = "KHOTONG"

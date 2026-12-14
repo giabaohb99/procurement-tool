@@ -35,6 +35,7 @@ class StockReason(Base, AuditMixin):
     code: Mapped[str] = mapped_column(String(25), unique=True)
     name: Mapped[str] = mapped_column(String(100), unique=True)
     doc_type: Mapped[int] = mapped_column(SmallInteger)                    # `StockDocType`
+    transfer_kind: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")   # `TransferKind`, chỉ phiếu chuyển
     report_group: Mapped[int] = mapped_column(SmallInteger)                # `StockReportGroup`
     is_loss: Mapped[bool] = mapped_column(Boolean, default=False)          # tính vào hao hụt
     is_zero_cost: Mapped[bool] = mapped_column(Boolean, default=False)     # phiếu nhập loại này mang giá 0
@@ -82,6 +83,7 @@ class StockDoc(Base, AuditMixin):
 
     code: Mapped[str] = mapped_column(String(30), unique=True)             # số tạm, sinh lúc tạo
     doc_type: Mapped[int] = mapped_column(SmallInteger)                    # `StockDocType`
+    transfer_kind: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")   # `TransferKind`, chỉ phiếu chuyển
     reason_id: Mapped[int | None] = _fk("tab_stock_reason.id", nullable=True)
     status: Mapped[int] = mapped_column(SmallInteger, default=1)           # `StockDocStatus`
     doc_date: Mapped[date] = mapped_column(Date)                           # ngày hàng thật sự vào, ra

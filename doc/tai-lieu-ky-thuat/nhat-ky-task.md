@@ -402,6 +402,10 @@ xem giá của họ, không thấy và không gõ ô tiền nào trên màn phi�
 và phiếu nhập thường; khi lưu, giao diện không gửi các ô tiền. Danh sách Phiếu kho bỏ cột *Tổng tiền* với người thiếu quyền. Phần
 máy chủ (trả trống và bỏ qua giá gửi lên) do người làm máy chủ sửa. 416 bài kiểm của thư mục Kho đạt.
 
+**Không ai sửa giá trên phiếu kho (14/12/2026, D19):** ô đơn giá, VAT và giá một đơn vị giao dịch trên phiếu chỉ để xem, kể cả với
+người có quyền xem giá trị kho và ở phiếu nháp; giá lấy theo ĐMH hoặc do máy điền. Giá bán của phiếu xuất bán không đổi. Dòng *giá đã
+cập nhật theo ĐMH ngày ...* làm khi máy chủ có trường. 417 bài kiểm của thư mục Kho đạt.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 

@@ -89,6 +89,7 @@ Tên đường dưới là đề xuất; Agent 2 được đổi nhưng phải g
 | `GET /api/stock/lookup?mode=item\|sub` | Màn 8 | `item`: dùng được, lỗi, chờ kiểm, đang vận chuyển, Kho cảng, kho tổng, hủy, ĐMH đang về, BQ, giá trị, mức, tình trạng. `sub`: mỗi mã mỗi kho con một dòng (có giữ hộ) |
 | `GET /api/stock/items/{product_code}?site_id=` | Màn 7 | Không có `site_id` = Kho tổng. Số theo kho con, tiền trong kỳ (đầu kỳ, nhập, xuất, cuối kỳ), các lần nhập xuất kèm tiền, các ĐMH của mã (lần giao, YCTT, đã trả) |
 | `POST /api/stock/subs/{id}/qc-done` | Màn 2, 9 (cụm c) | *Kiểm xong* ở kho con Chờ kiểm: mỗi dòng (công ty, mã, thương hiệu, lô, chủ hàng) số đạt, số không đạt; máy tách phiếu chuyển theo C1, xác nhận trong một giao dịch. Dạng dữ liệu ở `api.md` mục 2 |
+| `POST /api/stock/docs/internal-move` | Màn 2 (D15, đã có 14/12) | *Ghi nhận* chuyển giữa hai kho con cùng kho vật lý: lập và xác nhận ngay, không duyệt, không bắt lý do; danh sách Phiếu kho ẩn mặc định. Vào Lỗi / Hủy thì dùng phiếu chuyển thường, máy xếp là *chuyển lỗi / hủy* (bắt lý do). Dạng dữ liệu ở `api.md` mục 1 |
 | `GET /api/stock/sites/{id}/keepers`, `POST` cùng đường, `DELETE /api/stock/sites/{id}/keepers/{keeper_id}` | Màn 4 (cụm b) | Gán thủ kho theo kho vật lý (gồm mọi kho con), thay tab Thủ kho cũ (plan mục 6, 7.2) |
 | `POST /api/stock/docs/{id}/receive` | Màn 6 (đợt 2) | Kho đến nhận phiếu chuyển hai bước, số thực nhận, cách xử lý phần thiếu (còn trên đường, hao hụt, lỗi) |
 
@@ -168,6 +169,20 @@ Sửa theo bản rà cụm (a) vòng 2 (cùng báo cáo, mục *Vòng 2*), ngày
 | G2-2 | `PATCH /api/warehouses/{id}` đổi loại của kho con: 400 (loại theo kho vật lý) |
 | G2-3 | Dòng của phiếu hủy (`is_reversal`) không tính là lần vào gần nhất |
 | G2-4 | Câu cảnh báo `stock815` dừng giữa chừng ở mục 3.1 |
+
+Luật chuyển kho con cùng kho vật lý (D15, plan bản 0.5 mục 4.1; A1 chọn cách A ngày 14/12/2026):
+
+| Phần | Đã làm |
+|---|---|
+| Bộ mã | `TransferKind` (0 chuyển thường, 1 ghi nhận nội bộ, 2 chuyển lỗi / hủy) ở `stock_codes.py`, sinh `statuses.ts` bằng `gen_status_ts.py`; cột `tab_stock_doc.transfer_kind` (migration `stock820`, chạy lại được); `doc_type` vẫn là chuyển |
+| Ghi nhận nội bộ | `POST /api/stock/docs/internal-move`: quyền `stock_doc.create`, loại nhập xuất máy gắn *Chuyển kho*, xác nhận ngay (`enforce_maker_checker=False`); lỗi chặn thì lùi cả giao dịch |
+| Chuyển lỗi / hủy | Máy xếp lúc lưu phiếu nháp (`doc_service.apply_transfer_kind`): kho đến là Lỗi / Hủy cùng kho vật lý thì 2, đổi kho thì xếp lại |
+| Luật 32 | `rules._check_transfer_kind`: kiểu 1, 2 chỉ cùng kho vật lý; kiểu 1 không vào Lỗi / Hủy; kiểu lệch với máy xếp thì chặn (phiếu nháp cũ); kiểu 2 bắt ghi lý do (ô Ghi chú). Phiếu hủy mang theo kiểu của phiếu gốc |
+| Danh sách | `GET /api/stock/docs` ẩn kiểu 1 khi không gửi `transfer_kind` |
+| Thương hiệu, lô bên nhận | Phiếu chuyển: `to_brand_id` / `to_lot_id` trống thì lấy `brand_id` / `lot_id` lúc lưu (bản rà vòng 3 mục 1: biểu mẫu v2 không có ô lô bên nhận nên trước đây mọi phiếu chuyển làm mất lô); dòng đang theo bên gửi thì theo tiếp khi đổi bên gửi, ô bên nhận ghi rõ thì giữ. Phiếu cũ đã vào sổ không sửa: DB local ngày 14/12 có 1 dòng phiếu chuyển đã xác nhận, 0 dòng mất thương hiệu, 0 dòng mất lô |
+| Rà vòng 3 cụm (a) | N3-1: mức chung vẫn áp khi mã chưa có dòng tồn dù đã có mức riêng của một thương hiệu. G3-1: `ItemKpi.level_common`. G3-2: dòng chỉ có hàng giữ hộ không tính là dòng tồn, không mang mức chung (`stock_matrix._held_only`); dòng giữ hộ không thương hiệu thì mức chung vẫn gắn vào dòng không thương hiệu đó |
+| Danh sách phiếu | `warehouse_site_name`, `to_warehouse_site_name` (A1 giao thêm 14/12) |
+| Để sang cụm (c) | *Kiểm xong* (đạt là ghi nhận, không đạt là chuyển lỗi / hủy), nhận ĐMH và nhận chuyển tới có phần lỗi. Bảng bước duyệt cho phiếu chuyển lỗi / hủy: chưa có cấu hình, phiếu đi đường xác nhận như cũ |
 
 **Việc của cụm (b), ghi trước theo A1:** script chuyển dữ liệu dời các dòng gán thủ kho đang nằm ở kho con (`tab_warehouse_keeper`) lên
 kho vật lý cha (plan dòng 224), gộp các dòng trùng, mặc định chỉ in kết quả. Agent 3 dùng `/api/stock/sites/{id}/keepers` khi có đường.
