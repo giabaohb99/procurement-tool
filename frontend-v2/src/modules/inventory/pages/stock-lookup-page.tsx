@@ -28,7 +28,7 @@ import {
 } from '../components/stock-matrix-cells'
 import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
 import { SubKindBadge } from '../components/sub-kind-badge'
-import { subKindStyle } from '../config/sub-warehouse-kind-style'
+import { SUB_KIND, subKindStyle } from '../config/sub-warehouse-kind-style'
 import { useStockMatrixFilters } from '../hooks/use-stock-matrix-filters'
 import { useStockLookup } from '../hooks/use-stock-matrix'
 import type { LookupItemRow, LookupMode, LookupSubRow } from '../types/stock-matrix'
@@ -88,7 +88,9 @@ export function StockLookupPage() {
   const { data, isLoading, isError } = useStockLookup(mode, params)
   const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
 
-  const itemColumns = useMemo(() => buildItemColumns(canSeeValue), [canSeeValue])
+  //  Cột Giữ hộ chỉ khi đang lọc loại đó, như màn 3 (tài liệu 05 mục 4.3).
+  const showHeld = matrixParams.sub_kind === SUB_KIND.HELD
+  const itemColumns = useMemo(() => buildItemColumns(canSeeValue, showHeld), [canSeeValue, showHeld])
   const subColumns = useMemo(() => buildSubColumns(canSeeValue), [canSeeValue])
 
   const kpi = data?.kpi
@@ -127,9 +129,7 @@ export function StockLookupPage() {
       : []),
   ]
 
-  const emptyMessage = isFiltering(filters)
-    ? 'Không có mã nào khớp bộ lọc.'
-    : 'Chưa có mã nào còn hàng.'
+  const emptyMessage = isFiltering(filters) ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có tồn nào.'
   const pagination = {
     page,
     pageSize,
@@ -152,7 +152,7 @@ export function StockLookupPage() {
     <PageContainer>
       <PageHeader
         title="Tồn kho"
-        description="Tra cứu tồn và giá trị theo mã, theo kho, theo kho con. Hàng đang vận chuyển tạm xem chung ở đây."
+        description="Tra cứu tồn và giá trị theo mã, theo kho, theo kho con. Đang vận chuyển tạm để chung ở đây, sau sẽ tách màn riêng."
         actions={
           <Button type="button" variant="outline" size="sm" onClick={() => setFull((v) => !v)}>
             {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -261,7 +261,7 @@ export function StockLookupPage() {
   )
 }
 
-function buildItemColumns(canSeeValue: boolean): DataTableColumn<LookupItemRow>[] {
+function buildItemColumns(canSeeValue: boolean, showHeld: boolean): DataTableColumn<LookupItemRow>[] {
   const qty = (
     key: keyof LookupItemRow & string,
     header: string,
@@ -316,14 +316,18 @@ function buildItemColumns(canSeeValue: boolean): DataTableColumn<LookupItemRow>[
       align: 'right',
       cell: (r) => <QtyCell value={r.scrap_qty} className={OFF_CELL_CLASS} />,
     },
-    {
-      key: 'held_qty',
-      header: 'Giữ hộ (không tính)',
-      headerContent: <TwoLineHeader label="Giữ hộ" note="không tính" />,
-      width: 100,
-      align: 'right',
-      cell: (r) => <QtyCell value={r.held_qty} className={OFF_CELL_CLASS} />,
-    },
+    ...(showHeld
+      ? [
+          {
+            key: 'held_qty',
+            header: 'Giữ hộ (không tính)',
+            headerContent: <TwoLineHeader label="Giữ hộ" note="không tính" />,
+            width: 100,
+            align: 'right',
+            cell: (r) => <QtyCell value={r.held_qty} className={OFF_CELL_CLASS} />,
+          } satisfies DataTableColumn<LookupItemRow>,
+        ]
+      : []),
     {
       key: 'incoming_qty',
       header: 'ĐMH đang về (chưa tính)',

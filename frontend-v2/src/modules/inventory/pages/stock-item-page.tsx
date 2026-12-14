@@ -1,4 +1,3 @@
-import { ArrowLeft } from 'lucide-react'
 import type { AxiosError } from 'axios'
 import { Fragment, useMemo, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -17,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/shared/ui/skeleton'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
+import { StockBreadcrumb } from '../components/stock-breadcrumb'
 import { StockDocCreateMenu } from '../components/stock-doc-create-menu'
 import { StockKpiTiles, type StockKpiTile } from '../components/stock-kpi-tiles'
 import {
@@ -86,13 +86,20 @@ export function StockItemPage() {
   return (
     <PageContainer>
       <div className="flex flex-col gap-2">
-        <Link
-          to={appRoutes.inventory.stockLookup}
-          className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-3.5" />
-          Tồn kho
-        </Link>
+        <StockBreadcrumb
+          items={
+            atSite
+              ? [
+                  { label: 'Danh mục kho', to: appRoutes.inventory.warehouses },
+                  {
+                    label: data?.site?.name ?? `Kho ${siteId ?? ''}`.trim(),
+                    to: siteId ? appRoutes.inventory.warehouseDetail(siteId) : undefined,
+                  },
+                  { label: productCode },
+                ]
+              : [{ label: 'Kho tổng', to: appRoutes.inventory.totalStock }, { label: productCode }]
+          }
+        />
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-lg font-semibold">
             {productCode}
@@ -172,7 +179,7 @@ export function StockItemPage() {
                 <TotalSubsTable data={data} canSeeValue={canSeeValue} productCode={productCode} />
               )}
             </Card>
-            {data?.period && canSeeValue && <PeriodCard period={data.period} />}
+            {data?.period && canSeeValue && <PeriodCard period={data.period} atSite={atSite} />}
           </div>
 
           <MovesCard
@@ -621,7 +628,7 @@ function TotalSubsTable({
   )
 }
 
-function PeriodCard({ period }: { period: StockItemPeriod }) {
+function PeriodCard({ period, atSite }: { period: StockItemPeriod; atSite: boolean }) {
   const from = period.date_from ? formatDate(period.date_from).slice(0, 5) : ''
   const to = period.date_to ? formatDate(period.date_to).slice(0, 5) : ''
   const rows: [string, ReactNode][] = [
@@ -655,6 +662,11 @@ function PeriodCard({ period }: { period: StockItemPeriod }) {
           </div>
         ))}
       </dl>
+      <p className="mt-2 text-xs text-muted-foreground">
+        {atSite
+          ? 'Xuất ra gồm xuất cho sản xuất, chuyển đi kho khác và đưa sang Hủy.'
+          : 'Chuyển giữa các kho và sang Đang vận chuyển không làm đổi giá trị kho tổng; chỉ mua vào, xuất ra và đưa sang Hủy mới làm đổi.'}
+      </p>
     </Card>
   )
 }
@@ -709,7 +721,7 @@ function MovesCard({
         }
         rowClassName={(line) => (line.kind === 'opening' ? 'bg-muted/50 font-semibold' : undefined)}
         isLoading={isLoading}
-        emptyMessage="Trong kỳ này mã chưa có phiếu nào."
+        emptyMessage="Không có phiếu nào trong kỳ này."
         storageKey="inventory.stock-item.moves"
         filtersActive={Boolean(dateFrom || dateTo)}
         onResetFilters={() => onDateChange('', '')}
@@ -732,6 +744,10 @@ function MovesCard({
           </>
         }
       />
+      {/* Dòng *Tồn đầu kỳ* luôn có nên bảng không bao giờ rỗng: báo riêng khi kỳ không có phiếu (tài liệu 05 mục 4.5). */}
+      {!isLoading && data && shown === 0 && lines.length > 0 && (
+        <p className="text-sm text-muted-foreground">Không có phiếu nào trong kỳ này.</p>
+      )}
       <TableLegend>
         Mỗi dòng là một phiếu đã xác nhận có mã này. Cột Tồn sau và Giá trị tồn sau là của{' '}
         {atSite ? `cả kho ${scopeName}` : 'Kho tổng'}, không gồm kho con Hủy; chuyển giữa hai kho

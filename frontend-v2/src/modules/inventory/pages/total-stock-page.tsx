@@ -30,6 +30,7 @@ import {
   TwoLineHeader,
 } from '../components/stock-matrix-cells'
 import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
+import { StockBreadcrumb } from '../components/stock-breadcrumb'
 import { SubKindBadge } from '../components/sub-kind-badge'
 import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import { useStockMatrixFilters } from '../hooks/use-stock-matrix-filters'
@@ -183,6 +184,7 @@ export function TotalStockPage() {
 
   return (
     <PageContainer>
+      <StockBreadcrumb items={[{ label: 'Danh mục kho', to: appRoutes.inventory.warehouses }, { label: 'KHOTONG' }]} />
       <PageHeader
         title="Kho tổng"
         description={
@@ -241,7 +243,7 @@ export function TotalStockPage() {
           isLoading={isLoading}
           isError={isError}
           emptyMessage={
-            filtering ? 'Không có mã nào khớp bộ lọc.' : 'Kho tổng chưa có mã nào còn hàng.'
+            filtering ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có tồn nào.'
           }
           storageKey="inventory.total-stock"
           sortBy={sortBy}
