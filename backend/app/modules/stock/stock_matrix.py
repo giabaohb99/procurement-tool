@@ -28,6 +28,7 @@ from app.modules.catalog.warehouse_rules import keeper_scope_message
 from app.modules.product.model import Product, ProductBrand
 
 from .model import StockBalance, StockLevel
+from .owner_names import list_owner_names
 from .transit_service import OpenTransit, open_transits
 from .warehouse_tree import (COUNTED_BUCKETS, DEFECT, HELD, PENDING_QC, SCRAP, USABLE, WarehouseTree, balance_bucket,
                              load_tree, site_kind, sub_counted)
@@ -655,6 +656,7 @@ def _sub_stock(viewer: Viewer, site: Warehouse, tree: WarehouseTree, sub_id: int
     lots = dict(db.query(StockLot.id, StockLot.lot_no).filter(StockLot.id.in_(lot_ids)).all()) if lot_ids else {}
     held = int(tree.by_id[sub_id].sub_kind or 0) == int(SubWarehouseKind.HELD)
     last_in = _last_in_by_balance(db, sub_id)
+    owner_names = list_owner_names(db, {_owner_key(b) for b in balances})
     rows = []
     for b in balances:
         product = products.get(b.product_id)
@@ -665,7 +667,8 @@ def _sub_stock(viewer: Viewer, site: Warehouse, tree: WarehouseTree, sub_id: int
                      "group_name": product.item_group if product else "", "item_role": int(product.item_role or 0) if product else 0,
                      "condition": int(b.condition or 1),
                      "company_id": b.company_id, "lot_id": b.lot_id, "owner_id": int(b.owner_id or 0),
-                     "lot_code": lots.get(b.lot_id, ""), "owner_type": int(b.owner_type or 1), "qty": _dec(b.qty),
+                     "lot_code": lots.get(b.lot_id, ""), "owner_type": int(b.owner_type or 1),
+                     "owner_name": owner_names.get(_owner_key(b), ""), "qty": _dec(b.qty),
                      "avg_cost": _avg(_dec(b.value), _dec(b.qty)) if money else None, "value": _dec(b.value) if money else None,
                      "last_in_date": b.last_in_date, "last_out_date": b.last_out_date, "_companies": {b.company_id},
                      **last_in.get(_balance_key(b), {"last_in_doc_id": None, "last_in_doc_code": "", "last_in_reason": ""})})
@@ -930,6 +933,10 @@ def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = Non
                     "last_in_doc_id": doc[0] if doc else None, "last_in_doc_code": doc[1] if doc else "",
                     "_companies": g["companies"], "_defect": g["defect"], "_pending": g["pending"]})
     return [r for r in out if _match_product(r, params)]
+
+
+def _owner_key(row) -> tuple:
+    return (int(row.owner_type or StockOwner.OWN), int(row.owner_id or 0), row.company_id)
 
 
 def _balance_key(row) -> tuple:

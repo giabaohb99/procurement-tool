@@ -609,3 +609,30 @@ def test_muc_chung_khi_ma_chua_co_ton_va_dong_chi_giu_ho(env, client_as):
     rows = client.get(f"/api/stock/sites/{gc['id']}/matrix").json()["data"]["items"]
     by_brand = {r["brand_id"]: (r["held_qty"], r["min_qty"], r["level_common"]) for r in rows}
     assert by_brand == {env.aba.id: (7, None, False), None: (0, 50, True)}
+
+
+def test_dong_ton_kho_con_tra_ten_chu_hang_theo_loai(env, client_as):
+    """A1 chốt 15/12: `owner_name` theo `owner_type` — của mình: tên công ty của dòng; của nơi gia công: tên nhà cung cấp gia
+    công; của khách (chưa có danh mục) hoặc id không tra được: trống. Hai dòng Giữ hộ khác chủ hàng có tên khác nhau."""
+    from app.modules.stock.model import StockBalance
+    from app.modules.supplier.model import Supplier
+
+    gc = _site(env, client_as, code="GC", name="Gia công", warehouse_type=2, supplier_id=env.supplier.id)
+    subs = _subs(env, gc["id"])
+    other = Supplier(code="GC2", name="Xưởng gia công thứ hai")
+    env.db.add(other)
+    env.db.commit()
+    _bal(env, subs["GCG"], "7", "0", owner_type=3, product=env.nhan)                  # chủ hàng là env.supplier
+    for owner_type, owner_id in ((3, other.id), (2, 55), (3, 999999)):
+        env.db.add(StockBalance(company_id=env.company.id, warehouse_id=subs["GCG"].id, product_id=env.nhan.id,
+                                product_code=env.nhan.code, brand_id=env.ida.id, condition=1, owner_type=owner_type,
+                                owner_id=owner_id, qty=D(1), value=D(0), avg_cost=D(0)))
+    env.db.commit()
+    _bal(env, subs["GC1"], "10", "1000")
+    url = f"/api/stock/sites/{gc['id']}/matrix"
+    rows = client_as(env.admin).get(url, params={"sub_id": subs["GCG"].id}).json()["data"]["items"]
+    names = {(r["owner_type"], r["owner_id"], r["company_id"]): r["owner_name"] for r in rows}
+    assert names == {(3, env.supplier.id, env.company.id): env.supplier.name, (3, other.id, env.company.id): other.name,
+                     (2, 55, env.company.id): "", (3, 999999, env.company.id): ""}
+    own = client_as(env.admin).get(url, params={"sub_id": subs["GC1"].id}).json()["data"]["items"]
+    assert [(r["owner_type"], r["owner_name"]) for r in own] == [(1, env.company.name)]
