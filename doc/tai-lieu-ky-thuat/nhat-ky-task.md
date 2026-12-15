@@ -642,6 +642,8 @@ có thì để trống. Cột Chủ hàng chưa làm, chờ máy chủ gửi tê
 15/12: phiếu xuất, chuyển, điều chỉnh chọn mã chưa có thương hiệu thì ô thương hiệu tự lấy DEGO (tra theo mã trong danh mục,
 không ghi cứng), vì mọi tồn của mã như vậy đã nằm ở dòng DEGO; để trống thì máy chủ báo thiếu tồn. Mục *Chưa có thương hiệu*
 vẫn chọn tay được cho dòng tồn cũ; phiếu nhập giữ để trống cho máy chủ điền.
+Cùng ngày: bảng tồn kho con có cột Chủ hàng ghi `owner_name` máy chủ gửi (`7facc5b9e`; của mình là tên công ty, nơi gia
+công là tên nhà cung cấp, khách để trống); cột chỉ hiện khi bảng có dòng không phải hàng của mình, bảng thường gọn như cũ.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam

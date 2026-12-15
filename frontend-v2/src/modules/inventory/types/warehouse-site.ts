@@ -151,6 +151,11 @@ export interface SubStockRow extends ProductCols {
   owner_type: number
   /** Chủ hàng cụ thể (khách, nơi gia công); 0 là hàng của mình. Cùng `owner_type` khác `owner_id` là hai dòng tồn. */
   owner_id: number
+  /**
+   * Tên chủ hàng (`7facc5b9e`): của mình là tên công ty của dòng, nơi gia công là tên nhà cung cấp, khách (chưa có danh mục)
+   * hoặc không tra được thì trống. Vắng ở máy chủ cũ.
+   */
+  owner_name?: string
   qty: number
   avg_cost: number | null
   value: number | null
