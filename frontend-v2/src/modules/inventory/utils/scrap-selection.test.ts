@@ -124,6 +124,8 @@ describe('screen 8 lookup rows as scrap picks', () => {
     expect(toScrapStockRow({ ...LOOKUP, condition: undefined })).toBeNull()
     expect(toScrapStockRow({ ...LOOKUP, owner_type: null })).toBeNull()
     expect(toScrapStockRow({ ...LOOKUP, product_id: undefined })).toBeNull()
+    expect(toScrapStockRow({ ...LOOKUP, owner_name: 'Dego Organic' })?.owner_name).toBe('Dego Organic')
+    expect(toScrapStockRow(LOOKUP)).not.toHaveProperty('owner_name')
     //  owner_type 0 / condition 0 là giá trị, không phải thiếu.
     expect(toScrapStockRow({ ...LOOKUP, condition: 0 })).not.toBeNull()
   })
