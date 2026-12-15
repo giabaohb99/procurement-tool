@@ -195,3 +195,21 @@ def test_h5_loi_dung_chuong_khong_hong_luot_tu_choi(env, world, client_as, pushe
     action_service.reject(env.db, _latest(env, doc.id), world["kt1"].employee_id, world["kt1"].id, "Sai")
     assert int(_latest(env, doc.id).status) == INSTANCE_REJECTED
     assert _bells(env, world["boss"]) == before and _rejected(pushes) == []
+
+
+def test_h_b_savepoint_commit_hay_cuon_khong_day_som_khong_bo_tin(env, world, client_as, pushes):  # noqa: F811
+    from app.modules.stock import notify_service
+
+    doc = _receipt_draft(env, world)
+    _confirm(client_as(world["boss"]), doc.id)
+    assert notify_service.notify_review_rejected(env.db, doc.id, world["kt1"].id, "Sai") > 0
+    with env.db.begin_nested():                      # SAVEPOINT khác commit: chưa đẩy
+        pass
+    assert _rejected(pushes) == []
+    try:
+        with env.db.begin_nested():                  # SAVEPOINT khác cuộn: không bỏ tin đã hẹn
+            raise ValueError
+    except ValueError:
+        pass
+    env.db.commit()
+    assert len(_rejected(pushes)) == 1
