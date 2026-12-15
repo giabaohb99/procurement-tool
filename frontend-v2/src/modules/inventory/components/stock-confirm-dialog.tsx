@@ -1,5 +1,5 @@
 import { CircleAlert, Loader2, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Button } from '@/shared/ui/button'
 import {
@@ -148,7 +148,7 @@ function ActualQtyTable({
           <tr className="border-b text-left text-xs text-muted-foreground">
             <th className="py-1.5 pr-2 font-medium">Mã</th>
             <th className="py-1.5 pr-2 font-medium">Tên</th>
-            <th className="py-1.5 pr-2 text-right font-medium">SL yêu cầu</th>
+            <th className="py-1.5 pr-2 text-right font-medium">Số thực trên phiếu</th>
             <th className="w-32 py-1.5 pr-2 text-right font-medium">Thực xuất</th>
             <th className="py-1.5 pr-2 text-right font-medium">Tồn trước</th>
             <th className="py-1.5 text-right font-medium">Tồn sau</th>
@@ -185,25 +185,43 @@ function ActualQtyTable({
                     className={cn('h-8 text-right', error && 'border-destructive')}
                   />
                 </td>
-                <td className="py-1.5 pr-2 text-right tabular-nums" title={row.before === null ? HIDDEN_STOCK_HINT : undefined}>
-                  {formatStockQty(row.before)}
-                </td>
-                <td
-                  className={cn('py-1.5 text-right font-semibold tabular-nums', after !== null && after < 0 && 'text-destructive')}
-                  title={after === null ? HIDDEN_STOCK_HINT : undefined}
-                >
-                  {formatStockQty(after)}
-                </td>
+                <StockQtyCell value={row.before} row={row} className="pr-2" />
+                <StockQtyCell
+                  value={after}
+                  row={row}
+                  className={cn('font-semibold', after !== null && after < 0 && 'text-destructive')}
+                />
               </tr>
             )
           })}
         </tbody>
       </table>
       <p className="text-xs text-muted-foreground">
-        Ô Thực xuất điền sẵn bằng số trên phiếu, sửa được: lớn hơn 0, không lớn hơn SL yêu cầu, không vượt tồn. Bỏ hẳn một dòng
-        thì người lập sửa phiếu. Tờ in ghi cả SL yêu cầu và SL thực xuất.
+        Ô Thực xuất điền sẵn bằng cột Số thực của dòng trên phiếu, sửa được: lớn hơn 0, không lớn hơn số đó, không vượt tồn.
+        Bỏ hẳn một dòng thì người lập sửa phiếu.
       </p>
     </div>
+  )
+}
+
+/**
+ * Ô tồn của bảng *Thực xuất*: có số thì in số; máy chủ CHE tồn thì gạch kèm câu *không có quyền*; chưa tính (lần xác nhận bị
+ * trả 400 không kèm tồn) thì ghi *chưa tính*; tồn trước biết mà ô Thực xuất chưa hợp lệ thì để trống.
+ */
+function StockQtyCell({ value, row, className }: { value: number | null; row: ActualQtyRow; className?: string }) {
+  let content: ReactNode = formatStockQty(value)
+  let title: string | undefined
+  if (value === null) {
+    if (row.beforeHidden) title = HIDDEN_STOCK_HINT
+    else if (row.before === null) {
+      content = <span className="text-xs font-normal text-muted-foreground">chưa tính</span>
+      title = 'Máy chủ chưa tính tồn cho lần này; sửa lỗi rồi xác nhận lại để xem tồn'
+    } else content = ''
+  }
+  return (
+    <td className={cn('py-1.5 text-right tabular-nums', className)} title={title}>
+      {content}
+    </td>
   )
 }
 

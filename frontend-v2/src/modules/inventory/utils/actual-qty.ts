@@ -24,6 +24,11 @@ export interface ActualQtyRow {
   byEntryUnit: boolean
   /** Tồn trước ở kho đi theo ĐƠN VỊ TỒN; `null` khi chưa tính hoặc không được xem tồn. */
   before: number | null
+  /**
+   * `true` chỉ khi máy chủ có tính dòng này mà CHE tồn (`qty_before = null`). Lần xác nhận bị trả 400 không kèm tồn thì dòng
+   * không có lần đổi tồn nào: đó là *chưa tính*, không phải *không có quyền* (F1, bấm thử 15/12, gặp cả với Admin).
+   */
+  beforeHidden?: boolean
 }
 
 /**
@@ -66,6 +71,7 @@ export function buildActualQtyRows(doc: Pick<StockDoc, 'lines' | 'warehouse_id'>
       factor,
       byEntryUnit: entryQty !== null,
       before: outLeg ? toNumber(outLeg.qty_before) : null,
+      beforeHidden: Boolean(outLeg) && toNumber(outLeg?.qty_before) === null,
     }
   })
 }

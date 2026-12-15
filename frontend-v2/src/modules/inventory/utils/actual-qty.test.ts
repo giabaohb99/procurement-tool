@@ -103,6 +103,20 @@ describe('buildActualQtyRows', () => {
     expect(built.before).toBeNull()
   })
 
+  //  F1: không có lần đổi tồn (xác nhận bị 400 không kèm tồn) là *chưa tính*; có lần đổi mà tồn null mới là bị che.
+  it('marks stock hidden only when the server sent the leg with a null stock', () => {
+    const [notComputed] = buildActualQtyRows({ warehouse_id: 10, lines: [line({})] }, { ...preview, lines: [] })
+    expect(notComputed.before).toBeNull()
+    expect(notComputed.beforeHidden).toBe(false)
+    const hidden: StockPreviewResult = {
+      ...preview,
+      lines: [{ ...preview.lines[1], qty_before: null, qty_after: null }],
+    }
+    const [masked] = buildActualQtyRows({ warehouse_id: 10, lines: [line({})] }, hidden)
+    expect(masked.before).toBeNull()
+    expect(masked.beforeHidden).toBe(true)
+  })
+
   it('never divides by a zero factor coming from bad data', () => {
     const [built] = buildActualQtyRows({ warehouse_id: 10, lines: [line({ entry_unit_id: 5, entry_qty: '3', entry_factor: '0' })] }, null)
     expect(built.factor).toBe(1)

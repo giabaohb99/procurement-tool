@@ -100,6 +100,28 @@ describe('formatMoney', () => {
   it('giữ dấu âm (điều chỉnh giảm, công nợ âm)', () => {
     expect(formatMoney(-1_500_000)).toBe('-1.500.000')
   })
+
+  // Lỗi bao-CR-810: phiếu hủy dòng số lượng -2, đơn giá 0 in Thành tiền "-0".
+  it('số không không mang dấu trừ, kể cả âm lẻ làm tròn về 0', () => {
+    expect(formatMoney(-0)).toBe('0')
+    expect(formatMoney(-2 * 0)).toBe('0')
+    expect(formatMoney('-0')).toBe('0')
+    expect(formatMoney('-0.00')).toBe('0')
+    expect(formatMoney(-0.4)).toBe('0')
+    expect(formatMoney(-0.6)).toBe('-1')
+  })
+})
+
+describe('số không âm ở các hàm còn lại', () => {
+  it('đơn giá, số lượng, phần trăm, tiền kèm đơn vị đều in 0', () => {
+    expect(formatUnitPrice(-0)).toBe('0')
+    expect(formatUnitPrice(-0.00001)).toBe('0')
+    expect(formatQuantity(-0)).toBe('0')
+    expect(formatQuantity(-0.0001)).toBe('0')
+    expect(formatPercent(-0.001)).toBe('0%')
+    expect(formatMoneyWithCurrency(-0, 'VND')).toBe('0 đ')
+    expect(formatQuantity(-2)).toBe('-2')
+  })
 })
 
 describe('formatUnitPrice', () => {
