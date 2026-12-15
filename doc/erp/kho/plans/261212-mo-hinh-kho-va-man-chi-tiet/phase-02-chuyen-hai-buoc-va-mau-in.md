@@ -757,7 +757,7 @@ nội bộ, nên Mẫu thuế của phiếu kho xóa thêm các thứ đó để
 | Phần trên tờ | Mẫu thường có chữ ký | Mẫu thường không chữ ký | Mẫu thuế |
 |---|---|---|---|
 | Ô ký: tên, ảnh chữ ký | In sẵn | Trống | Trống |
-| Ô ký: giờ (*Xác nhận 15/12 08:40*) | In | Trống | Trống |
+| Ô ký: giờ (*Xác nhận 15/12 08:40*); ô *Người lập* không in giờ (chủ dự án chốt 15/12) | In | Trống | Trống |
 | Dòng thông tin người: Người lập, Bộ phận, Chức vụ (mẫu 6); Họ tên người đề nghị, Bộ phận, Chức vụ (mẫu 3); khối *Thông tin chung* (mẫu 4) | In | In | **Trống** (giữ nhãn) |
 | Ghi chú dòng, ghi chú lúc nhận, dòng *Lý do* chi tiết của phiếu | In | In | **Bỏ ghi chú dòng và ghi chú lúc nhận**; *Lý do* chỉ còn tên loại nhập xuất |
 | Số các phiếu con (*nhận: PC20151, PC20152, PX20153*), dòng phụ *chuyến PC20140*, cột *Xử lý phần thiếu*, cột *Kho con nhận* | In | In | **Bỏ** (chỉ còn số phiếu chính) |
@@ -791,7 +791,7 @@ phải là thủ kho được gán*: in **người bấm** (chủ dự án chố
 
 | Ô | Nguồn |
 |---|---|
-| Người lập | `created_by` của phiếu (phiếu gửi với bộ hai tờ); phiếu máy lập thì trống |
+| Người lập | `created_by` của phiếu (phiếu gửi với bộ hai tờ); phiếu máy lập thì trống. **Không in giờ lập** (`signed_at` trống; chủ dự án chốt 15/12) |
 | **Thủ kho xuất** | `posted_by`, `posted_at` của phiếu gửi (**người bấm Xác nhận xuất**) |
 | **Thủ kho nhập** | `posted_by`, `posted_at` của các phiếu nhận (**người bấm Nhận hàng**); nhiều người thì nối dấu phẩy, ảnh của người nhận lần cuối |
 | Thủ kho (mẫu một kho: 1, 2, 7) | `posted_by` của phiếu |
@@ -1147,6 +1147,7 @@ sau khi xem bản phác ghi ở hai dòng cuối.
 | G14 | Khuôn bài MySQL | 6, 14.4 | Bật bằng `CR810_MYSQL=1`, DB tạm, ba ca; còn lại SQLite |
 | Chủ dự án 15/12 | Bỏ dòng *Đơn vị*, đầu phiếu theo công ty như bản in ĐMH | 2, 13.1, 13.3, 13.4, 13.7, 13.9, 15, 16 điểm 24, 18 dòng 39, bản phác | Chủ dự án chốt; ghi chú công ty và thương hiệu sẽ nối |
 | Chủ dự án 15/12 | Phiếu đề nghị xuất kho có khi chỉ hai người ký | 2 (để sau), 13.7, 16 điểm 51 | Tạm giữ bộ ô như sheet; cấu hình bộ ô theo mẫu để sau |
+| Chủ dự án 15/12 | Bỏ dòng giờ *Lập 15/12 07:55* ở ô *Người lập* trên bản in | 13.3, 13.5, bản phác | Chủ dự án chốt; các ô khác giữ giờ |
 | Chủ dự án 15/12 | Thủ kho tự hủy phiếu nhận (câu 1 bản 0.2) | 7.3, 16 điểm 40, 17 | **Không**; thủ kho kiêm quản lý kho thì gán hai vai, thiết kế giữ tách vai |
 
 ### Lượt rà 3
