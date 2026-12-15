@@ -202,7 +202,15 @@ def test_gan_thu_kho_409_chi_cung_cong_ty_va_chieu_kho_con(env):
     with pytest.raises(HTTPException) as err:                                 # chiều ngược: kho vật lý đã phủ kho con
         add_keeper(env.db, env.subs["NM1"], other.id, None, "", env.admin.id)
     assert err.value.status_code == 409 and "kho vật lý" in err.value.detail
-    add_keeper(env.db, env.subs["NM1"], other.id, env.company.id, "", env.admin.id)   # khác công ty: cho gán
+    with pytest.raises(HTTPException) as err:                                 # lượt 4 N3: dòng trống công ty phủ cả công ty A
+        add_keeper(env.db, env.subs["NM1"], other.id, env.company.id, "", env.admin.id)
+    assert err.value.status_code == 409
+    third = make_user(env, "thukho_3")
+    assign_keeper(env, env.subs["NML"], third.id, env.company.id)            # dòng công ty A ở kho con
+    with pytest.raises(HTTPException) as err:                                 # gán trống ở kho vật lý chồng lên dòng A
+        add_keeper(env.db, site, third.id, None, "", env.admin.id)
+    assert err.value.status_code == 409 and "kho con" in err.value.detail
+    add_keeper(env.db, site, third.id, env.company_b.id, "", env.admin.id)    # công ty B không chồng: cho gán
 
 
 def test_dieu_kien_kho_minh_doc_id_kho_mot_lan_va_du_ba_cot(env):
@@ -250,3 +258,59 @@ def test_nhan_thuong_hieu_trong_bo_chu_dung_chung(env, client_as):
     res = client_as(receiver).get(f"/api/goods-receipt/purchase-orders/{po.id}")
     assert res.status_code == 200, res.text
     assert [it["brand_name"] for it in res.json()["data"]["items"]] == ["Chưa có thương hiệu (nhập kho là DEGO)"]
+
+
+# ── Rà lượt 4 (`reports/ra-ma-cum-b-luot-4.md`) N1, N2, N5 ─────────────────────────────────────────────────────────────
+
+def test_n1_tai_khoan_khong_anh_xa_khong_nem_loi(env):
+    """N1: tài khoản giả (SimpleNamespace, như tài khoản của trợ lý) đi qua điều kiện *kho mình* không ném lỗi, lùi về câu đệ quy."""
+    from types import SimpleNamespace
+
+    from app.core.auth import get_perm_profile
+    from app.core.scoping import scope_condition
+    from app.modules.stock.model import StockDoc
+
+    keeper = _keeper(env, "thukho_gia", "stock_doc")
+    fake = SimpleNamespace(id=keeper.id, employee_id=keeper.employee_id, email=keeper.email, is_active=True)
+    cond = scope_condition(StockDoc, "stock_doc", fake, get_perm_profile(env.db, keeper), "read")
+    doc = make_doc(env, 2, "XUAT_KHAC", [{"qty": "1"}], actor=999, warehouse_id=env.subs["NM1"].id)
+    assert env.db.query(StockDoc.id).filter(StockDoc.id == doc.id, cond).scalar() == doc.id
+
+
+def test_n2_cau_ghi_vao_dmh_va_dong_cho_khong_co_so_ton(env, monkeypatch):
+    """N2: nhật ký ĐMH (đồng bộ giá) và dòng chờ (đồng bộ số nhận) ghi bản không số; nhận hàng che theo phạm vi tồn người bấm."""
+    from app.core import audit
+    from app.modules.stock import po_price_sync, po_receipt_sync, scope_guard
+    from app.modules.stock.rules import Issue
+
+    issue = Issue(1, "error", "Không đủ tồn: mã X tồn 2, cần 5", warehouse_id=env.subs["TM1"].id,
+                  masked_message="Không đủ tồn: mã X")
+    assert issue.public_message == "Không đủ tồn: mã X"
+    assert Issue(1, "error", "Câu khác").public_message == "Câu khác"
+    assert str(po_receipt_sync._sync_error([issue], "x", 1, 2)) == "Không đủ tồn: mã X"
+    written = []
+    monkeypatch.setattr(audit, "record", lambda *a, **k: written.append(a[5]))
+    po_price_sync._report_failure(env.db, 1, "DMH1", env.admin.id, "PN1", "kho TM1", issue.message, issue.public_message)
+    assert written and written[0].endswith(": Không đủ tồn: mã X")
+    viewer = _stock_viewer(env, "xem_nm_n2")                                 # xem tồn chỉ kho NM
+    assert scope_guard.stock_issue_texts(env.db, viewer, env.company.id, [issue]) == ["Không đủ tồn: mã X"]
+    inside = Issue(1, "error", "Không đủ tồn: mã X tồn 2, cần 5", warehouse_id=env.subs["NM1"].id,
+                   masked_message="Không đủ tồn: mã X")
+    assert scope_guard.stock_issue_texts(env.db, viewer, env.company.id, [inside]) == [inside.message]
+
+
+def test_n5_id_kho_minh_nho_trong_giao_dich_quen_khi_ghi_dong_gan(env):
+    """N5: đọc id kho mình một lần mỗi giao dịch; ghi dòng gán thủ kho (flush) hoặc kết thúc giao dịch thì đọc lại."""
+    from app.modules.catalog.model import WarehouseKeeper
+    from app.modules.catalog.warehouse_rules import get_keeper_scopes
+
+    user = make_user(env, "thukho_n5")
+    assert get_keeper_scopes(env.db, user.id) == []
+    assert user.id in env.db.info["keeper_scopes"]
+    env.db.add(WarehouseKeeper(warehouse_id=env.subs["TM1"].id, user_id=user.id, company_id=None))
+    env.db.flush()
+    assert "keeper_scopes" not in env.db.info
+    scopes = get_keeper_scopes(env.db, user.id)
+    assert len(scopes) == 1 and env.subs["TM1"].id in scopes[0][0]
+    env.db.commit()
+    assert "keeper_scopes" not in env.db.info

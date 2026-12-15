@@ -274,15 +274,43 @@ def keeper_warehouses(user_id: int):
     return tree.union(select(tree.c.keeper_id, child.id, tree.c.company_id).join(child, child.parent_id == tree.c.warehouse_id))
 
 
+_KEEPER_CACHE = "keeper_scopes"
+
+
 def get_keeper_scopes(db: Session, user_id: int) -> list[tuple[frozenset[int], int | None]]:
-    """Mỗi dòng gán của thủ kho: (các id kho mình theo dòng đó, công ty của dòng hoặc None là mọi công ty). Đọc `keeper_warehouses`."""
+    """Mỗi dòng gán của thủ kho: (các id kho mình theo dòng đó, công ty của dòng hoặc None là mọi công ty). Đọc `keeper_warehouses`.
+
+    Bản rà cụm b lượt 4 N5: nhớ theo người trong `db.info` của phiên, một lần đọc cho cả yêu cầu; quên khi giao dịch kết thúc
+    (commit, rollback) hoặc khi phiên ghi dòng gán thủ kho / kho (`_forget_keeper_scopes`).
+    """
     from sqlalchemy import select
 
+    cache = db.info.setdefault(_KEEPER_CACHE, {})
+    if user_id in cache:
+        return list(cache[user_id])
     mine = keeper_warehouses(user_id)
     groups: dict[int, tuple[set[int], int | None]] = {}
     for keeper_id, warehouse_id, company_id in db.execute(select(mine.c.keeper_id, mine.c.warehouse_id, mine.c.company_id)):
         groups.setdefault(keeper_id, (set(), company_id))[0].add(warehouse_id)
-    return [(frozenset(ids), company_id) for _, (ids, company_id) in sorted(groups.items())]
+    cache[user_id] = [(frozenset(ids), company_id) for _, (ids, company_id) in sorted(groups.items())]
+    return list(cache[user_id])
+
+
+@event.listens_for(Session, "after_commit")
+@event.listens_for(Session, "after_rollback")
+@event.listens_for(Session, "after_soft_rollback")
+def _forget_keeper_scopes_on_end(session, *_args) -> None:
+    session.info.pop(_KEEPER_CACHE, None)
+
+
+@event.listens_for(Session, "after_flush")
+def _forget_keeper_scopes(session, _ctx) -> None:
+    """Phiên vừa ghi dòng gán thủ kho hoặc kho (đổi cha, thêm kho con): *kho mình* có thể đổi, đọc lại ở lần sau."""
+    from .model import WarehouseKeeper
+
+    if _KEEPER_CACHE in session.info and any(isinstance(o, (WarehouseKeeper, Warehouse))
+                                             for o in (*session.new, *session.dirty, *session.deleted)):
+        session.info.pop(_KEEPER_CACHE, None)
 
 
 def get_keeper_warehouse_ids(db: Session, user_id: int, company_id: int | None = None) -> set[int]:

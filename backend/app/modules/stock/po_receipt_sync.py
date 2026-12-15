@@ -46,6 +46,15 @@ _SYNC_MODES = (int(PoSyncMode.STOCK_SCREEN), int(PoSyncMode.RECEIVING))
 _PRICED_MODES = (*_SYNC_MODES, int(PoSyncMode.FROM_PO))
 
 
+def _sync_error(errors, fallback: str, po_id: int, doc_id: int) -> "SyncError":
+    """Rà lượt 4 N2: câu lỗi ghi vào dòng chờ và màn ĐMH là bản không số tồn (người xem đơn chưa chắc được xem tồn kho đó);
+    bản đủ số chỉ vào log máy chủ."""
+    if not errors:
+        return SyncError(fallback)
+    logger.warning("Đồng bộ ĐMH %s: phiếu kho %s không ghi được: %s", po_id, doc_id, errors[0].message)
+    return SyncError(errors[0].public_message)
+
+
 class SyncError(Exception):
     """Lỗi nghiệp vụ khi ghi phần chênh: câu báo hiện thẳng ở dòng chờ."""
 
@@ -601,7 +610,7 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
                 return True          # bên khác vừa đổi phiếu: tính lại ở vòng sau
             raise
         if not result.posted:
-            raise SyncError(result.errors[0].message if result.errors else "Phiếu chưa xác nhận được")
+            raise _sync_error(result.errors, "Phiếu chưa xác nhận được", po_id, doc_id)
         for r in db.query(PoReceiptDelta).filter(PoReceiptDelta.stock_doc_id == doc_id,
                                                   PoReceiptDelta.state == _PENDING).all():
             r.state, r.error, r.updated_by = _DONE, "", actor_id
@@ -643,7 +652,7 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
                 return True
             raise
         if not result.posted:
-            raise SyncError(result.errors[0].message if result.errors else "Không hủy được phiếu tự sinh")
+            raise _sync_error(result.errors, "Không hủy được phiếu tự sinh", po_id, old_doc.id)
         rows = _group_rows(db, po_id, delivery_id, warehouse_code, lock=True, only_ids=locked)
         _mark_done(rows, actor_id)
         rest = q - decrease

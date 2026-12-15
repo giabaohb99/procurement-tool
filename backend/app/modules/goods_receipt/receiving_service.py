@@ -493,7 +493,7 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
         db.rollback()
         sync_errors = po_receipt_sync.sync_po(db, po.id, user.id)
         return {"delivery_id": delivery_id, "doc_id": doc_id, "doc_no": doc_code, "posted": False, "warnings": warnings,
-                "errors": [i.message for i in result.errors], "sync_errors": sync_errors}
+                "errors": _issue_texts(db, user, doc_id, result.errors), "sync_errors": sync_errors}
     db.commit()                                     # bước 3: phiếu đã xác nhận, ĐMH đã cộng số
     po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
     after_receipt_saved(db, po, user.id)
@@ -503,7 +503,17 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
            f"Ghi lần nhận {_fmt(qty)} mã {item.product_code} lần giao {delivery_no}, kho {warehouse.code}, phiếu "
            f"{doc.doc_no or doc.code}", doc_code=po.code)
     return {"delivery_id": delivery_id, "doc_id": doc_id, "doc_no": doc.doc_no or doc.code, "posted": True,
-            "warnings": warnings + [i.message for i in result.warnings], "sync_errors": sync_errors}
+            "warnings": warnings + _issue_texts(db, user, doc_id, result.warnings), "sync_errors": sync_errors}
+
+
+def _issue_texts(db: Session, user, doc_id: int, issues) -> list[str]:
+    """Rà lượt 4 N2: câu thiếu tồn của kho ngoài phạm vi `stock.read` của người bấm đổi sang câu không số."""
+    from app.modules.stock import scope_guard
+
+    if not any(i.masked_message for i in issues):
+        return [i.message for i in issues]
+    company_id = db.query(StockDoc.company_id).filter(StockDoc.id == doc_id).scalar()
+    return scope_guard.stock_issue_texts(db, user, company_id, issues)
 
 
 def _post(db: Session, doc_id: int, actor_id: int):
@@ -588,7 +598,7 @@ def cancel_receipt(db: Session, user, doc_id: int, reason: str) -> dict:
     result = posting_service.cancel_stock_doc(db, doc_id, user.id, reason)
     if not result.posted:
         db.rollback()
-        raise HTTPException(400, result.errors[0].message if result.errors else "Không hủy được lần nhận")
+        raise HTTPException(400, _issue_texts(db, user, doc_id, result.errors[:1])[0] if result.errors else "Không hủy được lần nhận")
     reversal_no = result.doc.doc_no
     db.commit()
     po_receipt_sync.after_doc_saved(db, {po_id}, user.id)
@@ -709,7 +719,7 @@ def retry_sync(db: Session, user, po_id: int) -> dict:
         result = _post(db, doc_id, user.id)
         if result.errors:
             db.rollback()
-            errors.append(result.errors[0].message)
+            errors.extend(_issue_texts(db, user, doc_id, result.errors[:1]))
             continue
         db.commit()
         posted += 1

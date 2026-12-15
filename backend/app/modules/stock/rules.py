@@ -42,6 +42,12 @@ class Issue:
     warehouse_id: int | None = None
     masked_message: str = ""
 
+    @property
+    def public_message(self) -> str:
+        """Câu ghi vào nơi người khác đọc được (nhật ký ĐMH, dòng chờ, câu trả cho người bấm không rõ phạm vi): bản không số
+        nếu có. Bản đủ số chỉ vào log máy chủ."""
+        return self.masked_message or self.message
+
     def as_dict(self) -> dict:
         return {"rule": self.rule, "level": self.level, "message": self.message, "line_no": self.line_no}
 

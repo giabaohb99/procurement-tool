@@ -3,6 +3,8 @@
 Dùng chung cho đường API (ghi xong phải còn trong phạm vi, nút Xác nhận) và chuông (người lập tự xác nhận được thì không báo
 ai). Hai nơi phải cùng một điều kiện: lệch nhau là chuông im trong khi nút Xác nhận chặn, phiếu nằm chờ không ai biết.
 """
+from dataclasses import replace
+
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_perm_profile
@@ -52,7 +54,7 @@ def touches_my_warehouses(db: Session, doc_id: int, user_id: int) -> bool:
     return db.query(StockDoc.id).filter(StockDoc.id == doc_id, keeper_scope_cond(StockDoc, user_id, db=db)).first() is not None
 
 
-def _approving_warehouse(db: Session, doc: StockDoc) -> int | None:
+def _get_approving_warehouse_id(db: Session, doc: StockDoc) -> int | None:
     """Kho quyết quyền xác nhận phiếu chuyển: kho nguồn; nguồn là kho con của kho hệ thống (Đang vận chuyển, Kho cảng) thì kho
     nhận."""
     from app.core.stock_codes import SYSTEM_SITE_TYPES
@@ -65,14 +67,14 @@ def _approving_warehouse(db: Session, doc: StockDoc) -> int | None:
     return doc.warehouse_id
 
 
-def _own_rule_error(db: Session, doc: StockDoc, user, action: str) -> str | None:
+def _check_own_rule(db: Session, doc: StockDoc, user, action: str) -> str | None:
     from app.core.stock_codes import StockDocType
     from app.modules.catalog.warehouse_rules import get_keeper_warehouse_ids
 
     if action in CREATOR_ONLY_ACTIONS and doc.created_by != user.id:
         return NOT_MY_DOC
     if action == "approve" and int(doc.doc_type) == int(StockDocType.TRANSFER):
-        target = _approving_warehouse(db, doc)
+        target = _get_approving_warehouse_id(db, doc)
         if target not in get_keeper_warehouse_ids(db, user.id, int(doc.company_id or 0)):
             return NOT_SOURCE_KEEPER
         return None
@@ -81,7 +83,7 @@ def _own_rule_error(db: Session, doc: StockDoc, user, action: str) -> str | None
     return None
 
 
-def scoped_doc(db: Session, doc_id: int, user, action: str) -> tuple[StockDoc | None, str | None]:
+def load_scoped_doc(db: Session, doc_id: int, user, action: str) -> tuple[StockDoc | None, str | None]:
     """(phiếu, câu báo) cho `action` trên một phiếu. Phiếu None: ngoài phạm vi (404). Câu báo khác None: thấy phiếu nhưng luật
     *của mình* không cho (403). Luật ở đầu tệp; một lần nạp hồ sơ quyền, tối đa hai lần tra phiếu."""
     profile = get_perm_profile(db, user)
@@ -95,12 +97,12 @@ def scoped_doc(db: Session, doc_id: int, user, action: str) -> tuple[StockDoc | 
     doc = get_scoped(db, StockDoc, ENTITY, doc_id, user, {**profile, "grants": own}, action)
     if doc is None:
         return None, None
-    return doc, _own_rule_error(db, doc, user, action)
+    return doc, _check_own_rule(db, doc, user, action)
 
 
 def doc_scope_error(db: Session, doc_id: int, user, action: str) -> str | None:
     """Câu báo vì sao người này không được làm `action` trên phiếu (None = được). Phiếu ngoài phạm vi xem: câu rỗng `""`."""
-    doc, why = scoped_doc(db, doc_id, user, action)
+    doc, why = load_scoped_doc(db, doc_id, user, action)
     return "" if doc is None else why
 
 
@@ -112,7 +114,7 @@ def is_doc_in_scope(db: Session, doc_id: int, user, action: str) -> bool:
 NOT_MY_DOC_FILES = "Chỉ gắn, gỡ tệp ở phiếu do chính bạn lập"
 
 
-def attach_error(db: Session, doc_id: int, user) -> str | None:
+def get_attach_error(db: Session, doc_id: int, user) -> str | None:
     """Gắn / gỡ tệp đính kèm trên phiếu (lượt 4): grant rộng có `stock_doc.write` hoặc `.create` thấy phiếu thì được; chỉ có
     grant *của mình* thì chỉ phiếu chính mình lập. None = được; phiếu không thấy: câu rỗng `""`."""
     profile = get_perm_profile(db, user)
@@ -129,7 +131,7 @@ def attach_error(db: Session, doc_id: int, user) -> str | None:
     return NOT_MY_DOC_FILES if seen else ""
 
 
-def warehouse_allowed(db: Session, user, company_id: int, warehouse_id: int | None, action: str) -> bool:
+def is_warehouse_allowed(db: Session, user, company_id: int, warehouse_id: int | None, action: str) -> bool:
     """Một kho dùng được cho `stock_doc.<action>` của người này: có grant rộng, hoặc kho thuộc kho mình (khớp công ty). Dùng ở
     đường tạo lần giao *Lần nhận mới* (lượt 4 N5)."""
     from app.core.scoping import scope_condition
@@ -204,3 +206,29 @@ def stock_scope_allows(db: Session, user, company_id: int, warehouse_id: int) ->
 
     cond = scope_condition(StockBalance, "stock", user, get_perm_profile(db, user), "read")
     return cond is None or _evaluate(db, cond, StockBalance.__table__, {"company_id": company_id, "warehouse_id": warehouse_id})
+
+
+def make_stock_visibility_check(db: Session, user, company_id: int):
+    """Hàm hỏi *kho này người xem có được xem tồn không* (phạm vi `stock.read`), nhớ kết quả từng kho trong một lần gọi."""
+    allowed: dict = {}
+
+    def visible(warehouse_id) -> bool:
+        if warehouse_id is None:
+            return True
+        if warehouse_id not in allowed:
+            allowed[warehouse_id] = stock_scope_allows(db, user, company_id, warehouse_id)
+        return allowed[warehouse_id]
+
+    return visible
+
+
+def mask_stock_issues(issues, visible) -> list:
+    """Câu báo có số tồn của kho ngoài phạm vi `stock.read` (theo `visible`) đổi sang câu không số."""
+    return [replace(i, message=i.masked_message) if i.masked_message and not visible(i.warehouse_id) else i for i in issues]
+
+
+def stock_issue_texts(db: Session, user, company_id: int, issues) -> list[str]:
+    """Rà lượt 4 N2: câu lỗi / cảnh báo của hàm xác nhận trả cho người bấm ở đường khác màn Kho (nhận hàng ĐMH): che số tồn
+    của kho ngoài phạm vi `stock.read` của người đó."""
+    visible = make_stock_visibility_check(db, user, int(company_id or 0))
+    return [i.message for i in mask_stock_issues(issues, visible)]

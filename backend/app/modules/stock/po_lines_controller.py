@@ -21,7 +21,7 @@ from app.modules.supplier.model import Supplier
 
 from . import po_receipt_sync
 from .schema import NewDeliveryIn
-from .scope_guard import is_company_in_scope, warehouse_allowed
+from .scope_guard import is_company_in_scope, is_warehouse_allowed
 
 router = APIRouter(prefix="/api/stock", tags=["stock"])
 ENTITY = "stock_doc"
@@ -126,7 +126,7 @@ def create_po_line_delivery(po_item_id: int, data: NewDeliveryIn, db: Session = 
     warehouse = db.query(Warehouse).filter(Warehouse.id == data.warehouse_id).first()
     if warehouse is None or warehouse.is_group or not warehouse.is_active:
         raise HTTPException(400, "Kho không tồn tại, đã ngưng dùng hoặc là kho tổng")
-    if not warehouse_allowed(db, user, int(po.company_id or 0), warehouse.id, "create"):
+    if not is_warehouse_allowed(db, user, int(po.company_id or 0), warehouse.id, "create"):
         #  Cụm b lượt 4 (N5): người chỉ có phạm vi *của mình* chỉ thêm lần nhận vào kho mình.
         raise HTTPException(403, "Kho nhận không thuộc kho bạn được giao")
     db.commit()                                  # luật khóa 7.1: giao dịch mới rồi khóa đơn

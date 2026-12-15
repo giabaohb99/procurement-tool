@@ -254,10 +254,11 @@ def _split(doc: StockDoc, line: StockDocLine, delta: Decimal, rows: list[StockBa
 class _WarehouseFailed(Exception):
     """Phiếu ngầm của một kho không xác nhận được; giao dịch đã lùi."""
 
-    def __init__(self, warehouse_id: int, message: str):
+    def __init__(self, warehouse_id: int, message: str, public: str = ""):
         super().__init__(message)
         self.warehouse_id = warehouse_id
         self.message = message
+        self.public = public or message     # rà lượt 4 N2: bản không số tồn, ghi vào nhật ký ĐMH
 
 
 def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int, skip: set[int]) -> bool:
@@ -312,21 +313,24 @@ def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int,
                                                 retry=False)
         if not result.posted:
             db.rollback()
-            raise _WarehouseFailed(warehouse_id, "; ".join(i.message for i in result.errors) or "không xác nhận được")
+            raise _WarehouseFailed(warehouse_id, "; ".join(i.message for i in result.errors) or "không xác nhận được",
+                                   "; ".join(i.public_message for i in result.errors))
     return True
 
 
 FAILED_ACTION = "stock_sync_failed"     # khai ở `core/action_catalog.py`
 
 
-def _report_failure(db: Session, po_id: int, po_code: str, actor_id: int, doc_label: str, warehouse: str, why: str) -> None:
-    """L2b: log mức warning + một dòng nhật ký vào chính ĐMH (tab Lịch sử của đơn). Không làm hỏng việc chính."""
+def _report_failure(db: Session, po_id: int, po_code: str, actor_id: int, doc_label: str, warehouse: str, why: str,
+                    public_why: str = "") -> None:
+    """L2b: log mức warning + một dòng nhật ký vào chính ĐMH (tab Lịch sử của đơn). Không làm hỏng việc chính. Rà lượt 4 N2:
+    nhật ký ĐMH ghi `public_why` (không số tồn) nếu có, log ghi `why` đủ số."""
     from app.core.audit import record
 
     logger.warning("Không cập nhật được giá trị kho của phiếu nhập %s (%s) theo ĐMH %s: %s", doc_label, warehouse, po_id, why)
     try:
         record(db, actor_id, "purchase_order", po_id, "stock_sync_failed",
-               f"Chưa cập nhật được giá trị kho theo giá mới: phiếu nhập {doc_label}, {warehouse}: {why}"[:4000],
+               f"Chưa cập nhật được giá trị kho theo giá mới: phiếu nhập {doc_label}, {warehouse}: {public_why or why}"[:4000],
                doc_code=po_code or "")
     except Exception:  # noqa: BLE001
         db.rollback()
@@ -382,7 +386,7 @@ def sync_po_prices(db: Session, po_id: int, actor_id: int) -> int:
                     break
             except _WarehouseFailed as failed:
                 _report_failure(db, po_id, po_code, actor_id, labels.get(doc_id, str(doc_id)),
-                                _warehouse_label(db, failed.warehouse_id), failed.message)
+                                _warehouse_label(db, failed.warehouse_id), failed.message, failed.public)
                 if not failed.warehouse_id or failed.warehouse_id in skip:
                     break
                 skip.add(failed.warehouse_id)     # L2a: bỏ kho lỗi, các kho khác vẫn ghi
