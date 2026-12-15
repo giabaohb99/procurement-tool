@@ -95,7 +95,8 @@ export function StockDocPrintPage() {
     const choice = decodeStockPrintChoice(value)
     if (!choice) return
     const next = new URLSearchParams(searchParams)
-    next.set(TEMPLATE_PARAM, String(choice.template))
+    //  Chỉ ghi mẫu phiếu khi đổi mẫu thật: đổi chế độ của cùng mẫu giữ nguyên URL nên công tắc *In giá* giữ lựa chọn.
+    if (choice.template !== data?.template) next.set(TEMPLATE_PARAM, String(choice.template))
     if (choice.mode === DEFAULT_PRINT_TEMPLATE) next.delete(PRINT_TEMPLATE_PARAM)
     else next.set(PRINT_TEMPLATE_PARAM, choice.mode)
     setSearchParams(next, { replace: true })

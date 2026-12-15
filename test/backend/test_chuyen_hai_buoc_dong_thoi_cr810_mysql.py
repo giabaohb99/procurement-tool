@@ -204,3 +204,120 @@ def test_dieu_chinh_gia_tri_va_nhan_lan_cuoi_cung_luc(mysql):
     #  Kết cục tuần tự: điều chỉnh trước thì 46 vào kho đến; nhận trước thì điều chỉnh bị chặn (dòng gửi đã nhận hết).
     assert _qv(mysql, info, info["transit"]) == (0, 0)
     assert _qv(mysql, info, info["subs"]["TM1"]) == ((4, 46) if _ok(out[0]) else (4, 40))
+
+
+# ── Bản rà phần A, C1: câu đọc trước khóa lập ảnh REPEATABLE READ; câu đếm sau khóa phải đọc có khóa ──────────────────────────
+
+
+def _second_trip_same_stock_line(Session, info):
+    """Chuyến B cùng dòng tồn ở Đang vận chuyển với chuyến A: luật tồn không âm không che được nhận vượt (8 trên đường)."""
+    from app.modules.stock.model import StockDocLine
+
+    with Session() as s:
+        brand = s.get(StockDocLine, info["line"]).to_brand_id
+    other = info["doc"](3, "CHUYEN_KHO", [{"qty": "4", "to_brand_id": brand}], warehouse_id=info["subs"]["NM1"],
+                        dest_warehouse_id=info["subs"]["TM1"])
+    info["post"](other)
+    assert _qv(Session, info, info["transit"])[0] == 8
+
+
+@pytest.mark.parametrize("pre_read", [True, False])
+def test_c1_hai_nguoi_nhan_cung_chuyen_co_cau_doc_truoc_khoa_hai_chuyen_chung_dong_ton(mysql, pre_read):
+    """Ca của người rà: mỗi luồng đọc một câu (như `user.id` sau commit ở controller) rồi mới gọi nhận; chỉ một lượt được."""
+    from app.modules.stock import transit_receive_service
+    from app.modules.stock.model import StockDoc
+    from app.modules.stock.schema import TransitReceiveIn
+
+    info = _world(mysql)
+    _second_trip_same_stock_line(mysql, info)
+    barrier = threading.Barrier(2)
+    out = [None, None]
+
+    def run(i):
+        db = mysql()
+        try:
+            if pre_read:
+                send = db.get(StockDoc, info["send"])
+                db.commit()
+                _ = send.doc_no                   # SELECT lập ảnh đọc của giao dịch mới, TRƯỚC khóa đầu phiếu gửi
+            barrier.wait()
+            data = TransitReceiveIn(to_sub_id=info["subs"]["TM1"], lines=[{"line_id": info["line"], "usable_qty": "4"}])
+            result = transit_receive_service.receive(db, info["send"], data, CHECKER)
+            if result.posted:
+                db.commit()
+            else:
+                db.rollback()
+            out[i] = result.posted
+        except Exception as err:  # noqa: BLE001
+            db.rollback()
+            out[i] = err
+        finally:
+            db.close()
+
+    threads = [threading.Thread(target=run, args=(i,)) for i in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(120)
+    assert sorted(map(_ok, out)) == [False, True], out
+    assert _qv(mysql, info, info["subs"]["TM1"]) == (4, 40)
+    assert _qv(mysql, info, info["transit"]) == (4, 40)
+
+
+def test_c1_hai_nguoi_nhan_cung_chuyen_qua_api_hai_chuyen_chung_dong_ton(mysql, monkeypatch):
+    """Cùng ca trên nhưng gọi `POST /api/stock/docs/{id}/receive` ở hai luồng: đi đúng đường controller (đọc người dùng, commit,
+    khóa). Nhật ký thay đổi (`SessionLocal`) trỏ về DB tạm để không ghi vào DB thật."""
+    from types import SimpleNamespace
+
+    from fastapi import Depends
+    from fastapi.testclient import TestClient
+
+    from app.core.auth import get_current_user
+    from app.core.database import get_db
+    from app.main import app
+    from app.modules.user.model import User
+    from nhan_hang_factory import grant, make_user
+
+    info = _world(mysql)
+    _second_trip_same_stock_line(mysql, info)
+    with mysql() as s:
+        holder = SimpleNamespace(db=s)
+        boss = make_user(holder, "quan_ly_kho_mysql")
+        grant(holder, boss, "stock_doc", "all", ("read", "approve"))
+        grant(holder, boss, "stock", "all", ("read",))
+        boss_id = boss.id
+    monkeypatch.setattr("app.core.database.SessionLocal", mysql)
+
+    def db_dep():
+        db = mysql()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    def current_user(db=Depends(get_db)):
+        return db.get(User, boss_id)              # gắn vào phiên của lượt gọi: sau commit đọc `user.id` là một câu SELECT
+
+    app.dependency_overrides[get_db] = db_dep
+    app.dependency_overrides[get_current_user] = current_user
+    barrier = threading.Barrier(2)
+    codes = [None, None]
+    body = {"to_sub_id": info["subs"]["TM1"], "lines": [{"line_id": info["line"], "usable_qty": "4"}]}
+
+    def run(i):
+        client = TestClient(app)
+        barrier.wait()
+        codes[i] = client.post(f"/api/stock/docs/{info['send']}/receive", json=body).status_code
+
+    try:
+        threads = [threading.Thread(target=run, args=(i,)) for i in range(2)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(120)
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(get_current_user, None)
+    assert sorted(codes) == [200, 400], codes
+    assert _qv(mysql, info, info["subs"]["TM1"]) == (4, 40)
+    assert _qv(mysql, info, info["transit"]) == (4, 40)

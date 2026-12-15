@@ -152,7 +152,7 @@ def _transit_money(db: Session, doc: StockDoc, lines: list[StockDocLine], *, loc
         send = lock_send_doc(db, doc.source_id) if lock else db.get(StockDoc, doc.source_id)
         if not is_send_doc(send):
             return plan
-        states = send_line_states(db, send, exclude_doc_id=doc.id)
+        states = send_line_states(db, send, exclude_doc_id=doc.id, lock=lock)
         left = {line_id: [st.remaining, st.remaining_value] for line_id, st in states.items()}
         for line in lines:
             if line.ref_line_id not in left:
@@ -173,7 +173,7 @@ def _transit_money(db: Session, doc: StockDoc, lines: list[StockDocLine], *, loc
             send = lock_send_doc(db, send_id) if lock else db.get(StockDoc, send_id)
             if not is_send_doc(send):
                 continue
-            states = send_line_states(db, send, exclude_doc_id=doc.id)
+            states = send_line_states(db, send, exclude_doc_id=doc.id, lock=lock)
             for line in lines:
                 state = states.get(line.ref_line_id)
                 if state is not None and state.sent > 0:
@@ -602,6 +602,7 @@ def _evaluate(db: Session, doc: StockDoc, lines: list[StockDocLine], legs: list[
               value_ratio: dict[int, Decimal] | None = None):
     """Bước 3 đến 5 dùng chung cho xem trước và xác nhận. `state` là tồn và giá trị hiện có của các dòng tồn phiếu đụng tới."""
     ctx = _build_context(db, doc, lines, is_reversal, may_backdate)
+    ctx.lock = lock
     issues = rules.check_doc_rules(db, ctx, actor_id, enforce_maker_checker=enforce_maker_checker)
     errors = [i for i in issues if i.level == BLOCK]
     warnings = [i for i in issues if i.level != BLOCK]
@@ -869,10 +870,10 @@ def _transit_cancel_block(db: Session, origin: StockDoc) -> str | None:
 
     if is_send_doc(origin):
         lock_send_doc(db, origin.id)
-        followups = followup_docs(db, origin)
+        followups = followup_docs(db, origin, lock=True)
         if followups:
             return f"Phiếu gửi đã có phiếu nhận {codes(followups)}; hủy các phiếu nhận trước"
-        adjustments = value_adjustment_docs(db, origin)
+        adjustments = value_adjustment_docs(db, origin, lock=True)
         if adjustments:
             return f"Phiếu gửi đã có điều chỉnh giá trị {codes(adjustments)}; hủy phiếu điều chỉnh trước"
         return None
@@ -889,8 +890,9 @@ def _transit_cancel_block(db: Session, origin: StockDoc) -> str | None:
         send = lock_send_doc(db, send_id)
         if not is_send_doc(send) or last_row is None:
             continue
-        later = [d for d in followup_docs(db, send)
-                 if (db.query(func.min(StockLedger.id)).filter(StockLedger.doc_id == d.id).scalar() or 0) > last_row]
+        later = [d for d in followup_docs(db, send, lock=True)
+                 if (db.query(func.min(StockLedger.id)).filter(StockLedger.doc_id == d.id).with_for_update(read=True)
+                     .scalar() or 0) > last_row]
         if later:
             return (f"Chuyến {send.doc_no or send.code} đã nhận hàng sau điều chỉnh {origin.doc_no or origin.code} "
                     f"({codes(later)}); hủy các phiếu nhận trước")

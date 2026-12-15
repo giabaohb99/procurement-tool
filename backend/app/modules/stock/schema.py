@@ -267,6 +267,7 @@ class TransitFollowupOut(BaseModel):
     doc_no: str
     doc_type: int
     transfer_kind: int
+    to_warehouse_id: int | None = None      # kho con nhận (giao diện dò kho con lần trước theo id, không theo tên)
     to_warehouse_name: str = ""
     doc_date: date
     posted_by_name: str = ""

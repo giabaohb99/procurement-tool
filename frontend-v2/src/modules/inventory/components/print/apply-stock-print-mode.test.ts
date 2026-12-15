@@ -113,11 +113,17 @@ describe('đầu tờ theo chế độ', () => {
     const plain = makePrint()
     expect(buildDateLine(plain, makeSheet({ date_line: '15/12/2026' }))).toBe('Ngày 15/12/2026')
     expect(buildDateLine(plain, makeSheet({ date_line: 'Ngày nhận 16/12/2026' }))).toBe('Ngày nhận 16/12/2026')
+    expect(buildDateLine(plain, makeSheet({ key: 'receipt', date_line: '16/12/2026' }))).toBe('Ngày nhận 16/12/2026')
     const inbound = makePrint({ template: 2, from_label: 'ADU › Hàng DEGO', to_label: '' })
     expect(rowsOf(buildInfoGroups(inbound, makeSheet(), SIGNED))['Nhập tại kho']).toBe('ADU › Hàng DEGO')
     const receipt = { ...pair, doc: { ...pair.doc, note: 'TT1512C nhan lan 1' } }
     const sheet = { ...pair.sheets[1], receive_note: 'TT1512C nhan lan 1' }
     expect(rowsOf(buildInfoGroups(receipt, sheet, SIGNED))['Lý do']).toBe('Chuyển kho · TT1512C nhan lan 1')
+    //  Ghi chú gửi chỉ CHỨA ghi chú nhận (bộ hai tờ in từ phiếu gửi): vẫn in dòng lúc nhận.
+    const send = { ...pair, doc: { ...pair.doc, note: 'Giao 20 thùng, vỡ 2' } }
+    expect(rowsOf(buildInfoGroups(send, { ...sheet, receive_note: 'vỡ 2' }, SIGNED))['Lý do']).toBe(
+      'Chuyển kho · Giao 20 thùng, vỡ 2 · Lúc nhận: vỡ 2',
+    )
   })
 
   it('template 7 joins the two condition fields in one column; template 5 sale price is a money column', () => {

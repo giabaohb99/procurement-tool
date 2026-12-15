@@ -405,6 +405,13 @@ class LookupSubRow(ProductCols):
     last_in_date: date | None = None
     last_in_doc_id: int | None = None
     last_in_doc_code: str = ""
+    #  Khóa dòng tồn: chỉ có khi gọi `by_stock_line=1` (chọn nhiều dòng để chuyển hủy, phase-02 mục 11.1); mặc định null.
+    company_id: int | None = None
+    condition: int | None = None                # `StockCondition`
+    lot_id: int | None = None
+    lot_code: str = ""
+    owner_type: int | None = None               # `StockOwner`
+    owner_id: int | None = None
 
 
 class LookupKpi(BaseModel):

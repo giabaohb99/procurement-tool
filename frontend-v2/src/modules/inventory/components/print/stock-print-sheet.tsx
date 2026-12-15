@@ -49,9 +49,12 @@ function formatCell(column: PrintColumnView, value: unknown): string {
   }
 }
 
-/** Tiền bằng chữ; số âm (phiếu điều chỉnh giảm, phiếu hủy) đọc *Âm ...* thay cho *Không đồng*. */
+/**
+ * Tiền bằng chữ; số âm (phiếu điều chỉnh giảm, phiếu hủy) đọc *Âm ...* thay cho *Không đồng*. Âm dưới nửa đồng làm tròn về 0
+ * thì đọc *Không đồng*, không phải *Âm không đồng*.
+ */
 function amountInWords(amount: number): string {
-  if (amount >= 0) return numberToVietnameseWords(amount)
+  if (Math.round(amount) >= 0) return numberToVietnameseWords(Math.max(amount, 0))
   const words = numberToVietnameseWords(-amount)
   return `Âm ${words.charAt(0).toLowerCase()}${words.slice(1)}`
 }
@@ -113,6 +116,14 @@ export function StockPrintSheetView({ data, sheet, mode, showValue, breakAfter }
         </div>
       </header>
 
+      {doc.is_cancelled && (
+        <p
+          className="mx-auto mt-3 w-fit border-2 border-black px-4 py-0.5 text-center text-[16px] font-bold tracking-widest"
+          role="note"
+        >
+          ĐÃ HỦY
+        </p>
+      )}
       <h1 className="mt-3 text-center text-[18px] font-bold uppercase">{sheet.title}</h1>
       {subtitle && <p className="text-center text-[12px] italic">{subtitle}</p>}
       {doc.is_draft && (
@@ -169,7 +180,7 @@ export function StockPrintSheetView({ data, sheet, mode, showValue, breakAfter }
       </table>
 
       <div className="mt-2 space-y-1 text-[12px]">
-        {hasAmountInWords(columns, sheet) && (
+        {hasAmountInWords(columns, sheet, data.template) && (
           <p>
             Tổng số tiền (viết bằng chữ): <i>{amountInWords(Number(sheet.total_amount))}</i>
           </p>
