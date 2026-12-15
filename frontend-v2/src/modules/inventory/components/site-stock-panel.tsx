@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { ITEM_ROLE, labelOf, STOCK_DOC_TYPE_CODE, STOCK_OWNER } from '@/shared/constants/statuses'
+import { ITEM_ROLE, STOCK_DOC_TYPE_CODE, STOCK_OWNER_CODE } from '@/shared/constants/statuses'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useClearUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
@@ -364,12 +364,13 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
     const hasEntryTrail = ENTRY_TRAIL_KINDS.includes(sub.sub_kind)
     const lineState = describeSubLineState(sub.sub_kind)
     const cols: DataTableColumn<SubStockRow>[] = [...productColumns<SubStockRow>()]
-    //  Cột Lô chỉ khi trang này có ít nhất một dòng có lô; Chủ hàng chỉ ở kho con Giữ hộ (tệp 05 mục 4.2).
+    //  Cột Lô chỉ khi trang này có ít nhất một dòng có lô; cột Chủ hàng chỉ khi có dòng không phải hàng của mình, để bảng
+    //  thường (toàn hàng của mình) gọn.
     if (rows.some((row) => row.lot_code)) {
       cols.push({ key: 'lot_code', header: 'Lô', width: 100, sortable: true, cell: (row) => row.lot_code })
     }
-    if (isHeld) {
-      cols.push({ key: 'owner_type', header: 'Chủ hàng', width: 130, cell: (row) => labelOf(STOCK_OWNER, String(row.owner_type)) })
+    if (rows.some((row) => row.owner_type !== STOCK_OWNER_CODE.OWN)) {
+      cols.push({ key: 'owner_name', header: 'Chủ hàng', width: 180, wrap: true, cell: (row) => row.owner_name ?? '' })
     }
     cols.push({
       key: 'qty',
