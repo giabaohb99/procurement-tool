@@ -223,35 +223,10 @@ def build_view(db: Session, access: Access, po: PurchaseOrder) -> PoView:
 
 
 def _receivable(w: Warehouse, warehouses: dict[int, Warehouse]) -> bool:
-    """Kho nhận được hàng mua: đang dùng, không phải nhóm, không phải Kho tổng, không thuộc kho hệ thống Đang vận chuyển
-    (bấm thử lớn B9; Kho cảng nhận được: hàng nhập khẩu đã là của mình ở cảng, tài liệu Kho 01 và 05), kho con chỉ loại Dùng được / Chờ kiểm / Lỗi (Giữ hộ, Hủy: không); kho cũ chưa xếp (`sub_kind` 0) nhận
-    như trước. `warehouses`: mọi kho theo id (tra kho cha)."""
-    from app.core.stock_codes import SUB_KIND_COUNTED, WarehouseLevel
+    """Kho nhận được hàng mua (luật chung `warehouse_tree.purchase_receipt_block`). `warehouses`: mọi kho theo id."""
+    from app.modules.stock.warehouse_tree import purchase_receipt_block
 
-    if not w.is_active or w.is_group or int(w.level if w.level is not None else WarehouseLevel.SUB) == int(WarehouseLevel.TOTAL):
-        return False
-    if _system_site_name(w, warehouses):
-        return False
-    return not w.sub_kind or int(w.sub_kind) in SUB_KIND_COUNTED
-
-
-SYSTEM_SITE_NAMES = {"TRANSIT": "Đang vận chuyển"}      # Kho cảng KHÔNG chặn: nhận hàng nhập khẩu ở cảng theo ĐMH
-
-
-def _system_site_name(w: Warehouse, warehouses: dict[int, Warehouse]) -> str:
-    """Tên kho hệ thống không nhận hàng mua (Đang vận chuyển) mà kho này là chính nó hoặc nằm dưới; chuỗi rỗng: không thuộc.
-    Hàng chỉ vào đó qua phiếu gửi của chuyến hai bước, không qua lần nhận theo ĐMH."""
-    from app.core.stock_codes import WarehouseType
-
-    node, seen = w, set()
-    while node is not None and node.id not in seen:
-        wtype = int(node.warehouse_type or 0)
-        for key, name in SYSTEM_SITE_NAMES.items():
-            if wtype == int(WarehouseType[key]):
-                return name
-        seen.add(node.id)
-        node = warehouses.get(node.parent_id) if node.parent_id else None
-    return ""
+    return not purchase_receipt_block(w, warehouses.get)
 
 
 def warehouse_row(access: Access, w: Warehouse) -> dict:
@@ -424,16 +399,14 @@ def _check_receipt_input(db: Session, access: Access, view: PoView, item: POItem
         raise HTTPException(400, reasons[0])
     if warehouse is None or warehouse.is_group or not warehouse.is_active:
         raise HTTPException(400, "Kho nhận không tồn tại, đã ngưng dùng hoặc là kho tổng")
-    if not _receivable(warehouse, access.warehouses):
+    from app.modules.stock.warehouse_tree import purchase_receipt_block, purchase_receipt_message
+
+    block = purchase_receipt_block(warehouse, access.warehouses.get)
+    if block:
         from app.modules.catalog.warehouse_rules import warehouse_label
 
-        label = warehouse_label(db, warehouse)       # L7, bản rà vòng 3 N11: *Kho vật lý › Kho con*
-        system = _system_site_name(warehouse, access.warehouses)
-        if system:
-            raise HTTPException(400, f"Kho {label} thuộc kho hệ thống {system}: không nhận hàng mua vào đây; "
-                                     "chọn kho Dùng được, Chờ kiểm hoặc Lỗi của một kho vật lý")
-        raise HTTPException(400, f"Kho {label} là kho Giữ hộ hoặc Hủy: không nhận hàng mua; chọn kho Dùng được, "
-                                 "Chờ kiểm hoặc Lỗi")
+        #  L7, bản rà vòng 3 N11: *Kho vật lý › Kho con*
+        raise HTTPException(400, purchase_receipt_message(block, warehouse_label(db, warehouse)))
     if warehouse.id not in {w.id for w in allowed_warehouses(access, view)}:
         #  Cả người ghi theo phạm vi: chỉ kho thường cùng công ty với đơn hoặc kho không ghi công ty (mục 6.3).
         raise HTTPException(400, f"Kho {warehouse.code} không thuộc kho bạn được giao hoặc khác công ty của đơn")

@@ -504,9 +504,11 @@ def _gone_delivery(db: Session, row: PoReceiptDelta, warehouse: Warehouse):
 
 
 def _load_group_context(db: Session, po_id: int, delivery_id: int, warehouse_code: str, rows: list[PoReceiptDelta], *,
-                        allow_gone: bool = False):
+                        allow_gone: bool = False, incoming: bool = False):
     """Đơn, lần giao, dòng hàng, kho, mã, công ty của một nhóm. `allow_gone`: lần giao / dòng hàng đã xóa vẫn dựng được (chỉ dùng
-    cho phần chênh âm: hàng đã vào sổ thì phải trừ ra được)."""
+    cho phần chênh âm: hàng đã vào sổ thì phải trừ ra được). `incoming`: phần chênh dương, kho phải nhận được hàng mua theo
+    cùng luật màn Nhận hàng (`warehouse_tree.purchase_receipt_block`, bản rà H: kho con Hủy từng lọt); phần chênh âm không
+    kiểm để hàng đã lỡ vào vẫn trừ ra được."""
     from app.modules.product.model import Product
     from app.modules.purchase_order.model import PODelivery, POItem, PurchaseOrder
 
@@ -516,6 +518,14 @@ def _load_group_context(db: Session, po_id: int, delivery_id: int, warehouse_cod
     warehouse = db.query(Warehouse).filter(Warehouse.code == warehouse_code).first() if warehouse_code else None
     if warehouse is None or not warehouse.uses_stock_ledger or warehouse.is_group:
         raise SyncError("Kho đã tắt sổ")
+    if incoming:
+        from app.modules.catalog.warehouse_rules import warehouse_label
+
+        from .warehouse_tree import purchase_receipt_block, purchase_receipt_message
+
+        block = purchase_receipt_block(warehouse, lambda wid: db.get(Warehouse, wid))
+        if block:
+            raise SyncError(purchase_receipt_message(block, warehouse_label(db, warehouse)))
     if po is None:
         raise SyncError("Đơn đã bị xóa")
     if delivery is None or item is None:
@@ -626,7 +636,7 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
     #  *phần còn lại*: hàng đó vẫn nằm trong kho, phải nhập lại được).
     gone_ok = total < 0 or all(int(r.cause) == int(ReceiptDeltaCause.REMAINDER) for r in rows)
     po, delivery, item, warehouse, product, company_id = _load_group_context(db, po_id, delivery_id, warehouse_code, rows,
-                                                                             allow_gone=gone_ok)
+                                                                             allow_gone=gone_ok, incoming=total > 0)
     when = max(r.receipt_date for r in rows)
     if total > 0:
         doc = _create_auto_doc(db, po, delivery, item, warehouse, product, company_id, total, when, actor_id, decrease=False)
