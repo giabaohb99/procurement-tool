@@ -805,6 +805,25 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     expect(screen.queryByText(/chưa vào luồng duyệt/)).not.toBeInTheDocument()
   })
 
+  //  Agent 2 318c8bb72 (N3): gửi kiểm duyệt lại qua phiếu nhận hay phiếu gửi như nhau.
+  it('offers Gửi kiểm duyệt lại on a trip receive doc when the server allows it, posting the receive doc id', async () => {
+    mockDoc(
+      sendDoc({
+        transit: {
+          state: 2, days: 1, dest_site_id: 70, dest_site_name: 'AGRI', send_doc_id: 40, send_doc_no: 'PC20140',
+          lines: [], followups: [], can_receive: false,
+        },
+        review: { instance_id: 4, state: 5, can_restart: true, my_task_id: null, changed_after_approval: false, send_doc_id: 40 },
+      }),
+    )
+    apiPost.mockImplementation(() => Promise.resolve({ instance_id: 6, state: 1, can_restart: false, my_task_id: null, changed_after_approval: false, send_doc_id: 40 }))
+    renderPage()
+    expect(await screen.findByRole('link', { name: 'PC20140' })).toBeInTheDocument()
+    expect(screen.getByText(/Phiên duyệt trước đã dừng/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi kiểm duyệt lại' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/stock/docs/5/start-review'))
+  })
+
   it('says the previous review stopped when a withdrawn session can restart', async () => {
     mockDoc(sendDoc({ review: { instance_id: 4, state: 5, can_restart: true, my_task_id: null, changed_after_approval: false } }))
     renderPage()
