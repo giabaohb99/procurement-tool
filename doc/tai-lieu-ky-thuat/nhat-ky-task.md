@@ -132,6 +132,24 @@ Chưa làm: định mức (P7b, chờ phòng Sản xuất chốt sheet nguồn) 
 Mã nguồn: backend/app/modules/production_data_loader/; kế hoạch ở doc/erp/san-xuat/plans/261214-san-pham-p7-script-nap-duoc-cr-822/. Dữ liệu thật và báo cáo lệch nằm ngoài kho mã.
 Commit: nhánh feature-product.
 
+## duoc-CR-824-san-pham-p9-dot-1a | Sản xuất: đợt 1a của P9 phần Sản phẩm, nền chung cho màn định mức và pháp lý
+- status: dang-lam
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** backend P1 đến P6 đã đủ đường nhưng người dùng chưa có chỗ nhập định mức và pháp lý trên giao diện; đợt 1a dựng phần nền để hai đợt sau cắm biểu mẫu vào, và mở các thành phẩm đang bị giấu khỏi danh sách mã.
+
+**Đã làm**
+- Màn Sản phẩm và Vật tư nay hiện đủ sáu loại mã, kể cả 5.390 thành phẩm trước đây bị giấu; thêm ô lọc và cột Loại mã. Tham số cố định của khung bảng chỉ dùng khóa trần nên bộ lọc nâng cao kiểu hoặc không làm bảng bung ra toàn bộ mã.
+- Làm ô nhập số dạng chuỗi cho định mức: nhận cả dấu phẩy lẫn dấu chấm, giữ ô trống khác số không, bỏ số không đầu, nhắc khi gõ kiểu 1.000 vì dấu chấm ở ô này là dấu thập phân.
+- Chống ghi đè dòng định mức khi hai người cùng sửa một nháp: chi tiết bản có chữ ký dòng và tên người sửa cuối; khi lưu mà chữ ký đã cũ thì máy chủ trả 409 nêu tên người và giờ Việt Nam. Đã thử bằng hai phiên thật trên MySQL tạm, đúng một bên thắng, bên kia nhận 409, không treo, không khóa chết. Giao diện có hộp hỏi mở lại, hàm chặn lưu khi thiếu chữ ký và hàm ghi lại chi tiết sau mỗi lần lưu để lần lưu sau không tự dính 409.
+- API pháp lý trả thêm tên thương hiệu, công ty, nơi gia công, mã; dòng định mức trả thêm tên mã cùng ruột và mã bản ghim. Chỉ thêm trường, có bài kiểm giữ nguyên khóa cũ và số truy vấn cố định.
+- Dựng trang bản định mức ở chế độ xem, có đường dẫn gác quyền xem định mức, mục Tổng quan mở cho người chỉ có quyền định mức hoặc pháp lý.
+- Rà mã độc lập tìm một lỗi chặn (giờ trong câu 409 lệch bảy tiếng) và sáu điểm nên sửa, đã sửa kèm bài kiểm. Quyết định nghiệp vụ cần anh Được xác nhận: mọi người có quyền xem sản phẩm thấy đủ loại mã trên màn này, dữ liệu công thức vẫn gác bằng quyền xem định mức.
+
+Chưa làm: biểu mẫu sửa định mức (đợt 1b), màn pháp lý (đợt 1c), xuất Excel vẫn chỉ ba loại mã đầu đến đợt 3. Chờ anh Được duyệt ảnh trang bản và danh sách ở khổ 1440 và 390 trước khi vào đợt 1b. Chưa commit.
+Mã nguồn: backend/app/modules/bom/lines_signature.py, legal_name/serializer.py, frontend-v2/src/modules/production/pages/bom-detail-page.tsx, shared/crud (fixedListParams); kế hoạch ở doc/erp/san-xuat/plans/261215-san-pham-p9-man-hinh-duoc-cr-824/.
+
 ## duoc-CR-823-san-pham-toc-do-api-loc-cache | Sản xuất: tăng tốc API phần Sản phẩm, sửa các bộ lọc bị bỏ qua và thêm bộ nhớ đệm danh mục
 - status: xong
 - date: 2026-12-14

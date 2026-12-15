@@ -36,6 +36,21 @@ function ComponentCode({ line }: { line: BomLine }) {
   )
 }
 
+/** Bản ghim của thành phần và mã cùng ruột (tên do máy chủ trả, BE-10); máy chủ cũ chưa trả tên thì hiện số id. */
+function PinAndSameAs({ line }: { line: BomLine }) {
+  const pin = line.component_bom_id ? `Ghim bản ${line.component_bom_code || `#${line.component_bom_id}`}` : ''
+  const same = line.same_as_product_id
+    ? `Cùng ruột ${line.same_as_product_code || `#${line.same_as_product_id}`}${line.same_as_product_name ? ` · ${line.same_as_product_name}` : ''}`
+    : ''
+  if (!pin && !same) return <span>—</span>
+  return (
+    <span className="space-y-0.5">
+      {pin && <span className="block">{pin}</span>}
+      {same && <span className="block text-muted-foreground">{same}</span>}
+    </span>
+  )
+}
+
 /** Dòng thành phần của một bản, chỉ đọc. Nạp đủ một lượt (tối đa 200 dòng) nên không phân trang. */
 export function BomLinesTable({ lines, warnedLineNos }: BomLinesTableProps) {
   const columns = useMemo<DataTableColumn<BomLine>[]>(
@@ -60,6 +75,7 @@ export function BomLinesTable({ lines, warnedLineNos }: BomLinesTableProps) {
       { key: 'qty_basis', header: 'Cách tính', width: 150, cell: (l) => l.qty_basis_label },
       { key: 'loss_pct', header: 'Hao hụt %', width: 80, align: 'right', cell: (l) => <BomDecimalCell value={l.loss_pct} /> },
       { key: 'supplied_by', header: 'Bên lo', width: 100, cell: (l) => l.supplied_by_label },
+      { key: 'pin', header: 'Ghim bản / cùng ruột', width: 170, wrap: true, cell: (l) => <PinAndSameAs line={l} /> },
       { key: 'note', header: 'Ghi chú', width: 140, wrap: true, cell: (l) => l.note || <span>—</span> },
     ],
     [warnedLineNos],

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { PRODUCT_BIZ_STATUS } from '@/shared/constants/statuses'
+import { ITEM_ROLE, PRODUCT_BIZ_STATUS } from '@/shared/constants/statuses'
 import { PRODUCT_CRUD_CONFIG } from './product-crud'
 import { PRODUCT_P4_P6_TABS } from './product-detail-tabs'
+import { ALL_ITEM_ROLES } from '../utils/item-roles'
 
 /**
  * duoc-CR-823: ba ô lọc nhanh của danh sách sản phẩm phải gửi THẬT tham số backend đã mở
@@ -43,5 +44,33 @@ describe('PRODUCT_CRUD_CONFIG lọc nhanh', () => {
   it('tab Định mức nạp trước khi rê, các tab khác không tự nạp (chi tiết bản ghi dấu xem công thức)', () => {
     const withPrefetch = PRODUCT_P4_P6_TABS.filter((t) => t.prefetch).map((t) => t.key)
     expect(withPrefetch).toEqual(['bom'])
+  })
+})
+
+/** duoc-CR-824: danh sách mã thấy đủ sáu loại (kể cả 5.390 thành phẩm) mà bộ lọc nâng cao *hoặc* không bung ra cả bảng. */
+describe('PRODUCT_CRUD_CONFIG đủ loại mã', () => {
+  it('tham số cố định là khóa TRẦN item_role (không chứa __) và liệt kê đủ sáu loại', () => {
+    const fixed = PRODUCT_CRUD_CONFIG.fixedListParams ?? {}
+    expect(Object.keys(fixed)).toEqual(['item_role'])
+    expect(Object.keys(fixed).some((k) => k.includes('__'))).toBe(false)
+    expect(fixed.item_role).toBe(ALL_ITEM_ROLES)
+    expect(ALL_ITEM_ROLES.split(',')).toEqual(ITEM_ROLE.map((r) => r.value))
+  })
+
+  it('ô lọc nhanh Loại mã dùng cùng khóa, cột Loại mã xếp được, tiêu đề đổi thành Mã hàng / Tên hàng', () => {
+    const quick = PRODUCT_CRUD_CONFIG.quickFilters?.find((q) => q.key === 'item_role')
+    expect(quick?.options?.map((o) => o.value)).toEqual(['0', '1', '2', '3', '4', '5'])
+    const col = PRODUCT_CRUD_CONFIG.columns.find((c) => c.key === 'item_role')
+    expect(col).toMatchObject({ header: 'Loại mã', sortable: true })
+    expect(PRODUCT_CRUD_CONFIG.columns.find((c) => c.key === 'code')?.header).toBe('Mã hàng')
+    expect(PRODUCT_CRUD_CONFIG.columns.find((c) => c.key === 'name')?.header).toBe('Tên hàng')
+  })
+
+  it('ô chữ Tên pháp lý ẩn khi mã đã gắn tên', () => {
+    const field = PRODUCT_CRUD_CONFIG.formFields instanceof Array
+      ? PRODUCT_CRUD_CONFIG.formFields.find((f) => f.name === 'legal_name')
+      : undefined
+    expect(field?.showWhen?.({ legal_name_id: 5 })).toBe(false)
+    expect(field?.showWhen?.({ legal_name_id: null })).toBe(true)
   })
 })

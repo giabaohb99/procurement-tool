@@ -248,6 +248,14 @@ export interface CrudConfig<T> {
   mobileCard?: (row: T) => ReactNode
   /** Ở chế độ thẻ bày ô "Xếp theo" thay cho tiêu đề cột — xem `DataTableProps.mobileSort`. */
   mobileSort?: boolean
+  /**
+   * Tham số LUÔN gửi kèm lượt gọi danh sách (duoc-CR-824), vd `{ item_role: '0,1,2,3,4,5' }` để mở rộng mặc định của máy chủ.
+   * Lọc nhanh và bộ lọc nâng cao gộp SAU nên cùng khóa thì giá trị người dùng thay giá trị cố định.
+   *
+   * ⚠️ Chỉ dùng khóa TRẦN, không dùng khóa toán tử (`item_role__in`): điều kiện toán tử bị máy chủ nối OR khi bộ lọc nâng cao chọn
+   * *hoặc*, một điều kiện cố định luôn đúng sẽ làm bảng trả về toàn bộ dòng. Không khai thì hành vi như cũ.
+   */
+  fixedListParams?: Record<string, string>
   /** Cấu hình bộ lọc nâng cao (ConditionalFilter). */
   filterConfig?: {
     fields: FilterFieldDefinition[]

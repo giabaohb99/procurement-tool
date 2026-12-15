@@ -1,7 +1,7 @@
 import { Boxes, CircleCheck, CircleX, Hash, ImageIcon, Tag } from 'lucide-react'
 
 import { appRoutes } from '@/shared/constants/app-routes'
-import { PRODUCT_BIZ_STATUS, PRODUCT_DESIGN_STATUS, PRODUCT_LEGAL_STATUS } from '@/shared/constants/statuses'
+import { ITEM_ROLE, PRODUCT_BIZ_STATUS, PRODUCT_DESIGN_STATUS, PRODUCT_LEGAL_STATUS } from '@/shared/constants/statuses'
 import type { CrudConfig } from '@/shared/crud'
 import { Badge } from '@/shared/ui/badge'
 import { formatDateTime } from '@/shared/utils/format-date'
@@ -9,6 +9,7 @@ import { ProductStockTab } from '../components/product-stock-tab'
 import { PurchaseHistoryTable } from '../components/purchase-history-table'
 import { PRODUCT_P4_P6_TABS } from './product-detail-tabs'
 import type { Product } from '../types/product'
+import { ALL_ITEM_ROLES } from '../utils/item-roles'
 
 export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   entity: 'product',
@@ -20,6 +21,8 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   detailMaxWidth: 'max-w-none',
   listRoute: appRoutes.production.products,
   detailRoute: (id) => appRoutes.production.productDetail(id),
+  //  Máy chủ không nhận `item_role` thì chỉ trả loại 0, 1, 2 (giấu 5.390 thành phẩm). Khóa TRẦN nên bộ lọc nâng cao *hoặc* không nối OR vào.
+  fixedListParams: { item_role: ALL_ITEM_ROLES },
   searchParam: 'search',
   searchPlaceholder: 'Tìm theo mã, tên, mã HH…',
   //  duoc-CR-823: danh sách ít đổi, nhiều người mở; ghi xong vẫn làm mới ngay (invalidate bỏ qua staleTime).
@@ -27,6 +30,8 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   //  Ba ô lọc nhanh GỌI THẬT tham số của `GET /api/products` (backend mở ở duoc-CR-823): so khớp chính xác theo mã / id,
   //  không còn LIKE chữ ("Nhóm 3" không kéo "Nhóm 30"). Giá trị 'all' là "bỏ lọc", id thật không bao giờ là chuỗi 'all'.
   quickFilters: [
+    //  Chọn *Tất cả* là xóa tham số: danh sách rơi về giá trị cố định (đủ sáu loại), không về mặc định của máy chủ.
+    { key: 'item_role', label: 'Loại mã', type: 'select', options: ITEM_ROLE.map(({ value, label }) => ({ value, label })) },
     {
       key: 'biz_status',
       label: 'Trạng thái',
@@ -73,7 +78,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     },
     {
       key: 'code',
-      header: 'Mã VTBB/NL',
+      header: 'Mã hàng',
       width: 140,
       sortable: true,
       hideable: false,
@@ -81,12 +86,19 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     },
     {
       key: 'name',
-      header: 'Tên VTBB/NL',
+      header: 'Tên hàng',
       width: 280,
       sortable: true,
       wrap: true,
       hideable: false,
       cell: (p) => <span className="font-medium">{p.name}</span>,
+    },
+    {
+      key: 'item_role',
+      header: 'Loại mã',
+      width: 130,
+      sortable: true,
+      cell: (p) => p.item_role_label || '—',
     },
     {
       key: 'item_group',
@@ -139,8 +151,8 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   ],
   filterConfig: {
     fields: [
-      { name: 'code', label: 'Mã VTBB/NL', type: 'text' },
-      { name: 'name', label: 'Tên VTBB/NL', type: 'text' },
+      { name: 'code', label: 'Mã hàng', type: 'text' },
+      { name: 'name', label: 'Tên hàng', type: 'text' },
       { name: 'item_group', label: 'Phân loại', type: 'text' },
       { name: 'unit', label: 'ĐVT', type: 'text' },
       { name: 'hh_code', label: 'Mã HH (sản phẩm)', type: 'text' },
@@ -172,16 +184,16 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   formFields: [
     {
       name: 'code',
-      label: 'Mã VTBB/NL',
+      label: 'Mã hàng',
       type: 'text',
       required: true,
       readonlyOnEdit: true,
       placeholder: 'VD: SP001, VT002…',
-      hint: 'Mã VTBB/NL là định danh duy nhất (SKU). Không thể sửa sau khi tạo để tránh vỡ liên kết chứng từ.',
+      hint: 'Mã hàng là định danh duy nhất (SKU). Không thể sửa sau khi tạo để tránh vỡ liên kết chứng từ.',
     },
     {
       name: 'name',
-      label: 'Tên VTBB/NL',
+      label: 'Tên hàng',
       type: 'text',
       required: true,
       placeholder: 'VD: Nhãn chai 500ml…',
@@ -199,6 +211,9 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       label: 'Tên pháp lý',
       type: 'text',
       placeholder: 'Tên pháp lý theo hồ sơ công bố…',
+      //  Mã đã gắn tên pháp lý thì máy chủ chép lại chữ theo id (duoc-CR-824): ô chữ này gõ vào cũng bị ghi đè nên ẩn.
+      showWhen: (v) => !v.legal_name_id,
+      hint: 'Mã đã gắn tên pháp lý thì đổi ở tab Pháp lý.',
     },
     {
       name: 'item_group',

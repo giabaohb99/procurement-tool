@@ -149,7 +149,7 @@ function CrudListContent<T extends CrudRecord>({
   const { queryParams, queryKey } = useFilterQuery()
   const [page, setPage] = usePageResetOnFilterChange([queryKey, debouncedValue, searchParams.toString()])
 
-  const params: ListParams = { page, page_size: pageSize, ...queryParams }
+  const params: ListParams = { page, page_size: pageSize, ...config.fixedListParams, ...queryParams }
   if (debouncedValue) {
     params[searchParamName] = debouncedValue
   }

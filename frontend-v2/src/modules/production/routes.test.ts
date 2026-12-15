@@ -35,3 +35,27 @@ describe('production module menu (duoc-CR-817)', () => {
     expect(canOpenModule(productionModule, allow(['stock', 'read']))).toBe(false)
   })
 })
+
+describe('production module: trang bản định mức (duoc-CR-824)', () => {
+  const bomUrl = appRoutes.production.bomDetail(1)
+
+  it('gõ thẳng /production/boms/1 không có bom.read thì bị chặn, dù có product.read', () => {
+    const can = allow(['product', 'read'], ['legal_name', 'read'])
+    expect(canAccessRoute(productionModule, bomUrl, can)).toBe(false)
+  })
+
+  it('có bom.read thì vào được; mục gác là mục ẩn (không vẽ trên menu)', () => {
+    const can = allow(['bom', 'read'])
+    expect(canAccessRoute(productionModule, bomUrl, can)).toBe(true)
+    expect(productionModule.nav.find((n) => n.path === appRoutes.production.boms)?.hidden).toBe(true)
+  })
+
+  it('đã đăng ký route /production/boms/:id', () => {
+    expect(productionModule.routes.map((r) => r.path)).toContain(`${appRoutes.production.boms}/:id`)
+  })
+
+  it('người chỉ có bom.read hoặc chỉ legal_name.read vẫn thấy mục Tổng quan', () => {
+    expect(labels(allow(['bom', 'read']))).toContain('Tổng quan')
+    expect(labels(allow(['legal_name', 'read']))).toContain('Tổng quan')
+  })
+})

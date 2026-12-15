@@ -1,6 +1,9 @@
+import { ExternalLink } from 'lucide-react'
 import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
 
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { appRoutes } from '@/shared/constants/app-routes'
 import { formatDate } from '@/shared/utils/format-date'
 import { cn } from '@/shared/utils/cn'
 import type { BomSummary } from '../types/bom'
@@ -49,6 +52,20 @@ export function BomVersionTable({ boms, selectedId, onSelect, isLoading, isError
         cell: (b) => <span className={cn('tabular-nums', b.unnamed_line_count > 0 && 'font-medium text-warning')}>{b.unnamed_line_count}</span>,
       },
       { key: 'valid', header: 'Hiệu lực', width: 160, cell: (b) => validRange(b) || <span>—</span> },
+      {
+        key: 'open_page',
+        header: 'Trang bản',
+        width: 100,
+        cell: (b) => (
+          <Link
+            to={appRoutes.production.bomDetail(b.id)}
+            className="inline-flex items-center gap-1 text-primary hover:underline"
+            onClick={(e) => e.stopPropagation()}
+          >
+            Mở <ExternalLink className="size-3" aria-hidden />
+          </Link>
+        ),
+      },
     ],
     [selectedId],
   )
@@ -78,6 +95,13 @@ export function BomVersionTable({ boms, selectedId, onSelect, isLoading, isError
             {b.is_default ? 'Mặc định · ' : ''}
             {b.processor_name || NO_PROCESSOR} · {b.purpose_label} · {b.line_count} dòng
           </p>
+          <Link
+            to={appRoutes.production.bomDetail(b.id)}
+            className="inline-flex items-center gap-1 text-xs font-normal text-primary hover:underline"
+            onClick={(e) => e.stopPropagation()}
+          >
+            Mở trang bản <ExternalLink className="size-3" aria-hidden />
+          </Link>
         </div>
       )}
     />

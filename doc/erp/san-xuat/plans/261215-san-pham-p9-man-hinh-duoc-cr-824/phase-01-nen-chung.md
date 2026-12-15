@@ -95,12 +95,14 @@ Sau cả ba: chạy bài P4 hiện có (`test_san_pham_p4_*_cr814.py`), bài CR-
 ## 9. Việc làm
 
 - [ ] Gộp `erp-v2`, đo nền
-- [ ] Backend BE-2, BE-9, BE-10 + bài kiểm hợp đồng + `api.md`
-- [ ] Kiểu, API, khóa, đường dẫn, mục ẩn, *Tổng quan* thêm khóa
-- [ ] `fixedListParams` khóa trần + bài kiểm; danh sách mã đủ loại
-- [ ] `DecimalTextInput` + `decimal-text.ts` + bài kiểm
-- [ ] Khung trang bản chế độ xem; `routes.test.ts`: gõ thẳng `/production/boms/1` không có `bom.read` bị chặn
-- [ ] Ba cổng (thêm `src/app/router`, `src/shared/constants`, `src/shared/notifications` vì có route mới); **mốc duyệt ảnh**
+- [x] Backend BE-2, BE-9, BE-10 + bài kiểm hợp đồng + `api.md`
+- [~] Kiểu bom, `saveLines`, đường `boms` đã làm (15/12); kiểu và API pháp lý, `allowed-processor-api`, khóa `allLegal`, `createBom`... để đợt dùng tới (1b, 1c)
+- [ ] (gốc) Kiểu, API, khóa, đường dẫn, mục ẩn, *Tổng quan* thêm khóa
+- [x] `fixedListParams` khóa trần + bài kiểm; danh sách mã đủ loại
+- [x] `DecimalTextInput` + `decimal-text.ts` + bài kiểm
+- [x] Khung trang bản chế độ xem; `routes.test.ts`: gõ thẳng `/production/boms/1` không có `bom.read` bị chặn
+- [~] Ba cổng đã chạy (15/12); **mốc duyệt ảnh** chờ anh Được; ảnh ở `$CLAUDE_JOB_DIR/tmp/cr824-1a-*.png`
+- [ ] (gốc) Ba cổng (thêm `src/app/router`, `src/shared/constants`, `src/shared/notifications` vì có route mới); **mốc duyệt ảnh**
 
 ## 10. Xong khi
 
@@ -114,6 +116,12 @@ bài hợp đồng BE-2, BE-9, BE-10 xanh; anh Được gật ảnh mốc duyệ
 | Sửa `crud-list-page.tsx` dùng chung | Một phần tử trải; bài cũ `shared/crud` chạy hết |
 | Chữ ký dòng tính lệch giữa hai lần đọc (thứ tự, số) | Xếp `(line_no, id)`, `Decimal.normalize`, bài *đọc hai lần cùng chữ ký* |
 | Thêm trường làm chậm chi tiết bản | Thêm hai truy vấn gom cố định; đo lại bằng bài đếm truy vấn có sẵn của P4 |
+
+## 11b. Quyết định nghiệp vụ ghi nhận (rà mã đợt 1a, N6)
+
+Màn *Sản phẩm và Vật tư* hiện đủ sáu loại mã (kể cả thành phẩm, bán thành phẩm, phí dịch vụ) cho **mọi người có `product.read`**; dữ liệu công thức vẫn
+gác bằng `bom.read`. Xuất Excel danh mục vẫn ghim loại 0, 1, 2 đến đợt 3 (BE-7). Chờ anh Được xác nhận câu này khi duyệt ảnh mốc.
+Đợt 1b nhớ: nút *Lưu* dòng gọi `canSaveBomLines`, lưu qua `useSaveBomLines` (kèm chữ ký, ghi lại chi tiết sau lưu), lỗi 409 chữ ký đi qua `getStaleDraftMessage` + `askReopenAfterStaleDraft`.
 
 ## 12. Bảo mật
 

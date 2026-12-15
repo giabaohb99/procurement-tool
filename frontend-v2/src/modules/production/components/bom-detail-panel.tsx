@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
+import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
-import { formatDate } from '@/shared/utils/format-date'
+import { formatDate, formatDateTime } from '@/shared/utils/format-date'
 import { useBom } from '../hooks/use-boms'
 import { hasFormulaLines, useFormulaViewTiming } from '../hooks/use-formula-view-timing'
 import type { BomDetail } from '../types/bom'
@@ -60,6 +62,18 @@ function Body({ bom }: { bom: BomDetail }) {
           <Fact label="Tỷ trọng"><BomDecimalCell value={bom.density} /></Fact>
           {bom.valid_from && <Fact label="Từ ngày">{formatDate(bom.valid_from)}</Fact>}
           {bom.valid_to && <Fact label="Đến ngày">{formatDate(bom.valid_to)}</Fact>}
+          {bom.replaces_bom_id && (
+            <Fact label="Thay cho">
+              <Link to={appRoutes.production.bomDetail(bom.replaces_bom_id)} className="text-primary hover:underline">
+                bản trước
+              </Link>
+            </Fact>
+          )}
+          {bom.updated_by_name && (
+            <Fact label="Sửa lần cuối">
+              {bom.updated_by_name}, {formatDateTime(bom.updated_at)}
+            </Fact>
+          )}
         </div>
         {bom.note && <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{bom.note}</p>}
         <BomWarningList title="Cảnh báo" items={warningItems} />

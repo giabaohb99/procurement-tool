@@ -1,9 +1,10 @@
-import { apiGet, apiPost, downloadFile } from '@/core/api'
+import { apiGet, apiPost, apiPut, downloadFile } from '@/core/api'
 import type {
   BomDetail,
   BomExplodeRequest,
   BomExplodeResult,
   BomListParams,
+  BomLinePayload,
   BomListResult,
 } from '../types/bom'
 
@@ -25,6 +26,17 @@ export const bomApi = {
   activate: (id: number) => apiPost<BomDetail>(`${BASE_URL}/${id}/activate`, undefined, SILENT),
 
   setDefault: (id: number) => apiPost<BomDetail>(`${BASE_URL}/${id}/set-default`, undefined, SILENT),
+
+  /**
+   * Lưu CẢ BỘ dòng của bản nháp / chờ duyệt (dòng vắng mặt bị xóa). `expectedSignature` = `lines_signature` lúc mở bản: dòng đã bị
+   * người khác sửa từ đó thì máy chủ trả 409 câu mở đầu *Nháp này vừa được…* (xem `utils/bom-stale-draft.ts`).
+   */
+  saveLines: (id: number, items: BomLinePayload[], expectedSignature?: string) =>
+    apiPut<BomDetail>(
+      `${BASE_URL}/${id}/lines`,
+      { items, ...(expectedSignature ? { expected_signature: expectedSignature } : {}) },
+      SILENT,
+    ),
 
   /** Cho hết hiệu lực: ghi chú lý do bắt buộc 1 đến 500 ký tự. */
   retire: (id: number, note: string) => apiPost<BomDetail>(`${BASE_URL}/${id}/retire`, { note }, SILENT),
