@@ -123,10 +123,12 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 **Đã làm**
 - Viết bộ chọn bản và chọn dòng định mức bằng SQL dùng chung cho cả sáu hàm đọc của cụm, nên số sản phẩm dùng, số cặp ở Lịch sử mua hàng và chi phí không lệch nhau; mỗi vai chỉ lấy dòng đầu, chỉ đọc vai 1 đến 5, không đọc bản nháp, bản thuế, bản có công ty.
-- Thêm công tắc cấu hình mặc định tắt, đọc một lần mỗi lượt gọi để một phản hồi không trộn hai nguồn; đường lưu cấu hình từ chối bật khi còn mã ở định mức cũ chưa có bản ở phần Sản phẩm; thêm đường xem nguồn đang dùng và số mã chưa phủ.
-- Tính chi phí theo lượng thật của dòng (nhân hệ số theo cách tính lượng và đơn vị), vai do khách hoặc nơi gia công lo cộng 0 thay vì làm rỗng chi phí, dòng không đổi được đơn vị thì chi phí cả mã để trống kèm cảnh báo; thêm ba cảnh báo mới (vai nhiều dòng, do bên khác lo, không đổi được đơn vị).
+- Thêm công tắc cấu hình mặc định tắt, đọc một lần mỗi lượt gọi để một phản hồi không trộn hai nguồn; đường lưu cấu hình từ chối bật khi còn mã ở định mức cũ chưa phủ đủ thành phần ở phần Sản phẩm (so theo cặp mã hàng hóa và mã thành phần); thêm đường xem nguồn đang dùng và số mã chưa phủ, đệm 30 giây và xóa đệm khi lưu công tắc.
+- Tính chi phí theo lượng thật của dòng (nhân hệ số theo cách tính lượng và đơn vị), vai do khách hoặc nơi gia công lo cộng 0 thay vì làm rỗng chi phí, dòng không đổi được đơn vị thì chi phí cả mã để trống kèm cảnh báo; thêm ba cảnh báo mới (vai nhiều dòng, do bên khác lo, thiếu quy cách hoặc đơn vị).
 - Viết công cụ đối chiếu hai nguồn (so cấu trúc theo từng loại lệch, so số sáu hàm và chi phí từng sản phẩm, dấu vân tay bảng cũ) và script xuất tệp Excel ngoài kho mã.
 - Bài kiểm mới cho bộ chọn, hệ số, đối chiếu, tương đương sáu hàm; mười ba tệp bài kiểm cũ của cụm chạy cả hai vị trí công tắc bằng bộ dựng song sinh.
+
+- Sau rà mã độc lập: thêm bài kiểm cho cửa chặn bật công tắc, đường ra của script, ô nhớ nguồn không rò giữa lượt gọi và luồng; ghi vào tài liệu cơ sở dữ liệu hai quyết định chờ anh Được xác nhận (đường đọc chung không ghi dấu xem công thức, vai có dòng đầu do khách lo).
 
 Chưa làm: thông báo ở màn Định mức bao bì cũ và năm màn tính (v1, v2); đo thời gian và kiểm MySQL trên bản sao dev; chạy đối chiếu thật và bật công tắc (chờ P7b nạp định mức và người giữ cụm Giá nguyên vật liệu trả lời các câu chờ chốt). Chưa deploy, chưa đụng prod.
 Mã nguồn: backend/app/modules/bom/pick_sql.py, backend/app/modules/packaging_cost/ (shared_bom_reader, shared_bom_factors, bom_source_switch, bom_source_coverage, legacy_bom_diff, legacy_bom_numbers), backend/scripts/doi_chieu_dinh_muc_bao_bi.py. Kế hoạch ở doc/erp/san-xuat/plans/261215-san-pham-p8-gia-nvl-duoc-cr-825/.

@@ -1035,6 +1035,17 @@ xác nhận không còn dùng; bài kiểm của cụm xanh ở cả hai vị tr
 
 Từ bước 1 tới bước 4 có **hai nguồn song song**, mỗi bên một nhóm người sửa; khoảng này cần ngắn.
 
+**Hai quyết định của P8 (duoc-CR-825, 15/12/2026), ghi để người giữ cụm soát:**
+
+- **Đường đọc chung KHÔNG ghi dấu xem công thức Giá NVL.** Cụm Giá nguyên vật liệu đọc bảng chung chỉ lấy vai 1 đến 5 (mã thành phần, lượng,
+  đơn vị), không đọc dòng khác, bản nháp, nơi làm hay hao hụt, nên không đi qua hành động *xem công thức* và không sinh dòng `formula_view`
+  ở nhật ký hay phiên ở `tab_formula_view_session`. **Chờ anh Được xác nhận Q6** (chính sách của chủ dự án: người chỉ có khóa Giá NVL, không
+  có `bom.read`, được thấy mã thành phần vai 1 đến 5); chưa duyệt thì không bật công tắc.
+- **Vai có hai dòng, dòng đầu do khách lo: coi là bên khác lo (cảnh báo 8).** Mỗi vai chỉ đọc dòng đầu (Q13); nếu dòng đầu do khách hoặc
+  nơi gia công lo thì cả vai coi là bên khác lo dù dòng sau do mình lo: cộng 0 vào chi phí, kèm cảnh báo 8 (vai nhiều dòng) và 9 (do bên
+  khác lo). Độ phủ (`uncovered`) so theo cặp (mã hàng hóa, mã thành phần) và cũng bỏ các dòng do bên khác lo, nên cặp cũ chỉ khớp dòng
+  đó vẫn tính là chưa phủ.
+
 ### 11.3 Đơn vị
 
 - Phần lớn mã đang trống đơn vị, và đơn vị nối bằng tên. Thứ tự: dọn trùng tên → unique tên → gán nhóm và hệ số → script đề

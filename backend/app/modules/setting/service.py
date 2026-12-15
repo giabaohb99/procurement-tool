@@ -591,7 +591,7 @@ def _check_cross_fields(values: dict) -> None:
 
 
 def _check_bom_source_switch(db: Session, values: dict) -> None:
-    """duoc-CR-825: chỉ cho BẬT nguồn định mức chung khi mọi mã ở định mức bao bì cũ đã có bản ở phần Sản phẩm (tắt luôn được).
+    """duoc-CR-825: chỉ cho BẬT nguồn định mức chung khi mọi thành phần của định mức bao bì cũ đã có ở phần Sản phẩm (tắt luôn được).
 
     Bật mà còn mã chưa phủ thì mã đó lặng lẽ biến khỏi năm màn của cụm Giá nguyên vật liệu, nên chặn ở cửa lưu cấu hình.
     """
@@ -603,7 +603,7 @@ def _check_bom_source_switch(db: Session, values: dict) -> None:
     from app.modules.packaging_cost.bom_source_coverage import count_uncovered
     missing = count_uncovered(db)
     if missing:
-        raise HTTPException(422, f"Còn {missing} mã ở định mức bao bì cũ chưa có bản ở phần Sản phẩm, chưa bật được")
+        raise HTTPException(422, f"Còn {missing} mã ở định mức bao bì cũ chưa phủ đủ thành phần ở phần Sản phẩm, chưa bật được")
 
 
 def save(db: Session, values: dict, user_id: int) -> dict:
@@ -632,6 +632,9 @@ def save(db: Session, values: dict, user_id: int) -> dict:
                 _upsert(db, key, app_settings.encrypt(str(val)), user_id, masked=True)
     db.commit()
     app_settings.refresh()
+    if "packaging_bom_source_shared" in values:
+        from app.modules.packaging_cost.bom_source_coverage import clear_coverage_cache
+        clear_coverage_cache()      # duoc-CR-825: số mã chưa phủ của /bom-source đệm 30 giây, đổi công tắc thì tính lại
     return get_all()
 
 

@@ -18,7 +18,7 @@ from app.core.response import success
 
 from . import export_columns as xl
 from .bom_parts_service import list_bom_products
-from .bom_source_coverage import count_uncovered
+from .bom_source_coverage import count_uncovered_cached
 from .bom_source_switch import is_shared_bom_source
 from .history_service import MAX_CODES, build_history
 from .last_prices_controller import MAX_PAGE_SIZE, view_scope
@@ -98,11 +98,11 @@ def bom_source(db: Session = Depends(get_db),
     """Nguồn định mức của cụm Giá nguyên vật liệu: `{shared, uncovered}`.
 
     `shared` = công tắc `packaging_bom_source_shared` (bật: đọc bản định mức hiệu lực ở phần Sản phẩm, tắt: đọc màn Định mức bao bì
-    cũ). `uncovered` = số mã định mức bao bì cũ chưa có bản ở phần Sản phẩm (chỉ tính khi `shared`, ngược lại 0). Quyền `read` trên
+    cũ). `uncovered` = số mã định mức bao bì cũ chưa phủ đủ thành phần ở phần Sản phẩm (chỉ tính khi `shared`, ngược lại 0; đệm 30 giây). Quyền `read` trên
     BẤT KỲ khóa nào của cụm Giá NVL; không trả giá, mã thành phần hay tên nên không lọc phạm vi.
     """
     shared = is_shared_bom_source(db)
-    return success({"shared": shared, "uncovered": count_uncovered(db) if shared else 0})
+    return success({"shared": shared, "uncovered": count_uncovered_cached(db) if shared else 0})
 
 
 # ── bao-CR-801: lịch sử mua hàng của NGUYÊN LIỆU (mở từ mã ở màn Bảng giá nguyên liệu) ─────────────────────────────────

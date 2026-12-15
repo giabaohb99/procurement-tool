@@ -63,7 +63,7 @@ và cột Excel *Tên pháp lý* lấy cột chữ `tab_product.legal_name` (C2)
 | Mã mà mọi vai do bên khác lo | Không tới đây (không vào cụm, phase 01 mục 4) |
 
 Ba mã mới ở `core/packaging_price_codes.CostWarning` (6, 7 đã bỏ, cấm tái dùng): `MULTI_LINE_ROLE = 8` *Vai có nhiều dòng, đang tính dòng đầu*;
-`OUTSOURCED_ROLE = 9` *Do khách hoặc nơi gia công lo, không tính tiền*; `UNIT_NOT_CONVERTIBLE = 10` *Không đổi được đơn vị, chưa tính được chi phí*.
+`OUTSOURCED_ROLE = 9` *Do khách hoặc nơi gia công lo, không tính tiền*; `UNIT_NOT_CONVERTIBLE = 10` *Thiếu quy cách hoặc đơn vị, chưa tính được*.
 Chạy `backend/scripts/gen_status_ts.py` (v2 tự có nhãn; mã lạ v2 hiện *Mã n*); v1 viết tay ba nhãn ở `frontend/src/utils/packaging-price.ts`.
 
 ## 5. Giao diện

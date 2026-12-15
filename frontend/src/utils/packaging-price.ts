@@ -74,7 +74,7 @@ export function quoteSourceText(type: number | null | undefined, id: number | nu
 const COST_WARNING_LABELS: Record<number, string> = {
   1: 'Thiếu giá chai', 2: 'Chưa khai mã thành phần', 3: 'Thiếu giá thành phần', 4: 'Thiếu quy cách thùng',
   5: 'ĐVT mua khác ĐVT danh mục', 8: 'Vai có nhiều dòng, đang tính dòng đầu',
-  9: 'Do khách hoặc nơi gia công lo, không tính tiền', 10: 'Không đổi được đơn vị, chưa tính được chi phí',
+  9: 'Do khách hoặc nơi gia công lo, không tính tiền', 10: 'Thiếu quy cách hoặc đơn vị, chưa tính được',
 }
 /** `CostTrend` — xu hướng chi phí của một sản phẩm so với giá cũ. */
 export const COST_TREND = { UP: 1, DOWN: 2, SAME: 3, NO_PRICE: 4 } as const

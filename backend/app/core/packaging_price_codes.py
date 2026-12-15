@@ -96,7 +96,7 @@ COST_WARNING_LABELS = {
     CostWarning.UNIT_MISMATCH: "ĐVT mua khác ĐVT danh mục",
     CostWarning.MULTI_LINE_ROLE: "Vai có nhiều dòng, đang tính dòng đầu",
     CostWarning.OUTSOURCED_ROLE: "Do khách hoặc nơi gia công lo, không tính tiền",
-    CostWarning.UNIT_NOT_CONVERTIBLE: "Không đổi được đơn vị, chưa tính được chi phí",
+    CostWarning.UNIT_NOT_CONVERTIBLE: "Thiếu quy cách hoặc đơn vị, chưa tính được",
 }
 
 

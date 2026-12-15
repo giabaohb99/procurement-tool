@@ -424,7 +424,7 @@ export const PACKAGING_COST_WARNING: readonly StatusOption[] = [
   {"value": "5", "label": "ĐVT mua khác ĐVT danh mục", "sort_order": 5, "is_terminal": false, "is_exception": false},
   {"value": "8", "label": "Vai có nhiều dòng, đang tính dòng đầu", "sort_order": 8, "is_terminal": false, "is_exception": false},
   {"value": "9", "label": "Do khách hoặc nơi gia công lo, không tính tiền", "sort_order": 9, "is_terminal": false, "is_exception": false},
-  {"value": "10", "label": "Không đổi được đơn vị, chưa tính được chi phí", "sort_order": 10, "is_terminal": false, "is_exception": false},
+  {"value": "10", "label": "Thiếu quy cách hoặc đơn vị, chưa tính được", "sort_order": 10, "is_terminal": false, "is_exception": false},
 ]
 
 /** Vai trò thành phần bao bì */
