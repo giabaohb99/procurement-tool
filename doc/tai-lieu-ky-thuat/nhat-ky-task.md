@@ -669,6 +669,22 @@ vẫn chọn tay được cho dòng tồn cũ; phiếu nhập giữ để trốn
 Cùng ngày: bảng tồn kho con có cột Chủ hàng ghi `owner_name` máy chủ gửi (`7facc5b9e`; của mình là tên công ty, nơi gia
 công là tên nhà cung cấp, khách để trống); cột chỉ hiện khi bảng có dòng không phải hàng của mình, bảng thường gọn như cũ.
 
+### bao-CR-810-mau-in-phieu-kho | Mẫu in phiếu kho (phase-02 mục 13), phần giao diện
+- status: dang-lam
+- assignee: Agent 5
+
+15/12: trang in `/print/stock-doc/:id?template=&mau=` đứng ngoài khung màn như mọi trang in, gác bằng quyền `stock_doc.print`
+(`print-route-access.ts`, bài canh NF-20). Một ô *Mẫu in* chia nhóm theo các mẫu phiếu máy chủ cho đổi, mỗi nhóm ba chế độ như
+bản in YCMH: có chữ ký in tên, ảnh, giờ ở ô ký; không chữ ký để trống ô ký; Mẫu thuế để trống thêm dòng thông tin người (giữ
+nhãn), bỏ ghi chú dòng, số các phiếu con, dòng phụ *chuyến*, cột *Xử lý phần thiếu*, *Lý do* chỉ còn tên loại nhập xuất. Ô
+*Người lập* không in giờ ở mọi chế độ. Đầu tờ in tên, địa chỉ, mã số thuế công ty như bản in ĐMH, không có dòng *Đơn vị*; cột
+*Thương hiệu* chỉ khi phiếu có dòng đổi. Bộ hai tờ ngắt trang sau tờ 1; dòng *Bản đi đường* ở chân mỗi tờ; phiếu nháp in chữ
+*NHÁP* mờ và *(nháp)* sau số, ngày. Công tắc *In giá* chỉ có với người được xem giá, mặc định theo máy chủ (tắt ở bộ hai tờ và
+khi dính nơi gia công), đổi mẫu thì về mặc định của mẫu mới. Ô ký và ba chế độ chung dời sang `src/shared/print/`
+(`print-signature-box.tsx`, `print-modes.ts`); bản in ĐMH và YCMH nhập lại, không đổi hành vi. Đường dữ liệu in còn trả 501 nên
+trang dựng trên dữ liệu giả đúng kiểu `StockDocPrintOut` của bước 0 (`stock-print-fixture.ts`); các trường bổ sung theo bản rà
+hợp đồng (N4, N5, G1) sẽ nối khi Agent 2 đẩy.
+
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam
 - date: 2026-12-11
