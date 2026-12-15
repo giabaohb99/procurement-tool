@@ -1,5 +1,5 @@
 import { apiGet } from '@/core/api'
-import type { PaginatedResult } from '@/shared/types/api'
+import type { PaginatedResult, PickerResult } from '@/shared/types/api'
 import type { Warehouse } from '../types/warehouse'
 
 /**
@@ -84,8 +84,9 @@ export const stockCatalogApi = {
    * cũng tắt luôn lọc mặc định của Thu mua (chỉ loại 0, 1, 2) để thấy được bán thành phẩm, thành phẩm.
    */
   searchProducts: (search: string) =>
-    apiGet<PaginatedResult<StockProductOption>>('/api/products', {
-      params: { page: 1, page_size: 30, search: search || undefined, is_active: true, item_role__ne: 5 },
+    apiGet<PickerResult<StockProductOption>>('/api/products', {
+      //  `with_total: false` (duoc-CR-823): ô chọn không dùng tổng, bỏ câu đếm ở máy chủ.
+      params: { page: 1, page_size: 30, search: search || undefined, is_active: true, item_role__ne: 5, with_total: false },
     }),
   /** Tìm nhà cung cấp / nơi gia công theo tên. Danh mục vài trăm dòng nên tìm tại máy chủ. */
   searchSuppliers: (search: string) =>

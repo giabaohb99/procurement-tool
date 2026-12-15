@@ -23,6 +23,7 @@ import {
   parseHistorySearch, sortCodeOptions, type HistoryFilters, type HistorySelection,
 } from '../../utils/packaging-query'
 import '../../components/packaging/packaging.css'
+import PackagingBomSourceNotice from '../../components/packaging/PackagingBomSourceNotice'
 
 /**
  * bao-CR-801 — NGUỒN DỮ LIỆU + chữ của một màn lịch sử mua hàng. Hai màn Lịch sử mua hàng (VTBB) và Lịch sử mua nguyên
@@ -195,6 +196,7 @@ export function PackagingHistoryScreen<P extends object>({ source }: { source: H
           </button>
         )}
       </div>
+      {packaging && <PackagingBomSourceNotice />}
 
       <div className="card pkg-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <PackagingHistoryToolbar selection={selection} onSelection={changeSelection} filters={filters} onFilters={changeFilters}

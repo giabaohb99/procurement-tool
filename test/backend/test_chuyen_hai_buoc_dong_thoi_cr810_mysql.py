@@ -201,9 +201,64 @@ def test_dieu_chinh_gia_tri_va_nhan_lan_cuoi_cung_luc(mysql):
 
     out = _both(mysql, adjust, _receive(info, 4))
     assert _ok(out[1]), out                               # lần nhận cuối luôn được
+    #  Bản rà lại phần A, K3: phiếu điều chỉnh được hoặc bị luật chặn (False), không được là lỗi kẹt khóa.
+    assert isinstance(out[0], bool), out
     #  Kết cục tuần tự: điều chỉnh trước thì 46 vào kho đến; nhận trước thì điều chỉnh bị chặn (dòng gửi đã nhận hết).
     assert _qv(mysql, info, info["transit"]) == (0, 0)
     assert _qv(mysql, info, info["subs"]["TM1"]) == ((4, 46) if _ok(out[0]) else (4, 40))
+
+
+def _trip(Session, info, qty):
+    """Thêm một chuyến NM1 -> TM1 đã xác nhận (tồn nạp đủ trước); trả (id phiếu gửi, id dòng)."""
+    from app.modules.stock.model import StockDocLine
+
+    with Session() as s:
+        brand = s.get(StockDocLine, info["line"]).to_brand_id
+    send_id = info["doc"](3, "CHUYEN_KHO", [{"qty": str(qty), "to_brand_id": brand}], warehouse_id=info["subs"]["NM1"],
+                          dest_warehouse_id=info["subs"]["TM1"])
+    info["post"](send_id)
+    with Session() as s:
+        return send_id, s.query(StockDocLine.id).filter(StockDocLine.doc_id == send_id).scalar()
+
+
+def _receive_trip(send_id, line_id, info, usable, action=None):
+    return _receive({**info, "send": send_id, "line": line_id}, usable, action)
+
+
+def test_k1_hai_chuyen_khac_nhau_nhan_cung_luc_deu_duoc(mysql):
+    """Bản rà lại phần A, K1: khóa chia sẻ đếm chuyến khóa cả khoảng trống chỉ mục, hai chuyến khác nhau nhận cùng lúc kẹt nhau
+    ở câu chèn phiếu nhận. Lượt bị MySQL lùi phải tự chạy lại: cả hai lượt đều được, ba vòng liền."""
+    info = _world(mysql)
+    info["post"](info["doc"](1, "NHAP_KHAC", [{"qty": "30", "unit_cost": "10"}], warehouse_id=info["subs"]["NM1"]))
+    for _ in range(3):
+        trip_a, trip_b = _trip(mysql, info, 2), _trip(mysql, info, 2)
+        out = _both(mysql, _receive_trip(*trip_a, info, 2), _receive_trip(*trip_b, info, 2))
+        assert out == [True, True], out
+    assert _qv(mysql, info, info["subs"]["TM1"]) == (12, 120)
+    assert _qv(mysql, info, info["transit"]) == (4, 40)              # chuyến đầu của `_world` chưa nhận
+
+
+def test_k2_huy_phieu_nhan_va_nhan_phan_con_lai_cung_luc_khong_loi_khoa(mysql):
+    """Bản rà lại phần A, K2: hủy phiếu nhận (khóa phiếu nhận rồi phiếu gửi) cùng lúc nhận tiếp cùng chuyến (khóa phiếu gửi rồi
+    đọc có khóa phiếu nhận). Kết cục là kết cục tuần tự, không lượt nào ra lỗi kẹt khóa."""
+    from app.modules.stock import posting_service
+    from app.modules.stock.model import StockDoc
+
+    info = _world(mysql)
+    with mysql() as s:
+        assert _receive(info, 2, 1)(s)
+    with mysql() as s:
+        first = s.query(StockDoc.id).filter(StockDoc.source_type == 7, StockDoc.source_id == info["send"]).scalar()
+
+    def cancel(db):
+        result = posting_service.cancel_stock_doc(db, first, OTHER, "nhận nhầm", None)
+        if result.posted:
+            db.commit()
+        return result.posted
+
+    out = _both(mysql, cancel, _receive(info, 2))
+    assert all(isinstance(x, bool) for x in out), out
+    assert _ok(out[1]), out                                          # nhận phần còn lại luôn được (2 vẫn trên đường)
 
 
 # ── Bản rà phần A, C1: câu đọc trước khóa lập ảnh REPEATABLE READ; câu đếm sau khóa phải đọc có khóa ──────────────────────────

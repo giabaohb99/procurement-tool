@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Eye } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
@@ -125,10 +125,10 @@ function Body({ bomId }: { bomId: number }) {
  * Khối *Ai đã xem bản này* (duoc-CR-818). Chỉ dựng ở nơi gọi khi người xem có `bom.approve`; thân chỉ dựng khi mở lần đầu
  * nên chưa mở thì không có lượt gọi API nào.
  */
-export function BomViewStatsPanel({ bomId }: { bomId: number }) {
+export function BomViewStatsPanel({ bomId, className }: { bomId: number; className?: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <section className="rounded-lg border bg-card">
+    <section className={cn('rounded-lg border bg-card', className)}>
       <button
         type="button"
         aria-expanded={open}
@@ -136,6 +136,7 @@ export function BomViewStatsPanel({ bomId }: { bomId: number }) {
         className="flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold hover:bg-muted/50 sm:px-4"
       >
         <ChevronDown className={cn('size-4 transition-transform', !open && '-rotate-90')} aria-hidden />
+        <Eye className="size-4 text-muted-foreground" aria-hidden />
         Ai đã xem bản này
       </button>
       {open && (

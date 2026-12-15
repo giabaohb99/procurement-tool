@@ -114,6 +114,194 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-827-san-pham-dong-bo-style-cac-tab-ma | Sản xuất: thống nhất cách trình bày các tab trên chi tiết mã sản phẩm theo một kiểu chung
+- status: dang-lam
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được chê các tab Lịch sử mua hàng, Tồn kho, Định mức, Mã nhà cung cấp, Pháp lý, Lịch sử thay đổi mỗi tab một kiểu (có tab bọc thẻ, có tab trần trên nền trang, tiêu đề và nút thêm lệch hàng), yêu cầu dùng chung một style như bảng danh sách của hệ thống.
+
+**Đã làm**
+- Mọi tab nằm trong cùng một khung thẻ; tab bảng gom tiêu đề, nút hành động và Tải lại, Cột vào một hàng trên cùng của bảng; tab không phải bảng đặt tiêu đề bên trái, cụm nút bên phải.
+- Tab Tồn kho chuyển sang bảng dùng chung, cột Kho đổi tên thành Kho con (máy chủ chỉ trả tên kho con), ẩn cột Lô khi không dòng nào có lô, tiêu đề cột giá trị ghi đơn vị VNĐ, dòng còn hàng mà chưa có giá hiện dấu gạch thay vì số 0, dòng Tổng tồn ghi rõ có gồm hàng chưa dùng được và cho biết phần dùng được.
+- Nhãn tình trạng hàng, trạng thái bản, trạng thái cặp mã và nhãn dữ liệu cũ dùng chung một bộ màu; cột số của bảng lịch sử mua hàng canh phải cả tiêu đề lẫn ô.
+- Tab Định mức bỏ thẻ lồng thẻ (chip chọn bản và chi tiết bản nằm trong khung chung, ngăn bằng vạch); tab Pháp lý gộp hai thẻ thành một; câu báo đang tải, rỗng, lỗi dùng chung một cỡ chữ và độ đệm.
+- Không đổi nghiệp vụ, API hay quyền.
+
+Mã nguồn: frontend-v2/src/modules/production (component product-tab-section mới; product-stock-tab, product-supplier-code-tab, product-legal-tab, product-history-timeline, product-bom-tab, bom-detail-panel, purchase-history-table; cột lịch sử mua hàng tách sang config/purchase-history-columns).
+
+## duoc-CR-826-san-pham-lam-lai-giao-dien-tab-dinh-muc | Sản xuất: làm lại giao diện tab Định mức trên mã sản phẩm cho gọn và có thứ bậc
+- status: dang-lam
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được chê tab Định mức trên chi tiết mã "xấu quá": nút Lập bản mới trôi xa, hai thanh công cụ xếp chồng, bảng bản 11 cột phần lớn trống, khối chi tiết rời rạc.
+
+**Đã làm**
+- Thanh chọn bản đổi từ bảng 11 cột sang dải chip cuộn ngang (số bản, chấm màu trạng thái, cờ mặc định, số dòng, mục đích và nơi làm khi khác thường), cùng một hàng với nút Tải lại và Lập bản mới.
+- Chi tiết bản gom một thẻ: tiêu đề mã bản kèm huy hiệu, lưới chỉ số nhãn nhỏ (ẩn mục trống như Thùng 0, Hộp 0), ghi chú gọn ba dòng có Xem thêm, dải cảnh báo tự thu gọn khi trên ba dòng.
+- Nút việc chính (Lên hiệu lực, Đặt mặc định, Sửa, Lập bản sửa, Mở trang bản) nằm sẵn; việc phụ (Sửa ghi chú, Xuất Excel, Hết hiệu lực, Xóa nháp) vào menu ba chấm. Không đổi quyền hay hành vi.
+- Bảng dòng ruột bỏ cột trống, vai có biểu tượng và màu nhẹ, bên khác lo in đậm, không còn thanh Tải lại và Cột lạc lõng; bung lượng thử gọn một hàng; Bung, Ai đã xem, Lịch sử gom một thẻ ngăn bằng vạch.
+- Trang chi tiết bản (chế độ page) dùng chung thẻ và hàng nút mới.
+
+Mã nguồn: frontend-v2/src/modules/production (components bom-action-bar, bom-version-chips, bom-fact-grid, bom-note, bom-retire-dialog, bom-lines-table, bom-warning-list, bom-detail-panel, product-bom-tab; hooks use-bom-edit-handlers, use-bom-lifecycle-handlers; utils bom-display). Đã gỡ bom-version-table, bom-edit-actions, bom-lifecycle-actions.
+
+## duoc-CR-825-san-pham-p8-gia-nvl-doc-dinh-muc-chung | Sản xuất: P8 cụm Giá nguyên vật liệu đọc định mức chung ở phần Sản phẩm (công tắc tắt)
+- status: dang-lam
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** định mức bao bì ở màn Định mức bao bì cũ chưa chính thống; định mức chuẩn sẽ nằm ở bảng định mức chung của phần Sản phẩm. Cụm Giá nguyên vật liệu cần đọc được bảng chung mà không đổi hình dạng dữ liệu trả ra, và chỉ chuyển nguồn khi có người bật.
+
+**Đã làm**
+- Viết bộ chọn bản và chọn dòng định mức bằng SQL dùng chung cho cả sáu hàm đọc của cụm, nên số sản phẩm dùng, số cặp ở Lịch sử mua hàng và chi phí không lệch nhau; mỗi vai chỉ lấy dòng đầu, chỉ đọc vai 1 đến 5, không đọc bản nháp, bản thuế, bản có công ty.
+- Thêm công tắc cấu hình mặc định tắt, đọc một lần mỗi lượt gọi để một phản hồi không trộn hai nguồn; đường lưu cấu hình từ chối bật khi còn mã ở định mức cũ chưa phủ đủ thành phần ở phần Sản phẩm (so theo cặp mã hàng hóa và mã thành phần); thêm đường xem nguồn đang dùng và số mã chưa phủ, đệm 30 giây và xóa đệm khi lưu công tắc.
+- Tính chi phí theo lượng thật của dòng (nhân hệ số theo cách tính lượng và đơn vị), vai do khách hoặc nơi gia công lo cộng 0 thay vì làm rỗng chi phí, dòng không đổi được đơn vị thì chi phí cả mã để trống kèm cảnh báo; thêm ba cảnh báo mới (vai nhiều dòng, do bên khác lo, thiếu quy cách hoặc đơn vị).
+- Viết công cụ đối chiếu hai nguồn (so cấu trúc theo từng loại lệch, so số sáu hàm và chi phí từng sản phẩm, dấu vân tay bảng cũ) và script xuất tệp Excel ngoài kho mã.
+- Bài kiểm mới cho bộ chọn, hệ số, đối chiếu, tương đương sáu hàm; mười ba tệp bài kiểm cũ của cụm chạy cả hai vị trí công tắc bằng bộ dựng song sinh.
+
+- Sau rà mã độc lập: thêm bài kiểm cho cửa chặn bật công tắc, đường ra của script, ô nhớ nguồn không rò giữa lượt gọi và luồng; ghi vào tài liệu cơ sở dữ liệu hai quyết định chờ anh Được xác nhận (đường đọc chung không ghi dấu xem công thức, vai có dòng đầu do khách lo).
+
+- Thêm dải thông báo vàng ở năm màn tính và màn Định mức bao bì cũ trên cả giao diện ERP mới và giao diện cũ: chỉ hiện khi công tắc nguồn định mức bật, nói định mức đang đọc từ bảng định mức chung và số mã bảng cũ chưa phủ; công tắc tắt hoặc lỗi gọi thì không hiện gì. Ba cảnh báo mới (vai nhiều dòng, do khách hoặc nơi gia công lo, thiếu quy cách hoặc đơn vị) hiện đúng nhãn đã sinh, có bài kiểm.
+- Viết bài hướng dẫn mới trên Trung tâm trợ giúp về công tắc, thông báo, ba cảnh báo và ai được bật, kèm đoạn trỏ ở ba bài cũ của cụm Giá nguyên vật liệu; tài liệu chức năng số 18 song song; chạy seed hai lần trên máy local, không seed lên dev; chỉ mục Trợ lý chưa nạp lại được vì cờ AI_RAG_ENABLED đang tắt ở local.
+- Nạp thử trên máy local của anh Được 995 trong 1.000 định mức bao bì cũ sang định mức chung (mỗi mã một bản nội bộ đã hiệu lực, lượng đúng nghĩa bảng cũ) để thử bật công tắc: sau nạp đối chiếu không còn lệch chi phí nào, chỉ còn 5 mã chưa phủ (4 mã hàng ngưng dùng, MAU3123 chưa có trong danh mục); dữ liệu thử có nhãn và dọn được bằng một lệnh. Mã nguồn: backend/scripts/nap_thu_dinh_muc_bao_bi_local_cr825.py.
+- Dựng dữ liệu thử giao diện phần Sản phẩm trên máy local của anh Được: các mã thử, định mức ở đủ trạng thái (nháp, hiệu lực, đã thay, nhiều tầng, bản thuế), cặp mã nhà cung cấp chờ duyệt, đã duyệt và ngưng, tên pháp lý với giấy ở đủ trạng thái hạn, giấy tờ nơi gia công, lịch sử thay đổi, phiên xem công thức và bốn tài khoản vai sản xuất để thử phân quyền; đã bật được công tắc nguồn định mức chung trên local sau khi phủ nốt năm mã. Có lệnh dọn, hoàn nguyên và tắt công tắc trong báo cáo `du-lieu-thu-ui-local.md`. Mã nguồn: `backend/scripts/nap_thu_ui_san_pham_local_cr825*.py`.
+- Dựng dữ liệu thử cho hai tab Lịch sử mua hàng và Tồn kho của chi tiết sản phẩm trên máy local của anh Được: 39 đơn mua hàng đi đủ luồng thật (nháp, gửi duyệt, duyệt, thủ kho ghi lần nhận) ở nhiều nhà cung cấp, nhiều ngày, giá biến động, có đơn nhận đủ, nhận thiếu, đã hủy và đơn cũ hơn một năm; ba kho vật lý thử, 18 phiếu kho (đủ bốn tình trạng hàng, có lô, có hàng đang đi đường) và tồn của bốn mã thật để đối chiếu. Dữ liệu có nhãn và dọn được bằng một lệnh. Mã nguồn: backend/scripts/nap_thu_ui_mua_kho_local_cr825*.py.
+Mã nguồn giao diện: frontend-v2/src/modules/procurement/components/packaging-bom-source-notice.tsx, frontend/src/components/packaging/PackagingBomSourceNotice.tsx, backend/scripts/seed_help_gia_nvl_dinh_muc_chung_cr825.py.
+
+Chưa làm: đo thời gian và kiểm MySQL trên bản sao dev; chạy đối chiếu thật và bật công tắc (chờ P7b nạp định mức và người giữ cụm Giá nguyên vật liệu trả lời các câu chờ chốt). Chưa deploy, chưa đụng prod.
+Mã nguồn: backend/app/modules/bom/pick_sql.py, backend/app/modules/packaging_cost/ (shared_bom_reader, shared_bom_factors, bom_source_switch, bom_source_coverage, legacy_bom_diff, legacy_bom_numbers), backend/scripts/doi_chieu_dinh_muc_bao_bi.py. Kế hoạch ở doc/erp/san-xuat/plans/261215-san-pham-p8-gia-nvl-duoc-cr-825/.
+Commit: nhánh feature-product.
+
+## duoc-CR-822-san-pham-p7-script-nap-du-lieu | Sản xuất: P7a nạp dữ liệu thật vào phần Sản phẩm (mã, tính chất, pháp lý), loại phần dữ liệu lỗi
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** dữ liệu mã hàng, tính chất và pháp lý đang nằm trong các tệp Excel của phòng Sản xuất; anh Được muốn nạp vào hệ thống, loại những dòng bị lỗi để khỏi đưa dữ liệu bẩn vào.
+
+**Đã làm**
+- Viết bộ đọc và bộ nạp riêng (không dùng công cụ nhập Excel sẵn có vì tiêu đề các sheet trải nhiều dòng, tên cột lặp lại và hai sheet định mức đặt cột khác nhau). Bộ đọc nhận cột theo tên qua từ điển tiêu đề, coi mọi ô lỗi công thức Excel và chữ giữ chỗ là ô thiếu chứ không bao giờ là chữ, và kiểm tệp nén trước khi mở.
+- Chạy thử trên dữ liệu thật ở chế độ chỉ đọc, ra báo cáo lệch (xuất ngoài kho mã vì chứa dữ liệu thật) với hai mươi loại lệch; dòng thiếu tên, mã sai khuôn, mã trùng hoặc không có mã, ô tên và đơn vị lỗi công thức bị loại; ô tùy chọn lỗi để trống kèm cảnh báo.
+- Nạp phần dữ liệu sạch vào cơ sở dữ liệu local của máy lập trình sau khi sao lưu và diễn tập trên cơ sở dữ liệu tạm: thêm 6.626 mã mới, điền ô trống cho 6.104 mã đã có, gắn tên pháp lý cho 5.692 mã, tạo 262 tên pháp lý, 366 hồ sơ, 1.147 giấy tờ, 19.254 giá trị tính chất. Chạy lại lần hai thêm 0 sửa 0. Mỗi đối tượng một giao dịch, giữ nhật ký từng đối tượng cộng một dòng tổng hợp, không đè dữ liệu người đã sửa tay.
+- Bộ nạp chỉ ghi vào cơ sở dữ liệu tạm hoặc cơ sở dữ liệu local có xác nhận tường minh và có bản sao lưu mới; không có đường ghi lên dev hay prod trong mã. Cờ xóa lô in cảnh báo vì không hoàn tác được phần điền ô trống của mã cũ.
+- Rà mã độc lập không có điểm chặn, tám điểm nên sửa đã sửa kèm bài kiểm (bộ đọc cắt cụt khi tệp khai kích thước sai, một ô số quá lớn làm chết cả lô, chống bom nén, siết kiểm đích ghi, cổng sao lưu).
+
+Chưa làm: định mức (P7b, chờ phòng Sản xuất chốt sheet nguồn) và mã theo nhà cung cấp (P7c, chờ tệp đồng bộ mã với nơi gia công). Chưa chạy trên dev hay prod; kiểm đích vẫn dựa trên biến môi trường do người chạy đặt nên cần CR riêng nếu muốn đường ghi dev.
+Mã nguồn: backend/app/modules/production_data_loader/; kế hoạch ở doc/erp/san-xuat/plans/261214-san-pham-p7-script-nap-duoc-cr-822/. Dữ liệu thật và báo cáo lệch nằm ngoài kho mã.
+Commit: nhánh feature-product.
+
+## duoc-CR-824-san-pham-p9-dot-1c | Sản xuất: đợt 1c của P9 phần Sản phẩm, màn Tên pháp lý và tab Pháp lý trên mã
+- status: dang-lam
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phòng Pháp lý cần nhập tên pháp lý, hồ sơ, giấy tờ ngay trong ERP thay cho sheet pháp lý sản phẩm, và xem tình trạng pháp lý ngay trên trang mã.
+
+**Đã làm**
+- Màn Tên pháp lý trong menu Sản xuất (gác quyền đọc): danh sách theo tên lọc loại, đang dùng, tìm chữ, xếp và phân trang tại máy chủ, xuất Excel đúng bộ lọc đang xem; tab Giấy sắp hết hạn lọc theo số ngày, tình trạng, loại giấy, chỉ hồ sơ đang kinh doanh, bấm dòng mở đúng hồ sơ và tô giấy đó. Màn Hạn giấy tờ nơi gia công của anh Bảo không bị sửa.
+- Trang một tên: thêm, sửa, ngưng, xóa tên; thẻ từng hồ sơ với các bên, phạm vi (rỗng hiện Không giới hạn), giấy tờ; thêm, sửa, ngưng, xóa giấy; Gia hạn hai bước (giấy mới rồi bản quét, giấy cũ ngưng cùng giao dịch); bản quét tải qua đường riêng tư, không lộ địa chỉ kho; tab Mã đang gắn, gắn thêm mã, Lịch sử. Lỗi máy chủ hiện nguyên câu, bấm đúp chỉ gửi một lần.
+- Tab Pháp lý trên trang mã: tên đang gắn, gắn, đổi, bỏ tên, nhãn tình trạng giấy tờ kèm câu cảnh báo, nút đổi trạng thái pháp lý gác quyền sửa.
+- Mở trang ở bản chạy thật dưới 0,4 giây kể cả tên có 200 giấy; danh sách 300 tên 0,35 giây.
+
+Chưa làm: lọc danh sách theo bên, phạm vi, công ty nhận hóa đơn chờ đường API theo hồ sơ (BE-3); chưa có số tệp bản quét trên dòng giấy; chưa commit, chờ rà mã.
+Mã nguồn: frontend-v2/src/modules/production/ (pages/legal-name-*, components/legal-*, product-legal-*, hooks/use-legal-*, api/legal-api.ts, utils/legal-*). Kế hoạch ở doc/erp/san-xuat/plans/261215-san-pham-p9-man-hinh-duoc-cr-824/phase-03-phap-ly.md.
+Commit: chưa.
+
+## duoc-CR-824-san-pham-p9-dot-1b | Sản xuất: đợt 1b của P9 phần Sản phẩm, biểu mẫu lập và sửa bản định mức
+- status: dang-lam
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** sau khi anh Được gật khung đợt 1a, đợt 1b cho phòng Sản xuất nhập định mức ngay trong ERP thay cho sheet: lập bản mới cho một mã, sửa đầu phiếu và dòng thành phần, lập bản sửa từ bản đang hiệu lực, xóa bản nháp.
+
+**Đã làm**
+- Trang bản định mức có chế độ sửa cho bản nháp và chờ duyệt: đầu phiếu (nơi làm, mục đích, công ty, thùng, hộp, lượng gốc, tỷ trọng, ngày hiệu lực, ghi chú) và bảng dòng sửa được, thêm, xóa, đổi thứ tự dòng; ô chọn mã thành phần tìm tại máy chủ trên đủ sáu loại mã, ghim bản của bán thành phẩm, mã cùng ruột. Bản thay khóa ba ô nơi làm, mục đích, công ty. Khổ 390 hiện mỗi dòng một thẻ, chạm thẻ mở hộp chi tiết dòng.
+- Lưu hai lượt: đầu phiếu chỉ gửi ô đã đổi, rồi cả bộ dòng kèm chữ ký lúc mở. Không đổi gì thì không gọi. Lượt hai lỗi thì báo đã lưu đầu phiếu, dòng chưa lưu và giữ nguyên dòng đang gõ. Lỗi máy chủ hiện nguyên câu, lỗi có số dòng thì đánh dấu đúng dòng. Hai người cùng sửa một nháp: người lưu sau nhận hộp báo nháp đã bị sửa, chọn giữ bản đang gõ hoặc mở lại bản mới, không bị ghi đè lặng lẽ. Đã thử bằng hai phiên trình duyệt thật.
+- Lập bản mới ở tab Định mức của mã, Lập bản sửa ở bản hiệu lực (bấm lại thì mở bản thay đã có), Xóa nháp có xác nhận. Chưa lưu mà rời trang, đóng tab hay bấm Quay lại thì hỏi lại. Bấm đúp một lượt, phím Enter không lưu.
+- Gõ vào bảng 200 dòng giữ được nhịp dưới hai khung hình trên bản dev; mở trang 200 dòng mất khoảng 3,5 giây trên bản dev, số đo ở reports/ra-do-200-dong.md của kế hoạch.
+
+- Sửa theo rà mã độc lập: ô số gõ sai không còn lưu giá trị cũ rồi báo đã lưu (thanh Lưu báo còn bao nhiêu ô sai, nút Lưu tắt, có nút nhảy tới ô sai); bấm lại đúng mã đang chọn không còn xóa mã và ghim; lưu không ghi đè chữ gõ thêm; tải lại lỗi mạng không còn coi dữ liệu cũ là bản mới; chế độ sửa vẫn đo thời lượng xem công thức; đổi bản khác thì thoát chế độ sửa; ô nơi làm và đơn vị hiện tên chứ không hiện số id; ghi chú thừa dấu cách không làm cờ chưa lưu tồn tại mãi.
+- Mở bản 200 dòng còn 0,68 giây và gõ một phím 27 đến 42 ms ở bản chạy thật (trước 3,4 giây và 90 đến 190 ms ở bản dev): ô chọn nặng chỉ dựng khi rê chuột, bấm hoặc Tab tới.
+- Bản hiệu lực sửa riêng được ghi chú và ngày hiệu lực đến, bản hết hiệu lực sửa riêng ghi chú, qua hộp riêng tách khỏi sửa dòng.
+
+Chưa làm: chưa commit. Dòng cũ bị xóa trắng hết ô vẫn bị xóa khi lưu mà không hỏi lại (chờ anh Được chốt có cần xác nhận không).
+Mã nguồn: frontend-v2/src/modules/production/ (components/bom-editor.tsx, bom-lazy-cell.tsx, bom-meta-dialog.tsx, hooks/use-bom-editor.ts, use-bom-save.ts, utils/bom-draft.ts). Kế hoạch ở doc/erp/san-xuat/plans/261215-san-pham-p9-man-hinh-duoc-cr-824/phase-02-bieu-mau-dinh-muc.md.
+Commit: chưa.
+
+## duoc-CR-824-san-pham-p9-dot-1a | Sản xuất: đợt 1a của P9 phần Sản phẩm, nền chung cho màn định mức và pháp lý
+- status: dang-lam
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** backend P1 đến P6 đã đủ đường nhưng người dùng chưa có chỗ nhập định mức và pháp lý trên giao diện; đợt 1a dựng phần nền để hai đợt sau cắm biểu mẫu vào, và mở các thành phẩm đang bị giấu khỏi danh sách mã.
+
+**Đã làm**
+- Màn Sản phẩm và Vật tư nay hiện đủ sáu loại mã, kể cả 5.390 thành phẩm trước đây bị giấu; thêm ô lọc và cột Loại mã. Tham số cố định của khung bảng chỉ dùng khóa trần nên bộ lọc nâng cao kiểu hoặc không làm bảng bung ra toàn bộ mã.
+- Làm ô nhập số dạng chuỗi cho định mức: nhận cả dấu phẩy lẫn dấu chấm, giữ ô trống khác số không, bỏ số không đầu, nhắc khi gõ kiểu 1.000 vì dấu chấm ở ô này là dấu thập phân.
+- Chống ghi đè dòng định mức khi hai người cùng sửa một nháp: chi tiết bản có chữ ký dòng và tên người sửa cuối; khi lưu mà chữ ký đã cũ thì máy chủ trả 409 nêu tên người và giờ Việt Nam. Đã thử bằng hai phiên thật trên MySQL tạm, đúng một bên thắng, bên kia nhận 409, không treo, không khóa chết. Giao diện có hộp hỏi mở lại, hàm chặn lưu khi thiếu chữ ký và hàm ghi lại chi tiết sau mỗi lần lưu để lần lưu sau không tự dính 409.
+- API pháp lý trả thêm tên thương hiệu, công ty, nơi gia công, mã; dòng định mức trả thêm tên mã cùng ruột và mã bản ghim. Chỉ thêm trường, có bài kiểm giữ nguyên khóa cũ và số truy vấn cố định.
+- Dựng trang bản định mức ở chế độ xem, có đường dẫn gác quyền xem định mức, mục Tổng quan mở cho người chỉ có quyền định mức hoặc pháp lý.
+- Rà mã độc lập tìm một lỗi chặn (giờ trong câu 409 lệch bảy tiếng) và sáu điểm nên sửa, đã sửa kèm bài kiểm. Quyết định nghiệp vụ cần anh Được xác nhận: mọi người có quyền xem sản phẩm thấy đủ loại mã trên màn này, dữ liệu công thức vẫn gác bằng quyền xem định mức.
+
+Chưa làm: biểu mẫu sửa định mức (đợt 1b), màn pháp lý (đợt 1c), xuất Excel vẫn chỉ ba loại mã đầu đến đợt 3. Chờ anh Được duyệt ảnh trang bản và danh sách ở khổ 1440 và 390 trước khi vào đợt 1b. Chưa commit.
+Mã nguồn: backend/app/modules/bom/lines_signature.py, legal_name/serializer.py, frontend-v2/src/modules/production/pages/bom-detail-page.tsx, shared/crud (fixedListParams); kế hoạch ở doc/erp/san-xuat/plans/261215-san-pham-p9-man-hinh-duoc-cr-824/.
+
+## duoc-CR-823-san-pham-toc-do-api-loc-cache | Sản xuất: tăng tốc API phần Sản phẩm, sửa các bộ lọc bị bỏ qua và thêm bộ nhớ đệm danh mục
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** dữ liệu thật sắp đổ vào hàng chục nghìn mã, anh Được muốn API, bộ lọc và tìm kiếm nhanh, có bộ nhớ đệm chỗ hợp lý.
+
+**Đã làm**
+- Đo trên MySQL với 30.000 và 60.000 mã giả: phần lớn đường API đã nhanh (danh sách một chục mili giây, thẻ và chi tiết dưới 15 mili giây); điểm yếu là tải đồng thời, xuất toàn bộ danh sách và vài đường xếp, tìm theo chữ tăng theo số mã.
+- Sửa lỗi bộ lọc: danh sách sản phẩm trước đây bỏ qua im lặng các tham số lọc theo thương hiệu, nhóm, trạng thái sử dụng, trạng thái thiết kế, trạng thái pháp lý, tên pháp lý và loại mã nhiều giá trị. Nay lọc thật, tham số sai báo 422, lọc nhóm không còn khớp nhầm nhóm cùng tiền tố. Ô Trạng thái trên màn danh sách lọc theo trạng thái sử dụng ba mức; đường dẫn cũ dùng tham số đang dùng được tự đổi sang tham số mới.
+- Tìm chữ chỉ một câu so khớp trên cột tìm kiếm, xếp theo cột bằng cách chọn mã trước rồi lấy dòng sau, giữ nguyên thứ tự cũ (ô trống xuống cuối, khóa phụ mã); ô chọn mã có thể tắt câu đếm tổng. Có thêm một migration dựng bù cột tìm kiếm cho dòng lệch, chạy lại được, không đổi cấu trúc.
+- Bộ nhớ đệm cho danh mục ít đổi (đơn vị, nhóm, thương hiệu, tính chất, nhà cung cấp cho ô chọn) bằng Redis, khóa có phiên bản tăng sau khi ghi; không đệm các đường phụ thuộc quyền công thức hoặc che theo người xem. Giao diện thêm thời gian giữ dữ liệu cho danh sách và lịch sử, tải trước danh sách bản định mức (không tải trước chi tiết bản vì chi tiết ghi dấu xem công thức).
+- Rà mã độc lập tìm một lỗi ở bộ đệm khi giao dịch có savepoint và vài điểm nhỏ, đã sửa kèm bài kiểm.
+
+Chưa làm: ghi nhật ký yêu cầu GET theo lô (anh Được chưa chốt), xuất toàn bộ danh sách chạy nền, đo tải đồng thời sau sửa, chụp màn.
+Mã nguồn: backend/app/modules/product/list_filters.py, core/catalog_read_cache.py, migration cr823stxt; kế hoạch và số đo ở doc/erp/san-xuat/plans/261214-toc-do-api-san-pham-duoc-cr-823/.
+Commit: nhánh feature-product.
+
+## duoc-CR-821-san-pham-cong-cu-mcp-tro-ly-ai | Sản xuất: công cụ cho Trợ lý AI, cổng MCP và bot hỏi về định mức, mã nhà cung cấp, pháp lý của sản phẩm
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được muốn Trợ lý AI, cổng MCP và bot trả lời được các câu hỏi về sản phẩm vừa làm, nhưng công thức là bí mật nên AI không được thành đường vòng để xem công thức mà không để lại dấu vết.
+
+**Đã làm**
+- Thêm bốn công cụ chỉ đọc: thẻ định mức của một mã, bung lượng cho một số lượng, đổi mã bên nhà cung cấp sang mã của DEGO và ngược lại, và tình trạng pháp lý kèm giấy sắp hết hạn. Công cụ gọi lại đúng đường API của màn web nên giữ quyền của người hỏi; thiếu quyền thì nhận câu từ chối chung, không lộ mã có tồn tại hay không. Kết quả chỉ gồm các trường trong danh sách cho phép, số có đủ 6 chữ số thập phân, giới hạn số dòng, và mô tả công cụ dặn model coi dữ liệu là chữ chứ không phải lệnh.
+- Công cụ công thức chỉ chạy trong chat riêng đã liên kết; chat nhóm Telegram, Zalo và tài khoản lùi bị từ chối. Trên cổng MCP hai nhóm công cụ mới tắt mặc định, quản trị bật tay, kèm ngân sách riêng 10 lượt mỗi phút và 300 lượt mỗi ngày tính theo người (đếm nguyên tử).
+- Mỗi lượt AI đọc công thức đều ghi dấu xem công thức, chống lặp theo kênh và ghi rõ đi qua kênh nào; ghi dấu dùng savepoint nên lỗi không cuốn mất phiên của bot.
+- Lịch sử chat, sổ nhớ và ghi chú không còn trả lại lời bot có công thức ở kênh không riêng. Kế hoạch sửa dữ liệu của bot quản trị bị chặn ghi vào các bảng định mức, cặp mã, pháp lý và phiên xem.
+- Bài canh phân tích mã toàn ba thư mục AI để không ai lách vào định mức bằng cách nhập gián tiếp hoặc dựng tên module lúc chạy; chỉ còn đúng một tệp là cửa.
+- Rà mã độc lập tìm ba điểm chặn (công thức lọt qua lịch sử chat, bài canh cửa lách được, ngân sách không nguyên tử), đã sửa kèm bài kiểm; 2.100 bài xanh, ba bài MySQL qua trên database tạm.
+
+Còn nợ: Trợ lý web và bot chưa có ngân sách đọc công thức; kênh truy vấn quản trị của bot vẫn đọc được mọi bảng; chốt chặn sổ nhớ theo chữ khá thô (ghi chú nhắc định mức bao bì cũ cũng bị từ chối); hai tệp công cụ còn hơn 200 dòng. Chưa thử trên dev với khóa MCP thật.
+Mã nguồn: backend/app/modules/assistant/tools/product_bom_tool.py, product_master_tool.py, agent_hub/ (mcp, mcp_log, policy), core/ai_write_deny_tables.py; kế hoạch ở doc/erp/san-xuat/plans/261214-cong-cu-mcp-san-pham-duoc-cr-821/.
+Commit: nhánh feature-product.
+
+## duoc-CR-820-san-pham-huong-dan-su-dung | Sản xuất: bài hướng dẫn sử dụng Help Center cho phần Sản phẩm, tab Định mức, Mã nhà cung cấp, Lịch sử thay đổi và màn Duyệt mã nhà cung cấp
+- status: xong
+- date: 2026-12-14
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phần Sản phẩm đã có màn xem định mức, cặp mã nhà cung cấp, lịch sử thay đổi, màn duyệt và dòng thông báo ghi thời gian xem công thức (duoc-CR-817, duoc-CR-818) nhưng nhân viên phòng Sản xuất, Thu mua và Pháp lý chưa có bài hướng dẫn nào để đọc.
+
+**Đã làm**
+- Viết một thẻ phân hệ **Hướng dẫn sử dụng Sản phẩm: định mức và mã nhà cung cấp** với chín bài theo tác vụ: xem định mức của một mã (bản, dòng thành phần, cảnh báo, bung lượng thử, xuất Excel); cho bản lên hiệu lực, đặt mặc định, hết hiệu lực (kể cả bản thay thế); khai cặp mã nhà cung cấp và điền quy đổi đơn vị theo câu *1 [đơn vị họ] = [số] [đơn vị mình]* lấy từ báo giá hay phiếu giao của họ; duyệt, ngưng, mở lại cặp mã kèm bảng lỗi duyệt cả lô; màn **Duyệt mã nhà cung cấp**; đọc lịch sử thay đổi và vì sao có ô *đã che*, *Không đủ quyền xem*; hệ thống ghi thời gian xem công thức (nói đúng như lời thông báo trên màn, có mục dành cho quản trị về bảng *Ai đã xem bản này* và công tắc); ai thấy gì theo quyền và vai mẫu; bảng lỗi thường gặp.
+- Mỗi bài ghi rõ phần **chưa có** (màn tạo và sửa bản định mức, tra ngược, so hai bản, phiếu in, chỗ cho người thường tự xem số đo của mình) để không hứa tính năng chưa làm.
+- Viết tài liệu chức năng song song, thêm dòng vào mục lục chức năng và hai bảng README (phân hệ Sản xuất và thư mục tài liệu chức năng).
+
+**Kết quả:** seed chạy hai lần trên máy local không lỗi, dựng đúng 10 bài (một thẻ gốc cộng chín bài con, độ dài 2.700 đến 7.000 ký tự mỗi bài), tiêu đề không trùng bài nào đang có, không có khóa hay ký tự cấm, mọi liên kết chéo đều trỏ đúng bài; cổng kiểm tài liệu không có lỗi mới. Nhãn nút lấy từ mã giao diện, chưa soát bằng mắt trên dev vì nhánh feature-product chưa gộp lên dev.
+
+**Còn lại:** chưa nạp lại chỉ mục Trợ lý AI (cờ AI_RAG_ENABLED tắt và máy local không có dịch vụ vector), cần chạy trên dev sau khi gộp erp-v2; chưa thêm mục vào trang Có gì mới vì số phiên bản dùng chung với nhánh erp-v2 và tính năng chưa lên dev; chưa có cẩm nang riêng cho Trợ lý AI về phần Sản xuất. Chưa commit.
+
+Mã nguồn: backend/scripts/seed_help_san_pham_dinh_muc_ma_ncc_cr820.py; doc/erp/san-xuat/chuc-nang/17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md.
+Commit: chưa.
 ## bao-CR-820-chuoi-migration-tu-db-trong | Nền tảng: chuỗi migration chạy được từ DB trống, kèm lệnh kiểm một bước
 - status: xong
 - date: 2026-12-14
@@ -620,6 +808,9 @@ phiếu, xác nhận xuất có cột *Thực xuất*, nhận hàng dùng đư�
 Hủy từ màn Tồn kho, hàng đã vào kho Hủy chỉ ra bằng phiếu xuất hủy kèm biên bản; in phiếu (mẫu mở sẵn và mẫu đổi được, ba cách in,
 ai ký ô nào, bộ hai tờ bản đi đường / bản lưu, ô *In giá*, phiếu nháp, phiếu đã hủy, số có dấu ở mẫu chung); câu hay hỏi. Tệp
 `doc/erp/kho/chuc-nang/06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`.
+Đối chiếu trên màn thật (local): thêm nhãn *Gửi đi (hai bước)*, nút *Đồng ý xác nhận*, giới hạn số Thực xuất, hộp hủy (lý do, ngày
+phiếu hủy, người hủy phải khác người lập), chuông chỉ tới thủ kho đã gán ở kho đến, dòng *tạm tính* trên bản in nháp, nút *In /
+Lưu PDF*. Phiếu thử PC20173 (ghi chú TT1512D) đã xác nhận xuất, chưa hủy được bằng tài khoản lập phiếu.
 
 ### bao-CR-810-hdsd-vai-thu-kho | Bản nháp hướng dẫn giao việc thủ kho và người duyệt phiếu kho
 - status: nháp, chưa đưa lên Trung tâm trợ giúp

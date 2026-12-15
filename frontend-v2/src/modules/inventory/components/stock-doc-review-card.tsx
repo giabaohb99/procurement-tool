@@ -1,6 +1,11 @@
-import { Loader2, RotateCcw, TriangleAlert } from 'lucide-react'
+import { Loader2, RotateCcw, TriangleAlert, Undo2 } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
+import { useAuthStore } from '@/core/auth/auth-store'
 import { ApprovalTrailCard } from '@/modules/approval/components/approval-trail-card'
+import { useApprovalTrail } from '@/modules/approval/hooks/use-approvals'
+import { appRoutes } from '@/shared/constants/app-routes'
 import { STOCK_DOC_STATUS_CODE } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -8,6 +13,8 @@ import { formatDateTime } from '@/shared/utils/format-date'
 import type { StockDoc } from '../types/stock-doc'
 import { siteSubLabel } from '../utils/warehouse-label'
 import { displayDocNo } from '../utils/stock-doc-form'
+import { canWithdrawStockReview } from '../utils/stock-review-withdraw'
+import { StockDocWithdrawDialog } from './stock-doc-withdraw-dialog'
 import { isSendDoc } from './transit-steps'
 
 interface StockDocReviewCardProps {
@@ -61,6 +68,18 @@ export function StockDocReviewCard({ doc, canRestart, restarting, onRestart }: S
   const review = doc.review
   const steps = buildWarehouseSteps(doc)
   const showRestart = canRestart && Boolean(review?.can_restart)
+  //  Agent 2 chốt 15/12: `review = null` là phiếu không thuộc diện duyệt (không ghi gì); phiếu nhận / hao hụt của chuyến mang
+  //  phiên của phiếu gửi (`send_doc_id`); `instance_id` trống là phiếu thuộc diện mà chưa có phiên.
+  const sendDocId = review?.send_doc_id ?? null
+  const showNoFlow = Boolean(review) && !sendDocId && (!review?.instance_id || Boolean(review?.can_restart))
+  const stopped = Boolean(review?.instance_id) && Boolean(review?.can_restart)
+  //  Rút chỉ trên phiếu giữ phiên (phiếu nhận của chuyến mượn phiên của phiếu gửi thì rút ở phiếu gửi). Cùng khóa query với
+  //  `ApprovalTrailCard` bên dưới nên không thêm lượt gọi.
+  const ownInstanceId = !sendDocId ? (review?.instance_id ?? undefined) : undefined
+  const { data: trail } = useApprovalTrail(ownInstanceId)
+  const employeeId = useAuthStore((state) => state.user?.employee_id)
+  const canWithdraw = Boolean(ownInstanceId) && canWithdrawStockReview(trail, employeeId)
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
 
   return (
     <div className="space-y-3">
@@ -84,10 +103,21 @@ export function StockDocReviewCard({ doc, canRestart, restarting, onRestart }: S
             Dữ liệu phiếu đã đổi sau khi duyệt.
           </p>
         )}
-        {(!review?.instance_id || review.can_restart) && (
+        {sendDocId ? (
+          <p className="text-sm text-muted-foreground">
+            Chuyến này duyệt một lần trên phiếu gửi{' '}
+            <Link to={appRoutes.inventory.stockDocDetail(sendDocId)} className="text-primary hover:underline">
+              {doc.transit?.send_doc_no || 'phiếu gửi'}
+            </Link>
+            ; các bước duyệt dưới đây là của phiếu đó.
+          </p>
+        ) : null}
+        {showNoFlow && (
           <div className="flex flex-wrap items-center gap-2 rounded-md border border-dashed bg-muted/40 px-3 py-2 text-sm">
             <span className="text-muted-foreground">
-              Phiếu này chưa vào luồng duyệt. Ô kế toán, trưởng bộ phận trên bản in để trống để ký tay.
+              {stopped
+                ? 'Phiên duyệt trước đã dừng. Gửi kiểm duyệt lại để duyệt lần nữa; chưa duyệt xong thì ô ký trên bản in để trống.'
+                : 'Phiếu này chưa vào luồng duyệt. Ô kế toán, trưởng bộ phận trên bản in để trống để ký tay.'}
             </span>
             {showRestart && (
               <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={onRestart} disabled={restarting}>
@@ -97,7 +127,19 @@ export function StockDocReviewCard({ doc, canRestart, restarting, onRestart }: S
             )}
           </div>
         )}
+        {canWithdraw && ownInstanceId ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Bạn trình phiên này và chưa ai duyệt, có thể rút lại.</span>
+            <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => setWithdrawOpen(true)}>
+              <Undo2 className="size-4" />
+              Rút phiên duyệt
+            </Button>
+          </div>
+        ) : null}
       </Card>
+      {withdrawOpen && ownInstanceId ? (
+        <StockDocWithdrawDialog instanceId={ownInstanceId} open onOpenChange={setWithdrawOpen} />
+      ) : null}
       {review?.instance_id ? <ApprovalTrailCard instanceId={review.instance_id} hidePrint /> : null}
     </div>
   )

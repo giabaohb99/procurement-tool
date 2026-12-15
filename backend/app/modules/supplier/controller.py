@@ -23,13 +23,15 @@ def list_suppliers(
     user=Depends(require("supplier", "read")),
 ):
     """Danh sách nhà cung cấp, có lọc, sắp xếp và phân trang."""
-    query = apply_filters(db.query(Supplier), Supplier, request, service.FILTERABLE)
-    query = apply_sort_from_request(query, Supplier, request)
-    total, items = service.list_suppliers(db, query, pg)
-    return success({
-        "total": total,
-        "items": [SupplierOut.model_validate(i).model_dump() for i in items],
-    })
+    def compute():
+        query = apply_filters(db.query(Supplier), Supplier, request, service.FILTERABLE)
+        query = apply_sort_from_request(query, Supplier, request)
+        total, items = service.list_suppliers(db, query, pg)
+        return {"total": total, "items": [SupplierOut.model_validate(i).model_dump() for i in items]}
+
+    # duoc-CR-823: đệm đọc có phiên bản (ô chọn nhà cung cấp); `supplier` khai PUBLIC nên dùng chung được.
+    from app.core.catalog_read_cache import cached_list
+    return success(cached_list(db, "supplier", "supplier", request, compute, tuple(service.FILTERABLE)))
 
 
 @router.get("/{sid}")

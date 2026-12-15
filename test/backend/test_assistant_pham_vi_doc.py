@@ -129,6 +129,13 @@ TOOL_DANH_MUC = {
     #  kh-AI2-3 — cùng bộ đọc erp_read: route danh sách / chi tiết của màn web (require + apply_scope); diễn đàn mở cho
     #  mọi người đăng nhập, route tự lọc theo đối tượng xem bài.
     "office_read": "đọc phiếu đặt xe / duyệt dấu / tồn kho / bài diễn đàn theo danh sách trắng",
+    #  duoc-CR-821 — phần Sản phẩm: `bom`, `legal_name`, `product`, `supplier` đều khai PUBLIC (không có cột chủ sở hữu), phạm vi là
+    #  "có khóa entity.read hay không" kiểm TRƯỚC khi tra mã; công thức còn gác kênh (chat riêng / MCP nhóm bật), dấu formula_view
+    #  do route ghi. Ca thật ở test_cong_cu_san_pham_cr821_*.
+    "product_bom_card": "định mức đang dùng của một mã — bom.read + product.read, chỉ chat riêng / MCP nhóm bật, qua route thẻ",
+    "product_bom_explode": "bung lượng vật tư theo định mức — bom.read, chỉ chat riêng / MCP nhóm bật, qua route bung lượng",
+    "supplier_item_resolve": "đổi mã nhà cung cấp sang mã của mình — bom.read hoặc supplier.read (như màn cặp mã)",
+    "product_legal_status": "tên pháp lý, hồ sơ, giấy tờ của mã — legal_name.read",
 }
 
 #  CỐ Ý không lọc phạm vi — mỗi dòng phải nói được lý do, nếu không thì nó là lỗ hổng
@@ -208,7 +215,8 @@ def test_moi_tool_deu_phai_duoc_phan_loai(db, monkeypatch):
     #  95 = + `my_work_shifts` / `employee_work_shifts` (duoc-CR-761 — ca làm việc theo ngày của tôi / của nhân sự khác).
     #  96 = + `my_projects` (duoc-CR-763 — dự án / nhóm dự án người hỏi tham gia, cùng luật màn Dự án).
     #  99 = + `packaging_price_impact` / `packaging_price_lookup` / `packaging_product_cost` (duoc-CR-784 — giá bao bì).
-    assert len(thuc_te) == 99, f"số tool đổi ({len(thuc_te)}) — cập nhật tài liệu 02 và 04 kèm theo"
+    #  103 = + `product_bom_card` / `product_bom_explode` / `supplier_item_resolve` / `product_legal_status` (duoc-CR-821 — phần Sản phẩm).
+    assert len(thuc_te) == 103, f"số tool đổi ({len(thuc_te)}) — cập nhật tài liệu 02 và 04 kèm theo"
     da_khai = set(TOOL_GHI) | set(TOOL_CHUNG_TU) | set(TOOL_DANH_MUC) | set(TOOL_KHONG_PHAM_VI)
 
     thieu = sorted(thuc_te - da_khai)

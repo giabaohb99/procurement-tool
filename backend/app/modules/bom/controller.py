@@ -129,9 +129,12 @@ def save_bom_lines(bom_id: int, data: BomLinesSave, db: Session = Depends(get_db
 
     Quyền `bom.write`. Tối đa 200 dòng. Chặn vòng lặp (mã chứa chính nó, trực tiếp hay qua nhiều tầng) và chuỗi quá 10 tầng: 400
     nêu chuỗi mã. Bản đang hiệu lực không sửa dòng, hãy lập bản thay. Gửi lại y nguyên thì không ghi gì.
+    `expected_signature` (tùy chọn) = `lines_signature` của chi tiết lúc mở bản: dòng đã bị người khác sửa từ đó thì 409 câu mở đầu
+    *Nháp này vừa được <người> sửa lúc <HH:MM dd/MM>…* (khác 409 *Đang có người khác lưu*); không gửi thì không kiểm.
     """
     bom_row = _scoped_or_404(db, user, bom_id, "write")
-    changes = line_service.save_lines(db, bom_id, [i.model_dump(exclude_unset=True) for i in data.items], user.id)
+    changes = line_service.save_lines(db, bom_id, [i.model_dump(exclude_unset=True) for i in data.items], user.id,
+                                     data.expected_signature)
     db.refresh(bom_row)
     detail = serialize_bom_detail(db, bom_row)
     detail["changes"] = {"added": changes.added, "updated": changes.updated, "removed": changes.removed}

@@ -43,7 +43,9 @@ export function ProductionDashboardPage() {
   const canUnit = can('unit', 'read')
   const canItemGroup = can('item_group', 'read')
   const canContract = can('contract', 'read')
-  const canAny = canSupplier || canProduct || canUnit || canItemGroup || canContract
+  //  Mục Tổng quan hiện cho cả người chỉ có `bom.read` / `legal_name.read` (duoc-CR-824): họ không có khối số liệu nào nhưng không bị báo thiếu quyền.
+  const canAny =
+    canSupplier || canProduct || canUnit || canItemGroup || canContract || can('bom', 'read') || can('legal_name', 'read')
 
   //  Gọi hook TRƯỚC nhánh trả sớm: React cấm gọi hook có điều kiện. Endpoint chỉ
   //  đòi đăng nhập nên người không có quyền nào cũng chỉ nhận về một gói rỗng,

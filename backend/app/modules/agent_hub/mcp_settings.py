@@ -58,6 +58,13 @@ GROUPS: tuple[ToolGroup, ...] = (
     #  đang bật trên prod, gộp vào đó là mở giá vốn qua MCP mà quản trị không chủ động bật.
     ToolGroup("packaging", "Giá bao bì: tác động giá, giá mua VTBB, chi phí bao bì sản phẩm", False, frozenset({
         "packaging_price_impact", "packaging_price_lookup", "packaging_product_cost"})),
+    #  duoc-CR-821: công thức sản phẩm (nhạy cảm nhất của phần Sản phẩm) — nhóm RIÊNG, tắt mặc định; hai tool còn bị giới hạn
+    #  `formula_per_min` / `formula_per_day` và chỉ chạy ở chat riêng (web, bot) hoặc khi quản trị bật nhóm này cho MCP.
+    ToolGroup("product_bom", "Định mức sản phẩm: thẻ định mức, bung lượng vật tư (công thức, nhạy cảm)", False, frozenset({
+        "product_bom_card", "product_bom_explode"})),
+    #  duoc-CR-821: dữ liệu gốc sản phẩm không phải công thức — đổi mã nhà cung cấp, tình trạng pháp lý. Tắt mặc định.
+    ToolGroup("product_master", "Dữ liệu gốc sản phẩm: đổi mã nhà cung cấp, tình trạng pháp lý", False, frozenset({
+        "supplier_item_resolve", "product_legal_status"})),
     ToolGroup("finance", "Công nợ và thanh toán", False, frozenset({
         "payable_lookup", "payment_request_read", "draft_payment_request"})),
     ToolGroup("document", "Văn thư", False, frozenset({"document_read", "document_search", "approval_flow_lookup"})),
@@ -110,6 +117,9 @@ LIMITS = (
     ("rate_per_ip", "Lượt / phút / IP", "AGENT_MCP_RATE_PER_IP", 0, 20000),
     ("bad_key_per_ip", "Khóa sai / phút / IP", "AGENT_MCP_BAD_KEY_PER_IP", 5, 1000),
     ("row_budget_per_min", "Dòng dữ liệu / phút / khóa (erp_read)", "AGENT_MCP_ROW_BUDGET_PER_MIN", 0, 100000),
+    #  duoc-CR-821: ngân sách đọc công thức (product_bom_card / product_bom_explode); 0 = không chặn chiều đó.
+    ("formula_per_min", "Lượt đọc công thức / phút / khóa", "AGENT_MCP_FORMULA_PER_MIN", 0, 200),
+    ("formula_per_day", "Lượt đọc công thức / ngày / khóa", "AGENT_MCP_FORMULA_PER_DAY", 0, 5000),
     ("log_retention_days", "Số ngày giữ nhật ký chi tiết", "AGENT_MCP_LOG_RETENTION_DAYS", 30, 730),
 )
 

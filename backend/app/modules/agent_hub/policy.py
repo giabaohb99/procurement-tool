@@ -11,6 +11,8 @@ Ba mức:
 """
 from __future__ import annotations
 
+from app.core.ai_write_deny_tables import PRODUCT_TABLE_DENY_PREFIXES
+
 ACT = "act"
 CONFIRM = "confirm"
 REFUSE = "refuse"
@@ -36,11 +38,15 @@ DATA_WRITE_VERBS = ("UPDATE", "INSERT")
 DATA_MAX_ROWS = 500
 #  Bảng bot KHÔNG sửa bằng lệnh dữ liệu, dù đại ca nhờ: tài khoản / phân quyền / nhật ký / sổ của chính bot.
 #  Mấy thứ này đã có màn hình hoặc đường riêng có kiểm quyền; sửa thẳng là lách cổng.
+#  duoc-CR-821: cộng thêm bảng phần Sản phẩm (định mức, cặp mã, pháp lý, phiên xem công thức) từ `core/ai_write_deny_tables.py`.
 DATA_DENY_TABLE_PREFIXES = (
     "tab_user", "tab_role", "tab_permission", "tab_perm", "tab_report_access", "tab_login", "tab_session",
     "tab_setting", "tab_audit", "tab_change_log", "tab_request_log", "tab_system_log", "tab_agent_",
     "alembic_version", "tab_doc_folder_access",
-)
+) + PRODUCT_TABLE_DENY_PREFIXES
+#  GHI NỢ (duoc-CR-821, quyết 11): kênh truy vấn quản trị của bot còn ĐỌC được mọi bảng trừ cột bí mật; chủ bot đã có shell nên
+#  chấp nhận. Muốn chặn ĐỌC: thêm `READ_DENY_TABLE_PREFIXES = DATA_DENY_TABLE_PREFIXES` rồi ở `guardrails.classify_sql` từ chối
+#  SELECT có bảng trùng tiền tố (khoảng 5 dòng). CHƯA bật.
 
 #  ai-CR-086 (đại ca 05/10): việc sửa mã rủi ro <= mức này, kế hoạch không còn câu hỏi → tự duyệt, làm luôn; đại ca
 #  duyệt ở bước "gộp" sau thẻ kết quả. 1 = thấp · 2 = vừa · 3 = cao (tiền / phân quyền / cấu trúc DB / prod: vẫn chờ "duyệt").

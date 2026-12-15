@@ -52,16 +52,17 @@ def _search_chat_history(ctx: ToolContext, args: dict) -> dict:
     from .salary_privacy import is_private_conversation
 
     hits = pm.search_history(ctx.db, _uid(ctx), str(args.get("query") or ""), int(args.get("days") or 30),
-                             hide_salary=not is_private_conversation(ctx))
+                             hide_private=not is_private_conversation(ctx))
     return {"count": len(hits), "messages": hits}
 
 
 def _search_notes(ctx: ToolContext, args: dict) -> dict:
-    from .salary_privacy import is_private_conversation, mentions_salary
+    from .salary_privacy import is_private_conversation, mentions_formula, mentions_salary
 
     hits = pm.search_notes(ctx.db, _uid(ctx), str(args.get("query") or ""))
-    if not is_private_conversation(ctx):   # duoc-CR-757: ghi chú có chữ lương không ra kênh chung
-        hits = [h for h in hits if not mentions_salary(f"{h.get('title', '')} {h.get('text', '')}")]
+    if not is_private_conversation(ctx):   # duoc-CR-757: ghi chú có chữ lương không ra kênh chung; duoc-CR-821: cả công thức
+        hits = [h for h in hits if not (mentions_salary(f"{h.get('title', '')} {h.get('text', '')}")
+                                        or mentions_formula(f"{h.get('title', '')} {h.get('text', '')}"))]
     return {"count": len(hits), "notes": hits}
 
 

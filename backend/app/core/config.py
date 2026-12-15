@@ -179,6 +179,8 @@ class Settings(BaseSettings):
     FORMULA_VIEW_TIMING_ENABLED: bool = True
     #  bao-CR-810 — Kho sản xuất, luật 21: phiếu điều chỉnh, phiếu xuất hủy, việc hủy phiếu phải do người KHÁC người lập làm.
     STOCK_DISTINCT_CONFIRMER: bool = True
+    #  duoc-CR-825 (P8 phần Sản phẩm): cụm Giá nguyên vật liệu đọc định mức bảng chung `tab_bom` thay vì `tab_packaging_bom`. MẶC ĐỊNH TẮT.
+    PACKAGING_BOM_SOURCE_SHARED: bool = False
     #  bao-CR-810 — luật 19: ghi lùi quá chừng này ngày cần quyền chốt sổ kho `stock.approve`; 0 = không giới hạn.
     STOCK_BACKDATE_DAYS: int = 7
     #  bao-CR-810 — báo cáo tuổi tồn: hai ngưỡng số ngày không nhập, xuất (chậm, không động) và tỷ lệ chi phí lưu kho mỗi tháng (%).
@@ -603,6 +605,8 @@ class Settings(BaseSettings):
     # ai-CR-213 (đại ca lo erp_read nặng máy): ngân sách DỮ LIỆU mỗi phút mỗi khóa cho tool đọc danh sách — đủ thì từ
     # chối kèm lời dặn lọc hẹp, nhật ký ghi "Quá ngân sách dữ liệu". 0 = không chặn.
     AGENT_MCP_ROW_BUDGET_PER_MIN: int = 3000
+    AGENT_MCP_FORMULA_PER_MIN: int = 10     # duoc-CR-821: lượt đọc công thức mỗi phút mỗi khóa
+    AGENT_MCP_FORMULA_PER_DAY: int = 300    # duoc-CR-821: và mỗi ngày
     # ai-CR-018: `doc/` trên máy đại ca (gồm phần CHƯA commit) mount chỉ đọc vào runner. Rỗng =
     # không có; compose của stack bot đặt `/local-docs` cho agent-runner.
     AGENT_LOCAL_DOCS_DIR: str = ""

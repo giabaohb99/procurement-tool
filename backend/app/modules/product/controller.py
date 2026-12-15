@@ -10,6 +10,7 @@ from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped
 
 from . import service
+from .list_filters import apply_product_list_filters
 from .item_role_filter import apply_default_item_role_filter, build_search_condition, validate_item_role_params
 from .model import Product
 from .schema import ProductCreate, ProductOut, ProductUpdate
@@ -17,22 +18,35 @@ from .schema import ProductCreate, ProductOut, ProductUpdate
 router = APIRouter(prefix="/api/products", tags=["product"])
 
 
+def _filtered_query(db: Session, request: Request):
+    """Truy vấn `tab_product` đã áp lọc chữ, lọc số / nhóm và lọc điều kiện — dùng chung cho danh sách và xuất CSV."""
+    query = apply_filters(db.query(Product), Product, request, service.FILTERABLE, service.OPERATOR_FILTERABLE)
+    return apply_product_list_filters(query, request)
+
+
 @router.get("")
 def list_products(
     request: Request,
     search: str = Query("", description="Tìm theo Mã hoặc Tên (LIKE)"),
     pg: dict = Depends(pagination),
+    with_total: bool = Query(True, description="false: bỏ câu đếm, `total` trả null (ô chọn mã không dùng tổng)"),
     db: Session = Depends(get_db),
     user=Depends(require("product", "read")),
 ):
+    """Danh sách mã sản phẩm, có lọc, tìm chữ, sắp xếp và phân trang.
+
+    Quyền `product.read`. Lọc số chính xác (một giá trị, danh sách `1,2` hoặc tham số lặp): `brand_id`, `item_group_id`,
+    `legal_name_id` (`-1` = chưa gắn), `biz_status`, `design_status`, `legal_status`, `item_role`; sai kiểu thì 422.
+    `item_group` (chữ) so khớp bằng. Không gửi `item_role` thì chỉ hiện loại mã 0, 1, 2 (Thu mua).
+    """
     validate_item_role_params(request)
-    query = apply_filters(db.query(Product), Product, request, service.FILTERABLE)
+    query = _filtered_query(db, request)
     # duoc-CR-809: Thu mua chỉ thấy loại mã 0, 1, 2 trừ khi người gọi tự chọn loại mã
     query = apply_default_item_role_filter(query, request)
     if search.strip():
         query = query.filter(build_search_condition(search))
     query = apply_sort_from_request(query, Product, request)
-    total, items = service.list_products(db, query, pg)
+    total, items = service.list_products(db, query, pg, with_total)
     rows = [ProductOut.model_validate(i).model_dump() for i in items]
     # Gắn thumbnail_url = ảnh sort_order nhỏ nhất mỗi SP (batch 1 query/trang, không N+1)
     from app.modules.attachment.model import FileLink, StoredFile
@@ -118,7 +132,7 @@ def export_products_csv(
     from .model import Product
     
     validate_item_role_params(request)
-    query = apply_filters(db.query(Product), Product, request, service.FILTERABLE)
+    query = _filtered_query(db, request)
     query = apply_default_item_role_filter(query, request)   # duoc-CR-809: cùng tập với danh sách
     # duoc-CR-660: xuất file phải cùng phạm vi với danh sách (hôm nay khai PUBLIC; sau này đổi phạm vi là tự theo)
     query = apply_scope(query, Product, "product", user, get_perm_profile(db, user), "export")

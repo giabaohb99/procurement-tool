@@ -7,6 +7,7 @@ import { useDepartments } from '@/modules/hr/hooks/use-departments'
 import { useStockReasons, useStockWarehouses } from '@/modules/inventory/hooks/use-stock-catalog'
 import type { Employee } from '@/modules/hr/types/employee'
 import type { ConditionChoice } from '@/shared/condition-builder/condition-rule'
+import { WAREHOUSE_LEVEL_CODE } from '@/shared/constants/statuses'
 import type { ConditionFieldDef } from '../config/condition-fields'
 
 /**
@@ -55,10 +56,19 @@ export function useConditionChoices(employees: Employee[], entity = '') {
             label: item.full_name,
             hint: item.code,
           }))
-        case 'warehouse':
+        //  `warehouse_id` của bối cảnh là kho vật lý (cấp 1); kho con ghi kèm kho vật lý chứa nó.
+        case 'warehouse_site':
           return (warehouses?.items ?? [])
-            .filter((item) => item.is_active)
+            .filter((item) => item.is_active && item.level === WAREHOUSE_LEVEL_CODE.SITE)
             .map((item) => ({ id: item.id, label: item.name, hint: item.code }))
+        case 'warehouse_sub':
+          return (warehouses?.items ?? [])
+            .filter((item) => item.is_active && item.level === WAREHOUSE_LEVEL_CODE.SUB)
+            .map((item) => ({
+              id: item.id,
+              label: item.parent_name ? `${item.parent_name} › ${item.name}` : item.name,
+              hint: item.code,
+            }))
         case 'stock_reason':
           return (stockReasons?.items ?? [])
             .filter((item) => item.is_active)

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -134,14 +135,23 @@ describe('ProductBomTab', () => {
     expect(screen.getByRole('button', { name: 'Lên hiệu lực' })).toBeInTheDocument()
   })
 
-  it('Hết hiệu lực: lý do trống không gửi được, lý do bị chặn ở 200 ký tự', () => {
+  it('Hết hiệu lực (trong menu ba chấm): lý do trống không gửi được, lý do bị chặn ở 200 ký tự', async () => {
     state.perms = new Set(['bom.read', 'bom.approve'])
     renderTab()
-    fireEvent.click(screen.getByRole('button', { name: 'Hết hiệu lực' }))
-    const dialog = screen.getByRole('dialog')
+    expect(screen.queryByRole('button', { name: 'Hết hiệu lực' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Thao tác khác' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Hết hiệu lực/ }))
+    const dialog = await screen.findByRole('dialog')
     const confirmButton = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Hết hiệu lực') as HTMLButtonElement
     expect(confirmButton).toBeDisabled()
     expect(screen.getByRole('textbox')).toHaveAttribute('maxlength', '200')
+  })
+
+  it('chip bản: bấm chip đổi bản đang mở, bản mặc định có cờ', () => {
+    renderTab()
+    expect(screen.getAllByText('Mặc định').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: /Bản 2/ }))
+    expect(state.detailIds.at(-1)).toBe(2)
   })
 
   it('bung chỉ chạy khi bấm, một tầng gửi levels=1', async () => {

@@ -18,4 +18,5 @@ product_brand_router = make_crud_router(
     "/api/product-brands", "product", ProductBrand,
     ProductBrandCreate, ProductBrandUpdate, ProductBrandOut, ["code", "name", "is_active"],
     unique_field="code", csv_headers=None,
-    reference_entity="product_brand", api_label="thương hiệu hàng hóa", audit_entity="product_brand")
+    reference_entity="product_brand", api_label="thương hiệu hàng hóa", audit_entity="product_brand",
+    read_cache_group="product_brand")   # duoc-CR-823

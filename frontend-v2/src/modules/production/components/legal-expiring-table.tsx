@@ -1,0 +1,158 @@
+import { useMemo } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+
+import { appConfig } from '@/core/config/app-config'
+import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { appRoutes } from '@/shared/constants/app-routes'
+import { LEGAL_DOC_TYPE } from '@/shared/constants/statuses'
+import { useSetUrlParams } from '@/shared/hooks/use-url-param-state'
+import { splitMultiValue } from '@/shared/hooks/use-url-multi-param'
+import { Button } from '@/shared/ui/button'
+import { Label } from '@/shared/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { Switch } from '@/shared/ui/switch'
+import { formatDate } from '@/shared/utils/format-date'
+import { useLegalDocumentsExpiring } from '../hooks/use-legal-names'
+import type { LegalExpiringParams, LegalExpiringRow } from '../types/legal'
+import { DaysLeftCell } from './expiry-cells'
+import { ExpiryStateBadge } from './legal-state-badge'
+
+/** Tham số trên URL của tab (không đè tham số của tab danh sách tên). */
+const P = { within: 'within', states: 'states', docType: 'dtype', allBiz: 'allbiz', page: 'epage', size: 'esize' }
+const ALL = 'all'
+const WITHIN_OPTIONS = [30, 60, 90, 180, 365]
+/** Bốn giá trị `state` máy chủ nhận; không chọn giá trị nào là mặc định của máy chủ (sắp hết hạn, đang gia hạn, hết hạn). */
+const STATE_CHIPS = [
+  { value: 'soon', label: 'Sắp hết hạn' },
+  { value: 'expired', label: 'Hết hạn' },
+  { value: 'renewing', label: 'Đang gia hạn' },
+  { value: 'missing_date', label: 'Thiếu ngày' },
+] as const
+
+/** Số nguyên dương từ URL gõ tay (1,5 hay chữ thì về mặc định, khỏi ăn 422). */
+const positiveInt = (raw: string | null, fallback: number) => (Number.isInteger(Number(raw)) && Number(raw) >= 1 ? Number(raw) : fallback)
+
+const targetOf = (r: LegalExpiringRow) => `${appRoutes.production.legalNameDetail(r.legal_name_id)}?doc=${r.id}#record-${r.legal_record_id}`
+
+/**
+ * Tab *Giấy sắp hết hạn* (B11) của màn Tên pháp lý. Gọi `/api/legal-documents/expiring` qua hàm RIÊNG `listLegalDocumentsExpiring`
+ * (không dùng hàm của màn *Hạn giấy tờ nơi gia công*); bộ lọc và trang nằm trên URL, đổi bộ lọc thì về trang 1. Ô *Trong N ngày* mặc định
+ * để trống cho máy chủ dùng ngưỡng ở Cấu hình hệ thống và hiện con số máy chủ đã dùng. Bấm dòng mở hồ sơ của tên, cuộn tới hồ sơ và tô giấy đó.
+ */
+export function LegalExpiringTable() {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const setUrl = useSetUrlParams()
+  const statesRaw = searchParams.get(P.states) ?? ''
+  //  Đường dẫn do người gõ tay: giá trị lạ bị bỏ ở đây, khỏi gửi lên rồi ăn 422 của máy chủ (`state` chỉ nhận bốn giá trị).
+  const states = useMemo(() => splitMultiValue(statesRaw).filter((s) => STATE_CHIPS.some((c) => c.value === s)), [statesRaw])
+  const withinRaw = Number(searchParams.get(P.within))
+  const within = Number.isInteger(withinRaw) && withinRaw >= 1 && withinRaw <= 3650 ? String(withinRaw) : ''
+  const docTypeRaw = searchParams.get(P.docType) ?? ALL
+  const docType = LEGAL_DOC_TYPE.some((o) => o.value === docTypeRaw) ? docTypeRaw : ALL
+  const allBiz = searchParams.get(P.allBiz) === '1'
+  const page = positiveInt(searchParams.get(P.page), 1)
+  //  Máy chủ chỉ nhận `size` từ 1 đến 200 (quá là 422).
+  const pageSize = Math.min(200, positiveInt(searchParams.get(P.size), appConfig.defaultPageSize))
+
+  const params: LegalExpiringParams = {
+    within_days: within ? Number(within) : undefined,
+    state: states.length > 0 ? states : undefined,
+    doc_type: docType === ALL ? undefined : Number(docType),
+    only_in_business: allBiz ? false : undefined,
+    page,
+    size: pageSize,
+  }
+  const filtered = Boolean(within) || states.length > 0 || docType !== ALL || allBiz
+  const { data, isLoading, isError, refetch } = useLegalDocumentsExpiring(params)
+  //  Đổi bộ lọc là về trang 1 trong CÙNG một lượt ghi URL (ghi hai lần thì lần sau đè lần trước).
+  const setFilter = (next: Record<string, string | null>) => setUrl({ ...next, [P.page]: null })
+
+  const columns = useMemo<DataTableColumn<LegalExpiringRow>[]>(
+    () => [
+      {
+        key: 'legal_name', header: 'Tên pháp lý / hồ sơ', width: 230, wrap: true, hideable: false,
+        cell: (r) => (<div><div className="font-medium">{r.legal_name}</div><div className="text-xs text-muted-foreground">{r.legal_name_code} · hồ sơ số {r.record_no}</div></div>),
+      },
+      { key: 'doc_type', header: 'Loại giấy', width: 160, wrap: true, cell: (r) => r.doc_type_label },
+      { key: 'doc_no', header: 'Số giấy', width: 110, wrap: true, cell: (r) => r.doc_no },
+      { key: 'valid_to', header: 'Ngày hết hạn', width: 105, cell: (r) => formatDate(r.valid_to ?? '') },
+      { key: 'days_left', header: 'Còn lại', width: 150, cell: (r) => <DaysLeftCell days={r.days_left} state={r.state} /> },
+      { key: 'state', header: 'Tình trạng', width: 135, cell: (r) => <ExpiryStateBadge state={r.state} label={r.state_label} /> },
+      { key: 'renewal_note', header: 'Ghi chú gia hạn', width: 130, wrap: true, cell: (r) => r.renewal_note },
+      { key: 'affected', header: 'Mã bị ảnh hưởng', width: 100, align: 'right', cell: (r) => (r.affected_products ? r.affected_products : '') },
+    ],
+    [],
+  )
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={within || ALL} onValueChange={(v) => setFilter({ [P.within]: v === ALL ? null : v })}>
+          <SelectTrigger className="h-9 w-full text-xs md:w-52" aria-label="Trong số ngày">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>{data && !within ? `Theo cấu hình (${data.within_days} ngày)` : 'Theo cấu hình hệ thống'}</SelectItem>
+            {WITHIN_OPTIONS.map((d) => <SelectItem key={d} value={String(d)}>Trong {d} ngày</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={docType} onValueChange={(v) => setFilter({ [P.docType]: v === ALL ? null : v })}>
+          <SelectTrigger className="h-9 w-full text-xs md:w-56" aria-label="Loại giấy">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>Mọi loại giấy</SelectItem>
+            {LEGAL_DOC_TYPE.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <div className="flex items-center gap-2">
+          <Switch id="legal-expiring-in-business" checked={!allBiz} onCheckedChange={(on) => setFilter({ [P.allBiz]: on ? null : '1' })} />
+          <Label htmlFor="legal-expiring-in-business" className="text-xs">Chỉ hồ sơ đang kinh doanh</Label>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Tình trạng">
+        <span className="text-xs text-muted-foreground">Tình trạng:</span>
+        {STATE_CHIPS.map((c) => {
+          const on = states.includes(c.value)
+          return (
+            <Button key={c.value} type="button" size="sm" variant={on ? 'default' : 'outline'} aria-pressed={on} className="h-7 text-xs"
+              onClick={() => setFilter({ [P.states]: (on ? states.filter((s) => s !== c.value) : [...states, c.value]).join(',') || null })}>
+              {c.label}
+            </Button>
+          )
+        })}
+        {states.length === 0 && <span className="text-xs text-muted-foreground">(mặc định: sắp hết hạn, đang gia hạn, hết hạn)</span>}
+      </div>
+      <DataTable
+        columns={columns}
+        rows={data?.items}
+        getRowId={(r) => r.id}
+        idColumn={false}
+        isLoading={isLoading}
+        isError={isError}
+        onRefresh={() => void refetch()}
+        onRowClick={(r) => void navigate(targetOf(r))}
+        storageKey="production.legal-expiring"
+        emptyMessage={filtered ? 'Không có giấy pháp lý nào khớp bộ lọc này.' : 'Chưa có giấy pháp lý nào sắp hết hạn, hết hạn hoặc đang gia hạn.'}
+        mobileCard={(r) => (
+          <div className="space-y-1">
+            <div className="font-medium">{r.legal_name}</div>
+            <div className="text-xs text-muted-foreground">{r.doc_type_label}{r.doc_no ? ` · ${r.doc_no}` : ''}</div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span>{formatDate(r.valid_to ?? '')}</span>
+              <DaysLeftCell days={r.days_left} state={r.state} />
+              <ExpiryStateBadge state={r.state} label={r.state_label} />
+            </div>
+          </div>
+        )}
+        pagination={{
+          page, pageSize, total: data?.total ?? 0,
+          onPageChange: (next) => setUrl({ [P.page]: next > 1 ? String(next) : null }),
+          onPageSizeChange: (size) => setUrl({ [P.size]: String(size), [P.page]: null }),
+          unitLabel: 'giấy',
+        }}
+      />
+    </div>
+  )
+}

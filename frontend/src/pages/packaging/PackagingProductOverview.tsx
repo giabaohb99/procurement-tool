@@ -23,6 +23,7 @@ import { nextSort } from '../../utils/packaging-query'
 import { OVERVIEW_URL_KEYS, overviewScreenToSearch, searchToOverviewScreen } from '../../utils/packaging-screen-url'
 import { useSearchSyncToUrl } from '../../hooks/useSearchSyncToUrl'
 import '../../components/packaging/packaging.css'
+import PackagingBomSourceNotice from '../../components/packaging/PackagingBomSourceNotice'
 
 /** "% chênh" và "Xu hướng" đứng ngay sau các cột chi phí — Tác động giá không có. */
 const EXTRA_COLUMNS: TableColumn<PackagingImpactProduct>[] = [
@@ -104,6 +105,7 @@ export default function PackagingProductOverview() {
           </button>
         )}
       </div>
+      <PackagingBomSourceNotice />
 
       <div className="card table-card">
         {/* Thanh lọc nằm CÙNG hàng với nút Cột / Tải lại của bảng (người chủ báo dải trống giữa hai hàng, 25/11/2026). */}

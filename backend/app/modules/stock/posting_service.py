@@ -51,10 +51,35 @@ _OWN = int(StockOwner.OWN)
 
 
 RETRIES = _RETRIES
+BUSY = "Đang có người ghi cùng lúc, bấm lại"
 
 
 class ConcurrentWrite(Exception):
     """Hai giao dịch cùng tạo một dòng tồn: giao dịch đã lùi, nơi gọi lập lại cả bước (`post_stock_doc(retry=False)`)."""
+
+
+def _mysql_code(exc: Exception) -> int | None:
+    args = getattr(getattr(exc, "orig", None), "args", ()) or ()
+    return args[0] if args else None
+
+
+def is_lock_conflict(exc: Exception) -> bool:
+    """Kẹt khóa MySQL (1213) ở BẤT KỲ câu nào của lượt ghi (bản rà lại phần A, K1 đến K3): khóa chia sẻ đếm chuyến khóa cả
+    khoảng trống chỉ mục, hai lượt nhận hai chuyến khác nhau có thể kẹt nhau ở câu chèn phiếu. MySQL lùi ngay một bên: lùi giao
+    dịch và chạy lại cả lượt."""
+    return isinstance(exc, OperationalError) and _mysql_code(exc) == 1213
+
+
+def check_lock_error(db: Session, exc: Exception) -> None:
+    """Phân loại lỗi `OperationalError` của một lượt ghi: 1213 thì trả về để nơi gọi chạy lại; 1205 (chờ khóa quá
+    `innodb_lock_wait_timeout`, 50 giây) thì lùi và trả 409 NGAY, vì chạy lại ba lượt có thể quá thời gian chờ của proxy (bản rà
+    lại phần A lượt 3, L3-H1); lỗi khác ném lại."""
+    if is_lock_conflict(exc):
+        return
+    if isinstance(exc, OperationalError) and _mysql_code(exc) == 1205:
+        db.rollback()
+        raise HTTPException(409, BUSY) from None
+    raise exc
 
 
 class _Retry(Exception):
@@ -812,12 +837,14 @@ def post_stock_doc(db: Session, doc_id: int, actor_id: int, *, acknowledged: boo
     for attempt in range(_RETRIES):
         try:
             return _post_once(db, doc_id, actor_id, acknowledged, enforce_maker_checker, may_backdate, actual_qty)
-        except _Retry:
+        except (_Retry, OperationalError) as exc:
+            if isinstance(exc, OperationalError):
+                check_lock_error(db, exc)
             db.rollback()
             if not retry:
                 raise ConcurrentWrite() from None
             if attempt == _RETRIES - 1:
-                raise HTTPException(409, "Kho đang có người khác ghi cùng lúc, thử lại") from None
+                raise HTTPException(409, BUSY) from None
     raise AssertionError("không tới được đây")
 
 
@@ -973,10 +1000,12 @@ def cancel_stock_doc(db: Session, doc_id: int, actor_id: int, reason_text: str, 
     for attempt in range(_RETRIES):
         try:
             return _cancel_once(db, doc_id, actor_id, reason_text, on_date, allow_auto)
-        except _Retry:
+        except (_Retry, OperationalError) as exc:
+            if isinstance(exc, OperationalError):
+                check_lock_error(db, exc)
             db.rollback()
             if attempt == _RETRIES - 1:
-                raise HTTPException(409, "Kho đang có người khác ghi cùng lúc, thử lại") from None
+                raise HTTPException(409, BUSY) from None
     raise AssertionError("không tới được đây")
 
 

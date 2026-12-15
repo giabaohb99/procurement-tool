@@ -10,6 +10,7 @@ import { filenameFromContentDisposition } from '@/core/api/download-file'
 
 import { readBlobErrorMessage } from './customs-api'
 import type {
+  PackagingBomSource,
   PackagingCodeOptionScope,
   PackagingCodeOption,
   PackagingFgOption,
@@ -143,6 +144,11 @@ export async function exportPackagingMaterialHistory(params: PackagingMaterialHi
   } catch (error) {
     throw new Error(await readBlobErrorMessage(error), { cause: error })
   }
+}
+
+/** duoc-CR-825 — nguồn định mức của cụm: `shared` = công tắc bật, `uncovered` = số mã bảng cũ chưa phủ (0 khi tắt). */
+export async function fetchPackagingBomSource(): Promise<PackagingBomSource> {
+  return apiGet<PackagingBomSource>(`${BASE}/bom-source`)
 }
 
 /** Sản phẩm (mã HH) có định mức bao bì — nạp một lần cho ô chọn của chế độ "Theo mã sản phẩm". */

@@ -25,7 +25,12 @@ export function getCrudDetailKey(apiPath: string, id: string | number | undefine
   return ['crud', apiPath, 'detail', id] as const
 }
 
-export function useCrudList<T>(apiPath: string, params: ListParams = {}) {
+/**
+ * `staleTime` (duoc-CR-823): bảng nhiều người mở, ít đổi (vd Sản phẩm) khai `CrudConfig.listStaleTime` để quay lại tab
+ * trong khoảng đó không gọi lại. Ghi qua `useCrudSave` / `useCrudDelete` vẫn làm mới ngay (invalidate bỏ qua staleTime).
+ * Bỏ trống = mặc định của `query-client.ts`.
+ */
+export function useCrudList<T>(apiPath: string, params: ListParams = {}, options: { staleTime?: number } = {}) {
   const query: ListParams = {
     page: 1,
     page_size: appConfig.defaultPageSize,
@@ -36,6 +41,7 @@ export function useCrudList<T>(apiPath: string, params: ListParams = {}) {
     queryKey: getCrudQueryKey(apiPath, query),
     queryFn: () => apiGet<PaginatedResult<T>>(apiPath, { params: query }),
     placeholderData: keepPreviousData,
+    ...(options.staleTime !== undefined && { staleTime: options.staleTime }),
   })
 }
 

@@ -615,6 +615,7 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
                                                   PoReceiptDelta.state == _PENDING).all():
             r.state, r.error, r.updated_by = _DONE, "", actor_id
         db.commit()
+        _after_review_event(db, "start", doc_id, actor_id)
         return True
     total = sum((_dec(r.qty_delta) for r in rows), ZERO)
     if total == 0:
@@ -655,6 +656,8 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
             raise _sync_error(result.errors, "Không hủy được phiếu tự sinh", po_id, old_doc.id)
         rows = _group_rows(db, po_id, delivery_id, warehouse_code, lock=True, only_ids=locked)
         _mark_done(rows, actor_id)
+        cancelled_id = old_doc.id
+        cancel_reason = f"Thu mua giảm số nhận ĐMH {po.code} lần giao {delivery.delivery_no}"
         rest = q - decrease
         if rest != 0:
             db.add(PoReceiptDelta(
@@ -663,6 +666,7 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
                 warehouse_code=warehouse.code[:50], receipt_date=old_date if rest > 0 else when, qty_delta=rest,
                 cause=int(ReceiptDeltaCause.REMAINDER), state=_PENDING, created_by=actor_id, updated_by=actor_id))
         db.commit()
+        _after_review_event(db, "close", cancelled_id, actor_id, cancel_reason)
         return True
     doc = _create_auto_doc(db, po, delivery, item, warehouse, product, company_id, decrease, when, actor_id, decrease=True)
     rows = _group_rows(db, po_id, delivery_id, warehouse_code, lock=True, only_ids=locked)
@@ -673,6 +677,17 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
         r.stock_doc_id, r.updated_by = doc.id, actor_id
     db.commit()
     return True
+
+
+def _after_review_event(db: Session, kind: str, doc_id: int, actor_id: int, reason: str = "") -> None:
+    """bao-CR-810 phase-02 mục 12 (bản rà duyệt C1, N1): phiếu máy xác nhận theo ĐMH mở phiên duyệt (luồng lọc bằng điều kiện
+    `source_type`), phiếu máy hủy thì đóng phiên đang chạy. Gọi SAU commit; lỗi chỉ ghi log ở cầu nối."""
+    from . import approval_bridge
+
+    if kind == "start":
+        approval_bridge.start_review(db, doc_id, actor_id)
+    else:
+        approval_bridge.close_review(db, doc_id, reason, actor_id)
 
 
 def _write_group_error(db: Session, po_id: int, delivery_id: int, warehouse_code: str, message: str, actor_id: int) -> None:

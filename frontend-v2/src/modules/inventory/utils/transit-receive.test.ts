@@ -195,4 +195,28 @@ describe('lastUsableSubId (bấm thử 15/12)', () => {
     expect(lastUsableSubId([{ id: 1, to_warehouse_name: 'Thành phẩm', posted_at: null, status: posted }], subs)).toBeNull()
     expect(lastUsableSubId([], subs)).toBeNull()
   })
+
+  //  K5: máy chủ đã trả `to_warehouse_id`; so theo id thì hai kho con trùng tên vẫn chọn đúng.
+  it('matches by to_warehouse_id first, even when two subs share the name', () => {
+    const twins = [
+      { id: 81, name: 'Bao bì' },
+      { id: 82, name: 'Bao bì' },
+    ]
+    const followups = [{ id: 1, to_warehouse_id: 82, to_warehouse_name: 'Bao bì', posted_at: '2026-12-15T08:00:00', status: posted }]
+    expect(lastUsableSubId(followups, twins)).toBe(82)
+  })
+
+  it('skips a receive whose id is not a usable sub (the defect doc) and does not fall back to its name', () => {
+    const followups = [
+      { id: 1, to_warehouse_id: 71, to_warehouse_name: 'Bao bì', posted_at: '2026-12-15T07:00:00', status: posted },
+      //  Id 99 là kho con Lỗi (không trong `subs`) dù tên trùng một kho con dùng được: không được lấy theo tên.
+      { id: 2, to_warehouse_id: 99, to_warehouse_name: 'Nguyên liệu', posted_at: '2026-12-15T08:00:00', status: posted },
+    ]
+    expect(lastUsableSubId(followups, subs)).toBe(71)
+  })
+
+  it('falls back to the name when the server sends no id (null or 0)', () => {
+    expect(lastUsableSubId([{ id: 1, to_warehouse_id: null, to_warehouse_name: 'Nguyên liệu', posted_at: null, status: posted }], subs)).toBe(72)
+    expect(lastUsableSubId([{ id: 1, to_warehouse_id: 0, to_warehouse_name: 'Bao bì', posted_at: null, status: posted }], subs)).toBe(71)
+  })
 })

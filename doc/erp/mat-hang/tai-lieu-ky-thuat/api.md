@@ -52,7 +52,7 @@ Mã backend: `product`; danh mục dựng bằng `make_crud_router`: `/api/units
 | GET | `/api/product-brands/{oid}` | Xem một dòng thương hiệu hàng hóa theo id. | `product.read` | `get_scoped` |  |
 | PATCH | `/api/product-brands/{oid}` | Sửa một dòng thương hiệu hàng hóa; chỉ ghi các ô gửi lên, ghi nhật ký. | `product.write` | `get_scoped` |  |
 | DELETE | `/api/product-brands/{oid}` | Xóa một dòng thương hiệu hàng hóa; danh mục có xóa mềm thì chỉ đánh dấu, đang được nơi khác dùng thì chặn. | `product.delete` | `get_scoped` |  |
-| GET | `/api/products` | list products | `product.read` |  | tự dò: v2 `dossier`, v2 `inventory`, v2 `procurement`, v2 `production` |
+| GET | `/api/products` | Danh sách mã sản phẩm, có lọc số chính xác, tìm chữ, sắp xếp và phân trang; `with_total=false` bỏ câu đếm. | `product.read` |  | tự dò: v2 `dossier`, v2 `inventory`, v2 `procurement`, v2 `production` |
 | POST | `/api/products` | create product | `product.create` |  | tự dò: v2 `dossier`, v2 `inventory`, v2 `procurement`, v2 `production` |
 | DELETE | `/api/products` | bulk delete products | `product.delete` | `apply_scope` | tự dò: v2 `dossier`, v2 `inventory`, v2 `procurement`, v2 `production` |
 | GET | `/api/products/export/csv` | export products csv | `product.export` | `apply_scope` |  |
@@ -94,6 +94,10 @@ Ghi chú phạm vi `POST /api/products/{pid}/status`: gác `product.write` kể 
 
 `GET /api/products` và `GET /api/products/export/csv` (duoc-CR-809): **mặc định chỉ trả loại mã 0, 1, 2** (Thu mua). Muốn thấy loại khác thì gửi `item_role=<số>`, `item_roles=3,4` hoặc `item_role__in=3,4,5` (tham số rỗng coi như không gửi). Tìm chữ `search` khớp mã, tên, mã HH, tên HH như cũ, cộng tên không dấu theo tên nhãn hiệu, tên hóa đơn (`search_text`). Cùng quy tắc loại mã cho xuất Excel chung, số đếm trang chủ và ba công cụ AI tìm mã. Các đường tra đúng mã (`GET /api/products/{pid}`, nhập, chống trùng, lịch sử mua, Giá NVL) KHÔNG lọc.
 
+**Lọc số của `GET /api/products` và xuất CSV (duoc-CR-823).** `brand_id`, `item_group_id`, `legal_name_id`, `biz_status`, `design_status`, `legal_status`, `item_role` so khớp **chính xác**; mỗi tham số nhận một giá trị, danh sách `1,2` hoặc tham số lặp (`?item_role=1&item_role=2`), tối đa 50 giá trị. Sai kiểu (không phải số nguyên) là **422**, không bỏ qua im lặng; tham số rỗng coi như không gửi. `0` là giá trị thật; ở ba cột khóa ngoài (`brand_id`, `item_group_id`, `legal_name_id`) `-1` nghĩa là *chưa gắn* (`IS NULL`). Id lạ cho kết quả rỗng. Dạng toán tử (`brand_id__in`, `item_role__ne`...) vẫn chạy. `item_group` (chữ) giữ lại nhưng so khớp **bằng** (không còn LIKE giữa chuỗi: "Nhóm 3" không kéo "Nhóm 30"); muốn chính xác tuyệt đối dùng `item_group_id`. `search` nay là MỘT điều kiện trên `search_text` (đã bỏ dấu, gộp mã, tên, tên thương mại, tên hóa đơn, mã HH, tên HH), `%` và `_` gõ vào là chữ thường. `with_total=false` (mặc định `true`) bỏ câu đếm, `total` trả `null`: dành cho ô chọn mã.
+
+**Bộ nhớ đệm đọc danh mục (duoc-CR-823).** `GET /api/units`, `/api/item-groups`, `/api/product-brands`, `/api/attributes`, `/api/suppliers` đệm trong Redis theo khóa có phiên bản (`core/catalog_read_cache.py`), TTL 60 giây; mọi ghi vào bảng của nhóm tăng phiên bản sau commit. Không Redis thì không đệm máy chủ. Quyền vẫn kiểm trước khi vào đệm (403 vẫn là 403); không đệm thẻ, chi tiết bản, bung lượng, where-used, lịch sử, thống kê xem công thức, nơi được phép.
+
 `GET /api/suppliers`: tham số `is_internal` (`true` / `false`) và `is_processor`; không gửi là không lọc. Giao diện v2 gửi `is_internal=false` ở ô chọn nhà cung cấp của đơn mua hàng và YCTT trắng.
 
 ## 5. Thay đổi gần đây
@@ -103,3 +107,4 @@ Ghi chú phạm vi `POST /api/products/{pid}/status`: gác `product.write` kể 
 | 03/11/2026 | bao-CR-712 | Dựng bản đầu từ mã |
 | 11/12/2026 | duoc-CR-809 | Thêm `POST /api/products/{pid}/status` và năm đường `/api/product-brands`; thêm luật đơn vị, bộ đồng bộ cột mã (mục 3) |
 | 11/12/2026 | duoc-CR-811 | Thêm mười đường từ điển tính chất, lựa chọn, bộ ô (đợt A) và `GET`, `PATCH /api/products/{pid}/attributes` (đợt B); xóa mã xóa luôn giá trị tính chất; lệnh soát `scripts/scan_orphan_attribute_values.py` |
+| 14/12/2026 | duoc-CR-823 | `GET /api/products` và xuất CSV: mở lọc số chính xác (`brand_id`, `item_group_id`, `legal_name_id`, `biz_status`, `design_status`, `legal_status`, `item_role` nhiều giá trị), sai kiểu 422, `item_group` khớp bằng, `search` một điều kiện, thêm `with_total`; đệm đọc danh mục có phiên bản |

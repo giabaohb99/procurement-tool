@@ -1,0 +1,64 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { BomCreateDialog } from './bom-create-dialog'
+
+const state = vi.hoisted(() => ({ create: vi.fn(), navigate: vi.fn(), error: vi.fn() }))
+vi.mock('react-router-dom', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useNavigate: () => state.navigate }))
+vi.mock('../api/bom-api', () => ({ bomApi: { create: (...a: unknown[]) => state.create(...a) } }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: (m: string) => state.error(m) } }))
+vi.mock('../hooks/use-bom-ref-options', () => ({
+  useBomRefOptions: () => ({ unitOptions: [], processorOptions: [], companyOptions: [], canUnits: true, canProcessors: true, canCompanies: true }),
+}))
+
+const renderDialog = () =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <BomCreateDialog productId={7} productLabel="X · Sản phẩm X" open onOpenChange={vi.fn()} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+
+beforeEach(() => {
+  state.create.mockReset()
+  state.navigate.mockReset()
+  state.error.mockReset()
+})
+
+describe('BomCreateDialog', () => {
+  it('creates an internal common draft and opens the new bom in edit mode', async () => {
+    state.create.mockResolvedValue({ id: 42 })
+    renderDialog()
+    fireEvent.change(screen.getByLabelText('Quy cách thùng'), { target: { value: '24' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lập bản' }))
+    await waitFor(() => expect(state.navigate).toHaveBeenCalledWith('/production/boms/42?edit=1'))
+    expect(state.create).toHaveBeenCalledWith({ product_id: 7, code: undefined, processor_id: null, purpose: 1, company_id: null, carton_qty: 24 })
+  })
+
+  it('keeps only digits in the carton field (letters, signs, exponent) and caps its length', () => {
+    renderDialog()
+    const input = screen.getByLabelText('Quy cách thùng') as HTMLInputElement
+    fireEvent.change(input, { target: { value: '-1e5abc' } })
+    expect(input.value).toBe('15')
+  })
+
+  it('double-clicking Lập bản creates exactly one bom', async () => {
+    state.create.mockResolvedValue({ id: 1 })
+    renderDialog()
+    const button = screen.getByRole('button', { name: 'Lập bản' })
+    for (let i = 0; i < 5; i++) fireEvent.click(button)
+    await waitFor(() => expect(state.navigate).toHaveBeenCalled())
+    expect(state.create).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the server sentence and does not navigate when creation fails (duplicate code)', async () => {
+    state.create.mockRejectedValue({ response: { status: 400, data: { message: 'Mã định mức đã có', error: { message: 'Mã định mức đã có' } } } })
+    renderDialog()
+    fireEvent.click(screen.getByRole('button', { name: 'Lập bản' }))
+    await waitFor(() => expect(state.error).toHaveBeenCalledWith('Mã định mức đã có'))
+    expect(state.navigate).not.toHaveBeenCalled()
+  })
+})

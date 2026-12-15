@@ -96,7 +96,8 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
                      sort_nulls_last=(), csv_import=True, audit_entity=None, after_update=None,
                      scoped=True, enrich_out=None, virtual_fields=(), after_create=None,
                      conflict_message=None, conflict_status=400,
-                     validate_import_row=None, reference_entity=None, api_label=None, plain_code=False):
+                     validate_import_row=None, reference_entity=None, api_label=None, plain_code=False,
+                     read_cache_group=None):
     """Ba chốt chặn riêng của từng danh mục, đều tùy chọn.
 
     - `before_create(db, data)` — gọi trước khi dựng bản ghi. Dùng cho ràng buộc
@@ -109,6 +110,8 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
       mà nơi khác đang trỏ tới. Không có nó thì mọi danh mục dùng bộ sinh này đều
       xóa được thoải mái và để lại dữ liệu mồ côi.
 
+    - `read_cache_group` (duoc-CR-823): tên nhóm đệm ĐỌC của đường list (xem `core/catalog_read_cache.py`); chỉ dùng cho danh
+      mục entity khai PUBLIC. Bỏ trống = không đệm.
     - `scoped=False` (duoc-CR-784) — danh mục DÙNG CHUNG mà khóa quyền của nó lọc phạm vi trên một bảng KHÁC (vd định
       mức `packaging_bom` / báo giá của khóa `packaging_price_list`, phạm vi đo trên sổ giá): bảng này không có cột pháp nhân nên
       `apply_scope` / `get_scoped` không dựng được điều kiện. Cổng chỉ còn là quyền hành động (`require`).
@@ -169,15 +172,21 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
     def list_items(request: Request, pg: dict = Depends(pagination),
                    sort_by: str | None = None, sort_dir: str = "asc",
                    db: Session = Depends(get_db), user=Depends(require(entity, "read"))):
-        q = apply_filters(db.query(Model), Model, request, filterable)
-        if scoped:
-            q = apply_scope(q, Model, entity, user, get_perm_profile(db, user))
-        total = q.count()   # đếm SAU khi lọc phạm vi, kẻo phân trang lệch số
-        #  whitelist cột; mặc định id desc. `sort_nulls_last` đẩy dòng NULL xuống
-        #  cuối cho những cột mà NULL nghĩa là "không áp dụng" — xem `apply_sort`.
-        q = apply_sort(q, Model, sort_by, sort_dir, nulls_last=sort_nulls_last)
-        items = q.offset(pg["offset"]).limit(pg["limit"]).all()
-        return success({"total": total, "items": out_rows(db, items)})
+        def compute():
+            q = apply_filters(db.query(Model), Model, request, filterable)
+            if scoped:
+                q = apply_scope(q, Model, entity, user, get_perm_profile(db, user))
+            total = q.count()   # đếm SAU khi lọc phạm vi, kẻo phân trang lệch số
+            #  whitelist cột; mặc định id desc. `sort_nulls_last` đẩy dòng NULL xuống
+            #  cuối cho những cột mà NULL nghĩa là "không áp dụng" — xem `apply_sort`.
+            q = apply_sort(q, Model, sort_by, sort_dir, nulls_last=sort_nulls_last)
+            items = q.offset(pg["offset"]).limit(pg["limit"]).all()
+            return {"total": total, "items": out_rows(db, items)}
+
+        if read_cache_group and scoped:
+            from app.core.catalog_read_cache import cached_list
+            return success(cached_list(db, read_cache_group, entity, request, compute, tuple(filterable)))
+        return success(compute())
 
     @router.get("/{oid}")
     @_doc(f"Xem một dòng {lbl} theo id.")

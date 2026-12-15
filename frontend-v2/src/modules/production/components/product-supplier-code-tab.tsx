@@ -16,6 +16,7 @@ import { SUPPLIER_CODE_STOP_NOTE_MAX } from '../utils/supplier-code-actions'
 import { ProductSupplierCodeFormDialog } from './product-supplier-code-form-dialog'
 import { ProductSupplierCodeRowActions } from './product-supplier-code-row-actions'
 import { SupplierCodeApproveErrorDialog } from './supplier-code-approve-error-dialog'
+import { ProductTabMessage, ProductTabSection } from './product-tab-section'
 import { SupplierCodeCard } from './supplier-code-card'
 
 const PAGE_SIZE = 200
@@ -58,23 +59,41 @@ export function ProductSupplierCodeTab({ productId, productCode, stockUnitName }
   const columns: DataTableColumn<ProductSupplierCode>[] = selection.selectionColumn ? [selection.selectionColumn, ...baseColumns] : baseColumns
 
   if (!canRead) {
-    return <p className="py-8 text-center text-sm text-muted-foreground">Bạn chưa được cấp quyền xem mã nhà cung cấp.</p>
+    return (
+      <ProductTabSection>
+        <ProductTabMessage>Bạn chưa được cấp quyền xem mã nhà cung cấp.</ProductTabMessage>
+      </ProductTabSection>
+    )
   }
 
   const total = data?.total ?? 0
   return (
-    <div className="space-y-3">
+    <ProductTabSection>
       <DataTable
-        //  Tiêu đề nằm CÙNG HÀNG với cụm nút bên phải (Tải lại, Cột, Duyệt, Thêm) và canh giữa theo chiều dọc — thanh công cụ của
-        //  bảng đã `items-center`, nên đặt vào `toolbar` thay vì một dòng chữ riêng phía trên (anh Được chê tiêu đề lệch hàng).
-        //  Bố cục tiêu đề dài (mã tới 50 ký tự liền, không dấu cách): `flex-[1_1_20rem]` = nền 20rem, thiếu chỗ thì CẢ KHỐI xuống hàng riêng
-        //  (cụm nút bám mép phải ở hàng dưới) thay vì bị nén thành cột chữ hẹp; `min-w-0` + `[overflow-wrap:anywhere]` để mã liền không đẩy tràn
-        //  ngang; `title` hiện đủ chuỗi khi rê chuột. Đuôi "(hiện ...)" là một khối không bẻ giữa chừng.
+        //  Tiêu đề + cụm nút (Duyệt, Thêm) đều nằm TRONG thanh công cụ của bảng, cùng một hàng với Tải lại / Cột và canh giữa dọc
+        //  (anh Được chê tiêu đề lệch hàng). Mã tới 50 ký tự liền, không dấu cách: `flex-[1_1_20rem]` = nền 20rem, thiếu chỗ thì CẢ KHỐI
+        //  xuống hàng riêng thay vì bị nén thành cột chữ hẹp; `min-w-0` + `[overflow-wrap:anywhere]` để mã liền không đẩy tràn ngang;
+        //  `title` hiện đủ chuỗi khi rê chuột. Đuôi "(hiện ...)" là một khối không bẻ giữa chừng.
         toolbar={
-          <p className="min-w-0 flex-[1_1_20rem] text-sm font-medium [overflow-wrap:anywhere]" title={`Mã nhà cung cấp của mã ${productCode}`}>
+          <p className="min-w-0 flex-[1_1_20rem] text-sm font-semibold [overflow-wrap:anywhere]" title={`Mã nhà cung cấp của mã ${productCode}`}>
             Mã nhà cung cấp của mã {productCode}
             {total > PAGE_SIZE && <span className="ml-2 inline-block whitespace-nowrap text-xs font-normal text-muted-foreground">(hiện {PAGE_SIZE} / {total} cặp đầu)</span>}
           </p>
+        }
+        toolbarEnd={
+          <>
+            {selection.selectionColumn && (
+              <Button type="button" size="sm" variant="outline" disabled={selection.selectedIds.length === 0 || approver.pending} onClick={() => void approveIds(selection.selectedIds)}>
+                Duyệt {selection.selectedIds.length} cặp đã chọn
+              </Button>
+            )}
+            {canAdd && (
+              <Button type="button" size="sm" onClick={() => setDialog({ open: true, pair: null })}>
+                <Plus className="size-4" aria-hidden />
+                Thêm cặp mã
+              </Button>
+            )}
+          </>
         }
         columns={columns}
         rows={rows}
@@ -89,21 +108,6 @@ export function ProductSupplierCodeTab({ productId, productCode, stockUnitName }
         sortBy={sort.by}
         sortDir={sort.dir}
         onSortChange={(by, dir) => setSort({ by, dir })}
-        toolbarEnd={
-          <>
-            {selection.selectionColumn && (
-              <Button type="button" size="sm" disabled={selection.selectedIds.length === 0 || approver.pending} onClick={() => void approveIds(selection.selectedIds)}>
-                Duyệt {selection.selectedIds.length} cặp đã chọn
-              </Button>
-            )}
-            {canAdd && (
-              <Button type="button" size="sm" onClick={() => setDialog({ open: true, pair: null })}>
-                <Plus className="size-4" aria-hidden />
-                Thêm cặp mã
-              </Button>
-            )}
-          </>
-        }
         mobileCard={(pair) => (
           <SupplierCodeCard
             pair={pair}
@@ -134,6 +138,6 @@ export function ProductSupplierCodeTab({ productId, productCode, stockUnitName }
         onConfirm={handlers.confirmStop}
       />
       <SupplierCodeApproveErrorDialog message={approver.errorText} onClose={approver.clearError} />
-    </div>
+    </ProductTabSection>
   )
 }

@@ -1,32 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import { Search, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 
 import { apiGet } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
 import type { PurchaseHistoryRow } from '@/modules/procurement/api/purchase-request-support-api'
-import { DataTable, type DataTableColumn } from '@/shared/data-table'
-import { appRoutes } from '@/shared/constants/app-routes'
+import { DataTable } from '@/shared/data-table'
 import type { PaginatedResult } from '@/shared/types/api'
-import { Badge } from '@/shared/ui/badge'
-import { Card } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
-import { formatDate } from '@/shared/utils/format-date'
-import { formatMoney } from '@/shared/utils/format-money'
+import { buildPurchaseHistoryColumns } from '../config/purchase-history-columns'
+import { ProductTabSection } from './product-tab-section'
 
 interface PurchaseHistoryTableProps {
   productCode?: string
   supplierCode?: string
-}
-
-function legacyOrigin(extra?: Record<string, unknown>): string {
-  if (!extra) return 'Lần mua trước khi dùng hệ thống — không có đơn mua hàng để mở.'
-  const parts = [extra.nguon, extra.sheet, extra.dong_excel ? `dòng ${extra.dong_excel}` : ''].filter(Boolean)
-  return parts.length
-    ? `Lần mua trước khi dùng hệ thống.\nNguồn: ${parts.join(' · ')}`
-    : 'Lần mua trước khi dùng hệ thống — không có đơn mua hàng để mở.'
 }
 
 export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHistoryTableProps) {
@@ -63,95 +51,7 @@ export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHist
     enabled: Boolean(targetCode),
   })
 
-  const columns = useMemo<DataTableColumn<PurchaseHistoryRow>[]>(() => {
-    const cols: DataTableColumn<PurchaseHistoryRow>[] = [
-      {
-        key: 'order_date',
-        header: 'Ngày đặt',
-        width: 120,
-        defaultPinned: true,
-        cell: (r) => formatDate(r.order_date) || '—',
-      },
-      {
-        key: 'po_code',
-        header: 'Mã PO',
-        width: 150,
-        defaultPinned: true,
-        cell: (r) =>
-          r.po_id ? (
-            <Link
-              to={appRoutes.procurement.purchaseOrderDetail(r.po_id)}
-              className="font-semibold text-primary hover:underline"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {r.po_code}
-            </Link>
-          ) : (
-            <Badge variant="outline" className="font-normal text-muted-foreground" title={legacyOrigin(r.extra)}>
-              Dữ liệu cũ
-            </Badge>
-          ),
-      },
-    ]
-
-    if (showPartnerColumn) {
-      cols.push({
-        key: 'partner',
-        header: byProduct ? 'Nhà cung cấp' : 'Sản phẩm',
-        width: 260,
-        wrap: true,
-        cell: (r) => (byProduct ? r.supplier_name || r.supplier_code : r.product_name || r.product_code) || '—',
-      })
-    }
-
-    cols.push(
-      {
-        key: 'unit',
-        header: 'ĐVT',
-        width: 90,
-        cell: (r) => r.unit || '—',
-      },
-      {
-        key: 'qty_order',
-        header: 'SL đặt',
-        width: 110,
-        cell: (r) => (
-          <div className="text-right font-medium">
-            {Number(r.qty_order || 0).toLocaleString('vi-VN')}
-          </div>
-        ),
-      },
-      {
-        key: 'price',
-        header: 'Đơn giá',
-        width: 130,
-        cell: (r) => <div className="text-right">{formatMoney(r.price)}</div>,
-      },
-      {
-        key: 'vat',
-        header: 'VAT %',
-        width: 90,
-        cell: (r) => <div className="text-right">{r.vat ?? 0}%</div>,
-      },
-      {
-        key: 'amount',
-        header: 'Thành tiền',
-        width: 150,
-        cell: (r) => (
-          <div className="text-right font-semibold text-navy">{formatMoney(r.amount)}</div>
-        ),
-      },
-      {
-        key: 'company_name',
-        header: 'Công ty',
-        width: 220,
-        wrap: true,
-        cell: (r) => r.company_name || '—',
-      },
-    )
-
-    return cols
-  }, [byProduct, showPartnerColumn])
+  const columns = useMemo(() => buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }), [byProduct, showPartnerColumn])
 
   const toolbar = (
     <div className="flex flex-wrap items-center gap-3">
@@ -186,7 +86,7 @@ export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHist
   )
 
   return (
-    <Card className="p-4">
+    <ProductTabSection>
       <DataTable
         toolbar={toolbar}
         columns={columns}
@@ -217,6 +117,6 @@ export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHist
           unitLabel: 'lần mua',
         }}
       />
-    </Card>
+    </ProductTabSection>
   )
 }

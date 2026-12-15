@@ -422,6 +422,9 @@ export const PACKAGING_COST_WARNING: readonly StatusOption[] = [
   {"value": "3", "label": "Thiếu giá thành phần", "sort_order": 3, "is_terminal": false, "is_exception": false},
   {"value": "4", "label": "Thiếu quy cách thùng", "sort_order": 4, "is_terminal": false, "is_exception": false},
   {"value": "5", "label": "ĐVT mua khác ĐVT danh mục", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "8", "label": "Vai có nhiều dòng, đang tính dòng đầu", "sort_order": 8, "is_terminal": false, "is_exception": false},
+  {"value": "9", "label": "Do khách hoặc nơi gia công lo, không tính tiền", "sort_order": 9, "is_terminal": false, "is_exception": false},
+  {"value": "10", "label": "Thiếu quy cách hoặc đơn vị, chưa tính được", "sort_order": 10, "is_terminal": false, "is_exception": false},
 ]
 
 /** Vai trò thành phần bao bì */
@@ -1174,6 +1177,9 @@ export const PACKAGING_COST_WARNING_CODE = {
   MISSING_COMPONENT_PRICE: 3,
   MISSING_CARTON_QTY: 4,
   UNIT_MISMATCH: 5,
+  MULTI_LINE_ROLE: 8,
+  OUTSOURCED_ROLE: 9,
+  UNIT_NOT_CONVERTIBLE: 10,
 } as const
 
 /** Vai trò thành phần bao bì — khóa → mã gửi lên backend. */

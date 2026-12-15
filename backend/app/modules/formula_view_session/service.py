@@ -6,6 +6,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.core.bom_codes import FormulaViewEndReason
+from app.core.request_context import current_ai_channel
 from app.modules.audit.model import AuditLog
 from app.modules.bom.formula_view_log import DEDUP_MINUTES, FORMULA_ROLES, log_formula_views
 from app.modules.bom.model import BomLine
@@ -24,11 +25,13 @@ def has_formula_lines(db: Session, bom_id: int) -> bool:
 
 
 def _latest_view_audit_id(db: Session, user_id: int, bom_id: int, now) -> int | None:
-    """Id dòng `formula_view` mới nhất của (người, bản) trong cửa sổ chống lặp; kèm `created_at >=` để tỉa phân vùng của nhật ký."""
+    """Id dòng `formula_view` mới nhất của (người, bản, kênh) trong cửa sổ chống lặp (duoc-CR-821: lọc kênh để phiên web không
+    gắn nhầm dòng do AI ghi); kèm `created_at >=` để tỉa phân vùng của nhật ký."""
     return db.scalar(
         select(func.max(AuditLog.id)).where(
             AuditLog.entity == "bom", AuditLog.entity_id == bom_id, AuditLog.action == "formula_view",
-            AuditLog.created_by == user_id, AuditLog.created_at >= now - timedelta(minutes=DEDUP_MINUTES)))
+            AuditLog.created_by == user_id, AuditLog.ai_channel == current_ai_channel(),
+            AuditLog.created_at >= now - timedelta(minutes=DEDUP_MINUTES)))
 
 
 def open_session(db: Session, user_id: int, bom_id: int, login_session_id: int | None) -> dict:

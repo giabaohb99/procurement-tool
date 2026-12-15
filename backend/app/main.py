@@ -241,6 +241,8 @@ from app.modules.vehicle_booking import approval_bridge as _vehicle_booking_brid
 #  Cùng lý do, cho Duyệt dấu: nạp lười thì phiên duyệt đầu tiên chạy xong mà phiếu
 #  không đổi trạng thái, vì lúc đó chưa ai khai hàm hook.
 from app.modules.seal_request import approval_bridge as _seal_request_bridge  # noqa: F401
+#  bao-CR-810 phase-02 mục 12: phiếu kho duyệt sau khi xác nhận (khai hook, hàm đọc, chặn trả lại).
+from app.modules.stock import approval_bridge as _stock_doc_bridge  # noqa: F401
 
 def build_docs_urls(enabled: bool) -> dict:
     """Đường trang tài liệu API: mở dưới `/api/` khi bật cờ (local + dev), tắt hẳn khi không (prod).

@@ -57,6 +57,8 @@ from .approval_action_tool import PROPOSE_APPROVAL_SPEC
 from .skill_tool import SKILL_SPECS
 from .capability_tool import CAPABILITY_SPECS
 from .packaging_cost_tool import PACKAGING_COST_SPECS
+from .product_bom_tool import PRODUCT_BOM_SPECS
+from .product_master_tool import PRODUCT_MASTER_SPECS
 
 log = logging.getLogger("app.assistant.tools")
 
@@ -114,6 +116,8 @@ def _active_specs() -> list:
                            *SKILL_SPECS,          # ai-CR-220: đọc Kho skill (cẩm nang công ty) thay gói tri thức (K7)
                            *CAPABILITY_SPECS,     # kh-AI1-2: năng lực đội + thống kê loại việc (doc/erp/tai-lieu-ai/22 §4)
                            *PACKAGING_COST_SPECS,  # duoc-CR-784: tác động giá bao bì, tra giá VTBB, chi phí bao bì sản phẩm
+                           *PRODUCT_BOM_SPECS,    # duoc-CR-821: định mức (thẻ, bung lượng) — chỉ chat riêng / MCP nhóm bật
+                           *PRODUCT_MASTER_SPECS,  # duoc-CR-821: đổi mã nhà cung cấp, tình trạng pháp lý
                            BACKGROUND_JOBS_SPEC]  # bao-CR-703: sổ việc chạy ngầm (chỉ quản trị)
     if settings.AI_RAG_ENABLED:
         specs.append(SEARCH_DOCS_SPEC)

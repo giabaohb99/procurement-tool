@@ -10,10 +10,10 @@ from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped
 
 from . import document_service, expiry_service
-from .legal_state import read_legal_warn_days, today_and_warn_until
+from .legal_state import read_legal_warn_days
 from .model import LegalDocument, LegalRecord
 from .schema_record import LegalDocumentCreate, LegalDocumentUpdate
-from .serializer import document_out
+from .serializer import serialize_document
 
 router = APIRouter(prefix="/api", tags=["legal-name"])
 
@@ -57,7 +57,7 @@ def create_legal_document(rid: int, data: LegalDocumentCreate, db: Session = Dep
     if get_scoped(db, LegalRecord, "legal_name", rid, user, get_perm_profile(db, user), "create") is None:
         raise HTTPException(404, "Không tìm thấy hồ sơ pháp lý")
     row = document_service.create_document(db, rid, data, user.id)
-    return success(document_out(row, *today_and_warn_until(read_legal_warn_days())), "Đã thêm giấy tờ", 201)
+    return success(serialize_document(db, row), "Đã thêm giấy tờ", 201)
 
 
 @router.patch("/legal-documents/{did}")
@@ -69,7 +69,7 @@ def update_legal_document(did: int, data: LegalDocumentUpdate, db: Session = Dep
     """
     _document_in_scope(db, did, user, "write")
     row = document_service.update_document(db, did, data, user.id)
-    return success(document_out(row, *today_and_warn_until(read_legal_warn_days())), "Đã cập nhật")
+    return success(serialize_document(db, row), "Đã cập nhật")
 
 
 @router.delete("/legal-documents/{did}")

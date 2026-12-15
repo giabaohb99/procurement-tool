@@ -1,0 +1,78 @@
+import { useMemo } from 'react'
+
+import { useIsMobile } from '@/shared/hooks/use-mobile'
+import { useBomRefOptions } from '../hooks/use-bom-ref-options'
+import { useBomEditor } from '../hooks/use-bom-editor'
+import { useUnsavedGuard } from '../hooks/use-unsaved-guard'
+import type { BomDetail } from '../types/bom'
+import { MAX_BOM_LINES } from '../utils/bom-draft'
+import { confirm } from '@/shared/ui/confirm-dialog'
+import { BomEditLinesTable } from './bom-edit-lines-table'
+import { BomHeaderForm } from './bom-header-form'
+import { BomLineCardList } from './bom-line-card-list'
+import type { BomLineCellContext } from './bom-line-cell'
+import { BomLineDialog } from './bom-line-dialog'
+import { BomSaveBar } from './bom-save-bar'
+import { BomSaveProblemBox } from './bom-save-problem'
+import { BomStatusBadge } from './bom-status-badge'
+import { BomWarningList } from './bom-warning-list'
+import { FormulaViewNotice } from './formula-view-notice'
+
+/** Trần số dòng HIỆN (kể cả dòng trống): thêm dòng trống vô hạn rồi im lặng bỏ lúc lưu là bẫy (rà mã G4). */
+const MAX_DRAFT_ROWS = 250
+
+interface BomEditorProps {
+  bom: BomDetail
+  reload: () => Promise<BomDetail | undefined>
+  onExit: () => void
+  /** Đang đo thời lượng xem công thức (CR-818, do trang giữ để vào / ra chế độ sửa không mở phiên thứ hai): hiện dòng thông báo như chế độ xem. */
+  timing?: boolean
+}
+
+/**
+ * Biểu mẫu SỬA một bản nháp / chờ duyệt (duoc-CR-824, đợt 1b): đầu phiếu, cảnh báo của máy chủ, bảng dòng (khổ 390 là danh sách thẻ),
+ * hộp dòng, thanh Lưu dính đáy. KHÔNG có `<form>` bao trang. Nơi gọi đặt `key` theo `bom.id` để đổi bản thì khởi lại state.
+ */
+export function BomEditor({ bom, reload, onExit, timing }: BomEditorProps) {
+  const editor = useBomEditor(bom, reload)
+  const options = useBomRefOptions(true)
+  const mobile = useIsMobile()
+  useUnsavedGuard(editor.dirty)
+  const { draft, openUid } = editor
+
+  //  `ctx` đứng yên giữa các lần gõ (chỉ đổi khi danh mục hay cờ khóa đổi) để ô `memo` không dựng lại.
+  const ctx = useMemo<BomLineCellContext>(
+    () => ({ disabled: editor.saving, unitOptions: options.unitOptions, canUnits: options.canUnits, onChange: editor.changeLine, onInvalid: editor.markInvalid }),
+    [editor.saving, options.unitOptions, options.canUnits, editor.changeLine, editor.markInvalid],
+  )
+  const openLine = draft.lines.find((l) => l.uid === openUid) ?? null
+  const tableProps = {
+    lines: draft.lines, positions: editor.positions, issues: editor.issuesByUid, ctx, onMove: editor.moveLine, onRemove: editor.removeLine,
+    onOpen: editor.setOpenUid, onAdd: editor.addLine, canAdd: editor.positions.size < MAX_BOM_LINES && draft.lines.length < MAX_DRAFT_ROWS,
+  }
+  const warnings = bom.warnings.map((w, i) => ({ key: `${w.code}-${i}`, text: w.line_no ? `Dòng ${w.line_no}: ${w.message}` : w.message }))
+
+  const exit = async () => {
+    if (editor.dirty && !(await confirm({ title: 'Thoát chế độ sửa', message: 'Bạn có thay đổi chưa lưu. Thoát sẽ mất những thay đổi đó.', confirmLabel: 'Thoát', cancelLabel: 'Ở lại' }))) return
+    onExit()
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+        {bom.code} · bản {bom.version_no} <BomStatusBadge status={bom.status} label={bom.status_label} />
+        {bom.updated_by_name && <span className="font-normal text-muted-foreground">Sửa lần cuối: {bom.updated_by_name}</span>}
+      </div>
+      <BomHeaderForm key={`h${editor.epoch}`} bom={bom} header={draft.header} onChange={editor.changeHeader} onInvalid={editor.markInvalid} options={options} disabled={editor.saving} />
+      <BomWarningList title="Cảnh báo" items={warnings} />
+      {timing && <FormulaViewNotice />}
+      <BomSaveProblemBox issues={editor.showIssues ? editor.issues : []} problem={editor.problem} onRetry={() => void editor.submit()} />
+      {mobile ? <BomLineCardList key={`l${editor.epoch}`} {...tableProps} /> : <BomEditLinesTable key={`l${editor.epoch}`} {...tableProps} />}
+      <BomLineDialog
+        line={openLine} position={openLine ? (editor.positions.get(openLine.uid) ?? null) : null} issues={openLine ? (editor.issuesByUid.get(openLine.uid) ?? []) : []}
+        ctx={ctx} onClose={() => editor.setOpenUid(null)} onRemove={editor.removeLine}
+      />
+      <BomSaveBar dirty={editor.dirty} saving={editor.saving} signatureMissing={!bom.lines_signature} invalidCount={editor.invalidCount} onJumpInvalid={editor.focusFirstInvalid} onSave={() => void editor.submit()} onDiscard={() => void editor.discard()} onExit={() => void exit()} />
+    </div>
+  )
+}

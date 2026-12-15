@@ -7,10 +7,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import bom_codes as bc
+from app.core.audit import resolve_actor
 from app.modules.company.model import Company
 from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
+from .lines_signature import lines_signature
 from .model import Bom, BomLine
 from .quantity_math import load_units
 from .warnings import collect_bom_warnings
@@ -35,10 +37,12 @@ def bom_out(b: Bom, *, product_name: str = "", processor_name: str = "", unit_na
         "valid_from": _date(b.valid_from), "valid_to": _date(b.valid_to), "note": b.note,
         "line_count": line_count, "unnamed_line_count": unnamed_line_count,
         "created_at": b.created_at, "updated_at": b.updated_at,
+        "updated_by": b.updated_by,
     }
 
 
-def line_out(ln: BomLine, *, component_name: str = "", unit_name: str = "") -> dict:
+def line_out(ln: BomLine, *, component_name: str = "", unit_name: str = "", same_as_product_code: str = "",
+             same_as_product_name: str = "", component_bom_code: str = "") -> dict:
     return {
         "id": ln.id, "bom_id": ln.bom_id, "line_no": ln.line_no,
         "line_role": ln.line_role, "line_role_label": bc.BOM_LINE_ROLE_SET.label_of(str(ln.line_role)),
@@ -48,16 +52,24 @@ def line_out(ln: BomLine, *, component_name: str = "", unit_name: str = "") -> d
         "unit_id": ln.unit_id, "unit_name": unit_name, "density": ln.density, "loss_pct": ln.loss_pct,
         "supplied_by": ln.supplied_by, "supplied_by_label": bc.BOM_SUPPLIER_SET.label_of(str(ln.supplied_by)),
         "same_as_product_id": ln.same_as_product_id, "note": ln.note,
+        "same_as_product_code": same_as_product_code, "same_as_product_name": same_as_product_name,   # duoc-CR-824 BE-10
+        "component_bom_code": component_bom_code,
     }
 
 
 def serialize_lines(db: Session, lines: list[BomLine]) -> list[dict]:
-    """Dòng kèm tên thành phần và tên đơn vị: hai truy vấn gom."""
-    comp_ids = {ln.component_id for ln in lines if ln.component_id}
-    names = {r.id: r.name for r in db.execute(select(Product.id, Product.name).where(Product.id.in_(comp_ids)))} if comp_ids else {}
+    """Dòng kèm tên thành phần, tên đơn vị, mã / tên mã cùng ruột, mã bản ghim: bốn truy vấn gom, không tăng theo số dòng."""
+    prod_ids = {ln.component_id for ln in lines if ln.component_id} | {ln.same_as_product_id for ln in lines if ln.same_as_product_id}
+    prods = {r.id: (r.code, r.name) for r in db.execute(select(Product.id, Product.code, Product.name)
+                                                          .where(Product.id.in_(prod_ids)))} if prod_ids else {}
+    pin_ids = {ln.component_bom_id for ln in lines if ln.component_bom_id}
+    pins = {r.id: r.code for r in db.execute(select(Bom.id, Bom.code).where(Bom.id.in_(pin_ids)))} if pin_ids else {}
     units = load_units(db)
-    return [line_out(ln, component_name=names.get(ln.component_id, ""),
-                     unit_name=units[ln.unit_id].name if ln.unit_id in units else "") for ln in lines]
+    return [line_out(ln, component_name=prods.get(ln.component_id, ("", ""))[1],
+                     unit_name=units[ln.unit_id].name if ln.unit_id in units else "",
+                     same_as_product_code=prods.get(ln.same_as_product_id, ("", ""))[0],
+                     same_as_product_name=prods.get(ln.same_as_product_id, ("", ""))[1],
+                     component_bom_code=pins.get(ln.component_bom_id, "")) for ln in lines]
 
 
 def serialize_bom_detail(db: Session, bom: Bom, extra_warnings: list[dict] | None = None) -> dict:
@@ -70,6 +82,8 @@ def serialize_bom_detail(db: Session, bom: Bom, extra_warnings: list[dict] | Non
     unnamed = sum(1 for ln in lines if ln.component_id is None and ln.supplied_by != bc.BomSupplier.PROCESSOR)
     out = bom_out(bom, product_name=product_name, processor_name=proc_name, unit_name=unit.name if unit else "",
                   company_name=comp_name, line_count=len(lines), unnamed_line_count=unnamed)
+    out["updated_by_name"] = resolve_actor(db, bom.updated_by) if bom.updated_by else ""     # duoc-CR-824 BE-2
+    out["lines_signature"] = lines_signature(lines)
     out["lines"] = serialize_lines(db, lines)
     out["warnings"] = collect_bom_warnings(db, bom, lines) + (extra_warnings or [])
     return out

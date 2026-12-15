@@ -90,9 +90,19 @@ def test_policy_columns_exist_on_models_and_bom_not_masked_at_write():
     assert LegalRecord.__tablename__ in parent_keys and LegalRecordScope.__tablename__ in parent_keys
 
 
+#  duoc-CR-821: MỘT cửa có tên vào định mức cho AI (hai công cụ công thức). Bài canh AST riêng ở `test_ai_cua_dinh_muc_cr821.py` khóa chặt cách tệp đó
+#  được chạm định mức và quét MỌI tệp của ba thư mục AI (import tuyệt đối / tương đối, `importlib`, chuỗi tên route). Thêm tệp ở đây = mở thêm cửa:
+#  phải có lý do. Tiền tố bảng bị chặn GHI nằm ở `core/ai_write_deny_tables.py` nên `agent_hub/policy.py` không cần vào danh sách này.
+AI_BOM_WHITELIST = {
+    "modules/assistant/tools/product_bom_tool.py": "cửa DUY NHẤT: gọi lại route danh sách / thẻ / bung lượng của màn web (duoc-CR-821, quyết 6)",
+}
+
+
 @pytest.mark.parametrize("sub", ["modules/assistant", "modules/agent_hub", "modules/agent_gateway"])
 def test_ai_modules_do_not_reach_bom(sub):
     for p in _py_files(sub):
+        if _rel(p) in AI_BOM_WHITELIST:
+            continue
         text = p.read_text(encoding="utf-8")
         assert "modules.bom" not in text and "tab_bom" not in text and "BomLine" not in text, _rel(p)
 

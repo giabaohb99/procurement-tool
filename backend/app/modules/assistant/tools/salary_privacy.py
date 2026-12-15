@@ -28,6 +28,14 @@ from app.modules.assistant.private_chat import current_private_chat
 from app.modules.employee.sensitive import is_self
 from app.modules.payment_request.hr_payout_guard import PAYMENT_SOURCE_LEAVE_ENCASHMENT
 
+#  duoc-CR-821 (rà mã C1): CÔNG THỨC sản phẩm cùng luật kênh riêng. Lượt đã gọi một trong các tool này (nhãn ở sổ ý định
+#  `tab_agent_intent.tools` — hai tool công thức dùng chung nhãn LOOKUP_PRODUCT với tra giá nên dò theo TÊN TOOL, không theo nhãn)
+#  không được `search_chat_history` trả lại ở kênh không riêng (MCP, nhóm chat, kênh lạ).
+FORMULA_TOOLS = frozenset({"product_bom_card", "product_bom_explode"})
+PRIVATE_TURN_TOOLS = frozenset({"my_salary"}) | FORMULA_TOOLS
+#  Chữ nhắc tới công thức / định mức (ghi chú, sổ nhớ): chỉ dùng để GIẤU ở kênh chung và để KHÔNG tự ghi vào sổ nhớ.
+FORMULA_TEXT_RE = re.compile(r"công\s*thức|cong\s*thuc|định\s*mức|dinh\s*muc|\bbdm[_-]", re.IGNORECASE)
+
 POLICY_SENTENCE = "Thông tin lương là dữ liệu riêng tư, chỉ chính nhân sự đó mới xem được."
 PRIVATE_ONLY_SENTENCE = ("Lương là dữ liệu riêng tư nên trợ lý chỉ trả lời trong cuộc trò chuyện riêng (chat riêng với "
                          "bot hoặc Trợ lý trên web ERP) — hãy hỏi lại ở đó, hoặc xem ở Trang cá nhân.")
@@ -43,6 +51,10 @@ _SALARY_TEXT_RE = re.compile(r"lương|phụ\s*cấp|thu\s*nhập|\bluong\b(?!\s
 
 def mentions_salary(text: str) -> bool:
     return bool(_SALARY_TEXT_RE.search(unicodedata.normalize("NFC", str(text or "")).lower()))
+
+
+def mentions_formula(text: str) -> bool:
+    return bool(FORMULA_TEXT_RE.search(unicodedata.normalize("NFC", str(text or ""))))
 
 
 def is_private_conversation(ctx=None) -> bool:

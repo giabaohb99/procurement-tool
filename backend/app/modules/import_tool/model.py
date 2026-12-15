@@ -52,6 +52,9 @@ class ImportModule(IntEnum):
     # Chứng từ header-only (không có dòng) — Đặt xe + Duyệt dấu.
     VEHICLE_BOOKING = 23
     SEAL_REQUEST = 24
+    # Nạp dữ liệu phần Sản phẩm P7a (duoc-CR-822): chỉ do script `production_data_loader` ghi, không có đường tải tệp, không hoàn tác bằng màn
+    # (xóa lô đi bằng dòng lệnh `--xoa-lo`). Bản ghi lô chỉ chứa số đếm.
+    PRODUCT_MASTER = 25
 
 
 class ImportMode(IntEnum):

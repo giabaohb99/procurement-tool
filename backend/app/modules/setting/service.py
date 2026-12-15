@@ -279,6 +279,11 @@ FIELDS = [
     {"key": "stock_storage_cost_pct", "group": "system", "type": "str",
      "label": "Kho sản xuất: chi phí lưu kho ước tính, % giá trị mỗi tháng",
      "hint": "Dùng cho cột chi phí lưu kho ước tính của báo cáo tuổi tồn (chỉ để xem, không trừ vào giá trị tồn). Ví dụ 0.5. Mặc định 0."},
+    #  duoc-CR-825 — nguồn định mức của cụm Giá nguyên vật liệu. Bật bị chặn khi còn mã chưa phủ (`_check_bom_source_switch`).
+    {"key": "packaging_bom_source_shared", "group": "system", "type": "bool",
+     "label": "Giá nguyên vật liệu đọc định mức chung",
+     "hint": "Tắt: đọc màn Định mức bao bì cũ. Bật: đọc bản định mức hiệu lực ở phần Sản phẩm. Chỉ bật được khi mọi mã ở "
+             "định mức cũ đã có bản ở phần Sản phẩm. Đổi xong chờ một phút."},
     #  duoc-CR-641 — hồ sơ cách làm việc.
     {"key": "usage_tracking_enabled", "group": "system", "type": "bool",
      "label": "Thu thập cách dùng giao diện (hồ sơ cách làm việc)",
@@ -585,6 +590,22 @@ def _check_cross_fields(values: dict) -> None:
             raise HTTPException(400, "\"Mức gấp\" của HĐLĐ không được lớn hơn số ngày báo sắp hết hạn")
 
 
+def _check_bom_source_switch(db: Session, values: dict) -> None:
+    """duoc-CR-825: chỉ cho BẬT nguồn định mức chung khi mọi thành phần của định mức bao bì cũ đã có ở phần Sản phẩm (tắt luôn được).
+
+    Bật mà còn mã chưa phủ thì mã đó lặng lẽ biến khỏi năm màn của cụm Giá nguyên vật liệu, nên chặn ở cửa lưu cấu hình.
+    """
+    key = "packaging_bom_source_shared"
+    if key not in values or str(values[key]).strip().lower() not in _TRUTHY:
+        return
+    if app_settings.get(key):
+        return      # đang bật rồi, lưu lại ô khác không cần kiểm lại
+    from app.modules.packaging_cost.bom_source_coverage import count_uncovered
+    missing = count_uncovered(db)
+    if missing:
+        raise HTTPException(422, f"Còn {missing} mã ở định mức bao bì cũ chưa phủ đủ thành phần ở phần Sản phẩm, chưa bật được")
+
+
 def save(db: Session, values: dict, user_id: int) -> dict:
     #  Kiểm + quy đổi MỌI ô trước khi đụng tới DB: một ô hỏng thì cả lần lưu
     #  dừng lại, không có chuyện lưu được nửa chừng. Bước này của bao-CR-429 từng
@@ -593,6 +614,7 @@ def save(db: Session, values: dict, user_id: int) -> dict:
     values = {key: (_normalize(_FIELD_KEYS[key], val, db) if key in _FIELD_KEYS else val)
               for key, val in (values or {}).items()}
     _check_cross_fields(values)
+    _check_bom_source_switch(db, values)
     #  Gom chênh lệch TRƯỚC khi ghi — ghi xong thì giá trị cũ không còn ở đâu nữa.
     #  Không đổi gì thì KHÔNG đẻ dòng nhật ký: bấm Lưu hai lần vẫn chỉ một dấu vết.
     changes = _collect_changes(values)
@@ -610,6 +632,9 @@ def save(db: Session, values: dict, user_id: int) -> dict:
                 _upsert(db, key, app_settings.encrypt(str(val)), user_id, masked=True)
     db.commit()
     app_settings.refresh()
+    if "packaging_bom_source_shared" in values:
+        from app.modules.packaging_cost.bom_source_coverage import clear_coverage_cache
+        clear_coverage_cache()      # duoc-CR-825: số mã chưa phủ của /bom-source đệm 30 giây, đổi công tắc thì tính lại
     return get_all()
 
 

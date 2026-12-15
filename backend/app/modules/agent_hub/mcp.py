@@ -67,7 +67,12 @@ READ_TOOLS = frozenset({
     #  duoc-CR-784: giá bao bì — chỉ đọc, gác `read` trên khóa của màn tương ứng (bao-CR-792: packaging_impact /
     #  packaging_price_list + packaging_last_price / packaging_product_summary) + phạm vi pháp nhân trên sổ giá như màn web.
     "packaging_price_impact", "packaging_price_lookup", "packaging_product_cost",
+    #  duoc-CR-821: phần Sản phẩm — chỉ đọc; công thức (hai tool đầu) gác bom.read + chat riêng / nhóm product_bom bật tay.
+    "product_bom_card", "product_bom_explode", "supplier_item_resolve", "product_legal_status",
 })
+#  duoc-CR-821: hai tool công thức có ngân sách RIÊNG (`formula_per_min`, `formula_per_day` ở mcp_settings): một lượt chỉ vài
+#  dòng mà lộ cả bản, nên ngân sách dòng không đo đúng giá trị.
+FORMULA_TOOLS = frozenset({"product_bom_card", "product_bom_explode"})
 #  ai-CR-216 (Agent 1 chuyển 17/10): ba tool báo cáo mua hàng cũ GỠ khỏi cổng MCP (vẫn giữ cho Trợ lý web / bot) — đã có
 #  đường chuẩn §5.6 phủ đủ: report_summary (purchase_report) và dataset_query dataset=purchase (analytics_query,
 #  top_suppliers_by_purchase). Không liệt kê, gọi thì trả lỗi chỉ sang đường mới — với MỌI mức khóa.
@@ -93,7 +98,8 @@ _PROPOSAL_SHAPE = {"update": "update_proposal", "delete": "update_proposal", "ap
 #  cùng khuôn (tới 50 người × 7 ngày).
 #  duoc-CR-784: ba tool giá bao bì trả tới 50 sản phẩm / mã mỗi lượt (đếm theo khóa `items`) — giá vốn, nhạy cảm.
 ROW_BUDGET_TOOLS = frozenset({"erp_read", "office_read", "employee_leave_summary", "employee_work_shifts",
-                              "packaging_price_impact", "packaging_price_lookup", "packaging_product_cost"})
+                              "packaging_price_impact", "packaging_price_lookup", "packaging_product_cost",
+                              "supplier_item_resolve"})
 #  Tool trả kèm `structuredContent` (kết quả gọn, có khuôn cố định) — ai-CR-208.
 STRUCTURED_TOOLS = frozenset({"report_summary", "dataset_query", "erp_read", "office_read",
                               "packaging_price_impact", "packaging_price_lookup", "packaging_product_cost"})
@@ -601,8 +607,22 @@ def handle(db: Session, user, key, msg: dict, trace: dict | None = None) -> dict
         if not name:
             trace.update(status=mcp_log.CallStatus.ERROR, reason="Thiếu tên tool")
             return _err(rid, -32602, "Thiếu tên tool")
-        budget = int(mcp_settings_now(db)["row_budget_per_min"])
-        if name in ROW_BUDGET_TOOLS and budget > 0 and mcp_log.rows_spent(key.id) >= budget:
+        cfg = mcp_settings_now(db)
+        budget = int(cfg["row_budget_per_min"])
+        formula_limit = None
+        if name in FORMULA_TOOLS and not mcp_settings_blocked(db, name):
+            #  duoc-CR-821 (rà mã C3, N-7): ngân sách đọc công thức theo NGƯỜI, tăng rồi mới so (nguyên tử), kiểm SAU khi biết nhóm
+            #  đang bật (khóa gọi nhóm tắt không đốt ngân sách), lý do tách phút / ngày.
+            formula_limit = mcp_log.formula_over_limit(int(getattr(user, "id", 0) or key.id), int(cfg["formula_per_min"]),
+                                                       int(cfg["formula_per_day"]))
+        if formula_limit:
+            wait = ("Hãy chờ sang phút sau rồi hỏi lại." if formula_limit == "minute"
+                    else "Hãy hỏi lại vào ngày mai, hoặc xem công thức ở màn Định mức.")
+            where = (f"{cfg['formula_per_min']} lượt đọc công thức trong phút này" if formula_limit == "minute"
+                     else f"{cfg['formula_per_day']} lượt đọc công thức trong ngày")
+            result = {"denied": True, "error": f"Đã đủ {where} cho người dùng này. {wait}"}
+            trace["budget"] = (mcp_log.REASON_FORMULA_MINUTE if formula_limit == "minute" else mcp_log.REASON_FORMULA_DAY)
+        elif name in ROW_BUDGET_TOOLS and budget > 0 and mcp_log.rows_spent(key.id) >= budget:
             #  ai-CR-213: ngân sách DỮ LIỆU mỗi phút mỗi khóa — chặn trước khi chạy, không tốn một truy vấn nào.
             result = {"denied": True, "error": (f"Đã đủ {budget} dòng dữ liệu trong phút này cho khóa này. Hãy lọc hẹp lại "
                                                 "(kỳ ngắn hơn, một phòng / NCC / trạng thái) hoặc dùng report_summary / "
@@ -622,8 +642,9 @@ def handle(db: Session, user, key, msg: dict, trace: dict | None = None) -> dict
         skill_tool = name in SKILL_TOOLS or name in mcp_admin.TOOL_NAMES or name == "confirm_draft"
         if skill_tool and isinstance(result, dict) and result.get("skill_id"):
             trace["skill_id"] = int(result.pop("skill_id") or 0)     # bao-CR-622: nhật ký biết skill nào được đọc
-        if trace.pop("budget", False):
-            trace.update(status=mcp_log.CallStatus.DENIED, reason=mcp_log.REASON_ROW_BUDGET)
+        if budget_reason := trace.pop("budget", False):
+            trace.update(status=mcp_log.CallStatus.DENIED,
+                         reason=budget_reason if isinstance(budget_reason, str) else mcp_log.REASON_ROW_BUDGET)
         elif isinstance(result, dict) and result.get("denied"):
             trace.update(status=mcp_log.CallStatus.DENIED, reason=str(result.get("error") or result.get("reason") or ""))
         elif isinstance(result, dict) and result.get("error"):
@@ -668,6 +689,13 @@ def _www_authenticate(request: Request, authorization: str | None) -> str:
     if authorization and authorization.lower().startswith("bearer "):
         value += ', error="invalid_token"'
     return value
+
+
+def mcp_settings_blocked(db: Session, name: str) -> str | None:
+    """Câu từ chối nếu tool thuộc nhóm đang tắt qua MCP (None = được gọi)."""
+    from . import mcp_settings
+
+    return mcp_settings.tool_blocked(db, name, None)
 
 
 def mcp_settings_now(db: Session) -> dict:

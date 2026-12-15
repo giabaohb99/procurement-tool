@@ -69,7 +69,10 @@ def count_queries(db, fn):
     seen: list[str] = []
 
     def _on(conn, cursor, statement, *a):
-        seen.append(statement)
+        #  duoc-CR-825: bộ dựng song sinh định mức chung (`bom_source_mirror_cr825`) đặt cờ này khi tự dựng lại bảng, để số truy vấn
+        #  của đường đọc đang đo không cộng thêm các câu dựng dữ liệu.
+        if not count_queries.suspended:
+            seen.append(statement)
 
     event.listen(db.get_bind(), "before_cursor_execute", _on)
     try:
@@ -77,3 +80,6 @@ def count_queries(db, fn):
     finally:
         event.remove(db.get_bind(), "before_cursor_execute", _on)
     return result, seen
+
+
+count_queries.suspended = False

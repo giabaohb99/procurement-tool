@@ -43,6 +43,12 @@ GROUPS: tuple[tuple[str, frozenset[str], str], ...] = (
     ("packaging", frozenset({"packaging_price_impact", "packaging_price_lookup", "packaging_product_cost"}),
      r"bao bi|\bvtbb\b|vat tu bao|\bchai\b|\bnap (chai|nhom|nhua)|\bnhan (dan|chai|thung|mac)\b|\bthung (carton|giay)"
      r"|tac dong gia|chi phi bao bi|gia bao bi|dinh muc bao bi|\b(cpt|cht|cet|cev|cpv|nhg|nhd|ndt|nap|thu)\d{3,}"),
+    #  duoc-CR-821: phần Sản phẩm — định mức / công thức / bung lượng, mã nhà cung cấp, pháp lý. Mẫu có \b, KHÔNG có chữ
+    #  "het han" trơn (trùng giấy tờ khác): chỉ "giay ... het han". Công cụ công thức tự gác chat riêng.
+    ("product_spec", frozenset({"product_bom_card", "product_bom_explode", "supplier_item_resolve", "product_legal_status"}),
+     r"\bdinh muc\b|\bcong thuc\b|\bthanh phan\b|\bnguyen lieu\b|\bphu gia\b|\bbung (luong|\d)|lam \d+ (cai|chai|thung|hop|kg|lit)"
+     r"|\bma (ben )?(ncc|nha cung cap|ben ho)\b|\bdoi ma\b|ma cua minh|\bma\b.{0,30}(ncc|nha cung cap)|ten phap ly|giay (phep|to phap ly|cong bo)\b"
+     r"|\bcong bo\b|giay .{0,20}(sap )?het han|ho so phap ly"),
     ("make_purchase", frozenset({"draft_purchase_request", "draft_survey_request"}),
      r"(len|tao|lap|soan|lam)( giup| giup anh| giup em)? (phieu|ycmh|ycbg|yeu cau|don)|can mua|dat mua|xin mua"
      r"|de xuat mua|phieu bao gia"),

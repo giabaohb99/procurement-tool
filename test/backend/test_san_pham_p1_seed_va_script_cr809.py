@@ -97,7 +97,9 @@ _RAW_PATTERNS = [
 _ALLOWED = {"update_invoice_name.py", "sanpham809_san_pham_p1.py", "kiem_san_pham_p1_mysql.py",
             "kiem_san_pham_p1_dot_c_mysql.py",
             #  duoc-CR-812: kịch bản (M) của P3 chèn 6.000 mã tổng hợp bằng SQL trần để đo D8 (chỉ chạy trên database `sp_p3_*` / `rv_*`)
-            "kiem_san_pham_p3_mysql_ca.py"}
+            "kiem_san_pham_p3_mysql_ca.py",
+            #  duoc-CR-823: kịch bản đo tốc độ dựng 30.000 / 60.000 mã giả bằng SQL trần vào database tạm `rv_perf_*` (từ chối `procurement`)
+            "kiem_toc_do_san_pham_cr823_du_lieu.py"}
 
 
 def test_no_code_writes_tab_product_around_the_orm():

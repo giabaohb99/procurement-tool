@@ -149,7 +149,7 @@ function CrudListContent<T extends CrudRecord>({
   const { queryParams, queryKey } = useFilterQuery()
   const [page, setPage] = usePageResetOnFilterChange([queryKey, debouncedValue, searchParams.toString()])
 
-  const params: ListParams = { page, page_size: pageSize, ...queryParams }
+  const params: ListParams = { page, page_size: pageSize, ...config.fixedListParams, ...queryParams }
   if (debouncedValue) {
     params[searchParamName] = debouncedValue
   }
@@ -173,7 +173,9 @@ function CrudListContent<T extends CrudRecord>({
     }
   }
 
-  const { data, isLoading, isError, isFetching } = useCrudList<T>(config.apiPath, params)
+  const { data, isLoading, isError, isFetching } = useCrudList<T>(config.apiPath, params, {
+    staleTime: config.listStaleTime,
+  })
   useSearchTelemetry(debouncedValue, data?.total, isFetching) // duoc-CR-641
 
   const handleRowClick = (row: T) => {

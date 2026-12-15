@@ -326,9 +326,11 @@ class _WarehouseFailed(Exception):
         self.public = public or message     # rà lượt 4 N2: bản không số tồn, ghi vào nhật ký ĐMH
 
 
-def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int, skip: set[int]) -> bool:
+def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int, skip: set[int],
+              created: list[int] | None = None) -> bool:
     """Một phiếu nhập: lập và xác nhận các phiếu điều chỉnh giá trị (mỗi kho một phiếu, trừ các kho trong `skip`) nếu có phần chênh.
-    KHÔNG commit. Trả True khi đã ghi; một kho không xác nhận được thì ném `_WarehouseFailed` (giao dịch đã lùi)."""
+    KHÔNG commit. Trả True khi đã ghi; một kho không xác nhận được thì ném `_WarehouseFailed` (giao dịch đã lùi). `created` nhận id
+    các phiếu điều chỉnh đã xác nhận (mở phiên duyệt sau commit)."""
     from app.modules.purchase_order.model import PODelivery
 
     from . import doc_service, posting_service
@@ -395,6 +397,8 @@ def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int,
             db.rollback()
             raise _WarehouseFailed(warehouse_id, "; ".join(i.message for i in result.errors) or "không xác nhận được",
                                    "; ".join(i.public_message for i in result.errors))
+        if created is not None:
+            created.append(adjust.id)
     return True
 
 
@@ -444,21 +448,40 @@ def sync_po_prices(db: Session, po_id: int, actor_id: int) -> int:
         db.rollback()
         logger.exception("Không đọc được phiếu nhập của ĐMH %s để cập nhật giá", po_id)
         return 0
-    from .posting_service import RETRIES, ConcurrentWrite
+    from sqlalchemy.exc import OperationalError
+
+    from .po_receipt_sync import is_lock_error
+    from .posting_service import RETRIES, ConcurrentWrite, is_lock_conflict
 
     written = 0
     for doc_id in doc_ids:
         skip: set[int] = set()
         retries = 0
         while True:
+            created: list[int] = []
             try:
-                if _sync_doc(db, doc_id, po_id, po_code, actor_id, skip):
+                if _sync_doc(db, doc_id, po_id, po_code, actor_id, skip, created):
                     db.commit()
                     written += 1
+                    #  bao-CR-810 phase-02 mục 12.2 (bản rà duyệt N1): phiếu điều chỉnh máy lập theo ĐMH mở phiên sau commit.
+                    from . import approval_bridge
+
+                    for adjust_id in created:
+                        approval_bridge.start_review(db, adjust_id, actor_id)
                 else:
                     db.rollback()
                 break
-            except ConcurrentWrite:      # hai người cùng tạo một dòng tồn: giao dịch đã lùi, lập lại phiếu điều chỉnh
+            except (ConcurrentWrite, OperationalError) as exc:
+                #  Hai người cùng tạo một dòng tồn, hoặc kẹt khóa 1213 ngay ở câu chèn phiếu (bản rà lại phần A lượt 3, L3-H2):
+                #  lùi rồi lập lại phiếu điều chỉnh. Chờ khóa quá lâu (1205): không chạy lại, báo như ghi cùng lúc.
+                db.rollback()
+                if isinstance(exc, OperationalError) and not is_lock_conflict(exc):
+                    if not is_lock_error(exc):
+                        logger.exception("Cập nhật giá trị phiếu nhập %s theo ĐMH %s lỗi", doc_id, po_id)
+                        _report_failure(db, po_id, po_code, actor_id, labels.get(doc_id, str(doc_id)), "mọi kho",
+                                        f"lỗi máy ({type(exc).__name__})")
+                        break
+                    retries = RETRIES
                 retries += 1
                 if retries >= RETRIES:
                     _report_failure(db, po_id, po_code, actor_id, labels.get(doc_id, str(doc_id)), "mọi kho",
@@ -472,6 +495,10 @@ def sync_po_prices(db: Session, po_id: int, actor_id: int) -> int:
                 skip.add(failed.warehouse_id)     # L2a: bỏ kho lỗi, các kho khác vẫn ghi
             except Exception as exc:  # noqa: BLE001
                 db.rollback()
+                if getattr(exc, "status_code", None) == 409:     # 1205 ở hàm xác nhận (L3-H1): báo như ghi cùng lúc
+                    _report_failure(db, po_id, po_code, actor_id, labels.get(doc_id, str(doc_id)), "mọi kho",
+                                    "đang có người ghi kho cùng lúc, lần lưu đơn sau sẽ thử lại")
+                    break
                 logger.exception("Cập nhật giá trị phiếu nhập %s theo ĐMH %s lỗi", doc_id, po_id)
                 _report_failure(db, po_id, po_code, actor_id, labels.get(doc_id, str(doc_id)), "mọi kho",
                                 f"lỗi máy ({type(exc).__name__})")

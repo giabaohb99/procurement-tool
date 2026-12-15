@@ -1,5 +1,5 @@
 import { apiGet } from '@/core/api'
-import type { PaginatedResult } from '@/shared/types/api'
+import type { PaginatedResult, PickerResult } from '@/shared/types/api'
 
 /**
  * Danh mục nền mà màn Tồn kho cần: KHO, PHÂN LOẠI, SẢN PHẨM.
@@ -47,7 +47,8 @@ export const inventoryCatalogApi = {
     }),
 
   listProducts: (search = '') =>
-    apiGet<PaginatedResult<ProductOption>>('/api/products', {
-      params: { page: 1, page_size: 30, search, is_active: true },
+    //  `with_total: false` (duoc-CR-823): ô chọn không dùng tổng, bỏ câu đếm ở máy chủ.
+    apiGet<PickerResult<ProductOption>>('/api/products', {
+      params: { page: 1, page_size: 30, search, is_active: true, with_total: false },
     }),
 }
