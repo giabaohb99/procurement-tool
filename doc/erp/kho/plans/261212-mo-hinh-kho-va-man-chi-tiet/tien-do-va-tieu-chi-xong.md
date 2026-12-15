@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.1 |
+| Bản | 0.2 |
 | Ngày | 15/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Hiệu lực (cập nhật mỗi khi một phần đổi trạng thái) |
@@ -15,12 +15,14 @@ các lượt rà: thư mục [reports/](reports/) · kiểm thử nghiệp vụ:
 ## 1. Tóm tắt một dòng
 
 Phần lên dev đợt này (cụm a, cụm b, giá kho theo ĐMH, các màn kho, hợp đồng gia công) **đã xong mã và đã rà**; kiểm thử nghiệp vụ
-lần 2 đạt **21 / 22** kịch bản, **không lỗi chặn**. Còn: năm câu chủ dự án cần quyết (mục 5), và bước
-lên dev chờ duyệt. Cụm c và cụm d **để sau** theo chủ dự án (15/12/2026).
+lần 2 đạt **21 / 22** kịch bản, **không lỗi chặn**. Chiều 15/12 chủ dự án
+chốt thêm ba việc trước khi lên dev: giá kho theo ĐMH đổi sang hướng B (dòng 12a), dời tồn chưa có thương hiệu (dòng 12b), mẫu in phiếu
+kho và bộ in phiếu chuyển (dòng 12c). **Chưa lên dev.** Cụm d để sau; phần *chuyển hai bước* của cụm c đang chờ chủ dự án quyết có kéo
+lên đợt này không (Q1).
 
 | Phạm vi | Ước tiến độ |
 |---|---|
-| Đợt lên dev (không gồm cụm c, d) | khoảng 97% (còn bước lên dev) |
+| Đợt lên dev (không gồm cụm c, d) | khoảng 85% (thêm giá kho hướng B, dời tồn chưa có thương hiệu, mẫu in) |
 | Cả kế hoạch (gồm cụm c, d và các màn để sau ở plan mục 10) | khoảng 65% |
 
 ## 2. Tiêu chí xong chung (áp cho mọi phần)
@@ -55,6 +57,9 @@ Trạng thái dùng trong tệp này: **XONG** (đủ năm điều) · **ĐANG L
 | 9 | **bao-CR-818 hợp đồng và giấy phép nơi gia công** (giấy phép, gia hạn, màn hạn giấy tờ, đánh dấu đang gia hạn) | XONG mã; nhập Excel giấy phép (D5) **CHƯA chạy thử** | Kịch bản D1 đến D5 đạt | Kịch bản D1 đến D4 đạt; D5 chưa chạy vì hết giờ |
 | 10 | **Kiểm thử nghiệp vụ lần 2** | XONG | Không lỗi chặn; sổ khớp tồn | [261215-chay-lai-nghiep-vu-kho.md](../../kiem-thu/261215-chay-lai-nghiep-vu-kho.md): 21 / 22 đạt; KB7 không đạt là lỗi L4 đã hoãn sang cụm c |
 | 11 | **Lên dev** (nhánh riêng trên VPS 2 và cơ sở dữ liệu chép, chạy script xếp kho trước rồi mới gán thủ kho, nạp lại bài hướng dẫn) | CHƯA, chờ chủ dự án duyệt | Dev mở được các màn mới, số khớp với local; có đường lùi | — |
+| 12a | **Giá kho theo ĐMH, hướng B** (chủ dự án chốt 15/12: phần chênh chỉ chia cho hàng còn lại của chính lần nhập; phần của hàng đã xuất hay đã chuyển đi vào chi phí; hàng cùng mã không thuộc ĐMH không bị đổi giá) | ĐANG LÀM (Agent 4), kèm sửa ghi chú N1 | Bài kiểm có ca hàng không thuộc ĐMH ở kho khác không đổi giá trị; bất biến vào tồn + chi phí = phần chênh; rà độc lập được nhận | chưa đẩy |
+| 12b | **Dời dòng tồn chưa có thương hiệu** (chủ dự án chốt 15/12: mã HH về Kho Dr. Xanh, mã khác về kho Dego Cần Thơ, tất cả ghi thương hiệu DEGO; dữ liệu hiện là dữ liệu thử, sau sẽ đồng bộ lại tồn thật) | ĐANG LÀM (Agent 2) | Script mặc định chạy thử, in bảng; ghi bằng phiếu chuyển, không sửa thẳng sổ; chỉ chạy trên local, dev / prod hỏi trước | chưa đẩy |
+| 12c | **Mẫu in phiếu kho đợt 1** (năm mẫu: đề nghị xuất, nhập, chuyển, đưa vào chi phí, xuất bán nội bộ) và **bộ in phiếu chuyển** (chủ dự án yêu cầu 15/12: một lần chuyển in hai tờ phiếu xuất kho ở kho đi và phiếu nhập kho ở kho đến, mỗi tờ hai ô ký thủ kho xuất và thủ kho nhập, cùng một người vẫn ký hai ô; đầu phiếu ghi thương hiệu) | CHƯA LÀM MÃ. Có thiết kế [04-giay-to-in.md](../../tai-lieu-ky-thuat/04-giay-to-in.md) bản 0.1, nháp, chưa duyệt, chưa có bộ in phiếu chuyển | Thiết kế 04 thêm bộ in phiếu chuyển, có bản phác HTML lấy bố cục từ mẫu Excel (*3.1 PHIẾU NXC*, *Phiếu chuyển kho*); chủ dự án duyệt; rà độc lập; trang in `/inventory/docs/:id/print`, che giá theo quyền, phiếu nháp in chữ *Nháp* | — |
 | 12 | **Dọn dữ liệu thử** (tài khoản, vai trò, phiếu, bộ demo hợp đồng gia công trên local) | CHƯA | Danh sách dọn được chủ dự án gật trước khi xóa | Danh sách ở mục 7 của tệp kiểm thử lần 2 |
 
 ### 3.2. Để sau (chủ dự án quyết 15/12/2026)
@@ -86,16 +91,17 @@ Không lỗi nào chặn lên dev. Chi tiết và cách tái hiện ở mục 4 
 
 | # | Câu hỏi | Đang làm tạm theo |
 |---|---|---|
-| Q1 | Ai xác nhận phiếu chuyển giữa hai kho: thủ kho kho đi hay kho đến | Thủ kho kho đi (A1 chọn tạm) |
-| Q2 | Phần chênh giá ĐMH có chia cho hàng **không thuộc** ĐMH cùng mã cùng công ty không (N2) | Có chia, đúng luật đã chốt |
-| Q3 | Dòng tồn cũ *Chưa có thương hiệu* gộp vào DEGO bằng script trước khi lên dev, hay để thủ kho tự chuyển (N3) | Chưa gộp |
+| Q1 | Xác nhận phiếu chuyển giữa hai kho vật lý: (A) một bước, thủ kho kho đi xác nhận, thủ kho kho đến thấy phiếu và ký giấy; (B) hai bước, kho đi xác nhận xuất, kho đến bấm *Nhận hàng* (là cụm c) | Chủ dự án chốt 15/12: người xác nhận là thủ kho, thủ kho kho đến phải thấy phiếu (máy đã cho thấy), in bộ hai tờ có hai chữ ký. Còn chờ chọn A hay B |
+| Q2 | Phần chênh giá ĐMH có chia cho hàng **không thuộc** ĐMH cùng mã cùng công ty không (N2) | ĐÃ CHỐT 15/12: không chia (hướng B), xem dòng 12a |
+| Q3 | Dòng tồn cũ *Chưa có thương hiệu* xử lý thế nào (N3) | ĐÃ CHỐT 15/12: dời bằng script, xem dòng 12b |
 | Q4 | Thêm vai trò **thủ kho chính thức** (phạm vi kho của mình) vào bộ vai trò mẫu trước khi giao người thật | Chưa có; lần thử dùng vai tạm |
-| Q5 | Duyệt lên dev theo cách nhánh riêng và cơ sở dữ liệu chép | Chờ |
+| Q5 | Duyệt lên dev theo cách nhánh riêng và cơ sở dữ liệu chép | Chủ dự án 15/12: **chưa lên dev** |
 
 ## 6. Việc kế tiếp theo thứ tự
 
-1. Chủ dự án trả lời Q1 đến Q5.
-2. Lên dev; soát màn trên dev bằng trình duyệt.
-3. Một lượt sửa lỗi nhỏ ở mục 4 (ưu tiên N4, N6), chạy thử D5 nhập Excel giấy phép.
-4. Dọn dữ liệu thử sau khi chủ dự án gật danh sách.
-5. Mở lại cụm c rồi cụm d khi chủ dự án cho làm.
+1. Agent 4 xong dòng 12a, Agent 2 xong dòng 12b; rà độc lập.
+2. Chủ dự án chọn A hay B ở Q1; A1 bổ sung thiết kế 04 phần bộ in phiếu chuyển kèm bản phác, chủ dự án duyệt, rà rồi giao lập trình mẫu in (dòng 12c).
+3. Chủ dự án trả lời Q4 và cho lên dev; soát màn trên dev bằng trình duyệt.
+4. Một lượt sửa lỗi nhỏ ở mục 4 (ưu tiên N4, N6), chạy thử D5 nhập Excel giấy phép.
+5. Dọn dữ liệu thử sau khi chủ dự án gật danh sách.
+6. Mở lại cụm c rồi cụm d khi chủ dự án cho làm.
