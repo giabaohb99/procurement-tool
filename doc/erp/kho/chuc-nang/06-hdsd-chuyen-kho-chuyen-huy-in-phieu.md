@@ -5,7 +5,7 @@
 | Bản | 0.1 |
 | Ngày | 15/12/2026 |
 | Người viết | Agent 4 (A1 Điều phối giao) |
-| Trạng thái | Nháp, **chưa đưa lên Trung tâm trợ giúp**. Viết theo màn đang chạy ở local ngày 15/12; chờ Agent 5 bấm lại phần in rồi soát lại câu chữ |
+| Trạng thái | Nháp, **chưa đưa lên Trung tâm trợ giúp**. Viết theo màn đang chạy ở local ngày 15/12; đã đối chiếu trên màn thật phần lập phiếu gửi, xác nhận xuất, hộp hủy, trang in (nháp, bản đi đường) |
 | Căn cứ | [phase-02 mục 3 đến 13](../plans/261212-mo-hinh-kho-va-man-chi-tiet/phase-02-chuyen-hai-buoc-va-mau-in.md); màn `stock-doc-detail-page`, hộp *Nhận hàng*, hộp *Lập phiếu chuyển hủy*, trang in; luật 32, 33, 35, 36 ở `stock/rules.py` |
 
 Bài dành cho **người lập phiếu kho**, **thủ kho** và **quản lý kho**. Bài về giao việc thủ kho nằm ở
@@ -36,6 +36,9 @@ Dưới dải bước là dòng **Phiếu của chuyến**: các phiếu nhận,
 3. Ô **Kho đến**: chọn **kho vật lý** *BS*. Không cần chọn kho con bên BS: lúc nhận, anh Minh mới chọn để hàng vào kho con nào.
 4. Thêm dòng hàng, bấm **Lưu nháp**.
 
+Phiếu đã lưu có nhãn **Gửi đi (hai bước)** cạnh số phiếu, và dưới ô Kho đến có dòng nhắc *Đi hai bước: hàng sang Đang vận chuyển
+khi xác nhận xuất, vào kho đến khi thủ kho kho đến nhận.*
+
 Kho đi và kho đến cùng một kho vật lý (ví dụ *AGRI › Hàng DEGO* sang *AGRI › Lỗi*) thì không qua Đang vận chuyển: một lần xác nhận
 là xong. Trường hợp này ô Kho đến chọn thẳng kho con.
 
@@ -43,8 +46,13 @@ là xong. Trường hợp này ô Kho đến chọn thẳng kho con.
 
 1. Mở phiếu, bấm **Xác nhận xuất**.
 2. Hộp *Xác nhận xuất khỏi AGRI › Hàng DEGO* hiện bảng *SL yêu cầu · Thực xuất · Tồn trước · Tồn sau*.
-3. Bốc được ít hơn số trên phiếu thì sửa ở cột **Thực xuất**. Ví dụ phiếu ghi 100, kho chỉ bốc được 96: gõ 96.
-4. Bấm đồng ý. Hàng sang Đang vận chuyển; anh Minh (thủ kho BS) được **báo chuông**.
+3. Bốc được ít hơn số trên phiếu thì sửa ở cột **Thực xuất**. Ví dụ phiếu ghi 100, kho chỉ bốc được 96: gõ 96. Số phải lớn hơn
+   0, không lớn hơn số yêu cầu, không vượt tồn.
+4. Bấm **Đồng ý xác nhận**. Phiếu có số chính thức, nhãn đổi thành **Đang vận chuyển · 0 ngày**; anh Minh (thủ kho BS) được **báo
+   chuông** *Có hàng đang tới BS: PC...*.
+
+Chuông chỉ tới người đã được gán thủ kho của kho đến (bài 05 mục 2) và có quyền nhận hàng. Kho đến chưa gán thủ kho thì không ai
+nhận chuông; quản lý kho tự theo dõi ở danh sách phiếu kho, lọc *Kho đến*.
 
 Phiếu xuất thường và phiếu chuyển trong một kho vật lý cũng có cột Thực xuất ở hộp xác nhận (trừ hàng đi từ Kho cảng).
 
@@ -73,6 +81,10 @@ Người bấm được: thủ kho của kho đến và quản lý kho. Thủ kh
 Một dòng không gõ gì thì lần này coi như chưa nhận dòng đó, không bắt chọn cách xử lý.
 
 ### 1.4. Hủy trong một chuyến
+
+Bấm **Hủy phiếu** mở hộp: ghi **Lý do hủy**, chọn **Ngày của phiếu hủy** (*Hôm nay*, hoặc *Ngày phiếu gốc* nếu tháng đó còn mở).
+Máy lập một phiếu hủy ngược lại và xác nhận ngay. **Người hủy phải khác người lập phiếu**: chị Lan lập phiếu gửi thì quản lý kho hủy,
+không phải chị Lan.
 
 | Muốn hủy | Làm thế nào |
 |---|---|
@@ -117,7 +129,7 @@ có một đầu là kho Lỗi hay kho Hủy mà để trống Ghi chú thì kh�
 
 ## 3. In phiếu kho
 
-Mở phiếu, bấm **In phiếu**: trang in mở ở tab mới. Phiếu *ghi nhận nội bộ* không có nút in.
+Mở phiếu, bấm **In phiếu**: trang in mở ở tab mới, có nút **In / Lưu PDF** và **Đóng**. Phiếu *ghi nhận nội bộ* không có nút in.
 
 ### 3.1. Mẫu in
 
@@ -167,7 +179,8 @@ In từ phiếu gửi ra hai tờ: **Phiếu xuất kho** và **Phiếu nhập k
 
 ### 3.5. Phiếu nháp, phiếu đã hủy, phiếu kho mẫu chung
 
-- **Phiếu nháp**: in được, có chữ *NHÁP*, số phiếu và ngày kèm *(nháp)*, cột số thực để trống để thủ kho ghi tay khi bốc hàng.
+- **Phiếu nháp**: in được, có chữ *NHÁP*, số phiếu và ngày kèm *(nháp)*, dòng *Phiếu chưa xác nhận, số lượng và giá là tạm tính*;
+  cột số thực để trống (cả hai tờ của bộ phiếu chuyển) để thủ kho ghi tay khi bốc hàng.
 - **Phiếu đã hủy**: in có dòng **ĐÃ HỦY** đầu tờ; phiếu gửi đã hủy không in *Bản đi đường*.
 - **Mẫu chung** ghi số lượng và thành tiền **có dấu**: hàng vào dương, hàng ra âm. Ví dụ phiếu kiểm kê tăng 2, giảm 3 (giá 10.000)
   in *+20.000* và *-30.000*, tổng *-10.000*. Phiếu hủy của một phiếu nhập 5 thùng in *-5*.
@@ -176,6 +189,8 @@ In từ phiếu gửi ra hai tờ: **Phiếu xuất kho** và **Phiếu nhập k
 
 | Hỏi | Đáp |
 |---|---|
+| Thủ kho kho đến không nhận được chuông | Kiểm thủ kho đã được gán ở kho vật lý đến (bài 05 mục 2) và vai có quyền nhận hàng |
+| Hủy phiếu bị báo *Người hủy phiếu phải khác người lập phiếu* | Nhờ người khác có quyền hủy (quản lý kho) bấm |
 | Không thấy nút **Nhận hàng** | Chỉ thủ kho của **kho đến** và quản lý kho thấy; phiếu phải đã xác nhận xuất và còn hàng chưa nhận |
 | Lưu phiếu chuyển giữa hai kho bị báo *đi hai bước* | Chọn kho đến là kho con của kho vật lý khác. Bấm **Lưu** để máy đổi phiếu sang dạng gửi qua Đang vận chuyển |
 | Đã nhận nhầm kho con | Hủy phiếu nhận đó (quản lý kho), rồi bấm Nhận hàng lại |

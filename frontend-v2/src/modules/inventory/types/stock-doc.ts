@@ -183,6 +183,8 @@ export interface TransitFollowup {
   doc_no: string
   doc_type: number
   transfer_kind: number
+  /** Id kho nhận của phiếu (máy chủ trả từ lượt rà K5); vắng ở máy chủ cũ thì hộp nhận hàng dò theo tên. */
+  to_warehouse_id?: number | null
   to_warehouse_name?: string
   doc_date: string
   posted_by_name?: string
@@ -225,6 +227,8 @@ export interface ReviewBlock {
   can_restart: boolean
   my_task_id: number | null
   changed_after_approval: boolean
+  /** Phiếu nhận / phiếu hao hụt của chuyến: phiên là của phiếu gửi này (Agent 2 chốt 15/12); phiếu khác null. */
+  send_doc_id?: number | null
 }
 
 /** Vào của `POST /api/stock/docs/{id}/receive` (`TransitReceiveIn`). */
