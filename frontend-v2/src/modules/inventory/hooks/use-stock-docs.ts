@@ -43,10 +43,14 @@ export function useStockDoc(id: number | null) {
 export function useStockDocMutations() {
   const queryClient = useQueryClient()
   const refreshDocs = () => queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockDocsAll() })
+  //  F6 (bấm thử 15/12): hủy phiếu rút phiên duyệt ở máy chủ mà thẻ *Lịch sử phê duyệt* vẫn *Đang chạy* tới khi tải lại.
+  //  Xác nhận, nhận hàng, hủy, gửi kiểm duyệt lại đều mở / đóng phiên: dọn cả cụm duyệt (dấu vết, việc của tôi, phiên theo phiếu).
+  const refreshApproval = () => queryClient.invalidateQueries({ queryKey: queryKeys.approval.all })
   const refreshStock = () =>
     Promise.all([
       refreshDocs(),
       queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockBalancesAll() }),
+      refreshApproval(),
     ])
 
   const save = useMutation({
@@ -85,7 +89,8 @@ export function useStockDocMutations() {
   })
   const startReview = useMutation({
     mutationFn: (id: number) => stockApi.startReview(id),
-    onSuccess: (_result, id) => void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockDoc(id) }),
+    //  Cả danh sách (cột *Kiểm duyệt*) chứ không riêng phiếu này.
+    onSuccess: () => void Promise.all([refreshDocs(), refreshApproval()]),
   })
   return { save, remove, copy, fillCount, preview, confirm, cancel, receive, startReview }
 }
