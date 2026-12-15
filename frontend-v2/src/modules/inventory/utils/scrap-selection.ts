@@ -110,6 +110,7 @@ export function toScrapStockRow(row: LookupSubRow): SubStockRow | null {
     lot_code: row.lot_code ?? '',
     owner_type: row.owner_type,
     owner_id: row.owner_id ?? 0,
+    ...(row.owner_name ? { owner_name: row.owner_name } : {}),
     qty: Number(row.qty ?? 0),
     avg_cost: row.avg_cost == null ? null : Number(row.avg_cost),
     value: row.value == null ? null : Number(row.value),

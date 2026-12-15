@@ -13,6 +13,7 @@ import type {
   TransitReceivePayload,
   TransitReceiveResult,
   StockDocListResult,
+  StockDocReviewStrip,
   WithScopeMessage,
 } from '../types/stock-doc'
 
@@ -28,6 +29,11 @@ const BASE = '/api/stock'
 export const stockApi = {
   listDocs: (params: ListParams) => apiGet<StockDocListResult>(`${BASE}/docs`, { params }),
   getDoc: (id: number) => apiGet<StockDoc>(`${BASE}/docs/${id}`),
+  /** Phiên duyệt của cả trang phiếu trong MỘT lượt gọi (cột *Kiểm duyệt*); khóa là id phiếu dạng chuỗi, phiếu không có phiên thì vắng. */
+  reviewStrips: (ids: number[]) =>
+    apiGet<Record<string, StockDocReviewStrip>>('/api/approvals/steps', {
+      params: { entity: 'stock_doc', ids: ids.join(',') },
+    }),
   createDoc: (payload: Record<string, unknown>) => apiPost<StockDoc>(`${BASE}/docs`, payload),
   updateDoc: (id: number, payload: Record<string, unknown>) => apiPatch<StockDoc>(`${BASE}/docs/${id}`, payload),
   deleteDoc: (id: number) => apiDelete<null>(`${BASE}/docs/${id}`),

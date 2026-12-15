@@ -207,6 +207,17 @@ export interface TransitBlock {
   can_receive: boolean
 }
 
+/**
+ * Một phiên duyệt rút gọn cho cột *Kiểm duyệt* của màn 5 (`GET /api/approvals/steps?entity=stock_doc`, phase-02 mục 12.5). Máy
+ * chủ trả nhiều khóa hơn (các chặng, người duyệt); cột chỉ dùng câu rút gọn do máy chủ dựng.
+ */
+export interface StockDocReviewStrip {
+  instance_id: number
+  status: number
+  status_label: string
+  summary: string
+}
+
 /** Khối `review` (`ReviewBlockOut`): phiên duyệt mới nhất. */
 export interface ReviewBlock {
   instance_id: number | null

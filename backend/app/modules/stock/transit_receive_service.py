@@ -23,7 +23,7 @@ from .model import StockDoc, StockReason
 from .reason_seed import REASON_TRANSFER
 from .rules import Issue
 from .transit_service import is_send_doc, lock_send_doc, send_line_states
-from .warehouse_tree import parent_site, sub_of_kind
+from .warehouse_tree import is_normal_site_sub, parent_site, sub_of_kind
 
 ZERO = Decimal("0")
 REASON_LOSS = "XUAT_HAO"
@@ -95,7 +95,7 @@ def receive_once(db: Session, send_id: int, data, actor_id: int, *, may_backdate
     send = lock_send_doc(db, send_id)
     if not is_send_doc(send) or int(send.status) != int(StockDocStatus.POSTED):
         fail(NOT_OPEN_SEND)
-    states = send_line_states(db, send)
+    states = send_line_states(db, send, lock=True)
     if not any(st.remaining > 0 for st in states.values()):
         fail(NOT_OPEN_SEND)
     to_sub = db.get(Warehouse, data.to_sub_id)
@@ -106,6 +106,12 @@ def receive_once(db: Session, send_id: int, data, actor_id: int, *, may_backdate
         fail(f"Kho con nhận phải là kho con của kho đến {site.name if site is not None else ''}".strip())
     if int(to_sub.sub_kind or 0) in (int(SubWarehouseKind.SCRAP), int(SubWarehouseKind.HELD)) or not to_sub.is_active:
         fail("Kho con nhận không được là kho con Hủy, Giữ hộ hoặc kho đang ngưng dùng")
+    if dest is None:
+        #  Phiếu gửi cũ chưa có kho đến: kho con nhận phải thuộc một kho vật lý thường khác kho đi (bản rà phần A, N3); không
+        #  thì hàng nằm lại Đang vận chuyển / Kho cảng hoặc quay về chính kho đi mà chuyến vẫn tính đã nhận.
+        source_site = parent_site(db, db.get(Warehouse, send.warehouse_id)) if send.warehouse_id else None
+        if not is_normal_site_sub(db, to_sub) or (source_site is not None and source_site.id == site.id):
+            fail("Kho con nhận phải thuộc một kho vật lý thường, khác kho đi của phiếu gửi")
     doc_date = data.doc_date or vn_today()
     if doc_date < send.doc_date:
         fail(f"Ngày nhận không được sớm hơn ngày phiếu gửi ({send.doc_date:%d/%m/%Y})")
@@ -164,7 +170,7 @@ def receive_once(db: Session, send_id: int, data, actor_id: int, *, may_backdate
         if not result.posted:
             return ReceiveResult(posted=False, errors=result.errors, warnings=result.warnings)
         warnings += result.warnings
-    after = send_line_states(db, send)
+    after = send_line_states(db, send, lock=True)
     finished = not any(st.remaining > 0 for st in after.values())
     numbers = ", ".join(d.doc_no or d.code for d in created)
     left = sum((st.remaining for st in after.values()), ZERO)

@@ -15,6 +15,19 @@ export function useStockDocs(params: ListParams, { enabled = true }: { enabled?:
   })
 }
 
+/**
+ * Cột *Kiểm duyệt* của màn 5 (phase-02 mục 12.5): phiên duyệt của cả trang trong một lượt gọi, không gọi từng dòng. Trang rỗng
+ * thì không gọi.
+ */
+export function useStockDocReviewStrips(ids: number[]) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockDocReviewStrips(ids),
+    queryFn: () => stockApi.reviewStrips(ids),
+    enabled: ids.length > 0,
+    placeholderData: keepPreviousData,
+  })
+}
+
 export function useStockDoc(id: number | null) {
   return useQuery({
     queryKey: queryKeys.inventory.stockDoc(id ?? 0),

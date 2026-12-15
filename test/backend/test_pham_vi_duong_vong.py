@@ -406,9 +406,14 @@ DB_GET_TRONG_CONTROLLER: dict[str, list[tuple[str, str]]] = {
     ],
     # ── Kho sản xuất (bao-CR-810) ────────────────────────────────────────────
     "stock/controller.py": [
-        (OK_DA_KIEM, "L222 `db.get(StockDoc, doc_id)` — D15 `internal-move`: đọc lại phiếu chính người gọi vừa lập và xác "
+        (OK_DA_KIEM, "L332 `db.get(Warehouse, data.from_sub_id)` — phase-02 A2 `internal-move`: chỉ đọc loại kho con đi để "
+                     "biết có phải lấy hàng ra khỏi Lỗi (cần thêm `stock_doc.approve`); phạm vi kho tra ở `_ensure_in_scope` "
+                     "trên phiếu vừa lập, ngoài phạm vi thì 403 và lùi giao dịch. Tên kho là danh mục, không phải số liệu"),
+        (OK_DA_KIEM, "L368 `db.get(StockDoc, doc_id)` — D15 `internal-move`: đọc lại phiếu chính người gọi vừa lập và xác "
                      "nhận trong cùng request, sau `_ensure_in_scope(create)` (ngoài phạm vi đã 403 và lùi giao dịch); "
                      "`doc_id` do máy cấp, không lấy từ URL"),
+        (OK_DA_KIEM, "L623 `db.get(StockDoc, doc_id)` — phase-02 phần A `/receive`: đọc lại phiếu gửi sau khi nhận xong để trả "
+                     "khối `transit`; đầu đường đã `_load(..., \"read\")` và `get_receive_error` trên đúng phiếu này"),
     ],
     # ── Phiên đăng nhập (bao-CR-394/395) + Báo cáo thực hiện YCBG (bao-CR-388) ──
     "login_session/controller.py": [
@@ -551,7 +556,9 @@ def test_a1_bang_65_lan_db_get_trong_controller_da_phan_loai_du():
     #    `_block_po_locked_by_pr_return` tra lần giao và ĐMH chỉ để chặn thêm / gỡ tệp khi ĐMH đang khóa, sau `_check`.
     #  102 → 103 (duoc-CR-805): `vpn/controller.py` +1 — đọc lại dòng quyền vừa ghi sau khi đẩy sang webvpn.
     #  103 → 104 (bao-CR-810 D15): `stock/controller.py` +1 — `internal-move` đọc lại phiếu vừa lập sau `_ensure_in_scope`.
-    assert sum(that.values()) == 104, f"tổng phải là 104, đang là {sum(that.values())}"
+    #  104 → 106 (bao-CR-810 phase-02): `stock/controller.py` +2 — `internal-move` đọc loại kho con đi (A2), `/receive` đọc lại
+    #    phiếu gửi sau khi nhận (phần A).
+    assert sum(that.values()) == 106, f"tổng phải là 106, đang là {sum(that.values())}"
 
 
 def test_a1b_moi_dong_deu_co_nhan_hop_le_va_ly_do_that():
