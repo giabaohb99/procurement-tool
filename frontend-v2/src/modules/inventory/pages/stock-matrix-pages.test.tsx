@@ -484,6 +484,29 @@ describe('Stock item page (screen 7)', () => {
     expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: {} })
   })
 
+  //  Agent 4 (b2e5539ad): dòng chỉ đổi giá trị tách khỏi Nhập vào / Xuất ra sang `adjust_value` (có dấu); thiếu dòng
+  //  *Điều chỉnh giá trị* thì đầu kỳ + nhập - xuất không ra cuối kỳ và người đọc tưởng số sai.
+  it.each([
+    [-1500000, '-1.500.000'],
+    [250000, '+250.000'],
+    [0, '0'],
+    [null, '0'],
+  ])('shows signed value adjustment %s and expense outside stock value', async (adjust, text) => {
+    routeApi({ '/api/stock/items/': { ...ITEM, period: { ...ITEM.period, adjust_value: adjust, expense_value: 42000 } } })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const card = await screen.findByTestId('period-card')
+    const value = (label: string) => within(card).getByText(label).nextElementSibling
+    expect(value('Điều chỉnh giá trị')).toHaveTextContent(new RegExp(`^${text.replace('+', '\\+')}$`))
+    expect(value('Vào chi phí')).toHaveTextContent('42.000 (không tính vào giá trị tồn)')
+  })
+
+  it('shows zero adjustment and expense when an older server omits both keys', async () => {
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const card = await screen.findByTestId('period-card')
+    expect(within(card).getByText('Điều chỉnh giá trị').nextElementSibling).toHaveTextContent(/^0$/)
+    expect(within(card).getByText('Vào chi phí').nextElementSibling).toHaveTextContent('0 (không tính vào giá trị tồn)')
+  })
+
   it('hides the period and purchase order blocks and money columns when the server returns null', async () => {
     granted.delete('stock_value.read')
     routeApi({ '/api/stock/items/': { ...ITEM, period: null, purchase_orders: null, can_see_value: false } })

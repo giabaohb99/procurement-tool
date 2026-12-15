@@ -668,7 +668,14 @@ function PeriodCard({ period, atSite }: { period: StockItemPeriod; atSite: boole
       'Xuất ra',
       <span className="text-red-700 dark:text-red-400">{toNum(period.out_value) ? `-${moneyText(period.out_value)}` : '0'}</span>,
     ],
+    ['Điều chỉnh giá trị', signedMoney(period.adjust_value)],
     ['Giá trị cuối kỳ', <b>{moneyText(period.closing_value) || '0'}</b>],
+    [
+      'Vào chi phí',
+      <span className="text-muted-foreground">
+        {moneyText(period.expense_value) || '0'} (không tính vào giá trị tồn)
+      </span>,
+    ],
     [
       'Hàng Hủy',
       <span className="text-muted-foreground">
@@ -693,6 +700,20 @@ function PeriodCard({ period, atSite }: { period: StockItemPeriod; atSite: boole
           : 'Chuyển giữa các kho và sang Đang vận chuyển không làm đổi giá trị kho tổng; chỉ mua vào, xuất ra và đưa sang Hủy mới làm đổi.'}
       </p>
     </Card>
+  )
+}
+
+/**
+ * Tiền có dấu của dòng chỉ đổi giá trị (sửa giá ĐMH, phiếu điều chỉnh giá trị): dương xanh có `+`, âm đỏ có `-`, không
+ * có thì `0`. Máy chủ đã cộng nó vào giá trị cuối kỳ (đầu kỳ + nhập - xuất + điều chỉnh).
+ */
+function signedMoney(value: StockItemPeriod['adjust_value']): ReactNode {
+  const num = toNum(value)
+  if (!num) return '0'
+  return num > 0 ? (
+    <span className="text-emerald-700 dark:text-emerald-400">+{moneyText(num)}</span>
+  ) : (
+    <span className="text-red-700 dark:text-red-400">-{moneyText(-num)}</span>
   )
 }
 
