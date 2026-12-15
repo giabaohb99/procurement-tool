@@ -411,7 +411,7 @@ TREE = {
             "title": THOI_GIAN,
             "icon": "clock",
             "summary": "Hệ thống ghi gì khi bạn mở công thức, để làm gì, ai xem được, giữ bao lâu, đọc số thế nào",
-            "content": f"""<h2>Hệ thống ghi thời gian bạn xem công thức định mức</h2>
+            "content": """<h2>Hệ thống ghi thời gian bạn xem công thức định mức</h2>
 <p>Công thức là bí mật kinh doanh của công ty. Vì vậy khi bạn mở công thức của một bản định mức, hệ thống ghi lại. Bài này nói đúng những gì máy ghi, để bạn biết trước.</p>
 
 <h2>Bạn nhìn thấy gì trên màn</h2>
