@@ -396,7 +396,7 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
                 ref = ref_lines.get(line.ref_line_id) if line.ref_line_id else None
                 ref_qty = _dec(ref.qty) if ref is not None else ZERO
                 if po_split:
-                    #  Máy đã chia theo tổng tồn của mã ở mọi kho cùng công ty (bản rà D18/D19 C1, A1 chốt 14/12).
+                    #  Máy đã chia sẵn (`po_price_sync`, hướng B 15/12: chỉ dòng tồn của chính phiếu nhập); dòng ghi chú chi phí / kẹp vào chi phí.
                     ratio = ZERO if (line.note or "") in (PO_EXPENSE_NOTE, PO_CLAMP_NOTE) or have_qty <= 0 else Decimal("1")
                 elif ref_qty > 0:
                     ratio = min(Decimal("1"), have_qty / ref_qty)
