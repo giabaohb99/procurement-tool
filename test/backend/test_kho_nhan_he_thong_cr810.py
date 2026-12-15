@@ -1,8 +1,9 @@
 """bao-CR-810 phase-02 (bấm thử lớn B9): máy chủ chặn ghi lần nhận theo ĐMH vào kho hệ thống.
 
 Hộp *Ghi lần nhận* có lúc hiện cả *Đang vận chuyển › Hàng đang đi đường*; giao diện đã lọc nhưng thủ kho không có
-`warehouse.read` thì giao diện không lọc được, nên máy chủ phải chặn: kho thuộc Đang vận chuyển, Kho cảng, Kho tổng
-(kho con Hủy đã chặn từ trước). `my_warehouses` cũng không còn các kho đó.
+`warehouse.read` thì giao diện không lọc được, nên máy chủ phải chặn: kho thuộc Đang vận chuyển, Kho tổng (kho con Hủy đã
+chặn từ trước). `my_warehouses` cũng không còn các kho đó. Kho cảng NHẬN ĐƯỢC: hàng nhập khẩu đã là của mình ở cảng
+(tài liệu Kho 01 dòng 238, 05 dòng 54 và 264).
 """
 import pytest
 
@@ -36,11 +37,12 @@ def _system_subs(env):
     return subs, total
 
 
-def test_b9_khong_ghi_lan_nhan_vao_kho_he_thong(env, client_as):  # noqa: F811
+def test_b9_khong_ghi_lan_nhan_vao_kho_he_thong_kho_cang_van_nhan(env, client_as):  # noqa: F811
     from app.core.stock_codes import WarehouseType
 
     assert int(WarehouseType.PORT) == 5
     subs, total = _system_subs(env)
+    port = subs.pop("Kho cảng")
     po, item, (d1,) = make_po(env)
     user = make_user(env, "ghi_nhan_rong")
     grant(env, user, "goods_receipt", "all", ("read", "write"))
@@ -58,4 +60,6 @@ def test_b9_khong_ghi_lan_nhan_vao_kho_he_thong(env, client_as):  # noqa: F811
     assert detail.status_code == 200, detail.text
     codes = {w["code"] for w in detail.json()["data"]["my_warehouses"]}
     assert not codes & {total.code, *(s.code for s in subs.values())}
+    assert port.code in codes
+    assert receive(port.code).status_code == 200, "Kho cảng phải nhận được"
     assert receive("HL").status_code == 200                  # kho thường vẫn nhận
