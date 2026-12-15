@@ -63,3 +63,39 @@ def test_b9_khong_ghi_lan_nhan_vao_kho_he_thong_kho_cang_van_nhan(env, client_as
     assert port.code in codes
     assert receive(port.code).status_code == 200, "Kho cảng phải nhận được"
     assert receive("HL").status_code == 200                  # kho thường vẫn nhận
+
+
+def test_dong_bo_dmh_vao_kho_con_huy_nam_lai_kem_loi(env):  # noqa: F811
+    """Bản rà H: ĐMH ghi kho con Hủy, thu mua sửa số nhận 0 → 10, đồng bộ: không lập phiếu đã xác nhận vào kho Hủy, phần
+    chênh nằm lại kèm câu lỗi; Kho tổng cấp 0 không nhóm báo đúng là Kho tổng."""
+    from app.core.stock_codes import ReceiptDeltaCause, ReceiptDeltaState, StockDocStatus
+    from app.modules.catalog.model import Warehouse
+    from app.modules.purchase_order.model import PODelivery
+    from app.modules.stock import po_receipt_sync, receipt_delta
+    from app.modules.stock.model import StockDoc
+    from app.modules.stock.warehouse_tree import NO_PURCHASE_TOTAL, purchase_receipt_block, purchase_receipt_message
+
+    from nhan_hang_factory import deltas, site_with_defect_sub
+
+    site, _defect = site_with_defect_sub(env)
+    scrap = Warehouse(code="HL-H", name="Hà Long hàng hủy", level=2, sub_kind=5, parent_id=site.id, uses_stock_ledger=True,
+                      is_active=True)
+    env.db.add(scrap)
+    env.db.commit()
+    po, item, (d1,) = make_po(env, warehouse="HL-H")
+    before = receipt_delta.snapshot(env.db, po)
+    env.db.query(PODelivery).filter(PODelivery.id == d1.id).one().received_qty = 10
+    env.db.flush()
+    receipt_delta.capture(env.db, po, before, 7, ReceiptDeltaCause.PO_SAVE)
+    env.db.commit()
+    errors = po_receipt_sync.sync_po(env.db, po.id, 7)
+    assert errors and "Giữ hộ hoặc Hủy" in errors[0], errors
+    env.db.expire_all()
+    assert not env.db.query(StockDoc).filter(StockDoc.source_id == po.id,
+                                             StockDoc.status == int(StockDocStatus.POSTED)).count()
+    rows = deltas(env, po)
+    assert rows and all(int(r.state) != int(ReceiptDeltaState.DONE) for r in rows)
+
+    _subs, total = _system_subs(env)
+    block = purchase_receipt_block(total, lambda i: env.db.get(Warehouse, i))
+    assert block == NO_PURCHASE_TOTAL and "Kho tổng" in purchase_receipt_message(block, "TONG")

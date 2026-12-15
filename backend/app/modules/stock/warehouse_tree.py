@@ -273,3 +273,40 @@ def sub_of_kind(db: Session, site_id: int, kind: int) -> Warehouse | None:
                                              Warehouse.is_active.is_(True), Warehouse.sub_kind == int(kind)).all(),
                   key=_sort_key)
     return subs[0] if subs else None
+
+
+# ── Kho nhận được hàng mua theo ĐMH (bấm thử lớn B9) ────────────────────────────────────────────────────────────────────
+
+NO_PURCHASE_INACTIVE, NO_PURCHASE_TOTAL, NO_PURCHASE_TRANSIT, NO_PURCHASE_KIND = "inactive", "total", "transit", "kind"
+
+
+def purchase_receipt_block(w: Warehouse, get_parent) -> str:
+    """Vì sao kho `w` không nhận được hàng mua; chuỗi rỗng: nhận được. Một luật cho màn Nhận hàng và máy đồng bộ ĐMH sang kho.
+
+    Không nhận: kho ngưng dùng hoặc là nhóm; Kho tổng; kho thuộc kho hệ thống Đang vận chuyển (hàng chỉ vào đó qua phiếu gửi
+    của chuyến); kho con Giữ hộ, Hủy. Kho cảng nhận được (hàng nhập khẩu đã là của mình ở cảng, tài liệu Kho 01 và 05); kho
+    cũ chưa xếp (`sub_kind` 0) nhận như trước. `get_parent(id)` trả kho cha (dict.get hoặc tra DB)."""
+    if not w.is_active or w.is_group:
+        return NO_PURCHASE_INACTIVE
+    if int(w.level if w.level is not None else WarehouseLevel.SUB) == int(WarehouseLevel.TOTAL):
+        return NO_PURCHASE_TOTAL
+    node, seen = w, set()
+    while node is not None and node.id not in seen:
+        if int(node.warehouse_type or 0) == int(WarehouseType.TRANSIT):
+            return NO_PURCHASE_TRANSIT
+        seen.add(node.id)
+        node = get_parent(node.parent_id) if node.parent_id else None
+    if w.sub_kind and int(w.sub_kind) not in SUB_KIND_COUNTED:
+        return NO_PURCHASE_KIND
+    return ""
+
+
+def purchase_receipt_message(block: str, label: str) -> str:
+    """Câu báo cho `purchase_receipt_block`; `label` là *Kho vật lý › Kho con*."""
+    tail = "chọn kho Dùng được, Chờ kiểm hoặc Lỗi của một kho vật lý"
+    return {
+        NO_PURCHASE_INACTIVE: f"Kho {label} đã ngưng dùng hoặc là kho nhóm: không nhận hàng mua; {tail}",
+        NO_PURCHASE_TOTAL: f"Kho {label} là Kho tổng (chỉ cộng số): không nhận hàng mua; {tail}",
+        NO_PURCHASE_TRANSIT: f"Kho {label} thuộc kho hệ thống Đang vận chuyển: không nhận hàng mua vào đây; {tail}",
+        NO_PURCHASE_KIND: f"Kho {label} là kho Giữ hộ hoặc Hủy: không nhận hàng mua; {tail}",
+    }.get(block, "")
