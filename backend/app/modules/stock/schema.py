@@ -206,7 +206,15 @@ class TransitReceiveIn(BaseModel):
     doc_date: DocDate | None = None         # trống là hôm nay; không sớm hơn ngày phiếu gửi
     to_sub_id: RefId                        # kho con nhận phần dùng được, thuộc kho vật lý đến
     note: Str500 = ""
+    #  Có thể thiếu dòng: dòng không gửi lên là lần này chưa nhận, không bắt chọn cách xử lý (A1 chốt 15/12). Trùng dòng: 422.
     lines: list[TransitReceiveLineIn] = Field(min_length=1, max_length=MAX_DOC_LINES)
+
+    @model_validator(mode="after")
+    def _unique_lines(self):
+        ids = [ln.line_id for ln in self.lines]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Một dòng phiếu gửi chỉ gửi lên một lần (line_id trùng)")
+        return self
 
 
 class ScrapDraftLineIn(BaseModel):

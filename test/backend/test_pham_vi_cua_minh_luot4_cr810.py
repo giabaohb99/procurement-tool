@@ -139,6 +139,7 @@ def test_c2_doc_phieu_che_ton_so_dong_dem_giu_co(env, client_as):
 # ── Lỗi nhỏ ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def test_phieu_chuyen_do_thu_kho_kho_giao_xac_nhan(env, client_as):
+    _transit(env)        # phase-02 phần A: phiếu chuyển giữa hai kho vật lý đi qua kho con Đang vận chuyển (máy tạo sẵn)
     _bal(env, "TM1", 5)
     doc = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "2"}], actor=999, warehouse_id=env.subs["TM1"].id,
                    to_warehouse_id=env.subs["NM1"].id)

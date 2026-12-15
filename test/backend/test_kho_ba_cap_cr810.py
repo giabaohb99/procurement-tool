@@ -534,10 +534,13 @@ def test_phieu_lan_vao_gan_nhat_khong_lo_cong_ty_khac_o_kho_con_he_thong(env, wo
 
 
 def test_dong_con_tren_duong_tinh_theo_tung_dong_gui(env, client_as):
-    """N2-3: phiếu nhận vượt dòng này, thiếu dòng kia (tổng bằng nhau) thì dòng thiếu vẫn còn trên đường."""
+    """N2-3: phiếu nhận đủ dòng này, thiếu dòng kia thì dòng thiếu vẫn còn trên đường. Từ phase-02 phần A phiếu nhận chỉ lập
+    qua đường *Nhận hàng* (lập tay ra khỏi Đang vận chuyển bị chặn; nhận vượt một dòng bị luật 23 chặn)."""
     from kho_factory import receipt
 
-    from app.core.stock_codes import StockSourceType
+    from app.modules.stock import transit_receive_service
+    from app.modules.stock.model import StockDocLine
+    from app.modules.stock.schema import TransitReceiveIn
 
     nm = _site(env, client_as)
     tm = _site(env, client_as, code="TM", name="Kho thương mại", warehouse_type=3)
@@ -546,15 +549,16 @@ def test_dong_con_tren_duong_tinh_theo_tung_dong_gui(env, client_as):
     receipt(env, "10", "10", warehouse_id=nm1.id, line={"product_id": env.nhan.id})
     ida = {"to_brand_id": env.ida.id}
     send = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "10", **ida}, {"qty": "10", "product_id": env.nhan.id, **ida}], warehouse_id=nm1.id,
-                    to_warehouse_id=env.transit_sub.id, dest_warehouse_id=tm1.id)
+                    dest_warehouse_id=tm1.id)
     assert post(env, send).posted
-    other = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "5", **ida}], warehouse_id=nm1.id, to_warehouse_id=env.transit_sub.id,
-                     dest_warehouse_id=tm1.id)
+    other = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "5", **ida}], warehouse_id=nm1.id, dest_warehouse_id=tm1.id)
     assert post(env, other).posted
-    got = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "12"}, {"qty": "8", "product_id": env.nhan.id}], warehouse_id=env.transit_sub.id,
-                   to_warehouse_id=tm1.id, source_type=int(StockSourceType.STOCK_DOC), source_id=send.id)
-    result = post(env, got)
+    line_ids = [ln.id for ln in env.db.query(StockDocLine).filter(StockDocLine.doc_id == send.id).order_by(StockDocLine.line_no)]
+    data = TransitReceiveIn(to_sub_id=tm1.id, lines=[{"line_id": line_ids[0], "usable_qty": "10"},
+                                                     {"line_id": line_ids[1], "usable_qty": "8", "shortage_action": 1}])
+    result = transit_receive_service.receive(env.db, send.id, data, 102)
     assert result.posted, [i.message for i in result.errors]
+    env.db.commit()
     docs = {d["id"]: d["item_count"] for d in client_as(env.admin).get("/api/stock/transit-docs").json()["data"]["items"]}
     assert docs == {send.id: 1, other.id: 1}
     detail = client_as(env.admin).get(f"/api/stock/items/{env.nhan.code}", params={"site_id": tm["id"]}).json()["data"]
