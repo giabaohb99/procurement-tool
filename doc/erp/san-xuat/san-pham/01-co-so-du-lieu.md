@@ -1039,7 +1039,7 @@ Từ bước 1 tới bước 4 có **hai nguồn song song**, mỗi bên một n
 
 - **Đường đọc chung KHÔNG ghi dấu xem công thức Giá NVL.** Cụm Giá nguyên vật liệu đọc bảng chung chỉ lấy vai 1 đến 5 (mã thành phần, lượng,
   đơn vị), không đọc dòng khác, bản nháp, nơi làm hay hao hụt, nên không đi qua hành động *xem công thức* và không sinh dòng `formula_view`
-  ở nhật ký hay phiên ở `tab_formula_view_session`. **Chờ anh Được xác nhận Q6** (chính sách của chủ dự án: người chỉ có khóa Giá NVL, không
+  ở nhật ký hay phiên ở `tab_formula_view_session`. **Anh Được đã xác nhận Q6 ngày 15/12/2026** (chính sách của chủ dự án: người chỉ có khóa Giá NVL, không
   có `bom.read`, được thấy mã thành phần vai 1 đến 5); chưa duyệt thì không bật công tắc.
 - **Vai có hai dòng, dòng đầu do khách lo: coi là bên khác lo (cảnh báo 8).** Mỗi vai chỉ đọc dòng đầu (Q13); nếu dòng đầu do khách hoặc
   nơi gia công lo thì cả vai coi là bên khác lo dù dòng sau do mình lo: cộng 0 vào chi phí, kèm cảnh báo 8 (vai nhiều dòng) và 9 (do bên
