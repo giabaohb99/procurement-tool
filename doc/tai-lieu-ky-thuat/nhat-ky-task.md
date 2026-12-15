@@ -649,6 +649,15 @@ chung ghi số âm cho hàng ra (phiếu điều chỉnh giảm, phiếu hủy c
 *Bản đi đường*; chuyến mất hết dọc đường in bản lưu; phiếu gửi nháp để trống số thực ở cả hai tờ; ghi chú nhận không lặp; phiếu
 hao hụt in đúng kho Đang vận chuyển. Kho ADU tắt *In giá* là đúng vì dữ liệu ghi ADU là nơi gia công. Bốn bài kiểm mới đạt.
 
+### bao-CR-810-hdsd-chuyen-kho-chuyen-huy-in-phieu | Bản nháp hướng dẫn chuyển hàng giữa hai kho, chuyển hủy, in phiếu kho
+- status: nháp, chưa đưa lên Trung tâm trợ giúp
+- date: 2026-12-15
+Bản nháp hướng dẫn cho người lập phiếu, thủ kho, quản lý kho, viết theo màn đang chạy: bốn bước của chuyến giữa hai kho (lập
+phiếu, xác nhận xuất có cột *Thực xuất*, nhận hàng dùng được / lỗi / còn đang đi / hao hụt, hủy trong chuyến); chuyển hàng sang kho
+Hủy từ màn Tồn kho, hàng đã vào kho Hủy chỉ ra bằng phiếu xuất hủy kèm biên bản; in phiếu (mẫu mở sẵn và mẫu đổi được, ba cách in,
+ai ký ô nào, bộ hai tờ bản đi đường / bản lưu, ô *In giá*, phiếu nháp, phiếu đã hủy, số có dấu ở mẫu chung); câu hay hỏi. Tệp
+`doc/erp/kho/chuc-nang/06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`.
+
 ### bao-CR-810-hdsd-vai-thu-kho | Bản nháp hướng dẫn giao việc thủ kho và người duyệt phiếu kho
 - status: nháp, chưa đưa lên Trung tâm trợ giúp
 - date: 2026-12-15
