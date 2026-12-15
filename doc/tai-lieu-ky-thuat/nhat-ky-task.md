@@ -684,6 +684,10 @@ bỏ `related_line` và `receive_note`; tờ nhập ghi *Lúc nhận: ...* ở *
 cột *Ngày yêu cầu*, *Đơn giá bán*, *Thành tiền bán* (tắt *In giá* là bỏ); mẫu 7 một cột *Tình trạng trước → sau*; mẫu 8 *Phiếu
 gốc* lấy `reverses_doc_no`; *Ghi chú* in `print_note` ở chân mọi mẫu; phiếu nhận có nút *In cả bộ của chuyến* mở bản in phiếu
 gửi (`send_doc_id`); `copy_kind` so theo bộ mã `STOCK_PRINT_COPY_KIND`.
+Soát trên trình duyệt (dữ liệu giả, tám mẫu, ba chế độ), sửa: khối thông tin xếp từng cặp (*Người lập / Phân loại*, *Bộ phận
+/ Chức vụ*...), dòng dài (*Lý do*, địa chỉ) chiếm cả hàng, nhãn không xuống dòng; giờ ký nằm trong ô ký dưới họ tên; chân tờ
+nhập ghi ngày nhận; ô *Mẫu in* luôn có mẫu đang in (trước đây trống khi máy chủ không đưa mẫu đó vào danh sách); tiền âm đọc
+*Âm ...* thay *Không đồng*; ghi chú in trên phiếu in nghiêng không nhãn để khỏi trùng dòng *Ghi chú* ở đầu tờ.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam
