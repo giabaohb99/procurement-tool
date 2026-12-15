@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Bản phác 0.2: mẫu in phiếu kho, ba chế độ, hộp Nhận hàng, Chuyển hủy, lịch sử duyệt (dữ liệu giả)</title>
+<title>Bản phác 0.3: mẫu in phiếu kho, ba chế độ, hộp Nhận hàng, Chuyển hủy, lịch sử duyệt (dữ liệu giả)</title>
 <style>
   :root { --pri:#0ea5e9; --pri-d:#0284c7; --line:#e5e7eb; --muted:#6b7280; --bg:#f1f5f9; --bad:#b91c1c; --warn:#b45309; }
   * { box-sizing:border-box; }
@@ -134,7 +134,8 @@
   <button data-v="v-cost">5. Đưa vào chi phí</button>
   <button data-v="v-receive">6. Hộp Nhận hàng</button>
   <button data-v="v-scrap">7. Chuyển hủy chọn nhiều</button>
-  <button data-v="v-history">8. Lịch sử duyệt</button>
+  <button data-v="v-history">8. Lịch sử duyệt, nút duyệt</button>
+  <button data-v="v-confirm">9. Hộp Xác nhận xuất</button>
   <span class="sp"></span>
   <label>Mẫu in
     <select id="mode">
@@ -147,17 +148,18 @@
   <button onclick="window.print()">In (Ctrl+P)</button>
 </div>
 
-<div class="note">Bản phác tĩnh 0.2, dữ liệu giả, thương hiệu nhà (DEGO, IDA). Tên người, ảnh chữ ký là bịa. Thiết kế ở
-<b>phase-02-chuyen-hai-buoc-va-mau-in.md</b> bản 0.2 (mục 3, 8, 11, 12, 13). Ô <b>Mẫu in</b> mô phỏng ba chế độ mục 13.3: <i>không chữ ký</i> xóa tên, ảnh, giờ ở ô ký;
+<div class="note">Bản phác tĩnh 0.3, dữ liệu giả, thương hiệu nhà (DEGO, IDA). Tên người, ảnh chữ ký, mã số thuế là bịa. Thiết kế ở
+<b>phase-02-chuyen-hai-buoc-va-mau-in.md</b> bản 0.3 (mục 3, 8, 11, 12, 13). Đầu trang in <b>công ty của phiếu</b> (tên, địa chỉ, mã số thuế) như
+bản in ĐMH, không còn dòng <i>Đơn vị</i>; phiếu đổi thương hiệu có cột <i>Thương hiệu</i> từng dòng. Ô <b>Mẫu in</b> mô phỏng ba chế độ mục 13.3: <i>không chữ ký</i> xóa tên, ảnh, giờ ở ô ký;
 <i>mẫu thuế</i> xóa thêm dòng thông tin người, ghi chú nội bộ, số phiếu con, cột xử lý. Ô <b>In giá</b> mặc định tắt ở bộ hai tờ, bật ở mẫu khác (mục 13.8);
 người không có quyền xem giá thì không có ô này và không thấy cột tiền.</div>
 
 <!-- =============================== 1. BỘ HAI TỜ =============================== -->
 <div class="view on" id="v-set">
-  <div class="pg-label">Mẫu 6, tờ 1 / 2, <b>bản lưu</b> (in sau khi nhận). Ô thủ kho in người bấm; ô kế toán lấy từ bước <i>Kiểm tra</i> đã duyệt; trưởng bộ phận chưa duyệt nên để trống ký tay.</div>
+  <div class="pg-label">Mẫu 6, tờ 1 / 2, <b>bản lưu</b> (in sau khi nhận). Cột <i>Thương hiệu</i> có vì phiếu đổi DEGO sang IDA. Ô thủ kho in người bấm; ô kế toán lấy từ bước <i>Kiểm tra</i> đã duyệt; trưởng bộ phận chưa duyệt nên để trống ký tay.</div>
   <div class="a4">
     <div class="top">
-      <div><div class="unit">Đơn vị: DEGO --&gt; IDA</div><div class="co">CÔNG TY TNHH DEGO MẪU · Khu công nghiệp A, Cần Thơ</div></div>
+      <div><div class="unit">CÔNG TY TNHH DEGO MẪU</div><div class="co">Địa chỉ: Khu công nghiệp A, Cần Thơ</div><div class="co">Mã số thuế: 1800000000</div></div>
       <div class="co" style="text-align:right">Số: <b>PC20140</b><br>Ngày 15/12/2026</div>
     </div>
     <h2>PHIẾU XUẤT KHO</h2>
@@ -170,12 +172,12 @@ người không có quyền xem giá thì không có ô này và không thấy c
       <div class="full"><b>Lý do:</b> Chuyển kho<span class="tax-hide"> · Chuẩn bị bao bì cho đơn IDA làm tại AGRI</span></div>
     </div>
     <table>
-      <thead><tr><th>STT</th><th>Mã</th><th>Tên hàng</th><th>ĐVT</th><th>SL yêu cầu</th><th>SL thực xuất</th><th>SL thùng</th><th>NSX</th><th>Số lô</th><th class="price">Đơn giá</th><th class="price">Thành tiền</th><th class="tax-col">Ghi chú</th></tr></thead>
+      <thead><tr><th>STT</th><th>Mã</th><th>Tên hàng</th><th>Thương hiệu</th><th>ĐVT</th><th>SL yêu cầu</th><th>SL thực xuất</th><th>SL thùng</th><th>NSX</th><th>Số lô</th><th class="price">Đơn giá</th><th class="price">Thành tiền</th><th class="tax-col">Ghi chú</th></tr></thead>
       <tbody>
-        <tr><td class="c">1</td><td>CHT0151</td><td>Vỏ chai 500 ml</td><td>Cái</td><td class="r">1.000</td><td class="r">1.000</td><td class="r">10</td><td></td><td></td><td class="r price">2.000</td><td class="r price">2.000.000</td><td class="tax-col"></td></tr>
-        <tr><td class="c">2</td><td>NAP0043</td><td>Nắp 43 mm</td><td>Cái</td><td class="r">1.000</td><td class="r">1.000</td><td class="r">2</td><td></td><td></td><td class="r price">350</td><td class="r price">350.000</td><td class="tax-col"></td></tr>
-        <tr><td class="c">3</td><td>NHN0210</td><td>Nhãn chai</td><td>Cái</td><td class="r">1.050</td><td class="r">1.050</td><td class="r">1</td><td></td><td></td><td class="r price">120</td><td class="r price">126.000</td><td class="tax-col">Dư 5% hao nhãn</td></tr>
-        <tr class="tot"><td colspan="4" class="c">Tổng cộng</td><td class="r">3.050</td><td class="r">3.050</td><td class="r">13</td><td></td><td></td><td class="price"></td><td class="r price">2.476.000</td><td class="tax-col"></td></tr>
+        <tr><td class="c">1</td><td>CHT0151</td><td>Vỏ chai 500 ml</td><td>DEGO → IDA</td><td>Cái</td><td class="r">1.000</td><td class="r">1.000</td><td class="r">10</td><td></td><td></td><td class="r price">2.000</td><td class="r price">2.000.000</td><td class="tax-col"></td></tr>
+        <tr><td class="c">2</td><td>NAP0043</td><td>Nắp 43 mm</td><td>DEGO → IDA</td><td>Cái</td><td class="r">1.000</td><td class="r">1.000</td><td class="r">2</td><td></td><td></td><td class="r price">350</td><td class="r price">350.000</td><td class="tax-col"></td></tr>
+        <tr><td class="c">3</td><td>NHN0210</td><td>Nhãn chai</td><td>DEGO → IDA</td><td>Cái</td><td class="r">1.050</td><td class="r">1.050</td><td class="r">1</td><td></td><td></td><td class="r price">120</td><td class="r price">126.000</td><td class="tax-col">Dư 5% hao nhãn</td></tr>
+        <tr class="tot"><td colspan="5" class="c">Tổng cộng</td><td class="r">3.050</td><td class="r">3.050</td><td class="r">13</td><td></td><td></td><td class="price"></td><td class="r price">2.476.000</td><td class="tax-col"></td></tr>
       </tbody>
     </table>
     <div class="words price">Tổng số tiền (viết bằng chữ): Hai triệu bốn trăm bảy mươi sáu nghìn đồng.</div>
@@ -193,7 +195,7 @@ người không có quyền xem giá thì không có ô này và không thấy c
   <div class="pg-label">Mẫu 6, tờ 2 / 2, <b>bản lưu</b>. Vỏ chai: 980 dùng được, thiếu 20 chọn <i>Hao hụt</i>; nắp: 990 dùng được, 10 lỗi.</div>
   <div class="a4">
     <div class="top">
-      <div><div class="unit">Đơn vị: DEGO --&gt; IDA</div><div class="co">CÔNG TY TNHH DEGO MẪU · Khu công nghiệp A, Cần Thơ</div></div>
+      <div><div class="unit">CÔNG TY TNHH DEGO MẪU</div><div class="co">Địa chỉ: Khu công nghiệp A, Cần Thơ</div><div class="co">Mã số thuế: 1800000000</div></div>
       <div class="co" style="text-align:right">Số: <b>PC20140</b><span class="tax-hide"> · nhận: PC20151, PC20152 · hao hụt: PX20153</span><br>Ngày nhận 16/12/2026</div>
     </div>
     <h2>PHIẾU NHẬP KHO</h2>
@@ -206,12 +208,12 @@ người không có quyền xem giá thì không có ô này và không thấy c
       <div class="full"><b>Lý do:</b> Chuyển kho<span class="tax-hide"> · Chuẩn bị bao bì cho đơn IDA làm tại AGRI. <i>Lúc nhận: 20 vỏ chai vỡ khi dỡ hàng, 10 nắp móp.</i></span></div>
     </div>
     <table>
-      <thead><tr><th>STT</th><th>Mã</th><th>Tên hàng</th><th>ĐVT</th><th>SL thực xuất</th><th>Nhận dùng được</th><th>Nhận lỗi</th><th>Chênh lệch</th><th class="tax-col">Xử lý phần thiếu</th><th>SL thùng</th><th class="price">Đơn giá</th><th class="price">Thành tiền</th><th class="tax-col">Ghi chú</th></tr></thead>
+      <thead><tr><th>STT</th><th>Mã</th><th>Tên hàng</th><th>Thương hiệu</th><th>ĐVT</th><th>SL thực xuất</th><th>Nhận dùng được</th><th>Nhận lỗi</th><th>Chênh lệch</th><th class="tax-col">Xử lý phần thiếu</th><th>SL thùng</th><th class="price">Đơn giá</th><th class="price">Thành tiền</th><th class="tax-col">Ghi chú</th></tr></thead>
       <tbody>
-        <tr><td class="c">1</td><td>CHT0151</td><td>Vỏ chai 500 ml</td><td>Cái</td><td class="r">1.000</td><td class="r">980</td><td class="r">0</td><td class="r">-20</td><td class="tax-col">Hao hụt</td><td class="r">10</td><td class="r price">2.000</td><td class="r price">1.960.000</td><td class="tax-col"></td></tr>
-        <tr><td class="c">2</td><td>NAP0043</td><td>Nắp 43 mm</td><td>Cái</td><td class="r">1.000</td><td class="r">990</td><td class="r">10</td><td class="r">0</td><td class="tax-col"></td><td class="r">2</td><td class="r price">350</td><td class="r price">350.000</td><td class="tax-col">10 nắp vào AGRI › Lỗi</td></tr>
-        <tr><td class="c">3</td><td>NHN0210</td><td>Nhãn chai</td><td>Cái</td><td class="r">1.050</td><td class="r">1.050</td><td class="r">0</td><td class="r">0</td><td class="tax-col"></td><td class="r">1</td><td class="r price">120</td><td class="r price">126.000</td><td class="tax-col"></td></tr>
-        <tr class="tot"><td colspan="4" class="c">Tổng cộng</td><td class="r">3.050</td><td class="r">3.020</td><td class="r">10</td><td class="r">-20</td><td class="tax-col"></td><td class="r">13</td><td class="price"></td><td class="r price">2.436.000</td><td class="tax-col"></td></tr>
+        <tr><td class="c">1</td><td>CHT0151</td><td>Vỏ chai 500 ml</td><td>DEGO → IDA</td><td>Cái</td><td class="r">1.000</td><td class="r">980</td><td class="r">0</td><td class="r">-20</td><td class="tax-col">Hao hụt</td><td class="r">10</td><td class="r price">2.000</td><td class="r price">1.960.000</td><td class="tax-col"></td></tr>
+        <tr><td class="c">2</td><td>NAP0043</td><td>Nắp 43 mm</td><td>DEGO → IDA</td><td>Cái</td><td class="r">1.000</td><td class="r">990</td><td class="r">10</td><td class="r">0</td><td class="tax-col"></td><td class="r">2</td><td class="r price">350</td><td class="r price">350.000</td><td class="tax-col">10 nắp vào AGRI › Lỗi</td></tr>
+        <tr><td class="c">3</td><td>NHN0210</td><td>Nhãn chai</td><td>DEGO → IDA</td><td>Cái</td><td class="r">1.050</td><td class="r">1.050</td><td class="r">0</td><td class="r">0</td><td class="tax-col"></td><td class="r">1</td><td class="r price">120</td><td class="r price">126.000</td><td class="tax-col"></td></tr>
+        <tr class="tot"><td colspan="5" class="c">Tổng cộng</td><td class="r">3.050</td><td class="r">3.020</td><td class="r">10</td><td class="r">-20</td><td class="tax-col"></td><td class="r">13</td><td class="price"></td><td class="r price">2.436.000</td><td class="tax-col"></td></tr>
       </tbody>
     </table>
     <div class="words price">Tổng số tiền (viết bằng chữ): Hai triệu bốn trăm ba mươi sáu nghìn đồng.</div>
@@ -230,7 +232,7 @@ người không có quyền xem giá thì không có ô này và không thấy c
   <div class="pg-label">Mẫu 6, tờ 2 <b>bản đi đường</b> (in lúc xuất, chưa nhận): cột nhận để trống viết tay, chân tờ có dòng <i>Bản đi đường</i>. Tờ 1 bản đi đường giống tờ 1 trên, thêm dòng chân tương tự.</div>
   <div class="a4">
     <div class="top">
-      <div><div class="unit">Đơn vị: DEGO --&gt; IDA</div><div class="co">CÔNG TY TNHH DEGO MẪU · Khu công nghiệp A, Cần Thơ</div></div>
+      <div><div class="unit">CÔNG TY TNHH DEGO MẪU</div><div class="co">Địa chỉ: Khu công nghiệp A, Cần Thơ</div><div class="co">Mã số thuế: 1800000000</div></div>
       <div class="co" style="text-align:right">Số: <b>PC20140</b><br>Ngày nhận: ..../..../........</div>
     </div>
     <h2>PHIẾU NHẬP KHO</h2>
@@ -242,11 +244,11 @@ người không có quyền xem giá thì không có ô này và không thấy c
       <div><b>Tài xế:</b> Lê Văn Sáu</div><div><b>Xe nhận:</b> 65C-678.90</div>
     </div>
     <table>
-      <thead><tr><th>STT</th><th>Mã</th><th>Tên hàng</th><th>ĐVT</th><th>SL thực xuất</th><th>Nhận dùng được</th><th>Nhận lỗi</th><th>Chênh lệch</th><th class="tax-col">Xử lý phần thiếu</th><th>SL thùng</th><th class="tax-col">Ghi chú</th></tr></thead>
+      <thead><tr><th>STT</th><th>Mã</th><th>Tên hàng</th><th>Thương hiệu</th><th>ĐVT</th><th>SL thực xuất</th><th>Nhận dùng được</th><th>Nhận lỗi</th><th>Chênh lệch</th><th class="tax-col">Xử lý phần thiếu</th><th>SL thùng</th><th class="tax-col">Ghi chú</th></tr></thead>
       <tbody>
-        <tr><td class="c">1</td><td>CHT0151</td><td>Vỏ chai 500 ml</td><td>Cái</td><td class="r">1.000</td><td></td><td></td><td></td><td class="tax-col"></td><td class="r">10</td><td class="tax-col"></td></tr>
-        <tr><td class="c">2</td><td>NAP0043</td><td>Nắp 43 mm</td><td>Cái</td><td class="r">1.000</td><td></td><td></td><td></td><td class="tax-col"></td><td class="r">2</td><td class="tax-col"></td></tr>
-        <tr><td class="c">3</td><td>NHN0210</td><td>Nhãn chai</td><td>Cái</td><td class="r">1.050</td><td></td><td></td><td></td><td class="tax-col"></td><td class="r">1</td><td class="tax-col"></td></tr>
+        <tr><td class="c">1</td><td>CHT0151</td><td>Vỏ chai 500 ml</td><td>DEGO → IDA</td><td>Cái</td><td class="r">1.000</td><td></td><td></td><td></td><td class="tax-col"></td><td class="r">10</td><td class="tax-col"></td></tr>
+        <tr><td class="c">2</td><td>NAP0043</td><td>Nắp 43 mm</td><td>DEGO → IDA</td><td>Cái</td><td class="r">1.000</td><td></td><td></td><td></td><td class="tax-col"></td><td class="r">2</td><td class="tax-col"></td></tr>
+        <tr><td class="c">3</td><td>NHN0210</td><td>Nhãn chai</td><td>DEGO → IDA</td><td>Cái</td><td class="r">1.050</td><td></td><td></td><td></td><td class="tax-col"></td><td class="r">1</td><td class="tax-col"></td></tr>
       </tbody>
     </table>
     <div class="date-r">Ngày ..... tháng ..... năm 20.....</div>
@@ -263,11 +265,11 @@ người không có quyền xem giá thì không có ô này và không thấy c
 
 <!-- =============================== 2. ĐỀ NGHỊ XUẤT =============================== -->
 <div class="view" id="v-out">
-  <div class="pg-label">Mẫu 1. Phiếu xuất nháp PX20160 (xuất mẫu thử). Phiếu nháp: chữ NHÁP mờ, cột <i>SL thực xuất</i> để trống viết tay; ô thủ kho trống vì chưa ai xác nhận.</div>
+  <div class="pg-label">Mẫu 1. Phiếu xuất nháp PX20160 (xuất mẫu thử). Phiếu nháp: chữ NHÁP mờ, cột <i>SL thực xuất</i> để trống viết tay; ô thủ kho trống vì chưa ai xác nhận. Bốn ô ký giữ như sheet (thực tế có khi chỉ hai người ký; cấu hình bộ ô theo mẫu để sau).</div>
   <div class="a4">
     <div class="draft-mark">NHÁP</div>
     <div class="top">
-      <div><div class="unit">Đơn vị: DEGO</div><div class="co">CÔNG TY TNHH DEGO MẪU · Khu công nghiệp A, Cần Thơ</div></div>
+      <div><div class="unit">CÔNG TY TNHH DEGO MẪU</div><div class="co">Địa chỉ: Khu công nghiệp A, Cần Thơ</div><div class="co">Mã số thuế: 1800000000</div></div>
       <div class="co" style="text-align:right">Số: <b>PX20160 (nháp)</b><br>Ngày 15/12/2026 (nháp)</div>
     </div>
     <h2>PHIẾU ĐỀ NGHỊ XUẤT KHO</h2>
@@ -302,7 +304,7 @@ người không có quyền xem giá thì không có ô này và không thấy c
   <div class="pg-label">Mẫu 2. Phiếu nhập PN20161 đã xác nhận, nhập theo đơn mua hàng DMH00530; trưởng bộ phận đã duyệt trên luồng.</div>
   <div class="a4">
     <div class="top">
-      <div><div class="unit">Đơn vị: DEGO</div><div class="co">CÔNG TY TNHH DEGO MẪU · Khu công nghiệp A, Cần Thơ</div></div>
+      <div><div class="unit">CÔNG TY TNHH DEGO MẪU</div><div class="co">Địa chỉ: Khu công nghiệp A, Cần Thơ</div><div class="co">Mã số thuế: 1800000000</div></div>
       <div class="co" style="text-align:right">Số: <b>PN20161</b><br>Ngày 15/12/2026</div>
     </div>
     <h2>PHIẾU ĐỀ NGHỊ NHẬP KHO</h2>
@@ -336,7 +338,7 @@ người không có quyền xem giá thì không có ô này và không thấy c
   <div class="pg-label">Mẫu 7. Phiếu chuyển dạng hủy PC20170 (lập bằng nút <i>Chuyển hủy</i>, thủ kho DEGOCT đã xác nhận).</div>
   <div class="a4">
     <div class="top">
-      <div><div class="unit">Đơn vị: DEGO</div><div class="co">CÔNG TY TNHH DEGO MẪU · Khu công nghiệp A, Cần Thơ</div></div>
+      <div><div class="unit">CÔNG TY TNHH DEGO MẪU</div><div class="co">Địa chỉ: Khu công nghiệp A, Cần Thơ</div><div class="co">Mã số thuế: 1800000000</div></div>
       <div class="co" style="text-align:right">Số: <b>PC20170</b><br>Ngày 15/12/2026</div>
     </div>
     <h2>PHIẾU CHUYỂN HÀNG CHỜ HỦY</h2>
@@ -371,7 +373,7 @@ người không có quyền xem giá thì không có ô này và không thấy c
   <div class="pg-label">Mẫu 4. Phiếu hao hụt khi vận chuyển PX20153 (máy lập khi thủ kho B chọn <i>Hao hụt</i>). Ô ký lấy từ phiên duyệt của chuyến PC20140.</div>
   <div class="a4">
     <div class="top">
-      <div><div class="unit">Đơn vị: DEGO --&gt; IDA</div><div class="co">CÔNG TY TNHH DEGO MẪU · Khu công nghiệp A, Cần Thơ</div></div>
+      <div><div class="unit">CÔNG TY TNHH DEGO MẪU</div><div class="co">Địa chỉ: Khu công nghiệp A, Cần Thơ</div><div class="co">Mã số thuế: 1800000000</div></div>
       <div class="co" style="text-align:right">Phiên bản: 01<br>Ngày update: ....../....../........</div>
     </div>
     <h2>PHIẾU ĐỀ NGHỊ ĐƯA VÀO CHI PHÍ</h2>
@@ -530,7 +532,8 @@ người không có quyền xem giá thì không có ô này và không thấy c
   <div class="screen">
     <div class="card pad">
       <div class="row"><b style="font-size:16px">PC20140</b><span class="badge b-ok">Đã xác nhận · Đã nhận đủ</span><span class="badge b-wait">Kiểm duyệt: 1 / 2 bước</span><span class="muted">DEGOCT › Bao bì → AGRI</span><span class="sp"></span>
-        <button class="btn">In phiếu</button></div>
+        <button class="btn danger">Từ chối</button><button class="btn pri">Duyệt</button><button class="btn">In phiếu</button></div>
+      <div class="muted" style="font-size:12px; margin-top:4px">Nút <b>Duyệt / Từ chối</b> ở thanh nút đầu màn phiếu, chỉ hiện với người có việc đang chờ trong phiên mới nhất (ở đây: Hồ Văn Phúc, bước 2). Người khác chỉ thấy <i>In phiếu</i>.</div>
       <div class="steps">
         <div class="done">1. Nháp · Phạm Thu Hà 15/12 07:55</div>
         <div class="done">2. Đã xuất khỏi DEGOCT · Nguyễn Văn An 15/12 08:40</div>
@@ -553,15 +556,56 @@ người không có quyền xem giá thì không có ô này và không thấy c
         <li><span class="who">Lâm Thị Kim</span><span><span class="badge b-ok">Đã duyệt</span> Bước 1 · Kế toán kho kiểm tra (vai <i>Kiểm tra</i>, ô Kế toán). Ý kiến: <i>Hao hụt 20 vỏ chai khớp biên bản, đồng ý ghi chi phí.</i></span><span class="muted">17/12/2026 09:12</span></li>
         <li><span class="who">Hồ Văn Phúc</span><span><span class="badge b-wait">Đang chờ</span> Bước 2 · Trưởng bộ phận phê duyệt (vai <i>Phê duyệt</i>, ô Trưởng bộ phận)</span><span class="muted">giao 17/12/2026 09:12</span></li>
       </ul>
-      <div class="row" style="margin-top:10px"><span class="muted" style="font-size:12px">Người được giao bước đang chờ thấy nút ở đây. Từ chối không đổi phiếu, chỉ báo người lập và người hủy được phiếu. Không có nút <i>Trả lại</i>.</span><span class="sp"></span>
-        <button class="btn danger">Từ chối</button><button class="btn pri">Duyệt</button></div>
+      <div class="muted" style="font-size:12px; margin-top:10px">Thẻ dùng chung, không có nút duyệt và không có nút In (phiếu kho có bản in riêng).</div>
+    </div>
+
+    <div class="modal-wrap" style="margin-top:14px">
+      <div class="modal" style="max-width:620px">
+        <div class="hd"><h3>Xử lý việc duyệt: PC20140</h3><span class="muted">Bước 2 · Trưởng bộ phận phê duyệt</span></div>
+        <div class="bd">
+          <div class="tabs" style="margin-top:0"><span class="on">Duyệt</span><span>Từ chối</span><span>Ghi ý kiến</span></div>
+          <div class="muted" style="font-size:12px; margin:8px 0">Hộp duyệt dùng chung, nhận danh sách thẻ theo loại chứng từ: phiếu kho <b>không có thẻ Trả lại</b> (máy chủ cũng chặn).</div>
+          <div class="frm" style="grid-template-columns:1fr"><div><label>Ý kiến</label><div class="inp">Đồng ý ghi chi phí hao hụt 20 vỏ chai.</div></div></div>
+          <div class="sum" style="margin-top:4px"><b>Khi chọn thẻ Từ chối:</b> <i>Phiếu kho giữ nguyên; người lập và quản lý kho được báo.</i> Từ chối không hủy phiếu, không đổi sổ; ai có quyền hủy tự quyết hủy hoặc lập phiếu điều chỉnh.</div>
+        </div>
+        <div class="ft"><button class="btn">Đóng</button><button class="btn pri">Duyệt</button></div>
+      </div>
     </div>
 
     <div class="card pad" style="margin-top:14px">
       <div class="row"><b>PX20160</b><span class="badge b-ok">Đã xác nhận</span><span class="sp"></span></div>
-      <div class="muted" style="margin-top:6px">Ca chưa có phiên (luồng hỏng lúc mở, hoặc chưa khai luồng): thẻ ghi dòng xám</div>
+      <div class="muted" style="margin-top:6px">Ca chưa có phiên (luồng hỏng lúc mở, chưa khai luồng, người nộp đã rút hoặc phiên bị đóng do hủy phiếu nhận): thẻ ghi dòng xám</div>
       <div class="row" style="margin-top:6px; padding:8px 10px; background:#f9fafb; border:1px dashed #d1d5db; border-radius:8px">
         <span class="muted">Phiếu này chưa vào luồng duyệt. Ô kế toán, trưởng bộ phận trên bản in để trống để ký tay.</span><span class="sp"></span><button class="btn sm">Gửi kiểm duyệt lại</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =============================== 9. HỘP XÁC NHẬN XUẤT =============================== -->
+<div class="view screen-only" id="v-confirm">
+  <div class="screen">
+    <div class="card pad" style="margin-bottom:12px">
+      <div class="row"><b style="font-size:16px">PC20141</b><span class="badge">Nháp</span><span class="muted">DEGOCT › Bao bì → AGRI · lập bởi Phạm Thu Hà (Điều phối)</span><span class="sp"></span>
+        <button class="btn">In phiếu</button><button class="btn pri">Xác nhận xuất</button></div>
+      <div class="muted" style="margin-top:6px">Thủ kho A (giữ DEGOCT) không phải người lập, không có quyền sửa phiếu người khác lập, vẫn sửa được ô <b>Thực xuất</b> trong hộp này.</div>
+    </div>
+    <div class="modal-wrap">
+      <div class="modal">
+        <div class="hd"><h3>Xác nhận xuất khỏi DEGOCT › Bao bì</h3><span class="muted">hàng sang Đang vận chuyển, chờ AGRI nhận</span></div>
+        <div class="bd">
+          <table class="grid">
+            <thead><tr><th>Mã</th><th>Tên</th><th class="r">SL yêu cầu</th><th class="r" style="width:110px">Thực xuất</th><th class="r">Tồn trước</th><th class="r">Tồn sau</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>CHT0151</td><td>Vỏ chai 500 ml</td><td class="r">1.000</td><td><input type="number" value="1000"></td><td class="r">4.000</td><td class="r">3.000</td><td></td></tr>
+              <tr><td>NAP0043</td><td>Nắp 43 mm</td><td class="r">1.000</td><td><input type="number" value="1000"></td><td class="r">4.000</td><td class="r">3.000</td><td></td></tr>
+              <tr class="sel"><td>NHN0210</td><td>Nhãn chai</td><td class="r">1.050</td><td><input type="number" value="1000"></td><td class="r">1.000</td><td class="r">0</td><td class="warn-line">Bốc thiếu 50</td></tr>
+            </tbody>
+          </table>
+          <div class="muted" style="font-size:12px; margin-top:6px">Ô <b>Thực xuất</b> điền sẵn bằng số trên phiếu, sửa được: không lớn hơn <i>SL yêu cầu</i>, không vượt tồn, lớn hơn 0 (báo đỏ ngay tại dòng). Bỏ hẳn một dòng thì người lập sửa phiếu. Thủ kho không có quyền xem giá thì hộp không có cột tiền.</div>
+          <div class="sum"><b>Khi bấm Xác nhận:</b> máy ghi 1.000 nhãn vào số thực của dòng (giữ 1.050 là số đề nghị), hàng rời DEGOCT sang Đang vận chuyển, chuông báo thủ kho AGRI. Tờ in: <i>SL yêu cầu</i> 1.050, <i>SL thực xuất</i> 1.000.</div>
+        </div>
+        <div class="ft"><button class="btn">Đóng</button><button class="btn pri">Xác nhận</button></div>
       </div>
     </div>
   </div>

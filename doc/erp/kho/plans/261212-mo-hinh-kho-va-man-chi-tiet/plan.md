@@ -11,7 +11,7 @@
 
 Bản phác: [mockup-chi-tiet-kho.html](mockup-chi-tiet-kho.html) (bản phác 9, 11 màn, dữ liệu giả). Mở bằng trình duyệt.
 Chia việc và hợp đồng API: [phase-01-chia-viec-va-api.md](phase-01-chia-viec-va-api.md).
-Chuyển giữa hai kho vật lý hai bước, chuyển hủy nhanh, mẫu in (cụm c, bản 0.2 nháp, chờ duyệt bản phác): [phase-02-chuyen-hai-buoc-va-mau-in.md](phase-02-chuyen-hai-buoc-va-mau-in.md), bản phác [mockup-mau-in-phieu-kho.html](mockup-mau-in-phieu-kho.html).
+Chuyển giữa hai kho vật lý hai bước, chuyển hủy nhanh, mẫu in (cụm c, bản 0.3 nháp, chờ duyệt bản phác): [phase-02-chuyen-hai-buoc-va-mau-in.md](phase-02-chuyen-hai-buoc-va-mau-in.md), bản phác [mockup-mau-in-phieu-kho.html](mockup-mau-in-phieu-kho.html).
 Tiến độ từng tính năng và tiêu chí xong: [tien-do-va-tieu-chi-xong.md](tien-do-va-tieu-chi-xong.md).
 Lượt rà theo vai thủ kho và kế toán: [reports/ra-soat-vai-thu-kho-ke-toan.md](reports/ra-soat-vai-thu-kho-ke-toan.md) (5 chặn, 15 nên sửa,
 10 gợi ý) và lượt rà bản 0.3: [reports/ra-soat-ban-03.md](reports/ra-soat-ban-03.md) (M1..M9). Mã C*, N*, G*, M* trong tệp này là mã của hai
