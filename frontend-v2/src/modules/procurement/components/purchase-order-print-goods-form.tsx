@@ -2,7 +2,7 @@ import { formatMoney, formatQuantity, formatUnitPrice } from '@/shared/utils/for
 import { formatDate } from '@/shared/utils/format-date'
 import { numberToVietnameseWords } from '@/shared/utils/number-to-vietnamese-words'
 import type { PurchaseOrderPrintData } from '../api/purchase-order-api'
-import { PurchaseOrderPrintSignatureBox } from './purchase-order-print-signature-box'
+import { PrintSignatureBox } from '@/shared/print/print-signature-box'
 
 interface PurchaseOrderPrintGoodsFormProps {
   data: PurchaseOrderPrintData
@@ -168,15 +168,15 @@ export function PurchaseOrderPrintGoodsForm({
       {/* Ô "Người nhận" luôn để trống: hệ thống không có thao tác nào ứng với việc
           nhận hàng tận tay, ô đó ký tươi lúc giao nhận. */}
       <div className="mt-5 flex justify-around text-[11.5px]">
-        <PurchaseOrderPrintSignatureBox
+        <PrintSignatureBox
           className="flex-1"
           title="Người lập"
           hint="(Ký, họ tên)"
           name={signers?.creator_name}
           signature={showSignature ? signers?.creator_signature : ''}
         />
-        <PurchaseOrderPrintSignatureBox className="flex-1" title="Người nhận" hint="(Ký, họ tên)" />
-        <PurchaseOrderPrintSignatureBox
+        <PrintSignatureBox className="flex-1" title="Người nhận" hint="(Ký, họ tên)" />
+        <PrintSignatureBox
           className="flex-1"
           title="Trưởng phòng / Trưởng BP"
           hint="(Ký, họ tên)"

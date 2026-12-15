@@ -41,6 +41,12 @@ export const appRoutes = {
     /** Lập phiếu kho mới; `type` 1..4 là loại phiếu (nhập, xuất, chuyển, điều chỉnh). */
     stockDocNew: (type?: number) => (type ? `/inventory/docs/new?type=${type}` : '/inventory/docs/new'),
     stockDocDetail: (id: number | string) => `/inventory/docs/${id}`,
+    /**
+     * Bản in phiếu kho (bao-CR-810 phase-02 mục 13), đứng ngoài `ModuleLayout` như mọi trang in; `template` là mẫu phiếu
+     * (`StockPrintTemplate`), trống thì máy chủ chọn mẫu mở sẵn theo loại phiếu.
+     */
+    stockDocPrint: (id: number | string, template?: number) =>
+      `/print/stock-doc/${id}${template ? `?template=${template}` : ''}`,
     /** Tồn kho theo sổ kho sản xuất (M4) — khác `stock` là tồn theo Thu mua. */
     productionStock: '/inventory/production-stock',
     /** Sổ giao dịch (M5) = báo cáo KB02 mở sẵn, mục menu riêng. */
