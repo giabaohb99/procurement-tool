@@ -776,6 +776,9 @@ phiếu, xác nhận xuất có cột *Thực xuất*, nhận hàng dùng đư�
 Hủy từ màn Tồn kho, hàng đã vào kho Hủy chỉ ra bằng phiếu xuất hủy kèm biên bản; in phiếu (mẫu mở sẵn và mẫu đổi được, ba cách in,
 ai ký ô nào, bộ hai tờ bản đi đường / bản lưu, ô *In giá*, phiếu nháp, phiếu đã hủy, số có dấu ở mẫu chung); câu hay hỏi. Tệp
 `doc/erp/kho/chuc-nang/06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`.
+Đối chiếu trên màn thật (local): thêm nhãn *Gửi đi (hai bước)*, nút *Đồng ý xác nhận*, giới hạn số Thực xuất, hộp hủy (lý do, ngày
+phiếu hủy, người hủy phải khác người lập), chuông chỉ tới thủ kho đã gán ở kho đến, dòng *tạm tính* trên bản in nháp, nút *In /
+Lưu PDF*. Phiếu thử PC20173 (ghi chú TT1512D) đã xác nhận xuất, chưa hủy được bằng tài khoản lập phiếu.
 
 ### bao-CR-810-hdsd-vai-thu-kho | Bản nháp hướng dẫn giao việc thủ kho và người duyệt phiếu kho
 - status: nháp, chưa đưa lên Trung tâm trợ giúp
