@@ -70,7 +70,7 @@ Trạng thái dùng trong tệp này: **XONG** (đủ năm điều) · **ĐANG L
 | 14 | **Cụm c: tách phiếu** (một thao tác đưa hàng vào nhiều kho con, máy tự tách, một giao dịch, hủy cả nhóm) | CHƯA, để sau | Một phiếu lỗi thì không phiếu nào vào sổ; hủy là hủy cả nhóm |
 | 15 | **Cụm c: Kiểm xong** (từ Chờ kiểm tách đạt / không đạt) | CHƯA, để sau; nút đang tắt bằng cờ `STOCK_FEATURES.qcDone` | Phần đạt sang Dùng được, phần không đạt có phiếu chuyển dạng hủy sang Lỗi |
 | 16 | **Cụm d: báo cáo** (Cần đặt thêm, Hủy với kế toán, mã Misa) | CHƯA, để sau | Số báo cáo khớp sổ; Kế toán xác nhận mẫu |
-| 17 | **Giá tạm khi chưa có hóa đơn** (plan mục 4.9, bước 1 và 2) | CHƯA | Bước 2 cần rà độc lập và Kế toán xác nhận trước khi lập trình |
+| 17 | **Giá tạm khi chưa có hóa đơn** (plan mục 4.9, bước 1 và 2) | Hàng nhập **theo ĐMH**: đã có, vì phiếu nhập lấy giá ĐMH và sửa giá ĐMH theo hóa đơn thì sổ kho tự cập nhật (dòng 4, 12a). Hàng nhập **không theo ĐMH** (giá mua gần nhất, nhãn *giá tạm*, nhắc quá hạn, nút *Cập nhật giá chính thức*): CHƯA, để sau đợt chuyển hai bước và mẫu in (chủ dự án chốt 15/12) | Bước 2 cần rà độc lập và Kế toán xác nhận trước khi lập trình |
 | 18 | Màn Kiểm kê, Chốt sổ tháng, Hàng đang vận chuyển, bán nội bộ hai công ty (plan mục 10) | CHƯA, chưa phác | Theo bản phác được duyệt |
 
 ## 4. Lỗi nhỏ còn mở sau kiểm thử lần 2

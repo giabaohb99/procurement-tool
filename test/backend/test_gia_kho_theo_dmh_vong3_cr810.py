@@ -4,7 +4,7 @@
   vào chi phí. Bất biến: vào tồn + vào chi phí = phần chênh.
 - N3: giá mua gần nhất, ĐMH không ghi công ty thì lấy công ty của kho trên dòng.
 - N4: nhập theo đơn vị giao dịch, giá 0, chi phí kèm tính vào tồn: không mất chi phí kèm khi giá đổi.
-- L2a / L2b: một kho không ghi được thì các kho khác vẫn ghi; có dòng nhật ký trên ĐMH, câu báo người bấm Sửa giá nói rõ.
+- L2a / L2b: phiếu ngầm của một phiếu nhập không ghi được thì các phiếu nhập khác của ĐMH vẫn ghi; có dòng nhật ký trên ĐMH, câu báo người bấm Sửa giá nói rõ.
 - L3: dòng nhập một luật thương hiệu ở mọi lối nhập: thương hiệu của mã, không có thì DEGO (bản rà vòng 3 C4, A1 chốt lại).
 - L5: hủy phiếu nhập bị chặn thì câu báo nêu phiếu đã lấy hàng đi. L7: câu báo kho con kèm tên kho vật lý. L8: thẻ kho ghi phiếu hủy.
 """

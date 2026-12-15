@@ -97,14 +97,16 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
     một phiếu điều chỉnh giá trị (`is_auto`, lý do *Điều chỉnh giá trị*, `source_type` 1 = ĐMH, mỗi dòng `qty` 0, `ref_line_id` trỏ
     dòng nhập gốc, `amount` là phần chênh) cho từng phiếu nhập theo ĐMH đã xác nhận, chưa hủy, rồi xác nhận ngay. Chia phần chênh:
     phần còn tồn = số nhập × min(1, tồn hiện tại của các dòng tồn của CHÍNH phiếu nhập (cùng kho, thương hiệu, tình trạng, lô) /
-    tổng số nhập của mọi dòng nhập theo ĐMH đó vào cùng dòng tồn), chia theo số lượng trong các dòng đó (chủ dự án chốt 15/12/2026,
+    tổng số nhập của mọi dòng nhập theo ĐMH, mọi ĐMH, vào cùng dòng tồn; phiếu nhập giá tay không tính), chia theo số lượng trong các dòng đó (chủ dự án chốt 15/12/2026,
     hướng B; giao nhiều lần vào cùng dòng tồn thì các lần chia nhau hàng còn lại, bản rà vòng 6 C1). Dòng tồn khác cùng mã cùng công ty (hàng ngoài ĐMH,
     hàng đã chuyển sang kho / kho con khác) không đổi giá trị; phần ứng với hàng đã xuất hoặc đã chuyển đi vào chi phí (dòng có ghi
     chú *Phần hàng đã xuất: vào chi phí*, `expense_amount`). Giá giảm thì mỗi dòng chỉ giảm tới hết giá trị đang có. Vào tồn + vào
     chi phí luôn bằng phần chênh.
     Mỗi lần chia phần chênh CỦA LẦN ĐÓ theo dòng tồn đang có (bản rà vòng 4 C5, A1 chọn hướng 2). Phần giảm vượt giá trị của một dòng
     vào chi phí ở dòng ghi chú *Phần kẹp ở dòng tồn (giảm vượt giá trị hoặc hoàn lại): vào chi phí*, đặt ở khóa của chính dòng bị kẹp; lần tăng sau, phần
-    chia cho dòng đó (nếu còn hàng) trước hết hoàn phần bị kẹp còn treo về chi phí, phần dư mới vào giá trị dòng. Sửa giá A → B → A
+    chia cho dòng đó (nếu còn hàng) trước hết hoàn phần bị kẹp còn treo về chi phí, phần dư mới vào giá trị dòng. Phần kẹp còn treo là
+    của dòng tồn (tổng ròng mọi dòng kẹp và dòng hoàn ở khóa đó, mọi dòng nhập, mọi ĐMH), dòng nhập nào tăng vào dòng tồn đó cũng hoàn
+    nó trước (bản rà vòng 7 C2). Sửa giá A → B → A
     khi tồn không đổi thì mọi dòng tồn và chi phí về như cũ (N6); hàng ra giữa hai lần sửa thì phần đã ghi đi theo hàng. Phiếu điều
     chỉnh người lập tay giữ nguyên, máy không bù.
     Chênh dưới 1 đồng thì bỏ qua. Lỗi ở bước này không chặn việc của Thu mua: kho lỗi bị bỏ qua, các kho khác vẫn ghi; ghi log và
@@ -219,6 +221,7 @@ Chưa có.
 | 15/12/2026 | bao-CR-810 phần A (owner_name) | `SubStockRow` thêm `owner_name` theo `owner_type` (một hàm dùng chung `stock/owner_names.list_owner_names`) |
 | 15/12/2026 | bao-CR-810 phần A (rà lượt 4 N2) | Nhận hàng ĐMH (`POST /api/goods-receipt/purchase-orders/{po_id}/receipts`, hủy lần nhận, *Thử ghi lại*): câu thiếu tồn của kho ngoài phạm vi `stock.read` của người bấm trả bản không số (như màn Kho). Câu lỗi đồng bộ ghi vào dòng chờ, màn ĐMH và nhật ký ĐMH luôn là bản không số; bản đủ số chỉ ở log máy chủ. Không đổi đường, không đổi khuôn trả. |
 | 14/12/2026 | bao-CR-810 phần A (cụm b lượt 4) | Hai grant: grant rộng HOẶC luật kho mình; phiếu chuyển do thủ kho kho giao xác nhận; tệp đính kèm chỉ phiếu mình lập với phạm vi của mình; *Lần nhận mới* chỉ kho mình; che tồn chung ở `preview` / `confirm` / `cancel` / `internal-move` (thêm `qty_change`, câu thiếu tồn bỏ số); dòng đếm ở kho ngoài phạm vi tồn: 403 khi tạo, sửa, sao chép, đọc thì `book_qty` / `qty` null; lọc `warehouse_id` gồm kho đến thật; gán thủ kho 409 theo công ty, chặn cả chiều kho con; thẻ kho thêm `reverses_doc_id`; `brand_name` của dòng tồn không thương hiệu là *Chưa có thương hiệu*, của dòng nhận hàng mã chưa có thương hiệu là *Chưa có thương hiệu (nhập kho là DEGO)* (bỏ *Dùng chung*); dòng điều chỉnh tăng gõ tay bỏ trống thương hiệu lấy thương hiệu của mã, không có thì DEGO |
+| 15/12/2026 | bao-CR-810 phần A (giá, rà vòng 7) | Tổng số nhập theo dòng tồn cộng mọi ĐMH: hai ĐMH khác nhau cùng vào một dòng tồn thì chia nhau hàng còn lại (C1). Phần kẹp còn treo tính theo dòng tồn, mọi dòng nhập và mọi ĐMH tăng vào dòng đó đều hoàn nó trước (C2). Không đổi đường, không đổi khuôn trả |
 | 15/12/2026 | bao-CR-810 phần A (giá, rà vòng 6) | Giao nhiều lần (hoặc một phiếu hai dòng) cùng vào một dòng tồn: các lần chia nhau hàng còn lại theo số nhập, không lần nào coi trọn dòng tồn là của mình (C1). Phiếu ngầm chỉ khóa dòng tồn ở kho của phiếu nhập (G1). Giới hạn đã biết: hàng chuyển đi rồi chuyển về không về đúng giá ĐMH (N1, để hướng C) |
 | 15/12/2026 | bao-CR-810 phần A (giá, hướng B) | Phiếu ngầm theo ĐMH chỉ chia phần chênh cho dòng tồn của chính phiếu nhập; hàng ngoài ĐMH và hàng đã chuyển sang kho khác không đổi giá trị, phần của hàng đã chuyển đi vào chi phí. Ghi chú phần kẹp đổi thành *Phần kẹp ở dòng tồn (giảm vượt giá trị hoặc hoàn lại): vào chi phí* (N1 kiểm thử lần 2) |
 | 14/12/2026 | bao-CR-810 phần A (giá vòng 5, C5) | Phiếu ngầm theo ĐMH quay về chia phần chênh của từng lần (bỏ cách cộng dồn của vòng 4, sai khi có hàng ra giữa hai lần sửa); phần bị kẹp ghi ở dòng ghi chú riêng *Phần giảm vượt giá trị dòng tồn: vào chi phí* tại khóa dòng bị kẹp và được hoàn ở lần tăng sau. Seed khai thương hiệu DEGO khi danh mục chưa có (N13) |
