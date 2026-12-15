@@ -71,7 +71,10 @@ export function StockDocReviewCard({ doc, canRestart, restarting, onRestart }: S
   //  Agent 2 chốt 15/12: `review = null` là phiếu không thuộc diện duyệt (không ghi gì); phiếu nhận / hao hụt của chuyến mang
   //  phiên của phiếu gửi (`send_doc_id`); `instance_id` trống là phiếu thuộc diện mà chưa có phiên.
   const sendDocId = review?.send_doc_id ?? null
-  const showNoFlow = Boolean(review) && !sendDocId && (!review?.instance_id || Boolean(review?.can_restart))
+  //  Agent 2 (318c8bb72, N3): gửi kiểm duyệt lại qua phiếu nhận hay phiếu gửi như nhau, máy chủ mở phiên trên phiếu gửi. Phiếu
+  //  nhận chỉ hiện dòng này khi máy chủ cho mở lại; còn lại câu *Chuyến này duyệt một lần...* đã đủ.
+  const showNoFlow =
+    Boolean(review) && (sendDocId ? Boolean(review?.can_restart) : !review?.instance_id || Boolean(review?.can_restart))
   const stopped = Boolean(review?.instance_id) && Boolean(review?.can_restart)
   //  Rút chỉ trên phiếu giữ phiên (phiếu nhận của chuyến mượn phiên của phiếu gửi thì rút ở phiếu gửi). Cùng khóa query với
   //  `ApprovalTrailCard` bên dưới nên không thêm lượt gọi.

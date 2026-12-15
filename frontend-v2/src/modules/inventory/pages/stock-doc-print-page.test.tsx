@@ -342,6 +342,26 @@ describe('StockDocPrintPage, từng mẫu (mục 13.7)', () => {
     expect(within(sheet).getByText('Loại nhập xuất:')).toBeInTheDocument()
   })
 
+  //  PN20187 hủy PN20186: dòng BAO0014 số lượng -2, đơn giá 0 từng in Thành tiền và Tổng cộng là "-0".
+  it('template 8: a zero amount on a negative line prints 0, not -0, in the line and the total', async () => {
+    payload = makePrint({
+      doc: { ...makePrint().doc, reverses_doc_no: 'PN20186' },
+      sheets: [
+        makeSheet({
+          title: 'PHIẾU HỦY',
+          lines: [makeLine({ product_code: 'BAO0014', qty: '-2', unit_cost: '0', amount: '-0.00' })],
+          total_qty: '-2',
+          total_amount: '-0.00',
+        }),
+      ],
+    })
+    renderAt('/print/stock-doc/9?mau=tax')
+    const sheet = await screen.findByRole('article', { name: 'PHIẾU HỦY' })
+    expect(within(sheet).queryByText('-0')).toBeNull()
+    expect(within(sheet).getAllByText('0').length).toBeGreaterThanOrEqual(3)
+    expect(within(sheet).getAllByText('-2')).toHaveLength(2)
+  })
+
   it('amount in words: negative reads Âm, a negative under half a đồng reads Không đồng (template 2)', async () => {
     payload = makePrint({ template: 2, sheets: [makeSheet({ title: 'PHIẾU ĐỀ NGHỊ NHẬP KHO', total_amount: '-24000' })] })
     renderAt('/print/stock-doc/9')
