@@ -926,6 +926,8 @@ def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = Non
     last_docs = _last_in_docs(viewer, {k[:3] for k in groups}, company_id=param_int(params, "company_id"))
     lot_ids = {k[5] for k in groups if k[5]}
     lots = dict(db.query(StockLot.id, StockLot.lot_no).filter(StockLot.id.in_(lot_ids)).all()) if lot_ids else {}
+    #  Tên chủ hàng như `SubStockRow.owner_name` (A1 15/12): kho không gắn công ty thì màn không còn phải tự ghép *Công ty <id>*.
+    owners = list_owner_names(db, {(k[6], k[7], k[3]) for k in groups}) if split else {}
     out = []
     for (product_id, brand_id, sub_id, company_id, condition, lot_id, owner_type, owner_id), g in groups.items():
         acc = Acc(product_id, brand_id)
@@ -943,6 +945,7 @@ def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = Non
                     "last_in_doc_id": doc[0] if doc else None, "last_in_doc_code": doc[1] if doc else "",
                     "company_id": company_id, "condition": condition, "lot_id": lot_id,
                     "lot_code": lots.get(lot_id, "") if lot_id else "", "owner_type": owner_type, "owner_id": owner_id,
+                    "owner_name": owners.get((owner_type, owner_id, company_id), "") if split else "",
                     "_companies": g["companies"], "_defect": g["defect"], "_pending": g["pending"]})
     return [r for r in out if _match_product(r, params)]
 

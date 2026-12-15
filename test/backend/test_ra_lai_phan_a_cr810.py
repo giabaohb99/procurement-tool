@@ -239,3 +239,67 @@ def test_followups_co_to_warehouse_id(env):  # noqa: F811
     assert _receive(env, send, [(3, 1, KEEP)]).posted
     rows = _block(env, send)["followups"]
     assert {r["to_warehouse_id"] for r in rows} == {env.tms["TM1"].id, env.tms["TML"].id}
+
+
+# ---------------------------------------------------------------- lượt 3: L3-H1 (1205 trả 409 ngay), L3-H2 (kẹt khóa ở câu chèn phiếu)
+
+
+def _mysql_error(code):
+    import pymysql
+    from sqlalchemy.exc import OperationalError
+
+    return OperationalError("INSERT INTO tab_stock_doc ...", {}, pymysql.err.OperationalError(code, "khóa"))
+
+
+def _flaky(monkeypatch, module, name, codes):
+    """Thay `module.name` bằng hàm ném lần lượt các lỗi MySQL trong `codes` rồi mới gọi hàm thật; trả bộ đếm số lần gọi."""
+    real, calls = getattr(module, name), []
+
+    def fake(*args, **kwargs):
+        calls.append(1)
+        if len(calls) <= len(codes):
+            raise _mysql_error(codes[len(calls) - 1])
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(module, name, fake)
+    return calls
+
+
+def test_l3_xac_nhan_1213_chay_lai_1205_tra_409_ngay(env, monkeypatch):  # noqa: F811
+    from app.modules.stock import posting_service
+
+    _stock(env, 10, 10)
+    send = _send(env, [{"qty": "4"}])
+    calls = _flaky(monkeypatch, posting_service, "_post_once", [1205])
+    with pytest.raises(HTTPException) as err:
+        posting_service.post_stock_doc(env.db, send.id, CHECKER, acknowledged=True)
+    env.db.rollback()
+    assert err.value.status_code == 409 and len(calls) == 1          # không chờ thêm hai lượt 50 giây
+    calls = _flaky(monkeypatch, posting_service, "_post_once", [1213, 1213])
+    assert posting_service.post_stock_doc(env.db, send.id, CHECKER, acknowledged=True).posted
+    assert len(calls) == 3
+
+
+def test_l3_nhan_hang_1205_tra_409_ngay(env, monkeypatch):  # noqa: F811
+    from app.modules.stock import transit_receive_service
+
+    _stock(env, 10, 10)
+    send = _posted_send(env, 4)
+    calls = _flaky(monkeypatch, transit_receive_service, "receive_once", [1205])
+    with pytest.raises(HTTPException) as err:
+        _receive(env, send, [(4, 0, None)])
+    assert err.value.status_code == 409 and len(calls) == 1
+
+
+@pytest.mark.parametrize("codes, status", [([1213], 201), ([1205], 409), ([1213, 1213, 1213], 409)])
+def test_l3_ghi_nhan_noi_bo_ket_khoa_o_cau_chen_phieu(env, client_as, monkeypatch, codes, status):  # noqa: F811
+    from app.modules.stock import doc_service
+
+    _stock(env, 10, 10)
+    boss = client_as(_people(env)["boss"])
+    calls = _flaky(monkeypatch, doc_service, "create_doc", codes)
+    res = boss.post("/api/stock/docs/internal-move", json={
+        "company_id": env.company.id, "from_sub_id": env.nms["NM1"].id, "to_sub_id": env.nms["NM2"].id,
+        "lines": [{"product_id": env.chai.id, "brand_id": env.ida.id, "qty": "1"}]})
+    assert res.status_code == status, res.text
+    assert len(calls) == (2 if status == 201 else len(codes))

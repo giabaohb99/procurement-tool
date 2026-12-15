@@ -292,9 +292,12 @@ class TransitBlockOut(BaseModel):
 
 
 class ReviewBlockOut(BaseModel):
-    """Khối `review` của `GET /api/stock/docs/{id}` (mục 12): phiên duyệt MỚI NHẤT của phiếu (phiếu nhận: của phiếu gửi)."""
+    """Khối `review` của `GET /api/stock/docs/{id}` (mục 12): phiên duyệt MỚI NHẤT của phiếu (phiếu nhận: của phiếu gửi).
+
+    Cả khối là null khi phiếu không thuộc diện duyệt (nháp, ghi nhận nội bộ, phiếu hủy, phiếu đã hủy) và chưa từng có phiên."""
 
     instance_id: int | None = None          # null: chưa có phiên
+    send_doc_id: int | None = None          # phiếu nhận / phiếu hao hụt của chuyến: id phiếu gửi mang phiên; phiếu khác null
     state: int | None = None                # trạng thái phiên của phân hệ Duyệt
     can_restart: bool = False               # hiện nút *Gửi kiểm duyệt lại*
     my_task_id: int | None = None           # người xem có việc đang chờ: hiện nút *Duyệt / Từ chối*

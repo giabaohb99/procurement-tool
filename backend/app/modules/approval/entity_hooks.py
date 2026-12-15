@@ -110,6 +110,21 @@ def registered(entity: str) -> bool:
     return entity in _HOOKS
 
 
+#  entity → câu báo: loại chứng từ KHÔNG có bước *trả lại* (bao-CR-810 phase-02 mục 12.4, bản rà lượt 2 G15). Phiếu kho
+#  xác nhận trước, duyệt sau: không có đường *gửi lại*, nên trả lại (về người nộp hay về một bước trước) đều chặn ngay đầu
+#  `action_service.send_back`, trước khi chiếm việc.
+_NO_RETURN: dict[str, str] = {}
+
+
+def register_no_return(entity: str, message: str) -> None:
+    """Khai loại chứng từ không cho trả lại. Xem `_NO_RETURN`."""
+    _NO_RETURN[entity] = message
+
+
+def no_return_message(entity: str) -> str | None:
+    return _NO_RETURN.get(entity)
+
+
 #  entity → hàm `(db, entity_id, user) -> bool`: người này ĐỌC ĐƯỢC chứng từ đó không.
 #
 #  Bộ máy duyệt không biết đọc bảng của chứng từ, nhưng nó vẫn phải trả lời được
