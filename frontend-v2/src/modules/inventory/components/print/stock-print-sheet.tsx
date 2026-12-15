@@ -49,6 +49,13 @@ function formatCell(column: PrintColumnView, value: unknown): string {
   }
 }
 
+/** Tiền bằng chữ; số âm (phiếu điều chỉnh giảm, phiếu hủy) đọc *Âm ...* thay cho *Không đồng*. */
+function amountInWords(amount: number): string {
+  if (amount >= 0) return numberToVietnameseWords(amount)
+  const words = numberToVietnameseWords(-amount)
+  return `Âm ${words.charAt(0).toLowerCase()}${words.slice(1)}`
+}
+
 function formatTotal(column: PrintColumnView, value: number | null): string {
   if (value === null) return ''
   return column.kind === 'money' ? formatMoney(value) : formatQuantity(value)
@@ -118,8 +125,8 @@ export function StockPrintSheetView({ data, sheet, mode, showValue, breakAfter }
             {group.title && <p className="font-bold">{group.title}</p>}
             <dl className="stock-print-info">
               {group.rows.map((row) => (
-                <div key={row.label} className="flex gap-1">
-                  <dt>{row.label}:</dt>
+                <div key={row.label} className={cn('flex gap-1', row.wide && 'col-span-2')}>
+                  <dt className="shrink-0 whitespace-nowrap">{row.label}:</dt>
                   <dd className="font-medium">{row.value}</dd>
                 </div>
               ))}
@@ -164,11 +171,12 @@ export function StockPrintSheetView({ data, sheet, mode, showValue, breakAfter }
       <div className="mt-2 space-y-1 text-[12px]">
         {hasAmountInWords(columns, sheet) && (
           <p>
-            Tổng số tiền (viết bằng chữ): <i>{numberToVietnameseWords(Number(sheet.total_amount))}</i>
+            Tổng số tiền (viết bằng chữ): <i>{amountInWords(Number(sheet.total_amount))}</i>
           </p>
         )}
         <p>Số chứng từ gốc kèm theo: {buildSourceLine(data)}</p>
-        {doc.print_note && <p>Ghi chú: {doc.print_note}</p>}
+        {/* Ô *Ghi chú in trên phiếu* của màn phiếu; không nhãn để khỏi lẫn với dòng *Ghi chú* (ghi chú phiếu) ở đầu tờ. */}
+        {doc.print_note && <p className="italic">{doc.print_note}</p>}
       </div>
 
       <p className="mt-3 text-right text-[12px] italic">{buildSignDateLine(data, sheet)}</p>
@@ -184,8 +192,8 @@ export function StockPrintSheetView({ data, sheet, mode, showValue, breakAfter }
               hint="(Ký, họ tên)"
               signature={cell.signature}
               name={cell.name}
+              footnote={cell.signed_at ? formatDateTime(cell.signed_at) : undefined}
             />
-            {cell.signed_at && <p className="text-center text-[11px] italic">{formatDateTime(cell.signed_at)}</p>}
           </div>
         ))}
       </div>
