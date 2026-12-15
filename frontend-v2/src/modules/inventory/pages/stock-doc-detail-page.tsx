@@ -54,6 +54,7 @@ import { Switch } from '@/shared/ui/switch'
 import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
+import { formatMoney } from '@/shared/utils/format-money'
 import { readBlockedResult } from '../api/stock-api'
 import { StockCancelDialog } from '../components/stock-cancel-dialog'
 import { StockConfirmDialog } from '../components/stock-confirm-dialog'
@@ -270,7 +271,8 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const canEditPostedText = !isAuto && isPosted && can('stock_doc', 'write')
   const canConfirm = !!doc && isDraft && !isAuto && can('stock_doc', 'approve')
   const sendDoc = isSendDoc(doc)
-  const canCancelDoc = !!doc && isPosted && !doc.reverses_doc_id && can('stock_doc', 'cancel')
+  //  Phiếu máy lập không hủy ở đây (máy chủ chặn, `can_cancel` false): đổi ở chứng từ gốc.
+  const canCancelDoc = !!doc && isPosted && !doc.reverses_doc_id && !isAuto && can('stock_doc', 'cancel')
   //  Nhận hàng: máy chủ quyết ai nhận được (`can_receive`: thủ kho kho đến, quản lý kho); giao diện chỉ thêm khóa quyền.
   const canReceive = !!doc && isPosted && sendDoc && Boolean(doc.transit?.can_receive) && can('stock_doc', 'approve')
   //  In: mọi phiếu trừ ghi nhận nội bộ (không in, mục 13.9).
@@ -537,7 +539,11 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
     })
 
   //  Sao chép thành phiếu nháp mới; chép từ phiếu đã hủy thì phiếu mới ghi *thay cho* phiếu này (hủy rồi lập lại).
-  const canCopy = !!doc && !doc.reverses_doc_id && can('stock_doc', 'create')
+  //  Phiếu điều chỉnh giá trị máy lập khi sửa giá ĐMH (D19 hướng B): tách phần chênh thành vào tồn + vào chi phí để người dùng
+  //  tự kiểm (chạy thử giá kho hướng B, G1). Không có dòng nào vào chi phí thì không hiện.
+  const expenseSummary = summarizeExpense(doc?.lines ?? [])
+  //  Phiếu máy lập (is_auto) không sao chép: phiếu ngầm chỉ đổi theo chứng từ gốc (chạy thử giá kho hướng B, G2).
+  const canCopy = !!doc && !doc.reverses_doc_id && !isAuto && can('stock_doc', 'create')
   const handleCopy = () =>
     runExclusive(async () => {
       if (!doc) return
@@ -971,6 +977,12 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
               Giá đã cập nhật theo ĐMH ngày {formatDate(doc.price_updated_at)}. Dòng có giá đổi ghi giá lúc nhập ở dòng nhỏ bên dưới.
             </p>
           )}
+          {!hideMoney && expenseSummary && (
+            <p className="mb-3 text-xs text-muted-foreground" data-testid="expense-summary">
+              Phần chênh {formatMoney(expenseSummary.total)} = vào tồn {formatMoney(expenseSummary.stock)} + vào chi phí{' '}
+              {formatMoney(expenseSummary.expense)} (phần hàng đã xuất trước lần sửa giá).
+            </p>
+          )}
           <StockDocLinesTable
             docType={docType}
             lines={lines}
@@ -1003,7 +1015,13 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
           <>
             <DocumentAttachmentsCard entity="stock_doc" entityId={doc.id} canManage={canManageFiles} />
             <DocumentComments entity="stock_doc" entityId={doc.id} />
-            <AuditTimeline entity="stock_doc" entityId={doc.id} showMessage dense />
+            <AuditTimeline
+              entity="stock_doc"
+              entityId={doc.id}
+              showMessage
+              dense
+              emptyText={isAuto ? autoDocOriginText(doc) : undefined}
+            />
           </>
         )}
       </div>
@@ -1310,4 +1328,26 @@ function Notice({ tone, children }: { tone: 'info' | 'warning'; children: ReactN
       {children}
     </div>
   )
+}
+
+/** Tổng vào tồn, vào chi phí của phiếu; `null` khi không dòng nào có phần vào chi phí. */
+function summarizeExpense(lines: readonly { amount?: unknown; expense_amount?: unknown }[]) {
+  let stock = 0
+  let expense = 0
+  let hasExpense = false
+  for (const line of lines) {
+    stock += Number(line.amount ?? 0) || 0
+    const value = Number(line.expense_amount ?? 0) || 0
+    if (value) hasExpense = true
+    expense += value
+  }
+  return hasExpense ? { stock, expense, total: stock + expense } : null
+}
+
+/** Câu thay cho *Chưa có thao tác nào* ở phiếu máy lập: nhật ký trống vì không ai thao tác tay trên phiếu. */
+function autoDocOriginText(doc: Pick<StockDoc, 'doc_type' | 'source_code'>): string {
+  const source = doc.source_code ? ` ${doc.source_code}` : ''
+  return doc.doc_type === STOCK_DOC_TYPE_CODE.ADJUSTMENT
+    ? `Phiếu do máy lập khi sửa giá ĐMH${source}; không ai thao tác tay trên phiếu này.`
+    : `Phiếu do máy lập từ chứng từ gốc${source}; không ai thao tác tay trên phiếu này.`
 }
