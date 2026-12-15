@@ -15,12 +15,12 @@ các lượt rà: thư mục [reports/](reports/) · kiểm thử nghiệp vụ:
 ## 1. Tóm tắt một dòng
 
 Phần lên dev đợt này (cụm a, cụm b, giá kho theo ĐMH, các màn kho, hợp đồng gia công) **đã xong mã và đã rà**; kiểm thử nghiệp vụ
-lần 2 đạt **21 / 22** kịch bản, **không lỗi chặn**. Còn: một lượt sửa nhỏ của máy chủ đang làm, ba câu chủ dự án cần quyết, và bước
+lần 2 đạt **21 / 22** kịch bản, **không lỗi chặn**. Còn: năm câu chủ dự án cần quyết (mục 5), và bước
 lên dev chờ duyệt. Cụm c và cụm d **để sau** theo chủ dự án (15/12/2026).
 
 | Phạm vi | Ước tiến độ |
 |---|---|
-| Đợt lên dev (không gồm cụm c, d) | khoảng 95% |
+| Đợt lên dev (không gồm cụm c, d) | khoảng 97% (còn bước lên dev) |
 | Cả kế hoạch (gồm cụm c, d và các màn để sau ở plan mục 10) | khoảng 65% |
 
 ## 2. Tiêu chí xong chung (áp cho mọi phần)
@@ -44,8 +44,8 @@ Trạng thái dùng trong tệp này: **XONG** (đủ năm điều) · **ĐANG L
 | # | Tính năng | Trạng thái | Tiêu chí xong riêng | Bằng chứng |
 |---|---|---|---|---|
 | 1 | **Cụm a: kho ba cấp** (kho tổng, kho vật lý, kho con năm loại; hai kho hệ thống Đang vận chuyển, Kho cảng; migration, script xếp kho cũ) | XONG | Danh mục bày đúng ba cấp; tạo kho mới ra đúng mẫu kho con; script xếp dữ liệu local chạy xong, sổ cũ không đổi dòng nào; bài kiểm `test_kho_ba_cap` xanh | `reports/ra-ma-phan-a-cum-a.md`, `ra-ma-d15-cum-a-vong4.md`; 25 bài kiểm đạt |
-| 2 | **Cụm b: thủ kho, máy chủ** (gán thủ kho ở kho vật lý, *kho mình* là cả cây, che số tồn và tiền ở kho khác, chặn lập phiếu ngoài kho mình) | XONG lượt 4; **ĐANG LÀM** lượt sửa nhỏ | Thủ kho chỉ thấy kho mình, không thấy tiền, không lập được phiếu ở kho khác; câu *Không đủ tồn* không lộ số; chưa gán kho thì có câu hướng dẫn | `reports/ra-ma-cum-b-luot-4.md` (được nhận); kịch bản B1 đến B3 đạt |
-| 2a | Lượt sửa nhỏ sau rà lượt 4 (N1 đến N5: đọc kho thủ kho một lần mỗi yêu cầu, che số ở câu thiếu hàng khi nhận theo ĐMH, chặn gán trùng khi để trống công ty, đổi tên hàm) | ĐANG LÀM (Agent 2) | Bài kiểm cụm b xanh; A1 rà nhẹ phần đổi | chưa đẩy |
+| 2 | **Cụm b: thủ kho, máy chủ** (gán thủ kho ở kho vật lý, *kho mình* là cả cây, che số tồn và tiền ở kho khác, chặn lập phiếu ngoài kho mình) | XONG | Thủ kho chỉ thấy kho mình, không thấy tiền, không lập được phiếu ở kho khác; câu *Không đủ tồn* không lộ số; chưa gán kho thì có câu hướng dẫn | `reports/ra-ma-cum-b-luot-4.md` (được nhận); kịch bản B1 đến B3 đạt |
+| 2a | Lượt sửa nhỏ sau rà lượt 4 (N1 đến N5: đọc kho thủ kho một lần mỗi yêu cầu, che số ở câu thiếu hàng khi nhận theo ĐMH, chặn gán trùng khi để trống công ty, đổi tên hàm) | XONG | Bài kiểm cụm b xanh; A1 rà nhẹ phần đổi | cfd7f8872; 16 bài lượt 4 đạt, A1 chạy lại 25 bài (lượt 4 + giá kho vòng 5) đạt |
 | 3 | **Cụm b: thủ kho, giao diện** (hộp gán và gỡ thủ kho ở màn chi tiết kho) | XONG | Gán, gỡ được trên màn; lỗi trùng báo rõ | `reports/ra-ma-giao-dien-thu-kho-vong-2.md` (được nhận) |
 | 4 | **Giá kho theo ĐMH** (D18, D19: sửa giá ĐMH thì chia phần chênh vào tồn; phần vượt giá trị dòng tồn thành chi phí và được trả lại khi tăng giá) | XONG vòng 5 | Mọi lần sửa giá: phần vào tồn cộng phần vào chi phí bằng chênh giá nhân số nhập; không dòng âm; lỗi đồng bộ không chặn Thu mua | `reports/ra-ma-d18-d19-vong5.md` (được nhận); 28 bài kiểm đạt; kịch bản 11 đạt (giảm rồi tăng, có xuất xen giữa) |
 | 5 | **Thương hiệu khi nhập** (L3: theo thương hiệu của mã, mã chưa có thì DEGO; phiếu xuất, chuyển, điều chỉnh chọn sẵn DEGO) | XONG | Mọi lối nhập (theo ĐMH, nhập tay, tồn ban đầu, gộp Thu mua) ra đúng thương hiệu; kịch bản C đạt | `reports/ra-ma-giao-dien-thuong-hieu-vong-2.md` (được nhận) |
@@ -94,9 +94,8 @@ Không lỗi nào chặn lên dev. Chi tiết và cách tái hiện ở mục 4 
 
 ## 6. Việc kế tiếp theo thứ tự
 
-1. Agent 2 đẩy lượt sửa nhỏ N1 đến N5 của cụm b; A1 rà nhẹ.
-2. Chủ dự án trả lời Q1 đến Q5.
-3. Lên dev; soát màn trên dev bằng trình duyệt.
-4. Một lượt sửa lỗi nhỏ ở mục 4 (ưu tiên N4, N6), chạy thử D5 nhập Excel giấy phép.
-5. Dọn dữ liệu thử sau khi chủ dự án gật danh sách.
-6. Mở lại cụm c rồi cụm d khi chủ dự án cho làm.
+1. Chủ dự án trả lời Q1 đến Q5.
+2. Lên dev; soát màn trên dev bằng trình duyệt.
+3. Một lượt sửa lỗi nhỏ ở mục 4 (ưu tiên N4, N6), chạy thử D5 nhập Excel giấy phép.
+4. Dọn dữ liệu thử sau khi chủ dự án gật danh sách.
+5. Mở lại cụm c rồi cụm d khi chủ dự án cho làm.
