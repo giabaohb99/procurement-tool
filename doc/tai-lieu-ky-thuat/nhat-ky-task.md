@@ -611,6 +611,11 @@ lần chia nhau hàng còn lại theo số nhập; trước đây mỗi lần co
 ngầm chỉ khóa dòng tồn ở kho của phiếu nhập. Câu chú thích cũ còn nói *mọi kho* đã sửa. Thêm bài giữ đường đọc ghi chú kẹp cũ và
 bài ghim giới hạn đã biết: hàng chuyển đi rồi chuyển về không về đúng giá ĐMH (để làm cùng lần theo phiếu chuyển).
 
+**Rà vòng 7 giá kho theo ĐMH (15/12/2026):** hai ĐMH khác nhau cùng nhận vào một dòng tồn nay cũng chia nhau hàng còn lại (ĐMH A 60
+cái, ĐMH B 40 cái, xuất 50, sửa cả hai 1.100: HL 55.000, trước ra 59.000). Phần bị kẹp khi giảm giá là của dòng tồn: lần tăng sau,
+dòng nhập nào tăng vào dòng đó cũng hoàn nó trước, nên sửa giá về giá cũ thì dòng tồn về đúng giá trị cũ (ví dụ HL về 50.000, trước
+ra 60.000). Thêm bài cho hai ca này và ca số lẻ; ghi thêm ca xấu nhất của giới hạn hàng chuyển đi rồi chuyển về (còn 0 đồng).
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
