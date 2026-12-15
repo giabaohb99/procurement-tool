@@ -568,6 +568,12 @@ cái cộng 3.000, 15.000 vào chi phí, BS giữ nguyên. Ghi chú dòng kẹp 
 vào chi phí* cho đúng cả lần tăng giá. Tám bài kiểm cũ dựa vào chia sang dòng khác đã sửa số kèm lý do; thêm bài hàng ngoài ĐMH không
 đổi giá trị.
 
+**Rà vòng 6 giá kho theo ĐMH (15/12/2026):** giao nhiều lần (hai phiếu nhập, hoặc một phiếu hai dòng) cùng vào một dòng tồn thì các
+lần chia nhau hàng còn lại theo số nhập; trước đây mỗi lần coi trọn dòng tồn là của mình nên phần vào tồn bị đếm hai lần. Ví dụ giá
+1.000, giao 60 rồi 40 vào HL, xuất 50, sửa 1.100: vào tồn 5.000, vào chi phí 5.000, HL 50 cái = 55.000 (mã cũ ra 59.000). Phiếu
+ngầm chỉ khóa dòng tồn ở kho của phiếu nhập. Câu chú thích cũ còn nói *mọi kho* đã sửa. Thêm bài giữ đường đọc ghi chú kẹp cũ và
+bài ghim giới hạn đã biết: hàng chuyển đi rồi chuyển về không về đúng giá ĐMH (để làm cùng lần theo phiếu chuyển).
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 

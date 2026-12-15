@@ -1,7 +1,7 @@
 """bao-CR-810 phần A, D18 + D19 sửa theo bản rà `reports/ra-ma-d18-d19-n4.md` (A1 chốt 14/12/2026).
 
-- C1: hàng đã chuyển sang kho / kho con khác vẫn là còn tồn. Phần còn tồn = min(số nhập, tổng tồn của mã ở mọi kho cùng công ty),
-  chia cho các dòng tồn đang có hàng theo số lượng; phần còn lại vào chi phí.
+- C1 (đã thay bằng hướng B, chủ dự án chốt 15/12/2026): phần chênh chỉ chia cho dòng tồn của chính phiếu nhập; hàng đã chuyển sang
+  kho / kho con khác tính như đã đi, phần của nó vào chi phí. Các bài dưới đã sửa số theo luật mới.
 - C2: giá mua gần nhất chỉ lấy ĐMH đã duyệt, cùng công ty với phiếu.
 - Lỗi nhỏ: lệch dưới 1 đồng không lập phiếu ngầm (1); phiếu điều chỉnh lập tay không bị máy bù (2); sao chép phiếu bỏ ô tiền (3);
   không xếp theo cột tiền khi thiếu quyền (4); trả nhà cung cấp theo giá hiện tại (5); phiếu hủy của phiếu ngầm lấy ngày hôm nay (6);
@@ -94,7 +94,7 @@ def test_chuyen_mot_phan_va_xuat_mot_phan_chia_theo_so_luong(env):
     assert _set_price(env, item, 1300) == 0                        # gọi lại không cộng đôi
 
 
-def test_huy_phieu_nhap_huy_phieu_ngam_o_moi_kho(env):
+def test_huy_phieu_nhap_huy_luon_phieu_ngam(env):
     po, item, doc = _received(env)
     move = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "30"}], to_warehouse_id=env.kho_2.id)
     assert post(env, move).posted
