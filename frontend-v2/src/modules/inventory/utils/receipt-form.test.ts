@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ReceivingDelivery, ReceivingItem, ReceivingWarehouse } from '../types/receiving'
+import { STOCK_DOC_STATUS_CODE } from '@/shared/constants/statuses'
+
+import type { ReceivingDelivery, ReceivingItem, ReceivingReceipt, ReceivingWarehouse } from '../types/receiving'
 import {
   buildReceiptPayload,
   defaultQtyOf,
   defaultWarehouseCode,
+  lastReceiptWarehouseCode,
   findDefectSibling,
   findWarehouse,
   NEW_DELIVERY,
   pickDefaultDeliveryKey,
+  qcResultError,
+  qcResultLength,
   receiptWarnings,
   resolveUnitNeed,
   validateReceipt,
@@ -105,10 +110,49 @@ describe('defaultQtyOf', () => {
   })
 })
 
+/** Một lần nhận đã ghi của dòng (để thử kho mặc định theo lần nhận gần nhất). */
+function receipt(code: string, date: string, id: number, status: number = STOCK_DOC_STATUS_CODE.POSTED): ReceivingReceipt {
+  return {
+    doc_id: id,
+    doc_no: `PN${id}`,
+    doc_date: date,
+    status,
+    qty: 1,
+    warehouse_code: code,
+    warehouse_name: code,
+    is_defect: false,
+    source: 1,
+    source_label: '',
+    kind: 'NHAP_MUA',
+    created_by_name: '',
+    can_cancel: false,
+  }
+}
+
 describe('warehouse defaults', () => {
   it('never defaults into the defect warehouse even when the delivery points there', () => {
     const d = delivery({ effective_warehouse_code: 'GCBD-LOI' })
     expect(defaultWarehouseCode(item(), d, WAREHOUSES)).toBe('GCBD')
+  })
+
+  it('defaults to where this PO line was last received, over the line warehouse (L11)', () => {
+    //  Chạy lại 15/12: lần giao 1 nhận vào Kho Lab › Chờ kiểm, lần nhận mới vẫn mặc định kho của dòng.
+    const first = delivery({ id: 1, effective_warehouse_code: 'GCBD', receipts: [receipt('KHOHN', '2026-12-10', 5)] })
+    const second = delivery({ id: 2, effective_warehouse_code: 'GCBD', receipts: [] })
+    const line = item({ warehouse_code: 'GCBD', deliveries: [first, second] })
+    expect(defaultWarehouseCode(line, second, WAREHOUSES)).toBe('KHOHN')
+    expect(defaultWarehouseCode(line, null, WAREHOUSES)).toBe('KHOHN')
+  })
+
+  it('skips cancelled receipts and a previous warehouse this keeper cannot pick', () => {
+    const next = delivery({ id: 2, effective_warehouse_code: 'GCBD', receipts: [] })
+    const elsewhere = delivery({ id: 1, receipts: [receipt('KHO-KHAC', '2026-12-10', 5)] })
+    expect(defaultWarehouseCode(item({ deliveries: [elsewhere, next] }), next, WAREHOUSES)).toBe('GCBD')
+    const cancelledOnly = delivery({ id: 1, receipts: [receipt('KHOHN', '2026-12-11', 6, STOCK_DOC_STATUS_CODE.CANCELLED)] })
+    expect(lastReceiptWarehouseCode(item({ deliveries: [cancelledOnly] }))).toBeNull()
+    //  Hai lần cùng ngày: lấy phiếu sau.
+    const twice = delivery({ id: 1, receipts: [receipt('GCBD', '2026-12-12', 7), receipt('KHOHN', '2026-12-12', 8)] })
+    expect(lastReceiptWarehouseCode(item({ deliveries: [twice] }))).toBe('KHOHN')
   })
 
   it('suggests the defect warehouse under the same group, and nothing for a standalone warehouse', () => {
@@ -216,5 +260,23 @@ describe('buildReceiptPayload', () => {
   it('never carries any price field', () => {
     const payload = buildReceiptPayload(item(), values(), SAME_UNIT)
     expect(Object.keys(payload).some((key) => /price|cost|amount|value/.test(key))).toBe(false)
+  })
+})
+
+describe('qc result length (L10)', () => {
+  it('blocks a long note at the field instead of silently cutting it', () => {
+    //  Chạy lại 15/12: gõ câu dài, ô giữ THU NGHIEP VU 15/12 rồi gửi, không ai biết phần sau mất.
+    const long = 'THU NGHIEP VU 15/12 hang du'
+    expect(qcResultError(long)).toBe(`Kết quả kiểm tối đa 20 ký tự (đang ${long.length}); ghi ngắn lại`)
+    expect(validateReceipt(values({ qcResult: long }), SAME_UNIT, WAREHOUSES, '2026-12-15')).toContain(qcResultError(long))
+  })
+
+  it('accepts exactly the limit, counts Vietnamese letters once even when typed decomposed, and ignores outer spaces', () => {
+    expect(qcResultError('a'.repeat(20))).toBeNull()
+    expect(qcResultError('a'.repeat(21))).not.toBeNull()
+    //  *ệ* gõ kiểu tổ hợp là ba điểm mã; máy chủ nhận bản đã chuẩn hóa nên chỉ tính một.
+    expect(qcResultLength('e\u0323\u0302')).toBe(1)
+    expect(qcResultError(`  ${'b'.repeat(20)}  `)).toBeNull()
+    expect(qcResultError('')).toBeNull()
   })
 })

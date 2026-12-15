@@ -585,8 +585,40 @@ không đụng phần kẹp của đơn này nên dòng tồn về như cũ (ví
 sửa giá hai đơn cùng mã cùng kho không đọc số cũ. Ghi thêm giới hạn đã biết: đơn đã bị kẹp, có hàng mới vào, rồi chính đơn đó sửa
 giá lên rồi xuống thì dòng tồn không về như cũ (để làm cùng hướng lần theo phiếu chuyển).
 
+**Rà vòng 9 giá kho theo ĐMH được nhận (15/12/2026):** sáu giới hạn đã biết, đều hiếm, ghi kèm ví dụ số ở dòng D19 của tài liệu màn
+hình (hàng đi rồi về, kể cả hủy phiếu xuất lập trước lần sửa giá; đơn đã bị kẹp có hàng mới vào; hai đơn cùng bị kẹp; hủy phiếu nhập
+đã kẹp; hủy phiếu nhập rút theo giá bình quân; hai người sửa giá cùng lúc). Ca cuối nay đã đóng: máy tìm và khóa dòng tồn thẳng theo
+khóa của dòng nhập, không còn câu đọc nào đứng trước lúc khóa. Các ví dụ cho người đọc dùng giá 1 thay cho giá 0, vì hộp *Sửa giá*
+giữ luật giá mới phải lớn hơn 0 (hàng tặng đi bằng loại nhập giá 0 riêng). Lịch sử ĐMH không còn ghi lặp *Sửa giá sau duyệt: Sửa giá
+sau duyệt: ...* khi bấm *Sửa giá*.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
+
+### bao-CR-810-hdsd-vai-thu-kho | Bản nháp hướng dẫn giao việc thủ kho và người duyệt phiếu kho
+- status: nháp, chưa đưa lên Trung tâm trợ giúp
+- date: 2026-12-15
+Bản nháp hướng dẫn cho quản trị và quản lý kho: thủ kho làm được gì, hai bước giao việc (gán vai rồi gán kho vật lý), các lỗi hay
+gặp khi giao việc, một người kiêm thủ kho và quản lý kho, ô cấu hình *người xác nhận phải khác người lập*, cách khai người duyệt phiếu
+kho (người duyệt phải đọc được phiếu; nên chọn người cụ thể hoặc theo vai trò, tránh các cách chọn theo người nộp). Tệp
+`doc/erp/kho/chuc-nang/05-hdsd-vai-thu-kho.md`.
+
+### bao-CR-810-kho-cua-thu-kho | Tên kho vật lý ở màn nhận hàng, danh sách kho của thủ kho cho phiếu kho
+- status: xong phần máy chủ; giao diện dùng hai trường mới ở lượt sau
+- date: 2026-12-15
+Màn nhận hàng theo ĐMH trả kèm tên kho vật lý cha cho từng kho con ở ô chọn kho nhận và ô lọc, để giao diện ghi *Kho vật lý ›
+Kho con* (kho cũ chưa xếp thì để trống phần kho vật lý). Phiếu kho có đường mới cho biết thủ kho được làm ở những kho nào (kho vật
+lý được gán cùng mọi kho con); người có quyền phiếu kho rộng hơn *của mình* nhận về *không lọc*, thủ kho chưa được giao kho nhận về
+danh sách rỗng. Bảy bài kiểm mới đạt.
+
+### bao-CR-810-vai-thu-kho | Vai trò mẫu *Kho sản xuất — Thủ kho*
+- status: xong phần vai trò; phần thử *Thực xuất* và *Nhận hàng* chờ chuyển hai bước lên
+- date: 2026-12-15
+Bộ vai trò mẫu có thêm *Kho sản xuất — Thủ kho* (năm vai Kho). Thủ kho xem, lập, sửa, xóa phiếu nháp, xác nhận, in phiếu và ghi
+lần nhận ĐMH, chỉ ở kho được gán; xem tồn kho mình; không xem tiền, không hủy phiếu, không xuất tệp, không sửa tồn hay chốt sổ.
+Chưa gán kho thì không thấy phiếu nào. Trên máy chủ thật vai được tạo khi chưa có, không ghi đè vai đã sửa trên màn, không tự gán cho
+ai: quản trị gán vai ở màn *Phân quyền tài khoản* rồi gán kho ở màn chi tiết kho vật lý. Người cần thêm quyền xem tiền hoặc hủy phiếu
+thì gán kèm vai *Kho sản xuất — Quản lý sản xuất*. Bảy bài kiểm mới đạt.
 
 ### bao-CR-810-giao-dien-cum-b | Giao diện cụm (b): gán thủ kho theo kho vật lý, câu *Chưa được giao kho nào*
 - status: xong
@@ -647,6 +679,11 @@ khi dính nơi gia công), đổi mẫu thì về mặc định của mẫu mớ
 (`print-signature-box.tsx`, `print-modes.ts`); bản in ĐMH và YCMH nhập lại, không đổi hành vi. Đường dữ liệu in còn trả 501 nên
 trang dựng trên dữ liệu giả đúng kiểu `StockDocPrintOut` của bước 0 (`stock-print-fixture.ts`); các trường bổ sung theo bản rà
 hợp đồng (N4, N5, G1) sẽ nối khi Agent 2 đẩy.
+Cùng ngày, nối lượt vá hợp đồng `cd3bdc9ff`: dòng *Số* in `number_line` kèm `related_line` (số các phiếu con), Mẫu thuế
+bỏ `related_line` và `receive_note`; tờ nhập ghi *Lúc nhận: ...* ở *Lý do*; mẫu 4 in *Trưởng phòng ban* (`manager_name`); mẫu 5
+cột *Ngày yêu cầu*, *Đơn giá bán*, *Thành tiền bán* (tắt *In giá* là bỏ); mẫu 7 một cột *Tình trạng trước → sau*; mẫu 8 *Phiếu
+gốc* lấy `reverses_doc_no`; *Ghi chú* in `print_note` ở chân mọi mẫu; phiếu nhận có nút *In cả bộ của chuyến* mở bản in phiếu
+gửi (`send_doc_id`); `copy_kind` so theo bộ mã `STOCK_PRINT_COPY_KIND`.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam

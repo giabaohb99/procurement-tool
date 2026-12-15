@@ -109,6 +109,9 @@ def test_nhat_ky_ghi_gia_cu_gia_moi_va_ly_do(db, order):
                                     AuditLog.action == "adjust_price").one()
     assert "CHT0230" in log.message and "5.105" in log.message and "5.000" in log.message
     assert "Nhà cung cấp giảm giá theo phụ lục 02" in log.message
+    #  bao-CR-810 G5: màn lịch sử ghi nhãn của mã thao tác trước câu, câu không lặp lại tên thao tác.
+    assert "Sửa giá sau duyệt" not in log.message and log.message.startswith("CHT0230")
+    assert log.message.endswith(". Lý do: Nhà cung cấp giảm giá theo phụ lục 02")
 
 
 def test_don_da_duyet_chua_nhan_hang_cung_sua_duoc_va_chua_sinh_cong_no(db, order):

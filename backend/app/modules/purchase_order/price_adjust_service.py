@@ -122,7 +122,8 @@ def adjust_prices(db: Session, pid: int, data: PriceAdjustIn, user_id: int) -> d
     changed = [{"id": item.id, "product_code": item.product_code or "", "old_price": old, "new_price": new}
                for item, old, new in plan]
     detail = "; ".join(f"{_line_name(item)} {_money(old)} → {_money(new)}" for item, old, new in plan)
-    record(db, user_id, ENTITY, pid, "adjust_price", f"Sửa giá sau duyệt: {detail}. Lý do: {reason}", doc_code=po.code or "")
+    #  Không lặp tên thao tác: màn lịch sử đã ghi nhãn *Sửa giá sau duyệt* của mã `adjust_price` trước câu này (bao-CR-810 G5).
+    record(db, user_id, ENTITY, pid, "adjust_price", f"{detail}. Lý do: {reason}", doc_code=po.code or "")
     _sync_pr(db, po.pr_code)
     sync_po_price_ledger(db, po)   # duoc-CR-784: sổ giá đi theo giá mới
     sync_po_history_safe(db, po)   # bao-CR-790: bản ghi lịch sử mua hàng chưa chốt đi theo giá mới

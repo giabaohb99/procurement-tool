@@ -180,3 +180,19 @@ def apply_keeper_moves(db: Session, plan: list[dict], actor_id: int) -> None:
                        f"{step['to_code']}" + ("; ghi chú gộp bị cắt còn 255 ký tự" if step["truncated"] else ""))
         db.flush()
         record(db, actor_id, "warehouse", step["to_id"], "update", message, commit=False)
+
+
+def my_warehouse_ids(db: Session, user, profile: dict) -> list[int] | None:
+    """Kho người này làm thủ kho, dùng cho ô chọn kho của phiếu kho (bao-CR-810, A1 giao 15/12).
+
+    Có grant `stock_doc.read` phạm vi rộng hơn *của mình* (công ty, phòng, tất cả...) thì trả None: không lọc ô chọn. Chỉ có
+    grant tính như *của mình* (`OWN_LIKE_SCOPES`) thì trả id kho vật lý được gán cùng mọi kho con, mọi công ty, xếp tăng;
+    chưa được giao kho nào là danh sách rỗng.
+    """
+    from .warehouse_rules import OWN_LIKE_SCOPES, get_keeper_warehouse_ids
+
+    scopes = {g["perms"]["stock_doc"].get("scope", "all") for g in profile.get("grants", [])
+              if (g["perms"].get("stock_doc") or {}).get("read")}
+    if not scopes or not scopes <= OWN_LIKE_SCOPES:
+        return None
+    return sorted(get_keeper_warehouse_ids(db, user.id))

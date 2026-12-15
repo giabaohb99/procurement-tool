@@ -4,19 +4,22 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ConfirmDialogHost } from '@/shared/ui/confirm-dialog'
+
 import type { ReceivingDelivery, ReceivingPoDetail } from '../types/receiving'
 import { ReceivingDetailPage } from './receiving-detail-page'
 
 const apiGet = vi.fn()
 const apiPost = vi.fn()
 const apiPatch = vi.fn()
+const apiDelete = vi.fn()
 let granted = new Set<string>()
 
 vi.mock('@/core/api', () => ({
   apiGet: (...args: unknown[]) => apiGet(...args),
   apiPost: (...args: unknown[]) => apiPost(...args),
   apiPatch: (...args: unknown[]) => apiPatch(...args),
-  apiDelete: vi.fn(),
+  apiDelete: (...args: unknown[]) => apiDelete(...args),
   extractErrorMessage: () => 'lỗi',
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
@@ -139,6 +142,7 @@ function renderPage(data: ReceivingPoDetail = detail()) {
           <Route path="/inventory/receiving/:poId" element={<ReceivingDetailPage />} />
         </Routes>
       </MemoryRouter>
+      <ConfirmDialogHost />
     </QueryClientProvider>,
   )
 }
@@ -151,6 +155,7 @@ beforeEach(() => {
   apiGet.mockReset()
   apiPost.mockReset()
   apiPatch.mockReset()
+  apiDelete.mockReset()
   granted = new Set(['goods_receipt.read', 'goods_receipt.write'])
 })
 
@@ -294,6 +299,23 @@ describe('ReceivingDetailPage', () => {
     expect(within(line).getByText('Lần giao thuộc kho khác')).toBeInTheDocument()
     expect(within(line).queryByRole('button', { name: 'Sửa kết quả kiểm lần giao 1' })).toBeNull()
     expect(within(line).queryByRole('button', { name: 'Ghi lần nhận cho lần giao 1' })).toBeNull()
+  })
+
+  it('deletes an unplanned delivery from the opened row, after the shared confirm, on the same route', async () => {
+    apiDelete.mockResolvedValue(null)
+    const data = detail()
+    data.items[0] = {
+      ...data.items[0],
+      deliveries: [delivery({ created_source: 2, created_source_label: 'Kho', receipts: [], pending: [], can_delete: true })],
+    }
+    renderPage(data)
+    expect(await screen.findByRole('region', { name: 'Dòng hàng VT001' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: /Thao tác/ })).toBeNull()
+    await openDeliveryRow()
+    await userEvent.click(screen.getByRole('button', { name: 'Xóa lần nhận ngoài kế hoạch 1' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Xóa' }))
+    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith('/api/goods-receipt/deliveries/11'))
+    expect(apiDelete).toHaveBeenCalledTimes(1)
   })
 
   it('shows a not-found state for an order outside my warehouses', async () => {

@@ -4,6 +4,7 @@ import { useSealTypes } from '@/modules/approval-seal/hooks/use-seal-types'
 import { useActiveDocumentTypes } from '@/modules/document/hooks/use-document-types'
 import { useCompanies } from '@/modules/hr/hooks/use-companies'
 import { useDepartments } from '@/modules/hr/hooks/use-departments'
+import { useStockReasons, useStockWarehouses } from '@/modules/inventory/hooks/use-stock-catalog'
 import type { Employee } from '@/modules/hr/types/employee'
 import type { ConditionChoice } from '@/shared/condition-builder/condition-rule'
 import type { ConditionFieldDef } from '../config/condition-fields'
@@ -21,6 +22,11 @@ export function useConditionChoices(employees: Employee[], entity = '') {
   const { data: sealTypes } = useSealTypes({}, { enabled: entity === 'seal_request' })
   const { data: companies } = useCompanies({ page_size: 200, is_active: true })
   const { data: departments } = useDepartments({ page_size: 500 })
+  //  Kho và loại nhập xuất chỉ nạp khi đang khai luồng phiếu kho (bao-CR-810): người khai luồng loại khác có thể
+  //  không có quyền đọc danh mục kho, gọi là ăn toast 403 vô cớ.
+  const isStockDoc = entity === 'stock_doc'
+  const { data: warehouses } = useStockWarehouses({ enabled: isStockDoc })
+  const { data: stockReasons } = useStockReasons(undefined, { enabled: isStockDoc })
 
   return useCallback(
     (field: ConditionFieldDef): ConditionChoice[] => {
@@ -49,8 +55,26 @@ export function useConditionChoices(employees: Employee[], entity = '') {
             label: item.full_name,
             hint: item.code,
           }))
+        case 'warehouse':
+          return (warehouses?.items ?? [])
+            .filter((item) => item.is_active)
+            .map((item) => ({ id: item.id, label: item.name, hint: item.code }))
+        case 'stock_reason':
+          return (stockReasons?.items ?? [])
+            .filter((item) => item.is_active)
+            .map((item) => ({ id: item.id, label: item.name, hint: item.code }))
+        case 'none':
+          return []
       }
     },
-    [companies?.items, departments?.items, docTypes, employees, sealTypes?.items],
+    [
+      companies?.items,
+      departments?.items,
+      docTypes,
+      employees,
+      sealTypes?.items,
+      stockReasons?.items,
+      warehouses?.items,
+    ],
   )
 }
