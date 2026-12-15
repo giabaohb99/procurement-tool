@@ -132,6 +132,27 @@ Chưa làm: định mức (P7b, chờ phòng Sản xuất chốt sheet nguồn) 
 Mã nguồn: backend/app/modules/production_data_loader/; kế hoạch ở doc/erp/san-xuat/plans/261214-san-pham-p7-script-nap-duoc-cr-822/. Dữ liệu thật và báo cáo lệch nằm ngoài kho mã.
 Commit: nhánh feature-product.
 
+## duoc-CR-824-san-pham-p9-dot-1b | Sản xuất: đợt 1b của P9 phần Sản phẩm, biểu mẫu lập và sửa bản định mức
+- status: dang-lam
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** sau khi anh Được gật khung đợt 1a, đợt 1b cho phòng Sản xuất nhập định mức ngay trong ERP thay cho sheet: lập bản mới cho một mã, sửa đầu phiếu và dòng thành phần, lập bản sửa từ bản đang hiệu lực, xóa bản nháp.
+
+**Đã làm**
+- Trang bản định mức có chế độ sửa cho bản nháp và chờ duyệt: đầu phiếu (nơi làm, mục đích, công ty, thùng, hộp, lượng gốc, tỷ trọng, ngày hiệu lực, ghi chú) và bảng dòng sửa được, thêm, xóa, đổi thứ tự dòng; ô chọn mã thành phần tìm tại máy chủ trên đủ sáu loại mã, ghim bản của bán thành phẩm, mã cùng ruột. Bản thay khóa ba ô nơi làm, mục đích, công ty. Khổ 390 hiện mỗi dòng một thẻ, chạm thẻ mở hộp chi tiết dòng.
+- Lưu hai lượt: đầu phiếu chỉ gửi ô đã đổi, rồi cả bộ dòng kèm chữ ký lúc mở. Không đổi gì thì không gọi. Lượt hai lỗi thì báo đã lưu đầu phiếu, dòng chưa lưu và giữ nguyên dòng đang gõ. Lỗi máy chủ hiện nguyên câu, lỗi có số dòng thì đánh dấu đúng dòng. Hai người cùng sửa một nháp: người lưu sau nhận hộp báo nháp đã bị sửa, chọn giữ bản đang gõ hoặc mở lại bản mới, không bị ghi đè lặng lẽ. Đã thử bằng hai phiên trình duyệt thật.
+- Lập bản mới ở tab Định mức của mã, Lập bản sửa ở bản hiệu lực (bấm lại thì mở bản thay đã có), Xóa nháp có xác nhận. Chưa lưu mà rời trang, đóng tab hay bấm Quay lại thì hỏi lại. Bấm đúp một lượt, phím Enter không lưu.
+- Gõ vào bảng 200 dòng giữ được nhịp dưới hai khung hình trên bản dev; mở trang 200 dòng mất khoảng 3,5 giây trên bản dev, số đo ở reports/ra-do-200-dong.md của kế hoạch.
+
+- Sửa theo rà mã độc lập: ô số gõ sai không còn lưu giá trị cũ rồi báo đã lưu (thanh Lưu báo còn bao nhiêu ô sai, nút Lưu tắt, có nút nhảy tới ô sai); bấm lại đúng mã đang chọn không còn xóa mã và ghim; lưu không ghi đè chữ gõ thêm; tải lại lỗi mạng không còn coi dữ liệu cũ là bản mới; chế độ sửa vẫn đo thời lượng xem công thức; đổi bản khác thì thoát chế độ sửa; ô nơi làm và đơn vị hiện tên chứ không hiện số id; ghi chú thừa dấu cách không làm cờ chưa lưu tồn tại mãi.
+- Mở bản 200 dòng còn 0,68 giây và gõ một phím 27 đến 42 ms ở bản chạy thật (trước 3,4 giây và 90 đến 190 ms ở bản dev): ô chọn nặng chỉ dựng khi rê chuột, bấm hoặc Tab tới.
+- Bản hiệu lực sửa riêng được ghi chú và ngày hiệu lực đến, bản hết hiệu lực sửa riêng ghi chú, qua hộp riêng tách khỏi sửa dòng.
+
+Chưa làm: chưa commit. Dòng cũ bị xóa trắng hết ô vẫn bị xóa khi lưu mà không hỏi lại (chờ anh Được chốt có cần xác nhận không).
+Mã nguồn: frontend-v2/src/modules/production/ (components/bom-editor.tsx, bom-lazy-cell.tsx, bom-meta-dialog.tsx, hooks/use-bom-editor.ts, use-bom-save.ts, utils/bom-draft.ts). Kế hoạch ở doc/erp/san-xuat/plans/261215-san-pham-p9-man-hinh-duoc-cr-824/phase-02-bieu-mau-dinh-muc.md.
+Commit: chưa.
+
 ## duoc-CR-824-san-pham-p9-dot-1a | Sản xuất: đợt 1a của P9 phần Sản phẩm, nền chung cho màn định mức và pháp lý
 - status: dang-lam
 - date: 2026-12-15

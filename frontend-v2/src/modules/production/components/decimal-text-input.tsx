@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/utils/cn'
@@ -11,6 +11,11 @@ interface DecimalTextInputProps {
   onChange: (value: string | null) => void
   /** Số lẻ tối đa của cột: 6 lượng, 4 tỷ trọng / lượng gốc, 2 hao hụt. */
   maxDecimals: number
+  /**
+   * Báo ô đang chứa chữ SAI (`true`) hay đã hợp lệ / bị gỡ khỏi màn (`false`). Ô sai KHÔNG gọi `onChange` nên bản nháp của cha vẫn giữ số cũ:
+   * nếu cha không biết ô đang sai thì Lưu sẽ gửi số cũ và báo thành công (rà mã đợt 1b, B1). Gỡ ô khỏi màn cũng báo `false`.
+   */
+  onInvalidChange?: (invalid: boolean) => void
   disabled?: boolean
   placeholder?: string
   className?: string
@@ -26,6 +31,7 @@ export function DecimalTextInput({
   value,
   onChange,
   maxDecimals,
+  onInvalidChange,
   disabled,
   placeholder,
   className,
@@ -35,6 +41,15 @@ export function DecimalTextInput({
   const [text, setText] = useState(formatDecimalInput(value))
   const [error, setError] = useState<string | null>(null)
   const [seen, setSeen] = useState(value)
+  const invalid = error !== null
+  const notify = useRef(onInvalidChange)
+  useEffect(() => {
+    notify.current = onInvalidChange
+  })
+  useEffect(() => {
+    notify.current?.(invalid)
+    return () => notify.current?.(false)
+  }, [invalid])
 
   //  Giá trị cha đổi từ bên ngoài (mở bản khác, hoàn tác) mà khác điều đang gõ thì ô theo giá trị cha; không đè lúc người gõ dở `1,`.
   if (value !== seen) {

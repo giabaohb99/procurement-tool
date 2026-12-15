@@ -140,12 +140,12 @@ hoặc `legal_name.read`. Thiếu quyền thì ô hiện giá trị đang có d�
 
 ## 8. Việc làm
 
-- [ ] Bảng `LinesTable` sửa được với ô `memo`; **đo 200 dòng ngay** (ghi số vào `reports/`)
-- [ ] Đầu phiếu theo trạng thái và bản thay; ô chọn phụ gác quyền
-- [ ] Hộp dòng, thẻ 390, ô chọn thành phần, ghim, cùng ruột
-- [ ] Lưu hai lượt, 400, 422, 409 bận, 409 chữ ký, chặn rời trang
-- [ ] *Lập bản mới*, *Lập bản sửa*, *Xóa nháp*, khóa *Lên hiệu lực* khi bẩn
-- [ ] Bài kiểm mục 7; ba cổng
+- [x] Bảng `LinesTable` sửa được với ô `memo`; **đo 200 dòng ngay** (ghi số vào `reports/`)
+- [x] Đầu phiếu theo trạng thái và bản thay; ô chọn phụ gác quyền
+- [x] Hộp dòng, thẻ 390, ô chọn thành phần, ghim, cùng ruột
+- [x] Lưu hai lượt, 400, 422, 409 bận, 409 chữ ký, chặn rời trang
+- [x] *Lập bản mới*, *Lập bản sửa*, *Xóa nháp*. Khóa *Lên hiệu lực* khi bẩn: KHÔNG áp dụng, chế độ sửa không có nút này (chủ ý, thoát chế độ sửa rồi bấm ở chế độ xem). Bản hiệu lực / hết hiệu lực có nút riêng *Sửa ghi chú* (ghi chú, hiệu lực đến), tách khỏi sửa dòng
+- [x] Bài kiểm mục 7; ba cổng xanh; đã sửa theo rà mã đợt 1b (reports/ra-ma-dot-1b.md): B1, B2, N1 đến N8, G1, G3 đến G7
 
 ## 9. Xong khi
 

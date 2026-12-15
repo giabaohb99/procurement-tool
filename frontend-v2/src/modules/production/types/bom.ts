@@ -163,3 +163,40 @@ export interface BomListParams {
   page?: number
   page_size?: number
 }
+
+/** Tải `POST /api/boms` (lập bản nháp mới). Trống `code` thì máy chủ tự sinh `BDM_<mã>_<NN>`. */
+export interface BomCreatePayload {
+  product_id: number
+  code?: string
+  processor_id?: number | null
+  purpose: number
+  company_id?: number | null
+  carton_qty?: number
+  box_qty?: number
+  base_qty?: string
+  base_unit_id?: number | null
+  density?: string | null
+  note?: string
+}
+
+/** Tải `PATCH /api/boms/{id}`: chỉ các ô đổi. */
+export interface BomHeaderPatch {
+  processor_id?: number | null
+  purpose?: number
+  company_id?: number | null
+  carton_qty?: number
+  box_qty?: number
+  base_qty?: string | null
+  base_unit_id?: number | null
+  density?: string | null
+  valid_from?: string | null
+  valid_to?: string | null
+  note?: string
+}
+
+/** Kết quả *Lập bản sửa*: `created` false là bản thay đã có sẵn (200). */
+export interface BomReviseResult {
+  bom: BomDetail
+  created: boolean
+  message: string
+}

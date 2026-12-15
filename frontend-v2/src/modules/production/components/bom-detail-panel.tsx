@@ -9,6 +9,7 @@ import { useBom } from '../hooks/use-boms'
 import { hasFormulaLines, useFormulaViewTiming } from '../hooks/use-formula-view-timing'
 import type { BomDetail } from '../types/bom'
 import { BomDecimalCell } from './bom-decimal-cell'
+import { BomEditActions } from './bom-edit-actions'
 import { BomExplodePanel } from './bom-explode-panel'
 import { BomLifecycleActions, type BomExportScope } from './bom-lifecycle-actions'
 import { BomLinesTable } from './bom-lines-table'
@@ -27,10 +28,20 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   )
 }
 
-function Body({ bom }: { bom: BomDetail }) {
+interface BomDetailPanelProps {
+  bomId: number
+  /** `tab`: trong tab Định mức của mã; `page`: trang bản (nút Sửa bật chế độ sửa tại chỗ qua `onEdit`). */
+  mode?: 'tab' | 'page'
+  onEdit?: () => void
+  /** Trang giữ việc đo thời lượng (để vào / ra chế độ sửa không mở phiên thứ hai) và truyền cờ *đang đo* xuống; khi có thì panel KHÔNG tự đo. */
+  externalTiming?: boolean
+}
+
+function Body({ bom, mode, onEdit, externalTiming }: { bom: BomDetail; mode: 'tab' | 'page'; onEdit?: () => void; externalTiming?: boolean }) {
   const { can } = usePermission()
   // Đo thời lượng xem công thức (duoc-CR-818): theo bom.id, nên tải lại bản sau khi sửa dòng không mở phiên thứ hai.
-  const timing = useFormulaViewTiming(bom.id, hasFormulaLines(bom.lines))
+  const ownTiming = useFormulaViewTiming(bom.id, externalTiming === undefined && hasFormulaLines(bom.lines))
+  const timing = externalTiming ?? ownTiming
   // Kết quả bung gần nhất, để *Xuất Excel* xuất đúng số vừa bung (chỉ khi bung mọi tầng).
   const [exportScope, setExportScope] = useState<BomExportScope | null>(null)
   const warnedLineNos = useMemo(
@@ -51,7 +62,10 @@ function Body({ bom }: { bom: BomDetail }) {
             <BomStatusBadge status={bom.status} label={bom.status_label} />
             {bom.is_default && <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Mặc định</span>}
           </h3>
-          <BomLifecycleActions bom={bom} exportScope={exportScope} />
+          <div className="flex flex-wrap items-center gap-2">
+            <BomEditActions bom={bom} mode={mode} onEdit={onEdit} />
+            <BomLifecycleActions bom={bom} exportScope={exportScope} />
+          </div>
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
           <Fact label="Nơi làm">{bom.processor_name || 'Dùng chung'}</Fact>
@@ -94,7 +108,7 @@ function Body({ bom }: { bom: BomDetail }) {
  * Khối chi tiết một bản định mức: đầu phiếu, cảnh báo, dòng, nút vòng đời, bung lượng thử, lịch sử của bản.
  * Mở bản là đúng MỘT lượt `GET /api/boms/{id}`; không gọi bung, in, xuất.
  */
-export function BomDetailPanel({ bomId }: { bomId: number }) {
+export function BomDetailPanel({ bomId, mode = 'tab', onEdit, externalTiming }: BomDetailPanelProps) {
   const { can } = usePermission()
   const { data, isLoading, isError, refetch } = useBom(bomId, { enabled: can('bom', 'read') })
 
@@ -109,5 +123,5 @@ export function BomDetailPanel({ bomId }: { bomId: number }) {
       </div>
     )
   }
-  return <Body key={data.id} bom={data} />
+  return <Body key={data.id} bom={data} mode={mode} onEdit={onEdit} externalTiming={externalTiming} />
 }

@@ -19,7 +19,7 @@ export const PRODUCT_P4_P6_TABS: CrudTab<Product>[] = [
     permission: { entity: 'bom', action: 'read' },
     //  Rê lên tab thì nạp trước danh sách bản (không nạp chi tiết bản: nó ghi dấu xem công thức).
     prefetch: (product, queryClient) => prefetchProductBoms(queryClient, product.id),
-    render: (product) => <ProductBomTab productId={product.id} />,
+    render: (product) => <ProductBomTab productId={product.id} productLabel={`${product.code} · ${product.name}`} />,
   },
   {
     key: 'supplier-codes',

@@ -1,8 +1,11 @@
-import { apiGet, apiPost, apiPut, downloadFile } from '@/core/api'
+import { httpClient, apiDelete, apiGet, apiPatch, apiPost, apiPut, downloadFile } from '@/core/api'
 import type {
   BomDetail,
   BomExplodeRequest,
   BomExplodeResult,
+  BomCreatePayload,
+  BomHeaderPatch,
+  BomReviseResult,
   BomListParams,
   BomLinePayload,
   BomListResult,
@@ -22,6 +25,21 @@ export const bomApi = {
     apiGet<BomListResult>(BASE_URL, { params }),
 
   getById: (id: number) => apiGet<BomDetail>(`${BASE_URL}/${id}`),
+
+  /** Lập bản NHÁP mới hẳn cho một mã (201). */
+  create: (payload: BomCreatePayload) => apiPost<BomDetail>(BASE_URL, payload, SILENT),
+
+  /** Sửa đầu phiếu: chỉ gửi ô đổi. Người sau thắng từng ô (không kiểm chữ ký). */
+  updateHeader: (id: number, patch: BomHeaderPatch) => apiPatch<BomDetail>(`${BASE_URL}/${id}`, patch, SILENT),
+
+  /** Xóa bản NHÁP (dòng đi theo). */
+  remove: (id: number) => apiDelete<null>(`${BASE_URL}/${id}`, SILENT),
+
+  /** Lập bản thay NHÁP từ bản hiệu lực; đã có bản thay đang mở thì trả bản đó (200, `message` khác 201). */
+  revise: async (id: number): Promise<BomReviseResult> => {
+    const res = await httpClient.post(`${BASE_URL}/${id}/revise`, undefined, SILENT)
+    return { bom: res.data.data as BomDetail, created: res.status === 201, message: String(res.data.message ?? '') }
+  },
 
   activate: (id: number) => apiPost<BomDetail>(`${BASE_URL}/${id}/activate`, undefined, SILENT),
 
