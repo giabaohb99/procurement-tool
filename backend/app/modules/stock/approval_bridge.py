@@ -118,7 +118,11 @@ def _ineligible(db: Session, doc: StockDoc) -> str | None:
 
 def changed_since(db: Session, doc: StockDoc, at) -> bool:
     """Dữ liệu phiếu đổi sau mốc `at` (lúc phiên kết thúc): phiếu bị hủy; với phiếu gửi thêm: chuyến mở lại, hoặc có phiếu
-    trỏ về phiếu gửi (nhận, hao hụt, điều chỉnh giá trị) hay phiếu hủy của chúng xác nhận sau mốc."""
+    trỏ về phiếu gửi (nhận, hao hụt, điều chỉnh giá trị) hay phiếu hủy của chúng xác nhận sau mốc.
+
+    Giới hạn đã biết (bản rà duyệt H4): `posted_at` ghi bằng giờ UTC, `finished_at` của phiên bằng giờ máy, cột không có
+    phần giây lẻ. Container chạy UTC nên hai giờ trùng nhau; đặt `TZ` khác UTC thì mốc lệch, và hai việc trong cùng một
+    giây có thể không được tính là đổi."""
     from .transit_service import is_send_doc
 
     if int(doc.status) != int(StockDocStatus.POSTED):
@@ -159,7 +163,11 @@ def _employee_id(db: Session, user_id: int | None) -> int | None:
 
 
 def open_review(db: Session, doc: StockDoc, actor_user_id: int):
-    """Mở phiên cho phiếu mang phiên `doc`; mọi ca không mở được ném 400 kèm câu báo. Dùng cho nút *Gửi kiểm duyệt lại*."""
+    """Mở phiên cho phiếu mang phiên `doc`; mọi ca không mở được ném 400 kèm câu báo. Dùng cho nút *Gửi kiểm duyệt lại*.
+
+    Giới hạn đã biết (bản rà duyệt H2): không khóa đầu phiếu gửi khi kiểm *chuyến xong*. Nhận xong và hủy phiếu nhận chạy
+    cùng lúc thì `close_review` có thể chạy trước khi phiên được chèn: phiên mở trên chuyến vừa mở lại; lần chuyến xong sau
+    báo *đang có phiên* và giữ dữ liệu cũ. Cần hai luồng đua đúng khe, chưa gặp thật."""
     from .notify_service import _describe_doc
 
     if not flow_service.is_enabled(db, ENTITY):
@@ -201,7 +209,10 @@ def start_review(db: Session, doc_id: int, actor_user_id: int):
 
 def close_review(db: Session, doc_id: int, reason: str, actor_user_id: int):
     """Phiếu `doc_id` vừa bị hủy: đóng phiên ĐANG CHẠY của phiếu mang phiên (phiếu nhận / hao hụt: của phiếu gửi) bằng hàm
-    hệ thống. Phiên đã kết thúc giữ nguyên (khối `review` báo `changed_after_approval`). Gọi SAU commit; lỗi chỉ ghi log."""
+    hệ thống. Phiên đã kết thúc giữ nguyên (khối `review` báo `changed_after_approval`). Gọi SAU commit; lỗi chỉ ghi log.
+
+    Giới hạn đã biết (bản rà duyệt H1): lỗi ở đây để lại phiên chạy trên phiếu đã hủy, và chưa có đường quản trị đóng tay
+    (`/withdraw` chỉ cho người trình khi chưa ai ký). Ca hiếm: lỗi DB ngay sau commit hủy."""
     try:
         doc = db.get(StockDoc, doc_id)
         if doc is None:
@@ -224,8 +235,6 @@ def close_review(db: Session, doc_id: int, reason: str, actor_user_id: int):
 
 def review_block(db: Session, doc: StockDoc, user) -> dict | None:
     """`schema.ReviewBlockOut` cho người xem `user`; None khi phiếu không thuộc diện duyệt và chưa từng có phiên."""
-    from .scope_guard import is_doc_in_scope
-
     target = review_target(db, doc)
     latest = instance_service.latest_instance(db, ENTITY, target.id)
     ineligible = _ineligible(db, target)
@@ -246,9 +255,25 @@ def review_block(db: Session, doc: StockDoc, user) -> dict | None:
         block["changed_after_approval"] = changed_since(db, target, latest.finished_at)
     block["can_restart"] = bool(
         flow_service.is_enabled(db, ENTITY) and not ineligible and not _may_open(db, target, latest)
-        and is_doc_in_scope(db, target.id, user, "approve")
+        and may_restart(db, target, user, latest)
         and flow_service.pick_flow(db, ENTITY, entity_context(db, target)) is not None)
     return block
+
+
+NOT_RESTARTER = "Chỉ người nộp lần cuối hoặc người có quyền duyệt phiếu kho trong phạm vi mới gửi kiểm duyệt lại"
+
+
+def may_restart(db: Session, target: StockDoc, user, latest=None) -> bool:
+    """Luật chung của nút *Gửi kiểm duyệt lại* và đường start-review (bản rà duyệt N3), xét trên phiếu MANG PHIÊN: người
+    nộp phiên mới nhất (với chuyến: người bấm nhận lần cuối, thường là thủ kho kho đến) hoặc người có `stock_doc.approve`
+    phủ phiếu đó. Gọi qua id phiếu nhận hay id phiếu gửi ra cùng một kết quả. `latest` trống thì tự tra phiên mới nhất."""
+    from .scope_guard import is_doc_in_scope
+
+    latest = latest or instance_service.latest_instance(db, ENTITY, target.id)
+    employee_id = getattr(user, "employee_id", None) or 0
+    if latest is not None and employee_id and latest.started_by_employee_id == employee_id:
+        return True
+    return is_doc_in_scope(db, target.id, user, "approve")
 
 
 # ── Hàm bộ máy gọi ngược ───────────────────────────────────────────────────────────────────────────────────────────────

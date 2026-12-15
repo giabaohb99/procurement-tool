@@ -503,6 +503,7 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
         return {"delivery_id": delivery_id, "doc_id": doc_id, "doc_no": doc_code, "posted": False, "warnings": warnings,
                 "errors": _issue_texts(db, user, doc_id, result.errors), "sync_errors": sync_errors}
     db.commit()                                     # bước 3: phiếu đã xác nhận, ĐMH đã cộng số
+    _start_review(db, doc_id, user.id)
     po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
     after_receipt_saved(db, po, user.id)
     sync_errors = po_receipt_sync.sync_po(db, po_id, user.id)
@@ -522,6 +523,14 @@ def _issue_texts(db: Session, user, doc_id: int, issues) -> list[str]:
         return [i.message for i in issues]
     company_id = db.query(StockDoc.company_id).filter(StockDoc.id == doc_id).scalar()
     return scope_guard.stock_issue_texts(db, user, company_id, issues)
+
+
+def _start_review(db: Session, doc_id: int, actor_id: int) -> None:
+    """bao-CR-810 phase-02 mục 12.2 (bản rà duyệt N1): lần nhận xác nhận ở màn Nhận hàng cũng mở phiên duyệt, sau commit, lỗi chỉ
+    ghi log; người nộp là người ghi lần nhận."""
+    from app.modules.stock import approval_bridge
+
+    approval_bridge.start_review(db, doc_id, actor_id)
 
 
 def _post(db: Session, doc_id: int, actor_id: int):
@@ -609,6 +618,10 @@ def cancel_receipt(db: Session, user, doc_id: int, reason: str) -> dict:
         raise HTTPException(400, _issue_texts(db, user, doc_id, result.errors[:1])[0] if result.errors else "Không hủy được lần nhận")
     reversal_no = result.doc.doc_no
     db.commit()
+    #  bao-CR-810 phase-02 mục 12.4 (bản rà duyệt C1): hủy lần nhận thì phiên đang chạy của phiếu đóng bằng hàm hệ thống.
+    from app.modules.stock import approval_bridge
+
+    approval_bridge.close_review(db, doc_id, reason, user.id)
     po_receipt_sync.after_doc_saved(db, {po_id}, user.id)
     record(db, user.id, "purchase_order", po_id, "receive", f"Hủy lần nhận phiếu {code} bằng phiếu hủy {reversal_no}: {reason}")
     return {"doc_id": doc_id, "reversal_no": reversal_no}
@@ -730,6 +743,7 @@ def retry_sync(db: Session, user, po_id: int) -> dict:
             errors.extend(_issue_texts(db, user, doc_id, result.errors[:1]))
             continue
         db.commit()
+        _start_review(db, doc_id, user.id)
         posted += 1
     if posted:
         po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
