@@ -718,6 +718,14 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     expect(await screen.findByRole('dialog', { name: 'Nhận hàng tại AGRI' })).toBeInTheDocument()
   })
 
+  it('opens the stock doc print page in a new tab', async () => {
+    mockDoc(sendDoc())
+    renderPage()
+    const link = await screen.findByRole('link', { name: 'In phiếu' })
+    expect(link).toHaveAttribute('href', '/print/stock-doc/5')
+    expect(link).toHaveAttribute('target', '_blank')
+  })
+
   it('hides Nhận hàng when the server says this viewer cannot receive, or lacks approve', async () => {
     const doc = sendDoc()
     mockDoc({ ...doc, transit: doc.transit ? { ...doc.transit, can_receive: false } : null })

@@ -111,12 +111,6 @@ import { readDocPrefill } from '../utils/stock-doc-prefill'
 import { siteSubLabel } from '../utils/warehouse-label'
 
 /**
- * Trang in phiếu kho (phase-02 mục 13.9) là phần của người làm mẫu in; khóa `appRoutes` của trang đó chưa có nên ghi
- * đường ở đây. Khi khóa `stockDocPrint` có trong `app-routes.ts` thì đổi sang dùng khóa đó.
- */
-const stockDocPrintPath = (id: number) => `/print/stock-doc/${id}`
-
-/**
  * M2. Phiếu kho (bao-CR-810, mục 5 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`): một biểu mẫu chung cho bốn loại
  * phiếu, `/inventory/docs/new?type=1..4` để lập mới, `/inventory/docs/:id` để mở.
  *
@@ -589,7 +583,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       group: 'utility',
       node: (
         <Button type="button" variant="outline" asChild>
-          <a href={stockDocPrintPath(doc.id)} target="_blank" rel="noreferrer">
+          <a href={appRoutes.inventory.stockDocPrint(doc.id)} target="_blank" rel="noreferrer">
             <Printer className="size-4" />
             In phiếu
           </a>
