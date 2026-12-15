@@ -13,7 +13,7 @@ from app.modules.product.model import Product, ProductBrand
 from app.modules.purchase_order.base_service import PROG_CANCELLED, PROG_NOT_ORDERED
 from app.modules.stock.receipt_brand import NO_BRAND_RECEIPT_LABEL
 
-from .receiving_service import PoView, allowed_warehouses, unit_plan
+from .receiving_service import PoView, allowed_warehouses, unit_plan, warehouse_row
 
 _RECEIPT_SOURCE_LABELS = {int(PoSyncMode.STOCK_SCREEN): "Kho", int(PoSyncMode.RECEIVING): "Kho",
                           int(PoSyncMode.FROM_PO): "Từ ĐMH"}
@@ -70,11 +70,6 @@ def serialize_list(db: Session, access, pos: list) -> list[dict]:
                     "next_promised_date": _next_promise(dels), "full_lines": full, "active_lines": len(lines),
                     "receipt_state": int(state)})
     return out
-
-
-def _warehouse(w) -> dict:
-    return {"id": w.id, "code": w.code, "name": w.name, "is_defect": bool(w.is_defect), "parent_id": w.parent_id,
-            "uses_stock_ledger": bool(w.uses_stock_ledger), "company_id": w.company_id}
 
 
 def _receipt(row: dict, mine: set[int], scope_write: bool, po_writable: bool) -> dict:
@@ -149,4 +144,4 @@ def serialize_detail(db: Session, access, view: PoView) -> dict:
             "supplier_name": po.supplier_name, "company_id": po.company_id, "company_name": companies.get(po.company_id, ""),
             "order_date": po.order_date, "nspt": po.nspt, "status": po.status, "can_write": not view.po_reasons,
             "write_reasons": view.po_reasons, "show_retry": bool(pending or drafts), "items": items,
-            "my_warehouses": [_warehouse(w) for w in allowed_warehouses(access, view)]}
+            "my_warehouses": [warehouse_row(access, w) for w in allowed_warehouses(access, view)]}

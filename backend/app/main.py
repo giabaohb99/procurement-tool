@@ -458,8 +458,8 @@ app.include_router(release_info_router)    # bao-CR-722: phiên bản + ghi chú
 app.include_router(dashboard_router)
 app.include_router(pr_router)
 app.include_router(attachment_router)
+app.include_router(warehouse_keeper_router)   # bao-CR-810: gán thủ kho cho kho; trước warehouse_router để /mine không rơi vào /{oid}
 app.include_router(warehouse_router)
-app.include_router(warehouse_keeper_router)   # bao-CR-810: gán thủ kho cho kho
 app.include_router(unit_router)
 app.include_router(item_group_router)
 app.include_router(brand_router)

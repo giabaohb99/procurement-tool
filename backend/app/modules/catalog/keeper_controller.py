@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.core.auth import require
+from app.core.auth import get_perm_profile, require
 from app.core.database import get_db
 from app.core.response import success
 from app.modules.employee.field_limits import Str255
@@ -32,6 +32,17 @@ def _warehouse(db: Session, warehouse_id: int) -> Warehouse:
     if row is None:
         raise HTTPException(404, "Không tìm thấy kho")
     return row
+
+
+@router.get("/mine")
+def my_keeper_warehouses(db: Session = Depends(get_db), user=Depends(require("stock_doc", "read"))):
+    """Kho của thủ kho cho ô chọn kho ở phiếu kho: `{"my_warehouse_ids": [...] | null}`.
+
+    Quyền `stock_doc.read`. `null` khi người xem có grant phiếu kho phạm vi rộng hơn *của mình* (không lọc); còn lại là id kho
+    vật lý được gán cùng mọi kho con (`keeper_service.my_warehouse_ids`), chưa được giao kho thì danh sách rỗng. Đường này phải
+    đăng ký trước đường chung `/api/warehouses/{oid}` (xem `main.py`).
+    """
+    return success({"my_warehouse_ids": keeper_service.my_warehouse_ids(db, user, get_perm_profile(db, user))})
 
 
 @router.get("/{warehouse_id}/keepers")
