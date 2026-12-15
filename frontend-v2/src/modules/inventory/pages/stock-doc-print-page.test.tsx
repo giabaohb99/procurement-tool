@@ -166,6 +166,8 @@ describe('StockDocPrintPage, ba chế độ (mục 13.3)', () => {
     expect(within(receipt).queryByText('Phạm Thu Hà')).toBeNull()
     expect(within(receipt).getByText('Người lập:')).toBeInTheDocument()
     expect(within(receipt).queryByText('20 vỏ vỡ khi dỡ hàng')).toBeNull()
+    expect(within(receipt).queryByText(/Lúc nhận/)).toBeNull()
+    expect(within(receipt).getByText('PC20140')).toBeInTheDocument()
     expect(within(receipt).queryByText(/nhận: PC20151/)).toBeNull()
     expect(within(receipt).queryByText(/chuyến PC20140/)).toBeNull()
     expect(headersOf(receipt)).not.toContain('Xử lý phần thiếu')
@@ -257,42 +259,83 @@ describe('StockDocPrintPage, từng mẫu (mục 13.7)', () => {
     const sheet = await screen.findByRole('article', { name: 'PHIẾU ĐỀ NGHỊ ĐƯA VÀO CHI PHÍ' })
     expect(within(sheet).getByText('Phiên bản: 01')).toBeInTheDocument()
     expect(within(sheet).getByText('I. Thông tin chung')).toBeInTheDocument()
+    expect(within(sheet).getByText('Trưởng phòng ban:')).toBeInTheDocument()
+    expect(within(sheet).queryByText('Hồ Văn Phúc')).toBeNull()
     expect(within(sheet).getByText('II. Mục đích và nội dung')).toBeInTheDocument()
     expect(within(sheet).queryByText('Phạm Thu Hà')).toBeNull()
     expect(within(sheet).getByText('Chuyến PC20140, từ DEGOCT tới AGRI')).toBeInTheDocument()
     expect(within(sheet).getByText('XÉT DUYỆT')).toBeInTheDocument()
   })
 
-  it('template 5: buyer company and sale price labels', async () => {
+  it('template 4 signed prints the requester manager', async () => {
+    payload = makePrint({ template: 4, sheets: [makeSheet({ title: 'PHIẾU ĐỀ NGHỊ ĐƯA VÀO CHI PHÍ' })] })
+    renderAt('/print/stock-doc/9')
+    const sheet = await screen.findByRole('article', { name: 'PHIẾU ĐỀ NGHỊ ĐƯA VÀO CHI PHÍ' })
+    expect(within(sheet).getByText('Trưởng phòng ban:').nextSibling?.textContent).toBe('Hồ Văn Phúc')
+  })
+
+  it('template 5: buyer company, request date and sale price columns', async () => {
     payload = makePrint({
       template: 5,
       doc: { ...makePrint().doc, counter_company_name: 'Công ty IDA' },
-      sheets: [makeSheet({ title: 'PHIẾU ĐỀ NGHỊ XUẤT BÁN HÀNG NỘI BỘ' })],
+      sheets: [
+        makeSheet({
+          title: 'PHIẾU ĐỀ NGHỊ XUẤT BÁN HÀNG NỘI BỘ',
+          columns: ['no', 'request_date', 'product_code', 'product_name', 'unit_name', 'qty', 'sale_price', 'sale_amount'],
+          lines: [makeLine({ request_date: '2026-12-14', sale_price: '2500', sale_amount: '2500000' })],
+        }),
+      ],
     })
     renderAt('/print/stock-doc/9')
     const sheet = await screen.findByRole('article', { name: 'PHIẾU ĐỀ NGHỊ XUẤT BÁN HÀNG NỘI BỘ' })
     expect(within(sheet).getByText('Công ty IDA')).toBeInTheDocument()
-    expect(headersOf(sheet)).toEqual(expect.arrayContaining(['Đơn giá bán', 'Thành tiền bán']))
+    expect(headersOf(sheet)).toEqual(expect.arrayContaining(['Ngày yêu cầu', 'Đơn giá bán', 'Thành tiền bán']))
+    expect(within(sheet).getByText('14/12/2026')).toBeInTheDocument()
+    expect(within(sheet).getAllByText('2.500.000').length).toBeGreaterThan(0)
   })
 
   it('template 7: physical warehouse and the two sub-warehouses', async () => {
     payload = makePrint({
       template: 7,
       to_label: 'DEGOCT › Hủy',
-      sheets: [makeSheet({ title: 'PHIẾU CHUYỂN HÀNG CHỜ HỦY' })],
+      sheets: [
+        makeSheet({
+          title: 'PHIẾU CHUYỂN HÀNG CHỜ HỦY',
+          columns: ['no', 'product_code', 'product_name', 'unit_name', 'qty', 'condition_label', 'to_condition_label'],
+          lines: [makeLine({ condition_label: 'Dùng được', to_condition_label: 'Lỗi' })],
+        }),
+      ],
     })
     renderAt('/print/stock-doc/9')
     const sheet = await screen.findByRole('article', { name: 'PHIẾU CHUYỂN HÀNG CHỜ HỦY' })
     expect(within(sheet).getByText('Kho vật lý:').nextSibling?.textContent).toBe('DEGOCT')
     expect(within(sheet).getByText('Sang kho con:').nextSibling?.textContent).toBe('DEGOCT › Hủy')
+    expect(headersOf(sheet)).toContain('Tình trạng trước → sau')
+    expect(within(sheet).getByText('Dùng được → Lỗi')).toBeInTheDocument()
   })
 
   it('template 8: generic sheet with three signature cells', async () => {
-    payload = makePrint({ sheets: [makeSheet({ title: 'PHIẾU ĐIỀU CHỈNH KHO' })] })
-    renderAt('/print/stock-doc/9')
-    const sheet = await screen.findByRole('article', { name: 'PHIẾU ĐIỀU CHỈNH KHO' })
+    payload = makePrint({
+      doc: { ...makePrint().doc, reverses_doc_no: 'PX20100', source_code: 'DMH1', print_note: 'Giao trước 9 giờ' },
+      sheets: [makeSheet({ title: 'PHIẾU HỦY' })],
+    })
+    renderAt('/print/stock-doc/9?mau=tax')
+    const sheet = await screen.findByRole('article', { name: 'PHIẾU HỦY' })
+    expect(within(sheet).getByText('Phiếu gốc:').nextSibling?.textContent).toBe('PX20100')
+    expect(within(sheet).getByText('Ghi chú: Giao trước 9 giờ')).toBeInTheDocument()
     expect(sheet.querySelectorAll('[data-cell]')).toHaveLength(3)
     expect(within(sheet).getByText('Loại nhập xuất:')).toBeInTheDocument()
+  })
+
+  it('a receipt doc links to the print of its send doc for the full pair', async () => {
+    payload = makeTransitPair({
+      templates: [6],
+      doc: { ...makeTransitPair().doc, send_doc_id: 40, send_doc_no: 'PC20140' },
+      sheets: [makeTransitPair().sheets[1]],
+    })
+    renderAt('/print/stock-doc/51')
+    const link = await screen.findByRole('link', { name: 'In cả bộ của chuyến PC20140' })
+    expect(link).toHaveAttribute('href', '/print/stock-doc/40')
   })
 
   it('shows an error state when the print data is not ready (501)', async () => {
