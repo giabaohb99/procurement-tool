@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.0 | 15/12/2026 | agent rà độc lập | Hiệu lực (bản rà thiết kế, chưa có mã) | bao-CR-810 |
+| 2.0 | 15/12/2026 | agent rà độc lập | Hiệu lực. Bản 1.0: lượt 2 trên phase-02 bản 0.2 (NHẬN KÈM SỬA). Bản 2.0: thêm lượt 3 trên bản 0.3 ở [mục 8](#8-lượt-3-đối-chiếu-bản-03) (NHẬN KÈM SỬA nhỏ: giao lập trình được ngay, một mục N mới ghi thêm vào thiết kế, không cần rà lại) | bao-CR-810 |
 
 Tệp được rà: [phase-02-chuyen-hai-buoc-va-mau-in.md](../phase-02-chuyen-hai-buoc-va-mau-in.md) bản 0.2 và
 [mockup-mau-in-phieu-kho.html](../mockup-mau-in-phieu-kho.html) bản 0.2. Lượt 1: [ra-soat-phase-02.md](ra-soat-phase-02.md).
@@ -23,6 +23,7 @@ sửa cùng lượt; mục G tùy người viết. Sửa xong không cần lư�
 5. [Phần mới của bản 0.2: kết quả đối chiếu với mã](#5-phần-mới-của-bản-02-kết-quả-đối-chiếu-với-mã)
 6. [Góc người dùng](#6-góc-người-dùng)
 7. [Chia việc mục 14](#7-chia-việc-mục-14)
+8. [Lượt 3: đối chiếu bản 0.3](#8-lượt-3-đối-chiếu-bản-03)
 
 ## 1. Đối chiếu từng mục của lượt 1
 
@@ -259,3 +260,63 @@ Không lộ số / tiền kho khác: đạt ở hộp nhận, bản in (máy ch�
    (G14). D: *bản in khớp bản phác* chưa đo được: đổi thành danh sách kiểm (mỗi mẫu đủ ô theo 13.4 đến 13.7, ba chế độ xóa đúng bảng 13.3,
    bộ hai tờ ngắt trang, bài canh NF-20 xanh, `vitest src/modules/procurement` xanh sau khi dời). C: thêm *đọc phiếu được bằng tài khoản người
    duyệt* (N-f) vào phần thử trên trình duyệt.
+
+## 8. Lượt 3: đối chiếu bản 0.3
+
+Tệp được rà: phase-02 bản 0.3 và bản phác 0.3 (commit `89aa3e3bc`, mục 19 bảng *Lượt rà 2*). Chỉ rà các mục C-a, C-b, N-a đến N-i của lượt 2
+và bốn phần mới của 0.3; đối chiếu với mã cùng commit. Không sửa thiết kế, không sửa mã, không commit.
+
+**Kết luận lượt 3: NHẬN KÈM SỬA (nhỏ).** Hai mục C và chín mục N của lượt 2 đã giải quyết đúng; giao lập trình được ngay. Còn **một mục N mới**
+(N-j, hủy phiếu điều chỉnh giá trị trỏ dòng gửi sau khi dòng gửi đã nhận) ghi thêm vào mục 9 và tiêu chí phần A, không cần lượt rà thứ tư.
+
+### 8.1. Từng mục của lượt 2
+
+| Mã | Chỗ sửa ở 0.3 | Kết quả | Đối chiếu mã |
+|---|---|---|---|
+| C-a | 4, 5.5, 6, 9, 14.4 | **Giải quyết** | `_build_legs` xếp chân ra trước chân vào (`posting_service.py:158-159`; phiếu hủy đi ngược thứ tự ghi, `:139-147`), nên ghi `transfer_amount` sau bước gom (`:410-413`) là bên nhận nhận đúng số cuối. Chặn hủy phiếu gửi còn điều chỉnh giá trị đặt ở `_cancel_once` sau câu giành phiếu: đúng chỗ. Ví dụ 40.003 đ và bài kiểm *tổng hai bên bằng nhau* đo được. Còn một ca tiền ở chiều ngược (hủy phiếu điều chỉnh), xem N-j |
+| C-b | 6, 9, 12.4, 12.7, 13.5, 14.4 | **Giải quyết** | `close_by_source` không đòi người trình, cho cả khi đã có người ký, dùng `_cancel_pending_tasks` (`action_service.py:426-441`) và mã 5 *Đã rút* có sẵn (`instance_model.py:21`); không gọi `fire` là đúng (`withdraw` gọi `fire("withdrawn")` để trả chứng từ về nháp, `:261`, việc phiếu kho không cần). Phiên đã duyệt xong giữ nguyên, `changed_after_approval`, bản in lấy phiên mới nhất: đủ. Chú thích nhỏ ở G16, G17 |
+| N-a | 5.4, 5.6 luật 32, 14.4 | **Giải quyết** | `expected_transfer_kind` (`doc_service.py:413-424`) là chỗ duy nhất `apply_transfer_kind` dùng (`:433`) và luật 32 so (`rules.py:499`); cho hàm trả 3, 4 là cả hai đường cùng đúng. Câu `kind and not same_site` (`rules.py:494`) giới hạn cho mã 1, 2 như 0.3 ghi. Phiếu hủy được miễn sẵn (`rules.py:491-492`) |
+| N-b | 4, 5.5, 14.4 | **Giải quyết** | Công thức *số còn phải nhận ÷ số gửi* thay nhánh `ratio = min(1, have_qty / ref_qty)` (`posting_service.py:399-400`); nhánh `po_split` mới của việc giá ĐMH (`:395-398`) không đụng phiếu gửi. *Giá trị còn lại* cộng phần vào tồn, đúng |
+| N-c | 5.6 luật 21, 14.4 | **Giải quyết** | Xét theo kho nhận là kho con Hủy, cùng điều kiện cổng `stock_scrap`. Bài kiểm *Phát hiện lỗi vào Hủy, người lập không tự xác nhận* có tên |
+| N-d | 11.5, 14.2, 14.4 | **Giải quyết** | Thêm `stock_scrap` vào `_SYS_ENTITIES`; bài canh b07 đổi kèm lý do; bài *`pur_manager` không có `stock_scrap`* có tên |
+| N-e | 12.4, 12.5, 12.7, 14.4, bản phác màn 8 | **Giải quyết, còn một khe nhỏ** | `on_returned` ném `HookVeto` thì `fire` cuộn lại (`entity_hooks.py:70-75`): chặn được *trả về người nộp*. Nhưng *trả về một bước trước* (`to_seq`, `instance_controller.py:294-300`) đi nhánh `open_stage`, **không gọi** `fire` (`action_service.py:209-218`), nên vẫn chạy với `stock_doc`. Vô hại với phiếu (phiếu không đổi, người ký bước trước ký lại) nên để G15 |
+| N-f | 7.1, 12.6, 14.4 | **Giải quyết** (chọn luật cấu hình) | Hợp lý. Lưu ý cách chọn người duyệt ở G18 |
+| N-g | 2, 6, 13.1, 13.9, 14.3 | **Giải quyết** | `/print/stock-doc/:id`, khóa `appRoutes.inventory.stockDocPrint`, dòng `PRINT_ROUTE_ACCESS`; bài canh NF-20 trong tiêu chí Agent 5 |
+| N-h | 3.2, 5.6 luật 37, 6, 7.1, 14.4, bản phác màn 9 | **Giải quyết** | Đi qua `/confirm`, không mở `PATCH` nên `_check_own_rule` giữ nguyên; `qty_requested` có sẵn (`stock/model.py:158`). Chỗ đặt trong mã ở G19 |
+| N-i | 14 viết lại | **Giải quyết** | Bốn người, mỗi tệp một chủ, bước 0 hợp đồng có tiêu chí đo được, tiêu chí từng người là bài kiểm có tên, Agent 5 có danh sách kiểm thay *khớp bản phác*. Agent 2 gánh A, A2, duyệt, dữ liệu in và bước 0 nên là đường găng: chấp nhận vì ba người kia dựng trên dữ liệu giả của bước 0; nếu chậm thì tách đường dữ liệu in (`print_service.py`, `print_signature_cells.py`, chỉ đọc) cho Agent 5 |
+
+### 8.2. Phần mới của 0.3
+
+| Phần | Kết quả | Đối chiếu |
+|---|---|---|
+| Đầu phiếu in tên công ty như bản in ĐMH, bỏ dòng *Đơn vị* | Đúng | Khối đầu trang ĐMH đúng ở `purchase-order-print-order-form.tsx:31-33`; `tab_company` có `address`, `tax_code` (`company/model.py:26-27`). Bản phác 0.3 ba mẫu có đủ ba dòng, không còn *Đơn vị:*. Cột *Thương hiệu* chỉ hiện khi có dòng đổi thương hiệu: gọn |
+| Ô *Thực xuất*, luật 37, qua `/confirm` | Đúng hướng, cần ghi chỗ đặt | G19, G20 |
+| Đóng phiên bằng mã 5 *Đã rút* | Đúng | G16 (báo cáo Duyệt đếm chung với rút của người nộp) |
+| Luật cấu hình: người duyệt phải có `stock_doc.read` | Đúng | G18 (kiểu chọn người duyệt động) |
+
+### 8.3. Mức N mới
+
+**N-j. Hủy phiếu điều chỉnh giá trị trỏ dòng gửi sau khi dòng gửi đã nhận: tiền dời sang chuyến khác**
+
+- **Thiết kế:** mục 9 chỉ chặn hủy **phiếu gửi** khi còn điều chỉnh; chưa nói gì về hủy chính **phiếu điều chỉnh** trỏ dòng gửi. Ví dụ ở mục 9
+  (*hủy PD20160 rồi hủy PC20140*) chỉ đúng khi chưa nhận lần nào.
+- **Mã:** phiếu hủy của dòng chỉ đổi giá trị lấy đúng phần vào tồn gốc, trừ thẳng vào dòng tồn đang có (`posting_service.py:382-387`); dòng
+  tồn ở Đang vận chuyển là chung của mọi chuyến cùng khóa.
+- **Ví dụ số:** PC20140 còn 20 vỏ chai, PD20160 300.000 đ cước, vào tồn 6.000 đ (N-b). Nhận nốt 20 cái: AGRI nhận cả 6.000 đ. Sau đó kế toán
+  hủy PD20160: phiếu hủy trừ 6.000 đ khỏi dòng tồn Đang vận chuyển, mà dòng đó lúc này chỉ còn 500 cái của PC20135. Kết quả: AGRI giữ 6.000 đ
+  không còn chứng từ nào sinh ra, PC20135 thiếu 6.000 đ; lần nhận cuối của PC20135 lấy theo *giá trị còn lại của dòng gửi* sẽ lớn hơn giá
+  trị đang có của dòng tồn.
+- **Sửa:** thêm một dòng vào mục 9: hủy phiếu điều chỉnh giá trị trỏ dòng gửi bị **chặn** khi dòng gửi đã có phiếu nhận hoặc phiếu hao hụt
+  xác nhận **sau** phiếu điều chỉnh, câu *Chuyến PC20140 đã nhận hàng sau điều chỉnh PD20160 (PC20151); hủy các phiếu nhận trước*. Kiểm
+  trong `_cancel_once` sau câu giành phiếu, cùng chỗ khóa đầu phiếu gửi (mục 6). Thêm một ca vào `test_chuyen_hai_buoc_cr810.py`.
+
+### 8.4. Mức G thêm
+
+| # | Chỗ thiết kế | Chỗ mã | Gợi ý |
+|---|---|---|---|
+| G15 | 12.4 dòng *Trả lại* | `action_service.py:209-218`, `instance_controller.py:294-300` | Chặn ở đầu `send_back` theo một tập entity không có *Trả lại* (cả hai nhánh), thay vì chỉ dựa `on_returned`; hoặc ghi rõ *trả về một bước trước vẫn cho* và bài kiểm gửi cả hai dạng |
+| G16 | 12.4 hàm đóng phiên | `report_fan_groups.py:30-40` | Mã 5 được báo cáo Duyệt đếm là *rút*; ghi một câu trong tài liệu báo cáo, hoặc phân biệt bằng dòng dấu vết (người rút khác người trình) |
+| G17 | 6 dòng `start-review`, 12.5 *Gửi kiểm duyệt lại* | | Phiên bị đóng do hủy phiếu nhận thì chuyến đang mở lại: `can_restart` phải thêm điều kiện *chuyến đã xong* với phiếu gửi, không thì thủ kho mở được phiên trên chuyến chưa xong |
+| G18 | 12.6 luật cấu hình | `approval/flow_model.py:40-67` | Bước dùng *Người cụ thể* hay *Theo vai trò* thì luật cấu hình giữ được; bước dùng *Trưởng bộ phận người nộp*, *Quản lý trực tiếp*, *Lên N cấp* ra người theo người nộp (thủ kho), dễ thiếu `stock_doc.read`; *Người có quyền duyệt* (mã 9) trên `stock_doc` lại ra chính các thủ kho. Bài HDSD nêu hai kiểu nên dùng và hai kiểu nên tránh |
+| G19 | 3.2, 6 dòng `/confirm` | `posting_service.py:591-605, 662-680` | Ghi số *Thực xuất* **bên trong** `_post_once` sau bước khóa dòng (`:602-603`) và trước `_build_legs`, truyền vào bằng tham số; không ghi ở route trước `db.commit()` (`controller.py:424`), vì vòng thử lại `_Retry` và nhánh cảnh báo đều cuộn giao dịch. Nhánh cảnh báo cuộn mất số đã sửa: hộp *Xác nhận* phải gửi lại `lines` khi bấm lần hai có `acknowledged` |
+| G20 | 5.6 luật 37 | `stock/model.py:158-161` | Dòng có đơn vị giao dịch (`qty = entry_qty × entry_factor`): ô *Thực xuất* gõ theo đơn vị nào, và sửa `qty` thì `entry_qty` tính lại hay xóa. Dòng chưa có `qty_requested` (phiếu lập tay) thì máy chép `qty` cũ vào trước khi ghi số mới |
