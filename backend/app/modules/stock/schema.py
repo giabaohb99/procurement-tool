@@ -326,6 +326,7 @@ class PrintDocOut(BaseModel):
     code: str
     doc_no: str = ""
     is_draft: bool
+    is_cancelled: bool = False              # phiếu đã hủy: giao diện in dòng *ĐÃ HỦY*, không in bản đi đường
     copy_kind: int | None = None            # `StockPrintCopyKind` (mẫu 6: 1 bản lưu, 2 bản đi đường); mẫu khác null
     doc_date: date
     doc_type: int
