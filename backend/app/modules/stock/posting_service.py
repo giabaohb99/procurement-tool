@@ -51,10 +51,18 @@ _OWN = int(StockOwner.OWN)
 
 
 RETRIES = _RETRIES
+BUSY = "Đang có người ghi cùng lúc, bấm lại"
 
 
 class ConcurrentWrite(Exception):
     """Hai giao dịch cùng tạo một dòng tồn: giao dịch đã lùi, nơi gọi lập lại cả bước (`post_stock_doc(retry=False)`)."""
+
+
+def is_lock_conflict(exc: Exception) -> bool:
+    """Kẹt khóa / chờ khóa quá lâu của MySQL (1213 / 1205) ở BẤT KỲ câu nào của lượt ghi (bản rà lại phần A, K1 đến K3): khóa
+    chia sẻ đếm chuyến khóa cả khoảng trống chỉ mục, hai lượt nhận hai chuyến khác nhau có thể kẹt nhau ở câu chèn phiếu. Lượt
+    bị MySQL chọn lùi thì lùi giao dịch và chạy lại cả lượt."""
+    return isinstance(exc, OperationalError) and po_receipt_sync.is_lock_error(exc)
 
 
 class _Retry(Exception):
@@ -812,12 +820,14 @@ def post_stock_doc(db: Session, doc_id: int, actor_id: int, *, acknowledged: boo
     for attempt in range(_RETRIES):
         try:
             return _post_once(db, doc_id, actor_id, acknowledged, enforce_maker_checker, may_backdate, actual_qty)
-        except _Retry:
+        except (_Retry, OperationalError) as exc:
+            if not isinstance(exc, _Retry) and not is_lock_conflict(exc):
+                raise
             db.rollback()
             if not retry:
                 raise ConcurrentWrite() from None
             if attempt == _RETRIES - 1:
-                raise HTTPException(409, "Kho đang có người khác ghi cùng lúc, thử lại") from None
+                raise HTTPException(409, BUSY) from None
     raise AssertionError("không tới được đây")
 
 
@@ -973,10 +983,12 @@ def cancel_stock_doc(db: Session, doc_id: int, actor_id: int, reason_text: str, 
     for attempt in range(_RETRIES):
         try:
             return _cancel_once(db, doc_id, actor_id, reason_text, on_date, allow_auto)
-        except _Retry:
+        except (_Retry, OperationalError) as exc:
+            if not isinstance(exc, _Retry) and not is_lock_conflict(exc):
+                raise
             db.rollback()
             if attempt == _RETRIES - 1:
-                raise HTTPException(409, "Kho đang có người khác ghi cùng lúc, thử lại") from None
+                raise HTTPException(409, BUSY) from None
     raise AssertionError("không tới được đây")
 
 

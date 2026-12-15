@@ -185,7 +185,10 @@ def default_receiving_sub(db: Session, site_id: int, item_group_id: int | None, 
     (`tab_warehouse_item_group`), nhiều kho con thì kho đứng trước (`sort_order`, mã). Có `product` thì thêm hai bậc trước khi lùi
     (bấm thử phần A: mã bao bì chưa gắn `item_group_id` bị gợi ý kho con Nguyên liệu): phân loại tra theo chữ `item_group` của mã
     (trùng tên phân loại), rồi kho con *Dùng được* đang có tồn của mã. Không khớp gì thì kho con *Dùng được* đầu tiên. Kho vật lý
-    không có kho con Dùng được thì None. Chỉ tính kho con đang dùng."""
+    không có kho con Dùng được thì None. Chỉ tính kho con đang dùng.
+
+    Giới hạn đã biết (bản rà lại phần A, K4): bậc *đang có tồn* tự củng cố lựa chọn cũ; mã từng nhận nhầm kho con vẫn được gợi ý
+    kho con đó. Sửa gốc là gắn phân loại cho mã."""
     from sqlalchemy import func
 
     from app.modules.catalog.model import ItemGroup, WarehouseItemGroup
