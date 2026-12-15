@@ -51,7 +51,7 @@ export const PERMISSION_GROUPS: PermissionGroupDef[] = [
   },
   { id: 'inventory', title: 'Kho', entities: ['warehouse', 'inventory'] },
   //  bao-CR-810: sổ kho mới của Sản xuất gia công, tách khỏi màn tồn của Thu mua.
-  { id: 'production-stock', title: 'Kho sản xuất', entities: ['stock_doc', 'stock', 'stock_value'] },
+  { id: 'production-stock', title: 'Kho sản xuất', entities: ['stock_doc', 'stock', 'stock_value', 'stock_scrap'] },
   //  duoc-CR-812: pháp lý sản phẩm của Sản xuất gia công.
   { id: 'production-legal', title: 'Pháp lý sản phẩm', entities: ['legal_name'] },
   //  duoc-CR-814: định mức sản phẩm (công thức phối mọi tầng).

@@ -1,4 +1,4 @@
-"""37 loại nhập xuất nạp sẵn của phần Kho (bao-CR-810) — bảng gốc ở `doc/erp/kho/tai-lieu-ky-thuat/07-...md` mục 1.
+"""38 loại nhập xuất nạp sẵn của phần Kho (bao-CR-810) — bảng gốc ở `doc/erp/kho/tai-lieu-ky-thuat/07-...md` mục 1.
 
 CHỈ CHÈN THÊM: loại đã có trong bảng không bao giờ bị cập nhật (phòng đã đổi tên, ngưng dùng trên màn thì lần khởi động sau không
 ghi đè). Hai bản seed gọi `ensure_stock_reasons` mỗi lần khởi động, nên database dựng bằng migration hay bằng `create_all` đều có đủ.
@@ -50,12 +50,15 @@ SYSTEM_REASONS: tuple[tuple, ...] = (
     ("DC_KHAC", "Điều chỉnh khác", T.ADJUSTMENT, G.ADJUSTMENT, False, False, False, True),
     ("DC_DOI_CHIEU", "Điều chỉnh theo đối chiếu", T.ADJUSTMENT, G.ADJUSTMENT, False, False, True, False),
     ("DC_THIEU", "Thiếu hụt khi đối chiếu", T.ADJUSTMENT, G.ADJUSTMENT, True, False, True, False),
+    #  phase-02 mục 11.3 (15/12/2026): loại mặc định của phiếu lập bằng nút *Chuyển hủy*. Thêm ở cuối để thứ tự loại cũ không đổi.
+    ("CHUYEN_HUY", "Chuyển chờ hủy", T.TRANSFER, G.TRANSFER, False, False, False, True),
 )
 
 #  Mã các loại mà hàm xác nhận phiếu và các script gọi đích danh.
 REASON_OPENING = "NHAP_DAU"
 REASON_PURCHASE = "NHAP_MUA"
 REASON_TRANSFER = "CHUYEN_KHO"   # loại nhập xuất máy gắn cho phiếu ghi nhận nội bộ (D15)
+REASON_SCRAP_TRANSFER = "CHUYEN_HUY"   # loại mặc định của đường `scrap-draft` (phase-02 mục 11.3)
 
 
 def ensure_stock_reasons(db: Session) -> int:

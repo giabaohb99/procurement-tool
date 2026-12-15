@@ -146,8 +146,23 @@ class InternalMoveIn(BaseModel):
     lines: list[InternalMoveLineIn] = Field(min_length=1, max_length=MAX_DOC_LINES)
 
 
+PositiveQty = Annotated[Decimal, Field(max_digits=18, decimal_places=3, gt=0)]
+
+
+class ConfirmLineIn(BaseModel):
+    """phase-02 mục 3.2, luật 37: ô *Thực xuất* của hộp *Xác nhận xuất* — số thủ kho kho đi thực bốc, ghi vào `qty` của dòng
+    ngay trong giao dịch xác nhận; `qty_requested` giữ số đề nghị. Không lớn hơn số trên phiếu, không vượt tồn.
+
+    Dòng có đơn vị giao dịch (`entry_unit_id`): `qty` gõ theo đơn vị đó, máy tính lại `qty = entry_qty × entry_factor` (G20).
+    Bấm lần hai sau cảnh báo (`acknowledged`) phải gửi lại `lines` (G19)."""
+
+    line_id: RefId
+    qty: PositiveQty
+
+
 class StockDocConfirm(BaseModel):
     acknowledged: bool = False            # đã đọc cảnh báo; thiếu cờ mà có cảnh báo thì chưa xác nhận
+    lines: list[ConfirmLineIn] | None = Field(None, max_length=MAX_DOC_LINES)   # ô *Thực xuất*; trống: giữ số trên phiếu
 
 
 class StockDocCancel(BaseModel):
@@ -158,3 +173,228 @@ class StockDocCancel(BaseModel):
 class NewDeliveryIn(BaseModel):
     """*Lần nhận mới* từ ô chọn *Theo ĐMH* của phiếu kho (bao-CR-810): kho của phiếu."""
     warehouse_id: RefId
+
+
+# ════════════════ phase-02 (bao-CR-810): chuyển hai bước, chuyển hủy nhanh, duyệt, mẫu in — hợp đồng bước 0 ════════════════
+#  Thiết kế: `doc/erp/kho/plans/261212-mo-hinh-kho-va-man-chi-tiet/phase-02-chuyen-hai-buoc-va-mau-in.md` mục 5.2, 6, 11.3, 12,
+#  13.9. Bước 0 chỉ chốt kiểu dữ liệu; logic làm ở phần A, A2, duyệt, dữ liệu in. Mã số các bộ mã ở `core/stock_codes.py`.
+
+NonNegQty = Annotated[Decimal, Field(max_digits=18, decimal_places=3, ge=0)]
+
+
+class TransitReceiveLineIn(BaseModel):
+    """Một dòng của hộp *Nhận hàng* (mục 6, 8). `usable_qty + defect_qty` không vượt số còn phải nhận của dòng gửi (luật 23)."""
+
+    line_id: RefId                          # id dòng của PHIẾU GỬI
+    usable_qty: NonNegQty = Decimal("0")    # vào kho con nhận `to_sub_id` (dòng tình trạng lỗi / chờ kiểm / giữ hộ: kho con cùng loại)
+    defect_qty: NonNegQty = Decimal("0")    # vào kho con Lỗi của kho đến
+    shortage_action: int | None = Field(None, ge=1, le=2)   # `TransitShortageAction`; bắt buộc khi còn thiếu
+
+
+class TransitReceiveIn(BaseModel):
+    """`POST /api/stock/docs/{id}/receive` (mục 6): nhận hàng của một phiếu gửi đã xác nhận."""
+
+    doc_date: DocDate | None = None         # trống là hôm nay; không sớm hơn ngày phiếu gửi
+    to_sub_id: RefId                        # kho con nhận phần dùng được, thuộc kho vật lý đến
+    note: Str500 = ""
+    lines: list[TransitReceiveLineIn] = Field(min_length=1, max_length=MAX_DOC_LINES)
+
+
+class ScrapDraftLineIn(BaseModel):
+    """Khóa một dòng tồn của kho con đi (như bảng tồn kho con trả) và số đưa vào Hủy."""
+
+    product_id: RefId
+    brand_id: RefId | None = None
+    condition: int = Field(1, ge=1, le=4)
+    lot_id: RefId | None = None
+    owner_type: int = Field(1, ge=1, le=3)
+    owner_id: ZeroId = 0
+    qty: PositiveQty
+
+
+class ScrapDraftIn(BaseModel):
+    """`POST /api/stock/docs/scrap-draft` (mục 11.3): một phiếu chuyển dạng hủy NHÁP từ các dòng tồn đã chọn."""
+
+    company_id: RefId
+    from_sub_id: RefId
+    to_sub_id: RefId | None = None          # trống: kho con Hủy đứng trước của cùng kho vật lý
+    doc_date: DocDate | None = None         # trống là hôm nay
+    note: Annotated[str, Field(min_length=1, max_length=500)]   # lý do, bắt buộc
+    lines: list[ScrapDraftLineIn] = Field(min_length=1, max_length=MAX_DOC_LINES)
+
+
+class StockIssueOut(BaseModel):
+    """Một lỗi chặn / cảnh báo của hàm xác nhận (`rules.Issue.as_dict`)."""
+
+    rule: int
+    level: str
+    message: str
+    line_no: int | None = None
+
+
+class TransitLineOut(BaseModel):
+    """Một dòng gửi trong khối `transit` (mục 4). Số còn phải nhận = gửi − nhận dùng được − nhận lỗi − hao hụt."""
+
+    line_id: int
+    sent_qty: Decimal
+    received_qty: Decimal                   # nhận dùng được
+    defect_qty: Decimal                     # nhận lỗi
+    lost_qty: Decimal                       # hao hụt
+    remaining_qty: Decimal
+    default_sub_id: int | None = None       # kho con nhận gợi ý theo phân loại hàng ở kho đến
+
+
+class TransitFollowupOut(BaseModel):
+    """Phiếu nhận, phiếu hao hụt trỏ về phiếu gửi (dải bốn bước, mục 4)."""
+
+    id: int
+    doc_no: str
+    doc_type: int
+    transfer_kind: int
+    to_warehouse_name: str = ""
+    doc_date: date
+    posted_by_name: str = ""
+    status: int
+
+
+class TransitBlockOut(BaseModel):
+    """Khối `transit` của `GET /api/stock/docs/{id}` cho phiếu gửi (mã 3) và phiếu nhận (mã 4); phiếu khác: null."""
+
+    state: int                              # `TransitState` của chuyến (phiếu nhận: của phiếu gửi nó trỏ về)
+    days: int                               # số ngày từ ngày phiếu gửi
+    dest_site_id: int | None = None
+    dest_site_name: str = ""
+    send_doc_id: int | None = None          # chỉ phiếu nhận
+    send_doc_no: str = ""
+    lines: list[TransitLineOut] = Field(default_factory=list)
+    followups: list[TransitFollowupOut] = Field(default_factory=list)
+    can_receive: bool = False
+
+
+class ReviewBlockOut(BaseModel):
+    """Khối `review` của `GET /api/stock/docs/{id}` (mục 12): phiên duyệt MỚI NHẤT của phiếu (phiếu nhận: của phiếu gửi)."""
+
+    instance_id: int | None = None          # null: chưa có phiên
+    state: int | None = None                # trạng thái phiên của phân hệ Duyệt
+    can_restart: bool = False               # hiện nút *Gửi kiểm duyệt lại*
+    my_task_id: int | None = None           # người xem có việc đang chờ: hiện nút *Duyệt / Từ chối*
+    changed_after_approval: bool = False    # phiên đã duyệt xong nhưng dữ liệu phiếu đổi sau đó
+
+
+class CreatedDocOut(BaseModel):
+    id: int
+    doc_no: str
+    doc_type: int
+    transfer_kind: int
+
+
+class TransitReceiveOut(BaseModel):
+    """Ra của `POST /api/stock/docs/{id}/receive`: các phiếu máy vừa lập và phiếu gửi đã cập nhật (dạng `GET /docs/{id}`)."""
+
+    docs: list[CreatedDocOut]
+    warnings: list[StockIssueOut] = Field(default_factory=list)
+    send: dict
+
+
+class PrintCompanyOut(BaseModel):
+    name: str = ""
+    address: str = ""
+    tax_code: str = ""                      # trống thì trang in bỏ dòng *Mã số thuế*
+
+
+class PrintDocOut(BaseModel):
+    code: str
+    doc_no: str = ""
+    is_draft: bool
+    copy_kind: int | None = None            # mẫu 6: 1 bản lưu, 2 bản đi đường; mẫu khác null
+    doc_date: date
+    doc_type: int
+    transfer_kind: int
+    reason_name: str = ""
+    source_code: str = ""
+    invoice_no: str = ""
+    note: str = ""
+    cost_note: str = ""
+    driver_name: str = ""
+    vehicle_no: str = ""
+    receiver_name: str = ""
+    deliverer_name: str = ""
+    delivery_address: str = ""
+    counter_company_name: str = ""
+
+
+class PrintRequesterOut(BaseModel):
+    name: str = ""
+    department: str = ""
+    position: str = ""
+
+
+class PrintValueToggleOut(BaseModel):
+    allowed: bool                           # người in có `stock_value.read` trong phạm vi công ty của phiếu
+    default_on: bool                        # mục 13.8: tắt với mẫu 6 và khi dính nơi gia công
+
+
+class PrintSignatureCellOut(BaseModel):
+    """Một ô ký (mục 13.5). Chưa có người thì ba ô trống để ký tay; chế độ in xóa phần nào là việc của giao diện."""
+
+    key: str
+    role: str                               # nhãn ô: *Người lập*, *Thủ kho xuất*, *Kế toán* ...
+    name: str = ""
+    signature: str = ""                     # đường ảnh chữ ký
+    signed_at: str | None = None            # giờ ký / xác nhận, dạng ISO
+
+
+class PrintLineOut(BaseModel):
+    """Một dòng in. Ô tiền là null khi không in giá (mục 13.8)."""
+
+    no: int
+    product_code: str = ""
+    product_name: str = ""
+    unit_name: str = ""
+    brand_label: str = ""                   # *DEGO → IDA* khi dòng đổi thương hiệu
+    qty_requested: Decimal | None = None
+    qty: Decimal | None = None              # phiếu nháp: null để viết tay
+    usable_qty: Decimal | None = None       # tờ nhập của mẫu 6
+    defect_qty: Decimal | None = None
+    diff_qty: Decimal | None = None
+    shortage_action_label: str = ""
+    target_sub_name: str = ""
+    pack_qty: Decimal | None = None
+    lot_no: str = ""
+    mfg_date: date | None = None
+    unit_cost: Decimal | None = None
+    amount: Decimal | None = None
+    note: str = ""
+
+
+class PrintSheetOut(BaseModel):
+    """Một tờ in. Mẫu 6 in từ phiếu gửi có hai tờ (`issue`, `receipt`); mẫu khác một tờ."""
+
+    key: str
+    title: str
+    subtitle: str = ""
+    number_line: str = ""
+    date_line: str = ""
+    to_label: str = ""
+    footer_line: str = ""                   # *Bản đi đường ...* hoặc trống
+    columns: list[str] = Field(default_factory=list)   # khóa cột theo thứ tự, lấy trong các trường của `PrintLineOut`
+    lines: list[PrintLineOut] = Field(default_factory=list)
+    total_qty: Decimal | None = None
+    total_amount: Decimal | None = None
+    signature_cells: list[PrintSignatureCellOut] = Field(default_factory=list)
+
+
+class StockDocPrintOut(BaseModel):
+    """Ra của `GET /api/stock/docs/{id}/print?template=&show_value=` (mục 13.9). Máy chủ luôn gửi đủ tên, ảnh, giờ."""
+
+    template: int                           # `StockPrintTemplate` đang in
+    templates: list[int] = Field(default_factory=list)   # các mẫu được đổi sang (cột *Đổi được* mục 13.2), gồm mẫu đang in
+    company: PrintCompanyOut
+    doc: PrintDocOut
+    requester: PrintRequesterOut
+    from_label: str = ""
+    to_label: str = ""
+    show_value: bool
+    value_toggle: PrintValueToggleOut
+    has_brand_change: bool = False
+    sheets: list[PrintSheetOut] = Field(default_factory=list)

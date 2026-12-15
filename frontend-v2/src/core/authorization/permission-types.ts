@@ -201,6 +201,8 @@ export const ENTITIES = [
   'stock_doc',
   'stock',
   'stock_value',
+  // phase-02 mục 11.5: hủy phiếu đã đưa hàng vào kho con Hủy (chỉ hành động cancel).
+  'stock_scrap',
   'legal_name',
   'bom',
   'supplier_license',

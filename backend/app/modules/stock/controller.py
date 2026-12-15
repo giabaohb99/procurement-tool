@@ -17,11 +17,22 @@ from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
 from . import count_service, doc_service, notify_service, po_receipt_sync, posting_service, scope_guard
-from app.core.stock_codes import StockDocStatus, StockDocType, TransferKind
+from app.core.stock_codes import StockDocStatus, StockDocType, StockPrintTemplate, TransferKind
 
 from .model import StockDoc, StockDocLine, StockReason
 from .reason_seed import REASON_TRANSFER
-from .schema import InternalMoveIn, StockDocCancel, StockDocConfirm, StockDocCreate, StockDocUpdate
+from .schema import (
+    InternalMoveIn,
+    ReviewBlockOut,
+    ScrapDraftIn,
+    StockDocCancel,
+    StockDocConfirm,
+    StockDocCreate,
+    StockDocPrintOut,
+    StockDocUpdate,
+    TransitReceiveIn,
+    TransitReceiveOut,
+)
 
 router = APIRouter(prefix="/api/stock", tags=["stock"])
 
@@ -31,6 +42,8 @@ DOC_FILTERABLE = ["doc_type", "status", "company_id", "reason_id", "partner_id",
                   "created_by", "transfer_kind"]
 OUT_OF_SCOPE = "Công ty của phiếu nằm ngoài phạm vi dữ liệu của bạn"
 NO_STOCK_VIEW = "Kho của phiếu không thuộc phạm vi xem tồn của bạn: không lấy tồn sổ được"
+#  Bước 0 của phase-02 (bao-CR-810): đường đã khai đúng hợp đồng vào / ra nhưng chưa có logic.
+PHASE02_PENDING = "Chức năng đang làm (bao-CR-810 phase-02), chưa dùng được"
 
 
 def _value_doc_ids(db: Session, user, doc_ids) -> set[int]:
@@ -418,6 +431,8 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: Back
     chưa gửi `acknowledged`: 200 với `posted = false` và danh sách cảnh báo, phiếu vẫn là nháp. Xác nhận xong thì báo chuông
     người lập (nếu người lập khác người xác nhận).
     """
+    if data.lines:
+        raise HTTPException(501, PHASE02_PENDING)   # ô *Thực xuất* (phase-02 mục 3.2) làm ở phần A
     doc = _load(db, doc_id, user, "approve")
     code, company_id = doc.code, doc.company_id
     db.commit()      # đóng giao dịch đọc: hàm xác nhận phải bắt đầu ở một giao dịch mới để thấy dữ liệu mới nhất
@@ -465,3 +480,60 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
     payload = {**result.as_dict(show_value=show_value), "doc": _serialize(db, reversal, user, show_value)}
     notify_service.notify_cancelled(db, doc_id, user, reversal_no, data.reason, background_tasks)
     return success(payload, "Đã hủy phiếu")
+
+
+# ════════════════ phase-02 (bao-CR-810): khung đường của bước 0 — đúng quyền, đúng phạm vi, đúng kiểu vào / ra; chưa logic ════════════════
+
+@router.post("/docs/scrap-draft", response_model=None, responses={501: {"description": PHASE02_PENDING}})
+def create_scrap_draft(data: ScrapDraftIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
+    """Chuyển hủy nhanh: lập một phiếu chuyển dạng hủy NHÁP từ các dòng tồn đã chọn của một kho con (phase-02 mục 11.3).
+
+    Quyền `stock_doc.create` trong phạm vi (thủ kho chỉ ở kho mình). Vào `ScrapDraftIn`; ra phiếu nháp vừa lập (dạng
+    `GET /docs/{id}`), loại nhập xuất *Chuyển chờ hủy* (`CHUYEN_HUY`), kho nhận là kho con Hủy cùng kho vật lý. Không tự xác
+    nhận: chuông báo người xác nhận. Lỗi 400: kho con đi là Hủy, Giữ hộ hoặc kho hệ thống; kho vật lý không có kho con Hủy;
+    `to_sub_id` không phải kho con Hủy cùng kho vật lý; hàng không phải của mình; vượt tồn; thiếu lý do. Bước 0: trả 501.
+    """
+    raise HTTPException(501, PHASE02_PENDING)
+
+
+@router.post("/docs/{doc_id}/receive", response_model=None,
+             responses={200: {"model": TransitReceiveOut}, 501: {"description": PHASE02_PENDING}})
+def receive_transit_doc(doc_id: int, data: TransitReceiveIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db),
+                        user=Depends(require(ENTITY, "approve"))):
+    """Nhận hàng của một phiếu gửi đã xác nhận (chuyển hai bước, phase-02 mục 6, 8).
+
+    Quyền `stock_doc.approve`; thủ kho kho đến hoặc grant rộng thấy phiếu gửi. Vào `TransitReceiveIn`: mỗi dòng gửi số nhận
+    dùng được (vào `to_sub_id`), số nhận lỗi (vào kho con Lỗi của kho đến) và cách xử lý phần còn thiếu (`TransitShortageAction`,
+    bắt buộc khi còn thiếu). Máy lập phiếu nhận (mã 4), phiếu xuất hao hụt và xác nhận ngay trong một giao dịch. Ra
+    `TransitReceiveOut {docs[], warnings[], send}`. Lỗi 400 / 403 / 409 theo bảng mục 6. Bước 0: trả 501.
+    """
+    _load(db, doc_id, user, "read")
+    raise HTTPException(501, PHASE02_PENDING)
+
+
+@router.post("/docs/{doc_id}/start-review", response_model=None,
+             responses={200: {"model": ReviewBlockOut}, 501: {"description": PHASE02_PENDING}})
+def start_stock_doc_review(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "approve"))):
+    """Gửi kiểm duyệt lại: mở phiên duyệt cho phiếu đã xác nhận khi phiên mới nhất không còn chạy (phase-02 mục 12.3).
+
+    Quyền `stock_doc.approve` trong phạm vi. Ra khối `review` mới (`ReviewBlockOut`). Lỗi 400: phiếu chưa xác nhận, đã có phiên
+    đang chạy hoặc đã duyệt xong, không luồng nào khớp, công tắc duyệt phiếu kho đang tắt. Bước 0: trả 501.
+    """
+    _load(db, doc_id, user, "read")
+    raise HTTPException(501, PHASE02_PENDING)
+
+
+@router.get("/docs/{doc_id}/print", response_model=None,
+            responses={200: {"model": StockDocPrintOut}, 501: {"description": PHASE02_PENDING}})
+def get_stock_doc_print(doc_id: int, template: int | None = None, show_value: bool | None = None,
+                        db: Session = Depends(get_db), user=Depends(require(ENTITY, "print"))):
+    """Dữ liệu in một phiếu kho theo mẫu (phase-02 mục 13.9).
+
+    Quyền `stock_doc.print`, phiếu trong phạm vi (ngoài phạm vi: 404). `template` là `StockPrintTemplate` (trống: mẫu mở sẵn
+    theo loại phiếu, mục 13.2; mẫu không được đổi sang: 400); `show_value` theo công tắc *In giá* (người thiếu `stock_value.read`
+    không bao giờ có ô tiền). Ra `StockDocPrintOut`; máy chủ luôn gửi đủ tên, ảnh, giờ, chế độ in do giao diện áp. Bước 0: 501.
+    """
+    if template is not None and template not in {int(t) for t in StockPrintTemplate}:
+        raise HTTPException(400, "Mẫu in không có")
+    _load(db, doc_id, user, "print")
+    raise HTTPException(501, PHASE02_PENDING)
