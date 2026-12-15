@@ -24181,9 +24181,9 @@ Mã nguồn: backend/scripts/dung_mo_hinh_tep_san_xuat.py
 **Bối cảnh:** anh Được cần biết Sản xuất, Pháp lý, Thu mua, Kho dùng phần Sản phẩm hằng ngày có trôi chảy, đúng số, đúng quyền không trước khi cho Sản xuất dùng thử.
 
 **Đã làm**
-- Chạy 87 kịch bản trên máy local: 63 đạt, 11 không đạt, 13 chưa chạy. Phần giao diện kiểm bằng trình duyệt tự động ở khổ 1440 px và 390 px; phần còn lại kiểm bằng API thật và SQL chỉ đọc, báo cáo ghi rõ kịch bản nào chỉ kiểm bằng API.
+- Chạy 87 kịch bản trên máy local: 77 đạt, 10 không đạt, không còn kịch bản chưa chạy (lượt hai đã chạy nốt 13 kịch bản: duyệt mã nhà cung cấp trên màn, che nhật ký bằng vai thử, dải thông báo và chặn bật của Giá nguyên vật liệu, công thức trong chat riêng của trợ lý, đối chiếu tệp Excel nguồn). Phần giao diện kiểm bằng trình duyệt tự động ở khổ 1440 px và 390 px; phần còn lại kiểm bằng API thật và SQL chỉ đọc, báo cáo ghi rõ kịch bản nào chỉ kiểm bằng API.
 - Không có lỗi chặn. Lỗi đáng chú ý nhất: gõ 1.000 vào ô lượng định mức bị lưu thành 1 mà không báo; cột Thành tiền của tab Lịch sử mua hàng không bằng số đặt nhân đơn giá khi đơn nhận một phần; vai Pháp lý chưa vào được màn Hạn giấy tờ nơi gia công; nhãn pháp lý ở danh sách mã không theo giấy tờ.
-- Công tắc nguồn định mức của Giá nguyên vật liệu đã tắt để so hai chế độ (1.000 mã cho cùng chi phí) rồi bật lại như cũ. Dữ liệu thử mang nhãn [THU NGHIEP VU], phần xóa được đã dọn, phần còn lại ghi ở mục Dữ liệu thử của báo cáo.
+- Công tắc nguồn định mức của Giá nguyên vật liệu đã tắt để so hai chế độ (1.000 mã cho cùng chi phí) rồi bật lại như cũ. Dữ liệu thử mang nhãn [THU NGHIEP VU], phần xóa được đã dọn (kể cả vai và tài khoản thử của lượt hai), phần còn lại ghi ở mục Dữ liệu thử của báo cáo.
 
 Mã nguồn: không sửa mã.
 Commit: duoc-CR-828 chay thu nghiep vu san pham P1 den P9
