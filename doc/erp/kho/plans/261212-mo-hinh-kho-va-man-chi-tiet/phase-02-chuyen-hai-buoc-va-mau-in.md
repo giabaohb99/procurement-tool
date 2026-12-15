@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.3 | 15/12/2026 | NSU209 (A1 Điều phối) | Nháp. Bản 0.2 sửa theo lượt rà 1 [reports/ra-soat-phase-02.md](reports/ra-soat-phase-02.md); bản 0.3 sửa theo lượt rà 2 [reports/ra-soat-phase-02-luot-2.md](reports/ra-soat-phase-02-luot-2.md), quyết định của A1 và của chủ dự án ngày 15/12 (bảng ở mục 19); chủ dự án đã chốt vai thủ kho (mục 7.3) và bỏ dòng *Đơn vị* (mục 13.4); chờ duyệt bản phác | bao-CR-810 |
+| 0.4 | 15/12/2026 | NSU209 (A1 Điều phối) | Nháp. Bản 0.4 thêm N-j và quyết G15 đến G20 theo lượt rà 3 (mục 19). Bản 0.2 sửa theo lượt rà 1 [reports/ra-soat-phase-02.md](reports/ra-soat-phase-02.md); bản 0.3 sửa theo lượt rà 2 [reports/ra-soat-phase-02-luot-2.md](reports/ra-soat-phase-02-luot-2.md), quyết định của A1 và của chủ dự án ngày 15/12 (bảng ở mục 19); chủ dự án đã chốt vai thủ kho (mục 7.3) và bỏ dòng *Đơn vị* (mục 13.4); chờ duyệt bản phác | bao-CR-810 |
 
 Kế hoạch gốc: [plan.md](plan.md) (mục 2.2 hai kho hệ thống, 4.1, 4.2 luật chuyển hai bước, 4.6, 9, 11). Chia việc cũ:
 [phase-01-chia-viec-va-api.md](phase-01-chia-viec-va-api.md). Tiến độ: [tien-do-va-tieu-chi-xong.md](tien-do-va-tieu-chi-xong.md) dòng 12c, 13.
@@ -460,6 +460,7 @@ Hàng **lỗi** là hàng đã tới tay thủ kho, không phải phần thiếu
 | Phiếu gửi | Chưa có phiếu nhận, phiếu hao hụt **và phiếu điều chỉnh giá trị** nào còn hiệu lực trỏ về nó (đếm sau khi giành khóa đầu phiếu, mục 6) | Phiếu hủy chuyển hàng từ Đang vận chuyển về kho đi; dòng ra lấy đúng `amount` dòng sổ gốc (mục 5.5) | Gửi nhầm kho: hủy PC20140, *DEGOCT › Bao bì* về lại 5.000 cái, 2.000.000 đ |
 | Phiếu gửi đã nhận một phần | Không. Câu báo: *Phiếu gửi đã có phiếu nhận PC20151; hủy các phiếu nhận trước* (05 D14) | | |
 | Phiếu gửi đã có điều chỉnh giá trị | Không. Câu báo: *Phiếu gửi đã có điều chỉnh giá trị PD20160; hủy phiếu điều chỉnh trước* (giống hủy phiếu nhập khi đã có phiếu sau, L5; bản rà lượt 2 C-a, A1 chốt) | | Kế toán ghi 300.000 đ cước trỏ PC20140 rồi phát hiện gửi nhầm: hủy PD20160 (300.000 đ về lại như cũ), rồi hủy PC20140 |
+| Phiếu điều chỉnh giá trị trỏ dòng gửi | Chưa có phiếu nhận hay phiếu hao hụt nào của chuyến xác nhận **sau** phiếu điều chỉnh đó (đếm sau khi giành khóa đầu phiếu gửi, mục 6). Đã có thì chặn, câu: *Chuyến PC20140 đã nhận hàng sau điều chỉnh PD20160 (PC20151); hủy các phiếu nhận trước* (bản rà lượt 3 N-j) | Phiếu hủy lấy đúng phần vào tồn gốc ở Đang vận chuyển | Chưa nhận lần nào: hủy PD20160 được. Đã nhận nốt 20 vỏ chai sau PD20160: bị chặn, vì 6.000 đ cước đã sang AGRI; trừ ở Đang vận chuyển sẽ lấy nhầm tiền của chuyến PC20135 |
 | Phiếu nhận | Hàng chưa bị lấy đi khỏi kho con nhận (không đủ tồn thì chặn như mọi phiếu) | Phiếu hủy trả hàng về Đang vận chuyển đúng số tiền đã chuyển; chuyến **mở lại**; phiên duyệt của chuyến (nếu có) được đóng bằng hàm hệ thống, hoặc giữ dấu vết nếu đã duyệt xong (mục 12.4) | Gõ nhầm 980 thành 890: hủy PC20151 rồi bấm *Nhận hàng* lại |
 | Phiếu hao hụt | Luôn được (hàng trả về Đang vận chuyển) | Phiếu hủy, đúng số tiền; chuyến mở lại phần đó | Tìm thấy 20 vỏ chai trên xe: hủy PX20153, nhận tiếp 20 |
 
@@ -467,8 +468,8 @@ Ví dụ tiền khi hủy phiếu nhận (bản rà C1): *AGRI › Hàng DEGO* �
 PC20151: dòng ra lấy **1.960.000 đ** (không phải 2.207.475 đ theo bình quân); AGRI còn 1.000 cái 2.500.000 đ; dòng gửi còn phải nhận 980 cái
 mang đúng 1.960.000 đ ở Đang vận chuyển.
 
-Hai chặn hủy phiếu gửi (còn phiếu nhận / hao hụt, còn phiếu điều chỉnh giá trị) làm ở `posting_service._cancel_once` sau câu giành phiếu,
-trước khi lập phiếu hủy.
+Hai chặn hủy phiếu gửi (còn phiếu nhận / hao hụt, còn phiếu điều chỉnh giá trị) và chặn hủy phiếu điều chỉnh trỏ dòng gửi (N-j) làm ở
+`posting_service._cancel_once` sau câu giành phiếu, cùng chỗ khóa đầu phiếu gửi, trước khi lập phiếu hủy.
 
 ## 10. Phiếu cũ và dữ liệu cũ
 
@@ -756,7 +757,7 @@ nội bộ, nên Mẫu thuế của phiếu kho xóa thêm các thứ đó để
 | Phần trên tờ | Mẫu thường có chữ ký | Mẫu thường không chữ ký | Mẫu thuế |
 |---|---|---|---|
 | Ô ký: tên, ảnh chữ ký | In sẵn | Trống | Trống |
-| Ô ký: giờ (*Xác nhận 15/12 08:40*) | In | Trống | Trống |
+| Ô ký: giờ (*Xác nhận 15/12 08:40*); ô *Người lập* không in giờ (chủ dự án chốt 15/12) | In | Trống | Trống |
 | Dòng thông tin người: Người lập, Bộ phận, Chức vụ (mẫu 6); Họ tên người đề nghị, Bộ phận, Chức vụ (mẫu 3); khối *Thông tin chung* (mẫu 4) | In | In | **Trống** (giữ nhãn) |
 | Ghi chú dòng, ghi chú lúc nhận, dòng *Lý do* chi tiết của phiếu | In | In | **Bỏ ghi chú dòng và ghi chú lúc nhận**; *Lý do* chỉ còn tên loại nhập xuất |
 | Số các phiếu con (*nhận: PC20151, PC20152, PX20153*), dòng phụ *chuyến PC20140*, cột *Xử lý phần thiếu*, cột *Kho con nhận* | In | In | **Bỏ** (chỉ còn số phiếu chính) |
@@ -790,7 +791,7 @@ phải là thủ kho được gán*: in **người bấm** (chủ dự án chố
 
 | Ô | Nguồn |
 |---|---|
-| Người lập | `created_by` của phiếu (phiếu gửi với bộ hai tờ); phiếu máy lập thì trống |
+| Người lập | `created_by` của phiếu (phiếu gửi với bộ hai tờ); phiếu máy lập thì trống. **Không in giờ lập** (`signed_at` trống; chủ dự án chốt 15/12) |
 | **Thủ kho xuất** | `posted_by`, `posted_at` của phiếu gửi (**người bấm Xác nhận xuất**) |
 | **Thủ kho nhập** | `posted_by`, `posted_at` của các phiếu nhận (**người bấm Nhận hàng**); nhiều người thì nối dấu phẩy, ảnh của người nhận lần cuối |
 | Thủ kho (mẫu một kho: 1, 2, 7) | `posted_by` của phiếu |
@@ -916,9 +917,9 @@ Xong khi: `gen_status_ts.py` không lệch, `ruff` 0 lỗi, bài canh bảy sổ
 
 | Người | Bài kiểm phải xanh (tên tệp và ca) |
 |---|---|
-| **Agent 2**, phần A | `test/backend/test_chuyen_hai_buoc_cr810.py`: gửi rồi nhận đủ; dùng được + lỗi + hao hụt + còn đi đúng số và tiền, kể cả hai chuyến cùng dòng tồn khác giá; hủy phiếu gửi / phiếu nhận / phiếu hao hụt khi có chuyến khác cùng dòng tồn: mỗi chuyến giữ đúng tiền; **dòng tồn một chuyến có điều chỉnh giá trị, hủy phiếu gửi: bị chặn, hủy điều chỉnh rồi hủy được** (C-a); **lần nhận cuối khi dòng tồn có tiền lẻ: tổng `amount` hai bên của mỗi phiếu chuyển bằng nhau** (C-a); **điều chỉnh giá trị khi đã nhận một phần: phần vào tồn theo số còn phải nhận** (N-b); phiếu hủy không hiện ở *Đang vận chuyển*, không nhận được; nhận vượt bị chặn; phiếu một bước giữa hai kho vật lý bị chặn, phiếu một bước cũ hủy được; **tạo rồi sửa nháp phiếu gửi giữ mã 3, xác nhận không bị luật 32 chặn** (N-a); Kho cảng một bước, thủ kho kho đến xác nhận được; lập tay, sao chép phiếu ra khỏi Đang vận chuyển bị chặn; điều chỉnh số lượng ở Đang vận chuyển bị chặn; hủy phiếu gửi đã nhận bị chặn; thủ kho kho đi không nhận được, thủ kho kho đến không xác nhận xuất được và không nhận chuông chờ xác nhận; thủ kho kho đến thấy phiếu nhận, phiếu hao hụt do quản lý nhận thay; thủ kho không thấy tiền; Kho tổng không đổi sau gửi, giảm đúng hao hụt; **ô *Thực xuất*: thủ kho kho đi không phải người lập sửa được, lớn hơn số phiếu hoặc vượt tồn bị chặn, `qty_requested` giữ nguyên** (N-h); migration chạy hai lần không đổi thêm, bỏ qua phiếu hủy và Kho cảng. `test/backend/test_chuyen_hai_buoc_dong_thoi_cr810_mysql.py` (mục 6, ba ca) xanh khi chạy với `CR810_MYSQL=1` trên MySQL local |
+| **Agent 2**, phần A | `test/backend/test_chuyen_hai_buoc_cr810.py`: gửi rồi nhận đủ; dùng được + lỗi + hao hụt + còn đi đúng số và tiền, kể cả hai chuyến cùng dòng tồn khác giá; hủy phiếu gửi / phiếu nhận / phiếu hao hụt khi có chuyến khác cùng dòng tồn: mỗi chuyến giữ đúng tiền; **dòng tồn một chuyến có điều chỉnh giá trị, hủy phiếu gửi: bị chặn, hủy điều chỉnh rồi hủy được** (C-a); **lần nhận cuối khi dòng tồn có tiền lẻ: tổng `amount` hai bên của mỗi phiếu chuyển bằng nhau** (C-a); **điều chỉnh giá trị khi đã nhận một phần: phần vào tồn theo số còn phải nhận** (N-b); **hủy phiếu điều chỉnh trỏ dòng gửi sau khi chuyến đã nhận sau nó: bị chặn; chưa nhận: hủy được, tiền chuyến khác cùng dòng tồn không đổi** (N-j); **ô *Thực xuất* bấm lần hai sau cảnh báo vẫn giữ số đã sửa; dòng có đơn vị giao dịch sửa theo đơn vị đó** (G19, G20); phiếu hủy không hiện ở *Đang vận chuyển*, không nhận được; nhận vượt bị chặn; phiếu một bước giữa hai kho vật lý bị chặn, phiếu một bước cũ hủy được; **tạo rồi sửa nháp phiếu gửi giữ mã 3, xác nhận không bị luật 32 chặn** (N-a); Kho cảng một bước, thủ kho kho đến xác nhận được; lập tay, sao chép phiếu ra khỏi Đang vận chuyển bị chặn; điều chỉnh số lượng ở Đang vận chuyển bị chặn; hủy phiếu gửi đã nhận bị chặn; thủ kho kho đi không nhận được, thủ kho kho đến không xác nhận xuất được và không nhận chuông chờ xác nhận; thủ kho kho đến thấy phiếu nhận, phiếu hao hụt do quản lý nhận thay; thủ kho không thấy tiền; Kho tổng không đổi sau gửi, giảm đúng hao hụt; **ô *Thực xuất*: thủ kho kho đi không phải người lập sửa được, lớn hơn số phiếu hoặc vượt tồn bị chặn, `qty_requested` giữ nguyên** (N-h); migration chạy hai lần không đổi thêm, bỏ qua phiếu hủy và Kho cảng. `test/backend/test_chuyen_hai_buoc_dong_thoi_cr810_mysql.py` (mục 6, ba ca) xanh khi chạy với `CR810_MYSQL=1` trên MySQL local |
 | **Agent 2**, phần A2 | `test_chuyen_huy_cr810.py`: chọn hai dòng ra một phiếu nháp đúng số, đúng kho con Hủy; vượt tồn, hàng giữ hộ, kho không có Hủy bị chặn; mọi lối ra khỏi Hủy bị chặn trừ xuất hủy và điều chỉnh; hủy phiếu vào Hủy đã xác nhận (mã 2 và mã 0 cũ): không có `stock_scrap.cancel` thì 403, có thì hàng về kho con đi; **phiếu chuyển lập tay vào Hủy với loại *Phát hiện lỗi*: người lập không tự xác nhận được khi bật luật 21** (N-c); **`pur_manager` không có `stock_scrap`** (N-d). `test_ra_khoi_kho_loi_cr810.py`: ghi nhận nội bộ ra khỏi Lỗi được với thủ kho kho đó, 403 câu riêng với người chỉ có `create` (G10); loại *Xử lý xong*; hiện trong danh sách mặc định; phiếu nháp mã 2 cũ bị chặn tới khi lưu lại |
-| **Agent 2**, duyệt | `test_duyet_phieu_kho_cr810.py`: công tắc tắt hoặc không luồng khớp thì không mở phiên và phiếu vẫn xác nhận; mở phiên lỗi không làm hỏng xác nhận; chuyến chỉ một phiên, mở khi xong; phiếu hủy, ghi nhận nội bộ không mở phiên; kết cục không đổi `status`; **quản lý kho hủy phiếu có phiên đang chạy (kế toán đã ký bước 1): hủy được, phiên thành *Đã rút*, việc chờ bị hủy** (C-b); **phiên đã duyệt xong, hủy phiếu nhận: phiên giữ nguyên, `changed_after_approval`, chuyến xong lần nữa mở phiên mới** (C-b); **`POST .../return` với `stock_doc` trả lỗi, phiên vẫn chạy** (N-e); người ngoài phạm vi không đọc được `/of/stock_doc/{id}`. `test_dong_phien_he_thong_cr810.py` (phân hệ Duyệt): `close_by_source` không đòi người trình, chỉ đóng phiên đang chạy |
+| **Agent 2**, duyệt | `test_duyet_phieu_kho_cr810.py`: công tắc tắt hoặc không luồng khớp thì không mở phiên và phiếu vẫn xác nhận; mở phiên lỗi không làm hỏng xác nhận; chuyến chỉ một phiên, mở khi xong; phiếu hủy, ghi nhận nội bộ không mở phiên; kết cục không đổi `status`; **quản lý kho hủy phiếu có phiên đang chạy (kế toán đã ký bước 1): hủy được, phiên thành *Đã rút*, việc chờ bị hủy** (C-b); **phiên đã duyệt xong, hủy phiếu nhận: phiên giữ nguyên, `changed_after_approval`, chuyến xong lần nữa mở phiên mới** (C-b); **`POST .../return` với `stock_doc` trả lỗi, cả kiểu về người nộp và kiểu về một bước trước, phiên vẫn chạy** (N-e, G15); **phiên bị đóng do hủy phiếu nhận: *Gửi kiểm duyệt lại* bị chặn tới khi chuyến xong lần nữa** (G17); người ngoài phạm vi không đọc được `/of/stock_doc/{id}`. `test_dong_phien_he_thong_cr810.py` (phân hệ Duyệt): `close_by_source` không đòi người trình, chỉ đóng phiên đang chạy |
 | **Agent 2**, dữ liệu in | `test_mau_in_phieu_kho_cr810.py`: mỗi loại phiếu ra đúng mẫu mở sẵn; thiếu `stock_value.read` không có trường tiền; **đầu trang có tên, địa chỉ, mã số thuế công ty của phiếu, không có trường thương hiệu ở đầu**; `has_brand_change` đúng; ô thủ kho in người bấm (cả quản lý nhận thay); cùng người hai kho vẫn hai ô; bản đi đường trước khi nhận, bản lưu sau khi nhận; ô kế toán / trưởng bộ phận lấy đúng bước theo vai của **phiên mới nhất**, đọc theo ảnh luồng |
 | **Agent 3** | `typecheck`, `lint` 0 lỗi; `vitest src/modules/inventory` và `src/modules/approval` xanh, có bài: hộp nhận (thiếu bắt chọn cách, vượt số báo ngay tại dòng, *Đủ như phiếu*), hộp *Xác nhận xuất* (ô *Thực xuất* vượt số phiếu báo tại dòng), hộp chuyển hủy (tổng đổi theo số, đổi trang bỏ chọn), **hộp duyệt chung với `stock_doc` không có thẻ *Trả lại* và câu *Từ chối* đúng** (N-e), nút *Duyệt / Từ chối* chỉ hiện khi có `my_task_id`. Thử trên trình duyệt dev: mục 3, 3.5 với hai tài khoản thủ kho, mục 11.1, 11.6, duyệt một chuyến bằng **tài khoản người duyệt** (có `stock_doc.read`, mở được phiếu từ chuông, N-f) |
 | **Agent 5** | Danh sách kiểm thay cho *khớp bản phác*: mỗi mẫu đủ ô theo 13.4 đến 13.7 (có bài vitest dựng từng mẫu từ dữ liệu giả); ba chế độ xóa đúng bảng 13.3 (bài vitest cho từng chế độ); bộ hai tờ có ngắt trang giữa hai tờ; **không còn dòng *Đơn vị*, đầu trang đúng khối ĐMH**; công tắc *In giá* mặc định đúng 13.8; bài canh NF-20 `app/router/print-route-guard.test.tsx` xanh; `vitest src/modules/procurement`, `src/shared/print`, `src/modules/inventory` (phần in) xanh sau khi dời; `typecheck`, `lint` 0 lỗi |
@@ -1146,4 +1147,20 @@ sau khi xem bản phác ghi ở hai dòng cuối.
 | G14 | Khuôn bài MySQL | 6, 14.4 | Bật bằng `CR810_MYSQL=1`, DB tạm, ba ca; còn lại SQLite |
 | Chủ dự án 15/12 | Bỏ dòng *Đơn vị*, đầu phiếu theo công ty như bản in ĐMH | 2, 13.1, 13.3, 13.4, 13.7, 13.9, 15, 16 điểm 24, 18 dòng 39, bản phác | Chủ dự án chốt; ghi chú công ty và thương hiệu sẽ nối |
 | Chủ dự án 15/12 | Phiếu đề nghị xuất kho có khi chỉ hai người ký | 2 (để sau), 13.7, 16 điểm 51 | Tạm giữ bộ ô như sheet; cấu hình bộ ô theo mẫu để sau |
+| Chủ dự án 15/12 | Bỏ dòng giờ *Lập 15/12 07:55* ở ô *Người lập* trên bản in | 13.3, 13.5, bản phác | Chủ dự án chốt; các ô khác giữ giờ |
 | Chủ dự án 15/12 | Thủ kho tự hủy phiếu nhận (câu 1 bản 0.2) | 7.3, 16 điểm 40, 17 | **Không**; thủ kho kiêm quản lý kho thì gán hai vai, thiết kế giữ tách vai |
+
+### Lượt rà 3
+
+Bản rà: mục 8 của [reports/ra-soat-phase-02-luot-2.md](reports/ra-soat-phase-02-luot-2.md) (kết luận *nhận kèm sửa nhỏ*, không cần lượt rà thứ tư).
+C-a, C-b, N-a đến N-i giải quyết; bốn phần mới của 0.3 đúng.
+
+| Mã | Nội dung | Sửa ở | Quyết định |
+|---|---|---|---|
+| N-j | Hủy phiếu điều chỉnh giá trị trỏ dòng gửi sau khi chuyến đã nhận làm tiền dời sang chuyến khác | 9, 14.4 | A1: **chặn** khi đã có phiếu nhận hoặc hao hụt xác nhận sau phiếu điều chỉnh; kiểm ở `_cancel_once` |
+| G15 | *Trả về một bước trước* (`to_seq`) không gọi `fire` nên lọt chặn *Trả lại* | 14.4 | A1: chặn ở đầu `send_back` theo tập entity không có *Trả lại* (`stock_doc`), cho cả hai nhánh |
+| G16 | Báo cáo Duyệt đếm mã 5 chung với người nộp tự rút | | A1: ghi một câu trong tài liệu báo cáo Duyệt; không đổi mã |
+| G17 | `can_restart` mở được phiên trên chuyến chưa xong | 14.4 | A1: thêm điều kiện *chuyến đã xong* với phiếu gửi |
+| G18 | Kiểu chọn người duyệt theo người nộp dễ thiếu quyền đọc phiếu | 14.4 (phần E, bài HDSD) | A1: bài HDSD nêu nên dùng *Người cụ thể*, *Theo vai trò*; nên tránh *Trưởng bộ phận người nộp*, *Quản lý trực tiếp*, *Lên N cấp*, *Người có quyền duyệt* |
+| G19 | Chỗ ghi số *Thực xuất* | 14.4 | Theo gợi ý: ghi trong `_post_once` sau bước khóa dòng, truyền bằng tham số; hộp *Xác nhận xuất* gửi lại `lines` khi bấm lần hai có `acknowledged` |
+| G20 | *Thực xuất* với dòng có đơn vị giao dịch, dòng chưa có `qty_requested` | 14.4 | A1: dòng có đơn vị giao dịch thì gõ theo đơn vị đó, máy tính lại `qty = entry_qty × entry_factor`; dòng chưa có `qty_requested` thì máy chép `qty` cũ vào trước khi ghi số mới |
