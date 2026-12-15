@@ -585,8 +585,24 @@ không đụng phần kẹp của đơn này nên dòng tồn về như cũ (ví
 sửa giá hai đơn cùng mã cùng kho không đọc số cũ. Ghi thêm giới hạn đã biết: đơn đã bị kẹp, có hàng mới vào, rồi chính đơn đó sửa
 giá lên rồi xuống thì dòng tồn không về như cũ (để làm cùng hướng lần theo phiếu chuyển).
 
+**Rà vòng 9 giá kho theo ĐMH được nhận (15/12/2026):** sáu giới hạn đã biết, đều hiếm, ghi kèm ví dụ số ở dòng D19 của tài liệu màn
+hình (hàng đi rồi về, kể cả hủy phiếu xuất lập trước lần sửa giá; đơn đã bị kẹp có hàng mới vào; hai đơn cùng bị kẹp; hủy phiếu nhập
+đã kẹp; hủy phiếu nhập rút theo giá bình quân; hai người sửa giá cùng lúc). Ca cuối nay đã đóng: máy tìm và khóa dòng tồn thẳng theo
+khóa của dòng nhập, không còn câu đọc nào đứng trước lúc khóa. Các ví dụ cho người đọc dùng giá 1 thay cho giá 0, vì hộp *Sửa giá*
+giữ luật giá mới phải lớn hơn 0 (hàng tặng đi bằng loại nhập giá 0 riêng). Lịch sử ĐMH không còn ghi lặp *Sửa giá sau duyệt: Sửa giá
+sau duyệt: ...* khi bấm *Sửa giá*.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
+
+### bao-CR-810-vai-thu-kho | Vai trò mẫu *Kho sản xuất — Thủ kho*
+- status: xong phần vai trò; phần thử *Thực xuất* và *Nhận hàng* chờ chuyển hai bước lên
+- date: 2026-12-15
+Bộ vai trò mẫu có thêm *Kho sản xuất — Thủ kho* (năm vai Kho). Thủ kho xem, lập, sửa, xóa phiếu nháp, xác nhận, in phiếu và ghi
+lần nhận ĐMH, chỉ ở kho được gán; xem tồn kho mình; không xem tiền, không hủy phiếu, không xuất tệp, không sửa tồn hay chốt sổ.
+Chưa gán kho thì không thấy phiếu nào. Trên máy chủ thật vai được tạo khi chưa có, không ghi đè vai đã sửa trên màn, không tự gán cho
+ai: quản trị gán vai ở màn *Phân quyền tài khoản* rồi gán kho ở màn chi tiết kho vật lý. Người cần thêm quyền xem tiền hoặc hủy phiếu
+thì gán kèm vai *Kho sản xuất — Quản lý sản xuất*. Bảy bài kiểm mới đạt.
 
 ### bao-CR-810-giao-dien-cum-b | Giao diện cụm (b): gán thủ kho theo kho vật lý, câu *Chưa được giao kho nào*
 - status: xong

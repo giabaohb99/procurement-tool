@@ -14,11 +14,11 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import user_has_permission
 from app.core.scoping import scope_condition
-from app.core.stock_codes import StockDocType, StockSourceType, SubWarehouseKind
+from app.core.stock_codes import StockDocStatus, StockDocType, StockSourceType, SubWarehouseKind
 from app.core.vn_time import vn_today
 from app.modules.product.model import Product
 
-from .model import StockDoc, StockLedger, StockReason
+from .model import StockDoc, StockDocLine, StockLedger, StockReason
 from .stock_matrix import (ZERO, Viewer, _total_rows, param_int, build_site_matrix, sub_rows, transit_lines)
 from .warehouse_admin import load_site
 from .warehouse_tree import load_tree
@@ -93,6 +93,23 @@ def _internal_doc_ids(db: Session, doc_ids: set[int], scope_ids: set[int] | None
     return out
 
 
+def _period_expense(db: Session, product: Product, base, date_from, date_to) -> Decimal:
+    """Phần vào chi phí trong kỳ (G3 chạy thử giá kho 15/12): tổng `expense_amount` của các dòng chỉ đổi giá trị của phiếu điều
+    chỉnh đã xác nhận (cả phiếu đã hủy và phiếu hủy của nó, như sổ kho) theo ngày phiếu. Dòng chỉ vào chi phí không có dòng sổ kho,
+    nên đọc từ dòng phiếu; chỉ tính ở các cặp (công ty, kho) mà người xem thấy sổ kho của mã (`base`, đã qua phạm vi và bộ lọc)."""
+    pairs = set(base.with_entities(StockLedger.company_id, StockLedger.warehouse_id).distinct())
+    if not pairs:
+        return ZERO
+    rows = (db.query(StockDoc.company_id, StockDoc.warehouse_id, StockDocLine.expense_amount)
+            .join(StockDoc, StockDoc.id == StockDocLine.doc_id)
+            .filter(StockDocLine.product_id == product.id, StockDocLine.qty == 0, StockDocLine.expense_amount.isnot(None),
+                    StockDoc.doc_type == int(StockDocType.ADJUSTMENT),
+                    StockDoc.status.in_((int(StockDocStatus.POSTED), int(StockDocStatus.CANCELLED))),
+                    StockDoc.doc_date >= date_from, StockDoc.doc_date <= date_to,
+                    StockDoc.warehouse_id.in_({w for _, w in pairs})).all())
+    return sum((Decimal(str(e)) for c, w, e in rows if (c, w) in pairs), ZERO)
+
+
 def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: list[int] | None, params: dict):
     db = viewer.db
     today = vn_today()
@@ -113,12 +130,16 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
     money = viewer.sees_money(companies)
     scrap_ids = [w.id for w in tree.by_id.values() if int(w.sub_kind or 0) == int(SubWarehouseKind.SCRAP)
                  and (scope_ids is None or w.id in scope_ids)]
-    in_value = out_value = ZERO
+    #  Chạy thử giá kho 15/12 (G1): dòng chỉ đổi giá trị (`qty` 0: phiếu điều chỉnh giá trị, phiếu ngầm theo giá ĐMH và phiếu hủy
+    #  của chúng) cộng riêng vào `adjust_value` (có dấu), không làm phồng cả cột nhập lẫn cột xuất.
+    in_value = out_value = adjust_value = ZERO
     for r in rows:
         if r.doc_id in internal:
             continue
         amount = Decimal(str(r.amount or 0))
-        if amount >= 0:
+        if not Decimal(str(r.qty or 0)):
+            adjust_value += amount
+        elif amount >= 0:
             in_value += amount
         else:
             out_value -= amount
@@ -127,7 +148,9 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
         scrap_value = (base.filter(StockLedger.doc_date <= date_to, StockLedger.warehouse_id.in_(scrap_ids or [0]))
                        .with_entities(func.coalesce(func.sum(StockLedger.amount), 0)).scalar())
         period = {"date_from": date_from, "date_to": date_to, "opening_qty": opening_qty, "opening_value": opening_value,
-                  "in_value": in_value, "out_value": out_value, "closing_value": opening_value + in_value - out_value,
+                  "in_value": in_value, "out_value": out_value, "adjust_value": adjust_value,
+                  "expense_value": _period_expense(db, product, base, date_from, date_to),
+                  "closing_value": opening_value + in_value - out_value + adjust_value,
                   "scrap_value": Decimal(str(scrap_value or 0))}
 
     docs = {d.id: d for d in db.query(StockDoc).filter(StockDoc.id.in_({r.doc_id for r in rows} or {0})).all()}
