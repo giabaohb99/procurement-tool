@@ -639,10 +639,10 @@ def receive_transit_doc(doc_id: int, data: TransitReceiveIn, background_tasks: B
 
 
 @router.post("/docs/{doc_id}/start-review", response_model=None, responses={200: {"model": ReviewBlockOut}})
-def start_stock_doc_review(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "approve"))):
+def start_stock_doc_review(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
     """Gửi kiểm duyệt lại: mở phiên duyệt cho phiếu đã xác nhận khi phiên mới nhất không còn chạy (phase-02 mục 12.3).
 
-    Quyền `stock_doc.approve`; phiếu được gọi phải đọc được. Phiếu nhận / phiếu hao hụt của chuyến mở phiên của phiếu gửi.
+    Quyền `stock_doc.read`, phiếu được gọi phải đọc được; quyền gửi lại do `approval_bridge.may_restart` quyết. Phiếu nhận / phiếu hao hụt của chuyến mở phiên của phiếu gửi.
     Luật chung với nút (`approval_bridge.may_restart`, xét trên phiếu mang phiên): người nộp phiên mới nhất hoặc người có
     `stock_doc.approve` phủ phiếu mang phiên; không đạt: 403. Ra khối `review` mới (`ReviewBlockOut`) dựng theo phiếu được
     gọi (giữ `send_doc_id`). Lỗi 400: công tắc duyệt phiếu kho đang tắt; phiếu chưa xác nhận hoặc đã hủy; phiếu ghi nhận nội
