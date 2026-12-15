@@ -561,6 +561,13 @@ trước, nên sửa nhầm giá rồi sửa lại khi tồn không đổi thì 
 Rà vòng 5 nhận phần này; ngày 15/12/2026 sửa thêm câu chú thích cho khớp hành vi (phần kẹp gắn theo dòng tồn, DEGO do seed tạo
 không có công ty mặc định và bị xóa thì lần deploy sau tạo lại) và đổi một tên hàm cho đúng luật đặt tên.
 
+**Sửa giá ĐMH chỉ đổi giá hàng còn lại của chính lần nhập (15/12/2026, hướng B, N1 và N2 kiểm thử lần 2):** phần chênh chỉ chia cho
+dòng tồn của chính phiếu nhập; hàng cùng mã ngoài ĐMH ở kho khác không đổi giá trị; hàng đã chuyển sang kho khác tính như đã đi,
+phần của nó vào chi phí (lần theo phiếu chuyển để sau). Ví dụ 60 cái nhập HL, chuyển 30 sang BS, xuất 20, giá tăng 300 / cái: HL 10
+cái cộng 3.000, 15.000 vào chi phí, BS giữ nguyên. Ghi chú dòng kẹp đổi thành *Phần kẹp ở dòng tồn (giảm vượt giá trị hoặc hoàn lại):
+vào chi phí* cho đúng cả lần tăng giá. Tám bài kiểm cũ dựa vào chia sang dòng khác đã sửa số kèm lý do; thêm bài hàng ngoài ĐMH không
+đổi giá trị.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 

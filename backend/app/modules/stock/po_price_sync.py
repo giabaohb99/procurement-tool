@@ -5,18 +5,19 @@ Giai đoạn đầu không ai sửa giá trên phiếu kho; giá trị hàng nh�
 giá trị*, mỗi dòng `qty = 0` trỏ dòng nhập gốc, `amount` là phần chênh) cho từng phiếu nhập theo ĐMH đã xác nhận, chưa hủy, rồi
 xác nhận ngay.
 
-Chia phần chênh (A1 chốt 14/12/2026, bản rà D18/D19 vòng 2 C3 + N1):
-1. Phần còn tồn = phần chênh × min(số nhập, tổng tồn hiện tại của mã ở mọi kho con cùng công ty, hàng của mình) / số nhập. Kho Lỗi,
-   kho Hủy vẫn tính là còn tồn (N2, A1 giữ luật *mọi kho con*). Phần còn lại vào chi phí.
-2. Phần còn tồn vào **dòng tồn của chính phiếu nhập trước** (tối đa số nhập); còn thiếu mới chia theo số lượng cho các dòng tồn
-   khác cùng công ty (hàng đã chuyển đi). Không lần theo từng phiếu chuyển.
+Chia phần chênh (A1 chốt 14/12/2026, bản rà D18/D19 vòng 2 C3 + N1; chủ dự án chốt lại mục 1, 2 ngày 15/12/2026, hướng B):
+1. Phần còn tồn = phần chênh × min(số nhập, tổng tồn hiện tại của các dòng tồn của CHÍNH phiếu nhập: cùng kho, thương hiệu, tình
+   trạng, lô với dòng nhập) / số nhập. Phần còn lại (hàng đã xuất, đã chuyển đi) vào chi phí.
+2. Phần còn tồn chia theo số lượng trong các dòng tồn đó. Dòng tồn khác cùng mã cùng công ty (hàng ngoài ĐMH ở kho khác, hàng đã
+   chuyển sang kho khác) KHÔNG đổi giá trị. Không lần theo từng phiếu chuyển (để sau).
 3. Giá giảm: mỗi dòng tồn chỉ giảm tới hết giá trị đang có (không âm); phần vượt vào chi phí.
 4. Bất biến: vào tồn + vào chi phí = phần chênh (= (giá mới − giá cũ) × số nhập khi chưa có phiếu tay).
 5. Mỗi lần chia phần chênh CỦA LẦN NÀY theo dòng tồn đang có (thuật toán vòng 3; A1 chọn hướng 2 sau bản rà vòng 4 C5, 14/12/2026).
    Phần bị kẹp ở bước 3 ghi riêng ở khóa của chính dòng bị kẹp (ghi chú `posting_service.PO_CLAMP_NOTE`, vào chi phí). Lần tăng sau,
    phần dương chia cho một dòng còn hàng trước hết **hoàn** phần bị kẹp còn treo của dòng đó (đưa lại vào chi phí, cũng ghi chú kẹp),
    chỉ phần dư mới vào giá trị dòng. Sửa giá A → B → A khi tồn không đổi thì mọi dòng tồn và chi phí về như cũ (bản rà vòng 3 N6).
-   Hàng ra giữa hai lần sửa giá thì phần đã ghi đi theo hàng; lần sau chỉ chia trên phần còn lại (bản rà vòng 4 C5). Phần kẹp gắn
+   Hàng ra giữa hai lần sửa giá thì phần đã ghi đi theo hàng; lần sau chỉ chia trên phần còn lại (bản rà vòng 4 C5). Phần kẹp ghi
+   trước 15/12 ở dòng tồn khác nay không còn được chia nên không hoàn nữa. Phần kẹp gắn
    theo KHÓA dòng tồn (kho, thương hiệu, tình trạng, lô), không theo lượt hàng: chỉ bỏ qua khi lúc tăng giá dòng đó không còn hàng.
    Dòng hết hàng rồi nhập lại hàng khác cùng khóa thì phần kẹp cũ vẫn treo và được hoàn khi dòng nhận phần chia dương (bản rà vòng 5
    N19: số ra gần đúng hơn, không làm dòng âm).
@@ -49,6 +50,9 @@ ZERO = Decimal("0")
 CENT = Decimal("0.01")
 ONE = Decimal("1")
 REASON_VALUE = "DC_GIA_TRI"
+#  Chữ cũ của `posting_service.PO_CLAMP_NOTE` (14/12/2026, trước khi đổi câu cho đúng cả lần hoàn): phiếu ngầm đã ghi bằng chữ này
+#  vẫn tính là phần kẹp.
+_CLAMP_NOTE_BEFORE_1512 = "Phần giảm vượt giá trị dòng tồn: vào chi phí"
 
 
 def _dec(value) -> Decimal:
@@ -163,7 +167,7 @@ def _sum_clamped_by_row(db: Session, line_ids) -> dict[int, dict[tuple, Decimal]
     rows = (db.query(StockDocLine.ref_line_id, StockDoc.warehouse_id, StockDocLine.brand_id, StockDocLine.condition,
                      StockDocLine.lot_id, StockDocLine.amount, StockDocLine.expense_amount)
             .join(StockDoc, StockDoc.id == StockDocLine.doc_id)
-            .filter(StockDocLine.ref_line_id.in_(line_ids), StockDocLine.qty == 0, StockDocLine.note == PO_CLAMP_NOTE,
+            .filter(StockDocLine.ref_line_id.in_(line_ids), StockDocLine.qty == 0, StockDocLine.note.in_((PO_CLAMP_NOTE, _CLAMP_NOTE_BEFORE_1512)),
                     StockDoc.doc_type == int(StockDocType.ADJUSTMENT), StockDoc.status == int(StockDocStatus.POSTED),
                     StockDoc.reverses_doc_id.is_(None), StockDoc.is_auto.is_(True),
                     StockDoc.source_type == int(StockSourceType.PURCHASE_ORDER)).all())
@@ -205,15 +209,13 @@ def _split(doc: StockDoc, line: StockDocLine, delta: Decimal, rows: list[StockBa
     cùng phiếu nhập (để kẹp giá trị đúng khi hai dòng nhập cùng mã)."""
     from .posting_service import PO_CLAMP_NOTE, PO_EXPENSE_NOTE
 
-    receipt_qty = _dec(line.qty)
-    on_hand = sum((_dec(r.qty) for r in rows), ZERO)
-    kept = min(receipt_qty, on_hand)
-    stock_part = _money(delta * kept / receipt_qty) if receipt_qty > 0 and kept > 0 else ZERO
+    #  Chủ dự án chốt 15/12/2026 (hướng B, N2 kiểm thử lần 2): chỉ dòng tồn của CHÍNH phiếu nhập nhận phần chênh; dòng tồn khác
+    #  cùng mã cùng công ty (hàng ngoài ĐMH, hàng đã chuyển đi) không đổi giá trị.
     own = [r for r in rows if _is_own_row(r, doc, line)]
-    others = [r for r in rows if not _is_own_row(r, doc, line)]
-    own_take = min(kept, sum((_dec(r.qty) for r in own), ZERO))
-    takes = _take_by_qty(own, own_take) + _take_by_qty(others, kept - own_take)
-    takes = [(r, t) for r, t in takes if t > 0]
+    receipt_qty = _dec(line.qty)
+    kept = min(receipt_qty, sum((_dec(r.qty) for r in own), ZERO))
+    stock_part = _money(delta * kept / receipt_qty) if receipt_qty > 0 and kept > 0 else ZERO
+    takes = [(r, t) for r, t in _take_by_qty(own, kept) if t > 0]
     out: dict[int, list[dict]] = {}
     written = ZERO
     used = ZERO
