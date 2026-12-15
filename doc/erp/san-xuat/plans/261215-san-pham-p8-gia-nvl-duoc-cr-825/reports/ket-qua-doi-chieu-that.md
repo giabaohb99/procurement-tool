@@ -52,7 +52,7 @@ Kết quả: `uncovered` 1 (`MAU3123`, mã không có trong `tab_product`), `onl
 So với ngưỡng phase 02 mục 7:
 - `load_bom_rows` toàn bộ: 73 ms (dưới 100 ms, đạt) nhưng gấp **5,1 lần** bản cũ (ngưỡng dưới 3 lần, **không đạt về tỷ lệ**). Tính trên bản sao 1.000 định mức, máy local; cần đo lại trên bản sao dev sau P7b rồi quyết (ngưỡng tuyệt đối thoải mái, tỷ lệ chặt chỉ vì bản cũ rất nhanh).
 - Tác động giá: 78 ms, dưới 0,5 s (đạt, ngưỡng này nói 200 mã; ở đây chỉ 3 mã).
-- Số truy vấn: sáu hàm bằng nhau ở hai nguồn trừ `load_bom_rows` thêm 1 (tải bảng đơn vị, khi bật); `/bom-source` thêm 2 (đếm `uncovered`); `/impact` thêm 1. Phase 02 mục 7 ghi "mỗi hàm một truy vấn ở cả hai vị trí": `load_bom_rows` hiện hai truy vấn khi bật (kiểm: script T-01 đếm đúng 1 trên `reader.load_bom_rows` khi không có đơn vị cần đổi; ở đây có đổi đơn vị nên thêm bảng đơn vị). Đề nghị xác nhận đây là chủ ý.
+- Số truy vấn: sáu hàm bằng nhau ở hai nguồn trừ `load_bom_rows` thêm 1 (tải bảng đơn vị, khi bật); `/bom-source` thêm 2 (đếm `uncovered`); `/impact` thêm 1. Phase 02 mục 7 ghi "mỗi hàm một truy vấn ở cả hai vị trí": `load_bom_rows` hiện hai truy vấn khi bật (nhiều khả năng do tải bảng đơn vị qua `_unit_loader`; chưa kiểm riêng). Đề nghị xác nhận đây là chủ ý.
 - Chưa đo: Lịch sử mua hàng chế độ sản phẩm (ngưỡng 0,5 s) và Bảng giá VTBB (ngưỡng +20%), vì ngoài danh sách yêu cầu; cần đo ở bản sao dev.
 - Số đo bật trên DB `procurement` thật (11 bản): mọi hàm 9 đến 12 ms, không có ý nghĩa vì bảng gần rỗng; không dùng.
 

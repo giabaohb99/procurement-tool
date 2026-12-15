@@ -1,6 +1,7 @@
-import { TRANSIT_SHORTAGE_ACTION_CODE } from '@/shared/constants/statuses'
+import { STOCK_DOC_STATUS_CODE, TRANSIT_SHORTAGE_ACTION_CODE } from '@/shared/constants/statuses'
 import { formatQuantity } from '@/shared/utils/format-money'
-import type { StockDocLine, TransitLine, TransitReceivePayload } from '../types/stock-doc'
+import type { StockDocLine, TransitFollowup, TransitLine, TransitReceivePayload } from '../types/stock-doc'
+import type { Warehouse } from '../types/warehouse'
 import { toNumber } from './stock-doc-form'
 
 /**
@@ -127,4 +128,22 @@ export function summarizeReceive(rows: readonly ReceiveRow[], inputs: ReadonlyMa
     else inTransit += shortage
   }
   return { usable, defect, loss, inTransit }
+}
+
+/**
+ * Kho con phần dùng được của lần nhận gần nhất (phiếu nhận đã xác nhận, mới nhất trước). Khối `followups` chỉ có tên kho nhận
+ * nên dò theo tên trong các kho con của kho đến; tên trùng nhau thì không đoán.
+ */
+export function lastUsableSubId(
+  followups: readonly Pick<TransitFollowup, 'id' | 'to_warehouse_name' | 'posted_at' | 'status'>[],
+  usableSubs: readonly Pick<Warehouse, 'id' | 'name'>[],
+): number | null {
+  const posted = followups
+    .filter((item) => item.status === STOCK_DOC_STATUS_CODE.POSTED)
+    .sort((a, b) => (b.posted_at ?? '').localeCompare(a.posted_at ?? '') || b.id - a.id)
+  for (const item of posted) {
+    const matches = usableSubs.filter((w) => w.name === item.to_warehouse_name)
+    if (matches.length === 1) return matches[0].id
+  }
+  return null
 }

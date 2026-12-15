@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { SUB_WAREHOUSE_KIND_CODE, WAREHOUSE_TYPE_CODE } from '@/shared/constants/statuses'
-import { filterDestinationWarehouses, filterKeeperWarehouses, goesInTwoSteps, isSystemWarehouse, siteIdOf } from './destination-warehouse'
+import {
+  filterDestinationWarehouses,
+  filterKeeperWarehouses,
+  goesInTwoSteps,
+  isSystemWarehouse,
+  pickDestinationWarehouses,
+  siteIdOf,
+} from './destination-warehouse'
 
 //  Hai kho vật lý thường DEGOCT (10), AGRI (20), kho Đang vận chuyển (90), Kho cảng (95) và một kho cũ chưa xếp cấp (7).
 const warehouses = [
@@ -71,5 +78,42 @@ describe('filterKeeperWarehouses (L11)', () => {
 
   it('does not hand back the caller list itself', () => {
     expect(filterKeeperWarehouses(list, null)).not.toBe(list)
+  })
+})
+
+describe('pickDestinationWarehouses (phần A)', () => {
+  //  Thêm cờ dùng được / sổ kho cho bộ kho ở đầu tệp.
+  const full = warehouses.map((w) => ({ ...w, is_active: true, is_group: false, uses_stock_ledger: w.level === 2 }))
+
+  it('offers other physical sites and receivable subs, not the source site, system warehouses, Hủy or Giữ hộ', () => {
+    const ids = pickDestinationWarehouses(full, 11).map((w) => w.id)
+    expect(ids).toContain(20)
+    expect(ids).toContain(21)
+    expect(ids).toContain(12)
+    expect(ids).not.toContain(10)
+    expect(ids).not.toContain(13)
+    expect(ids).not.toContain(14)
+    expect(ids).not.toContain(90)
+    expect(ids).not.toContain(95)
+  })
+
+  //  Lỗi 15/12: kho con của Đang vận chuyển lọt vào ô khi danh sách truyền vào chỉ có kho con (kho cha bị lọc trước).
+  it('drops transit and port subs even though their parents are not receivable', () => {
+    const ids = pickDestinationWarehouses(full, 11).map((w) => w.id)
+    expect(ids).not.toContain(91)
+    expect(ids).not.toContain(96)
+  })
+
+  it('lists every normal site while the source is not picked yet', () => {
+    const ids = pickDestinationWarehouses(full, null).map((w) => w.id)
+    expect(ids).toContain(10)
+    expect(ids).toContain(20)
+  })
+
+  it('skips inactive sites and subs without the stock ledger', () => {
+    const rows = full.map((w) => (w.id === 20 ? { ...w, is_active: false } : w.id === 21 ? { ...w, uses_stock_ledger: false } : w))
+    const ids = pickDestinationWarehouses(rows, 11).map((w) => w.id)
+    expect(ids).not.toContain(20)
+    expect(ids).not.toContain(21)
   })
 })
