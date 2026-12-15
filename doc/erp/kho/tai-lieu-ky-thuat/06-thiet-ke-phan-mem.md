@@ -43,7 +43,7 @@ Theo khuôn chung của repo: mỗi phân hệ một thư mục, tệp `model`, 
 | | `product_codes.py` | Chỉ bộ mã tình trạng hàng `StockCondition`; tệp này phần Sản phẩm (duoc-CR-809) thêm năm bộ mã của mình vào sau |
 | `backend/app/modules/product/` | Sửa `model.py` | Thêm lớp `ProductBrand` đúng cột của kế hoạch duoc-CR-809, thêm `default_company_id` |
 | `backend/app/modules/catalog/` | Sửa `model.py`, `schema.py`, `controller.py` | 10 cột mới của danh mục kho |
-| | `reason_seed.py` | 37 loại nhập xuất nạp sẵn và hàm `ensure_stock_reasons` (chỉ chèn thêm); hai bản seed gọi mỗi lần khởi động |
+| | `reason_seed.py` | 38 loại nhập xuất nạp sẵn và hàm `ensure_stock_reasons` (chỉ chèn thêm); hai bản seed gọi mỗi lần khởi động |
 | | `references.py` | Khai các bảng kho mới vào sổ chặn xóa của kho, công ty, đơn vị tính |
 | | `product_fill.py` | Bù danh mục sản phẩm trước khi nạp tồn: điền đơn vị cho mã đang trống, khai mã còn thiếu |
 | `backend/app/modules/catalog/` | `warehouse_rules.py` | Luật danh mục kho: kho tổng, vòng lặp, cờ sổ mới, ngưng dùng; hàm lấy mọi kho con; hàm *kho chọn được khi mua hàng* |

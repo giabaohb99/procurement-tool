@@ -1,16 +1,14 @@
+import { DEFAULT_PRINT_TEMPLATE, PRINT_TEMPLATE_PARAM, PRINT_TEMPLATES } from '@/shared/print/print-modes'
+
 /**
  * Ô chọn "Mẫu in" của bản in Phiếu đề xuất mua hàng — bao-CR-546.
  *
  * Thay hai nhóm nút bật/tắt cũ ("Có chữ ký | Không chữ ký" và "Mẫu thường | Mẫu thuế"): nhóm
  * chữ ký biến mất khi chọn Mẫu thuế nên thanh nút nhảy, đại ca chê trông như giao diện cũ. Đại
  * ca chốt BA mẫu cố định trong một ô chọn; mỗi mẫu quy về đúng cặp cờ tờ phiếu đã dùng.
+ * bao-CR-810: ba mẫu chung dời sang `shared/print/print-modes.ts` (bản in phiếu kho dùng lại), ở đây nhập lại.
  */
-export const PRINT_TEMPLATES = [
-  { value: 'normal-signed', label: 'Mẫu thường – có chữ ký', taxMode: false, showSignature: true },
-  { value: 'normal-unsigned', label: 'Mẫu thường – không chữ ký', taxMode: false, showSignature: false },
-  //  Mẫu thuế để trống MỌI ô ký và thông tin người đề xuất — cờ chữ ký không còn nghĩa.
-  { value: 'tax', label: 'Mẫu thuế', taxMode: true, showSignature: false },
-] as const
+export { DEFAULT_PRINT_TEMPLATE, PRINT_TEMPLATE_PARAM, PRINT_TEMPLATES }
 
 /**
  * duoc-CR-777 (anh Được chốt 17/11/2026) — hai mẫu THU MUA, CHỈ có ở bản in YCMH mở từ ĐƠN MUA HÀNG
@@ -34,8 +32,6 @@ export interface PrintTemplateOption {
   taxMode: boolean
   showSignature: boolean
 }
-
-export const DEFAULT_PRINT_TEMPLATE: PrintTemplateValue = 'normal-signed'
 
 /** Mẫu in → hai cờ của tờ phiếu. Giá trị lạ (ô chọn trả chuỗi) thì về mẫu mặc định. */
 export function resolvePrintTemplate(value: string): { taxMode: boolean; showSignature: boolean } {
@@ -98,9 +94,6 @@ export const PRINT_LAYOUTS = [
 ] as const
 
 export type PrintLayout = (typeof PRINT_LAYOUTS)[number]['value']
-
-/** Tham số trên URL mang mẫu đang chọn sang trang in kia khi đổi kiểu bản in. */
-export const PRINT_TEMPLATE_PARAM = 'mau'
 
 const CHOICE_SEPARATOR = ':'
 

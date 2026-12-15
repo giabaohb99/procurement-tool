@@ -148,6 +148,15 @@ export const router = createBrowserRouter([
             errorElement: <RouteErrorPage />,
           },
           {
+            //  bao-CR-810 — bản in phiếu kho: tám mẫu, ba chế độ, công tắc In giá (phase-02 mục 13).
+            path: appRoutes.inventory.stockDocPrint(':id'),
+            lazy: guardedPrintLazy(appRoutes.inventory.stockDocPrint(':id'), async () => {
+              const { StockDocPrintPage } = await import('@/modules/inventory/pages/stock-doc-print-page')
+              return StockDocPrintPage
+            }),
+            errorElement: <RouteErrorPage />,
+          },
+          {
             path: appRoutes.finance.paymentRequestPrint(':id'),
             lazy: guardedPrintLazy(appRoutes.finance.paymentRequestPrint(':id'), async () => {
               const { PaymentRequestPrintPage } = await import('@/modules/finance/pages/payment-request-print-page')
