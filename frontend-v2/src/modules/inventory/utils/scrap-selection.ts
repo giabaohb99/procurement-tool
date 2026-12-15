@@ -1,6 +1,7 @@
 import { STOCK_OWNER_CODE } from '@/shared/constants/statuses'
 import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import type { ScrapDraftPayload } from '../types/stock-doc'
+import type { LookupSubRow } from '../types/stock-matrix'
 import type { SubStockRow, SubWarehouse, WarehouseSite } from '../types/warehouse-site'
 import { sortSubColumns } from './site-stock'
 import { getSubStockRowId } from './sub-stock-row'
@@ -87,6 +88,83 @@ export function toggleScrapPage(picks: readonly ScrapPick[], rows: readonly SubS
     return picks.filter((pick) => !pageKeys.has(pick.key))
   }
   return missing.reduce<ScrapPick[]>((acc, row) => toggleScrapPick(acc, row, subId), [...picks])
+}
+
+/**
+ * Màn 8 cách xem kho con với `by_stock_line=1`: đổi dòng tra cứu thành dòng tồn của kho con để dùng chung luật chọn và hộp lập
+ * phiếu với màn 2. Thiếu khóa dòng tồn (máy chủ cũ, dòng kho hệ thống) thì `null`.
+ */
+export function toScrapStockRow(row: LookupSubRow): SubStockRow | null {
+  if (!row.product_id || row.condition == null || row.owner_type == null) return null
+  return {
+    product_id: row.product_id,
+    product_code: row.product_code,
+    product_name: row.product_name ?? '',
+    brand_id: row.brand_id ?? null,
+    brand_name: row.brand_name ?? '',
+    unit_name: row.unit_name ?? '',
+    group_name: row.group_name ?? '',
+    condition: row.condition,
+    company_id: row.company_id ?? null,
+    lot_id: row.lot_id ?? null,
+    lot_code: row.lot_code ?? '',
+    owner_type: row.owner_type,
+    owner_id: row.owner_id ?? 0,
+    qty: Number(row.qty ?? 0),
+    avg_cost: row.avg_cost == null ? null : Number(row.avg_cost),
+    value: row.value == null ? null : Number(row.value),
+    last_in_date: row.last_in_date ?? null,
+    last_out_date: null,
+  }
+}
+
+/** Lý do một dòng của màn 8 không chọn được để chuyển hủy; `null` là chọn được. */
+export function getLookupScrapBlock(row: LookupSubRow): string | null {
+  if (row.site_kind && row.site_kind !== 'site') return 'Hàng ở kho hệ thống xử lý bằng Nhận hàng'
+  if (row.sub_kind === SUB_KIND.SCRAP) return 'Đã ở kho con Hủy'
+  if (row.sub_kind === SUB_KIND.HELD) return 'Hàng giữ hộ không chuyển vào Hủy của mình'
+  const stockRow = toScrapStockRow(row)
+  if (!row.sub_id || !stockRow) return 'Dòng chưa tách theo dòng tồn'
+  return getScrapRowBlock(stockRow)
+}
+
+/** Thêm hoặc bỏ một dòng của màn 8; dòng bị chặn thì giữ nguyên danh sách. */
+export function toggleLookupScrapPick(picks: readonly ScrapPick[], row: LookupSubRow): ScrapPick[] {
+  const stockRow = toScrapStockRow(row)
+  if (!stockRow || !row.sub_id) return [...picks]
+  const key = getSubStockRowId(stockRow)
+  const picked = picks.some((pick) => pick.key === key && pick.subId === row.sub_id)
+  //  Khóa dòng tồn không mang kho con: dòng cùng khóa ở kho con khác không được gỡ nhầm dòng đã chọn.
+  if (!picked && (getLookupScrapBlock(row) || isScrapMismatch(picks, row.sub_id, stockRow.company_id))) return [...picks]
+  return toggleScrapPick(picks, stockRow, row.sub_id)
+}
+
+/**
+ * Ô chọn đầu cột của màn 8: một trang có dòng của nhiều kho con, nên chỉ lấy dòng chọn được cùng kho con với dòng đã chọn (chưa
+ * chọn gì thì theo dòng chọn được đầu tiên), rồi theo luật của màn 2.
+ */
+export function toggleLookupScrapPage(picks: readonly ScrapPick[], rows: readonly LookupSubRow[]): ScrapPick[] {
+  const eligible = rows.filter((row) => !getLookupScrapBlock(row))
+  const subId = picks[0]?.subId ?? eligible[0]?.sub_id
+  if (!subId) return [...picks]
+  const stockRows = eligible
+    .filter((row) => row.sub_id === subId)
+    .map(toScrapStockRow)
+    .filter((row): row is SubStockRow => row !== null)
+  return toggleScrapPage(picks, stockRows, subId)
+}
+
+/** Kho vật lý và kho con của các dòng đã chọn ở màn 8 (hộp lập phiếu cần kho vật lý để tìm kho con Hủy). */
+export function findPickSite(
+  sites: readonly WarehouseSite[],
+  subId: number | undefined,
+): { site: WarehouseSite; sub: SubWarehouse } | null {
+  if (!subId) return null
+  for (const site of sites) {
+    const sub = site.subs.find((item) => item.id === subId)
+    if (sub) return { site, sub }
+  }
+  return null
 }
 
 /** Một dòng của hộp *Lập phiếu chuyển hủy*: dòng tồn và số người dùng đang gõ. */
