@@ -11,8 +11,8 @@ export function getSubStockRowId(row: SubStockRow): string {
     row.brand_id ?? 0,
     row.condition,
     row.company_id ?? 0,
-    row.lot_id ?? row.lot_code,
+    row.lot_id ?? 0,
     row.owner_type,
-    row.owner_id ?? 0,
+    row.owner_id,
   ].join('-')
 }

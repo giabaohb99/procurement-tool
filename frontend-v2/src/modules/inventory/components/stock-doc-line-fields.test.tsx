@@ -16,12 +16,17 @@ vi.mock('@/core/api', () => ({
   extractErrorMessage: () => 'lỗi',
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
-//  Ô chọn mã thay bằng nút chọn sẵn mã B chưa có thương hiệu: chỉ cần xem dòng nhận gì khi đổi mã.
+//  Ô chọn mã thay bằng hai nút chọn sẵn: mã B chưa có thương hiệu, mã C thương hiệu ABA (id 4). Chỉ cần xem dòng nhận gì.
 vi.mock('./stock-product-picker', () => ({
   StockProductPicker: ({ onPick }: { onPick: (p: Record<string, unknown>) => void }) => (
-    <button type="button" onClick={() => onPick({ id: 2, code: 'VT002', name: 'Mã B', unit: 'cái', brand_id: null })}>
-      Chọn mã B
-    </button>
+    <>
+      <button type="button" onClick={() => onPick({ id: 2, code: 'VT002', name: 'Mã B', unit: 'cái', brand_id: null })}>
+        Chọn mã B
+      </button>
+      <button type="button" onClick={() => onPick({ id: 3, code: 'VT003', name: 'Mã C', unit: 'cái', brand_id: 4 })}>
+        Chọn mã C
+      </button>
+    </>
   ),
 }))
 
@@ -201,13 +206,43 @@ describe('brand cell under the new brand rule (product brand, else DEGO)', () =>
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ product_id: 2, brand_id: null }))
   })
 
-  it('issue: switching to a product without brand also clears the brand of the previous product', async () => {
+  it('issue: a product without brand defaults to DEGO from the catalog, since its stock sits on the DEGO line', async () => {
     const user = userEvent.setup()
     const update = renderCell('product', emptyLine({ product_id: 1, product_code: 'VT001', brand_id: 4 }), undefined, {
       docType: STOCK_DOC_TYPE_CODE.ISSUE,
+      brands: BRANDS,
+    })
+    await user.click(screen.getByRole('button', { name: 'Chọn mã B' }))
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ product_id: 2, brand_id: 1 }))
+  })
+
+  it('transfer: a product with its own brand takes that brand, not DEGO', async () => {
+    const user = userEvent.setup()
+    const update = renderCell('product', emptyLine({ product_id: 1, product_code: 'VT001', brand_id: 1 }), undefined, {
+      docType: STOCK_DOC_TYPE_CODE.TRANSFER,
+      brands: BRANDS,
+    })
+    await user.click(screen.getByRole('button', { name: 'Chọn mã C' }))
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ product_id: 3, brand_id: 4 }))
+  })
+
+  it('adjustment: without the brand catalog (no product.read) the brand stays empty instead of guessing an id', async () => {
+    const user = userEvent.setup()
+    const update = renderCell('product', emptyLine({ product_id: 1, product_code: 'VT001', brand_id: 4 }), undefined, {
+      docType: STOCK_DOC_TYPE_CODE.ADJUSTMENT,
     })
     await user.click(screen.getByRole('button', { name: 'Chọn mã B' }))
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ product_id: 2, brand_id: null }))
+  })
+
+  it('issue: Chưa có thương hiệu stays pickable for old stock lines without brand', async () => {
+    const user = userEvent.setup()
+    const update = renderCell('brand', emptyLine({ brand_id: 1 }), undefined, { docType: STOCK_DOC_TYPE_CODE.ISSUE, brands: BRANDS })
+    await user.click(screen.getByRole('combobox', { name: 'Thương hiệu dòng 1' }))
+    const options = await screen.findAllByRole('option')
+    expect(options.map((o) => o.textContent)).toEqual(['Chưa có thương hiệu', 'DEGO', 'ABA'])
+    await user.click(screen.getByRole('option', { name: 'Chưa có thương hiệu' }))
+    expect(update).toHaveBeenCalledWith({ brand_id: null })
   })
 
   it('transfer: the empty item of the receiving brand reads Giữ thương hiệu nguồn', async () => {

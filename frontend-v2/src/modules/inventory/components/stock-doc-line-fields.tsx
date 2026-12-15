@@ -22,7 +22,7 @@ import {
   usesEntryUnit,
   type LineStockView,
 } from '../utils/stock-doc-form'
-import { KEEP_SOURCE_BRAND_LABEL, NO_BRAND_LABEL, RECEIPT_BRAND_HINT } from '../utils/stock-brand'
+import { findDefaultBrandId, KEEP_SOURCE_BRAND_LABEL, NO_BRAND_LABEL, RECEIPT_BRAND_HINT } from '../utils/stock-brand'
 import { CountedQtyInput } from './counted-qty-input'
 import { SignedNumberInput } from './signed-number-input'
 import { StockProductPicker } from './stock-product-picker'
@@ -249,9 +249,10 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
               product_code: product.code,
               product_name: product.name,
               unit_name: product.unit,
-              //  Thương hiệu theo mã mới (mục 5 tệp 05), người lập đổi được; mã mới chưa có thì về trống, không giữ thương hiệu
-              //  của mã cũ. Phiếu nhập: máy chủ điền theo mã (luật L3); phiếu khác: người lập chọn dòng tồn đúng.
-              brand_id: product.brand_id ?? null,
+              //  Thương hiệu theo mã mới (mục 5 tệp 05), người lập đổi được; không giữ thương hiệu của mã cũ. Mã chưa có thương
+              //  hiệu: phiếu nhập để trống cho máy chủ điền (luật L3); phiếu xuất / chuyển / điều chỉnh lấy DEGO vì mọi tồn của
+              //  mã như vậy đã nằm ở dòng DEGO, để trống thì máy chủ báo thiếu tồn. Mục *Chưa có thương hiệu* vẫn chọn tay được.
+              brand_id: product.brand_id ?? (layout.receipt ? null : findDefaultBrandId(brands)),
             })
           }
         />

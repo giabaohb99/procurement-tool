@@ -205,6 +205,7 @@ export const PENDING_ROW: SubStockRow = {
   group_name: '',
   condition: 4,
   company_id: 1,
+  lot_id: 31,
   lot_code: 'L2611',
   owner_type: 1,
   owner_id: 0,
