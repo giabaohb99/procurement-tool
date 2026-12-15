@@ -634,9 +634,12 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
         return True
     #  Lần giao đã xóa: dựng lần giao thay thế cho phần chênh âm, và cho phần dư dương còn lại sau khi hủy phiếu mã 3 (dòng
     #  *phần còn lại*: hàng đó vẫn nằm trong kho, phải nhập lại được).
-    gone_ok = total < 0 or all(int(r.cause) == int(ReceiptDeltaCause.REMAINDER) for r in rows)
-    po, delivery, item, warehouse, product, company_id = _load_group_context(db, po_id, delivery_id, warehouse_code, rows,
-                                                                             allow_gone=gone_ok, incoming=total > 0)
+    remainder_only = all(int(r.cause) == int(ReceiptDeltaCause.REMAINDER) for r in rows)
+    gone_ok = total < 0 or remainder_only
+    #  Dòng *phần còn lại* là hàng đã nằm trong kho từ trước (hủy phiếu cũ rồi nhập lại phần giữ): không kiểm kho nhận, kể
+    #  cả khi kho đã đổi sang Hủy / ngưng dùng sau đó, không thì sổ trừ cả phiếu cũ mà không nhập lại (bản rà H).
+    po, delivery, item, warehouse, product, company_id = _load_group_context(
+        db, po_id, delivery_id, warehouse_code, rows, allow_gone=gone_ok, incoming=total > 0 and not remainder_only)
     when = max(r.receipt_date for r in rows)
     if total > 0:
         doc = _create_auto_doc(db, po, delivery, item, warehouse, product, company_id, total, when, actor_id, decrease=False)
