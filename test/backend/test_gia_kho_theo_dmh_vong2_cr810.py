@@ -1,7 +1,7 @@
 """bao-CR-810 phần A, D18 + D19 sửa theo bản rà `reports/ra-ma-d18-d19-n4.md` (A1 chốt 14/12/2026).
 
-- C1: hàng đã chuyển sang kho / kho con khác vẫn là còn tồn. Phần còn tồn = min(số nhập, tổng tồn của mã ở mọi kho cùng công ty),
-  chia cho các dòng tồn đang có hàng theo số lượng; phần còn lại vào chi phí.
+- C1 (đã thay bằng hướng B, chủ dự án chốt 15/12/2026): phần chênh chỉ chia cho dòng tồn của chính phiếu nhập; hàng đã chuyển sang
+  kho / kho con khác tính như đã đi, phần của nó vào chi phí. Các bài dưới đã sửa số theo luật mới.
 - C2: giá mua gần nhất chỉ lấy ĐMH đã duyệt, cùng công ty với phiếu.
 - Lỗi nhỏ: lệch dưới 1 đồng không lập phiếu ngầm (1); phiếu điều chỉnh lập tay không bị máy bù (2); sao chép phiếu bỏ ô tiền (3);
   không xếp theo cột tiền khi thiếu quyền (4); trả nhà cung cấp theo giá hiện tại (5); phiếu hủy của phiếu ngầm lấy ngày hôm nay (6);
@@ -63,16 +63,18 @@ def _receipt_line(env, doc):
 
 # ── C1: hàng đã chuyển vẫn là còn tồn ───────────────────────────────────────────────────────────────────────────────
 
-def test_chuyen_het_sang_kho_khac_roi_sua_gia_vao_gia_tri_ton(env):
+def test_chuyen_het_sang_kho_khac_roi_sua_gia_vao_chi_phi(env):
+    """Hướng B (chủ dự án chốt 15/12/2026): hàng đã chuyển hết sang kho khác tính như đã đi, phần chênh vào chi phí ở kho của
+    phiếu nhập; dòng ở kho nhận giữ nguyên (bản vòng 2 cộng 12.000 vào BS)."""
     po, item, doc = _received(env)
     move = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "60"}], to_warehouse_id=env.kho_2.id)
     assert post(env, move).posted
     assert _set_price(env, item, 1200) == 1
     (adjust,) = _auto_docs(env, po)
     (line,) = _lines(env, adjust)
-    assert adjust.warehouse_id == env.kho_2.id                     # phiếu ngầm lập ở kho đang có hàng
-    assert (line.amount, line.expense_amount, line.ref_line_id) == (12000, 0, _receipt_line(env, doc).id)
-    assert balance(env, warehouse=env.kho_2)[:2] == (60, 72000)
+    assert adjust.warehouse_id == env.kho.id                       # phiếu ngầm lập ở kho của phiếu nhập
+    assert (line.amount, line.expense_amount, line.ref_line_id) == (0, 12000, _receipt_line(env, doc).id)
+    assert balance(env, warehouse=env.kho_2)[:2] == (60, 60000)
     assert balance(env)[:2] == (0, 0)
 
 
@@ -80,26 +82,25 @@ def test_chuyen_mot_phan_va_xuat_mot_phan_chia_theo_so_luong(env):
     po, item, doc = _received(env)
     move = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "30"}], to_warehouse_id=env.kho_2.id)
     assert post(env, move).posted
-    _, result = issue(env, 20)                                     # HL còn 10, BS 30: còn tồn 40 / 60
+    _, result = issue(env, 20)                                     # HL còn 10, BS 30
     assert result.posted
     assert _set_price(env, item, 1300) == 1                        # chênh 60 × 300 = 18.000
-    docs = {d.warehouse_id: d for d in _auto_docs(env, po)}
-    assert set(docs) == {env.kho.id, env.kho_2.id}
-    hl = [(ln.amount, ln.expense_amount) for ln in _lines(env, docs[env.kho.id])]
-    bs = [(ln.amount, ln.expense_amount) for ln in _lines(env, docs[env.kho_2.id])]
-    assert bs == [(9000, 0)]                                       # 12.000 vào tồn × 30 / 40
-    assert hl == [(3000, 0), (0, 6000)]                            # 12.000 × 10 / 40; 20 đã xuất × 300 vào chi phí
-    assert balance(env)[:2] == (10, 13000) and balance(env, warehouse=env.kho_2)[:2] == (30, 39000)
+    #  Hướng B (15/12/2026): chỉ 10 cái còn ở dòng của chính phiếu nhập nhận phần chênh; 30 cái đã chuyển và 20 cái đã xuất vào
+    #  chi phí (bản vòng 2: BS +9.000, chi phí 6.000).
+    (adjust,) = _auto_docs(env, po)
+    assert adjust.warehouse_id == env.kho.id
+    assert [(ln.amount, ln.expense_amount) for ln in _lines(env, adjust)] == [(3000, 0), (0, 15000)]
+    assert balance(env)[:2] == (10, 13000) and balance(env, warehouse=env.kho_2)[:2] == (30, 30000)
     assert _set_price(env, item, 1300) == 0                        # gọi lại không cộng đôi
 
 
-def test_huy_phieu_nhap_huy_phieu_ngam_o_moi_kho(env):
+def test_huy_phieu_nhap_huy_luon_phieu_ngam(env):
     po, item, doc = _received(env)
     move = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "30"}], to_warehouse_id=env.kho_2.id)
     assert post(env, move).posted
     _set_price(env, item, 1200)
     adjusts = _auto_docs(env, po)
-    assert len(adjusts) == 2
+    assert len(adjusts) == 1                                       # hướng B: một phiếu ngầm ở kho của phiếu nhập
     assert cancel(env, move).posted                                # hàng về lại HL rồi mới hủy được phiếu nhập
     result = cancel(env, doc)
     assert result.posted, [i.message for i in result.errors]

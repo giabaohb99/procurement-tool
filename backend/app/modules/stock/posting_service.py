@@ -38,7 +38,8 @@ PO_EXPENSE_NOTE = "Phần hàng đã xuất: vào chi phí"
 #  kẹp. Tách khỏi `PO_EXPENSE_NOTE` vì dòng chi phí của hàng đã xuất nằm ở khóa dòng tồn của chính lần nhận: chung một ghi chú thì
 #  lần tăng giá sau không phân biệt được phần nào là phần bị kẹp cần hoàn về dòng, phần nào là của hàng đã đi (bản rà D18/D19 vòng 4
 #  C5, A1 chọn cách tách 14/12/2026).
-PO_CLAMP_NOTE = "Phần giảm vượt giá trị dòng tồn: vào chi phí"
+#  Một ghi chú cho cả hai chiều: lần giảm ghi phần vượt (số âm), lần tăng ghi phần hoàn lại (số dương); bản rà kiểm thử N1, 15/12.
+PO_CLAMP_NOTE = "Phần kẹp ở dòng tồn (giảm vượt giá trị hoặc hoàn lại): vào chi phí"
 
 CENT = Decimal("0.01")
 COST_STEP = Decimal("0.0001")
@@ -395,7 +396,7 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
                 ref = ref_lines.get(line.ref_line_id) if line.ref_line_id else None
                 ref_qty = _dec(ref.qty) if ref is not None else ZERO
                 if po_split:
-                    #  Máy đã chia theo tổng tồn của mã ở mọi kho cùng công ty (bản rà D18/D19 C1, A1 chốt 14/12).
+                    #  Máy đã chia sẵn (`po_price_sync`, hướng B 15/12: chỉ dòng tồn của chính phiếu nhập); dòng ghi chú chi phí / kẹp vào chi phí.
                     ratio = ZERO if (line.note or "") in (PO_EXPENSE_NOTE, PO_CLAMP_NOTE) or have_qty <= 0 else Decimal("1")
                 elif ref_qty > 0:
                     ratio = min(Decimal("1"), have_qty / ref_qty)

@@ -113,12 +113,14 @@ def test_gia_giam_dong_khac_khong_du_gia_tri_thi_phan_vuot_vao_chi_phi(env):
     assert _set_price(env, item, 0) == 0                            # gọi lại không lập thêm
 
 
-def test_chuyen_het_sang_kho_khac_van_chia_theo_so_luong(env):
+def test_chuyen_het_sang_kho_khac_thi_phan_chenh_vao_chi_phi(env):
+    """Hướng B (chủ dự án chốt 15/12/2026): hàng đã chuyển đi không nhận phần chênh (bản vòng 3: BS 72.000)."""
     po, item, _ = _received(env)
     move = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "60"}], to_warehouse_id=env.kho_2.id)
     assert post(env, move).posted
     assert _set_price(env, item, 1200) == 1
-    assert balance(env, warehouse=env.kho_2)[:2] == (60, 72000)
+    assert balance(env, warehouse=env.kho_2)[:2] == (60, 60000)
+    assert _total(_auto_lines(env, po)) == 12000
 
 
 # ── N3, N4 ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -173,19 +175,21 @@ def _failure_logs(env, po):
                                          AuditLog.action == "stock_sync_failed").all()
 
 
-def test_mot_kho_loi_cac_kho_khac_van_ghi_va_co_nhat_ky_tren_dmh(env, monkeypatch):
+def test_kho_loi_thi_co_nhat_ky_tren_dmh_va_lan_sau_bu_du(env, monkeypatch):
+    """Hướng B (15/12/2026): phiếu ngầm chỉ còn ở kho của phiếu nhập, nên kho đó lỗi thì lần này không ghi gì, ĐMH có nhật ký;
+    lần lưu sau ghi đủ. (Bản vòng 3 thử *một kho lỗi, kho khác vẫn ghi*: nay mỗi phiếu nhập chỉ một kho.)"""
     po, item, _ = _received(env)
     move = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "30"}], to_warehouse_id=env.kho_2.id)
     assert post(env, move).posted
-    _fail_at(monkeypatch, env.kho_2.id)
-    assert _set_price(env, item, 1200) == 1
-    lines = _auto_lines(env, po)
-    assert {w for w, _, _ in lines} == {env.kho.id}                 # HL vẫn ghi phần của mình
-    assert balance(env)[:2] == (30, 36000)
+    _fail_at(monkeypatch, env.kho.id)
+    assert _set_price(env, item, 1200) == 0
+    assert _auto_lines(env, po) == []
+    assert balance(env)[:2] == (30, 30000)
     (log,) = _failure_logs(env, po)
-    assert "Kho đang khóa sổ" in log.message and env.kho_2.name in log.message
+    assert "Kho đang khóa sổ" in log.message and env.kho.name in log.message
     monkeypatch.undo()
-    assert _set_price(env, item, 1200) == 1                         # lần lưu sau bù phần còn thiếu
+    assert _set_price(env, item, 1200) == 1                         # lần lưu sau bù đủ
+    assert balance(env)[:2] == (30, 36000) and balance(env, warehouse=env.kho_2)[:2] == (30, 30000)
     assert _total(_auto_lines(env, po)) == 12000
 
 

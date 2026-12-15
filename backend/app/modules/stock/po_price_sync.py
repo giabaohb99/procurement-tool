@@ -5,30 +5,39 @@ Giai đoạn đầu không ai sửa giá trên phiếu kho; giá trị hàng nh�
 giá trị*, mỗi dòng `qty = 0` trỏ dòng nhập gốc, `amount` là phần chênh) cho từng phiếu nhập theo ĐMH đã xác nhận, chưa hủy, rồi
 xác nhận ngay.
 
-Chia phần chênh (A1 chốt 14/12/2026, bản rà D18/D19 vòng 2 C3 + N1):
-1. Phần còn tồn = phần chênh × min(số nhập, tổng tồn hiện tại của mã ở mọi kho con cùng công ty, hàng của mình) / số nhập. Kho Lỗi,
-   kho Hủy vẫn tính là còn tồn (N2, A1 giữ luật *mọi kho con*). Phần còn lại vào chi phí.
-2. Phần còn tồn vào **dòng tồn của chính phiếu nhập trước** (tối đa số nhập); còn thiếu mới chia theo số lượng cho các dòng tồn
-   khác cùng công ty (hàng đã chuyển đi). Không lần theo từng phiếu chuyển.
+Chia phần chênh (A1 chốt 14/12/2026, bản rà D18/D19 vòng 2 C3 + N1; chủ dự án chốt lại mục 1, 2 ngày 15/12/2026, hướng B):
+1. Phần còn tồn = phần chênh × tỷ lệ còn lại của dòng tồn của CHÍNH phiếu nhập (cùng kho, thương hiệu, tình trạng, lô với dòng
+   nhập): số còn = số nhập × min(1, tồn hiện tại của dòng tồn / tổng số nhập của MỌI dòng nhập theo ĐMH này vào cùng dòng tồn đó).
+   Một dòng ĐMH giao nhiều lần (hoặc hai dòng nhập một phiếu) vào cùng dòng tồn thì các lần chia nhau hàng còn lại theo số nhập,
+   không lần nào coi trọn dòng tồn là của mình (bản rà vòng 6 C1). Phần còn lại (hàng đã xuất, đã chuyển đi) vào chi phí.
+2. Phần còn tồn chia theo số lượng trong các dòng tồn đó. Dòng tồn khác cùng mã cùng công ty (hàng ngoài ĐMH ở kho khác, hàng đã
+   chuyển sang kho khác) KHÔNG đổi giá trị. Không lần theo từng phiếu chuyển (để sau).
 3. Giá giảm: mỗi dòng tồn chỉ giảm tới hết giá trị đang có (không âm); phần vượt vào chi phí.
 4. Bất biến: vào tồn + vào chi phí = phần chênh (= (giá mới − giá cũ) × số nhập khi chưa có phiếu tay).
 5. Mỗi lần chia phần chênh CỦA LẦN NÀY theo dòng tồn đang có (thuật toán vòng 3; A1 chọn hướng 2 sau bản rà vòng 4 C5, 14/12/2026).
    Phần bị kẹp ở bước 3 ghi riêng ở khóa của chính dòng bị kẹp (ghi chú `posting_service.PO_CLAMP_NOTE`, vào chi phí). Lần tăng sau,
    phần dương chia cho một dòng còn hàng trước hết **hoàn** phần bị kẹp còn treo của dòng đó (đưa lại vào chi phí, cũng ghi chú kẹp),
    chỉ phần dư mới vào giá trị dòng. Sửa giá A → B → A khi tồn không đổi thì mọi dòng tồn và chi phí về như cũ (bản rà vòng 3 N6).
-   Hàng ra giữa hai lần sửa giá thì phần đã ghi đi theo hàng; lần sau chỉ chia trên phần còn lại (bản rà vòng 4 C5). Phần kẹp gắn
+   Hàng ra giữa hai lần sửa giá thì phần đã ghi đi theo hàng; lần sau chỉ chia trên phần còn lại (bản rà vòng 4 C5). Phần kẹp ghi
+   trước 15/12 ở dòng tồn khác nay không còn được chia nên không hoàn nữa. Phần kẹp gắn
    theo KHÓA dòng tồn (kho, thương hiệu, tình trạng, lô), không theo lượt hàng: chỉ bỏ qua khi lúc tăng giá dòng đó không còn hàng.
    Dòng hết hàng rồi nhập lại hàng khác cùng khóa thì phần kẹp cũ vẫn treo và được hoàn khi dòng nhận phần chia dương (bản rà vòng 5
    N19: số ra gần đúng hơn, không làm dòng âm).
-Mỗi kho một phiếu ngầm; dòng chi phí mang ghi chú `posting_service.PO_EXPENSE_NOTE` ở kho của phiếu nhập. Dòng sổ cũ không sửa.
+6. Giới hạn đã biết của hướng B (bản rà vòng 6 N1, để hướng C *lần theo phiếu chuyển* xử lý): hàng chuyển đi rồi chuyển về cùng
+   dòng tồn thì giá trị không về đúng giá ĐMH. Ví dụ 60 cái giá 1.000 ở HL; chuyển hết sang BS; sửa giá 1.200 (12.000 vào chi phí
+   vì hàng đã đi); chuyển 60 cái về HL (60.000); sửa về 1.000: HL 60 cái còn 48.000 (800 / cái), chi phí +12.000. Bất biến, không âm,
+   sổ khớp vẫn giữ.
+Mỗi phiếu nhập một phiếu ngầm, ở kho của phiếu nhập (dòng vào tồn, dòng kẹp và dòng chi phí `posting_service.PO_EXPENSE_NOTE`). Dòng
+sổ cũ không sửa.
 
 Phần chênh = giá trị theo giá ĐMH hiện tại − (giá trị lúc nhập + các phiếu NGẦM theo ĐMH đã xác nhận trỏ vào dòng đó). Phiếu điều
 chỉnh người lập tay không tính vào và không bị máy bù lại. Chênh dưới 1 đồng thì bỏ qua (lệch do làm tròn). Tính lại từ đầu mỗi lần
-nên gọi bao nhiêu lần cũng đúng; khóa phiếu nhập rồi khóa ghi các dòng tồn của mã theo CÙNG thứ tự khóa với hàm xác nhận phiếu
+nên gọi bao nhiêu lần cũng đúng; khóa phiếu nhập rồi khóa ghi các dòng tồn của mã ở kho của phiếu nhập theo CÙNG thứ tự khóa với hàm xác nhận phiếu
 (`BalanceKey.order`, bản rà vòng 3 N7) trước khi tính; kẹt khóa thì như ghi cùng lúc (`ConcurrentWrite`), thử lại.
 
 Móc ở `po_receipt_sync.sync_po` và cuối các hàm sửa giá của ĐMH, SAU commit của ĐMH; tự commit từng phiếu, nuốt mọi lỗi: không bao
-giờ chặn việc của Thu mua. Một kho không ghi được thì bỏ kho đó, các kho khác vẫn ghi (L2a); lần lưu đơn sau tính lại phần còn
+giờ chặn việc của Thu mua. Phiếu ngầm của một phiếu nhập không ghi được thì bỏ qua phiếu đó, các phiếu nhập khác của ĐMH vẫn ghi
+(L2a; vòng `skip` theo kho giữ lại phòng khi về sau một phiếu nhập có phiếu ngầm ở nhiều kho); lần lưu đơn sau tính lại phần còn
 thiếu. Mỗi lần không ghi được: log `app.stock.po_price_sync` mức warning + một dòng nhật ký `stock_sync_failed` vào chính ĐMH (L2b,
 A1 chọn A); nơi gọi trong cùng yêu cầu dùng `failed_since` để nối câu báo cho người bấm.
 """
@@ -49,6 +58,9 @@ ZERO = Decimal("0")
 CENT = Decimal("0.01")
 ONE = Decimal("1")
 REASON_VALUE = "DC_GIA_TRI"
+#  Chữ cũ của `posting_service.PO_CLAMP_NOTE` (14/12/2026, trước khi đổi câu cho đúng cả lần hoàn): phiếu ngầm đã ghi bằng chữ này
+#  vẫn tính là phần kẹp.
+_CLAMP_NOTE_BEFORE_1512 = "Phần giảm vượt giá trị dòng tồn: vào chi phí"
 
 
 def _dec(value) -> Decimal:
@@ -122,8 +134,10 @@ def _build_row_key(row) -> tuple:
     return (row.warehouse_id, row.brand_id, int(row.condition or 1), row.lot_id)
 
 
-def _lock_on_hand(db: Session, company_id: int, product_ids: set[int]) -> dict[int, list[StockBalance]]:
-    """Các dòng tồn đang có hàng của các mã, hàng của mình, ở mọi kho cùng công ty; khóa ghi từng dòng theo `BalanceKey.order`
+def _lock_on_hand(db: Session, company_id: int, product_ids: set[int],
+                  warehouse_id: int | None = None) -> dict[int, list[StockBalance]]:
+    """Các dòng tồn đang có hàng của các mã, hàng của mình, cùng công ty (`warehouse_id`: chỉ kho đó, như phiếu ngầm của một phiếu
+    nhập theo hướng B, bản rà vòng 6 G1; trống là mọi kho); khóa ghi từng dòng theo `BalanceKey.order`
     như `posting_service._lock_balances` (bản rà vòng 3 N7: khóa theo id lệch thứ tự với phiếu chuyển cùng mã dễ kẹt khóa). Một
     lần khóa ghi, không đọc trước rồi khóa sau (bản rà vòng 2 N5). Kẹt khóa: `ConcurrentWrite`."""
     from sqlalchemy.exc import OperationalError
@@ -135,7 +149,8 @@ def _lock_on_hand(db: Session, company_id: int, product_ids: set[int]) -> dict[i
                      StockBalance.brand_id, StockBalance.condition, StockBalance.lot_id, StockBalance.owner_type,
                      StockBalance.owner_id)
             .filter(StockBalance.company_id == company_id, StockBalance.product_id.in_(product_ids or {0}),
-                    StockBalance.owner_type == int(StockOwner.OWN), StockBalance.qty > 0).all())
+                    StockBalance.owner_type == int(StockOwner.OWN), StockBalance.qty > 0,
+                    *([StockBalance.warehouse_id == warehouse_id] if warehouse_id else [])).all())
     ordered = sorted(keys, key=lambda k: BalanceKey(k.company_id, k.warehouse_id, k.product_id, k.brand_id, int(k.condition or 1),
                                                     k.lot_id, int(k.owner_type), int(k.owner_id or 0)).order())
     out: dict[int, list[StockBalance]] = {}
@@ -163,7 +178,7 @@ def _sum_clamped_by_row(db: Session, line_ids) -> dict[int, dict[tuple, Decimal]
     rows = (db.query(StockDocLine.ref_line_id, StockDoc.warehouse_id, StockDocLine.brand_id, StockDocLine.condition,
                      StockDocLine.lot_id, StockDocLine.amount, StockDocLine.expense_amount)
             .join(StockDoc, StockDoc.id == StockDocLine.doc_id)
-            .filter(StockDocLine.ref_line_id.in_(line_ids), StockDocLine.qty == 0, StockDocLine.note == PO_CLAMP_NOTE,
+            .filter(StockDocLine.ref_line_id.in_(line_ids), StockDocLine.qty == 0, StockDocLine.note.in_((PO_CLAMP_NOTE, _CLAMP_NOTE_BEFORE_1512)),
                     StockDoc.doc_type == int(StockDocType.ADJUSTMENT), StockDoc.status == int(StockDocStatus.POSTED),
                     StockDoc.reverses_doc_id.is_(None), StockDoc.is_auto.is_(True),
                     StockDoc.source_type == int(StockSourceType.PURCHASE_ORDER)).all())
@@ -173,6 +188,31 @@ def _sum_clamped_by_row(db: Session, line_ids) -> dict[int, dict[tuple, Decimal]
         bucket = totals.setdefault(ref, {})
         bucket[key] = bucket.get(key, ZERO) + _dec(amount) + _dec(expense)
     return {ref: {key: -total for key, total in bucket.items() if total < 0} for ref, bucket in totals.items()}
+
+
+def _sum_receipt_qty_by_key(db: Session, delivery_ids: set[int]) -> dict[tuple, Decimal]:
+    """Tổng số nhập của MỌI dòng nhập theo ĐMH (mọi phiếu nhập đã xác nhận, chưa hủy, có giá theo ĐMH; hàng của mình) theo khóa dòng
+    tồn (công ty, kho, mã, thương hiệu, tình trạng, lô). Để các lần nhận cùng vào một dòng tồn chia nhau hàng còn lại (vòng 6 C1)."""
+    from .po_receipt_sync import _PRICED_MODES
+
+    if not delivery_ids:
+        return {}
+    rows = (db.query(StockDoc.company_id, StockDoc.warehouse_id, StockDocLine.product_id, StockDocLine.brand_id,
+                     StockDocLine.condition, StockDocLine.lot_id, StockDocLine.qty)
+            .join(StockDoc, StockDoc.id == StockDocLine.doc_id)
+            .filter(StockDocLine.source_line_id.in_(delivery_ids), StockDocLine.owner_type == int(StockOwner.OWN),
+                    StockDocLine.qty > 0, StockDoc.doc_type == int(StockDocType.RECEIPT),
+                    StockDoc.status == int(StockDocStatus.POSTED), StockDoc.reverses_doc_id.is_(None),
+                    StockDoc.po_sync_mode.in_(_PRICED_MODES)).all())
+    out: dict[tuple, Decimal] = {}
+    for company_id, warehouse_id, product_id, brand_id, condition, lot_id, qty in rows:
+        key = (company_id, warehouse_id, product_id, brand_id, int(condition or 1), lot_id)
+        out[key] = out.get(key, ZERO) + _dec(qty)
+    return out
+
+
+def _receipt_key(doc: StockDoc, line: StockDocLine) -> tuple:
+    return (doc.company_id, doc.warehouse_id, line.product_id, line.brand_id, int(line.condition or 1), line.lot_id)
 
 
 def _is_own_row(row: StockBalance, doc: StockDoc, line: StockDocLine) -> bool:
@@ -198,22 +238,24 @@ def _build_balance_item(row: StockBalance, line: StockDocLine, amount: Decimal, 
 
 
 def _split(doc: StockDoc, line: StockDocLine, delta: Decimal, rows: list[StockBalance], clamped: dict[tuple, Decimal],
-           planned: dict[int, Decimal]) -> dict[int, list[dict]]:
+           planned: dict[int, Decimal], received_into_key: Decimal) -> dict[int, list[dict]]:
     """Chia phần chênh của LẦN NÀY của một dòng nhập: kho -> các dòng phiếu ngầm (luật ở đầu tệp).
 
     `clamped`: khóa dòng tồn -> phần bị kẹp còn treo của dòng nhập này. `planned`: id dòng tồn -> phần đã chia cho dòng đó trong
-    cùng phiếu nhập (để kẹp giá trị đúng khi hai dòng nhập cùng mã)."""
+    cùng phiếu nhập (để kẹp giá trị đúng khi hai dòng nhập cùng mã). `received_into_key`: tổng số nhập của mọi dòng nhập theo ĐMH
+    này vào cùng dòng tồn (`_sum_receipt_qty_by_key`)."""
     from .posting_service import PO_CLAMP_NOTE, PO_EXPENSE_NOTE
 
-    receipt_qty = _dec(line.qty)
-    on_hand = sum((_dec(r.qty) for r in rows), ZERO)
-    kept = min(receipt_qty, on_hand)
-    stock_part = _money(delta * kept / receipt_qty) if receipt_qty > 0 and kept > 0 else ZERO
+    #  Chủ dự án chốt 15/12/2026 (hướng B, N2 kiểm thử lần 2): chỉ dòng tồn của CHÍNH phiếu nhập nhận phần chênh; dòng tồn khác
+    #  cùng mã cùng công ty (hàng ngoài ĐMH, hàng đã chuyển đi) không đổi giá trị.
     own = [r for r in rows if _is_own_row(r, doc, line)]
-    others = [r for r in rows if not _is_own_row(r, doc, line)]
-    own_take = min(kept, sum((_dec(r.qty) for r in own), ZERO))
-    takes = _take_by_qty(own, own_take) + _take_by_qty(others, kept - own_take)
-    takes = [(r, t) for r, t in takes if t > 0]
+    receipt_qty = _dec(line.qty)
+    own_qty = sum((_dec(r.qty) for r in own), ZERO)
+    #  Vòng 6 C1: các dòng nhập cùng vào một dòng tồn chia nhau hàng còn lại theo số nhập.
+    received = max(received_into_key, receipt_qty)
+    kept = receipt_qty * min(ONE, own_qty / received) if received > 0 else ZERO
+    stock_part = _money(delta * kept / receipt_qty) if receipt_qty > 0 and kept > 0 else ZERO
+    takes = [(r, t) for r, t in _take_by_qty(own, kept) if t > 0]
     out: dict[int, list[dict]] = {}
     written = ZERO
     used = ZERO
@@ -287,13 +329,14 @@ def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int,
             deltas.append((line, delta))
     if not deltas:
         return False
-    on_hand = _lock_on_hand(db, doc.company_id, {line.product_id for line, _ in deltas})
+    on_hand = _lock_on_hand(db, doc.company_id, {line.product_id for line, _ in deltas}, doc.warehouse_id)
     clamped = _sum_clamped_by_row(db, [line.id for line, _ in deltas])
+    received = _sum_receipt_qty_by_key(db, delivery_ids)
     planned: dict[int, Decimal] = {}
     by_warehouse: dict[int, list[dict]] = {}
     for line, delta in deltas:
         for warehouse_id, items in _split(doc, line, delta, on_hand.get(line.product_id, []), clamped.get(line.id, {}),
-                                          planned).items():
+                                          planned, received.get(_receipt_key(doc, line), ZERO)).items():
             if warehouse_id not in skip:
                 by_warehouse.setdefault(warehouse_id, []).extend(items)
     if not by_warehouse:
