@@ -326,9 +326,11 @@ class _WarehouseFailed(Exception):
         self.public = public or message     # rà lượt 4 N2: bản không số tồn, ghi vào nhật ký ĐMH
 
 
-def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int, skip: set[int]) -> bool:
+def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int, skip: set[int],
+              created: list[int] | None = None) -> bool:
     """Một phiếu nhập: lập và xác nhận các phiếu điều chỉnh giá trị (mỗi kho một phiếu, trừ các kho trong `skip`) nếu có phần chênh.
-    KHÔNG commit. Trả True khi đã ghi; một kho không xác nhận được thì ném `_WarehouseFailed` (giao dịch đã lùi)."""
+    KHÔNG commit. Trả True khi đã ghi; một kho không xác nhận được thì ném `_WarehouseFailed` (giao dịch đã lùi). `created` nhận id
+    các phiếu điều chỉnh đã xác nhận (mở phiên duyệt sau commit)."""
     from app.modules.purchase_order.model import PODelivery
 
     from . import doc_service, posting_service
@@ -395,6 +397,8 @@ def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int,
             db.rollback()
             raise _WarehouseFailed(warehouse_id, "; ".join(i.message for i in result.errors) or "không xác nhận được",
                                    "; ".join(i.public_message for i in result.errors))
+        if created is not None:
+            created.append(adjust.id)
     return True
 
 
@@ -454,10 +458,16 @@ def sync_po_prices(db: Session, po_id: int, actor_id: int) -> int:
         skip: set[int] = set()
         retries = 0
         while True:
+            created: list[int] = []
             try:
-                if _sync_doc(db, doc_id, po_id, po_code, actor_id, skip):
+                if _sync_doc(db, doc_id, po_id, po_code, actor_id, skip, created):
                     db.commit()
                     written += 1
+                    #  bao-CR-810 phase-02 mục 12.2 (bản rà duyệt N1): phiếu điều chỉnh máy lập theo ĐMH mở phiên sau commit.
+                    from . import approval_bridge
+
+                    for adjust_id in created:
+                        approval_bridge.start_review(db, adjust_id, actor_id)
                 else:
                     db.rollback()
                 break
