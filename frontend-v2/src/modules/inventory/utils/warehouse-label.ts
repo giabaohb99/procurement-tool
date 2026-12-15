@@ -18,11 +18,11 @@ export function warehouseOptionLabel(w: Pick<Warehouse, 'name' | 'level' | 'pare
 }
 
 /**
- * Nhãn kho ở màn nhận hàng (N4): *Kho vật lý › Kho con* khi máy chủ trả tên kho vật lý, không thì tên kèm mã như cũ để vẫn phân
- * biệt được nhiều kho con trùng tên (*Hủy*, *Lỗi*). Kho lỗi ghi thêm đuôi.
+ * Nhãn kho ở màn nhận hàng (N4): *Kho vật lý › Kho con*. Máy chủ trả `parent_name` cho mọi kho (Agent 4, aee00385d); kho không
+ * có cha trả chuỗi rỗng nên chỉ ghi tên. Kho lỗi ghi thêm đuôi.
  */
-export function receivingWarehouseLabel(w: { code: string; name: string; parent_name?: string | null; is_defect?: boolean }): string {
-  const base = w.parent_name?.trim() ? siteSubLabel(w.parent_name, w.name) : `${w.name} (${w.code})`
+export function receivingWarehouseLabel(w: { name: string; parent_name?: string | null; is_defect?: boolean }): string {
+  const base = siteSubLabel(w.parent_name, w.name)
   return w.is_defect ? `${base} · Kho lỗi` : base
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { SUB_WAREHOUSE_KIND_CODE, WAREHOUSE_TYPE_CODE } from '@/shared/constants/statuses'
-import { filterDestinationWarehouses, goesInTwoSteps, isSystemWarehouse, siteIdOf } from './destination-warehouse'
+import { filterDestinationWarehouses, filterKeeperWarehouses, goesInTwoSteps, isSystemWarehouse, siteIdOf } from './destination-warehouse'
 
 //  Hai kho vật lý thường DEGOCT (10), AGRI (20), kho Đang vận chuyển (90), Kho cảng (95) và một kho cũ chưa xếp cấp (7).
 const warehouses = [
@@ -49,5 +49,27 @@ describe('goesInTwoSteps', () => {
     expect(goesInTwoSteps(11, 999, warehouses)).toBe(false)
     expect(goesInTwoSteps(7, 21, warehouses)).toBe(false)
     expect(siteIdOf(warehouses[11])).toBeNull()
+  })
+})
+
+describe('filterKeeperWarehouses (L11)', () => {
+  const list = [{ id: 10 }, { id: 11 }, { id: 21 }]
+
+  it('keeps everything when the server says no filter or has not answered', () => {
+    expect(filterKeeperWarehouses(list, null)).toEqual(list)
+    expect(filterKeeperWarehouses(list, undefined)).toEqual(list)
+  })
+
+  it('keeps only the keeper warehouses and ignores ids not in the list', () => {
+    expect(filterKeeperWarehouses(list, [11, 999]).map((w) => w.id)).toEqual([11])
+  })
+
+  //  [] là thủ kho chưa được giao kho: ô rỗng, không được hiểu nhầm thành không lọc.
+  it('returns nothing for a keeper with no warehouse yet', () => {
+    expect(filterKeeperWarehouses(list, [])).toEqual([])
+  })
+
+  it('does not hand back the caller list itself', () => {
+    expect(filterKeeperWarehouses(list, null)).not.toBe(list)
   })
 })

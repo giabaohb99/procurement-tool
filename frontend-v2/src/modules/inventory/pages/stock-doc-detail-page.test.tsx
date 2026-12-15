@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -1026,5 +1027,55 @@ describe('StockDocDetailPage, Lưu và xác nhận for defect moves inside one s
     mockWith(defectMove(42))
     renderPage()
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent('Agama › Lỗi'))
+  })
+
+  //  L11: thủ kho chỉ chọn kho mình ở ô Kho giao (`/api/warehouses/mine`); ô Kho đến vẫn đủ để chuyển sang kho vật lý khác.
+  function mockKeeper(myIds: number[] | null) {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(defectMove(42))
+      if (url === '/api/warehouses') return Promise.resolve({ total: SITE_WAREHOUSES.length, items: SITE_WAREHOUSES })
+      if (url === '/api/warehouses/mine') return Promise.resolve({ my_warehouse_ids: myIds })
+      return Promise.resolve({ total: 0, items: [] })
+    })
+  }
+  async function optionTexts(label: string) {
+    const box = screen.getByRole('combobox', { name: label })
+    await waitFor(() => expect(box).toHaveTextContent(/›/))
+    const user = userEvent.setup()
+    await user.click(box)
+    //  SearchSelect bày lựa chọn là nút trong hộp nổi (Radix Popover, role dialog).
+    const names = within(await screen.findByRole('dialog')).getAllByRole('button').map((o) => o.textContent ?? '')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    return names
+  }
+
+  it('offers only the keeper own warehouses as source, every site as destination (L11)', async () => {
+    mockKeeper([40, 41, 42])
+    renderPage()
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/warehouses/mine'))
+    const source = await optionTexts('Kho')
+    expect(source.some((t) => t.includes('Agama › Lỗi'))).toBe(true)
+    expect(source.some((t) => t.includes('Agama › Hàng DEGO'))).toBe(true)
+    expect(source.some((t) => t.includes('AGRI'))).toBe(false)
+    const destination = await optionTexts('Kho đến')
+    expect(destination.some((t) => t.includes('AGRI › Hàng DEGO'))).toBe(true)
+  })
+
+  it('does not filter when the server says the grant is wider than own (null)', async () => {
+    mockKeeper(null)
+    renderPage()
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/warehouses/mine'))
+    const source = await optionTexts('Kho')
+    expect(source.some((t) => t.includes('AGRI › Hàng DEGO'))).toBe(true)
+  })
+
+  it('tells a keeper with no warehouse yet why the list is empty, keeping the saved one (L11)', async () => {
+    mockKeeper([])
+    renderPage()
+    expect(await screen.findByText(/Bạn chưa được giao kho nào/)).toBeInTheDocument()
+    //  Kho đã lưu trên phiếu vẫn hiện (withCurrent, tên kho của phiếu) để không mất giá trị khi mở lại phiếu.
+    expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent(defectMove(42).warehouse_name ?? '')
+    expect(screen.getByRole('combobox', { name: 'Kho' })).not.toHaveTextContent('Chọn kho')
   })
 })

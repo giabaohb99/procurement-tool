@@ -28,6 +28,19 @@ export function filterDestinationWarehouses<T extends WarehouseRef>(warehouses: 
   )
 }
 
+/**
+ * Ô *Kho* / *Kho giao* của phiếu kho cho thủ kho (L11, 15/12): chỉ kho trong `/api/warehouses/mine`. `null` / chưa tải được thì
+ * không lọc (máy chủ vẫn gác lúc lưu); `[]` là thủ kho chưa được giao kho nên ô rỗng.
+ */
+export function filterKeeperWarehouses<T extends Pick<Warehouse, 'id'>>(
+  warehouses: readonly T[],
+  myIds: readonly number[] | null | undefined,
+): T[] {
+  if (!myIds) return [...warehouses]
+  const mine = new Set(myIds)
+  return warehouses.filter((w) => mine.has(w.id))
+}
+
 /** Kho vật lý chứa kho này: kho con thì kho cha, kho vật lý thì chính nó; kho cũ chưa xếp cấp thì `null`. */
 export function siteIdOf(warehouse: WarehouseRef | undefined): number | null {
   if (!warehouse) return null
