@@ -112,12 +112,17 @@ export function buildReceivePayload(
   }
 }
 
-/** Tóm tắt *Máy sẽ lập* dưới bảng: tổng dùng được, lỗi, hao hụt, còn đi (theo số đang gõ). */
+/**
+ * Tóm tắt *Máy sẽ lập* dưới bảng: tổng dùng được, lỗi, hao hụt, còn đi, chưa chọn cách (theo số đang gõ). Dòng chưa đụng là lần
+ * này chưa nhận nên tính vào còn đi; dòng đã gõ số mà còn thiếu chưa chọn cách thì vào `undecided`, không đoán là còn đi
+ * (bấm thử 15/12: hộp ghi *Còn 30 vẫn đang đi* trong lúc còn báo đỏ bắt chọn).
+ */
 export function summarizeReceive(rows: readonly ReceiveRow[], inputs: ReadonlyMap<number, ReceiveRowInput>) {
   let usable = 0
   let defect = 0
   let loss = 0
   let inTransit = 0
+  let undecided = 0
   for (const row of rows) {
     if (row.remaining <= 0) continue
     const input = inputs.get(row.lineId) ?? EMPTY_RECEIVE_INPUT
@@ -125,9 +130,10 @@ export function summarizeReceive(rows: readonly ReceiveRow[], inputs: ReadonlyMa
     defect += input.defect ?? 0
     const shortage = Math.max(shortageOf(row, input), 0)
     if (input.shortageAction === TRANSIT_SHORTAGE_ACTION_CODE.LOSS) loss += shortage
-    else inTransit += shortage
+    else if (input.shortageAction === TRANSIT_SHORTAGE_ACTION_CODE.IN_TRANSIT || isUntouched(input)) inTransit += shortage
+    else undecided += shortage
   }
-  return { usable, defect, loss, inTransit }
+  return { usable, defect, loss, inTransit, undecided }
 }
 
 /**

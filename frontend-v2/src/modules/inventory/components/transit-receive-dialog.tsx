@@ -279,6 +279,7 @@ function ReceiveBody({
             {summary.defect > 0 && <li>Phiếu nhận {formatQuantity(summary.defect)} vào kho con Lỗi của {siteName}.</li>}
             {summary.loss > 0 && <li>Phiếu xuất hao hụt {formatQuantity(summary.loss)} ở Đang vận chuyển.</li>}
             {summary.inTransit > 0 && <li>Còn {formatQuantity(summary.inTransit)} vẫn đang đi, phiếu gửi giữ trạng thái Đang vận chuyển.</li>}
+            {summary.undecided > 0 && <li>Còn {formatQuantity(summary.undecided)} chưa chọn cách xử lý.</li>}
             {summary.usable + summary.defect + summary.loss === 0 && <li>Chưa có số nào.</li>}
           </ul>
         </div>

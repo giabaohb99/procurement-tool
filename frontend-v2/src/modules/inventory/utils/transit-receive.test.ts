@@ -153,8 +153,14 @@ describe('summarizeReceive', () => {
       [1, input(980, null, LOSS)],
       [2, input(985, 10, IN_TRANSIT)],
     ])
-    expect(summarizeReceive([bottle, cap], inputs)).toEqual({ usable: 1965, defect: 10, loss: 20, inTransit: 5 })
+    expect(summarizeReceive([bottle, cap], inputs)).toEqual({ usable: 1965, defect: 10, loss: 20, inTransit: 5, undecided: 0 })
     expect(shortageOf(cap, input(985, 10))).toBe(5)
+  })
+
+  //  Bấm thử 15/12: gõ số còn thiếu mà chưa chọn cách, tóm tắt không được ghi là *vẫn đang đi*.
+  it('keeps a typed shortage without a choice apart from still in transit, untouched lines stay in transit', () => {
+    const inputs = new Map([[1, input(980, null, null)]])
+    expect(summarizeReceive([bottle, cap], inputs)).toMatchObject({ usable: 980, inTransit: 1000, undecided: 20 })
   })
 })
 
