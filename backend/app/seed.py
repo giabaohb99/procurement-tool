@@ -804,7 +804,7 @@ STD_ROLES["ai_skill_admin"] = {"name": "Quản trị kho skill AI", "perms": {
     #  ai-CR-212 (Agent 1 chuyển yêu cầu K4 17/10): phát / thu hồi khóa kết nối AI hộ — toàn công ty.
     "ai_mcp_key_admin": (["read", "create", "delete"], "all"),
 }}
-#  bao-CR-810: bốn vai trò mẫu của Kho cho Sản xuất gia công (thiết kế `doc/erp/kho/tai-lieu-ky-thuat/06-...md` mục 4).
+#  bao-CR-810: năm vai trò mẫu của Kho cho Sản xuất gia công (thêm Thủ kho, phase-02 mục 7.3) (thiết kế `doc/erp/kho/tai-lieu-ky-thuat/06-...md` mục 4).
 #  Điều phối lập phiếu, Quản lý sản xuất xác nhận; chỉ Quản lý sản xuất và Kế toán kho thấy cột tiền (`stock_value`).
 _STOCK_CATALOG_READS = {"warehouse": (["read"], "all"), "product": (["read"], "all"), "supplier": (["read"], "all"),
                         "company": (["read"], "all"), "unit": (["read"], "all")}
@@ -838,6 +838,15 @@ STD_ROLES["stock_accountant"] = {"name": "Kho sản xuất — Kế toán kho", 
 }}
 STD_ROLES["stock_viewer"] = {"name": "Kho sản xuất — Xem tồn", "perms": {
     "stock": (["read"], "company"),
+}}
+#  bao-CR-810 phase-02 mục 7.3 (chủ dự án chốt 15/12/2026): thủ kho chính thức. Phạm vi *của mình* (`own`) với `stock` /
+#  `stock_doc` đọc bảng gán thủ kho; chưa gán kho thì không thấy phiếu nào. Không xem tiền (`stock_value`), không hủy phiếu
+#  (`stock_doc.cancel`, `stock_scrap`), không xuất tệp, không sửa tồn hay chốt sổ. Cần thêm quyền thì gán KÈM vai khác.
+STD_ROLES["stock_keeper"] = {"name": "Kho sản xuất — Thủ kho", "perms": {
+    "stock_doc": (["read", "create", "write", "delete", "approve", "print"], "own"),
+    "stock": (["read"], "own"),
+    "goods_receipt": (["read", "write"], "own"),
+    **_STOCK_CATALOG_READS,
 }}
 STD_ROLES["ai_skill_editor"] = {"name": "Biên tập skill AI phòng ban", "perms": {
     "ai_skill": (["read", "create", "write", "approve"], "dept"),
@@ -955,6 +964,8 @@ ROLE_DESCRIPTIONS = {
     "mfg_legal": "Pháp lý sản xuất: lập và sửa tên pháp lý, hồ sơ, giấy tờ; xem và in định mức; đổi trạng thái pháp lý của mã.",
     "mfg_bom_viewer": "Xem định mức: chỉ đọc và in định mức, không xuất tệp; dành cho giá vốn, kế toán, phòng lab.",
     "processing_contract_owner": "Sửa hợp đồng gia công do chính mình lập; gán kèm vai trò Kho sản xuất.",
+    "stock_keeper": "Thủ kho một hay vài kho được gán: lập, xác nhận xuất, nhận hàng, in phiếu ở kho mình; không xem tiền, "
+                    "không hủy phiếu.",
 }
 
 
