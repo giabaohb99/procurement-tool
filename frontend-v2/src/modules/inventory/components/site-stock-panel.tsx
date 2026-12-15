@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Maximize2, Minimize2 } from 'lucide-react'
+import { ArrowLeftRight, Maximize2, Minimize2, Trash2 } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
@@ -7,6 +7,7 @@ import { appConfig } from '@/core/config/app-config'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { ITEM_ROLE, STOCK_DOC_TYPE_CODE, STOCK_OWNER_CODE } from '@/shared/constants/statuses'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { useHasChanged } from '@/shared/hooks/use-has-changed'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useClearUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
@@ -44,9 +45,22 @@ import { getSubStockRowId } from '../utils/sub-stock-row'
 import { buildScopeNotice } from '../utils/stock-scope'
 import { allowedSort } from '../utils/stock-matrix'
 import { LEDGER_REPORT_CODE } from '../utils/stock-report-params'
+import {
+  canScrapFromSub,
+  describeMissingScrapSub,
+  describeRowCompany,
+  findScrapSubs,
+  getScrapRowBlock,
+  isScrapMismatch,
+  SCRAP_MISMATCH_HINT,
+  toggleScrapPage,
+  toggleScrapPick,
+  type ScrapPick,
+} from '../utils/scrap-selection'
 import { siteSubLabel } from '../utils/warehouse-label'
 import { InternalMoveDialog } from './internal-move-dialog'
 import { QcDoneDialog } from './qc-done-dialog'
+import { ScrapDraftDialog } from './scrap-draft-dialog'
 import { StockKpiTiles, StockStatusBadge, type StockKpiTile } from './stock-kpi-tiles'
 import {
   BAD_CELL_CLASS,
@@ -74,6 +88,9 @@ const FILTER_KEYS = ['q', 'role', 'brand', 'short', 'defect', 'pending', 'incomi
 const STOCK_ITEM_ROLES = ITEM_ROLE.filter((option) => ['1', '2', '3', '4'].includes(option.value))
 /** Ba loại kho con mà cột lần vào đổi thành *Vào kho con này lúc · phiếu · lý do* (tệp 05 D6). */
 const ENTRY_TRAIL_KINDS: readonly number[] = [SUB_KIND.PENDING_QC, SUB_KIND.DEFECT, SUB_KIND.SCRAP]
+
+/** Loại nhập xuất của phiếu xuất hủy (`reason_seed.py` XUAT_HUY): lối ra duy nhất của kho con Hủy (phase-02 mục 11.4). */
+const SCRAP_ISSUE_REASON = 'XUAT_HUY'
 
 /** Ô ghi *-* thật (DataTable nuốt chuỗi `'-'` trơn): mức chưa đặt, giá của hàng giữ hộ. */
 const DASH = <span className="text-muted-foreground">-</span>
@@ -172,7 +189,12 @@ interface SiteStockPanelProps {
  * cột Hủy / Giữ hộ (*không tính*), *Đang tới*, *ĐMH đang về*, mức, tình trạng. Bấm tiêu đề cột hoặc nút kho con thì xem riêng
  * kho con đó: mỗi dòng tồn một dòng; Chờ kiểm có *Kiểm xong* ở từng dòng (A1 chốt theo dòng). Nút *Chuyển giữa kho con*
  * (D15) mở hộp `InternalMoveDialog`: hai đầu đều là kho con thường thì ghi nhận ngay, có đầu Lỗi / Hủy thì mở phiếu chuyển có
- * ghi lý do (N4-1). *Lập phiếu chuyển ra* ở Lỗi / Hủy mở thẳng phiếu chuyển.
+ * ghi lý do (N4-1). Ở Lỗi nút *Lấy ra* mở phiếu chuyển; ở Hủy nút *Lập phiếu xuất hủy* mở phiếu xuất loại *Xuất hủy* (phase-02
+ * mục 11.4, 11.6: hàng đã vào Hủy chỉ ra bằng phiếu xuất hủy).
+ *
+ * *Chuyển hủy* nhiều dòng (phase-02 mục 11.1, 11.2): ở bảng một kho con (trừ Hủy, Giữ hộ, kho hệ thống) mỗi dòng có ô chọn; chọn
+ * xong bấm *Chuyển hủy* mở `ScrapDraftDialog` lập một phiếu chuyển dạng hủy nháp. Chỉ chọn dòng cùng một công ty; hàng giữ hộ,
+ * dòng tồn 0 không chọn được. Đổi trang, bộ lọc, kho con, cách xếp là bỏ hết ô đã chọn (bảng phân trang ở máy chủ).
  *
  * Giao diện không tự tính số: thiếu so với mức lấy `short_qty`, tồn tại kho lấy `on_hand_qty`. Cột tiền chỉ có khi người xem giữ
  * `stock_value.read` VÀ máy chủ trả `can_see_value`; *ĐMH đang về* ghi *—* khi máy chủ trả `can_see_incoming = false`.
@@ -208,6 +230,9 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
   const [full, setFull] = useState(false)
   //  Hộp *Chuyển giữa kho con* (D15): kho con đi chọn sẵn; `null` là hộp đóng.
   const [moveFrom, setMoveFrom] = useState<number | null>(null)
+  //  Chuyển hủy (phase-02 mục 11): các dòng đã tick của kho con đang xem, và hộp lập phiếu.
+  const [scrapPicks, setScrapPicks] = useState<ScrapPick[]>([])
+  const [scrapOpen, setScrapOpen] = useState(false)
 
   const canReadBrands = can('product', 'read')
   const { data: brands } = useProductBrands({ enabled: canReadBrands })
@@ -227,6 +252,17 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
     sortBy,
     sortDir,
   ])
+  //  G8: đổi trang, cỡ trang, bộ lọc, kho con, cách xếp thì bỏ hết ô đã chọn. Đặt lại ngay lúc vẽ (cùng mẫu
+  //  `usePageResetOnFilterChange`), không qua effect: không có lượt vẽ nào còn giữ dòng của trang cũ.
+  const selectionChanged = useHasChanged(
+    JSON.stringify([page, pageSize, debouncedValue, itemRole, brandId, shortOnly, defectOnly, pendingOnly, incomingOnly, subParam, sortBy, sortDir]),
+  )
+  if (selectionChanged && scrapPicks.length > 0) setScrapPicks([])
+  if (selectionChanged && scrapOpen) setScrapOpen(false)
+  const picks = selectionChanged ? [] : scrapPicks
+  const canScrap = Boolean(selectedSub) && canCreateDoc && site.is_active && canScrapFromSub(site, selectedSub ?? { sub_kind: 0 })
+  const scrapSubs = findScrapSubs(site)
+
   const sortKey = allowedSort(sortBy, canSeeValueByRole)
   const params: ListParams = {
     page,
@@ -358,12 +394,53 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
     return cols
   }
 
+  //  Cột ô chọn của Chuyển hủy (mục 11.2). Dòng không chọn được thì ô mờ, rê chuột ra lý do.
+  const buildScrapSelectColumn = (sub: SubWarehouse, rows: SubStockRow[]): DataTableColumn<SubStockRow> => {
+    const pickedKeys = new Set(picks.map((pick) => pick.key))
+    const eligible = rows.filter((row) => !getScrapRowBlock(row) && !isScrapMismatch(picks, sub.id, row.company_id))
+    const pickedOnPage = eligible.filter((row) => pickedKeys.has(getSubStockRowId(row))).length
+    return {
+      key: 'select',
+      header: 'Chọn',
+      width: 52,
+      minWidth: 44,
+      align: 'center',
+      hideable: false,
+      defaultPinned: true,
+      headerContent: (
+        <Checkbox
+          checked={eligible.length > 0 && pickedOnPage === eligible.length ? true : pickedOnPage > 0 ? 'indeterminate' : false}
+          disabled={eligible.length === 0}
+          aria-label="Chọn mọi dòng chọn được của trang"
+          onCheckedChange={() => setScrapPicks(toggleScrapPage(picks, rows, sub.id))}
+        />
+      ),
+      cell: (row) => {
+        const key = getSubStockRowId(row)
+        const checked = pickedKeys.has(key)
+        const block = getScrapRowBlock(row) ?? (!checked && isScrapMismatch(picks, sub.id, row.company_id) ? SCRAP_MISMATCH_HINT : null)
+        return (
+          //  Chặn nổi bọt: tick chọn không phải bấm dòng. `title` đặt ở khung vì ô mờ không nhận rê chuột.
+          <span className="flex items-center justify-center" title={block ?? undefined} onClick={(event) => event.stopPropagation()}>
+            <Checkbox
+              checked={checked}
+              disabled={Boolean(block)}
+              aria-label={`Chọn dòng ${row.product_code}`}
+              onCheckedChange={() => setScrapPicks(toggleScrapPick(picks, row, sub.id))}
+            />
+          </span>
+        )
+      },
+    }
+  }
+
   const buildSubColumns = (sub: SubWarehouse, rows: SubStockRow[]): DataTableColumn<SubStockRow>[] => {
     const isHeld = sub.sub_kind === SUB_KIND.HELD
     const isScrap = sub.sub_kind === SUB_KIND.SCRAP
     const hasEntryTrail = ENTRY_TRAIL_KINDS.includes(sub.sub_kind)
     const lineState = describeSubLineState(sub.sub_kind)
     const cols: DataTableColumn<SubStockRow>[] = [...productColumns<SubStockRow>()]
+    if (canScrap) cols.unshift(buildScrapSelectColumn(sub, rows))
     //  Cột Lô chỉ khi trang này có ít nhất một dòng có lô; cột Chủ hàng chỉ khi có dòng không phải hàng của mình, để bảng
     //  thường (toàn hàng của mình) gọn.
     if (rows.some((row) => row.lot_code)) {
@@ -650,20 +727,55 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
               </span>
             )}
             {subAction === 'move-out' && canCreateDoc && site.is_active && (
-              //  N4-1: hàng ra khỏi Lỗi / Hủy luôn là phiếu chuyển có lý do, qua xác nhận; mở thẳng phiếu, không qua hộp ghi
-              //  nhận nội bộ.
+              //  Lỗi: *Lấy ra* mở phiếu chuyển có lý do (N4-1). Hủy: luật 35 chỉ cho ra bằng phiếu xuất loại *Xuất hủy*
+              //  (phase-02 mục 11.4, 11.6), nên mở thẳng phiếu xuất điền sẵn loại đó.
               <Button
                 type="button"
                 size="sm"
                 onClick={() =>
                   navigate(
-                    buildDocForWarehouseUrl(STOCK_DOC_TYPE_CODE.TRANSFER, { id: selectedSub.id, company_id: site.company_id }),
+                    selectedSub.sub_kind === SUB_KIND.SCRAP
+                      ? buildDocForWarehouseUrl(
+                          STOCK_DOC_TYPE_CODE.ISSUE,
+                          { id: selectedSub.id, company_id: site.company_id },
+                          undefined,
+                          SCRAP_ISSUE_REASON,
+                        )
+                      : buildDocForWarehouseUrl(STOCK_DOC_TYPE_CODE.TRANSFER, { id: selectedSub.id, company_id: site.company_id }),
                   )
                 }
               >
-                Lập phiếu chuyển ra
+                {selectedSub.sub_kind === SUB_KIND.SCRAP ? 'Lập phiếu xuất hủy' : 'Lấy ra'}
               </Button>
             )}
+          </div>
+        )}
+        {canScrap && selectedSub && picks.length > 0 && (
+          <div
+            className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950"
+            role="status"
+          >
+            <b>Đã chọn {picks.length} dòng</b>
+            <span className="text-muted-foreground">
+              · {siteSubLabel(site.name, selectedSub.name)} · {describeRowCompany(picks[0].row, site)}
+            </span>
+            <span className="flex-1" />
+            <Button type="button" variant="outline" size="sm" onClick={() => setScrapPicks([])}>
+              Bỏ chọn
+            </Button>
+            {/* Nút mờ không nhận rê chuột nên `title` đặt ở khung bọc. */}
+            <span title={scrapSubs.length === 0 ? describeMissingScrapSub(site.name) : undefined}>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                disabled={scrapSubs.length === 0}
+                onClick={() => setScrapOpen(true)}
+              >
+                <Trash2 className="size-4" />
+                Chuyển hủy
+              </Button>
+            </span>
           </div>
         )}
         {selectedSub ? (
@@ -688,9 +800,27 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
           Mỗi cột giữa là một <b>kho con</b> của kho này. Cột <b>Tồn tại kho</b> cộng mọi kho con trừ Hủy và Giữ hộ. Hàng Chờ kiểm
           và Lỗi có tính vào tồn nhưng không dùng được, không bù cho thiếu. <b>Thiếu so với mức</b> = mức tối thiểu − (dùng được +
           đang tới). <i>Đang tới</i> và <i>ĐMH đang về</i> chỉ để xem, chưa nằm trong kho. Bấm số để mở sổ giao dịch của ô đó.
+          {canScrap && (
+            <>
+              {' '}
+              Tick dòng rồi bấm <b>Chuyển hủy</b> để lập phiếu chuyển hàng chờ hủy: mỗi lần chỉ chọn dòng của một công ty; hàng giữ
+              hộ và dòng tồn 0 không chọn được. Đổi trang, đổi bộ lọc hay đổi kho con là bỏ hết ô đã chọn.
+            </>
+          )}
         </TableLegend>
         <QcDoneDialog siteId={site.id} subId={selectedSub?.id ?? 0} row={qcRow} onClose={() => setQcRow(null)} />
         {canMove && <InternalMoveDialog site={site} fromSubId={moveFrom} onClose={() => setMoveFrom(null)} />}
+        {canScrap && (
+          <ScrapDraftDialog
+            site={site}
+            fromSub={selectedSub}
+            companyName={picks[0] ? describeRowCompany(picks[0].row, site) : ''}
+            picks={scrapOpen && picks.length > 0 ? picks : null}
+            showValue={showValue}
+            onClose={() => setScrapOpen(false)}
+            onCreated={() => setScrapPicks([])}
+          />
+        )}
       </Card>
     </div>
   )

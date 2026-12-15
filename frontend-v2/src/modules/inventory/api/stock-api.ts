@@ -2,11 +2,16 @@ import { apiDelete, apiGet, apiPatch, apiPost } from '@/core/api'
 import type { ListParams, PaginatedResult } from '@/shared/types/api'
 import { SILENT } from './request-options'
 import type {
+  ConfirmLineQty,
   InternalMovePayload,
+  ReviewBlock,
+  ScrapDraftPayload,
   StockBalance,
   StockDoc,
   StockPreviewResult,
   StockReason,
+  TransitReceivePayload,
+  TransitReceiveResult,
   WithScopeMessage,
 } from '../types/stock-doc'
 
@@ -30,8 +35,23 @@ export const stockApi = {
   fillCountLines: (id: number) => apiPost<StockDoc>(`${BASE}/docs/${id}/count-lines`),
   previewDoc: (id: number) =>
     apiPost<StockPreviewResult>(`${BASE}/docs/${id}/preview`, undefined, SILENT),
-  confirmDoc: (id: number, acknowledged: boolean) =>
-    apiPost<StockPreviewResult>(`${BASE}/docs/${id}/confirm`, { acknowledged }, SILENT),
+  /**
+   * `lines` là ô *Thực xuất* (phase-02 mục 3.2): chỉ gửi khi có. Bấm lần hai sau cảnh báo phải gửi lại đủ `lines` (G19),
+   * nên nơi gọi luôn truyền lại đúng bộ số đang hiện trong hộp.
+   */
+  confirmDoc: (id: number, acknowledged: boolean, lines?: ConfirmLineQty[]) =>
+    apiPost<StockPreviewResult>(
+      `${BASE}/docs/${id}/confirm`,
+      lines?.length ? { acknowledged, lines } : { acknowledged },
+      SILENT,
+    ),
+  /** Nhận hàng của phiếu gửi (phase-02 mục 6, 8): máy lập và xác nhận phiếu nhận, phiếu hao hụt trong một lần. */
+  receiveDoc: (id: number, payload: TransitReceivePayload) =>
+    apiPost<TransitReceiveResult>(`${BASE}/docs/${id}/receive`, payload, SILENT),
+  /** Chuyển hủy nhanh (mục 11.3): một phiếu chuyển dạng hủy NHÁP từ các dòng tồn đã chọn. */
+  createScrapDraft: (payload: ScrapDraftPayload) => apiPost<StockDoc>(`${BASE}/docs/scrap-draft`, payload, SILENT),
+  /** Gửi kiểm duyệt lại (mục 12.3): mở phiên duyệt mới cho phiếu đã xác nhận. */
+  startReview: (id: number) => apiPost<ReviewBlock>(`${BASE}/docs/${id}/start-review`),
   cancelDoc: (id: number, reason: string, useOriginalDate: boolean) =>
     apiPost<StockPreviewResult>(
       `${BASE}/docs/${id}/cancel`,

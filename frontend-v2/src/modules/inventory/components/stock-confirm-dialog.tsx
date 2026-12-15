@@ -1,4 +1,5 @@
 import { CircleAlert, Loader2, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
 
 import { Button } from '@/shared/ui/button'
 import {
@@ -10,8 +11,11 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { cn } from '@/shared/utils/cn'
-import type { StockPreviewResult, StockRuleIssue } from '../types/stock-doc'
+import { formatQuantity } from '@/shared/utils/format-money'
+import type { ConfirmLineQty, StockPreviewResult, StockRuleIssue } from '../types/stock-doc'
+import { actualQtyAfter, actualQtyError, changedActualLines, type ActualQtyRow } from '../utils/actual-qty'
 import { formatStockQty, hasBlockingErrors, HIDDEN_STOCK_HINT, toNumber } from '../utils/stock-doc-form'
+import { CountedQtyInput } from './counted-qty-input'
 
 interface StockConfirmDialogProps {
   open: boolean
@@ -23,106 +27,240 @@ interface StockConfirmDialogProps {
   /** Tên kho theo id, phiếu chuyển có hai kho. */
   warehouseNameById: Map<number, string>
   pending: boolean
-  onAgree: () => void
+  /** `lines`: các dòng có ô *Thực xuất* khác số trên phiếu; rỗng khi không sửa hoặc phiếu không có cột này. */
+  onAgree: (lines: ConfirmLineQty[]) => void
+  /**
+   * Dòng của cột *Thực xuất* (phase-02 mục 3.2): chỉ truyền cho phiếu do thủ kho kho đi xác nhận (`usesActualQty`). Có thì
+   * bảng thành *SL yêu cầu · Thực xuất · Tồn trước · Tồn sau* của kho đi.
+   */
+  actualRows?: ActualQtyRow[]
+  title?: string
+  description?: string
 }
 
 /**
  * Hộp thoại XÁC NHẬN phiếu kho (mục 5 tệp 05): tóm tắt tồn trước, thay đổi, tồn sau từng dòng và các cảnh báo; bấm
  * *Đồng ý xác nhận* mới ghi sổ. Có lỗi chặn thì hộp chỉ nêu lỗi, KHÔNG có nút đồng ý — câu lỗi là nguyên văn máy chủ trả.
+ *
+ * Phần thân dựng trong `DialogContent` nên đóng hộp là bỏ hết số *Thực xuất* đã gõ; mở lại điền sẵn bằng số trên phiếu.
  */
-export function StockConfirmDialog({
-  open,
-  onOpenChange,
+export function StockConfirmDialog({ open, onOpenChange, ...props }: StockConfirmDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={cn(props.actualRows ? 'sm:max-w-3xl' : 'sm:max-w-2xl')}>
+        <ConfirmBody {...props} onClose={() => onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ConfirmBody({
   result,
   productCodeByLine,
   warehouseNameById,
   pending,
   onAgree,
-}: StockConfirmDialogProps) {
+  actualRows,
+  title,
+  description,
+  onClose,
+}: Omit<StockConfirmDialogProps, 'open' | 'onOpenChange'> & { onClose: () => void }) {
   const blocked = hasBlockingErrors(result)
+  const [actual, setActual] = useState<Map<number, number | null>>(
+    () => new Map((actualRows ?? []).map((row) => [row.lineId, row.requested])),
+  )
+  //  Dòng chưa có trong bản đồ (phiếu vừa nạp lại có thêm dòng) thì coi như số trên phiếu.
+  const valueOf = (row: ActualQtyRow) => (actual.has(row.lineId) ? (actual.get(row.lineId) ?? null) : row.requested)
+  const actualInvalid = (actualRows ?? []).some((row) => actualQtyError(row, valueOf(row)) !== null)
+
+  const agree = () => {
+    if (!actualRows) {
+      onAgree([])
+      return
+    }
+    const values = new Map(actualRows.map((row) => [row.lineId, valueOf(row)]))
+    onAgree(changedActualLines(actualRows, values))
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{blocked ? 'Chưa xác nhận được phiếu' : 'Xác nhận phiếu kho'}</DialogTitle>
-          <DialogDescription>
-            {blocked
-              ? 'Sửa các lỗi dưới đây rồi xác nhận lại. Phiếu vẫn là nháp, tồn chưa đổi.'
-              : 'Đọc lại tồn trước, tồn sau và cảnh báo. Đồng ý thì phiếu có số chính thức và tồn đổi ngay.'}
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <DialogHeader>
+        <DialogTitle>{blocked ? 'Chưa xác nhận được phiếu' : (title ?? 'Xác nhận phiếu kho')}</DialogTitle>
+        <DialogDescription>
+          {blocked
+            ? 'Sửa các lỗi dưới đây rồi xác nhận lại. Phiếu vẫn là nháp, tồn chưa đổi.'
+            : (description ?? 'Đọc lại tồn trước, tồn sau và cảnh báo. Đồng ý thì phiếu có số chính thức và tồn đổi ngay.')}
+        </DialogDescription>
+      </DialogHeader>
 
-        {!result ? (
-          <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            Đang tính tồn...
-          </p>
-        ) : (
-          <div className="max-h-[60vh] space-y-3 overflow-y-auto">
-            <IssueList issues={result.errors} tone="error" />
-            <IssueList issues={result.warnings} tone="warning" />
-            {!blocked && result.lines.length > 0 && (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-xs text-muted-foreground">
-                    <th className="py-1.5 pr-2 font-medium">Dòng</th>
-                    <th className="py-1.5 pr-2 font-medium">Mã hàng</th>
-                    <th className="py-1.5 pr-2 font-medium">Kho</th>
-                    <th className="py-1.5 pr-2 text-right font-medium">Tồn trước</th>
-                    <th className="py-1.5 pr-2 text-right font-medium">Thay đổi</th>
-                    <th className="py-1.5 text-right font-medium">Tồn sau</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.lines.map((leg, index) => {
-                    const before = toNumber(leg.qty_before)
-                    const after = toNumber(leg.qty_after)
-                    //  Tồn bị giấu: số thay đổi cũng gạch, vì người gõ số đếm trừ ngược ra được tồn sổ.
-                    //  Máy chủ che riêng `qty_change` (dòng đếm) cũng là giấu: null không bao giờ thành 0.
-                    const change = before === null || after === null ? null : toNumber(leg.qty_change)
-                    return (
-                      <tr key={`${leg.line_id}-${index}`} className="border-b last:border-0">
-                        <td className="py-1.5 pr-2 tabular-nums">{leg.line_no}</td>
-                        <td className="py-1.5 pr-2 font-medium">{productCodeByLine.get(leg.line_id) ?? ''}</td>
-                        <td className="py-1.5 pr-2 text-muted-foreground">{warehouseNameById.get(leg.warehouse_id) ?? ''}</td>
-                        <td className="py-1.5 pr-2 text-right tabular-nums" title={before === null ? HIDDEN_STOCK_HINT : undefined}>
-                          {formatStockQty(before)}
-                        </td>
-                        <td
-                          className={cn('py-1.5 pr-2 text-right tabular-nums', change !== null && change < 0 && 'text-orange-700 dark:text-orange-400')}
-                          title={change === null ? HIDDEN_STOCK_HINT : undefined}
-                        >
-                          {change !== null && change > 0 ? '+' : ''}
-                          {formatStockQty(change)}
-                        </td>
-                        <td
-                          className={cn('py-1.5 text-right font-semibold tabular-nums', after !== null && after < 0 && 'text-destructive')}
-                          title={after === null ? HIDDEN_STOCK_HINT : undefined}
-                        >
-                          {formatStockQty(after)}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
-        )}
-
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            {blocked ? 'Đóng' : 'Hủy'}
-          </Button>
-          {result && !blocked && (
-            <Button type="button" onClick={onAgree} disabled={pending}>
-              {pending && <Loader2 className="size-4 animate-spin" />}
-              Đồng ý xác nhận
-            </Button>
+      {!result ? (
+        <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" />
+          Đang tính tồn...
+        </p>
+      ) : (
+        <div className="max-h-[60vh] space-y-3 overflow-y-auto">
+          <IssueList issues={result.errors} tone="error" />
+          <IssueList issues={result.warnings} tone="warning" />
+          {/*  Bị chặn mà phiếu có cột Thực xuất vẫn giữ bảng: lỗi có thể chính là số vừa gõ, người dùng sửa ngay tại đây. */}
+          {actualRows && actualRows.length > 0 ? (
+            <ActualQtyTable
+              rows={actualRows}
+              valueOf={valueOf}
+              onChange={(lineId, value) => setActual((current) => new Map(current).set(lineId, value))}
+            />
+          ) : (
+            !blocked && result.lines.length > 0 && (
+              <LegTable result={result} productCodeByLine={productCodeByLine} warehouseNameById={warehouseNameById} />
+            )
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      )}
+
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>
+          {blocked && !actualRows ? 'Đóng' : 'Hủy'}
+        </Button>
+        {result && (!blocked || actualRows) && (
+          <Button type="button" onClick={agree} disabled={pending || actualInvalid}>
+            {pending && <Loader2 className="size-4 animate-spin" />}
+            Đồng ý xác nhận
+          </Button>
+        )}
+      </DialogFooter>
+    </>
+  )
+}
+
+function ActualQtyTable({
+  rows,
+  valueOf,
+  onChange,
+}: {
+  rows: ActualQtyRow[]
+  valueOf: (row: ActualQtyRow) => number | null
+  onChange: (lineId: number, value: number | null) => void
+}) {
+  return (
+    <div className="space-y-2">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b text-left text-xs text-muted-foreground">
+            <th className="py-1.5 pr-2 font-medium">Mã</th>
+            <th className="py-1.5 pr-2 font-medium">Tên</th>
+            <th className="py-1.5 pr-2 text-right font-medium">SL yêu cầu</th>
+            <th className="w-32 py-1.5 pr-2 text-right font-medium">Thực xuất</th>
+            <th className="py-1.5 pr-2 text-right font-medium">Tồn trước</th>
+            <th className="py-1.5 text-right font-medium">Tồn sau</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const value = valueOf(row)
+            const error = actualQtyError(row, value)
+            const after = actualQtyAfter(row, value)
+            const short = !error && value !== null && value < row.requested ? row.requested - value : 0
+            return (
+              <tr key={row.lineId} className="border-b align-top last:border-0">
+                <td className="py-1.5 pr-2 font-medium">{row.productCode}</td>
+                <td className="py-1.5 pr-2">
+                  {row.productName}
+                  {error && (
+                    <p role="alert" className="text-xs text-destructive">
+                      {error}
+                    </p>
+                  )}
+                  {short > 0 && <p className="text-xs text-amber-700 dark:text-amber-400">Bốc thiếu {formatQuantity(short)}</p>}
+                </td>
+                <td className="py-1.5 pr-2 text-right tabular-nums">
+                  {formatQuantity(row.requested)} <span className="text-xs text-muted-foreground">{row.unitName}</span>
+                </td>
+                <td className="py-1.5 pr-2">
+                  <CountedQtyInput
+                    value={value}
+                    onChange={(next) => onChange(row.lineId, next)}
+                    ariaLabel={`Thực xuất dòng ${row.lineNo}`}
+                    placeholder="Số thực bốc"
+                    invalid={Boolean(error)}
+                    className={cn('h-8 text-right', error && 'border-destructive')}
+                  />
+                </td>
+                <td className="py-1.5 pr-2 text-right tabular-nums" title={row.before === null ? HIDDEN_STOCK_HINT : undefined}>
+                  {formatStockQty(row.before)}
+                </td>
+                <td
+                  className={cn('py-1.5 text-right font-semibold tabular-nums', after !== null && after < 0 && 'text-destructive')}
+                  title={after === null ? HIDDEN_STOCK_HINT : undefined}
+                >
+                  {formatStockQty(after)}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <p className="text-xs text-muted-foreground">
+        Ô Thực xuất điền sẵn bằng số trên phiếu, sửa được: lớn hơn 0, không lớn hơn SL yêu cầu, không vượt tồn. Bỏ hẳn một dòng
+        thì người lập sửa phiếu. Tờ in ghi cả SL yêu cầu và SL thực xuất.
+      </p>
+    </div>
+  )
+}
+
+function LegTable({
+  result,
+  productCodeByLine,
+  warehouseNameById,
+}: {
+  result: StockPreviewResult
+  productCodeByLine: Map<number, string>
+  warehouseNameById: Map<number, string>
+}) {
+  return (
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="border-b text-left text-xs text-muted-foreground">
+          <th className="py-1.5 pr-2 font-medium">Dòng</th>
+          <th className="py-1.5 pr-2 font-medium">Mã hàng</th>
+          <th className="py-1.5 pr-2 font-medium">Kho</th>
+          <th className="py-1.5 pr-2 text-right font-medium">Tồn trước</th>
+          <th className="py-1.5 pr-2 text-right font-medium">Thay đổi</th>
+          <th className="py-1.5 text-right font-medium">Tồn sau</th>
+        </tr>
+      </thead>
+      <tbody>
+        {result.lines.map((leg, index) => {
+          const before = toNumber(leg.qty_before)
+          const after = toNumber(leg.qty_after)
+          //  Tồn bị giấu: số thay đổi cũng gạch, vì người gõ số đếm trừ ngược ra được tồn sổ.
+          //  Máy chủ che riêng `qty_change` (dòng đếm) cũng là giấu: null không bao giờ thành 0.
+          const change = before === null || after === null ? null : toNumber(leg.qty_change)
+          return (
+            <tr key={`${leg.line_id}-${index}`} className="border-b last:border-0">
+              <td className="py-1.5 pr-2 tabular-nums">{leg.line_no}</td>
+              <td className="py-1.5 pr-2 font-medium">{productCodeByLine.get(leg.line_id) ?? ''}</td>
+              <td className="py-1.5 pr-2 text-muted-foreground">{warehouseNameById.get(leg.warehouse_id) ?? ''}</td>
+              <td className="py-1.5 pr-2 text-right tabular-nums" title={before === null ? HIDDEN_STOCK_HINT : undefined}>
+                {formatStockQty(before)}
+              </td>
+              <td
+                className={cn('py-1.5 pr-2 text-right tabular-nums', change !== null && change < 0 && 'text-orange-700 dark:text-orange-400')}
+                title={change === null ? HIDDEN_STOCK_HINT : undefined}
+              >
+                {change !== null && change > 0 ? '+' : ''}
+                {formatStockQty(change)}
+              </td>
+              <td
+                className={cn('py-1.5 text-right font-semibold tabular-nums', after !== null && after < 0 && 'text-destructive')}
+                title={after === null ? HIDDEN_STOCK_HINT : undefined}
+              >
+                {formatStockQty(after)}
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
   )
 }
 

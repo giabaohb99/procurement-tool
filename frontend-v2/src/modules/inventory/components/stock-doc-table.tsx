@@ -41,7 +41,8 @@ import {
 } from '../hooks/use-stock-catalog'
 import { useStockDocs } from '../hooks/use-stock-docs'
 import type { StockDoc } from '../types/stock-doc'
-import { buildStockDocListParams, OPEN_STATUSES, STATUS_ALL } from '../utils/stock-doc-list-params'
+import { buildStockDocListParams, OPEN_STATUSES, STATUS_ALL, STATUS_IN_TRANSIT } from '../utils/stock-doc-list-params'
+import { TransitStateBadge } from './transit-state-badge'
 import { displayDocNo, reversalLabel, toNumber } from '../utils/stock-doc-form'
 import { buildScopeNotice } from '../utils/stock-scope'
 import { docWarehouseText, warehouseOptionLabel } from '../utils/warehouse-label'
@@ -240,6 +241,9 @@ export function StockDocTable({
         cell: (doc) => (
           <div className="flex min-w-0 flex-col items-start gap-0.5">
             <StockDocStatusBadge status={doc.status} label={doc.status_label} />
+            {doc.status === STOCK_DOC_STATUS_CODE.POSTED && (
+              <TransitStateBadge state={doc.transit_state} days={doc.transit_days} />
+            )}
             {doc.status === STOCK_DOC_STATUS_CODE.CANCELLED && doc.reversed_by_doc_id ? (
               <Link
                 to={appRoutes.inventory.stockDocDetail(doc.reversed_by_doc_id)}
@@ -316,6 +320,7 @@ export function StockDocTable({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={OPEN_STATUSES}>Nháp và đã xác nhận</SelectItem>
+          <SelectItem value={STATUS_IN_TRANSIT}>Đang vận chuyển</SelectItem>
           <SelectItem value={STATUS_ALL}>Mọi trạng thái</SelectItem>
           {STOCK_DOC_STATUS.map((option) => (
             <SelectItem key={option.value} value={option.value}>
