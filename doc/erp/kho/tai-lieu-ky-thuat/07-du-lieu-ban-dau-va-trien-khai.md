@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.3 | 11/12/2026 | NSU209 (A1 Điều phối) | Nháp | bao-CR-810 |
+| 0.4 | 15/12/2026 | NSU209 (A1 Điều phối) | Nháp. Bản 0.4 thêm loại `CHUYEN_HUY` (phase-02 bước 0) | bao-CR-810 |
 
 Tệp này trả lời: hệ thống **nạp sẵn** dữ liệu gì; phòng phải **đưa** dữ liệu gì, theo mẫu nào; đưa lên dev rồi prod theo **thứ tự**
 nào; hỏng thì **quay lui** ra sao. Đi cùng [01](01-co-so-du-lieu-so-kho.md), [06](06-thiet-ke-phan-mem.md) và
@@ -10,7 +10,7 @@ nào; hỏng thì **quay lui** ra sao. Đi cùng [01](01-co-so-du-lieu-so-kho.md
 
 ## Mục lục
 
-1. [Dữ liệu hệ thống nạp sẵn: 37 loại nhập xuất](#1-dữ-liệu-hệ-thống-nạp-sẵn-37-loại-nhập-xuất)
+1. [Dữ liệu hệ thống nạp sẵn: 38 loại nhập xuất](#1-dữ-liệu-hệ-thống-nạp-sẵn-38-loại-nhập-xuất)
 2. [Dữ liệu phòng phải đưa và mẫu tệp](#2-dữ-liệu-phòng-phải-đưa-và-mẫu-tệp)
 3. [Thứ tự đưa vào dùng](#3-thứ-tự-đưa-vào-dùng)
 4. [Quay lui](#4-quay-lui)
@@ -18,7 +18,7 @@ nào; hỏng thì **quay lui** ra sao. Đi cùng [01](01-co-so-du-lieu-so-kho.md
 6. [Hướng dẫn sử dụng](#6-hướng-dẫn-sử-dụng)
 7. [Kết quả đối chiếu với dữ liệu thật ngày 11/12/2026](#7-kết-quả-đối-chiếu-với-dữ-liệu-thật-ngày-11122026)
 
-## 1. Dữ liệu hệ thống nạp sẵn: 37 loại nhập xuất
+## 1. Dữ liệu hệ thống nạp sẵn: 38 loại nhập xuất
 
 Nạp bằng hàm `ensure_stock_reasons` mà hai bản seed gọi mỗi lần khởi động: **chỉ chèn loại chưa có**, loại phòng đã đổi tên hay
 ngưng dùng trên màn không bị ghi đè. Đều là loại của hệ thống (không cho ngưng, không cho đổi loại phiếu); phòng thêm loại riêng
@@ -58,6 +58,7 @@ ngưng dùng trên màn không bị ghi đè. Đều là loại của hệ thố
 | `XU_LY_XONG` | Xử lý xong | Chuyển | Chuyển kho | | | | Phiếu chung | Đợt 1 |
 | `DOI_LO` | Đổi lô, gộp lô | Chuyển | Chuyển kho | | | | Phiếu chung | Đợt 1 |
 | `CHUYEN_THU_HOI` | Chuyển sang thu hồi | Chuyển | Chuyển kho | | | | Phiếu chung | Đợt 4 |
+| `CHUYEN_HUY` | Chuyển chờ hủy (chọn nhiều dòng ở bảng tồn kho con, vào kho con Hủy; [phase-02](../plans/261212-mo-hinh-kho-va-man-chi-tiet/phase-02-chuyen-hai-buoc-va-mau-in.md) mục 11) | Chuyển | Chuyển kho | | | | Phiếu chuyển hủy | Đợt 1 (cụm c) |
 | `DC_KIEM_KE` | Điều chỉnh theo kiểm kê | Điều chỉnh | Điều chỉnh | | | | Phiếu chung | Đợt 1 |
 | `DC_GIA_TRI` | Điều chỉnh giá trị | Điều chỉnh | Điều chỉnh | | | | Phiếu chung | Đợt 1 |
 | `DC_KHAC` | Điều chỉnh khác | Điều chỉnh | Điều chỉnh | | | | Phiếu chung | Đợt 1 |
@@ -181,7 +182,7 @@ Mẫu A do A1 **điền sẵn** từ hai nguồn trên rồi gửi phòng soát,
 | **Công ty của hàng tồn** | Sheet tồn **không có cột công ty**. Cột đơn vị nhận hóa đơn chỉ có ở 51 dòng nhập mua | Dòng trống thương hiệu đã về DEGO nên dòng nào cũng có thương hiệu. Thứ tự lấy công ty của một dòng: cột công ty của dòng, rồi công ty mặc định của thương hiệu, rồi ô **công ty mặc định của tệp** ở đầu mẫu B. Phiếu sinh ra là nháp nên kế toán sửa được trước khi xác nhận |
 | **Giá của tồn ban đầu** | Bản sao đang có: không dòng nhập nào có giá, cột giá trị tồn bằng 0 ở mọi dòng | Script **gợi ý giá** bằng giá mua gần nhất chưa VAT của mã đó trên đơn mua hàng của ERP; không có thì để giá 0 kèm cảnh báo, bổ sung sau bằng phiếu *điều chỉnh giá trị* (đúng luật 13). Cột *đơn giá chưa VAT* của mẫu B để trống được |
 | **Số lượng tồn** | Bản sao 26/11 mới dựng lại: 2.316 dòng tồn nhưng chỉ 71 dòng khác 0; 4 dòng âm; 1 dòng lỗi | **Chủ dự án chốt 11/12: dùng bản sao này chạy trước.** Trên dev nạp 71 dòng đang có số để thử đủ luồng; mở kho thật thì nạp lại theo số của ngày chốt. Dòng âm script không nạp, liệt kê để phòng sửa |
-| Phân loại nhập xuất | Phòng có 10 loại nhập, 9 loại xuất ngoài sản xuất, 4 trạng thái xuất theo đơn, 3 loại tồn | **Đủ.** Cả 26 giá trị đều có chỗ: 37 loại nhập xuất nạp sẵn, tình trạng hàng (chờ kiểm, lỗi), giữ hàng cho đơn |
+| Phân loại nhập xuất | Phòng có 10 loại nhập, 9 loại xuất ngoài sản xuất, 4 trạng thái xuất theo đơn, 3 loại tồn | **Đủ.** Cả 26 giá trị đều có chỗ: 38 loại nhập xuất nạp sẵn, tình trạng hàng (chờ kiểm, lỗi), giữ hàng cho đơn |
 | Mức tồn tối thiểu | 278 dòng đã có mức tối thiểu ngay trên sheet *TỒN KHO* | Nạp thẳng từ sheet theo mẫu C, phòng không phải gõ lại |
 | Khoản mục chi phí | Phòng có danh sách chọn 15 khoản mục; phiếu *đưa vào chi phí* của thiết kế là ô gõ chữ | Đợt 1 giữ ô gõ chữ, kèm gợi ý 15 khoản mục. Thành danh mục riêng khi kế toán cần lọc theo khoản mục |
 
