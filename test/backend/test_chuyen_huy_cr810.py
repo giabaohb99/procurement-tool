@@ -70,8 +70,9 @@ def test_chon_hai_dong_ra_mot_phieu_nhap_dung_so_dung_kho_huy(env, client_as):  
     rows = client.get("/api/stock/lookup", params={"mode": "sub", "sub_kind": 1, "by_stock_line": 1}).json()["data"]["items"]
     keys = {(r["product_id"], r["company_id"], r["condition"], r["lot_id"], r["owner_type"], r["owner_id"]) for r in rows}
     assert keys == {(env.chai.id, env.company.id, 1, None, 1, 0), (env.nhan.id, env.company.id, 1, None, 1, 0)}
+    assert {r["owner_name"] for r in rows} == {env.company.name}       # tên chủ hàng như SubStockRow (A1 15/12)
     plain = client.get("/api/stock/lookup", params={"mode": "sub", "sub_kind": 1}).json()["data"]["items"]
-    assert {r["company_id"] for r in plain} == {None}
+    assert {r["company_id"] for r in plain} == {None} and {r["owner_name"] for r in plain} == {""}
     res = _draft(client, env, [_line(env, env.chai, "3.5"), _line(env, env.nhan, "10")])
     assert res.status_code == 201, res.text
     doc = res.json()["data"]

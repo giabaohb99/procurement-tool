@@ -412,6 +412,7 @@ class LookupSubRow(ProductCols):
     lot_code: str = ""
     owner_type: int | None = None               # `StockOwner`
     owner_id: int | None = None
+    owner_name: str = ""                        # tên chủ hàng như `SubStockRow.owner_name`; chỉ có khi `by_stock_line=1`
 
 
 class LookupKpi(BaseModel):

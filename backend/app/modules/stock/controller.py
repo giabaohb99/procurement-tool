@@ -7,6 +7,7 @@ from datetime import date
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from sqlalchemy import or_
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.audit import record
@@ -16,7 +17,8 @@ from app.core.database import get_db
 from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
-from . import count_service, doc_service, notify_service, po_receipt_sync, posting_service, scope_guard, transit_service
+from . import (approval_bridge, count_service, doc_service, notify_service, po_receipt_sync, posting_service, scope_guard,
+               transit_service)
 from app.core.stock_codes import StockDocStatus, StockDocType, StockPrintTemplate, TransferKind
 
 from .model import StockDoc, StockDocLine, StockReason
@@ -43,7 +45,6 @@ DOC_FILTERABLE = ["doc_type", "status", "company_id", "reason_id", "partner_id",
 OUT_OF_SCOPE = "Công ty của phiếu nằm ngoài phạm vi dữ liệu của bạn"
 NO_STOCK_VIEW = "Kho của phiếu không thuộc phạm vi xem tồn của bạn: không lấy tồn sổ được"
 #  Bước 0 của phase-02 (bao-CR-810): đường đã khai đúng hợp đồng vào / ra nhưng chưa có logic.
-PHASE02_PENDING = "Chức năng đang làm (bao-CR-810 phase-02), chưa dùng được"
 
 
 def _value_doc_ids(db: Session, user, doc_ids) -> set[int]:
@@ -157,6 +158,7 @@ def _serialize(db: Session, doc: StockDoc, user, show_value: bool | None = None)
     row = doc_service.serialize_doc(db, doc, show_value, hide_stock=hide)
     row["transit"] = transit_service.transit_block(db, doc, user)
     row["can_cancel"] = _can_cancel(db, doc, user, row["cancel_needs_scrap"])
+    row["review"] = approval_bridge.review_block(db, doc, user)      # phase-02 mục 12: phiên duyệt mới nhất
     return row
 
 
@@ -343,22 +345,24 @@ def internal_move(data: InternalMoveIn, db: Session = Depends(get_db), user=Depe
                "doc_date": data.doc_date, "note": data.note, "lines": [line.model_dump() for line in data.lines]}
     may_backdate = _may_backdate(db, user)
     for attempt in range(posting_service.RETRIES):
+        #  Chưa commit: lỗi chặn thì hàm xác nhận lùi cả giao dịch, phiếu vừa lập cũng mất (không để lại nháp). Hai người cùng tạo
+        #  một dòng tồn, hoặc MySQL báo kẹt khóa ngay ở câu chèn phiếu (bản rà lại phần A lượt 3, L3-H2), thì lập lại cả phiếu.
         try:
             doc = doc_service.create_doc(db, payload, user.id)
-        except HTTPException:
-            db.rollback()
-            raise
-        _ensure_in_scope(db, doc, user, "create")
-        if from_defect:
-            _ensure_in_scope(db, doc, user, "approve")
-        doc_id = doc.id
-        #  Chưa commit: lỗi chặn thì hàm xác nhận lùi cả giao dịch, phiếu vừa lập cũng mất (không để lại nháp). Hai người cùng tạo
-        #  một dòng tồn thì lập lại cả phiếu (bản rà vòng 4 N4-3).
-        try:
+            _ensure_in_scope(db, doc, user, "create")
+            if from_defect:
+                _ensure_in_scope(db, doc, user, "approve")
+            doc_id = doc.id
             result = posting_service.post_stock_doc(db, doc_id, user.id, acknowledged=True, enforce_maker_checker=False,
                                                     may_backdate=may_backdate, retry=False)
             break
-        except posting_service.ConcurrentWrite:
+        except HTTPException:
+            db.rollback()
+            raise
+        except (posting_service.ConcurrentWrite, OperationalError) as exc:
+            if isinstance(exc, OperationalError):
+                posting_service.check_lock_error(db, exc)       # 1205: 409 ngay; lỗi khác ném lại
+                db.rollback()
             if attempt == posting_service.RETRIES - 1:
                 raise HTTPException(409, "Đang có người ghi cùng lúc, bấm lại") from None
     _hide_stock(db, user, data.company_id, result)
@@ -510,6 +514,8 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: Back
     #  bao-CR-810 (tài liệu Kho 03 mục 8.3, 8.7): phiếu theo ĐMH vừa cộng số nhận trong cùng giao dịch; sau commit chạy việc phụ
     #  của đơn và phần chờ.
     po_receipt_sync.after_doc_saved(db, po_receipt_sync.doc_po_ids(db, [doc_id]), user.id)
+    #  phase-02 mục 12.3: phiếu một bước mở phiên duyệt sau khi đã commit; phiếu gửi đợi chuyến xong. Lỗi chỉ ghi log.
+    approval_bridge.start_review(db, doc_id, actor_id)
     doc = _load(db, doc_id, user, "read")
     record(db, user.id, ENTITY, doc.id, "approve", f"Xác nhận phiếu, số chính thức {doc.doc_no}", doc_code=code)
     show_value = _can_see_value(db, user, doc.id)
@@ -545,6 +551,7 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
     reversal_id, reversal_no = result.doc.id, result.doc.doc_no
     db.commit()
     po_receipt_sync.after_doc_saved(db, po_receipt_sync.doc_po_ids(db, [doc_id]), user.id)   # bao-CR-810: ĐMH trừ lại
+    approval_bridge.close_review(db, doc_id, data.reason, actor_id)     # phase-02 mục 12.4: phiên đang chạy đóng bằng hàm hệ thống
     text = f"Hủy phiếu bằng phiếu hủy {reversal_no}" + (", đưa hàng ra khỏi kho Hủy" if from_scrap else "")
     record(db, user.id, ENTITY, doc_id, "cancel", f"{text}: {data.reason}", doc_code=code)
     show_value = _can_see_value(db, user, reversal_id)
@@ -615,6 +622,8 @@ def receive_transit_doc(doc_id: int, data: TransitReceiveIn, background_tasks: B
         return _blocked(blocked)
     created = [(d.id, d.doc_no or d.code, int(d.doc_type), int(d.transfer_kind or 0)) for d in result.docs]
     db.commit()
+    if result.finished:      # phase-02 mục 12.2: chuyến xong thì mở một phiên gắn vào phiếu gửi; người nộp = người nhận lần cuối
+        approval_bridge.start_review(db, doc_id, actor_id)
     record(db, user.id, ENTITY, doc_id, "approve", result.summary[:500], doc_code=code)
     for doc_id_new, number, _, _ in created:
         record(db, user.id, ENTITY, doc_id_new, "approve", f"Nhận hàng của phiếu gửi {code}", doc_code=number)
@@ -627,16 +636,21 @@ def receive_transit_doc(doc_id: int, data: TransitReceiveIn, background_tasks: B
     return success(payload, "Đã nhận hàng")
 
 
-@router.post("/docs/{doc_id}/start-review", response_model=None,
-             responses={200: {"model": ReviewBlockOut}, 501: {"description": PHASE02_PENDING}})
+@router.post("/docs/{doc_id}/start-review", response_model=None, responses={200: {"model": ReviewBlockOut}})
 def start_stock_doc_review(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "approve"))):
     """Gửi kiểm duyệt lại: mở phiên duyệt cho phiếu đã xác nhận khi phiên mới nhất không còn chạy (phase-02 mục 12.3).
 
-    Quyền `stock_doc.approve` trong phạm vi. Ra khối `review` mới (`ReviewBlockOut`). Lỗi 400: phiếu chưa xác nhận, đã có phiên
-    đang chạy hoặc đã duyệt xong, không luồng nào khớp, công tắc duyệt phiếu kho đang tắt. Bước 0: trả 501.
+    Quyền `stock_doc.approve` trong phạm vi. Phiếu nhận / phiếu hao hụt của chuyến mở phiên của phiếu gửi. Ra khối `review`
+    mới (`ReviewBlockOut`). Lỗi 400: công tắc duyệt phiếu kho đang tắt; phiếu chưa xác nhận hoặc đã hủy; phiếu ghi nhận nội
+    bộ, phiếu hủy; chuyến chưa nhận xong; đã có phiên đang chạy; phiên mới nhất đã duyệt / từ chối mà dữ liệu chưa đổi; không
+    luồng nào khớp.
     """
-    _load(db, doc_id, user, "read")
-    raise HTTPException(501, PHASE02_PENDING)
+    doc = _load(db, doc_id, user, "approve")
+    target = approval_bridge.review_target(db, doc)
+    actor_id = user.id
+    approval_bridge.open_review(db, target, actor_id)
+    record(db, actor_id, ENTITY, target.id, "approve", "Gửi kiểm duyệt lại", doc_code=target.doc_no or target.code)
+    return success(approval_bridge.review_block(db, target, user), "Đã gửi kiểm duyệt")
 
 
 @router.get("/docs/{doc_id}/print", response_model=None, responses={200: {"model": StockDocPrintOut}})

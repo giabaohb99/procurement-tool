@@ -674,7 +674,7 @@ Thẻ mới dưới phần dòng hàng của màn 6, gồm hai phần (bản ph�
 1. **Các bước kho** (đọc từ phiếu, không phải bước của luồng): *Lập phiếu* (người, giờ), *Xác nhận xuất* (`posted_by`, `posted_at` của phiếu
    gửi), *Nhận hàng* (người, giờ, số phiếu nhận từng lần). Phiếu một bước: *Lập phiếu*, *Xác nhận*.
 2. **Các bước duyệt**: thẻ dùng chung `approval/components/approval-trail-card.tsx` (nhận `instanceId` của phiên mới nhất, đọc
-   `GET /api/approval-instances/of/stock_doc/{id}` và `/{id}/trail`), gắn `hidePrint` vì phiếu kho có bản in riêng: tên bước, người duyệt,
+   `GET /api/approvals/of/stock_doc/{id}` và `/{id}/trail`), gắn `hidePrint` vì phiếu kho có bản in riêng: tên bước, người duyệt,
    lúc nào, kết quả, ý kiến. Thẻ **không** có nút duyệt. Chưa có phiên hoặc phiên đã rút: dòng xám *Phiếu này chưa vào luồng duyệt* kèm nút
    *Gửi kiểm duyệt lại* khi `can_restart`. Phiên đã duyệt mà dữ liệu đổi: dòng vàng *Dữ liệu phiếu đã đổi sau khi duyệt*.
 

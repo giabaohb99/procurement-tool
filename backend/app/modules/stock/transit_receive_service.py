@@ -189,8 +189,8 @@ def receive(db: Session, send_id: int, data, actor_id: int, *, may_backdate: boo
         try:
             return receive_once(db, send_id, data, actor_id, may_backdate=may_backdate)
         except (posting_service.ConcurrentWrite, OperationalError) as exc:
-            if isinstance(exc, OperationalError) and not posting_service.is_lock_conflict(exc):
-                raise
+            if isinstance(exc, OperationalError):
+                posting_service.check_lock_error(db, exc)       # 1205: 409 ngay (L3-H1)
             db.rollback()
             if attempt == posting_service.RETRIES - 1:
                 raise HTTPException(409, "Đang có người nhận hoặc ghi cùng lúc, bấm lại") from None

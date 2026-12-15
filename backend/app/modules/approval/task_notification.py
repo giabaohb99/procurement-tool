@@ -46,6 +46,8 @@ ENTITY_LABELS = {
     "vehicle_booking": "Phiếu đặt xe",
     #  Duyệt dấu có hook duyệt (bridge) — thiếu nhãn thì thư báo ghi "Phiếu <mã>".
     "seal_request": "Phiếu đóng dấu",
+    #  bao-CR-810 phase-02 mục 12: phiếu kho duyệt sau khi xác nhận.
+    "stock_doc": "Phiếu kho",
 }
 
 #  Đường dẫn trong thư. Văn bản ghi thẳng đường của app v2; mấy loại còn lại ghi
@@ -76,6 +78,8 @@ ENTITY_LINKS = {
     "vehicle_booking": "/vehicle-booking/{id}",
     #  Duyệt dấu chỉ có ở app v2 (`/approval-seal`) — ghi thẳng đường v2 như trên.
     "seal_request": "/approval-seal/{id}",
+    #  Kho chỉ có ở app v2 — ghi thẳng đường v2.
+    "stock_doc": "/inventory/docs/{id}",
 }
 
 
