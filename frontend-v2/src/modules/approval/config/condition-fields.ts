@@ -24,8 +24,9 @@ export type ConditionValueSource =
   | 'company'
   | 'department'
   | 'employee'
-  //  bao-CR-810: hai danh mục của Kho (kho, loại nhập xuất), chỉ nạp khi đang khai luồng phiếu kho.
-  | 'warehouse'
+  //  bao-CR-810: danh mục của Kho (kho vật lý, kho con, loại nhập xuất), chỉ nạp khi đang khai luồng phiếu kho.
+  | 'warehouse_site'
+  | 'warehouse_sub'
   | 'stock_reason'
   //  Ô gõ tay (`kind: 'number'`): không có danh mục để chọn.
   | 'none'
@@ -128,9 +129,9 @@ function toNumericChoices(options: readonly StatusOption[]): { value: number; la
  * Các ô của PHIẾU KHO đem ra rẽ nhánh (bao-CR-810, thiết kế Kho phase-02 mục 12.1): quản trị bật duyệt cho từng nhóm
  * phiếu bằng điều kiện của luồng, không luồng nào khớp thì phiếu không vào luồng duyệt.
  *
- * Tên khóa ĐOÁN THEO CỘT của `tab_stock_doc` (`doc_type`, `transfer_kind`, `reason_id`, `warehouse_id`, `source_type`)
- * vì `stock/approval_bridge.entity_context` chưa có lúc viết; riêng `total_amount` không phải cột (tổng tiền cộng từ
- * dòng), máy chủ phải tự tính. Cầu nối đặt tên khác thì sửa ở đây, nếu không điều kiện không bao giờ khớp.
+ * Khóa khớp `stock/approval_bridge.entity_context` (Agent 2 chốt 15/12): `warehouse_id` là KHO VẬT LÝ của kho đi (không phải
+ * kho con), `sub_warehouse_id` là kho con đi, `to_warehouse_id` là kho vật lý nhận; `total_amount` máy chủ cộng từ dòng.
+ * Cầu nối đổi tên khóa thì sửa ở đây, nếu không điều kiện không bao giờ khớp.
  */
 export const STOCK_DOC_CONDITION_FIELDS: ConditionFieldDef[] = [
   {
@@ -150,7 +151,21 @@ export const STOCK_DOC_CONDITION_FIELDS: ConditionFieldDef[] = [
     hint: 'Chỉ có nghĩa với phiếu chuyển; phiếu loại khác mang mã Chuyển thường.',
   },
   { name: 'reason_id', label: 'Loại nhập xuất', source: 'stock_reason', ops: CATALOG_OPS },
-  { name: 'warehouse_id', label: 'Kho', source: 'warehouse', ops: CATALOG_OPS },
+  {
+    name: 'warehouse_id',
+    label: 'Kho đi (kho vật lý)',
+    source: 'warehouse_site',
+    ops: CATALOG_OPS,
+    hint: 'Gồm mọi kho con của kho đó. Muốn riêng một kho con thì dùng ô Kho con đi.',
+  },
+  { name: 'sub_warehouse_id', label: 'Kho con đi', source: 'warehouse_sub', ops: CATALOG_OPS },
+  {
+    name: 'to_warehouse_id',
+    label: 'Kho nhận (kho vật lý)',
+    source: 'warehouse_site',
+    ops: CATALOG_OPS,
+    hint: 'Chỉ có với phiếu chuyển.',
+  },
   {
     name: 'source_type',
     label: 'Chứng từ gốc',
