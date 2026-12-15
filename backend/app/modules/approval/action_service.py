@@ -178,6 +178,9 @@ def send_back(db: Session, instance: ApprovalInstance, actor_employee_id: int,
     trên một nội dung khác với nội dung sắp sửa.
     """
     _ensure_open(instance)
+    blocked = entity_hooks.no_return_message(instance.entity)
+    if blocked:
+        raise HTTPException(400, blocked)
     reason = _require_reason(reason, "trả lại")
     task, delegation_id = pending_task_of(db, instance, actor_employee_id)
 
@@ -259,6 +262,29 @@ def withdraw(db: Session, instance: ApprovalInstance, actor_employee_id: int,
     #  lại ở *đang duyệt*: gửi duyệt lại không được, mà nút duyệt một bước lại
     #  mở ra — thành đường tắt đi vòng qua cả luồng. Xem `entity_hooks.register`.
     entity_hooks.fire(db, instance, "withdrawn")
+    db.commit()
+    db.refresh(instance)
+    return instance
+
+
+def close_by_source(db: Session, instance: ApprovalInstance, reason: str,
+                    actor_user_id: int) -> ApprovalInstance | None:
+    """Đóng phiên ĐANG CHẠY vì chứng từ gốc đã đổi (bao-CR-810 phase-02 mục 12.4: phiếu kho bị hủy, chuyến mở lại).
+
+    Khác `withdraw`: không đòi người trình, cho cả khi đã có người ký — người hủy phiếu kho là quản lý kho, kế toán có
+    thể đã ký bước đầu. Trạng thái **Đã rút** (mã có sẵn), một dòng dấu vết hành động rút kèm `reason`. **Không** gọi
+    `fire`: chứng từ đã đổi xong, hook không còn gì để làm. Phiên đã kết thúc: không làm gì, trả None.
+    """
+    if instance.status not in INSTANCE_OPEN_STATUSES:
+        return None
+    reason = (reason or "").strip() or "Chứng từ gốc đã đổi"
+    _cancel_pending_tasks(db, instance, None, actor_user_id)
+    instance_service.record_audit(db, instance, ACTION_WITHDRAW, actor_user_id,
+                                  node_seq=instance.current_seq, comment=reason)
+    instance.status = INSTANCE_WITHDRAWN
+    instance.finished_at = datetime.now()
+    instance.finish_reason = reason
+    instance.updated_by = actor_user_id
     db.commit()
     db.refresh(instance)
     return instance

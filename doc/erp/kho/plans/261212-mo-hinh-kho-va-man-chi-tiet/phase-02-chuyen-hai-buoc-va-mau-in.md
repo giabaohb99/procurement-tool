@@ -649,7 +649,7 @@ Cả hai tờ của bộ in lấy ô kế toán, trưởng bộ phận từ phi�
 | **Rút** (người nộp, khi chưa ai ký) | Cho như mọi chứng từ (`action_service.withdraw`); rút xong khối `review` trả `can_restart`, hiện nút *Gửi kiểm duyệt lại* (bản rà lượt 2 G13) |
 | **Phiếu bị hủy**, hoặc phiếu nhận / phiếu hao hụt của chuyến bị hủy làm chuyến mở lại, khi phiên **đang chạy** | **Đóng bằng hàm hệ thống** (dưới), không dùng `withdraw` của người nộp |
 | Như trên, khi phiên **đã duyệt xong** | Giữ nguyên phiên và dấu vết; khối `review` báo `changed_after_approval` (*Dữ liệu phiếu đã đổi sau khi duyệt*). Chuyến xong lần nữa thì mở **phiên mới**; bản in lấy phiên mới nhất, chưa duyệt xong thì ô kế toán, trưởng bộ phận trống |
-| Phiên đã bị từ chối | Giữ nguyên |
+| Phiên đã bị từ chối | Giữ nguyên phiên và dấu vết. Sau đó dữ liệu phiếu đổi (chuyến mở lại rồi xong lần nữa) thì mở **phiên mới** như ca đã duyệt xong (A1 chốt 15/12 khi lập trình) |
 
 **Hàm đóng phiên của hệ thống** (bản rà lượt 2 C-b, A1 chốt). `action_service.withdraw` chỉ cho người trình và chỉ khi chưa ai duyệt
 (`action_service.py:241-248`), trong khi người hủy phiếu kho là quản lý kho và kế toán có thể đã ký bước đầu; dùng nó thì việc hủy bị 403
@@ -674,7 +674,7 @@ Thẻ mới dưới phần dòng hàng của màn 6, gồm hai phần (bản ph�
 1. **Các bước kho** (đọc từ phiếu, không phải bước của luồng): *Lập phiếu* (người, giờ), *Xác nhận xuất* (`posted_by`, `posted_at` của phiếu
    gửi), *Nhận hàng* (người, giờ, số phiếu nhận từng lần). Phiếu một bước: *Lập phiếu*, *Xác nhận*.
 2. **Các bước duyệt**: thẻ dùng chung `approval/components/approval-trail-card.tsx` (nhận `instanceId` của phiên mới nhất, đọc
-   `GET /api/approval-instances/of/stock_doc/{id}` và `/{id}/trail`), gắn `hidePrint` vì phiếu kho có bản in riêng: tên bước, người duyệt,
+   `GET /api/approvals/of/stock_doc/{id}` và `/{id}/trail`), gắn `hidePrint` vì phiếu kho có bản in riêng: tên bước, người duyệt,
    lúc nào, kết quả, ý kiến. Thẻ **không** có nút duyệt. Chưa có phiên hoặc phiên đã rút: dòng xám *Phiếu này chưa vào luồng duyệt* kèm nút
    *Gửi kiểm duyệt lại* khi `can_restart`. Phiên đã duyệt mà dữ liệu đổi: dòng vàng *Dữ liệu phiếu đã đổi sau khi duyệt*.
 

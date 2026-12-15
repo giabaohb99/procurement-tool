@@ -94,7 +94,7 @@ def test_khung_duong_gac_quyen_pham_vi_va_tra_501(db, world, client_as):
     client = client_as(keeper)
 
     detail = client.get(f"/api/stock/docs/{doc.id}").json()["data"]
-    assert detail["transit"] is None and detail["review"] is None
+    assert detail["transit"] is None and detail["review"] is None       # phần duyệt: phiếu nháp không thuộc diện
     #  Bản rà hợp đồng N1, N2: máy chủ tính sẵn loại kho nhận, nút hủy; trạng thái chuyến null tới phần A.
     assert detail["to_warehouse_kind"] is not None and detail["cancel_needs_scrap"] is False
     assert detail["can_cancel"] is False                 # phiếu nháp
@@ -103,7 +103,7 @@ def test_khung_duong_gac_quyen_pham_vi_va_tra_501(db, world, client_as):
     assert listing["total"] == 0 and listing["counts"] == {"in_transit": 0}          # phần A: số đếm thật
     body = {"to_sub_id": env.kho_2.id, "lines": [{"line_id": detail["lines"][0]["id"], "usable_qty": 5}]}
     assert client.post(f"/api/stock/docs/{doc.id}/receive", json=body).status_code == 400      # phần A: không phải phiếu gửi
-    assert client.post(f"/api/stock/docs/{doc.id}/start-review").status_code == 501
+    assert client.post(f"/api/stock/docs/{doc.id}/start-review").status_code == 400      # phần duyệt: phiếu nháp không mở phiên
     assert client.get(f"/api/stock/docs/{doc.id}/print", params={"template": 6}).status_code == 400   # dữ liệu in: phiếu chuyển thường không in bộ hai tờ
     assert client.get(f"/api/stock/docs/{doc.id}/print").json()["data"]["template"] == 3
     assert client.get(f"/api/stock/docs/{doc.id}/print", params={"template": 9}).status_code == 400
