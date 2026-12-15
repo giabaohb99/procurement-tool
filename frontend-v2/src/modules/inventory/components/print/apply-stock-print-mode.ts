@@ -180,11 +180,12 @@ export function buildNumberLine(data: StockDocPrint, sheet: StockPrintSheet, mod
 
 /**
  * Dòng ngày đầu tờ: máy chủ gửi thì in, không thì ngày phiếu; phiếu nháp thêm *(nháp)*. Máy chủ gửi ngày trần
- * (*15/12/2026*) thì thêm chữ *Ngày*; dòng đã có chữ (*Ngày nhận 16/12/2026*) in nguyên.
+ * (*15/12/2026*) thì thêm chữ *Ngày* (tờ nhập của mẫu 6: *Ngày nhận*); dòng đã có chữ in nguyên.
  */
 export function buildDateLine(data: StockDocPrint, sheet: StockPrintSheet): string {
   const line = sheet.date_line.trim() || formatDate(data.doc.doc_date)
-  return withDraftMark(/^\d/.test(line) ? `Ngày ${line}` : line, data.doc.is_draft)
+  const prefix = sheet.key === 'receipt' ? 'Ngày nhận' : 'Ngày'
+  return withDraftMark(/^\d/.test(line) ? `${prefix} ${line}` : line, data.doc.is_draft)
 }
 
 /** Dòng phụ dưới tiêu đề (*chuyến PC20140*): Mẫu thuế bỏ (mục 13.3). */
@@ -223,11 +224,11 @@ export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mod
   const tax = mode.taxMode
   const person = (value: string) => (tax ? '' : value)
   const reason = tax ? doc.reason_name : joinParts([doc.reason_name, doc.note])
-  //  Tờ nhập của mẫu 6 thêm ghi chú lúc nhận; Mẫu thuế bỏ. Phiếu nhận riêng (PC20168) có ghi chú phiếu trùng ghi chú lúc
-  //  nhận thì không in lặp.
+  //  Tờ nhập của mẫu 6 thêm ghi chú lúc nhận; Mẫu thuế bỏ. Phiếu nhận riêng (PC20168) có ghi chú phiếu BẰNG ghi chú lúc
+  //  nhận thì không in lặp; chỉ chứa một đoạn thì vẫn in (bộ hai tờ in từ phiếu gửi).
   const receiveNote = sheet.receive_note.trim()
   const receiveReason =
-    tax || !receiveNote || doc.note.includes(receiveNote) ? reason : joinParts([reason, `Lúc nhận: ${receiveNote}`])
+    tax || !receiveNote || doc.note.trim() === receiveNote ? reason : joinParts([reason, `Lúc nhận: ${receiveNote}`])
   const toLabel = sheet.to_label || data.to_label
 
   switch (data.template) {
@@ -362,7 +363,19 @@ export function buildSignDateLine(data: StockDocPrint, sheet: StockPrintSheet): 
   return iso ? `Ngày ${Number(iso[3])} tháng ${Number(iso[2])} năm ${iso[1]}` : HANDWRITTEN_DATE
 }
 
-/** Tờ có in dòng giá trị bằng chữ không: có cột tiền và có tổng. */
-export function hasAmountInWords(columns: PrintColumnView[], sheet: StockPrintSheet): boolean {
-  return columns.some((column) => column.key === 'amount') && toNumber(sheet.total_amount) !== null
+/** Mẫu có dòng tiền bằng chữ (mục 13.7): mẫu 1, 2, 6, 7. Mẫu 3, 4, 8 chân là *Tổng cộng*; mẫu 5 tiền bán. */
+const AMOUNT_IN_WORDS_TEMPLATES: ReadonlySet<number> = new Set([
+  TPL.ISSUE_REQUEST,
+  TPL.RECEIPT_REQUEST,
+  TPL.TRANSIT_PAIR,
+  TPL.SCRAP_TRANSFER,
+])
+
+/** Tờ có in dòng giá trị bằng chữ không: mẫu có dòng này, có cột tiền và có tổng. */
+export function hasAmountInWords(columns: PrintColumnView[], sheet: StockPrintSheet, template: number): boolean {
+  return (
+    AMOUNT_IN_WORDS_TEMPLATES.has(template) &&
+    columns.some((column) => column.key === 'amount') &&
+    toNumber(sheet.total_amount) !== null
+  )
 }
