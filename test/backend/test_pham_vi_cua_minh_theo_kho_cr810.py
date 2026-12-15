@@ -123,6 +123,7 @@ def _doc_ids(client):
 
 
 def test_phieu_cua_minh_gom_phieu_minh_lap_va_phieu_o_kho_minh(env, client_as):
+    _transit(env)        # phase-02 phần A: phiếu chuyển giữa hai kho vật lý đi qua kho con Đang vận chuyển (máy tạo sẵn)
     keeper = _user(env, "thukho", "stock_doc")
     assign_keeper(env, env.db.get(type(env.kho), env.nm), keeper.id)
     mine_made = _doc(env, "TM1", actor=keeper.id)                    # mình lập, kho khác

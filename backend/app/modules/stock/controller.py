@@ -16,7 +16,7 @@ from app.core.database import get_db
 from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
-from . import count_service, doc_service, notify_service, po_receipt_sync, posting_service, scope_guard
+from . import count_service, doc_service, notify_service, po_receipt_sync, posting_service, scope_guard, transit_service
 from app.core.stock_codes import StockDocStatus, StockDocType, StockPrintTemplate, TransferKind
 
 from .model import StockDoc, StockDocLine, StockReason
@@ -155,6 +155,7 @@ def _serialize(db: Session, doc: StockDoc, user, show_value: bool | None = None)
         show_value = _can_see_value(db, user, doc.id)
     hide = not scope_guard.stock_scope_allows(db, user, int(doc.company_id or 0), doc.warehouse_id)
     row = doc_service.serialize_doc(db, doc, show_value, hide_stock=hide)
+    row["transit"] = transit_service.transit_block(db, doc, user)
     row["can_cancel"] = _can_cancel(db, doc, user, row["cancel_needs_scrap"])
     return row
 
@@ -217,6 +218,12 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
     if warehouse_id.isdigit():
         wid = int(warehouse_id)
         query = query.filter(or_(StockDoc.warehouse_id == wid, StockDoc.to_warehouse_id == wid, StockDoc.dest_warehouse_id == wid))
+    transit_state = (params.get("transit_state") or "").strip()
+    if transit_state in ("1", "2"):
+        moving = transit_service.in_transit_send_ids(db)
+        query = query.filter(StockDoc.transfer_kind == int(TransferKind.SEND), StockDoc.reverses_doc_id.is_(None),
+                             StockDoc.status == int(StockDocStatus.POSTED),
+                             StockDoc.id.in_(moving) if transit_state == "1" else StockDoc.id.notin_(moving))
     dest_site_id = (params.get("dest_site_id") or "").strip()
     if dest_site_id.isdigit():
         from app.modules.catalog.model import Warehouse
@@ -242,7 +249,13 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
         query = apply_sort_from_request(query, StockDoc, request, default=default_order)
     docs = query.offset(pg["offset"]).limit(pg["limit"]).all()
     return success({"total": total, "items": doc_service.serialize_docs(db, docs, _value_doc_ids(db, user, [d.id for d in docs])),
-                    "scope_message": _doc_scope_message(db, user), "counts": {"in_transit": None}})
+                    "scope_message": _doc_scope_message(db, user), "counts": {"in_transit": _count_in_transit(db, user)}})
+
+
+def _count_in_transit(db: Session, user) -> int:
+    """Số đếm thẻ *Đang vận chuyển*: phiếu gửi còn hàng trên đường trong phạm vi đọc của người xem (không theo ô lọc)."""
+    query = db.query(StockDoc.id).filter(StockDoc.id.in_(transit_service.in_transit_send_ids(db)))
+    return apply_scope(query, StockDoc, ENTITY, user, get_perm_profile(db, user)).count()
 
 
 def _doc_scope_message(db: Session, user) -> str | None:
@@ -454,15 +467,16 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: Back
 
     Quyền `stock_doc.approve` trong phạm vi. Có lỗi chặn: 400 kèm danh sách ở `details`, phiếu vẫn là nháp. Có cảnh báo mà
     chưa gửi `acknowledged`: 200 với `posted = false` và danh sách cảnh báo, phiếu vẫn là nháp. Xác nhận xong thì báo chuông
-    người lập (nếu người lập khác người xác nhận).
+    người lập (nếu người lập khác người xác nhận); phiếu gửi thì báo thêm người nhận hàng ở kho đến.
+    `lines` (ô *Thực xuất*, luật 37): phiếu xuất, phiếu chuyển do kho đi xác nhận; ghi số trong cùng giao dịch xác nhận,
+    không cần `stock_doc.write`; bấm lại sau cảnh báo phải gửi lại `lines`.
     """
     doc = _load(db, doc_id, user, "approve")
-    if data.lines:
-        raise HTTPException(501, PHASE02_PENDING)   # ô *Thực xuất* (phase-02 mục 3.2) làm ở phần A
     code, company_id = doc.code, doc.company_id
+    actual = {ln.line_id: (ln.qty, ln.entry_qty) for ln in data.lines} if data.lines else None
     db.commit()      # đóng giao dịch đọc: hàm xác nhận phải bắt đầu ở một giao dịch mới để thấy dữ liệu mới nhất
     result = posting_service.post_stock_doc(db, doc_id, user.id, acknowledged=data.acknowledged,
-                                            may_backdate=_may_backdate(db, user))
+                                            may_backdate=_may_backdate(db, user), actual_qty=actual)
     _hide_stock(db, user, company_id, result)
     if result.errors:
         return _blocked(result)
@@ -477,6 +491,8 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: Back
     show_value = _can_see_value(db, user, doc.id)
     payload = {**result.as_dict(show_value=show_value), "doc": _serialize(db, doc, user, show_value)}
     notify_service.notify_confirmed(db, doc_id, user, background_tasks)
+    if transit_service.is_send_doc(doc):
+        notify_service.notify_transit_incoming(db, doc_id, user, background_tasks)
     return success(payload, "Đã xác nhận phiếu")
 
 
@@ -522,7 +538,7 @@ def create_scrap_draft(data: ScrapDraftIn, db: Session = Depends(get_db), user=D
 
 
 @router.post("/docs/{doc_id}/receive", response_model=None,
-             responses={200: {"model": TransitReceiveOut}, 501: {"description": PHASE02_PENDING}})
+             responses={200: {"model": TransitReceiveOut}})
 def receive_transit_doc(doc_id: int, data: TransitReceiveIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db),
                         user=Depends(require(ENTITY, "approve"))):
     """Nhận hàng của một phiếu gửi đã xác nhận (chuyển hai bước, phase-02 mục 6, 8).
@@ -530,10 +546,33 @@ def receive_transit_doc(doc_id: int, data: TransitReceiveIn, background_tasks: B
     Quyền `stock_doc.approve`; thủ kho kho đến hoặc grant rộng thấy phiếu gửi. Vào `TransitReceiveIn`: mỗi dòng gửi số nhận
     dùng được (vào `to_sub_id`), số nhận lỗi (vào kho con Lỗi của kho đến) và cách xử lý phần còn thiếu (`TransitShortageAction`,
     bắt buộc khi còn thiếu). Máy lập phiếu nhận (mã 4), phiếu xuất hao hụt và xác nhận ngay trong một giao dịch. Ra
-    `TransitReceiveOut {docs[], warnings[], send}`. Lỗi 400 / 403 / 409 theo bảng mục 6. Bước 0: trả 501.
+    `TransitReceiveOut {docs[], warnings[], send}`. Lỗi 400 / 403 / 409 theo bảng mục 6.
     """
-    _load(db, doc_id, user, "read")
-    raise HTTPException(501, PHASE02_PENDING)
+    from . import transit_receive_service
+
+    send = _load(db, doc_id, user, "read")
+    why = scope_guard.get_receive_error(db, send, user)
+    if why:
+        raise HTTPException(403, why)
+    code, company_id = send.doc_no or send.code, send.company_id
+    db.commit()      # giao dịch mới: câu đầu tiên là khóa đầu phiếu gửi (mục 6 bước 2)
+    result = transit_receive_service.receive(db, doc_id, data, user.id, may_backdate=_may_backdate(db, user))
+    if not result.posted:
+        blocked = posting_service.PostResult(posted=False, errors=result.errors, warnings=result.warnings)
+        _hide_stock(db, user, company_id, blocked)
+        return _blocked(blocked)
+    created = [(d.id, d.doc_no or d.code, int(d.doc_type), int(d.transfer_kind or 0)) for d in result.docs]
+    db.commit()
+    record(db, user.id, ENTITY, doc_id, "approve", result.summary[:500], doc_code=code)
+    for doc_id_new, number, _, _ in created:
+        record(db, user.id, ENTITY, doc_id_new, "approve", f"Nhận hàng của phiếu gửi {code}", doc_code=number)
+    if result.has_shortage:
+        notify_service.notify_transit_shortage(db, doc_id, user, result.summary, background_tasks)
+    send = db.get(StockDoc, doc_id)
+    payload = {"docs": [{"id": i, "doc_no": n, "doc_type": t, "transfer_kind": k} for i, n, t, k in created],
+               "warnings": [i.as_dict() for i in result.warnings],
+               "send": transit_service.transit_block(db, send, user)}
+    return success(payload, "Đã nhận hàng")
 
 
 @router.post("/docs/{doc_id}/start-review", response_model=None,

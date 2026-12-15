@@ -100,14 +100,14 @@ def test_khung_duong_gac_quyen_pham_vi_va_tra_501(db, world, client_as):
     assert detail["can_cancel"] is False                 # phiếu nháp
     assert detail["transit_state"] is None and detail["transit_days"] is None
     listing = client.get("/api/stock/docs", params={"dest_site_id": 999999}).json()["data"]
-    assert listing["total"] == 0 and listing["counts"] == {"in_transit": None}
+    assert listing["total"] == 0 and listing["counts"] == {"in_transit": 0}          # phần A: số đếm thật
     body = {"to_sub_id": env.kho_2.id, "lines": [{"line_id": detail["lines"][0]["id"], "usable_qty": 5}]}
-    assert client.post(f"/api/stock/docs/{doc.id}/receive", json=body).status_code == 501
+    assert client.post(f"/api/stock/docs/{doc.id}/receive", json=body).status_code == 400      # phần A: không phải phiếu gửi
     assert client.post(f"/api/stock/docs/{doc.id}/start-review").status_code == 501
     assert client.get(f"/api/stock/docs/{doc.id}/print", params={"template": 6}).status_code == 501
     assert client.get(f"/api/stock/docs/{doc.id}/print", params={"template": 9}).status_code == 400
     confirm = {"lines": [{"line_id": detail["lines"][0]["id"], "qty": 4}]}
-    assert client.post(f"/api/stock/docs/{doc.id}/confirm", json=confirm).status_code == 501
+    assert client.post(f"/api/stock/docs/{doc.id}/confirm", json=confirm).status_code != 501   # phần A: ô Thực xuất chạy thật
     scrap = {"company_id": env.company.id, "from_sub_id": env.kho.id, "note": "Móp",
              "lines": [{"product_id": env.chai.id, "qty": 1}]}
     assert client.post("/api/stock/docs/scrap-draft", json=scrap).status_code == 501

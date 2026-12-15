@@ -106,3 +106,245 @@ def open_transits(db: Session, tree: WarehouseTree, *, product_id: int | None = 
         result.append(OpenTransit(doc=doc, from_site_id=from_site.id if from_site else None,
                                   to_site_id=to_site.id if to_site else None, days=(today - doc.doc_date).days, lines=lines))
     return result
+
+
+# ── Chuyển hai bước: số và tiền còn lại của từng dòng gửi (phase-02 mục 4, 5.5) ──────────────────────
+
+@dataclass
+class SendLineState:
+    """Một dòng của phiếu gửi: đã gửi, đã nhận (dùng được / lỗi), hao hụt, còn phải nhận và giá trị còn lại ở Đang vận chuyển."""
+
+    line: StockDocLine
+    sent: Decimal
+    received: Decimal = ZERO
+    defect: Decimal = ZERO
+    lost: Decimal = ZERO
+    value_in: Decimal = ZERO       # phần vào tồn của các phiếu điều chỉnh giá trị trỏ dòng này
+    value_out: Decimal = ZERO      # giá trị đã chuyển ra bằng phiếu nhận, phiếu hao hụt
+
+    @property
+    def remaining(self) -> Decimal:
+        return self.sent - self.received - self.defect - self.lost
+
+    @property
+    def remaining_value(self) -> Decimal:
+        return _dec(self.line.amount) + self.value_in - self.value_out
+
+
+def _dec(value) -> Decimal:
+    return Decimal(str(value)) if value is not None else ZERO
+
+
+def is_send_doc(doc: StockDoc | None) -> bool:
+    """Phiếu gửi = phiếu chuyển mã 3 và KHÔNG phải phiếu hủy (mục 4, bản rà C2)."""
+    from app.core.stock_codes import TransferKind
+
+    return (doc is not None and int(doc.doc_type) == int(StockDocType.TRANSFER) and doc.reverses_doc_id is None
+            and int(doc.transfer_kind or 0) == int(TransferKind.SEND))
+
+
+def lock_send_doc(db: Session, send_id: int) -> StockDoc | None:
+    """`SELECT ... FOR UPDATE` đầu phiếu gửi: chỗ khóa chung của đường nhận, đường hủy và luật 23 (mục 6, bản rà C3)."""
+    return db.query(StockDoc).filter(StockDoc.id == send_id).with_for_update().populate_existing().first()
+
+
+def followup_docs(db: Session, send: StockDoc, *, exclude_doc_id: int | None = None) -> list[StockDoc]:
+    """Phiếu nhận, phiếu hao hụt ĐANG HIỆU LỰC của một phiếu gửi: đã xác nhận, không phải phiếu hủy, chứng từ gốc là phiếu gửi
+    và đi ra khỏi kho con Đang vận chuyển. Theo thứ tự xác nhận."""
+    from .warehouse_tree import is_transit_sub
+
+    query = _posted(db.query(StockDoc)).filter(StockDoc.source_type == int(StockSourceType.STOCK_DOC),
+                                               StockDoc.source_id == send.id)
+    if exclude_doc_id is not None:
+        query = query.filter(StockDoc.id != exclude_doc_id)
+    docs = query.order_by(StockDoc.posted_at, StockDoc.id).all()
+    from app.modules.catalog.model import Warehouse
+
+    return [d for d in docs if is_transit_sub(db, db.get(Warehouse, d.warehouse_id))]
+
+
+def _is_defect_receipt(db: Session, doc: StockDoc, line: StockDocLine) -> bool:
+    from app.core.product_codes import StockCondition
+    from app.core.stock_codes import SubWarehouseKind
+    from app.modules.catalog.model import Warehouse
+
+    target = db.get(Warehouse, doc.to_warehouse_id) if doc.to_warehouse_id else None
+    return (target is not None and int(target.sub_kind or 0) == int(SubWarehouseKind.DEFECT)) or \
+        int(line.to_condition or 0) == int(StockCondition.DEFECT)
+
+
+def send_line_states(db: Session, send: StockDoc, *, exclude_doc_id: int | None = None) -> dict[int, SendLineState]:
+    """id dòng gửi -> `SendLineState`. Dòng nhận, hao hụt có `ref_line_id` trỏ đúng dòng; phiếu nhận cũ lập tay không trỏ dòng
+    thì chia cho các dòng gửi CÙNG KHÓA (mã, thương hiệu nhận, tình trạng nhận, lô nhận, chủ hàng) theo thứ tự dòng gửi (mục 4).
+    `exclude_doc_id`: bỏ một phiếu (phiếu đang xác nhận, đã giành nên đã mang trạng thái đã xác nhận)."""
+    lines = db.query(StockDocLine).filter(StockDocLine.doc_id == send.id).order_by(StockDocLine.line_no, StockDocLine.id).all()
+    states = {ln.id: SendLineState(ln, _dec(ln.qty)) for ln in lines}
+    if not states:
+        return states
+
+    def bump(state: SendLineState, doc: StockDoc, line: StockDocLine, qty: Decimal) -> None:
+        if int(doc.doc_type) == int(StockDocType.ISSUE):
+            state.lost += qty
+        elif _is_defect_receipt(db, doc, line):
+            state.defect += qty
+        else:
+            state.received += qty
+
+    loose: list[tuple[StockDoc, StockDocLine]] = []
+    for doc in followup_docs(db, send, exclude_doc_id=exclude_doc_id):
+        for line in db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no).all():
+            state = states.get(line.ref_line_id) if line.ref_line_id else None
+            if state is None:
+                loose.append((doc, line))
+                continue
+            bump(state, doc, line, _dec(line.qty))
+            state.value_out += abs(_dec(line.amount))
+    for doc, line in loose:
+        need = _dec(line.qty)
+        value = abs(_dec(line.amount))
+        for state in states.values():
+            send_line = state.line
+            same = (send_line.product_id == line.product_id and send_line.to_brand_id == line.brand_id
+                    and int(send_line.to_condition or 1) == int(line.condition or 1) and send_line.to_lot_id == line.lot_id
+                    and int(send_line.owner_type or 1) == int(line.owner_type or 1)
+                    and int(send_line.owner_id or 0) == int(line.owner_id or 0))
+            if not same or need <= 0 or state.remaining <= 0:
+                continue
+            take = min(need, state.remaining)
+            share = value if take == need else (value * take / need).quantize(Decimal("0.01"))
+            bump(state, doc, line, take)
+            state.value_out += share
+            need -= take
+            value -= share
+    adjust_rows = (_posted(db.query(StockDocLine.ref_line_id, StockDocLine.amount).select_from(StockDocLine)
+                           .join(StockDoc, StockDoc.id == StockDocLine.doc_id))
+                   .filter(StockDoc.doc_type == int(StockDocType.ADJUSTMENT), StockDocLine.ref_line_id.in_(list(states)),
+                           StockDocLine.qty == 0))
+    if exclude_doc_id is not None:
+        adjust_rows = adjust_rows.filter(StockDoc.id != exclude_doc_id)
+    for ref_id, amount in adjust_rows.all():
+        states[ref_id].value_in += _dec(amount)
+    return states
+
+
+def value_adjustment_docs(db: Session, send: StockDoc) -> list[StockDoc]:
+    """Phiếu điều chỉnh giá trị đang hiệu lực có dòng trỏ dòng của phiếu gửi (chặn hủy phiếu gửi, mục 9)."""
+    line_ids = [i for (i,) in db.query(StockDocLine.id).filter(StockDocLine.doc_id == send.id).all()]
+    if not line_ids:
+        return []
+    doc_ids = {d for (d,) in db.query(StockDocLine.doc_id).filter(StockDocLine.ref_line_id.in_(line_ids)).all()}
+    if not doc_ids:
+        return []
+    return (_posted(db.query(StockDoc)).filter(StockDoc.id.in_(doc_ids), StockDoc.doc_type == int(StockDocType.ADJUSTMENT))
+            .order_by(StockDoc.id).all())
+
+
+def _transit_sub_ids(db: Session) -> list[int]:
+    from app.core.stock_codes import WarehouseLevel
+    from app.modules.catalog.model import Warehouse
+
+    site_ids = [i for (i,) in db.query(Warehouse.id).filter(Warehouse.level == int(WarehouseLevel.SITE),
+                                                            Warehouse.warehouse_type == int(WarehouseType.TRANSIT)).all()]
+    if not site_ids:
+        return []
+    return [i for (i,) in db.query(Warehouse.id).filter(Warehouse.parent_id.in_(site_ids)).all()]
+
+
+def in_transit_send_ids(db: Session, doc_ids=None):
+    """Câu chọn id các phiếu gửi CÒN hàng trên đường (mục 4). Gộp theo phiếu: tổng gửi lớn hơn tổng nhận và hao hụt đang hiệu
+    lực. Đúng theo phiếu vì luật 23 không cho nhận vượt từng dòng; phiếu nhận cũ không trỏ dòng cũng được tính. `doc_ids` giới
+    hạn trong một tập phiếu (trang danh sách)."""
+    from sqlalchemy import and_, select
+
+    from app.core.stock_codes import TransferKind
+
+    L = StockDocLine
+    sends = select(StockDoc.id).where(StockDoc.doc_type == int(StockDocType.TRANSFER),
+                                      StockDoc.transfer_kind == int(TransferKind.SEND), StockDoc.reverses_doc_id.is_(None),
+                                      StockDoc.status == int(StockDocStatus.POSTED))
+    if doc_ids is not None:
+        sends = sends.where(StockDoc.id.in_(list(doc_ids)))
+    sent = (select(L.doc_id.label("doc_id"), func.sum(L.qty).label("qty")).where(L.doc_id.in_(sends)).group_by(L.doc_id)
+            .subquery())
+    transit_subs = _transit_sub_ids(db) or [-1]
+    got = (select(StockDoc.source_id.label("send_id"), func.sum(L.qty).label("qty")).join(L, L.doc_id == StockDoc.id)
+           .where(StockDoc.status == int(StockDocStatus.POSTED), StockDoc.reverses_doc_id.is_(None),
+                  StockDoc.source_type == int(StockSourceType.STOCK_DOC), StockDoc.warehouse_id.in_(transit_subs))
+           .group_by(StockDoc.source_id).subquery())
+    return (select(sent.c.doc_id).select_from(sent.outerjoin(got, got.c.send_id == sent.c.doc_id))
+            .where(and_(sent.c.qty > func.coalesce(got.c.qty, 0))))
+
+
+def transit_block(db: Session, doc: StockDoc, user=None) -> dict | None:
+    """Khối `transit` của `GET /docs/{id}` (`schema.TransitBlockOut`): phiếu gửi đã xác nhận, hoặc phiếu nhận / hao hụt trỏ về một
+    phiếu gửi. Phiếu khác, phiếu nháp, phiếu đã hủy của phiếu gửi, phiếu hủy: None."""
+    from app.core.stock_codes import TransitState
+    from app.modules.catalog.model import Warehouse
+    from app.modules.product.model import Product
+
+    from .warehouse_tree import default_receiving_sub, is_transit_sub, parent_site
+
+    if doc.reverses_doc_id:
+        return None
+    send, send_ref = None, False
+    if is_send_doc(doc) and int(doc.status) == int(StockDocStatus.POSTED):
+        send = doc
+    elif (int(doc.source_type or 0) == int(StockSourceType.STOCK_DOC) and doc.source_id
+          and is_transit_sub(db, db.get(Warehouse, doc.warehouse_id) if doc.warehouse_id else None)):
+        send, send_ref = db.get(StockDoc, doc.source_id), True
+        if not is_send_doc(send):
+            return None
+    if send is None:
+        return None
+    states = send_line_states(db, send)
+    remaining = any(st.remaining > 0 for st in states.values())
+    if int(send.status) != int(StockDocStatus.POSTED):
+        state = None
+    else:
+        state = int(TransitState.IN_TRANSIT) if remaining else int(TransitState.RECEIVED)
+    dest = db.get(Warehouse, send.dest_warehouse_id) if send.dest_warehouse_id else None
+    dest_site = parent_site(db, dest)
+    default_sub = None
+    if dest is not None and dest_site is not None and dest.id != dest_site.id:
+        default_sub = dest
+    elif dest_site is not None and states:
+        first = next(iter(states.values())).line
+        product = db.get(Product, first.product_id)
+        default_sub = default_receiving_sub(db, dest_site.id, product.item_group_id if product else None)
+    from .doc_service import _user_names
+
+    rows = (_posted_or_cancelled(db).filter(StockDoc.source_type == int(StockSourceType.STOCK_DOC),
+                                            StockDoc.source_id == send.id)
+            .order_by(StockDoc.posted_at, StockDoc.id).all())
+    rows = [d for d in rows if is_transit_sub(db, db.get(Warehouse, d.warehouse_id))]
+    names = dict(db.query(Warehouse.id, Warehouse.name).filter(
+        Warehouse.id.in_({d.to_warehouse_id for d in rows if d.to_warehouse_id} or {-1})).all())
+    people = _user_names(db, {d.posted_by for d in rows if d.posted_by})
+    can_receive = False
+    if user is not None and state == int(TransitState.IN_TRANSIT):
+        from app.core.auth import user_has_permission
+
+        from .scope_guard import get_receive_error
+
+        can_receive = user_has_permission(db, user, "stock_doc", "approve") and get_receive_error(db, send, user) is None
+    return {
+        "state": state,
+        "days": (vn_today() - send.doc_date).days,
+        "dest_site_id": dest_site.id if dest_site is not None else None,
+        "dest_site_name": dest_site.name if dest_site is not None else "",
+        "send_doc_id": send.id if send_ref else None,
+        "send_doc_no": (send.doc_no or send.code) if send_ref else "",
+        "default_sub_id": default_sub.id if default_sub is not None else None,
+        "lines": [{"line_id": st.line.id, "sent_qty": st.sent, "received_qty": st.received, "defect_qty": st.defect,
+                   "lost_qty": st.lost, "remaining_qty": st.remaining} for st in states.values()],
+        "followups": [{"id": d.id, "doc_no": d.doc_no or d.code, "doc_type": int(d.doc_type),
+                       "transfer_kind": int(d.transfer_kind or 0), "to_warehouse_name": names.get(d.to_warehouse_id, ""),
+                       "doc_date": d.doc_date, "posted_by_name": people.get(d.posted_by, "") if d.posted_by else "",
+                       "posted_at": d.posted_at, "status": int(d.status)} for d in rows],
+        "can_receive": can_receive,
+    }
+
+
+def _posted_or_cancelled(db: Session):
+    return db.query(StockDoc).filter(StockDoc.status.in_([int(StockDocStatus.POSTED), int(StockDocStatus.CANCELLED)]),
+                                     StockDoc.reverses_doc_id.is_(None))

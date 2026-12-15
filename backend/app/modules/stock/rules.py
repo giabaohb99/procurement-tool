@@ -4,7 +4,8 @@ Mỗi luật một hàm nhỏ, trả các `Issue` mức *chặn* hoặc *cảnh 
 cùng gọi hàm này. Luật 7 (tồn không âm), luật 19 (ghi lùi) do hàm xác nhận phiếu tự kiểm vì cần số tồn đang tính.
 
 Chưa có ở bước này, thêm khi tới phần của nó: luật 6 nửa *mã theo lô phải có lô* và luật 20, 27 (chờ cột của phần Sản phẩm);
-luật 15, 16, 17 (giữ hàng, pháp lý: K2); luật 22 (cặp phiếu nội bộ: L5); luật 23 (kho trung chuyển: L4).
+luật 15, 16, 17 (giữ hàng, pháp lý: K2); luật 22 (cặp phiếu nội bộ: L5). Luật 23, 33, 34, 36 và phần sửa của luật 18, 21, 32:
+chuyển hai bước (phase-02 mục 5.6).
 """
 from dataclasses import dataclass
 from datetime import timedelta
@@ -428,12 +429,18 @@ def _check_opening(db: Session, ctx: DocContext) -> list[Issue]:
 
 
 def _check_people(ctx: DocContext, actor_id: int, enforce_maker_checker: bool) -> list[Issue]:
-    """Luật 21 (người xác nhận khác người lập) và nửa người nhận của luật 26."""
+    """Luật 21 (người xác nhận khác người lập) và nửa người nhận của luật 26.
+
+    phase-02 mục 5.6 (bản rà G15, lượt 2 N-c): thêm phiếu chuyển có KHO NHẬN là kho con Hủy, xét theo kho nhận chứ không theo
+    loại nhập xuất, để phiếu lập tay vào Hủy với loại khác không lọt."""
     doc, out = ctx.doc, []
-    needs_checker = int(doc.doc_type) == int(StockDocType.ADJUSTMENT) or ctx.reason_code == REASON_SCRAP
+    into_scrap = (int(doc.doc_type) == int(StockDocType.TRANSFER) and ctx.to_warehouse is not None
+                  and int(ctx.to_warehouse.sub_kind or 0) == int(SubWarehouseKind.SCRAP))
+    needs_checker = int(doc.doc_type) == int(StockDocType.ADJUSTMENT) or ctx.reason_code == REASON_SCRAP or into_scrap
     if (enforce_maker_checker and needs_checker and not doc.is_auto and not ctx.is_reversal
             and doc.created_by and doc.created_by == actor_id and distinct_confirmer_required()):
-        out.append(_block(21, "Phiếu điều chỉnh và phiếu xuất hủy phải do người khác người lập xác nhận"))
+        out.append(_block(21, "Phiếu điều chỉnh, phiếu xuất hủy và phiếu chuyển vào kho Hủy phải do người khác người lập xác "
+                              "nhận"))
     if ctx.reason_code in REASONS_NEED_RECEIVER and not (doc.receiver_name or "").strip() and not ctx.is_reversal:
         out.append(_warn(26, "Phiếu xuất cho tặng, mẫu thử chưa ghi người nhận"))
     return out
@@ -450,16 +457,22 @@ def _check_ref_lines(db: Session, ctx: DocContext) -> list[Issue]:
         return []
     rows = {line.id: (line, doc) for line, doc in db.query(StockDocLine, StockDoc)
             .join(StockDoc, StockDoc.id == StockDocLine.doc_id).filter(StockDocLine.id.in_(ids)).all()}
+    from .transit_service import is_send_doc
+    from .warehouse_tree import is_transit_sub
+
+    #  phase-02 mục 5.6 (luật 18 sửa): phiếu ở kho con Đang vận chuyển (phiếu nhận, hao hụt, điều chỉnh giá trị) trỏ dòng PHIẾU GỬI.
+    at_transit = is_transit_sub(db, ctx.warehouse)
     out = []
     for line in ctx.lines:
         if not line.ref_line_id:
             continue
         found = rows.get(line.ref_line_id)
-        ok = (found is not None and found[1].company_id == ctx.doc.company_id and found[0].product_id == line.product_id
-              and int(found[1].doc_type) == int(StockDocType.RECEIPT) and int(found[1].status) == int(StockDocStatus.POSTED)
-              and found[1].reverses_doc_id is None)
+        common = (found is not None and found[1].company_id == ctx.doc.company_id and found[0].product_id == line.product_id
+                  and int(found[1].status) == int(StockDocStatus.POSTED) and found[1].reverses_doc_id is None)
+        ok = common and (int(found[1].doc_type) == int(StockDocType.RECEIPT) or (at_transit and is_send_doc(found[1])))
         if not ok:
-            out.append(_block(18, "Dòng phiếu gốc phải là dòng của một phiếu nhập đã xác nhận, chưa hủy, cùng công ty và cùng mã",
+            what = "phiếu nhập hoặc phiếu gửi" if at_transit else "phiếu nhập"
+            out.append(_block(18, f"Dòng phiếu gốc phải là dòng của một {what} đã xác nhận, chưa hủy, cùng công ty và cùng mã",
                               line.line_no))
     return out
 
@@ -490,18 +503,151 @@ def _check_transfer_kind(ctx: DocContext) -> list[Issue]:
     if ctx.is_reversal:
         return []
     if int(doc.doc_type) != int(StockDocType.TRANSFER):
-        return [_block(32, "Chỉ phiếu chuyển mới có kiểu ghi nhận nội bộ hoặc chuyển lỗi / hủy")] if kind else []
-    if kind and not same_site(ctx.warehouse, ctx.to_warehouse):
+        return [_block(32, "Chỉ phiếu chuyển mới có kiểu ghi nhận nội bộ, chuyển lỗi / hủy, gửi đi, nhận chuyển tới")] if kind else []
+    local_kinds = (int(TransferKind.INTERNAL), int(TransferKind.TO_DEFECT))
+    if kind in local_kinds and not same_site(ctx.warehouse, ctx.to_warehouse):
         return [_block(32, "Ghi nhận nội bộ và phiếu chuyển lỗi / hủy chỉ dùng giữa hai kho con của cùng một kho vật lý")]
     if kind == int(TransferKind.INTERNAL) and touches_defect(ctx.warehouse, ctx.to_warehouse):
         return [_block(32, "Đưa hàng vào hoặc lấy hàng ra khỏi kho con Lỗi, Hủy phải lập phiếu chuyển lỗi / hủy, không ghi nhận "
                            "nội bộ")]
     if kind != expected_transfer_kind(doc, ctx.warehouse, ctx.to_warehouse):
-        return [_block(32, "Đưa hàng vào hoặc lấy hàng ra khỏi kho con Lỗi, Hủy trong cùng kho vật lý phải là phiếu chuyển lỗi / "
-                           "hủy; lưu lại phiếu để máy xếp lại kiểu phiếu")]
+        return [_block(32, "Kiểu phiếu chuyển không khớp kho đi, kho nhận (chuyển lỗi / hủy, gửi đi qua Đang vận chuyển); lưu lại "
+                           "phiếu để máy xếp lại kiểu phiếu")]
     if kind == int(TransferKind.TO_DEFECT) and not (doc.note or "").strip():
         return [_block(32, "Phiếu chuyển lỗi / hủy phải ghi lý do (ô Ghi chú)")]
     return []
+
+
+# ── Chuyển hai bước (phase-02 mục 5.6) ───────────────────────────────────────────────────────────────
+
+def _check_two_step(db: Session, ctx: DocContext) -> list[Issue]:
+    """Luật 33: phiếu chuyển giữa hai kho con thuộc hai kho vật lý THƯỜNG khác nhau phải đi qua Đang vận chuyển. Kho đi là kho con
+    của Kho cảng giữ một bước; phiếu hủy được miễn (phiếu một bước cũ vẫn hủy được)."""
+    from .warehouse_tree import is_normal_site_sub, parent_site
+
+    doc = ctx.doc
+    if ctx.is_reversal or int(doc.doc_type) != int(StockDocType.TRANSFER):
+        return []
+    if not (is_normal_site_sub(db, ctx.warehouse) and is_normal_site_sub(db, ctx.to_warehouse)):
+        return []
+    if parent_site(db, ctx.warehouse).id == parent_site(db, ctx.to_warehouse).id:
+        return []
+    return [_block(33, "Chuyển giữa hai kho vật lý đi hai bước; bấm Lưu để máy chuyển phiếu sang dạng gửi qua Đang vận chuyển")]
+
+
+def _check_transit(db: Session, ctx: DocContext) -> list[Issue]:
+    """Luật 23: phiếu ra khỏi kho con Đang vận chuyển, phiếu điều chỉnh ở đó, và phiếu gửi phải có kho đến. Phiếu hủy được miễn.
+
+    Ở `/confirm` hàm xác nhận đã khóa đầu phiếu gửi (`transit_service.lock_send_doc`) trước khi gọi luật, nên số đếm ở đây là số
+    sau khóa."""
+    from .transit_service import is_send_doc, send_line_states
+    from .warehouse_tree import is_transit_sub, parent_site
+
+    doc = ctx.doc
+    if ctx.is_reversal:
+        return []
+    doc_type = int(doc.doc_type)
+    if is_send_doc(doc):
+        return [] if doc.dest_warehouse_id else [_block(23, "Phiếu gửi qua Đang vận chuyển chưa có kho đến; chọn Kho đến rồi lưu")]
+    if not is_transit_sub(db, ctx.warehouse):
+        return []
+    out: list[Issue] = []
+    if doc_type == int(StockDocType.ADJUSTMENT):
+        for line in ctx.lines:
+            if Decimal(str(line.qty or 0)) != 0 or line.book_qty is not None:
+                out.append(_block(23, "Không điều chỉnh số lượng ở kho Đang vận chuyển; hàng thiếu thừa trên đường ghi khi nhận "
+                                      "(hao hụt) hoặc ở kho đi", line.line_no))
+            elif not line.ref_line_id:
+                out.append(_block(23, "Điều chỉnh giá trị ở kho Đang vận chuyển phải trỏ dòng phiếu gửi (cột dòng phiếu gốc)",
+                                  line.line_no))
+        refs = {ln.ref_line_id for ln in ctx.lines if ln.ref_line_id}
+        for ref_line in (db.query(StockDocLine).filter(StockDocLine.id.in_(refs)).all() if refs else []):
+            send = db.get(StockDoc, ref_line.doc_id)
+            if not is_send_doc(send):
+                continue          # luật 18 đã chặn dòng gốc không phải dòng phiếu gửi
+            state = send_line_states(db, send, exclude_doc_id=doc.id).get(ref_line.id)
+            if state is not None and state.remaining <= 0:
+                line_no = next(ln.line_no for ln in ctx.lines if ln.ref_line_id == ref_line.id)
+                out.append(_block(23, f"Dòng gửi của phiếu {send.doc_no or send.code} đã nhận hết, không còn hàng ở Đang vận "
+                                      "chuyển để điều chỉnh giá trị", line_no))
+        return out
+    if doc_type not in (int(StockDocType.TRANSFER), int(StockDocType.ISSUE)):
+        return []
+    send = (db.get(StockDoc, doc.source_id) if int(doc.source_type or 0) == int(StockSourceType.STOCK_DOC) and doc.source_id
+            else None)
+    if not is_send_doc(send) or int(send.status) != int(StockDocStatus.POSTED):
+        return [_block(23, "Phiếu ra khỏi Đang vận chuyển phải có chứng từ gốc là một phiếu gửi đã xác nhận, chưa hủy")]
+    if int(send.company_id or 0) != int(doc.company_id or 0):
+        out.append(_block(23, "Phiếu ra khỏi Đang vận chuyển phải cùng công ty với phiếu gửi"))
+    if doc.doc_date < send.doc_date:
+        out.append(_block(23, f"Ngày phiếu không được sớm hơn ngày phiếu gửi ({send.doc_date:%d/%m/%Y})"))
+    if doc_type == int(StockDocType.ISSUE) and not (ctx.reason is not None and ctx.reason.is_loss):
+        out.append(_block(23, "Phiếu xuất ra khỏi Đang vận chuyển chỉ dùng loại hao hụt"))
+    if doc_type == int(StockDocType.TRANSFER):
+        dest_site = parent_site(db, db.get(Warehouse, send.dest_warehouse_id)) if send.dest_warehouse_id else None
+        if dest_site is not None and parent_site(db, ctx.to_warehouse) is not None \
+                and parent_site(db, ctx.to_warehouse).id != dest_site.id:
+            out.append(_block(23, f"Kho con nhận phải thuộc kho đến {dest_site.name} của phiếu gửi"))
+    states = send_line_states(db, send, exclude_doc_id=doc.id)
+    used: dict[int, Decimal] = {}
+    for line in ctx.lines:
+        state = states.get(line.ref_line_id) if line.ref_line_id else None
+        if state is None:
+            out.append(_block(23, f"Dòng {line.line_no}: phải trỏ một dòng của phiếu gửi {send.doc_no or send.code}",
+                              line.line_no))
+            continue
+        sent = state.line
+        same = (sent.product_id == line.product_id and sent.to_brand_id == line.brand_id
+                and int(sent.to_condition or 1) == int(line.condition or 1) and sent.to_lot_id == line.lot_id
+                and int(sent.owner_type or 1) == int(line.owner_type or 1) and int(sent.owner_id or 0) == int(line.owner_id or 0))
+        if not same:
+            out.append(_block(23, f"Dòng {line.line_no}: mã, thương hiệu, tình trạng, lô, chủ hàng phải đúng phía nhận của dòng "
+                                  "gửi", line.line_no))
+        used[sent.id] = used.get(sent.id, Decimal("0")) + Decimal(str(line.qty or 0))
+        if used[sent.id] > state.remaining:
+            out.append(_block(23, f"Dòng {line.line_no}: mã {line.product_code} nhận và hao hụt vượt số còn phải nhận "
+                                  f"({state.remaining.normalize():f})", line.line_no))
+    return out
+
+
+def _check_transit_warnings(db: Session, ctx: DocContext) -> list[Issue]:
+    """Luật 34 (cảnh báo): phiếu gửi tới kho của công ty khác, thủ kho kho đến gán cho công ty khác, kho đến thiếu kho con Giữ hộ
+    cho hàng giữ hộ. Phiếu hủy được miễn."""
+    from app.modules.catalog.model import WarehouseKeeper
+
+    from .transit_service import is_send_doc
+    from .warehouse_tree import parent_site, sub_of_kind
+
+    doc = ctx.doc
+    if ctx.is_reversal or not is_send_doc(doc) or not doc.dest_warehouse_id:
+        return []
+    dest = db.get(Warehouse, doc.dest_warehouse_id)
+    site = parent_site(db, dest)
+    if site is None:
+        return []
+    out = []
+    owner_company = int(site.company_id or 0)
+    if owner_company and owner_company != int(doc.company_id or 0):
+        out.append(_warn(34, f"Kho đến {site.name} thuộc công ty khác công ty của phiếu: đây là bán hàng nội bộ, cần hóa đơn"))
+    keepers = db.query(WarehouseKeeper).filter(WarehouseKeeper.warehouse_id == site.id).all()
+    if keepers and all(int(k.company_id or 0) and int(k.company_id) != int(doc.company_id or 0) for k in keepers):
+        out.append(_warn(34, f"Thủ kho {site.name} được gán cho công ty khác nên không thấy phiếu; quản lý kho của công ty phiếu "
+                             "sẽ nhận"))
+    held = any(int(ln.owner_type or StockOwner.OWN) != int(StockOwner.OWN) for ln in ctx.lines)
+    if held and sub_of_kind(db, site.id, int(SubWarehouseKind.HELD)) is None:
+        out.append(_warn(34, "Kho đến chưa có kho con Giữ hộ; thủ kho kho đến phải thêm trước khi nhận"))
+    return out
+
+
+def _check_scrap_attachment(db: Session, ctx: DocContext) -> list[Issue]:
+    """Luật 36 (cảnh báo, phase-02 mục 11.4): phiếu xuất hủy chưa đính kèm biên bản tiêu hủy."""
+    from app.modules.attachment.model import FileLink
+
+    doc = ctx.doc
+    if ctx.is_reversal or int(doc.doc_type) != int(StockDocType.ISSUE) or ctx.reason_code != REASON_SCRAP:
+        return []
+    has_file = db.query(FileLink.id).filter(FileLink.entity == "stock_doc", FileLink.entity_id == doc.id).first()
+    return [] if has_file else [_warn(36, "Phiếu xuất hủy chưa đính kèm biên bản tiêu hủy")]
 
 
 def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_maker_checker: bool = True) -> list[Issue]:
@@ -518,4 +664,8 @@ def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_make
     issues += _check_opening(db, ctx)
     issues += _check_people(ctx, actor_id, enforce_maker_checker)
     issues += _check_transfer_kind(ctx)
+    issues += _check_two_step(db, ctx)
+    issues += _check_transit(db, ctx)
+    issues += _check_transit_warnings(db, ctx)
+    issues += _check_scrap_attachment(db, ctx)
     return issues
