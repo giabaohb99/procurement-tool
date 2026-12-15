@@ -42,7 +42,7 @@ import {
   useSupplierSearch,
   useUserSearch,
 } from '../hooks/use-stock-catalog'
-import { useStockDocs } from '../hooks/use-stock-docs'
+import { useStockDocReviewStrips, useStockDocs } from '../hooks/use-stock-docs'
 import type { StockDoc } from '../types/stock-doc'
 import { buildStockDocListParams, OPEN_STATUSES, STATUS_ALL, STATUS_IN_TRANSIT } from '../utils/stock-doc-list-params'
 import { isSystemWarehouse } from '../utils/destination-warehouse'
@@ -150,6 +150,11 @@ export function StockDocTable({
   const { data, isLoading, isError } = useStockDocs(params)
   //  Số trên lựa chọn *Đang vận chuyển* (`counts.in_transit`); máy chưa đếm thì `null`, lựa chọn chỉ có chữ.
   const inTransitCount = data?.counts?.in_transit
+  //  Cột *Kiểm duyệt*: chỉ phiếu đã xác nhận mới vào luồng (xác nhận trước, duyệt sau), phiếu hủy giữ phiên cũ để tra lại.
+  const reviewIds = (data?.items ?? [])
+    .filter((doc) => doc.status !== STOCK_DOC_STATUS_CODE.DRAFT)
+    .map((doc) => doc.id)
+  const { data: reviewStrips } = useStockDocReviewStrips(reviewIds)
 
   const filtering =
     Boolean(debouncedValue) ||
@@ -272,6 +277,22 @@ export function StockDocTable({
           </div>
         ),
       },
+      {
+        key: 'review',
+        header: 'Kiểm duyệt',
+        width: 170,
+        wrap: true,
+        //  Không có phiên thì để trống: luồng của phiếu kho mặc định tắt, ghi *Chưa vào luồng* ở mọi dòng chỉ là nhiễu.
+        cell: (doc) => {
+          const strip = reviewStrips?.[String(doc.id)]
+          if (!strip) return ''
+          return (
+            <span className="block min-w-0" title={strip.summary}>
+              {strip.summary || strip.status_label}
+            </span>
+          )
+        },
+      },
       { key: 'source_code', header: 'Chứng từ gốc', width: 140, cell: (doc) => doc.source_code ?? '' },
       {
         key: 'created_by_name',
@@ -286,7 +307,7 @@ export function StockDocTable({
         cell: (doc) => doc.posted_by_name ?? '',
       },
     ]
-  }, [canSeeValue])
+  }, [canSeeValue, reviewStrips])
 
   const selectClass = 'w-full md:w-44 h-9 text-xs'
   const filterControls = (

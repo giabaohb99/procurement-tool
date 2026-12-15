@@ -684,7 +684,7 @@ Thẻ mới dưới phần dòng hàng của màn 6, gồm hai phần (bản ph�
 entity**: với `stock_doc` chỉ *Duyệt*, *Từ chối*, *Ghi ý kiến* (không *Trả lại*), câu hậu quả của *Từ chối* là *Phiếu kho giữ nguyên; người
 lập và quản lý kho được báo* (không phải *phải làm phiếu mới*). Hộp việc chờ duyệt dùng cùng hộp nên cũng đúng.
 
-Màn 5 thêm cột **Kiểm duyệt** đọc `GET /api/approval-instances/steps?entity=stock_doc&ids=` (không thêm cột vào `tab_stock_doc`).
+Màn 5 thêm cột **Kiểm duyệt** đọc `GET /api/approvals/steps?entity=stock_doc&ids=` (không thêm cột vào `tab_stock_doc`).
 
 ### 12.6. Người duyệt và quyền đọc (bản rà D5, D6)
 
