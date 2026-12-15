@@ -1086,6 +1086,56 @@ describe('StockDocDetailPage, Lưu và xác nhận for defect moves inside one s
     expect(within(dialog).getByText('Dòng NHG4680 chưa có giá.')).toBeInTheDocument()
   })
 
+  //  F2 bấm thử 15/12 (PC20184): phiếu MỚI bấm Lưu và xác nhận, lưu nháp xong /confirm trả 400 mà không hộp nào hiện; trình
+  //  sửa của phiếu mới bị gỡ khi đổi đường dẫn nên kết quả rơi mất. Bấm lần hai mới thấy lỗi.
+  it('shows the blocked dialog on the first click for a brand-new doc', async () => {
+    const saved = defectMove(42)
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(saved)
+      if (url === '/api/warehouses') return Promise.resolve({ total: SITE_WAREHOUSES.length, items: SITE_WAREHOUSES })
+      return Promise.resolve({ total: 0, items: [] })
+    })
+    apiPost.mockImplementation((url: string) =>
+      url.endsWith('/confirm') ? Promise.reject(new Error('400')) : Promise.resolve(saved),
+    )
+    const search = new URLSearchParams({
+      type: '3', company_id: '2', warehouse_id: '41', to_warehouse_id: '42', product_id: '6356', product_code: 'NHG4680', qty: '2',
+    })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[`/inventory/docs/new?${search}`]}>
+          <Routes>
+            <Route path="/inventory/docs/:id" element={<StockDocDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    fireEvent.change(await screen.findByLabelText('Ghi chú'), { target: { value: 'Sửa nhãn xong' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Lưu và xác nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/stock/docs/5/confirm', { acknowledged: false }, expect.anything()))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Chưa xác nhận được phiếu')).toBeInTheDocument()
+    expect(within(dialog).getByText('lỗi')).toBeInTheDocument()
+    expect(apiPost.mock.calls.filter(([url]) => String(url).endsWith('/confirm'))).toHaveLength(1)
+  })
+
+  //  F3 bấm thử 15/12 (PC20178, PC20185): sau khi xác nhận ô Kho đến chỉ còn *Bao bì*, mất *Kho Lab Dego ›*.
+  it('keeps the site in Kho đến after the doc is confirmed', async () => {
+    mockWith({ ...defectMove(42), status: 2, dest_warehouse_id: 42, dest_warehouse_name: 'Hàng DEGO', to_warehouse_site_name: 'Agama' })
+    renderPage()
+    expect(await screen.findByText('Agama › Hàng DEGO')).toBeInTheDocument()
+  })
+
+  it('keeps the site from the doc itself when the warehouse list lacks the sub', async () => {
+    const doc = { ...defectMove(42), status: 2, dest_warehouse_id: 42, dest_warehouse_name: 'Hàng DEGO', to_warehouse_site_name: 'Agama' }
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs/5' ? doc : { total: 0, items: [] }),
+    )
+    renderPage()
+    expect(await screen.findByText('Agama › Hàng DEGO')).toBeInTheDocument()
+  })
+
   it('keeps the normal two-step confirm across sites or without approve', async () => {
     mockWith(defectMove(51))
     const { unmount } = renderPage()
