@@ -465,9 +465,11 @@ class ItemPeriod(BaseModel):
     date_to: date
     opening_qty: Qty
     opening_value: Decimal
-    in_value: Decimal
+    in_value: Decimal           # chỉ dòng có số lượng
     out_value: Decimal
-    closing_value: Decimal
+    adjust_value: Decimal       # dòng chỉ đổi giá trị (điều chỉnh giá trị, giá theo ĐMH), có dấu
+    expense_value: Decimal      # phần của các dòng điều chỉnh đưa vào chi phí trong kỳ, có dấu; không nằm trong tồn
+    closing_value: Decimal      # = opening_value + in_value - out_value + adjust_value
     scrap_value: Decimal
 
 

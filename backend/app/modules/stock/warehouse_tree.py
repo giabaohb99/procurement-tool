@@ -195,3 +195,61 @@ def default_receiving_sub(db: Session, site_id: int, item_group_id: int | None) 
         if found is not None:
             return found
     return next((s for s in subs if int(s.sub_kind or 0) == int(SubWarehouseKind.USABLE)), None)
+
+
+# ── Chuyển hai bước (bao-CR-810 phase-02 mục 5.4) ─────────────────────────────────────────────────────
+
+def parent_site(db: Session, warehouse: Warehouse | None) -> Warehouse | None:
+    """Kho vật lý (cấp 1) chứa kho này, chính nó nếu là cấp 1; kho cũ chưa xếp (không cha cấp 1) hoặc Kho tổng: None."""
+    if warehouse is None:
+        return None
+    level = int(warehouse.level if warehouse.level is not None else WarehouseLevel.SUB)
+    if level == int(WarehouseLevel.SITE):
+        return warehouse
+    if level == int(WarehouseLevel.SUB) and warehouse.parent_id:
+        parent = db.get(Warehouse, warehouse.parent_id)
+        if parent is not None and int(parent.level or 0) == int(WarehouseLevel.SITE):
+            return parent
+    return None
+
+
+def is_sub_of_type(db: Session, warehouse: Warehouse | None, site_type: int) -> bool:
+    """Kho con (cấp 2) của một kho vật lý thuộc loại địa điểm `site_type` (ví dụ Đang vận chuyển, Kho cảng)."""
+    if warehouse is None or int(warehouse.level if warehouse.level is not None else WarehouseLevel.SUB) != int(WarehouseLevel.SUB):
+        return False
+    site = parent_site(db, warehouse)
+    return site is not None and int(site.warehouse_type or 0) == int(site_type)
+
+
+def is_transit_sub(db: Session, warehouse: Warehouse | None) -> bool:
+    return is_sub_of_type(db, warehouse, int(WarehouseType.TRANSIT))
+
+
+def is_normal_site_sub(db: Session, warehouse: Warehouse | None) -> bool:
+    """Kho con của một kho vật lý thường (không phải Đang vận chuyển, Kho cảng)."""
+    from app.core.stock_codes import SYSTEM_SITE_TYPES
+
+    if warehouse is None or int(warehouse.level if warehouse.level is not None else WarehouseLevel.SUB) != int(WarehouseLevel.SUB):
+        return False
+    site = parent_site(db, warehouse)
+    return site is not None and int(site.warehouse_type or 0) not in SYSTEM_SITE_TYPES
+
+
+def first_transit_sub(db: Session) -> Warehouse | None:
+    """Kho con đầu (theo thứ tự) đang dùng của kho *Đang vận chuyển*; máy đặt làm kho nhận của phiếu gửi."""
+    sites = sorted(db.query(Warehouse).filter(Warehouse.level == int(WarehouseLevel.SITE),
+                                              Warehouse.warehouse_type == int(WarehouseType.TRANSIT)).all(), key=_sort_key)
+    for site in sites:
+        subs = sorted(db.query(Warehouse).filter(Warehouse.parent_id == site.id, Warehouse.level == int(WarehouseLevel.SUB),
+                                                 Warehouse.is_active.is_(True)).all(), key=_sort_key)
+        if subs:
+            return subs[0]
+    return None
+
+
+def sub_of_kind(db: Session, site_id: int, kind: int) -> Warehouse | None:
+    """Kho con đầu (theo thứ tự) đang dùng của một kho vật lý có loại `kind` (Lỗi, Chờ kiểm, Giữ hộ, Hủy)."""
+    subs = sorted(db.query(Warehouse).filter(Warehouse.parent_id == site_id, Warehouse.level == int(WarehouseLevel.SUB),
+                                             Warehouse.is_active.is_(True), Warehouse.sub_kind == int(kind)).all(),
+                  key=_sort_key)
+    return subs[0] if subs else None

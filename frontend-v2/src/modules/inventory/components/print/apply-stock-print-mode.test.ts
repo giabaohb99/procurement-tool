@@ -11,6 +11,7 @@ import {
   buildSignDateLine,
   buildSourceLine,
   buildSubtitle,
+  readLineValue,
 } from './apply-stock-print-mode'
 import { makePrint, makeSheet, makeTransitPair, PAIR_CELLS } from './stock-print-fixture'
 
@@ -99,11 +100,25 @@ describe('buildSheetColumns', () => {
 describe('đầu tờ theo chế độ', () => {
   const pair = makeTransitPair()
 
-  it('tax mode keeps only the main doc number and drops the trip subtitle', () => {
+  it('tax mode keeps number_line, drops related_line, the receive note and the trip subtitle', () => {
     expect(buildNumberLine(pair, pair.sheets[1], SIGNED)).toBe('PC20140 · nhận: PC20151, PC20152 · hao hụt: PX20153')
     expect(buildNumberLine(pair, pair.sheets[1], TAX)).toBe('PC20140')
     expect(buildSubtitle(pair.sheets[1], UNSIGNED)).toContain('chuyến PC20140')
     expect(buildSubtitle(pair.sheets[1], TAX)).toBe('')
+    expect(rowsOf(buildInfoGroups(pair, pair.sheets[1], SIGNED))['Lý do']).toContain('Lúc nhận: 20 vỏ chai vỡ')
+    expect(rowsOf(buildInfoGroups(pair, pair.sheets[1], TAX))['Lý do']).toBe('Chuyển kho')
+  })
+
+  it('template 7 joins the two condition fields in one column; template 5 sale price is a money column', () => {
+    const sheet = makeSheet({
+      columns: ['no', 'condition_label', 'to_condition_label', 'qty', 'sale_price', 'sale_amount'],
+      lines: [{ ...makeSheet().lines[0], condition_label: 'Dùng được', to_condition_label: 'Lỗi' }],
+    })
+    const columns = buildSheetColumns(sheet, { template: 7, mode: SIGNED, showValue: true, hasBrandChange: false })
+    expect(columns.map((c) => c.label)).toEqual(['STT', 'Tình trạng trước → sau', 'Số lượng', 'Đơn giá bán', 'Thành tiền bán'])
+    expect(readLineValue(sheet.lines[0], 'condition_label')).toBe('Dùng được → Lỗi')
+    const noPrice = buildSheetColumns(sheet, { template: 5, mode: SIGNED, showValue: false, hasBrandChange: false })
+    expect(noPrice.map((c) => c.key)).toEqual(['no', 'condition_label', 'qty'])
   })
 
   it('a draft prints (nháp) once after the number and the date, and a handwritten sign date', () => {

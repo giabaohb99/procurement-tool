@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.product_codes import STOCK_CONDITION_LABELS
 from app.core.stock_codes import (STOCK_DOC_STATUS_LABELS, STOCK_DOC_TYPE_LABELS, STOCK_OWNER_LABELS, SUB_KIND_TO_DEFECT,
                                   TRANSFER_KIND_LABELS, PoSyncMode, StockDocStatus, StockDocType, StockSourceType,
-                                  TransferKind, WarehouseLevel)
+                                  SubWarehouseKind, TransferKind, WarehouseLevel)
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Unit, Warehouse
 from app.modules.company.model import Company
@@ -274,6 +274,9 @@ def copy_doc(db: Session, source: StockDoc, actor_id: int) -> StockDoc:
     if mode in (int(PoSyncMode.RECEIVING), int(PoSyncMode.FROM_PO)):
         #  bao-CR-810: phiếu của màn thủ kho, phiếu tự sinh từ ĐMH mang giá ĐMH; chép ra là lộ giá và cộng ĐMH lần hai.
         raise HTTPException(400, "Phiếu do màn thủ kho lập hoặc tự sinh từ ĐMH không sao chép được; ghi lần nhận mới")
+    if int(source.transfer_kind or 0) == int(TransferKind.RECEIVE) or is_receive_made(db, source):
+        #  phase-02 mục 5.4: phiếu nhận, phiếu hao hụt do nút *Nhận hàng* lập trỏ đúng dòng gửi; chép ra là nhận hai lần.
+        raise HTTPException(400, "Phiếu nhận, phiếu hao hụt của chuyến hàng không sao chép được; bấm Nhận hàng ở phiếu gửi")
     header = {key: getattr(source, key) for key in StockDocCreate.model_fields if key not in ("lines", "doc_date")
               and hasattr(source, key)}
     lines = db.query(StockDocLine).filter(StockDocLine.doc_id == source.id).order_by(StockDocLine.line_no, StockDocLine.id).all()
@@ -298,8 +301,11 @@ def ensure_draft(doc: StockDoc, verb: str) -> None:
         raise HTTPException(400, f"Chỉ {verb} được phiếu nháp")
 
 
-def create_doc(db: Session, data: dict, actor_id: int) -> StockDoc:
-    """Tạo phiếu nháp kèm các dòng. Nơi gọi tự commit, và phải gọi hàm này TRƯỚC mọi lần ghi khác của giao dịch."""
+def create_doc(db: Session, data: dict, actor_id: int, *, from_receive: bool = False) -> StockDoc:
+    """Tạo phiếu nháp kèm các dòng. Nơi gọi tự commit, và phải gọi hàm này TRƯỚC mọi lần ghi khác của giao dịch.
+
+    `from_receive=True` chỉ cho đường *Nhận hàng* (`transit_receive_service`): được lập phiếu đi ra khỏi Đang vận chuyển.
+    """
     values = dict(data)
     lines = values.pop("lines", None) or []
     _check_header(db, values)
@@ -313,6 +319,7 @@ def create_doc(db: Session, data: dict, actor_id: int) -> StockDoc:
     assign_doc_code(doc)
     _sync_lines(db, doc, lines, actor_id)
     db.flush()
+    route_via_transit(db, doc, frozenset(values), from_receive=from_receive)
     apply_sub_conditions(db, doc)
     apply_transfer_kind(db, doc)
     _refresh_counts(db, doc)
@@ -358,6 +365,7 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
     if lines is not None:
         _sync_lines(db, doc, lines, actor_id)
     db.flush()
+    route_via_transit(db, doc, frozenset(values))
     apply_sub_conditions(db, doc)   # đổi kho cũng đổi tình trạng theo loại kho con mới
     apply_transfer_kind(db, doc)
     _refresh_counts(db, doc)     # đổi ngày, kho, công ty cũng làm tồn sổ của dòng đếm đổi theo
@@ -411,17 +419,112 @@ def touches_defect(source: Warehouse | None, target: Warehouse | None) -> bool:
 
 
 def expected_transfer_kind(doc: StockDoc, source: Warehouse | None, target: Warehouse | None) -> int:
-    """Kiểu phiếu chuyển máy tự xếp (plan bản 0.5 mục 4.1). *Ghi nhận nội bộ* chỉ do đường ghi nhận đặt, giữ nguyên.
+    """Kiểu phiếu chuyển máy tự xếp (plan bản 0.5 mục 4.1; phase-02 mục 5.4: chỗ DUY NHẤT xếp mã). *Ghi nhận nội bộ* chỉ do
+    đường ghi nhận đặt, giữ nguyên.
 
-    Cùng kho vật lý mà kho con đến HOẶC kho con đi là Lỗi / Hủy (đưa vào, hay lấy hàng sửa xong ra dùng) là *chuyển lỗi / hủy*:
-    bắt lý do, qua bước xác nhận (bản rà vòng 4 N4-1, A1 chốt 14/12/2026)."""
+    Kho đi là kho con của Đang vận chuyển: *nhận chuyển tới* (4). Kho nhận là kho con của Đang vận chuyển và kho đi là kho con
+    của kho vật lý thường: *gửi đi* (3). Cùng kho vật lý mà kho con đến HOẶC kho con đi là Lỗi / Hủy (đưa vào, hay lấy hàng
+    sửa xong ra dùng) là *chuyển lỗi / hủy*: bắt lý do, qua bước xác nhận (bản rà vòng 4 N4-1, A1 chốt 14/12/2026)."""
+    from sqlalchemy.orm import object_session
+
+    from .warehouse_tree import is_normal_site_sub, is_transit_sub
+
     if int(doc.doc_type) != int(StockDocType.TRANSFER):
         return int(TransferKind.NORMAL)
+    db = object_session(source) if source is not None else None
+    if db is not None and is_transit_sub(db, source):
+        return int(TransferKind.RECEIVE)
+    if db is not None and is_transit_sub(db, target) and is_normal_site_sub(db, source):
+        return int(TransferKind.SEND)
     if int(doc.transfer_kind or 0) == int(TransferKind.INTERNAL):
         return int(TransferKind.INTERNAL)
     if same_site(source, target) and touches_defect(source, target):
         return int(TransferKind.TO_DEFECT)
     return int(TransferKind.NORMAL)
+
+
+LEAVE_TRANSIT_ONLY_BY_RECEIVE = "Phiếu ra khỏi Đang vận chuyển chỉ lập bằng nút Nhận hàng ở phiếu gửi"
+
+
+def is_receive_made(db: Session, doc: StockDoc) -> bool:
+    """Dấu *lập bằng nút Nhận hàng* (phase-02 mục 5.1, bản rà N4): chứng từ gốc là phiếu kho khác và kho đi là kho con của Đang
+    vận chuyển. Không thêm cột."""
+    from .warehouse_tree import is_transit_sub
+
+    if int(doc.source_type or 0) != int(StockSourceType.STOCK_DOC) or not doc.warehouse_id:
+        return False
+    return is_transit_sub(db, db.get(Warehouse, doc.warehouse_id))
+
+
+def route_via_transit(db: Session, doc: StockDoc, sent: frozenset = frozenset(), *, from_receive: bool = False) -> None:
+    """Máy xếp phiếu lúc lưu (phase-02 mục 5.4): CHỈ đặt kho (`to_warehouse_id`, `dest_warehouse_id`); mã kiểu phiếu do
+    `apply_transfer_kind` ghi ngay sau.
+
+    Kho đến người dùng chọn ở `dest_warehouse_id`; giao diện cũ chỉ gửi `to_warehouse_id` thì đó là Kho đến. `sent` là các ô
+    vừa gửi lên (lúc sửa: ô không gửi giữ nguyên). Kho đi là kho con của Đang vận chuyển: chặn, trừ đường *Nhận hàng*.
+    """
+    from app.core.stock_codes import SubWarehouseKind, WarehouseType
+
+    from .warehouse_tree import (default_receiving_sub, first_transit_sub, is_sub_of_type, is_transit_sub, parent_site)
+
+    if int(doc.status) != int(StockDocStatus.DRAFT) or doc.reverses_doc_id or not doc.warehouse_id:
+        return
+    doc_type = int(doc.doc_type)
+    source = db.get(Warehouse, doc.warehouse_id)
+    if is_transit_sub(db, source) and doc_type in (int(StockDocType.TRANSFER), int(StockDocType.ISSUE)):
+        if not from_receive:
+            raise HTTPException(400, LEAVE_TRANSIT_ONLY_BY_RECEIVE)
+        return
+    if doc_type != int(StockDocType.TRANSFER) or from_receive or int(doc.transfer_kind or 0) == int(TransferKind.INTERNAL):
+        return
+    target = db.get(Warehouse, doc.to_warehouse_id) if doc.to_warehouse_id else None
+    dest = db.get(Warehouse, doc.dest_warehouse_id) if doc.dest_warehouse_id else None
+    if dest is not None and "dest_warehouse_id" in sent:
+        choice = dest
+    elif is_transit_sub(db, target):
+        #  Phiếu gửi đã xếp (sửa ô khác), hoặc cách cũ chọn tay kho con Đang vận chuyển: giữ nguyên (thiếu kho đến thì luật 23
+        #  chặn lúc xác nhận).
+        return
+    else:
+        choice = target
+    if choice is None:
+        return
+    source_site, choice_site = parent_site(db, source), parent_site(db, choice)
+    if source_site is None or choice_site is None:
+        #  Kho cũ chưa xếp (cấp 2 không cha): như trước đây, một bước (mục 10).
+        doc.to_warehouse_id, doc.dest_warehouse_id = choice.id, None
+        db.flush()
+        return
+    is_choice_site = choice.id == choice_site.id
+    choice_type = int(choice_site.warehouse_type or 0)
+    if choice_type in (int(WarehouseType.TRANSIT), int(WarehouseType.PORT)):
+        raise HTTPException(400, "Kho đến không được là kho hệ thống (Đang vận chuyển, Kho cảng)")
+    if is_sub_of_type(db, source, int(WarehouseType.PORT)):
+        #  Hàng từ Kho cảng về: một bước, thủ kho kho đến xác nhận (mục 3.5, bản rà C4).
+        if is_choice_site:
+            first = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no).first()
+            product = db.get(Product, first.product_id) if first is not None else None
+            sub = default_receiving_sub(db, choice_site.id, product.item_group_id if product is not None else None)
+            if sub is None:
+                raise HTTPException(400, f"Kho {choice_site.name} chưa có kho con Dùng được để nhận hàng; chọn kho con")
+            choice = sub
+        doc.to_warehouse_id, doc.dest_warehouse_id = choice.id, None
+        db.flush()
+        return
+    if choice_site.id == source_site.id:
+        if is_choice_site:
+            raise HTTPException(400, f"Kho đến là chính kho vật lý {source_site.name}: chọn kho con nhận")
+        doc.to_warehouse_id, doc.dest_warehouse_id = choice.id, None
+        db.flush()
+        return
+    if not is_choice_site and int(choice.sub_kind or 0) in (int(SubWarehouseKind.SCRAP), int(SubWarehouseKind.HELD)):
+        raise HTTPException(400, "Kho đến không được là kho con Hủy hoặc Giữ hộ của kho vật lý khác; chọn kho vật lý hoặc kho "
+                                 "con khác")
+    transit = first_transit_sub(db)
+    if transit is None:
+        raise HTTPException(400, "Chưa có kho con của kho Đang vận chuyển để gửi hàng giữa hai kho vật lý; thêm ở màn Danh mục kho")
+    doc.to_warehouse_id, doc.dest_warehouse_id = transit.id, choice.id
+    db.flush()
 
 
 def apply_transfer_kind(db: Session, doc: StockDoc) -> None:
@@ -521,6 +624,7 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
         return []
     warehouse_ids = {w for d in docs for w in (d.warehouse_id, d.to_warehouse_id, d.dest_warehouse_id)}
     warehouses = _names(db, Warehouse, warehouse_ids)
+    kinds = _names(db, Warehouse, warehouse_ids, "sub_kind")
     sites = _site_names(db, {w for d in docs for w in (d.warehouse_id, d.to_warehouse_id)})
     companies = _names(db, Company, {c for d in docs for c in (d.company_id, d.counter_company_id)})
     partners = _names(db, Supplier, {d.partner_id for d in docs})
@@ -542,6 +646,11 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
                                   .filter(StockDoc.replaces_doc_id.in_(doc_ids)).order_by(StockDoc.id).all()):
         replacements.setdefault(replaced, []).append({"id": i, "doc_no": no or code})
     people = _user_names(db, {u for d in docs for u in (d.created_by, d.posted_by)})
+    from .transit_service import in_transit_send_ids, is_send_doc
+
+    send_ids = [d.id for d in docs if is_send_doc(d) and int(d.status) == int(StockDocStatus.POSTED)]
+    moving = {i for (i,) in db.execute(in_transit_send_ids(db, send_ids)).all()} if send_ids else set()
+    today = vn_today()
     rows = []
     for d in docs:
         row = {c.name: getattr(d, c.name) for c in StockDoc.__table__.columns}
@@ -554,6 +663,15 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
             "warehouse_site_name": sites.get(d.warehouse_id, ""),
             "to_warehouse_site_name": sites.get(d.to_warehouse_id, ""),
             "dest_warehouse_name": warehouses.get(d.dest_warehouse_id, ""),
+            #  phase-02 (bản rà hợp đồng N1): loại kho con nhận (`SubWarehouseKind`); phiếu chuyển vào kho con Hủy đã xác nhận
+            #  thì hủy phải có thêm `stock_scrap.cancel` (mục 11.5), xét theo kho nhận, không theo kiểu phiếu.
+            "to_warehouse_kind": int(kinds.get(d.to_warehouse_id) or 0) if d.to_warehouse_id else None,
+            "cancel_needs_scrap": (int(d.doc_type) == int(StockDocType.TRANSFER) and not d.reverses_doc_id
+                                   and int(d.status) == int(StockDocStatus.POSTED)
+                                   and int(kinds.get(d.to_warehouse_id) or 0) == int(SubWarehouseKind.SCRAP)),
+            #  phase-02 mục 4 (bản rà hợp đồng N2): trạng thái chuyến và số ngày của phiếu gửi đã xác nhận; phiếu khác null.
+            "transit_state": ((1 if d.id in moving else 2) if d.id in send_ids else None),
+            "transit_days": (today - d.doc_date).days if d.id in send_ids else None,
             "company_name": companies.get(d.company_id, ""),
             "counter_company_name": companies.get(d.counter_company_id, ""),
             "partner_name": partners.get(d.partner_id, ""),

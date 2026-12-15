@@ -70,6 +70,11 @@ export const stockCatalogApi = {
   /** Mọi kho (300 là trần thực tế; danh mục hiện 20 kho). Lọc ngừng dùng, kho tổng... làm tại chỗ. */
   listWarehouses: () =>
     apiGet<PaginatedResult<Warehouse>>('/api/warehouses', { params: { page: 1, page_size: 300 } }),
+  /**
+   * Kho của thủ kho cho ô chọn kho ở phiếu kho (`stock_doc.read`): `null` = không lọc (phạm vi rộng hơn *của mình*), `[]` =
+   * chưa được giao kho, danh sách = kho vật lý được gán cùng mọi kho con.
+   */
+  getMyWarehouseIds: () => apiGet<{ my_warehouse_ids: number[] | null }>('/api/warehouses/mine'),
   listCompanies: () =>
     apiGet<PaginatedResult<CompanyOption>>('/api/companies', { params: { page: 1, page_size: 200 } }),
   listProductBrands: () =>

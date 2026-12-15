@@ -230,6 +230,15 @@ def _receivable(w: Warehouse) -> bool:
     return bool(w.is_active) and not w.is_group and (not w.sub_kind or int(w.sub_kind) in SUB_KIND_COUNTED)
 
 
+def warehouse_row(access: Access, w: Warehouse) -> dict:
+    """Một kho cho ô chọn / bộ lọc màn nhận hàng; `parent_name` là tên kho vật lý (cha) để ghi *Kho vật lý › Kho con*,
+    kho không có cha thì chuỗi rỗng."""
+    parent = access.warehouses.get(w.parent_id) if w.parent_id else None
+    return {"id": w.id, "code": w.code, "name": w.name, "is_defect": bool(w.is_defect), "parent_id": w.parent_id,
+            "parent_name": parent.name if parent else "", "uses_stock_ledger": bool(w.uses_stock_ledger),
+            "company_id": w.company_id}
+
+
 def allowed_warehouses(access: Access, view: PoView) -> list[Warehouse]:
     """Kho nhận chọn được: kho mình theo công ty của đơn; người ghi theo phạm vi thì mọi kho thường đang dùng không ghi công ty
     hoặc cùng công ty với đơn. Cả hai chỉ lấy kho nhận được hàng mua (`_receivable`)."""
@@ -330,8 +339,7 @@ def get_filter_options(db: Session, access: Access) -> dict:
     by_code = {w.code: w for w in access.warehouses.values()}
 
     def _row(w: Warehouse) -> dict:
-        return {"id": w.id, "code": w.code, "name": w.name, "is_defect": bool(w.is_defect), "parent_id": w.parent_id,
-                "uses_stock_ledger": bool(w.uses_stock_ledger), "company_id": w.company_id}
+        return warehouse_row(access, w)
 
     company_ids = [c for (c,) in db.query(PurchaseOrder.company_id).filter(PurchaseOrder.id.in_(db.query(po_ids.c.id)))
                    .distinct() if c]

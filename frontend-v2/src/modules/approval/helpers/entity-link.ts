@@ -20,6 +20,8 @@ export const ENTITY_LABELS: Record<string, string> = {
   leave_comp_request: 'Phiếu nghỉ bù',
   leave_encashment: 'Thanh toán nghỉ phép',
   room_booking: 'Đặt phòng họp',
+  //  bao-CR-810: phiếu kho xác nhận trước, duyệt sau (thiết kế Kho phase-02 mục 12).
+  stock_doc: 'Phiếu kho',
 }
 
 /** Danh sách mã loại chứng từ, dùng cho ô lọc và cụm công tắc bộ máy. */
@@ -35,6 +37,7 @@ const ENTITY_ROUTES: Record<string, (id: number) => string> = {
   leave_comp_request: appRoutes.hr.leaveCompRequestDetail,
   leave_encashment: appRoutes.hr.leaveEncashmentDetail,
   room_booking: appRoutes.hr.roomBookingDetail,
+  stock_doc: appRoutes.inventory.stockDocDetail,
 }
 
 /**
@@ -46,6 +49,7 @@ const ENTITY_ROUTES: Record<string, (id: number) => string> = {
  * danh sách vừa đứng thì người dùng tưởng nút hỏng.
  */
 export function entityLink(entity: string, entityId: number): string {
-  const build = ENTITY_ROUTES[entity]
-  return build ? build(entityId) : ''
+  //  `Object.hasOwn`: tra thẳng `ENTITY_ROUTES['constructor']` ra hàm `Object` của nguyên mẫu, không phải rỗng.
+  if (!Object.hasOwn(ENTITY_ROUTES, entity)) return ''
+  return ENTITY_ROUTES[entity](entityId)
 }

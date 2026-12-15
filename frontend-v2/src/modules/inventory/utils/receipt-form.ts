@@ -1,10 +1,11 @@
-import { DELIVERY_SOURCE_CODE } from '@/shared/constants/statuses'
+import { DELIVERY_SOURCE_CODE, STOCK_DOC_STATUS_CODE } from '@/shared/constants/statuses'
 import type {
   ReceiptInput,
   ReceivingDelivery,
   ReceivingItem,
   ReceivingWarehouse,
 } from '../types/receiving'
+import { QC_RESULT_MAX } from '../config/receiving-options'
 
 /**
  * Luật thuần của hộp *Ghi lần nhận* (tài liệu Kho 03 mục 5.2, 8.5). Tách khỏi component để bài kiểm chạy thẳng, và để màn
@@ -54,8 +55,10 @@ export function defaultQtyOf(item: ReceivingItem, delivery: ReceivingDelivery | 
 }
 
 /**
- * Kho nhận mặc định: kho hiệu lực của lần giao (kho thường) nếu người này chọn được; không thì kho dòng; không nữa thì kho
- * thường đầu tiên trong kho mình. Không bao giờ mặc định vào kho LỖI: hàng lỗi là việc người nhận tự quyết.
+ * Kho nhận mặc định (L11, chạy lại 15/12): kho của LẦN NHẬN GẦN NHẤT của chính dòng ĐMH này (lần trước nhận vào *Kho Lab › Chờ
+ * kiểm* thì lần sau cũng vậy); dòng chưa nhận lần nào thì kho hiệu lực của lần giao (kho lần giao, trống thì kho dòng), rồi kho
+ * thường đầu tiên trong kho mình. Chỉ lấy kho người này chọn được. Không bao giờ mặc định vào kho LỖI: hàng lỗi là việc người
+ * nhận tự quyết.
  */
 export function defaultWarehouseCode(
   item: ReceivingItem,
@@ -65,12 +68,23 @@ export function defaultWarehouseCode(
   const usable = (code: string | null | undefined) =>
     warehouses.find((w) => w.code === (code ?? '').trim() && !w.is_defect)?.code
   return (
+    usable(lastReceiptWarehouseCode(item)) ??
     usable(delivery?.effective_warehouse_code) ??
     usable(item.warehouse_code) ??
     warehouses.find((w) => !w.is_defect)?.code ??
     warehouses[0]?.code ??
     ''
   )
+}
+
+/** Kho của lần nhận còn hiệu lực gần nhất (ngày, rồi số phiếu) trên mọi lần giao của dòng; phiếu đã hủy không tính. */
+export function lastReceiptWarehouseCode(item: ReceivingItem): string | null {
+  const receipts = item.deliveries
+    .flatMap((d) => d.receipts)
+    .filter((r) => r.status !== STOCK_DOC_STATUS_CODE.CANCELLED && r.warehouse_code)
+  if (!receipts.length) return null
+  const latest = receipts.reduce((a, b) => (b.doc_date > a.doc_date || (b.doc_date === a.doc_date && b.doc_id > a.doc_id) ? b : a))
+  return latest.warehouse_code
 }
 
 /** Kho lỗi cùng kho tổng với kho đang chọn (nút gợi ý của mục 5.2). Không có kho tổng hay không có kho lỗi: `null`. */
@@ -152,7 +166,23 @@ export function validateReceipt(
   if (unit.needsFactor && !(values.factor > 0)) {
     errors.push(`Nhập hệ số: 1 ${unit.poUnit || 'đơn vị ĐMH'} bằng bao nhiêu ${unit.stockUnit}`)
   }
+  const qcError = qcResultError(values.qcResult)
+  if (qcError) errors.push(qcError)
   return errors
+}
+
+/** Số ký tự của kết quả kiểm theo cách máy chủ đếm (Python đếm theo điểm mã, không theo đơn vị UTF-16 như `length`). */
+export function qcResultLength(text: string): number {
+  return [...text.trim().normalize('NFC')].length
+}
+
+/**
+ * L10 (chạy lại 15/12): ô *Hoặc ghi ngắn* trước cắt im lặng ở trần (thủ kho gõ câu dài, ô giữ nửa câu). Nay không cắt: quá trần
+ * thì báo tại ô và chặn gửi, để người gõ tự rút gọn.
+ */
+export function qcResultError(text: string): string | null {
+  const length = qcResultLength(text)
+  return length > QC_RESULT_MAX ? `Kết quả kiểm tối đa ${QC_RESULT_MAX} ký tự (đang ${length}); ghi ngắn lại` : null
 }
 
 /** Cảnh báo không chặn (mục 5.2): tổng nhận vượt SL đặt, dòng chưa đặt hàng. */
@@ -168,7 +198,7 @@ export function receiptWarnings(item: ReceivingItem, qty: number): string[] {
 
 /** Dữ liệu gửi máy chủ. Hệ số chỉ gửi khi phải hỏi; kết quả kiểm trống thì không gửi để giữ kết quả đang lưu. */
 export function buildReceiptPayload(item: ReceivingItem, values: ReceiptFormValues, unit: UnitNeed): ReceiptInput {
-  const qc = values.qcResult.trim()
+  const qc = values.qcResult.trim().normalize('NFC')
   return {
     delivery_id: values.deliveryKey === NEW_DELIVERY ? null : Number(values.deliveryKey),
     po_item_id: item.id,

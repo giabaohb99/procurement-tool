@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { queryKeys } from '@/shared/constants/query-keys'
 import type { ListParams } from '@/shared/types/api'
 import { stockApi } from '../api/stock-api'
+import type { ConfirmLineQty, ScrapDraftPayload, TransitReceivePayload } from '../types/stock-doc'
 
 /** Danh sách phiếu kho; lọc, xếp, phân trang tại máy chủ. */
 export function useStockDocs(params: ListParams, { enabled = true }: { enabled?: boolean } = {}) {
@@ -54,7 +55,8 @@ export function useStockDocMutations() {
   })
   const preview = useMutation({ mutationFn: (id: number) => stockApi.previewDoc(id) })
   const confirm = useMutation({
-    mutationFn: ({ id, acknowledged }: { id: number; acknowledged: boolean }) => stockApi.confirmDoc(id, acknowledged),
+    mutationFn: ({ id, acknowledged, lines }: { id: number; acknowledged: boolean; lines?: ConfirmLineQty[] }) =>
+      stockApi.confirmDoc(id, acknowledged, lines),
     onSuccess: (result) => {
       if (result.posted) void refreshStock()
     },
@@ -64,5 +66,25 @@ export function useStockDocMutations() {
       stockApi.cancelDoc(id, reason, useOriginalDate),
     onSuccess: () => void refreshStock(),
   })
-  return { save, remove, copy, fillCount, preview, confirm, cancel }
+  const receive = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: TransitReceivePayload }) => stockApi.receiveDoc(id, payload),
+    onSuccess: () => void refreshStock(),
+  })
+  const startReview = useMutation({
+    mutationFn: (id: number) => stockApi.startReview(id),
+    onSuccess: (_result, id) => void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockDoc(id) }),
+  })
+  return { save, remove, copy, fillCount, preview, confirm, cancel, receive, startReview }
+}
+
+/**
+ * Chuyển hủy nhanh (phase-02 mục 11.3): lập phiếu chuyển dạng hủy nháp. Phiếu nháp chưa đổi tồn nên chỉ dọn danh sách
+ * phiếu; không bật toast lỗi ở đây vì hộp tự bày lỗi tại dòng.
+ */
+export function useCreateScrapDraft() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: ScrapDraftPayload) => stockApi.createScrapDraft(payload),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockDocsAll() }),
+  })
 }

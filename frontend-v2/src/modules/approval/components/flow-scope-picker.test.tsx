@@ -42,6 +42,20 @@ vi.mock('@/modules/approval-seal/hooks/use-seal-types', () => ({
     },
   }),
 }))
+//  bao-CR-810: bộ dựng nạp thêm hai danh mục của Kho cho luồng phiếu kho.
+vi.mock('@/modules/inventory/hooks/use-stock-catalog', () => ({
+  useStockWarehouses: () => ({
+    data: {
+      items: [
+        { id: 11, name: 'Kho Bình Dương', code: 'KBD', is_active: true },
+        { id: 12, name: 'Kho đã đóng', code: 'KDD', is_active: false },
+      ],
+    },
+  }),
+  useStockReasons: () => ({
+    data: { items: [{ id: 21, name: 'Xuất hủy', code: 'XH', doc_type: 2, is_active: true }] },
+  }),
+}))
 
 describe('FlowScopePicker', () => {
   it('chọn "một số loại văn bản" thì hiện ngay ô chọn loại', async () => {
@@ -138,6 +152,35 @@ describe('FlowScopePicker', () => {
       <FlowScopePicker
         entity="vehicle_booking"
         condition='[{"field":"total","op":"gte","value":50000000}]'
+        onChange={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText(/khai tay/)).toBeInTheDocument()
+  })
+
+  it('reads a saved stock doc condition back with doc type, warehouse and amount', () => {
+    //  bao-CR-810: luồng phiếu kho bật theo nhóm phiếu; đọc lại phải ra tên chứ không ra số mã.
+    render(
+      <FlowScopePicker
+        entity="stock_doc"
+        condition='[{"field":"doc_type","op":"in","value":[2]},{"field":"warehouse_id","op":"in","value":[11]},{"field":"total_amount","op":"gte","value":50000000}]'
+        onChange={vi.fn()}
+      />,
+    )
+
+    expect(screen.getAllByText(/Phiếu xuất/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Kho Bình Dương/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/50000000/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/khai tay/)).not.toBeInTheDocument()
+  })
+
+  it('treats an unknown stock doc field as hand-written instead of silently dropping it', () => {
+    //  Tên khóa của bối cảnh phiếu kho mới đoán theo cột: khóa lạ phải hiện ra cho người khai thấy.
+    render(
+      <FlowScopePicker
+        entity="stock_doc"
+        condition='[{"field":"reason_code","op":"in","value":[1]}]'
         onChange={vi.fn()}
       />,
     )

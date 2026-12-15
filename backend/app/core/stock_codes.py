@@ -91,6 +91,13 @@ class StockPrintTemplate(IntEnum):
     GENERIC = 8            # phiếu kho (mẫu chung)
 
 
+class StockPrintCopyKind(IntEnum):
+    """Bản nào của bộ hai tờ (mẫu 6, phase-02 mục 13.6). Không lưu: trường `copy_kind` của dữ liệu in; mẫu khác null."""
+
+    ARCHIVE = 1        # bản lưu: in sau khi nhận, có số thực nhận
+    IN_TRANSIT = 2     # bản đi đường: in trước khi nhận, cột nhận để trống
+
+
 class StockDocStatus(IntEnum):
     DRAFT = 1        # nháp
     POSTED = 2       # đã xác nhận
@@ -237,6 +244,10 @@ STOCK_PRINT_TEMPLATE_LABELS = {
     StockPrintTemplate.SCRAP_TRANSFER: "Phiếu chuyển hàng chờ hủy / hàng lỗi",
     StockPrintTemplate.GENERIC: "Phiếu kho (mẫu chung)",
 }
+STOCK_PRINT_COPY_KIND_LABELS = {
+    StockPrintCopyKind.ARCHIVE: "Bản lưu",
+    StockPrintCopyKind.IN_TRANSIT: "Bản đi đường",
+}
 STOCK_DOC_STATUS_LABELS = {
     StockDocStatus.DRAFT: "Nháp",
     StockDocStatus.POSTED: "Đã xác nhận",
@@ -315,6 +326,7 @@ TRANSIT_SHORTAGE_ACTION_SET = _set("transit_shortage_action", "Cách xử lý ph
                                    TRANSIT_SHORTAGE_ACTION_LABELS)
 TRANSIT_STATE_SET = _set("transit_state", "Trạng thái chuyến của phiếu gửi", TRANSIT_STATE_LABELS)
 STOCK_PRINT_TEMPLATE_SET = _set("stock_print_template", "Mẫu in phiếu kho", STOCK_PRINT_TEMPLATE_LABELS)
+STOCK_PRINT_COPY_KIND_SET = _set("stock_print_copy_kind", "Bản của bộ hai tờ khi in", STOCK_PRINT_COPY_KIND_LABELS)
 STOCK_DOC_STATUS_SET = _set("stock_doc_status", "Trạng thái phiếu kho", STOCK_DOC_STATUS_LABELS)
 STOCK_OWNER_SET = _set("stock_owner", "Chủ hàng", STOCK_OWNER_LABELS)
 STOCK_SOURCE_TYPE_SET = _set("stock_source_type", "Chứng từ gốc của phiếu kho", STOCK_SOURCE_TYPE_LABELS)

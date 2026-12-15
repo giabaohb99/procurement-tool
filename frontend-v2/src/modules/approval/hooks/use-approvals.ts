@@ -265,7 +265,18 @@ const HO_QUERY_CUA_CHUNG_TU: Record<string, readonly string[]> = {
   //  duoc-CR-806: TBP duyệt phiếu đóng dấu ngay trên dải nút của trang chi tiết — thiếu
   //  dòng này thì ký xong trang vẫn "Chờ duyệt" và nút Duyệt còn đó tới lần F5.
   seal_request: queryKeys.sealRequest.all,
+  //  bao-CR-810: gốc `stockDocsAll` phủ cả danh sách phiếu lẫn từng phiếu (`stockDoc(id)` nằm dưới nó), để khối
+  //  kiểm duyệt trên màn phiếu (lượt ký của mình, nút Duyệt / Từ chối) nạp lại ngay sau khi bấm.
+  stock_doc: queryKeys.inventory.stockDocsAll(),
 }
+
+/**
+ * Loại chứng từ phải nạp lại họ query của nó cả khi chỉ *Ghi ý kiến*.
+ *
+ * Phiếu kho mang khối kiểm duyệt (`review`) ngay trong dữ liệu phiếu, kèm dấu vết mới nhất; ghi ý kiến không đổi
+ * trạng thái phiếu nhưng đổi dấu vết, nạp lại một phiếu là rẻ.
+ */
+const REFRESH_ON_COMMENT = new Set(['stock_doc'])
 
 /**
  * MỘT hook cho cả năm thao tác thay vì năm hook riêng.
@@ -294,9 +305,11 @@ export function useApprovalAction(instanceId: number, entity?: string) {
       toast.success(SUCCESS_LABELS[variables.kind])
       invalidate()
       //  "Ghi ý kiến" KHÔNG đổi trạng thái chứng từ (xem `action_service.gop_y`)
-      //  nên không cần kéo cả họ query của nó về lại.
-      const ho = variables.kind !== 'comment' && entity ? HO_QUERY_CUA_CHUNG_TU[entity] : undefined
-      if (ho) void queryClient.invalidateQueries({ queryKey: ho })
+      //  nên không cần kéo cả họ query của nó về lại, trừ loại trong `REFRESH_ON_COMMENT`.
+      if (!entity) return
+      if (variables.kind === 'comment' && !REFRESH_ON_COMMENT.has(entity)) return
+      const familyKey = HO_QUERY_CUA_CHUNG_TU[entity]
+      if (familyKey) void queryClient.invalidateQueries({ queryKey: familyKey })
     },
     onError: (error) => toast.error(extractErrorMessage(error)),
   })

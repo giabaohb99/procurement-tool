@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Api from '@/core/api'
 import { queryKeys } from '@/shared/constants/query-keys'
+import { ConfirmDialogHost } from '@/shared/ui/confirm-dialog'
 
 import type { WarehouseKeeper } from '../types/warehouse-site'
 import { WarehouseKeepersTab } from './warehouse-keepers-tab'
@@ -88,6 +89,7 @@ function renderTab() {
   const view = render(
     <QueryClientProvider client={client}>
       <WarehouseKeepersTab warehouse={{ id: 10, code: 'DEGOCT' }} />
+      <ConfirmDialogHost />
     </QueryClientProvider>,
   )
   return { ...view, client }
@@ -204,20 +206,69 @@ describe('WarehouseKeepersTab (keepers by physical site)', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.inventory.receivingAll() })
   })
 
-  it('removes an old sub-warehouse row through the site route', async () => {
-    const user = userEvent.setup()
-    renderTab()
-    await user.click(await screen.findByRole('button', { name: 'Gỡ Thủ kho Cũ khỏi kho' }))
-    await user.click(await screen.findByRole('button', { name: 'Gỡ' }))
-    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith('/api/stock/sites/10/keepers/6'))
-  })
-
-  it('role.read only: lists keepers without the assign form or remove buttons', async () => {
-    granted = new Set(['role.read'])
+  it('has no per-row action column (D16): no Thao tác header, no button inside the rows', async () => {
     renderTab()
     await screen.findByText('Thủ kho Cũ')
+    expect(screen.queryByRole('columnheader', { name: /Thao tác/ })).not.toBeInTheDocument()
+    for (const row of screen.getAllByRole('row').slice(1)) {
+      expect(within(row).queryByRole('button')).not.toBeInTheDocument()
+    }
+  })
+
+  it('removes an old sub-warehouse row: click the row, then the header button, then confirm', async () => {
+    const user = userEvent.setup()
+    renderTab()
+    expect(await screen.findByText('Bấm vào một dòng để chọn thủ kho cần gỡ khỏi kho.')).toBeInTheDocument()
+    await user.click(screen.getByText('Thủ kho Cũ'))
+    await user.click(screen.getByRole('button', { name: 'Gỡ Thủ kho Cũ khỏi kho' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByText('Gỡ Thủ kho Cũ khỏi kho DEGOCT?')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Gỡ' }))
+    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith('/api/stock/sites/10/keepers/6'))
+    //  Dòng đã gỡ biến khỏi bảng nên thanh chọn quay về câu gợi ý, không treo nút Gỡ cho một dòng không còn.
+    expect(await screen.findByText('Bấm vào một dòng để chọn thủ kho cần gỡ khỏi kho.')).toBeInTheDocument()
+  })
+
+  it('selects a row with the keyboard (Enter) and a second click unselects it', async () => {
+    const user = userEvent.setup()
+    renderTab()
+    await screen.findByText('Thủ kho Cũ')
+    //  Tên này cũng nằm trong ô chọn tài khoản của biểu mẫu gán: tìm đúng DÒNG của bảng.
+    const row = screen.getAllByRole('row').find((r) => r.textContent?.includes('Thủ kho Giả'))
+    expect(row).toHaveAttribute('tabindex', '0')
+    row?.focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('button', { name: 'Gỡ Thủ kho Giả khỏi kho' })).toBeInTheDocument()
+    if (row) await user.click(within(row).getByText('Thủ kho Giả'))
+    expect(screen.queryByRole('button', { name: /^Gỡ .* khỏi kho$/ })).not.toBeInTheDocument()
+  })
+
+  it('cancelling the confirm sends nothing; a double click on Gỡ opens one dialog and sends one request', async () => {
+    const user = userEvent.setup()
+    renderTab()
+    await user.click(await screen.findByText('Thủ kho Cũ'))
+    await user.click(screen.getByRole('button', { name: 'Gỡ Thủ kho Cũ khỏi kho' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Hủy' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(apiDelete).not.toHaveBeenCalled()
+
+    //  Hai cú bấm trong cùng một tick (trước khi hộp xác nhận kịp phủ màn): chỉ một hộp, một request.
+    const removeButton = screen.getByRole('button', { name: 'Gỡ Thủ kho Cũ khỏi kho' })
+    fireEvent.click(removeButton)
+    fireEvent.click(removeButton)
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Gỡ' }))
+    await waitFor(() => expect(apiDelete).toHaveBeenCalledTimes(1))
+  })
+
+  it('role.read only: lists keepers, rows are not selectable, no assign form or remove button', async () => {
+    const user = userEvent.setup()
+    granted = new Set(['role.read'])
+    renderTab()
+    await user.click(await screen.findByText('Thủ kho Cũ'))
     expect(screen.queryByRole('button', { name: 'Gán thủ kho' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Gỡ / })).not.toBeInTheDocument()
+    expect(screen.queryByText('Bấm vào một dòng để chọn thủ kho cần gỡ khỏi kho.')).not.toBeInTheDocument()
+    expect(screen.getByText('Thủ kho Cũ').closest('tr')).not.toHaveAttribute('tabindex')
   })
 
   it('does not call the keepers route without role.read', () => {

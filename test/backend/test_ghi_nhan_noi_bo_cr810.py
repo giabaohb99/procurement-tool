@@ -104,7 +104,8 @@ def test_vao_loi_huy_la_phieu_chuyen_dang_huy_bat_ly_do(env, client_as):
     doc_service.update_doc(env.db, other, {"to_warehouse_id": nm["NM2"].id}, MAKER)
     assert other.transfer_kind == 0
     far = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "1"}], warehouse_id=nm["NM1"].id, to_warehouse_id=tm["TML"].id)
-    assert far.transfer_kind == 0
+    #  phase-02 phần A: sang kho vật lý khác là phiếu gửi qua Đang vận chuyển, kho đến giữ ở `dest_warehouse_id`.
+    assert (far.transfer_kind, far.to_warehouse_id, far.dest_warehouse_id) == (3, env.transit_sub.id, tm["TML"].id)
 
 
 def test_phieu_chuyen_thuong_vao_loi_tao_truoc_khi_co_cot_bi_chan(env, client_as):
@@ -188,8 +189,9 @@ def test_chuyen_kho_giu_lo_ben_nhan(env, client_as):
 def test_danh_sach_phieu_co_ten_kho_vat_ly(env, client_as):
     """Danh sách phiếu hiện *Kho vật lý › Kho con*: `warehouse_site_name`, `to_warehouse_site_name`; rỗng ở kho con hệ thống."""
     nm = _subs(env, _site(env, client_as, name="Agama")["id"])
-    make_doc(env, 3, "CHUYEN_KHO", [{"qty": "1"}], warehouse_id=nm["NM1"].id, to_warehouse_id=env.transit_sub.id,
-             dest_warehouse_id=nm["NM2"].id)
+    tm = _subs(env, _site(env, client_as, code="TM", name="Kho thương mại", warehouse_type=3)["id"])
+    #  Phiếu gửi sang kho vật lý khác (phase-02 phần A): máy đặt kho nhận là kho con Đang vận chuyển.
+    make_doc(env, 3, "CHUYEN_KHO", [{"qty": "1"}], warehouse_id=nm["NM1"].id, dest_warehouse_id=tm["TM1"].id)
     reader = make_user(env, "doc_phieu")
     grant(env, reader, "stock_doc", "all", ("read",))
     row = client_as(reader).get("/api/stock/docs").json()["data"]["items"][0]
