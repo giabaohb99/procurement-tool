@@ -632,6 +632,14 @@ sau duyệt: ...* khi bấm *Sửa giá*.
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
+### bao-CR-810-hdsd-vai-thu-kho | Bản nháp hướng dẫn giao việc thủ kho và người duyệt phiếu kho
+- status: nháp, chưa đưa lên Trung tâm trợ giúp
+- date: 2026-12-15
+Bản nháp hướng dẫn cho quản trị và quản lý kho: thủ kho làm được gì, hai bước giao việc (gán vai rồi gán kho vật lý), các lỗi hay
+gặp khi giao việc, một người kiêm thủ kho và quản lý kho, ô cấu hình *người xác nhận phải khác người lập*, cách khai người duyệt phiếu
+kho (người duyệt phải đọc được phiếu; nên chọn người cụ thể hoặc theo vai trò, tránh các cách chọn theo người nộp). Tệp
+`doc/erp/kho/chuc-nang/05-hdsd-vai-thu-kho.md`.
+
 ### bao-CR-810-kho-cua-thu-kho | Tên kho vật lý ở màn nhận hàng, danh sách kho của thủ kho cho phiếu kho
 - status: xong phần máy chủ; giao diện dùng hai trường mới ở lượt sau
 - date: 2026-12-15
