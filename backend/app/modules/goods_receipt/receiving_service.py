@@ -223,8 +223,8 @@ def build_view(db: Session, access: Access, po: PurchaseOrder) -> PoView:
 
 
 def _receivable(w: Warehouse, warehouses: dict[int, Warehouse]) -> bool:
-    """Kho nhận được hàng mua: đang dùng, không phải nhóm, không phải Kho tổng, không thuộc kho hệ thống Đang vận chuyển hay
-    Kho cảng (bấm thử lớn B9), kho con chỉ loại Dùng được / Chờ kiểm / Lỗi (Giữ hộ, Hủy: không); kho cũ chưa xếp (`sub_kind` 0) nhận
+    """Kho nhận được hàng mua: đang dùng, không phải nhóm, không phải Kho tổng, không thuộc kho hệ thống Đang vận chuyển
+    (bấm thử lớn B9; Kho cảng nhận được: hàng nhập khẩu đã là của mình ở cảng, tài liệu Kho 01 và 05), kho con chỉ loại Dùng được / Chờ kiểm / Lỗi (Giữ hộ, Hủy: không); kho cũ chưa xếp (`sub_kind` 0) nhận
     như trước. `warehouses`: mọi kho theo id (tra kho cha)."""
     from app.core.stock_codes import SUB_KIND_COUNTED, WarehouseLevel
 
@@ -235,12 +235,12 @@ def _receivable(w: Warehouse, warehouses: dict[int, Warehouse]) -> bool:
     return not w.sub_kind or int(w.sub_kind) in SUB_KIND_COUNTED
 
 
-SYSTEM_SITE_NAMES = {"TRANSIT": "Đang vận chuyển", "PORT": "Kho cảng"}
+SYSTEM_SITE_NAMES = {"TRANSIT": "Đang vận chuyển"}      # Kho cảng KHÔNG chặn: nhận hàng nhập khẩu ở cảng theo ĐMH
 
 
 def _system_site_name(w: Warehouse, warehouses: dict[int, Warehouse]) -> str:
-    """Tên kho hệ thống (Đang vận chuyển, Kho cảng) mà kho này là chính nó hoặc nằm dưới; chuỗi rỗng: không thuộc. Hàng chỉ
-    vào các kho đó qua chứng từ của máy (phiếu gửi của chuyến hai bước), không qua lần nhận theo ĐMH."""
+    """Tên kho hệ thống không nhận hàng mua (Đang vận chuyển) mà kho này là chính nó hoặc nằm dưới; chuỗi rỗng: không thuộc.
+    Hàng chỉ vào đó qua phiếu gửi của chuyến hai bước, không qua lần nhận theo ĐMH."""
     from app.core.stock_codes import WarehouseType
 
     node, seen = w, set()

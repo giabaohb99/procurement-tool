@@ -84,7 +84,7 @@ mới nhất trước.
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
-| 15/12/2026 | bao-CR-810 phase-02 (bấm thử lớn lượt 2) | Ghi lần nhận vào kho thuộc kho hệ thống Đang vận chuyển, Kho cảng hoặc Kho tổng: 400 kèm câu báo; `my_warehouses` không còn các kho đó |
+| 15/12/2026 | bao-CR-810 phase-02 (bấm thử lớn lượt 2) | Ghi lần nhận vào kho thuộc kho hệ thống Đang vận chuyển hoặc Kho tổng (Kho cảng vẫn nhận): 400 kèm câu báo; `my_warehouses` không còn các kho đó |
 | 15/12/2026 | bao-CR-810 (A1 giao) | Kho ở `my_warehouses` (chi tiết đơn, ô lọc) và `warehouses` (ô lọc) thêm `parent_name`: tên kho vật lý cha, không có cha là chuỗi rỗng. Một hàm dựng dòng kho chung `receiving_service.warehouse_row` |
 | 12/12/2026 | bao-CR-810 | Thêm chín đường màn thủ kho nhận hàng theo ĐMH (`receiving_controller.py`) |
 | 03/11/2026 | bao-CR-712 | Dựng bản đầu từ mã |
