@@ -320,3 +320,22 @@ def test_in_gia_mac_dinh_tat_khi_dinh_noi_gia_cong(penv, client_as):  # noqa: F8
     data = _print(boss, doc.id)
     assert data["value_toggle"] == {"allowed": True, "default_on": False} and data["show_value"] is False
     assert _print(boss, doc.id, show_value="true")["show_value"] is True
+
+
+def test_mau_5_kho_nhan_lay_tu_phieu_nhap_mua_noi_bo_tro_ve(penv, client_as):  # noqa: F811
+    env = penv
+    _stock(env, 10, 10)
+    sale = make_doc(env, 2, "XUAT_BAN_NB", [{"qty": "2", "sale_price": "15"}], warehouse_id=env.nms["NM1"].id,
+                    counter_company_id=env.company_b.id)
+    assert post(env, sale).posted
+    boss = client_as(_boss(env))
+    data = _print(boss, sale.id)
+    sheet = data["sheets"][0]
+    assert data["template"] == 5 and sheet["to_label"] == "" and data["doc"]["counter_company_name"] == "Công ty ABA"
+    assert sheet["columns"] == ["no", "request_date", "product_code", "product_name", "unit_name", "qty", "sale_price",
+                                "sale_amount"]
+    assert sheet["lines"][0]["request_date"] == sale.doc_date.isoformat()
+    purchase = make_doc(env, 1, "NHAP_MUA_NB", [{"qty": "2", "unit_cost": "15"}], warehouse_id=env.tms["TM1"].id,
+                        company_id=env.company_b.id, source_type=7, source_id=sale.id)
+    assert post(env, purchase).posted
+    assert _print(boss, sale.id)["sheets"][0]["to_label"] == "Kho thương mại › " + env.tms["TM1"].name

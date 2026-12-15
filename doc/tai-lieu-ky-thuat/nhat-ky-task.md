@@ -642,6 +642,8 @@ trang là tên, địa chỉ, mã số thuế công ty của phiếu, không in 
 bấm xác nhận hoặc bấm nhận (cả quản lý nhận thay); một người giữ hai kho vẫn hai ô; ô kế toán, trưởng bộ phận lấy người đã duyệt
 trong lần gửi duyệt mới nhất. Người không có quyền xem tiền không nhận được giá; công tắc *In giá* mặc định tắt với chuyến giữa
 hai kho và nơi gia công. Mười một bài kiểm mới đạt.
+Bổ sung: phiếu bán nội bộ in ô *Kho nhận* là kho của phiếu nhập mua nội bộ đã xác nhận có chứng từ gốc là phiếu xuất đó; chưa có
+phiếu nhập thì để trống. Một bài kiểm mới đạt.
 
 ### bao-CR-810-hdsd-vai-thu-kho | Bản nháp hướng dẫn giao việc thủ kho và người duyệt phiếu kho
 - status: nháp, chưa đưa lên Trung tâm trợ giúp
