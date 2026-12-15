@@ -1,3 +1,5 @@
+import { humanizePermissionMessage } from '@/core/authorization/permission-message'
+
 /**
  * Backend FastAPI bọc MỌI response trong một "phong bì" thống nhất:
  *   thành công: { success: true,  message, data }
@@ -62,10 +64,6 @@ export function extractErrorMessage(error: unknown): string {
     }
   }
 
-  return (
-    errObj?.message ||
-    err.response?.data?.message ||
-    err.message ||
-    fallback
-  )
+  //  N6: câu 403 kỹ thuật (*Không có quyền: approve stock_doc*) đổi sang câu người dùng đọc được.
+  return humanizePermissionMessage(errObj?.message || err.response?.data?.message || err.message || fallback)
 }

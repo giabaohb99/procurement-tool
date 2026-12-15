@@ -1,11 +1,11 @@
 import { ChevronDown, ChevronRight, ClipboardCheck, Lock, PackagePlus, Pencil, Trash2, Undo2 } from 'lucide-react'
-import { Fragment, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 
 import { DELIVERY_SOURCE, DELIVERY_SOURCE_CODE, labelOf, RECEIPT_DELTA_CAUSE, STOCK_DOC_STATUS_CODE } from '@/shared/constants/statuses'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
-import { ConfirmIconButton } from '@/shared/ui/confirm-icon-button'
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
@@ -58,7 +58,8 @@ function ReconcileCell({ delivery }: { delivery: ReceivingDelivery }) {
  * phần chờ đồng bộ.
  *
  * Bảng lần giao có hàng mở rộng nên dựng bằng khung `Table` thường (như các bảng nhỏ trong thẻ chi tiết khác), không qua
- * `DataTable` vốn dành cho màn danh sách. Không có cột giá nào.
+ * `DataTable` vốn dành cho màn danh sách. Không có cột giá nào, không có cột Thao tác (luật D16): bấm dòng mở phần chi
+ * tiết của lần giao, nút Ghi lần nhận / Xóa nằm trong đó.
  */
 export function ReceivingItemCard({
   item,
@@ -77,6 +78,22 @@ export function ReceivingItemCard({
       else next.add(id)
       return next
     })
+  //  Chặn bấm đúp ngay trong tick: một lần xóa, một hộp xác nhận.
+  const deleting = useRef(false)
+  const deleteDelivery = async (delivery: ReceivingDelivery) => {
+    if (deleting.current) return
+    deleting.current = true
+    try {
+      const ok = await confirm({
+        title: `Xóa lần nhận ngoài kế hoạch ${delivery.delivery_no}?`,
+        message: 'Lần giao này chưa nhận gì và không có phiếu kho nào trỏ tới.',
+        confirmLabel: 'Xóa',
+      })
+      if (ok) onDeleteDelivery(delivery)
+    } finally {
+      deleting.current = false
+    }
+  }
 
   return (
     <Card className="gap-3 p-4" aria-label={`Dòng hàng ${item.product_code}`} role="region">
@@ -132,7 +149,9 @@ export function ReceivingItemCard({
         <Table containerClassName="rounded-md border">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-10" aria-label="Mở lần nhận" />
+              <TableHead className="w-10">
+                <span className="sr-only">Mở lần giao</span>
+              </TableHead>
               <TableHead>Lần</TableHead>
               <TableHead>Kho</TableHead>
               <TableHead>Vận chuyển</TableHead>
@@ -143,29 +162,32 @@ export function ReceivingItemCard({
               <TableHead>Nhận gần nhất</TableHead>
               <TableHead>Đối chiếu</TableHead>
               <TableHead>Kết quả kiểm</TableHead>
-              <TableHead className="text-right">Thao tác</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {item.deliveries.map((delivery) => {
               const open = openIds.has(delivery.id)
               const Chevron = open ? ChevronDown : ChevronRight
-              const hasMore = delivery.receipts.length > 0 || delivery.pending.length > 0
+              const locked = !delivery.can_write && delivery.write_reasons.length > 0
               return (
                 <Fragment key={delivery.id}>
-                  <TableRow>
+                  {/*  Luật D16 (bao-CR-810): không có cột Thao tác. Bấm vào dòng mở phần chi tiết của lần giao; các nút
+                       Ghi lần nhận, Xóa nằm trong phần đó. Bàn phím đi qua nút mũi tên ở ô đầu (Enter / Space). */}
+                  <TableRow className="cursor-pointer" onClick={() => toggle(delivery.id)}>
                     <TableCell>
-                      {hasMore && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`${open ? 'Gập' : 'Mở'} lần nhận của lần giao ${delivery.delivery_no}`}
-                          onClick={() => toggle(delivery.id)}
-                        >
-                          <Chevron className="size-4" />
-                        </Button>
-                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-expanded={open}
+                        aria-label={`${open ? 'Gập' : 'Mở'} lần nhận của lần giao ${delivery.delivery_no}`}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          toggle(delivery.id)
+                        }}
+                      >
+                        <Chevron className="size-4" />
+                      </Button>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1.5 whitespace-nowrap">
@@ -179,6 +201,13 @@ export function ReceivingItemCard({
                         >
                           {delivery.created_source_label || labelOf(DELIVERY_SOURCE, String(delivery.created_source))}
                         </Badge>
+                        {locked && (
+                          //  Máy chủ khóa lần giao này: dấu khóa ngay trên dòng, lý do đủ câu trong phần chi tiết.
+                          <span className="text-muted-foreground" title={delivery.write_reasons.join('; ')}>
+                            <Lock className="size-3.5" aria-hidden />
+                            <span className="sr-only">{delivery.write_reasons.join('; ')}</span>
+                          </span>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>{delivery.effective_warehouse_code}</TableCell>
@@ -200,49 +229,13 @@ export function ReceivingItemCard({
                             variant="ghost"
                             size="icon-sm"
                             aria-label={`Sửa kết quả kiểm lần giao ${delivery.delivery_no}`}
-                            onClick={() => onEditQc(delivery)}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              onEditQc(delivery)
+                            }}
                           >
                             <Pencil className="size-3.5" />
                           </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        {!delivery.can_write && delivery.write_reasons.length > 0 && (
-                          //  Máy chủ khóa lần giao này: nói lý do thay vì để người dùng đoán vì sao không có nút.
-                          <span
-                            className="inline-flex items-center gap-1 text-xs text-muted-foreground"
-                            title={delivery.write_reasons.join('; ')}
-                          >
-                            <Lock className="size-3.5" aria-hidden />
-                            <span className="sr-only md:not-sr-only md:max-w-48 md:truncate">
-                              {delivery.write_reasons.join('; ')}
-                            </span>
-                          </span>
-                        )}
-                        {delivery.can_write && item.can_write && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            title="Ghi lần nhận cho lần giao này"
-                            aria-label={`Ghi lần nhận cho lần giao ${delivery.delivery_no}`}
-                            onClick={() => onRecord(item, String(delivery.id))}
-                          >
-                            <ClipboardCheck className="size-4" />
-                          </Button>
-                        )}
-                        {delivery.can_delete && (
-                          <ConfirmIconButton
-                            icon={Trash2}
-                            title={`Xóa lần nhận ngoài kế hoạch ${delivery.delivery_no}`}
-                            confirmTitle={`Xóa lần nhận ngoài kế hoạch ${delivery.delivery_no}?`}
-                            confirmDescription="Lần giao này chưa nhận gì và không có phiếu kho nào trỏ tới."
-                            confirmLabel="Xóa"
-                            destructive
-                            onConfirm={() => onDeleteDelivery(delivery)}
-                          />
                         )}
                       </div>
                     </TableCell>
@@ -250,12 +243,21 @@ export function ReceivingItemCard({
                   {open && (
                     <TableRow className="bg-muted hover:bg-muted">
                       <TableCell />
-                      <TableCell colSpan={11} className="space-y-3 py-3">
+                      <TableCell colSpan={10} className="space-y-3 py-3">
+                        <DeliveryActions
+                          delivery={delivery}
+                          canRecord={delivery.can_write && item.can_write}
+                          onRecord={() => onRecord(item, String(delivery.id))}
+                          onDelete={() => void deleteDelivery(delivery)}
+                        />
                         {delivery.receipts.length > 0 && (
                           <ReceiptList receipts={delivery.receipts} unit={delivery.po_unit} onCancel={onCancelReceipt} />
                         )}
                         {delivery.pending.length > 0 && (
                           <PendingList pending={delivery.pending} unit={delivery.po_unit} canSkip={canSkip} onSkip={onSkipPending} />
+                        )}
+                        {delivery.receipts.length === 0 && delivery.pending.length === 0 && (
+                          <p className="text-sm text-muted-foreground">Lần giao này chưa có lần nhận nào.</p>
                         )}
                       </TableCell>
                     </TableRow>
@@ -267,6 +269,58 @@ export function ReceivingItemCard({
         </Table>
       )}
     </Card>
+  )
+}
+
+/** Thanh thao tác của MỘT lần giao, nằm trong phần chi tiết mở ra khi bấm dòng (thay cột Thao tác cũ, luật D16). */
+function DeliveryActions({
+  delivery,
+  canRecord,
+  onRecord,
+  onDelete,
+}: {
+  delivery: ReceivingDelivery
+  canRecord: boolean
+  onRecord: () => void
+  onDelete: () => void
+}) {
+  const locked = !delivery.can_write && delivery.write_reasons.length > 0
+  if (!locked && !canRecord && !delivery.can_delete) return null
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {locked && (
+        //  Máy chủ khóa lần giao này: nói lý do thay vì để người dùng đoán vì sao không có nút.
+        <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+          <Lock className="size-3.5" aria-hidden />
+          {delivery.write_reasons.join('; ')}
+        </span>
+      )}
+      {canRecord && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={`Ghi lần nhận cho lần giao ${delivery.delivery_no}`}
+          onClick={onRecord}
+        >
+          <ClipboardCheck className="size-4" />
+          Ghi lần nhận cho lần giao này
+        </Button>
+      )}
+      {delivery.can_delete && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="text-destructive"
+          aria-label={`Xóa lần nhận ngoài kế hoạch ${delivery.delivery_no}`}
+          onClick={onDelete}
+        >
+          <Trash2 className="size-4" />
+          Xóa lần nhận ngoài kế hoạch
+        </Button>
+      )}
+    </div>
   )
 }
 

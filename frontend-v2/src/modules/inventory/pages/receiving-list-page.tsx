@@ -22,6 +22,7 @@ import { formatDate } from '@/shared/utils/format-date'
 import { useReceivingFilterOptions, useReceivingPos } from '../hooks/use-receiving'
 import type { ReceivingPoRow } from '../types/receiving'
 import { buildScopeNotice } from '../utils/stock-scope'
+import { receivingWarehouseLabel } from '../utils/warehouse-label'
 
 /** Mốc "tất cả" của ô chọn. KHÔNG dùng `0`: `brand_id = 0` là nhóm mã chưa có thương hiệu thật (bẫy bảng có bộ lọc). */
 const ALL = 'all'
@@ -173,7 +174,7 @@ export function ReceivingListPage() {
         { value: ALL, label: 'Tất cả kho nhận' },
         ...(options?.warehouses ?? []).map((w) => ({
           value: w.code,
-          label: `${w.name} (${w.code})${w.is_defect ? ' · Kho lỗi' : ''}`,
+          label: receivingWarehouseLabel(w),
         })),
       ]}
       placeholder="Kho nhận"

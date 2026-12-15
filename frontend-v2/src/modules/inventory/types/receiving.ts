@@ -48,6 +48,8 @@ export interface ReceivingWarehouse {
   name: string
   is_defect: boolean
   parent_id?: number | null
+  /** Tên kho vật lý chứa kho con này (N4); máy chủ chưa trả thì nhãn lùi về tên kèm mã. */
+  parent_name?: string | null
   uses_stock_ledger: boolean
   company_id?: number | null
 }

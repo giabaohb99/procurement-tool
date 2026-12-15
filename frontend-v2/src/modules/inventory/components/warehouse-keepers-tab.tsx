@@ -8,7 +8,7 @@ import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
-import { ConfirmIconButton } from '@/shared/ui/confirm-icon-button'
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { SearchSelect, type SearchSelectOption } from '@/shared/ui/search-select'
@@ -31,55 +31,75 @@ export function WarehouseKeepersTab({ warehouse }: { warehouse: { id: number; co
   const canWrite = can('role', 'write')
   const { data, isLoading, isError } = useSiteKeepers(warehouse.id, { enabled: can('role', 'read') })
   const { remove } = useSiteKeeperMutations(warehouse.id)
-  //  Chặn bấm đúp ngay trong tick (`isPending` chỉ đúng ở lượt vẽ sau): một lần gỡ, một request.
+  //  Luật D16 (bao-CR-810): bảng không có cột Thao tác. Bấm (hoặc Enter) vào một dòng là CHỌN dòng đó; nút *Gỡ khỏi kho*
+  //  nằm ở thanh trên đầu bảng, tác động lên dòng đang chọn. Dòng đã gỡ biến khỏi danh sách nên lựa chọn tự rơi về rỗng.
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const selected = data?.find((k) => k.id === selectedId) ?? null
+  //  Chặn bấm đúp ngay trong tick (`isPending` chỉ đúng ở lượt vẽ sau): một lần gỡ, một hộp xác nhận, một request.
   const removing = useRef(false)
 
   const columns = useMemo<DataTableColumn<WarehouseKeeper>[]>(
     () => [
-      { key: 'user_name', header: 'Thủ kho', width: 240, hideable: false, cell: (k) => k.user_name || `Tài khoản #${k.user_id}` },
+      { key: 'user_name', header: 'Thủ kho', width: 240, hideable: false, cell: (k) => keeperName(k) },
       { key: 'warehouse_name', header: 'Gán ở', width: 220, wrap: true, cell: (k) => formatKeeperPlace(k, warehouse.id) },
       { key: 'company_name', header: 'Nhận hàng của công ty', width: 240, wrap: true, cell: (k) => k.company_name },
       { key: 'note', header: 'Ghi chú', width: 260, wrap: true, cell: (k) => k.note },
-      ...(canWrite
-        ? [
-            {
-              key: 'actions',
-              header: 'Thao tác',
-              width: 90,
-              hideable: false,
-              align: 'center' as const,
-              cell: (k: WarehouseKeeper) => (
-                <div onClick={(event) => event.stopPropagation()}>
-                  <ConfirmIconButton
-                    icon={Trash2}
-                    title={`Gỡ ${k.user_name || 'thủ kho'} khỏi kho`}
-                    confirmTitle={`Gỡ ${k.user_name || 'thủ kho'} khỏi kho ${warehouse.code}?`}
-                    confirmDescription="Người này sẽ không còn thấy đơn mua hàng về kho này ở màn Nhận hàng theo ĐMH."
-                    confirmLabel="Gỡ"
-                    destructive
-                    onConfirm={() => {
-                      if (removing.current) return
-                      removing.current = true
-                      remove.mutate(k.id, {
-                        onSuccess: () => toast.success('Đã gỡ thủ kho'),
-                        onSettled: () => {
-                          removing.current = false
-                        },
-                      })
-                    }}
-                  />
-                </div>
-              ),
-            },
-          ]
-        : []),
     ],
-    [canWrite, remove, warehouse.code, warehouse.id],
+    [warehouse.id],
   )
+
+  const removeSelected = async (keeper: WarehouseKeeper) => {
+    if (removing.current) return
+    removing.current = true
+    try {
+      const ok = await confirm({
+        title: `Gỡ ${keeper.user_name || 'thủ kho'} khỏi kho ${warehouse.code}?`,
+        message: 'Người này sẽ không còn thấy đơn mua hàng về kho này ở màn Nhận hàng theo ĐMH.',
+        confirmLabel: 'Gỡ',
+      })
+      if (!ok) return
+      await remove.mutateAsync(keeper.id)
+      toast.success('Đã gỡ thủ kho')
+      setSelectedId(null)
+    } catch {
+      //  Lỗi máy chủ đã hiện qua bộ báo lỗi chung của TanStack Query; ở đây chỉ để khỏi treo lời hứa.
+    } finally {
+      removing.current = false
+    }
+  }
 
   return (
     <Card className="gap-4 p-4">
       {canWrite && <KeeperAddForm warehouseId={warehouse.id} />}
+      {canWrite && (data?.length ?? 0) > 0 && (
+        <div className="flex min-h-8 flex-wrap items-center gap-2 text-sm" aria-live="polite">
+          {selected ? (
+            <>
+              <span>
+                Đã chọn <b>{keeperName(selected)}</b>
+                <span className="text-muted-foreground"> · {formatKeeperPlace(selected, warehouse.id)}</span>
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="text-destructive"
+                aria-label={`Gỡ ${keeperName(selected)} khỏi kho`}
+                disabled={remove.isPending}
+                onClick={() => void removeSelected(selected)}
+              >
+                <Trash2 className="size-4" />
+                Gỡ khỏi kho
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedId(null)}>
+                Bỏ chọn
+              </Button>
+            </>
+          ) : (
+            <span className="text-muted-foreground">Bấm vào một dòng để chọn thủ kho cần gỡ khỏi kho.</span>
+          )}
+        </div>
+      )}
       <DataTable
         columns={columns}
         rows={data}
@@ -88,9 +108,16 @@ export function WarehouseKeepersTab({ warehouse }: { warehouse: { id: number; co
         isError={isError}
         storageKey="inventory.warehouse.keepers"
         emptyMessage="Kho này chưa giao cho thủ kho nào."
+        onRowClick={canWrite ? (k) => setSelectedId((current) => (current === k.id ? null : k.id)) : undefined}
+        rowKeyboardOpen={canWrite}
+        rowClassName={(k) => (k.id === selectedId ? 'odd:bg-primary/10 even:bg-primary/10' : undefined)}
       />
     </Card>
   )
+}
+
+function keeperName(keeper: WarehouseKeeper): string {
+  return keeper.user_name || `Tài khoản #${keeper.user_id}`
 }
 
 function KeeperAddForm({ warehouseId }: { warehouseId: number }) {

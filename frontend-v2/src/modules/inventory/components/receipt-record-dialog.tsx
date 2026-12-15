@@ -20,10 +20,12 @@ import { RequiredMark } from '@/shared/ui/required-mark'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
+import { cn } from '@/shared/utils/cn'
 import { readReceiptFailure } from '../api/receiving-api'
 import { QC_RESULT_MAX, QC_RESULT_SUGGESTIONS } from '../config/receiving-options'
 import { useReceivingMutations } from '../hooks/use-receiving'
 import type { ReceivingItem, ReceivingWarehouse } from '../types/receiving'
+import { receivingWarehouseLabel } from '../utils/warehouse-label'
 import {
   buildReceiptPayload,
   defaultQtyOf,
@@ -36,6 +38,8 @@ import {
   remainingOf,
   resolveUnitNeed,
   todayIso,
+  qcResultError,
+  qcResultLength,
   validateReceipt,
   type ReceiptFormValues,
 } from '../utils/receipt-form'
@@ -121,6 +125,7 @@ export function ReceiptRecordDialog({
   const warehouse = warehouses.find((w) => w.code === values.warehouseCode)
   const unit = resolveUnitNeed(item, delivery, warehouse)
   const errors = validateReceipt(values, unit, warehouses, today)
+  const qcError = qcResultError(values.qcResult)
   const warnings = [...receiptWarnings(item, values.qty), ...(failure?.warnings ?? [])]
   const defectSibling = findDefectSibling(values.warehouseCode, warehouses)
   const selectableDeliveries = item.deliveries.filter((d) => d.can_write)
@@ -203,7 +208,7 @@ export function ReceiptRecordDialog({
                 <SelectContent>
                   {warehouses.map((w) => (
                     <SelectItem key={w.id} value={w.code}>
-                      {w.name} ({w.code}){w.is_defect ? ' · Kho lỗi' : ''}
+                      {receivingWarehouseLabel(w)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -282,12 +287,17 @@ export function ReceiptRecordDialog({
               <Input
                 id="receipt-qc"
                 className="min-w-40 flex-1"
-                maxLength={QC_RESULT_MAX}
                 placeholder="Hoặc ghi ngắn"
                 value={values.qcResult}
+                aria-invalid={qcError ? true : undefined}
+                aria-describedby="receipt-qc-count"
                 onChange={(event) => patch({ qcResult: event.target.value })}
               />
             </div>
+            {/*  L10: báo trần ngay tại ô, không cắt im lặng. */}
+            <p id="receipt-qc-count" className={cn('text-xs', qcError ? 'text-destructive' : 'text-muted-foreground')}>
+              {qcError ?? `${qcResultLength(values.qcResult)}/${QC_RESULT_MAX} ký tự`}
+            </p>
           </div>
 
           {warnings.length > 0 && (

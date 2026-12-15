@@ -18,6 +18,15 @@ export function warehouseOptionLabel(w: Pick<Warehouse, 'name' | 'level' | 'pare
 }
 
 /**
+ * Nhãn kho ở màn nhận hàng (N4): *Kho vật lý › Kho con* khi máy chủ trả tên kho vật lý, không thì tên kèm mã như cũ để vẫn phân
+ * biệt được nhiều kho con trùng tên (*Hủy*, *Lỗi*). Kho lỗi ghi thêm đuôi.
+ */
+export function receivingWarehouseLabel(w: { code: string; name: string; parent_name?: string | null; is_defect?: boolean }): string {
+  const base = w.parent_name?.trim() ? siteSubLabel(w.parent_name, w.name) : `${w.name} (${w.code})`
+  return w.is_defect ? `${base} · Kho lỗi` : base
+}
+
+/**
  * Ô *Kho* của một phiếu: kho xuất, và kho nhận nếu là phiếu chuyển. Kho nhận cùng kho vật lý thì không lặp tên kho vật
  * lý (`Dego Cần Thơ › Bao bì` sang `Thành phẩm`).
  */
