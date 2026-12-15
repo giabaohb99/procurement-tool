@@ -779,6 +779,25 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/stock/docs/5/start-review'))
   })
 
+  //  Agent 2 4e870c566: start-review gác bằng read, người nộp lần cuối không có approve vẫn gửi lại được khi máy chủ cho.
+  it('follows the server can_restart flag alone, even without stock_doc.approve', async () => {
+    mockDoc(sendDoc({ review: { instance_id: 4, state: 5, can_restart: true, my_task_id: null, changed_after_approval: false } }))
+    deniedPermissions.add('stock_doc.approve')
+    try {
+      renderPage()
+      expect(await screen.findByRole('button', { name: 'Gửi kiểm duyệt lại' })).toBeInTheDocument()
+    } finally {
+      deniedPermissions.delete('stock_doc.approve')
+    }
+  })
+
+  it('hides Gửi kiểm duyệt lại when the server says no, even for an approver', async () => {
+    mockDoc(sendDoc({ review: { instance_id: 4, state: 5, can_restart: false, my_task_id: null, changed_after_approval: false } }))
+    renderPage()
+    await screen.findByText('Đang vận chuyển · 1 ngày')
+    expect(screen.queryByRole('button', { name: 'Gửi kiểm duyệt lại' })).not.toBeInTheDocument()
+  })
+
   //  Agent 2 chốt 15/12: `review = null` là phiếu không thuộc diện duyệt, không ghi *chưa vào luồng*.
   it('says nothing about the flow when the server sends review = null', async () => {
     mockDoc(sendDoc({ review: null }))
