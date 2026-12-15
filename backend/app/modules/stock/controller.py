@@ -20,7 +20,7 @@ from . import count_service, doc_service, notify_service, po_receipt_sync, posti
 from app.core.stock_codes import StockDocStatus, StockDocType, StockPrintTemplate, TransferKind
 
 from .model import StockDoc, StockDocLine, StockReason
-from .reason_seed import REASON_TRANSFER
+from .reason_seed import REASON_DEFECT_DONE, REASON_TRANSFER
 from .schema import (
     InternalMoveIn,
     ReviewBlockOut,
@@ -202,7 +202,7 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
 
     Quyền `stock_doc.read`, trong phạm vi pháp nhân và người lập. Lọc: loại phiếu, trạng thái, công ty, loại nhập xuất, nhà
     cung cấp, người lập (`created_by`), `warehouse_id` (kho xuất, kho nhận hoặc kho đến thật của phiếu gửi qua Đang vận chuyển), `date_from` / `date_to` theo ngày của phiếu, `q` tìm theo số phiếu,
-    số chứng từ gốc, số hóa đơn, `transfer_kind`. Không gửi `transfer_kind` thì ẩn phiếu *ghi nhận nội bộ* (D15); sổ vẫn có dòng.
+    số chứng từ gốc, số hóa đơn, `transfer_kind`. Không gửi `transfer_kind` thì ẩn phiếu *ghi nhận nội bộ* (D15), trừ loại *Xử lý xong* (lấy ra khỏi Lỗi, phase-02 mục 11.6); sổ vẫn có dòng.
     phase-02 (thẻ *Đang vận chuyển*): `dest_site_id` (phiếu có kho đến thuộc kho vật lý này), `transit_state` (`TransitState`,
     chỉ phiếu gửi; phần A mới lọc); `status=2` không kèm `transit_state` thì bỏ phiếu gửi còn hàng trên đường. Mỗi dòng có `transit_state`, `transit_days` (null ngoài phiếu gửi); `counts.in_transit` là số
     phiếu gửi còn hàng trên đường trong phạm vi (null tới khi phần A xong).
@@ -211,7 +211,10 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
     """
     query = apply_filters(db.query(StockDoc), StockDoc, request, DOC_FILTERABLE)
     if not (request.query_params.get("transfer_kind") or "").strip():
-        query = query.filter(StockDoc.transfer_kind != int(TransferKind.INTERNAL))
+        #  Ẩn ghi nhận nội bộ, trừ loại *Xử lý xong* (lấy hàng ra khỏi Lỗi, phase-02 mục 11.6): giữ dấu vết trên danh sách.
+        done_id = db.query(StockReason.id).filter(StockReason.code == REASON_DEFECT_DONE).scalar()
+        hide = StockDoc.transfer_kind != int(TransferKind.INTERNAL)
+        query = query.filter(or_(hide, StockDoc.reason_id == done_id) if done_id else hide)
     query = apply_scope(query, StockDoc, ENTITY, user, get_perm_profile(db, user))
     params = request.query_params
     warehouse_id = (params.get("warehouse_id") or "").strip()
@@ -317,10 +320,24 @@ def internal_move(data: InternalMoveIn, db: Session = Depends(get_db), user=Depe
     Máy lập phiếu chuyển kiểu *ghi nhận nội bộ* và xác nhận ngay trong một giao dịch: không nháp, không bước duyệt, không bắt lý
     do, không cần người xác nhận khác người lập. Quyền `stock_doc.create` trong phạm vi công ty. Kho con đến là Lỗi / Hủy, hai kho
     khác kho vật lý, thiếu tồn: 400 kèm `details`, không phiếu nào được ghi. Cảnh báo (nếu có) trả kèm, không chặn.
+
+    phase-02 mục 11.6: kho con đi là Lỗi (lấy hàng ra) thì máy gắn loại *Xử lý xong*; người làm phải có `stock_doc.approve`
+    (thiếu: 403 câu riêng) và phạm vi xác nhận phủ kho đó (thủ kho kho đó hoặc phạm vi rộng). Kho con đi là Hủy: luật 35 chặn.
     """
-    reason_id = db.query(StockReason.id).filter(StockReason.code == REASON_TRANSFER).scalar()
+    from app.core.stock_codes import SubWarehouseKind
+    from app.modules.catalog.model import Warehouse
+
+    from .warehouse_tree import parent_site
+
+    source = db.get(Warehouse, data.from_sub_id)
+    from_defect = source is not None and int(source.sub_kind or 0) == int(SubWarehouseKind.DEFECT)
+    if from_defect and not user_has_permission(db, user, ENTITY, "approve"):
+        site = parent_site(db, source)
+        raise HTTPException(403, f"Chỉ thủ kho {(site or source).name} hoặc người có quyền xác nhận mới lấy hàng ra khỏi kho Lỗi")
+    reason_code = REASON_DEFECT_DONE if from_defect else REASON_TRANSFER
+    reason_id = db.query(StockReason.id).filter(StockReason.code == reason_code).scalar()
     if not reason_id:
-        raise HTTPException(400, "Chưa có loại nhập xuất Chuyển kho; chạy seed loại nhập xuất")
+        raise HTTPException(400, f"Chưa có loại nhập xuất {reason_code}; chạy seed loại nhập xuất")
     payload = {"doc_type": int(StockDocType.TRANSFER), "transfer_kind": int(TransferKind.INTERNAL), "company_id": data.company_id,
                "warehouse_id": data.from_sub_id, "to_warehouse_id": data.to_sub_id, "reason_id": reason_id,
                "doc_date": data.doc_date, "note": data.note, "lines": [line.model_dump() for line in data.lines]}
@@ -332,6 +349,8 @@ def internal_move(data: InternalMoveIn, db: Session = Depends(get_db), user=Depe
             db.rollback()
             raise
         _ensure_in_scope(db, doc, user, "create")
+        if from_defect:
+            _ensure_in_scope(db, doc, user, "approve")
         doc_id = doc.id
         #  Chưa commit: lỗi chặn thì hàm xác nhận lùi cả giao dịch, phiếu vừa lập cũng mất (không để lại nháp). Hai người cùng tạo
         #  một dòng tồn thì lập lại cả phiếu (bản rà vòng 4 N4-3).
@@ -512,6 +531,11 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
     doc = _load(db, doc_id, user, "cancel")
     code, on_date = doc.doc_no or doc.code, (doc.doc_date if data.use_original_date else None)
     company_id = doc.company_id
+    #  phase-02 mục 11.5: phiếu đã đưa hàng vào kho con Hủy thì cần thêm `stock_scrap.cancel` theo công ty của phiếu.
+    from_scrap = doc_service.needs_scrap_cancel(db, doc)
+    if from_scrap and not (user_has_permission(db, user, "stock_scrap", "cancel") and get_scoped(
+            db, StockDoc, "stock_scrap", doc.id, user, get_perm_profile(db, user), "cancel") is not None):
+        raise HTTPException(403, "Phiếu đã đưa hàng vào kho Hủy; chỉ người có quyền hủy phiếu chuyển hủy mới hủy được")
     actor_id = user.id           # trước commit (bản rà phần A, C1)
     db.commit()
     result = posting_service.cancel_stock_doc(db, doc_id, actor_id, data.reason, on_date)
@@ -521,7 +545,8 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
     reversal_id, reversal_no = result.doc.id, result.doc.doc_no
     db.commit()
     po_receipt_sync.after_doc_saved(db, po_receipt_sync.doc_po_ids(db, [doc_id]), user.id)   # bao-CR-810: ĐMH trừ lại
-    record(db, user.id, ENTITY, doc_id, "cancel", f"Hủy phiếu bằng phiếu hủy {reversal_no}: {data.reason}", doc_code=code)
+    text = f"Hủy phiếu bằng phiếu hủy {reversal_no}" + (", đưa hàng ra khỏi kho Hủy" if from_scrap else "")
+    record(db, user.id, ENTITY, doc_id, "cancel", f"{text}: {data.reason}", doc_code=code)
     show_value = _can_see_value(db, user, reversal_id)
     reversal = _load(db, reversal_id, user, "read")
     payload = {**result.as_dict(show_value=show_value), "doc": _serialize(db, reversal, user, show_value)}
@@ -531,16 +556,36 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
 
 # ════════════════ phase-02 (bao-CR-810): khung đường của bước 0 — đúng quyền, đúng phạm vi, đúng kiểu vào / ra; chưa logic ════════════════
 
-@router.post("/docs/scrap-draft", response_model=None, responses={501: {"description": PHASE02_PENDING}})
-def create_scrap_draft(data: ScrapDraftIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
+@router.post("/docs/scrap-draft", response_model=None)
+def create_scrap_draft(data: ScrapDraftIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db),
+                       user=Depends(require(ENTITY, "create"))):
     """Chuyển hủy nhanh: lập một phiếu chuyển dạng hủy NHÁP từ các dòng tồn đã chọn của một kho con (phase-02 mục 11.3).
 
     Quyền `stock_doc.create` trong phạm vi (thủ kho chỉ ở kho mình). Vào `ScrapDraftIn`; ra phiếu nháp vừa lập (dạng
     `GET /docs/{id}`), loại nhập xuất *Chuyển chờ hủy* (`CHUYEN_HUY`), kho nhận là kho con Hủy cùng kho vật lý. Không tự xác
     nhận: chuông báo người xác nhận. Lỗi 400: kho con đi là Hủy, Giữ hộ hoặc kho hệ thống; kho vật lý không có kho con Hủy;
-    `to_sub_id` không phải kho con Hủy cùng kho vật lý; hàng không phải của mình; vượt tồn; thiếu lý do. Bước 0: trả 501.
+    `to_sub_id` không phải kho con Hủy cùng kho vật lý; hàng không phải của mình; vượt tồn (kiểm sau khi tra phạm vi); thiếu lý
+    do: 422.
     """
-    raise HTTPException(501, PHASE02_PENDING)
+    from . import scrap_service
+
+    try:
+        doc = scrap_service.create_draft(db, data, user.id)
+    except HTTPException:
+        db.rollback()
+        raise
+    _ensure_in_scope(db, doc, user, "create")
+    try:
+        scrap_service.check_stock(db, doc)
+    except HTTPException:
+        db.rollback()
+        raise
+    db.commit()
+    db.refresh(doc)
+    record(db, user.id, ENTITY, doc.id, "create", f"Chuyển hủy nhanh: {data.note}"[:500], doc_code=doc.code)
+    payload = _serialize(db, doc, user, _can_see_value(db, user, doc.id))
+    notify_service.notify_pending_confirmation(db, payload["id"], user, background_tasks)
+    return success(payload, "Đã lập phiếu chuyển hủy nháp", 201)
 
 
 @router.post("/docs/{doc_id}/receive", response_model=None,

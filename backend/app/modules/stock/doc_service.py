@@ -420,8 +420,21 @@ def same_site(source: Warehouse | None, target: Warehouse | None) -> bool:
 
 
 def touches_defect(source: Warehouse | None, target: Warehouse | None) -> bool:
-    """Kho con đi hoặc kho con đến là Lỗi / Hủy."""
-    return any(w is not None and int(w.sub_kind or 0) in SUB_KIND_TO_DEFECT for w in (source, target))
+    """Kho con ĐẾN là Lỗi / Hủy, hoặc kho con ĐI là Hủy (phase-02 mục 11.6): lấy hàng ra khỏi Lỗi không còn là chuyển lỗi / hủy
+    mà là ghi nhận nội bộ (hoặc phiếu chuyển thường khi lập tay)."""
+    if target is not None and int(target.sub_kind or 0) in SUB_KIND_TO_DEFECT:
+        return True
+    return source is not None and int(source.sub_kind or 0) == int(SubWarehouseKind.SCRAP)
+
+
+def needs_scrap_cancel(db: Session, doc: StockDoc) -> bool:
+    """Phiếu chuyển đã xác nhận, không phải phiếu hủy, có kho nhận là kho con Hủy: hủy phiếu cần thêm `stock_scrap.cancel`
+    (mục 11.5). Xét theo kho nhận, không theo kiểu phiếu, để phiếu cũ mã 0 vào Hủy cũng qua cổng (bản rà G14)."""
+    if (int(doc.doc_type) != int(StockDocType.TRANSFER) or doc.reverses_doc_id or int(doc.status) != int(StockDocStatus.POSTED)
+            or not doc.to_warehouse_id):
+        return False
+    target = db.get(Warehouse, doc.to_warehouse_id)
+    return target is not None and int(target.sub_kind or 0) == int(SubWarehouseKind.SCRAP)
 
 
 def expected_transfer_kind(doc: StockDoc, source: Warehouse | None, target: Warehouse | None) -> int:
@@ -430,7 +443,8 @@ def expected_transfer_kind(doc: StockDoc, source: Warehouse | None, target: Ware
 
     Kho đi là kho con của Đang vận chuyển: *nhận chuyển tới* (4). Kho nhận là kho con của Đang vận chuyển và kho đi là kho con
     của kho vật lý thường: *gửi đi* (3). Cùng kho vật lý mà kho con đến HOẶC kho con đi là Lỗi / Hủy (đưa vào, hay lấy hàng
-    sửa xong ra dùng) là *chuyển lỗi / hủy*: bắt lý do, qua bước xác nhận (bản rà vòng 4 N4-1, A1 chốt 14/12/2026)."""
+    sửa xong ra dùng) là *chuyển lỗi / hủy*: bắt lý do, qua bước xác nhận (bản rà vòng 4 N4-1, A1 chốt 14/12/2026). phase-02 mục
+    11.6: chỉ kho con ĐẾN là Lỗi / Hủy, hoặc kho con ĐI là Hủy; lấy hàng ra khỏi Lỗi là phiếu chuyển thường."""
     from sqlalchemy.orm import object_session
 
     from .warehouse_tree import is_normal_site_sub, is_transit_sub

@@ -498,7 +498,9 @@ def _check_transfer_kind(ctx: DocContext) -> list[Issue]:
     """Luật 32 (plan bản 0.5 mục 4.1, 05-man-hinh D15): *ghi nhận nội bộ* và *chuyển lỗi / hủy* chỉ trong cùng một kho vật lý;
     ghi nhận nội bộ không đưa hàng vào kho con Lỗi / Hủy; đưa hàng vào Lỗi / Hủy cùng kho vật lý phải là phiếu chuyển lỗi / hủy
     và có ghi lý do. Phiếu hủy được miễn."""
-    from .doc_service import expected_transfer_kind, same_site, touches_defect
+    from app.core.stock_codes import SUB_KIND_TO_DEFECT
+
+    from .doc_service import expected_transfer_kind, same_site
 
     doc = ctx.doc
     kind = int(doc.transfer_kind or 0)
@@ -509,15 +511,32 @@ def _check_transfer_kind(ctx: DocContext) -> list[Issue]:
     local_kinds = (int(TransferKind.INTERNAL), int(TransferKind.TO_DEFECT))
     if kind in local_kinds and not same_site(ctx.warehouse, ctx.to_warehouse):
         return [_block(32, "Ghi nhận nội bộ và phiếu chuyển lỗi / hủy chỉ dùng giữa hai kho con của cùng một kho vật lý")]
-    if kind == int(TransferKind.INTERNAL) and touches_defect(ctx.warehouse, ctx.to_warehouse):
-        return [_block(32, "Đưa hàng vào hoặc lấy hàng ra khỏi kho con Lỗi, Hủy phải lập phiếu chuyển lỗi / hủy, không ghi nhận "
-                           "nội bộ")]
+    #  phase-02 mục 11.6: ghi nhận nội bộ chỉ cấm khi ĐƯA hàng vào Lỗi / Hủy; lấy ra khỏi Lỗi được; ra khỏi Hủy do luật 35 chặn.
+    if (kind == int(TransferKind.INTERNAL) and ctx.to_warehouse is not None
+            and int(ctx.to_warehouse.sub_kind or 0) in SUB_KIND_TO_DEFECT):
+        return [_block(32, "Đưa hàng vào kho con Lỗi, Hủy phải lập phiếu chuyển lỗi / hủy, không ghi nhận nội bộ")]
     if kind != expected_transfer_kind(doc, ctx.warehouse, ctx.to_warehouse):
         return [_block(32, "Kiểu phiếu chuyển không khớp kho đi, kho nhận (chuyển lỗi / hủy, gửi đi qua Đang vận chuyển); lưu lại "
                            "phiếu để máy xếp lại kiểu phiếu")]
     if kind == int(TransferKind.TO_DEFECT) and not (doc.note or "").strip():
         return [_block(32, "Phiếu chuyển lỗi / hủy phải ghi lý do (ô Ghi chú)")]
     return []
+
+
+SCRAP_EXIT_ONLY = "Hàng ở kho con Hủy chỉ ra bằng phiếu xuất hủy kèm biên bản; không chuyển ngược lại được"
+
+
+def _check_scrap_exit(ctx: DocContext) -> list[Issue]:
+    """Luật 35 (phase-02 mục 11.4): kho đi là kho con Hủy thì chỉ phiếu xuất loại *Xuất hủy* (`XUAT_HUY`) hoặc phiếu điều chỉnh.
+    Phiếu hủy được miễn (cổng hủy phiếu vào Hủy là quyền `stock_scrap.cancel` ở đường hủy); phiếu nhập là hàng VÀO, không xét."""
+    if ctx.is_reversal or ctx.warehouse is None or int(ctx.warehouse.sub_kind or 0) != int(SubWarehouseKind.SCRAP):
+        return []
+    doc_type = int(ctx.doc.doc_type)
+    if doc_type in (int(StockDocType.ADJUSTMENT), int(StockDocType.RECEIPT)):
+        return []
+    if doc_type == int(StockDocType.ISSUE) and ctx.reason_code == REASON_SCRAP:
+        return []
+    return [_block(35, SCRAP_EXIT_ONLY)]
 
 
 # ── Chuyển hai bước (phase-02 mục 5.6) ───────────────────────────────────────────────────────────────
@@ -686,4 +705,5 @@ def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_make
     issues += _check_transit(db, ctx)
     issues += _check_transit_warnings(db, ctx)
     issues += _check_scrap_attachment(db, ctx)
+    issues += _check_scrap_exit(ctx)
     return issues

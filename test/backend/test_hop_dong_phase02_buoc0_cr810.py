@@ -110,7 +110,7 @@ def test_khung_duong_gac_quyen_pham_vi_va_tra_501(db, world, client_as):
     assert client.post(f"/api/stock/docs/{doc.id}/confirm", json=confirm).status_code != 501   # phần A: ô Thực xuất chạy thật
     scrap = {"company_id": env.company.id, "from_sub_id": env.kho.id, "note": "Móp",
              "lines": [{"product_id": env.chai.id, "qty": 1}]}
-    assert client.post("/api/stock/docs/scrap-draft", json=scrap).status_code == 501
+    assert client.post("/api/stock/docs/scrap-draft", json=scrap).status_code != 501   # phần A2: chuyển hủy nhanh chạy thật
 
     outsider = world.actor("b1")
     outsider.grant("stock_doc", "company", actions=ALL)
