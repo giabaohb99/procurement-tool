@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { CrudConfig } from './cruds'
+import PackagingBomSourceNotice from '../components/packaging/PackagingBomSourceNotice'
 import PackagingExcelImportButton from '../components/packaging/PackagingExcelImportButton'
 import { IMPORT_MODULE_PACKAGING_BOM, PACKAGING_BOM_API, PACKAGING_ENTITY, PACKAGING_QUOTE_API } from '../api/packaging-cost'
 import { fmtDateStr, fmtDateTime } from '../utils/datetime'
@@ -89,9 +90,12 @@ export const PACKAGING_CRUDS: Record<string, CrudConfig> = {
     slug: 'packaging-boms', entity: PACKAGING_ENTITY.boms, auditEntity: 'packaging_bom', title: 'Định mức bao bì',
     apiPath: PACKAGING_BOM_API, txn: true, idDefaultHidden: true, cards: true,
     headerExtra: () => (
+      <>
+      <PackagingBomSourceNotice legacy />
       <PackagingExcelImportButton module={IMPORT_MODULE_PACKAGING_BOM} action="create"
         label="Nhập từ Excel" title="Nhập định mức bao bì"
         description="Tệp DATA_CHAI.xlsx (sheet MAP_SP, hoặc data + DATA CHUNG). Hệ thống chạy thử trước — xem nhật ký từng dòng ở trang lô rồi mới bấm Ghi thật. Mã HH đã có thì cập nhật, chưa có thì tạo; dòng không có trong tệp giữ nguyên." />
+      </>
     ),
     columns: [
       { key: 'fg_code', label: 'Mã HH', card: 'title', render: (r) => <b>{r.fg_code}</b> },

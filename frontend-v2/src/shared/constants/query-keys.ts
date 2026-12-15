@@ -117,6 +117,8 @@ export const queryKeys = {
     /** Bảng "Kết quả khảo sát đã duyệt" chọn được cho MỘT dòng của khung xử lý. */
     surveyRequestAvailableLines: (id: number, lineId: number, params?: Record<string, unknown>) =>
       ['procurement', 'survey-requests', id, 'process', 'available', lineId, params ?? {}] as const,
+    /** duoc-CR-825 — nguồn định mức của cụm Giá NVL (`/api/packaging-cost/bom-source`); dưới `packagingCost` nên dọn cùng cụm. */
+    packagingBomSource: () => ['procurement', 'packagingCost', 'bomSource'] as const,
     purchaseOrders: (params?: Record<string, unknown>) =>
       ['procurement', 'purchase-orders', params ?? {}] as const,
     purchaseOrder: (id: number) => ['procurement', 'purchase-orders', id] as const,
@@ -195,6 +197,9 @@ export const queryKeys = {
     allBoms: ['production', 'boms'] as const,
     boms: (params?: Record<string, unknown>) => ['production', 'boms', 'list', params ?? {}] as const,
     bom: (id: number) => ['production', 'boms', 'detail', id] as const,
+    /** Nguồn ô chọn của biểu mẫu định mức (duoc-CR-824): đơn vị, nơi làm, công ty (nạp đủ một lần) và ô tìm mã thành phần theo từ khóa. */
+    bomRefOptions: (kind: 'units' | 'processors' | 'companies') => ['production', 'bom-ref-options', kind] as const,
+    bomComponentSearch: (keyword: string) => ['production', 'bom-component-search', keyword] as const,
     /** Cặp mã nhà cung cấp: tab của mã và màn duyệt chung gốc này nên duyệt ở bên nào bên kia cũng tải lại. */
     allSupplierCodes: ['production', 'supplier-codes'] as const,
     supplierCodes: (params?: Record<string, unknown>) =>
@@ -217,6 +222,19 @@ export const queryKeys = {
     processorDue: (params?: Record<string, unknown>) => ['production', 'processor', 'due', params ?? {}] as const,
     legalExpiring: (params?: Record<string, unknown>) =>
       ['production', 'processor', 'legal-expiring', params ?? {}] as const,
+    /**
+     * Tên pháp lý, hồ sơ, giấy tờ (duoc-CR-824, đợt 1c). Một GỐC chung `allLegal`: mọi thao tác ghi làm mới gốc này
+     * (danh sách tên, chi tiết, giấy sắp hết hạn, kiểm pháp lý của mã) để các màn không lệch nhau.
+     */
+    allLegal: ['production', 'legal'] as const,
+    legalNames: (params?: Record<string, unknown>) => ['production', 'legal', 'names', params ?? {}] as const,
+    legalName: (id: number) => ['production', 'legal', 'name', id] as const,
+    legalNameProducts: (id: number, params?: Record<string, unknown>) =>
+      ['production', 'legal', 'name-products', id, params ?? {}] as const,
+    legalDocsExpiring: (params?: Record<string, unknown>) => ['production', 'legal', 'expiring', params ?? {}] as const,
+    legalCheck: (productId: number) => ['production', 'legal', 'check', productId] as const,
+    legalNamePicker: (keyword: string) => ['production', 'legal', 'name-picker', keyword] as const,
+    legalRefOptions: (kind: 'brands' | 'companies' | 'processors') => ['production', 'legal', 'ref-options', kind] as const,
   },
   hr: {
     all: ['hr'] as const,

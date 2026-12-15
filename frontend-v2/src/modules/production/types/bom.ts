@@ -49,6 +49,8 @@ export interface BomSummary {
   unnamed_line_count: number
   created_at: string
   updated_at: string
+  /** Người sửa cuối (id, 0 = hệ thống); `updated_by_name` chỉ có ở chi tiết một bản (duoc-CR-824, BE-2). */
+  updated_by?: number
 }
 
 export interface BomLine {
@@ -73,12 +75,41 @@ export interface BomLine {
   supplied_by_label: string
   same_as_product_id: number | null
   note: string
+  /** Mã và tên mã cùng ruột, mã bản được ghim (duoc-CR-824, BE-10); máy chủ cũ chưa trả thì thiếu, hiện số id. */
+  same_as_product_code?: string
+  same_as_product_name?: string
+  component_bom_code?: string
 }
 
 /** Chi tiết một bản: đầu phiếu kèm dòng và cảnh báo. Chỉ người có `bom.read` gọi được. */
 export interface BomDetail extends BomSummary {
   lines: BomLine[]
   warnings: BomWarning[]
+  /** Tên người sửa cuối (họ tên nhân sự, không có thì email). */
+  updated_by_name?: string
+  /** Chữ ký các dòng (16 ký tự); gửi lại là `expected_signature` khi lưu dòng để chặn ghi đè dòng người khác vừa sửa. */
+  lines_signature?: string
+}
+
+/**
+ * Một dòng gửi cho `PUT /api/boms/{id}/lines`: ĐÚNG 14 khóa của `BomLineItem` ở máy chủ (khóa lạ là 400, khóa vắng lấy mặc định
+ * chứ không giữ giá trị cũ nên luôn gửi đủ 14). Số là CHUỖI chuẩn hoặc `null` (xem `utils/decimal-text.ts`); `id` null là dòng mới.
+ */
+export interface BomLinePayload {
+  id: number | null
+  line_no: number
+  line_role: number
+  component_id: number | null
+  component_text: string
+  component_bom_id: number | null
+  qty: string | null
+  qty_basis: number
+  unit_id: number | null
+  density: string | null
+  loss_pct: string | null
+  supplied_by: number
+  same_as_product_id: number | null
+  note: string
 }
 
 export interface BomListResult {
@@ -131,4 +162,41 @@ export interface BomListParams {
   sort_dir?: 'asc' | 'desc'
   page?: number
   page_size?: number
+}
+
+/** Tải `POST /api/boms` (lập bản nháp mới). Trống `code` thì máy chủ tự sinh `BDM_<mã>_<NN>`. */
+export interface BomCreatePayload {
+  product_id: number
+  code?: string
+  processor_id?: number | null
+  purpose: number
+  company_id?: number | null
+  carton_qty?: number
+  box_qty?: number
+  base_qty?: string
+  base_unit_id?: number | null
+  density?: string | null
+  note?: string
+}
+
+/** Tải `PATCH /api/boms/{id}`: chỉ các ô đổi. */
+export interface BomHeaderPatch {
+  processor_id?: number | null
+  purpose?: number
+  company_id?: number | null
+  carton_qty?: number
+  box_qty?: number
+  base_qty?: string | null
+  base_unit_id?: number | null
+  density?: string | null
+  valid_from?: string | null
+  valid_to?: string | null
+  note?: string
+}
+
+/** Kết quả *Lập bản sửa*: `created` false là bản thay đã có sẵn (200). */
+export interface BomReviseResult {
+  bom: BomDetail
+  created: boolean
+  message: string
 }

@@ -206,6 +206,14 @@ def email_queue_sent(monkeypatch):
     return sent
 
 
+# ── duoc-CR-825: 13 tệp bài của cụm Giá NVL chạy hai vị trí công tắc nguồn định mức (xem `bom_source_mirror_cr825.py`) ──
+from bom_source_mirror_cr825 import bom_source, parametrize_bom_source  # noqa: E402,F401  (fixture tự áp)
+
+
+def pytest_generate_tests(metafunc):
+    parametrize_bom_source(metafunc)
+
+
 # ── Fixture db ──────────────────────────────────────────────────────────────────
 @pytest.fixture(scope="function")
 def db():

@@ -21,6 +21,7 @@ import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 
+import { PackagingBomSourceNotice } from '../components/packaging-bom-source-notice'
 import { PackagingExportExcelButton, PackagingPrintButton } from '../components/packaging-header-buttons'
 import { exportPackagingImpact } from '../api/packaging-cost-api'
 import { PackagingCodePicker } from '../components/packaging-code-picker'
@@ -176,6 +177,7 @@ export function PackagingImpactPage() {
           </>
         }
       />
+      <PackagingBomSourceNotice />
 
       <Card className="gap-3 p-4 max-md:gap-2 max-md:p-3">
         <PackagingCodePicker

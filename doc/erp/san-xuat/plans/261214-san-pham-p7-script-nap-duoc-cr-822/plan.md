@@ -15,7 +15,7 @@ created: 2026-12-14
 |---|---|---|---|---|
 | 0.2 | 14/12/2026 | anh Được (NSU231) | Nháp, đã sửa theo [rà cổng 2](reports/ra-ke-hoach-cong-2.md) (A1 đến A5 chặn, B1 đến B11 nên sửa, C1 đến C7 gợi ý); chờ duyệt | duoc-CR-822-san-pham-p7-script-nap-du-lieu |
 
-Trạng thái kế hoạch: **đang làm** (cổng 1 xong, cổng 2 đã sửa; chưa lập trình). Nhánh `feature-product`. Số CR đã giữ chỗ ở `change-log.md`.
+Trạng thái kế hoạch: **P7a đã nạp local, chờ rà mã** (đợt 1: bộ đọc, lập kế hoạch; đợt 2: bộ ghi, kiểm đích trên kết nối thật, lô mã 25, `--xoa-lo`, ca MySQL M-1 đến M-4, M-9, M-10, K-10; P7b, P7c chưa làm). **Đã rà mã và sửa** 8 điểm nên sửa, xem [phase 02 mục 13](phase-02-script-nap.md). Nhánh `feature-product`. Số CR đã giữ chỗ ở `change-log.md`.
 Chi tiết: [đọc và đối chiếu](phase-01-doc-va-doi-chieu.md), [script nạp](phase-02-script-nap.md),
 [kiểm thử và báo cáo lệch](phase-03-kiem-thu-va-bao-cao-lech.md). Thiết kế gốc: [01 cơ sở dữ liệu](../../san-pham/01-co-so-du-lieu.md)
 bản 1.5 mục 7, 8, 13, 15, 16; [02 báo cáo](../../san-pham/02-bao-cao-va-bo-loc.md) B09, B16; [03 nghiệm thu](../../san-pham/03-nghiem-thu-co-so-du-lieu.md)

@@ -173,7 +173,7 @@ class Harness:
             role = Role(code="zz_p3_role", name="ZZ P3")
             db.add(role)
             db.flush()
-            flags = dict(can_read=True, can_create=True, can_write=True, can_delete=True)
+            flags = {"can_read": True, "can_create": True, "can_write": True, "can_delete": True}
             db.add_all([Permission(role_id=role.id, entity="legal_name", scope="all", **flags),
                         Permission(role_id=role.id, entity="product", scope="all", can_read=True, can_write=True, can_delete=True)])
             user = User(email="zz_p3@example.invalid", employee_id=0, password_hash="x", is_active=True)

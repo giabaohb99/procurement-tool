@@ -28,7 +28,8 @@ _SUBSYSTEM_MODULES = {
                     ImportModule.CUSTOMS_DECLARATION, ImportModule.PACKAGING_BOM, ImportModule.PACKAGING_QUOTE,
                     ImportModule.PACKAGING_MISA],
     "production": [ImportModule.SUPPLIER, ImportModule.PRODUCT, ImportModule.UNIT,
-                   ImportModule.ITEM_GROUP, ImportModule.PROCESSOR_CONTRACT, ImportModule.SUPPLIER_LICENSE],
+                   ImportModule.ITEM_GROUP, ImportModule.PROCESSOR_CONTRACT, ImportModule.SUPPLIER_LICENSE,
+                   ImportModule.PRODUCT_MASTER],
     "inventory": [ImportModule.WAREHOUSE],
     "vehicle-booking": [ImportModule.VEHICLE, ImportModule.DRIVER, ImportModule.VEHICLE_BOOKING],
     "seal": [ImportModule.SEAL_TYPE, ImportModule.SEAL_REQUEST],
@@ -220,6 +221,9 @@ def revert_batch(db: Session, batch: ImportBatch, user_id: int) -> dict:
         #  duoc-CR-784: nhập định mức bao bì / báo giá VTBB / Sổ Misa không ghi bản chụp — rẽ riêng để KHÔNG rơi xuống nhánh `else` cuối
         #  (hoàn tác của Khảo sát). Muốn quay lại thì sửa / nhập lại tệp.
         return {"ok": False, "message": "Phân hệ này chưa hỗ trợ hoàn tác — sửa lại định mức hoặc nhập lại tệp đúng."}
+    if batch.module == ImportModule.PRODUCT_MASTER:
+        #  duoc-CR-822: lô nạp sản phẩm P7a không ghi bản chụp; rẽ riêng để KHÔNG rơi xuống hoàn tác của Khảo sát. Xóa lô bằng dòng lệnh.
+        return {"ok": False, "message": "Lô nạp sản phẩm không hoàn tác được ở màn này — dùng dòng lệnh xóa lô của script nạp."}
     changes = (db.query(ImportChange).filter(ImportChange.batch_id == batch.id)
                .order_by(ImportChange.id.desc()).all())    # duoc-CR-628: hoàn tác theo thứ tự NGƯỢC lúc ghi
     if not changes:

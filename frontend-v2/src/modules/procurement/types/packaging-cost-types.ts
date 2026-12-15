@@ -13,6 +13,14 @@ export interface PackagingWarning {
   role?: number | null
 }
 
+/** duoc-CR-825 — kết quả `GET /bom-source`. */
+export interface PackagingBomSource {
+  /** Công tắc `packaging_bom_source_shared` đang bật: định mức đọc từ bảng định mức chung ở phần Sản phẩm. */
+  shared: boolean
+  /** Số mã ở định mức bao bì cũ chưa có đủ thành phần ở bảng chung (chỉ tính khi `shared`, ngược lại 0). */
+  uncovered: number
+}
+
 /** Mã bao bì cho ô chọn nhiều (`GET /code-options`) — chỉ mã đang dùng trong định mức. */
 export interface PackagingCodeOption {
   code: string

@@ -1,9 +1,13 @@
-import { apiGet, apiPost, downloadFile } from '@/core/api'
+import { httpClient, apiDelete, apiGet, apiPatch, apiPost, apiPut, downloadFile } from '@/core/api'
 import type {
   BomDetail,
   BomExplodeRequest,
   BomExplodeResult,
+  BomCreatePayload,
+  BomHeaderPatch,
+  BomReviseResult,
   BomListParams,
+  BomLinePayload,
   BomListResult,
 } from '../types/bom'
 
@@ -22,9 +26,35 @@ export const bomApi = {
 
   getById: (id: number) => apiGet<BomDetail>(`${BASE_URL}/${id}`),
 
+  /** Lập bản NHÁP mới hẳn cho một mã (201). */
+  create: (payload: BomCreatePayload) => apiPost<BomDetail>(BASE_URL, payload, SILENT),
+
+  /** Sửa đầu phiếu: chỉ gửi ô đổi. Người sau thắng từng ô (không kiểm chữ ký). */
+  updateHeader: (id: number, patch: BomHeaderPatch) => apiPatch<BomDetail>(`${BASE_URL}/${id}`, patch, SILENT),
+
+  /** Xóa bản NHÁP (dòng đi theo). */
+  remove: (id: number) => apiDelete<null>(`${BASE_URL}/${id}`, SILENT),
+
+  /** Lập bản thay NHÁP từ bản hiệu lực; đã có bản thay đang mở thì trả bản đó (200, `message` khác 201). */
+  revise: async (id: number): Promise<BomReviseResult> => {
+    const res = await httpClient.post(`${BASE_URL}/${id}/revise`, undefined, SILENT)
+    return { bom: res.data.data as BomDetail, created: res.status === 201, message: String(res.data.message ?? '') }
+  },
+
   activate: (id: number) => apiPost<BomDetail>(`${BASE_URL}/${id}/activate`, undefined, SILENT),
 
   setDefault: (id: number) => apiPost<BomDetail>(`${BASE_URL}/${id}/set-default`, undefined, SILENT),
+
+  /**
+   * Lưu CẢ BỘ dòng của bản nháp / chờ duyệt (dòng vắng mặt bị xóa). `expectedSignature` = `lines_signature` lúc mở bản: dòng đã bị
+   * người khác sửa từ đó thì máy chủ trả 409 câu mở đầu *Nháp này vừa được…* (xem `utils/bom-stale-draft.ts`).
+   */
+  saveLines: (id: number, items: BomLinePayload[], expectedSignature?: string) =>
+    apiPut<BomDetail>(
+      `${BASE_URL}/${id}/lines`,
+      { items, ...(expectedSignature ? { expected_signature: expectedSignature } : {}) },
+      SILENT,
+    ),
 
   /** Cho hết hiệu lực: ghi chú lý do bắt buộc 1 đến 500 ký tự. */
   retire: (id: number, note: string) => apiPost<BomDetail>(`${BASE_URL}/${id}/retire`, { note }, SILENT),

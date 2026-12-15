@@ -152,7 +152,7 @@ def _search_codes(db, q: str, limit: int) -> tuple[list[str], bool]:
     from app.modules.product_price.model import ProductPriceLedger, ProductPriceQuote
 
     terms = q.split()
-    universe = union(component_codes_query(), select(ProductPriceQuote.product_code), select(ProductPriceLedger.product_code))
+    universe = union(component_codes_query(db), select(ProductPriceQuote.product_code), select(ProductPriceLedger.product_code))
     match = and_(*[or_(Product.code.contains(t, autoescape=True), Product.name.contains(t, autoescape=True)) for t in terms])
     #  bao-CR-800: công cụ tra giá VTBB không trả mã nguyên liệu (nhóm NL) — giá nguyên liệu có khóa quyền riêng.
     rows = (db.query(Product.code).filter(match, Product.item_group != MATERIAL_GROUP,

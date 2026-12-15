@@ -24,6 +24,7 @@ import { Card } from '@/shared/ui/card'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 
+import { PackagingBomSourceNotice } from '../components/packaging-bom-source-notice'
 import { PackagingExportExcelButton, PackagingPrintButton } from '../components/packaging-header-buttons'
 import { exportPackagingHistory, exportPackagingMaterialHistory } from '../api/packaging-cost-api'
 import { PackagingHistoryCard } from '../components/packaging-history-card'
@@ -131,6 +132,8 @@ export function PackagingHistoryPage({ rawMaterial = false }: PackagingHistoryPa
           </>
         }
       />
+      {/* Lịch sử mua nguyên liệu không đi qua định mức nên không có dải. */}
+      {!rawMaterial && <PackagingBomSourceNotice className="mb-3" />}
       <Card className="flex min-h-0 flex-1 flex-col gap-3 p-4 max-md:gap-2 max-md:p-3">
         <PackagingHistoryToolbar
           selection={selection}

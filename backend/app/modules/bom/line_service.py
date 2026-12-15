@@ -11,10 +11,11 @@ tăng theo số dòng. Cảnh báo (luật 15 đổi đơn vị, thiếu tỷ tr
 from dataclasses import dataclass
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core import bom_codes as bc
+from app.core.audit import resolve_actor
 from app.core.crud import commit_or_conflict, flush_or_conflict
 from app.core.row_locking import lock_row, lock_rows
 from app.modules.catalog.model import Unit
@@ -23,6 +24,7 @@ from app.modules.product.model import Product
 from .common import NOT_FOUND, fresh_map
 from .cycle_check import check_bom_graph
 from .line_rules import MAX_LINES, VALUE_FIELDS, check_line, normalize_line
+from .lines_signature import lines_signature, stale_message
 from .model import Bom, BomLine
 from .write_guard import bom_write_guard, safe_record
 
@@ -96,8 +98,11 @@ def _apply(db: Session, bom: Bom, items: list[dict], existing: dict[int, BomLine
     return changes
 
 
-def save_lines(db: Session, bom_id: int, items: list[dict], user_id: int) -> LineChanges:
-    """Lưu cả bộ dòng của một bản NHÁP / CHỜ DUYỆT. Trả số dòng thêm, sửa, bỏ."""
+def save_lines(db: Session, bom_id: int, items: list[dict], user_id: int, expected_signature: str | None = None) -> LineChanges:
+    """Lưu cả bộ dòng của một bản NHÁP / CHỜ DUYỆT. Trả số dòng thêm, sửa, bỏ.
+
+    `expected_signature` có thì so với chữ ký các dòng hiện có SAU khi đã khóa (duoc-CR-824 BE-2); lệch là 409 nêu người sửa cuối.
+    """
     if len(items) > MAX_LINES:
         raise HTTPException(400, f"Một bản định mức tối đa {MAX_LINES} dòng")
     with bom_write_guard(db):
@@ -105,11 +110,14 @@ def save_lines(db: Session, bom_id: int, items: list[dict], user_id: int) -> Lin
         if bom.status not in (bc.BomStatus.DRAFT, bc.BomStatus.PENDING):
             raise HTTPException(400, "Bản đang hiệu lực hoặc đã hết hiệu lực không sửa dòng; hãy lập bản thay")
         existing = {line.id: line for line in lock_rows(db, BomLine, BomLine.bom_id == bom.id)}
+        if expected_signature and expected_signature != lines_signature(existing.values()):
+            raise HTTPException(409, stale_message(resolve_actor(db, bom.updated_by) if bom.updated_by else "", bom.updated_at))
         changes = _apply(db, bom, items, existing, user_id)
         if not changes.any:
             db.rollback()
             return changes
         bom.updated_by = user_id
+        bom.updated_at = func.now()      # tường minh: `onupdate` không chạy khi người sửa cuối vẫn là người này (duoc-CR-824)
         flush_or_conflict(db, "Một mã trong định mức vừa bị xóa hoặc dòng bị trùng, tải lại rồi thử lại")
         check_bom_graph(db, bom.product_id)
         commit_or_conflict(db, "Một mã trong định mức vừa bị xóa hoặc dòng bị trùng, tải lại rồi thử lại")

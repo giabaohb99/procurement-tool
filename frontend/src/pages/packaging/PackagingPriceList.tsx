@@ -24,6 +24,7 @@ import PackagingCodePicker, { type PackagingPickerKind } from '../../components/
 import { PRICE_LIST_URL_KEYS, priceListScreenToSearch, searchToPriceListScreen } from '../../utils/packaging-prices-screen-url'
 import { useSearchSyncToUrl } from '../../hooks/useSearchSyncToUrl'
 import '../../components/packaging/packaging.css'
+import PackagingBomSourceNotice from '../../components/packaging/PackagingBomSourceNotice'
 
 interface Filters { codes: string[]; group: string; scope: 'bom' | 'all' }
 const EMPTY: Filters = { codes: [], group: '', scope: 'bom' }
@@ -226,6 +227,7 @@ export function PackagingPriceListScreen({ source }: { source: PriceListSource }
           </button>
         )}
       </div>
+      {packaging && <PackagingBomSourceNotice />}
 
       <div className="card table-card">
         {/* Thanh lọc nằm CÙNG hàng với nút Tải lại / Cột của bảng (người chủ báo dải trống giữa hai hàng, 23/11/2026). */}

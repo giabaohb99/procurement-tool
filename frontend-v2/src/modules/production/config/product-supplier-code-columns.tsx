@@ -73,7 +73,7 @@ export function buildSupplierCodeColumns({ scope, actionsCell }: ColumnOptions):
   if (scope === 'product') {
     cols.push(
       { key: 'status', header: 'Trạng thái', width: 120, sortable: true, cell: (p) => <SupplierCodeStatusBadge pair={p} /> },
-      { key: 'is_default', header: 'Mặc định', width: 90, cell: (p) => (p.is_default ? 'có' : dash) },
+      { key: 'is_default', header: 'Mặc định', width: 100, cell: (p) => (p.is_default ? 'có' : dash) },
       { key: 'approved_by_name', header: 'Người duyệt', width: 150, cell: (p) => p.approved_by_name || dash },
     )
   }

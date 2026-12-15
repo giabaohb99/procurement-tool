@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { BOM_STATUS_CODE } from '@/shared/constants/statuses'
 import type { BomSummary } from '../types/bom'
-import { getBomActions, pickInitialBomId } from './bom-actions'
+import { getBomActions, getBomEditActions, isBomScopeLocked, pickInitialBomId } from './bom-actions'
 
 const all = () => true
 const none = () => false
@@ -51,5 +51,32 @@ describe('pickInitialBomId', () => {
   })
   it('không có bản mặc định thì lấy bản số lớn nhất', () => {
     expect(pickInitialBomId([mk(1, 1, 4), mk(2, 2, 1)], null)).toBe(2)
+  })
+})
+
+describe('getBomEditActions', () => {
+  const s = (status: number) => ({ status })
+  it('draft: edit and delete follow bom.write and bom.delete', () => {
+    expect(getBomEditActions(s(BOM_STATUS_CODE.DRAFT), only('bom.write', 'bom.delete'))).toEqual(['edit', 'delete'])
+    expect(getBomEditActions(s(BOM_STATUS_CODE.DRAFT), only('bom.write'))).toEqual(['edit'])
+    expect(getBomEditActions(s(BOM_STATUS_CODE.DRAFT), only('bom.read', 'bom.approve'))).toEqual([])
+  })
+  it('pending: editable but not deletable', () => {
+    expect(getBomEditActions(s(BOM_STATUS_CODE.PENDING), all)).toEqual(['edit'])
+  })
+  it('active: revise (bom.create) and the separate note/valid-to edit (bom.write), never line edit or delete', () => {
+    expect(getBomEditActions(s(BOM_STATUS_CODE.ACTIVE), all)).toEqual(['editMeta', 'revise'])
+    expect(getBomEditActions(s(BOM_STATUS_CODE.ACTIVE), only('bom.write', 'bom.delete'))).toEqual(['editMeta'])
+    expect(getBomEditActions(s(BOM_STATUS_CODE.ACTIVE), only('bom.create'))).toEqual(['revise'])
+  })
+  it('retired: only the note edit with bom.write; unknown statuses have no edit action', () => {
+    expect(getBomEditActions(s(BOM_STATUS_CODE.RETIRED), all)).toEqual(['editMeta'])
+    expect(getBomEditActions(s(BOM_STATUS_CODE.RETIRED), only('bom.read'))).toEqual([])
+    expect(getBomEditActions(s(0), all)).toEqual([])
+    expect(getBomEditActions(s(99), none)).toEqual([])
+  })
+  it('replacement boms lock the scope fields', () => {
+    expect(isBomScopeLocked({ replaces_bom_id: 4 })).toBe(true)
+    expect(isBomScopeLocked({ replaces_bom_id: null })).toBe(false)
   })
 })

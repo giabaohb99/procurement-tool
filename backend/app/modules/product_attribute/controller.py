@@ -31,8 +31,14 @@ def list_attributes(
 
     Quyền `product.read`. Số truy vấn cố định (không tăng theo số tính chất).
     """
-    items = service.list_attributes(db, is_active, item_group_id)
-    return success({"total": len(items), "items": items})
+    from app.core.catalog_read_cache import cached  # duoc-CR-823: đệm đọc có phiên bản, tăng khi ghi tính chất / lựa chọn / bộ ô
+
+    def compute():
+        items = service.list_attributes(db, is_active, item_group_id)
+        return {"total": len(items), "items": items}
+
+    return success(cached(db, "attribute", {"path": "/api/attributes", "is_active": is_active,
+                                           "item_group_id": item_group_id}, compute))
 
 
 @router.post("/attributes")

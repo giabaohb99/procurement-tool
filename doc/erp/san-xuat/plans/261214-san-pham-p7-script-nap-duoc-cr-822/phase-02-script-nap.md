@@ -218,13 +218,14 @@ docker cp procurement-tool-api-1:/tmp/p7/bao-cao-lech.xlsx "<thư mục ngoài r
 ## 11. Việc của phase này
 
 P7a:
-- [ ] Module 25, nhánh không hoàn tác, nhóm `production`, nhãn; `defusedxml`
-- [ ] `target_guard` (kết nối thật, READ ONLY, tài khoản giới hạn), khóa cả lượt, dọn lô treo
-- [ ] Bộ lập kế hoạch và bộ chạy bước 1 đến 8; bắt lỗi theo mục 5; tính chênh lúc ghi
-- [ ] `change_log_batching`, dòng tổng hợp, đối chiếu theo dấu lô, báo cáo lệch an toàn
+- [x] Module 25, nhánh không hoàn tác, nhóm `production`, nhãn; `defusedxml`
+- [x] `target_guard` (kết nối thật, READ ONLY, tài khoản giới hạn), khóa cả lượt, dọn lô treo. **Đổi so với bản 0.2:** anh Được cho ghi vào `procurement` của compose local; đích đó qua được khi có `--cho-ghi-local --xac-nhan-db procurement`, `DB_HOST == db`, `APP_ENV` rỗng và tên máy MySQL khớp biến `P7_LOCAL_DB_HOSTNAME` (lấy từ container `db`). Đường ghi dev không làm.
+- [x] Bộ lập kế hoạch và bộ chạy bước 1 đến 8; bắt lỗi theo mục 5; tính chênh lúc ghi (không có cờ `--buoc`; tài khoản nạp liệu tạo trực tiếp, vì `provision_user` đòi hồ sơ nhân sự)
+- [x] `change_log_batching`, dòng tổng hợp, đối chiếu (kế hoạch với thực ghi, số đếm trước / sau), báo cáo lệch an toàn. Đo thật trên local: 137 giây lượt đầu, 33.543 dòng nhật ký hành động, 180 dòng nhật ký thay đổi
 P7b:
 - [ ] `import_batch_id` ở `create_bom`, `revise_bom` + bài API không nhận trường đó
-- [ ] Vân tay qua `normalize_line`, bảng nhánh 4.2, `--len-hieu-luc`, `--xoa-lo`, `--nghi-ms`
+- [x] `--xoa-lo` (phần mã, pháp lý, tính chất của P7a) và `--nghi-ms` đã có ở P7a; riêng phần xóa bản định mức của `--xoa-lo` ở P7b
+- [ ] Vân tay qua `normalize_line`, bảng nhánh 4.2, `--len-hieu-luc`
 P7c:
 - [ ] Từ điển và bộ lập kế hoạch cặp mã khi có tệp (CR con)
 
@@ -232,3 +233,21 @@ P7c:
 
 Chạy thử trên phiên READ ONLY in đủ số mỗi bảng; lượt ghi trên `rv_p7_<ngày>` ra số theo mục 7 phase 03; lượt hai thêm 0, sửa 0; các dòng
 B của đợt đạt theo phase 03.
+
+## 13. Sửa theo rà mã ([báo cáo](reports/ra-ma-sau-lap-trinh.md), 14/12/2026)
+
+Không có điểm chặn; tám điểm nên sửa đã sửa, mỗi điểm kèm bài ở `test_san_pham_p7_ra_ma_cr822.py` và `test_san_pham_p7_dich_ghi_cr822.py`:
+
+| Điểm | Sửa |
+|---|---|
+| N1 | `sheet_reader` gọi `reset_dimensions()` trước `iter_rows` (dimension sai như `A1:A1` không còn cắt cụt); cột con không đòi tiêu đề nằm ngoài dòng vẫn hợp lệ |
+| N2 | `applier_core` bắt `DataError` và `OperationalError` mã dữ liệu (1264, 1265, 1292, 1366, 1406, 1411) như lỗi của một đối tượng, L13, lô không chết; `planner_attributes` đặt trần 10^13 (cột `Numeric(18,4)`), cả sau khi đổi đơn vị và kích thước, vượt thì L08 và không ghi |
+| N3 | `check_zip_safety`: trần giải nén 600 MB, 5.000 phần tử, tỉ lệ nén 250 lần mỗi mục (tệp thật tối đa khoảng 36), từ chối tên mục có `..` hoặc đường tuyệt đối; bài canh `openpyxl.DEFUSEDXML` |
+| N4 | Đường ghi local đòi thêm `--xac-nhan-may <@@server_uuid>`: giá trị đọc từ chính kết nối, câu từ chối in ra để người chạy gõ lại có chủ ý. **Giới hạn nói rõ:** `DB_HOST`, `APP_ENV`, `P7_LOCAL_DB_HOSTNAME` và uuid đều là thứ người chạy đặt được hoặc đọc được từ máy chủ đích, nên người cố ý trỏ vào máy chủ khác vẫn qua được; không có tín hiệu bất khả giả từ phía mã. Lớp phòng thủ còn lại: mặc định từ chối mọi đích ngoài `sp_p7_*` / `rv_*` và `procurement` của compose local, cổng sao lưu bắt buộc. Đường ghi dev, prod không tồn tại; muốn có thì CR riêng với tín hiệu do hạ tầng cấp |
+| N5 | `--xoa-lo` in cảnh báo cố định (không hoàn tác điền ô trống mã cũ, giá trị tính chất mã cũ, tên đã gắn mã cũ, cờ nơi gia công; lùi hẳn dùng bản sao lưu), đòi `--xac-nhan-xoa-lo <id>`, qua cùng phép kiểm đích, lấy khóa `<db>:p7_import`, cuối lượt in số bản ghi không xóa được |
+| N6 | `backup_gate`: đường local từ chối nếu không có `--da-sao-luu <tệp>` (mới trong 24 giờ, kết thúc `Dump completed`) hoặc tự chạy `mysqldump` vào thư mục báo cáo ngoài repo (quyền 0600, mật khẩu qua `MYSQL_PWD`) |
+| N7 | `apply_names` dựng từ điển khóa tên sang id một lần |
+| N8 | Mục 11 tích `[x]` cho `--xoa-lo`, `--nghi-ms` của P7a |
+| G1, G4 đến G7 | Ô trống nhất quán (`trade_name` chỉ khoảng trắng là trống), `ensure_loader_user` bắt `IntegrityError`, báo cáo `.xlsx` và `.md` sinh ra quyền 0600 (umask), `.gitignore` thêm `.p7-loader.env` và thư mục kết quả, `planner_products.py` còn 189 dòng (tách `planner_products_merge.py`, `planner_product_name.py`) |
+| G2, G3 | Ghi nhận: chữ giữ chỗ (`x`, `?`, `-`, `0`) trên DB coi là tên trống; người cố ý xóa trắng một ô thì lượt chạy lại điền lại (luật điền ô trống) |
+| G8 | Ca MySQL (READ ONLY thật, `GET_LOCK`, khóa dòng) chỉ chạy bằng `kiem_san_pham_p7_mysql.py`, chạy lại mỗi lần đổi bộ ghi |

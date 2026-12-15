@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query'
 import type { ComponentType, ReactNode } from 'react'
 import type { Control } from 'react-hook-form'
 
@@ -154,6 +155,12 @@ export interface CrudTab<T> {
    * chỉ ở kho tổng). Ẩn hẳn chứ không dựng tab rồi báo thiếu quyền; bỏ trống = luôn hiện.
    */
   showWhen?: (row: T, can: (entity: PermissionEntity, action: PermissionAction) => boolean) => boolean
+  /**
+   * Nạp trước dữ liệu của tab khi con trỏ rê / bàn phím dừng trên tiêu đề tab (duoc-CR-823), để lúc bấm khỏi chờ vòng gọi đầu.
+   * ⚠️ CHỈ nạp thứ KHÔNG ghi dấu / nhật ký khi đọc (danh sách, danh mục); đừng nạp chi tiết có ghi "đã xem".
+   * `prefetchQuery` tự bỏ qua khi dữ liệu còn tươi nên rê qua lại không sinh thêm lượt gọi.
+   */
+  prefetch?: (row: T, queryClient: QueryClient) => void
 }
 
 export interface QuickFilterConfig {
@@ -219,6 +226,8 @@ export interface CrudConfig<T> {
    * không đổi, và họ tin là "không có kết quả" trong khi backend đã lặng lẽ bỏ qua tham số.
    */
   hideSearch?: boolean
+  /** Thời gian (ms) danh sách coi là còn tươi — xem `useCrudList`. Bỏ trống = mặc định của ứng dụng. */
+  listStaleTime?: number
   /** Cấu hình thanh lọc nhanh ngoài bảng. */
   quickFilters?: QuickFilterConfig[]
   /** Cấu hình các cột hiển thị trên DataTable. */
@@ -239,6 +248,14 @@ export interface CrudConfig<T> {
   mobileCard?: (row: T) => ReactNode
   /** Ở chế độ thẻ bày ô "Xếp theo" thay cho tiêu đề cột — xem `DataTableProps.mobileSort`. */
   mobileSort?: boolean
+  /**
+   * Tham số LUÔN gửi kèm lượt gọi danh sách (duoc-CR-824), vd `{ item_role: '0,1,2,3,4,5' }` để mở rộng mặc định của máy chủ.
+   * Lọc nhanh và bộ lọc nâng cao gộp SAU nên cùng khóa thì giá trị người dùng thay giá trị cố định.
+   *
+   * ⚠️ Chỉ dùng khóa TRẦN, không dùng khóa toán tử (`item_role__in`): điều kiện toán tử bị máy chủ nối OR khi bộ lọc nâng cao chọn
+   * *hoặc*, một điều kiện cố định luôn đúng sẽ làm bảng trả về toàn bộ dòng. Không khai thì hành vi như cũ.
+   */
+  fixedListParams?: Record<string, string>
   /** Cấu hình bộ lọc nâng cao (ConditionalFilter). */
   filterConfig?: {
     fields: FilterFieldDefinition[]

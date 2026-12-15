@@ -563,6 +563,12 @@ export const appRoutes = {
     itemGroupDetail: (id: number | string) => `/production/item-groups/${id}`,
     /** Màn Duyệt mã nhà cung cấp (duoc-CR-817): cặp mã chờ duyệt của mọi sản phẩm. */
     supplierCodeApproval: '/production/supplier-codes/pending',
+    /** Định mức sản phẩm (duoc-CR-824): trang một bản. Danh sách bản (B05) và so hai bản làm ở đợt sau. */
+    boms: '/production/boms',
+    bomDetail: (id: number | string) => `/production/boms/${id}`,
+    /** Tên pháp lý (duoc-CR-824, đợt 1c): danh sách (có tab *Giấy sắp hết hạn* ở `?view=expiring`) và trang một tên (`#record-<id>` cuộn tới hồ sơ). */
+    legalNames: '/production/legal-names',
+    legalNameDetail: (id: number | string) => `/production/legal-names/${id}`,
     /** Danh mục Hợp đồng. */
     contracts: '/production/contracts',
     contractDetail: (id: number | string) => `/production/contracts/${id}`,

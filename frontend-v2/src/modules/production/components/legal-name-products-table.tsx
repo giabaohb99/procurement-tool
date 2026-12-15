@@ -1,0 +1,69 @@
+import { Plus } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+
+import { usePermission } from '@/core/authorization/use-permission'
+import { appConfig } from '@/core/config/app-config'
+import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { appRoutes } from '@/shared/constants/app-routes'
+import { Button } from '@/shared/ui/button'
+import { useLegalNameProducts } from '../hooks/use-legal-names'
+import type { Product } from '../types/product'
+import { LegalProductLinkDialog } from './legal-product-link-dialog'
+
+/**
+ * Tab *Mã đang gắn* của trang một tên (phase 03 mục 3.7): bảng phân trang TẠI MÁY CHỦ (`GET /api/products?legal_name_id=`, đủ sáu loại mã).
+ * Bấm dòng mở trang mã ở tab Pháp lý. Nút *Gắn thêm mã* gác `legal_name.write`. Tab chỉ tải khi mở (`enabled`).
+ */
+export function LegalNameProductsTable({ legalNameId, legalName, active }: { legalNameId: number; legalName: string; active: boolean }) {
+  const { can } = usePermission()
+  const navigate = useNavigate()
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
+  const [linking, setLinking] = useState(false)
+  const { data, isLoading, isError, refetch } = useLegalNameProducts(legalNameId, page, pageSize, active && can('product', 'read'))
+
+  const columns = useMemo<DataTableColumn<Product>[]>(
+    () => [
+      { key: 'code', header: 'Mã', width: 140, hideable: false, cell: (p) => p.code },
+      { key: 'name', header: 'Tên hàng', width: 320, wrap: true, cell: (p) => p.name },
+      { key: 'item_role', header: 'Loại mã', width: 150, cell: (p) => p.item_role_label },
+      { key: 'legal_status', header: 'Trạng thái pháp lý', width: 160, cell: (p) => p.legal_status_label },
+    ],
+    [],
+  )
+  if (!can('product', 'read')) return <p className="py-6 text-center text-sm text-muted-foreground">Bạn chưa được cấp quyền xem danh mục mã.</p>
+
+  return (
+    <div className="space-y-3">
+      {can('legal_name', 'write') && (
+        <div className="flex justify-end">
+          <Button type="button" size="sm" onClick={() => setLinking(true)}>
+            <Plus className="size-4" />
+            Gắn thêm mã
+          </Button>
+        </div>
+      )}
+      <DataTable
+        columns={columns}
+        rows={data?.items}
+        getRowId={(p) => p.id}
+        idColumn={false}
+        isLoading={isLoading}
+        isError={isError}
+        onRefresh={() => void refetch()}
+        onRowClick={(p) => void navigate(`${appRoutes.production.productDetail(p.id)}?tab=legal`)}
+        emptyMessage="Chưa có mã nào mang tên này."
+        mobileCard={(p) => (
+          <div className="space-y-0.5">
+            <div className="font-medium">{p.code}</div>
+            <div className="text-sm">{p.name}</div>
+            <div className="text-xs text-muted-foreground">{p.item_role_label} · {p.legal_status_label}</div>
+          </div>
+        )}
+        pagination={{ page, pageSize, total: data?.total ?? 0, onPageChange: setPage, onPageSizeChange: (s) => { setPageSize(s); setPage(1) }, unitLabel: 'mã' }}
+      />
+      {linking && <LegalProductLinkDialog legalNameId={legalNameId} legalName={legalName} onClose={() => setLinking(false)} />}
+    </div>
+  )
+}

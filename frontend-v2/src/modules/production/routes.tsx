@@ -1,4 +1,4 @@
-import { CalendarClock, ClipboardCheck, Factory, FileText, Layers, LayoutDashboard, Package, Ruler, Users } from 'lucide-react'
+import { CalendarClock, ClipboardCheck, Factory, FileText, Layers, LayoutDashboard, Package, Ruler, Scale, Users } from 'lucide-react'
 
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -26,7 +26,7 @@ export const productionModule: ErpModule = {
       end: true,
       // Không có quyền đọc khóa nào của phân hệ thì ẩn luôn Tổng quan —
       // cùng luật với Thu mua, xem procurement/routes.tsx.
-      entities: ['supplier', 'product', 'unit', 'item_group', 'contract', 'supplier_license'],
+      entities: ['supplier', 'product', 'unit', 'item_group', 'contract', 'supplier_license', 'bom', 'legal_name'],
     },
     {
       label: 'Nhà cung cấp',
@@ -40,6 +40,8 @@ export const productionModule: ErpModule = {
       path: appRoutes.production.products,
       icon: Package,
       entity: 'product',
+      //  Trang bản định mức thuộc về mã sản phẩm: menu vẫn sáng mục này khi đang xem một bản (duoc-CR-824).
+      matchPaths: [appRoutes.production.boms],
       group: 'Danh mục',
     },
     {
@@ -49,6 +51,25 @@ export const productionModule: ErpModule = {
       icon: ClipboardCheck,
       entity: 'product',
       action: 'approve',
+      group: 'Danh mục',
+    },
+    {
+      //  Mục ẨN gác `/production/boms/:id` (gác điều hướng mặc định mở, khớp tiền tố dài nhất): thiếu `bom.read` thì gõ thẳng bị chặn.
+      //  Đợt 2 (duoc-CR-824) đổi thành mục hiện *Định mức* khi có danh sách bản.
+      label: 'Định mức',
+      path: appRoutes.production.boms,
+      icon: Layers,
+      entity: 'bom',
+      hidden: true,
+      breadcrumbOwnLabel: true,
+      group: 'Danh mục',
+    },
+    {
+      //  duoc-CR-824 (đợt 1c): mục này là cái GÁC `/production/legal-names` và `/:id` (gác điều hướng mặc định mở): thiếu `legal_name.read` thì không có mục và gõ thẳng bị chặn.
+      label: 'Tên pháp lý',
+      path: appRoutes.production.legalNames,
+      icon: Scale,
+      entity: 'legal_name',
       group: 'Danh mục',
     },
     {
@@ -112,6 +133,24 @@ export const productionModule: ErpModule = {
       path: `${appRoutes.production.products}/:id`,
       lazy: async () => ({
         Component: (await import('./pages/product-detail-page')).ProductDetailPage,
+      }),
+    },
+    {
+      path: `${appRoutes.production.boms}/:id`,
+      lazy: async () => ({
+        Component: (await import('./pages/bom-detail-page')).BomDetailPage,
+      }),
+    },
+    {
+      path: appRoutes.production.legalNames,
+      lazy: async () => ({
+        Component: (await import('./pages/legal-name-list-page')).LegalNameListPage,
+      }),
+    },
+    {
+      path: `${appRoutes.production.legalNames}/:id`,
+      lazy: async () => ({
+        Component: (await import('./pages/legal-name-detail-page')).LegalNameDetailPage,
       }),
     },
     {

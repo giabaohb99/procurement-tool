@@ -144,8 +144,8 @@ Khuôn các script (M) P3 đến P6. Chế độ ghi kiểm đích như phase 02
 
 ## 8. Việc của phase này
 
-- [ ] Bài (S) P7a (chín tệp), P7b (hai tệp) và bộ dựng tệp giả
-- [ ] `kiem_san_pham_p7_mysql.py` M-1 đến M-10, K-4 bản M
+- [x] Bài (S) P7a: đợt 2 thêm `_dich_ghi_`, `_bo_chay_loi_`, `_nhat_ky_`, `_ghi_`, `_phap_ly_ghi_`, `_lo_nhap_` (P7b chưa)
+- [~] `kiem_san_pham_p7_mysql.py`: M-1, M-2, M-3, M-4, M-9, M-10, K-10 đạt; còn M-5, M-6 (P7b), M-7 (collation), M-8 (B16), K-4 bản M
 - [ ] M-2s trước khi chạm tệp thật; cập nhật ước lượng thời gian ở phase 02 mục 10 bằng số đo
 - [ ] Chạy `rv_`, gửi báo cáo, nhận danh sách lên hiệu lực (P7b)
 - [ ] Biên bản (chỉ số đếm); cột kết quả B1 đến B14 ở tệp 03; hàng P7 ở README phần Sản phẩm
@@ -155,3 +155,7 @@ Khuôn các script (M) P3 đến P6. Chế độ ghi kiểm đích như phase 02
 
 P7a: bài (S) xanh, `ruff` sạch, M-1 đến M-4, M-7 đến M-10 đạt, biên bản B1 đến B4, B7 đến B9, B11 đến B14. P7b: thêm B5, B6, B10, M-5,
 M-6, phòng ký danh sách (hoặc ghi rõ chưa ký).
+
+## 10. Sửa theo rà mã
+
+Thêm bài `test_san_pham_p7_ra_ma_cr822.py` (dimension sai, bom nén, `DataError`, trần số, cổng sao lưu, cảnh báo xóa lô, tên đọc một lần, ô trống, báo cáo 0600) và ca `--xac-nhan-may` ở `_dich_ghi_`. Ca MySQL chạy lại trên DB tạm sau sửa (M-1 đến M-4, M-9, M-10, K-10). Chi tiết ở [phase 02 mục 13](phase-02-script-nap.md).

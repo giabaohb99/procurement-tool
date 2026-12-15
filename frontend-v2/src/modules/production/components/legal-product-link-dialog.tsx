@@ -1,0 +1,90 @@
+import { X } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+
+import { extractErrorMessage } from '@/core/api'
+import { MAX_LINK_PRODUCTS } from '../utils/legal-link-limits'
+import { useSingleFlight } from '@/shared/hooks/use-single-flight'
+import { Button } from '@/shared/ui/button'
+import { Checkbox } from '@/shared/ui/checkbox'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { Input } from '@/shared/ui/input'
+import { useBomComponentSearch } from '../hooks/use-bom-component-search'
+import { useLegalMutations } from '../hooks/use-legal-mutations'
+
+/**
+ * Hộp *Gắn thêm mã* vào một tên pháp lý (phase 03 mục 3.7): tìm mã tại máy chủ (từ 2 ký tự, đủ sáu loại mã), tích nhiều mã (tối đa 500) rồi
+ * `PUT /api/products/legal-name`. Mã đã mang tên khác sẽ bị chuyển sang tên này (máy chủ ghi nhật ký từng mã). Gác `legal_name.write` ở nơi gọi.
+ * Hộp không nằm trong `<form>`; Enter ở ô tìm không làm gì.
+ */
+export function LegalProductLinkDialog({ legalNameId, legalName, onClose }: { legalNameId: number; legalName: string; onClose: () => void }) {
+  const once = useSingleFlight()
+  const { linkProducts } = useLegalMutations()
+  const [keyword, setKeyword] = useState('')
+  const [picked, setPicked] = useState<Map<number, string>>(() => new Map())
+  const { products, isFetching, isError } = useBomComponentSearch(keyword, true)
+  const full = picked.size >= MAX_LINK_PRODUCTS
+
+  const toggle = (id: number, label: string, on: boolean) =>
+    setPicked((prev) => {
+      const next = new Map(prev)
+      if (on) next.set(id, label)
+      else next.delete(id)
+      return next
+    })
+
+  const submit = () =>
+    once(async () => {
+      if (picked.size === 0) return void toast.error('Chọn ít nhất một mã')
+      try {
+        const result = await linkProducts.mutateAsync({ productIds: [...picked.keys()], legalNameId })
+        toast.success(`Đã gắn ${result.changed} mã${result.unchanged ? `, ${result.unchanged} mã đã đúng tên` : ''}`)
+        if (result.warning) toast.warning(result.warning)
+        onClose()
+      } catch (error) {
+        toast.error(extractErrorMessage(error))
+      }
+    })
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Gắn thêm mã</DialogTitle>
+          <DialogDescription>Gắn các mã vào tên "{legalName}". Mã đang mang tên khác sẽ chuyển sang tên này.</DialogDescription>
+        </DialogHeader>
+        <Input aria-label="Tìm mã" autoFocus placeholder="Gõ từ 2 ký tự của mã hoặc tên…" value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
+        <ul className="max-h-56 space-y-1 overflow-y-auto rounded-md border p-2" aria-label="Kết quả tìm mã">
+          {keyword.trim().length < 2 && <li className="py-2 text-center text-sm text-muted-foreground">Gõ ít nhất 2 ký tự để tìm</li>}
+          {isError && <li className="py-2 text-center text-sm text-destructive">Không tìm được, thử lại</li>}
+          {isFetching && <li className="py-2 text-center text-sm text-muted-foreground">Đang tìm…</li>}
+          {products.map((p) => {
+            const label = `${p.code} · ${p.name}`
+            const on = picked.has(p.id)
+            return (
+              <li key={p.id}>
+                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm hover:bg-muted">
+                  <Checkbox checked={on} disabled={!on && full} onCheckedChange={(v) => toggle(p.id, label, v === true)} aria-label={`Chọn ${label}`} />
+                  <span className="min-w-0 break-words">{label}</span>
+                </label>
+              </li>
+            )
+          })}
+        </ul>
+        <div className="flex flex-wrap gap-1.5" aria-label="Mã đã chọn">
+          {[...picked].map(([id, label]) => (
+            <span key={id} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs">
+              {label}
+              <button type="button" aria-label={`Bỏ ${label}`} onClick={() => toggle(id, label, false)}><X className="size-3" /></button>
+            </span>
+          ))}
+        </div>
+        {full && <p className="text-xs text-amber-700">Đã đủ {MAX_LINK_PRODUCTS} mã, gắn xong rồi chọn tiếp.</p>}
+        <DialogFooter className="sticky bottom-0 bg-background pt-2 pr-16 sm:pr-20">
+          <Button type="button" variant="outline" onClick={onClose}>Hủy</Button>
+          <Button type="button" disabled={picked.size === 0 || linkProducts.isPending} onClick={() => void submit()}>Gắn {picked.size} mã</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -1,7 +1,12 @@
-import { QueryClient } from '@tanstack/react-query'
-import { describe, expect, it } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { renderHook, waitFor } from '@testing-library/react'
+import { createElement, type ReactNode } from 'react'
+import { describe, expect, it, vi } from 'vitest'
 
-import { getCrudDetailKey, getCrudQueryKey, getCrudRootKey, invalidateCrudRoots } from './use-crud'
+const apiGet = vi.hoisted(() => vi.fn())
+vi.mock('@/core/api', () => ({ apiGet, apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
+
+import { getCrudDetailKey, getCrudQueryKey, getCrudRootKey, invalidateCrudRoots, useCrudList } from './use-crud'
 
 /**
  * B-09 (CR-142) dời khóa cache của lớp CRUD từ mảng viết tay sang ba helper.
@@ -88,5 +93,41 @@ describe('invalidateCrudRoots', () => {
       expect(client.getQueryState(getCrudQueryKey(own, { page: 1 }))?.isInvalidated).toBe(true)
       expect(client.getQueryState(getCrudQueryKey(other, { page: 1 }))?.isInvalidated).toBe(false)
     }
+  })
+})
+
+/** duoc-CR-823: `staleTime` tùy chọn của danh sách; ghi xong vẫn làm mới ngay dù còn "tươi". */
+describe('useCrudList staleTime', () => {
+  const wrap = (client: QueryClient) => ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client }, children)
+
+  it('có staleTime thì mount lại trong thời hạn không gọi API lần nữa', async () => {
+    apiGet.mockReset().mockResolvedValue({ total: 0, items: [] })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const first = renderHook(() => useCrudList('/api/x', { page: 1 }, { staleTime: 60_000 }), { wrapper: wrap(client) })
+    await waitFor(() => expect(first.result.current.isSuccess).toBe(true))
+    first.unmount()
+    const second = renderHook(() => useCrudList('/api/x', { page: 1 }, { staleTime: 60_000 }), { wrapper: wrap(client) })
+    await waitFor(() => expect(second.result.current.isSuccess).toBe(true))
+    expect(apiGet).toHaveBeenCalledTimes(1)
+  })
+
+  it('invalidate theo gốc vẫn làm mới ngay dù staleTime còn hạn (ghi xong thấy dữ liệu mới)', async () => {
+    apiGet.mockReset().mockResolvedValue({ total: 0, items: [] })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const view = renderHook(() => useCrudList('/api/x', { page: 1 }, { staleTime: 60_000 }), { wrapper: wrap(client) })
+    await waitFor(() => expect(view.result.current.isSuccess).toBe(true))
+    invalidateCrudRoots(client, '/api/x')
+    await waitFor(() => expect(apiGet).toHaveBeenCalledTimes(2))
+  })
+
+  it('không khai staleTime thì dùng mặc định của client (không ghi đè)', async () => {
+    apiGet.mockReset().mockResolvedValue({ total: 0, items: [] })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 } } })
+    const first = renderHook(() => useCrudList('/api/y'), { wrapper: wrap(client) })
+    await waitFor(() => expect(first.result.current.isSuccess).toBe(true))
+    first.unmount()
+    renderHook(() => useCrudList('/api/y'), { wrapper: wrap(client) })
+    await waitFor(() => expect(apiGet).toHaveBeenCalledTimes(2))
   })
 })

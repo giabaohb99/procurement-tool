@@ -56,6 +56,15 @@ describe('ProductionDashboardPage — gác theo quyền', () => {
     expect(screen.queryByText('Hợp đồng')).not.toBeInTheDocument()
   })
 
+  it('does not show the blocked panel to someone who only holds bom.read or legal_name.read (duoc-CR-824)', () => {
+    for (const entity of ['bom', 'legal_name']) {
+      granted = [entity]
+      const { unmount } = build()
+      expect(screen.queryByText(/không có quyền xem danh mục nào/i)).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+
   it('opens the page for a user who only holds ONE small catalog', () => {
     //  Người giữ mỗi danh mục ĐVT vẫn phải vào được trang — gác cả trang theo
     //  `supplier.read` như bản cũ là khóa nhầm họ ra ngoài.
