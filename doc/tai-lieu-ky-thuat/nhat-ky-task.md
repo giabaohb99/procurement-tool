@@ -595,6 +595,8 @@ Số phiếu vẫn mở chính phiếu hủy. Id phiếu gốc trên dòng thẻ
 lần sửa giá theo tồn đang có. Ví dụ 60 cái giá 1.000, sửa 1.200, xuất 50, sửa lại 1.000 thì 10 cái còn lại là 10.000 (bản trước
 ra 0). Phần giảm vượt giá trị của một dòng tồn vào chi phí và được ghi riêng ở chính dòng đó; lần tăng giá sau trả phần này lại
 trước, nên sửa nhầm giá rồi sửa lại khi tồn không đổi thì mọi dòng về như cũ. Seed khai thương hiệu DEGO khi danh mục chưa có.
+Rà vòng 5 nhận phần này; ngày 15/12/2026 sửa thêm câu chú thích cho khớp hành vi (phần kẹp gắn theo dòng tồn, DEGO do seed tạo
+không có công ty mặc định và bị xóa thì lần deploy sau tạo lại) và đổi một tên hàm cho đúng luật đặt tên.
 
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.

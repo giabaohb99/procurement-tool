@@ -86,7 +86,8 @@ def test_xuat_mot_phan_giua_hai_lan_sua_thi_hang_con_lai_ve_dung_gia(env):
 
 def test_phan_chi_phi_cua_hang_da_di_khong_bi_hoan_nham_vao_dong_cua_lan_nhan(env):
     """Dòng chi phí của hàng đã xuất nằm ở khóa dòng tồn của chính lần nhận, không phải phần bị kẹp: lần tăng sau không hoàn nó
-    vào dòng (10 cái còn lại lên 1.200 là 12.000, không phải 22.000)."""
+    vào dòng: 10 cái còn lại lên 1.200 là 12.000. Nếu đếm nhầm dòng chi phí đó là phần kẹp thì phần hoàn nuốt hết phần chia, dòng
+    đứng ở 10.000 (bản rà vòng 5 N23)."""
     po, item, _ = _received(env)
     _set_price(env, item, 1200)
     _issue(env, 50)

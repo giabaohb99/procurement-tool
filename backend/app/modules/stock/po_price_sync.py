@@ -16,8 +16,10 @@ Chia phần chênh (A1 chốt 14/12/2026, bản rà D18/D19 vòng 2 C3 + N1):
    Phần bị kẹp ở bước 3 ghi riêng ở khóa của chính dòng bị kẹp (ghi chú `posting_service.PO_CLAMP_NOTE`, vào chi phí). Lần tăng sau,
    phần dương chia cho một dòng còn hàng trước hết **hoàn** phần bị kẹp còn treo của dòng đó (đưa lại vào chi phí, cũng ghi chú kẹp),
    chỉ phần dư mới vào giá trị dòng. Sửa giá A → B → A khi tồn không đổi thì mọi dòng tồn và chi phí về như cũ (bản rà vòng 3 N6).
-   Hàng ra giữa hai lần sửa giá thì phần đã ghi đi theo hàng; lần sau chỉ chia trên phần còn lại (bản rà vòng 4 C5). Phần kẹp của
-   dòng nay hết hàng không hoàn nữa (đã đúng là chi phí).
+   Hàng ra giữa hai lần sửa giá thì phần đã ghi đi theo hàng; lần sau chỉ chia trên phần còn lại (bản rà vòng 4 C5). Phần kẹp gắn
+   theo KHÓA dòng tồn (kho, thương hiệu, tình trạng, lô), không theo lượt hàng: chỉ bỏ qua khi lúc tăng giá dòng đó không còn hàng.
+   Dòng hết hàng rồi nhập lại hàng khác cùng khóa thì phần kẹp cũ vẫn treo và được hoàn khi dòng nhận phần chia dương (bản rà vòng 5
+   N19: số ra gần đúng hơn, không làm dòng âm).
 Mỗi kho một phiếu ngầm; dòng chi phí mang ghi chú `posting_service.PO_EXPENSE_NOTE` ở kho của phiếu nhập. Dòng sổ cũ không sửa.
 
 Phần chênh = giá trị theo giá ĐMH hiện tại − (giá trị lúc nhập + các phiếu NGẦM theo ĐMH đã xác nhận trỏ vào dòng đó). Phiếu điều
@@ -187,7 +189,7 @@ def _take_by_qty(rows: list[StockBalance], need: Decimal) -> list[tuple[StockBal
     return [(r, need * _dec(r.qty) / total) for r in rows]
 
 
-def _balance_item(row: StockBalance, line: StockDocLine, amount: Decimal, note: str = "") -> dict:
+def _build_balance_item(row: StockBalance, line: StockDocLine, amount: Decimal, note: str = "") -> dict:
     item = {"product_id": row.product_id, "brand_id": row.brand_id, "condition": int(row.condition or 1), "lot_id": row.lot_id,
             "owner_type": int(StockOwner.OWN), "owner_id": 0, "qty": ZERO, "amount": amount, "ref_line_id": line.id}
     if note:
@@ -223,20 +225,20 @@ def _split(doc: StockDoc, line: StockDocLine, delta: Decimal, rows: list[StockBa
             floor = -(_dec(row.value) + planned.get(row.id, ZERO))      # không để giá trị tồn âm (C3)
             if share < floor:
                 #  Phần vượt vào chi phí, ghi ở khóa của chính dòng này để lần tăng sau hoàn đúng dòng (C5 hướng 2).
-                items.append(_balance_item(row, line, share - floor, PO_CLAMP_NOTE))
+                items.append(_build_balance_item(row, line, share - floor, PO_CLAMP_NOTE))
                 written += share - floor
                 share = floor
         elif share > 0:
             back = min(share, clamped.get(_build_row_key(row), ZERO))
             if back > 0:
                 #  Hoàn phần bị kẹp còn treo của dòng này trước (N6): phần đó trả lại chi phí, không vào giá trị dòng.
-                items.append(_balance_item(row, line, back, PO_CLAMP_NOTE))
+                items.append(_build_balance_item(row, line, back, PO_CLAMP_NOTE))
                 clamped[_build_row_key(row)] -= back
                 written += back
                 share -= back
         if share != 0:
             planned[row.id] = planned.get(row.id, ZERO) + share
-            items.append(_balance_item(row, line, share))
+            items.append(_build_balance_item(row, line, share))
             written += share
         if not items:
             out.pop(row.warehouse_id, None)
