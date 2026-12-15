@@ -1155,4 +1155,11 @@ describe('StockDocDetailPage, Kho đến sends dest_warehouse_id (phần A, 15/1
     expect((await screen.findAllByText('AGRI')).length).toBeGreaterThan(0)
     expect(screen.queryByText('Xe')).not.toBeInTheDocument()
   })
+
+  //  Bấm thử 15/12 (PC20171): phiếu chuyển hủy nháp ghi Kho đến chỉ *Hủy*, vì kho con Hủy không có trong ô chọn.
+  it('names a Hủy destination as site › sub on a scrap draft', async () => {
+    mockDoc(transfer({ warehouse_id: 41, warehouse_name: 'Lỗi', to_warehouse_id: 52, to_warehouse_name: 'Hủy', to_warehouse_site_name: 'AGRI', transfer_kind: 2 }))
+    renderPage()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho đến' })).toHaveTextContent(/^AGRI › Hủy$/))
+  })
 })

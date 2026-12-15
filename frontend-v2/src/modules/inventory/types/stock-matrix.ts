@@ -174,6 +174,8 @@ export interface LookupSubRow extends StockProductRef, SubQtyRow {
   lot_code?: string | null
   owner_type?: number | null
   owner_id?: number | null
+  /** Tên chủ hàng như `SubStockRow.owner_name` (hàng của mình là tên công ty); vắng thì thanh chọn lấy tên công ty của kho. */
+  owner_name?: string | null
 }
 
 export type LookupMode = 'item' | 'sub'

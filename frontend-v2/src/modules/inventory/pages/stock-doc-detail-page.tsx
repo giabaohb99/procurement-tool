@@ -332,6 +332,10 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   //  Phần A (15/12): *Kho đến* là `dest_warehouse_id`; phiếu đã lưu giữa hai kho vật lý có `to_warehouse_id` là kho con Đang vận
   //  chuyển. Phiếu một bước (cùng kho vật lý, Kho cảng) và phiếu cũ chưa có `dest_warehouse_id` thì Kho đến là `to_warehouse_id`.
   const destinationId = header.dest_warehouse_id ?? header.to_warehouse_id
+  //  Tên kho đến khi không có trong ô chọn (kho con Hủy của phiếu chuyển hủy, kho đã ngừng): kho con thì kèm kho vật lý.
+  const destinationName = doc?.dest_warehouse_id
+    ? doc.dest_warehouse_name
+    : siteSubLabel(doc?.to_warehouse_site_name, doc?.to_warehouse_name) || undefined
   const isDefectSub = (id: number | null | undefined) => {
     const kind = id ? warehouses.find((w) => w.id === id)?.sub_kind : undefined
     return kind === SUB_KIND.DEFECT || kind === SUB_KIND.SCRAP
@@ -927,12 +931,12 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
                       const id = v ? Number(v) : null
                       patchHeader({ to_warehouse_id: id, dest_warehouse_id: id })
                     }}
-                    options={withCurrent(destinationOptions, destinationId, doc?.dest_warehouse_name || doc?.to_warehouse_name)}
+                    options={withCurrent(destinationOptions, destinationId, destinationName)}
                     placeholder="Chọn kho đến"
                     ariaLabel="Kho đến"
                   />
                 ) : (
-                  <ReadOnlyValue>{doc?.dest_warehouse_name || doc?.to_warehouse_name}</ReadOnlyValue>
+                  <ReadOnlyValue>{destinationName}</ReadOnlyValue>
                 )}
               </FieldBox>
             )}
