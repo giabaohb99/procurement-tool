@@ -51,6 +51,9 @@ class RequestContext:
     change_count: int = 0
     #  Bộ đệm của lớp ORM (P4) — khai sẵn để P4 không phải đổi kiểu dữ liệu này.
     changes: list = field(default_factory=list)
+    #  duoc-CR-825: nguồn định mức của cụm Giá nguyên vật liệu, đọc MỘT lần mỗi lượt gọi (None = chưa đọc). Chỉ
+    #  `packaging_cost/bom_source_switch.py` đọc / ghi ô này; một phản hồi gọi nhiều hàm đọc không bị trộn hai nguồn.
+    packaging_bom_shared: bool | None = None
 
 
 _current: ContextVar[RequestContext | None] = ContextVar("request_context", default=None)

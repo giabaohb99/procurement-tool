@@ -14,12 +14,16 @@ from sqlalchemy import Subquery, case, func, or_, select
 
 from app.core.packaging_price_codes import PACKAGING_ROLE_LABELS
 from app.modules.packaging_cost.cost_service import fold_text
+from app.modules.packaging_cost.bom_source_switch import is_shared_bom_source
 from app.modules.packaging_cost.model import PackagingBom, PackagingBomPart
 
 
-def build_bom_pairs(fg_codes: list[str]) -> Subquery:
+def build_bom_pairs(fg_codes: list[str], db=None) -> Subquery:
     """Truy vấn con `(fg_code, fg_name, code, role)`: mỗi (sản phẩm, mã thành phần) đúng một dòng, `role` = mã `PackagingRole`
     nhỏ nhất mà mã đó đóng trong sản phẩm. `fg_codes` rỗng = mọi sản phẩm có định mức."""
+    if is_shared_bom_source(db):
+        from . import shared_bom_reader
+        return shared_bom_reader.build_bom_pairs(fg_codes)
     query = (select(PackagingBom.fg_code.label("fg_code"), PackagingBom.fg_name.label("fg_name"),
                     PackagingBomPart.part_code.label("code"), func.min(PackagingBomPart.part_type).label("role"))
              .join(PackagingBomPart, PackagingBomPart.bom_id == PackagingBom.id).where(PackagingBomPart.part_code != ""))
@@ -28,8 +32,11 @@ def build_bom_pairs(fg_codes: list[str]) -> Subquery:
     return query.group_by(PackagingBom.fg_code, PackagingBom.fg_name, PackagingBomPart.part_code).subquery()
 
 
-def count_bom_products(fg_codes: list[str]):
+def count_bom_products(fg_codes: list[str], db=None):
     """Truy vấn con vô hướng: số sản phẩm có định mức trong phạm vi chọn (thẻ "Số sản phẩm" của bản mẫu)."""
+    if is_shared_bom_source(db):
+        from . import shared_bom_reader
+        return shared_bom_reader.count_bom_products(fg_codes)
     query = select(func.count(func.distinct(PackagingBom.fg_code)))
     return (query.where(PackagingBom.fg_code.in_(fg_codes)) if fg_codes else query).scalar_subquery()
 

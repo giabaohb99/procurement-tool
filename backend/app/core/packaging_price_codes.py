@@ -65,8 +65,13 @@ class CostWarning(IntEnum):
     MISSING_COMPONENT_PRICE = 3   # có mã thành phần nhưng chưa có giá
     MISSING_CARTON_QTY = 4        # có nhãn thùng / thùng mà quy cách thùng bằng 0
     UNIT_MISMATCH = 5             # ĐVT lúc mua khác ĐVT danh mục
+    #  duoc-CR-825 (nguồn định mức chung): ba mã dưới chỉ xuất hiện khi công tắc `packaging_bom_source_shared` bật.
+    #  (6 và 7 bên dưới đã bỏ, KHÔNG tái dùng; mã mới bắt đầu từ 8.)
     #  6 (dưới ngưỡng sàn) và 7 (vượt ngưỡng trần) ĐÃ BỎ cùng bảng ngưỡng (duoc-CR-784 phase 04, migration `cleanup784`): số đã cấp,
     #  KHÔNG tái dùng cho cảnh báo khác — dữ liệu / bản in / nhật ký cũ có thể còn mang hai số này.
+    MULTI_LINE_ROLE = 8           # vai có nhiều dòng ở định mức chung, đang tính dòng đầu
+    OUTSOURCED_ROLE = 9           # vai do khách hoặc nơi gia công lo: không tính tiền
+    UNIT_NOT_CONVERTIBLE = 10     # không đổi được đơn vị: chưa tính được chi phí của mã
 
 
 PRICE_SOURCE_TYPE_LABELS = {
@@ -89,6 +94,9 @@ COST_WARNING_LABELS = {
     CostWarning.MISSING_COMPONENT_PRICE: "Thiếu giá thành phần",
     CostWarning.MISSING_CARTON_QTY: "Thiếu quy cách thùng",
     CostWarning.UNIT_MISMATCH: "ĐVT mua khác ĐVT danh mục",
+    CostWarning.MULTI_LINE_ROLE: "Vai có nhiều dòng, đang tính dòng đầu",
+    CostWarning.OUTSOURCED_ROLE: "Do khách hoặc nơi gia công lo, không tính tiền",
+    CostWarning.UNIT_NOT_CONVERTIBLE: "Không đổi được đơn vị, chưa tính được chi phí",
 }
 
 

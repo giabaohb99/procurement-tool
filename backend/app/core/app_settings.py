@@ -103,6 +103,8 @@ REGISTRY = {
     "formula_view_timing_enabled": ("bool", "FORMULA_VIEW_TIMING_ENABLED"),
     #  bao-CR-810: Kho sản xuất — người xác nhận phải khác người lập (mặc định BẬT).
     "stock_distinct_confirmer": ("bool", "STOCK_DISTINCT_CONFIRMER"),
+    #  duoc-CR-825: nguồn định mức của cụm Giá nguyên vật liệu (mặc định TẮT). Đọc ở MỘT chỗ: `packaging_cost/bom_source_switch.py`.
+    "packaging_bom_source_shared": ("bool", "PACKAGING_BOM_SOURCE_SHARED"),
     "stock_backdate_days": ("int", "STOCK_BACKDATE_DAYS"),
     "stock_age_slow_days": ("int", "STOCK_AGE_SLOW_DAYS"),
     "stock_age_dead_days": ("int", "STOCK_AGE_DEAD_DAYS"),

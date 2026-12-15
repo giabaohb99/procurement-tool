@@ -4,7 +4,11 @@ chặn GHI của bot quản trị.
 
 GHI NỢ CÓ TÊN (người chốt: anh Được): kênh truy vấn quản trị của bot còn ĐỌC (SELECT) được `tab_bom_line`, `tab_change_log`...
 (`policy.DATA_PLAN_READ = ACT`); chủ bot đã có shell nên chấp nhận. Cách chặn sau ghi ở `agent_hub/policy.py`
-(`READ_DENY_TABLE_PREFIXES` + một nhánh ở `classify_sql`). Bài này KHÔNG khẳng định chặn ĐỌC."""
+(`READ_DENY_TABLE_PREFIXES` + một nhánh ở `classify_sql`). Bài này KHÔNG khẳng định chặn ĐỌC.
+
+GHI NỢ CÓ TÊN THỨ HAI (duoc-CR-825, người chốt: anh Được): khi công tắc `packaging_bom_source_shared` BẬT, Trợ lý AI đọc GIÁN TIẾP dòng vai 1 đến 5
+của `tab_bom_line` qua công cụ giá bao bì (`assistant/tools/packaging_cost_tool.py` -> `packaging_cost/shared_bom_reader.py`), chỉ mã thành phần và
+chi phí, không công thức vai khác; cam kết "AI chỉ qua một cửa" không còn đúng chữ cho riêng đường đó."""
 import ast
 import re
 from pathlib import Path

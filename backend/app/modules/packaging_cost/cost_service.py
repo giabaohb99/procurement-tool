@@ -39,6 +39,7 @@ class PartCost:
     new: Decimal | None
     applied: Decimal | None
     selected: bool
+    factor: Decimal = Decimal(1)    # duoc-CR-825: hệ số nhân vào giá (bảng cũ luôn 1)
 
 
 @dataclass
@@ -88,6 +89,11 @@ def compute_product_cost(bom, prices: dict[str, PriceLike], overrides: dict[str,
     overrides = overrides or {}
     purchase_units = purchase_units or {}
     qty = int(bom.carton_qty or 0)
+    #  duoc-CR-825: bốn trường chỉ bộ đọc bảng chung điền; bộ đọc cũ (và bài kiểm dựng bộ nhỏ) không có thì giữ nghĩa cũ.
+    factors = getattr(bom, "factors", None) or {}
+    outsourced = getattr(bom, "outsourced_roles", frozenset())
+    unconvertible = getattr(bom, "unconvertible_roles", frozenset())
+    multi_line = getattr(bom, "multi_line_roles", frozenset())
     parts: list[PartCost] = []
     for role in PackagingRole:
         code = bom.code_of(role) or ""
@@ -95,20 +101,26 @@ def compute_product_cost(bom, prices: dict[str, PriceLike], overrides: dict[str,
         old, new = (p.old, p.new) if p else (None, None)
         selected = code in overrides if code else False
         assumed = overrides.get(code) if selected else None
-        parts.append(PartCost(role, code, old, new, assumed if assumed is not None else new, selected))
+        parts.append(PartCost(role, code, old, new, assumed if assumed is not None else new, selected,
+                              factors.get(int(role), Decimal(1))))
 
     bottle_part = next(p for p in parts if p.role == PackagingRole.BOTTLE)
     others = [p for p in parts if p.role != PackagingRole.BOTTLE]
 
     def total_raw(field_name: str) -> Decimal | None:
         """Tổng CHƯA làm tròn — chênh lệch / thùng nhân số thô rồi mới làm tròn (bản mẫu nhân số thô)."""
+        if unconvertible:
+            return None            # có vai không đổi được đơn vị → không biết đúng tiền → chi phí cả mã rỗng (Q11)
         bottle = getattr(bottle_part, field_name)
-        if bottle is None:
+        if PackagingRole.BOTTLE in outsourced:
+            s = Decimal(0)         # chai do khách / nơi gia công lo: cộng 0, KHÔNG làm chi phí rỗng (Q2)
+        elif bottle is None:
             return None            # thiếu giá chai → chi phí rỗng
-        s = Decimal(bottle)
+        else:
+            s = Decimal(bottle) * bottle_part.factor
         for part in others:
             v = getattr(part, field_name) or Decimal(0)
-            s += (v / qty if qty else Decimal(0)) if part.role in PER_CARTON else v
+            s += (v / qty * part.factor if qty else Decimal(0)) if part.role in PER_CARTON else v * part.factor
         return s
 
     def q(value: Decimal | None) -> Decimal | None:
@@ -126,21 +138,32 @@ def compute_product_cost(bom, prices: dict[str, PriceLike], overrides: dict[str,
         cost.cost_old_carton = q(raw_old * qty) if raw_old is not None else None
         cost.cost_applied_carton = q(raw_applied * qty) if raw_applied is not None else None
         cost.diff_carton = q(raw_diff * qty) if raw_diff is not None else None
-    cost.warnings = _product_warnings(parts, qty, prices, purchase_units)
+    cost.warnings = _product_warnings(parts, qty, prices, purchase_units, outsourced, unconvertible, multi_line)
     return cost
 
 
-def _product_warnings(parts, qty, prices, purchase_units):
+def _product_warnings(parts, qty, prices, purchase_units, outsourced=frozenset(), unconvertible=frozenset(),
+                      multi_line=frozenset()):
     out: list[tuple[CostWarning, PackagingRole | None]] = []
     bottle = next(p for p in parts if p.role == PackagingRole.BOTTLE)
-    if bottle.old is None:
+    #  Chai do bên khác lo hoặc không đổi được đơn vị thì đã có cảnh báo riêng (9, 10) bên dưới, không báo thêm "thiếu giá chai".
+    if bottle.old is None and PackagingRole.BOTTLE not in outsourced and PackagingRole.BOTTLE not in unconvertible:
         out.append((CostWarning.MISSING_BOTTLE_PRICE, PackagingRole.BOTTLE))
     for part in (p for p in parts if p.role != PackagingRole.BOTTLE):
+        if part.role in outsourced:
+            continue                # vai do bên khác lo: không phải thiếu dữ liệu
         if not part.code:
             if part.role in WARN_WHEN_NO_CODE:
                 out.append((CostWarning.MISSING_COMPONENT_CODE, part.role))
         elif part.old is None:
             out.append((CostWarning.MISSING_COMPONENT_PRICE, part.role))
+    for part in parts:
+        if part.role in outsourced:
+            out.append((CostWarning.OUTSOURCED_ROLE, part.role))
+        if part.role in unconvertible:
+            out.append((CostWarning.UNIT_NOT_CONVERTIBLE, part.role))
+        if part.role in multi_line:
+            out.append((CostWarning.MULTI_LINE_ROLE, part.role))
     if not qty and any(p.role in PER_CARTON and p.code for p in parts):
         out.append((CostWarning.MISSING_CARTON_QTY, None))
     for part in parts:

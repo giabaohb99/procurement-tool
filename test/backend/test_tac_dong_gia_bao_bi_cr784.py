@@ -135,7 +135,8 @@ def test_canh_bao_cap_ma_chi_con_lech_dvt():
 def test_canh_bao_nguong_da_bo_so_6_7_khong_con_trong_bo_ma_va_khong_bao_gio_phat_ra(db, world):
     """duoc-CR-784 phase 04 (C6): số 6 / 7 đã cấp, không tái dùng; giá có ra khỏi khoảng nào cũng không sinh cảnh báo."""
     from app.core.packaging_price_codes import COST_WARNING_LABELS
-    assert {int(w) for w in CostWarning} == {1, 2, 3, 4, 5} and {int(w) for w in COST_WARNING_LABELS} == {1, 2, 3, 4, 5}
+    #  duoc-CR-825: ba mã 8, 9, 10 thêm cho nguồn định mức chung; 6 và 7 vẫn bỏ, cấm tái dùng.
+    assert {int(w) for w in CostWarning} == {1, 2, 3, 4, 5, 8, 9, 10} == {int(w) for w in COST_WARNING_LABELS}
     assert not hasattr(CostWarning, "BELOW_FLOOR") and not hasattr(CostWarning, "ABOVE_CEILING")
     selected = compute_impact(db, ["CPT0105"], {"CPT0105": D(1)})["selected"][0]
     assert selected["warnings"] == [] and "floor" not in selected and "ceiling" not in selected
@@ -213,7 +214,7 @@ def test_api_impact_tra_selected_kpis_products(api):
     p = data["products"][0]
     assert p["fg_code"] == "HH0417.1" and p["diff_carton"] == 20000
     assert p["parts"][0] == {"role": 1, "code": "CPT0105", "name": "Chai 450ml", "old": 1000, "new": 1100,
-                             "applied": 1500, "selected": True}
+                             "applied": 1500, "selected": True, "factor": "1"}
     assert "message" not in p and all(isinstance(w["kind"], int) for w in p["warnings"])
 
 

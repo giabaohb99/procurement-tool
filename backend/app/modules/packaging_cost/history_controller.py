@@ -17,10 +17,12 @@ from app.core.permissions import PACKAGING_ENTITIES
 from app.core.response import success
 
 from . import export_columns as xl
+from .bom_parts_service import list_bom_products
+from .bom_source_coverage import count_uncovered
+from .bom_source_switch import is_shared_bom_source
 from .history_service import MAX_CODES, build_history
 from .last_prices_controller import MAX_PAGE_SIZE, view_scope
 from .material_scope import MATERIAL_ENTITY
-from .model import PackagingBom
 
 ENTITY = "packaging_history"
 router = APIRouter()
@@ -87,8 +89,20 @@ def fg_options(db: Session = Depends(get_db),
 
     Đường dùng chung (bao-CR-792): quyền `read` trên BẤT KỲ khóa nào của cụm Giá NVL sản xuất; không trả giá nên không lọc phạm vi.
     """
-    rows = db.query(PackagingBom.fg_code, PackagingBom.fg_name).order_by(PackagingBom.fg_code).all()
-    return success({"items": [{"code": code, "name": name or ""} for code, name in rows]})
+    return success({"items": [{"code": code, "name": name} for code, name in list_bom_products(db)]})
+
+
+@router.get("/bom-source")
+def bom_source(db: Session = Depends(get_db),
+               user=Depends(require_any(*((entity, "read") for entity in PACKAGING_ENTITIES)))):
+    """Nguồn định mức của cụm Giá nguyên vật liệu: `{shared, uncovered}`.
+
+    `shared` = công tắc `packaging_bom_source_shared` (bật: đọc bản định mức hiệu lực ở phần Sản phẩm, tắt: đọc màn Định mức bao bì
+    cũ). `uncovered` = số mã định mức bao bì cũ chưa có bản ở phần Sản phẩm (chỉ tính khi `shared`, ngược lại 0). Quyền `read` trên
+    BẤT KỲ khóa nào của cụm Giá NVL; không trả giá, mã thành phần hay tên nên không lọc phạm vi.
+    """
+    shared = is_shared_bom_source(db)
+    return success({"shared": shared, "uncovered": count_uncovered(db) if shared else 0})
 
 
 # ── bao-CR-801: lịch sử mua hàng của NGUYÊN LIỆU (mở từ mã ở màn Bảng giá nguyên liệu) ─────────────────────────────────

@@ -126,7 +126,7 @@ def _stats(db: Session, conds: list, counts=None, weight=None, fg_codes: list[st
 
     first_price = null() if product else _edge_price(conds, latest=False)
     last_price = null() if product else _edge_price(conds, latest=True)
-    products = count_bom_products(fg_codes or []) if product else literal(0)
+    products = count_bom_products(fg_codes or [], db) if product else literal(0)
     query = select(
         func.sum(weight) if product else func.count(L.id), func.coalesce(total(case((priced, 1), else_=0)), 0),
         func.coalesce(total(L.qty), 0), func.coalesce(total(AMOUNT_EXPR), 0),
@@ -181,7 +181,7 @@ def build_history(db: Session, *, mode: str = "code", codes: list[str] | None = 
     scope_cond = with_misa_cutoff(scope_cond)      # mốc sổ Misa: dòng Misa tới mốc + nguồn 1 / 2 sau mốc (chưa có mốc = như cũ)
     product = mode == "product"
     fg_list = [c for c in (fg_codes or []) if c] if product else []
-    pairs = build_bom_pairs(fg_list) if product else None
+    pairs = build_bom_pairs(fg_list, db) if product else None
     #  Số gộp / ô chọn nhà cung cấp cộng có trọng số theo số cặp mỗi mã (không nối từng cặp); trang dòng mới nối từng cặp.
     counts = build_pair_counts(pairs, q.strip()) if product else None
     options_counts = build_pair_counts(pairs) if product else None

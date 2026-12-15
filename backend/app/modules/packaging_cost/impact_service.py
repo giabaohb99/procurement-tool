@@ -19,6 +19,7 @@ from .bom_parts_service import BomRow, load_bom_rows
 from .cost_service import ProductCost, compute_product_cost, fold_text, price_warnings
 from .impact_filters import ImpactFilters, filter_products
 from .numbers import iso, num
+from .shared_bom_factors import factor_text
 from .sorting import sort_blank_last
 
 OTHER_GROUP = "Khác"
@@ -33,7 +34,8 @@ def product_row(bom: BomRow, cost: ProductCost, names: dict[str, str]) -> dict:
     return {
         "fg_code": bom.fg_code, "fg_name": bom.fg_name, "legal_name": bom.legal_name, "carton_qty": cost.carton_qty,
         "parts": [{"role": int(p.role), "code": p.code, "name": names.get(p.code, ""), "old": num(p.old),
-                   "new": num(p.new), "applied": num(p.applied), "selected": p.selected} for p in cost.parts],
+                   "new": num(p.new), "applied": num(p.applied), "selected": p.selected, "factor": factor_text(p.factor)}
+                  for p in cost.parts],
         "cost_old_bottle": num(cost.cost_old_bottle), "cost_new_bottle": num(cost.cost_new_bottle),
         "cost_applied_bottle": num(cost.cost_applied_bottle), "diff_bottle": num(cost.diff_bottle),
         "pct": num(cost.pct, 6), "cost_old_carton": num(cost.cost_old_carton),

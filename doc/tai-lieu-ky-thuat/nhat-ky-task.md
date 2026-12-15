@@ -114,6 +114,24 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-825-san-pham-p8-gia-nvl-doc-dinh-muc-chung | Sản xuất: P8 cụm Giá nguyên vật liệu đọc định mức chung ở phần Sản phẩm (công tắc tắt)
+- status: dang-lam
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** định mức bao bì ở màn Định mức bao bì cũ chưa chính thống; định mức chuẩn sẽ nằm ở bảng định mức chung của phần Sản phẩm. Cụm Giá nguyên vật liệu cần đọc được bảng chung mà không đổi hình dạng dữ liệu trả ra, và chỉ chuyển nguồn khi có người bật.
+
+**Đã làm**
+- Viết bộ chọn bản và chọn dòng định mức bằng SQL dùng chung cho cả sáu hàm đọc của cụm, nên số sản phẩm dùng, số cặp ở Lịch sử mua hàng và chi phí không lệch nhau; mỗi vai chỉ lấy dòng đầu, chỉ đọc vai 1 đến 5, không đọc bản nháp, bản thuế, bản có công ty.
+- Thêm công tắc cấu hình mặc định tắt, đọc một lần mỗi lượt gọi để một phản hồi không trộn hai nguồn; đường lưu cấu hình từ chối bật khi còn mã ở định mức cũ chưa có bản ở phần Sản phẩm; thêm đường xem nguồn đang dùng và số mã chưa phủ.
+- Tính chi phí theo lượng thật của dòng (nhân hệ số theo cách tính lượng và đơn vị), vai do khách hoặc nơi gia công lo cộng 0 thay vì làm rỗng chi phí, dòng không đổi được đơn vị thì chi phí cả mã để trống kèm cảnh báo; thêm ba cảnh báo mới (vai nhiều dòng, do bên khác lo, không đổi được đơn vị).
+- Viết công cụ đối chiếu hai nguồn (so cấu trúc theo từng loại lệch, so số sáu hàm và chi phí từng sản phẩm, dấu vân tay bảng cũ) và script xuất tệp Excel ngoài kho mã.
+- Bài kiểm mới cho bộ chọn, hệ số, đối chiếu, tương đương sáu hàm; mười ba tệp bài kiểm cũ của cụm chạy cả hai vị trí công tắc bằng bộ dựng song sinh.
+
+Chưa làm: thông báo ở màn Định mức bao bì cũ và năm màn tính (v1, v2); đo thời gian và kiểm MySQL trên bản sao dev; chạy đối chiếu thật và bật công tắc (chờ P7b nạp định mức và người giữ cụm Giá nguyên vật liệu trả lời các câu chờ chốt). Chưa deploy, chưa đụng prod.
+Mã nguồn: backend/app/modules/bom/pick_sql.py, backend/app/modules/packaging_cost/ (shared_bom_reader, shared_bom_factors, bom_source_switch, bom_source_coverage, legacy_bom_diff, legacy_bom_numbers), backend/scripts/doi_chieu_dinh_muc_bao_bi.py. Kế hoạch ở doc/erp/san-xuat/plans/261215-san-pham-p8-gia-nvl-duoc-cr-825/.
+Commit: nhánh feature-product.
+
 ## duoc-CR-822-san-pham-p7-script-nap-du-lieu | Sản xuất: P7a nạp dữ liệu thật vào phần Sản phẩm (mã, tính chất, pháp lý), loại phần dữ liệu lỗi
 - status: xong
 - date: 2026-12-14
