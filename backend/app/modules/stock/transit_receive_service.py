@@ -181,11 +181,17 @@ def receive_once(db: Session, send_id: int, data, actor_id: int, *, may_backdate
 
 
 def receive(db: Session, send_id: int, data, actor_id: int, *, may_backdate: bool = True) -> ReceiveResult:
-    """Nhận hàng, thử lại cả lượt khi hai người cùng tạo một dòng tồn. KHÔNG tự commit."""
+    """Nhận hàng, thử lại cả lượt khi hai người cùng tạo một dòng tồn hoặc MySQL báo kẹt khóa (bản rà lại phần A, K1, K2: hai
+    chuyến khác nhau nhận cùng lúc kẹt nhau ở khoảng trống chỉ mục). Tối đa ba lượt, quá thì 409. KHÔNG tự commit."""
+    from sqlalchemy.exc import OperationalError
+
     for attempt in range(posting_service.RETRIES):
         try:
             return receive_once(db, send_id, data, actor_id, may_backdate=may_backdate)
-        except posting_service.ConcurrentWrite:
+        except (posting_service.ConcurrentWrite, OperationalError) as exc:
+            if isinstance(exc, OperationalError) and not posting_service.is_lock_conflict(exc):
+                raise
+            db.rollback()
             if attempt == posting_service.RETRIES - 1:
                 raise HTTPException(409, "Đang có người nhận hoặc ghi cùng lúc, bấm lại") from None
     raise AssertionError("không tới được đây")
