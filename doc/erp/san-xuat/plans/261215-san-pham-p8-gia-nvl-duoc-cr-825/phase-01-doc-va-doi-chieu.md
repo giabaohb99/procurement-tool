@@ -2,143 +2,179 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 15/12/2026 | anh Được (NSU231) | Nháp | duoc-CR-825-san-pham-p8-gia-nvl-doc-dinh-muc-chung |
+| 0.2 | 15/12/2026 | anh Được (NSU231) | Nháp; sửa theo [rà cổng 2](reports/ra-ke-hoach-cong-2.md) C1 đến C4, N-1, N-2, N-8 đến N-11 | duoc-CR-825-san-pham-p8-gia-nvl-doc-dinh-muc-chung |
 
-Thuộc [kế hoạch P8](plan.md). Ưu tiên cao: mọi phase sau dùng bộ chọn bản và bộ đọc ở đây. Làm ngay được; lượt chạy thật của script cần dữ liệu P7b.
+Thuộc [kế hoạch P8](plan.md). Ưu tiên cao: mọi phase sau dùng hai truy vấn con và bộ đọc ở đây. Làm ngay được; lượt chạy thật của script cần dữ liệu P7b.
 
-## 1. Điều thấy khi soát mã (15/12/2026)
+## 1. Điều thấy khi soát mã (15/12/2026, người rà độc lập xác nhận)
 
-- **Sáu hàm đọc** đúng như mục 11.2 tệp 01, không có chỗ đọc thứ bảy ngoài phần ghi: `load_bom_rows`, `usage_by_code`, `component_codes_query`
-  (`packaging_cost/bom_parts_service.py`); `build_bom_pairs`, `count_bom_products` (`history_product_pairs.py`); thân đường `GET /fg-options`
-  (`history_controller.py`, tự `db.query(PackagingBom...)`). Còn lại chỉ là **ghi** (màn CRUD `bom_controller.py` qua `make_crud_router`,
-  `bom_import.py`, `batch_purge_service.py`) và cột chỉ đọc `column_property` trong `model.py` (chỉ màn CRUD dùng). Giao diện đọc `/api/packaging-boms`
-  **chỉ** ở màn CRUD Định mức bao bì (v2 `packaging-bom-crud.tsx`, v1 `config/packaging-cruds.tsx`).
-- `BomRow` (cũ) = `fg_code, fg_name, legal_name, carton_qty, codes{vai: mã}`; `compute_product_cost` đọc `carton_qty` và `code_of(vai)`, vai 4, 5
-  chia quy cách thùng, vai khác lượng 1. Hàm này có `lru_cache` theo **danh tính** đối tượng (`BomRow` khai `eq=False`).
-- `bom/pick.py` có tên **trùng** `load_bom_rows` và `BomRow` với `packaging_cost/bom_parts_service.py` nhưng khác nghĩa: mã mới import có bí danh.
-- `PackagingRole` 1 đến 5 trùng số `BomLineRole` 1 đến 5 (`core/bom_codes.PACKAGING_ROLES` đã khai). Vai 1 của bảng chung rộng hơn: chai, can, xô, túi.
-- Chỉ mục `tab_bom_line`: `(bom_id, line_no)`, `(component_id, line_role, bom_id)`; **không** có chỉ mục theo `component_code`.
+- **Sáu hàm đọc** đúng như mục 11.2 tệp 01, không có chỗ đọc thứ bảy: `load_bom_rows`, `usage_by_code`, `component_codes_query`
+  (`packaging_cost/bom_parts_service.py`); `build_bom_pairs`, `count_bom_products` (`history_product_pairs.py`); thân `GET /fg-options`
+  (`history_controller.py`). Còn lại là **ghi** (màn CRUD `bom_controller.py`, `bom_import.py`, `batch_purge_service.py`) và `column_property` của
+  `model.py` (chỉ màn CRUD). Giao diện đọc `/api/packaging-boms` **chỉ** ở màn CRUD Định mức bao bì (hai giao diện).
+- `BomRow` (cũ) = `fg_code, fg_name, legal_name, carton_qty, codes{vai: mã}`; có nơi dựng theo **vị trí** (`BomRow("HH", "", "", 10, {...})`) nên
+  trường mới phải thêm ở **cuối**, có mặc định. `compute_product_cost` đọc `carton_qty` và `code_of(vai)`, vai 4, 5 chia quy cách thùng, vai khác
+  lượng 1; chai không có giá thì **cả chi phí rỗng** và luôn báo cảnh báo 1. `cost_service` **không** cache theo `BomRow` (chỉ `fold_text` có
+  `lru_cache`).
+- `bom/pick.py` có tên **trùng** `load_bom_rows` và `BomRow` với `packaging_cost` nhưng khác nghĩa: import có bí danh. Không import `pick_boms` /
+  `select_bom` vào `packaging_cost/` (bài canh P6 đòi mọi nơi gọi các hàm đó ghi `formula_view`; danh sách miễn trừ giữ rỗng).
+- `PackagingRole` 1 đến 5 trùng số `BomLineRole` 1 đến 5. Vai 1 của bảng chung rộng hơn: chai, can, xô, túi.
+- Chỉ mục `tab_bom_line`: `(bom_id, line_no)`, `(component_id, line_role, bom_id)`. Lọc theo `component_id` dùng được chỉ mục, **không cần migration**.
+- `bom/quantity_math.convert(qty, src, dst, density)` trả `Converted(qty, ok, reason)`; lý do hỏng: `unit_missing`, `unit_no_factor`,
+  `unit_category_mismatch`, `missing_density`. Chỉ nhóm vật lý mới đổi được; `chai` sang `cái` (nhóm đếm, khác id) là `unit_category_mismatch`.
+- Quyền: `legal_name` và `bom` là khóa riêng, mặc định chỉ admin. Cột chữ `tab_product.legal_name` là **bản chép** tên pháp lý do bộ đồng bộ
+  `before_flush` ghi, đã trả qua API sản phẩm cho mọi người có `product.read`.
 - Dữ liệu local: `tab_packaging_bom` 1.000 mã (vai 1: 1.000, vai 2: 991, vai 3: 983, vai 4: 104, vai 5: 0); `tab_bom` 10 bản thử. Số prod chưa đo.
 
 ## 2. Bảng ánh xạ cột và khái niệm
 
 | Bảng cũ | Bảng chung | Quy tắc đọc ở P8 | Ánh xạ được? |
 |---|---|---|---|
-| `tab_packaging_bom.fg_code` (unique, chuỗi) | `tab_bom.product_code` của bản được chọn | Khóa của `BomRow.fg_code`. So hai nguồn dùng `bom_import.fg_key` (hoa, bỏ số 0 đầu) | Có |
-| `fg_name` | `tab_product.name` | Đổi nguồn tên (plan mục 7) | Có, giá trị có thể khác |
-| `legal_name` (chữ) | `tab_legal_name.name` qua `tab_product.legal_name_id`; không có thì `tab_product.legal_name` | | Có |
-| `carton_qty` | `tab_bom.carton_qty` | Giữ nghĩa *số đơn vị tồn một thùng* | Có |
-| Một định mức mỗi mã (unique) | Nhiều bản mỗi mã (`version_no`, `status`, `is_default`, `processor_id`, `purpose`, `company_id`) | Chọn **một** bản: mục 3 | Có, qua bộ chọn |
-| `part_type` 1 đến 5 | `line_role` 1 đến 5 | Chỉ đọc vai 1 đến 5 | Có |
+| `tab_packaging_bom.fg_code` (unique, chuỗi) | `tab_product.code` nối qua `tab_bom.product_id` (không dùng bản chép `tab_bom.product_code`) | Khóa `BomRow.fg_code`. So hai nguồn dùng `bom_import.fg_key` | Có |
+| `fg_name` | `tab_product.name` | Đổi nguồn tên | Có, giá trị có thể khác |
+| `legal_name` (chữ) | **Chỉ** cột chữ `tab_product.legal_name` | Không nối `tab_legal_name` (C2): người chỉ có khóa Giá NVL không đọc miền gác bằng `legal_name.read`; cột chữ đã mở cho `product.read` nên không rộng thêm quyền | Có |
+| `carton_qty` | `tab_bom.carton_qty` | | Có |
+| Một định mức mỗi mã | Nhiều bản mỗi mã | Chọn **một** bản: mục 3 | Có, qua bộ chọn |
+| Đầu phiếu không có thành phần | Bản không có dòng vai 1 đến 5 | **Không** vào cụm (đổi có chủ ý, N-8); B14 liệt kê *định mức cũ rỗng thành phần* | Khác nghĩa |
+| `part_type` 1 đến 5 | `line_role` 1 đến 5 | Chỉ đọc vai 1 đến 5 (điều kiện ở WHERE) | Có |
 | (không có) | `line_role` 6 đến 13 | Bỏ qua (Q9) | **Không** |
-| Mỗi vai một mã | Mỗi vai nhiều dòng | Lấy dòng `line_no` nhỏ nhất (cùng `line_no` thì `id` nhỏ nhất), gắn cảnh báo 8 (Q3) | Một phần |
-| `part_code` chuỗi | `component_code` (bản chép), `component_id` | Đọc `component_code`; dòng `component_id` trống (chưa có mã, chỉ có chữ) bỏ qua | Một phần |
-| Lượng ngầm 1 | `qty` + `qty_basis` (1 đầu ra, 2 thùng, 3 hộp) + `base_qty`, `box_qty` | Đổi thành **hệ số theo nghĩa cũ** (bảng dưới) | Có |
-| (không có) | `loss_pct` | **Không** nhân hao hụt (mục 11.2) | Bỏ qua có chủ ý |
-| (không có) | `unit_id` của dòng | Khác đơn vị tồn của thành phần: vẫn dùng `qty`, liệt kê ở đối chiếu | Một phần |
-| (không có) | `supplied_by` 2 khách, 3 nơi gia công | Bỏ khỏi chi phí và tập mã; vai đó không báo *thiếu mã* (Q2). 0 chưa khai và 1 bên mình: tính | Có |
-| (không có) | `component_bom_id`, `density`, `same_as_product_id` | Không dùng (bao bì không bung tầng) | Không cần |
-| `import_batch_id`, ghi `created_by` | Có ở cả hai | Không dùng khi đọc | Không cần |
+| Mỗi vai một mã | Mỗi vai nhiều dòng | `chosen_packaging_lines()` mục 4; cảnh báo 8 | Một phần |
+| `part_code` chuỗi | `component_id` (mã đọc qua `tab_product.code`) | Dòng `component_id` trống bị lọc | Một phần |
+| Lượng ngầm 1 | `qty` + `qty_basis` + `base_qty`, `box_qty` | Hệ số theo nghĩa cũ (bảng dưới) | Có |
+| (không có) | `loss_pct` | **Không** nhân hao hụt (mục 11.2); B14 liệt kê dòng vai 1 đến 5 có hao hụt lớn hơn 0 (N-9) | Bỏ qua có chủ ý |
+| (không có) | `unit_id` của dòng | Đổi về đơn vị tồn của thành phần qua `convert`; trống hoặc trùng thì không đổi; hỏng thì mục 5 | Có, có điều kiện |
+| Chai luôn bên mình mua | `supplied_by` 2 khách, 3 nơi gia công | Vai do bên khác lo: cộng 0, cảnh báo 9 (mục 6) | Có |
+| (không có) | `component_bom_id`, `density`, `same_as_product_id` | Không dùng | Không cần |
 
-**Hệ số theo nghĩa cũ** (để `compute_product_cost` giữ nguyên công thức *vai 4, 5 chia quy cách thùng*). `C` = `carton_qty`, `B` = `box_qty`,
-`Q0` = `base_qty` đổi sang đơn vị tồn của mã được làm ra (cùng nhóm, hệ số `factor_to_base`):
+**Hệ số theo nghĩa cũ** (để `compute_product_cost` giữ công thức *vai 4, 5 chia quy cách thùng*). `C` = `carton_qty`, `B` = `box_qty`, `Q0` =
+`base_qty` đổi từ `base_unit_id` sang đơn vị tồn của mã được làm ra bằng `convert`; `q` = `qty` đã đổi về đơn vị tồn của thành phần:
 
 | `qty_basis` | Vai 1, 2, 3 (tính theo đơn vị) | Vai 4, 5 (hàm cũ chia `C`) |
 |---|---|---|
-| 1 theo đầu ra | `qty / Q0` | `qty × C / Q0` |
-| 2 theo thùng | `qty / C` (C = 0: bỏ dòng, cảnh báo 4 *thiếu quy cách thùng*) | `qty` |
-| 3 theo hộp | `qty / B` (B = 0: bỏ dòng, liệt kê) | `qty × C / B` |
+| 1 theo đầu ra | `q / Q0` | `q × C / Q0` |
+| 2 theo thùng | `q / C` (C = 0: cảnh báo 4 *thiếu quy cách thùng*, như cũ) | `q` |
+| 3 theo hộp | `q / B` (B = 0: mục 5) | `q × C / B` |
 
-Dữ liệu cũ tương đương: mọi dòng `qty = 1`; vai 1 đến 3 theo đầu ra, `Q0 = 1`; vai 4, 5 theo thùng. Khi đó mọi hệ số bằng 1 và kết quả trùng từng số.
+Tính bằng `Decimal` trong `localcontext` của `quantity_math` (độ chính xác 60), **nhân trước chia sau**, giữ tử và mẫu đến bước cuối để tránh
+nhiễu `1/24 × 24`; không làm tròn hệ số. Dữ liệu cũ tương đương (mọi dòng `qty = 1`, vai 1 đến 3 theo đầu ra, `Q0 = 1`, vai 4, 5 theo thùng) cho mọi
+hệ số bằng 1.
 
-## 3. Bộ chọn bản dạng SQL
+## 3. Truy vấn con chọn bản: `chosen_internal_boms(product_codes=None)`
 
-Lý do: `build_bom_pairs` và `count_bom_products` trả **truy vấn con** để nối với sổ giá trong SQL (lọc, xếp, phân trang tại máy chủ, CR-784 đo
-6,7 s xuống 0,24 s); `pick_boms` chọn trong Python nên không nối được. Một truy vấn con dùng chung cho cả sáu hàm.
-
-`chosen_internal_boms()` (tệp mới `backend/app/modules/bom/pick_sql.py`, chỉ đọc):
+Lý do dạng SQL: `build_bom_pairs`, `count_bom_products` trả **truy vấn con** để nối sổ giá trong SQL (CR-784 đo 6,7 s xuống 0,24 s); `pick_boms`
+chọn trong Python nên không nối được. Tệp mới `backend/app/modules/bom/pick_sql.py`, chỉ đọc:
 
 ```
-SELECT id, product_id, product_code, carton_qty, box_qty, base_qty, base_unit_id
-FROM (SELECT ..., ROW_NUMBER() OVER (PARTITION BY product_id
-        ORDER BY CASE WHEN processor_id IS NULL THEN 0 ELSE 1 END, version_no, id) AS rn
-      FROM tab_bom WHERE status = 3 AND is_default = 1 AND purpose = 1 AND company_id IS NULL) t
+SELECT id, product_id, carton_qty, box_qty, base_qty, base_unit_id
+FROM (SELECT b.*, ROW_NUMBER() OVER (PARTITION BY b.product_id
+        ORDER BY CASE WHEN b.processor_id IS NULL THEN 0 ELSE 1 END, b.version_no, b.id) AS rn
+      FROM tab_bom b [JOIN tab_product p ON p.id = b.product_id AND p.code IN (:product_codes)]
+      WHERE b.status = 3 AND b.is_default = 1 AND b.purpose = 1 AND b.company_id IS NULL) t
 WHERE rn = 1
 ```
 
-Tương đương `pick_boms(mode="exact", processor_id=None, purpose=1, company_id=None)`, rơi sang `mode="card"` lấy `candidates[0]` khi bước 3 trống
-(đúng quy tắc *Chọn bản* của mục 11.2). Hàm cửa sổ chạy được trên MySQL 8 và SQLite của bài kiểm; không dùng `LATERAL`. **Bài kiểm tương đương**
-(T-01, phase 03) dựng ngẫu nhiên bản nhiều trạng thái, nhiều nơi làm, rồi so `chosen_internal_boms` với `pick_boms` từng mã: đây là chốt giữ luật
-*một hàm chọn bản*; sửa `select_bom` mà quên tệp này thì bài đỏ.
+- **Lọc mã đẩy vào trong** (N-1): `product_codes` (khi có) lọc ở WHERE bên trong, trước `ROW_NUMBER`, để MySQL không vật chất hóa cả `tab_bom`.
+- Tương đương `pick_boms(mode="exact", processor_id=None, purpose=1, company_id=None)`, rơi sang `mode="card"` lấy `candidates[0]` khi bước 3
+  trống. `uq_tab_bom_default` bảo đảm tối đa một bản mặc định mỗi bộ, nên thứ tự trên đúng cả ba nhánh. Không ghim (cụm Giá NVL không có ghim).
+- Bài T-01 (phase 03) so từng mã với `pick_boms`, chạy cả SQLite lẫn MySQL.
 
-Mã được tính là **có định mức bao bì** khi bản được chọn có ít nhất một dòng vai 1 đến 5 do bên mình lo, có `component_code`. Bản ruột, bản chỉ có
-nguyên liệu không lọt vào cụm Giá NVL.
+## 4. Truy vấn con chọn dòng: `chosen_packaging_lines(product_codes=None, component_ids=None)` (C3)
 
-## 4. Bộ đọc bảng chung
+Một chỗ duy nhất định nghĩa *một dòng mỗi vai*; **cả sáu hàm** (bốn hàm SQL và bộ đọc Python) đều đi qua nó, để *số sản phẩm dùng* bằng số dòng
+sản phẩm bị ảnh hưởng, và Lịch sử theo sản phẩm không hiện mã nằm ngoài chi phí. Cùng tệp `pick_sql.py`.
 
-Tệp mới `backend/app/modules/packaging_cost/shared_bom_reader.py`, sáu hàm cùng chữ ký và kiểu trả về với bản cũ (bảng ở phase 02 mục 3):
+Thứ tự **lọc trước, chọn sau**:
 
-- Một truy vấn cho `load_bom_rows`: `chosen` nối `tab_bom_line` (vai 1 đến 5, `supplied_by IN (0, 1)`, `component_code <> ''`), nối trái `tab_product`
-  (tên, `legal_name`, `stock_unit_id`), `tab_legal_name`, `tab_unit` (hệ số của `base_unit_id` và đơn vị tồn); gom ở Python theo `product_code`, xếp
-  `product_code` tăng như cũ. Bộ lọc `fg_codes`, `uses_codes` giữ nghĩa cũ.
-- `BomRow` thêm ba trường **có mặc định** (người gọi cũ không vỡ): `factors: dict[int, Decimal]` (rỗng = mọi vai hệ số 1), `outsourced_roles:
-  frozenset[int]` (vai có dòng do khách hoặc nơi gia công lo, bỏ cảnh báo *thiếu mã*), `multi_line_roles: frozenset[int]` (vai có nhiều dòng). Bộ
-  đọc cũ không điền ba trường này.
-- Vai có nhiều dòng: chỉ dòng đầu (theo `line_no`, rồi `id`) vào `codes`; **cả sáu hàm** cùng giữ một mã mỗi vai, để số đếm, cặp lịch sử và chi phí
-  đi trên cùng một tập. Các dòng sau chỉ hiện ở biên bản đối chiếu.
+1. Lọc đủ điều kiện: dòng thuộc bản ở `chosen_internal_boms`; `line_role BETWEEN 1 AND 5`; `component_id IS NOT NULL` (mã đọc qua `tab_product.code`,
+   khác rỗng). **Không** lọc bên lo ở bước này.
+2. Chọn: `ROW_NUMBER() OVER (PARTITION BY bom_id, line_role ORDER BY line_no, id) = 1`; kèm `COUNT(*) OVER (PARTITION BY bom_id, line_role)` để
+   biết vai có nhiều dòng.
+3. Bên lo quyết **theo dòng đã chọn** (Q13): `supplied_by IN (2, 3)` thì vai đó là *do bên khác lo* (không vào tập mã, không tính tiền, cảnh báo 9).
+   `0` chưa khai và `1` bên mình: tính.
+4. Bộ lọc `component_ids` (dùng cho `uses_codes`, `usage_by_code(codes)`): đổi mã sang id bằng một lần tra `tab_product.code` (unique), rồi lọc ở
+   bước 1 theo `component_id` (dùng chỉ mục `ix_tab_bom_line_component`, N-2).
 
-## 5. Dịch vụ đối chiếu (B14) và so số
+Cột ra: `bom_id, product_id, fg_code, line_role, component_id, code, qty, qty_basis, unit_id, supplied_by, loss_pct, line_count`. Mã có bản được chọn
+mà **mọi** vai đều do bên khác lo, hoặc không còn dòng nào: không vào cụm.
 
-Tệp mới `backend/app/modules/packaging_cost/legacy_bom_diff.py`, chỉ đọc, hai phần:
+## 5. Đơn vị không đổi được (C4, Q11)
 
-1. **Đối chiếu cấu trúc (B14 tệp 02).** Khớp mã hàng bằng `fg_key`. Loại lệch: chỉ ở bảng cũ · chỉ ở bảng chung · khác mã thành phần (theo vai) ·
-   khác quy cách thùng · vai có nhiều dòng · dòng do khách hoặc nơi gia công lo · mã chỉ có bản mặc định theo nơi làm cụ thể · hệ số khác 1 ·
-   đơn vị dòng khác đơn vị tồn · vai 6 trở lên có dòng (Q9). Một truy vấn mỗi nguồn, so ở Python.
-2. **So số (chạy bóng).** Gọi cả hai bộ đọc trên cùng phiên, cùng trạng thái giá (`get_price_states` một lần cho hợp tập mã): so `usage_by_code`,
-   tập `component_codes_query`, tập `fg-options`, số cặp `build_bom_pairs`, và `compute_product_cost` từng mã (chi phí / chai, / thùng, cảnh báo).
-   Lệch số tiền dùng ngưỡng 0,0001 (độ làm tròn của `cost_service`).
+Hai lần đổi đều qua `quantity_math.convert` (không viết lại phép đổi):
 
-Script `backend/scripts/doi_chieu_dinh_muc_bao_bi.py`: chạy trong container `api`, **chỉ đọc** (phiên `SET SESSION TRANSACTION READ ONLY` như khuôn
-P7), xuất `.xlsx` ra đường truyền qua tham số (ngoài repo: tệp có tên sản phẩm, không có giá bán; có chi phí bao bì nên coi như tài liệu nội bộ, không
-gửi ra ngoài). Tham số `--chi-cau-truc` bỏ phần so số. Không có đường API, không có màn (B14 là báo cáo tạm, bỏ ở bước 5).
+| Lần đổi | Từ, sang | Hỏng khi |
+|---|---|---|
+| `Q0` | `base_unit_id` sang `tab_product.stock_unit_id` của mã được làm ra | Thiếu đơn vị tồn (`unit_missing`); khác nhóm (`unit_category_mismatch`, kể cả `chai` sang `cái`); thiếu hoặc 0 hệ số (`unit_no_factor`) |
+| `q` | `unit_id` của dòng sang đơn vị tồn của thành phần (bỏ qua khi `unit_id` trống hoặc trùng) | Như trên |
+| Hộp | `qty_basis = 3` mà `box_qty = 0` | Luôn hỏng |
 
-## 6. Tệp liên quan
+Khi hỏng: **không** rơi về hệ số 1, **không** dùng `base_qty` thô. Dòng bị **loại khỏi phép tính tiền**: vai được đánh dấu trong
+`unconvertible_roles`, không có hệ số; chi phí **cả mã rỗng** (như thiếu giá chai, vì không biết đúng tiền); cảnh báo 10 *không đổi được đơn vị*
+kèm vai lên màn; B14 liệt kê kèm lý do của `convert`. Mã thành phần vẫn ở `codes` và ở cả sáu hàm (cùng một tập với `chosen_packaging_lines`), để
+mã đó vẫn hiện ở Tác động, Bảng giá, Lịch sử và người dùng thấy mà sửa dữ liệu. Hệ số hợp lệ khác 1 cũng vào B14 (để soát).
+
+## 6. Bộ đọc bảng chung
+
+Tệp mới `backend/app/modules/packaging_cost/shared_bom_reader.py`:
+
+- `load_bom_rows`: một truy vấn trên `chosen_packaging_lines` nối `chosen_internal_boms`, `tab_product` (mã được làm ra: `code`, `name`, `legal_name`
+  chữ, `stock_unit_id`), đơn vị nạp bằng `quantity_math.load_units` (một truy vấn, hoặc gộp); gom ở Python, xếp `fg_code` tăng như cũ.
+- `BomRow` thêm **ở cuối**, có mặc định: `factors: dict[int, Decimal]`, `outsourced_roles: frozenset[int]`, `multi_line_roles: frozenset[int]`,
+  `unconvertible_roles: frozenset[int]`. Bộ đọc cũ không điền.
+- Bài canh: `shared_bom_reader` và `pick_sql` có điều kiện `line_role` từ 1 đến 5 ở WHERE (không vô tình đọc vai 9, 10 khi ai đó mở rộng).
+
+## 7. Dịch vụ đối chiếu (B14) và so số
+
+Tệp mới `backend/app/modules/packaging_cost/legacy_bom_diff.py`, chỉ đọc:
+
+1. **Cấu trúc** (khớp mã bằng `fg_key`). Loại lệch: chỉ ở bảng cũ · chỉ ở bảng chung · khác mã thành phần (theo vai) · khác quy cách thùng · vai có
+   nhiều dòng · vai do bên khác lo (tách riêng *chai do bên khác lo*) · mọi vai do bên khác lo · mã chỉ có bản mặc định theo nơi làm cụ thể · hệ số
+   khác 1 · đơn vị không đổi được (kèm lý do) · định mức cũ rỗng thành phần · dòng vai 1 đến 5 có hao hụt lớn hơn 0 · vai 6 trở lên có dòng (Q9).
+2. **So số** (chạy bóng): cùng phiên, cùng trạng thái giá (`get_price_states` một lần cho hợp tập mã): so **cả sáu hàm** (`usage_by_code`, tập
+   `component_codes_query`, tập cặp `build_bom_pairs`, `count_bom_products`, `list_bom_products`) và `compute_product_cost` **từng sản phẩm**
+   (chi phí / chai, / thùng, cảnh báo). Ngưỡng tiền 0,0001.
+3. In giờ chạy, `MAX(updated_at)` của `tab_packaging_bom`, và **dấu vân tay** bảng thành phần (số dòng + băm của các bộ `bom_id, part_type,
+   part_code` xếp theo `id`; bảng thành phần không có cột thời gian), để thấy bảng cũ có bị sửa sau lần đối chiếu trước không (N-13). Kết quả gom **theo loại lệch** (số dòng mỗi loại + mẫu năm dòng) để biên bản ghi một lý do mỗi loại (Q7).
+
+Script `backend/scripts/doi_chieu_dinh_muc_bao_bi.py`: chạy trong container `api`, phiên chỉ đọc (khuôn P7), xuất `.xlsx` ra đường truyền qua tham
+số (ngoài repo; có chi phí bao bì, coi là tài liệu nội bộ). `--chi-cau-truc` bỏ phần so số. Hàm `count_uncovered(db)` (số mã bảng cũ không có bản
+được chọn ở bảng chung) đặt ở đây, dùng lại cho đường `bom-source` và chặn bật (phase 02).
+
+## 8. Tệp liên quan
 
 | Loại | Tệp |
 |---|---|
-| Tạo | `backend/app/modules/bom/pick_sql.py`, `backend/app/modules/packaging_cost/shared_bom_reader.py`, `backend/app/modules/packaging_cost/legacy_bom_diff.py`, `backend/scripts/doi_chieu_dinh_muc_bao_bi.py` |
-| Sửa | `backend/app/modules/packaging_cost/bom_parts_service.py` (ba trường mặc định của `BomRow`) |
-| Chỉ đọc | `bom/pick.py`, `bom/model.py`, `packaging_cost/bom_import.py` (`fg_key`), `product/model.py`, `legal_name/model.py`, `unit` |
+| Tạo | `backend/app/modules/bom/pick_sql.py`, `packaging_cost/shared_bom_reader.py`, `packaging_cost/legacy_bom_diff.py`, `backend/scripts/doi_chieu_dinh_muc_bao_bi.py` |
+| Sửa | `packaging_cost/bom_parts_service.py` (bốn trường cuối của `BomRow`) |
+| Chỉ đọc | `bom/pick.py`, `bom/model.py`, `bom/quantity_math.py`, `packaging_cost/bom_import.py` (`fg_key`), `product/model.py` |
 
-## 7. Các bước
+## 9. Các bước
 
-1. `pick_sql.chosen_internal_boms()` trả `Subquery`; docstring tiếng Việt nêu tương đương `pick_boms` và tên bài kiểm canh.
-2. `shared_bom_reader`: sáu hàm; hàm phụ `_factor(role, line, bom, units)` theo bảng mục 2; một truy vấn mỗi hàm.
-3. Ba trường mặc định của `BomRow`.
-4. `legacy_bom_diff`: `compare_structure(db) -> list[DiffRow]`, `compare_numbers(db, scope_cond) -> list[NumberDiff]`.
-5. Script, kèm `--help` tiếng Việt; chạy thử trên dữ liệu local (10 bản thử + 1.000 bản cũ) để thấy đủ loại lệch.
+1. `chosen_internal_boms`, `chosen_packaging_lines` (docstring nêu tương đương `pick_boms` và tên bài canh).
+2. Hệ số và đổi đơn vị qua `convert`; bốn trường của `BomRow`.
+3. `shared_bom_reader` (sáu hàm, một truy vấn mỗi hàm).
+4. `legacy_bom_diff` (cấu trúc, so số, `count_uncovered`) và script; chạy thử local.
 
-## 8. Việc cần làm
+## 10. Việc cần làm
 
-- [ ] `pick_sql.py` + docstring
-- [ ] `shared_bom_reader.py` (sáu hàm, hệ số)
-- [ ] `BomRow` thêm ba trường có mặc định
-- [ ] `legacy_bom_diff.py` (cấu trúc, số)
-- [ ] Script đối chiếu, chạy thử local
+- [ ] `pick_sql.py`: hai truy vấn con, lọc mã đẩy vào trong
+- [ ] Hệ số, đổi đơn vị, bốn trường `BomRow` ở cuối
+- [ ] `shared_bom_reader.py`
+- [ ] `legacy_bom_diff.py`, `count_uncovered`, script; chạy thử local
 
-## 9. Xong khi
+## 11. Xong khi
 
-Bài T-01 đến T-04 (phase 03) xanh; script chạy trên local ra đủ các loại lệch; `ruff` sạch.
+T-01 đến T-04, T-11, T-12 (phase 03) xanh; script chạy trên local ra đủ các loại lệch; `ruff` sạch.
 
-## 10. Rủi ro
+## 12. Rủi ro
 
 | Rủi ro | Khả năng × tác động | Giảm |
 |---|---|---|
-| Bộ chọn SQL lệch `pick_boms` khi P4 đổi luật chọn | Vừa × Cao | T-01 so từng mã trên dữ liệu ngẫu nhiên |
-| Hệ số sai (đơn vị `base_qty` khác đơn vị tồn) làm sai giá | Vừa × Cao | Bảng mục 2 thành bài T-03 từng ô; đối chiếu liệt kê mọi hệ số khác 1 |
-| Trùng tên `BomRow` / `load_bom_rows` giữa hai phân hệ gây import nhầm | Thấp × Vừa | Import có bí danh; `ruff` |
+| Bộ chọn SQL lệch `pick_boms` khi P4 đổi luật chọn | Vừa × Cao | T-01 so từng mã, SQLite và MySQL |
+| Sáu hàm lệch nhau về *một dòng mỗi vai* | Vừa × Cao | Một truy vấn con dùng chung; T-11 so sáu hàm |
+| Hệ số, đơn vị sai làm sai giá | Vừa × Cao | `convert` dùng chung với bung lượng; hỏng thì chi phí rỗng + cảnh báo 10; T-03 |
+| Đọc `tab_legal_name` lách `legal_name.read` | Thấp (đã chặn) × Cao | Chỉ cột chữ; T-07 |
 
-## 11. Bảo mật
+## 13. Bảo mật
 
-Bộ đọc không trả dòng vai 9, 10 (công thức), nên không ghi dấu *xem công thức* (`formula_view`) và không cần che theo `bom.read`. Script chỉ đọc, chạy bằng
-tài khoản máy chủ, tệp ra ngoài repo.
+Không trả dòng vai 6 trở lên (không có công thức vai 9, 10), không đọc bản nháp, không trả nơi làm, không ghi `formula_view`, không nối
+`tab_legal_name`. Script chỉ đọc, tệp ra ngoài repo. Chính sách đọc không cần `bom.read` chờ chủ dự án duyệt (plan Q6).

@@ -2,22 +2,22 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 15/12/2026 | anh Được (NSU231) | Nháp | duoc-CR-825-san-pham-p8-gia-nvl-doc-dinh-muc-chung |
+| 0.2 | 15/12/2026 | anh Được (NSU231) | Nháp; sửa theo [rà cổng 2](reports/ra-ke-hoach-cong-2.md) C1, C2, C4, N-7, N-8, N-11, N-12 | duoc-CR-825-san-pham-p8-gia-nvl-doc-dinh-muc-chung |
 
-Thuộc [kế hoạch P8](plan.md). Phụ thuộc [phase 01](phase-01-doc-va-doi-chieu.md) (bộ chọn SQL, bộ đọc). Làm ngay được: công tắc mặc định TẮT nên
-người dùng không thấy gì đổi cho tới khi bật.
+Thuộc [kế hoạch P8](plan.md). Phụ thuộc [phase 01](phase-01-doc-va-doi-chieu.md). Làm ngay được: công tắc mặc định TẮT nên người dùng không thấy gì
+đổi cho tới khi bật.
 
 ## 1. Luồng dữ liệu
 
 ```
 Đường API cụm Giá NVL / công cụ trợ lý
-        |  (không đổi: cùng hàm, cùng tham số)
+        |  (không đổi: cùng hàm, cùng tham số; ba hàm thêm tham số db=None ở cuối)
         v
-sáu hàm đọc (bom_parts_service, history_product_pairs, list_bom_products)
-        |-- is_shared_bom_source() = False --> tab_packaging_bom + _part       (như hôm nay)
-        |-- is_shared_bom_source() = True  --> chosen_internal_boms() + tab_bom_line vai 1..5
+sáu hàm đọc --> is_shared_bom_source(db)  [đọc MỘT lần mỗi lượt gọi]
+        |-- False --> tab_packaging_bom + _part                                (như hôm nay)
+        |-- True  --> chosen_internal_boms() + chosen_packaging_lines() + tab_product
         v
-BomRow / dict / Select / Subquery cùng hình dạng --> compute_product_cost (+ hệ số, + vai bên khác lo) --> JSON chỉ THÊM trường
+BomRow / dict / Select / Subquery cùng hình dạng --> compute_product_cost (hệ số, bên khác lo, đơn vị) --> JSON chỉ THÊM trường
 ```
 
 ## 2. Công tắc
@@ -25,120 +25,126 @@ BomRow / dict / Select / Subquery cùng hình dạng --> compute_product_cost (+
 | Mục | Quyết |
 |---|---|
 | Tên | `packaging_bom_source_shared` (bool) |
-| Chỗ | `core/config.py` `PACKAGING_BOM_SOURCE_SHARED: bool = False`; `core/app_settings.REGISTRY`; mục trong danh sách cấu hình hiện trên màn (`setting/service.py`, nhóm `system`): nhãn *Giá nguyên vật liệu đọc định mức chung*, gợi ý *Tắt: đọc màn Định mức bao bì cũ. Bật: đọc bản định mức hiệu lực ở phần Sản phẩm. Đổi xong chờ một phút* |
-| Mặc định | TẮT (đọc bảng cũ). Không có dòng `tab_setting` thì rơi về `.env`, `.env` không khai thì `False` |
-| Phạm vi | **Toàn cục**, không theo công ty: bảng cũ không có cột công ty, bản nội bộ (`purpose = 1`) cũng bắt buộc `company_id` trống; danh mục định mức đã khai `PUBLIC` |
-| Đọc ở đâu | **Một chỗ**: `packaging_cost/bom_source_switch.py` `is_shared_bom_source() -> bool` gọi `app_settings.get` |
-| Ai đổi | Màn Cấu hình hệ thống (quyền sẵn có của màn đó). Đổi được ghi nhật ký trước / sau qua đường lưu cấu hình sẵn có (kiểm lại khi làm) |
-| Hiệu lực | Bộ đệm cấu hình 30 giây mỗi tiến trình: trong tối đa 30 giây sau khi đổi, các tiến trình có thể đọc khác nhau, một phản hồi có thể trộn hai nguồn. Chấp nhận (đổi vài lần cả đời công tắc); ghi vào gợi ý của mục cấu hình |
-| Thiếu dữ liệu khi bật | **Không** rơi về bảng cũ từng mã (Q5): mã không có bản được chọn thì coi như không có định mức (như mã không có dòng ở bảng cũ hôm nay). Chặn bằng điều kiện bật (đối chiếu loại *chỉ ở bảng cũ* phải bằng 0 hoặc phòng xác nhận) |
-
-Vì sao không rơi về từng mã: hai nguồn trộn trong một phép tính làm đối chiếu vô nghĩa, khóa mã hai bảng khác nhau (`fg_code` tự do và `product_code`),
-và `build_bom_pairs` phải hợp hai truy vấn con.
+| Chỗ | `core/config.py` `PACKAGING_BOM_SOURCE_SHARED: bool = False`; `core/app_settings.REGISTRY`; mục cấu hình nhóm `system` ở `setting/service.py`: nhãn *Giá nguyên vật liệu đọc định mức chung*, gợi ý *Tắt: đọc màn Định mức bao bì cũ. Bật: đọc bản định mức hiệu lực ở phần Sản phẩm. Chỉ bật được khi mọi mã ở định mức cũ đã có bản ở phần Sản phẩm. Đổi xong chờ một phút* |
+| Mặc định | TẮT. Không có dòng `tab_setting` thì rơi về `.env`, không khai thì `False` |
+| Phạm vi | **Toàn cục**: bảng cũ không có cột công ty, bản nội bộ bắt buộc `company_id` trống |
+| Đọc ở đâu | **Một chỗ**: `packaging_cost/bom_source_switch.py` `is_shared_bom_source(db=None) -> bool`; phần đọc thô tách thành `_read_setting()` (bài kiểm thay được) |
+| Đọc **một lần mỗi lượt gọi** (N-6 của điều phối, N-7 của báo cáo) | Prod chạy `--workers 2`, bộ đệm cấu hình 30 giây mỗi tiến trình: một phản hồi gọi ba hàm (Lịch sử chế độ sản phẩm: `build_bom_pairs`, `count_bom_products`, `component_codes_query`) có thể cắt đúng ranh giới đệm và trộn nguồn. Cách chặn: lần đọc đầu trong lượt gọi lưu kết quả vào ngữ cảnh lượt gọi sẵn có (`core/request_context`, thêm một ô nhớ nhỏ); các lần sau trong cùng lượt đọc lại ô đó. Ngoài lượt gọi HTTP (script, việc nền) thì đọc thẳng. Ba hàm chưa có `db` (`component_codes_query`, `build_bom_pairs`, `count_bom_products`) thêm tham số `db=None` ở **cuối** để truyền xuống khi cần; người gọi cũ không vỡ |
+| Hai tiến trình khác nhau | Trong tối đa 30 giây sau khi đổi, hai worker có thể trả khác nhau giữa **hai** lượt gọi (không trong một lượt). Chấp nhận; gợi ý *chờ một phút* |
+| Dịch vụ AI riêng | `erp.settings_snapshot()` trả **mọi** khóa của `tab_setting` nên khóa mới tự có; không sửa |
+| Ai đổi | Màn Cấu hình hệ thống. Đường lưu cấu hình đã ghi nhật ký trước / sau (`setting/service._write_audit`, người rà đã kiểm) |
+| **Chặn bật** (N-8 của báo cáo) | Đường lưu cấu hình: đổi khóa này sang bật mà `count_uncovered(db) > 0` thì 422 *Còn N mã ở định mức bao bì cũ chưa có bản ở phần Sản phẩm*. Tắt luôn được. Mã phòng xác nhận bỏ thì xóa ở màn cũ (Q12) |
+| Thiếu dữ liệu khi đã bật | **Không** rơi về bảng cũ từng mã (Q5): mã không có bản được chọn thì biến mất khỏi năm màn. `uncovered` hiện ở dải báo (mục 5) nếu ai đó sửa bảng cũ sau khi bật |
 
 ## 3. Sáu hàm đọc
 
-Mỗi hàm cũ giữ nguyên tên, chữ ký, chỗ ở; dòng đầu thân hàm rẽ nhánh sang bản ở `shared_bom_reader` (import trong thân hàm để tránh vòng import, vì
-bộ đọc mới dùng `BomRow` của `bom_parts_service`).
+Mỗi hàm cũ giữ nguyên tên, chỗ ở; dòng đầu thân hàm rẽ nhánh sang bản ở `shared_bom_reader` (import trong thân hàm, tránh vòng import).
 
 | # | Hàm, chữ ký, trả về | Nơi gọi (màn / công cụ) | Bản bảng chung |
 |---|---|---|---|
-| 1 | `load_bom_rows(db, *, fg_codes=None, uses_codes=None) -> list[BomRow]` | `impact_service.compute_impact` (Tác động giá; công cụ trợ lý tác động giá), `product_overview_service.build_product_overview` (Tổng hợp theo sản phẩm; công cụ chi phí bao bì), `assistant/tools/packaging_cost_tool._costs_of_products` | Một truy vấn (phase 01 mục 4); `fg_codes` lọc `product_code`; `uses_codes` giữ bản có ít nhất một dòng vai 1 đến 5 mang mã đó; xếp `product_code` |
-| 2 | `usage_by_code(db, codes=None) -> dict[str, int]` | `price_list_service._component_usage` (Bảng giá VTBB: cột *số sản phẩm dùng*, tập mã `bom`), `last_prices_service` (Giá mua gần nhất: tập mã thành phần), `packaging_cost_tool._usage` (tra giá VTBB) | `COUNT(DISTINCT bom_id)` theo `component_code` trên các bản được chọn, vai 1 đến 5, bên mình lo, một dòng mỗi vai |
-| 3 | `component_codes_query() -> Select` (một cột) | `history_service` (tập mã VTBB của Lịch sử mua hàng, `union` với báo giá), `packaging_cost_tool._search_codes` | `select(BomLine.component_code)` cùng điều kiện; vẫn **một cột** để `union` không vỡ |
-| 4 | `build_bom_pairs(fg_codes: list[str]) -> Subquery` cột `fg_code, fg_name, code, role` | `history_service.build_history` chế độ sản phẩm (danh sách, Excel) | `product_code AS fg_code`, `tab_product.name AS fg_name`, `component_code AS code`, `MIN(line_role) AS role`; gom như cũ |
-| 5 | `count_bom_products(fg_codes: list[str])` truy vấn con vô hướng | `history_service` (thẻ *Số sản phẩm*) | `COUNT(DISTINCT product_code)` trên bản được chọn có dòng bao bì |
-| 6 | Thân `GET /api/packaging-cost/fg-options` | Ô chọn sản phẩm của Lịch sử mua hàng (hai giao diện) | Tách thành `list_bom_products(db) -> list[tuple[str, str]]` trong `bom_parts_service` (rẽ nhánh như năm hàm kia); đường API trả đúng `{items: [{code, name}]}` |
+| 1 | `load_bom_rows(db, *, fg_codes=None, uses_codes=None) -> list[BomRow]` | `impact_service.compute_impact` (Tác động giá; công cụ trợ lý tác động giá), `product_overview_service.build_product_overview` (Tổng hợp theo sản phẩm; công cụ chi phí bao bì), `packaging_cost_tool._costs_of_products` | Một truy vấn trên hai truy vấn con; `fg_codes` truyền vào `chosen_internal_boms(product_codes)`; `uses_codes` đổi sang `component_ids` rồi giữ bản có ít nhất một dòng được chọn mang mã đó |
+| 2 | `usage_by_code(db, codes=None) -> dict[str, int]` | `price_list_service._component_usage` (Bảng giá VTBB), `last_prices_service` (Giá mua gần nhất), `packaging_cost_tool._usage` | `COUNT(DISTINCT bom_id)` theo mã trên `chosen_packaging_lines` (dòng được chọn, bên mình lo, đổi được đơn vị **hoặc không**: mã vẫn được đếm để người dùng thấy) |
+| 3 | `component_codes_query(db=None) -> Select` (một cột) | `history_service` (tập mã VTBB, `union` báo giá), `packaging_cost_tool._search_codes` | Một cột `code` từ `chosen_packaging_lines`, bên mình lo |
+| 4 | `build_bom_pairs(fg_codes, db=None) -> Subquery` cột `fg_code, fg_name, code, role` | `history_service.build_history` chế độ sản phẩm (danh sách, Excel) | Từ `chosen_packaging_lines` nối `tab_product`; `MIN(line_role)` gom như cũ; `fg_codes` đẩy vào truy vấn con |
+| 5 | `count_bom_products(fg_codes, db=None)` truy vấn con vô hướng | `history_service` (thẻ *Số sản phẩm*) | `COUNT(DISTINCT product_id)` trên `chosen_packaging_lines`, bên mình lo |
+| 6 | Thân `GET /fg-options` | Ô chọn sản phẩm của Lịch sử mua hàng (hai giao diện) | Tách thành `list_bom_products(db) -> list[tuple[str, str]]` (rẽ nhánh); đường trả đúng `{items: [{code, name}]}` |
 
-Hợp đồng ra ngoài **chỉ thêm trường**: phần tử `parts` của chi phí một mã thêm `factor` (chuỗi số, chỉ khác `"1"` khi đọc bảng chung có lượng khác 1)
-để người xem hiểu vì sao tổng khác tổng giá từng phần. Không đổi tên, không bỏ trường nào; `fg_code`, `fg_name` vẫn giữ tên cũ.
+Hợp đồng ra ngoài **chỉ thêm trường**: mỗi phần tử `parts` thêm `factor` (chuỗi số, luôn có, `"1"` khi đọc bảng cũ). `legal_name` của `product_row`
+và cột Excel *Tên pháp lý* lấy cột chữ `tab_product.legal_name` (C2), không nối `tab_legal_name`.
 
 ## 4. `cost_service` và cảnh báo
 
-- `compute_product_cost`: mỗi phần nhân `factor = getattr(bom, "factors", {}).get(vai, 1)` trước khi cộng (vai 4, 5 vẫn chia `carton_qty` như cũ, hệ số
-  đã quy theo nghĩa cũ ở phase 01 mục 2). Chai cũng nhân. Bảng cũ: hệ số 1, kết quả trùng từng số (bài T-05).
-- `_product_warnings`: vai trong `outsourced_roles` không báo *chưa khai mã* (2); vai trong `multi_line_roles` thêm cảnh báo mới.
-- Mã cảnh báo mới `CostWarning.MULTI_LINE_ROLE = 8` (6, 7 đã bỏ, cấm tái dùng) ở `core/packaging_price_codes.py`, nhãn *Vai có nhiều dòng, đang tính
-  dòng đầu*. Chạy `backend/scripts/gen_status_ts.py` (v2 tự có nhãn); v1 viết tay nhãn ở `frontend/src/utils/packaging-price.ts` (bảng số sang chữ).
-  Nếu Q3 chọn *chỉ ghi biên bản* thì bỏ mục này.
+| Đổi | Quy tắc |
+|---|---|
+| Hệ số | Mỗi phần nhân `getattr(bom, "factors", {}).get(vai, 1)` trước khi cộng; vai 4, 5 vẫn chia `carton_qty`; chai cũng nhân |
+| Vai do bên khác lo (`outsourced_roles`, C1) | Cộng **0** (không `None`), kể cả vai 1: chai do khách lo **không** làm chi phí rỗng, **không** báo cảnh báo 1 hay 2; thêm cảnh báo 9 cho vai đó |
+| Đơn vị không đổi được (`unconvertible_roles`, C4) | Chi phí cả mã rỗng (`None`), xu hướng *không có giá*; cảnh báo 10 cho vai đó; không báo cảnh báo 1 trùng cho vai 1 |
+| Vai nhiều dòng (`multi_line_roles`) | Cảnh báo 8 |
+| Mã mà mọi vai do bên khác lo | Không tới đây (không vào cụm, phase 01 mục 4) |
+
+Ba mã mới ở `core/packaging_price_codes.CostWarning` (6, 7 đã bỏ, cấm tái dùng): `MULTI_LINE_ROLE = 8` *Vai có nhiều dòng, đang tính dòng đầu*;
+`OUTSOURCED_ROLE = 9` *Do khách hoặc nơi gia công lo, không tính tiền*; `UNIT_NOT_CONVERTIBLE = 10` *Không đổi được đơn vị, chưa tính được chi phí*.
+Chạy `backend/scripts/gen_status_ts.py` (v2 tự có nhãn; mã lạ v2 hiện *Mã n*); v1 viết tay ba nhãn ở `frontend/src/utils/packaging-price.ts`.
 
 ## 5. Giao diện
 
-| Chỗ | Đổi | Lý do |
-|---|---|---|
-| Năm màn tính của cụm | **Không đổi** | Hình dạng dữ liệu giữ nguyên; tên sản phẩm có thể khác (plan mục 7) |
-| Màn Định mức bao bì cũ (hai giao diện) | Dải báo khi công tắc bật: *Giá nguyên vật liệu đang đọc định mức ở phần Sản phẩm. Sửa ở màn này không làm đổi giá.* | Màn cũ vẫn sửa được (bước 2 mục 11.2) nên phải nói rõ |
-| Đường mới | `GET /api/packaging-cost/bom-source` -> `{shared: bool}`, gác `require_any` `read` trên sáu khóa của cụm (như `fg-options`); docstring tiếng Việt; thêm dòng ở `doc/erp/thu-mua/tai-lieu-ky-thuat/api.md` bằng script dựng bảng | Hai giao diện cần biết vị trí công tắc |
+| Chỗ | Đổi |
+|---|---|
+| Đường mới `GET /api/packaging-cost/bom-source` | `{shared: bool, uncovered: int}`; gác `require_any` `read` trên sáu khóa của cụm (như `fg-options`); `uncovered` chỉ tính khi `shared` (một truy vấn mỗi bảng, so `fg_key` ở Python); docstring tiếng Việt; dòng `api.md` của thu-mua bằng script dựng bảng |
+| Màn Định mức bao bì cũ, khi `shared` | Thông báo *Giá nguyên vật liệu đang đọc định mức ở phần Sản phẩm. Sửa ở màn này không làm đổi giá.* |
+| Năm màn tính, khi `shared` và `uncovered > 0` | Thông báo *N mã ở định mức bao bì cũ chưa có bản ở phần Sản phẩm nên không được tính* (năm màn là trang riêng của cụm, không qua `shared/crud`) |
+| Nhãn nguồn dữ liệu trên năm màn khi mọi thứ bình thường | Không làm (YAGNI) |
 
-v2: gắn dải báo qua chỗ cắm sẵn có của cấu hình `packaging-bom-crud.tsx`; **nếu** phải sửa `frontend-v2/src/shared/crud` thì chờ CR-824 đợt 1a gộp xong
-(agent đó đang giữ tệp). v1: gắn ở màn CRUD chung theo khuôn `packaging-cruds.tsx` (v1 đóng băng, nhưng cụm Giá NVL đang chạy prod ở `thumua`; người
-giữ cụm quyết, Q10 ở [plan mục 8](plan.md#8-câu-chờ-chốt-kèm-mặc-định)). Nhãn nguồn dữ liệu trên năm màn tính: **không làm** (YAGNI).
+**v2, màn cũ** (N-11 của điều phối): `shared/crud/types.ts` chỉ có `renderToolbarExtra` (đang gắn nút nhập Excel), chưa có chỗ dải báo đầu bảng, và
+`shared/crud` đang do agent CR-824 giữ. P8 **không sửa `shared/crud`**: nhúng thông báo ngắn vào `renderToolbarExtra` của `packaging-bom-crud.tsx`
+(chữ nhỏ màu cảnh báo cạnh nút nhập). Dải báo đầu trang đầy đủ là nợ, làm khi CR-824 trả `shared/crud`. **v1**: gắn ở cấu hình `packaging-cruds.tsx`
+(Q10). Hook đọc `bom-source` dùng `staleTime` tối đa 30 giây để tắt công tắc thì thông báo biến mất trong một phút.
 
 ## 6. Quyền
 
 | Câu | Quyết | Lý do |
 |---|---|---|
-| Đường của cụm có cần `bom.read` khi đọc bảng chung? | **Không**; giữ nguyên khóa từng màn của bao-CR-792 (`packaging_impact`, `packaging_product_summary`, `packaging_price_list`, `packaging_last_price`, `packaging_history`, `packaging_bom`) và khóa nguyên liệu bao-CR-800 | Bộ đọc chỉ lấy dòng vai 1 đến 5 (chai, nắp, nhãn, nhãn dán thùng, thùng) của bản hiệu lực: cùng loại thông tin màn Định mức bao bì cũ đang cho người có `packaging_bom.read` xem. Không có dòng vai 9, 10 (công thức), không có bản nháp, không có nơi gia công |
-| Dấu *xem công thức* (`formula_view`, CR-816 / CR-818) | Không ghi | `FORMULA_ROLES` = vai 9, 10; bộ đọc không bao giờ trả hai vai đó |
-| Che nhật ký theo `bom.read` (P6) | Không liên quan | Cụm Giá NVL không đọc nhật ký định mức |
-| Người chỉ có quyền Giá NVL, không có `bom.read` | Thấy mã bao bì và chi phí như hôm nay; không mở được trang bản định mức (liên kết, nếu có về sau, gác `bom.read`) | Tách quyền như CR-792: quyền màn nào xem màn đó |
-| Phạm vi (`SCOPE_FIELDS`) | Không đổi | Định mức nội bộ không có cột pháp nhân; giá vẫn lọc theo pháp nhân trên sổ giá như cũ |
-| Script đối chiếu | Chạy bằng tài khoản máy chủ, không có đường API. Nếu về sau mở API thì gác **cả** `bom.read` và `packaging_bom.read` | Hai bên dữ liệu thuộc hai khóa |
-
-Rủi ro còn lại: mã nguyên liệu (nhóm `NL`) không bao giờ là vai 1 đến 5, nên `material_scope` không đổi; vẫn để bài T-08 canh.
+| Đường của cụm có cần `bom.read` khi đọc bảng chung? | **Quyết định chính sách, chủ dự án duyệt** (plan Q6). Đề xuất: không cần; giữ khóa từng màn của bao-CR-792 và khóa nguyên liệu bao-CR-800 | `bom.read` mặc định chỉ admin. Giải pháp không cần quyền mới: chỉ đọc vai 1 đến 5 (điều kiện ở WHERE, có bài canh), không đọc dòng khác, không bản nháp, không nơi làm, không ghi `formula_view`. Cùng loại thông tin màn Định mức bao bì cũ đang cho người có `packaging_bom.read` xem |
+| Tên pháp lý (C2) | Chỉ cột chữ `tab_product.legal_name`; **không** nối `tab_legal_name` | `legal_name.read` mặc định chỉ admin, gác miền pháp lý. Cột chữ là bản chép đã trả qua API sản phẩm cho mọi `product.read`, nên Giá NVL không mở rộng quyền. Nếu chủ dự án coi cột chữ cũng nhạy cảm thì đó là việc của P3, không phải P8 |
+| Dấu *xem công thức* (`formula_view`) | Không ghi | `FORMULA_ROLES` = vai 9, 10; không bao giờ đọc |
+| Bài canh P6, CR-821 | Không đỏ nếu không import `pick_boms` / `select_bom` vào `packaging_cost/` (chỉ `pick_sql`) | Báo cáo rà mục 3 gợi ý 5 |
+| Người chỉ có khóa Giá NVL | Thấy mã bao bì và chi phí như hôm nay; không mở được trang bản định mức | Tách quyền như CR-792 |
+| `SCOPE_FIELDS`, `ENTITIES` | Không đổi (đường mới dùng khóa sẵn có), bài B07 44/44 không đỏ | |
+| Script đối chiếu | Tài khoản máy chủ, không có đường API; nếu về sau mở API thì gác **cả** `bom.read` và `packaging_bom.read` | |
 
 ## 7. Hiệu năng và bộ nhớ đệm
 
-- **Số truy vấn cố định**: mỗi hàm một truy vấn ở cả hai vị trí; bài đếm truy vấn so hai vị trí trên cùng một đường (T-06).
-- **Ngưỡng** (đo bằng script trên bản sao dev sau P7b, so với cùng đường khi công tắc tắt): `load_bom_rows` toàn bộ dưới 3 lần thời gian cũ và dưới
-  100 ms; Lịch sử mua hàng chế độ sản phẩm, mọi sản phẩm, trang 1 dưới 0,5 s (CR-784 đo 0,24 s ở bảng cũ); Bảng giá VTBB không chậm hơn 20%.
-- Rủi ro lớn nhất: vũ trụ mã tăng (khoảng 1.000 lên vài nghìn mã hàng) làm số cặp *lần mua × sản phẩm* của chế độ sản phẩm tăng theo (một mã thùng dùng ở
-  275 sản phẩm hôm nay có thể lên hơn nghìn). Đường đó đã gom bằng `pair_counts`; đo trước khi bật.
-- Chỉ mục: `uses_codes` và `usage_by_code` lọc theo `component_code`, bảng dòng chưa có chỉ mục cột đó. Khoảng 25.000 dòng vai 1 đến 5 thì quét vẫn
-  nhanh; **chỉ** khi đo vượt ngưỡng mới thêm `(component_code, line_role)` trong **một** migration kèm bài canh chỉ mục (luật *index gom một migration*,
-  cách CR-823 đề xuất mục 1).
-- Bộ nhớ đệm: **không thêm**. Công tắc đi qua bộ đệm cấu hình sẵn có; `compute_product_cost` giữ `lru_cache` cũ (khóa theo danh tính `BomRow`, ba
-  trường mới không đổi cách băm). Ô chọn `fg-options` vài nghìn dòng không phân trang: chấp nhận (khoảng 200 KB), đo kích thước trả về ở T-07.
+- **Số truy vấn cố định**: mỗi hàm một truy vấn ở cả hai vị trí; bài đếm truy vấn so hai vị trí (T-06).
+- **Lọc đẩy vào trong** (N-1): `fg_codes` lọc trong `chosen_internal_boms` trước `ROW_NUMBER`; `uses_codes` đổi sang id và lọc theo `component_id`
+  bằng chỉ mục `ix_tab_bom_line_component` sẵn có (N-2). **Không migration, không chỉ mục mới.**
+- **Ngưỡng** (bản sao dev sau P7b, so cùng đường khi tắt): `load_bom_rows` toàn bộ dưới 3 lần thời gian cũ và dưới 100 ms; Lịch sử mua hàng chế độ
+  sản phẩm, mọi sản phẩm, trang 1 dưới 0,5 s (CR-784 đo 0,24 s); Bảng giá VTBB không chậm hơn 20%; Tác động giá chọn 200 mã dưới 0,5 s.
+- Rủi ro lớn nhất: vũ trụ mã tăng (khoảng 1.000 lên khoảng 4.547) làm số cặp *lần mua × sản phẩm* tăng; đường đó đã gom bằng `pair_counts`. **Đo
+  trên bản sao dev sau P7b trước khi bật.**
+- Bộ nhớ đệm: **không thêm** (ngoài ô nhớ một lượt gọi của công tắc). `cost_service` không có cache theo `BomRow` (bản 0.1 ghi sai, đã bỏ). Ô chọn
+  `fg-options` vài nghìn dòng không phân trang: chấp nhận, đo kích thước ở T-07.
 
 ## 8. Tệp liên quan
 
 | Loại | Tệp |
 |---|---|
 | Tạo | `backend/app/modules/packaging_cost/bom_source_switch.py` |
-| Sửa | `packaging_cost/bom_parts_service.py` (rẽ nhánh ba hàm, `list_bom_products`), `packaging_cost/history_product_pairs.py` (rẽ nhánh hai hàm), `packaging_cost/history_controller.py` (`fg-options` gọi `list_bom_products`, đường `bom-source`), `packaging_cost/cost_service.py`, `packaging_cost/impact_service.py` (thêm `factor` vào phần tử `parts` nếu `product_row` dựng ở đây), `core/packaging_price_codes.py`, `core/config.py`, `core/app_settings.py`, `modules/setting/service.py`, `frontend-v2/src/shared/constants/statuses.ts` (sinh máy), `frontend-v2/src/modules/procurement/config/packaging-bom-crud.tsx`, `frontend/src/utils/packaging-price.ts`, `frontend/src/config/packaging-cruds.tsx` |
-| Không đụng | `bom/controller.py`, `bom/serializer.py`, `legal_name/`, `frontend-v2/src/shared/crud`, `frontend-v2/src/modules/production` (agent CR-824) |
+| Sửa | `packaging_cost/bom_parts_service.py`, `packaging_cost/history_product_pairs.py`, `packaging_cost/history_service.py` (truyền `db`), `packaging_cost/history_controller.py` (`fg-options`, `bom-source`), `packaging_cost/cost_service.py`, `packaging_cost/impact_service.py` (`factor` trong `parts`), `assistant/tools/packaging_cost_tool.py` (truyền `db`), `core/packaging_price_codes.py`, `core/config.py`, `core/app_settings.py`, `core/request_context.py` (ô nhớ một lượt gọi), `modules/setting/service.py` (mục cấu hình, chặn bật), `frontend-v2/src/shared/constants/statuses.ts` (sinh máy), `frontend-v2/src/modules/procurement/` (hook `bom-source`, `packaging-bom-crud.tsx`, thông báo năm màn), `frontend/src/utils/packaging-price.ts`, `frontend/src/config/packaging-cruds.tsx`, thông báo năm màn v1 |
+| Không đụng | `bom/controller.py`, `bom/serializer.py`, `legal_name/`, `frontend-v2/src/shared/crud`, `frontend-v2/src/modules/production` |
 
 ## 9. Các bước
 
-1. Công tắc (config, registry, mục cấu hình, `bom_source_switch`).
-2. Rẽ nhánh sáu hàm; `fg-options` qua `list_bom_products`.
-3. `cost_service` (hệ số, vai bên khác lo, cảnh báo 8); `gen_status_ts.py`.
-4. Đường `bom-source`; dải báo hai giao diện; `api.md` bằng script dựng bảng.
-5. Cổng: `ruff`, bài kiểm của phase 03 ở hai vị trí; `npm run typecheck`, `npm run lint`, `npx vitest run src/modules/procurement`.
+1. Công tắc: config, registry, mục cấu hình, `bom_source_switch` đọc một lần mỗi lượt gọi, chặn bật.
+2. Rẽ nhánh sáu hàm; `fg-options` qua `list_bom_products`; truyền `db` ở `history_service`, công cụ trợ lý.
+3. `cost_service` (hệ số, bên khác lo kể cả chai, đơn vị, ba cảnh báo); `gen_status_ts.py`.
+4. `bom-source`; thông báo hai giao diện; `api.md`.
+5. Cổng: `ruff`; bài phase 03 ở hai vị trí; `npm run typecheck`, `npm run lint`, `npx vitest run src/modules/procurement`.
 
 ## 10. Việc cần làm
 
-- [ ] Công tắc, một chỗ đọc
-- [ ] Rẽ nhánh `load_bom_rows`, `usage_by_code`, `component_codes_query`, `build_bom_pairs`, `count_bom_products`, `list_bom_products`
-- [ ] `cost_service`: hệ số, vai bên khác lo, mã cảnh báo 8
+- [ ] Công tắc, đọc một lần mỗi lượt gọi, chặn bật khi `uncovered > 0`
+- [ ] Rẽ nhánh sáu hàm (`db=None` ở cuối cho ba hàm)
+- [ ] `cost_service`: hệ số, bên khác lo, đơn vị, cảnh báo 8, 9, 10
 - [ ] Đường `bom-source` + docstring + `api.md`
-- [ ] Dải báo v2, v1
+- [ ] Thông báo v2 (`renderToolbarExtra`, năm màn), v1
 - [ ] Cổng kiểm backend, frontend
 
 ## 11. Xong khi
 
-Công tắc tắt: mọi bài cũ của cụm xanh không sửa số mong đợi. Công tắc bật trên bộ dựng song sinh: cùng số. Màn cũ hiện dải báo khi bật.
+Công tắc tắt: 13 tệp bài cũ xanh không sửa số mong đợi. Công tắc bật trên bộ song sinh: cùng số trừ các khác nghĩa đã ghi (đầu phiếu rỗng). Lưu
+cấu hình bật bị chặn khi `uncovered > 0`.
 
 ## 12. Rủi ro
 
 | Rủi ro | Khả năng × tác động | Giảm |
 |---|---|---|
-| Giá sai khi đọc nguồn mới (hệ số, chọn bản) | Vừa × Cao | Chạy bóng phase 03; bật dev trước; lùi bằng tắt công tắc |
-| Người đang sửa màn cũ sau khi bật, tưởng có tác dụng | Cao × Vừa | Dải báo; thông báo người dùng cụm; bước 5 khóa màn |
-| Trộn nguồn trong 30 giây sau khi đổi | Thấp × Thấp | Gợi ý *chờ một phút*; không đổi giờ cao điểm |
-| Vòng import `bom_parts_service` và `shared_bom_reader` | Thấp × Thấp | Import trong thân hàm |
+| Giá sai khi đọc nguồn mới (hệ số, chọn bản, chọn dòng) | Vừa × Cao | Chạy bóng so từng sản phẩm; bật dev trước; lùi bằng tắt công tắc |
+| Chai do khách lo làm mất chi phí cả mã | Đã xử lý (C1) | Cộng 0 + cảnh báo 9; T-05 |
+| Người sửa màn cũ sau khi bật, tưởng có tác dụng | Cao × Vừa | Thông báo; `uncovered` trên năm màn; bước 5 khóa màn |
+| Trộn nguồn trong một phản hồi | Đã xử lý | Đọc một lần mỗi lượt gọi; T-10 |
+| Ô nhớ trong `request_context` đụng việc khác | Thấp × Thấp | Một khóa riêng, chỉ `bom_source_switch` đọc / ghi |
 
 ## 13. Kế hoạch lùi
 
-Tắt công tắc trên màn Cấu hình hệ thống: trong 30 giây mọi tiến trình đọc lại bảng cũ. Không có dữ liệu nào bị đổi (P8 không ghi bảng nào), nên lùi
-không mất gì. Lùi mã: revert commit P8; dòng `tab_setting` còn lại vô hại (khóa không còn trong `REGISTRY` thì không ai đọc).
+Tắt công tắc (luôn được phép): trong 30 giây mọi tiến trình đọc lại bảng cũ, thông báo biến mất trong một phút. P8 không ghi bảng dữ liệu nào nên
+lùi không mất gì. Lùi mã: revert commit P8; dòng `tab_setting` còn lại vô hại.
