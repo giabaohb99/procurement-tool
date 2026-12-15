@@ -178,3 +178,20 @@ def warehouse_type_label(wtype: int) -> str:
         return WAREHOUSE_TYPE_LABELS.get(WarehouseType(int(wtype or 0)), "")
     except ValueError:
         return ""
+
+
+def default_receiving_sub(db: Session, site_id: int, item_group_id: int | None) -> Warehouse | None:
+    """Kho con nhận mặc định của một mã ở một kho vật lý (plan mục 4 C4, luật nhận theo ĐMH): kho con nhận phân loại hàng của mã
+    (`tab_warehouse_item_group`), nhiều kho con thì kho đứng trước (`sort_order`, mã); không khớp thì kho con *Dùng được* đầu tiên.
+    Kho vật lý không có kho con Dùng được thì None. Chỉ tính kho con đang dùng."""
+    from app.modules.catalog.model import WarehouseItemGroup
+
+    subs = sorted(db.query(Warehouse).filter(Warehouse.parent_id == site_id, Warehouse.level == int(WarehouseLevel.SUB),
+                                             Warehouse.is_active.is_(True)).all(), key=_sort_key)
+    if item_group_id and subs:
+        mapped = {wid for (wid,) in db.query(WarehouseItemGroup.warehouse_id).filter(
+            WarehouseItemGroup.item_group_id == item_group_id, WarehouseItemGroup.warehouse_id.in_([s.id for s in subs]))}
+        found = next((s for s in subs if s.id in mapped), None)
+        if found is not None:
+            return found
+    return next((s for s in subs if int(s.sub_kind or 0) == int(SubWarehouseKind.USABLE)), None)
