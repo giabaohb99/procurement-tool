@@ -242,7 +242,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
 
   it('offers a move-out document on the defect sub warehouse, not on usable ones', async () => {
     renderAt('/inventory/warehouses/10?sub=15')
-    expect(await screen.findByRole('button', { name: 'Lập phiếu chuyển ra' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Lấy ra' })).toBeInTheDocument()
   })
 
   it.each(['stock_doc.create', 'stock_doc.approve'])('has no QC button without %s', async (key) => {
@@ -380,9 +380,9 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(screen.queryByRole('button', { name: 'Chuyển giữa kho con' })).toBeNull()
   })
 
-  it('makes Lập phiếu chuyển ra on the defect sub open the transfer form directly, never the internal move (N4-1)', async () => {
+  it('makes Lấy ra on the defect sub open the transfer form directly, never the internal move (N4-1)', async () => {
     const user = renderAt('/inventory/warehouses/10?sub=15')
-    await user.click(await screen.findByRole('button', { name: 'Lập phiếu chuyển ra' }))
+    await user.click(await screen.findByRole('button', { name: 'Lấy ra' }))
     const search = new URLSearchParams((await screen.findByTestId('doc-form')).textContent ?? '')
     expect(Object.fromEntries(search)).toEqual({ type: '3', warehouse_id: '15', company_id: '4' })
     expect(screen.queryByRole('dialog', { name: 'Chuyển giữa kho con' })).toBeNull()

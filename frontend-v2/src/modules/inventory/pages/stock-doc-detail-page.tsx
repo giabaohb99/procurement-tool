@@ -1,11 +1,28 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Ban, CheckCheck, CircleAlert, ClipboardList, Copy, FileSearch, Gauge, Loader2, Save, Trash2, TriangleAlert } from 'lucide-react'
+import {
+  Ban,
+  CheckCheck,
+  CircleAlert,
+  ClipboardList,
+  Copy,
+  FileSearch,
+  Gauge,
+  Loader2,
+  PackageCheck,
+  Printer,
+  Save,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
+import { ApprovalActionDialog } from '@/modules/approval/components/approval-action-dialog'
 import { DocumentAttachmentsCard } from '@/modules/procurement/components/document-attachments-card'
 import { DocumentComments } from '@/modules/procurement/components/document-comments'
 import { AuditTimeline } from '@/shared/audit'
@@ -43,7 +60,11 @@ import { StockConfirmDialog } from '../components/stock-confirm-dialog'
 import { StockDocLineDialog } from '../components/stock-doc-line-dialog'
 import { StockDocLinesTable } from '../components/stock-doc-lines-table'
 import { PoLinePickerDialog } from '../components/po-line-picker-dialog'
+import { StockDocReviewCard } from '../components/stock-doc-review-card'
 import { StockDocStatusBadge } from '../components/stock-doc-status-badge'
+import { TransitReceiveDialog } from '../components/transit-receive-dialog'
+import { TransitStateBadge } from '../components/transit-state-badge'
+import { TransitSteps, isSendDoc } from '../components/transit-steps'
 import { isTransferDoc, showsHeaderField, type StockDocHeaderField } from '../config/stock-doc-fields'
 import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import {
@@ -58,7 +79,17 @@ import {
   useSupplierSearch,
 } from '../hooks/use-stock-catalog'
 import { useStockDoc, useStockDocMutations } from '../hooks/use-stock-docs'
-import type { StockDoc, StockDocHeaderDraft, StockDocLineDraft, StockPreviewResult, StockRuleIssue } from '../types/stock-doc'
+import { useStockDocTask } from '../hooks/use-stock-doc-task'
+import type {
+  ConfirmLineQty,
+  StockDoc,
+  StockDocHeaderDraft,
+  StockDocLineDraft,
+  StockPreviewResult,
+  StockRuleIssue,
+  TransitReceivePayload,
+} from '../types/stock-doc'
+import { buildActualQtyRows, usesActualQty } from '../utils/actual-qty'
 import {
   INTERNAL_SALE_REASON_CODES,
   POSTED_EDITABLE_FIELDS,
@@ -77,6 +108,7 @@ import {
 } from '../utils/stock-doc-form'
 import { allowsPoPick } from '../utils/po-line-pick'
 import { readDocPrefill } from '../utils/stock-doc-prefill'
+import { siteSubLabel } from '../utils/warehouse-label'
 
 /**
  * M2. Phiếu kho (bao-CR-810, mục 5 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`): một biểu mẫu chung cho bốn loại
@@ -86,7 +118,11 @@ import { readDocPrefill } from '../utils/stock-doc-prefill'
  * state của biểu mẫu khởi tạo thẳng từ phiếu, không chép lại bằng effect. Kết quả *Kiểm tồn* giữ ở trang ngoài để sống
  * qua lần dựng lại đó.
  *
- * Chưa làm (để sau): In, Sao chép, Lập phiếu nhập bên mua, Nhận hàng, tệp đính kèm, khối dòng sổ.
+ * phase-02 (bao-CR-810): nút *In phiếu* mở trang in; phiếu gửi có dải bốn bước, nhãn chuyến, nút *Nhận hàng*; hộp *Xác nhận
+ * xuất* có cột *Thực xuất*; thẻ *Lịch sử duyệt* và nút *Duyệt / Từ chối* khi người xem có việc chờ.
+ *
+ * Chưa làm (để sau): Lập phiếu nhập bên mua, khối dòng sổ, ô *Kho đến* chọn kho vật lý (mục 5.4; máy chủ đang nhận ô Kho nhận
+ * cũ làm Kho đến).
  */
 export function StockDocDetailPage() {
   const { id: idParam } = useParams()
@@ -208,7 +244,22 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const [poPickOpen, setPoPickOpen] = useState(false)
   //  Một cờ cho mọi thao tác ghi: đổi ngay trong tick nên bấm đúp không ra hai request (bẫy biểu mẫu thứ tư).
   const busyRef = useRef(false)
-  const { save, remove, copy, fillCount, preview: previewMutation, confirm: confirmMutation, cancel } = useStockDocMutations()
+  const [receiveOpen, setReceiveOpen] = useState(false)
+  const [receiveErrors, setReceiveErrors] = useState<StockRuleIssue[]>([])
+  //  Hộp duyệt chung đang mở với thẻ nào (nút Duyệt / Từ chối trên màn phiếu); `null` = đóng.
+  const [approvalKind, setApprovalKind] = useState<'approve' | 'reject' | null>(null)
+  const {
+    save,
+    remove,
+    copy,
+    fillCount,
+    preview: previewMutation,
+    confirm: confirmMutation,
+    cancel,
+    receive,
+    startReview,
+  } = useStockDocMutations()
+  const myTask = useStockDocTask(doc?.review?.my_task_id)
 
   const status = doc?.status ?? STOCK_DOC_STATUS_CODE.DRAFT
   const isDraft = status === STOCK_DOC_STATUS_CODE.DRAFT
@@ -218,7 +269,12 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const canSaveDraft = !isAuto && isDraft && (doc ? can('stock_doc', 'write') : can('stock_doc', 'create'))
   const canEditPostedText = !isAuto && isPosted && can('stock_doc', 'write')
   const canConfirm = !!doc && isDraft && !isAuto && can('stock_doc', 'approve')
-  const canCancel = !!doc && isPosted && !doc.reverses_doc_id && can('stock_doc', 'cancel')
+  const sendDoc = isSendDoc(doc)
+  const canCancelDoc = !!doc && isPosted && !doc.reverses_doc_id && can('stock_doc', 'cancel')
+  //  Nhận hàng: máy chủ quyết ai nhận được (`can_receive`: thủ kho kho đến, quản lý kho); giao diện chỉ thêm khóa quyền.
+  const canReceive = !!doc && isPosted && sendDoc && Boolean(doc.transit?.can_receive) && can('stock_doc', 'approve')
+  //  In: mọi phiếu trừ ghi nhận nội bộ (không in, mục 13.9).
+  const canPrint = !!doc && can('stock_doc', 'print') && doc.transfer_kind !== TRANSFER_KIND_CODE.INTERNAL
   const canDelete = !!doc && isDraft && !isAuto && can('stock_doc', 'delete')
   //  D18: không xem giá của phiếu (thiếu khóa, hoặc máy chủ báo không được xem ở công ty của phiếu) thì không thấy, không gõ
   //  ô tiền nào, kể cả phiếu nháp và phiếu nhập thường.
@@ -247,6 +303,22 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const { data: reasonsData } = useStockReasons(docType)
   const warehouses = useMemo(() => warehousesData?.items ?? [], [warehousesData])
   const warehouseNameById = useMemo(() => new Map(warehouses.map((w) => [w.id, w.name])), [warehouses])
+  //  Phiếu đã đưa hàng vào kho con Hủy (xét theo KHO NHẬN, không theo mã kiểu, phase-02 mục 11.5): hủy cần thêm quyền riêng
+  //  `stock_scrap.cancel`; vai thủ kho không có nên không thấy nút. Máy chủ trả sẵn `cancel_needs_scrap` và `can_cancel` (đã
+  //  xét quyền theo công ty của phiếu, rà hợp đồng N1); máy chủ cũ chưa trả thì tự suy từ loại kho nhận.
+  const toSubKind =
+    doc?.to_warehouse_kind ?? (doc?.to_warehouse_id ? warehouses.find((w) => w.id === doc.to_warehouse_id)?.sub_kind : null)
+  const intoScrap = doc?.cancel_needs_scrap ?? (!!doc && isTransferDoc(doc.doc_type) && toSubKind === SUB_KIND.SCRAP)
+  const canCancel =
+    typeof doc?.can_cancel === 'boolean'
+      ? canCancelDoc && doc.can_cancel
+      : canCancelDoc && (!intoScrap || can('stock_scrap', 'cancel'))
+  //  Ô Thực xuất (mục 3.2): chỉ phiếu do thủ kho kho đi xác nhận.
+  //  Lần bấm bị chặn trả kết quả không kèm tồn: lấy tồn từ lần xem trước để cột Tồn trước không trống.
+  const actualRows =
+    doc && usesActualQty(doc, warehouses)
+      ? buildActualQtyRows(doc, confirmResult?.lines.length ? confirmResult : preview)
+      : undefined
   //  D15 + N4-1: phiếu chuyển có một đầu (kho đi hoặc kho nhận) là kho con Lỗi / Hủy là *chuyển lỗi / hủy*, bắt lý do ở ô Ghi chú
   //  (luật 32). Ví dụ hàng sửa xong từ kho Lỗi đưa về kho dùng được cũng phải ghi lý do. Phiếu đã lưu thì máy chủ đã xếp kiểu;
   //  phiếu đang soạn thì đoán theo loại kho con của hai đầu trong danh mục.
@@ -381,13 +453,14 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       else setConfirmOpen(false)
     })
 
-  const handleAgree = () =>
+  const handleAgree = (actualLines: ConfirmLineQty[]) =>
     runExclusive(async () => {
       if (!doc) return
       try {
         //  Người dùng đã đọc cảnh báo trong hộp (từ lần xem trước) nên gửi `acknowledged: true`: máy chủ chỉ còn trả lỗi
-        //  chặn (400, bắt ở dưới) hoặc xác nhận xong.
-        const result = await confirmMutation.mutateAsync({ id: doc.id, acknowledged: true })
+        //  chặn (400, bắt ở dưới) hoặc xác nhận xong. Ô Thực xuất đã sửa đi kèm MỌI lần bấm (G19): bấm lại sau khi bị
+        //  chặn vẫn gửi đủ số đang hiện trong hộp, không rơi về số trên phiếu.
+        const result = await confirmMutation.mutateAsync({ id: doc.id, acknowledged: true, lines: actualLines })
         setConfirmOpen(false)
         onPreview(null)
         if (result.doc) queryClient.setQueryData(queryKeys.inventory.stockDoc(doc.id), result.doc)
@@ -396,6 +469,37 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         //  Lỗi chặn của hàm xác nhận mang danh sách; lỗi 400 thường (người lập tự xác nhận, phiếu vừa được người khác xác
         //  nhận...) chỉ có một câu — cả hai đều nêu trong hộp thoại, đúng nguyên văn máy chủ.
         setConfirmResult(readBlockedResult(error) ?? asSingleError(error))
+      }
+    })
+
+  const handleReceive = (payload: TransitReceivePayload) =>
+    runExclusive(async () => {
+      if (!doc) return
+      try {
+        const result = await receive.mutateAsync({ id: doc.id, payload })
+        setReceiveOpen(false)
+        setReceiveErrors([])
+        //  Máy chủ trả khối chuyến mới (không phải cả phiếu): gắn ngay để thẻ chuyến đổi số, hook nạp lại phần còn lại.
+        queryClient.setQueryData<StockDoc>(queryKeys.inventory.stockDoc(doc.id), (current) =>
+          current ? { ...current, transit: result.send } : current,
+        )
+        const numbers = result.docs.map((item) => item.doc_no).filter(Boolean).join(', ')
+        toast.success(numbers ? `Đã nhận hàng: ${numbers}` : 'Đã nhận hàng')
+        for (const warning of result.warnings) toast.warning(warning.message)
+      } catch (error) {
+        //  Lỗi chặn (nhận vượt, kho đến thiếu kho con Lỗi, người khác vừa nhận...) bày trong hộp, hộp giữ số đã gõ.
+        setReceiveErrors((readBlockedResult(error) ?? asSingleError(error)).errors)
+      }
+    })
+
+  const handleRestartReview = () =>
+    runExclusive(async () => {
+      if (!doc) return
+      try {
+        await startReview.mutateAsync(doc.id)
+        toast.success('Đã gửi phiếu vào luồng duyệt')
+      } catch {
+        //  toast lỗi chung đã báo (không luồng nào khớp, công tắc tắt...)
       }
     })
 
@@ -475,9 +579,60 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
     cancel.isPending ||
     remove.isPending ||
     copy.isPending ||
-    fillCount.isPending
+    fillCount.isPending ||
+    receive.isPending ||
+    startReview.isPending
 
   const headerActions: HeaderActionList = [
+    canPrint && doc && {
+      key: 'print',
+      group: 'utility',
+      node: (
+        <Button type="button" variant="outline" asChild>
+          <a href={appRoutes.inventory.stockDocPrint(doc.id)} target="_blank" rel="noreferrer">
+            <Printer className="size-4" />
+            In phiếu
+          </a>
+        </Button>
+      ),
+    },
+    //  Nút duyệt nằm ngay trên màn phiếu (phase-02 mục 12.5): chỉ khi người xem có việc đang chờ trong phiên mới nhất.
+    myTask && {
+      key: 'reject',
+      node: (
+        <Button type="button" variant="outline" className="text-destructive" onClick={() => setApprovalKind('reject')} disabled={busy}>
+          <ThumbsDown className="size-4" />
+          Từ chối
+        </Button>
+      ),
+    },
+    myTask && {
+      key: 'approve',
+      primary: !canReceive,
+      node: (
+        <Button type="button" onClick={() => setApprovalKind('approve')} disabled={busy}>
+          <ThumbsUp className="size-4" />
+          Duyệt
+        </Button>
+      ),
+    },
+    canReceive && {
+      key: 'receive',
+      primary: true,
+      node: (
+        <Button
+          type="button"
+          onClick={() => {
+            setReceiveErrors([])
+            setReceiveOpen(true)
+          }}
+          disabled={busy}
+        >
+          <PackageCheck className="size-4" />
+          Nhận hàng
+        </Button>
+      ),
+    },
     canDelete && {
       key: 'delete',
       group: 'utility',
@@ -538,7 +693,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       node: (
         <Button type="button" onClick={() => void handleOpenConfirm()} disabled={busy || (dirty && !canSaveDraft)}>
           <CheckCheck className="size-4" />
-          Xác nhận
+          {sendDoc ? 'Xác nhận xuất' : 'Xác nhận'}
         </Button>
       ),
     },
@@ -573,6 +728,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         badges={
           <>
             <StockDocStatusBadge status={status} label={doc?.status_label} />
+            {sendDoc && isPosted && <TransitStateBadge state={doc?.transit?.state} days={doc?.transit?.days} />}
             {transferKindBadge(doc, defectTransfer) && (
               <span className="rounded-md border px-2 py-0.5 text-xs text-muted-foreground">{transferKindBadge(doc, defectTransfer)}</span>
             )}
@@ -778,6 +934,8 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
           </div>
         </Card>
 
+        {doc && <TransitSteps doc={doc} />}
+
         {preview && !dirty && (preview.errors.length > 0 || preview.warnings.length > 0) && (
           <PreviewIssues preview={preview} />
         )}
@@ -831,6 +989,16 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         </Card>
 
         {/*  Khung chung của chứng từ như ĐMH: tệp đính kèm, trao đổi, nhật ký thao tác. Chỉ khi phiếu đã có id. */}
+        {/*  Thẻ lịch sử duyệt (phase-02 mục 12.5): phiếu đã xác nhận / đã hủy, trừ ghi nhận nội bộ và phiếu hủy (không có phiên). */}
+        {doc && !isDraft && !doc.reverses_doc_id && doc.transfer_kind !== TRANSFER_KIND_CODE.INTERNAL && (
+          <StockDocReviewCard
+            doc={doc}
+            canRestart={can('stock_doc', 'approve')}
+            restarting={startReview.isPending}
+            onRestart={() => void handleRestartReview()}
+          />
+        )}
+
         {doc && (
           <>
             <DocumentAttachmentsCard entity="stock_doc" entityId={doc.id} canManage={canManageFiles} />
@@ -889,7 +1057,14 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         productCodeByLine={productCodeByLine}
         warehouseNameById={warehouseNameById}
         pending={confirmMutation.isPending}
-        onAgree={() => void handleAgree()}
+        onAgree={(actualLines) => void handleAgree(actualLines)}
+        actualRows={actualRows}
+        title={sendDoc && doc ? `Xác nhận xuất khỏi ${siteSubLabel(doc.warehouse_site_name, doc.warehouse_name)}` : undefined}
+        description={
+          sendDoc && doc
+            ? `Hàng sang Đang vận chuyển, chờ ${doc.dest_warehouse_name || 'kho đến'} nhận. Thủ kho kho đến được báo chuông.`
+            : undefined
+        }
       />
       {doc && cancelOpen && (
         <StockCancelDialog
@@ -900,6 +1075,32 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
           pending={cancel.isPending}
           errors={cancelErrors}
           onConfirm={(reason, useOriginalDate) => void handleCancel(reason, useOriginalDate)}
+          warning={
+            intoScrap
+              ? `Hàng sẽ ra khỏi kho Hủy về lại ${siteSubLabel(doc.warehouse_site_name, doc.warehouse_name)}. Máy lập phiếu hủy ngược lại và ghi nhật ký.`
+              : undefined
+          }
+        />
+      )}
+      {doc && sendDoc && receiveOpen && (
+        <TransitReceiveDialog
+          open={receiveOpen}
+          onOpenChange={setReceiveOpen}
+          doc={doc}
+          warehouses={warehouses}
+          pending={receive.isPending}
+          errors={receiveErrors}
+          onSubmit={(payload) => void handleReceive(payload)}
+        />
+      )}
+      {myTask && approvalKind && (
+        <ApprovalActionDialog
+          task={myTask}
+          open
+          initialKind={approvalKind}
+          onOpenChange={(open) => {
+            if (!open) setApprovalKind(null)
+          }}
         />
       )}
     </PageContainer>

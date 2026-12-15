@@ -1,0 +1,104 @@
+import { Loader2, RotateCcw, TriangleAlert } from 'lucide-react'
+
+import { ApprovalTrailCard } from '@/modules/approval/components/approval-trail-card'
+import { STOCK_DOC_STATUS_CODE } from '@/shared/constants/statuses'
+import { Button } from '@/shared/ui/button'
+import { Card } from '@/shared/ui/card'
+import { formatDateTime } from '@/shared/utils/format-date'
+import type { StockDoc } from '../types/stock-doc'
+import { siteSubLabel } from '../utils/warehouse-label'
+import { displayDocNo } from '../utils/stock-doc-form'
+import { isSendDoc } from './transit-steps'
+
+interface StockDocReviewCardProps {
+  doc: StockDoc
+  /** Người xem có `stock_doc.approve` (máy chủ còn kiểm phạm vi): mới hiện nút *Gửi kiểm duyệt lại*. */
+  canRestart: boolean
+  restarting: boolean
+  onRestart: () => void
+}
+
+interface WarehouseStep {
+  key: string
+  who: string
+  what: string
+  when: string
+}
+
+/** *Các bước kho* đọc từ chính phiếu (không phải bước của luồng duyệt): lập, xác nhận (xuất), các lần nhận của chuyến. */
+export function buildWarehouseSteps(doc: StockDoc): WarehouseStep[] {
+  const steps: WarehouseStep[] = [
+    { key: 'created', who: doc.created_by_name ?? '', what: `Lập phiếu ${displayDocNo(doc)}`, when: doc.created_at ?? '' },
+  ]
+  if (doc.posted_at) {
+    const send = isSendDoc(doc)
+    steps.push({
+      key: 'posted',
+      who: doc.posted_by_name ?? '',
+      what: send ? `Xác nhận xuất khỏi ${siteSubLabel(doc.warehouse_site_name, doc.warehouse_name)}` : 'Xác nhận phiếu',
+      when: doc.posted_at,
+    })
+  }
+  if (isSendDoc(doc)) {
+    for (const item of doc.transit?.followups ?? []) {
+      if (item.status !== STOCK_DOC_STATUS_CODE.POSTED) continue
+      steps.push({
+        key: `followup-${item.id}`,
+        who: item.posted_by_name ?? '',
+        what: `Nhận hàng tại ${doc.transit?.dest_site_name || 'kho đến'}: ${item.doc_no}${item.to_warehouse_name ? ` vào ${item.to_warehouse_name}` : ''}`,
+        when: item.posted_at || item.doc_date,
+      })
+    }
+  }
+  return steps
+}
+
+/**
+ * Thẻ *Lịch sử duyệt* dưới phần dòng hàng của màn phiếu kho (phase-02 mục 12.5; bản phác màn 8): các bước kho, rồi các bước
+ * duyệt bằng thẻ dùng chung của phân hệ Duyệt (không nút duyệt, không nút In vì phiếu kho có bản in riêng).
+ */
+export function StockDocReviewCard({ doc, canRestart, restarting, onRestart }: StockDocReviewCardProps) {
+  const review = doc.review
+  const steps = buildWarehouseSteps(doc)
+  const showRestart = canRestart && Boolean(review?.can_restart)
+
+  return (
+    <div className="space-y-3">
+      <Card className="gap-3 p-4">
+        <h2 className="text-base font-semibold">Lịch sử duyệt</h2>
+        <div>
+          <p className="mb-1 text-xs font-medium text-muted-foreground uppercase">Các bước kho</p>
+          <ul className="space-y-1 text-sm">
+            {steps.map((step) => (
+              <li key={step.key} className="flex flex-wrap gap-x-2">
+                <span className="font-medium">{step.who || 'Không rõ người'}</span>
+                <span>{step.what}</span>
+                {step.when && <span className="text-muted-foreground">{formatDateTime(step.when)}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {review?.changed_after_approval && (
+          <p role="status" className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            Dữ liệu phiếu đã đổi sau khi duyệt.
+          </p>
+        )}
+        {(!review?.instance_id || review.can_restart) && (
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-dashed bg-muted/40 px-3 py-2 text-sm">
+            <span className="text-muted-foreground">
+              Phiếu này chưa vào luồng duyệt. Ô kế toán, trưởng bộ phận trên bản in để trống để ký tay.
+            </span>
+            {showRestart && (
+              <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={onRestart} disabled={restarting}>
+                {restarting ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}
+                Gửi kiểm duyệt lại
+              </Button>
+            )}
+          </div>
+        )}
+      </Card>
+      {review?.instance_id ? <ApprovalTrailCard instanceId={review.instance_id} hidePrint /> : null}
+    </div>
+  )
+}

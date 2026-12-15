@@ -9,6 +9,9 @@ interface CountedQtyInputProps {
   onChange: (value: number | null) => void
   ariaLabel?: string
   className?: string
+  /** Chữ mờ khi ô trống; mặc định *Chưa đếm*. Ô số dùng ngoài kiểm kê (ô *Thực xuất*, hộp *Nhận hàng*) truyền chữ riêng. */
+  placeholder?: string
+  invalid?: boolean
 }
 
 /**
@@ -18,7 +21,14 @@ interface CountedQtyInputProps {
  * Ghi số NGAY KHI GÕ (không đợi rời ô): bấm Lưu ngay sau khi gõ, hay ô bị gỡ (đóng hộp dòng, đổi chế độ bảng) đều không mất
  * số. Chữ đang gõ giữ nguyên tới khi rời ô hoặc nhấn Enter mới hiện lại dạng định dạng; Enter không gửi biểu mẫu cha.
  */
-export function CountedQtyInput({ value, onChange, ariaLabel, className }: CountedQtyInputProps) {
+export function CountedQtyInput({
+  value,
+  onChange,
+  ariaLabel,
+  className,
+  placeholder = 'Chưa đếm',
+  invalid = false,
+}: CountedQtyInputProps) {
   const [raw, setRaw] = useState<string | null>(null)
 
   return (
@@ -26,7 +36,8 @@ export function CountedQtyInput({ value, onChange, ariaLabel, className }: Count
       type="text"
       inputMode="decimal"
       aria-label={ariaLabel}
-      placeholder="Chưa đếm"
+      aria-invalid={invalid || undefined}
+      placeholder={placeholder}
       className={cn('tabular-nums', className)}
       value={raw ?? formatCountedQty(value)}
       onChange={(event) => {

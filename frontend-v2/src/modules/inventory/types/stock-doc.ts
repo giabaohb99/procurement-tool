@@ -1,3 +1,5 @@
+import type { PaginatedResult } from '@/shared/types/api'
+
 /**
  * Kiểu dữ liệu của sổ kho sản xuất (bao-CR-810): phiếu kho, dòng phiếu, kết quả xem trước, loại nhập xuất, dòng tồn.
  *
@@ -13,6 +15,9 @@ export type DecimalValue = number | string | null | undefined
  * chưa được gán kho; null hoặc vắng (máy chủ cũ) là không báo.
  */
 export type WithScopeMessage<T> = T & { scope_message?: string | null }
+
+/** Ra của `GET /api/stock/docs`: thêm `counts.in_transit` cho số trên lựa chọn *Đang vận chuyển* (`null` khi máy chưa đếm). */
+export type StockDocListResult = WithScopeMessage<PaginatedResult<StockDoc>> & { counts?: { in_transit: number | null } | null }
 
 export interface StockDocLine {
   id: number
@@ -142,7 +147,109 @@ export interface StockDoc {
   /** Lần gần nhất máy cập nhật giá phiếu nhập theo ĐMH; `null` khi chưa cập nhật hoặc người xem không được xem giá. */
   price_updated_at?: string | null
   lines?: StockDocLine[]
+  /** phase-02 mục 6: khối chuyến của phiếu gửi (mã 3) và phiếu nhận (mã 4); phiếu khác `null`. */
+  transit?: TransitBlock | null
+  /** phase-02 mục 12: phiên duyệt mới nhất của phiếu (phiếu nhận: của phiếu gửi); `null` khi máy chủ chưa trả. */
+  review?: ReviewBlock | null
+  /** Danh sách phiếu (mục 6): trạng thái chuyến và số ngày của phiếu gửi; phiếu khác vắng. */
+  transit_state?: number | null
+  transit_days?: number | null
+  /** Rà hợp đồng N1: loại kho con của kho nhận (`SUB_WAREHOUSE_KIND_CODE`), `null` khi kho nhận không phải kho con. */
+  to_warehouse_kind?: number | null
+  /** N1: máy đã xét `stock_doc.cancel` và (khi kho nhận là kho con Hủy) `stock_scrap.cancel` theo công ty của phiếu. */
+  can_cancel?: boolean
+  /** N1: hủy phiếu này kéo hàng ra khỏi kho con Hủy, cần thêm quyền `stock_scrap.cancel`. */
+  cancel_needs_scrap?: boolean
 }
+
+/** Một dòng gửi trong khối `transit` (`TransitLineOut`). Số còn phải nhận = gửi − dùng được − lỗi − hao hụt. */
+export interface TransitLine {
+  line_id: number
+  sent_qty: DecimalValue
+  received_qty: DecimalValue
+  defect_qty: DecimalValue
+  lost_qty: DecimalValue
+  remaining_qty: DecimalValue
+}
+
+/** Phiếu nhận, phiếu hao hụt trỏ về phiếu gửi (`TransitFollowupOut`). */
+export interface TransitFollowup {
+  id: number
+  doc_no: string
+  doc_type: number
+  transfer_kind: number
+  to_warehouse_name?: string
+  doc_date: string
+  posted_by_name?: string
+  /** N6: giờ bấm xác nhận (phiếu máy lập lúc nhận hàng). */
+  posted_at?: string | null
+  status: number
+}
+
+/** Khối `transit` của `GET /api/stock/docs/{id}` (`TransitBlockOut`). */
+export interface TransitBlock {
+  /** `TRANSIT_STATE_CODE`; phiếu nhận: của phiếu gửi nó trỏ về. */
+  state: number
+  days: number
+  dest_site_id?: number | null
+  dest_site_name?: string
+  send_doc_id?: number | null
+  send_doc_no?: string
+  /** G8: kho con điền sẵn ở ô *Kho con nhận hàng dùng được* (một kho con cho cả lần nhận; phần lỗi máy tự đưa vào kho con Lỗi). */
+  default_sub_id?: number | null
+  lines: TransitLine[]
+  followups: TransitFollowup[]
+  can_receive: boolean
+}
+
+/** Khối `review` (`ReviewBlockOut`): phiên duyệt mới nhất. */
+export interface ReviewBlock {
+  instance_id: number | null
+  state: number | null
+  can_restart: boolean
+  my_task_id: number | null
+  changed_after_approval: boolean
+}
+
+/** Vào của `POST /api/stock/docs/{id}/receive` (`TransitReceiveIn`). */
+export interface TransitReceivePayload {
+  doc_date?: string
+  to_sub_id: number
+  note: string
+  lines: { line_id: number; usable_qty: number; defect_qty: number; shortage_action: number | null }[]
+}
+
+/** Ra của `POST /api/stock/docs/{id}/receive` (`TransitReceiveOut`): phiếu máy vừa lập và khối chuyến đã cập nhật. */
+export interface TransitReceiveResult {
+  docs: { id: number; doc_no: string; doc_type: number; transfer_kind: number }[]
+  warnings: StockRuleIssue[]
+  /** Khối `transit` mới của phiếu gửi (`TransitBlockOut`), không phải cả phiếu. */
+  send: TransitBlock
+}
+
+/** Vào của `POST /api/stock/docs/scrap-draft` (`ScrapDraftIn`): khóa dòng tồn như bảng tồn kho con trả, số đưa vào Hủy. */
+export interface ScrapDraftPayload {
+  company_id: number
+  from_sub_id: number
+  to_sub_id?: number | null
+  doc_date?: string
+  note: string
+  lines: {
+    product_id: number
+    brand_id: number | null
+    condition: number
+    lot_id: number | null
+    owner_type: number
+    owner_id: number
+    qty: number
+  }[]
+}
+
+/**
+ * Một dòng ô *Thực xuất* của hộp *Xác nhận xuất* (`ConfirmLineIn`, rà hợp đồng N3): gửi MỘT trong hai ô, cả hai hoặc không
+ * ô nào là 422. Dòng có đơn vị giao dịch gửi `entry_qty` (G20, máy tính lại `qty`); dòng khác gửi `qty` theo đơn vị tồn.
+ */
+export type ConfirmLineQty = { line_id: number; qty: number } | { line_id: number; entry_qty: number }
 
 /** Một lỗi chặn hoặc một cảnh báo của hàm xác nhận. `line_no` có khi lỗi nằm ở một dòng. */
 export interface StockRuleIssue {
