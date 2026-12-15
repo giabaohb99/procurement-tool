@@ -587,8 +587,7 @@ def start_stock_doc_review(doc_id: int, db: Session = Depends(get_db), user=Depe
     raise HTTPException(501, PHASE02_PENDING)
 
 
-@router.get("/docs/{doc_id}/print", response_model=None,
-            responses={200: {"model": StockDocPrintOut}, 501: {"description": PHASE02_PENDING}})
+@router.get("/docs/{doc_id}/print", response_model=None, responses={200: {"model": StockDocPrintOut}})
 def get_stock_doc_print(doc_id: int,
                         template: int | None = Query(None, description="`StockPrintTemplate`; trống: mẫu mở sẵn theo loại phiếu",
                                                      json_schema_extra={"enum": [int(t) for t in StockPrintTemplate]}),
@@ -598,9 +597,13 @@ def get_stock_doc_print(doc_id: int,
 
     Quyền `stock_doc.print`, phiếu trong phạm vi (ngoài phạm vi: 404). `template` là `StockPrintTemplate` (trống: mẫu mở sẵn
     theo loại phiếu, mục 13.2; mẫu không được đổi sang: 400); `show_value` theo công tắc *In giá* (người thiếu `stock_value.read`
-    không bao giờ có ô tiền). Ra `StockDocPrintOut`; máy chủ luôn gửi đủ tên, ảnh, giờ, chế độ in do giao diện áp. Bước 0: 501.
+    không bao giờ có ô tiền). Ra `StockDocPrintOut`; máy chủ luôn gửi đủ tên, ảnh, giờ, chế độ in do giao diện áp. Dựng ở
+    `print_service.build_print`.
     """
-    _load(db, doc_id, user, "print")       # tra phạm vi trước (bản rà hợp đồng G5): ngoài phạm vi luôn 404
+    doc = _load(db, doc_id, user, "print")     # tra phạm vi trước (bản rà hợp đồng G5): ngoài phạm vi luôn 404
     if template is not None and template not in {int(t) for t in StockPrintTemplate}:
         raise HTTPException(400, "Mẫu in không có")
-    raise HTTPException(501, PHASE02_PENDING)
+    from . import print_service
+
+    data = print_service.build_print(db, doc, template, show_value, value_allowed=_can_see_value(db, user, doc.id))
+    return success(StockDocPrintOut(**data).model_dump(mode="json"))

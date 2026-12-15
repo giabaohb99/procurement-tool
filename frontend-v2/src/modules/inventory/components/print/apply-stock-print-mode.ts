@@ -178,9 +178,14 @@ export function buildNumberLine(data: StockDocPrint, sheet: StockPrintSheet, mod
   return joinParts([withDraftMark(main, data.doc.is_draft), related])
 }
 
-/** Dòng ngày đầu tờ: máy chủ gửi thì in nguyên, không thì *Ngày dd/mm/yyyy*; phiếu nháp thêm *(nháp)*. */
+/**
+ * Dòng ngày đầu tờ: máy chủ gửi thì in, không thì ngày phiếu; phiếu nháp thêm *(nháp)*. Máy chủ gửi ngày trần
+ * (*15/12/2026*) thì thêm chữ *Ngày* (tờ nhập của mẫu 6: *Ngày nhận*); dòng đã có chữ in nguyên.
+ */
 export function buildDateLine(data: StockDocPrint, sheet: StockPrintSheet): string {
-  return withDraftMark(sheet.date_line || `Ngày ${formatDate(data.doc.doc_date)}`, data.doc.is_draft)
+  const line = sheet.date_line.trim() || formatDate(data.doc.doc_date)
+  const prefix = sheet.key === 'receipt' ? 'Ngày nhận' : 'Ngày'
+  return withDraftMark(/^\d/.test(line) ? `${prefix} ${line}` : line, data.doc.is_draft)
 }
 
 /** Dòng phụ dưới tiêu đề (*chuyến PC20140*): Mẫu thuế bỏ (mục 13.3). */
@@ -191,6 +196,8 @@ export function buildSubtitle(sheet: StockPrintSheet, mode: PrintMode): string {
 export interface InfoRow {
   label: string
   value: string
+  /** Chiếm cả hai cột của khối thông tin (dòng dài: lý do, địa chỉ); dòng khác xếp từng cặp trái, phải. */
+  wide?: boolean
 }
 
 export interface InfoGroup {
@@ -217,8 +224,11 @@ export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mod
   const tax = mode.taxMode
   const person = (value: string) => (tax ? '' : value)
   const reason = tax ? doc.reason_name : joinParts([doc.reason_name, doc.note])
-  //  Tờ nhập của mẫu 6 thêm ghi chú lúc nhận; Mẫu thuế bỏ.
-  const receiveReason = tax ? reason : joinParts([reason, sheet.receive_note && `Lúc nhận: ${sheet.receive_note}`])
+  //  Tờ nhập của mẫu 6 thêm ghi chú lúc nhận; Mẫu thuế bỏ. Phiếu nhận riêng (PC20168) có ghi chú phiếu BẰNG ghi chú lúc
+  //  nhận thì không in lặp; chỉ chứa một đoạn thì vẫn in (bộ hai tờ in từ phiếu gửi).
+  const receiveNote = sheet.receive_note.trim()
+  const receiveReason =
+    tax || !receiveNote || doc.note.trim() === receiveNote ? reason : joinParts([reason, `Lúc nhận: ${receiveNote}`])
   const toLabel = sheet.to_label || data.to_label
 
   switch (data.template) {
@@ -227,14 +237,14 @@ export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mod
         {
           rows: [
             { label: 'Người lập', value: person(requester.name) },
+            { label: 'Phân loại', value: doc.reason_name },
             { label: 'Bộ phận', value: person(requester.department) },
             { label: 'Chức vụ', value: person(requester.position) },
-            { label: 'Phân loại', value: doc.reason_name },
             { label: 'Kho xuất', value: data.from_label },
             { label: 'Kho nhập', value: toLabel },
             { label: 'Tài xế', value: doc.driver_name },
             { label: 'Xe nhận', value: doc.vehicle_no },
-            { label: 'Lý do', value: receiveReason },
+            { label: 'Lý do', value: receiveReason, wide: true },
           ],
         },
       ]
@@ -242,10 +252,10 @@ export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mod
       return [
         {
           rows: [
-            { label: 'Họ tên người nhận hàng', value: doc.receiver_name },
-            { label: 'Địa chỉ giao', value: doc.delivery_address },
-            { label: 'Lý do xuất kho', value: reason },
-            { label: 'Xuất tại kho', value: data.from_label },
+            { label: 'Họ tên người nhận hàng', value: doc.receiver_name, wide: true },
+            { label: 'Địa chỉ giao', value: doc.delivery_address, wide: true },
+            { label: 'Lý do xuất kho', value: reason, wide: true },
+            { label: 'Xuất tại kho', value: data.from_label, wide: true },
           ],
         },
       ]
@@ -256,9 +266,11 @@ export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mod
             {
               label: 'Họ tên người giao hàng',
               value: doc.deliverer_name || joinParts([doc.driver_name, doc.vehicle_no && `xe ${doc.vehicle_no}`]),
+              wide: true,
             },
-            { label: 'Lý do nhập kho', value: reason },
-            { label: 'Nhập tại kho', value: toLabel },
+            { label: 'Lý do nhập kho', value: reason, wide: true },
+            //  Phiếu nhập: máy chủ để kho nhận ở `from_label` (kho của phiếu), `to_label` trống.
+            { label: 'Nhập tại kho', value: toLabel || data.from_label, wide: true },
           ],
         },
       ]
@@ -267,9 +279,9 @@ export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mod
         {
           rows: [
             { label: 'Họ tên người đề nghị', value: person(requester.name) },
+            { label: 'Phân loại', value: doc.reason_name },
             { label: 'Bộ phận', value: person(requester.department) },
             { label: 'Chức vụ', value: person(requester.position) },
-            { label: 'Phân loại', value: doc.reason_name },
             { label: 'Kho xuất', value: data.from_label },
             { label: 'Kho nhập', value: toLabel },
           ],
@@ -289,9 +301,9 @@ export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mod
         {
           title: 'II. Mục đích và nội dung',
           rows: [
-            { label: 'Nguyên nhân', value: doc.note },
-            { label: 'Thời gian', value: formatDate(doc.doc_date) },
-            { label: 'Nội dung', value: doc.cost_note },
+            { label: 'Nguyên nhân', value: doc.note, wide: true },
+            { label: 'Thời gian', value: formatDate(doc.doc_date), wide: true },
+            { label: 'Nội dung', value: doc.cost_note, wide: true },
           ],
         },
       ]
@@ -299,7 +311,7 @@ export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mod
       return [
         {
           rows: [
-            { label: 'Xuất bán cho', value: doc.counter_company_name },
+            { label: 'Xuất bán cho', value: doc.counter_company_name, wide: true },
             { label: 'Kho xuất', value: data.from_label },
             { label: 'Kho nhận', value: toLabel },
           ],
@@ -313,7 +325,7 @@ export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mod
             { label: 'Loại nhập xuất', value: doc.reason_name },
             { label: 'Từ kho con', value: data.from_label },
             { label: 'Sang kho con', value: toLabel },
-            { label: 'Lý do', value: reason },
+            { label: 'Lý do', value: reason, wide: true },
           ],
         },
       ]
@@ -321,10 +333,10 @@ export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mod
       return [
         {
           rows: [
-            { label: 'Kho', value: joinParts([data.from_label, toLabel !== data.from_label ? toLabel : ''], ' → ') },
+            { label: 'Kho', value: joinParts([data.from_label, toLabel !== data.from_label ? toLabel : ''], ' → '), wide: true },
             { label: 'Loại nhập xuất', value: doc.reason_name },
             { label: 'Phiếu gốc', value: doc.reverses_doc_no },
-            ...(tax ? [] : [{ label: 'Ghi chú', value: doc.note }]),
+            ...(tax ? [] : [{ label: 'Ghi chú', value: doc.note, wide: true }]),
           ],
         },
       ]
@@ -336,17 +348,34 @@ export function buildSourceLine(data: StockDocPrint): string {
   return joinParts([data.doc.source_code, data.doc.invoice_no && `HĐ ${data.doc.invoice_no}`]) || '..............................'
 }
 
+const HANDWRITTEN_DATE = 'Ngày ..... tháng ..... năm 20.....'
+
 /** Ngày ở chân tờ, trên ô ký: phiếu nháp và tờ nhập của bản đi đường để chấm viết tay. */
 export function buildSignDateLine(data: StockDocPrint, sheet: StockPrintSheet): string {
   const handwritten =
     data.doc.is_draft || (sheet.key === 'receipt' && data.doc.copy_kind === STOCK_PRINT_COPY_KIND_CODE.IN_TRANSIT)
-  //  Đọc thẳng chuỗi `YYYY-MM-DD`: qua `new Date` thì múi giờ có thể lùi một ngày.
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(data.doc.doc_date ?? '')
-  if (handwritten || !match) return 'Ngày ..... tháng ..... năm 20.....'
-  return `Ngày ${Number(match[3])} tháng ${Number(match[2])} năm ${match[1]}`
+  if (handwritten) return HANDWRITTEN_DATE
+  //  Tờ nhập ghi ngày nhận ở `date_line` (*Ngày nhận 16/12/2026*): chân tờ theo ngày đó. Không có thì ngày phiếu, đọc thẳng
+  //  chuỗi `YYYY-MM-DD` (qua `new Date` thì múi giờ có thể lùi một ngày).
+  const shown = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(sheet.date_line)
+  if (shown) return `Ngày ${Number(shown[1])} tháng ${Number(shown[2])} năm ${shown[3]}`
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(data.doc.doc_date ?? '')
+  return iso ? `Ngày ${Number(iso[3])} tháng ${Number(iso[2])} năm ${iso[1]}` : HANDWRITTEN_DATE
 }
 
-/** Tờ có in dòng giá trị bằng chữ không: có cột tiền và có tổng. */
-export function hasAmountInWords(columns: PrintColumnView[], sheet: StockPrintSheet): boolean {
-  return columns.some((column) => column.key === 'amount') && toNumber(sheet.total_amount) !== null
+/** Mẫu có dòng tiền bằng chữ (mục 13.7): mẫu 1, 2, 6, 7. Mẫu 3, 4, 8 chân là *Tổng cộng*; mẫu 5 tiền bán. */
+const AMOUNT_IN_WORDS_TEMPLATES: ReadonlySet<number> = new Set([
+  TPL.ISSUE_REQUEST,
+  TPL.RECEIPT_REQUEST,
+  TPL.TRANSIT_PAIR,
+  TPL.SCRAP_TRANSFER,
+])
+
+/** Tờ có in dòng giá trị bằng chữ không: mẫu có dòng này, có cột tiền và có tổng. */
+export function hasAmountInWords(columns: PrintColumnView[], sheet: StockPrintSheet, template: number): boolean {
+  return (
+    AMOUNT_IN_WORDS_TEMPLATES.has(template) &&
+    columns.some((column) => column.key === 'amount') &&
+    toNumber(sheet.total_amount) !== null
+  )
 }

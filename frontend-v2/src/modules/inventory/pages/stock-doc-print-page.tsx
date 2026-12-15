@@ -88,13 +88,15 @@ export function StockDocPrintPage() {
   const printMode = resolveCommonPrintMode(mode)
   const valueAllowed = data.value_toggle.allowed
   const showValue = valueAllowed && (showValueParam ?? data.value_toggle.default_on)
-  const templates = data.templates.length ? data.templates : [data.template]
+  //  Ô chọn phải có mẫu đang in, kể cả khi máy chủ quên đưa nó vào `templates` (không thì ô chọn trống).
+  const templates = data.templates.includes(data.template) ? data.templates : [data.template, ...data.templates]
 
   function handleChoice(value: string) {
     const choice = decodeStockPrintChoice(value)
     if (!choice) return
     const next = new URLSearchParams(searchParams)
-    next.set(TEMPLATE_PARAM, String(choice.template))
+    //  Chỉ ghi mẫu phiếu khi đổi mẫu thật: đổi chế độ của cùng mẫu giữ nguyên URL nên công tắc *In giá* giữ lựa chọn.
+    if (choice.template !== data?.template) next.set(TEMPLATE_PARAM, String(choice.template))
     if (choice.mode === DEFAULT_PRINT_TEMPLATE) next.delete(PRINT_TEMPLATE_PARAM)
     else next.set(PRINT_TEMPLATE_PARAM, choice.mode)
     setSearchParams(next, { replace: true })
@@ -127,7 +129,7 @@ export function StockDocPrintPage() {
           <label className="flex items-center gap-2 text-[13px] font-medium whitespace-nowrap">
             Mẫu in:
             <Select value={encodeStockPrintChoice(data.template, mode)} onValueChange={handleChoice}>
-              <SelectTrigger className="h-9 w-[340px] bg-card" aria-label="Mẫu in">
+              <SelectTrigger className="h-9 w-[520px] max-w-full bg-card" aria-label="Mẫu in">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
