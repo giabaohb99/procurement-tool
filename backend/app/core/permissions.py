@@ -216,6 +216,9 @@ ENTITIES = [
     "stock",
     # `stock_value`: được thấy cột tiền (giá bình quân, giá trị tồn, giá trên phiếu xuất và phiếu chuyển).
     "stock_value",
+    # `stock_scrap`: chỉ `cancel` = hủy phiếu đã đưa hàng vào kho con Hủy (phase-02 mục 11.5, chủ dự án chốt 15/12/2026). Đi kèm
+    # `stock_doc.cancel`; thủ kho thường không có. Chỉ cột công ty: phạm vi công ty / tất cả.
+    "stock_scrap",
     # `legal_name`: pháp lý sản phẩm (duoc-CR-812) — tên pháp lý, hồ sơ, bên, giấy tờ, phạm vi; `write` = gắn tên cho mã.
     # `product.read` là quyền của mọi tài khoản nên KHÔNG gác pháp lý bằng `product` (sẽ mở cả bản quét giấy tờ).
     "legal_name",
@@ -335,6 +338,7 @@ ENTITY_LABELS = {
     "stock_doc": "Kho sản xuất › Phiếu kho",
     "stock": "Kho sản xuất › Tồn và sổ kho",
     "stock_value": "Kho sản xuất › Giá trị kho",
+    "stock_scrap": "Kho sản xuất › Hủy phiếu chuyển hủy đã xác nhận",
     "legal_name": "Pháp lý sản phẩm (tên, hồ sơ, giấy tờ)",
     "bom": "Định mức sản phẩm (mọi tầng, kể cả công thức ruột)",
     "supplier_license": "Giấy phép nơi gia công (và đánh dấu hợp đồng gia công)",

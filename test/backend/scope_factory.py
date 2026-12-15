@@ -111,6 +111,7 @@ ENTITY_MODEL_PATHS = {
     "stock_doc": ("app.modules.stock.model", "StockDoc"),
     "stock": ("app.modules.stock.model", "StockBalance"),
     "stock_value": ("app.modules.stock.model", "StockBalance"),
+    "stock_scrap": ("app.modules.stock.model", "StockDoc"),   # phase-02 mục 11.5
 }
 
 

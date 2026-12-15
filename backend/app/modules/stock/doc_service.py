@@ -622,4 +622,8 @@ def serialize_doc(db: Session, doc: StockDoc, show_value: bool, hide_stock: bool
             item.update(dict.fromkeys(MONEY_LINE_KEYS))
         out_lines.append(item)
     row["lines"] = out_lines
+    #  phase-02 (bao-CR-810) mục 6: khối `transit` (`schema.TransitBlockOut`, phiếu gửi / phiếu nhận) và `review`
+    #  (`schema.ReviewBlockOut`, phiên duyệt mới nhất). Bước 0 chỉ chốt khóa; phần A và phần duyệt điền số.
+    row["transit"] = None
+    row["review"] = None
     return row
