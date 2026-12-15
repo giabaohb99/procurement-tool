@@ -68,6 +68,7 @@ ENTITY_MODEL_PATHS: dict[str, tuple[str, str]] = {
     "stock_doc": ("app.modules.stock.model", "StockDoc"),
     "stock": ("app.modules.stock.model", "StockBalance"),
     "stock_value": ("app.modules.stock.model", "StockBalance"),
+    "stock_scrap": ("app.modules.stock.model", "StockDoc"),   # phase-02 mục 11.5: hủy phiếu chuyển hủy, đo trên phiếu kho
 }
 
 

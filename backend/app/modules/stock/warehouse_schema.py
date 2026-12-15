@@ -15,7 +15,7 @@ Quy ước chung của mọi bản trả về ở đây:
   màn này nhận tham số `company_id`. Số theo công ty lấy công ty của dòng tồn, không lấy của kho.
 - Tên số theo plan bản 0.4 mục 3.1: *Đang tới* `arriving_qty`, *Thiếu so với mức* `short_qty`, *Cần đặt thêm* `reorder_qty`.
 """
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -531,17 +531,5 @@ class ItemDetailOut(BaseModel):
     can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
-# ════════════════════════════ Màn 6 (đợt 2): nhận phiếu chuyển hai bước ════════════════════════════
-
-class ReceiveLineIn(BaseModel):
-    line_id: RefId                              # dòng của phiếu chuyển
-    received_qty: Decimal = Field(max_digits=18, decimal_places=3, ge=0)
-    to_sub_id: RefId | None = None              # trống: kho con đích ghi trên phiếu
-    shortage_action: Literal["in_transit", "loss", "defect"] | None = None   # bắt buộc khi nhận thiếu
-
-
-class ReceiveIn(BaseModel):
-    """`POST /api/stock/docs/{id}/receive`."""
-
-    lines: list[ReceiveLineIn] = Field(min_length=1, max_length=2000)
-    note: Str255 = ""
+#  Màn 6 (đợt 2) nhận phiếu chuyển hai bước: hợp đồng ở `stock/schema.py` (`TransitReceiveIn`, phase-02 mục 6), thay khung
+#  `ReceiveIn` cũ của phase-01 (chưa đường nào dùng, 15/12/2026).

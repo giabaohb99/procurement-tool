@@ -237,15 +237,15 @@ def test_nt07_nap_du_37_loai_nhap_xuat_chu_tieng_viet_dung_va_chay_lai_khong_che
     from app.modules.stock.model import StockReason
     from app.modules.stock.reason_seed import SYSTEM_REASONS, ensure_stock_reasons
 
-    assert ensure_stock_reasons(db) == 37
+    assert ensure_stock_reasons(db) == 38      # 37 loại gốc + CHUYEN_HUY (phase-02 mục 11.3, 15/12/2026)
     db.commit()
     assert ensure_stock_reasons(db) == 0
 
     rows = {r.code: r for r in db.query(StockReason).all()}
-    assert len(rows) == 37 == len(SYSTEM_REASONS)
+    assert len(rows) == 38 == len(SYSTEM_REASONS)
     assert all(r.is_system for r in rows.values())
     by_type = {t: sum(1 for r in rows.values() if r.doc_type == int(t)) for t in StockDocType}
-    assert by_type == {StockDocType.RECEIPT: 13, StockDocType.ISSUE: 12, StockDocType.TRANSFER: 7, StockDocType.ADJUSTMENT: 5}
+    assert by_type == {StockDocType.RECEIPT: 13, StockDocType.ISSUE: 12, StockDocType.TRANSFER: 8, StockDocType.ADJUSTMENT: 5}
     assert rows["NHAP_DAU"].name == "Nhập tồn ban đầu" and rows["NHAP_DAU"].report_group == 1
     assert rows["XUAT_HAO"].name == "Xuất hao hụt, đổ bỏ" and rows["XUAT_HAO"].is_loss
     assert {c for c, r in rows.items() if r.is_zero_cost} == {"NHAP_TANG", "NHAP_TP_CK", "NHAP_MAU"}

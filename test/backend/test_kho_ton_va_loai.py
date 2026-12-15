@@ -29,7 +29,7 @@ def test_loai_nhap_xuat_loc_theo_loai_phieu_va_dang_dung(db, world, client_as):
     build_stock_env(db)
     client = client_as(_grant(world, "a1", doc=True))
     data = client.get("/api/stock/reasons").json()["data"]
-    assert data["total"] == 37
+    assert data["total"] == 38      # thêm CHUYEN_HUY (phase-02 mục 11.3)
     xuat = client.get("/api/stock/reasons", params={"doc_type": 2, "is_active": 1}).json()["data"]["items"]
     assert xuat and all(r["doc_type"] == 2 and r["is_active"] for r in xuat)
     assert xuat[0]["doc_type_label"] == "Phiếu xuất"

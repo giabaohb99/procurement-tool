@@ -294,7 +294,11 @@ _SYS_ENTITIES = {"user", "role", "setting", "backup", "help_article", "mailbox",
                  "bom",
                  #  bao-CR-818: giấy phép nơi gia công + đánh dấu hợp đồng gia công — việc phòng Sản xuất; Quản lý thu mua
                  #  không tự nhận. Vai trò mẫu `stock_coordinator` / `stock_manager` có sẵn, người khác tick tay.
-                 "supplier_license"}
+                 "supplier_license",
+                 #  bao-CR-810 phase-02 mục 11.5 (chủ dự án chốt 15/12/2026): hủy phiếu đã đưa hàng vào kho con Hủy là đưa hàng
+                 #  chờ tiêu hủy trở lại dùng — chỉ quản lý kho. Lọt vào _PUR_MANAGER_PERMS là Quản lý thu mua tự hủy được
+                 #  phiếu chuyển hủy toàn hệ (bản rà lượt 2 N-d). Vai `stock_manager` có sẵn, người khác tick tay.
+                 "stock_scrap"}
 _PUR_MANAGER_PERMS = {e: (_ALL_ACTIONS, "all") for e in ENTITIES if e not in _SYS_ENTITIES}
 
 STD_ROLES = {
@@ -817,6 +821,7 @@ STD_ROLES["stock_manager"] = {"name": "Kho sản xuất — Quản lý sản xu�
     "stock_doc": (["read", "create", "write", "delete", "approve", "cancel", "print", "export"], "company"),
     "stock": (["read", "export", "write", "approve"], "company"),
     "stock_value": (["read"], "company"),
+    "stock_scrap": (["cancel"], "company"),      # phase-02 mục 11.5: hủy phiếu chuyển hủy đã xác nhận
     **_STOCK_CATALOG_READS,
     "supplier_license": (["read", "create", "write", "delete"], "all"),
     "contract": (["read", "create"], "company"),

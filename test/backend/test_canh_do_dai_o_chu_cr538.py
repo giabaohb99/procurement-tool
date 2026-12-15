@@ -73,8 +73,9 @@ TARGETS: dict[str, list[str]] = {
     "stock.StockDocLineIn": ["StockDocLine"],
     #  bao-CR-810 phần A: ghi nhận nội bộ (D15) và nhận phiếu chuyển lập phiếu kho; kho vật lý / kho con ghi `tab_warehouse` của
     #  phân hệ catalog; *Lần nhận mới* ghi lần giao của ĐMH. Tên có dấu chấm là model của phân hệ khác (`_target_model`).
-    "stock.InternalMoveIn": ["StockDoc"], "stock.ReceiveIn": ["StockDoc"],
-    "stock.InternalMoveLineIn": ["StockDocLine"], "stock.ReceiveLineIn": ["StockDocLine"],
+    "stock.InternalMoveIn": ["StockDoc"], "stock.TransitReceiveIn": ["StockDoc"], "stock.ScrapDraftIn": ["StockDoc"],
+    "stock.InternalMoveLineIn": ["StockDocLine"], "stock.TransitReceiveLineIn": ["StockDocLine"],
+    "stock.ScrapDraftLineIn": ["StockDocLine"], "stock.ConfirmLineIn": ["StockDocLine"],
     **{f"stock.{n}": ["catalog.Warehouse"] for n in ("_SiteContact", "SiteCreate", "SiteUpdate", "SiteSubIn", "SubCreate",
                                                       "SubUpdate")},
     "stock.NewDeliveryIn": ["purchase_order.PODelivery"],

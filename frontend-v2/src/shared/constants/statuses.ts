@@ -647,6 +647,18 @@ export const STOCK_PERIOD_STATUS: readonly StatusOption[] = [
   {"value": "2", "label": "Đã chốt", "sort_order": 2, "is_terminal": false, "is_exception": false},
 ]
 
+/** Mẫu in phiếu kho */
+export const STOCK_PRINT_TEMPLATE: readonly StatusOption[] = [
+  {"value": "1", "label": "Phiếu đề nghị xuất kho", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Phiếu đề nghị nhập kho", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Phiếu đề nghị chuyển kho", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Phiếu đề nghị đưa vào chi phí", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Phiếu đề nghị xuất bán hàng nội bộ", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "6", "label": "Bộ phiếu xuất kho và phiếu nhập kho", "sort_order": 6, "is_terminal": false, "is_exception": false},
+  {"value": "7", "label": "Phiếu chuyển hàng chờ hủy / hàng lỗi", "sort_order": 7, "is_terminal": false, "is_exception": false},
+  {"value": "8", "label": "Phiếu kho (mẫu chung)", "sort_order": 8, "is_terminal": false, "is_exception": false},
+]
+
 /** Nhóm báo cáo xuất nhập tồn */
 export const STOCK_REPORT_GROUP: readonly StatusOption[] = [
   {"value": "1", "label": "Đầu kỳ", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -709,6 +721,20 @@ export const TRANSFER_KIND: readonly StatusOption[] = [
   {"value": "0", "label": "Chuyển thường", "sort_order": 0, "is_terminal": false, "is_exception": false},
   {"value": "1", "label": "Ghi nhận nội bộ", "sort_order": 1, "is_terminal": false, "is_exception": false},
   {"value": "2", "label": "Chuyển lỗi / hủy", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Gửi đi (hai bước)", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Nhận chuyển tới", "sort_order": 4, "is_terminal": false, "is_exception": false},
+]
+
+/** Cách xử lý phần còn thiếu khi nhận hàng */
+export const TRANSIT_SHORTAGE_ACTION: readonly StatusOption[] = [
+  {"value": "1", "label": "Vẫn còn đang đi", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Hao hụt", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái chuyến của phiếu gửi */
+export const TRANSIT_STATE: readonly StatusOption[] = [
+  {"value": "1", "label": "Đang vận chuyển", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Đã nhận đủ", "sort_order": 2, "is_terminal": false, "is_exception": false},
 ]
 
 /** Chức năng được bấm */
@@ -1283,6 +1309,18 @@ export const STOCK_PERIOD_STATUS_CODE = {
   CLOSED: 2,
 } as const
 
+/** Mẫu in phiếu kho — khóa → mã gửi lên backend. */
+export const STOCK_PRINT_TEMPLATE_CODE = {
+  ISSUE_REQUEST: 1,
+  RECEIPT_REQUEST: 2,
+  TRANSFER_REQUEST: 3,
+  EXPENSE_REQUEST: 4,
+  INTERNAL_SALE: 5,
+  TRANSIT_PAIR: 6,
+  SCRAP_TRANSFER: 7,
+  GENERIC: 8,
+} as const
+
 /** Nhóm báo cáo xuất nhập tồn — khóa → mã gửi lên backend. */
 export const STOCK_REPORT_GROUP_CODE = {
   OPENING: 1,
@@ -1337,6 +1375,20 @@ export const TRANSFER_KIND_CODE = {
   NORMAL: 0,
   INTERNAL: 1,
   TO_DEFECT: 2,
+  SEND: 3,
+  RECEIVE: 4,
+} as const
+
+/** Cách xử lý phần còn thiếu khi nhận hàng — khóa → mã gửi lên backend. */
+export const TRANSIT_SHORTAGE_ACTION_CODE = {
+  IN_TRANSIT: 1,
+  LOSS: 2,
+} as const
+
+/** Trạng thái chuyến của phiếu gửi — khóa → mã gửi lên backend. */
+export const TRANSIT_STATE_CODE = {
+  IN_TRANSIT: 1,
+  RECEIVED: 2,
 } as const
 
 /** Chức năng được bấm — khóa → mã gửi lên backend. */
@@ -1578,6 +1630,7 @@ export const STATUS_SETS = {
   stock_doc_type: STOCK_DOC_TYPE,
   stock_owner: STOCK_OWNER,
   stock_period_status: STOCK_PERIOD_STATUS,
+  stock_print_template: STOCK_PRINT_TEMPLATE,
   stock_report_group: STOCK_REPORT_GROUP,
   stock_source_type: STOCK_SOURCE_TYPE,
   sub_warehouse_kind: SUB_WAREHOUSE_KIND,
@@ -1585,6 +1638,8 @@ export const STATUS_SETS = {
   supplier_legal_type: SUPPLIER_LEGAL_TYPE,
   supplier_license_type: SUPPLIER_LICENSE_TYPE,
   transfer_kind: TRANSFER_KIND,
+  transit_shortage_action: TRANSIT_SHORTAGE_ACTION,
+  transit_state: TRANSIT_STATE,
   ui_action: UI_ACTION,
   ui_app: UI_APP,
   ui_event_type: UI_EVENT_TYPE,

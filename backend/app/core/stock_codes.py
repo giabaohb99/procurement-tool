@@ -60,6 +60,35 @@ class TransferKind(IntEnum):
     NORMAL = 0       # chuyển thường: nháp, xác nhận như mọi phiếu
     INTERNAL = 1     # ghi nhận nội bộ: máy lập và xác nhận ngay, không duyệt, không in, không bắt lý do; danh sách ẩn mặc định
     TO_DEFECT = 2    # chuyển lỗi / hủy: đưa hàng vào kho con Lỗi hoặc Hủy; có số, bắt ghi lý do, in được
+    SEND = 3         # phiếu gửi (phase-02 mục 4): giữa hai kho vật lý thường, hàng sang kho con Đang vận chuyển; máy đặt
+    RECEIVE = 4      # phiếu nhận (phase-02 mục 4): ra khỏi Đang vận chuyển vào kho đến, chỉ lập bằng nút Nhận hàng; máy đặt
+
+
+class TransitShortageAction(IntEnum):
+    """Cách xử lý phần còn thiếu khi nhận hàng của phiếu gửi (phase-02 mục 8). Không lưu: tham số của đường *Nhận hàng*."""
+
+    IN_TRANSIT = 1   # vẫn còn đang đi: không lập gì, phần đó ở lại Đang vận chuyển
+    LOSS = 2         # hao hụt: máy lập phiếu xuất loại XUAT_HAO ở kho con Đang vận chuyển
+
+
+class TransitState(IntEnum):
+    """Trạng thái tính ra của phiếu gửi đã xác nhận (phase-02 mục 4). Không lưu: máy tính, trả kèm phiếu gửi."""
+
+    IN_TRANSIT = 1   # còn ít nhất một dòng có số còn phải nhận lớn hơn 0
+    RECEIVED = 2     # mọi dòng còn 0
+
+
+class StockPrintTemplate(IntEnum):
+    """Mẫu in phiếu kho (phase-02 mục 13.2). Không lưu: tham số `template` của trang in. Bộ số này KHÁC bộ số của tệp 04."""
+
+    ISSUE_REQUEST = 1      # phiếu đề nghị xuất kho
+    RECEIPT_REQUEST = 2    # phiếu đề nghị nhập kho
+    TRANSFER_REQUEST = 3   # phiếu đề nghị chuyển kho
+    EXPENSE_REQUEST = 4    # phiếu đề nghị đưa vào chi phí
+    INTERNAL_SALE = 5      # phiếu đề nghị xuất bán hàng nội bộ
+    TRANSIT_PAIR = 6       # bộ phiếu xuất kho và phiếu nhập kho (chuyển giữa hai kho vật lý)
+    SCRAP_TRANSFER = 7     # phiếu chuyển hàng chờ hủy / hàng lỗi
+    GENERIC = 8            # phiếu kho (mẫu chung)
 
 
 class StockDocStatus(IntEnum):
@@ -187,6 +216,26 @@ TRANSFER_KIND_LABELS = {
     TransferKind.NORMAL: "Chuyển thường",
     TransferKind.INTERNAL: "Ghi nhận nội bộ",
     TransferKind.TO_DEFECT: "Chuyển lỗi / hủy",
+    TransferKind.SEND: "Gửi đi (hai bước)",
+    TransferKind.RECEIVE: "Nhận chuyển tới",
+}
+TRANSIT_SHORTAGE_ACTION_LABELS = {
+    TransitShortageAction.IN_TRANSIT: "Vẫn còn đang đi",
+    TransitShortageAction.LOSS: "Hao hụt",
+}
+TRANSIT_STATE_LABELS = {
+    TransitState.IN_TRANSIT: "Đang vận chuyển",
+    TransitState.RECEIVED: "Đã nhận đủ",
+}
+STOCK_PRINT_TEMPLATE_LABELS = {
+    StockPrintTemplate.ISSUE_REQUEST: "Phiếu đề nghị xuất kho",
+    StockPrintTemplate.RECEIPT_REQUEST: "Phiếu đề nghị nhập kho",
+    StockPrintTemplate.TRANSFER_REQUEST: "Phiếu đề nghị chuyển kho",
+    StockPrintTemplate.EXPENSE_REQUEST: "Phiếu đề nghị đưa vào chi phí",
+    StockPrintTemplate.INTERNAL_SALE: "Phiếu đề nghị xuất bán hàng nội bộ",
+    StockPrintTemplate.TRANSIT_PAIR: "Bộ phiếu xuất kho và phiếu nhập kho",
+    StockPrintTemplate.SCRAP_TRANSFER: "Phiếu chuyển hàng chờ hủy / hàng lỗi",
+    StockPrintTemplate.GENERIC: "Phiếu kho (mẫu chung)",
 }
 STOCK_DOC_STATUS_LABELS = {
     StockDocStatus.DRAFT: "Nháp",
@@ -262,6 +311,10 @@ WAREHOUSE_LEVEL_SET = _set("warehouse_level", "Cấp kho", WAREHOUSE_LEVEL_LABEL
 SUB_WAREHOUSE_KIND_SET = _set("sub_warehouse_kind", "Loại kho con", SUB_WAREHOUSE_KIND_LABELS)
 STOCK_DOC_TYPE_SET = _set("stock_doc_type", "Loại phiếu kho", STOCK_DOC_TYPE_LABELS)
 TRANSFER_KIND_SET = _set("transfer_kind", "Kiểu phiếu chuyển", TRANSFER_KIND_LABELS)
+TRANSIT_SHORTAGE_ACTION_SET = _set("transit_shortage_action", "Cách xử lý phần còn thiếu khi nhận hàng",
+                                   TRANSIT_SHORTAGE_ACTION_LABELS)
+TRANSIT_STATE_SET = _set("transit_state", "Trạng thái chuyến của phiếu gửi", TRANSIT_STATE_LABELS)
+STOCK_PRINT_TEMPLATE_SET = _set("stock_print_template", "Mẫu in phiếu kho", STOCK_PRINT_TEMPLATE_LABELS)
 STOCK_DOC_STATUS_SET = _set("stock_doc_status", "Trạng thái phiếu kho", STOCK_DOC_STATUS_LABELS)
 STOCK_OWNER_SET = _set("stock_owner", "Chủ hàng", STOCK_OWNER_LABELS)
 STOCK_SOURCE_TYPE_SET = _set("stock_source_type", "Chứng từ gốc của phiếu kho", STOCK_SOURCE_TYPE_LABELS)

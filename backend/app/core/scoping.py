@@ -392,6 +392,9 @@ SCOPE_FIELDS = {
     "stock_doc":        {"company": "company_id", "owner": "created_by"},
     "stock":            {"company": "company_id"},
     "stock_value":      {"company": "company_id"},
+    #  phase-02 mục 11.5: quyền hủy phiếu chuyển hủy đo trên PHIẾU KHO theo pháp nhân đứng tên phiếu. Không có cột người lập:
+    #  phạm vi *của mình* không có nghĩa, chỉ dùng công ty / tất cả.
+    "stock_scrap":      {"company": "company_id"},
     #  duoc-CR-812: pháp lý sản phẩm — dữ liệu gốc dùng chung mọi pháp nhân (tên pháp lý gắn mã, mà mã là PUBLIC); giấu thì
     #  tắt bằng QUYỀN `legal_name.read` (chỉ `admin` có sẵn), không bằng phạm vi.
     "legal_name":       PUBLIC,
