@@ -336,7 +336,7 @@ Phần máy chủ của [chức năng 03](../chuc-nang/03-thu-kho-nhan-hang-theo
 | `app/core/stock_codes.py` | Thêm sáu bộ mã: `DeliverySource`, `PoSyncMode`, `ReceiptDeltaDirection`, `ReceiptDeltaCause`, `ReceiptDeltaState`, `ReceiptState` (máy tính, không lưu) |
 | `catalog/model.py`, `schema.py` | Cột `is_defect`, `alias` của kho; lớp `WarehouseKeeper` |
 | `catalog/warehouse_rules.py` | `get_keeper_scopes`, `get_keeper_warehouse_ids` (kho được gán, kho con, kho lỗi cùng kho tổng; lọc công ty), `before_delete_warehouse` |
-| `catalog/keeper_controller.py` | Ba đường gán thủ kho dưới `/api/warehouses/{id}/keepers` (quyền `role.read` / `role.write`) |
+| `catalog/keeper_controller.py` | Ba đường gán thủ kho dưới `/api/warehouses/{id}/keepers` (quyền `role.read` / `role.write`); `GET /api/warehouses/mine` kho của thủ kho cho ô chọn phiếu kho (`stock_doc.read`, router này đăng ký trước danh mục kho chung) |
 | `goods_receipt/receiving_service.py` | Ai thấy đơn nào (kho được giao HỢP phạm vi `goods_receipt`), danh sách, ô lọc, ghi lần nhận bốn bước (khóa đơn, lập phiếu nháp mã 2, xác nhận, đồng bộ), kho chưa bật sổ cộng thẳng vào lần giao, hủy lần nhận, sửa / xóa lần giao, thử ghi lại sổ kho, bỏ qua phần chờ |
 | `goods_receipt/receiving_serializer.py`, `receiving_schema.py`, `receiving_controller.py` | Dữ liệu ra bằng danh sách trắng (không giá), dữ liệu vào có trần độ dài, chín đường `/api/goods-receipt/...` |
 | `stock/receipt_delta.py` | Chụp số nhận của ĐMH trước khi sửa (`snapshot`) và ghi phần chênh chờ sang sổ kho (`capture`) |

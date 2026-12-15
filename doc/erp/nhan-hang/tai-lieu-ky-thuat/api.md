@@ -41,7 +41,9 @@ ra dựng bằng DANH SÁCH TRẮNG ở `goods_receipt/receiving_serializer.py`:
   receipt_state` (bộ mã `receipt_state`: 1 chờ nhận, 2 nhận một phần, 3 đã nhận đủ). `message` khi danh sách rỗng, người xem chưa
   được giao kho nào và không có phạm vi `goods_receipt` rộng hơn *Của mình*.
 - **Ô lọc** (`GET /filter-options`): `{my_warehouses, warehouses, companies[{id, name}], brands[{id, name}]}`; kho gồm `id, code,
-  name, is_defect, parent_id, uses_stock_ledger, company_id`; thương hiệu `id` 0 là *Dùng chung*. Người không có phạm vi rộng: kho,
+  name, is_defect, parent_id, parent_name, uses_stock_ledger, company_id` (`parent_name` là tên kho vật lý cha, kho không có cha là
+  chuỗi rỗng; giao diện ghi *Kho vật lý › Kho con*; `my_warehouses` của chi tiết đơn cùng khuôn); thương hiệu `id` 0 là *Chưa có
+  thương hiệu (nhập kho là DEGO)*. Người không có phạm vi rộng: kho,
   thương hiệu chỉ lấy từ dòng, lần giao thuộc kho mình.
 - **Chi tiết** (`GET /purchase-orders/{po_id}`): đầu đơn (`id, code, misa_code, supplier_*, company_id, company_name, order_date,
   nspt, status, can_write, write_reasons, show_retry`), `items[]` (`id, product_code, product_name, spec, brand_id, brand_name,
@@ -82,5 +84,6 @@ mới nhất trước.
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 15/12/2026 | bao-CR-810 (A1 giao) | Kho ở `my_warehouses` (chi tiết đơn, ô lọc) và `warehouses` (ô lọc) thêm `parent_name`: tên kho vật lý cha, không có cha là chuỗi rỗng. Một hàm dựng dòng kho chung `receiving_service.warehouse_row` |
 | 12/12/2026 | bao-CR-810 | Thêm chín đường màn thủ kho nhận hàng theo ĐMH (`receiving_controller.py`) |
 | 03/11/2026 | bao-CR-712 | Dựng bản đầu từ mã |
