@@ -204,7 +204,7 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
     cung cấp, người lập (`created_by`), `warehouse_id` (kho xuất, kho nhận hoặc kho đến thật của phiếu gửi qua Đang vận chuyển), `date_from` / `date_to` theo ngày của phiếu, `q` tìm theo số phiếu,
     số chứng từ gốc, số hóa đơn, `transfer_kind`. Không gửi `transfer_kind` thì ẩn phiếu *ghi nhận nội bộ* (D15); sổ vẫn có dòng.
     phase-02 (thẻ *Đang vận chuyển*): `dest_site_id` (phiếu có kho đến thuộc kho vật lý này), `transit_state` (`TransitState`,
-    chỉ phiếu gửi; phần A mới lọc). Mỗi dòng có `transit_state`, `transit_days` (null ngoài phiếu gửi); `counts.in_transit` là số
+    chỉ phiếu gửi; phần A mới lọc); `status=2` không kèm `transit_state` thì bỏ phiếu gửi còn hàng trên đường. Mỗi dòng có `transit_state`, `transit_days` (null ngoài phiếu gửi); `counts.in_transit` là số
     phiếu gửi còn hàng trên đường trong phạm vi (null tới khi phần A xong).
     `scope_message`: *Chưa được giao kho nào* khi mọi quyền đọc `stock_doc` là *của mình*, chưa gán kho và chưa lập phiếu nào
     (không xét ô lọc, để câu không bật tắt theo bộ lọc); còn lại null.
@@ -224,6 +224,9 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
         query = query.filter(StockDoc.transfer_kind == int(TransferKind.SEND), StockDoc.reverses_doc_id.is_(None),
                              StockDoc.status == int(StockDocStatus.POSTED),
                              StockDoc.id.in_(moving) if transit_state == "1" else StockDoc.id.notin_(moving))
+    elif (params.get("status") or "").strip() == str(int(StockDocStatus.POSTED)):
+        #  Thẻ *Đã xác nhận* không liệt kê phiếu gửi còn hàng trên đường: chúng ở thẻ *Đang vận chuyển* (bản rà phần A, N1).
+        query = query.filter(StockDoc.id.notin_(transit_service.in_transit_send_ids(db)))
     dest_site_id = (params.get("dest_site_id") or "").strip()
     if dest_site_id.isdigit():
         from app.modules.catalog.model import Warehouse
@@ -474,9 +477,11 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: Back
     doc = _load(db, doc_id, user, "approve")
     code, company_id = doc.code, doc.company_id
     actual = {ln.line_id: (ln.qty, ln.entry_qty) for ln in data.lines} if data.lines else None
+    #  Đọc người dùng TRƯỚC commit (bản rà phần A, C1): sau commit đọc `user.id` là một câu SELECT, ở MySQL lập ảnh đọc trước khóa.
+    actor_id, may_backdate = user.id, _may_backdate(db, user)
     db.commit()      # đóng giao dịch đọc: hàm xác nhận phải bắt đầu ở một giao dịch mới để thấy dữ liệu mới nhất
-    result = posting_service.post_stock_doc(db, doc_id, user.id, acknowledged=data.acknowledged,
-                                            may_backdate=_may_backdate(db, user), actual_qty=actual)
+    result = posting_service.post_stock_doc(db, doc_id, actor_id, acknowledged=data.acknowledged,
+                                            may_backdate=may_backdate, actual_qty=actual)
     _hide_stock(db, user, company_id, result)
     if result.errors:
         return _blocked(result)
@@ -507,8 +512,9 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
     doc = _load(db, doc_id, user, "cancel")
     code, on_date = doc.doc_no or doc.code, (doc.doc_date if data.use_original_date else None)
     company_id = doc.company_id
+    actor_id = user.id           # trước commit (bản rà phần A, C1)
     db.commit()
-    result = posting_service.cancel_stock_doc(db, doc_id, user.id, data.reason, on_date)
+    result = posting_service.cancel_stock_doc(db, doc_id, actor_id, data.reason, on_date)
     _hide_stock(db, user, company_id, result)
     if not result.posted:
         return _blocked(result)
@@ -555,8 +561,9 @@ def receive_transit_doc(doc_id: int, data: TransitReceiveIn, background_tasks: B
     if why:
         raise HTTPException(403, why)
     code, company_id = send.doc_no or send.code, send.company_id
+    actor_id, may_backdate = user.id, _may_backdate(db, user)     # trước commit (bản rà phần A, C1)
     db.commit()      # giao dịch mới: câu đầu tiên là khóa đầu phiếu gửi (mục 6 bước 2)
-    result = transit_receive_service.receive(db, doc_id, data, user.id, may_backdate=_may_backdate(db, user))
+    result = transit_receive_service.receive(db, doc_id, data, actor_id, may_backdate=may_backdate)
     if not result.posted:
         blocked = posting_service.PostResult(posted=False, errors=result.errors, warnings=result.warnings)
         _hide_stock(db, user, company_id, blocked)

@@ -388,18 +388,24 @@ def apply_sub_conditions(db: Session, doc: StockDoc) -> None:
     """bao-CR-810 phần A (plan mục 2.3, C3): loại kho con quyết định tình trạng của dòng; người dùng không chọn tay.
 
     Phiếu nhập, xuất, điều chỉnh: `condition` theo kho của phiếu. Phiếu chuyển: `condition` theo kho đi, `to_condition` theo kho
-    nhận; kho nhận là Đang vận chuyển thì giữ tình trạng của dòng. Kho cũ chưa xếp loại giữ nguyên như trước.
+    nhận; kho nhận là Đang vận chuyển thì `to_condition` = `condition` (hàng đi đường giữ tình trạng ở kho đi; không giữ tình trạng
+    nhận của Kho đến cũ khi đổi Kho đến, bản rà phần A N2). Kho cũ chưa xếp loại giữ nguyên như trước.
     """
+    from .warehouse_tree import is_transit_sub
+
     if int(doc.status) != int(StockDocStatus.DRAFT):
         return
     source = db.get(Warehouse, doc.warehouse_id) if doc.warehouse_id else None
     target = db.get(Warehouse, doc.to_warehouse_id) if doc.to_warehouse_id else None
     is_transfer = int(doc.doc_type) == int(StockDocType.TRANSFER)
+    into_transit = is_transfer and is_transit_sub(db, target)
     for line in db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all():
         derived = _derived(db, source, line.condition)
         if derived is not None:
             line.condition = derived
-        if is_transfer:
+        if into_transit:
+            line.to_condition = line.condition
+        elif is_transfer:
             to_derived = _derived(db, target, line.to_condition or line.condition)
             line.to_condition = to_derived if to_derived is not None else (line.to_condition or line.condition)
     db.flush()
@@ -447,11 +453,14 @@ LEAVE_TRANSIT_ONLY_BY_RECEIVE = "Phiếu ra khỏi Đang vận chuyển chỉ l�
 
 
 def is_receive_made(db: Session, doc: StockDoc) -> bool:
-    """Dấu *lập bằng nút Nhận hàng* (phase-02 mục 5.1, bản rà N4): chứng từ gốc là phiếu kho khác và kho đi là kho con của Đang
-    vận chuyển. Không thêm cột."""
+    """Dấu *lập bằng nút Nhận hàng* (phase-02 mục 5.1, bản rà N4): phiếu chuyển / phiếu xuất có chứng từ gốc là phiếu kho khác và
+    kho đi là kho con của Đang vận chuyển. Phiếu điều chỉnh giá trị trỏ phiếu gửi KHÔNG phải phiếu nhận (bản rà phần A, C2).
+    Không thêm cột."""
+    from .transit_service import FOLLOWUP_TYPES
     from .warehouse_tree import is_transit_sub
 
-    if int(doc.source_type or 0) != int(StockSourceType.STOCK_DOC) or not doc.warehouse_id:
+    if (int(doc.source_type or 0) != int(StockSourceType.STOCK_DOC) or not doc.warehouse_id
+            or int(doc.doc_type) not in FOLLOWUP_TYPES):
         return False
     return is_transit_sub(db, db.get(Warehouse, doc.warehouse_id))
 
@@ -504,7 +513,8 @@ def route_via_transit(db: Session, doc: StockDoc, sent: frozenset = frozenset(),
         if is_choice_site:
             first = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no).first()
             product = db.get(Product, first.product_id) if first is not None else None
-            sub = default_receiving_sub(db, choice_site.id, product.item_group_id if product is not None else None)
+            sub = default_receiving_sub(db, choice_site.id, product.item_group_id if product is not None else None,
+                                        product=product)
             if sub is None:
                 raise HTTPException(400, f"Kho {choice_site.name} chưa có kho con Dùng được để nhận hàng; chọn kho con")
             choice = sub

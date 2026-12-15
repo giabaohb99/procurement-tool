@@ -68,6 +68,8 @@ class DocContext:
     is_reversal: bool = False
     #  Người xác nhận có quyền chốt sổ kho (`stock.approve`): được ghi lùi quá số ngày cấu hình (luật 19).
     may_backdate: bool = True
+    #  Đang xác nhận (đã khóa): các câu đếm của chuyển hai bước đọc có khóa (`transit_service._locked`, bản rà phần A C1).
+    lock: bool = False
 
     @property
     def reason_code(self) -> str:
@@ -536,11 +538,12 @@ def _check_two_step(db: Session, ctx: DocContext) -> list[Issue]:
 
 
 def _check_transit(db: Session, ctx: DocContext) -> list[Issue]:
-    """Luật 23: phiếu ra khỏi kho con Đang vận chuyển, phiếu điều chỉnh ở đó, và phiếu gửi phải có kho đến. Phiếu hủy được miễn.
+    """Luật 23: phiếu ra khỏi kho con Đang vận chuyển, phiếu điều chỉnh ở đó, và phiếu gửi phải có kho đến; không phiếu nhập thẳng
+    vào đó. Phiếu hủy được miễn.
 
     Ở `/confirm` hàm xác nhận đã khóa đầu phiếu gửi (`transit_service.lock_send_doc`) trước khi gọi luật, nên số đếm ở đây là số
     sau khóa."""
-    from .transit_service import is_send_doc, send_line_states
+    from .transit_service import is_send_doc, matches_receiving_side, send_line_states
     from .warehouse_tree import is_transit_sub, parent_site
 
     doc = ctx.doc
@@ -551,6 +554,9 @@ def _check_transit(db: Session, ctx: DocContext) -> list[Issue]:
         return [] if doc.dest_warehouse_id else [_block(23, "Phiếu gửi qua Đang vận chuyển chưa có kho đến; chọn Kho đến rồi lưu")]
     if not is_transit_sub(db, ctx.warehouse):
         return []
+    if doc_type == int(StockDocType.RECEIPT):
+        #  Bản rà phần A, N4: hàng chỉ vào Đang vận chuyển bằng phiếu gửi; phiếu nhập thẳng làm hàng trên đường không thuộc chuyến nào.
+        return [_block(23, "Không lập phiếu nhập thẳng vào kho Đang vận chuyển; hàng vào đó chỉ bằng phiếu gửi")]
     out: list[Issue] = []
     if doc_type == int(StockDocType.ADJUSTMENT):
         for line in ctx.lines:
@@ -561,11 +567,26 @@ def _check_transit(db: Session, ctx: DocContext) -> list[Issue]:
                 out.append(_block(23, "Điều chỉnh giá trị ở kho Đang vận chuyển phải trỏ dòng phiếu gửi (cột dòng phiếu gốc)",
                                   line.line_no))
         refs = {ln.ref_line_id for ln in ctx.lines if ln.ref_line_id}
-        for ref_line in (db.query(StockDocLine).filter(StockDocLine.id.in_(refs)).all() if refs else []):
-            send = db.get(StockDoc, ref_line.doc_id)
+        ref_lines = {r.id: r for r in db.query(StockDocLine).filter(StockDocLine.id.in_(refs)).all()} if refs else {}
+        #  Bản rà phần A, C3: dòng điều chỉnh phải nằm đúng dòng tồn phía nhận của dòng gửi nó trỏ, ở đúng kho con Đang vận chuyển
+        #  của phiếu gửi, cùng công ty; không thì tiền vào dòng tồn của chuyến khác mà tính cho chuyến này.
+        for line in ctx.lines:
+            sent = ref_lines.get(line.ref_line_id) if line.ref_line_id else None
+            send = db.get(StockDoc, sent.doc_id) if sent is not None else None
             if not is_send_doc(send):
                 continue          # luật 18 đã chặn dòng gốc không phải dòng phiếu gửi
-            state = send_line_states(db, send, exclude_doc_id=doc.id).get(ref_line.id)
+            label = send.doc_no or send.code
+            if doc.warehouse_id != send.to_warehouse_id or int(doc.company_id or 0) != int(send.company_id or 0):
+                out.append(_block(23, f"Dòng {line.line_no}: điều chỉnh phải ở đúng kho Đang vận chuyển và công ty của phiếu gửi "
+                                      f"{label}", line.line_no))
+            if not matches_receiving_side(sent, line):
+                out.append(_block(23, f"Dòng {line.line_no}: mã, thương hiệu, tình trạng, lô, chủ hàng phải đúng phía nhận của "
+                                      f"dòng gửi {sent.line_no} phiếu {label}", line.line_no))
+        for ref_line in ref_lines.values():
+            send = db.get(StockDoc, ref_line.doc_id)
+            if not is_send_doc(send):
+                continue
+            state = send_line_states(db, send, exclude_doc_id=doc.id, lock=ctx.lock).get(ref_line.id)
             if state is not None and state.remaining <= 0:
                 line_no = next(ln.line_no for ln in ctx.lines if ln.ref_line_id == ref_line.id)
                 out.append(_block(23, f"Dòng gửi của phiếu {send.doc_no or send.code} đã nhận hết, không còn hàng ở Đang vận "
@@ -588,7 +609,7 @@ def _check_transit(db: Session, ctx: DocContext) -> list[Issue]:
         if dest_site is not None and parent_site(db, ctx.to_warehouse) is not None \
                 and parent_site(db, ctx.to_warehouse).id != dest_site.id:
             out.append(_block(23, f"Kho con nhận phải thuộc kho đến {dest_site.name} của phiếu gửi"))
-    states = send_line_states(db, send, exclude_doc_id=doc.id)
+    states = send_line_states(db, send, exclude_doc_id=doc.id, lock=ctx.lock)
     used: dict[int, Decimal] = {}
     for line in ctx.lines:
         state = states.get(line.ref_line_id) if line.ref_line_id else None
@@ -597,10 +618,7 @@ def _check_transit(db: Session, ctx: DocContext) -> list[Issue]:
                               line.line_no))
             continue
         sent = state.line
-        same = (sent.product_id == line.product_id and sent.to_brand_id == line.brand_id
-                and int(sent.to_condition or 1) == int(line.condition or 1) and sent.to_lot_id == line.lot_id
-                and int(sent.owner_type or 1) == int(line.owner_type or 1) and int(sent.owner_id or 0) == int(line.owner_id or 0))
-        if not same:
+        if not matches_receiving_side(sent, line):
             out.append(_block(23, f"Dòng {line.line_no}: mã, thương hiệu, tình trạng, lô, chủ hàng phải đúng phía nhận của dòng "
                                   "gửi", line.line_no))
         used[sent.id] = used.get(sent.id, Decimal("0")) + Decimal(str(line.qty or 0))
