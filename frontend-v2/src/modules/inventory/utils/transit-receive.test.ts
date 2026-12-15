@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { TRANSIT_SHORTAGE_ACTION_CODE } from '@/shared/constants/statuses'
+import { STOCK_DOC_STATUS_CODE, TRANSIT_SHORTAGE_ACTION_CODE } from '@/shared/constants/statuses'
 import type { StockDocLine, TransitLine } from '../types/stock-doc'
 import {
   buildReceivePayload,
   buildReceiveRows,
   fillAllUsable,
+  lastUsableSubId,
   receiveFormError,
   receiveRowError,
   shortageOf,
@@ -154,5 +155,38 @@ describe('summarizeReceive', () => {
     ])
     expect(summarizeReceive([bottle, cap], inputs)).toEqual({ usable: 1965, defect: 10, loss: 20, inTransit: 5 })
     expect(shortageOf(cap, input(985, 10))).toBe(5)
+  })
+})
+
+describe('lastUsableSubId (bấm thử 15/12)', () => {
+  const subs = [
+    { id: 71, name: 'Bao bì' },
+    { id: 72, name: 'Nguyên liệu' },
+  ]
+  const posted = STOCK_DOC_STATUS_CODE.POSTED
+  const cancelled = STOCK_DOC_STATUS_CODE.CANCELLED
+
+  it('takes the usable sub of the newest posted receive, skipping the defect doc of the same receive', () => {
+    const followups = [
+      { id: 1, to_warehouse_name: 'Nguyên liệu', posted_at: '2026-12-15T07:00:00', status: posted },
+      { id: 2, to_warehouse_name: 'Bao bì', posted_at: '2026-12-15T08:00:00', status: posted },
+      { id: 3, to_warehouse_name: 'Lỗi', posted_at: '2026-12-15T08:00:00', status: posted },
+    ]
+    expect(lastUsableSubId(followups, subs)).toBe(71)
+  })
+
+  it('ignores cancelled receives', () => {
+    const followups = [
+      { id: 1, to_warehouse_name: 'Nguyên liệu', posted_at: '2026-12-15T07:00:00', status: posted },
+      { id: 2, to_warehouse_name: 'Bao bì', posted_at: '2026-12-15T08:00:00', status: cancelled },
+    ]
+    expect(lastUsableSubId(followups, subs)).toBe(72)
+  })
+
+  it('does not guess when the name matches two subs or none', () => {
+    const twins = [...subs, { id: 73, name: 'Bao bì' }]
+    expect(lastUsableSubId([{ id: 1, to_warehouse_name: 'Bao bì', posted_at: null, status: posted }], twins)).toBeNull()
+    expect(lastUsableSubId([{ id: 1, to_warehouse_name: 'Thành phẩm', posted_at: null, status: posted }], subs)).toBeNull()
+    expect(lastUsableSubId([], subs)).toBeNull()
   })
 })
