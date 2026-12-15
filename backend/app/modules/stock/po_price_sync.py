@@ -26,14 +26,28 @@ Chia phần chênh (A1 chốt 14/12/2026, bản rà D18/D19 vòng 2 C3 + N1; ch�
    theo KHÓA dòng tồn (kho, thương hiệu, tình trạng, lô), không theo lượt hàng: chỉ bỏ qua khi lúc tăng giá dòng đó không còn hàng.
    Dòng hết hàng rồi nhập lại hàng khác cùng khóa thì phần kẹp cũ vẫn treo và được hoàn khi dòng nhận phần chia dương (bản rà vòng 5
    N19: số ra gần đúng hơn, không làm dòng âm).
-6. Giới hạn đã biết của hướng B (bản rà vòng 6 N1, để hướng C *lần theo phiếu chuyển* xử lý): hàng chuyển đi rồi chuyển về cùng
-   dòng tồn thì giá trị không về đúng giá ĐMH. Ví dụ 60 cái giá 1.000 ở HL; chuyển hết sang BS; sửa giá 1.200 (12.000 vào chi phí
+6. GH1, giới hạn đã biết của hướng B (bản rà vòng 6 N1, vòng 9; để hướng C *lần theo từng phiếu* xử lý): hàng đi rồi về cùng
+   dòng tồn thì giá trị không về đúng giá ĐMH. Ca hủy phiếu xuất lập trước lần sửa giá: ĐMH 100 cái giá 1.000, xuất 50, sửa 1.200
+   (HL 50 cái = 60.000, 10.000 vào chi phí), hủy phiếu xuất (50 cái về theo giá lúc xuất): HL 100 cái = 110.000, đúng ra 120.000;
+   sửa về 1.000: HL 90.000, chi phí còn +10.000. Ca chuyển đi rồi chuyển về: Ví dụ 60 cái giá 1.000 ở HL; chuyển hết sang BS; sửa giá 1.200 (12.000 vào chi phí
    vì hàng đã đi); chuyển 60 cái về HL (60.000); sửa về 1.000: HL 60 cái còn 48.000 (800 / cái), chi phí +12.000. Ca nặng: lúc hàng
    ở BS sửa 2.000, chuyển về, sửa 0 rồi về 1.000 thì HL 60 cái còn 0 đồng. Bất biến, không âm, sổ khớp vẫn giữ.
-7. Giới hạn đã biết (bản rà vòng 8 N2, A1 quyết không sửa đợt này, để hướng C): ĐMH đã bị kẹp, sau đó dòng tồn có hàng mới vào (nên
+7. Giới hạn đã biết khác (bản rà vòng 8 N2, vòng 9; A1 quyết không sửa đợt này, để hướng C; đều hiếm, bất biến, không âm, sổ
+   khớp vẫn giữ). Bộ dựng chung: ĐMH A 60 + ĐMH B 40 cùng HL, tặng 200 giá 0, xuất 150 (HL 150 cái = 50.000).
+   GH2: ĐMH đã bị kẹp, sau đó dòng tồn có hàng mới vào (nên
    có giá trị), rồi chính ĐMH đó sửa giá lên rồi xuống: lần lên hoàn phần kẹp vào chi phí, lần xuống không kẹp lại vì dòng còn giá
-   trị nên trừ thẳng vào dòng. Ví dụ ĐMH A 60 + ĐMH B 40 cùng HL, tặng 200 giá 0, xuất 150 (HL 150 cái = 50.000); A sửa 0 (kẹp
-   10.000); nhập tay 50 cái giá 1.000 (HL 200 cái = 50.000); A sửa 500 rồi về 0: HL còn 40.000, đúng ra 50.000.
+   trị nên trừ thẳng vào dòng. Bộ dựng chung; A sửa 0 (kẹp 10.000); nhập tay 50 cái giá 1.000 (HL 200 cái = 50.000); A sửa 500
+   rồi về 0: HL còn 40.000, đúng ra 50.000.
+   GH3: hai ĐMH cùng dòng tồn cùng bị kẹp rồi một ĐMH tăng lại thì số giữa chừng phụ thuộc đường đi. Bộ dựng chung; A sửa 0 (kẹp
+   10.000), B sửa 0 (kẹp 40.000), A về 1.000: HL 50.000 trong lúc B vẫn giá 0 (chỉ B sửa 0 thì HL 10.000). B về 1.000 thì HL về đúng.
+   GH4: hủy phiếu nhập đã kẹp mà phần kẹp của nó đã được phiếu nhập khác cùng ĐMH hoàn: dòng hoàn mồ côi bỏ qua, phần đã hoàn nằm
+   lại ở chi phí. Một ĐMH hai phiếu 60 + 40 cùng HL, tặng 200, xuất 150; sửa 0, sửa 500, hủy phiếu 2, sửa 1.000: HL 110 cái =
+   30.000, tổng ĐMH (-20.000, +20.000); hủy phiếu 2 ngay ở giá 1.000 thì HL 36.666,67. Đi một vòng sau đó vẫn về 30.000.
+   GH5: hủy phiếu nhập rút hàng theo giá bình quân, nên mang theo một phần tiền sửa giá của ĐMH khác cùng dòng tồn: bộ dựng chung,
+   A sửa 0, B sửa 1.100, hủy phiếu nhập A: HL 90 cái = 32.400 (không phải 30.000). Không thuộc riêng D19.
+   GH6 (đã đóng bằng N1 vòng 9): hai người sửa giá CÙNG một ĐMH có hai phiếu nhập cùng dòng tồn, hoặc một phiếu nhập theo ĐMH xác
+   nhận vào cùng dòng tồn đúng lúc. Mọi lối ghi vào dòng tồn đó đều giữ khóa dòng tồn tới lúc commit, mà phiếu ngầm khóa dòng tồn
+   trước mọi câu đọc thường, nên phần kẹp và tổng số nhập đọc được là số sau lần ghi kia.
 Mỗi phiếu nhập một phiếu ngầm, ở kho của phiếu nhập (dòng vào tồn, dòng kẹp và dòng chi phí `posting_service.PO_EXPENSE_NOTE`). Dòng
 sổ cũ không sửa.
 
@@ -141,30 +155,21 @@ def _build_row_key(row) -> tuple:
     return (row.warehouse_id, row.brand_id, int(row.condition or 1), row.lot_id)
 
 
-def _lock_on_hand(db: Session, company_id: int, product_ids: set[int],
-                  warehouse_id: int | None = None) -> dict[int, list[StockBalance]]:
-    """Các dòng tồn đang có hàng của các mã, hàng của mình, cùng công ty (`warehouse_id`: chỉ kho đó, như phiếu ngầm của một phiếu
-    nhập theo hướng B, bản rà vòng 6 G1; trống là mọi kho); khóa ghi từng dòng theo `BalanceKey.order`
-    như `posting_service._lock_balances` (bản rà vòng 3 N7: khóa theo id lệch thứ tự với phiếu chuyển cùng mã dễ kẹt khóa). Một
-    lần khóa ghi, không đọc trước rồi khóa sau (bản rà vòng 2 N5). Kẹt khóa: `ConcurrentWrite`."""
+def _lock_on_hand(db: Session, keys) -> dict[int, list[StockBalance]]:
+    """Khóa ghi các dòng tồn theo khóa `keys` (`posting_service.BalanceKey`), theo `BalanceKey.order` như
+    `posting_service._lock_balances` (bản rà vòng 3 N7). Mỗi dòng tìm THẲNG bằng câu đọc có khóa theo khóa của nó, không có câu đọc
+    thường nào trước đó (bản rà vòng 9 N1: câu tìm id bằng đọc thường lập ảnh chụp REPEATABLE READ trước khi khóa). Không tạo dòng
+    thiếu; dòng không có hoặc đã hết hàng thì bỏ. Trả mã -> các dòng còn hàng. Kẹt khóa: `ConcurrentWrite`."""
     from sqlalchemy.exc import OperationalError
 
     from .po_receipt_sync import is_lock_error
     from .posting_service import BalanceKey, ConcurrentWrite
 
-    keys = (db.query(StockBalance.id, StockBalance.company_id, StockBalance.warehouse_id, StockBalance.product_id,
-                     StockBalance.brand_id, StockBalance.condition, StockBalance.lot_id, StockBalance.owner_type,
-                     StockBalance.owner_id)
-            .filter(StockBalance.company_id == company_id, StockBalance.product_id.in_(product_ids or {0}),
-                    StockBalance.owner_type == int(StockOwner.OWN), StockBalance.qty > 0,
-                    *([StockBalance.warehouse_id == warehouse_id] if warehouse_id else [])).all())
-    ordered = sorted(keys, key=lambda k: BalanceKey(k.company_id, k.warehouse_id, k.product_id, k.brand_id, int(k.condition or 1),
-                                                    k.lot_id, int(k.owner_type), int(k.owner_id or 0)).order())
     out: dict[int, list[StockBalance]] = {}
     try:
-        for key in ordered:
-            row = (db.query(StockBalance).filter(StockBalance.id == key.id).with_for_update().populate_existing().one())
-            if _dec(row.qty) > 0:          # đã hết hàng giữa lúc tìm và lúc khóa: bỏ
+        for key in sorted(set(keys), key=BalanceKey.order):
+            row = db.query(StockBalance).filter(*key.filters(StockBalance)).with_for_update().populate_existing().first()
+            if row is not None and _dec(row.qty) > 0:
                 out.setdefault(row.product_id, []).append(row)
     except OperationalError as exc:
         if is_lock_error(exc):
@@ -332,16 +337,20 @@ def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int,
     doc = db.query(StockDoc).filter(StockDoc.id == doc_id).with_for_update().populate_existing().one()
     if int(doc.status) != int(StockDocStatus.POSTED) or doc.reverses_doc_id:
         return False
-    #  Bản rà vòng 8 N1: khóa dòng tồn TRƯỚC mọi câu đọc thường. Ảnh chụp đọc của MySQL (REPEATABLE READ) lập ở câu đọc thường đầu
-    #  tiên; phần kẹp và tổng số nhập đọc dữ liệu của phiếu nhập / ĐMH khác mà chỉ khóa dòng tồn nối tiếp được, nên ảnh chụp phải
-    #  lập sau khóa đó. Dòng phiếu nhập đọc bằng khóa chia sẻ (câu đọc có khóa không lập ảnh chụp; phiếu đã khóa nên không đổi).
+    #  Bản rà vòng 8 N1, vòng 9 N1: khóa dòng tồn TRƯỚC mọi câu đọc thường. Ảnh chụp đọc của MySQL (REPEATABLE READ) lập ở câu đọc
+    #  thường đầu tiên; phần kẹp và tổng số nhập đọc dữ liệu của phiếu nhập khác mà chỉ khóa dòng tồn nối tiếp được, nên ảnh chụp
+    #  phải lập sau khóa đó. Ba bước đầu đều là câu đọc có khóa (không lập ảnh chụp): phiếu nhập (ghi), dòng phiếu nhập (chia sẻ;
+    #  phiếu đã khóa nên không đổi), rồi các dòng tồn mà dòng nhập đã vào (hướng B chỉ chia cho các dòng này), tìm thẳng theo khóa.
+    from .posting_service import BalanceKey
+
     doc_lines = (db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no)
                  .with_for_update(read=True).all())
-    product_ids = {ln.product_id for ln in doc_lines
-                   if ln.source_line_id and int(ln.owner_type or 1) == int(StockOwner.OWN) and _dec(ln.qty) > 0}
-    if not product_ids:
+    keys = [BalanceKey(doc.company_id, doc.warehouse_id, ln.product_id, ln.brand_id, int(ln.condition or 1), ln.lot_id,
+                       int(StockOwner.OWN), 0)
+            for ln in doc_lines if ln.source_line_id and int(ln.owner_type or 1) == int(StockOwner.OWN) and _dec(ln.qty) > 0]
+    if not keys:
         return False
-    on_hand = _lock_on_hand(db, doc.company_id, product_ids, doc.warehouse_id)
+    on_hand = _lock_on_hand(db, keys)
     delivery_ids = {i for (i,) in db.query(PODelivery.id).filter(PODelivery.po_id == po_id).all()}
     lines = [ln for ln in doc_lines
              if ln.source_line_id in delivery_ids and int(ln.owner_type or 1) == int(StockOwner.OWN) and _dec(ln.qty) > 0]
