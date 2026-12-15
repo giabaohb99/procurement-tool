@@ -65,6 +65,16 @@ export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHist
 
   const columns = useMemo<DataTableColumn<PurchaseHistoryRow>[]>(() => {
     const cols: DataTableColumn<PurchaseHistoryRow>[] = [
+      //  Tự khai cột ID và ghim đứng ĐẦU: cột ID tự thêm của bảng (bao-CR-578) xếp sau các cột ghim nên
+      //  rơi xuống thứ 3; khai `id` thì bảng không thêm nữa và ID nằm đúng cột 1 như luật chung.
+      {
+        key: 'id',
+        header: 'ID',
+        width: 72,
+        minWidth: 56,
+        defaultPinned: true,
+        cell: (r) => r.id ?? '',
+      },
       {
         key: 'order_date',
         header: 'Ngày đặt',
