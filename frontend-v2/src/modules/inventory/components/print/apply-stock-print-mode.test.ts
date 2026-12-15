@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest'
+
+import { resolveCommonPrintMode } from '@/shared/print/print-modes'
+import {
+  applyCellsMode,
+  buildColumnTotals,
+  buildDateLine,
+  buildInfoGroups,
+  buildNumberLine,
+  buildSheetColumns,
+  buildSignDateLine,
+  buildSourceLine,
+  buildSubtitle,
+} from './apply-stock-print-mode'
+import { makePrint, makeSheet, makeTransitPair, PAIR_CELLS } from './stock-print-fixture'
+
+const SIGNED = resolveCommonPrintMode('normal-signed')
+const UNSIGNED = resolveCommonPrintMode('normal-unsigned')
+const TAX = resolveCommonPrintMode('tax')
+
+function rowsOf(groups: ReturnType<typeof buildInfoGroups>) {
+  return Object.fromEntries(groups.flatMap((group) => group.rows).map((row) => [row.label, row.value]))
+}
+
+describe('applyCellsMode (mục 13.3, ô ký)', () => {
+  it('signed mode keeps name, image and time, but never the creator time', () => {
+    const cells = applyCellsMode(
+      [{ ...PAIR_CELLS[0], signed_at: '2026-12-15T07:55:00' }, PAIR_CELLS[1]],
+      SIGNED,
+    )
+    expect(cells[0]).toMatchObject({ name: 'Phạm Thu Hà', signature: '/sig/ha.png', signed_at: null })
+    expect(cells[1]).toMatchObject({ name: 'Nguyễn Văn An', signed_at: '2026-12-15T08:40:00+07:00' })
+  })
+
+  it.each([
+    ['unsigned', UNSIGNED],
+    ['tax', TAX],
+  ])('%s mode blanks name, image and time but keeps every cell label', (_name, mode) => {
+    const cells = applyCellsMode(PAIR_CELLS, mode)
+    expect(cells.map((cell) => cell.role)).toEqual([
+      'Người lập',
+      'Thủ kho xuất',
+      'Thủ kho nhập',
+      'Kế toán',
+      'Trưởng bộ phận',
+    ])
+    expect(cells.every((cell) => !cell.name && !cell.signature && cell.signed_at === null)).toBe(true)
+  })
+})
+
+describe('buildSheetColumns', () => {
+  const pair = makeTransitPair()
+  const receipt = pair.sheets[1]
+
+  it('tax mode drops line notes and the shortage column; normal modes keep them', () => {
+    const options = { template: 6, showValue: true, hasBrandChange: true }
+    const normal = buildSheetColumns(receipt, { ...options, mode: UNSIGNED }).map((c) => c.key)
+    const tax = buildSheetColumns(receipt, { ...options, mode: TAX }).map((c) => c.key)
+    expect(normal).toEqual(expect.arrayContaining(['note', 'shortage_action_label']))
+    expect(tax).not.toContain('note')
+    expect(tax).not.toContain('shortage_action_label')
+    expect(tax).toContain('usable_qty')
+  })
+
+  it('drops money columns when prices are off, and the brand column when no line changes brand', () => {
+    const keys = buildSheetColumns(receipt, { template: 6, mode: SIGNED, showValue: false, hasBrandChange: false })
+      .map((c) => c.key)
+    expect(keys).not.toContain('unit_cost')
+    expect(keys).not.toContain('amount')
+    expect(keys).not.toContain('brand_label')
+  })
+
+  it('labels the quantity column per template', () => {
+    const sheet = makeSheet()
+    const label = (template: number) =>
+      buildSheetColumns(sheet, { template, mode: SIGNED, showValue: true, hasBrandChange: false }).find(
+        (c) => c.key === 'qty',
+      )?.label
+    expect(label(1)).toBe('SL thực xuất')
+    expect(label(2)).toBe('SL thực nhập')
+    expect(label(8)).toBe('Số lượng')
+  })
+
+  it('totals use the server totals and leave an all-empty column blank (draft actual qty)', () => {
+    const sheet = makeSheet({ lines: [makeSheet().lines[0], { ...makeSheet().lines[0], no: 2, qty: null }] })
+    const columns = buildSheetColumns({ ...sheet, total_qty: null }, {
+      template: 8,
+      mode: SIGNED,
+      showValue: true,
+      hasBrandChange: false,
+    })
+    const totals = buildColumnTotals({ ...sheet, total_qty: null }, columns)
+    expect(totals[columns.findIndex((c) => c.key === 'qty')]).toBe(1000)
+    const draft = { ...sheet, total_qty: null, lines: sheet.lines.map((line) => ({ ...line, qty: null })) }
+    expect(buildColumnTotals(draft, columns)[columns.findIndex((c) => c.key === 'qty')]).toBeNull()
+  })
+})
+
+describe('đầu tờ theo chế độ', () => {
+  const pair = makeTransitPair()
+
+  it('tax mode keeps only the main doc number and drops the trip subtitle', () => {
+    expect(buildNumberLine(pair, pair.sheets[1], SIGNED)).toBe('PC20140 · nhận: PC20151, PC20152 · hao hụt: PX20153')
+    expect(buildNumberLine(pair, pair.sheets[1], TAX)).toBe('PC20140')
+    expect(buildSubtitle(pair.sheets[1], UNSIGNED)).toContain('chuyến PC20140')
+    expect(buildSubtitle(pair.sheets[1], TAX)).toBe('')
+  })
+
+  it('a draft prints (nháp) once after the number and the date, and a handwritten sign date', () => {
+    const draft = makePrint({ doc: { ...makePrint().doc, is_draft: true } })
+    const sheet = makeSheet({ number_line: 'Số: PC20140 (nháp)' })
+    expect(buildNumberLine(draft, sheet, SIGNED)).toBe('PC20140 (nháp)')
+    expect(buildDateLine(draft, sheet)).toBe('Ngày 15/12/2026 (nháp)')
+    expect(buildSignDateLine(draft, sheet)).toBe('Ngày ..... tháng ..... năm 20.....')
+    expect(buildSignDateLine(makePrint(), sheet)).toBe('Ngày 15 tháng 12 năm 2026')
+  })
+
+  it('tax mode empties the people lines (labels kept) and cuts the reason to the type name', () => {
+    const signed = rowsOf(buildInfoGroups(pair, pair.sheets[0], SIGNED))
+    const tax = rowsOf(buildInfoGroups(pair, pair.sheets[0], TAX))
+    expect(signed['Người lập']).toBe('Phạm Thu Hà')
+    expect(signed['Lý do']).toBe('Chuyển kho · Chuẩn bị bao bì cho đơn IDA làm tại AGRI')
+    expect(tax).toMatchObject({ 'Người lập': '', 'Bộ phận': '', 'Chức vụ': '', 'Lý do': 'Chuyển kho' })
+    expect(tax['Kho xuất']).toBe('DEGOCT › Bao bì')
+    expect(tax['Tài xế']).toBe('Lê Văn Sáu')
+  })
+
+  it('the receipt sheet shows the real receiving subs as Kho nhập', () => {
+    expect(rowsOf(buildInfoGroups(pair, pair.sheets[1], SIGNED))['Kho nhập']).toBe('AGRI › Hàng DEGO; AGRI › Lỗi')
+  })
+
+  it('source line joins source code and invoice, dots when empty', () => {
+    expect(buildSourceLine(makePrint())).toMatch(/^\.+$/)
+    const doc = { ...makePrint().doc, source_code: 'DMH00530', invoice_no: '0001234' }
+    expect(buildSourceLine(makePrint({ doc }))).toBe('DMH00530 · HĐ 0001234')
+  })
+})

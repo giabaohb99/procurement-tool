@@ -1,11 +1,11 @@
 import { cn } from '@/shared/utils/cn'
 
-interface PurchaseOrderPrintSignatureBoxProps {
+interface PrintSignatureBoxProps {
   /** Tên ô ký: "Người lập", "Trưởng bộ phận"… */
   title: string
   /** Dòng nhỏ trong ngoặc — mỗi mẫu in ghi một kiểu. */
   hint?: string
-  /** Dòng nơi + ngày ký đặt phía trên tiêu đề (chỉ mẫu Đơn đặt hàng có). */
+  /** Dòng nơi + ngày ký đặt phía trên tiêu đề (mẫu Đơn đặt hàng). */
   dateLine?: string
   /** URL ảnh chữ ký; rỗng thì ô để trống cho ký tay. */
   signature?: string
@@ -15,7 +15,8 @@ interface PurchaseOrderPrintSignatureBoxProps {
 }
 
 /**
- * Một ô ký trên bản in Đơn mua hàng.
+ * Một ô ký trên bản in (Đơn mua hàng, phiếu kho). Dời từ `procurement/components/purchase-order-print-signature-box.tsx`
+ * sang `shared/print` (bao-CR-810 phase-02 mục 13.1) để bản in phiếu kho dùng chung.
  *
  * Chiều cao ô giữ nguyên dù có ảnh hay không: bật/tắt chữ ký mà bố cục nhảy thì
  * đơn dài đúng một trang sẽ tràn sang trang hai ở đúng bản không chữ ký.
@@ -23,14 +24,14 @@ interface PurchaseOrderPrintSignatureBoxProps {
  * `h-28` ≈ 2,8cm — chỗ trống của bản v1 (h-16 ≈ 1,7cm) hẹp quá, in ra ký tay
  * không lọt chữ ký (khách báo 31/08/2026). Đừng hạ xuống cho gọn trang.
  */
-export function PurchaseOrderPrintSignatureBox({
+export function PrintSignatureBox({
   title,
   hint = '(Ký, ghi rõ họ tên)',
   dateLine,
   signature,
   name,
   className,
-}: PurchaseOrderPrintSignatureBoxProps) {
+}: PrintSignatureBoxProps) {
   return (
     <div className={cn('text-center', className)}>
       {dateLine && <p className="mb-1 text-[11.5px] italic">{dateLine}</p>}
