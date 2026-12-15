@@ -34,7 +34,8 @@ type DestinationCandidate = WarehouseRef & Pick<Warehouse, 'is_active' | 'is_gro
 /**
  * Lựa chọn của ô *Kho đến* (phần A, 15/12): kho vật lý khác kho đi (máy chủ gửi qua Đang vận chuyển, thủ kho kho đến chọn kho
  * con lúc nhận) cùng các kho con nhận được phiếu (`filterDestinationWarehouses`). Không có chính kho vật lý của kho đi: cùng
- * kho vật lý thì phải chọn kho con (máy chủ trả 400). Kho đi chưa chọn thì liệt kê mọi kho vật lý.
+ * kho vật lý thì phải chọn kho con (máy chủ trả 400), và không có chính kho con đang giao (bấm thử 15/12: ô từng liệt kê
+ * *Bao bì* khi Kho giao là *Bao bì*). Kho đi chưa chọn thì liệt kê mọi kho vật lý.
  */
 export function pickDestinationWarehouses<T extends DestinationCandidate>(warehouses: readonly T[], sourceId: number | null | undefined): T[] {
   const byId = new Map<number, WarehouseRef>(warehouses.map((w) => [w.id, w]))
@@ -50,6 +51,7 @@ export function pickDestinationWarehouses<T extends DestinationCandidate>(wareho
       w.uses_stock_ledger &&
       !w.is_group &&
       w.is_active &&
+      w.id !== sourceId &&
       w.sub_kind !== SUB_WAREHOUSE_KIND_CODE.SCRAP &&
       w.sub_kind !== SUB_WAREHOUSE_KIND_CODE.HELD &&
       !isSystemWarehouse(w, byId),
