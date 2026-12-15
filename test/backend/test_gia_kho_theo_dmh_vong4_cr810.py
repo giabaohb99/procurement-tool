@@ -54,11 +54,12 @@ def test_sua_gia_ve_0_roi_ve_lai_thi_moi_dong_ton_va_chi_phi_ve_nhu_cu(env):
     issue(env, 50)
     assert balance(env)[:2] == (10, 10000)
     assert _set_price(env, item, 0) == 1
-    assert balance(env)[:2] == (10, 0) and balance(env, warehouse=env.kho_2)[:2] == (100, 0)
-    assert _auto_totals(env, po) == (D(-20000), D(-40000))                # BS kẹp ở 0, phần vượt vào chi phí
+    #  Hướng B (chủ dự án chốt 15/12/2026): BS là hàng ngoài ĐMH, không đổi; 50 cái đã xuất vào chi phí (bản vòng 4: BS kẹp ở 0).
+    assert balance(env)[:2] == (10, 0) and balance(env, warehouse=env.kho_2)[:2] == (100, 10000)
+    assert _auto_totals(env, po) == (D(-10000), D(-50000))
     assert _set_price(env, item, 1000) == 1
     assert balance(env)[:2] == (10, 10000)
-    assert balance(env, warehouse=env.kho_2)[:2] == (100, 10000)          # trước bản vá: 50.000
+    assert balance(env, warehouse=env.kho_2)[:2] == (100, 10000)          # vòng 3: 50.000
     assert _auto_totals(env, po) == (D(0), D(0))
     assert _set_price(env, item, 1000) == 0                               # giá không đổi: không lập phiếu nào
     assert_balance_matches_ledger(env)

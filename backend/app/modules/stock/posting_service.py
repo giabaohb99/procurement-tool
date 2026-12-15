@@ -38,7 +38,8 @@ PO_EXPENSE_NOTE = "Phần hàng đã xuất: vào chi phí"
 #  kẹp. Tách khỏi `PO_EXPENSE_NOTE` vì dòng chi phí của hàng đã xuất nằm ở khóa dòng tồn của chính lần nhận: chung một ghi chú thì
 #  lần tăng giá sau không phân biệt được phần nào là phần bị kẹp cần hoàn về dòng, phần nào là của hàng đã đi (bản rà D18/D19 vòng 4
 #  C5, A1 chọn cách tách 14/12/2026).
-PO_CLAMP_NOTE = "Phần giảm vượt giá trị dòng tồn: vào chi phí"
+#  Một ghi chú cho cả hai chiều: lần giảm ghi phần vượt (số âm), lần tăng ghi phần hoàn lại (số dương); bản rà kiểm thử N1, 15/12.
+PO_CLAMP_NOTE = "Phần kẹp ở dòng tồn (giảm vượt giá trị hoặc hoàn lại): vào chi phí"
 
 CENT = Decimal("0.01")
 COST_STEP = Decimal("0.0001")

@@ -112,15 +112,16 @@ def test_giam_nhe_sau_khi_xuat_mot_phan(env):
 
 
 def test_chuyen_kho_giua_hai_lan_sua(env):
-    """C5 ca 3: sửa 1.200; chuyển 20 HL -> BS; sửa 1.000: HL 40 cái 40.000, BS 20 cái 20.000 (mã vòng 4: 36.000 / 24.000)."""
+    """C5 ca 3: sửa 1.200; chuyển 20 HL -> BS; sửa 1.000: HL 40 cái 40.000. Hướng B (chủ dự án chốt 15/12/2026): 20 cái đã
+    chuyển sang BS không lần theo, giữ 24.000; phần của chúng (-4.000) vào chi phí (bản vòng 5: BS 20.000)."""
     po, item, _ = _received(env)
     _set_price(env, item, 1200)
     _move(env, 20)
     assert balance(env)[:2] == (40, 48000) and balance(env, warehouse=env.kho_2)[:2] == (20, 24000)
     assert _set_price(env, item, 1000) == 1
     assert balance(env)[:2] == (40, 40000)
-    assert balance(env, warehouse=env.kho_2)[:2] == (20, 20000)
-    assert _auto_totals(env, po) == (D(0), D(0))
+    assert balance(env, warehouse=env.kho_2)[:2] == (20, 24000)
+    assert _auto_totals(env, po) == (D(4000), D(-4000))
     assert_balance_matches_ledger(env)
 
 
@@ -136,24 +137,41 @@ def test_ve_0_roi_ve_lai_khong_co_hang_ra_thi_ve_nhu_cu(env):
     assert_balance_matches_ledger(env)
 
 
-def test_phan_bi_kep_ghi_o_dong_bi_kep_va_hoan_dung_dong(env):
-    """BS 100 cái giá 100 (10.000); HL còn 10 cái của ĐMH. Về 0: BS kẹp 40.000 vào chi phí, ghi ở khóa dòng BS. Về 1.000: hoàn
-    40.000 đó trước, BS về 10.000; không có dòng kẹp nào ở khóa HL."""
+def test_phan_bi_kep_ghi_o_dong_cua_phieu_nhap_va_hoan_dung_dong(env):
+    """Dòng HL có thêm 100 cái tặng giá 0 cùng khóa, xuất 100 cái: 60 cái còn lại mang 22.500. Về 0: phần chia -60.000 kẹp ở
+    -22.500, phần vượt -37.500 ghi dòng kẹp ở khóa HL. Về 1.000: hoàn 37.500 trước, HL về đúng 22.500, chi phí về 0."""
     from app.modules.stock.model import StockDoc, StockDocLine
     from app.modules.stock.posting_service import PO_CLAMP_NOTE
 
-    receipt(env, 100, cost=100, warehouse_id=env.kho_2.id)
     po, item, _ = _received(env)
-    _issue(env, 50)
+    receipt(env, 100, cost=0, reason="NHAP_TANG")
+    _issue(env, 100)
+    assert balance(env)[:2] == (60, 22500)
     _set_price(env, item, 0)
+    assert balance(env)[:2] == (60, 0)
     clamp = (env.db.query(StockDoc.warehouse_id, StockDocLine.expense_amount)
              .join(StockDoc, StockDoc.id == StockDocLine.doc_id)
              .filter(StockDoc.is_auto.is_(True), StockDocLine.note == PO_CLAMP_NOTE).all())
-    assert [(w, D(str(e))) for w, e in clamp] == [(env.kho_2.id, D(-40000))]
+    assert [(w, D(str(e))) for w, e in clamp] == [(env.kho.id, D(-37500))]
     _set_price(env, item, 1000)
-    assert balance(env)[:2] == (10, 10000)
-    assert balance(env, warehouse=env.kho_2)[:2] == (100, 10000)
+    assert balance(env)[:2] == (60, 22500)
     assert _auto_totals(env, po) == (D(0), D(0))
+    assert_balance_matches_ledger(env)
+
+
+def test_hang_ngoai_dmh_cung_ma_o_kho_khac_khong_doi_gia_tri(env):
+    """Hướng B (chủ dự án chốt 15/12/2026): BS 100 cái tồn ban đầu giá 100 cùng mã, cùng công ty, không thuộc ĐMH; sửa giá ĐMH
+    lên, xuống, kể cả khi hàng của phiếu nhập đã xuất gần hết, BS vẫn 10.000."""
+    receipt(env, 100, cost=100, warehouse_id=env.kho_2.id)
+    po, item, _ = _received(env)
+    _set_price(env, item, 1500)
+    assert balance(env)[:2] == (60, 90000)
+    _issue(env, 55)
+    for price in (0, 2000, 700):
+        _set_price(env, item, price)
+        assert balance(env, warehouse=env.kho_2)[:2] == (100, 10000), price
+        stock, expense = _auto_totals(env, po)
+        assert stock + expense == (price - 1000) * 60, price
     assert_balance_matches_ledger(env)
 
 
