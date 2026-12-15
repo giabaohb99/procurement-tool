@@ -109,12 +109,13 @@ describe('đầu tờ theo chế độ', () => {
     expect(rowsOf(buildInfoGroups(pair, pair.sheets[1], TAX))['Lý do']).toBe('Chuyển kho')
   })
 
-  it('real server data: bare date gets *Ngày*, inbound warehouse falls back to from_label, receive note not repeated', () => {
+  it('real server data: bare date gets *Ngày*, inbound warehouse from to_label, receive note not repeated', () => {
     const plain = makePrint()
     expect(buildDateLine(plain, makeSheet({ date_line: '15/12/2026' }))).toBe('Ngày 15/12/2026')
     expect(buildDateLine(plain, makeSheet({ date_line: 'Ngày nhận 16/12/2026' }))).toBe('Ngày nhận 16/12/2026')
     expect(buildDateLine(plain, makeSheet({ key: 'receipt', date_line: '16/12/2026' }))).toBe('Ngày nhận 16/12/2026')
-    const inbound = makePrint({ template: 2, from_label: 'ADU › Hàng DEGO', to_label: '' })
+    //  Máy chủ (334f4bd3f) gửi kho nhận của phiếu nhập ở `to_label`.
+    const inbound = makePrint({ template: 2, from_label: 'ADU › Hàng DEGO', to_label: 'ADU › Hàng DEGO' })
     expect(rowsOf(buildInfoGroups(inbound, makeSheet(), SIGNED))['Nhập tại kho']).toBe('ADU › Hàng DEGO')
     const receipt = { ...pair, doc: { ...pair.doc, note: 'TT1512C nhan lan 1' } }
     const sheet = { ...pair.sheets[1], receive_note: 'TT1512C nhan lan 1' }

@@ -269,8 +269,7 @@ export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mod
               wide: true,
             },
             { label: 'Lý do nhập kho', value: reason, wide: true },
-            //  Phiếu nhập: máy chủ để kho nhận ở `from_label` (kho của phiếu), `to_label` trống.
-            { label: 'Nhập tại kho', value: toLabel || data.from_label, wide: true },
+            { label: 'Nhập tại kho', value: toLabel, wide: true },
           ],
         },
       ]
