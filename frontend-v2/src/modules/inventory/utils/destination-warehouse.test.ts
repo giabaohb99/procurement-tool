@@ -116,4 +116,11 @@ describe('pickDestinationWarehouses (phần A)', () => {
     expect(ids).not.toContain(20)
     expect(ids).not.toContain(21)
   })
+
+  //  Bấm thử 15/12: Kho giao là Bao bì mà ô Kho đến vẫn liệt kê Bao bì (chuyển vào chính nó).
+  it('never offers the source sub itself, only its sibling subs', () => {
+    const ids = pickDestinationWarehouses(full, 11).map((w) => w.id)
+    expect(ids).not.toContain(11)
+    expect(ids).toContain(12)
+  })
 })

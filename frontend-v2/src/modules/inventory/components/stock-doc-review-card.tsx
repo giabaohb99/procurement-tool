@@ -1,7 +1,10 @@
-import { Loader2, RotateCcw, TriangleAlert } from 'lucide-react'
+import { Loader2, RotateCcw, TriangleAlert, Undo2 } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { useAuthStore } from '@/core/auth/auth-store'
 import { ApprovalTrailCard } from '@/modules/approval/components/approval-trail-card'
+import { useApprovalTrail } from '@/modules/approval/hooks/use-approvals'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { STOCK_DOC_STATUS_CODE } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
@@ -10,6 +13,8 @@ import { formatDateTime } from '@/shared/utils/format-date'
 import type { StockDoc } from '../types/stock-doc'
 import { siteSubLabel } from '../utils/warehouse-label'
 import { displayDocNo } from '../utils/stock-doc-form'
+import { canWithdrawStockReview } from '../utils/stock-review-withdraw'
+import { StockDocWithdrawDialog } from './stock-doc-withdraw-dialog'
 import { isSendDoc } from './transit-steps'
 
 interface StockDocReviewCardProps {
@@ -68,6 +73,13 @@ export function StockDocReviewCard({ doc, canRestart, restarting, onRestart }: S
   const sendDocId = review?.send_doc_id ?? null
   const showNoFlow = Boolean(review) && !sendDocId && (!review?.instance_id || Boolean(review?.can_restart))
   const stopped = Boolean(review?.instance_id) && Boolean(review?.can_restart)
+  //  Rút chỉ trên phiếu giữ phiên (phiếu nhận của chuyến mượn phiên của phiếu gửi thì rút ở phiếu gửi). Cùng khóa query với
+  //  `ApprovalTrailCard` bên dưới nên không thêm lượt gọi.
+  const ownInstanceId = !sendDocId ? (review?.instance_id ?? undefined) : undefined
+  const { data: trail } = useApprovalTrail(ownInstanceId)
+  const employeeId = useAuthStore((state) => state.user?.employee_id)
+  const canWithdraw = Boolean(ownInstanceId) && canWithdrawStockReview(trail, employeeId)
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
 
   return (
     <div className="space-y-3">
@@ -115,7 +127,19 @@ export function StockDocReviewCard({ doc, canRestart, restarting, onRestart }: S
             )}
           </div>
         )}
+        {canWithdraw && ownInstanceId ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Bạn trình phiên này và chưa ai duyệt, có thể rút lại.</span>
+            <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => setWithdrawOpen(true)}>
+              <Undo2 className="size-4" />
+              Rút phiên duyệt
+            </Button>
+          </div>
+        ) : null}
       </Card>
+      {withdrawOpen && ownInstanceId ? (
+        <StockDocWithdrawDialog instanceId={ownInstanceId} open onOpenChange={setWithdrawOpen} />
+      ) : null}
       {review?.instance_id ? <ApprovalTrailCard instanceId={review.instance_id} hidePrint /> : null}
     </div>
   )

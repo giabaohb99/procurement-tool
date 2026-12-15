@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { useAuthStore } from '@/core/auth/auth-store'
+import type { AuthUser } from '@/core/auth/auth-types'
 import type { StockDoc, StockDocLine } from '../types/stock-doc'
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
@@ -808,6 +810,52 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     renderPage()
     expect(await screen.findByText(/Phiên duyệt trước đã dừng/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Gửi kiểm duyệt lại' })).toBeInTheDocument()
+  })
+
+  //  Bấm thử 15/12: màn phiếu kho không có nút rút nào, người trình phải gọi thẳng API (phase-02 mục 12.4, G13 cho rút).
+  it('lets the starter withdraw an unsigned session with a reason', async () => {
+    const doc = sendDoc({ review: { instance_id: 4, state: 1, can_restart: false, my_task_id: null, changed_after_approval: false } })
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(doc)
+      if (url === '/api/approvals/4/trail') {
+        return Promise.resolve({ instance: { id: 4, status: 1, started_by_employee_id: 2 }, lines: [], tasks: [{ id: 1, status: 2 }] })
+      }
+      return Promise.resolve({ total: 0, items: [] })
+    })
+    apiPost.mockImplementation(() => Promise.resolve({ id: 4, status: 5 }))
+    useAuthStore.setState({ user: { employee_id: 2 } as AuthUser })
+    try {
+      renderPage()
+      fireEvent.click(await screen.findByRole('button', { name: 'Rút phiên duyệt' }))
+      const dialog = await screen.findByRole('dialog')
+      const submit = within(dialog).getByRole('button', { name: 'Rút phiên' })
+      expect(submit).toBeDisabled()
+      fireEvent.change(within(dialog).getByLabelText('Lý do rút'), { target: { value: 'chọn nhầm luồng' } })
+      fireEvent.click(submit)
+      await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/approvals/4/withdraw', { reason: 'chọn nhầm luồng' }))
+    } finally {
+      useAuthStore.setState({ user: null })
+    }
+  })
+
+  it('hides the withdraw button from someone who did not start the session', async () => {
+    const doc = sendDoc({ review: { instance_id: 4, state: 1, can_restart: false, my_task_id: null, changed_after_approval: false } })
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(doc)
+      if (url === '/api/approvals/4/trail') {
+        return Promise.resolve({ instance: { id: 4, status: 1, started_by_employee_id: 2 }, lines: [], tasks: [] })
+      }
+      return Promise.resolve({ total: 0, items: [] })
+    })
+    useAuthStore.setState({ user: { employee_id: 7 } as AuthUser })
+    try {
+      renderPage()
+      await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/approvals/4/trail'))
+      await screen.findByText('Đang vận chuyển · 1 ngày')
+      expect(screen.queryByRole('button', { name: 'Rút phiên duyệt' })).not.toBeInTheDocument()
+    } finally {
+      useAuthStore.setState({ user: null })
+    }
   })
 
   it('needs stock_scrap.cancel to cancel a doc that put goods into the Hủy sub-warehouse', async () => {
