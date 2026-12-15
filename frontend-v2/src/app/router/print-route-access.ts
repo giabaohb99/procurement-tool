@@ -52,6 +52,10 @@ export const PRINT_ROUTE_ACCESS: Readonly<Record<string, PrintRouteAccess>> = {
     entity: 'packaging_impact', // bao-CR-792: khóa riêng của màn Tác động giá
     action: 'read', // POST /api/packaging-cost/impact (đọc thuần, đòi quyền đọc)
   },
+  [appRoutes.inventory.stockDocPrint(':id')]: {
+    entity: 'stock_doc',
+    action: 'print', // GET /api/stock/docs/{id}/print (bao-CR-810 phase-02 mục 13)
+  },
   [appRoutes.finance.paymentRequestPrint(':id')]: {
     entity: 'payment_request',
     action: 'print', // GET /api/payment-requests/{id}/print

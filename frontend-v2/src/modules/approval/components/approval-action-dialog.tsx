@@ -33,6 +33,11 @@ interface ApprovalActionDialogProps {
   task: MyTask
   open: boolean
   onOpenChange: (open: boolean) => void
+  /**
+   * Thẻ chọn sẵn khi mở hộp. Màn có hai nút riêng *Duyệt* / *Từ chối* (phiếu kho, phase-02 mục 12.5) truyền thẻ của nút vừa
+   * bấm; nơi gọi phải dựng lại hộp mỗi lần mở (gắn điều kiện mở hoặc `key`) để giá trị này có hiệu lực.
+   */
+  initialKind?: ApprovalActionKind
 }
 
 /** Ba việc BẮT BUỘC nêu lý do — backend chặn, giao diện nói trước cho đỡ mất công. */
@@ -58,33 +63,81 @@ const CONFIRM_LABELS: Record<ApprovalActionKind, string> = {
   comment: 'Gửi ý kiến',
 }
 
-const TASKS = [
-  {
-    kind: 'approve' as const,
+/** Bốn việc bày thành thẻ chọn. "Rút" không nằm đây: đó là việc của người nộp, có hộp riêng. */
+type CardKind = Exclude<ApprovalActionKind, 'withdraw'>
+
+interface ActionCard {
+  kind: CardKind
+  icon: React.ComponentType<{ className?: string }>
+  title: string
+  consequence: string
+  /** Việc phá phiếu: viền đỏ lúc chọn, để không bấm nhầm mà không hay. */
+  destructive?: boolean
+}
+
+const ACTION_CARDS: Record<CardKind, ActionCard> = {
+  approve: {
+    kind: 'approve',
     icon: Check,
-    ten: 'Duyệt',
-    hau_qua: 'Phiếu chuyển sang bước kế tiếp.',
+    title: 'Duyệt',
+    consequence: 'Phiếu chuyển sang bước kế tiếp.',
   },
-  {
-    kind: 'return' as const,
+  return: {
+    kind: 'return',
     icon: CornerUpLeft,
-    ten: 'Trả lại',
-    hau_qua: 'Phiếu còn sống — người nộp sửa rồi gửi lại.',
+    title: 'Trả lại',
+    consequence: 'Phiếu còn sống — người nộp sửa rồi gửi lại.',
   },
-  {
-    kind: 'reject' as const,
+  reject: {
+    kind: 'reject',
     icon: X,
-    ten: 'Từ chối',
-    hau_qua: 'Phiếu dừng hẳn — phải làm phiếu mới.',
-    nang: true,
+    title: 'Từ chối',
+    consequence: 'Phiếu dừng hẳn — phải làm phiếu mới.',
+    destructive: true,
   },
-  {
-    kind: 'comment' as const,
+  comment: {
+    kind: 'comment',
     icon: MessageSquare,
-    ten: 'Ghi ý kiến',
-    hau_qua: 'Không đổi trạng thái phiếu.',
+    title: 'Ghi ý kiến',
+    consequence: 'Không đổi trạng thái phiếu.',
   },
-]
+}
+
+interface EntityActionProfile {
+  /** Thẻ nào được bày, theo đúng thứ tự trên lưới. */
+  kinds: CardKind[]
+  /** Câu hậu quả riêng của loại chứng từ này, đè câu chung. */
+  consequences?: Partial<Record<CardKind, string>>
+}
+
+const DEFAULT_ACTION_PROFILE: EntityActionProfile = {
+  kinds: ['approve', 'return', 'reject', 'comment'],
+}
+
+/**
+ * Loại chứng từ nào bày thẻ khác bộ chung. Thêm một loại = thêm một dòng ở đây.
+ *
+ * `stock_doc` (bao-CR-810, thiết kế Kho phase-02 mục 12.4): phiếu kho **xác nhận trước, duyệt sau**, kết cục duyệt
+ * không đổi phiếu. Không có *Trả lại* vì phiếu đã xác nhận không có đường gửi lại (máy chủ cũng chặn bằng
+ * `HookVeto`); *Từ chối* chỉ báo người lập và quản lý kho, họ tự hủy phiếu hoặc lập phiếu điều chỉnh.
+ */
+const ACTION_PROFILE_BY_ENTITY: Record<string, EntityActionProfile> = {
+  stock_doc: {
+    kinds: ['approve', 'reject', 'comment'],
+    consequences: { reject: 'Phiếu kho giữ nguyên; người lập và quản lý kho được báo.' },
+  },
+}
+
+function getActionCards(entity: string): ActionCard[] {
+  const profile = Object.hasOwn(ACTION_PROFILE_BY_ENTITY, entity)
+    ? ACTION_PROFILE_BY_ENTITY[entity]
+    : DEFAULT_ACTION_PROFILE
+  return profile.kinds.map((kind) => {
+    const card = ACTION_CARDS[kind]
+    const consequence = profile.consequences?.[kind]
+    return consequence ? { ...card, consequence } : card
+  })
+}
 
 /**
  * Bấm duyệt / từ chối / trả lại ngay trên hộp việc, không phải mở từng phiếu.
@@ -98,13 +151,17 @@ const TASKS = [
  * nút "Duyệt" ở chân hộp thoại, nên một hộp thoại có hai nút xanh cùng tên và
  * người dùng không biết cái nào mới thật sự ký. Nút xác nhận nay chỉ có một, và
  * nhãn của nó đổi theo việc đang chọn.
+ *
+ * Bộ thẻ và câu hậu quả đổi theo loại chứng từ của việc (`task.entity`), xem `ACTION_PROFILE_BY_ENTITY`: mọi chỗ gọi
+ * (hộp việc, tab duyệt văn bản, màn phiếu kho) đều truyền nguyên `MyTask` nên không cần prop riêng.
  */
-export function ApprovalActionDialog({ task, open, onOpenChange }: ApprovalActionDialogProps) {
-  const [kind, setKind] = useState<ApprovalActionKind>('approve')
+export function ApprovalActionDialog({ task, open, onOpenChange, initialKind = 'approve' }: ApprovalActionDialogProps) {
+  const [kind, setKind] = useState<ApprovalActionKind>(initialKind)
   const [text, setText] = useState('')
   //  Truyền `entity` để hook nạp lại luôn dữ liệu CHỨNG TỪ, không chỉ phiên duyệt
   //  — không thì trang chi tiết còn hiện trạng thái cũ tới lúc người dùng tự F5.
   const action = useApprovalAction(task.instance_id, task.entity)
+  const cards = getActionCards(task.entity)
 
   const canLyDo = CAN_LY_DO.includes(kind)
   const missingReason = canLyDo && !text.trim()
@@ -117,7 +174,7 @@ export function ApprovalActionDialog({ task, open, onOpenChange }: ApprovalActio
         onSuccess: () => {
           onOpenChange(false)
           setText('')
-          setKind('approve')
+          setKind(initialKind)
         },
       },
     )
@@ -187,8 +244,8 @@ export function ApprovalActionDialog({ task, open, onOpenChange }: ApprovalActio
           //  có câu hậu quả dài hơn.
           className="grid items-stretch gap-2 sm:grid-cols-2"
         >
-          {TASKS.map((viec) => (
-            <TaskPicker key={viec.kind} {...viec} dang={kind} />
+          {cards.map((card) => (
+            <TaskPicker key={card.kind} {...card} selectedKind={kind} />
           ))}
         </RadioGroup>
 
@@ -251,24 +308,18 @@ export function ApprovalActionDialog({ task, open, onOpenChange }: ApprovalActio
   )
 }
 
-interface TaskPickerProps {
-  kind: ApprovalActionKind
-  dang: ApprovalActionKind
-  icon: React.ComponentType<{ className?: string }>
-  ten: string
-  hau_qua: string
-  /** Việc phá phiếu — viền đỏ lúc chọn, để không bấm nhầm mà không hay. */
-  nang?: boolean
+interface TaskPickerProps extends ActionCard {
+  selectedKind: ApprovalActionKind
 }
 
-function TaskPicker({ kind, dang, icon: Icon, ten, hau_qua, nang }: TaskPickerProps) {
-  const select = kind === dang
+function TaskPicker({ kind, selectedKind, icon: Icon, title, consequence, destructive }: TaskPickerProps) {
+  const select = kind === selectedKind
   return (
     <label
       className={cn(
         'flex cursor-pointer items-start gap-2.5 rounded-md border p-3 text-sm transition-colors',
-        select && nang && 'border-destructive bg-destructive/5',
-        select && !nang && 'border-primary bg-accent/40',
+        select && destructive && 'border-destructive bg-destructive/5',
+        select && !destructive && 'border-primary bg-accent/40',
         !select && 'hover:bg-muted/50',
       )}
     >
@@ -283,15 +334,15 @@ function TaskPicker({ kind, dang, icon: Icon, ten, hau_qua, nang }: TaskPickerPr
         value={kind}
         className={cn(
           'mt-0.5',
-          nang && 'data-[state=checked]:border-destructive [&>span>span]:bg-destructive',
+          destructive && 'data-[state=checked]:border-destructive [&>span>span]:bg-destructive',
         )}
       />
       <span className="min-w-0 flex-1">
-        <span className={cn('flex items-center gap-2 font-medium', nang && 'text-destructive')}>
+        <span className={cn('flex items-center gap-2 font-medium', destructive && 'text-destructive')}>
           <Icon className="size-4" />
-          {ten}
+          {title}
         </span>
-        <span className="mt-0.5 block text-muted-foreground">{hau_qua}</span>
+        <span className="mt-0.5 block text-muted-foreground">{consequence}</span>
       </span>
     </label>
   )

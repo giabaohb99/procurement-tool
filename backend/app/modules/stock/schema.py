@@ -2,11 +2,11 @@
 
 Phiếu nháp nhận gần như mọi thứ (luật 1: xác nhận mới kiểm đủ); ở đây chỉ chặn kiểu dữ liệu, độ dài và trần số dòng.
 """
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.modules.employee.field_limits import Str30, Str50, Str100, Str255, Str500
 
@@ -153,11 +153,20 @@ class ConfirmLineIn(BaseModel):
     """phase-02 mục 3.2, luật 37: ô *Thực xuất* của hộp *Xác nhận xuất* — số thủ kho kho đi thực bốc, ghi vào `qty` của dòng
     ngay trong giao dịch xác nhận; `qty_requested` giữ số đề nghị. Không lớn hơn số trên phiếu, không vượt tồn.
 
-    Dòng có đơn vị giao dịch (`entry_unit_id`): `qty` gõ theo đơn vị đó, máy tính lại `qty = entry_qty × entry_factor` (G20).
+    Gửi MỘT trong hai ô (bản rà hợp đồng N3; có cả hai hoặc không có ô nào: 422):
+    - `qty`: số theo ĐƠN VỊ TỒN, cho dòng không có đơn vị giao dịch;
+    - `entry_qty`: số theo ĐƠN VỊ GIAO DỊCH của dòng (`entry_unit_id`), máy tính lại `qty = entry_qty × entry_factor` (G20).
     Bấm lần hai sau cảnh báo (`acknowledged`) phải gửi lại `lines` (G19)."""
 
     line_id: RefId
-    qty: PositiveQty
+    qty: PositiveQty | None = None
+    entry_qty: PositiveQty | None = None
+
+    @model_validator(mode="after")
+    def _one_quantity(self):
+        if (self.qty is None) == (self.entry_qty is None):
+            raise ValueError("Gửi một trong hai ô: qty (đơn vị tồn) hoặc entry_qty (đơn vị giao dịch)")
+        return self
 
 
 class StockDocConfirm(BaseModel):
@@ -219,7 +228,7 @@ class ScrapDraftIn(BaseModel):
     from_sub_id: RefId
     to_sub_id: RefId | None = None          # trống: kho con Hủy đứng trước của cùng kho vật lý
     doc_date: DocDate | None = None         # trống là hôm nay
-    note: Annotated[str, Field(min_length=1, max_length=500)]   # lý do, bắt buộc
+    note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]   # lý do, bắt buộc
     lines: list[ScrapDraftLineIn] = Field(min_length=1, max_length=MAX_DOC_LINES)
 
 
@@ -241,7 +250,6 @@ class TransitLineOut(BaseModel):
     defect_qty: Decimal                     # nhận lỗi
     lost_qty: Decimal                       # hao hụt
     remaining_qty: Decimal
-    default_sub_id: int | None = None       # kho con nhận gợi ý theo phân loại hàng ở kho đến
 
 
 class TransitFollowupOut(BaseModel):
@@ -254,6 +262,7 @@ class TransitFollowupOut(BaseModel):
     to_warehouse_name: str = ""
     doc_date: date
     posted_by_name: str = ""
+    posted_at: datetime | None = None       # giờ bấm xác nhận (thẻ lịch sử, bản rà hợp đồng N6)
     status: int
 
 
@@ -266,6 +275,8 @@ class TransitBlockOut(BaseModel):
     dest_site_name: str = ""
     send_doc_id: int | None = None          # chỉ phiếu nhận
     send_doc_no: str = ""
+    #  Một kho con nhận cho cả lần nhận (A1 chốt G8): gợi ý theo phân loại hàng của dòng đầu ở kho đến; phần lỗi tự vào Lỗi.
+    default_sub_id: int | None = None
     lines: list[TransitLineOut] = Field(default_factory=list)
     followups: list[TransitFollowupOut] = Field(default_factory=list)
     can_receive: bool = False
@@ -293,7 +304,7 @@ class TransitReceiveOut(BaseModel):
 
     docs: list[CreatedDocOut]
     warnings: list[StockIssueOut] = Field(default_factory=list)
-    send: dict
+    send: TransitBlockOut                   # khối `transit` của phiếu gửi sau lần nhận (A1 chốt G3)
 
 
 class PrintCompanyOut(BaseModel):
@@ -306,7 +317,7 @@ class PrintDocOut(BaseModel):
     code: str
     doc_no: str = ""
     is_draft: bool
-    copy_kind: int | None = None            # mẫu 6: 1 bản lưu, 2 bản đi đường; mẫu khác null
+    copy_kind: int | None = None            # `StockPrintCopyKind` (mẫu 6: 1 bản lưu, 2 bản đi đường); mẫu khác null
     doc_date: date
     doc_type: int
     transfer_kind: int
@@ -321,12 +332,17 @@ class PrintDocOut(BaseModel):
     deliverer_name: str = ""
     delivery_address: str = ""
     counter_company_name: str = ""
+    print_note: str = ""                    # ô *Ghi chú in trên phiếu*
+    reverses_doc_no: str = ""               # mẫu 8: số phiếu gốc của phiếu hủy
+    send_doc_id: int | None = None          # phiếu nhận / phiếu hao hụt: phiếu gửi của chuyến (liên kết *In cả bộ của chuyến*)
+    send_doc_no: str = ""
 
 
 class PrintRequesterOut(BaseModel):
     name: str = ""
     department: str = ""
     position: str = ""
+    manager_name: str = ""                  # mẫu 4: trưởng phòng ban của người đề xuất
 
 
 class PrintValueToggleOut(BaseModel):
@@ -352,6 +368,8 @@ class PrintLineOut(BaseModel):
     product_name: str = ""
     unit_name: str = ""
     brand_label: str = ""                   # *DEGO → IDA* khi dòng đổi thương hiệu
+    condition_label: str = ""               # mẫu 7: tình trạng trước
+    to_condition_label: str = ""            # mẫu 7: tình trạng sau
     qty_requested: Decimal | None = None
     qty: Decimal | None = None              # phiếu nháp: null để viết tay
     usable_qty: Decimal | None = None       # tờ nhập của mẫu 6
@@ -364,6 +382,9 @@ class PrintLineOut(BaseModel):
     mfg_date: date | None = None
     unit_cost: Decimal | None = None
     amount: Decimal | None = None
+    sale_price: Decimal | None = None       # mẫu 5; null khi không in giá, như ô tiền
+    sale_amount: Decimal | None = None
+    request_date: date | None = None        # mẫu 5: ngày yêu cầu
     note: str = ""
 
 
@@ -373,10 +394,12 @@ class PrintSheetOut(BaseModel):
     key: str
     title: str
     subtitle: str = ""
-    number_line: str = ""
+    number_line: str = ""                   # số phiếu chính
+    related_line: str = ""                  # số các phiếu con (*nhận: PC20151, PC20152*); Mẫu thuế bỏ
     date_line: str = ""
     to_label: str = ""
     footer_line: str = ""                   # *Bản đi đường ...* hoặc trống
+    receive_note: str = ""                  # ghi chú lúc nhận (tờ 2 của mẫu 6); Mẫu thuế bỏ
     columns: list[str] = Field(default_factory=list)   # khóa cột theo thứ tự, lấy trong các trường của `PrintLineOut`
     lines: list[PrintLineOut] = Field(default_factory=list)
     total_qty: Decimal | None = None

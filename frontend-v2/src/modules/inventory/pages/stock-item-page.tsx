@@ -923,7 +923,9 @@ function buildMoveColumns(canSeeValue: boolean): DataTableColumn<MoveLine>[] {
         header: 'Đơn giá',
         width: 100,
         align: 'right',
-        cell: move((m) => <MoneyCell value={m.unit_cost} />),
+        //  Dòng điều chỉnh giá trị (không đổi số lượng, vd phiếu ngầm khi sửa giá ĐMH) không có đơn giá: để trống thay vì ghi 0
+        //  (chạy thử giá kho hướng B, G3).
+        cell: move((m) => (toNum(m.in_qty) || toNum(m.out_qty) ? <MoneyCell value={m.unit_cost} /> : null)),
       },
       {
         key: 'in_value',

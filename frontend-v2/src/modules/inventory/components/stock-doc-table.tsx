@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
+import { Truck } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuthStore } from '@/core/auth/auth-store'
@@ -14,6 +15,7 @@ import {
   STOCK_DOC_TYPE_CODE,
   TRANSFER_KIND,
   TRANSFER_KIND_CODE,
+  WAREHOUSE_LEVEL_CODE,
 } from '@/shared/constants/statuses'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
@@ -21,6 +23,7 @@ import { useClearUrlParams, useSetUrlParams, useUrlParamState } from '@/shared/h
 import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
 import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import type { ListParams } from '@/shared/types/api'
+import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
@@ -41,7 +44,9 @@ import {
 } from '../hooks/use-stock-catalog'
 import { useStockDocs } from '../hooks/use-stock-docs'
 import type { StockDoc } from '../types/stock-doc'
-import { buildStockDocListParams, OPEN_STATUSES, STATUS_ALL } from '../utils/stock-doc-list-params'
+import { buildStockDocListParams, OPEN_STATUSES, STATUS_ALL, STATUS_IN_TRANSIT } from '../utils/stock-doc-list-params'
+import { isSystemWarehouse } from '../utils/destination-warehouse'
+import { TransitStateBadge } from './transit-state-badge'
 import { displayDocNo, reversalLabel, toNumber } from '../utils/stock-doc-form'
 import { buildScopeNotice } from '../utils/stock-scope'
 import { docWarehouseText, warehouseOptionLabel } from '../utils/warehouse-label'
@@ -93,6 +98,8 @@ export function StockDocTable({
   //  Ô *Kiểu chuyển* chỉ có khi lọc phiếu chuyển; đường dẫn cũ còn sót tham số ở loại khác thì không áp.
   const transferOnly = docType === String(STOCK_DOC_TYPE_CODE.TRANSFER)
   const transferKind = transferOnly ? urlTransferKind : ALL
+  //  Ô *Kho đến* (lọc `dest_site_id`) chỉ có nghĩa với phiếu chuyển hoặc thẻ *Đang vận chuyển*; đường dẫn cũ còn sót thì không áp.
+  const [urlDestSiteId, setDestSiteId] = useUrlParamState(`${paramPrefix}dest_site_id`, ALL)
   const [urlWarehouseId, setWarehouseId] = useUrlParamState(`${paramPrefix}warehouse_id`, ALL)
   const warehouseId = fixedWarehouseId ? String(fixedWarehouseId) : urlWarehouseId
   //  Kho cố định không tính là *đang lọc*: bảng rỗng ở tab kho là kho chưa có phiếu, không phải bộ lọc quá chặt.
@@ -111,10 +118,18 @@ export function StockDocTable({
   const showWarehouseFilter = !fixedWarehouseId && can('warehouse', 'read')
   const { data: warehouses } = useStockWarehouses({ enabled: showWarehouseFilter })
   const { data: companies } = useStockCompanies({ enabled: can('company', 'read') })
+  const showDestSiteFilter = showWarehouseFilter && (transferOnly || status === STATUS_IN_TRANSIT)
+  const destSiteId = showDestSiteFilter ? urlDestSiteId : ALL
+  const destSites = useMemo(() => {
+    const items = warehouses?.items ?? []
+    const byId = new Map(items.map((w) => [w.id, w]))
+    return items.filter((w) => w.level === WAREHOUSE_LEVEL_CODE.SITE && w.is_active && !isSystemWarehouse(w, byId))
+  }, [warehouses])
 
   const filters = {
     docType,
     transferKind,
+    destSiteId,
     status,
     reasonId,
     warehouseId,
@@ -133,10 +148,12 @@ export function StockDocTable({
     ...(sortBy ? { sort_by: sortBy, sort_dir: sortDir } : {}),
   }
   const { data, isLoading, isError } = useStockDocs(params)
+  //  Số trên lựa chọn *Đang vận chuyển* (`counts.in_transit`); máy chưa đếm thì `null`, lựa chọn chỉ có chữ.
+  const inTransitCount = data?.counts?.in_transit
 
   const filtering =
     Boolean(debouncedValue) ||
-    [docType, transferKind, reasonId, userWarehouse, companyId, partnerId, createdBy].some((v) => v !== ALL) ||
+    [docType, transferKind, destSiteId, reasonId, userWarehouse, companyId, partnerId, createdBy].some((v) => v !== ALL) ||
     status !== OPEN_STATUSES ||
     Boolean(dateFrom || dateTo)
 
@@ -240,6 +257,9 @@ export function StockDocTable({
         cell: (doc) => (
           <div className="flex min-w-0 flex-col items-start gap-0.5">
             <StockDocStatusBadge status={doc.status} label={doc.status_label} />
+            {doc.status === STOCK_DOC_STATUS_CODE.POSTED && (
+              <TransitStateBadge state={doc.transit_state} days={doc.transit_days} />
+            )}
             {doc.status === STOCK_DOC_STATUS_CODE.CANCELLED && doc.reversed_by_doc_id ? (
               <Link
                 to={appRoutes.inventory.stockDocDetail(doc.reversed_by_doc_id)}
@@ -316,6 +336,9 @@ export function StockDocTable({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={OPEN_STATUSES}>Nháp và đã xác nhận</SelectItem>
+          <SelectItem value={STATUS_IN_TRANSIT}>
+            {typeof inTransitCount === 'number' ? `Đang vận chuyển (${inTransitCount})` : 'Đang vận chuyển'}
+          </SelectItem>
           <SelectItem value={STATUS_ALL}>Mọi trạng thái</SelectItem>
           {STOCK_DOC_STATUS.map((option) => (
             <SelectItem key={option.value} value={option.value}>
@@ -338,6 +361,22 @@ export function StockDocTable({
           ))}
         </SelectContent>
       </Select>
+
+      {showDestSiteFilter && (
+        <Select value={destSiteId} onValueChange={setDestSiteId}>
+          <SelectTrigger className={selectClass} aria-label="Kho đến">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>Mọi kho đến</SelectItem>
+            {destSites.map((w) => (
+              <SelectItem key={w.id} value={String(w.id)}>
+                {w.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
 
       {showWarehouseFilter && (
         <Select value={warehouseId} onValueChange={setWarehouseId}>
@@ -391,6 +430,7 @@ export function StockDocTable({
   const activeCount = [
     docType !== ALL,
     transferKind !== ALL,
+    destSiteId !== ALL,
     status !== OPEN_STATUSES,
     reasonId !== ALL,
     userWarehouse !== ALL,
@@ -444,6 +484,16 @@ export function StockDocTable({
               placeholderShort="Tìm số phiếu…"
               className="md:max-w-xs md:min-w-56"
             />
+            {/*  Thẻ *Đang vận chuyển (N)* (phase-02 mục 3.4): bấm là lọc phiếu gửi chưa nhận đủ, bấm lại về mặc định. */}
+            <Button
+              type="button"
+              variant={status === STATUS_IN_TRANSIT ? 'secondary' : 'outline'}
+              aria-pressed={status === STATUS_IN_TRANSIT}
+              onClick={() => setStatus(status === STATUS_IN_TRANSIT ? OPEN_STATUSES : STATUS_IN_TRANSIT)}
+            >
+              <Truck className="size-4" />
+              {typeof inTransitCount === 'number' ? `Đang vận chuyển (${inTransitCount})` : 'Đang vận chuyển'}
+            </Button>
             <div className="hidden md:flex md:flex-wrap md:items-center md:gap-2">{filterControls}</div>
             <QuickFilterSheet
               iconOnly
@@ -453,6 +503,7 @@ export function StockDocTable({
                   [
                     'doc_type',
                     'transfer_kind',
+                    'dest_site_id',
                     'status',
                     'reason_id',
                     'warehouse_id',

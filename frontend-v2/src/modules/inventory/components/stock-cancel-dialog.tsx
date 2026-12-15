@@ -28,6 +28,8 @@ interface StockCancelDialogProps {
   /** Lỗi chặn máy chủ trả ở lần hủy trước (tồn sẽ âm, tháng đã chốt...). */
   errors: StockRuleIssue[]
   onConfirm: (reason: string, useOriginalDate: boolean) => void
+  /** Dòng đỏ hậu quả riêng, ví dụ phiếu đã đưa hàng vào kho Hủy (phase-02 mục 11.5): *Hàng sẽ ra khỏi kho Hủy về lại ...*. */
+  warning?: string
 }
 
 /**
@@ -36,7 +38,16 @@ interface StockCancelDialogProps {
  *
  * Hộp được dựng lại mỗi lần mở (nơi gọi gắn `key`), nên lý do gõ dở của lần trước không còn sót lại.
  */
-export function StockCancelDialog({ open, onOpenChange, docNo, docDate, pending, errors, onConfirm }: StockCancelDialogProps) {
+export function StockCancelDialog({
+  open,
+  onOpenChange,
+  docNo,
+  docDate,
+  pending,
+  errors,
+  onConfirm,
+  warning,
+}: StockCancelDialogProps) {
   const [reason, setReason] = useState('')
   const [dateChoice, setDateChoice] = useState<'today' | 'original'>('today')
   const trimmed = reason.trim()
@@ -53,6 +64,11 @@ export function StockCancelDialog({ open, onOpenChange, docNo, docDate, pending,
         </DialogHeader>
 
         <div className="space-y-4">
+          {warning && (
+            <p role="alert" className="rounded-md border border-destructive/40 bg-red-50 p-3 text-sm text-destructive dark:bg-red-950">
+              {warning}
+            </p>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="stock-cancel-reason">Lý do hủy</Label>
             <Textarea

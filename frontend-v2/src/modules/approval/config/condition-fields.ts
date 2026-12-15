@@ -3,6 +3,12 @@ import {
   FALLBACK_URGENCY_LEVELS,
 } from '@/modules/document/types/security-level'
 import type { ConditionField, ConditionOp } from '@/shared/condition-builder/condition-rule'
+import {
+  STOCK_DOC_TYPE,
+  STOCK_SOURCE_TYPE,
+  TRANSFER_KIND,
+  type StatusOption,
+} from '@/shared/constants/statuses'
 
 /**
  * Giá trị của ô lấy ở đâu ra. `level` dùng BẢN DỰ PHÒNG khai ngay tại đây (mảng
@@ -18,6 +24,11 @@ export type ConditionValueSource =
   | 'company'
   | 'department'
   | 'employee'
+  //  bao-CR-810: hai danh mục của Kho (kho, loại nhập xuất), chỉ nạp khi đang khai luồng phiếu kho.
+  | 'warehouse'
+  | 'stock_reason'
+  //  Ô gõ tay (`kind: 'number'`): không có danh mục để chọn.
+  | 'none'
 
 /**
  * Một ô của luồng duyệt. `name` phải khớp KHÓA trong bối cảnh phiếu
@@ -108,6 +119,55 @@ export const SEAL_REQUEST_CONDITION_FIELDS: ConditionFieldDef[] = [
   { name: 'requester_employee_id', label: 'Người tạo phiếu', source: 'employee', ops: CATALOG_OPS },
 ]
 
+/** Bộ mã sinh từ máy chủ (giá trị là chuỗi) sang lựa chọn số của bộ dựng: điều kiện lưu số, so với cột SMALLINT. */
+function toNumericChoices(options: readonly StatusOption[]): { value: number; label: string }[] {
+  return options.map((option) => ({ value: Number(option.value), label: option.label }))
+}
+
+/**
+ * Các ô của PHIẾU KHO đem ra rẽ nhánh (bao-CR-810, thiết kế Kho phase-02 mục 12.1): quản trị bật duyệt cho từng nhóm
+ * phiếu bằng điều kiện của luồng, không luồng nào khớp thì phiếu không vào luồng duyệt.
+ *
+ * Tên khóa ĐOÁN THEO CỘT của `tab_stock_doc` (`doc_type`, `transfer_kind`, `reason_id`, `warehouse_id`, `source_type`)
+ * vì `stock/approval_bridge.entity_context` chưa có lúc viết; riêng `total_amount` không phải cột (tổng tiền cộng từ
+ * dòng), máy chủ phải tự tính. Cầu nối đặt tên khác thì sửa ở đây, nếu không điều kiện không bao giờ khớp.
+ */
+export const STOCK_DOC_CONDITION_FIELDS: ConditionFieldDef[] = [
+  {
+    name: 'doc_type',
+    label: 'Loại phiếu',
+    source: 'level',
+    ops: CATALOG_OPS,
+    choices: toNumericChoices(STOCK_DOC_TYPE),
+    hint: 'Ví dụ: chỉ phiếu xuất và phiếu điều chỉnh mới vào luồng này.',
+  },
+  {
+    name: 'transfer_kind',
+    label: 'Kiểu phiếu chuyển',
+    source: 'level',
+    ops: CATALOG_OPS,
+    choices: toNumericChoices(TRANSFER_KIND),
+    hint: 'Chỉ có nghĩa với phiếu chuyển; phiếu loại khác mang mã Chuyển thường.',
+  },
+  { name: 'reason_id', label: 'Loại nhập xuất', source: 'stock_reason', ops: CATALOG_OPS },
+  { name: 'warehouse_id', label: 'Kho', source: 'warehouse', ops: CATALOG_OPS },
+  {
+    name: 'source_type',
+    label: 'Chứng từ gốc',
+    source: 'level',
+    ops: CATALOG_OPS,
+    choices: toNumericChoices(STOCK_SOURCE_TYPE),
+  },
+  {
+    name: 'total_amount',
+    label: 'Tổng tiền',
+    source: 'none',
+    kind: 'number',
+    ops: ['gte', 'gt', 'lte', 'lt'],
+    hint: 'Theo giá vốn, chưa VAT. Ví dụ: phiếu từ 50 triệu trở lên thêm bước Giám đốc.',
+  },
+]
+
 /**
  * Loại chứng từ nào đã khai được điều kiện bằng bộ dựng.
  *
@@ -120,6 +180,7 @@ export const CONDITION_FIELDS_BY_ENTITY: Record<string, ConditionFieldDef[]> = {
   document: DOCUMENT_CONDITION_FIELDS,
   vehicle_booking: VEHICLE_BOOKING_CONDITION_FIELDS,
   seal_request: SEAL_REQUEST_CONDITION_FIELDS,
+  stock_doc: STOCK_DOC_CONDITION_FIELDS,
 }
 
 /** Một ô trên phiếu ghi sẵn người duyệt — dùng cho cách chọn "Lấy từ một ô trên phiếu". */

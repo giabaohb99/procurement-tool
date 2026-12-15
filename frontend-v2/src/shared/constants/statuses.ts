@@ -647,6 +647,12 @@ export const STOCK_PERIOD_STATUS: readonly StatusOption[] = [
   {"value": "2", "label": "Đã chốt", "sort_order": 2, "is_terminal": false, "is_exception": false},
 ]
 
+/** Bản của bộ hai tờ khi in */
+export const STOCK_PRINT_COPY_KIND: readonly StatusOption[] = [
+  {"value": "1", "label": "Bản lưu", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Bản đi đường", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
 /** Mẫu in phiếu kho */
 export const STOCK_PRINT_TEMPLATE: readonly StatusOption[] = [
   {"value": "1", "label": "Phiếu đề nghị xuất kho", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -1309,6 +1315,12 @@ export const STOCK_PERIOD_STATUS_CODE = {
   CLOSED: 2,
 } as const
 
+/** Bản của bộ hai tờ khi in — khóa → mã gửi lên backend. */
+export const STOCK_PRINT_COPY_KIND_CODE = {
+  ARCHIVE: 1,
+  IN_TRANSIT: 2,
+} as const
+
 /** Mẫu in phiếu kho — khóa → mã gửi lên backend. */
 export const STOCK_PRINT_TEMPLATE_CODE = {
   ISSUE_REQUEST: 1,
@@ -1630,6 +1642,7 @@ export const STATUS_SETS = {
   stock_doc_type: STOCK_DOC_TYPE,
   stock_owner: STOCK_OWNER,
   stock_period_status: STOCK_PERIOD_STATUS,
+  stock_print_copy_kind: STOCK_PRINT_COPY_KIND,
   stock_print_template: STOCK_PRINT_TEMPLATE,
   stock_report_group: STOCK_REPORT_GROUP,
   stock_source_type: STOCK_SOURCE_TYPE,

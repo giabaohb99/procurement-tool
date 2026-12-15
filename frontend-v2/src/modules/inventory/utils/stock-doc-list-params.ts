@@ -1,10 +1,15 @@
-import { STOCK_DOC_STATUS_CODE } from '@/shared/constants/statuses'
+import { STOCK_DOC_STATUS_CODE, TRANSIT_STATE_CODE } from '@/shared/constants/statuses'
 import type { ListParams } from '@/shared/types/api'
 
 /** Giá trị ô trạng thái mặc định: nháp và đã xác nhận (mục 4 tệp 05: phiếu đã hủy chỉ hiện khi chọn riêng). */
 export const OPEN_STATUSES = 'open'
 /** Ô trạng thái chọn *mọi trạng thái* — khác mặc định nên phải có giá trị riêng trên đường dẫn. */
 export const STATUS_ALL = 'any'
+/**
+ * Thẻ *Đang vận chuyển* (phase-02 mục 3.4, 6): phiếu gửi đã xác nhận, kho đến chưa nhận đủ. Trạng thái TÍNH RA ở máy chủ
+ * (`transit_state`), không phải mã `status` lưu.
+ */
+export const STATUS_IN_TRANSIT = 'transit'
 
 export interface StockDocListFilters {
   docType: string
@@ -21,6 +26,8 @@ export interface StockDocListFilters {
    * loại phiếu chuyển, nơi gọi tự bỏ khi loại phiếu khác.
    */
   transferKind?: string
+  /** Kho vật lý đến của phiếu gửi (phase-02 mục 6, `dest_site_id`): điều phối xem các chuyến về một kho. */
+  destSiteId?: string
   dateFrom: string
   dateTo: string
   q: string
@@ -46,8 +53,11 @@ export function buildStockDocListParams(filters: StockDocListFilters, allValue: 
   putId('partner_id', filters.partnerId ?? allValue)
   putId('created_by', filters.createdBy ?? allValue)
   putId('transfer_kind', filters.transferKind ?? allValue)
+  putId('dest_site_id', filters.destSiteId ?? allValue)
   if (filters.status === OPEN_STATUSES) {
     params.status__in = `${STOCK_DOC_STATUS_CODE.DRAFT},${STOCK_DOC_STATUS_CODE.POSTED}`
+  } else if (filters.status === STATUS_IN_TRANSIT) {
+    params.transit_state = TRANSIT_STATE_CODE.IN_TRANSIT
   } else if (filters.status !== STATUS_ALL) {
     putId('status', filters.status)
   }

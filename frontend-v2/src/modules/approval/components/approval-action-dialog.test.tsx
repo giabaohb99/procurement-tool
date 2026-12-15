@@ -37,12 +37,20 @@ const VIEC: MyTask = {
   is_overdue: false,
 }
 
-function mo() {
+function mo(task: MyTask = VIEC) {
   return render(
     <MemoryRouter>
-      <ApprovalActionDialog task={VIEC} open onOpenChange={vi.fn()} />
+      <ApprovalActionDialog task={task} open onOpenChange={vi.fn()} />
     </MemoryRouter>,
   )
+}
+
+const STOCK_DOC_TASK: MyTask = {
+  ...VIEC,
+  entity: 'stock_doc',
+  entity_id: 45,
+  entity_code: 'PX20140',
+  entity_title: 'Phiếu xuất PX20140',
 }
 
 describe('ApprovalActionDialog', () => {
@@ -93,4 +101,57 @@ describe('ApprovalActionDialog', () => {
     expect(screen.getByRole('button', { name: 'Duyệt phiếu' })).toBeEnabled()
     expect(screen.getByText(/không bắt buộc/)).toBeInTheDocument()
   })
+
+  describe('stock doc (bao-CR-810)', () => {
+    it('offers only approve, reject and comment, never return', () => {
+      //  Phiếu kho đã xác nhận không có đường gửi lại; máy chủ chặn Trả lại bằng HookVeto,
+      //  bày thẻ đó ra là người duyệt bấm và nhận lỗi.
+      mo(STOCK_DOC_TASK)
+
+      const radios = screen.getAllByRole('radio')
+      expect(radios).toHaveLength(3)
+      expect(screen.getByRole('radio', { name: /Duyệt/ })).toBeInTheDocument()
+      expect(screen.getByRole('radio', { name: /Từ chối/ })).toBeInTheDocument()
+      expect(screen.getByRole('radio', { name: /Ghi ý kiến/ })).toBeInTheDocument()
+      expect(screen.queryByRole('radio', { name: /Trả lại/ })).not.toBeInTheDocument()
+      expect(screen.queryByText(/người nộp sửa rồi gửi lại/)).not.toBeInTheDocument()
+    })
+
+    it('says rejecting keeps the stock doc as is, not that a new one must be made', () => {
+      mo(STOCK_DOC_TASK)
+
+      expect(
+        screen.getByText('Phiếu kho giữ nguyên; người lập và quản lý kho được báo.'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText(/phải làm phiếu mới/)).not.toBeInTheDocument()
+    })
+
+    it('labels the entity and links to the stock doc detail screen', () => {
+      mo(STOCK_DOC_TASK)
+
+      expect(screen.getByText(/Phiếu kho ·/)).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /PX20140/ })).toHaveAttribute('href', '/inventory/docs/45')
+    })
+
+    it('still requires a reason when rejecting a stock doc', async () => {
+      const user = userEvent.setup()
+      mo(STOCK_DOC_TASK)
+
+      await user.click(screen.getByRole('radio', { name: /Từ chối/ }))
+
+      expect(screen.getByRole('button', { name: 'Từ chối phiếu' })).toBeDisabled()
+    })
+  })
+
+  it.each(['document', 'leave_request', 'vehicle_booking', 'unknown_entity', ''])(
+    'keeps the four default cards including return for entity "%s"',
+    (entity) => {
+      //  Bảng thẻ theo loại chứng từ chỉ được ĐÈ cho loại khai riêng; loại lạ hay rỗng rơi về bộ chung.
+      mo({ ...VIEC, entity })
+
+      expect(screen.getAllByRole('radio')).toHaveLength(4)
+      expect(screen.getByRole('radio', { name: /Trả lại/ })).toBeInTheDocument()
+      expect(screen.getByText('Phiếu dừng hẳn — phải làm phiếu mới.')).toBeInTheDocument()
+    },
+  )
 })

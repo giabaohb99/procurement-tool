@@ -1,7 +1,7 @@
 import type { PurchaseOrderPrintData } from '../api/purchase-order-api'
 import { formatMoney, formatQuantity, formatUnitPrice } from '@/shared/utils/format-money'
 import { resolvePrintTerms } from '../utils/purchase-order-print-terms'
-import { PurchaseOrderPrintSignatureBox } from './purchase-order-print-signature-box'
+import { PrintSignatureBox } from '@/shared/print/print-signature-box'
 
 interface PurchaseOrderPrintOrderFormProps {
   data: PurchaseOrderPrintData
@@ -142,13 +142,13 @@ export function PurchaseOrderPrintOrderForm({
       <p className="mt-2 text-[11.5px]">Các thông tin, file, hình ảnh gửi kèm đơn hàng:</p>
 
       <div className="mt-4 flex justify-between text-[12px]">
-        <PurchaseOrderPrintSignatureBox
+        <PrintSignatureBox
           className="w-[48%]"
           title="Trưởng bộ phận"
           name={head.name}
           signature={showSignature ? head.signature : ''}
         />
-        <PurchaseOrderPrintSignatureBox
+        <PrintSignatureBox
           className="w-[48%]"
           title="Người lập"
           dateLine={signatureDate(data.order_date)}
