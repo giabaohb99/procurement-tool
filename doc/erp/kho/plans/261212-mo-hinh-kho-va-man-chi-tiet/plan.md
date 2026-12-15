@@ -11,6 +11,7 @@
 
 Bản phác: [mockup-chi-tiet-kho.html](mockup-chi-tiet-kho.html) (bản phác 9, 11 màn, dữ liệu giả). Mở bằng trình duyệt.
 Chia việc và hợp đồng API: [phase-01-chia-viec-va-api.md](phase-01-chia-viec-va-api.md).
+Tiến độ từng tính năng và tiêu chí xong: [tien-do-va-tieu-chi-xong.md](tien-do-va-tieu-chi-xong.md).
 Lượt rà theo vai thủ kho và kế toán: [reports/ra-soat-vai-thu-kho-ke-toan.md](reports/ra-soat-vai-thu-kho-ke-toan.md) (5 chặn, 15 nên sửa,
 10 gợi ý) và lượt rà bản 0.3: [reports/ra-soat-ban-03.md](reports/ra-soat-ban-03.md) (M1..M9). Mã C*, N*, G*, M* trong tệp này là mã của hai
 báo cáo đó.
