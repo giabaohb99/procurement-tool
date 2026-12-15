@@ -14,6 +14,7 @@ import { useProductHistory } from '../hooks/use-product-history'
 import type { HistoryObject, ProductHistoryEntry } from '../types/product-history'
 import { formatViewDuration } from '../utils/format-view-duration'
 import { ProductHistoryChangeList } from './product-history-change-list'
+import { ProductTabMessage, ProductTabSection } from './product-tab-section'
 
 interface ProductHistoryTimelineProps {
   object: HistoryObject
@@ -26,9 +27,7 @@ interface ProductHistoryTimelineProps {
   enabled?: boolean
 }
 
-function isNotFound(error: unknown): boolean {
-  return (error as { response?: { status?: number } } | null)?.response?.status === 404
-}
+const isNotFound = (error: unknown): boolean => (error as { response?: { status?: number } } | null)?.response?.status === 404
 
 /** Dòng thời lượng của lượt *Xem công thức*; không có khóa thì không hiện gì (người thiếu quyền duyệt). */
 function viewDurationText(entry: ProductHistoryEntry): string | null {
@@ -94,24 +93,22 @@ function Body({ object, id, enabled }: ProductHistoryTimelineProps) {
         </div>
       </div>
 
-      {query.isLoading && <p className="py-6 text-center text-sm text-muted-foreground">Đang tải lịch sử…</p>}
+      {query.isLoading && <ProductTabMessage>Đang tải lịch sử…</ProductTabMessage>}
 
       {query.isError &&
         (isNotFound(query.error) ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            Bản ghi không còn, không có lịch sử để xem.
-          </p>
+          <ProductTabMessage>Bản ghi không còn, không có lịch sử để xem.</ProductTabMessage>
         ) : (
-          <div className="py-6 text-center text-sm text-destructive">
+          <ProductTabMessage tone="error">
             Không tải được lịch sử thay đổi.{' '}
             <Button type="button" variant="link" size="sm" onClick={() => void query.refetch()}>
               Thử lại
             </Button>
-          </div>
+          </ProductTabMessage>
         ))}
 
       {query.isSuccess && entries.length === 0 && (
-        <p className="py-6 text-center text-sm text-muted-foreground">Chưa có thay đổi nào được ghi.</p>
+        <ProductTabMessage>Chưa có thay đổi nào được ghi.</ProductTabMessage>
       )}
 
       {entries.length > 0 && (
@@ -188,12 +185,15 @@ function CollapsedHistory(props: ProductHistoryTimelineProps) {
 export function ProductHistoryTimeline(props: ProductHistoryTimelineProps) {
   if (props.collapsible) return <CollapsedHistory {...props} />
   return (
-    <section className="space-y-3">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
-        <History className="size-4" />
-        Lịch sử thay đổi
-      </h3>
+    <ProductTabSection
+      title={
+        <>
+          <History className="size-4" aria-hidden />
+          Lịch sử thay đổi
+        </>
+      }
+    >
       <Body {...props} />
-    </section>
+    </ProductTabSection>
   )
 }

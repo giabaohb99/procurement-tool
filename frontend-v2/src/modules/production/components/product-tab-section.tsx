@@ -1,0 +1,55 @@
+import type { ReactNode } from 'react'
+
+import { Card } from '@/shared/ui/card'
+import { cn } from '@/shared/utils/cn'
+
+interface ProductTabSectionProps {
+  /** Tiêu đề phần (chữ `text-sm font-semibold`); bỏ trống khi tên tab đã nói đủ. */
+  title?: ReactNode
+  /** Thay cả khối tiêu đề + chú thích bằng nội dung riêng (vd dải chip chọn bản của tab Định mức); vẫn nằm bên TRÁI, cạnh cụm nút. */
+  lead?: ReactNode
+  /** Dòng chú thích nhỏ dưới tiêu đề. */
+  description?: ReactNode
+  /** Nút hành động của tab, gom ở MÉP PHẢI hàng đầu (nút chính đứng cuối cùng). Khổ hẹp thì cả cụm xuống hàng riêng. */
+  actions?: ReactNode
+  className?: string
+  children: ReactNode
+}
+
+/**
+ * Khung CHUNG của mọi tab trên chi tiết mã Sản phẩm (duoc-CR-827, anh Được: "dùng chung MỘT style UI"): một `Card` `p-4` như bảng
+ * danh sách của mọi phân hệ (`docs/ui/table.md` mục 2). Hai kiểu thân:
+ * - **Tab bảng** (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp): đặt `DataTable` thẳng vào thân, KHÔNG dùng hàng đầu của khung. Tiêu đề / số
+ *   tổng vào `toolbar`, nút hành động chính (Thêm, Duyệt, Mở màn…) vào `toolbarEnd` của bảng, để mọi thứ cùng MỘT hàng với Tải lại và Cột
+ *   (bảng luôn tự vẽ hàng đó, thêm hàng đầu của khung là ra hai hàng lệch nhau).
+ * - **Tab không phải bảng** (Định mức, Pháp lý, Lịch sử thay đổi): dùng hàng đầu của khung, tiêu đề (hoặc `lead`) bên trái, cụm nút bên phải.
+ * Không có tiêu đề, `lead`, mô tả lẫn nút thì không vẽ hàng đầu.
+ */
+export function ProductTabSection({ title, lead, description, actions, className, children }: ProductTabSectionProps) {
+  const hasHeader = Boolean(title || lead || description || actions)
+  return (
+    <Card className={cn('gap-4 p-4', className)}>
+      {hasHeader && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          {lead && <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">{lead}</div>}
+          {!lead && (title || description) && (
+            <div className="min-w-0 flex-[1_1_16rem] space-y-0.5">
+              {title && <h3 className="flex items-center gap-2 text-sm font-semibold [overflow-wrap:anywhere]">{title}</h3>}
+              {description && <p className="text-xs text-muted-foreground">{description}</p>}
+            </div>
+          )}
+          {actions && <div className="ml-auto flex flex-wrap items-center justify-end gap-2">{actions}</div>}
+        </div>
+      )}
+      {children}
+    </Card>
+  )
+}
+
+/**
+ * Câu báo trạng thái của tab (thiếu quyền, đang tải, rỗng, lỗi): cùng cỡ chữ, cùng đệm, canh giữa. Bảng đã có trạng thái riêng
+ * (`DataTable`: khung xương, `emptyMessage`) thì không dùng; chỉ cho tab không phải bảng.
+ */
+export function ProductTabMessage({ tone = 'muted', children }: { tone?: 'muted' | 'error'; children: ReactNode }) {
+  return <div className={cn('py-8 text-center text-sm', tone === 'error' ? 'text-destructive' : 'text-muted-foreground')}>{children}</div>
+}

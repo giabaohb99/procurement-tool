@@ -8,7 +8,6 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { LEGAL_BIZ_STATUS, PRODUCT_LEGAL_STATUS } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
-import { Card } from '@/shared/ui/card'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { useLegalCheck } from '../hooks/use-legal-names'
@@ -17,6 +16,7 @@ import type { Product } from '../types/product'
 import { LegalNamePickerDialog } from './legal-name-picker-dialog'
 import { ExpiryStateBadge, ProductLegalBadge } from './legal-state-badge'
 import { ProductLegalStatusDialog } from './product-legal-status-dialog'
+import { ProductTabSection } from './product-tab-section'
 
 const DIMENSION_LABEL: Record<string, string> = { product: 'mã', brand: 'thương hiệu', company: 'công ty', processor: 'nơi gia công' }
 const labelOf = (options: readonly { value: string; label: string }[], value: number) => options.find((o) => o.value === String(value))?.label ?? ''
@@ -54,8 +54,8 @@ export function ProductLegalTab({ product }: { product: Product }) {
 
   const result = check.data
   return (
-    <div className="space-y-4">
-      <Card className="gap-3 p-4">
+    <ProductTabSection>
+      <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 text-sm">
             <span className="text-muted-foreground">Tên pháp lý: </span>
@@ -84,9 +84,9 @@ export function ProductLegalTab({ product }: { product: Product }) {
           <span className="font-medium">{product.legal_status_label || labelOf(PRODUCT_LEGAL_STATUS, product.legal_status ?? 0)}</span>
           {canWrite && <Button type="button" size="sm" variant="outline" onClick={() => setDialog('status')}>Đổi trạng thái pháp lý</Button>}
         </div>
-      </Card>
+      </div>
       {nameId && result?.records && (
-        <Card className="gap-2 p-4">
+        <section className="space-y-2 border-t pt-4">
           <h4 className="text-sm font-semibold">Hồ sơ của tên này</h4>
           {result.records.length === 0 ? <p className="text-sm text-muted-foreground">Tên này chưa có hồ sơ đang dùng.</p> : (
             <ul className="space-y-1.5 text-sm">
@@ -99,10 +99,10 @@ export function ProductLegalTab({ product }: { product: Product }) {
               ))}
             </ul>
           )}
-        </Card>
+        </section>
       )}
       {dialog === 'pick' && <LegalNamePickerDialog productId={product.id} productLabel={label} current={nameId ? { id: nameId, name: product.legal_name || `#${nameId}` } : null} onClose={() => setDialog(null)} />}
       {dialog === 'status' && <ProductLegalStatusDialog productId={product.id} current={product.legal_status ?? 0} onClose={() => setDialog(null)} />}
-    </div>
+    </ProductTabSection>
   )
 }

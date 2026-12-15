@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import { Button } from '@/shared/ui/button'
+import { cn } from '@/shared/utils/cn'
 import { useBom } from '../hooks/use-boms'
 import type { BomExportScope } from '../hooks/use-bom-lifecycle-handlers'
 import { hasFormulaLines, useFormulaViewTiming } from '../hooks/use-formula-view-timing'
@@ -16,6 +17,7 @@ import { BomViewStatsPanel } from './bom-view-stats-panel'
 import { BomWarningList } from './bom-warning-list'
 import { FormulaViewNotice } from './formula-view-notice'
 import { ProductHistoryTimeline } from './product-history-timeline'
+import { ProductTabMessage } from './product-tab-section'
 
 interface BomDetailPanelProps {
   bomId: number
@@ -28,6 +30,7 @@ interface BomDetailPanelProps {
 
 function Body({ bom, mode, onEdit, externalTiming }: { bom: BomDetail; mode: 'tab' | 'page'; onEdit?: () => void; externalTiming?: boolean }) {
   const { can } = usePermission()
+  const inTab = mode === 'tab'
   // Đo thời lượng xem công thức (duoc-CR-818): theo bom.id, nên tải lại bản sau khi sửa dòng không mở phiên thứ hai.
   const ownTiming = useFormulaViewTiming(bom.id, externalTiming === undefined && hasFormulaLines(bom.lines))
   const timing = externalTiming ?? ownTiming
@@ -43,8 +46,9 @@ function Body({ bom, mode, onEdit, externalTiming }: { bom: BomDetail; mode: 'ta
   }))
 
   return (
-    <div className="space-y-3">
-      <section className="space-y-4 rounded-lg border bg-card p-3 sm:p-4">
+    <div className={cn(inTab ? 'space-y-4' : 'space-y-3')}>
+      {/* Trong tab của mã, khung ngoài là thẻ của tab (ProductTabSection) nên bản KHÔNG vẽ thêm khung riêng: chỉ ngăn bằng vạch. */}
+      <section className={cn('space-y-4', inTab ? 'border-t pt-4' : 'rounded-lg border bg-card p-3 sm:p-4')}>
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           <div className="min-w-0 space-y-1">
             <h3 className="break-all text-base font-semibold leading-tight">{bom.code}</h3>
@@ -64,7 +68,7 @@ function Body({ bom, mode, onEdit, externalTiming }: { bom: BomDetail; mode: 'ta
       </section>
 
       {/* Công cụ phụ của bản gom một thẻ, ngăn bằng vạch: bung thử, ai đã xem, lịch sử. */}
-      <div className="divide-y overflow-hidden rounded-lg border bg-card">
+      <div className={cn('divide-y overflow-hidden', inTab ? 'border-t' : 'rounded-lg border bg-card')}>
         <BomExplodePanel key={bom.id} bom={bom} onScopeChange={setExportScope} className="rounded-none border-0" />
         {can('bom', 'approve') && <BomViewStatsPanel bomId={bom.id} className="rounded-none border-0" />}
         <ProductHistoryTimeline object="bom" id={bom.id} collapsible className="rounded-none border-0" />
@@ -81,15 +85,15 @@ export function BomDetailPanel({ bomId, mode = 'tab', onEdit, externalTiming }: 
   const { can } = usePermission()
   const { data, isLoading, isError, refetch } = useBom(bomId, { enabled: can('bom', 'read') })
 
-  if (isLoading) return <p className="py-6 text-center text-sm text-muted-foreground">Đang tải bản định mức…</p>
+  if (isLoading) return <ProductTabMessage>Đang tải bản định mức…</ProductTabMessage>
   if (isError || !data) {
     return (
-      <div className="py-6 text-center text-sm text-destructive">
+      <ProductTabMessage tone="error">
         Không tải được bản định mức.{' '}
         <Button type="button" variant="link" size="sm" onClick={() => void refetch()}>
           Thử lại
         </Button>
-      </div>
+      </ProductTabMessage>
     )
   }
   return <Body key={data.id} bom={data} mode={mode} onEdit={onEdit} externalTiming={externalTiming} />

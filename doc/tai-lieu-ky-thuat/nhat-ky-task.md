@@ -114,6 +114,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-827-san-pham-dong-bo-style-cac-tab-ma | Sản xuất: thống nhất cách trình bày các tab trên chi tiết mã sản phẩm theo một kiểu chung
+- status: dang-lam
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được chê các tab Lịch sử mua hàng, Tồn kho, Định mức, Mã nhà cung cấp, Pháp lý, Lịch sử thay đổi mỗi tab một kiểu (có tab bọc thẻ, có tab trần trên nền trang, tiêu đề và nút thêm lệch hàng), yêu cầu dùng chung một style như bảng danh sách của hệ thống.
+
+**Đã làm**
+- Mọi tab nằm trong cùng một khung thẻ; tab bảng gom tiêu đề, nút hành động và Tải lại, Cột vào một hàng trên cùng của bảng; tab không phải bảng đặt tiêu đề bên trái, cụm nút bên phải.
+- Tab Tồn kho chuyển sang bảng dùng chung, cột Kho đổi tên thành Kho con (máy chủ chỉ trả tên kho con), ẩn cột Lô khi không dòng nào có lô, tiêu đề cột giá trị ghi đơn vị VNĐ, dòng còn hàng mà chưa có giá hiện dấu gạch thay vì số 0, dòng Tổng tồn ghi rõ có gồm hàng chưa dùng được và cho biết phần dùng được.
+- Nhãn tình trạng hàng, trạng thái bản, trạng thái cặp mã và nhãn dữ liệu cũ dùng chung một bộ màu; cột số của bảng lịch sử mua hàng canh phải cả tiêu đề lẫn ô.
+- Tab Định mức bỏ thẻ lồng thẻ (chip chọn bản và chi tiết bản nằm trong khung chung, ngăn bằng vạch); tab Pháp lý gộp hai thẻ thành một; câu báo đang tải, rỗng, lỗi dùng chung một cỡ chữ và độ đệm.
+- Không đổi nghiệp vụ, API hay quyền.
+
+Mã nguồn: frontend-v2/src/modules/production (component product-tab-section mới; product-stock-tab, product-supplier-code-tab, product-legal-tab, product-history-timeline, product-bom-tab, bom-detail-panel, purchase-history-table; cột lịch sử mua hàng tách sang config/purchase-history-columns).
+
 ## duoc-CR-826-san-pham-lam-lai-giao-dien-tab-dinh-muc | Sản xuất: làm lại giao diện tab Định mức trên mã sản phẩm cho gọn và có thứ bậc
 - status: dang-lam
 - date: 2026-12-15

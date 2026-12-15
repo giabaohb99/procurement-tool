@@ -9,6 +9,7 @@ import { pickInitialBomId } from '../utils/bom-actions'
 import { BomCreateDialog } from './bom-create-dialog'
 import { BomDetailPanel } from './bom-detail-panel'
 import { BomVersionChips } from './bom-version-chips'
+import { ProductTabMessage, ProductTabSection } from './product-tab-section'
 
 /**
  * Tab **Định mức** của trang chi tiết mã (duoc-CR-817 phase 02, bố cục làm lại duoc-CR-826). Một hàng đầu gồm dải chip chọn bản
@@ -27,51 +28,56 @@ export function ProductBomTab({ productId, productLabel }: { productId: number; 
   const selectedId = boms ? pickInitialBomId(boms, bomParam || null) : null
 
   if (!canRead) {
-    return <p className="py-8 text-center text-sm text-muted-foreground">Bạn chưa được cấp quyền xem định mức.</p>
+    return (
+      <ProductTabSection>
+        <ProductTabMessage>Bạn chưa được cấp quyền xem định mức.</ProductTabMessage>
+      </ProductTabSection>
+    )
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
-          <BomVersionChips
-            boms={boms}
-            selectedId={selectedId}
-            onSelect={(id) => setBomParam(String(id))}
-            isLoading={isLoading}
-            isError={isError}
-            onRetry={() => void refetch()}
-          />
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-        <Button
-          type="button"
-          size="icon"
-          variant="outline"
-          title="Tải lại các bản"
-          aria-label="Tải lại các bản"
-          disabled={isFetching}
-          onClick={() => void refetch()}
-        >
-          <RotateCw className={isFetching ? 'size-4 animate-spin' : 'size-4'} />
-        </Button>
-        {canCreate && (
-          <>
-            <Button type="button" size="default" onClick={() => setCreateOpen(true)}>
-              <Plus className="size-4" />
-              Lập bản mới
-            </Button>
-            <BomCreateDialog
-              productId={productId}
-              productLabel={productLabel ?? `Mã #${productId}`}
-              open={createOpen}
-              onOpenChange={setCreateOpen}
-            />
-          </>
-        )}
-        </div>
-      </div>
+    <ProductTabSection
+      lead={
+        <BomVersionChips
+          boms={boms}
+          selectedId={selectedId}
+          onSelect={(id) => setBomParam(String(id))}
+          isLoading={isLoading}
+          isError={isError}
+          onRetry={() => void refetch()}
+        />
+      }
+      actions={
+        <>
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            title="Tải lại các bản"
+            aria-label="Tải lại các bản"
+            disabled={isFetching}
+            onClick={() => void refetch()}
+          >
+            <RotateCw className={isFetching ? 'size-4 animate-spin' : 'size-4'} />
+          </Button>
+          {canCreate && (
+            <>
+              <Button type="button" onClick={() => setCreateOpen(true)}>
+                <Plus className="size-4" />
+                Lập bản mới
+              </Button>
+              <BomCreateDialog
+                productId={productId}
+                productLabel={productLabel ?? `Mã #${productId}`}
+                open={createOpen}
+                onOpenChange={setCreateOpen}
+              />
+            </>
+          )}
+        </>
+      }
+    >
       {selectedId !== null && <BomDetailPanel bomId={selectedId} mode="tab" />}
-    </div>
+    </ProductTabSection>
   )
 }
