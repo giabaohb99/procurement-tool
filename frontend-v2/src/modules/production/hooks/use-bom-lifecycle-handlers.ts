@@ -1,17 +1,14 @@
-import { Download } from 'lucide-react'
-import { useState } from 'react'
 import { toast } from 'sonner'
+import { useState } from 'react'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { useSingleFlight } from '@/shared/hooks/use-single-flight'
-import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
-import { ReasonConfirmDialog } from '@/shared/ui/reason-confirm-dialog'
 import { bomApi } from '../api/bom-api'
-import { useBomLifecycle } from '../hooks/use-boms'
 import type { BomDetail } from '../types/bom'
-import { BOM_RETIRE_REASON_MAX, getBomActions } from '../utils/bom-actions'
+import { getBomActions } from '../utils/bom-actions'
+import { useBomLifecycle } from './use-boms'
 
 /** Kết quả bung gần nhất: nếu là mọi tầng thì *Xuất Excel* xuất đúng số đó, không thì xuất một tầng. */
 export interface BomExportScope {
@@ -26,19 +23,14 @@ function errorText(error: unknown): string {
 }
 
 /**
- * Nút vòng đời của một bản: Lên hiệu lực, Đặt mặc định, Hết hiệu lực, Xuất Excel. Nút nào hiện do `getBomActions` quyết theo
- * trạng thái và quyền; backend vẫn chặn thật. Bấm đúp bị chặn bằng `useSingleFlight` (`disabled` chỉ để báo hiệu).
+ * Việc vòng đời của một bản: Lên hiệu lực, Đặt mặc định, Hết hiệu lực, Xuất Excel. Nút nào hiện do `getBomActions` quyết theo
+ * trạng thái và quyền; backend vẫn chặn thật. Bấm đúp bị chặn bằng `useSingleFlight` (`busy` chỉ để báo hiệu).
  */
-export function BomLifecycleActions({ bom, exportScope }: { bom: BomDetail; exportScope: BomExportScope | null }) {
+export function useBomLifecycleHandlers(bom: BomDetail, exportScope: BomExportScope | null) {
   const { can } = usePermission()
   const once = useSingleFlight()
   const lifecycle = useBomLifecycle(bom.product_id)
-  const [retireOpen, setRetireOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
-  const actions = getBomActions(bom, can)
-  const busy = lifecycle.activate.isPending || lifecycle.setDefault.isPending || lifecycle.retire.isPending
-
-  if (actions.length === 0) return null
 
   const activate = () =>
     once(async () => {
@@ -77,11 +69,12 @@ export function BomLifecycleActions({ bom, exportScope }: { bom: BomDetail; expo
       }
     })
 
-  const retire = (reason: string) =>
+  /** `onDone` chạy khi máy chủ nhận (để nơi gọi đóng hộp lý do). */
+  const retire = (reason: string, onDone: () => void) =>
     once(async () => {
       try {
         const result = await lifecycle.retire.mutateAsync({ id: bom.id, note: reason })
-        setRetireOpen(false)
+        onDone()
         toast.success('Đã cho hết hiệu lực')
         // `default_lost` chỉ nằm trong phản hồi này (tải lại là mất), nên báo ngay.
         if (result.warnings?.some((w) => w.code === 'default_lost')) {
@@ -104,41 +97,14 @@ export function BomLifecycleActions({ bom, exportScope }: { bom: BomDetail; expo
       }
     })
 
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {actions.includes('activate') && (
-        <Button type="button" size="sm" disabled={busy} onClick={() => void activate()}>
-          Lên hiệu lực
-        </Button>
-      )}
-      {actions.includes('setDefault') && (
-        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void setDefault()}>
-          Đặt mặc định
-        </Button>
-      )}
-      {actions.includes('retire') && (
-        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setRetireOpen(true)}>
-          Hết hiệu lực
-        </Button>
-      )}
-      {actions.includes('export') && (
-        <Button type="button" size="sm" variant="outline" disabled={exporting} onClick={() => void exportFile()}>
-          <Download className="size-4" aria-hidden />
-          Xuất Excel
-        </Button>
-      )}
-      <ReasonConfirmDialog
-        open={retireOpen}
-        onOpenChange={setRetireOpen}
-        title="Cho bản hết hiệu lực"
-        description={`Lý do được ghép vào đầu ghi chú của bản; ghi chú cũ quá dài sẽ bị cắt ở 500 ký tự. Bản đang mặc định thì bộ này không còn bản mặc định.`}
-        label="Lý do (bắt buộc)"
-        confirmText="Hết hiệu lực"
-        destructive
-        maxLength={BOM_RETIRE_REASON_MAX}
-        pending={lifecycle.retire.isPending}
-        onConfirm={(reason) => void retire(reason)}
-      />
-    </div>
-  )
+  return {
+    actions: getBomActions(bom, can),
+    busy: lifecycle.activate.isPending || lifecycle.setDefault.isPending || lifecycle.retire.isPending,
+    retiring: lifecycle.retire.isPending,
+    exporting,
+    activate,
+    setDefault,
+    retire,
+    exportFile,
+  }
 }

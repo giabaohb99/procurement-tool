@@ -1,0 +1,130 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { BomDetail } from '../types/bom'
+import { BomActionBar } from './bom-action-bar'
+
+const state = vi.hoisted(() => ({
+  perms: new Set<string>(),
+  revise: vi.fn(),
+  remove: vi.fn(),
+  confirm: vi.fn(),
+  navigate: vi.fn(),
+  toast: vi.fn(),
+  error: vi.fn(),
+  exportFile: vi.fn(),
+}))
+vi.mock('react-router-dom', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useNavigate: () => state.navigate }))
+vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: (e: string, a: string) => state.perms.has(`${e}.${a}`) }) }))
+vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: (o: unknown) => state.confirm(o) }))
+vi.mock('sonner', () => ({ toast: { success: (m: string) => state.toast(m), error: (m: string) => state.error(m), warning: vi.fn() } }))
+vi.mock('../api/bom-api', () => ({
+  bomApi: {
+    revise: (...a: unknown[]) => state.revise(...a),
+    remove: (...a: unknown[]) => state.remove(...a),
+    exportFile: (...a: unknown[]) => state.exportFile(...a),
+  },
+}))
+
+const bom = (status: number, patch: Partial<BomDetail> = {}): BomDetail =>
+  ({ id: 3, code: 'BDM_X_02', product_id: 7, version_no: 2, status, is_default: false, replaces_bom_id: null, updated_by_name: 'Người A', updated_at: '2026-12-15 03:00:00', ...patch }) as BomDetail
+
+const renderBar = (b: BomDetail, mode: 'tab' | 'page' = 'page', onEdit = vi.fn()) =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <BomActionBar bom={b} mode={mode} onEdit={onEdit} exportScope={null} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+
+const openMenu = async () => userEvent.click(screen.getByRole('button', { name: 'Thao tác khác' }))
+
+beforeEach(() => {
+  state.perms = new Set()
+  Object.values(state).forEach((v) => typeof v === 'function' && 'mockReset' in v && v.mockReset())
+})
+
+describe('BomActionBar', () => {
+  it('without permissions no button shows and no API is called', () => {
+    state.perms = new Set(['bom.read'])
+    renderBar(bom(1))
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(state.revise).not.toHaveBeenCalled()
+  })
+
+  it('active bom: only "Lập bản sửa" as a button; an existing replacement (200) is reported and opened in edit mode', async () => {
+    state.perms = new Set(['bom.create', 'bom.write', 'bom.delete'])
+    state.revise.mockResolvedValue({ bom: { id: 9, updated_by_name: 'Người B', updated_at: '2026-12-15 03:00:00' }, created: false, message: 'Đã có bản thay đang mở' })
+    renderBar(bom(3))
+    expect(screen.queryByRole('button', { name: /^Sửa$/ })).toBeNull()
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: /Lập bản sửa/ }))
+    await waitFor(() => expect(state.navigate).toHaveBeenCalledWith('/production/boms/9?edit=1'))
+    expect(state.revise).toHaveBeenCalledTimes(1)
+    expect(state.toast.mock.calls[0][0]).toContain('Đã có bản thay đang mở')
+    expect(state.toast.mock.calls[0][0]).toContain('Người B')
+  })
+
+  it('draft: "Xóa nháp" sits in the menu, asks first; cancelling deletes nothing; confirming returns to the product tab', async () => {
+    state.perms = new Set(['bom.delete', 'bom.write'])
+    state.confirm.mockResolvedValueOnce(false)
+    renderBar(bom(1))
+    expect(screen.queryByRole('button', { name: /Xóa nháp/ })).toBeNull()
+    await openMenu()
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Xóa nháp/ }))
+    await waitFor(() => expect(state.confirm).toHaveBeenCalled())
+    expect(state.confirm.mock.calls[0][0].message).toContain('BDM_X_02')
+    expect(state.remove).not.toHaveBeenCalled()
+    state.confirm.mockResolvedValueOnce(true)
+    state.remove.mockResolvedValue(null)
+    await openMenu()
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Xóa nháp/ }))
+    await waitFor(() => expect(state.navigate).toHaveBeenCalledWith('/production/products/7?tab=bom'))
+  })
+
+  it('a delete refused by the server (pinned by another bom) shows its sentence and stays', async () => {
+    state.perms = new Set(['bom.delete'])
+    state.confirm.mockResolvedValue(true)
+    state.remove.mockRejectedValue({ response: { status: 400, data: { message: 'Bản đang bị bản khác ghim', error: { message: 'Bản đang bị bản khác ghim' } } } })
+    renderBar(bom(1))
+    await openMenu()
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Xóa nháp/ }))
+    await waitFor(() => expect(state.error).toHaveBeenCalledWith('Bản đang bị bản khác ghim'))
+    expect(state.navigate).not.toHaveBeenCalled()
+  })
+
+  it('in the product tab "Sửa" and "Mở trang bản" are links to the bom page; the page mode has no "Mở trang bản"', () => {
+    state.perms = new Set(['bom.write', 'bom.read'])
+    const { unmount } = renderBar(bom(1), 'tab')
+    expect(screen.getByRole('link', { name: /Sửa/ })).toHaveAttribute('href', '/production/boms/3?edit=1')
+    expect(screen.getByRole('link', { name: /Mở trang bản/ })).toHaveAttribute('href', '/production/boms/3')
+    unmount()
+    const onEdit = vi.fn()
+    renderBar(bom(1), 'page', onEdit)
+    expect(screen.queryByRole('link', { name: /Mở trang bản/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Sửa$/ }))
+    expect(onEdit).toHaveBeenCalledTimes(1)
+  })
+
+  it('lifecycle: "Lên hiệu lực" is a visible button; "Hết hiệu lực" and "Xuất Excel" live in the menu', async () => {
+    state.perms = new Set(['bom.read', 'bom.approve', 'bom.export'])
+    state.confirm.mockResolvedValue(true)
+    const { unmount } = renderBar(bom(2))
+    expect(screen.getByRole('button', { name: 'Lên hiệu lực' })).toBeInTheDocument()
+    await openMenu()
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Xuất Excel/ }))
+    await waitFor(() => expect(state.exportFile).toHaveBeenCalledTimes(1))
+    unmount()
+    renderBar(bom(3))
+    expect(screen.queryByRole('button', { name: 'Hết hiệu lực' })).toBeNull()
+    await openMenu()
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Hết hiệu lực/ }))
+    const dialog = await screen.findByRole('dialog')
+    const confirmButton = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Hết hiệu lực') as HTMLButtonElement
+    expect(confirmButton).toBeDisabled()
+    expect(screen.getByRole('textbox')).toHaveAttribute('maxlength', '200')
+  })
+})

@@ -20,6 +20,8 @@ interface ProductHistoryTimelineProps {
   id: number
   /** Bọc trong khối gập được (khối lịch sử của bản trong tab Định mức). */
   collapsible?: boolean
+  /** Lớp thêm cho khung ngoài của khối gập (chỉ khi `collapsible`): bản trong thẻ chi tiết bỏ viền để gộp chung một thẻ. */
+  className?: string
   /** Truyền `can(...)` của chỗ dùng để không gọi API khi thiếu quyền; mặc định luôn gọi. */
   enabled?: boolean
 }
@@ -159,7 +161,7 @@ function Body({ object, id, enabled }: ProductHistoryTimelineProps) {
 function CollapsedHistory(props: ProductHistoryTimelineProps) {
   const [open, setOpen] = useState(false)
   return (
-    <section className="rounded-lg border bg-card">
+    <section className={cn('rounded-lg border bg-card', props.className)}>
       <button
         type="button"
         aria-expanded={open}
@@ -167,6 +169,7 @@ function CollapsedHistory(props: ProductHistoryTimelineProps) {
         className="flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold hover:bg-muted/50 sm:px-4"
       >
         <ChevronDown className={cn('size-4 transition-transform', !open && '-rotate-90')} aria-hidden />
+        <History className="size-4 text-muted-foreground" aria-hidden />
         Lịch sử thay đổi của bản
       </button>
       {open && (

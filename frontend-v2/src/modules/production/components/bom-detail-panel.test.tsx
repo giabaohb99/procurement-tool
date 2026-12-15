@@ -20,8 +20,7 @@ vi.mock('../hooks/use-formula-view-timing', () => ({
   hasFormulaLines: (lines: Array<{ line_role: number }>) => lines.some((l) => l.line_role === 9 || l.line_role === 10),
   useFormulaViewTiming: (...a: unknown[]) => state.timing(...a),
 }))
-vi.mock('./bom-lifecycle-actions', () => ({ BomLifecycleActions: () => null }))
-vi.mock('./bom-edit-actions', () => ({ BomEditActions: () => null }))
+vi.mock('./bom-action-bar', () => ({ BomActionBar: () => null }))
 vi.mock('./bom-lines-table', () => ({ BomLinesTable: () => <div>bảng dòng</div> }))
 vi.mock('./bom-explode-panel', () => ({ BomExplodePanel: () => null }))
 vi.mock('./product-history-timeline', () => ({ ProductHistoryTimeline: () => <div>khối lịch sử</div> }))

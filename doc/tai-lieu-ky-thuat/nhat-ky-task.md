@@ -114,6 +114,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-826-san-pham-lam-lai-giao-dien-tab-dinh-muc | Sản xuất: làm lại giao diện tab Định mức trên mã sản phẩm cho gọn và có thứ bậc
+- status: dang-lam
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được chê tab Định mức trên chi tiết mã "xấu quá": nút Lập bản mới trôi xa, hai thanh công cụ xếp chồng, bảng bản 11 cột phần lớn trống, khối chi tiết rời rạc.
+
+**Đã làm**
+- Thanh chọn bản đổi từ bảng 11 cột sang dải chip cuộn ngang (số bản, chấm màu trạng thái, cờ mặc định, số dòng, mục đích và nơi làm khi khác thường), cùng một hàng với nút Tải lại và Lập bản mới.
+- Chi tiết bản gom một thẻ: tiêu đề mã bản kèm huy hiệu, lưới chỉ số nhãn nhỏ (ẩn mục trống như Thùng 0, Hộp 0), ghi chú gọn ba dòng có Xem thêm, dải cảnh báo tự thu gọn khi trên ba dòng.
+- Nút việc chính (Lên hiệu lực, Đặt mặc định, Sửa, Lập bản sửa, Mở trang bản) nằm sẵn; việc phụ (Sửa ghi chú, Xuất Excel, Hết hiệu lực, Xóa nháp) vào menu ba chấm. Không đổi quyền hay hành vi.
+- Bảng dòng ruột bỏ cột trống, vai có biểu tượng và màu nhẹ, bên khác lo in đậm, không còn thanh Tải lại và Cột lạc lõng; bung lượng thử gọn một hàng; Bung, Ai đã xem, Lịch sử gom một thẻ ngăn bằng vạch.
+- Trang chi tiết bản (chế độ page) dùng chung thẻ và hàng nút mới.
+
+Mã nguồn: frontend-v2/src/modules/production (components bom-action-bar, bom-version-chips, bom-fact-grid, bom-note, bom-retire-dialog, bom-lines-table, bom-warning-list, bom-detail-panel, product-bom-tab; hooks use-bom-edit-handlers, use-bom-lifecycle-handlers; utils bom-display). Đã gỡ bom-version-table, bom-edit-actions, bom-lifecycle-actions.
+
 ## duoc-CR-825-san-pham-p8-gia-nvl-doc-dinh-muc-chung | Sản xuất: P8 cụm Giá nguyên vật liệu đọc định mức chung ở phần Sản phẩm (công tắc tắt)
 - status: dang-lam
 - date: 2026-12-15
