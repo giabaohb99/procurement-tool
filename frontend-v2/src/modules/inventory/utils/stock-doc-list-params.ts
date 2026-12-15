@@ -26,6 +26,8 @@ export interface StockDocListFilters {
    * loại phiếu chuyển, nơi gọi tự bỏ khi loại phiếu khác.
    */
   transferKind?: string
+  /** Kho vật lý đến của phiếu gửi (phase-02 mục 6, `dest_site_id`): điều phối xem các chuyến về một kho. */
+  destSiteId?: string
   dateFrom: string
   dateTo: string
   q: string
@@ -51,6 +53,7 @@ export function buildStockDocListParams(filters: StockDocListFilters, allValue: 
   putId('partner_id', filters.partnerId ?? allValue)
   putId('created_by', filters.createdBy ?? allValue)
   putId('transfer_kind', filters.transferKind ?? allValue)
+  putId('dest_site_id', filters.destSiteId ?? allValue)
   if (filters.status === OPEN_STATUSES) {
     params.status__in = `${STOCK_DOC_STATUS_CODE.DRAFT},${STOCK_DOC_STATUS_CODE.POSTED}`
   } else if (filters.status === STATUS_IN_TRANSIT) {
