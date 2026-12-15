@@ -959,3 +959,72 @@ describe('StockDocDetailPage, price-sync adjustment made by the system (chạy t
     expect(screen.queryByText(/Phiếu do máy lập/)).not.toBeInTheDocument()
   })
 })
+
+describe('StockDocDetailPage, Lưu và xác nhận for defect moves inside one site (chạy lại 15/12, góc người dùng)', () => {
+  //  Agama (40): Lỗi (41) về Hàng DEGO (42); AGRI (50): Hàng DEGO (51).
+  const SITE_WAREHOUSES = [
+    { id: 40, code: 'AGAMA', name: 'Agama', is_active: true, level: 1 },
+    { id: 41, code: 'AGAMA-LOI', name: 'Lỗi', is_active: true, level: 2, parent_id: 40, parent_name: 'Agama', sub_kind: 3, uses_stock_ledger: true },
+    { id: 42, code: 'AGAMA-DG', name: 'Hàng DEGO', is_active: true, level: 2, parent_id: 40, parent_name: 'Agama', sub_kind: 1, uses_stock_ledger: true },
+    { id: 50, code: 'AGRI', name: 'AGRI', is_active: true, level: 1 },
+    { id: 51, code: 'AGRI-DG', name: 'Hàng DEGO', is_active: true, level: 2, parent_id: 50, parent_name: 'AGRI', sub_kind: 1, uses_stock_ledger: true },
+  ]
+  const defectMove = (toId: number) =>
+    draftDoc({ doc_type: 3, warehouse_id: 41, to_warehouse_id: toId, transfer_kind: 2, note: 'Sửa nhãn xong' })
+
+  function mockWith(doc: StockDoc) {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(doc)
+      if (url === '/api/warehouses') return Promise.resolve({ total: SITE_WAREHOUSES.length, items: SITE_WAREHOUSES })
+      return Promise.resolve({ total: 0, items: [] })
+    })
+  }
+
+  it('confirms in one click without the agree dialog when nothing needs reading', async () => {
+    mockWith(defectMove(42))
+    apiPost.mockImplementation(() => Promise.resolve({ posted: true, errors: [], warnings: [], lines: [], doc: defectMove(42) }))
+    renderPage()
+    const button = await screen.findByRole('button', { name: 'Lưu và xác nhận' })
+    expect(screen.queryByRole('button', { name: 'Xác nhận' })).not.toBeInTheDocument()
+    fireEvent.click(button)
+    await waitFor(() =>
+      expect(apiPost).toHaveBeenCalledWith('/api/stock/docs/5/confirm', { acknowledged: false }, expect.anything()),
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('falls back to the agree dialog when the server answers with warnings', async () => {
+    mockWith(defectMove(42))
+    apiPost.mockImplementation(() =>
+      Promise.resolve({ posted: false, errors: [], warnings: [{ rule: 3, level: 'warning', message: 'Dòng NHG4680 chưa có giá.' }], lines: [] }),
+    )
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Lưu và xác nhận' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Dòng NHG4680 chưa có giá.')).toBeInTheDocument()
+  })
+
+  it('keeps the normal two-step confirm across sites or without approve', async () => {
+    mockWith(defectMove(51))
+    const { unmount } = renderPage()
+    expect(await screen.findByRole('button', { name: 'Xác nhận' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Lưu và xác nhận' })).not.toBeInTheDocument()
+    unmount()
+
+    mockWith(defectMove(42))
+    deniedPermissions.add('stock_doc.approve')
+    try {
+      renderPage()
+      await screen.findByText('nhật ký stock_doc 5')
+      expect(screen.queryByRole('button', { name: 'Lưu và xác nhận' })).not.toBeInTheDocument()
+    } finally {
+      deniedPermissions.delete('stock_doc.approve')
+    }
+  })
+
+  it('lists warehouses as site › sub so the many Lỗi and Hủy subs are told apart (N4)', async () => {
+    mockWith(defectMove(42))
+    renderPage()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent('Agama › Lỗi'))
+  })
+})

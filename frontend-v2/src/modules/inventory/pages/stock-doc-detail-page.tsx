@@ -90,8 +90,9 @@ import type {
   StockRuleIssue,
   TransitReceivePayload,
 } from '../types/stock-doc'
+import type { Warehouse } from '../types/warehouse'
 import { buildActualQtyRows, usesActualQty } from '../utils/actual-qty'
-import { filterDestinationWarehouses, goesInTwoSteps } from '../utils/destination-warehouse'
+import { filterDestinationWarehouses, goesInTwoSteps, siteIdOf } from '../utils/destination-warehouse'
 import {
   INTERNAL_SALE_REASON_CODES,
   POSTED_EDITABLE_FIELDS,
@@ -110,7 +111,7 @@ import {
 } from '../utils/stock-doc-form'
 import { allowsPoPick } from '../utils/po-line-pick'
 import { readDocPrefill } from '../utils/stock-doc-prefill'
-import { siteSubLabel } from '../utils/warehouse-label'
+import { siteSubLabel, warehouseOptionLabel } from '../utils/warehouse-label'
 
 /**
  * M2. Phiếu kho (bao-CR-810, mục 5 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`): một biểu mẫu chung cho bốn loại
@@ -334,13 +335,28 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
     (doc?.transfer_kind === TRANSFER_KIND_CODE.TO_DEFECT ||
       (isDraft && (isDefectSub(header.warehouse_id) || isDefectSub(header.to_warehouse_id))))
   const noteMissing = defectTransfer && !header.note.trim()
+  //  Góc người dùng (chạy lại 15/12): đưa hàng lỗi / hủy giữa hai kho con CÙNG kho vật lý là việc hằng ngày; nút *Lưu và xác nhận*
+  //  gộp Lưu nháp, Xác nhận, Đồng ý thành một bấm. Có cảnh báo hay lỗi chặn thì vẫn mở hộp xác nhận như thường.
+  const quickConfirm =
+    isDraft &&
+    !isAuto &&
+    canSaveDraft &&
+    can('stock_doc', 'approve') &&
+    defectTransfer &&
+    sameSite(header.warehouse_id, header.to_warehouse_id, warehouses)
   //  Chỉ kho bật sổ kho sản xuất, không phải kho tổng, đang dùng mới nhận phiếu (máy chủ cũng chặn lúc xác nhận).
   const ledgerWarehouses = warehouses.filter((w) => w.uses_stock_ledger && !w.is_group && w.is_active)
-  const warehouseOptions: SearchSelectOption[] = ledgerWarehouses.map((w) => ({ value: String(w.id), label: w.name, hint: w.code }))
+  //  N4: ghi *Kho vật lý › Kho con*; nhiều kho vật lý cùng có kho con *Hủy*, *Lỗi*, *Hàng DEGO* nên tên kho con đứng một mình
+  //  không biết là kho nào.
+  const warehouseOptions: SearchSelectOption[] = ledgerWarehouses.map((w) => ({
+    value: String(w.id),
+    label: warehouseOptionLabel(w),
+    hint: w.code,
+  }))
   //  Ô *Kho đến* (phase-02 mục 3.1, 5.4): không liệt kê kho con Hủy, Giữ hộ, kho hệ thống. Vào Hủy đi đường *Chuyển hủy* (mục 11).
   const destinationOptions: SearchSelectOption[] = filterDestinationWarehouses(ledgerWarehouses).map((w) => ({
     value: String(w.id),
-    label: w.name,
+    label: warehouseOptionLabel(w),
     hint: w.code,
   }))
   const companyOptions: SearchSelectOption[] = (companiesData?.items ?? []).map((c) => ({
@@ -461,6 +477,32 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       const result = await runPreview(target.id)
       if (result) setConfirmResult(result)
       else setConfirmOpen(false)
+    })
+
+  const handleSaveAndConfirm = () =>
+    runExclusive(async () => {
+      if (noteMissing) {
+        toast.error(DEFECT_NOTE_MESSAGE)
+        return
+      }
+      const target = dirty || !doc ? await persist() : doc
+      if (!target) return
+      try {
+        //  Chưa đọc cảnh báo nên gửi `acknowledged: false`: có cảnh báo thì máy chủ không xác nhận mà trả danh sách, màn mở
+        //  hộp xác nhận cho người dùng đọc rồi bấm Đồng ý như đường thường.
+        const result = await confirmMutation.mutateAsync({ id: target.id, acknowledged: false })
+        if (result.posted) {
+          onPreview(null)
+          if (result.doc) queryClient.setQueryData(queryKeys.inventory.stockDoc(target.id), result.doc)
+          toast.success(`Đã lưu và xác nhận phiếu${result.doc?.doc_no ? `, số ${result.doc.doc_no}` : ''}`)
+          return
+        }
+        setConfirmResult(result)
+        setConfirmOpen(true)
+      } catch (error) {
+        setConfirmResult(readBlockedResult(error) ?? asSingleError(error))
+        setConfirmOpen(true)
+      }
     })
 
   const handleAgree = (actualLines: ConfirmLineQty[]) =>
@@ -693,15 +735,26 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
     },
     (canSaveDraft || (canEditPostedText && dirty)) && {
       key: 'save',
-      primary: !canConfirm,
+      primary: !canConfirm && !quickConfirm,
       node: (
-        <Button type="button" variant={canConfirm ? 'outline' : 'default'} onClick={() => void handleSave()} disabled={busy}>
+        <Button type="button" variant={canConfirm || quickConfirm ? 'outline' : 'default'} onClick={() => void handleSave()} disabled={busy}>
           {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
           {isDraft ? 'Lưu nháp' : 'Lưu thay đổi'}
         </Button>
       ),
     },
-    canConfirm && {
+    quickConfirm && {
+      key: 'save-confirm',
+      primary: true,
+      node: (
+        <Button type="button" onClick={() => void handleSaveAndConfirm()} disabled={busy}>
+          <CheckCheck className="size-4" />
+          Lưu và xác nhận
+        </Button>
+      ),
+    },
+    canConfirm &&
+      !quickConfirm && {
       key: 'confirm',
       primary: true,
       node: (
@@ -1366,4 +1419,15 @@ function autoDocOriginText(doc: Pick<StockDoc, 'doc_type' | 'source_code'>): str
   return doc.doc_type === STOCK_DOC_TYPE_CODE.ADJUSTMENT
     ? `Phiếu do máy lập khi sửa giá ĐMH${source}; không ai thao tác tay trên phiếu này.`
     : `Phiếu do máy lập từ chứng từ gốc${source}; không ai thao tác tay trên phiếu này.`
+}
+
+/** Hai kho cùng một kho vật lý (kho con của cùng kho cha); thiếu một bên hay kho cũ chưa xếp cấp thì không tính là cùng. */
+function sameSite(
+  fromId: number | null | undefined,
+  toId: number | null | undefined,
+  warehouses: readonly Warehouse[],
+): boolean {
+  if (!fromId || !toId) return false
+  const from = siteIdOf(warehouses.find((w) => w.id === fromId))
+  return from !== null && from === siteIdOf(warehouses.find((w) => w.id === toId))
 }
