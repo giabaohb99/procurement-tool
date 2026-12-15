@@ -112,7 +112,7 @@ import {
 } from '../utils/stock-doc-form'
 import { allowsPoPick } from '../utils/po-line-pick'
 import { readDocPrefill } from '../utils/stock-doc-prefill'
-import { siteSubLabel, warehouseOptionLabel } from '../utils/warehouse-label'
+import { siteSubLabel, sortWarehousesBySite, warehouseOptionLabel } from '../utils/warehouse-label'
 
 /**
  * M2. Phiếu kho (bao-CR-810, mục 5 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`): một biểu mẫu chung cho bốn loại
@@ -356,11 +356,11 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   //  không biết là kho nào.
   const toOption = (w: Warehouse): SearchSelectOption => ({ value: String(w.id), label: warehouseOptionLabel(w), hint: w.code })
   //  L11: ô *Kho* / *Kho giao* của thủ kho chỉ có kho mình; *Kho đến* giữ đủ để chuyển sang kho vật lý khác.
-  const sourceOptions: SearchSelectOption[] = filterKeeperWarehouses(ledgerWarehouses, myWarehouseIds).map(toOption)
+  const sourceOptions: SearchSelectOption[] = sortWarehousesBySite(filterKeeperWarehouses(ledgerWarehouses, myWarehouseIds)).map(toOption)
   const noKeeperWarehouse = Array.isArray(myWarehouseIds) && sourceOptions.length === 0
   //  Ô *Kho đến* (phase-02 mục 3.1, 5.4): kho vật lý khác (thủ kho kho đến chọn kho con lúc nhận) và kho con nhận được; không kho
   //  con Hủy, Giữ hộ, kho hệ thống. Vào Hủy đi đường *Chuyển hủy* (mục 11).
-  const destinationOptions: SearchSelectOption[] = pickDestinationWarehouses(warehouses, header.warehouse_id).map((w) =>
+  const destinationOptions: SearchSelectOption[] = sortWarehousesBySite(pickDestinationWarehouses(warehouses, header.warehouse_id)).map((w) =>
     w.level === WAREHOUSE_LEVEL_CODE.SITE
       ? { value: String(w.id), label: w.name, hint: `${w.code} · cả kho, thủ kho kho đến chọn kho con lúc nhận` }
       : toOption(w),
@@ -904,7 +904,8 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
                   ariaLabel="Kho"
                 />
               ) : (
-                <ReadOnlyValue>{doc?.warehouse_name}</ReadOnlyValue>
+                //  N4 (bấm thử 15/12): phiếu đã xác nhận cũng ghi *Kho vật lý › Kho con*, không chỉ tên kho con.
+                <ReadOnlyValue>{siteSubLabel(doc?.warehouse_site_name, doc?.warehouse_name)}</ReadOnlyValue>
               )}
             </FieldBox>
             {show('to_warehouse_id') && (

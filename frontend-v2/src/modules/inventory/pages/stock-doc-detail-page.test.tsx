@@ -1142,6 +1142,13 @@ describe('StockDocDetailPage, Kho đến sends dest_warehouse_id (phần A, 15/1
     expect(screen.queryByRole('combobox', { name: 'Kho sẽ tới' })).not.toBeInTheDocument()
   })
 
+  //  Bấm thử 15/12: phiếu đã xác nhận ghi Kho giao chỉ *Bao bì*, không biết của kho vật lý nào.
+  it('names the source as site › sub on a posted doc', async () => {
+    mockDoc(transfer({ status: 2, warehouse_site_name: 'Agama', to_warehouse_id: 91, dest_warehouse_id: 50, dest_warehouse_name: 'AGRI', transfer_kind: 3 }))
+    renderPage()
+    expect(await screen.findByText('Agama › Hàng DEGO')).toBeInTheDocument()
+  })
+
   it('reads the destination name on a posted send doc', async () => {
     mockDoc(transfer({ status: 2, to_warehouse_id: 91, to_warehouse_name: 'Xe', dest_warehouse_id: 50, dest_warehouse_name: 'AGRI', transfer_kind: 3 }))
     renderPage()

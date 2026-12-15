@@ -1,6 +1,7 @@
-import { TRANSIT_SHORTAGE_ACTION_CODE } from '@/shared/constants/statuses'
+import { STOCK_DOC_STATUS_CODE, TRANSIT_SHORTAGE_ACTION_CODE } from '@/shared/constants/statuses'
 import { formatQuantity } from '@/shared/utils/format-money'
-import type { StockDocLine, TransitLine, TransitReceivePayload } from '../types/stock-doc'
+import type { StockDocLine, TransitFollowup, TransitLine, TransitReceivePayload } from '../types/stock-doc'
+import type { Warehouse } from '../types/warehouse'
 import { toNumber } from './stock-doc-form'
 
 /**
@@ -111,12 +112,17 @@ export function buildReceivePayload(
   }
 }
 
-/** Tóm tắt *Máy sẽ lập* dưới bảng: tổng dùng được, lỗi, hao hụt, còn đi (theo số đang gõ). */
+/**
+ * Tóm tắt *Máy sẽ lập* dưới bảng: tổng dùng được, lỗi, hao hụt, còn đi, chưa chọn cách (theo số đang gõ). Dòng chưa đụng là lần
+ * này chưa nhận nên tính vào còn đi; dòng đã gõ số mà còn thiếu chưa chọn cách thì vào `undecided`, không đoán là còn đi
+ * (bấm thử 15/12: hộp ghi *Còn 30 vẫn đang đi* trong lúc còn báo đỏ bắt chọn).
+ */
 export function summarizeReceive(rows: readonly ReceiveRow[], inputs: ReadonlyMap<number, ReceiveRowInput>) {
   let usable = 0
   let defect = 0
   let loss = 0
   let inTransit = 0
+  let undecided = 0
   for (const row of rows) {
     if (row.remaining <= 0) continue
     const input = inputs.get(row.lineId) ?? EMPTY_RECEIVE_INPUT
@@ -124,7 +130,26 @@ export function summarizeReceive(rows: readonly ReceiveRow[], inputs: ReadonlyMa
     defect += input.defect ?? 0
     const shortage = Math.max(shortageOf(row, input), 0)
     if (input.shortageAction === TRANSIT_SHORTAGE_ACTION_CODE.LOSS) loss += shortage
-    else inTransit += shortage
+    else if (input.shortageAction === TRANSIT_SHORTAGE_ACTION_CODE.IN_TRANSIT || isUntouched(input)) inTransit += shortage
+    else undecided += shortage
   }
-  return { usable, defect, loss, inTransit }
+  return { usable, defect, loss, inTransit, undecided }
+}
+
+/**
+ * Kho con phần dùng được của lần nhận gần nhất (phiếu nhận đã xác nhận, mới nhất trước). Khối `followups` chỉ có tên kho nhận
+ * nên dò theo tên trong các kho con của kho đến; tên trùng nhau thì không đoán.
+ */
+export function lastUsableSubId(
+  followups: readonly Pick<TransitFollowup, 'id' | 'to_warehouse_name' | 'posted_at' | 'status'>[],
+  usableSubs: readonly Pick<Warehouse, 'id' | 'name'>[],
+): number | null {
+  const posted = followups
+    .filter((item) => item.status === STOCK_DOC_STATUS_CODE.POSTED)
+    .sort((a, b) => (b.posted_at ?? '').localeCompare(a.posted_at ?? '') || b.id - a.id)
+  for (const item of posted) {
+    const matches = usableSubs.filter((w) => w.name === item.to_warehouse_name)
+    if (matches.length === 1) return matches[0].id
+  }
+  return null
 }

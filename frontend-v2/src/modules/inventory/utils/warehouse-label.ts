@@ -1,4 +1,4 @@
-import { WAREHOUSE_LEVEL_CODE } from '@/shared/constants/statuses'
+import { SUB_WAREHOUSE_KIND_CODE, WAREHOUSE_LEVEL_CODE } from '@/shared/constants/statuses'
 import type { StockDoc } from '../types/stock-doc'
 import type { Warehouse } from '../types/warehouse'
 
@@ -37,4 +37,28 @@ export function docWarehouseText(
   if (!doc.to_warehouse_name) return { from, to: '' }
   const sameSite = Boolean(doc.to_warehouse_site_name) && doc.to_warehouse_site_name === doc.warehouse_site_name
   return { from, to: sameSite ? doc.to_warehouse_name : siteSubLabel(doc.to_warehouse_site_name, doc.to_warehouse_name) }
+}
+
+/** Thứ tự kho con trong một kho vật lý: Dùng được, Chờ kiểm, Lỗi, Giữ hộ, Hủy (A1, 15/12); loại lạ xuống cuối. */
+const SUB_KIND_RANK: Readonly<Record<number, number>> = {
+  [SUB_WAREHOUSE_KIND_CODE.USABLE]: 1,
+  [SUB_WAREHOUSE_KIND_CODE.PENDING_QC]: 2,
+  [SUB_WAREHOUSE_KIND_CODE.DEFECT]: 3,
+  [SUB_WAREHOUSE_KIND_CODE.HELD]: 4,
+  [SUB_WAREHOUSE_KIND_CODE.SCRAP]: 5,
+}
+
+type SortableWarehouse = Pick<Warehouse, 'id' | 'name' | 'level' | 'parent_name' | 'sub_kind'>
+
+/**
+ * Xếp kho cho ô chọn (bấm thử 15/12: danh mục trả theo id giảm dần nên *ADU › Giữ hộ*, *ADU › Hủy* đứng đầu): theo tên kho vật
+ * lý, trong mỗi kho vật lý chính nó trước, rồi kho con theo `SUB_KIND_RANK`, cùng loại thì theo tên. Không đổi mảng gốc.
+ */
+export function sortWarehousesBySite<T extends SortableWarehouse>(warehouses: readonly T[]): T[] {
+  const siteOf = (w: T) => (w.level === WAREHOUSE_LEVEL_CODE.SUB ? w.parent_name?.trim() || w.name : w.name)
+  const rankOf = (w: T) => (w.level === WAREHOUSE_LEVEL_CODE.SUB ? (SUB_KIND_RANK[w.sub_kind ?? 0] ?? 9) : 0)
+  return [...warehouses].sort(
+    (a, b) =>
+      siteOf(a).localeCompare(siteOf(b), 'vi') || rankOf(a) - rankOf(b) || a.name.localeCompare(b.name, 'vi') || a.id - b.id,
+  )
 }

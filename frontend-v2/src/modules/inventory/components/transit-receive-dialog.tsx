@@ -19,6 +19,7 @@ import {
   buildReceiveRows,
   EMPTY_RECEIVE_INPUT,
   fillAllUsable,
+  lastUsableSubId,
   receiveFormError,
   receiveRowError,
   shortageOf,
@@ -81,15 +82,20 @@ function ReceiveBody({
   const siteName = transit?.dest_site_name || 'kho đến'
   const subs = receivableSubs(warehouses, transit?.dest_site_id)
   const hasDefectSub = subs.some((w) => w.sub_kind === SUB_WAREHOUSE_KIND_CODE.DEFECT)
+  //  Ô *Kho con nhận hàng dùng được* không có kho con Lỗi: phần lỗi đã có ô *Nhận lỗi* tự vào kho con Lỗi (bấm thử 15/12).
+  const usableSubs = subs.filter((w) => w.sub_kind !== SUB_WAREHOUSE_KIND_CODE.DEFECT)
   const rows = buildReceiveRows(transit?.lines ?? [], doc.lines ?? [])
 
-  //  Kho con nhận mặc định: kho con người lập chọn làm Kho đến; không có thì kho con máy gợi ý cho cả chuyến
-  //  (`transit.default_sub_id`, G8: một kho con cho cả lần nhận); không có nữa thì kho con Dùng được đầu tiên.
+  //  Kho con nhận mặc định: kho con người lập chọn làm Kho đến; không có thì kho con lần nhận trước của chuyến này đã dùng
+  //  (bấm thử 15/12: lần nhận thứ hai lại gợi ý Nguyên liệu dù lần đầu đã chọn Bao bì); không có nữa thì kho con máy gợi ý
+  //  (`transit.default_sub_id`, G8: một kho con cho cả lần nhận), cuối cùng là kho con Dùng được đầu tiên.
   const [toSubId, setToSubId] = useState<number | null>(() => {
-    if (doc.dest_warehouse_id && subs.some((w) => w.id === doc.dest_warehouse_id)) return doc.dest_warehouse_id
+    if (doc.dest_warehouse_id && usableSubs.some((w) => w.id === doc.dest_warehouse_id)) return doc.dest_warehouse_id
+    const previous = lastUsableSubId(transit?.followups ?? [], usableSubs)
+    if (previous) return previous
     const suggested = transit?.default_sub_id
-    if (suggested && subs.some((w) => w.id === suggested)) return suggested
-    return subs.find((w) => w.sub_kind === SUB_WAREHOUSE_KIND_CODE.USABLE)?.id ?? null
+    if (suggested && usableSubs.some((w) => w.id === suggested)) return suggested
+    return usableSubs.find((w) => w.sub_kind === SUB_WAREHOUSE_KIND_CODE.USABLE)?.id ?? null
   })
   const [docDate, setDocDate] = useState(todayIso)
   const [note, setNote] = useState('')
@@ -153,8 +159,8 @@ function ReceiveBody({
             <SearchSelect
               value={toSubId ? String(toSubId) : ''}
               onChange={(value) => setToSubId(value ? Number(value) : null)}
-              options={subs.map((w) => ({ value: String(w.id), label: siteSubLabel(transit?.dest_site_name, w.name) }))}
-              placeholder={subs.length ? 'Chọn kho con' : `${siteName} chưa có kho con nhận được`}
+              options={usableSubs.map((w) => ({ value: String(w.id), label: siteSubLabel(transit?.dest_site_name, w.name) }))}
+              placeholder={usableSubs.length ? 'Chọn kho con' : `${siteName} chưa có kho con nhận được`}
               ariaLabel="Kho con nhận hàng dùng được"
             />
           </div>
@@ -273,6 +279,7 @@ function ReceiveBody({
             {summary.defect > 0 && <li>Phiếu nhận {formatQuantity(summary.defect)} vào kho con Lỗi của {siteName}.</li>}
             {summary.loss > 0 && <li>Phiếu xuất hao hụt {formatQuantity(summary.loss)} ở Đang vận chuyển.</li>}
             {summary.inTransit > 0 && <li>Còn {formatQuantity(summary.inTransit)} vẫn đang đi, phiếu gửi giữ trạng thái Đang vận chuyển.</li>}
+            {summary.undecided > 0 && <li>Còn {formatQuantity(summary.undecided)} chưa chọn cách xử lý.</li>}
             {summary.usable + summary.defect + summary.loss === 0 && <li>Chưa có số nào.</li>}
           </ul>
         </div>
