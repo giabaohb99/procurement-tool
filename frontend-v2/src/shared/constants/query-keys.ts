@@ -616,6 +616,8 @@ export const queryKeys = {
     stockDocsAll: () => ['inventory', 'stock-docs'] as const,
     stockDocs: (params?: Record<string, unknown>) => ['inventory', 'stock-docs', 'list', params ?? {}] as const,
     stockDoc: (id: number) => ['inventory', 'stock-docs', 'detail', id] as const,
+    //  Nằm dưới gốc `stockDocsAll`: duyệt xong (`use-approvals.ts`) dọn gốc đó thì cột *Kiểm duyệt* nạp lại.
+    stockDocReviewStrips: (ids: number[]) => ['inventory', 'stock-docs', 'review-strips', ids] as const,
     stockReasons: (docType?: number) => ['inventory', 'stock-reasons', docType ?? 0] as const,
     /** Ô chọn *Theo ĐMH* của phiếu kho: dòng ĐMH cùng công ty với phiếu, kèm lần giao. */
     poLinesAll: () => ['inventory', 'po-lines'] as const,

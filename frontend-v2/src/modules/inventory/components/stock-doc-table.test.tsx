@@ -261,3 +261,48 @@ describe('Stock doc list (screen 5), in-transit card and destination filter (pha
     expect(lastDocParams()).not.toHaveProperty('dest_site_id')
   })
 })
+
+describe('Stock doc list (screen 5), review column (phase-02 mục 12.5)', () => {
+  const POSTED = { ...DRAFT, id: 70, doc_no: 'PN00070', status: 2, status_label: 'Đã xác nhận', warehouse_name: 'Kho A' }
+  const OTHER = { ...DRAFT, id: 71, doc_no: 'PN00071', status: 2, status_label: 'Đã xác nhận', warehouse_name: 'Kho B' }
+  const NEW_DRAFT = { ...DRAFT, id: 72, status: 1, warehouse_name: 'Kho C' }
+
+  function stepsCalls() {
+    return apiGet.mock.calls.filter(([url]) => url === '/api/approvals/steps')
+  }
+
+  it('asks the approval engine once for the whole page, skipping drafts, and shows the server summary', async () => {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs') return Promise.resolve({ items: [POSTED, OTHER, NEW_DRAFT], total: 3 })
+      if (url === '/api/approvals/steps')
+        return Promise.resolve({ '70': { instance_id: 9, status: 1, status_label: 'Đang duyệt', summary: 'Chờ Kế toán kho', steps: [] } })
+      return Promise.resolve({ items: [], total: 0 })
+    })
+    renderTable()
+    expect(await screen.findByText('Chờ Kế toán kho')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /Kiểm duyệt/ })).toBeInTheDocument()
+    expect(stepsCalls()).toHaveLength(1)
+    expect(stepsCalls()[0][1]).toEqual({ params: { entity: 'stock_doc', ids: '70,71' } })
+  })
+
+  it('does not call the approval engine for a page of drafts only, and an empty server answer leaves the cells blank', async () => {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs') return Promise.resolve({ items: [NEW_DRAFT], total: 1 })
+      return Promise.resolve({})
+    })
+    renderTable()
+    expect(await screen.findByText('Kho C')).toBeInTheDocument()
+    expect(stepsCalls()).toHaveLength(0)
+  })
+
+  it('falls back to the status label when the summary is empty', async () => {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs') return Promise.resolve({ items: [POSTED], total: 1 })
+      if (url === '/api/approvals/steps')
+        return Promise.resolve({ '70': { instance_id: 9, status: 5, status_label: 'Đã rút', summary: '', steps: [] } })
+      return Promise.resolve({ items: [], total: 0 })
+    })
+    renderTable()
+    await waitFor(() => expect(screen.getByText('Đã rút')).toBeInTheDocument())
+  })
+})
