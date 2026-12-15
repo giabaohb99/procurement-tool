@@ -181,6 +181,17 @@ describe('StockDocPrintPage, ba chế độ (mục 13.3)', () => {
     await user.click(await screen.findByRole('option', { name: 'Phiếu đề nghị chuyển kho · Mẫu thuế' }))
     expect(api.apiGet).toHaveBeenLastCalledWith('/api/stock/docs/5/print', { params: { template: 3 } })
   })
+
+  it('changing only the mode of the same template keeps the price switch the user turned on', async () => {
+    const user = renderAt('/print/stock-doc/5')
+    await screen.findByRole('article', { name: 'PHIẾU XUẤT KHO' })
+    await user.click(screen.getByRole('checkbox', { name: 'In giá' }))
+    expect(screen.getByRole('checkbox', { name: 'In giá' })).toBeChecked()
+    await user.click(screen.getByRole('combobox', { name: 'Mẫu in' }))
+    await user.click(await screen.findByRole('option', { name: /^Bộ phiếu.*không chữ ký$/ }))
+    expect(screen.getByRole('checkbox', { name: 'In giá' })).toBeChecked()
+    expect(api.apiGet).toHaveBeenLastCalledWith('/api/stock/docs/5/print', { params: { show_value: true } })
+  })
 })
 
 describe('StockDocPrintPage, từng mẫu (mục 13.7)', () => {
@@ -324,10 +335,40 @@ describe('StockDocPrintPage, từng mẫu (mục 13.7)', () => {
     renderAt('/print/stock-doc/9?mau=tax')
     const sheet = await screen.findByRole('article', { name: 'PHIẾU HỦY' })
     expect(within(sheet).getByText('Phiếu gốc:').nextSibling?.textContent).toBe('PX20100')
-    expect(within(sheet).getByText(/^Âm hai mươi bốn nghìn đồng/)).toBeInTheDocument()
+    //  Mục 13.7: mẫu 8 chân là *Tổng cộng*, không có dòng tiền bằng chữ.
+    expect(within(sheet).queryByText(/viết bằng chữ/)).toBeNull()
     expect(within(sheet).getByText('Giao trước 9 giờ')).toBeInTheDocument()
     expect(sheet.querySelectorAll('[data-cell]')).toHaveLength(3)
     expect(within(sheet).getByText('Loại nhập xuất:')).toBeInTheDocument()
+  })
+
+  it('amount in words: negative reads Âm, a negative under half a đồng reads Không đồng (template 2)', async () => {
+    payload = makePrint({ template: 2, sheets: [makeSheet({ title: 'PHIẾU ĐỀ NGHỊ NHẬP KHO', total_amount: '-24000' })] })
+    renderAt('/print/stock-doc/9')
+    const sheet = await screen.findByRole('article', { name: 'PHIẾU ĐỀ NGHỊ NHẬP KHO' })
+    expect(within(sheet).getByText(/^Âm hai mươi bốn nghìn đồng/)).toBeInTheDocument()
+  })
+
+  it('a negative total under half a đồng is not printed as Âm không đồng', async () => {
+    payload = makePrint({ template: 2, sheets: [makeSheet({ title: 'PHIẾU ĐỀ NGHỊ NHẬP KHO', total_amount: '-0.4' })] })
+    renderAt('/print/stock-doc/9')
+    const sheet = await screen.findByRole('article', { name: 'PHIẾU ĐỀ NGHỊ NHẬP KHO' })
+    expect(within(sheet).getByText(/^Không đồng/)).toBeInTheDocument()
+    expect(within(sheet).queryByText(/^Âm/)).toBeNull()
+  })
+
+  it('a cancelled doc prints ĐÃ HỦY at the top of every sheet',async () => {
+    payload = makeTransitPair({ doc: { ...makeTransitPair().doc, is_cancelled: true } })
+    renderAt('/print/stock-doc/5')
+    await screen.findByRole('article', { name: 'PHIẾU NHẬP KHO' })
+    expect(screen.getAllByText('ĐÃ HỦY')).toHaveLength(2)
+  })
+
+  it('a doc without the cancel flag prints no ĐÃ HỦY line', async () => {
+    payload = makePrint()
+    renderAt('/print/stock-doc/9')
+    await screen.findByRole('article', { name: 'PHIẾU KHO' })
+    expect(screen.queryByText('ĐÃ HỦY')).toBeNull()
   })
 
   it('a receipt doc links to the print of its send doc for the full pair', async () => {

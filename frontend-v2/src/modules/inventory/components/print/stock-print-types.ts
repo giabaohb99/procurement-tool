@@ -16,6 +16,8 @@ export interface StockPrintDoc {
   code: string
   doc_no: string
   is_draft: boolean
+  /** Phiếu đã hủy (`status = 3`): tờ in mang dòng *ĐÃ HỦY* đầu tờ. Máy chủ cũ chưa gửi thì coi là chưa hủy. */
+  is_cancelled?: boolean
   /** `STOCK_PRINT_COPY_KIND` (mẫu 6: 1 bản lưu, 2 bản đi đường); mẫu khác null. */
   copy_kind: number | null
   doc_date: string
