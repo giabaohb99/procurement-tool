@@ -904,7 +904,8 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
                   ariaLabel="Kho"
                 />
               ) : (
-                <ReadOnlyValue>{doc?.warehouse_name}</ReadOnlyValue>
+                //  N4 (bấm thử 15/12): phiếu đã xác nhận cũng ghi *Kho vật lý › Kho con*, không chỉ tên kho con.
+                <ReadOnlyValue>{siteSubLabel(doc?.warehouse_site_name, doc?.warehouse_name)}</ReadOnlyValue>
               )}
             </FieldBox>
             {show('to_warehouse_id') && (

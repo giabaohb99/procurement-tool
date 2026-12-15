@@ -45,6 +45,9 @@ export function TransitSteps({ doc }: { doc: StockDoc }) {
   const destName = transit?.dest_site_name || doc.dest_warehouse_name || 'kho đến'
   const followups = (transit?.followups ?? []).filter((item) => item.status === STOCK_DOC_STATUS_CODE.POSTED)
   const received = transit?.state === TRANSIT_STATE_CODE.RECEIVED
+  //  Một lần bấm *Nhận hàng* lập một hoặc hai phiếu (dùng được, lỗi) cùng lúc xác nhận: đếm lần nhận theo lúc xác nhận, không
+  //  theo số phiếu (bấm thử 15/12: nhận 50 + 10 lỗi một lần hiện *đã nhận 2 lần*).
+  const receiveCount = new Set(followups.map((item) => item.posted_at || `#${item.id}`)).size
   const remaining = (transit?.lines ?? []).reduce((sum, line) => sum + Math.max(toNumber(line.remaining_qty) ?? 0, 0), 0)
 
   const steps = [
@@ -72,7 +75,7 @@ export function TransitSteps({ doc }: { doc: StockDoc }) {
       title: `4. ${destName} đã nhận`,
       detail:
         followups.length > 0 && !received
-          ? `đã nhận ${followups.length} lần, còn ${formatQuantity(remaining)}`
+          ? `đã nhận ${receiveCount} lần, còn ${formatQuantity(remaining)}`
           : '',
     },
   ]
