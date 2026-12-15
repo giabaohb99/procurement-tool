@@ -329,12 +329,19 @@ def _push_after_commit(db: Session, targets: list[int], title: str, body: str, l
 
 
 def _drop_push(db: Session) -> None:
+    #  SQLAlchemy 2.0 gọi after_rollback cả khi một SAVEPOINT cuộn: chỉ bỏ hàng khi giao dịch GỐC cuộn (bản rà H-b).
+    if db.in_nested_transaction():
+        return
     db.info.get(_PUSH_KEY, []).clear()
 
 
 def _flush_push(db: Session) -> None:
     import threading
 
+    #  SQLAlchemy 2.0 gọi after_commit cả khi một SAVEPOINT commit (bản rà H-b): chỉ đẩy khi giao dịch GỐC commit. Lúc đó
+    #  in_transaction() vẫn True nên phải xét in_nested_transaction().
+    if db.in_nested_transaction():
+        return
     queue = db.info.get(_PUSH_KEY) or []
     items, queue[:] = list(queue), []
     if not items:

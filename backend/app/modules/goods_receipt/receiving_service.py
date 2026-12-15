@@ -222,12 +222,36 @@ def build_view(db: Session, access: Access, po: PurchaseOrder) -> PoView:
                   can_write_any=can_write_any, po_reasons=reasons, mine=mine, mine_codes=access.codes_of(mine))
 
 
-def _receivable(w: Warehouse) -> bool:
-    """Kho nhận được hàng mua: đang dùng, không phải nhóm, kho con chỉ loại Dùng được / Chờ kiểm / Lỗi (Giữ hộ, Hủy: không);
-    kho cũ chưa xếp (`sub_kind` 0) nhận như trước."""
-    from app.core.stock_codes import SUB_KIND_COUNTED
+def _receivable(w: Warehouse, warehouses: dict[int, Warehouse]) -> bool:
+    """Kho nhận được hàng mua: đang dùng, không phải nhóm, không phải Kho tổng, không thuộc kho hệ thống Đang vận chuyển hay
+    Kho cảng (bấm thử lớn B9), kho con chỉ loại Dùng được / Chờ kiểm / Lỗi (Giữ hộ, Hủy: không); kho cũ chưa xếp (`sub_kind` 0) nhận
+    như trước. `warehouses`: mọi kho theo id (tra kho cha)."""
+    from app.core.stock_codes import SUB_KIND_COUNTED, WarehouseLevel
 
-    return bool(w.is_active) and not w.is_group and (not w.sub_kind or int(w.sub_kind) in SUB_KIND_COUNTED)
+    if not w.is_active or w.is_group or int(w.level if w.level is not None else WarehouseLevel.SUB) == int(WarehouseLevel.TOTAL):
+        return False
+    if _system_site_name(w, warehouses):
+        return False
+    return not w.sub_kind or int(w.sub_kind) in SUB_KIND_COUNTED
+
+
+SYSTEM_SITE_NAMES = {"TRANSIT": "Đang vận chuyển", "PORT": "Kho cảng"}
+
+
+def _system_site_name(w: Warehouse, warehouses: dict[int, Warehouse]) -> str:
+    """Tên kho hệ thống (Đang vận chuyển, Kho cảng) mà kho này là chính nó hoặc nằm dưới; chuỗi rỗng: không thuộc. Hàng chỉ
+    vào các kho đó qua chứng từ của máy (phiếu gửi của chuyến hai bước), không qua lần nhận theo ĐMH."""
+    from app.core.stock_codes import WarehouseType
+
+    node, seen = w, set()
+    while node is not None and node.id not in seen:
+        wtype = int(node.warehouse_type or 0)
+        for key, name in SYSTEM_SITE_NAMES.items():
+            if wtype == int(WarehouseType[key]):
+                return name
+        seen.add(node.id)
+        node = warehouses.get(node.parent_id) if node.parent_id else None
+    return ""
 
 
 def warehouse_row(access: Access, w: Warehouse) -> dict:
@@ -242,10 +266,10 @@ def warehouse_row(access: Access, w: Warehouse) -> dict:
 def allowed_warehouses(access: Access, view: PoView) -> list[Warehouse]:
     """Kho nhận chọn được: kho mình theo công ty của đơn; người ghi theo phạm vi thì mọi kho thường đang dùng không ghi công ty
     hoặc cùng công ty với đơn. Cả hai chỉ lấy kho nhận được hàng mua (`_receivable`)."""
-    rows = {i: access.warehouses[i] for i in view.mine if i in access.warehouses and _receivable(access.warehouses[i])}
+    rows = {i: access.warehouses[i] for i in view.mine if i in access.warehouses and _receivable(access.warehouses[i], access.warehouses)}
     if view.scope_write:
         company_id = int(view.po.company_id or 0)
-        rows.update({w.id: w for w in access.warehouses.values() if _receivable(w)
+        rows.update({w.id: w for w in access.warehouses.values() if _receivable(w, access.warehouses)
                      and (not w.company_id or not company_id or int(w.company_id) == company_id)})
     return sorted(rows.values(), key=lambda w: (w.code or ""))
 
@@ -400,10 +424,14 @@ def _check_receipt_input(db: Session, access: Access, view: PoView, item: POItem
         raise HTTPException(400, reasons[0])
     if warehouse is None or warehouse.is_group or not warehouse.is_active:
         raise HTTPException(400, "Kho nhận không tồn tại, đã ngưng dùng hoặc là kho tổng")
-    if not _receivable(warehouse):
+    if not _receivable(warehouse, access.warehouses):
         from app.modules.catalog.warehouse_rules import warehouse_label
 
         label = warehouse_label(db, warehouse)       # L7, bản rà vòng 3 N11: *Kho vật lý › Kho con*
+        system = _system_site_name(warehouse, access.warehouses)
+        if system:
+            raise HTTPException(400, f"Kho {label} thuộc kho hệ thống {system}: không nhận hàng mua vào đây; "
+                                     "chọn kho Dùng được, Chờ kiểm hoặc Lỗi của một kho vật lý")
         raise HTTPException(400, f"Kho {label} là kho Giữ hộ hoặc Hủy: không nhận hàng mua; chọn kho Dùng được, "
                                  "Chờ kiểm hoặc Lỗi")
     if warehouse.id not in {w.id for w in allowed_warehouses(access, view)}:

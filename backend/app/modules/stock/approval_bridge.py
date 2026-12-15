@@ -266,14 +266,19 @@ NOT_RESTARTER = "Chỉ người nộp lần cuối hoặc người có quyền d
 def may_restart(db: Session, target: StockDoc, user, latest=None) -> bool:
     """Luật chung của nút *Gửi kiểm duyệt lại* và đường start-review (bản rà duyệt N3), xét trên phiếu MANG PHIÊN: người
     nộp phiên mới nhất (với chuyến: người bấm nhận lần cuối, thường là thủ kho kho đến) hoặc người có `stock_doc.approve`
-    phủ phiếu đó. Gọi qua id phiếu nhận hay id phiếu gửi ra cùng một kết quả. `latest` trống thì tự tra phiên mới nhất."""
-    from .scope_guard import is_doc_in_scope
+    phủ phiếu đó; phiếu mang phiên là phiếu gửi thì thêm người nhận được chuyến (`scope_guard.get_receive_error`, bản rà H-a:
+    mở phiên hỏng lúc chuyến xong thì chưa có người nộp để xét, người nhận lần cuối vẫn phải gửi lại được). Gọi qua id phiếu
+    nhận hay id phiếu gửi ra cùng một kết quả. `latest` trống thì tự tra phiên mới nhất."""
+    from .scope_guard import get_receive_error, is_doc_in_scope
+    from .transit_service import is_send_doc
 
     latest = latest or instance_service.latest_instance(db, ENTITY, target.id)
     employee_id = getattr(user, "employee_id", None) or 0
     if latest is not None and employee_id and latest.started_by_employee_id == employee_id:
         return True
-    return is_doc_in_scope(db, target.id, user, "approve")
+    if is_doc_in_scope(db, target.id, user, "approve"):
+        return True
+    return is_send_doc(target) and get_receive_error(db, target, user) is None
 
 
 # ── Hàm bộ máy gọi ngược ───────────────────────────────────────────────────────────────────────────────────────────────
