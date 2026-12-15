@@ -18,7 +18,8 @@ import { useStockBalances } from '../hooks/use-stock-balances'
 import { useInternalMove } from '../hooks/use-warehouse-sites'
 import type { StockBalance } from '../types/stock-doc'
 import type { WarehouseSite } from '../types/warehouse-site'
-import { formatSubLabel, needsDefectTransfer, pickDefectReasonCode, sortSubColumns } from '../utils/site-stock'
+import { needsDefectTransfer, pickDefectReasonCode, sortSubColumns } from '../utils/site-stock'
+import { siteSubLabel } from '../utils/warehouse-label'
 import { formatBrandName } from '../utils/stock-brand'
 import { buildDocForWarehouseUrl, buildTransferPrefillUrl } from '../utils/stock-doc-prefill'
 
@@ -50,8 +51,13 @@ export function InternalMoveDialog({ site, fromSubId, onClose }: InternalMoveDia
   )
 }
 
-function describeBalance(balance: StockBalance): string {
-  const parts = [formatBrandName(balance.brand_name)]
+/**
+ * Dòng phụ của một dòng tồn trong ô chọn mã. `withCompany`: danh sách có từ hai công ty trở lên thì ghi tên công ty lên đầu,
+ * kẻo hai dòng cùng mã khác công ty hiện giống hệt nhau (A1, 15/12). Một công ty thì bỏ cho gọn.
+ */
+function describeBalance(balance: StockBalance, withCompany: boolean): string {
+  const parts = withCompany ? [balance.company_name || `Công ty ${balance.company_id}`] : []
+  parts.push(formatBrandName(balance.brand_name))
   if (balance.lot_no) parts.push(`Lô ${balance.lot_no}`)
   if (balance.owner_type && balance.owner_type !== STOCK_OWNER_CODE.OWN) {
     parts.push(balance.owner_type_label || labelOf(STOCK_OWNER, String(balance.owner_type)))
@@ -99,7 +105,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
   const sending = useRef(false)
   const move = useInternalMove(site.id)
   const selectAllOnFocus = useSelectAllOnFocus()
-  const subLabel = (name: string | undefined) => formatSubLabel(site.name, name ?? '')
+  const subLabel = (name: string | undefined) => siteSubLabel(site.name, name)
 
   const balances = useStockBalances(
     { warehouse_id: Number(fromId), has_stock: 1, page: 1, page_size: BALANCE_PAGE_SIZE, q: debouncedKeyword || undefined },
@@ -107,14 +113,21 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
   )
   //  N3: hook giữ dữ liệu cũ trong lúc tải; chỉ bày dòng của ĐÚNG kho con đi, kẻo chọn trúng dòng của kho con vừa bỏ.
   const balanceItems = (balances.data?.items ?? []).filter((item) => item.warehouse_id === Number(fromId))
+  const companyIds = new Set(balanceItems.map((item) => item.company_id))
+  if (balance) companyIds.add(balance.company_id)
+  const withCompany = companyIds.size > 1
   const lineOptions: SearchSelectOption[] = balanceItems.map((item) => ({
     value: String(item.id),
     label: `${item.product_code} · ${item.product_name ?? ''}`,
-    hint: describeBalance(item),
+    hint: describeBalance(item, withCompany),
   }))
   //  Dòng đã chọn vẫn hiện tên khi ô tìm đổi danh sách (ô chọn chỉ cầm các dòng của lần tìm cuối).
   if (balance && !lineOptions.some((option) => option.value === String(balance.id))) {
-    lineOptions.unshift({ value: String(balance.id), label: `${balance.product_code} · ${balance.product_name ?? ''}`, hint: describeBalance(balance) })
+    lineOptions.unshift({
+      value: String(balance.id),
+      label: `${balance.product_code} · ${balance.product_name ?? ''}`,
+      hint: describeBalance(balance, withCompany),
+    })
   }
 
   const fromSub = subs.find((sub) => String(sub.id) === fromId)
@@ -268,7 +281,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
           emptyMessage="Kho con đi không có mã nào khớp"
           wrap
         />
-        {balance && <p className="text-xs text-muted-foreground">{describeBalance(balance)}</p>}
+        {balance && <p className="text-xs text-muted-foreground">{describeBalance(balance, withCompany)}</p>}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5" {...selectAllOnFocus}>

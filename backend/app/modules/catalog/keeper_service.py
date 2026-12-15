@@ -2,6 +2,7 @@
 `/api/stock/sites/{id}/keepers` (bao-CR-810 cụm b). Tự commit, ghi nhật ký vào kho được gán.
 """
 from fastapi import HTTPException
+from sqlalchemy import or_, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -52,7 +53,8 @@ def ensure_assignable(db: Session, warehouse: Warehouse) -> None:
 
 def add_keeper(db: Session, warehouse: Warehouse, user_id: int, company_id: int | None, note: str, actor_id: int) -> None:
     """Gán một tài khoản làm thủ kho của kho. Tài khoản, công ty không có hoặc tài khoản ngưng: 400; trùng (kho, người, công ty): 409.
-    Gán ở kho vật lý mà người đó còn dòng gán cũ ở một kho con của nó: 409 nêu kho con."""
+    Gán ở kho vật lý mà người đó còn dòng gán cũ chồng công ty ở một kho con của nó: 409 nêu kho con. Gán ở kho con mà kho vật lý
+    cha đã có dòng gán cùng người, chồng công ty: 409. Dòng trống công ty chồng lên mọi công ty."""
     from app.core.stock_codes import WarehouseLevel
     from app.modules.user.model import User
 
@@ -68,14 +70,28 @@ def add_keeper(db: Session, warehouse: Warehouse, user_id: int, company_id: int 
             else same.filter(WarehouseKeeper.company_id == company_id))
     if same.first() is not None:
         raise HTTPException(409, DUPLICATE)
+    #  Dòng trống công ty phủ MỌI công ty (bản rà lượt 4 N3): gán trống thì mọi dòng chồng lên; gán công ty A thì dòng trống hoặc
+    #  dòng A chồng lên.
+    same_company = (true() if company_id is None
+                    else or_(WarehouseKeeper.company_id.is_(None), WarehouseKeeper.company_id == company_id))
     if warehouse.level is not None and int(warehouse.level) == int(WarehouseLevel.SITE):
-        #  Bản rà giao diện thủ kho (cụm b lượt 3): người đã có dòng gán cũ ở một kho con của kho vật lý này thì bảng hiện hai
-        #  dòng cho một người. Chặn, chỉ kho con đó; không xét công ty (dời bằng script thì công ty giữ nguyên).
+        #  Bản rà giao diện thủ kho (cụm b lượt 3 + lượt 4): người đã có dòng gán cũ chồng công ty (cùng công ty, hoặc một bên trống
+        #  công ty) ở một kho con của kho vật lý này thì bảng hiện hai dòng cho một người. Chặn, nêu kho con đó. Hai công ty khác nhau
+        #  là hai dòng gán khác nhau: cho gán.
         old = (db.query(Warehouse.name, Warehouse.code).join(WarehouseKeeper, WarehouseKeeper.warehouse_id == Warehouse.id)
-               .filter(Warehouse.parent_id == warehouse.id, WarehouseKeeper.user_id == user_id).order_by(Warehouse.code).first())
+               .filter(Warehouse.parent_id == warehouse.id, WarehouseKeeper.user_id == user_id, same_company)
+               .order_by(Warehouse.code).first())
         if old is not None:
             raise HTTPException(409, f"Người này đã được gán ở kho con {old.name} ({old.code}): gỡ ở đó trước hoặc chạy script "
                                      "dời dòng gán lên kho vật lý")
+    elif warehouse.parent_id:
+        #  Chiều ngược (lượt 4): gán ở kho con mà kho vật lý cha đã có dòng gán cùng người, chồng công ty (đã phủ mọi kho con).
+        parent = (db.query(Warehouse.name, Warehouse.code).join(WarehouseKeeper, WarehouseKeeper.warehouse_id == Warehouse.id)
+                  .filter(Warehouse.id == warehouse.parent_id, Warehouse.level == int(WarehouseLevel.SITE),
+                          WarehouseKeeper.user_id == user_id, same_company).first())
+        if parent is not None:
+            raise HTTPException(409, f"Người này đã là thủ kho của kho vật lý {parent.name} ({parent.code}), đã gồm mọi kho con: "
+                                     "không cần gán thêm ở kho con")
     db.add(WarehouseKeeper(warehouse_id=warehouse.id, user_id=user_id, company_id=company_id, note=note,
                            created_by=actor_id, updated_by=actor_id))
     try:

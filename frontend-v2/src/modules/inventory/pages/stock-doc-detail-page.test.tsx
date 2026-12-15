@@ -624,8 +624,8 @@ describe('StockDocDetailPage opened from the move-between-subs dialog (L6)', () 
     { id: 42, code: 'XU_LY_XONG', name: 'Xử lý xong', doc_type: 3, is_active: true },
   ]
   const WAREHOUSES = [
-    { id: 15, code: 'DEGOCTL', name: 'Dego Cần Thơ / Lỗi', level: 2, sub_kind: 3, uses_stock_ledger: true, is_group: false, is_active: true },
-    { id: 11, code: 'NLDEGO', name: 'Dego Cần Thơ / Nguyên liệu', level: 2, sub_kind: 1, uses_stock_ledger: true, is_group: false, is_active: true },
+    { id: 15, code: 'DEGOCTL', name: 'Lỗi', parent_name: 'Dego Cần Thơ', level: 2, sub_kind: 3, uses_stock_ledger: true, is_group: false, is_active: true },
+    { id: 11, code: 'NLDEGO', name: 'Nguyên liệu', parent_name: 'Dego Cần Thơ', level: 2, sub_kind: 1, uses_stock_ledger: true, is_group: false, is_active: true },
   ]
 
   function renderNew(search: string) {
@@ -666,14 +666,14 @@ describe('StockDocDetailPage opened from the move-between-subs dialog (L6)', () 
   it('fills the reason, both sub warehouses and the line', async () => {
     renderNew(DIALOG_LINK)
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Loại nhập xuất' })).toHaveTextContent('Xử lý xong'))
-    expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent('Dego Cần Thơ / Lỗi')
-    expect(screen.getByRole('combobox', { name: 'Kho nhận' })).toHaveTextContent('Dego Cần Thơ / Nguyên liệu')
+    expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent('Lỗi')
+    expect(screen.getByRole('combobox', { name: 'Kho nhận' })).toHaveTextContent('Nguyên liệu')
     expect(screen.getAllByText(/NL0001/).length).toBeGreaterThan(0)
   })
 
   it('leaves the reason empty for an unknown code instead of guessing', async () => {
     renderNew(DIALOG_LINK.replace('XU_LY_XONG', 'KHONG_CO'))
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho nhận' })).toHaveTextContent('Dego Cần Thơ / Nguyên liệu'))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho nhận' })).toHaveTextContent('Nguyên liệu'))
     expect(screen.getByRole('combobox', { name: 'Loại nhập xuất' })).not.toHaveTextContent('Xử lý xong')
   })
 })

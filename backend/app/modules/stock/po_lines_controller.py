@@ -21,7 +21,7 @@ from app.modules.supplier.model import Supplier
 
 from . import po_receipt_sync
 from .schema import NewDeliveryIn
-from .scope_guard import is_company_in_scope
+from .scope_guard import is_company_in_scope, is_warehouse_allowed
 
 router = APIRouter(prefix="/api/stock", tags=["stock"])
 ENTITY = "stock_doc"
@@ -115,7 +115,8 @@ def create_po_line_delivery(po_item_id: int, data: NewDeliveryIn, db: Session = 
                             user=Depends(require(ENTITY, "create"))):
     """*Lần nhận mới*: tạo một lần giao nguồn 2 (ngoài kế hoạch), số nhận 0, kho thường của kho phiếu, để phiếu kho trỏ vào.
 
-    Quyền `stock_doc.create`, công ty của đơn trong phạm vi lập phiếu (ngoài phạm vi: 404). 400: kho không tồn tại, ngưng dùng hoặc là kho tổng,
+    Quyền `stock_doc.create`, công ty của đơn trong phạm vi lập phiếu (ngoài phạm vi: 404); người chỉ có phạm vi *của mình*: kho
+    phải thuộc kho mình (403). 400: kho không tồn tại, ngưng dùng hoặc là kho tổng,
     đơn nháp / bị từ chối / hủy, dòng đã hủy.
     """
     item = db.query(POItem).filter(POItem.id == po_item_id).first()
@@ -125,6 +126,9 @@ def create_po_line_delivery(po_item_id: int, data: NewDeliveryIn, db: Session = 
     warehouse = db.query(Warehouse).filter(Warehouse.id == data.warehouse_id).first()
     if warehouse is None or warehouse.is_group or not warehouse.is_active:
         raise HTTPException(400, "Kho không tồn tại, đã ngưng dùng hoặc là kho tổng")
+    if not is_warehouse_allowed(db, user, int(po.company_id or 0), warehouse.id, "create"):
+        #  Cụm b lượt 4 (N5): người chỉ có phạm vi *của mình* chỉ thêm lần nhận vào kho mình.
+        raise HTTPException(403, "Kho nhận không thuộc kho bạn được giao")
     db.commit()                                  # luật khóa 7.1: giao dịch mới rồi khóa đơn
     po = db.query(PurchaseOrder).filter(PurchaseOrder.id == item.po_id).with_for_update().populate_existing().one()
     item = db.query(POItem).filter(POItem.id == po_item_id).populate_existing().one()

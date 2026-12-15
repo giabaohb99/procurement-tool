@@ -645,6 +645,13 @@ nhãn thay thế. 470 bài kiểm của thư mục Kho đạt.
 cột Lý do, in nghiêng màu xám để tách khỏi dòng thường. Máy chủ gửi id phiếu gốc thì chữ đó bấm được để mở phiếu gốc; số phiếu ở cột
 Số phiếu vẫn mở chính phiếu hủy. Id phiếu gốc trên dòng thẻ kho đã nhờ phần máy chủ thêm; chưa có thì chữ chỉ để đọc.
 
+**Giá kho theo ĐMH khi có hàng ra giữa hai lần sửa giá (14/12/2026, rà vòng 4 C5 và N13):** máy quay về chia phần chênh của từng
+lần sửa giá theo tồn đang có. Ví dụ 60 cái giá 1.000, sửa 1.200, xuất 50, sửa lại 1.000 thì 10 cái còn lại là 10.000 (bản trước
+ra 0). Phần giảm vượt giá trị của một dòng tồn vào chi phí và được ghi riêng ở chính dòng đó; lần tăng giá sau trả phần này lại
+trước, nên sửa nhầm giá rồi sửa lại khi tồn không đổi thì mọi dòng về như cũ. Seed khai thương hiệu DEGO khi danh mục chưa có.
+Rà vòng 5 nhận phần này; ngày 15/12/2026 sửa thêm câu chú thích cho khớp hành vi (phần kẹp gắn theo dòng tồn, DEGO do seed tạo
+không có công ty mặc định và bị xóa thì lần deploy sau tạo lại) và đổi một tên hàm cho đúng luật đặt tên.
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
@@ -676,6 +683,21 @@ tay: ô thương hiệu để trống ghi *Theo mã (chưa có thì DEGO)*, máy
 chuyển, điều chỉnh và các màn tồn, ô lọc, tab Tồn kho của sản phẩm: dòng không thương hiệu ghi *Chưa có thương hiệu*; màn ưu tiên
 nhãn máy chủ gửi. Ba đường máy chủ vẫn gửi chữ *Dùng chung* (bảng tồn, báo cáo, thẻ nhận hàng) nên màn còn hiện chữ cũ tới khi
 phần máy chủ đổi.
+
+Sửa theo bản rà (bản đầu bị trả lại): phiếu nhập đã xác nhận mà dòng không có thương hiệu nay ghi *Chưa có thương hiệu*, vì hàng
+đã vào dòng tồn trống; chỉ phiếu nhập đang sửa mới ghi gợi ý *Theo mã (chưa có thì DEGO)*. Đổi mã ở dòng phiếu nhập thì thương
+hiệu về trống để máy chủ theo mã mới. Ô *Thương hiệu nhận* của phiếu chuyển: mục trống ghi *Giữ thương hiệu nguồn*. Màn Kho tổng
+và Tồn kho ghi *Chưa có thương hiệu* như màn kho. Hộp xác nhận gạch cột *Thay đổi* cả khi máy chủ chỉ giấu riêng số thay đổi.
+
+Bảng tồn của một kho con tách dòng theo cả công ty và chủ hàng: hai dòng cùng mã nhưng khác công ty hoặc khác chủ hàng không còn
+gộp nhầm, bấm *Kiểm xong* ở dòng nào thì hộp nhận đúng dòng đó. Đổi mã hàng ở mọi loại phiếu thì thương hiệu theo mã mới, mã chưa
+có thì để trống. Cột Chủ hàng chưa làm, chờ máy chủ gửi tên chủ hàng.
+
+15/12: phiếu xuất, chuyển, điều chỉnh chọn mã chưa có thương hiệu thì ô thương hiệu tự lấy DEGO (tra theo mã trong danh mục,
+không ghi cứng), vì mọi tồn của mã như vậy đã nằm ở dòng DEGO; để trống thì máy chủ báo thiếu tồn. Mục *Chưa có thương hiệu*
+vẫn chọn tay được cho dòng tồn cũ; phiếu nhập giữ để trống cho máy chủ điền.
+Cùng ngày: bảng tồn kho con có cột Chủ hàng ghi `owner_name` máy chủ gửi (`7facc5b9e`; của mình là tên công ty, nơi gia
+công là tên nhà cung cấp, khách để trống); cột chỉ hiện khi bảng có dòng không phải hàng của mình, bảng thường gọn như cũ.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam

@@ -17,9 +17,9 @@ from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
 from . import count_service, doc_service, notify_service, po_receipt_sync, posting_service, scope_guard
-from app.core.stock_codes import StockDocType, TransferKind
+from app.core.stock_codes import StockDocStatus, StockDocType, TransferKind
 
-from .model import StockDoc, StockReason
+from .model import StockDoc, StockDocLine, StockReason
 from .reason_seed import REASON_TRANSFER
 from .schema import InternalMoveIn, StockDocCancel, StockDocConfirm, StockDocCreate, StockDocUpdate
 
@@ -30,6 +30,7 @@ VALUE_ENTITY = "stock_value"
 DOC_FILTERABLE = ["doc_type", "status", "company_id", "reason_id", "partner_id", "source_type", "source_id", "is_auto",
                   "created_by", "transfer_kind"]
 OUT_OF_SCOPE = "Công ty của phiếu nằm ngoài phạm vi dữ liệu của bạn"
+NO_STOCK_VIEW = "Kho của phiếu không thuộc phạm vi xem tồn của bạn: không lấy tồn sổ được"
 
 
 def _value_doc_ids(db: Session, user, doc_ids) -> set[int]:
@@ -108,16 +109,48 @@ def _parse_date(raw: str | None, label: str) -> date | None:
 
 
 def _load(db: Session, doc_id: int, user, action: str) -> StockDoc:
-    """Phiếu trong phạm vi `action`; ngoài phạm vi xem: 404. Người chỉ có phạm vi *của mình* mà phiếu không theo luật của hành
-    động (`scope_guard`, cụm b lượt 3): 403 kèm câu báo."""
-    doc = get_scoped(db, StockDoc, ENTITY, doc_id, user, get_perm_profile(db, user), action)
+    """Phiếu trong phạm vi `action`; ngoài phạm vi: 404. Thấy phiếu nhờ grant *của mình* mà phiếu không theo luật của hành động
+    (`scope_guard.load_scoped_doc`, cụm b lượt 3 + lượt 4): 403 kèm câu báo. Một lần tra phạm vi cho mỗi lần gọi."""
+    if action == "read":
+        doc, why = get_scoped(db, StockDoc, ENTITY, doc_id, user, get_perm_profile(db, user), action), None
+    else:
+        doc, why = scope_guard.load_scoped_doc(db, doc_id, user, action)
     if doc is None:
         raise HTTPException(404, "Không tìm thấy phiếu kho")
-    if action != "read":
-        why = scope_guard.doc_scope_error(db, doc.id, user, action)
-        if why:
-            raise HTTPException(403, why)
+    if why:
+        raise HTTPException(403, why)
     return doc
+
+
+def _hide_stock(db: Session, user, company_id: int, result):
+    """Bản rà cụm b lượt 3 C2: một hàm che tồn dùng chung cho xem trước, xác nhận, câu chặn và hủy. Dòng ở kho ngoài phạm vi
+    `stock.read` của người xem: `qty_before` / `qty_after` / `qty_change` là null (dòng đếm có số chênh = đếm trừ sổ); câu báo có
+    số tồn của kho đó đổi sang câu không số."""
+    visible = scope_guard.make_stock_visibility_check(db, user, int(company_id or 0))
+    for line in result.lines:
+        if not visible(line.get("warehouse_id")):
+            line["qty_before"] = line["qty_after"] = line["qty_change"] = None
+
+    result.errors = scope_guard.mask_stock_issues(result.errors, visible)
+    result.warnings = scope_guard.mask_stock_issues(result.warnings, visible)
+    return result
+
+
+def _serialize(db: Session, doc: StockDoc, user, show_value: bool | None = None) -> dict:
+    """`doc_service.serialize_doc` kèm che tồn: kho của phiếu ngoài phạm vi `stock.read` thì dòng đếm không trả tồn sổ, số chênh."""
+    if show_value is None:
+        show_value = _can_see_value(db, user, doc.id)
+    hide = not scope_guard.stock_scope_allows(db, user, int(doc.company_id or 0), doc.warehouse_id)
+    return doc_service.serialize_doc(db, doc, show_value, hide_stock=hide)
+
+
+def _ensure_count_lines_visible(db: Session, doc: StockDoc, user) -> None:
+    """Bản rà cụm b lượt 3 C2: phiếu có dòng đếm (máy điền tồn sổ) ở kho ngoài phạm vi `stock.read`: 403, lùi giao dịch."""
+    db.flush()
+    has_count = db.query(StockDocLine.id).filter(StockDocLine.doc_id == doc.id, StockDocLine.book_qty.isnot(None)).first()
+    if has_count and not scope_guard.stock_scope_allows(db, user, int(doc.company_id or 0), doc.warehouse_id):
+        db.rollback()
+        raise HTTPException(403, NO_STOCK_VIEW)
 
 
 def _ensure_in_scope(db: Session, doc: StockDoc, user, action: str) -> None:
@@ -138,7 +171,7 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
     """Danh sách phiếu kho của sổ kho sản xuất, có lọc và phân trang.
 
     Quyền `stock_doc.read`, trong phạm vi pháp nhân và người lập. Lọc: loại phiếu, trạng thái, công ty, loại nhập xuất, nhà
-    cung cấp, người lập (`created_by`), `warehouse_id` (kho xuất hoặc kho nhận), `date_from` / `date_to` theo ngày của phiếu, `q` tìm theo số phiếu,
+    cung cấp, người lập (`created_by`), `warehouse_id` (kho xuất, kho nhận hoặc kho đến thật của phiếu gửi qua Đang vận chuyển), `date_from` / `date_to` theo ngày của phiếu, `q` tìm theo số phiếu,
     số chứng từ gốc, số hóa đơn, `transfer_kind`. Không gửi `transfer_kind` thì ẩn phiếu *ghi nhận nội bộ* (D15); sổ vẫn có dòng.
     `scope_message`: *Chưa được giao kho nào* khi mọi quyền đọc `stock_doc` là *của mình*, chưa gán kho và chưa lập phiếu nào
     (không xét ô lọc, để câu không bật tắt theo bộ lọc); còn lại null.
@@ -150,7 +183,8 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
     params = request.query_params
     warehouse_id = (params.get("warehouse_id") or "").strip()
     if warehouse_id.isdigit():
-        query = query.filter(or_(StockDoc.warehouse_id == int(warehouse_id), StockDoc.to_warehouse_id == int(warehouse_id)))
+        wid = int(warehouse_id)
+        query = query.filter(or_(StockDoc.warehouse_id == wid, StockDoc.to_warehouse_id == wid, StockDoc.dest_warehouse_id == wid))
     date_from, date_to = _parse_date(params.get("date_from"), "Từ ngày"), _parse_date(params.get("date_to"), "Đến ngày")
     if date_from:
         query = query.filter(StockDoc.doc_date >= date_from)
@@ -192,7 +226,7 @@ def get_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(requi
     nhận `null` ở mọi ô tiền của mọi loại phiếu (D18).
     """
     doc = _load(db, doc_id, user, "read")
-    return success(doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id)))
+    return success(_serialize(db, doc, user))
 
 
 @router.post("/docs")
@@ -211,12 +245,13 @@ def create_stock_doc(data: StockDocCreate, background_tasks: BackgroundTasks, db
         db.rollback()   # dòng sai làm dừng giữa chừng: không để lại đầu phiếu mồ côi
         raise
     _ensure_in_scope(db, doc, user, "create")
+    _ensure_count_lines_visible(db, doc, user)
     if not _can_see_value(db, user, doc.id):
         _clear_money(db, doc)
     db.commit()
     db.refresh(doc)
     record(db, user.id, ENTITY, doc.id, "create", doc_code=doc.code)
-    payload = doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id))
+    payload = _serialize(db, doc, user)
     notify_service.notify_pending_confirmation(db, payload["id"], user, background_tasks)
     return success(payload, "Đã tạo phiếu nháp", 201)
 
@@ -253,13 +288,14 @@ def internal_move(data: InternalMoveIn, db: Session = Depends(get_db), user=Depe
         except posting_service.ConcurrentWrite:
             if attempt == posting_service.RETRIES - 1:
                 raise HTTPException(409, "Đang có người ghi cùng lúc, bấm lại") from None
+    _hide_stock(db, user, data.company_id, result)
     if result.errors:
         return _blocked(result)
     db.commit()
     doc = db.get(StockDoc, doc_id)
     record(db, user.id, ENTITY, doc.id, "create", f"Ghi nhận nội bộ, số {doc.doc_no}", doc_code=doc.code)
     show_value = _can_see_value(db, user, doc.id)
-    return success({**result.as_dict(show_value=show_value), "doc": doc_service.serialize_doc(db, doc, show_value)},
+    return success({**result.as_dict(show_value=show_value), "doc": _serialize(db, doc, user, show_value)},
                    "Đã ghi nhận", 201)
 
 
@@ -279,12 +315,13 @@ def copy_stock_doc(doc_id: int, background_tasks: BackgroundTasks, db: Session =
         db.rollback()
         raise
     _ensure_in_scope(db, doc, user, "create")
+    _ensure_count_lines_visible(db, doc, user)
     if not _can_see_value(db, user, doc.id):
         _clear_money(db, doc)          # như đường tạo: người thiếu quyền tiền không mang số tiền sang phiếu mới (lỗi nhỏ 3)
     db.commit()
     db.refresh(doc)
     record(db, user.id, ENTITY, doc.id, "create", f"Sao chép từ phiếu {source_code}", doc_code=doc.code)
-    payload = doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id))
+    payload = _serialize(db, doc, user)
     notify_service.notify_pending_confirmation(db, payload["id"], user, background_tasks)
     return success(payload, "Đã sao chép thành phiếu nháp", 201)
 
@@ -306,10 +343,12 @@ def update_stock_doc(doc_id: int, data: StockDocUpdate, db: Session = Depends(ge
         db.rollback()   # không ghi dở dang nửa phiếu
         raise
     _ensure_in_scope(db, doc, user, "write")
+    if int(doc.status) == int(StockDocStatus.DRAFT):
+        _ensure_count_lines_visible(db, doc, user)   # phiếu nháp lưu lại là máy lấy lại tồn sổ của dòng đếm
     db.commit()
     db.refresh(doc)
     record(db, user.id, ENTITY, doc.id, "update", doc_code=doc.code)
-    return success(doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id)), "Đã lưu phiếu")
+    return success(_serialize(db, doc, user), "Đã lưu phiếu")
 
 
 @router.post("/docs/{doc_id}/count-lines", dependencies=[Depends(require("stock", "read"))])
@@ -323,7 +362,7 @@ def fill_stock_count_lines(doc_id: int, db: Session = Depends(get_db), user=Depe
     doc = _load(db, doc_id, user, "write")
     if not scope_guard.stock_scope_allows(db, user, int(doc.company_id or 0), doc.warehouse_id):
         #  C2 b (bản rà cụm b lượt 2): tồn sổ chỉ đọc được ở kho trong phạm vi `stock` của người gọi.
-        raise HTTPException(403, "Kho của phiếu không thuộc phạm vi xem tồn của bạn: không lấy tồn sổ được")
+        raise HTTPException(403, NO_STOCK_VIEW)
     try:
         added = count_service.fill_count_lines(db, doc, user.id)
     except HTTPException:
@@ -335,7 +374,7 @@ def fill_stock_count_lines(doc_id: int, db: Session = Depends(get_db), user=Depe
     if added:
         record(db, user.id, ENTITY, doc.id, "update", f"Lấy tồn sổ của kho: thêm {added} dòng đếm", doc_code=doc.code)
     message = f"Đã thêm {added} dòng tồn của kho vào phiếu" if added else "Không có dòng tồn nào mới để thêm"
-    return success(doc_service.serialize_doc(db, doc, _can_see_value(db, user, doc.id)), message)
+    return success(_serialize(db, doc, user), message)
 
 
 @router.delete("/docs/{doc_id}")
@@ -362,19 +401,11 @@ def preview_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(r
     """Xem trước một phiếu nháp: tồn trước, tồn sau từng dòng, lỗi chặn và cảnh báo. Không ghi gì.
 
     Quyền `stock_doc.read` trong phạm vi. Chạy cùng phép tính với đường xác nhận. Dòng ở kho ngoài phạm vi `stock.read` của
-    người xem: `qty_before` / `qty_after` là null.
+    người xem: `qty_before` / `qty_after` / `qty_change` là null, câu báo thiếu tồn của kho đó bỏ số tồn.
     """
     doc = _load(db, doc_id, user, "read")
     result = posting_service.preview_stock_doc(db, doc, user.id, may_backdate=_may_backdate(db, user))
-    #  C2 b: dòng ở kho ngoài phạm vi `stock` của người xem thì không trả tồn trước / tồn sau.
-    company_id = int(doc.company_id or 0)
-    allowed: dict[int, bool] = {}
-    for line in result.lines:
-        wid = line.get("warehouse_id")
-        if wid not in allowed:
-            allowed[wid] = scope_guard.stock_scope_allows(db, user, company_id, wid)
-        if not allowed[wid]:
-            line["qty_before"] = line["qty_after"] = None
+    _hide_stock(db, user, doc.company_id, result)
     return success(result.as_dict(show_value=_can_see_value(db, user, doc_id)))
 
 
@@ -388,11 +419,11 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: Back
     người lập (nếu người lập khác người xác nhận).
     """
     doc = _load(db, doc_id, user, "approve")
-    _ensure_in_scope(db, doc, user, "approve")
-    code = doc.code
+    code, company_id = doc.code, doc.company_id
     db.commit()      # đóng giao dịch đọc: hàm xác nhận phải bắt đầu ở một giao dịch mới để thấy dữ liệu mới nhất
     result = posting_service.post_stock_doc(db, doc_id, user.id, acknowledged=data.acknowledged,
                                             may_backdate=_may_backdate(db, user))
+    _hide_stock(db, user, company_id, result)
     if result.errors:
         return _blocked(result)
     if not result.posted:
@@ -404,7 +435,7 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: Back
     doc = _load(db, doc_id, user, "read")
     record(db, user.id, ENTITY, doc.id, "approve", f"Xác nhận phiếu, số chính thức {doc.doc_no}", doc_code=code)
     show_value = _can_see_value(db, user, doc.id)
-    payload = {**result.as_dict(show_value=show_value), "doc": doc_service.serialize_doc(db, doc, show_value)}
+    payload = {**result.as_dict(show_value=show_value), "doc": _serialize(db, doc, user, show_value)}
     notify_service.notify_confirmed(db, doc_id, user, background_tasks)
     return success(payload, "Đã xác nhận phiếu")
 
@@ -419,8 +450,10 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
     """
     doc = _load(db, doc_id, user, "cancel")
     code, on_date = doc.doc_no or doc.code, (doc.doc_date if data.use_original_date else None)
+    company_id = doc.company_id
     db.commit()
     result = posting_service.cancel_stock_doc(db, doc_id, user.id, data.reason, on_date)
+    _hide_stock(db, user, company_id, result)
     if not result.posted:
         return _blocked(result)
     reversal_id, reversal_no = result.doc.id, result.doc.doc_no
@@ -429,6 +462,6 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
     record(db, user.id, ENTITY, doc_id, "cancel", f"Hủy phiếu bằng phiếu hủy {reversal_no}: {data.reason}", doc_code=code)
     show_value = _can_see_value(db, user, reversal_id)
     reversal = _load(db, reversal_id, user, "read")
-    payload = {**result.as_dict(show_value=show_value), "doc": doc_service.serialize_doc(db, reversal, show_value)}
+    payload = {**result.as_dict(show_value=show_value), "doc": _serialize(db, reversal, user, show_value)}
     notify_service.notify_cancelled(db, doc_id, user, reversal_no, data.reason, background_tasks)
     return success(payload, "Đã hủy phiếu")

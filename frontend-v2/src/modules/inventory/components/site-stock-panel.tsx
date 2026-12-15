@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { ITEM_ROLE, labelOf, STOCK_DOC_TYPE_CODE, STOCK_OWNER } from '@/shared/constants/statuses'
+import { ITEM_ROLE, STOCK_DOC_TYPE_CODE, STOCK_OWNER_CODE } from '@/shared/constants/statuses'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useClearUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
@@ -33,7 +33,6 @@ import {
   describeStockStatus,
   describeSubLineState,
   formatCompactMoney,
-  formatSubLabel,
   getMoveFromSub,
   getSubAction,
   sortSubColumns,
@@ -41,9 +40,11 @@ import {
 } from '../utils/site-stock'
 import { buildDocForWarehouseUrl } from '../utils/stock-doc-prefill'
 import { formatBrandName, NO_BRAND_LABEL } from '../utils/stock-brand'
+import { getSubStockRowId } from '../utils/sub-stock-row'
 import { buildScopeNotice } from '../utils/stock-scope'
 import { allowedSort } from '../utils/stock-matrix'
 import { LEDGER_REPORT_CODE } from '../utils/stock-report-params'
+import { siteSubLabel } from '../utils/warehouse-label'
 import { InternalMoveDialog } from './internal-move-dialog'
 import { QcDoneDialog } from './qc-done-dialog'
 import { StockKpiTiles, StockStatusBadge, type StockKpiTile } from './stock-kpi-tiles'
@@ -62,7 +63,7 @@ import {
 } from './stock-matrix-cells'
 import { SubKindBadge } from './sub-kind-badge'
 
-/** Mốc *tất cả* của ô chọn: không dùng `0` (`brand_id=0` là hàng dùng chung, một giá trị thật). */
+/** Mốc *tất cả* của ô chọn: không dùng `0` (`brand_id=0` là hàng chưa có thương hiệu, một giá trị thật). */
 const ALL = 'all'
 /** Mục *Chưa có thương hiệu* của ô Thương hiệu: máy chủ nhận `brand_id=0` là hàng không thương hiệu (tệp 05 mục 4.2). */
 const NO_BRAND = '0'
@@ -73,8 +74,6 @@ const FILTER_KEYS = ['q', 'role', 'brand', 'short', 'defect', 'pending', 'incomi
 const STOCK_ITEM_ROLES = ITEM_ROLE.filter((option) => ['1', '2', '3', '4'].includes(option.value))
 /** Ba loại kho con mà cột lần vào đổi thành *Vào kho con này lúc · phiếu · lý do* (tệp 05 D6). */
 const ENTRY_TRAIL_KINDS: readonly number[] = [SUB_KIND.PENDING_QC, SUB_KIND.DEFECT, SUB_KIND.SCRAP]
-
-/** Thương hiệu trống là hàng dùng chung (tệp 05 mục 4.2). */
 
 /** Ô ghi *-* thật (DataTable nuốt chuỗi `'-'` trơn): mức chưa đặt, giá của hàng giữ hộ. */
 const DASH = <span className="text-muted-foreground">-</span>
@@ -365,12 +364,13 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
     const hasEntryTrail = ENTRY_TRAIL_KINDS.includes(sub.sub_kind)
     const lineState = describeSubLineState(sub.sub_kind)
     const cols: DataTableColumn<SubStockRow>[] = [...productColumns<SubStockRow>()]
-    //  Cột Lô chỉ khi trang này có ít nhất một dòng có lô; Chủ hàng chỉ ở kho con Giữ hộ (tệp 05 mục 4.2).
+    //  Cột Lô chỉ khi trang này có ít nhất một dòng có lô; cột Chủ hàng chỉ khi có dòng không phải hàng của mình, để bảng
+    //  thường (toàn hàng của mình) gọn.
     if (rows.some((row) => row.lot_code)) {
       cols.push({ key: 'lot_code', header: 'Lô', width: 100, sortable: true, cell: (row) => row.lot_code })
     }
-    if (isHeld) {
-      cols.push({ key: 'owner_type', header: 'Chủ hàng', width: 130, cell: (row) => labelOf(STOCK_OWNER, String(row.owner_type)) })
+    if (rows.some((row) => row.owner_type !== STOCK_OWNER_CODE.OWN)) {
+      cols.push({ key: 'owner_name', header: 'Chủ hàng', width: 180, wrap: true, cell: (row) => row.owner_name ?? '' })
     }
     cols.push({
       key: 'qty',
@@ -624,7 +624,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
         {selectedSub && (
           <div className="flex flex-wrap items-center gap-3 rounded-md border bg-sky-50 px-3 py-2 text-sm dark:bg-sky-950">
             {/* L7: tên kho con kèm tên kho vật lý, nhiều kho có kho con cùng tên. */}
-            <b>{formatSubLabel(site.name, selectedSub.name)}</b>
+            <b>{siteSubLabel(site.name, selectedSub.name)}</b>
             <span className="text-muted-foreground">Mã kho con {selectedSub.code}</span>
             <SubKindBadge kind={selectedSub.sub_kind === 0 && site.is_system ? 'system' : selectedSub.sub_kind} long />
             {!selectedSub.uses_stock_ledger && (
@@ -671,7 +671,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
             key={`sub-${selectedSub.id}`}
             columns={buildSubColumns(selectedSub, subRows)}
             rows={subQuery.data?.items}
-            getRowId={(row) => `${row.product_id}-${row.brand_id ?? 0}-${row.condition}-${row.lot_code}-${row.owner_type}`}
+            getRowId={getSubStockRowId}
             storageKey={`inventory.site-sub-stock.${selectedSub.sub_kind}`}
             {...tableProps}
           />

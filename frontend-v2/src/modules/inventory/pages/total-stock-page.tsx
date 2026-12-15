@@ -51,6 +51,7 @@ import {
   stockStatus,
   TRANSIT_LATE_DAYS,
 } from '../utils/stock-matrix'
+import { formatBrandName } from '../utils/stock-brand'
 import { buildScopeNotice } from '../utils/stock-scope'
 
 /** Khóa một dòng tồn: máy chủ tách dòng theo mã + thương hiệu. */
@@ -375,7 +376,7 @@ function buildColumns({
           (line.row.product_name ?? '')
         ),
     },
-    { key: 'brand_name', header: 'Thương hiệu', width: 110, cell: item((r) => r.brand_name ?? '') },
+    { key: 'brand_name', header: 'Thương hiệu', width: 110, cell: item((r) => formatBrandName(r.brand_name)) },
     { key: 'unit_name', header: 'ĐVT', width: 70, cell: item((r) => r.unit_name ?? '') },
     ...physicalSites.map((site) =>
       num(`site_${site.id}`, site.name, (r) => r.by_site?.[String(site.id)]),

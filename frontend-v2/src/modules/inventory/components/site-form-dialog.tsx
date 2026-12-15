@@ -6,6 +6,7 @@ import { labelOf, WAREHOUSE_TYPE, WAREHOUSE_TYPE_CODE } from '@/shared/constants
 import { isPlainCode, PLAIN_CODE_MESSAGE } from '@/shared/crud'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { Button } from '@/shared/ui/button'
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
@@ -40,6 +41,11 @@ type SiteForm = SiteCreatePayload & { is_active: boolean }
 
 /** Cùng mẫu email máy chủ nhận (`OptEmail`): trống hoặc dạng a@b.c. */
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+
+/** Hai bảng nháp gửi đi giống hệt nhau (so đúng phần `SiteSubIn` máy chủ nhận, bỏ khóa dòng và dòng đã xóa). */
+function isSameSubTable(a: SubWarehouseDraft[], b: SubWarehouseDraft[]): boolean {
+  return JSON.stringify(toSiteSubPayloads(a)) === JSON.stringify(toSiteSubPayloads(b))
+}
 
 function toForm(site: WarehouseSite | null): SiteForm {
   return {
@@ -248,8 +254,20 @@ function SiteFormBody({
     }
   }
 
-  //  Hộp Thêm kho: đổi loại địa điểm thì bảng kho con điền lại theo mẫu của loại mới (tệp 05 mục 4.4).
-  const changeSiteType = (type: number) => {
+  //  Hộp Thêm kho: đổi loại địa điểm thì bảng kho con điền lại theo mẫu của loại mới (tệp 05 mục 4.4). Bảng đã sửa khác mẫu
+  //  thì hỏi trước, mặc định Không (G4 của lượt rà phần B, A1 chốt): chọn nhầm loại không được xóa mất công người dùng sửa.
+  const changeSiteType = async (type: number) => {
+    const untouched = isSameSubTable(subs, buildTemplateDrafts(form.warehouse_type))
+    if (!untouched) {
+      const refill = await confirm({
+        title: 'Điền lại bảng kho con?',
+        message: `Bảng kho con đã sửa. Điền lại theo mẫu ${labelOf(WAREHOUSE_TYPE, String(type))} sẽ bỏ hết chỗ đã sửa.`,
+        confirmLabel: 'Điền lại',
+        cancelLabel: 'Không',
+      })
+      //  Không: giữ loại cũ và bảng cũ, để người dùng tự quyết đổi loại sau khi chép lại phần đã sửa.
+      if (!refill) return
+    }
     set('warehouse_type', type)
     setSubs(buildTemplateDrafts(type))
   }
@@ -288,7 +306,7 @@ function SiteFormBody({
         </Field>
         <Field label="Loại địa điểm" htmlFor="site-kind" hint={isNew ? undefined : 'Khóa sau khi tạo.'}>
           {isNew ? (
-          <Select value={String(form.warehouse_type)} onValueChange={(value) => changeSiteType(Number(value))}>
+          <Select value={String(form.warehouse_type)} onValueChange={(value) => void changeSiteType(Number(value))}>
             <SelectTrigger id="site-kind" className="w-full">
               <SelectValue />
             </SelectTrigger>

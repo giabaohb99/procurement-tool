@@ -80,6 +80,13 @@ describe('buildDocPayload', () => {
     expect(payload.lines).toHaveLength(1)
   })
 
+  it('sends brand_id null for a receipt line left blank, so the server fills the product brand or DEGO', () => {
+    const payload = buildDocPayload(header, [line({ qty: 1, brand_id: null }), line({ qty: 1, brand_id: 4 })], false)
+    const lines = payload.lines as Record<string, unknown>[]
+    expect(lines[0].brand_id).toBeNull()
+    expect(lines[1].brand_id).toBe(4)
+  })
+
   it('keeps the line id so the server edits instead of re-creating the line', () => {
     const payload = buildDocPayload(header, [line({ id: 44, qty: 1 }), line({ qty: 1 })], false)
     const lines = payload.lines as Record<string, unknown>[]
@@ -333,6 +340,17 @@ describe('count lines (kiểm kê bản nhẹ)', () => {
     expect(sent[0]).toMatchObject({ id: 9, is_count_line: true, counted_qty: null })
     const counted = buildDocPayload(header, [{ ...line, counted_qty: 0 }], false).lines as Record<string, unknown>[]
     expect(counted[0].counted_qty).toBe(0)
+  })
+
+  it('reads a count line whose qty and book quantity the server hides (null) without crashing, as hidden', () => {
+    //  Máy chủ lượt 4 (924319b28): kho ngoài phạm vi xem tồn thì dòng đếm về `qty` null và `book_qty` null.
+    const line = lineFromDoc({
+      id: 9, line_no: 1, product_id: 3, product_code: 'NHD', brand_id: null, condition: 1, lot_id: null, to_brand_id: null,
+      to_condition: null, qty: null, note: '', book_qty: null, counted_qty: '7', is_count_line: true,
+    })
+    expect(line).toMatchObject({ is_count_line: true, book_qty: null, counted_qty: 7 })
+    expect(hidesBookQty(line)).toBe(true)
+    expect(countDiff(line)).toBeNull()
   })
 
   it('never sends a count for a manual line, nor count keys on other doc types', () => {

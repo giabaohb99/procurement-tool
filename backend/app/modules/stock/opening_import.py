@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.core.product_codes import StockCondition
 from app.core.stock_codes import StockDocStatus, StockDocType
 from app.modules.catalog.model import Warehouse
+from app.modules.catalog.warehouse_rules import warehouse_label
 from app.modules.product.model import Product, ProductBrand
 
 from . import doc_service
@@ -145,7 +146,8 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
             plan.errors.append((row.source, f"kho \"{warehouse.name}\" là kho tổng, chọn kho con"))
             continue
         if not warehouse.uses_stock_ledger:
-            plan.errors.append((row.source, f"kho \"{warehouse.name}\" chưa bật sổ kho sản xuất"))
+            #  Bản rà giá vòng 4 N16: gọi kho con kèm kho vật lý (*Kho vật lý › Kho con*) như mọi câu báo khác.
+            plan.errors.append((row.source, f"kho \"{warehouse_label(db, warehouse)}\" chưa bật sổ kho sản xuất"))
             continue
         product = products.get(row.product_code)
         if product is None:

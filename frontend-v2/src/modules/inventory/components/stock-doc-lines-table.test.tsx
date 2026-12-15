@@ -5,12 +5,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { STOCK_DOC_TYPE_CODE } from '@/shared/constants/statuses'
 import { emptyLine, type LineStockView } from '../utils/stock-doc-form'
-import { StockDocLineDialog } from './stock-doc-line-dialog'
 import { StockDocLinesTable } from './stock-doc-lines-table'
 
 /**
- * Tồn bị giấu (`qty_before` / `qty_after` null, aaf2b15b9) ở hai chỗ còn lại ngoài ô bảng: thẻ dòng trên màn hẹp và dòng tiêu
- * đề của hộp sửa dòng. Cả hai ghi dấu gạch kèm câu di chuột, không ghi 0, không tô đỏ thiếu hàng.
+ * Thẻ dòng phiếu trên màn hẹp khi tồn bị giấu (`qty_before` / `qty_after` null, aaf2b15b9): dấu gạch kèm câu di chuột, không
+ * ghi 0, không tô đỏ thiếu hàng; có ca đối chứng có số.
  */
 vi.mock('@/core/api', () => ({
   apiGet: vi.fn(() => Promise.resolve({ items: [], total: 0 })),
@@ -21,7 +20,6 @@ vi.mock('@/core/api', () => ({
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
 vi.mock('@/shared/hooks/use-mobile', () => ({ useIsMobile: () => true }))
-vi.mock('@/modules/procurement/components/line-attachments', () => ({ LineAttachments: () => null }))
 
 const HINT = 'Không có quyền xem tồn kho này'
 const HIDDEN: LineStockView = { before: null, after: null, shortage: 0 }
@@ -31,7 +29,7 @@ function wrap(node: ReactNode) {
   return render(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>)
 }
 
-describe('hidden stock on the narrow-screen card and the line dialog title', () => {
+describe('StockDocLinesTable card (narrow screen), hidden stock', () => {
   it('card: writes a dash with the hover sentence, not 0 and not red', () => {
     wrap(
       <StockDocLinesTable
@@ -73,26 +71,24 @@ describe('hidden stock on the narrow-screen card and the line dialog title', () 
     expect(text).not.toHaveAttribute('title')
   })
 
-  it('dialog title: writes a dash with the hover sentence', () => {
-    wrap(
-      <StockDocLineDialog
-        line={line}
-        index={0}
-        docType={STOCK_DOC_TYPE_CODE.RECEIPT}
-        lines={[line]}
-        editable={false}
-        saleLine={false}
-        brands={[]}
-        units={[]}
-        stock={HIDDEN}
-        onOpenChange={vi.fn()}
-        onChange={vi.fn()}
-        onDelete={vi.fn()}
-      />,
-    )
-    //  Dòng tiêu đề và hai ô Tồn trước / Tồn sau trong thân hộp đều mang câu di chuột.
-    const marked = screen.getAllByTitle(HINT)
-    expect(marked.map((node) => node.textContent?.trim())).toEqual(['· Tồn trước — · Tồn sau —', '—', '—'])
-    expect(screen.queryByText(/thiếu/)).not.toBeInTheDocument()
+  it('card: a confirmed receipt line without brand reads Chưa có thương hiệu; a draft reads the hint', () => {
+    const blank = { ...line, brand_id: null }
+    const props = {
+      docType: STOCK_DOC_TYPE_CODE.RECEIPT,
+      lines: [blank],
+      onChange: vi.fn(),
+      onAddLine: vi.fn(),
+      onOpenLine: vi.fn(),
+      saleLine: false,
+      brands: [],
+      units: [],
+      stockByLine: new Map<number, LineStockView>(),
+    }
+    const { unmount } = wrap(<StockDocLinesTable {...props} editable={false} />)
+    expect(screen.getByText(/Chưa có thương hiệu ·/)).toBeInTheDocument()
+    expect(screen.queryByText(/Theo mã/)).not.toBeInTheDocument()
+    unmount()
+    wrap(<StockDocLinesTable {...props} editable />)
+    expect(screen.getByText(/Theo mã \(chưa có thì DEGO\) ·/)).toBeInTheDocument()
   })
 })

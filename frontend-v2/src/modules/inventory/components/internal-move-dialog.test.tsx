@@ -65,8 +65,8 @@ function renderDialog(fromSubId = 11, site = DEGO_CT) {
 
 async function chooseSelect(user: ReturnType<typeof userEvent.setup>, label: string, option: string) {
   await user.click(screen.getByRole('combobox', { name: label }))
-  //  L7: ô chọn ghi kho con kèm tên kho vật lý (*Dego Cần Thơ / Bao bì*).
-  await user.click(await screen.findByRole('option', { name: `${DEGO_CT.name} / ${option}` }))
+  //  L7: ô chọn ghi kho con kèm tên kho vật lý (*Dego Cần Thơ › Bao bì*).
+  await user.click(await screen.findByRole('option', { name: `${DEGO_CT.name} › ${option}` }))
 }
 
 async function typeQty(user: ReturnType<typeof userEvent.setup>, text: string) {
@@ -106,12 +106,38 @@ describe('InternalMoveDialog (D15)', () => {
     await waitFor(() => expect(balanceParams()).toMatchObject({ warehouse_id: 11, has_stock: 1 }))
   })
 
+  //  A1 15/12: hai dòng cùng mã khác công ty từng hiện giống hệt nhau trong ô chọn mã (chọn vẫn đúng id, nhưng người dùng
+  //  không biết dòng nào của công ty nào).
+  it('names the company of each stock line only when the list mixes two companies or more', async () => {
+    const other = { ...LOT_LINE, id: 502, company_id: 8, company_name: 'Dego Organic', qty: '3' }
+    const own = { ...LOT_LINE, company_name: 'Dego Holding' }
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/balances' ? { items: [own, other], total: 2 } : { items: [], total: 0 }),
+    )
+    const user = renderDialog()
+    await user.click(screen.getByRole('combobox', { name: 'Mã hàng' }))
+    expect(await screen.findByText('Dego Holding · Dego · Lô L2611 · tồn 12,5 kg')).toBeInTheDocument()
+    expect(screen.getByText('Dego Organic · Dego · Lô L2611 · tồn 3 kg')).toBeInTheDocument()
+  })
+
+  it('leaves the company out when every stock line belongs to one company', async () => {
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/api/stock/balances' ? { items: [{ ...LOT_LINE, company_name: 'Dego Holding' }], total: 1 } : { items: [], total: 0 },
+      ),
+    )
+    const user = renderDialog()
+    await user.click(screen.getByRole('combobox', { name: 'Mã hàng' }))
+    expect(await screen.findByText('Dego · Lô L2611 · tồn 12,5 kg')).toBeInTheDocument()
+    expect(screen.queryByText(/Dego Holding/)).toBeNull()
+  })
+
   it('offers only active ledger subs of this site, never the from sub as destination', async () => {
     const user = renderDialog()
     await user.click(screen.getByRole('combobox', { name: 'Kho con đến' }))
     const names = within(await screen.findByRole('listbox')).getAllByRole('option').map((option) => option.textContent)
     //  Hủy (16) chưa bật sổ nên không nhận phiếu; Nguyên liệu (11) là kho con đi.
-    expect(names).toEqual(['Bao bì', 'Thành phẩm', 'Chờ kiểm', 'Lỗi'].map((name) => `Dego Cần Thơ / ${name}`))
+    expect(names).toEqual(['Bao bì', 'Thành phẩm', 'Chờ kiểm', 'Lỗi'].map((name) => `Dego Cần Thơ › ${name}`))
   })
 
   it('records an internal move in one step, carrying lot, owner and the company of the stock line', async () => {
@@ -386,6 +412,6 @@ describe('InternalMoveDialog (D15)', () => {
   it('names the defect sub with its physical site in the notice (L7)', async () => {
     const user = renderDialog()
     await chooseSelect(user, 'Kho con đến', 'Lỗi')
-    expect(screen.getByText(/kho con Dego Cần Thơ \/ Lỗi cần phiếu chuyển/)).toBeInTheDocument()
+    expect(screen.getByText(/kho con Dego Cần Thơ › Lỗi cần phiếu chuyển/)).toBeInTheDocument()
   })
 })

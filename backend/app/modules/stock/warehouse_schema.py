@@ -233,6 +233,7 @@ class SubStockRow(ProductCols):
     lot_code: str = ""
     owner_type: int                             # `StockOwner`
     owner_id: int = 0                           # nơi gia công / khách khi `owner_type` khác 1
+    owner_name: str = ""                        # tên chủ hàng (`owner_names.list_owner_names`): công ty / nơi gia công; trống khi không tra được
     qty: Qty
     avg_cost: Money = None
     value: Money = None

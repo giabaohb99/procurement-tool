@@ -22,7 +22,7 @@ import {
   usesEntryUnit,
   type LineStockView,
 } from '../utils/stock-doc-form'
-import { NO_BRAND_LABEL, RECEIPT_BRAND_HINT } from '../utils/stock-brand'
+import { findDefaultBrandId, KEEP_SOURCE_BRAND_LABEL, NO_BRAND_LABEL, RECEIPT_BRAND_HINT } from '../utils/stock-brand'
 import { CountedQtyInput } from './counted-qty-input'
 import { SignedNumberInput } from './signed-number-input'
 import { StockProductPicker } from './stock-product-picker'
@@ -171,12 +171,22 @@ function priceChanged(atReceipt: number | null, current: number | null | undefin
 }
 
 /**
- * Chữ thương hiệu của dòng phiếu. `brand_id` null: phiếu nhập ghi gợi ý *Theo mã (chưa có thì DEGO)* vì máy chủ điền khi lưu;
- * phiếu khác là dòng tồn cũ không thương hiệu, ghi *Chưa có thương hiệu*.
+ * Chữ thương hiệu của dòng phiếu. `brand_id` null ghi `emptyLabel`: mặc định *Chưa có thương hiệu* (dòng đã ghi sổ vào thương
+ * hiệu trống, kể cả phiếu nhập đã xác nhận); chỉ dòng phiếu nhập đang sửa mới ghi gợi ý *Theo mã (chưa có thì DEGO)*, vì máy
+ * chủ còn một lần lưu để điền.
  */
-export function lineBrandLabel(brands: readonly ProductBrandOption[], id: number | null, receipt: boolean): string {
+export function formatLineBrand(
+  brands: readonly ProductBrandOption[],
+  id: number | null,
+  emptyLabel: string = NO_BRAND_LABEL,
+): string {
   if (id) return brands.find((b) => b.id === id)?.name ?? `#${id}`
-  return receipt ? RECEIPT_BRAND_HINT : NO_BRAND_LABEL
+  return emptyLabel
+}
+
+/** Chữ của mục trống ở ô thương hiệu: dòng phiếu nhập đang sửa ghi gợi ý máy chủ sẽ điền, còn lại *Chưa có thương hiệu*. */
+export function getEmptyBrandLabel(receipt: boolean, editable: boolean): string {
+  return receipt && editable ? RECEIPT_BRAND_HINT : NO_BRAND_LABEL
 }
 
 function renderBrandSelect(
@@ -239,8 +249,10 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
               product_code: product.code,
               product_name: product.name,
               unit_name: product.unit,
-              //  Điền sẵn thương hiệu của mã nếu có (mục 5 tệp 05); người lập đổi được.
-              brand_id: product.brand_id ?? line.brand_id,
+              //  Thương hiệu theo mã mới (mục 5 tệp 05), người lập đổi được; không giữ thương hiệu của mã cũ. Mã chưa có thương
+              //  hiệu: phiếu nhập để trống cho máy chủ điền (luật L3); phiếu xuất / chuyển / điều chỉnh lấy DEGO vì mọi tồn của
+              //  mã như vậy đã nằm ở dòng DEGO, để trống thì máy chủ báo thiếu tồn. Mục *Chưa có thương hiệu* vẫn chọn tay được.
+              brand_id: product.brand_id ?? (layout.receipt ? null : findDefaultBrandId(brands)),
             })
           }
         />
@@ -259,9 +271,9 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
             line.brand_id,
             (id) => update({ brand_id: id }),
             `Thương hiệu ${rowLabel}`,
-            lineBrandLabel(brands, null, layout.receipt),
+            getEmptyBrandLabel(layout.receipt, editable),
           )
-        : lineBrandLabel(brands, line.brand_id, layout.receipt)
+        : formatLineBrand(brands, line.brand_id)
     case 'condition':
       return editable
         ? renderConditionSelect(line.condition, (v) => update({ condition: v }), `Tình trạng ${rowLabel}`)
@@ -271,9 +283,9 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       const effective = line.to_brand_id ?? line.brand_id
       const changed = effective !== line.brand_id
       return editable ? (
-        renderBrandSelect(brands, effective, (id) => update({ to_brand_id: id }), `Thương hiệu nhận ${rowLabel}`, NO_BRAND_LABEL, changed)
+        renderBrandSelect(brands, effective, (id) => update({ to_brand_id: id }), `Thương hiệu nhận ${rowLabel}`, KEEP_SOURCE_BRAND_LABEL, changed)
       ) : (
-        <span className={cn(changed && 'font-semibold text-amber-700 dark:text-amber-400')}>{lineBrandLabel(brands, effective, false)}</span>
+        <span className={cn(changed && 'font-semibold text-amber-700 dark:text-amber-400')}>{formatLineBrand(brands, effective)}</span>
       )
     }
     case 'to_condition': {

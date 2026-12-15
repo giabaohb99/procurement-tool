@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { STOCK_DOC_TYPE_CODE } from '@/shared/constants/statuses'
+import type { ProductBrandOption } from '../api/stock-catalog-api'
 import { emptyLine, type LineStockView } from '../utils/stock-doc-form'
 import { getStockDocLineLayout, renderStockDocLineField, type StockDocLineFieldContext } from './stock-doc-line-fields'
 
@@ -14,26 +16,50 @@ vi.mock('@/core/api', () => ({
   extractErrorMessage: () => 'lỗi',
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
+//  Ô chọn mã thay bằng hai nút chọn sẵn: mã B chưa có thương hiệu, mã C thương hiệu ABA (id 4). Chỉ cần xem dòng nhận gì.
+vi.mock('./stock-product-picker', () => ({
+  StockProductPicker: ({ onPick }: { onPick: (p: Record<string, unknown>) => void }) => (
+    <>
+      <button type="button" onClick={() => onPick({ id: 2, code: 'VT002', name: 'Mã B', unit: 'cái', brand_id: null })}>
+        Chọn mã B
+      </button>
+      <button type="button" onClick={() => onPick({ id: 3, code: 'VT003', name: 'Mã C', unit: 'cái', brand_id: 4 })}>
+        Chọn mã C
+      </button>
+    </>
+  ),
+}))
+
+const BRANDS: ProductBrandOption[] = [
+  { id: 1, code: 'DEGO', name: 'DEGO' },
+  { id: 4, code: 'ABA', name: 'ABA' },
+]
 
 function renderCell(
   key: string,
   line = emptyLine(),
   stock?: LineStockView,
-  { docType = STOCK_DOC_TYPE_CODE.RECEIPT as number, editable = true } = {},
+  {
+    docType = STOCK_DOC_TYPE_CODE.RECEIPT as number,
+    editable = true,
+    brands = [] as ProductBrandOption[],
+  } = {},
 ) {
+  const update = vi.fn()
   const ctx: StockDocLineFieldContext = {
     layout: getStockDocLineLayout(docType, [line], editable, false),
     editable,
-    brands: [],
+    brands,
     units: [],
     rowLabel: 'dòng 1',
     entryOpen: true,
     onOpenEntry: vi.fn(),
     onCloseEntry: vi.fn(),
-    update: vi.fn(),
+    update,
     stock,
   }
   render(<QueryClientProvider client={new QueryClient()}>{renderStockDocLineField(key, line, ctx)}</QueryClientProvider>)
+  return update
 }
 
 const linked = emptyLine({ product_id: 900, product_code: 'VT001', product_name: 'Hộp giấy', preserved: { source_line_id: 31 } })
@@ -141,21 +167,93 @@ describe('count line whose book quantity the server hides (null on a saved line)
 })
 
 describe('brand cell under the new brand rule (product brand, else DEGO)', () => {
-  it('receipt left blank: shows the hint, no Dùng chung option, still lets the user pick another brand', () => {
-    renderCell('brand', emptyLine({ brand_id: null }))
+  it('receipt draft left blank: the hint is the empty item, no Dùng chung, and another brand can be picked', async () => {
+    const user = userEvent.setup()
+    const update = renderCell('brand', emptyLine({ brand_id: null }), undefined, { brands: BRANDS })
     const select = screen.getByRole('combobox', { name: 'Thương hiệu dòng 1' })
     expect(select).toHaveTextContent('Theo mã (chưa có thì DEGO)')
-    expect(screen.queryByText('Dùng chung')).not.toBeInTheDocument()
+    await user.click(select)
+    const options = await screen.findAllByRole('option')
+    expect(options.map((o) => o.textContent)).toEqual(['Theo mã (chưa có thì DEGO)', 'DEGO', 'ABA'])
+    await user.click(screen.getByRole('option', { name: 'ABA' }))
+    expect(update).toHaveBeenCalledWith({ brand_id: 4 })
   })
 
-  it('receipt read-only with no brand yet: the same hint', () => {
-    renderCell('brand', emptyLine({ brand_id: null }), undefined, { editable: false })
-    expect(screen.getByText('Theo mã (chưa có thì DEGO)')).toBeInTheDocument()
+  it('picking the hint item sends brand_id null, never 0 or an empty string', async () => {
+    const user = userEvent.setup()
+    const update = renderCell('brand', emptyLine({ brand_id: 1 }), undefined, { brands: BRANDS })
+    await user.click(screen.getByRole('combobox', { name: 'Thương hiệu dòng 1' }))
+    await user.click(await screen.findByRole('option', { name: 'Theo mã (chưa có thì DEGO)' }))
+    expect(update).toHaveBeenCalledWith({ brand_id: null })
+  })
+
+  it('confirmed receipt with no brand (stock went to the empty brand): Chưa có thương hiệu, not the hint', () => {
+    renderCell('brand', emptyLine({ id: 9, brand_id: null }), undefined, { editable: false })
+    expect(screen.getByText('Chưa có thương hiệu')).toBeInTheDocument()
+    expect(screen.queryByText(/Theo mã|DEGO/)).not.toBeInTheDocument()
   })
 
   it('issue line on an old stock row without brand: Chưa có thương hiệu', () => {
     renderCell('brand', emptyLine({ brand_id: null }), undefined, { docType: STOCK_DOC_TYPE_CODE.ISSUE, editable: false })
     expect(screen.getByText('Chưa có thương hiệu')).toBeInTheDocument()
     expect(screen.queryByText(/Dùng chung|DEGO/)).not.toBeInTheDocument()
+  })
+
+  it('receipt: switching to a product without brand clears the brand of the previous product', async () => {
+    const user = userEvent.setup()
+    const update = renderCell('product', emptyLine({ product_id: 1, product_code: 'VT001', brand_id: 4 }))
+    await user.click(screen.getByRole('button', { name: 'Chọn mã B' }))
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ product_id: 2, brand_id: null }))
+  })
+
+  it('issue: a product without brand defaults to DEGO from the catalog, since its stock sits on the DEGO line', async () => {
+    const user = userEvent.setup()
+    const update = renderCell('product', emptyLine({ product_id: 1, product_code: 'VT001', brand_id: 4 }), undefined, {
+      docType: STOCK_DOC_TYPE_CODE.ISSUE,
+      brands: BRANDS,
+    })
+    await user.click(screen.getByRole('button', { name: 'Chọn mã B' }))
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ product_id: 2, brand_id: 1 }))
+  })
+
+  it('transfer: a product with its own brand takes that brand, not DEGO', async () => {
+    const user = userEvent.setup()
+    const update = renderCell('product', emptyLine({ product_id: 1, product_code: 'VT001', brand_id: 1 }), undefined, {
+      docType: STOCK_DOC_TYPE_CODE.TRANSFER,
+      brands: BRANDS,
+    })
+    await user.click(screen.getByRole('button', { name: 'Chọn mã C' }))
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ product_id: 3, brand_id: 4 }))
+  })
+
+  it('adjustment: without the brand catalog (no product.read) the brand stays empty instead of guessing an id', async () => {
+    const user = userEvent.setup()
+    const update = renderCell('product', emptyLine({ product_id: 1, product_code: 'VT001', brand_id: 4 }), undefined, {
+      docType: STOCK_DOC_TYPE_CODE.ADJUSTMENT,
+    })
+    await user.click(screen.getByRole('button', { name: 'Chọn mã B' }))
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ product_id: 2, brand_id: null }))
+  })
+
+  it('issue: Chưa có thương hiệu stays pickable for old stock lines without brand', async () => {
+    const user = userEvent.setup()
+    const update = renderCell('brand', emptyLine({ brand_id: 1 }), undefined, { docType: STOCK_DOC_TYPE_CODE.ISSUE, brands: BRANDS })
+    await user.click(screen.getByRole('combobox', { name: 'Thương hiệu dòng 1' }))
+    const options = await screen.findAllByRole('option')
+    expect(options.map((o) => o.textContent)).toEqual(['Chưa có thương hiệu', 'DEGO', 'ABA'])
+    await user.click(screen.getByRole('option', { name: 'Chưa có thương hiệu' }))
+    expect(update).toHaveBeenCalledWith({ brand_id: null })
+  })
+
+  it('transfer: the empty item of the receiving brand reads Giữ thương hiệu nguồn', async () => {
+    const user = userEvent.setup()
+    renderCell('to_brand', emptyLine({ brand_id: null, to_brand_id: null }), undefined, {
+      docType: STOCK_DOC_TYPE_CODE.TRANSFER,
+      brands: BRANDS,
+    })
+    const select = screen.getByRole('combobox', { name: 'Thương hiệu nhận dòng 1' })
+    expect(select).toHaveTextContent('Giữ thương hiệu nguồn')
+    await user.click(select)
+    expect(await screen.findByRole('option', { name: 'Giữ thương hiệu nguồn' })).toBeInTheDocument()
   })
 })

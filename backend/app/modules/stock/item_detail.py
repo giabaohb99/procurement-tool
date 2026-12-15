@@ -155,7 +155,8 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
         row_money = viewer.sees_money({r.company_id})
         sub = tree.by_id.get(r.warehouse_id)
         moves.append({"id": r.id, "date": r.doc_date, "doc_id": r.doc_id, "doc_code": (doc.doc_no or doc.code) if doc else "",
-                      "reason": _reason(doc), "is_reversal": bool(doc and doc.reverses_doc_id), "sub_label": sub.name if sub else "",
+                      "reason": _reason(doc), "is_reversal": bool(doc and doc.reverses_doc_id),
+                      "reverses_doc_id": doc.reverses_doc_id if doc else None, "sub_label": sub.name if sub else "",
                       "in_qty": qty if qty > 0 else ZERO, "out_qty": -qty if qty < 0 else ZERO, "balance_qty": balance_qty,
                       "unit_cost": Decimal(str(r.unit_cost or 0)) if row_money else None,
                       "in_value": amount if row_money and amount > 0 else (ZERO if row_money else None),

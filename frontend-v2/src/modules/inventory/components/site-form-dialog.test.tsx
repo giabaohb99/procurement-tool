@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ConfirmDialogHost } from '@/shared/ui/confirm-dialog'
 import type { WarehouseSite } from '../types/warehouse-site'
 import { DEGO_CT, makeSub } from '../utils/warehouse-site-fixture'
 import { SiteFormDialog } from './site-form-dialog'
@@ -33,6 +34,7 @@ function renderDialog(site: WarehouseSite | null, onSaved = vi.fn()) {
   render(
     <QueryClientProvider client={queryClient}>
       <SiteFormDialog open site={site} onOpenChange={vi.fn()} onSaved={onSaved} />
+      <ConfirmDialogHost />
     </QueryClientProvider>,
   )
   //  Bài chạy chậm khi cả thư mục chạy cùng lúc (quá 5 giây): ô chữ đặt giá trị một lần bằng `setText`, không gõ từng phím;
@@ -100,8 +102,38 @@ describe('SiteFormDialog (screen 4)', () => {
     expect(screen.getByRole('textbox', { name: 'Tên cột dòng 7' })).toHaveValue('Hủy')
     await user.click(screen.getByRole('combobox', { name: 'Loại địa điểm' }))
     await user.click(await screen.findByRole('option', { name: 'Thương mại' }))
+    //  Bảng còn đúng mẫu: điền lại luôn, không hỏi.
+    expect(screen.queryByRole('alertdialog')).toBeNull()
     const names = screen.getAllByRole('textbox', { name: /^Tên cột dòng/ }).map((box) => (box as HTMLInputElement).value)
     expect(names).toEqual(['Thành phẩm', 'Hàng khách trả lỗi', 'Hủy'])
+  })
+
+  //  G4 của lượt rà phần B: trước đây đổi loại là xóa sạch chỗ đã sửa, không hỏi.
+  it('asks before refilling an edited sub table and keeps both the type and the edits on No', async () => {
+    const { user } = renderDialog(null)
+    setText(textbox('Tên cột dòng 2'), 'Bao bì nhựa')
+    await user.click(screen.getByRole('combobox', { name: 'Loại địa điểm' }))
+    await user.click(await screen.findByRole('option', { name: 'Thương mại' }))
+    const question = await screen.findByRole('alertdialog')
+    //  Câu hỏi nêu đúng tên loại mới (lần đầu truyền số vào labelOf nên tên loại ra rỗng).
+    expect(question).toHaveTextContent('Điền lại theo mẫu Thương mại sẽ bỏ hết chỗ đã sửa.')
+    //  Mặc định Không: con trỏ đứng ở nút Không, nhấn Enter là giữ nguyên.
+    expect(screen.getByRole('button', { name: 'Không' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Không' }))
+    await waitFor(() => expect(question).not.toBeInTheDocument())
+    expect(textbox('Tên cột dòng 2')).toHaveValue('Bao bì nhựa')
+    expect(screen.getAllByRole('textbox', { name: /^Tên cột dòng/ })).toHaveLength(7)
+    expect(screen.getByRole('combobox', { name: 'Loại địa điểm' })).not.toHaveTextContent('Thương mại')
+  })
+
+  it('refills an edited sub table from the new template on Điền lại', async () => {
+    const { user } = renderDialog(null)
+    setText(textbox('Tên cột dòng 2'), 'Bao bì nhựa')
+    await user.click(screen.getByRole('combobox', { name: 'Loại địa điểm' }))
+    await user.click(await screen.findByRole('option', { name: 'Thương mại' }))
+    await user.click(await screen.findByRole('button', { name: 'Điền lại' }))
+    await waitFor(() => expect(screen.getAllByRole('textbox', { name: /^Tên cột dòng/ })).toHaveLength(3))
+    expect(screen.getByRole('combobox', { name: 'Loại địa điểm' })).toHaveTextContent('Thương mại')
   })
 
   it('refuses a new site with every sub row removed instead of letting the server fall back to the template', async () => {

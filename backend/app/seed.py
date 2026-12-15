@@ -1307,6 +1307,25 @@ def force_resync_roles(db):
     print("SEED_FORCE_SYNC=true: đã ghi đè ma trận quyền các vai trò chuẩn theo app/seed.py.")
 
 
+def ensure_default_product_brand(db) -> bool:
+    """bao-CR-810 N13 (rà D18/D19 vòng 4): bảo đảm danh mục có thương hiệu hàng hóa DEGO, để `stock.receipt_brand` luôn trả được
+    DEGO cho mã chưa có thương hiệu (thiếu DEGO thì lần nhận theo ĐMH vào dòng trống, nạp tồn ban đầu sau đó vào dòng DEGO: cùng mã
+    cùng kho tách hai dòng tồn). Chỉ thêm khi chưa có (so mã không phân biệt hoa thường), không ghi đè. Nơi gọi tự commit.
+
+    Bản rà vòng 5 N24: DEGO do seed tạo KHÔNG có công ty mặc định (`default_company_id` trống); nạp tồn ban đầu vẫn lấy công ty theo
+    `--brand-company` trong lượt nạp nhưng không lưu vào thương hiệu, ai cần thì khai ở màn thương hiệu. DEGO đã ngưng dùng vẫn là
+    thương hiệu mặc định (`find_default_brand_id` không lọc `is_active`). Người dùng xóa DEGO (được khi chưa mã nào dùng) thì lần
+    deploy sau seed tạo lại: cố ý, khác nếp *thứ đã xóa không tự mọc lại*, vì luật *mã chưa có thương hiệu thì DEGO* cần nó."""
+    from app.modules.product.model import ProductBrand
+    from app.modules.stock.receipt_brand import DEFAULT_BRAND_CODE, find_default_brand_id
+
+    if find_default_brand_id(db):
+        return False
+    db.add(ProductBrand(code=DEFAULT_BRAND_CODE, name=DEFAULT_BRAND_CODE, is_active=True))
+    db.flush()
+    return True
+
+
 def seed_cost_types(db) -> int:
     """bao-CR-453: nạp 15 loại chi phí thu mua gốc vào `tab_po_cost_type` — CHỈ THÊM mã còn thiếu.
 
@@ -1848,6 +1867,9 @@ def run():
         db.commit()
         if n_stock_reasons:
             print(f"Nạp {n_stock_reasons} loại nhập xuất của Kho sản xuất.")
+        if ensure_default_product_brand(db):   # bao-CR-810 N13: thương hiệu DEGO cho mã chưa có thương hiệu
+            db.commit()
+            print("Thêm thương hiệu hàng hóa DEGO.")
         if n_lc_vars:
             print(f"Nạp {n_lc_vars} biến mẫu hợp đồng lao động.")
 

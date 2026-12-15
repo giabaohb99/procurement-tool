@@ -46,6 +46,15 @@ _SYNC_MODES = (int(PoSyncMode.STOCK_SCREEN), int(PoSyncMode.RECEIVING))
 _PRICED_MODES = (*_SYNC_MODES, int(PoSyncMode.FROM_PO))
 
 
+def _sync_error(errors, fallback: str, po_id: int, doc_id: int) -> "SyncError":
+    """Rà lượt 4 N2: câu lỗi ghi vào dòng chờ và màn ĐMH là bản không số tồn (người xem đơn chưa chắc được xem tồn kho đó);
+    bản đủ số chỉ vào log máy chủ."""
+    if not errors:
+        return SyncError(fallback)
+    logger.warning("Đồng bộ ĐMH %s: phiếu kho %s không ghi được: %s", po_id, doc_id, errors[0].message)
+    return SyncError(errors[0].public_message)
+
+
 class SyncError(Exception):
     """Lỗi nghiệp vụ khi ghi phần chênh: câu báo hiện thẳng ở dòng chờ."""
 
@@ -413,6 +422,17 @@ def _brand_for(db: Session, product, warehouse_id: int) -> int | None:
     return resolve_receipt_brand(db, product)
 
 
+def _find_received_brand(db: Session, delivery_id: int, warehouse_id: int, product_id: int) -> tuple[bool, int | None]:
+    """(có dòng nhập, thương hiệu) của lần nhập gần nhất (đã xác nhận, chưa hủy) của lần giao ở kho này. Bản rà giá vòng 4 N14:
+    phiếu giảm số trừ đúng dòng tồn hàng đã vào, kể cả dòng nhập trước luật DEGO (thương hiệu trống)."""
+    row = (db.query(StockDocLine.brand_id).join(StockDoc, StockDoc.id == StockDocLine.doc_id)
+           .filter(StockDoc.doc_type == int(StockDocType.RECEIPT), StockDoc.status == int(StockDocStatus.POSTED),
+                   StockDoc.reverses_doc_id.is_(None), StockDoc.warehouse_id == warehouse_id,
+                   StockDocLine.source_line_id == delivery_id, StockDocLine.product_id == product_id)
+           .order_by(StockDoc.id.desc(), StockDocLine.id.desc()).first())
+    return (row is not None, row[0] if row is not None else None)
+
+
 def _doc_date(db: Session, warehouse_id: int, wanted: date) -> tuple[date, str]:
     """Ngày phiếu tự sinh: ngày nhận; ngày ở tương lai hoặc tháng đã chốt sổ thì lấy hôm nay, ghi chú ngày thật."""
     from .rules import PERIOD_CLOSED
@@ -521,8 +541,12 @@ def _create_auto_doc(db: Session, po, delivery, item, warehouse, product, compan
     line = stock_line_for(db, product, po_unit_of(delivery, item), qty_po, actor_id, po.code)
     if decrease:
         line = {k: (-v if k in ("qty", "entry_qty") else v) for k, v in line.items()}
-    line.update({"product_id": product.id, "brand_id": _brand_for(db, product, warehouse.id), "condition": 1,
-                 "source_line_id": delivery.id})
+    brand_id = _brand_for(db, product, warehouse.id)
+    if decrease:
+        found, received_brand = _find_received_brand(db, delivery.id, warehouse.id, product.id)
+        if found:
+            brand_id = received_brand
+    line.update({"product_id": product.id, "brand_id": brand_id, "condition": 1, "source_line_id": delivery.id})
     doc_date, date_note = _doc_date(db, warehouse.id, when)
     have = _dec(delivery.received_qty)
     before = have + qty_po if decrease else have - qty_po
@@ -586,7 +610,7 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
                 return True          # bên khác vừa đổi phiếu: tính lại ở vòng sau
             raise
         if not result.posted:
-            raise SyncError(result.errors[0].message if result.errors else "Phiếu chưa xác nhận được")
+            raise _sync_error(result.errors, "Phiếu chưa xác nhận được", po_id, doc_id)
         for r in db.query(PoReceiptDelta).filter(PoReceiptDelta.stock_doc_id == doc_id,
                                                   PoReceiptDelta.state == _PENDING).all():
             r.state, r.error, r.updated_by = _DONE, "", actor_id
@@ -628,7 +652,7 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
                 return True
             raise
         if not result.posted:
-            raise SyncError(result.errors[0].message if result.errors else "Không hủy được phiếu tự sinh")
+            raise _sync_error(result.errors, "Không hủy được phiếu tự sinh", po_id, old_doc.id)
         rows = _group_rows(db, po_id, delivery_id, warehouse_code, lock=True, only_ids=locked)
         _mark_done(rows, actor_id)
         rest = q - decrease

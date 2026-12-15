@@ -12,9 +12,14 @@ Chia phần chênh (A1 chốt 14/12/2026, bản rà D18/D19 vòng 2 C3 + N1):
    khác cùng công ty (hàng đã chuyển đi). Không lần theo từng phiếu chuyển.
 3. Giá giảm: mỗi dòng tồn chỉ giảm tới hết giá trị đang có (không âm); phần vượt vào chi phí.
 4. Bất biến: vào tồn + vào chi phí = phần chênh (= (giá mới − giá cũ) × số nhập khi chưa có phiếu tay).
-5. Chia trên phần chênh CỘNG DỒN từ lúc nhập (giá hiện tại − giá lúc nhập) như thể lần đầu, rồi chỉ ghi phần khác so với những gì
-   các phiếu ngầm trước đã ghi vào từng dòng tồn (bản rà vòng 3 N6, A1 chốt). Sửa giá A → B → A khi tồn không đổi thì mọi dòng tồn
-   và phần chi phí về đúng như cũ. Phần đã ghi vào dòng tồn nay hết hàng đã ra theo hàng xuất, tính như đã vào chi phí.
+5. Mỗi lần chia phần chênh CỦA LẦN NÀY theo dòng tồn đang có (thuật toán vòng 3; A1 chọn hướng 2 sau bản rà vòng 4 C5, 14/12/2026).
+   Phần bị kẹp ở bước 3 ghi riêng ở khóa của chính dòng bị kẹp (ghi chú `posting_service.PO_CLAMP_NOTE`, vào chi phí). Lần tăng sau,
+   phần dương chia cho một dòng còn hàng trước hết **hoàn** phần bị kẹp còn treo của dòng đó (đưa lại vào chi phí, cũng ghi chú kẹp),
+   chỉ phần dư mới vào giá trị dòng. Sửa giá A → B → A khi tồn không đổi thì mọi dòng tồn và chi phí về như cũ (bản rà vòng 3 N6).
+   Hàng ra giữa hai lần sửa giá thì phần đã ghi đi theo hàng; lần sau chỉ chia trên phần còn lại (bản rà vòng 4 C5). Phần kẹp gắn
+   theo KHÓA dòng tồn (kho, thương hiệu, tình trạng, lô), không theo lượt hàng: chỉ bỏ qua khi lúc tăng giá dòng đó không còn hàng.
+   Dòng hết hàng rồi nhập lại hàng khác cùng khóa thì phần kẹp cũ vẫn treo và được hoàn khi dòng nhận phần chia dương (bản rà vòng 5
+   N19: số ra gần đúng hơn, không làm dòng âm).
 Mỗi kho một phiếu ngầm; dòng chi phí mang ghi chú `posting_service.PO_EXPENSE_NOTE` ở kho của phiếu nhập. Dòng sổ cũ không sửa.
 
 Phần chênh = giá trị theo giá ĐMH hiện tại − (giá trị lúc nhập + các phiếu NGẦM theo ĐMH đã xác nhận trỏ vào dòng đó). Phiếu điều
@@ -112,7 +117,7 @@ def _receipt_doc_ids(db: Session, po_id: int) -> list[int]:
                     StockDoc.po_sync_mode.in_(_PRICED_MODES)).distinct().order_by(StockDoc.id).all()]
 
 
-def _row_key(row) -> tuple:
+def _build_row_key(row) -> tuple:
     """Khóa so một dòng tồn với dòng phiếu ngầm đã ghi (kho, thương hiệu, tình trạng, lô; cùng công ty, hàng của mình)."""
     return (row.warehouse_id, row.brand_id, int(row.condition or 1), row.lot_id)
 
@@ -147,29 +152,27 @@ def _lock_on_hand(db: Session, company_id: int, product_ids: set[int]) -> dict[i
     return out
 
 
-def _written_by_row(db: Session, line_ids) -> dict[int, dict[tuple, Decimal]]:
-    """Dòng nhập -> khóa dòng tồn -> phần các phiếu NGẦM theo ĐMH đã xác nhận, chưa hủy, đã ghi VÀO GIÁ TRỊ TỒN của dòng đó
-    (`amount`; phần vào chi phí không tính)."""
-    from .posting_service import PO_EXPENSE_NOTE
+def _sum_clamped_by_row(db: Session, line_ids) -> dict[int, dict[tuple, Decimal]]:
+    """Dòng nhập -> khóa dòng tồn -> phần bị kẹp còn treo (số dương): âm của tổng các dòng ghi chú `PO_CLAMP_NOTE` của phiếu NGẦM
+    theo ĐMH đã xác nhận, chưa hủy (kẹp ghi âm, hoàn ghi dương). Khóa chỉ còn trong kết quả khi còn treo."""
+    from .posting_service import PO_CLAMP_NOTE
 
     line_ids = {i for i in line_ids if i}
     if not line_ids:
         return {}
     rows = (db.query(StockDocLine.ref_line_id, StockDoc.warehouse_id, StockDocLine.brand_id, StockDocLine.condition,
-                     StockDocLine.lot_id, StockDocLine.amount, StockDocLine.note)
+                     StockDocLine.lot_id, StockDocLine.amount, StockDocLine.expense_amount)
             .join(StockDoc, StockDoc.id == StockDocLine.doc_id)
-            .filter(StockDocLine.ref_line_id.in_(line_ids), StockDocLine.qty == 0,
+            .filter(StockDocLine.ref_line_id.in_(line_ids), StockDocLine.qty == 0, StockDocLine.note == PO_CLAMP_NOTE,
                     StockDoc.doc_type == int(StockDocType.ADJUSTMENT), StockDoc.status == int(StockDocStatus.POSTED),
                     StockDoc.reverses_doc_id.is_(None), StockDoc.is_auto.is_(True),
                     StockDoc.source_type == int(StockSourceType.PURCHASE_ORDER)).all())
-    out: dict[int, dict[tuple, Decimal]] = {}
-    for ref, warehouse_id, brand_id, condition, lot_id, amount, note in rows:
-        if (note or "") == PO_EXPENSE_NOTE:
-            continue
+    totals: dict[int, dict[tuple, Decimal]] = {}
+    for ref, warehouse_id, brand_id, condition, lot_id, amount, expense in rows:
         key = (warehouse_id, brand_id, int(condition or 1), lot_id)
-        bucket = out.setdefault(ref, {})
-        bucket[key] = bucket.get(key, ZERO) + _dec(amount)
-    return out
+        bucket = totals.setdefault(ref, {})
+        bucket[key] = bucket.get(key, ZERO) + _dec(amount) + _dec(expense)
+    return {ref: {key: -total for key, total in bucket.items() if total < 0} for ref, bucket in totals.items()}
 
 
 def _is_own_row(row: StockBalance, doc: StockDoc, line: StockDocLine) -> bool:
@@ -186,48 +189,60 @@ def _take_by_qty(rows: list[StockBalance], need: Decimal) -> list[tuple[StockBal
     return [(r, need * _dec(r.qty) / total) for r in rows]
 
 
-def _split(doc: StockDoc, line: StockDocLine, cumulative: Decimal, delta: Decimal, rows: list[StockBalance],
-           written: dict[tuple, Decimal], base: dict[int, Decimal], wanted: dict[int, Decimal],
-           planned: dict[int, Decimal]) -> dict[int, list[dict]]:
-    """Chia phần chênh của một dòng nhập: kho -> các dòng phiếu ngầm (luật ở đầu tệp).
+def _build_balance_item(row: StockBalance, line: StockDocLine, amount: Decimal, note: str = "") -> dict:
+    item = {"product_id": row.product_id, "brand_id": row.brand_id, "condition": int(row.condition or 1), "lot_id": row.lot_id,
+            "owner_type": int(StockOwner.OWN), "owner_id": 0, "qty": ZERO, "amount": amount, "ref_line_id": line.id}
+    if note:
+        item["note"] = note
+    return item
 
-    `cumulative`: phần chênh cộng dồn từ lúc nhập; `delta`: phần còn phải ghi lần này (= cộng dồn − mọi phiếu ngầm đã ghi).
-    `written`: khóa dòng tồn -> phần các phiếu ngầm trước của dòng nhập này đã ghi vào dòng đó. `base`: id dòng tồn -> giá trị
-    dòng đó khi bỏ phần mọi phiếu ngầm của phiếu nhập này. `wanted` / `planned`: id dòng tồn -> phần muốn có / phần sẽ ghi lần này
-    của các dòng nhập trước trong cùng phiếu nhập (để kẹp đúng khi hai dòng nhập cùng mã)."""
-    from .posting_service import PO_EXPENSE_NOTE
+
+def _split(doc: StockDoc, line: StockDocLine, delta: Decimal, rows: list[StockBalance], clamped: dict[tuple, Decimal],
+           planned: dict[int, Decimal]) -> dict[int, list[dict]]:
+    """Chia phần chênh của LẦN NÀY của một dòng nhập: kho -> các dòng phiếu ngầm (luật ở đầu tệp).
+
+    `clamped`: khóa dòng tồn -> phần bị kẹp còn treo của dòng nhập này. `planned`: id dòng tồn -> phần đã chia cho dòng đó trong
+    cùng phiếu nhập (để kẹp giá trị đúng khi hai dòng nhập cùng mã)."""
+    from .posting_service import PO_CLAMP_NOTE, PO_EXPENSE_NOTE
 
     receipt_qty = _dec(line.qty)
     on_hand = sum((_dec(r.qty) for r in rows), ZERO)
     kept = min(receipt_qty, on_hand)
-    stock_part = _money(cumulative * kept / receipt_qty) if receipt_qty > 0 and kept > 0 else ZERO
+    stock_part = _money(delta * kept / receipt_qty) if receipt_qty > 0 and kept > 0 else ZERO
     own = [r for r in rows if _is_own_row(r, doc, line)]
     others = [r for r in rows if not _is_own_row(r, doc, line)]
     own_take = min(kept, sum((_dec(r.qty) for r in own), ZERO))
     takes = _take_by_qty(own, own_take) + _take_by_qty(others, kept - own_take)
     takes = [(r, t) for r, t in takes if t > 0]
-    want: dict[int, Decimal] = {}
+    out: dict[int, list[dict]] = {}
+    written = ZERO
     used = ZERO
     for index, (row, take) in enumerate(takes):
         share = stock_part - used if index == len(takes) - 1 else _money(stock_part * take / kept)
         used += share
+        items = out.setdefault(row.warehouse_id, [])
         if share < 0:
-            #  Như lần đầu: không để giá trị tồn (khi chưa có phiếu ngầm của phiếu nhập này) âm (C3).
-            share = max(share, -(base.get(row.id, ZERO) + wanted.get(row.id, ZERO)))
-        want[row.id] = share
-        wanted[row.id] = wanted.get(row.id, ZERO) + share
-    out: dict[int, list[dict]] = {}
-    for row in rows:
-        share = want.get(row.id, ZERO) - written.get(_row_key(row), ZERO)
-        if share < 0:
-            share = max(share, -(_dec(row.value) + planned.get(row.id, ZERO)))     # giá trị tồn hiện tại không âm
-        if share == 0:
-            continue
-        planned[row.id] = planned.get(row.id, ZERO) + share
-        out.setdefault(row.warehouse_id, []).append({
-            "product_id": row.product_id, "brand_id": row.brand_id, "condition": int(row.condition or 1), "lot_id": row.lot_id,
-            "owner_type": int(StockOwner.OWN), "owner_id": 0, "qty": ZERO, "amount": share, "ref_line_id": line.id})
-    expense = delta - sum((i["amount"] for items in out.values() for i in items), ZERO)
+            floor = -(_dec(row.value) + planned.get(row.id, ZERO))      # không để giá trị tồn âm (C3)
+            if share < floor:
+                #  Phần vượt vào chi phí, ghi ở khóa của chính dòng này để lần tăng sau hoàn đúng dòng (C5 hướng 2).
+                items.append(_build_balance_item(row, line, share - floor, PO_CLAMP_NOTE))
+                written += share - floor
+                share = floor
+        elif share > 0:
+            back = min(share, clamped.get(_build_row_key(row), ZERO))
+            if back > 0:
+                #  Hoàn phần bị kẹp còn treo của dòng này trước (N6): phần đó trả lại chi phí, không vào giá trị dòng.
+                items.append(_build_balance_item(row, line, back, PO_CLAMP_NOTE))
+                clamped[_build_row_key(row)] -= back
+                written += back
+                share -= back
+        if share != 0:
+            planned[row.id] = planned.get(row.id, ZERO) + share
+            items.append(_build_balance_item(row, line, share))
+            written += share
+        if not items:
+            out.pop(row.warehouse_id, None)
+    expense = delta - written
     if expense != 0:
         out.setdefault(doc.warehouse_id, []).append({
             "product_id": line.product_id, "brand_id": line.brand_id, "condition": int(line.condition or 1),
@@ -239,10 +254,11 @@ def _split(doc: StockDoc, line: StockDocLine, cumulative: Decimal, delta: Decima
 class _WarehouseFailed(Exception):
     """Phiếu ngầm của một kho không xác nhận được; giao dịch đã lùi."""
 
-    def __init__(self, warehouse_id: int, message: str):
+    def __init__(self, warehouse_id: int, message: str, public: str = ""):
         super().__init__(message)
         self.warehouse_id = warehouse_id
         self.message = message
+        self.public = public or message     # rà lượt 4 N2: bản không số tồn, ghi vào nhật ký ĐMH
 
 
 def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int, skip: set[int]) -> bool:
@@ -266,26 +282,18 @@ def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int,
     for line in lines:
         if line.id not in costs:
             continue        # không đổi được đơn vị: giữ nguyên như lúc nhập
-        cumulative = _target(line, *costs[line.id]) - base_amount(doc, line, doc_lines)
-        delta = cumulative - done.get(line.id, (ZERO, None))[0]
+        delta = _target(line, *costs[line.id]) - base_amount(doc, line, doc_lines) - done.get(line.id, (ZERO, None))[0]
         if abs(delta) >= ONE:   # lệch dưới 1 đồng là do làm tròn
-            deltas.append((line, cumulative, delta))
+            deltas.append((line, delta))
     if not deltas:
         return False
-    on_hand = _lock_on_hand(db, doc.company_id, {line.product_id for line, _, _ in deltas})
-    written = _written_by_row(db, [ln.id for ln in lines])
-    written_all: dict[tuple, Decimal] = {}
-    for per_line in written.values():
-        for key, amount in per_line.items():
-            written_all[key] = written_all.get(key, ZERO) + amount
-    base = {row.id: max(ZERO, _dec(row.value) - written_all.get(_row_key(row), ZERO))
-            for rows in on_hand.values() for row in rows}
-    wanted: dict[int, Decimal] = {}
+    on_hand = _lock_on_hand(db, doc.company_id, {line.product_id for line, _ in deltas})
+    clamped = _sum_clamped_by_row(db, [line.id for line, _ in deltas])
     planned: dict[int, Decimal] = {}
     by_warehouse: dict[int, list[dict]] = {}
-    for line, cumulative, delta in deltas:
-        for warehouse_id, items in _split(doc, line, cumulative, delta, on_hand.get(line.product_id, []),
-                                          written.get(line.id, {}), base, wanted, planned).items():
+    for line, delta in deltas:
+        for warehouse_id, items in _split(doc, line, delta, on_hand.get(line.product_id, []), clamped.get(line.id, {}),
+                                          planned).items():
             if warehouse_id not in skip:
                 by_warehouse.setdefault(warehouse_id, []).extend(items)
     if not by_warehouse:
@@ -305,21 +313,24 @@ def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int,
                                                 retry=False)
         if not result.posted:
             db.rollback()
-            raise _WarehouseFailed(warehouse_id, "; ".join(i.message for i in result.errors) or "không xác nhận được")
+            raise _WarehouseFailed(warehouse_id, "; ".join(i.message for i in result.errors) or "không xác nhận được",
+                                   "; ".join(i.public_message for i in result.errors))
     return True
 
 
 FAILED_ACTION = "stock_sync_failed"     # khai ở `core/action_catalog.py`
 
 
-def _report_failure(db: Session, po_id: int, po_code: str, actor_id: int, doc_label: str, warehouse: str, why: str) -> None:
-    """L2b: log mức warning + một dòng nhật ký vào chính ĐMH (tab Lịch sử của đơn). Không làm hỏng việc chính."""
+def _report_failure(db: Session, po_id: int, po_code: str, actor_id: int, doc_label: str, warehouse: str, why: str,
+                    public_why: str = "") -> None:
+    """L2b: log mức warning + một dòng nhật ký vào chính ĐMH (tab Lịch sử của đơn). Không làm hỏng việc chính. Rà lượt 4 N2:
+    nhật ký ĐMH ghi `public_why` (không số tồn) nếu có, log ghi `why` đủ số."""
     from app.core.audit import record
 
     logger.warning("Không cập nhật được giá trị kho của phiếu nhập %s (%s) theo ĐMH %s: %s", doc_label, warehouse, po_id, why)
     try:
         record(db, actor_id, "purchase_order", po_id, "stock_sync_failed",
-               f"Chưa cập nhật được giá trị kho theo giá mới: phiếu nhập {doc_label}, {warehouse}: {why}"[:4000],
+               f"Chưa cập nhật được giá trị kho theo giá mới: phiếu nhập {doc_label}, {warehouse}: {public_why or why}"[:4000],
                doc_code=po_code or "")
     except Exception:  # noqa: BLE001
         db.rollback()
@@ -375,7 +386,7 @@ def sync_po_prices(db: Session, po_id: int, actor_id: int) -> int:
                     break
             except _WarehouseFailed as failed:
                 _report_failure(db, po_id, po_code, actor_id, labels.get(doc_id, str(doc_id)),
-                                _warehouse_label(db, failed.warehouse_id), failed.message)
+                                _warehouse_label(db, failed.warehouse_id), failed.message, failed.public)
                 if not failed.warehouse_id or failed.warehouse_id in skip:
                     break
                 skip.add(failed.warehouse_id)     # L2a: bỏ kho lỗi, các kho khác vẫn ghi

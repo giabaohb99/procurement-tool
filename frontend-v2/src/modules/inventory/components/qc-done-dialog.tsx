@@ -8,6 +8,7 @@ import { formatQuantity } from '@/shared/utils/format-money'
 import { useCompleteQc } from '../hooks/use-warehouse-sites'
 import type { SubStockRow } from '../types/warehouse-site'
 import { validateQcSplit } from '../utils/qc-split'
+import { getSubStockRowId } from '../utils/sub-stock-row'
 
 interface QcDoneDialogProps {
   siteId: number
@@ -25,7 +26,7 @@ export function QcDoneDialog({ siteId, subId, row, onClose }: QcDoneDialogProps)
   return (
     <Dialog open={row !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
-        {row && <QcDoneBody key={`${row.product_id}-${row.brand_id ?? 0}-${row.lot_code}-${row.owner_type}`} siteId={siteId} subId={subId} row={row} onClose={onClose} />}
+        {row && <QcDoneBody key={getSubStockRowId(row)} siteId={siteId} subId={subId} row={row} onClose={onClose} />}
       </DialogContent>
     </Dialog>
   )

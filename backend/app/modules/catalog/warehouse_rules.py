@@ -153,7 +153,7 @@ def is_purchasing_warehouse(warehouse: Warehouse, parent_level: int | None = Non
     return not real_sub and not warehouse.is_group and not system_type
 
 
-def site_names(db: Session, warehouse_ids) -> dict[int, str]:
+def list_site_names(db: Session, warehouse_ids) -> dict[int, str]:
     """Tên kho vật lý chứa mỗi kho con. Không có khi kho là kho vật lý, kho tổng, kho cũ chưa xếp (không cha) hoặc kho con của kho
     hệ thống (Đang vận chuyển, Kho cảng: tên kho con đã đủ nghĩa). MỘT hàm cho màn danh sách phiếu và mọi câu báo (bản rà vòng 3
     N11)."""
@@ -173,11 +173,11 @@ def site_names(db: Session, warehouse_ids) -> dict[int, str]:
 
 def warehouse_labels(db: Session, warehouse_ids) -> dict[int, str]:
     """Tên kho dùng trong câu báo (L7 chạy thử 14/12): kho con của kho vật lý ghi *Kho vật lý › Kho con* (*Kho Lab Dego › Hủy*), vì
-    một công ty có hàng chục kho con cùng tên Hủy, Lỗi, Chờ kiểm. Kho khác giữ tên (luật ở `site_names`)."""
+    một công ty có hàng chục kho con cùng tên Hủy, Lỗi, Chờ kiểm. Kho khác giữ tên (luật ở `list_site_names`)."""
     ids = {i for i in warehouse_ids if i}
     if not ids:
         return {}
-    sites = site_names(db, ids)
+    sites = list_site_names(db, ids)
     return {wid: f"{sites[wid]} › {name}" if wid in sites else name
             for wid, name in db.query(Warehouse.id, Warehouse.name).filter(Warehouse.id.in_(ids)).all()}
 
@@ -274,15 +274,43 @@ def keeper_warehouses(user_id: int):
     return tree.union(select(tree.c.keeper_id, child.id, tree.c.company_id).join(child, child.parent_id == tree.c.warehouse_id))
 
 
+_KEEPER_CACHE = "keeper_scopes"
+
+
 def get_keeper_scopes(db: Session, user_id: int) -> list[tuple[frozenset[int], int | None]]:
-    """Mỗi dòng gán của thủ kho: (các id kho mình theo dòng đó, công ty của dòng hoặc None là mọi công ty). Đọc `keeper_warehouses`."""
+    """Mỗi dòng gán của thủ kho: (các id kho mình theo dòng đó, công ty của dòng hoặc None là mọi công ty). Đọc `keeper_warehouses`.
+
+    Bản rà cụm b lượt 4 N5: nhớ theo người trong `db.info` của phiên, một lần đọc cho cả yêu cầu; quên khi giao dịch kết thúc
+    (commit, rollback) hoặc khi phiên ghi dòng gán thủ kho / kho (`_forget_keeper_scopes`).
+    """
     from sqlalchemy import select
 
+    cache = db.info.setdefault(_KEEPER_CACHE, {})
+    if user_id in cache:
+        return list(cache[user_id])
     mine = keeper_warehouses(user_id)
     groups: dict[int, tuple[set[int], int | None]] = {}
     for keeper_id, warehouse_id, company_id in db.execute(select(mine.c.keeper_id, mine.c.warehouse_id, mine.c.company_id)):
         groups.setdefault(keeper_id, (set(), company_id))[0].add(warehouse_id)
-    return [(frozenset(ids), company_id) for _, (ids, company_id) in sorted(groups.items())]
+    cache[user_id] = [(frozenset(ids), company_id) for _, (ids, company_id) in sorted(groups.items())]
+    return list(cache[user_id])
+
+
+@event.listens_for(Session, "after_commit")
+@event.listens_for(Session, "after_rollback")
+@event.listens_for(Session, "after_soft_rollback")
+def _forget_keeper_scopes_on_end(session, *_args) -> None:
+    session.info.pop(_KEEPER_CACHE, None)
+
+
+@event.listens_for(Session, "after_flush")
+def _forget_keeper_scopes(session, _ctx) -> None:
+    """Phiên vừa ghi dòng gán thủ kho hoặc kho (đổi cha, thêm kho con): *kho mình* có thể đổi, đọc lại ở lần sau."""
+    from .model import WarehouseKeeper
+
+    if _KEEPER_CACHE in session.info and any(isinstance(o, (WarehouseKeeper, Warehouse))
+                                             for o in (*session.new, *session.dirty, *session.deleted)):
+        session.info.pop(_KEEPER_CACHE, None)
 
 
 def get_keeper_warehouse_ids(db: Session, user_id: int, company_id: int | None = None) -> set[int]:
@@ -305,20 +333,30 @@ OWN_LIKE_SCOPES = frozenset({"own", "assigned", "proc"})
 KEEPER_WAREHOUSE_COLUMNS = ("warehouse_id", "to_warehouse_id", "dest_warehouse_id")
 
 
-def keeper_scope_cond(model, user_id: int, *, include_created: bool = False):
+def keeper_scope_cond(model, user_id: int, *, include_created: bool = False, db: Session | None = None):
     """Điều kiện SQL phạm vi *của mình* cho `stock` / `stock_doc` (bao-CR-810 cụm b, D13 / G5, A1 chốt 14/12).
 
     Dòng có một cột kho (`KEEPER_WAREHOUSE_COLUMNS` bảng có) thuộc *kho mình* (`keeper_warehouses`) khớp công ty của dòng gán (trống
     là mọi công ty). `include_created`: cộng thêm dòng chính người đó lập (`created_by`). Chưa được giao kho thì chỉ còn phần
     `include_created`, hoặc không thấy gì; KHÔNG lùi về phạm vi công ty. Bảng không có cột kho: không thấy gì.
+
+    Có `db` (đường thường, lượt 4 N2 hiệu năng): đọc danh sách id kho mình MỘT lần (tập nhỏ) rồi lọc `cột IN (...)` từng cột, để
+    MySQL dùng chỉ mục của cột kho; không có `db` thì nhúng câu đệ quy (cùng nghĩa, chậm hơn trên bảng lớn).
     """
-    from sqlalchemy import false, literal, select
+    from sqlalchemy import and_, false, literal, select, true
 
     parts = []
     if include_created and hasattr(model, "created_by"):
         parts.append(model.created_by == user_id)
     columns = [getattr(model, name) for name in KEEPER_WAREHOUSE_COLUMNS if hasattr(model, name)]
-    if columns:
+    if columns and db is not None:
+        by_company: dict[int | None, set[int]] = {}
+        for ids, company_id in get_keeper_scopes(db, user_id):
+            by_company.setdefault(company_id, set()).update(ids)
+        for company_id, ids in sorted(by_company.items(), key=lambda kv: (kv[0] is not None, kv[0] or 0)):
+            company_ok = true() if company_id is None or not hasattr(model, "company_id") else model.company_id == company_id
+            parts.append(and_(company_ok, or_(*(col.in_(sorted(ids)) for col in columns))))
+    elif columns:
         mine = keeper_warehouses(user_id)
         company_ok = or_(mine.c.company_id.is_(None), mine.c.company_id == model.company_id) \
             if hasattr(model, "company_id") else literal(True)

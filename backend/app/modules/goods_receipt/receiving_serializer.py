@@ -11,6 +11,7 @@ from app.core.vn_time import vn_today
 from app.modules.company.model import Company
 from app.modules.product.model import Product, ProductBrand
 from app.modules.purchase_order.base_service import PROG_CANCELLED, PROG_NOT_ORDERED
+from app.modules.stock.receipt_brand import NO_BRAND_RECEIPT_LABEL
 
 from .receiving_service import PoView, allowed_warehouses, unit_plan
 
@@ -134,7 +135,7 @@ def serialize_detail(db: Session, access, view: PoView) -> dict:
         items.append({
             "id": it.id, "product_code": it.product_code, "product_name": it.product_name, "spec": it.spec,
             "brand_id": product.brand_id if product else None,
-            "brand_name": (brands.get(product.brand_id, "") if product and product.brand_id else "Dùng chung"),
+            "brand_name": (brands.get(product.brand_id, "") if product and product.brand_id else NO_BRAND_RECEIPT_LABEL),
             "unit": it.unit, "warehouse_code": it.warehouse_code, "qty_order": _num(it.qty_order), "qty_received": received,
             "qty_remaining": max(_num(it.qty_order) - received, 0.0), "progress_status": it.progress_status,
             "progress_label": PO_PROGRESS_STATUS.label_of(it.progress_status), "is_not_ordered": it.progress_status == PROG_NOT_ORDERED,

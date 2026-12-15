@@ -774,7 +774,13 @@ def _role_scope_cond(model, entity, scope, user, profile, perms=None):
         #  còn phiếu mình lập; KHÔNG lùi về phạm vi công ty.
         from app.modules.catalog.warehouse_rules import keeper_scope_cond  # nhập trong hàm: tránh vòng nhập
 
-        return keeper_scope_cond(model, user.id, include_created=entity == "stock_doc")
+        from sqlalchemy import inspect as sa_inspect
+
+        #  Tài khoản là bản ghi ORM còn gắn phiên: đọc id kho mình một lần. Đối tượng không ánh xạ (tài khoản giả của trợ lý,
+        #  SimpleNamespace) hoặc đã tách phiên: lùi về câu đệ quy, không ném lỗi (bản rà cụm b lượt 4 N1).
+        state = sa_inspect(user, raiseerr=False)
+        session = state.session if state is not None else None
+        return keeper_scope_cond(model, user.id, include_created=entity == "stock_doc", db=session)
     if scope == "own":
         if f.get("owner"):
             cond = getattr(model, f["owner"]) == user.id
