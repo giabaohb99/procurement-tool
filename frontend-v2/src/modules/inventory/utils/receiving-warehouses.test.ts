@@ -17,6 +17,7 @@ const LIST = [
   mine(35, 'Hủy', 'Dego Cần Thơ'),
   mine(1, 'Kho tổng', ''),
   mine(33, 'Thành phẩm', 'Dego Cần Thơ'),
+  mine(96, 'Hàng về cảng', 'Kho cảng'),
 ]
 const CATALOGUE = [
   { id: 1, level: 0, is_group: true, warehouse_type: WAREHOUSE_TYPE_CODE.COMPANY },
@@ -29,11 +30,14 @@ const CATALOGUE = [
   { id: 35, level: 2, parent_id: 30, sub_kind: SUB_WAREHOUSE_KIND_CODE.SCRAP },
   { id: 20, level: 1, warehouse_type: WAREHOUSE_TYPE_CODE.COMPANY },
   { id: 21, level: 2, parent_id: 20, sub_kind: SUB_WAREHOUSE_KIND_CODE.USABLE },
+  { id: 95, level: 1, warehouse_type: WAREHOUSE_TYPE_CODE.PORT },
+  { id: 96, level: 2, parent_id: 95, sub_kind: SUB_WAREHOUSE_KIND_CODE.USABLE },
 ]
 
 describe('arrangeReceivingWarehouses', () => {
-  it('drops transit, Hủy and the group warehouse, then groups by site with the defect sub last', () => {
-    expect(arrangeReceivingWarehouses(LIST, CATALOGUE).map((w) => w.id)).toEqual([32, 33, 31, 21])
+  //  A1 đính chính 15/12: hàng nhập khẩu theo ĐMH nhận ở *Kho cảng › Hàng về cảng*, nên Kho cảng phải ở lại.
+  it('drops transit, Hủy and the group warehouse but keeps the port, grouped by site with the defect sub last', () => {
+    expect(arrangeReceivingWarehouses(LIST, CATALOGUE).map((w) => w.id)).toEqual([32, 33, 31, 96, 21])
   })
 
   it('keeps every warehouse but still sorts when the catalogue is not readable', () => {

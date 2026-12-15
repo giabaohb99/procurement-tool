@@ -1126,7 +1126,6 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         {doc && !isDraft && !doc.reverses_doc_id && doc.transfer_kind !== TRANSFER_KIND_CODE.INTERNAL && (
           <StockDocReviewCard
             doc={doc}
-            canRestart={can('stock_doc', 'approve')}
             restarting={startReview.isPending}
             onRestart={() => void handleRestartReview()}
           />
