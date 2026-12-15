@@ -180,21 +180,38 @@ def warehouse_type_label(wtype: int) -> str:
         return ""
 
 
-def default_receiving_sub(db: Session, site_id: int, item_group_id: int | None) -> Warehouse | None:
+def default_receiving_sub(db: Session, site_id: int, item_group_id: int | None, *, product=None) -> Warehouse | None:
     """Kho con nhận mặc định của một mã ở một kho vật lý (plan mục 4 C4, luật nhận theo ĐMH): kho con nhận phân loại hàng của mã
-    (`tab_warehouse_item_group`), nhiều kho con thì kho đứng trước (`sort_order`, mã); không khớp thì kho con *Dùng được* đầu tiên.
-    Kho vật lý không có kho con Dùng được thì None. Chỉ tính kho con đang dùng."""
-    from app.modules.catalog.model import WarehouseItemGroup
+    (`tab_warehouse_item_group`), nhiều kho con thì kho đứng trước (`sort_order`, mã). Có `product` thì thêm hai bậc trước khi lùi
+    (bấm thử phần A: mã bao bì chưa gắn `item_group_id` bị gợi ý kho con Nguyên liệu): phân loại tra theo chữ `item_group` của mã
+    (trùng tên phân loại), rồi kho con *Dùng được* đang có tồn của mã. Không khớp gì thì kho con *Dùng được* đầu tiên. Kho vật lý
+    không có kho con Dùng được thì None. Chỉ tính kho con đang dùng."""
+    from sqlalchemy import func
+
+    from app.modules.catalog.model import ItemGroup, WarehouseItemGroup
 
     subs = sorted(db.query(Warehouse).filter(Warehouse.parent_id == site_id, Warehouse.level == int(WarehouseLevel.SUB),
                                              Warehouse.is_active.is_(True)).all(), key=_sort_key)
-    if item_group_id and subs:
+    usable = [s for s in subs if int(s.sub_kind or 0) == int(SubWarehouseKind.USABLE)]
+    group_id = item_group_id
+    if not group_id and product is not None and (product.item_group or "").strip():
+        group_id = db.query(ItemGroup.id).filter(func.lower(ItemGroup.name) == product.item_group.strip().lower()).scalar()
+    if group_id and subs:
         mapped = {wid for (wid,) in db.query(WarehouseItemGroup.warehouse_id).filter(
-            WarehouseItemGroup.item_group_id == item_group_id, WarehouseItemGroup.warehouse_id.in_([s.id for s in subs]))}
+            WarehouseItemGroup.item_group_id == group_id, WarehouseItemGroup.warehouse_id.in_([s.id for s in subs]))}
         found = next((s for s in subs if s.id in mapped), None)
         if found is not None:
             return found
-    return next((s for s in subs if int(s.sub_kind or 0) == int(SubWarehouseKind.USABLE)), None)
+    if product is not None and usable:
+        from .model import StockBalance
+
+        holding = {wid for (wid,) in db.query(StockBalance.warehouse_id).filter(
+            StockBalance.product_id == product.id, StockBalance.qty > 0,
+            StockBalance.warehouse_id.in_([s.id for s in usable]))}
+        found = next((s for s in usable if s.id in holding), None)
+        if found is not None:
+            return found
+    return usable[0] if usable else None
 
 
 # ── Chuyển hai bước (bao-CR-810 phase-02 mục 5.4) ─────────────────────────────────────────────────────

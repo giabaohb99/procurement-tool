@@ -882,9 +882,15 @@ def build_lookup(viewer: Viewer, params: dict) -> dict:
 
 
 def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = None, site_id: int | None = None) -> list[dict]:
-    """Mỗi mã, thương hiệu, kho con một dòng (có cả Giữ hộ, Hủy, kho hệ thống, kho cũ chưa xếp)."""
+    """Mỗi mã, thương hiệu, kho con một dòng (có cả Giữ hộ, Hủy, kho hệ thống, kho cũ chưa xếp).
+
+    `by_stock_line=1`: tách tiếp theo khóa dòng tồn (công ty, tình trạng, lô, chủ hàng), mỗi dòng mang đủ khóa để chọn nhiều dòng
+    chuyển hủy (phase-02 mục 11.1, `ScrapDraftIn`); mặc định các ô khóa đó là null."""
+    from app.modules.stock.model import StockLot
+
     db = viewer.db
     tree = load_tree(db)
+    split = _flag(params, "by_stock_line")
     wids = None
     if site_id is not None:
         wids = tree.sub_ids(site_id)
@@ -896,7 +902,9 @@ def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = Non
             continue
         col, kind = located
         sub = tree.by_id[b.warehouse_id]
-        key = (b.product_id, b.brand_id, sub.id)
+        line_key = ((b.company_id, int(b.condition or 1), b.lot_id, int(b.owner_type or 1), int(b.owner_id or 0)) if split
+                    else (None,) * 5)
+        key = (b.product_id, b.brand_id, sub.id, *line_key)
         row = groups.setdefault(key, {"product_id": b.product_id, "brand_id": b.brand_id, "site": col, "kind": kind, "sub": sub,
                                       "qty": ZERO, "value": ZERO, "held": ZERO, "defect": ZERO, "pending": ZERO,
                                       "last_in_date": None, "companies": set()})
@@ -915,9 +923,11 @@ def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = Non
             row["last_in_date"] = b.last_in_date
     products = _products(db, {k[0] for k in groups})
     brands = _brands(db, {k[1] for k in groups})
-    last_docs = _last_in_docs(viewer, set(groups), company_id=param_int(params, "company_id"))
+    last_docs = _last_in_docs(viewer, {k[:3] for k in groups}, company_id=param_int(params, "company_id"))
+    lot_ids = {k[5] for k in groups if k[5]}
+    lots = dict(db.query(StockLot.id, StockLot.lot_no).filter(StockLot.id.in_(lot_ids)).all()) if lot_ids else {}
     out = []
-    for (product_id, brand_id, sub_id), g in groups.items():
+    for (product_id, brand_id, sub_id, company_id, condition, lot_id, owner_type, owner_id), g in groups.items():
         acc = Acc(product_id, brand_id)
         held_only = g["held"] == g["qty"]
         money = viewer.sees_money(g["companies"]) and not held_only
@@ -931,6 +941,8 @@ def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = Non
                     "avg_cost": _avg(g["value"], g["qty"] - g["held"]) if money else None,
                     "value": g["value"] if money else None, "last_in_date": g["last_in_date"],
                     "last_in_doc_id": doc[0] if doc else None, "last_in_doc_code": doc[1] if doc else "",
+                    "company_id": company_id, "condition": condition, "lot_id": lot_id,
+                    "lot_code": lots.get(lot_id, "") if lot_id else "", "owner_type": owner_type, "owner_id": owner_id,
                     "_companies": g["companies"], "_defect": g["defect"], "_pending": g["pending"]})
     return [r for r in out if _match_product(r, params)]
 

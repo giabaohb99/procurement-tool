@@ -388,18 +388,24 @@ def apply_sub_conditions(db: Session, doc: StockDoc) -> None:
     """bao-CR-810 phần A (plan mục 2.3, C3): loại kho con quyết định tình trạng của dòng; người dùng không chọn tay.
 
     Phiếu nhập, xuất, điều chỉnh: `condition` theo kho của phiếu. Phiếu chuyển: `condition` theo kho đi, `to_condition` theo kho
-    nhận; kho nhận là Đang vận chuyển thì giữ tình trạng của dòng. Kho cũ chưa xếp loại giữ nguyên như trước.
+    nhận; kho nhận là Đang vận chuyển thì `to_condition` = `condition` (hàng đi đường giữ tình trạng ở kho đi; không giữ tình trạng
+    nhận của Kho đến cũ khi đổi Kho đến, bản rà phần A N2). Kho cũ chưa xếp loại giữ nguyên như trước.
     """
+    from .warehouse_tree import is_transit_sub
+
     if int(doc.status) != int(StockDocStatus.DRAFT):
         return
     source = db.get(Warehouse, doc.warehouse_id) if doc.warehouse_id else None
     target = db.get(Warehouse, doc.to_warehouse_id) if doc.to_warehouse_id else None
     is_transfer = int(doc.doc_type) == int(StockDocType.TRANSFER)
+    into_transit = is_transfer and is_transit_sub(db, target)
     for line in db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all():
         derived = _derived(db, source, line.condition)
         if derived is not None:
             line.condition = derived
-        if is_transfer:
+        if into_transit:
+            line.to_condition = line.condition
+        elif is_transfer:
             to_derived = _derived(db, target, line.to_condition or line.condition)
             line.to_condition = to_derived if to_derived is not None else (line.to_condition or line.condition)
     db.flush()
@@ -414,8 +420,21 @@ def same_site(source: Warehouse | None, target: Warehouse | None) -> bool:
 
 
 def touches_defect(source: Warehouse | None, target: Warehouse | None) -> bool:
-    """Kho con đi hoặc kho con đến là Lỗi / Hủy."""
-    return any(w is not None and int(w.sub_kind or 0) in SUB_KIND_TO_DEFECT for w in (source, target))
+    """Kho con ĐẾN là Lỗi / Hủy, hoặc kho con ĐI là Hủy (phase-02 mục 11.6): lấy hàng ra khỏi Lỗi không còn là chuyển lỗi / hủy
+    mà là ghi nhận nội bộ (hoặc phiếu chuyển thường khi lập tay)."""
+    if target is not None and int(target.sub_kind or 0) in SUB_KIND_TO_DEFECT:
+        return True
+    return source is not None and int(source.sub_kind or 0) == int(SubWarehouseKind.SCRAP)
+
+
+def needs_scrap_cancel(db: Session, doc: StockDoc) -> bool:
+    """Phiếu chuyển đã xác nhận, không phải phiếu hủy, có kho nhận là kho con Hủy: hủy phiếu cần thêm `stock_scrap.cancel`
+    (mục 11.5). Xét theo kho nhận, không theo kiểu phiếu, để phiếu cũ mã 0 vào Hủy cũng qua cổng (bản rà G14)."""
+    if (int(doc.doc_type) != int(StockDocType.TRANSFER) or doc.reverses_doc_id or int(doc.status) != int(StockDocStatus.POSTED)
+            or not doc.to_warehouse_id):
+        return False
+    target = db.get(Warehouse, doc.to_warehouse_id)
+    return target is not None and int(target.sub_kind or 0) == int(SubWarehouseKind.SCRAP)
 
 
 def expected_transfer_kind(doc: StockDoc, source: Warehouse | None, target: Warehouse | None) -> int:
@@ -424,7 +443,8 @@ def expected_transfer_kind(doc: StockDoc, source: Warehouse | None, target: Ware
 
     Kho đi là kho con của Đang vận chuyển: *nhận chuyển tới* (4). Kho nhận là kho con của Đang vận chuyển và kho đi là kho con
     của kho vật lý thường: *gửi đi* (3). Cùng kho vật lý mà kho con đến HOẶC kho con đi là Lỗi / Hủy (đưa vào, hay lấy hàng
-    sửa xong ra dùng) là *chuyển lỗi / hủy*: bắt lý do, qua bước xác nhận (bản rà vòng 4 N4-1, A1 chốt 14/12/2026)."""
+    sửa xong ra dùng) là *chuyển lỗi / hủy*: bắt lý do, qua bước xác nhận (bản rà vòng 4 N4-1, A1 chốt 14/12/2026). phase-02 mục
+    11.6: chỉ kho con ĐẾN là Lỗi / Hủy, hoặc kho con ĐI là Hủy; lấy hàng ra khỏi Lỗi là phiếu chuyển thường."""
     from sqlalchemy.orm import object_session
 
     from .warehouse_tree import is_normal_site_sub, is_transit_sub
@@ -447,11 +467,14 @@ LEAVE_TRANSIT_ONLY_BY_RECEIVE = "Phiếu ra khỏi Đang vận chuyển chỉ l�
 
 
 def is_receive_made(db: Session, doc: StockDoc) -> bool:
-    """Dấu *lập bằng nút Nhận hàng* (phase-02 mục 5.1, bản rà N4): chứng từ gốc là phiếu kho khác và kho đi là kho con của Đang
-    vận chuyển. Không thêm cột."""
+    """Dấu *lập bằng nút Nhận hàng* (phase-02 mục 5.1, bản rà N4): phiếu chuyển / phiếu xuất có chứng từ gốc là phiếu kho khác và
+    kho đi là kho con của Đang vận chuyển. Phiếu điều chỉnh giá trị trỏ phiếu gửi KHÔNG phải phiếu nhận (bản rà phần A, C2).
+    Không thêm cột."""
+    from .transit_service import FOLLOWUP_TYPES
     from .warehouse_tree import is_transit_sub
 
-    if int(doc.source_type or 0) != int(StockSourceType.STOCK_DOC) or not doc.warehouse_id:
+    if (int(doc.source_type or 0) != int(StockSourceType.STOCK_DOC) or not doc.warehouse_id
+            or int(doc.doc_type) not in FOLLOWUP_TYPES):
         return False
     return is_transit_sub(db, db.get(Warehouse, doc.warehouse_id))
 
@@ -504,7 +527,8 @@ def route_via_transit(db: Session, doc: StockDoc, sent: frozenset = frozenset(),
         if is_choice_site:
             first = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no).first()
             product = db.get(Product, first.product_id) if first is not None else None
-            sub = default_receiving_sub(db, choice_site.id, product.item_group_id if product is not None else None)
+            sub = default_receiving_sub(db, choice_site.id, product.item_group_id if product is not None else None,
+                                        product=product)
             if sub is None:
                 raise HTTPException(400, f"Kho {choice_site.name} chưa có kho con Dùng được để nhận hàng; chọn kho con")
             choice = sub

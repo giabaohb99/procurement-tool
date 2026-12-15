@@ -59,6 +59,7 @@ REASON_OPENING = "NHAP_DAU"
 REASON_PURCHASE = "NHAP_MUA"
 REASON_TRANSFER = "CHUYEN_KHO"   # loại nhập xuất máy gắn cho phiếu ghi nhận nội bộ (D15)
 REASON_SCRAP_TRANSFER = "CHUYEN_HUY"   # loại mặc định của đường `scrap-draft` (phase-02 mục 11.3)
+REASON_DEFECT_DONE = "XU_LY_XONG"      # máy gắn cho ghi nhận nội bộ lấy hàng ra khỏi kho con Lỗi (phase-02 mục 11.6)
 
 
 def ensure_stock_reasons(db: Session) -> int:

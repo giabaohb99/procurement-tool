@@ -6,9 +6,6 @@
 """
 from decimal import Decimal
 
-import pytest
-from fastapi import HTTPException
-
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
 from kho_factory import CHECKER, MAKER, make_doc, post, receipt
 from nhan_hang_factory import grant, make_user
@@ -200,29 +197,20 @@ def test_danh_sach_phieu_co_ten_kho_vat_ly(env, client_as):
 
 
 def test_lay_hang_ra_khoi_loi_huy_phai_la_phieu_chuyen_loi_huy(env, client_as):
-    """Bản rà vòng 4 N4-1 (A1 chốt): ghi nhận nội bộ chỉ giữa các kho con không phải Lỗi / Hủy; ra khỏi Lỗi / Hủy cũng bắt lý do."""
-    from app.modules.stock import doc_service
-
+    """Bản rà vòng 4 N4-1, đổi theo phase-02 mục 11.4, 11.6 (phần A2): lấy hàng ra khỏi Lỗi bằng ghi nhận nội bộ cần quyền xác
+    nhận (người chỉ có quyền lập: 403); kho con Hủy chỉ ra bằng phiếu xuất hủy (luật 35); phiếu chuyển lập tay ra khỏi Lỗi là
+    phiếu chuyển thường (mã 0, không còn là chuyển lỗi / hủy nên không bắt lý do). Ca đủ quyền ở `test_ra_khoi_kho_loi_cr810`."""
     nm = _subs(env, _site(env, client_as)["id"])
     for sub in ("NML", "NMH"):
         receipt(env, "5", "100", warehouse_id=nm[sub].id)
     client = client_as(_keeper(env))
-    for src in ("NML", "NMH"):
-        res = _move(env, client, nm[src], nm["NM1"])
-        assert res.status_code == 400 and "lấy hàng ra khỏi" in res.json()["error"]["message"], res.text
+    res = _move(env, client, nm["NML"], nm["NM1"])
+    assert res.status_code == 403 and "ra khỏi kho Lỗi" in res.json()["error"]["message"], res.text
+    res = _move(env, client, nm["NMH"], nm["NM1"])
+    assert res.status_code == 400 and "kho con Hủy chỉ ra" in res.text, res.text
     doc = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "2"}], warehouse_id=nm["NML"].id, to_warehouse_id=nm["NM1"].id)
-    assert doc.transfer_kind == 2
-    result = post(env, doc)
-    assert not result.posted and "ghi lý do" in result.errors[0].message
-    doc_service.update_doc(env.db, doc, {"note": "Sửa xong, đưa về dùng"}, MAKER)
-    env.db.commit()
+    assert doc.transfer_kind == 0
     assert post(env, doc).posted and _qty(env, nm["NM1"].id) == 2
-    #  N4-4: phiếu chuyển lỗi / hủy đã xác nhận không xóa được lý do; sửa sang lý do khác thì được.
-    with pytest.raises(HTTPException) as err:
-        doc_service.update_doc(env.db, doc, {"note": "  "}, MAKER)
-    assert err.value.status_code == 400 and "giữ lý do" in err.value.detail
-    env.db.rollback()
-    doc_service.update_doc(env.db, doc, {"note": "Đã sửa xong, đưa về dùng"}, MAKER)
 
 
 def test_doi_lo_ben_gui_keo_ben_nhan_ke_ca_khi_gui_lai_o_cu(env, client_as):
