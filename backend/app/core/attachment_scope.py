@@ -305,9 +305,9 @@ def ensure_in_scope(db: Session, user, entity: str, entity_id: int, mode: str = 
 
     if parent == "stock_doc" and mode != "read":
         #  bao-CR-810 cụm b lượt 4: người chỉ có phạm vi *của mình* chỉ gắn, gỡ tệp ở phiếu mình lập (luật ở `stock/scope_guard`).
-        from app.modules.stock.scope_guard import attach_error
+        from app.modules.stock.scope_guard import get_attach_error
 
-        whys = [attach_error(db, doc_id, user) for doc_id in ids]
+        whys = [get_attach_error(db, doc_id, user) for doc_id in ids]
         if None in whys:
             return
         log.warning("Chan dinh kem phieu kho: user=%s entity=%s entity_id=%s", getattr(user, "id", "?"), entity, entity_id)

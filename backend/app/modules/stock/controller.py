@@ -3,7 +3,6 @@
 Hai lớp gác: `require("stock_doc", <hành động>)` và phạm vi dữ liệu (`apply_scope` / `get_scoped`) theo pháp nhân đứng tên phiếu
 và người lập. Lấy một phiếu theo id LUÔN qua `get_scoped`: gõ id của công ty khác vào đường dẫn trả 404 như phiếu không có.
 """
-from dataclasses import replace
 from datetime import date
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
@@ -111,11 +110,11 @@ def _parse_date(raw: str | None, label: str) -> date | None:
 
 def _load(db: Session, doc_id: int, user, action: str) -> StockDoc:
     """Phiếu trong phạm vi `action`; ngoài phạm vi: 404. Thấy phiếu nhờ grant *của mình* mà phiếu không theo luật của hành động
-    (`scope_guard.scoped_doc`, cụm b lượt 3 + lượt 4): 403 kèm câu báo. Một lần tra phạm vi cho mỗi lần gọi."""
+    (`scope_guard.load_scoped_doc`, cụm b lượt 3 + lượt 4): 403 kèm câu báo. Một lần tra phạm vi cho mỗi lần gọi."""
     if action == "read":
         doc, why = get_scoped(db, StockDoc, ENTITY, doc_id, user, get_perm_profile(db, user), action), None
     else:
-        doc, why = scope_guard.scoped_doc(db, doc_id, user, action)
+        doc, why = scope_guard.load_scoped_doc(db, doc_id, user, action)
     if doc is None:
         raise HTTPException(404, "Không tìm thấy phiếu kho")
     if why:
@@ -123,33 +122,17 @@ def _load(db: Session, doc_id: int, user, action: str) -> StockDoc:
     return doc
 
 
-def _stock_visibility(db: Session, user, company_id: int):
-    """Hàm hỏi *kho này người xem có được xem tồn không* (phạm vi `stock.read`), nhớ kết quả từng kho trong một lần gọi."""
-    allowed: dict = {}
-
-    def visible(warehouse_id) -> bool:
-        if warehouse_id is None:
-            return True
-        if warehouse_id not in allowed:
-            allowed[warehouse_id] = scope_guard.stock_scope_allows(db, user, company_id, warehouse_id)
-        return allowed[warehouse_id]
-
-    return visible
-
-
 def _hide_stock(db: Session, user, company_id: int, result):
     """Bản rà cụm b lượt 3 C2: một hàm che tồn dùng chung cho xem trước, xác nhận, câu chặn và hủy. Dòng ở kho ngoài phạm vi
     `stock.read` của người xem: `qty_before` / `qty_after` / `qty_change` là null (dòng đếm có số chênh = đếm trừ sổ); câu báo có
     số tồn của kho đó đổi sang câu không số."""
-    visible = _stock_visibility(db, user, int(company_id or 0))
+    visible = scope_guard.make_stock_visibility_check(db, user, int(company_id or 0))
     for line in result.lines:
         if not visible(line.get("warehouse_id")):
             line["qty_before"] = line["qty_after"] = line["qty_change"] = None
 
-    def masked(issues):
-        return [replace(i, message=i.masked_message) if i.masked_message and not visible(i.warehouse_id) else i for i in issues]
-
-    result.errors, result.warnings = masked(result.errors), masked(result.warnings)
+    result.errors = scope_guard.mask_stock_issues(result.errors, visible)
+    result.warnings = scope_guard.mask_stock_issues(result.warnings, visible)
     return result
 
 
