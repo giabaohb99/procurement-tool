@@ -47,8 +47,10 @@ vi.mock('@/modules/inventory/hooks/use-stock-catalog', () => ({
   useStockWarehouses: () => ({
     data: {
       items: [
-        { id: 11, name: 'Kho Bình Dương', code: 'KBD', is_active: true },
-        { id: 12, name: 'Kho đã đóng', code: 'KDD', is_active: false },
+        //  `warehouse_id` của bối cảnh phiếu kho là kho vật lý (cấp 1); kho con (cấp 2) chỉ ở ô Kho con đi.
+        { id: 11, name: 'Kho Bình Dương', code: 'KBD', is_active: true, level: 1 },
+        { id: 12, name: 'Kho đã đóng', code: 'KDD', is_active: false, level: 1 },
+        { id: 13, name: 'Bao bì', code: 'KBD-BB', is_active: true, level: 2, parent_name: 'Kho Bình Dương' },
       ],
     },
   }),

@@ -777,6 +777,39 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/stock/docs/5/start-review'))
   })
 
+  //  Agent 2 chốt 15/12: `review = null` là phiếu không thuộc diện duyệt, không ghi *chưa vào luồng*.
+  it('says nothing about the flow when the server sends review = null', async () => {
+    mockDoc(sendDoc({ review: null }))
+    renderPage()
+    await screen.findByText('Đang vận chuyển · 1 ngày')
+    expect(screen.getByText('Lịch sử duyệt')).toBeInTheDocument()
+    expect(screen.queryByText(/chưa vào luồng duyệt/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Gửi kiểm duyệt lại' })).not.toBeInTheDocument()
+  })
+
+  it('points a trip receive doc to the send doc review instead of saying it has no flow', async () => {
+    mockDoc(
+      sendDoc({
+        transit: {
+          state: 2, days: 1, dest_site_id: 70, dest_site_name: 'AGRI', send_doc_id: 40, send_doc_no: 'PC20140',
+          lines: [], followups: [], can_receive: false,
+        },
+        review: { instance_id: null, state: null, can_restart: false, my_task_id: null, changed_after_approval: false, send_doc_id: 40 },
+      }),
+    )
+    renderPage()
+    const link = await screen.findByRole('link', { name: 'PC20140' })
+    expect(link).toHaveAttribute('href', '/inventory/docs/40')
+    expect(screen.queryByText(/chưa vào luồng duyệt/)).not.toBeInTheDocument()
+  })
+
+  it('says the previous review stopped when a withdrawn session can restart', async () => {
+    mockDoc(sendDoc({ review: { instance_id: 4, state: 5, can_restart: true, my_task_id: null, changed_after_approval: false } }))
+    renderPage()
+    expect(await screen.findByText(/Phiên duyệt trước đã dừng/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Gửi kiểm duyệt lại' })).toBeInTheDocument()
+  })
+
   it('needs stock_scrap.cancel to cancel a doc that put goods into the Hủy sub-warehouse', async () => {
     //  Máy chủ cũ chưa trả cờ N1: tự suy từ loại kho nhận trong danh mục kho.
     apiGet.mockImplementation((url: string) => {
