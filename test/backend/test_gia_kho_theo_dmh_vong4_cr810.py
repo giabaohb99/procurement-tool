@@ -89,7 +89,10 @@ def test_khoa_dong_ton_theo_thu_tu_khoa_cua_ham_xac_nhan(env):
     first, second = sorted((env.kho, env.kho_2), key=lambda w: w.id, reverse=True)
     receipt(env, 5, cost=100, warehouse_id=first.id)                      # id dòng tồn nhỏ, kho id lớn
     receipt(env, 5, cost=100, warehouse_id=second.id)
-    rows = _lock_on_hand(env.db, env.company.id, {env.chai.id})[env.chai.id]
+    from app.modules.stock.posting_service import BalanceKey
+
+    keys = [BalanceKey(env.company.id, w.id, env.chai.id, env.ida.id, 1, None, 1, 0) for w in (first, second)]
+    rows = _lock_on_hand(env.db, keys)[env.chai.id]
     assert [r.warehouse_id for r in rows] == sorted(r.warehouse_id for r in rows)
     assert rows[0].id > rows[1].id
 
