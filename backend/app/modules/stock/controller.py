@@ -165,8 +165,10 @@ def _serialize(db: Session, doc: StockDoc, user, show_value: bool | None = None)
 def _can_cancel(db: Session, doc: StockDoc, user, needs_scrap: bool) -> bool:
     """Nút *Hủy phiếu* (phase-02, bản rà hợp đồng N1): phiếu đã xác nhận, không phải phiếu hủy, không do hệ thống sinh, người xem
     có `stock_doc.cancel` phủ phiếu; phiếu chuyển vào kho con Hủy cần thêm `stock_scrap.cancel` theo công ty của phiếu (mục 11.5).
-    Chỉ để hiện nút: đường hủy vẫn kiểm lại."""
+    Luật 4 mắt dùng chung hàm của đường hủy (`posting_service.four_eyes_cancel_error`). Chỉ để hiện nút: đường hủy vẫn kiểm lại."""
     if int(doc.status) != int(StockDocStatus.POSTED) or doc.reverses_doc_id or doc.is_auto:
+        return False
+    if posting_service.four_eyes_cancel_error(db, doc, user.id):
         return False
     if not user_has_permission(db, user, ENTITY, "cancel") or not scope_guard.is_doc_in_scope(db, doc.id, user, "cancel"):
         return False

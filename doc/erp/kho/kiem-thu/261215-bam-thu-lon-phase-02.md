@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.2 | 15/12/2026 | agent điều phối (A1) | Nháp: lượt 1 chạy 7/11 mục, chờ bản sửa duyệt cho 4 mục còn lại | bao-CR-810 |
+| 0.3 | 15/12/2026 | agent điều phối (A1) | Nháp: chạy đủ 11/11 mục, 11 đạt; còn bốn lỗi nhỏ đang sửa (mục 3) | bao-CR-810 |
 
 Chạy sau khi phần duyệt vá xong lượt rà ([ra-ma-duyet-phieu-kho.md](../plans/261212-mo-hinh-kho-va-man-chi-tiet/reports/ra-ma-duyet-phieu-kho.md)).
 Thước đo: [phase-02](../plans/261212-mo-hinh-kho-va-man-chi-tiet/phase-02-chuyen-hai-buoc-va-mau-in.md) mục 6, 8, 11, 12, 13 và
@@ -47,19 +47,20 @@ tài khoản thứ hai) có đúng trên màn không.
 
 ## 3. Kết quả
 
-Lượt 1 chạy tối 15/12/2026 (17:30 đến 18:00), trước khi phần sửa duyệt của lượt rà được đẩy. L4, L5, L6, L7, L9 chờ bản sửa đó.
+Lượt 1 chạy tối 15/12/2026 (17:30 đến 18:00), trước khi phần sửa duyệt của lượt rà được đẩy. Lượt 2 (18:00 đến 18:15) chạy L4, L5,
+L6, L7, L9 sau khi bản sửa duyệt 318c8bb72 được người rà độc lập nhận.
 
 | Mã | Kết quả | Ghi chú |
 |---|---|---|
 | L1 | Đạt | PC20178: 10 cái BAO0014, Thực xuất 8; tồn Dego Cần Thơ › Bao bì 820 thành 812; bản in hai tờ có dòng *Bản đi đường* |
 | L2 | Đạt | Thủ kho có chuông *Có hàng đang tới Kho Lab Dego: PC20178*; bấm mở thẳng phiếu |
 | L3 | Đạt | Lần 1: PC20179 (5 vào Bao bì), PC20180 (1 vào Lỗi), còn 2 đang đi. Lần 2: PC20181 (1 vào Bao bì), PX20182 (hao hụt 1). Chuyến đủ, phiên duyệt tự mở trên PC20178 |
-| L4 | Chưa chạy | Chờ bản sửa duyệt |
-| L5 | Chưa chạy | Chờ bản sửa duyệt |
-| L6 | Chưa chạy | Chờ bản sửa duyệt |
-| L7 | Chưa chạy | Chờ bản sửa duyệt |
+| L4 | Đạt, sửa dữ liệu dựng | Lần đầu DEMO_MANAGER mở phiếu bị 403 vì chưa có `stock_doc.read`. Đúng thiết kế phase-02 mục 12.6: người khai vào bước duyệt phải đọc được phiếu. Gán thêm vai *Kho sản xuất — Kế toán kho* (vai 107), đăng nhập lại (quyền ở trình duyệt chỉ nạp lúc đăng nhập). Hộp duyệt có ba lựa chọn: Duyệt, Từ chối, Ghi ý kiến. Duyệt PC20173: thẻ ghi *Đã duyệt hết các bước*; bản in có tên *Trưởng bộ phận (Demo)* kèm giờ ở ô *Trưởng bộ phận* |
+| L5 | Đạt | Từ chối PC20176 kèm lý do: thẻ ghi *Từ chối*, phiếu giữ nguyên *Đã xác nhận*. Chỉ một chuông *Phiếu kho PC20176 bị từ chối duyệt*, tới người lập; thủ kho Lab không nhận chuông |
+| L6 | Đạt | Hộp duyệt không có lựa chọn *Trả lại* |
+| L7 | Đạt, đổi người hủy | Quản trị hủy PC20177 (lý do như L8: thủ kho không hủy phiếu người khác lập), sinh PC20188. Chuyến PC20173 về *Đang vận chuyển*, có lại nút *Nhận hàng*; khối duyệt ghi *Dữ liệu phiếu đã đổi sau khi duyệt*, phiên vẫn *Đã duyệt* |
 | L8 | Đạt, đổi người hủy | Kịch bản ghi sai: vai *của mình* chỉ hủy được phiếu mình lập, mà công tắc 4 mắt lại bắt người hủy khác người lập, nên thủ kho không hủy được phiếu tay nào (đúng HDSD: nhờ quản lý kho). Thử lại: thủ kho lập và xác nhận PN20186, quản trị hủy, sinh PN20187. Bản in PN20187 (mẫu 8) số lượng -2; bản in PN20186 có khung *ĐÃ HỦY* |
-| L9 | Chưa chạy | Chờ bản sửa duyệt |
+| L9 | Đạt | PO00041, nhận vào Dego Cần Thơ › Bao bì: sinh PN20189, phiên duyệt tự mở. Hủy PN20189 (sinh PN20190): phiên thành *Đã rút* kèm lý do; ĐMH về *Đã nhận 0*. Số nhận gõ nhầm 20.003 (ô có sẵn 2.000, gõ nối thêm) chỉ bị cảnh báo vượt số đặt, đúng luật cảnh báo không chặn |
 | L10 | Đạt | Thủ kho chọn dòng Lab › Lỗi ở màn Tồn kho, lập PC20183 (1 cái sang Hủy); tự xác nhận bị chặn đúng luật 4 mắt, quản trị xác nhận được, phiên duyệt mở. PC20184 (Hủy sang Lỗi) bị chặn đúng câu *Hàng ở kho con Hủy chỉ ra bằng phiếu xuất hủy* |
 | L11 | Đạt | Thủ kho Lab mở PC20185 (chuyến Dego Cần Thơ sang Kho B18): *Không tìm thấy phiếu kho*. Ô chọn kho của thủ kho chỉ có bảy kho con của Kho Lab Dego |
 
@@ -74,6 +75,14 @@ Lỗi tìm được (đã giao):
 | B5 | Nhẹ | Hộp xác nhận cột *SL yêu cầu* lấy số của ô *Số thực*, khác cột *Số yêu cầu* trên bảng dòng | Agent 3 |
 | B6 | Nhẹ | Hai công ty cùng tên *CÔNG TY TNHH DEGO HOLDING*; chọn nhầm là báo tồn 0 | Agent 3 |
 | B7 | Nhẹ | Bản in phiếu hủy in Thành tiền *-0* khi đơn giá 0 | Agent 5 |
+| B8 | Nhẹ | Sau *Hủy phiếu*, thẻ *Lịch sử phê duyệt* vẫn hiện *Đang chạy* tới khi tải lại trang (máy chủ đã rút phiên) | Agent 3 |
+| B9 | Vừa | Hộp *Ghi lần nhận* ở màn Nhận hàng theo ĐMH cho chọn kho *Đang vận chuyển › Hàng đang đi đường*; danh sách kho chưa xếp | Agent 2 (máy chủ), Agent 3 (ô chọn) |
+| B10 | Nhẹ | Bản sửa F5: hai công ty trùng cả tên ngắn (*DEGO Holding*) nên nhãn vẫn giống nhau; phải dùng mã công ty | Agent 3 |
+
+Tình trạng sửa lúc 18:15: B2 đến B6 đã đẩy (97e0a5af6); B4 soát lại trên màn đạt, B6 chưa đạt (thành B10). B7 đã đẩy
+(bbf2e2c37), soát lại đạt. B1 đang làm (Agent 2). Lượt rà độc lập nhận 318c8bb72, còn hai ca mức nhẹ (H-a: người nhận lần cuối
+không gửi lại được khi chuyến xong mà chưa mở được phiên; H-b: hẹn Web Push có thể chạy sớm khi có SAVEPOINT), giao Agent 2 cùng lỗi
+đường *start-review* còn gác quyền duyệt.
 
 ## 4. Dữ liệu thử cần dọn
 
@@ -83,3 +92,7 @@ kho* đang bật; phiên 20971, 20972, 20973.
 Lượt này thêm: PC20178 (chuyến) và PC20179, PC20180, PC20181, PX20182; PC20183 (vào Hủy); PC20184 (nháp, bị chặn); PC20185 (chuyến
 sang Kho B18, còn đang đi 1 cái); PN20186 và phiếu hủy PN20187; phiên duyệt của PC20178, PC20183; thủ kho gán số 7 (TEST_THUKHO_1512
 ở Kho Lab Dego); vai 115 thêm `stock_doc.approve`, `stock_doc.cancel`.
+
+Lượt 2 thêm: phiên của PC20173 đã duyệt, chuyến PC20173 mở lại (còn 90 cái đang đi đường, cần nhận nốt hoặc hủy); PC20188 (phiếu
+hủy của PC20177); PN20189 và phiếu hủy PN20190, phiên của PN20189 đã rút; lần giao *Ngoài kế hoạch* rỗng ở PO00041; DEMO_MANAGER
+được gán thêm vai 107 *Kho sản xuất — Kế toán kho*.
