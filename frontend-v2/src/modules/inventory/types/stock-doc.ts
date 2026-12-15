@@ -1,3 +1,5 @@
+import type { PaginatedResult } from '@/shared/types/api'
+
 /**
  * Kiểu dữ liệu của sổ kho sản xuất (bao-CR-810): phiếu kho, dòng phiếu, kết quả xem trước, loại nhập xuất, dòng tồn.
  *
@@ -13,6 +15,9 @@ export type DecimalValue = number | string | null | undefined
  * chưa được gán kho; null hoặc vắng (máy chủ cũ) là không báo.
  */
 export type WithScopeMessage<T> = T & { scope_message?: string | null }
+
+/** Ra của `GET /api/stock/docs`: thêm `counts.in_transit` cho số trên lựa chọn *Đang vận chuyển* (`null` khi máy chưa đếm). */
+export type StockDocListResult = WithScopeMessage<PaginatedResult<StockDoc>> & { counts?: { in_transit: number | null } | null }
 
 export interface StockDocLine {
   id: number
@@ -214,11 +219,12 @@ export interface TransitReceivePayload {
   lines: { line_id: number; usable_qty: number; defect_qty: number; shortage_action: number | null }[]
 }
 
-/** Ra của `POST /api/stock/docs/{id}/receive` (`TransitReceiveOut`): phiếu máy vừa lập và phiếu gửi đã cập nhật. */
+/** Ra của `POST /api/stock/docs/{id}/receive` (`TransitReceiveOut`): phiếu máy vừa lập và khối chuyến đã cập nhật. */
 export interface TransitReceiveResult {
   docs: { id: number; doc_no: string; doc_type: number; transfer_kind: number }[]
   warnings: StockRuleIssue[]
-  send: StockDoc
+  /** Khối `transit` mới của phiếu gửi (`TransitBlockOut`), không phải cả phiếu. */
+  send: TransitBlock
 }
 
 /** Vào của `POST /api/stock/docs/scrap-draft` (`ScrapDraftIn`): khóa dòng tồn như bảng tồn kho con trả, số đưa vào Hủy. */
@@ -240,14 +246,10 @@ export interface ScrapDraftPayload {
 }
 
 /**
- * Một dòng ô *Thực xuất* của hộp *Xác nhận xuất* (`ConfirmLineIn`, rà hợp đồng N3): `qty` luôn theo ĐƠN VỊ TỒN; dòng có đơn
- * vị giao dịch gửi thêm `entry_qty` là số gõ theo đơn vị đó (G20), máy chủ lấy `entry_qty` làm gốc.
+ * Một dòng ô *Thực xuất* của hộp *Xác nhận xuất* (`ConfirmLineIn`, rà hợp đồng N3): gửi MỘT trong hai ô, cả hai hoặc không
+ * ô nào là 422. Dòng có đơn vị giao dịch gửi `entry_qty` (G20, máy tính lại `qty`); dòng khác gửi `qty` theo đơn vị tồn.
  */
-export interface ConfirmLineQty {
-  line_id: number
-  qty: number
-  entry_qty?: number
-}
+export type ConfirmLineQty = { line_id: number; qty: number } | { line_id: number; entry_qty: number }
 
 /** Một lỗi chặn hoặc một cảnh báo của hàm xác nhận. `line_no` có khi lỗi nằm ở một dòng. */
 export interface StockRuleIssue {

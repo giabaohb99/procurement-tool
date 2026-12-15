@@ -87,19 +87,12 @@ export function actualQtyAfter(row: ActualQtyRow, value: number | null): number 
 /**
  * Các dòng gửi lên `confirm` (`lines`): CHỈ dòng có số khác số trên phiếu (G7). Không sửa gì thì trả mảng rỗng và nơi gọi
  * không gửi `lines` — phiếu xác nhận đúng như trước. Bấm lại sau khi bị chặn / cảnh báo phải gửi lại đúng bộ này (G19).
- * `qty` luôn theo đơn vị tồn; dòng gõ theo đơn vị giao dịch gửi thêm `entry_qty` (N3).
+ * Dòng gõ theo đơn vị giao dịch gửi `entry_qty`, dòng khác gửi `qty` theo đơn vị tồn; không bao giờ cả hai (N3).
  */
 export function changedActualLines(rows: readonly ActualQtyRow[], values: ReadonlyMap<number, number | null>): ConfirmLineQty[] {
-  return rows.flatMap((row) => {
+  return rows.flatMap((row): ConfirmLineQty[] => {
     const value = values.get(row.lineId)
     if (value === null || value === undefined || value === row.requested) return []
-    return row.byEntryUnit
-      ? [{ line_id: row.lineId, qty: roundQty(value * row.factor), entry_qty: value }]
-      : [{ line_id: row.lineId, qty: value }]
+    return row.byEntryUnit ? [{ line_id: row.lineId, entry_qty: value }] : [{ line_id: row.lineId, qty: value }]
   })
-}
-
-/** Làm tròn ba chữ số như cột số lượng `DECIMAL(18,3)`, để phép nhân hệ số không đẻ ra đuôi 0.30000000000000004. */
-function roundQty(value: number): number {
-  return Math.round(value * 1000) / 1000
 }

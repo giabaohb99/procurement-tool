@@ -309,7 +309,10 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const toSubKind =
     doc?.to_warehouse_kind ?? (doc?.to_warehouse_id ? warehouses.find((w) => w.id === doc.to_warehouse_id)?.sub_kind : null)
   const intoScrap = doc?.cancel_needs_scrap ?? (!!doc && isTransferDoc(doc.doc_type) && toSubKind === SUB_KIND.SCRAP)
-  const canCancel = canCancelDoc && doc?.can_cancel !== false && (!intoScrap || can('stock_scrap', 'cancel'))
+  const canCancel =
+    typeof doc?.can_cancel === 'boolean'
+      ? canCancelDoc && doc.can_cancel
+      : canCancelDoc && (!intoScrap || can('stock_scrap', 'cancel'))
   //  Ô Thực xuất (mục 3.2): chỉ phiếu do thủ kho kho đi xác nhận.
   //  Lần bấm bị chặn trả kết quả không kèm tồn: lấy tồn từ lần xem trước để cột Tồn trước không trống.
   const actualRows =
@@ -476,7 +479,10 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         const result = await receive.mutateAsync({ id: doc.id, payload })
         setReceiveOpen(false)
         setReceiveErrors([])
-        queryClient.setQueryData(queryKeys.inventory.stockDoc(doc.id), result.send)
+        //  Máy chủ trả khối chuyến mới (không phải cả phiếu): gắn ngay để thẻ chuyến đổi số, hook nạp lại phần còn lại.
+        queryClient.setQueryData<StockDoc>(queryKeys.inventory.stockDoc(doc.id), (current) =>
+          current ? { ...current, transit: result.send } : current,
+        )
         const numbers = result.docs.map((item) => item.doc_no).filter(Boolean).join(', ')
         toast.success(numbers ? `Đã nhận hàng: ${numbers}` : 'Đã nhận hàng')
         for (const warning of result.warnings) toast.warning(warning.message)

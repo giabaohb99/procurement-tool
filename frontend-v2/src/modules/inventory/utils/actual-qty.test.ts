@@ -168,15 +168,10 @@ describe('changedActualLines', () => {
     expect(changedActualLines([row], new Map([[1, null]]))).toEqual([])
   })
 
-  it('sends qty in stock units plus entry_qty for a line typed in its entry unit (N3)', () => {
-    //  Rà hợp đồng N3: gửi số thùng vào `qty` thì máy nhân hệ số thêm lần nữa, 9 thùng thành 9 cái.
+  it('sends only entry_qty for a line typed in its entry unit, never both fields (N3)', () => {
+    //  Rà hợp đồng N3: gửi số thùng vào `qty` thì máy hiểu là số cái, 9 thùng thành 9 cái; gửi cả hai ô thì máy trả 422.
     const boxes = { ...row, requested: 10, factor: 120, byEntryUnit: true, before: 1200 }
-    expect(changedActualLines([boxes], new Map([[1, 9]]))).toEqual([{ line_id: 1, qty: 1080, entry_qty: 9 }])
-  })
-
-  it('keeps the stock quantity free of float tails on fractional factors', () => {
-    const kg = { ...row, requested: 3, factor: 0.1, byEntryUnit: true, before: 1 }
-    expect(changedActualLines([kg], new Map([[1, 3]]))).toEqual([])
-    expect(changedActualLines([kg], new Map([[1, 0.3]]))).toEqual([{ line_id: 1, qty: 0.03, entry_qty: 0.3 }])
+    expect(changedActualLines([boxes], new Map([[1, 9]]))).toEqual([{ line_id: 1, entry_qty: 9 }])
+    expect(changedActualLines([boxes], new Map([[1, 10]]))).toEqual([])
   })
 })

@@ -12,6 +12,7 @@ import type {
   StockReason,
   TransitReceivePayload,
   TransitReceiveResult,
+  StockDocListResult,
   WithScopeMessage,
 } from '../types/stock-doc'
 
@@ -25,7 +26,7 @@ import type {
 const BASE = '/api/stock'
 
 export const stockApi = {
-  listDocs: (params: ListParams) => apiGet<WithScopeMessage<PaginatedResult<StockDoc>>>(`${BASE}/docs`, { params }),
+  listDocs: (params: ListParams) => apiGet<StockDocListResult>(`${BASE}/docs`, { params }),
   getDoc: (id: number) => apiGet<StockDoc>(`${BASE}/docs/${id}`),
   createDoc: (payload: Record<string, unknown>) => apiPost<StockDoc>(`${BASE}/docs`, payload),
   updateDoc: (id: number, payload: Record<string, unknown>) => apiPatch<StockDoc>(`${BASE}/docs/${id}`, payload),

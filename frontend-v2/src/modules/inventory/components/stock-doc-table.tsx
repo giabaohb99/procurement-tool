@@ -134,6 +134,8 @@ export function StockDocTable({
     ...(sortBy ? { sort_by: sortBy, sort_dir: sortDir } : {}),
   }
   const { data, isLoading, isError } = useStockDocs(params)
+  //  Số trên lựa chọn *Đang vận chuyển* (`counts.in_transit`); máy chưa đếm thì `null`, lựa chọn chỉ có chữ.
+  const inTransitCount = data?.counts?.in_transit
 
   const filtering =
     Boolean(debouncedValue) ||
@@ -320,7 +322,9 @@ export function StockDocTable({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={OPEN_STATUSES}>Nháp và đã xác nhận</SelectItem>
-          <SelectItem value={STATUS_IN_TRANSIT}>Đang vận chuyển</SelectItem>
+          <SelectItem value={STATUS_IN_TRANSIT}>
+            {typeof inTransitCount === 'number' ? `Đang vận chuyển (${inTransitCount})` : 'Đang vận chuyển'}
+          </SelectItem>
           <SelectItem value={STATUS_ALL}>Mọi trạng thái</SelectItem>
           {STOCK_DOC_STATUS.map((option) => (
             <SelectItem key={option.value} value={option.value}>
