@@ -22,6 +22,20 @@ export function useStockWarehouses({ enabled = true }: Enabled = {}) {
   })
 }
 
+/**
+ * Id kho của thủ kho (`/api/warehouses/mine`); `null` = không lọc. Gán thủ kho đổi thưa nên giữ như danh mục; nằm dưới khóa
+ * `stock-warehouses` nên làm mới danh mục kho cũng làm mới nó.
+ */
+export function useMyWarehouseIds({ enabled = true }: Enabled = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockMyWarehouseIds(),
+    //  Máy chủ cũ chưa có khóa thì coi như không lọc (TanStack Query không nhận `undefined`).
+    queryFn: async () => (await stockCatalogApi.getMyWarehouseIds())?.my_warehouse_ids ?? null,
+    staleTime: CATALOG_STALE_TIME,
+    enabled,
+  })
+}
+
 export function useStockCompanies({ enabled = true }: Enabled = {}) {
   return useQuery({
     queryKey: queryKeys.inventory.stockCompanies(),

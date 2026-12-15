@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -1026,5 +1027,132 @@ describe('StockDocDetailPage, Lưu và xác nhận for defect moves inside one s
     mockWith(defectMove(42))
     renderPage()
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent('Agama › Lỗi'))
+  })
+
+  //  L11: thủ kho chỉ chọn kho mình ở ô Kho giao (`/api/warehouses/mine`); ô Kho đến vẫn đủ để chuyển sang kho vật lý khác.
+  function mockKeeper(myIds: number[] | null) {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(defectMove(42))
+      if (url === '/api/warehouses') return Promise.resolve({ total: SITE_WAREHOUSES.length, items: SITE_WAREHOUSES })
+      if (url === '/api/warehouses/mine') return Promise.resolve({ my_warehouse_ids: myIds })
+      return Promise.resolve({ total: 0, items: [] })
+    })
+  }
+  async function optionTexts(label: string) {
+    const box = screen.getByRole('combobox', { name: label })
+    await waitFor(() => expect(box).toHaveTextContent(/›/))
+    const user = userEvent.setup()
+    await user.click(box)
+    //  SearchSelect bày lựa chọn là nút trong hộp nổi (Radix Popover, role dialog).
+    const names = within(await screen.findByRole('dialog')).getAllByRole('button').map((o) => o.textContent ?? '')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    return names
+  }
+
+  it('offers only the keeper own warehouses as source, every site as destination (L11)', async () => {
+    mockKeeper([40, 41, 42])
+    renderPage()
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/warehouses/mine'))
+    const source = await optionTexts('Kho')
+    expect(source.some((t) => t.includes('Agama › Lỗi'))).toBe(true)
+    expect(source.some((t) => t.includes('Agama › Hàng DEGO'))).toBe(true)
+    expect(source.some((t) => t.includes('AGRI'))).toBe(false)
+    const destination = await optionTexts('Kho đến')
+    expect(destination.some((t) => t.includes('AGRI › Hàng DEGO'))).toBe(true)
+  })
+
+  it('does not filter when the server says the grant is wider than own (null)', async () => {
+    mockKeeper(null)
+    renderPage()
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/warehouses/mine'))
+    const source = await optionTexts('Kho')
+    expect(source.some((t) => t.includes('AGRI › Hàng DEGO'))).toBe(true)
+  })
+
+  it('tells a keeper with no warehouse yet why the list is empty, keeping the saved one (L11)', async () => {
+    mockKeeper([])
+    renderPage()
+    expect(await screen.findByText(/Bạn chưa được giao kho nào/)).toBeInTheDocument()
+    //  Kho đã lưu trên phiếu vẫn hiện (withCurrent, tên kho của phiếu) để không mất giá trị khi mở lại phiếu.
+    expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent(defectMove(42).warehouse_name ?? '')
+    expect(screen.getByRole('combobox', { name: 'Kho' })).not.toHaveTextContent('Chọn kho')
+  })
+})
+
+describe('StockDocDetailPage, Kho đến sends dest_warehouse_id (phần A, 15/12)', () => {
+  //  Agama (40): Lỗi (41), Hàng DEGO (42); AGRI (50): Hàng DEGO (51), Hủy (52); Đang vận chuyển (90): Xe (91).
+  const WAREHOUSES = [
+    { id: 40, code: 'AGAMA', name: 'Agama', is_active: true, level: 1, warehouse_type: 1 },
+    { id: 41, code: 'AGAMA-LOI', name: 'Lỗi', is_active: true, level: 2, parent_id: 40, parent_name: 'Agama', sub_kind: 3, uses_stock_ledger: true },
+    { id: 42, code: 'AGAMA-DG', name: 'Hàng DEGO', is_active: true, level: 2, parent_id: 40, parent_name: 'Agama', sub_kind: 1, uses_stock_ledger: true },
+    { id: 50, code: 'AGRI', name: 'AGRI', is_active: true, level: 1, warehouse_type: 1 },
+    { id: 51, code: 'AGRI-DG', name: 'Hàng DEGO', is_active: true, level: 2, parent_id: 50, parent_name: 'AGRI', sub_kind: 1, uses_stock_ledger: true },
+    { id: 52, code: 'AGRI-HUY', name: 'Hủy', is_active: true, level: 2, parent_id: 50, parent_name: 'AGRI', sub_kind: 5, uses_stock_ledger: true },
+    { id: 90, code: 'DVC', name: 'Đang vận chuyển', is_active: true, level: 1, warehouse_type: 4 },
+    { id: 91, code: 'DVC-XE', name: 'Xe', is_active: true, level: 2, parent_id: 90, parent_name: 'Đang vận chuyển', sub_kind: 1, uses_stock_ledger: true },
+  ]
+  function mockDoc(doc: StockDoc) {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(doc)
+      if (url === '/api/warehouses') return Promise.resolve({ total: WAREHOUSES.length, items: WAREHOUSES })
+      if (url === '/api/warehouses/mine') return Promise.resolve({ my_warehouse_ids: null })
+      return Promise.resolve({ total: 0, items: [] })
+    })
+  }
+  const transfer = (over: Partial<StockDoc> = {}) =>
+    draftDoc({ doc_type: 3, warehouse_id: 42, warehouse_name: 'Hàng DEGO', to_warehouse_id: null, transfer_kind: 0, ...over })
+  async function destinationNames() {
+    const box = await screen.findByRole('combobox', { name: 'Kho đến' })
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/warehouses', expect.anything()))
+    const user = userEvent.setup()
+    await user.click(box)
+    const dialog = await screen.findByRole('dialog')
+    return { user, dialog, names: within(dialog).getAllByRole('button').map((b) => b.textContent ?? '') }
+  }
+
+  it('offers the other physical site, never its own site, the transit or a Hủy sub', async () => {
+    mockDoc(transfer())
+    renderPage()
+    const { names } = await destinationNames()
+    expect(names.some((t) => t.startsWith('AGRI') && t.includes('cả kho'))).toBe(true)
+    expect(names.some((t) => t.startsWith('Agama') && t.includes('cả kho'))).toBe(false)
+    expect(names.some((t) => t.includes('Đang vận chuyển'))).toBe(false)
+    expect(names.some((t) => t.includes('AGRI › Hủy'))).toBe(false)
+    expect(names.some((t) => t.includes('Agama › Lỗi'))).toBe(true)
+  })
+
+  it('sends the picked site as dest_warehouse_id and says the move goes in two steps', async () => {
+    mockDoc(transfer())
+    renderPage()
+    const { user, dialog } = await destinationNames()
+    await user.click(within(dialog).getAllByRole('button').find((b) => b.textContent?.startsWith('AGRI') && b.textContent.includes('cả kho')) as HTMLElement)
+    expect(await screen.findByText(/Đi hai bước/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    expect(apiPatch.mock.calls[0][1]).toMatchObject({ dest_warehouse_id: 50, to_warehouse_id: 50 })
+  })
+
+  //  Phiếu gửi đã lưu: to_warehouse_id là kho con Đang vận chuyển, Kho đến đọc từ dest_warehouse_id.
+  it('shows the destination of a saved send doc, not the transit sub it sits in', async () => {
+    mockDoc(transfer({ to_warehouse_id: 91, to_warehouse_name: 'Xe', dest_warehouse_id: 50, dest_warehouse_name: 'AGRI', transfer_kind: 3 }))
+    renderPage()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho đến' })).toHaveTextContent(/^AGRI$/))
+    expect(await screen.findByText(/Đi hai bước/)).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Kho sẽ tới' })).not.toBeInTheDocument()
+  })
+
+  //  Bấm thử 15/12: phiếu đã xác nhận ghi Kho giao chỉ *Bao bì*, không biết của kho vật lý nào.
+  it('names the source as site › sub on a posted doc', async () => {
+    mockDoc(transfer({ status: 2, warehouse_site_name: 'Agama', to_warehouse_id: 91, dest_warehouse_id: 50, dest_warehouse_name: 'AGRI', transfer_kind: 3 }))
+    renderPage()
+    expect(await screen.findByText('Agama › Hàng DEGO')).toBeInTheDocument()
+  })
+
+  it('reads the destination name on a posted send doc', async () => {
+    mockDoc(transfer({ status: 2, to_warehouse_id: 91, to_warehouse_name: 'Xe', dest_warehouse_id: 50, dest_warehouse_name: 'AGRI', transfer_kind: 3 }))
+    renderPage()
+    expect((await screen.findAllByText('AGRI')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Xe')).not.toBeInTheDocument()
   })
 })

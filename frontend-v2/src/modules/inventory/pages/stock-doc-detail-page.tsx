@@ -34,7 +34,7 @@ import {
   STOCK_DOC_TYPE_CODE,
   TRANSFER_KIND,
   TRANSFER_KIND_CODE,
-  WAREHOUSE_TYPE_CODE,
+  WAREHOUSE_LEVEL_CODE,
   labelOf,
 } from '@/shared/constants/statuses'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
@@ -71,6 +71,7 @@ import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import {
   useProductBrands,
   useStockCompanies,
+  useMyWarehouseIds,
   useStockReasons,
   useEmployeeById,
   useEmployeeSearch,
@@ -92,7 +93,7 @@ import type {
 } from '../types/stock-doc'
 import type { Warehouse } from '../types/warehouse'
 import { buildActualQtyRows, usesActualQty } from '../utils/actual-qty'
-import { filterDestinationWarehouses, goesInTwoSteps, siteIdOf } from '../utils/destination-warehouse'
+import { filterKeeperWarehouses, goesInTwoSteps, pickDestinationWarehouses, siteIdOf } from '../utils/destination-warehouse'
 import {
   INTERNAL_SALE_REASON_CODES,
   POSTED_EDITABLE_FIELDS,
@@ -111,7 +112,7 @@ import {
 } from '../utils/stock-doc-form'
 import { allowsPoPick } from '../utils/po-line-pick'
 import { readDocPrefill } from '../utils/stock-doc-prefill'
-import { siteSubLabel, warehouseOptionLabel } from '../utils/warehouse-label'
+import { siteSubLabel, sortWarehousesBySite, warehouseOptionLabel } from '../utils/warehouse-label'
 
 /**
  * M2. Phiếu kho (bao-CR-810, mục 5 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`): một biểu mẫu chung cho bốn loại
@@ -301,6 +302,8 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   // ── Danh mục ──────────────────────────────────────────────────────────────────────────────────────────
   const canReadWarehouses = can('warehouse', 'read')
   const { data: warehousesData } = useStockWarehouses({ enabled: canReadWarehouses })
+  //  L11: thủ kho chỉ chọn kho mình ở ô *Kho* / *Kho giao*; chỉ cần khi còn soạn được.
+  const { data: myWarehouseIds } = useMyWarehouseIds({ enabled: canSaveDraft && can('stock_doc', 'read') })
   const { data: unitsData } = useStockUnits({ enabled: canSaveDraft && can('unit', 'read') })
   const { data: companiesData } = useStockCompanies({ enabled: can('company', 'read') })
   const { data: brandsData } = useProductBrands({ enabled: can('product', 'read') })
@@ -326,6 +329,9 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   //  D15 + N4-1: phiếu chuyển có một đầu (kho đi hoặc kho nhận) là kho con Lỗi / Hủy là *chuyển lỗi / hủy*, bắt lý do ở ô Ghi chú
   //  (luật 32). Ví dụ hàng sửa xong từ kho Lỗi đưa về kho dùng được cũng phải ghi lý do. Phiếu đã lưu thì máy chủ đã xếp kiểu;
   //  phiếu đang soạn thì đoán theo loại kho con của hai đầu trong danh mục.
+  //  Phần A (15/12): *Kho đến* là `dest_warehouse_id`; phiếu đã lưu giữa hai kho vật lý có `to_warehouse_id` là kho con Đang vận
+  //  chuyển. Phiếu một bước (cùng kho vật lý, Kho cảng) và phiếu cũ chưa có `dest_warehouse_id` thì Kho đến là `to_warehouse_id`.
+  const destinationId = header.dest_warehouse_id ?? header.to_warehouse_id
   const isDefectSub = (id: number | null | undefined) => {
     const kind = id ? warehouses.find((w) => w.id === id)?.sub_kind : undefined
     return kind === SUB_KIND.DEFECT || kind === SUB_KIND.SCRAP
@@ -333,7 +339,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const defectTransfer =
     isTransferDoc(docType) &&
     (doc?.transfer_kind === TRANSFER_KIND_CODE.TO_DEFECT ||
-      (isDraft && (isDefectSub(header.warehouse_id) || isDefectSub(header.to_warehouse_id))))
+      (isDraft && (isDefectSub(header.warehouse_id) || isDefectSub(destinationId))))
   const noteMissing = defectTransfer && !header.note.trim()
   //  Góc người dùng (chạy lại 15/12): đưa hàng lỗi / hủy giữa hai kho con CÙNG kho vật lý là việc hằng ngày; nút *Lưu và xác nhận*
   //  gộp Lưu nháp, Xác nhận, Đồng ý thành một bấm. Có cảnh báo hay lỗi chặn thì vẫn mở hộp xác nhận như thường.
@@ -343,22 +349,22 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
     canSaveDraft &&
     can('stock_doc', 'approve') &&
     defectTransfer &&
-    sameSite(header.warehouse_id, header.to_warehouse_id, warehouses)
+    sameSite(header.warehouse_id, destinationId, warehouses)
   //  Chỉ kho bật sổ kho sản xuất, không phải kho tổng, đang dùng mới nhận phiếu (máy chủ cũng chặn lúc xác nhận).
   const ledgerWarehouses = warehouses.filter((w) => w.uses_stock_ledger && !w.is_group && w.is_active)
   //  N4: ghi *Kho vật lý › Kho con*; nhiều kho vật lý cùng có kho con *Hủy*, *Lỗi*, *Hàng DEGO* nên tên kho con đứng một mình
   //  không biết là kho nào.
-  const warehouseOptions: SearchSelectOption[] = ledgerWarehouses.map((w) => ({
-    value: String(w.id),
-    label: warehouseOptionLabel(w),
-    hint: w.code,
-  }))
-  //  Ô *Kho đến* (phase-02 mục 3.1, 5.4): không liệt kê kho con Hủy, Giữ hộ, kho hệ thống. Vào Hủy đi đường *Chuyển hủy* (mục 11).
-  const destinationOptions: SearchSelectOption[] = filterDestinationWarehouses(ledgerWarehouses).map((w) => ({
-    value: String(w.id),
-    label: warehouseOptionLabel(w),
-    hint: w.code,
-  }))
+  const toOption = (w: Warehouse): SearchSelectOption => ({ value: String(w.id), label: warehouseOptionLabel(w), hint: w.code })
+  //  L11: ô *Kho* / *Kho giao* của thủ kho chỉ có kho mình; *Kho đến* giữ đủ để chuyển sang kho vật lý khác.
+  const sourceOptions: SearchSelectOption[] = sortWarehousesBySite(filterKeeperWarehouses(ledgerWarehouses, myWarehouseIds)).map(toOption)
+  const noKeeperWarehouse = Array.isArray(myWarehouseIds) && sourceOptions.length === 0
+  //  Ô *Kho đến* (phase-02 mục 3.1, 5.4): kho vật lý khác (thủ kho kho đến chọn kho con lúc nhận) và kho con nhận được; không kho
+  //  con Hủy, Giữ hộ, kho hệ thống. Vào Hủy đi đường *Chuyển hủy* (mục 11).
+  const destinationOptions: SearchSelectOption[] = sortWarehousesBySite(pickDestinationWarehouses(warehouses, header.warehouse_id)).map((w) =>
+    w.level === WAREHOUSE_LEVEL_CODE.SITE
+      ? { value: String(w.id), label: w.name, hint: `${w.code} · cả kho, thủ kho kho đến chọn kho con lúc nhận` }
+      : toOption(w),
+  )
   const companyOptions: SearchSelectOption[] = (companiesData?.items ?? []).map((c) => ({
     value: String(c.id),
     label: c.name,
@@ -389,9 +395,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const internalSale = INTERNAL_SALE_REASON_CODES.includes(reasonCode) || header.counter_company_id !== null
   //  Ô chọn *Theo ĐMH* (tài liệu Kho 03 mục 5.4): phiếu nháp *Nhập mua* / *Xuất trả nhà cung cấp*, người có quyền lập phiếu.
   const canPickPo = canSaveDraft && can('stock_doc', 'create') && allowsPoPick(reasonCode)
-  const toWarehouse = warehouses.find((w) => w.id === header.to_warehouse_id)
-  const toIsTransit = toWarehouse?.warehouse_type === WAREHOUSE_TYPE_CODE.TRANSIT
-  const twoSteps = isTransferDoc(docType) && isDraft && goesInTwoSteps(header.warehouse_id, header.to_warehouse_id, warehouses)
+  const twoSteps = isTransferDoc(docType) && isDraft && goesInTwoSteps(header.warehouse_id, destinationId, warehouses)
 
   const stockByLine = useMemo(() => mapPreviewByLine(dirty ? null : preview, header.warehouse_id), [dirty, preview, header.warehouse_id])
   const productCodeByLine = useMemo(
@@ -417,7 +421,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       toast.error('Chọn công ty và kho trước khi lưu phiếu')
       return null
     }
-    if (canSaveDraft && isTransferDoc(docType) && !header.to_warehouse_id) {
+    if (canSaveDraft && isTransferDoc(docType) && !destinationId) {
       toast.error('Chọn kho đến trước khi lưu phiếu chuyển')
       return null
     }
@@ -877,7 +881,15 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
                 <ReadOnlyValue>{doc?.company_name}</ReadOnlyValue>
               )}
             </FieldBox>
-            <FieldBox label={isTransferDoc(docType) ? 'Kho giao' : 'Kho'} required={canSaveDraft}>
+            <FieldBox
+              label={isTransferDoc(docType) ? 'Kho giao' : 'Kho'}
+              required={canSaveDraft}
+              hint={
+                noKeeperWarehouse && fieldEditable('warehouse_id')
+                  ? 'Bạn chưa được giao kho nào. Nhờ quản trị gán bạn làm thủ kho ở màn chi tiết kho.'
+                  : undefined
+              }
+            >
               {fieldEditable('warehouse_id') ? (
                 <SearchSelect
                   value={header.warehouse_id ? String(header.warehouse_id) : ''}
@@ -887,50 +899,40 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
                     //  Kho gắn công ty thì điền sẵn công ty khi ô công ty còn trống.
                     patchHeader({ warehouse_id: id, company_id: header.company_id ?? picked?.company_id ?? null })
                   }}
-                  options={withCurrent(warehouseOptions, header.warehouse_id, doc?.warehouse_name)}
+                  options={withCurrent(sourceOptions, header.warehouse_id, doc?.warehouse_name)}
                   placeholder="Chọn kho"
                   ariaLabel="Kho"
                 />
               ) : (
-                <ReadOnlyValue>{doc?.warehouse_name}</ReadOnlyValue>
+                //  N4 (bấm thử 15/12): phiếu đã xác nhận cũng ghi *Kho vật lý › Kho con*, không chỉ tên kho con.
+                <ReadOnlyValue>{siteSubLabel(doc?.warehouse_site_name, doc?.warehouse_name)}</ReadOnlyValue>
               )}
             </FieldBox>
             {show('to_warehouse_id') && (
               <FieldBox
-                label={toIsTransit ? 'Kho nhận' : 'Kho đến'}
+                label="Kho đến"
                 required={canSaveDraft}
                 hint={
-                  twoSteps
+                  twoSteps || (!isDraft && doc?.dest_warehouse_id)
                     ? 'Đi hai bước: hàng sang Đang vận chuyển khi xác nhận xuất, vào kho đến khi thủ kho kho đến nhận.'
                     : undefined
                 }
               >
                 {fieldEditable('to_warehouse_id') ? (
                   <SearchSelect
-                    value={header.to_warehouse_id ? String(header.to_warehouse_id) : ''}
-                    onChange={(v) => patchHeader({ to_warehouse_id: v ? Number(v) : null })}
-                    options={withCurrent(destinationOptions, header.to_warehouse_id, doc?.to_warehouse_name)}
+                    value={destinationId ? String(destinationId) : ''}
+                    //  Gửi cả hai ô cùng một kho: máy xếp phiếu đọc `dest_warehouse_id` rồi tự đặt `to_warehouse_id`; ô
+                    //  `to_warehouse_id` giữ cùng giá trị để các luật tại chỗ (hai bước, chuyển lỗi) đọc đúng trước khi lưu.
+                    onChange={(v) => {
+                      const id = v ? Number(v) : null
+                      patchHeader({ to_warehouse_id: id, dest_warehouse_id: id })
+                    }}
+                    options={withCurrent(destinationOptions, destinationId, doc?.dest_warehouse_name || doc?.to_warehouse_name)}
                     placeholder="Chọn kho đến"
                     ariaLabel="Kho đến"
                   />
                 ) : (
-                  <ReadOnlyValue>{doc?.to_warehouse_name}</ReadOnlyValue>
-                )}
-              </FieldBox>
-            )}
-            {show('dest_warehouse_id') && (toIsTransit || header.dest_warehouse_id) && (
-              <FieldBox label="Kho sẽ tới" hint="Kho nhận là kho trung chuyển: hàng đang đi đường, sẽ tới kho này.">
-                {fieldEditable('dest_warehouse_id') ? (
-                  <SearchSelect
-                    value={header.dest_warehouse_id ? String(header.dest_warehouse_id) : ''}
-                    onChange={(v) => patchHeader({ dest_warehouse_id: v ? Number(v) : null })}
-                    options={warehouseOptions}
-                    placeholder="Chọn kho sẽ tới"
-                    clearable
-                    ariaLabel="Kho sẽ tới"
-                  />
-                ) : (
-                  <ReadOnlyValue>{doc?.dest_warehouse_name}</ReadOnlyValue>
+                  <ReadOnlyValue>{doc?.dest_warehouse_name || doc?.to_warehouse_name}</ReadOnlyValue>
                 )}
               </FieldBox>
             )}

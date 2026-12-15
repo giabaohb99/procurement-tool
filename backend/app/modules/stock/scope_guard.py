@@ -111,6 +111,33 @@ def is_doc_in_scope(db: Session, doc_id: int, user, action: str) -> bool:
     return doc_scope_error(db, doc_id, user, action) is None
 
 
+NOT_DEST_KEEPER = "Chỉ thủ kho kho đến hoặc người có quyền xác nhận rộng mới nhận hàng của chuyến"
+NO_DEST_ON_OLD_SEND = "Phiếu gửi cũ chưa có kho đến: người có quyền xác nhận rộng nhận và chọn kho đến"
+
+
+def get_receive_error(db: Session, send: StockDoc, user) -> str | None:
+    """Luật nhận hàng (phase-02 mục 7.1): grant RỘNG có `stock_doc.approve` thấy phiếu gửi thì được; grant *của mình* thì kho
+    vật lý đến của phiếu gửi phải thuộc kho mình theo công ty của phiếu. None = được. Thủ kho kho đi không nhận được."""
+    from app.modules.catalog.model import Warehouse
+    from app.modules.catalog.warehouse_rules import get_keeper_warehouse_ids
+
+    from .warehouse_tree import parent_site
+
+    profile = get_perm_profile(db, user)
+    own, others = _split_grants(profile, ENTITY, "approve")
+    if others and get_scoped(db, StockDoc, ENTITY, send.id, user, {**profile, "grants": others}, "approve") is not None:
+        return None
+    if not own:
+        return NOT_DEST_KEEPER
+    if not send.dest_warehouse_id:
+        return NO_DEST_ON_OLD_SEND
+    site = parent_site(db, db.get(Warehouse, send.dest_warehouse_id))
+    target = site.id if site is not None else send.dest_warehouse_id
+    if target not in get_keeper_warehouse_ids(db, user.id, int(send.company_id or 0)):
+        return NOT_DEST_KEEPER
+    return None
+
+
 NOT_MY_DOC_FILES = "Chỉ gắn, gỡ tệp ở phiếu do chính bạn lập"
 
 

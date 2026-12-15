@@ -5,6 +5,8 @@
 | chờ xác nhận       | người KHÔNG xác nhận được phiếu lập (hoặc sao chép) phiếu nháp | người có `stock_doc.approve` phủ phiếu (cùng công ty); không ai thì quản trị hệ thống |
 | đã xác nhận        | người khác người lập bấm Xác nhận                              | người lập                                        |
 | đã hủy             | lập phiếu hủy cho một phiếu đã xác nhận                        | người lập và người xác nhận phiếu gốc            |
+| hàng đang tới      | phiếu gửi (chuyển hai bước) vừa xác nhận xuất                   | người nhận được hàng của chuyến (`scope_guard.get_receive_error`) |
+| nhận thiếu         | lần nhận hàng còn thiếu (vẫn đang đi hoặc hao hụt)              | người lập và người xác nhận phiếu gửi            |
 
 Luật chung:
 
@@ -30,7 +32,7 @@ from app.core.auth import get_perm_profile
 from app.core.privilege_escalation import system_admin_role_id
 from app.core.scoping import scope_condition
 from app.core.stock_codes import STOCK_DOC_TYPE_LABELS
-from app.modules.approval.permission_approvers import _narrowed_profile, _qualifying_role_ids
+from app.modules.approval.permission_approvers import ROW_SCOPES, _narrowed_profile
 from app.modules.notification.model import Notification
 
 from .model import StockDoc
@@ -110,9 +112,26 @@ def _covering_role_holders(db: Session, doc_id: int, role_ids: set[int], exclude
     return _covering_user_ids(db, doc_id, users, "approve", role_ids)
 
 
+def _can_confirm(db: Session, doc_id: int, user_ids: list[int]) -> list[int]:
+    """Lọc bằng CHÍNH luật nút Xác nhận (phase-02 mục 7.1, bản rà N6): phạm vi xem gộp cả kho đến, nên thủ kho kho đến thấy
+    phiếu gửi mà không xác nhận được; không báo họ *chờ xác nhận*."""
+    return [u.id for u in _load_active_users(db, user_ids) if is_doc_in_scope(db, doc_id, u, "approve")]
+
+
+def _confirm_role_ids(db: Session) -> set[int]:
+    """Vai trò có `stock_doc.approve` (trừ quản trị hệ thống). Khác `permission_approvers._qualifying_role_ids`: tính cả grant
+    *của mình* — thủ kho xác nhận phiếu ở kho mình bằng grant đó (phase-02 mục 7.3); `_can_confirm` lọc tiếp theo kho."""
+    from app.modules.role.model import Permission
+
+    admin_id = system_admin_role_id(db) or 0
+    return {row[0] for row in db.query(Permission.role_id).filter(
+        Permission.entity == ENTITY, Permission.can_approve.is_(True), Permission.scope.in_((*ROW_SCOPES, "own")),
+        Permission.role_id != admin_id).distinct()}
+
+
 def _approver_user_ids(db: Session, doc_id: int, creator_id: int) -> list[int]:
     """Người xác nhận được phiếu này (trừ người lập) theo vai trò thường; không ai thì quản trị hệ thống — xem đầu tệp."""
-    approvers = _covering_role_holders(db, doc_id, _qualifying_role_ids(db, ENTITY), creator_id)
+    approvers = _can_confirm(db, doc_id, _covering_role_holders(db, doc_id, _confirm_role_ids(db), creator_id))
     if approvers:
         return approvers
     admin_id = system_admin_role_id(db)
@@ -195,3 +214,51 @@ def notify_cancelled(db: Session, doc_id: int, actor, reversal_no: str, reason: 
         return _send(db, _readers(db, doc_id, receivers), title, body, get_doc_link(doc_id), actor.id, background_tasks)
 
     return _run_safely(db, doc_id, build)
+
+
+def notify_transit_incoming(db: Session, send_id: int, actor, background_tasks=None) -> int:
+    """Phiếu gửi vừa xác nhận xuất (phase-02 mục 3.2): báo người nhận được hàng của chuyến (thủ kho kho đến, hoặc quản lý kho có
+    phạm vi rộng khi thủ kho được gán cho công ty khác, mục 3.5)."""
+    from app.modules.catalog.model import Warehouse
+
+    from .scope_guard import get_receive_error
+    from .transit_service import is_send_doc
+    from .warehouse_tree import parent_site
+
+    def build() -> int:
+        send = db.get(StockDoc, send_id)
+        if not is_send_doc(send):
+            return 0
+        from app.modules.user.model import UserRole
+
+        role_ids = _confirm_role_ids(db)
+        holders = ({uid for (uid,) in db.query(UserRole.user_id).filter(UserRole.role_id.in_(role_ids))} if role_ids
+                   else set())
+        #  Luật nút *Nhận hàng* quyết người nhận chuông (thủ kho KHO ĐẾN), không phải phạm vi xác nhận của phiếu gửi.
+        receivers = [u.id for u in _load_active_users(db, holders - {actor.id}) if get_receive_error(db, send, u) is None]
+        dest = parent_site(db, db.get(Warehouse, send.dest_warehouse_id)) if send.dest_warehouse_id else None
+        source = parent_site(db, db.get(Warehouse, send.warehouse_id))
+        from .model import StockDocLine
+
+        count = db.query(StockDocLine.id).filter(StockDocLine.doc_id == send_id).count()
+        dest_name = dest.name if dest is not None else "kho đến"
+        title = f"Có hàng đang tới {dest_name}: {send.doc_no or send.code}"
+        body = (f"{send.doc_no or send.code}, {count} dòng, từ {source.name if source is not None else ''}, xuất "
+                f"{send.doc_date:%d/%m/%Y}. Bấm Nhận hàng khi hàng tới.")
+        return _send(db, receivers, title, body, get_doc_link(send_id), actor.id, background_tasks)
+
+    return _run_safely(db, send_id, build)
+
+
+def notify_transit_shortage(db: Session, send_id: int, actor, summary: str, background_tasks=None) -> int:
+    """Lần nhận hàng còn thiếu: báo người lập và người xác nhận phiếu gửi (phase-02 mục 6 bước 6). Không có giá."""
+    def build() -> int:
+        send = db.get(StockDoc, send_id)
+        if send is None:
+            return 0
+        title = f"Chuyến {send.doc_no or send.code} nhận thiếu"
+        body = f"{_actor_name(db, actor)} đã nhận hàng: {summary}"[:500]
+        receivers = {send.created_by, send.posted_by} - {actor.id, None, 0}
+        return _send(db, _readers(db, send_id, receivers), title, body, get_doc_link(send_id), actor.id, background_tasks)
+
+    return _run_safely(db, send_id, build)
