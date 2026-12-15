@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.3 | 15/12/2026 | agent điều phối (A1) | Nháp: chạy đủ 11/11 mục, 11 đạt; còn bốn lỗi nhỏ đang sửa (mục 3) | bao-CR-810 |
+| 0.4 | 15/12/2026 | agent điều phối (A1) | Hiệu lực: chạy đủ 11/11 mục, 11 đạt; 10 lỗi tìm được đã sửa và soát lại (mục 3); còn dọn dữ liệu thử (mục 4) | bao-CR-810 |
 
 Chạy sau khi phần duyệt vá xong lượt rà ([ra-ma-duyet-phieu-kho.md](../plans/261212-mo-hinh-kho-va-man-chi-tiet/reports/ra-ma-duyet-phieu-kho.md)).
 Thước đo: [phase-02](../plans/261212-mo-hinh-kho-va-man-chi-tiet/phase-02-chuyen-hai-buoc-va-mau-in.md) mục 6, 8, 11, 12, 13 và
@@ -79,10 +79,23 @@ Lỗi tìm được (đã giao):
 | B9 | Vừa | Hộp *Ghi lần nhận* ở màn Nhận hàng theo ĐMH cho chọn kho *Đang vận chuyển › Hàng đang đi đường*; danh sách kho chưa xếp | Agent 2 (máy chủ), Agent 3 (ô chọn) |
 | B10 | Nhẹ | Bản sửa F5: hai công ty trùng cả tên ngắn (*DEGO Holding*) nên nhãn vẫn giống nhau; phải dùng mã công ty | Agent 3 |
 
-Tình trạng sửa lúc 18:15: B2 đến B6 đã đẩy (97e0a5af6); B4 soát lại trên màn đạt, B6 chưa đạt (thành B10). B7 đã đẩy
-(bbf2e2c37), soát lại đạt. B1 đang làm (Agent 2). Lượt rà độc lập nhận 318c8bb72, còn hai ca mức nhẹ (H-a: người nhận lần cuối
-không gửi lại được khi chuyến xong mà chưa mở được phiên; H-b: hẹn Web Push có thể chạy sớm khi có SAVEPOINT), giao Agent 2 cùng lỗi
-đường *start-review* còn gác quyền duyệt.
+Tình trạng sửa lúc 19:00, mọi lỗi đã đóng:
+
+| Mã | Commit | Soát lại |
+|---|---|---|
+| B1 | e3e4030c6 | Trên màn: phiếu tay do chính mình lập không còn nút *Hủy phiếu* |
+| B2, B3, B5 | 97e0a5af6 | Bài kiểm của Agent 3 (chưa bấm lại trên màn) |
+| B4 | 97e0a5af6 | Trên màn: *Kho đến* ghi *Kho Lab Dego › Bao bì* |
+| B6, B10 | 97e0a5af6, d5f19e0cc | Trên màn: hai lựa chọn kèm mã *(DEGO)* và *(DEGO HOLDING)* |
+| B7 | bbf2e2c37 | Trên màn: bản in PN20187 in 0, không còn -0 |
+| B8 | ab1aedac6 | Bài kiểm của Agent 3 |
+| B9 | a6813a6c7, 72111c539, eb244b17e, a44d13717 (máy chủ); 523114ac4, 712feba4c (ô chọn) | Trên màn: ô *Kho nhận* có Kho cảng, không có Đang vận chuyển, Hủy, Kho tổng. Máy chủ chặn Kho tổng, Đang vận chuyển, kho con Giữ hộ, Hủy, kể cả lối đồng bộ ĐMH sang kho; dòng phần còn lại (giảm số nhận) vẫn trừ ra được. Rà độc lập nhận eb244b17e, 41/41 bài kiểm |
+
+Kho cảng nhận được hàng theo ĐMH (hàng nhập khẩu nhận ở cảng, tệp 01 dòng 238); A1 quyết theo thiết kế, sửa lại bản đầu của B9.
+
+Lượt rà độc lập phần duyệt: nhận 318c8bb72; nhận năm commit vá sau đó (a6813a6c7, 4e870c566 *start-review* gác bằng quyền đọc,
+b49f5c85c người nhận chuyến gửi lại được, fcce055fb Web Push chỉ đẩy khi giao dịch gốc commit, 72111c539), 39/39 bài kiểm đạt. Giới hạn
+đã biết: tin Web Push hẹn bên trong một SAVEPOINT mà SAVEPOINT đó cuộn thì vẫn được đẩy; hiện không nơi nào hẹn tin như vậy.
 
 ## 4. Dữ liệu thử cần dọn
 
