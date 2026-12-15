@@ -209,3 +209,55 @@ describe('Stock doc list (screen 5), transfer kinds (D15)', () => {
     expect(lastDocParams()).not.toHaveProperty('transfer_kind')
   })
 })
+
+describe('Stock doc list (screen 5), in-transit card and destination filter (phase-02 mục 3.4, 6)', () => {
+  const SITES = [
+    { id: 10, code: 'DEGOCT', name: 'DEGOCT', is_active: true, level: 1, warehouse_type: 1 },
+    { id: 20, code: 'AGRI', name: 'AGRI', is_active: true, level: 1, warehouse_type: 1 },
+    { id: 90, code: 'DVC', name: 'Đang vận chuyển', is_active: true, level: 1, warehouse_type: 4 },
+  ]
+
+  beforeEach(() => {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs') return Promise.resolve({ items: [DRAFT], total: 1, counts: { in_transit: 3 } })
+      if (url === '/api/warehouses') return Promise.resolve({ items: SITES, total: SITES.length })
+      return Promise.resolve({ items: [], total: 0 })
+    })
+  })
+
+  it('shows the in-transit count on the card and toggles the trip filter', async () => {
+    const user = userEvent.setup()
+    renderTable()
+    const card = await screen.findByRole('button', { name: 'Đang vận chuyển (3)' })
+    expect(card).toHaveAttribute('aria-pressed', 'false')
+    await user.click(card)
+    await waitFor(() => expect(lastDocParams()).toMatchObject({ transit_state: 1 }))
+    expect(lastDocParams()).not.toHaveProperty('status__in')
+    await user.click(screen.getByRole('button', { name: 'Đang vận chuyển (3)' }))
+    await waitFor(() => expect(lastDocParams()).not.toHaveProperty('transit_state'))
+  })
+
+  it('shows no number while the server has not counted yet', async () => {
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs' ? { items: [DRAFT], total: 1, counts: { in_transit: null } } : { items: [], total: 0 }),
+    )
+    renderTable()
+    expect(await screen.findByRole('button', { name: 'Đang vận chuyển' })).toBeInTheDocument()
+  })
+
+  it('filters trips by destination site, listing ordinary sites only', async () => {
+    const user = userEvent.setup()
+    renderTable('/inventory/docs?status=transit')
+    await user.click(await screen.findByRole('combobox', { name: 'Kho đến' }))
+    expect(screen.queryByRole('option', { name: 'Đang vận chuyển' })).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('option', { name: 'AGRI' }))
+    await waitFor(() => expect(lastDocParams()).toMatchObject({ transit_state: 1, dest_site_id: 20 }))
+  })
+
+  it('ignores a leftover destination in the URL outside transfers and trips', async () => {
+    renderTable('/inventory/docs?dest_site_id=20')
+    expect(await screen.findByText('Dego CT')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Kho đến' })).not.toBeInTheDocument()
+    expect(lastDocParams()).not.toHaveProperty('dest_site_id')
+  })
+})

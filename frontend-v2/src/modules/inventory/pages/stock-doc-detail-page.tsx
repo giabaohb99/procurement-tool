@@ -91,6 +91,7 @@ import type {
   TransitReceivePayload,
 } from '../types/stock-doc'
 import { buildActualQtyRows, usesActualQty } from '../utils/actual-qty'
+import { filterDestinationWarehouses, goesInTwoSteps } from '../utils/destination-warehouse'
 import {
   INTERNAL_SALE_REASON_CODES,
   POSTED_EDITABLE_FIELDS,
@@ -336,6 +337,12 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   //  Chỉ kho bật sổ kho sản xuất, không phải kho tổng, đang dùng mới nhận phiếu (máy chủ cũng chặn lúc xác nhận).
   const ledgerWarehouses = warehouses.filter((w) => w.uses_stock_ledger && !w.is_group && w.is_active)
   const warehouseOptions: SearchSelectOption[] = ledgerWarehouses.map((w) => ({ value: String(w.id), label: w.name, hint: w.code }))
+  //  Ô *Kho đến* (phase-02 mục 3.1, 5.4): không liệt kê kho con Hủy, Giữ hộ, kho hệ thống. Vào Hủy đi đường *Chuyển hủy* (mục 11).
+  const destinationOptions: SearchSelectOption[] = filterDestinationWarehouses(ledgerWarehouses).map((w) => ({
+    value: String(w.id),
+    label: w.name,
+    hint: w.code,
+  }))
   const companyOptions: SearchSelectOption[] = (companiesData?.items ?? []).map((c) => ({
     value: String(c.id),
     label: c.name,
@@ -368,6 +375,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const canPickPo = canSaveDraft && can('stock_doc', 'create') && allowsPoPick(reasonCode)
   const toWarehouse = warehouses.find((w) => w.id === header.to_warehouse_id)
   const toIsTransit = toWarehouse?.warehouse_type === WAREHOUSE_TYPE_CODE.TRANSIT
+  const twoSteps = isTransferDoc(docType) && isDraft && goesInTwoSteps(header.warehouse_id, header.to_warehouse_id, warehouses)
 
   const stockByLine = useMemo(() => mapPreviewByLine(dirty ? null : preview, header.warehouse_id), [dirty, preview, header.warehouse_id])
   const productCodeByLine = useMemo(
@@ -394,7 +402,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       return null
     }
     if (canSaveDraft && isTransferDoc(docType) && !header.to_warehouse_id) {
-      toast.error('Chọn kho nhận trước khi lưu phiếu chuyển')
+      toast.error('Chọn kho đến trước khi lưu phiếu chuyển')
       return null
     }
     if (canSaveDraft && noteMissing) {
@@ -835,14 +843,22 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
               )}
             </FieldBox>
             {show('to_warehouse_id') && (
-              <FieldBox label="Kho nhận" required={canSaveDraft}>
+              <FieldBox
+                label={toIsTransit ? 'Kho nhận' : 'Kho đến'}
+                required={canSaveDraft}
+                hint={
+                  twoSteps
+                    ? 'Đi hai bước: hàng sang Đang vận chuyển khi xác nhận xuất, vào kho đến khi thủ kho kho đến nhận.'
+                    : undefined
+                }
+              >
                 {fieldEditable('to_warehouse_id') ? (
                   <SearchSelect
                     value={header.to_warehouse_id ? String(header.to_warehouse_id) : ''}
                     onChange={(v) => patchHeader({ to_warehouse_id: v ? Number(v) : null })}
-                    options={withCurrent(warehouseOptions, header.to_warehouse_id, doc?.to_warehouse_name)}
-                    placeholder="Chọn kho nhận"
-                    ariaLabel="Kho nhận"
+                    options={withCurrent(destinationOptions, header.to_warehouse_id, doc?.to_warehouse_name)}
+                    placeholder="Chọn kho đến"
+                    ariaLabel="Kho đến"
                   />
                 ) : (
                   <ReadOnlyValue>{doc?.to_warehouse_name}</ReadOnlyValue>

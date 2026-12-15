@@ -54,4 +54,10 @@ describe('buildStockDocListParams', () => {
     expect(params).toMatchObject({ q: 'PN-01', date_from: '2026-12-01', date_to: '2026-12-31' })
     expect(buildStockDocListParams({ ...base, q: '   ' }, ALL)).not.toHaveProperty('q')
   })
+
+  it('filters by destination site only when one is picked, and never by a garbage id (phase-02 mục 6)', () => {
+    expect(buildStockDocListParams({ ...base, destSiteId: '20' }, 'all').dest_site_id).toBe(20)
+    expect(buildStockDocListParams({ ...base, destSiteId: 'all' }, 'all')).not.toHaveProperty('dest_site_id')
+    expect(buildStockDocListParams({ ...base, destSiteId: '2x' }, 'all')).not.toHaveProperty('dest_site_id')
+  })
 })
