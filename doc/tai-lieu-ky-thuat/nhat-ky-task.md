@@ -632,6 +632,17 @@ sau duyệt: ...* khi bấm *Sửa giá*.
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
+### bao-CR-810-du-lieu-in-phieu-kho | Dữ liệu in phiếu kho theo tám mẫu
+- status: xong phần máy chủ; trang in do giao diện dựng
+- date: 2026-12-15
+Đường lấy dữ liệu in phiếu kho chạy thật. Máy tự chọn mẫu theo loại phiếu (đề nghị xuất, nhập, chuyển, đưa vào chi phí, bán nội
+bộ, bộ phiếu xuất và nhập của chuyến giữa hai kho, chuyển hàng lỗi / chờ hủy, mẫu chung) và chỉ cho đổi sang các mẫu hợp lệ. Đầu
+trang là tên, địa chỉ, mã số thuế công ty của phiếu, không in thương hiệu; phiếu có dòng đổi thương hiệu thì thêm cột ghi
+*IDA → ABA*. Chuyến giữa hai kho in hai tờ: chưa nhận là bản đi đường, nhận rồi là bản lưu có số thực nhận. Ô ký thủ kho in người
+bấm xác nhận hoặc bấm nhận (cả quản lý nhận thay); một người giữ hai kho vẫn hai ô; ô kế toán, trưởng bộ phận lấy người đã duyệt
+trong lần gửi duyệt mới nhất. Người không có quyền xem tiền không nhận được giá; công tắc *In giá* mặc định tắt với chuyến giữa
+hai kho và nơi gia công. Mười một bài kiểm mới đạt.
+
 ### bao-CR-810-hdsd-vai-thu-kho | Bản nháp hướng dẫn giao việc thủ kho và người duyệt phiếu kho
 - status: nháp, chưa đưa lên Trung tâm trợ giúp
 - date: 2026-12-15
