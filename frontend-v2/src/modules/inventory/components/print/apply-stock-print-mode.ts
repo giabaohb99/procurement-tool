@@ -1,0 +1,334 @@
+import type { PrintMode } from '@/shared/print/print-modes'
+import { STOCK_PRINT_TEMPLATE_CODE } from '@/shared/constants/statuses'
+import { formatDate } from '@/shared/utils/format-date'
+import type {
+  StockDocPrint,
+  StockPrintCell,
+  StockPrintColumnKey,
+  StockPrintLine,
+  StockPrintSheet,
+} from './stock-print-types'
+
+/**
+ * Áp chế độ in và công tắc *In giá* lên dữ liệu máy chủ gửi (phase-02 mục 13.3, 13.8). Máy chủ luôn gửi đủ; ở đây chỉ xóa.
+ * Hàm thuần để bài kiểm dựng từng chế độ không cần vẽ trang.
+ */
+
+const TPL = STOCK_PRINT_TEMPLATE_CODE
+
+/** Cột tiền: bỏ khi không in giá. */
+const MONEY_COLUMNS: ReadonlySet<string> = new Set(['unit_cost', 'amount'])
+
+/** Mẫu thuế bỏ ghi chú dòng và các cột nội bộ của chuyến (mục 13.3). */
+const TAX_HIDDEN_COLUMNS: ReadonlySet<string> = new Set(['note', 'shortage_action_label', 'target_sub_name'])
+
+/** Cột cộng ở dòng *Tổng cộng*. */
+const SUM_COLUMNS: ReadonlySet<string> = new Set([
+  'qty_requested',
+  'qty',
+  'usable_qty',
+  'defect_qty',
+  'diff_qty',
+  'pack_qty',
+  'amount',
+])
+
+export type PrintColumnKind = 'index' | 'text' | 'qty' | 'price' | 'money' | 'date'
+
+export interface PrintColumnView {
+  key: string
+  label: string
+  kind: PrintColumnKind
+}
+
+const COLUMN_KIND: Record<string, PrintColumnKind> = {
+  no: 'index',
+  qty_requested: 'qty',
+  qty: 'qty',
+  usable_qty: 'qty',
+  defect_qty: 'qty',
+  diff_qty: 'qty',
+  pack_qty: 'qty',
+  unit_cost: 'price',
+  amount: 'money',
+  mfg_date: 'date',
+}
+
+const COLUMN_LABEL: Record<string, string> = {
+  no: 'STT',
+  product_code: 'Mã',
+  product_name: 'Tên hàng',
+  unit_name: 'ĐVT',
+  brand_label: 'Thương hiệu',
+  qty_requested: 'SL yêu cầu',
+  qty: 'SL thực xuất',
+  usable_qty: 'Nhận dùng được',
+  defect_qty: 'Nhận lỗi',
+  diff_qty: 'Chênh lệch',
+  shortage_action_label: 'Xử lý phần thiếu',
+  target_sub_name: 'Kho con nhận',
+  pack_qty: 'SL thùng',
+  lot_no: 'Số lô',
+  mfg_date: 'NSX',
+  unit_cost: 'Đơn giá',
+  amount: 'Thành tiền',
+  note: 'Ghi chú',
+}
+
+/** Nhãn cột theo mẫu (mục 13.6, 13.7): nhập ghi *SL thực nhập*, mẫu một cột số ghi *Số lượng*, bán nội bộ ghi giá bán. */
+function columnLabel(key: string, template: number): string {
+  if (key === 'qty') {
+    if (template === TPL.RECEIPT_REQUEST) return 'SL thực nhập'
+    if (template === TPL.TRANSFER_REQUEST || template === TPL.TRANSIT_PAIR || template === TPL.ISSUE_REQUEST) {
+      return 'SL thực xuất'
+    }
+    return 'Số lượng'
+  }
+  if (key === 'product_code' && (template === TPL.ISSUE_REQUEST || template === TPL.RECEIPT_REQUEST)) return 'Mã số'
+  if (template === TPL.INTERNAL_SALE && key === 'unit_cost') return 'Đơn giá bán'
+  if (template === TPL.INTERNAL_SALE && key === 'amount') return 'Thành tiền bán'
+  return COLUMN_LABEL[key] ?? key
+}
+
+export interface SheetOptions {
+  template: number
+  mode: PrintMode
+  /** Công tắc *In giá* đang bật và người in có quyền xem giá. */
+  showValue: boolean
+  hasBrandChange: boolean
+}
+
+/** Cột của một tờ sau khi áp chế độ, công tắc giá, cột thương hiệu (chỉ khi phiếu có dòng đổi, mục 13.4). */
+export function buildSheetColumns(sheet: StockPrintSheet, options: SheetOptions): PrintColumnView[] {
+  return sheet.columns
+    .filter((key) => options.showValue || !MONEY_COLUMNS.has(key))
+    .filter((key) => !options.mode.taxMode || !TAX_HIDDEN_COLUMNS.has(key))
+    .filter((key) => key !== 'brand_label' || options.hasBrandChange)
+    .map((key) => ({ key, label: columnLabel(key, options.template), kind: COLUMN_KIND[key] ?? 'text' }))
+}
+
+/** Giá trị thô một ô của dòng. */
+export function readLineValue(line: StockPrintLine, key: string): unknown {
+  return line[key as StockPrintColumnKey]
+}
+
+function toNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const num = Number(value)
+  return Number.isFinite(num) ? num : null
+}
+
+/**
+ * Dòng *Tổng cộng*: mỗi cột cộng được một số (trống khi cả cột trống, như cột *thực* của phiếu nháp). Cột `qty` lấy
+ * `total_qty`, cột `amount` lấy `total_amount` khi máy chủ gửi.
+ */
+export function buildColumnTotals(sheet: StockPrintSheet, columns: PrintColumnView[]): (number | null)[] {
+  return columns.map((column) => {
+    if (!SUM_COLUMNS.has(column.key)) return null
+    if (column.key === 'qty' && toNumber(sheet.total_qty) !== null) return toNumber(sheet.total_qty)
+    if (column.key === 'amount' && toNumber(sheet.total_amount) !== null) return toNumber(sheet.total_amount)
+    const values = sheet.lines.map((line) => toNumber(readLineValue(line, column.key))).filter((v) => v !== null)
+    return values.length ? values.reduce((sum, v) => sum + v, 0) : null
+  })
+}
+
+/** Ô ký có phải ô *Người lập* (không bao giờ in giờ, chủ dự án chốt 15/12). */
+function isCreatorCell(cell: StockPrintCell): boolean {
+  return cell.role.trim().toLowerCase().startsWith('người lập')
+}
+
+/**
+ * Ô ký theo chế độ (mục 13.3): *có chữ ký* in tên, ảnh, giờ; *không chữ ký* và *Mẫu thuế* xóa cả ba, giữ nhãn ô để ký tay.
+ * Ô *Người lập* không in giờ ở mọi chế độ, kể cả khi máy chủ lỡ gửi.
+ */
+export function applyCellsMode(cells: StockPrintCell[], mode: PrintMode): StockPrintCell[] {
+  const blank = mode.taxMode || !mode.showSignature
+  return cells.map((cell) => {
+    if (blank) return { ...cell, name: '', signature: '', signed_at: null }
+    return isCreatorCell(cell) ? { ...cell, signed_at: null } : cell
+  })
+}
+
+function withDraftMark(text: string, isDraft: boolean): string {
+  return isDraft && !text.includes('(nháp)') ? `${text} (nháp)` : text
+}
+
+/**
+ * Dòng *Số*: Mẫu thuế chỉ còn số phiếu chính (bỏ số các phiếu con); chế độ khác in dòng máy chủ gửi. Máy chủ có ghi sẵn
+ * chữ *Số:* hay không thì trang vẫn chỉ in một lần.
+ */
+export function buildNumberLine(data: StockDocPrint, sheet: StockPrintSheet, mode: PrintMode): string {
+  const docNumber = data.doc.doc_no || data.doc.code
+  const raw = mode.taxMode ? '' : sheet.number_line.replace(/^\s*Số\s*:\s*/i, '').trim()
+  return withDraftMark(raw || docNumber, data.doc.is_draft)
+}
+
+/** Dòng ngày đầu tờ: máy chủ gửi thì in nguyên, không thì *Ngày dd/mm/yyyy*; phiếu nháp thêm *(nháp)*. */
+export function buildDateLine(data: StockDocPrint, sheet: StockPrintSheet): string {
+  return withDraftMark(sheet.date_line || `Ngày ${formatDate(data.doc.doc_date)}`, data.doc.is_draft)
+}
+
+/** Dòng phụ dưới tiêu đề (*chuyến PC20140*): Mẫu thuế bỏ (mục 13.3). */
+export function buildSubtitle(sheet: StockPrintSheet, mode: PrintMode): string {
+  return mode.taxMode ? '' : sheet.subtitle
+}
+
+export interface InfoRow {
+  label: string
+  value: string
+}
+
+export interface InfoGroup {
+  /** Tiêu đề nhóm (mẫu 4: *I. Thông tin chung*). */
+  title?: string
+  rows: InfoRow[]
+}
+
+function joinParts(parts: (string | null | undefined)[], separator = ' · '): string {
+  return parts.filter((part) => part && part.trim()).join(separator)
+}
+
+/** Phần kho vật lý của nhãn *DEGOCT › Bao bì*. */
+function physicalOf(label: string): string {
+  return label.split('›')[0]?.trim() ?? ''
+}
+
+/**
+ * Khối thông tin đầu tờ theo mẫu (mục 13.6, 13.7). Mẫu thuế để trống dòng thông tin người (giữ nhãn) và chỉ in tên loại nhập
+ * xuất ở *Lý do* (mục 13.3).
+ */
+export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mode: PrintMode): InfoGroup[] {
+  const { doc, requester } = data
+  const tax = mode.taxMode
+  const person = (value: string) => (tax ? '' : value)
+  const reason = tax ? doc.reason_name : joinParts([doc.reason_name, doc.note])
+  const toLabel = sheet.to_label || data.to_label
+
+  switch (data.template) {
+    case TPL.TRANSIT_PAIR:
+      return [
+        {
+          rows: [
+            { label: 'Người lập', value: person(requester.name) },
+            { label: 'Bộ phận', value: person(requester.department) },
+            { label: 'Chức vụ', value: person(requester.position) },
+            { label: 'Phân loại', value: doc.reason_name },
+            { label: 'Kho xuất', value: data.from_label },
+            { label: 'Kho nhập', value: toLabel },
+            { label: 'Tài xế', value: doc.driver_name },
+            { label: 'Xe nhận', value: doc.vehicle_no },
+            { label: 'Lý do', value: reason },
+          ],
+        },
+      ]
+    case TPL.ISSUE_REQUEST:
+      return [
+        {
+          rows: [
+            { label: 'Họ tên người nhận hàng', value: doc.receiver_name },
+            { label: 'Địa chỉ giao', value: doc.delivery_address },
+            { label: 'Lý do xuất kho', value: reason },
+            { label: 'Xuất tại kho', value: data.from_label },
+          ],
+        },
+      ]
+    case TPL.RECEIPT_REQUEST:
+      return [
+        {
+          rows: [
+            {
+              label: 'Họ tên người giao hàng',
+              value: doc.deliverer_name || joinParts([doc.driver_name, doc.vehicle_no && `xe ${doc.vehicle_no}`]),
+            },
+            { label: 'Lý do nhập kho', value: reason },
+            { label: 'Nhập tại kho', value: toLabel },
+          ],
+        },
+      ]
+    case TPL.TRANSFER_REQUEST:
+      return [
+        {
+          rows: [
+            { label: 'Họ tên người đề nghị', value: person(requester.name) },
+            { label: 'Bộ phận', value: person(requester.department) },
+            { label: 'Chức vụ', value: person(requester.position) },
+            { label: 'Phân loại', value: doc.reason_name },
+            { label: 'Kho xuất', value: data.from_label },
+            { label: 'Kho nhập', value: toLabel },
+          ],
+        },
+      ]
+    case TPL.EXPENSE_REQUEST:
+      return [
+        {
+          title: 'I. Thông tin chung',
+          rows: [
+            { label: 'Người đề xuất', value: person(requester.name) },
+            { label: 'Chức vụ', value: person(requester.position) },
+            { label: 'Bộ phận', value: person(requester.department) },
+            { label: 'Trưởng phòng ban', value: '' },
+          ],
+        },
+        {
+          title: 'II. Mục đích và nội dung',
+          rows: [
+            { label: 'Nguyên nhân', value: doc.note },
+            { label: 'Thời gian', value: formatDate(doc.doc_date) },
+            { label: 'Nội dung', value: doc.cost_note },
+          ],
+        },
+      ]
+    case TPL.INTERNAL_SALE:
+      return [
+        {
+          rows: [
+            { label: 'Xuất bán cho', value: doc.counter_company_name },
+            { label: 'Kho xuất', value: data.from_label },
+            { label: 'Kho nhận', value: toLabel },
+          ],
+        },
+      ]
+    case TPL.SCRAP_TRANSFER:
+      return [
+        {
+          rows: [
+            { label: 'Kho vật lý', value: physicalOf(data.from_label) },
+            { label: 'Loại nhập xuất', value: doc.reason_name },
+            { label: 'Từ kho con', value: data.from_label },
+            { label: 'Sang kho con', value: toLabel },
+            { label: 'Lý do', value: reason },
+          ],
+        },
+      ]
+    default:
+      return [
+        {
+          rows: [
+            { label: 'Kho', value: joinParts([data.from_label, toLabel !== data.from_label ? toLabel : ''], ' → ') },
+            { label: 'Loại nhập xuất', value: doc.reason_name },
+            { label: 'Phiếu gốc', value: doc.source_code },
+            ...(tax ? [] : [{ label: 'Ghi chú', value: doc.note }]),
+          ],
+        },
+      ]
+  }
+}
+
+/** Dòng *Số chứng từ gốc kèm theo* ở chân mọi mẫu: `source_code` kèm `invoice_no`; trống thì để chấm viết tay. */
+export function buildSourceLine(data: StockDocPrint): string {
+  return joinParts([data.doc.source_code, data.doc.invoice_no && `HĐ ${data.doc.invoice_no}`]) || '..............................'
+}
+
+/** Ngày ở chân tờ, trên ô ký: phiếu nháp và tờ nhập của bản đi đường để chấm viết tay. */
+export function buildSignDateLine(data: StockDocPrint, sheet: StockPrintSheet): string {
+  const handwritten = data.doc.is_draft || (sheet.key === 'receipt' && data.doc.copy_kind === 2)
+  //  Đọc thẳng chuỗi `YYYY-MM-DD`: qua `new Date` thì múi giờ có thể lùi một ngày.
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(data.doc.doc_date ?? '')
+  if (handwritten || !match) return 'Ngày ..... tháng ..... năm 20.....'
+  return `Ngày ${Number(match[3])} tháng ${Number(match[2])} năm ${match[1]}`
+}
+
+/** Tờ có in dòng giá trị bằng chữ không: có cột tiền và có tổng. */
+export function hasAmountInWords(columns: PrintColumnView[], sheet: StockPrintSheet): boolean {
+  return columns.some((column) => column.key === 'amount') && toNumber(sheet.total_amount) !== null
+}
