@@ -144,7 +144,8 @@ export interface SubStockRow extends ProductCols {
   condition: number
   /** Công ty của dòng tồn: một kho con có thể giữ hàng của nhiều công ty, mỗi công ty một dòng. */
   company_id: number | null
-  lot_id?: number | null
+  /** Lô của dòng tồn; `null` là không theo lô. Máy chủ luôn gửi. */
+  lot_id: number | null
   lot_code: string
   /** Bộ `stock_owner`. */
   owner_type: number
