@@ -158,13 +158,17 @@ thành thẻ; hộp chiếm toàn màn.
 
 ## 7. Việc làm
 
-- [ ] Danh sách tên + hộp thêm tên + xuất; dựng khung trang chi tiết, **chụp ảnh 1440 + 390 gửi duyệt** (quyết 16)
-- [ ] Trang chi tiết: đầu tên, thẻ hồ sơ, bên, phạm vi
-- [ ] Bảng giấy, thêm, sửa, gia hạn, ngưng, xóa, bản quét
-- [ ] Mã đang gắn, gắn thêm mã, lịch sử
-- [ ] Tab Pháp lý trên trang mã, hộp đổi trạng thái pháp lý
-- [ ] Tab Giấy sắp hết hạn
-- [ ] Bài kiểm mục 6; ba cổng
+- [ ] Danh sách tên + hộp thêm tên + xuất; dựng khung trang chi tiết (đã làm); **ảnh 1440 + 390 gửi duyệt (quyết 16): đã chụp, chờ anh Được duyệt** (bộ ảnh cuối ở `$CLAUDE_JOB_DIR/tmp/cr824-1c-final-*.png`: `list-`, `detail-`, `docs-`, `renew-`, `expiring-`, `product-legal-` mỗi loại hậu tố `1440` và `390`)
+- [x] Trang chi tiết: đầu tên, thẻ hồ sơ, bên, phạm vi
+- [x] Bảng giấy, thêm, sửa, gia hạn, ngưng, xóa, bản quét
+- [x] Mã đang gắn, gắn thêm mã, lịch sử
+- [x] Tab Pháp lý trên trang mã, hộp đổi trạng thái pháp lý
+- [x] Tab Giấy sắp hết hạn
+- [x] Bài kiểm mục 6; ba cổng
+
+Ghi chú làm 1c: kiểm pháp lý dùng `useQuery` (tab dựng lười nên chạy khi mở tab); danh sách lọc loại, đang dùng, tìm chữ (lọc theo bên, phạm vi, tình trạng hạn, công ty chờ BE-3); cột *Bản quét* của bảng giấy là nút, chưa có số tệp (cần máy chủ trả `scan_count`); danh sách mã đang gắn chưa có cột thương hiệu (máy chủ chưa trả tên).
+
+**Nợ backend (rà mã 1c, chưa đổi ở CR này):** `POST /api/legal-records/{rid}/documents` kèm `replaces_id` chỉ đòi `legal_name.create` nhưng ngưng giấy cũ (việc của `write`); bước tải bản quét lại cần `write`. Giao diện hiện đòi cả hai: người chỉ có `create` thấy mục *Gia hạn* mờ kèm câu giải thích. **Câu mở cho chủ CR-812:** có chủ ý để `create` đủ ngưng giấy cũ không? Nếu không thì backend đòi thêm `write` khi có `replaces_id`. Gia hạn bắt buộc ngày hết hạn hoặc Vô hạn (giao diện chặn).
 
 ## 8. Xong khi
 

@@ -1,4 +1,4 @@
-import { CalendarClock, ClipboardCheck, Factory, FileText, Layers, LayoutDashboard, Package, Ruler, Users } from 'lucide-react'
+import { CalendarClock, ClipboardCheck, Factory, FileText, Layers, LayoutDashboard, Package, Ruler, Scale, Users } from 'lucide-react'
 
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -62,6 +62,14 @@ export const productionModule: ErpModule = {
       entity: 'bom',
       hidden: true,
       breadcrumbOwnLabel: true,
+      group: 'Danh mục',
+    },
+    {
+      //  duoc-CR-824 (đợt 1c): mục này là cái GÁC `/production/legal-names` và `/:id` (gác điều hướng mặc định mở): thiếu `legal_name.read` thì không có mục và gõ thẳng bị chặn.
+      label: 'Tên pháp lý',
+      path: appRoutes.production.legalNames,
+      icon: Scale,
+      entity: 'legal_name',
       group: 'Danh mục',
     },
     {
@@ -131,6 +139,18 @@ export const productionModule: ErpModule = {
       path: `${appRoutes.production.boms}/:id`,
       lazy: async () => ({
         Component: (await import('./pages/bom-detail-page')).BomDetailPage,
+      }),
+    },
+    {
+      path: appRoutes.production.legalNames,
+      lazy: async () => ({
+        Component: (await import('./pages/legal-name-list-page')).LegalNameListPage,
+      }),
+    },
+    {
+      path: `${appRoutes.production.legalNames}/:id`,
+      lazy: async () => ({
+        Component: (await import('./pages/legal-name-detail-page')).LegalNameDetailPage,
       }),
     },
     {

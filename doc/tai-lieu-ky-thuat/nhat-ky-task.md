@@ -132,6 +132,23 @@ Chưa làm: định mức (P7b, chờ phòng Sản xuất chốt sheet nguồn) 
 Mã nguồn: backend/app/modules/production_data_loader/; kế hoạch ở doc/erp/san-xuat/plans/261214-san-pham-p7-script-nap-duoc-cr-822/. Dữ liệu thật và báo cáo lệch nằm ngoài kho mã.
 Commit: nhánh feature-product.
 
+## duoc-CR-824-san-pham-p9-dot-1c | Sản xuất: đợt 1c của P9 phần Sản phẩm, màn Tên pháp lý và tab Pháp lý trên mã
+- status: dang-lam
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phòng Pháp lý cần nhập tên pháp lý, hồ sơ, giấy tờ ngay trong ERP thay cho sheet pháp lý sản phẩm, và xem tình trạng pháp lý ngay trên trang mã.
+
+**Đã làm**
+- Màn Tên pháp lý trong menu Sản xuất (gác quyền đọc): danh sách theo tên lọc loại, đang dùng, tìm chữ, xếp và phân trang tại máy chủ, xuất Excel đúng bộ lọc đang xem; tab Giấy sắp hết hạn lọc theo số ngày, tình trạng, loại giấy, chỉ hồ sơ đang kinh doanh, bấm dòng mở đúng hồ sơ và tô giấy đó. Màn Hạn giấy tờ nơi gia công của anh Bảo không bị sửa.
+- Trang một tên: thêm, sửa, ngưng, xóa tên; thẻ từng hồ sơ với các bên, phạm vi (rỗng hiện Không giới hạn), giấy tờ; thêm, sửa, ngưng, xóa giấy; Gia hạn hai bước (giấy mới rồi bản quét, giấy cũ ngưng cùng giao dịch); bản quét tải qua đường riêng tư, không lộ địa chỉ kho; tab Mã đang gắn, gắn thêm mã, Lịch sử. Lỗi máy chủ hiện nguyên câu, bấm đúp chỉ gửi một lần.
+- Tab Pháp lý trên trang mã: tên đang gắn, gắn, đổi, bỏ tên, nhãn tình trạng giấy tờ kèm câu cảnh báo, nút đổi trạng thái pháp lý gác quyền sửa.
+- Mở trang ở bản chạy thật dưới 0,4 giây kể cả tên có 200 giấy; danh sách 300 tên 0,35 giây.
+
+Chưa làm: lọc danh sách theo bên, phạm vi, công ty nhận hóa đơn chờ đường API theo hồ sơ (BE-3); chưa có số tệp bản quét trên dòng giấy; chưa commit, chờ rà mã.
+Mã nguồn: frontend-v2/src/modules/production/ (pages/legal-name-*, components/legal-*, product-legal-*, hooks/use-legal-*, api/legal-api.ts, utils/legal-*). Kế hoạch ở doc/erp/san-xuat/plans/261215-san-pham-p9-man-hinh-duoc-cr-824/phase-03-phap-ly.md.
+Commit: chưa.
+
 ## duoc-CR-824-san-pham-p9-dot-1b | Sản xuất: đợt 1b của P9 phần Sản phẩm, biểu mẫu lập và sửa bản định mức
 - status: dang-lam
 - date: 2026-12-15

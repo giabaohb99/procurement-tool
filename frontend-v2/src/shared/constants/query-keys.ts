@@ -220,6 +220,19 @@ export const queryKeys = {
     processorDue: (params?: Record<string, unknown>) => ['production', 'processor', 'due', params ?? {}] as const,
     legalExpiring: (params?: Record<string, unknown>) =>
       ['production', 'processor', 'legal-expiring', params ?? {}] as const,
+    /**
+     * Tên pháp lý, hồ sơ, giấy tờ (duoc-CR-824, đợt 1c). Một GỐC chung `allLegal`: mọi thao tác ghi làm mới gốc này
+     * (danh sách tên, chi tiết, giấy sắp hết hạn, kiểm pháp lý của mã) để các màn không lệch nhau.
+     */
+    allLegal: ['production', 'legal'] as const,
+    legalNames: (params?: Record<string, unknown>) => ['production', 'legal', 'names', params ?? {}] as const,
+    legalName: (id: number) => ['production', 'legal', 'name', id] as const,
+    legalNameProducts: (id: number, params?: Record<string, unknown>) =>
+      ['production', 'legal', 'name-products', id, params ?? {}] as const,
+    legalDocsExpiring: (params?: Record<string, unknown>) => ['production', 'legal', 'expiring', params ?? {}] as const,
+    legalCheck: (productId: number) => ['production', 'legal', 'check', productId] as const,
+    legalNamePicker: (keyword: string) => ['production', 'legal', 'name-picker', keyword] as const,
+    legalRefOptions: (kind: 'brands' | 'companies' | 'processors') => ['production', 'legal', 'ref-options', kind] as const,
   },
   hr: {
     all: ['hr'] as const,

@@ -1,6 +1,7 @@
 import type { CrudTab } from '@/shared/crud'
 import { ProductBomTab } from '../components/product-bom-tab'
 import { prefetchProductBoms } from '../hooks/use-boms'
+import { ProductLegalTab } from '../components/product-legal-tab'
 import { ProductSupplierCodeTab } from '../components/product-supplier-code-tab'
 import { ProductHistoryTimeline } from '../components/product-history-timeline'
 import type { Product } from '../types/product'
@@ -27,6 +28,13 @@ export const PRODUCT_P4_P6_TABS: CrudTab<Product>[] = [
     // Đọc cặp mã gác `bom.read` HOẶC `supplier.read` (một trong hai); `permission` chỉ nhận một khóa nên dùng `showWhen`.
     showWhen: (_product, can) => can('bom', 'read') || can('supplier', 'read'),
     render: (product) => <ProductSupplierCodeTab productId={product.id} productCode={product.code} stockUnitName={product.unit ?? ''} />,
+  },
+  {
+    //  Tab Pháp lý (duoc-CR-824, đợt 1c): thiếu `legal_name.read` thì KHÔNG có tab (không để mở ra rồi ăn câu *chưa được cấp quyền*).
+    key: 'legal',
+    label: 'Pháp lý',
+    permission: { entity: 'legal_name', action: 'read' },
+    render: (product) => <ProductLegalTab product={product} />,
   },
   {
     key: 'change-history',

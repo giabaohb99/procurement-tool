@@ -64,7 +64,7 @@ Anh Được cho phép làm **backend nhỏ cần cho P9** trong CR-824: chỉ *
 | BE-7 | Xuất danh mục Sản phẩm nhận bộ lọc kể cả `item_role` (khối `product` ở `export_log/registry.py` ghim 0, 1, 2) | Đợt 3 | Chưa giao | 0,5 ngày |
 | BE-8 | Dòng `where-used` thêm `processor_name`, `unit_name` | Đợt 2 (không chặn) | Chưa giao | 0,25 ngày |
 
-Không xin: ô chọn tên pháp lý rút gọn cho `product.read`; tra ngược nhiều tầng; xuất B12; trả lỗi 400 có cấu trúc (422 đã có `details[].loc`). Giới hạn chưa sửa:
+Nợ BE (rà 1c): gia hạn giấy chỉ đòi `legal_name.create` dù ngưng giấy cũ; hỏi chủ CR-812 (xem phase-03). Không xin: ô chọn tên pháp lý rút gọn cho `product.read`; tra ngược nhiều tầng; xuất B12; trả lỗi 400 có cấu trúc (422 đã có `details[].loc`). Giới hạn chưa sửa:
 FastAPI gửi `Decimal` thành **số JSON** (`0.1`, `1e-07`, `1000000000000.0`), giá trị trên 15 chữ số có nghĩa bị làm tròn ngay ở đường đọc; số thật của phòng dưới
 10 chữ số nên không sửa trong CR này (quyết 7).
 

@@ -59,3 +59,38 @@ describe('production module: trang bản định mức (duoc-CR-824)', () => {
     expect(labels(allow(['legal_name', 'read']))).toContain('Tổng quan')
   })
 })
+
+describe('production module: màn Tên pháp lý (duoc-CR-824, đợt 1c)', () => {
+  const listUrl = appRoutes.production.legalNames
+  const detailUrl = appRoutes.production.legalNameDetail(1)
+
+  it('mục menu Tên pháp lý chỉ hiện với legal_name.read', () => {
+    expect(labels(allow(['legal_name', 'read']))).toContain('Tên pháp lý')
+    expect(labels(allow(['product', 'read'], ['bom', 'read']))).not.toContain('Tên pháp lý')
+  })
+
+  it('gõ thẳng /production/legal-names và /production/legal-names/1 không có legal_name.read thì bị chặn (gác điều hướng mặc định mở)', () => {
+    const can = allow(['product', 'read'], ['bom', 'read'], ['legal_name', 'create'])
+    expect(canAccessRoute(productionModule, listUrl, can)).toBe(false)
+    expect(canAccessRoute(productionModule, detailUrl, can)).toBe(false)
+  })
+
+  it('có legal_name.read thì vào được cả danh sách lẫn trang một tên', () => {
+    const can = allow(['legal_name', 'read'])
+    expect(canAccessRoute(productionModule, listUrl, can)).toBe(true)
+    expect(canAccessRoute(productionModule, detailUrl, can)).toBe(true)
+  })
+
+  it('đã đăng ký cả hai route và quyền sửa / xuất không thay quyền đọc', () => {
+    const paths = productionModule.routes.map((r) => r.path)
+    expect(paths).toContain(listUrl)
+    expect(paths).toContain(`${listUrl}/:id`)
+    expect(canAccessRoute(productionModule, listUrl, allow(['legal_name', 'write'], ['legal_name', 'export']))).toBe(false)
+  })
+
+  it('người chỉ có product.read không thấy mục Tên pháp lý (dù mở được trang mã)', () => {
+    const can = allow(['product', 'read'])
+    expect(labels(can)).not.toContain('Tên pháp lý')
+    expect(canAccessRoute(productionModule, appRoutes.production.products, can)).toBe(true)
+  })
+})

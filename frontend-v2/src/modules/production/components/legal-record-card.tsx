@@ -1,0 +1,138 @@
+import { ExternalLink, MoreHorizontal, Pencil } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+
+import { extractErrorMessage } from '@/core/api'
+import { usePermission } from '@/core/authorization/use-permission'
+import { Button } from '@/shared/ui/button'
+import { Card } from '@/shared/ui/card'
+import { confirm } from '@/shared/ui/confirm-dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
+import { useLegalMutations } from '../hooks/use-legal-mutations'
+import { useLegalRefOptions } from '../hooks/use-legal-ref-options'
+import type { LegalRecord } from '../types/legal'
+import { LegalPartiesDialog } from './legal-parties-dialog'
+import { LegalRecordDocumentsSection } from './legal-record-documents-section'
+import { LegalRecordFormDialog } from './legal-record-form-dialog'
+import { LegalPartiesSection, LegalScopesSection } from './legal-record-sections'
+import { LegalScopesDialog } from './legal-scopes-dialog'
+import { ExpiryStateBadge } from './legal-state-badge'
+
+type RecordDialog = 'edit' | 'parties' | 'scopes' | null
+
+function Info({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="break-words text-sm">{children || <span className="text-muted-foreground">Chưa ghi</span>}</dd>
+    </div>
+  )
+}
+
+/**
+ * Thẻ một hồ sơ pháp lý (phase 03 mục 3.4, 3.5): đầu thẻ (số hồ sơ, tình trạng kinh doanh, hình thức sở hữu, tình trạng hạn của cả hồ sơ),
+ * thông tin, các bên, phạm vi, giấy tờ. Nút Sửa và menu *Ngưng / Xóa* gác theo `legal_name.write` / `delete`. Xóa hỏi lại và nói rõ
+ * số bên, giấy tờ, phạm vi, tệp bản quét đi theo. Có `id="record-<id>"` để màn *Giấy sắp hết hạn* cuộn tới.
+ */
+export function LegalRecordCard({ record, highlightDocId }: { record: LegalRecord; highlightDocId?: number | null }) {
+  const { can } = usePermission()
+  const { updateRecord, removeRecord } = useLegalMutations()
+  const refs = useLegalRefOptions(record.invoice_in_company_id !== null)
+  const [dialog, setDialog] = useState<RecordDialog>(null)
+  const canWrite = can('legal_name', 'write')
+  const canDelete = can('legal_name', 'delete')
+  const invoiceCompany = record.invoice_in_company_id
+    ? (refs.companyOptions.find((o) => o.value === String(record.invoice_in_company_id))?.label ?? `Công ty #${record.invoice_in_company_id}${can('company', 'read') ? '' : ' (không đủ quyền xem tên)'}`)
+    : ''
+
+  const toggleActive = async () => {
+    const stopping = record.is_active
+    const ok = await confirm({
+      title: stopping ? 'Ngưng hồ sơ?' : 'Dùng lại hồ sơ?',
+      message: stopping ? `Hồ sơ số ${record.record_no} ngưng thì không còn tính khi kiểm pháp lý của mã và không được nhắc hạn.` : `Hồ sơ số ${record.record_no} sẽ tính lại khi kiểm pháp lý.`,
+      confirmLabel: stopping ? 'Ngưng hồ sơ' : 'Dùng lại',
+      tone: stopping ? 'danger' : 'default',
+    })
+    if (!ok) return
+    try {
+      await updateRecord.mutateAsync({ id: record.id, body: { is_active: !stopping } })
+      toast.success(stopping ? 'Đã ngưng hồ sơ' : 'Đã dùng lại hồ sơ')
+    } catch (error) {
+      toast.error(extractErrorMessage(error))
+    }
+  }
+  const remove = async () => {
+    const ok = await confirm({
+      title: 'Xóa hồ sơ?',
+      message: `Xóa hồ sơ số ${record.record_no} kéo theo ${record.parties.length} bên, ${record.documents.length} giấy tờ (kèm bản quét), ${record.scopes.length} dòng phạm vi. Không hoàn tác được. Muốn giữ lịch sử thì dùng Ngưng.`,
+      confirmLabel: 'Xóa hồ sơ',
+    })
+    if (!ok) return
+    try {
+      await removeRecord.mutateAsync(record.id)
+      toast.success('Đã xóa hồ sơ')
+    } catch (error) {
+      toast.error(extractErrorMessage(error))
+    }
+  }
+
+  return (
+    <Card id={`record-${record.id}`} className={record.is_active ? 'scroll-mt-24 gap-4 p-4' : 'scroll-mt-24 gap-4 p-4 opacity-70'}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h3 className="text-base font-semibold">Hồ sơ số {record.record_no}</h3>
+          <span className="text-sm text-muted-foreground">{record.biz_status_label} · {record.ownership_type_label}</span>
+          {record.is_active ? <ExpiryStateBadge state={record.state} label={record.state_label} /> : <span className="text-xs text-muted-foreground">Hồ sơ ngưng</span>}
+        </div>
+        {(canWrite || canDelete) && (
+          <div className="flex items-center gap-1">
+            {canWrite && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setDialog('edit')}>
+                <Pencil className="size-3.5" />
+                Sửa hồ sơ
+              </Button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="icon" aria-label={`Thao tác hồ sơ số ${record.record_no}`}>
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {canWrite && <DropdownMenuItem onSelect={() => void toggleActive()}>{record.is_active ? 'Ngưng hồ sơ' : 'Dùng lại hồ sơ'}</DropdownMenuItem>}
+                {canDelete && (
+                  <>
+                    {canWrite && <DropdownMenuSeparator />}
+                    <DropdownMenuItem variant="destructive" onSelect={() => void remove()}>Xóa hồ sơ</DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
+      </div>
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Info label="Cách có hàng">{record.supply_mode_label}</Info>
+        <Info label="Công ty nhận hóa đơn">{invoiceCompany}</Info>
+        <Info label="Đường dẫn hồ sơ">
+          {/^https?:\/\//i.test(record.document_url) ? (
+            <a href={record.document_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+              Mở liên kết <ExternalLink className="size-3" />
+            </a>
+          ) : (
+            record.document_url
+          )}
+        </Info>
+        <Info label="Ghi chú">{record.note}</Info>
+      </dl>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <LegalPartiesSection parties={record.parties} onEdit={canWrite ? () => setDialog('parties') : undefined} />
+        <LegalScopesSection scopes={record.scopes} onEdit={canWrite ? () => setDialog('scopes') : undefined} />
+      </div>
+      <LegalRecordDocumentsSection record={record} highlightId={highlightDocId} />
+      {dialog === 'edit' && <LegalRecordFormDialog nameId={record.legal_name_id} record={record} onClose={() => setDialog(null)} />}
+      {dialog === 'parties' && <LegalPartiesDialog record={record} onClose={() => setDialog(null)} />}
+      {dialog === 'scopes' && <LegalScopesDialog record={record} onClose={() => setDialog(null)} />}
+    </Card>
+  )
+}
