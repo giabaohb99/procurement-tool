@@ -69,6 +69,10 @@ def _is_draft(doc: StockDoc) -> bool:
     return int(doc.status) == int(StockDocStatus.DRAFT)
 
 
+def _is_cancelled(doc: StockDoc) -> bool:
+    return int(doc.status) == int(StockDocStatus.CANCELLED)
+
+
 def _number(doc: StockDoc) -> str:
     return doc.doc_no or doc.code or ""
 
@@ -118,7 +122,7 @@ def templates_for(db: Session, doc: StockDoc) -> list[int]:
 # ── Đầu trang, người đề nghị, công tắc *In giá* ──────────────────────────────────────────────────────────────────────
 
 def _company(db: Session, company_id: int | None) -> dict:
-    row = db.get(Company, company_id) if company_id else None
+    row = db.get(Company, company_id) if company_id is not None else None     # id 0 là công ty thật (Dego Organic)
     if row is None:
         return {"name": "", "address": "", "tax_code": ""}
     return {"name": row.name or "", "address": row.address or "", "tax_code": row.tax_code or ""}
@@ -182,6 +186,45 @@ def _has_brand_change(lines: list[StockDocLine]) -> bool:
     return any(ln.to_brand_id and ln.to_brand_id != ln.brand_id for ln in lines)
 
 
+def _sale_amount(ln: StockDocLine):
+    """Thành tiền bán: số đã lưu, không có thì số lượng × giá bán (như màn chi tiết)."""
+    if ln.sale_amount is not None:
+        return ln.sale_amount
+    if ln.sale_price is None:
+        return None
+    return (_dec(ln.qty) * _dec(ln.sale_price)).quantize(Decimal("0.01"))
+
+
+def _effect_sign(doc: StockDoc) -> int:
+    """Chiều tồn của phiếu nhập / xuất (+1 vào, -1 ra; phiếu hủy đảo chiều phiếu gốc); phiếu chuyển 0 (không ghi dấu)."""
+    flip = -1 if doc.reverses_doc_id else 1
+    doc_type = int(doc.doc_type)
+    if doc_type == int(StockDocType.RECEIPT):
+        return flip
+    if doc_type == int(StockDocType.ISSUE):
+        return -flip
+    return 0
+
+
+def _sign_generic(row: dict, ln: StockDocLine, doc: StockDoc) -> None:
+    """Mẫu 8 *Số lượng (có dấu)*: số lượng và thành tiền theo chiều tồn. Phiếu điều chỉnh lưu số lượng có dấu nhưng thành tiền
+    trị tuyệt đối (dòng chỉ đổi giá trị thì tiền đã đúng dấu); phiếu nhập, xuất, phiếu hủy lưu số dương."""
+    amount = _dec(ln.amount) if ln.amount is not None else None
+    if int(doc.doc_type) == int(StockDocType.ADJUSTMENT):
+        qty = _dec(ln.qty) * (-1 if doc.reverses_doc_id else 1)
+        if qty and amount is not None:
+            amount = abs(amount) * (1 if qty > 0 else -1)
+    else:
+        sign = _effect_sign(doc)
+        if not sign:
+            return
+        qty = abs(_dec(ln.qty)) * sign
+        amount = abs(amount) * sign if amount is not None else None
+    row["amount"] = amount
+    if row["qty"] is not None:
+        row["qty"] = qty
+
+
 def _line(cat: _Catalog, ln: StockDocLine, no: int, doc: StockDoc, *, draft: bool) -> dict:
     lot_no, mfg = cat.lots.get(ln.lot_id, ("", None))
     qty = _dec(ln.qty)
@@ -193,7 +236,8 @@ def _line(cat: _Catalog, ln: StockDocLine, no: int, doc: StockDoc, *, draft: boo
         "qty_requested": ln.qty_requested if ln.qty_requested is not None else qty,
         "qty": None if draft else qty,                     # phiếu nháp: cột thực để trống viết tay
         "pack_qty": ln.pack_qty, "lot_no": lot_no or "", "mfg_date": mfg,
-        "unit_cost": ln.unit_cost, "amount": ln.amount, "sale_price": ln.sale_price, "sale_amount": ln.sale_amount,
+        "unit_cost": ln.unit_cost, "amount": ln.amount, "sale_price": ln.sale_price,
+        "sale_amount": _sale_amount(ln),
         "request_date": doc.doc_date,                  # mẫu 5: phiếu đề nghị là tờ yêu cầu, dòng không có ngày riêng
         "note": ln.note or "",
     }
@@ -251,21 +295,26 @@ def _pair_cells(db: Session, maker_doc: StockDoc, send: StockDoc | None, receipt
 
 
 def _receipt_lines_from_send(db: Session, send: StockDoc, cat: _Catalog, receipts: list[StockDoc], labels: dict,
-                             *, received: bool) -> list[dict]:
+                             *, received: bool, draft: bool) -> list[dict]:
     """Tờ phiếu nhập kho in từ phiếu gửi: một dòng mỗi dòng gửi, số nhận cộng mọi phiếu nhận, hao hụt của chuyến."""
     from .transit_service import send_line_states
 
     states = send_line_states(db, send)
+    by_product: dict[int, list[int]] = {}
+    for state in states.values():
+        by_product.setdefault(state.line.product_id, []).append(state.line.id)
     target_of: dict[int, list[str]] = {}
     for rec in receipts:
-        for ref_id in {ln.ref_line_id for ln in _doc_lines(db, rec) if ln.ref_line_id}:
-            name = labels.get(rec.to_warehouse_id, "")
-            if name and name not in target_of.setdefault(ref_id, []):
-                target_of[ref_id].append(name)
+        name = labels.get(rec.to_warehouse_id, "")
+        for rln in _doc_lines(db, rec):
+            #  Phiếu nhận cũ lập tay không trỏ dòng gửi: gắn theo mã hàng.
+            for ref_id in ([rln.ref_line_id] if rln.ref_line_id else by_product.get(rln.product_id, [])):
+                if name and name not in target_of.setdefault(ref_id, []):
+                    target_of[ref_id].append(name)
     out = []
     for no, state in enumerate(states.values(), start=1):
         ln = state.line
-        row = _line(cat, ln, no, send, draft=False)
+        row = _line(cat, ln, no, send, draft=draft)         # phiếu gửi nháp: cột thực để trống như tờ xuất
         got = state.received + state.defect
         if received:
             action = (TransitShortageAction.LOSS if state.lost > 0
@@ -323,7 +372,11 @@ def _pair_sheets(db: Session, doc: StockDoc, ctx: dict) -> tuple[list[dict], int
     #  Kho con nhận thật của từng phiếu nhận (*AGRI › Hàng DEGO; AGRI › Lỗi*): tên tra thêm, đầu đường chỉ tra kho của phiếu gửi.
     ctx["labels"].update(warehouse_labels(db, {d.to_warehouse_id for d in receipts}))
     draft = _is_draft(send)
-    copy_kind = None if draft else int(StockPrintCopyKind.ARCHIVE if receipts else StockPrintCopyKind.IN_TRANSIT)
+    closed = bool(receipts or losses)                  # chuyến chỉ có hao hụt (mất hết dọc đường) cũng đã khép
+    if draft or _is_cancelled(send):                   # phiếu gửi đã hủy: không còn hàng đi đường
+        copy_kind = None
+    else:
+        copy_kind = int(StockPrintCopyKind.ARCHIVE if closed else StockPrintCopyKind.IN_TRANSIT)
     footer = IN_TRANSIT_FOOTER if copy_kind == int(StockPrintCopyKind.IN_TRANSIT) else ""
     signers = sig.review_signers(db, send.id)
     cells = _pair_cells(db, send, send, receipts, signers)
@@ -339,7 +392,7 @@ def _pair_sheets(db: Session, doc: StockDoc, ctx: dict) -> tuple[list[dict], int
     if losses:
         related.append("hao hụt: " + ", ".join(_number(d) for d in losses))
     dates = []
-    for d in receipts:
+    for d in receipts or losses:
         if _day(d.doc_date) not in dates:
             dates.append(_day(d.doc_date))
     targets = []
@@ -351,9 +404,9 @@ def _pair_sheets(db: Session, doc: StockDoc, ctx: dict) -> tuple[list[dict], int
                      related_line=" · ".join(related),
                      date_line=", ".join(dates) if dates else "Ngày nhận: ..../..../........",
                      to_label="; ".join(targets) or dest_label, footer_line=footer,
-                     receive_note="; ".join(d.note for d in receipts if (d.note or "").strip()),
+                     receive_note="; ".join(dict.fromkeys(d.note.strip() for d in receipts if (d.note or "").strip())),
                      columns=_columns(RECEIPT_SHEET_COLUMNS, brand_change=ctx["has_brand_change"], show_value=show),
-                     lines=_receipt_lines_from_send(db, send, cat, receipts, ctx["labels"], received=bool(receipts)),
+                     lines=_receipt_lines_from_send(db, send, cat, receipts, ctx["labels"], received=closed, draft=draft),
                      signature_cells=cells)
     return [_finish_sheet(issue, show_value=show), _finish_sheet(receipt, show_value=show)], copy_kind
 
@@ -440,6 +493,9 @@ def _single_sheet(db: Session, template: int, doc: StockDoc, ctx: dict) -> dict:
                    columns=_columns(COLUMNS[template], brand_change=brand_change, show_value=ctx["show_value"]),
                    lines=[_line(cat, ln, no, doc, draft=draft) for no, ln in enumerate(lines, start=1)],
                    signature_cells=_single_cells(db, template, doc, send))
+    if template == T.GENERIC:
+        for row, ln in zip(sheet["lines"], lines):
+            _sign_generic(row, ln, doc)
     return _finish_sheet(sheet, show_value=ctx["show_value"])
 
 
@@ -454,9 +510,13 @@ def build_print(db: Session, doc: StockDoc, template: int | None, show_value: bo
     if chosen not in allowed:
         raise HTTPException(400, TEMPLATE_NOT_ALLOWED)
     send = doc if int(doc.transfer_kind or 0) == int(TransferKind.SEND) and not doc.reverses_doc_id else send_of(db, doc)
-    from_id = send.warehouse_id if (send is not None and send.id != doc.id) else doc.warehouse_id
+    is_issue = int(doc.doc_type) == int(StockDocType.ISSUE)
+    #  Phiếu nhận: kho đi của chuyến. Phiếu hao hụt: kho con Đang vận chuyển mà nó thực xuất (kho của chính phiếu).
+    from_id = send.warehouse_id if (send is not None and send.id != doc.id and not is_issue) else doc.warehouse_id
     if send is not None and send.id == doc.id:
         to_id = doc.dest_warehouse_id
+    elif int(doc.doc_type) == int(StockDocType.RECEIPT):
+        to_id = doc.warehouse_id                       # phiếu nhập lưu kho ở `warehouse_id` (mẫu 2 *Nhập tại kho*)
     else:
         to_id = doc.to_warehouse_id
     ids = {doc.warehouse_id, doc.to_warehouse_id, doc.dest_warehouse_id, from_id, to_id}
@@ -484,9 +544,10 @@ def build_print(db: Session, doc: StockDoc, template: int | None, show_value: bo
     trip = send if (send is not None and send.id != doc.id) else None
     return {
         "template": chosen, "templates": [int(t) for t in allowed],
-        "company": _company(db, doc.company_id if doc.company_id else (send.company_id if send is not None else None)),
+        "company": _company(db, doc.company_id if doc.company_id is not None else (send.company_id if send is not None else None)),
         "doc": {
-            "code": doc.code or "", "doc_no": doc.doc_no or "", "is_draft": draft, "copy_kind": copy_kind,
+            "code": doc.code or "", "doc_no": doc.doc_no or "", "is_draft": draft, "is_cancelled": _is_cancelled(doc),
+            "copy_kind": copy_kind,
             "doc_date": doc.doc_date, "doc_type": int(doc.doc_type), "transfer_kind": int(doc.transfer_kind or 0),
             "reason_name": reason_name or "", "source_code": doc.source_code or "", "invoice_no": doc.invoice_no or "",
             "note": doc.note or "", "cost_note": doc.cost_note or "", "driver_name": doc.driver_name or "",

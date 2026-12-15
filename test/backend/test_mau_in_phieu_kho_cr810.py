@@ -15,7 +15,7 @@ from decimal import Decimal
 import pytest
 
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
-from kho_factory import make_doc, post
+from kho_factory import cancel, make_doc, post
 from nhan_hang_factory import assign_keeper, build_stock_env, grant, make_user
 from test_chuyen_hai_buoc_cr810 import _api_send, _receive, _send, _stock
 from test_kho_ba_cap_cr810 import _site, _subs, _system
@@ -335,7 +335,103 @@ def test_mau_5_kho_nhan_lay_tu_phieu_nhap_mua_noi_bo_tro_ve(penv, client_as):  #
     assert sheet["columns"] == ["no", "request_date", "product_code", "product_name", "unit_name", "qty", "sale_price",
                                 "sale_amount"]
     assert sheet["lines"][0]["request_date"] == sale.doc_date.isoformat()
+    #  Thành tiền bán không lưu: tính số lượng × giá bán như màn chi tiết; tổng theo cột này.
+    assert D(str(sheet["lines"][0]["sale_amount"])) == 30 and D(str(sheet["total_amount"])) == 30
     purchase = make_doc(env, 1, "NHAP_MUA_NB", [{"qty": "2", "unit_cost": "15"}], warehouse_id=env.tms["TM1"].id,
                         company_id=env.company_b.id, source_type=7, source_id=sale.id)
     assert post(env, purchase).posted
     assert _print(boss, sale.id)["sheets"][0]["to_label"] == "Kho thương mại › " + env.tms["TM1"].name
+
+
+# ── Lượt soát 15/12 (Agent 5 bấm trên máy chủ, rà độc lập phần in) ────────────────────────────────────────────────
+
+def _cancel_of(env, doc):
+    from app.modules.stock.model import StockDoc
+
+    env.db.expire_all()
+    return env.db.query(StockDoc).filter(StockDoc.reverses_doc_id == doc.id).one()
+
+
+def _nums(sheet, key):
+    return [D(str(ln[key])) if ln[key] is not None else None for ln in sheet["lines"]]
+
+
+def test_phieu_nhap_mau_2_nhap_tai_kho_o_to_label(penv, client_as):  # noqa: F811
+    env = penv
+    doc = make_doc(env, 1, "NHAP_KHAC", [{"qty": "5", "unit_cost": "10"}], warehouse_id=env.nms["NM1"].id)
+    assert post(env, doc).posted
+    data = _print(client_as(_boss(env)), doc.id)
+    label = "Nhà máy thử › " + env.nms["NM1"].name
+    assert data["template"] == 2 and data["to_label"] == label and data["sheets"][0]["to_label"] == label
+    assert data["value_toggle"]["default_on"] is True and data["doc"]["is_cancelled"] is False
+
+
+def test_mau_8_dieu_chinh_va_phieu_huy_mang_dau_theo_chieu_ton(penv, client_as):  # noqa: F811
+    env = penv
+    _stock(env, 10, 10)
+    nm1 = env.nms["NM1"].id
+    boss = client_as(_boss(env))
+    adjust = make_doc(env, 4, "DC_KHAC", [{"qty": "2", "unit_cost": "10"}, {"qty": "-3", "unit_cost": "10"}], warehouse_id=nm1)
+    assert post(env, adjust).posted
+    sheet = _print(boss, adjust.id)["sheets"][0]
+    assert _nums(sheet, "qty") == [2, -3] and _nums(sheet, "amount") == [20, -30]
+    assert D(str(sheet["total_qty"])) == -1 and D(str(sheet["total_amount"])) == -10
+    #  Hủy phiếu xuất: hàng vào lại, số dương; phiếu gốc mang cờ đã hủy.
+    issue = make_doc(env, 2, "XUAT_KHAC", [{"qty": "2"}], warehouse_id=nm1)
+    assert post(env, issue).posted
+    assert cancel(env, issue).posted
+    assert _print(boss, issue.id)["doc"]["is_cancelled"] is True
+    rev = _print(boss, _cancel_of(env, issue).id)
+    assert rev["template"] == 8 and rev["sheets"][0]["title"] == "PHIẾU HỦY"
+    assert _nums(rev["sheets"][0], "qty") == [2] and _nums(rev["sheets"][0], "amount") == [20]
+    #  Hủy phiếu nhập: hàng ra, số âm. Mẫu 8 của phiếu xuất thường cũng ghi dấu ra.
+    receipt = make_doc(env, 1, "NHAP_KHAC", [{"qty": "5", "unit_cost": "10"}], warehouse_id=nm1)
+    assert post(env, receipt).posted
+    assert cancel(env, receipt).posted
+    sheet = _print(boss, _cancel_of(env, receipt).id)["sheets"][0]
+    assert _nums(sheet, "qty") == [-5] and _nums(sheet, "amount") == [-50] and D(str(sheet["total_amount"])) == -50
+    other = make_doc(env, 2, "XUAT_KHAC", [{"qty": "1"}], warehouse_id=nm1)
+    assert post(env, other).posted
+    assert _nums(_print(boss, other.id, template=8)["sheets"][0], "qty") == [-1]
+    assert _nums(_print(boss, other.id)["sheets"][0], "qty") == [1]          # mẫu 1 giữ số dương
+
+
+def test_phieu_gui_nhap_huy_va_chuyen_chi_co_hao_hut(penv, client_as):  # noqa: F811
+    env = penv
+    _stock(env, 10, 10)
+    boss = client_as(_boss(env))
+    draft = _send(env, [{"qty": "2"}])
+    issue, receipt = _print(boss, draft.id)["sheets"]
+    assert _nums(issue, "qty") == [None] and _nums(receipt, "qty") == [None]     # nháp: tờ nhập để trống như tờ xuất
+    #  Phiếu gửi đã hủy (chưa nhận): cờ đã hủy, không in bản đi đường.
+    assert post(env, draft).posted
+    assert cancel(env, draft).posted
+    data = _print(boss, draft.id)
+    assert data["doc"]["is_cancelled"] is True and data["doc"]["copy_kind"] is None
+    assert all(s["footer_line"] == "" for s in data["sheets"])
+    #  Chuyến chỉ có hao hụt (mất hết dọc đường): đã khép, bản lưu, ngày lấy theo phiếu hao hụt.
+    lost = _send(env, [{"qty": "3"}])
+    assert post(env, lost).posted
+    assert _receive(env, lost, [(0, 0, 2)]).posted
+    data = _print(boss, lost.id)
+    assert data["doc"]["copy_kind"] == 1 and all(s["footer_line"] == "" for s in data["sheets"])
+    receipt = data["sheets"][1]
+    assert not receipt["date_line"].startswith("Ngày nhận") and receipt["lines"][0]["shortage_action_label"] == "Hao hụt"
+    #  Phiếu hao hụt in mẫu một tờ: *Xuất tại kho* là kho con Đang vận chuyển mà nó thực xuất.
+    loss_id = next(d["id"] for d in boss.get(f"/api/stock/docs/{lost.id}").json()["data"]["transit"]["followups"])
+    from app.modules.stock.model import StockDoc
+
+    loss = env.db.get(StockDoc, loss_id)
+    assert loss.warehouse_id == env.transit_sub.id
+    from_label = _print(boss, loss_id)["from_label"]
+    assert from_label and env.transit_sub.name in from_label
+
+
+def test_ghi_chu_nhan_khong_ghep_trung(penv, client_as):  # noqa: F811
+    env = penv
+    _stock(env, 10, 10)
+    send = _send(env, [{"qty": "4"}])
+    assert post(env, send).posted
+    assert _receive(env, send, [(3, 1, 1)], note="TT1512C nhan lan 1").posted       # một lần nhận ra hai phiếu: Hàng + Lỗi
+    receipt = _print(client_as(_boss(env)), send.id)["sheets"][1]
+    assert receipt["receive_note"] == "TT1512C nhan lan 1"

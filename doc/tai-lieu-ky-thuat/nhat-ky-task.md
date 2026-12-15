@@ -644,6 +644,10 @@ trong lần gửi duyệt mới nhất. Người không có quyền xem tiền k
 hai kho và nơi gia công. Mười một bài kiểm mới đạt.
 Bổ sung: phiếu bán nội bộ in ô *Kho nhận* là kho của phiếu nhập mua nội bộ đã xác nhận có chứng từ gốc là phiếu xuất đó; chưa có
 phiếu nhập thì để trống. Một bài kiểm mới đạt.
+Sửa theo lượt bấm thử và lượt rà độc lập: phiếu nhập in đủ *Nhập tại kho*; phiếu bán nội bộ có thành tiền bán và tổng; mẫu
+chung ghi số âm cho hàng ra (phiếu điều chỉnh giảm, phiếu hủy của phiếu nhập); phiếu đã hủy gửi kèm dấu đã hủy và không in
+*Bản đi đường*; chuyến mất hết dọc đường in bản lưu; phiếu gửi nháp để trống số thực ở cả hai tờ; ghi chú nhận không lặp; phiếu
+hao hụt in đúng kho Đang vận chuyển. Kho ADU tắt *In giá* là đúng vì dữ liệu ghi ADU là nơi gia công. Bốn bài kiểm mới đạt.
 
 ### bao-CR-810-hdsd-vai-thu-kho | Bản nháp hướng dẫn giao việc thủ kho và người duyệt phiếu kho
 - status: nháp, chưa đưa lên Trung tâm trợ giúp
