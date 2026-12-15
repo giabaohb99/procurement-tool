@@ -45,6 +45,8 @@ export interface StockDocLineLayout {
   withCost: boolean
   /** Có ô thành tiền. */
   showMoney: boolean
+  /** Có ô *Vào chi phí*: phiếu điều chỉnh giá trị máy lập khi sửa giá ĐMH, máy chủ trả phần đưa vào chi phí. */
+  showExpense?: boolean
   /** Phiếu điều chỉnh: số âm được (số chênh). */
   signed: boolean
   saleLine: boolean
@@ -84,6 +86,7 @@ export function getStockDocLineLayout(
     transfer: isTransferDoc(docType),
     withCost,
     showMoney: !hideMoney && (withCost || lines.some((line) => line.amount !== null)),
+    showExpense: !hideMoney && lines.some((line) => !!line.expense_amount),
     signed,
     saleLine: saleLine && !hideMoney,
     countMode,
@@ -122,7 +125,8 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
       { key: 'vat_rate', header: 'VAT %', width: 80, align: 'right', compactHidden: true },
     )
   }
-  if (layout.showMoney) cols.push({ key: 'amount', header: 'Thành tiền', width: 130, align: 'right' })
+  if (layout.showMoney) cols.push({ key: 'amount', header: layout.showExpense ? 'Vào tồn' : 'Thành tiền', width: 130, align: 'right' })
+  if (layout.showExpense) cols.push({ key: 'expense_amount', header: 'Vào chi phí', width: 130, align: 'right' })
   if (layout.saleLine) {
     cols.push(
       { key: 'sale_price', header: 'Đơn giá bán', width: 130, align: 'right' },
@@ -520,6 +524,8 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
         </div>
       )
     }
+    case 'expense_amount':
+      return line.expense_amount ? <span className="tabular-nums">{formatMoney(line.expense_amount)}</span> : null
     case 'amount': {
       if (line.amount !== null && priceChanged(line.amount, line.current_amount)) {
         return (

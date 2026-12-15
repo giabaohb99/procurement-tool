@@ -52,6 +52,11 @@ export interface StockDocLine {
   /** Phiếu nhập đã xác nhận: đơn giá, thành tiền sau các lần máy cập nhật theo giá ĐMH (`unit_cost` / `amount` là lúc nhập). */
   current_unit_cost?: DecimalValue
   current_amount?: DecimalValue
+  /**
+   * Phiếu điều chỉnh giá trị máy lập khi sửa giá ĐMH (D19 hướng B): phần chênh của hàng ĐÃ XUẤT, đưa thẳng vào chi phí, không
+   * vào tồn. Vào tồn (`amount`) cộng vào chi phí bằng phần chênh của lần nhập.
+   */
+  expense_amount?: DecimalValue
   sale_price?: DecimalValue
   sale_amount?: DecimalValue
   vat_rate?: DecimalValue
@@ -364,6 +369,8 @@ export interface StockDocLineDraft {
   /** Giá, thành tiền hiện tại sau khi máy cập nhật theo ĐMH (chỉ đọc, không gửi lên). */
   current_unit_cost?: number | null
   current_amount?: number | null
+  /** Phần vào chi phí (chỉ đọc, không gửi lên). */
+  expense_amount?: number | null
   lot_id: number | null
   lot_no: string
   owner_type: number

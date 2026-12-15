@@ -73,16 +73,26 @@ export function StockDocLinesTable({
   //  Dòng đang mở phần *nhập theo đơn vị khác* (chưa gõ gì). Dòng đã có đơn vị giao dịch thì luôn mở.
   const [entryOpen, setEntryOpen] = useState<ReadonlySet<string>>(() => new Set())
 
-  const { receipt, transfer, withCost, showMoney, signed, countMode } = layout
+  const { receipt, transfer, withCost, showMoney, showExpense, signed, countMode } = layout
   const blind = layout.hideBook
   const columns = useMemo<LinesTableColumn[]>(() => {
     const cols: LinesTableColumn[] = [
       { key: 'no', header: '#', width: 52, minWidth: 44, hideable: false, defaultPinned: true, align: 'center' },
-      ...buildStockDocLineColumns({ receipt, transfer, withCost, showMoney, signed, saleLine, countMode, hideBook: blind }),
+      ...buildStockDocLineColumns({
+        receipt,
+        transfer,
+        withCost,
+        showMoney,
+        showExpense,
+        signed,
+        saleLine,
+        countMode,
+        hideBook: blind,
+      }),
     ]
     cols.push({ key: 'actions', header: 'Hành động', width: editable ? 96 : 64, align: 'center', hideable: false })
     return cols
-  }, [receipt, transfer, withCost, showMoney, signed, editable, saleLine, countMode, blind])
+  }, [receipt, transfer, withCost, showMoney, showExpense, signed, editable, saleLine, countMode, blind])
 
   const update = (index: number, patch: Partial<StockDocLineDraft>) =>
     onChange(lines.map((line, i) => (i === index ? { ...line, ...patch } : line)))

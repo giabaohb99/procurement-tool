@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { StockDoc } from '../types/stock-doc'
+import type { StockDoc, StockDocLine } from '../types/stock-doc'
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn(), info: vi.fn(), warning: vi.fn() } }))
@@ -39,7 +39,12 @@ vi.mock('@/modules/procurement/components/document-comments', () => ({
   DocumentComments: (props: { entity: string; entityId: number }) => <div>{`bình luận ${props.entity} ${props.entityId}`}</div>,
 }))
 vi.mock('@/shared/audit', () => ({
-  AuditTimeline: (props: { entity: string; entityId: number }) => <div>{`nhật ký ${props.entity} ${props.entityId}`}</div>,
+  AuditTimeline: (props: { entity: string; entityId: number; emptyText?: string }) => (
+    <div>
+      {`nhật ký ${props.entity} ${props.entityId}`}
+      {props.emptyText && <span>{props.emptyText}</span>}
+    </div>
+  ),
 }))
 vi.mock('@/modules/procurement/components/line-attachments', () => ({
   LineAttachments: (props: { entity: string; lineId: number }) => <div>{`tệp dòng ${props.entity} ${props.lineId}`}</div>,
@@ -883,5 +888,74 @@ describe('StockDocDetailPage, Xác nhận xuất with the actual quantity (phase
     fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận xuất' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Đồng ý xác nhận' }))
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/stock/docs/5/confirm', { acknowledged: true }, expect.anything()))
+  })
+})
+
+/** Dòng mẫu của `draftDoc` để dựng dòng khác. */
+function firstLine(): StockDocLine {
+  const line = draftDoc().lines?.[0]
+  if (!line) throw new Error('draftDoc phải có một dòng')
+  return line
+}
+
+describe('StockDocDetailPage, price-sync adjustment made by the system (chạy thử giá kho hướng B)', () => {
+  //  PD20163 của ca thử PO00385: sửa giá 1.000 → 1.200, còn 60 / 100 trong kho, 40 đã xuất. Vào tồn 12.000, vào chi phí 8.000.
+  const priceSyncDoc = () =>
+    draftDoc({
+      doc_type: 4,
+      status: 2,
+      doc_no: 'PD20163',
+      is_auto: true,
+      can_cancel: false,
+      source_code: 'PO00385',
+      lines: [
+        { ...firstLine(), id: 91, line_no: 1, qty: 0, amount: '12000', expense_amount: null },
+        { ...firstLine(), id: 92, line_no: 2, qty: 0, amount: '0', expense_amount: '8000', note: 'Phần hàng đã xuất: vào chi phí' },
+      ],
+    })
+
+  it('shows the expense part of the price change next to the stock part (G1)', async () => {
+    mockDoc(priceSyncDoc())
+    renderPage()
+    expect(await screen.findByRole('columnheader', { name: /Vào chi phí/ })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /Vào tồn/ })).toBeInTheDocument()
+    expect(screen.getByTestId('expense-summary')).toHaveTextContent(/Phần chênh 20\.000 = vào tồn 12\.000 \+ vào chi phí 8\.000/)
+  })
+
+  it('keeps the expense part signed on a price cut', async () => {
+    const [stockLine, expenseLine] = priceSyncDoc().lines ?? []
+    mockDoc({ ...priceSyncDoc(), lines: [{ ...stockLine, amount: '-59940' }, { ...expenseLine, expense_amount: '-39960' }] })
+    renderPage()
+    expect(await screen.findByTestId('expense-summary')).toHaveTextContent(/Phần chênh -99\.900 = vào tồn -59\.940 \+ vào chi phí -39\.960/)
+  })
+
+  it('hides the expense column and summary from viewers without stock value rights', async () => {
+    mockDoc(priceSyncDoc())
+    deniedPermissions.add('stock_value.read')
+    try {
+      renderPage()
+      await screen.findByText('nhật ký stock_doc 5')
+      expect(screen.queryByRole('columnheader', { name: /Vào chi phí/ })).not.toBeInTheDocument()
+      expect(screen.queryByTestId('expense-summary')).not.toBeInTheDocument()
+    } finally {
+      deniedPermissions.delete('stock_value.read')
+    }
+  })
+
+  it('offers neither cancel nor copy on a system-made document, and explains the empty history (G2)', async () => {
+    //  Chạy thử 15/12: phiếu ngầm vẫn hiện Hủy phiếu, Sao chép; bấm Hủy chỉ ra câu chặn của máy chủ.
+    mockDoc({ ...priceSyncDoc(), can_cancel: undefined })
+    renderPage()
+    expect(await screen.findByText(/Phiếu do máy lập khi sửa giá ĐMH PO00385/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Hủy phiếu/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Sao chép/ })).not.toBeInTheDocument()
+  })
+
+  it('shows no expense column on an ordinary document', async () => {
+    mockDoc(draftDoc({ status: 2, doc_no: 'PN00005', lines: [{ ...firstLine(), amount: '10000' }] }))
+    renderPage()
+    await screen.findByText('nhật ký stock_doc 5')
+    expect(screen.queryByRole('columnheader', { name: /Vào chi phí/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Phiếu do máy lập/)).not.toBeInTheDocument()
   })
 })

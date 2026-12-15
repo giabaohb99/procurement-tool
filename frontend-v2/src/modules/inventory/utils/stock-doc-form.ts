@@ -190,6 +190,7 @@ export function lineFromDoc(line: StockDocLine): StockDocLineDraft {
     amount: toNumber(line.amount),
     current_unit_cost: toNumber(line.current_unit_cost),
     current_amount: toNumber(line.current_amount),
+    expense_amount: toNumber(line.expense_amount),
     lot_id: line.lot_id ?? null,
     lot_no: line.lot_no ?? '',
     owner_type: line.owner_type || STOCK_OWNER_CODE.OWN,

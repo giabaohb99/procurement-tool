@@ -41,6 +41,8 @@ interface AuditTimelineProps {
    * `null` cho dòng không có hành động. Mặc định không có — timeline chỉ đọc.
    */
   renderEntryAction?: (log: AuditLogEntry) => ReactNode
+  /** Câu khi chưa có dòng nhật ký nào; mặc định *Chưa có thao tác nào.* (vd phiếu máy lập: nói rõ máy lập lúc nào). */
+  emptyText?: string
 }
 
 /**
@@ -58,6 +60,7 @@ export function AuditTimeline({
   messageOnly = false,
   dense = false,
   renderEntryAction,
+  emptyText,
 }: AuditTimelineProps) {
   const [visible, setVisible] = useState(PAGE_STEP)
   //  Gập được CHỈ khi nằm trong `CardCollapseScope` (Trang cá nhân, duoc-CR-772).
@@ -107,7 +110,7 @@ export function AuditTimeline({
         {isLoading && <Skeleton className="h-24 w-full" />}
 
         {!isLoading && total === 0 && (
-          <p className="py-4 text-sm text-muted-foreground">Chưa có thao tác nào.</p>
+          <p className="py-4 text-sm text-muted-foreground">{emptyText ?? 'Chưa có thao tác nào.'}</p>
         )}
 
         {!isLoading && total > 0 && (
