@@ -79,6 +79,63 @@ describe('StockConfirmDialog', () => {
     expect(cells[5]).toHaveAttribute('title', 'Không có quyền xem tồn kho này')
   })
 
+  describe('Thực xuất table', () => {
+    const baseRow = {
+      lineId: 1, lineNo: 1, productCode: 'VT01', productName: 'Vật tư', unitName: 'Cái', requested: 4, factor: 1, byEntryUnit: false,
+    }
+    const blocked: StockPreviewResult = {
+      posted: false,
+      errors: [{ rule: 'r1', level: 'error', message: 'Kho không thuộc công ty của phiếu.' }],
+      warnings: [],
+      lines: [],
+    }
+    function renderActual(row: typeof baseRow & { before: number | null; beforeHidden?: boolean }) {
+      render(
+        <StockConfirmDialog
+          open
+          onOpenChange={() => {}}
+          result={blocked}
+          productCodeByLine={new Map()}
+          warehouseNameById={new Map()}
+          pending={false}
+          onAgree={vi.fn()}
+          actualRows={[row]}
+        />,
+      )
+      return screen.getByText('VT01').closest('tr')!.querySelectorAll('td')
+    }
+
+    //  F1 bấm thử 15/12: lần xác nhận bị trả 400 không kèm tồn mà hộp ghi *Không có quyền xem tồn kho này*, kể cả với Admin.
+    it('says chưa tính, not no permission, when a blocked confirm came back without stock', () => {
+      const cells = renderActual({ ...baseRow, before: null })
+      expect(cells[4].textContent).toBe('chưa tính')
+      expect(cells[5].textContent).toBe('chưa tính')
+      expect(screen.queryByTitle('Không có quyền xem tồn kho này')).not.toBeInTheDocument()
+    })
+
+    it('keeps the no-permission hint only when the server really hid the stock', () => {
+      const cells = renderActual({ ...baseRow, before: null, beforeHidden: true })
+      expect(cells[4].textContent).toBe('—')
+      expect(cells[4]).toHaveAttribute('title', 'Không có quyền xem tồn kho này')
+      expect(cells[5]).toHaveAttribute('title', 'Không có quyền xem tồn kho này')
+    })
+
+    it('leaves Tồn sau empty, without the hidden hint, while the quantity box is cleared', () => {
+      const cells = renderActual({ ...baseRow, before: 10 })
+      fireEvent.change(screen.getByLabelText('Thực xuất dòng 1'), { target: { value: '' } })
+      expect(cells[4].textContent).toBe('10')
+      expect(cells[5].textContent).toBe('')
+      expect(cells[5]).not.toHaveAttribute('title')
+    })
+
+    //  F4: cột từng tên *SL yêu cầu* mà lấy số ở ô *Số thực*; bảng dòng có cột *Số yêu cầu* là ô khác.
+    it('labels the column after the Số thực field it reads, not SL yêu cầu', () => {
+      renderActual({ ...baseRow, before: 10 })
+      expect(screen.getByRole('columnheader', { name: 'Số thực trên phiếu' })).toBeInTheDocument()
+      expect(screen.queryByRole('columnheader', { name: 'SL yêu cầu' })).not.toBeInTheDocument()
+    })
+  })
+
   it('shows a loading line, not an agree button, while the preview is still coming', () => {
     renderDialog(null)
     expect(screen.getByText(/Đang tính tồn/)).toBeInTheDocument()
