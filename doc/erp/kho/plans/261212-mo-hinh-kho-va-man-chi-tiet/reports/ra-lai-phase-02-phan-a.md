@@ -64,3 +64,40 @@ TRẢ VỀ
 - K1, K2, K3 sửa chung một cách: đường nhận, hủy phiếu nhận, xác nhận phiếu (kể cả điều chỉnh giá trị) bắt lỗi kẹt khóa MySQL 1213 / 1205, lùi giao dịch và chạy lại cả lượt tối đa ba lần, quá ba lần trả 409 *Đang có người ghi cùng lúc, bấm lại* (cùng mẫu với ghi nhận nội bộ). Bài MySQL phải có ca hai chuyến khác nhau nhận cùng lúc đều thành công.
 - K5 giao giao diện: hộp nhận hàng dùng `followups.to_warehouse_id` thay cho dò theo tên.
 - K4, K6 ghi là giới hạn đã biết, không sửa đợt này.
+
+## Lượt 3: rà bản vá K1 đến K3 (commit 7c261da07)
+
+Cách vá: `post_stock_doc`, `cancel_stock_doc` (`posting_service.py`) và `transit_receive_service.receive` bắt `OperationalError` 1213 / 1205
+(`is_lock_conflict`), lùi giao dịch, chạy lại cả lượt tối đa ba lần, quá thì 409. `post_stock_doc(retry=False)` đổi lỗi khóa thành
+`ConcurrentWrite` cho nơi gọi lập lại. Khóa chia sẻ `_locked` giữ nguyên, K4, K6 ghi giới hạn ở docstring.
+
+### Bài dò chạy lại (MySQL, DB tạm, cây `5cab83a9a`)
+
+| Bài | Lượt 2 | Lượt 3 |
+|---|---|---|
+| P1 hai chuyến khác nhau nhận cùng lúc | hỏng 6/6 (1213 ở INSERT) | qua 6/6, cả hai lượt được (`l3_probe.log`) |
+| P2 hủy phiếu nhận cùng lúc nhận tiếp | hỏng 6/6 | qua 6/6, cả hai được (kết cục tuần tự) |
+| P3 xác nhận điều chỉnh giá trị cùng lúc nhận | hỏng 6/6 | qua 6/6, cả hai được |
+| `test_chuyen_hai_buoc_dong_thoi_cr810_mysql.py` của tác giả (có thêm ca K1, K2; ca 3 không còn chấp nhận lỗi khóa) | 6 qua (che K3) | 8 qua (10 phút; gồm ca K1 ba vòng, ca K2, ca 3 không còn lỗi khóa) (`l3_author.log`) |
+
+### Soi diff
+
+| Câu hỏi | Kết luận |
+|---|---|
+| Lùi giao dịch giữa chừng có xóa việc nơi gọi làm trước trong cùng giao dịch không | Không có ca mới hỏng. Lỗi 1213 thì InnoDB đã lùi CẢ giao dịch trước khi mã bắt được, nên việc của nơi gọi vốn đã mất từ trước bản vá; `db.rollback()` chỉ dọn phiên. Soát từng nơi gọi: (1) `confirm_stock_doc`, `cancel_stock_doc` ở controller, `receiving_service.py:504-530`, `:605-606` đều commit phiếu nháp / kiểm quyền trước rồi mới gọi, nên chạy lại trên phiếu đã có thật; (2) nơi lập phiếu rồi xác nhận trong cùng giao dịch đều gọi `retry=False` và đã bắt `ConcurrentWrite` để lập lại từ đầu: ghi nhận nội bộ `controller.py:345-363`, `po_price_sync.py:392` (vòng `:455-462`), nhận hàng `transit_receive_service.py:168` (vòng `receive`); (3) `po_receipt_sync.py:600-610` gọi `retry=True` sau khi khóa dòng `PoReceiptDelta` trong cùng giao dịch: chạy lại thì mất khóa dòng đó, nhưng phiếu nháp đã commit và câu giành phiếu xếp hàng hai bên, cùng hành vi với nhánh `_Retry` có từ trước |
+| Tác dụng phụ chạy hai lần khi lặp | Không. Chuông, nhật ký thao tác, đồng bộ ĐMH sau commit đều ở controller / nơi gọi, chạy một lần sau khi lượt cuối được. `record(..., commit=False)` trong `po_receipt_sync.py:395` và `apply_doc_to_po` nằm trong giao dịch nên lùi theo. Nhật ký thay đổi (`change_tracker.flush_changes`) chỉ ghi mục đã commit. Số phiếu = tiền tố + id (`doc_service.py:67-73`), lượt bị lùi chỉ để hở id, không trùng số |
+| 1205 có xử lý đúng không | Đúng về dữ liệu: máy local `innodb_rollback_on_timeout = 0` nên 1205 chỉ lùi một câu, mã gọi `db.rollback()` lùi cả giao dịch rồi chạy lại từ đầu, không ghi nửa chừng. Giới hạn: mỗi lần 1205 là chờ `innodb_lock_wait_timeout` 50 giây, ba lượt có thể quá 150 giây, vượt thời gian chờ của proxy (Cloudflare khoảng 100 giây), người bấm thấy lỗi cổng thay vì 409 (L3-H1) |
+
+### Phát hiện lượt 3
+
+| Mã | Mức | Tệp:dòng | Lỗi | Cách sửa |
+|---|---|---|---|---|
+| L3-H1 | H | `posting_service.py:821-831`, `:984-993`; `transit_receive_service.py:189-197` | 1205 được thử lại đủ ba lượt, mỗi lượt có thể chờ 50 giây: tổng thời gian vượt thời gian chờ của proxy | 1205 chỉ thử lại một lần hoặc trả 409 ngay; hoặc đặt `innodb_lock_wait_timeout` ngắn cho phiên của ba đường |
+| L3-H2 | H | `controller.py:347` (`create_doc` ngoài khối bắt `ConcurrentWrite`), `po_price_sync.py:385-390` | Lỗi khóa nổ ngay ở câu chèn phiếu (trước khi tới `post_stock_doc`) ở đường ghi nhận nội bộ / cập nhật giá theo ĐMH vẫn ra 500 (`po_price_sync` thì nuốt vào nhật ký). Đường nhận hàng đã phủ vì `receive` bắt cả lượt | Bọc cả `create_doc` + `post_stock_doc` trong cùng khối bắt `is_lock_conflict` ở hai nơi này |
+
+Lượt 3: NHẬN
+
+### Quyết định của điều phối sau lượt 3
+
+- Lượt 3 NHẬN: K1..K3 vá đúng ở 7c261da07. K5 đã sửa ở giao diện (94067854a).
+- L3-H1 (1205 chờ ba lượt có thể vượt thời gian chờ của proxy) và L3-H2 (kẹt khóa ở câu chèn phiếu trước khi xác nhận, ở ghi nhận nội bộ và cập nhật giá theo ĐMH): ca hiếm, giao tác giả sửa nhỏ kèm commit phần duyệt (1205 trả 409 ngay; bọc chung lập phiếu và xác nhận). Chưa sửa thì ghi giới hạn đã biết.
