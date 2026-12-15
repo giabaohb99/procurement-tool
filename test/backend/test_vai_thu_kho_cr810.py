@@ -4,9 +4,13 @@
 - Seed chạy hai lần không đổi thêm; seed prod (cùng `seed_standard_roles`) tạo vai khi chưa có, không ghi đè vai đã sửa, không gán ai.
 - Thủ kho chưa gán kho không thấy phiếu; gán kho rồi thì xác nhận được ở kho mình, không ở kho khác, không hủy được phiếu.
 - Người có cả hai vai thủ kho và quản lý sản xuất hủy được phiếu.
-Phần *Thực xuất* và *Nhận hàng* của chuyển hai bước thêm khi phần A (Agent 2) lên.
+- Chuyển hai bước (phần A, 0aa993f23): thủ kho kho đi (không phải người lập) xác nhận xuất có sửa *Thực xuất*; thủ kho kho đến
+  không xác nhận xuất được; bấm *Nhận hàng* ở kho mình được, ở kho khác không; thủ kho không thấy tiền ở phiếu gửi, khối `transit`,
+  phiếu nhận.
 """
 from decimal import Decimal
+
+import pytest
 
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
 from kho_factory import make_doc
@@ -151,3 +155,131 @@ def test_nguoi_co_ca_hai_vai_thu_kho_va_quan_ly_huy_duoc_phieu(env, client_as):
     assert post(env, doc).posted
     res = client.post(f"/api/stock/docs/{doc.id}/cancel", json={"reason": "nhận sai số"})
     assert res.status_code == 200, res.text
+
+
+# ── Chuyển hai bước qua Đang vận chuyển (phase-02 phần A) ────────────────────────────────────────────────────────────
+
+@pytest.fixture
+def tenv(db, client_as):  # noqa: F811
+    """Hai kho vật lý NM (kho đi), TM (kho đến) cùng các kho hệ thống, như `test_chuyen_hai_buoc_cr810`; vai mẫu đã seed."""
+    from nhan_hang_factory import build_stock_env, grant
+    from test_kho_ba_cap_cr810 import _site, _subs, _system
+
+    env = build_stock_env(db)
+    (env.total, env.transit, env.transit_sub, env.port, env.port_sub, env.port_qc) = _system(db)
+    env.admin = make_user(env, "quan_tri_kho")
+    grant(env, env.admin, "warehouse", "all", ("read", "create", "write", "delete"))
+    grant(env, env.admin, "stock", "all", ("read",))
+    env.nm = _site(env, client_as)
+    env.tm = _site(env, client_as, code="TM", name="Kho thương mại", warehouse_type=3)
+    env.nms, env.tms = _subs(env, env.nm["id"]), _subs(env, env.tm["id"])
+    return _seeded(env)
+
+
+def _keeper_of(env, name, site):
+    from app.modules.catalog.model import Warehouse
+
+    user = _give_roles(env, make_user(env, name), "stock_keeper")
+    assign_keeper(env, env.db.get(Warehouse, site["id"]), user.id)
+    return user
+
+
+def _transit_people(env):
+    """Thủ kho NM, thủ kho TM (vai mẫu); người lập chỉ lập phiếu; quản lý xem được tiền để đối chứng."""
+    from nhan_hang_factory import grant
+
+    people = {"src": _keeper_of(env, "thukho_nm", env.nm), "dst": _keeper_of(env, "thukho_tm", env.tm)}
+    people["maker"] = make_user(env, "nguoi_lap")
+    grant(env, people["maker"], "stock_doc", "all", ("read", "create", "write"))
+    grant(env, people["maker"], "stock", "all", ("read",))
+    people["boss"] = make_user(env, "quan_ly_kho")
+    grant(env, people["boss"], "stock_doc", "all", ("read",))
+    grant(env, people["boss"], "stock_value", "all", ("read",))
+    return people
+
+
+def _sent(env, client_as, people, qty="5"):
+    """Nhập 10 chai giá 10 vào NM1, người lập lập phiếu gửi NM1 sang kho TM."""
+    from test_chuyen_hai_buoc_cr810 import _api_send, _stock
+
+    _stock(env, 10, 10)
+    return _api_send(env, client_as(people["maker"]), qty)
+
+
+def _confirm(client, data, qty):
+    return client.post(f"/api/stock/docs/{data['id']}/confirm",
+                       json={"acknowledged": True, "lines": [{"line_id": data["lines"][0]["id"], "qty": qty}]})
+
+
+def _receive_body(env, data, usable="3"):
+    return {"to_sub_id": env.tms["TM1"].id,
+            "lines": [{"line_id": data["lines"][0]["id"], "usable_qty": usable, "shortage_action": 2}]}
+
+
+def _money_keys(value, path=""):
+    """Đường dẫn các khóa tiền (tên có `amount`, `cost`, `value`) đang mang số hoặc chuỗi khác rỗng, đi hết cây dữ liệu."""
+    out = []
+    if isinstance(value, dict):
+        for key, item in value.items():
+            here = f"{path}.{key}"
+            if (any(word in key for word in ("amount", "cost", "value")) and not isinstance(item, (bool, dict, list))
+                    and item not in (None, "", 0, "0")):     # cờ đúng / sai như `extra_cost_in_stock` không phải tiền
+                out.append(here)
+            out += _money_keys(item, here)
+    elif isinstance(value, list):
+        for i, item in enumerate(value):
+            out += _money_keys(item, f"{path}[{i}]")
+    return out
+
+
+def test_thu_kho_kho_di_xac_nhan_xuat_sua_thuc_xuat(tenv, client_as):  # noqa: F811
+    from app.modules.stock.model import StockDocLine
+
+    env, people = tenv, _transit_people(tenv)
+    data = _sent(env, client_as, people)
+    src, dst = client_as(people["src"]), client_as(people["dst"])
+    #  Thủ kho kho đến không xác nhận xuất thay kho đi.
+    assert _confirm(dst, data, "4").status_code == 403
+    #  Thủ kho kho đi không phải người lập: sửa *Thực xuất* 5 thành 4 rồi xác nhận được.
+    res = _confirm(src, data, "4")
+    assert res.status_code == 200 and res.json()["data"]["posted"], res.text
+    env.db.expire_all()
+    line = env.db.get(StockDocLine, data["lines"][0]["id"])
+    assert (D(str(line.qty)), D(str(line.qty_requested))) == (4, 5)
+
+
+def test_thu_kho_kho_den_nhan_hang_o_kho_minh_kho_khac_khong(tenv, client_as):  # noqa: F811
+    env, people = tenv, _transit_people(tenv)
+    data = _sent(env, client_as, people)
+    src, dst = client_as(people["src"]), client_as(people["dst"])
+    assert _confirm(src, data, "5").status_code == 200
+    #  Nút *Nhận hàng*: máy chủ chỉ bật cho thủ kho kho đến.
+    assert src.get(f"/api/stock/docs/{data['id']}").json()["data"]["transit"]["can_receive"] is False
+    assert dst.get(f"/api/stock/docs/{data['id']}").json()["data"]["transit"]["can_receive"] is True
+    #  Thủ kho kho khác (kho đi NM) bấm *Nhận hàng*: 403, chuyến vẫn đang đi.
+    assert src.post(f"/api/stock/docs/{data['id']}/receive", json=_receive_body(env, data)).status_code == 403
+    res = dst.post(f"/api/stock/docs/{data['id']}/receive", json=_receive_body(env, data))
+    assert res.status_code == 200, res.text
+    out = res.json()["data"]
+    assert out["send"]["state"] == 2 and [ln["remaining_qty"] for ln in out["send"]["lines"]] == [0]
+
+
+def test_thu_kho_khong_thay_tien_o_phieu_gui_khoi_transit_phieu_nhan(tenv, client_as):  # noqa: F811
+    env, people = tenv, _transit_people(tenv)
+    data = _sent(env, client_as, people)
+    src, dst, boss = (client_as(people[k]) for k in ("src", "dst", "boss"))
+    assert _confirm(src, data, "5").status_code == 200
+    res = dst.post(f"/api/stock/docs/{data['id']}/receive", json=_receive_body(env, data))
+    assert res.status_code == 200, res.text
+    out = res.json()["data"]
+    assert _money_keys(out) == []
+    for client in (src, dst):
+        send = client.get(f"/api/stock/docs/{data['id']}").json()["data"]
+        assert send["transit"] and _money_keys(send["transit"]) == []
+        assert _money_keys(send) == [], _money_keys(send)
+        for doc in out["docs"]:
+            follow = dst.get(f"/api/stock/docs/{doc['id']}").json()["data"]
+            assert _money_keys(follow) == [], _money_keys(follow)
+    #  Đối chứng: quản lý có `stock_value.read` thấy tiền của phiếu gửi (5 chai x 10).
+    lines = boss.get(f"/api/stock/docs/{data['id']}").json()["data"]["lines"]
+    assert D(str(lines[0]["amount"])) == 50

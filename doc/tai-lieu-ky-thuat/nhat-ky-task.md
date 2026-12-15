@@ -649,13 +649,16 @@ lý được gán cùng mọi kho con); người có quyền phiếu kho rộng 
 danh sách rỗng. Bảy bài kiểm mới đạt.
 
 ### bao-CR-810-vai-thu-kho | Vai trò mẫu *Kho sản xuất — Thủ kho*
-- status: xong phần vai trò; phần thử *Thực xuất* và *Nhận hàng* chờ chuyển hai bước lên
+- status: xong (kể cả ba ca chuyển hai bước sau khi phần A lên)
 - date: 2026-12-15
 Bộ vai trò mẫu có thêm *Kho sản xuất — Thủ kho* (năm vai Kho). Thủ kho xem, lập, sửa, xóa phiếu nháp, xác nhận, in phiếu và ghi
 lần nhận ĐMH, chỉ ở kho được gán; xem tồn kho mình; không xem tiền, không hủy phiếu, không xuất tệp, không sửa tồn hay chốt sổ.
 Chưa gán kho thì không thấy phiếu nào. Trên máy chủ thật vai được tạo khi chưa có, không ghi đè vai đã sửa trên màn, không tự gán cho
 ai: quản trị gán vai ở màn *Phân quyền tài khoản* rồi gán kho ở màn chi tiết kho vật lý. Người cần thêm quyền xem tiền hoặc hủy phiếu
 thì gán kèm vai *Kho sản xuất — Quản lý sản xuất*. Bảy bài kiểm mới đạt.
+Khi chuyển hai bước lên thêm ba ca theo đúng vai mẫu: thủ kho kho đi (không phải người lập) sửa *Thực xuất* rồi xác nhận xuất được,
+thủ kho kho đến thì không; thủ kho kho đến bấm *Nhận hàng* được, thủ kho kho khác bị chặn; thủ kho không thấy ô tiền nào ở phiếu
+gửi, phần theo dõi chuyến và phiếu nhận, còn quản lý có quyền xem tiền thì thấy. Mười bài kiểm đạt.
 
 ### bao-CR-810-giao-dien-cum-b | Giao diện cụm (b): gán thủ kho theo kho vật lý, câu *Chưa được giao kho nào*
 - status: xong
