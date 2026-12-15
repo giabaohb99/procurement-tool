@@ -96,7 +96,7 @@ export function StockPrintSheetView({ data, sheet, mode, showValue, breakAfter }
       <header className="flex items-start justify-between gap-4">
         <div>
           <p className="text-[14px] font-bold">{company.name}</p>
-          <p className="text-[11px]">Địa chỉ: {company.address}</p>
+          {company.address && <p className="text-[11px]">Địa chỉ: {company.address}</p>}
           {company.tax_code && <p className="text-[11px]">Mã số thuế: {company.tax_code}</p>}
         </div>
         <div className="shrink-0 text-right text-[12px]">
