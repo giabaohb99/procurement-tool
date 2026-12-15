@@ -30,6 +30,9 @@ interface StockPrintSheetViewProps {
   breakAfter: boolean
 }
 
+/** Cột canh trái; cột số canh phải. */
+const TEXT_KINDS: ReadonlySet<PrintColumnView['kind']> = new Set(['text', 'date', 'condition'])
+
 function formatCell(column: PrintColumnView, value: unknown): string {
   if (value === null || value === undefined || value === '') return ''
   switch (column.kind) {
@@ -137,7 +140,7 @@ export function StockPrintSheetView({ data, sheet, mode, showValue, breakAfter }
           {sheet.lines.map((line) => (
             <tr key={line.no}>
               {columns.map((column) => (
-                <td key={column.key} className={column.kind === 'text' || column.kind === 'date' ? '' : 'text-right'}>
+                <td key={column.key} className={TEXT_KINDS.has(column.kind) ? '' : 'text-right'}>
                   {formatCell(column, readLineValue(line, column.key))}
                 </td>
               ))}
@@ -165,6 +168,7 @@ export function StockPrintSheetView({ data, sheet, mode, showValue, breakAfter }
           </p>
         )}
         <p>Số chứng từ gốc kèm theo: {buildSourceLine(data)}</p>
+        {doc.print_note && <p>Ghi chú: {doc.print_note}</p>}
       </div>
 
       <p className="mt-3 text-right text-[12px] italic">{buildSignDateLine(data, sheet)}</p>

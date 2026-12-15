@@ -696,8 +696,10 @@ Màn 5 thêm cột **Kiểm duyệt** đọc `GET /api/approval-instances/steps?
   như nghỉ phép phải bỏ `require` khỏi route, tự kiểm bên trong và gác lại route giao diện, đụng ba chỗ đang chạy cho một ca cấu hình tránh
   được. Bài HDSD phần cấu hình luồng ghi rõ; màn cấu hình luồng không chặn. Tiền vẫn che theo `stock_value`.
 - **Người duyệt đúng công ty:** dùng **luồng riêng từng pháp nhân** (`company_id` trên luồng) với người cụ thể cho bước kế toán. Không dùng
-  cách *theo vai trò* (không lọc công ty) hay *người có quyền duyệt* (trả thủ kho, quản lý). Bước trưởng bộ phận: *trưởng bộ phận của người
-  nộp*. Phiếu máy lập không có người nộp hợp lệ: bước đó dùng **người dự phòng** khai trên bước.
+  cách *theo vai trò* (không lọc công ty) hay *người có quyền duyệt* (trả thủ kho, quản lý). Bước trưởng bộ phận cũng khai **người cụ
+  thể**, không dùng *trưởng bộ phận người nộp*, *quản lý trực tiếp*, *lên N cấp* (người nộp là thủ kho nên ra người dễ thiếu quyền đọc
+  phiếu; bản rà lượt 3 G18, bài HDSD [05-hdsd-vai-thu-kho.md](../../chuc-nang/05-hdsd-vai-thu-kho.md)). Một công ty duy nhất thì *theo vai
+  trò* dùng được.
 - Bước chỉ nhận thông báo (`NODE_CC`) không lên ô in.
 
 ### 12.7. Chỗ phải khai

@@ -23,8 +23,8 @@ trình). **Chưa lên dev.** Cụm d, tách phiếu, Kiểm xong để sau.
 
 | Phạm vi | Ước tiến độ |
 |---|---|
-| Đợt lên dev (gồm chuyển hai bước, chuyển hủy, mẫu in, duyệt phiếu kho, vai thủ kho; không gồm cụm d) | khoảng 65% (phần cũ gần xong; phần phase-02 xong thiết kế, mã mới ở bước 0) |
-| Cả kế hoạch (gồm cụm c, d và các màn để sau ở plan mục 10) | khoảng 60% (phạm vi tăng thêm mẫu in, duyệt, chuyển hủy) |
+| Đợt lên dev (gồm chuyển hai bước, chuyển hủy, mẫu in, duyệt phiếu kho, vai thủ kho; không gồm cụm d) | khoảng 75% (15/12 tối: phần cũ và giá kho hướng B xong; phase-02 khoảng 50%: bước 0, giao diện, mẫu in, vai thủ kho đã đẩy; còn máy chủ chuyển hai bước, chuyển hủy, duyệt, dữ liệu in và các lượt rà) |
+| Cả kế hoạch (gồm cụm c, d và các màn để sau ở plan mục 10) | khoảng 65% (phạm vi tăng thêm mẫu in, duyệt, chuyển hủy) |
 
 ## 2. Tiêu chí xong chung (áp cho mọi phần)
 

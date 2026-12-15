@@ -16,7 +16,7 @@ export interface StockPrintDoc {
   code: string
   doc_no: string
   is_draft: boolean
-  /** Mẫu 6: 1 bản lưu, 2 bản đi đường; mẫu khác null. */
+  /** `STOCK_PRINT_COPY_KIND` (mẫu 6: 1 bản lưu, 2 bản đi đường); mẫu khác null. */
   copy_kind: number | null
   doc_date: string
   doc_type: number
@@ -32,12 +32,21 @@ export interface StockPrintDoc {
   deliverer_name: string
   delivery_address: string
   counter_company_name: string
+  /** Ô *Ghi chú in trên phiếu* của màn phiếu. */
+  print_note: string
+  /** Mẫu 8: số phiếu gốc của phiếu hủy. */
+  reverses_doc_no: string
+  /** Phiếu nhận, phiếu hao hụt: phiếu gửi của chuyến (liên kết *In cả bộ của chuyến*). */
+  send_doc_id: number | null
+  send_doc_no: string
 }
 
 export interface StockPrintRequester {
   name: string
   department: string
   position: string
+  /** Mẫu 4: trưởng phòng ban của người đề xuất. */
+  manager_name: string
 }
 
 /** Một ô ký (mục 13.5). Chưa có người thì ba ô trống để ký tay. */
@@ -59,6 +68,9 @@ export interface StockPrintLine {
   unit_name: string
   /** *DEGO → IDA* khi dòng đổi thương hiệu. */
   brand_label: string
+  /** Mẫu 7: tình trạng trước, sau. */
+  condition_label: string
+  to_condition_label: string
   qty_requested: Num
   /** Phiếu nháp: null để viết tay. */
   qty: Num
@@ -73,6 +85,11 @@ export interface StockPrintLine {
   /** Ô tiền null khi không in giá. */
   unit_cost: Num
   amount: Num
+  /** Mẫu 5: giá bán; null khi không in giá, như ô tiền. */
+  sale_price: Num
+  sale_amount: Num
+  /** Mẫu 5: ngày yêu cầu. */
+  request_date: string | null
   note: string
 }
 
@@ -83,11 +100,16 @@ export interface StockPrintSheet {
   key: string
   title: string
   subtitle: string
+  /** Số phiếu chính. */
   number_line: string
+  /** Số các phiếu con (*nhận: PC20151, PC20152*); Mẫu thuế bỏ. */
+  related_line: string
   date_line: string
   to_label: string
   /** *Bản đi đường ...* hoặc trống. */
   footer_line: string
+  /** Ghi chú lúc nhận (tờ 2 của mẫu 6); Mẫu thuế bỏ. */
+  receive_note: string
   /** Khóa cột theo thứ tự, lấy trong các trường của dòng. */
   columns: string[]
   lines: StockPrintLine[]
