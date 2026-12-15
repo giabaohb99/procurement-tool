@@ -58,7 +58,11 @@ FOLLOWUP_TYPES = (int(StockDocType.TRANSFER), int(StockDocType.ISSUE))
 
 def _locked(query, lock: bool):
     """`lock=True` (đã khóa đầu phiếu gửi, đang ghi): đọc có khóa chia sẻ để thấy dữ liệu MỚI NHẤT đã commit. Ở MySQL REPEATABLE
-    READ câu đọc thường sau khóa vẫn đọc ảnh lập từ câu đọc đầu giao dịch, nên số đếm có thể cũ (bản rà phần A, C1)."""
+    READ câu đọc thường sau khóa vẫn đọc ảnh lập từ câu đọc đầu giao dịch, nên số đếm có thể cũ (bản rà phần A, C1).
+
+    Giới hạn đã biết (bản rà lại phần A): khóa chia sẻ ở REPEATABLE READ khóa cả khoảng trống chỉ mục nên hai lượt ghi khác chuyến
+    có thể kẹt nhau (1213); ba đường ghi bắt lỗi đó và chạy lại cả lượt (`posting_service.is_lock_conflict`), K1 đến K3.
+    `populate_existing()` ghi đè thay đổi chưa đẩy của đối tượng đọc lại (phiên `autoflush=False`): chỉ gọi SAU `flush` (K6)."""
     return query.with_for_update(read=True).populate_existing() if lock else query
 
 
