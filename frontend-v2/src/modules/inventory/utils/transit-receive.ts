@@ -137,17 +137,22 @@ export function summarizeReceive(rows: readonly ReceiveRow[], inputs: ReadonlyMa
 }
 
 /**
- * Kho con phần dùng được của lần nhận gần nhất (phiếu nhận đã xác nhận, mới nhất trước). Khối `followups` chỉ có tên kho nhận
- * nên dò theo tên trong các kho con của kho đến; tên trùng nhau thì không đoán.
+ * Kho con phần dùng được của lần nhận gần nhất (phiếu nhận đã xác nhận, mới nhất trước). So theo `to_warehouse_id`; máy chủ cũ
+ * chưa trả id thì dò theo tên trong các kho con của kho đến, tên trùng nhau thì không đoán. Phiếu vào kho con Lỗi không nằm
+ * trong `usableSubs` nên bị bỏ qua, xét tiếp lần trước đó.
  */
 export function lastUsableSubId(
-  followups: readonly Pick<TransitFollowup, 'id' | 'to_warehouse_name' | 'posted_at' | 'status'>[],
+  followups: readonly Pick<TransitFollowup, 'id' | 'to_warehouse_id' | 'to_warehouse_name' | 'posted_at' | 'status'>[],
   usableSubs: readonly Pick<Warehouse, 'id' | 'name'>[],
 ): number | null {
   const posted = followups
     .filter((item) => item.status === STOCK_DOC_STATUS_CODE.POSTED)
     .sort((a, b) => (b.posted_at ?? '').localeCompare(a.posted_at ?? '') || b.id - a.id)
   for (const item of posted) {
+    if (item.to_warehouse_id) {
+      if (usableSubs.some((w) => w.id === item.to_warehouse_id)) return item.to_warehouse_id
+      continue
+    }
     const matches = usableSubs.filter((w) => w.name === item.to_warehouse_name)
     if (matches.length === 1) return matches[0].id
   }
