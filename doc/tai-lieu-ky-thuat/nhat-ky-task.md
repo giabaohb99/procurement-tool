@@ -616,6 +616,12 @@ cái, ĐMH B 40 cái, xuất 50, sửa cả hai 1.100: HL 55.000, trước ra 59
 dòng nhập nào tăng vào dòng đó cũng hoàn nó trước, nên sửa giá về giá cũ thì dòng tồn về đúng giá trị cũ (ví dụ HL về 50.000, trước
 ra 60.000). Thêm bài cho hai ca này và ca số lẻ; ghi thêm ca xấu nhất của giới hạn hàng chuyển đi rồi chuyển về (còn 0 đồng).
 
+**Rà vòng 8 giá kho theo ĐMH (15/12/2026):** phần bị kẹp nay tính riêng cho từng ĐMH ở mỗi dòng tồn: ĐMH khác sửa giá rồi sửa lại
+không đụng phần kẹp của đơn này nên dòng tồn về như cũ (ví dụ HL về 50.000, trước còn 40.000). Hủy phiếu nhập đã bị kẹp không còn
+để lại phần hoàn thừa làm lệch lần sau (ví dụ HL về 30.000, trước ra 50.000). Máy khóa dòng tồn trước khi đọc số liệu để hai người
+sửa giá hai đơn cùng mã cùng kho không đọc số cũ. Ghi thêm giới hạn đã biết: đơn đã bị kẹp, có hàng mới vào, rồi chính đơn đó sửa
+giá lên rồi xuống thì dòng tồn không về như cũ (để làm cùng hướng lần theo phiếu chuyển).
+
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
