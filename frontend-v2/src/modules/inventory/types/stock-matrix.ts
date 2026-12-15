@@ -164,6 +164,16 @@ export interface LookupItemRow extends StockProductRef, StockLevelFields {
 /** Màn 8 cách xem *Mỗi mã, mỗi kho con một dòng* (có hàng giữ hộ). */
 export interface LookupSubRow extends StockProductRef, SubQtyRow {
   avg_cost?: Num
+  /**
+   * Khóa dòng tồn (bao-CR-810, chọn nhiều dòng chuyển hủy): máy chủ chỉ trả khi gửi `by_stock_line=1`; khi đó mỗi dòng là một
+   * dòng tồn của kho con, cùng khóa với `SubStockRow` của màn 2. Vắng ở cách xem thường.
+   */
+  company_id?: number | null
+  condition?: number | null
+  lot_id?: number | null
+  lot_code?: string | null
+  owner_type?: number | null
+  owner_id?: number | null
 }
 
 export type LookupMode = 'item' | 'sub'

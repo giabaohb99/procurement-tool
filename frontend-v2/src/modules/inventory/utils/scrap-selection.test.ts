@@ -1,15 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
+import type { LookupSubRow } from '../types/stock-matrix'
 import type { SubStockRow } from '../types/warehouse-site'
 import {
   canScrapFromSub,
   computeScrapLineValue,
+  findPickSite,
   findScrapSubs,
+  getLookupScrapBlock,
   getScrapRowBlock,
   isScrapMismatch,
   sumScrapLines,
   toggleScrapPage,
+  toggleLookupScrapPage,
+  toggleLookupScrapPick,
   toggleScrapPick,
+  toScrapStockRow,
   type ScrapPick,
 } from './scrap-selection'
 import { DEGO_CT, makeSub, PENDING_ROW, PORT, TRANSIT } from './warehouse-site-fixture'
@@ -89,5 +95,77 @@ describe('scrap selection rules (phase-02 11.2)', () => {
     expect(total).toEqual({ qty: 10, unit: 'Cái', value: 12000 })
     expect(sumScrapLines([{ key: 'b', row: { ...ROW, avg_cost: null, value: null }, qty: 4 }]).value).toBeNull()
     expect(sumScrapLines([]).qty).toBe(0)
+  })
+})
+
+/** Dòng màn 8 có khóa dòng tồn (`by_stock_line=1`). */
+const LOOKUP: LookupSubRow = {
+  product_id: 151,
+  product_code: 'CHT0151',
+  brand_id: 3,
+  site_id: 10,
+  site_kind: 'site',
+  sub_id: 12,
+  sub_name: 'Bao bì',
+  sub_kind: 1,
+  company_id: 4,
+  condition: 1,
+  lot_id: 31,
+  owner_type: 1,
+  owner_id: 0,
+  qty: '4000',
+  avg_cost: '2000',
+  value: null,
+}
+
+describe('screen 8 lookup rows as scrap picks', () => {
+  it('maps a lookup row to a stock line, and refuses rows without the stock line keys', () => {
+    expect(toScrapStockRow(LOOKUP)).toMatchObject({ product_id: 151, condition: 1, lot_id: 31, owner_type: 1, qty: 4000, avg_cost: 2000, value: null })
+    expect(toScrapStockRow({ ...LOOKUP, condition: undefined })).toBeNull()
+    expect(toScrapStockRow({ ...LOOKUP, owner_type: null })).toBeNull()
+    expect(toScrapStockRow({ ...LOOKUP, product_id: undefined })).toBeNull()
+    //  owner_type 0 / condition 0 là giá trị, không phải thiếu.
+    expect(toScrapStockRow({ ...LOOKUP, condition: 0 })).not.toBeNull()
+  })
+
+  it('blocks system, scrap and held rows, rows without keys, and zero stock', () => {
+    expect(getLookupScrapBlock(LOOKUP)).toBeNull()
+    expect(getLookupScrapBlock({ ...LOOKUP, site_kind: 'transit' })).toMatch(/kho hệ thống/)
+    expect(getLookupScrapBlock({ ...LOOKUP, sub_kind: 5 })).toMatch(/Hủy/)
+    expect(getLookupScrapBlock({ ...LOOKUP, sub_kind: 4 })).toMatch(/giữ hộ/)
+    expect(getLookupScrapBlock({ ...LOOKUP, owner_type: undefined })).toMatch(/dòng tồn/)
+    expect(getLookupScrapBlock({ ...LOOKUP, sub_id: null })).toMatch(/dòng tồn/)
+    expect(getLookupScrapBlock({ ...LOOKUP, qty: 0 })).toBe('Tồn bằng 0')
+    expect(getLookupScrapBlock({ ...LOOKUP, qty: -5 })).toBe('Tồn bằng 0')
+    expect(getLookupScrapBlock({ ...LOOKUP, owner_type: 2 })).toMatch(/giữ hộ/)
+  })
+
+  it('does not remove a pick of sub 12 when the same stock key is clicked in sub 11', () => {
+    const picks = toggleLookupScrapPick([], LOOKUP)
+    expect(picks).toHaveLength(1)
+    //  Khóa dòng tồn không mang kho con: lỗi dễ gặp là bấm dòng trùng khóa ở kho con khác lại gỡ mất dòng đã chọn.
+    expect(toggleLookupScrapPick(picks, { ...LOOKUP, sub_id: 11 })).toEqual(picks)
+    expect(toggleLookupScrapPick(picks, LOOKUP)).toEqual([])
+    expect(toggleLookupScrapPick(picks, { ...LOOKUP, lot_id: 32, company_id: 6 })).toEqual(picks)
+  })
+
+  it('page toggle takes only rows of the first eligible sub, skipping blocked rows', () => {
+    const rows: LookupSubRow[] = [
+      { ...LOOKUP, sub_kind: 4, sub_id: 24 },
+      LOOKUP,
+      { ...LOOKUP, lot_id: 32 },
+      { ...LOOKUP, sub_id: 11, lot_id: 33 },
+    ]
+    const picks = toggleLookupScrapPage([], rows)
+    expect(picks.map((pick) => pick.subId)).toEqual([12, 12])
+    expect(toggleLookupScrapPage(picks, rows)).toEqual([])
+    expect(toggleLookupScrapPage([], [])).toEqual([])
+  })
+
+  it('finds the site and sub of a pick, and returns null for an unknown sub', () => {
+    expect(findPickSite([DEGO_CT], 12)?.sub.name).toBe('Bao bì')
+    expect(findPickSite([DEGO_CT], 999)).toBeNull()
+    expect(findPickSite([DEGO_CT], undefined)).toBeNull()
+    expect(findPickSite([], 12)).toBeNull()
   })
 })
