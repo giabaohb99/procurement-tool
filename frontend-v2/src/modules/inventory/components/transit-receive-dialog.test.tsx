@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { SUB_WAREHOUSE_KIND_CODE, TRANSIT_SHORTAGE_ACTION_CODE } from '@/shared/constants/statuses'
+import { STOCK_DOC_STATUS_CODE, SUB_WAREHOUSE_KIND_CODE, TRANSIT_SHORTAGE_ACTION_CODE } from '@/shared/constants/statuses'
 import type { StockDoc, TransitBlock, TransitReceivePayload } from '../types/stock-doc'
 import type { Warehouse } from '../types/warehouse'
 import { TransitReceiveDialog } from './transit-receive-dialog'
@@ -123,5 +124,27 @@ describe('TransitReceiveDialog', () => {
     const done = sendDoc({ transit: { ...trip, state: 2, lines: trip.lines.map((line) => ({ ...line, remaining_qty: '0' })) } })
     const { submit } = renderDialog(done)
     expect(submit()).toBeDisabled()
+  })
+
+  //  Bấm thử 15/12: lần nhận thứ hai lại gợi ý kho con máy chọn (Nguyên liệu) dù lần đầu đã nhận vào Bao bì.
+  it('defaults the second receive to the sub the previous receive used', () => {
+    const followups = [
+      { id: 91, doc_no: 'PC20141', doc_type: 3, transfer_kind: 4, to_warehouse_name: 'Bao bì', doc_date: '2026-12-15', posted_at: '2026-12-15T07:00:00', status: STOCK_DOC_STATUS_CODE.POSTED },
+      { id: 92, doc_no: 'PC20142', doc_type: 3, transfer_kind: 4, to_warehouse_name: 'Lỗi', doc_date: '2026-12-15', posted_at: '2026-12-15T07:00:00', status: STOCK_DOC_STATUS_CODE.POSTED },
+    ]
+    const { onSubmit, submit } = renderDialog(sendDoc({ transit: { ...trip, followups } }))
+    fireEvent.click(screen.getByRole('button', { name: 'Đủ như phiếu' }))
+    fireEvent.click(submit())
+    expect(onSubmit.mock.calls[0][0].to_sub_id).toBe(71)
+  })
+
+  it('never offers the Lỗi sub as the usable target, defect goes through Nhận lỗi', async () => {
+    renderDialog()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('combobox', { name: 'Kho con nhận hàng dùng được' }))
+    //  Mở được danh sách (có Bao bì) thì mới khẳng định thiếu Lỗi, tránh xanh giả khi hộp không mở.
+    const labels = (await screen.findAllByRole('button', { name: /AGRI › / })).map((b) => b.textContent ?? '')
+    expect(labels.some((t) => t.includes('AGRI › Bao bì'))).toBe(true)
+    expect(labels.some((t) => t.includes('AGRI › Lỗi'))).toBe(false)
   })
 })

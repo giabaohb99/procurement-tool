@@ -36,9 +36,9 @@ def _warehouse(db: Session, warehouse_id: int) -> Warehouse:
 
 @router.get("/mine")
 def my_keeper_warehouses(db: Session = Depends(get_db), user=Depends(require("stock_doc", "read"))):
-    """Kho của thủ kho cho ô chọn kho ở phiếu kho: `{"my_warehouse_ids": [...] | null}`.
+    """Kho của thủ kho cho ô chọn kho ở phiếu kho (`my_warehouse_ids`; null là không lọc).
 
-    Quyền `stock_doc.read`. `null` khi người xem có grant phiếu kho phạm vi rộng hơn *của mình* (không lọc); còn lại là id kho
+    Ra `{"my_warehouse_ids": [id, ...]}` hoặc `{"my_warehouse_ids": null}`. Quyền `stock_doc.read`. `null` khi người xem có grant phiếu kho phạm vi rộng hơn *của mình* (không lọc); còn lại là id kho
     vật lý được gán cùng mọi kho con (`keeper_service.my_warehouse_ids`), chưa được giao kho thì danh sách rỗng. Đường này phải
     đăng ký trước đường chung `/api/warehouses/{oid}` (xem `main.py`).
     """

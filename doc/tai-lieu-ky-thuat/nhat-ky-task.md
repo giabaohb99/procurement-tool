@@ -595,6 +595,19 @@ sau duyệt: ...* khi bấm *Sửa giá*.
 **Còn lại:** soát trên trình duyệt với phiếu đang vận chuyển và mã có sổ dài hơn 50 dòng (cơ sở dữ liệu
 ở máy lập trình phải nâng phiên bản trước); Xuất Excel chờ hợp đồng có đường xuất.
 
+### bao-CR-810-du-lieu-in-phieu-kho | Dữ liệu in phiếu kho theo tám mẫu
+- status: xong phần máy chủ; trang in do giao diện dựng
+- date: 2026-12-15
+Đường lấy dữ liệu in phiếu kho chạy thật. Máy tự chọn mẫu theo loại phiếu (đề nghị xuất, nhập, chuyển, đưa vào chi phí, bán nội
+bộ, bộ phiếu xuất và nhập của chuyến giữa hai kho, chuyển hàng lỗi / chờ hủy, mẫu chung) và chỉ cho đổi sang các mẫu hợp lệ. Đầu
+trang là tên, địa chỉ, mã số thuế công ty của phiếu, không in thương hiệu; phiếu có dòng đổi thương hiệu thì thêm cột ghi
+*IDA → ABA*. Chuyến giữa hai kho in hai tờ: chưa nhận là bản đi đường, nhận rồi là bản lưu có số thực nhận. Ô ký thủ kho in người
+bấm xác nhận hoặc bấm nhận (cả quản lý nhận thay); một người giữ hai kho vẫn hai ô; ô kế toán, trưởng bộ phận lấy người đã duyệt
+trong lần gửi duyệt mới nhất. Người không có quyền xem tiền không nhận được giá; công tắc *In giá* mặc định tắt với chuyến giữa
+hai kho và nơi gia công. Mười một bài kiểm mới đạt.
+Bổ sung: phiếu bán nội bộ in ô *Kho nhận* là kho của phiếu nhập mua nội bộ đã xác nhận có chứng từ gốc là phiếu xuất đó; chưa có
+phiếu nhập thì để trống. Một bài kiểm mới đạt.
+
 ### bao-CR-810-hdsd-vai-thu-kho | Bản nháp hướng dẫn giao việc thủ kho và người duyệt phiếu kho
 - status: nháp, chưa đưa lên Trung tâm trợ giúp
 - date: 2026-12-15
@@ -612,13 +625,16 @@ lý được gán cùng mọi kho con); người có quyền phiếu kho rộng 
 danh sách rỗng. Bảy bài kiểm mới đạt.
 
 ### bao-CR-810-vai-thu-kho | Vai trò mẫu *Kho sản xuất — Thủ kho*
-- status: xong phần vai trò; phần thử *Thực xuất* và *Nhận hàng* chờ chuyển hai bước lên
+- status: xong (kể cả ba ca chuyển hai bước sau khi phần A lên)
 - date: 2026-12-15
 Bộ vai trò mẫu có thêm *Kho sản xuất — Thủ kho* (năm vai Kho). Thủ kho xem, lập, sửa, xóa phiếu nháp, xác nhận, in phiếu và ghi
 lần nhận ĐMH, chỉ ở kho được gán; xem tồn kho mình; không xem tiền, không hủy phiếu, không xuất tệp, không sửa tồn hay chốt sổ.
 Chưa gán kho thì không thấy phiếu nào. Trên máy chủ thật vai được tạo khi chưa có, không ghi đè vai đã sửa trên màn, không tự gán cho
 ai: quản trị gán vai ở màn *Phân quyền tài khoản* rồi gán kho ở màn chi tiết kho vật lý. Người cần thêm quyền xem tiền hoặc hủy phiếu
 thì gán kèm vai *Kho sản xuất — Quản lý sản xuất*. Bảy bài kiểm mới đạt.
+Khi chuyển hai bước lên thêm ba ca theo đúng vai mẫu: thủ kho kho đi (không phải người lập) sửa *Thực xuất* rồi xác nhận xuất được,
+thủ kho kho đến thì không; thủ kho kho đến bấm *Nhận hàng* được, thủ kho kho khác bị chặn; thủ kho không thấy ô tiền nào ở phiếu
+gửi, phần theo dõi chuyến và phiếu nhận, còn quản lý có quyền xem tiền thì thấy. Mười bài kiểm đạt.
 
 ### bao-CR-810-giao-dien-cum-b | Giao diện cụm (b): gán thủ kho theo kho vật lý, câu *Chưa được giao kho nào*
 - status: xong
@@ -684,6 +700,10 @@ bỏ `related_line` và `receive_note`; tờ nhập ghi *Lúc nhận: ...* ở *
 cột *Ngày yêu cầu*, *Đơn giá bán*, *Thành tiền bán* (tắt *In giá* là bỏ); mẫu 7 một cột *Tình trạng trước → sau*; mẫu 8 *Phiếu
 gốc* lấy `reverses_doc_no`; *Ghi chú* in `print_note` ở chân mọi mẫu; phiếu nhận có nút *In cả bộ của chuyến* mở bản in phiếu
 gửi (`send_doc_id`); `copy_kind` so theo bộ mã `STOCK_PRINT_COPY_KIND`.
+Soát trên trình duyệt (dữ liệu giả, tám mẫu, ba chế độ), sửa: khối thông tin xếp từng cặp (*Người lập / Phân loại*, *Bộ phận
+/ Chức vụ*...), dòng dài (*Lý do*, địa chỉ) chiếm cả hàng, nhãn không xuống dòng; giờ ký nằm trong ô ký dưới họ tên; chân tờ
+nhập ghi ngày nhận; ô *Mẫu in* luôn có mẫu đang in (trước đây trống khi máy chủ không đưa mẫu đó vào danh sách); tiền âm đọc
+*Âm ...* thay *Không đồng*; ghi chú in trên phiếu in nghiêng không nhãn để khỏi trùng dòng *Ghi chú* ở đầu tờ.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam

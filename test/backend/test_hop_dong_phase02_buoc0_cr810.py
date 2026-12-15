@@ -104,7 +104,8 @@ def test_khung_duong_gac_quyen_pham_vi_va_tra_501(db, world, client_as):
     body = {"to_sub_id": env.kho_2.id, "lines": [{"line_id": detail["lines"][0]["id"], "usable_qty": 5}]}
     assert client.post(f"/api/stock/docs/{doc.id}/receive", json=body).status_code == 400      # phần A: không phải phiếu gửi
     assert client.post(f"/api/stock/docs/{doc.id}/start-review").status_code == 501
-    assert client.get(f"/api/stock/docs/{doc.id}/print", params={"template": 6}).status_code == 501
+    assert client.get(f"/api/stock/docs/{doc.id}/print", params={"template": 6}).status_code == 400   # dữ liệu in: phiếu chuyển thường không in bộ hai tờ
+    assert client.get(f"/api/stock/docs/{doc.id}/print").json()["data"]["template"] == 3
     assert client.get(f"/api/stock/docs/{doc.id}/print", params={"template": 9}).status_code == 400
     confirm = {"lines": [{"line_id": detail["lines"][0]["id"], "qty": 4}]}
     assert client.post(f"/api/stock/docs/{doc.id}/confirm", json=confirm).status_code != 501   # phần A: ô Thực xuất chạy thật
