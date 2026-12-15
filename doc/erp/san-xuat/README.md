@@ -28,6 +28,7 @@ danh mục đó thuộc tài liệu của Thu mua và Mặt hàng, không thuộ
 | Bản đồ tệp Sheets của phòng | Đã có, dựng bằng script | [`nghien-cuu/ban-do-tep/`](nghien-cuu/ban-do-tep/README.md): 30 tệp, 435 sheet, sheet nào nhận dữ liệu từ đâu và đi tới đâu; thêm 5 trang tệp thật nhận 08/12/2026 (31 tới 35) |
 | Tài liệu yêu cầu (danh sách tính năng) | Đang làm: Sản phẩm (54 tính năng) và Kho (50 tính năng) đã viết 26/11/2026, Giá (34 tính năng) 07/12/2026, Đơn hàng gia công (37 tính năng), Sự cố (36 tính năng) 08/12/2026; phần còn lại chưa | [`01`](chuc-nang/01-yeu-cau-chuc-nang.md), [`11`](chuc-nang/11-san-pham.md), [`12`](chuc-nang/12-kho.md), [`13`](chuc-nang/13-gia-von.md), [`14`](chuc-nang/14-don-hang-gia-cong.md), [`15`](chuc-nang/15-su-co.md); còn chờ trả lời 15 câu ở [`10`](nghien-cuu/20-tong-quan-nghiep-vu-chuan-tt99.md) §14 (việc SX1-1) |
 | Mã nguồn (BOM, đơn gia công, lệnh sản xuất, phiếu kho sản xuất) | Chưa làm | [Kế hoạch theo module](../../plans/00-ke-hoach-theo-module.md) §12 |
+| Kiểm thử nghiệp vụ phần Sản phẩm P1 đến P9 | Đã chạy thử trên máy local 15/12/2026 | [`kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md`](kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md): 87 kịch bản, 63 đạt, 11 không đạt, 13 chưa chạy |
 
 ## Ba điều quan trọng nhất
 

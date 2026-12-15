@@ -24171,3 +24171,20 @@ Tham chiếu: doc/erp/mat-hang/plans/261207-dot-1-nen-san-pham/plan.md, doc/erp/
 
 Tham chiếu: doc/erp/san-xuat/nghien-cuu/ban-do-tep/README.md, doc/erp/san-xuat/nghien-cuu/26-ra-soat-lai-gia-san-pham-kho-0712.md, doc/erp/san-xuat/chuc-nang/cau-hoi/05-cau-hoi-vong-3.md
 Mã nguồn: backend/scripts/dung_mo_hinh_tep_san_xuat.py
+
+
+## duoc-CR-828-san-pham-chay-thu-nghiep-vu-p1-p9 | Sản xuất: chạy thử nghiệp vụ phần Sản phẩm từ P1 đến P9 trên máy local
+- status: xong
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được cần biết Sản xuất, Pháp lý, Thu mua, Kho dùng phần Sản phẩm hằng ngày có trôi chảy, đúng số, đúng quyền không trước khi cho Sản xuất dùng thử.
+
+**Đã làm**
+- Chạy 87 kịch bản trên máy local: 63 đạt, 11 không đạt, 13 chưa chạy. Phần giao diện kiểm bằng trình duyệt tự động ở khổ 1440 px và 390 px; phần còn lại kiểm bằng API thật và SQL chỉ đọc, báo cáo ghi rõ kịch bản nào chỉ kiểm bằng API.
+- Không có lỗi chặn. Lỗi đáng chú ý nhất: gõ 1.000 vào ô lượng định mức bị lưu thành 1 mà không báo; cột Thành tiền của tab Lịch sử mua hàng không bằng số đặt nhân đơn giá khi đơn nhận một phần; vai Pháp lý chưa vào được màn Hạn giấy tờ nơi gia công; nhãn pháp lý ở danh sách mã không theo giấy tờ.
+- Công tắc nguồn định mức của Giá nguyên vật liệu đã tắt để so hai chế độ (1.000 mã cho cùng chi phí) rồi bật lại như cũ. Dữ liệu thử mang nhãn [THU NGHIEP VU], phần xóa được đã dọn, phần còn lại ghi ở mục Dữ liệu thử của báo cáo.
+
+Mã nguồn: không sửa mã.
+Commit: duoc-CR-828 chay thu nghiep vu san pham P1 den P9
+Báo cáo: doc/erp/san-xuat/kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md
