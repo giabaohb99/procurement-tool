@@ -15,6 +15,7 @@ import {
 import { LAST_PRICES_URL_KEYS, lastPricesScreenToSearch, searchToLastPricesScreen } from '../../utils/packaging-prices-screen-url'
 import { useSearchSyncToUrl } from '../../hooks/useSearchSyncToUrl'
 import '../../components/packaging/packaging.css'
+import PackagingBomSourceNotice from '../../components/packaging/PackagingBomSourceNotice'
 
 /**
  * Màn GIÁ MUA GẦN NHẤT: mỗi mã VTBB một dòng với ngày mua, nhà cung cấp, đơn giá của n lần mua có giá gần nhất
@@ -102,6 +103,7 @@ export default function PackagingLastPrices() {
           </button>
         )}
       </div>
+      <PackagingBomSourceNotice />
 
       <div className="card table-card">
         <PackagingLastPricesToolbar filters={filters} onChange={changeFilters}

@@ -38,6 +38,14 @@ describe('packaging warning text', () => {
     expect(packagingWarningText({ kind: 3, role: 2 })).toMatch(/: Nắp$/)
   })
 
+  //  duoc-CR-825 — ba cảnh báo mới của nguồn định mức chung hiện đúng nhãn sinh từ backend (không rơi về "Mã n").
+  it('labels the shared-BOM warnings 8, 9 and 10 from the generated code set', () => {
+    expect(packagingWarningText({ kind: 8, role: 2 })).toBe('Vai có nhiều dòng, đang tính dòng đầu: Nắp')
+    expect(packagingWarningText({ kind: 9, role: 1 })).toBe('Do khách hoặc nơi gia công lo, không tính tiền: Chai')
+    expect(packagingWarningText({ kind: 10, role: 3 })).toBe('Thiếu quy cách hoặc đơn vị, chưa tính được: Nhãn')
+    expect(joinPackagingWarnings([8, 9, 10])).not.toMatch(/Mã \d/)
+  })
+
   it('returns an empty note for null, undefined or an empty list', () => {
     expect(joinPackagingWarnings(null)).toBe('')
     expect(joinPackagingWarnings(undefined)).toBe('')

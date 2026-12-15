@@ -117,6 +117,8 @@ export const queryKeys = {
     /** Bảng "Kết quả khảo sát đã duyệt" chọn được cho MỘT dòng của khung xử lý. */
     surveyRequestAvailableLines: (id: number, lineId: number, params?: Record<string, unknown>) =>
       ['procurement', 'survey-requests', id, 'process', 'available', lineId, params ?? {}] as const,
+    /** duoc-CR-825 — nguồn định mức của cụm Giá NVL (`/api/packaging-cost/bom-source`); dưới `packagingCost` nên dọn cùng cụm. */
+    packagingBomSource: () => ['procurement', 'packagingCost', 'bomSource'] as const,
     purchaseOrders: (params?: Record<string, unknown>) =>
       ['procurement', 'purchase-orders', params ?? {}] as const,
     purchaseOrder: (id: number) => ['procurement', 'purchase-orders', id] as const,

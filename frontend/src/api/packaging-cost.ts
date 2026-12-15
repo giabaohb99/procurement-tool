@@ -74,6 +74,12 @@ export async function fetchCodeOptions(scope: 'bom' | 'all' = 'bom'): Promise<Pa
   return Array.isArray(d) ? d : (d?.items ?? [])
 }
 
+/** duoc-CR-825 — nguồn định mức của cụm: `shared` = công tắc bật, `uncovered` = số mã bảng cũ chưa phủ (0 khi tắt). */
+export async function fetchBomSource(): Promise<{ shared: boolean; uncovered: number }> {
+  const r = await api.get(`${BASE}/bom-source`)
+  return r.data.data
+}
+
 /** Sản phẩm (mã HH) có định mức bao bì — ô chọn của chế độ "Theo mã sản phẩm". */
 export async function fetchFgOptions(): Promise<PackagingFgOption[]> {
   const r = await api.get(`${BASE}/fg-options`)

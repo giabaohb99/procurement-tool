@@ -18,6 +18,7 @@ import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 
+import { PackagingBomSourceNotice } from '../components/packaging-bom-source-notice'
 import { PackagingExportExcelButton } from '../components/packaging-header-buttons'
 import { exportPackagingPriceList } from '../api/packaging-cost-api'
 import { PackagingPriceListToolbar } from '../components/packaging-price-list-toolbar'
@@ -117,6 +118,7 @@ export function PackagingPriceListPage() {
           </>
         }
       />
+      <PackagingBomSourceNotice className="mb-3" />
       <Card className="flex min-h-0 flex-1 flex-col gap-4 p-4 max-md:gap-2 max-md:p-3">
         <DataTable
           //  Dòng khóa theo mã, không có `id` số: để mặc định thì lúc đang tải bảng chèn cột ID rồi gỡ, làm tách nhóm cột.

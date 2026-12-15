@@ -46,6 +46,8 @@ vi.mock('@/core/api', async (importOriginal) => {
   return {
     ...actual,
     apiGet: async (url: string, config?: { params?: Record<string, unknown> }) => {
+      //  duoc-CR-825: dải thông báo nguồn định mức tự gọi đường này; trả công tắc tắt và không ghi vào danh sách gọi của bài.
+      if (url === '/api/packaging-cost/bom-source') return { shared: false, uncovered: 0 }
       calls.push({ url, params: config?.params })
       if (url === LIST_URL) return result
       if (url === OPTIONS_URL) {

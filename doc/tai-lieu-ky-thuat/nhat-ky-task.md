@@ -130,7 +130,11 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 - Sau rà mã độc lập: thêm bài kiểm cho cửa chặn bật công tắc, đường ra của script, ô nhớ nguồn không rò giữa lượt gọi và luồng; ghi vào tài liệu cơ sở dữ liệu hai quyết định chờ anh Được xác nhận (đường đọc chung không ghi dấu xem công thức, vai có dòng đầu do khách lo).
 
-Chưa làm: thông báo ở màn Định mức bao bì cũ và năm màn tính (v1, v2); đo thời gian và kiểm MySQL trên bản sao dev; chạy đối chiếu thật và bật công tắc (chờ P7b nạp định mức và người giữ cụm Giá nguyên vật liệu trả lời các câu chờ chốt). Chưa deploy, chưa đụng prod.
+- Thêm dải thông báo vàng ở năm màn tính và màn Định mức bao bì cũ trên cả giao diện ERP mới và giao diện cũ: chỉ hiện khi công tắc nguồn định mức bật, nói định mức đang đọc từ bảng định mức chung và số mã bảng cũ chưa phủ; công tắc tắt hoặc lỗi gọi thì không hiện gì. Ba cảnh báo mới (vai nhiều dòng, do khách hoặc nơi gia công lo, thiếu quy cách hoặc đơn vị) hiện đúng nhãn đã sinh, có bài kiểm.
+- Viết bài hướng dẫn mới trên Trung tâm trợ giúp về công tắc, thông báo, ba cảnh báo và ai được bật, kèm đoạn trỏ ở ba bài cũ của cụm Giá nguyên vật liệu; tài liệu chức năng số 18 song song; chạy seed hai lần trên máy local, không seed lên dev; chỉ mục Trợ lý chưa nạp lại được vì cờ AI_RAG_ENABLED đang tắt ở local.
+Mã nguồn giao diện: frontend-v2/src/modules/procurement/components/packaging-bom-source-notice.tsx, frontend/src/components/packaging/PackagingBomSourceNotice.tsx, backend/scripts/seed_help_gia_nvl_dinh_muc_chung_cr825.py.
+
+Chưa làm: đo thời gian và kiểm MySQL trên bản sao dev; chạy đối chiếu thật và bật công tắc (chờ P7b nạp định mức và người giữ cụm Giá nguyên vật liệu trả lời các câu chờ chốt). Chưa deploy, chưa đụng prod.
 Mã nguồn: backend/app/modules/bom/pick_sql.py, backend/app/modules/packaging_cost/ (shared_bom_reader, shared_bom_factors, bom_source_switch, bom_source_coverage, legacy_bom_diff, legacy_bom_numbers), backend/scripts/doi_chieu_dinh_muc_bao_bi.py. Kế hoạch ở doc/erp/san-xuat/plans/261215-san-pham-p8-gia-nvl-duoc-cr-825/.
 Commit: nhánh feature-product.
 

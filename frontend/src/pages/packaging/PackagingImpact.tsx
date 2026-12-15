@@ -16,6 +16,7 @@ import { nextSort, sortCodeOptions } from '../../utils/packaging-query'
 import { EMPTY_IMPACT_FILTERS, countImpactFilters, impactFiltersToRequest } from '../../utils/packaging-impact-filters'
 import type { ImpactAdvancedFilters } from '../../utils/packaging-impact-filters'
 import '../../components/packaging/packaging.css'
+import PackagingBomSourceNotice from '../../components/packaging/PackagingBomSourceNotice'
 
 /** Chỉ gửi giả định của mã còn đang chọn — bỏ mã khỏi danh sách là bỏ luôn giá giả định của nó. */
 function pickAssumed(codes: string[], assumed: Record<string, number>): Record<string, number> | undefined {
@@ -143,6 +144,7 @@ export default function PackagingImpact() {
           </button>
         )}
       </div>
+      <PackagingBomSourceNotice />
 
       <div className="card pkg-card" style={{ marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <PackagingCodePicker options={options} value={codes} onChange={changeCodes} loading={optionsLoading} />

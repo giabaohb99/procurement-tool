@@ -15,7 +15,7 @@ created: 2026-12-15
 |---|---|---|---|---|
 | 0.2 | 15/12/2026 | anh Được (NSU231) | Nháp; đã sửa theo [rà cổng 2](reports/ra-ke-hoach-cong-2.md) (C1 đến C4, N-1 đến N-13); chờ thống nhất với người giữ cụm (mục 6) | duoc-CR-825-san-pham-p8-gia-nvl-doc-dinh-muc-chung |
 
-Trạng thái kế hoạch: **đang làm**. Mã phần *làm ngay với công tắc tắt* đã xong 15/12/2026 (sáu hàm đọc, bộ chọn SQL, công tắc, đối chiếu, bài kiểm, nhánh `feature-product`); còn thông báo hai giao diện, đo trên bản sao dev, chạy đối chiếu thật và bật công tắc (chờ P7b và người giữ cụm).
+Trạng thái kế hoạch: **đang làm**. Mã phần *làm ngay với công tắc tắt* đã xong 15/12/2026 (sáu hàm đọc, bộ chọn SQL, công tắc, đối chiếu, bài kiểm, nhánh `feature-product`); thông báo hai giao diện, bài HDSD và tài liệu chức năng 18 đã xong 15/12/2026 (công tắc vẫn tắt, chưa deploy); còn đo trên bản sao dev, chạy đối chiếu thật và bật công tắc (chờ P7b và người giữ cụm).
 
 Căn cứ: [tệp 01](../../san-pham/01-co-so-du-lieu.md) bản 1.4 mục 6.6 (chọn bản), 6.7, **11.2** (sáu hàm đọc, quy tắc đọc), 15.3 câu 2;
 [tệp 02](../../san-pham/02-bao-cao-va-bo-loc.md) B14; [kế hoạch P4](../261212-san-pham-p4-dinh-muc-duoc-cr-814/plan.md) (`pick_boms` chế độ `exact` / `card`,
