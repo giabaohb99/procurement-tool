@@ -1,4 +1,4 @@
-import { Maximize2, Minimize2 } from 'lucide-react'
+import { Maximize2, Minimize2, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -6,15 +6,18 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { useHasChanged } from '@/shared/hooks/use-has-changed'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { Checkbox } from '@/shared/ui/checkbox'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
+import { ScrapDraftDialog } from '../components/scrap-draft-dialog'
 import { StockKpiTiles, StockStatusBadge } from '../components/stock-kpi-tiles'
 import {
   BAD_CELL_CLASS,
@@ -34,6 +37,7 @@ import { SubKindBadge } from '../components/sub-kind-badge'
 import { SUB_KIND, subKindStyle } from '../config/sub-warehouse-kind-style'
 import { useStockMatrixFilters } from '../hooks/use-stock-matrix-filters'
 import { useStockLookup } from '../hooks/use-stock-matrix'
+import { useWarehouseTree } from '../hooks/use-warehouse-sites'
 import type { LookupItemRow, LookupMode, LookupSubRow } from '../types/stock-matrix'
 import {
   allowedSort,
@@ -43,8 +47,23 @@ import {
   qtyText,
   stockStatus,
 } from '../utils/stock-matrix'
+import {
+  describeMissingScrapSub,
+  describeRowCompany,
+  findPickSite,
+  findScrapSubs,
+  getLookupScrapBlock,
+  isScrapMismatch,
+  SCRAP_MISMATCH_HINT,
+  toggleLookupScrapPage,
+  toggleLookupScrapPick,
+  toScrapStockRow,
+  type ScrapPick,
+} from '../utils/scrap-selection'
 import { formatBrandName } from '../utils/stock-brand'
 import { buildScopeNotice } from '../utils/stock-scope'
+import { getSubStockRowId } from '../utils/sub-stock-row'
+import { siteSubLabel } from '../utils/warehouse-label'
 
 /** Cách xem mỗi mã một dòng gộp theo Kho tổng, không có hàng Giữ hộ. */
 
@@ -70,6 +89,21 @@ export function StockLookupPage() {
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
   const [page, setPage] = usePageResetOnFilterChange([filters, sortBy, sortDir, mode])
   const [full, setFull] = useState(false)
+  //  Chọn để chuyển hủy (bao-CR-810): chỉ ở cách xem kho con; bật thì máy chủ tách dòng theo khóa dòng tồn.
+  const canCreateDoc = can('stock_doc', 'create')
+  const [scrapModeOn, setScrapModeOn] = useState(false)
+  const scrapMode = mode === 'sub' && canCreateDoc && scrapModeOn
+  const [scrapPicks, setScrapPicks] = useState<ScrapPick[]>([])
+  const [scrapOpen, setScrapOpen] = useState(false)
+  //  Đổi trang, cỡ trang, bộ lọc, cách xếp, cách xem là bỏ hết ô đã chọn (cùng luật màn 2), đặt lại ngay lúc vẽ.
+  const selectionChanged = useHasChanged(JSON.stringify([page, pageSize, filters, sortBy, sortDir, mode, scrapMode]))
+  if (selectionChanged && scrapPicks.length > 0) setScrapPicks([])
+  if (selectionChanged && scrapOpen) setScrapOpen(false)
+  const picks = selectionChanged ? [] : scrapPicks
+  const { data: tree } = useWarehouseTree({ enabled: scrapMode })
+  const pickPlace = findPickSite(tree?.sites ?? [], picks[0]?.subId)
+  const pickCompany = picks[0] && pickPlace ? describeRowCompany(picks[0].row, pickPlace.site) : ''
+  const hasScrapSub = pickPlace ? findScrapSubs(pickPlace.site).length > 0 : false
 
   const sortKey = allowedSort(sortBy, canSeeValueByRole)
   //  Từ 14/12 máy chủ áp đủ ô lọc ở cả hai cách xem (cách xem kho con nhận *Chỉ mã thiếu*, *Chỉ mã có lỗi*, trả đúng số mã
@@ -80,6 +114,7 @@ export function StockLookupPage() {
     page,
     page_size: pageSize,
     ...(sortKey ? { sort_by: sortKey, sort_dir: sortDir } : {}),
+    ...(scrapMode ? { by_stock_line: 1 } : {}),
   }
   const { data, isLoading, isError } = useStockLookup(mode, params)
   const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
@@ -92,6 +127,51 @@ export function StockLookupPage() {
     [canSeeValue, showHeld, canSeeIncoming],
   )
   const subColumns = useMemo(() => buildSubColumns(canSeeValue), [canSeeValue])
+  const subRows = (data?.items as LookupSubRow[] | undefined) ?? []
+
+  //  Cột ô chọn (mục 11.2): dòng không chọn được thì ô mờ, rê chuột ra lý do.
+  const buildScrapSelectColumn = (rows: LookupSubRow[]): DataTableColumn<LookupSubRow> => {
+    const isPicked = (row: LookupSubRow) => {
+      const stockRow = toScrapStockRow(row)
+      return Boolean(stockRow) && picks.some((pick) => pick.subId === row.sub_id && stockRow && pick.key === getSubStockRowId(stockRow))
+    }
+    const isMismatch = (row: LookupSubRow) => isScrapMismatch(picks, row.sub_id ?? 0, row.company_id ?? null)
+    const eligible = rows.filter((row) => !getLookupScrapBlock(row) && !isMismatch(row))
+    const pickedOnPage = eligible.filter(isPicked).length
+    return {
+      key: 'select',
+      header: 'Chọn',
+      width: 52,
+      minWidth: 44,
+      align: 'center',
+      hideable: false,
+      defaultPinned: true,
+      headerContent: (
+        <Checkbox
+          checked={eligible.length > 0 && pickedOnPage === eligible.length ? true : pickedOnPage > 0 ? 'indeterminate' : false}
+          disabled={eligible.length === 0}
+          aria-label="Chọn mọi dòng chọn được của trang"
+          onCheckedChange={() => setScrapPicks(toggleLookupScrapPage(picks, rows))}
+        />
+      ),
+      cell: (row) => {
+        const checked = isPicked(row)
+        const block = getLookupScrapBlock(row) ?? (!checked && isMismatch(row) ? SCRAP_MISMATCH_HINT : null)
+        return (
+          //  `title` đặt ở khung vì ô mờ không nhận rê chuột.
+          <span className="flex items-center justify-center" title={block ?? undefined}>
+            <Checkbox
+              checked={checked}
+              disabled={Boolean(block) && !checked}
+              aria-label={`Chọn dòng ${row.product_code} ${row.sub_name ?? ''}`.trim()}
+              onCheckedChange={() => setScrapPicks(toggleLookupScrapPick(picks, row))}
+            />
+          </span>
+        )
+      },
+    }
+  }
+  const shownSubColumns = scrapMode ? [buildScrapSelectColumn(subRows), ...subColumns] : subColumns
 
   const kpi = data?.kpi
   const tiles = [
@@ -190,6 +270,18 @@ export function StockLookupPage() {
               </button>
             ))}
           </div>
+          {mode === 'sub' && canCreateDoc && (
+            <Button
+              type="button"
+              variant={scrapMode ? 'secondary' : 'outline'}
+              size="sm"
+              aria-pressed={scrapMode}
+              onClick={() => setScrapModeOn((v) => !v)}
+            >
+              <Trash2 className="size-4" />
+              {scrapMode ? 'Thôi chọn chuyển hủy' : 'Chọn để chuyển hủy'}
+            </Button>
+          )}
           {full && (
             <Button
               type="button"
@@ -203,6 +295,36 @@ export function StockLookupPage() {
             </Button>
           )}
         </div>
+        {scrapMode && picks.length > 0 && (
+          <div
+            className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950"
+            role="status"
+          >
+            <b>Đã chọn {picks.length} dòng</b>
+            {pickPlace && (
+              <span className="text-muted-foreground">
+                · {siteSubLabel(pickPlace.site.name, pickPlace.sub.name)} · {pickCompany}
+              </span>
+            )}
+            <span className="flex-1" />
+            <Button type="button" variant="outline" size="sm" onClick={() => setScrapPicks([])}>
+              Bỏ chọn
+            </Button>
+            {/* Nút mờ không nhận rê chuột nên `title` đặt ở khung bọc. */}
+            <span title={pickPlace && !hasScrapSub ? describeMissingScrapSub(pickPlace.site.name) : undefined}>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                disabled={!pickPlace || !hasScrapSub}
+                onClick={() => setScrapOpen(true)}
+              >
+                <Trash2 className="size-4" />
+                Chuyển hủy
+              </Button>
+            </span>
+          </div>
+        )}
         {mode === 'item' ? (
           <DataTable
             fillHeight={full}
@@ -223,11 +345,14 @@ export function StockLookupPage() {
           <DataTable
             fillHeight={full}
             idColumn={false}
-            columns={subColumns}
+            columns={shownSubColumns}
             rows={data?.items as LookupSubRow[] | undefined}
-            getRowId={(r) =>
-              `${r.product_code}:${r.sub_id ?? r.site_id ?? r.site_kind ?? ''}:${r.brand_id ?? ''}`
-            }
+            getRowId={(r) => {
+              //  Chế độ chọn: một mã một kho con có thể nhiều dòng tồn (công ty, lô, tình trạng).
+              const stockRow = scrapMode ? toScrapStockRow(r) : null
+              if (stockRow) return `${r.sub_id ?? ''}:${getSubStockRowId(stockRow)}`
+              return `${r.product_code}:${r.sub_id ?? r.site_id ?? r.site_kind ?? ''}:${r.brand_id ?? ''}`
+            }}
             isLoading={isLoading}
             isError={isError}
             emptyMessage={emptyMessage}
@@ -251,7 +376,25 @@ export function StockLookupPage() {
             Kho tổng
           </Link>
           .
+          {scrapMode && (
+            <>
+              {' '}
+              Đang chọn để chuyển hủy: mỗi dòng là một dòng tồn (công ty, lô, tình trạng). Tick dòng của cùng một kho con và một
+              công ty rồi bấm <b>Chuyển hủy</b>; hàng giữ hộ, hàng ở kho hệ thống, kho con Hủy và dòng tồn 0 không chọn được.
+            </>
+          )}
         </TableLegend>
+        {scrapMode && pickPlace && (
+          <ScrapDraftDialog
+            site={pickPlace.site}
+            fromSub={pickPlace.sub}
+            companyName={pickCompany}
+            picks={scrapOpen && picks.length > 0 ? picks : null}
+            showValue={canSeeValue}
+            onClose={() => setScrapOpen(false)}
+            onCreated={() => setScrapPicks([])}
+          />
+        )}
       </Card>
     </PageContainer>
   )
