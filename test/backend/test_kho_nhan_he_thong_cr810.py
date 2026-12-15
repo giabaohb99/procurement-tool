@@ -99,3 +99,44 @@ def test_dong_bo_dmh_vao_kho_con_huy_nam_lai_kem_loi(env):  # noqa: F811
     _subs, total = _system_subs(env)
     block = purchase_receipt_block(total, lambda i: env.db.get(Warehouse, i))
     assert block == NO_PURCHASE_TOTAL and "Kho tổng" in purchase_receipt_message(block, "TONG")
+
+
+def _received_now(env, po, delivery, qty):  # noqa: F811
+    from app.core.stock_codes import ReceiptDeltaCause
+    from app.modules.purchase_order.model import PODelivery
+    from app.modules.stock import po_receipt_sync, receipt_delta
+
+    env.db.commit()
+    before = receipt_delta.snapshot(env.db, po)
+    env.db.query(PODelivery).filter(PODelivery.id == delivery.id).one().received_qty = qty
+    env.db.flush()
+    receipt_delta.capture(env.db, po, before, 7, ReceiptDeltaCause.PO_SAVE)
+    env.db.commit()
+    return po_receipt_sync.sync_po(env.db, po.id, 7)
+
+
+def _stock_qty(env, warehouse):  # noqa: F811
+    from sqlalchemy import func
+
+    from app.modules.stock.model import StockBalance
+
+    env.db.expire_all()
+    return env.db.query(func.coalesce(func.sum(StockBalance.qty), 0)).filter(
+        StockBalance.warehouse_id == warehouse.id, StockBalance.product_id == env.chai.id).scalar()
+
+
+def test_kho_doi_sang_huy_sau_khi_nhap_giam_so_nhan_tru_dung_phan_giam(env):  # noqa: F811
+    """Bản rà H: nhập 10 vào kho chưa xếp loại, kho đổi sang Hủy, thu mua giảm 10 → 7: máy hủy phiếu cũ rồi nhập lại phần
+    còn lại 7 (dòng REMAINDER) không bị luật kho nhận chặn; sổ chỉ trừ 3."""
+    from app.core.stock_codes import ReceiptDeltaState
+
+    from nhan_hang_factory import deltas
+
+    po, item, (d1,) = make_po(env)
+    assert _received_now(env, po, d1, 10) == []
+    assert float(_stock_qty(env, env.kho)) == 10
+    env.kho.sub_kind = 5
+    env.db.commit()
+    assert _received_now(env, po, d1, 7) == []
+    assert float(_stock_qty(env, env.kho)) == 7
+    assert all(int(r.state) == int(ReceiptDeltaState.DONE) for r in deltas(env, po))
