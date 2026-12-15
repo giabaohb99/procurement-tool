@@ -178,9 +178,13 @@ export function buildNumberLine(data: StockDocPrint, sheet: StockPrintSheet, mod
   return joinParts([withDraftMark(main, data.doc.is_draft), related])
 }
 
-/** Dòng ngày đầu tờ: máy chủ gửi thì in nguyên, không thì *Ngày dd/mm/yyyy*; phiếu nháp thêm *(nháp)*. */
+/**
+ * Dòng ngày đầu tờ: máy chủ gửi thì in, không thì ngày phiếu; phiếu nháp thêm *(nháp)*. Máy chủ gửi ngày trần
+ * (*15/12/2026*) thì thêm chữ *Ngày*; dòng đã có chữ (*Ngày nhận 16/12/2026*) in nguyên.
+ */
 export function buildDateLine(data: StockDocPrint, sheet: StockPrintSheet): string {
-  return withDraftMark(sheet.date_line || `Ngày ${formatDate(data.doc.doc_date)}`, data.doc.is_draft)
+  const line = sheet.date_line.trim() || formatDate(data.doc.doc_date)
+  return withDraftMark(/^\d/.test(line) ? `Ngày ${line}` : line, data.doc.is_draft)
 }
 
 /** Dòng phụ dưới tiêu đề (*chuyến PC20140*): Mẫu thuế bỏ (mục 13.3). */
@@ -219,8 +223,11 @@ export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mod
   const tax = mode.taxMode
   const person = (value: string) => (tax ? '' : value)
   const reason = tax ? doc.reason_name : joinParts([doc.reason_name, doc.note])
-  //  Tờ nhập của mẫu 6 thêm ghi chú lúc nhận; Mẫu thuế bỏ.
-  const receiveReason = tax ? reason : joinParts([reason, sheet.receive_note && `Lúc nhận: ${sheet.receive_note}`])
+  //  Tờ nhập của mẫu 6 thêm ghi chú lúc nhận; Mẫu thuế bỏ. Phiếu nhận riêng (PC20168) có ghi chú phiếu trùng ghi chú lúc
+  //  nhận thì không in lặp.
+  const receiveNote = sheet.receive_note.trim()
+  const receiveReason =
+    tax || !receiveNote || doc.note.includes(receiveNote) ? reason : joinParts([reason, `Lúc nhận: ${receiveNote}`])
   const toLabel = sheet.to_label || data.to_label
 
   switch (data.template) {
@@ -261,7 +268,8 @@ export function buildInfoGroups(data: StockDocPrint, sheet: StockPrintSheet, mod
               wide: true,
             },
             { label: 'Lý do nhập kho', value: reason, wide: true },
-            { label: 'Nhập tại kho', value: toLabel, wide: true },
+            //  Phiếu nhập: máy chủ để kho nhận ở `from_label` (kho của phiếu), `to_label` trống.
+            { label: 'Nhập tại kho', value: toLabel || data.from_label, wide: true },
           ],
         },
       ]
