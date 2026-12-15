@@ -587,8 +587,7 @@ def start_stock_doc_review(doc_id: int, db: Session = Depends(get_db), user=Depe
     raise HTTPException(501, PHASE02_PENDING)
 
 
-@router.get("/docs/{doc_id}/print", response_model=None,
-            responses={200: {"model": StockDocPrintOut}, 501: {"description": PHASE02_PENDING}})
+@router.get("/docs/{doc_id}/print", response_model=None, responses={200: {"model": StockDocPrintOut}})
 def get_stock_doc_print(doc_id: int,
                         template: int | None = Query(None, description="`StockPrintTemplate`; trống: mẫu mở sẵn theo loại phiếu",
                                                      json_schema_extra={"enum": [int(t) for t in StockPrintTemplate]}),

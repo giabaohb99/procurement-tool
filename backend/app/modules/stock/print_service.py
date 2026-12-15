@@ -194,7 +194,8 @@ def _line(cat: _Catalog, ln: StockDocLine, no: int, doc: StockDoc, *, draft: boo
         "qty": None if draft else qty,                     # phiếu nháp: cột thực để trống viết tay
         "pack_qty": ln.pack_qty, "lot_no": lot_no or "", "mfg_date": mfg,
         "unit_cost": ln.unit_cost, "amount": ln.amount, "sale_price": ln.sale_price, "sale_amount": ln.sale_amount,
-        "request_date": doc.doc_date, "note": ln.note or "",
+        "request_date": doc.doc_date,                  # mẫu 5: phiếu đề nghị là tờ yêu cầu, dòng không có ngày riêng
+        "note": ln.note or "",
     }
 
 
@@ -407,18 +408,35 @@ def _single_title(db: Session, template: int, doc: StockDoc) -> str:
     return "PHIẾU KHO"
 
 
+def internal_purchase_of(db: Session, doc: StockDoc) -> StockDoc | None:
+    """Phiếu *Nhập mua nội bộ* trỏ về phiếu xuất bán nội bộ này (chứng từ gốc là phiếu kho, `source_id` = id phiếu xuất), đang
+    hiệu lực (đã xác nhận, không phải phiếu hủy); nhiều phiếu thì lấy phiếu xác nhận sau cùng. Chưa có: None (mẫu 5 để trống
+    *Kho nhận*)."""
+    from app.core.stock_codes import StockSourceType
+
+    return (db.query(StockDoc).join(StockReason, StockReason.id == StockDoc.reason_id)
+            .filter(StockDoc.source_type == int(StockSourceType.STOCK_DOC), StockDoc.source_id == doc.id,
+                    StockDoc.doc_type == int(StockDocType.RECEIPT), StockDoc.status == int(StockDocStatus.POSTED),
+                    StockDoc.reverses_doc_id.is_(None), StockReason.code == "NHAP_MUA_NB")
+            .order_by(StockDoc.posted_at.desc(), StockDoc.id.desc()).first())
+
+
 def _single_sheet(db: Session, template: int, doc: StockDoc, ctx: dict) -> dict:
     send = send_of(db, doc)
     subtitle = ""
     if template == T.EXPENSE_REQUEST and send is not None:
         subtitle = (f"Chuyến {_number(send)}, từ {ctx['site_labels'].get(send.warehouse_id, '')} "
                     f"tới {ctx['site_labels'].get(send.dest_warehouse_id, '')}")
+    to_label = ctx["to_label"]
+    if template == T.INTERNAL_SALE:                   # Kho nhận: kho của phiếu nhập mua nội bộ trỏ về; chưa có thì trống
+        purchase = internal_purchase_of(db, doc)
+        to_label = warehouse_labels(db, [purchase.warehouse_id]).get(purchase.warehouse_id, "") if purchase else ""
     lines = _doc_lines(db, doc)
     cat = _Catalog(db, lines)
     draft = _is_draft(doc)
     brand_change = ctx["has_brand_change"] and template in (T.TRANSFER_REQUEST, T.SCRAP_TRANSFER)
     sheet = _sheet("main", _single_title(db, template, doc), subtitle=subtitle, number_line=ctx["number_line"],
-                   date_line=ctx["date_line"], to_label=ctx["to_label"],
+                   date_line=ctx["date_line"], to_label=to_label,
                    columns=_columns(COLUMNS[template], brand_change=brand_change, show_value=ctx["show_value"]),
                    lines=[_line(cat, ln, no, doc, draft=draft) for no, ln in enumerate(lines, start=1)],
                    signature_cells=_single_cells(db, template, doc, send))
