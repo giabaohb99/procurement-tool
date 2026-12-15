@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.product_codes import STOCK_CONDITION_LABELS
 from app.core.stock_codes import (STOCK_DOC_STATUS_LABELS, STOCK_DOC_TYPE_LABELS, STOCK_OWNER_LABELS, SUB_KIND_TO_DEFECT,
                                   TRANSFER_KIND_LABELS, PoSyncMode, StockDocStatus, StockDocType, StockSourceType,
-                                  TransferKind, WarehouseLevel)
+                                  SubWarehouseKind, TransferKind, WarehouseLevel)
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Unit, Warehouse
 from app.modules.company.model import Company
@@ -521,6 +521,7 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
         return []
     warehouse_ids = {w for d in docs for w in (d.warehouse_id, d.to_warehouse_id, d.dest_warehouse_id)}
     warehouses = _names(db, Warehouse, warehouse_ids)
+    kinds = _names(db, Warehouse, warehouse_ids, "sub_kind")
     sites = _site_names(db, {w for d in docs for w in (d.warehouse_id, d.to_warehouse_id)})
     companies = _names(db, Company, {c for d in docs for c in (d.company_id, d.counter_company_id)})
     partners = _names(db, Supplier, {d.partner_id for d in docs})
@@ -554,6 +555,15 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
             "warehouse_site_name": sites.get(d.warehouse_id, ""),
             "to_warehouse_site_name": sites.get(d.to_warehouse_id, ""),
             "dest_warehouse_name": warehouses.get(d.dest_warehouse_id, ""),
+            #  phase-02 (bản rà hợp đồng N1): loại kho con nhận (`SubWarehouseKind`); phiếu chuyển vào kho con Hủy đã xác nhận
+            #  thì hủy phải có thêm `stock_scrap.cancel` (mục 11.5), xét theo kho nhận, không theo kiểu phiếu.
+            "to_warehouse_kind": int(kinds.get(d.to_warehouse_id) or 0) if d.to_warehouse_id else None,
+            "cancel_needs_scrap": (int(d.doc_type) == int(StockDocType.TRANSFER) and not d.reverses_doc_id
+                                   and int(d.status) == int(StockDocStatus.POSTED)
+                                   and int(kinds.get(d.to_warehouse_id) or 0) == int(SubWarehouseKind.SCRAP)),
+            #  phase-02 mục 4 (bản rà hợp đồng N2): trạng thái chuyến và số ngày của phiếu gửi; phần A điền, phiếu khác null.
+            "transit_state": None,
+            "transit_days": None,
             "company_name": companies.get(d.company_id, ""),
             "counter_company_name": companies.get(d.counter_company_id, ""),
             "partner_name": partners.get(d.partner_id, ""),
