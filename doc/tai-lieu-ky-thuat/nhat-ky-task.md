@@ -663,6 +663,11 @@ khi dính nơi gia công), đổi mẫu thì về mặc định của mẫu mớ
 (`print-signature-box.tsx`, `print-modes.ts`); bản in ĐMH và YCMH nhập lại, không đổi hành vi. Đường dữ liệu in còn trả 501 nên
 trang dựng trên dữ liệu giả đúng kiểu `StockDocPrintOut` của bước 0 (`stock-print-fixture.ts`); các trường bổ sung theo bản rà
 hợp đồng (N4, N5, G1) sẽ nối khi Agent 2 đẩy.
+Cùng ngày, nối lượt vá hợp đồng `cd3bdc9ff`: dòng *Số* in `number_line` kèm `related_line` (số các phiếu con), Mẫu thuế
+bỏ `related_line` và `receive_note`; tờ nhập ghi *Lúc nhận: ...* ở *Lý do*; mẫu 4 in *Trưởng phòng ban* (`manager_name`); mẫu 5
+cột *Ngày yêu cầu*, *Đơn giá bán*, *Thành tiền bán* (tắt *In giá* là bỏ); mẫu 7 một cột *Tình trạng trước → sau*; mẫu 8 *Phiếu
+gốc* lấy `reverses_doc_no`; *Ghi chú* in `print_note` ở chân mọi mẫu; phiếu nhận có nút *In cả bộ của chuyến* mở bản in phiếu
+gửi (`send_doc_id`); `copy_kind` so theo bộ mã `STOCK_PRINT_COPY_KIND`.
 
 ## bao-CR-810-kho-san-xuat-dot-1 | Kho sản xuất đợt 1 (kho vật tư bao bì): lập trình theo mười một bước
 - status: dang-lam

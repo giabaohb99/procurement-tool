@@ -1,6 +1,6 @@
-import { Printer, X } from 'lucide-react'
+import { Layers, Printer, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 
 import {
   DEFAULT_PRINT_TEMPLATE,
@@ -9,6 +9,7 @@ import {
   readCommonPrintTemplate,
   resolveCommonPrintMode,
 } from '@/shared/print/print-modes'
+import { appRoutes } from '@/shared/constants/app-routes'
 import { labelOf, STOCK_PRINT_TEMPLATE } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
 import { ErrorState } from '@/shared/ui/error-state'
@@ -112,6 +113,15 @@ export function StockDocPrintPage() {
           <X />
           Đóng
         </Button>
+        {/* Phiếu nhận, phiếu hao hụt: mở bản in phiếu gửi để in cả bộ hai tờ của chuyến (mục 13.6). */}
+        {data.doc.send_doc_id && data.doc.send_doc_id !== docId && (
+          <Button variant="outline" asChild>
+            <Link to={appRoutes.inventory.stockDocPrint(data.doc.send_doc_id)}>
+              <Layers />
+              In cả bộ của chuyến{data.doc.send_doc_no ? ` ${data.doc.send_doc_no}` : ''}
+            </Link>
+          </Button>
+        )}
 
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-[13px] font-medium whitespace-nowrap">
