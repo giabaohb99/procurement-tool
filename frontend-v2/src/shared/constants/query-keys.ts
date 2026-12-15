@@ -624,6 +624,7 @@ export const queryKeys = {
     stockBalances: (params?: Record<string, unknown>) => ['inventory', 'stock-balances', params ?? {}] as const,
     /** Kho đủ mười cột mới (loại kho, kho tổng, sổ kho sản xuất) cho ô chọn kho của phiếu và tồn kho. */
     stockWarehouses: () => ['inventory', 'stock-warehouses'] as const,
+    stockMyWarehouseIds: () => ['inventory', 'stock-warehouses', 'mine'] as const,
     stockCompanies: () => ['inventory', 'stock-companies'] as const,
     productBrands: () => ['inventory', 'product-brands'] as const,
     stockProducts: (search: string) => ['inventory', 'stock-products', search] as const,

@@ -47,7 +47,7 @@ const PAGE: ReceivingPoPage = {
 const FILTER_OPTIONS = {
   my_warehouses: [],
   warehouses: [
-    { id: 2, code: 'GCBD', name: 'GC Bình Dương', is_defect: false, parent_id: 9, uses_stock_ledger: true, company_id: 4 },
+    { id: 2, code: 'GCBD', name: 'Hàng DEGO', is_defect: false, parent_id: 9, parent_name: 'GC Bình Dương', uses_stock_ledger: true, company_id: 4 },
   ],
   companies: [{ id: 4, name: 'Dego Organic' }],
   brands: [
@@ -150,7 +150,8 @@ describe('ReceivingListPage', () => {
   it('fills the filters from filter-options only, never from the catalogs, even for someone who may read them', async () => {
     granted = new Set(['goods_receipt.read', 'warehouse.read', 'company.read', 'product.read'])
     renderAt('/inventory/receiving?warehouse_code=GCBD&company_id=4&brand_id=0')
-    expect(await screen.findByText('GC Bình Dương (GCBD)')).toBeInTheDocument()
+    //  N4: nhãn ghi *Kho vật lý › Kho con* theo parent_name của máy chủ.
+    expect(await screen.findByText('GC Bình Dương › Hàng DEGO')).toBeInTheDocument()
     //  Nhóm mã chưa có thương hiệu đến từ máy chủ (id 0), chữ của máy chủ; màn không tự thêm lần nữa.
     expect(screen.getAllByText('Chưa có thương hiệu (nhập kho là DEGO)')).toHaveLength(1)
     expect(screen.queryByText('Dùng chung')).not.toBeInTheDocument()

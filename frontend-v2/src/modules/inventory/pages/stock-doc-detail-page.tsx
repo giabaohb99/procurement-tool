@@ -71,6 +71,7 @@ import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import {
   useProductBrands,
   useStockCompanies,
+  useMyWarehouseIds,
   useStockReasons,
   useEmployeeById,
   useEmployeeSearch,
@@ -92,7 +93,7 @@ import type {
 } from '../types/stock-doc'
 import type { Warehouse } from '../types/warehouse'
 import { buildActualQtyRows, usesActualQty } from '../utils/actual-qty'
-import { filterDestinationWarehouses, goesInTwoSteps, siteIdOf } from '../utils/destination-warehouse'
+import { filterDestinationWarehouses, filterKeeperWarehouses, goesInTwoSteps, siteIdOf } from '../utils/destination-warehouse'
 import {
   INTERNAL_SALE_REASON_CODES,
   POSTED_EDITABLE_FIELDS,
@@ -301,6 +302,8 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   // ── Danh mục ──────────────────────────────────────────────────────────────────────────────────────────
   const canReadWarehouses = can('warehouse', 'read')
   const { data: warehousesData } = useStockWarehouses({ enabled: canReadWarehouses })
+  //  L11: thủ kho chỉ chọn kho mình ở ô *Kho* / *Kho giao*; chỉ cần khi còn soạn được.
+  const { data: myWarehouseIds } = useMyWarehouseIds({ enabled: canSaveDraft && can('stock_doc', 'read') })
   const { data: unitsData } = useStockUnits({ enabled: canSaveDraft && can('unit', 'read') })
   const { data: companiesData } = useStockCompanies({ enabled: can('company', 'read') })
   const { data: brandsData } = useProductBrands({ enabled: can('product', 'read') })
@@ -348,17 +351,13 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   const ledgerWarehouses = warehouses.filter((w) => w.uses_stock_ledger && !w.is_group && w.is_active)
   //  N4: ghi *Kho vật lý › Kho con*; nhiều kho vật lý cùng có kho con *Hủy*, *Lỗi*, *Hàng DEGO* nên tên kho con đứng một mình
   //  không biết là kho nào.
-  const warehouseOptions: SearchSelectOption[] = ledgerWarehouses.map((w) => ({
-    value: String(w.id),
-    label: warehouseOptionLabel(w),
-    hint: w.code,
-  }))
+  const toOption = (w: Warehouse): SearchSelectOption => ({ value: String(w.id), label: warehouseOptionLabel(w), hint: w.code })
+  const warehouseOptions: SearchSelectOption[] = ledgerWarehouses.map(toOption)
+  //  L11: ô *Kho* / *Kho giao* của thủ kho chỉ có kho mình; *Kho đến*, *Kho sẽ tới* giữ đủ để chuyển sang kho vật lý khác.
+  const sourceOptions: SearchSelectOption[] = filterKeeperWarehouses(ledgerWarehouses, myWarehouseIds).map(toOption)
+  const noKeeperWarehouse = Array.isArray(myWarehouseIds) && sourceOptions.length === 0
   //  Ô *Kho đến* (phase-02 mục 3.1, 5.4): không liệt kê kho con Hủy, Giữ hộ, kho hệ thống. Vào Hủy đi đường *Chuyển hủy* (mục 11).
-  const destinationOptions: SearchSelectOption[] = filterDestinationWarehouses(ledgerWarehouses).map((w) => ({
-    value: String(w.id),
-    label: warehouseOptionLabel(w),
-    hint: w.code,
-  }))
+  const destinationOptions: SearchSelectOption[] = filterDestinationWarehouses(ledgerWarehouses).map(toOption)
   const companyOptions: SearchSelectOption[] = (companiesData?.items ?? []).map((c) => ({
     value: String(c.id),
     label: c.name,
@@ -877,7 +876,15 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
                 <ReadOnlyValue>{doc?.company_name}</ReadOnlyValue>
               )}
             </FieldBox>
-            <FieldBox label={isTransferDoc(docType) ? 'Kho giao' : 'Kho'} required={canSaveDraft}>
+            <FieldBox
+              label={isTransferDoc(docType) ? 'Kho giao' : 'Kho'}
+              required={canSaveDraft}
+              hint={
+                noKeeperWarehouse && fieldEditable('warehouse_id')
+                  ? 'Bạn chưa được giao kho nào. Nhờ quản trị gán bạn làm thủ kho ở màn chi tiết kho.'
+                  : undefined
+              }
+            >
               {fieldEditable('warehouse_id') ? (
                 <SearchSelect
                   value={header.warehouse_id ? String(header.warehouse_id) : ''}
@@ -887,7 +894,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
                     //  Kho gắn công ty thì điền sẵn công ty khi ô công ty còn trống.
                     patchHeader({ warehouse_id: id, company_id: header.company_id ?? picked?.company_id ?? null })
                   }}
-                  options={withCurrent(warehouseOptions, header.warehouse_id, doc?.warehouse_name)}
+                  options={withCurrent(sourceOptions, header.warehouse_id, doc?.warehouse_name)}
                   placeholder="Chọn kho"
                   ariaLabel="Kho"
                 />

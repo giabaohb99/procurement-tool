@@ -59,11 +59,18 @@ describe('docWarehouseText', () => {
 
 describe('receivingWarehouseLabel (N4)', () => {
   it('names the site before the sub when the server sends it', () => {
-    expect(receivingWarehouseLabel({ code: 'KHOLABDEGOQ', name: 'Chờ kiểm', parent_name: 'Kho Lab Dego' })).toBe('Kho Lab Dego › Chờ kiểm')
+    expect(receivingWarehouseLabel({ name: 'Chờ kiểm', parent_name: 'Kho Lab Dego' })).toBe('Kho Lab Dego › Chờ kiểm')
   })
 
-  it('falls back to the name with its code, and marks defect warehouses', () => {
-    expect(receivingWarehouseLabel({ code: 'ADU', name: 'Hàng DEGO' })).toBe('Hàng DEGO (ADU)')
-    expect(receivingWarehouseLabel({ code: 'ADU-L', name: 'Lỗi', parent_name: '  ', is_defect: true })).toBe('Lỗi (ADU-L) · Kho lỗi')
+  //  Máy chủ trả parent_name "" cho kho không cha (kho cũ chưa xếp cấp): chỉ ghi tên, không còn lùi về tên (mã).
+  it('shows only the name for a warehouse without a parent, and marks defect warehouses', () => {
+    expect(receivingWarehouseLabel({ name: 'Hàng DEGO', parent_name: '' })).toBe('Hàng DEGO')
+    expect(receivingWarehouseLabel({ name: 'Hàng DEGO' })).toBe('Hàng DEGO')
+    expect(receivingWarehouseLabel({ name: 'Lỗi', parent_name: '  ', is_defect: true })).toBe('Lỗi · Kho lỗi')
+    expect(receivingWarehouseLabel({ name: 'Lỗi', parent_name: 'Agama', is_defect: true })).toBe('Agama › Lỗi · Kho lỗi')
+  })
+
+  it('does not repeat the site when the sub carries the same name', () => {
+    expect(receivingWarehouseLabel({ name: 'Agama', parent_name: 'Agama' })).toBe('Agama')
   })
 })
