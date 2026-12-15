@@ -11,6 +11,8 @@ interface PrintSignatureBoxProps {
   signature?: string
   /** Họ tên người ký — in cả khi tắt chữ ký, cho đúng "(Ký, ghi rõ họ tên)". */
   name?: string
+  /** Dòng nhỏ dưới họ tên, trong ô (phiếu kho: giờ xác nhận, nhận, duyệt). */
+  footnote?: string
   className?: string
 }
 
@@ -30,6 +32,7 @@ export function PrintSignatureBox({
   dateLine,
   signature,
   name,
+  footnote,
   className,
 }: PrintSignatureBoxProps) {
   return (
@@ -46,6 +49,7 @@ export function PrintSignatureBox({
           />
         )}
         {name && <span className="font-semibold">{name}</span>}
+        {footnote && <span className="text-[11px] italic">{footnote}</span>}
       </div>
     </div>
   )

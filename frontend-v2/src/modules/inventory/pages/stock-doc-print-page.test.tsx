@@ -236,6 +236,8 @@ describe('StockDocPrintPage, từng mẫu (mục 13.7)', () => {
     expect(within(sheet).getByText('Võ Văn Tài · xe 65C-123.45')).toBeInTheDocument()
     expect(within(sheet).getByText('Số chứng từ gốc kèm theo: DMH00530')).toBeInTheDocument()
     expect(headersOf(sheet)).toContain('SL thực nhập')
+    //  `templates` của dữ liệu giả là [8], thiếu mẫu đang in: ô chọn vẫn phải ghi mẫu 2, không trống.
+    expect(screen.getByRole('combobox', { name: 'Mẫu in' })).toHaveTextContent('Phiếu đề nghị nhập kho')
     expect(within(sheet).getByText(/Hai triệu đồng/i)).toBeInTheDocument()
   })
 
@@ -317,12 +319,13 @@ describe('StockDocPrintPage, từng mẫu (mục 13.7)', () => {
   it('template 8: generic sheet with three signature cells', async () => {
     payload = makePrint({
       doc: { ...makePrint().doc, reverses_doc_no: 'PX20100', source_code: 'DMH1', print_note: 'Giao trước 9 giờ' },
-      sheets: [makeSheet({ title: 'PHIẾU HỦY' })],
+      sheets: [makeSheet({ title: 'PHIẾU HỦY', total_amount: '-24000' })],
     })
     renderAt('/print/stock-doc/9?mau=tax')
     const sheet = await screen.findByRole('article', { name: 'PHIẾU HỦY' })
     expect(within(sheet).getByText('Phiếu gốc:').nextSibling?.textContent).toBe('PX20100')
-    expect(within(sheet).getByText('Ghi chú: Giao trước 9 giờ')).toBeInTheDocument()
+    expect(within(sheet).getByText(/^Âm hai mươi bốn nghìn đồng/)).toBeInTheDocument()
+    expect(within(sheet).getByText('Giao trước 9 giờ')).toBeInTheDocument()
     expect(sheet.querySelectorAll('[data-cell]')).toHaveLength(3)
     expect(within(sheet).getByText('Loại nhập xuất:')).toBeInTheDocument()
   })
