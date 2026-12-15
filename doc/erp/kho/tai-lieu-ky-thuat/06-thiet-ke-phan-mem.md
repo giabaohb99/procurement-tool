@@ -35,6 +35,7 @@ Theo khuôn chung của repo: mỗi phân hệ một thư mục, tệp `model`, 
 | | `report_service.py` | Truy vấn của các báo cáo KB01 đến KB08, KB12 đến KB14 |
 | | `period_service.py` | Chốt và mở lại sổ tháng |
 | | `print_service.py` | Dựng dữ liệu cho trang in, chọn mẫu, che giá |
+| | `print_signature_cells.py` | Ô ký của bản in: người lập, người bấm xác nhận / nhận hàng, người duyệt theo vai trong phiên duyệt mới nhất (chỉ đọc) |
 | | `product_guard.py` | Luật 20: chặn đổi đơn vị, cờ quản tồn của mã đã có dòng sổ (gắn vào sự kiện lưu của bảng sản phẩm) |
 | | `scope_guard.py` | Cổng phạm vi của một phiếu (`is_doc_in_scope`): dùng chung cho đường API và chuông, gồm luật người chỉ có phạm vi *Của mình* phải đúng công ty của mình |
 | | `notify_service.py` | Chuông và Web Push của phiếu kho: chờ xác nhận (người lập không tự xác nhận được theo đúng điều kiện nút Xác nhận, báo người có ô Duyệt `stock_doc` phạm vi Phòng ban / Công ty / Tất cả, không phải quản trị, phạm vi phủ phiếu; không ai thì báo quản trị hệ thống; một lần lúc lập hoặc sao chép), đã xác nhận (báo người lập), đã hủy (báo người lập và người xác nhận phiếu gốc). Gọi sau khi phiếu đã commit; lỗi chỉ ghi log. Nội dung không có giá |
