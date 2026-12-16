@@ -103,4 +103,17 @@ describe('ProductListCard', () => {
     renderCard({ ...base, is_active: false })
     expect(screen.getByText('Ngừng')).toBeInTheDocument()
   })
+
+  //  duoc-CR-824 (đợt 3b): hai thông tin mới của bảng, gọn thành hai chip.
+  it('hiện chip Có định mức và nhãn pháp lý máy chủ trả', () => {
+    renderCard({ ...base, has_active_bom: true, legal_display: 4, legal_display_label: 'Sắp hết hạn' })
+    expect(screen.getByText('Có định mức')).toBeInTheDocument()
+    expect(screen.getByText('Sắp hết hạn')).toBeInTheDocument()
+  })
+
+  it('không có chip khi chưa có định mức hoặc máy chủ không trả pháp lý (thiếu quyền)', () => {
+    renderCard({ ...base, has_active_bom: false, legal_display: null, legal_display_label: null })
+    expect(screen.queryByText('Có định mức')).toBeNull()
+    expect(screen.queryByText('Sắp hết hạn')).toBeNull()
+  })
 })

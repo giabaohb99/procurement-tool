@@ -8,8 +8,8 @@ import { factorSentence } from '../utils/decimal-format'
 import { supplierCodeProductHref } from '../utils/supplier-code-links'
 
 interface ColumnOptions {
-  /** Màn duyệt (mọi mã): thêm cột Mã của mình + Tên, bỏ cột Trạng thái, Mặc định, Người duyệt. Tab của một mã: ngược lại. */
-  scope: 'product' | 'approval'
+  /** Màn Mã nhà cung cấp (mọi mã, B13): thêm cột Mã của mình + Tên, bỏ cột Mặc định. Tab của một mã: không có hai cột đó. Cả hai có Trạng thái và Người duyệt. */
+  scope: 'product' | 'list'
   /** Ô thao tác cuối dòng (menu), chỉ tab truyền. */
   actionsCell?: (pair: ProductSupplierCode) => React.ReactNode
 }
@@ -17,7 +17,7 @@ interface ColumnOptions {
 const dash = <span>—</span>
 
 /**
- * Hàm dựng cột dùng chung cho tab Mã nhà cung cấp và màn Duyệt (P9 dùng lại cho B13). Khóa `sortKey` trùng khóa xếp của
+ * Hàm dựng cột dùng chung cho tab Mã nhà cung cấp và màn Duyệt (B13 ở `supplier-code-list-page.tsx`). Khóa `sortKey` trùng khóa xếp của
  * backend (`supplier_code`, `supplier_item_code`, `supplier_item_name`, `product_code`, `stock_condition`, `status`,
  * `conversion_factor`, `updated_at`). Cột tick chọn do nơi gọi chèn thêm đầu bảng.
  */
@@ -40,7 +40,7 @@ export function buildSupplierCodeColumns({ scope, actionsCell }: ColumnOptions):
     { key: 'supplier_item_code', header: 'Mã bên họ', width: 140, sortable: true, cell: (p) => p.supplier_item_code || dash },
     { key: 'supplier_item_name', header: 'Tên bên họ', width: 180, sortable: true, wrap: true, cell: (p) => p.supplier_item_name || dash },
   ]
-  if (scope === 'approval') {
+  if (scope === 'list') {
     cols.push(
       {
         key: 'product_code',
@@ -70,13 +70,11 @@ export function buildSupplierCodeColumns({ scope, actionsCell }: ColumnOptions):
     },
     { key: 'stock_condition', header: 'Tình trạng', width: 110, sortable: true, cell: (p) => p.stock_condition_label || dash },
   )
+  cols.push({ key: 'status', header: 'Trạng thái', width: 120, sortable: true, cell: (p) => <SupplierCodeStatusBadge pair={p} /> })
   if (scope === 'product') {
-    cols.push(
-      { key: 'status', header: 'Trạng thái', width: 120, sortable: true, cell: (p) => <SupplierCodeStatusBadge pair={p} /> },
-      { key: 'is_default', header: 'Mặc định', width: 100, cell: (p) => (p.is_default ? 'có' : dash) },
-      { key: 'approved_by_name', header: 'Người duyệt', width: 150, cell: (p) => p.approved_by_name || dash },
-    )
+    cols.push({ key: 'is_default', header: 'Mặc định', width: 100, cell: (p) => (p.is_default ? 'có' : dash) })
   }
+  cols.push({ key: 'approved_by_name', header: 'Người duyệt', width: 150, cell: (p) => p.approved_by_name || dash })
   cols.push({
     key: 'updated_at',
     header: 'Ngày sửa',

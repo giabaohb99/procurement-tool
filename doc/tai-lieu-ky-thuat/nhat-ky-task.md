@@ -208,6 +208,27 @@ Chưa làm (đợt 3b, giao diện): hai cột trên danh sách mã, tab tệp t
 Mã nguồn: backend/app/modules/product/ (list_include, export_service, controller), bom/ (list_export_service, controller), product_supplier_code/ (list_export_service, controller, scope), export_log/ (xlsx_log, registry); bài kiểm test_san_pham_p9_ra_ma_dot_3a_cr824 và bản MySQL.
 Commit: duoc-CR-824 P9 dot 3a: BE-1, xuat Excel dinh muc, cap ma, danh sach ma
 
+
+## duoc-CR-824-san-pham-p9-dot-3b | Sản xuất: đợt 3b của P9 phần Sản phẩm, giao diện danh sách mã, tệp của mã, mã nhà cung cấp và xuất Excel
+- status: dang-lam
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phần máy chủ đợt 3a đã có; đợt này làm phần giao diện để người của phòng Sản xuất thấy định mức và pháp lý ngay trên danh sách mã, quản lý tệp thiết kế, duyệt và tra mã nhà cung cấp ở một màn, và xuất Excel đúng thứ đang xem.
+
+**Đã làm**
+- Danh sách Sản phẩm và Vật tư thêm hai cột: Có định mức (dấu tích khi mã có bản định mức đang hiệu lực) và Pháp lý (nhãn chín giá trị tính từ giấy tờ, để trống khi người xem không có quyền xem tên pháp lý), kèm ô lọc nhanh Định mức (đã có hay chưa có). Thẻ ở điện thoại hiện hai chip tương ứng. Hai cột không bật xếp vì máy chủ không xếp theo giá trị tính.
+- Trang một mã có thêm tab Tệp thiết kế, chứng nhận gồm hai thẻ tệp (file in và bản duyệt mẫu, giấy chứng nhận); ai xem được mã thì xem được tệp, tải lên và xóa cần quyền sửa sản phẩm.
+- Màn Mã nhà cung cấp (`/production/supplier-codes`) gộp màn Duyệt: mở sẵn ở trạng thái Chờ duyệt, lọc thêm theo trạng thái và tình trạng hàng, nút Duyệt chỉ hiện khi có quyền duyệt sản phẩm; mục menu hiện với quyền đọc định mức hoặc đọc nhà cung cấp. Đường cũ của màn Duyệt tự chuyển về màn mới với lọc Chờ duyệt nên link cũ không chết.
+- Màn Nhật ký thao tác hiểu thêm ba loại đối tượng của Sản xuất: định mức và tên pháp lý có nhãn tiếng Việt, mở được trang bản ghi; giấy tờ pháp lý có nhãn nhưng không có nút mở. Không thêm mục menu Nhật ký Sản phẩm vì màn nhật ký chỉ lọc được một đối tượng một lần.
+- Khối Hoạt động ở tab Thông tin của trang mã được ẩn vì trùng tab Lịch sử thay đổi; các danh mục khác không đổi.
+- Ba nút Xuất Excel: danh sách mã, danh sách định mức, danh sách mã nhà cung cấp; mỗi nút chỉ hiện khi đủ quyền, xuất đúng bộ lọc và thứ tự đang xem, bấm đúp chỉ tải một lần, lỗi quá 5.000 dòng báo nguyên câu của máy chủ. Ở điện thoại nút gọn thành biểu tượng.
+- Kiểm trên bản chạy thật local bằng giả lập iPhone 12 và màn 1440, sáng và tối: không tràn ngang.
+
+Chưa làm: bài hướng dẫn sử dụng đợt 3 và sửa tên mục Duyệt mã nhà cung cấp trong bài cũ; rà mã bởi agent khác.
+Mã nguồn: frontend-v2/src/modules/production (config/product-crud, product-list-extra-columns, components/product-files-tab, export-excel-button, supplier-code-status-filters, pages/supplier-code-list-page), shared/crud (hideActivity, listParams), modules/system/config/audit-log-entity-meta.
+Commit: nhánh feature-product.
+
 ## duoc-CR-824-san-pham-p9-dot-2b | Sản xuất: đợt 2b của P9 phần Sản phẩm, so hai bản, phiếu in, nơi được phép
 - status: dang-lam
 - date: 2026-12-16

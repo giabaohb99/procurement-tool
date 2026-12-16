@@ -4,6 +4,7 @@ import { BomWhereUsedTab } from '../components/bom-where-used-tab'
 import { prefetchProductBoms } from '../hooks/use-boms'
 import { ProductLegalTab } from '../components/product-legal-tab'
 import { ProductSupplierCodeTab } from '../components/product-supplier-code-tab'
+import { ProductFilesTab } from '../components/product-files-tab'
 import { ProductHistoryTimeline } from '../components/product-history-timeline'
 import type { Product } from '../types/product'
 
@@ -43,6 +44,12 @@ export const PRODUCT_P4_P6_TABS: CrudTab<Product>[] = [
     label: 'Pháp lý',
     permission: { entity: 'legal_name', action: 'read' },
     render: (product) => <ProductLegalTab product={product} />,
+  },
+  {
+    //  Tab Tệp thiết kế, chứng nhận (duoc-CR-824, đợt 3b): ai mở được trang mã đều xem; tải lên, xóa gác `product.write` ở trong tab.
+    key: 'files',
+    label: 'Tệp thiết kế, chứng nhận',
+    render: (product) => <ProductFilesTab productId={product.id} />,
   },
   {
     key: 'change-history',

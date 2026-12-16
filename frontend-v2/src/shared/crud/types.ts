@@ -181,6 +181,11 @@ export interface QuickFilterConfig {
   permission?: { entity: PermissionEntity; action: PermissionAction }
 }
 
+/** Ngữ cảnh thanh công cụ của danh sách: bộ tham số API danh sách bỏ `page`, `page_size`. */
+export interface CrudToolbarContext {
+  listParams: Record<string, unknown>
+}
+
 export interface CrudConfig<T> {
   /** Khóa phân quyền — khớp ENTITIES trong backend (vd 'warehouse', 'unit'). */
   entity: PermissionEntity
@@ -366,8 +371,21 @@ export interface CrudConfig<T> {
    * "Hoạt động" dạng dòng thời gian. `detailMaxWidth` không áp ở bố cục `flat` (luôn tràn khung).
    */
   detailLayout?: 'card' | 'flat'
-  /** Render thêm nội dung ở đầu thanh công cụ. */
-  renderToolbarExtra?: () => ReactNode
+  /**
+   * Render thêm nội dung ở đầu thanh công cụ. `ctx.listParams` là đúng bộ tham số đang gọi API danh sách (tham số cố định, ô tìm,
+   * lọc nhanh, bộ lọc nâng cao, thứ tự) TRỪ phân trang: nút Xuất Excel dùng nó để xuất đúng thứ người dùng đang xem (duoc-CR-824).
+   */
+  renderToolbarExtra?: (ctx: CrudToolbarContext) => ReactNode
+  /**
+   * Nút thêm ở hàng công cụ GỌN của khổ điện thoại (chỉ khi khai `mobileToolbar`): ở đó cụm nút đầu trang bị ẩn nên
+   * `renderToolbarExtra` không tới được tay người dùng. Nhận cùng `ctx` như `renderToolbarExtra`. Dựng nút cỡ 32px (duoc-CR-824).
+   */
+  renderMobileToolbarExtra?: (ctx: CrudToolbarContext) => ReactNode
+  /**
+   * Ẩn khối "Hoạt động" (dòng thời gian nhật ký) ở trang chi tiết khi màn đã có tab riêng cho lịch sử thay đổi (duoc-CR-824).
+   * Mặc định false = vẫn hiện như mọi danh mục khác.
+   */
+  hideActivity?: boolean
   /**
    * Bản ghi này người đang xem có SỬA được không, ngoài quyền `write` của entity (bao-CR-818). Dùng khi máy chủ tính quyền
    * theo PHẠM VI GHI của từng bản ghi (vd trường `can_edit` của chi tiết hợp đồng): có `contract.write` mà hợp đồng nằm

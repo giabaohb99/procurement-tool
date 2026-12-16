@@ -1,5 +1,7 @@
 import { CalendarClock, ClipboardCheck, Factory, FileText, Layers, LayoutDashboard, MapPinCheck, Package, Ruler, Scale, Users } from 'lucide-react'
 
+import { Navigate } from 'react-router-dom'
+
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
 
@@ -43,12 +45,13 @@ export const productionModule: ErpModule = {
       group: 'Danh mục',
     },
     {
-      // Mục menu này là cái GÁC đường (gác điều hướng mặc định mở): thiếu `product.approve` thì không có mục và gõ thẳng bị chặn.
-      label: 'Duyệt mã nhà cung cấp',
-      path: appRoutes.production.supplierCodeApproval,
+      //  Mã nhà cung cấp (duoc-CR-824, B13) gộp màn Duyệt của CR-817. Mục menu là cái GÁC `/production/supplier-codes` và đường cũ `/pending`
+      //  (gác điều hướng mặc định mở, khớp tiền tố): thiếu cả `bom.read` lẫn `supplier.read` thì không có mục và gõ thẳng bị chặn.
+      //  Nút Duyệt trong màn vẫn gác `product.approve` riêng.
+      label: 'Mã nhà cung cấp',
+      path: appRoutes.production.supplierCodes,
       icon: ClipboardCheck,
-      entity: 'product',
-      action: 'approve',
+      entities: ['bom', 'supplier'],
       group: 'Danh mục',
     },
     {
@@ -177,10 +180,15 @@ export const productionModule: ErpModule = {
       }),
     },
     {
-      path: appRoutes.production.supplierCodeApproval,
+      path: appRoutes.production.supplierCodes,
       lazy: async () => ({
-        Component: (await import('./pages/supplier-code-approval-page')).SupplierCodeApprovalPage,
+        Component: (await import('./pages/supplier-code-list-page')).SupplierCodeListPage,
       }),
+    },
+    {
+      //  Đường cũ của màn Duyệt (CR-817): chuyển về màn gộp, mở sẵn bộ lọc Chờ duyệt, để link trong thông báo hay ghi chú cũ không chết.
+      path: appRoutes.production.supplierCodeApproval,
+      element: <Navigate to={appRoutes.production.supplierCodesPending} replace />,
     },
     {
       path: appRoutes.production.units,

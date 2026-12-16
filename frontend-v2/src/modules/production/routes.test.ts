@@ -9,30 +9,42 @@ function allow(...grants: Array<[PermissionEntity, PermissionAction]>): CanFn {
   return (entity, action) => grants.some(([e, a]) => e === entity && a === action)
 }
 
-const APPROVAL_LABEL = 'Duyệt mã nhà cung cấp'
+const SUPPLIER_CODE_LABEL = 'Mã nhà cung cấp'
 const labels = (can: CanFn) => visibleNavItems(productionModule, can).map((item) => item.label)
 
-describe('production module menu (duoc-CR-817)', () => {
-  it('hides the supplier code approval entry from someone without product.approve', () => {
-    const can = allow(['product', 'read'], ['product', 'write'])
-    expect(labels(can)).not.toContain(APPROVAL_LABEL)
+describe('production module menu: Mã nhà cung cấp (duoc-CR-817, gộp màn duyệt ở duoc-CR-824 đợt 3b)', () => {
+  it('ẩn mục khỏi người chỉ có product.approve hay product.read (không có bom.read lẫn supplier.read)', () => {
+    expect(labels(allow(['product', 'read'], ['product', 'write']))).not.toContain(SUPPLIER_CODE_LABEL)
+    expect(labels(allow(['product', 'approve']))).not.toContain(SUPPLIER_CODE_LABEL)
   })
 
-  it('shows the approval entry to someone holding product.approve and opens the route', () => {
+  it('hiện mục với bom.read HOẶC supplier.read, kể cả người không có product.approve', () => {
+    expect(labels(allow(['bom', 'read']))).toContain(SUPPLIER_CODE_LABEL)
+    expect(labels(allow(['supplier', 'read']))).toContain(SUPPLIER_CODE_LABEL)
+  })
+
+  it('gõ thẳng màn gộp hay đường cũ /pending không có quyền thì bị chặn (gác điều hướng mặc định mở)', () => {
     const can = allow(['product', 'read'], ['product', 'approve'])
-    expect(labels(can)).toContain(APPROVAL_LABEL)
-    expect(canAccessRoute(productionModule, appRoutes.production.supplierCodeApproval, can)).toBe(true)
-  })
-
-  it('blocks a typed-in URL of the approval screen for someone without product.approve (nav gating fails open without the entry)', () => {
-    const can = allow(['product', 'read'], ['supplier', 'read'])
+    expect(canAccessRoute(productionModule, appRoutes.production.supplierCodes, can)).toBe(false)
     expect(canAccessRoute(productionModule, appRoutes.production.supplierCodeApproval, can)).toBe(false)
     expect(canAccessRoute(productionModule, appRoutes.production.products, can)).toBe(true)
   })
 
-  it('registers a route for the approval screen and keeps the module closed with no related key', () => {
-    expect(productionModule.routes.map((route) => route.path)).toContain(appRoutes.production.supplierCodeApproval)
+  it('có quyền đọc thì vào được cả màn gộp lẫn đường cũ', () => {
+    const can = allow(['supplier', 'read'])
+    expect(canAccessRoute(productionModule, appRoutes.production.supplierCodes, can)).toBe(true)
+    expect(canAccessRoute(productionModule, appRoutes.production.supplierCodeApproval, can)).toBe(true)
+  })
+
+  it('đăng ký route màn gộp và đường cũ; mô-đun vẫn đóng với người không có khóa liên quan', () => {
+    const paths = productionModule.routes.map((route) => route.path)
+    expect(paths).toContain(appRoutes.production.supplierCodes)
+    expect(paths).toContain(appRoutes.production.supplierCodeApproval)
     expect(canOpenModule(productionModule, allow(['stock', 'read']))).toBe(false)
+  })
+
+  it('không còn mục Duyệt mã nhà cung cấp riêng', () => {
+    expect(productionModule.nav.map((n) => n.label)).not.toContain('Duyệt mã nhà cung cấp')
   })
 })
 

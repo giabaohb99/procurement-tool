@@ -561,8 +561,12 @@ export const appRoutes = {
     /** Phân loại vật tư / bao bì / nguyên liệu. */
     itemGroups: '/production/item-groups',
     itemGroupDetail: (id: number | string) => `/production/item-groups/${id}`,
-    /** Màn Duyệt mã nhà cung cấp (duoc-CR-817): cặp mã chờ duyệt của mọi sản phẩm. */
+    /** Màn Mã nhà cung cấp (duoc-CR-824, B13): cặp mã của mọi sản phẩm, gộp màn Duyệt của CR-817. */
+    supplierCodes: '/production/supplier-codes',
+    /** Đường CŨ của màn Duyệt (duoc-CR-817), còn để link cũ không chết: chuyển về `supplierCodesPending`. */
     supplierCodeApproval: '/production/supplier-codes/pending',
+    /** Màn Mã nhà cung cấp mở sẵn bộ lọc Chờ duyệt (đích của đường cũ). */
+    supplierCodesPending: '/production/supplier-codes?status=1',
     /** Định mức sản phẩm (duoc-CR-824): trang một bản. Danh sách bản (B05) và so hai bản làm ở đợt sau. */
     boms: '/production/boms',
     bomDetail: (id: number | string) => `/production/boms/${id}`,

@@ -1,10 +1,12 @@
-import { ChevronRight, ImageIcon } from 'lucide-react'
+import { Check, ChevronRight, ImageIcon } from 'lucide-react'
 
 import { useCrudSourceOptions } from '@/shared/crud/use-crud'
 import { PRODUCT_BIZ_STATUS } from '@/shared/constants/statuses'
+import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import type { Product } from '../types/product'
+import { productLegalTone } from '../utils/legal-display'
 
 /** Mã trạng thái kinh doanh "Đang dùng" — các mã khác tô xám để người đọc nhặt ra mã đã ngưng. */
 const BIZ_ACTIVE = 1
@@ -59,6 +61,9 @@ export function ProductListCard({ product }: { product: Product }) {
   const invoiceName =
     product.invoice_name && product.invoice_name !== product.name ? product.invoice_name : ''
   const hasBrand = Boolean(product.brand_id)
+  //  duoc-CR-824 (đợt 3b): hai thông tin của cột *Có định mức* và *Pháp lý* ở bảng; trống khi máy chủ không trả (thiếu quyền pháp lý).
+  const legalLabel = product.legal_display_label ?? ''
+  const hasBom = product.has_active_bom === true
 
   const facts: { label: string; value: string; wide?: boolean }[] = [
     { label: 'ĐVT', value: product.unit ?? '' },
@@ -80,7 +85,7 @@ export function ProductListCard({ product }: { product: Product }) {
   //  một khung xám với đúng một dòng và một đường kẻ chân với đúng một ngày, nhìn trơ trọi.
   const sparse = facts.length < 2 && footNotes.length === 0 && facts.every((f) => !f.wide && f.value.length <= 20)
   const gridFacts = sparse ? [] : facts
-  const hasChips = Boolean(roleLabel || product.item_group || hasBrand || sparse)
+  const hasChips = Boolean(roleLabel || product.item_group || hasBrand || legalLabel || hasBom || sparse)
   const hasFoot = !sparse && (footNotes.length > 0 || Boolean(updated))
 
   return (
@@ -125,6 +130,16 @@ export function ProductListCard({ product }: { product: Product }) {
             )}
             {product.item_group && <span className={chipClass}>{product.item_group}</span>}
             {hasBrand && <BrandChip brandId={product.brand_id as number} />}
+            {hasBom && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-px text-[11px] font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                <Check className="size-3" aria-hidden /> Có định mức
+              </span>
+            )}
+            {legalLabel && (
+              <span className={cn('rounded-full px-1.5 py-px text-[11px] font-medium', TONE_CLASS[productLegalTone(product.legal_display)])}>
+                {legalLabel}
+              </span>
+            )}
             {sparse &&
               facts.map((f) => (
                 <span key={f.label} className={chipClass}>

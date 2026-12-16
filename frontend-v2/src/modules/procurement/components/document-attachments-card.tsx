@@ -71,6 +71,8 @@ interface DocumentAttachmentsCardProps {
   entity: string
   entityId: number
   canManage: boolean
+  /** Tiêu đề thẻ; mặc định *Chứng từ & Tài liệu đính kèm*. Màn có hai thẻ cùng trang (tệp thiết kế, tệp chứng nhận của mã) đặt tên riêng cho dễ phân biệt. */
+  title?: string
   /**
    * Hạn mức dung lượng MỘT tệp, tính bằng MB — chỉ để hiện đúng câu nhắc.
    *
@@ -151,6 +153,7 @@ export function DocumentAttachmentsCard({
   entity,
   entityId,
   canManage,
+  title = 'Chứng từ & Tài liệu đính kèm',
   maxSizeMb = 50,
   documentStatus = '',
   documentStatusEditable = false,
@@ -247,7 +250,7 @@ export function DocumentAttachmentsCard({
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <Paperclip className="size-4 shrink-0 text-primary" />
             <CardTitle className="text-base text-navy dark:text-foreground">
-              Chứng từ &amp; Tài liệu đính kèm
+              {title}
             </CardTitle>
             <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
               {files?.length ?? 0} tệp

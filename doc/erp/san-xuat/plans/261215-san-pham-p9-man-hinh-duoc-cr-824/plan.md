@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 0.2 | 15/12/2026 | anh Được (NSU231) | Nháp; đã sửa theo [rà cổng 2](reports/ra-ke-hoach-cong-2.md) (B1 đến B6, 18 điểm nên sửa, gợi ý) | duoc-CR-824-san-pham-p9-man-hinh |
 
-Trạng thái kế hoạch: **đang làm**; đợt 3a (phần máy chủ: BE-1, BE-5 xuất, BE-6, BE-7) **xong 16/12/2026**, còn 3b (giao diện); đợt 2a (B05 danh sách định mức, B06 tab Dùng ở đâu, BE-5 bốn lọc, BE-8) **xong 16/12/2026**, đợt 2b (B08 so hai bản, B04 phiếu in, B12 nơi được phép) **xong 16/12/2026**; trước đó **chưa làm** (nhánh `feature-product`; số CR đã giữ chỗ ở `change-log.md`, commit `c915cdc54`). Anh Được nói ngày 15/12/2026
+Trạng thái kế hoạch: **đang làm**; đợt 3a (phần máy chủ: BE-1, BE-5 xuất, BE-6, BE-7) **xong 16/12/2026**, đợt 3b (giao diện: hai cột và lọc danh sách mã, tab Tệp thiết kế chứng nhận, màn Mã nhà cung cấp gộp màn duyệt, nhãn nhật ký, ẩn khối Hoạt động, ba nút Xuất Excel) **xong 16/12/2026, chờ rà mã**; đợt 2a (B05 danh sách định mức, B06 tab Dùng ở đâu, BE-5 bốn lọc, BE-8) **xong 16/12/2026**, đợt 2b (B08 so hai bản, B04 phiếu in, B12 nơi được phép) **xong 16/12/2026**; trước đó **chưa làm** (nhánh `feature-product`; số CR đã giữ chỗ ở `change-log.md`, commit `c915cdc54`). Anh Được nói ngày 15/12/2026
 *plan xong code luôn*: miễn bản phác HTML cho CR này (quyết 16), thay bằng mốc duyệt ảnh sau khung đợt 1a.
 
 Căn cứ: [02 báo cáo và bộ lọc](../../san-pham/02-bao-cao-va-bo-loc.md) B04 đến B13, B15; [api.md](../../tai-lieu-ky-thuat/api.md); việc *để P9* ở phase 02 của

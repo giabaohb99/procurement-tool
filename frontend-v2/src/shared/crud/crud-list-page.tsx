@@ -174,6 +174,12 @@ function CrudListContent<T extends CrudRecord>({
     }
   }
 
+  //  Bộ tham số của danh sách trừ phân trang: nút Xuất Excel của màn xuất đúng thứ đang xem.
+  const listParams: Record<string, unknown> = { ...params }
+  delete listParams.page
+  delete listParams.page_size
+  const toolbarCtx = { listParams }
+
   const { data, isLoading, isError, isFetching } = useCrudList<T>(config.apiPath, params, {
     staleTime: config.listStaleTime,
   })
@@ -306,7 +312,7 @@ function CrudListContent<T extends CrudRecord>({
           //  Khổ hẹp: cụm nút chiếm trọn hàng và nút "Thêm" giãn hết phần còn
           //  lại — hành động chính của màn phải là thứ dễ chạm nhất.
           <div className="flex items-center gap-2 max-md:w-full">
-            {config.renderToolbarExtra?.()}
+            {config.renderToolbarExtra?.(toolbarCtx)}
 
             <PermissionGate entity={config.entity} action="create">
               <Button
@@ -387,6 +393,7 @@ function CrudListContent<T extends CrudRecord>({
                     </QuickFilterSheet>
                   ) : undefined
                 }
+                extraButton={config.renderMobileToolbarExtra?.(toolbarCtx)}
                 columns={config.columns}
                 sortBy={sortBy}
                 sortDir={sortDir}

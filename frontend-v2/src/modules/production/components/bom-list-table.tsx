@@ -14,6 +14,7 @@ import { buildBomListColumns } from '../config/bom-list-columns'
 import { BOM_LIST_KEYS, DEFAULT_SORT, useBomListFilters } from '../hooks/use-bom-list-filters'
 import { useBomList } from '../hooks/use-bom-list'
 import { useBomComparePicks } from '../hooks/use-bom-compare-picks'
+import { BomExportButton } from './bom-export-button'
 import { BomCompareBar } from './bom-compare-bar'
 import { BomAdvancedFilters, BomBasicFilters } from './bom-list-filter-fields'
 import { BomListCard } from './bom-list-card'
@@ -86,10 +87,12 @@ export function BomListTable() {
           {filtering && <Button type="button" variant="ghost" size="sm" onClick={f.clearAll}>Xóa lọc</Button>}
         </div>
       }
+      toolbarEnd={<BomExportButton params={f.params} />}
       mobileSort
       mobileToolbar={
         <CrudMobileToolbar
           search={<SearchField value={f.search.value} onChange={onSearchChange} placeholder="Tìm mã định mức, mã sản phẩm…" placeholderShort="Tìm mã…" className="h-9" />}
+          extraButton={<BomExportButton params={f.params} compact />}
           filterButton={
             <QuickFilterSheet activeCount={f.activeCount - (f.search.debouncedValue.trim().length >= 2 ? 1 : 0)} onClearAll={f.clearAll} triggerClassName="h-8 gap-1 px-2.5 text-[13px] [&_svg]:size-3.5">
               <BomBasicFilters stacked values={f.values} setFilter={f.setFilter} />

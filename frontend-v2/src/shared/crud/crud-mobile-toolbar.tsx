@@ -18,6 +18,8 @@ interface CrudMobileToolbarProps<T> {
   addButton?: ReactNode
   /** Nút Bộ lọc (`QuickFilterSheet`) đã dựng sẵn; bỏ trống nếu màn không có ô lọc nào. */
   filterButton?: ReactNode
+  /** Nút phụ của màn (vd Xuất Excel) đứng ngay trước nút Tải lại, cao 32px. */
+  extraButton?: ReactNode
   columns: DataTableColumn<T>[]
   sortBy?: string
   sortDir?: 'asc' | 'desc'
@@ -51,6 +53,7 @@ export function CrudMobileToolbar<T>({
   search,
   addButton,
   filterButton,
+  extraButton,
   columns,
   sortBy,
   sortDir,
@@ -97,10 +100,12 @@ export function CrudMobileToolbar<T>({
             onSortChange(by, dir)
           }}
         />
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+        {extraButton}
         <Button
           variant="outline"
           size="icon"
-          className="ml-auto size-8 shrink-0"
+          className="size-8 shrink-0"
           disabled={refreshing}
           aria-label="Tải lại dữ liệu"
           title="Tải lại dữ liệu"
@@ -108,6 +113,7 @@ export function CrudMobileToolbar<T>({
         >
           <RotateCw className={cn('size-3.5', refreshing && 'animate-spin')} aria-hidden />
         </Button>
+        </div>
       </div>
 
       <CrudMobileFilterChips

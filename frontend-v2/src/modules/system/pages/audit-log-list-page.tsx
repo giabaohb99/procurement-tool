@@ -27,6 +27,7 @@ import { PageHeader } from '@/shared/ui/page-header'
 import { formatDateTime } from '@/shared/utils/format-date'
 
 import type { SystemAuditLogItem } from '../api/audit-log-api'
+import { ENTITY_LABELS, ENTITY_ROUTES } from '../config/audit-log-entity-meta'
 import { AUDIT_LOG_FILTER_FIELDS } from '../config/audit-log-filter-fields'
 import { useAuditLogs } from '../hooks/use-audit-logs'
 
@@ -39,37 +40,6 @@ const ACTION_TONES: Record<string, string> = {
   rejected: 'border-rose-500 text-rose-600 bg-rose-50 dark:bg-rose-950/40',
   paid: 'border-teal-500 text-teal-600 bg-teal-50 dark:bg-teal-950/40',
   cancelled: 'border-slate-400 text-slate-600 bg-slate-100 dark:bg-slate-800',
-}
-
-const ENTITY_LABELS: Record<string, string> = {
-  product: 'Sản phẩm & Vật tư',
-  contract: 'Hợp đồng',
-  supplier: 'Nhà cung cấp',
-  purchase_request: 'Yêu cầu mua hàng',
-  purchase_order: 'Đơn mua hàng',
-  payable: 'Công nợ',
-  payment_request: 'Yêu cầu thanh toán',
-  user: 'Tài khoản người dùng',
-  role: 'Vai trò',
-  setting: 'Cấu hình hệ thống',
-  document: 'Văn bản',
-  ticket: 'Phiếu hỗ trợ',
-  backup: 'Sao lưu CSDL',
-  employee: 'Nhân sự',
-  company: 'Công ty',
-  department: 'Phòng ban',
-}
-
-const ENTITY_ROUTES: Record<string, (id: number) => string> = {
-  product: (id) => `/production/products/${id}`,
-  contract: (id) => `/production/contracts/${id}`,
-  supplier: (id) => `/production/suppliers/${id}`,
-  purchase_request: (id) => `/procurement/purchase-requests/${id}`,
-  purchase_order: (id) => `/procurement/purchase-orders/${id}`,
-  ticket: (id) => `/support/tickets/${id}`,
-  employee: (id) => `/hr/employees/${id}`,
-  company: (id) => `/hr/companies/${id}`,
-  department: (id) => `/hr/departments/${id}`,
 }
 
 export function AuditLogListPage() {

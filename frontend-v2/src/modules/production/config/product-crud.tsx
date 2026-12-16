@@ -5,6 +5,8 @@ import { ITEM_ROLE, PRODUCT_BIZ_STATUS, PRODUCT_DESIGN_STATUS, PRODUCT_LEGAL_STA
 import type { CrudConfig } from '@/shared/crud'
 import { Badge } from '@/shared/ui/badge'
 import { formatDateTime } from '@/shared/utils/format-date'
+import { ProductExportButton } from '../components/product-export-button'
+import { PRODUCT_LIST_EXTRA_COLUMNS } from './product-list-extra-columns'
 import { ProductListCard } from '../components/product-list-card'
 import { ProductStockTab } from '../components/product-stock-tab'
 import { PurchaseHistoryTable } from '../components/purchase-history-table'
@@ -25,7 +27,13 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   listRoute: appRoutes.production.products,
   detailRoute: (id) => appRoutes.production.productDetail(id),
   //  Máy chủ không nhận `item_role` thì chỉ trả loại 0, 1, 2 (giấu 5.390 thành phẩm). Khóa TRẦN nên bộ lọc nâng cao *hoặc* không nối OR vào.
-  fixedListParams: { item_role: ALL_ITEM_ROLES },
+  //  `include=bom,legal` (duoc-CR-824, đợt 3b) đòi máy chủ trả thêm cờ có-định-mức và tình trạng pháp lý TÍNH cho cả trang bằng
+  //  hai truy vấn gộp; thiếu `legal_name.read` thì trường pháp lý là null (không lỗi). Chỉ màn Sản xuất gửi nên Thu mua không đổi.
+  fixedListParams: { item_role: ALL_ITEM_ROLES, include: 'bom,legal' },
+  //  duoc-CR-824 (đợt 3b): trang chi tiết đã có tab *Lịch sử thay đổi*, khối *Hoạt động* ở tab Thông tin chỉ lặp lại.
+  hideActivity: true,
+  renderToolbarExtra: (ctx) => <ProductExportButton ctx={ctx} />,
+  renderMobileToolbarExtra: (ctx) => <ProductExportButton ctx={ctx} compact />,
   searchParam: 'search',
   searchPlaceholder: 'Tìm theo mã, tên, mã HH…',
   //  duoc-CR-823: danh sách ít đổi, nhiều người mở; ghi xong vẫn làm mới ngay (invalidate bỏ qua staleTime).
@@ -40,6 +48,16 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       label: 'Trạng thái',
       type: 'select',
       options: PRODUCT_BIZ_STATUS.map(({ value, label }) => ({ value, label })),
+    },
+    //  duoc-CR-824 (đợt 3b): lọc ở máy chủ bằng `has_active_bom=true|false` (EXISTS trên bản hiệu lực); chọn Tất cả là bỏ tham số.
+    {
+      key: 'has_active_bom',
+      label: 'Định mức',
+      type: 'select',
+      options: [
+        { value: 'true', label: 'Đã có định mức' },
+        { value: 'false', label: 'Chưa có định mức' },
+      ],
     },
     { key: 'brand_id', label: 'Thương hiệu', type: 'select', sourceUrl: '/api/product-brands' },
     //  Danh mục KHÁC của khóa quyền `product`: người thiếu `item_group.read` sẽ ăn 403, nên ẩn ô thay vì dựng ô hỏng.
@@ -122,6 +140,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       sortable: true,
       cell: (p) => p.unit || '—',
     },
+    ...PRODUCT_LIST_EXTRA_COLUMNS,
     {
       key: 'hh_code',
       header: 'Mã HH',

@@ -33,4 +33,5 @@ export type {
   CrudOption,
   CrudRecord,
   CrudTab,
+  CrudToolbarContext,
 } from './types'
