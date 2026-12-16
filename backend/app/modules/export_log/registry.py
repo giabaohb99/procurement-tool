@@ -330,4 +330,7 @@ ENTITY_LABELS_EXTRA: dict[str, str] = {
     "customs_price": "Thuốc BVTV",
     #  bao-CR-718 — từng tệp của lô xuất toàn bộ Tra cứu thị trường (`customs.line_export`).
     "customs_line": "Tra cứu thị trường (dòng hàng)",
+    #  duoc-CR-824 — xuất danh sách định mức, danh sách cặp mã nhà cung cấp (khối Sản xuất, đường xuất theo bộ lọc).
+    "bom": "Định mức sản phẩm",
+    "product_supplier_code": "Mã nhà cung cấp",
 }

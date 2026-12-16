@@ -89,7 +89,8 @@ def test_every_route_has_vietnamese_docstring_tag_and_permission_line(fk_db):
     from app.core.route_iter import api_routes
     from app.main import app
     routes = [r for r in api_routes(app) if r.path.startswith(BASE)]
-    assert len(routes) == 9, [(sorted(r.methods or []), r.path) for r in routes]
+    assert len(routes) == 10, [(sorted(r.methods or []), r.path) for r in routes]
+    #  10 = 9 của P5 + xuất Excel danh sách (duoc-CR-824 BE-6)
     for r in routes:
         doc = (r.endpoint.__doc__ or "").strip()
         assert "product_supplier_code" in r.tags and len(doc.splitlines()[0]) > 15 and re.search(r"Quyền `\w+\.\w+`", doc), r.path

@@ -13,16 +13,17 @@ from app.core.database import get_db
 from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped
 
-from . import write_service
+from . import list_export_service, write_service
 from .list_service import apply_filters, list_pairs
 from .model import ProductSupplierCode
 from .schema import PairCreate, PairUpdate
-from .scope import pick_read_entity
+from .scope import pick_export_entity, pick_read_entity
 from .serializer import serialize_pair_detail
 from .write_rules import NOT_FOUND
 
 router = APIRouter(prefix="/api/product-supplier-codes", tags=["product_supplier_code"])
 read_gate = require_any(("bom", "read"), ("supplier", "read"))
+export_gate = require_any(("bom", "export"), ("supplier", "export"))
 
 
 def _writable_or_404(db: Session, user, pair_id: int) -> ProductSupplierCode:
@@ -56,6 +57,34 @@ def list_product_supplier_codes(
     query = apply_filters(query, supplier_id=supplier_id, product_id=product_id, supplier_item_code=supplier_item_code, q=q,
                           conditions=stock_condition, statuses=status)
     return success(list_pairs(db, query, sort_by, sort_dir, (page - 1) * page_size, page_size))
+
+
+#  ⚠️ `/export` khai TRƯỚC `/{pair_id}`: khai sau thì FastAPI bắt `export` làm `pair_id` (kiểu int) và trả 422.
+@router.get("/export")
+def export_product_supplier_codes(
+    supplier_id: int | None = Query(None, description="Như danh sách"),
+    product_id: int | None = Query(None, description="Như danh sách"),
+    supplier_item_code: str = Query("", max_length=100, description="Như danh sách"),
+    q: str = Query("", max_length=100, description="Như danh sách"),
+    stock_condition: list[int] | None = Query(None, max_length=3, description="Như danh sách"),
+    status: list[int] | None = Query(None, max_length=3, description="Như danh sách"),
+    sort_by: str | None = Query(None, description="Như danh sách"),
+    sort_dir: str | None = Query(None, description="Như danh sách"),
+    db: Session = Depends(get_db), user=Depends(export_gate), _read=Depends(read_gate),
+):
+    """Xuất Excel danh sách cặp mã nhà cung cấp (B13) theo đúng bộ lọc và thứ tự của danh sách.
+
+    Quyền `bom.export` hoặc `supplier.export` (một trong hai), VÀ quyền đọc của danh sách (`bom.read` hoặc `supplier.read`).
+    Phạm vi theo khóa xuất người đó giữ. Tối đa 5.000 dòng (quá thì 400, hãy thu hẹp bộ lọc). Ghi `tab_export_log` kèm bộ lọc.
+    """
+    entity = pick_export_entity(db, user)
+    query = apply_scope(db.query(ProductSupplierCode), ProductSupplierCode, entity, user, get_perm_profile(db, user), "export")
+    query = apply_filters(query, supplier_id=supplier_id, product_id=product_id, supplier_item_code=supplier_item_code, q=q,
+                          conditions=stock_condition, statuses=status)
+    filters = {"supplier_id": supplier_id, "product_id": product_id, "supplier_item_code": supplier_item_code.strip(), "q": q.strip(),
+               "stock_condition": ",".join(map(str, stock_condition or [])), "status": ",".join(map(str, status or [])),
+               "sort_by": sort_by, "sort_dir": sort_dir}
+    return list_export_service.export_pairs(db, user, query, sort_by, sort_dir, filters)
 
 
 @router.get("/{pair_id}")

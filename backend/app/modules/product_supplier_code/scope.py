@@ -13,3 +13,8 @@ from app.core.auth import user_has_permission
 def pick_read_entity(db: Session, user) -> str:
     """`"supplier"` nếu có `supplier.read`, không thì `"bom"` (cổng `require_any` bảo đảm có một trong hai)."""
     return "supplier" if user_has_permission(db, user, "supplier", "read") else "bom"
+
+
+def pick_export_entity(db: Session, user) -> str:
+    """Như `pick_read_entity` nhưng cho hành động xuất: `"supplier"` nếu có `supplier.export`, không thì `"bom"` (duoc-CR-824)."""
+    return "supplier" if user_has_permission(db, user, "supplier", "export") else "bom"

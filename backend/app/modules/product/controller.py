@@ -9,7 +9,8 @@ from app.core.database import get_db
 from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped
 
-from . import service
+from . import export_service, service
+from .list_include import INCLUDE_MAX_LENGTH, apply_has_active_bom_filter, attach_includes, parse_include
 from .list_filters import apply_product_list_filters
 from .item_role_filter import apply_default_item_role_filter, build_search_condition, validate_item_role_params
 from .model import Product
@@ -30,6 +31,8 @@ def list_products(
     search: str = Query("", description="Tìm theo Mã hoặc Tên (LIKE)"),
     pg: dict = Depends(pagination),
     with_total: bool = Query(True, description="false: bỏ câu đếm, `total` trả null (ô chọn mã không dùng tổng)"),
+    include: str = Query("", max_length=INCLUDE_MAX_LENGTH, description="Trường tùy chọn, cách nhau dấu phẩy: `bom` (has_active_bom), `legal` (legal_display, cần legal_name.read)"),
+    has_active_bom: bool | None = Query(None, description="true: chỉ mã có bản định mức hiệu lực; false: chỉ mã chưa có"),
     db: Session = Depends(get_db),
     user=Depends(require("product", "read")),
 ):
@@ -42,9 +45,14 @@ def list_products(
     người phụ trách đặt, KHÔNG đổi theo giấy tờ; vì vậy lọc `legal_status` có thể bỏ sót mã có giấy đã hết hạn. Nhãn máy tính
     từ giấy tờ (Hết hạn, Sắp hết hạn...) lấy qua đường kiểm pháp lý của từng mã, không có bộ lọc ở danh sách này.
     `item_group` (chữ) so khớp bằng. Không gửi `item_role` thì chỉ hiện loại mã 0, 1, 2 (Thu mua).
+
+    Trường tùy chọn (duoc-CR-824): `include=bom` thêm `has_active_bom` (mã có bản định mức hiệu lực, chỉ có / không);
+    `include=legal` thêm `legal_display` + `legal_display_label` (chín giá trị tính từ giấy tờ) CHỈ khi người gọi có
+    `legal_name.read`, thiếu quyền thì hai khóa là null. Tính theo lô cho cả trang. Lọc `has_active_bom=true|false` độc lập với `include`.
     """
     validate_item_role_params(request)
-    query = _filtered_query(db, request)
+    include_keys = parse_include(include)
+    query = apply_has_active_bom_filter(_filtered_query(db, request), has_active_bom)
     # duoc-CR-809: Thu mua chỉ thấy loại mã 0, 1, 2 trừ khi người gọi tự chọn loại mã
     query = apply_default_item_role_filter(query, request)
     if search.strip():
@@ -52,6 +60,7 @@ def list_products(
     query = apply_sort_from_request(query, Product, request)
     total, items = service.list_products(db, query, pg, with_total)
     rows = [ProductOut.model_validate(i).model_dump() for i in items]
+    attach_includes(db, user, rows, include_keys)
     # Gắn thumbnail_url = ảnh sort_order nhỏ nhất mỗi SP (batch 1 query/trang, không N+1)
     from app.modules.attachment.model import FileLink, StoredFile
     ids = [r["id"] for r in rows]
@@ -66,6 +75,31 @@ def list_products(
     for r in rows:
         r["thumbnail_url"] = thumb.get(r["id"], "")
     return success({"total": total, "items": rows})
+
+
+#  ⚠️ `/export` khai TRƯỚC `/{pid}`: khai sau thì FastAPI bắt `export` làm `pid` (kiểu int) và trả 422.
+@router.get("/export")
+def export_products_xlsx(
+    request: Request,
+    search: str = Query("", description="Như danh sách"),
+    has_active_bom: bool | None = Query(None, description="Như danh sách"),
+    db: Session = Depends(get_db),
+    user=Depends(require("product", "export")),
+):
+    """Xuất Excel danh mục Sản phẩm theo đúng bộ lọc và thứ tự của danh sách (kể cả `item_role`, `has_active_bom`).
+
+    Quyền `product.export`; phạm vi theo hành động `export`. Tối đa 5.000 dòng (quá thì 400, hãy thu hẹp bộ lọc). Cột *Pháp lý*
+    chỉ có khi người xuất có `legal_name.read`. Không gửi `item_role` thì chỉ loại mã 0, 1, 2 như danh sách. Ghi `tab_export_log`.
+    """
+    validate_item_role_params(request)
+    query = apply_has_active_bom_filter(_filtered_query(db, request), has_active_bom)
+    query = apply_default_item_role_filter(query, request)
+    query = apply_scope(query, Product, "product", user, get_perm_profile(db, user), "export")
+    if search.strip():
+        query = query.filter(build_search_condition(search))
+    query = apply_sort_from_request(query, Product, request)
+    filters = {k: v for k, v in request.query_params.items() if k not in ("page", "page_size")}
+    return export_service.export_products(db, user, query, filters)
 
 
 @router.get("/{pid}")

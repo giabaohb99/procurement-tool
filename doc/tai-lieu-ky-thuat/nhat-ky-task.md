@@ -191,6 +191,23 @@ Chưa làm: định mức (P7b, chờ phòng Sản xuất chốt sheet nguồn) 
 Mã nguồn: backend/app/modules/production_data_loader/; kế hoạch ở doc/erp/san-xuat/plans/261214-san-pham-p7-script-nap-duoc-cr-822/. Dữ liệu thật và báo cáo lệch nằm ngoài kho mã.
 Commit: nhánh feature-product.
 
+## duoc-CR-824-san-pham-p9-dot-3a | Sản xuất: đợt 3a của P9 phần Sản phẩm, phần máy chủ cho danh sách mã và các nút Xuất Excel
+- status: dang-lam
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** màn danh sách mã cần thêm hai cột Có định mức và Pháp lý, và ba màn (mã, định mức, mã nhà cung cấp) cần nút Xuất Excel đúng bộ lọc đang xem; phần máy chủ phải có trước khi làm giao diện ở đợt 3b.
+
+**Đã làm**
+- Danh sách mã nhận thêm hai tham số tùy chọn: chọn thêm cột có định mức (mã có ít nhất một bản định mức đang hiệu lực) và cột pháp lý chín giá trị tính từ giấy tờ, kèm bộ lọc có định mức hay chưa. Cột pháp lý chỉ có giá trị khi người gọi có quyền đọc tên pháp lý, thiếu quyền thì để trống, không lộ. Tính theo lô cho cả trang, số truy vấn không tăng theo số dòng.
+- Thêm ba đường xuất Excel đúng bộ lọc và thứ tự đang xem, tối đa 5.000 dòng, có ghi nhật ký xuất: danh sách mã (kể cả loại mã, có định mức hay chưa), danh sách bản định mức (cần quyền đọc và xuất định mức), danh sách cặp mã nhà cung cấp (cần quyền xuất định mức hoặc xuất nhà cung cấp).
+- Thử trên MySQL tạm với 13.449 mã: lọc và cột đúng với đếm tay; trang 50 dòng kèm hai cột p95 khoảng 9 ms, lọc mã chưa có định mức khoảng 37 ms, tính cả 5.000 mã cho một lần xuất khoảng 97 ms.
+- Cập nhật bảng khai số đường API của định mức và cặp mã nhà cung cấp (thêm một đường mỗi bên) kèm lý do.
+
+Chưa làm (đợt 3b, giao diện): hai cột trên danh sách mã, tab tệp thiết kế và chứng nhận, màn Mã nhà cung cấp gộp màn duyệt, lối tắt nhật ký, ẩn khối Hoạt động, ba nút Xuất Excel.
+Mã nguồn: backend/app/modules/product/ (list_include, export_service, controller), bom/ (list_export_service, controller), product_supplier_code/ (list_export_service, controller, scope), export_log/ (xlsx_log, registry); bài kiểm test_san_pham_p9_ra_ma_dot_3a_cr824 và bản MySQL.
+Commit: duoc-CR-824 P9 dot 3a: BE-1, xuat Excel dinh muc, cap ma, danh sach ma
+
 ## duoc-CR-824-san-pham-p9-dot-2a | Sản xuất: đợt 2a của P9 phần Sản phẩm, màn Định mức và tab Dùng ở đâu
 - status: dang-lam
 - date: 2026-12-16

@@ -75,12 +75,13 @@ Khổ 390: thẻ như màn duyệt CR-817 (`supplier-code-card.tsx`).
 
 ## 6. Việc làm
 
-- [ ] D1 hai cột + lọc (sau BE-1)
+- [x] Backend 3a (16/12/2026): BE-1, BE-5 xuất, BE-6, BE-7, bài kiểm hợp đồng và ca MySQL
+- [ ] D1 hai cột + lọc (BE-1 đã có)
 - [ ] Tab tệp của mã
 - [ ] Màn B13 gộp màn duyệt, chuyển hướng
 - [ ] B15 nhãn và lối tắt
 - [ ] `hideActivity`
-- [ ] Ba nút xuất (sau BE-5, BE-6, BE-7)
+- [ ] Ba nút xuất (BE-5, BE-6, BE-7 đã có; xuất mã dùng `GET /api/products/export`, không dùng `export/csv`)
 - [ ] Bài kiểm mục 5; ba cổng; chạy thêm `src/shared/crud`, `src/modules/system`
 
 ## 7. Xong khi
