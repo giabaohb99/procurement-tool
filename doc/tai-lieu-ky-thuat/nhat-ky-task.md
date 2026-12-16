@@ -24266,3 +24266,39 @@ Mã nguồn: frontend-v2/src/modules/production/components/product-list-card.tsx
 - Màn rộng, quyền và API giữ nguyên. Thêm bài kiểm cho các thẻ (thiếu trường, tên dài, không quyền, bấm mở).
 
 Mã nguồn: frontend-v2/src/modules/production/components/{product-card-fields,purchase-history-card,purchase-history-po-cell,stock-balance-card,supplier-code-card,bom-line-card,bom-line-parts}.tsx, frontend-v2/src/modules/production/utils/bom-line-text.ts
+
+## bao-CR-810-sua-ra-ma-tich-hop-va-man-ton | Kho: sửa các lỗi của bản rà mã tích hợp, canh giữa tiêu đề bảng tồn, bỏ giờ dưới chữ ký phiếu in
+- status: xong
+- date: 2026-12-16
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** bản rà mã độc lập của lần sửa tích hợp Sản phẩm và Kho nêu năm lỗi nên sửa; chủ dự án xem dev báo tiêu đề cột bảng tồn lệch và phiếu in còn giờ dưới chữ ký.
+
+**Đã làm**
+- Màn Sản phẩm không cho tắt ô Hàng tồn kho hay đổi mã sang loại phí, dịch vụ khi mã còn tồn trong sổ kho, để phần tồn đó không bị kẹt (không xuất, chuyển, kiểm kê được).
+- Màn Nhận hàng theo đơn mua hàng ghi thẳng số nhận của mã không quản tồn vào lần giao, không lập phiếu nhập; sửa số nhận của lần giao đó cũng được như kho chưa bật sổ.
+- Đường đơn mua hàng sang kho luôn bỏ phần tăng của mã không quản tồn; chỉ phần giảm của lần giao đã có phiếu tự sinh mới đi tiếp.
+- Script dời tồn chưa có thương hiệu bỏ qua dòng ở kho Đang vận chuyển, Kho cảng và kho con Hủy; phiếu lỗi thì lùi phiếu đó, in lý do rồi chạy tiếp, không dừng giữa chừng.
+- Tab Tồn kho của màn Sản phẩm không tính hàng ở Kho cảng là dùng được; kho cũ chưa xếp vào kho vật lý tính ngăn theo loại kho con như màn Tồn kho.
+- Script xếp kho ba cấp chạy lại không đặt lại tên kho vật lý đã tạo; trả tên đúng cho sáu kho trên dev.
+- Bảng tồn kho (màn Kho vật lý, Kho tổng, Tra tồn) canh giữa mọi tiêu đề cột; bảng dùng chung có thêm tùy chọn canh tiêu đề riêng.
+- Phiếu kho in ra chỉ còn họ tên dưới chữ ký, bỏ giờ xác nhận.
+
+Mã nguồn: product/sync_rules.py, goods_receipt/receiving_service.py, stock/receipt_delta.py, stock/report_controller.py, scripts/kho_doi_ton_chua_thuong_hieu.py, scripts/kho_ba_cap_ghi.py, shared/data-table, inventory/components, product-stock-tab.tsx
+
+## bao-CR-810-ra-tich-hop-san-pham-kho | Kho: sửa bốn điểm của bản rà tích hợp Sản phẩm và Kho ngày 16/12
+- status: xong
+- date: 2026-12-16
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** bản rà tích hợp Sản phẩm và Kho của anh Được (duoc-CR-830) nêu các khe hở cần sửa trước khi cho hai phần chạy chung trên dev; chủ dự án đồng ý cho phần Kho sửa.
+
+**Đã làm**
+- Phiếu kho đọc trạng thái mã ở mọi đường lập phiếu (màn, API, trợ lý AI, nhận theo đơn mua hàng, nạp tồn ban đầu): mã loại phí, dịch vụ và mã đã tắt ô Hàng tồn kho bị chặn; nhập mã đang ngưng dùng hoặc tạm ngưng chỉ cảnh báo; phiếu hủy không bị kiểm để vẫn hủy được phiếu cũ. Đường đồng bộ từ đơn mua hàng sang kho bỏ qua các mã không quản tồn, để Thu mua nhận phí vận chuyển không bị kẹt dòng chờ.
+- Mã đã có dòng sổ ở sổ kho mới thì không đổi được đơn vị tồn nữa (luật 20 của thiết kế Kho); phiếu nháp không tính vì luật 4 đã bắt lưu lại phiếu khi đơn vị đổi.
+- Script dời tồn chưa có thương hiệu đi hai bước qua kho Đang vận chuyển khi khác kho vật lý: lập phiếu gửi rồi nhận đủ ngay trong cùng một giao dịch.
+- Đường lấy danh sách dòng tồn trả thêm tên kho vật lý, loại kho và ngăn của dòng; tab Tồn kho ở màn Sản phẩm hiện kho vật lý kèm kho con và không còn cộng hàng giữ hộ, hàng đang vận chuyển vào số dùng được.
+- Cập nhật bảng luật của tài liệu cơ sở dữ liệu sổ kho (luật 4, thêm luật 38) và sổ thay đổi API.
+
+Mã nguồn: backend/app/modules/stock/rules.py, receipt_delta.py, report_controller.py, backend/app/modules/product/sync_rules.py, backend/scripts/kho_doi_ton_chua_thuong_hieu.py, frontend-v2/src/modules/production/components/product-stock-tab.tsx
+Commit: bao-CR-810 sua bon diem ban ra tich hop san pham va kho

@@ -450,7 +450,13 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
     if total > _dec(item.qty_order):
         warnings.append(f"Tổng nhận {_fmt(total)} vượt SL đặt {_fmt(_dec(item.qty_order))}")
     po_unit = po_receipt_sync.po_unit_of(delivery, item) if delivery is not None else (item.unit or "")
-    plan = unit_plan(db, item, po_unit) if warehouse.uses_stock_ledger else {"needs_factor": False}
+    from app.modules.stock.receipt_delta import find_non_stock_codes
+
+    #  Mã phí, dịch vụ hoặc đã tắt *Hàng tồn kho*: không lập phiếu nhập (luật 4 sẽ chặn), ghi thẳng vào lần giao như kho chưa
+    #  bật sổ (bản rà tích hợp Sản phẩm và Kho ngày 16/12/2026).
+    non_stock = bool(find_non_stock_codes(db, {item.product_code or ""}))
+    uses_ledger = warehouse.uses_stock_ledger and not non_stock
+    plan = unit_plan(db, item, po_unit) if uses_ledger else {"needs_factor": False}
     factor = _dec(data.entry_factor) if data.entry_factor is not None else None
     if plan["needs_factor"] and (factor is None or factor <= 0):
         db.rollback()
@@ -471,8 +477,8 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
         delivery.qc_result = data.qc_result
     delivery.updated_by = user.id
 
-    if not warehouse.uses_stock_ledger:
-        #  Mục 7.4: kho chưa bật sổ, cộng thẳng vào lần giao; không bắt phần chênh (miễn ở bài dò mã).
+    if not uses_ledger:
+        #  Mục 7.4: kho chưa bật sổ (hoặc mã không quản tồn), cộng thẳng vào lần giao; không bắt phần chênh (miễn ở bài dò mã).
         delivery.received_qty = _dec(delivery.received_qty) + qty
         text = when.isoformat()
         if not (delivery.received_date or "").strip() or text > delivery.received_date:
@@ -483,7 +489,7 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
         after_receipt_saved(db, po, user.id)
         record(db, user.id, "purchase_order", po.id, "receive",
                f"Ghi lần nhận {_fmt(qty)} mã {item.product_code} lần giao {delivery.delivery_no}, kho {warehouse.code} "
-               "(kho chưa bật sổ)", doc_code=po.code)
+               + ("(mã không quản tồn)" if non_stock else "(kho chưa bật sổ)"), doc_code=po.code)
         return {"delivery_id": delivery.id, "doc_id": None, "doc_no": "", "posted": False, "warnings": warnings,
                 "sync_errors": []}
 
@@ -647,7 +653,7 @@ def _delivery_for_write(db: Session, user, delivery_id: int) -> tuple[PoView, PO
 
 
 def update_delivery(db: Session, user, delivery_id: int, data) -> dict:
-    """Sửa kết quả kiểm; kho chưa bật sổ thì sửa cả số nhận, ngày nhận theo luật số gốc (mục 7.3, 7.4)."""
+    """Sửa kết quả kiểm; kho chưa bật sổ (hoặc mã không quản tồn) thì sửa cả số nhận, ngày nhận theo luật số gốc (mục 7.3, 7.4)."""
     from app.modules.purchase_order.delivery_service import RECEIPT_WARNINGS_KEY, _merge_with_base, recompute_effects
     from app.modules.purchase_order.edit_service import after_receipt_saved
 
@@ -660,7 +666,10 @@ def update_delivery(db: Session, user, delivery_id: int, data) -> dict:
         warehouse = db.query(Warehouse).filter(Warehouse.code == code).first() if code else None
         #  Lần giao trống mã kho mà đã có phiếu kho đã xác nhận còn hiệu lực (nháp, đã hủy không tính).
         has_docs = any(int(r["status"]) == int(StockDocStatus.POSTED) for r in view.summary.get(d.id, {}).get("receipts", []))
-        if has_docs or (warehouse is not None and warehouse.uses_stock_ledger and not warehouse.is_group):
+        from app.modules.stock.receipt_delta import find_non_stock_codes
+
+        non_stock = bool(find_non_stock_codes(db, {item.product_code or ""}))     # mã không quản tồn: sửa như kho chưa bật sổ
+        if has_docs or (warehouse is not None and warehouse.uses_stock_ledger and not warehouse.is_group and not non_stock):
             db.rollback()
             raise HTTPException(400, "Kho đã bật sổ: sửa số nhận bằng cách hủy lần nhận rồi ghi lại")
         if values.get("received_date") is not None:

@@ -22,6 +22,7 @@ from app.modules.product.model import Product, ProductBrand
 
 from .model import StockBalance, StockLot, StockReason
 from .receipt_brand import NO_BRAND_LABEL
+from .warehouse_tree import balance_bucket, condition_bucket, load_tree, site_kind
 
 router = APIRouter(prefix="/api/stock", tags=["stock"])
 
@@ -82,6 +83,8 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
     `company_id`, `brand_id` (0 là hàng chưa có thương hiệu), `product_id`, `condition`, `owner_type`, `has_stock=1` (chỉ dòng còn hàng),
     `q` (mã hoặc tên hàng). Cột tiền chỉ có ở dòng người xem giữ `stock_value.read` trong phạm vi công ty của dòng.
     `scope_message`: *Chưa được giao kho nào* khi mọi quyền đọc `stock` là *của mình* mà chưa gán kho (cùng luật bốn đường tồn).
+    Mỗi dòng có `site_name`, `site_kind` (site / transit / port) và `bucket` (usable / pending_qc / defect / held / scrap) theo
+    luật ngăn của màn Tồn kho.
     """
     profile = get_perm_profile(db, user)
     query = apply_scope(db.query(StockBalance), StockBalance, STOCK_ENTITY, user, profile)
@@ -129,9 +132,16 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
     companies = _names(db, Company, {r.company_id for r in rows})
     brands = _names(db, ProductBrand, {r.brand_id for r in rows})
     lots = _names(db, StockLot, {r.lot_id for r in rows}, "lot_no")
+    tree = load_tree(db) if rows else None
     items = []
     for r in rows:
         product = products.get(r.product_id)
+        site = tree.site_of(r.warehouse_id) if tree is not None else None
+        kind = site_kind(site) if site is not None else ""
+        sub = tree.by_id.get(r.warehouse_id) if tree is not None else None
+        #  Kho cũ chưa xếp vào kho vật lý tính như kho thường, cùng luật màn Tồn kho (bản rà tích hợp ngày 16/12/2026, mục 8).
+        bucket = (balance_bucket(sub, kind or "site", r.condition, r.owner_type) if sub is not None
+                  else condition_bucket(r.condition, r.owner_type))
         unit_text = (product.unit or "").strip() if product else ""
         item = {
             "id": r.id, "company_id": r.company_id, "company_name": companies.get(r.company_id, ""),
@@ -144,6 +154,10 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
             "owner_type": r.owner_type, "owner_type_label": _OWNER_LABELS.get(int(r.owner_type), ""), "owner_id": r.owner_id,
             "qty": r.qty, "last_in_date": r.last_in_date, "last_out_date": r.last_out_date,
             "can_see_value": r.id in value_ids,
+            #  Bản rà tích hợp Sản phẩm - Kho N3 (16/12/2026): ngăn của dòng tồn theo đúng luật màn Tồn kho, để tab Tồn kho ở màn
+            #  Sản phẩm không cộng hàng giữ hộ / đang vận chuyển vào số dùng được. `site_kind`: site / transit / port, trống là kho
+            #  cũ chưa xếp ba cấp.
+            "site_name": site.name if site is not None else "", "site_kind": kind, "bucket": bucket,
         }
         if r.id in value_ids:
             item["value"], item["avg_cost"] = r.value, r.avg_cost

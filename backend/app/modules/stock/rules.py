@@ -14,6 +14,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.core import app_settings
+from app.core.product_codes import ItemRole, ProductBizStatus
 from app.core.stock_codes import (PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType,
                                   SubWarehouseKind, TransferKind, WarehouseLevel, WarehouseType)
 from app.core.vn_time import vn_today
@@ -193,7 +194,7 @@ _PRICED_PO_MODES = (int(PoSyncMode.STOCK_SCREEN), int(PoSyncMode.RECEIVING), int
 
 
 def _check_lines(ctx: DocContext) -> list[Issue]:
-    """Luật 4, 5, 6, 10, 13, 14, 29 trên từng dòng."""
+    """Luật 4, 5, 6, 10, 13, 14, 29, 38 trên từng dòng."""
     doc, out = ctx.doc, []
     doc_type = int(doc.doc_type)
     for line in ctx.lines:
@@ -201,6 +202,19 @@ def _check_lines(ctx: DocContext) -> list[Issue]:
         product = ctx.products.get(line.product_id)
         code = product.code if product else line.product_code
         stock_unit_id = ctx.stock_unit_ids.get(line.product_id)
+        if product is not None and not ctx.is_reversal:
+            #  Luật 4 nửa *quản tồn* và luật 38 (bản rà tích hợp Sản phẩm - Kho N2, 16/12/2026): đặt ở đây nên mọi đường lập
+            #  phiếu (màn, API, trợ lý AI, nhận theo ĐMH, nạp tồn ban đầu) cùng qua. Phiếu hủy không kiểm, để hủy được phiếu cũ.
+            if int(product.item_role or 0) == int(ItemRole.FEE_SERVICE):
+                out.append(_block(4, f"Mã {code} là phí, dịch vụ: không vào sổ kho", n))
+            elif not product.is_stock_item:
+                out.append(_block(4, f"Mã {code} không quản tồn (đã tắt ô *Hàng tồn kho* ở màn Sản phẩm)", n))
+            elif doc_type == int(StockDocType.RECEIPT):
+                status = int(product.biz_status or ProductBizStatus.IN_USE)
+                if status == int(ProductBizStatus.STOPPED):
+                    out.append(_warn(38, f"Mã {code} đang ngưng dùng mà vẫn nhập kho", n))
+                elif status == int(ProductBizStatus.SUSPENDED):
+                    out.append(_warn(38, f"Mã {code} đang tạm ngưng mà vẫn nhập kho", n))
         if stock_unit_id is None:
             out.append(_block(4, f"Mã {code} chưa có đơn vị tính", n))
         elif stock_unit_id != line.unit_id and not ctx.is_reversal:

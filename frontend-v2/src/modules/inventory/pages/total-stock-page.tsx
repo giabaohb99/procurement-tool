@@ -32,6 +32,7 @@ import {
   TOTAL_CELL_CLASS,
   TwoLineHeader,
 } from '../components/stock-matrix-cells'
+import { centerHeaders } from '../utils/stock-matrix'
 import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
 import { StockBreadcrumb } from '../components/stock-breadcrumb'
 import { SubKindBadge } from '../components/sub-kind-badge'
@@ -455,7 +456,7 @@ function buildColumns({
       cell: item((r) => <StockStatusBadge status={stockStatus(r)} />),
     },
   )
-  return cols
+  return centerHeaders(cols)
 }
 
 function TransitDocsCard({

@@ -72,6 +72,10 @@ def _template_name_for_old(w: Warehouse) -> str | None:
 
 
 def _make_site(db, w: Warehouse, wtype: int, total: Warehouse) -> None:
+    if int(w.level if w.level is not None else -1) == int(WarehouseLevel.SITE) and w.parent_id == total.id:
+        #  Đã là kho vật lý (lần chạy trước tạo, hoặc người dùng đã sửa tên): chạy lại không đặt lại tên theo mã (dev 16/12/2026,
+        #  `AGAMAVL` mất tên *Agama*).
+        return
     w.level = int(WarehouseLevel.SITE)
     w.sub_kind = int(SubWarehouseKind.NONE)
     w.parent_id = total.id

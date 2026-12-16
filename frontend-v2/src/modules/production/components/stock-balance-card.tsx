@@ -26,6 +26,17 @@ export function ConditionBadge({ row }: { row: StockRow }) {
   )
 }
 
+/** Kho vật lý › kho con; kho cũ chưa xếp ba cấp chỉ có tên kho con. */
+export function WarehouseText({ row }: { row: StockRow }) {
+  if (!row.site_name) return <span className="font-medium">{row.warehouse_name || '—'}</span>
+  return (
+    <span>
+      <span className="font-medium">{row.site_name}</span>
+      <span className="text-muted-foreground"> › {row.warehouse_name || '—'}</span>
+    </span>
+  )
+}
+
 /** Giá trị của thẻ: `null` = không được xem (bỏ ô); chữ *Chưa có giá* khi còn hàng mà giá trị 0 (máy chủ không phân biệt *chưa có giá* với *giá 0*). */
 function valueText(row: StockRow): string | null {
   if (!row.can_see_value || row.value === undefined) return null
@@ -46,7 +57,7 @@ export function StockBalanceCard({ row, showValue }: { row: StockRow; showValue:
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Warehouse className="size-4" aria-hidden />
           </span>
-          <span className="min-w-0 break-words [overflow-wrap:anywhere]">{row.warehouse_name || '—'}</span>
+          <span className="min-w-0 break-words [overflow-wrap:anywhere]"><WarehouseText row={row} /></span>
         </span>
         <ConditionBadge row={row} />
       </div>

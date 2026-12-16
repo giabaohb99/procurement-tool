@@ -786,7 +786,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 1 | Phiếu nháp lưu được khi mới có kho và các dòng có mã; **xác nhận** mới kiểm đủ | |
 | 2 | Xác nhận: có công ty, kho, loại nhập xuất cùng loại phiếu, ít nhất một dòng | Chặn |
 | 3 | Kho phải bật `uses_stock_ledger`, đang dùng, và **không phải kho tổng** | Chặn |
-| 4 | Mã phải có quản tồn và có đơn vị tồn; `unit_id` của dòng trùng đơn vị tồn hiện tại của mã | Chặn |
+| 4 | Mã phải có quản tồn (không phải loại *phí, dịch vụ*, ô *Hàng tồn kho* đang bật) và có đơn vị tồn; `unit_id` của dòng trùng đơn vị tồn hiện tại của mã. Phiếu hủy được miễn. Đường ĐMH sang kho không bắt phần chênh của mã không quản tồn (bản rà tích hợp Sản phẩm - Kho N2, 16/12/2026). Để tồn không bị kẹt: màn Sản phẩm không cho tắt *Hàng tồn kho* hay đổi sang loại *phí, dịch vụ* khi mã còn tồn; màn Nhận hàng theo ĐMH ghi thẳng số nhận của mã không quản tồn vào lần giao, không lập phiếu (bản rà mã cùng ngày) | Chặn |
 | 5 | Số lượng dương (trừ phiếu điều chỉnh); đơn vị số nguyên thì không có số lẻ | Chặn |
 | 6 | Mã bật theo lô thì **dòng nhập** phải có lô; lô phải thuộc đúng mã | Chặn |
 | 7 | Tồn không âm trên từng dòng tồn: hiện tại, và ở mọi ngày từ ngày của phiếu trở đi | Chặn |
@@ -815,6 +815,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 30 | Một dòng tồn đã có dòng đếm trên phiếu thì không có thêm dòng nào khác cùng dòng tồn đó | Chặn |
 | 31 | Lúc xác nhận phiếu đếm, tồn sổ ngày của phiếu khác số đã lưu (có phát sinh tới ngày đó ghi sau lần lưu): số đếm sẽ hút phát sinh đó vào chênh; câu báo nêu số dòng, mã, gợi ý lưu lại phiếu để lấy lại tồn sổ | Cảnh báo |
 | 32 | Kiểu phiếu chuyển (`transfer_kind`, bao-CR-810 D15): ghi nhận nội bộ và chuyển lỗi / hủy chỉ giữa hai kho con cùng kho vật lý; ghi nhận nội bộ chỉ đi giữa các kho con không phải Lỗi / Hủy; phiếu chuyển vào hoặc ra khỏi Lỗi / Hủy cùng kho vật lý (hàng sửa xong đưa về dùng) phải là chuyển lỗi / hủy (máy xếp lúc lưu), có ghi lý do ở ô Ghi chú và không xóa được lý do sau khi xác nhận (bản rà vòng 4 N4-1, N4-4). Phiếu hủy được miễn | Chặn |
+| 38 | Phiếu nhập mã đang **ngưng dùng** hoặc **tạm ngưng** ở màn Sản phẩm (bản rà tích hợp N2, 16/12/2026). Xuất, chuyển phần tồn còn lại không cảnh báo | Cảnh báo |
 
 ## 8. Báo cáo, truy vấn và chỉ mục
 

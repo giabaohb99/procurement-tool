@@ -120,9 +120,14 @@ describe('ProductStockTab', () => {
     expect(screen.getByText(/hiện 1 \/ 250 dòng đầu/)).toBeInTheDocument()
   })
 
-  it('names the warehouse column Kho con and hides the lot column when no row has a lot', () => {
+  it('names the warehouse column Kho, shows site › sub, and hides the lot column when no row has a lot', () => {
+    state.query = { data: { items: [row({ site_name: 'Nhà máy', site_kind: 'site', bucket: 'usable' })], total: 1 }, isLoading: false, isError: false }
+    const { unmount } = renderTab()
+    expect(screen.getByText('Kho')).toBeInTheDocument()
+    expect(screen.getAllByText('Nhà máy').length).toBeGreaterThan(0)
+    unmount()
+    state.query = { data: { items: [row()], total: 1 }, isLoading: false, isError: false }
     renderTab()
-    expect(screen.getByText('Kho con')).toBeInTheDocument()
     expect(screen.queryByText('Lô')).not.toBeInTheDocument()
     state.query = { data: { items: [row({ lot_no: 'L-01' })], total: 1 }, isLoading: false, isError: false }
     renderTab()
@@ -150,5 +155,23 @@ describe('ProductStockTab', () => {
     state.query = { data: { items: [row()], total: 1 }, isLoading: false, isError: false }
     renderTab()
     expect(screen.queryByText(/gồm cả hàng chưa dùng được/)).not.toBeInTheDocument()
+  })
+
+  it('does not count held stock, stock on the road or at the port as usable even when its condition is normal (N3)', () => {
+    state.query = {
+      data: {
+        items: [
+          row({ qty: '10', site_name: 'Nhà máy', site_kind: 'site', bucket: 'usable' }),
+          row({ id: 2, qty: '4', site_name: 'Nhà máy', site_kind: 'site', bucket: 'held' }),
+          row({ id: 3, qty: '6', site_name: 'Đang vận chuyển', site_kind: 'transit', bucket: 'usable' }),
+          row({ id: 4, qty: '3', site_name: 'Kho cảng', site_kind: 'port', bucket: 'usable' }),
+        ],
+        total: 4,
+      },
+      isLoading: false,
+      isError: false,
+    }
+    renderTab()
+    expect(screen.getByText(/gồm cả hàng chưa dùng được; dùng được 10 cái/)).toBeInTheDocument()
   })
 })

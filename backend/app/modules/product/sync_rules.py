@@ -96,10 +96,19 @@ def _previous(session: Session, obj, name: str):
     return session.execute(select(getattr(model, name)).where(model.id == obj.id)).scalar()
 
 
-def _has_stock_or_moves(session: Session, code: str) -> bool:
+def _has_stock_or_moves(session: Session, code: str, product_id: int | None = None) -> bool:
+    """Có tồn hoặc biến động ở kho Thu mua cũ (theo mã) hay đã có dòng sổ ở sổ kho mới (theo id mã: dòng tồn, dòng sổ).
+    Sổ kho mới là luật 20 của thiết kế Kho (bao-CR-810, bản rà tích hợp N1 ngày 16/12/2026). Phiếu nháp không tính: luật 4
+    của Kho bắt phiếu lưu lại khi đơn vị đã đổi."""
     from app.modules.inventory.model import Inventory, InventoryMove
     for model in (Inventory, InventoryMove):
         if session.execute(select(model.id).where(model.product_code == code).limit(1)).first() is not None:
+            return True
+    if product_id is None:
+        return False
+    from app.modules.stock.model import StockBalance, StockLedger
+    for model in (StockBalance, StockLedger):
+        if session.execute(select(model.id).where(model.product_id == product_id).limit(1)).first() is not None:
             return True
     return False
 
@@ -148,7 +157,7 @@ def _check_unit_change_allowed(session: Session, prod: Product, old_id, new_id) 
     """Luật 3: đổi từ đơn vị này sang đơn vị khác (kể cả về trống) bị chặn khi mã đã có tồn hoặc biến động kho."""
     if old_id is None or new_id == old_id or not prod.code:
         return
-    if _has_stock_or_moves(session, prod.code):
+    if _has_stock_or_moves(session, prod.code, prod.id):
         raise HTTPException(400, f"Mã {prod.code} đã có tồn hoặc biến động kho, không đổi được đơn vị tồn")
     from app.modules.product_supplier_code.unit_guard import count_open_pairs     # duoc-CR-815: hệ số của cặp tính theo đơn vị tồn
 
@@ -156,6 +165,26 @@ def _check_unit_change_allowed(session: Session, prod: Product, old_id, new_id) 
     if open_pairs:
         raise HTTPException(400, f"Mã {prod.code} đang có {open_pairs} cặp mã nhà cung cấp quy đổi theo đơn vị tồn này; "
                                  "ngưng các cặp đó trước khi đổi đơn vị")
+
+
+def _check_stock_flag_change_allowed(session: Session, prod: Product) -> None:
+    """Luật 4 của Kho (bản rà tích hợp ngày 16/12/2026): mã còn tồn trong sổ kho thì không tắt *Hàng tồn kho* và không đổi
+    sang loại *phí, dịch vụ* được. Nếu cho đổi, phần tồn còn lại không xuất, chuyển, kiểm kê hay điều chỉnh được nữa, vì luật 4
+    chặn mọi phiếu của mã không vào sổ kho."""
+    turned_off = _changed(prod, "is_stock_item") and prod.is_stock_item is False
+    to_fee = (_changed(prod, "item_role") and prod.item_role is not None
+              and int(prod.item_role) == int(ItemRole.FEE_SERVICE))
+    if not (turned_off or to_fee) or prod.id is None:
+        return
+    from sqlalchemy import func
+
+    from app.modules.stock.model import StockBalance
+
+    left = session.execute(select(func.count(StockBalance.id)).where(StockBalance.product_id == prod.id,
+                                                                    StockBalance.qty != 0)).scalar() or 0
+    if left:
+        what = "tắt ô Hàng tồn kho" if turned_off else "đổi sang loại phí, dịch vụ"
+        raise HTTPException(400, f"Mã {prod.code} còn tồn ở {left} dòng sổ kho; xuất hoặc điều chỉnh hết tồn trước khi {what}")
 
 
 class _Pair(NamedTuple):
@@ -231,6 +260,8 @@ def _sync_one(session: Session, prod: Product, is_new: bool, lk_get) -> None:
         raise HTTPException(400, f"Loại mã không hợp lệ: {role}")
     if is_nl_group_name(prod.item_group) and role != ItemRole.MATERIAL:
         prod.item_role = int(ItemRole.MATERIAL)                        # phân loại NL thì loại mã 2
+    if not is_new:
+        _check_stock_flag_change_allowed(session, prod)
 
     if is_new or any(_changed(prod, c) for c in _SEARCH_SOURCE_COLUMNS):
         prod.search_text = build_product_search_text(

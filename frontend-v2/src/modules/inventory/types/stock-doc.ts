@@ -362,6 +362,12 @@ export interface StockBalance {
   last_in_date?: string | null
   last_out_date?: string | null
   can_see_value?: boolean
+  /** Kho vật lý chứa kho con của dòng; trống khi là kho cũ chưa xếp ba cấp. */
+  site_name?: string
+  /** `site` / `transit` (Đang vận chuyển) / `port` (Kho cảng); trống khi là kho cũ chưa xếp ba cấp. */
+  site_kind?: '' | 'site' | 'transit' | 'port'
+  /** Ngăn của dòng theo luật màn Tồn kho (bản rà tích hợp N3, 16/12/2026). */
+  bucket?: 'usable' | 'pending_qc' | 'defect' | 'held' | 'scrap'
 }
 
 /** Dòng phiếu đang sửa trên màn: id có khi dòng đã lưu; khóa `key` để React giữ đúng dòng khi thêm, bớt. */

@@ -32,6 +32,7 @@ import {
   TOTAL_CELL_CLASS,
   TwoLineHeader,
 } from '../components/stock-matrix-cells'
+import { centerHeaders } from '../utils/stock-matrix'
 import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
 import { SubKindBadge } from '../components/sub-kind-badge'
 import { SUB_KIND, subKindStyle } from '../config/sub-warehouse-kind-style'
@@ -510,7 +511,7 @@ function buildItemColumns(
     width: 170,
     cell: (r) => <StockStatusBadge status={stockStatus(r)} />,
   })
-  return cols
+  return centerHeaders(cols)
 }
 
 /** Nhãn loại của dòng kho con: kho hệ thống ghi *có tính*, Hủy / Giữ hộ ghi *không tính*. */
@@ -611,5 +612,5 @@ function buildSubColumns(canSeeValue: boolean): DataTableColumn<LookupSubRow>[] 
       )
     },
   })
-  return cols
+  return centerHeaders(cols)
 }

@@ -11,10 +11,20 @@ import { buildScopeNotice } from '@/modules/inventory/utils/stock-scope'
 import { Button } from '@/shared/ui/button'
 import { formatMoney, formatQuantity } from '@/shared/utils/format-money'
 import { ProductTabMessage, ProductTabSection } from './product-tab-section'
-import { ConditionBadge, StockBalanceCard, type StockRow } from './stock-balance-card'
+import { ConditionBadge, StockBalanceCard, WarehouseText, type StockRow } from './stock-balance-card'
 
 /** Số dòng tồn tối đa hiện ở tab; một mã nằm ở nhiều kho x thương hiệu x tình trạng x lô vẫn hiếm khi tới ngần này. */
 const PAGE_SIZE = 100
+
+/**
+ * Hàng **dùng được** theo đúng luật ngăn của màn Tồn kho (máy chủ trả `bucket`, bản rà tích hợp N3 ngày 16/12/2026): không tính hàng
+ * giữ hộ, chờ kiểm, lỗi, hủy, hàng đang trên đường (kho Đang vận chuyển) và hàng còn ở Kho cảng (màn Tồn kho xếp vào *đang tới*). Máy chủ cũ chưa trả `bucket` thì lùi về tình trạng
+ * thường của hàng mình.
+ */
+function isUsable(row: StockRow): boolean {
+  if (row.bucket) return row.bucket === 'usable' && (row.site_kind ?? '') !== 'transit' && row.site_kind !== 'port'
+  return row.condition === STOCK_CONDITION_CODE.NORMAL && (row.owner_type ?? 1) === 1
+}
 
 /**
  * Ô giá trị. Máy chủ lưu `value` là số không âm mặc định 0 nên KHÔNG phân biệt được "chưa có giá" với "giá 0": dòng còn hàng mà giá
@@ -49,8 +59,7 @@ export function ProductStockTab({ productId }: { productId: number }) {
 
   const columns = useMemo<DataTableColumn<StockRow>[]>(() => {
     const cols: DataTableColumn<StockRow>[] = [
-      //  Máy chủ chỉ trả tên kho CON ("Bao bì", "Chờ kiểm", "Lỗi"), không trả kho cha: gọi đúng là *Kho con* như màn Tồn kho.
-      { key: 'warehouse', header: 'Kho con', width: 200, wrap: true, hideable: false, cell: (r) => <span className="font-medium">{r.warehouse_name || '—'}</span> },
+      { key: 'warehouse', header: 'Kho', width: 240, wrap: true, hideable: false, cell: (r) => <WarehouseText row={r} /> },
       { key: 'brand', header: 'Thương hiệu', width: 200, wrap: true, cell: (r) => formatBrandName(r.brand_name) },
       { key: 'condition', header: 'Tình trạng', width: 130, cell: (r) => <ConditionBadge row={r} /> },
     ]
@@ -71,7 +80,7 @@ export function ProductStockTab({ productId }: { productId: number }) {
 
   const unit = list[0]?.unit_name ?? ''
   const sum = (rowsToSum: StockRow[]) => rowsToSum.reduce((acc, r) => acc + Number(r.qty ?? 0), 0)
-  const usable = list.filter((r) => r.condition === STOCK_CONDITION_CODE.NORMAL)
+  const usable = list.filter(isUsable)
   const hasOther = usable.length < list.length
   return (
     <ProductTabSection>
