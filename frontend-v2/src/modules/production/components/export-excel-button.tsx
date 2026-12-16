@@ -62,7 +62,7 @@ export function ExportExcelButton({ url, filename, params, allowed, compact, cla
   }
 
   return (
-    <Button type="button" variant="outline" size="sm" className={className} disabled={busy} onClick={() => void run()}>
+    <Button type="button" variant="outline" className={className} disabled={busy} onClick={() => void run()}>
       <Download className="size-4" aria-hidden />
       Xuất Excel
     </Button>
