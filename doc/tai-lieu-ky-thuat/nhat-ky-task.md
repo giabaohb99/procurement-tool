@@ -24206,3 +24206,21 @@ Báo cáo: doc/erp/san-xuat/kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md
 Mã nguồn: backend/app/core/required_name.py, backend/app/modules/product/schema.py, backend/app/modules/catalog/schema.py, frontend-v2/src/modules/production
 Commit: duoc-CR-829 sua thuong hieu ten trong va lam ro hai nhan phap ly
 Báo cáo: doc/erp/san-xuat/kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md
+
+
+## bao-CR-810-ra-tich-hop-san-pham-kho | Kho: sửa bốn điểm của bản rà tích hợp Sản phẩm và Kho ngày 16/12
+- status: xong
+- date: 2026-12-16
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** bản rà tích hợp Sản phẩm và Kho của anh Được (duoc-CR-830) nêu các khe hở cần sửa trước khi cho hai phần chạy chung trên dev; chủ dự án đồng ý cho phần Kho sửa.
+
+**Đã làm**
+- Phiếu kho đọc trạng thái mã ở mọi đường lập phiếu (màn, API, trợ lý AI, nhận theo đơn mua hàng, nạp tồn ban đầu): mã loại phí, dịch vụ và mã đã tắt ô Hàng tồn kho bị chặn; nhập mã đang ngưng dùng hoặc tạm ngưng chỉ cảnh báo; phiếu hủy không bị kiểm để vẫn hủy được phiếu cũ. Đường đồng bộ từ đơn mua hàng sang kho bỏ qua các mã không quản tồn, để Thu mua nhận phí vận chuyển không bị kẹt dòng chờ.
+- Mã đã có dòng sổ ở sổ kho mới thì không đổi được đơn vị tồn nữa (luật 20 của thiết kế Kho); phiếu nháp không tính vì luật 4 đã bắt lưu lại phiếu khi đơn vị đổi.
+- Script dời tồn chưa có thương hiệu đi hai bước qua kho Đang vận chuyển khi khác kho vật lý: lập phiếu gửi rồi nhận đủ ngay trong cùng một giao dịch.
+- Đường lấy danh sách dòng tồn trả thêm tên kho vật lý, loại kho và ngăn của dòng; tab Tồn kho ở màn Sản phẩm hiện kho vật lý kèm kho con và không còn cộng hàng giữ hộ, hàng đang vận chuyển vào số dùng được.
+- Cập nhật bảng luật của tài liệu cơ sở dữ liệu sổ kho (luật 4, thêm luật 38) và sổ thay đổi API.
+
+Mã nguồn: backend/app/modules/stock/rules.py, receipt_delta.py, report_controller.py, backend/app/modules/product/sync_rules.py, backend/scripts/kho_doi_ton_chua_thuong_hieu.py, frontend-v2/src/modules/production/components/product-stock-tab.tsx
+Commit: bao-CR-810 sua bon diem ban ra tich hop san pham va kho

@@ -9,6 +9,9 @@ Dòng xét: hàng của mình (`owner_type` = 1), `brand_id` trống, số lư�
 - Thương hiệu đến: DEGO cho mọi mã (dữ liệu hiện là dữ liệu thử, sau đồng bộ lại tồn thật).
 - Ghi bằng phiếu chuyển (kho đến + thương hiệu đến), mỗi nhóm (công ty, kho con đi, kho con đến) một phiếu, xác nhận qua hàm xác
   nhận chung `posting_service.post_stock_doc`; không sửa thẳng sổ hay tồn. Phiếu lỗi chặn thì lùi phiếu đó, in lý do, chạy tiếp.
+- Khác kho vật lý thì đi hai bước như trên màn (phase-02 mục 5.4): máy xếp phiếu thành phiếu gửi vào kho con Đang vận chuyển,
+  script xác nhận rồi nhận đủ số ngay vào kho con đến bằng đường *Nhận hàng* (`transit_receive_service.receive`), cùng một giao
+  dịch; bước nhận lỗi thì lùi cả phiếu gửi. Cần có kho con của kho Đang vận chuyển (bản rà tích hợp 16/12/2026).
 
 Mặc định CHẠY THỬ (chỉ in bảng); thêm `--apply` mới ghi. Chỉ chạy `--apply` ở DB local; DB dev / prod phải hỏi chủ dự án.
 
@@ -19,6 +22,8 @@ import argparse
 import sys
 from dataclasses import dataclass
 from decimal import Decimal
+
+from fastapi import HTTPException
 
 sys.path.insert(0, "/app")
 
@@ -103,9 +108,22 @@ def group_moves(moves: list[Move]) -> dict[tuple[int, int, int], list[Move]]:
     return groups
 
 
+def _receive_all(db, send, to_sub_id: int, actor_id: int):
+    """Nhận đủ mọi dòng của phiếu gửi vừa xác nhận vào kho con đến; chưa commit. Gọi `receive_once` (không phải `receive`): bản
+    thử lại của `receive` lùi giao dịch, mất luôn phiếu gửi chưa commit."""
+    from app.modules.stock import transit_receive_service
+    from app.modules.stock.model import StockDocLine
+    from app.modules.stock.schema import TransitReceiveIn
+
+    lines = db.query(StockDocLine).filter(StockDocLine.doc_id == send.id).order_by(StockDocLine.line_no).all()
+    data = TransitReceiveIn(to_sub_id=to_sub_id, note=NOTE,
+                            lines=[{"line_id": ln.id, "usable_qty": Decimal(ln.qty)} for ln in lines])
+    return transit_receive_service.receive_once(db, send.id, data, actor_id)
+
+
 def apply_moves(db, moves: list[Move], brand_id: int, actor_id: int) -> tuple[list[str], list[str]]:
     """Lập và xác nhận phiếu chuyển theo nhóm. Trả (số phiếu đã ghi, lỗi)."""
-    from app.modules.stock import doc_service, posting_service
+    from app.modules.stock import doc_service, posting_service, transit_service
     from app.modules.stock.reason_seed import REASON_TRANSFER
     from app.modules.stock.schema import MAX_DOC_LINES
 
@@ -136,8 +154,21 @@ def apply_moves(db, moves: list[Move], brand_id: int, actor_id: int) -> tuple[li
                 db.rollback()
                 failed.append(f"{label}: " + "; ".join(i.message for i in result.errors))
                 continue
+            numbers = [result.doc.doc_no or result.doc.code]
+            if transit_service.is_send_doc(result.doc):
+                try:
+                    received = _receive_all(db, result.doc, chunk[0].to_id, actor_id)
+                except HTTPException as exc:          # hàm nhận đã lùi cả giao dịch, phiếu gửi cũng lùi theo
+                    db.rollback()
+                    failed.append(f"{label}: nhận hàng lỗi: {exc.detail}")
+                    continue
+                if not received.posted:
+                    db.rollback()
+                    failed.append(f"{label}: nhận hàng lỗi: " + "; ".join(i.message for i in received.errors))
+                    continue
+                numbers += [d.doc_no or d.code for d in received.docs]
             db.commit()
-            done.append(f"{label}: phiếu {result.doc.doc_no or result.doc.code}")
+            done.append(f"{label}: phiếu {', '.join(numbers)}")
     return done, failed
 
 

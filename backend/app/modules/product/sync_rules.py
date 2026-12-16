@@ -96,10 +96,19 @@ def _previous(session: Session, obj, name: str):
     return session.execute(select(getattr(model, name)).where(model.id == obj.id)).scalar()
 
 
-def _has_stock_or_moves(session: Session, code: str) -> bool:
+def _has_stock_or_moves(session: Session, code: str, product_id: int | None = None) -> bool:
+    """Có tồn hoặc biến động ở kho Thu mua cũ (theo mã) hay đã có dòng sổ ở sổ kho mới (theo id mã: dòng tồn, dòng sổ).
+    Sổ kho mới là luật 20 của thiết kế Kho (bao-CR-810, bản rà tích hợp N1 ngày 16/12/2026). Phiếu nháp không tính: luật 4
+    của Kho bắt phiếu lưu lại khi đơn vị đã đổi."""
     from app.modules.inventory.model import Inventory, InventoryMove
     for model in (Inventory, InventoryMove):
         if session.execute(select(model.id).where(model.product_code == code).limit(1)).first() is not None:
+            return True
+    if product_id is None:
+        return False
+    from app.modules.stock.model import StockBalance, StockLedger
+    for model in (StockBalance, StockLedger):
+        if session.execute(select(model.id).where(model.product_id == product_id).limit(1)).first() is not None:
             return True
     return False
 
@@ -148,7 +157,7 @@ def _check_unit_change_allowed(session: Session, prod: Product, old_id, new_id) 
     """Luật 3: đổi từ đơn vị này sang đơn vị khác (kể cả về trống) bị chặn khi mã đã có tồn hoặc biến động kho."""
     if old_id is None or new_id == old_id or not prod.code:
         return
-    if _has_stock_or_moves(session, prod.code):
+    if _has_stock_or_moves(session, prod.code, prod.id):
         raise HTTPException(400, f"Mã {prod.code} đã có tồn hoặc biến động kho, không đổi được đơn vị tồn")
     from app.modules.product_supplier_code.unit_guard import count_open_pairs     # duoc-CR-815: hệ số của cặp tính theo đơn vị tồn
 
