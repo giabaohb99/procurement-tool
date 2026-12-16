@@ -90,7 +90,7 @@ export function BomExplodePanel({ bom, onScopeChange, className }: { bom: BomDet
               {unit && <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs text-foreground/70">{unit}</span>}
             </div>
           </div>
-          <Button type="submit" size="sm" className="shrink-0 max-md:px-4 max-md:text-[13px]" disabled={!valid || explode.isPending}>
+          <Button type="submit" size="sm" className="shrink-0 max-md:h-11 max-md:px-4 max-md:text-[13px]" disabled={!valid || explode.isPending}>
             {explode.isPending ? 'Đang tính…' : 'Tính'}
           </Button>
         </div>

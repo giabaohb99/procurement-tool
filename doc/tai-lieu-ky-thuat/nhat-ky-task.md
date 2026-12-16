@@ -24395,6 +24395,22 @@ Commit: bao-CR-810 sua bon diem ban ra tich hop san pham va kho
 Mã nguồn: backend/scripts/nap_thu_ui_the_mobile_local_cr834*.py, test/backend/test_nap_thu_ui_the_mobile_local_cr835.py
 Commit: duoc-CR-835 du lieu thu UI the mobile cho phan San pham
 
+## duoc-CR-839-nut-chinh-44px-va-thanh-phan-doan-dinh-trang-ban-dinh-muc-mobile | Định mức: nút chính cao 44px và thanh phân đoạn dính ở trang một bản trên điện thoại
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được chốt hai việc cho trang chi tiết bản định mức ở điện thoại: nút ở hàng thao tác phải to hơn để dễ chạm, và trang bản dài cần một thanh để nhảy nhanh giữa các phần.
+
+**Đã làm**
+- Ở trang bản trên điện thoại, mọi nút của hàng thao tác (Lên hiệu lực, Đặt mặc định, Sửa, Lập bản sửa, So với bản trước, In, ba chấm) cao 44px, xuống hai hàng gọn khi chật; trong tab Định mức của trang mã vẫn giữ 32px. Thanh lưu dính đáy, nút Tính vật tư, hộp sửa dòng, hộp in, hộp lập bản, hộp sửa ghi chú, thanh so hai bản cũng cao 44px.
+- Thêm thanh phân đoạn dính ngay dưới thanh đầu trang: Thông tin, Dòng thành phần, Tính vật tư, Ai đã xem, Lịch sử. Chỉ hiện phần có thật (bản không dòng bỏ hai phần dòng; Ai đã xem chỉ cho người có quyền duyệt định mức; dưới ba phần thì không vẽ thanh). Bấm thì cuộn mượt tới phần đó (nhảy thẳng nếu máy bật giảm chuyển động), phần đang xem tự được tô, cuộn ngang được khi hẹp. Từ khổ vừa trở lên thanh ẩn, màn rộng giữ nguyên.
+- Cuộn bằng chính khung cuộn của trang chứ không dùng cuộn tới phần tử, vì cách đó làm cả ứng dụng trượt lên khi hết đường cuộn.
+- Không đổi API, quyền, nghiệp vụ, đường dẫn. Có bài kiểm mới cho thanh phân đoạn (chỉ phần có thật, bấm cuộn tới, tô phần đang xem, vai chỉ xem không có Ai đã xem, tab không có thanh) và cho độ cao nút. Đã thử bằng giả lập iPhone 12 và 360px, sáng và tối, đo không tràn ngang.
+
+Mã nguồn: frontend-v2/src/modules/production/components/bom-section-nav.tsx (mới), bom-detail-panel.tsx, bom-action-bar.tsx, bom-save-bar.tsx, bom-explode-panel.tsx, bom-line-dialog.tsx, bom-print-dialog.tsx, bom-create-dialog.tsx, bom-meta-dialog.tsx, bom-compare-bar.tsx
+Commit: duoc-CR-839 nut chinh 44px va thanh phan doan dinh trang ban dinh muc mobile
+
 ## duoc-CR-840-quy-doi-don-vi-ma-nha-cung-cap-de-nhin-hon | Mã nhà cung cấp: làm khối Quy đổi đơn vị dễ nhìn, dễ hiểu hơn
 - status: xong
 - date: 2026-12-16

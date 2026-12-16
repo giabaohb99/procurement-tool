@@ -20,10 +20,10 @@ export function BomCompareBar({ picks, pair, onClear }: BomCompareBarProps) {
       <span className="min-w-0 flex-1 break-words">
         {pair ? <>So <b className="font-mono">{pair[0].code}</b> (cũ) với <b className="font-mono">{pair[1].code}</b> (mới)</> : <>Đã chọn <b className="font-mono">{picks[0].code}</b>. Chọn thêm một bản nữa để so.</>}
       </span>
-      <Button type="button" size="sm" disabled={!pair} onClick={() => pair && void navigate(appRoutes.production.bomCompareOf(pair[0].id, pair[1].id))}>
+      <Button type="button" size="sm" className="max-md:h-11" disabled={!pair} onClick={() => pair && void navigate(appRoutes.production.bomCompareOf(pair[0].id, pair[1].id))}>
         <GitCompare className="size-4" /> So hai bản
       </Button>
-      <Button type="button" size="sm" variant="ghost" onClick={onClear}>Bỏ chọn</Button>
+      <Button type="button" size="sm" variant="ghost" className="max-md:h-11" onClick={onClear}>Bỏ chọn</Button>
     </div>
   )
 }

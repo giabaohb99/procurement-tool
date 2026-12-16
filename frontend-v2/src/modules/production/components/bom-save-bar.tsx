@@ -28,7 +28,7 @@ export function BomSaveBar({ dirty, saving, signatureMissing, invalidCount, onJu
           </span>
         )}
       </span>
-      <div className="flex items-center gap-2 max-md:[&>button]:h-10">
+      <div className="flex items-center gap-2 max-md:[&>button]:h-11">
         <Button type="button" variant="outline" size="sm" onClick={onExit} disabled={saving}>Thoát chế độ sửa</Button>
         <Button type="button" variant="outline" size="sm" onClick={onDiscard} disabled={saving || !dirty}>Hủy thay đổi</Button>
         <Button type="button" size="sm" className="max-md:min-w-20" onClick={onSave} disabled={saving || signatureMissing || invalidCount > 0}>

@@ -62,15 +62,15 @@ export function BomLineDialog({ line, position, issues, ctx, onClose, onRemove }
             ))}
           </div>
         )}
-        {/*  Điện thoại: chân hộp dính đáy màn hình để Xong luôn trong tầm tay dù hộp dài hơn màn; hai nút cao 40px chia đều. */}
-        <DialogFooter className="gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-6 max-md:-mb-6 max-md:flex-row max-md:rounded-b-lg max-md:border-t max-md:bg-background max-md:px-6 max-md:py-3 max-md:[&>button]:h-10 max-md:[&>button]:flex-1">
+        {/*  Điện thoại: chân hộp dính đáy màn hình để Xong luôn trong tầm tay dù hộp dài hơn màn; hai nút cao 44px chia đều. */}
+        <DialogFooter className="gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-6 max-md:-mb-6 max-md:flex-row max-md:rounded-b-lg max-md:border-t max-md:bg-background max-md:px-6 max-md:py-3 max-md:[&>button]:h-11 max-md:[&>button]:flex-1">
           {line && (
             <Button type="button" variant="outline" className="text-destructive" disabled={ctx.disabled} onClick={() => { onRemove(line.uid); onClose() }}>
               <Trash2 className="size-4" />
               Xóa dòng
             </Button>
           )}
-          <Button type="button" onClick={onClose}>Xong</Button>
+          <Button type="button" className="max-md:h-11" onClick={onClose}>Xong</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

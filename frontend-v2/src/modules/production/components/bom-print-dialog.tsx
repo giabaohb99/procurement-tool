@@ -72,8 +72,8 @@ export function BomPrintDialog({ bomId, bomCode, baseUnit, open, onOpenChange }:
             </Label>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Hủy</Button>
-            <Button type="submit" disabled={blocked}><Printer className="size-4" /> Mở bản in</Button>
+            <Button type="button" variant="outline" className="max-md:h-11" onClick={() => onOpenChange(false)}>Hủy</Button>
+            <Button type="submit" className="max-md:h-11" disabled={blocked}><Printer className="size-4" /> Mở bản in</Button>
           </DialogFooter>
         </form>
       </DialogContent>

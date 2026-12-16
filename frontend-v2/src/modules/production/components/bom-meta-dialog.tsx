@@ -64,8 +64,8 @@ export function BomMetaDialog({ bom, open, onOpenChange }: BomMetaDialogProps) {
           </div>
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Hủy</Button>
-          <Button type="button" disabled={updateHeader.isPending} onClick={() => void submit()}>Lưu</Button>
+          <Button type="button" variant="outline" className="max-md:h-11" onClick={() => onOpenChange(false)}>Hủy</Button>
+          <Button type="button" className="max-md:h-11" disabled={updateHeader.isPending} onClick={() => void submit()}>Lưu</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
