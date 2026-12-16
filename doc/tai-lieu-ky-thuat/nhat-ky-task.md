@@ -24395,6 +24395,22 @@ Commit: bao-CR-810 sua bon diem ban ra tich hop san pham va kho
 Mã nguồn: backend/scripts/nap_thu_ui_the_mobile_local_cr834*.py, test/backend/test_nap_thu_ui_the_mobile_local_cr835.py
 Commit: duoc-CR-835 du lieu thu UI the mobile cho phan San pham
 
+## duoc-CR-840-quy-doi-don-vi-ma-nha-cung-cap-de-nhin-hon | Mã nhà cung cấp: làm khối Quy đổi đơn vị dễ nhìn, dễ hiểu hơn
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được muốn phần quy đổi đơn vị của cặp mã nhà cung cấp dễ nhìn hơn; bản cũ nhiều chữ nhỏ và xám, người nhập không hiểu ngay.
+
+**Đã làm**
+- Hộp thêm / sửa cặp mã: khối Quy đổi đơn vị thành khung phương trình. Bên trái là khối Bên họ bán (số 1 lớn và ô chọn đơn vị của họ), dấu bằng ở giữa, bên phải là khối Kho của mình (ô hệ số lớn, canh giữa, kèm tên đơn vị tồn). Trên điện thoại hai khối xếp dọc, dấu bằng nằm giữa; ô cao 44 px.
+- Dưới khung có dòng kết quả to như 1 Bao = 25 Cái và ví dụ kiểm nhanh Mua 10 Bao, nhập kho 250 Cái; chưa đủ dữ liệu thì ẩn ví dụ. Lời hướng dẫn rút còn một câu, ví dụ dài nằm trong nút dấu hỏi. Ô hệ số trống ghi rõ Để trống = tự tính (thêm mới) hoặc Để trống = giữ nguyên (sửa). Cảnh báo tính lại hệ số thành dải vàng có biểu tượng cảnh báo. Cặp đã ngưng hiện cùng khung nhưng chỉ xem.
+- Thẻ trong tab Mã nhà cung cấp có khối Quy đổi nổi bật chữ đậm; cột Quy đổi ở bảng tab và màn Mã nhà cung cấp hiện đậm, xuống dòng được; cặp chưa khai hệ số hiện nhẹ Chưa khai quy đổi.
+- Không đổi API, trường, kiểm tra dữ liệu hay thứ tự lưu. Có bài kiểm mới cho ví dụ quy đổi (số lẻ, 6 chữ thập phân, thiếu dữ liệu, 0, âm), thành phần hiển thị và khung phương trình.
+
+Mã nguồn: frontend-v2/src/modules/production/components/supplier-code-conversion-field.tsx, supplier-code-factor-text.tsx (mới), supplier-code-card.tsx, product-supplier-code-form-dialog.tsx, config/product-supplier-code-columns.tsx, utils/conversion-example.ts (mới)
+Commit: duoc-CR-840 quy doi don vi ma nha cung cap de nhin hon
+
 ## duoc-CR-838-responsive-mobile-cac-trang-dinh-muc | Định mức: làm lại các trang cho gọn, dễ dùng trên điện thoại (danh sách, chi tiết bản, so hai bản, phiếu in, nơi được phép, hộp thoại)
 - status: xong
 - date: 2026-12-16

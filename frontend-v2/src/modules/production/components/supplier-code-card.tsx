@@ -1,4 +1,4 @@
-import { Building2 } from 'lucide-react'
+import { ArrowRightLeft, Building2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -7,7 +7,7 @@ import { Checkbox } from '@/shared/ui/checkbox'
 import { SupplierCodeStatusBadge } from './supplier-code-status-badge'
 import { CardField, CardFields } from './product-card-fields'
 import type { ProductSupplierCode } from '../types/product-supplier-code'
-import { factorSentence } from '../utils/decimal-format'
+import { SupplierCodeFactorText } from './supplier-code-factor-text'
 import { supplierCodeProductHref } from '../utils/supplier-code-links'
 
 interface Props {
@@ -27,7 +27,6 @@ interface Props {
  * màn Duyệt thêm liên kết mã của mình. Mục trống bị bỏ.
  */
 export function SupplierCodeCard({ pair, showProduct, checked, onToggle, actions }: Props) {
-  const factor = factorSentence(pair.supplier_unit_name, pair.conversion_factor, pair.stock_unit_name)
   return (
     <div className="flex items-start gap-2.5 text-sm">
       {onToggle && (
@@ -59,8 +58,14 @@ export function SupplierCodeCard({ pair, showProduct, checked, onToggle, actions
         {pair.supplier_name && pair.supplier_name !== pair.supplier_code && (
           <p className="break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{pair.supplier_name}</p>
         )}
+        <div className="flex items-center gap-2 rounded-md border border-primary/25 bg-primary/5 px-2.5 py-2">
+          <ArrowRightLeft className="size-4 shrink-0 text-primary" aria-hidden />
+          <div className="min-w-0">
+            <p className="text-[11px] leading-4 text-muted-foreground">Quy đổi</p>
+            <SupplierCodeFactorText theirUnit={pair.supplier_unit_name} factor={pair.conversion_factor} stockUnit={pair.stock_unit_name} className="block text-base leading-6" />
+          </div>
+        </div>
         <CardFields className="rounded-md bg-muted/40 p-2.5">
-          <CardField label="Quy đổi" wide>{factor}</CardField>
           <CardField label="Tình trạng hàng">{pair.stock_condition_label}</CardField>
           <CardField label="Tên hàng bên họ" wide>{pair.supplier_item_name}</CardField>
         </CardFields>

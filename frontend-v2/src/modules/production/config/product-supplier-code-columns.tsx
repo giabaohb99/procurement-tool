@@ -4,7 +4,7 @@ import type { DataTableColumn } from '@/shared/data-table'
 import { formatDateTime } from '@/shared/utils/format-date'
 import { SupplierCodeStatusBadge } from '../components/supplier-code-status-badge'
 import type { ProductSupplierCode } from '../types/product-supplier-code'
-import { factorSentence } from '../utils/decimal-format'
+import { SupplierCodeFactorText } from '../components/supplier-code-factor-text'
 import { supplierCodeProductHref } from '../utils/supplier-code-links'
 
 interface ColumnOptions {
@@ -64,9 +64,10 @@ export function buildSupplierCodeColumns({ scope, actionsCell }: ColumnOptions):
     {
       key: 'conversion_factor',
       header: 'Quy đổi',
-      width: 190,
+      width: 210,
       sortable: true,
-      cell: (p) => factorSentence(p.supplier_unit_name, p.conversion_factor, p.stock_unit_name) ?? dash,
+      wrap: true,
+      cell: (p) => <SupplierCodeFactorText theirUnit={p.supplier_unit_name} factor={p.conversion_factor} stockUnit={p.stock_unit_name} />,
     },
     { key: 'stock_condition', header: 'Tình trạng', width: 110, sortable: true, cell: (p) => p.stock_condition_label || dash },
   )
