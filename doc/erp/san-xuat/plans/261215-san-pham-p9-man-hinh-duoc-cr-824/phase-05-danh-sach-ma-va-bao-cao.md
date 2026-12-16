@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.2 | 15/12/2026 | anh Được (NSU231) | Nháp; sửa theo rà cổng 2 (gợi ý cột pháp lý tạm, điểm 12, 17) | duoc-CR-824-san-pham-p9-man-hinh |
+| 0.3 | 16/12/2026 | anh Được (NSU231) | **Xong** (đợt 3a máy chủ, 3b giao diện, rà mã độc lập đã sửa; còn: menu Nhật ký Sản phẩm riêng cần backend nhiều đối tượng, tách `product-crud.tsx` 309 dòng; chờ ca tay B1 đến B6) | duoc-CR-824-san-pham-p9-man-hinh |
 
 Thuộc [kế hoạch](plan.md). Ước lượng 4,5 ngày. Đợt 3. Làm sau [phase 04](phase-04-tra-cuu-dinh-muc.md). Chặn bởi BE-1 (D1), BE-5 (xuất B05), BE-6 (xuất
 B13), BE-7 (xuất danh sách mã); mục nào chưa có backend thì bỏ qua mục đó, không làm nửa vời. Căn cứ: B01, B13, B15 ở

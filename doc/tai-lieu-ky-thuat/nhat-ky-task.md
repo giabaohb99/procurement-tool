@@ -114,6 +114,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-841-tai-lieu-san-pham-p9 | Sản xuất: cập nhật bài hướng dẫn và tài liệu cho phần Sản phẩm sau P9 và các đợt giao diện CR-826 đến 840
+- status: dang-lam
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** các màn của P9 (lập và sửa định mức, tra cứu định mức, tên pháp lý, danh sách mã, ba nút Xuất Excel) và các đợt làm lại giao diện CR-826 đến 840 đã xong ở nhánh feature-product nhưng chưa có bài hướng dẫn, và các bài với tài liệu cũ còn gọi màn **Duyệt mã nhà cung cấp**, **Bung lượng thử** theo màn đã đổi.
+
+**Đã làm**
+- Viết thẻ hướng dẫn mới **Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu** gồm 15 bài theo việc người dùng làm: lập và sửa bản nháp, gõ số kiểu Việt (dấu chấm là dấu thập phân), lập bản sửa và xóa nháp, màn Định mức (tìm, lọc, xuất Excel), tab Dùng ở đâu, so hai bản, in phiếu, tính vật tư cần dùng, ai đã xem bản và dòng ghi nhận lượt xem công thức, tên pháp lý (hồ sơ, giấy tờ, gia hạn), giấy sắp hết hạn, tab Pháp lý và tab Tệp thiết kế, chứng nhận (kể cả hai nhãn pháp lý khác nguồn), nơi được phép, danh sách Sản phẩm và Vật tư (thẻ điện thoại, Xuất Excel, hộp Thêm sản phẩm), lỗi thường gặp. Nhãn nút lấy từ mã giao diện, không tả kích thước vì CR-839 đang chạy.
+- Sửa cây bài của CR-820 cho khớp màn mới: đổi **Duyệt mã nhà cung cấp** thành **Mã nhà cung cấp**, tab Định mức theo dải chọn bản mới, **Tính vật tư cần dùng** thay **Bung lượng thử**, khối **Quy đổi đơn vị** dạng phương trình, khối **Ai đã xem bản này** theo bản làm lại; bỏ các câu ghi chưa có màn lập định mức. Chạy hai lần ở máy local, tiêu đề không trùng, liên kết chéo đủ, không có khóa thật.
+- Tài liệu: thêm tệp chức năng số 19 song song với bài, sửa tệp 17, mục lục và README của phân hệ, README tài liệu chức năng, mục lục chức năng (dòng 40); sửa api.md (bảng thay đổi), tệp cơ sở dữ liệu và tệp báo cáo của phần Sản phẩm (tiến độ B01 đến B16, quyết định đã chốt), kế hoạch P9 và các phase (trạng thái đúng thực tế, thêm mục Câu hỏi mở: tệp thiết kế và chứng nhận có riêng tư không, ghi chú phạm vi ở Nơi được phép cho người chỉ có quyền xem định mức, phiếu in có phiên đo không).
+
+Chưa làm: seed và nạp lại chỉ mục Trợ lý lên dev (chờ cho phép); nạp chỉ mục ở máy local (dịch vụ vector tắt); soát nhãn bằng mắt trên dev; chạy ca nghiệm thu tay 06-R3 đến R8, B1 đến B6.
+Mã nguồn: backend/scripts/seed_help_san_pham_man_hinh_cr824.py (mới), seed_help_san_pham_dinh_muc_ma_ncc_cr820.py; doc/erp/san-xuat/chuc-nang/19-huong-dan-san-pham-man-hinh-p9.md (mới).
+Commit: duoc-CR-841 cap nhat tai lieu va HDSD phan San pham P9
+
 ## duoc-CR-827-san-pham-dong-bo-style-cac-tab-ma | Sản xuất: thống nhất cách trình bày các tab trên chi tiết mã sản phẩm theo một kiểu chung
 - status: dang-lam
 - date: 2026-12-15

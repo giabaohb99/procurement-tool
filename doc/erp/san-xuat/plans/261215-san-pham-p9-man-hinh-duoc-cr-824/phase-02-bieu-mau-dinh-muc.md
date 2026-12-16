@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.2 | 15/12/2026 | anh Được (NSU231) | Nháp; sửa theo rà cổng 2 (B2, B3, B4, điểm 1, 2, 5 đến 10, 18) | duoc-CR-824-san-pham-p9-man-hinh |
+| 0.3 | 16/12/2026 | anh Được (NSU231) | **Xong** (đợt 1b, rà mã độc lập đã sửa; còn hỏi: dòng cũ xóa trắng ô có cần xác nhận không; chờ ca tay D1 đến D13) | duoc-CR-824-san-pham-p9-man-hinh |
 
 Thuộc [kế hoạch](plan.md). Ước lượng 5 ngày. Làm sau [đợt 1a](phase-01-nen-chung.md) và sau khi anh Được gật ảnh mốc duyệt. **Cần BE-2** (409 chữ ký dòng); BE-10
 chỉ để hiện tên. Căn cứ: B04 ở [02 báo cáo](../../san-pham/02-bao-cao-va-bo-loc.md); luật ghi ở mục 8 của [01 cơ sở dữ liệu](../../san-pham/01-co-so-du-lieu.md);

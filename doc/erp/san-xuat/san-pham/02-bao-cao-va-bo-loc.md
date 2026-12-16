@@ -332,3 +332,20 @@ bảng đã thiết kế không cản việc làm chúng sau.
 | 3 | Soát lại tài liệu nghiên cứu 21 (*Quản lý nhãn mác IDA GROUP*) theo bản chép 08/12/2026: sheet, tiêu đề cột, số dòng | A1 Điều phối |
 | 4 | Phiếu định mức gửi nơi gia công in những cột nào; có cần cột *luồng hóa đơn* theo từng dòng như phiếu đang dùng không | Phòng Sản xuất |
 | 5 | B13 gác bằng quyền định mức hoặc quyền nhà cung cấp; **danh sách nơi được phép (B12) gác bằng quyền định mức hoặc quyền pháp lý** (`bom.read` hoặc `legal_name.read`, sửa ở duoc-CR-816; mục 15.1 điểm 34 của tệp cơ sở dữ liệu) | Đã chốt, đổi được |
+
+## 8. Tiến độ làm màn (cập nhật 16/12/2026, duoc-CR-841)
+
+Báo cáo nào đã có màn ở P9 của duoc-CR-824 (nhánh `feature-product`, chưa deploy). Chi tiết từng màn: [tài liệu chức năng 19](../chuc-nang/19-huong-dan-san-pham-man-hinh-p9.md).
+
+| Báo cáo | Trạng thái | Màn / ghi chú |
+|---|---|---|
+| B01 Danh sách mã | **Xong** (đợt 1a, 3a, 3b) | Sản xuất ▸ Danh mục ▸ Sản phẩm & Vật tư: đủ sáu loại mã, cột **Có định mức**, **Pháp lý**, lọc **Định mức**, Xuất Excel đúng bộ lọc (`include=bom,legal`, `has_active_bom`, `GET /api/products/export`) |
+| B02, B03, B07, B09, B14, B16 | **Chưa làm** | Ngoài P9 (cần yêu cầu sản xuất, P7b hoặc đường backend mới) |
+| B04 Phiếu định mức | **Xong** (đợt 2b) | Nút **In** ở trang bản; phiếu không có giá; câu 4 mục 7 làm theo đặc tả mặc định, chờ phòng xác nhận |
+| B05 Danh sách định mức | **Xong** (đợt 2a, 3a, 3b) | Màn **Định mức**: bốn lọc nâng cao, xếp tại máy chủ, **Xuất Excel** |
+| B06 Vật tư dùng ở đâu | **Xong** (đợt 2a) | Tab **Dùng ở đâu**, một tầng, **Tra tiếp** |
+| B08 Lịch sử phiên bản định mức | **Xong phần so hai bản** (đợt 2b) | Trang **So hai bản định mức**; lịch sử thay đổi của bản đã có ở P6 |
+| B10, B11 Tên pháp lý, giấy sắp hết hạn | **Xong theo tên** (đợt 1c) | Dòng theo hồ sơ và lọc theo bên, phạm vi chờ BE-3; lọc thêm của giấy sắp hết hạn chờ BE-4 (chưa giao) |
+| B12 Nơi được phép | **Xong** (đợt 2b) | Màn **Nơi được phép**, chỉ tra cứu |
+| B13 Tra ngược mã nhà cung cấp | **Xong** (đợt 3a, 3b) | Màn **Mã nhà cung cấp** gộp màn Duyệt, **Xuất Excel** |
+| B15 Nhật ký xem và sửa | **Xong một phần** (đợt 3b) | Màn Nhật ký thao tác hiểu thêm định mức, tên pháp lý, giấy tờ pháp lý; **chưa có** menu Nhật ký Sản phẩm riêng vì màn nhật ký chỉ lọc một đối tượng một lần (cần backend nhiều đối tượng) |

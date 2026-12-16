@@ -109,7 +109,7 @@ thay được và báo cáo ở mục 12.
 | SX-SP-34 | Phiên bản BĐM | Số phiên bản tự cấp, lý do thay đổi, đơn đầu tiên áp dụng, phiên bản hiện hành, không sửa đè bản đã duyệt; khóa phiên bản BĐM TP gồm BĐM VTBB, BTP ruột, BĐM BTP, mã PĐG, nơi gia công. | Chưa | Cao | 3 |
 | SX-SP-35 | Duyệt BĐM | Trạng thái nháp / chờ duyệt / đã duyệt / ngưng; người duyệt, ngày duyệt; phiếu ký nhiều ô (bao bì, pháp lý, giá, kế toán trưởng). | Chưa | Cao | 3 |
 | SX-SP-36 | BĐM thuế và cấu thành thuế | Bộ định mức thứ hai theo từng công ty nội bộ, kèm luồng hóa đơn; liên kết với bộ nội bộ. | Chưa | Trung bình | sau |
-| SX-SP-37 | In phiếu BĐM ký duyệt | Mẫu in *Bảng định mức VTBB thành phẩm* (và BĐM BTP, BĐM TP): đầu phiếu, bảng vật tư, luồng hóa đơn, ô ký. | Chưa | Trung bình | sau |
+| SX-SP-37 | In phiếu BĐM ký duyệt | Mẫu in *Bảng định mức VTBB thành phẩm* (và BĐM BTP, BĐM TP): đầu phiếu, bảng vật tư, luồng hóa đơn, ô ký. | Một phần (duoc-CR-824 đợt 2b: phiếu định mức một tầng hoặc mọi tầng, không có giá, chưa có luồng hóa đơn và ô ký; xem [`19`](19-huong-dan-san-pham-man-hinh-p9.md)) | Trung bình | sau |
 | SX-SP-38 | Nhập và xuất Excel định mức | Nhập hàng loạt từ mẫu Excel, xem trước, xóa theo lô nhập. | Có | Trung bình | 1 |
 | SX-SP-39 | Tra ngược mã vật tư dùng ở sản phẩm nào | Chọn một mã VTBB / NL, xem các thành phẩm và BĐM đang dùng. | Có | Trung bình | 1 |
 | SX-SP-40 | Chi phí định mức của 1 thành phẩm | Cộng giá × định mức của mọi dòng do công ty cung ứng; tách phần NCC lo. | Một phần | Trung bình | sau |

@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.2 | 15/12/2026 | anh Được (NSU231) | Nháp; thêm chín ca theo rà cổng 2 (mục 3 gợi ý) | duoc-CR-824-san-pham-p9-man-hinh |
+| 0.3 | 16/12/2026 | anh Được (NSU231) | **Đang làm**: HDSD xong ở local (duoc-CR-841), chưa seed lên dev; ca nghiệm thu tay 06-R3 đến R8, B1 đến B6 chưa chạy (các ca khác đã chạy ở [báo cáo thử nghiệp vụ](../../kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md)) | duoc-CR-824-san-pham-p9-man-hinh |
 
 Thuộc [kế hoạch](plan.md). Ước lượng 3,5 ngày, chia ba lần chạy (sau đợt 1 khoảng 2 ngày, đợt 2 và 3 mỗi lần khoảng 0,75 ngày). Ca 06-P1, P2 chạy ngay sau 1a;
 D chạy sau 1b; L sau 1c.
@@ -94,9 +94,10 @@ Phòng Sản xuất và Pháp lý xác nhận bảng *Khác với cách làm hi�
 
 ## 7. Việc làm
 
-- [ ] Gán vai cho bốn tài khoản thử
-- [ ] Đợt 1a: ca 06-P1, P2, T1, T2, mốc duyệt ảnh
-- [ ] Đợt 1b, 1c: ca D1 đến D13, L1 đến L10, T4, T5, T6; bài HDSD đợt 1
-- [ ] Đợt 2: ca R1 đến R8; bài HDSD đợt 2
-- [ ] Đợt 3: ca B1 đến B6, T3; bài HDSD đợt 3
-- [ ] Rà mã sau lập trình (agent khác, không đưa kết luận trước), báo cáo ở `reports/`
+- [x] Gán vai cho bốn tài khoản thử (báo cáo chạy thử nghiệp vụ CR-828)
+- [x] Đợt 1a: ca 06-P1, P2, T1, T2, mốc duyệt ảnh (ảnh 1440 và 390 ở `reports/`)
+- [x] Đợt 1b, 1c: ca D1 đến D13, L1 đến L10, T4, T5, T6 (một phần qua bản chạy thật và chạy thử nghiệp vụ CR-828)
+- [ ] Đợt 2: ca R3 đến R8 chạy tay (R1, R2 đã qua ảnh và bài kiểm)
+- [ ] Đợt 3: ca B1 đến B6, T3 chạy tay
+- [x] Bài HDSD cả ba đợt: `seed_help_san_pham_man_hinh_cr824.py` (15 bài) và sửa cây CR-820, chạy local hai lần (duoc-CR-841); **chưa** seed và nạp RAG lên dev (chờ anh Được cho phép)
+- [x] Rà mã sau lập trình (agent khác): `reports/ra-ma-dot-1a.md` đến `ra-ma-dot-3b.md`

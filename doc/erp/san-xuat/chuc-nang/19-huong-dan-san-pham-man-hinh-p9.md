@@ -1,0 +1,102 @@
+# 19 — SẢN PHẨM: MÀN LẬP ĐỊNH MỨC, TRA CỨU ĐỊNH MỨC, TÊN PHÁP LÝ, DANH SÁCH MÃ (P9) VÀ BÀI HƯỚNG DẪN SỬ DỤNG
+
+| | |
+|---|---|
+| Bản | 0.1 |
+| Ngày | 16/12/2026 |
+| Người phụ trách | anh Được (NSU231) |
+| Trạng thái | Nháp (viết theo mã giao diện ở trạng thái commit nhánh `feature-product` ngày 16/12/2026; chưa soát bằng mắt trên dev vì nhánh chưa gộp lên dev; CR-839 về nút chính và thanh phân đoạn trang bản đang chạy nên tài liệu không tả kích thước) |
+| CR liên quan | duoc-CR-841 (bài hướng dẫn và tài liệu); màn do duoc-CR-824 (P9, đợt 1a đến 3b) và các đợt giao diện duoc-CR-826 đến 840 |
+
+| Mục | Nội dung |
+|---|---|
+| Giao diện | `frontend-v2/src/modules/production`: `pages/bom-detail-page.tsx`, `bom-list-page.tsx`, `bom-compare-page.tsx`, `bom-print-page.tsx`, `legal-name-list-page.tsx`, `legal-name-detail-page.tsx`, `allowed-processor-page.tsx`, `supplier-code-list-page.tsx`; `components/bom-*.tsx`, `legal-*.tsx`, `product-legal-tab.tsx`, `product-files-tab.tsx`, `export-excel-button.tsx`; `config/product-detail-tabs.tsx`, `product-crud.tsx` |
+| Bài Help Center | Thẻ **Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu** (`backend/scripts/seed_help_san_pham_man_hinh_cr824.py`, 15 bài con). Cây của duoc-CR-820 (`seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`) được sửa cho khớp màn mới, xem [`17`](17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) |
+| Hợp đồng kỹ thuật | [`../tai-lieu-ky-thuat/api.md`](../tai-lieu-ky-thuat/api.md) mục *Định mức*, *Tên pháp lý*, *Cặp mã nhà cung cấp*, *Sản phẩm* |
+| Nguồn thiết kế | [`../plans/261215-san-pham-p9-man-hinh-duoc-cr-824/plan.md`](../plans/261215-san-pham-p9-man-hinh-duoc-cr-824/plan.md) và `phase-01` đến `phase-06` |
+
+> Nội dung ở đây và ở seed phải khớp nhau. Sửa nhãn nút hay luồng ở màn thì sửa cả bài trong seed lẫn tệp này trong cùng đợt.
+
+## 1. Đường vào và quyền
+
+| Màn | Đường vào | Gác bởi |
+|---|---|---|
+| **Định mức** (danh sách mọi bản) | Sản xuất ▸ Danh mục ▸ Định mức, `/production/boms` | `bom.read` |
+| Trang một bản | bấm một dòng, `/production/boms/:id` (`?edit=1` mở chế độ sửa) | `bom.read`; sửa `bom.write` |
+| So hai bản | `/production/boms/compare` | `bom.read` |
+| Phiếu in | `/print/production/boms/:id`, mở ở tab mới | `bom.print` |
+| **Tên pháp lý** | Sản xuất ▸ Danh mục ▸ Tên pháp lý, `/production/legal-names` | `legal_name.read` |
+| **Nơi được phép** | Sản xuất ▸ Danh mục ▸ Nơi được phép, `/production/allowed-processors` | `bom.read` hoặc `legal_name.read` |
+| **Mã nhà cung cấp** | Sản xuất ▸ Danh mục ▸ Mã nhà cung cấp, `/production/supplier-codes` (đường cũ `/pending` chuyển hướng) | `bom.read` hoặc `supplier.read` (nút duyệt: `product.approve`) |
+| Tab **Định mức**, **Dùng ở đâu** | trang một mã | `bom.read` |
+| Tab **Pháp lý** | trang một mã | `legal_name.read` |
+| Tab **Tệp thiết kế, chứng nhận** | trang một mã | xem được mã; tải lên và xóa: `product.write` |
+
+Tên cũ **Duyệt mã nhà cung cấp** đã đổi thành **Mã nhà cung cấp** (quyết 3 và 15 của kế hoạch P9); mọi bài và tài liệu đã sửa theo.
+
+## 2. Lập và sửa bản định mức (bài *Lập bản định mức mới và sửa bản nháp*)
+
+- **Lập bản mới** ở tab **Định mức** (cần `bom.create`): hộp có **Làm tại** (trống là *Làm trong nhà*), **Mục đích** (Nội bộ, Thuế), **Công ty** (bắt buộc khi Thuế, câu *Bản thuế phải chọn công ty*), **Quy cách thùng**, **Mã bản** (trống là tự sinh). Bấm **Lập bản**, báo *Đã lập bản định mức nháp*, mở trang bản ở chế độ sửa.
+- **Sửa** chỉ cho bản Nháp hoặc Chờ duyệt (cần `bom.write`). Đầu phiếu: **Làm tại**, **Mục đích**, **Công ty**, **Quy cách thùng**, **Quy cách hộp**, **Lượng gốc**, **Đơn vị gốc**, **Tỷ trọng**, **Hiệu lực từ**, **Hiệu lực đến**, **Ghi chú**. Bản thay khóa ba ô **Làm tại**, **Mục đích**, **Công ty**.
+- **Dòng thành phần** (tối đa 200): **Thêm dòng**; ô **Vai**, **Mã thành phần** (ô chọn tìm tại máy chủ trên mọi loại mã), **Mô tả (khi chưa có mã)**, **Ghim bản**, **Mã cùng ruột**, **Lượng**, **Cách tính**, **Đơn vị**, **Hao hụt %**, **Bên lo**, **Tỷ trọng**, **Ghi chú**; nút **Đưa dòng lên**, **Đưa dòng xuống**, **Mở chi tiết dòng** (hộp **Dòng N**, có **Xóa dòng**), **Xóa dòng**. Điện thoại: mỗi dòng một thẻ. Bản mới điền sẵn năm dòng trống ứng với vai 1 đến 5, dòng trống bị bỏ khi lưu.
+- Luật kiểm trước khi lưu (`utils/bom-draft-validation.ts`): mỗi dòng có mã hoặc mô tả; lượng lớn hơn 0 (riêng dòng không mã do nơi gia công lo được để trống); tỷ trọng lớn hơn 0 và không quá 999999,9999; hao hụt tối đa 100%; lượng gốc lớn hơn 0.
+- **Lưu hai lượt** (đầu phiếu bằng `PATCH` chỉ gửi ô đã đổi, rồi dòng bằng `PUT .../lines` kèm chữ ký dòng lúc mở). Thanh lưu: **Lưu**, **Hủy thay đổi**, **Thoát chế độ sửa**, dòng *Còn N ô nhập sai* với nút **Đến ô sai**. Lượt hai lỗi: *Đã lưu đầu phiếu, dòng chưa lưu*, hộp **Chưa lưu được**, dòng đang gõ giữ nguyên. Chưa lưu mà rời trang: hộp **Rời trang khi chưa lưu** (**Ở lại**, **Rời trang**).
+- **Hai người cùng sửa** một nháp: người lưu sau nhận 409, hộp **Nháp đã bị sửa** với **Mở lại bản mới** và **Giữ bản đang gõ**; không ghi đè lặng lẽ (BE-2, chữ ký dòng; quyết 17). Đầu phiếu không kiểm chữ ký, người sau thắng từng ô.
+- Bản Hiệu lực và Hết hiệu lực sửa riêng ghi chú (bản Hiệu lực thêm **Hiệu lực đến**) qua **Thao tác khác ▸ Sửa ghi chú**.
+- **Nhập số kiểu Việt** (bài *Gõ số trong bảng định mức*): `2,5` và `2.5` đều là hai rưỡi; `1.000` là **một** (ô báo vàng *Dấu chấm là dấu thập phân*), muốn một nghìn gõ `1000`; trống khác `0`; trần số lẻ **Lượng** 6, **Tỷ trọng** 4, **Lượng gốc** 4, **Hao hụt %** 2.
+
+## 3. Bản sửa, xóa nháp, vòng đời (bài *Lập bản sửa từ bản đang hiệu lực và xóa bản nháp*)
+
+- **Lập bản sửa** ở bản Hiệu lực (cần `bom.create`): chép thành bản Nháp mới. Bấm lại khi bản sửa đã có thì mở lại bản đó, thông báo nêu người sửa lần cuối.
+- **Xóa nháp** (cần `bom.delete`): **Thao tác khác ▸ Xóa nháp**, hộp **Xóa bản nháp**, báo *Đã xóa bản nháp*. Chỉ bản Nháp.
+- Các nút **Lên hiệu lực**, **Đặt mặc định**, **Hết hiệu lực** giữ như [`17`](17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) mục 3.
+
+## 4. Tra cứu định mức
+
+| Bài | Nội dung |
+|---|---|
+| *Màn Định mức: tìm, lọc và xuất Excel danh sách bản* | Ô tìm *Tìm mã định mức, mã sản phẩm…*; dải **Trạng thái** chọn nhiều; ô **Làm tại**, **Mục đích**, **Bản mặc định**; nút **Lọc thêm** (số bộ lọc nâng cao): **Loại mã của sản phẩm**, **Dòng chưa có mã**, **Loại bản**, **Cập nhật trong khoảng ngày**; cột sắp xếp tại máy chủ; bộ lọc nằm trên đường dẫn; **Xuất Excel** (`bom.export`, tối đa 5.000 dòng, đúng lọc và thứ tự); điện thoại là thẻ |
+| *Tab Dùng ở đâu* | Mã nằm trong những bản nào (một tầng); mặc định chỉ bản hiệu lực, ô **Chỉ bản đang hiệu lực**, **Chỉ bản mặc định**, **Làm tại: tất cả**; **Tra tiếp** lên mã cha, đường tra trên URL tối đa 10 tầng, dòng **Đã tra:**; không tải trước khi mở tab (mỗi lượt tra ghi dấu xem công thức) |
+| *So hai bản định mức trước khi duyệt* | Tick hai bản ở danh sách (khổ rộng) hoặc **So với bản trước** ở trang bản; tóm tắt số dòng thêm, bỏ, đổi, giữ nguyên; cột **Thay đổi** (**Thêm**, **Bỏ**, **Đổi**, **Giống**); **Đổi chiều**, **Ẩn dòng giống**; so lượng theo số đã chuẩn hóa (`1` bằng `1,000000`); so phía giao diện từ hai lượt chi tiết nên ghi dấu xem công thức cả hai bản |
+| *In phiếu định mức* | Nút **In** (`bom.print`), hộp **In bản …**: **Tiêu đề phiếu**, **Phạm vi phiếu** (**Một tầng** / **Mọi tầng** kèm **Số lượng cần làm**), **In cột hao hụt**, **Mở bản in**; tab mới, A4 dọc (mọi tầng ngang), không có giá, ẩn dòng tên pháp lý nếu người in không xem được; phiếu mở một phiên đo thời lượng nhưng trên giấy không có dòng báo |
+| *Tính vật tư cần dùng cho một bản định mức* | Khối **Tính vật tư cần dùng**: **Cần làm** (lớn hơn 0, tối đa 1.000.000.000), **Phạm vi tính** (**Thành phần trực tiếp** / **Tính tới nguyên liệu gốc**), nút **Tính**; kết quả **Cần chuẩn bị cho N**; **Xuất Excel** theo kết quả vừa tính nằm ở **Thao tác khác** |
+| *Ai đã xem bản định mức này và dòng ghi nhận lượt xem công thức* | Dòng *Lượt xem công thức của bạn được ghi lại (giờ mở, thời gian xem)* với **Chi tiết** / **Thu gọn**; khối gập **Ai đã xem bản này** (chỉ `bom.approve`): **Kỳ thống kê** 30 / 90 / 365 ngày, bốn ô tóm tắt, danh sách theo người, **Chi tiết đo** (**Máy chủ ghi nhận**, **Đang mở màn**, **Thao tác thật**, **Phiên dài nhất**). Quy tắc ghi, giữ 500 ngày, công tắc: [`17`](17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) mục 7 |
+
+Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, **Tính vật tư**, **Ai đã xem**, **Lịch sử**) do duoc-CR-839 đang làm; bài chỉ gọi tên các khối, không hứa vị trí nút.
+
+## 5. Pháp lý
+
+- **Tên pháp lý** (bài *Tên pháp lý: hồ sơ, giấy tờ và gia hạn*): danh sách (cột **Mã**, **Tên pháp lý**, **Loại**, **Hoạt chất**, **Hồ sơ**, **Mã đang gắn**, **Đang dùng**; ô tìm *Tìm mã, tên, hoạt chất…*; **Xuất Excel**; **Thêm tên**); trang một tên (**Sửa**, **Ngưng** / **Dùng lại**, **Xóa**; tab **Hồ sơ**, **Mã đang gắn** với **Gắn thêm mã**, **Lịch sử**); hồ sơ (**Thêm hồ sơ**, **Sửa hồ sơ**, **Sửa các bên**, **Sửa phạm vi**, phạm vi rỗng là *Không giới hạn*); giấy tờ (**Thêm giấy**, **Bản quét**, **Sửa**, **Gia hạn**, **Hiện giấy đã ngưng**). **Gia hạn hai bước:** hộp **Gia hạn giấy** với nút **Lưu giấy mới, ngưng giấy cũ** (giấy mới tạo và giấy cũ ngưng cùng một giao dịch), rồi hộp **Bản quét của giấy mới**; cần cả quyền tạo và sửa.
+- **Giấy sắp hết hạn** (bài *Giấy pháp lý sắp hết hạn*): tab thứ hai của màn Tên pháp lý; **Trong số ngày**, **Loại giấy**, **Chỉ hồ sơ đang kinh doanh**, dải **Tình trạng** (**Sắp hết hạn**, **Hết hạn**, **Đang gia hạn**, **Thiếu ngày**); bấm dòng mở đúng hồ sơ và tô giấy đó. Màn **Hạn giấy tờ nơi gia công** không đổi.
+- **Hai nhãn pháp lý khác nguồn** (bài *Tab Pháp lý và tab Tệp thiết kế, chứng nhận trên trang mã*, quyết 18; anh Được chốt giữ cả hai ở duoc-CR-829): **Tình trạng giấy tờ (máy tính)** suy ra từ tên pháp lý và giấy còn hạn, tự đổi; **Trạng thái pháp lý (người phụ trách đặt)** là ô tay, đổi bằng **Đổi trạng thái pháp lý** (ghi chú bắt buộc khi chuyển sang trạng thái xấu hơn, có nhật ký). Danh sách mã có cột **Pháp lý** (nhãn máy) và bộ lọc theo nhãn tay; lọc theo nhãn tay có thể bỏ sót mã có giấy hết hạn.
+- **Tab Pháp lý** trên mã: **Gắn tên** / **Đổi tên** / **Bỏ tên**, khối **Hồ sơ của tên này**. **Tab Tệp thiết kế, chứng nhận**: hai thẻ **Tệp thiết kế (file in, bản duyệt mẫu)** và **Tệp chứng nhận**.
+- **Nơi được phép** (bài *Nơi được phép: nơi gia công nào làm tên pháp lý nào*): chỉ tra cứu; nút **Nơi gia công** / **Tên pháp lý** đổi cách xem; lọc **Nơi gia công**, **Tên pháp lý**, **Quan hệ**, **Loại tên**, **Hiện trạng hồ sơ**; cột **Hồ sơ số**, **Quan hệ**, **Tình trạng hạn**, **Ghi chú**; khối *Hồ sơ không giới hạn nơi làm* khi lọc một tên.
+
+## 6. Danh sách Sản phẩm và Vật tư (bài *Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm*)
+
+- Hiện đủ sáu loại mã (loại 3 và 4, thành phẩm và bán thành phẩm, trước đây bị giấu); bộ lọc nhanh **Loại mã**, **Trạng thái**, **Định mức** (*Đã có định mức* / *Chưa có định mức*), **Thương hiệu**, **Phân loại**; hai cột **Có định mức** và **Pháp lý** (không bật xếp; **Pháp lý** để trống khi thiếu `legal_name.read`).
+- **Xuất Excel** (`product.export`): `GET /api/products/export`, đúng lọc và thứ tự, tối đa 5.000 dòng. Ba nút Xuất Excel của đợt 3b: danh sách mã, danh sách bản định mức, danh sách cặp mã nhà cung cấp; mỗi nút chỉ hiện khi đủ quyền, bấm đúp tải một lần, lỗi quá 5.000 dòng báo nguyên câu máy chủ, điện thoại gọn thành biểu tượng.
+- **Thêm sản phẩm** (hộp `config/product-crud.tsx`): **Mã hàng** (không sửa sau khi tạo), **Tên hàng**, **Tên trên hóa đơn**, **Tên pháp lý**, **Phân loại**, **Đơn vị tính**, **Mã HH (thành phẩm)**, **Tên Sản phẩm (HH)**, **Thông số kỹ thuật**, **Trạng thái hoạt động**; bấm **Tạo mới**. Các ô chọn **Phân loại**, **Đơn vị tính** có ô tìm (gõ không dấu cũng khớp, CR-831). Hai ô HH giữ nguyên theo kế hoạch của anh Bảo, không bắt buộc, gõ tay (CR-832). **Trạng thái hoạt động** giữ công tắc hai trạng thái.
+- Điện thoại: danh sách là **thẻ** (CR-833), các tab bảng của trang mã (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp, Định mức, Pháp lý) cũng là thẻ (CR-834); thẻ Định mức, so hai bản, Nơi được phép, Dùng ở đâu làm gọn ở CR-838.
+
+## 7. Quyết định đã chốt (ghi để bài không nói ngược)
+
+| # | Quyết | Nguồn |
+|---|---|---|
+| 1 | Giá nguyên vật liệu đọc định mức chung qua đường đọc chung, **không ghi dấu xem công thức** (Q6) | CR-825 |
+| 2 | Quyền xem công thức là `bom.read`; nhật ký xem công thức và thời lượng chỉ cho người có `bom.approve` | CR-818, CR-824 |
+| 3 | Hai nhãn pháp lý giữ nguyên, mỗi nhãn ghi rõ nguồn (máy tính / người phụ trách đặt) | CR-829 |
+| 4 | `hh_code`, `hh_name` giữ nguyên; trạng thái hoạt động của mã giữ công tắc hai trạng thái | CR-832 |
+
+## 8. Chưa có (không hứa trong bài)
+
+- Menu **Nhật ký Sản phẩm** riêng: màn nhật ký chỉ lọc một đối tượng một lần; cần backend nhiều đối tượng. Đã làm: màn Nhật ký thao tác hiểu thêm ba loại đối tượng (định mức, tên pháp lý, giấy tờ pháp lý).
+- Lọc danh sách Tên pháp lý theo bên, phạm vi, công ty nhận hóa đơn (chờ BE-3), thu hẹp ô lọc **Gia hạn** theo nơi gia công, tìm theo thương hiệu (chờ BE-4).
+- Tra ngược nhiều tầng một lượt (hôm nay tra từng tầng bằng **Tra tiếp**); đường cho người thường tự xem số đo thời gian xem công thức của mình.
+- Nhãn **Làm tại** / **Làm trong nhà** đã thống nhất toàn module (CR-824 đợt 2b); các bài cũ đã sửa theo.
+
+## 9. Việc chờ đối chiếu
+
+- Soát từng nhãn bằng mắt trên dev khi nhánh `feature-product` được gộp: nhãn trong bài lấy từ mã giao diện. Ca nghiệm thu tay 06-R3 đến R8 (phase 06) còn chờ.
+- Nạp chỉ mục Trợ lý AI chưa làm ở local (cờ `AI_RAG_ENABLED` tắt, không có dịch vụ vector) và chưa seed lên dev (chờ anh Được cho phép).
+- Câu hỏi mở về quyền, chờ anh Được quyết: xem [plan P9](../plans/261215-san-pham-p9-man-hinh-duoc-cr-824/plan.md) mục *Câu hỏi mở*.
