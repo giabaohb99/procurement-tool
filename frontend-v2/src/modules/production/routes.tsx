@@ -40,8 +40,6 @@ export const productionModule: ErpModule = {
       path: appRoutes.production.products,
       icon: Package,
       entity: 'product',
-      //  Trang bản định mức thuộc về mã sản phẩm: menu vẫn sáng mục này khi đang xem một bản (duoc-CR-824).
-      matchPaths: [appRoutes.production.boms],
       group: 'Danh mục',
     },
     {
@@ -54,14 +52,12 @@ export const productionModule: ErpModule = {
       group: 'Danh mục',
     },
     {
-      //  Mục ẨN gác `/production/boms/:id` (gác điều hướng mặc định mở, khớp tiền tố dài nhất): thiếu `bom.read` thì gõ thẳng bị chặn.
-      //  Đợt 2 (duoc-CR-824) đổi thành mục hiện *Định mức* khi có danh sách bản.
+      //  Mục *Định mức* (duoc-CR-824, đợt 2, B05) cũng là cái GÁC `/production/boms` và `/production/boms/:id` (gác điều hướng mặc định
+      //  mở, khớp tiền tố dài nhất): thiếu `bom.read` thì không có mục và gõ thẳng bị chặn. Menu sáng mục này cả khi đang xem một bản.
       label: 'Định mức',
       path: appRoutes.production.boms,
       icon: Layers,
       entity: 'bom',
-      hidden: true,
-      breadcrumbOwnLabel: true,
       group: 'Danh mục',
     },
     {
@@ -133,6 +129,12 @@ export const productionModule: ErpModule = {
       path: `${appRoutes.production.products}/:id`,
       lazy: async () => ({
         Component: (await import('./pages/product-detail-page')).ProductDetailPage,
+      }),
+    },
+    {
+      path: appRoutes.production.boms,
+      lazy: async () => ({
+        Component: (await import('./pages/bom-list-page')).BomListPage,
       }),
     },
     {

@@ -44,10 +44,8 @@ describe('production module: trang bản định mức (duoc-CR-824)', () => {
     expect(canAccessRoute(productionModule, bomUrl, can)).toBe(false)
   })
 
-  it('có bom.read thì vào được; mục gác là mục ẩn (không vẽ trên menu)', () => {
-    const can = allow(['bom', 'read'])
-    expect(canAccessRoute(productionModule, bomUrl, can)).toBe(true)
-    expect(productionModule.nav.find((n) => n.path === appRoutes.production.boms)?.hidden).toBe(true)
+  it('có bom.read thì vào được trang bản', () => {
+    expect(canAccessRoute(productionModule, bomUrl, allow(['bom', 'read']))).toBe(true)
   })
 
   it('đã đăng ký route /production/boms/:id', () => {
@@ -92,5 +90,27 @@ describe('production module: màn Tên pháp lý (duoc-CR-824, đợt 1c)', () =
     const can = allow(['product', 'read'])
     expect(labels(can)).not.toContain('Tên pháp lý')
     expect(canAccessRoute(productionModule, appRoutes.production.products, can)).toBe(true)
+  })
+})
+
+describe('production module: màn Định mức (duoc-CR-824, đợt 2a, B05)', () => {
+  const listUrl = appRoutes.production.boms
+
+  it('mục menu Định mức hiện (không ẩn) và chỉ với bom.read', () => {
+    expect(labels(allow(['bom', 'read']))).toContain('Định mức')
+    expect(labels(allow(['product', 'read'], ['legal_name', 'read']))).not.toContain('Định mức')
+    expect(productionModule.nav.find((n) => n.path === listUrl)?.hidden).toBeFalsy()
+  })
+
+  it('gõ thẳng /production/boms không có bom.read thì bị chặn (gác điều hướng mặc định mở), có quyền ghi / xuất cũng không thay quyền đọc', () => {
+    expect(canAccessRoute(productionModule, listUrl, allow(['product', 'read'], ['bom', 'write'], ['bom', 'export']))).toBe(false)
+    expect(canAccessRoute(productionModule, listUrl, allow(['bom', 'read']))).toBe(true)
+  })
+
+  it('đã đăng ký route danh sách cạnh route trang bản; mục Sản phẩm & Vật tư không còn giành đường /production/boms', () => {
+    const paths = productionModule.routes.map((r) => r.path)
+    expect(paths).toContain(listUrl)
+    expect(paths).toContain(`${listUrl}/:id`)
+    expect(productionModule.nav.find((n) => n.path === appRoutes.production.products)?.matchPaths ?? []).not.toContain(listUrl)
   })
 })

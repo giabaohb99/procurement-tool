@@ -104,8 +104,8 @@ Khổ 390: bốn bảng dùng `mobileCard`; trang so thành thẻ mỗi dòng đ
 
 ## 6. Việc làm
 
-- [ ] B05 trang danh sách + mục menu
-- [ ] B06 tab *Dùng ở đâu*
+- [x] B05 trang danh sách + mục menu (2a, 16/12/2026)
+- [x] B06 tab *Dùng ở đâu* (2a, 16/12/2026)
 - [ ] B08 trang so + lối vào ở tab và trang bản
 - [ ] B04 hộp in + route in
 - [ ] B12 trang + mục menu

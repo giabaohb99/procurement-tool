@@ -191,6 +191,23 @@ Chưa làm: định mức (P7b, chờ phòng Sản xuất chốt sheet nguồn) 
 Mã nguồn: backend/app/modules/production_data_loader/; kế hoạch ở doc/erp/san-xuat/plans/261214-san-pham-p7-script-nap-duoc-cr-822/. Dữ liệu thật và báo cáo lệch nằm ngoài kho mã.
 Commit: nhánh feature-product.
 
+## duoc-CR-824-san-pham-p9-dot-2a | Sản xuất: đợt 2a của P9 phần Sản phẩm, màn Định mức và tab Dùng ở đâu
+- status: dang-lam
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phòng Sản xuất cần xem mọi bản định mức ở một chỗ và biết đổi một vật tư thì mã hàng nào bị ảnh hưởng, thay cho việc lọc tay trên sheet định mức.
+
+**Đã làm**
+- Màn Định mức trong menu Sản xuất (gác quyền đọc định mức): danh sách mọi bản, tìm theo mã, lọc trạng thái (chọn nhiều), nơi sản xuất (có Làm trong nhà), mục đích, bản mặc định, và bốn bộ lọc nâng cao là loại mã của sản phẩm, còn dòng chưa có mã, bản thay hay bản gốc, khoảng ngày cập nhật; xếp theo sáu khóa máy chủ nhận, phân trang tại máy chủ, bộ lọc nằm trên đường dẫn; ở điện thoại là thẻ với thanh công cụ gọn, bấm mở trang bản.
+- Tab Dùng ở đâu trên trang mã (gác quyền đọc định mức): mã này đang nằm trong những bản định mức nào, mặc định chỉ bản hiệu lực, lọc bản mặc định và nơi sản xuất, nút Tra tiếp lên mã cha với đường tra trên đường dẫn tối đa 10 tầng; không tải trước khi mở tab vì mỗi lượt tra ghi dấu xem công thức.
+- Backend chỉ thêm: danh sách định mức nhận bốn lọc mới (loại mã, dòng chưa có mã, bản thay, khoảng ngày sửa); dòng tra ngược trả thêm tên nơi làm và đơn vị trong cùng một câu truy vấn. Xuất Excel danh sách xếp sang đợt 3 như kế hoạch.
+- Thử trên MySQL tạm với 1.200 bản: kết quả khớp đếm tay, mỗi truy vấn lọc dưới 10 ms.
+
+Chưa làm (đợt 2b): so hai bản, phiếu in, ma trận nơi được phép.
+Mã nguồn: frontend-v2/src/modules/production/ (pages/bom-list-page, components/bom-list-*, bom-where-used-*, hooks/use-bom-list*, use-bom-where-used, utils/where-used-*); backend/app/modules/bom/ (list_service, controller, where_used_service); bài kiểm test_san_pham_p9_tra_cuu_dinh_muc_cr824 và bản MySQL.
+Commit: chưa.
+
 ## duoc-CR-824-san-pham-p9-dot-1c | Sản xuất: đợt 1c của P9 phần Sản phẩm, màn Tên pháp lý và tab Pháp lý trên mã
 - status: dang-lam
 - date: 2026-12-15

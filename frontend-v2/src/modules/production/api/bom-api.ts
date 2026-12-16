@@ -10,6 +10,7 @@ import type {
   BomLinePayload,
   BomListResult,
 } from '../types/bom'
+import type { BomWhereUsedParams, BomWhereUsedResult } from '../types/bom-where-used'
 
 const BASE_URL = '/api/boms'
 
@@ -25,6 +26,9 @@ export const bomApi = {
     apiGet<BomListResult>(BASE_URL, { params }),
 
   getById: (id: number) => apiGet<BomDetail>(`${BASE_URL}/${id}`),
+
+  /** Tra ngược một tầng (B06): mã này nằm trong những bản nào. Ghi dấu *xem công thức* nên chỉ gọi khi người dùng mở tab. */
+  whereUsed: (params: BomWhereUsedParams) => apiGet<BomWhereUsedResult>(`${BASE_URL}/where-used`, { params }),
 
   /** Lập bản NHÁP mới hẳn cho một mã (201). */
   create: (payload: BomCreatePayload) => apiPost<BomDetail>(BASE_URL, payload, SILENT),

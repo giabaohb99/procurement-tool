@@ -1,5 +1,6 @@
 import type { CrudTab } from '@/shared/crud'
 import { ProductBomTab } from '../components/product-bom-tab'
+import { BomWhereUsedTab } from '../components/bom-where-used-tab'
 import { prefetchProductBoms } from '../hooks/use-boms'
 import { ProductLegalTab } from '../components/product-legal-tab'
 import { ProductSupplierCodeTab } from '../components/product-supplier-code-tab'
@@ -21,6 +22,13 @@ export const PRODUCT_P4_P6_TABS: CrudTab<Product>[] = [
     //  Rê lên tab thì nạp trước danh sách bản (không nạp chi tiết bản: nó ghi dấu xem công thức).
     prefetch: (product, queryClient) => prefetchProductBoms(queryClient, product.id),
     render: (product) => <ProductBomTab productId={product.id} productLabel={`${product.code} · ${product.name}`} />,
+  },
+  {
+    //  Tab Dùng ở đâu (duoc-CR-824, đợt 2, B06): thiếu `bom.read` thì KHÔNG có tab; không nạp trước khi rê chuột (mỗi lượt gọi ghi dấu xem công thức).
+    key: 'where-used',
+    label: 'Dùng ở đâu',
+    permission: { entity: 'bom', action: 'read' },
+    render: (product) => <BomWhereUsedTab productId={product.id} productCode={product.code} />,
   },
   {
     key: 'supplier-codes',

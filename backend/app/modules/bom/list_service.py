@@ -6,8 +6,10 @@ Nhận `query` đã qua `apply_scope` (controller làm). Số truy vấn cố đ
 Xếp: ô trống xuống cuối cả hai chiều, khóa phụ `id` (`core/sort_order.py`); `status` xếp theo số (1 đến 4 chính là dòng đời: Nháp, Chờ
 duyệt, Hiệu lực, Hết hiệu lực). Khóa xếp lạ là 422 (không âm thầm bỏ qua như `apply_sort`).
 """
+from datetime import date, datetime, time, timedelta
+
 from fastapi import HTTPException
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import case, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import bom_codes as bc
@@ -40,7 +42,8 @@ def sort_clauses(sort_by: str | None, sort_dir: str | None) -> list:
 
 
 def apply_filters(query, *, product_id=None, statuses=None, processor_id=None, purpose=None, company_id=None, is_default=None,
-                  q: str = ""):
+                  q: str = "", item_role: int | None = None, has_unnamed_lines: bool | None = None,
+                  is_revision: bool | None = None, updated_from: date | None = None, updated_to: date | None = None):
     if product_id is not None:
         query = query.filter(Bom.product_id == product_id)
     if statuses:
@@ -53,6 +56,21 @@ def apply_filters(query, *, product_id=None, statuses=None, processor_id=None, p
         query = query.filter(Bom.company_id == company_id)
     if is_default is not None:
         query = query.filter(Bom.is_default.is_(is_default))
+    # Bốn lọc nâng cao của B05 (duoc-CR-824, BE-5): chỉ THÊM, không gửi thì như cũ.
+    if item_role is not None:
+        query = query.filter(Bom.product_id.in_(select(Product.id).where(Product.item_role == item_role)))
+    if has_unnamed_lines is not None:
+        unnamed = exists().where(BomLine.bom_id == Bom.id, BomLine.component_id.is_(None),
+                                 BomLine.supplied_by != bc.BomSupplier.PROCESSOR)
+        query = query.filter(unnamed if has_unnamed_lines else ~unnamed)
+    if is_revision is not None:
+        query = query.filter(Bom.replaces_bom_id.isnot(None) if is_revision else Bom.replaces_bom_id.is_(None))
+    if updated_from is not None and updated_to is not None and updated_from > updated_to:
+        raise HTTPException(422, "updated_from không được sau updated_to")
+    if updated_from is not None:
+        query = query.filter(Bom.updated_at >= datetime.combine(updated_from, time.min))
+    if updated_to is not None:      # hết NGÀY updated_to: nhỏ hơn 0 giờ ngày kế tiếp
+        query = query.filter(Bom.updated_at < datetime.combine(updated_to + timedelta(days=1), time.min))
     text = (q or "").strip()
     if len(text) >= MIN_SEARCH_CHARS:
         like = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"

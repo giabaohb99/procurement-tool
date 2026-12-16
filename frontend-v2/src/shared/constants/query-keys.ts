@@ -197,6 +197,8 @@ export const queryKeys = {
     allBoms: ['production', 'boms'] as const,
     boms: (params?: Record<string, unknown>) => ['production', 'boms', 'list', params ?? {}] as const,
     bom: (id: number) => ['production', 'boms', 'detail', id] as const,
+    /** Tra ngược định mức (duoc-CR-824, B06); dưới gốc `allBoms` nên đổi vòng đời bản thì tự tải lại. */
+    bomWhereUsed: (params?: Record<string, unknown>) => ['production', 'boms', 'where-used', params ?? {}] as const,
     /** Nguồn ô chọn của biểu mẫu định mức (duoc-CR-824): đơn vị, nơi làm, công ty (nạp đủ một lần) và ô tìm mã thành phần theo từ khóa. */
     bomRefOptions: (kind: 'units' | 'processors' | 'companies') => ['production', 'bom-ref-options', kind] as const,
     bomComponentSearch: (keyword: string) => ['production', 'bom-component-search', keyword] as const,
