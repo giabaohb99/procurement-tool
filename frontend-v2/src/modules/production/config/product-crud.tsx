@@ -174,8 +174,9 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
         options: PRODUCT_DESIGN_STATUS.map(({ value, label }) => ({ value, label })),
       },
       {
+        //  duoc-CR-829: ô TAY của người phụ trách, không phải kết quả máy tính từ giấy tờ (xem tab Pháp lý của mã).
         name: 'legal_status',
-        label: 'Trạng thái pháp lý',
+        label: 'Trạng thái pháp lý (người phụ trách đặt)',
         type: 'select',
         options: PRODUCT_LEGAL_STATUS.map(({ value, label }) => ({ value, label })),
       },

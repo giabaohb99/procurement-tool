@@ -3,6 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 from app.core.code_format import NewCode
+from app.core.required_name import required_name
 from app.core.product_codes import ItemRole, ProductBizStatus, ProductDesignStatus, ProductLegalStatus
 from app.modules.employee.field_limits import Str25, Str50, Str100, Str255, Str500
 
@@ -81,15 +82,18 @@ class ProductOut(ProductBase):
     model_config = {"from_attributes": True}
 
 
+BrandName = required_name("Tên thương hiệu", 100)   # duoc-CR-829: strip + không rỗng (L21)
+
+
 class ProductBrandCreate(BaseModel):
     code: NewCode     # bao-CR-810: mã MỚI chỉ chữ và số viết liền (`core/code_format.py`)
-    name: Str100
+    name: BrandName
     order_dept_code: Str25 = ""
     is_active: bool = True
 
 
 class ProductBrandUpdate(BaseModel):
-    name: Str100 | None = None
+    name: BrandName | None = None
     order_dept_code: Str25 | None = None
     is_active: bool | None = None
 
@@ -97,6 +101,7 @@ class ProductBrandUpdate(BaseModel):
 class ProductBrandOut(ProductBrandCreate):
     id: int
     code: str = ""   # bản đọc ra không áp luật mã mới: mã CŨ có gạch vẫn hiện được
+    name: str = ""   # duoc-CR-829: đọc ra không áp luật tên, dòng cũ tên trống vẫn hiện được
     model_config = {"from_attributes": True}
 
 

@@ -43,8 +43,8 @@ export function ProductLegalStatusDialog({ productId, current, onClose }: { prod
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label>Trạng thái pháp lý</Label>
-            <BomOptionSelect ariaLabel="Trạng thái pháp lý" value={status} options={PRODUCT_LEGAL_STATUS} className="h-9" onChange={setStatus} />
+            <Label>Trạng thái pháp lý (người phụ trách đặt)</Label>
+            <BomOptionSelect ariaLabel="Trạng thái pháp lý (người phụ trách đặt)" value={status} options={PRODUCT_LEGAL_STATUS} className="h-9" onChange={setStatus} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="product-legal-status-note">Ghi chú (bắt buộc khi chuyển sang trạng thái xấu hơn)</Label>

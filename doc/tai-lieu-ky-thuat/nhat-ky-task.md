@@ -24188,3 +24188,21 @@ Mã nguồn: backend/scripts/dung_mo_hinh_tep_san_xuat.py
 Mã nguồn: không sửa mã.
 Commit: duoc-CR-828 chay thu nghiep vu san pham P1 den P9
 Báo cáo: doc/erp/san-xuat/kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md
+
+
+## duoc-CR-829-san-pham-thuong-hieu-ten-trong-va-nhan-phap-ly | Sản phẩm: chặn tên danh mục để trống và làm rõ hai nhãn pháp lý
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** báo cáo chạy thử nghiệp vụ Sản phẩm P1 đến P9 ghi hai điểm: thương hiệu hàng hóa tạo được với tên trống (L21), và một mã có hai nhãn pháp lý khác nguồn dễ gây hiểu nhầm (L4). Anh Được chốt giữ cả hai nhãn.
+
+**Đã làm**
+- Tên thương hiệu hàng hóa, tên đơn vị tính, tên phân loại giờ được cắt khoảng trắng hai đầu và không được để trống, khi tạo lẫn khi sửa; trả lỗi 422 kèm câu tiếng Việt như "Tên thương hiệu không được để trống". Dòng cũ có tên trống vẫn đọc ra bình thường; kiểm cơ sở dữ liệu local không có dòng nào như vậy.
+- Rà các ô tên còn lại của phần Sản phẩm: tên tính chất, tên lựa chọn, tên pháp lý đã có sẵn luật không trống nên không phải sửa.
+- Giữ hai nhãn pháp lý và ghi rõ nguồn: ô lọc, cột bảng, hộp đổi trạng thái và lịch sử sửa ghi "người phụ trách đặt"; tab Pháp lý có chú thích khi rê chuột; mô tả đường lấy danh sách mã nói rõ lọc theo ô tay có thể bỏ sót mã có giấy hết hạn.
+- Cập nhật tài liệu cơ sở dữ liệu Sản phẩm (mục pháp lý) và bảng lỗi của báo cáo chạy thử. Không có bài hướng dẫn nào nói về nhãn pháp lý nên không sửa hướng dẫn sử dụng.
+
+Mã nguồn: backend/app/core/required_name.py, backend/app/modules/product/schema.py, backend/app/modules/catalog/schema.py, frontend-v2/src/modules/production
+Commit: duoc-CR-829 sua thuong hieu ten trong va lam ro hai nhan phap ly
+Báo cáo: doc/erp/san-xuat/kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md

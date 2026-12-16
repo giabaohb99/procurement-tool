@@ -74,13 +74,13 @@ export function ProductLegalTab({ product }: { product: Product }) {
         </div>
         <div className="space-y-1 text-sm">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-muted-foreground">Tình trạng giấy tờ (máy tính):</span>
+            <span className="text-muted-foreground" title="Máy tính tự suy ra từ tên pháp lý và giấy tờ còn hạn của mã; đổi khi giấy hết hạn hay được gia hạn.">Tình trạng giấy tờ (máy tính):</span>
             {check.isLoading ? <Skeleton className="h-5 w-24" /> : check.isError ? <span className="text-destructive">Không kiểm được, thử tải lại</span> : result ? <ProductLegalBadge display={result.display} label={result.label} /> : <span className="text-muted-foreground">Chưa có dữ liệu</span>}
           </div>
           {result?.warning && <p className="rounded-md bg-amber-500/10 px-3 py-2 text-amber-800 dark:text-amber-200">{result.warning}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Trạng thái pháp lý (người phụ trách đặt):</span>
+          <span className="text-muted-foreground" title="Người phụ trách tự đặt tay, không đổi theo giấy tờ; danh sách mã lọc theo ô này, nên mã có giấy hết hạn vẫn có thể mang nhãn khác.">Trạng thái pháp lý (người phụ trách đặt):</span>
           <span className="font-medium">{product.legal_status_label || labelOf(PRODUCT_LEGAL_STATUS, product.legal_status ?? 0)}</span>
           {canWrite && <Button type="button" size="sm" variant="outline" onClick={() => setDialog('status')}>Đổi trạng thái pháp lý</Button>}
         </div>

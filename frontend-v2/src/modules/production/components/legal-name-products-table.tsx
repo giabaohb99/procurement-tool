@@ -28,7 +28,7 @@ export function LegalNameProductsTable({ legalNameId, legalName, active }: { leg
       { key: 'code', header: 'Mã', width: 140, hideable: false, cell: (p) => p.code },
       { key: 'name', header: 'Tên hàng', width: 320, wrap: true, cell: (p) => p.name },
       { key: 'item_role', header: 'Loại mã', width: 150, cell: (p) => p.item_role_label },
-      { key: 'legal_status', header: 'Trạng thái pháp lý', width: 160, cell: (p) => p.legal_status_label },
+      { key: 'legal_status', header: 'Trạng thái pháp lý (người phụ trách đặt)', width: 280, cell: (p) => p.legal_status_label },
     ],
     [],
   )

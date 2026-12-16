@@ -59,7 +59,7 @@ export const HISTORY_FIELDS: Record<string, Record<string, HistoryFieldDef>> = {
     tax_code: text('Mã thuế'),
     biz_status: code('Tình trạng kinh doanh', PRODUCT_BIZ_STATUS),
     design_status: code('Tình trạng thiết kế', PRODUCT_DESIGN_STATUS),
-    legal_status: code('Tình trạng pháp lý', PRODUCT_LEGAL_STATUS),
+    legal_status: code('Trạng thái pháp lý (người phụ trách đặt)', PRODUCT_LEGAL_STATUS),
     is_stock_item: bool('Là hàng tồn kho'),
     track_lot: bool('Theo dõi lô'),
     shelf_life_days: num('Hạn dùng (ngày)'),
