@@ -48,6 +48,7 @@ const FIELD_COLUMNS: { field: ChangedField; header: string; width: number; align
   { field: 'qty', header: 'Lượng', width: 150, align: 'right' },
   { field: 'qty_basis', header: 'Cách tính', width: 150 },
   { field: 'unit', header: 'Đơn vị', width: 110 },
+  { field: 'density', header: 'Tỷ trọng', width: 110, align: 'right' },
   { field: 'loss_pct', header: 'Hao hụt %', width: 110, align: 'right' },
   { field: 'supplied_by', header: 'Bên lo', width: 130 },
   { field: 'pin', header: 'Ghim bản', width: 150 },
@@ -82,7 +83,7 @@ export function BomCompareTable({ rows }: { rows: DiffRow[] }) {
   )
 }
 
-const CARD_FIELDS: ChangedField[] = ['qty', 'qty_basis', 'unit', 'loss_pct', 'supplied_by', 'pin', 'same_as', 'note']
+const CARD_FIELDS: ChangedField[] = ['qty', 'qty_basis', 'unit', 'density', 'loss_pct', 'supplied_by', 'pin', 'same_as', 'note']
 const CARD_LABEL: Record<ChangedField, string> = {
   qty: 'Lượng', qty_basis: 'Cách tính', unit: 'Đơn vị', density: 'Tỷ trọng', loss_pct: 'Hao hụt %', supplied_by: 'Bên lo', pin: 'Ghim bản', same_as: 'Mã cùng ruột', note: 'Ghi chú',
 }

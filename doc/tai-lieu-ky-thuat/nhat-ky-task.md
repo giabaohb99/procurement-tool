@@ -225,6 +225,9 @@ Commit: duoc-CR-824 P9 dot 3a: BE-1, xuat Excel dinh muc, cap ma, danh sach ma
 - Ba nút Xuất Excel: danh sách mã, danh sách định mức, danh sách mã nhà cung cấp; mỗi nút chỉ hiện khi đủ quyền, xuất đúng bộ lọc và thứ tự đang xem, bấm đúp chỉ tải một lần, lỗi quá 5.000 dòng báo nguyên câu của máy chủ. Ở điện thoại nút gọn thành biểu tượng.
 - Kiểm trên bản chạy thật local bằng giả lập iPhone 12 và màn 1440, sáng và tối: không tràn ngang.
 
+- Sửa ba điểm sau lượt rà độc lập đợt 2b, 3a, 3b: trang So hai bản có thêm cột và dòng thẻ Tỷ trọng (hiện giá trị cũ rồi giá trị mới) nên dòng nhãn Đổi luôn thấy ô khác; ghi chú đầu phiếu và ghi chú dòng ở trang so giữ nguyên hoa thường khi hiển thị và đổi chỉ khác hoa thường cũng được báo; phiếu in mở một phiên đo thời lượng xem công thức như trang bản (chỉ đo, không có dòng báo trên giấy), đóng trang thì phiên kết thúc.
+- Làm thêm các gợi ý rẻ: Đổi chiều ở trang so không còn mở thêm hai phiên đo (phiên gắn theo cặp mã bản không thứ tự); giá trị lạ như status=abc trên màn Mã nhà cung cấp về mặc định thay vì lỗi 422; bảng API ghi đủ quyền bom.export và bom.read cho đường xuất danh sách định mức. Chưa sửa: tệp product-crud.tsx còn 309 dòng (tách danh sách bộ lọc khi có dịp), và hai điểm cần anh Được chốt (tệp chứng nhận có riêng tư không, ghi chú phạm vi nơi được phép cho người chỉ có bom.read xem).
+
 Chưa làm: bài hướng dẫn sử dụng đợt 3 và sửa tên mục Duyệt mã nhà cung cấp trong bài cũ; rà mã bởi agent khác.
 Mã nguồn: frontend-v2/src/modules/production (config/product-crud, product-list-extra-columns, components/product-files-tab, export-excel-button, supplier-code-status-filters, pages/supplier-code-list-page), shared/crud (hideActivity, listParams), modules/system/config/audit-log-entity-meta.
 Commit: nhánh feature-product.

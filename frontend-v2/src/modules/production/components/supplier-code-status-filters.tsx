@@ -9,6 +9,12 @@ export const SUPPLIER_CODE_DEFAULT_STATUS = '1'
 /** Tình trạng hàng lọc được là 1 đến 3; mã 4 (Chờ kiểm) máy chủ không nhận ở đường danh sách cặp mã (quyết 11 của CR-817). */
 const CONDITION_OPTIONS = STOCK_CONDITION.filter((o) => Number(o.value) <= 3)
 
+/** Giá trị lạ gõ tay trên URL (`?status=abc`) coi như mặc định: trạng thái về *Chờ duyệt*, tình trạng về *tất cả* (máy chủ không phải trả 422). */
+export const normalizeSupplierCodeStatus = (raw: string): string =>
+  raw === SUPPLIER_CODE_FILTER_ALL || SUPPLIER_CODE_STATUS.some((o) => o.value === raw) ? raw : SUPPLIER_CODE_DEFAULT_STATUS
+export const normalizeSupplierCodeCondition = (raw: string): string =>
+  CONDITION_OPTIONS.some((o) => o.value === raw) ? raw : SUPPLIER_CODE_FILTER_ALL
+
 function FilterSelect({ label, allLabel, value, options, onChange }: {
   label: string
   allLabel: string

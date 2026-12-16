@@ -21,6 +21,8 @@ import {
   SUPPLIER_CODE_DEFAULT_STATUS,
   SUPPLIER_CODE_FILTER_ALL,
   SupplierCodeStatusFilters,
+  normalizeSupplierCodeCondition,
+  normalizeSupplierCodeStatus,
 } from '../components/supplier-code-status-filters'
 import { buildSupplierCodeColumns } from '../config/product-supplier-code-columns'
 import { useApproveSupplierCodes } from '../hooks/use-approve-supplier-codes'
@@ -43,8 +45,10 @@ export function SupplierCodeListPage() {
   const { value: search, setValue: setSearch, debouncedValue: q } = useUrlSearchParam('q')
   const { value: itemCodeInput, setValue: setItemCodeInput, debouncedValue: itemCode } = useUrlSearchParam('item_code')
   const [supplier, setSupplier] = useUrlParamState('supplier', '')
-  const [status, setStatus] = useUrlParamState('status', SUPPLIER_CODE_DEFAULT_STATUS)
-  const [condition, setCondition] = useUrlParamState('condition', SUPPLIER_CODE_FILTER_ALL)
+  const [rawStatus, setStatus] = useUrlParamState('status', SUPPLIER_CODE_DEFAULT_STATUS)
+  const status = normalizeSupplierCodeStatus(rawStatus)
+  const [rawCondition, setCondition] = useUrlParamState('condition', SUPPLIER_CODE_FILTER_ALL)
+  const condition = normalizeSupplierCodeCondition(rawCondition)
   const { sortBy, sortDir, handleSortChange } = useUrlSort()
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
   const [page, setPage] = usePageResetOnFilterChange([q, itemCode, supplier, status, condition, sortBy, sortDir])

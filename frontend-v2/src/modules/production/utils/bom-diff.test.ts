@@ -109,6 +109,25 @@ describe('diffBomLines', () => {
   })
 })
 
+describe('density and note (N1, N3)', () => {
+  it('density only change is reported on the density field with old and new decimal text', () => {
+    const { rows, summary } = diffBomLines([line({ density: '1' })], [line({ density: '1.2' })])
+    expect(rows[0].kind).toBe('changed')
+    expect(rows[0].changed).toEqual(['density'])
+    expect(summary.byField.density).toBe(1)
+  })
+
+  it('header note keeps the original case for display and a case-only change is reported', () => {
+    const changes = diffBomHeader(head({ note: 'Giao hàng gấp' }), head({ note: 'Giao hàng GẤP' }))
+    expect(changes).toEqual([{ field: 'note', label: 'Ghi chú', before: 'Giao hàng gấp', after: 'Giao hàng GẤP' }])
+  })
+
+  it('line note case-only change is a change, extra spaces are not', () => {
+    expect(diffBomLines([line({ note: 'a b' })], [line({ note: 'A b' })]).rows[0].changed).toEqual(['note'])
+    expect(diffBomLines([line({ note: 'a b' })], [line({ note: '  a   b ' })]).rows[0].kind).toBe('same')
+  })
+})
+
 describe('diffBomHeader', () => {
   it('lists only the fields that differ, with formatted numbers', () => {
     const changes = diffBomHeader(head({ carton_qty: 24, note: 'a' }), head({ carton_qty: 30, note: 'a' }))

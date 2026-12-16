@@ -71,6 +71,13 @@ describe('SupplierCodeListPage (B13, gộp màn duyệt)', () => {
     expect(last).toMatchObject({ stock_condition: [2] })
   })
 
+  it('giá trị lạ trên đường dẫn (status=abc, condition=x) về mặc định, không gửi NaN', () => {
+    renderPage(`${appRoutes.production.supplierCodes}?status=abc&condition=x`)
+    const last = state.params.at(-1)
+    expect(last).toMatchObject({ status: [1] })
+    expect(last?.stock_condition).toBeUndefined()
+  })
+
   it('rỗng ở mặc định Chờ duyệt khác rỗng vì bộ lọc', () => {
     renderPage()
     expect(screen.getByText('Không có cặp mã nào chờ duyệt.')).toBeInTheDocument()

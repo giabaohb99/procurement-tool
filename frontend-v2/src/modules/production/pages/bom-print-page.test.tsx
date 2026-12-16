@@ -1,13 +1,20 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BomPrintPage } from './bom-print-page'
 
-const state = vi.hoisted(() => ({ perms: new Set<string>(), print: vi.fn(), productGet: vi.fn() }))
+const state = vi.hoisted(() => ({ perms: new Set<string>(), print: vi.fn(), productGet: vi.fn(), open: vi.fn(), end: vi.fn() }))
 vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: (e: string, a: string) => state.perms.has(`${e}.${a}`) }) }))
 vi.mock('../api/bom-api', () => ({ bomApi: { print: (...a: unknown[]) => state.print(...a) } }))
+vi.mock('../api/formula-view-session-api', () => ({
+  formulaViewSessionApi: {
+    open: (...a: unknown[]) => state.open(...a),
+    beat: vi.fn().mockResolvedValue({ kind: 'ok', accepted: true, beatCount: 1, closed: false }),
+    end: (...a: unknown[]) => state.end(...a),
+  },
+}))
 vi.mock('@/core/api', async (orig) => ({ ...(await orig<object>()), apiGet: (...a: unknown[]) => state.productGet(...a) }))
 
 const head = {
@@ -27,6 +34,8 @@ const renderPage = (url: string) =>
 beforeEach(() => {
   state.perms = new Set(['bom.read', 'bom.print', 'product.read'])
   state.print.mockReset().mockResolvedValue({ mode: 'levels_1', qty: null, bom: head, lines: [line], warnings: [] })
+  state.open.mockReset().mockResolvedValue({ session_id: 5, beat_seconds: 30, idle_seconds: 120 })
+  state.end.mockReset().mockResolvedValue({ kind: 'ok', accepted: true, beatCount: 1, closed: true })
   state.productGet.mockReset().mockResolvedValue({ id: 3, legal_name: 'Tên pháp lý ABC' })
 })
 
@@ -95,5 +104,41 @@ describe('BomPrintPage (B04)', () => {
     state.print.mockResolvedValue({ mode: 'levels_1', qty: null, bom: head, lines: [], warnings: [] })
     renderPage('/print/production/boms/7')
     expect(await screen.findByText('Bản này chưa có dòng nào.')).toBeInTheDocument()
+  })
+
+  it('opens one timing session for a printed formula and ends it when the page closes (no banner on paper)', async () => {
+    state.print.mockResolvedValue({ mode: 'levels_1', qty: null, bom: head, lines: [{ ...line, line_role: 9 }], warnings: [] })
+    const view = renderPage('/print/production/boms/7')
+    await screen.findByText('VT-1')
+    await waitFor(() => expect(state.open).toHaveBeenCalledTimes(1))
+    expect(state.open).toHaveBeenCalledWith(7)
+    expect(screen.queryByText(/thời lượng|đo/i)).toBeNull()
+    view.unmount()
+    await waitFor(() => expect(state.end).toHaveBeenCalledTimes(1))
+    expect(state.open).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens a session for the all-levels print when an exploded line carries a formula role', async () => {
+    state.print.mockResolvedValue({
+      mode: 'all', qty: 1, bom: head, warnings: [],
+      lines: [{ level: 1, parent_product_code: 'SP', component_code: 'VT-1', component_text: '', line_roles: [10], qty: 1, unit_name: 'kg', supplied_by: 1, effective_supplied_by: 1, child_bom_id: null, is_stock_item: true, warnings: [] }],
+    })
+    renderPage('/print/production/boms/7?levels=all')
+    await screen.findByText('VT-1')
+    await waitFor(() => expect(state.open).toHaveBeenCalledTimes(1))
+  })
+
+  it('opens no session for a print without formula lines or without bom.read', async () => {
+    renderPage('/print/production/boms/7')
+    await screen.findByText('VT-1')
+    expect(state.open).not.toHaveBeenCalled()
+  })
+
+  it('opens no session without bom.read', async () => {
+    state.perms = new Set(['bom.print'])
+    state.print.mockResolvedValue({ mode: 'levels_1', qty: null, bom: head, lines: [{ ...line, line_role: 9 }], warnings: [] })
+    renderPage('/print/production/boms/7')
+    await screen.findByText('VT-1')
+    expect(state.open).not.toHaveBeenCalled()
   })
 })

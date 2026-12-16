@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { useAuthStore } from '@/core/auth/auth-store'
+import { BOM_LINE_ROLE_CODE } from '@/shared/constants/statuses'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
 import { ErrorState } from '@/shared/ui/error-state'
@@ -11,6 +12,8 @@ import { formatDateTime } from '@/shared/utils/format-date'
 import { BomPrintHead } from '../components/bom-print-head'
 import { BomPrintTable } from '../components/bom-print-table'
 import { useBomPrintData, usePrintProductLegalName } from '../hooks/use-bom-print'
+import { hasFormulaLines, useFormulaViewTiming } from '../hooks/use-formula-view-timing'
+import type { BomPrintData } from '../types/bom-print'
 import { parsePrintOptions } from '../utils/bom-print-options'
 
 /** Khổ giấy: một tầng in dọc, mọi tầng in ngang (nhiều cột hơn); bảng lặp tiêu đề khi qua trang, dòng không bị cắt đôi. */
@@ -25,10 +28,18 @@ const printStyles = (landscape: boolean) => `
   .bom-print-sheet { box-shadow: none !important; margin: 0 !important; max-width: none !important; padding: 0 !important; }
 }`
 
+/** Phiếu có công thức khi có dòng nguyên liệu / phụ gia: một tầng xét `line_role`, mọi tầng xét `line_roles` của dòng đã bung. */
+function printHasFormula(data: BomPrintData | undefined): boolean {
+  if (!data) return false
+  if (data.mode === 'levels_1') return hasFormulaLines(data.lines)
+  return data.lines.some((l) => l.line_roles.some((r) => r === BOM_LINE_ROLE_CODE.RAW_MATERIAL || r === BOM_LINE_ROLE_CODE.ADDITIVE))
+}
+
 /**
  * Phiếu in một bản định mức (duoc-CR-824, đợt 2b, B04), đứng NGOÀI khung phân hệ; cổng quyền `bom.print` ở `print-route-access.ts`.
  * Mở trang là đúng một lượt `GET /api/boms/{id}/print` (máy chủ ghi dòng *in* và dấu *xem công thức*), nên bộ nhớ đệm giữ lâu để
- * tải lại / StrictMode không ghi thêm. Không in giá. Tên pháp lý lấy từ mã đầu ra, thiếu quyền thì bỏ dòng này.
+ * tải lại / StrictMode không ghi thêm.
+ * Có một phiên đo thời lượng xem công thức (CR-818) như trang bản; chỉ đo, KHÔNG hiện dòng báo trên phiếu (giấy in không có chỗ cho banner). Không in giá. Tên pháp lý lấy từ mã đầu ra, thiếu quyền thì bỏ dòng này.
  */
 export function BomPrintPage() {
   const { id } = useParams()
@@ -39,6 +50,8 @@ export function BomPrintPage() {
   const { data, isLoading, isError } = useBomPrintData(bomId, options.levels, options.qty, true)
   const legalName = usePrintProductLegalName(data?.bom.product_id)
   const user = useAuthStore((s) => s.user)
+  // Đóng trang (hoặc đổi sang bản khác) thì phiên kết thúc; chưa có dữ liệu hay không có công thức thì không mở phiên.
+  useFormulaViewTiming(data ? bomId : 0, printHasFormula(data))
   const printedAt = useMemo(() => formatDateTime(new Date()), [])
 
   useEffect(() => {

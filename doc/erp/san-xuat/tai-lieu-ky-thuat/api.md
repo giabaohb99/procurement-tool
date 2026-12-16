@@ -24,7 +24,7 @@ Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `a
 | GET | `/api/allowed-processors` | Ma trận B12: nơi gia công nào được làm tên pháp lý nào, theo hồ sơ đang dùng (số hồ sơ, quan hệ, tình trạng hạn, ghi chú). | một trong: `bom.read` / `legal_name.read` | PUBLIC (cổng `require_any`) |  |
 | GET | `/api/boms` | Danh sách bản định mức kèm số dòng và số dòng chưa có mã (lõi báo cáo B05). | `bom.read` | `apply_scope` |  |
 | POST | `/api/boms` | Lập bản định mức NHÁP mới hẳn cho một mã (số bản tự tăng, mã `BDM_<mã>_<NN>` nếu không gõ tay). | `bom.create` |  |  |
-| GET | `/api/boms/export` | Xuất Excel danh sách bản định mức (B05) theo đúng bộ lọc và thứ tự của danh sách. | `bom.export` | `apply_scope` |  |
+| GET | `/api/boms/export` | Xuất Excel danh sách bản định mức (B05) theo đúng bộ lọc và thứ tự của danh sách. | `bom.export` và `bom.read` | `apply_scope` |  |
 | GET | `/api/boms/where-used` | Tra ngược một tầng: mã này là thành phần của những bản định mức nào (báo cáo B06). | `bom.read` | `scope_condition` |  |
 | GET | `/api/boms/{bom_id}` | Chi tiết một bản kèm dòng (công thức một tầng) và cảnh báo tính lúc đọc. | `bom.read` | `get_scoped` |  |
 | PATCH | `/api/boms/{bom_id}` | Sửa đầu phiếu theo trạng thái: nháp sửa mọi cột (trừ mã, số bản); hiệu lực chỉ `note`, `valid_to`; hết hiệu lực chỉ `note`. | `bom.write` | `get_scoped` |  |

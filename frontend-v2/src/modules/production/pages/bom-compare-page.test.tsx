@@ -81,6 +81,22 @@ describe('BomComparePage (B08)', () => {
     expect(within(screen.getByRole('table')).getByText('Mới thêm')).toBeInTheDocument()
   })
 
+  it('a density-only change shows old and new value in the table and in the card', async () => {
+    state.getById.mockImplementation((id: number) => Promise.resolve(bom(id, [line({ component_id: 1, component_code: 'VT-D', component_name: 'Chỉ đổi tỷ trọng', density: id === 1 ? '1' : '1.2' })])))
+    renderPage('/production/boms/compare?a=1&b=2')
+    await screen.findByText(/1 dòng đổi/)
+    const table = screen.getByRole('table')
+    expect(within(table).getByRole('columnheader', { name: /Tỷ trọng/ })).toBeInTheDocument()
+    expect(within(table).getByText('1,2')).toBeInTheDocument()
+    expect(within(table).getAllByText('1').length).toBeGreaterThan(0)
+  })
+
+  it('"Đổi chiều" keeps the same two timing sessions (ids sorted, not a/b order)', async () => {
+    renderPage('/production/boms/compare?a=2&b=1')
+    await screen.findByText(/dòng thêm|dòng bỏ/)
+    expect([...new Set(state.timingIds)]).toEqual([1, 2])
+  })
+
   it('"Đổi chiều" swaps the two ids in the URL', async () => {
     renderPage('/production/boms/compare?a=1&b=2')
     await screen.findByText(/dòng thêm/)

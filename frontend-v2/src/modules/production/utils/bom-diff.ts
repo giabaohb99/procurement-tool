@@ -64,6 +64,9 @@ export interface BomDiff {
 
 const normalizeText = (text: string): string => text.trim().replace(/\s+/g, ' ').toLowerCase()
 
+/** Chuẩn hóa để SO ghi chú: gọn khoảng trắng, GIỮ hoa / thường (khác `normalizeText` chỉ dùng cho khóa ghép). */
+const normalizeNote = (text: string): string => text.trim().replace(/\s+/g, ' ')
+
 /** Khóa ghép của một dòng (xem đầu tệp). */
 export function lineMatchKey(line: BomLine): string {
   const who = line.component_id ? `id:${line.component_id}` : `text:${normalizeText(line.component_text ?? '')}`
@@ -80,7 +83,7 @@ function changedFields(a: BomLine, b: BomLine): ChangedField[] {
   if (a.supplied_by !== b.supplied_by) out.push('supplied_by')
   if ((a.component_bom_id ?? null) !== (b.component_bom_id ?? null)) out.push('pin')
   if ((a.same_as_product_id ?? null) !== (b.same_as_product_id ?? null)) out.push('same_as')
-  if (normalizeText(a.note ?? '') !== normalizeText(b.note ?? '')) out.push('note')
+  if (normalizeNote(a.note ?? '') !== normalizeNote(b.note ?? '')) out.push('note')
   return out
 }
 
@@ -159,7 +162,7 @@ export function diffBomHeader(a: BomSummary, b: BomSummary): HeaderChange[] {
   text('company', 'Công ty', orBlank(a.company_name), orBlank(b.company_name))
   text('valid_from', 'Hiệu lực từ', orBlank(a.valid_from), orBlank(b.valid_from))
   text('valid_to', 'Hiệu lực đến', orBlank(a.valid_to), orBlank(b.valid_to))
-  text('note', 'Ghi chú', normalizeText(a.note ?? ''), normalizeText(b.note ?? ''))
+  text('note', 'Ghi chú', normalizeNote(a.note ?? ''), normalizeNote(b.note ?? ''))
   return out
 }
 
