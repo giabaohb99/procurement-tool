@@ -72,6 +72,7 @@ export function ColumnHeaderCell<T>({
   const { label, required } = splitRequiredHeader(column.header)
 
   const isSortable = Boolean(column.sortable && onSort)
+  const headerAlign = column.headerAlign ?? (column.headerContent ? column.align : undefined)
 
   return (
     <TableHead
@@ -113,8 +114,9 @@ export function ColumnHeaderCell<T>({
           //  thường thì để nguyên canh trái như xưa: `text-*` trên `<th>` không
           //  ăn vào con của flex, nên thêm `justify-*` ở đây là đổi diện mạo tiêu
           //  đề của mọi cột tiền/ngày trên toàn hệ — việc khác, đừng gộp vào đây.
-          column.headerContent && column.align === 'center' && 'justify-center',
-          column.headerContent && column.align === 'right' && 'justify-end',
+          //  `headerAlign` khai riêng thì thắng cả hai trường hợp (bao-CR-810: bảng tồn kho canh giữa mọi tiêu đề).
+          headerAlign === 'center' && 'justify-center',
+          headerAlign === 'right' && 'justify-end',
           isSortable && 'cursor-pointer hover:text-foreground',
         )}
         onClick={(e) => {

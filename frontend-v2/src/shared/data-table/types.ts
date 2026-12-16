@@ -30,6 +30,11 @@ export interface DataTableColumn<T> {
   minWidth?: number
   align?: 'left' | 'center' | 'right'
   /**
+   * Canh TIÊU ĐỀ cột, tách khỏi `align` của ô. Bỏ trống: nhãn chữ canh trái, ô tự vẽ (`headerContent`) canh theo `align`.
+   * Dùng khi một bảng muốn mọi tiêu đề cùng một kiểu (vd bảng tồn kho canh giữa hết, bao-CR-810).
+   */
+  headerAlign?: 'left' | 'center' | 'right'
+  /**
    * `false` = cột luôn hiện, không cho tắt trong menu "Cột".
    * Dùng cho cột định danh (tên, mã) — ẩn hết đi thì bảng vô nghĩa.
    */

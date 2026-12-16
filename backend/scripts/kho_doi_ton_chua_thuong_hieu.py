@@ -24,11 +24,12 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from fastapi import HTTPException
+from sqlalchemy.exc import OperationalError
 
 sys.path.insert(0, "/app")
 
 import app.core.all_models  # noqa: E402,F401
-from app.core.stock_codes import StockDocType, StockOwner, WarehouseLevel  # noqa: E402
+from app.core.stock_codes import StockDocType, StockOwner, SubWarehouseKind, WarehouseLevel, WarehouseType  # noqa: E402
 from app.core.vn_time import vn_today  # noqa: E402
 from app.modules.catalog.model import Warehouse  # noqa: E402
 from app.modules.product.model import Product  # noqa: E402
@@ -81,8 +82,18 @@ def plan_moves(db, hh_site: Warehouse, other_site: Warehouse) -> tuple[list[Move
             .order_by(Product.code, StockBalance.id).all())
     moves, skipped = [], []
     subs: dict[tuple[int, int | None], Warehouse | None] = {}
+    parents: dict[int, Warehouse | None] = {}
     for bal, product, source in rows:
         code = product.code or bal.product_code
+        if source.parent_id not in parents:
+            parents[source.parent_id] = db.get(Warehouse, source.parent_id) if source.parent_id else None
+        parent = parents[source.parent_id]
+        if parent is not None and int(parent.warehouse_type or 0) in (int(WarehouseType.TRANSIT), int(WarehouseType.PORT)):
+            skipped.append(f"{code} ở {source.code}: hàng đang đi đường hoặc nằm ở cảng, nhận về kho rồi mới đổi thương hiệu")
+            continue
+        if int(source.sub_kind or 0) == int(SubWarehouseKind.SCRAP):
+            skipped.append(f"{code} ở {source.code}: hàng chờ hủy, không dời")
+            continue
         site = target_site(code, hh_site, other_site)
         if source.parent_id == site.id:
             target = source                                  # đã ở kho vật lý đích: chỉ đổi thương hiệu
@@ -121,9 +132,25 @@ def _receive_all(db, send, to_sub_id: int, actor_id: int):
     return transit_receive_service.receive_once(db, send.id, data, actor_id)
 
 
+def _create_and_post(db, payload: dict, actor_id: int):
+    """Lập phiếu nháp rồi xác nhận; hai giao dịch cùng tạo một dòng tồn thì lập lại cả bước. Chưa commit."""
+    from app.modules.stock import doc_service, posting_service
+
+    for attempt in range(posting_service.RETRIES):
+        doc = doc_service.create_doc(db, payload, actor_id)
+        try:
+            return posting_service.post_stock_doc(db, doc.id, actor_id, acknowledged=True, enforce_maker_checker=False,
+                                                  retry=False)
+        except posting_service.ConcurrentWrite:
+            db.rollback()
+            if attempt == posting_service.RETRIES - 1:
+                raise
+    raise AssertionError("không tới được")
+
+
 def apply_moves(db, moves: list[Move], brand_id: int, actor_id: int) -> tuple[list[str], list[str]]:
     """Lập và xác nhận phiếu chuyển theo nhóm. Trả (số phiếu đã ghi, lỗi)."""
-    from app.modules.stock import doc_service, posting_service, transit_service
+    from app.modules.stock import posting_service, transit_service
     from app.modules.stock.reason_seed import REASON_TRANSFER
     from app.modules.stock.schema import MAX_DOC_LINES
 
@@ -140,16 +167,12 @@ def apply_moves(db, moves: list[Move], brand_id: int, actor_id: int) -> tuple[li
                                   "owner_type": int(StockOwner.OWN), "owner_id": 0, "qty": m.qty, "to_brand_id": brand_id,
                                   "to_condition": m.to_condition, "to_lot_id": m.lot_id} for m in chunk]}
             label = f"{chunk[0].from_code} -> {chunk[0].to_code} (công ty {company_id}, {len(chunk)} dòng)"
-            for attempt in range(posting_service.RETRIES):
-                doc = doc_service.create_doc(db, payload, actor_id)
-                try:
-                    result = posting_service.post_stock_doc(db, doc.id, actor_id, acknowledged=True,
-                                                            enforce_maker_checker=False, retry=False)
-                    break
-                except posting_service.ConcurrentWrite:
-                    db.rollback()
-                    if attempt == posting_service.RETRIES - 1:
-                        raise
+            try:
+                result = _create_and_post(db, payload, actor_id)
+            except (HTTPException, posting_service.ConcurrentWrite) as exc:
+                db.rollback()
+                failed.append(f"{label}: {getattr(exc, 'detail', None) or 'hai giao dịch ghi cùng lúc, chạy lại sau'}")
+                continue
             if result.errors:
                 db.rollback()
                 failed.append(f"{label}: " + "; ".join(i.message for i in result.errors))
@@ -158,9 +181,9 @@ def apply_moves(db, moves: list[Move], brand_id: int, actor_id: int) -> tuple[li
             if transit_service.is_send_doc(result.doc):
                 try:
                     received = _receive_all(db, result.doc, chunk[0].to_id, actor_id)
-                except HTTPException as exc:          # hàm nhận đã lùi cả giao dịch, phiếu gửi cũng lùi theo
-                    db.rollback()
-                    failed.append(f"{label}: nhận hàng lỗi: {exc.detail}")
+                except (HTTPException, posting_service.ConcurrentWrite, OperationalError) as exc:
+                    db.rollback()                     # lùi cả giao dịch: phiếu gửi cũng lùi theo
+                    failed.append(f"{label}: nhận hàng lỗi: {getattr(exc, 'detail', None) or exc}")
                     continue
                 if not received.posted:
                     db.rollback()

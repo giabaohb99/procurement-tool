@@ -139,3 +139,20 @@ def test_dong_ton_tra_ngan_va_kho_vat_ly_cho_tab_ton_kho_cua_san_pham(env, clien
     assert got[env.subs["NM2"].id] == ("site", "held")
     assert got[road.id][0] == "transit"
     assert {i["site_name"] for i in items if i["warehouse_id"] == env.subs["NM1"].id} == {"Kho NM"}
+
+
+def test_chay_thu_bo_qua_hang_dang_di_duong(env):
+    """Bản rà mã 16/12 mục 5: dòng tồn chưa thương hiệu nằm ở kho Đang vận chuyển không lập phiếu (phiếu chuyển từ đó sẽ lỗi
+    400 và làm script dừng giữa chừng); in vào danh sách bỏ qua."""
+    from scripts import kho_doi_ton_chua_thuong_hieu as script
+    from app.modules.catalog.model import Warehouse
+    from app.modules.stock.model import StockBalance
+
+    _setup(env)
+    road = env.db.query(Warehouse).filter(Warehouse.code == "VANCHUYEN1").one()
+    env.db.add(StockBalance(company_id=env.company.id, warehouse_id=road.id, product_id=env.chai.id, product_code=env.chai.code,
+                            brand_id=None, condition=1, owner_type=1, owner_id=0, qty=D(5), value=D(50), avg_cost=D(10)))
+    env.db.commit()
+    moves, skipped = script.plan_moves(env.db, env.db.get(Warehouse, env.nm), env.db.get(Warehouse, env.tm))
+    assert all(m.from_code != "VANCHUYEN1" for m in moves) and len(moves) == 3
+    assert len(skipped) == 1 and "đi đường" in skipped[0]

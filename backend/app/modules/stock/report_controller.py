@@ -139,7 +139,8 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
         site = tree.site_of(r.warehouse_id) if tree is not None else None
         kind = site_kind(site) if site is not None else ""
         sub = tree.by_id.get(r.warehouse_id) if tree is not None else None
-        bucket = (balance_bucket(sub, kind, r.condition, r.owner_type) if site is not None and sub is not None
+        #  Kho cũ chưa xếp vào kho vật lý tính như kho thường, cùng luật màn Tồn kho (bản rà tích hợp ngày 16/12/2026, mục 8).
+        bucket = (balance_bucket(sub, kind or "site", r.condition, r.owner_type) if sub is not None
                   else condition_bucket(r.condition, r.owner_type))
         unit_text = (product.unit or "").strip() if product else ""
         item = {

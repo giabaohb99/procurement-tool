@@ -1,3 +1,4 @@
+import type { DataTableColumn } from '@/shared/data-table'
 import { appConfig } from '@/core/config/app-config'
 import type { ListParams } from '@/shared/types/api'
 import { formatMoney, formatQuantity } from '@/shared/utils/format-money'
@@ -203,4 +204,9 @@ export function expandLines(data: TotalMatrixExpand): ExpandLine[] {
   }
   if (!docsPlaced) docs.forEach((t) => lines.push({ text: `Vận chuyển › ${transitDocText(t)}` }))
   return lines.length > 0 ? lines : [{ text: 'Mã này không còn số ở kho con nào.' }]
+}
+
+/** Canh giữa mọi tiêu đề của bảng tồn kho (bao-CR-810, 16/12/2026): tiêu đề chữ thường và tiêu đề hai dòng cùng một kiểu. */
+export function centerHeaders<T>(cols: DataTableColumn<T>[]): DataTableColumn<T>[] {
+  return cols.map((col) => ({ ...col, headerAlign: col.headerAlign ?? 'center' }))
 }

@@ -58,7 +58,7 @@ export function MoneyCell({ value, className }: { value: Num; className?: string
 /** Tiêu đề hai dòng: nhãn + dòng chú nhỏ xám (*không tính*, *chưa tính*) như `th small` của bản phác. */
 export function TwoLineHeader({ label, note }: { label: string; note: string }) {
   return (
-    <span className="flex flex-col items-end leading-tight">
+    <span className="flex flex-col items-center text-center leading-tight">
       <span>{label}</span>
       <span className="text-[11px] font-normal text-muted-foreground">{note}</span>
     </span>

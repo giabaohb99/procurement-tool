@@ -100,7 +100,7 @@ def _ids_with_auto_docs(db: Session, delivery_ids: set[int]) -> set[int]:
     return {i for (i,) in rows}
 
 
-def _non_stock_codes(db: Session, codes: set[str]) -> set[str]:
+def find_non_stock_codes(db: Session, codes: set[str]) -> set[str]:
     """Mã (viết thường) không vào sổ kho: loại *phí, dịch vụ* hoặc đã tắt *Hàng tồn kho* (luật 4, bản rà tích hợp N2)."""
     from sqlalchemy import or_
 
@@ -141,9 +141,9 @@ def _capture(db: Session, po, before: dict[int, DeliveryState], actor_id: int, c
     after = {} if removed else _read(db, po.id, lock=False)
     stocked = _ids_with_auto_docs(db, set(before)) if only_stocked else set()
     ledger_codes = _ledger_warehouse_codes(db, {s.warehouse_code for s in (*before.values(), *after.values())})
-    non_stock = _non_stock_codes(db, {s.product_code for s in (*before.values(), *after.values())})
-    #  Mã không vào sổ kho thì không bắt phần chênh, trừ lần giao đã có phiếu tự sinh (mã đổi cờ sau khi đã nhập): phần giảm vẫn
-    #  phải trừ được khỏi sổ.
+    non_stock = find_non_stock_codes(db, {s.product_code for s in (*before.values(), *after.values())})
+    #  Mã không vào sổ kho thì không bắt phần chênh, trừ phần GIẢM của lần giao đã có phiếu tự sinh (mã đổi cờ sau khi đã nhập):
+    #  phần đó vẫn phải trừ được khỏi sổ. Phần tăng thì luôn bỏ, vì phiếu nhập của nó sẽ bị luật 4 chặn.
     non_stock_with_docs = (_ids_with_auto_docs(db, {d for d, s in (*before.items(), *after.items())
                                                     if s.product_code.casefold() in non_stock}) if non_stock else set())
     today = vn_today()
@@ -158,7 +158,7 @@ def _capture(db: Session, po, before: dict[int, DeliveryState], actor_id: int, c
         warehouse_code = old.warehouse_code if (delta < 0 and old is not None) else state.warehouse_code
         if warehouse_code.casefold() not in ledger_codes:
             continue           # kho chưa bật sổ hoặc kho tổng: số nhận không vào sổ kho sản xuất
-        if state.product_code.casefold() in non_stock and delivery_id not in non_stock_with_docs:
+        if state.product_code.casefold() in non_stock and (delta > 0 or delivery_id not in non_stock_with_docs):
             continue           # phí, dịch vụ, hàng không quản tồn: không vào sổ kho
         receipt_date = _parse_date(state.received_date) if state.received_date else today
         db.add(PoReceiptDelta(

@@ -167,6 +167,26 @@ def _check_unit_change_allowed(session: Session, prod: Product, old_id, new_id) 
                                  "ngưng các cặp đó trước khi đổi đơn vị")
 
 
+def _check_stock_flag_change_allowed(session: Session, prod: Product) -> None:
+    """Luật 4 của Kho (bản rà tích hợp ngày 16/12/2026): mã còn tồn trong sổ kho thì không tắt *Hàng tồn kho* và không đổi
+    sang loại *phí, dịch vụ* được. Nếu cho đổi, phần tồn còn lại không xuất, chuyển, kiểm kê hay điều chỉnh được nữa, vì luật 4
+    chặn mọi phiếu của mã không vào sổ kho."""
+    turned_off = _changed(prod, "is_stock_item") and prod.is_stock_item is False
+    to_fee = (_changed(prod, "item_role") and prod.item_role is not None
+              and int(prod.item_role) == int(ItemRole.FEE_SERVICE))
+    if not (turned_off or to_fee) or prod.id is None:
+        return
+    from sqlalchemy import func
+
+    from app.modules.stock.model import StockBalance
+
+    left = session.execute(select(func.count(StockBalance.id)).where(StockBalance.product_id == prod.id,
+                                                                    StockBalance.qty != 0)).scalar() or 0
+    if left:
+        what = "tắt ô Hàng tồn kho" if turned_off else "đổi sang loại phí, dịch vụ"
+        raise HTTPException(400, f"Mã {prod.code} còn tồn ở {left} dòng sổ kho; xuất hoặc điều chỉnh hết tồn trước khi {what}")
+
+
 class _Pair(NamedTuple):
     """Một cặp cột `<id>` <-> `<chữ>` của mã: đơn vị tồn hoặc phân loại."""
 
@@ -240,6 +260,8 @@ def _sync_one(session: Session, prod: Product, is_new: bool, lk_get) -> None:
         raise HTTPException(400, f"Loại mã không hợp lệ: {role}")
     if is_nl_group_name(prod.item_group) and role != ItemRole.MATERIAL:
         prod.item_role = int(ItemRole.MATERIAL)                        # phân loại NL thì loại mã 2
+    if not is_new:
+        _check_stock_flag_change_allowed(session, prod)
 
     if is_new or any(_changed(prod, c) for c in _SEARCH_SOURCE_COLUMNS):
         prod.search_text = build_product_search_text(

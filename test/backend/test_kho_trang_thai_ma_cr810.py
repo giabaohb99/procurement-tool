@@ -60,8 +60,15 @@ def test_ma_ngung_xuat_ton_con_lai_khong_canh_bao_luat_38(env):
 def test_phieu_huy_khong_kiem_trang_thai_ma(env):
     from app.core.product_codes import ItemRole
 
+    from sqlalchemy import update
+
+    from app.modules.product.model import Product
+
     doc = receipt(env, 5, 1)
-    _set(env, item_role=int(ItemRole.FEE_SERVICE))
+    #  Màn Sản phẩm nay chặn đổi loại khi còn tồn; dữ liệu cũ đổi trước khi có bộ chặn thì ghi thẳng câu lệnh để giả lập.
+    env.db.execute(update(Product).where(Product.id == env.chai.id).values(item_role=int(ItemRole.FEE_SERVICE)))
+    env.db.commit()
+    env.db.expire_all()
     cancel(env, doc)                                   # hủy được phiếu cũ dù mã nay là phí, dịch vụ
 
 
@@ -89,3 +96,47 @@ def test_doi_don_vi_van_duoc_khi_chi_co_phieu_chua_xac_nhan(env):
     env.chai.unit = "Cuộn"
     env.db.commit()
     assert env.chai.unit == "Cuộn"
+
+
+#  Bản rà mã ngày 16/12/2026 (mục 1, 3): tồn không được kẹt khi mã đổi cờ; màn Nhận hàng ghi được mã không quản tồn.
+
+def test_tat_hang_ton_kho_bi_chan_khi_ma_con_ton(env):
+    receipt(env, 3, 1)
+    env.chai.is_stock_item = False
+    with pytest.raises(HTTPException) as exc:
+        env.db.flush()
+    assert "còn tồn" in exc.value.detail and "Hàng tồn kho" in exc.value.detail
+    env.db.rollback()
+
+
+def test_doi_sang_phi_dich_vu_bi_chan_khi_ma_con_ton(env):
+    from app.core.product_codes import ItemRole
+
+    receipt(env, 3, 1)
+    env.chai.item_role = int(ItemRole.FEE_SERVICE)
+    with pytest.raises(HTTPException) as exc:
+        env.db.flush()
+    assert "phí, dịch vụ" in exc.value.detail
+    env.db.rollback()
+
+
+def test_tat_hang_ton_kho_duoc_khi_da_xuat_het(env):
+    receipt(env, 3, 1)
+    assert post(env, make_doc(env, 2, "XUAT_KHAC", [{"qty": "3"}])).posted
+    _set(env, is_stock_item=False)
+    assert env.chai.is_stock_item is False
+
+
+def test_nhan_hang_ma_khong_quan_ton_cong_thang_vao_lan_giao(env, client_as):
+    from app.modules.stock.model import StockDoc
+    from nhan_hang_factory import keeper_env, make_po, received
+
+    _set(env, is_stock_item=False)
+    po, item, (d1,) = make_po(env)
+    res = client_as(keeper_env(env)).post(f"/api/goods-receipt/purchase-orders/{po.id}/receipts",
+                                          json={"po_item_id": item.id, "delivery_id": d1.id, "warehouse_code": "HL",
+                                                "qty": "7"})
+    assert res.status_code == 200, res.text
+    assert res.json()["data"]["doc_id"] is None
+    assert str(received(env, d1)) in ("7", "7.000")
+    assert env.db.query(StockDoc).filter(StockDoc.source_id == po.id).count() == 0

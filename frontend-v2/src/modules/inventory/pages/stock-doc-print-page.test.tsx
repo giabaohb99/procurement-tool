@@ -87,7 +87,7 @@ describe('StockDocPrintPage, đầu trang và bộ hai tờ (mẫu 6)', () => {
     )
   })
 
-  it('prints five signature cells, the creator without a time', async () => {
+  it('prints five signature cells without a time under any name', async () => {
     renderAt('/print/stock-doc/5')
     const issue = await screen.findByRole('article', { name: 'PHIẾU XUẤT KHO' })
     const cells = issue.querySelectorAll('[data-cell]')
@@ -98,8 +98,8 @@ describe('StockDocPrintPage, đầu trang và bộ hai tờ (mẫu 6)', () => {
       'Kế toán',
       'Trưởng bộ phận',
     ])
-    expect(cells[0].textContent).not.toMatch(/\d{2}:\d{2}/)
-    expect(cells[1].textContent).toMatch(/15\/12\/2026 08:40/)
+    //  Chủ dự án chốt 16/12/2026: dưới chữ ký chỉ có họ tên, không in giờ xác nhận.
+    Array.from(cells).forEach((cell) => expect(cell.textContent).not.toMatch(/\d{2}:\d{2}/))
     expect(within(issue).getByAltText('Chữ ký Thủ kho xuất')).toBeInTheDocument()
   })
 

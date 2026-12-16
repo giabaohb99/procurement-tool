@@ -24208,6 +24208,25 @@ Commit: duoc-CR-829 sua thuong hieu ten trong va lam ro hai nhan phap ly
 Báo cáo: doc/erp/san-xuat/kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md
 
 
+## bao-CR-810-sua-ra-ma-tich-hop-va-man-ton | Kho: sửa các lỗi của bản rà mã tích hợp, canh giữa tiêu đề bảng tồn, bỏ giờ dưới chữ ký phiếu in
+- status: xong
+- date: 2026-12-16
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** bản rà mã độc lập của lần sửa tích hợp Sản phẩm và Kho nêu năm lỗi nên sửa; chủ dự án xem dev báo tiêu đề cột bảng tồn lệch và phiếu in còn giờ dưới chữ ký.
+
+**Đã làm**
+- Màn Sản phẩm không cho tắt ô Hàng tồn kho hay đổi mã sang loại phí, dịch vụ khi mã còn tồn trong sổ kho, để phần tồn đó không bị kẹt (không xuất, chuyển, kiểm kê được).
+- Màn Nhận hàng theo đơn mua hàng ghi thẳng số nhận của mã không quản tồn vào lần giao, không lập phiếu nhập; sửa số nhận của lần giao đó cũng được như kho chưa bật sổ.
+- Đường đơn mua hàng sang kho luôn bỏ phần tăng của mã không quản tồn; chỉ phần giảm của lần giao đã có phiếu tự sinh mới đi tiếp.
+- Script dời tồn chưa có thương hiệu bỏ qua dòng ở kho Đang vận chuyển, Kho cảng và kho con Hủy; phiếu lỗi thì lùi phiếu đó, in lý do rồi chạy tiếp, không dừng giữa chừng.
+- Tab Tồn kho của màn Sản phẩm không tính hàng ở Kho cảng là dùng được; kho cũ chưa xếp vào kho vật lý tính ngăn theo loại kho con như màn Tồn kho.
+- Script xếp kho ba cấp chạy lại không đặt lại tên kho vật lý đã tạo; trả tên đúng cho sáu kho trên dev.
+- Bảng tồn kho (màn Kho vật lý, Kho tổng, Tra tồn) canh giữa mọi tiêu đề cột; bảng dùng chung có thêm tùy chọn canh tiêu đề riêng.
+- Phiếu kho in ra chỉ còn họ tên dưới chữ ký, bỏ giờ xác nhận.
+
+Mã nguồn: product/sync_rules.py, goods_receipt/receiving_service.py, stock/receipt_delta.py, stock/report_controller.py, scripts/kho_doi_ton_chua_thuong_hieu.py, scripts/kho_ba_cap_ghi.py, shared/data-table, inventory/components, product-stock-tab.tsx
+
 ## bao-CR-810-ra-tich-hop-san-pham-kho | Kho: sửa bốn điểm của bản rà tích hợp Sản phẩm và Kho ngày 16/12
 - status: xong
 - date: 2026-12-16

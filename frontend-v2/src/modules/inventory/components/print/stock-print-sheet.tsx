@@ -1,7 +1,7 @@
 import { PrintSignatureBox } from '@/shared/print/print-signature-box'
 import type { PrintMode } from '@/shared/print/print-modes'
 import { STOCK_PRINT_TEMPLATE_CODE } from '@/shared/constants/statuses'
-import { formatDate, formatDateTime } from '@/shared/utils/format-date'
+import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney, formatQuantity, formatUnitPrice } from '@/shared/utils/format-money'
 import { numberToVietnameseWords } from '@/shared/utils/number-to-vietnamese-words'
 import { cn } from '@/shared/utils/cn'
@@ -203,7 +203,6 @@ export function StockPrintSheetView({ data, sheet, mode, showValue, breakAfter }
               hint="(Ký, họ tên)"
               signature={cell.signature}
               name={cell.name}
-              footnote={cell.signed_at ? formatDateTime(cell.signed_at) : undefined}
             />
           </div>
         ))}

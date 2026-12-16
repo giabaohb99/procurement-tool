@@ -48,11 +48,11 @@ function WarehouseText({ row }: { row: StockRow }) {
 
 /**
  * Hàng **dùng được** theo đúng luật ngăn của màn Tồn kho (máy chủ trả `bucket`, bản rà tích hợp N3 ngày 16/12/2026): không tính hàng
- * giữ hộ, chờ kiểm, lỗi, hủy và hàng đang trên đường (kho Đang vận chuyển). Máy chủ cũ chưa trả `bucket` thì lùi về tình trạng
+ * giữ hộ, chờ kiểm, lỗi, hủy, hàng đang trên đường (kho Đang vận chuyển) và hàng còn ở Kho cảng (màn Tồn kho xếp vào *đang tới*). Máy chủ cũ chưa trả `bucket` thì lùi về tình trạng
  * thường của hàng mình.
  */
 function isUsable(row: StockRow): boolean {
-  if (row.bucket) return row.bucket === 'usable' && row.site_kind !== 'transit'
+  if (row.bucket) return row.bucket === 'usable' && (row.site_kind ?? '') !== 'transit' && row.site_kind !== 'port'
   return row.condition === STOCK_CONDITION_CODE.NORMAL && (row.owner_type ?? 1) === 1
 }
 

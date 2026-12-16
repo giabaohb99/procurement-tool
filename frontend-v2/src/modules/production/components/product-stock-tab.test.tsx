@@ -157,15 +157,16 @@ describe('ProductStockTab', () => {
     expect(screen.queryByText(/gồm cả hàng chưa dùng được/)).not.toBeInTheDocument()
   })
 
-  it('does not count held stock or stock on the road as usable even when its condition is normal (N3)', () => {
+  it('does not count held stock, stock on the road or at the port as usable even when its condition is normal (N3)', () => {
     state.query = {
       data: {
         items: [
           row({ qty: '10', site_name: 'Nhà máy', site_kind: 'site', bucket: 'usable' }),
           row({ id: 2, qty: '4', site_name: 'Nhà máy', site_kind: 'site', bucket: 'held' }),
           row({ id: 3, qty: '6', site_name: 'Đang vận chuyển', site_kind: 'transit', bucket: 'usable' }),
+          row({ id: 4, qty: '3', site_name: 'Kho cảng', site_kind: 'port', bucket: 'usable' }),
         ],
-        total: 3,
+        total: 4,
       },
       isLoading: false,
       isError: false,

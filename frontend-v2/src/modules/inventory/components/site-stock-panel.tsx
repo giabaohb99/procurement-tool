@@ -75,6 +75,7 @@ import {
   TOTAL_CELL_CLASS,
   TwoLineHeader,
 } from './stock-matrix-cells'
+import { centerHeaders } from '../utils/stock-matrix'
 import { SubKindBadge } from './sub-kind-badge'
 
 /** Mốc *tất cả* của ô chọn: không dùng `0` (`brand_id=0` là hàng chưa có thương hiệu, một giá trị thật). */
@@ -114,7 +115,7 @@ function SubColumnHeader({ sub, onSelect, note }: { sub: SubWarehouse; onSelect:
   return (
     <button
       type="button"
-      className="flex flex-col items-end text-right leading-tight"
+      className="flex flex-col items-center text-center leading-tight"
       title={`Bấm để xem riêng kho con ${sub.name}`}
       onClick={() => onSelect(sub.id)}
     >
@@ -391,7 +392,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
         cell: (row) => <StockStatusBadge status={describeStockStatus(row, formatQuantity)} />,
       },
     )
-    return cols
+    return centerHeaders(cols)
   }
 
   //  Cột ô chọn của Chuyển hủy (mục 11.2). Dòng không chọn được thì ô mờ, rê chuột ra lý do.
@@ -540,7 +541,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
         </div>
       ),
     })
-    return cols
+    return centerHeaders(cols)
   }
 
   const segment = (
