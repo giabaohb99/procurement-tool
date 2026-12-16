@@ -6,6 +6,7 @@ import { useFormSectionContext } from '@/shared/ui/form-section'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
+import { SearchSelect } from '@/shared/ui/search-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Switch } from '@/shared/ui/switch'
 import { Textarea } from '@/shared/ui/textarea'
@@ -325,7 +326,30 @@ function CrudSelectField({
       control={control}
       name={field.name}
       rules={{ required: field.required ? `${field.label} là bắt buộc` : false }}
-      render={({ field: controllerField }) => (
+      render={({ field: controllerField }) =>
+        field.searchable ? (
+          //  Ô chọn có tìm kiếm (duoc-CR-831). Giá trị kiểu boolean / số vẫn đi qua chuỗi như ô `Select` thường.
+          //  ⚠️ Chuỗi rỗng ở đây là người dùng bấm nút xóa lựa chọn (SearchSelect không có nhịp đồng bộ ẩn của Radix),
+          //  nên được ghi thẳng — khác ô `Select` bên dưới phải bỏ qua chuỗi rỗng.
+          <SearchSelect
+            id={field.name}
+            value={String(controllerField.value ?? '')}
+            onChange={(val) => {
+              if (val === 'true') controllerField.onChange(true)
+              else if (val === 'false') controllerField.onChange(false)
+              else controllerField.onChange(val)
+            }}
+            options={withCurrentValue(options, controllerField.value).map((opt) => ({
+              value: String(opt.value),
+              label: opt.label,
+            }))}
+            placeholder={field.placeholder || `Chọn ${field.label.toLowerCase()}`}
+            searchPlaceholder={`Tìm ${field.label.toLowerCase()}…`}
+            emptyMessage={isLoading ? 'Đang tải…' : 'Không có kết quả.'}
+            clearable={!field.required}
+            disabled={isLoading}
+          />
+        ) : (
         <Select
           //  Giá trị KHÔNG khớp mục nào (`0` / rỗng của ô chọn tham chiếu) thì
           //  đưa Radix chuỗi rỗng để nó rơi về CHỮ GỢI Ý. Đưa thẳng `'0'` thì ô
@@ -372,7 +396,8 @@ function CrudSelectField({
             ))}
           </SelectContent>
         </Select>
-      )}
+        )
+      }
     />
   )
 }

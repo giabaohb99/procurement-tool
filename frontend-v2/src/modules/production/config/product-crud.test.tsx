@@ -1,8 +1,10 @@
+import { cleanup, render as reactRender, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { ITEM_ROLE, PRODUCT_BIZ_STATUS } from '@/shared/constants/statuses'
 import { PRODUCT_CRUD_CONFIG } from './product-crud'
 import { PRODUCT_P4_P6_TABS } from './product-detail-tabs'
+import type { Product } from '../types/product'
 import { ALL_ITEM_ROLES } from '../utils/item-roles'
 
 /**
@@ -51,7 +53,7 @@ describe('PRODUCT_CRUD_CONFIG lọc nhanh', () => {
 describe('PRODUCT_CRUD_CONFIG đủ loại mã', () => {
   it('tham số cố định là khóa TRẦN item_role (không chứa __) và liệt kê đủ sáu loại', () => {
     const fixed = PRODUCT_CRUD_CONFIG.fixedListParams ?? {}
-    expect(Object.keys(fixed)).toEqual(['item_role'])
+    expect(Object.keys(fixed)).toEqual(['item_role', 'include'])
     expect(Object.keys(fixed).some((k) => k.includes('__'))).toBe(false)
     expect(fixed.item_role).toBe(ALL_ITEM_ROLES)
     expect(ALL_ITEM_ROLES.split(',')).toEqual(ITEM_ROLE.map((r) => r.value))
@@ -72,5 +74,58 @@ describe('PRODUCT_CRUD_CONFIG đủ loại mã', () => {
       : undefined
     expect(field?.showWhen?.({ legal_name_id: 5 })).toBe(false)
     expect(field?.showWhen?.({ legal_name_id: null })).toBe(true)
+  })
+})
+
+/** duoc-CR-824 (đợt 3b): hai cột Có định mức, Pháp lý và lọc nhanh Định mức. */
+describe('PRODUCT_CRUD_CONFIG cột định mức, pháp lý', () => {
+  const col = (key: string) => PRODUCT_CRUD_CONFIG.columns.find((c) => c.key === key)
+  const render = (key: string, p: Partial<Product>) =>
+    reactRender(<>{col(key)?.cell({ id: 1, code: 'A', name: 'B', is_active: true, ...p })}</>)
+
+  it('gửi include=bom,legal cho máy chủ', () => {
+    expect(PRODUCT_CRUD_CONFIG.fixedListParams?.include).toBe('bom,legal')
+  })
+
+  it('hai cột có mặt và KHÔNG bật xếp (máy chủ không nhận khóa xếp theo giá trị tính)', () => {
+    expect(col('has_active_bom')?.header).toBe('Có định mức')
+    expect(col('legal_display')?.header).toBe('Pháp lý')
+    expect(col('has_active_bom')?.sortable).toBeFalsy()
+    expect(col('legal_display')?.sortable).toBeFalsy()
+  })
+
+  it('Có định mức: dấu tích khi có bản hiệu lực, gạch khi chưa có hoặc máy chủ không trả', () => {
+    render('has_active_bom', { has_active_bom: true })
+    expect(screen.getByLabelText('Có định mức')).toBeInTheDocument()
+    cleanup()
+    render('has_active_bom', { has_active_bom: false })
+    expect(screen.queryByLabelText('Có định mức')).toBeNull()
+    expect(screen.getByText('—')).toBeInTheDocument()
+  })
+
+  it('Pháp lý: hiện nhãn máy chủ trả; trống (gạch) khi null do thiếu quyền, không lỗi', () => {
+    render('legal_display', { legal_display: 4, legal_display_label: 'Sắp hết hạn' })
+    expect(screen.getByText('Sắp hết hạn')).toBeInTheDocument()
+    cleanup()
+    render('legal_display', { legal_display: null, legal_display_label: null })
+    expect(screen.getByText('—')).toBeInTheDocument()
+  })
+
+  it('lọc nhanh Định mức gửi has_active_bom=true|false', () => {
+    const filter = PRODUCT_CRUD_CONFIG.quickFilters?.find((q) => q.key === 'has_active_bom')
+    expect(filter?.options?.map((o) => o.value)).toEqual(['true', 'false'])
+    expect(filter?.type).toBe('select')
+  })
+
+  it('ẩn khối Hoạt động ở trang chi tiết, có nút xuất ở thanh công cụ rộng lẫn gọn', () => {
+    expect(PRODUCT_CRUD_CONFIG.hideActivity).toBe(true)
+    expect(PRODUCT_CRUD_CONFIG.renderToolbarExtra).toBeTypeOf('function')
+    expect(PRODUCT_CRUD_CONFIG.renderMobileToolbarExtra).toBeTypeOf('function')
+  })
+
+  it('có tab Tệp thiết kế, chứng nhận không nạp trước', () => {
+    const tab = PRODUCT_P4_P6_TABS.find((t) => t.key === 'files')
+    expect(tab?.label).toBe('Tệp thiết kế, chứng nhận')
+    expect(tab?.prefetch).toBeUndefined()
   })
 })

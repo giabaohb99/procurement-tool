@@ -28,6 +28,7 @@ import { QuickFilterField, QuickFilterSheet } from '@/shared/ui/quick-filter-she
 import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { CrudFormDialog } from './crud-form-dialog'
+import { CrudMobileAddButton, CrudMobileToolbar } from './crud-mobile-toolbar'
 import { resolveSort } from './resolve-sort'
 import type { CrudConfig, CrudOption, CrudRecord } from './types'
 import { useCrudList, useCrudSourceOptions } from './use-crud'
@@ -173,6 +174,12 @@ function CrudListContent<T extends CrudRecord>({
     }
   }
 
+  //  Bộ tham số của danh sách trừ phân trang: nút Xuất Excel của màn xuất đúng thứ đang xem.
+  const listParams: Record<string, unknown> = { ...params }
+  delete listParams.page
+  delete listParams.page_size
+  const toolbarCtx = { listParams }
+
   const { data, isLoading, isError, isFetching } = useCrudList<T>(config.apiPath, params, {
     staleTime: config.listStaleTime,
   })
@@ -185,6 +192,12 @@ function CrudListContent<T extends CrudRecord>({
     } else if (config.detailRoute) {
       navigate(config.detailRoute(row[idKey] as string | number))
     }
+  }
+
+  const handleAdd = () => {
+    trackUiAction(UI_ACTION_CODE.CREATE_NEW)
+    if (config.createRoute) navigate(config.createRoute)
+    else setFormItem(null)
   }
 
   const handleSortChange = (newSortBy: string, newSortDir: 'asc' | 'desc') => {
@@ -243,8 +256,25 @@ function CrudListContent<T extends CrudRecord>({
 
   //  Bảng đang bị thu hẹp bởi bất kỳ đường nào — ô tìm, ô lọc nhanh, hay điều
   //  kiện nâng cao. Quyết định câu nói khi bảng rỗng.
+  const mobileToolbarOn = Boolean(config.mobileToolbar && config.mobileCard)
   const isFiltering =
     Boolean(debouncedValue) || activeQuickFilters > 0 || (filter?.activeCount ?? 0) > 0
+
+  const clearAllFilters = () => {
+    for (const qf of config.quickFilters ?? []) handleQuickFilterChange(qf.key, '')
+    filter?.reset()
+  }
+  const hasFilterSheet = quickFilterSelects.length > 0 || Boolean(config.filterConfig)
+  const filterSheetBody = (
+    <>
+      {quickFilterSelects.map((qf) => (
+        <QuickFilterField key={qf.key} label={qf.label}>
+          {qf.node}
+        </QuickFilterField>
+      ))}
+      {config.filterConfig && <AdvancedFilterSection />}
+    </>
+  )
 
   return (
     //  ⚠️ `fill` chỉ bật từ `md`: ở khổ hẹp màn nào khai `mobileCard` sẽ dựng một
@@ -252,6 +282,8 @@ function CrudListContent<T extends CrudRecord>({
     //  thành cuộn LỒNG — vuốt trúng mép ngoài khe thì trang không nhúc nhích.
     <PageContainer fill className="max-md:h-auto">
       {topContent}
+      {/*  `mobileToolbar`: nút Thêm dọn xuống hàng công cụ, cụm nút ở đầu trang ẩn đi — bỏ luôn khe `mb-5` của hàng rỗng. */}
+      <div className={mobileToolbarOn ? 'max-md:hidden' : undefined}>
       <PageHeader
         title={config.title}
         hideTitle={compactHeader}
@@ -280,16 +312,12 @@ function CrudListContent<T extends CrudRecord>({
           //  Khổ hẹp: cụm nút chiếm trọn hàng và nút "Thêm" giãn hết phần còn
           //  lại — hành động chính của màn phải là thứ dễ chạm nhất.
           <div className="flex items-center gap-2 max-md:w-full">
-            {config.renderToolbarExtra?.()}
+            {config.renderToolbarExtra?.(toolbarCtx)}
 
             <PermissionGate entity={config.entity} action="create">
               <Button
                 className="max-md:flex-1"
-                onClick={() => {
-                  trackUiAction(UI_ACTION_CODE.CREATE_NEW)
-                  if (config.createRoute) navigate(config.createRoute)
-                  else setFormItem(null)
-                }}
+                onClick={handleAdd}
               >
                 <Plus className="mr-1.5 size-4" /> Thêm {config.unitLabel}
               </Button>
@@ -297,6 +325,7 @@ function CrudListContent<T extends CrudRecord>({
           </div>
         }
       />
+      </div>
 
       {/*  `group` + `data-scrolled` là đường dẫn tín hiệu "đã cuộn" xuống tới
            dải ghim nằm sâu bên trong (thanh công cụ do `DataTable` vẽ, tầng này
@@ -333,6 +362,52 @@ function CrudListContent<T extends CrudRecord>({
           //  `CrudConfig.mobileCard`.
           mobileCard={config.mobileCard}
           mobileSort={config.mobileSort}
+          //  duoc-CR-833: thanh công cụ gọn riêng của khổ điện thoại — chỉ khi màn khai `mobileToolbar` (kèm `mobileCard`).
+          mobileToolbar={
+            mobileToolbarOn ? (
+              <CrudMobileToolbar
+                search={
+                  config.hideSearch ? undefined : (
+                    <SearchField
+                      value={keyword}
+                      onChange={setKeyword}
+                      placeholder={config.searchPlaceholder || `Tìm ${config.unitLabel}…`}
+                      className="h-9"
+                    />
+                  )
+                }
+                addButton={
+                  <PermissionGate entity={config.entity} action="create">
+                    <CrudMobileAddButton label="Thêm" onClick={handleAdd} />
+                  </PermissionGate>
+                }
+                filterButton={
+                  hasFilterSheet ? (
+                    <QuickFilterSheet
+                      activeCount={activeQuickFilters + (filter?.activeCount ?? 0)}
+                      onClearAll={clearAllFilters}
+                      onApply={filter?.apply}
+                      triggerClassName="h-8 gap-1 px-2.5 text-[13px] [&_svg]:size-3.5"
+                    >
+                      {filterSheetBody}
+                    </QuickFilterSheet>
+                  ) : undefined
+                }
+                extraButton={config.renderMobileToolbarExtra?.(toolbarCtx)}
+                columns={config.columns}
+                sortBy={sortBy}
+                sortDir={sortDir}
+                onSortChange={handleSortChange}
+                quickFilters={visibleQuickFilters}
+                getQuickValue={(key) => searchParams.get(key) ?? ''}
+                onClearQuick={(key) => handleQuickFilterChange(key, '')}
+                onClearAll={clearAllFilters}
+                total={data?.total}
+                unitLabel={config.unitLabel}
+                loading={isLoading}
+              />
+            ) : undefined
+          }
           sortBy={sortBy}
           sortDir={sortDir}
           onSortChange={handleSortChange}
@@ -367,21 +442,13 @@ function CrudListContent<T extends CrudRecord>({
 
               {/*  Khổ hẹp: mọi ô lọc dọn vào tờ trượt, hàng công cụ còn một dòng.
                    Cùng khuôn với bốn màn Thu mua và cụm Nghỉ phép. */}
-              {(quickFilterSelects.length > 0 || config.filterConfig) && (
+              {hasFilterSheet && (
                 <QuickFilterSheet
                   activeCount={activeQuickFilters + (filter?.activeCount ?? 0)}
-                  onClearAll={() => {
-                    for (const qf of config.quickFilters ?? []) handleQuickFilterChange(qf.key, '')
-                    filter?.reset()
-                  }}
+                  onClearAll={clearAllFilters}
                   onApply={filter?.apply}
                 >
-                  {quickFilterSelects.map((qf) => (
-                    <QuickFilterField key={qf.key} label={qf.label}>
-                      {qf.node}
-                    </QuickFilterField>
-                  ))}
-                  {config.filterConfig && <AdvancedFilterSection />}
+                  {filterSheetBody}
                 </QuickFilterSheet>
               )}
 

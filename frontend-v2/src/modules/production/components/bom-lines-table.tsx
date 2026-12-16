@@ -1,65 +1,17 @@
-import { TriangleAlert } from 'lucide-react'
 import { useMemo } from 'react'
-import { Link } from 'react-router-dom'
 
-import { BOM_SUPPLIER_CODE } from '@/shared/constants/statuses'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
-import { cn } from '@/shared/utils/cn'
 import type { BomLine } from '../types/bom'
-import { getBomRoleStyle, isBlankDecimal } from '../utils/bom-display'
-import { componentBomHref } from '../utils/bom-links'
+import { isBlankDecimal } from '../utils/bom-display'
 import { BomDecimalCell } from './bom-decimal-cell'
+import { BomLineCard } from './bom-line-card'
+import { ComponentCode, RoleBadge, Supplier } from './bom-line-parts'
+import { pinText, sameText } from '../utils/bom-line-text'
 
 interface BomLinesTableProps {
   lines: BomLine[]
   /** Số dòng (`line_no`) đang có cảnh báo riêng; gắn dấu cạnh vai của dòng đó. */
   warnedLineNos: ReadonlySet<number>
-}
-
-function RoleBadge({ line, warned }: { line: BomLine; warned: boolean }) {
-  const { icon: Icon, className } = getBomRoleStyle(line.line_role)
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium', className)}>
-        <Icon className="size-3.5 shrink-0" aria-hidden />
-        {line.line_role_label}
-      </span>
-      {warned && <TriangleAlert className="size-3.5 shrink-0 text-warning" aria-label={`Dòng ${line.line_no} có cảnh báo`} />}
-    </span>
-  )
-}
-
-function ComponentCode({ line }: { line: BomLine }) {
-  if (!line.component_code) {
-    return (
-      <span className="italic text-muted-foreground">
-        {line.component_text || 'chưa có mã'}
-        {line.component_text ? ' (chưa có mã)' : ''}
-      </span>
-    )
-  }
-  const href = componentBomHref(line)
-  if (!href) return <span className="font-medium">{line.component_code}</span>
-  return (
-    <Link to={href} className="font-medium text-primary hover:underline" title="Mở bản ruột của mã này" onClick={(e) => e.stopPropagation()}>
-      {line.component_code} ↗
-    </Link>
-  )
-}
-
-/** Bên lo: bên mình là mặc định nên chữ nhạt; khách / nơi gia công lo thì đậm lên để không bỏ sót. */
-function Supplier({ line }: { line: BomLine }) {
-  const own = line.supplied_by === BOM_SUPPLIER_CODE.OWN || line.supplied_by === BOM_SUPPLIER_CODE.UNSET
-  return <span className={own ? 'text-muted-foreground' : 'font-medium'}>{line.supplied_by_label}</span>
-}
-
-/** Bản ghim của thành phần và mã cùng ruột (tên do máy chủ trả, BE-10); máy chủ cũ chưa trả tên thì hiện số id. */
-function pinText(line: BomLine): string {
-  return line.component_bom_id ? `Ghim bản ${line.component_bom_code || `#${line.component_bom_id}`}` : ''
-}
-function sameText(line: BomLine): string {
-  if (!line.same_as_product_id) return ''
-  return `Cùng ruột ${line.same_as_product_code || `#${line.same_as_product_id}`}${line.same_as_product_name ? ` · ${line.same_as_product_name}` : ''}`
 }
 
 function PinAndSameAs({ line }: { line: BomLine }) {
@@ -122,24 +74,7 @@ export function BomLinesTable({ lines, warnedLineNos }: BomLinesTableProps) {
         idColumn={false}
         emptyMessage="Bản này chưa có dòng nào."
         storageKey="production.bom-lines-v2"
-        mobileCard={(l) => (
-          <div className="space-y-1 text-sm">
-            <div className="flex items-center justify-between gap-2">
-              <RoleBadge line={l} warned={warnedLineNos.has(l.line_no)} />
-              <span className="font-medium"><BomDecimalCell value={l.qty} suffix={l.unit_name} /></span>
-            </div>
-            <div className="break-words">
-              <ComponentCode line={l} />
-              {l.component_name && <span className="text-muted-foreground"> · {l.component_name}</span>}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {l.supplied_by_label} · {l.qty_basis_label}
-              {!isBlankDecimal(l.loss_pct) && <> · hao hụt <BomDecimalCell value={l.loss_pct} />%</>}
-            </p>
-            {(pinText(l) || sameText(l)) && <p className="text-xs text-muted-foreground">{[pinText(l), sameText(l)].filter(Boolean).join(' · ')}</p>}
-            {l.note && <p className="break-words text-xs text-muted-foreground">{l.note}</p>}
-          </div>
-        )}
+        mobileCard={(l) => <BomLineCard line={l} warned={warnedLineNos.has(l.line_no)} />}
       />
     </section>
   )

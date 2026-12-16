@@ -85,11 +85,11 @@ export function BomHeaderForm({ bom, header, onChange, onInvalid, options, disab
             <Link to={`${appRoutes.production.productDetail(bom.product_id)}?tab=bom`} className="text-primary hover:underline">{bom.product_code} · {bom.product_name}</Link>
           </ReadOnlyValue>
         </Field>
-        <Field label="Nơi làm">
-          {scopeLocked ? <ReadOnlyValue>{bom.processor_name || 'Dùng chung'}</ReadOnlyValue> : options.canProcessors ? (
-            <SearchSelect ariaLabel="Nơi làm" value={header.processor_id ? String(header.processor_id) : ''} options={withCurrent(options.processorOptions, header.processor_id, bom.processor_name)} disabled={disabled} clearable placeholder="Dùng chung"
+        <Field label="Làm tại">
+          {scopeLocked ? <ReadOnlyValue>{bom.processor_name || 'Làm trong nhà'}</ReadOnlyValue> : options.canProcessors ? (
+            <SearchSelect ariaLabel="Làm tại" value={header.processor_id ? String(header.processor_id) : ''} options={withCurrent(options.processorOptions, header.processor_id, bom.processor_name)} disabled={disabled} clearable placeholder="Làm trong nhà"
               onChange={(v) => onChange({ processor_id: v === '' ? null : Number(v) })} />
-          ) : <NoPermission text={bom.processor_name || 'Dùng chung'} />}
+          ) : <NoPermission text={bom.processor_name || 'Làm trong nhà'} />}
         </Field>
         <Field label="Mục đích">
           {scopeLocked ? <ReadOnlyValue>{bom.purpose_label}</ReadOnlyValue> : (

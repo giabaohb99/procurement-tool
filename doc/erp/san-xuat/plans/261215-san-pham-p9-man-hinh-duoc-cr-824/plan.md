@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 0.2 | 15/12/2026 | anh Được (NSU231) | Nháp; đã sửa theo [rà cổng 2](reports/ra-ke-hoach-cong-2.md) (B1 đến B6, 18 điểm nên sửa, gợi ý) | duoc-CR-824-san-pham-p9-man-hinh |
 
-Trạng thái kế hoạch: **chưa làm** (nhánh `feature-product`; số CR đã giữ chỗ ở `change-log.md`, commit `c915cdc54`). Anh Được nói ngày 15/12/2026
+Trạng thái kế hoạch: **đang làm**; đợt 3a (phần máy chủ: BE-1, BE-5 xuất, BE-6, BE-7) **xong 16/12/2026**, đợt 3b (giao diện: hai cột và lọc danh sách mã, tab Tệp thiết kế chứng nhận, màn Mã nhà cung cấp gộp màn duyệt, nhãn nhật ký, ẩn khối Hoạt động, ba nút Xuất Excel) **xong 16/12/2026, chờ rà mã**; đợt 2a (B05 danh sách định mức, B06 tab Dùng ở đâu, BE-5 bốn lọc, BE-8) **xong 16/12/2026**, đợt 2b (B08 so hai bản, B04 phiếu in, B12 nơi được phép) **xong 16/12/2026**; trước đó **chưa làm** (nhánh `feature-product`; số CR đã giữ chỗ ở `change-log.md`, commit `c915cdc54`). Anh Được nói ngày 15/12/2026
 *plan xong code luôn*: miễn bản phác HTML cho CR này (quyết 16), thay bằng mốc duyệt ảnh sau khung đợt 1a.
 
 Căn cứ: [02 báo cáo và bộ lọc](../../san-pham/02-bao-cao-va-bo-loc.md) B04 đến B13, B15; [api.md](../../tai-lieu-ky-thuat/api.md); việc *để P9* ở phase 02 của
@@ -56,13 +56,13 @@ Anh Được cho phép làm **backend nhỏ cần cho P9** trong CR-824: chỉ *
 | **BE-2** | Khóa lạc quan cho dòng định mức: chi tiết bản trả thêm `updated_by`, `updated_by_name`, `lines_signature`; `PUT .../lines` nhận `expected_signature` tùy chọn, lệch thì 409 câu nêu người và giờ; lưu dòng đặt `updated_at` tường minh | **Đợt 1b** | Có (1a) | 0,75 ngày |
 | **BE-9** | API pháp lý trả thêm tên: phạm vi (`brand_name`, `company_name`, `supplier_name`, `product_code`, `product_name`), bên (`company_name`, `supplier_name`), giấy (`supplier_name`) | **Đợt 1c** | Có (1a) | 0,5 ngày |
 | BE-10 | Dòng định mức trả thêm `same_as_product_code`, `same_as_product_name`, `component_bom_code` | 1b (không chặn: thiếu thì ô hiện số id) | Có (1a) | 0,25 ngày |
-| BE-1 | `GET /api/products` thêm `include=bom,legal`: `has_active_bom`, `legal_display` + nhãn (chỉ khi có `legal_name.read`), lọc `has_active_bom` | Đợt 3 phần D1 (tạm dùng `legal_status_label`) | Chưa giao | 1 ngày |
+| BE-1 | `GET /api/products` thêm `include=bom,legal`: `has_active_bom`, `legal_display` + nhãn (chỉ khi có `legal_name.read`), lọc `has_active_bom` (**xong 3a**) | Đợt 3 phần D1 (tạm dùng `legal_status_label`) | Có (3a) | 1 ngày |
 | BE-3 | `GET /api/legal-records` một dòng một hồ sơ, đủ lọc B10, `/export` | Không (1c làm danh sách theo tên) | Chưa giao | 1 ngày |
 | BE-4 | `/api/legal-documents/expiring` thêm `processor_id`, `brand_id`, `q`, `exclude_doc_type` (chỉ thêm; hợp đồng 18 khóa giữ, bài cr819) | Không | Chưa giao | 0,5 ngày |
-| BE-5 | `GET /api/boms` thêm bốn lọc B05; `GET /api/boms/export` | Đợt 2 (ô lọc nâng cao), đợt 3 (xuất) | Chưa giao | 1 ngày |
-| BE-6 | `GET /api/product-supplier-codes/export` (`bom.export` hoặc `supplier.export`) | Đợt 3 | Chưa giao | 0,25 ngày |
-| BE-7 | Xuất danh mục Sản phẩm nhận bộ lọc kể cả `item_role` (khối `product` ở `export_log/registry.py` ghim 0, 1, 2) | Đợt 3 | Chưa giao | 0,5 ngày |
-| BE-8 | Dòng `where-used` thêm `processor_name`, `unit_name` | Đợt 2 (không chặn) | Chưa giao | 0,25 ngày |
+| BE-5 | `GET /api/boms` thêm bốn lọc B05 (`item_role`, `has_unnamed_lines`, `is_revision`, `updated_from`/`updated_to`; **xong 2a**); `GET /api/boms/export` (**xong 3a**) | Đợt 2 (ô lọc nâng cao), đợt 3 (xuất) | Lọc: có (2a) | 1 ngày |
+| BE-6 | `GET /api/product-supplier-codes/export` (`bom.export` hoặc `supplier.export`) (**xong 3a**) | Đợt 3 | Có (3a) | 0,25 ngày |
+| BE-7 | Xuất danh mục Sản phẩm nhận bộ lọc kể cả `item_role`: đường mới `GET /api/products/export` (khối `product` ở `export_log/registry.py` vẫn ghim 0, 1, 2 cho màn Xuất dữ liệu chung) (**xong 3a**) | Đợt 3 | Có (3a) | 0,5 ngày |
+| BE-8 | Dòng `where-used` thêm `processor_name`, `unit_name` (**xong 2a**) | Đợt 2 (không chặn) | Có (2a) | 0,25 ngày |
 
 Nợ BE (rà 1c): gia hạn giấy chỉ đòi `legal_name.create` dù ngưng giấy cũ; hỏi chủ CR-812 (xem phase-03). Không xin: ô chọn tên pháp lý rút gọn cho `product.read`; tra ngược nhiều tầng; xuất B12; trả lỗi 400 có cấu trúc (422 đã có `details[].loc`). Giới hạn chưa sửa:
 FastAPI gửi `Decimal` thành **số JSON** (`0.1`, `1e-07`, `1000000000000.0`), giá trị trên 15 chữ số có nghĩa bị làm tròn ngay ở đường đọc; số thật của phòng dưới

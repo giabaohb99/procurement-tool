@@ -18,6 +18,8 @@ export const AUDIT_LOG_FILTER_FIELDS: FilterFieldDefinition[] = [
       { value: 'setting', label: 'Cấu hình hệ thống (setting)' },
       { value: 'document', label: 'Văn bản (document)' },
       { value: 'ticket', label: 'Phiếu hỗ trợ (ticket)' },
+      { value: 'bom', label: 'Định mức (bom)' },
+      { value: 'legal_name', label: 'Tên pháp lý (legal_name)' },
     ],
   },
   {

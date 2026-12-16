@@ -561,11 +561,22 @@ export const appRoutes = {
     /** Phân loại vật tư / bao bì / nguyên liệu. */
     itemGroups: '/production/item-groups',
     itemGroupDetail: (id: number | string) => `/production/item-groups/${id}`,
-    /** Màn Duyệt mã nhà cung cấp (duoc-CR-817): cặp mã chờ duyệt của mọi sản phẩm. */
+    /** Màn Mã nhà cung cấp (duoc-CR-824, B13): cặp mã của mọi sản phẩm, gộp màn Duyệt của CR-817. */
+    supplierCodes: '/production/supplier-codes',
+    /** Đường CŨ của màn Duyệt (duoc-CR-817), còn để link cũ không chết: chuyển về `supplierCodesPending`. */
     supplierCodeApproval: '/production/supplier-codes/pending',
+    /** Màn Mã nhà cung cấp mở sẵn bộ lọc Chờ duyệt (đích của đường cũ). */
+    supplierCodesPending: '/production/supplier-codes?status=1',
     /** Định mức sản phẩm (duoc-CR-824): trang một bản. Danh sách bản (B05) và so hai bản làm ở đợt sau. */
     boms: '/production/boms',
     bomDetail: (id: number | string) => `/production/boms/${id}`,
+    /** So hai bản định mức (duoc-CR-824, B08): `a` là bản cũ, `b` là bản mới. Đứng TRƯỚC `/:id` về nghĩa, router xếp đường tĩnh trên đường có tham số. */
+    bomCompare: '/production/boms/compare',
+    bomCompareOf: (a: number | string, b: number | string) => `/production/boms/compare?a=${a}&b=${b}`,
+    /** Phiếu in một bản định mức (B04), đứng NGOÀI khung phân hệ; cổng quyền `bom.print` ở `print-route-access.ts`. `levels=1|all`, `qty` chỉ dùng khi `all`. */
+    bomPrint: (id: number | string) => `/print/production/boms/${id}`,
+    /** Nơi gia công được phép làm tên pháp lý nào (B12). */
+    allowedProcessors: '/production/allowed-processors',
     /** Tên pháp lý (duoc-CR-824, đợt 1c): danh sách (có tab *Giấy sắp hết hạn* ở `?view=expiring`) và trang một tên (`#record-<id>` cuộn tới hồ sơ). */
     legalNames: '/production/legal-names',
     legalNameDetail: (id: number | string) => `/production/legal-names/${id}`,

@@ -157,6 +157,15 @@ export const router = createBrowserRouter([
             errorElement: <RouteErrorPage />,
           },
           {
+            //  duoc-CR-824 (đợt 2b, B04): phiếu in một bản định mức.
+            path: appRoutes.production.bomPrint(':id'),
+            lazy: guardedPrintLazy(appRoutes.production.bomPrint(':id'), async () => {
+              const { BomPrintPage } = await import('@/modules/production/pages/bom-print-page')
+              return BomPrintPage
+            }),
+            errorElement: <RouteErrorPage />,
+          },
+          {
             path: appRoutes.finance.paymentRequestPrint(':id'),
             lazy: guardedPrintLazy(appRoutes.finance.paymentRequestPrint(':id'), async () => {
               const { PaymentRequestPrintPage } = await import('@/modules/finance/pages/payment-request-print-page')

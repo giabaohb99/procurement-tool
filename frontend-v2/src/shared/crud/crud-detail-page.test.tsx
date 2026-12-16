@@ -313,3 +313,17 @@ describe('CrudDetailPage — canEditItem và nút riêng', () => {
     expect(await screen.findByRole('button', { name: 'Lưu' })).toBeInTheDocument()
   })
 })
+
+/** duoc-CR-824 (đợt 3b): `hideActivity` ẩn khối dấu vết ở trang chi tiết; không khai thì vẫn hiện như mọi danh mục. */
+describe('CrudDetailPage: hideActivity', () => {
+  it('mặc định vẫn có khối dấu vết', async () => {
+    build('/hr/leave-types/5')
+    expect(await screen.findByText('dấu vết')).toBeInTheDocument()
+  })
+
+  it('bật hideActivity thì không vẽ khối dấu vết', async () => {
+    build('/hr/leave-types/5', { ...CONFIG, hideActivity: true })
+    await screen.findByLabelText(/Tên loại nghỉ/)
+    expect(screen.queryByText('dấu vết')).toBeNull()
+  })
+})

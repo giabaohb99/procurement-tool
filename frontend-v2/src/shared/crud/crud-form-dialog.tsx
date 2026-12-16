@@ -14,6 +14,7 @@ import {
 } from '@/shared/ui/dialog'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { DeleteConfirmButton } from '@/shared/ui/delete-confirm-button'
+import { cn } from '@/shared/utils/cn'
 import { CrudFormFields } from './crud-form-fields'
 import { buildFormDefaults, toApiPayload } from './field-values'
 import { resolveFormFields } from './resolve-form-fields'
@@ -122,7 +123,15 @@ export function CrudFormDialog<T extends CrudRecord>({
             isReadonly={(field) => isEditing && Boolean(field.readonlyOnEdit)}
           />
 
-          <DialogFooter className="pt-2">
+          <DialogFooter
+            className={cn(
+              'pt-2',
+              //  duoc-CR-833: khổ điện thoại hộp dài hơn màn, hai nút nằm cuối form phải cuộn mới thấy — ghim chân hộp
+              //  dính đáy màn, hai nút cùng một hàng. Tự nguyện: danh mục khác giữ nguyên.
+              config.mobileStickyFooter &&
+                'max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:-mb-6 max-sm:flex-row max-sm:rounded-b-lg max-sm:border-t max-sm:bg-background max-sm:px-6 max-sm:py-3 max-sm:[&>button]:flex-1',
+            )}
+          >
             {/* Danh mục sửa bằng popup (`openFormOnRowClick`) không có trang chi tiết,
                 nên không bật cờ này thì người dùng KHÔNG có chỗ nào để xóa dòng. */}
             {isEditing && item && config.deleteInForm && (

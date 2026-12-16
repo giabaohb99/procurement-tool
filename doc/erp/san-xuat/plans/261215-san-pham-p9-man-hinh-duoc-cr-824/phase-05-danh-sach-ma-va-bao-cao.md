@@ -75,13 +75,15 @@ Khổ 390: thẻ như màn duyệt CR-817 (`supplier-code-card.tsx`).
 
 ## 6. Việc làm
 
-- [ ] D1 hai cột + lọc (sau BE-1)
-- [ ] Tab tệp của mã
-- [ ] Màn B13 gộp màn duyệt, chuyển hướng
-- [ ] B15 nhãn và lối tắt
-- [ ] `hideActivity`
-- [ ] Ba nút xuất (sau BE-5, BE-6, BE-7)
-- [ ] Bài kiểm mục 5; ba cổng; chạy thêm `src/shared/crud`, `src/modules/system`
+- [x] Backend 3a (16/12/2026): BE-1, BE-5 xuất, BE-6, BE-7, bài kiểm hợp đồng và ca MySQL
+- [x] D1 hai cột + lọc (BE-1 đã có) (3b, 16/12/2026)
+- [x] Tab tệp của mã (3b)
+- [x] Màn B13 gộp màn duyệt, chuyển hướng (3b)
+- [x] B15 nhãn (bom, legal_name, giấy tờ pháp lý) và đường mở bản ghi; KHÔNG thêm mục menu *Nhật ký Sản phẩm* vì màn nhật ký chỉ lọc MỘT đối tượng, mà nhật ký Sản phẩm trải trên nhiều đối tượng (3b)
+- [x] `hideActivity` (3b)
+- [x] Ba nút xuất (xuất mã dùng `GET /api/products/export`, không dùng `export/csv`) (3b)
+- [x] Bài kiểm mục 5; ba cổng; chạy thêm `src/shared/crud`, `src/modules/system` (3b)
+- [ ] Rà mã sau lập trình (agent khác); bài HDSD đợt 3 và sửa tên mục *Duyệt mã nhà cung cấp* ở `chuc-nang/17` và bài CR-820
 
 ## 7. Xong khi
 

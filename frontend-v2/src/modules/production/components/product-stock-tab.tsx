@@ -8,43 +8,15 @@ import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { useStockBalances } from '@/modules/inventory/hooks/use-stock-balances'
 import { formatBrandName } from '@/modules/inventory/utils/stock-brand'
 import { buildScopeNotice } from '@/modules/inventory/utils/stock-scope'
-import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { TONE_CLASS, type StatusTone } from '@/shared/ui/status-tone'
-import { cn } from '@/shared/utils/cn'
 import { formatMoney, formatQuantity } from '@/shared/utils/format-money'
+import { ProductTabHeader } from './product-tab-header'
+import { PRODUCT_TAB_PRIMARY_BUTTON_CLASS } from './product-tab-header-style'
 import { ProductTabMessage, ProductTabSection } from './product-tab-section'
+import { ConditionBadge, StockBalanceCard, WarehouseText, type StockRow } from './stock-balance-card'
 
 /** Số dòng tồn tối đa hiện ở tab; một mã nằm ở nhiều kho x thương hiệu x tình trạng x lô vẫn hiếm khi tới ngần này. */
 const PAGE_SIZE = 100
-
-/** Màu nhãn tình trạng hàng theo MÃ (nhãn chữ do máy chủ trả): thường xanh lá, lỗi đỏ, thu hồi / chờ kiểm là hàng chờ xử lý. */
-function conditionTone(condition: number): StatusTone {
-  if (condition === STOCK_CONDITION_CODE.NORMAL) return 'done'
-  if (condition === STOCK_CONDITION_CODE.DEFECT) return 'danger'
-  return 'pending'
-}
-
-type StockRow = NonNullable<ReturnType<typeof useStockBalances>['data']>['items'][number]
-
-function ConditionBadge({ row }: { row: StockRow }) {
-  return (
-    <Badge variant="outline" className={cn('border-transparent', TONE_CLASS[conditionTone(row.condition)])}>
-      {row.condition_label || row.condition}
-    </Badge>
-  )
-}
-
-/** Kho vật lý › kho con; kho cũ chưa xếp ba cấp chỉ có tên kho con. */
-function WarehouseText({ row }: { row: StockRow }) {
-  if (!row.site_name) return <span className="font-medium">{row.warehouse_name || '—'}</span>
-  return (
-    <span>
-      <span className="font-medium">{row.site_name}</span>
-      <span className="text-muted-foreground"> › {row.warehouse_name || '—'}</span>
-    </span>
-  )
-}
 
 /**
  * Hàng **dùng được** theo đúng luật ngăn của màn Tồn kho (máy chủ trả `bucket`, bản rà tích hợp N3 ngày 16/12/2026): không tính hàng
@@ -78,7 +50,7 @@ export function ProductStockTab({ productId }: { productId: number }) {
   const { can } = usePermission()
   const canRead = can('stock', 'read')
   const canSeeValue = can('stock_value', 'read')
-  const { data, isLoading, isError, refetch } = useStockBalances(
+  const { data, isLoading, isError, isFetching, refetch } = useStockBalances(
     { product_id: productId, has_stock: 1, page_size: PAGE_SIZE },
     { enabled: canRead && productId > 0 },
   )
@@ -136,6 +108,37 @@ export function ProductStockTab({ productId }: { productId: number }) {
             <Link to={appRoutes.inventory.stock}>Mở màn Tồn kho</Link>
           </Button>
         }
+        //  Khổ điện thoại (thẻ): MỘT hàng gọn thay cho toolbar + toolbarEnd mặc định (duoc-CR-836).
+        mobileToolbar={
+          <ProductTabHeader
+            title={
+              list.length > 0 ? (
+                <>
+                  <span className="text-xs font-normal text-muted-foreground">Tổng tồn</span>{' '}
+                  <span className="tabular-nums">{formatQuantity(sum(list))} {unit}</span>
+                </>
+              ) : (
+                'Tồn kho'
+              )
+            }
+            subtitle={
+              list.length > 0 && (hasOther || (data?.total ?? list.length) > list.length) ? (
+                <>
+                  {hasOther && <>gồm cả hàng chưa dùng được; dùng được {formatQuantity(sum(usable))} {unit}</>}
+                  {hasOther && (data?.total ?? list.length) > list.length && '. '}
+                  {(data?.total ?? list.length) > list.length && <>Hiện {list.length} / {data?.total} dòng đầu</>}
+                </>
+              ) : undefined
+            }
+            onRefresh={() => void refetch()}
+            refreshing={isFetching}
+            actions={
+              <Button asChild size="sm" variant="outline" className={PRODUCT_TAB_PRIMARY_BUTTON_CLASS}>
+                <Link to={appRoutes.inventory.stock}>Mở màn Tồn kho</Link>
+              </Button>
+            }
+          />
+        }
         columns={columns}
         rows={rows}
         getRowId={(r) => r.id}
@@ -146,20 +149,7 @@ export function ProductStockTab({ productId }: { productId: number }) {
         emptyMessage={buildScopeNotice(data?.scope_message) ?? 'Mã này hiện không còn tồn ở kho nào.'}
         storageKey="production.product-stock"
         onRefresh={() => void refetch()}
-        mobileCard={(r) => (
-          <div className="space-y-1 text-sm">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-medium"><WarehouseText row={r} /></span>
-              <span className="tabular-nums">{formatQuantity(r.qty)} {r.unit_name}</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <ConditionBadge row={r} />
-              <span>{formatBrandName(r.brand_name)}</span>
-              {r.lot_no && <span>Lô {r.lot_no}</span>}
-              {showValue && <ValueText row={r} />}
-            </div>
-          </div>
-        )}
+        mobileCard={(r) => <StockBalanceCard row={r} showValue={showValue} />}
       />
     </ProductTabSection>
   )

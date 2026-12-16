@@ -9,30 +9,42 @@ function allow(...grants: Array<[PermissionEntity, PermissionAction]>): CanFn {
   return (entity, action) => grants.some(([e, a]) => e === entity && a === action)
 }
 
-const APPROVAL_LABEL = 'Duyệt mã nhà cung cấp'
+const SUPPLIER_CODE_LABEL = 'Mã nhà cung cấp'
 const labels = (can: CanFn) => visibleNavItems(productionModule, can).map((item) => item.label)
 
-describe('production module menu (duoc-CR-817)', () => {
-  it('hides the supplier code approval entry from someone without product.approve', () => {
-    const can = allow(['product', 'read'], ['product', 'write'])
-    expect(labels(can)).not.toContain(APPROVAL_LABEL)
+describe('production module menu: Mã nhà cung cấp (duoc-CR-817, gộp màn duyệt ở duoc-CR-824 đợt 3b)', () => {
+  it('ẩn mục khỏi người chỉ có product.approve hay product.read (không có bom.read lẫn supplier.read)', () => {
+    expect(labels(allow(['product', 'read'], ['product', 'write']))).not.toContain(SUPPLIER_CODE_LABEL)
+    expect(labels(allow(['product', 'approve']))).not.toContain(SUPPLIER_CODE_LABEL)
   })
 
-  it('shows the approval entry to someone holding product.approve and opens the route', () => {
+  it('hiện mục với bom.read HOẶC supplier.read, kể cả người không có product.approve', () => {
+    expect(labels(allow(['bom', 'read']))).toContain(SUPPLIER_CODE_LABEL)
+    expect(labels(allow(['supplier', 'read']))).toContain(SUPPLIER_CODE_LABEL)
+  })
+
+  it('gõ thẳng màn gộp hay đường cũ /pending không có quyền thì bị chặn (gác điều hướng mặc định mở)', () => {
     const can = allow(['product', 'read'], ['product', 'approve'])
-    expect(labels(can)).toContain(APPROVAL_LABEL)
-    expect(canAccessRoute(productionModule, appRoutes.production.supplierCodeApproval, can)).toBe(true)
-  })
-
-  it('blocks a typed-in URL of the approval screen for someone without product.approve (nav gating fails open without the entry)', () => {
-    const can = allow(['product', 'read'], ['supplier', 'read'])
+    expect(canAccessRoute(productionModule, appRoutes.production.supplierCodes, can)).toBe(false)
     expect(canAccessRoute(productionModule, appRoutes.production.supplierCodeApproval, can)).toBe(false)
     expect(canAccessRoute(productionModule, appRoutes.production.products, can)).toBe(true)
   })
 
-  it('registers a route for the approval screen and keeps the module closed with no related key', () => {
-    expect(productionModule.routes.map((route) => route.path)).toContain(appRoutes.production.supplierCodeApproval)
+  it('có quyền đọc thì vào được cả màn gộp lẫn đường cũ', () => {
+    const can = allow(['supplier', 'read'])
+    expect(canAccessRoute(productionModule, appRoutes.production.supplierCodes, can)).toBe(true)
+    expect(canAccessRoute(productionModule, appRoutes.production.supplierCodeApproval, can)).toBe(true)
+  })
+
+  it('đăng ký route màn gộp và đường cũ; mô-đun vẫn đóng với người không có khóa liên quan', () => {
+    const paths = productionModule.routes.map((route) => route.path)
+    expect(paths).toContain(appRoutes.production.supplierCodes)
+    expect(paths).toContain(appRoutes.production.supplierCodeApproval)
     expect(canOpenModule(productionModule, allow(['stock', 'read']))).toBe(false)
+  })
+
+  it('không còn mục Duyệt mã nhà cung cấp riêng', () => {
+    expect(productionModule.nav.map((n) => n.label)).not.toContain('Duyệt mã nhà cung cấp')
   })
 })
 
@@ -44,10 +56,8 @@ describe('production module: trang bản định mức (duoc-CR-824)', () => {
     expect(canAccessRoute(productionModule, bomUrl, can)).toBe(false)
   })
 
-  it('có bom.read thì vào được; mục gác là mục ẩn (không vẽ trên menu)', () => {
-    const can = allow(['bom', 'read'])
-    expect(canAccessRoute(productionModule, bomUrl, can)).toBe(true)
-    expect(productionModule.nav.find((n) => n.path === appRoutes.production.boms)?.hidden).toBe(true)
+  it('có bom.read thì vào được trang bản', () => {
+    expect(canAccessRoute(productionModule, bomUrl, allow(['bom', 'read']))).toBe(true)
   })
 
   it('đã đăng ký route /production/boms/:id', () => {
@@ -94,3 +104,54 @@ describe('production module: màn Tên pháp lý (duoc-CR-824, đợt 1c)', () =
     expect(canAccessRoute(productionModule, appRoutes.production.products, can)).toBe(true)
   })
 })
+
+describe('production module: màn Định mức (duoc-CR-824, đợt 2a, B05)', () => {
+  const listUrl = appRoutes.production.boms
+
+  it('mục menu Định mức hiện (không ẩn) và chỉ với bom.read', () => {
+    expect(labels(allow(['bom', 'read']))).toContain('Định mức')
+    expect(labels(allow(['product', 'read'], ['legal_name', 'read']))).not.toContain('Định mức')
+    expect(productionModule.nav.find((n) => n.path === listUrl)?.hidden).toBeFalsy()
+  })
+
+  it('gõ thẳng /production/boms không có bom.read thì bị chặn (gác điều hướng mặc định mở), có quyền ghi / xuất cũng không thay quyền đọc', () => {
+    expect(canAccessRoute(productionModule, listUrl, allow(['product', 'read'], ['bom', 'write'], ['bom', 'export']))).toBe(false)
+    expect(canAccessRoute(productionModule, listUrl, allow(['bom', 'read']))).toBe(true)
+  })
+
+  it('đã đăng ký route danh sách cạnh route trang bản; mục Sản phẩm & Vật tư không còn giành đường /production/boms', () => {
+    const paths = productionModule.routes.map((r) => r.path)
+    expect(paths).toContain(listUrl)
+    expect(paths).toContain(`${listUrl}/:id`)
+    expect(productionModule.nav.find((n) => n.path === appRoutes.production.products)?.matchPaths ?? []).not.toContain(listUrl)
+  })
+})
+
+describe('production module: So hai bản, Nơi được phép (duoc-CR-824, đợt 2b)', () => {
+  const compareUrl = appRoutes.production.bomCompareOf(1, 2)
+  const allowedUrl = appRoutes.production.allowedProcessors
+
+  it('gõ thẳng /production/boms/compare không có bom.read thì bị chặn (cùng gác tiền tố với mục Định mức), có bom.print cũng không thay quyền đọc', () => {
+    expect(canAccessRoute(productionModule, compareUrl, allow(['product', 'read'], ['bom', 'print']))).toBe(false)
+    expect(canAccessRoute(productionModule, compareUrl, allow(['bom', 'read']))).toBe(true)
+  })
+
+  it('mục Nơi được phép hiện với bom.read HOẶC legal_name.read, ẩn khi thiếu cả hai', () => {
+    expect(labels(allow(['bom', 'read']))).toContain('Nơi được phép')
+    expect(labels(allow(['legal_name', 'read']))).toContain('Nơi được phép')
+    expect(labels(allow(['product', 'read'], ['bom', 'write'], ['legal_name', 'write']))).not.toContain('Nơi được phép')
+  })
+
+  it('gõ thẳng /production/allowed-processors không có quyền nào trong hai thì bị chặn', () => {
+    expect(canAccessRoute(productionModule, allowedUrl, allow(['product', 'read'], ['supplier', 'read']))).toBe(false)
+    expect(canAccessRoute(productionModule, allowedUrl, allow(['legal_name', 'read']))).toBe(true)
+    expect(canAccessRoute(productionModule, allowedUrl, allow(['bom', 'read']))).toBe(true)
+  })
+
+  it('đã đăng ký route so hai bản và route nơi được phép', () => {
+    const paths = productionModule.routes.map((r) => r.path)
+    expect(paths).toContain(appRoutes.production.bomCompare)
+    expect(paths).toContain(allowedUrl)
+  })
+})
+

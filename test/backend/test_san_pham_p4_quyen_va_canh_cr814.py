@@ -81,12 +81,13 @@ def test_every_bom_route_has_vietnamese_docstring_tag_and_stays_in_its_module(fk
     from app.core.route_iter import api_routes
     from app.main import app
     routes = [r for r in api_routes(app) if r.path.startswith("/api/boms") or r.path.endswith("/card")]
-    assert len(routes) == 15, [r.path for r in routes]      # 13 của P4 + in, xuất một bản (duoc-CR-816)
+    assert len(routes) == 16, [r.path for r in routes]      # 13 của P4 + in, xuất một bản (duoc-CR-816) + xuất danh sách (duoc-CR-824 BE-5)
     for r in routes:
         doc = (r.endpoint.__doc__ or "").strip()
         assert "bom" in r.tags and len(doc.splitlines()[0]) > 15 and re.search(r"Quyền `(bom|product)\.\w+`", doc), r.path
     paths = [r.path for r in routes if r.methods and "GET" in r.methods and r.path.startswith("/api/boms")]
     assert paths.index("/api/boms/where-used") < paths.index("/api/boms/{bom_id}")                          # khai trước /{id}
+    assert paths.index("/api/boms/export") < paths.index("/api/boms/{bom_id}")
 
 
 # ── Tên database của script kiểm MySQL ──────────────────────────────────────────

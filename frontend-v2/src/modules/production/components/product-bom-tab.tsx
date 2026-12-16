@@ -53,17 +53,18 @@ export function ProductBomTab({ productId, productLabel }: { productId: number; 
             type="button"
             size="icon"
             variant="outline"
+            className="max-md:size-8"
             title="Tải lại các bản"
             aria-label="Tải lại các bản"
             disabled={isFetching}
             onClick={() => void refetch()}
           >
-            <RotateCw className={isFetching ? 'size-4 animate-spin' : 'size-4'} />
+            <RotateCw className={isFetching ? 'size-4 animate-spin max-md:size-3.5' : 'size-4 max-md:size-3.5'} />
           </Button>
           {canCreate && (
             <>
-              <Button type="button" onClick={() => setCreateOpen(true)}>
-                <Plus className="size-4" />
+              <Button type="button" className="max-md:h-8 max-md:gap-1 max-md:px-2.5 max-md:text-[13px]" onClick={() => setCreateOpen(true)}>
+                <Plus className="size-4 max-md:size-3.5" />
                 Lập bản mới
               </Button>
               <BomCreateDialog

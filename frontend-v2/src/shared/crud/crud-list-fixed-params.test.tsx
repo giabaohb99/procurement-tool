@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -86,5 +86,30 @@ describe('CrudListPage — fixedListParams', () => {
     renderPage(BASE, '/t')
     await waitFor(() => expect(vi.mocked(apiGet)).toHaveBeenCalled())
     expect(lastParams()).not.toHaveProperty('item_role')
+  })
+})
+
+/** duoc-CR-824 (đợt 3b): nút Xuất Excel nhận đúng bộ tham số của danh sách, bỏ phân trang. */
+describe('CrudListPage: renderToolbarExtra nhận listParams', () => {
+  beforeEach(() => vi.mocked(apiGet).mockClear())
+
+  it('listParams có tham số cố định, ô lọc nhanh, thứ tự; không có page, page_size', async () => {
+    const seen: Array<Record<string, unknown>> = []
+    renderPage(
+      {
+        ...BASE,
+        fixedListParams: { item_role: '0,1,2,3,4,5', include: 'bom,legal' },
+        renderToolbarExtra: (ctx) => {
+          seen.push(ctx.listParams)
+          return <span>nút xuất</span>
+        },
+      },
+      '/t?item_role=4&sort_by=name&sort_dir=desc',
+    )
+    expect(await screen.findByText('nút xuất')).toBeInTheDocument()
+    const last = seen.at(-1) ?? {}
+    expect(last).toMatchObject({ item_role: '4', include: 'bom,legal', sort_by: 'name', sort_dir: 'desc' })
+    expect('page' in last).toBe(false)
+    expect('page_size' in last).toBe(false)
   })
 })

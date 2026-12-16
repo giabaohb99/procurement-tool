@@ -280,7 +280,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
 
       {item && config.renderExtra && <div>{config.renderExtra(item)}</div>}
 
-      {Boolean(item?.[idKey]) && item && (
+      {Boolean(item?.[idKey]) && item && !config.hideActivity && (
         <div>
           <AuditTimeline
             entity={config.auditEntity ?? config.entity}
@@ -320,7 +320,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
         {item && config.renderExtra && (
           <div className="px-4 py-4 sm:px-6">{config.renderExtra(item)}</div>
         )}
-        {Boolean(item?.[idKey]) && item && (
+        {Boolean(item?.[idKey]) && item && !config.hideActivity && (
           <FormSection title="Hoạt động">
             <div className="col-span-full">
               <AuditActivityFeed

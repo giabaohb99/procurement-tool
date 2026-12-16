@@ -106,7 +106,7 @@ function CustomsCatalogCard<T extends CrudRecord>({ config, mobileCard }: Custom
           )}
         </div>
         <div className="flex items-center gap-2">
-          {config.renderToolbarExtra?.()}
+          {config.renderToolbarExtra?.({ listParams: {} })}
           <PermissionGate entity={config.entity} action="create">
             <Button type="button" onClick={() => setFormItem(null)}>
               <Plus className="mr-1.5 size-4" /> Thêm {config.unitLabel}

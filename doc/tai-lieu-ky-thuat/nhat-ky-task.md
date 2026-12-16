@@ -191,6 +191,82 @@ Chưa làm: định mức (P7b, chờ phòng Sản xuất chốt sheet nguồn) 
 Mã nguồn: backend/app/modules/production_data_loader/; kế hoạch ở doc/erp/san-xuat/plans/261214-san-pham-p7-script-nap-duoc-cr-822/. Dữ liệu thật và báo cáo lệch nằm ngoài kho mã.
 Commit: nhánh feature-product.
 
+## duoc-CR-824-san-pham-p9-dot-3a | Sản xuất: đợt 3a của P9 phần Sản phẩm, phần máy chủ cho danh sách mã và các nút Xuất Excel
+- status: dang-lam
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** màn danh sách mã cần thêm hai cột Có định mức và Pháp lý, và ba màn (mã, định mức, mã nhà cung cấp) cần nút Xuất Excel đúng bộ lọc đang xem; phần máy chủ phải có trước khi làm giao diện ở đợt 3b.
+
+**Đã làm**
+- Danh sách mã nhận thêm hai tham số tùy chọn: chọn thêm cột có định mức (mã có ít nhất một bản định mức đang hiệu lực) và cột pháp lý chín giá trị tính từ giấy tờ, kèm bộ lọc có định mức hay chưa. Cột pháp lý chỉ có giá trị khi người gọi có quyền đọc tên pháp lý, thiếu quyền thì để trống, không lộ. Tính theo lô cho cả trang, số truy vấn không tăng theo số dòng.
+- Thêm ba đường xuất Excel đúng bộ lọc và thứ tự đang xem, tối đa 5.000 dòng, có ghi nhật ký xuất: danh sách mã (kể cả loại mã, có định mức hay chưa), danh sách bản định mức (cần quyền đọc và xuất định mức), danh sách cặp mã nhà cung cấp (cần quyền xuất định mức hoặc xuất nhà cung cấp).
+- Thử trên MySQL tạm với 13.449 mã: lọc và cột đúng với đếm tay; trang 50 dòng kèm hai cột p95 khoảng 9 ms, lọc mã chưa có định mức khoảng 37 ms, tính cả 5.000 mã cho một lần xuất khoảng 97 ms.
+- Cập nhật bảng khai số đường API của định mức và cặp mã nhà cung cấp (thêm một đường mỗi bên) kèm lý do.
+
+Chưa làm (đợt 3b, giao diện): hai cột trên danh sách mã, tab tệp thiết kế và chứng nhận, màn Mã nhà cung cấp gộp màn duyệt, lối tắt nhật ký, ẩn khối Hoạt động, ba nút Xuất Excel.
+Mã nguồn: backend/app/modules/product/ (list_include, export_service, controller), bom/ (list_export_service, controller), product_supplier_code/ (list_export_service, controller, scope), export_log/ (xlsx_log, registry); bài kiểm test_san_pham_p9_ra_ma_dot_3a_cr824 và bản MySQL.
+Commit: duoc-CR-824 P9 dot 3a: BE-1, xuat Excel dinh muc, cap ma, danh sach ma
+
+
+## duoc-CR-824-san-pham-p9-dot-3b | Sản xuất: đợt 3b của P9 phần Sản phẩm, giao diện danh sách mã, tệp của mã, mã nhà cung cấp và xuất Excel
+- status: dang-lam
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phần máy chủ đợt 3a đã có; đợt này làm phần giao diện để người của phòng Sản xuất thấy định mức và pháp lý ngay trên danh sách mã, quản lý tệp thiết kế, duyệt và tra mã nhà cung cấp ở một màn, và xuất Excel đúng thứ đang xem.
+
+**Đã làm**
+- Danh sách Sản phẩm và Vật tư thêm hai cột: Có định mức (dấu tích khi mã có bản định mức đang hiệu lực) và Pháp lý (nhãn chín giá trị tính từ giấy tờ, để trống khi người xem không có quyền xem tên pháp lý), kèm ô lọc nhanh Định mức (đã có hay chưa có). Thẻ ở điện thoại hiện hai chip tương ứng. Hai cột không bật xếp vì máy chủ không xếp theo giá trị tính.
+- Trang một mã có thêm tab Tệp thiết kế, chứng nhận gồm hai thẻ tệp (file in và bản duyệt mẫu, giấy chứng nhận); ai xem được mã thì xem được tệp, tải lên và xóa cần quyền sửa sản phẩm.
+- Màn Mã nhà cung cấp (`/production/supplier-codes`) gộp màn Duyệt: mở sẵn ở trạng thái Chờ duyệt, lọc thêm theo trạng thái và tình trạng hàng, nút Duyệt chỉ hiện khi có quyền duyệt sản phẩm; mục menu hiện với quyền đọc định mức hoặc đọc nhà cung cấp. Đường cũ của màn Duyệt tự chuyển về màn mới với lọc Chờ duyệt nên link cũ không chết.
+- Màn Nhật ký thao tác hiểu thêm ba loại đối tượng của Sản xuất: định mức và tên pháp lý có nhãn tiếng Việt, mở được trang bản ghi; giấy tờ pháp lý có nhãn nhưng không có nút mở. Không thêm mục menu Nhật ký Sản phẩm vì màn nhật ký chỉ lọc được một đối tượng một lần.
+- Khối Hoạt động ở tab Thông tin của trang mã được ẩn vì trùng tab Lịch sử thay đổi; các danh mục khác không đổi.
+- Ba nút Xuất Excel: danh sách mã, danh sách định mức, danh sách mã nhà cung cấp; mỗi nút chỉ hiện khi đủ quyền, xuất đúng bộ lọc và thứ tự đang xem, bấm đúp chỉ tải một lần, lỗi quá 5.000 dòng báo nguyên câu của máy chủ. Ở điện thoại nút gọn thành biểu tượng.
+- Kiểm trên bản chạy thật local bằng giả lập iPhone 12 và màn 1440, sáng và tối: không tràn ngang.
+
+- Sửa ba điểm sau lượt rà độc lập đợt 2b, 3a, 3b: trang So hai bản có thêm cột và dòng thẻ Tỷ trọng (hiện giá trị cũ rồi giá trị mới) nên dòng nhãn Đổi luôn thấy ô khác; ghi chú đầu phiếu và ghi chú dòng ở trang so giữ nguyên hoa thường khi hiển thị và đổi chỉ khác hoa thường cũng được báo; phiếu in mở một phiên đo thời lượng xem công thức như trang bản (chỉ đo, không có dòng báo trên giấy), đóng trang thì phiên kết thúc.
+- Làm thêm các gợi ý rẻ: Đổi chiều ở trang so không còn mở thêm hai phiên đo (phiên gắn theo cặp mã bản không thứ tự); giá trị lạ như status=abc trên màn Mã nhà cung cấp về mặc định thay vì lỗi 422; bảng API ghi đủ quyền bom.export và bom.read cho đường xuất danh sách định mức. Chưa sửa: tệp product-crud.tsx còn 309 dòng (tách danh sách bộ lọc khi có dịp), và hai điểm cần anh Được chốt (tệp chứng nhận có riêng tư không, ghi chú phạm vi nơi được phép cho người chỉ có bom.read xem).
+
+Chưa làm: bài hướng dẫn sử dụng đợt 3 và sửa tên mục Duyệt mã nhà cung cấp trong bài cũ; rà mã bởi agent khác.
+Mã nguồn: frontend-v2/src/modules/production (config/product-crud, product-list-extra-columns, components/product-files-tab, export-excel-button, supplier-code-status-filters, pages/supplier-code-list-page), shared/crud (hideActivity, listParams), modules/system/config/audit-log-entity-meta.
+Commit: nhánh feature-product.
+
+## duoc-CR-824-san-pham-p9-dot-2b | Sản xuất: đợt 2b của P9 phần Sản phẩm, so hai bản, phiếu in, nơi được phép
+- status: dang-lam
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** trước khi duyệt một bản định mức mới, người duyệt cần thấy ngay dòng nào thêm, bỏ, đổi so với bản cũ; phòng Sản xuất cần in phiếu định mức và tra nơi gia công nào được làm tên pháp lý nào, thay cho việc đối chiếu tay trên sheet.
+
+**Đã làm**
+- So hai bản: tick hai bản ở danh sách Định mức (khổ rộng) hoặc bấm So với bản trước ở trang bản. Trang so ghi rõ bản cũ, bản mới, tóm tắt số dòng thêm, bỏ, đổi và ô nào đổi, liệt kê ô đầu phiếu khác nhau, bảng tô xanh dòng thêm, đỏ dòng bỏ, vàng dòng đổi (ô đổi hiện cũ gạch ngang rồi mới); có nút Đổi chiều và Ẩn dòng giống; điện thoại là thẻ mỗi dòng. Số so bằng chuỗi nên 1 và 1.000000 là một, không sai số do số thực. Mỗi bản đọc đúng một lượt chi tiết nên vẫn ghi dấu xem công thức và đo thời lượng cho cả hai bản.
+- Phiếu in: nút In ở trang bản (cần quyền in định mức) mở hộp chọn tiêu đề, một tầng hay mọi tầng kèm số lượng, có in cột hao hụt không; phiếu mở ở tab mới ngoài khung, khổ A4 dọc (mọi tầng thì ngang), lặp tiêu đề bảng khi qua trang, không có giá, ẩn dòng tên pháp lý nếu người in không xem được mã.
+- Màn Nơi được phép trong menu Sản xuất (vào được khi có quyền đọc định mức hoặc quyền đọc tên pháp lý): nơi gia công nào làm tên pháp lý nào, xem theo nơi gia công hoặc theo tên, lọc nơi gia công, tên pháp lý, quan hệ, loại tên, hiện trạng hồ sơ; khối hồ sơ không giới hạn nơi làm khi lọc một tên; chỉ để tra cứu.
+- Thống nhất nhãn trong toàn module Sản xuất: ô nơi làm gọi là Làm tại, giá trị khi không giao cho nơi gia công là Làm trong nhà (không còn Nơi sản xuất, Nơi làm, Dùng chung); không đổi giá trị lưu hay API.
+- Sửa bốn điểm rà mã đợt 2a: ô tìm của thanh công cụ điện thoại giờ cũng về trang 1 khi gõ; ô lọc Làm tại gõ để tìm nơi gia công tại máy chủ (không còn kẹt ở 50 nơi đầu) ở cả danh sách và tab Dùng ở đâu; bản có nơi gia công bị xóa tên hiện Nơi gia công số N thay vì Làm trong nhà; lỗi khoảng ngày ngược của danh sách định mức được kiểm đầu tiên.
+- Không thêm đường API nào (dùng lại chi tiết bản, in bản, nơi được phép đã có).
+
+Hạn chế: thẻ ở điện thoại là một nút nên không có ô tick; trên điện thoại so bằng nút So với bản trước ở trang bản.
+Mã nguồn: frontend-v2/src/modules/production/ (utils/bom-diff, bom-compare-display, bom-print-options; pages/bom-compare-page, bom-print-page, allowed-processor-page; components/bom-compare-*, bom-print-*, bom-place-select, allowed-processor-table); app/router (print-route-access, app-router); backend/app/modules/bom/list_service.
+
+## duoc-CR-824-san-pham-p9-dot-2a | Sản xuất: đợt 2a của P9 phần Sản phẩm, màn Định mức và tab Dùng ở đâu
+- status: dang-lam
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** phòng Sản xuất cần xem mọi bản định mức ở một chỗ và biết đổi một vật tư thì mã hàng nào bị ảnh hưởng, thay cho việc lọc tay trên sheet định mức.
+
+**Đã làm**
+- Màn Định mức trong menu Sản xuất (gác quyền đọc định mức): danh sách mọi bản, tìm theo mã, lọc trạng thái (chọn nhiều), nơi sản xuất (có Làm trong nhà), mục đích, bản mặc định, và bốn bộ lọc nâng cao là loại mã của sản phẩm, còn dòng chưa có mã, bản thay hay bản gốc, khoảng ngày cập nhật; xếp theo sáu khóa máy chủ nhận, phân trang tại máy chủ, bộ lọc nằm trên đường dẫn; ở điện thoại là thẻ với thanh công cụ gọn, bấm mở trang bản.
+- Tab Dùng ở đâu trên trang mã (gác quyền đọc định mức): mã này đang nằm trong những bản định mức nào, mặc định chỉ bản hiệu lực, lọc bản mặc định và nơi sản xuất, nút Tra tiếp lên mã cha với đường tra trên đường dẫn tối đa 10 tầng; không tải trước khi mở tab vì mỗi lượt tra ghi dấu xem công thức.
+- Backend chỉ thêm: danh sách định mức nhận bốn lọc mới (loại mã, dòng chưa có mã, bản thay, khoảng ngày sửa); dòng tra ngược trả thêm tên nơi làm và đơn vị trong cùng một câu truy vấn. Xuất Excel danh sách xếp sang đợt 3 như kế hoạch.
+- Thử trên MySQL tạm với 1.200 bản: kết quả khớp đếm tay, mỗi truy vấn lọc dưới 10 ms.
+
+Chưa làm (đợt 2b): so hai bản, phiếu in, ma trận nơi được phép.
+Mã nguồn: frontend-v2/src/modules/production/ (pages/bom-list-page, components/bom-list-*, bom-where-used-*, hooks/use-bom-list*, use-bom-where-used, utils/where-used-*); backend/app/modules/bom/ (list_service, controller, where_used_service); bài kiểm test_san_pham_p9_tra_cuu_dinh_muc_cr824 và bản MySQL.
+Commit: chưa.
+
 ## duoc-CR-824-san-pham-p9-dot-1c | Sản xuất: đợt 1c của P9 phần Sản phẩm, màn Tên pháp lý và tab Pháp lý trên mã
 - status: dang-lam
 - date: 2026-12-15
@@ -24207,6 +24283,65 @@ Mã nguồn: backend/app/core/required_name.py, backend/app/modules/product/sche
 Commit: duoc-CR-829 sua thuong hieu ten trong va lam ro hai nhan phap ly
 Báo cáo: doc/erp/san-xuat/kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md
 
+## duoc-CR-832-ma-hh-giu-nguyen-theo-ke-hoach-ban | Sản phẩm: hai ô Mã HH và Tên Sản phẩm (HH) giữ nguyên, thêm chú thích
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được hỏi hai ô Mã HH (thành phẩm) và Tên Sản phẩm (HH) trên form Thêm sản phẩm có ý nghĩa gì theo kế hoạch, rồi chốt làm theo kế hoạch của anh Bảo.
+
+**Đã làm**
+- Giữ nguyên hai cột `hh_code`, `hh_name` vì kế hoạch của anh Bảo ghi hai cột thuộc tầng thành phẩm, giữ nguyên; Thu mua vẫn ghi và Đơn mua hàng vẫn đọc.
+- Thêm dòng chú thích dưới hai ô ở form Thêm và Sửa sản phẩm: không bắt buộc, gõ tay, không liên kết tự động, đi theo dòng hàng trong Đơn mua hàng.
+- Ghi vào tài liệu cơ sở dữ liệu quyết định giữ nguyên và một đề xuất chưa làm: về sau thay cặp ô gõ tay bằng ô chọn mã thành phẩm thật, cần Thu mua chốt.
+
+Mã nguồn: frontend-v2/src/modules/production/config/product-crud.tsx, doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md
+
+## duoc-CR-831-form-them-san-pham-rong-hon-select-tim-kiem | Sản phẩm: hộp thoại Thêm rộng hơn và ô chọn có tìm kiếm
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** hộp thoại Thêm sản phẩm quá hẹp (khoảng 500px) khiến hai cột chật, và các ô chọn Phân loại, Đơn vị tính phải cuộn tay trong danh sách hàng trăm dòng.
+
+**Đã làm**
+- Hộp thoại Thêm sản phẩm rộng cỡ 768px trên màn lớn, vẫn co vừa màn điện thoại 390px; ô Trạng thái hoạt động chiếm trọn dòng cho cân với ô Thông số kỹ thuật.
+- Ô chọn Phân loại và Đơn vị tính có ô tìm kiếm gõ lọc, gõ không dấu cũng khớp, có nút xóa lựa chọn vì không bắt buộc, hiện Không có kết quả khi rỗng. Màn chi tiết (Sửa) dùng chung nên cũng có.
+- Lớp biểu mẫu danh mục dùng chung thêm tùy chọn searchable cho ô chọn, mặc định tắt nên các danh mục khác (Đơn vị tính, Phân loại, Kho, Nhà cung cấp) giữ nguyên. Thêm 5 bài kiểm cho tùy chọn mới.
+
+Mã nguồn: frontend-v2/src/shared/crud/crud-field.tsx, frontend-v2/src/shared/crud/types.ts, frontend-v2/src/shared/crud/crud-field-searchable.test.tsx, frontend-v2/src/modules/production/config/product-crud.tsx
+
+## duoc-CR-833-danh-sach-san-pham-dang-the-tren-mobile | Sản phẩm: danh sách dạng thẻ trên điện thoại, thanh công cụ gọn, chân hộp Thêm dính đáy
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được mở danh sách Sản phẩm và Vật tư trên điện thoại thấy bảng nhiều cột tràn ngang, khu lọc to và lệch, thẻ ít thông tin; anh yêu cầu dạng thẻ, kiểm lại hộp Thêm sản phẩm ở khổ 390px.
+
+**Đã làm**
+- Ở màn hẹp danh sách hiện thẻ thay bảng: mã in đậm kèm huy hiệu trạng thái, tên tối đa hai dòng, chip loại mã, phân loại và thương hiệu, lưới ĐVT, hạn dùng, thành phẩm, tên hóa đơn, thông số, chân thẻ ghi trạng thái thiết kế, pháp lý (ghi rõ là nhãn tay) và ngày cập nhật. Mục rỗng bỏ hẳn; thẻ ít dữ liệu gọn lại thành một hàng chip. Chạm thẻ mở trang chi tiết như bấm dòng. Màn rộng giữ nguyên bảng.
+- Thanh công cụ gọn cho khổ điện thoại: hàng 1 ô tìm kiếm và nút Thêm cao 40px; hàng 2 nút Bộ lọc kèm số bộ lọc đang bật, Sắp xếp hiện tên khóa đang xếp, nút đổi chiều và nút tải lại vuông 36px; dải chip các bộ lọc đang bật cuộn ngang, bỏ từng chip hoặc Xóa lọc; dòng tổng số sản phẩm. Nhận qua hai tùy chọn mới của lớp danh mục dùng chung, mặc định tắt nên các danh mục khác không đổi.
+- Hộp Thêm / Sửa sản phẩm ở điện thoại: ghim chân hộp (Hủy, Tạo mới) dính đáy màn, hai nút một hàng; rút gợi ý của ô Tên Sản phẩm (HH) cho khỏi bị cắt. Đã kiểm hộp vừa màn 390px, một cột, không tràn ngang, ô chọn có tìm kiếm mở trong khung hộp, màn chi tiết cũng không tràn.
+- Thêm 8 bài kiểm mới (thẻ sản phẩm, dải chip lọc); bài kiểm khu danh mục, bảng, giao diện chung và phân hệ Sản xuất xanh.
+
+Mã nguồn: frontend-v2/src/modules/production/components/product-list-card.tsx, frontend-v2/src/shared/crud/crud-mobile-toolbar.tsx, frontend-v2/src/shared/crud/crud-mobile-filter-chips.tsx, frontend-v2/src/shared/crud/crud-list-page.tsx, frontend-v2/src/shared/crud/crud-form-dialog.tsx, frontend-v2/src/shared/data-table/data-table.tsx
+
+
+## duoc-CR-834-tab-bang-chi-tiet-san-pham-dang-the-tren-mobile | Sản phẩm: các tab dạng bảng trên trang chi tiết hiện dạng thẻ ở màn điện thoại
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** các tab dạng bảng của trang chi tiết Sản phẩm trên điện thoại hoặc vẫn là bảng cuộn ngang (Lịch sử mua hàng), hoặc chỉ là thẻ sơ sài (Tồn kho, Mã nhà cung cấp, dòng ruột Định mức).
+
+**Đã làm**
+- Lịch sử mua hàng: mỗi lần mua là một thẻ có mã PO bấm mở đơn, ngày đặt, nhà cung cấp (chỉ hiện khi có quyền xem nhà cung cấp), số lượng, đơn giá, VAT, thành tiền và công ty; ô tìm kiếm rộng hết dòng. Tab Lịch sử mua hàng trên trang nhà cung cấp dùng chung nên cũng có thẻ.
+- Tồn kho: thẻ có kho con, nhãn tình trạng hàng, thương hiệu, số lượng kèm đơn vị, lô, giá trị; còn hàng mà chưa có giá thì ghi Chưa có giá.
+- Mã nhà cung cấp: dựng lại thẻ theo thứ bậc (nhà cung cấp, mã bên họ, trạng thái, mặc định, quy đổi, tình trạng hàng, tên hàng bên họ); nút ba chấm ở góc thẻ. Màn Duyệt cặp mã dùng chung thẻ này.
+- Định mức: dòng ruột thành thẻ có vai, lượng, mã thành phần mở được bản ruột, cách tính, bên lo, hao hụt, ghim bản; áp cả cho trang bản. Pháp lý: hồ sơ của tên pháp lý thành khung riêng từng hồ sơ. Lịch sử thay đổi và thanh tab đã vừa khổ 390 và 360, không tràn ngang.
+- Màn rộng, quyền và API giữ nguyên. Thêm bài kiểm cho các thẻ (thiếu trường, tên dài, không quyền, bấm mở).
+
+Mã nguồn: frontend-v2/src/modules/production/components/{product-card-fields,purchase-history-card,purchase-history-po-cell,stock-balance-card,supplier-code-card,bom-line-card,bom-line-parts}.tsx, frontend-v2/src/modules/production/utils/bom-line-text.ts
 
 ## bao-CR-810-sua-ra-ma-tich-hop-va-man-ton | Kho: sửa các lỗi của bản rà mã tích hợp, canh giữa tiêu đề bảng tồn, bỏ giờ dưới chữ ký phiếu in
 - status: xong
@@ -24243,6 +24378,55 @@ Mã nguồn: product/sync_rules.py, goods_receipt/receiving_service.py, stock/re
 
 Mã nguồn: backend/app/modules/stock/rules.py, receipt_delta.py, report_controller.py, backend/app/modules/product/sync_rules.py, backend/scripts/kho_doi_ton_chua_thuong_hieu.py, frontend-v2/src/modules/production/components/product-stock-tab.tsx
 Commit: bao-CR-810 sua bon diem ban ra tich hop san pham va kho
+
+## duoc-CR-835-du-lieu-thu-ui-the-mobile-cho-san-pham | Sản phẩm: nạp thêm dữ liệu thử vào DB local để thử thẻ điện thoại và bảng máy tính
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** dữ liệu thử cũ còn thưa (chưa mã nào có thương hiệu, tên hóa đơn, nhãn pháp lý; các thẻ nhiều nhánh mới chỉ kiểm bằng bài kiểm tự động), nên anh Được chưa thử hết được danh sách Sản phẩm dạng thẻ và các tab bảng ở chi tiết mã.
+
+**Đã làm**
+- Nạp lô 30 mã thử mang tiền tố `THUUI2-` vào DB local qua đường API thật: đủ năm loại mã, ba trạng thái sử dụng, có và không có thương hiệu, tên và thông số rất dài, hạn dùng, quản lý lô, trạng thái thiết kế 0 đến 6, nhãn pháp lý tay, năm ảnh đại diện; 30 mã để danh sách sang trang 2.
+- Đi kèm: 33 đơn mua hàng đi đủ luồng (một đơn hủy), 4 kho vật lý thử, 16 phiếu kho (đủ bốn tình trạng hàng, lô, nhiều thương hiệu, dòng chưa có giá), 25 cặp mã nhà cung cấp ở đủ trạng thái, 9 bản định mức (0, 1, 8, 32 dòng, nhiều bản, ghim bản ruột), 9 tên pháp lý với 14 hồ sơ và 27 giấy ở đủ tình trạng hạn, lượt sửa để có lịch sử thay đổi.
+- Lệnh dọn `--xoa-lo` chỉ xóa đúng lô này, đã thử thật rồi nạp lại và đối chiếu số dòng: dữ liệu thử cũ không bị đụng. Sao lưu trước khi ghi ngoài repo.
+- Báo cáo có bảng màn, địa chỉ, mã, dữ liệu để xem và lệnh nạp, dọn, kiểm; không sửa mã ứng dụng.
+
+Mã nguồn: backend/scripts/nap_thu_ui_the_mobile_local_cr834*.py, test/backend/test_nap_thu_ui_the_mobile_local_cr835.py
+Commit: duoc-CR-835 du lieu thu UI the mobile cho phan San pham
+
+## duoc-CR-837-sap-xep-lai-thanh-cong-cu-danh-sach-dinh-muc | Định mức: sắp xếp lại thanh công cụ và hàng bộ lọc của màn danh sách cho gọn, có thứ bậc
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được chê thanh công cụ màn danh sách Định mức lộn xộn: các ô cao thấp và cỡ chữ không đều, nút Xóa lọc hiện hai lần, hàng lọc tràn xuống lệch.
+
+**Đã làm**
+- Thanh công cụ thành hai tầng: tầng trên là ô tìm kiếm bên trái cùng nhóm Xóa lọc, Làm mới, Cột, Xuất Excel bên phải, tất cả cao 36px; tầng dưới là hàng lọc chiếm cả bề ngang.
+- Bốn trạng thái gom thành một dải chọn liền khối; ba ô chọn Làm tại, Mục đích, Bản mặc định và nút Lọc thêm cùng cao 36px, chữ 13px, cùng kiểu viền. Bộ lọc nào đang bật thì viền và nền đổi sang màu chính; nút Lọc thêm có huy hiệu số bộ lọc nâng cao đang bật.
+- Bỏ nút Xóa lọc dư, chỉ còn một nút do bảng vẽ chung cho mọi màn. Nút Xuất Excel khổ rộng cao bằng các nút bên cạnh (thêm tùy chọn đặt class cho nút, các màn khác không đổi). Khổ điện thoại giữ nguyên thanh công cụ cũ.
+- Bài kiểm mới: chỉ có một nút Xóa lọc và bấm thì xóa hết bộ lọc trên URL; huy hiệu đếm bộ lọc nâng cao. Không đổi API, quyền, tham số lọc.
+
+Mã nguồn: frontend-v2/src/modules/production/components/bom-list-table.tsx, bom-list-filter-fields.tsx, bom-list-more-filters.tsx (mới), bom-export-button.tsx, export-excel-button.tsx, pages/bom-list-page.test.tsx
+Commit: duoc-CR-837 sap xep lai thanh cong cu danh sach dinh muc
+
+## duoc-CR-836-header-tab-chi-tiet-san-pham-tren-mobile | Sản phẩm: làm lại phần đầu các tab và cụm thông tin tab Định mức ở màn điện thoại
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được chê phần đầu các tab ở trang chi tiết Sản phẩm trên điện thoại xấu (tổng tồn một hàng, nút làm mới và nút chính một hàng khác, nút to, nhiều khoảng trắng), rồi chê tiếp cụm thông tin bản, khối tính lượng và khối ai đã xem ở tab Định mức vì khó hiểu và mờ nhạt.
+
+**Đã làm**
+- Phần đầu các tab Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp gọn thành một hàng: tiêu đề hoặc số tổng bên trái, nút làm mới vuông 32px và nút chính 32px bên phải, nút phụ (Duyệt cả lô) vào menu ba chấm, dòng phụ nằm dưới, có đường kẻ mỏng; tab Định mức và các tab không phải bảng dùng chung khung với nút cùng cỡ. Chỉ đổi ở màn hẹp, màn rộng giữ nguyên.
+- Tab Định mức ở điện thoại: chip chọn bản thành viên nhỏ cuộn ngang, mã bản cùng dòng với huy hiệu, nút thao tác gọn, thẻ dòng thành phần chỉ còn khoảng 100px với các chip cách tính, bên lo, hao hụt, ghim bản.
+- Cụm thông tin bản đổi nhãn dễ hiểu (Làm tại, Dùng cho, Công thức cho, Quy cách đóng gói gộp thùng và hộp), mỗi mục có biểu tượng và nút giải thích, dòng Cập nhật bởi đủ đọc, ghi chú có khung và nhãn, lời báo ghi nhận lượt xem thành thẻ thông tin nổi rõ.
+- Khối Bung lượng thử đổi thành Tính vật tư cần dùng (ô Cần làm kèm đơn vị, hai lựa chọn Thành phần trực tiếp và Tính tới nguyên liệu gốc có chú giải, nút Tính, tiêu đề kết quả Cần chuẩn bị cho N); khối Ai đã xem bản này có ô tóm tắt, danh sách theo người và phần Chi tiết đo bấm mới mở. Không đổi API, quyền, logic tính và đo; bảng sắp xếp cũ của khối Ai đã xem được thay bằng danh sách xếp theo thời gian xem giảm dần.
+- Bài kiểm mới cho phần đầu tab, khối tính vật tư; sửa bài kiểm so chuỗi của các khối đã đổi nhãn.
+
+Mã nguồn: frontend-v2/src/modules/production/components/product-tab-header.tsx, product-tab-section.tsx, product-stock-tab.tsx, product-supplier-code-tab.tsx, purchase-history-table.tsx, product-bom-tab.tsx, bom-fact-grid.tsx, bom-fact-item.tsx, bom-explode-panel.tsx, bom-view-stats-panel.tsx, bom-line-card.tsx, bom-version-chips.tsx
+Commit: duoc-CR-836 lam lai header cac tab chi tiet san pham tren mobile
 
 ## bao-CR-810-nhap-tu-xep-kho-con-va-bao-cao | Kho: nhập kho tự xếp vào kho con và các báo cáo kho cho kế toán
 - status: xong

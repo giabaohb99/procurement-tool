@@ -1,0 +1,58 @@
+{
+  "/api/employees/summary/export": {
+    "status": 200,
+    "wall_ms": 250.1,
+    "bytes": 5544,
+    "ok": true,
+    "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  },
+  "/api/leave-requests/summary/export": {
+    "status": 200,
+    "wall_ms": 4188.9,
+    "bytes": 5603,
+    "ok": true,
+    "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  },
+  "/api/leave-balances/summary/export": {
+    "status": 200,
+    "wall_ms": 254.3,
+    "bytes": 5502,
+    "ok": true,
+    "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  },
+  "/api/vehicle-bookings/summary/export": {
+    "status": 200,
+    "wall_ms": 3635.6,
+    "bytes": 5678,
+    "ok": true,
+    "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  },
+  "/api/seal-requests/summary/export": {
+    "status": 200,
+    "wall_ms": 2023.3,
+    "bytes": 5610,
+    "ok": true,
+    "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  },
+  "/api/documents/summary/export": {
+    "status": 200,
+    "wall_ms": 2098.4,
+    "bytes": 5565,
+    "ok": true,
+    "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  },
+  "/api/approvals/summary/export": {
+    "status": 200,
+    "wall_ms": 10567.2,
+    "bytes": 5768,
+    "ok": true,
+    "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  },
+  "/api/work/summary/export": {
+    "status": 200,
+    "wall_ms": 3236.4,
+    "bytes": 5583,
+    "ok": true,
+    "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  }
+}

@@ -86,6 +86,11 @@ export interface CrudFormField {
   placeholder?: string
   /** Tùy chọn tĩnh cho trường `select`. */
   options?: CrudOption[]
+  /**
+   * Ô `select` có ô TÌM KIẾM gõ lọc (không dấu cũng khớp), dùng `SearchSelect`. Mặc định tắt: ô chọn của mọi danh mục
+   * cũ giữ nguyên. Ô không bắt buộc thì có nút xóa lựa chọn (về rỗng).
+   */
+  searchable?: boolean
   /** Nạp tùy chọn động từ API (vd `/api/departments`). */
   source?: {
     url: string
@@ -176,6 +181,11 @@ export interface QuickFilterConfig {
   permission?: { entity: PermissionEntity; action: PermissionAction }
 }
 
+/** Ngữ cảnh thanh công cụ của danh sách: bộ tham số API danh sách bỏ `page`, `page_size`. */
+export interface CrudToolbarContext {
+  listParams: Record<string, unknown>
+}
+
 export interface CrudConfig<T> {
   /** Khóa phân quyền — khớp ENTITIES trong backend (vd 'warehouse', 'unit'). */
   entity: PermissionEntity
@@ -248,6 +258,18 @@ export interface CrudConfig<T> {
   mobileCard?: (row: T) => ReactNode
   /** Ở chế độ thẻ bày ô "Xếp theo" thay cho tiêu đề cột — xem `DataTableProps.mobileSort`. */
   mobileSort?: boolean
+  /**
+   * Bố cục thanh công cụ GỌN cho khổ điện thoại (duoc-CR-833), chỉ có tác dụng khi khai cả `mobileCard`: hàng 1 ô tìm kiếm +
+   * nút Thêm; hàng 2 ba nút Bộ lọc (huy hiệu số bộ lọc) · Sắp xếp (tên khóa đang xếp) · Làm mới cùng cỡ; rồi dải chip các
+   * bộ lọc đang bật (cuộn ngang, xóa từng chip, Xóa lọc) và dòng "N {unitLabel}". Tự nguyện, mặc định tắt: khổ rộng và các
+   * danh mục khác không đổi.
+   */
+  mobileToolbar?: boolean
+  /**
+   * Ghim chân hộp Thêm / Sửa (Hủy · Tạo mới) dính đáy màn ở khổ điện thoại, hai nút cùng một hàng (duoc-CR-833). Hộp form
+   * dài hơn màn thì không có nó phải cuộn hết form mới thấy nút. Tự nguyện, mặc định tắt.
+   */
+  mobileStickyFooter?: boolean
   /**
    * Tham số LUÔN gửi kèm lượt gọi danh sách (duoc-CR-824), vd `{ item_role: '0,1,2,3,4,5' }` để mở rộng mặc định của máy chủ.
    * Lọc nhanh và bộ lọc nâng cao gộp SAU nên cùng khóa thì giá trị người dùng thay giá trị cố định.
@@ -349,8 +371,21 @@ export interface CrudConfig<T> {
    * "Hoạt động" dạng dòng thời gian. `detailMaxWidth` không áp ở bố cục `flat` (luôn tràn khung).
    */
   detailLayout?: 'card' | 'flat'
-  /** Render thêm nội dung ở đầu thanh công cụ. */
-  renderToolbarExtra?: () => ReactNode
+  /**
+   * Render thêm nội dung ở đầu thanh công cụ. `ctx.listParams` là đúng bộ tham số đang gọi API danh sách (tham số cố định, ô tìm,
+   * lọc nhanh, bộ lọc nâng cao, thứ tự) TRỪ phân trang: nút Xuất Excel dùng nó để xuất đúng thứ người dùng đang xem (duoc-CR-824).
+   */
+  renderToolbarExtra?: (ctx: CrudToolbarContext) => ReactNode
+  /**
+   * Nút thêm ở hàng công cụ GỌN của khổ điện thoại (chỉ khi khai `mobileToolbar`): ở đó cụm nút đầu trang bị ẩn nên
+   * `renderToolbarExtra` không tới được tay người dùng. Nhận cùng `ctx` như `renderToolbarExtra`. Dựng nút cỡ 32px (duoc-CR-824).
+   */
+  renderMobileToolbarExtra?: (ctx: CrudToolbarContext) => ReactNode
+  /**
+   * Ẩn khối "Hoạt động" (dòng thời gian nhật ký) ở trang chi tiết khi màn đã có tab riêng cho lịch sử thay đổi (duoc-CR-824).
+   * Mặc định false = vẫn hiện như mọi danh mục khác.
+   */
+  hideActivity?: boolean
   /**
    * Bản ghi này người đang xem có SỬA được không, ngoài quyền `write` của entity (bao-CR-818). Dùng khi máy chủ tính quyền
    * theo PHẠM VI GHI của từng bản ghi (vd trường `can_edit` của chi tiết hợp đồng): có `contract.write` mà hợp đồng nằm

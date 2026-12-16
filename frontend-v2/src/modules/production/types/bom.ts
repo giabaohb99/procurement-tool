@@ -158,6 +158,15 @@ export interface BomListParams {
   company_id?: number
   is_default?: boolean
   q?: string
+  /** Bốn lọc nâng cao của danh sách định mức (duoc-CR-824, BE-5). `item_role`: loại mã của sản phẩm được làm ra (0 đến 5). */
+  item_role?: number
+  /** `true`: chỉ bản còn dòng chưa có mã thành phần; `false`: chỉ bản không còn. */
+  has_unnamed_lines?: boolean
+  /** `true`: chỉ bản thay của bản khác; `false`: chỉ bản gốc. */
+  is_revision?: boolean
+  /** Khoảng ngày sửa, `yyyy-mm-dd`, gồm cả hai đầu. */
+  updated_from?: string
+  updated_to?: string
   sort_by?: string
   sort_dir?: 'asc' | 'desc'
   page?: number

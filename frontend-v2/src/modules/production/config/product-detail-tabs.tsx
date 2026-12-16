@@ -1,8 +1,10 @@
 import type { CrudTab } from '@/shared/crud'
 import { ProductBomTab } from '../components/product-bom-tab'
+import { BomWhereUsedTab } from '../components/bom-where-used-tab'
 import { prefetchProductBoms } from '../hooks/use-boms'
 import { ProductLegalTab } from '../components/product-legal-tab'
 import { ProductSupplierCodeTab } from '../components/product-supplier-code-tab'
+import { ProductFilesTab } from '../components/product-files-tab'
 import { ProductHistoryTimeline } from '../components/product-history-timeline'
 import type { Product } from '../types/product'
 
@@ -23,6 +25,13 @@ export const PRODUCT_P4_P6_TABS: CrudTab<Product>[] = [
     render: (product) => <ProductBomTab productId={product.id} productLabel={`${product.code} · ${product.name}`} />,
   },
   {
+    //  Tab Dùng ở đâu (duoc-CR-824, đợt 2, B06): thiếu `bom.read` thì KHÔNG có tab; không nạp trước khi rê chuột (mỗi lượt gọi ghi dấu xem công thức).
+    key: 'where-used',
+    label: 'Dùng ở đâu',
+    permission: { entity: 'bom', action: 'read' },
+    render: (product) => <BomWhereUsedTab productId={product.id} productCode={product.code} />,
+  },
+  {
     key: 'supplier-codes',
     label: 'Mã nhà cung cấp',
     // Đọc cặp mã gác `bom.read` HOẶC `supplier.read` (một trong hai); `permission` chỉ nhận một khóa nên dùng `showWhen`.
@@ -35,6 +44,12 @@ export const PRODUCT_P4_P6_TABS: CrudTab<Product>[] = [
     label: 'Pháp lý',
     permission: { entity: 'legal_name', action: 'read' },
     render: (product) => <ProductLegalTab product={product} />,
+  },
+  {
+    //  Tab Tệp thiết kế, chứng nhận (duoc-CR-824, đợt 3b): ai mở được trang mã đều xem; tải lên, xóa gác `product.write` ở trong tab.
+    key: 'files',
+    label: 'Tệp thiết kế, chứng nhận',
+    render: (product) => <ProductFilesTab productId={product.id} />,
   },
   {
     key: 'change-history',

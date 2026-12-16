@@ -1,0 +1,135 @@
+=== mode=on ===
+Pre-generating 10 distinct login tokens (rate-limited 10/min)...
+  logging in batch of 10 (have 0/10)...
+baseline worker RSS: [10.68359375]
+--- overview_3users_this_year ---
+{
+  "label": "overview n_users=3 preset=this_year mode=on",
+  "total_calls": 39,
+  "ok": 39,
+  "errors": 0,
+  "error_statuses": [],
+  "p50_ms": 4273.7,
+  "p95_ms": 25757.9,
+  "max_ms": 25760.9,
+  "cache_header_counts": {
+    "None": 39
+  },
+  "rss_before_mb": 10.7,
+  "rss_after_mb": 10.7,
+  "wall_seconds_total_batch": 25.8,
+  "per_endpoint_p95_ms": {
+    "/api/employees/summary": 4565.7,
+    "/api/leave-requests/summary": 12252.4,
+    "/api/leave-balances/summary": 4273.7,
+    "/api/vehicle-bookings/summary": 6673.4,
+    "/api/seal-requests/summary": 16376.7,
+    "/api/documents/summary": 11574.0,
+    "/api/approvals/summary": 25760.9,
+    "/api/work/summary": 16872.7,
+    "/api/reports/procurement/summary": 2656.6,
+    "/api/reports/pr-lines/summary": 1557.0,
+    "/api/purchase-progress/summary": 2272.3,
+    "/api/survey-progress/summary": 2279.6,
+    "/api/survey-report/summary": 3170.8
+  }
+}
+--- overview_3users_custom_3y ---
+{
+  "label": "overview n_users=3 preset=custom mode=on",
+  "total_calls": 39,
+  "ok": 36,
+  "errors": 3,
+  "error_statuses": [
+    "500"
+  ],
+  "p50_ms": 3949.0,
+  "p95_ms": 17544.6,
+  "max_ms": 17547.1,
+  "cache_header_counts": {
+    "None": 36
+  },
+  "rss_before_mb": 10.7,
+  "rss_after_mb": 10.8,
+  "wall_seconds_total_batch": 39.4,
+  "per_endpoint_p95_ms": {
+    "/api/employees/summary": 6887.5,
+    "/api/leave-requests/summary": 13784.4,
+    "/api/leave-balances/summary": 4159.2,
+    "/api/vehicle-bookings/summary": 5541.8,
+    "/api/seal-requests/summary": 17547.1,
+    "/api/documents/summary": 14245.0,
+    "/api/approvals/summary": null,
+    "/api/work/summary": 13431.1,
+    "/api/reports/procurement/summary": 2349.0,
+    "/api/reports/pr-lines/summary": 1469.1,
+    "/api/purchase-progress/summary": 1242.3,
+    "/api/survey-progress/summary": 1444.6,
+    "/api/survey-report/summary": 2839.4
+  }
+}
+--- overview_10users_this_year ---
+{
+  "label": "overview n_users=10 preset=this_year mode=on",
+  "total_calls": 130,
+  "ok": 0,
+  "errors": 130,
+  "error_statuses": [
+    "500"
+  ],
+  "p50_ms": null,
+  "p95_ms": null,
+  "max_ms": null,
+  "cache_header_counts": {},
+  "rss_before_mb": 10.8,
+  "rss_after_mb": 10.8,
+  "wall_seconds_total_batch": 3.2,
+  "per_endpoint_p95_ms": {
+    "/api/employees/summary": null,
+    "/api/leave-requests/summary": null,
+    "/api/leave-balances/summary": null,
+    "/api/vehicle-bookings/summary": null,
+    "/api/seal-requests/summary": null,
+    "/api/documents/summary": null,
+    "/api/approvals/summary": null,
+    "/api/work/summary": null,
+    "/api/reports/procurement/summary": null,
+    "/api/reports/pr-lines/summary": null,
+    "/api/purchase-progress/summary": null,
+    "/api/survey-progress/summary": null,
+    "/api/survey-report/summary": null
+  }
+}
+--- overview_10users_custom_3y ---
+{
+  "label": "overview n_users=10 preset=custom mode=on",
+  "total_calls": 130,
+  "ok": 0,
+  "errors": 130,
+  "error_statuses": [
+    "500"
+  ],
+  "p50_ms": null,
+  "p95_ms": null,
+  "max_ms": null,
+  "cache_header_counts": {},
+  "rss_before_mb": 10.8,
+  "rss_after_mb": 10.8,
+  "wall_seconds_total_batch": 6.6,
+  "per_endpoint_p95_ms": {
+    "/api/employees/summary": null,
+    "/api/leave-requests/summary": null,
+    "/api/leave-balances/summary": null,
+    "/api/vehicle-bookings/summary": null,
+    "/api/seal-requests/summary": null,
+    "/api/documents/summary": null,
+    "/api/approvals/summary": null,
+    "/api/work/summary": null,
+    "/api/reports/procurement/summary": null,
+    "/api/reports/pr-lines/summary": null,
+    "/api/purchase-progress/summary": null,
+    "/api/survey-progress/summary": null,
+    "/api/survey-report/summary": null
+  }
+}
+--- overview_30users_this_year ---

@@ -1,32 +1,24 @@
-import { Clock } from 'lucide-react'
+import { Eye } from 'lucide-react'
 import { useState } from 'react'
-
-import { Button } from '@/shared/ui/button'
 
 /**
  * Dòng báo cho người xem biết hệ thống đang đo (duoc-CR-818, plan phase 02 mục 6; Nhân sự và pháp chế rà lời văn trước khi lên prod).
- * Nói đúng những gì máy ghi, không hứa thêm và không bớt: phiên đăng nhập kéo theo thiết bị, trình duyệt, địa chỉ IP.
+ * duoc-CR-836: làm lại thành một dòng nhỏ mờ có biểu tượng (hướng B, anh Được chốt 16/12/2026), chi tiết bấm mới mở. Nói đúng những gì máy ghi, không hứa thêm và không bớt: phiên đăng nhập kéo theo thiết bị, trình duyệt, địa chỉ IP.
  */
 export function FormulaViewNotice() {
   const [open, setOpen] = useState(false)
   return (
-    <div className="space-y-1.5 text-xs text-muted-foreground">
-      <p className="flex flex-wrap items-center gap-x-1.5">
-        <Clock className="size-3.5 shrink-0" aria-hidden />
-        <span>Hệ thống ghi lại bạn mở công thức bản này lúc nào và trong bao lâu, kèm phiên đăng nhập của bạn.</span>
-        <Button
-          type="button"
-          variant="link"
-          size="xs"
-          className="h-auto p-0 text-xs"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-        >
+    <div className="space-y-1.5 text-[11px] text-muted-foreground">
+      {/*  Hướng B (anh Được chốt 16/12/2026): không dựng banner nổi giữa trang, chỉ một dòng nhỏ mờ có biểu tượng; bấm Chi tiết mới mở giải thích đầy đủ. */}
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+        <Eye className="size-3.5 shrink-0" aria-hidden />
+        <span>Lượt xem công thức của bạn được ghi lại (giờ mở, thời gian xem).</span>
+        <button type="button" className="font-medium text-primary hover:underline" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {open ? 'Thu gọn' : 'Chi tiết'}
-        </Button>
-      </p>
+        </button>
+      </div>
       {open && (
-        <ul className="list-disc space-y-1 rounded-md border bg-muted/30 py-2 pl-7 pr-3">
+        <ul className="list-disc space-y-1 rounded-md border bg-background/70 py-2 pl-7 pr-3 text-foreground/80">
           <li>
             Khi bạn mở công thức của một bản định mức, hệ thống ghi lại: <strong>bản nào, lúc bạn mở, thời gian bản đó hiện trên
             màn hình và thời gian bạn đang thao tác</strong>, kèm <strong>phiên đăng nhập</strong> của bạn (qua đó biết thiết bị,
