@@ -86,6 +86,11 @@ export interface CrudFormField {
   placeholder?: string
   /** Tùy chọn tĩnh cho trường `select`. */
   options?: CrudOption[]
+  /**
+   * Ô `select` có ô TÌM KIẾM gõ lọc (không dấu cũng khớp), dùng `SearchSelect`. Mặc định tắt: ô chọn của mọi danh mục
+   * cũ giữ nguyên. Ô không bắt buộc thì có nút xóa lựa chọn (về rỗng).
+   */
+  searchable?: boolean
   /** Nạp tùy chọn động từ API (vd `/api/departments`). */
   source?: {
     url: string

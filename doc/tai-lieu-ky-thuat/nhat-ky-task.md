@@ -24206,3 +24206,17 @@ Báo cáo: doc/erp/san-xuat/kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md
 Mã nguồn: backend/app/core/required_name.py, backend/app/modules/product/schema.py, backend/app/modules/catalog/schema.py, frontend-v2/src/modules/production
 Commit: duoc-CR-829 sua thuong hieu ten trong va lam ro hai nhan phap ly
 Báo cáo: doc/erp/san-xuat/kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md
+
+## duoc-CR-831-form-them-san-pham-rong-hon-select-tim-kiem | Sản phẩm: hộp thoại Thêm rộng hơn và ô chọn có tìm kiếm
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** hộp thoại Thêm sản phẩm quá hẹp (khoảng 500px) khiến hai cột chật, và các ô chọn Phân loại, Đơn vị tính phải cuộn tay trong danh sách hàng trăm dòng.
+
+**Đã làm**
+- Hộp thoại Thêm sản phẩm rộng cỡ 768px trên màn lớn, vẫn co vừa màn điện thoại 390px; ô Trạng thái hoạt động chiếm trọn dòng cho cân với ô Thông số kỹ thuật.
+- Ô chọn Phân loại và Đơn vị tính có ô tìm kiếm gõ lọc, gõ không dấu cũng khớp, có nút xóa lựa chọn vì không bắt buộc, hiện Không có kết quả khi rỗng. Màn chi tiết (Sửa) dùng chung nên cũng có.
+- Lớp biểu mẫu danh mục dùng chung thêm tùy chọn searchable cho ô chọn, mặc định tắt nên các danh mục khác (Đơn vị tính, Phân loại, Kho, Nhà cung cấp) giữ nguyên. Thêm 5 bài kiểm cho tùy chọn mới.
+
+Mã nguồn: frontend-v2/src/shared/crud/crud-field.tsx, frontend-v2/src/shared/crud/types.ts, frontend-v2/src/shared/crud/crud-field-searchable.test.tsx, frontend-v2/src/modules/production/config/product-crud.tsx

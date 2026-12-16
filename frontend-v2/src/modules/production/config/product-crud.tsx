@@ -19,6 +19,8 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   storageKey: 'production.products',
   //  Tab "Lịch sử mua hàng" là một BẢNG — bóp còn 1024px là cụt cột.
   detailMaxWidth: 'max-w-none',
+  //  duoc-CR-831: hộp Thêm / Sửa rộng cho hai cột thoáng; hộp vẫn co theo màn hẹp (`max-w-[calc(100%-2rem)]` của DialogContent).
+  dialogMaxWidth: 'sm:max-w-3xl',
   listRoute: appRoutes.production.products,
   detailRoute: (id) => appRoutes.production.productDetail(id),
   //  Máy chủ không nhận `item_role` thì chỉ trả loại 0, 1, 2 (giấu 5.390 thành phẩm). Khóa TRẦN nên bộ lọc nâng cao *hoặc* không nối OR vào.
@@ -222,6 +224,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       type: 'select',
       source: { url: '/api/item-groups', valueKey: 'name', labelKey: 'name' },
       placeholder: 'Chọn phân loại',
+      searchable: true,
     },
     {
       name: 'unit',
@@ -229,6 +232,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       type: 'select',
       source: { url: '/api/units', valueKey: 'name', labelKey: 'name' },
       placeholder: 'Chọn ĐVT',
+      searchable: true,
     },
     {
       name: 'hh_code',
@@ -255,6 +259,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       name: 'is_active',
       label: 'Trạng thái hoạt động',
       type: 'switch',
+      fullWidth: true,
       defaultValue: true,
       hint: 'Ngừng dùng sẽ ẩn khỏi ô chọn sản phẩm khi tạo đơn; dữ liệu cũ vẫn giữ nguyên.',
     },
