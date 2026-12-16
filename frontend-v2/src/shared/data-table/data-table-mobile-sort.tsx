@@ -82,7 +82,7 @@ export function DataTableMobileSort<T>({
           title={active ? `Xếp theo: ${active.label}` : 'Xếp theo'}
           className={cn(
             'h-9 gap-1 px-2',
-            labelled && 'w-auto min-w-0 max-w-[11rem] shrink gap-1.5 px-3 text-sm',
+            labelled && 'h-8 w-auto min-w-0 max-w-[11rem] shrink gap-1 px-2.5 text-[13px] [&_svg]:size-3.5',
             active && 'border-primary text-primary [&_svg]:text-primary',
           )}
         >
@@ -104,7 +104,7 @@ export function DataTableMobileSort<T>({
           type="button"
           variant="outline"
           size="icon"
-          className={labelled ? 'size-9 shrink-0' : undefined}
+          className={labelled ? 'size-8 shrink-0' : undefined}
           aria-label={sortDir === 'asc' ? 'Đang xếp tăng dần, bấm để xếp giảm dần' : 'Đang xếp giảm dần, bấm để xếp tăng dần'}
           title={sortDir === 'asc' ? 'Tăng dần' : 'Giảm dần'}
           onClick={() => onSortChange(active.key, sortDir === 'asc' ? 'desc' : 'asc')}

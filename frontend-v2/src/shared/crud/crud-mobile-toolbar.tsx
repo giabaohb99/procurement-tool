@@ -34,8 +34,8 @@ interface CrudMobileToolbarProps<T> {
 /** Nút Thêm chuẩn 44px của hàng công cụ khổ hẹp — trang bọc `PermissionGate` và lo điều hướng. */
 export function CrudMobileAddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Button className="h-10 shrink-0 gap-1.5 px-3" onClick={onClick}>
-      <Plus className="size-4" aria-hidden /> {label}
+    <Button className="h-9 shrink-0 gap-1 px-3 text-[13px]" onClick={onClick}>
+      <Plus className="size-3.5" aria-hidden /> {label}
     </Button>
   )
 }
@@ -100,13 +100,13 @@ export function CrudMobileToolbar<T>({
         <Button
           variant="outline"
           size="icon"
-          className="ml-auto size-9 shrink-0"
+          className="ml-auto size-8 shrink-0"
           disabled={refreshing}
           aria-label="Tải lại dữ liệu"
           title="Tải lại dữ liệu"
           onClick={handleRefresh}
         >
-          <RotateCw className={cn('size-4', refreshing && 'animate-spin')} aria-hidden />
+          <RotateCw className={cn('size-3.5', refreshing && 'animate-spin')} aria-hidden />
         </Button>
       </div>
 

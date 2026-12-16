@@ -366,7 +366,7 @@ function CrudListContent<T extends CrudRecord>({
                       value={keyword}
                       onChange={setKeyword}
                       placeholder={config.searchPlaceholder || `Tìm ${config.unitLabel}…`}
-                      className="h-10"
+                      className="h-9"
                     />
                   )
                 }
@@ -381,7 +381,7 @@ function CrudListContent<T extends CrudRecord>({
                       activeCount={activeQuickFilters + (filter?.activeCount ?? 0)}
                       onClearAll={clearAllFilters}
                       onApply={filter?.apply}
-                      triggerClassName="text-sm"
+                      triggerClassName="h-8 gap-1 px-2.5 text-[13px] [&_svg]:size-3.5"
                     >
                       {filterSheetBody}
                     </QuickFilterSheet>
