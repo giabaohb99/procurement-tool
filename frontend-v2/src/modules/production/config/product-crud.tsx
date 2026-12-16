@@ -239,13 +239,14 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       label: 'Mã HH (thành phẩm)',
       type: 'text',
       placeholder: 'VD: TP-01…',
-      hint: 'Mã sản phẩm / hàng hóa thành phẩm tương ứng.',
+      hint: 'Không bắt buộc, gõ tay: mã thành phẩm / hàng hóa tương ứng (thuộc tầng thành phẩm). Không liên kết tự động với mã nào khác.',
     },
     {
       name: 'hh_name',
       label: 'Tên Sản phẩm (HH)',
       type: 'text',
       placeholder: 'Tên thành phẩm / hàng hóa tương ứng…',
+      hint: 'Không bắt buộc, gõ tay. Hai ô Mã HH và Tên Sản phẩm (HH) cùng đi theo dòng hàng khi chọn mã này trong Đơn mua hàng.',
     },
     {
       name: 'specs',

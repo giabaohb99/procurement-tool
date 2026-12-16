@@ -230,7 +230,11 @@ sẵn có của hồ sơ nhân sự).
 Ghi chú:
 
 - **Mã hàng (mã HH) trở thành dòng thật** của bảng này. Phần Sản xuất không đọc, không ghi `hh_code`, `hh_name`; các đường cũ
-  của Thu mua vẫn ghi hai cột đó như hiện nay.
+  của Thu mua vẫn ghi hai cột đó như hiện nay. Theo kế hoạch của anh Bảo (`doc/erp/mat-hang/tai-lieu-ky-thuat/01-thuoc-tinh-theo-phan-loai.md`)
+  hai cột này *thuộc tầng thành phẩm, giữ nguyên*: ô gõ tay, không khóa ngoài, không liên kết tự động tới mã thành phẩm thật (duoc-CR-832, 16/12/2026,
+  anh Được chốt giữ nguyên, thêm chú thích ở form Thêm / Sửa sản phẩm).
+  **Đề xuất, chưa làm:** về sau thay cặp ô gõ tay này bằng một ô chọn mã thành phẩm (loại mã 4) thật từ bảng sản phẩm để hết nhập trùng và có thể
+  đối chiếu; cần Thu mua chốt vì ĐMH đang đọc `hh_code`, `hh_name` từ mã vật tư.
 - **Mã *tạm ngưng* vẫn `is_active = true`**, nên Thu mua vẫn chọn và mua được; tạm ngưng chỉ là cảnh báo cho Sản xuất (mục 15).
 - **Thương hiệu:** mã hàng và vật tư in riêng ghi thương hiệu; bán thành phẩm, chai, nắp, thùng dùng chung để `NULL`. Thương
   hiệu *sở hữu tồn kho* là chiều của phần Kho.

@@ -24207,6 +24207,20 @@ Mã nguồn: backend/app/core/required_name.py, backend/app/modules/product/sche
 Commit: duoc-CR-829 sua thuong hieu ten trong va lam ro hai nhan phap ly
 Báo cáo: doc/erp/san-xuat/kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md
 
+## duoc-CR-832-ma-hh-giu-nguyen-theo-ke-hoach-ban | Sản phẩm: hai ô Mã HH và Tên Sản phẩm (HH) giữ nguyên, thêm chú thích
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được hỏi hai ô Mã HH (thành phẩm) và Tên Sản phẩm (HH) trên form Thêm sản phẩm có ý nghĩa gì theo kế hoạch, rồi chốt làm theo kế hoạch của anh Bảo.
+
+**Đã làm**
+- Giữ nguyên hai cột `hh_code`, `hh_name` vì kế hoạch của anh Bảo ghi hai cột thuộc tầng thành phẩm, giữ nguyên; Thu mua vẫn ghi và Đơn mua hàng vẫn đọc.
+- Thêm dòng chú thích dưới hai ô ở form Thêm và Sửa sản phẩm: không bắt buộc, gõ tay, không liên kết tự động, đi theo dòng hàng trong Đơn mua hàng.
+- Ghi vào tài liệu cơ sở dữ liệu quyết định giữ nguyên và một đề xuất chưa làm: về sau thay cặp ô gõ tay bằng ô chọn mã thành phẩm thật, cần Thu mua chốt.
+
+Mã nguồn: frontend-v2/src/modules/production/config/product-crud.tsx, doc/erp/san-xuat/san-pham/01-co-so-du-lieu.md
+
 ## duoc-CR-831-form-them-san-pham-rong-hon-select-tim-kiem | Sản phẩm: hộp thoại Thêm rộng hơn và ô chọn có tìm kiếm
 - status: xong
 - date: 2026-12-16
