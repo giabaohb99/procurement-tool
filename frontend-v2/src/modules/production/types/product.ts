@@ -13,6 +13,19 @@ export type Product = {
   /** Loại mã: 0 chưa phân loại, 1 vật tư bao bì, 2 nguyên liệu, 3 bán thành phẩm, 4 thành phẩm, 5 phí dịch vụ (`ITEM_ROLE`). */
   item_role?: number
   item_role_label?: string
+  /** Trạng thái kinh doanh (`PRODUCT_BIZ_STATUS`: 1 đang dùng, 2 tạm ngưng, 3 ngưng). */
+  biz_status?: number
+  biz_status_label?: string
+  /** Trạng thái thiết kế (`PRODUCT_DESIGN_STATUS`), 0 = không áp dụng. */
+  design_status?: number
+  design_status_label?: string
+  trade_name?: string
+  tax_code?: string
+  is_stock_item?: boolean
+  track_lot?: boolean
+  /** Hạn dùng tính bằng ngày; null / thiếu = không theo dõi hạn. */
+  shelf_life_days?: number | null
+  design_note?: string
   legal_name_id?: number | null
   brand_id?: number | null
   stock_unit_id?: number | null

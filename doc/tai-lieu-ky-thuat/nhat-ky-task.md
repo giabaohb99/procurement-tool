@@ -24234,3 +24234,19 @@ Mã nguồn: frontend-v2/src/modules/production/config/product-crud.tsx, doc/erp
 - Lớp biểu mẫu danh mục dùng chung thêm tùy chọn searchable cho ô chọn, mặc định tắt nên các danh mục khác (Đơn vị tính, Phân loại, Kho, Nhà cung cấp) giữ nguyên. Thêm 5 bài kiểm cho tùy chọn mới.
 
 Mã nguồn: frontend-v2/src/shared/crud/crud-field.tsx, frontend-v2/src/shared/crud/types.ts, frontend-v2/src/shared/crud/crud-field-searchable.test.tsx, frontend-v2/src/modules/production/config/product-crud.tsx
+
+## duoc-CR-833-danh-sach-san-pham-dang-the-tren-mobile | Sản phẩm: danh sách dạng thẻ trên điện thoại, thanh công cụ gọn, chân hộp Thêm dính đáy
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được mở danh sách Sản phẩm và Vật tư trên điện thoại thấy bảng nhiều cột tràn ngang, khu lọc to và lệch, thẻ ít thông tin; anh yêu cầu dạng thẻ, kiểm lại hộp Thêm sản phẩm ở khổ 390px.
+
+**Đã làm**
+- Ở màn hẹp danh sách hiện thẻ thay bảng: mã in đậm kèm huy hiệu trạng thái, tên tối đa hai dòng, chip loại mã, phân loại và thương hiệu, lưới ĐVT, hạn dùng, thành phẩm, tên hóa đơn, thông số, chân thẻ ghi trạng thái thiết kế, pháp lý (ghi rõ là nhãn tay) và ngày cập nhật. Mục rỗng bỏ hẳn; thẻ ít dữ liệu gọn lại thành một hàng chip. Chạm thẻ mở trang chi tiết như bấm dòng. Màn rộng giữ nguyên bảng.
+- Thanh công cụ gọn cho khổ điện thoại: hàng 1 ô tìm kiếm và nút Thêm cao 40px; hàng 2 nút Bộ lọc kèm số bộ lọc đang bật, Sắp xếp hiện tên khóa đang xếp, nút đổi chiều và nút tải lại vuông 36px; dải chip các bộ lọc đang bật cuộn ngang, bỏ từng chip hoặc Xóa lọc; dòng tổng số sản phẩm. Nhận qua hai tùy chọn mới của lớp danh mục dùng chung, mặc định tắt nên các danh mục khác không đổi.
+- Hộp Thêm / Sửa sản phẩm ở điện thoại: ghim chân hộp (Hủy, Tạo mới) dính đáy màn, hai nút một hàng; rút gợi ý của ô Tên Sản phẩm (HH) cho khỏi bị cắt. Đã kiểm hộp vừa màn 390px, một cột, không tràn ngang, ô chọn có tìm kiếm mở trong khung hộp, màn chi tiết cũng không tràn.
+- Thêm 8 bài kiểm mới (thẻ sản phẩm, dải chip lọc); bài kiểm khu danh mục, bảng, giao diện chung và phân hệ Sản xuất xanh.
+
+Mã nguồn: frontend-v2/src/modules/production/components/product-list-card.tsx, frontend-v2/src/shared/crud/crud-mobile-toolbar.tsx, frontend-v2/src/shared/crud/crud-mobile-filter-chips.tsx, frontend-v2/src/shared/crud/crud-list-page.tsx, frontend-v2/src/shared/crud/crud-form-dialog.tsx, frontend-v2/src/shared/data-table/data-table.tsx
+

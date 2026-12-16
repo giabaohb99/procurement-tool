@@ -35,6 +35,11 @@ export interface QuickFilterSheetProps {
    * ngay lúc chọn nên không có gì để "áp dụng".
    */
   onApply?: () => void
+  /**
+   * Lớp thêm cho NÚT MỞ tờ trượt (ghi đè cỡ mặc định nhờ `cn`). Dùng khi thanh công cụ khổ hẹp xếp nút lọc cùng hàng với
+   * các nút khác và muốn nó cao / giãn đều như chúng (duoc-CR-833). Bỏ trống = nút nhỏ như cũ.
+   */
+  triggerClassName?: string
 }
 
 /**
@@ -56,6 +61,7 @@ export function QuickFilterSheet({
   children,
   iconOnly = false,
   onApply,
+  triggerClassName,
 }: QuickFilterSheetProps) {
   const [open, setOpen] = useState(false)
 
@@ -66,7 +72,7 @@ export function QuickFilterSheet({
           variant="outline"
           size={iconOnly ? 'icon' : 'sm'}
           aria-label="Bộ lọc"
-          className={cn('relative shrink-0 md:hidden', !iconOnly && 'h-9 gap-1.5 px-3 text-xs')}
+          className={cn('relative shrink-0 md:hidden', !iconOnly && 'h-9 gap-1.5 px-3 text-xs', triggerClassName)}
         >
           <Filter className="size-4" />
           {!iconOnly && <span>Bộ lọc</span>}

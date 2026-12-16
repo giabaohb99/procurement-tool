@@ -317,6 +317,12 @@ export interface DataTableProps<T> {
    */
   mobileSort?: boolean
   /**
+   * Thanh công cụ RIÊNG của chế độ thẻ (duoc-CR-833): khi bảng đang ở dạng thẻ và có prop này, nó THAY HẲN hàng công cụ mặc
+   * định (`toolbar` + Xóa lọc + Xếp theo + Tải lại). Tự nguyện — màn không khai thì thanh công cụ như cũ. Chỉ có tác dụng
+   * ở khổ hẹp; khổ rộng bảng không đổi.
+   */
+  mobileToolbar?: ReactNode
+  /**
    * Cột "ID" tự thêm ở bìa trái (bao-CR-578). Mặc định BẬT cho mọi bảng; truyền `false` cho
    * bảng không muốn. Bảng đã tự khai cột `id`, hoặc hàng không có `id` số, thì tự không thêm.
    */
@@ -362,6 +368,7 @@ export function DataTable<T>({
   fillHeight = false,
   mobileCard,
   mobileSort = false,
+  mobileToolbar,
   idColumn = true,
 }: DataTableProps<T>) {
   const queryClient = useQueryClient()
@@ -592,7 +599,9 @@ export function DataTable<T>({
 
   return (
     <div className={cn('flex flex-col', fillHeight && 'min-h-0 flex-1')}>
-      {(toolbar ||
+      {asCards && mobileToolbar ? (
+        <div className={cn('mb-3 shrink-0', toolbarClassName)}>{mobileToolbar}</div>
+      ) : (toolbar ||
         toolbarEnd ||
         showMobileSort ||
         (!asCards && tableColumns.some((c) => c.hideable !== false))) && (

@@ -254,6 +254,18 @@ export interface CrudConfig<T> {
   /** Ở chế độ thẻ bày ô "Xếp theo" thay cho tiêu đề cột — xem `DataTableProps.mobileSort`. */
   mobileSort?: boolean
   /**
+   * Bố cục thanh công cụ GỌN cho khổ điện thoại (duoc-CR-833), chỉ có tác dụng khi khai cả `mobileCard`: hàng 1 ô tìm kiếm +
+   * nút Thêm; hàng 2 ba nút Bộ lọc (huy hiệu số bộ lọc) · Sắp xếp (tên khóa đang xếp) · Làm mới cùng cỡ; rồi dải chip các
+   * bộ lọc đang bật (cuộn ngang, xóa từng chip, Xóa lọc) và dòng "N {unitLabel}". Tự nguyện, mặc định tắt: khổ rộng và các
+   * danh mục khác không đổi.
+   */
+  mobileToolbar?: boolean
+  /**
+   * Ghim chân hộp Thêm / Sửa (Hủy · Tạo mới) dính đáy màn ở khổ điện thoại, hai nút cùng một hàng (duoc-CR-833). Hộp form
+   * dài hơn màn thì không có nó phải cuộn hết form mới thấy nút. Tự nguyện, mặc định tắt.
+   */
+  mobileStickyFooter?: boolean
+  /**
    * Tham số LUÔN gửi kèm lượt gọi danh sách (duoc-CR-824), vd `{ item_role: '0,1,2,3,4,5' }` để mở rộng mặc định của máy chủ.
    * Lọc nhanh và bộ lọc nâng cao gộp SAU nên cùng khóa thì giá trị người dùng thay giá trị cố định.
    *

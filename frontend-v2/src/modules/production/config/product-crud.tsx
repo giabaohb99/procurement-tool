@@ -5,6 +5,7 @@ import { ITEM_ROLE, PRODUCT_BIZ_STATUS, PRODUCT_DESIGN_STATUS, PRODUCT_LEGAL_STA
 import type { CrudConfig } from '@/shared/crud'
 import { Badge } from '@/shared/ui/badge'
 import { formatDateTime } from '@/shared/utils/format-date'
+import { ProductListCard } from '../components/product-list-card'
 import { ProductStockTab } from '../components/product-stock-tab'
 import { PurchaseHistoryTable } from '../components/purchase-history-table'
 import { PRODUCT_P4_P6_TABS } from './product-detail-tabs'
@@ -50,6 +51,11 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       permission: { entity: 'item_group', action: 'read' },
     },
   ],
+  //  duoc-CR-833: khổ điện thoại hiện THẺ thay bảng 10 cột; bấm thẻ mở trang chi tiết như bấm dòng, ô "Xếp theo" thay tiêu đề cột.
+  mobileCard: (p) => <ProductListCard product={p} />,
+  mobileSort: true,
+  mobileToolbar: true,
+  mobileStickyFooter: true,
   getItemName: (p) => `${p.name} (${p.code})`,
   deleteWarning:
     'Mã sản phẩm này có thể đang nằm trong đơn mua hàng và phiếu khảo sát cũ. Xóa rồi thì các phiếu đó mất tên sản phẩm.',
@@ -245,7 +251,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       name: 'hh_name',
       label: 'Tên Sản phẩm (HH)',
       type: 'text',
-      placeholder: 'Tên thành phẩm / hàng hóa tương ứng…',
+      placeholder: 'Tên thành phẩm / hàng hóa…',
       hint: 'Không bắt buộc, gõ tay. Hai ô Mã HH và Tên Sản phẩm (HH) cùng đi theo dòng hàng khi chọn mã này trong Đơn mua hàng.',
     },
     {
