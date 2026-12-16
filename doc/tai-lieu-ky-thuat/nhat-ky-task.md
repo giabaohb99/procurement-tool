@@ -24395,6 +24395,22 @@ Commit: bao-CR-810 sua bon diem ban ra tich hop san pham va kho
 Mã nguồn: backend/scripts/nap_thu_ui_the_mobile_local_cr834*.py, test/backend/test_nap_thu_ui_the_mobile_local_cr835.py
 Commit: duoc-CR-835 du lieu thu UI the mobile cho phan San pham
 
+## duoc-CR-837-sap-xep-lai-thanh-cong-cu-danh-sach-dinh-muc | Định mức: sắp xếp lại thanh công cụ và hàng bộ lọc của màn danh sách cho gọn, có thứ bậc
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được chê thanh công cụ màn danh sách Định mức lộn xộn: các ô cao thấp và cỡ chữ không đều, nút Xóa lọc hiện hai lần, hàng lọc tràn xuống lệch.
+
+**Đã làm**
+- Thanh công cụ thành hai tầng: tầng trên là ô tìm kiếm bên trái cùng nhóm Xóa lọc, Làm mới, Cột, Xuất Excel bên phải, tất cả cao 36px; tầng dưới là hàng lọc chiếm cả bề ngang.
+- Bốn trạng thái gom thành một dải chọn liền khối; ba ô chọn Làm tại, Mục đích, Bản mặc định và nút Lọc thêm cùng cao 36px, chữ 13px, cùng kiểu viền. Bộ lọc nào đang bật thì viền và nền đổi sang màu chính; nút Lọc thêm có huy hiệu số bộ lọc nâng cao đang bật.
+- Bỏ nút Xóa lọc dư, chỉ còn một nút do bảng vẽ chung cho mọi màn. Nút Xuất Excel khổ rộng cao bằng các nút bên cạnh (thêm tùy chọn đặt class cho nút, các màn khác không đổi). Khổ điện thoại giữ nguyên thanh công cụ cũ.
+- Bài kiểm mới: chỉ có một nút Xóa lọc và bấm thì xóa hết bộ lọc trên URL; huy hiệu đếm bộ lọc nâng cao. Không đổi API, quyền, tham số lọc.
+
+Mã nguồn: frontend-v2/src/modules/production/components/bom-list-table.tsx, bom-list-filter-fields.tsx, bom-list-more-filters.tsx (mới), bom-export-button.tsx, export-excel-button.tsx, pages/bom-list-page.test.tsx
+Commit: duoc-CR-837 sap xep lai thanh cong cu danh sach dinh muc
+
 ## duoc-CR-836-header-tab-chi-tiet-san-pham-tren-mobile | Sản phẩm: làm lại phần đầu các tab và cụm thông tin tab Định mức ở màn điện thoại
 - status: xong
 - date: 2026-12-16

@@ -1,13 +1,9 @@
-import { SlidersHorizontal } from 'lucide-react'
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { CrudMobileToolbar } from '@/shared/crud/crud-mobile-toolbar'
 import { DataTable } from '@/shared/data-table'
-import { Badge } from '@/shared/ui/badge'
-import { Button } from '@/shared/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
 import { SearchField } from '@/shared/ui/search-field'
 import { buildBomListColumns } from '../config/bom-list-columns'
@@ -18,12 +14,13 @@ import { BomExportButton } from './bom-export-button'
 import { BomCompareBar } from './bom-compare-bar'
 import { BomAdvancedFilters, BomBasicFilters } from './bom-list-filter-fields'
 import { BomListCard } from './bom-list-card'
+import { BomMoreFiltersButton } from './bom-list-more-filters'
 
 const noop = () => undefined
 
 /**
  * Bảng danh sách định mức (B05, duoc-CR-824): mọi bộ lọc nằm trên URL (đổi lọc là về trang 1), lọc / xếp / phân trang tại máy chủ.
- * Khổ rộng: ô tìm + lọc thường dùng trên một hàng, bốn lọc nâng cao trong nút *Lọc thêm*. Khổ điện thoại: thẻ, thanh công cụ gọn
+ * Khổ rộng (CR-837): thanh hai tầng, tầng 1 ô tìm, tầng 2 các ô lọc thường dùng cùng cao 36px và nút *Lọc thêm* (bốn lọc nâng cao). Khổ điện thoại: thẻ, thanh công cụ gọn
  * của CR-833 (ô tìm, nút *Bộ lọc* mở tờ trượt chứa mọi bộ lọc, nút xếp, tải lại). Bấm dòng hay thẻ mở trang bản; tick hai bản (chỉ khổ rộng; thẻ điện thoại là một nút nên không nhét ô tick vào được) rồi bấm *So hai bản* (B08). Trên điện thoại so bằng nút *So với bản trước* ở trang bản.
  * Cột *Ngày cập nhật* mặc định xếp giảm dần như máy chủ, nên chưa chọn khóa xếp thì không gửi `sort_by`.
  */
@@ -49,7 +46,7 @@ export function BomListTable() {
   const advanced = <div className="space-y-3"><BomAdvancedFilters values={f.values} setFilter={f.setFilter} /></div>
   const search = (
     <SearchField value={f.search.value} onChange={onSearchChange}
-      placeholder="Tìm mã định mức, mã sản phẩm…" placeholderShort="Tìm mã…" className="w-full md:w-64 md:flex-none" />
+      placeholder="Tìm mã định mức, mã sản phẩm…" placeholderShort="Tìm mã…" className="w-full" />
   )
 
   return (
@@ -71,23 +68,20 @@ export function BomListTable() {
       filtersActive={filtering}
       onResetFilters={f.clearAll}
       emptyMessage={filtering ? 'Không có bản định mức nào khớp bộ lọc.' : 'Chưa có bản định mức nào.'}
+      toolbarClassName="gap-2"
       toolbar={
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          {search}
-          <BomBasicFilters values={f.values} setFilter={f.setFilter} />
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5 text-xs">
-                <SlidersHorizontal className="size-3.5" aria-hidden /> Lọc thêm
-                {f.advancedCount > 0 && <Badge className="h-4 rounded-full px-1.5 text-[10px]">{f.advancedCount}</Badge>}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-80 space-y-3">{advanced}</PopoverContent>
-          </Popover>
-          {filtering && <Button type="button" variant="ghost" size="sm" onClick={f.clearAll}>Xóa lọc</Button>}
-        </div>
+        // Hai tầng bằng mảnh ghép (fragment): tầng 1 là ô tìm cùng nhóm nút do bảng vẽ bên phải (Xóa lọc, Làm mới, Cột, Xuất Excel,
+        // đều cao 36px); tầng 2 là hàng lọc chiếm cả bề ngang ở dưới nên không bị nhóm nút bên phải bóp hẹp. Nút Xóa lọc chỉ có MỘT,
+        // do bảng vẽ (chuẩn chung của mọi màn danh sách).
+        <>
+          <div className="flex min-w-0 max-w-xl flex-1 basis-64">{search}</div>
+          <div className="order-last flex basis-full flex-wrap items-center gap-2">
+            <BomBasicFilters values={f.values} setFilter={f.setFilter} />
+            <BomMoreFiltersButton count={f.advancedCount}>{advanced}</BomMoreFiltersButton>
+          </div>
+        </>
       }
-      toolbarEnd={<BomExportButton params={f.params} />}
+      toolbarEnd={<BomExportButton params={f.params} className="h-9 px-3" />}
       mobileSort
       mobileToolbar={
         <CrudMobileToolbar

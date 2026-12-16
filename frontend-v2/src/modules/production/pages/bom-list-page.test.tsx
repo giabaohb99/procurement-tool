@@ -103,6 +103,22 @@ describe('BomListPage (B05)', () => {
     expect(await screen.findByText('Không có bản định mức nào khớp bộ lọc.')).toBeInTheDocument()
   })
 
+  it('has exactly one "Xóa lọc" button, only while filtering, and it clears the URL filters (CR-837)', async () => {
+    renderPage('/production/boms?status=1&purpose=2')
+    await screen.findByText('BDM_TP1_01')
+    const buttons = screen.getAllByRole('button', { name: 'Xóa lọc' })
+    expect(buttons).toHaveLength(1)
+    await userEvent.click(buttons[0])
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/production/boms'))
+    expect(screen.queryByRole('button', { name: 'Xóa lọc' })).toBeNull()
+  })
+
+  it('shows the count of advanced filters as a badge on "Lọc thêm" (CR-837)', async () => {
+    renderPage('/production/boms?role=1&unnamed=true')
+    await screen.findByText('BDM_TP1_01')
+    expect(screen.getByRole('button', { name: /Lọc thêm/ })).toHaveTextContent('2')
+  })
+
   it('opens the bom page on row click', async () => {
     renderPage()
     await userEvent.click(await screen.findByText('BDM_TP1_01'))

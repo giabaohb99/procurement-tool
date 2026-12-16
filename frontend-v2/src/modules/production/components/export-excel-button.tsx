@@ -20,6 +20,8 @@ interface ExportExcelButtonProps {
   allowed: boolean
   /** Cỡ gọn cho thanh công cụ khổ điện thoại: nút vuông 32px chỉ có biểu tượng (nhãn đọc qua `aria-label`), nhường chỗ cho nút Sắp xếp. */
   compact?: boolean
+  /** Class thêm cho nút cỡ thường (vd `h-9` để cùng cao với các nút khác trên thanh công cụ khổ rộng). */
+  className?: string
 }
 
 /** Bỏ khóa rỗng để không gửi `q=` hay `status=` thừa lên máy chủ. */
@@ -33,7 +35,7 @@ function withoutEmpty(params: Record<string, unknown>): Record<string, unknown> 
  * Nút *Xuất Excel* của phân hệ Sản xuất (duoc-CR-824, đợt 3b): xuất ĐÚNG bộ lọc và thứ tự đang xem. Bấm đúp bị chặn bằng
  * `useSingleFlight` (`disabled` chỉ để báo hiệu). Lỗi (kể cả quá trần 5.000 dòng) báo nguyên câu của máy chủ.
  */
-export function ExportExcelButton({ url, filename, params, allowed, compact }: ExportExcelButtonProps) {
+export function ExportExcelButton({ url, filename, params, allowed, compact, className }: ExportExcelButtonProps) {
   const once = useSingleFlight()
   const [busy, setBusy] = useState(false)
   if (!allowed) return null
@@ -60,7 +62,7 @@ export function ExportExcelButton({ url, filename, params, allowed, compact }: E
   }
 
   return (
-    <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run()}>
+    <Button type="button" variant="outline" size="sm" className={className} disabled={busy} onClick={() => void run()}>
       <Download className="size-4" aria-hidden />
       Xuất Excel
     </Button>
