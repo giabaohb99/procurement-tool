@@ -48,11 +48,12 @@ function Body({ bom, mode, onEdit, externalTiming }: { bom: BomDetail; mode: 'ta
   return (
     <div className={cn(inTab ? 'space-y-4' : 'space-y-3')}>
       {/* Trong tab của mã, khung ngoài là thẻ của tab (ProductTabSection) nên bản KHÔNG vẽ thêm khung riêng: chỉ ngăn bằng vạch. */}
-      <section className={cn('space-y-4', inTab ? 'border-t pt-4' : 'rounded-lg border bg-card p-3 sm:p-4')}>
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-          <div className="min-w-0 space-y-1">
-            <h3 className="break-all text-base font-semibold leading-tight">{bom.code}</h3>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
+      <section className={cn('space-y-4 max-md:space-y-3', inTab ? 'border-t pt-4 max-md:pt-3' : 'rounded-lg border bg-card p-3 sm:p-4')}>
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 max-md:gap-y-2">
+          {/*  Điện thoại: mã bản cỡ vừa CÙNG DÒNG với số bản + huy hiệu (`contents` cho ba thứ thành con trực tiếp của hàng). */}
+          <div className="min-w-0 space-y-1 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:gap-y-1 max-md:space-y-0">
+            <h3 className="break-all text-base font-semibold leading-tight max-md:text-[15px]">{bom.code}</h3>
+            <div className="flex flex-wrap items-center gap-2 text-sm max-md:contents max-md:text-xs">
               <span className="text-muted-foreground">Bản {bom.version_no}</span>
               <BomStatusBadge status={bom.status} label={bom.status_label} />
               {bom.is_default && <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Mặc định</span>}

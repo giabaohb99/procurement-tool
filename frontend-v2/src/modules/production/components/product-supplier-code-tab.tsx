@@ -16,6 +16,8 @@ import { SUPPLIER_CODE_STOP_NOTE_MAX } from '../utils/supplier-code-actions'
 import { ProductSupplierCodeFormDialog } from './product-supplier-code-form-dialog'
 import { ProductSupplierCodeRowActions } from './product-supplier-code-row-actions'
 import { SupplierCodeApproveErrorDialog } from './supplier-code-approve-error-dialog'
+import { ProductTabHeader, type ProductTabMoreAction } from './product-tab-header'
+import { PRODUCT_TAB_PRIMARY_BUTTON_CLASS } from './product-tab-header-style'
 import { ProductTabMessage, ProductTabSection } from './product-tab-section'
 import { SupplierCodeCard } from './supplier-code-card'
 
@@ -34,7 +36,7 @@ export function ProductSupplierCodeTab({ productId, productCode, stockUnitName }
   const canAdd = can('product', 'write') && can('supplier', 'read') && can('unit', 'read')
   const once = useSingleFlight()
   const [sort, setSort] = useState<{ by: string; dir: 'asc' | 'desc' }>({ by: '', dir: 'asc' })
-  const { data, isLoading, isError, refetch } = useProductSupplierCodes(
+  const { data, isLoading, isError, isFetching, refetch } = useProductSupplierCodes(
     { product_id: productId, page_size: PAGE_SIZE, sort_by: sort.by || undefined, sort_dir: sort.by ? sort.dir : undefined },
     { enabled: canRead },
   )
@@ -67,6 +69,10 @@ export function ProductSupplierCodeTab({ productId, productCode, stockUnitName }
   }
 
   const total = data?.total ?? 0
+  //  Khổ điện thoại: Duyệt lô vào menu ba chấm, Thêm cặp mã là nút chính, header giữ một hàng (duoc-CR-836).
+  const moreActions: ProductTabMoreAction[] = selection.selectionColumn
+    ? [{ key: 'approve', label: `Duyệt ${selection.selectedIds.length} cặp đã chọn`, disabled: selection.selectedIds.length === 0 || approver.pending, onSelect: () => void approveIds(selection.selectedIds) }]
+    : []
   return (
     <ProductTabSection>
       <DataTable
@@ -94,6 +100,23 @@ export function ProductSupplierCodeTab({ productId, productCode, stockUnitName }
               </Button>
             )}
           </>
+        }
+        mobileToolbar={
+          <ProductTabHeader
+            title="Mã nhà cung cấp"
+            subtitle={<>Của mã {productCode}{total > PAGE_SIZE && <>. Hiện {PAGE_SIZE} / {total} cặp đầu</>}</>}
+            onRefresh={() => void refetch()}
+            refreshing={isFetching}
+            moreActions={moreActions}
+            actions={
+              canAdd && (
+                <Button type="button" size="sm" className={PRODUCT_TAB_PRIMARY_BUTTON_CLASS} onClick={() => setDialog({ open: true, pair: null })}>
+                  <Plus className="size-3.5" aria-hidden />
+                  Thêm cặp mã
+                </Button>
+              )
+            }
+          />
         }
         columns={columns}
         rows={rows}

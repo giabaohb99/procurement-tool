@@ -25,12 +25,14 @@ function warningItems(result: BomExplodeResult) {
 }
 
 /**
- * Bung lượng thử: CHỈ gọi khi bấm *Bung* (đường bung ghi dấu *xem công thức*). Kết quả theo đúng thân API: không có tên thành phần,
+ * Tính vật tư cần dùng (trước là *Bung lượng thử*, đổi nhãn ở duoc-CR-836; logic và API giữ nguyên): CHỈ gọi khi bấm *Tính* (đường bung ghi dấu *xem công thức*). Kết quả theo đúng thân API: không có tên thành phần,
  * vai và bên lo đổi nhãn bằng bộ mã sinh, cảnh báo của dòng chỉ là mã trần nên hiện số, câu đầy đủ ở khối cảnh báo chung.
  */
 export function BomExplodePanel({ bom, onScopeChange, className }: { bom: BomDetail; onScopeChange: (scope: BomExportScope | null) => void; className?: string }) {
   const [qty, setQty] = useState(1)
   const [allLevels, setAllLevels] = useState(false)
+  //  Số lượng của LẦN TÍNH gần nhất: tiêu đề kết quả không đổi theo khi người dùng gõ tiếp vào ô.
+  const [computed, setComputed] = useState<{ qty: number; unit: string } | null>(null)
   const explode = useBomExplode()
   const valid = qty > 0 && qty <= MAX_QTY
 
@@ -39,6 +41,7 @@ export function BomExplodePanel({ bom, onScopeChange, className }: { bom: BomDet
     if (!valid || explode.isPending) return
     try {
       await explode.mutateAsync({ id: bom.id, body: { qty, ...(allLevels ? {} : { levels: 1 }) } })
+      setComputed({ qty, unit: bom.base_unit_name })
       onScopeChange({ levels: allLevels ? 'all' : '1', qty })
     } catch (error) {
       toast.error(extractErrorMessage(error))
@@ -68,54 +71,69 @@ export function BomExplodePanel({ bom, onScopeChange, className }: { bom: BomDet
     [],
   )
 
+  const unit = bom.base_unit_name
   return (
     <section className={cn('space-y-3 rounded-lg border bg-card p-3 sm:p-4', className)}>
-      <form onSubmit={(e) => void submit(e)} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="space-y-0.5">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <Calculator className="size-4 text-muted-foreground" aria-hidden />
-          Bung lượng thử
+          <Calculator className="size-4 text-foreground/60" aria-hidden />
+          Tính vật tư cần dùng
         </h3>
-        <div className="flex items-center gap-2">
-          <Label htmlFor={`bom-explode-qty-${bom.id}`} className="text-sm font-normal text-muted-foreground">
-            Số lượng cần làm{bom.base_unit_name ? ` (${bom.base_unit_name})` : ''}
-          </Label>
-          <NumberInput
-            id={`bom-explode-qty-${bom.id}`}
-            className="h-8 w-32"
-            value={qty}
-            maxDecimals={6}
-            max={MAX_QTY}
-            onChange={setQty}
-          />
+        <p className="text-xs text-foreground/70">Nhập số lượng thành phẩm cần làm, hệ thống tính ra lượng từng thành phần cần chuẩn bị.</p>
+      </div>
+      <form onSubmit={(e) => void submit(e)} className="space-y-2.5">
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1 space-y-1 sm:max-w-56">
+            <Label htmlFor={`bom-explode-qty-${bom.id}`} className="text-xs font-medium text-foreground/80">Cần làm</Label>
+            <div className="relative">
+              <NumberInput id={`bom-explode-qty-${bom.id}`} className={cn('h-8 w-full', unit && 'pr-14')} value={qty} maxDecimals={6} max={MAX_QTY} onChange={setQty} />
+              {unit && <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs text-foreground/70">{unit}</span>}
+            </div>
+          </div>
+          <Button type="submit" size="sm" className="shrink-0 max-md:px-4 max-md:text-[13px]" disabled={!valid || explode.isPending}>
+            {explode.isPending ? 'Đang tính…' : 'Tính'}
+          </Button>
         </div>
         <RadioGroup
           value={allLevels ? 'all' : 'one'}
           onValueChange={(v) => setAllLevels(v === 'all')}
-          className="flex h-8 items-center gap-3 rounded-md border px-3"
-          aria-label="Số tầng cần bung"
+          className="grid gap-2 sm:grid-cols-2 sm:max-w-xl"
+          aria-label="Phạm vi tính"
         >
-          <Label className="flex items-center gap-1.5 text-sm font-normal">
-            <RadioGroupItem value="one" /> Một tầng
+          <Label className="flex items-start gap-2 rounded-md border px-3 py-2 font-normal">
+            <RadioGroupItem value="one" className="mt-0.5" />
+            <span className="min-w-0">
+              <span className="block text-sm font-medium">Thành phần trực tiếp</span>
+              <span className="block text-xs text-foreground/70">Chỉ các dòng của bản này.</span>
+            </span>
           </Label>
-          <Label className="flex items-center gap-1.5 text-sm font-normal">
-            <RadioGroupItem value="all" /> Mọi tầng
+          <Label className="flex items-start gap-2 rounded-md border px-3 py-2 font-normal">
+            <RadioGroupItem value="all" className="mt-0.5" />
+            <span className="min-w-0">
+              <span className="block text-sm font-medium">Tính tới nguyên liệu gốc</span>
+              <span className="block text-xs text-foreground/70">Mở cả bán thành phẩm bên trong.</span>
+            </span>
           </Label>
         </RadioGroup>
-        <Button type="submit" size="sm" disabled={!valid || explode.isPending}>
-          {explode.isPending ? 'Đang bung…' : 'Bung'}
-        </Button>
-        {!valid && <p className="basis-full text-xs text-destructive">Số lượng phải lớn hơn 0 và tối đa 1.000.000.000.</p>}
+        {!valid && <p className="text-xs text-destructive">Số lượng phải lớn hơn 0 và tối đa 1.000.000.000.</p>}
       </form>
+
+      {!explode.data && !explode.isPending && (
+        <p className="rounded-md border border-dashed px-3 py-3 text-center text-xs text-foreground/70">
+          Chưa tính. Nhập số lượng rồi bấm Tính để xem lượng từng thành phần cần chuẩn bị.
+        </p>
+      )}
 
       {explode.data && (
         <div className="space-y-3">
-          <BomWarningList title="Cảnh báo khi bung" items={warningItems(explode.data)} />
+          <h4 className="text-sm font-semibold">Cần chuẩn bị cho {computed?.qty ?? qty}{computed?.unit ? ` ${computed.unit}` : ''}</h4>
+          <BomWarningList title="Cảnh báo khi tính" items={warningItems(explode.data)} />
           <DataTable
             columns={columns}
             rows={rows}
             getRowId={(l) => l._id}
             idColumn={false}
-            emptyMessage="Bản này không có thành phần nào để bung."
+            emptyMessage="Bản này không có thành phần nào để tính."
             storageKey="production.bom-explode"
             mobileCard={(l) => (
               <div className="space-y-0.5 text-sm">

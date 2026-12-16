@@ -154,11 +154,11 @@ describe('ProductBomTab', () => {
     expect(state.detailIds.at(-1)).toBe(2)
   })
 
-  it('bung chỉ chạy khi bấm, một tầng gửi levels=1', async () => {
+  it('tính chỉ chạy khi bấm, một tầng gửi levels=1', async () => {
     state.explode.mockResolvedValue({ lines: [], warnings: [] })
     renderTab()
     expect(state.explode).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Bung' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tính' }))
     await waitFor(() => expect(state.explode).toHaveBeenCalledTimes(1))
     expect(state.explode.mock.calls[0][0]).toMatchObject({ id: 1, body: { qty: 1, levels: 1 } })
   })

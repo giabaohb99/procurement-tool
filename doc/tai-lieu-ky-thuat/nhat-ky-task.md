@@ -24318,3 +24318,20 @@ Commit: bao-CR-810 sua bon diem ban ra tich hop san pham va kho
 
 Mã nguồn: backend/scripts/nap_thu_ui_the_mobile_local_cr834*.py, test/backend/test_nap_thu_ui_the_mobile_local_cr835.py
 Commit: duoc-CR-835 du lieu thu UI the mobile cho phan San pham
+
+## duoc-CR-836-header-tab-chi-tiet-san-pham-tren-mobile | Sản phẩm: làm lại phần đầu các tab và cụm thông tin tab Định mức ở màn điện thoại
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được chê phần đầu các tab ở trang chi tiết Sản phẩm trên điện thoại xấu (tổng tồn một hàng, nút làm mới và nút chính một hàng khác, nút to, nhiều khoảng trắng), rồi chê tiếp cụm thông tin bản, khối tính lượng và khối ai đã xem ở tab Định mức vì khó hiểu và mờ nhạt.
+
+**Đã làm**
+- Phần đầu các tab Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp gọn thành một hàng: tiêu đề hoặc số tổng bên trái, nút làm mới vuông 32px và nút chính 32px bên phải, nút phụ (Duyệt cả lô) vào menu ba chấm, dòng phụ nằm dưới, có đường kẻ mỏng; tab Định mức và các tab không phải bảng dùng chung khung với nút cùng cỡ. Chỉ đổi ở màn hẹp, màn rộng giữ nguyên.
+- Tab Định mức ở điện thoại: chip chọn bản thành viên nhỏ cuộn ngang, mã bản cùng dòng với huy hiệu, nút thao tác gọn, thẻ dòng thành phần chỉ còn khoảng 100px với các chip cách tính, bên lo, hao hụt, ghim bản.
+- Cụm thông tin bản đổi nhãn dễ hiểu (Làm tại, Dùng cho, Công thức cho, Quy cách đóng gói gộp thùng và hộp), mỗi mục có biểu tượng và nút giải thích, dòng Cập nhật bởi đủ đọc, ghi chú có khung và nhãn, lời báo ghi nhận lượt xem thành thẻ thông tin nổi rõ.
+- Khối Bung lượng thử đổi thành Tính vật tư cần dùng (ô Cần làm kèm đơn vị, hai lựa chọn Thành phần trực tiếp và Tính tới nguyên liệu gốc có chú giải, nút Tính, tiêu đề kết quả Cần chuẩn bị cho N); khối Ai đã xem bản này có ô tóm tắt, danh sách theo người và phần Chi tiết đo bấm mới mở. Không đổi API, quyền, logic tính và đo; bảng sắp xếp cũ của khối Ai đã xem được thay bằng danh sách xếp theo thời gian xem giảm dần.
+- Bài kiểm mới cho phần đầu tab, khối tính vật tư; sửa bài kiểm so chuỗi của các khối đã đổi nhãn.
+
+Mã nguồn: frontend-v2/src/modules/production/components/product-tab-header.tsx, product-tab-section.tsx, product-stock-tab.tsx, product-supplier-code-tab.tsx, purchase-history-table.tsx, product-bom-tab.tsx, bom-fact-grid.tsx, bom-fact-item.tsx, bom-explode-panel.tsx, bom-view-stats-panel.tsx, bom-line-card.tsx, bom-version-chips.tsx
+Commit: duoc-CR-836 lam lai header cac tab chi tiet san pham tren mobile

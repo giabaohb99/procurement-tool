@@ -6,7 +6,7 @@ import { FormulaViewNotice } from './formula-view-notice'
 describe('FormulaViewNotice', () => {
   it('hiện một dòng ngắn, chi tiết thu gọn sẵn', () => {
     render(<FormulaViewNotice />)
-    expect(screen.getByText(/Hệ thống ghi lại bạn mở công thức bản này lúc nào và trong bao lâu/)).toBeTruthy()
+    expect(screen.getByText(/Lượt xem công thức của bạn được ghi lại \(giờ mở, thời gian xem\)/)).toBeTruthy()
     expect(screen.queryByText(/500 ngày/)).toBeNull()
   })
 

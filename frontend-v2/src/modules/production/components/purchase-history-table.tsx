@@ -10,6 +10,7 @@ import { DataTable } from '@/shared/data-table'
 import type { PaginatedResult } from '@/shared/types/api'
 import { Input } from '@/shared/ui/input'
 import { buildPurchaseHistoryColumns } from '../config/purchase-history-columns'
+import { ProductTabHeader } from './product-tab-header'
 import { ProductTabSection } from './product-tab-section'
 import { PurchaseHistoryCard } from './purchase-history-card'
 
@@ -43,7 +44,7 @@ export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHist
     ? `/api/products/${encodeURIComponent(targetCode)}/purchase-history`
     : `/api/suppliers/${encodeURIComponent(targetCode)}/purchase-history`
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['purchase-history', byProduct ? 'product' : 'supplier', targetCode, page, pageSize, searchQuery],
     queryFn: () =>
       apiGet<PaginatedResult<PurchaseHistoryRow>>(apiUrl, {
@@ -54,29 +55,35 @@ export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHist
 
   const columns = useMemo(() => buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }), [byProduct, showPartnerColumn])
 
+  /** Ô tìm dùng chung cho thanh công cụ khổ rộng và header khổ điện thoại (ô khổ hẹp thấp hơn: h-8, chữ 13px). */
+  const searchBox = (inputClass: string, iconTop: string, wrapClass: string) => (
+    <div className={wrapClass}>
+      <Search className={`absolute left-2.5 ${iconTop} size-4 text-muted-foreground`} />
+      <Input
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.preventDefault()
+        }}
+        placeholder="Tìm mã PO, nhà cung cấp, công ty…"
+        className={inputClass}
+      />
+      {searchInput && (
+        <button
+          type="button"
+          aria-label="Xóa từ khóa"
+          onClick={() => setSearchInput('')}
+          className={`absolute right-2.5 ${iconTop} text-muted-foreground hover:text-foreground`}
+        >
+          <X className="size-4" />
+        </button>
+      )}
+    </div>
+  )
+
   const toolbar = (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
-      <div className="relative w-full sm:w-80">
-        <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-        <Input
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.preventDefault()
-          }}
-          placeholder="Tìm mã PO, nhà cung cấp, công ty…"
-          className="h-9 pl-9 pr-8 text-sm"
-        />
-        {searchInput && (
-          <button
-            type="button"
-            onClick={() => setSearchInput('')}
-            className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
-          >
-            <X className="size-4" />
-          </button>
-        )}
-      </div>
+      {searchBox('h-9 pl-9 pr-8 text-sm', 'top-2.5', 'relative w-full sm:w-80')}
 
       {data?.total !== undefined && (
         <span className="text-xs text-muted-foreground">
@@ -90,6 +97,17 @@ export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHist
     <ProductTabSection>
       <DataTable
         toolbar={toolbar}
+        //  Khổ điện thoại (thẻ): header một hàng (tiêu đề + số lần mua + làm mới) rồi ô tìm (duoc-CR-836).
+        mobileToolbar={
+          <ProductTabHeader
+            title="Lịch sử mua hàng"
+            subtitle={data?.total !== undefined ? `${data.total} lần mua` : undefined}
+            onRefresh={() => void refetch()}
+            refreshing={isFetching}
+          >
+            {searchBox('h-8 pl-8 pr-8 text-[13px]', 'top-2', 'relative w-full')}
+          </ProductTabHeader>
+        }
         columns={columns}
         rows={data?.items}
         getRowId={(r) => String(r.id || `${r.po_id}-${r.product_code}`)}

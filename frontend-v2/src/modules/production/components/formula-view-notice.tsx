@@ -1,32 +1,25 @@
-import { Clock } from 'lucide-react'
+import { Eye } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/shared/ui/button'
 
 /**
  * Dòng báo cho người xem biết hệ thống đang đo (duoc-CR-818, plan phase 02 mục 6; Nhân sự và pháp chế rà lời văn trước khi lên prod).
- * Nói đúng những gì máy ghi, không hứa thêm và không bớt: phiên đăng nhập kéo theo thiết bị, trình duyệt, địa chỉ IP.
+ * Làm lại thành thẻ thông tin nổi rõ ở duoc-CR-836. Nói đúng những gì máy ghi, không hứa thêm và không bớt: phiên đăng nhập kéo theo thiết bị, trình duyệt, địa chỉ IP.
  */
 export function FormulaViewNotice() {
   const [open, setOpen] = useState(false)
   return (
-    <div className="space-y-1.5 text-xs text-muted-foreground">
-      <p className="flex flex-wrap items-center gap-x-1.5">
-        <Clock className="size-3.5 shrink-0" aria-hidden />
-        <span>Hệ thống ghi lại bạn mở công thức bản này lúc nào và trong bao lâu, kèm phiên đăng nhập của bạn.</span>
-        <Button
-          type="button"
-          variant="link"
-          size="xs"
-          className="h-auto p-0 text-xs"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-        >
+    <div className="space-y-2 rounded-md border border-info/30 bg-info/10 px-3 py-2 text-xs text-foreground">
+      <div className="flex items-start gap-2">
+        <Eye className="mt-0.5 size-4 shrink-0 text-info" aria-hidden />
+        <p className="min-w-0 flex-1 leading-relaxed">Lượt xem công thức của bạn được ghi lại (giờ mở, thời gian xem) để kiểm soát bảo mật.</p>
+        <Button type="button" variant="outline" size="xs" className="shrink-0 bg-background" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {open ? 'Thu gọn' : 'Chi tiết'}
         </Button>
-      </p>
+      </div>
       {open && (
-        <ul className="list-disc space-y-1 rounded-md border bg-muted/30 py-2 pl-7 pr-3">
+        <ul className="list-disc space-y-1 rounded-md border bg-background/70 py-2 pl-7 pr-3 text-foreground/80">
           <li>
             Khi bạn mở công thức của một bản định mức, hệ thống ghi lại: <strong>bản nào, lúc bạn mở, thời gian bản đó hiện trên
             màn hình và thời gian bạn đang thao tác</strong>, kèm <strong>phiên đăng nhập</strong> của bạn (qua đó biết thiết bị,

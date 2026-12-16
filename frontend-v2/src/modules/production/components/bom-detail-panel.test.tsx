@@ -51,11 +51,11 @@ describe('BomDetailPanel: đo thời lượng xem công thức', () => {
 
   it('đang đo thì hiện dòng thông báo; không đo (cờ tắt, thiếu quyền, bản không công thức) thì không', () => {
     const { unmount } = render(<BomDetailPanel bomId={7} />)
-    expect(screen.getByText(/Hệ thống ghi lại bạn mở công thức/)).toBeTruthy()
+    expect(screen.getByText(/Lượt xem công thức của bạn được ghi lại/)).toBeTruthy()
     unmount()
     state.timing.mockReturnValue(false)
     render(<BomDetailPanel bomId={7} />)
-    expect(screen.queryByText(/Hệ thống ghi lại bạn mở công thức/)).toBeNull()
+    expect(screen.queryByText(/Lượt xem công thức của bạn được ghi lại/)).toBeNull()
   })
 
   it('người chỉ có bom.read không thấy khối Ai đã xem bản này', () => {

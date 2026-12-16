@@ -10,7 +10,7 @@ interface ProductTabSectionProps {
   lead?: ReactNode
   /** Dòng chú thích nhỏ dưới tiêu đề. */
   description?: ReactNode
-  /** Nút hành động của tab, gom ở MÉP PHẢI hàng đầu (nút chính đứng cuối cùng). Khổ hẹp thì cả cụm xuống hàng riêng. */
+  /** Nút hành động của tab, gom ở MÉP PHẢI hàng đầu (nút chính đứng cuối cùng). Khổ rộng hẹp thì cả cụm xuống hàng riêng; ở điện thoại (< md) luôn MỘT hàng không xuống dòng, có đường kẻ mỏng dưới (duoc-CR-836). */
   actions?: ReactNode
   className?: string
   children: ReactNode
@@ -28,17 +28,17 @@ interface ProductTabSectionProps {
 export function ProductTabSection({ title, lead, description, actions, className, children }: ProductTabSectionProps) {
   const hasHeader = Boolean(title || lead || description || actions)
   return (
-    <Card className={cn('gap-4 p-4', className)}>
+    <Card className={cn('gap-4 p-4 max-md:gap-3', className)}>
       {hasHeader && (
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          {lead && <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">{lead}</div>}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-md:min-h-8 max-md:flex-nowrap max-md:gap-x-2 max-md:border-b max-md:pb-2.5">
+          {lead && <div className="min-w-0 flex-1 basis-0">{lead}</div>}
           {!lead && (title || description) && (
-            <div className="min-w-0 flex-[1_1_16rem] space-y-0.5">
+            <div className="min-w-0 flex-[1_1_16rem] space-y-0.5 max-md:flex-1 max-md:basis-0">
               {title && <h3 className="flex items-center gap-2 text-sm font-semibold [overflow-wrap:anywhere]">{title}</h3>}
               {description && <p className="text-xs text-muted-foreground">{description}</p>}
             </div>
           )}
-          {actions && <div className="ml-auto flex flex-wrap items-center justify-end gap-2">{actions}</div>}
+          {actions && <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-md:shrink-0 max-md:flex-nowrap">{actions}</div>}
         </div>
       )}
       {children}

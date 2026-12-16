@@ -10,6 +10,8 @@ import { formatBrandName } from '@/modules/inventory/utils/stock-brand'
 import { buildScopeNotice } from '@/modules/inventory/utils/stock-scope'
 import { Button } from '@/shared/ui/button'
 import { formatMoney, formatQuantity } from '@/shared/utils/format-money'
+import { ProductTabHeader } from './product-tab-header'
+import { PRODUCT_TAB_PRIMARY_BUTTON_CLASS } from './product-tab-header-style'
 import { ProductTabMessage, ProductTabSection } from './product-tab-section'
 import { ConditionBadge, StockBalanceCard, WarehouseText, type StockRow } from './stock-balance-card'
 
@@ -48,7 +50,7 @@ export function ProductStockTab({ productId }: { productId: number }) {
   const { can } = usePermission()
   const canRead = can('stock', 'read')
   const canSeeValue = can('stock_value', 'read')
-  const { data, isLoading, isError, refetch } = useStockBalances(
+  const { data, isLoading, isError, isFetching, refetch } = useStockBalances(
     { product_id: productId, has_stock: 1, page_size: PAGE_SIZE },
     { enabled: canRead && productId > 0 },
   )
@@ -105,6 +107,37 @@ export function ProductStockTab({ productId }: { productId: number }) {
           <Button asChild size="sm" variant="outline">
             <Link to={appRoutes.inventory.stock}>Mở màn Tồn kho</Link>
           </Button>
+        }
+        //  Khổ điện thoại (thẻ): MỘT hàng gọn thay cho toolbar + toolbarEnd mặc định (duoc-CR-836).
+        mobileToolbar={
+          <ProductTabHeader
+            title={
+              list.length > 0 ? (
+                <>
+                  <span className="text-xs font-normal text-muted-foreground">Tổng tồn</span>{' '}
+                  <span className="tabular-nums">{formatQuantity(sum(list))} {unit}</span>
+                </>
+              ) : (
+                'Tồn kho'
+              )
+            }
+            subtitle={
+              list.length > 0 && (hasOther || (data?.total ?? list.length) > list.length) ? (
+                <>
+                  {hasOther && <>gồm cả hàng chưa dùng được; dùng được {formatQuantity(sum(usable))} {unit}</>}
+                  {hasOther && (data?.total ?? list.length) > list.length && '. '}
+                  {(data?.total ?? list.length) > list.length && <>Hiện {list.length} / {data?.total} dòng đầu</>}
+                </>
+              ) : undefined
+            }
+            onRefresh={() => void refetch()}
+            refreshing={isFetching}
+            actions={
+              <Button asChild size="sm" variant="outline" className={PRODUCT_TAB_PRIMARY_BUTTON_CLASS}>
+                <Link to={appRoutes.inventory.stock}>Mở màn Tồn kho</Link>
+              </Button>
+            }
+          />
         }
         columns={columns}
         rows={rows}

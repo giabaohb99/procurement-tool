@@ -12,6 +12,9 @@ import type { BomDetail } from '../types/bom'
 import { BomMetaDialog } from './bom-meta-dialog'
 import { BomRetireDialog } from './bom-retire-dialog'
 
+/** Nút của hàng thao tác ở điện thoại: cao 32px, chữ 13px, đệm 10px (duoc-CR-836, cùng cỡ thanh công cụ CR-833). */
+const MOBILE_BTN = 'max-md:gap-1 max-md:px-2.5 max-md:text-[13px]'
+
 interface BomActionBarProps {
   bom: BomDetail
   /** `tab`: trong tab Định mức của mã (Sửa đi sang trang bản, có thêm *Mở trang bản*). `page`: ở trang bản (Sửa bật chế độ sửa tại chỗ). */
@@ -43,41 +46,41 @@ export function BomActionBar({ bom, mode, onEdit, exportScope }: BomActionBarPro
   const editVariant = hasActivate ? 'outline' : 'default'
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 max-md:gap-1.5">
       {hasActivate && (
-        <Button type="button" size="sm" disabled={life.busy} onClick={() => void life.activate()}>
+        <Button type="button" size="sm" className={MOBILE_BTN} disabled={life.busy} onClick={() => void life.activate()}>
           Lên hiệu lực
         </Button>
       )}
       {life.actions.includes('setDefault') && (
-        <Button type="button" size="sm" variant="outline" disabled={life.busy} onClick={() => void life.setDefault()}>
+        <Button type="button" size="sm" className={MOBILE_BTN} variant="outline" disabled={life.busy} onClick={() => void life.setDefault()}>
           Đặt mặc định
         </Button>
       )}
       {edit.actions.includes('edit') &&
         (mode === 'page' ? (
-          <Button type="button" size="sm" variant={editVariant} onClick={onEdit}>
-            <Pencil className="size-4" />
+          <Button type="button" size="sm" className={MOBILE_BTN} variant={editVariant} onClick={onEdit}>
+            <Pencil className="size-4 max-md:size-3.5" />
             Sửa
           </Button>
         ) : (
-          <Button asChild size="sm" variant={editVariant}>
+          <Button asChild size="sm" variant={editVariant} className={MOBILE_BTN}>
             <Link to={`${pagePath}?edit=1`}>
-              <Pencil className="size-4" />
+              <Pencil className="size-4 max-md:size-3.5" />
               Sửa
             </Link>
           </Button>
         ))}
       {edit.actions.includes('revise') && (
-        <Button type="button" size="sm" variant="outline" disabled={edit.pending} onClick={() => void edit.doRevise()}>
-          <FilePlus2 className="size-4" />
+        <Button type="button" size="sm" className={MOBILE_BTN} variant="outline" disabled={edit.pending} onClick={() => void edit.doRevise()}>
+          <FilePlus2 className="size-4 max-md:size-3.5" />
           Lập bản sửa
         </Button>
       )}
       {mode === 'tab' && can('bom', 'read') && (
-        <Button asChild size="sm" variant="ghost">
+        <Button asChild size="sm" variant="ghost" className={MOBILE_BTN}>
           <Link to={pagePath}>
-            <ExternalLink className="size-4" />
+            <ExternalLink className="size-4 max-md:size-3.5" />
             Mở trang bản
           </Link>
         </Button>

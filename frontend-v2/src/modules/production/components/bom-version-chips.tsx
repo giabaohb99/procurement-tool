@@ -41,28 +41,30 @@ function Chip({ bom, selected, onSelect }: { bom: BomSummary; selected: boolean;
       onClick={onSelect}
       className={cn(
         'flex min-w-40 max-w-60 shrink-0 cursor-pointer flex-col whitespace-nowrap gap-0.5 rounded-lg border bg-card px-3 py-1.5 text-left transition-colors',
+        //  Điện thoại (duoc-CR-836): viên nhỏ một dòng cao 32px, không viền dày.
+        'max-md:h-8 max-md:min-w-0 max-md:max-w-none max-md:flex-row max-md:items-center max-md:gap-1.5 max-md:rounded-full max-md:border-transparent max-md:bg-muted/60 max-md:px-2.5 max-md:py-0',
         'hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
-        selected && 'border-primary bg-primary/5 ring-1 ring-primary',
+        selected && 'border-primary bg-primary/5 ring-1 ring-primary max-md:bg-primary/10 max-md:ring-0',
       )}
     >
-      <span className="flex items-center gap-1.5 text-sm font-semibold">
+      <span className="flex items-center gap-1.5 text-sm font-semibold max-md:text-[13px]">
         <span className="tabular-nums">Bản {bom.version_no}</span>
         {bom.is_default && (
           <span className="inline-flex items-center gap-0.5 text-xs font-medium text-primary">
             <Star className="size-3 fill-current" aria-hidden />
-            Mặc định
+            <span className="max-md:sr-only">Mặc định</span>
           </span>
         )}
       </span>
-      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <span className="flex items-center gap-1.5 text-xs text-muted-foreground max-md:gap-1 max-md:text-[11px]">
         <span className={cn('size-2 shrink-0 rounded-full', TONE_CLASS[bomStatusTone(bom.status)], 'bg-current')} aria-hidden />
-        <span>{bom.status_label}</span>
+        <span className="max-md:sr-only">{bom.status_label}</span>
         <span className="tabular-nums">· {bom.line_count} dòng</span>
         {bom.unnamed_line_count > 0 && (
           <TriangleAlert className="size-3 shrink-0 text-warning" aria-label={`${bom.unnamed_line_count} dòng chưa có mã`} />
         )}
       </span>
-      {extra && <span className="truncate text-xs text-muted-foreground">{extra}</span>}
+      {extra && <span className="truncate text-xs text-muted-foreground max-md:hidden">{extra}</span>}
     </button>
   )
 }
@@ -85,7 +87,7 @@ export function BomVersionChips({ boms, selectedId, onSelect, isLoading, isError
   }
   if (!boms || boms.length === 0) return <p className="py-2 text-sm text-muted-foreground">Mã này chưa có bản định mức nào.</p>
   return (
-    <div role="group" aria-label="Chọn bản định mức" className="flex gap-2 overflow-x-auto pb-1">
+    <div role="group" aria-label="Chọn bản định mức" className="flex gap-2 overflow-x-auto pb-1 max-md:scrollbar-none max-md:gap-1.5 max-md:pb-0">
       {boms.map((b) => (
         <Chip key={b.id} bom={b} selected={b.id === selectedId} onSelect={() => onSelect(b.id)} />
       ))}
