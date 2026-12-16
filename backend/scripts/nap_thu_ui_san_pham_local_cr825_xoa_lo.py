@@ -41,10 +41,13 @@ def delete_batch(ctx: Ctx) -> None:
         ctx.db.execute(text(f"delete from tab_product_supplier_code where id in ({','.join(map(str, pair_ids))})"))
     _purge_logs(ctx, "product_supplier_code", "tab_product_supplier_code", pair_ids)
     name_ids = _ids(ctx, "select id from tab_legal_name where name like :m", m=MARK + "%")
-    if pids:
-        #  Cố ý UPDATE thô: các mã này sắp bị xóa ngay bên dưới nên bộ đồng bộ sản phẩm (P1) không còn việc để làm;
-        #  chỉ cần gỡ khóa ngoài `legal_name_id` trước khi xóa tên pháp lý thử. Chỉ áp cho mã tiền tố của lô thử.
-        ctx.db.execute(text(f"update tab_product set legal_name_id = null where id in ({','.join(map(str, pids))})"))
+    #  Xóa mã TRƯỚC tên pháp lý: mã mang khóa ngoài `legal_name_id`, xóa mã đi qua dịch vụ sản phẩm thì không cần
+    #  UPDATE thô gỡ khóa; dịch vụ cũng dọn dây ảnh, tệp thiết kế và giá trị tính chất của mã.
+    for pid in pids:
+        obj = ctx.db.get(Product, pid)
+        delete_product_with_links(ctx.db, obj)
+    ctx.db.commit()
+    _purge_logs(ctx, "product", "tab_product", pids)
     if name_ids:
         names = ",".join(map(str, name_ids))
         rec_ids = _ids(ctx, f"select id from tab_legal_record where legal_name_id in ({names})")
@@ -55,12 +58,6 @@ def delete_batch(ctx: Ctx) -> None:
             ctx.db.execute(text(f"delete from tab_legal_record where id in ({recs})"))
         ctx.db.execute(text(f"delete from tab_legal_name where id in ({names})"))
         _purge_logs(ctx, "legal_name", "tab_legal_name", name_ids)
-    ctx.db.commit()
-    for pid in pids:
-        obj = ctx.db.get(Product, pid)
-        delete_product_with_links(ctx.db, obj)
-    ctx.db.commit()
-    _purge_logs(ctx, "product", "tab_product", pids)
     ctx.db.execute(text("delete from tab_login_session where user_agent = 'nap-thu-ui'"))
     ctx.db.commit()
     accounts = delete_accounts(ctx)
