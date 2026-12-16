@@ -41,7 +41,7 @@ export function buildWhereUsedColumns({ canPush, onPush }: ColumnOptions): DataT
     { key: 'unit_name', header: 'Đơn vị', width: 85, cell: (r) => r.unit_name ?? '' },
     { key: 'qty_basis', header: 'Tính lượng theo', width: 160, defaultHidden: true, cell: whereUsedBasis },
     { key: 'supplied_by', header: 'Bên cấp vật tư', width: 135, defaultHidden: true, cell: whereUsedSupplier },
-    { key: 'place', header: 'Nơi sản xuất', width: 150, wrap: true, cell: whereUsedPlace },
+    { key: 'place', header: 'Làm tại', width: 150, wrap: true, cell: whereUsedPlace },
     {
       key: 'push', header: 'Tra tiếp', width: 110, hideable: false, stickyRight: true,
       cell: (r) => (

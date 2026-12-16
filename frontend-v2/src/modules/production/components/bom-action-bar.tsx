@@ -1,4 +1,4 @@
-import { Download, ExternalLink, FilePlus2, MoreHorizontal, Pencil, PowerOff, Trash2 } from 'lucide-react'
+import { Download, ExternalLink, FilePlus2, GitCompare, MoreHorizontal, Pencil, PowerOff, Printer, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -10,6 +10,7 @@ import { useBomEditHandlers } from '../hooks/use-bom-edit-handlers'
 import { useBomLifecycleHandlers, type BomExportScope } from '../hooks/use-bom-lifecycle-handlers'
 import type { BomDetail } from '../types/bom'
 import { BomMetaDialog } from './bom-meta-dialog'
+import { BomPrintDialog } from './bom-print-dialog'
 import { BomRetireDialog } from './bom-retire-dialog'
 
 /** Nút của hàng thao tác ở điện thoại: cao 32px, chữ 13px, đệm 10px (duoc-CR-836, cùng cỡ thanh công cụ CR-833). */
@@ -34,6 +35,7 @@ export function BomActionBar({ bom, mode, onEdit, exportScope }: BomActionBarPro
   const life = useBomLifecycleHandlers(bom, exportScope)
   const [metaOpen, setMetaOpen] = useState(false)
   const [retireOpen, setRetireOpen] = useState(false)
+  const [printOpen, setPrintOpen] = useState(false)
   const pagePath = appRoutes.production.bomDetail(bom.id)
 
   const hasActivate = life.actions.includes('activate')
@@ -85,6 +87,21 @@ export function BomActionBar({ bom, mode, onEdit, exportScope }: BomActionBarPro
           </Link>
         </Button>
       )}
+      {/* duoc-CR-824 (đợt 2b): so với bản trước (cần `bom.read`, có khi bản này là bản thay của bản khác) và in phiếu (cần `bom.print`). */}
+      {bom.replaces_bom_id && can('bom', 'read') && (
+        <Button asChild size="sm" variant="outline" className={MOBILE_BTN}>
+          <Link to={appRoutes.production.bomCompareOf(bom.replaces_bom_id, bom.id)}>
+            <GitCompare className="size-4 max-md:size-3.5" />
+            So với bản trước
+          </Link>
+        </Button>
+      )}
+      {can('bom', 'print') && (
+        <Button type="button" size="sm" variant="outline" className={MOBILE_BTN} onClick={() => setPrintOpen(true)}>
+          <Printer className="size-4 max-md:size-3.5" />
+          In
+        </Button>
+      )}
       {hasMenu && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -117,6 +134,7 @@ export function BomActionBar({ bom, mode, onEdit, exportScope }: BomActionBarPro
           </DropdownMenuContent>
         </DropdownMenu>
       )}
+      {printOpen && <BomPrintDialog bomId={bom.id} bomCode={bom.code} baseUnit={bom.base_unit_name} open onOpenChange={setPrintOpen} />}
       {metaOpen && <BomMetaDialog bom={bom} open onOpenChange={setMetaOpen} />}
       {canRetire && (
         <BomRetireDialog

@@ -106,9 +106,9 @@ Khổ 390: bốn bảng dùng `mobileCard`; trang so thành thẻ mỗi dòng đ
 
 - [x] B05 trang danh sách + mục menu (2a, 16/12/2026)
 - [x] B06 tab *Dùng ở đâu* (2a, 16/12/2026)
-- [ ] B08 trang so + lối vào ở tab và trang bản
-- [ ] B04 hộp in + route in
-- [ ] B12 trang + mục menu
+- [x] B08 trang so + lối vào ở danh sách (tick hai bản, khổ rộng) và trang bản (2b, 16/12/2026; thẻ điện thoại không có ô tick vì thẻ là một nút)
+- [x] B04 hộp in + route in (2b, 16/12/2026)
+- [x] B12 trang + mục menu (2b, 16/12/2026)
 - [ ] Bài kiểm mục 5; ba cổng
 
 ## 7. Việc backend thêm của phase này

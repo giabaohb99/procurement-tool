@@ -17,7 +17,7 @@ interface BomFactItemProps {
 
 /**
  * Một mục của lưới thông tin bản định mức (duoc-CR-836): biểu tượng + nhãn rõ nghĩa trên, giá trị đậm vừa dưới, nút (i) mở lời giải thích.
- * MỌI giá trị cùng một kiểu chữ (không mục nào xám nhạt hay đậm lệch) — "Dùng chung" cũng là giá trị bình thường.
+ * MỌI giá trị cùng một kiểu chữ (không mục nào xám nhạt hay đậm lệch) — "Làm trong nhà" cũng là giá trị bình thường.
  */
 export function BomFactItem({ label, icon: Icon, hint, wide, children }: BomFactItemProps) {
   return (

@@ -18,7 +18,7 @@ describe('BomFactGrid', () => {
   it('hides empty facts (zero carton / box, no density, no validity) but keeps processor and purpose', () => {
     renderGrid(bom())
     expect(screen.getByText('Làm tại')).toBeInTheDocument()
-    expect(screen.getByText('Dùng chung')).toBeInTheDocument()
+    expect(screen.getByText('Làm trong nhà')).toBeInTheDocument()
     expect(screen.getByText('Dùng cho')).toBeInTheDocument()
     for (const label of ['Quy cách đóng gói', 'Tỷ trọng', 'Hiệu lực', 'Công thức cho', 'Thay cho']) {
       expect(screen.queryByText(label)).toBeNull()
@@ -37,11 +37,11 @@ describe('BomFactGrid', () => {
     expect(screen.getByText('Người A')).toBeInTheDocument()
   })
 
-  it('gộp thùng và hộp thành một ô quy cách, mục nào có số mới ghi; nút (i) nói rõ nghĩa của Dùng chung', async () => {
+  it('gộp thùng và hộp thành một ô quy cách, mục nào có số mới ghi; nút (i) nói rõ nghĩa của Làm trong nhà', async () => {
     renderGrid(bom({ carton_qty: '12', box_qty: '6', base_qty: '1', base_unit_name: 'Chai' }))
     expect(screen.getByText('12 Chai / thùng · 6 Chai / hộp')).toBeInTheDocument()
     expect(screen.queryByText('Thùng')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Giải thích: Làm tại' }))
-    expect(await screen.findByText(/làm trong nhà, không giao cho nơi gia công/)).toBeInTheDocument()
+    expect(await screen.findByText(/Làm trong nhà là không giao cho nơi gia công/)).toBeInTheDocument()
   })
 })

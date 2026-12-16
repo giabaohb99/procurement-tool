@@ -1,0 +1,1 @@
+- [Docker compose baseline test isolation](docker-compose-baseline-test-isolation.md) — `-v` CLI flags don't override compose-declared volumes; use a compose override file to test HEAD worktree cleanly; diff assertion CONTENT not just pass/fail for whole-codebase scan tests.

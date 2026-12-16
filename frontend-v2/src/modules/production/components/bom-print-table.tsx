@@ -1,0 +1,55 @@
+import type { BomPrintData } from '../types/bom-print'
+import { explodeRoleLabels, supplierLabel } from '../utils/bom-explode-rows'
+import { formatDecimal } from '../utils/decimal-format'
+
+const TH = 'border border-slate-500 bg-slate-100 px-1.5 py-1 text-left font-semibold'
+const TD = 'border border-slate-400 px-1.5 py-0.5 align-top'
+const NUM = 'text-right tabular-nums'
+
+/** Bảng dòng của phiếu in: một tầng (dòng của bản, cột hao hụt tùy chọn) hoặc mọi tầng (kết quả bung kèm tầng và mã cha). Không có cột giá. */
+export function BomPrintTable({ data, showLoss }: { data: BomPrintData; showLoss: boolean }) {
+  if (data.mode === 'all') {
+    return (
+      <table className="w-full border-collapse">
+        <thead><tr>{['Tầng', 'Mã cha', 'Mã thành phần', 'Vai', 'Lượng', 'Đơn vị', 'Bên lo'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
+        <tbody>
+          {data.lines.map((l, i) => (
+            <tr key={`${l.level}-${l.parent_product_code}-${l.component_code || l.component_text}-${i}`}>
+              <td className={`${TD} ${NUM}`}>{l.level}</td>
+              <td className={`${TD} font-mono`}>{l.parent_product_code}</td>
+              <td className={TD}>{l.component_code ? <span className="font-mono">{l.component_code}</span> : <i>{l.component_text || 'Chưa có mã'}</i>}</td>
+              <td className={TD}>{explodeRoleLabels(l.line_roles)}</td>
+              <td className={`${TD} ${NUM}`}>{formatDecimal(l.qty) ?? ''}</td>
+              <td className={TD}>{l.unit_name}</td>
+              <td className={TD}>{supplierLabel(l.effective_supplied_by)}</td>
+            </tr>
+          ))}
+          {data.lines.length === 0 && <tr><td className={TD} colSpan={7}>Bản này chưa có dòng nào.</td></tr>}
+        </tbody>
+      </table>
+    )
+  }
+  const heads = ['STT', 'Vai', 'Mã thành phần', 'Thành phần', 'Lượng', 'Đơn vị', ...(showLoss ? ['Hao hụt %'] : []), 'Bên lo', 'Ghi chú']
+  const sorted = [...data.lines].sort((a, b) => a.line_no - b.line_no)
+  return (
+    <table className="w-full border-collapse">
+      <thead><tr>{heads.map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
+      <tbody>
+        {sorted.map((l, i) => (
+          <tr key={l.id}>
+            <td className={`${TD} ${NUM}`}>{i + 1}</td>
+            <td className={TD}>{l.line_role_label}</td>
+            <td className={TD}>{l.component_code ? <span className="font-mono">{l.component_code}</span> : <i>Chưa có mã</i>}</td>
+            <td className={TD}>{l.component_name || l.component_text}</td>
+            <td className={`${TD} ${NUM}`}>{formatDecimal(l.qty) ?? ''}</td>
+            <td className={TD}>{l.unit_name}</td>
+            {showLoss && <td className={`${TD} ${NUM}`}>{formatDecimal(l.loss_pct) ?? ''}</td>}
+            <td className={TD}>{l.supplied_by_label}</td>
+            <td className={TD}>{l.note}</td>
+          </tr>
+        ))}
+        {sorted.length === 0 && <tr><td className={TD} colSpan={heads.length}>Bản này chưa có dòng nào.</td></tr>}
+      </tbody>
+    </table>
+  )
+}

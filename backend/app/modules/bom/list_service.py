@@ -44,6 +44,9 @@ def sort_clauses(sort_by: str | None, sort_dir: str | None) -> list:
 def apply_filters(query, *, product_id=None, statuses=None, processor_id=None, purpose=None, company_id=None, is_default=None,
                   q: str = "", item_role: int | None = None, has_unnamed_lines: bool | None = None,
                   is_revision: bool | None = None, updated_from: date | None = None, updated_to: date | None = None):
+    # Khoảng ngày ngược kiểm đầu tiên: lỗi 422 không phụ thuộc bộ lọc nào khác có hợp lệ hay không (rà mã 2a G1).
+    if updated_from is not None and updated_to is not None and updated_from > updated_to:
+        raise HTTPException(422, "updated_from không được sau updated_to")
     if product_id is not None:
         query = query.filter(Bom.product_id == product_id)
     if statuses:
@@ -65,8 +68,6 @@ def apply_filters(query, *, product_id=None, statuses=None, processor_id=None, p
         query = query.filter(unnamed if has_unnamed_lines else ~unnamed)
     if is_revision is not None:
         query = query.filter(Bom.replaces_bom_id.isnot(None) if is_revision else Bom.replaces_bom_id.is_(None))
-    if updated_from is not None and updated_to is not None and updated_from > updated_to:
-        raise HTTPException(422, "updated_from không được sau updated_to")
     if updated_from is not None:
         query = query.filter(Bom.updated_at >= datetime.combine(updated_from, time.min))
     if updated_to is not None:      # hết NGÀY updated_to: nhỏ hơn 0 giờ ngày kế tiếp

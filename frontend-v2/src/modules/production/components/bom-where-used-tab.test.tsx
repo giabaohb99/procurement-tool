@@ -9,7 +9,7 @@ import { BomWhereUsedTab } from './bom-where-used-tab'
 const state = vi.hoisted(() => ({ whereUsed: vi.fn() }))
 
 vi.mock('../api/bom-api', () => ({ bomApi: { whereUsed: (...a: unknown[]) => state.whereUsed(...a) } }))
-vi.mock('../hooks/use-bom-ref-options', () => ({ useBomRefOptions: () => ({ processorOptions: [{ value: '7', label: 'Nơi gia công A' }] }) }))
+vi.mock('../hooks/use-legal-ref-options', () => ({ useLegalProcessorOptions: () => ({ options: [{ value: '7', label: 'Nơi gia công A' }], isError: false }) }))
 
 const row = (lineId: number, patch: Record<string, unknown> = {}) => ({
   bom_id: 100 + lineId, bom_code: `BDM_BTP${lineId}_01`, product_id: 50 + lineId, product_code: `BTP${lineId}`, product_name: `Bán thành phẩm ${lineId}`,

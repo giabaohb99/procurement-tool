@@ -4,7 +4,6 @@ import { useSearchParams } from 'react-router-dom'
 import { DataTable } from '@/shared/data-table'
 import { useSetUrlParams } from '@/shared/hooks/use-url-param-state'
 import { buildWhereUsedColumns } from '../config/bom-where-used-columns'
-import { useBomRefOptions } from '../hooks/use-bom-ref-options'
 import { useBomWhereUsed } from '../hooks/use-bom-where-used'
 import type { BomWhereUsedItem, BomWhereUsedParams } from '../types/bom-where-used'
 import { INITIAL_WHERE_USED_FILTERS, WHERE_USED_ALL, type WhereUsedFilterState } from '../utils/where-used-filter-state'
@@ -46,7 +45,6 @@ function toParams(componentId: number, f: WhereUsedFilterState, page: number, pa
 export function BomWhereUsedTab({ productId, productCode }: BomWhereUsedTabProps) {
   const [searchParams] = useSearchParams()
   const setUrl = useSetUrlParams()
-  const { processorOptions } = useBomRefOptions(true)
   const [filters, setFilters] = useState<WhereUsedFilterState>(INITIAL_WHERE_USED_FILTERS)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState<number>(WHERE_USED_PAGE_SIZE)
@@ -102,7 +100,7 @@ export function BomWhereUsedTab({ productId, productCode }: BomWhereUsedTabProps
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             {summary}
             {trailView}
-            <BomWhereUsedFilters value={filters} onChange={changeFilters} processorOptions={processorOptions} />
+            <BomWhereUsedFilters value={filters} onChange={changeFilters} />
           </div>
         }
         mobileToolbar={
@@ -114,7 +112,7 @@ export function BomWhereUsedTab({ productId, productCode }: BomWhereUsedTabProps
           >
             <p className="text-[13px]">Đang tra mã <strong className="font-mono">{labelOf(target)}</strong></p>
             {trailView}
-            <BomWhereUsedFilters compact value={filters} onChange={changeFilters} processorOptions={processorOptions} />
+            <BomWhereUsedFilters compact value={filters} onChange={changeFilters} />
           </ProductTabHeader>
         }
         mobileCard={(r) => <BomWhereUsedCard row={r} canPush={canPushTrail(trail, r.product_id)} onPush={() => pushRow(r)} />}

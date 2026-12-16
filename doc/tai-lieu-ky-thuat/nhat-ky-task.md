@@ -208,6 +208,24 @@ Chưa làm (đợt 3b, giao diện): hai cột trên danh sách mã, tab tệp t
 Mã nguồn: backend/app/modules/product/ (list_include, export_service, controller), bom/ (list_export_service, controller), product_supplier_code/ (list_export_service, controller, scope), export_log/ (xlsx_log, registry); bài kiểm test_san_pham_p9_ra_ma_dot_3a_cr824 và bản MySQL.
 Commit: duoc-CR-824 P9 dot 3a: BE-1, xuat Excel dinh muc, cap ma, danh sach ma
 
+## duoc-CR-824-san-pham-p9-dot-2b | Sản xuất: đợt 2b của P9 phần Sản phẩm, so hai bản, phiếu in, nơi được phép
+- status: dang-lam
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** trước khi duyệt một bản định mức mới, người duyệt cần thấy ngay dòng nào thêm, bỏ, đổi so với bản cũ; phòng Sản xuất cần in phiếu định mức và tra nơi gia công nào được làm tên pháp lý nào, thay cho việc đối chiếu tay trên sheet.
+
+**Đã làm**
+- So hai bản: tick hai bản ở danh sách Định mức (khổ rộng) hoặc bấm So với bản trước ở trang bản. Trang so ghi rõ bản cũ, bản mới, tóm tắt số dòng thêm, bỏ, đổi và ô nào đổi, liệt kê ô đầu phiếu khác nhau, bảng tô xanh dòng thêm, đỏ dòng bỏ, vàng dòng đổi (ô đổi hiện cũ gạch ngang rồi mới); có nút Đổi chiều và Ẩn dòng giống; điện thoại là thẻ mỗi dòng. Số so bằng chuỗi nên 1 và 1.000000 là một, không sai số do số thực. Mỗi bản đọc đúng một lượt chi tiết nên vẫn ghi dấu xem công thức và đo thời lượng cho cả hai bản.
+- Phiếu in: nút In ở trang bản (cần quyền in định mức) mở hộp chọn tiêu đề, một tầng hay mọi tầng kèm số lượng, có in cột hao hụt không; phiếu mở ở tab mới ngoài khung, khổ A4 dọc (mọi tầng thì ngang), lặp tiêu đề bảng khi qua trang, không có giá, ẩn dòng tên pháp lý nếu người in không xem được mã.
+- Màn Nơi được phép trong menu Sản xuất (vào được khi có quyền đọc định mức hoặc quyền đọc tên pháp lý): nơi gia công nào làm tên pháp lý nào, xem theo nơi gia công hoặc theo tên, lọc nơi gia công, tên pháp lý, quan hệ, loại tên, hiện trạng hồ sơ; khối hồ sơ không giới hạn nơi làm khi lọc một tên; chỉ để tra cứu.
+- Thống nhất nhãn trong toàn module Sản xuất: ô nơi làm gọi là Làm tại, giá trị khi không giao cho nơi gia công là Làm trong nhà (không còn Nơi sản xuất, Nơi làm, Dùng chung); không đổi giá trị lưu hay API.
+- Sửa bốn điểm rà mã đợt 2a: ô tìm của thanh công cụ điện thoại giờ cũng về trang 1 khi gõ; ô lọc Làm tại gõ để tìm nơi gia công tại máy chủ (không còn kẹt ở 50 nơi đầu) ở cả danh sách và tab Dùng ở đâu; bản có nơi gia công bị xóa tên hiện Nơi gia công số N thay vì Làm trong nhà; lỗi khoảng ngày ngược của danh sách định mức được kiểm đầu tiên.
+- Không thêm đường API nào (dùng lại chi tiết bản, in bản, nơi được phép đã có).
+
+Hạn chế: thẻ ở điện thoại là một nút nên không có ô tick; trên điện thoại so bằng nút So với bản trước ở trang bản.
+Mã nguồn: frontend-v2/src/modules/production/ (utils/bom-diff, bom-compare-display, bom-print-options; pages/bom-compare-page, bom-print-page, allowed-processor-page; components/bom-compare-*, bom-print-*, bom-place-select, allowed-processor-table); app/router (print-route-access, app-router); backend/app/modules/bom/list_service.
+
 ## duoc-CR-824-san-pham-p9-dot-2a | Sản xuất: đợt 2a của P9 phần Sản phẩm, màn Định mức và tab Dùng ở đâu
 - status: dang-lam
 - date: 2026-12-16

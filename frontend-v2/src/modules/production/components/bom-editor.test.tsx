@@ -399,7 +399,7 @@ describe('BomEditor review fixes', () => {
 
   it('N5: a processor / unit missing from the option lists shows its NAME, not the raw id', () => {
     setup(makeBom([line(1, { unit_id: 77, unit_name: 'Thùng cũ' })], { processor_id: 51, processor_name: 'Nơi gia công số 51' }))
-    expect(screen.getByRole('combobox', { name: 'Nơi làm' })).toHaveTextContent('Nơi gia công số 51')
+    expect(screen.getByRole('combobox', { name: 'Làm tại' })).toHaveTextContent('Nơi gia công số 51')
     expect(screen.getByRole('button', { name: 'Đơn vị' })).toHaveTextContent('Thùng cũ')
   })
 

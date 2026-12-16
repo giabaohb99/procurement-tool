@@ -22,7 +22,7 @@ interface BomVersionChipsProps {
 
 function chipTitle(b: BomSummary): string {
   const range = formatBomValidRange(b.valid_from, b.valid_to)
-  return [b.code, b.processor_name || 'Dùng chung', b.purpose_label, range].filter(Boolean).join(' · ')
+  return [b.code, b.processor_name || 'Làm trong nhà', b.purpose_label, range].filter(Boolean).join(' · ')
 }
 
 function Chip({ bom, selected, onSelect }: { bom: BomSummary; selected: boolean; onSelect: () => void }) {

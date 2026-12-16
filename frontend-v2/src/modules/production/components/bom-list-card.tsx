@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { Badge } from '@/shared/ui/badge'
 import { formatDate } from '@/shared/utils/format-date'
 import type { BomSummary } from '../types/bom'
+import { whereUsedPlace } from '../utils/bom-where-used-display'
 import { BomStatusBadge } from './bom-status-badge'
 import { CardField, CardFields } from './product-card-fields'
 
@@ -27,7 +28,7 @@ export function BomListCard({ bom }: { bom: BomSummary }) {
           <p className="font-mono text-xs text-muted-foreground">{bom.product_code}</p>
         </div>
         <CardFields className="rounded-md bg-muted/40 px-2.5 py-2">
-          <CardField label="Nơi sản xuất" wide>{bom.processor_name || 'Làm trong nhà'}</CardField>
+          <CardField label="Làm tại" wide>{whereUsedPlace(bom)}</CardField>
           <CardField label="Phiên bản" numeric>{bom.version_no}</CardField>
           <CardField label="Số dòng" numeric>{bom.line_count}</CardField>
           <CardField label="Dòng chưa có mã" numeric className={bom.unnamed_line_count > 0 ? 'text-amber-700 dark:text-amber-400' : undefined}>

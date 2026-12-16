@@ -2,10 +2,10 @@ import { BOM_PURPOSE, BOM_STATUS, ITEM_ROLE } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
 import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { QuickFilterField } from '@/shared/ui/quick-filter-sheet'
-import type { SearchSelectOption } from '@/shared/ui/search-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { cn } from '@/shared/utils/cn'
 import { ALL, BOM_LIST_KEYS as K, type BomListFilterValues } from '../hooks/use-bom-list-filters'
+import { BomPlaceSelect } from './bom-place-select'
 
 type SetFilter = (patch: Record<string, string | null>) => void
 
@@ -37,10 +37,10 @@ function Pick({ label, value, onChange, options, stacked, width = 'md:w-44' }: {
 const YES_NO = (yes: string, no: string) => [{ value: 'true', label: yes }, { value: 'false', label: no }]
 
 /**
- * Nhóm lọc thường dùng: trạng thái (chọn nhiều, bấm để bật tắt), nơi sản xuất, mục đích, bản mặc định.
- * `processorOptions` rỗng (không có danh mục nơi gia công) thì ô nơi sản xuất chỉ còn *Làm trong nhà*.
+ * Nhóm lọc thường dùng: trạng thái (chọn nhiều, bấm để bật tắt), nơi làm, mục đích, bản mặc định.
+ * Ô *Làm tại* gõ để tìm nơi gia công tại máy chủ (`BomPlaceSelect`), không bị giới hạn 50 nơi đầu.
  */
-export function BomBasicFilters({ values, setFilter, stacked, processorOptions }: FieldsProps & { processorOptions: SearchSelectOption[] }) {
+export function BomBasicFilters({ values, setFilter, stacked }: FieldsProps) {
   const toggle = (v: string) => {
     const next = values.statuses.includes(v) ? values.statuses.filter((s) => s !== v) : [...values.statuses, v]
     setFilter({ [K.status]: next.length ? next.join(',') : null })
@@ -57,11 +57,14 @@ export function BomBasicFilters({ values, setFilter, stacked, processorOptions }
       })}
     </div>
   )
-  const places = [{ value: '0', label: 'Làm trong nhà' }, ...processorOptions.map((o) => ({ value: o.value, label: o.label }))]
   return (
     <>
       {stacked ? <QuickFilterField label="Trạng thái">{chips}</QuickFilterField> : chips}
-      <Pick stacked={stacked} label="Nơi sản xuất" value={values.processor} onChange={(v) => setFilter({ [K.processor]: orNull(v) })} options={places} width="md:w-52" />
+      {stacked ? (
+        <QuickFilterField label="Làm tại"><BomPlaceSelect stacked value={values.processor} allValue={ALL} allLabel="Làm tại: tất cả" onChange={(v) => setFilter({ [K.processor]: orNull(v) })} /></QuickFilterField>
+      ) : (
+        <BomPlaceSelect value={values.processor} allValue={ALL} allLabel="Làm tại: tất cả" onChange={(v) => setFilter({ [K.processor]: orNull(v) })} />
+      )}
       <Pick stacked={stacked} label="Mục đích" value={values.purpose} onChange={(v) => setFilter({ [K.purpose]: orNull(v) })} options={[...BOM_PURPOSE]} />
       <Pick stacked={stacked} label="Bản mặc định" value={values.isDefault} onChange={(v) => setFilter({ [K.isDefault]: orNull(v) })} options={YES_NO('Chỉ bản mặc định', 'Không phải bản mặc định')} />
     </>

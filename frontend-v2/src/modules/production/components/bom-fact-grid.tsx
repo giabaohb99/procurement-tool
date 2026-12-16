@@ -36,9 +36,9 @@ export function BomFactGrid({ bom }: { bom: BomDetail }) {
         <BomFactItem
           label="Làm tại"
           icon={MapPin}
-          hint={bom.processor_name ? 'Bản này giao cho nơi gia công có tên ở bên dưới làm.' : 'Dùng chung nghĩa là làm trong nhà, không giao cho nơi gia công nào.'}
+          hint={bom.processor_name ? 'Bản này giao cho nơi gia công có tên ở bên dưới làm.' : 'Làm trong nhà là không giao cho nơi gia công nào.'}
         >
-          {bom.processor_name || 'Dùng chung'}
+          {bom.processor_name || 'Làm trong nhà'}
         </BomFactItem>
         <BomFactItem
           label="Dùng cho"

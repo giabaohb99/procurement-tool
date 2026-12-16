@@ -10,6 +10,7 @@ import type {
   BomLinePayload,
   BomListResult,
 } from '../types/bom'
+import type { BomPrintData, BomPrintLevels } from '../types/bom-print'
 import type { BomWhereUsedParams, BomWhereUsedResult } from '../types/bom-where-used'
 
 const BASE_URL = '/api/boms'
@@ -66,6 +67,10 @@ export const bomApi = {
   /** Đường bung có ghi nhật ký xem công thức nên là POST: chỉ gọi khi người dùng bấm, không tải lúc mở màn. */
   explode: (id: number, body: BomExplodeRequest) =>
     apiPost<BomExplodeResult>(`${BASE_URL}/${id}/explode`, body, SILENT),
+
+  /** Dữ liệu phiếu in (B04). Ghi nhật ký `print` và dấu *xem công thức* nên chỉ gọi từ trang in. `qty` chỉ gửi khi `levels = 'all'`. */
+  print: (id: number, opts: { levels: BomPrintLevels; qty?: string }) =>
+    apiGet<BomPrintData>(`${BASE_URL}/${id}/print`, { params: { levels: opts.levels, ...(opts.levels === 'all' && opts.qty ? { qty: opts.qty } : {}) } }),
 
   /** Xuất Excel một bản. `qty` chỉ gửi khi `levels = 'all'`. Tên tệp thật do backend đặt; tên này chỉ là dự phòng. */
   exportFile: (bom: { id: number; code: string }, opts: { levels: '1' | 'all'; qty?: number | string }) =>

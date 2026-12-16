@@ -37,7 +37,7 @@ export function BomWhereUsedCard({ row, canPush, onPush }: BomWhereUsedCardProps
         <CardField label="Vai trong định mức">{row.line_role_label}</CardField>
         <CardField label="Tính lượng theo" wide>{whereUsedBasis(row)}</CardField>
         <CardField label="Bên cấp vật tư">{whereUsedSupplier(row)}</CardField>
-        <CardField label="Nơi sản xuất">{whereUsedPlace(row)}</CardField>
+        <CardField label="Làm tại">{whereUsedPlace(row)}</CardField>
       </CardFields>
       <div className="flex items-center justify-between gap-2 border-t pt-2 text-[11px] text-muted-foreground">
         <Link to={appRoutes.production.bomDetail(row.bom_id)} className="min-w-0 truncate font-mono text-[13px] text-primary underline-offset-2 hover:underline">

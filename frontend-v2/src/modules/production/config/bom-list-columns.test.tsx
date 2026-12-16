@@ -16,6 +16,6 @@ describe('buildBomListColumns', () => {
     const keys = columns.map((c) => c.key)
     expect(new Set(keys).size).toBe(keys.length)
     const headers = columns.map((c) => c.header).join('|')
-    expect(headers).not.toMatch(/Bung|Nơi làm|Chưa mã\b/)
+    expect(headers).not.toMatch(/Bung|Nơi làm|Nơi sản xuất|Chưa mã\b/)
   })
 })

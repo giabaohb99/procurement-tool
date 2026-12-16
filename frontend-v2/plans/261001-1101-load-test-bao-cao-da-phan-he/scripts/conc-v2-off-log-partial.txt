@@ -1,0 +1,218 @@
+=== mode=off ===
+baseline worker RSS: [11.05859375, 24.75390625]
+--- overview_3users_this_year ---
+{
+  "label": "overview n_users=3 preset=this_year mode=off",
+  "total_calls": 39,
+  "ok": 39,
+  "errors": 0,
+  "error_statuses": [],
+  "p50_ms": 4135.3,
+  "p95_ms": 21167.5,
+  "max_ms": 21177.9,
+  "cache_header_counts": {
+    "None": 39
+  },
+  "rss_before_mb": 35.8,
+  "rss_after_mb": 35.8,
+  "wall_seconds_total_batch": 21.2,
+  "per_endpoint_p95_ms": {
+    "/api/employees/summary": 5753.0,
+    "/api/leave-requests/summary": 14455.3,
+    "/api/leave-balances/summary": 3451.6,
+    "/api/vehicle-bookings/summary": 4159.0,
+    "/api/seal-requests/summary": 12661.7,
+    "/api/documents/summary": 8838.7,
+    "/api/approvals/summary": 21177.9,
+    "/api/work/summary": 13856.6,
+    "/api/reports/procurement/summary": 2159.3,
+    "/api/reports/pr-lines/summary": 1507.9,
+    "/api/purchase-progress/summary": 1358.5,
+    "/api/survey-progress/summary": 2158.4,
+    "/api/survey-report/summary": 2278.2
+  }
+}
+--- overview_3users_custom_3y ---
+{
+  "label": "overview n_users=3 preset=custom mode=off",
+  "total_calls": 39,
+  "ok": 36,
+  "errors": 3,
+  "error_statuses": [
+    "500"
+  ],
+  "p50_ms": 3481.5,
+  "p95_ms": 26559.7,
+  "max_ms": 26854.3,
+  "cache_header_counts": {
+    "None": 36
+  },
+  "rss_before_mb": 35.8,
+  "rss_after_mb": 35.8,
+  "wall_seconds_total_batch": 42.4,
+  "per_endpoint_p95_ms": {
+    "/api/employees/summary": 4897.4,
+    "/api/leave-requests/summary": 15173.6,
+    "/api/leave-balances/summary": 3447.9,
+    "/api/vehicle-bookings/summary": 4447.3,
+    "/api/seal-requests/summary": 26854.3,
+    "/api/documents/summary": 12838.4,
+    "/api/approvals/summary": null,
+    "/api/work/summary": 14770.3,
+    "/api/reports/procurement/summary": 1557.5,
+    "/api/reports/pr-lines/summary": 1259.7,
+    "/api/purchase-progress/summary": 962.7,
+    "/api/survey-progress/summary": 1543.1,
+    "/api/survey-report/summary": 1846.3
+  }
+}
+--- overview_10users_this_year ---
+{
+  "label": "overview n_users=10 preset=this_year mode=off",
+  "total_calls": 130,
+  "ok": 0,
+  "errors": 130,
+  "error_statuses": [
+    "500"
+  ],
+  "p50_ms": null,
+  "p95_ms": null,
+  "max_ms": null,
+  "cache_header_counts": {},
+  "rss_before_mb": 35.8,
+  "rss_after_mb": 35.8,
+  "wall_seconds_total_batch": 1.6,
+  "per_endpoint_p95_ms": {
+    "/api/employees/summary": null,
+    "/api/leave-requests/summary": null,
+    "/api/leave-balances/summary": null,
+    "/api/vehicle-bookings/summary": null,
+    "/api/seal-requests/summary": null,
+    "/api/documents/summary": null,
+    "/api/approvals/summary": null,
+    "/api/work/summary": null,
+    "/api/reports/procurement/summary": null,
+    "/api/reports/pr-lines/summary": null,
+    "/api/purchase-progress/summary": null,
+    "/api/survey-progress/summary": null,
+    "/api/survey-report/summary": null
+  }
+}
+--- overview_10users_custom_3y ---
+{
+  "label": "overview n_users=10 preset=custom mode=off",
+  "total_calls": 130,
+  "ok": 0,
+  "errors": 130,
+  "error_statuses": [
+    "500"
+  ],
+  "p50_ms": null,
+  "p95_ms": null,
+  "max_ms": null,
+  "cache_header_counts": {},
+  "rss_before_mb": 35.8,
+  "rss_after_mb": 35.8,
+  "wall_seconds_total_batch": 1.4,
+  "per_endpoint_p95_ms": {
+    "/api/employees/summary": null,
+    "/api/leave-requests/summary": null,
+    "/api/leave-balances/summary": null,
+    "/api/vehicle-bookings/summary": null,
+    "/api/seal-requests/summary": null,
+    "/api/documents/summary": null,
+    "/api/approvals/summary": null,
+    "/api/work/summary": null,
+    "/api/reports/procurement/summary": null,
+    "/api/reports/pr-lines/summary": null,
+    "/api/purchase-progress/summary": null,
+    "/api/survey-progress/summary": null,
+    "/api/survey-report/summary": null
+  }
+}
+--- overview_30users_this_year ---
+{
+  "label": "overview n_users=30 preset=this_year mode=off",
+  "total_calls": 390,
+  "ok": 0,
+  "errors": 390,
+  "error_statuses": [
+    "500",
+    "ERR:ReadError",
+    "ERR:RemoteProtocolError"
+  ],
+  "p50_ms": null,
+  "p95_ms": null,
+  "max_ms": null,
+  "cache_header_counts": {},
+  "rss_before_mb": 35.8,
+  "rss_after_mb": 35.8,
+  "wall_seconds_total_batch": 4.5,
+  "per_endpoint_p95_ms": {
+    "/api/employees/summary": null,
+    "/api/leave-requests/summary": null,
+    "/api/leave-balances/summary": null,
+    "/api/vehicle-bookings/summary": null,
+    "/api/seal-requests/summary": null,
+    "/api/documents/summary": null,
+    "/api/approvals/summary": null,
+    "/api/work/summary": null,
+    "/api/reports/procurement/summary": null,
+    "/api/reports/pr-lines/summary": null,
+    "/api/purchase-progress/summary": null,
+    "/api/survey-progress/summary": null,
+    "/api/survey-report/summary": null
+  }
+}
+--- overview_30users_custom_3y ---
+{
+  "label": "overview n_users=30 preset=custom mode=off",
+  "total_calls": 390,
+  "ok": 0,
+  "errors": 390,
+  "error_statuses": [
+    "500",
+    "ERR:ReadError",
+    "ERR:RemoteProtocolError"
+  ],
+  "p50_ms": null,
+  "p95_ms": null,
+  "max_ms": null,
+  "cache_header_counts": {},
+  "rss_before_mb": 35.8,
+  "rss_after_mb": 35.8,
+  "wall_seconds_total_batch": 4.5,
+  "per_endpoint_p95_ms": {
+    "/api/employees/summary": null,
+    "/api/leave-requests/summary": null,
+    "/api/leave-balances/summary": null,
+    "/api/vehicle-bookings/summary": null,
+    "/api/seal-requests/summary": null,
+    "/api/documents/summary": null,
+    "/api/approvals/summary": null,
+    "/api/work/summary": null,
+    "/api/reports/procurement/summary": null,
+    "/api/reports/pr-lines/summary": null,
+    "/api/purchase-progress/summary": null,
+    "/api/survey-progress/summary": null,
+    "/api/survey-report/summary": null
+  }
+}
+--- detail_20users_this_year ---
+{
+  "label": "detail n_users=20 mode=off",
+  "total_calls": 20,
+  "ok": 0,
+  "errors": 20,
+  "error_statuses": [
+    "500"
+  ],
+  "p50_ms": null,
+  "p95_ms": null,
+  "max_ms": null,
+  "cache_header_counts": {},
+  "rss_before_mb": 35.8,
+  "rss_after_mb": 35.8
+}
+Wrote /tmp/results-concurrency-v2-off.json
+EXITCODE=0

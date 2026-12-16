@@ -114,3 +114,32 @@ describe('production module: màn Định mức (duoc-CR-824, đợt 2a, B05)', 
     expect(productionModule.nav.find((n) => n.path === appRoutes.production.products)?.matchPaths ?? []).not.toContain(listUrl)
   })
 })
+
+describe('production module: So hai bản, Nơi được phép (duoc-CR-824, đợt 2b)', () => {
+  const compareUrl = appRoutes.production.bomCompareOf(1, 2)
+  const allowedUrl = appRoutes.production.allowedProcessors
+
+  it('gõ thẳng /production/boms/compare không có bom.read thì bị chặn (cùng gác tiền tố với mục Định mức), có bom.print cũng không thay quyền đọc', () => {
+    expect(canAccessRoute(productionModule, compareUrl, allow(['product', 'read'], ['bom', 'print']))).toBe(false)
+    expect(canAccessRoute(productionModule, compareUrl, allow(['bom', 'read']))).toBe(true)
+  })
+
+  it('mục Nơi được phép hiện với bom.read HOẶC legal_name.read, ẩn khi thiếu cả hai', () => {
+    expect(labels(allow(['bom', 'read']))).toContain('Nơi được phép')
+    expect(labels(allow(['legal_name', 'read']))).toContain('Nơi được phép')
+    expect(labels(allow(['product', 'read'], ['bom', 'write'], ['legal_name', 'write']))).not.toContain('Nơi được phép')
+  })
+
+  it('gõ thẳng /production/allowed-processors không có quyền nào trong hai thì bị chặn', () => {
+    expect(canAccessRoute(productionModule, allowedUrl, allow(['product', 'read'], ['supplier', 'read']))).toBe(false)
+    expect(canAccessRoute(productionModule, allowedUrl, allow(['legal_name', 'read']))).toBe(true)
+    expect(canAccessRoute(productionModule, allowedUrl, allow(['bom', 'read']))).toBe(true)
+  })
+
+  it('đã đăng ký route so hai bản và route nơi được phép', () => {
+    const paths = productionModule.routes.map((r) => r.path)
+    expect(paths).toContain(appRoutes.production.bomCompare)
+    expect(paths).toContain(allowedUrl)
+  })
+})
+

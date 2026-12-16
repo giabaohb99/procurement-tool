@@ -65,10 +65,10 @@ export function BomCreateDialog({ productId, productLabel, open, onOpenChange }:
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label>Nơi làm</Label>
+            <Label>Làm tại</Label>
             {options.canProcessors ? (
-              <SearchSelect ariaLabel="Nơi làm" value={processorId ? String(processorId) : ''} options={options.processorOptions} clearable placeholder="Dùng chung" onChange={(v) => setProcessorId(v === '' ? null : Number(v))} />
-            ) : <span className="text-sm text-muted-foreground">Dùng chung (không đủ quyền chọn nơi làm)</span>}
+              <SearchSelect ariaLabel="Làm tại" value={processorId ? String(processorId) : ''} options={options.processorOptions} clearable placeholder="Làm trong nhà" onChange={(v) => setProcessorId(v === '' ? null : Number(v))} />
+            ) : <span className="text-sm text-muted-foreground">Làm trong nhà (không đủ quyền chọn nơi làm)</span>}
           </div>
           <div className="space-y-1">
             <Label>Mục đích</Label>

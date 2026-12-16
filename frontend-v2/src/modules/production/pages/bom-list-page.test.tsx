@@ -10,8 +10,8 @@ const state = vi.hoisted(() => ({ list: vi.fn() }))
 
 vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: (e: string, a: string) => e === 'bom' && a === 'read' }) }))
 vi.mock('../api/bom-api', () => ({ bomApi: { list: (...a: unknown[]) => state.list(...a) } }))
-vi.mock('../hooks/use-bom-ref-options', () => ({
-  useBomRefOptions: () => ({ processorOptions: [{ value: '7', label: 'Nơi gia công A' }], unitOptions: [], companyOptions: [] }),
+vi.mock('../hooks/use-legal-ref-options', () => ({
+  useLegalProcessorOptions: () => ({ options: [{ value: '7', label: 'Nơi gia công A' }], isError: false }),
 }))
 
 const bom = (id: number, patch: Record<string, unknown> = {}) => ({
@@ -107,5 +107,57 @@ describe('BomListPage (B05)', () => {
     renderPage()
     await userEvent.click(await screen.findByText('BDM_TP1_01'))
     expect(screen.getByTestId('where').textContent).toBe('/production/boms/1')
+  })
+
+  //  Rà mã 2a N2: ô tìm của thanh công cụ điện thoại quên kéo về trang 1, đang ở ?page=3 gõ từ khóa là rơi vào trang trống.
+  it.each([
+    ['wide toolbar', false],
+    ['phone toolbar', true],
+  ])('typing in the search box of the %s drops back to page 1', async (_name, phone) => {
+    if (phone) {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: true, media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {},
+        addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+      }))
+    }
+    try {
+      renderPage('/production/boms?page=3')
+      await screen.findByText('BDM_TP1_01')
+      const box = screen.getAllByRole('textbox').find((el) => /Tìm mã/.test(el.getAttribute('placeholder') ?? ''))
+      expect(box).toBeTruthy()
+      await userEvent.type(box as HTMLElement, 'ab')
+      expect(screen.getByTestId('where').textContent).not.toContain('page=3')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  //  Rà mã 2a N4: bản có processor_id mà tên rỗng (nơi gia công bị xóa) không được hiện như làm trong nhà.
+  it('shows "Nơi gia công số N" when the processor has an id but no name, and "Làm trong nhà" only when there is none', async () => {
+    state.list.mockResolvedValue({ total: 2, items: [bom(1, { processor_id: 51, processor_name: '' }), bom(2)] })
+    renderPage()
+    expect((await screen.findAllByText('Nơi gia công số 51')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Làm trong nhà').length).toBeGreaterThan(0)
+  })
+
+  it('ticking two boms enables "So hai bản" and opens the compare page with the older version first', async () => {
+    state.list.mockResolvedValue({ total: 2, items: [bom(1, { product_id: 9, version_no: 2 }), bom(2, { product_id: 9, version_no: 1 })] })
+    renderPage()
+    await screen.findByText('BDM_TP1_01')
+    await userEvent.click(screen.getAllByRole('checkbox', { name: 'Chọn BDM_TP1_01 để so sánh' })[0])
+    expect(screen.getByRole('button', { name: /So hai bản/ })).toBeDisabled()
+    await userEvent.click(screen.getAllByRole('checkbox', { name: 'Chọn BDM_TP2_01 để so sánh' })[0])
+    await userEvent.click(screen.getByRole('button', { name: /So hai bản/ }))
+    expect(screen.getByTestId('where').textContent).toBe('/production/boms/compare?a=2&b=1')
+  })
+
+  it('ticking a third bom drops the oldest tick instead of growing past two', async () => {
+    state.list.mockResolvedValue({ total: 3, items: [bom(1), bom(2), bom(3)] })
+    renderPage()
+    await screen.findByText('BDM_TP1_01')
+    for (const n of [1, 2, 3]) await userEvent.click(screen.getAllByRole('checkbox', { name: `Chọn BDM_TP${n}_01 để so sánh` })[0])
+    expect(screen.getByRole('status')).toHaveTextContent('BDM_TP2_01')
+    expect(screen.getByRole('status')).toHaveTextContent('BDM_TP3_01')
+    expect(screen.getByRole('status')).not.toHaveTextContent('BDM_TP1_01')
   })
 })

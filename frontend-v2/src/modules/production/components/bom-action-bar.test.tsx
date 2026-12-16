@@ -127,4 +127,29 @@ describe('BomActionBar', () => {
     expect(confirmButton).toBeDisabled()
     expect(screen.getByRole('textbox')).toHaveAttribute('maxlength', '200')
   })
+
+  //  duoc-CR-824 đợt 2b: lối vào B08 (so với bản trước) và B04 (in).
+  it('"So với bản trước" links to the compare page only when the bom replaces another one and the viewer has bom.read', () => {
+    state.perms = new Set(['bom.read'])
+    const { unmount } = renderBar(bom(1, { replaces_bom_id: 2 }))
+    expect(screen.getByRole('link', { name: /So với bản trước/ })).toHaveAttribute('href', '/production/boms/compare?a=2&b=3')
+    unmount()
+    renderBar(bom(1))
+    expect(screen.queryByRole('link', { name: /So với bản trước/ })).toBeNull()
+  })
+
+  it('the "In" button needs bom.print and opens the choice dialog, not the sheet itself', async () => {
+    state.perms = new Set(['bom.read'])
+    const { unmount } = renderBar(bom(3))
+    expect(screen.queryByRole('button', { name: 'In' })).toBeNull()
+    unmount()
+    state.perms = new Set(['bom.read', 'bom.print'])
+    const open = vi.fn()
+    vi.stubGlobal('open', open)
+    renderBar(bom(3))
+    await userEvent.click(screen.getByRole('button', { name: 'In' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(open).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
 })

@@ -1,4 +1,4 @@
-import { CalendarClock, ClipboardCheck, Factory, FileText, Layers, LayoutDashboard, Package, Ruler, Scale, Users } from 'lucide-react'
+import { CalendarClock, ClipboardCheck, Factory, FileText, Layers, LayoutDashboard, MapPinCheck, Package, Ruler, Scale, Users } from 'lucide-react'
 
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -69,6 +69,14 @@ export const productionModule: ErpModule = {
       group: 'Danh mục',
     },
     {
+      //  duoc-CR-824 (đợt 2b, B12): tra cứu chỉ đọc; vào được khi có một trong hai quyền (khớp cổng `require_any` của máy chủ).
+      label: 'Nơi được phép',
+      path: appRoutes.production.allowedProcessors,
+      icon: MapPinCheck,
+      entities: ['bom', 'legal_name'],
+      group: 'Danh mục',
+    },
+    {
       label: 'Đơn vị tính',
       path: appRoutes.production.units,
       icon: Ruler,
@@ -135,6 +143,19 @@ export const productionModule: ErpModule = {
       path: appRoutes.production.boms,
       lazy: async () => ({
         Component: (await import('./pages/bom-list-page')).BomListPage,
+      }),
+    },
+    {
+      //  Đường tĩnh `/boms/compare` đứng trước `/boms/:id` cho dễ đọc; router tự xếp đường tĩnh trên đường có tham số.
+      path: appRoutes.production.bomCompare,
+      lazy: async () => ({
+        Component: (await import('./pages/bom-compare-page')).BomComparePage,
+      }),
+    },
+    {
+      path: appRoutes.production.allowedProcessors,
+      lazy: async () => ({
+        Component: (await import('./pages/allowed-processor-page')).AllowedProcessorPage,
       }),
     },
     {

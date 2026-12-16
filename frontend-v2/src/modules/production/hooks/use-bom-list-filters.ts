@@ -38,7 +38,7 @@ export interface BomListFilterValues {
 
 /**
  * Trạng thái bộ lọc, xếp, phân trang của danh sách định mức (B05), lấy URL làm nguồn sự thật. Trả `params` đúng dạng
- * `GET /api/boms` (bỏ ô chưa lọc; *Dùng chung* là `processor_id=0`, *tất cả* là bỏ tham số).
+ * `GET /api/boms` (bỏ ô chưa lọc; *Làm trong nhà* là `processor_id=0`, *tất cả* là bỏ tham số).
  */
 export function useBomListFilters() {
   const [searchParams] = useSearchParams()
