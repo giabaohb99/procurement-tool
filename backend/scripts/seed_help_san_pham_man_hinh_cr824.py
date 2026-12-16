@@ -2,7 +2,7 @@
 """Seed nội dung Trung tâm trợ giúp cho các màn P9 của phần SẢN PHẨM, phân hệ Sản xuất (duoc-CR-841, theo màn của duoc-CR-824).
 
 Dựng cây bài viết: 1 thẻ phân hệ (hiện ngoài trang chủ "Các Phân hệ") -> các bài chia theo TÁC VỤ: lập và sửa bản định mức /
-gõ số kiểu Việt / lập bản sửa và xóa nháp / màn Định mức (tìm, lọc, xuất Excel) / tab Dùng ở đâu / so hai bản / in phiếu /
+gõ số kiểu Việt / lập bản sửa và xóa nháp / màn Định mức (tìm, lọc, xuất Excel) / tab Thuộc định mức / so hai bản / in phiếu /
 tính vật tư cần dùng / ai đã xem bản này / tên pháp lý (hồ sơ, giấy tờ, gia hạn) / giấy sắp hết hạn / tab Pháp lý và tab Tệp
 thiết kế, chứng nhận / nơi được phép / danh sách Sản phẩm và Vật tư (lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm) / lỗi
 thường gặp.
@@ -81,14 +81,14 @@ LAP_BAN = "Lập bản định mức mới và sửa bản nháp"
 GO_SO = "Gõ số trong bảng định mức: dấu chấm và dấu phẩy"
 BAN_SUA = "Lập bản sửa từ bản đang hiệu lực và xóa bản nháp"
 DS_DM = "Màn Định mức: tìm, lọc và xuất Excel danh sách bản"
-DUNG_O_DAU = "Tab Dùng ở đâu: mã này nằm trong những định mức nào"
+DUNG_O_DAU = "Tab Thuộc định mức: mã này nằm trong những định mức nào"
 SO_BAN = "So hai bản định mức trước khi duyệt"
 IN_PHIEU = "In phiếu định mức"
 TINH_VT = "Tính vật tư cần dùng cho một bản định mức"
 AI_XEM = "Ai đã xem bản định mức này và dòng ghi nhận lượt xem công thức"
 PL_TEN = "Tên pháp lý: hồ sơ, giấy tờ và gia hạn"
 PL_HET_HAN = "Giấy pháp lý sắp hết hạn"
-PL_TAB = "Tab Pháp lý và tab Tệp thiết kế, chứng nhận trên trang mã"
+PL_TAB = "Tab Pháp lý và tab Tệp đính kèm trên trang mã"
 NOI_PHEP = "Nơi được phép: nơi gia công nào làm tên pháp lý nào"
 DS_SP = "Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm"
 LOI = "Lỗi thường gặp khi lập định mức và khai pháp lý"
@@ -107,7 +107,7 @@ TREE = {
 <tr><td><strong>Định mức</strong></td><td>Sản xuất ▸ Danh mục ▸ Định mức</td><td>Có quyền xem định mức</td></tr>
 <tr><td><strong>Tên pháp lý</strong></td><td>Sản xuất ▸ Danh mục ▸ Tên pháp lý</td><td>Có quyền xem tên pháp lý</td></tr>
 <tr><td><strong>Nơi được phép</strong></td><td>Sản xuất ▸ Danh mục ▸ Nơi được phép</td><td>Có quyền xem định mức hoặc xem tên pháp lý</td></tr>
-<tr><td><strong>Sản phẩm &amp; Vật tư</strong></td><td>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư, bấm một mã để mở các tab <strong>Định mức</strong>, <strong>Dùng ở đâu</strong>, <strong>Pháp lý</strong>, <strong>Tệp thiết kế, chứng nhận</strong></td><td>Mỗi tab theo quyền riêng, xem {ref(CR820_QUYEN, "bài quyền")}</td></tr>
+<tr><td><strong>Sản phẩm &amp; Vật tư</strong></td><td>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư, bấm một mã để mở các tab <strong>Định mức</strong>, <strong>Thuộc định mức</strong>, <strong>Pháp lý</strong>, <strong>Tệp đính kèm</strong></td><td>Mỗi tab theo quyền riêng, xem {ref(CR820_QUYEN, "bài quyền")}</td></tr>
 </tbody>
 </table>
 
@@ -121,7 +121,7 @@ TREE = {
 
 <h2>Đọc theo việc bạn cần làm</h2>
 <p><strong>Lập định mức:</strong> {ref(LAP_BAN, "lập bản mới và sửa nháp")} · {ref(GO_SO, "gõ số")} · {ref(BAN_SUA, "lập bản sửa, xóa nháp")}.</p>
-<p><strong>Tra cứu định mức:</strong> {ref(DS_DM, "màn Định mức")} · {ref(DUNG_O_DAU, "tab Dùng ở đâu")} · {ref(SO_BAN, "so hai bản")} · {ref(IN_PHIEU, "in phiếu")} · {ref(TINH_VT, "tính vật tư cần dùng")} · {ref(AI_XEM, "ai đã xem bản")}.</p>
+<p><strong>Tra cứu định mức:</strong> {ref(DS_DM, "màn Định mức")} · {ref(DUNG_O_DAU, "tab Thuộc định mức")} · {ref(SO_BAN, "so hai bản")} · {ref(IN_PHIEU, "in phiếu")} · {ref(TINH_VT, "tính vật tư cần dùng")} · {ref(AI_XEM, "ai đã xem bản")}.</p>
 <p><strong>Pháp lý:</strong> {ref(PL_TEN, "tên pháp lý, hồ sơ, giấy tờ")} · {ref(PL_HET_HAN, "giấy sắp hết hạn")} · {ref(PL_TAB, "tab Pháp lý và tab Tệp trên mã")} · {ref(NOI_PHEP, "nơi được phép")}.</p>
 <p><strong>Danh sách mã:</strong> {ref(DS_SP, "lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm")} · {ref(LOI, "lỗi thường gặp")}.</p>""",
     "children": [
@@ -263,13 +263,13 @@ TREE = {
             "title": DUNG_O_DAU,
             "icon": "route",
             "summary": "Tra một vật tư đang nằm trong những bản định mức nào; Tra tiếp lên mã cha; lọc và xem trên điện thoại",
-            "content": f"""<h2>Tab Dùng ở đâu: mã này nằm trong những định mức nào</h2>
-<p>Muốn đổi mẫu nhãn, ngưng một vật tư, hay đổi nhà cung cấp một nguyên liệu, trước hết cần biết <strong>mã hàng nào đang dùng nó</strong>. Tab <strong>Dùng ở đâu</strong> trả lời đúng câu đó.</p>
+            "content": f"""<h2>Tab Thuộc định mức: mã này nằm trong những định mức nào</h2>
+<p>Muốn đổi mẫu nhãn, ngưng một vật tư, hay đổi nhà cung cấp một nguyên liệu, trước hết cần biết <strong>mã hàng nào đang dùng nó</strong>. Tab <strong>Thuộc định mức</strong> trả lời đúng câu đó.</p>
 
 <h2>Mở tab</h2>
 <ol>
 <li>Vào <strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong>, bấm vào mã vật tư (nhãn, chai, nguyên liệu...).</li>
-<li>Bấm tab <strong>Dùng ở đâu</strong> (cần quyền xem định mức). Câu đầu tab ghi <em>Mã ... đang nằm trong các bản định mức đang hiệu lực</em>.</li>
+<li>Bấm tab <strong>Thuộc định mức</strong> (cần quyền xem định mức). Câu đầu tab ghi <em>Mã ... đang nằm trong các bản định mức đang hiệu lực</em>.</li>
 </ol>
 <p>Tab <strong>không tải trước</strong>: chỉ khi bạn mở tab mới tra, vì mỗi lượt tra được tính là xem công thức ({ref(AI_XEM, "bài ghi lượt xem")}).</p>
 
@@ -447,8 +447,8 @@ TREE["children"].extend([
         {
             "title": PL_TAB,
             "icon": "shield-check",
-            "summary": "Gắn tên pháp lý cho mã, hai nhãn pháp lý khác nguồn, đổi trạng thái pháp lý; tab Tệp thiết kế, chứng nhận",
-            "content": f"""<h2>Tab Pháp lý và tab Tệp thiết kế, chứng nhận trên trang mã</h2>
+            "summary": "Gắn tên pháp lý cho mã, hai nhãn pháp lý khác nguồn, đổi trạng thái pháp lý; tab Tệp đính kèm",
+            "content": f"""<h2>Tab Pháp lý và tab Tệp đính kèm trên trang mã</h2>
 <p>Ở trang chi tiết một mã (<strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong>, bấm vào mã) có hai tab liên quan đến giấy tờ.</p>
 
 <h2>1. Tab Pháp lý</h2>
@@ -469,7 +469,7 @@ TREE["children"].extend([
 <p>Hai nhãn có thể khác nhau: ví dụ mã có giấy hết hạn nhưng người phụ trách chưa đổi nhãn tay. <strong>Không nhãn nào thắng nhãn nào.</strong> Danh sách mã có hai chỗ: cột <strong>Pháp lý</strong> (nhãn máy tính từ giấy tờ) và bộ lọc <strong>Trạng thái pháp lý (người phụ trách đặt)</strong> (nhãn tay); lọc theo nhãn tay có thể bỏ sót mã có giấy hết hạn.</p>
 <p>Đổi nhãn tay: bấm <strong>Đổi trạng thái pháp lý</strong> (cần quyền sửa tên pháp lý), chọn <strong>Trạng thái pháp lý (người phụ trách đặt)</strong>, ghi <strong>Ghi chú</strong> (bắt buộc khi chuyển sang trạng thái xấu hơn), bấm <strong>Đổi trạng thái</strong>.</p>
 
-<h2>3. Tab Tệp thiết kế, chứng nhận</h2>
+<h2>3. Tab Tệp đính kèm</h2>
 <p>Có hai thẻ: <strong>Tệp thiết kế (file in, bản duyệt mẫu)</strong> và <strong>Tệp chứng nhận</strong>. Ai xem được mã thì xem và tải được tệp; tải lên và xóa tệp cần quyền sửa sản phẩm. Tệp được lưu theo mã, không lẫn sang mã khác.</p>
 <p>Quản lý tên pháp lý ở màn riêng: {ref(PL_TEN, "bài Tên pháp lý")}. Ai thấy tab nào: {ref(CR820_QUYEN, "bài quyền")}.</p>""",
         },
@@ -533,7 +533,7 @@ TREE["children"].extend([
 <tr><td>Hộp <strong>Chưa lưu được</strong> liệt kê lỗi theo dòng</td><td>Máy chủ từ chối một số dòng (thiếu mã hoặc mô tả, vòng lặp định mức...).</td><td>Sửa đúng dòng, bấm <strong>Lưu</strong> lại; dòng đang gõ không mất.</td></tr>
 <tr><td>Hộp <strong>Nháp đã bị sửa</strong></td><td>Người khác vừa lưu bản nháp này.</td><td><strong>Mở lại bản mới</strong> hoặc <strong>Giữ bản đang gõ</strong> ({ref(LAP_BAN, "bài lập bản")}).</td></tr>
 <tr><td>Báo <em>Đang có người sửa định mức, thử lại sau ít giây</em></td><td>Hai thao tác ghi cùng lúc.</td><td>Chờ vài giây rồi bấm lại.</td></tr>
-<tr><td>Không thấy tab <strong>Pháp lý</strong>, <strong>Dùng ở đâu</strong>, nút <strong>In</strong></td><td>Thiếu quyền xem tên pháp lý, xem định mức, in định mức.</td><td>Xem {ref(CR820_QUYEN, "bài quyền")}.</td></tr>
+<tr><td>Không thấy tab <strong>Pháp lý</strong>, <strong>Thuộc định mức</strong>, nút <strong>In</strong></td><td>Thiếu quyền xem tên pháp lý, xem định mức, in định mức.</td><td>Xem {ref(CR820_QUYEN, "bài quyền")}.</td></tr>
 <tr><td>Cột <strong>Pháp lý</strong> ở danh sách mã để trống</td><td>Bạn chưa có quyền xem tên pháp lý (hoặc mã chưa gắn tên).</td><td>Không phải lỗi; nhờ quản trị cấp quyền nếu cần.</td></tr>
 <tr><td>Hai nhãn pháp lý của một mã khác nhau</td><td>Một nhãn máy tính từ giấy tờ, một nhãn người đặt tay.</td><td>Xem {ref(PL_TAB, "bài tab Pháp lý")}; đổi nhãn tay bằng <strong>Đổi trạng thái pháp lý</strong>.</td></tr>
 <tr><td><strong>Xuất Excel</strong> báo quá số dòng</td><td>Kết quả lọc nhiều hơn 5.000 dòng.</td><td>Lọc hẹp lại rồi xuất.</td></tr>

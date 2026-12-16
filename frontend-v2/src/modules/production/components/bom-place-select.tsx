@@ -21,7 +21,7 @@ interface BomPlaceSelectProps {
 }
 
 /**
- * Ô lọc *Làm tại* của danh sách định mức và tab *Dùng ở đâu* (duoc-CR-824, rà mã 2a N3): gõ để tìm nơi gia công tại máy chủ
+ * Ô lọc *Làm tại* của danh sách định mức và tab *Thuộc định mức* (duoc-CR-824, rà mã 2a N3): gõ để tìm nơi gia công tại máy chủ
  * (`GET /api/processors/options?q=`, tối đa 50 dòng mỗi lần tìm) thay vì chỉ có 50 nơi đầu tiên. Nơi đang chọn luôn nằm trong danh
  * sách dù kết quả tìm hiện tại không có nó (nhớ chữ đã thấy; chưa từng thấy thì hiện *Nơi gia công số N*).
  */

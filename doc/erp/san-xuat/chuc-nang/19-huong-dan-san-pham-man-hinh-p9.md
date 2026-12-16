@@ -28,9 +28,9 @@
 | **Tên pháp lý** | Sản xuất ▸ Danh mục ▸ Tên pháp lý, `/production/legal-names` | `legal_name.read` |
 | **Nơi được phép** | Sản xuất ▸ Danh mục ▸ Nơi được phép, `/production/allowed-processors` | `bom.read` hoặc `legal_name.read` |
 | **Mã nhà cung cấp** | Sản xuất ▸ Danh mục ▸ Mã nhà cung cấp, `/production/supplier-codes` (đường cũ `/pending` chuyển hướng) | `bom.read` hoặc `supplier.read` (nút duyệt: `product.approve`) |
-| Tab **Định mức**, **Dùng ở đâu** | trang một mã | `bom.read` |
+| Tab **Định mức**, **Thuộc định mức** | trang một mã | `bom.read` |
 | Tab **Pháp lý** | trang một mã | `legal_name.read` |
-| Tab **Tệp thiết kế, chứng nhận** | trang một mã | xem được mã; tải lên và xóa: `product.write` |
+| Tab **Tệp đính kèm** | trang một mã | xem được mã; tải lên và xóa: `product.write` |
 
 Tên cũ **Duyệt mã nhà cung cấp** đã đổi thành **Mã nhà cung cấp** (quyết 3 và 15 của kế hoạch P9); mọi bài và tài liệu đã sửa theo.
 
@@ -56,7 +56,7 @@ Tên cũ **Duyệt mã nhà cung cấp** đã đổi thành **Mã nhà cung cấ
 | Bài | Nội dung |
 |---|---|
 | *Màn Định mức: tìm, lọc và xuất Excel danh sách bản* | Ô tìm *Tìm mã định mức, mã sản phẩm…*; dải **Trạng thái** chọn nhiều; ô **Làm tại**, **Mục đích**, **Bản mặc định**; nút **Lọc thêm** (số bộ lọc nâng cao): **Loại mã của sản phẩm**, **Dòng chưa có mã**, **Loại bản**, **Cập nhật trong khoảng ngày**; cột sắp xếp tại máy chủ; bộ lọc nằm trên đường dẫn; **Xuất Excel** (`bom.export`, tối đa 5.000 dòng, đúng lọc và thứ tự); điện thoại là thẻ |
-| *Tab Dùng ở đâu* | Mã nằm trong những bản nào (một tầng); mặc định chỉ bản hiệu lực, ô **Chỉ bản đang hiệu lực**, **Chỉ bản mặc định**, **Làm tại: tất cả**; **Tra tiếp** lên mã cha, đường tra trên URL tối đa 10 tầng, dòng **Đã tra:**; không tải trước khi mở tab (mỗi lượt tra ghi dấu xem công thức) |
+| *Tab Thuộc định mức* | Mã nằm trong những bản nào (một tầng); mặc định chỉ bản hiệu lực, ô **Chỉ bản đang hiệu lực**, **Chỉ bản mặc định**, **Làm tại: tất cả**; **Tra tiếp** lên mã cha, đường tra trên URL tối đa 10 tầng, dòng **Đã tra:**; không tải trước khi mở tab (mỗi lượt tra ghi dấu xem công thức) |
 | *So hai bản định mức trước khi duyệt* | Tick hai bản ở danh sách (khổ rộng) hoặc **So với bản trước** ở trang bản; tóm tắt số dòng thêm, bỏ, đổi, giữ nguyên; cột **Thay đổi** (**Thêm**, **Bỏ**, **Đổi**, **Giống**); **Đổi chiều**, **Ẩn dòng giống**; so lượng theo số đã chuẩn hóa (`1` bằng `1,000000`); so phía giao diện từ hai lượt chi tiết nên ghi dấu xem công thức cả hai bản |
 | *In phiếu định mức* | Nút **In** (`bom.print`), hộp **In bản …**: **Tiêu đề phiếu**, **Phạm vi phiếu** (**Một tầng** / **Mọi tầng** kèm **Số lượng cần làm**), **In cột hao hụt**, **Mở bản in**; tab mới, A4 dọc (mọi tầng ngang), không có giá, ẩn dòng tên pháp lý nếu người in không xem được; phiếu mở một phiên đo thời lượng nhưng trên giấy không có dòng báo |
 | *Tính vật tư cần dùng cho một bản định mức* | Khối **Tính vật tư cần dùng**: **Cần làm** (lớn hơn 0, tối đa 1.000.000.000), **Phạm vi tính** (**Thành phần trực tiếp** / **Tính tới nguyên liệu gốc**), nút **Tính**; kết quả **Cần chuẩn bị cho N**; **Xuất Excel** theo kết quả vừa tính nằm ở **Thao tác khác** |
@@ -68,8 +68,8 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 
 - **Tên pháp lý** (bài *Tên pháp lý: hồ sơ, giấy tờ và gia hạn*): danh sách (cột **Mã**, **Tên pháp lý**, **Loại**, **Hoạt chất**, **Hồ sơ**, **Mã đang gắn**, **Đang dùng**; ô tìm *Tìm mã, tên, hoạt chất…*; **Xuất Excel**; **Thêm tên**); trang một tên (**Sửa**, **Ngưng** / **Dùng lại**, **Xóa**; tab **Hồ sơ**, **Mã đang gắn** với **Gắn thêm mã**, **Lịch sử**); hồ sơ (**Thêm hồ sơ**, **Sửa hồ sơ**, **Sửa các bên**, **Sửa phạm vi**, phạm vi rỗng là *Không giới hạn*); giấy tờ (**Thêm giấy**, **Bản quét**, **Sửa**, **Gia hạn**, **Hiện giấy đã ngưng**). **Gia hạn hai bước:** hộp **Gia hạn giấy** với nút **Lưu giấy mới, ngưng giấy cũ** (giấy mới tạo và giấy cũ ngưng cùng một giao dịch), rồi hộp **Bản quét của giấy mới**; cần cả quyền tạo và sửa.
 - **Giấy sắp hết hạn** (bài *Giấy pháp lý sắp hết hạn*): tab thứ hai của màn Tên pháp lý; **Trong số ngày**, **Loại giấy**, **Chỉ hồ sơ đang kinh doanh**, dải **Tình trạng** (**Sắp hết hạn**, **Hết hạn**, **Đang gia hạn**, **Thiếu ngày**); bấm dòng mở đúng hồ sơ và tô giấy đó. Màn **Hạn giấy tờ nơi gia công** không đổi.
-- **Hai nhãn pháp lý khác nguồn** (bài *Tab Pháp lý và tab Tệp thiết kế, chứng nhận trên trang mã*, quyết 18; anh Được chốt giữ cả hai ở duoc-CR-829): **Tình trạng giấy tờ (máy tính)** suy ra từ tên pháp lý và giấy còn hạn, tự đổi; **Trạng thái pháp lý (người phụ trách đặt)** là ô tay, đổi bằng **Đổi trạng thái pháp lý** (ghi chú bắt buộc khi chuyển sang trạng thái xấu hơn, có nhật ký). Danh sách mã có cột **Pháp lý** (nhãn máy) và bộ lọc theo nhãn tay; lọc theo nhãn tay có thể bỏ sót mã có giấy hết hạn.
-- **Tab Pháp lý** trên mã: **Gắn tên** / **Đổi tên** / **Bỏ tên**, khối **Hồ sơ của tên này**. **Tab Tệp thiết kế, chứng nhận**: hai thẻ **Tệp thiết kế (file in, bản duyệt mẫu)** và **Tệp chứng nhận**.
+- **Hai nhãn pháp lý khác nguồn** (bài *Tab Pháp lý và tab Tệp đính kèm trên trang mã*, quyết 18; anh Được chốt giữ cả hai ở duoc-CR-829): **Tình trạng giấy tờ (máy tính)** suy ra từ tên pháp lý và giấy còn hạn, tự đổi; **Trạng thái pháp lý (người phụ trách đặt)** là ô tay, đổi bằng **Đổi trạng thái pháp lý** (ghi chú bắt buộc khi chuyển sang trạng thái xấu hơn, có nhật ký). Danh sách mã có cột **Pháp lý** (nhãn máy) và bộ lọc theo nhãn tay; lọc theo nhãn tay có thể bỏ sót mã có giấy hết hạn.
+- **Tab Pháp lý** trên mã: **Gắn tên** / **Đổi tên** / **Bỏ tên**, khối **Hồ sơ của tên này**. **Tab Tệp đính kèm**: hai thẻ **Tệp thiết kế (file in, bản duyệt mẫu)** và **Tệp chứng nhận**.
 - **Nơi được phép** (bài *Nơi được phép: nơi gia công nào làm tên pháp lý nào*): chỉ tra cứu; nút **Nơi gia công** / **Tên pháp lý** đổi cách xem; lọc **Nơi gia công**, **Tên pháp lý**, **Quan hệ**, **Loại tên**, **Hiện trạng hồ sơ**; cột **Hồ sơ số**, **Quan hệ**, **Tình trạng hạn**, **Ghi chú**; khối *Hồ sơ không giới hạn nơi làm* khi lọc một tên.
 
 ## 6. Danh sách Sản phẩm và Vật tư (bài *Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm*)
@@ -77,7 +77,7 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 - Hiện đủ sáu loại mã (loại 3 và 4, thành phẩm và bán thành phẩm, trước đây bị giấu); bộ lọc nhanh **Loại mã**, **Trạng thái**, **Định mức** (*Đã có định mức* / *Chưa có định mức*), **Thương hiệu**, **Phân loại**; hai cột **Có định mức** và **Pháp lý** (không bật xếp; **Pháp lý** để trống khi thiếu `legal_name.read`).
 - **Xuất Excel** (`product.export`): `GET /api/products/export`, đúng lọc và thứ tự, tối đa 5.000 dòng. Ba nút Xuất Excel của đợt 3b: danh sách mã, danh sách bản định mức, danh sách cặp mã nhà cung cấp; mỗi nút chỉ hiện khi đủ quyền, bấm đúp tải một lần, lỗi quá 5.000 dòng báo nguyên câu máy chủ, điện thoại gọn thành biểu tượng.
 - **Thêm sản phẩm** (hộp `config/product-crud.tsx`): **Mã hàng** (không sửa sau khi tạo), **Tên hàng**, **Tên trên hóa đơn**, **Tên pháp lý**, **Phân loại**, **Đơn vị tính**, **Mã HH (thành phẩm)**, **Tên Sản phẩm (HH)**, **Thông số kỹ thuật**, **Trạng thái hoạt động**; bấm **Tạo mới**. Các ô chọn **Phân loại**, **Đơn vị tính** có ô tìm (gõ không dấu cũng khớp, CR-831). Hai ô HH giữ nguyên theo kế hoạch của anh Bảo, không bắt buộc, gõ tay (CR-832). **Trạng thái hoạt động** giữ công tắc hai trạng thái.
-- Điện thoại: danh sách là **thẻ** (CR-833), các tab bảng của trang mã (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp, Định mức, Pháp lý) cũng là thẻ (CR-834); thẻ Định mức, so hai bản, Nơi được phép, Dùng ở đâu làm gọn ở CR-838.
+- Điện thoại: danh sách là **thẻ** (CR-833), các tab bảng của trang mã (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp, Định mức, Pháp lý) cũng là thẻ (CR-834); thẻ Định mức, so hai bản, Nơi được phép, Thuộc định mức làm gọn ở CR-838.
 
 ## 7. Quyết định đã chốt (ghi để bài không nói ngược)
 

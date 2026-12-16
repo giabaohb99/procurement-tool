@@ -17,7 +17,7 @@ interface BomWhereUsedCardProps {
 }
 
 /**
- * Một dòng *Dùng ở đâu* ở khổ điện thoại (duoc-CR-824): đầu thẻ là mã sản phẩm dùng nó và trạng thái bản, dưới là tên, rồi hàng chip
+ * Một dòng *Thuộc định mức* ở khổ điện thoại (duoc-CR-824): đầu thẻ là mã sản phẩm dùng nó và trạng thái bản, dưới là tên, rồi hàng chip
  * lượng / vai / cách tính / bên cấp vật tư / nơi làm; chân thẻ có mã định mức, nơi sản xuất và nút *Tra tiếp*. Mã định mức ở chân thẻ là liên kết mở bản; thẻ không bấm cả khối vì có nút *Tra tiếp* bên trong.
  */
 export function BomWhereUsedCard({ row, canPush, onPush }: BomWhereUsedCardProps) {

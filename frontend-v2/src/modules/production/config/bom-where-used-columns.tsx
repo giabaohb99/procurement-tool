@@ -17,7 +17,7 @@ interface ColumnOptions {
 }
 
 /**
- * Cột bảng *Dùng ở đâu*. Bốn cột ít dùng (phiên bản, bản mặc định, tính lượng theo, bên cấp vật tư) ẩn sẵn, bật ở nút *Cột*; bản mặc định đã có ô lọc. Không cột nào xếp được: máy chủ luôn xếp theo mã sản phẩm rồi mã bản (luật xếp cột mục 8, cấm
+ * Cột bảng *Thuộc định mức*. Bốn cột ít dùng (phiên bản, bản mặc định, tính lượng theo, bên cấp vật tư) ẩn sẵn, bật ở nút *Cột*; bản mặc định đã có ô lọc. Không cột nào xếp được: máy chủ luôn xếp theo mã sản phẩm rồi mã bản (luật xếp cột mục 8, cấm
  * bật xếp ở cột mà máy chủ không nhận khóa).
  */
 export function buildWhereUsedColumns({ canPush, onPush }: ColumnOptions): DataTableColumn<BomWhereUsedItem>[] {

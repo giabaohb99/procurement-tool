@@ -25,9 +25,9 @@ export const PRODUCT_P4_P6_TABS: CrudTab<Product>[] = [
     render: (product) => <ProductBomTab productId={product.id} productLabel={`${product.code} · ${product.name}`} />,
   },
   {
-    //  Tab Dùng ở đâu (duoc-CR-824, đợt 2, B06): thiếu `bom.read` thì KHÔNG có tab; không nạp trước khi rê chuột (mỗi lượt gọi ghi dấu xem công thức).
+    //  Tab Thuộc định mức (duoc-CR-824, đợt 2, B06): thiếu `bom.read` thì KHÔNG có tab; không nạp trước khi rê chuột (mỗi lượt gọi ghi dấu xem công thức).
     key: 'where-used',
-    label: 'Dùng ở đâu',
+    label: 'Thuộc định mức',
     permission: { entity: 'bom', action: 'read' },
     render: (product) => <BomWhereUsedTab productId={product.id} productCode={product.code} />,
   },
@@ -46,9 +46,9 @@ export const PRODUCT_P4_P6_TABS: CrudTab<Product>[] = [
     render: (product) => <ProductLegalTab product={product} />,
   },
   {
-    //  Tab Tệp thiết kế, chứng nhận (duoc-CR-824, đợt 3b): ai mở được trang mã đều xem; tải lên, xóa gác `product.write` ở trong tab.
+    //  Tab Tệp đính kèm (duoc-CR-824, đợt 3b): ai mở được trang mã đều xem; tải lên, xóa gác `product.write` ở trong tab.
     key: 'files',
-    label: 'Tệp thiết kế, chứng nhận',
+    label: 'Tệp đính kèm',
     render: (product) => <ProductFilesTab productId={product.id} />,
   },
   {
