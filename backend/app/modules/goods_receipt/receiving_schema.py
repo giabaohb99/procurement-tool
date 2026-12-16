@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
+from app.core.product_codes import StockCondition
 from app.modules.employee.field_limits import Str20, Str50, Str255
 from app.modules.purchase_order.schema import DeliveryBase
 from app.modules.stock.schema import DocDate, Factor, RefId
@@ -14,7 +15,10 @@ class ReceiptIn(BaseModel):
     """Một lần nhận. `delivery_id` trống là lần nhận ngoài kế hoạch (máy tạo lần giao nguồn 2)."""
     delivery_id: RefId | None = None
     po_item_id: RefId
-    warehouse_code: Str50
+    warehouse_code: Str50                     # mã kho VẬT LÝ (máy xếp kho con); mã kho con như cũ vẫn nhận
+    #  Tình trạng hàng nhận (`StockCondition`: 1 Bình thường, 4 Chờ kiểm, 2 Lỗi), thay nút *Nhận vào kho lỗi* (plan 261216 mục 7
+    #  điểm 5). Trống là Bình thường; với mã kho con cũ, trống là giữ đúng kho con đã chọn.
+    condition: StockCondition | None = None
     qty: Decimal = ReceiptQty                 # theo đơn vị ĐMH của lần giao
     receipt_date: DocDate | None = None       # trống là hôm nay; không ở tương lai
     qc_result: Str20 | None = None

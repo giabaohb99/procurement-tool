@@ -13,7 +13,7 @@ import {
   buildSubtitle,
   readLineValue,
 } from './apply-stock-print-mode'
-import { makePrint, makeSheet, makeTransitPair, PAIR_CELLS } from './stock-print-fixture'
+import { makeLine, makePrint, makeSheet, makeTransitPair, PAIR_CELLS } from './stock-print-fixture'
 
 const SIGNED = resolveCommonPrintMode('normal-signed')
 const UNSIGNED = resolveCommonPrintMode('normal-unsigned')
@@ -166,5 +166,27 @@ describe('đầu tờ theo chế độ', () => {
     expect(buildSourceLine(makePrint())).toMatch(/^\.+$/)
     const doc = { ...makePrint().doc, source_code: 'DMH00530', invoice_no: '0001234' }
     expect(buildSourceLine(makePrint({ doc }))).toBe('DMH00530 · HĐ 0001234')
+  })
+})
+
+describe('group receipt print (bao-CR-810, plan 261216 mục 2.3)', () => {
+  //  In phiếu gốc của nhóm phiếu nhập tách theo kho con: máy chủ chèn cột `target_sub_name` sau ĐVT, dòng *gồm: PN..*.
+  const sheet = makeSheet({
+    columns: ['no', 'product_code', 'product_name', 'unit_name', 'target_sub_name', 'qty'],
+    related_line: 'gồm: PN00101, PN00102',
+    lines: [],
+  })
+
+  it('labels the sub column Kho con nhận in normal mode and reads the line value', () => {
+    const columns = buildSheetColumns(sheet, { template: 1, mode: SIGNED, showValue: false, hasBrandChange: false })
+    expect(columns.find((column) => column.key === 'target_sub_name')?.label).toBe('Kho con nhận')
+    expect(readLineValue(makeLine({ target_sub_name: 'Bao bì' }), 'target_sub_name')).toBe('Bao bì')
+  })
+
+  it('drops the sub column and the group number line in tax mode', () => {
+    const columns = buildSheetColumns(sheet, { template: 1, mode: TAX, showValue: false, hasBrandChange: false })
+    expect(columns.map((column) => column.key)).not.toContain('target_sub_name')
+    expect(buildNumberLine(makePrint({ sheets: [sheet] }), sheet, TAX)).not.toContain('gồm')
+    expect(buildNumberLine(makePrint({ sheets: [sheet] }), sheet, SIGNED)).toContain('gồm: PN00101, PN00102')
   })
 })

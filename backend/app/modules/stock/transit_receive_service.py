@@ -23,7 +23,7 @@ from .model import StockDoc, StockReason
 from .reason_seed import REASON_TRANSFER
 from .rules import Issue
 from .transit_service import is_send_doc, lock_send_doc, send_line_states
-from .warehouse_tree import is_normal_site_sub, parent_site, sub_of_kind
+from .warehouse_tree import is_normal_site_sub, parent_site, receipt_route_kind, sub_of_kind
 
 ZERO = Decimal("0")
 REASON_LOSS = "XUAT_HAO"
@@ -64,15 +64,12 @@ def _need_sub(db: Session, site: Warehouse, kind: int) -> Warehouse:
 
 def _usable_target(db: Session, site: Warehouse, to_sub: Warehouse, send_line) -> Warehouse:
     """Kho con nhận phần *dùng được* của một dòng: hàng giữ hộ vào Giữ hộ, hàng lỗi vào Lỗi, hàng chờ kiểm / thu hồi vào Chờ
-    kiểm (mục 6 bước 3); còn lại vào kho con người nhận chọn."""
-    if int(send_line.owner_type or StockOwner.OWN) != int(StockOwner.OWN):
-        return _need_sub(db, site, int(SubWarehouseKind.HELD))
-    condition = int(send_line.to_condition or StockCondition.NORMAL)
-    if condition == int(StockCondition.DEFECT):
-        return _need_sub(db, site, int(SubWarehouseKind.DEFECT))
-    if condition in (int(StockCondition.PENDING_QC), int(StockCondition.RECOVERED)):
-        return _need_sub(db, site, int(SubWarehouseKind.PENDING_QC))
-    return to_sub
+    kiểm (mục 6 bước 3); còn lại vào kho con người nhận chọn. Loại kho con theo luật chung `warehouse_tree.receipt_route_kind`
+    (plan 261216 mục 7 điểm 6)."""
+    kind = receipt_route_kind(send_line.to_condition or StockCondition.NORMAL, send_line.owner_type)
+    if kind == int(SubWarehouseKind.USABLE):
+        return to_sub
+    return _need_sub(db, site, kind)
 
 
 def _line_payload(send_line, qty: Decimal) -> dict:

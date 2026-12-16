@@ -1,10 +1,18 @@
-import { DELIVERY_SOURCE_CODE, STOCK_DOC_STATUS_CODE } from '@/shared/constants/statuses'
+import {
+  DELIVERY_SOURCE_CODE,
+  STOCK_CONDITION_CODE,
+  STOCK_DOC_STATUS_CODE,
+  SUB_WAREHOUSE_KIND,
+  SUB_WAREHOUSE_KIND_CODE,
+  labelOf,
+} from '@/shared/constants/statuses'
 import type {
   ReceiptInput,
   ReceivingDelivery,
   ReceivingItem,
   ReceivingWarehouse,
 } from '../types/receiving'
+import type { ReceiptRouteLine } from '../types/stock-doc'
 import { QC_RESULT_MAX } from '../config/receiving-options'
 
 /**
@@ -24,6 +32,11 @@ export interface ReceiptFormValues {
   factor: number
   receiptDate: string
   qcResult: string
+  /**
+   * Tình trạng hàng nhận (`STOCK_CONDITION_CODE`), thay nút *Nhận vào kho lỗi* (plan 261216 mục 7 điểm 5). Chỉ có nghĩa và chỉ
+   * gửi khi kho nhận là kho vật lý.
+   */
+  condition: number
 }
 
 /** Lần giao được chọn ở ô *Lần giao*; `null` là lần nhận ngoài kế hoạch. */
@@ -59,22 +72,132 @@ export function defaultQtyOf(item: ReceivingItem, delivery: ReceivingDelivery | 
  * kiểm* thì lần sau cũng vậy); dòng chưa nhận lần nào thì kho hiệu lực của lần giao (kho lần giao, trống thì kho dòng), rồi kho
  * thường đầu tiên trong kho mình. Chỉ lấy kho người này chọn được. Không bao giờ mặc định vào kho LỖI: hàng lỗi là việc người
  * nhận tự quyết.
+ *
+ * Plan 261216: ô chọn nay là kho VẬT LÝ, còn lần nhận, lần giao vẫn ghi mã KHO CON. Mã kho con khớp một kho con của kho vật lý
+ * thì chọn kho vật lý đó, tình trạng theo loại kho con (Chờ kiểm thì Chờ kiểm, còn lại Dùng được).
  */
+export function defaultReceiptTarget(
+  item: ReceivingItem,
+  delivery: ReceivingDelivery | null,
+  warehouses: ReceivingWarehouse[],
+): { warehouseCode: string; condition: number } {
+  const normal = STOCK_CONDITION_CODE.NORMAL
+  const match = (code: string | null | undefined) => {
+    const key = (code ?? '').trim()
+    if (!key) return undefined
+    for (const w of warehouses) {
+      if (w.code === key && !w.is_defect) return { warehouseCode: w.code, condition: normal }
+      const sub = (w.subs ?? []).find((s) => s.code === key)
+      if (sub && !sub.is_defect && sub.sub_kind !== SUB_WAREHOUSE_KIND_CODE.DEFECT) {
+        const pending = sub.sub_kind === SUB_WAREHOUSE_KIND_CODE.PENDING_QC
+        return { warehouseCode: w.code, condition: pending ? STOCK_CONDITION_CODE.PENDING_QC : normal }
+      }
+    }
+    return undefined
+  }
+  return (
+    match(lastReceiptWarehouseCode(item)) ??
+    match(delivery?.effective_warehouse_code) ??
+    match(item.warehouse_code) ?? {
+      warehouseCode: warehouses.find((w) => !w.is_defect)?.code ?? warehouses[0]?.code ?? '',
+      condition: normal,
+    }
+  )
+}
+
+/** Mã kho nhận mặc định (`defaultReceiptTarget` bỏ phần tình trạng). */
 export function defaultWarehouseCode(
   item: ReceivingItem,
   delivery: ReceivingDelivery | null,
   warehouses: ReceivingWarehouse[],
 ): string {
-  const usable = (code: string | null | undefined) =>
-    warehouses.find((w) => w.code === (code ?? '').trim() && !w.is_defect)?.code
-  return (
-    usable(lastReceiptWarehouseCode(item)) ??
-    usable(delivery?.effective_warehouse_code) ??
-    usable(item.warehouse_code) ??
-    warehouses.find((w) => !w.is_defect)?.code ??
-    warehouses[0]?.code ??
-    ''
-  )
+  return defaultReceiptTarget(item, delivery, warehouses).warehouseCode
+}
+
+/** Loại kho con một tình trạng nhập phải vào: khớp `receipt_route_kind` của máy chủ (hàng của mình; Thu hồi như Chờ kiểm). */
+export function subKindForCondition(condition: number): number {
+  if (condition === STOCK_CONDITION_CODE.DEFECT) return SUB_WAREHOUSE_KIND_CODE.DEFECT
+  if (condition === STOCK_CONDITION_CODE.PENDING_QC || condition === STOCK_CONDITION_CODE.RECOVERED) {
+    return SUB_WAREHOUSE_KIND_CODE.PENDING_QC
+  }
+  return SUB_WAREHOUSE_KIND_CODE.USABLE
+}
+
+/** Kho con máy sẽ đưa lần nhận vào, đoán từ `subs` của kho vật lý đang chọn. */
+export interface ReceiptTarget {
+  /** Kho con chắc chắn; `null` khi kho nhận không phải kho vật lý, thiếu kho con, hoặc có nhiều kho con Dùng được. */
+  sub: ReceivingWarehouse | null
+  /** Nhiều kho con Dùng được: máy chọn theo phân loại của mã khi ghi (các kho con đó, để ghi tên). */
+  choices: ReceivingWarehouse[]
+  /** Kho vật lý thiếu kho con cần cho tình trạng đã chọn: máy chủ sẽ trả 400 với cùng ý. */
+  error: string | null
+  /** Kho đọc cờ sổ kho (hệ số, câu *chưa dùng sổ kho*): kho con khi biết chắc, không thì kho đang chọn. */
+  ledgerWarehouse: ReceivingWarehouse | undefined
+}
+
+/**
+ * Kho con của lần nhận ĐOÁN từ `subs` (plan 261216 mục 2.2, 7 điểm 4): Lỗi → kho con Lỗi đầu tiên, Chờ kiểm → kho con Chờ kiểm
+ * đầu tiên (như `sub_of_kind` của máy chủ); Dùng được → kho con Dùng được duy nhất, có nhiều thì máy chọn theo phân loại của mã
+ * lúc ghi. Đây là đường lùi khi chưa có kết quả `receipt-route` (mã ngoài danh mục, lỗi, thiếu quyền): xem `applyReceiptRoute`.
+ * Cờ sổ kho, hệ số đọc theo kho con này, không theo kho vật lý.
+ */
+export function resolveReceiptTarget(warehouse: ReceivingWarehouse | undefined, condition: number): ReceiptTarget {
+  if (!warehouse?.is_site) return { sub: null, choices: [], error: null, ledgerWarehouse: warehouse }
+  const kind = subKindForCondition(condition)
+  const choices = (warehouse.subs ?? []).filter((sub) => (sub.sub_kind ?? 0) === kind)
+  if (!choices.length) {
+    const label = labelOf(SUB_WAREHOUSE_KIND, String(kind))
+    return {
+      sub: null,
+      choices: [],
+      error: `${warehouse.name} chưa có kho con ${label} nhận được hàng mua; thêm ở màn Danh mục kho hoặc chọn tình trạng khác`,
+      ledgerWarehouse: warehouse,
+    }
+  }
+  if (kind !== SUB_WAREHOUSE_KIND_CODE.USABLE || choices.length === 1) {
+    return { sub: choices[0], choices, error: null, ledgerWarehouse: choices[0] }
+  }
+  const sameFlag = choices.every((sub) => sub.uses_stock_ledger === choices[0].uses_stock_ledger)
+  return { sub: null, choices, error: null, ledgerWarehouse: sameFlag ? choices[0] : warehouse }
+}
+
+/** Kho con của lần nhận sau khi đối với kết quả `receipt-route`. */
+export interface RoutedReceiptTarget extends ReceiptTarget {
+  /** Câu lỗi của `receipt-route` (403, kho vật lý thiếu kho con...): hiện chữ đỏ, KHÔNG chặn nút ghi. */
+  notice: string | null
+}
+
+/**
+ * Kho con của lần nhận ở kho vật lý (bao-CR-810): máy chủ trả kho con đúng theo phân loại của mã thì dùng nó, cờ sổ kho (hệ số,
+ * câu *chưa dùng sổ kho*) theo `uses_stock_ledger` máy chủ trả. Chưa có kết quả, kết quả báo lỗi hay cả lượt hỏng (`failure`):
+ * lùi về `target` đoán từ `subs`, câu lỗi đi vào `notice`. Kho cũ chưa xếp ba cấp: giữ nguyên `target`.
+ */
+export function applyReceiptRoute(
+  target: ReceiptTarget,
+  warehouse: ReceivingWarehouse | undefined,
+  route: ReceiptRouteLine | null | undefined,
+  failure: string | null = null,
+): RoutedReceiptTarget {
+  if (!warehouse?.is_site) return { ...target, notice: null }
+  const routeError = failure ?? (route && (route.error || route.warehouse_id === null) ? route.error || 'Máy không xếp được kho con' : null)
+  if (routeError !== null || !route || route.warehouse_id === null) {
+    //  Đường lùi đã có câu chặn cùng ý (thiếu kho con) thì không nhắc lại lần nữa.
+    return { ...target, notice: routeError && routeError !== target.error ? routeError : null }
+  }
+  const known = warehouse.subs?.find((s) => s.id === route.warehouse_id)
+  const routed: ReceivingWarehouse = {
+    ...(known ?? {
+      id: route.warehouse_id,
+      code: route.warehouse_code,
+      name: route.warehouse_name,
+      is_defect: route.sub_kind === SUB_WAREHOUSE_KIND_CODE.DEFECT,
+      parent_id: warehouse.id,
+      parent_name: warehouse.name,
+      sub_kind: route.sub_kind ?? 0,
+    }),
+    uses_stock_ledger: route.uses_stock_ledger,
+  }
+  return { sub: routed, choices: [routed], error: null, ledgerWarehouse: routed, notice: null }
 }
 
 /** Kho của lần nhận còn hiệu lực gần nhất (ngày, rồi số phiếu) trên mọi lần giao của dòng; phiếu đã hủy không tính. */
@@ -90,7 +213,8 @@ export function lastReceiptWarehouseCode(item: ReceivingItem): string | null {
 /** Kho lỗi cùng kho tổng với kho đang chọn (nút gợi ý của mục 5.2). Không có kho tổng hay không có kho lỗi: `null`. */
 export function findDefectSibling(code: string, warehouses: ReceivingWarehouse[]): ReceivingWarehouse | null {
   const current = warehouses.find((w) => w.code === code)
-  if (!current || current.is_defect || !current.parent_id) return null
+  //  Kho vật lý (plan 261216): hàng lỗi chọn bằng ô *Tình trạng*, không có nút kho lỗi.
+  if (!current || current.is_site || current.is_defect || !current.parent_id) return null
   return warehouses.find((w) => w.is_defect && w.parent_id === current.parent_id && w.code !== code) ?? null
 }
 
@@ -128,8 +252,12 @@ export function findWarehouse(
   const key = (code ?? '').trim()
   if (!key) return undefined
   for (const list of lists) {
-    const hit = list?.find((w) => w.code === key)
-    if (hit) return hit
+    //  Plan 261216: `my_warehouses` trả kho vật lý kèm `subs`; lần giao ghi mã kho con nên tra cả kho con lồng bên trong.
+    for (const w of list ?? []) {
+      if (w.code === key) return w
+      const sub = w.subs?.find((s) => s.code === key)
+      if (sub) return sub
+    }
   }
   return undefined
 }
@@ -157,9 +285,12 @@ export function validateReceipt(
   unit: UnitNeed,
   warehouses: ReceivingWarehouse[],
   today: string,
+  /** Kho vật lý thiếu kho con cho tình trạng đã chọn (`resolveReceiptTarget`). */
+  targetError: string | null = null,
 ): string[] {
   const errors: string[] = []
   if (!warehouses.some((w) => w.code === values.warehouseCode)) errors.push('Chọn kho nhận trong các kho bạn được giao')
+  else if (targetError) errors.push(targetError)
   if (!(values.qty > 0)) errors.push('Số lượng nhận phải lớn hơn 0')
   if (!values.receiptDate) errors.push('Chọn ngày nhận')
   else if (values.receiptDate > today) errors.push('Ngày nhận không được ở tương lai')
@@ -196,13 +327,22 @@ export function receiptWarnings(item: ReceivingItem, qty: number): string[] {
   return warnings
 }
 
-/** Dữ liệu gửi máy chủ. Hệ số chỉ gửi khi phải hỏi; kết quả kiểm trống thì không gửi để giữ kết quả đang lưu. */
-export function buildReceiptPayload(item: ReceivingItem, values: ReceiptFormValues, unit: UnitNeed): ReceiptInput {
+/**
+ * Dữ liệu gửi máy chủ. Hệ số chỉ gửi khi phải hỏi; kết quả kiểm trống thì không gửi để giữ kết quả đang lưu. Tình trạng chỉ gửi
+ * khi kho nhận là kho vật lý (`site`): với mã kho cũ, máy chủ coi tình trạng khác Dùng được là xếp lại trong kho vật lý cha.
+ */
+export function buildReceiptPayload(
+  item: ReceivingItem,
+  values: ReceiptFormValues,
+  unit: UnitNeed,
+  site = false,
+): ReceiptInput {
   const qc = values.qcResult.trim().normalize('NFC')
   return {
     delivery_id: values.deliveryKey === NEW_DELIVERY ? null : Number(values.deliveryKey),
     po_item_id: item.id,
     warehouse_code: values.warehouseCode,
+    ...(site ? { condition: values.condition } : {}),
     qty: values.qty,
     receipt_date: values.receiptDate,
     ...(qc ? { qc_result: qc } : {}),

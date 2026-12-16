@@ -12,7 +12,12 @@ from test_thu_kho_kho_vat_ly_cr810 import _subs, env  # noqa: F401
 
 
 def _by_code(rows):
-    return {w["code"]: w for w in rows}
+    """Theo mã kho, gồm cả kho con nằm trong `subs` của dòng kho vật lý (plan 261216 mục 7 điểm 4)."""
+    out = {}
+    for w in rows:
+        out[w["code"]] = w
+        out.update({s["code"]: s for s in w.get("subs") or []})
+    return out
 
 
 def _site(env):

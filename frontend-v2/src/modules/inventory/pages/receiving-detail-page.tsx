@@ -191,6 +191,7 @@ export function ReceivingDetailPage() {
           poId={po.id}
           item={dialog.item}
           warehouses={arrangeReceivingWarehouses(po.my_warehouses, catalogue?.items)}
+          companyId={po.company_id ?? null}
           initialDeliveryKey={dialog.deliveryKey}
         />
       )}

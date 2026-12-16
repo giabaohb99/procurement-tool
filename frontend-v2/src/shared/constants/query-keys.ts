@@ -652,6 +652,9 @@ export const queryKeys = {
     /** Kho đủ mười cột mới (loại kho, kho tổng, sổ kho sản xuất) cho ô chọn kho của phiếu và tồn kho. */
     stockWarehouses: () => ['inventory', 'stock-warehouses'] as const,
     stockMyWarehouseIds: () => ['inventory', 'stock-warehouses', 'mine'] as const,
+    /** Cột *Vào kho con* của phiếu nhập ở kho vật lý: kho con máy xếp cho từng dòng (bao-CR-810, plan 261216 mục 2.2). */
+    receiptRoute: (siteId: number, companyId: number | null, lines: readonly unknown[]) =>
+      ['inventory', 'receipt-route', siteId, companyId, lines] as const,
     stockCompanies: () => ['inventory', 'stock-companies'] as const,
     productBrands: () => ['inventory', 'product-brands'] as const,
     stockProducts: (search: string) => ['inventory', 'stock-products', search] as const,

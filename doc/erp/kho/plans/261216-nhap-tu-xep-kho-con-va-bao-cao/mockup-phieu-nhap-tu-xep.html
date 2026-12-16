@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bản phác: phiếu nhập tự xếp kho con</title>
+<style>
+  body { font-family: Inter, Arial, sans-serif; background: #eef2f6; margin: 0; padding: 24px; color: #1f2937; font-size: 14px; }
+  .card { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 18px 20px; margin-bottom: 18px; max-width: 1180px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  .muted { color: #6b7280; font-size: 12.5px; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 200px; }
+  .field label { font-size: 12.5px; font-weight: 600; }
+  .input { border: 1px solid #d1d5db; border-radius: 6px; padding: 7px 10px; background: #fff; }
+  .select::after { content: " ▾"; color: #9ca3af; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th { background: #dbe7f5; text-align: center; font-size: 13px; padding: 8px; border-right: 1px solid #c7d6ea; }
+  td { padding: 8px; border-bottom: 1px solid #e5e7eb; border-right: 1px solid #f1f5f9; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .chip { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+  .nl { background: #e0f2fe; color: #075985; }
+  .bb { background: #ede9fe; color: #5b21b6; }
+  .loi { background: #fee2e2; color: #991b1b; }
+  .qc { background: #fef3c7; color: #92400e; }
+  .group { margin-top: 12px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 8px 12px; }
+  .btn { display: inline-block; border-radius: 6px; padding: 8px 14px; font-weight: 600; border: 1px solid #d1d5db; background: #fff; }
+  .btn.primary { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
+  .banner { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+  .banner a { color: #0369a1; font-weight: 600; margin-right: 8px; }
+  .note { font-size: 12.5px; color: #6b7280; margin-top: 8px; }
+  .tag { font-size: 11px; color: #6b7280; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Bản phác: phiếu nhập tự xếp vào kho con</h1>
+  <div class="muted">Bao-CR-810, 16/12/2026. Người dùng chỉ chọn kho; máy tự đưa từng dòng vào kho con theo loại hàng. Không có lựa chọn Hủy.</div>
+</div>
+
+<div class="card">
+  <h2>1. Lập phiếu nhập (trước khi xác nhận)</h2>
+  <div class="row">
+    <div class="field"><label>Loại nhập xuất</label><div class="input select">Nhập mua</div></div>
+    <div class="field"><label>Kho</label><div class="input select">Dego Cần Thơ</div><span class="tag">Chỉ hiện kho, không hiện kho con</span></div>
+    <div class="field"><label>Ngày</label><div class="input">16/12/2026</div></div>
+    <div class="field"><label>Thương hiệu</label><div class="input select">DEGO</div></div>
+  </div>
+
+  <div class="group">Máy sẽ xếp: <span class="chip nl">Nguyên liệu · 2 dòng</span> <span class="chip bb">Bao bì · 2 dòng</span> <span class="chip loi">Lỗi · 1 dòng</span></div>
+
+  <table>
+    <thead><tr><th>STT</th><th>Mã</th><th>Tên hàng</th><th>ĐVT</th><th>Số lượng</th><th>Đơn giá</th><th>Tình trạng</th><th>Vào kho con</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>NL0012</td><td>Nguyên liệu mẫu A</td><td>Kg</td><td class="num">50</td><td class="num">120.000</td><td><div class="input select">Bình thường</div></td><td><span class="chip nl">Nguyên liệu</span></td></tr>
+      <tr><td class="num">2</td><td>NL0047</td><td>Nguyên liệu mẫu B</td><td>Kg</td><td class="num">20</td><td class="num">85.000</td><td><div class="input select">Bình thường</div></td><td><span class="chip nl">Nguyên liệu</span></td></tr>
+      <tr><td class="num">3</td><td>CPT0234</td><td>Chai PET 500ml trắng</td><td>Cái</td><td class="num">2.000</td><td class="num">1.500</td><td><div class="input select">Bình thường</div></td><td><span class="chip bb">Bao bì</span></td></tr>
+      <tr><td class="num">4</td><td>NAP0101</td><td>Nắp vặn 28mm</td><td>Cái</td><td class="num">2.000</td><td class="num">400</td><td><div class="input select">Bình thường</div></td><td><span class="chip bb">Bao bì</span></td></tr>
+      <tr><td class="num">5</td><td>CPT0234</td><td>Chai PET 500ml trắng</td><td>Cái</td><td class="num">30</td><td class="num">1.500</td><td><div class="input select">Lỗi</div></td><td><span class="chip loi">Lỗi</span></td></tr>
+    </tbody>
+  </table>
+  <div class="note">Ô <b>Tình trạng</b>: Bình thường (mặc định) · Chờ kiểm · Lỗi. Cột <b>Vào kho con</b> máy tự điền, chỉ để xem. Muốn đưa hàng vào kho Hủy: dùng nút <b>Chuyển chờ hủy</b> (phiếu hủy), không nhập thẳng.</div>
+  <div style="margin-top:14px"><span class="btn">Lưu nháp</span> <span class="btn primary">Xác nhận</span></div>
+</div>
+
+<div class="card">
+  <h2>2. Sau khi bấm Xác nhận</h2>
+  <div class="banner">Lần nhập này gồm 3 phiếu (máy tách theo kho con): <a>PN00101 · Nguyên liệu</a><a>PN00102 · Bao bì</a><a>PN00103 · Lỗi</a>
+    <div class="note" style="margin-top:4px">Hủy một phiếu thì cả 3 phiếu cùng hủy. Duyệt và in đi theo cả lần nhập (một tờ in, có cột Kho con).</div></div>
+  <div class="muted">Một dòng bị chặn (ví dụ mã chưa có đơn vị) thì không phiếu nào vào sổ, phiếu vẫn ở nháp để sửa.</div>
+</div>
+
+<div class="card">
+  <h2>3. Nhận hàng theo ĐMH (hộp Ghi lần nhận)</h2>
+  <div class="row">
+    <div class="field"><label>Kho nhận</label><div class="input select">Dego Cần Thơ</div></div>
+    <div class="field"><label>Số lượng nhận</label><div class="input">2.000</div></div>
+    <div class="field"><label>Tình trạng</label><div class="input select">Bình thường</div></div>
+    <div class="field"><label>Vào kho con</label><div class="input" style="background:#f8fafc"><span class="chip bb">Bao bì</span></div></div>
+  </div>
+  <div class="note">Mỗi lần nhận là một dòng ĐMH nên luôn ra một phiếu.</div>
+</div>
+
+</body>
+</html>

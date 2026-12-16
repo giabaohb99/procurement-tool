@@ -52,6 +52,16 @@ export interface ReceivingWarehouse {
   parent_name?: string | null
   uses_stock_ledger: boolean
   company_id?: number | null
+  /**
+   * Kho vật lý (bao-CR-810, plan 261216 mục 7 điểm 4): người nhận chọn kho này, máy xếp kho con theo mã của dòng ĐMH và ô
+   * *Tình trạng*. `uses_stock_ledger` của kho vật lý là true khi có kho con bật sổ. Kho cũ chưa xếp ba cấp: false. Máy chủ cũ
+   * chưa trả: vắng.
+   */
+  is_site?: boolean
+  /** Loại kho con (`SUB_WAREHOUSE_KIND_CODE`); 0 khi không phải kho con. */
+  sub_kind?: number
+  /** Kho vật lý: các kho con nhận được hàng mua (cùng dạng, không lồng); kho khác rỗng. */
+  subs?: ReceivingWarehouse[]
 }
 
 /** Một lần nhận (một phiếu kho trỏ lần giao). Không có giá. */
@@ -134,6 +144,8 @@ export interface ReceivingUnitPlan {
 
 export interface ReceivingItem {
   id: number
+  /** Id mã trong danh mục (bao-CR-810): hộp ghi lần nhận hỏi `receipt-route` bằng id này. `null` khi mã không có trong danh mục. */
+  product_id?: number | null
   product_code: string
   product_name: string
   spec?: string | null
@@ -196,7 +208,10 @@ export interface ReceivingFilterOptions {
 export interface ReceiptInput {
   delivery_id: number | null
   po_item_id: number
+  /** Mã kho VẬT LÝ (máy xếp kho con) hoặc mã kho cũ chưa xếp ba cấp. */
   warehouse_code: string
+  /** Tình trạng hàng nhận (`STOCK_CONDITION_CODE`: 1 Dùng được, 4 Chờ kiểm, 2 Lỗi), chỉ gửi khi kho nhận là kho vật lý. */
+  condition?: number
   qty: number
   receipt_date: string
   qc_result?: string

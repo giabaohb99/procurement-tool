@@ -10,11 +10,13 @@ một luật:
 - Ô lọc Kho chọn được kho tổng: báo cáo cộng mọi kho con. Thương hiệu `0` là hàng chưa có thương hiệu.
 
 Báo cáo đã có màn riêng: KB01 (Tồn kho), KB04 (Danh sách phiếu). Đợt sau: KB09 (giữ hàng), KB10 (hao hụt), KB11 (đối chiếu).
+KB06 (Cần đặt thêm), KB15, KB16 dựng trên bảng tồn của bộ màn kho ba cấp (`stock_matrix`) để cùng số với màn Kho vật lý / Kho
+tổng (plan `doc/erp/kho/plans/261216-nhap-tu-xep-kho-con-va-bao-cao/plan.md` mục 3, mục 7).
 """
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal
 from typing import Callable
 
 from fastapi import HTTPException
@@ -24,7 +26,8 @@ from sqlalchemy.orm import Session
 from app.core import app_settings
 from app.core.product_codes import STOCK_CONDITION_LABELS, StockCondition
 from app.core.scoping import scope_condition
-from app.core.stock_codes import STOCK_DOC_TYPE_LABELS, StockDocStatus, StockReportGroup, WarehouseType
+from app.core.stock_codes import (STOCK_DOC_TYPE_LABELS, StockDocStatus, StockOwner, StockReportGroup, SubWarehouseKind,
+                                  WarehouseType)
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import get_descendant_ids
@@ -92,6 +95,7 @@ class ReportDef:
     description: str
     filters: tuple[Filter, ...]
     build: Callable[["ReportContext"], ReportResult]
+    needs_value: bool = False       # chỉ liệt kê cho người giữ `stock_value.read` (KB16)
 
     def as_dict(self) -> dict:
         return {"code": self.code, "title": self.title, "description": self.description,
@@ -191,6 +195,25 @@ def _date_range(ctx: ReportContext) -> tuple[date, date]:
     return start, end
 
 
+def _warehouse_labels(db: Session, ids) -> dict[int, str]:
+    """Tên kho để hiện: kho con của kho vật lý ghi kèm tên kho vật lý (*Dego Cần Thơ › Bao bì*), vì các kho vật lý dùng chung
+    tên kho con theo mẫu."""
+    from .warehouse_tree import load_tree
+
+    ids = {i for i in ids if i}
+    if not ids:
+        return {}
+    tree = load_tree(db)
+    out = {}
+    for wid in ids:
+        warehouse = tree.by_id.get(wid)
+        if warehouse is None:
+            continue
+        site = tree.site_of(wid)
+        out[wid] = f"{site.name} › {warehouse.name}" if site is not None and site.id != wid else warehouse.name
+    return out
+
+
 def _brand_label(brand_names: dict, brand_id) -> str:
     return brand_names.get(brand_id, "") if brand_id else NO_BRAND_LABEL
 
@@ -262,28 +285,85 @@ def build_ledger(ctx: ReportContext) -> ReportResult:
 
 _XNT_PARTS = ("opening", "in_purchase", "in_other", "out_production", "out_other", "loss", "transfer_in", "transfer_out",
               "adjust", "closing")
+#  Cách gộp *Một dòng là* (plan 261216 mục 3.2, mục 7 điểm 13): `site` và `misa` không tách tình trạng và tự trừ chuyển đến với
+#  chuyển đi của phiếu chuyển nằm gọn trong một nhóm.
+_MERGED_MODES = ("site", "misa")
+
+
+def _movement_group_of(tree, mode: str):
+    """Hàm đổi id kho của dòng sổ ra (khóa nhóm, nhãn) theo cách gộp `site` / `misa`."""
+    from .misa_code import effective_misa_code, misa_group_key
+    from .stock_matrix import column_of
+
+    cache: dict[int | None, tuple] = {}
+
+    def group_of(warehouse_id: int | None) -> tuple:
+        if warehouse_id in cache:
+            return cache[warehouse_id]
+        warehouse = tree.by_id.get(warehouse_id) if warehouse_id else None
+        name = warehouse.name if warehouse is not None else ""
+        if mode == "site":
+            located = column_of(tree, warehouse_id) if warehouse is not None else None
+            out = (("site", located[0].id), located[0].name) if located else (("warehouse", warehouse_id), name)
+        else:
+            key = misa_group_key(warehouse_id, tree)
+            out = (key, effective_misa_code(warehouse, tree) if key[0] == "misa" else f"{name} (chưa có mã Misa)")
+        cache[warehouse_id] = out
+        return out
+
+    return group_of
+
+
+def _internal_transfer_docs(ctx: ReportContext, group_of, start: date, end: date) -> set[int]:
+    """Phiếu chuyển trong kỳ có kho đi và kho nhận cùng một nhóm gộp (sổ không lưu kho bên kia nên đọc ở đầu phiếu)."""
+    db = ctx.db
+    in_period = (db.query(StockLedger.doc_id).filter(StockLedger.is_transfer_leg.is_(True), StockLedger.doc_date >= start,
+                                                     StockLedger.doc_date <= end).distinct())
+    docs = db.query(StockDoc.id, StockDoc.warehouse_id, StockDoc.to_warehouse_id).filter(StockDoc.id.in_(in_period)).all()
+    return {doc_id for doc_id, src, dst in docs if src and dst and group_of(src)[0] == group_of(dst)[0]}
 
 
 def build_movement(ctx: ReportContext) -> ReportResult:
     db = ctx.db
     start, end = _date_range(ctx)
-    by_product = ctx.params.get("group_by") == "product"
-    condition = ctx.params.get("condition_view") or "1"
+    mode = ctx.params.get("group_by") or "detail"
+    by_product = mode == "product"
+    merged = mode in _MERGED_MODES
+    #  Mặc định mọi tình trạng (plan 261216 mục 3.2). Gộp theo kho vật lý / mã Misa: lấy mọi tình trạng, không tách.
+    condition = "all" if merged else (ctx.params.get("condition_view") or "all")
+    split_condition = condition == "all" and not merged
     keys = _key_filters(ctx, StockLedger)
     if condition != "all":
         keys.append(StockLedger.condition == int(condition))
     reasons = {r.id: r for r in db.query(StockReason).all()}
+    group_of, internal = None, set()
+    if merged:
+        from .warehouse_tree import load_tree
+
+        group_of = _movement_group_of(load_tree(db), mode)
+        internal = _internal_transfer_docs(ctx, group_of, start, end)
     period = case((StockLedger.doc_date < start, "before"), else_="in")
     group_cols = [StockLedger.company_id, StockLedger.warehouse_id, StockLedger.brand_id, StockLedger.product_id,
                   StockLedger.condition, StockLedger.reason_id, StockLedger.is_transfer_leg, period,
                   case((StockLedger.qty > 0, 1), (StockLedger.qty < 0, -1), else_=0)]
+    if internal:      # không gộp theo hằng số: MySQL đọc GROUP BY 0 là số thứ tự cột
+        group_cols.append(case((StockLedger.doc_id.in_(internal), 1), else_=0))
     agg = (_scoped(db.query(*group_cols, func.sum(StockLedger.qty), func.sum(StockLedger.amount)), ctx, StockLedger)
            .filter(*keys, StockLedger.doc_date <= end).group_by(*group_cols).all())
     allowed = ctx.value_companies(StockLedger)
     table: dict[tuple, dict] = {}
-    for company, wid, brand, pid, cond, rid, is_transfer, per, sign, qty, amount in agg:
-        key = (pid, brand if not by_product else None, wid if not by_product else None,
-               cond if condition == "all" else None)
+    labels_of_group: dict[tuple, str] = {}
+    for record in agg:
+        company, wid, brand, pid, cond, rid, is_transfer, per, sign = record[:9]
+        inside = record[9] if internal else 0
+        qty, amount = record[-2], record[-1]
+        if merged:
+            group_key, label = group_of(wid)
+            labels_of_group[group_key] = label
+            key = (pid, None if mode == "misa" else brand, group_key, None)
+        else:
+            key = (pid, brand if not by_product else None, wid if not by_product else None,
+                   cond if split_condition else None)
         row = table.setdefault(key, {"qty": defaultdict(lambda: ZERO), "value": defaultdict(lambda: ZERO), "companies": set()})
         row["companies"].add(company)
         qty, amount = Decimal(str(qty or 0)), Decimal(str(amount or 0))
@@ -292,6 +372,11 @@ def build_movement(ctx: ReportContext) -> ReportResult:
         group = int(reason.report_group) if reason else 0
         if per == "before" or code == REASON_OPENING:
             part = "opening"
+        elif is_transfer and inside:
+            #  Chuyển giữa hai kho con cùng nhóm: để riêng, cuối cùng tự trừ chuyển đến với chuyển đi.
+            row["qty"]["_internal"] += qty
+            row["value"]["_internal"] += amount
+            continue
         elif is_transfer:
             part = "transfer_in" if sign > 0 else "transfer_out"
         elif group == int(StockReportGroup.RECEIPT):
@@ -306,11 +391,18 @@ def build_movement(ctx: ReportContext) -> ReportResult:
         sign_out = -1 if part in ("out_production", "out_other", "transfer_out") else 1
         row["qty"][part] += qty * sign_out
         row["value"][part] += amount * sign_out
+    for data in table.values():
+        for side in (data["qty"], data["value"]):
+            net = side.pop("_internal", ZERO)
+            if net > 0:
+                side["transfer_in"] += net
+            elif net < 0:
+                side["transfer_out"] -= net
     products = _products(db, {k[0] for k in table})
-    warehouses = _names(db, Warehouse, {k[2] for k in table})
+    warehouses = {} if merged else _warehouse_labels(db, {k[2] for k in table})
     brands = _names(db, ProductBrand, {k[1] for k in table})
     out = []
-    for (pid, brand, wid, cond), data in table.items():
+    for (pid, brand, place, cond), data in table.items():
         q, v = data["qty"], data["value"]
         for side in (q, v):
             side["closing"] = (side["opening"] + side["in_purchase"] + side["in_other"] - side["out_production"]
@@ -318,9 +410,10 @@ def build_movement(ctx: ReportContext) -> ReportResult:
         if all(q[p] == 0 for p in _XNT_PARTS) and all(v[p] == 0 for p in _XNT_PARTS):
             continue
         product = products.get(pid)
+        place_name = labels_of_group.get(place, "") if merged else (warehouses.get(place, "") if place else "")
         row = {"product_code": product.code if product else "", "product_name": product.name if product else "",
-               "item_group": product.item_group if product else "", "warehouse_name": warehouses.get(wid, "") if wid else "",
-               "brand_name": "" if by_product else _brand_label(brands, brand),
+               "item_group": product.item_group if product else "", "warehouse_name": place_name,
+               "brand_name": "" if by_product or mode == "misa" else _brand_label(brands, brand),
                "condition_label": _CONDITION_LABELS.get(int(cond), "") if cond else "",
                "company_id": next(iter(data["companies"])) if len(data["companies"]) == 1 else None}
         for part in _XNT_PARTS:
@@ -333,17 +426,29 @@ def build_movement(ctx: ReportContext) -> ReportResult:
               "out_other": "Xuất khác", "loss": "Trong đó hao hụt", "transfer_in": "Chuyển đến", "transfer_out": "Chuyển đi",
               "adjust": "Điều chỉnh", "closing": "Cuối kỳ"}
     columns = [Column("product_code", "Mã"), Column("product_name", "Tên hàng"), Column("item_group", "Phân loại")]
-    if not by_product:
+    if mode == "detail":
         columns += [Column("warehouse_name", "Kho"), Column("brand_name", "Thương hiệu")]
-    if condition == "all":
+    elif mode == "site":
+        columns += [Column("warehouse_name", "Kho vật lý"), Column("brand_name", "Thương hiệu")]
+    elif mode == "misa":
+        columns.append(Column("warehouse_name", "Mã kho Misa"))
+    if split_condition:
         columns.append(Column("condition_label", "Tình trạng"))
     for part in _XNT_PARTS:
         columns.append(Column(f"{part}_qty", f"{labels[part]} (SL)", "qty"))
         columns.append(Column(f"{part}_value", f"{labels[part]} (giá trị)", "money", money=True))
     notes = ["Phiếu nhập tồn ban đầu có ngày trong kỳ tính vào cột đầu kỳ.",
+             "Giá trị sổ sách gồm cả hàng ở kho con Hủy (chờ tiêu hủy). Chuyển hàng sang kho con Hủy là phiếu chuyển, không phải "
+             "xuất; chỉ phiếu xuất hủy mới là xuất (cột Xuất khác, trong đó hao hụt).",
              "Giá trị theo kỳ có thể lệch nhẹ khi có phiếu ghi lùi ngày; số lượng luôn đúng."]
     if by_product:
         notes.append("Xem gộp theo mã: chuyển giữa các kho trong phạm vi xem ra vào bằng nhau.")
+    if merged:
+        notes.append("Gộp theo kho vật lý hoặc mã kho Misa: lấy mọi tình trạng, không tách; phiếu chuyển giữa hai kho con cùng nhóm "
+                     "tự trừ chuyển đến với chuyển đi, nên chuyển sang Hủy trong cùng kho không hiện là chuyển đi hay xuất.")
+    if mode == "misa":
+        notes.append("Kho chưa có mã Misa đứng riêng từng kho (hai mã trống không coi là trùng). Gộp theo mã Misa không tách "
+                     "thương hiệu.")
     return ReportResult(columns, out, notes=notes, default_sort=("product_code", "asc"))
 
 
@@ -384,90 +489,122 @@ def build_lots(ctx: ReportContext) -> ReportResult:
     return ReportResult(columns, out, notes=notes, default_sort=("exp_date", "asc"))
 
 
-# ── KB06 Tồn dưới mức tối thiểu và đề xuất đặt ───────────────────────────────────────────────────────
+# ── KB06 Cần đặt thêm ───────────────────────────────────────────────────────────────────────────────
 
-def _on_order(db: Session, pairs: set[tuple[str, str]]) -> dict[tuple[str, str], Decimal]:
-    """Số chưa nhận của các dòng đơn mua hàng còn hiệu lực, theo (mã kho, mã hàng)."""
-    from app.modules.purchase_order.model import POItem, PurchaseOrder
-
-    if not pairs:
-        return {}
-    codes = {c for _, c in pairs}
-    rows = (db.query(POItem.warehouse_code, POItem.product_code, func.sum(POItem.qty_remaining))
-            .join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
-            .filter(POItem.product_code.in_(codes), POItem.qty_remaining > 0,
-                    PurchaseOrder.status.notin_(("draft", "cancelled", "completed", "rejected")),
-                    POItem.progress_status.notin_(("cancelled", "completed", "paused")))
-            .group_by(POItem.warehouse_code, POItem.product_code).all())
-    return {(w or "", c): Decimal(str(q or 0)) for w, c, q in rows}
-
-
-def build_reorder(ctx: ReportContext) -> ReportResult:
+def _reorder_level_places(ctx: ReportContext, tree) -> tuple[dict[int, set[tuple]], int]:
+    """Mức tối thiểu người xem được thấy, theo nơi đặt mức: {kho vật lý hoặc Kho tổng: {(mã, thương hiệu)}}, kèm số mức đặt ở chỗ
+    khác (kho con, kho cũ chưa xếp) không tính."""
     db = ctx.db
-    levels = db.query(StockLevel).filter(*_key_filters(ctx, StockLevel))
+    params = dict(ctx.params)
+    chosen = tree.by_id.get(params.get("warehouse_id")) if params.get("warehouse_id") else None
+    site = tree.site_of(chosen.id) if chosen is not None else None
+    if site is not None:      # chọn một kho con thì xem mức của kho vật lý chứa nó
+        params["warehouse_id"] = site.id
+    query = db.query(StockLevel.warehouse_id, StockLevel.product_id, StockLevel.brand_id).filter(
+        *_key_filters(ReportContext(db, ctx.user, ctx.profile, params, ctx.can_value), StockLevel))
     if _only_own_like(ctx.profile, "stock"):
         #  Bản rà cụm b lượt 2 N1: người chỉ có phạm vi *của mình* chỉ thấy mức tối thiểu của kho mình (bảng mức không có công ty).
         from app.modules.catalog.warehouse_rules import keeper_scope_cond
 
-        levels = levels.filter(keeper_scope_cond(StockLevel, ctx.user.id, db=db))
+        query = query.filter(keeper_scope_cond(StockLevel, ctx.user.id, db=db))
     if ctx.params.get("supplier_id"):
-        levels = levels.filter(StockLevel.supplier_id == ctx.params["supplier_id"])
-    levels = levels.all()
-    if not levels:
-        return ReportResult(_reorder_columns(), [], notes=["Chưa khai mức tồn tối thiểu cho kho, mã nào."])
-    stock = defaultdict(lambda: ZERO)
-    stock_query = _scoped(db.query(StockBalance.warehouse_id, StockBalance.product_id, StockBalance.brand_id,
-                                   func.sum(StockBalance.qty)), ctx, StockBalance)
-    for wid, pid, brand, qty in (stock_query.filter(StockBalance.condition == int(StockCondition.NORMAL),
-                                                    StockBalance.owner_type == 1,
-                                                    StockBalance.product_id.in_({lv.product_id for lv in levels}))
-                                 .group_by(StockBalance.warehouse_id, StockBalance.product_id, StockBalance.brand_id).all()):
-        stock[(wid, pid, brand)] += Decimal(str(qty or 0))
-    warehouses = {w.id: w for w in db.query(Warehouse).filter(Warehouse.id.in_({lv.warehouse_id for lv in levels})).all()}
-    on_order = _on_order(db, {(warehouses[lv.warehouse_id].code, lv.product_code) for lv in levels if lv.warehouse_id in warehouses})
-    branded = {(lv.warehouse_id, lv.product_id) for lv in levels if lv.brand_id is not None}
-    products = _products(db, {lv.product_id for lv in levels})
-    brands = _names(db, ProductBrand, {lv.brand_id for lv in levels})
-    suppliers = _names(db, Supplier, {lv.supplier_id for lv in levels})
+        query = query.filter(StockLevel.supplier_id == ctx.params["supplier_id"])
+    places = {s.id for s in tree.all_sites()} | ({tree.total.id} if tree.total is not None else set())
+    by_place: dict[int, set[tuple]] = defaultdict(set)
+    elsewhere = 0
+    for wid, pid, brand in query.all():
+        if wid in places:
+            by_place[wid].add((pid, brand))
+        else:
+            elsewhere += 1
+    return by_place, elsewhere
+
+
+def _round_up(qty: Decimal, step: Decimal) -> Decimal:
+    """Làm tròn lên theo bội của `step` (Decimal `//` cắt về 0 nên không dùng mẹo âm của số nguyên)."""
+    if qty <= 0 or step <= 0:
+        return qty
+    return (qty / step).to_integral_value(rounding=ROUND_CEILING) * step
+
+
+def build_reorder(ctx: ReportContext) -> ReportResult:
+    """Cần đặt thêm (plan 261216 mục 3.1, mục 7 điểm 11): dựng trên bảng tồn của màn Kho vật lý / Kho tổng (`stock_matrix`), nên
+    cùng số với hai màn đó. Thiếu so với mức = mức − (dùng được + đang tới); cần đặt thêm = thiếu − ĐMH đang về (nhỏ hơn 0 thì 0)."""
+    from .stock_matrix import Viewer, _levels_many, _total_rows, site_rows
+    from .warehouse_tree import load_tree
+
+    db = ctx.db
+    tree = load_tree(db)
+    by_place, elsewhere = _reorder_level_places(ctx, tree)
+    notes = []
+    if elsewhere:
+        notes.append(f"{elsewhere} mức tối thiểu đặt ở kho con hoặc kho cũ chưa xếp không tính; khai lại mức ở kho vật lý.")
+    if not by_place:
+        notes.insert(0, "Chưa khai mức tồn tối thiểu cho kho, mã nào.")
+        return ReportResult(_reorder_columns(), [], notes=notes)
+    details = _levels_many(db, list(by_place), {p for keys in by_place.values() for p, _ in keys}, detail=True)
+    viewer = Viewer.of(db, ctx.user, ctx.profile)
+    supplier_ids = {lv["supplier_id"] for levels in details.values() for lv in levels.values()}
+    suppliers = _names(db, Supplier, supplier_ids)
     out = []
-    for lv in levels:
-        if lv.brand_id is not None:
-            have = stock.get((lv.warehouse_id, lv.product_id, lv.brand_id), ZERO)
+    for place_id, wanted in by_place.items():
+        product_ids = {p for p, _ in wanted}
+        place = tree.by_id[place_id]
+        if tree.total is not None and place_id == tree.total.id:
+            rows = _total_rows(viewer, {}, product_ids=product_ids, tree=tree)[0]
         else:
-            #  Mức chung: cộng mọi thương hiệu trừ các thương hiệu đã có mức riêng ở kho + mã này (quy ước 14).
-            own = {lv2.brand_id for lv2 in levels if (lv2.warehouse_id, lv2.product_id) == (lv.warehouse_id, lv.product_id)
-                   and lv2.brand_id is not None}
-            have = sum((q for (w, p, b), q in stock.items() if w == lv.warehouse_id and p == lv.product_id and b not in own), ZERO)
-        warehouse = warehouses.get(lv.warehouse_id)
-        ordering = on_order.get((warehouse.code if warehouse else "", lv.product_code), ZERO) \
-            if (lv.warehouse_id, lv.product_id) not in branded or lv.brand_id is None else ZERO
-        gap = Decimal(str(lv.min_qty)) - have - ordering
-        moq = Decimal(str(lv.moq or 0))
-        if gap <= 0:
-            suggest = ZERO
-        elif moq > 0:
-            suggest = (-(-gap // moq)) * moq
-        else:
-            suggest = gap
-        if ctx.params.get("only_need", True) and suggest <= 0:
-            continue
-        product = products.get(lv.product_id)
-        if ctx.params.get("item_group") and (not product or product.item_group != ctx.params["item_group"]):
-            continue
-        out.append({"warehouse_name": warehouse.name if warehouse else "", "product_code": lv.product_code,
-                    "product_name": product.name if product else "", "brand_name": brands.get(lv.brand_id, "Mọi thương hiệu")
-                    if lv.brand_id else "Mọi thương hiệu", "stock_qty": have, "on_order": ordering, "min_qty": lv.min_qty,
-                    "moq": lv.moq, "suggest": suggest, "supplier_name": suppliers.get(lv.supplier_id, "")})
-    return ReportResult(_reorder_columns(), out, default_sort=("suggest", "desc"),
-                        notes=["Đề xuất đặt = làm tròn lên (mức tối thiểu − tồn dùng được − đang đặt chưa về) theo lượng đặt tối thiểu."])
+            rows = site_rows(viewer, place, {}, tree=tree, product_ids=product_ids)[0]
+        by_product: dict[int, list[dict]] = defaultdict(list)
+        for r in rows:
+            by_product[r["product_id"]].append(r)
+        for r in rows:
+            if r["min_qty"] is None:
+                continue
+            key = (r["product_id"], None if r["level_common"] else r["brand_id"])
+            level = details.get(place_id, {}).get(key)
+            if key not in wanted or level is None:
+                continue
+            peers = by_product[r["product_id"]]
+            #  Mức chung so với tổng các dòng chưa có mức riêng (cùng luật `_short` của màn); ĐMH không tách thương hiệu nên
+            #  cả phần ĐMH của mã tính cho dòng mức chung, dòng mức riêng của mã đó không trừ nữa.
+            counted = [x for x in peers if x is r or x["min_qty"] is None] if r["level_common"] else [r]
+            usable = sum((x["usable_qty"] for x in counted), ZERO)
+            arriving = sum((x["arriving_qty"] for x in counted), ZERO)
+            short = r["short_qty"] or ZERO
+            if not viewer.can_incoming:
+                incoming = None
+            elif r["level_common"]:
+                incoming = sum((x["incoming_qty"] or ZERO for x in peers), ZERO)
+            elif any(x["level_common"] for x in peers):
+                incoming = ZERO
+            else:
+                incoming = r["incoming_qty"] or ZERO
+            reorder = max(ZERO, short - (incoming or ZERO))
+            if ctx.params.get("only_need", True) and reorder <= 0:
+                continue
+            moq = level["moq"]
+            out.append({"warehouse_name": place.name, "product_id": r["product_id"], "product_code": r["product_code"],
+                        "product_name": r["product_name"], "unit_name": r["unit_name"],
+                        "brand_name": "Mọi thương hiệu" if r["level_common"] else (r["brand_name"] or NO_BRAND_LABEL),
+                        "min_qty": r["min_qty"], "usable_qty": usable, "arriving_qty": arriving, "short_qty": short,
+                        "incoming_qty": incoming, "reorder_qty": reorder, "moq": moq,
+                        "order_by_moq": _round_up(reorder, moq),
+                        "supplier_name": suppliers.get(level["supplier_id"], "")})
+    notes.insert(0, "Thiếu so với mức = mức tối thiểu − (dùng được + đang tới); cần đặt thêm = thiếu so với mức − ĐMH đang về. "
+                    "Số cùng luật màn Kho vật lý và Kho tổng.")
+    notes.append("Đặt theo lượng tối thiểu: làm tròn lên cần đặt thêm theo lượng đặt tối thiểu của nhà cung cấp (gợi ý).")
+    if not viewer.can_incoming:
+        notes.append("Chưa có quyền xem đơn mua hàng: cột ĐMH đang về trống, cần đặt thêm chưa trừ hàng đã đặt.")
+    return ReportResult(_reorder_columns(), out, notes=notes, default_sort=("reorder_qty", "desc"))
 
 
 def _reorder_columns() -> list[Column]:
     return [Column("warehouse_name", "Kho"), Column("product_code", "Mã"), Column("product_name", "Tên hàng"),
-            Column("brand_name", "Thương hiệu"), Column("stock_qty", "Tồn dùng được", "qty"),
-            Column("on_order", "Đang đặt chưa về", "qty"), Column("min_qty", "Mức tối thiểu", "qty"),
-            Column("moq", "Lượng đặt tối thiểu", "qty"), Column("suggest", "Đề xuất đặt", "qty"),
-            Column("supplier_name", "Nhà cung cấp phụ trách")]
+            Column("unit_name", "ĐVT"), Column("brand_name", "Thương hiệu"), Column("min_qty", "Mức tối thiểu", "qty"),
+            Column("usable_qty", "Dùng được", "qty"), Column("arriving_qty", "Đang tới", "qty"),
+            Column("short_qty", "Thiếu so với mức", "qty"), Column("incoming_qty", "ĐMH đang về", "qty"),
+            Column("reorder_qty", "Cần đặt thêm", "qty"), Column("moq", "Lượng đặt tối thiểu", "qty"),
+            Column("order_by_moq", "Đặt theo lượng tối thiểu", "qty"), Column("supplier_name", "Nhà cung cấp phụ trách")]
 
 
 # ── KB07 Tuổi tồn và chi phí lưu kho ─────────────────────────────────────────────────────────────────
@@ -745,6 +882,22 @@ def build_accounting(ctx: ReportContext) -> ReportResult:
     pairs = query.order_by(StockDoc.doc_date, StockDoc.doc_no, StockDocLine.line_no).all()
     if len(pairs) > MAX_REPORT_ROWS:
         raise HTTPException(400, f"Khoảng xem có {len(pairs)} dòng, quá {MAX_REPORT_ROWS}: lọc hẹp lại")
+    #  Mã kho Misa (plan 261216 mục 3.3): mặc định bỏ phiếu chuyển giữa hai kho cùng mã Misa (kế toán không thấy hàng đi đâu);
+    #  hai mã trống không coi là trùng.
+    from .misa_code import effective_misa_code, is_same_misa_code
+    from .warehouse_tree import load_tree
+
+    tree = load_tree(db)
+    misa = {w: effective_misa_code(tree.by_id.get(w), tree) for _, d in pairs for w in (d.warehouse_id, d.to_warehouse_id) if w}
+    hidden_docs: set[int] = set()
+    if not ctx.params.get("show_same_misa"):
+        kept = []
+        for ln, d in pairs:
+            if d.to_warehouse_id and is_same_misa_code(misa.get(d.warehouse_id, ""), misa.get(d.to_warehouse_id, "")):
+                hidden_docs.add(d.id)
+                continue
+            kept.append((ln, d))
+        pairs = kept
     reasons = {r.id: r for r in db.query(StockReason).all()}
     warehouses = _names(db, Warehouse, {w for _, d in pairs for w in (d.warehouse_id, d.to_warehouse_id)})
     companies = _names(db, Company, {c for _, d in pairs for c in (d.company_id, d.counter_company_id)})
@@ -763,6 +916,7 @@ def build_accounting(ctx: ReportContext) -> ReportResult:
                     "doc_type_label": _DOC_TYPE_LABELS.get(int(d.doc_type), ""),
                     "reason_name": reason.name if reason else "", "account_hint": reason.account_hint if reason else "",
                     "warehouse_name": warehouses.get(d.warehouse_id, ""), "to_warehouse_name": warehouses.get(d.to_warehouse_id, ""),
+                    "misa_code": misa.get(d.warehouse_id, ""), "to_misa_code": misa.get(d.to_warehouse_id, "") if d.to_warehouse_id else "",
                     "partner_name": partners.get(d.partner_id, ""), "counter_company": companies.get(d.counter_company_id, ""),
                     "product_code": ln.product_code, "product_name": product.name if product else "",
                     "unit_name": units.get(ln.unit_id, ""), "qty": Decimal(str(ln.qty)) * sign, "unit_cost": ln.unit_cost,
@@ -774,14 +928,148 @@ def build_accounting(ctx: ReportContext) -> ReportResult:
     _mask(out, ctx.value_companies(StockDoc), ("unit_cost", "amount"))
     columns = [Column("doc_date", "Ngày", "date"), Column("doc_no", "Số phiếu", "doc"), Column("company_name", "Công ty"),
                Column("doc_type_label", "Loại phiếu"), Column("reason_name", "Loại nhập xuất"),
-               Column("account_hint", "Tài khoản gợi ý"), Column("warehouse_name", "Kho"), Column("to_warehouse_name", "Kho nhận"),
+               Column("account_hint", "Tài khoản gợi ý"), Column("warehouse_name", "Kho"), Column("misa_code", "Mã kho Misa"),
+               Column("to_warehouse_name", "Kho nhận"), Column("to_misa_code", "Mã kho Misa kho nhận"),
                Column("partner_name", "Nhà cung cấp, nơi gia công"), Column("counter_company", "Công ty bên kia"),
                Column("product_code", "Mã"), Column("product_name", "Tên hàng"), Column("unit_name", "Đơn vị"),
                Column("qty", "Số lượng", "qty"), Column("unit_cost", "Đơn giá", "price", money=True),
                Column("amount", "Thành tiền", "money", money=True), Column("invoice_no", "Số hóa đơn"),
                Column("source_code", "Chứng từ gốc"), Column("note", "Ghi chú")]
-    return ReportResult(columns, out, default_sort=("doc_date", "asc"),
-                        notes=["Phiếu hủy ghi số âm, đứng cạnh phiếu gốc đã hủy, để kế toán đối chiếu. ERP không tự ghi sổ kế toán."])
+    notes = ["Phiếu hủy ghi số âm, đứng cạnh phiếu gốc đã hủy, để kế toán đối chiếu. ERP không tự ghi sổ kế toán.",
+             "Mã kho Misa: mã của kho con, trống thì lấy mã của kho vật lý chứa nó."]
+    if hidden_docs:
+        notes.append(f"Đã bỏ {len(hidden_docs)} phiếu chuyển giữa hai kho cùng mã Misa (bên kế toán không đổi kho); tích ô "
+                     f"Hiện cả chuyển cùng mã Misa để xem.")
+    return ReportResult(columns, out, default_sort=("doc_date", "asc"), notes=notes)
+
+
+# ── KB15 Hàng lỗi và chờ tiêu hủy, KB16 Giá trị tồn theo kho ──────────────────────────────────────────
+
+DEFECT_SCRAP_KINDS = ((str(int(SubWarehouseKind.DEFECT)), "Lỗi"), (str(int(SubWarehouseKind.SCRAP)), "Chờ hủy"))
+_KIND_BUCKET = {int(SubWarehouseKind.USABLE): "usable", int(SubWarehouseKind.PENDING_QC): "pending",
+                int(SubWarehouseKind.DEFECT): "defect", int(SubWarehouseKind.SCRAP): "scrap", int(SubWarehouseKind.HELD): "held"}
+_CONDITION_BUCKET = {int(StockCondition.NORMAL): "usable", int(StockCondition.DEFECT): "defect"}
+
+
+def _stock_lines(ctx: ReportContext, **extra) -> tuple[object, list[dict]]:
+    """Dòng tồn theo kho con, tách theo khóa dòng tồn (công ty, tình trạng, lô, chủ hàng), cùng phạm vi và luật tiền với màn Kho
+    tổng (`stock_matrix.sub_rows`, plan 261216 mục 7 điểm 12). Lọc Phân loại ngay ở đây."""
+    from .stock_matrix import Viewer, sub_rows
+
+    viewer = Viewer.of(ctx.db, ctx.user, ctx.profile)
+    params = {"by_stock_line": "1", **extra}
+    rows = sub_rows(viewer, params)
+    group = ctx.params.get("item_group")
+    if group:
+        rows = [r for r in rows if r["group_name"] == group]
+    return viewer, rows
+
+
+def _line_bucket(row: dict) -> str:
+    """Ngăn của một dòng tồn theo luật màn Kho tổng: hàng của người khác là Giữ hộ; kho con chưa xếp loại và Đang vận chuyển theo
+    tình trạng; còn lại theo loại kho con."""
+    if int(row["owner_type"] or 1) != int(StockOwner.OWN):
+        return "held"
+    kind = int(row["sub_kind"] or 0)
+    if row["site_kind"] == "transit" or kind == int(SubWarehouseKind.NONE):
+        return _CONDITION_BUCKET.get(int(row["condition"] or 1), "pending")
+    return _KIND_BUCKET.get(kind, "usable")
+
+
+def build_defect_scrap(ctx: ReportContext) -> ReportResult:
+    """KB15: tồn ở kho con Lỗi và Hủy, gộp theo kho vật lý, loại kho con, mã, thương hiệu (plan 261216 mục 3.2)."""
+    _, rows = _stock_lines(ctx)
+    wids = _warehouse_ids(ctx)
+    wids = set(wids) if wids is not None else None
+    wanted = {int(ctx.params["sub_kind"])} if ctx.params.get("sub_kind") else {int(k) for k, _ in DEFECT_SCRAP_KINDS}
+    labels = {int(k): v for k, v in DEFECT_SCRAP_KINDS}
+    table: dict[tuple, dict] = {}
+    for r in rows:
+        kind = int(r["sub_kind"] or 0)
+        if kind not in wanted or r["site_kind"] == "transit" or _line_bucket(r) == "held":
+            continue
+        if wids is not None and r["sub_id"] not in wids:
+            continue
+        key = (r["site_id"], kind, r["product_id"], r["brand_id"])
+        row = table.setdefault(key, {"site_name": r["site_name"], "subs": [], "kind_label": labels[kind],
+                                     "product_code": r["product_code"], "product_name": r["product_name"],
+                                     "unit_name": r["unit_name"], "brand_name": r["brand_name"] or NO_BRAND_LABEL,
+                                     "qty": ZERO, "value": ZERO, "last_in_date": None, "companies": set()})
+        if r["sub_name"] not in row["subs"]:
+            row["subs"].append(r["sub_name"])
+        row["qty"] += Decimal(str(r["qty"]))
+        row["value"] = None if row["value"] is None or r["value"] is None else row["value"] + Decimal(str(r["value"]))
+        row["companies"].add(r["company_id"])
+        if r["last_in_date"] and (row["last_in_date"] is None or r["last_in_date"] > row["last_in_date"]):
+            row["last_in_date"] = r["last_in_date"]
+    today = vn_today()
+    out = []
+    for row in table.values():
+        if row["qty"] == 0:
+            continue
+        companies = row.pop("companies")
+        row["company_id"] = next(iter(companies)) if len(companies) == 1 else None
+        row["sub_name"] = ", ".join(row.pop("subs"))
+        row["days_in"] = (today - row["last_in_date"]).days if row["last_in_date"] else None
+        out.append(row)
+    columns = [Column("site_name", "Kho vật lý"), Column("sub_name", "Kho con"), Column("kind_label", "Loại"),
+               Column("product_code", "Mã"), Column("product_name", "Tên hàng"), Column("unit_name", "ĐVT"),
+               Column("brand_name", "Thương hiệu"), Column("qty", "Số lượng", "qty"),
+               Column("value", "Giá trị", "money", money=True), Column("last_in_date", "Vào kho con ngày", "date"),
+               Column("days_in", "Số ngày nằm", "days")]
+    notes = ["Lỗi: hàng ở kho con Lỗi (còn tính vào tồn, không dùng được). Chờ hủy: hàng ở kho con Hủy, chờ phiếu xuất hủy; "
+             "không tính vào tồn nhưng vẫn nằm trong giá trị sổ sách.",
+             "Số ngày nằm tính từ lần nhập gần nhất vào kho con đó. Hàng giữ hộ người khác không có ở đây."]
+    return ReportResult(columns, out, notes=notes, default_sort=("days_in", "desc"))
+
+
+_VALUE_PARTS = (("usable", "Dùng được"), ("pending", "Chờ kiểm"), ("defect", "Lỗi"), ("scrap", "Chờ hủy"))
+
+
+def build_stock_value(ctx: ReportContext) -> ReportResult:
+    """KB16: giá trị tồn theo kho vật lý và loại kho con; dòng cuối Kho tổng (plan 261216 mục 3.2). Cần `stock_value.read`."""
+    if not ctx.can_value:
+        raise HTTPException(403, "Báo cáo này cần quyền xem giá trị tồn kho")
+    from .warehouse_tree import load_tree
+
+    extra = {"company_id": ctx.params["company_id"]} if ctx.params.get("company_id") else {}
+    _, rows = _stock_lines(ctx, **extra)
+    order = {s.id: i for i, s in enumerate(load_tree(ctx.db).all_sites())}
+
+    def empty(name: str) -> dict:
+        return {"site_name": name, **{f"{p}_value": ZERO for p, _ in _VALUE_PARTS}, "held": set(), "hidden": False}
+
+    sites: dict[int, dict] = {}
+    total = empty("Kho tổng")
+    for r in rows:
+        site = sites.setdefault(r["site_id"], empty(r["site_name"]))
+        bucket = _line_bucket(r)
+        if bucket == "held":
+            site["held"].add(r["product_id"])
+            total["held"].add(r["product_id"])
+            continue
+        for entry in (site, total):
+            if r["value"] is None:
+                entry["hidden"] = True
+            else:
+                entry[f"{bucket}_value"] += Decimal(str(r["value"]))
+    out = []
+    ordered = sorted(sites.items(), key=lambda kv: (order.get(kv[0], len(order)), kv[1]["site_name"]))
+    for _, entry in [*ordered, (None, total)]:
+        hidden = entry.pop("hidden")
+        held = entry.pop("held")
+        values = {f"{p}_value": (None if hidden else entry[f"{p}_value"]) for p, _ in _VALUE_PARTS}
+        book = None if hidden else sum((entry[f"{p}_value"] for p, _ in _VALUE_PARTS), ZERO)
+        out.append({"site_name": entry["site_name"], **values, "book_value": book, "held_items": len(held)})
+    columns = [Column("site_name", "Kho", sortable=False)]
+    columns += [Column(f"{p}_value", label, "money", sortable=False, money=True) for p, label in _VALUE_PARTS]
+    columns += [Column("book_value", "Tổng sổ sách (gồm Hủy)", "money", sortable=False, money=True),
+                Column("held_items", "Giữ hộ (số mã)", "int", sortable=False)]
+    notes = ["Tổng sổ sách = Dùng được + Chờ kiểm + Lỗi + Chờ hủy. Màn Kho tổng không cộng Chờ hủy vào giá trị tồn: giá trị tồn "
+             "của màn đó bằng tổng sổ sách trừ cột Chờ hủy.",
+             "Giữ hộ là hàng của người khác: chỉ đếm số mã, không có giá trị, không cộng vào tổng.",
+             "Ô trống: kho có hàng của công ty mà người xem không được xem giá."]
+    return ReportResult(columns, out, notes=notes)
 
 
 # ── Danh mục báo cáo ─────────────────────────────────────────────────────────────────────────────────
@@ -803,15 +1091,17 @@ REPORTS: tuple[ReportDef, ...] = (
                Filter("q", "Số phiếu, chứng từ gốc", "text")), build_ledger),
     ReportDef("KB03", "Xuất nhập tồn theo kỳ", "Đầu kỳ, nhập, xuất, chuyển, điều chỉnh, cuối kỳ của từng mã; số lượng và giá trị.",
               (F_FROM, F_TO, F_WH, F_BRAND, F_GROUP, F_PRODUCT,
-               Filter("condition_view", "Tình trạng hàng", "select", default="1",
-                      options=(("1", "Dùng được"), ("4", "Chờ kiểm"), ("2", "Lỗi"), ("3", "Thu hồi"), ("all", "Tất cả, tách riêng"))),
+               Filter("condition_view", "Tình trạng hàng", "select", default="all",
+                      options=(("all", "Tất cả, tách riêng"), ("1", "Dùng được"), ("4", "Chờ kiểm"), ("2", "Lỗi"), ("3", "Thu hồi"))),
                Filter("group_by", "Một dòng là", "select", default="detail",
-                      options=(("detail", "Kho + thương hiệu + mã"), ("product", "Gộp theo mã")))), build_movement),
+                      options=(("detail", "Kho + thương hiệu + mã"), ("product", "Gộp theo mã"),
+                               ("site", "Gộp theo kho vật lý"), ("misa", "Gộp theo mã kho Misa")))), build_movement),
     ReportDef("KB05", "Tồn theo lô và hạn dùng", "Lô còn hàng, hạn dùng, lô sắp hết hạn.",
               (F_WH, F_PRODUCT, F_BRAND, Filter("expiring_days", "Hết hạn trong số ngày tới", "number"),
                Filter("expired", "Chỉ lô đã hết hạn", "bool"), Filter("unusable", "Chỉ lô không dùng được", "bool")), build_lots),
-    ReportDef("KB06", "Tồn dưới mức tối thiểu và đề xuất đặt", "Mã nào dưới mức tối thiểu và nên đặt bao nhiêu.",
-              (F_WH, F_SUPPLIER, F_GROUP, Filter("only_need", "Chỉ dòng cần đặt", "bool", default=True)), build_reorder),
+    ReportDef("KB06", "Cần đặt thêm", "Mã nào thiếu so với mức tối thiểu sau khi tính hàng đang tới và ĐMH đang về; nên đặt thêm "
+              "bao nhiêu.",
+              (F_WH, F_SUPPLIER, F_GROUP, Filter("only_need", "Chỉ dòng cần đặt thêm", "bool", default=True)), build_reorder),
     ReportDef("KB07", "Tuổi tồn và chi phí lưu kho", "Hàng nằm kho bao lâu, hàng chậm luân chuyển, chi phí lưu kho ước tính.",
               (F_WH, F_BRAND, F_GROUP, Filter("age_group", "Nhóm", "select", options=AGE_GROUPS)), build_aging),
     ReportDef("KB08", "Tồn tại nơi gia công", "Hàng của mình đang nằm ở các nơi gia công, theo thương hiệu.",
@@ -825,7 +1115,12 @@ REPORTS: tuple[ReportDef, ...] = (
               (Filter("warehouse_id", "Kho tổng", "warehouse_group", required=True), F_BRAND, F_PRODUCT,
                Filter("only_transit", "Chỉ hàng đang đi đường", "bool"), F_FROM_OPT, F_TO_OPT), build_group_book),
     ReportDef("KB14", "Bảng kê gửi kế toán", "Phiếu đã xác nhận theo công ty và khoảng ngày, kèm tài khoản gợi ý; xuất Excel gửi kế toán.",
-              (F_FROM, F_TO, Filter("company_id", "Công ty", "company"), F_WH, Filter("doc_type", "Loại phiếu", "doc_type")),
+              (F_FROM, F_TO, Filter("company_id", "Công ty", "company"), F_WH, Filter("doc_type", "Loại phiếu", "doc_type"),
+               Filter("show_same_misa", "Hiện cả chuyển cùng mã Misa", "bool")),
               build_accounting),
+    ReportDef("KB15", "Hàng lỗi và chờ tiêu hủy", "Hàng đang nằm ở kho con Lỗi và kho con Hủy, giá trị và số ngày nằm.",
+              (F_WH, Filter("sub_kind", "Loại", "select", options=DEFECT_SCRAP_KINDS), F_GROUP), build_defect_scrap),
+    ReportDef("KB16", "Giá trị tồn theo kho", "Giá trị tồn của từng kho vật lý theo loại kho con; tổng sổ sách gồm hàng chờ hủy.",
+              (Filter("company_id", "Công ty", "company"), F_GROUP), build_stock_value, needs_value=True),
 )
 REPORTS_BY_CODE = {r.code: r for r in REPORTS}

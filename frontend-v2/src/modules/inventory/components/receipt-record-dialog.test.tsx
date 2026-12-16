@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as ResponseEnvelope from '@/core/api/response-envelope'
+import { useAuthStore } from '@/core/auth/auth-store'
+import type { AuthUser } from '@/core/auth/auth-types'
 import type { ReceivingDelivery, ReceivingItem, ReceivingWarehouse } from '../types/receiving'
 import { ReceiptRecordDialog } from './receipt-record-dialog'
 
@@ -74,11 +76,24 @@ const WAREHOUSES: ReceivingWarehouse[] = [
   { id: 1, code: 'GCBD-LOI', name: 'GC Bình Dương lỗi', is_defect: true, parent_id: 9, uses_stock_ledger: true },
 ]
 
-function renderDialog(target: ReceivingItem, onOpenChange = vi.fn()) {
+function renderDialog(
+  target: ReceivingItem,
+  onOpenChange = vi.fn(),
+  warehouses: ReceivingWarehouse[] = WAREHOUSES,
+  companyId: number | null = null,
+) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
-      <ReceiptRecordDialog open onOpenChange={onOpenChange} poId={45} item={target} warehouses={WAREHOUSES} today="2026-12-12" />
+      <ReceiptRecordDialog
+        open
+        onOpenChange={onOpenChange}
+        poId={45}
+        item={target}
+        warehouses={warehouses}
+        companyId={companyId}
+        today="2026-12-12"
+      />
     </QueryClientProvider>,
   )
   return onOpenChange
@@ -220,5 +235,159 @@ describe('ReceiptRecordDialog', () => {
   it('shows no price anywhere in the dialog', () => {
     renderDialog(item())
     expect(screen.queryByText(/giá|thành tiền|đ$/i)).toBeNull()
+  })
+})
+
+// ── Plan 261216: Kho nhận là kho vật lý, ô Tình trạng thay nút Nhận vào kho lỗi ─────────────────────────────────────────
+
+function sub(over: Partial<ReceivingWarehouse>): ReceivingWarehouse {
+  return { id: 0, code: '', name: '', is_defect: false, parent_id: 50, parent_name: 'Dego Cần Thơ', uses_stock_ledger: true, ...over }
+}
+
+const SITE: ReceivingWarehouse = {
+  id: 50,
+  code: 'DCT',
+  name: 'Dego Cần Thơ',
+  is_defect: false,
+  parent_id: 9,
+  parent_name: '',
+  uses_stock_ledger: true,
+  is_site: true,
+  sub_kind: 0,
+  subs: [
+    sub({ id: 52, code: 'DCT-BB', name: 'Bao bì', sub_kind: 1 }),
+    sub({ id: 53, code: 'DCT-CK', name: 'Chờ kiểm', sub_kind: 2 }),
+    sub({ id: 54, code: 'DCT-LOI', name: 'Lỗi', sub_kind: 3, is_defect: true }),
+  ],
+}
+
+describe('ReceiptRecordDialog at a physical site', () => {
+  const atSite = () => item({ warehouse_code: 'DCT-BB', deliveries: [delivery({ warehouse_code: 'DCT-BB', effective_warehouse_code: 'DCT-BB' })] })
+
+  it('picks the site for a delivery that points at one of its subs, shows the target sub, and sends the condition', async () => {
+    apiPost.mockResolvedValue({ delivery_id: 11, doc_id: 3, doc_no: 'PN00110', posted: true, warnings: [], sync_errors: [] })
+    renderDialog(atSite(), vi.fn(), [SITE])
+    expect(screen.getByRole('combobox', { name: 'Kho nhận' })).toHaveTextContent('Dego Cần Thơ')
+    expect(screen.getByRole('combobox', { name: 'Tình trạng' })).toHaveTextContent('Dùng được')
+    expect(screen.getByText('Bao bì')).toBeInTheDocument()
+    //  Ô Tình trạng thay nút cũ: kho vật lý không có nút *Nhận vào kho lỗi*.
+    expect(screen.queryByRole('button', { name: /Nhận vào kho lỗi/ })).toBeNull()
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Lỗi' }))
+    expect(screen.getByText('Lỗi', { selector: '[data-slot="badge"]' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1]).toMatchObject({ warehouse_code: 'DCT', condition: 2 })
+  })
+
+  it('blocks sending when the site has no sub for the chosen condition, with the reason at the field', async () => {
+    const noQc = { ...SITE, subs: SITE.subs?.filter((w) => w.sub_kind !== 2) }
+    renderDialog(atSite(), vi.fn(), [noQc])
+    await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Chờ kiểm' }))
+    expect(screen.getAllByText(/Dego Cần Thơ chưa có kho con Chờ kiểm/).length).toBeGreaterThan(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('chưa có kho con Chờ kiểm')
+    expect(apiPost).not.toHaveBeenCalled()
+  })
+
+  it('asks the factor by the ledger flag of the target sub, not by the old flag of the site', () => {
+    const plan = { po_unit: 'Thùng', stock_unit: 'Cái', needs_factor: true, suggested_factor: null }
+    //  Kho vật lý báo có sổ (một kho con bật sổ) nhưng kho con Dùng được duy nhất chưa bật sổ: không hỏi hệ số.
+    const offLedger = { ...SITE, subs: [sub({ id: 52, code: 'DCT-BB', name: 'Bao bì', sub_kind: 1, uses_stock_ledger: false })] }
+    renderDialog(item({ unit_plan: plan, deliveries: [delivery({ unit_plan: plan, effective_warehouse_code: 'DCT-BB' })] }), vi.fn(), [offLedger])
+    expect(screen.queryByLabelText(/Hệ số quy đổi/)).toBeNull()
+    expect(screen.getByText(/chưa dùng sổ kho sản xuất/)).toBeInTheDocument()
+  })
+
+  it('names every usable sub when the server will pick by product group', () => {
+    const twoUsable = { ...SITE, subs: [sub({ id: 51, code: 'DCT-NL', name: 'Nguyên liệu', sub_kind: 1 }), ...(SITE.subs ?? [])] }
+    renderDialog(atSite(), vi.fn(), [twoUsable])
+    expect(screen.getByText('Máy chọn theo loại hàng: Nguyên liệu hoặc Bao bì')).toBeInTheDocument()
+  })
+
+  it('sends no condition for a legacy warehouse', async () => {
+    apiPost.mockResolvedValue({ delivery_id: 11, doc_id: 3, doc_no: 'PN00111', posted: true, warnings: [], sync_errors: [] })
+    renderDialog(item())
+    expect(screen.queryByRole('combobox', { name: 'Tình trạng' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1]).not.toHaveProperty('condition')
+  })
+})
+
+describe('ReceiptRecordDialog asking the server which sub (receipt-route)', () => {
+  const ROUTE_URL = '/api/stock/receipt-route'
+  const twoUsable = (): ReceivingWarehouse => ({
+    ...SITE,
+    subs: [sub({ id: 51, code: 'DCT-NL', name: 'Nguyên liệu', sub_kind: 1 }), ...(SITE.subs ?? [])],
+  })
+  const atSite = (over: Partial<ReceivingItem> = {}) =>
+    item({ product_id: 7, warehouse_code: 'DCT-BB', deliveries: [delivery({ warehouse_code: 'DCT-BB', effective_warehouse_code: 'DCT-BB' })], ...over })
+  const routeOf = (over: Record<string, unknown> = {}) => ({
+    index: 0,
+    product_id: 7,
+    warehouse_id: 51,
+    warehouse_code: 'DCT-NL',
+    warehouse_name: 'Nguyên liệu',
+    sub_kind: 1,
+    uses_stock_ledger: true,
+    error: '',
+    ...over,
+  })
+  const routeCalls = () => apiPost.mock.calls.filter(([url]) => url === ROUTE_URL)
+
+  beforeEach(() => {
+    useAuthStore.setState({ user: { employee_id: 2, permissions: { stock_doc: { create: true } } } as unknown as AuthUser })
+    return () => useAuthStore.setState({ user: null })
+  })
+
+  it('names the exact sub the server picked (no more A hoặc B), sending the site, the PO company and the condition', async () => {
+    apiPost.mockImplementation((url: string) => Promise.resolve(url === ROUTE_URL ? [routeOf()] : {}))
+    renderDialog(atSite(), vi.fn(), [twoUsable()], 3)
+    expect(await screen.findByText('Nguyên liệu')).toBeInTheDocument()
+    expect(screen.queryByText(/Máy chọn theo loại hàng/)).toBeNull()
+    expect(routeCalls()[0]).toEqual([
+      ROUTE_URL,
+      { site_id: 50, company_id: 3, lines: [{ product_id: 7, condition: 1, owner_type: 1 }] },
+      expect.anything(),
+    ])
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Chờ kiểm' }))
+    await waitFor(() => expect(routeCalls().at(-1)?.[1]).toMatchObject({ lines: [{ product_id: 7, condition: 4, owner_type: 1 }] }))
+  })
+
+  it('asks the factor by the ledger flag the server sent for the picked sub', async () => {
+    const plan = { po_unit: 'Thùng', stock_unit: 'Cái', needs_factor: true, suggested_factor: null }
+    apiPost.mockImplementation((url: string) => Promise.resolve(url === ROUTE_URL ? [routeOf({ uses_stock_ledger: false })] : {}))
+    renderDialog(atSite({ unit_plan: plan, deliveries: [delivery({ unit_plan: plan, effective_warehouse_code: 'DCT-BB' })] }), vi.fn(), [twoUsable()])
+    expect(await screen.findByText(/chưa dùng sổ kho sản xuất/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/Hệ số quy đổi/)).toBeNull()
+  })
+
+  it('falls back to the guess and shows the 403 in red without blocking the record button', async () => {
+    apiPost.mockImplementation((url: string) =>
+      url === ROUTE_URL
+        ? Promise.reject({ response: { status: 403, data: { success: false, error: { code: 'forbidden', message: 'Kho nhận không thuộc kho bạn được giao' } } } })
+        : Promise.resolve({ delivery_id: 11, doc_id: 3, doc_no: 'PN00120', posted: true, warnings: [], sync_errors: [] }),
+    )
+    renderDialog(atSite(), vi.fn(), [twoUsable()])
+    expect(await screen.findByText('Kho nhận không thuộc kho bạn được giao')).toBeInTheDocument()
+    expect(screen.getByText('Máy chọn theo loại hàng: Nguyên liệu hoặc Bao bì')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(apiPost.mock.calls.some(([url]) => url !== ROUTE_URL)).toBe(true))
+    expect(apiPost.mock.calls.find(([url]) => url !== ROUTE_URL)?.[1]).toMatchObject({ warehouse_code: 'DCT', condition: 1 })
+  })
+
+  it('does not ask for a product outside the catalogue, for a legacy warehouse, or without stock_doc.create', () => {
+    renderDialog(atSite({ product_id: null }), vi.fn(), [twoUsable()])
+    expect(screen.getByText('Máy chọn theo loại hàng: Nguyên liệu hoặc Bao bì')).toBeInTheDocument()
+    renderDialog(item({ product_id: 7 }))
+    useAuthStore.setState({ user: { employee_id: 2, permissions: {} } as unknown as AuthUser })
+    renderDialog(atSite(), vi.fn(), [twoUsable()])
+    expect(routeCalls()).toHaveLength(0)
   })
 })

@@ -99,6 +99,11 @@ class StockDoc(Base, AuditMixin):
     reverses_doc_id: Mapped[int | None] = _fk("tab_stock_doc.id", nullable=True, unique=True)
     #  Phiếu này lập lại thay cho phiếu đã hủy nào (sao chép từ phiếu đã hủy). Không duy nhất: lập lại nhiều lần vẫn được.
     replaces_doc_id: Mapped[int | None] = _fk("tab_stock_doc.id", nullable=True, index=True)
+    #  Phiếu nhập lập ở kho vật lý, lúc xác nhận máy tách theo kho con (plan 261216 mục 2.3): phiếu tách ra trỏ về phiếu gốc.
+    #  Trống = không thuộc nhóm (phiếu gốc của nhóm cũng trống). Không dùng `source_*` vì phiếu nhập theo ĐMH đang dùng.
+    group_doc_id: Mapped[int | None] = mapped_column(   # tên khóa ngoài khớp migration stock824
+        BigInteger, ForeignKey("tab_stock_doc.id", ondelete="RESTRICT", name="fk_tab_stock_doc_group_doc_id"), nullable=True,
+        index=True)
     invoice_no: Mapped[str] = mapped_column(String(255), default="")
     ext_order_code: Mapped[str] = mapped_column(String(50), default="")    # mã đơn bên phần mềm kế toán
     sales_order_code: Mapped[str] = mapped_column(String(50), default="")  # mã đơn đặt hàng của Kinh doanh

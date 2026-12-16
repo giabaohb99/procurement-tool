@@ -58,6 +58,8 @@ def get_receiving_po(po_id: int, db: Session = Depends(get_db), user=Depends(req
 
     Quyền `goods_receipt.read`; không thấy đơn theo mục 4.2 thì 404. Thủ kho chỉ thấy dòng và lần giao thuộc kho mình. Mỗi dòng,
     lần giao có `can_write` kèm `write_reasons`; `unit_plan` báo đơn vị ĐMH khác đơn vị tồn (cần hệ số, hệ số gợi ý).
+    `my_warehouses` (ô *Kho nhận*, plan 261216 mục 7 điểm 4): kho vật lý có kho con nhận được (`is_site` true, `subs` là các kho
+    con đó, `uses_stock_ledger` true khi có kho con bật sổ) và kho cũ chưa xếp cây (`is_site` false).
     """
     access = service.load_access(db, user)
     po = service.get_visible_po(db, access, po_id)
@@ -69,7 +71,9 @@ def record_receipt(po_id: int, data: ReceiptIn, db: Session = Depends(get_db), u
     """Ghi một lần nhận: kho đã bật sổ thì máy lập và xác nhận phiếu nhập (ĐMH cộng số); chưa bật thì cộng thẳng vào lần giao.
 
     Quyền `goods_receipt.write` và lần giao (dòng hàng khi thêm lần nhận mới) thuộc kho mình, kho nhận trong kho mình, hoặc đơn trong
-    phạm vi ghi. 404: đơn, dòng, lần giao không thấy. 400: đơn chưa duyệt hoặc hoàn thành, dòng hoàn thành hoặc hủy, kho không được
+    phạm vi ghi. `warehouse_code` là mã kho vật lý: máy xếp kho con theo mã của dòng ĐMH và `condition` (1 Bình thường, 4 Chờ
+    kiểm, 2 Lỗi; trống là Bình thường), thiếu kho con cần thì 400; mã kho con như giao diện cũ vẫn nhận (plan 261216 mục 7
+    điểm 4, 5). 404: đơn, dòng, lần giao không thấy. 400: đơn chưa duyệt hoặc hoàn thành, dòng hoàn thành hoặc hủy, kho không được
     giao, số lượng không dương, ngày ở tương lai, thiếu hệ số khi hai đơn vị khác nhau. Hàm xác nhận chặn: 400 `receipt_blocked`,
     `details` có `doc_id` phiếu nháp nằm lại (*Thử ghi lại sổ kho*). Vượt SL đặt, dòng chưa đặt hàng: chỉ cảnh báo (`warnings`).
     """

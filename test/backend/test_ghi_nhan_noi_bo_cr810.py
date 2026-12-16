@@ -201,8 +201,8 @@ def test_lay_hang_ra_khoi_loi_huy_phai_la_phieu_chuyen_loi_huy(env, client_as):
     nhận (người chỉ có quyền lập: 403); kho con Hủy chỉ ra bằng phiếu xuất hủy (luật 35); phiếu chuyển lập tay ra khỏi Lỗi là
     phiếu chuyển thường (mã 0, không còn là chuyển lỗi / hủy nên không bắt lý do). Ca đủ quyền ở `test_ra_khoi_kho_loi_cr810`."""
     nm = _subs(env, _site(env, client_as)["id"])
-    for sub in ("NML", "NMH"):
-        receipt(env, "5", "100", warehouse_id=nm[sub].id)
+    receipt(env, "5", "100", warehouse_id=nm["NML"].id)
+    receipt(env, "5", "100", reason="NHAP_DAU", warehouse_id=nm["NMH"].id)    # luật 39: nhập vào Hủy chỉ miễn tồn ban đầu
     client = client_as(_keeper(env))
     res = _move(env, client, nm["NML"], nm["NM1"])
     assert res.status_code == 403 and "ra khỏi kho Lỗi" in res.json()["error"]["message"], res.text

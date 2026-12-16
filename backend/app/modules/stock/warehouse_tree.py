@@ -182,8 +182,9 @@ def warehouse_type_label(wtype: int) -> str:
 
 def default_receiving_sub(db: Session, site_id: int, item_group_id: int | None, *, product=None) -> Warehouse | None:
     """Kho con nhận mặc định của một mã ở một kho vật lý (plan mục 4 C4, luật nhận theo ĐMH): kho con nhận phân loại hàng của mã
-    (`tab_warehouse_item_group`), nhiều kho con thì kho đứng trước (`sort_order`, mã). Có `product` thì thêm hai bậc trước khi lùi
-    (bấm thử phần A: mã bao bì chưa gắn `item_group_id` bị gợi ý kho con Nguyên liệu): phân loại tra theo chữ `item_group` của mã
+    (`tab_warehouse_item_group`, chỉ kho con Dùng được), nhiều kho con thì kho đứng trước (`sort_order`, mã). Có `product` thì
+    thêm hai bậc trước khi lùi (bấm thử phần A: mã bao bì chưa gắn `item_group_id` bị gợi ý kho con Nguyên liệu): phân loại tra
+    theo chữ `item_group` của mã
     (trùng tên phân loại), rồi kho con *Dùng được* đang có tồn của mã. Không khớp gì thì kho con *Dùng được* đầu tiên. Kho vật lý
     không có kho con Dùng được thì None. Chỉ tính kho con đang dùng.
 
@@ -199,10 +200,11 @@ def default_receiving_sub(db: Session, site_id: int, item_group_id: int | None, 
     group_id = item_group_id
     if not group_id and product is not None and (product.item_group or "").strip():
         group_id = db.query(ItemGroup.id).filter(func.lower(ItemGroup.name) == product.item_group.strip().lower()).scalar()
-    if group_id and subs:
+    if group_id and usable:
+        #  Plan 261216 mục 7 điểm 6: chỉ kho con Dùng được (màn 4 khai được phân loại cho cả kho con Lỗi, Hủy).
         mapped = {wid for (wid,) in db.query(WarehouseItemGroup.warehouse_id).filter(
-            WarehouseItemGroup.item_group_id == group_id, WarehouseItemGroup.warehouse_id.in_([s.id for s in subs]))}
-        found = next((s for s in subs if s.id in mapped), None)
+            WarehouseItemGroup.item_group_id == group_id, WarehouseItemGroup.warehouse_id.in_([s.id for s in usable]))}
+        found = next((s for s in usable if s.id in mapped), None)
         if found is not None:
             return found
     if product is not None and usable:
@@ -215,6 +217,53 @@ def default_receiving_sub(db: Session, site_id: int, item_group_id: int | None, 
         if found is not None:
             return found
     return usable[0] if usable else None
+
+
+# ── Nhập kho tự xếp vào kho con (plan 261216 mục 2.2, 7 điểm 6) ──────────────────────────────────────────────────────────
+
+def is_physical_site(warehouse: Warehouse | None) -> bool:
+    """Kho vật lý (cấp 1) không phải Đang vận chuyển: nơi người dùng chọn khi nhập kho, máy tự xếp dòng vào kho con."""
+    return (warehouse is not None and int(warehouse.level if warehouse.level is not None else WarehouseLevel.SUB)
+            == int(WarehouseLevel.SITE) and int(warehouse.warehouse_type or 0) != int(WarehouseType.TRANSIT))
+
+
+def _site_phrase(site: Warehouse | None, site_id: int) -> str:
+    name = (site.name if site is not None else "") or str(site_id)
+    return name if name.casefold().startswith("kho") else f"Kho {name}"
+
+
+def receipt_route_kind(condition: int | None, owner_type: int | None = 1) -> int:
+    """Loại kho con một dòng nhập phải vào: chủ hàng khác → Giữ hộ; Lỗi → Lỗi; Chờ kiểm, Thu hồi → Chờ kiểm; còn lại Dùng được."""
+    if int(owner_type or StockOwner.OWN) != int(StockOwner.OWN):
+        return int(SubWarehouseKind.HELD)
+    condition = int(condition or StockCondition.NORMAL)
+    if condition == int(StockCondition.DEFECT):
+        return int(SubWarehouseKind.DEFECT)
+    if condition in (int(StockCondition.PENDING_QC), int(StockCondition.RECOVERED)):
+        return int(SubWarehouseKind.PENDING_QC)
+    return int(SubWarehouseKind.USABLE)
+
+
+def route_receipt_line(db: Session, site_id: int, product, condition: int | None, owner_type: int | None = 1) -> Warehouse:
+    """Kho con nhận một dòng nhập ở kho vật lý `site_id` (plan 261216 mục 2.2). MỌI lối nhập gọi đúng hàm này; khi có bảng điều
+    kiện tự khai thì chỉ sửa ở đây.
+
+    Chủ hàng khác → kho con Giữ hộ đầu tiên (luật 31). Tình trạng Lỗi → kho con Lỗi đầu tiên; Chờ kiểm (cả Thu hồi) → kho con Chờ
+    kiểm đầu tiên. Bình thường → `default_receiving_sub` (phân loại hàng khai ở kho con Dùng được, rồi kho con Dùng được đang có
+    tồn của mã, rồi kho con Dùng được đầu tiên). Không bao giờ trả kho con Hủy. Thiếu kho con cần: 400 *Kho X chưa có kho con Lỗi*.
+    """
+    from fastapi import HTTPException
+
+    kind = receipt_route_kind(condition, owner_type)
+    if kind == int(SubWarehouseKind.USABLE):
+        group_id = getattr(product, "item_group_id", None) if product is not None else None
+        sub = default_receiving_sub(db, site_id, group_id, product=product)
+    else:
+        sub = sub_of_kind(db, site_id, kind)
+    if sub is None:
+        site = db.get(Warehouse, site_id)
+        raise HTTPException(400, f"{_site_phrase(site, site_id)} chưa có kho con {sub_kind_label(kind)}; thêm ở màn Danh mục kho")
+    return sub
 
 
 # ── Chuyển hai bước (bao-CR-810 phase-02 mục 5.4) ─────────────────────────────────────────────────────

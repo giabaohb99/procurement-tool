@@ -121,8 +121,11 @@ def test_nhan_hang_thu_kho_gan_kho_con_loi_thay_va_nhap_kho_con_dung_duoc(env, c
     assert [r["id"] for r in rows] == [po.id]
     assert client.get(f"/api/goods-receipt/purchase-orders/{po_other.id}").status_code == 404
     detail = client.get(f"/api/goods-receipt/purchase-orders/{po.id}").json()["data"]
-    mine = {w["code"] for w in detail["my_warehouses"]}
-    assert {"NM1", "NML"} <= mine and "NM" not in mine and "HL" not in mine    # kho vật lý không nhận phiếu
+    #  Plan 261216 mục 7 điểm 4: ô Kho nhận là kho vật lý, kèm các kho con nhận được trong `subs`.
+    sites = {w["code"]: w for w in detail["my_warehouses"]}
+    assert set(sites) == {"NM"} and sites["NM"]["is_site"]
+    mine = {s["code"] for s in sites["NM"]["subs"]}
+    assert {"NM1", "NML"} <= mine and "HL" not in mine
     res = client.post(f"/api/goods-receipt/purchase-orders/{po.id}/receipts",
                       json={"po_item_id": item.id, "warehouse_code": "NM1", "qty": "40", "delivery_id": d1.id})
     assert res.status_code == 200, res.text
@@ -238,7 +241,9 @@ def test_nhan_hang_khong_vao_kho_giu_ho_va_kho_huy(env, client_as):
     assign_keeper(env, env.db.get(Warehouse, env.site_id), keeper.id)
     client = client_as(keeper)
     detail = client.get(f"/api/goods-receipt/purchase-orders/{po.id}").json()["data"]
-    mine = {w["code"] for w in detail["my_warehouses"]}
+    sites = {w["code"]: w for w in detail["my_warehouses"]}
+    assert set(sites) == {"NM"} and sites["NM"]["is_site"]
+    mine = {s["code"] for s in sites["NM"]["subs"]}
     assert {"NM1", "NMQ", "NML"} <= mine and not mine & {"NMH", "NMG", "NM"}
     for code in ("NMH", "NMG"):
         res = client.post(f"/api/goods-receipt/purchase-orders/{po.id}/receipts",

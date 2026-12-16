@@ -165,6 +165,56 @@ export interface StockDoc {
   can_cancel?: boolean
   /** N1: hủy phiếu này kéo hàng ra khỏi kho con Hủy, cần thêm quyền `stock_scrap.cancel`. */
   cancel_needs_scrap?: boolean
+  /**
+   * Nhóm phiếu nhập máy tách theo kho con khi xác nhận (bao-CR-810, plan 261216 mục 2.3, `GroupBlockOut`): phiếu gốc đứng đầu
+   * rồi các phiếu tách ra. `null` hoặc vắng khi phiếu không thuộc nhóm (máy chủ cũ cũng vắng).
+   */
+  group?: StockDocGroup | null
+}
+
+/** Một phiếu trong nhóm phiếu nhập tách theo kho con (`GroupDocOut`). */
+export interface StockDocGroupMember {
+  id: number
+  doc_no: string
+  status: number
+  warehouse_id: number
+  warehouse_name?: string
+  /** Loại kho con (`SUB_WAREHOUSE_KIND_CODE`) của kho phiếu này vào. */
+  sub_kind?: number | null
+  /** Phiếu gốc: phiếu người dùng lập, mang phiên duyệt và tờ in của cả nhóm. */
+  is_root: boolean
+  line_count: number
+}
+
+/** Khối `group` của `GET /api/stock/docs/{id}` (`GroupBlockOut`). */
+export interface StockDocGroup {
+  root_id: number
+  docs: StockDocGroupMember[]
+}
+
+/**
+ * Một dòng hỏi kho con của `POST /api/stock/receipt-route` (`ReceiptRouteLineIn`): mã, tình trạng (`STOCK_CONDITION_CODE`),
+ * chủ hàng (`STOCK_OWNER_CODE`).
+ */
+export interface ReceiptRouteLineInput {
+  product_id: number
+  condition: number
+  owner_type: number
+}
+
+/**
+ * Kho con máy sẽ đưa một dòng nhập vào (`ReceiptRouteLineOut`), cùng thứ tự với dòng gửi lên. Không xếp được (kho vật lý thiếu
+ * kho con Lỗi / Chờ kiểm / Giữ hộ, mã không có): các ô kho null, `error` mang câu báo của máy chủ.
+ */
+export interface ReceiptRouteLine {
+  index: number
+  product_id: number
+  warehouse_id: number | null
+  warehouse_code: string
+  warehouse_name: string
+  sub_kind: number | null
+  uses_stock_ledger: boolean
+  error: string
 }
 
 /** Một dòng gửi trong khối `transit` (`TransitLineOut`). Số còn phải nhận = gửi − dùng được − lỗi − hao hụt. */
@@ -229,6 +279,8 @@ export interface ReviewBlock {
   changed_after_approval: boolean
   /** Phiếu nhận / phiếu hao hụt của chuyến: phiên là của phiếu gửi này (Agent 2 chốt 15/12); phiếu khác null. */
   send_doc_id?: number | null
+  /** Phiếu tách ra của nhóm phiếu nhập (plan 261216 mục 7 điểm 8): id phiếu gốc mang phiên; phiếu khác null. */
+  group_root_id?: number | null
 }
 
 /** Vào của `POST /api/stock/docs/{id}/receive` (`TransitReceiveIn`). */
@@ -300,6 +352,8 @@ export interface StockPreviewResult {
   warnings: StockRuleIssue[]
   lines: StockPreviewLine[]
   doc?: StockDoc
+  /** Xác nhận phiếu nhập ở kho vật lý (plan 261216 mục 2.3): id mọi phiếu của nhóm, phiếu gốc đứng đầu. */
+  group_doc_ids?: number[]
 }
 
 /**

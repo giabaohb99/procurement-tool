@@ -241,14 +241,16 @@ def _run_report(code: str, request: Request, db: Session, user):
 
 
 @router.get("/reports")
-def list_stock_reports(user=Depends(require(STOCK_ENTITY, "read"))):
+def list_stock_reports(db: Session = Depends(get_db), user=Depends(require(STOCK_ENTITY, "read"))):
     """Danh sách báo cáo kho kèm các ô lọc của từng báo cáo; giao diện dựng ô lọc theo đây.
 
-    Quyền `stock.read`. KB01 (tồn kho) và KB04 (danh sách phiếu) có màn riêng nên không nằm ở đây.
+    Quyền `stock.read`. KB01 (tồn kho) và KB04 (danh sách phiếu) có màn riêng nên không nằm ở đây. Báo cáo cần quyền xem giá
+    (KB16) chỉ liệt kê cho người giữ `stock_value.read`.
     """
     from .report_service import REPORTS
 
-    return success({"items": [r.as_dict() for r in REPORTS]})
+    can_value = user_has_permission(db, user, VALUE_ENTITY, "read")
+    return success({"items": [r.as_dict() for r in REPORTS if can_value or not r.needs_value]})
 
 
 @router.get("/reports/{code}")

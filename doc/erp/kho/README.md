@@ -88,6 +88,7 @@ nhận bảng *Khác với cách làm hiện tại*; danh mục kho và tồn ba
 | [tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md](tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md) | 38 loại nhập xuất nạp sẵn, ba mẫu tệp phòng phải đưa, thứ tự đưa vào dùng, quay lui, kết quả đối chiếu với dữ liệu thật | Bản 0.4, nháp |
 | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) | Bảng đường API dựng tự động từ mã | Nháp |
 | [plans/261210-kho-san-xuat-dot-1-vat-tu-bao-bi/](plans/261210-kho-san-xuat-dot-1-vat-tu-bao-bi/plan.md) | Kế hoạch đợt 1 của Kho cho Sản xuất gia công: thay sổ xuất nhập tồn vật tư bao bì; chín bước, điều kiện xong, dữ liệu cần phòng đưa; làm song song với phần Sản phẩm | Bản 0.2, chờ duyệt |
+| [plans/261216-nhap-tu-xep-kho-con-va-bao-cao/](plans/261216-nhap-tu-xep-kho-con-va-bao-cao/plan.md) | Nhập kho chỉ chọn kho vật lý, máy tự xếp từng dòng vào kho con theo phân loại sản phẩm (tách phiếu khi xác nhận, chặn nhập thẳng vào Hủy); báo cáo Cần đặt thêm, Hủy với kế toán, mã Misa; kèm bản phác | Bản 0.1, chủ dự án duyệt 16/12, đang làm |
 | [tai-lieu-ky-thuat/tdd-redesign-kho.md](tai-lieu-ky-thuat/tdd-redesign-kho.md) | Thiết kế lại danh mục kho: công ty sở hữu, phân loại kho | Bản nháp v0.1; phần cột của danh mục kho đã gộp vào mục 4.1 của tệp 01 |
 
 ## Mã nguồn

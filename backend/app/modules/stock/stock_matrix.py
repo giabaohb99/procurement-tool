@@ -12,7 +12,6 @@ trạng hàng, để màn có số trước khi script chuyển dữ liệu ch�
 """
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date
 from decimal import Decimal
 
 from fastapi import HTTPException
@@ -210,8 +209,12 @@ def _incoming(viewer: Viewer, codes_by_column: dict[str, int] | None, product_co
     return out
 
 
-def _levels_many(db: Session, warehouse_ids: list[int], product_ids: set[int] | None = None) -> dict[int, dict]:
-    """{kho: {(mã, thương hiệu): mức}} cho nhiều kho trong một truy vấn (bản rà cụm a, N-e)."""
+def _levels_many(db: Session, warehouse_ids: list[int], product_ids: set[int] | None = None, *,
+                 detail: bool = False) -> dict[int, dict]:
+    """{kho: {(mã, thương hiệu): mức}} cho nhiều kho trong một truy vấn (bản rà cụm a, N-e).
+
+    `detail=True` (báo cáo *Cần đặt thêm*, plan 261216 mục 7 điểm 11): giá trị là `{"min_qty", "moq", "supplier_id"}` thay vì
+    chỉ mức."""
     if not warehouse_ids:
         return {}
     query = db.query(StockLevel).filter(StockLevel.warehouse_id.in_(warehouse_ids))
@@ -219,7 +222,9 @@ def _levels_many(db: Session, warehouse_ids: list[int], product_ids: set[int] | 
         query = query.filter(StockLevel.product_id.in_(product_ids or {0}))
     out: dict[int, dict] = defaultdict(dict)
     for lv in query.order_by(StockLevel.id).all():
-        out[lv.warehouse_id][(lv.product_id, lv.brand_id)] = _dec(lv.min_qty)
+        key = (lv.product_id, lv.brand_id)
+        out[lv.warehouse_id][key] = ({"min_qty": _dec(lv.min_qty), "moq": _dec(lv.moq), "supplier_id": lv.supplier_id}
+                                     if detail else _dec(lv.min_qty))
     return out
 
 
@@ -557,9 +562,7 @@ def _arriving_by_site(transits: list[OpenTransit]) -> dict[tuple[int, int, int |
 def build_site_matrix(viewer: Viewer, site: Warehouse, params: dict) -> dict:
     db = viewer.db
     tree = load_tree(db)
-    kind = site_kind(site)
     subs = tree.subs_of.get(site.id, [])
-    company_id = param_int(params, "company_id")
     sub_id = param_int(params, "sub_id")
     names = _names_for(db, [site])
     used = used_warehouse_ids(db, [s.id for s in subs])
@@ -571,7 +574,33 @@ def build_site_matrix(viewer: Viewer, site: Warehouse, params: dict) -> dict:
             raise HTTPException(404, "Kho con không thuộc kho vật lý này")
         return _sub_stock(viewer, site, tree, sub_id, params, columns, names, used, groups)
 
-    balances = _balance_rows(viewer, [s.id for s in subs], company_id=company_id)
+    rows, balances, transits = site_rows(viewer, site, params, tree=tree)
+    kpi = {"items_in_stock": sum(1 for r in rows if r["on_hand_qty"] > 0),
+           "value": _sum_money(viewer, rows, "value"),
+           "defect_items": sum(1 for r in rows if r["defect_qty"] > 0),
+           "pending_qc_items": sum(1 for r in rows if r["pending_qc_qty"] > 0),
+           "short_items": sum(1 for r in rows if (r["short_qty"] or 0) > 0),
+           "arriving_docs": sum(1 for t in transits if t.to_site_id == site.id)}
+    page, total = _sort_page(rows, params, viewer.can_value, ("product_code", "asc"))
+    for r in page:
+        r.pop("_companies", None)
+    return {"site": serialize_site(db, site, tree, summary=None, sub_stock=_stock_map(balances), used=used,
+                                   groups=groups, names=names),
+            "subs": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
+            "can_see_incoming": viewer.can_incoming}
+
+
+def site_rows(viewer: Viewer, site: Warehouse, params: dict, *, tree: WarehouseTree | None = None,
+              product_ids: set[int] | None = None) -> tuple[list[dict], list[StockBalance], list[OpenTransit]]:
+    """Mỗi (mã, thương hiệu) của một kho vật lý một dòng (màn 2), đã lọc theo `params`, chưa xếp, chưa cắt trang; dòng còn khóa
+    `_companies`. Trả (dòng, dòng tồn, phiếu đang vận chuyển). `product_ids`: chỉ các mã này (báo cáo *Cần đặt thêm* KB06 đọc
+    cùng số với màn 2, plan 261216 mục 3.1)."""
+    db = viewer.db
+    tree = tree or load_tree(db)
+    kind = site_kind(site)
+    subs = tree.subs_of.get(site.id, [])
+    company_id = param_int(params, "company_id")
+    balances = _balance_rows(viewer, [s.id for s in subs], company_id=company_id, product_ids=product_ids)
     accs: dict = {}
     for b in balances:
         sub = tree.by_id[b.warehouse_id]
@@ -584,11 +613,13 @@ def build_site_matrix(viewer: Viewer, site: Warehouse, params: dict) -> dict:
         acc.companies.add(b.company_id)
     transits = _transits(viewer, tree, company_id=company_id)
     for (sid, product_id, brand_id), qty in _arriving_by_site(transits).items():
-        if sid == site.id:
+        if sid == site.id and (product_ids is None or product_id in product_ids):
             _acc(accs, product_id, brand_id).arriving += qty
     codes = {w.code: site.id for w in [site, *subs]}
-    incoming = {pcode: q for (col, pcode), q in _incoming(viewer, codes, company_id=company_id).items() if col == site.id}
-    _attach_levels_and_incoming(db, accs, site.id, incoming)
+    product_codes = None if product_ids is None else {p.code for p in _products(db, product_ids).values()}
+    incoming = {pcode: q for (col, pcode), q in _incoming(viewer, codes, product_codes, company_id=company_id).items()
+                if col == site.id}
+    _attach_levels_and_incoming(db, accs, site.id, incoming, product_ids=product_ids)
 
     products = _products(db, {p for p, _ in accs})
     brands = _brands(db, {b for _, b in accs})
@@ -609,19 +640,7 @@ def build_site_matrix(viewer: Viewer, site: Warehouse, params: dict) -> dict:
                "_companies": acc.companies}
         rows.append(row)
     rows = [r for r in rows if _match_product(r, params) and _site_flags(r, params)]
-    kpi = {"items_in_stock": sum(1 for r in rows if r["on_hand_qty"] > 0),
-           "value": _sum_money(viewer, rows, "value"),
-           "defect_items": sum(1 for r in rows if r["defect_qty"] > 0),
-           "pending_qc_items": sum(1 for r in rows if r["pending_qc_qty"] > 0),
-           "short_items": sum(1 for r in rows if (r["short_qty"] or 0) > 0),
-           "arriving_docs": sum(1 for t in transits if t.to_site_id == site.id)}
-    page, total = _sort_page(rows, params, viewer.can_value, ("product_code", "asc"))
-    for r in page:
-        r.pop("_companies", None)
-    return {"site": serialize_site(db, site, tree, summary=None, sub_stock=_stock_map(balances), used=used,
-                                   groups=groups, names=names),
-            "subs": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
-            "can_see_incoming": viewer.can_incoming}
+    return rows, balances, transits
 
 
 def _site_flags(row: dict, params: dict) -> bool:

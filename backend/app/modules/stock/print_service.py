@@ -414,7 +414,8 @@ def _pair_sheets(db: Session, doc: StockDoc, ctx: dict) -> tuple[list[dict], int
 # ── Mẫu một tờ (mục 13.7) ────────────────────────────────────────────────────────────────────────────────────────────
 
 def _single_cells(db: Session, template: int, doc: StockDoc, send: StockDoc | None) -> list[dict]:
-    signers = sig.review_signers(db, send.id if send is not None else doc.id)
+    #  Phiếu tách theo kho con ký theo phiên của phiếu gốc (plan 261216 mục 7 điểm 8).
+    signers = sig.review_signers(db, send.id if send is not None else (doc.group_doc_id or doc.id))
     keeper = sig.poster_cell(db, sig.KEEPER, "Thủ kho", [doc])
     if template == T.ISSUE_REQUEST:
         return [sig.maker_cell(db, doc, "Người lập phiếu"), sig.text_cell(sig.RECEIVER, "Người nhận hàng", doc.receiver_name),
@@ -484,19 +485,51 @@ def _single_sheet(db: Session, template: int, doc: StockDoc, ctx: dict) -> dict:
     if template == T.INTERNAL_SALE:                   # Kho nhận: kho của phiếu nhập mua nội bộ trỏ về; chưa có thì trống
         purchase = internal_purchase_of(db, doc)
         to_label = warehouse_labels(db, [purchase.warehouse_id]).get(purchase.warehouse_id, "") if purchase else ""
-    lines = _doc_lines(db, doc)
+    group = _group_members(db, doc)
+    lines, sub_of_line = _doc_lines(db, doc), {}
+    columns = COLUMNS[template]
+    related_line = ""
+    if group:
+        #  In phiếu gốc của nhóm phiếu nhập tách theo kho con: một tờ gồm mọi dòng cả nhóm, thêm cột *Kho con nhận*; *Nhập tại
+        #  kho* là kho vật lý (plan 261216 mục 2.3). Phiếu con in riêng phiếu đó.
+        from .warehouse_tree import parent_site
+
+        labels = {d.id: d.warehouse_id for d in group}
+        names = dict(db.query(Warehouse.id, Warehouse.name).filter(Warehouse.id.in_(set(labels.values()))).all())
+        lines = sorted((ln for d in group for ln in _doc_lines(db, d)), key=lambda ln: (int(ln.line_no or 0), ln.id))
+        sub_of_line = {ln.id: names.get(labels.get(ln.doc_id), "") for ln in lines}
+        columns = list(columns)
+        columns.insert(columns.index("unit_name") + 1, "target_sub_name")
+        site = parent_site(db, db.get(Warehouse, doc.warehouse_id))
+        if site is not None:
+            to_label = site.name
+        related_line = "gồm: " + ", ".join(_number(d) for d in group)
     cat = _Catalog(db, lines)
     draft = _is_draft(doc)
     brand_change = ctx["has_brand_change"] and template in (T.TRANSFER_REQUEST, T.SCRAP_TRANSFER)
+    rows = []
+    for no, ln in enumerate(lines, start=1):
+        row = _line(cat, ln, no, doc, draft=draft)
+        if group:
+            row["target_sub_name"] = sub_of_line.get(ln.id, "")
+        rows.append(row)
     sheet = _sheet("main", _single_title(db, template, doc), subtitle=subtitle, number_line=ctx["number_line"],
-                   date_line=ctx["date_line"], to_label=to_label,
-                   columns=_columns(COLUMNS[template], brand_change=brand_change, show_value=ctx["show_value"]),
-                   lines=[_line(cat, ln, no, doc, draft=draft) for no, ln in enumerate(lines, start=1)],
-                   signature_cells=_single_cells(db, template, doc, send))
+                   related_line=related_line, date_line=ctx["date_line"], to_label=to_label,
+                   columns=_columns(columns, brand_change=brand_change, show_value=ctx["show_value"]),
+                   lines=rows, signature_cells=_single_cells(db, template, doc, send))
     if template == T.GENERIC:
         for row, ln in zip(sheet["lines"], lines):
             _sign_generic(row, ln, doc)
     return _finish_sheet(sheet, show_value=ctx["show_value"])
+
+
+def _group_members(db: Session, doc: StockDoc) -> list[StockDoc]:
+    """Phiếu gốc của nhóm phiếu nhập tách theo kho con: mọi phiếu cùng nhóm (phiếu gốc đứng đầu). Phiếu khác, phiếu con: rỗng."""
+    from .receipt_split_service import group_docs, is_group_parent
+
+    if doc.reverses_doc_id or int(doc.doc_type) != int(StockDocType.RECEIPT) or not is_group_parent(db, doc):
+        return []
+    return group_docs(db, doc)
 
 
 # ── Đường dữ liệu in ─────────────────────────────────────────────────────────────────────────────────────────────────

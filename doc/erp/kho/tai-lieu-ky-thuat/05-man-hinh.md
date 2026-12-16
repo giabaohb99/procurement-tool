@@ -150,7 +150,7 @@ phần D (màn 5, 6, 9, 10, 11). *Trạng thái* tính tới `origin/erp-v2` ng�
 | 8 | Tồn kho | `/inventory/lookup` | Mọi bộ phận được cấp | `stock.read` | 1 | **Có** |
 | 9 | Chi tiết phiếu nhập | `/inventory/docs/:id` (phiếu nhập) | Thủ kho, thu mua, kế toán | `stock_doc.read` | 2 | **Chưa** (đang dùng chung biểu mẫu M2 cũ) |
 | 10 | Nhật ký kho | `/inventory/log` (đề xuất) | Quản lý kho; thủ kho xem kho mình | chờ chốt (D13) | 2 | **Chưa** |
-| 11 | Báo cáo kho | `/inventory/reports`, `/inventory/reports/:mã` | Quản lý sản xuất, kế toán, kinh doanh | `stock.read`; xuất `stock.export` | 2 | **Có bản cũ** (trang thẻ, 14 báo cáo KB01..KB14); bố cục bản phác **chưa** |
+| 11 | Báo cáo kho | `/inventory/reports`, `/inventory/reports/:mã` | Quản lý sản xuất, kế toán, kinh doanh | `stock.read`; xuất `stock.export` | 2 | **Có bản cũ** (trang thẻ, báo cáo KB01..KB16); bố cục bản phác **chưa** |
 
 Ngoài 11 màn: *Nhận hàng theo ĐMH* (màn thủ kho, [chuc-nang/03](../chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md), đã có), biểu mẫu lập và sửa
 phiếu nháp (mục 6, đã có), trang in phiếu `/inventory/docs/:id/print` (mục 7).
@@ -685,15 +685,18 @@ quyết bỏ cột trái để bảng được trọn bề ngang; bản phác 9 
 |---|---|---|---|
 | Tồn kho | Xuất nhập tồn theo kỳ | KB03 | Có |
 | | Tồn theo kho con | KB01 | Có (cùng nguồn màn 8 cách xem kho con) |
-| | Hàng dưới mức tối thiểu | KB06 (hiện *Cần đặt thêm*) | Có |
-| | Hàng lỗi và chờ tiêu hủy | chưa có mã | Chưa |
+| | Hàng dưới mức tối thiểu | KB06 *Cần đặt thêm* (viết lại 16/12/2026 trên bảng tồn của màn 2, màn 3) | Có |
+| | Hàng lỗi và chờ tiêu hủy | KB15 | Có (16/12/2026) |
 | | Hàng tồn lâu không xuất | KB07 | Có |
 | Luân chuyển | Hàng đang vận chuyển quá hạn | KB13 (phần hàng đi đường) | Có một phần |
 | | Nhận hàng lệch so với ĐMH | KB12 | Có |
 | | Xuất cho sản xuất theo yêu cầu | chưa có mã (đợt 2 Sản xuất) | Chưa |
-| Tiền (cần quyền xem tiền) | Giá trị tồn theo kho | chưa có mã | Chưa |
-| | Bảng kê chứng từ cho kế toán | KB14 | Có |
+| Tiền (cần quyền xem tiền) | Giá trị tồn theo kho | KB16 | Có (16/12/2026) |
+| | Bảng kê chứng từ cho kế toán | KB14 | Có (16/12/2026 thêm mã kho Misa, bỏ chuyển cùng mã Misa) |
 | Kiểm kê | Chênh lệch kiểm kê | chưa có mã (KB11 đợt 3) | Chưa |
+
+Luật số của KB03, KB06, KB14, KB15, KB16 (16/12/2026): [plan 261216](../plans/261216-nhap-tu-xep-kho-con-va-bao-cao/plan.md) mục 3 và
+mục 7 điểm 11 đến 14; đường API ở [api.md](api.md) mục 5.
 
 Báo cáo đang có mà bản phác chưa xếp nhóm: KB02 Sổ giao dịch, KB04 Danh sách phiếu kho, KB05 Tồn theo lô và hạn dùng, KB08 Tồn tại nơi gia công:
 xếp vào nhóm nào chờ A1 (D1).
