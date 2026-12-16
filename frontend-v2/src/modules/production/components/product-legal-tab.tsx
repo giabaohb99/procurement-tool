@@ -89,9 +89,9 @@ export function ProductLegalTab({ product }: { product: Product }) {
         <section className="space-y-2 border-t pt-4">
           <h4 className="text-sm font-semibold">Hồ sơ của tên này</h4>
           {result.records.length === 0 ? <p className="text-sm text-muted-foreground">Tên này chưa có hồ sơ đang dùng.</p> : (
-            <ul className="space-y-1.5 text-sm">
+            <ul className="space-y-2 text-sm">
               {result.records.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-2">
+                <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border bg-muted/30 p-2.5">
                   <Link to={`${appRoutes.production.legalNameDetail(nameId)}#record-${r.id}`} className="font-medium text-primary hover:underline">Hồ sơ số {r.record_no}</Link>
                   <span className="text-muted-foreground">{labelOf(LEGAL_BIZ_STATUS, r.biz_status)}</span>
                   {r.applies ? <ExpiryStateBadge state={r.state} label={r.state_label} /> : <span className="text-xs text-muted-foreground">Không áp dụng cho mã này (loại bởi {r.excluded_by.map((d) => DIMENSION_LABEL[d] ?? d).join(', ')})</span>}

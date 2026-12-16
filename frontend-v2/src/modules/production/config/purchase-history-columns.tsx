@@ -1,21 +1,8 @@
-import { Link } from 'react-router-dom'
-
 import type { PurchaseHistoryRow } from '@/modules/procurement/api/purchase-request-support-api'
 import type { DataTableColumn } from '@/shared/data-table'
-import { appRoutes } from '@/shared/constants/app-routes'
-import { Badge } from '@/shared/ui/badge'
-import { TONE_CLASS } from '@/shared/ui/status-tone'
-import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney } from '@/shared/utils/format-money'
-
-function legacyOrigin(extra?: Record<string, unknown>): string {
-  if (!extra) return 'Lần mua trước khi dùng hệ thống — không có đơn mua hàng để mở.'
-  const parts = [extra.nguon, extra.sheet, extra.dong_excel ? `dòng ${extra.dong_excel}` : ''].filter(Boolean)
-  return parts.length
-    ? `Lần mua trước khi dùng hệ thống.\nNguồn: ${parts.join(' · ')}`
-    : 'Lần mua trước khi dùng hệ thống — không có đơn mua hàng để mở.'
-}
+import { PurchaseHistoryPoCell } from '../components/purchase-history-po-cell'
 
 /**
  * Cột bảng lịch sử mua hàng dùng chung cho tab của mã (tra theo mã) và tab của nhà cung cấp (tra theo nhà cung cấp).
@@ -45,20 +32,7 @@ export function buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }: { 
       header: 'Mã PO',
       width: 150,
       defaultPinned: true,
-      cell: (r) =>
-        r.po_id ? (
-          <Link
-            to={appRoutes.procurement.purchaseOrderDetail(r.po_id)}
-            className="font-semibold text-primary hover:underline"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {r.po_code}
-          </Link>
-        ) : (
-          <Badge variant="outline" className={cn('border-transparent font-normal', TONE_CLASS.neutral)} title={legacyOrigin(r.extra)}>
-            Dữ liệu cũ
-          </Badge>
-        ),
+      cell: (r) => <PurchaseHistoryPoCell row={r} />,
     },
   ]
 

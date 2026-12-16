@@ -11,6 +11,7 @@ import type { PaginatedResult } from '@/shared/types/api'
 import { Input } from '@/shared/ui/input'
 import { buildPurchaseHistoryColumns } from '../config/purchase-history-columns'
 import { ProductTabSection } from './product-tab-section'
+import { PurchaseHistoryCard } from './purchase-history-card'
 
 interface PurchaseHistoryTableProps {
   productCode?: string
@@ -54,8 +55,8 @@ export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHist
   const columns = useMemo(() => buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }), [byProduct, showPartnerColumn])
 
   const toolbar = (
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="relative w-72 sm:w-80">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+      <div className="relative w-full sm:w-80">
         <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
         <Input
           value={searchInput}
@@ -63,7 +64,7 @@ export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHist
           onKeyDown={(e) => {
             if (e.key === 'Enter') e.preventDefault()
           }}
-          placeholder="Tìm theo mã PO, nhà cung cấp, công ty…"
+          placeholder="Tìm mã PO, nhà cung cấp, công ty…"
           className="h-9 pl-9 pr-8 text-sm"
         />
         {searchInput && (
@@ -103,6 +104,7 @@ export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHist
           setSearchQuery('')
         }}
         storageKey={`production.${byProduct ? 'product' : 'supplier'}.purchase-history`}
+        mobileCard={(row) => <PurchaseHistoryCard row={row} byProduct={byProduct} showPartner={showPartnerColumn} />}
         emptyMessage={
           searchQuery
             ? 'Không tìm thấy lịch sử mua hàng phù hợp với từ khóa.'

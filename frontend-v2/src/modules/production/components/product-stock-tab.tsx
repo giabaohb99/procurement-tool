@@ -8,32 +8,13 @@ import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { useStockBalances } from '@/modules/inventory/hooks/use-stock-balances'
 import { formatBrandName } from '@/modules/inventory/utils/stock-brand'
 import { buildScopeNotice } from '@/modules/inventory/utils/stock-scope'
-import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { TONE_CLASS, type StatusTone } from '@/shared/ui/status-tone'
-import { cn } from '@/shared/utils/cn'
 import { formatMoney, formatQuantity } from '@/shared/utils/format-money'
 import { ProductTabMessage, ProductTabSection } from './product-tab-section'
+import { ConditionBadge, StockBalanceCard, type StockRow } from './stock-balance-card'
 
 /** Số dòng tồn tối đa hiện ở tab; một mã nằm ở nhiều kho x thương hiệu x tình trạng x lô vẫn hiếm khi tới ngần này. */
 const PAGE_SIZE = 100
-
-/** Màu nhãn tình trạng hàng theo MÃ (nhãn chữ do máy chủ trả): thường xanh lá, lỗi đỏ, thu hồi / chờ kiểm là hàng chờ xử lý. */
-function conditionTone(condition: number): StatusTone {
-  if (condition === STOCK_CONDITION_CODE.NORMAL) return 'done'
-  if (condition === STOCK_CONDITION_CODE.DEFECT) return 'danger'
-  return 'pending'
-}
-
-type StockRow = NonNullable<ReturnType<typeof useStockBalances>['data']>['items'][number]
-
-function ConditionBadge({ row }: { row: StockRow }) {
-  return (
-    <Badge variant="outline" className={cn('border-transparent', TONE_CLASS[conditionTone(row.condition)])}>
-      {row.condition_label || row.condition}
-    </Badge>
-  )
-}
 
 /**
  * Ô giá trị. Máy chủ lưu `value` là số không âm mặc định 0 nên KHÔNG phân biệt được "chưa có giá" với "giá 0": dòng còn hàng mà giá
@@ -126,20 +107,7 @@ export function ProductStockTab({ productId }: { productId: number }) {
         emptyMessage={buildScopeNotice(data?.scope_message) ?? 'Mã này hiện không còn tồn ở kho nào.'}
         storageKey="production.product-stock"
         onRefresh={() => void refetch()}
-        mobileCard={(r) => (
-          <div className="space-y-1 text-sm">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-medium">{r.warehouse_name || '—'}</span>
-              <span className="tabular-nums">{formatQuantity(r.qty)} {r.unit_name}</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <ConditionBadge row={r} />
-              <span>{formatBrandName(r.brand_name)}</span>
-              {r.lot_no && <span>Lô {r.lot_no}</span>}
-              {showValue && <ValueText row={r} />}
-            </div>
-          </div>
-        )}
+        mobileCard={(r) => <StockBalanceCard row={r} showValue={showValue} />}
       />
     </ProductTabSection>
   )

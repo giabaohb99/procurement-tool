@@ -24250,3 +24250,19 @@ Mã nguồn: frontend-v2/src/shared/crud/crud-field.tsx, frontend-v2/src/shared/
 
 Mã nguồn: frontend-v2/src/modules/production/components/product-list-card.tsx, frontend-v2/src/shared/crud/crud-mobile-toolbar.tsx, frontend-v2/src/shared/crud/crud-mobile-filter-chips.tsx, frontend-v2/src/shared/crud/crud-list-page.tsx, frontend-v2/src/shared/crud/crud-form-dialog.tsx, frontend-v2/src/shared/data-table/data-table.tsx
 
+
+## duoc-CR-834-tab-bang-chi-tiet-san-pham-dang-the-tren-mobile | Sản phẩm: các tab dạng bảng trên trang chi tiết hiện dạng thẻ ở màn điện thoại
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** các tab dạng bảng của trang chi tiết Sản phẩm trên điện thoại hoặc vẫn là bảng cuộn ngang (Lịch sử mua hàng), hoặc chỉ là thẻ sơ sài (Tồn kho, Mã nhà cung cấp, dòng ruột Định mức).
+
+**Đã làm**
+- Lịch sử mua hàng: mỗi lần mua là một thẻ có mã PO bấm mở đơn, ngày đặt, nhà cung cấp (chỉ hiện khi có quyền xem nhà cung cấp), số lượng, đơn giá, VAT, thành tiền và công ty; ô tìm kiếm rộng hết dòng. Tab Lịch sử mua hàng trên trang nhà cung cấp dùng chung nên cũng có thẻ.
+- Tồn kho: thẻ có kho con, nhãn tình trạng hàng, thương hiệu, số lượng kèm đơn vị, lô, giá trị; còn hàng mà chưa có giá thì ghi Chưa có giá.
+- Mã nhà cung cấp: dựng lại thẻ theo thứ bậc (nhà cung cấp, mã bên họ, trạng thái, mặc định, quy đổi, tình trạng hàng, tên hàng bên họ); nút ba chấm ở góc thẻ. Màn Duyệt cặp mã dùng chung thẻ này.
+- Định mức: dòng ruột thành thẻ có vai, lượng, mã thành phần mở được bản ruột, cách tính, bên lo, hao hụt, ghim bản; áp cả cho trang bản. Pháp lý: hồ sơ của tên pháp lý thành khung riêng từng hồ sơ. Lịch sử thay đổi và thanh tab đã vừa khổ 390 và 360, không tràn ngang.
+- Màn rộng, quyền và API giữ nguyên. Thêm bài kiểm cho các thẻ (thiếu trường, tên dài, không quyền, bấm mở).
+
+Mã nguồn: frontend-v2/src/modules/production/components/{product-card-fields,purchase-history-card,purchase-history-po-cell,stock-balance-card,supplier-code-card,bom-line-card,bom-line-parts}.tsx, frontend-v2/src/modules/production/utils/bom-line-text.ts
