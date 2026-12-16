@@ -1,4 +1,3 @@
-import { CalendarRange, Clock, GitBranch, Gauge, MapPin, Package, Scale, Target } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -6,6 +5,7 @@ import { formatDateTime } from '@/shared/utils/format-date'
 import type { BomDetail } from '../types/bom'
 import { formatBomValidRange, isBlankDecimal } from '../utils/bom-display'
 import { BomDecimalCell } from './bom-decimal-cell'
+import { BomFactHelp, type BomFactHint } from './bom-fact-help'
 import { BomFactItem } from './bom-fact-item'
 
 /** Mã `purpose` của bản nội bộ (`BOM_PURPOSE`); mục đích khác (thuế) thì giải thích là bản khai thuế. */
@@ -30,57 +30,66 @@ export function BomFactGrid({ bom }: { bom: BomDetail }) {
   const hasBase = !isBlankDecimal(bom.base_qty)
   const packing = packingText(bom)
   const isInternal = bom.purpose === PURPOSE_INTERNAL
+  const placeHint = bom.processor_name ? 'Bản này giao cho nơi gia công có tên ở bên dưới làm.' : 'Làm trong nhà là không giao cho nơi gia công nào.'
+  const purposeHint = isInternal
+    ? 'Nội bộ: bản dùng để tính giá vốn trong nội bộ công ty.'
+    : `${bom.purpose_label}: bản dùng để khai báo${bom.company_name ? ` của ${bom.company_name}` : ''}, không phải bản nội bộ.`
+  const baseHint = `Mọi lượng ở bảng thành phần bên dưới là để làm ra ${Number(bom.base_qty)}${bom.base_unit_name ? ` ${bom.base_unit_name}` : ''}.`
+  const packHint = 'Số lượng đóng trong mỗi thùng và mỗi hộp, tính theo đơn vị của công thức.'
+  const hints: BomFactHint[] = [
+    { label: 'Làm tại', text: placeHint },
+    { label: 'Dùng cho', text: purposeHint },
+    ...(hasBase ? [{ label: 'Công thức cho', text: baseHint }] : []),
+    ...(packing ? [{ label: 'Quy cách đóng gói', text: packHint }] : []),
+  ]
   return (
     <div className="space-y-2">
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 max-md:gap-x-3 max-md:gap-y-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 max-md:gap-x-3 max-md:gap-y-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         <BomFactItem
           label="Làm tại"
-          icon={MapPin}
-          hint={bom.processor_name ? 'Bản này giao cho nơi gia công có tên ở bên dưới làm.' : 'Làm trong nhà là không giao cho nơi gia công nào.'}
+          hint={placeHint}
         >
           {bom.processor_name || 'Làm trong nhà'}
         </BomFactItem>
         <BomFactItem
           label="Dùng cho"
-          icon={Target}
-          hint={isInternal ? 'Nội bộ: bản dùng để tính giá vốn trong nội bộ công ty.' : `${bom.purpose_label}: bản dùng để khai báo${bom.company_name ? ` của ${bom.company_name}` : ''}, không phải bản nội bộ.`}
+          hint={purposeHint}
         >
           {bom.purpose_label}
           {bom.company_name ? ` (${bom.company_name})` : null}
         </BomFactItem>
-        {range && <BomFactItem label="Hiệu lực" icon={CalendarRange}>{range}</BomFactItem>}
+        {range && <BomFactItem label="Hiệu lực">{range}</BomFactItem>}
         {hasBase && (
           <BomFactItem
             label="Công thức cho"
-            icon={Scale}
-            hint={`Mọi lượng ở bảng thành phần bên dưới là để làm ra ${Number(bom.base_qty)}${bom.base_unit_name ? ` ${bom.base_unit_name}` : ''}.`}
+            hint={baseHint}
           >
             <BomDecimalCell value={bom.base_qty} suffix={bom.base_unit_name} />
           </BomFactItem>
         )}
         {packing && (
-          <BomFactItem label="Quy cách đóng gói" icon={Package} hint="Số lượng đóng trong mỗi thùng và mỗi hộp, tính theo đơn vị của công thức." wide>
+          <BomFactItem label="Quy cách đóng gói" hint={packHint} wide wideOnMobile={packing.length > 22}>
             {packing}
           </BomFactItem>
         )}
         {!isBlankDecimal(bom.density) && (
-          <BomFactItem label="Tỷ trọng" icon={Gauge}>
+          <BomFactItem label="Tỷ trọng">
             <BomDecimalCell value={bom.density} />
           </BomFactItem>
         )}
         {bom.replaces_bom_id && (
-          <BomFactItem label="Thay cho" icon={GitBranch}>
-            <Link to={appRoutes.production.bomDetail(bom.replaces_bom_id)} className="text-primary hover:underline">
+          <BomFactItem label="Thay cho">
+            <Link to={appRoutes.production.bomDetail(bom.replaces_bom_id)} className="-my-1 inline-block py-1 text-primary hover:underline">
               bản trước
             </Link>
           </BomFactItem>
         )}
+        <BomFactHelp hints={hints} />
       </dl>
       {bom.updated_by_name && (
-        <p className="flex items-center gap-1.5 text-xs text-foreground/80">
-          <Clock className="size-3.5 shrink-0 text-foreground/60" aria-hidden />
+        <p className="text-xs text-muted-foreground max-md:text-[11px]">
           <span>
-            Cập nhật bởi <span className="font-medium text-foreground">{bom.updated_by_name}</span> · {formatDateTime(bom.updated_at)}
+            Cập nhật bởi <span className="font-medium text-foreground/80">{bom.updated_by_name}</span> · {formatDateTime(bom.updated_at)}
           </span>
         </p>
       )}

@@ -13,7 +13,7 @@ export function FormulaViewNotice() {
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
         <Eye className="size-3.5 shrink-0" aria-hidden />
         <span>Lượt xem công thức của bạn được ghi lại (giờ mở, thời gian xem).</span>
-        <button type="button" className="font-medium text-primary hover:underline" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <button type="button" className="font-medium text-primary hover:underline max-md:-my-2 max-md:px-1 max-md:py-2" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {open ? 'Thu gọn' : 'Chi tiết'}
         </button>
       </div>

@@ -25,7 +25,7 @@ export function BomPrintHead({ bom, legalName, mode, qty }: {
   const packing = [carton ? `${carton} / thùng` : '', box ? `${box} / hộp` : ''].filter(Boolean).join(' · ')
   const qtyText = formatDecimal(qty)
   return (
-    <dl className="mb-3 grid grid-cols-2 gap-x-6 gap-y-0.5 text-[10pt]">
+    <dl className="mb-3 grid grid-cols-2 gap-x-6 gap-y-0.5 text-[10pt] [@media_screen_and_(max-width:767px)]:grid-cols-1">
       <Row label="Mã định mức">{bom.code}</Row>
       <Row label="Bản">{`${bom.version_no} (${bom.status_label})${bom.is_default ? ', mặc định' : ''}`}</Row>
       <Row label="Sản phẩm">{`${bom.product_code} · ${bom.product_name}`}</Row>

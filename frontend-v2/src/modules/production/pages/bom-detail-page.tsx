@@ -69,17 +69,17 @@ function BomDetailPageContent() {
 
   const backTo = bom ? `${appRoutes.production.productDetail(bom.product_id)}?tab=bom&bom=${bom.id}` : appRoutes.production.products
   return (
-    <PageContainer>
+    <PageContainer className="max-md:pb-24">
       <PageHeader
         leading={
-          <Link to={backTo} aria-label="Về trang mã sản phẩm" className="rounded-md p-1 text-muted-foreground hover:bg-muted">
+          <Link to={backTo} aria-label="Về trang mã sản phẩm" className="rounded-md p-1 text-muted-foreground hover:bg-muted max-md:p-2">
             <ArrowLeft className="size-5" />
           </Link>
         }
         title={bom ? `Định mức ${bom.code}` : 'Bản định mức'}
         description={
           bom ? (
-            <Link to={appRoutes.production.productDetail(bom.product_id)} className="text-primary hover:underline">
+            <Link to={appRoutes.production.productDetail(bom.product_id)} className="text-primary hover:underline max-md:block max-md:truncate max-md:text-muted-foreground">
               {bom.product_code} · {bom.product_name}
             </Link>
           ) : undefined

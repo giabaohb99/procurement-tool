@@ -1,4 +1,4 @@
-import { Star, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { Button } from '@/shared/ui/button'
@@ -50,10 +50,7 @@ function Chip({ bom, selected, onSelect }: { bom: BomSummary; selected: boolean;
       <span className="flex items-center gap-1.5 text-sm font-semibold max-md:text-[13px]">
         <span className="tabular-nums">Bản {bom.version_no}</span>
         {bom.is_default && (
-          <span className="inline-flex items-center gap-0.5 text-xs font-medium text-primary">
-            <Star className="size-3 fill-current" aria-hidden />
-            <span className="max-md:sr-only">Mặc định</span>
-          </span>
+          <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">Mặc định</span>
         )}
       </span>
       <span className="flex items-center gap-1.5 text-xs text-muted-foreground max-md:gap-1 max-md:text-[11px]">

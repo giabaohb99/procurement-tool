@@ -24395,6 +24395,25 @@ Commit: bao-CR-810 sua bon diem ban ra tich hop san pham va kho
 Mã nguồn: backend/scripts/nap_thu_ui_the_mobile_local_cr834*.py, test/backend/test_nap_thu_ui_the_mobile_local_cr835.py
 Commit: duoc-CR-835 du lieu thu UI the mobile cho phan San pham
 
+## duoc-CR-838-responsive-mobile-cac-trang-dinh-muc | Định mức: làm lại các trang cho gọn, dễ dùng trên điện thoại (danh sách, chi tiết bản, so hai bản, phiếu in, nơi được phép, hộp thoại)
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được dặn làm các trang Định mức chạy tốt trên điện thoại, và chê thẻ danh sách quá thưa, trang chi tiết lặp thông tin, thẻ dòng quá cao, không muốn biểu tượng ngôi sao ở bản mặc định.
+
+**Đã làm**
+- Thẻ danh sách Định mức làm lại gọn: dòng đầu là mã bản cùng huy hiệu Mặc định và trạng thái, kế đó tên, mã sản phẩm kèm ngày cập nhật, rồi hàng chip loại bản, nơi làm, số bản, số dòng; cảnh báo dòng chưa có mã là chip màu vàng, chỉ hiện khi có. Bỏ khung lồng nhau, thẻ còn khoảng 140 đến 165 px thay vì hơn 250 px. Cùng kiểu cho thẻ so hai bản, thẻ nơi được phép và thẻ Dùng ở đâu.
+- Bản mặc định chỉ còn một huy hiệu chữ Mặc định ở mọi nơi (thẻ, dải chọn bản, trang bản); bỏ ngôi sao. Bỏ thêm các biểu tượng chỉ để trang trí ở lưới thông tin và ô ghi chú.
+- Trang chi tiết bản trên điện thoại: bỏ mã bản lặp trong thẻ (tiêu đề trang đã có), dòng mã thành phẩm thu một dòng màu nhạt; lưới thông tin hai cột chữ nhỏ, các nút (i) gom thành một nút Giải thích các mục; ghi chú một hàng; nút In và So với bản trước chỉ còn biểu tượng để hàng thao tác nằm một dòng; chừa chỗ đáy trang cho nút Trợ lý.
+- Thẻ dòng thành phần gọn hơn: mã và tên chung một đoạn, chip chỉ hiện khi khác thông thường (cách tính khác Theo đơn vị đầu ra, bên lo không phải bên mình, hao hụt, ghim bản).
+- Chế độ sửa: đầu phiếu xếp hai cột, hộp sửa một dòng xếp hai cột và chân hộp dính đáy màn hình với hai nút cao 40 px, thanh lưu dính đáy có nút cao 40 px.
+- Phiếu in trên điện thoại: bớt lề giấy, đầu phiếu một cột, bảng giữ bề rộng và cuộn ngang; khi in giấy A4 không đổi. Trang Nơi được phép: các ô lọc xếp hai cột.
+- Bài kiểm mới cho thẻ danh sách, thẻ so sánh, nút giải thích; sửa bài kiểm thẻ dòng và thẻ Dùng ở đâu. Không đổi API, quyền, nghiệp vụ; màn rộng giữ nguyên trừ bỏ biểu tượng trang trí và ngôi sao.
+
+Mã nguồn: frontend-v2/src/modules/production/components/bom-list-card.tsx, bom-card-chip.tsx (mới), bom-default-badge.tsx (mới), bom-fact-help.tsx (mới), bom-compare-table.tsx, allowed-processor-table.tsx, bom-where-used-card.tsx, bom-line-card.tsx, bom-line-dialog.tsx, bom-header-form.tsx, bom-save-bar.tsx, bom-action-bar.tsx, bom-detail-panel.tsx, bom-fact-grid.tsx, bom-fact-item.tsx, bom-note.tsx, bom-version-chips.tsx, bom-print-*.tsx, pages/bom-detail-page.tsx, bom-print-page.tsx, allowed-processor-page.tsx
+Commit: duoc-CR-838 responsive mobile cac trang dinh muc
+
 ## duoc-CR-837-sap-xep-lai-thanh-cong-cu-danh-sach-dinh-muc | Định mức: sắp xếp lại thanh công cụ và hàng bộ lọc của màn danh sách cho gọn, có thứ bậc
 - status: xong
 - date: 2026-12-16

@@ -3,8 +3,12 @@ import { Trash2 } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
+import { cn } from '@/shared/utils/cn'
 import type { BomDraftLine } from '../utils/bom-draft'
 import { BomLineCell, type BomLineCellContext, type BomLineField } from './bom-line-cell'
+
+/** Ô dài (chọn mã, mô tả, ghi chú...) chiếm cả hàng ở điện thoại; ô ngắn (lượng, đơn vị, tỷ trọng, hao hụt) xếp hai cột cho hộp đỡ dài; Cách tính (nhãn dài) xuống cuối nhóm Lượng. */
+const WIDE_ON_MOBILE: ReadonlySet<BomLineField> = new Set<BomLineField>(['role', 'component', 'text', 'pin', 'same_as', 'supplied', 'note', 'basis'])
 
 const GROUPS: Array<{ title: string; fields: Array<{ field: BomLineField; label: string }> }> = [
   { title: 'Thành phần', fields: [
@@ -37,7 +41,7 @@ export function BomLineDialog({ line, position, issues, ctx, onClose, onRemove }
           <DialogDescription>Sửa các ô của dòng; thay đổi nằm trong bản nháp tới khi bấm Lưu.</DialogDescription>
         </DialogHeader>
         {line && (
-          <div className="space-y-4">
+          <div className="space-y-4 max-md:space-y-3">
             {issues.length > 0 && (
               <ul className="list-disc space-y-0.5 rounded-md border border-destructive/40 bg-destructive/5 p-2 pl-6 text-sm text-destructive">
                 {issues.map((m) => <li key={m}>{m}</li>)}
@@ -46,9 +50,9 @@ export function BomLineDialog({ line, position, issues, ctx, onClose, onRemove }
             {GROUPS.map((g) => (
               <fieldset key={g.title} className="space-y-2">
                 <legend className="text-xs font-semibold uppercase text-muted-foreground">{g.title}</legend>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-2 gap-3 max-md:gap-x-2.5 max-md:gap-y-2 sm:grid-cols-2">
                   {g.fields.map(({ field, label }) => (
-                    <div key={field} className="space-y-1">
+                    <div key={field} className={cn('min-w-0 space-y-1', WIDE_ON_MOBILE.has(field) && 'col-span-2 sm:col-span-1', field === 'basis' && 'max-sm:order-last')}>
                       <Label>{label}</Label>
                       <BomLineCell line={line} field={field} ctx={ctx} eager />
                     </div>
@@ -58,7 +62,8 @@ export function BomLineDialog({ line, position, issues, ctx, onClose, onRemove }
             ))}
           </div>
         )}
-        <DialogFooter className="gap-2">
+        {/*  Điện thoại: chân hộp dính đáy màn hình để Xong luôn trong tầm tay dù hộp dài hơn màn; hai nút cao 40px chia đều. */}
+        <DialogFooter className="gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-6 max-md:-mb-6 max-md:flex-row max-md:rounded-b-lg max-md:border-t max-md:bg-background max-md:px-6 max-md:py-3 max-md:[&>button]:h-10 max-md:[&>button]:flex-1">
           {line && (
             <Button type="button" variant="outline" className="text-destructive" disabled={ctx.disabled} onClick={() => { onRemove(line.uid); onClose() }}>
               <Trash2 className="size-4" />

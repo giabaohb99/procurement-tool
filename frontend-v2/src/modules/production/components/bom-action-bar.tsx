@@ -15,6 +15,8 @@ import { BomRetireDialog } from './bom-retire-dialog'
 
 /** Nút của hàng thao tác ở điện thoại: cao 32px, chữ 13px, đệm 10px (duoc-CR-836, cùng cỡ thanh công cụ CR-833). */
 const MOBILE_BTN = 'max-md:gap-1 max-md:px-2.5 max-md:text-[13px]'
+/** Nút chỉ còn biểu tượng ở điện thoại (So với bản trước, In): vuông 32px, nhãn đọc bằng trình đọc màn hình; chữ vẫn hiện ở màn rộng. */
+const MOBILE_ICON_BTN = `${MOBILE_BTN} max-md:size-8 max-md:px-0`
 
 interface BomActionBarProps {
   bom: BomDetail
@@ -89,17 +91,17 @@ export function BomActionBar({ bom, mode, onEdit, exportScope }: BomActionBarPro
       )}
       {/* duoc-CR-824 (đợt 2b): so với bản trước (cần `bom.read`, có khi bản này là bản thay của bản khác) và in phiếu (cần `bom.print`). */}
       {bom.replaces_bom_id && can('bom', 'read') && (
-        <Button asChild size="sm" variant="outline" className={MOBILE_BTN}>
-          <Link to={appRoutes.production.bomCompareOf(bom.replaces_bom_id, bom.id)}>
-            <GitCompare className="size-4 max-md:size-3.5" />
-            So với bản trước
+        <Button asChild size="sm" variant="outline" className={MOBILE_ICON_BTN}>
+          <Link to={appRoutes.production.bomCompareOf(bom.replaces_bom_id, bom.id)} title="So với bản trước">
+            <GitCompare className="size-4 max-md:size-4" />
+            <span className="max-md:sr-only">So với bản trước</span>
           </Link>
         </Button>
       )}
       {can('bom', 'print') && (
-        <Button type="button" size="sm" variant="outline" className={MOBILE_BTN} onClick={() => setPrintOpen(true)}>
-          <Printer className="size-4 max-md:size-3.5" />
-          In
+        <Button type="button" size="sm" variant="outline" className={MOBILE_ICON_BTN} title="In phiếu" onClick={() => setPrintOpen(true)}>
+          <Printer className="size-4 max-md:size-4" />
+          <span className="max-md:sr-only">In</span>
         </Button>
       )}
       {hasMenu && (
