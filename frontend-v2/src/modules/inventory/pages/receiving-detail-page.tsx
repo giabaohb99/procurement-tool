@@ -19,8 +19,10 @@ import { ReceiptRecordDialog } from '../components/receipt-record-dialog'
 import { ReceivingItemCard } from '../components/receiving-item-card'
 import { RECEIVING_REASON_MAX } from '../config/receiving-options'
 import { useReceivingFilterOptions, useReceivingMutations, useReceivingPo } from '../hooks/use-receiving'
+import { useStockWarehouses } from '../hooks/use-stock-catalog'
 import type { ReceivingDelivery, ReceivingItem, ReceivingPendingDelta, ReceivingReceipt } from '../types/receiving'
 import { canEditReceivedQty, findWarehouse } from '../utils/receipt-form'
+import { arrangeReceivingWarehouses } from '../utils/receiving-warehouses'
 
 function parseId(raw: string | undefined): number | null {
   const id = Number(raw)
@@ -48,6 +50,8 @@ export function ReceivingDetailPage() {
   const { data: po, isLoading, isError } = useReceivingPo(poId)
   //  Tra kho hiệu lực của lần giao (bật sổ hay chưa) khi kho đó không nằm trong kho chọn được của đơn.
   const { data: filterOptions } = useReceivingFilterOptions({ enabled: poId !== null })
+  //  B9: danh mục kho để bỏ kho hệ thống / Hủy / kho tổng khỏi ô *Kho nhận*; thiếu quyền đọc kho thì chỉ xếp.
+  const { data: catalogue } = useStockWarehouses({ enabled: poId !== null && can('warehouse', 'read') })
   const { cancel, removeDelivery, retrySync, skipDelta } = useReceivingMutations()
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const seq = useRef(0)
@@ -186,7 +190,7 @@ export function ReceivingDetailPage() {
           onOpenChange={(value) => !value && close()}
           poId={po.id}
           item={dialog.item}
-          warehouses={po.my_warehouses}
+          warehouses={arrangeReceivingWarehouses(po.my_warehouses, catalogue?.items)}
           initialDeliveryKey={dialog.deliveryKey}
         />
       )}

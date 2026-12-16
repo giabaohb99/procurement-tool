@@ -19,8 +19,6 @@ import { isSendDoc } from './transit-steps'
 
 interface StockDocReviewCardProps {
   doc: StockDoc
-  /** Người xem có `stock_doc.approve` (máy chủ còn kiểm phạm vi): mới hiện nút *Gửi kiểm duyệt lại*. */
-  canRestart: boolean
   restarting: boolean
   onRestart: () => void
 }
@@ -64,14 +62,19 @@ export function buildWarehouseSteps(doc: StockDoc): WarehouseStep[] {
  * Thẻ *Lịch sử duyệt* dưới phần dòng hàng của màn phiếu kho (phase-02 mục 12.5; bản phác màn 8): các bước kho, rồi các bước
  * duyệt bằng thẻ dùng chung của phân hệ Duyệt (không nút duyệt, không nút In vì phiếu kho có bản in riêng).
  */
-export function StockDocReviewCard({ doc, canRestart, restarting, onRestart }: StockDocReviewCardProps) {
+export function StockDocReviewCard({ doc, restarting, onRestart }: StockDocReviewCardProps) {
   const review = doc.review
   const steps = buildWarehouseSteps(doc)
-  const showRestart = canRestart && Boolean(review?.can_restart)
+  //  Agent 2 (4e870c566): start-review gác bằng `stock_doc.read`, ai được gửi lại do `may_restart` quyết, cũng là luật tính
+  //  `can_restart` (người nộp lần cuối, người có approve phủ phiếu mang phiên, người nhận được chuyến). Nút chỉ theo cờ này.
+  const showRestart = Boolean(review?.can_restart)
   //  Agent 2 chốt 15/12: `review = null` là phiếu không thuộc diện duyệt (không ghi gì); phiếu nhận / hao hụt của chuyến mang
   //  phiên của phiếu gửi (`send_doc_id`); `instance_id` trống là phiếu thuộc diện mà chưa có phiên.
   const sendDocId = review?.send_doc_id ?? null
-  const showNoFlow = Boolean(review) && !sendDocId && (!review?.instance_id || Boolean(review?.can_restart))
+  //  Agent 2 (318c8bb72, N3): gửi kiểm duyệt lại qua phiếu nhận hay phiếu gửi như nhau, máy chủ mở phiên trên phiếu gửi. Phiếu
+  //  nhận chỉ hiện dòng này khi máy chủ cho mở lại; còn lại câu *Chuyến này duyệt một lần...* đã đủ.
+  const showNoFlow =
+    Boolean(review) && (sendDocId ? Boolean(review?.can_restart) : !review?.instance_id || Boolean(review?.can_restart))
   const stopped = Boolean(review?.instance_id) && Boolean(review?.can_restart)
   //  Rút chỉ trên phiếu giữ phiên (phiếu nhận của chuyến mượn phiên của phiếu gửi thì rút ở phiếu gửi). Cùng khóa query với
   //  `ApprovalTrailCard` bên dưới nên không thêm lượt gọi.

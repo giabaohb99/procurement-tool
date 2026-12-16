@@ -779,6 +779,25 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/stock/docs/5/start-review'))
   })
 
+  //  Agent 2 4e870c566: start-review gác bằng read, người nộp lần cuối không có approve vẫn gửi lại được khi máy chủ cho.
+  it('follows the server can_restart flag alone, even without stock_doc.approve', async () => {
+    mockDoc(sendDoc({ review: { instance_id: 4, state: 5, can_restart: true, my_task_id: null, changed_after_approval: false } }))
+    deniedPermissions.add('stock_doc.approve')
+    try {
+      renderPage()
+      expect(await screen.findByRole('button', { name: 'Gửi kiểm duyệt lại' })).toBeInTheDocument()
+    } finally {
+      deniedPermissions.delete('stock_doc.approve')
+    }
+  })
+
+  it('hides Gửi kiểm duyệt lại when the server says no, even for an approver', async () => {
+    mockDoc(sendDoc({ review: { instance_id: 4, state: 5, can_restart: false, my_task_id: null, changed_after_approval: false } }))
+    renderPage()
+    await screen.findByText('Đang vận chuyển · 1 ngày')
+    expect(screen.queryByRole('button', { name: 'Gửi kiểm duyệt lại' })).not.toBeInTheDocument()
+  })
+
   //  Agent 2 chốt 15/12: `review = null` là phiếu không thuộc diện duyệt, không ghi *chưa vào luồng*.
   it('says nothing about the flow when the server sends review = null', async () => {
     mockDoc(sendDoc({ review: null }))
@@ -803,6 +822,25 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     const link = await screen.findByRole('link', { name: 'PC20140' })
     expect(link).toHaveAttribute('href', '/inventory/docs/40')
     expect(screen.queryByText(/chưa vào luồng duyệt/)).not.toBeInTheDocument()
+  })
+
+  //  Agent 2 318c8bb72 (N3): gửi kiểm duyệt lại qua phiếu nhận hay phiếu gửi như nhau.
+  it('offers Gửi kiểm duyệt lại on a trip receive doc when the server allows it, posting the receive doc id', async () => {
+    mockDoc(
+      sendDoc({
+        transit: {
+          state: 2, days: 1, dest_site_id: 70, dest_site_name: 'AGRI', send_doc_id: 40, send_doc_no: 'PC20140',
+          lines: [], followups: [], can_receive: false,
+        },
+        review: { instance_id: 4, state: 5, can_restart: true, my_task_id: null, changed_after_approval: false, send_doc_id: 40 },
+      }),
+    )
+    apiPost.mockImplementation(() => Promise.resolve({ instance_id: 6, state: 1, can_restart: false, my_task_id: null, changed_after_approval: false, send_doc_id: 40 }))
+    renderPage()
+    expect(await screen.findByRole('link', { name: 'PC20140' })).toBeInTheDocument()
+    expect(screen.getByText(/Phiên duyệt trước đã dừng/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi kiểm duyệt lại' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/stock/docs/5/start-review'))
   })
 
   it('says the previous review stopped when a withdrawn session can restart', async () => {
@@ -1084,6 +1122,56 @@ describe('StockDocDetailPage, Lưu và xác nhận for defect moves inside one s
     fireEvent.click(await screen.findByRole('button', { name: 'Lưu và xác nhận' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Dòng NHG4680 chưa có giá.')).toBeInTheDocument()
+  })
+
+  //  F2 bấm thử 15/12 (PC20184): phiếu MỚI bấm Lưu và xác nhận, lưu nháp xong /confirm trả 400 mà không hộp nào hiện; trình
+  //  sửa của phiếu mới bị gỡ khi đổi đường dẫn nên kết quả rơi mất. Bấm lần hai mới thấy lỗi.
+  it('shows the blocked dialog on the first click for a brand-new doc', async () => {
+    const saved = defectMove(42)
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(saved)
+      if (url === '/api/warehouses') return Promise.resolve({ total: SITE_WAREHOUSES.length, items: SITE_WAREHOUSES })
+      return Promise.resolve({ total: 0, items: [] })
+    })
+    apiPost.mockImplementation((url: string) =>
+      url.endsWith('/confirm') ? Promise.reject(new Error('400')) : Promise.resolve(saved),
+    )
+    const search = new URLSearchParams({
+      type: '3', company_id: '2', warehouse_id: '41', to_warehouse_id: '42', product_id: '6356', product_code: 'NHG4680', qty: '2',
+    })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[`/inventory/docs/new?${search}`]}>
+          <Routes>
+            <Route path="/inventory/docs/:id" element={<StockDocDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    fireEvent.change(await screen.findByLabelText('Ghi chú'), { target: { value: 'Sửa nhãn xong' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Lưu và xác nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/stock/docs/5/confirm', { acknowledged: false }, expect.anything()))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Chưa xác nhận được phiếu')).toBeInTheDocument()
+    expect(within(dialog).getByText('lỗi')).toBeInTheDocument()
+    expect(apiPost.mock.calls.filter(([url]) => String(url).endsWith('/confirm'))).toHaveLength(1)
+  })
+
+  //  F3 bấm thử 15/12 (PC20178, PC20185): sau khi xác nhận ô Kho đến chỉ còn *Bao bì*, mất *Kho Lab Dego ›*.
+  it('keeps the site in Kho đến after the doc is confirmed', async () => {
+    mockWith({ ...defectMove(42), status: 2, dest_warehouse_id: 42, dest_warehouse_name: 'Hàng DEGO', to_warehouse_site_name: 'Agama' })
+    renderPage()
+    expect(await screen.findByText('Agama › Hàng DEGO')).toBeInTheDocument()
+  })
+
+  it('keeps the site from the doc itself when the warehouse list lacks the sub', async () => {
+    const doc = { ...defectMove(42), status: 2, dest_warehouse_id: 42, dest_warehouse_name: 'Hàng DEGO', to_warehouse_site_name: 'Agama' }
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs/5' ? doc : { total: 0, items: [] }),
+    )
+    renderPage()
+    expect(await screen.findByText('Agama › Hàng DEGO')).toBeInTheDocument()
   })
 
   it('keeps the normal two-step confirm across sites or without approve', async () => {

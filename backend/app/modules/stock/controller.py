@@ -165,8 +165,10 @@ def _serialize(db: Session, doc: StockDoc, user, show_value: bool | None = None)
 def _can_cancel(db: Session, doc: StockDoc, user, needs_scrap: bool) -> bool:
     """Nút *Hủy phiếu* (phase-02, bản rà hợp đồng N1): phiếu đã xác nhận, không phải phiếu hủy, không do hệ thống sinh, người xem
     có `stock_doc.cancel` phủ phiếu; phiếu chuyển vào kho con Hủy cần thêm `stock_scrap.cancel` theo công ty của phiếu (mục 11.5).
-    Chỉ để hiện nút: đường hủy vẫn kiểm lại."""
+    Luật 4 mắt dùng chung hàm của đường hủy (`posting_service.four_eyes_cancel_error`). Chỉ để hiện nút: đường hủy vẫn kiểm lại."""
     if int(doc.status) != int(StockDocStatus.POSTED) or doc.reverses_doc_id or doc.is_auto:
+        return False
+    if posting_service.four_eyes_cancel_error(db, doc, user.id):
         return False
     if not user_has_permission(db, user, ENTITY, "cancel") or not scope_guard.is_doc_in_scope(db, doc.id, user, "cancel"):
         return False
@@ -637,20 +639,24 @@ def receive_transit_doc(doc_id: int, data: TransitReceiveIn, background_tasks: B
 
 
 @router.post("/docs/{doc_id}/start-review", response_model=None, responses={200: {"model": ReviewBlockOut}})
-def start_stock_doc_review(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "approve"))):
+def start_stock_doc_review(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
     """Gửi kiểm duyệt lại: mở phiên duyệt cho phiếu đã xác nhận khi phiên mới nhất không còn chạy (phase-02 mục 12.3).
 
-    Quyền `stock_doc.approve` trong phạm vi. Phiếu nhận / phiếu hao hụt của chuyến mở phiên của phiếu gửi. Ra khối `review`
-    mới (`ReviewBlockOut`). Lỗi 400: công tắc duyệt phiếu kho đang tắt; phiếu chưa xác nhận hoặc đã hủy; phiếu ghi nhận nội
+    Quyền `stock_doc.read`, phiếu được gọi phải đọc được; quyền gửi lại do `approval_bridge.may_restart` quyết. Phiếu nhận / phiếu hao hụt của chuyến mở phiên của phiếu gửi.
+    Luật chung với nút (`approval_bridge.may_restart`, xét trên phiếu mang phiên): người nộp phiên mới nhất hoặc người có
+    `stock_doc.approve` phủ phiếu mang phiên; không đạt: 403. Ra khối `review` mới (`ReviewBlockOut`) dựng theo phiếu được
+    gọi (giữ `send_doc_id`). Lỗi 400: công tắc duyệt phiếu kho đang tắt; phiếu chưa xác nhận hoặc đã hủy; phiếu ghi nhận nội
     bộ, phiếu hủy; chuyến chưa nhận xong; đã có phiên đang chạy; phiên mới nhất đã duyệt / từ chối mà dữ liệu chưa đổi; không
     luồng nào khớp.
     """
-    doc = _load(db, doc_id, user, "approve")
+    doc = _load(db, doc_id, user, "read")
     target = approval_bridge.review_target(db, doc)
+    if not approval_bridge.may_restart(db, target, user):
+        raise HTTPException(403, approval_bridge.NOT_RESTARTER)
     actor_id = user.id
     approval_bridge.open_review(db, target, actor_id)
     record(db, actor_id, ENTITY, target.id, "approve", "Gửi kiểm duyệt lại", doc_code=target.doc_no or target.code)
-    return success(approval_bridge.review_block(db, target, user), "Đã gửi kiểm duyệt")
+    return success(approval_bridge.review_block(db, doc, user), "Đã gửi kiểm duyệt")
 
 
 @router.get("/docs/{doc_id}/print", response_model=None, responses={200: {"model": StockDocPrintOut}})

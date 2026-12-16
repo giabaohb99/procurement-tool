@@ -926,6 +926,20 @@ def _transit_cancel_block(db: Session, origin: StockDoc) -> str | None:
     return None
 
 
+SAME_CANCELLER = "Người hủy phiếu phải khác người lập phiếu"
+
+
+def four_eyes_cancel_error(db: Session, doc: StockDoc, actor_id: int) -> str | None:
+    """Luật 4 mắt của hủy phiếu: công tắc `distinct_confirmer_required` bật thì người hủy phải khác người lập. Miễn: phiếu
+    máy sinh, phiếu do màn thủ kho lập (mã 2, thủ kho tự hủy được lần nhận mình ghi, tài liệu Kho 03 mục 5.2), phiếu do nút
+    *Nhận hàng* lập (phase-02 mục 7.1). Dùng chung cho đường hủy và nút *Hủy phiếu*. None = không chặn."""
+    if (doc.created_by and doc.created_by == actor_id and not doc.is_auto
+            and int(doc.po_sync_mode or 0) != int(PoSyncMode.RECEIVING) and rules.distinct_confirmer_required()
+            and not doc_service.is_receive_made(db, doc)):
+        return SAME_CANCELLER
+    return None
+
+
 def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_date: date | None, allow_auto: bool) -> PostResult:
     claimed = (db.query(StockDoc).filter(StockDoc.id == doc_id, StockDoc.status == int(StockDocStatus.POSTED),
                                          StockDoc.reverses_doc_id.is_(None))
@@ -942,13 +956,10 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
     if origin.is_auto and not allow_auto:
         db.rollback()
         raise HTTPException(400, "Phiếu do hệ thống sinh từ chứng từ khác, không hủy ở đây; đổi ở chứng từ gốc")
-    #  bao-CR-810: phiếu do màn thủ kho lập (mã 2) được miễn: thủ kho tự hủy được lần nhận mình ghi (tài liệu Kho 03 mục 5.2).
-    #  phase-02 mục 7.1: phiếu do nút *Nhận hàng* lập cũng được miễn (quản lý kho vừa nhận thay vừa tự hủy).
-    if (origin.created_by and origin.created_by == actor_id and not origin.is_auto
-            and int(origin.po_sync_mode or 0) != int(PoSyncMode.RECEIVING) and rules.distinct_confirmer_required()
-            and not doc_service.is_receive_made(db, origin)):
+    why = four_eyes_cancel_error(db, origin, actor_id)
+    if why:
         db.rollback()
-        raise HTTPException(400, "Người hủy phiếu phải khác người lập phiếu")
+        raise HTTPException(400, why)
     why = _transit_cancel_block(db, origin)
     if why:
         db.rollback()

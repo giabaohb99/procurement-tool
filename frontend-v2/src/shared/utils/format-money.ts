@@ -8,18 +8,27 @@ import { appConfig } from '@/core/config/app-config'
 
 const { locale } = appConfig
 
+/**
+ * Định dạng số và bỏ dấu trừ khi số SAU làm tròn bằng 0: `-0` (số lượng âm nhân đơn giá 0) hay `-0,4` đồng không in thành
+ * *-0* (bao-CR-810, phiếu hủy).
+ */
+function formatNumber(num: number, maximumFractionDigits: number): string {
+  const text = num.toLocaleString(locale, { maximumFractionDigits })
+  return /^-[0.,]+$/.test(text) ? text.slice(1) : text
+}
+
 /** TIỀN (thành tiền, tổng cộng) — làm tròn tới đồng. */
 export function formatMoney(value: number | string | null | undefined): string {
   const num = toNumber(value)
   if (num === null) return ''
-  return num.toLocaleString(locale, { maximumFractionDigits: 0 })
+  return formatNumber(num, 0)
 }
 
 /** ĐƠN GIÁ — giữ tối đa 4 chữ số thập phân, không ép đủ 4 nếu là số tròn. */
 export function formatUnitPrice(value: number | string | null | undefined): string {
   const num = toNumber(value)
   if (num === null) return ''
-  return num.toLocaleString(locale, { maximumFractionDigits: 4 })
+  return formatNumber(num, 4)
 }
 
 /**
@@ -31,7 +40,7 @@ export function formatUnitPrice(value: number | string | null | undefined): stri
 export function formatPercent(value: number | string | null | undefined): string {
   const num = toNumber(value)
   if (num === null) return ''
-  return `${num.toLocaleString(locale, { maximumFractionDigits: 2 })}%`
+  return `${formatNumber(num, 2)}%`
 }
 
 /**
@@ -73,7 +82,7 @@ export function formatUnitPriceWithCurrency(
 export function formatQuantity(value: number | string | null | undefined): string {
   const num = toNumber(value)
   if (num === null) return ''
-  return num.toLocaleString(locale, { maximumFractionDigits: 3 })
+  return formatNumber(num, 3)
 }
 
 function toNumber(value: number | string | null | undefined): number | null {

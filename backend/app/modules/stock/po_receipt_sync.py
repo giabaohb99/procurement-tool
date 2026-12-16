@@ -504,9 +504,11 @@ def _gone_delivery(db: Session, row: PoReceiptDelta, warehouse: Warehouse):
 
 
 def _load_group_context(db: Session, po_id: int, delivery_id: int, warehouse_code: str, rows: list[PoReceiptDelta], *,
-                        allow_gone: bool = False):
+                        allow_gone: bool = False, incoming: bool = False):
     """Đơn, lần giao, dòng hàng, kho, mã, công ty của một nhóm. `allow_gone`: lần giao / dòng hàng đã xóa vẫn dựng được (chỉ dùng
-    cho phần chênh âm: hàng đã vào sổ thì phải trừ ra được)."""
+    cho phần chênh âm: hàng đã vào sổ thì phải trừ ra được). `incoming`: phần chênh dương, kho phải nhận được hàng mua theo
+    cùng luật màn Nhận hàng (`warehouse_tree.purchase_receipt_block`, bản rà H: kho con Hủy từng lọt); phần chênh âm không
+    kiểm để hàng đã lỡ vào vẫn trừ ra được."""
     from app.modules.product.model import Product
     from app.modules.purchase_order.model import PODelivery, POItem, PurchaseOrder
 
@@ -516,6 +518,14 @@ def _load_group_context(db: Session, po_id: int, delivery_id: int, warehouse_cod
     warehouse = db.query(Warehouse).filter(Warehouse.code == warehouse_code).first() if warehouse_code else None
     if warehouse is None or not warehouse.uses_stock_ledger or warehouse.is_group:
         raise SyncError("Kho đã tắt sổ")
+    if incoming:
+        from app.modules.catalog.warehouse_rules import warehouse_label
+
+        from .warehouse_tree import purchase_receipt_block, purchase_receipt_message
+
+        block = purchase_receipt_block(warehouse, lambda wid: db.get(Warehouse, wid))
+        if block:
+            raise SyncError(purchase_receipt_message(block, warehouse_label(db, warehouse)))
     if po is None:
         raise SyncError("Đơn đã bị xóa")
     if delivery is None or item is None:
@@ -615,6 +625,7 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
                                                   PoReceiptDelta.state == _PENDING).all():
             r.state, r.error, r.updated_by = _DONE, "", actor_id
         db.commit()
+        _after_review_event(db, "start", doc_id, actor_id)
         return True
     total = sum((_dec(r.qty_delta) for r in rows), ZERO)
     if total == 0:
@@ -623,9 +634,12 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
         return True
     #  Lần giao đã xóa: dựng lần giao thay thế cho phần chênh âm, và cho phần dư dương còn lại sau khi hủy phiếu mã 3 (dòng
     #  *phần còn lại*: hàng đó vẫn nằm trong kho, phải nhập lại được).
-    gone_ok = total < 0 or all(int(r.cause) == int(ReceiptDeltaCause.REMAINDER) for r in rows)
-    po, delivery, item, warehouse, product, company_id = _load_group_context(db, po_id, delivery_id, warehouse_code, rows,
-                                                                             allow_gone=gone_ok)
+    remainder_only = all(int(r.cause) == int(ReceiptDeltaCause.REMAINDER) for r in rows)
+    gone_ok = total < 0 or remainder_only
+    #  Dòng *phần còn lại* là hàng đã nằm trong kho từ trước (hủy phiếu cũ rồi nhập lại phần giữ): không kiểm kho nhận, kể
+    #  cả khi kho đã đổi sang Hủy / ngưng dùng sau đó, không thì sổ trừ cả phiếu cũ mà không nhập lại (bản rà H).
+    po, delivery, item, warehouse, product, company_id = _load_group_context(
+        db, po_id, delivery_id, warehouse_code, rows, allow_gone=gone_ok, incoming=total > 0 and not remainder_only)
     when = max(r.receipt_date for r in rows)
     if total > 0:
         doc = _create_auto_doc(db, po, delivery, item, warehouse, product, company_id, total, when, actor_id, decrease=False)
@@ -655,6 +669,8 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
             raise _sync_error(result.errors, "Không hủy được phiếu tự sinh", po_id, old_doc.id)
         rows = _group_rows(db, po_id, delivery_id, warehouse_code, lock=True, only_ids=locked)
         _mark_done(rows, actor_id)
+        cancelled_id = old_doc.id
+        cancel_reason = f"Thu mua giảm số nhận ĐMH {po.code} lần giao {delivery.delivery_no}"
         rest = q - decrease
         if rest != 0:
             db.add(PoReceiptDelta(
@@ -663,6 +679,7 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
                 warehouse_code=warehouse.code[:50], receipt_date=old_date if rest > 0 else when, qty_delta=rest,
                 cause=int(ReceiptDeltaCause.REMAINDER), state=_PENDING, created_by=actor_id, updated_by=actor_id))
         db.commit()
+        _after_review_event(db, "close", cancelled_id, actor_id, cancel_reason)
         return True
     doc = _create_auto_doc(db, po, delivery, item, warehouse, product, company_id, decrease, when, actor_id, decrease=True)
     rows = _group_rows(db, po_id, delivery_id, warehouse_code, lock=True, only_ids=locked)
@@ -673,6 +690,17 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
         r.stock_doc_id, r.updated_by = doc.id, actor_id
     db.commit()
     return True
+
+
+def _after_review_event(db: Session, kind: str, doc_id: int, actor_id: int, reason: str = "") -> None:
+    """bao-CR-810 phase-02 mục 12 (bản rà duyệt C1, N1): phiếu máy xác nhận theo ĐMH mở phiên duyệt (luồng lọc bằng điều kiện
+    `source_type`), phiếu máy hủy thì đóng phiên đang chạy. Gọi SAU commit; lỗi chỉ ghi log ở cầu nối."""
+    from . import approval_bridge
+
+    if kind == "start":
+        approval_bridge.start_review(db, doc_id, actor_id)
+    else:
+        approval_bridge.close_review(db, doc_id, reason, actor_id)
 
 
 def _write_group_error(db: Session, po_id: int, delivery_id: int, warehouse_code: str, message: str, actor_id: int) -> None:

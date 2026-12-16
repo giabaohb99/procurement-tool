@@ -275,39 +275,86 @@ def _cancel_role_ids(db: Session) -> set[int]:
 
 
 def notify_review_rejected(db: Session, doc_id: int, actor_user_id: int, reason: str) -> int:
-    """Phiên duyệt của phiếu bị TỪ CHỐI (phase-02 mục 12.4): báo người lập và người hủy được phiếu (`stock_doc.cancel` phủ
-    phiếu, còn đọc được phiếu). Phiếu giữ nguyên; họ tự hủy hoặc lập phiếu điều chỉnh.
+    """Phiên duyệt của phiếu bị TỪ CHỐI (phase-02 mục 12.4): báo người lập (còn đọc được phiếu) và người HỦY ĐƯỢC phiếu này
+    (`stock_doc.cancel` theo đúng luật nút Hủy, `scope_guard.is_doc_in_scope`; thủ kho phạm vi *của mình* không lập phiếu thì
+    không hủy được nên không báo, bản rà duyệt H3). Phiếu giữ nguyên; họ tự hủy hoặc lập phiếu điều chỉnh.
 
-    Chạy TRONG hook của bộ máy duyệt, giữa giao dịch từ chối: chỉ thêm dòng chuông, KHÔNG commit, KHÔNG cuộn (cuộn là mất
-    luôn lượt từ chối); giao dịch của bộ máy ghi cả hai. Lỗi dựng danh sách chỉ ghi log."""
+    Chạy TRONG hook của bộ máy duyệt, giữa giao dịch từ chối: chỉ thêm dòng chuông trong một SAVEPOINT (lỗi SQL chỉ cuộn phần
+    chuông, lượt từ chối còn nguyên, H5); KHÔNG commit. Web Push đẩy SAU khi giao dịch commit (N2), cuộn thì bỏ."""
     from app.modules.user.model import User, UserRole
 
     try:
-        doc = db.get(StockDoc, doc_id)
-        if doc is None:
-            return 0
-        role_ids = _cancel_role_ids(db)
-        holders = {uid for (uid,) in db.query(UserRole.user_id).filter(UserRole.role_id.in_(role_ids)).all()} if role_ids else set()
-        cancellers = _covering_user_ids(db, doc_id, _load_active_users(db, holders - {actor_user_id}), "cancel", role_ids)
-        targets = sorted(set(_readers(db, doc_id, {doc.created_by, *cancellers})) - {actor_user_id, 0})
-        if not targets:
-            return 0
-        actor = db.get(User, actor_user_id) if actor_user_id else None
-        title = f"Phiếu kho {doc.doc_no or doc.code} bị từ chối duyệt"
-        body = (f"{_actor_name(db, actor) if actor else 'Người duyệt'} đã từ chối {_describe_doc(db, doc)}. "
-                f"Lý do: {(reason or '').strip()[:MAX_REASON_CHARS]}. Phiếu giữ nguyên; hủy phiếu hoặc lập phiếu điều chỉnh nếu cần.")
-        link = get_doc_link(doc_id)
-        for uid in targets:
-            db.add(Notification(user_id=uid, title=title, body=body[:1000], link=link, created_by=actor_user_id))
-        db.flush()
+        with db.begin_nested():
+            doc = db.get(StockDoc, doc_id)
+            if doc is None:
+                return 0
+            role_ids = _cancel_role_ids(db)
+            holders = ({uid for (uid,) in db.query(UserRole.user_id).filter(UserRole.role_id.in_(role_ids)).all()}
+                       if role_ids else set())
+            users = _load_active_users(db, holders - {actor_user_id})
+            covered = set(_covering_user_ids(db, doc_id, users, "cancel", role_ids))
+            cancellers = [u.id for u in users if u.id in covered and is_doc_in_scope(db, doc_id, u, "cancel")]
+            targets = sorted(set(_readers(db, doc_id, {doc.created_by, *cancellers})) - {actor_user_id, 0})
+            if not targets:
+                return 0
+            actor = db.get(User, actor_user_id) if actor_user_id else None
+            title = f"Phiếu kho {doc.doc_no or doc.code} bị từ chối duyệt"
+            body = (f"{_actor_name(db, actor) if actor else 'Người duyệt'} đã từ chối {_describe_doc(db, doc)}. "
+                    f"Lý do: {(reason or '').strip()[:MAX_REASON_CHARS]}. Phiếu giữ nguyên; hủy phiếu hoặc lập phiếu điều chỉnh nếu cần.")
+            link = get_doc_link(doc_id)
+            for uid in targets:
+                db.add(Notification(user_id=uid, title=title, body=body[:1000], link=link, created_by=actor_user_id))
+            db.flush()
     except Exception:
         logger.warning("Không dựng được chuông từ chối duyệt phiếu kho id=%s", doc_id, exc_info=True)
         return 0
-    try:
-        from app.core.database import SessionLocal
-        from app.modules.push import service as push_service
-
-        push_service.send_to_users(SessionLocal, targets, title, body, link)
-    except Exception:
-        logger.debug("Đẩy Web Push phiếu kho thất bại", exc_info=True)
+    _push_after_commit(db, targets, title, body, link)
     return len(targets)
+
+
+_PUSH_KEY = "stock_push_after_commit"
+
+
+def _push_after_commit(db: Session, targets: list[int], title: str, body: str, link: str) -> None:
+    """Hẹn đẩy Web Push khi giao dịch hiện tại commit; cuộn thì bỏ. Đẩy chạy ở luồng nền (mỗi thiết bị có thể chờ tới 10 giây),
+    không giữ yêu cầu hay khóa của giao dịch vừa xong."""
+    from sqlalchemy import event
+
+    queue = db.info.get(_PUSH_KEY)
+    if queue is None:
+        queue = db.info[_PUSH_KEY] = []
+        event.listen(db, "after_commit", _flush_push)
+        event.listen(db, "after_rollback", _drop_push)
+    queue.append((list(targets), title, body, link))
+
+
+def _drop_push(db: Session) -> None:
+    #  SQLAlchemy 2.0 gọi after_rollback cả khi một SAVEPOINT cuộn: chỉ bỏ hàng khi giao dịch GỐC cuộn (bản rà H-b).
+    if db.in_nested_transaction():
+        return
+    db.info.get(_PUSH_KEY, []).clear()
+
+
+def _flush_push(db: Session) -> None:
+    import threading
+
+    #  SQLAlchemy 2.0 gọi after_commit cả khi một SAVEPOINT commit (bản rà H-b): chỉ đẩy khi giao dịch GỐC commit. Lúc đó
+    #  in_transaction() vẫn True nên phải xét in_nested_transaction().
+    if db.in_nested_transaction():
+        return
+    queue = db.info.get(_PUSH_KEY) or []
+    items, queue[:] = list(queue), []
+    if not items:
+        return
+
+    def run() -> None:
+        try:
+            from app.core.database import SessionLocal
+            from app.modules.push import service as push_service
+
+            for targets, title, body, link in items:
+                push_service.send_to_users(SessionLocal, targets, title, body, link)
+        except Exception:
+            logger.debug("Đẩy Web Push phiếu kho thất bại", exc_info=True)
+
+    threading.Thread(target=run, daemon=True).start()

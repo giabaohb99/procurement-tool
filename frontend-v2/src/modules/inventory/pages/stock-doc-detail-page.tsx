@@ -113,6 +113,7 @@ import {
 import { allowsPoPick } from '../utils/po-line-pick'
 import { readDocPrefill } from '../utils/stock-doc-prefill'
 import { siteSubLabel, sortWarehousesBySite, warehouseOptionLabel } from '../utils/warehouse-label'
+import { buildCompanyOptions } from '../utils/company-options'
 
 /**
  * M2. Phiếu kho (bao-CR-810, mục 5 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`): một biểu mẫu chung cho bốn loại
@@ -136,6 +137,9 @@ export function StockDocDetailPage() {
   const { can } = usePermission()
   const { data: doc, isLoading, isError } = useStockDoc(docId)
   const [preview, setPreview] = useState<{ docId: number; result: StockPreviewResult } | null>(null)
+  //  F2 (bấm thử 15/12): phiếu MỚI bấm *Lưu và xác nhận* thì lưu xong đổi đường dẫn, trình sửa của phiếu mới bị gỡ, kết quả
+  //  xác nhận bị chặn rơi mất. Giữ kết quả ở đây để trình sửa của phiếu đã lưu mở hộp ngay khi dựng.
+  const [confirmHandoff, setConfirmHandoff] = useState<ConfirmHandoff | null>(null)
 
   if (!isNew && !docId) return <DocNotFound />
   if (isNew) {
@@ -147,7 +151,15 @@ export function StockDocDetailPage() {
     const docType = parseDocType(searchParams.get('type'))
     if (!docType) return <DocTypeChooser />
     return (
-      <StockDocEditor key={`new-${docType}`} doc={null} docType={docType} preview={null} onPreview={setPreview} />
+      <StockDocEditor
+        key={`new-${docType}`}
+        doc={null}
+        docType={docType}
+        preview={null}
+        onPreview={setPreview}
+        confirmHandoff={null}
+        onConfirmHandoff={setConfirmHandoff}
+      />
     )
   }
   if (isLoading) {
@@ -169,6 +181,8 @@ export function StockDocDetailPage() {
       docType={doc.doc_type}
       preview={preview?.docId === doc.id ? preview.result : null}
       onPreview={setPreview}
+      confirmHandoff={confirmHandoff?.docId === doc.id ? confirmHandoff.result : null}
+      onConfirmHandoff={setConfirmHandoff}
     />
   )
 }
@@ -213,9 +227,17 @@ interface StockDocEditorProps {
   docType: number
   preview: StockPreviewResult | null
   onPreview: (value: { docId: number; result: StockPreviewResult } | null) => void
+  /** Kết quả xác nhận bị chặn của lần *Lưu và xác nhận* phiếu mới: có thì mở hộp ngay khi dựng. */
+  confirmHandoff: StockPreviewResult | null
+  onConfirmHandoff: (value: ConfirmHandoff | null) => void
 }
 
-function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProps) {
+interface ConfirmHandoff {
+  docId: number
+  result: StockPreviewResult
+}
+
+function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onConfirmHandoff }: StockDocEditorProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [searchParams] = useSearchParams()
@@ -237,10 +259,19 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
     return [emptyLine(prefill.line ?? {})]
   })
   const [dirty, setDirty] = useState(false)
-  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(() => confirmHandoff !== null)
   //  Dòng đang mở trong hộp chi tiết (vị trí trong `lines`); `null` = hộp đóng.
   const [openLineIndex, setOpenLineIndex] = useState<number | null>(null)
-  const [confirmResult, setConfirmResult] = useState<StockPreviewResult | null>(null)
+  const [confirmResult, setConfirmResult] = useState<StockPreviewResult | null>(confirmHandoff)
+  //  Lưu xong phiếu mới, trình sửa này thường dựng TRƯỚC khi máy chủ trả kết quả xác nhận: kết quả tới sau thì mở hộp lúc đó.
+  const [seenHandoff, setSeenHandoff] = useState(confirmHandoff)
+  if (confirmHandoff !== seenHandoff) {
+    setSeenHandoff(confirmHandoff)
+    if (confirmHandoff) {
+      setConfirmResult(confirmHandoff)
+      setConfirmOpen(true)
+    }
+  }
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelErrors, setCancelErrors] = useState<StockRuleIssue[]>([])
   //  Đếm mù của kiểm kê bản nhẹ: giấu số sổ trên màn để người đếm chỉ gõ số đếm. Chỉ là cách bày, không lưu.
@@ -332,10 +363,15 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
   //  Phần A (15/12): *Kho đến* là `dest_warehouse_id`; phiếu đã lưu giữa hai kho vật lý có `to_warehouse_id` là kho con Đang vận
   //  chuyển. Phiếu một bước (cùng kho vật lý, Kho cảng) và phiếu cũ chưa có `dest_warehouse_id` thì Kho đến là `to_warehouse_id`.
   const destinationId = header.dest_warehouse_id ?? header.to_warehouse_id
-  //  Tên kho đến khi không có trong ô chọn (kho con Hủy của phiếu chuyển hủy, kho đã ngừng): kho con thì kèm kho vật lý.
-  const destinationName = doc?.dest_warehouse_id
-    ? doc.dest_warehouse_name
-    : siteSubLabel(doc?.to_warehouse_site_name, doc?.to_warehouse_name) || undefined
+  //  Tên kho đến khi không có trong ô chọn (kho con Hủy của phiếu chuyển hủy, kho đã ngừng) và ở ô chỉ xem sau khi xác nhận: kho
+  //  con luôn kèm kho vật lý. F3 (bấm thử 15/12): phiếu đã xác nhận từng chỉ ghi *Bao bì* vì `dest_warehouse_name` là tên trơn.
+  const destinationWarehouse = destinationId ? warehouses.find((w) => w.id === destinationId) : undefined
+  const destinationName =
+    destinationWarehouse && (destinationWarehouse.level !== WAREHOUSE_LEVEL_CODE.SUB || destinationWarehouse.parent_name)
+      ? warehouseOptionLabel(destinationWarehouse)
+      : doc?.dest_warehouse_id && doc.dest_warehouse_id !== doc.to_warehouse_id
+        ? doc.dest_warehouse_name
+        : siteSubLabel(doc?.to_warehouse_site_name, doc?.dest_warehouse_name || doc?.to_warehouse_name) || undefined
   const isDefectSub = (id: number | null | undefined) => {
     const kind = id ? warehouses.find((w) => w.id === id)?.sub_kind : undefined
     return kind === SUB_KIND.DEFECT || kind === SUB_KIND.SCRAP
@@ -369,11 +405,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       ? { value: String(w.id), label: w.name, hint: `${w.code} · cả kho, thủ kho kho đến chọn kho con lúc nhận` }
       : toOption(w),
   )
-  const companyOptions: SearchSelectOption[] = (companiesData?.items ?? []).map((c) => ({
-    value: String(c.id),
-    label: c.name,
-    hint: c.code,
-  }))
+  const companyOptions = buildCompanyOptions(companiesData?.items ?? [])
   const reasonOptions: SearchSelectOption[] = (reasonsData?.items ?? [])
     .filter((r) => r.is_active || r.id === header.reason_id)
     .map((r) => ({ value: String(r.id), label: r.name }))
@@ -505,13 +537,26 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
           toast.success(`Đã lưu và xác nhận phiếu${result.doc?.doc_no ? `, số ${result.doc.doc_no}` : ''}`)
           return
         }
-        setConfirmResult(result)
-        setConfirmOpen(true)
+        showConfirmResult(target.id, result)
       } catch (error) {
-        setConfirmResult(readBlockedResult(error) ?? asSingleError(error))
-        setConfirmOpen(true)
+        showConfirmResult(target.id, readBlockedResult(error) ?? asSingleError(error))
       }
     })
+
+  /** Mở hộp với kết quả xác nhận. Phiếu mới thì trình sửa này đã bị gỡ khi lưu xong đổi đường dẫn: giao cho trang ngoài. */
+  const showConfirmResult = (docId: number, result: StockPreviewResult) => {
+    if (!doc) {
+      onConfirmHandoff({ docId, result })
+      return
+    }
+    setConfirmResult(result)
+    setConfirmOpen(true)
+  }
+
+  const handleConfirmOpenChange = (open: boolean) => {
+    setConfirmOpen(open)
+    if (!open) onConfirmHandoff(null)
+  }
 
   const handleAgree = (actualLines: ConfirmLineQty[]) =>
     runExclusive(async () => {
@@ -522,6 +567,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         //  chặn vẫn gửi đủ số đang hiện trong hộp, không rơi về số trên phiếu.
         const result = await confirmMutation.mutateAsync({ id: doc.id, acknowledged: true, lines: actualLines })
         setConfirmOpen(false)
+        onConfirmHandoff(null)
         onPreview(null)
         if (result.doc) queryClient.setQueryData(queryKeys.inventory.stockDoc(doc.id), result.doc)
         toast.success(`Đã xác nhận phiếu${result.doc?.doc_no ? `, số chính thức ${result.doc.doc_no}` : ''}`)
@@ -1080,7 +1126,6 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
         {doc && !isDraft && !doc.reverses_doc_id && doc.transfer_kind !== TRANSFER_KIND_CODE.INTERNAL && (
           <StockDocReviewCard
             doc={doc}
-            canRestart={can('stock_doc', 'approve')}
             restarting={startReview.isPending}
             onRestart={() => void handleRestartReview()}
           />
@@ -1145,7 +1190,7 @@ function StockDocEditor({ doc, docType, preview, onPreview }: StockDocEditorProp
       />
       <StockConfirmDialog
         open={confirmOpen}
-        onOpenChange={setConfirmOpen}
+        onOpenChange={handleConfirmOpenChange}
         result={confirmResult}
         productCodeByLine={productCodeByLine}
         warehouseNameById={warehouseNameById}

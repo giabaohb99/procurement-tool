@@ -222,12 +222,11 @@ def build_view(db: Session, access: Access, po: PurchaseOrder) -> PoView:
                   can_write_any=can_write_any, po_reasons=reasons, mine=mine, mine_codes=access.codes_of(mine))
 
 
-def _receivable(w: Warehouse) -> bool:
-    """Kho nhận được hàng mua: đang dùng, không phải nhóm, kho con chỉ loại Dùng được / Chờ kiểm / Lỗi (Giữ hộ, Hủy: không);
-    kho cũ chưa xếp (`sub_kind` 0) nhận như trước."""
-    from app.core.stock_codes import SUB_KIND_COUNTED
+def _receivable(w: Warehouse, warehouses: dict[int, Warehouse]) -> bool:
+    """Kho nhận được hàng mua (luật chung `warehouse_tree.purchase_receipt_block`). `warehouses`: mọi kho theo id."""
+    from app.modules.stock.warehouse_tree import purchase_receipt_block
 
-    return bool(w.is_active) and not w.is_group and (not w.sub_kind or int(w.sub_kind) in SUB_KIND_COUNTED)
+    return not purchase_receipt_block(w, warehouses.get)
 
 
 def warehouse_row(access: Access, w: Warehouse) -> dict:
@@ -242,10 +241,10 @@ def warehouse_row(access: Access, w: Warehouse) -> dict:
 def allowed_warehouses(access: Access, view: PoView) -> list[Warehouse]:
     """Kho nhận chọn được: kho mình theo công ty của đơn; người ghi theo phạm vi thì mọi kho thường đang dùng không ghi công ty
     hoặc cùng công ty với đơn. Cả hai chỉ lấy kho nhận được hàng mua (`_receivable`)."""
-    rows = {i: access.warehouses[i] for i in view.mine if i in access.warehouses and _receivable(access.warehouses[i])}
+    rows = {i: access.warehouses[i] for i in view.mine if i in access.warehouses and _receivable(access.warehouses[i], access.warehouses)}
     if view.scope_write:
         company_id = int(view.po.company_id or 0)
-        rows.update({w.id: w for w in access.warehouses.values() if _receivable(w)
+        rows.update({w.id: w for w in access.warehouses.values() if _receivable(w, access.warehouses)
                      and (not w.company_id or not company_id or int(w.company_id) == company_id)})
     return sorted(rows.values(), key=lambda w: (w.code or ""))
 
@@ -400,12 +399,14 @@ def _check_receipt_input(db: Session, access: Access, view: PoView, item: POItem
         raise HTTPException(400, reasons[0])
     if warehouse is None or warehouse.is_group or not warehouse.is_active:
         raise HTTPException(400, "Kho nhận không tồn tại, đã ngưng dùng hoặc là kho tổng")
-    if not _receivable(warehouse):
+    from app.modules.stock.warehouse_tree import purchase_receipt_block, purchase_receipt_message
+
+    block = purchase_receipt_block(warehouse, access.warehouses.get)
+    if block:
         from app.modules.catalog.warehouse_rules import warehouse_label
 
-        label = warehouse_label(db, warehouse)       # L7, bản rà vòng 3 N11: *Kho vật lý › Kho con*
-        raise HTTPException(400, f"Kho {label} là kho Giữ hộ hoặc Hủy: không nhận hàng mua; chọn kho Dùng được, "
-                                 "Chờ kiểm hoặc Lỗi")
+        #  L7, bản rà vòng 3 N11: *Kho vật lý › Kho con*
+        raise HTTPException(400, purchase_receipt_message(block, warehouse_label(db, warehouse)))
     if warehouse.id not in {w.id for w in allowed_warehouses(access, view)}:
         #  Cả người ghi theo phạm vi: chỉ kho thường cùng công ty với đơn hoặc kho không ghi công ty (mục 6.3).
         raise HTTPException(400, f"Kho {warehouse.code} không thuộc kho bạn được giao hoặc khác công ty của đơn")
@@ -503,6 +504,7 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
         return {"delivery_id": delivery_id, "doc_id": doc_id, "doc_no": doc_code, "posted": False, "warnings": warnings,
                 "errors": _issue_texts(db, user, doc_id, result.errors), "sync_errors": sync_errors}
     db.commit()                                     # bước 3: phiếu đã xác nhận, ĐMH đã cộng số
+    _start_review(db, doc_id, user.id)
     po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
     after_receipt_saved(db, po, user.id)
     sync_errors = po_receipt_sync.sync_po(db, po_id, user.id)
@@ -522,6 +524,14 @@ def _issue_texts(db: Session, user, doc_id: int, issues) -> list[str]:
         return [i.message for i in issues]
     company_id = db.query(StockDoc.company_id).filter(StockDoc.id == doc_id).scalar()
     return scope_guard.stock_issue_texts(db, user, company_id, issues)
+
+
+def _start_review(db: Session, doc_id: int, actor_id: int) -> None:
+    """bao-CR-810 phase-02 mục 12.2 (bản rà duyệt N1): lần nhận xác nhận ở màn Nhận hàng cũng mở phiên duyệt, sau commit, lỗi chỉ
+    ghi log; người nộp là người ghi lần nhận."""
+    from app.modules.stock import approval_bridge
+
+    approval_bridge.start_review(db, doc_id, actor_id)
 
 
 def _post(db: Session, doc_id: int, actor_id: int):
@@ -609,6 +619,10 @@ def cancel_receipt(db: Session, user, doc_id: int, reason: str) -> dict:
         raise HTTPException(400, _issue_texts(db, user, doc_id, result.errors[:1])[0] if result.errors else "Không hủy được lần nhận")
     reversal_no = result.doc.doc_no
     db.commit()
+    #  bao-CR-810 phase-02 mục 12.4 (bản rà duyệt C1): hủy lần nhận thì phiên đang chạy của phiếu đóng bằng hàm hệ thống.
+    from app.modules.stock import approval_bridge
+
+    approval_bridge.close_review(db, doc_id, reason, user.id)
     po_receipt_sync.after_doc_saved(db, {po_id}, user.id)
     record(db, user.id, "purchase_order", po_id, "receive", f"Hủy lần nhận phiếu {code} bằng phiếu hủy {reversal_no}: {reason}")
     return {"doc_id": doc_id, "reversal_no": reversal_no}
@@ -730,6 +744,7 @@ def retry_sync(db: Session, user, po_id: int) -> dict:
             errors.extend(_issue_texts(db, user, doc_id, result.errors[:1]))
             continue
         db.commit()
+        _start_review(db, doc_id, user.id)
         posted += 1
     if posted:
         po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
