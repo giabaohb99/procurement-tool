@@ -42,6 +42,8 @@ def delete_batch(ctx: Ctx) -> None:
     _purge_logs(ctx, "product_supplier_code", "tab_product_supplier_code", pair_ids)
     name_ids = _ids(ctx, "select id from tab_legal_name where name like :m", m=MARK + "%")
     if pids:
+        #  Cố ý UPDATE thô: các mã này sắp bị xóa ngay bên dưới nên bộ đồng bộ sản phẩm (P1) không còn việc để làm;
+        #  chỉ cần gỡ khóa ngoài `legal_name_id` trước khi xóa tên pháp lý thử. Chỉ áp cho mã tiền tố của lô thử.
         ctx.db.execute(text(f"update tab_product set legal_name_id = null where id in ({','.join(map(str, pids))})"))
     if name_ids:
         names = ",".join(map(str, name_ids))
