@@ -24171,3 +24171,38 @@ Tham chiếu: doc/erp/mat-hang/plans/261207-dot-1-nen-san-pham/plan.md, doc/erp/
 
 Tham chiếu: doc/erp/san-xuat/nghien-cuu/ban-do-tep/README.md, doc/erp/san-xuat/nghien-cuu/26-ra-soat-lai-gia-san-pham-kho-0712.md, doc/erp/san-xuat/chuc-nang/cau-hoi/05-cau-hoi-vong-3.md
 Mã nguồn: backend/scripts/dung_mo_hinh_tep_san_xuat.py
+
+
+## duoc-CR-828-san-pham-chay-thu-nghiep-vu-p1-p9 | Sản xuất: chạy thử nghiệp vụ phần Sản phẩm từ P1 đến P9 trên máy local
+- status: xong
+- date: 2026-12-15
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được cần biết Sản xuất, Pháp lý, Thu mua, Kho dùng phần Sản phẩm hằng ngày có trôi chảy, đúng số, đúng quyền không trước khi cho Sản xuất dùng thử.
+
+**Đã làm**
+- Chạy 87 kịch bản trên máy local: 77 đạt, 10 không đạt, không còn kịch bản chưa chạy (lượt hai đã chạy nốt 13 kịch bản: duyệt mã nhà cung cấp trên màn, che nhật ký bằng vai thử, dải thông báo và chặn bật của Giá nguyên vật liệu, công thức trong chat riêng của trợ lý, đối chiếu tệp Excel nguồn). Phần giao diện kiểm bằng trình duyệt tự động ở khổ 1440 px và 390 px; phần còn lại kiểm bằng API thật và SQL chỉ đọc, báo cáo ghi rõ kịch bản nào chỉ kiểm bằng API.
+- Không có lỗi chặn. Lỗi đáng chú ý nhất: gõ 1.000 vào ô lượng định mức bị lưu thành 1 mà không báo; cột Thành tiền của tab Lịch sử mua hàng không bằng số đặt nhân đơn giá khi đơn nhận một phần; vai Pháp lý chưa vào được màn Hạn giấy tờ nơi gia công; nhãn pháp lý ở danh sách mã không theo giấy tờ.
+- Công tắc nguồn định mức của Giá nguyên vật liệu đã tắt để so hai chế độ (1.000 mã cho cùng chi phí) rồi bật lại như cũ. Dữ liệu thử mang nhãn [THU NGHIEP VU], phần xóa được đã dọn (kể cả vai và tài khoản thử của lượt hai), phần còn lại ghi ở mục Dữ liệu thử của báo cáo.
+
+Mã nguồn: không sửa mã.
+Commit: duoc-CR-828 chay thu nghiep vu san pham P1 den P9
+Báo cáo: doc/erp/san-xuat/kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md
+
+
+## duoc-CR-829-san-pham-thuong-hieu-ten-trong-va-nhan-phap-ly | Sản phẩm: chặn tên danh mục để trống và làm rõ hai nhãn pháp lý
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** báo cáo chạy thử nghiệp vụ Sản phẩm P1 đến P9 ghi hai điểm: thương hiệu hàng hóa tạo được với tên trống (L21), và một mã có hai nhãn pháp lý khác nguồn dễ gây hiểu nhầm (L4). Anh Được chốt giữ cả hai nhãn.
+
+**Đã làm**
+- Tên thương hiệu hàng hóa, tên đơn vị tính, tên phân loại giờ được cắt khoảng trắng hai đầu và không được để trống, khi tạo lẫn khi sửa; trả lỗi 422 kèm câu tiếng Việt như "Tên thương hiệu không được để trống". Dòng cũ có tên trống vẫn đọc ra bình thường; kiểm cơ sở dữ liệu local không có dòng nào như vậy.
+- Rà các ô tên còn lại của phần Sản phẩm: tên tính chất, tên lựa chọn, tên pháp lý đã có sẵn luật không trống nên không phải sửa.
+- Giữ hai nhãn pháp lý và ghi rõ nguồn: ô lọc, cột bảng, hộp đổi trạng thái và lịch sử sửa ghi "người phụ trách đặt"; tab Pháp lý có chú thích khi rê chuột; mô tả đường lấy danh sách mã nói rõ lọc theo ô tay có thể bỏ sót mã có giấy hết hạn.
+- Cập nhật tài liệu cơ sở dữ liệu Sản phẩm (mục pháp lý) và bảng lỗi của báo cáo chạy thử. Không có bài hướng dẫn nào nói về nhãn pháp lý nên không sửa hướng dẫn sử dụng.
+
+Mã nguồn: backend/app/core/required_name.py, backend/app/modules/product/schema.py, backend/app/modules/catalog/schema.py, frontend-v2/src/modules/production
+Commit: duoc-CR-829 sua thuong hieu ten trong va lam ro hai nhan phap ly
+Báo cáo: doc/erp/san-xuat/kiem-thu/261215-chay-thu-nghiep-vu-san-pham-p1-p9.md

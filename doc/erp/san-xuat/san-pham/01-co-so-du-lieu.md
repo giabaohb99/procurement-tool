@@ -207,7 +207,7 @@ Cột thêm, **mã nào cũng dùng được**:
 | tax_code | VARCHAR(50) | Mã tương ứng trên sổ thuế, hóa đơn |
 | biz_status | SMALLINT, mặc định 1 | Trạng thái sử dụng (`ProductBizStatus`) |
 | design_status | SMALLINT, mặc định 0 | Trạng thái thiết kế, in ấn (`ProductDesignStatus`); 0 là không áp dụng |
-| legal_status | SMALLINT, mặc định 0 | Trạng thái pháp lý **do người phụ trách chuyển tay** (`ProductLegalStatus`), chỉ dùng khi mã chưa có giấy tờ trên hệ thống (mục 6.8) |
+| legal_status | SMALLINT, mặc định 0 | Trạng thái pháp lý **do người phụ trách chuyển tay** (`ProductLegalStatus`), chỉ dùng khi mã chưa có giấy tờ trên hệ thống (mục 6.8). Nhãn TAY, tách khỏi nhãn máy tính từ giấy tờ; giữ cả hai (16/12/2026) |
 | is_stock_item | BOOL, mặc định có | Có quản tồn. Mã phí để *không* |
 | track_lot | BOOL, mặc định không | Quản lý theo lô |
 | shelf_life_days | INT NULL | Hạn dùng mặc định tính từ ngày sản xuất |
@@ -741,6 +741,14 @@ tự đổi, không phải sửa bảng hay sửa mã.
 
 Lọc và xếp theo tình trạng ở danh sách: nối với bảng dẫn xuất gom `tab_legal_document` theo `legal_record_id` (vài trăm dòng),
 không cần lưu lại.
+
+**Giữ hai nhãn pháp lý, nói rõ nguồn (chủ dự án chốt 16/12/2026, duoc-CR-829).** Một mã có thể mang hai nhãn khác nhau và cả hai
+đều đúng nghĩa của mình: *Tình trạng giấy tờ (máy tính)* suy ra từ hồ sơ và giấy (`ProductLegalDisplay`, hàm kiểm của mục này) và
+*Trạng thái pháp lý (người phụ trách đặt)* là cột `legal_status` người phụ trách chuyển tay, **không** đổi theo giấy. Không gộp về
+một nguồn. Việc làm rõ chỉ ở nhãn và chú thích: tab *Pháp lý* của mã ghi tên từng dòng kèm chú thích khi rê chuột; ô lọc, cột bảng,
+hộp đổi trạng thái và lịch sử sửa đều ghi *(người phụ trách đặt)*; đường `GET /api/products` ghi trong mô tả rằng lọc `legal_status`
+có thể bỏ sót mã có giấy hết hạn. Danh sách mã chưa có cột hay ô lọc theo nhãn máy tính; nếu sau này thêm thì phải ghi nguồn ngay
+trong tiêu đề, hoặc cho lọc theo cả hai.
 
 **Hai bẫy khi viết truy vấn này** (gặp thật lúc chạy thử):
 

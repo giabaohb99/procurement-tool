@@ -100,7 +100,7 @@ describe('ProductLegalTab', () => {
     state.status.mockRejectedValueOnce({ response: { status: 400, data: { message: 'Ghi chú là bắt buộc khi chuyển sang trạng thái xấu hơn', error: { message: 'Ghi chú là bắt buộc khi chuyển sang trạng thái xấu hơn' } } } })
     renderTab()
     fireEvent.click(await screen.findByRole('button', { name: 'Đổi trạng thái pháp lý' }))
-    fireEvent.click(screen.getByRole('combobox', { name: 'Trạng thái pháp lý' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'Trạng thái pháp lý (người phụ trách đặt)' }))
     fireEvent.click(await screen.findByRole('option', { name: 'Thiếu giấy tờ' }))
     fireEvent.click(screen.getByRole('button', { name: 'Đổi trạng thái' }))
     await waitFor(() => expect(state.error).toHaveBeenCalledWith('Ghi chú là bắt buộc khi chuyển sang trạng thái xấu hơn'))

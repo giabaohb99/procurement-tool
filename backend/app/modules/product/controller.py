@@ -37,6 +37,10 @@ def list_products(
 
     Quyền `product.read`. Lọc số chính xác (một giá trị, danh sách `1,2` hoặc tham số lặp): `brand_id`, `item_group_id`,
     `legal_name_id` (`-1` = chưa gắn), `biz_status`, `design_status`, `legal_status`, `item_role`; sai kiểu thì 422.
+
+    Chú ý hai nhãn pháp lý (duoc-CR-829, anh Được chốt giữ cả hai nguồn 16/12/2026): `legal_status` chỉ là nhãn TAY do
+    người phụ trách đặt, KHÔNG đổi theo giấy tờ; vì vậy lọc `legal_status` có thể bỏ sót mã có giấy đã hết hạn. Nhãn máy tính
+    từ giấy tờ (Hết hạn, Sắp hết hạn...) lấy qua đường kiểm pháp lý của từng mã, không có bộ lọc ở danh sách này.
     `item_group` (chữ) so khớp bằng. Không gửi `item_role` thì chỉ hiện loại mã 0, 1, 2 (Thu mua).
     """
     validate_item_role_params(request)

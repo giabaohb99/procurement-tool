@@ -5,7 +5,12 @@ from typing import Annotated
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.code_format import NewCode, NewCodeOrAuto
+from app.core.required_name import required_name
 from app.modules.employee.field_limits import Str20, Str25, Str30, Str50, Str100, Str255, Str500
+
+#  duoc-CR-829: tên đơn vị / phân loại không được trống (strip + min 1), cùng luật với thương hiệu hàng hóa.
+UnitName = required_name("Tên đơn vị tính", 100)
+ItemGroupName = required_name("Tên phân loại", 100)
 
 #  bao-CR-810: id trỏ bảng khác, trong BIGINT (gửi số quá lớn trước đây ra lỗi 500).
 RefId = Annotated[int, Field(ge=1, le=2**63 - 1)]
@@ -69,7 +74,7 @@ class WarehouseOut(WarehouseCreate):
 class UnitCreate(BaseModel):
     #  bao-CR-810: mã MỚI chỉ chữ và số viết liền; bỏ trống thì `make_crud_router` tự sinh mã theo tiền tố.
     code: NewCodeOrAuto = ""
-    name: Str100
+    name: UnitName
     is_active: bool = True
     # duoc-CR-809 (P1). `category` thuộc `UnitCategory`; `factor_to_base` có trần để khỏi MySQL 1264 thành 500.
     category: int = Field(0, ge=0, le=6)
@@ -80,7 +85,7 @@ class UnitCreate(BaseModel):
 
 
 class UnitUpdate(BaseModel):
-    name: Str100 | None = None
+    name: UnitName | None = None
     is_active: bool | None = None
     category: int | None = Field(None, ge=0, le=6)
     symbol: Str25 | None = None
@@ -100,6 +105,7 @@ class UnitUpdate(BaseModel):
 class UnitOut(UnitCreate):
     id: int
     code: str = ""   # bản đọc ra không áp luật mã mới: mã CŨ có gạch vẫn hiện được
+    name: str = ""   # duoc-CR-829: đọc ra không áp luật tên
     model_config = {"from_attributes": True}
 
 
@@ -107,7 +113,7 @@ class UnitOut(UnitCreate):
 class ItemGroupCreate(BaseModel):
     #  bao-CR-810: mã MỚI chỉ chữ và số viết liền; bỏ trống thì `make_crud_router` tự sinh mã theo tiền tố.
     code: NewCodeOrAuto = ""
-    name: Str100
+    name: ItemGroupName
     std_days: Str20 = ""
     std_days_unavail: Str20 = ""
     note: str = ""
@@ -126,6 +132,7 @@ class ItemGroupUpdate(BaseModel):
 class ItemGroupOut(ItemGroupCreate):
     id: int
     code: str = ""   # bản đọc ra không áp luật mã mới: mã CŨ có gạch vẫn hiện được
+    name: str = ""   # duoc-CR-829: đọc ra không áp luật tên
     model_config = {"from_attributes": True}
 
 
