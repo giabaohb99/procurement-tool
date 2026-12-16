@@ -116,15 +116,22 @@ def create_po_line_delivery(po_item_id: int, data: NewDeliveryIn, db: Session = 
     """*Lần nhận mới*: tạo một lần giao nguồn 2 (ngoài kế hoạch), số nhận 0, kho thường của kho phiếu, để phiếu kho trỏ vào.
 
     Quyền `stock_doc.create`, công ty của đơn trong phạm vi lập phiếu (ngoài phạm vi: 404); người chỉ có phạm vi *của mình*: kho
-    phải thuộc kho mình (403). 400: kho không tồn tại, ngưng dùng hoặc là kho tổng,
+    phải thuộc kho mình (403). `warehouse_id` là kho vật lý (plan 261216 mục 7 điểm 4: lần giao ghi kho con Dùng được máy xếp cho
+    mã của dòng) hoặc kho con như cũ. 400: kho không tồn tại, ngưng dùng hoặc là kho tổng, kho vật lý chưa có kho con Dùng được,
     đơn nháp / bị từ chối / hủy, dòng đã hủy.
     """
     item = db.query(POItem).filter(POItem.id == po_item_id).first()
     po = db.query(PurchaseOrder).filter(PurchaseOrder.id == item.po_id).first() if item else None
     if item is None or po is None or po.is_deleted or not is_company_in_scope(db, int(po.company_id or 0), user, "create"):
         raise HTTPException(404, "Không tìm thấy dòng ĐMH")
+    from .warehouse_tree import is_physical_site, route_receipt_line
+
     warehouse = db.query(Warehouse).filter(Warehouse.id == data.warehouse_id).first()
-    if warehouse is None or warehouse.is_group or not warehouse.is_active:
+    routed = None
+    if is_physical_site(warehouse) and warehouse.is_active:
+        product = db.query(Product).filter(Product.code == item.product_code).first()
+        routed = route_receipt_line(db, warehouse.id, product, None)     # lần giao ghi kho con Dùng được của mã
+    elif warehouse is None or warehouse.is_group or not warehouse.is_active:
         raise HTTPException(400, "Kho không tồn tại, đã ngưng dùng hoặc là kho tổng")
     if not is_warehouse_allowed(db, user, int(po.company_id or 0), warehouse.id, "create"):
         #  Cụm b lượt 4 (N5): người chỉ có phạm vi *của mình* chỉ thêm lần nhận vào kho mình.
@@ -136,7 +143,7 @@ def create_po_line_delivery(po_item_id: int, data: NewDeliveryIn, db: Session = 
         db.rollback()
         raise HTTPException(400, "Đơn hoặc dòng không còn nhận hàng")
     top = db.query(func.max(PODelivery.delivery_no)).filter(PODelivery.po_item_id == item.id).scalar()
-    normal = po_receipt_sync.normal_warehouse_of(db, warehouse)
+    normal = routed or po_receipt_sync.normal_warehouse_of(db, warehouse)
     d = PODelivery(po_id=po.id, po_item_id=item.id, delivery_no=int(top or 0) + 1,
                    warehouse_code=(normal.code if normal else warehouse.code), ship_qty=0, received_qty=0,
                    created_source=int(DeliverySource.WAREHOUSE), created_by=user.id, updated_by=user.id)

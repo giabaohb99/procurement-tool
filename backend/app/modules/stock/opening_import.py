@@ -307,11 +307,33 @@ class LevelRow:
     moq: Decimal
 
 
+def _level_place(tree, warehouse: Warehouse | None) -> Warehouse | None:
+    """Nơi đặt mức của một kho tìm được trong tệp: kho vật lý / Kho tổng giữ nguyên; kho con đã xếp thì kho vật lý cha; kho cũ chưa
+    xếp thì chính nó nếu không phải kho tổng cũ; còn lại None (bỏ qua)."""
+    from app.core.stock_codes import WarehouseLevel
+
+    if warehouse is None:
+        return None
+    level = int(warehouse.level if warehouse.level is not None else WarehouseLevel.SUB)
+    if level in (int(WarehouseLevel.TOTAL), int(WarehouseLevel.SITE)):
+        return warehouse
+    site = tree.site_of(warehouse.id)
+    if site is not None:
+        return site
+    return None if warehouse.is_group else warehouse
+
+
 def apply_levels(db: Session, rows: list[LevelRow], *, aliases: dict[str, str] | None = None, actor_id: int = 0) -> dict:
     """Nạp mức tồn tối thiểu (mẫu C, tệp 07): có rồi thì cập nhật, chưa có thì tạo. Thương hiệu trống là mức chung cho mọi
-    thương hiệu (không đưa về DEGO như tồn: mức tối thiểu khai theo mã + kho). Nơi gọi tự commit."""
-    from .model import StockLevel
+    thương hiệu (không đưa về DEGO như tồn: mức tối thiểu khai theo mã + kho). Nơi gọi tự commit.
 
+    Mức đặt ở **kho vật lý** hoặc Kho tổng (plan 261216 mục 7 điểm 11; báo cáo *Cần đặt thêm* và màn kho đọc mức ở đó): tên kho
+    trong tệp trỏ vào một kho con (thường là mã Misa của kho con Dùng được) thì máy đặt mức ở kho vật lý chứa nó. Kho cũ chưa xếp
+    ba cấp giữ luật cũ: nhận kho thường, bỏ kho tổng cũ (`is_group`)."""
+    from .model import StockLevel
+    from .warehouse_tree import load_tree
+
+    tree = load_tree(db)
     index = WarehouseIndex(db, aliases)
     brands = {}
     for b in db.query(ProductBrand).all():
@@ -322,8 +344,9 @@ def apply_levels(db: Session, rows: list[LevelRow], *, aliases: dict[str, str] |
     seen = set()
     for row in rows:
         warehouse, _ = index.find(row.warehouse)
+        warehouse = _level_place(tree, warehouse)
         product = products.get(row.product_code)
-        if warehouse is None or warehouse.is_group or product is None or row.min_qty <= 0:
+        if warehouse is None or product is None or row.min_qty <= 0:
             result["bỏ qua"].append((row.source, "không tìm ra kho hoặc mã, hoặc mức tối thiểu bằng 0"))
             continue
         brand_id = brands.get(fold(row.brand)) if (row.brand or "").strip() else None

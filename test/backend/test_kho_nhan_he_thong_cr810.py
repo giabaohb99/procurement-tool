@@ -58,7 +58,8 @@ def test_b9_khong_ghi_lan_nhan_vao_kho_he_thong_kho_cang_van_nhan(env, client_as
     assert receive(total.code).status_code == 400
     detail = client.get(f"/api/goods-receipt/purchase-orders/{po.id}")
     assert detail.status_code == 200, detail.text
-    codes = {w["code"] for w in detail.json()["data"]["my_warehouses"]}
+    #  Plan 261216 mục 7 điểm 4: kho vật lý kèm kho con trong `subs`; đếm cả hai tầng.
+    codes = {c for w in detail.json()["data"]["my_warehouses"] for c in (w["code"], *(s["code"] for s in w["subs"]))}
     assert not codes & {total.code, *(s.code for s in subs.values())}
     assert port.code in codes
     assert receive(port.code).status_code == 200, "Kho cảng phải nhận được"

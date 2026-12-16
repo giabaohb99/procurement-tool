@@ -2,7 +2,7 @@ import { Repeat, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import type { LinesTableColumn } from '@/shared/data-table/types'
-import { STOCK_CONDITION, STOCK_DOC_TYPE_CODE, labelOf } from '@/shared/constants/statuses'
+import { STOCK_CONDITION, STOCK_DOC_TYPE_CODE, labelOf, type StatusOption } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { NumberInput, PRICE_MAX_DECIMALS } from '@/shared/ui/number-input'
@@ -11,7 +11,8 @@ import { cn } from '@/shared/utils/cn'
 import { formatMoney, formatQuantity, formatUnitPrice } from '@/shared/utils/format-money'
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
-import type { StockDocLineDraft } from '../types/stock-doc'
+import type { ReceiptRouteLine, StockDocLineDraft } from '../types/stock-doc'
+import { receiptConditionOptions } from '../utils/receipt-route'
 import {
   countDiff,
   effectiveQty,
@@ -26,6 +27,7 @@ import { findDefaultBrandId, KEEP_SOURCE_BRAND_LABEL, NO_BRAND_LABEL, RECEIPT_BR
 import { CountedQtyInput } from './counted-qty-input'
 import { SignedNumberInput } from './signed-number-input'
 import { StockProductPicker } from './stock-product-picker'
+import { SubKindBadge } from './sub-kind-badge'
 
 /**
  * Ô của MỘT dòng phiếu kho, dùng chung cho bảng dòng (`StockDocLinesTable`) và hộp chi tiết dòng (`StockDocLineDialog`).
@@ -57,6 +59,11 @@ export interface StockDocLineLayout {
    * Chỉ là cách bày trên màn; máy chủ vẫn trả đủ.
    */
   hideBook: boolean
+  /**
+   * Phiếu nhập nháp đặt ở kho vật lý (bao-CR-810, plan 261216 mục 2.1): ô *Tình trạng* chỉ ba mục của bản phác, thêm cột chỉ
+   * xem *Vào kho con* (máy xếp). Phiếu khác, phiếu nhập ở kho cũ chưa xếp ba cấp: như cũ.
+   */
+  routeBySite?: boolean
 }
 
 /**
@@ -76,6 +83,7 @@ export function getStockDocLineLayout(
   saleLine: boolean,
   hideBook = false,
   hideMoney = false,
+  routeBySite = false,
 ): StockDocLineLayout {
   const withCost =
     !hideMoney && typesUnitCost(docType) && (editable || lines.some((line) => line.unit_cost !== null))
@@ -91,6 +99,7 @@ export function getStockDocLineLayout(
     saleLine: saleLine && !hideMoney,
     countMode,
     hideBook: countMode && hideBook,
+    routeBySite: routeBySite && docType === STOCK_DOC_TYPE_CODE.RECEIPT,
   }
 }
 
@@ -101,6 +110,7 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
     { key: 'unit', header: 'Đơn vị', width: 80 },
     { key: 'brand', header: 'Thương hiệu', width: 160 },
     { key: 'condition', header: 'Tình trạng', width: 130 },
+    ...(layout.routeBySite ? [{ key: 'target_sub', header: 'Vào kho con', width: 170 }] : []),
     //  Chưa có đường API danh mục lô: ô chỉ hiện lô đang có trên dòng và giữ nguyên khi lưu (chọn / tạo lô làm ở M10).
     { key: 'lot', header: 'Lô', width: 110, compactHidden: true },
   ]
@@ -162,6 +172,13 @@ export interface StockDocLineFieldContext {
   onOpenEntry: () => void
   onCloseEntry: () => void
   update: (patch: Partial<StockDocLineDraft>) => void
+  /** Kho con máy xếp cho dòng (`receipt-route`), chỉ khi `layout.routeBySite`; vắng là chưa có kết quả. */
+  route?: ReceiptRouteLine
+  /**
+   * Màn có hỏi `receipt-route` không. `false` (người xem thiếu `stock_doc.create`, máy chủ từ chối) thì ô hiện gạch ngang thay
+   * vì treo *Đang xếp*. Vắng: có hỏi.
+   */
+  routing?: boolean
 }
 
 /** Phần nhập theo đơn vị khác có đang mở với dòng này không. */
@@ -218,14 +235,20 @@ function renderBrandSelect(
   )
 }
 
-function renderConditionSelect(value: number, onPick: (v: number) => void, label: string, highlight = false) {
+function renderConditionSelect(
+  value: number,
+  onPick: (v: number) => void,
+  label: string,
+  highlight = false,
+  options: readonly StatusOption[] = STOCK_CONDITION,
+) {
   return (
     <Select value={String(value)} onValueChange={(v) => onPick(Number(v))}>
       <SelectTrigger aria-label={label} className={cn('h-8 w-full text-xs', highlight && 'bg-amber-50 dark:bg-amber-950/40')}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {STOCK_CONDITION.map((option) => (
+        {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}
           </SelectItem>
@@ -233,6 +256,23 @@ function renderConditionSelect(value: number, onPick: (v: number) => void, label
       </SelectContent>
     </Select>
   )
+}
+
+/**
+ * Ô chỉ xem *Vào kho con*: nhãn tô màu theo loại kho con, tên kho con do máy chủ trả. Máy không xếp được (kho vật lý thiếu kho
+ * con Lỗi...) thì câu lỗi đỏ ngay tại dòng; dòng chưa chọn mã để trống; màn không hỏi được máy (thiếu quyền) thì gạch ngang.
+ */
+function renderTargetSub(line: StockDocLineDraft, route: ReceiptRouteLine | undefined, routing: boolean): ReactNode {
+  if (!line.product_id) return ''
+  if (!route) return <span className="text-xs text-muted-foreground">{routing ? 'Đang xếp' : '—'}</span>
+  if (route.error || route.warehouse_id === null) {
+    return (
+      <span role="alert" className="text-xs text-destructive">
+        {route.error || 'Máy không xếp được kho con'}
+      </span>
+    )
+  }
+  return <SubKindBadge kind={route.sub_kind}>{route.warehouse_name}</SubKindBadge>
 }
 
 /** Vẽ một ô của dòng (ô nhập khi sửa được, chữ khi chỉ xem). Khóa lạ trả `null`. */
@@ -280,8 +320,16 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
         : formatLineBrand(brands, line.brand_id)
     case 'condition':
       return editable
-        ? renderConditionSelect(line.condition, (v) => update({ condition: v }), `Tình trạng ${rowLabel}`)
+        ? renderConditionSelect(
+            line.condition,
+            (v) => update({ condition: v }),
+            `Tình trạng ${rowLabel}`,
+            false,
+            layout.routeBySite ? receiptConditionOptions(line.condition) : STOCK_CONDITION,
+          )
         : labelOf(STOCK_CONDITION, String(line.condition))
+    case 'target_sub':
+      return renderTargetSub(line, ctx.route, ctx.routing ?? true)
     case 'to_brand': {
       //  Trống nghĩa là bằng bên giao — hiện đúng giá trị sẽ ghi; khác bên giao thì tô sáng ô đó.
       const effective = line.to_brand_id ?? line.brand_id

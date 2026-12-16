@@ -1332,3 +1332,65 @@ describe('StockDocDetailPage, Kho đến sends dest_warehouse_id (phần A, 15/1
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho đến' })).toHaveTextContent(/^AGRI › Hủy$/))
   })
 })
+
+describe('StockDocDetailPage, receipt at a physical site (bao-CR-810)', () => {
+  //  Kho vật lý 30 có kho con Nguyên liệu 31 bật sổ: ô Kho nhận nó, cột Vào kho con hỏi receipt-route.
+  const siteCatalog = {
+    total: 2,
+    items: [
+      { id: 30, code: 'DCT', name: 'Đông Côn Thịnh', level: 1, warehouse_type: 1, uses_stock_ledger: false, is_group: true, is_active: true, company_id: 2 },
+      { id: 31, code: 'DCT-NL', name: 'Nguyên liệu', level: 2, parent_id: 30, sub_kind: 1, uses_stock_ledger: true, is_group: false, is_active: true, company_id: 2 },
+    ],
+  }
+  const mockSiteDraft = () =>
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(draftDoc({ warehouse_id: 30, warehouse_name: 'Đông Côn Thịnh' }))
+      if (url === '/api/warehouses') return Promise.resolve(siteCatalog)
+      return Promise.resolve({ total: 0, items: [] })
+    })
+
+  it('sends the doc company with the route request and shows the sub the server picked', async () => {
+    mockSiteDraft()
+    apiPost.mockImplementation((url: string) =>
+      url === '/api/stock/receipt-route'
+        ? Promise.resolve([{ index: 0, product_id: 6356, warehouse_id: 31, warehouse_code: 'DCT-NL', warehouse_name: 'Nguyên liệu', sub_kind: 1, uses_stock_ledger: true, error: '' }])
+        : Promise.resolve({ posted: false, errors: [], warnings: [], lines: [] }),
+    )
+    renderPage()
+    expect((await screen.findAllByText('Nguyên liệu')).length).toBeGreaterThan(0)
+    expect(apiPost).toHaveBeenCalledWith(
+      '/api/stock/receipt-route',
+      { site_id: 30, company_id: 2, lines: [{ product_id: 6356, condition: 1, owner_type: 1 }] },
+      expect.anything(),
+    )
+  })
+
+  it('does not ask the server without stock_doc.create and shows a dash instead of Đang xếp', async () => {
+    mockSiteDraft()
+    deniedPermissions.add('stock_doc.create')
+    try {
+      renderPage()
+      expect((await screen.findAllByText('—')).length).toBeGreaterThan(0)
+      expect(screen.queryByText('Đang xếp')).not.toBeInTheDocument()
+      expect(screen.queryByText(/dòng đang xếp/)).not.toBeInTheDocument()
+      expect(apiPost).not.toHaveBeenCalledWith('/api/stock/receipt-route', expect.anything(), expect.anything())
+    } finally {
+      deniedPermissions.delete('stock_doc.create')
+    }
+  })
+
+  it('shows a refused route (403 site outside the keeper scope) at the line and keeps the form usable', async () => {
+    mockSiteDraft()
+    apiPost.mockImplementation((url: string) =>
+      url === '/api/stock/receipt-route' ? Promise.reject(new Error('403')) : Promise.resolve({ posted: false, errors: [], warnings: [], lines: [] }),
+    )
+    renderPage()
+    //  Mock `extractErrorMessage` của tệp này trả 'lỗi': câu máy chủ đi thẳng vào cột, không treo Đang xếp, không bật thông báo.
+    const alerts = await screen.findAllByRole('alert')
+    expect(alerts.some((node) => node.textContent === 'lỗi')).toBe(true)
+    expect(screen.queryByText('Đang xếp')).not.toBeInTheDocument()
+    expect(screen.getByText(/1 dòng chưa xếp được/)).toBeInTheDocument()
+    expect(toastError).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /Lưu nháp/ })).toBeEnabled()
+  })
+})

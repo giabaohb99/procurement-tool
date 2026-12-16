@@ -307,7 +307,9 @@ def transit_block(db: Session, doc: StockDoc, user=None) -> dict | None:
     from app.modules.catalog.model import Warehouse
     from app.modules.product.model import Product
 
-    from .warehouse_tree import default_receiving_sub, is_transit_sub, parent_site
+    from fastapi import HTTPException
+
+    from .warehouse_tree import is_transit_sub, parent_site, route_receipt_line
 
     if doc.reverses_doc_id:
         return None
@@ -336,7 +338,10 @@ def transit_block(db: Session, doc: StockDoc, user=None) -> dict | None:
     elif dest_site is not None and states:
         first = next(iter(states.values())).line
         product = db.get(Product, first.product_id)
-        default_sub = default_receiving_sub(db, dest_site.id, product.item_group_id if product else None, product=product)
+        try:      # plan 261216 mục 7 điểm 6: một hàm xếp kho con cho mọi lối nhập
+            default_sub = route_receipt_line(db, dest_site.id, product, None)    # ô *Kho con nhận* phần dùng được
+        except HTTPException:
+            default_sub = None
     from .doc_service import _user_names
 
     rows = (_posted_or_cancelled(db).filter(StockDoc.source_type == int(StockSourceType.STOCK_DOC),

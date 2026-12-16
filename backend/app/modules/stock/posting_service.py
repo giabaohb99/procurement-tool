@@ -412,29 +412,69 @@ def _out_amount(qty_out: Decimal, have_qty: Decimal, have_value: Decimal) -> Dec
     return min(money(qty_out * have_value / have_qty), have_value)
 
 
+def _extra_cost_weight(line: StockDocLine, qty: Decimal) -> Decimal:
+    """Trọng số chia chi phí kèm của một dòng nhập: thành tiền đã lưu (dòng nhập theo đơn vị nhập), không thì số x đơn giá."""
+    return (_dec(line.amount) if line.entry_qty is not None and line.amount is not None
+            else money(qty * _dec(line.unit_cost)))
+
+
+def _spread_extra_cost(extra: Decimal, items: list[tuple[object, Decimal, Decimal]]) -> dict:
+    """Chia `extra` theo tỷ lệ trọng số; `items` = (khóa, số lượng, trọng số). Tổng trọng số 0 thì theo số lượng. Phần lẻ do làm
+    tròn về mục CUỐI CÓ TRỌNG SỐ, không về mục giá 0 (mục đó mà nhận -0,01 thì giá trị tồn âm). Trả khóa -> phần."""
+    if not items:
+        return {}
+    weights = [weight for _, _, weight in items]
+    if sum(weights) == 0:
+        weights = [qty for _, qty, _ in items]
+    total = sum(weights)
+    if total <= 0:
+        return {}
+    last = max(i for i, w in enumerate(weights) if w > 0)
+    shares, used = {}, ZERO
+    for index, ((key, _, _), weight) in enumerate(zip(items, weights)):
+        if weight <= 0:
+            continue
+        share = extra - used if index == last else money(extra * weight / total)
+        shares[key] = share
+        used += share
+    return shares
+
+
 def _extra_cost_shares(doc: StockDoc, legs: list[Leg], zero_cost: bool) -> dict[int, Decimal]:
     """Chia chi phí kèm lần nhập cho các dòng nhập theo tỷ lệ giá trị (tổng giá trị 0 thì theo số lượng); dòng cuối nhận phần lẻ."""
     extra = _dec(doc.extra_cost)
     if extra <= 0 or not doc.extra_cost_in_stock or zero_cost:
         return {}
     eligible = [leg for leg in legs if leg.kind == "receipt" and leg.key.owner_type == _OWN and leg.qty > 0]
-    if not eligible:
-        return {}
-    weights = [(_dec(leg.line.amount) if leg.line.entry_qty is not None and leg.line.amount is not None
-                else money(leg.qty * _dec(leg.line.unit_cost))) for leg in eligible]
-    if sum(weights) == 0:
-        weights = [leg.qty for leg in eligible]
-    total = sum(weights)
-    #  Phần lẻ do làm tròn về dòng CUỐI CÓ TRỌNG SỐ, không về dòng giá 0 (dòng đó mà nhận -0,01 thì giá trị tồn âm).
-    last = max(i for i, w in enumerate(weights) if w > 0)
-    shares, used = {}, ZERO
-    for index, (leg, weight) in enumerate(zip(eligible, weights)):
-        if weight <= 0:
-            continue
-        share = extra - used if index == last else money(extra * weight / total)
-        shares[id(leg)] = share
-        used += share
-    return shares
+    return _spread_extra_cost(extra, [(id(leg), leg.qty, _extra_cost_weight(leg.line, leg.qty)) for leg in eligible])
+
+
+def split_extra_cost(db: Session, doc: StockDoc, groups: list[list[StockDocLine]]) -> list[Decimal] | None:
+    """Chi phí kèm của phiếu nhập chia cho từng nhóm dòng TRƯỚC khi tách phiếu (plan 261216, bản rà gói A mục 1): chia theo đúng
+    trọng số của `_extra_cost_shares` trên MỌI dòng của phiếu rồi cộng theo nhóm; tổng các phần đúng bằng `extra_cost`. Mỗi phiếu
+    của nhóm mang phần của mình nên lúc xác nhận, hàm chia trong từng phiếu ra cùng giá trị tồn của từng nhóm.
+
+    Trả None khi không có gì để chia theo tồn (không có chi phí, chi phí không tính vào tồn, loại giá 0, không dòng nào của
+    mình): nơi gọi giữ hành vi cũ, chi phí nằm nguyên ở phiếu gốc."""
+    extra = _dec(doc.extra_cost)
+    if extra <= 0 or not doc.extra_cost_in_stock:
+        return None
+    reason = db.get(StockReason, doc.reason_id) if doc.reason_id else None
+    if reason is not None and reason.is_zero_cost:
+        return None
+    items = []
+    for index, lines in enumerate(groups):
+        for line in lines:
+            qty = _dec(line.qty)
+            if int(line.owner_type or _OWN) == _OWN and qty > 0:
+                items.append(((index, line.id if line.id is not None else id(line)), qty, _extra_cost_weight(line, qty)))
+    shares = _spread_extra_cost(extra, items)
+    if not shares:
+        return None
+    out = [ZERO for _ in groups]
+    for (index, _), share in shares.items():
+        out[index] += share
+    return out
 
 
 def _describe(key: BalanceKey, names: dict) -> str:
@@ -653,11 +693,17 @@ def _evaluate(db: Session, doc: StockDoc, lines: list[StockDocLine], legs: list[
 
 # ── Xem trước ────────────────────────────────────────────────────────────────────────────────────────
 
-def preview_stock_doc(db: Session, doc: StockDoc, actor_id: int, *, may_backdate: bool = True) -> PostResult:
-    """Tồn trước, tồn sau từng dòng, lỗi chặn và cảnh báo của một phiếu NHÁP. Không ghi gì, không khóa gì."""
+def preview_stock_doc(db: Session, doc: StockDoc, actor_id: int, *, may_backdate: bool = True,
+                      lines: list[StockDocLine] | None = None) -> PostResult:
+    """Tồn trước, tồn sau từng dòng, lỗi chặn và cảnh báo của một phiếu NHÁP. Không ghi gì, không khóa gì.
+
+    `lines` (plan 261216 mục 7 điểm 1): xem trước một nhóm dòng của phiếu nhập ở kho vật lý, đã xếp ảo vào một kho con; trống là
+    mọi dòng của phiếu."""
     if int(doc.status) != int(StockDocStatus.DRAFT):
         raise HTTPException(400, "Chỉ xem trước được phiếu nháp")
-    lines = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no, StockDocLine.id).all()
+    if lines is None:
+        lines = (db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id)
+                 .order_by(StockDocLine.line_no, StockDocLine.id).all())
     plan = _transit_money(db, doc, lines, lock=False)
     legs = _build_legs(doc, lines, None, money_plan=plan)
     counted = _count_lines(doc, lines)
@@ -940,7 +986,8 @@ def four_eyes_cancel_error(db: Session, doc: StockDoc, actor_id: int) -> str | N
     return None
 
 
-def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_date: date | None, allow_auto: bool) -> PostResult:
+def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_date: date | None, allow_auto: bool,
+                 cascade_group: bool = True) -> PostResult:
     claimed = (db.query(StockDoc).filter(StockDoc.id == doc_id, StockDoc.status == int(StockDocStatus.POSTED),
                                          StockDoc.reverses_doc_id.is_(None))
                .update({StockDoc.status: int(StockDocStatus.CANCELLED)}, synchronize_session=False))
@@ -964,6 +1011,17 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
     if why:
         db.rollback()
         raise HTTPException(400, why)
+    if cascade_group and int(origin.doc_type) == int(StockDocType.RECEIPT):
+        #  Plan 261216 mục 7 điểm 7: phiếu nhập tách theo kho con hủy CẢ NHÓM trong cùng giao dịch (mọi lối hủy đi qua đây). Một
+        #  phiếu không hủy được thì cả giao dịch lùi, cả nhóm giữ nguyên.
+        from .receipt_split_service import posted_group_member_ids
+
+        label = origin.doc_no or origin.code
+        for member_id in posted_group_member_ids(db, origin):
+            result = _cancel_once(db, member_id, actor_id, f"Hủy cả nhóm theo phiếu {label}: {reason_text}"[:255], on_date,
+                                  allow_auto, cascade_group=False)
+            if not result.posted:
+                return result
     if int(origin.doc_type) == int(StockDocType.RECEIPT):
         #  bao-CR-810 D19: hủy phiếu nhập thì hủy luôn các phiếu điều chỉnh giá trị máy lập theo giá ĐMH trỏ vào nó, cùng giao
         #  dịch, mới nhất trước. Một phiếu không hủy được thì cả giao dịch lùi, phiếu nhập giữ nguyên.

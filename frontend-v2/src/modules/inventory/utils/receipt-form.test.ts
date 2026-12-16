@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { STOCK_DOC_STATUS_CODE } from '@/shared/constants/statuses'
 
 import type { ReceivingDelivery, ReceivingItem, ReceivingReceipt, ReceivingWarehouse } from '../types/receiving'
+import type { ReceiptRouteLine } from '../types/stock-doc'
 import {
+  applyReceiptRoute,
   buildReceiptPayload,
   defaultQtyOf,
+  defaultReceiptTarget,
   defaultWarehouseCode,
   lastReceiptWarehouseCode,
   findDefectSibling,
@@ -15,6 +18,7 @@ import {
   qcResultError,
   qcResultLength,
   receiptWarnings,
+  resolveReceiptTarget,
   resolveUnitNeed,
   validateReceipt,
   type ReceiptFormValues,
@@ -75,7 +79,7 @@ const WAREHOUSES: ReceivingWarehouse[] = [
 ]
 
 function values(over: Partial<ReceiptFormValues> = {}): ReceiptFormValues {
-  return { deliveryKey: '11', warehouseCode: 'GCBD', qty: 60, factor: 0, receiptDate: '2026-12-10', qcResult: '', ...over }
+  return { deliveryKey: '11', warehouseCode: 'GCBD', qty: 60, factor: 0, receiptDate: '2026-12-10', qcResult: '', condition: 1, ...over }
 }
 
 const SAME_UNIT = { poUnit: 'Thùng', stockUnit: 'Thùng', needsFactor: false, suggestedFactor: null }
@@ -278,5 +282,176 @@ describe('qc result length (L10)', () => {
     expect(qcResultLength('e\u0323\u0302')).toBe(1)
     expect(qcResultError(`  ${'b'.repeat(20)}  `)).toBeNull()
     expect(qcResultError('')).toBeNull()
+  })
+})
+
+// ── Plan 261216: ô Kho nhận là kho vật lý, máy xếp kho con theo ô Tình trạng ──────────────────────────────────────────
+
+function sub(over: Partial<ReceivingWarehouse>): ReceivingWarehouse {
+  return { id: 0, code: '', name: '', is_defect: false, parent_id: 50, parent_name: 'Dego Cần Thơ', uses_stock_ledger: true, ...over }
+}
+
+const SITE: ReceivingWarehouse = {
+  id: 50,
+  code: 'DCT',
+  name: 'Dego Cần Thơ',
+  is_defect: false,
+  parent_id: 1,
+  uses_stock_ledger: true,
+  is_site: true,
+  sub_kind: 0,
+  subs: [
+    sub({ id: 51, code: 'DCT-NL', name: 'Nguyên liệu', sub_kind: 1 }),
+    sub({ id: 52, code: 'DCT-BB', name: 'Bao bì', sub_kind: 1 }),
+    sub({ id: 53, code: 'DCT-CK', name: 'Chờ kiểm', sub_kind: 2, uses_stock_ledger: false }),
+    sub({ id: 54, code: 'DCT-LOI', name: 'Lỗi', sub_kind: 3, is_defect: true }),
+  ],
+}
+
+describe('resolveReceiptTarget', () => {
+  it('sends defect goods to the first defect sub and reads the ledger flag of that sub, not of the site', () => {
+    const target = resolveReceiptTarget(SITE, 2)
+    expect(target.sub?.code).toBe('DCT-LOI')
+    expect(target.error).toBeNull()
+    expect(target.ledgerWarehouse?.code).toBe('DCT-LOI')
+  })
+
+  it('routes recovered goods like pending QC, matching the server (receipt_route_kind)', () => {
+    expect(resolveReceiptTarget(SITE, 3).sub?.code).toBe('DCT-CK')
+    //  Kho con Chờ kiểm chưa bật sổ: câu *chưa dùng sổ kho* và hệ số theo kho con này, dù kho vật lý báo có sổ.
+    expect(resolveReceiptTarget(SITE, 4).ledgerWarehouse?.uses_stock_ledger).toBe(false)
+  })
+
+  it('does not guess between several usable subs: the server picks by product group when recording', () => {
+    const target = resolveReceiptTarget(SITE, 1)
+    expect(target.sub).toBeNull()
+    expect(target.choices.map((w) => w.name)).toEqual(['Nguyên liệu', 'Bao bì'])
+    expect(target.error).toBeNull()
+  })
+
+  it('reports a missing sub kind instead of letting the server answer 400 after submit', () => {
+    const noDefect = { ...SITE, subs: SITE.subs?.filter((w) => w.sub_kind !== 3) }
+    const target = resolveReceiptTarget(noDefect, 2)
+    expect(target.sub).toBeNull()
+    expect(target.error).toContain('Dego Cần Thơ chưa có kho con Lỗi')
+    expect(validateReceipt(values({ warehouseCode: 'DCT' }), SAME_UNIT, [noDefect], '2026-12-16', target.error)).toContain(
+      target.error,
+    )
+  })
+
+  it('treats a site with no subs at all as missing a usable sub', () => {
+    expect(resolveReceiptTarget({ ...SITE, subs: [] }, 1).error).toContain('chưa có kho con Dùng được')
+    expect(resolveReceiptTarget({ ...SITE, subs: undefined }, 1).error).toContain('chưa có kho con Dùng được')
+  })
+
+  it('leaves legacy warehouses (not yet split into three levels) as they are', () => {
+    const target = resolveReceiptTarget(WAREHOUSES[1], 2)
+    expect(target).toEqual({ sub: null, choices: [], error: null, ledgerWarehouse: WAREHOUSES[1] })
+    expect(resolveReceiptTarget(undefined, 1).ledgerWarehouse).toBeUndefined()
+  })
+})
+
+describe('defaultReceiptTarget', () => {
+  it('maps the sub code of the last receipt back to its site and keeps pending QC as the condition', () => {
+    const receipt = { doc_id: 1, doc_no: 'PN1', doc_date: '2026-12-10', status: 2, qty: 5, warehouse_code: 'DCT-CK' } as ReceivingReceipt
+    const it7 = item({ deliveries: [delivery({ receipts: [receipt], effective_warehouse_code: 'DCT-NL' })] })
+    expect(defaultReceiptTarget(it7, it7.deliveries[0], [SITE])).toEqual({ warehouseCode: 'DCT', condition: 4 })
+  })
+
+  it('never defaults to defect: a last receipt into the defect sub falls through to the delivery warehouse', () => {
+    const receipt = { doc_id: 1, doc_no: 'PN1', doc_date: '2026-12-10', status: 2, qty: 5, warehouse_code: 'DCT-LOI' } as ReceivingReceipt
+    const it7 = item({ deliveries: [delivery({ receipts: [receipt], effective_warehouse_code: 'DCT-BB' })] })
+    expect(defaultReceiptTarget(it7, it7.deliveries[0], [SITE])).toEqual({ warehouseCode: 'DCT', condition: 1 })
+  })
+
+  it('falls back to the first non-defect option with a normal condition when no code matches', () => {
+    const it7 = item({ warehouse_code: 'KHAC', deliveries: [delivery({ effective_warehouse_code: 'KHAC' })] })
+    expect(defaultReceiptTarget(it7, it7.deliveries[0], [SITE])).toEqual({ warehouseCode: 'DCT', condition: 1 })
+    expect(defaultReceiptTarget(it7, null, [])).toEqual({ warehouseCode: '', condition: 1 })
+  })
+})
+
+describe('site receipts', () => {
+  it('sends the condition only when the chosen warehouse is a site', () => {
+    const it7 = item()
+    expect(buildReceiptPayload(it7, values({ warehouseCode: 'DCT', condition: 2 }), SAME_UNIT, true)).toMatchObject({
+      warehouse_code: 'DCT',
+      condition: 2,
+    })
+    expect(buildReceiptPayload(it7, values({ condition: 2 }), SAME_UNIT)).not.toHaveProperty('condition')
+  })
+
+  it('finds a delivery warehouse code nested under a site, so the qc dialog reads the sub ledger flag', () => {
+    expect(findWarehouse('DCT-CK', [SITE])?.uses_stock_ledger).toBe(false)
+    expect(findWarehouse('DCT', [SITE])?.is_site).toBe(true)
+    expect(findWarehouse('  ', [SITE])).toBeUndefined()
+  })
+
+  it('offers no defect-sibling button for a site (the condition field replaces it)', () => {
+    expect(findDefectSibling('DCT', [SITE, sub({ id: 54, code: 'DCT-LOI', name: 'Lỗi', sub_kind: 3, is_defect: true, parent_id: 1 })])).toBeNull()
+  })
+
+  it('keeps the old defect-sibling button for legacy warehouses', () => {
+    expect(findDefectSibling('GCBD', WAREHOUSES)?.code).toBe('GCBD-LOI')
+  })
+
+  it('still resolves default codes for old callers', () => {
+    expect(defaultWarehouseCode(item({ warehouse_code: 'DCT-NL', deliveries: [] }), null, [SITE])).toBe('DCT')
+  })
+})
+
+describe('applyReceiptRoute (bao-CR-810: dòng ĐMH mang product_id)', () => {
+  const routed = (over: Partial<ReceiptRouteLine> = {}): ReceiptRouteLine => ({
+    index: 0,
+    product_id: 7,
+    warehouse_id: 52,
+    warehouse_code: 'DCT-BB',
+    warehouse_name: 'Bao bì',
+    sub_kind: 1,
+    uses_stock_ledger: true,
+    error: '',
+    ...over,
+  })
+
+  it('takes the exact sub the server picked among several usable ones, with the ledger flag the server sent', () => {
+    const target = applyReceiptRoute(resolveReceiptTarget(SITE, 1), SITE, routed({ uses_stock_ledger: false }))
+    expect(target.sub?.code).toBe('DCT-BB')
+    expect(target.choices).toHaveLength(1)
+    expect(target.ledgerWarehouse?.uses_stock_ledger).toBe(false)
+    expect(target.error).toBeNull()
+    expect(target.notice).toBeNull()
+  })
+
+  it('builds the sub from the reply when the site list does not carry it, and drops the guess error', () => {
+    const bare = { ...SITE, subs: [] }
+    const target = applyReceiptRoute(resolveReceiptTarget(bare, 1), bare, routed({ warehouse_id: 99, warehouse_name: 'Kho mới' }))
+    expect(target.sub).toMatchObject({ id: 99, name: 'Kho mới', parent_id: SITE.id })
+    expect(target.error).toBeNull()
+  })
+
+  it('falls back to the guess from subs and shows the failure without blocking when the call fails (403)', () => {
+    const guess = resolveReceiptTarget(SITE, 1)
+    const target = applyReceiptRoute(guess, SITE, null, 'Kho nhận không thuộc kho bạn được giao')
+    expect(target.choices.map((w) => w.name)).toEqual(['Nguyên liệu', 'Bao bì'])
+    expect(target.error).toBeNull()
+    expect(target.notice).toBe('Kho nhận không thuộc kho bạn được giao')
+  })
+
+  it('falls back on a line error and does not repeat a reason the guess already blocks on', () => {
+    const noDefect = { ...SITE, subs: SITE.subs?.filter((w) => w.sub_kind !== 3) }
+    const guess = resolveReceiptTarget(noDefect, 2)
+    const same = applyReceiptRoute(guess, noDefect, routed({ warehouse_id: null, error: guess.error ?? '' }))
+    expect(same.error).toBe(guess.error)
+    expect(same.notice).toBeNull()
+    const other = applyReceiptRoute(guess, noDefect, routed({ warehouse_id: null, error: '' }))
+    expect(other.notice).toBe('Máy không xếp được kho con')
+  })
+
+  it('keeps the guess without a note while waiting or without a product id, and leaves legacy warehouses alone', () => {
+    expect(applyReceiptRoute(resolveReceiptTarget(SITE, 1), SITE, undefined)).toMatchObject({ sub: null, notice: null })
+    const legacy = sub({ id: 2, code: 'GCBD', parent_id: 9 })
+    const kept = applyReceiptRoute(resolveReceiptTarget(legacy, 1), legacy, routed(), 'lỗi')
+    expect(kept.ledgerWarehouse?.code).toBe('GCBD')
+    expect(kept.notice).toBeNull()
   })
 })

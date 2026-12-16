@@ -291,6 +291,16 @@ def _store_one(db: Session, f: UploadFile, exts: set, max_mb: int, user_id: int)
     return sf
 
 
+def _shared_owner_id(db: Session, entity: str, entity_id: int) -> int:
+    """Bản ghi thật giữ đính kèm, SAU khi đã tra quyền trên bản ghi được gọi. Phiếu kho tách theo kho con dùng chung đính kèm
+    của phiếu gốc (bao-CR-810, plan 261216 mục 7 điểm 9); thực thể khác giữ nguyên."""
+    if entity != "stock_doc":
+        return entity_id
+    from app.modules.stock.receipt_split_service import attachment_owner_id
+
+    return attachment_owner_id(db, entity, entity_id)
+
+
 @router.get("")
 def list_attachments(
     entity: str = Query(...), entity_id: int = Query(...),
@@ -302,6 +312,7 @@ def list_attachments(
         _check_forum(db, user, entity_id, "read")
     else:
         _check(db, user, entity, "read", entity_id)
+        entity_id = _shared_owner_id(db, entity, entity_id)
     rows = (db.query(FileLink, StoredFile)
             .join(StoredFile, StoredFile.id == FileLink.file_id)
             .filter(FileLink.entity == entity, FileLink.entity_id == entity_id)
@@ -340,6 +351,7 @@ def upload(
     _deny_comment(entity)
     ensure_batch_ok(files)
     exts, max_mb = _check(db, user, entity, "manage", entity_id)
+    entity_id = _shared_owner_id(db, entity, entity_id)
     _block_version_in_approval(db, entity, entity_id)
     _block_leave_request_locked(db, entity, entity_id)
     _block_po_locked_by_pr_return(db, entity, entity_id)
@@ -382,6 +394,7 @@ def register_files(data: RegisterIn, db: Session = Depends(get_db), user=Depends
     """Gắn các file ĐÃ upload (theo file_id) vào 1 record — khi record vừa có id."""
     _deny_comment(data.entity)
     _check(db, user, data.entity, "manage", data.entity_id)
+    data.entity_id = _shared_owner_id(db, data.entity, data.entity_id)
     _block_version_in_approval(db, data.entity, data.entity_id)
     _block_leave_request_locked(db, data.entity, data.entity_id)
     _block_po_locked_by_pr_return(db, data.entity, data.entity_id)

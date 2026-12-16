@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import record
 from app.core.auth import get_perm_profile
+from app.core.product_codes import StockCondition
 from app.core.scoping import scope_condition
 from app.core.stock_codes import (DeliverySource, PoSyncMode, ReceiptDeltaState, ReceiptState, StockDocStatus,
                                   StockDocType, StockSourceType)
@@ -229,24 +230,79 @@ def _receivable(w: Warehouse, warehouses: dict[int, Warehouse]) -> bool:
     return not purchase_receipt_block(w, warehouses.get)
 
 
-def warehouse_row(access: Access, w: Warehouse) -> dict:
+def warehouse_row(access: Access, w: Warehouse, subs: list[Warehouse] | None = None) -> dict:
     """Một kho cho ô chọn / bộ lọc màn nhận hàng; `parent_name` là tên kho vật lý (cha) để ghi *Kho vật lý › Kho con*,
-    kho không có cha thì chuỗi rỗng."""
+    kho không có cha thì chuỗi rỗng.
+
+    Kho vật lý (plan 261216 mục 7 điểm 4, `subs` có giá trị): `is_site` true, `subs` là các kho con nhận được hàng mua (cùng dạng,
+    không lồng), `uses_stock_ledger` true khi có kho con bật sổ. Máy chọn kho con theo mã và ô *Tình trạng* lúc ghi."""
     parent = access.warehouses.get(w.parent_id) if w.parent_id else None
-    return {"id": w.id, "code": w.code, "name": w.name, "is_defect": bool(w.is_defect), "parent_id": w.parent_id,
-            "parent_name": parent.name if parent else "", "uses_stock_ledger": bool(w.uses_stock_ledger),
-            "company_id": w.company_id}
+    row = {"id": w.id, "code": w.code, "name": w.name, "is_defect": bool(w.is_defect), "parent_id": w.parent_id,
+           "parent_name": parent.name if parent else "", "uses_stock_ledger": bool(w.uses_stock_ledger),
+           "company_id": w.company_id, "is_site": subs is not None, "sub_kind": int(w.sub_kind or 0), "subs": []}
+    if subs is not None:
+        row["subs"] = [warehouse_row(access, sub) for sub in subs]
+        row["uses_stock_ledger"] = any(sub.uses_stock_ledger for sub in subs)
+    return row
 
 
-def allowed_warehouses(access: Access, view: PoView) -> list[Warehouse]:
-    """Kho nhận chọn được: kho mình theo công ty của đơn; người ghi theo phạm vi thì mọi kho thường đang dùng không ghi công ty
-    hoặc cùng công ty với đơn. Cả hai chỉ lấy kho nhận được hàng mua (`_receivable`)."""
+def allowed_targets(access: Access, view: PoView) -> list[Warehouse]:
+    """Kho (kho con) thật sự nhận hàng: kho mình theo công ty của đơn; người ghi theo phạm vi thì mọi kho thường đang dùng không
+    ghi công ty hoặc cùng công ty với đơn. Cả hai chỉ lấy kho nhận được hàng mua (`_receivable`)."""
     rows = {i: access.warehouses[i] for i in view.mine if i in access.warehouses and _receivable(access.warehouses[i], access.warehouses)}
     if view.scope_write:
         company_id = int(view.po.company_id or 0)
         rows.update({w.id: w for w in access.warehouses.values() if _receivable(w, access.warehouses)
                      and (not w.company_id or not company_id or int(w.company_id) == company_id)})
     return sorted(rows.values(), key=lambda w: (w.code or ""))
+
+
+def _site_of(access: Access, w: Warehouse) -> Warehouse | None:
+    from app.modules.stock.warehouse_tree import is_physical_site
+
+    parent = access.warehouses.get(w.parent_id) if w.parent_id else None
+    return parent if is_physical_site(parent) else None
+
+
+def allowed_warehouses(access: Access, view: PoView) -> list[tuple[Warehouse, list[Warehouse] | None]]:
+    """Ô *Kho nhận* (plan 261216 mục 7 điểm 4): kho vật lý có ít nhất một kho con nhận được (kèm các kho con đó), và kho cũ
+    chưa xếp cây (không có kho vật lý cha) như trước (`None` ở chỗ kho con)."""
+    sites: dict[int, tuple[Warehouse, list[Warehouse]]] = {}
+    legacy: list[Warehouse] = []
+    for w in allowed_targets(access, view):
+        site = _site_of(access, w)
+        if site is None:
+            legacy.append(w)
+        else:
+            sites.setdefault(site.id, (site, []))[1].append(w)
+    rows = [(site, sorted(subs, key=lambda s: (int(s.sort_order or 0), s.code or ""))) for site, subs in sites.values()]
+    rows += [(w, None) for w in legacy]
+    return sorted(rows, key=lambda r: (r[0].code or ""))
+
+
+def resolve_receipt_warehouse(db: Session, access: Access, warehouse: Warehouse | None, item: POItem,
+                              condition: int | None) -> tuple[Warehouse | None, Warehouse | None]:
+    """Đổi ô *Kho nhận* sang kho con TRƯỚC mọi bước kiểm (plan 261216 mục 7 điểm 4: kho vật lý mang cờ cũ `is_group`,
+    `uses_stock_ledger` = 0). Trả (kho con nhận hàng, kho con Dùng được ghi lên lần giao mới).
+
+    Kho vật lý: `route_receipt_line` theo mã của dòng ĐMH và tình trạng. Kho con (giao diện cũ): giữ đúng kho con; có gửi tình
+    trạng khác Bình thường thì xếp lại trong kho vật lý cha. Kho khác: giữ nguyên. Thiếu kho con cần: 400."""
+    from app.modules.stock.warehouse_tree import is_physical_site, route_receipt_line
+
+    if warehouse is None:
+        return None, None
+    site = warehouse if is_physical_site(warehouse) else None
+    if site is None and condition is not None and int(condition) != int(StockCondition.NORMAL):
+        site = _site_of(access, warehouse)
+    if site is None:
+        return warehouse, None
+    product = db.query(Product).filter(Product.code == item.product_code).first()
+    target = route_receipt_line(db, site.id, product, condition)
+    try:
+        normal = route_receipt_line(db, site.id, product, None)
+    except HTTPException:
+        normal = None
+    return target, normal
 
 
 # ── Danh sách (mục 5.1) ──────────────────────────────────────────────────────────────────────────────
@@ -407,7 +463,7 @@ def _check_receipt_input(db: Session, access: Access, view: PoView, item: POItem
 
         #  L7, bản rà vòng 3 N11: *Kho vật lý › Kho con*
         raise HTTPException(400, purchase_receipt_message(block, warehouse_label(db, warehouse)))
-    if warehouse.id not in {w.id for w in allowed_warehouses(access, view)}:
+    if warehouse.id not in {w.id for w in allowed_targets(access, view)}:
         #  Cả người ghi theo phạm vi: chỉ kho thường cùng công ty với đơn hoặc kho không ghi công ty (mục 6.3).
         raise HTTPException(400, f"Kho {warehouse.code} không thuộc kho bạn được giao hoặc khác công ty của đơn")
     if qty <= 0:
@@ -439,6 +495,7 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
     qty = _dec(data.qty)
     when = data.receipt_date or vn_today()
     try:
+        warehouse, normal_sub = resolve_receipt_warehouse(db, access, warehouse, item, getattr(data, "condition", None))
         _check_receipt_input(db, access, view, item, delivery, warehouse, qty, when)
     except HTTPException:
         db.rollback()
@@ -467,7 +524,7 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
         db.rollback()
         raise HTTPException(400, QTY_TOO_LARGE)
     if delivery is None:
-        normal = po_receipt_sync.normal_warehouse_of(db, warehouse)
+        normal = normal_sub or po_receipt_sync.normal_warehouse_of(db, warehouse)
         delivery = PODelivery(po_id=po.id, po_item_id=item.id, delivery_no=_next_delivery_no(db, item.id),
                               warehouse_code=(normal.code if normal else warehouse.code), ship_qty=0, received_qty=0,
                               created_source=int(DeliverySource.WAREHOUSE), created_by=user.id, updated_by=user.id)

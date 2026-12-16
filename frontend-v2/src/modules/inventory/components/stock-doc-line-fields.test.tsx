@@ -6,7 +6,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { STOCK_DOC_TYPE_CODE } from '@/shared/constants/statuses'
 import type { ProductBrandOption } from '../api/stock-catalog-api'
 import { emptyLine, type LineStockView } from '../utils/stock-doc-form'
-import { getStockDocLineLayout, renderStockDocLineField, type StockDocLineFieldContext } from './stock-doc-line-fields'
+import type { ReceiptRouteLine } from '../types/stock-doc'
+import {
+  buildStockDocLineColumns,
+  getStockDocLineLayout,
+  renderStockDocLineField,
+  type StockDocLineFieldContext,
+} from './stock-doc-line-fields'
 
 vi.mock('@/core/api', () => ({
   apiGet: vi.fn(() => Promise.resolve({ items: [], total: 0 })),
@@ -255,5 +261,98 @@ describe('brand cell under the new brand rule (product brand, else DEGO)', () =>
     expect(select).toHaveTextContent('Giữ thương hiệu nguồn')
     await user.click(select)
     expect(await screen.findByRole('option', { name: 'Giữ thương hiệu nguồn' })).toBeInTheDocument()
+  })
+})
+
+describe('receipt placed at a physical site (bao-CR-810, plan 261216)', () => {
+  function renderRouted(
+    key: string,
+    line: ReturnType<typeof emptyLine>,
+    route?: ReceiptRouteLine,
+    docType: number = STOCK_DOC_TYPE_CODE.RECEIPT,
+    routing = true,
+  ) {
+    const update = vi.fn()
+    const layout = getStockDocLineLayout(docType, [line], true, false, false, false, true)
+    const ctx: StockDocLineFieldContext = {
+      layout,
+      editable: true,
+      brands: [],
+      units: [],
+      rowLabel: 'dòng 1',
+      entryOpen: false,
+      onOpenEntry: vi.fn(),
+      onCloseEntry: vi.fn(),
+      update,
+      route,
+      routing,
+    }
+    render(<QueryClientProvider client={new QueryClient()}>{renderStockDocLineField(key, line, ctx)}</QueryClientProvider>)
+    return { update, layout }
+  }
+  const NL: ReceiptRouteLine = {
+    index: 0,
+    product_id: 7,
+    warehouse_id: 11,
+    warehouse_code: 'DCT-NL',
+    warehouse_name: 'Nguyên liệu',
+    sub_kind: 1,
+    uses_stock_ledger: true,
+    error: '',
+  }
+  const picked = emptyLine({ product_id: 7, product_code: 'NL0012' })
+
+  it('adds the read-only Vào kho con column right after Tình trạng, only for receipts', () => {
+    const keys = buildStockDocLineColumns(getStockDocLineLayout(STOCK_DOC_TYPE_CODE.RECEIPT, [], true, false, false, false, true)).map(
+      (c) => c.key,
+    )
+    expect(keys.slice(keys.indexOf('condition'), keys.indexOf('condition') + 2)).toEqual(['condition', 'target_sub'])
+    for (const docType of [STOCK_DOC_TYPE_CODE.ISSUE, STOCK_DOC_TYPE_CODE.TRANSFER, STOCK_DOC_TYPE_CODE.ADJUSTMENT]) {
+      const other = buildStockDocLineColumns(getStockDocLineLayout(docType, [], true, false, false, false, true)).map((c) => c.key)
+      expect(other).not.toContain('target_sub')
+    }
+    expect(buildStockDocLineColumns(getStockDocLineLayout(STOCK_DOC_TYPE_CODE.RECEIPT, [], true, false)).map((c) => c.key)).not.toContain(
+      'target_sub',
+    )
+  })
+
+  it('shows the sub the server picked', () => {
+    renderRouted('target_sub', picked, NL)
+    expect(screen.getByText('Nguyên liệu')).toBeInTheDocument()
+  })
+
+  it('shows the server error in red on the line itself when the site lacks the needed sub', () => {
+    renderRouted('target_sub', picked, { ...NL, warehouse_id: null, warehouse_name: '', error: 'Kho Dego Cần Thơ chưa có kho con Lỗi' })
+    expect(screen.getByRole('alert')).toHaveTextContent('Kho Dego Cần Thơ chưa có kho con Lỗi')
+  })
+
+  it('reads Đang xếp while waiting, and nothing before a product is picked', () => {
+    renderRouted('target_sub', picked)
+    expect(screen.getByText('Đang xếp')).toBeInTheDocument()
+    const { container } = render(<>{renderStockDocLineField('target_sub', emptyLine(), {} as StockDocLineFieldContext)}</>)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('shows a dash, not Đang xếp forever, when the screen cannot ask the server (no stock_doc.create)', () => {
+    renderRouted('target_sub', picked, undefined, STOCK_DOC_TYPE_CODE.RECEIPT, false)
+    expect(screen.getByText('—')).toBeInTheDocument()
+    expect(screen.queryByText('Đang xếp')).toBeNull()
+  })
+
+  it('offers only Dùng được, Chờ kiểm, Lỗi in the condition select (no Thu hồi, no Hủy) and sends the code picked', async () => {
+    const user = userEvent.setup()
+    const { update } = renderRouted('condition', picked)
+    await user.click(screen.getByRole('combobox', { name: 'Tình trạng dòng 1' }))
+    const options = await screen.findAllByRole('option')
+    expect(options.map((o) => o.textContent)).toEqual(['Dùng được', 'Chờ kiểm', 'Lỗi'])
+    await user.click(screen.getByRole('option', { name: 'Lỗi' }))
+    expect(update).toHaveBeenCalledWith({ condition: 2 })
+  })
+
+  it('keeps all four conditions for a receipt at a legacy warehouse', async () => {
+    const user = userEvent.setup()
+    renderCell('condition', picked)
+    await user.click(screen.getByRole('combobox', { name: 'Tình trạng dòng 1' }))
+    expect((await screen.findAllByRole('option')).length).toBe(4)
   })
 })

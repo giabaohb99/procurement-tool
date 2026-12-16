@@ -9,6 +9,7 @@ Phiếu kho **xác nhận trước, duyệt sau**: kết cục duyệt không đ
 | Phiếu nhận, phiếu hao hụt của chuyến | không phiên riêng; dùng phiên của phiếu gửi | |
 | Phiếu nhập, xuất, điều chỉnh, chuyển thường, chuyển dạng hủy | mỗi phiếu một phiên | phiếu được xác nhận |
 | Ghi nhận nội bộ (mã 1), phiếu hủy | không | |
+| Phiếu nhập tách theo kho con (plan 261216 mục 7 điểm 8) | một phiên gắn vào phiếu gốc; phiếu con dùng phiên đó | phiếu gốc được xác nhận |
 
 Mở phiên và đóng phiên chạy SAU khi giao dịch phiếu đã commit, lỗi chỉ ghi log: duyệt hỏng không làm hỏng phiếu; khối
 `review` trả `can_restart` để người dùng bấm *Gửi kiểm duyệt lại*.
@@ -38,6 +39,7 @@ NO_FLOW = "Không luồng duyệt nào khớp phiếu này"
 NOT_POSTED = "Phiếu chưa xác nhận hoặc đã hủy"
 NO_SESSION_KIND = "Phiếu ghi nhận nội bộ và phiếu hủy không vào luồng duyệt"
 USE_SEND_DOC = "Phiếu nhận, phiếu hao hụt dùng phiên duyệt của phiếu gửi"
+USE_GROUP_ROOT = "Phiếu tách theo kho con dùng phiên duyệt của phiếu gốc"
 TRIP_OPEN = "Chuyến hàng chưa nhận xong; duyệt mở khi mọi dòng đã nhận hoặc hao hụt"
 ALREADY_DONE = "Phiếu đã có phiên duyệt kết thúc và dữ liệu chưa đổi sau đó"
 NO_RETURN = "Phiếu kho không có bước trả lại; dùng Từ chối hoặc Ghi ý kiến"
@@ -58,9 +60,9 @@ def _site_id(db: Session, warehouse_id: int | None) -> int:
     return int(site.id if site is not None else warehouse_id)
 
 
-def _total_amount(db: Session, doc_id: int) -> float:
-    """Tổng tiền phiếu = tổng trị tuyệt đối thành tiền các dòng (máy tính, người dùng không gửi)."""
-    amounts = db.query(StockDocLine.amount).filter(StockDocLine.doc_id == doc_id).all()
+def _total_amount(db: Session, doc_ids: list[int]) -> float:
+    """Tổng tiền phiếu = tổng trị tuyệt đối thành tiền các dòng (máy tính, người dùng không gửi). Nhóm phiếu nhập: cả nhóm."""
+    amounts = db.query(StockDocLine.amount).filter(StockDocLine.doc_id.in_(doc_ids)).all()
     return float(sum(abs(a) for (a,) in amounts if a is not None))
 
 
@@ -69,7 +71,12 @@ def entity_context(db: Session, doc: StockDoc) -> dict:
 
     `warehouse_id` là KHO VẬT LÝ của kho đi (luồng khai theo kho vật lý); `sub_warehouse_id` là kho con của phiếu;
     `to_warehouse_id` là kho vật lý nhận (phiếu gửi: kho đến của chuyến), 0 khi không chuyển. Giá trị là số đơn (điều kiện
-    `in` so theo chuỗi)."""
+    `in` so theo chuỗi).
+
+    Nhóm phiếu nhập tách theo kho con (plan 261216 mục 7 điểm 8): `total_amount` cộng cả nhóm; `sub_warehouse_id` là kho con của
+    phiếu gốc (điều kiện chỉ so một giá trị; luồng khai theo kho con của phiếu con thì không khớp, giới hạn đã biết)."""
+    from .receipt_split_service import group_doc_ids
+
     to_id = doc.dest_warehouse_id or doc.to_warehouse_id
     return {
         "id": doc.id,
@@ -81,16 +88,21 @@ def entity_context(db: Session, doc: StockDoc) -> dict:
         "sub_warehouse_id": int(doc.warehouse_id or 0),
         "to_warehouse_id": _site_id(db, to_id),
         "source_type": int(doc.source_type or 0),
-        "total_amount": _total_amount(db, doc.id),
+        "total_amount": _total_amount(db, group_doc_ids(db, doc)),
     }
 
 
 # ── Phiếu nào mang phiên ───────────────────────────────────────────────────────────────────────────────────────────────
 
 def review_target(db: Session, doc: StockDoc) -> StockDoc:
-    """Phiếu mang phiên duyệt: phiếu nhận / phiếu hao hụt của chuyến → phiếu gửi; phiếu khác → chính nó."""
+    """Phiếu mang phiên duyệt: phiếu nhận / phiếu hao hụt của chuyến → phiếu gửi; phiếu tách theo kho con → phiếu gốc của nhóm;
+    phiếu khác → chính nó."""
     from .print_service import send_of
 
+    if doc.group_doc_id:
+        root = db.get(StockDoc, doc.group_doc_id)
+        if root is not None:
+            return root
     return send_of(db, doc) or doc
 
 
@@ -109,6 +121,8 @@ def _ineligible(db: Session, doc: StockDoc) -> str | None:
         return NOT_POSTED
     if doc.reverses_doc_id or int(doc.transfer_kind or 0) == int(TransferKind.INTERNAL):
         return NO_SESSION_KIND
+    if doc.group_doc_id:
+        return USE_GROUP_ROOT
     if is_receive_made(db, doc):
         return USE_SEND_DOC
     if is_send_doc(doc) and not trip_finished(db, doc):
@@ -222,8 +236,12 @@ def close_review(db: Session, doc_id: int, reason: str, actor_user_id: int):
         if instance is None:
             return None
         number = doc.doc_no or doc.code
-        text = (f"Phiếu kho đã hủy: {number}, lý do {(reason or '').strip()}" if target.id == doc.id
-                else f"Chuyến mở lại do hủy phiếu {number}")
+        if target.id == doc.id:
+            text = f"Phiếu kho đã hủy: {number}, lý do {(reason or '').strip()}"
+        elif doc.group_doc_id:
+            text = f"Nhóm phiếu nhập đã hủy theo phiếu {number}, lý do {(reason or '').strip()}"
+        else:
+            text = f"Chuyến mở lại do hủy phiếu {number}"
         return action_service.close_by_source(db, instance, text[:500], actor_user_id)
     except Exception:
         db.rollback()
@@ -240,8 +258,10 @@ def review_block(db: Session, doc: StockDoc, user) -> dict | None:
     ineligible = _ineligible(db, target)
     if latest is None and ineligible in (NOT_POSTED, NO_SESSION_KIND):
         return None
+    in_group = bool(doc.group_doc_id) and target.id == doc.group_doc_id
     block = {"instance_id": latest.id if latest else None, "state": int(latest.status) if latest else None,
-             "send_doc_id": target.id if target.id != doc.id else None,
+             "send_doc_id": target.id if target.id != doc.id and not in_group else None,
+             "group_root_id": target.id if in_group else None,
              "can_restart": False, "my_task_id": None, "changed_after_approval": False}
     if latest is not None and int(latest.status) in INSTANCE_OPEN_STATUSES:
         employee_id = getattr(user, "employee_id", None) or 0

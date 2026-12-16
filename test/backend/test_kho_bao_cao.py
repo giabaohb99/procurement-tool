@@ -1,4 +1,4 @@
-"""bao-CR-810 — Kho sản xuất, bước L7: chín báo cáo kho (KB02, KB03, KB05..KB08, KB12..KB14) qua đường API chung.
+"""bao-CR-810 — Kho sản xuất, bước L7: báo cáo kho (KB02, KB03, KB05..KB08, KB12..KB16) qua đường API chung.
 
 Số mong đợi tính tay từ các phiếu dựng trong từng bài. Thiết kế: `doc/erp/kho/tai-lieu-ky-thuat/02-bao-cao-va-bo-loc.md`.
 """
@@ -42,7 +42,8 @@ def test_danh_sach_bao_cao_va_o_loc_bat_buoc(db, world, client_as):
     _env(db, world)
     client = _client(world, client_as)
     items = client.get("/api/stock/reports").json()["data"]["items"]
-    assert [r["code"] for r in items] == ["KB02", "KB03", "KB05", "KB06", "KB07", "KB08", "KB12", "KB13", "KB14"]
+    assert [r["code"] for r in items] == ["KB02", "KB03", "KB05", "KB06", "KB07", "KB08", "KB12", "KB13", "KB14", "KB15",
+                                          "KB16"]
     kb02 = items[0]
     assert kb02["filters"][0]["key"] == "date_from" and kb02["filters"][0]["required"]
     kb13 = next(r for r in items if r["code"] == "KB13")
@@ -94,10 +95,17 @@ def test_kb03_xuat_nhap_ton_theo_ky(env_kb, client_as, world):
     assert post(env, chuyen).posted
     dieu_chinh = make_doc(env, 4, "DC_KIEM_KE", [{"qty": "-5"}], doc_date=days_ago(2))
     assert post(env, dieu_chinh).posted
-    receipt(env, 7, 1000, line={"condition": 2}, doc_date=days_ago(2))           # hàng lỗi: không vào mặc định
+    receipt(env, 7, 1000, line={"condition": 2}, doc_date=days_ago(2))           # hàng lỗi: dòng riêng ở mặc định
     client = _client(world, client_as)
 
-    rows = {(r["warehouse_name"], r["product_code"]): r for r in _report(client, "KB03", date_from=str(days_ago(10)))["items"]}
+    #  Plan 261216 mục 3.2 (16/12/2026): mặc định đổi từ *Dùng được* sang *mọi tình trạng, tách riêng* (kế toán cần giá trị sổ
+    #  sách gồm cả hàng lỗi, hàng chờ hủy), nên dòng tách theo tình trạng và khóa của bài thêm cột tình trạng.
+    data = _report(client, "KB03", date_from=str(days_ago(10)))
+    assert "condition_label" in {c["key"] for c in data["columns"]}
+    rows = {(r["warehouse_name"], r["product_code"], r["condition_label"]): r for r in data["items"]}
+    assert (_n(rows[("Hà Long", "CHT9001", "Lỗi")]["in_other_qty"]), _n(rows[("Hà Long", "CHT9001", "Lỗi")]["closing_qty"])) \
+        == (D("7"), D("7"))
+    rows = {(k[0], k[1]): r for k, r in rows.items() if k[2] == "Dùng được"}
     hl = rows[("Hà Long", "CHT9001")]
     got = {k: _n(hl[f"{k}_qty"]) for k in ("opening", "in_purchase", "in_other", "out_production", "out_other", "loss",
                                             "transfer_in", "transfer_out", "adjust", "closing")}
@@ -107,8 +115,8 @@ def test_kb03_xuat_nhap_ton_theo_ky(env_kb, client_as, world):
     assert _n(hl["closing_value"]) == D("100000")
     bs = rows[("Basel", "CHT9001")]
     assert (_n(bs["opening_qty"]), _n(bs["transfer_in_qty"]), _n(bs["closing_qty"])) == (D("10"), D("20"), D("30"))
-    #  Gộp theo mã: chuyển giữa hai kho vào bằng ra.
-    merged = _report(client, "KB03", date_from=str(days_ago(10)), group_by="product")["items"]
+    #  Gộp theo mã: chuyển giữa hai kho vào bằng ra. Chọn riêng *Dùng được* để số không lẫn hàng lỗi.
+    merged = _report(client, "KB03", date_from=str(days_ago(10)), group_by="product", condition_view="1")["items"]
     one = next(r for r in merged if r["product_code"] == "CHT9001")
     assert _n(one["transfer_in_qty"]) == _n(one["transfer_out_qty"]) == D("20") and _n(one["closing_qty"]) == D("130")
     #  Xem riêng hàng lỗi.
@@ -116,31 +124,22 @@ def test_kb03_xuat_nhap_ton_theo_ky(env_kb, client_as, world):
     assert [(_n(r["in_other_qty"]), _n(r["closing_qty"])) for r in defect] == [(D("7"), D("7"))]
 
 
-def test_kb06_de_xuat_dat_lam_tron_theo_luong_dat_toi_thieu_va_tru_dang_dat(env_kb, client_as, world):
-    from app.modules.purchase_order.model import POItem, PurchaseOrder
+def test_kb06_muc_o_kho_cu_chua_xep_khong_tinh_va_bao_lai(env_kb, client_as, world):
+    """Plan 261216 mục 3.1: KB06 (*Cần đặt thêm*) dựng trên bảng tồn của màn Kho vật lý / Kho tổng, nên chỉ đọc mức đặt ở kho vật
+    lý hoặc Kho tổng. Bài cũ (đề xuất đặt ở kho cũ chưa xếp ba cấp) thay bằng bài này; số của KB06 kiểm ở
+    `test_bao_cao_kho_cum_d_cr810.py`."""
     from app.modules.stock.model import StockLevel
 
     env = env_kb
     receipt(env, 30, 1000)
     env.db.add(StockLevel(warehouse_id=env.kho.id, product_id=env.chai.id, product_code=env.chai.code, min_qty=D("100"),
                           moq=D("25")))
-    env.db.add(StockLevel(warehouse_id=env.kho.id, product_id=env.nhan.id, product_code=env.nhan.code, min_qty=D("5"), moq=0))
-    po = PurchaseOrder(code="DMH1", status="approved", order_date=date.today())
-    env.db.add(po)
-    env.db.flush()
-    env.db.add(POItem(po_id=po.id, product_code="CHT9001", product_name="x", warehouse_code="HL", qty_remaining=D("20"),
-                      progress_status="ordered"))
     env.db.commit()
-    client = _client(world, client_as)
-    rows = _report(client, "KB06")["items"]
-    chai = next(r for r in rows if r["product_code"] == "CHT9001")
-    #  100 − 30 − 20 = 50 → làm tròn theo 25 → 50.
-    assert (_n(chai["stock_qty"]), _n(chai["on_order"]), _n(chai["suggest"])) == (D("30"), D("20"), D("50"))
-    nhan = next(r for r in rows if r["product_code"] == "NHD9001")
-    assert _n(nhan["suggest"]) == D("5")                                     # lượng đặt tối thiểu 0: đặt đúng phần thiếu
-    receipt(env, 100, 1000, line={"product_id": env.nhan.id})
-    assert [r["product_code"] for r in _report(client, "KB06")["items"]] == ["CHT9001"]     # chỉ dòng cần đặt
-    assert len(_report(client, "KB06", only_need=0)["items"]) == 2
+    data = _report(_client(world, client_as), "KB06")
+    assert data["items"] == []
+    assert any("kho con hoặc kho cũ chưa xếp" in n for n in data["notes"])
+    assert [c["key"] for c in data["columns"]][:6] == ["warehouse_name", "product_code", "product_name", "unit_name",
+                                                       "brand_name", "min_qty"]
 
 
 def test_kb07_tuoi_ton_nhom_va_chi_phi_luu_kho(env_kb, client_as, world, monkeypatch):
@@ -241,7 +240,7 @@ def test_kb13_so_tong_kho_tong_va_dong_kiem(env_kb, client_as, world):
     env.db.commit()
     receipt(env, 100, 1000, doc_date=days_ago(5))
     gui = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "30", "to_brand_id": env.ida.id, "to_condition": 1}],
-                   to_warehouse_id=di_duong.id, dest_warehouse_id=env.kho_2.id, doc_date=days_ago(4))
+                   to_warehouse_id=di_duong.id, doc_date=days_ago(4))    # kho cũ chưa xếp: chọn tay kho đi đường, một bước
     assert post(env, gui).posted
     client = _client(world, client_as)
     data = _report(client, "KB13", warehouse_id=tong.id, date_from=str(days_ago(10)))

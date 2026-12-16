@@ -9,7 +9,7 @@ import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/utils/cn'
 import { formatQuantity } from '@/shared/utils/format-money'
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
-import type { StockDocLineDraft } from '../types/stock-doc'
+import type { ReceiptRouteLine, StockDocLineDraft } from '../types/stock-doc'
 import { effectiveQty, formatStockQty, HIDDEN_STOCK_HINT, hidesStock, type LineStockView } from '../utils/stock-doc-form'
 import {
   buildStockDocLineColumns,
@@ -40,6 +40,10 @@ interface StockDocLinesTableProps {
   hideBook?: boolean
   /** D18: người xem không được xem giá của phiếu, bỏ mọi cột tiền kể cả khi đang sửa. */
   hideMoney?: boolean
+  /** Phiếu nhập nháp ở kho vật lý (plan 261216): ô tình trạng ba mục, cột chỉ xem *Vào kho con*. */
+  routeBySite?: boolean
+  /** Kho con máy xếp theo khóa dòng (`receipt-route`), dùng khi `routeBySite`. Vắng: màn không hỏi máy (thiếu quyền), ô hiện gạch ngang. */
+  routes?: ReadonlyMap<string, ReceiptRouteLine>
 }
 
 /**
@@ -66,15 +70,18 @@ export function StockDocLinesTable({
   stockByLine,
   hideBook = false,
   hideMoney = false,
+  routeBySite = false,
+  routes,
 }: StockDocLinesTableProps) {
   const asCards = useIsMobile()
-  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook, hideMoney)
+  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook, hideMoney, routeBySite)
   const stockOf = (line: StockDocLineDraft) => (line.id && !layout.hideBook ? stockByLine.get(line.id) : undefined)
   //  Dòng đang mở phần *nhập theo đơn vị khác* (chưa gõ gì). Dòng đã có đơn vị giao dịch thì luôn mở.
   const [entryOpen, setEntryOpen] = useState<ReadonlySet<string>>(() => new Set())
 
   const { receipt, transfer, withCost, showMoney, showExpense, signed, countMode } = layout
   const blind = layout.hideBook
+  const routed = Boolean(layout.routeBySite)
   const columns = useMemo<LinesTableColumn[]>(() => {
     const cols: LinesTableColumn[] = [
       { key: 'no', header: '#', width: 52, minWidth: 44, hideable: false, defaultPinned: true, align: 'center' },
@@ -88,11 +95,12 @@ export function StockDocLinesTable({
         saleLine,
         countMode,
         hideBook: blind,
+        routeBySite: routed,
       }),
     ]
     cols.push({ key: 'actions', header: 'Hành động', width: editable ? 96 : 64, align: 'center', hideable: false })
     return cols
-  }, [receipt, transfer, withCost, showMoney, showExpense, signed, editable, saleLine, countMode, blind])
+  }, [receipt, transfer, withCost, showMoney, showExpense, signed, editable, saleLine, countMode, blind, routed])
 
   const update = (index: number, patch: Partial<StockDocLineDraft>) =>
     onChange(lines.map((line, i) => (i === index ? { ...line, ...patch } : line)))
@@ -142,6 +150,8 @@ export function StockDocLinesTable({
       units,
       stock: stockOf(line),
       rowLabel,
+      route: routes?.get(line.key),
+      routing: routes !== undefined,
       entryOpen: isLineEntryOpen(line, entryOpen.has(line.key)),
       onOpenEntry: () => setEntryOpen((current) => new Set(current).add(line.key)),
       onCloseEntry: () =>
@@ -179,6 +189,7 @@ export function StockDocLinesTable({
                 brands={brands}
                 emptyBrandLabel={getEmptyBrandLabel(receipt, editable)}
                 stock={stockOf(line)}
+                target={routed && routes && line.product_id ? routeText(routes.get(line.key)) : undefined}
                 onOpen={() => onOpenLine(index)}
               />
             </li>
@@ -213,6 +224,8 @@ interface StockDocLineCardProps {
   /** Chữ khi dòng chưa có thương hiệu: gợi ý *Theo mã* chỉ ở phiếu nhập đang sửa, còn lại *Chưa có thương hiệu*. */
   emptyBrandLabel: string
   stock?: LineStockView
+  /** Phiếu nhập ở kho vật lý: chữ *Vào kho con* của dòng. */
+  target?: { text: string; error: boolean }
   onOpen: () => void
 }
 
@@ -220,7 +233,7 @@ interface StockDocLineCardProps {
  * Một dòng phiếu ở khổ điện thoại: mã, tên, số lượng, thương hiệu, tình trạng; bấm cả thẻ mở hộp chi tiết (sửa ở đó).
  * Ruột thẻ dựng bằng `<span>`: nội dung của `<button>` chỉ được là chữ / phần tử dòng.
  */
-function StockDocLineCard({ line, index, brands, emptyBrandLabel, stock, onOpen }: StockDocLineCardProps) {
+function StockDocLineCard({ line, index, brands, emptyBrandLabel, stock, target, onOpen }: StockDocLineCardProps) {
   const brand = formatLineBrand(brands, line.brand_id, emptyBrandLabel)
   return (
     <button
@@ -237,6 +250,9 @@ function StockDocLineCard({ line, index, brands, emptyBrandLabel, stock, onOpen 
           {line.product_code && <span aria-hidden="true"> · </span>}
           {brand} · {labelOf(STOCK_CONDITION, String(line.condition))}
         </span>
+        {target && (
+          <span className={cn('block text-xs', target.error ? 'text-destructive' : 'text-muted-foreground')}>{target.text}</span>
+        )}
         {stock && (
           <span
             className={cn('block text-xs tabular-nums', stock.shortage > 0 ? 'text-destructive' : 'text-muted-foreground')}
@@ -257,4 +273,11 @@ function StockDocLineCard({ line, index, brands, emptyBrandLabel, stock, onOpen 
       </span>
     </button>
   )
+}
+
+/** Chữ *Vào kho con* ở thẻ dòng trên điện thoại. */
+function routeText(route: ReceiptRouteLine | undefined): { text: string; error: boolean } {
+  if (!route) return { text: 'Vào kho con: đang xếp', error: false }
+  if (route.error || route.warehouse_id === null) return { text: route.error || 'Máy không xếp được kho con', error: true }
+  return { text: `Vào kho con: ${route.warehouse_name}`, error: false }
 }

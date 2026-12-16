@@ -180,8 +180,62 @@ class StockDocCancel(BaseModel):
 
 
 class NewDeliveryIn(BaseModel):
-    """*Lần nhận mới* từ ô chọn *Theo ĐMH* của phiếu kho (bao-CR-810): kho của phiếu."""
+    """*Lần nhận mới* từ ô chọn *Theo ĐMH* của phiếu kho (bao-CR-810): kho của phiếu (kho vật lý hoặc kho con)."""
     warehouse_id: RefId
+
+
+# ════════════════ Nhập kho tự xếp vào kho con (bao-CR-810, plan 261216 mục 2) ════════════════
+
+class ReceiptRouteLineIn(BaseModel):
+    """Một dòng hỏi kho con: mã, tình trạng (`StockCondition`), chủ hàng (`StockOwner`, trống là của mình)."""
+
+    product_id: RefId
+    condition: int = Field(1, ge=1, le=4)
+    owner_type: int = Field(1, ge=1, le=3)
+
+
+class ReceiptRouteIn(BaseModel):
+    """`POST /api/stock/receipt-route`: kho vật lý và các dòng của phiếu nhập đang lập."""
+
+    site_id: RefId
+    #  Công ty của phiếu đang lập: xét kho mình của thủ kho theo công ty (dòng gán trống công ty khớp mọi công ty). Không gửi
+    #  thì lấy công ty của kho vật lý.
+    company_id: int | None = Field(None, ge=0)
+    lines: list[ReceiptRouteLineIn] = Field(..., max_length=MAX_DOC_LINES)
+
+
+class ReceiptRouteLineOut(BaseModel):
+    """Kho con máy xếp cho một dòng (cùng thứ tự với dòng gửi lên). Không xếp được: các ô kho null, `error` mang câu báo."""
+
+    index: int
+    product_id: int
+    warehouse_id: int | None = None
+    warehouse_code: str = ""
+    warehouse_name: str = ""
+    sub_kind: int | None = None             # `SubWarehouseKind`
+    uses_stock_ledger: bool = False
+    error: str = ""
+
+
+class GroupDocOut(BaseModel):
+    """Một phiếu trong nhóm phiếu nhập tách theo kho con."""
+
+    id: int
+    doc_no: str
+    status: int                             # `StockDocStatus`
+    warehouse_id: int
+    warehouse_name: str = ""
+    sub_kind: int | None = None
+    is_root: bool = False                   # phiếu gốc (phiếu người dùng lập)
+    line_count: int = 0
+
+
+class GroupBlockOut(BaseModel):
+    """Khối `group` của `GET /api/stock/docs/{id}`: null khi phiếu không thuộc nhóm. `docs` gồm phiếu gốc đứng đầu rồi các
+    phiếu tách ra theo id."""
+
+    root_id: int
+    docs: list[GroupDocOut] = Field(default_factory=list)
 
 
 # ════════════════ phase-02 (bao-CR-810): chuyển hai bước, chuyển hủy nhanh, duyệt, mẫu in — hợp đồng bước 0 ════════════════
@@ -302,6 +356,7 @@ class ReviewBlockOut(BaseModel):
     can_restart: bool = False               # hiện nút *Gửi kiểm duyệt lại*
     my_task_id: int | None = None           # người xem có việc đang chờ: hiện nút *Duyệt / Từ chối*
     changed_after_approval: bool = False    # phiên đã duyệt xong nhưng dữ liệu phiếu đổi sau đó
+    group_root_id: int | None = None        # phiếu tách ra của nhóm phiếu nhập: id phiếu gốc mang phiên; phiếu khác null
 
 
 class CreatedDocOut(BaseModel):

@@ -17,14 +17,16 @@ from app.core.database import get_db
 from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
-from . import (approval_bridge, count_service, doc_service, notify_service, po_receipt_sync, posting_service, scope_guard,
-               transit_service)
+from . import (approval_bridge, count_service, doc_service, notify_service, po_receipt_sync, posting_service,
+               receipt_split_service, scope_guard, transit_service)
 from app.core.stock_codes import StockDocStatus, StockDocType, StockPrintTemplate, TransferKind
 
 from .model import StockDoc, StockDocLine, StockReason
 from .reason_seed import REASON_DEFECT_DONE, REASON_TRANSFER
 from .schema import (
     InternalMoveIn,
+    ReceiptRouteIn,
+    ReceiptRouteLineOut,
     ReviewBlockOut,
     ScrapDraftIn,
     StockDocCancel,
@@ -159,6 +161,7 @@ def _serialize(db: Session, doc: StockDoc, user, show_value: bool | None = None)
     row["transit"] = transit_service.transit_block(db, doc, user)
     row["can_cancel"] = _can_cancel(db, doc, user, row["cancel_needs_scrap"])
     row["review"] = approval_bridge.review_block(db, doc, user)      # phase-02 mục 12: phiên duyệt mới nhất
+    row["group"] = receipt_split_service.group_block(db, doc)       # plan 261216 mục 2.3: nhóm phiếu nhập tách theo kho con
     return row
 
 
@@ -284,7 +287,8 @@ def get_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(requi
     """Một phiếu kho kèm các dòng.
 
     Quyền `stock_doc.read` trong phạm vi; ngoài phạm vi trả 404. Người thiếu `stock_value.read` trong phạm vi công ty của phiếu
-    nhận `null` ở mọi ô tiền của mọi loại phiếu (D18).
+    nhận `null` ở mọi ô tiền của mọi loại phiếu (D18). Khối `group` (`GroupBlockOut`, plan 261216 mục 2.3): phiếu nhập đã tách
+    theo kho con thì liệt kê phiếu gốc và các phiếu cùng nhóm (id, số, kho con); phiếu không thuộc nhóm: null.
     """
     doc = _load(db, doc_id, user, "read")
     return success(_serialize(db, doc, user))
@@ -481,9 +485,14 @@ def preview_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(r
 
     Quyền `stock_doc.read` trong phạm vi. Chạy cùng phép tính với đường xác nhận. Dòng ở kho ngoài phạm vi `stock.read` của
     người xem: `qty_before` / `qty_after` / `qty_change` là null, câu báo thiếu tồn của kho đó bỏ số tồn.
+    Phiếu nhập ở kho vật lý (plan 261216 mục 7 điểm 1): máy xếp dòng ảo vào kho con rồi xem trước từng nhóm; mỗi dòng kết quả
+    mang `warehouse_id` là kho con máy sẽ đưa vào; dòng không xếp được (thiếu kho con) là lỗi chặn luật 3.
     """
     doc = _load(db, doc_id, user, "read")
-    result = posting_service.preview_stock_doc(db, doc, user.id, may_backdate=_may_backdate(db, user))
+    if receipt_split_service.needs_split(db, doc):
+        result = receipt_split_service.preview_split(db, doc, user.id, may_backdate=_may_backdate(db, user))
+    else:
+        result = posting_service.preview_stock_doc(db, doc, user.id, may_backdate=_may_backdate(db, user))
     _hide_stock(db, user, doc.company_id, result)
     return success(result.as_dict(show_value=_can_see_value(db, user, doc_id)))
 
@@ -498,28 +507,42 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: Back
     người lập (nếu người lập khác người xác nhận); phiếu gửi thì báo thêm người nhận hàng ở kho đến.
     `lines` (ô *Thực xuất*, luật 37): phiếu xuất, phiếu chuyển do kho đi xác nhận; ghi số trong cùng giao dịch xác nhận,
     không cần `stock_doc.write`; bấm lại sau cảnh báo phải gửi lại `lines`.
+    Phiếu nhập nháp ở kho vật lý (plan 261216 mục 2.3): máy xếp từng dòng vào kho con, tách thành nhiều phiếu (phiếu gốc giữ nhóm
+    của dòng đầu) và xác nhận cả nhóm trong một giao dịch; một phiếu bị chặn thì không phiếu nào vào sổ, phiếu gốc giữ nguyên.
+    Trả thêm `group_doc_ids` (phiếu gốc đứng đầu) khi đã xác nhận.
     """
     doc = _load(db, doc_id, user, "approve")
     code, company_id = doc.code, doc.company_id
+    split = receipt_split_service.needs_split(db, doc)
     actual = {ln.line_id: (ln.qty, ln.entry_qty) for ln in data.lines} if data.lines else None
     #  Đọc người dùng TRƯỚC commit (bản rà phần A, C1): sau commit đọc `user.id` là một câu SELECT, ở MySQL lập ảnh đọc trước khóa.
     actor_id, may_backdate = user.id, _may_backdate(db, user)
     db.commit()      # đóng giao dịch đọc: hàm xác nhận phải bắt đầu ở một giao dịch mới để thấy dữ liệu mới nhất
-    result = posting_service.post_stock_doc(db, doc_id, actor_id, acknowledged=data.acknowledged,
-                                            may_backdate=may_backdate, actual_qty=actual)
+    if split:
+        result = receipt_split_service.split_and_post(db, doc_id, actor_id, acknowledged=data.acknowledged,
+                                                      may_backdate=may_backdate, actual_qty=actual)
+    else:
+        result = posting_service.post_stock_doc(db, doc_id, actor_id, acknowledged=data.acknowledged,
+                                                may_backdate=may_backdate, actual_qty=actual)
     _hide_stock(db, user, company_id, result)
     if result.errors:
         return _blocked(result)
     if not result.posted:
         return success(result.as_dict(show_value=_can_see_value(db, user, doc_id)), "Phiếu có cảnh báo, đọc rồi xác nhận lại")
+    group_ids = list(result.doc_ids) if split else [doc_id]
     db.commit()
     #  bao-CR-810 (tài liệu Kho 03 mục 8.3, 8.7): phiếu theo ĐMH vừa cộng số nhận trong cùng giao dịch; sau commit chạy việc phụ
-    #  của đơn và phần chờ.
-    po_receipt_sync.after_doc_saved(db, po_receipt_sync.doc_po_ids(db, [doc_id]), user.id)
-    #  phase-02 mục 12.3: phiếu một bước mở phiên duyệt sau khi đã commit; phiếu gửi đợi chuyến xong. Lỗi chỉ ghi log.
+    #  của đơn và phần chờ. Nhóm phiếu nhập: mọi phiếu của nhóm.
+    po_receipt_sync.after_doc_saved(db, po_receipt_sync.doc_po_ids(db, group_ids), user.id)
+    #  phase-02 mục 12.3: phiếu một bước mở phiên duyệt sau khi đã commit; phiếu gửi đợi chuyến xong. Lỗi chỉ ghi log. Nhóm phiếu
+    #  nhập: một phiên ở phiếu gốc (plan 261216 mục 7 điểm 8).
     approval_bridge.start_review(db, doc_id, actor_id)
     doc = _load(db, doc_id, user, "read")
     record(db, user.id, ENTITY, doc.id, "approve", f"Xác nhận phiếu, số chính thức {doc.doc_no}", doc_code=code)
+    for child_id in group_ids[1:]:
+        child = db.get(StockDoc, child_id)
+        record(db, user.id, ENTITY, child_id, "approve", f"Tách từ phiếu {doc.doc_no} theo kho con và xác nhận",
+               doc_code=child.code if child is not None else "")
     show_value = _can_see_value(db, user, doc.id)
     payload = {**result.as_dict(show_value=show_value), "doc": _serialize(db, doc, user, show_value)}
     notify_service.notify_confirmed(db, doc_id, user, background_tasks)
@@ -534,7 +557,8 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
     """Hủy một phiếu đã xác nhận: lập phiếu hủy ngược lại, xác nhận ngay; phiếu gốc chuyển đã hủy.
 
     Quyền `stock_doc.cancel` trong phạm vi; bắt buộc ghi lý do. Tồn sẽ âm hoặc tháng đã chốt: 400, phiếu gốc giữ nguyên.
-    Hủy xong thì báo chuông người lập và người xác nhận phiếu gốc (trừ người hủy).
+    Hủy xong thì báo chuông người lập và người xác nhận phiếu gốc (trừ người hủy). Phiếu thuộc nhóm phiếu nhập tách theo kho con
+    (plan 261216 mục 7 điểm 7): hủy cả nhóm trong một giao dịch; một phiếu không hủy được thì cả nhóm giữ nguyên.
     """
     doc = _load(db, doc_id, user, "cancel")
     code, on_date = doc.doc_no or doc.code, (doc.doc_date if data.use_original_date else None)
@@ -545,6 +569,7 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
             db, StockDoc, "stock_scrap", doc.id, user, get_perm_profile(db, user), "cancel") is not None):
         raise HTTPException(403, "Phiếu đã đưa hàng vào kho Hủy; chỉ người có quyền hủy phiếu chuyển hủy mới hủy được")
     actor_id = user.id           # trước commit (bản rà phần A, C1)
+    group_ids = receipt_split_service.group_doc_ids(db, doc)
     db.commit()
     result = posting_service.cancel_stock_doc(db, doc_id, actor_id, data.reason, on_date)
     _hide_stock(db, user, company_id, result)
@@ -552,15 +577,63 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
         return _blocked(result)
     reversal_id, reversal_no = result.doc.id, result.doc.doc_no
     db.commit()
-    po_receipt_sync.after_doc_saved(db, po_receipt_sync.doc_po_ids(db, [doc_id]), user.id)   # bao-CR-810: ĐMH trừ lại
+    po_receipt_sync.after_doc_saved(db, po_receipt_sync.doc_po_ids(db, group_ids), user.id)   # bao-CR-810: ĐMH trừ lại
     approval_bridge.close_review(db, doc_id, data.reason, actor_id)     # phase-02 mục 12.4: phiên đang chạy đóng bằng hàm hệ thống
     text = f"Hủy phiếu bằng phiếu hủy {reversal_no}" + (", đưa hàng ra khỏi kho Hủy" if from_scrap else "")
     record(db, user.id, ENTITY, doc_id, "cancel", f"{text}: {data.reason}", doc_code=code)
+    for member_id in group_ids:
+        if member_id != doc_id:
+            member = db.get(StockDoc, member_id)
+            record(db, user.id, ENTITY, member_id, "cancel", f"Hủy cả nhóm theo phiếu {code}: {data.reason}"[:500],
+                   doc_code=(member.doc_no or member.code) if member is not None else "")
     show_value = _can_see_value(db, user, reversal_id)
     reversal = _load(db, reversal_id, user, "read")
     payload = {**result.as_dict(show_value=show_value), "doc": _serialize(db, reversal, user, show_value)}
     notify_service.notify_cancelled(db, doc_id, user, reversal_no, data.reason, background_tasks)
     return success(payload, "Đã hủy phiếu")
+
+
+@router.post("/receipt-route", response_model=None, responses={200: {"model": list[ReceiptRouteLineOut]}})
+def route_receipt_lines(data: ReceiptRouteIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
+    """Kho con máy sẽ đưa từng dòng nhập vào, khi phiếu nhập đặt ở kho vật lý (plan 261216 mục 2.2). Không ghi gì.
+
+    Quyền `stock_doc.create` (màn lập phiếu dùng để điền cột *Vào kho con* trước khi lưu). Vào `ReceiptRouteIn {site_id, lines:
+    [{product_id, condition, owner_type}]}`; ra danh sách `ReceiptRouteLineOut` cùng thứ tự dòng gửi lên: `warehouse_id`, tên,
+    `sub_kind`, `uses_stock_ledger`; dòng không xếp được (kho vật lý thiếu kho con Lỗi / Chờ kiểm / Giữ hộ / Dùng được, mã không
+    có) mang `error`, các ô kho null. `site_id` không phải kho vật lý (cấp 1, không phải Đang vận chuyển): 400. Phạm vi: grant
+    rộng theo `company_id` (không gửi thì công ty của kho vật lý), grant *của mình* chỉ kho mình được giao; ngoài: 403.
+    """
+    from app.modules.catalog.model import Warehouse
+    from app.modules.product.model import Product
+
+    from .warehouse_tree import is_physical_site, route_receipt_line
+
+    from .scope_guard import is_warehouse_allowed
+
+    site = db.get(Warehouse, data.site_id)
+    if not is_physical_site(site):
+        raise HTTPException(400, "Kho chọn không phải kho vật lý")
+    company_id = data.company_id if data.company_id is not None else int(site.company_id or 0)
+    if not is_warehouse_allowed(db, user, company_id, site.id, "create"):
+        #  Bản rà gói A mục 2: cùng luật lập phiếu và *Lần nhận mới*; phạm vi *của mình* chỉ hỏi kho mình.
+        raise HTTPException(403, "Kho nhận không thuộc kho bạn được giao")
+    ids = {line.product_id for line in data.lines}
+    products = {p.id: p for p in db.query(Product).filter(Product.id.in_(ids)).all()} if ids else {}
+    out = []
+    for index, line in enumerate(data.lines):
+        row = {"index": index, "product_id": line.product_id}
+        product = products.get(line.product_id)
+        if product is None:
+            out.append({**row, "error": "Mã hàng không tồn tại"})
+            continue
+        try:
+            sub = route_receipt_line(db, site.id, product, line.condition, line.owner_type)
+        except HTTPException as exc:
+            out.append({**row, "error": str(exc.detail)})
+            continue
+        out.append({**row, "warehouse_id": sub.id, "warehouse_code": sub.code or "", "warehouse_name": sub.name or "",
+                    "sub_kind": int(sub.sub_kind or 0), "uses_stock_ledger": bool(sub.uses_stock_ledger)})
+    return success([ReceiptRouteLineOut(**r).model_dump() for r in out])
 
 
 # ════════════════ phase-02 (bao-CR-810): khung đường của bước 0 — đúng quyền, đúng phạm vi, đúng kiểu vào / ra; chưa logic ════════════════

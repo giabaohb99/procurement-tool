@@ -553,6 +553,27 @@ def _check_scrap_exit(ctx: DocContext) -> list[Issue]:
     return [_block(35, SCRAP_EXIT_ONLY)]
 
 
+SCRAP_ENTRY_ONLY = "Hàng vào kho Hủy phải đi bằng phiếu hủy (Chuyển chờ hủy)"
+
+
+def _check_scrap_entry(ctx: DocContext) -> list[Issue]:
+    """Luật 39 (plan 261216 mục 2.4, 7 điểm 10): phiếu nhập, hoặc phiếu điều chỉnh có dòng tăng, vào kho con Hủy: chặn. Đường vào
+    Hủy duy nhất là phiếu chuyển dạng hủy (luật 32). Miễn: phiếu hủy, phiếu máy sinh (`is_auto`, ví dụ điều chỉnh giá theo ĐMH),
+    loại nhập tồn ban đầu, dòng kiểm kê (`book_qty` có giá trị)."""
+    doc = ctx.doc
+    if (ctx.is_reversal or doc.is_auto or ctx.reason_code == REASON_OPENING or ctx.warehouse is None
+            or int(ctx.warehouse.sub_kind or 0) != int(SubWarehouseKind.SCRAP)):
+        return []
+    doc_type = int(doc.doc_type)
+    if doc_type == int(StockDocType.RECEIPT):
+        return [_block(39, SCRAP_ENTRY_ONLY)]
+    if doc_type == int(StockDocType.ADJUSTMENT):
+        for line in ctx.lines:
+            if line.book_qty is None and Decimal(str(line.qty or 0)) > 0:
+                return [_block(39, SCRAP_ENTRY_ONLY, line.line_no)]
+    return []
+
+
 # ── Chuyển hai bước (phase-02 mục 5.6) ───────────────────────────────────────────────────────────────
 
 def _check_two_step(db: Session, ctx: DocContext) -> list[Issue]:
@@ -720,4 +741,5 @@ def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_make
     issues += _check_transit_warnings(db, ctx)
     issues += _check_scrap_attachment(db, ctx)
     issues += _check_scrap_exit(ctx)
+    issues += _check_scrap_entry(ctx)
     return issues

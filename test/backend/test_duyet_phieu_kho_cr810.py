@@ -136,7 +136,9 @@ def test_cong_tac_tat_hoac_khong_luong_thi_khong_mo_phien(env, world, client_as)
     _confirm(boss, doc.id)                                           # công tắc chưa khai: tắt
     assert _latest(env, doc.id) is None
     assert _review(boss, doc.id) == {"instance_id": None, "send_doc_id": None, "state": None, "can_restart": False,
-                                     "my_task_id": None, "changed_after_approval": False}
+                                     "my_task_id": None, "changed_after_approval": False,
+                                     #  plan 261216 mục 7 điểm 8: khối review thêm khóa phiếu gốc của nhóm phiếu nhập
+                                     "group_root_id": None}
     assert _review(boss, _receipt_draft(env, world).id) is None       # phiếu nháp: không thuộc diện
     res = boss.post(f"/api/stock/docs/{doc.id}/start-review")
     assert res.status_code == 400 and "công tắc" in res.json()["error"]["message"].lower(), res.text

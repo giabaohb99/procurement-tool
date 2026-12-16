@@ -128,8 +128,8 @@ def serialize_detail(db: Session, access, view: PoView) -> dict:
         reasons = view.item_reasons(it) if view.can_write_any else ["Bạn chỉ có quyền xem"]
         received = sum(_num(d.received_qty) for d in view.deliveries.get(it.id, []))
         items.append({
-            "id": it.id, "product_code": it.product_code, "product_name": it.product_name, "spec": it.spec,
-            "brand_id": product.brand_id if product else None,
+            "id": it.id, "product_id": product.id if product else None, "product_code": it.product_code,
+            "product_name": it.product_name, "spec": it.spec, "brand_id": product.brand_id if product else None,
             "brand_name": (brands.get(product.brand_id, "") if product and product.brand_id else NO_BRAND_RECEIPT_LABEL),
             "unit": it.unit, "warehouse_code": it.warehouse_code, "qty_order": _num(it.qty_order), "qty_received": received,
             "qty_remaining": max(_num(it.qty_order) - received, 0.0), "progress_status": it.progress_status,
@@ -144,4 +144,4 @@ def serialize_detail(db: Session, access, view: PoView) -> dict:
             "supplier_name": po.supplier_name, "company_id": po.company_id, "company_name": companies.get(po.company_id, ""),
             "order_date": po.order_date, "nspt": po.nspt, "status": po.status, "can_write": not view.po_reasons,
             "write_reasons": view.po_reasons, "show_retry": bool(pending or drafts), "items": items,
-            "my_warehouses": [warehouse_row(access, w) for w in allowed_warehouses(access, view)]}
+            "my_warehouses": [warehouse_row(access, w, subs) for w, subs in allowed_warehouses(access, view)]}

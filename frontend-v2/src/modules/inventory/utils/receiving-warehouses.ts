@@ -6,7 +6,8 @@ type CatalogueWarehouse = Pick<Warehouse, 'id' | 'warehouse_type' | 'parent_id' 
 
 /**
  * Ô *Kho nhận* của hộp *Ghi lần nhận* (B9, bấm thử 15/12): bỏ Đang vận chuyển và kho con của nó, kho con Hủy, kho tổng; rồi
- * xếp theo tên kho vật lý, trong mỗi kho vật lý kho thường trước kho lỗi, cùng loại theo tên.
+ * xếp theo tên kho vật lý, trong mỗi kho vật lý kho thường trước kho lỗi, cùng loại theo tên. Từ plan 261216 máy chủ trả kho
+ * VẬT LÝ (`is_site`, kèm `subs`) thay cho từng kho con; kho vật lý giữ dù mang cờ cũ `is_group`.
  *
  * GIỮ Kho cảng và kho con của nó: hàng nhập khẩu theo ĐMH nhận ở cảng (*Kho cảng › Hàng về cảng*, thiết kế 01 dòng 238, 05 dòng
  * 54; A1 đính chính 15/12).
@@ -22,7 +23,9 @@ export function arrangeReceivingWarehouses(
   const kept = warehouses.filter((w) => {
     const entry = byId.get(w.id)
     if (!entry) return true
-    if (entry.is_group || entry.level === WAREHOUSE_LEVEL_CODE.TOTAL) return false
+    if (entry.level === WAREHOUSE_LEVEL_CODE.TOTAL) return false
+    //  Kho vật lý mang cờ cũ `is_group` (plan 261216 mục 7 điểm 4) nhưng nay là ô chọn chính: máy xếp kho con khi ghi.
+    if (entry.is_group && !w.is_site && entry.level !== WAREHOUSE_LEVEL_CODE.SITE) return false
     if (entry.sub_kind === SUB_WAREHOUSE_KIND_CODE.SCRAP) return false
     const parent = entry.parent_id ? byId.get(entry.parent_id) : undefined
     return entry.warehouse_type !== WAREHOUSE_TYPE_CODE.TRANSIT && parent?.warehouse_type !== WAREHOUSE_TYPE_CODE.TRANSIT

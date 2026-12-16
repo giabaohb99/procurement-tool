@@ -330,8 +330,10 @@ def test_kb06_va_xuat_excel_chi_kho_minh(env, client_as):
 
     from app.modules.stock.model import StockLevel
 
-    for code in ("NM1", "TM1"):
-        env.db.add(StockLevel(warehouse_id=env.subs[code].id, product_id=env.chai.id, product_code=env.chai.code,
+    #  Plan 261216 mục 3.1 (16/12/2026): mức tối thiểu đặt ở kho vật lý (KB06 đọc cùng bảng tồn với màn Kho vật lý), không ở
+    #  kho con như bài cũ; luật kho mình giữ nguyên.
+    for site_id in (env.nm, env.tm):
+        env.db.add(StockLevel(warehouse_id=site_id, product_id=env.chai.id, product_code=env.chai.code,
                               min_qty=D(10), moq=D(0)))
     env.db.commit()
     keeper = _keeper(env, "thukho", "stock", ("read", "export"))

@@ -260,6 +260,24 @@ def _apply_count_mode(doc: StockDoc, line: StockDocLine, values: dict, is_new: b
 _COPY_SKIP_LINE_KEYS = frozenset({"id", "expense_amount", "entry_unit_cost"})
 
 
+def _group_copy_source(db: Session, source: StockDoc, header: dict, lines: list[StockDocLine]) -> list[StockDocLine]:
+    """Sao chép phiếu gốc của nhóm phiếu nhập tách theo kho con (plan 261216, bản rà gói A mục 3): chép đủ dòng của cả nhóm theo
+    `line_no` gốc, đặt kho là kho vật lý và chi phí kèm là tổng của cả nhóm, để lần xác nhận sau máy xếp lại. Phiếu con chép như
+    phiếu thường (chỉ dòng của nó, ở kho con của nó). `header` sửa tại chỗ."""
+    from .receipt_split_service import group_docs, is_group_parent
+    from .warehouse_tree import parent_site
+
+    if int(source.doc_type) != int(StockDocType.RECEIPT) or not is_group_parent(db, source):
+        return lines
+    docs = group_docs(db, source)
+    site = parent_site(db, db.get(Warehouse, source.warehouse_id))
+    if site is not None:
+        header["warehouse_id"] = site.id
+    header["extra_cost"] = sum((Decimal(str(d.extra_cost or 0)) for d in docs), Decimal(0))
+    return (db.query(StockDocLine).filter(StockDocLine.doc_id.in_([d.id for d in docs]))
+            .order_by(StockDocLine.line_no, StockDocLine.id).all())
+
+
 def copy_doc(db: Session, source: StockDoc, actor_id: int) -> StockDoc:
     """Sao chép một phiếu thành phiếu NHÁP mới, ngày hôm nay, cùng đầu phiếu và các dòng. Nơi gọi tự commit.
 
@@ -280,6 +298,7 @@ def copy_doc(db: Session, source: StockDoc, actor_id: int) -> StockDoc:
     header = {key: getattr(source, key) for key in StockDocCreate.model_fields if key not in ("lines", "doc_date")
               and hasattr(source, key)}
     lines = db.query(StockDocLine).filter(StockDocLine.doc_id == source.id).order_by(StockDocLine.line_no, StockDocLine.id).all()
+    lines = _group_copy_source(db, source, header, lines)
     #  Phiếu mã 1 và mọi phiếu nhập (bao-CR-810 D19: giá nhập do máy điền lúc xác nhận): chép không kèm giá.
     skip = _COPY_SKIP_LINE_KEYS | ({"unit_cost", "amount"} if mode or int(source.doc_type) == int(StockDocType.RECEIPT) else set())
     line_keys = [k for k in StockDocLineIn.model_fields if k not in skip]
@@ -488,7 +507,7 @@ def route_via_transit(db: Session, doc: StockDoc, sent: frozenset = frozenset(),
     """
     from app.core.stock_codes import SubWarehouseKind, WarehouseType
 
-    from .warehouse_tree import (default_receiving_sub, first_transit_sub, is_sub_of_type, is_transit_sub, parent_site)
+    from .warehouse_tree import first_transit_sub, is_sub_of_type, is_transit_sub, parent_site, route_receipt_line
 
     if int(doc.status) != int(StockDocStatus.DRAFT) or doc.reverses_doc_id or not doc.warehouse_id:
         return
@@ -527,11 +546,9 @@ def route_via_transit(db: Session, doc: StockDoc, sent: frozenset = frozenset(),
         if is_choice_site:
             first = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no).first()
             product = db.get(Product, first.product_id) if first is not None else None
-            sub = default_receiving_sub(db, choice_site.id, product.item_group_id if product is not None else None,
-                                        product=product)
-            if sub is None:
-                raise HTTPException(400, f"Kho {choice_site.name} chưa có kho con Dùng được để nhận hàng; chọn kho con")
-            choice = sub
+            #  Plan 261216 mục 7 điểm 6: một hàm xếp kho con cho mọi lối nhập (theo mã và chủ hàng của dòng đầu; tình trạng ở
+            #  kho đến do loại kho con quyết như trước).
+            choice = route_receipt_line(db, choice_site.id, product, None, first.owner_type if first is not None else None)
         doc.to_warehouse_id, doc.dest_warehouse_id = choice.id, None
         db.flush()
         return

@@ -4,6 +4,8 @@ import { SILENT } from './request-options'
 import type {
   ConfirmLineQty,
   InternalMovePayload,
+  ReceiptRouteLine,
+  ReceiptRouteLineInput,
   ReviewBlock,
   ScrapDraftPayload,
   StockBalance,
@@ -68,6 +70,20 @@ export const stockApi = {
   listReasons: (docType?: number) =>
     apiGet<PaginatedResult<StockReason>>(`${BASE}/reasons`, { params: { doc_type: docType || undefined } }),
   listBalances: (params: ListParams) => apiGet<WithScopeMessage<PaginatedResult<StockBalance>>>(`${BASE}/balances`, { params }),
+  /**
+   * Kho con máy sẽ đưa từng dòng nhập vào khi phiếu nhập đặt ở kho vật lý (plan 261216 mục 2.2). Không ghi gì; quyền
+   * `stock_doc.create`. Gọi `_silent`: lỗi tại dòng nằm trong `error` của từng dòng, lỗi chung màn tự bỏ qua (cột để trống).
+   */
+  /**
+   * Kho con máy sẽ xếp cho từng dòng nhập ở kho vật lý. `companyId` = công ty của phiếu đang lập; kho ngoài phạm vi kho được
+   * giao trả 403 (câu lỗi hiện tại cột *Vào kho con*, không bật thông báo).
+   */
+  routeReceiptLines: (siteId: number, lines: ReceiptRouteLineInput[], companyId: number | null = null) =>
+    apiPost<ReceiptRouteLine[]>(
+      `${BASE}/receipt-route`,
+      companyId ? { site_id: siteId, company_id: companyId, lines } : { site_id: siteId, lines },
+      SILENT,
+    ),
   /** Ghi nhận nội bộ (D15): lập và xác nhận ngay một phiếu chuyển giữa hai kho con cùng kho vật lý. Lỗi chặn trả như xác nhận. */
   internalMove: (payload: InternalMovePayload) =>
     apiPost<StockPreviewResult>(`${BASE}/docs/internal-move`, payload, SILENT),

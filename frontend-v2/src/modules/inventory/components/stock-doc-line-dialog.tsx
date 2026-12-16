@@ -13,7 +13,7 @@ import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { LineAttachments } from '@/modules/procurement/components/line-attachments'
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
-import type { StockDocLineDraft } from '../types/stock-doc'
+import type { ReceiptRouteLine, StockDocLineDraft } from '../types/stock-doc'
 import { effectiveQty, formatStockQty, HIDDEN_STOCK_HINT, hidesStock, type LineStockView } from '../utils/stock-doc-form'
 import {
   buildStockDocLineColumns,
@@ -27,7 +27,7 @@ import {
  * phiếu này (hay bị che giá) thì tự rơi, nhóm không còn ô nào thì bỏ cả nhóm.
  */
 const FIELD_GROUPS: { title: string; keys: string[] }[] = [
-  { title: 'Hàng', keys: ['unit', 'brand', 'condition', 'lot', 'to_brand', 'to_condition'] },
+  { title: 'Hàng', keys: ['unit', 'brand', 'condition', 'target_sub', 'lot', 'to_brand', 'to_condition'] },
   { title: 'Số lượng', keys: ['book_qty', 'counted_qty', 'qty_requested', 'qty', 'entry_unit', 'entry_qty', 'entry_factor', 'qty_before', 'qty_after'] },
   { title: 'Giá và tiền', keys: ['entry_unit_cost', 'unit_cost', 'vat_rate', 'amount', 'sale_price', 'sale_amount'] },
   { title: 'Đóng gói', keys: ['pack_qty', 'pack_size'] },
@@ -39,7 +39,7 @@ const ENTRY_KEYS = new Set(['entry_qty', 'entry_factor', 'entry_unit_cost'])
 /** Ô bày cả hàng ngang của lưới hai cột. */
 const WIDE_KEYS = new Set(['note', 'entry_unit'])
 /** Ô luôn chỉ xem (máy chủ điền), kể cả khi phiếu sửa được. */
-const ALWAYS_READ_ONLY = new Set(['unit', 'lot', 'amount', 'sale_amount', 'qty_before', 'qty_after', 'book_qty'])
+const ALWAYS_READ_ONLY = new Set(['unit', 'lot', 'amount', 'sale_amount', 'qty_before', 'qty_after', 'book_qty', 'target_sub'])
 
 interface StockDocLineDialogProps {
   /** Dòng đang mở; `null` = hộp đóng. */
@@ -64,6 +64,12 @@ interface StockDocLineDialogProps {
   hideBook?: boolean
   /** D18: người xem không được xem giá của phiếu, bỏ nhóm *Giá và tiền* kể cả khi đang sửa. */
   hideMoney?: boolean
+  /** Phiếu nhập nháp ở kho vật lý (plan 261216): ô tình trạng ba mục, ô chỉ xem *Vào kho con*. */
+  routeBySite?: boolean
+  /** Kho con máy xếp cho dòng đang mở. */
+  route?: ReceiptRouteLine
+  /** Màn có hỏi `receipt-route` không; `false` (thiếu quyền) thì ô *Vào kho con* hiện gạch ngang. */
+  routing?: boolean
 }
 
 /**
@@ -90,6 +96,9 @@ export function StockDocLineDialog({
   canManageFiles = false,
   hideBook = false,
   hideMoney = false,
+  routeBySite = false,
+  route,
+  routing = true,
 }: StockDocLineDialogProps) {
   const open = line !== null
   const [entryOpened, setEntryOpened] = useState(false)
@@ -99,7 +108,7 @@ export function StockDocLineDialog({
 
   if (!line) return <Dialog open={false} onOpenChange={onOpenChange} />
 
-  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook, hideMoney)
+  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook, hideMoney, routeBySite)
   //  Dòng đếm: số lượng hiện ở đầu hộp là số đếm (số chênh để lộ tồn sổ khi đếm mù).
   const headlineQty = line.is_count_line ? line.counted_qty : effectiveQty(line)
   const shownStock = layout.hideBook ? undefined : stock
@@ -122,6 +131,8 @@ export function StockDocLineDialog({
       units,
       stock: shownStock,
       rowLabel,
+      route,
+      routing,
       entryOpen,
       onOpenEntry: () => setEntryOpened(true),
       onCloseEntry: () => setEntryOpened(false),

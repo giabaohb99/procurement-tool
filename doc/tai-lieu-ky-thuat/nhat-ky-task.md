@@ -24243,3 +24243,22 @@ Mã nguồn: product/sync_rules.py, goods_receipt/receiving_service.py, stock/re
 
 Mã nguồn: backend/app/modules/stock/rules.py, receipt_delta.py, report_controller.py, backend/app/modules/product/sync_rules.py, backend/scripts/kho_doi_ton_chua_thuong_hieu.py, frontend-v2/src/modules/production/components/product-stock-tab.tsx
 Commit: bao-CR-810 sua bon diem ban ra tich hop san pham va kho
+
+## bao-CR-810-nhap-tu-xep-kho-con-va-bao-cao | Kho: nhập kho tự xếp vào kho con và các báo cáo kho cho kế toán
+- status: xong
+- date: 2026-12-16
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** chủ dự án duyệt bản phác ngày 16/12: thủ kho chỉ chọn kho vật lý và ghi tình trạng từng dòng, máy tự xếp dòng vào kho con theo phân loại hàng; kho con chỉ để xem số. Kế toán cần thêm báo cáo hàng lỗi, chờ hủy và giá trị tồn theo kho.
+
+**Đã làm**
+- Phiếu nhập chọn kho vật lý; mỗi dòng có ô Tình trạng (Dùng được, Chờ kiểm, Lỗi), cột chỉ xem Vào kho con và dòng gom cho biết máy sẽ xếp bao nhiêu dòng vào kho con nào. Hàng Lỗi vào kho con Lỗi, Chờ kiểm và Thu hồi vào Chờ kiểm, hàng của chủ khác vào Giữ hộ, còn lại vào kho con Dùng được theo phân loại hàng.
+- Xác nhận phiếu nhập ở kho vật lý thì máy tách thành nhóm phiếu theo kho con và xác nhận cả nhóm một lần; một dòng bị chặn thì không phiếu nào vào sổ. Hủy một phiếu của nhóm là hủy cả nhóm; phiếu in, tệp đính kèm và luồng duyệt dùng chung phiếu gốc; chi phí kèm lần nhập chia cho từng phiếu theo giá trị dòng.
+- Không nhập thẳng vào kho con Hủy được nữa (luật 39); hàng vào Hủy phải đi bằng phiếu chuyển chờ hủy.
+- Màn Nhận hàng theo đơn mua hàng chọn kho vật lý, ô Tình trạng thay ô nhận vào kho lỗi, hộp ghi lần nhận hiện kho con máy sẽ xếp.
+- Báo cáo kho: thêm Hàng lỗi và chờ tiêu hủy, Giá trị tồn theo kho (chỉ người xem được giá); viết lại Cần đặt thêm theo mức tối thiểu ở kho vật lý, làm tròn theo lượng đặt tối thiểu; Xuất nhập tồn gộp theo kho vật lý hoặc mã kho Misa; bảng kê kế toán có mã kho Misa và mặc định bỏ phiếu chuyển giữa hai kho cùng mã Misa.
+- Script điền mã Misa cho kho vật lý từ mã của kho con (mặc định chỉ chạy thử).
+- Bản rà mã độc lập nêu một lỗi phải sửa (chi phí kèm dồn vào một kho con) và các điểm nhỏ; đã sửa hết kèm bài kiểm.
+
+Mã nguồn: stock/receipt_split_service.py, stock/warehouse_tree.py, stock/posting_service.py, stock/report_service.py, stock/misa_code.py, goods_receipt/receiving_service.py, scripts/kho_dien_ma_misa_kho_vat_ly.py, inventory (phiếu kho, nhận hàng)
+Migration: stock824_nhom_phieu_nhap

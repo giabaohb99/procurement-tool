@@ -61,6 +61,8 @@ import { StockConfirmDialog } from '../components/stock-confirm-dialog'
 import { StockDocLineDialog } from '../components/stock-doc-line-dialog'
 import { StockDocLinesTable } from '../components/stock-doc-lines-table'
 import { PoLinePickerDialog } from '../components/po-line-picker-dialog'
+import { ReceiptRouteSummary } from '../components/receipt-route-summary'
+import { StockDocGroupBanner } from '../components/stock-doc-group-banner'
 import { StockDocReviewCard } from '../components/stock-doc-review-card'
 import { StockDocStatusBadge } from '../components/stock-doc-status-badge'
 import { TransitReceiveDialog } from '../components/transit-receive-dialog'
@@ -82,6 +84,7 @@ import {
 } from '../hooks/use-stock-catalog'
 import { useStockDoc, useStockDocMutations } from '../hooks/use-stock-docs'
 import { useStockDocTask } from '../hooks/use-stock-doc-task'
+import { useReceiptRoute } from '../hooks/use-receipt-route'
 import type {
   ConfirmLineQty,
   StockDoc,
@@ -111,6 +114,7 @@ import {
   todayIso,
 } from '../utils/stock-doc-form'
 import { allowsPoPick } from '../utils/po-line-pick'
+import { isReceiptSite, pickReceiptWarehouses } from '../utils/receipt-route'
 import { readDocPrefill } from '../utils/stock-doc-prefill'
 import { siteSubLabel, sortWarehousesBySite, warehouseOptionLabel } from '../utils/warehouse-label'
 import { buildCompanyOptions } from '../utils/company-options'
@@ -395,8 +399,26 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   //  N4: ghi *Kho vật lý › Kho con*; nhiều kho vật lý cùng có kho con *Hủy*, *Lỗi*, *Hàng DEGO* nên tên kho con đứng một mình
   //  không biết là kho nào.
   const toOption = (w: Warehouse): SearchSelectOption => ({ value: String(w.id), label: warehouseOptionLabel(w), hint: w.code })
+  //  bao-CR-810 plan 261216 mục 2.1: ô *Kho* của phiếu nhập chỉ có kho vật lý (và kho cũ chưa xếp ba cấp); máy tự xếp từng dòng
+  //  vào kho con lúc xác nhận. Loại phiếu khác giữ ô kho con như cũ.
+  const isReceipt = docType === STOCK_DOC_TYPE_CODE.RECEIPT
+  const sourceCandidates = isReceipt ? pickReceiptWarehouses(warehouses) : ledgerWarehouses
+  const toSourceOption = (w: Warehouse): SearchSelectOption =>
+    isReceiptSite(w) ? { value: String(w.id), label: w.name, hint: `${w.code} · máy tự xếp vào kho con` } : toOption(w)
   //  L11: ô *Kho* / *Kho giao* của thủ kho chỉ có kho mình; *Kho đến* giữ đủ để chuyển sang kho vật lý khác.
-  const sourceOptions: SearchSelectOption[] = sortWarehousesBySite(filterKeeperWarehouses(ledgerWarehouses, myWarehouseIds)).map(toOption)
+  const sourceOptions: SearchSelectOption[] = sortWarehousesBySite(filterKeeperWarehouses(sourceCandidates, myWarehouseIds)).map(
+    toSourceOption,
+  )
+  //  Phiếu nhập NHÁP đặt ở kho vật lý: ô tình trạng ba mục, cột chỉ xem *Vào kho con*, dòng gom *Máy sẽ xếp*.
+  const routeBySite =
+    isReceipt && isDraft && isReceiptSite(header.warehouse_id ? warehouses.find((w) => w.id === header.warehouse_id) : undefined)
+  //  receipt-route đòi `stock_doc.create`: thiếu quyền thì không hỏi, cột hiện gạch ngang thay vì treo *Đang xếp*.
+  const canRoute = can('stock_doc', 'create')
+  const { routes } = useReceiptRoute(routeBySite ? header.warehouse_id : null, lines, {
+    enabled: routeBySite && canRoute,
+    companyId: header.company_id,
+  })
+  const shownRoutes = canRoute ? routes : undefined
   const noKeeperWarehouse = Array.isArray(myWarehouseIds) && sourceOptions.length === 0
   //  Ô *Kho đến* (phase-02 mục 3.1, 5.4): kho vật lý khác (thủ kho kho đến chọn kho con lúc nhận) và kho con nhận được; không kho
   //  con Hủy, Giữ hộ, kho hệ thống. Vào Hủy đi đường *Chuyển hủy* (mục 11).
@@ -570,7 +592,12 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         onConfirmHandoff(null)
         onPreview(null)
         if (result.doc) queryClient.setQueryData(queryKeys.inventory.stockDoc(doc.id), result.doc)
-        toast.success(`Đã xác nhận phiếu${result.doc?.doc_no ? `, số chính thức ${result.doc.doc_no}` : ''}`)
+        const groupSize = result.group_doc_ids?.length ?? 0
+        toast.success(
+          groupSize > 1
+            ? `Đã xác nhận, máy tách thành ${groupSize} phiếu theo kho con`
+            : `Đã xác nhận phiếu${result.doc?.doc_no ? `, số chính thức ${result.doc.doc_no}` : ''}`,
+        )
       } catch (error) {
         //  Lỗi chặn của hàm xác nhận mang danh sách; lỗi 400 thường (người lập tự xác nhận, phiếu vừa được người khác xác
         //  nhận...) chỉ có một câu — cả hai đều nêu trong hộp thoại, đúng nguyên văn máy chủ.
@@ -895,6 +922,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       )}
 
       <div className="min-w-0 space-y-4">
+        {doc?.group && <StockDocGroupBanner group={doc.group} currentId={doc.id} />}
         <Card className="gap-4 p-4">
           <div className="grid gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-3">
             <FieldBox label="Loại nhập xuất">
@@ -1104,6 +1132,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
               {formatMoney(expenseSummary.expense)} (phần hàng đã xuất trước lần sửa giá).
             </p>
           )}
+          {routeBySite && <ReceiptRouteSummary lines={lines} routes={shownRoutes} />}
           <StockDocLinesTable
             docType={docType}
             lines={lines}
@@ -1118,6 +1147,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             stockByLine={stockByLine}
             hideBook={hideBook}
             hideMoney={hideMoney}
+            routeBySite={routeBySite}
+            routes={shownRoutes}
           />
         </Card>
 
@@ -1187,6 +1218,9 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         canManageFiles={canManageFiles}
         hideBook={hideBook}
         hideMoney={hideMoney}
+        routeBySite={routeBySite}
+        route={openLineIndex !== null && lines[openLineIndex] ? routes.get(lines[openLineIndex].key) : undefined}
+        routing={canRoute}
       />
       <StockConfirmDialog
         open={confirmOpen}
@@ -1216,7 +1250,12 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
           warning={
             intoScrap
               ? `Hàng sẽ ra khỏi kho Hủy về lại ${siteSubLabel(doc.warehouse_site_name, doc.warehouse_name)}. Máy lập phiếu hủy ngược lại và ghi nhật ký.`
-              : undefined
+              : (doc.group?.docs.length ?? 0) > 1
+                ? `Phiếu này thuộc lần nhập gồm ${doc.group?.docs.length} phiếu: hủy là hủy cả ${doc.group?.docs.length} phiếu (${doc.group?.docs
+                    .map((item) => item.doc_no)
+                    .filter(Boolean)
+                    .join(', ')}).`
+                : undefined
           }
         />
       )}

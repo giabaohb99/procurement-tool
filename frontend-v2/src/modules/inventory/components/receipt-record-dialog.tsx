@@ -2,6 +2,7 @@ import { CircleAlert, Loader2, TriangleAlert } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { usePermission } from '@/core/authorization/use-permission'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { DatePicker } from '@/shared/ui/date-picker'
@@ -18,24 +19,30 @@ import { Label } from '@/shared/ui/label'
 import { NumberInput } from '@/shared/ui/number-input'
 import { RequiredMark } from '@/shared/ui/required-mark'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { cn } from '@/shared/utils/cn'
 import { readReceiptFailure } from '../api/receiving-api'
 import { QC_RESULT_MAX, QC_RESULT_SUGGESTIONS } from '../config/receiving-options'
+import { useItemReceiptRoute } from '../hooks/use-receipt-route'
 import { useReceivingMutations } from '../hooks/use-receiving'
 import type { ReceivingItem, ReceivingWarehouse } from '../types/receiving'
 import { receivingWarehouseLabel } from '../utils/warehouse-label'
+import { RECEIPT_CONDITION_OPTIONS } from '../utils/receipt-route'
+import { SubKindBadge } from './sub-kind-badge'
 import {
+  applyReceiptRoute,
   buildReceiptPayload,
   defaultQtyOf,
-  defaultWarehouseCode,
+  defaultReceiptTarget,
   findDefectSibling,
   findDelivery,
   NEW_DELIVERY,
   pickDefaultDeliveryKey,
   receiptWarnings,
   remainingOf,
+  resolveReceiptTarget,
   resolveUnitNeed,
   todayIso,
   qcResultError,
@@ -50,6 +57,8 @@ interface ReceiptRecordDialogProps {
   poId: number
   item: ReceivingItem
   warehouses: ReceivingWarehouse[]
+  /** Công ty của ĐMH: gửi kèm `receipt-route` để máy chủ kiểm kho nhận thuộc kho được giao. */
+  companyId?: number | null
   /** Mở từ một lần giao cụ thể; bỏ trống thì máy chọn lần giao kế hoạch còn thiếu đầu tiên. */
   initialDeliveryKey?: string
   /** Hôm nay, dạng `yyyy-mm-dd` — bài kiểm truyền ngày cố định. */
@@ -63,8 +72,12 @@ function initialValues(
   today: string,
 ): ReceiptFormValues {
   const delivery = findDelivery(item, deliveryKey)
-  const warehouseCode = defaultWarehouseCode(item, delivery, warehouses)
-  const unit = resolveUnitNeed(item, delivery, warehouses.find((w) => w.code === warehouseCode))
+  const { warehouseCode, condition } = defaultReceiptTarget(item, delivery, warehouses)
+  const target = resolveReceiptTarget(
+    warehouses.find((w) => w.code === warehouseCode),
+    condition,
+  )
+  const unit = resolveUnitNeed(item, delivery, target.ledgerWarehouse)
   return {
     deliveryKey,
     warehouseCode,
@@ -72,6 +85,7 @@ function initialValues(
     factor: unit.suggestedFactor ?? 0,
     receiptDate: today,
     qcResult: '',
+    condition,
   }
 }
 
@@ -109,10 +123,12 @@ export function ReceiptRecordDialog({
   poId,
   item,
   warehouses,
+  companyId = null,
   initialDeliveryKey,
   today = todayIso(),
 }: ReceiptRecordDialogProps) {
   const { record } = useReceivingMutations()
+  const { can } = usePermission()
   const [values, setValues] = useState<ReceiptFormValues>(() =>
     initialValues(item, warehouses, initialDeliveryKey ?? pickDefaultDeliveryKey(item), today),
   )
@@ -123,8 +139,24 @@ export function ReceiptRecordDialog({
 
   const delivery = findDelivery(item, values.deliveryKey)
   const warehouse = warehouses.find((w) => w.code === values.warehouseCode)
-  const unit = resolveUnitNeed(item, delivery, warehouse)
-  const errors = validateReceipt(values, unit, warehouses, today)
+  //  Plan 261216 mục 7 điểm 4: hệ số và cờ sổ kho theo KHO CON máy xếp, không theo cờ cũ của kho vật lý. Máy chủ xếp theo
+  //  phân loại của mã (`receipt-route`); chưa có kết quả, lỗi hay thiếu quyền lập phiếu thì đoán từ `subs`.
+  const routing = useItemReceiptRoute({
+    siteId: warehouse?.is_site ? warehouse.id : null,
+    companyId,
+    productId: item.product_id ?? null,
+    condition: values.condition,
+    enabled: can('stock_doc', 'create'),
+  })
+  const target = applyReceiptRoute(
+    resolveReceiptTarget(warehouse, values.condition),
+    warehouse,
+    routing.route,
+    routing.failure,
+  )
+  const ledgerWarehouse = target.ledgerWarehouse
+  const unit = resolveUnitNeed(item, delivery, ledgerWarehouse)
+  const errors = validateReceipt(values, unit, warehouses, today, target.error)
   const qcError = qcResultError(values.qcResult)
   const warnings = [...receiptWarnings(item, values.qty), ...(failure?.warnings ?? [])]
   const defectSibling = findDefectSibling(values.warehouseCode, warehouses)
@@ -134,9 +166,19 @@ export function ReceiptRecordDialog({
 
   const changeDelivery = (deliveryKey: string) => {
     const nextDelivery = findDelivery(item, deliveryKey)
-    const warehouseCode = defaultWarehouseCode(item, nextDelivery, warehouses)
-    const nextUnit = resolveUnitNeed(item, nextDelivery, warehouses.find((w) => w.code === warehouseCode))
-    patch({ deliveryKey, warehouseCode, qty: defaultQtyOf(item, nextDelivery), factor: nextUnit.suggestedFactor ?? 0 })
+    const { warehouseCode, condition } = defaultReceiptTarget(item, nextDelivery, warehouses)
+    const nextTarget = resolveReceiptTarget(
+      warehouses.find((w) => w.code === warehouseCode),
+      condition,
+    )
+    const nextUnit = resolveUnitNeed(item, nextDelivery, nextTarget.ledgerWarehouse)
+    patch({
+      deliveryKey,
+      warehouseCode,
+      condition,
+      qty: defaultQtyOf(item, nextDelivery),
+      factor: nextUnit.suggestedFactor ?? 0,
+    })
   }
 
   const submit = async () => {
@@ -145,7 +187,10 @@ export function ReceiptRecordDialog({
     inFlight.current = true
     setFailure(null)
     try {
-      const result = await record.mutateAsync({ poId, payload: buildReceiptPayload(item, values, unit) })
+      const result = await record.mutateAsync({
+        poId,
+        payload: buildReceiptPayload(item, values, unit, Boolean(warehouse?.is_site)),
+      })
       const notes = [...(result.warnings ?? []), ...(result.sync_errors ?? [])]
       const head = result.doc_no ? `Đã ghi lần nhận, phiếu ${result.doc_no}` : 'Đã ghi lần nhận'
       if (notes.length) toast.warning(`${head}. ${notes.join('. ')}`)
@@ -220,12 +265,49 @@ export function ReceiptRecordDialog({
               )}
               {warehouse?.is_defect && <Badge variant="destructive">Kho lỗi</Badge>}
             </div>
-            {warehouse && !warehouse.uses_stock_ledger && (
+            {ledgerWarehouse && !ledgerWarehouse.uses_stock_ledger && (
               <p className="text-xs text-muted-foreground">
                 Kho này chưa dùng sổ kho sản xuất: số nhận cộng thẳng vào lần giao, không lập phiếu.
               </p>
             )}
           </div>
+
+          {warehouse?.is_site && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="receipt-condition">Tình trạng</Label>
+                <Select value={String(values.condition)} onValueChange={(value) => patch({ condition: Number(value) })}>
+                  <SelectTrigger id="receipt-condition" aria-label="Tình trạng" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {RECEIPT_CONDITION_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-muted-foreground">Vào kho con</Label>
+                <ReadOnlyValue>
+                  {target.error ? (
+                    <span className="text-destructive">{target.error}</span>
+                  ) : routing.isFetching && !routing.route ? (
+                    <span className="text-xs text-muted-foreground">Đang xếp</span>
+                  ) : target.sub ? (
+                    <SubKindBadge kind={target.sub.sub_kind}>{target.sub.name}</SubKindBadge>
+                  ) : (
+                    <span className="text-xs">
+                      Máy chọn theo loại hàng: {target.choices.map((sub) => sub.name).join(' hoặc ')}
+                    </span>
+                  )}
+                </ReadOnlyValue>
+                {target.notice && <p className="text-xs text-destructive">{target.notice}</p>}
+              </div>
+            </div>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
