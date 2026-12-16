@@ -24302,3 +24302,19 @@ Mã nguồn: product/sync_rules.py, goods_receipt/receiving_service.py, stock/re
 
 Mã nguồn: backend/app/modules/stock/rules.py, receipt_delta.py, report_controller.py, backend/app/modules/product/sync_rules.py, backend/scripts/kho_doi_ton_chua_thuong_hieu.py, frontend-v2/src/modules/production/components/product-stock-tab.tsx
 Commit: bao-CR-810 sua bon diem ban ra tich hop san pham va kho
+
+## duoc-CR-835-du-lieu-thu-ui-the-mobile-cho-san-pham | Sản phẩm: nạp thêm dữ liệu thử vào DB local để thử thẻ điện thoại và bảng máy tính
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** dữ liệu thử cũ còn thưa (chưa mã nào có thương hiệu, tên hóa đơn, nhãn pháp lý; các thẻ nhiều nhánh mới chỉ kiểm bằng bài kiểm tự động), nên anh Được chưa thử hết được danh sách Sản phẩm dạng thẻ và các tab bảng ở chi tiết mã.
+
+**Đã làm**
+- Nạp lô 30 mã thử mang tiền tố `THUUI2-` vào DB local qua đường API thật: đủ năm loại mã, ba trạng thái sử dụng, có và không có thương hiệu, tên và thông số rất dài, hạn dùng, quản lý lô, trạng thái thiết kế 0 đến 6, nhãn pháp lý tay, năm ảnh đại diện; 30 mã để danh sách sang trang 2.
+- Đi kèm: 33 đơn mua hàng đi đủ luồng (một đơn hủy), 4 kho vật lý thử, 16 phiếu kho (đủ bốn tình trạng hàng, lô, nhiều thương hiệu, dòng chưa có giá), 25 cặp mã nhà cung cấp ở đủ trạng thái, 9 bản định mức (0, 1, 8, 32 dòng, nhiều bản, ghim bản ruột), 9 tên pháp lý với 14 hồ sơ và 27 giấy ở đủ tình trạng hạn, lượt sửa để có lịch sử thay đổi.
+- Lệnh dọn `--xoa-lo` chỉ xóa đúng lô này, đã thử thật rồi nạp lại và đối chiếu số dòng: dữ liệu thử cũ không bị đụng. Sao lưu trước khi ghi ngoài repo.
+- Báo cáo có bảng màn, địa chỉ, mã, dữ liệu để xem và lệnh nạp, dọn, kiểm; không sửa mã ứng dụng.
+
+Mã nguồn: backend/scripts/nap_thu_ui_the_mobile_local_cr834*.py, test/backend/test_nap_thu_ui_the_mobile_local_cr835.py
+Commit: duoc-CR-835 du lieu thu UI the mobile cho phan San pham
