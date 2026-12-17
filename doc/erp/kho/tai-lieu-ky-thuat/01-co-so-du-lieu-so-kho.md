@@ -2,7 +2,21 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.11 | 14/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực để lập trình đợt 1 (chủ dự án chốt các điểm ở mục 13.3 ngày 11/12/2026); sửa dần khi làm | Cấp số CR khi bắt đầu làm |
+| 0.12 | 16/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực để lập trình đợt 1 (chủ dự án chốt các điểm ở mục 13.3 ngày 11/12/2026); sửa dần khi làm | bao-CR-810 |
+
+## Cập nhật theo plan rút gọn kho con (bản 0.12, 16/12/2026)
+
+Theo [plan 261216 rút gọn kho con theo Loại mã](../plans/261216-rut-gon-kho-con-theo-loai-ma/plan.md) (bao-CR-810). Chỗ nào
+phần dưới nói khác thì **theo mục này**.
+
+| Luật | Nay theo |
+|---|---|
+| Ngăn Dùng được | Mỗi kho vật lý thường (không phải Đang vận chuyển, Kho cảng) **đúng một** kho con loại Dùng được đang dùng (*ngăn giữ*). Hàng mọi Loại mã (bao bì, nguyên liệu, bán thành phẩm, thành phẩm, chưa phân loại) nằm chung ngăn đó, phân biệt bằng `tab_product.item_role` và chữ Phân loại `item_group`. Màn và API chặn thêm ngăn Dùng được thứ hai, đổi loại sang Dùng được, bật lại ngăn Dùng được đã tắt khi đã có ngăn đang dùng; chặn tắt, xóa, đổi loại ngăn đang dùng (400) |
+| Mẫu kho con khi tạo kho vật lý | Nhà máy: Dùng được, Lỗi, Chờ hủy. Nơi gia công: Dùng được, Lỗi, Chờ hủy, Giữ hộ. Thương mại: Dùng được, Hàng khách trả lỗi (Lỗi), Chờ hủy (loại `SCRAP` = 5, nhãn hiện *Chờ hủy* theo bản phác duyệt 16/12; kho con đã có tên giữ nguyên). Không còn ngăn theo loại hàng, không còn Chờ kiểm trong mẫu; kho đã có ngăn Chờ kiểm thì giữ, máy xếp hàng Chờ kiểm vào đó, không có thì vào ngăn Dùng được |
+| Ngăn đã gộp | Ngăn Dùng được, Chờ kiểm thừa của dữ liệu cũ được script `backend/scripts/kho_gop_ngan_dung_duoc.py` dời tồn bằng phiếu chuyển máy sinh (`is_auto`) về ngăn giữ rồi tắt (`is_active = 0`, không xóa). Mã kho cũ còn trên lần giao đã nhận, sổ Thu mua, phiếu đã xác nhận đọc ra ngăn giữ qua `warehouse_tree.resolve_active_sub`; sửa giá ĐMH tính trên cả tập ngăn đã gộp (`merged_sub_ids`) |
+| Tên ngăn giữ sau khi gộp | Script gộp đổi tên ngăn giữ thành **tên kho vật lý** (tên *Dùng được* trùng ở mọi kho vật lý nên tra tên ra sai kho) và chép tên cũ của ngăn giữ, của các ngăn thừa vào `alias` (cách nhau dấu phẩy). Ba chỗ tra kho theo tên (dòng YCMH `WarehouseCatalog`, tệp nhập ĐMH `build_warehouse_map`, nạp tồn `WarehouseIndex`) đọc cùng thứ tự `warehouse_tree.warehouse_lookup_order`: kho đang dùng trước rồi id nhỏ, ngăn đã gộp tính như kho đang dùng và ra ngăn giữ của đúng kho vật lý đó, đọc cả tên trong `alias` |
+| Mã Misa | Đọc ở **kho vật lý**; `misa_code` của kho con chỉ để xem (script điền mã Misa cho kho vật lý xét mã của mọi kho con) |
+| `tab_warehouse_item_group` | Không còn đọc, không còn ghi; giữ bảng tới khi xóa (để sau) |
 
 ## Cập nhật theo trả lời sửa 11–12/12 (bản 0.11, 14/12/2026)
 
@@ -224,7 +238,7 @@ Cột đang có: `code` (25, unique), `name` (255), `address`, `is_active`. Mã 
 | parent_id | BIGINT NULL, khóa ngoài tới chính bảng này | **Kho tổng** chứa kho này. `NULL` là không thuộc kho tổng nào |
 | is_group | BOOL, mặc định không | Đây là **kho tổng**: chỉ để gom các kho con và xem số gộp, **không lập phiếu thẳng vào** |
 | uses_stock_ledger | BOOL, mặc định không | Kho đi theo **sổ mới**. Chỉ kho bật cờ mới chọn được trên phiếu kho |
-| misa_code | VARCHAR(50) | Mã kho bên phần mềm kế toán, để đối chiếu |
+| misa_code | VARCHAR(50) | Mã kho bên phần mềm kế toán, để đối chiếu. Từ bản 0.12 đọc ở kho vật lý; mã ở kho con chỉ để xem |
 | contact_name, contact_phone | VARCHAR(100), VARCHAR(30) | Người nhận hàng tại kho và số điện thoại (in trên phiếu, danh sách nhận hàng) |
 | note | VARCHAR(500) | |
 

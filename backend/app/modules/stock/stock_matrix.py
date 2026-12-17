@@ -315,10 +315,13 @@ def _match_product(row: dict, params: dict) -> bool:
     keyword = str(params.get("q") or "").strip().lower()
     if keyword and keyword not in row["product_code"].lower() and keyword not in row["product_name"].lower():
         return False
-    group = str(params.get("product_group") or "").strip()   # số ItemRole (1..4) hoặc tên nhóm hàng
-    if group.isdigit() and row["item_role"] != int(group):
+    #  Plan 261216 rút gọn kho con mục 3.5: `item_role` là số Loại mã (nhận cả 0 *Chưa phân loại*), `item_group` là chữ Phân loại
+    #  (không phân biệt hoa thường, bỏ khoảng trắng đầu cuối). Thay tham số `product_group` cũ.
+    role = param_int(params, "item_role")
+    if role is not None and int(row["item_role"] or 0) != role:
         return False
-    if group and not group.isdigit() and row["group_name"] != group:
+    group = str(params.get("item_group") or "").strip().casefold()
+    if group and (row["group_name"] or "").strip().casefold() != group:
         return False
     brand = param_int(params, "brand_id")      # 0 là hàng dùng chung
     if brand == 0 and row["brand_id"] is not None:
@@ -513,7 +516,7 @@ def build_tree(viewer: Viewer) -> dict:
     summary = _site_summary(viewer, tree, balances, _transits(viewer, tree))
     sub_stock = summary.pop("_sub_stock")
     used = used_warehouse_ids(db, all_sub_ids)
-    groups = item_groups_of(db, all_sub_ids)
+    groups: dict = {}            # bảng phân loại hàng của kho con không đọc nữa (plan 261216 rút gọn kho con mục 3.5)
     names = _names_for(db, tree.all_sites())
     total_summary = build_total_matrix(viewer, {"page_size": 1})["kpi"]
     total = serialize_site(db, tree.total, tree, summary={"item_count": total_summary["items_in_stock"],
@@ -534,7 +537,7 @@ def site_out(viewer: Viewer, site: Warehouse) -> dict:
     summary = _site_summary(viewer, tree, balances, _transits(viewer, tree))
     sub_stock = summary.pop("_sub_stock")
     return serialize_site(db, site, tree, summary=summary.get(site.id), sub_stock=sub_stock,
-                          used=used_warehouse_ids(db, sub_ids), groups=item_groups_of(db, sub_ids), names=_names_for(db, [site]))
+                          used=used_warehouse_ids(db, sub_ids), groups={}, names=_names_for(db, [site]))
 
 
 def sub_out(viewer: Viewer, sub: Warehouse) -> dict:
@@ -542,7 +545,7 @@ def sub_out(viewer: Viewer, sub: Warehouse) -> dict:
     item_count = (db.query(func.count(func.distinct(StockBalance.product_id)))
                   .filter(StockBalance.warehouse_id == sub.id, StockBalance.qty != 0).scalar() or 0)
     return serialize_sub(db, sub, has_stock=item_count > 0, has_docs=sub.id in used_warehouse_ids(db, [sub.id]),
-                         groups=item_groups_of(db, [sub.id]), item_count=int(item_count))
+                         groups={}, item_count=int(item_count))
 
 
 # ════════════════════════════ Màn 2: một kho vật lý ════════════════════════════
@@ -566,9 +569,12 @@ def build_site_matrix(viewer: Viewer, site: Warehouse, params: dict) -> dict:
     sub_id = param_int(params, "sub_id")
     names = _names_for(db, [site])
     used = used_warehouse_ids(db, [s.id for s in subs])
-    groups = item_groups_of(db, [s.id for s in subs])
+    groups: dict = {}            # bảng phân loại hàng của kho con không đọc nữa (plan 261216 rút gọn kho con mục 3.5)
+    #  Cột ngăn: bỏ ngăn đã tắt không còn tồn (ngăn thừa sau lần gộp); ngăn còn lại trả đủ, có `sub_kind` để màn đổi cột ngăn Dùng
+    #  được thành *Tồn*.
+    stocked = _stocked_sub_ids(db, [s.id for s in subs if not s.is_active])
     columns = [{"id": s.id, "code": s.code, "name": s.name, "kind": "sub", "sub_kind": int(s.sub_kind or 0),
-                "counted": sub_counted(s)} for s in subs]
+                "counted": sub_counted(s)} for s in subs if s.is_active or s.id in stocked]
     if sub_id is not None:
         if sub_id not in {s.id for s in subs}:
             raise HTTPException(404, "Kho con không thuộc kho vật lý này")
@@ -581,13 +587,62 @@ def build_site_matrix(viewer: Viewer, site: Warehouse, params: dict) -> dict:
            "pending_qc_items": sum(1 for r in rows if r["pending_qc_qty"] > 0),
            "short_items": sum(1 for r in rows if (r["short_qty"] or 0) > 0),
            "arriving_docs": sum(1 for t in transits if t.to_site_id == site.id)}
+    role_summary = build_role_summary(rows)
     page, total = _sort_page(rows, params, viewer.can_value, ("product_code", "asc"))
     for r in page:
         r.pop("_companies", None)
     return {"site": serialize_site(db, site, tree, summary=None, sub_stock=_stock_map(balances), used=used,
                                    groups=groups, names=names),
-            "subs": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
+            "subs": columns, "items": page, "total": total, "kpi": kpi, "role_summary": role_summary,
+            "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
             "can_see_incoming": viewer.can_incoming}
+
+
+def _stocked_sub_ids(db: Session, sub_ids: list[int]) -> set[int]:
+    """Các kho con trong `sub_ids` còn dòng tồn số lượng hoặc giá trị khác 0."""
+    if not sub_ids:
+        return set()
+    return {w for (w,) in db.query(StockBalance.warehouse_id).filter(
+        StockBalance.warehouse_id.in_(sub_ids), (StockBalance.qty != 0) | (StockBalance.value != 0)).distinct()}
+
+
+def _unit_totals(totals: dict[str, Decimal]) -> list[dict]:
+    return [{"unit_name": unit, "qty": qty} for unit, qty in sorted(totals.items(), key=lambda kv: kv[0].casefold())]
+
+
+def build_role_summary(rows: list[dict]) -> list[dict]:
+    """Dòng gom đầu màn kho vật lý (plan 261216 rút gọn kho con mục 3.5, 7.2): mỗi Loại mã một mục, cộng tồn **Dùng được** theo
+    đơn vị (khác đơn vị thì tách, ví dụ *1.200 cái · 30 cuộn*), kèm danh sách Phân loại cũng cộng theo đơn vị. Tính trên dòng đã
+    lọc; dòng Dùng được bằng 0 không tính. Thứ tự Loại mã theo số, Phân loại theo chữ (trống xuống cuối)."""
+    from app.core.product_codes import ITEM_ROLE_LABELS, ItemRole
+
+    roles: dict[int, dict] = {}
+    for row in rows:
+        qty = _dec(row.get("usable_qty"))
+        if qty == 0:
+            continue
+        role = int(row.get("item_role") or 0)
+        unit = (row.get("unit_name") or "").strip()
+        group = (row.get("group_name") or "").strip()
+        entry = roles.setdefault(role, {"totals": defaultdict(lambda: ZERO), "groups": {}})
+        entry["totals"][unit] += qty
+        group_entry = entry["groups"].setdefault(group.casefold(), {"name": group, "totals": defaultdict(lambda: ZERO),
+                                                                    "items": 0})
+        group_entry["totals"][unit] += qty
+        group_entry["items"] += 1
+    out = []
+    for role in sorted(roles):
+        entry = roles[role]
+        try:
+            label = ITEM_ROLE_LABELS.get(ItemRole(role), "")
+        except ValueError:
+            label = ""
+        groups = sorted(entry["groups"].values(), key=lambda g: (g["name"] == "", g["name"].casefold()))
+        out.append({"item_role": role, "item_role_label": label, "totals": _unit_totals(entry["totals"]),
+                    "item_count": sum(g["items"] for g in groups),
+                    "groups": [{"item_group": g["name"], "totals": _unit_totals(g["totals"]), "item_count": g["items"]}
+                               for g in groups]})
+    return out
 
 
 def site_rows(viewer: Viewer, site: Warehouse, params: dict, *, tree: WarehouseTree | None = None,

@@ -179,8 +179,9 @@ describe('Stock lookup page (screen 8), multi-select scrap', () => {
     const [first] = await screen.findAllByRole('checkbox', { name: 'Chọn dòng CHT0151 Bao bì' })
     await user.click(first)
     expect(screen.getByRole('status')).toHaveTextContent('Đã chọn 1 dòng')
-    await user.click(screen.getByRole('radio', { name: 'Mỗi mã một dòng' }))
-    await user.click(screen.getByRole('radio', { name: 'Mỗi mã, mỗi kho con một dòng' }))
+    //  bao-CR-810 rút gọn kho con: cách xem đổi tên thành Theo mã / Theo kho.
+    await user.click(screen.getByRole('radio', { name: 'Theo mã' }))
+    await user.click(screen.getByRole('radio', { name: 'Theo kho' }))
     expect(screen.queryByText(/Đã chọn/)).not.toBeInTheDocument()
   })
 })

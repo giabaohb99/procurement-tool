@@ -93,6 +93,7 @@ describe('buildMatrixParams', () => {
       q: '  CHA ',
       companyId: '0',
       itemRole: '1',
+      itemGroup: '  Nhãn ',
       brandId: '0',
       siteId: '0',
       subKind: 'x3',
@@ -102,11 +103,25 @@ describe('buildMatrixParams', () => {
     expect(params).toEqual({
       q: 'CHA',
       company_id: 0,
-      product_group: 1,
+      item_role: 1,
+      item_group: 'Nhãn',
       brand_id: 0,
       short: 1,
       defect: 1,
     })
+  })
+
+  //  bao-CR-810 rút gọn kho con: máy chủ bỏ `product_group`; gửi tên cũ là bộ lọc Loại mã mất tác dụng mà không ai hay.
+  it('never sends the retired product_group key and keeps item role 0 as the unclassified filter', () => {
+    const params = buildMatrixParams({ ...EMPTY_FILTERS, itemRole: '0' })
+    expect(params).toEqual({ item_role: 0 })
+    expect(params).not.toHaveProperty('product_group')
+    expect(isFiltering({ ...EMPTY_FILTERS, itemRole: '0' })).toBe(true)
+  })
+
+  it('drops a blank or all item group and a malformed item role', () => {
+    expect(buildMatrixParams({ ...EMPTY_FILTERS, itemGroup: '   ', itemRole: 'abc' })).toEqual({})
+    expect(isFiltering({ ...EMPTY_FILTERS, itemGroup: 'Chai' })).toBe(true)
   })
 
   it('detects each active filter', () => {
@@ -139,7 +154,7 @@ describe('expandLines', () => {
       transit: [doc],
     })
     expect(lines).toEqual([
-      { text: 'Dego CT › Bao bì 8.400 · Lỗi 150 · (Hủy 30)' },
+      { text: 'Dego CT › Dùng được 8.400 · Lỗi 150 · (Hủy 30)' },
       { text: 'Agri › (Giữ hộ 5)' },
       { text: 'Vận chuyển › PCK00041 Dego CT → Agri, xuất 10/12 (1.000)' },
     ])
@@ -163,7 +178,7 @@ describe('expandLines', () => {
     expect(lines).toEqual([
       { text: 'Đang vận chuyển › Hàng đang đi đường 1.000' },
       { text: '└ PCK00041 Dego CT → Agri, xuất 10/12 (1.000)', detail: true },
-      { text: 'Dego CT › Bao bì 8.400' },
+      { text: 'Dego CT › Dùng được 8.400' },
     ])
   })
 
@@ -175,7 +190,7 @@ describe('expandLines', () => {
       ],
       transit: [],
     })
-    expect(lines.map((l) => l.text)).toEqual(['Kho chính › Bao bì 10', 'Kho chính › Bao bì 20'])
+    expect(lines.map((l) => l.text)).toEqual(['Kho chính › Dùng được 10', 'Kho chính › Dùng được 20'])
   })
 
   it('returns a single message when nothing is left anywhere', () => {

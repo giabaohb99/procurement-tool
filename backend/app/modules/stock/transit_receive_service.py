@@ -65,9 +65,12 @@ def _need_sub(db: Session, site: Warehouse, kind: int) -> Warehouse:
 def _usable_target(db: Session, site: Warehouse, to_sub: Warehouse, send_line) -> Warehouse:
     """Kho con nhận phần *dùng được* của một dòng: hàng giữ hộ vào Giữ hộ, hàng lỗi vào Lỗi, hàng chờ kiểm / thu hồi vào Chờ
     kiểm (mục 6 bước 3); còn lại vào kho con người nhận chọn. Loại kho con theo luật chung `warehouse_tree.receipt_route_kind`
-    (plan 261216 mục 7 điểm 6)."""
+    (plan 261216 mục 7 điểm 6). Kho đến không còn ngăn Chờ kiểm thì hàng chờ kiểm / thu hồi vào kho con người nhận chọn (ngăn
+    Dùng được), cùng luật với `route_receipt_line` (plan 261216 rút gọn kho con mục 3.3)."""
     kind = receipt_route_kind(send_line.to_condition or StockCondition.NORMAL, send_line.owner_type)
     if kind == int(SubWarehouseKind.USABLE):
+        return to_sub
+    if kind == int(SubWarehouseKind.PENDING_QC) and sub_of_kind(db, site.id, kind) is None:
         return to_sub
     return _need_sub(db, site, kind)
 
@@ -102,7 +105,7 @@ def receive_once(db: Session, send_id: int, data, actor_id: int, *, may_backdate
             or to_sub.parent_id != site.id):
         fail(f"Kho con nhận phải là kho con của kho đến {site.name if site is not None else ''}".strip())
     if int(to_sub.sub_kind or 0) in (int(SubWarehouseKind.SCRAP), int(SubWarehouseKind.HELD)) or not to_sub.is_active:
-        fail("Kho con nhận không được là kho con Hủy, Giữ hộ hoặc kho đang ngưng dùng")
+        fail("Kho con nhận không được là kho con Chờ hủy, Giữ hộ hoặc kho đang ngưng dùng")
     if dest is None:
         #  Phiếu gửi cũ chưa có kho đến: kho con nhận phải thuộc một kho vật lý thường khác kho đi (bản rà phần A, N3); không
         #  thì hàng nằm lại Đang vận chuyển / Kho cảng hoặc quay về chính kho đi mà chuyến vẫn tính đã nhận.

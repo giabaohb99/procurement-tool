@@ -1,17 +1,14 @@
 import { usePermission } from '@/core/authorization/use-permission'
-import { ITEM_ROLE } from '@/shared/constants/statuses'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
-import { SUB_KIND_ORDER, SUB_KIND_STYLE } from '../config/sub-warehouse-kind-style'
+import { useItemGroupOptions } from '../hooks/use-inventory-catalog'
 import type { StockMatrixFilterState } from '../hooks/use-stock-matrix-filters'
 import { useProductBrands, useStockCompanies } from '../hooks/use-stock-catalog'
 import type { SiteColumn } from '../types/stock-matrix'
+import { buildItemGroupNames, STOCK_ITEM_ROLE_OPTIONS } from '../utils/item-role'
 import { NO_BRAND_LABEL } from '../utils/stock-brand'
 import { ALL } from '../utils/stock-matrix'
-
-/** Nhóm hàng của ô lọc: bốn loại mã có tồn (bỏ *Chưa phân loại* và *Phí, dịch vụ*), số theo `ItemRole`. */
-const GROUP_OPTIONS = ITEM_ROLE.filter((o) => ['1', '2', '3', '4'].includes(o.value))
 /** Ô thương hiệu chọn *Chưa có thương hiệu*: máy chủ hiểu `brand_id=0` là hàng không gắn thương hiệu. */
 const NO_BRAND = '0'
 
@@ -24,8 +21,11 @@ interface StockMatrixFilterBarProps {
 }
 
 /**
- * Thanh lọc của màn 3 Kho tổng và màn 8 Tồn kho, theo bản phác 8: tìm mã · công ty (plan bản 0.4, N8) · nhóm hàng · thương hiệu · kho · loại kho con ·
+ * Thanh lọc của màn 3 Kho tổng và màn 8 Tồn kho: tìm mã · công ty (plan bản 0.4, N8) · Loại mã · Phân loại · thương hiệu · kho ·
  * *Chỉ mã thiếu* · *Chỉ mã có lỗi*. Nút *Xóa lọc* do `DataTable` lo (xóa mọi tham số lọc trên đường dẫn).
+ *
+ * bao-CR-810 rút gọn kho con (bản phác 16/12 khung 2): ô *Loại kho con* bỏ, thay bằng Loại mã và Phân loại; xem riêng Lỗi, Chờ
+ * hủy, Giữ hộ nằm ở ô cách xem của màn Tồn kho.
  */
 export function StockMatrixFilterBar({
   state,
@@ -35,7 +35,12 @@ export function StockMatrixFilterBar({
   const { can } = usePermission()
   const { data: brands } = useProductBrands({ enabled: can('product', 'read') })
   const { data: companies } = useStockCompanies({ enabled: can('company', 'read') })
+  const { data: groupCatalog } = useItemGroupOptions({ enabled: can('item_group', 'read') })
   const { filters } = state
+  const groupNames = buildItemGroupNames(
+    (groupCatalog?.items ?? []).map((group) => group.name),
+    filters.itemGroup === ALL ? [] : [filters.itemGroup],
+  )
   const selectClass = 'h-9 w-full text-xs md:w-auto md:min-w-40'
 
   return (
@@ -63,18 +68,33 @@ export function StockMatrixFilterBar({
         </Select>
       )}
       <Select value={filters.itemRole} onValueChange={state.setItemRole}>
-        <SelectTrigger className={selectClass} aria-label="Nhóm hàng">
+        <SelectTrigger className={selectClass} aria-label="Loại mã">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL}>Nhóm hàng: Tất cả</SelectItem>
-          {GROUP_OPTIONS.map((o) => (
+          <SelectItem value={ALL}>Loại mã: Tất cả</SelectItem>
+          {STOCK_ITEM_ROLE_OPTIONS.map((o) => (
             <SelectItem key={o.value} value={o.value}>
               {o.label}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
+      {groupNames.length > 0 && (
+        <Select value={filters.itemGroup} onValueChange={state.setItemGroup}>
+          <SelectTrigger className={selectClass} aria-label="Phân loại">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>Phân loại: Tất cả</SelectItem>
+            {groupNames.map((name) => (
+              <SelectItem key={name} value={name}>
+                {name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
       <Select value={filters.brandId} onValueChange={state.setBrandId}>
         <SelectTrigger className={selectClass} aria-label="Thương hiệu">
           <SelectValue />
@@ -104,19 +124,6 @@ export function StockMatrixFilterBar({
           </SelectContent>
         </Select>
       )}
-      <Select value={filters.subKind} onValueChange={state.setSubKind}>
-        <SelectTrigger className={selectClass} aria-label="Loại kho con">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>Loại kho con: Tất cả</SelectItem>
-          {SUB_KIND_ORDER.map((k) => (
-            <SelectItem key={k} value={String(k)}>
-              {SUB_KIND_STYLE[k].label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
       <label className="flex h-9 items-center gap-2 rounded-md border px-2 text-xs">
         <Checkbox
           checked={filters.shortOnly}

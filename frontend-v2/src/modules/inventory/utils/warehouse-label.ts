@@ -3,18 +3,75 @@ import type { StockDoc } from '../types/stock-doc'
 import type { Warehouse } from '../types/warehouse'
 
 /**
- * Tên kho con kèm kho vật lý: `Agama › Hàng DEGO`. Sau khi xếp ba cấp, nhiều nơi cùng có kho con *Hàng DEGO* nên tên kho
- * con đứng một mình không biết là kho nào (A1, 14/12/2026). Thiếu tên kho vật lý hoặc trùng tên kho con thì chỉ ghi một tên.
+ * Tên kho con kèm kho vật lý: `Agama › Lỗi`. Sau khi xếp ba cấp, nhiều nơi cùng có kho con *Lỗi* nên tên kho con đứng một mình
+ * không biết là kho nào (A1, 14/12/2026). Thiếu tên kho vật lý hoặc trùng tên kho con thì chỉ ghi một tên.
+ *
+ * Ngăn Dùng được (`subKind` 1) ghi **tên kho vật lý** (bao-CR-810 rút gọn kho con, plan 261216 mục 2.1): người dùng gọi đó là
+ * tồn của kho *Dego Cần Thơ*, không phải *Dego Cần Thơ › Bao bì*. Cùng luật `warehouse_labels` của máy chủ. Không biết loại
+ * (`subKind` vắng) thì giữ cách ghi cũ.
  */
-export function siteSubLabel(siteName: string | null | undefined, subName: string | null | undefined): string {
+export function siteSubLabel(
+  siteName: string | null | undefined,
+  subName: string | null | undefined,
+  subKind?: number | null,
+): string {
   const sub = subName ?? ''
   const site = siteName?.trim()
+  if (site && subKind === SUB_WAREHOUSE_KIND_CODE.USABLE) return site
   return site && site !== sub ? `${site} › ${sub}` : sub
 }
 
-/** Nhãn một kho trong ô lọc: kho con thì kèm kho vật lý chứa nó (`parent_name`), kho cấp khác giữ tên. */
-export function warehouseOptionLabel(w: Pick<Warehouse, 'name' | 'level' | 'parent_name'>): string {
-  return w.level === WAREHOUSE_LEVEL_CODE.SUB ? siteSubLabel(w.parent_name, w.name) : w.name
+/**
+ * Tên một kho con trong màn của chính kho vật lý đó (hộp chuyển giữa kho con, chuyển hủy, dải tiêu đề): như `siteSubLabel`, nhưng
+ * kho cũ còn nhiều ngăn Dùng được (*Nguyên liệu*, *Bao bì*) thì giữ tên ngăn để các mục của ô chọn không trùng nhau.
+ */
+export function siteSubLabelIn(
+  site: { name: string; subs: readonly { sub_kind: number; is_active: boolean }[] },
+  sub: { name: string; sub_kind: number } | null | undefined,
+): string {
+  if (!sub) return ''
+  const usableCount = site.subs.filter((item) => item.is_active && item.sub_kind === SUB_WAREHOUSE_KIND_CODE.USABLE).length
+  return siteSubLabel(site.name, sub.name, usableCount > 1 ? undefined : sub.sub_kind)
+}
+
+/**
+ * Tên ngăn Dùng được ở phiếu nhập, hộp nhận hàng (bản phác 16/12 khung 4): *Kho Dego Cần Thơ*. Tên kho đã mở đầu bằng *Kho*
+ * thì không thêm lần nữa (*Kho Lab Dego*), cùng câu của máy chủ.
+ */
+export function usableSubLabel(siteName: string | null | undefined): string {
+  const name = siteName?.trim() ?? ''
+  if (!name) return ''
+  //  So cả chữ *Kho* chứ không so ba ký tự đầu: *Khoái Châu* không phải tên đã có chữ Kho.
+  return /^kho(\s|$)/iu.test(name) ? name : `Kho ${name}`
+}
+
+/**
+ * Nhãn một kho trong ô lọc: kho con thì kèm kho vật lý chứa nó (`parent_name`), ngăn Dùng được ghi tên kho vật lý. Ô chọn liệt kê
+ * nhiều kho thì dùng `buildWarehouseOptionLabeler` để kho cũ còn nhiều ngăn Dùng được không ra hai mục trùng tên.
+ */
+export function warehouseOptionLabel(w: Pick<Warehouse, 'name' | 'level' | 'parent_name' | 'sub_kind'>): string {
+  return w.level === WAREHOUSE_LEVEL_CODE.SUB ? siteSubLabel(w.parent_name, w.name, w.sub_kind) : w.name
+}
+
+type LabeledWarehouse = Pick<Warehouse, 'name' | 'level' | 'parent_name' | 'sub_kind' | 'parent_id' | 'is_active'>
+
+/**
+ * Hàm đặt nhãn cho một danh mục kho (bao-CR-810 rút gọn kho con): như `warehouseOptionLabel`, nhưng kho vật lý cũ còn từ hai ngăn
+ * Dùng được đang dùng trở lên (*Nguyên liệu*, *Bao bì*) thì giữ *Kho › Ngăn* cho các ngăn đó, không thì hai mục cùng ghi
+ * *Dego Cần Thơ* và người dùng không biết chọn mục nào.
+ */
+export function buildWarehouseOptionLabeler(list: readonly LabeledWarehouse[]): (w: LabeledWarehouse) => string {
+  const usableBySite = new Map<number, number>()
+  for (const w of list) {
+    if (w.level !== WAREHOUSE_LEVEL_CODE.SUB || w.parent_id == null || !w.is_active) continue
+    if (w.sub_kind !== SUB_WAREHOUSE_KIND_CODE.USABLE) continue
+    usableBySite.set(w.parent_id, (usableBySite.get(w.parent_id) ?? 0) + 1)
+  }
+  return (w) => {
+    if (w.level !== WAREHOUSE_LEVEL_CODE.SUB) return w.name
+    const several = w.parent_id != null && (usableBySite.get(w.parent_id) ?? 0) > 1
+    return siteSubLabel(w.parent_name, w.name, several ? undefined : w.sub_kind)
+  }
 }
 
 /**
@@ -31,12 +88,17 @@ export function receivingWarehouseLabel(w: { name: string; parent_name?: string 
  * lý (`Dego Cần Thơ › Bao bì` sang `Thành phẩm`).
  */
 export function docWarehouseText(
-  doc: Pick<StockDoc, 'warehouse_name' | 'warehouse_site_name' | 'to_warehouse_name' | 'to_warehouse_site_name'>,
+  doc: Pick<
+    StockDoc,
+    'warehouse_name' | 'warehouse_site_name' | 'to_warehouse_name' | 'to_warehouse_site_name' | 'warehouse_kind' | 'to_warehouse_kind'
+  >,
 ): { from: string; to: string } {
-  const from = siteSubLabel(doc.warehouse_site_name, doc.warehouse_name)
+  const from = siteSubLabel(doc.warehouse_site_name, doc.warehouse_name, doc.warehouse_kind)
   if (!doc.to_warehouse_name) return { from, to: '' }
   const sameSite = Boolean(doc.to_warehouse_site_name) && doc.to_warehouse_site_name === doc.warehouse_site_name
-  return { from, to: sameSite ? doc.to_warehouse_name : siteSubLabel(doc.to_warehouse_site_name, doc.to_warehouse_name) }
+  //  Ngăn Dùng được cùng kho vật lý: ghi tên kho (không lặp *›*), giống câu của máy chủ.
+  if (sameSite && doc.to_warehouse_kind !== SUB_WAREHOUSE_KIND_CODE.USABLE) return { from, to: doc.to_warehouse_name }
+  return { from, to: siteSubLabel(doc.to_warehouse_site_name, doc.to_warehouse_name, doc.to_warehouse_kind) }
 }
 
 /** Thứ tự kho con trong một kho vật lý: Dùng được, Chờ kiểm, Lỗi, Giữ hộ, Hủy (A1, 15/12); loại lạ xuống cuối. */

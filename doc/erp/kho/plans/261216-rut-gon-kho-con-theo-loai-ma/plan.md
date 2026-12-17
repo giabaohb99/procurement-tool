@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.2 (sửa theo rà độc lập 16/12, mục 11) |
+| Bản | 0.3 (sửa theo rà độc lập 16/12, mục 11; rà phần máy chủ, mục 11.2) |
 | Ngày | 16/12/2026 |
 | Người phụ trách | A1 Điều phối |
 | Trạng thái | Nháp |
@@ -50,7 +50,7 @@ Sau đợt này:
 | Màn kho vật lý *Dego Cần Thơ* | Cột Nguyên liệu, Bao bì, Bán thành phẩm, Thành phẩm, Chờ kiểm, Lỗi, Hủy; dải nút chọn kho con | Cột **Tồn** (dùng được), Lỗi, Chờ hủy, Giữ hộ (nơi gia công); thêm cột **Loại mã**, **Phân loại**; dòng gom theo Loại mã → Phân loại; lọc Loại mã và Phân loại |
 | Ô *Kho* ở phiếu, báo cáo, câu báo | *Dego Cần Thơ › Bao bì* | *Dego Cần Thơ* (ngăn Dùng được mang tên kho vật lý); *Dego Cần Thơ › Lỗi* với ngăn thật |
 | Danh mục kho (màn 4) | Danh sách kho con, mỗi kho con chọn loại, ô *Nhận phân loại hàng*, ô mã Misa riêng | Chỉ liệt kê Lỗi, Hủy, Giữ hộ (thêm, đổi tên, tắt được); ngăn Dùng được không hiện; không còn ô phân loại hàng; mã Misa chỉ ở kho vật lý |
-| Phiếu nhập, hộp nhận theo ĐMH | Ô *Tình trạng* Bình thường / Chờ kiểm / Lỗi; cột *Vào kho con* | Ô *Tình trạng* chỉ **Dùng được / Lỗi**; cột chỉ xem **Loại mã** thay cột *Vào kho con*; dòng gom *8 dòng dùng được (Bao bì 5, Nguyên liệu 3) · 1 dòng Lỗi* |
+| Phiếu nhập, hộp nhận theo ĐMH | Ô *Tình trạng* Bình thường / Chờ kiểm / Lỗi; cột *Vào kho con* | Ô *Tình trạng* chỉ **Dùng được / Lỗi**; cột chỉ xem **Loại mã** và cột *Vào kho con* (*Kho Dego Cần Thơ* hoặc *Lỗi*), chủ dự án duyệt bản phác 16/12; dòng gom *8 dòng dùng được (Bao bì 5, Nguyên liệu 3) · 1 dòng Lỗi* |
 | Báo cáo KB03, KB06 | Gom, lọc theo kho con | Thêm lọc **Loại mã**, cột Loại mã |
 
 ### 2.2. Dữ liệu
@@ -102,6 +102,7 @@ luật:
 | `stock/po_receipt_sync.py:normal_warehouse_of` | Đang lấy kho anh em *không lỗi, không nhóm* theo id, chưa lọc `is_active`: đổi sang `usable_sub_of(parent)` |
 | `stock/po_receipt_sync.py:_load_group_context` | Tìm kho theo `warehouse_code` rồi qua `resolve_active_sub` (phần chênh số nhận còn treo với mã ngăn cũ) |
 | `import_tool/po_import.py:resolve_wh` | Mã kho trong tệp nhập ĐMH khớp ngăn đã tắt thì ra mã ngăn giữ (`resolve_active_sub`) |
+| Tra kho theo TÊN: `purchase_request/warehouse_ref.py:WarehouseCatalog`, `import_tool/po_import.py:build_warehouse_map`, `stock/opening_import.py:WarehouseIndex` | Cùng một thứ tự tra `warehouse_tree.warehouse_lookup_order`: kho đang dùng trước rồi id nhỏ; ngăn đã gộp tính như kho đang dùng và ra ngăn giữ của ĐÚNG kho vật lý đó; đọc cả tên cũ trong `alias` (cách nhau dấu phẩy). Tên cũ vì vậy ra đúng kho vật lý như trước lần gộp (rà phần máy chủ, mục 11.2 điểm 3) |
 
 ### 3.3. Chuyển hai bước, nhận từ Đang vận chuyển và Kho cảng
 
@@ -201,7 +202,7 @@ Prod chưa chạy ba cấp. Sửa để chạy prod ra mô hình mới, phần g
 | `components/site-info-cards.tsx` | Thẻ kho con bỏ ngăn Dùng được (và ngăn đã tắt); còn Lỗi, Hủy, Giữ hộ |
 | `components/internal-move-dialog.tsx` | Ô kho con đi / đến: ngăn Dùng được ghi tên kho vật lý; không liệt kê ngăn đã tắt, ngăn Chờ kiểm đã tắt |
 | `components/sub-warehouse-editor.tsx`, `utils/sub-warehouse-draft.ts`, `components/site-form-dialog.tsx` | Mẫu kho con mới; ẩn ngăn Dùng được; loại chọn được: Lỗi, Hủy, Giữ hộ; bỏ ô *Nhận phân loại hàng*, ô mã Misa kho con; bảng mẫu trong hộp tạo kho theo mẫu mới |
-| `components/stock-doc-line-fields.tsx`, `utils/receipt-route.ts`, `components/receipt-route-summary.tsx` | Ô Tình trạng chỉ Dùng được / Lỗi (giữ cách hiện giá trị cũ khi phiếu đang mang tình trạng khác); bỏ cột *Vào kho con*, thêm cột chỉ xem Loại mã; dòng gom theo Loại mã và dòng Lỗi |
+| `components/stock-doc-line-fields.tsx`, `utils/receipt-route.ts`, `components/receipt-route-summary.tsx` | Ô Tình trạng chỉ Dùng được / Lỗi (giữ cách hiện giá trị cũ khi phiếu đang mang tình trạng khác); giữ cột *Vào kho con* (hiện tên kho vật lý hoặc *Lỗi*), thêm cột chỉ xem Loại mã; dòng gom theo Loại mã và dòng Lỗi |
 | `components/receipt-record-dialog.tsx` | Ô Tình trạng như trên |
 | `components/transit-receive-dialog.tsx` | Ô *Kho con nhận* tự chọn ngăn Dùng được, ẩn khi kho đến chỉ có một ngăn nhận được |
 | `utils/warehouse-label.ts` | Cùng luật với `warehouse_labels` (ngăn Dùng được ghi tên kho vật lý) |
@@ -237,8 +238,10 @@ chỉ làm phần còn thiếu.
 **Ngăn xét**, ở mỗi kho vật lý thường (không xét Đang vận chuyển, Kho cảng):
 
 - *Ngăn giữ*: ngăn Dùng được đang dùng duy nhất; có nhiều thì chọn ngăn có nhiều chỗ trỏ nhất (dòng tồn khác 0 + phiếu + dòng ĐMH,
-  lần giao, dòng YCMH), bằng nhau thì `sort_order` rồi id nhỏ. Local: Dego Cần Thơ giữ VTBB_DEGO, Kho Lab Dego giữ KHOLABDEGO1. Tên, mã
-  giữ nguyên.
+  lần giao, dòng YCMH), bằng nhau thì `sort_order` rồi id nhỏ. Local: Dego Cần Thơ giữ VTBB_DEGO, Kho Lab Dego giữ KHOLABDEGO1. Mã giữ
+  nguyên; **tên đổi thành tên kho vật lý**, tên cũ của ngăn giữ và của các ngăn thừa chép vào `alias` (mục 11.2 điểm 3). Chọn tên kho
+  vật lý chứ không phải *Dùng được*: tên ngăn chép vào cột chữ `warehouse` của dòng YCMH, báo cáo, tệp Excel và dùng để tra tên ra mã;
+  *Dùng được* trùng nhau ở mọi kho vật lý nên tra tên ra sai kho, còn tên kho vật lý chỉ một kho có và khớp nhãn màn hình.
 - *Ngăn thừa*: mọi ngăn Dùng được và Chờ kiểm khác ngăn giữ, **đang dùng hoặc đã tắt mà còn tồn hay còn chỗ trỏ**.
 
 Các bước:
@@ -255,8 +258,10 @@ Các bước:
    *số ngày nằm* KB15 và tuổi tồn KB07. Script đặt lại `last_in_date` của dòng tồn đích = ngày lớn hơn giữa giá trị của dòng đích trước
    phiếu và của dòng nguồn (cột chỉ để hiện, không phải sổ; cùng giao dịch).
 4. **Phiếu nháp**: đổi kho qua đường cập nhật phiếu `doc_service.update_doc` (để `apply_sub_conditions`, `route_via_transit` chạy lại),
-   không sửa thẳng cột. Phiếu **nhập** nháp ở ngăn thừa đặt `warehouse_id` về **kho vật lý** (máy tách lúc xác nhận); phiếu khác đặt về
-   ngăn giữ.
+   không sửa thẳng cột. Phiếu **nhập** nháp **lập tay** ở ngăn thừa đặt `warehouse_id` về **kho vật lý** (máy tách lúc xác nhận ở màn).
+   Phiếu nhập **máy sinh** (`is_auto`, `po_sync_mode` = 3 theo ĐMH, hoặc đã gắn dòng phần chênh) đặt về **ngăn giữ**:
+   `po_receipt_sync._run_round` xác nhận thẳng bằng `post_stock_doc`, không qua bước tách, nên ở kho vật lý luật 3 chặn mãi. Phiếu khác
+   đặt về ngăn giữ. Phiếu chuyển nháp giữa hai ngăn sẽ gộp (kho đi trùng kho đến sau khi gộp): in cảnh báo.
 5. **Đổi chỗ trỏ theo mã** (`warehouse_code`), chỉ ở chỗ chưa vào sổ Thu mua:
    - `tab_po_delivery.warehouse_code`: chỉ lần giao **chưa nhận** (`received_qty = 0`, không có `InventoryMove` `ref_type = gr` của lần
      giao đó). Lần giao đã nhận giữ mã cũ: `delivery_service._post_received_delivery` chạy lại sẽ gọi `inventory.apply_delivery` với mã
@@ -271,8 +276,9 @@ Các bước:
    - **Không đổi**: `tab_inventory`, `tab_inventory_move`, `tab_goods_receipt`, phiếu đã xác nhận, đã hủy, sổ kho.
 6. **Tắt ngăn thừa**: `is_active = 0`, không xóa (phiếu cũ, sổ kho vẫn trỏ id).
 7. Không xóa `tab_warehouse_item_group` (bảng không còn đọc).
-8. **Ghi vết**: in bảng JSON ra **stdout** (giữa hai dòng `=== GHI VẾT ===`): ngăn giữ, ngăn thừa, id phiếu gộp, mọi chỗ trỏ đã đổi
-   kèm giá trị cũ. Người chạy chuyển hướng stdout vào tệp **trên máy** (local: `docker compose exec -T api python
+8. **Ghi vết**: in JSON ra **stdout** (giữa hai dòng `=== GHI VẾT ===`), **mỗi kho một khối, in ngay sau khi kho đó commit**: ngăn giữ,
+   ngăn thừa, id phiếu gộp, tên và `alias` cũ của ngăn giữ, mọi chỗ trỏ đã đổi kèm giá trị cũ. Một kho lỗi bất kỳ (kể cả kẹt khóa,
+   máy trả 409 chứ không phải lỗi chặn của script) thì lùi kho đó, in lý do, chạy tiếp kho khác; vết của các kho đã ghi không mất. Người chạy chuyển hướng stdout vào tệp **trên máy** (local: `docker compose exec -T api python
    scripts/kho_gop_ngan_dung_duoc.py --apply > D:/tmp/kho_gop_<ngày>.log`; dev: tệp trong thư mục người chạy trên VPS, ngoài container).
    Không ghi tệp trong `/tmp` của container (mất khi dựng lại container; `/repo` chỉ đọc).
 
@@ -323,8 +329,10 @@ trên dev tới khi lên prod, và một lần ngay trước khi lên prod.
 
 - Trước bước 3 của mục 4.4: không có gì để lùi.
 - Sau khi gộp: hủy các phiếu gộp (đọc id trong ghi vết) bằng `posting_service` hủy phiếu với `allow_auto=True` (phiếu `is_auto` miễn
-  luật bốn mắt ở `four_eyes_cancel_error`); tồn về ngăn cũ; bật lại ngăn thừa và trả các chỗ trỏ theo giá trị cũ trong ghi vết (lệnh tay
-  hoặc script nhỏ, mục 12).
+  luật bốn mắt ở `four_eyes_cancel_error`); tồn về ngăn cũ; bật lại ngăn thừa và trả các chỗ trỏ, tên và `alias` của ngăn giữ theo giá
+  trị cũ trong ghi vết (lệnh tay hoặc script nhỏ, mục 12).
+- Đường lùi **không đặt lại `last_in_date`**: dòng tồn ở ngăn giữ giữ ngày đã đặt ở bước 3; dòng tồn về lại ngăn cũ mang ngày của phiếu
+  hủy (tuổi tồn KB07, số ngày nằm KB15 của các dòng đó tính lại từ ngày lùi).
 - Local, dev có bản sao lưu: chưa có phiếu mới sau lần gộp thì lùi DB từ bản sao lưu là gọn nhất.
 
 ## 5. Script điền Loại mã
@@ -336,7 +344,8 @@ Script `backend/scripts/kho_dien_loai_ma_theo_phan_loai.py`; mặc định chỉ
 |---|---|---|
 | Nhãn, Nhãn Thùng, Thùng, Chai, Nắp, Hộp, Can, Nhãn Phụ, Bao, Túi, ICARE | Bao bì (`PACKAGING` = 1) | 6.376 (Nhãn 4.032, Nhãn Thùng 1.107, Thùng 319, ICARE 304, Chai 269, Nắp 186, Hộp 64, Can 34, Nhãn Phụ 32, Bao 15, Túi 14) |
 | NL | Nguyên liệu (`MATERIAL` = 2) | 0 (381 mã NL đã là 2; bộ đồng bộ sản phẩm vẫn ép NL về 2) |
-| Còn lại | để trống (0), in danh sách | 66: NDT 13, Cóc 10, Xô 9, Lon 9, Tem 8, trống 7, Seal 5, Bồn 3, Băng keo 1, Vật tư 1 |
+| NDT, Cóc, Xô, Lon, Tem, Seal, Bồn, Băng keo, Vật tư (chốt 17/12) | 1 Bao bì | 59 |
+| Còn lại | để trống (0), in danh sách | 7 mã trống Phân loại |
 
 - Chỉ ghi mã đang `item_role = 0`; mã đã có Loại mã khác 0 không đụng (kể cả khi lệch bảng, chỉ in ra).
 - Chữ `item_group` trống mà có `item_group_id` thì lấy tên phân loại theo id rồi so bảng.
@@ -461,10 +470,10 @@ script lùi.
 
 ### 9.1. Câu còn mở (cần chủ dự án hoặc kế toán)
 
-1. **Mã Misa của Dego Cần Thơ** (và Kho Lab Dego nếu có mã): bên Misa đang có bốn kho. Kế toán chọn một mã chung cho kho vật lý, hay gộp
-   kho bên Misa? Chưa chốt thì KB14 để trống mã của kho đó.
-2. **66 mã Phân loại chưa ánh xạ** (NDT, Cóc, Xô, Lon, Tem, Seal, Bồn, Băng keo, Vật tư, trống): Xô, Lon, Tem, Seal, Băng keo, Cóc trông
-   như bao bì; NDT chưa rõ nghĩa. Chủ dự án chọn hay để trống.
+1. **Mã Misa của Dego Cần Thơ**: ĐÃ CHỐT 17/12/2026, mã mới **KHO DEGO CT** cho cả kho vật lý. Script điền mã chạy với
+   `--set "Dego Cần Thơ=KHO DEGO CT"`. Kho Lab Dego chưa có mã, kế toán điền ở màn 4 khi có.
+2. **66 mã Phân loại chưa ánh xạ**: ĐÃ CHỐT 17/12/2026, NDT (nhãn dán thùng), Cóc, Xô, Lon, Tem, Seal, Bồn, Băng keo, Vật tư đều là
+   **Bao bì**; chỉ 7 mã trống Phân loại để trống Loại mã.
 3. **Mã mới sau này** có tự điền Loại mã theo Phân loại không (như luật NL đang ép về Nguyên liệu)? Nếu có là việc của phần Sản phẩm
    (`product/sync_rules.py`), cần anh Được.
 4. **ICARE**: chủ dự án đã chốt là **Bao bì** (loại 1), không phải Thành phẩm; script điền theo đó. Lọc mặc định loại 0, 1, 2 của Thu mua
@@ -483,7 +492,10 @@ script lùi.
 | Mã mới chạy khi DB chưa gộp (nhiều ngăn Dùng được) | `usable_sub_of` lấy ngăn đầu, màn vẫn hiện đủ cột ngăn; số không sai, chỉ chưa gọn |
 | Script gộp chạy trên dev khi có người đang lập phiếu | Chạy giờ vắng; mỗi kho một giao dịch, gặp ghi cùng lúc thì lùi kho đó và báo |
 | Đổi Loại mã 6.376 mã chạm phần Sản phẩm đang được anh Được sửa | Báo trước; chạy theo lô; nhật ký thay đổi giữ vết từng mã |
-| Luồng duyệt phiếu kho (dev đang tắt) có điều kiện theo id kho con | Script gộp in mọi cấu hình duyệt có nhắc id ngăn thừa để sửa tay |
+| Luồng duyệt phiếu kho (dev đang tắt) có điều kiện theo id kho con | Script gộp in mọi cấu hình duyệt (điều kiện của luồng và của từng bước, `entity = stock_doc`) có nhắc id ngăn thừa để sửa tay |
+| Giới hạn đã biết, `po_price_sync`: ngăn Chờ kiểm có dòng tình trạng Chờ kiểm trước khi gộp (phiếu gộp đổi sang Bình thường) | Khóa dòng tồn của phiếu nhập cũ theo tình trạng Chờ kiểm không còn khớp dòng ở ngăn giữ, phần chênh giá đi hướng chi phí. Local, dev chưa có dữ liệu như vậy. Gặp thì xử tay: lập phiếu điều chỉnh giá trị ở ngăn giữ theo phần chênh, ghi chú số ĐMH |
+| Giới hạn đã biết, `po_price_sync`: tồn dùng chung ở ngăn giữ sau gộp | Phần chênh giá của phiếu nhập cũ chia theo tồn còn lại của cả ngăn giữ (gồm hàng vốn ở ngăn giữ), nên có thể vào tồn thay vì vào chi phí khi hàng của chính phiếu đã xuất hết. Local, dev chưa có dữ liệu. Gặp thì xử tay: phiếu điều chỉnh giá trị đưa phần đó về chi phí |
+| `_latest_auto_receipt` (`po_receipt_sync`) không xét ngăn đã gộp | Cố ý: phiếu nhập tự sinh ở ngăn thừa không hủy được sau gộp (hàng đã dời); máy lập phiếu điều chỉnh giảm ở ngăn giữ, thương hiệu lấy theo lần nhập ở cả các ngăn đã gộp (`_find_received_brand`). Có bài kiểm |
 
 ## 10. Tài liệu phải sửa theo
 
@@ -499,6 +511,8 @@ Sửa cùng commit với mã (luật một sự thật một chỗ):
   này*.
 
 ## 11. Sửa sau rà (16/12/2026)
+
+### 11.1. Rà kế hoạch bản 0.1
 
 Bản rà độc lập của bản 0.1. Mỗi điểm ghi đã xử lý thế nào trong bản 0.2.
 
@@ -521,9 +535,24 @@ Bản rà độc lập của bản 0.1. Mỗi điểm ghi đã xử lý thế n�
 | Nhỏ: `internal-move-dialog.tsx`, `site-info-cards.tsx`, `stock-item-page.tsx` | Thêm vào mục 3.11 và vitest |
 | Bỏ / để sau: đổi tên ngăn giữ, đổi `dest_warehouse_id` phiếu gửi đã xác nhận, giữ `product_group` cũ, `--undo`, chặn theo mọi tháng chốt sổ, KB16 kho + Loại mã, lọc Loại mã ở KB07, KB15 | Dời xuống mục 12; kiểm chốt sổ chỉ xét tháng của ngày gộp (mục 4.3 ca 6); `product_group` đổi hẳn (mục 3.5) |
 
+### 11.2. Rà phần máy chủ (16/12/2026)
+
+| Điểm rà | Xử lý |
+|---|---|
+| 1. Phiếu nhập nháp máy sinh bị đặt về kho vật lý, `po_receipt_sync` xác nhận thẳng nên luật 3 chặn mãi | Phiếu nhập máy sinh về ngăn giữ, chỉ phiếu nhập lập tay về kho vật lý (mục 4.2 bước 4); có bài kiểm |
+| 2. Ghi vết in sau cả vòng lặp; kẹt khóa ném 409 làm script dừng, mất vết | In vết từng kho ngay sau commit; bắt mọi lỗi của một kho để lùi kho đó rồi chạy tiếp (mục 4.2 bước 8); có bài kiểm |
+| 3. Ngăn giữ giữ tên cũ (*Bao bì*, *Nguyên liệu*): dòng YCMH ghi sai chữ kho, tra tên *Nguyên liệu* rơi sang Kho Lab Dego | Chuyển từ mục 12 vào làm: đổi tên ngăn giữ thành tên kho vật lý, tên cũ vào `alias`; ba chỗ tra tên đọc cùng thứ tự (mục 3.2, 4.2) |
+| 4. `_find_received_brand`, `_latest_auto_receipt` lọc đúng ngăn giữ | `_find_received_brand` xét `merged_sub_ids`. `_latest_auto_receipt` giữ lọc đúng kho, lý do ở mục 9.2; bài kiểm cho cả hai ca |
+| 5. `kho_ba_cap_ghi` bước 5 tính cả ngăn đã tắt; `min(sort_order) - 1` có thể âm | Chỉ tính ngăn đang dùng; thứ tự nhỏ nhất là 0 thì dời các ngăn lùi một bậc |
+| 6. Script điền Loại mã không ghi nhật ký thay đổi | Mở ngữ cảnh ghi (nguồn Script, người ghi id 1, kiểu hệ thống để mỗi mã một dòng), ghi xuống sau mỗi lô; bài kiểm soát dòng nhật ký |
+| Nhỏ | Cảnh báo phiếu chuyển nháp trùng kho sau gộp; in cấu hình duyệt nhắc id ngăn thừa; đường lùi không đặt lại `last_in_date` (mục 4.6); `create_site` gói gửi thứ tự 0 thì giữ thứ tự danh sách; hai ca biên của `po_price_sync` ghi ở mục 9.2 |
+
+Theo yêu cầu của gói giao diện (16/12/2026): script gộp có thêm một bước riêng, chạy trước khi gộp, đổi tên kho con loại `SCRAP` còn tên mặc định cũ *Hủy* thành *Chờ hủy* (tên cũ vào `alias`, tên người dùng tự đặt giữ nguyên, một khối ghi vết riêng); danh sách và chi tiết phiếu kho trả `warehouse_kind`, `to_warehouse_kind` (loại kho con của kho đi, kho đến; null khi không phải kho con) để màn hiện *Kho X* thay *Kho X › Dùng được*.
+
+**Duyệt bản phác (16/12/2026).** Chủ dự án duyệt [mockup-man-kho-theo-loai-ma.html](mockup-man-kho-theo-loai-ma.html) theo hai đề xuất: phiếu nhập giữ cả cột *Loại mã* và cột *Vào kho con*; ngăn hủy hiển thị là **Chờ hủy** (mã loại vẫn `SCRAP` = 5, chỉ đổi chữ hiện).
+
 ## 12. Để sau
 
-- Đổi tên ngăn giữ thành *Dùng được* và chép tên cũ vào `alias` (người dùng không thấy ngăn này nên chưa cần).
 - Đổi `dest_warehouse_id` của phiếu gửi đã xác nhận đang trỏ ngăn thừa (đọc qua `resolve_active_sub` khi cần; hiện không có dòng nào).
 - Giữ tham số `product_group` cũ của bảng tồn cho màn cũ.
 - Script `--undo` đọc tệp ghi vết; hiện lùi bằng hủy phiếu gộp và sao lưu (mục 4.6).

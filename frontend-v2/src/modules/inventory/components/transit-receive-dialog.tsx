@@ -27,7 +27,7 @@ import {
   type ReceiveRow,
   type ReceiveRowInput,
 } from '../utils/transit-receive'
-import { siteSubLabel } from '../utils/warehouse-label'
+import { siteSubLabel, usableSubLabel } from '../utils/warehouse-label'
 import { CountedQtyInput } from './counted-qty-input'
 
 interface TransitReceiveDialogProps {
@@ -119,6 +119,9 @@ function ReceiveBody({
     if (formError || toSubId === null) return
     onSubmit(buildReceivePayload(rows, inputs, { docDate, toSubId, note }))
   }
+  //  bao-CR-810 rút gọn kho con: kho chỉ còn một ngăn dùng được thì ghi tên kho; kho cũ còn nhiều ngăn dùng được thì kèm tên ngăn.
+  const usableLabel = (name: string) =>
+    usableSubs.length > 1 ? siteSubLabel(transit?.dest_site_name, name) : usableSubLabel(transit?.dest_site_name) || name
 
   return (
     <>
@@ -126,7 +129,7 @@ function ReceiveBody({
         <DialogTitle>Nhận hàng tại {siteName}</DialogTitle>
         <DialogDescription>
           Phiếu gửi {displayDocNo(doc)} · xuất {formatDate(doc.posted_at ?? doc.doc_date)} từ{' '}
-          {siteSubLabel(doc.warehouse_site_name, doc.warehouse_name)}
+          {siteSubLabel(doc.warehouse_site_name, doc.warehouse_name, doc.warehouse_kind)}
         </DialogDescription>
       </DialogHeader>
 
@@ -159,7 +162,7 @@ function ReceiveBody({
             <SearchSelect
               value={toSubId ? String(toSubId) : ''}
               onChange={(value) => setToSubId(value ? Number(value) : null)}
-              options={usableSubs.map((w) => ({ value: String(w.id), label: siteSubLabel(transit?.dest_site_name, w.name) }))}
+              options={usableSubs.map((w) => ({ value: String(w.id), label: usableLabel(w.name) }))}
               placeholder={usableSubs.length ? 'Chọn kho con' : `${siteName} chưa có kho con nhận được`}
               ariaLabel="Kho con nhận hàng dùng được"
             />
@@ -272,11 +275,11 @@ function ReceiveBody({
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {summary.usable > 0 && (
               <li>
-                Phiếu nhận {formatQuantity(summary.usable)} vào {toSub ? siteSubLabel(transit?.dest_site_name, toSub.name) : 'kho con nhận'},
+                Phiếu nhận {formatQuantity(summary.usable)} vào {toSub ? usableLabel(toSub.name) : 'kho con nhận'},
                 giá theo phiếu gửi.
               </li>
             )}
-            {summary.defect > 0 && <li>Phiếu nhận {formatQuantity(summary.defect)} vào kho con Lỗi của {siteName}.</li>}
+            {summary.defect > 0 && <li>Phiếu nhận {formatQuantity(summary.defect)} vào ngăn Lỗi của {siteName}.</li>}
             {summary.loss > 0 && <li>Phiếu xuất hao hụt {formatQuantity(summary.loss)} ở Đang vận chuyển.</li>}
             {summary.inTransit > 0 && <li>Còn {formatQuantity(summary.inTransit)} vẫn đang đi, phiếu gửi giữ trạng thái Đang vận chuyển.</li>}
             {summary.undecided > 0 && <li>Còn {formatQuantity(summary.undecided)} chưa chọn cách xử lý.</li>}

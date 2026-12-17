@@ -19,7 +19,7 @@ import { useInternalMove } from '../hooks/use-warehouse-sites'
 import type { StockBalance } from '../types/stock-doc'
 import type { WarehouseSite } from '../types/warehouse-site'
 import { needsDefectTransfer, pickDefectReasonCode, sortSubColumns } from '../utils/site-stock'
-import { siteSubLabel } from '../utils/warehouse-label'
+import { siteSubLabelIn } from '../utils/warehouse-label'
 import { formatBrandName } from '../utils/stock-brand'
 import { buildDocForWarehouseUrl, buildTransferPrefillUrl } from '../utils/stock-doc-prefill'
 
@@ -105,7 +105,8 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
   const sending = useRef(false)
   const move = useInternalMove(site.id)
   const selectAllOnFocus = useSelectAllOnFocus()
-  const subLabel = (name: string | undefined) => siteSubLabel(site.name, name)
+  //  Ngăn Dùng được ghi tên kho vật lý (bao-CR-810 rút gọn kho con), ngăn khác *Kho › Ngăn*.
+  const subLabel = (sub: { name: string; sub_kind: number } | null | undefined) => siteSubLabelIn(site, sub)
 
   const balances = useStockBalances(
     { warehouse_id: Number(fromId), has_stock: 1, page: 1, page_size: BALANCE_PAGE_SIZE, q: debouncedKeyword || undefined },
@@ -207,7 +208,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
         ],
       })
       const warnings = (result.warnings ?? []).map((issue) => issue.message)
-      const head = `Đã chuyển ${formatQuantity(qty)} ${balance.product_code} sang ${subLabel(toSub.name)}`
+      const head = `Đã chuyển ${formatQuantity(qty)} ${balance.product_code} sang ${subLabel(toSub)}`
       if (warnings.length) toast.warning(`${head}. ${warnings.join('. ')}`)
       else toast.success(head)
       onClose()
@@ -230,8 +231,8 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
       <DialogHeader>
         <DialogTitle>Chuyển giữa kho con</DialogTitle>
         <DialogDescription>
-          Chuyển hàng giữa hai kho con của {site.name}. Lưu là sổ ghi ngay, không qua bước duyệt. Hàng ra hoặc vào kho con Lỗi,
-          Hủy thì lập phiếu chuyển có ghi lý do.
+          Chuyển hàng giữa hai kho con của {site.name}. Lưu là sổ ghi ngay, không qua bước duyệt. Hàng ra hoặc vào ngăn Lỗi,
+          Chờ hủy thì lập phiếu chuyển có ghi lý do.
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -244,7 +245,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
             <SelectContent>
               {subs.map((sub) => (
                 <SelectItem key={sub.id} value={String(sub.id)}>
-                  {subLabel(sub.name)}
+                  {subLabel(sub)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -261,7 +262,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
                 .filter((sub) => String(sub.id) !== fromId)
                 .map((sub) => (
                   <SelectItem key={sub.id} value={String(sub.id)}>
-                    {subLabel(sub.name)}
+                    {subLabel(sub)}
                   </SelectItem>
                 ))}
             </SelectContent>
@@ -303,7 +304,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
       </div>
       {viaDoc ? (
         <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950">
-          Hàng vào hoặc ra kho con {subLabel(defectEnd?.name)} cần phiếu chuyển có ghi lý do. Bấm nút dưới để mở phiếu điền sẵn, ghi lý do
+          Hàng vào hoặc ra kho con {subLabel(defectEnd)} cần phiếu chuyển có ghi lý do. Bấm nút dưới để mở phiếu điền sẵn, ghi lý do
           ở ô Ghi chú, lưu rồi xác nhận.
         </p>
       ) : (

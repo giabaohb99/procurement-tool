@@ -104,12 +104,16 @@ describe('WarehouseSiteListPage (screen 1)', () => {
     expect(within(getRowOf('AGRI')).getByText(longAlias)).toHaveAttribute('title', longAlias)
   })
 
-  it('labels each sub warehouse and flags the one whose ledger is not on', async () => {
+  it('labels each own bin, hides the usable bins, and flags the one whose ledger is not on', async () => {
     renderAt()
     await screen.findByText('DEGOCT')
     const row = getRowOf('DEGOCT')
-    for (const name of ['Nguyên liệu', 'Bao bì', 'Thành phẩm', 'Chờ kiểm', 'Lỗi', 'Hủy']) {
+    for (const name of ['Chờ kiểm', 'Lỗi', 'Hủy']) {
       expect(within(row).getByText(name)).toBeInTheDocument()
+    }
+    //  bao-CR-810 rút gọn kho con: ngăn Dùng được là tồn của chính kho vật lý, không bày nhãn ở cột Ngăn.
+    for (const name of ['Nguyên liệu', 'Bao bì', 'Thành phẩm']) {
+      expect(within(row).queryByText(name)).toBeNull()
     }
     expect(within(row).getAllByText('Chưa bật sổ')).toHaveLength(1)
     expect(within(getRowOf('AGRI')).queryByText('Chưa bật sổ')).toBeNull()

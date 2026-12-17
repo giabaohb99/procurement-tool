@@ -127,7 +127,7 @@ describe('ScrapDraftDialog (phase-02 11.1)', () => {
     expect(screen.getByLabelText('Số chuyển hủy CHT0151')).toHaveValue('4.000')
     expect(screen.getByLabelText('Số chuyển hủy NHN0210')).toHaveValue('120')
     expect(screen.getAllByText('Hủy hết tồn của dòng')).toHaveLength(2)
-    expect(screen.getByText(/Hàng đã vào kho con Hủy chỉ ra bằng phiếu xuất hủy kèm biên bản/)).toBeInTheDocument()
+    expect(screen.getByText(/Hàng đã vào ngăn Chờ hủy chỉ ra bằng phiếu xuất hủy kèm biên bản/)).toBeInTheDocument()
   })
 
   it('moves the total quantity and value with every number typed', async () => {

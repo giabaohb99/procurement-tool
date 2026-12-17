@@ -34,7 +34,7 @@ export function canScrapFromSub(site: Pick<WarehouseSite, 'is_system' | 'kind'>,
 
 /** Lý do một dòng không chọn được (title của ô chọn mờ); `null` là chọn được. */
 export function getScrapRowBlock(row: Pick<SubStockRow, 'owner_type' | 'qty' | 'company_id'>): string | null {
-  if (row.owner_type !== STOCK_OWNER_CODE.OWN) return 'Hàng giữ hộ không chuyển vào Hủy của mình'
+  if (row.owner_type !== STOCK_OWNER_CODE.OWN) return 'Hàng giữ hộ không chuyển vào Chờ hủy của mình'
   if (!(Number(row.qty) > 0)) return 'Tồn bằng 0'
   if (!row.company_id) return 'Dòng tồn chưa gắn công ty'
   return null
@@ -54,7 +54,7 @@ export function findScrapSubs(site: Pick<WarehouseSite, 'subs'>): SubWarehouse[]
 
 /** Câu trên nút *Chuyển hủy* mờ khi kho vật lý chưa có kho con Hủy (mục 11.2, không đoán đích). */
 export function describeMissingScrapSub(siteName: string): string {
-  return `${siteName} chưa có kho con Hủy; thêm ở màn Danh mục kho`
+  return `${siteName} chưa bật ngăn Chờ hủy; bật ở màn Danh mục kho`
 }
 
 /** Tên công ty của dòng: dòng hàng của mình mang `owner_name` là tên công ty; vắng thì lấy của kho vật lý nếu trùng id. */
@@ -122,8 +122,8 @@ export function toScrapStockRow(row: LookupSubRow): SubStockRow | null {
 /** Lý do một dòng của màn 8 không chọn được để chuyển hủy; `null` là chọn được. */
 export function getLookupScrapBlock(row: LookupSubRow): string | null {
   if (row.site_kind && row.site_kind !== 'site') return 'Hàng ở kho hệ thống xử lý bằng Nhận hàng'
-  if (row.sub_kind === SUB_KIND.SCRAP) return 'Đã ở kho con Hủy'
-  if (row.sub_kind === SUB_KIND.HELD) return 'Hàng giữ hộ không chuyển vào Hủy của mình'
+  if (row.sub_kind === SUB_KIND.SCRAP) return 'Đã ở ngăn Chờ hủy'
+  if (row.sub_kind === SUB_KIND.HELD) return 'Hàng giữ hộ không chuyển vào Chờ hủy của mình'
   const stockRow = toScrapStockRow(row)
   if (!row.sub_id || !stockRow) return 'Dòng chưa tách theo dòng tồn'
   return getScrapRowBlock(stockRow)

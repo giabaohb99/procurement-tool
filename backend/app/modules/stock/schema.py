@@ -214,6 +214,10 @@ class ReceiptRouteLineOut(BaseModel):
     warehouse_name: str = ""
     sub_kind: int | None = None             # `SubWarehouseKind`
     uses_stock_ledger: bool = False
+    #  Loại mã, Phân loại của mã (plan 261216 rút gọn kho con mục 3.2): màn điền cột chỉ xem *Loại mã* và dòng gom.
+    item_role: int = 0                      # `ItemRole`, 0 = chưa phân loại
+    item_role_label: str = ""
+    item_group: str = ""
     error: str = ""
 
 

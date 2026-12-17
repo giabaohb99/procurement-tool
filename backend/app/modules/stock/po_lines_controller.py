@@ -118,15 +118,16 @@ def create_po_line_delivery(po_item_id: int, data: NewDeliveryIn, db: Session = 
     Quyền `stock_doc.create`, công ty của đơn trong phạm vi lập phiếu (ngoài phạm vi: 404); người chỉ có phạm vi *của mình*: kho
     phải thuộc kho mình (403). `warehouse_id` là kho vật lý (plan 261216 mục 7 điểm 4: lần giao ghi kho con Dùng được máy xếp cho
     mã của dòng) hoặc kho con như cũ. 400: kho không tồn tại, ngưng dùng hoặc là kho tổng, kho vật lý chưa có kho con Dùng được,
-    đơn nháp / bị từ chối / hủy, dòng đã hủy.
+    đơn nháp / bị từ chối / hủy, dòng đã hủy. Kho là ngăn Dùng được / Chờ kiểm đã gộp thì máy đổi sang ngăn giữ của cùng kho vật
+    lý (plan 261216 rút gọn kho con mục 3.2).
     """
     item = db.query(POItem).filter(POItem.id == po_item_id).first()
     po = db.query(PurchaseOrder).filter(PurchaseOrder.id == item.po_id).first() if item else None
     if item is None or po is None or po.is_deleted or not is_company_in_scope(db, int(po.company_id or 0), user, "create"):
         raise HTTPException(404, "Không tìm thấy dòng ĐMH")
-    from .warehouse_tree import is_physical_site, route_receipt_line
+    from .warehouse_tree import is_physical_site, resolve_active_sub, route_receipt_line
 
-    warehouse = db.query(Warehouse).filter(Warehouse.id == data.warehouse_id).first()
+    warehouse = resolve_active_sub(db, db.query(Warehouse).filter(Warehouse.id == data.warehouse_id).first())
     routed = None
     if is_physical_site(warehouse) and warehouse.is_active:
         product = db.query(Product).filter(Product.code == item.product_code).first()

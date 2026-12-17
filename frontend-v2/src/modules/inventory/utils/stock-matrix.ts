@@ -3,7 +3,7 @@ import { appConfig } from '@/core/config/app-config'
 import type { ListParams } from '@/shared/types/api'
 import { formatMoney, formatQuantity } from '@/shared/utils/format-money'
 import { formatDate } from '@/shared/utils/format-date'
-import { subKindStyle } from '../config/sub-warehouse-kind-style'
+import { SUB_KIND, subKindStyle } from '../config/sub-warehouse-kind-style'
 import type { Num, StockLevelFields, TotalMatrixExpand, TransitLine } from '../types/stock-matrix'
 
 /**
@@ -79,7 +79,10 @@ export interface StockMatrixFilters {
   q: string
   /** Công ty của dòng tồn (plan 3.2, N8). */
   companyId: string
+  /** Loại mã (`ITEM_ROLE`, `0` là *Chưa phân loại*, một giá trị lọc thật). */
   itemRole: string
+  /** Phân loại (chữ, ví dụ *Nhãn*); mốc *tất cả* là `ALL`. */
+  itemGroup: string
   brandId: string
   siteId: string
   subKind: string
@@ -91,6 +94,7 @@ export const EMPTY_FILTERS: StockMatrixFilters = {
   q: '',
   companyId: ALL,
   itemRole: ALL,
+  itemGroup: ALL,
   brandId: ALL,
   siteId: ALL,
   subKind: ALL,
@@ -112,8 +116,11 @@ export function buildMatrixParams(filters: StockMatrixFilters): ListParams {
     params[key] = num
   }
   putId('company_id', filters.companyId, true)
-  //  Máy chủ gọi ô này là `product_group` (số theo `ItemRole`), schema 35bb60a47.
-  putId('product_group', filters.itemRole)
+  //  bao-CR-810 rút gọn kho con (plan 261216 mục 3.5): `product_group` cũ tách thành `item_role` (số Loại mã, nhận cả 0
+  //  *Chưa phân loại*) và `item_group` (chữ Phân loại).
+  putId('item_role', filters.itemRole, true)
+  const group = filters.itemGroup === ALL ? '' : filters.itemGroup.trim()
+  if (group) params.item_group = group
   putId('brand_id', filters.brandId, true)
   putId('site_id', filters.siteId)
   putId('sub_kind', filters.subKind)
@@ -145,7 +152,7 @@ export function siteFilterId(filters: StockMatrixFilters): number | undefined {
 export function isFiltering(filters: StockMatrixFilters): boolean {
   return (
     Boolean(filters.q.trim()) ||
-    [filters.companyId, filters.itemRole, filters.brandId, filters.siteId, filters.subKind].some(
+    [filters.companyId, filters.itemRole, filters.itemGroup, filters.brandId, filters.siteId, filters.subKind].some(
       (v) => v !== ALL,
     ) ||
     filters.shortOnly ||
@@ -154,8 +161,8 @@ export function isFiltering(filters: StockMatrixFilters): boolean {
 }
 
 /**
- * Dòng con khi mở một mã, mỗi kho vật lý một dòng: *Dego CT › Bao bì 8.400 · Lỗi 150 · (Hủy 30)* (Hủy, Giữ hộ trong ngoặc vì
- * không tính), rồi mỗi phiếu đang chuyển một dòng *Vận chuyển › PCK00041 Dego CT → Agri, xuất 10/12*.
+ * Dòng con khi mở một mã, mỗi kho vật lý một dòng: *Dego CT › Dùng được 8.400 · Lỗi 150 · (Chờ hủy 30)* (Chờ hủy, Giữ hộ trong
+ * ngoặc vì không tính), rồi mỗi phiếu đang chuyển một dòng *Vận chuyển › PCK00041 Dego CT → Agri, xuất 10/12*.
  */
 /** Một dòng con khi mở một mã ở màn 3. `detail`: phiếu thuộc dòng *Hàng đang đi đường* ngay trên, không cộng thêm. */
 export interface ExpandLine {
@@ -183,7 +190,9 @@ export function expandLines(data: TotalMatrixExpand): ExpandLine[] {
     if (!qty) continue
     const key = sub.site_id != null ? `id:${sub.site_id}` : `name:${sub.site_name ?? ''}`
     const style = subKindStyle(sub.sub_kind)
-    const part = `${sub.sub_name || style?.label || ''} ${qty}`.trim()
+    //  bao-CR-810 rút gọn kho con: ngăn Dùng được (tên cũ có thể còn *Bao bì*, *Nguyên liệu*) ghi theo loại, *Dùng được*.
+    const name = sub.sub_kind === SUB_KIND.USABLE ? style?.label : sub.sub_name || style?.label
+    const part = `${name || ''} ${qty}`.trim()
     const group = bySite.get(key) ?? {
       name: sub.site_name || 'Kho',
       transit: sub.site_kind === 'transit',

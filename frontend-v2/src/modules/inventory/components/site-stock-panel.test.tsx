@@ -105,7 +105,7 @@ describe('SiteStockPanel, Chuyển hủy selection (phase-02 11.2)', () => {
     renderPanel()
     await screen.findByText('CHT0151')
     expect(rowBox('CHT0300')).toBeDisabled()
-    expect(rowBox('CHT0300').parentElement).toHaveAttribute('title', 'Hàng giữ hộ không chuyển vào Hủy của mình')
+    expect(rowBox('CHT0300').parentElement).toHaveAttribute('title', 'Hàng giữ hộ không chuyển vào Chờ hủy của mình')
     expect(rowBox('NAP0028')).toBeDisabled()
     expect(rowBox('NAP0028').parentElement).toHaveAttribute('title', 'Tồn bằng 0')
   })
@@ -151,13 +151,13 @@ describe('SiteStockPanel, Chuyển hủy selection (phase-02 11.2)', () => {
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
   })
 
-  it('drops every pick when the sub warehouse changes, even after coming back', async () => {
+  it('drops every pick when the bin changes, even after coming back', async () => {
     const user = renderPanel()
     await screen.findByText('CHT0151')
     await user.click(rowBox('CHT0151'))
-    const segment = screen.getByRole('group', { name: 'Chọn kho con' })
-    await user.click(within(segment).getByRole('button', { name: 'Thành phẩm' }))
-    await user.click(within(segment).getByRole('button', { name: 'Bao bì' }))
+    //  DEGO_CT là kho cũ còn ba ngăn Dùng được: dải tiêu đề ngăn có nút chuyển qua lại giữa ba ngăn đó.
+    await user.click(screen.getByRole('button', { name: 'Thành phẩm' }))
+    await user.click(screen.getByRole('button', { name: 'Bao bì' }))
     await screen.findByText('CHT0151')
     expect(screen.queryByRole('status')).toBeNull()
     expect(rowBox('CHT0151')).not.toBeChecked()
@@ -170,7 +170,7 @@ describe('SiteStockPanel, Chuyển hủy selection (phase-02 11.2)', () => {
     await user.click(rowBox('CHT0151'))
     const button = screen.getByRole('button', { name: 'Chuyển hủy' })
     expect(button).toBeDisabled()
-    expect(button.parentElement).toHaveAttribute('title', 'Dego Cần Thơ chưa có kho con Hủy; thêm ở màn Danh mục kho')
+    expect(button.parentElement).toHaveAttribute('title', 'Dego Cần Thơ chưa bật ngăn Chờ hủy; bật ở màn Danh mục kho')
   })
 
   it('opens the draft dialog with the picked lines and clears the picks after the draft is made', async () => {

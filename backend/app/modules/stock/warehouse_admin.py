@@ -7,6 +7,10 @@ Luật: `doc/erp/kho/plans/261212-mo-hinh-kho-va-man-chi-tiet/plan.md` mục 2.
   khóa khi đã có kho con có phiếu.
 - Mã và loại kho con khóa sau khi có phiếu (N4); kho con chưa có phiếu thì xóa được, có rồi chỉ ngừng dùng.
 - Kho tổng, Đang vận chuyển, Kho cảng do migration `stock815` tạo: không sửa, không xóa ở đây.
+- Plan 261216 rút gọn kho con: mỗi kho vật lý đúng MỘT ngăn Dùng được đang dùng (máy luôn tạo, màn không hiện). Không thêm ngăn
+  Dùng được thứ hai, không đổi loại sang Dùng được, không bật lại ngăn Dùng được đã tắt khi kho đã có ngăn đang dùng; không tắt,
+  không xóa, không đổi loại ngăn Dùng được đang dùng. Phân loại hàng của kho con (`item_group_ids`) API còn nhận nhưng bỏ qua (bảng
+  giữ tới CR dọn).
 Nơi gọi tự commit.
 """
 from fastapi import HTTPException
@@ -20,7 +24,7 @@ from app.modules.catalog.warehouse_rules import has_draft_docs, has_ledger_rows,
 from app.modules.company.model import Company
 from app.modules.supplier.model import Supplier
 
-from .warehouse_tree import mirror_legacy_flags, site_kind
+from .warehouse_tree import mirror_legacy_flags, site_kind, usable_sub_of
 
 SITE_FIELDS = ("name", "company_id", "supplier_id", "misa_code", "alias", "is_active", "address", "ward", "province",
                "contact_name", "contact_phone", "contact_email", "receiving_hours", "note")
@@ -89,6 +93,41 @@ def set_item_groups(db: Session, sub: Warehouse, ids: list[int], actor_id: int) 
             db.add(WarehouseItemGroup(warehouse_id=sub.id, item_group_id=group_id, created_by=actor_id, updated_by=actor_id))
 
 
+def _site_phrase(site: Warehouse) -> str:
+    name = site.name or site.code or ""
+    return name if name.casefold().startswith("kho") else f"Kho {name}"
+
+
+def second_usable_message(site: Warehouse) -> str:
+    """Câu chặn ngăn Dùng được thứ hai (plan 261216 rút gọn kho con mục 3.4)."""
+    return (f"{_site_phrase(site)} đã có chỗ hàng dùng được; hàng mọi loại mã nằm chung, phân biệt bằng Loại mã của mã "
+            "hàng")
+
+
+def keep_usable_message(site: Warehouse) -> str:
+    """Câu chặn tắt, xóa, đổi loại ngăn Dùng được đang dùng."""
+    return (f"Không tắt, xóa hay đổi loại được chỗ hàng dùng được của {_site_phrase(site)}: tồn dùng được của kho nằm ở "
+            "đây")
+
+
+def _is_usable(kind) -> bool:
+    return int(kind or 0) == int(SubWarehouseKind.USABLE)
+
+
+def _ensure_no_other_usable(db: Session, site: Warehouse, sub_id: int | None = None) -> None:
+    current = usable_sub_of(db, site.id)
+    if current is not None and current.id != sub_id:
+        raise HTTPException(400, second_usable_message(site))
+
+
+def _is_live_usable(db: Session, sub: Warehouse) -> bool:
+    """Kho con này là ngăn Dùng được đang dùng (ngăn giữ tồn) của kho vật lý."""
+    if not sub.is_active or not _is_usable(sub.sub_kind):
+        return False
+    current = usable_sub_of(db, sub.parent_id) if sub.parent_id else None
+    return current is not None and current.id == sub.id
+
+
 def _inherit(site: Warehouse, sub: Warehouse) -> None:
     """Kho con chép công ty, nơi gia công, loại địa điểm của kho vật lý (N3; cột loại để mã cũ còn đọc theo kho)."""
     sub.company_id = site.company_id
@@ -126,6 +165,18 @@ def create_site(db: Session, data: dict, actor_id: int) -> Warehouse:
     if subs is None or len(subs) == 0:
         subs = [{"code": "", "name": name, "sub_kind": int(kind), "sort_order": i + 1, "item_group_ids": []}
                 for i, (name, kind) in enumerate(SUB_TEMPLATES.get(wtype, ()))]
+    #  Gói gửi thứ tự trống hay 0 thì giữ thứ tự trong danh sách (i + 1), để kho con không bị xếp lại theo mã.
+    subs = [{**item, "sort_order": int(item.get("sort_order") or 0) or i + 1} for i, item in enumerate(subs)]
+    usable_count = sum(1 for item in subs if _is_usable(item["sub_kind"]))
+    if usable_count > 1:
+        raise HTTPException(400, second_usable_message(site))
+    if usable_count == 0:
+        #  Màn không còn hiện ngăn Dùng được: gói gửi thiếu thì máy thêm, đứng đầu.
+        from app.core.stock_codes import USABLE_SUB_NAME
+
+        first = min((item["sort_order"] for item in subs), default=1)
+        subs.insert(0, {"code": "", "name": USABLE_SUB_NAME, "sub_kind": int(SubWarehouseKind.USABLE),
+                        "sort_order": max(first - 1, 0), "item_group_ids": []})
     taken: set[str] = set()
     for i, item in enumerate(subs):
         code = item.get("code") or suggest_sub_code(db, site, item["sub_kind"], taken)
@@ -133,10 +184,7 @@ def create_site(db: Session, data: dict, actor_id: int) -> Warehouse:
             raise HTTPException(409, f"Mã kho con {code} bị trùng trong danh sách")
         _ensure_free_code(db, code)
         taken.add(code)
-        sub = _new_sub(db, site, code=code, name=item["name"], kind=item["sub_kind"],
-                       sort_order=item.get("sort_order") or i + 1, actor_id=actor_id)
-        if item.get("item_group_ids"):
-            set_item_groups(db, sub, item["item_group_ids"], actor_id)
+        _new_sub(db, site, code=code, name=item["name"], kind=item["sub_kind"], sort_order=item["sort_order"], actor_id=actor_id)
     db.flush()
     return site
 
@@ -202,6 +250,8 @@ def update_site(db: Session, site: Warehouse, values: dict, actor_id: int) -> Wa
 
 def create_sub(db: Session, site: Warehouse, data: dict, actor_id: int) -> Warehouse:
     ensure_editable_site(site)
+    if _is_usable(data.get("sub_kind")):
+        _ensure_no_other_usable(db, site)
     code = data.get("code") or suggest_sub_code(db, site, data["sub_kind"])
     _ensure_free_code(db, code)
     order = data.get("sort_order")
@@ -210,8 +260,6 @@ def create_sub(db: Session, site: Warehouse, data: dict, actor_id: int) -> Wareh
         order = last + 1
     sub = _new_sub(db, site, code=code, name=data["name"], kind=data["sub_kind"], sort_order=order, actor_id=actor_id,
                    misa_code=data.get("misa_code") or "", alias=data.get("alias") or "")
-    if data.get("item_group_ids"):
-        set_item_groups(db, sub, data["item_group_ids"], actor_id)
     db.flush()
     return sub
 
@@ -220,8 +268,17 @@ def update_sub(db: Session, sub: Warehouse, values: dict, actor_id: int) -> Ware
     site = db.get(Warehouse, sub.parent_id)
     ensure_editable_site(site)
     values = dict(values)
-    groups = values.pop("item_group_ids", None)
+    values.pop("item_group_ids", None)        # bảng phân loại hàng của kho con không ghi nữa (plan 261216 rút gọn kho con)
     used = sub_used(db, sub.id)
+    new_kind = values.get("sub_kind")
+    kind_changes = new_kind is not None and int(new_kind) != int(sub.sub_kind or 0)
+    live_usable = _is_live_usable(db, sub)
+    if live_usable and (values.get("is_active") is False or kind_changes):
+        raise HTTPException(400, keep_usable_message(site))
+    becomes_usable = _is_usable(new_kind) if kind_changes else _is_usable(sub.sub_kind)
+    turns_on = values.get("is_active") is True and not sub.is_active
+    if becomes_usable and not live_usable and (kind_changes or turns_on) and (sub.is_active or turns_on):
+        _ensure_no_other_usable(db, site, sub.id)
     if "code" in values and values["code"] is not None and values["code"] != sub.code:
         if used:
             raise HTTPException(400, "Kho con đã có phiếu nên không đổi mã được")
@@ -238,8 +295,6 @@ def update_sub(db: Session, sub: Warehouse, values: dict, actor_id: int) -> Ware
         if key in values and values[key] is not None:
             setattr(sub, key, values[key])
     mirror_legacy_flags(sub)
-    if groups is not None:
-        set_item_groups(db, sub, groups, actor_id)
     sub.updated_by = actor_id
     db.flush()
     return sub
@@ -248,6 +303,8 @@ def update_sub(db: Session, sub: Warehouse, values: dict, actor_id: int) -> Ware
 def delete_sub(db: Session, sub: Warehouse) -> None:
     site = db.get(Warehouse, sub.parent_id)
     ensure_editable_site(site)
+    if _is_live_usable(db, sub):
+        raise HTTPException(400, keep_usable_message(site))
     if sub_used(db, sub.id) or has_stock_on_hand(db, sub.id):
         raise HTTPException(400, "Kho con đã có phiếu nên không xóa được; chỉ ngừng dùng")
     from app.core import reference_guard as rg

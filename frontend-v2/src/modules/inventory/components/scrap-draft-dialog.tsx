@@ -31,7 +31,7 @@ import {
   type ScrapPick,
 } from '../utils/scrap-selection'
 import { formatBrandName } from '../utils/stock-brand'
-import { siteSubLabel } from '../utils/warehouse-label'
+import { siteSubLabelIn } from '../utils/warehouse-label'
 
 /** Trần ô Lý do, cùng `ScrapDraftIn.note` (tối đa 500). */
 const NOTE_MAX = 500
@@ -106,7 +106,8 @@ function ScrapDraftBody({ site, fromSub, companyName, picks, showValue, onClose,
   //  Lỗi máy chủ gắn vào dòng (`line_no` đếm từ 1 theo thứ tự dòng gửi đi).
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({})
   const sending = useRef(false)
-  const subLabel = (name: string | undefined) => siteSubLabel(site.name, name)
+  //  Ngăn Dùng được ghi tên kho vật lý (bao-CR-810 rút gọn kho con), ngăn khác *Kho › Ngăn*.
+  const subLabel = (sub: { name: string; sub_kind: number } | null | undefined) => siteSubLabelIn(site, sub)
 
   const toSub = scrapSubs.find((sub) => String(sub.id) === toId)
   const companyId = picks[0]?.companyId ?? 0
@@ -177,25 +178,25 @@ function ScrapDraftBody({ site, fromSub, companyName, picks, showValue, onClose,
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
           <Label>Kho con đi</Label>
-          <ReadOnlyValue>{subLabel(fromSub.name)}</ReadOnlyValue>
+          <ReadOnlyValue>{subLabel(fromSub)}</ReadOnlyValue>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="scrap-to">Kho con đến</Label>
           {scrapSubs.length > 1 ? (
             <Select value={toId} onValueChange={setToId}>
               <SelectTrigger id="scrap-to" className="w-full">
-                <SelectValue placeholder="Chọn kho con Hủy" />
+                <SelectValue placeholder="Chọn ngăn Chờ hủy" />
               </SelectTrigger>
               <SelectContent>
                 {scrapSubs.map((sub) => (
                   <SelectItem key={sub.id} value={String(sub.id)}>
-                    {subLabel(sub.name)}
+                    {subLabel(sub)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           ) : (
-            <ReadOnlyValue>{toSub ? subLabel(toSub.name) : `${site.name} chưa có kho con Hủy`}</ReadOnlyValue>
+            <ReadOnlyValue>{toSub ? subLabel(toSub) : `${site.name} chưa bật ngăn Chờ hủy`}</ReadOnlyValue>
           )}
         </div>
         <div className="space-y-1.5">
@@ -311,7 +312,7 @@ function ScrapDraftBody({ site, fromSub, companyName, picks, showValue, onClose,
       </div>
 
       <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950">
-        Hàng đã vào kho con Hủy chỉ ra bằng phiếu xuất hủy kèm biên bản. Lỡ tay thì báo quản lý kho hủy phiếu.
+        Hàng đã vào ngăn Chờ hủy chỉ ra bằng phiếu xuất hủy kèm biên bản. Lỡ tay thì báo quản lý kho hủy phiếu.
       </p>
 
       {errors.length > 0 && (

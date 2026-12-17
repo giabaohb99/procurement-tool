@@ -298,10 +298,11 @@ def test_mau_kho_con_va_luat_so_theo_loai_khop_plan():
     def names(wtype):
         return [(n, int(k)) for n, k in SUB_TEMPLATES[int(wtype)]]
 
-    assert names(T.COMPANY) == [("Nguyên liệu", 1), ("Bao bì", 1), ("Bán thành phẩm", 1), ("Thành phẩm", 1), ("Chờ kiểm", 2),
-                                ("Lỗi", 3), ("Hủy", 5)]
-    assert names(T.PROCESSOR) == [("Hàng DEGO", 1), ("Lỗi", 3), ("Hủy", 5), ("Giữ hộ", 4)]
-    assert names(T.TRADING) == [("Thành phẩm", 1), ("Hàng khách trả lỗi", 3), ("Hủy", 5)]
+    #  Plan 261216 rút gọn kho con mục 2.2: mỗi mẫu đúng một ngăn Dùng được, không còn Chờ kiểm; loại 5 hiện là *Chờ hủy* (bản phác
+    #  duyệt 16/12/2026).
+    assert names(T.COMPANY) == [("Dùng được", 1), ("Lỗi", 3), ("Chờ hủy", 5)]
+    assert names(T.PROCESSOR) == [("Dùng được", 1), ("Lỗi", 3), ("Chờ hủy", 5), ("Giữ hộ", 4)]
+    assert names(T.TRADING) == [("Dùng được", 1), ("Hàng khách trả lỗi", 3), ("Chờ hủy", 5)]
     assert set(SUB_TEMPLATES) == {1, 2, 3}
     assert SUB_KIND_COUNTED == {int(K.USABLE), int(K.PENDING_QC), int(K.DEFECT)}
     assert SUB_KIND_VALUED == {int(K.USABLE), int(K.PENDING_QC), int(K.DEFECT), int(K.SCRAP)}

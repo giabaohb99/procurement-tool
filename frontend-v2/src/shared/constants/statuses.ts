@@ -696,7 +696,7 @@ export const SUB_WAREHOUSE_KIND: readonly StatusOption[] = [
   {"value": "2", "label": "Chờ kiểm", "sort_order": 2, "is_terminal": false, "is_exception": false},
   {"value": "3", "label": "Lỗi", "sort_order": 3, "is_terminal": false, "is_exception": false},
   {"value": "4", "label": "Giữ hộ", "sort_order": 4, "is_terminal": false, "is_exception": false},
-  {"value": "5", "label": "Hủy", "sort_order": 5, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Chờ hủy", "sort_order": 5, "is_terminal": false, "is_exception": false},
 ]
 
 /** Trạng thái cặp mã nhà cung cấp */

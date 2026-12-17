@@ -41,7 +41,7 @@ class SubWarehouseKind(IntEnum):
     PENDING_QC = 2   # Chờ kiểm: tính vào kho tổng, chưa dùng được, có giá trị
     DEFECT = 3       # Lỗi: tính vào kho tổng, không dùng được, có giá trị
     HELD = 4         # Giữ hộ: hàng của người khác; không tính, không giá trị (chỉ số lượng)
-    SCRAP = 5        # Hủy: chờ tiêu hủy; không tính vào kho tổng, có giá trị (để biết giá trị mất)
+    SCRAP = 5        # Chờ hủy: chờ tiêu hủy; không tính vào kho tổng, có giá trị (để biết giá trị mất)
 
 
 class StockDocType(IntEnum):
@@ -211,7 +211,7 @@ SUB_WAREHOUSE_KIND_LABELS = {
     SubWarehouseKind.PENDING_QC: "Chờ kiểm",
     SubWarehouseKind.DEFECT: "Lỗi",
     SubWarehouseKind.HELD: "Giữ hộ",
-    SubWarehouseKind.SCRAP: "Hủy",
+    SubWarehouseKind.SCRAP: "Chờ hủy",   # plan 261216 rút gọn kho con, bản phác duyệt 16/12/2026 (trước: Hủy)
 }
 STOCK_DOC_TYPE_LABELS = {
     StockDocType.RECEIPT: "Phiếu nhập",
@@ -366,19 +366,20 @@ SUB_CODE_SUFFIX = {
     SubWarehouseKind.HELD: "G",
 }
 
-#  Mẫu kho con máy tạo khi lập một kho vật lý (plan mục 2.4): (tên, loại). Người dùng thêm, bớt, đổi tên sau.
+#  Mẫu kho con máy tạo khi lập một kho vật lý (plan 261216 rút gọn kho con mục 2.2): (tên, loại). Mỗi kho vật lý đúng MỘT ngăn
+#  Dùng được (máy luôn tạo, đứng đầu, màn không hiện); hàng mọi loại mã nằm chung, phân biệt bằng Loại mã của mã hàng. Không còn
+#  ngăn Chờ kiểm. Người dùng thêm, đổi tên, tắt các ngăn Lỗi, Hủy, Giữ hộ sau.
+USABLE_SUB_NAME = "Dùng được"
 SUB_TEMPLATES: dict[int, tuple[tuple[str, SubWarehouseKind], ...]] = {
     int(WarehouseType.COMPANY): (
-        ("Nguyên liệu", SubWarehouseKind.USABLE), ("Bao bì", SubWarehouseKind.USABLE),
-        ("Bán thành phẩm", SubWarehouseKind.USABLE), ("Thành phẩm", SubWarehouseKind.USABLE),
-        ("Chờ kiểm", SubWarehouseKind.PENDING_QC), ("Lỗi", SubWarehouseKind.DEFECT), ("Hủy", SubWarehouseKind.SCRAP),
+        (USABLE_SUB_NAME, SubWarehouseKind.USABLE), ("Lỗi", SubWarehouseKind.DEFECT), ("Chờ hủy", SubWarehouseKind.SCRAP),
     ),
     int(WarehouseType.PROCESSOR): (
-        ("Hàng DEGO", SubWarehouseKind.USABLE), ("Lỗi", SubWarehouseKind.DEFECT), ("Hủy", SubWarehouseKind.SCRAP),
+        (USABLE_SUB_NAME, SubWarehouseKind.USABLE), ("Lỗi", SubWarehouseKind.DEFECT), ("Chờ hủy", SubWarehouseKind.SCRAP),
         ("Giữ hộ", SubWarehouseKind.HELD),
     ),
     int(WarehouseType.TRADING): (
-        ("Thành phẩm", SubWarehouseKind.USABLE), ("Hàng khách trả lỗi", SubWarehouseKind.DEFECT),
-        ("Hủy", SubWarehouseKind.SCRAP),
+        (USABLE_SUB_NAME, SubWarehouseKind.USABLE), ("Hàng khách trả lỗi", SubWarehouseKind.DEFECT),
+        ("Chờ hủy", SubWarehouseKind.SCRAP),
     ),
 }

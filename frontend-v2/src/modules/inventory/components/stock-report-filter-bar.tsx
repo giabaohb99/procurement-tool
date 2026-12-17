@@ -26,7 +26,7 @@ import {
 import type { StockReportFilterSpec } from '../types/stock-report'
 import { NO_BRAND_LABEL } from '../utils/stock-brand'
 import { BOOL_OFF, BOOL_ON } from '../utils/stock-report-params'
-import { warehouseOptionLabel } from '../utils/warehouse-label'
+import { buildWarehouseOptionLabeler } from '../utils/warehouse-label'
 
 /**
  * Mốc *tất cả* của ô chọn (Radix không nhận mục có giá trị rỗng). Đổi ra chuỗi rỗng trước khi ghi đường dẫn; KHÔNG dùng `0`
@@ -202,11 +202,12 @@ function WarehouseFilter({ spec, value, onChange, groupsOnly = false }: FilterCo
   const canRead = can('warehouse', 'read')
   const { data } = useStockWarehouses({ enabled: canRead })
   if (!canRead) return <LockedIdFilter label="Kho" value={value} onChange={onChange} />
+  const labelWarehouse = buildWarehouseOptionLabeler(data?.items ?? [])
   const options = (data?.items ?? [])
     .filter((w) => (groupsOnly ? w.is_group : w.is_group || w.uses_stock_ledger))
     .map((w) => ({
       value: String(w.id),
-      label: w.is_group && !groupsOnly ? `${w.name} (kho tổng)` : warehouseOptionLabel(w),
+      label: w.is_group && !groupsOnly ? `${w.name} (kho tổng)` : labelWarehouse(w),
     }))
   return (
     <OptionSelect

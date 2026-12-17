@@ -11,6 +11,7 @@ import { formatQuantity } from '@/shared/utils/format-money'
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
 import type { ReceiptRouteLine, StockDocLineDraft } from '../types/stock-doc'
 import { effectiveQty, formatStockQty, HIDDEN_STOCK_HINT, hidesStock, type LineStockView } from '../utils/stock-doc-form'
+import { itemRoleLabel } from '../utils/item-role'
 import {
   buildStockDocLineColumns,
   getStockDocLineLayout,
@@ -279,5 +280,7 @@ function StockDocLineCard({ line, index, brands, emptyBrandLabel, stock, target,
 function routeText(route: ReceiptRouteLine | undefined): { text: string; error: boolean } {
   if (!route) return { text: 'Vào kho con: đang xếp', error: false }
   if (route.error || route.warehouse_id === null) return { text: route.error || 'Máy không xếp được kho con', error: true }
-  return { text: `Vào kho con: ${route.warehouse_name}`, error: false }
+  //  Loại mã kèm theo khi máy chủ trả (bản phác 16/12 khung 4): *Vào kho con: Kho Dego Cần Thơ · Nguyên liệu*.
+  const role = typeof route.item_role === 'number' ? ` · ${itemRoleLabel(route.item_role, route.item_role_label)}` : ''
+  return { text: `Vào kho con: ${route.warehouse_name}${role}`, error: false }
 }

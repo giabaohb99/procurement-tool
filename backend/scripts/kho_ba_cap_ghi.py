@@ -13,11 +13,13 @@ Việc làm, theo thứ tự:
 2. Kho tổng cũ và kho chưa dùng không cha → kho vật lý dưới Kho tổng.
 3. Kho đã dùng không cha → tạo kho vật lý mới (mã bỏ dấu viết hoa), dòng cũ làm kho con *Dùng được* đầu tiên của nó. Mã
    dòng cũ giữ nguyên vì ĐMH, YCMH, sổ kho trỏ theo mã và theo id; tên cũ chép vào `alias`.
-4. Kho con cũ của kho tổng cũ: đổi tên theo mẫu khi tên cũ chỉ rõ loại (NL, VTBB, BTP, TP).
-5. Thêm kho con theo mẫu còn thiếu (ghép theo loại, không theo tên).
-6. Gắn phân loại hàng cho kho con Nguyên liệu và Bao bì của nhà máy (bảng `tab_warehouse_item_group`).
-7. Dời mức tối thiểu và gán thủ kho từ kho con lên kho vật lý; trùng khóa thì giữ dòng đã có ở kho vật lý, in ra.
-Không dời tồn: hàng nằm sai kho con thì in ra để người phụ trách ghi nhận chuyển nội bộ trên màn.
+4. Kho con cũ của kho tổng cũ: thành kho con theo loại `classify()` xếp, **còn bật**, giữ tên (plan 261216 rút gọn kho con mục
+   3.10: không đổi tên theo tiền tố NL, VTBB, BTP, TP nữa).
+5. Thêm kho con theo mẫu còn thiếu (ghép theo loại, không theo tên): ngăn Dùng được chỉ thêm khi kho vật lý chưa có ngăn Dùng
+   được nào (đứng đầu); Lỗi, Hủy, Giữ hộ thêm khi chưa có loại đó.
+6. Dời mức tối thiểu và gán thủ kho từ kho con lên kho vật lý; trùng khóa thì giữ dòng đã có ở kho vật lý, in ra.
+Không gắn phân loại hàng cho kho con nữa (bảng `tab_warehouse_item_group` không còn đọc). Không dời tồn, không tắt ngăn: kho vật
+lý có nhiều ngăn Dùng được / Chờ kiểm thì chạy tiếp `kho_gop_ngan_dung_duoc.py` (một chỗ duy nhất dời tồn và tắt ngăn thừa).
 Mọi kho con sau bước này BẬT SỔ (`uses_stock_ledger`); chạy ở DB dev / prod là bật sổ hàng loạt, phải hỏi chủ dự án.
 """
 import argparse
@@ -30,9 +32,8 @@ import app.core.all_models  # noqa: E402,F401
 from app.core.code_format import to_plain_code  # noqa: E402
 from app.core.database import SessionLocal  # noqa: E402
 from app.core.stock_codes import SUB_TEMPLATES, SubWarehouseKind, WarehouseLevel, WarehouseType  # noqa: E402
-from app.modules.catalog.model import ItemGroup, Warehouse, WarehouseItemGroup, WarehouseKeeper  # noqa: E402
-from app.modules.product.model import Product  # noqa: E402
-from app.modules.stock.model import StockBalance, StockLevel  # noqa: E402
+from app.modules.catalog.model import Warehouse, WarehouseKeeper  # noqa: E402
+from app.modules.stock.model import StockLevel  # noqa: E402
 from app.modules.stock.warehouse_admin import _inherit, _new_sub, suggest_sub_code  # noqa: E402
 from app.modules.stock.warehouse_tree import mirror_legacy_flags  # noqa: E402
 from app.modules.supplier.model import Supplier  # noqa: E402
@@ -52,23 +53,9 @@ SITE_TYPE_GUESS = {
     "Kho F49 - Icare": WarehouseType.TRADING,
 }
 
-#  Tên kho con cũ → tên mẫu (chỉ khi mã cũ nói rõ loại).
-RENAME_BY_PREFIX = {"NL_": "Nguyên liệu", "VTBB_": "Bao bì", "BTP_": "Bán thành phẩm", "TP_": "Thành phẩm"}
-
-#  Phân loại hàng → kho con của nhà máy. Nhóm không phải hàng (Vận chuyển, Hàng sẵn / không sẵn kho NCC) bỏ ra.
-RAW_GROUP_CODES = {"PL008", "PL014", "PL015", "PL070"}
-NOT_GOODS_GROUP_CODES = {"PL025", "PL072", "PL073"}
-
 
 def _log(msg: str) -> None:
     print(msg)
-
-
-def _template_name_for_old(w: Warehouse) -> str | None:
-    for prefix, name in RENAME_BY_PREFIX.items():
-        if (w.code or "").upper().startswith(prefix):
-            return name
-    return None
 
 
 def _make_site(db, w: Warehouse, wtype: int, total: Warehouse) -> None:
@@ -164,12 +151,12 @@ def run(db, apply: bool) -> None:
         site = sites.get(site_code)
         if site is None or w.parent_id != site.id:
             continue
+        if int(w.level if w.level is not None else -1) == int(WarehouseLevel.SUB) and int(w.sub_kind or 0):
+            #  Đã xếp loại (lần chạy trước, hoặc người dùng sửa ở màn 4): chạy lại không xếp lại. `classify()` không nhận ra tên mẫu
+            #  *Hủy*, *Giữ hộ* nên từng đổi hai ngăn đó thành Dùng được (chạy thử local 16/12/2026).
+            continue
         w.level = int(WarehouseLevel.SUB)
         w.sub_kind = int(kind)
-        new_name = _template_name_for_old(w)
-        if new_name and w.name != new_name:
-            w.alias = w.alias or w.name
-            w.name = new_name
         template_order = {name: i + 1 for i, (name, _k) in enumerate(SUB_TEMPLATES.get(int(site.warehouse_type or 0), ()))}
         w.sort_order = template_order.get(w.name, w.sort_order or 0)
         #  Mô hình ba cấp: mọi kho con ghi sổ kho mới (BẬT SỔ). Ở DB dev / prod đây là việc phải hỏi chủ dự án trước khi chạy.
@@ -180,46 +167,38 @@ def run(db, apply: bool) -> None:
         _log(f"Kho con: {w.code} → {w.name} (thuộc {site.code})")
     db.flush()
 
-    # 5. kho con mẫu còn thiếu
+    # 5. kho con mẫu còn thiếu (plan 261216 rút gọn kho con mục 3.10: ngăn Dùng được chỉ thêm khi chưa có ngăn nào, đứng đầu)
     for site in sites.values():
         subs = db.query(Warehouse).filter(Warehouse.parent_id == site.id).all()
         have_names = {s.name for s in subs}
-        have_kinds = [int(s.sub_kind or 0) for s in subs]
+        #  Chỉ tính kho con đang dùng: kho vật lý chỉ còn ngăn Dùng được đã tắt vẫn phải có một ngăn bật (script gộp cần ngăn giữ).
+        have_kinds = [int(s.sub_kind or 0) for s in subs if s.is_active]
         taken: set[str] = set()
         order = max([int(s.sort_order or 0) for s in subs] or [0])
         for name, kind in SUB_TEMPLATES.get(int(site.warehouse_type or 0), ()):
-            if name in have_names:
-                continue
-            if int(kind) != int(SubWarehouseKind.USABLE) and int(kind) in have_kinds:
-                continue
-            if int(kind) == int(SubWarehouseKind.USABLE) and int(site.warehouse_type) != int(WarehouseType.COMPANY) \
-                    and int(SubWarehouseKind.USABLE) in have_kinds:
+            if int(kind) in have_kinds or (int(kind) != int(SubWarehouseKind.USABLE) and name in have_names):
                 continue
             code = suggest_sub_code(db, site, int(kind), taken)
             taken.add(code)
-            order += 1
-            _new_sub(db, site, code=code, name=name, kind=int(kind), sort_order=order, actor_id=ACTOR_ID)
+            if int(kind) == int(SubWarehouseKind.USABLE):
+                lowest = min([int(s.sort_order or 0) for s in subs] or [1])
+                if lowest <= 0:
+                    #  Thứ tự không được âm (schema `ge=0`): dời mọi kho con lùi một bậc để ngăn Dùng được đứng đầu ở 0.
+                    for other in subs:
+                        other.sort_order = int(other.sort_order or 0) + 1
+                        other.updated_by = ACTOR_ID
+                    order += 1
+                    lowest = 1
+                sort_order = lowest - 1
+            else:
+                order += 1
+                sort_order = order
+            _new_sub(db, site, code=code, name=name, kind=int(kind), sort_order=sort_order, actor_id=ACTOR_ID)
+            have_kinds.append(int(kind))
             _log(f"  + kho con {code} {name} ở {site.code}")
     db.flush()
 
-    # 6. phân loại hàng cho Nguyên liệu / Bao bì của nhà máy
-    groups = db.query(ItemGroup).all()
-    raw_ids = [g.id for g in groups if g.code in RAW_GROUP_CODES]
-    pack_ids = [g.id for g in groups if g.code not in RAW_GROUP_CODES | NOT_GOODS_GROUP_CODES]
-    for site in sites.values():
-        if int(site.warehouse_type or 0) != int(WarehouseType.COMPANY):
-            continue
-        for sub in db.query(Warehouse).filter(Warehouse.parent_id == site.id):
-            ids = raw_ids if sub.name == "Nguyên liệu" else pack_ids if sub.name == "Bao bì" else []
-            have = {r.item_group_id for r in db.query(WarehouseItemGroup).filter(WarehouseItemGroup.warehouse_id == sub.id)}
-            for gid in ids:
-                if gid not in have:
-                    db.add(WarehouseItemGroup(warehouse_id=sub.id, item_group_id=gid, created_by=ACTOR_ID, updated_by=ACTOR_ID))
-            if ids:
-                _log(f"Phân loại hàng: {sub.code} {sub.name} nhận {len(ids)} nhóm")
-    db.flush()
-
-    # 7. dời mức tối thiểu, gán thủ kho lên kho vật lý
+    # 6. dời mức tối thiểu, gán thủ kho lên kho vật lý
     moved = kept = 0
     for lv in db.query(StockLevel).all():
         sub = db.get(Warehouse, lv.warehouse_id)
@@ -241,23 +220,18 @@ def run(db, apply: bool) -> None:
             kp.warehouse_id = sub.parent_id
     _log(f"Mức tối thiểu: dời {moved} dòng lên kho vật lý, bỏ {kept} dòng trùng")
 
-    # 8. thứ tự cột ở Kho tổng: nhà máy, rồi nơi gia công, rồi thương mại; trong nhóm theo tên
+    # 7. thứ tự cột ở Kho tổng: nhà máy, rồi nơi gia công, rồi thương mại; trong nhóm theo tên
     rank = {int(WarehouseType.COMPANY): 100, int(WarehouseType.PROCESSOR): 200, int(WarehouseType.TRADING): 300}
     for i, site in enumerate(sorted(sites.values(), key=lambda s: (rank.get(int(s.warehouse_type or 0), 900), s.name or ""))):
         site.sort_order = rank.get(int(site.warehouse_type or 0), 900) + i
     db.flush()
 
-    # in hàng nằm sai kho con (không dời)
-    group_of_sub: dict[int, set[int]] = {}
-    for row in db.query(WarehouseItemGroup).all():
-        group_of_sub.setdefault(row.warehouse_id, set()).add(row.item_group_id)
-    for b in db.query(StockBalance).filter(StockBalance.qty != 0):
-        p = db.query(Product).filter(Product.code == b.product_code).first()
-        accepted = group_of_sub.get(b.warehouse_id)
-        if p is None or p.item_group_id is None:
-            _log(f"  Chưa có phân loại hàng, để nguyên: {b.product_code} ở kho con id {b.warehouse_id}")
-        elif accepted is not None and p.item_group_id not in accepted:
-            _log(f"  Hàng nằm sai kho con (ghi nhận chuyển nội bộ trên màn): {b.product_code} ở kho con id {b.warehouse_id}")
+    # Kho vật lý còn nhiều ngăn Dùng được / Chờ kiểm: nhắc chạy script gộp (không dời tồn, không tắt ngăn ở đây).
+    for site in sites.values():
+        live = [s for s in db.query(Warehouse).filter(Warehouse.parent_id == site.id, Warehouse.is_active.is_(True))
+                if int(s.sub_kind or 0) in (int(SubWarehouseKind.USABLE), int(SubWarehouseKind.PENDING_QC))]
+        if len(live) > 1:
+            _log(f"  {site.code}: {len(live)} ngăn Dùng được / Chờ kiểm; chạy kho_gop_ngan_dung_duoc.py để gộp")
 
     if apply:
         db.commit()

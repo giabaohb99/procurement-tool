@@ -5,11 +5,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { ITEM_ROLE, STOCK_DOC_TYPE_CODE, STOCK_OWNER_CODE } from '@/shared/constants/statuses'
+import { STOCK_DOC_TYPE_CODE, STOCK_OWNER_CODE } from '@/shared/constants/statuses'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { useHasChanged } from '@/shared/hooks/use-has-changed'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
-import { useClearUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
+import { useClearUrlParams, useSetUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
 import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import type { ListParams } from '@/shared/types/api'
@@ -24,20 +24,24 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { STOCK_FEATURES } from '../config/stock-features'
-import { SUB_KIND } from '../config/sub-warehouse-kind-style'
+import { SUB_KIND, SUB_KIND_STYLE, type SubKind } from '../config/sub-warehouse-kind-style'
+import { useItemGroupOptions } from '../hooks/use-inventory-catalog'
 import { useProductBrands } from '../hooks/use-stock-catalog'
 import { useStockReports } from '../hooks/use-stock-reports'
 import { useSiteMatrix } from '../hooks/use-warehouse-sites'
-import type { SiteKpi, SiteMatrixRow, SubStockRow, SubWarehouse, WarehouseSite } from '../types/warehouse-site'
+import type { RoleSummary, SiteKpi, SiteMatrixRow, SubStockRow, SubWarehouse, WarehouseSite } from '../types/warehouse-site'
+import { buildItemGroupNames, STOCK_ITEM_ROLE_OPTIONS } from '../utils/item-role'
 import {
   buildSubLedgerUrl,
+  countBucketItems,
   describeStockStatus,
   describeSubLineState,
   formatCompactMoney,
   getMoveFromSub,
   getSubAction,
+  groupSubBuckets,
   sortSubColumns,
-  splitSubColumns,
+  type SubBucket,
 } from '../utils/site-stock'
 import { buildDocForWarehouseUrl } from '../utils/stock-doc-prefill'
 import { formatBrandName, NO_BRAND_LABEL } from '../utils/stock-brand'
@@ -59,7 +63,9 @@ import {
 } from '../utils/scrap-selection'
 import { siteSubLabel } from '../utils/warehouse-label'
 import { InternalMoveDialog } from './internal-move-dialog'
+import { ItemRoleBadge } from './item-role-badge'
 import { QcDoneDialog } from './qc-done-dialog'
+import { RoleSummaryStrip } from './role-summary-strip'
 import { ScrapDraftDialog } from './scrap-draft-dialog'
 import { StockKpiTiles, StockStatusBadge, type StockKpiTile } from './stock-kpi-tiles'
 import {
@@ -84,9 +90,7 @@ const ALL = 'all'
 const NO_BRAND = '0'
 /** Tham số đường dẫn giữ kho con đang xem riêng, để tải lại / gửi link vẫn mở đúng kho con. */
 const SUB_PARAM = 'sub'
-const FILTER_KEYS = ['q', 'role', 'brand', 'short', 'defect', 'pending', 'incoming']
-/** Bốn loại hàng có tồn (bỏ *Chưa phân loại*, *Phí, dịch vụ*): máy chủ lọc `product_group` theo số loại hàng. */
-const STOCK_ITEM_ROLES = ITEM_ROLE.filter((option) => ['1', '2', '3', '4'].includes(option.value))
+const FILTER_KEYS = ['q', 'role', 'group', 'brand', 'short', 'defect', 'pending', 'incoming']
 /** Ba loại kho con mà cột lần vào đổi thành *Vào kho con này lúc · phiếu · lý do* (tệp 05 D6). */
 const ENTRY_TRAIL_KINDS: readonly number[] = [SUB_KIND.PENDING_QC, SUB_KIND.DEFECT, SUB_KIND.SCRAP]
 
@@ -111,16 +115,46 @@ function LedgerQty({ value, to, className }: { value: number | undefined; to: st
   )
 }
 
-function SubColumnHeader({ sub, onSelect, note }: { sub: SubWarehouse; onSelect: (id: number) => void; note?: string }) {
+/** Gợi ý dưới nhãn ô số của từng loại ngăn (bản phác 16/12 khung 1). */
+const BUCKET_HINT: Partial<Record<number, string>> = {
+  [SUB_KIND.USABLE]: 'Hàng lấy ra dùng ngay được',
+  [SUB_KIND.PENDING_QC]: 'Hàng cũ còn chờ kiểm',
+  [SUB_KIND.DEFECT]: 'Bấm để xem riêng hàng lỗi',
+  [SUB_KIND.SCRAP]: 'Không tính vào tồn',
+  [SUB_KIND.HELD]: 'Hàng của người khác gửi',
+}
+
+const KNOWN_KINDS: readonly number[] = Object.values(SUB_KIND)
+
+function isKnownKind(kind: number): kind is SubKind {
+  return KNOWN_KINDS.includes(kind)
+}
+
+/**
+ * Tên một nhóm cột: hàng dùng được là *Tồn* (cột) / *Dùng được* (ô số); nhóm một ngăn lấy tên người dùng đặt (*Hàng khách trả
+ * lỗi*); nhóm nhiều ngăn cùng loại lấy nhãn loại ở bộ mã.
+ */
+function bucketLabel(bucket: SubBucket, place: 'column' | 'tile'): string {
+  if (bucket.kind === SUB_KIND.USABLE) return place === 'column' ? 'Tồn' : SUB_KIND_STYLE[SUB_KIND.USABLE].label
+  if (bucket.subs.length === 1) return bucket.subs[0].name
+  return isKnownKind(bucket.kind) ? SUB_KIND_STYLE[bucket.kind].label : bucket.subs[0].name
+}
+
+/** Ngăn mở ra khi bấm ô số / tiêu đề cột của một nhóm: ngăn đầu tiên đang có hàng, không có thì ngăn đầu. */
+function pickBucketSub(bucket: SubBucket): SubWarehouse {
+  return bucket.subs.find((sub) => (sub.item_count ?? 0) > 0) ?? bucket.subs[0]
+}
+
+function BucketColumnHeader({ label, note, onSelect }: { label: string; note: string; onSelect: () => void }) {
   return (
     <button
       type="button"
       className="flex flex-col items-center text-center leading-tight"
-      title={`Bấm để xem riêng kho con ${sub.name}`}
-      onClick={() => onSelect(sub.id)}
+      title={`Bấm để xem riêng từng dòng hàng ở ${label === 'Tồn' ? 'phần dùng được' : label}`}
+      onClick={onSelect}
     >
-      <span className="underline underline-offset-2">{sub.name}</span>
-      <span className="text-[11px] font-normal text-muted-foreground">{note ?? sub.code}</span>
+      <span className="underline underline-offset-2">{label}</span>
+      <span className="text-[11px] font-normal text-muted-foreground">{note}</span>
     </button>
   )
 }
@@ -157,21 +191,34 @@ function EntryTrail({ row }: { row: SubStockRow }) {
   )
 }
 
-/** Năm ô số đầu khối tồn (tệp 05 mục 4.2). Số tính trên CẢ kho, không theo bộ lọc. Ô *Lần giao ĐMH đang về* ẩn ở đợt 1 (D5). */
-function buildKpiTiles(kpi: SiteKpi | undefined, showValue: boolean): StockKpiTile[] {
+/**
+ * Ô số đầu khối tồn (bản phác 16/12 khung 1): mỗi nhóm ngăn một ô (Dùng được, Lỗi, Chờ hủy, Giữ hộ; ngăn nào kho không bật thì
+ * không có ô), bấm ô để xem riêng ngăn đó, bấm lại để về cả kho. Sau đó ba ô cũ còn giữ: mã dưới mức, phiếu đang tới, giá trị.
+ * Số mã của ô ngăn đọc `item_count` của kho con (cả kho, không theo bộ lọc).
+ */
+function buildKpiTiles(
+  kpi: SiteKpi | undefined,
+  showValue: boolean,
+  buckets: SubBucket[],
+  selectedSubId: number | null,
+  onBucket: (bucket: SubBucket) => void,
+): StockKpiTile[] {
   const count = (value: number | undefined) => formatQuantity(value ?? 0)
+  const bucketTiles: StockKpiTile[] = buckets.map((bucket) => ({
+    id: `bucket-${bucket.key}`,
+    value: `${count(countBucketItems(bucket))} mã`,
+    label: bucketLabel(bucket, 'tile'),
+    hint: BUCKET_HINT[bucket.kind],
+    tone: bucket.kind === SUB_KIND.DEFECT && countBucketItems(bucket) > 0 ? 'warn' : undefined,
+    active: bucket.subs.some((sub) => sub.id === selectedSubId),
+    onClick: () => onBucket(bucket),
+  }))
   return [
-    { id: 'items', value: count(kpi?.items_in_stock), label: 'Mã còn hàng tại kho' },
+    ...bucketTiles,
     { id: 'short', value: count(kpi?.short_items), label: 'Mã dưới mức tối thiểu', tone: 'bad' },
-    {
-      id: 'defect',
-      value: `${count(kpi?.defect_items)} / ${count(kpi?.pending_qc_items)}`,
-      label: 'Mã có hàng lỗi / đang chờ kiểm',
-      tone: 'warn',
-    },
     { id: 'arriving', value: count(kpi?.arriving_docs), label: 'Phiếu chuyển đang tới kho này' },
     ...(showValue
-      ? [{ id: 'value', value: formatCompactMoney(kpi?.value) || '0', label: 'Giá trị tồn tại kho (không gồm Hủy)' }]
+      ? [{ id: 'value', value: formatCompactMoney(kpi?.value) || '0', label: 'Giá trị tồn tại kho (không gồm Chờ hủy)' }]
       : []),
   ]
 }
@@ -212,13 +259,15 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
   //  D15: kho hệ thống (readOnly), kho ngừng dùng không có nút chuyển; cần ít nhất hai kho con đang dùng, đã bật sổ.
   const canMove =
     canCreateDoc && site.is_active && subs.filter((sub) => sub.is_active && sub.uses_stock_ledger).length > 1
-  const { counted, notCounted } = splitSubColumns(site.subs)
   const [subParam, setSubParam] = useUrlParamState(SUB_PARAM, '')
-  const selectedSub = subs.find((sub) => String(sub.id) === subParam) ?? null
+  //  Ngăn đã tắt mà còn hàng vẫn xem riêng được (máy chủ vẫn trả cột của nó), nên tìm trên mọi kho con của kho.
+  const selectedSub = site.subs.find((sub) => String(sub.id) === subParam) ?? null
   const selectSub = (id: number | null) => setSubParam(id ? String(id) : '')
 
   const { value: keyword, setValue: setKeyword, debouncedValue } = useUrlSearchParam('q')
-  const [itemRole, setItemRole] = useUrlParamState('role', ALL)
+  const [itemRole] = useUrlParamState('role', ALL)
+  const [itemGroup, setItemGroup] = useUrlParamState('group', ALL)
+  const setUrlParams = useSetUrlParams()
   const [brandId, setBrandId] = useUrlParamState('brand', ALL)
   const [shortOnly, setShortOnly] = useUrlParamState('short', '')
   const [defectOnly, setDefectOnly] = useUrlParamState('defect', '')
@@ -237,6 +286,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
 
   const canReadBrands = can('product', 'read')
   const { data: brands } = useProductBrands({ enabled: canReadBrands })
+  const { data: groupCatalog } = useItemGroupOptions({ enabled: can('item_group', 'read') })
   const { data: reports } = useStockReports()
   const ledgerFilters = reports?.items.find((item) => item.code === LEDGER_REPORT_CODE)?.filters
 
@@ -244,6 +294,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
   const [page, setPage] = usePageResetOnFilterChange([
     debouncedValue,
     itemRole,
+    itemGroup,
     brandId,
     shortOnly,
     defectOnly,
@@ -256,7 +307,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
   //  G8: đổi trang, cỡ trang, bộ lọc, kho con, cách xếp thì bỏ hết ô đã chọn. Đặt lại ngay lúc vẽ (cùng mẫu
   //  `usePageResetOnFilterChange`), không qua effect: không có lượt vẽ nào còn giữ dòng của trang cũ.
   const selectionChanged = useHasChanged(
-    JSON.stringify([page, pageSize, debouncedValue, itemRole, brandId, shortOnly, defectOnly, pendingOnly, incomingOnly, subParam, sortBy, sortDir]),
+    JSON.stringify([page, pageSize, debouncedValue, itemRole, itemGroup, brandId, shortOnly, defectOnly, pendingOnly, incomingOnly, subParam, sortBy, sortDir]),
   )
   if (selectionChanged && scrapPicks.length > 0) setScrapPicks([])
   if (selectionChanged && scrapOpen) setScrapOpen(false)
@@ -269,7 +320,9 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
     page,
     page_size: pageSize,
     ...(debouncedValue ? { q: debouncedValue } : {}),
-    ...(itemRole !== ALL ? { product_group: itemRole } : {}),
+    //  bao-CR-810 rút gọn kho con: lọc theo thuộc tính của mã (Loại mã số, `0` là chưa phân loại; Phân loại chữ), không theo ngăn.
+    ...(/^\d+$/.test(itemRole) ? { item_role: Number(itemRole) } : {}),
+    ...(itemGroup !== ALL && itemGroup.trim() ? { item_group: itemGroup.trim() } : {}),
     ...(brandId !== ALL ? { brand_id: brandId } : {}),
     ...(shortOnly ? { short: 1 } : {}),
     ...(defectOnly ? { defect: 1 } : {}),
@@ -284,10 +337,31 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
   //  Hai lớp gác: quyền vai trò, và cờ máy chủ (thiếu quyền ở công ty của kho thì máy chủ trả `false`, tiền là `null`).
   const showValue = canSeeValueByRole && active.data?.can_see_value !== false
   const canSeeIncoming = active.data?.can_see_incoming !== false
+  //  Nhóm cột theo loại ngăn. Cột máy chủ trả (gồm ngăn đã tắt còn hàng) đọc ở bảng đang xem; chưa tải thì lấy ngăn đang dùng.
+  const buckets = groupSubBuckets(site.subs, active.data?.subs?.map((column) => column.id))
+  const countedBuckets = buckets.filter((bucket) => bucket.counted)
+  const offBuckets = buckets.filter((bucket) => !bucket.counted)
+  const selectBucket = (bucket: SubBucket) =>
+    selectSub(bucket.subs.some((sub) => sub.id === selectedSub?.id) ? null : pickBucketSub(bucket).id)
+  const hasKind = (kind: number) => buckets.some((bucket) => bucket.kind === kind)
+  const selectedBucketSiblings = buckets.find((bucket) => bucket.subs.some((sub) => sub.id === selectedSub?.id))?.subs ?? []
+  //  L7: tên ngăn kèm tên kho vật lý. Ngăn Dùng được ghi tên kho; kho cũ còn nhiều ngăn cùng loại thì kèm tên ngăn cho khỏi lẫn.
+  const selectedSubLabel = selectedSub
+    ? siteSubLabel(site.name, selectedSub.name, selectedBucketSiblings.length > 1 ? undefined : selectedSub.sub_kind)
+    : ''
+  const roleSummary: RoleSummary[] = allQuery.data?.role_summary ?? []
+  const groupNames = buildItemGroupNames(
+    (groupCatalog?.items ?? []).map((group) => group.name),
+    roleSummary
+      .filter((role) => itemRole === ALL || String(role.item_role) === itemRole)
+      .flatMap((role) => role.groups.map((group) => group.item_group)),
+    itemGroup === ALL ? [] : [itemGroup],
+  )
 
   const filtering =
     Boolean(debouncedValue) ||
     itemRole !== ALL ||
+    itemGroup !== ALL ||
     brandId !== ALL ||
     [shortOnly, defectOnly, pendingOnly, incomingOnly].some(Boolean)
 
@@ -302,40 +376,73 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
       cell: (row) => <ProductCodeLink code={row.product_code} siteId={site.id} />,
     },
     { key: 'product_name', header: 'Tên hàng', width: 220, wrap: true, sortable: true, cell: (row) => row.product_name },
+    {
+      key: 'item_role',
+      header: 'Loại mã',
+      width: 130,
+      //  Không xếp: máy chủ xếp theo số loại, không theo chữ đang hiện (luật 8 mục 1).
+      cell: (row) => <ItemRoleBadge role={row.item_role} />,
+    },
+    { key: 'group_name', header: 'Phân loại', width: 120, wrap: true, sortable: true, cell: (row) => row.group_name },
     { key: 'brand_name', header: 'Thương hiệu', width: 110, sortable: true, cell: (row) => formatBrandName(row.brand_name) },
     { key: 'unit_name', header: 'ĐVT', width: 70, sortable: true, cell: (row) => row.unit_name },
   ]
 
   //  Bảng dựng thẳng mỗi lượt vẽ, React Compiler tự nhớ (useMemo tay bị trình biên dịch bỏ qua khi phụ thuộc trạng thái).
+  //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 1): mỗi LOẠI ngăn một cột, không còn mỗi kho con một cột. Hàng dùng được
+  //  mọi Loại mã là một cột *Tồn*; sau đó Lỗi (và Chờ kiểm cũ còn hàng), rồi Chờ hủy, Giữ hộ (*không tính*) đứng sau cột tiền.
   const buildAllColumns = (): DataTableColumn<SiteMatrixRow>[] => {
-    const subColumn = (sub: SubWarehouse, isCounted: boolean): DataTableColumn<SiteMatrixRow> => ({
-      key: `sub_${sub.id}`,
-      header: sub.name,
-      headerContent: <SubColumnHeader sub={sub} onSelect={selectSub} note={isCounted ? undefined : 'không tính'} />,
-      width: 120,
-      align: 'right',
-      cell: (row) => (
-        <LedgerQty
-          value={row.by_sub[String(sub.id)]}
-          to={buildSubLedgerUrl(ledgerFilters, sub.id, row.product_id)}
-          className={!isCounted ? OFF_CELL_CLASS : sub.sub_kind === SUB_KIND.DEFECT ? BAD_CELL_CLASS : undefined}
-        />
-      ),
-    })
+    const bucketColumn = (bucket: SubBucket): DataTableColumn<SiteMatrixRow> => {
+      const isUsable = bucket.kind === SUB_KIND.USABLE
+      const label = bucketLabel(bucket, 'column')
+      //  Dòng phụ dưới tên cột nói số có vào Tồn tại kho hay không (không ghi mã ngăn: người dùng không cần nó ở đây).
+      const note = isUsable ? 'dùng được' : !bucket.counted ? 'không tính' : bucket.subs.length === 1 ? 'có tính' : 'gộp ngăn, có tính'
+      const single = bucket.subs.length === 1 ? bucket.subs[0] : null
+      const cellClass = !bucket.counted
+        ? OFF_CELL_CLASS
+        : bucket.kind === SUB_KIND.DEFECT
+          ? BAD_CELL_CLASS
+          : isUsable
+            ? TOTAL_CELL_CLASS
+            : undefined
+      return {
+        key: bucket.field ?? `sub_${bucket.subs[0].id}`,
+        header: label,
+        headerContent: <BucketColumnHeader label={label} note={note} onSelect={() => selectSub(pickBucketSub(bucket).id)} />,
+        headerTitle: isUsable ? 'Hàng dùng được của mọi Loại mã ở kho này' : undefined,
+        width: 120,
+        align: 'right',
+        hideable: !isUsable,
+        //  Ngăn loại lạ (kho hệ thống) không có trường gộp ở máy chủ nên không xếp được.
+        sortable: bucket.field !== null,
+        //  Một ngăn: bấm số mở Sổ giao dịch của ngăn và mã đó. Nhiều ngăn cùng loại (kho cũ): số gộp máy chủ cộng sẵn, không link.
+        cell: (row) =>
+          single ? (
+            <LedgerQty
+              value={row.by_sub[String(single.id)]}
+              to={buildSubLedgerUrl(ledgerFilters, single.id, row.product_id)}
+              className={cellClass}
+            />
+          ) : (
+            <QtyCell value={bucket.field ? row[bucket.field] : 0} className={cellClass} />
+          ),
+      }
+    }
     const cols: DataTableColumn<SiteMatrixRow>[] = [
       ...productColumns<SiteMatrixRow>(),
-      ...counted.map((sub) => subColumn(sub, true)),
+      ...countedBuckets.map(bucketColumn),
       {
         key: 'on_hand_qty',
         header: 'Tồn tại kho',
-        headerContent: <TwoLineHeader label="Tồn tại kho" note="không gồm Hủy" />,
-        headerTitle: 'Cộng kho con Dùng được, Chờ kiểm, Lỗi',
+        headerContent: <TwoLineHeader label="Tồn tại kho" note="gồm Lỗi" />,
+        headerTitle: 'Cộng hàng dùng được và hàng Lỗi; không gồm Chờ hủy, Giữ hộ',
         width: 120,
         align: 'right',
-        hideable: false,
         sortable: true,
+        //  Cột *Tồn* (dùng được) là số chính của màn; cột cộng cả Lỗi ẩn sẵn, ai cần thì bật ở menu Cột.
+        defaultHidden: true,
         //  N6: 0 để trống như mọi ô số của màn (tệp 05 mục 1.2).
-        cell: (row) => <QtyCell value={row.on_hand_qty} className={TOTAL_CELL_CLASS} />,
+        cell: (row) => <QtyCell value={row.on_hand_qty} />,
       },
     ]
     if (showValue) {
@@ -353,7 +460,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
       )
     }
     cols.push(
-      ...notCounted.map((sub) => subColumn(sub, false)),
+      ...offBuckets.map(bucketColumn),
       {
         key: 'arriving_qty',
         header: 'Đang tới',
@@ -544,47 +651,20 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
     return centerHeaders(cols)
   }
 
-  const segment = (
-    <div className="flex flex-wrap overflow-hidden rounded-md border" role="group" aria-label="Chọn kho con">
-      <button
-        type="button"
-        aria-pressed={!selectedSub}
-        className={cn('border-r px-2.5 py-1 text-xs last:border-r-0', !selectedSub && 'bg-primary text-primary-foreground')}
-        onClick={() => selectSub(null)}
-      >
-        Tất cả kho con
-      </button>
-      {subs.map((sub) => (
-        <button
-          key={sub.id}
-          type="button"
-          aria-pressed={selectedSub?.id === sub.id}
-          className={cn(
-            'border-r px-2.5 py-1 text-xs last:border-r-0',
-            selectedSub?.id === sub.id && 'bg-primary text-primary-foreground',
-          )}
-          onClick={() => selectSub(sub.id)}
-        >
-          {sub.name}
-        </button>
-      ))}
-    </div>
-  )
-
   const check = (label: string, value: string, setValue: (next: string) => void) => (
     <label className="flex h-9 items-center gap-2 rounded-md border px-2.5 text-xs whitespace-nowrap">
       <Checkbox checked={value === '1'} onCheckedChange={(on) => setValue(on === true ? '1' : '')} />
       {label}
     </label>
   )
-  const groupSelect = (
-    <Select value={itemRole} onValueChange={setItemRole}>
-      <SelectTrigger className="h-9 w-full text-xs md:w-44" aria-label="Nhóm hàng">
+  const roleSelect = (
+    <Select value={itemRole} onValueChange={(next) => setUrlParams({ role: next === ALL ? null : next, group: null })}>
+      <SelectTrigger className="h-9 w-full text-xs md:w-44" aria-label="Loại mã">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL}>Nhóm hàng: Tất cả</SelectItem>
-        {STOCK_ITEM_ROLES.map((option) => (
+        <SelectItem value={ALL}>Loại mã: Tất cả</SelectItem>
+        {STOCK_ITEM_ROLE_OPTIONS.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}
           </SelectItem>
@@ -592,6 +672,23 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
       </SelectContent>
     </Select>
   )
+  const roleName = STOCK_ITEM_ROLE_OPTIONS.find((option) => option.value === itemRole)?.label
+  const groupSelect =
+    groupNames.length > 0 ? (
+      <Select value={itemGroup} onValueChange={setItemGroup}>
+        <SelectTrigger className="h-9 w-full text-xs md:w-48" aria-label="Phân loại">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>{roleName ? `Tất cả phân loại của ${roleName}` : 'Phân loại: Tất cả'}</SelectItem>
+          {groupNames.map((name) => (
+            <SelectItem key={name} value={name}>
+              {name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ) : null
   const brandSelect = canReadBrands ? (
     <Select value={brandId} onValueChange={setBrandId}>
       <SelectTrigger className="h-9 w-full text-xs md:w-44" aria-label="Thương hiệu">
@@ -611,13 +708,14 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
   const checks = (
     <>
       {check('Chỉ mã thiếu', shortOnly, setShortOnly)}
-      {check('Chỉ mã có lỗi', defectOnly, setDefectOnly)}
-      {check('Chỉ mã chờ kiểm', pendingOnly, setPendingOnly)}
+      {(hasKind(SUB_KIND.DEFECT) || defectOnly) && check('Chỉ mã có lỗi', defectOnly, setDefectOnly)}
+      {/* Chờ kiểm đã bỏ (bao-CR-810 rút gọn kho con): ô chỉ còn ở kho cũ còn ngăn Chờ kiểm có hàng. */}
+      {(hasKind(SUB_KIND.PENDING_QC) || pendingOnly) && check('Chỉ mã chờ kiểm', pendingOnly, setPendingOnly)}
       {check('Chỉ mã đang có hàng về', incomingOnly, setIncomingOnly)}
     </>
   )
   const activeCount =
-    [itemRole, brandId].filter((value) => value !== ALL).length +
+    [itemRole, itemGroup, brandId].filter((value) => value !== ALL).length +
     [shortOnly, defectOnly, pendingOnly, incomingOnly].filter(Boolean).length
   const toolbar = (
     <>
@@ -630,13 +728,15 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
         className="md:max-w-xs md:min-w-48"
       />
       <div className="hidden md:contents">
+        {roleSelect}
         {groupSelect}
         {brandSelect}
         {checks}
       </div>
       <div className="md:hidden">
         <QuickFilterSheet iconOnly activeCount={activeCount} onClearAll={() => clearUrlParams(FILTER_KEYS)}>
-          <QuickFilterField label="Nhóm hàng">{groupSelect}</QuickFilterField>
+          <QuickFilterField label="Loại mã">{roleSelect}</QuickFilterField>
+          {groupSelect && <QuickFilterField label="Phân loại">{groupSelect}</QuickFilterField>}
           {brandSelect && <QuickFilterField label="Thương hiệu">{brandSelect}</QuickFilterField>}
           <div className="flex flex-col gap-2">{checks}</div>
         </QuickFilterSheet>
@@ -647,7 +747,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
   //  bao-CR-810 cụm b: máy chủ báo *Chưa được giao kho nào* thì hiện đúng câu đó thay cho bảng trống.
   const emptyMessage =
     buildScopeNotice(active.data?.scope_message) ??
-    (filtering ? 'Không có mã nào khớp bộ lọc.' : selectedSub ? 'Kho con này chưa có hàng.' : 'Kho này chưa có tồn nào.')
+    (filtering ? 'Không có mã nào khớp bộ lọc.' : selectedSub ? 'Ngăn này chưa có hàng.' : 'Kho này chưa có tồn nào.')
   const pagination = {
     page,
     pageSize,
@@ -677,11 +777,18 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
 
   return (
     <div className="space-y-4">
-      <StockKpiTiles tiles={buildKpiTiles(active.data?.kpi, showValue)} loading={active.isLoading} />
+      <StockKpiTiles
+        tiles={buildKpiTiles(active.data?.kpi, showValue, buckets, selectedSub?.id ?? null, selectBucket)}
+        loading={active.isLoading}
+      />
       <Card className={cn('flex flex-col gap-3 p-4', full && 'fixed inset-0 z-50 m-0 overflow-auto rounded-none')}>
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-sm font-bold">Tồn tại kho này</h2>
-          {segment}
+          {selectedSub && (
+            <Button type="button" variant="outline" size="sm" onClick={() => selectSub(null)}>
+              Xem cả kho
+            </Button>
+          )}
           <span className="flex-1" />
           {canMove && (
             <Button
@@ -702,8 +809,8 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
         {selectedSub && (
           <div className="flex flex-wrap items-center gap-3 rounded-md border bg-sky-50 px-3 py-2 text-sm dark:bg-sky-950">
             {/* L7: tên kho con kèm tên kho vật lý, nhiều kho có kho con cùng tên. */}
-            <b>{siteSubLabel(site.name, selectedSub.name)}</b>
-            <span className="text-muted-foreground">Mã kho con {selectedSub.code}</span>
+            <b>{selectedSubLabel}</b>
+            <span className="text-muted-foreground">Mã ngăn {selectedSub.code}</span>
             <SubKindBadge kind={selectedSub.sub_kind === 0 && site.is_system ? 'system' : selectedSub.sub_kind} long />
             {!selectedSub.uses_stock_ledger && (
               <Badge variant="outline" className="border-dashed font-normal text-muted-foreground">
@@ -713,6 +820,20 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
             {typeof selectedSub.item_count === 'number' && (
               <span className="text-muted-foreground">{formatQuantity(selectedSub.item_count)} mã đang có hàng</span>
             )}
+            {/* Kho cũ còn nhiều ngăn cùng loại (Nguyên liệu, Bao bì cùng là Dùng được): chuyển qua lại giữa các ngăn đó. */}
+            {selectedBucketSiblings.length > 1 &&
+              selectedBucketSiblings.map((sub) => (
+                <Button
+                  key={sub.id}
+                  type="button"
+                  size="sm"
+                  variant={sub.id === selectedSub.id ? 'default' : 'outline'}
+                  aria-pressed={sub.id === selectedSub.id}
+                  onClick={() => selectSub(sub.id)}
+                >
+                  {sub.name}
+                </Button>
+              ))}
             <span className="flex-1" />
             <Button
               type="button"
@@ -720,7 +841,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
               size="sm"
               onClick={() => navigate(buildSubLedgerUrl(ledgerFilters, selectedSub.id))}
             >
-              Mở sổ giao dịch của kho con
+              Mở sổ giao dịch của ngăn
             </Button>
             {subAction === 'qc-done' && canQcDone && (
               <span className="text-xs text-muted-foreground">
@@ -758,7 +879,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
           >
             <b>Đã chọn {picks.length} dòng</b>
             <span className="text-muted-foreground">
-              · {siteSubLabel(site.name, selectedSub.name)} · {describeRowCompany(picks[0].row, site)}
+              · {selectedSubLabel} · {describeRowCompany(picks[0].row, site)}
             </span>
             <span className="flex-1" />
             <Button type="button" variant="outline" size="sm" onClick={() => setScrapPicks([])}>
@@ -779,6 +900,14 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
             </span>
           </div>
         )}
+        {!selectedSub && (
+          <RoleSummaryStrip
+            summary={roleSummary}
+            activeRole={itemRole === ALL ? null : itemRole}
+            activeGroup={itemGroup === ALL ? null : itemGroup}
+            onPick={(role, group) => setUrlParams({ role, group })}
+          />
+        )}
         {selectedSub ? (
           <DataTable
             key={`sub-${selectedSub.id}`}
@@ -798,14 +927,15 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
           />
         )}
         <TableLegend>
-          Mỗi cột giữa là một <b>kho con</b> của kho này. Cột <b>Tồn tại kho</b> cộng mọi kho con trừ Hủy và Giữ hộ. Hàng Chờ kiểm
-          và Lỗi có tính vào tồn nhưng không dùng được, không bù cho thiếu. <b>Thiếu so với mức</b> = mức tối thiểu − (dùng được +
-          đang tới). <i>Đang tới</i> và <i>ĐMH đang về</i> chỉ để xem, chưa nằm trong kho. Bấm số để mở sổ giao dịch của ô đó.
+          Cột <b>Tồn</b> là hàng dùng được của mọi Loại mã ở kho này. Hàng <b>Lỗi</b> có tính vào tồn tại kho nhưng không dùng
+          được, không bù cho thiếu; <b>Chờ hủy</b> và <b>Giữ hộ</b> không tính. <b>Thiếu so với mức</b> = mức tối thiểu − (dùng được
+          + đang tới). <i>Đang tới</i> và <i>ĐMH đang về</i> chỉ để xem, chưa nằm trong kho. Bấm số để mở sổ giao dịch của ô đó;
+          bấm ô số đầu màn hay tiêu đề cột để xem riêng từng dòng hàng của ngăn đó.
           {canScrap && (
             <>
               {' '}
               Tick dòng rồi bấm <b>Chuyển hủy</b> để lập phiếu chuyển hàng chờ hủy: mỗi lần chỉ chọn dòng của một công ty; hàng giữ
-              hộ và dòng tồn 0 không chọn được. Đổi trang, đổi bộ lọc hay đổi kho con là bỏ hết ô đã chọn.
+              hộ và dòng tồn 0 không chọn được. Đổi trang, đổi bộ lọc hay đổi ngăn là bỏ hết ô đã chọn.
             </>
           )}
         </TableLegend>

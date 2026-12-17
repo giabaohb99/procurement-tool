@@ -283,13 +283,13 @@ describe('Total stock page (screen 3)', () => {
     const user = userEvent.setup()
     renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
     await user.click(await screen.findByRole('button', { name: 'Mở CHA0012' }))
-    expect(await screen.findByText('Dego CT › Bao bì 8.400 · Lỗi 150')).toBeInTheDocument()
+    expect(await screen.findByText('Dego CT › Dùng được 8.400 · Lỗi 150')).toBeInTheDocument()
     expect(screen.getByText('Đang vận chuyển › Hàng đang đi đường 1.000')).toBeInTheDocument()
     expect(screen.getByText(/└ PCK00041 Dego CT → Agri, xuất 10\/12 \(1\.000\)/)).toBeInTheDocument()
     expect(screen.queryByText(/^Vận chuyển ›/)).not.toBeInTheDocument()
     expect(lastParams('/api/stock/total-matrix/expand')).toEqual({ product_code: 'CHA0012', brand_id: 3 })
     await user.click(screen.getByRole('button', { name: 'Đóng CHA0012' }))
-    await waitFor(() => expect(screen.queryByText('Dego CT › Bao bì 8.400 · Lỗi 150')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('Dego CT › Dùng được 8.400 · Lỗi 150')).not.toBeInTheDocument())
   })
 
   it('marks late transit docs and sends only_late when the over-7-days box is ticked', async () => {
@@ -336,12 +336,19 @@ describe('Total stock page (screen 3)', () => {
     expect(lastParams('/api/stock/total-matrix')).not.toHaveProperty('sort_by')
   })
 
-  //  Máy chủ lọc được Giữ hộ từ 14/12; số giữ hộ ở cột riêng, không cộng vào Kho tổng.
-  it('sends sub_kind=4 (held) and shows the held column only while filtering by it', async () => {
+  //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 2): Kho tổng bỏ ô lọc loại kho con. Đường dẫn cũ còn `sub_kind` thì bỏ,
+  //  không lọc ngầm một thứ người dùng không còn thấy trên màn.
+  it('drops an old sub_kind from the URL instead of filtering silently', async () => {
     renderAt('/inventory/total?sub_kind=4', <TotalStockPage />, '/inventory/total')
     await screen.findByText('Chai PET 500ml trong')
-    expect(lastParams('/api/stock/total-matrix')).toMatchObject({ sub_kind: 4 })
-    expect(screen.getByRole('columnheader', { name: /Giữ hộ/ })).toBeInTheDocument()
+    expect(lastParams('/api/stock/total-matrix')).not.toHaveProperty('sub_kind')
+    expect(screen.queryByRole('columnheader', { name: /Giữ hộ/ })).not.toBeInTheDocument()
+  })
+
+  it('sends Loại mã (including 0, unclassified) and Phân loại from the URL', async () => {
+    renderAt('/inventory/total?item_role=0&item_group=Nh%C3%A3n', <TotalStockPage />, '/inventory/total')
+    await screen.findByText('Chai PET 500ml trong')
+    expect(lastParams('/api/stock/total-matrix')).toMatchObject({ item_role: 0, item_group: 'Nhãn' })
   })
 
   it('has no held column without the held filter', async () => {
@@ -419,15 +426,32 @@ describe('Stock lookup page (screen 8)', () => {
     const user = userEvent.setup()
     renderAt('/inventory/lookup', <StockLookupPage />, '/inventory/lookup')
     await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'item' }))
-    await user.click(screen.getByRole('radio', { name: 'Mỗi mã, mỗi kho con một dòng' }))
+    await user.click(screen.getByRole('radio', { name: 'Theo kho' }))
     await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'sub', page: 1 }))
     expect(screen.getByTestId('location')).toHaveTextContent('mode=sub')
   })
 
-  it('in sub mode labels held stock as not counted and links port rows to the total scope, site rows to their site', async () => {
+  //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 2): ba cách xem riêng một ngăn thay ô lọc *Loại kho con*. Một lần bấm
+  //  phải ghi cả `mode` và `sub_kind` trong một lượt; hai hàm đặt liền nhau thì lượt sau đè lượt trước.
+  it('switches to the defect bin view in one URL write and back to the item view without sub_kind', async () => {
+    const user = userEvent.setup()
+    renderAt('/inventory/lookup', <StockLookupPage />, '/inventory/lookup')
+    await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'item' }))
+    await user.click(screen.getByRole('radio', { name: 'Chỉ Lỗi' }))
+    await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'sub', sub_kind: 3 }))
+    expect(screen.getByRole('radio', { name: 'Chỉ Lỗi' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(screen.getByRole('radio', { name: 'Theo mã' }))
+    await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'item' }))
+    expect(lastParams('/api/stock/lookup')).not.toHaveProperty('sub_kind')
+    expect(screen.getByTestId('location')).not.toHaveTextContent('sub_kind')
+  })
+
+  it('in sub mode names the bin of each row and links port rows to the total scope, site rows to their site', async () => {
     renderAt('/inventory/lookup?mode=sub', <StockLookupPage />, '/inventory/lookup')
-    expect(await screen.findByText('Giữ hộ, không tính')).toBeInTheDocument()
-    expect(screen.getByText('Kho cảng, có tính')).toBeInTheDocument()
+    //  Cột Ngăn: kho vật lý ghi theo loại ngăn, kho hệ thống ghi tên ngăn của nó.
+    expect(await screen.findByText('Hàng về cảng')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /^Ngăn/ })).toBeInTheDocument()
+    expect(screen.getByText('Giữ hộ')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'KH0007' })).toHaveAttribute('href', '/inventory/items/KH0007?site_id=2')
     expect(screen.getByRole('link', { name: 'NL0060' })).toHaveAttribute('href', '/inventory/items/NL0060')
     expect(screen.getByRole('link', { name: 'PNK00224' })).toHaveAttribute('href', '/inventory/docs/224')
@@ -436,25 +460,32 @@ describe('Stock lookup page (screen 8)', () => {
   //  Từ 14/12 máy chủ áp *Chỉ mã thiếu* / *Chỉ mã có lỗi* ở cách xem kho con và đếm đúng mã dưới mức.
   it('in sub mode keeps the item flags and shortage tile and sends short and defect', async () => {
     renderAt('/inventory/lookup?mode=sub&short=1&defect=1', <StockLookupPage />, '/inventory/lookup')
-    await screen.findByText('Giữ hộ, không tính')
+    await screen.findByText('Hàng về cảng')
     expect(screen.getByRole('checkbox', { name: 'Chỉ mã thiếu' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Chỉ mã có lỗi' })).toBeChecked()
     expect(document.querySelector('[data-kpi="short"]')).not.toBeNull()
     expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'sub', short: 1, defect: 1 })
   })
 
-  it('in item mode keeps the shortage tile and sends sub_kind=4', async () => {
-    renderAt('/inventory/lookup?sub_kind=4', <StockLookupPage />, '/inventory/lookup')
-    await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'item', sub_kind: 4 }))
+  it('opens the held bin view from the URL and keeps the shortage tile', async () => {
+    renderAt('/inventory/lookup?mode=sub&sub_kind=4', <StockLookupPage />, '/inventory/lookup')
+    await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'sub', sub_kind: 4 }))
+    expect(screen.getByRole('radio', { name: 'Chỉ Giữ hộ' })).toHaveAttribute('aria-checked', 'true')
     expect(document.querySelector('[data-kpi="short"]')).not.toBeNull()
-    expect(await screen.findByRole('columnheader', { name: /Giữ hộ/ })).toBeInTheDocument()
+  })
+
+  it('drops an old sub_kind in the item view instead of filtering silently', async () => {
+    renderAt('/inventory/lookup?sub_kind=4', <StockLookupPage />, '/inventory/lookup')
+    await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ mode: 'item' }))
+    expect(lastParams('/api/stock/lookup')).not.toHaveProperty('sub_kind')
+    expect(screen.getByRole('radio', { name: 'Theo mã' })).toHaveAttribute('aria-checked', 'true')
   })
 
 
   it('hides the average cost and value columns without stock_value.read', async () => {
     granted.delete('stock_value.read')
     renderAt('/inventory/lookup?mode=sub', <StockLookupPage />, '/inventory/lookup')
-    await screen.findByText('Giữ hộ, không tính')
+    await screen.findByText('Hàng về cảng')
     expect(screen.queryByRole('columnheader', { name: /Giá bình quân/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: /^Giá trị/ })).not.toBeInTheDocument()
   })
@@ -465,7 +496,7 @@ describe('Stock item page (screen 7)', () => {
 
   it('sends the site_id from the URL and shows subs, period money, internal moves and purchase orders', async () => {
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
-    expect(await screen.findByText('Số lượng ở các kho con của Dego Cần Thơ')).toBeInTheDocument()
+    expect(await screen.findByText('Số lượng ở Dego Cần Thơ và các ngăn riêng')).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: { site_id: 1 } })
     expect(screen.getByText('Thiếu so với mức tối thiểu 10.000')).toBeInTheDocument()
     expect(screen.getByTestId('period-card')).toHaveTextContent('25.222.500')
@@ -511,7 +542,7 @@ describe('Stock item page (screen 7)', () => {
     granted.delete('stock_value.read')
     routeApi({ '/api/stock/items/': { ...ITEM, period: null, purchase_orders: null, can_see_value: false } })
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
-    await screen.findByText('Số lượng ở các kho con của Dego Cần Thơ')
+    await screen.findByText('Số lượng ở Dego Cần Thơ và các ngăn riêng')
     expect(screen.queryByTestId('period-card')).not.toBeInTheDocument()
     expect(screen.queryByTestId('po-card')).not.toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: /Tiền nhập/ })).not.toBeInTheDocument()
@@ -737,7 +768,7 @@ describe('Screens 3, 7, 8 against doc 05 v0.3', () => {
 
   it('screen 7 explains what moves the period value at a site and at the total scope', async () => {
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
-    expect(await screen.findByText(/Xuất ra gồm xuất cho sản xuất, chuyển đi kho khác và đưa sang Hủy/)).toBeInTheDocument()
+    expect(await screen.findByText(/Xuất ra gồm xuất cho sản xuất, chuyển đi kho khác và đưa sang Chờ hủy/)).toBeInTheDocument()
   })
 
   it('screen 7 at the total scope says transfers do not change the total value', async () => {

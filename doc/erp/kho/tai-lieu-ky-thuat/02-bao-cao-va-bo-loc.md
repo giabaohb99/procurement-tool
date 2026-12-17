@@ -2,7 +2,18 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.2 | 14/12/2026 | NSU209 (A1 Điều phối) | Nháp, chưa chạy thử | Cấp số CR khi bắt đầu làm |
+| 0.3 | 16/12/2026 | NSU209 (A1 Điều phối) | Nháp, chưa chạy thử | bao-CR-810 |
+
+## Cập nhật theo plan rút gọn kho con (bản 0.3, 16/12/2026)
+
+Theo [plan 261216 rút gọn kho con theo Loại mã](../plans/261216-rut-gon-kho-con-theo-loai-ma/plan.md) mục 3.6 (bao-CR-810):
+
+- **KB03** (cách xem chi tiết, theo mã) và **KB06**: thêm cột *Loại mã* và ô lọc `item_role` (số Loại mã, 0 là chưa phân loại).
+- **KB14**: mặc định bỏ phiếu chuyển giữa hai kho con của **cùng một kho vật lý** (thay luật cũ *cùng mã Misa*; hai kho chưa có
+  mã Misa mà cùng kho vật lý cũng bỏ); phiếu giữa hai kho vật lý vẫn hiện kể cả khi cùng mã Misa. Ô `show_same_misa` giữ tên,
+  nhãn *Hiện cả chuyển trong cùng kho vật lý*.
+- Tên ngăn Dùng được trong báo cáo là tên kho vật lý; ngăn khác ghi *Kho vật lý › Kho con*. Mã Misa đọc ở kho vật lý.
+- Để sau: lọc Loại mã ở KB07, KB15, KB16; KB16 cách xem kho vật lý + Loại mã.
 
 ## Cập nhật theo trả lời sửa 11–12/12 (bản 0.2, 14/12/2026)
 

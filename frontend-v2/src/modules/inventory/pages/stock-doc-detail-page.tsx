@@ -114,9 +114,9 @@ import {
   todayIso,
 } from '../utils/stock-doc-form'
 import { allowsPoPick } from '../utils/po-line-pick'
-import { isReceiptSite, pickReceiptWarehouses } from '../utils/receipt-route'
+import { isReceiptSite, pickReceiptWarehouses, relabelReceiptRoutes } from '../utils/receipt-route'
 import { readDocPrefill } from '../utils/stock-doc-prefill'
-import { siteSubLabel, sortWarehousesBySite, warehouseOptionLabel } from '../utils/warehouse-label'
+import { buildWarehouseOptionLabeler, siteSubLabel, sortWarehousesBySite } from '../utils/warehouse-label'
 import { buildCompanyOptions } from '../utils/company-options'
 
 /**
@@ -370,6 +370,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   //  Tên kho đến khi không có trong ô chọn (kho con Hủy của phiếu chuyển hủy, kho đã ngừng) và ở ô chỉ xem sau khi xác nhận: kho
   //  con luôn kèm kho vật lý. F3 (bấm thử 15/12): phiếu đã xác nhận từng chỉ ghi *Bao bì* vì `dest_warehouse_name` là tên trơn.
   const destinationWarehouse = destinationId ? warehouses.find((w) => w.id === destinationId) : undefined
+  const warehouseOptionLabel = buildWarehouseOptionLabeler(warehouses)
   const destinationName =
     destinationWarehouse && (destinationWarehouse.level !== WAREHOUSE_LEVEL_CODE.SUB || destinationWarehouse.parent_name)
       ? warehouseOptionLabel(destinationWarehouse)
@@ -409,16 +410,20 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const sourceOptions: SearchSelectOption[] = sortWarehousesBySite(filterKeeperWarehouses(sourceCandidates, myWarehouseIds)).map(
     toSourceOption,
   )
-  //  Phiếu nhập NHÁP đặt ở kho vật lý: ô tình trạng ba mục, cột chỉ xem *Vào kho con*, dòng gom *Máy sẽ xếp*.
-  const routeBySite =
-    isReceipt && isDraft && isReceiptSite(header.warehouse_id ? warehouses.find((w) => w.id === header.warehouse_id) : undefined)
+  //  Phiếu nhập NHÁP đặt ở kho vật lý: ô tình trạng hai mục, cột chỉ xem *Loại mã* và *Vào kho con*, dòng gom *Máy sẽ xếp*.
+  const receiptSite = header.warehouse_id ? warehouses.find((w) => w.id === header.warehouse_id) : undefined
+  const routeBySite = isReceipt && isDraft && isReceiptSite(receiptSite)
   //  receipt-route đòi `stock_doc.create`: thiếu quyền thì không hỏi, cột hiện gạch ngang thay vì treo *Đang xếp*.
   const canRoute = can('stock_doc', 'create')
   const { routes } = useReceiptRoute(routeBySite ? header.warehouse_id : null, lines, {
     enabled: routeBySite && canRoute,
     companyId: header.company_id,
   })
-  const shownRoutes = canRoute ? routes : undefined
+  //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 4): ngăn Dùng được ghi tên kho (*Kho Dego Cần Thơ*), không ghi *Dùng được*.
+  const receiptSiteUsable = receiptSite
+    ? warehouses.filter((w) => w.parent_id === receiptSite.id && w.is_active && w.sub_kind === SUB_KIND.USABLE).length
+    : 0
+  const shownRoutes = canRoute ? relabelReceiptRoutes(routes, receiptSite?.name, receiptSiteUsable > 1) : undefined
   const noKeeperWarehouse = Array.isArray(myWarehouseIds) && sourceOptions.length === 0
   //  Ô *Kho đến* (phase-02 mục 3.1, 5.4): kho vật lý khác (thủ kho kho đến chọn kho con lúc nhận) và kho con nhận được; không kho
   //  con Hủy, Giữ hộ, kho hệ thống. Vào Hủy đi đường *Chuyển hủy* (mục 11).
@@ -983,7 +988,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
                 />
               ) : (
                 //  N4 (bấm thử 15/12): phiếu đã xác nhận cũng ghi *Kho vật lý › Kho con*, không chỉ tên kho con.
-                <ReadOnlyValue>{siteSubLabel(doc?.warehouse_site_name, doc?.warehouse_name)}</ReadOnlyValue>
+                <ReadOnlyValue>{siteSubLabel(doc?.warehouse_site_name, doc?.warehouse_name, doc?.warehouse_kind)}</ReadOnlyValue>
               )}
             </FieldBox>
             {show('to_warehouse_id') && (
@@ -1231,7 +1236,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         pending={confirmMutation.isPending}
         onAgree={(actualLines) => void handleAgree(actualLines)}
         actualRows={actualRows}
-        title={sendDoc && doc ? `Xác nhận xuất khỏi ${siteSubLabel(doc.warehouse_site_name, doc.warehouse_name)}` : undefined}
+        title={sendDoc && doc ? `Xác nhận xuất khỏi ${siteSubLabel(doc.warehouse_site_name, doc.warehouse_name, doc.warehouse_kind)}` : undefined}
         description={
           sendDoc && doc
             ? `Hàng sang Đang vận chuyển, chờ ${doc.dest_warehouse_name || 'kho đến'} nhận. Thủ kho kho đến được báo chuông.`
@@ -1249,7 +1254,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
           onConfirm={(reason, useOriginalDate) => void handleCancel(reason, useOriginalDate)}
           warning={
             intoScrap
-              ? `Hàng sẽ ra khỏi kho Hủy về lại ${siteSubLabel(doc.warehouse_site_name, doc.warehouse_name)}. Máy lập phiếu hủy ngược lại và ghi nhật ký.`
+              ? `Hàng sẽ ra khỏi ngăn Chờ hủy về lại ${siteSubLabel(doc.warehouse_site_name, doc.warehouse_name, doc.warehouse_kind)}. Máy lập phiếu hủy ngược lại và ghi nhật ký.`
               : (doc.group?.docs.length ?? 0) > 1
                 ? `Phiếu này thuộc lần nhập gồm ${doc.group?.docs.length} phiếu: hủy là hủy cả ${doc.group?.docs.length} phiếu (${doc.group?.docs
                     .map((item) => item.doc_no)

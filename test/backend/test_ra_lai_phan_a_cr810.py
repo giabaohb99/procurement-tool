@@ -214,7 +214,9 @@ def _send_to_site(env):  # noqa: F811
     return send
 
 
-def test_goi_y_kho_con_nhan_theo_chu_phan_loai_khi_ma_chua_gan_id(env):  # noqa: F811
+def test_goi_y_kho_con_nhan_luon_la_ngan_dung_duoc_dau(env):  # noqa: F811
+    #  Plan 261216 rút gọn kho con mục 3.1: bỏ hai bậc gợi ý cũ (theo chữ phân loại khai ở kho con, theo kho con đang có tồn của
+    #  mã); máy luôn gợi ý ngăn Dùng được đang dùng đứng đầu, dù phân loại hàng gắn ở NM2 và mã đang có tồn ở NM3.
     from app.modules.catalog.model import ItemGroup, WarehouseItemGroup
 
     group = ItemGroup(code="PLTHU", name="Nhóm thử bao bì")
@@ -223,14 +225,8 @@ def test_goi_y_kho_con_nhan_theo_chu_phan_loai_khi_ma_chua_gan_id(env):  # noqa:
     env.db.add(WarehouseItemGroup(warehouse_id=env.nms["NM2"].id, item_group_id=group.id))
     env.chai.item_group, env.chai.item_group_id = "nhóm thử bao bì", None
     env.db.commit()
-    assert _block(env, _send_to_site(env))["default_sub_id"] == env.nms["NM2"].id
-
-
-def test_goi_y_kho_con_nhan_theo_kho_con_dang_co_ton_cua_ma(env):  # noqa: F811
-    env.chai.item_group, env.chai.item_group_id = "", None
-    env.db.commit()
     _stock(env, 1, 10, sub="NM3")
-    assert _block(env, _send_to_site(env))["default_sub_id"] == env.nms["NM3"].id
+    assert _block(env, _send_to_site(env))["default_sub_id"] == env.nms["NM1"].id
 
 
 def test_followups_co_to_warehouse_id(env):  # noqa: F811

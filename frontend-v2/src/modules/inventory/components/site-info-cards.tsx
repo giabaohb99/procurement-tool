@@ -6,6 +6,7 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { cn } from '@/shared/utils/cn'
 import { formatQuantity } from '@/shared/utils/format-money'
+import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import type { WarehouseSite } from '../types/warehouse-site'
 import { describeSubStock, sortSubColumns } from '../utils/site-stock'
 import { SubKindBadge } from './sub-kind-badge'
@@ -35,11 +36,17 @@ function KeyValue({ items }: { items: [string, ReactNode][] }) {
 }
 
 /**
- * Ba thẻ đầu màn Chi tiết kho vật lý (màn 2, bản phác 9): thông tin chung · địa chỉ và liên hệ · kho con (bấm tên để xem riêng
- * tồn của kho con đó, đúng thứ tự cột của bảng tồn).
+ * Ba thẻ đầu màn Chi tiết kho vật lý (màn 2, bản phác 9): thông tin chung · địa chỉ và liên hệ · ngăn riêng (bấm tên để xem riêng
+ * tồn của ngăn đó).
+ *
+ * bao-CR-810 rút gọn kho con (bản phác 16/12 khung 1): hàng dùng được của mọi Loại mã nằm chung ở kho, không phải một ngăn để
+ * khai, nên thẻ thứ ba chỉ liệt kê ngăn riêng (Lỗi, Chờ hủy, Giữ hộ, Chờ kiểm cũ). Kho hệ thống giữ đủ kho con của nó.
  */
 export function SiteInfoCards({ site, selectedSubId, onSelectSub, onEditSubs, keepers }: SiteInfoCardsProps) {
-  const subs = sortSubColumns(site.subs)
+  //  Kho cũ còn từ hai ngăn Dùng được trở lên (theo loại hàng, trước bao-CR-810 rút gọn) thì liệt kê cả các ngăn đó để còn bấm xem
+  //  riêng; kho đã rút gọn chỉ liệt kê ngăn riêng (Lỗi, Chờ hủy, Giữ hộ), hàng dùng được nằm chung ở kho.
+  const legacyUsable = site.subs.filter((sub) => sub.is_active && sub.sub_kind === SUB_KIND.USABLE).length > 1
+  const subs = sortSubColumns(site.subs).filter((sub) => site.is_system || legacyUsable || sub.sub_kind !== SUB_KIND.USABLE)
   return (
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       <Card className="p-4">
@@ -74,21 +81,23 @@ export function SiteInfoCards({ site, selectedSubId, onSelectSub, onEditSubs, ke
       </Card>
       <Card className="p-4 md:col-span-2 xl:col-span-1">
         <div className="mb-2 flex items-center gap-2">
-          <h2 className="text-sm font-bold">Kho con của kho này</h2>
+          <h2 className="text-sm font-bold">{site.is_system ? 'Kho con của kho này' : 'Ngăn riêng của kho'}</h2>
           <span className="flex-1" />
           {onEditSubs && (
             <Button type="button" variant="outline" size="sm" onClick={onEditSubs}>
-              Sửa kho con
+              Sửa ngăn riêng
             </Button>
           )}
         </div>
         {subs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Kho này chưa có kho con nào.</p>
+          <p className="text-sm text-muted-foreground">
+            {site.is_system ? 'Kho này chưa có kho con nào.' : 'Kho này chưa bật ngăn riêng nào, mọi hàng nằm chung ở kho.'}
+          </p>
         ) : (
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-muted-foreground">
-                <th className="py-1 font-medium">Kho con</th>
+                <th className="py-1 font-medium">{site.is_system ? 'Kho con' : 'Ngăn'}</th>
                 <th className="py-1 font-medium">Loại</th>
                 <th className="py-1 text-right font-medium">Số mã</th>
               </tr>
@@ -122,7 +131,11 @@ export function SiteInfoCards({ site, selectedSubId, onSelectSub, onEditSubs, ke
           </table>
         )}
         <p className="mt-2 text-xs text-muted-foreground">
-          Bấm tên kho con để xem riêng tồn của kho con đó. Mỗi kho con cũng là một cột ở bảng tồn bên dưới, đúng thứ tự này.
+          {site.is_system
+            ? 'Bấm tên kho con để xem riêng tồn của kho con đó. Mỗi kho con cũng là một cột ở bảng tồn bên dưới.'
+            : legacyUsable
+              ? 'Kho này còn nhiều ngăn dùng được từ trước; cột Tồn ở bảng dưới là tổng của các ngăn đó. Bấm tên ngăn để xem riêng hàng ở đó.'
+              : 'Hàng dùng được nằm chung ở kho. Hàng vào ra các ngăn riêng phải có phiếu; bấm tên ngăn để xem riêng hàng ở đó.'}
         </p>
       </Card>
     </div>

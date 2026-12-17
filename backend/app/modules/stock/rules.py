@@ -455,7 +455,7 @@ def _check_people(ctx: DocContext, actor_id: int, enforce_maker_checker: bool) -
     needs_checker = int(doc.doc_type) == int(StockDocType.ADJUSTMENT) or ctx.reason_code == REASON_SCRAP or into_scrap
     if (enforce_maker_checker and needs_checker and not doc.is_auto and not ctx.is_reversal
             and doc.created_by and doc.created_by == actor_id and distinct_confirmer_required()):
-        out.append(_block(21, "Phiếu điều chỉnh, phiếu xuất hủy và phiếu chuyển vào kho Hủy phải do người khác người lập xác "
+        out.append(_block(21, "Phiếu điều chỉnh, phiếu xuất hủy và phiếu chuyển vào kho Chờ hủy phải do người khác người lập xác "
                               "nhận"))
     if ctx.reason_code in REASONS_NEED_RECEIVER and not (doc.receiver_name or "").strip() and not ctx.is_reversal:
         out.append(_warn(26, "Phiếu xuất cho tặng, mẫu thử chưa ghi người nhận"))
@@ -537,7 +537,7 @@ def _check_transfer_kind(ctx: DocContext) -> list[Issue]:
     return []
 
 
-SCRAP_EXIT_ONLY = "Hàng ở kho con Hủy chỉ ra bằng phiếu xuất hủy kèm biên bản; không chuyển ngược lại được"
+SCRAP_EXIT_ONLY = "Hàng ở kho con Chờ hủy chỉ ra bằng phiếu xuất hủy kèm biên bản; không chuyển ngược lại được"
 
 
 def _check_scrap_exit(ctx: DocContext) -> list[Issue]:
@@ -553,7 +553,7 @@ def _check_scrap_exit(ctx: DocContext) -> list[Issue]:
     return [_block(35, SCRAP_EXIT_ONLY)]
 
 
-SCRAP_ENTRY_ONLY = "Hàng vào kho Hủy phải đi bằng phiếu hủy (Chuyển chờ hủy)"
+SCRAP_ENTRY_ONLY = "Hàng vào kho Chờ hủy phải đi bằng phiếu hủy (Chuyển chờ hủy)"
 
 
 def _check_scrap_entry(ctx: DocContext) -> list[Issue]:

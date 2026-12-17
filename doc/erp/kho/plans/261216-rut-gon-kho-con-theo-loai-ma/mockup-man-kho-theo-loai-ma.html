@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản phác: màn Kho sau khi rút gọn kho con</title>
+<!--
+  Bản 0.1 · Ngày 16/12/2026 · bao-CR-810 · Trạng thái: đã duyệt 16/12/2026
+  Kế hoạch: plan.md cùng thư mục (mục 2.1, 3.11). Dữ liệu trong bản phác là dữ liệu giả.
+-->
+<style>
+  body { font-family: Inter, Arial, sans-serif; background: #eef2f6; margin: 0; padding: 24px; color: #1f2937; font-size: 14px; }
+  .card { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 18px 20px; margin-bottom: 18px; max-width: 1180px; box-sizing: border-box; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  h3 { font-size: 13.5px; margin: 16px 0 6px; }
+  .muted { color: #6b7280; font-size: 12.5px; }
+  .meta { border-collapse: collapse; margin-top: 8px; width: auto; }
+  .meta td { border: 0; padding: 2px 14px 2px 0; font-size: 12.5px; }
+  .meta td:first-child { color: #6b7280; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 180px; flex: 0 1 auto; }
+  .field label { font-size: 12.5px; font-weight: 600; }
+  .input { border: 1px solid #d1d5db; border-radius: 6px; padding: 7px 10px; background: #fff; }
+  .input.ro { background: #f8fafc; color: #374151; }
+  .select::after { content: " ▾"; color: #9ca3af; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th { background: #dbe7f5; text-align: center; font-size: 13px; padding: 8px; border-right: 1px solid #c7d6ea; white-space: nowrap; }
+  th .sub { display: block; font-weight: 400; font-size: 11px; color: #4b5563; }
+  td { padding: 8px; border-bottom: 1px solid #e5e7eb; border-right: 1px solid #f1f5f9; white-space: nowrap; }
+  td.wrap { white-space: normal; min-width: 160px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.zero { color: #9ca3af; }
+  .chip { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .nl { background: #e0f2fe; color: #075985; }
+  .bb { background: #ede9fe; color: #5b21b6; }
+  .tp { background: #dcfce7; color: #166534; }
+  .none { background: #f3f4f6; color: #4b5563; }
+  .ok { background: #ecfdf5; color: #065f46; }
+  .loi { background: #fee2e2; color: #991b1b; }
+  .huy { background: #e5e7eb; color: #374151; }
+  .giu { background: #fef3c7; color: #92400e; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .kpi { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; }
+  .kpi .lbl { font-size: 12.5px; color: #6b7280; }
+  .kpi .val { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .kpi .val small { font-size: 12.5px; font-weight: 400; color: #6b7280; }
+  .kpi .hint { font-size: 11.5px; color: #6b7280; margin-top: 2px; }
+  .kpi.main { border-color: #a7f3d0; background: #f0fdf4; }
+  .kpi.click { cursor: pointer; }
+  .group { margin-top: 12px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 8px 12px; line-height: 2; }
+  .group .item { display: inline-block; margin-right: 18px; }
+  .group .item b { cursor: pointer; }
+  .group .part { color: #4b5563; cursor: pointer; text-decoration: underline dotted; }
+  .btn { display: inline-block; border-radius: 6px; padding: 8px 14px; font-weight: 600; border: 1px solid #d1d5db; background: #fff; }
+  .btn.primary { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid #d1d5db; border-radius: 6px; overflow: hidden; }
+  .seg span { padding: 6px 12px; border-right: 1px solid #d1d5db; font-size: 13px; }
+  .seg span:last-child { border-right: 0; }
+  .seg span.on { background: #0ea5e9; color: #fff; font-weight: 600; }
+  .note { font-size: 12.5px; color: #6b7280; margin-top: 8px; }
+  .change { margin-top: 12px; background: #fffbeb; border-left: 3px solid #f59e0b; padding: 8px 12px; font-size: 12.5px; border-radius: 0 6px 6px 0; }
+  .change b { color: #92400e; }
+  .tag { font-size: 11px; color: #6b7280; }
+  .toggle { display: inline-block; width: 34px; height: 18px; border-radius: 999px; background: #d1d5db; position: relative; vertical-align: middle; }
+  .toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  .toggle.on { background: #0ea5e9; }
+  .toggle.on::after { left: 18px; }
+  .subrow { display: grid; grid-template-columns: 34px minmax(140px, 1fr) minmax(160px, 1.3fr) 110px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #e5e7eb; }
+  .subrow:last-of-type { border-bottom: 0; }
+  .subrow .desc { font-size: 12px; color: #6b7280; }
+  .dialog { border: 1px solid #d1d5db; border-radius: 10px; padding: 14px 16px; max-width: 640px; box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+  .dialog .title { font-weight: 700; margin-bottom: 10px; }
+  .footer-btns { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  @media (max-width: 600px) {
+    body { padding: 10px; }
+    .card { padding: 14px 12px; }
+    .field { min-width: 0; flex: 1 1 100%; }
+    .subrow { grid-template-columns: 34px 1fr; }
+    .subrow > *:not(.toggle) { grid-column: 2; }
+    .subrow > .toggle { grid-row: 1; }
+    .group .item { display: block; margin-right: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Bản phác: các màn Kho sau khi rút gọn kho con</h1>
+  <table class="meta">
+    <tr><td>Bản</td><td>0.1</td></tr>
+    <tr><td>Ngày</td><td>16/12/2026</td></tr>
+    <tr><td>CR liên quan</td><td>bao-CR-810 (Kho)</td></tr>
+    <tr><td>Trạng thái</td><td><b>Đã duyệt 16/12/2026</b></td></tr>
+    <tr><td>Kế hoạch</td><td><a href="plan.md">plan.md</a> mục 2.1 và 3.11</td></tr>
+  </table>
+  <div class="muted" style="margin-top:8px">
+    Ý chính: người dùng chỉ thấy <b>kho vật lý</b> (ví dụ Dego Cần Thơ). Hàng dùng được của mọi loại nằm chung, chia nhóm bằng
+    <b>Loại mã</b> của mã hàng (Bao bì, Nguyên liệu, Bán thành phẩm, Thành phẩm) và <b>Phân loại</b> (Nhãn, Thùng, Chai, Nắp...).
+    Chỉ còn ba ngăn riêng có phiếu vào ra: <b>Lỗi</b>, <b>Chờ hủy</b>, <b>Giữ hộ</b>. Mọi số liệu dưới đây là số giả.
+  </div>
+</div>
+
+<!-- ============================== KHUNG 1 ============================== -->
+<div class="card">
+  <h2>1. Màn kho vật lý: Dego Cần Thơ</h2>
+
+  <div class="kpis">
+    <div class="kpi main click"><div class="lbl">Dùng được</div><div class="val">412 <small>mã</small></div><div class="hint">Hàng lấy ra dùng ngay được</div></div>
+    <div class="kpi click"><div class="lbl">Lỗi</div><div class="val">6 <small>mã</small></div><div class="hint">Bấm để xem riêng hàng lỗi</div></div>
+    <div class="kpi click"><div class="lbl">Chờ hủy</div><div class="val">2 <small>mã</small></div><div class="hint">Không tính vào tồn</div></div>
+    <div class="kpi click"><div class="lbl">Giữ hộ</div><div class="val">0 <small>mã</small></div><div class="hint">Hàng của người khác gửi</div></div>
+  </div>
+
+  <div class="group">
+    <span class="muted">Đang có (dùng được), bấm để lọc:</span><br>
+    <span class="item"><span class="chip bb">Bao bì</span> <b>1.200 cái</b> · <b>30 cuộn</b>
+      (<span class="part">Nhãn 800 cái</span>, <span class="part">Chai 400 cái</span>, <span class="part">Màng co 30 cuộn</span>)</span>
+    <span class="item"><span class="chip nl">Nguyên liệu</span> <b>50 kg</b> · <b>12 lít</b>
+      (<span class="part">NL 50 kg</span>, <span class="part">NL lỏng 12 lít</span>)</span>
+    <span class="item"><span class="chip tp">Thành phẩm</span> <b>240 chai</b></span>
+    <span class="item"><span class="chip none">Chưa phân loại</span> <b>15 cái</b></span>
+  </div>
+
+  <div class="row" style="margin-top:12px">
+    <div class="field"><label>Tìm</label><div class="input" style="color:#9ca3af">Tìm mã, tên hàng…</div></div>
+    <div class="field"><label>Loại mã</label><div class="input select">Bao bì</div></div>
+    <div class="field"><label>Phân loại</label><div class="input select">Tất cả phân loại của Bao bì</div></div>
+    <div class="field"><label>Thương hiệu</label><div class="input select">Tất cả</div></div>
+  </div>
+
+  <div class="scroll">
+  <table>
+    <thead><tr>
+      <th>Mã</th><th>Tên hàng</th><th>Loại mã</th><th>Phân loại</th><th>ĐVT</th>
+      <th>Tồn<span class="sub">dùng được</span></th><th>Lỗi</th><th>Chờ hủy<span class="sub">không tính</span></th><th>Giữ hộ<span class="sub">không tính</span></th>
+      <th>Mức tối thiểu</th><th>Tình trạng</th>
+    </tr></thead>
+    <tbody>
+      <tr><td>NHAN-0101</td><td class="wrap">Nhãn chai 500ml mẫu A</td><td><span class="chip bb">Bao bì</span></td><td>Nhãn</td><td>Cái</td><td class="num">500</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num">300</td><td><span class="chip ok">Đủ</span></td></tr>
+      <tr><td>NHAN-0102</td><td class="wrap">Nhãn chai 1L mẫu B</td><td><span class="chip bb">Bao bì</span></td><td>Nhãn</td><td>Cái</td><td class="num">300</td><td class="num">20</td><td class="num zero">0</td><td class="num zero">0</td><td class="num">400</td><td><span class="chip loi">Thiếu 100</span></td></tr>
+      <tr><td>CHAI-0201</td><td class="wrap">Chai PET 500ml trắng</td><td><span class="chip bb">Bao bì</span></td><td>Chai</td><td>Cái</td><td class="num">400</td><td class="num">30</td><td class="num">10</td><td class="num zero">0</td><td class="num">200</td><td><span class="chip ok">Đủ</span></td></tr>
+      <tr><td>MANG-0301</td><td class="wrap">Màng co nhiệt khổ 30cm</td><td><span class="chip bb">Bao bì</span></td><td>Màng co</td><td>Cuộn</td><td class="num">30</td><td class="num zero">0</td><td class="num zero">0</td><td class="num zero">0</td><td class="num">10</td><td><span class="chip ok">Đủ</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note">Bấm một dòng để mở thẻ kho của mã. Bấm một ô số ở cột Lỗi, Chờ hủy, Giữ hộ để mở sổ giao dịch của ngăn đó.
+    Cột Giữ hộ chỉ hiện ở kho có bật Giữ hộ (nơi gia công).</div>
+
+  <div class="change"><b>Đổi gì so với bây giờ:</b> bỏ bốn cột Nguyên liệu, Bao bì, Bán thành phẩm, Thành phẩm và cột Chờ kiểm, gộp
+    thành một cột <b>Tồn</b>; bỏ dải nút chọn kho con; thêm cột Loại mã, Phân loại, dòng gom theo Loại mã (đơn vị khác nhau thì tách,
+    không cộng lẫn) và ô lọc Phân loại; ô lọc <i>Nhóm hàng</i> đổi tên thành <i>Loại mã</i>; thẻ kho con chỉ còn Lỗi, Chờ hủy, Giữ hộ.</div>
+</div>
+
+<!-- ============================== KHUNG 2 ============================== -->
+<div class="card">
+  <h2>2. Kho tổng và Tra tồn</h2>
+
+  <div class="row">
+    <div class="field"><label>Công ty</label><div class="input select">Tất cả</div></div>
+    <div class="field"><label>Loại mã</label><div class="input select">Nguyên liệu</div></div>
+    <div class="field"><label>Phân loại</label><div class="input select">Tất cả</div></div>
+    <div class="field"><label>Thương hiệu</label><div class="input select">Tất cả</div></div>
+    <div class="field"><label>&nbsp;</label><div><span class="toggle"></span> <span class="tag">Chỉ mã thiếu</span> &nbsp; <span class="toggle"></span> <span class="tag">Chỉ mã có lỗi</span></div></div>
+  </div>
+
+  <h3>Kho tổng (gom theo kho vật lý)</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr>
+      <th>Mã</th><th>Tên hàng</th><th>Loại mã</th><th>Phân loại</th><th>ĐVT</th>
+      <th>Kho tổng<span class="sub">dùng được</span></th><th>Lỗi</th><th>Chờ hủy<span class="sub">không tính</span></th><th>Mức tối thiểu</th><th>Tình trạng</th>
+    </tr></thead>
+    <tbody>
+      <tr><td>▸ NL0012</td><td class="wrap">Nguyên liệu mẫu A</td><td><span class="chip nl">Nguyên liệu</span></td><td>NL</td><td>Kg</td><td class="num">80</td><td class="num zero">0</td><td class="num zero">0</td><td class="num">50</td><td><span class="chip ok">Đủ</span></td></tr>
+      <tr style="background:#f8fafc"><td class="tag">&nbsp;&nbsp;Dego Cần Thơ</td><td></td><td></td><td></td><td>Kg</td><td class="num">50</td><td class="num zero">0</td><td class="num zero">0</td><td></td><td></td></tr>
+      <tr style="background:#f8fafc"><td class="tag">&nbsp;&nbsp;Kho Lab Dego</td><td></td><td></td><td></td><td>Kg</td><td class="num">30</td><td class="num zero">0</td><td class="num zero">0</td><td></td><td></td></tr>
+      <tr><td>▸ NL0047</td><td class="wrap">Nguyên liệu mẫu B</td><td><span class="chip nl">Nguyên liệu</span></td><td>NL</td><td>Kg</td><td class="num">20</td><td class="num">2</td><td class="num zero">0</td><td class="num">40</td><td><span class="chip loi">Thiếu 20</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Tra tồn, cách xem theo từng kho</h3>
+  <div class="row"><div class="field"><label>Cách xem</label>
+    <div class="seg"><span>Theo mã</span><span class="on">Theo kho</span><span>Chỉ Lỗi</span><span>Chỉ Chờ hủy</span><span>Chỉ Giữ hộ</span></div></div></div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Mã</th><th>Tên hàng</th><th>Loại mã</th><th>Kho</th><th>Ngăn</th><th>ĐVT</th><th>Số lượng</th><th>Lần nhập gần nhất</th></tr></thead>
+    <tbody>
+      <tr><td>NL0012</td><td class="wrap">Nguyên liệu mẫu A</td><td><span class="chip nl">Nguyên liệu</span></td><td>Dego Cần Thơ</td><td><span class="chip ok">Dùng được</span></td><td>Kg</td><td class="num">50</td><td>12/12/2026</td></tr>
+      <tr><td>NL0012</td><td class="wrap">Nguyên liệu mẫu A</td><td><span class="chip nl">Nguyên liệu</span></td><td>Kho Lab Dego</td><td><span class="chip ok">Dùng được</span></td><td>Kg</td><td class="num">30</td><td>09/12/2026</td></tr>
+      <tr><td>NL0047</td><td class="wrap">Nguyên liệu mẫu B</td><td><span class="chip nl">Nguyên liệu</span></td><td>Dego Cần Thơ</td><td><span class="chip loi">Lỗi</span></td><td>Kg</td><td class="num">2</td><td>14/12/2026</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note">Cột <b>Ngăn</b> chỉ có bốn giá trị: Dùng được, Lỗi, Chờ hủy, Giữ hộ. Không còn cột <i>Kho con</i> mang tên Bao bì, Nguyên liệu.</div>
+
+  <div class="change"><b>Đổi gì so với bây giờ:</b> ô lọc <i>Loại kho con</i> bỏ, thay bằng ô <b>Loại mã</b> và <b>Phân loại</b>; cột
+    <i>Nhóm hàng</i> đổi tên thành <i>Phân loại</i>, thêm cột Loại mã; ô cách xem bỏ lựa chọn Chờ kiểm; ở Tra tồn cột <i>Kho con</i>
+    và <i>Loại</i> gộp thành một cột <b>Ngăn</b> bốn giá trị.</div>
+</div>
+
+<!-- ============================== KHUNG 3 ============================== -->
+<div class="card">
+  <h2>3. Danh mục kho: tạo / sửa kho vật lý</h2>
+
+  <div class="row">
+    <div class="field"><label>Tên kho</label><div class="input">Dego Cần Thơ</div></div>
+    <div class="field"><label>Mã kho</label><div class="input ro">DEGOCT</div></div>
+    <div class="field"><label>Loại địa điểm</label><div class="input select">Nhà máy</div></div>
+    <div class="field"><label>Mã kho kế toán (Misa)</label><div class="input">KHO_CT_01</div><span class="tag">Một mã cho cả kho vật lý</span></div>
+  </div>
+
+  <h3>Ngăn riêng của kho</h3>
+  <div class="muted">Hàng dùng được của mọi Loại mã nằm chung ở kho này, không cần khai. Chỉ bật các ngăn riêng dưới đây khi kho
+    cần; hàng vào ra các ngăn này phải có phiếu.</div>
+
+  <div style="margin-top:6px">
+    <div class="subrow">
+      <span class="toggle on"></span>
+      <div class="col-name"><span class="chip loi">Lỗi</span><div class="desc">Hàng hỏng, sai quy cách, chờ xử lý</div></div>
+      <div><div class="input" style="padding:5px 8px">Lỗi</div><span class="tag">Tên hiện trên màn (đổi được)</span></div>
+      <div class="col-state tag">Đang có 6 mã</div>
+    </div>
+    <div class="subrow">
+      <span class="toggle on"></span>
+      <div class="col-name"><span class="chip huy">Chờ hủy</span><div class="desc">Hàng chờ tiêu hủy, không tính vào tồn</div></div>
+      <div><div class="input" style="padding:5px 8px">Chờ hủy</div><span class="tag">Tên hiện trên màn (đổi được)</span></div>
+      <div class="col-state tag">Đang có 2 mã</div>
+    </div>
+    <div class="subrow">
+      <span class="toggle"></span>
+      <div class="col-name"><span class="chip giu">Giữ hộ</span><div class="desc">Hàng của nơi khác gửi, không tính vào tồn</div></div>
+      <div><div class="input ro" style="padding:5px 8px;color:#9ca3af">Giữ hộ</div><span class="tag">Bật để đặt tên</span></div>
+      <div class="col-state tag">Tắt</div>
+    </div>
+  </div>
+  <div class="note">Ngăn đang còn hàng thì không tắt được (nút mờ, rê chuột thấy lý do: <i>Còn 6 mã ở ngăn Lỗi, chuyển hết ra trước khi tắt</i>).
+    Mẫu khi tạo kho mới: Nhà máy bật Lỗi, Chờ hủy; Nơi gia công bật cả ba; Thương mại bật Lỗi (tên <i>Hàng khách trả lỗi</i>), Chờ hủy.</div>
+  <div class="footer-btns"><span class="btn">Hủy bỏ</span><span class="btn primary">Lưu</span></div>
+
+  <div class="change"><b>Đổi gì so với bây giờ:</b> bỏ bảng kho con nhiều dòng (thứ tự, mã kho con, chọn loại, ô <i>Nhận phân loại
+    hàng</i>, ô mã Misa riêng từng kho con, nút thêm dòng); thay bằng ba công tắc cố định Lỗi, Chờ hủy, Giữ hộ, chỉ đổi được tên; mã
+    Misa chỉ khai một lần ở kho vật lý; không còn Chờ kiểm và không còn kho con Bao bì, Nguyên liệu.</div>
+</div>
+
+<!-- ============================== KHUNG 4 ============================== -->
+<div class="card">
+  <h2>4. Phiếu nhập và hộp nhận hàng theo ĐMH</h2>
+
+  <h3>4a. Lập phiếu nhập</h3>
+  <div class="row">
+    <div class="field"><label>Loại nhập xuất</label><div class="input select">Nhập mua</div></div>
+    <div class="field"><label>Kho</label><div class="input select">Dego Cần Thơ</div><span class="tag">Chỉ chọn kho vật lý</span></div>
+    <div class="field"><label>Ngày</label><div class="input">16/12/2026</div></div>
+    <div class="field"><label>Thương hiệu</label><div class="input select">DEGO</div></div>
+  </div>
+
+  <div class="group">Máy sẽ xếp: <span class="chip ok">4 dòng vào Kho Dego Cần Thơ</span> (<span class="chip bb">Bao bì 2</span> <span class="chip nl">Nguyên liệu 2</span>)
+    · <span class="chip loi">1 dòng vào Lỗi</span></div>
+
+  <div class="scroll">
+  <table>
+    <thead><tr><th>STT</th><th>Mã</th><th>Tên hàng</th><th>Loại mã</th><th>ĐVT</th><th>Số lượng</th><th>Đơn giá</th><th>Tình trạng</th><th>Vào kho con</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>NL0012</td><td class="wrap">Nguyên liệu mẫu A</td><td><span class="chip nl">Nguyên liệu</span></td><td>Kg</td><td class="num">50</td><td class="num">120.000</td><td><div class="input select">Dùng được</div></td><td>Kho Dego Cần Thơ</td></tr>
+      <tr><td class="num">2</td><td>NL0047</td><td class="wrap">Nguyên liệu mẫu B</td><td><span class="chip nl">Nguyên liệu</span></td><td>Kg</td><td class="num">20</td><td class="num">85.000</td><td><div class="input select">Dùng được</div></td><td>Kho Dego Cần Thơ</td></tr>
+      <tr><td class="num">3</td><td>CHAI-0201</td><td class="wrap">Chai PET 500ml trắng</td><td><span class="chip bb">Bao bì</span></td><td>Cái</td><td class="num">2.000</td><td class="num">1.500</td><td><div class="input select">Dùng được</div></td><td>Kho Dego Cần Thơ</td></tr>
+      <tr><td class="num">4</td><td>NAP-0101</td><td class="wrap">Nắp vặn 28mm</td><td><span class="chip bb">Bao bì</span></td><td>Cái</td><td class="num">2.000</td><td class="num">400</td><td><div class="input select">Dùng được</div></td><td>Kho Dego Cần Thơ</td></tr>
+      <tr><td class="num">5</td><td>CHAI-0201</td><td class="wrap">Chai PET 500ml trắng</td><td><span class="chip bb">Bao bì</span></td><td>Cái</td><td class="num">30</td><td class="num">1.500</td><td><div class="input select">Lỗi</div></td><td><span class="chip loi">Lỗi</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note">Ô <b>Tình trạng</b> chỉ hai lựa chọn: <b>Dùng được</b> (mặc định) · <b>Lỗi</b>. Cột <b>Loại mã</b> và <b>Vào kho con</b>
+    máy tự điền, chỉ để xem. Phiếu cũ đang mang tình trạng khác (Chờ kiểm) vẫn hiện đúng chữ cũ, chọn lại thì chỉ còn hai lựa chọn.
+    Khi xác nhận: phiếu chỉ tách khi có dòng Lỗi (ví dụ trên ra hai phiếu: Kho Dego Cần Thơ và Lỗi).</div>
+  <div class="footer-btns" style="justify-content:flex-start"><span class="btn">Lưu nháp</span><span class="btn primary">Xác nhận</span></div>
+
+  <h3>4b. Hộp Ghi lần nhận (nhận hàng theo ĐMH)</h3>
+  <div class="dialog">
+    <div class="title">Ghi lần nhận · CHAI-0201 Chai PET 500ml trắng</div>
+    <div class="row">
+      <div class="field"><label>Lần giao</label><div class="input select">Lần 1 · còn thiếu 2.000 cái</div></div>
+      <div class="field"><label>Kho nhận</label><div class="input select">Dego Cần Thơ</div></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div class="field"><label>Số lượng nhận</label><div class="input">2.000</div></div>
+      <div class="field"><label>Tình trạng</label><div class="input select">Dùng được</div><span class="tag">Dùng được · Lỗi</span></div>
+      <div class="field"><label>Vào kho con</label><div class="input ro">Kho Dego Cần Thơ</div><span class="tag">Chọn Lỗi thì ô này đổi thành Lỗi</span></div>
+    </div>
+    <div class="footer-btns"><span class="btn">Đóng</span><span class="btn primary">Ghi nhận</span></div>
+  </div>
+
+  <div class="change"><b>Đổi gì so với bây giờ:</b> ô Tình trạng bỏ lựa chọn <i>Chờ kiểm</i>, <i>Bình thường</i> đổi tên thành
+    <i>Dùng được</i>; cột <i>Vào kho con</i> không còn Bao bì / Nguyên liệu mà chỉ hiện <i>Kho Dego Cần Thơ</i> hoặc <i>Lỗi</i>;
+    thêm cột chỉ xem Loại mã; dòng gom đầu bảng đếm theo nơi vào (kho / Lỗi) kèm số dòng theo Loại mã; mã bao bì và mã nguyên liệu
+    vào cùng một phiếu.</div>
+</div>
+
+</body>
+</html>

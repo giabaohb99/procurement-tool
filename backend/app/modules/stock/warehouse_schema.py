@@ -57,7 +57,8 @@ class SiteSubIn(BaseModel):
     name: Str255
     sub_kind: int = Field(ge=1, le=5)           # `SubWarehouseKind`
     sort_order: int = Field(0, ge=0, le=32767)
-    item_group_ids: list[RefId] = Field(default_factory=list, max_length=200)   # phân loại hàng kho con nhận (plan 2.3, M1)
+    #  Plan 261216 rút gọn kho con: máy không đọc phân loại hàng của kho con nữa; giữ ô cho giao diện cũ, gửi lên thì bỏ qua.
+    item_group_ids: list[RefId] = Field(default_factory=list, max_length=200)
 
 
 class SiteCreate(_SiteContact):
@@ -99,15 +100,16 @@ class SubCreate(BaseModel):
     name: Str255
     sub_kind: int = Field(ge=1, le=5)
     sort_order: int | None = Field(None, ge=0, le=32767)   # trống: đứng cuối
-    misa_code: Str50 = ""                       # trống: lấy của kho vật lý
+    misa_code: Str50 = ""                       # chỉ để xem; mã Misa đọc ở kho vật lý (plan 261216 mục 3.7)
     alias: Str255 = ""
-    item_group_ids: list[RefId] = Field(default_factory=list, max_length=200)   # phân loại hàng kho con nhận (plan 2.3, M1)
+    #  Plan 261216 rút gọn kho con: máy không đọc phân loại hàng của kho con nữa; giữ ô cho giao diện cũ, gửi lên thì bỏ qua.
+    item_group_ids: list[RefId] = Field(default_factory=list, max_length=200)
 
 
 class SubUpdate(BaseModel):
     """`PATCH /api/stock/subs/{id}`. Đổi `code` / `sub_kind` chỉ khi kho con chưa có phiếu (400 nếu đã có).
 
-    `item_group_ids` gửi lên là THAY cả bộ phân loại hàng của kho con.
+    `item_group_ids` gửi lên thì bỏ qua (plan 261216 rút gọn kho con: bảng phân loại hàng của kho con không còn đọc).
     """
 
     code: NewCode | None = None
@@ -204,7 +206,8 @@ class ColumnOut(BaseModel):
 
 
 # ════════════════════════════ Màn 2: tồn một kho vật lý (`GET /api/stock/sites/{id}/matrix`) ════════════════════════════
-#  Tham số: q, product_group, brand_id, sub_id, short=1, defect=1, pending_qc=1, incoming=1, page, page_size, sort_by, sort_dir.
+#  Tham số: q, item_role (số Loại mã, 0 = chưa phân loại), item_group (chữ Phân loại), brand_id, sub_id, short=1, defect=1,
+#  pending_qc=1, incoming=1, page, page_size, sort_by, sort_dir. `product_group` cũ đã bỏ (plan 261216 rút gọn kho con mục 3.5).
 
 class SiteMatrixRow(ProductCols):
     by_sub: dict[str, Qty]                      # số theo kho con; kho con không có hàng thì vắng khóa
@@ -253,20 +256,42 @@ class SiteKpi(BaseModel):
     arriving_docs: int                          # phiếu gửi tới kho này chưa nhận đủ
 
 
+class UnitTotal(BaseModel):
+    unit_name: str                              # đơn vị tồn của mã; trống khi mã chưa có đơn vị
+    qty: Qty
+
+
+class RoleGroupSummary(BaseModel):
+    item_group: str                             # chữ Phân loại của mã; trống là mã chưa có Phân loại
+    totals: list[UnitTotal]                     # cộng Dùng được theo đơn vị
+    item_count: int                             # số dòng (mã, thương hiệu) có Dùng được
+
+
+class RoleSummary(BaseModel):
+    """Một mục dòng gom đầu màn kho vật lý (plan 261216 rút gọn kho con mục 3.5): Loại mã → Phân loại, cộng Dùng được theo đơn vị."""
+
+    item_role: int                              # ItemRole, 0 = chưa phân loại
+    item_role_label: str
+    totals: list[UnitTotal]
+    item_count: int
+    groups: list[RoleGroupSummary]
+
+
 class SiteMatrixOut(BaseModel):
     site: SiteOut
-    subs: list[ColumnOut]                       # thứ tự cột
+    subs: list[ColumnOut]                       # thứ tự cột; bỏ ngăn đã tắt không còn tồn
     items: list[SiteMatrixRow] | list[SubStockRow]
     total: int                                  # số dòng trước phân trang
     kpi: SiteKpi
+    role_summary: list[RoleSummary] = []        # dòng gom theo Loại mã (không có khi xem riêng một kho con `sub_id`)
     can_see_value: bool
     scope_message: str | None = None   # *Chưa được giao kho nào* (phạm vi `stock` chỉ của mình, chưa gán kho)
     can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
 # ════════════════════════════ Màn 3: tồn kho tổng (`GET /api/stock/total-matrix`) ════════════════════════════
-#  Tham số: q, company_id, product_group, brand_id, site_id (có hàng ở kho), sub_kind, short=1, defect=1, page, page_size, sort_by,
-#  sort_dir.
+#  Tham số: q, company_id, item_role, item_group, brand_id, site_id (có hàng ở kho), sub_kind, short=1, defect=1, page, page_size,
+#  sort_by, sort_dir.
 
 class TotalMatrixRow(ProductCols):
     by_site: dict[str, Qty]                     # tồn tại kho theo kho vật lý thường (khóa = `ColumnOut.id`)

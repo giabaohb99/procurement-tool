@@ -1,42 +1,57 @@
 """bao-CR-810 — phiếu nhập ở kho vật lý tự xếp vào kho con (plan `doc/erp/kho/plans/261216-nhap-tu-xep-kho-con-va-bao-cao/`
 mục 2 và mục 7 điểm 1 đến 10).
 
-Tiêu chí: tách đúng kho con (Nguyên liệu, Bao bì, Lỗi); một dòng bị chặn thì không phiếu nào vào sổ, phiếu gốc nguyên trạng;
+Tiêu chí: tách đúng kho con (Dùng được, Lỗi); một dòng bị chặn thì không phiếu nào vào sổ, phiếu gốc nguyên trạng;
 hủy một phiếu của nhóm thì cả nhóm hủy, tồn về như cũ; luật 39 chặn nhập tay vào Hủy và miễn đúng ca; nhận ĐMH ở kho vật lý
 vào đúng kho con và ĐMH cộng số; chủ hàng khác vào Giữ hộ; `POST /api/stock/receipt-route`; duyệt chung một phiên.
+
+Plan 261216 rút gọn kho con (bao-CR-810): mỗi kho vật lý một ngăn Dùng được; mã nguyên liệu và mã bao bì vào chung ngăn đó, phiếu
+chỉ tách khi có dòng Lỗi hoặc hàng giữ hộ. Bài cũ chờ ba phiếu Nguyên liệu, Bao bì, Lỗi đổi thành hai phiếu Dùng được, Lỗi; kho vật lý
+dựng theo mẫu mới (không thêm ngăn của mẫu cũ), không gắn phân loại hàng cho kho con.
 """
 from decimal import Decimal
 
 import pytest
 
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
-from kho_factory import cancel, make_doc, post
+from kho_factory import build_stock_env, cancel, make_doc, post
 from nhan_hang_factory import grant, keeper_env, make_po, make_user, received
-import test_chuyen_hai_buoc_cr810 as two_step
 from test_chuyen_hai_buoc_cr810 import _people
 from test_duyet_phieu_kho_cr810 import _employee, _flow, _latest, _switch
+from test_kho_ba_cap_cr810 import _site, _subs, _system
 
 D = Decimal
-env = two_step.env   # fixture dựng kho vật lý NM, TM theo mẫu và người của chuyến
+
+
+@pytest.fixture
+def env(db, client_as):  # noqa: F811
+    """Kho vật lý NM (nhà máy) và TM (thương mại) theo mẫu MỚI: một ngăn Dùng được, Lỗi, Hủy."""
+    from nhan_hang_factory import make_user as _make_user
+
+    env = build_stock_env(db)
+    (env.total, env.transit, env.transit_sub, env.port, env.port_sub, env.port_qc) = _system(db)
+    env.admin = _make_user(env, "quan_tri_kho")
+    grant(env, env.admin, "warehouse", "all", ("read", "create", "write", "delete"))
+    grant(env, env.admin, "stock", "all", ("read",))
+    env.nm = _site(env, client_as, legacy_subs=False)
+    env.tm = _site(env, client_as, code="TM", name="Kho thương mại", warehouse_type=3)
+    env.nms, env.tms = _subs(env, env.nm["id"]), _subs(env, env.tm["id"])
+    return env
 
 
 @pytest.fixture
 def kho(env):  # noqa: F811
-    """Phân loại Nguyên liệu gắn NM1, Bao bì gắn NM2 (và gắn nhầm cả kho con Lỗi NML: bước 1 chỉ xét kho con Dùng được);
-    mã chai thuộc Bao bì, thêm mã đường thuộc Nguyên liệu, mã sẽ bị đổi đơn vị sau khi lập phiếu để gây lỗi chặn lúc xác nhận."""
+    """Mã chai thuộc Bao bì (Loại mã bao bì), thêm mã đường thuộc Nguyên liệu, mã sẽ bị đổi đơn vị sau khi lập phiếu để gây lỗi
+    chặn lúc xác nhận. Không gắn phân loại hàng cho kho con (plan 261216 rút gọn kho con: bảng không còn đọc)."""
     from app.modules.catalog.model import ItemGroup
     from app.modules.product.model import Product
-    from app.modules.stock import warehouse_admin
 
     db = env.db
     nl, bb = ItemGroup(code="NL", name="Nguyên liệu"), ItemGroup(code="BB", name="Bao bì")
     db.add_all([nl, bb])
     db.flush()
-    warehouse_admin.set_item_groups(db, env.nms["NM1"], [nl.id], 1)
-    warehouse_admin.set_item_groups(db, env.nms["NML"], [bb.id], 1)
-    warehouse_admin.set_item_groups(db, env.nms["NM2"], [bb.id], 1)
-    env.chai.item_group_id = bb.id
-    env.duong = Product(code="DUONG01", name="Đường thử", unit="Cái", item_group_id=nl.id)
+    env.chai.item_group_id, env.chai.item_group, env.chai.item_role = bb.id, "Bao bì", 1
+    env.duong = Product(code="DUONG01", name="Đường thử", unit="Cái", item_group_id=nl.id, item_group="NL", item_role=2)
     env.khong_dvt = Product(code="KDVT01", name="Mã đổi đơn vị", unit="Cái", item_group_id=nl.id)
     db.add_all([env.duong, env.khong_dvt])
     db.commit()
@@ -83,7 +98,8 @@ def _qty(env, warehouse, product, condition=1, owner_type=1):
 # ---------------------------------------------------------------- tách và xác nhận
 
 
-def test_tach_ba_kho_con_nguyen_lieu_bao_bi_loi(kho, client_as):  # noqa: F811
+def test_tach_hai_phieu_dung_duoc_va_loi(kho, client_as):  # noqa: F811
+    #  Plan 261216 rút gọn kho con mục 3.2: mã nguyên liệu và mã bao bì cùng vào ngăn Dùng được; chỉ dòng Lỗi tách phiếu riêng.
     from app.core.stock_codes import StockDocStatus
 
     env = kho
@@ -91,18 +107,18 @@ def test_tach_ba_kho_con_nguyen_lieu_bao_bi_loi(kho, client_as):  # noqa: F811
     data = _confirm(client_as(env.people["boss"]), root.id)
     assert data["posted"], data
     docs = _group(env, root.id)
-    assert len(docs) == 3 and all(int(d.status) == int(StockDocStatus.POSTED) for d in docs)
+    assert len(docs) == 2 and all(int(d.status) == int(StockDocStatus.POSTED) for d in docs)
     by_sub = {d.warehouse_id: d for d in docs}
-    assert set(by_sub) == {env.nms["NM1"].id, env.nms["NM2"].id, env.nms["NML"].id}
+    assert set(by_sub) == {env.nms["NM1"].id, env.nms["NML"].id}
     assert docs[0].id == root.id and docs[0].group_doc_id is None
     assert all(d.group_doc_id == root.id for d in docs[1:])
     assert _qty(env, env.nms["NM1"], env.duong) == D(5)
-    assert _qty(env, env.nms["NM2"], env.chai) == D(3)
+    assert _qty(env, env.nms["NM1"], env.chai) == D(3)
     assert _qty(env, env.nms["NML"], env.chai, condition=2) == D(2)
 
-    detail = client_as(env.people["boss"]).get(f"/api/stock/docs/{docs[2].id}").json()["data"]
+    detail = client_as(env.people["boss"]).get(f"/api/stock/docs/{docs[1].id}").json()["data"]
     group = detail["group"]
-    assert group["root_id"] == root.id and len(group["docs"]) == 3
+    assert group["root_id"] == root.id and len(group["docs"]) == 2
     assert [g["is_root"] for g in group["docs"]].count(True) == 1
 
 
@@ -112,7 +128,7 @@ def test_mot_kho_con_thi_chi_doi_kho_phieu_goc(kho, client_as):  # noqa: F811
                                                                           "brand_id": env.aba.id}])
     assert _confirm(client_as(env.people["boss"]), root.id)["posted"]
     docs = _group(env, root.id)
-    assert len(docs) == 1 and docs[0].warehouse_id == env.nms["NM2"].id
+    assert len(docs) == 1 and docs[0].warehouse_id == env.nms["NM1"].id
 
 
 def test_mot_dong_bi_chan_thi_khong_phieu_nao_vao_so(kho, client_as):  # noqa: F811
@@ -130,7 +146,7 @@ def test_mot_dong_bi_chan_thi_khong_phieu_nao_vao_so(kho, client_as):  # noqa: F
     assert len(docs) == 1
     assert int(docs[0].status) == int(StockDocStatus.DRAFT) and docs[0].warehouse_id == env.nm["id"]
     assert env.db.query(StockDocLine).filter(StockDocLine.doc_id == root.id).count() == 4
-    for code in ("NM1", "NM2", "NML"):
+    for code in ("NM1", "NML"):
         assert _qty(env, env.nms[code], env.chai, condition=2 if code == "NML" else 1) == 0
     assert _qty(env, env.nms["NM1"], env.duong) == 0
 
@@ -173,7 +189,7 @@ def test_huy_mot_phieu_con_thi_ca_nhom_huy_ton_ve_nhu_cu(kho, client_as):  # noq
     docs = _group(env, root.id)
     assert all(int(d.status) == int(StockDocStatus.CANCELLED) for d in docs if not d.reverses_doc_id)
     assert _qty(env, env.nms["NM1"], env.duong) == 0
-    assert _qty(env, env.nms["NM2"], env.chai) == 0
+    assert _qty(env, env.nms["NM1"], env.chai) == 0
     assert _qty(env, env.nms["NML"], env.chai, condition=2) == 0
 
 
@@ -210,9 +226,9 @@ def test_luat_39_mien_nhap_ton_dau_va_chuyen_huy(kho):  # noqa: F811
     result = post(env, opening)
     assert not any(i.rule == 39 for i in result.errors), [i.message for i in result.errors]
 
-    stock = make_doc(env, 1, "NHAP_KHAC", [{"qty": "3", "unit_cost": "5"}], warehouse_id=env.nms["NM2"].id)
+    stock = make_doc(env, 1, "NHAP_KHAC", [{"qty": "3", "unit_cost": "5"}], warehouse_id=env.nms["NM1"].id)
     assert post(env, stock).posted
-    scrap = make_doc(env, 3, "CHUYEN_HUY", [{"qty": "1", "to_brand_id": env.ida.id}], warehouse_id=env.nms["NM2"].id,
+    scrap = make_doc(env, 3, "CHUYEN_HUY", [{"qty": "1", "to_brand_id": env.ida.id}], warehouse_id=env.nms["NM1"].id,
                      dest_warehouse_id=env.nms["NMH"].id, note="hỏng")
     result = post(env, scrap)
     assert not any(i.rule == 39 for i in result.errors), [i.message for i in result.errors]
@@ -237,16 +253,16 @@ def test_nhan_dmh_o_kho_vat_ly_vao_dung_kho_con_va_dmh_cong(kho, client_as):  # 
     detail = client.get(f"/api/goods-receipt/purchase-orders/{po.id}")
     assert detail.status_code == 200, detail.text
     sites = [w for w in detail.json()["data"]["my_warehouses"] if w.get("is_site")]
-    assert sites and sites[0]["code"] == "NM" and any(s["id"] == env.nms["NM2"].id for s in sites[0]["subs"])
+    assert sites and sites[0]["code"] == "NM" and any(s["id"] == env.nms["NM1"].id for s in sites[0]["subs"])
 
     res = client.post(f"/api/goods-receipt/purchase-orders/{po.id}/receipts",
                       json={"po_item_id": item.id, "warehouse_code": "NM", "qty": "60", "delivery_id": d1.id})
     assert res.status_code == 200, res.text
     env.db.expire_all()
     doc = env.db.query(StockDoc).filter(StockDoc.source_id == po.id).order_by(StockDoc.id.desc()).first()
-    assert doc.warehouse_id == env.nms["NM2"].id
+    assert doc.warehouse_id == env.nms["NM1"].id
     assert received(env, d1) == D(60)
-    assert _qty(env, env.nms["NM2"], env.chai) == D(60)
+    assert _qty(env, env.nms["NM1"], env.chai) == D(60)
 
 
 def test_nhan_dmh_tinh_trang_loi_vao_kho_con_loi(kho, client_as):  # noqa: F811
@@ -279,8 +295,12 @@ def test_receipt_route_tra_kho_con_tung_dong(kho, client_as):  # noqa: F811
     rows = _route(boss, env, [{"product_id": env.duong.id}, {"product_id": env.chai.id},
                               {"product_id": env.chai.id, "condition": 2}, {"product_id": env.chai.id, "condition": 4},
                               {"product_id": env.chai.id, "owner_type": 2}, {"product_id": 999999}])
-    assert [r["warehouse_id"] for r in rows[:4]] == [env.nms[c].id for c in ("NM1", "NM2", "NML", "NMQ")]
+    #  Plan 261216 rút gọn kho con: nguyên liệu, bao bì cùng ngăn Dùng được; Chờ kiểm khi kho không có ngăn Chờ kiểm vào ngăn
+    #  Dùng được. Mỗi dòng trả Loại mã, Phân loại của mã.
+    assert [r["warehouse_id"] for r in rows[:4]] == [env.nms[c].id for c in ("NM1", "NM1", "NML", "NM1")]
     assert rows[1]["sub_kind"] == 1 and rows[1]["uses_stock_ledger"] is True and rows[1]["warehouse_name"]
+    assert (rows[0]["item_role"], rows[0]["item_role_label"], rows[0]["item_group"]) == (2, "Nguyên liệu", "Nguyên liệu")
+    assert (rows[1]["item_role"], rows[1]["item_group"]) == (1, "Bao bì")
     assert rows[4]["warehouse_id"] is None and "Giữ hộ" in rows[4]["error"]
     assert rows[5]["error"] == "Mã hàng không tồn tại"
 
@@ -312,7 +332,7 @@ def test_chu_hang_khac_vao_giu_ho(kho, client_as):  # noqa: F811
     data = _confirm(boss, root.id)
     assert data["posted"], data
     subs = {d.warehouse_id for d in _group(env, root.id)}
-    assert subs == {env.nms["NM2"].id, held_id}
+    assert subs == {env.nms["NM1"].id, held_id}
 
 
 # ---------------------------------------------------------------- duyệt chung một phiên
@@ -355,7 +375,7 @@ def test_in_phieu_goc_ra_moi_dong_cua_nhom_phieu_con_in_rieng(kho, client_as):  
     assert res.status_code == 200, res.text
     sheet = res.json()["data"]["sheets"][0]
     assert "target_sub_name" in sheet["columns"] and len(sheet["lines"]) == 3
-    assert {ln["target_sub_name"] for ln in sheet["lines"]} == {env.nms[c].name for c in ("NM1", "NM2", "NML")}
+    assert len({ln["target_sub_name"] for ln in sheet["lines"]}) == 2
     child = boss.get(f"/api/stock/docs/{docs[1].id}/print").json()["data"]["sheets"][0]
     assert "target_sub_name" not in child["columns"] and len(child["lines"]) == 1
 
@@ -386,8 +406,9 @@ def _preview_total(client, doc_id):
 def test_chi_phi_kem_chia_cho_moi_nhom_theo_gia_tri(kho, client_as):  # noqa: F811
     env = kho
     boss = client_as(env.people["boss"])
-    lines = [{"product_id": env.duong.id, "qty": "10", "unit_cost": "100000"}]          # 1.000.000 nguyên liệu
-    lines += [{"product_id": env.chai.id, "qty": "10", "unit_cost": "80000"} for _ in range(5)]   # 4.000.000 bao bì
+    lines = [{"product_id": env.duong.id, "qty": "10", "unit_cost": "100000"}]          # 1.000.000 dùng được
+    lines += [{"product_id": env.chai.id, "qty": "10", "unit_cost": "80000", "condition": 2}
+              for _ in range(5)]                                                          # 4.000.000 hàng lỗi
     root = _site_receipt(env, lines)
     root.extra_cost, root.extra_cost_in_stock = D("5000000"), True
     env.db.commit()
@@ -396,7 +417,7 @@ def test_chi_phi_kem_chia_cho_moi_nhom_theo_gia_tri(kho, client_as):  # noqa: F8
     docs = _group(env, root.id)
     assert sum((D(str(d.extra_cost)) for d in docs), D(0)) == D("5000000")
     assert _value(env, env.nms["NM1"]) == D("2000000")             # 1.000.000 + 1/5 chi phí
-    assert _value(env, env.nms["NM2"]) == D("8000000")             # 4.000.000 + 4/5 chi phí
+    assert _value(env, env.nms["NML"]) == D("8000000")             # 4.000.000 + 4/5 chi phí
     assert _value_all(env) == D("10000000")
 
     assert cancel(env, docs[1]).posted
@@ -433,7 +454,7 @@ def test_chi_phi_kem_khong_tinh_vao_ton_giu_o_phieu_goc(kho, client_as):  # noqa
     env.db.commit()
     assert _confirm(client_as(env.people["boss"]), root.id)["posted"]
     docs = _group(env, root.id)
-    assert [D(str(d.extra_cost)) for d in docs] == [D("900"), D(0), D(0)]
+    assert [D(str(d.extra_cost)) for d in docs] == [D("900"), D(0)]
 
 
 # ---------------------------------------------------------------- receipt-route theo kho mình (bản rà gói A mục 2)

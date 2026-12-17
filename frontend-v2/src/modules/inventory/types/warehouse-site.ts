@@ -11,7 +11,7 @@ export interface SubWarehouse {
   id: number
   code: string
   name: string
-  /** Loại kho con, bộ `sub_warehouse_kind` (1 Dùng được, 2 Chờ kiểm, 3 Lỗi, 4 Giữ hộ, 5 Hủy). */
+  /** Loại kho con, bộ `sub_warehouse_kind` (1 Dùng được, 2 Chờ kiểm, 3 Lỗi, 4 Giữ hộ, 5 Chờ hủy). */
   sub_kind: number
   sub_kind_label?: string
   /** Thứ tự cột trong bảng tồn của kho vật lý. */
@@ -19,11 +19,11 @@ export interface SubWarehouse {
   is_active: boolean
   /** Có tính vào tồn tại kho / kho tổng: máy suy từ loại, màn chỉ hiện chữ xám. */
   counted: boolean
-  /** Mã kho kế toán của kho con; trống thì dùng của kho vật lý. */
+  /** Mã kho kế toán cũ của kho con: chỉ xem (bao-CR-810 rút gọn kho con, mã Misa khai một lần ở kho vật lý). */
   misa_code: string
   /** Mã liên kết của kho con; trống thì dùng của kho vật lý. */
   alias: string
-  /** Phân loại hàng kho con này nhận (plan 0.4 mục 2.3, M1). `item_group_names` cùng thứ tự với `item_group_ids`. */
+  /** Phân loại hàng kho con nhận (plan 0.4 M1): máy chủ không đọc nữa từ bao-CR-810 rút gọn kho con, luôn rỗng; giữ tới CR dọn. */
   item_group_ids: number[]
   item_group_names: string[]
   /** Sai thì gắn nhãn *Chưa bật sổ* (kho cũ chưa chuyển dữ liệu). Chỉ máy bật; màn không có ô sửa. */
@@ -107,6 +107,8 @@ interface ProductCols {
   brand_name: string
   unit_name: string
   group_name: string
+  /** Loại mã (`ITEM_ROLE`, 0 chưa phân loại); vắng ở máy chủ cũ. */
+  item_role?: number
 }
 
 /** Một mã ở bảng tồn của kho vật lý, cách xem *tất cả kho con* (`SiteMatrixRow`). */
@@ -182,14 +184,41 @@ export interface SiteKpi {
   arriving_docs: number
 }
 
+/** Tổng theo một đơn vị (`UnitTotal`). */
+export interface UnitTotalOut {
+  unit_name: string
+  qty: number
+}
+
+/** Một Phân loại trong dòng gom (`RoleGroupSummary`); `item_group` trống là mã chưa có Phân loại. */
+export interface RoleGroupSummary {
+  item_group: string
+  totals: UnitTotalOut[]
+  item_count: number
+}
+
+/**
+ * Một mục dòng gom đầu màn kho vật lý (`RoleSummary`, bao-CR-810 rút gọn kho con, plan 261216 mục 3.5): Loại mã → Phân loại,
+ * cộng phần **Dùng được** theo đơn vị (khác đơn vị thì tách), tính trên dòng đã lọc.
+ */
+export interface RoleSummary {
+  item_role: number
+  item_role_label: string
+  totals: UnitTotalOut[]
+  item_count: number
+  groups: RoleGroupSummary[]
+}
+
 /** Kết quả `GET /api/stock/sites/{id}/matrix` (`SiteMatrixOut`). Có `sub_id` thì `items` là `SubStockRow`. */
 export interface SiteMatrixResult<Row> {
   site: WarehouseSite
-  /** Thứ tự cột kho con. */
+  /** Thứ tự cột kho con; bỏ ngăn đã tắt không còn tồn (bao-CR-810 rút gọn kho con). */
   subs: StockColumn[]
   items: Row[]
   total: number
   kpi: SiteKpi
+  /** Dòng gom theo Loại mã; rỗng khi xem riêng một kho con. Vắng ở máy chủ cũ. */
+  role_summary?: RoleSummary[]
   can_see_value: boolean
   /** *Chưa được giao kho nào* (bao-CR-810 cụm b): phạm vi `stock` chỉ của mình mà chưa được giao kho; còn lại `null`. */
   scope_message?: string | null
@@ -230,6 +259,7 @@ export interface SiteSubPayload {
   name: string
   sub_kind: number
   sort_order: number
+  /** Máy chủ bỏ qua từ bao-CR-810 rút gọn kho con; giao diện luôn gửi rỗng. */
   item_group_ids: number[]
 }
 

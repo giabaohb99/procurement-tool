@@ -74,7 +74,7 @@ export function defaultQtyOf(item: ReceivingItem, delivery: ReceivingDelivery | 
  * nhận tự quyết.
  *
  * Plan 261216: ô chọn nay là kho VẬT LÝ, còn lần nhận, lần giao vẫn ghi mã KHO CON. Mã kho con khớp một kho con của kho vật lý
- * thì chọn kho vật lý đó, tình trạng theo loại kho con (Chờ kiểm thì Chờ kiểm, còn lại Dùng được).
+ * thì chọn kho vật lý đó, tình trạng Dùng được (bao-CR-810 rút gọn kho con: Chờ kiểm đã bỏ khỏi ô tình trạng).
  */
 export function defaultReceiptTarget(
   item: ReceivingItem,
@@ -88,10 +88,8 @@ export function defaultReceiptTarget(
     for (const w of warehouses) {
       if (w.code === key && !w.is_defect) return { warehouseCode: w.code, condition: normal }
       const sub = (w.subs ?? []).find((s) => s.code === key)
-      if (sub && !sub.is_defect && sub.sub_kind !== SUB_WAREHOUSE_KIND_CODE.DEFECT) {
-        const pending = sub.sub_kind === SUB_WAREHOUSE_KIND_CODE.PENDING_QC
-        return { warehouseCode: w.code, condition: pending ? STOCK_CONDITION_CODE.PENDING_QC : normal }
-      }
+      //  bao-CR-810 rút gọn kho con: lần nhận trước vào ngăn Chờ kiểm cũ thì lần này mặc định Dùng được (Chờ kiểm đã bỏ khỏi ô).
+      if (sub && !sub.is_defect && sub.sub_kind !== SUB_WAREHOUSE_KIND_CODE.DEFECT) return { warehouseCode: w.code, condition: normal }
     }
     return undefined
   }

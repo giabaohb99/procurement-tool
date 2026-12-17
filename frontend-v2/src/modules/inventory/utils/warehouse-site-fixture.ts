@@ -93,6 +93,22 @@ export const DEGO_CT = makeSite({
   ],
 })
 
+/**
+ * Kho đã rút gọn kho con (bao-CR-810, bản phác 16/12): một ngăn Dùng được chung cho mọi Loại mã, cộng ngăn riêng Lỗi, Chờ hủy.
+ */
+export const SLIM_CT = makeSite({
+  id: 40,
+  code: 'DEGOCT2',
+  name: 'Dego Cần Thơ',
+  item_count: 412,
+  short_count: 1,
+  subs: [
+    makeSub({ id: 41, code: 'DEGOCT2D', name: 'Dùng được', sub_kind: 1, has_docs: true, has_stock: true, item_count: 412 }),
+    makeSub({ id: 42, code: 'DEGOCT2L', name: 'Lỗi', sub_kind: 3, has_docs: true, has_stock: true, item_count: 6 }),
+    makeSub({ id: 43, code: 'DEGOCT2H', name: 'Chờ hủy', sub_kind: 5, item_count: 0 }),
+  ],
+})
+
 export const AGRI = makeSite({
   id: 20,
   code: 'AGRI',

@@ -21,7 +21,7 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.core.product_codes import StockCondition
-from app.core.stock_codes import StockDocStatus, StockDocType
+from app.core.stock_codes import StockDocStatus, StockDocType, SubWarehouseKind
 from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import warehouse_label
 from app.modules.product.model import Product, ProductBrand
@@ -30,6 +30,7 @@ from . import doc_service
 from .model import StockDoc, StockReason
 from .reason_seed import REASON_OPENING
 from .receipt_brand import DEFAULT_BRAND_CODE, resolve_receipt_brand
+from .warehouse_tree import is_physical_site, mergeable_site_of, parent_site, sub_of_kind, usable_sub_of
 
 DEFECT_PREFIX = "xl_"
 MAX_LINES_PER_DOC = 1500
@@ -76,12 +77,15 @@ def brand_code_of(text: str) -> str:
 
 
 class WarehouseIndex:
-    """Tìm kho theo mã, tên, mã kho bên kế toán, tên gọi khác. Trùng nhau thì kho đang dùng, rồi id nhỏ nhất thắng."""
+    """Tìm kho theo mã, tên, mã kho bên kế toán, tên gọi khác (`alias`). Trùng nhau thì kho đang dùng, rồi id nhỏ nhất thắng;
+    ngăn đã gộp tính như kho đang dùng (`warehouse_lookup_order`, plan 261216 mục 3.2), `route_opening_warehouse` đưa về ngăn giữ."""
 
     def __init__(self, db: Session, aliases: dict[str, str] | None = None):
+        from .warehouse_tree import split_alias, warehouse_lookup_order
+
         self._by_key: dict[str, Warehouse] = {}
-        for wh in db.query(Warehouse).order_by(Warehouse.is_active.desc(), Warehouse.id).all():
-            for text in (wh.code, wh.name, wh.misa_code):
+        for wh, _target in warehouse_lookup_order(db):
+            for text in (wh.code, wh.name, wh.misa_code, *split_alias(wh.alias)):
                 key = fold(text or "")
                 if key:
                     self._by_key.setdefault(key, wh)
@@ -118,6 +122,19 @@ def last_purchase_prices(db: Session, codes: set[str]) -> dict[str, Decimal]:
     return prices
 
 
+def route_opening_warehouse(db: Session, warehouse: Warehouse, defect: bool) -> tuple[Warehouse, str]:
+    """Kho nạp thật của một dòng tồn (plan 261216 rút gọn kho con mục 3.8): kho tìm được là kho vật lý, hoặc ngăn Dùng được / Chờ
+    kiểm (kể cả ngăn đã tắt, ví dụ tên cũ *VTBB_DEGO*) của kho vật lý thường → ngăn Dùng được đang dùng của kho vật lý đó; tên
+    `XL_...` → ngăn Lỗi của kho vật lý. Kho khác giữ nguyên. Trả (kho, câu lỗi dòng hoặc chuỗi rỗng)."""
+    site = warehouse if is_physical_site(warehouse) else mergeable_site_of(db, warehouse)
+    if site is None:
+        return warehouse, ""
+    target = sub_of_kind(db, site.id, int(SubWarehouseKind.DEFECT)) if defect else usable_sub_of(db, site.id)
+    if target is None:
+        return warehouse, f"kho \"{site.name}\" chưa có kho con {'Lỗi' if defect else 'Dùng được'}"
+    return target, ""
+
+
 def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int | None, aliases: dict[str, str] | None = None,
                  brand_companies: dict[str, int] | None = None, suggest_price: bool = True) -> OpeningPlan:
     """Lập danh sách việc, CHƯA ghi. `brand_companies`: mã thương hiệu -> công ty, dùng khi thương hiệu chưa khai công ty."""
@@ -141,6 +158,10 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
         warehouse, defect = index.find(row.warehouse)
         if warehouse is None:
             plan.errors.append((row.source, f"không tìm ra kho \"{row.warehouse}\""))
+            continue
+        warehouse, route_error = route_opening_warehouse(db, warehouse, defect)
+        if route_error:
+            plan.errors.append((row.source, route_error))
             continue
         if warehouse.is_group:
             plan.errors.append((row.source, f"kho \"{warehouse.name}\" là kho tổng, chọn kho con"))
@@ -247,7 +268,7 @@ def prepare_warehouses(db: Session, catalog: list[tuple[str, str, str]], used: s
                        factory_group: str = "Dego Cần Thơ", actor_id: int = 0) -> dict:
     """Bù danh mục kho theo danh mục của phòng (sheet DATA MỚI: tên viết tắt, mã kho bên kế toán, định nghĩa). CHƯA commit.
 
-    - Kho đã có: điền mã kho bên kế toán (nếu trống) và loại kho (nếu chưa phân loại).
+    - Kho đã có: điền mã kho bên kế toán vào kho vật lý chứa nó (nếu kho vật lý trống mã) và loại kho (nếu chưa phân loại).
     - Kho của nhà máy DEGO chia theo loại hàng (`VTBB_DEGO`...) chưa có thì tạo, làm kho con của kho `factory_group`; kho đó
       thành kho tổng (thiết kế, mục 13.1 điểm 29).
     - Kho hàng lỗi riêng (`XL_...`) không tạo: lỗi là tình trạng hàng trong kho chính.
@@ -276,8 +297,10 @@ def prepare_warehouses(db: Session, catalog: list[tuple[str, str, str]], used: s
             else:
                 report["không khớp"].append(abbr)
                 continue
-        if misa_code and not (warehouse.misa_code or "").strip():
-            warehouse.misa_code = misa_code[:50]
+        #  Plan 261216 rút gọn kho con mục 3.7: mã Misa ghi vào KHO VẬT LÝ chứa kho tìm được (chỉ khi kho vật lý còn trống mã).
+        misa_target = parent_site(db, warehouse) or warehouse
+        if misa_code and not (misa_target.misa_code or "").strip():
+            misa_target.misa_code = misa_code[:50]
             report["điền mã kế toán"] += 1
         if not int(warehouse.warehouse_type or 0):
             kind = _warehouse_type_of(definition)

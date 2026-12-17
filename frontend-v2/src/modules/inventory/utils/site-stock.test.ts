@@ -12,10 +12,11 @@ import {
   pickDefectReasonCode,
   getSubAction,
   needsDefectTransfer,
+  countBucketItems,
+  groupSubBuckets,
   sortSubColumns,
-  splitSubColumns,
 } from './site-stock'
-import { DEGO_CT, makeSub, MATRIX_ROWS } from './warehouse-site-fixture'
+import { DEGO_CT, makeSub, MATRIX_ROWS, PORT, SLIM_CT } from './warehouse-site-fixture'
 
 describe('sub warehouse columns', () => {
   it('keeps the user order and drops inactive sub warehouses', () => {
@@ -27,13 +28,6 @@ describe('sub warehouse columns', () => {
     expect(sortSubColumns(subs).map((sub) => sub.code)).toEqual(['A', 'C'])
   })
 
-  it('splits by the server counted flag, not by a rule of its own', () => {
-    //  Máy chủ trả `counted` sai cho một kho Dùng được: giao diện vẫn nghe máy chủ.
-    const odd = makeSub({ id: 1, code: 'X', name: 'X', sub_kind: 1, counted: false })
-    const { counted, notCounted } = splitSubColumns([...DEGO_CT.subs, odd])
-    expect(counted.map((sub) => sub.code)).toEqual(['NLDEGO', 'VTBBDEGO', 'TPDEGO', 'DEGOCTQ', 'DEGOCTL'])
-    expect(notCounted.map((sub) => sub.code)).toEqual(['X', 'DEGOCTH'])
-  })
 
   it('picks the first usable sub warehouse for the create-doc button, or none', () => {
     expect(getFirstUsableSub(DEGO_CT.subs)?.code).toBe('NLDEGO')
@@ -170,5 +164,55 @@ describe('needsDefectTransfer (D15, N4-1)', () => {
     expect(needsDefectTransfer(4, 1)).toBe(false)
     expect(needsDefectTransfer(undefined, null)).toBe(false)
     expect(needsDefectTransfer(0, 1)).toBe(false)
+  })
+})
+
+describe('groupSubBuckets (bao-CR-810 slim bins, mockup 16/12 frame 1)', () => {
+  const keys = (subs = SLIM_CT.subs, ids?: number[] | null) => groupSubBuckets(subs, ids).map((bucket) => bucket.key)
+
+  it('makes one column per kind in the fixed order usable, defect, scrap, held, whatever the user order', () => {
+    const reversed = [...SLIM_CT.subs].map((sub, index) => ({ ...sub, sort_order: 10 - index }))
+    expect(keys(reversed)).toEqual(['kind-1', 'kind-3', 'kind-5'])
+    const [usable] = groupSubBuckets(SLIM_CT.subs)
+    expect(usable).toMatchObject({ kind: 1, field: 'usable_qty', counted: true })
+  })
+
+  it('merges the old usable sub warehouses of an old site into one usable column', () => {
+    const buckets = groupSubBuckets(DEGO_CT.subs)
+    expect(buckets.map((bucket) => bucket.key)).toEqual(['kind-1', 'kind-2', 'kind-3', 'kind-5'])
+    expect(buckets[0].subs.map((sub) => sub.code)).toEqual(['NLDEGO', 'VTBBDEGO', 'TPDEGO'])
+    //  Chờ hủy không tính theo cờ máy chủ.
+    expect(buckets[3]).toMatchObject({ field: 'scrap_qty', counted: false })
+  })
+
+  it('shows an inactive bin that still has a column on the server, and hides an active one the server left out', () => {
+    const subs = SLIM_CT.subs.map((sub) => (sub.id === 42 ? { ...sub, is_active: false } : sub))
+    expect(keys(subs)).toEqual(['kind-1', 'kind-5'])
+    expect(keys(subs, [41, 42])).toEqual(['kind-1', 'kind-3'])
+  })
+
+  it('falls back to the active bins when the server column list is missing or empty', () => {
+    expect(keys(SLIM_CT.subs, null)).toEqual(['kind-1', 'kind-3', 'kind-5'])
+    expect(keys(SLIM_CT.subs, [])).toEqual(['kind-1', 'kind-3', 'kind-5'])
+  })
+
+  it('gives every bin of an unknown kind its own column with no summed field', () => {
+    const odd = makeSub({ id: 99, code: 'LA', name: 'Loại lạ', sub_kind: 0 })
+    const buckets = groupSubBuckets([...SLIM_CT.subs, odd])
+    expect(buckets.at(-1)).toMatchObject({ key: 'sub-99', field: null, kind: 0 })
+    //  Kho cảng: hai ngăn có loại thì vẫn gộp theo loại như kho thường.
+    expect(groupSubBuckets(PORT.subs).map((bucket) => bucket.field)).toEqual(['usable_qty', 'pending_qc_qty'])
+  })
+
+  it('returns no column for a site without any bin', () => {
+    expect(groupSubBuckets([])).toEqual([])
+  })
+
+  it('counts items of a bucket from item_count, falling back to the stock flag for an old server', () => {
+    const [usable] = groupSubBuckets(DEGO_CT.subs)
+    //  40 + 1250 + (không có item_count nhưng có hàng: 1).
+    expect(countBucketItems(usable)).toBe(1291)
+    const empty = groupSubBuckets([makeSub({ id: 1, code: 'L', name: 'Lỗi', sub_kind: 3 })])[0]
+    expect(countBucketItems(empty)).toBe(0)
   })
 })

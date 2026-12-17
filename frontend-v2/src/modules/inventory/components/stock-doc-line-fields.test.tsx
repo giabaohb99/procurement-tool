@@ -339,14 +339,34 @@ describe('receipt placed at a physical site (bao-CR-810, plan 261216)', () => {
     expect(screen.queryByText('Đang xếp')).toBeNull()
   })
 
-  it('offers only Dùng được, Chờ kiểm, Lỗi in the condition select (no Thu hồi, no Hủy) and sends the code picked', async () => {
+  //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 4): bỏ cả Chờ kiểm, chỉ còn Dùng được và Lỗi.
+  it('offers only Dùng được and Lỗi in the condition select and sends the code picked', async () => {
     const user = userEvent.setup()
     const { update } = renderRouted('condition', picked)
     await user.click(screen.getByRole('combobox', { name: 'Tình trạng dòng 1' }))
     const options = await screen.findAllByRole('option')
-    expect(options.map((o) => o.textContent)).toEqual(['Dùng được', 'Chờ kiểm', 'Lỗi'])
+    expect(options.map((o) => o.textContent)).toEqual(['Dùng được', 'Lỗi'])
     await user.click(screen.getByRole('option', { name: 'Lỗi' }))
     expect(update).toHaveBeenCalledWith({ condition: 2 })
+  })
+
+  it('keeps an old Chờ kiểm value on the line so the cell does not go blank', async () => {
+    const user = userEvent.setup()
+    renderRouted('condition', { ...picked, condition: 4 })
+    await user.click(screen.getByRole('combobox', { name: 'Tình trạng dòng 1' }))
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['Dùng được', 'Lỗi', 'Chờ kiểm'])
+  })
+
+  it('adds a read-only Loại mã column before Đơn vị on a routed receipt, and shows the role the server sent', () => {
+    const keys = buildStockDocLineColumns(getStockDocLineLayout(STOCK_DOC_TYPE_CODE.RECEIPT, [], true, false, false, false, true)).map(
+      (c) => c.key,
+    )
+    expect(keys).toContain('item_role')
+    expect(buildStockDocLineColumns(getStockDocLineLayout(STOCK_DOC_TYPE_CODE.RECEIPT, [], true, false)).map((c) => c.key)).not.toContain(
+      'item_role',
+    )
+    renderRouted('item_role', picked, { ...NL, item_role: 2, item_role_label: 'Nguyên liệu', item_group: 'Hương liệu' })
+    expect(screen.getByText('Nguyên liệu')).toBeInTheDocument()
   })
 
   it('keeps all four conditions for a receipt at a legacy warehouse', async () => {

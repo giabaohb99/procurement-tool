@@ -179,14 +179,17 @@ def _lock_on_hand(db: Session, keys) -> dict[int, list[StockBalance]]:
     return out
 
 
-def _sum_clamped_by_key(db: Session, po_id: int, company_id: int, warehouse_id: int,
+def _sum_clamped_by_key(db: Session, po_id: int, company_id: int, warehouse_ids: set[int], keep_id: int,
                         product_ids: set[int]) -> dict[int, dict[tuple, Decimal]]:
     """Mã -> khóa dòng tồn -> phần bị kẹp còn treo (số dương) của ĐMH `po_id` ở kho này: đi lại mọi dòng ghi chú kẹp (kẹp ghi âm,
     hoàn ghi dương) của các phiếu NGẦM theo ĐMH đó đã xác nhận, chưa hủy, theo thứ tự ghi, không cho xuống dưới 0.
 
     Theo (ĐMH, khóa), không gộp qua ĐMH khác: ĐMH không gây kẹp đi một vòng giá thì dòng tồn phải về như cũ (bản rà vòng 8 C1).
     Không cho xuống dưới 0: hủy phiếu nhập đã kẹp thì dòng kẹp hủy theo, dòng hoàn do dòng nhập khác ghi còn lại (mồ côi); cộng ròng
-    thì phần dương đó bù mất lần kẹp sau (bản rà vòng 8 C2). Các dòng nhập của cùng ĐMH vẫn dùng chung (bản rà vòng 7 C2)."""
+    thì phần dương đó bù mất lần kẹp sau (bản rà vòng 8 C2). Các dòng nhập của cùng ĐMH vẫn dùng chung (bản rà vòng 7 C2).
+
+    `warehouse_ids`: tập ngăn đã gộp của kho phiếu nhập (`warehouse_tree.merged_sub_ids`, plan 261216 rút gọn kho con mục 3.9);
+    khóa gộp về ngăn giữ `keep_id` vì hàng của ngăn thừa đã dời sang đó."""
     from .posting_service import PO_CLAMP_NOTE
 
     if not product_ids:
@@ -194,7 +197,7 @@ def _sum_clamped_by_key(db: Session, po_id: int, company_id: int, warehouse_id: 
     rows = (db.query(StockDocLine.product_id, StockDoc.warehouse_id, StockDocLine.brand_id, StockDocLine.condition,
                      StockDocLine.lot_id, StockDocLine.amount, StockDocLine.expense_amount)
             .join(StockDoc, StockDoc.id == StockDocLine.doc_id)
-            .filter(StockDoc.source_id == po_id, StockDoc.company_id == company_id, StockDoc.warehouse_id == warehouse_id,
+            .filter(StockDoc.source_id == po_id, StockDoc.company_id == company_id, StockDoc.warehouse_id.in_(warehouse_ids),
                     StockDocLine.product_id.in_(product_ids), StockDocLine.qty == 0,
                     StockDocLine.note.in_((PO_CLAMP_NOTE, _CLAMP_NOTE_BEFORE_1512)),
                     StockDoc.doc_type == int(StockDocType.ADJUSTMENT), StockDoc.status == int(StockDocStatus.POSTED),
@@ -204,15 +207,17 @@ def _sum_clamped_by_key(db: Session, po_id: int, company_id: int, warehouse_id: 
     pending: dict[int, dict[tuple, Decimal]] = {}
     for product_id, wh_id, brand_id, condition, lot_id, amount, expense in rows:
         bucket = pending.setdefault(product_id, {})
-        key = (wh_id, brand_id, int(condition or 1), lot_id)
+        key = (keep_id if wh_id in warehouse_ids else wh_id, brand_id, int(condition or 1), lot_id)
         bucket[key] = max(ZERO, bucket.get(key, ZERO) - _dec(amount) - _dec(expense))
     return {pid: {key: v for key, v in bucket.items() if v > 0} for pid, bucket in pending.items()}
 
 
-def _sum_receipt_qty_by_key(db: Session, company_id: int, warehouse_id: int, product_ids: set[int]) -> dict[tuple, Decimal]:
+def _sum_receipt_qty_by_key(db: Session, company_id: int, warehouse_ids: set[int], keep_id: int,
+                            product_ids: set[int]) -> dict[tuple, Decimal]:
     """Tổng số nhập theo khóa dòng tồn (công ty, kho, mã, thương hiệu, tình trạng, lô) của MỌI dòng nhập có giá theo ĐMH, của MỌI ĐMH
     (phiếu nhập đã xác nhận, chưa hủy, `po_sync_mode` có giá theo ĐMH; hàng của mình). Để các lần nhận cùng vào một dòng tồn chia
-    nhau hàng còn lại (bản rà vòng 6 C1, vòng 7 C1). Phiếu nhập giá tay không tính."""
+    nhau hàng còn lại (bản rà vòng 6 C1, vòng 7 C1). Phiếu nhập giá tay không tính. Lọc theo tập ngăn đã gộp `warehouse_ids`, khóa
+    gộp về ngăn giữ `keep_id` (plan 261216 rút gọn kho con mục 3.9)."""
     from .po_receipt_sync import _PRICED_MODES
 
     if not product_ids:
@@ -220,25 +225,26 @@ def _sum_receipt_qty_by_key(db: Session, company_id: int, warehouse_id: int, pro
     rows = (db.query(StockDocLine.product_id, StockDocLine.brand_id, StockDocLine.condition, StockDocLine.lot_id,
                      StockDocLine.qty)
             .join(StockDoc, StockDoc.id == StockDocLine.doc_id)
-            .filter(StockDoc.company_id == company_id, StockDoc.warehouse_id == warehouse_id,
+            .filter(StockDoc.company_id == company_id, StockDoc.warehouse_id.in_(warehouse_ids),
                     StockDocLine.product_id.in_(product_ids), StockDocLine.source_line_id.isnot(None),
                     StockDocLine.owner_type == int(StockOwner.OWN), StockDocLine.qty > 0,
                     StockDoc.doc_type == int(StockDocType.RECEIPT), StockDoc.status == int(StockDocStatus.POSTED),
                     StockDoc.reverses_doc_id.is_(None), StockDoc.po_sync_mode.in_(_PRICED_MODES)).all())
     out: dict[tuple, Decimal] = {}
     for product_id, brand_id, condition, lot_id, qty in rows:
-        key = (company_id, warehouse_id, product_id, brand_id, int(condition or 1), lot_id)
+        key = (company_id, keep_id, product_id, brand_id, int(condition or 1), lot_id)
         out[key] = out.get(key, ZERO) + _dec(qty)
     return out
 
 
-def _receipt_key(doc: StockDoc, line: StockDocLine) -> tuple:
-    return (doc.company_id, doc.warehouse_id, line.product_id, line.brand_id, int(line.condition or 1), line.lot_id)
+def _receipt_key(doc: StockDoc, line: StockDocLine, keep_id: int) -> tuple:
+    return (doc.company_id, keep_id, line.product_id, line.brand_id, int(line.condition or 1), line.lot_id)
 
 
-def _is_own_row(row: StockBalance, doc: StockDoc, line: StockDocLine) -> bool:
-    """Dòng tồn mà chính dòng nhập đã vào (cùng kho, thương hiệu, tình trạng, lô)."""
-    return (row.warehouse_id == doc.warehouse_id and row.brand_id == line.brand_id
+def _is_own_row(row: StockBalance, line: StockDocLine, merged: set[int]) -> bool:
+    """Dòng tồn mà chính dòng nhập đã vào (cùng thương hiệu, tình trạng, lô; kho trong tập ngăn đã gộp của kho phiếu nhập, plan
+    261216 rút gọn kho con mục 3.9: phiếu nhập cũ trỏ ngăn thừa, hàng đã dời sang ngăn giữ)."""
+    return (row.warehouse_id in merged and row.brand_id == line.brand_id
             and int(row.condition or 1) == int(line.condition or 1) and row.lot_id == line.lot_id)
 
 
@@ -259,18 +265,19 @@ def _build_balance_item(row: StockBalance, line: StockDocLine, amount: Decimal, 
 
 
 def _split(doc: StockDoc, line: StockDocLine, delta: Decimal, rows: list[StockBalance], clamped: dict[tuple, Decimal],
-           planned: dict[int, Decimal], received_into_key: Decimal) -> dict[int, list[dict]]:
+           planned: dict[int, Decimal], received_into_key: Decimal, merged: set[int], keep_id: int) -> dict[int, list[dict]]:
     """Chia phần chênh của LẦN NÀY của một dòng nhập: kho -> các dòng phiếu ngầm (luật ở đầu tệp).
 
     `clamped`: khóa dòng tồn -> phần bị kẹp còn treo của ĐMH này ở dòng tồn (dùng chung cho mọi dòng nhập cùng mã của phiếu
     nhập này, cập nhật khi kẹp hoặc hoàn). `planned`: id dòng tồn -> phần đã chia cho dòng đó trong
     cùng phiếu nhập (để kẹp giá trị đúng khi hai dòng nhập cùng mã). `received_into_key`: tổng số nhập của mọi dòng nhập theo ĐMH
-    (mọi ĐMH) vào cùng dòng tồn (`_sum_receipt_qty_by_key`)."""
+    (mọi ĐMH) vào cùng dòng tồn (`_sum_receipt_qty_by_key`). `merged`, `keep_id`: tập ngăn đã gộp và ngăn giữ của kho phiếu nhập
+    (plan 261216 rút gọn kho con mục 3.9); phần vào chi phí đặt ở ngăn giữ (ngăn thừa đã tắt, luật 3 chặn)."""
     from .posting_service import PO_CLAMP_NOTE, PO_EXPENSE_NOTE
 
     #  Chủ dự án chốt 15/12/2026 (hướng B, N2 kiểm thử lần 2): chỉ dòng tồn của CHÍNH phiếu nhập nhận phần chênh; dòng tồn khác
     #  cùng mã cùng công ty (hàng ngoài ĐMH, hàng đã chuyển đi) không đổi giá trị.
-    own = [r for r in rows if _is_own_row(r, doc, line)]
+    own = [r for r in rows if _is_own_row(r, line, merged)]
     receipt_qty = _dec(line.qty)
     own_qty = sum((_dec(r.qty) for r in own), ZERO)
     #  Vòng 6 C1: các dòng nhập cùng vào một dòng tồn chia nhau hàng còn lại theo số nhập.
@@ -309,11 +316,41 @@ def _split(doc: StockDoc, line: StockDocLine, delta: Decimal, rows: list[StockBa
             out.pop(row.warehouse_id, None)
     expense = delta - written
     if expense != 0:
-        out.setdefault(doc.warehouse_id, []).append({
+        out.setdefault(keep_id, []).append({
             "product_id": line.product_id, "brand_id": line.brand_id, "condition": int(line.condition or 1),
             "lot_id": line.lot_id, "owner_type": int(StockOwner.OWN), "owner_id": 0, "qty": ZERO, "amount": expense,
             "ref_line_id": line.id, "note": PO_EXPENSE_NOTE})
     return out
+
+
+def _merge_group_locked(db: Session, warehouse_id: int) -> tuple[set[int], int]:
+    """(tập ngăn đã gộp, ngăn giữ) của kho phiếu nhập (plan 261216 rút gọn kho con mục 3.9): phiếu nhập cũ có thể trỏ ngăn thừa đã
+    gộp, dòng tồn của nó nay ở ngăn giữ. Đọc kho bằng câu có khóa chia sẻ (không lập ảnh chụp trước khi khóa dòng tồn, bản rà vòng
+    9 N1). DB chưa gộp: chỉ chính kho phiếu."""
+    from app.core.stock_codes import SYSTEM_SITE_TYPES, SubWarehouseKind, WarehouseLevel
+    from app.modules.catalog.model import Warehouse
+
+    from .warehouse_tree import plan_merge_group
+
+    def locked(*filters):
+        return db.query(Warehouse).filter(*filters).with_for_update(read=True).populate_existing().all()
+
+    found = locked(Warehouse.id == warehouse_id)
+    warehouse = found[0] if found else None
+    site = None
+    if warehouse is not None and warehouse.parent_id and int(warehouse.level if warehouse.level is not None else 2) == \
+            int(WarehouseLevel.SUB):
+        parents = locked(Warehouse.id == warehouse.parent_id)
+        parent = parents[0] if parents else None
+        if (parent is not None and int(parent.level or 0) == int(WarehouseLevel.SITE)
+                and int(parent.warehouse_type or 0) not in SYSTEM_SITE_TYPES):
+            site = parent
+    if warehouse is not None and int(warehouse.sub_kind or 0) not in (int(SubWarehouseKind.USABLE),
+                                                                      int(SubWarehouseKind.PENDING_QC)):
+        site = None
+    siblings = locked(Warehouse.parent_id == site.id, Warehouse.level == int(WarehouseLevel.SUB)) if site is not None else []
+    merged, keep_id = plan_merge_group(warehouse, site, siblings)
+    return (merged or {warehouse_id}), (keep_id or warehouse_id)
 
 
 class _WarehouseFailed(Exception):
@@ -347,9 +384,11 @@ def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int,
 
     doc_lines = (db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no)
                  .with_for_update(read=True).all())
-    keys = [BalanceKey(doc.company_id, doc.warehouse_id, ln.product_id, ln.brand_id, int(ln.condition or 1), ln.lot_id,
+    merged, keep_id = _merge_group_locked(db, doc.warehouse_id)
+    keys = [BalanceKey(doc.company_id, wid, ln.product_id, ln.brand_id, int(ln.condition or 1), ln.lot_id,
                        int(StockOwner.OWN), 0)
-            for ln in doc_lines if ln.source_line_id and int(ln.owner_type or 1) == int(StockOwner.OWN) and _dec(ln.qty) > 0]
+            for ln in doc_lines if ln.source_line_id and int(ln.owner_type or 1) == int(StockOwner.OWN) and _dec(ln.qty) > 0
+            for wid in sorted(merged)]
     if not keys:
         return False
     on_hand = _lock_on_hand(db, keys)
@@ -368,14 +407,14 @@ def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int,
     if not deltas:
         return False
     product_ids = {line.product_id for line, _ in deltas}
-    clamped = _sum_clamped_by_key(db, po_id, doc.company_id, doc.warehouse_id, product_ids)
-    received = _sum_receipt_qty_by_key(db, doc.company_id, doc.warehouse_id, product_ids)
+    clamped = _sum_clamped_by_key(db, po_id, doc.company_id, merged, keep_id, product_ids)
+    received = _sum_receipt_qty_by_key(db, doc.company_id, merged, keep_id, product_ids)
     planned: dict[int, Decimal] = {}
     by_warehouse: dict[int, list[dict]] = {}
     for line, delta in deltas:
         for warehouse_id, items in _split(doc, line, delta, on_hand.get(line.product_id, []),
                                           clamped.setdefault(line.product_id, {}), planned,
-                                          received.get(_receipt_key(doc, line), ZERO)).items():
+                                          received.get(_receipt_key(doc, line, keep_id), ZERO), merged, keep_id).items():
             if warehouse_id not in skip:
                 by_warehouse.setdefault(warehouse_id, []).extend(items)
     if not by_warehouse:

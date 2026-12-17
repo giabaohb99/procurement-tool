@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ConfirmDialogHost } from '@/shared/ui/confirm-dialog'
 import type { WarehouseSite } from '../types/warehouse-site'
-import { DEGO_CT, makeSub } from '../utils/warehouse-site-fixture'
+import { DEGO_CT, makeSub, SLIM_CT } from '../utils/warehouse-site-fixture'
 import { SiteFormDialog } from './site-form-dialog'
 
 const apiGet = vi.fn()
@@ -68,93 +68,105 @@ describe('SiteFormDialog (screen 4)', () => {
     }
   })
 
-  it('creates a site with the SiteCreate body and the edited sub table: code upper case, no active flag', async () => {
-    const saved = { ...DEGO_CT, id: 77, code: 'KHOMOI', name: 'Kho mới' }
+  it('creates a site with the SiteCreate body and only the switched-on bins: code upper case, no active flag', async () => {
+    const saved = { ...SLIM_CT, id: 77, code: 'KHOMOI', name: 'Kho mới' }
     apiPost.mockResolvedValue(saved)
     const { user, onSaved } = renderDialog(null)
     setText(screen.getByLabelText('Mã kho'), 'khomoi')
     setText(screen.getByLabelText('Tên kho'), ' Kho mới ')
-    //  Sửa bảng mẫu trước khi lưu: đổi tên dòng 2, xóa dòng 3 (Bán thành phẩm), gõ mã dòng 1.
-    setText(textbox('Tên cột dòng 2'), 'Bao bì nhựa')
-    await user.click(screen.getByRole('button', { name: 'Xóa kho con dòng 3' }))
-    setText(textbox('Mã kho con dòng 1'), 'khomoinl')
+    //  Nhà máy bật sẵn Lỗi, Chờ hủy. Đổi tên ngăn Lỗi, tắt Chờ hủy, bật Giữ hộ.
+    setText(textbox('Tên ngăn Lỗi'), 'Hàng hỏng')
+    await user.click(screen.getByRole('switch', { name: 'Tắt ngăn Chờ hủy' }))
+    await user.click(screen.getByRole('switch', { name: 'Bật ngăn Giữ hộ' }))
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
     await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
     const [url, body] = apiPost.mock.calls[0]
     expect(url).toBe('/api/stock/sites')
     expect(body).toMatchObject({ code: 'KHOMOI', name: 'Kho mới', warehouse_type: 1, supplier_id: null })
     expect(body).not.toHaveProperty('is_active')
+    //  Không gửi ngăn Dùng được: máy chủ tự tạo. Không mã ngăn (máy gợi ý), không phân loại hàng.
     expect(body.subs).toEqual([
-      { code: 'KHOMOINL', name: 'Nguyên liệu', sub_kind: 1, sort_order: 1, item_group_ids: [] },
-      { code: '', name: 'Bao bì nhựa', sub_kind: 1, sort_order: 2, item_group_ids: [] },
-      { code: '', name: 'Thành phẩm', sub_kind: 1, sort_order: 3, item_group_ids: [] },
-      { code: '', name: 'Chờ kiểm', sub_kind: 2, sort_order: 4, item_group_ids: [] },
-      { code: '', name: 'Lỗi', sub_kind: 3, sort_order: 5, item_group_ids: [] },
-      { code: '', name: 'Hủy', sub_kind: 5, sort_order: 6, item_group_ids: [] },
+      { code: '', name: 'Hàng hỏng', sub_kind: 3, sort_order: 1, item_group_ids: [] },
+      { code: '', name: 'Giữ hộ', sub_kind: 4, sort_order: 2, item_group_ids: [] },
     ])
-    //  Kho con mới không có mã kế toán, mã liên kết (SiteSubIn không nhận).
-    expect(body.subs[0]).not.toHaveProperty('misa_code')
     expect(onSaved).toHaveBeenCalledWith(saved)
   })
 
-  it('refills the sub table from the template when the site type changes', async () => {
+  it('keeps one Misa code at site level, with no per-bin accounting code', () => {
+    renderDialog(SLIM_CT)
+    expect(screen.getByLabelText('Mã kho kế toán (Misa)')).toBeInTheDocument()
+    expect(screen.getByText('Một mã cho cả kho vật lý.')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /Mã kho kế toán dòng/ })).toBeNull()
+    expect(screen.queryByText(/Nhận phân loại hàng/)).toBeNull()
+  })
+
+  it('refills the bins from the template when the site type changes', async () => {
     const { user } = renderDialog(null)
-    expect(screen.getByRole('textbox', { name: 'Tên cột dòng 7' })).toHaveValue('Hủy')
     await user.click(screen.getByRole('combobox', { name: 'Loại địa điểm' }))
     await user.click(await screen.findByRole('option', { name: 'Thương mại' }))
-    //  Bảng còn đúng mẫu: điền lại luôn, không hỏi.
+    //  Còn đúng mẫu: điền lại luôn, không hỏi.
     expect(screen.queryByRole('alertdialog')).toBeNull()
-    const names = screen.getAllByRole('textbox', { name: /^Tên cột dòng/ }).map((box) => (box as HTMLInputElement).value)
-    expect(names).toEqual(['Thành phẩm', 'Hàng khách trả lỗi', 'Hủy'])
+    expect(textbox('Tên ngăn Lỗi')).toHaveValue('Hàng khách trả lỗi')
+    expect(screen.getByRole('switch', { name: 'Bật ngăn Giữ hộ' })).not.toBeChecked()
   })
 
   //  G4 của lượt rà phần B: trước đây đổi loại là xóa sạch chỗ đã sửa, không hỏi.
-  it('asks before refilling an edited sub table and keeps both the type and the edits on No', async () => {
+  it('asks before refilling edited bins and keeps both the type and the edits on No', async () => {
     const { user } = renderDialog(null)
-    setText(textbox('Tên cột dòng 2'), 'Bao bì nhựa')
+    setText(textbox('Tên ngăn Lỗi'), 'Hàng hỏng')
     await user.click(screen.getByRole('combobox', { name: 'Loại địa điểm' }))
     await user.click(await screen.findByRole('option', { name: 'Thương mại' }))
     const question = await screen.findByRole('alertdialog')
-    //  Câu hỏi nêu đúng tên loại mới (lần đầu truyền số vào labelOf nên tên loại ra rỗng).
     expect(question).toHaveTextContent('Điền lại theo mẫu Thương mại sẽ bỏ hết chỗ đã sửa.')
     //  Mặc định Không: con trỏ đứng ở nút Không, nhấn Enter là giữ nguyên.
     expect(screen.getByRole('button', { name: 'Không' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Không' }))
     await waitFor(() => expect(question).not.toBeInTheDocument())
-    expect(textbox('Tên cột dòng 2')).toHaveValue('Bao bì nhựa')
-    expect(screen.getAllByRole('textbox', { name: /^Tên cột dòng/ })).toHaveLength(7)
+    expect(textbox('Tên ngăn Lỗi')).toHaveValue('Hàng hỏng')
     expect(screen.getByRole('combobox', { name: 'Loại địa điểm' })).not.toHaveTextContent('Thương mại')
   })
 
-  it('refills an edited sub table from the new template on Điền lại', async () => {
+  it('refills edited bins from the new template on Điền lại', async () => {
     const { user } = renderDialog(null)
-    setText(textbox('Tên cột dòng 2'), 'Bao bì nhựa')
+    setText(textbox('Tên ngăn Lỗi'), 'Hàng hỏng')
     await user.click(screen.getByRole('combobox', { name: 'Loại địa điểm' }))
-    await user.click(await screen.findByRole('option', { name: 'Thương mại' }))
+    await user.click(await screen.findByRole('option', { name: 'Nơi gia công' }))
     await user.click(await screen.findByRole('button', { name: 'Điền lại' }))
-    await waitFor(() => expect(screen.getAllByRole('textbox', { name: /^Tên cột dòng/ })).toHaveLength(3))
-    expect(screen.getByRole('combobox', { name: 'Loại địa điểm' })).toHaveTextContent('Thương mại')
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Tắt ngăn Giữ hộ' })).toBeChecked())
+    expect(textbox('Tên ngăn Lỗi')).toHaveValue('Lỗi')
   })
 
-  it('refuses a new site with every sub row removed instead of letting the server fall back to the template', async () => {
+  it('lets a new site save with every bin off: the server still keeps the usable bin', async () => {
+    apiPost.mockResolvedValue(SLIM_CT)
     const { user } = renderDialog(null)
     setText(screen.getByLabelText('Mã kho'), 'KHOMOI')
     setText(screen.getByLabelText('Tên kho'), 'Kho mới')
-    for (let row = 7; row >= 1; row -= 1) fireEvent.click(screen.getByRole('button', { name: `Xóa kho con dòng ${row}` }))
+    await user.click(screen.getByRole('switch', { name: 'Tắt ngăn Lỗi' }))
+    await user.click(screen.getByRole('switch', { name: 'Tắt ngăn Chờ hủy' }))
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
-    expect(await screen.findByText('Kho phải có ít nhất một kho con.')).toBeInTheDocument()
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1].subs).toEqual([])
+  })
+
+  it('refuses a switched-on bin without a name, before calling the server', async () => {
+    const { user } = renderDialog(null)
+    setText(screen.getByLabelText('Mã kho'), 'KHOMOI')
+    setText(screen.getByLabelText('Tên kho'), 'Kho mới')
+    setText(textbox('Tên ngăn Lỗi'), '  ')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(await screen.findByText('Ngăn Lỗi: chưa có tên.')).toBeInTheDocument()
     expect(apiPost).not.toHaveBeenCalled()
   })
 
   it('has no delete-site button, only the active switch when editing (D7)', () => {
-    renderDialog(DEGO_CT)
+    renderDialog(SLIM_CT)
     expect(screen.queryByRole('button', { name: /Xóa kho$/ })).toBeNull()
     expect(screen.getByRole('switch', { name: 'Đang dùng' })).toBeInTheDocument()
   })
 
   it('lets an old site with no sub yet save its information', async () => {
-    apiPatch.mockResolvedValue({ ...DEGO_CT, subs: [] })
-    const { user } = renderDialog({ ...DEGO_CT, subs: [] })
+    apiPatch.mockResolvedValue({ ...SLIM_CT, subs: [] })
+    const { user } = renderDialog({ ...SLIM_CT, subs: [] })
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
     await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
   })
@@ -167,28 +179,35 @@ describe('SiteFormDialog (screen 4)', () => {
     expect(apiPost).not.toHaveBeenCalled()
   })
 
-  it('edits with the SiteUpdate body: no code, no type, then sends the sub warehouse changes', async () => {
-    apiPatch.mockImplementation((url: string) =>
-      Promise.resolve(url.startsWith('/api/stock/sites/') ? DEGO_CT : DEGO_CT.subs[0]),
-    )
-    const { user } = renderDialog(DEGO_CT)
+  it('edits with the SiteUpdate body: no code, no type, then sends the bin changes', async () => {
+    apiPatch.mockImplementation((url: string) => Promise.resolve(url.startsWith('/api/stock/sites/') ? SLIM_CT : SLIM_CT.subs[2]))
+    const { user } = renderDialog(SLIM_CT)
     //  Mã và loại địa điểm khóa sau khi tạo: không có ô nhập.
     expect(screen.queryByRole('textbox', { name: 'Mã kho' })).toBeNull()
     setText(screen.getByLabelText('Tên kho'), 'Dego Cần Thơ 2')
-    //  Nút Ngừng dùng của dòng đầu (NLDEGO, id 11).
-    await user.click(screen.getAllByRole('button', { name: 'Ngừng dùng' })[0])
+    //  Chờ hủy (id 43) trống: tắt được, gửi ngừng dùng chứ không xóa.
+    await user.click(screen.getByRole('switch', { name: 'Tắt ngăn Chờ hủy' }))
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
     await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(2))
     const [siteUrl, siteBody] = apiPatch.mock.calls[0]
-    expect(siteUrl).toBe('/api/stock/sites/10')
+    expect(siteUrl).toBe('/api/stock/sites/40')
     expect(siteBody).toMatchObject({ name: 'Dego Cần Thơ 2', is_active: true })
     expect(siteBody).not.toHaveProperty('code')
     expect(siteBody).not.toHaveProperty('warehouse_type')
-    expect(apiPatch.mock.calls[1]).toEqual(['/api/stock/subs/11', { is_active: false }])
+    expect(apiPatch.mock.calls[1]).toEqual(['/api/stock/subs/43', { is_active: false }])
+    expect(apiDelete).not.toHaveBeenCalled()
+  })
+
+  it('shows the server refusal inside the dialog, naming the bin', async () => {
+    apiPatch.mockResolvedValueOnce(SLIM_CT).mockRejectedValueOnce(new Error('400'))
+    const { user } = renderDialog(SLIM_CT)
+    await user.click(screen.getByRole('switch', { name: 'Tắt ngăn Chờ hủy' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ngăn Chờ hủy: lỗi')
   })
 
   it('blocks a bad email before sending', async () => {
-    const { user } = renderDialog(DEGO_CT)
+    const { user } = renderDialog(SLIM_CT)
     setText(screen.getByLabelText('Email'), 'kho-at-dego')
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(await screen.findByText(/Email chưa đúng dạng/)).toBeInTheDocument()
@@ -198,91 +217,54 @@ describe('SiteFormDialog (screen 4)', () => {
   it('saves once on a double click', async () => {
     let release: (value: WarehouseSite) => void = () => {}
     apiPatch.mockImplementation(() => new Promise<WarehouseSite>((resolve) => (release = resolve)))
-    const { user } = renderDialog(DEGO_CT)
+    const { user } = renderDialog(SLIM_CT)
     const save = screen.getByRole('button', { name: 'Lưu' })
     await user.dblClick(save)
-    release(DEGO_CT)
+    release(SLIM_CT)
     await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
   })
-  //  C2 (rà phần B): lưu dừng giữa chừng (việc thứ ba trả 409), bấm Lưu lần nữa thì bản cũ gửi lại việc xóa đã xong (máy chủ
-  //  trả 404) và tạo lại kho con đã tạo (trùng kho con). Mỗi việc xong phải ghi ngay vào bảng trong hộp.
-  it('after a save stopped half way, saving again neither recreates the new sub nor resends the delete', async () => {
-    const madeL2 = makeSub({ id: 90, code: 'DEGOCTL2', name: 'Lỗi 2', sub_kind: 1, sort_order: 6 })
-    const madeQ2 = makeSub({ id: 91, code: 'DEGOCTQ2', name: 'Chờ kiểm 2', sub_kind: 1, sort_order: 7 })
-    apiPatch.mockResolvedValue(DEGO_CT)
-    apiDelete.mockResolvedValue(null)
-    apiPost
-      .mockResolvedValueOnce(madeL2)
-      .mockRejectedValueOnce({ response: { status: 409, data: { error: { code: 'conflict', message: 'Mã kho con đã có' } } } })
-      .mockResolvedValueOnce(madeQ2)
-    const { user } = renderDialog(DEGO_CT)
-    //  Dòng 3 là TPDEGO (id 13, chưa có phiếu): xóa được.
-    await user.click(screen.getByRole('button', { name: 'Xóa kho con dòng 3' }))
-    await user.click(screen.getByRole('button', { name: 'Thêm kho con' }))
-    await user.click(screen.getByRole('button', { name: 'Thêm kho con' }))
-    setText(textbox('Tên cột dòng 6'), 'Lỗi 2')
-    setText(textbox('Mã kho con dòng 6'), 'DEGOCTL2')
-    setText(textbox('Tên cột dòng 7'), 'Chờ kiểm 2')
-    setText(textbox('Mã kho con dòng 7'), 'DEGOCTQ2')
+
+  //  C2 (rà phần B): lưu dừng giữa chừng thì bấm Lưu lần nữa không được tạo lại ngăn đã tạo, không gửi lại việc đã xong.
+  it('after a save stopped half way, saving again neither resends the done rename nor skips the rest', async () => {
+    const madeHeld = makeSub({ id: 90, code: 'DEGOCT2G', name: 'Giữ hộ', sub_kind: 4, sort_order: 4 })
+    //  Lượt 1: sửa kho xong, đổi tên Lỗi xong, tắt Chờ hủy hỏng (400). Lượt 2: mọi việc còn lại xong.
+    apiPatch
+      .mockResolvedValueOnce(SLIM_CT)
+      .mockResolvedValueOnce({ ...SLIM_CT.subs[1], name: 'Hàng hỏng' })
+      .mockRejectedValueOnce(new Error('400'))
+      .mockResolvedValue(SLIM_CT)
+    apiPost.mockResolvedValue(madeHeld)
+    const { user } = renderDialog(SLIM_CT)
+    setText(textbox('Tên ngăn Lỗi'), 'Hàng hỏng')
+    await user.click(screen.getByRole('switch', { name: 'Tắt ngăn Chờ hủy' }))
+    await user.click(screen.getByRole('switch', { name: 'Bật ngăn Giữ hộ' }))
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
-    //  N7: lỗi nêu đúng kho con hỏng, ngay trong hộp.
-    expect(await screen.findByRole('alert')).toHaveTextContent('Kho con Chờ kiểm 2: lỗi')
-    expect(apiDelete).toHaveBeenCalledTimes(1)
-    expect(apiPost).toHaveBeenCalledTimes(2)
-    //  Xóa dòng 3 làm thứ tự các dòng sau đổi: các lần sửa thứ tự đó đã xong ở lượt đầu.
-    const subPatches = () => apiPatch.mock.calls.filter(([url]) => String(url).startsWith('/api/stock/subs/')).length
-    const patchedFirst = subPatches()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ngăn Chờ hủy: lỗi')
+    expect(apiPost).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
-    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(3))
-    expect(apiDelete).toHaveBeenCalledTimes(1)
-    const createdCodes = apiPost.mock.calls.map(([, body]) => (body as { code: string }).code)
-    expect(createdCodes).toEqual(['DEGOCTL2', 'DEGOCTQ2', 'DEGOCTQ2'])
-    //  Không gửi lại việc sửa nào đã xong, cũng không gửi sửa kho con vừa tạo (thứ tự, tên y như máy chủ trả).
-    expect(subPatches()).toBe(patchedFirst)
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    const subPatches = apiPatch.mock.calls.filter(([url]) => String(url).startsWith('/api/stock/subs/')).map(([url]) => url)
+    expect(subPatches).toEqual(['/api/stock/subs/42', '/api/stock/subs/43', '/api/stock/subs/43'])
+    expect(apiPost.mock.calls[0][1]).toMatchObject({ code: '', name: 'Giữ hộ', sub_kind: 4, sort_order: 4 })
   })
 
-  it('keeps the rows the server already saved when the first save fails on the site itself', async () => {
-    apiPatch.mockRejectedValueOnce(new Error('mạng')).mockResolvedValue(DEGO_CT)
-    apiDelete.mockResolvedValue(null)
-    const { user } = renderDialog(DEGO_CT)
-    await user.click(screen.getByRole('button', { name: 'Xóa kho con dòng 3' }))
-    await user.click(screen.getByRole('button', { name: 'Lưu' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Chưa lưu được thông tin kho: lỗi')
-    expect(apiDelete).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Lưu' }))
-    await waitFor(() => expect(apiDelete).toHaveBeenCalledTimes(1))
-    expect(apiDelete.mock.calls[0][0]).toBe('/api/stock/subs/13')
+  //  N1 (rà phần B): máy chủ đòi `warehouse.create` để thêm ngăn của kho đã có.
+  it('cannot switch on a brand-new bin on an existing site without warehouse.create', () => {
+    granted = new Set(['warehouse.write'])
+    renderDialog(SLIM_CT)
+    expect(screen.getByRole('switch', { name: 'Bật ngăn Giữ hộ' })).toBeDisabled()
   })
 
-  //  N1 (rà phần B): máy chủ đòi `warehouse.create` để thêm kho con, `warehouse.delete` để xóa; thiếu quyền mà vẫn có nút
-  //  thì bấm Lưu ăn 403 giữa chừng.
-  it('hides Thêm kho con on an existing site without warehouse.create', () => {
-    granted = new Set(['warehouse.write', 'warehouse.delete'])
-    renderDialog(DEGO_CT)
-    expect(screen.queryByRole('button', { name: 'Thêm kho con' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Xóa kho con dòng 3' })).toBeInTheDocument()
-  })
-
-  it('hides the delete button of saved subs without warehouse.delete, a just added row stays removable', async () => {
-    granted = new Set(['warehouse.write', 'warehouse.create'])
-    const { user } = renderDialog(DEGO_CT)
-    expect(screen.queryByRole('button', { name: /^Xóa kho con dòng [1-6]$/ })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Thêm kho con' }))
-    await user.click(screen.getByRole('button', { name: 'Xóa kho con dòng 7' }))
-    expect(screen.queryByRole('textbox', { name: 'Tên cột dòng 7' })).toBeNull()
-  })
-
-  it('always offers add and delete on a new site: nothing is saved yet', () => {
+  it('always lets a new site switch bins on: nothing is saved yet', () => {
     granted = new Set(['warehouse.create'])
     renderDialog(null)
-    expect(screen.getByRole('button', { name: 'Thêm kho con' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Xóa kho con dòng 1' })).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Bật ngăn Giữ hộ' })).toBeEnabled()
   })
 
-  //  G9 (rà phần B): bảng mẫu chỉ có nghĩa lúc tạo kho.
-  it('shows the sub template table only when adding a site', () => {
-    renderDialog(DEGO_CT)
-    expect(screen.queryByText('Mẫu kho con khi tạo kho mới')).toBeNull()
+  //  G9 (rà phần B): mẫu chỉ có nghĩa lúc tạo kho.
+  it('shows the bin template only when adding a site', () => {
+    renderDialog(SLIM_CT)
+    expect(screen.queryByText(/Mẫu khi tạo kho mới/)).toBeNull()
   })
 })

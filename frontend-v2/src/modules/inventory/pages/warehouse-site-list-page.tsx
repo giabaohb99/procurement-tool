@@ -52,7 +52,7 @@ function getSiteKindLabel(site: WarehouseSite): string {
 
 /**
  * Màn 1 Danh mục kho (bao-CR-810, bản phác 9). Kho tổng ghim đầu, các kho vật lý theo bộ lọc, hai kho hệ thống ghim cuối.
- * Mỗi kho vật lý bày nhãn các kho con (mỗi kho con là một cột tồn của kho đó). Dữ liệu nạp trọn từ `warehouse-tree`, lọc tại
+ * Mỗi kho vật lý bày nhãn các ngăn của nó (Dùng được và các ngăn riêng Lỗi, Chờ hủy, Giữ hộ). Dữ liệu nạp trọn từ `warehouse-tree`, lọc tại
  * chỗ; bộ lọc nằm trên đường dẫn để tải lại, gửi link vẫn giữ.
  */
 export function WarehouseSiteListPage() {
@@ -140,13 +140,14 @@ export function WarehouseSiteListPage() {
       },
       {
         key: 'subs',
-        header: 'Kho con (cột tồn)',
+        //  bao-CR-810 rút gọn kho con: bảng tồn không còn một cột mỗi kho con, nên bỏ đuôi *(cột tồn)*.
+        header: 'Ngăn',
         width: 460,
         wrap: true,
         cell: (row) =>
           row.kind === 'total' ? (
             <span className="text-muted-foreground">
-              = mọi kho vật lý + Kho cảng + hàng đang vận chuyển, trừ kho con Hủy và Giữ hộ
+              = mọi kho vật lý + Kho cảng + hàng đang vận chuyển, trừ ngăn Chờ hủy và Giữ hộ
             </span>
           ) : row.kind === 'system' ? (
             <span className="flex flex-col gap-1">
@@ -331,9 +332,9 @@ export function WarehouseSiteListPage() {
           }
         />
         <p className="mt-3 text-xs text-muted-foreground">
-          Mỗi kho vật lý tự đặt các kho con của mình; mỗi kho con là một cột trong bảng tồn của kho đó. Loại của kho con quyết
-          định có tính vào kho tổng hay không. Hai kho hệ thống <i>Kho cảng</i> và <i>Đang vận chuyển</i> do máy tạo, đều tính
-          vào kho tổng.
+          Hàng dùng được nằm thẳng ở kho vật lý, chia theo Loại mã của mã hàng. Cột <i>Ngăn</i> chỉ liệt kê các ngăn riêng (Lỗi,
+          Chờ hủy, Giữ hộ); muốn đưa hàng vào hay ra các ngăn này phải lập phiếu. Hai kho hệ thống <i>Kho cảng</i> và{' '}
+          <i>Đang vận chuyển</i> do máy tạo, đều tính vào kho tổng.
         </p>
       </Card>
       <SiteFormDialog

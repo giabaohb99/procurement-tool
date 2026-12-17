@@ -38,6 +38,9 @@ def env(db, client_as):
                                                                "company_id": env.company.id})
     assert res.status_code == 200, res.text
     env.site_id = res.json()["data"]["id"]
+    from test_kho_ba_cap_cr810 import _add_legacy_subs
+
+    _add_legacy_subs(env, env.site_id)          # plan 261216: mẫu mới chỉ một ngăn Dùng được; bài này dựng dữ liệu chưa gộp (NM2..NMQ)
     return env
 
 
@@ -248,4 +251,4 @@ def test_nhan_hang_khong_vao_kho_giu_ho_va_kho_huy(env, client_as):
     for code in ("NMH", "NMG"):
         res = client.post(f"/api/goods-receipt/purchase-orders/{po.id}/receipts",
                           json={"po_item_id": item.id, "warehouse_code": code, "qty": "1", "delivery_id": d1.id})
-        assert res.status_code == 400 and "Giữ hộ hoặc Hủy" in res.text
+        assert res.status_code == 400 and "Giữ hộ hoặc Chờ hủy" in res.text

@@ -188,7 +188,7 @@ export function StockItemPage() {
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             <Card className="p-4">
               <b className="text-sm">
-                {atSite ? `Số lượng ở các kho con của ${scopeName}` : 'Số lượng ở các kho'}
+                {atSite ? `Số lượng ở ${scopeName} và các ngăn riêng` : 'Số lượng ở các kho'}
               </b>
               {isLoading ? (
                 <Skeleton className="mt-2 h-32 w-full" />
@@ -401,7 +401,7 @@ function MiniTable({ head, children }: { head: ReactNode; children: ReactNode })
   )
 }
 
-/** Phạm vi một kho vật lý: mỗi kho con còn số một dòng (máy chủ chỉ trả kho con có tồn), dòng cuối *Tồn tại kho (không gồm Hủy)*. */
+/** Phạm vi một kho vật lý: mỗi kho con còn số một dòng (máy chủ chỉ trả kho con có tồn), dòng cuối *Tồn tại kho (không gồm Chờ hủy)*. */
 function SiteSubsTable({
   data,
   canSeeValue,
@@ -417,7 +417,7 @@ function SiteSubsTable({
       <MiniTable
         head={
           <tr>
-            <th>Kho con</th>
+            <th>Ngăn</th>
             <th>Loại</th>
             <th className="!text-right">Số lượng</th>
             {canSeeValue && <th className="!text-right">Giá trị</th>}
@@ -454,7 +454,7 @@ function SiteSubsTable({
         })}
         <tr className="bg-sky-50 dark:bg-sky-950/40">
           <td colSpan={2}>
-            <b>Tồn tại kho</b> (không gồm Hủy)
+            <b>Tồn tại kho</b> (không gồm Chờ hủy, Giữ hộ)
           </td>
           <td className="text-right">
             <QtyCell value={data?.kpi?.qty} className={TOTAL_CELL_CLASS} />
@@ -555,7 +555,7 @@ function TotalSubsTable({
         head={
           <tr>
             <th>Kho</th>
-            <th>Kho con</th>
+            <th>Ngăn</th>
             <th>Loại</th>
             <th className="!text-right">Số lượng</th>
             {canSeeValue && <th className="!text-right">Giá trị</th>}
@@ -634,7 +634,7 @@ function TotalSubsTable({
           ))}
         <tr className="bg-sky-50 dark:bg-sky-950/40">
           <td colSpan={3}>
-            <b>Kho tổng</b> (không gồm Hủy)
+            <b>Kho tổng</b> (không gồm Chờ hủy, Giữ hộ)
           </td>
           <td className="text-right">
             <QtyCell value={data?.kpi?.qty} className={TOTAL_CELL_CLASS} />
@@ -677,7 +677,7 @@ function PeriodCard({ period, atSite }: { period: StockItemPeriod; atSite: boole
       </span>,
     ],
     [
-      'Hàng Hủy',
+      'Hàng Chờ hủy',
       <span className="text-muted-foreground">
         {moneyText(period.scrap_value) || '0'} (không tính vào giá trị tồn)
       </span>,
@@ -696,8 +696,8 @@ function PeriodCard({ period, atSite }: { period: StockItemPeriod; atSite: boole
       </dl>
       <p className="mt-2 text-xs text-muted-foreground">
         {atSite
-          ? 'Xuất ra gồm xuất cho sản xuất, chuyển đi kho khác và đưa sang Hủy.'
-          : 'Chuyển giữa các kho và sang Đang vận chuyển không làm đổi giá trị kho tổng; chỉ mua vào, xuất ra và đưa sang Hủy mới làm đổi.'}
+          ? 'Xuất ra gồm xuất cho sản xuất, chuyển đi kho khác và đưa sang Chờ hủy.'
+          : 'Chuyển giữa các kho và sang Đang vận chuyển không làm đổi giá trị kho tổng; chỉ mua vào, xuất ra và đưa sang Chờ hủy mới làm đổi.'}
       </p>
     </Card>
   )
@@ -848,8 +848,8 @@ function MovesCard({
       )}
       <TableLegend>
         Mỗi dòng là một phiếu đã xác nhận có mã này. Cột Tồn sau và Giá trị tồn sau là của{' '}
-        {atSite ? `cả kho ${scopeName}` : 'Kho tổng'}, không gồm kho con Hủy; chuyển giữa hai kho
-        con {atSite ? '' : 'hoặc sang Đang vận chuyển '}ghi <i>nội bộ</i>, không làm đổi tồn. Ô tiền
+        {atSite ? `cả kho ${scopeName}` : 'Kho tổng'}, không gồm ngăn Chờ hủy; chuyển giữa hai
+        ngăn {atSite ? '' : 'hoặc sang Đang vận chuyển '}ghi <i>nội bộ</i>, không làm đổi tồn. Ô tiền
         để trống khi người xem không được xem tiền của mọi công ty có trong phạm vi đang xem.
       </TableLegend>
     </Card>

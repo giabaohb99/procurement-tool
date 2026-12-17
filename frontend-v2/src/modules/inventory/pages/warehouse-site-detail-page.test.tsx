@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { STOCK_FEATURES } from '../config/stock-features'
-import { DEFECT_ROW, makeMatrixResult, MATRIX_ROWS, PENDING_ROW, PORT, TREE } from '../utils/warehouse-site-fixture'
+import { DEFECT_ROW, makeMatrixResult, MATRIX_ROWS, makeSub, PENDING_ROW, PORT, SLIM_CT, TREE } from '../utils/warehouse-site-fixture'
 import { WarehouseSiteDetailPage } from './warehouse-site-detail-page'
 
 const apiGet = vi.fn()
@@ -88,17 +88,24 @@ beforeEach(() => {
 })
 
 describe('WarehouseSiteDetailPage (screen 2)', () => {
-  it('shows the three cards and one column per sub warehouse, scrap after the on-hand column', async () => {
+  //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 1): bảng không còn một cột mỗi ngăn dùng được. Kho cũ còn ba ngăn dùng
+  //  được (Nguyên liệu, Bao bì, Thành phẩm) gộp thành một cột Tồn; ngăn khác mỗi loại một cột; Hủy (không tính) đứng sau cột giá.
+  it('shows the three cards and one column per kind of bin, the usable bins merged into Tồn', async () => {
     renderAt()
     expect(await screen.findByRole('heading', { name: 'Thông tin chung' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Địa chỉ và liên hệ' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Kho con của kho này' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ngăn riêng của kho' })).toBeInTheDocument()
     await screen.findByText('NAP0144')
     const headers = screen.getAllByRole('columnheader').map((th) => th.textContent ?? '')
     const index = (text: string) => headers.findIndex((h) => h.startsWith(text))
-    for (const name of ['Nguyên liệu', 'Bao bì', 'Thành phẩm', 'Chờ kiểm', 'Lỗi', 'Hủy']) expect(index(name)).toBeGreaterThan(-1)
-    expect(index('Lỗi')).toBeLessThan(index('Tồn tại kho'))
-    expect(index('Hủy')).toBeGreaterThan(index('Tồn tại kho'))
+    for (const name of ['Tồn', 'Chờ kiểm', 'Lỗi', 'Hủy']) expect(index(name)).toBeGreaterThan(-1)
+    for (const name of ['Nguyên liệu', 'Bao bì', 'Thành phẩm']) expect(index(name)).toBe(-1)
+    expect(index('Tồn')).toBeLessThan(index('Lỗi'))
+    expect(index('Lỗi')).toBeLessThan(index('Hủy'))
+    //  Tồn tại kho (gồm Lỗi) ẩn sẵn, bật lại ở menu Cột.
+    expect(index('Tồn tại kho')).toBe(-1)
+    expect(screen.getByRole('columnheader', { name: /^Loại mã/ })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /^Phân loại/ })).toBeInTheDocument()
   })
 
   it('names the column Đang tới, keeps ĐMH đang về apart, and prints the server short_qty', async () => {
@@ -142,17 +149,31 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
 
   it('marks a sub warehouse whose ledger is not on yet', async () => {
     renderAt()
-    await screen.findByRole('heading', { name: 'Kho con của kho này' })
+    await screen.findByRole('heading', { name: 'Ngăn riêng của kho' })
     expect(screen.getAllByText('Chưa bật sổ').length).toBeGreaterThan(0)
   })
 
-  it('opens one sub warehouse and sends sub_id', async () => {
+  //  bao-CR-810 rút gọn kho con: dải nút chọn kho con bỏ; bấm ô số của ngăn (bấm lại để về cả kho) hoặc tiêu đề cột.
+  it('opens one bin from its tile and goes back to the whole site on a second click', async () => {
     const user = renderAt()
     await screen.findByText('NAP0144')
-    const segment = screen.getByRole('group', { name: 'Chọn kho con' })
-    await user.click(within(segment).getByRole('button', { name: 'Chờ kiểm' }))
+    const tile = document.querySelector('[data-kpi="bucket-kind-2"]')
+    if (!(tile instanceof HTMLElement)) throw new Error('không thấy ô Chờ kiểm')
+    expect(tile).toHaveTextContent('Chờ kiểm')
+    await user.click(tile)
     await waitFor(() => expect(matrixParams()).toMatchObject({ sub_id: 14 }))
     expect(await screen.findByText('L2611')).toBeInTheDocument()
+    expect(document.querySelector('[data-kpi="bucket-kind-2"]')).toHaveAttribute('aria-pressed', 'true')
+    await user.click(document.querySelector('[data-kpi="bucket-kind-2"]') as HTMLElement)
+    await waitFor(() => expect(matrixParams()).not.toHaveProperty('sub_id'))
+  })
+
+  it('opens one bin from its column header', async () => {
+    const user = renderAt()
+    await screen.findByText('NAP0144')
+    const header = screen.getByRole('columnheader', { name: /^Lỗi/ })
+    await user.click(within(header).getByRole('button', { name: /Lỗi/ }))
+    await waitFor(() => expect(matrixParams()).toMatchObject({ sub_id: 15 }))
   })
 
   //  N2 (rà phần B): máy chủ chưa có đường qc-done, nút bấm ra 404. Ẩn bằng một công tắc tới khi cụm (c) lên.
@@ -260,7 +281,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
 
   it('shows the item count of each sub warehouse and falls back to has_stock when the server has none', async () => {
     renderAt()
-    const card = (await screen.findByRole('heading', { name: 'Kho con của kho này' })).closest('[data-slot="card"]')
+    const card = (await screen.findByRole('heading', { name: 'Ngăn riêng của kho' })).closest('[data-slot="card"]')
     if (!(card instanceof HTMLElement)) throw new Error('không thấy thẻ kho con')
     const stockOf = (name: string) => within(card).getByRole('button', { name }).closest('tr')?.lastElementChild?.textContent
     expect(within(card).getByRole('columnheader', { name: 'Số mã' })).toBeInTheDocument()
@@ -389,17 +410,21 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(apiPost).not.toHaveBeenCalled()
   })
 
-  it('shows five tiles with defect / pending together and no ĐMH delivery tile (D5)', async () => {
+  //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 1): mỗi loại ngăn một ô số (đếm mã của các ngăn), rồi ba ô cũ.
+  it('shows one tile per kind of bin, then shortage, arriving and value, and no ĐMH delivery tile (D5)', async () => {
     renderAt()
     await screen.findByText('NAP0144')
-    const defectTile = document.querySelector('[data-kpi="defect"]')
-    expect(defectTile?.textContent).toContain('4 / 2')
-    expect(defectTile?.textContent).toContain('Mã có hàng lỗi / đang chờ kiểm')
+    const tile = (key: string) => document.querySelector(`[data-kpi="bucket-${key}"]`)?.textContent ?? ''
+    //  Ba ngăn dùng được cũ: 40 + 1.250 + 1 (Thành phẩm không có item_count, có hàng thì tính 1).
+    expect(tile('kind-1')).toContain('1.291 mã')
+    expect(tile('kind-1')).toContain('Dùng được')
+    expect(tile('kind-3')).toContain('2 mã')
+    expect(tile('kind-5')).toContain('0 mã')
     expect(screen.getByText('Mã dưới mức tối thiểu')).toBeInTheDocument()
     expect(screen.getByText('Phiếu chuyển đang tới kho này')).toBeInTheDocument()
-    expect(screen.getByText('Giá trị tồn tại kho (không gồm Hủy)')).toBeInTheDocument()
+    expect(screen.getByText('Giá trị tồn tại kho (không gồm Chờ hủy)')).toBeInTheDocument()
     expect(screen.queryByText(/Lần giao ĐMH/)).toBeNull()
-    expect(document.querySelectorAll('[data-kpi]')).toHaveLength(5)
+    expect(document.querySelectorAll('[data-kpi]')).toHaveLength(7)
   })
 
   it('writes Chưa có thương hiệu for a row without brand and sends brand_id 0 for that filter', async () => {
@@ -443,11 +468,13 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(screen.getByText('Chưa đặt mức')).toBeInTheDocument()
   })
 
-  it('links each sub warehouse quantity to the ledger of that cell', async () => {
+  it('links the quantity of a one-bin column to the ledger of that cell, not the merged Tồn of an old site', async () => {
     renderAt()
     await screen.findByText('NAP0144')
-    const link = screen.getByRole('link', { name: '350' })
+    const link = screen.getByRole('link', { name: '100' })
     expect(link.getAttribute('href')).toMatch(/^\/inventory\/ledger/)
+    //  Tồn của kho cũ là tổng ba ngăn nên không trỏ được vào một sổ.
+    expect(screen.queryByRole('link', { name: '350' })).toBeNull()
   })
 
   it('shows date · document · reason of the last entry in the QC sub warehouse, the document opens (D6)', async () => {
@@ -475,5 +502,78 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     renderAt()
     expect(await screen.findByRole('heading', { name: 'Thông tin chung' })).toBeInTheDocument()
     expect(screen.getByText('Bạn chưa được xem tồn kho.')).toBeInTheDocument()
+  })
+})
+
+//  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 1): kho đã rút gọn chỉ còn một ngăn Dùng được, cộng ngăn riêng Lỗi, Chờ hủy.
+describe('WarehouseSiteDetailPage, slim site by item role (bao-CR-810 rút gọn kho con)', () => {
+  const SLIM_ROW = { ...MATRIX_ROWS[0], by_sub: { '41': 350, '42': 20 }, on_hand_qty: 370, usable_qty: 350, pending_qc_qty: 0, defect_qty: 20, scrap_qty: 0, item_role: 1, group_name: 'Nắp' }
+  const ROLE_SUMMARY = [
+    {
+      item_role: 1,
+      item_role_label: 'Vật tư bao bì',
+      totals: [{ unit_name: 'Cái', qty: 350 }],
+      item_count: 1,
+      groups: [{ item_group: 'Nắp', totals: [{ unit_name: 'Cái', qty: 350 }], item_count: 1 }],
+    },
+    { item_role: 0, item_role_label: 'Chưa phân loại', totals: [{ unit_name: 'kg', qty: 2 }], item_count: 1, groups: [] },
+  ]
+
+  function routeSlim(site = SLIM_CT) {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/warehouse-tree') return Promise.resolve({ ...TREE, sites: [...TREE.sites, site] })
+      if (url === '/api/stock/sites/40/matrix')
+        return Promise.resolve({ ...makeMatrixResult<unknown>([SLIM_ROW]), site, role_summary: ROLE_SUMMARY })
+      return Promise.resolve({ items: [], total: 0 })
+    })
+  }
+  function slimParams(): Record<string, unknown> | undefined {
+    const calls = apiGet.mock.calls.filter(([url]) => url === '/api/stock/sites/40/matrix')
+    return (calls.at(-1)?.[1] as { params?: Record<string, unknown> } | undefined)?.params
+  }
+
+  it('shows Tồn, Lỗi and Chờ hủy, links Tồn to the ledger of the one usable bin, and has no held tile without a held bin', async () => {
+    routeSlim()
+    renderAt('/inventory/warehouses/40')
+    await screen.findByText('NAP0144')
+    const headers = screen.getAllByRole('columnheader').map((th) => th.textContent ?? '')
+    expect(headers.some((h) => h.startsWith('Tồn'))).toBe(true)
+    expect(headers.some((h) => h.startsWith('Lỗi'))).toBe(true)
+    expect(headers.some((h) => h.startsWith('Chờ hủy'))).toBe(true)
+    expect(headers.some((h) => h.startsWith('Giữ hộ'))).toBe(false)
+    expect(screen.getByRole('link', { name: '350' }).getAttribute('href')).toMatch(/^\/inventory\/ledger/)
+    expect(document.querySelector('[data-kpi="bucket-kind-1"]')).toHaveTextContent('412 mã')
+    expect(document.querySelector('[data-kpi="bucket-kind-4"]')).toBeNull()
+    //  Thẻ ngăn riêng không liệt kê ngăn Dùng được (hàng dùng được nằm chung ở kho).
+    const card = screen.getByRole('heading', { name: 'Ngăn riêng của kho' }).closest('[data-slot="card"]') as HTMLElement
+    expect(within(card).queryByRole('button', { name: 'Dùng được' })).toBeNull()
+    expect(within(card).getByRole('button', { name: 'Lỗi' })).toBeInTheDocument()
+  })
+
+  it('adds the Giữ hộ tile when the site has a held bin', async () => {
+    routeSlim({ ...SLIM_CT, subs: [...SLIM_CT.subs, makeSub({ id: 44, code: 'DEGOCT2G', name: 'Giữ hộ', sub_kind: 4, item_count: 3 })] })
+    renderAt('/inventory/warehouses/40')
+    await screen.findByText('NAP0144')
+    expect(document.querySelector('[data-kpi="bucket-kind-4"]')).toHaveTextContent('3 mã')
+  })
+
+  it('sends item_role 0 (unclassified) and the group from the URL', async () => {
+    routeSlim()
+    renderAt('/inventory/warehouses/40?role=0&group=N%E1%BA%AFp')
+    await screen.findByText('NAP0144')
+    expect(slimParams()).toMatchObject({ item_role: 0, item_group: 'Nắp' })
+  })
+
+  it('filters by role and group in one pick from the summary strip, and clears both on a second click', async () => {
+    routeSlim()
+    const user = renderAt('/inventory/warehouses/40')
+    await screen.findByText('NAP0144')
+    await user.click(screen.getByRole('button', { name: 'Nắp 350 cái' }))
+    await waitFor(() => expect(slimParams()).toMatchObject({ item_role: 1, item_group: 'Nắp' }))
+    await user.click(screen.getByRole('button', { name: /Vật tư bao bì\s*350 cái/ }))
+    await waitFor(() => expect(slimParams()).toMatchObject({ item_role: 1 }))
+    expect(slimParams()).not.toHaveProperty('item_group')
+    await user.click(screen.getByRole('button', { name: /Vật tư bao bì\s*350 cái/ }))
+    await waitFor(() => expect(slimParams()).not.toHaveProperty('item_role'))
   })
 })

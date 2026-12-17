@@ -559,7 +559,7 @@ def route_via_transit(db: Session, doc: StockDoc, sent: frozenset = frozenset(),
         db.flush()
         return
     if not is_choice_site and int(choice.sub_kind or 0) in (int(SubWarehouseKind.SCRAP), int(SubWarehouseKind.HELD)):
-        raise HTTPException(400, "Kho đến không được là kho con Hủy hoặc Giữ hộ của kho vật lý khác; chọn kho vật lý hoặc kho "
+        raise HTTPException(400, "Kho đến không được là kho con Chờ hủy hoặc Giữ hộ của kho vật lý khác; chọn kho vật lý hoặc kho "
                                  "con khác")
     transit = first_transit_sub(db)
     if transit is None:
@@ -666,6 +666,15 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
     warehouse_ids = {w for d in docs for w in (d.warehouse_id, d.to_warehouse_id, d.dest_warehouse_id)}
     warehouses = _names(db, Warehouse, warehouse_ids)
     kinds = _names(db, Warehouse, warehouse_ids, "sub_kind")
+    levels = _names(db, Warehouse, warehouse_ids, "level")
+
+    def sub_kind_of(warehouse_id):
+        """Loại kho con (`SubWarehouseKind`) của kho đi / đến; null khi trống hoặc không phải kho con (kho vật lý, Kho tổng)."""
+        if not warehouse_id or int(levels.get(warehouse_id) if levels.get(warehouse_id) is not None else -1) != int(
+                WarehouseLevel.SUB):
+            return None
+        return int(kinds.get(warehouse_id) or 0)
+
     sites = _site_names(db, {w for d in docs for w in (d.warehouse_id, d.to_warehouse_id)})
     companies = _names(db, Company, {c for d in docs for c in (d.company_id, d.counter_company_id)})
     partners = _names(db, Supplier, {d.partner_id for d in docs})
@@ -706,7 +715,9 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
             "dest_warehouse_name": warehouses.get(d.dest_warehouse_id, ""),
             #  phase-02 (bản rà hợp đồng N1): loại kho con nhận (`SubWarehouseKind`); phiếu chuyển vào kho con Hủy đã xác nhận
             #  thì hủy phải có thêm `stock_scrap.cancel` (mục 11.5), xét theo kho nhận, không theo kiểu phiếu.
-            "to_warehouse_kind": int(kinds.get(d.to_warehouse_id) or 0) if d.to_warehouse_id else None,
+            #  Plan 261216 (bản phác duyệt): giao diện hiện *Kho X* thay cho *Kho X › Dùng được* khi loại là Dùng được.
+            "warehouse_kind": sub_kind_of(d.warehouse_id),
+            "to_warehouse_kind": sub_kind_of(d.to_warehouse_id),
             "cancel_needs_scrap": (int(d.doc_type) == int(StockDocType.TRANSFER) and not d.reverses_doc_id
                                    and int(d.status) == int(StockDocStatus.POSTED)
                                    and int(kinds.get(d.to_warehouse_id) or 0) == int(SubWarehouseKind.SCRAP)),

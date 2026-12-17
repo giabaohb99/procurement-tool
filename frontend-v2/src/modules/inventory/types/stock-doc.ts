@@ -96,6 +96,11 @@ export interface StockDoc {
   warehouse_name?: string
   /** Tên kho vật lý chứa kho xuất (chờ máy chủ trả, A1 14/12/2026); thiếu thì chỉ ghi tên kho con. */
   warehouse_site_name?: string
+  /**
+   * Loại kho con của kho xuất (`SUB_WAREHOUSE_KIND_CODE`), để ghi ngăn Dùng được bằng tên kho vật lý (bao-CR-810 rút gọn kho con).
+   * Máy chủ chưa trả (16/12/2026 chỉ có `to_warehouse_kind`): vắng thì nhãn ghi *kho vật lý › kho con* như cũ.
+   */
+  warehouse_kind?: number | null
   to_warehouse_id: number | null
   to_warehouse_name?: string
   to_warehouse_site_name?: string
@@ -214,6 +219,10 @@ export interface ReceiptRouteLine {
   warehouse_name: string
   sub_kind: number | null
   uses_stock_ledger: boolean
+  /** Loại mã (`ITEM_ROLE`, 0 chưa phân loại) và Phân loại của mã (bao-CR-810 rút gọn kho con): cột chỉ xem, dòng gom. */
+  item_role?: number
+  item_role_label?: string
+  item_group?: string
   error: string
 }
 

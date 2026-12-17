@@ -8,7 +8,7 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { useHasChanged } from '@/shared/hooks/use-has-changed'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
-import { useUrlParamState } from '@/shared/hooks/use-url-param-state'
+import { useSetUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -33,14 +33,16 @@ import {
   TwoLineHeader,
 } from '../components/stock-matrix-cells'
 import { centerHeaders } from '../utils/stock-matrix'
+import { ItemRoleBadge } from '../components/item-role-badge'
 import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
 import { SubKindBadge } from '../components/sub-kind-badge'
-import { SUB_KIND, subKindStyle } from '../config/sub-warehouse-kind-style'
+import { SUB_KIND, SUB_KIND_STYLE, subKindStyle, type SubKind } from '../config/sub-warehouse-kind-style'
 import { useStockMatrixFilters } from '../hooks/use-stock-matrix-filters'
 import { useStockLookup } from '../hooks/use-stock-matrix'
 import { useWarehouseTree } from '../hooks/use-warehouse-sites'
 import type { LookupItemRow, LookupMode, LookupSubRow } from '../types/stock-matrix'
 import {
+  ALL,
   allowedSort,
   buildMatrixParams,
   formatCompactMoney,
@@ -66,12 +68,30 @@ import { buildScopeNotice } from '../utils/stock-scope'
 import { getSubStockRowId } from '../utils/sub-stock-row'
 import { siteSubLabel } from '../utils/warehouse-label'
 
-/** Cách xem mỗi mã một dòng gộp theo Kho tổng, không có hàng Giữ hộ. */
+/**
+ * Năm cách xem (bản phác 16/12 khung 2): *Theo mã* (mỗi mã một dòng, gộp theo Kho tổng, không có hàng Giữ hộ), *Theo kho* (mỗi
+ * mã mỗi kho một dòng), và ba cách xem riêng một ngăn: Lỗi, Chờ hủy, Giữ hộ (cách xem theo kho, lọc `sub_kind`). Ô lọc *Loại
+ * kho con* cũ bỏ; không còn lựa chọn Chờ kiểm.
+ */
+type LookupView = 'item' | 'sub' | 'defect' | 'scrap' | 'held'
 
-const MODES: { value: LookupMode; label: string }[] = [
-  { value: 'item', label: 'Mỗi mã một dòng' },
-  { value: 'sub', label: 'Mỗi mã, mỗi kho con một dòng' },
+const BUCKET_VIEWS: { value: LookupView; kind: SubKind }[] = [
+  { value: 'defect', kind: SUB_KIND.DEFECT },
+  { value: 'scrap', kind: SUB_KIND.SCRAP },
+  { value: 'held', kind: SUB_KIND.HELD },
 ]
+
+const VIEWS: { value: LookupView; label: string }[] = [
+  { value: 'item', label: 'Theo mã' },
+  { value: 'sub', label: 'Theo kho' },
+  ...BUCKET_VIEWS.map((view) => ({ value: view.value, label: `Chỉ ${SUB_KIND_STYLE[view.kind].label}` })),
+]
+
+/** Cách xem đang chọn, đọc từ `mode` và `sub_kind` trên đường dẫn. */
+function readView(mode: LookupMode, subKind: string): LookupView {
+  if (mode === 'item') return 'item'
+  return BUCKET_VIEWS.find((view) => String(view.kind) === subKind)?.value ?? 'sub'
+}
 
 /**
  * Màn 8. Tồn kho (bao-CR-810 phần C, bản phác 9 `v-stock`): màn tra cứu tồn và giá trị theo mã, theo kho, theo kho con.
@@ -82,10 +102,18 @@ const MODES: { value: LookupMode; label: string }[] = [
 export function StockLookupPage() {
   const { can } = usePermission()
   const canSeeValueByRole = can('stock_value', 'read')
-  const [modeParam, setModeParam] = useUrlParamState('mode', 'item')
+  const [modeParam] = useUrlParamState('mode', 'item')
   const mode: LookupMode = modeParam === 'sub' ? 'sub' : 'item'
   const filterState = useStockMatrixFilters()
   const { filters } = filterState
+  const setUrlParams = useSetUrlParams()
+  const view = readView(mode, filters.subKind)
+  const bucketKind = BUCKET_VIEWS.find((item) => item.value === view)?.kind
+  //  Đổi cách xem ghi `mode` và `sub_kind` trong MỘT lượt (hai setter liền nhau thì lượt sau đè lượt trước).
+  const selectView = (next: LookupView) => {
+    const kind = BUCKET_VIEWS.find((item) => item.value === next)?.kind
+    setUrlParams({ mode: next === 'item' ? null : 'sub', sub_kind: kind ? String(kind) : null })
+  }
   const { sortBy, sortDir, handleSortChange } = useUrlSort()
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
   const [page, setPage] = usePageResetOnFilterChange([filters, sortBy, sortDir, mode])
@@ -109,7 +137,8 @@ export function StockLookupPage() {
   const sortKey = allowedSort(sortBy, canSeeValueByRole)
   //  Từ 14/12 máy chủ áp đủ ô lọc ở cả hai cách xem (cách xem kho con nhận *Chỉ mã thiếu*, *Chỉ mã có lỗi*, trả đúng số mã
   //  dưới mức); cách xem mỗi mã lọc được Giữ hộ, số giữ hộ ở cột riêng, không cộng vào Kho tổng.
-  const matrixParams = buildMatrixParams(filters)
+  //  Cách xem theo mã không lọc ngăn; đường dẫn cũ còn `sub_kind` thì bỏ.
+  const matrixParams = buildMatrixParams(mode === 'item' ? { ...filters, subKind: ALL } : filters)
   const params = {
     ...matrixParams,
     page,
@@ -120,13 +149,8 @@ export function StockLookupPage() {
   const { data, isLoading, isError } = useStockLookup(mode, params)
   const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
 
-  //  Cột Giữ hộ chỉ khi đang lọc loại đó, như màn 3 (tài liệu 05 mục 4.3).
-  const showHeld = matrixParams.sub_kind === SUB_KIND.HELD
   const canSeeIncoming = data?.can_see_incoming !== false
-  const itemColumns = useMemo(
-    () => buildItemColumns(canSeeValue, showHeld, canSeeIncoming),
-    [canSeeValue, showHeld, canSeeIncoming],
-  )
+  const itemColumns = useMemo(() => buildItemColumns(canSeeValue, canSeeIncoming), [canSeeValue, canSeeIncoming])
   const subColumns = useMemo(() => buildSubColumns(canSeeValue), [canSeeValue])
   const subRows = (data?.items as LookupSubRow[] | undefined) ?? []
 
@@ -182,7 +206,7 @@ export function StockLookupPage() {
           {
             id: 'value',
             value: formatCompactMoney(kpi?.total_value),
-            label: 'Giá trị tồn (không gồm Hủy)',
+            label: 'Giá trị tồn (không gồm Chờ hủy)',
           },
           {
             id: 'defect',
@@ -206,8 +230,15 @@ export function StockLookupPage() {
     },
   ]
 
+  //  Cách xem một ngăn là chọn của ô cách xem, không phải bộ lọc: rỗng thì nói ngăn đó chưa có hàng.
+  const filtering = isFiltering({ ...filters, subKind: ALL })
   const emptyMessage =
-    buildScopeNotice(data?.scope_message) ?? (isFiltering(filters) ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có tồn nào.')
+    buildScopeNotice(data?.scope_message) ??
+    (filtering
+      ? 'Không có mã nào khớp bộ lọc.'
+      : bucketKind
+        ? `Chưa có hàng ở ngăn ${SUB_KIND_STYLE[bucketKind].label}.`
+        : 'Chưa có tồn nào.')
   const pagination = {
     page,
     pageSize,
@@ -229,7 +260,7 @@ export function StockLookupPage() {
     <PageContainer>
       <PageHeader
         title="Tồn kho"
-        description="Tra cứu tồn và giá trị theo mã, theo kho, theo kho con. Đang vận chuyển tạm để chung ở đây, sau sẽ tách màn riêng."
+        description="Tra cứu tồn và giá trị theo mã, theo kho, theo ngăn Lỗi, Chờ hủy, Giữ hộ. Đang vận chuyển tạm để chung ở đây, sau sẽ tách màn riêng."
         actions={
           <Button type="button" variant="outline" size="sm" onClick={() => setFull((v) => !v)}>
             {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -251,18 +282,18 @@ export function StockLookupPage() {
           <div
             role="radiogroup"
             aria-label="Cách xem"
-            className="inline-flex rounded-md border p-0.5"
+            className="inline-flex flex-wrap rounded-md border p-0.5"
           >
-            {MODES.map((m) => (
+            {VIEWS.map((m) => (
               <button
                 key={m.value}
                 type="button"
                 role="radio"
-                aria-checked={mode === m.value}
-                onClick={() => setModeParam(m.value)}
+                aria-checked={view === m.value}
+                onClick={() => selectView(m.value)}
                 className={cn(
                   'rounded px-3 py-1 text-xs',
-                  mode === m.value
+                  view === m.value
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:bg-accent',
                 )}
@@ -337,7 +368,7 @@ export function StockLookupPage() {
             isError={isError}
             emptyMessage={emptyMessage}
             storageKey="inventory.stock-lookup.item"
-            keepFilterParams={['mode']}
+            keepFilterParams={['mode', 'sub_kind']}
             pagination={pagination}
             toolbar={toolbar}
             {...sortProps}
@@ -358,7 +389,7 @@ export function StockLookupPage() {
             isError={isError}
             emptyMessage={emptyMessage}
             storageKey="inventory.stock-lookup.sub"
-            keepFilterParams={['mode']}
+            keepFilterParams={['mode', 'sub_kind']}
             pagination={pagination}
             toolbar={toolbar}
             {...sortProps}
@@ -369,8 +400,8 @@ export function StockLookupPage() {
           <i>Thiếu so với mức</i> = mức tối thiểu trừ (dùng được + đang tới); <i>đang tới</i> chỉ
           tính hàng thường ở Đang vận chuyển và Kho cảng › Hàng về cảng, nên hàng lỗi, hàng chờ kiểm
           và hàng chờ thông quan không bù cho thiếu. Ví dụ: mức 12.000, dùng được 10.400, đang tới
-          1.000 thì còn thiếu 600. Hàng giữ hộ không tính, xem ở cách xem{' '}
-          <i>Mỗi mã, mỗi kho con một dòng</i>. <i>ĐMH đang về</i> chưa cộng vào tồn. Cột giá và giá
+          1.000 thì còn thiếu 600. Hàng giữ hộ không tính, xem ở cách xem <i>Chỉ Giữ hộ</i>. Loại mã và
+          Phân loại là của mã hàng, không phải ngăn kho. <i>ĐMH đang về</i> chưa cộng vào tồn. Cột giá và giá
           trị chỉ hiện với người có quyền xem tiền; dòng gộp nhiều công ty chỉ hiện tiền khi được
           xem tiền mọi công ty trong dòng. Xem theo kho vật lý thì sang{' '}
           <Link to={appRoutes.inventory.totalStock} className="text-primary hover:underline">
@@ -380,8 +411,8 @@ export function StockLookupPage() {
           {scrapMode && (
             <>
               {' '}
-              Đang chọn để chuyển hủy: mỗi dòng là một dòng tồn (công ty, lô, tình trạng). Tick dòng của cùng một kho con và một
-              công ty rồi bấm <b>Chuyển hủy</b>; hàng giữ hộ, hàng ở kho hệ thống, kho con Hủy và dòng tồn 0 không chọn được.
+              Đang chọn để chuyển hủy: mỗi dòng là một dòng tồn (công ty, lô, tình trạng). Tick dòng của cùng một kho, một ngăn và
+              một công ty rồi bấm <b>Chuyển hủy</b>; hàng giữ hộ, hàng ở kho hệ thống, ngăn Chờ hủy và dòng tồn 0 không chọn được.
             </>
           )}
         </TableLegend>
@@ -401,11 +432,7 @@ export function StockLookupPage() {
   )
 }
 
-function buildItemColumns(
-  canSeeValue: boolean,
-  showHeld: boolean,
-  canSeeIncoming: boolean,
-): DataTableColumn<LookupItemRow>[] {
+function buildItemColumns(canSeeValue: boolean, canSeeIncoming: boolean): DataTableColumn<LookupItemRow>[] {
   const qty = (
     key: keyof LookupItemRow & string,
     header: string,
@@ -434,12 +461,15 @@ function buildItemColumns(
       wrap: true,
       cell: (r) => r.product_name ?? '',
     },
-    { key: 'group_name', header: 'Nhóm hàng', width: 120, cell: (r) => r.group_name ?? '' },
+    //  bao-CR-810 rút gọn kho con: cột *Nhóm hàng* cũ đổi tên Phân loại, thêm Loại mã.
+    { key: 'item_role', header: 'Loại mã', width: 130, cell: (r) => <ItemRoleBadge role={r.item_role} /> },
+    { key: 'group_name', header: 'Phân loại', width: 120, cell: (r) => r.group_name ?? '' },
     { key: 'brand_name', header: 'Thương hiệu', width: 110, cell: (r) => formatBrandName(r.brand_name) },
     { key: 'unit_name', header: 'ĐVT', width: 70, cell: (r) => r.unit_name ?? '' },
     qty('usable_qty', 'Dùng được'),
     qty('defect_qty', 'Lỗi', BAD_CELL_CLASS),
-    qty('pending_qc_qty', 'Chờ kiểm'),
+    //  Chờ kiểm chỉ còn ở Kho cảng và dữ liệu chưa gộp: ẩn sẵn, bật lại ở menu Cột.
+    { ...qty('pending_qc_qty', 'Chờ kiểm'), defaultHidden: true },
     qty('transit_qty', 'Đang vận chuyển'),
     qty('port_qty', 'Kho cảng'),
     {
@@ -454,24 +484,12 @@ function buildItemColumns(
     },
     {
       key: 'scrap_qty',
-      header: 'Hủy (không tính)',
-      headerContent: <TwoLineHeader label="Hủy" note="không tính" />,
+      header: 'Chờ hủy (không tính)',
+      headerContent: <TwoLineHeader label="Chờ hủy" note="không tính" />,
       width: 100,
       align: 'right',
       cell: (r) => <QtyCell value={r.scrap_qty} className={OFF_CELL_CLASS} />,
     },
-    ...(showHeld
-      ? [
-          {
-            key: 'held_qty',
-            header: 'Giữ hộ (không tính)',
-            headerContent: <TwoLineHeader label="Giữ hộ" note="không tính" />,
-            width: 100,
-            align: 'right',
-            cell: (r) => <QtyCell value={r.held_qty} className={OFF_CELL_CLASS} />,
-          } satisfies DataTableColumn<LookupItemRow>,
-        ]
-      : []),
     {
       key: 'incoming_qty',
       header: 'ĐMH đang về (chưa tính)',
@@ -514,12 +532,15 @@ function buildItemColumns(
   return centerHeaders(cols)
 }
 
-/** Nhãn loại của dòng kho con: kho hệ thống ghi *có tính*, Hủy / Giữ hộ ghi *không tính*. */
+/**
+ * Ô *Ngăn* của dòng theo kho (bản phác 16/12 khung 2): kho vật lý chỉ bốn giá trị Dùng được, Lỗi, Chờ hủy, Giữ hộ (theo loại,
+ * không theo tên ngăn cũ như *Bao bì*); kho hệ thống ghi tên ngăn của nó (*Hàng về cảng*).
+ */
 function SubRowKindBadge({ row }: { row: LookupSubRow }) {
-  if (row.site_kind === 'port') return <SubKindBadge kind="system">Kho cảng, có tính</SubKindBadge>
-  if (row.site_kind === 'transit')
-    return <SubKindBadge kind="system">Đang vận chuyển, có tính</SubKindBadge>
-  return <SubKindBadge kind={row.sub_kind} long />
+  if (row.site_kind === 'port' || row.site_kind === 'transit') {
+    return <SubKindBadge kind="system">{row.sub_name || (row.site_kind === 'port' ? 'Kho cảng' : 'Đang vận chuyển')}</SubKindBadge>
+  }
+  return <SubKindBadge kind={row.sub_kind}>{subKindStyle(row.sub_kind) ? undefined : row.sub_name}</SubKindBadge>
 }
 
 function buildSubColumns(canSeeValue: boolean): DataTableColumn<LookupSubRow>[] {
@@ -547,9 +568,10 @@ function buildSubColumns(canSeeValue: boolean): DataTableColumn<LookupSubRow>[] 
       wrap: true,
       cell: (r) => r.product_name ?? '',
     },
+    { key: 'item_role', header: 'Loại mã', width: 130, cell: (r) => <ItemRoleBadge role={r.item_role} /> },
     { key: 'site_name', header: 'Kho', width: 150, cell: (r) => r.site_name ?? '' },
-    { key: 'sub_name', header: 'Kho con', width: 130, cell: (r) => r.sub_name ?? '' },
-    { key: 'sub_kind', header: 'Loại', width: 170, cell: (r) => <SubRowKindBadge row={r} /> },
+    //  Cột *Kho con* và *Loại* cũ gộp thành một cột Ngăn (bản phác 16/12 khung 2).
+    { key: 'sub_kind', header: 'Ngăn', width: 140, cell: (r) => <SubRowKindBadge row={r} /> },
     { key: 'unit_name', header: 'ĐVT', width: 70, cell: (r) => r.unit_name ?? '' },
     {
       key: 'qty',

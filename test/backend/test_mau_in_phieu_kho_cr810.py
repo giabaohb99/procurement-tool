@@ -125,7 +125,7 @@ def test_dau_trang_cong_ty_cua_phieu_khong_co_thuong_hieu(penv, client_as):  # n
     assert not any("brand" in key for key in (*data["company"], *data["doc"]))     # đầu trang không có thương hiệu
     assert data["has_brand_change"] is False and "brand_label" not in data["sheets"][0]["columns"]
     sheet = data["sheets"][0]
-    assert sheet["title"] == "PHIẾU ĐỀ NGHỊ XUẤT KHO" and data["from_label"] == "Nhà máy thử › " + env.nms["NM1"].name
+    assert sheet["title"] == "PHIẾU ĐỀ NGHỊ XUẤT KHO" and data["from_label"] == "Nhà máy thử"   # plan 261216: ngăn Dùng được in bằng tên kho vật lý
     assert _cells(sheet)["receiver"]["name"] == "Anh Tư" and _cells(sheet)["receiver"]["signature"] == ""
 
 
@@ -201,7 +201,7 @@ def test_bo_hai_to_ban_di_duong_roi_ban_luu_o_thu_kho_la_nguoi_bam(penv, client_
     assert (D(str(line["qty"])), D(str(line["usable_qty"])), D(str(line["defect_qty"])), D(str(line["diff_qty"]))) == (5, 4, 0, 1)
     assert line["shortage_action_label"] == "Hao hụt" and D(str(line["amount"])) == 40
     assert "nhận: " in receipt["related_line"] and "hao hụt: " in receipt["related_line"]
-    assert receipt["to_label"].startswith("Kho thương mại › ")
+    assert receipt["to_label"] == "Kho thương mại"          # plan 261216: ngăn Dùng được in bằng tên kho vật lý
     #  In từ phiếu nhận: chỉ tờ phiếu nhập của chính nó, liên kết về phiếu gửi.
     rec_id = next(d["id"] for d in boss.get(f"/api/stock/docs/{data['id']}").json()["data"]["transit"]["followups"]
                   if d["doc_type"] == 3)
@@ -340,7 +340,7 @@ def test_mau_5_kho_nhan_lay_tu_phieu_nhap_mua_noi_bo_tro_ve(penv, client_as):  #
     purchase = make_doc(env, 1, "NHAP_MUA_NB", [{"qty": "2", "unit_cost": "15"}], warehouse_id=env.tms["TM1"].id,
                         company_id=env.company_b.id, source_type=7, source_id=sale.id)
     assert post(env, purchase).posted
-    assert _print(boss, sale.id)["sheets"][0]["to_label"] == "Kho thương mại › " + env.tms["TM1"].name
+    assert _print(boss, sale.id)["sheets"][0]["to_label"] == "Kho thương mại"   # plan 261216: ngăn Dùng được in bằng tên kho vật lý
 
 
 # ── Lượt soát 15/12 (Agent 5 bấm trên máy chủ, rà độc lập phần in) ────────────────────────────────────────────────
@@ -361,7 +361,7 @@ def test_phieu_nhap_mau_2_nhap_tai_kho_o_to_label(penv, client_as):  # noqa: F81
     doc = make_doc(env, 1, "NHAP_KHAC", [{"qty": "5", "unit_cost": "10"}], warehouse_id=env.nms["NM1"].id)
     assert post(env, doc).posted
     data = _print(client_as(_boss(env)), doc.id)
-    label = "Nhà máy thử › " + env.nms["NM1"].name
+    label = "Nhà máy thử"                                    # plan 261216: ngăn Dùng được in bằng tên kho vật lý
     assert data["template"] == 2 and data["to_label"] == label and data["sheets"][0]["to_label"] == label
     assert data["value_toggle"]["default_on"] is True and data["doc"]["is_cancelled"] is False
 

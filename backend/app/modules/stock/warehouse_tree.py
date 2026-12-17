@@ -180,43 +180,131 @@ def warehouse_type_label(wtype: int) -> str:
         return ""
 
 
-def default_receiving_sub(db: Session, site_id: int, item_group_id: int | None, *, product=None) -> Warehouse | None:
-    """Kho con nhận mặc định của một mã ở một kho vật lý (plan mục 4 C4, luật nhận theo ĐMH): kho con nhận phân loại hàng của mã
-    (`tab_warehouse_item_group`, chỉ kho con Dùng được), nhiều kho con thì kho đứng trước (`sort_order`, mã). Có `product` thì
-    thêm hai bậc trước khi lùi (bấm thử phần A: mã bao bì chưa gắn `item_group_id` bị gợi ý kho con Nguyên liệu): phân loại tra
-    theo chữ `item_group` của mã
-    (trùng tên phân loại), rồi kho con *Dùng được* đang có tồn của mã. Không khớp gì thì kho con *Dùng được* đầu tiên. Kho vật lý
-    không có kho con Dùng được thì None. Chỉ tính kho con đang dùng.
+def _active_subs(db: Session, site_id: int, kind: int) -> list[Warehouse]:
+    return sorted(db.query(Warehouse).filter(Warehouse.parent_id == site_id, Warehouse.level == int(WarehouseLevel.SUB),
+                                             Warehouse.is_active.is_(True), Warehouse.sub_kind == int(kind)).all(),
+                  key=_sort_key)
 
-    Giới hạn đã biết (bản rà lại phần A, K4): bậc *đang có tồn* tự củng cố lựa chọn cũ; mã từng nhận nhầm kho con vẫn được gợi ý
-    kho con đó. Sửa gốc là gắn phân loại cho mã."""
-    from sqlalchemy import func
 
-    from app.modules.catalog.model import ItemGroup, WarehouseItemGroup
+def usable_sub_of(db: Session, site_id: int) -> Warehouse | None:
+    """Ngăn Dùng được đang dùng của một kho vật lý (plan 261216 rút gọn kho con mục 3.1): chỗ giữ tồn dùng được, mọi loại mã nằm
+    chung. Nhiều ngăn (DB chưa gộp) thì ngăn đứng trước (`sort_order`, mã); không có thì None. Mọi chỗ cần *kho con Dùng được*
+    gọi hàm này."""
+    subs = _active_subs(db, site_id, int(SubWarehouseKind.USABLE))
+    return subs[0] if subs else None
 
-    subs = sorted(db.query(Warehouse).filter(Warehouse.parent_id == site_id, Warehouse.level == int(WarehouseLevel.SUB),
-                                             Warehouse.is_active.is_(True)).all(), key=_sort_key)
-    usable = [s for s in subs if int(s.sub_kind or 0) == int(SubWarehouseKind.USABLE)]
-    group_id = item_group_id
-    if not group_id and product is not None and (product.item_group or "").strip():
-        group_id = db.query(ItemGroup.id).filter(func.lower(ItemGroup.name) == product.item_group.strip().lower()).scalar()
-    if group_id and usable:
-        #  Plan 261216 mục 7 điểm 6: chỉ kho con Dùng được (màn 4 khai được phân loại cho cả kho con Lỗi, Hủy).
-        mapped = {wid for (wid,) in db.query(WarehouseItemGroup.warehouse_id).filter(
-            WarehouseItemGroup.item_group_id == group_id, WarehouseItemGroup.warehouse_id.in_([s.id for s in usable]))}
-        found = next((s for s in usable if s.id in mapped), None)
-        if found is not None:
-            return found
-    if product is not None and usable:
-        from .model import StockBalance
 
-        holding = {wid for (wid,) in db.query(StockBalance.warehouse_id).filter(
-            StockBalance.product_id == product.id, StockBalance.qty > 0,
-            StockBalance.warehouse_id.in_([s.id for s in usable]))}
-        found = next((s for s in usable if s.id in holding), None)
-        if found is not None:
-            return found
-    return usable[0] if usable else None
+_MERGEABLE_KINDS = (int(SubWarehouseKind.USABLE), int(SubWarehouseKind.PENDING_QC))
+
+
+def mergeable_site_of(db: Session, warehouse: Warehouse | None) -> Warehouse | None:
+    """Kho vật lý thường chứa `warehouse` khi nó là ngăn Dùng được hoặc Chờ kiểm (ngăn có thể bị gộp); còn lại None."""
+    from app.core.stock_codes import SYSTEM_SITE_TYPES
+
+    if warehouse is None or int(warehouse.level if warehouse.level is not None else WarehouseLevel.SUB) != int(WarehouseLevel.SUB):
+        return None
+    if int(warehouse.sub_kind or 0) not in _MERGEABLE_KINDS:
+        return None
+    site = parent_site(db, warehouse)
+    if site is None or int(site.warehouse_type or 0) in SYSTEM_SITE_TYPES:
+        return None
+    return site
+
+
+def resolve_active_sub(db: Session, warehouse: Warehouse | None) -> Warehouse | None:
+    """Kho thật phải dùng thay cho một kho đọc theo mã cũ (plan 261216 rút gọn kho con mục 3.1).
+
+    Ngăn Dùng được hoặc Chờ kiểm **đã tắt** của một kho vật lý thường → ngăn Dùng được đang dùng của cùng kho vật lý (ngăn giữ sau
+    lần gộp). Kho khác (đang dùng, ngăn Lỗi, Hủy, Giữ hộ, kho vật lý, kho hệ thống, kho cũ chưa xếp) trả chính nó. Kho vật lý
+    không có ngăn Dùng được đang dùng thì cũng trả chính nó (để luật 3 báo *ngưng dùng* như cũ)."""
+    if warehouse is None or warehouse.is_active:
+        return warehouse
+    site = mergeable_site_of(db, warehouse)
+    if site is None:
+        return warehouse
+    return usable_sub_of(db, site.id) or warehouse
+
+
+def resolve_active_sub_id(db: Session, warehouse_id: int | None) -> int | None:
+    """`resolve_active_sub` theo id; id rỗng hoặc không có kho trả nguyên."""
+    if not warehouse_id:
+        return warehouse_id
+    resolved = resolve_active_sub(db, db.get(Warehouse, warehouse_id))
+    return resolved.id if resolved is not None else warehouse_id
+
+
+def plan_merge_group(warehouse: Warehouse | None, site: Warehouse | None, siblings: list[Warehouse]) -> tuple[set[int], int | None]:
+    """Phần tính thuần của `merged_sub_ids`: (tập ngăn đã gộp, id ngăn giữ) từ kho, kho vật lý thường chứa nó (đã lọc bằng
+    `mergeable_site_of`, None nếu không gộp được) và mọi kho con của kho vật lý đó. Không đọc DB (nơi cần đọc có khóa tự nạp)."""
+    if warehouse is None:
+        return set(), None
+    if site is None:
+        return {warehouse.id}, warehouse.id
+    usable = sorted((w for w in siblings if w.is_active and int(w.sub_kind or 0) == int(SubWarehouseKind.USABLE)), key=_sort_key)
+    if not usable:
+        return {warehouse.id}, warehouse.id
+    keep = usable[0]
+    if warehouse.is_active and warehouse.id != keep.id:
+        return {warehouse.id}, warehouse.id          # ngăn chưa gộp (DB chưa chạy script): giữ riêng
+    inactive = {w.id for w in siblings if not w.is_active and int(w.sub_kind or 0) in _MERGEABLE_KINDS}
+    return {keep.id} | inactive, keep.id
+
+
+def merged_sub_ids(db: Session, warehouse_id: int | None) -> set[int]:
+    """Tập id các ngăn đã gộp với kho `warehouse_id` (plan 261216 rút gọn kho con mục 3.1, 3.9): ngăn giữ cộng mọi ngăn Dùng được,
+    Chờ kiểm **đã tắt** của cùng kho vật lý thường. Kho khác trả {chính nó}. Dùng ở sửa giá ĐMH khi phiếu nhập cũ trỏ ngăn thừa."""
+    if not warehouse_id:
+        return set()
+    warehouse = db.get(Warehouse, warehouse_id)
+    if warehouse is None:
+        return {warehouse_id}
+    site = mergeable_site_of(db, warehouse)
+    siblings = db.query(Warehouse).filter(Warehouse.parent_id == site.id, Warehouse.level == int(WarehouseLevel.SUB)).all() \
+        if site is not None else []
+    return plan_merge_group(warehouse, site, siblings)[0]
+
+
+def split_alias(text: str | None) -> list[str]:
+    """Các tên gọi khác của một kho (`tab_warehouse.alias`, cách nhau dấu phẩy), bỏ khoảng trắng và phần trống."""
+    return [part.strip() for part in (text or "").split(",") if part.strip()]
+
+
+def warehouse_lookup_order(db: Session) -> list[tuple[Warehouse, Warehouse]]:
+    """Thứ tự tra kho theo tên (plan 261216 rút gọn kho con mục 3.2): danh sách (kho, kho thật phải dùng).
+
+    Kho đang dùng đứng trước, rồi id nhỏ (cùng luật tra tên cũ). Ngăn Dùng được, Chờ kiểm đã gộp (đã tắt, kho vật lý còn ngăn Dùng
+    được đang dùng) tính như kho đang dùng và trả ngăn giữ CỦA ĐÚNG kho vật lý đó, nên tên cũ (của ngăn thừa, hay tên cũ của ngăn
+    giữ trong `alias`) vẫn ra đúng kho vật lý như trước lần gộp. Đọc cả bảng một lần (bảng nhỏ)."""
+    from app.core.stock_codes import SYSTEM_SITE_TYPES
+
+    rows = db.query(Warehouse).all()
+    by_id = {w.id: w for w in rows}
+    keep_of: dict[int, Warehouse] = {}
+    for site_id in {w.parent_id for w in rows if w.parent_id}:
+        site = by_id.get(site_id)
+        if site is None or int(site.level or 0) != int(WarehouseLevel.SITE) or int(site.warehouse_type or 0) in SYSTEM_SITE_TYPES:
+            continue
+        usable = sorted((w for w in rows if w.parent_id == site_id and w.is_active
+                         and int(w.sub_kind or 0) == int(SubWarehouseKind.USABLE)), key=_sort_key)
+        if usable:
+            keep_of[site_id] = usable[0]
+    out = []
+    for w in rows:
+        target = w
+        if (not w.is_active and int(w.level if w.level is not None else WarehouseLevel.SUB) == int(WarehouseLevel.SUB)
+                and int(w.sub_kind or 0) in _MERGEABLE_KINDS and w.parent_id in keep_of):
+            target = keep_of[w.parent_id]
+        out.append((w, target))
+    out.sort(key=lambda pair: (0 if pair[0].is_active or pair[1] is not pair[0] else 1, pair[0].id))
+    return out
+
+
+def default_receiving_sub(db: Session, site_id: int, item_group_id: int | None = None, *, product=None) -> Warehouse | None:
+    """Kho con nhận mặc định của một mã ở một kho vật lý: ngăn Dùng được đang dùng (`usable_sub_of`). Plan 261216 rút gọn kho con
+    mục 3.1 bỏ ba bậc cũ (phân loại hàng khai ở kho con, tra theo chữ phân loại, ngăn đang có tồn); hai tham số `item_group_id`,
+    `product` giữ để script cũ (`kho_doi_ton_chua_thuong_hieu.py`) khỏi sửa, không còn đọc."""
+    del item_group_id, product
+    return usable_sub_of(db, site_id)
 
 
 # ── Nhập kho tự xếp vào kho con (plan 261216 mục 2.2, 7 điểm 6) ──────────────────────────────────────────────────────────
@@ -245,19 +333,24 @@ def receipt_route_kind(condition: int | None, owner_type: int | None = 1) -> int
 
 
 def route_receipt_line(db: Session, site_id: int, product, condition: int | None, owner_type: int | None = 1) -> Warehouse:
-    """Kho con nhận một dòng nhập ở kho vật lý `site_id` (plan 261216 mục 2.2). MỌI lối nhập gọi đúng hàm này; khi có bảng điều
-    kiện tự khai thì chỉ sửa ở đây.
+    """Kho con nhận một dòng nhập ở kho vật lý `site_id` (plan 261216 rút gọn kho con mục 3.1). MỌI lối nhập gọi đúng hàm này.
 
-    Chủ hàng khác → kho con Giữ hộ đầu tiên (luật 31). Tình trạng Lỗi → kho con Lỗi đầu tiên; Chờ kiểm (cả Thu hồi) → kho con Chờ
-    kiểm đầu tiên. Bình thường → `default_receiving_sub` (phân loại hàng khai ở kho con Dùng được, rồi kho con Dùng được đang có
-    tồn của mã, rồi kho con Dùng được đầu tiên). Không bao giờ trả kho con Hủy. Thiếu kho con cần: 400 *Kho X chưa có kho con Lỗi*.
+    Chủ hàng khác → ngăn Giữ hộ đầu tiên (luật 31). Tình trạng Lỗi → ngăn Lỗi đầu tiên. Chờ kiểm (cả Thu hồi) → ngăn Chờ kiểm
+    đang dùng nếu kho còn ngăn đó, không có thì vào ngăn Dùng được (máy ghi tình trạng thường). Bình thường → ngăn Dùng được
+    (`usable_sub_of`), mọi loại mã vào chung một ngăn. Không bao giờ trả ngăn Hủy. Thiếu ngăn cần: 400 *Kho X chưa có kho con Lỗi*.
+    `product` giữ trong chữ ký cho các lối gọi cũ, không còn đọc.
     """
     from fastapi import HTTPException
 
+    del product
     kind = receipt_route_kind(condition, owner_type)
     if kind == int(SubWarehouseKind.USABLE):
-        group_id = getattr(product, "item_group_id", None) if product is not None else None
-        sub = default_receiving_sub(db, site_id, group_id, product=product)
+        sub = usable_sub_of(db, site_id)
+    elif kind == int(SubWarehouseKind.PENDING_QC):
+        sub = sub_of_kind(db, site_id, kind)
+        if sub is None:
+            sub = usable_sub_of(db, site_id)
+            kind = int(SubWarehouseKind.USABLE) if sub is None else kind
     else:
         sub = sub_of_kind(db, site_id, kind)
     if sub is None:
@@ -318,9 +411,7 @@ def first_transit_sub(db: Session) -> Warehouse | None:
 
 def sub_of_kind(db: Session, site_id: int, kind: int) -> Warehouse | None:
     """Kho con đầu (theo thứ tự) đang dùng của một kho vật lý có loại `kind` (Lỗi, Chờ kiểm, Giữ hộ, Hủy)."""
-    subs = sorted(db.query(Warehouse).filter(Warehouse.parent_id == site_id, Warehouse.level == int(WarehouseLevel.SUB),
-                                             Warehouse.is_active.is_(True), Warehouse.sub_kind == int(kind)).all(),
-                  key=_sort_key)
+    subs = _active_subs(db, site_id, kind)
     return subs[0] if subs else None
 
 
@@ -352,10 +443,10 @@ def purchase_receipt_block(w: Warehouse, get_parent) -> str:
 
 def purchase_receipt_message(block: str, label: str) -> str:
     """Câu báo cho `purchase_receipt_block`; `label` là *Kho vật lý › Kho con*."""
-    tail = "chọn kho Dùng được, Chờ kiểm hoặc Lỗi của một kho vật lý"
+    tail = "chọn kho vật lý hoặc ngăn Lỗi của kho vật lý"
     return {
         NO_PURCHASE_INACTIVE: f"Kho {label} đã ngưng dùng hoặc là kho nhóm: không nhận hàng mua; {tail}",
         NO_PURCHASE_TOTAL: f"Kho {label} là Kho tổng (chỉ cộng số): không nhận hàng mua; {tail}",
         NO_PURCHASE_TRANSIT: f"Kho {label} thuộc kho hệ thống Đang vận chuyển: không nhận hàng mua vào đây; {tail}",
-        NO_PURCHASE_KIND: f"Kho {label} là kho Giữ hộ hoặc Hủy: không nhận hàng mua; {tail}",
+        NO_PURCHASE_KIND: f"Kho {label} là kho Giữ hộ hoặc Chờ hủy: không nhận hàng mua; {tail}",
     }.get(block, "")

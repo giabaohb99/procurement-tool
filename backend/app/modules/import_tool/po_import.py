@@ -13,7 +13,7 @@ from sqlalchemy import inspect as sa_inspect
 
 from app.core.status_codes import PO_PROGRESS_STATUS
 from app.core.stock_codes import ReceiptDeltaCause
-from app.modules.catalog.model import ItemGroup, Unit, Warehouse
+from app.modules.catalog.model import ItemGroup, Unit
 from app.modules.company.model import Company
 from app.modules.department.service import sync_department_ref
 from app.modules.employee.service import sync_employee_ref
@@ -33,6 +33,24 @@ from .survey_import import _b, _cell, _d, _fit, _n, _ncode, _persist, _s, _vat
 
 HEADER_ROW = 4
 DATA_START = 5
+
+
+def build_warehouse_map(db) -> dict[str, str]:
+    """Bảng tra kho của tệp nhập: chữ đã chuẩn hóa (mã, tên, tên cũ trong `alias`) ra mã kho thật.
+
+    Ngăn Dùng được, Chờ kiểm đã gộp ra mã ngăn giữ của đúng kho vật lý đó (plan 261216 rút gọn kho con mục 3.2). Mã trước; tên theo
+    thứ tự tra chung (`warehouse_lookup_order`: kho đang dùng, rồi id nhỏ), trùng tên thì kho đứng trước thắng."""
+    from app.modules.stock.warehouse_tree import split_alias, warehouse_lookup_order
+
+    wh_map: dict[str, str] = {}
+    order = warehouse_lookup_order(db)
+    for w, target in order:
+        wh_map[_ncode(w.code)] = target.code
+    for w, target in order:
+        for text in [w.name or ""] + split_alias(w.alias):
+            if text.strip():
+                wh_map.setdefault(_ncode(text), target.code)
+    return wh_map
 
 
 def _scode(v) -> str:
@@ -93,10 +111,7 @@ def run(db, batch: ImportBatch, wb, apply: bool, default_nspt: str = "") -> None
 
     ig_map = {_ncode(g.name): g.name for g in db.query(ItemGroup).all()}
     unit_map = {_ncode(u.name): u.name for u in db.query(Unit).all()}
-    wh_map: dict = {}
-    for w in db.query(Warehouse).all():
-        wh_map[_ncode(w.code)] = w.code
-        wh_map[_ncode(w.name)] = w.code
+    wh_map = build_warehouse_map(db)
     comp_map: dict = {}
     for c in db.query(Company).all():
         comp_map[_ncode(c.code)] = c.id

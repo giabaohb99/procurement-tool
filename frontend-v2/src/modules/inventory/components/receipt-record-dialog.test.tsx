@@ -269,7 +269,8 @@ describe('ReceiptRecordDialog at a physical site', () => {
     renderDialog(atSite(), vi.fn(), [SITE])
     expect(screen.getByRole('combobox', { name: 'Kho nhận' })).toHaveTextContent('Dego Cần Thơ')
     expect(screen.getByRole('combobox', { name: 'Tình trạng' })).toHaveTextContent('Dùng được')
-    expect(screen.getByText('Bao bì')).toBeInTheDocument()
+    //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 4): ngăn Dùng được ghi tên kho.
+    expect(screen.getByText('Kho Dego Cần Thơ')).toBeInTheDocument()
     //  Ô Tình trạng thay nút cũ: kho vật lý không có nút *Nhận vào kho lỗi*.
     expect(screen.queryByRole('button', { name: /Nhận vào kho lỗi/ })).toBeNull()
 
@@ -283,14 +284,22 @@ describe('ReceiptRecordDialog at a physical site', () => {
   })
 
   it('blocks sending when the site has no sub for the chosen condition, with the reason at the field', async () => {
-    const noQc = { ...SITE, subs: SITE.subs?.filter((w) => w.sub_kind !== 2) }
-    renderDialog(atSite(), vi.fn(), [noQc])
+    const noDefect = { ...SITE, subs: SITE.subs?.filter((w) => w.sub_kind !== 3) }
+    renderDialog(atSite(), vi.fn(), [noDefect])
     await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'Chờ kiểm' }))
-    expect(screen.getAllByText(/Dego Cần Thơ chưa có kho con Chờ kiểm/).length).toBeGreaterThan(0)
+    await userEvent.click(await screen.findByRole('option', { name: 'Lỗi' }))
+    expect(screen.getAllByText(/Dego Cần Thơ chưa có kho con Lỗi/).length).toBeGreaterThan(0)
     await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('chưa có kho con Chờ kiểm')
+    expect(await screen.findByRole('alert')).toHaveTextContent('chưa có kho con Lỗi')
     expect(apiPost).not.toHaveBeenCalled()
+  })
+
+  //  bao-CR-810 rút gọn kho con: ô Tình trạng chỉ còn Dùng được và Lỗi.
+  it('offers only Dùng được and Lỗi in the condition select', async () => {
+    renderDialog(atSite(), vi.fn(), [SITE])
+    await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng' }))
+    const options = (await screen.findAllByRole('option')).map((option) => option.textContent)
+    expect(options).toEqual(['Dùng được', 'Lỗi'])
   })
 
   it('asks the factor by the ledger flag of the target sub, not by the old flag of the site', () => {
@@ -356,8 +365,8 @@ describe('ReceiptRecordDialog asking the server which sub (receipt-route)', () =
     ])
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'Chờ kiểm' }))
-    await waitFor(() => expect(routeCalls().at(-1)?.[1]).toMatchObject({ lines: [{ product_id: 7, condition: 4, owner_type: 1 }] }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Lỗi' }))
+    await waitFor(() => expect(routeCalls().at(-1)?.[1]).toMatchObject({ lines: [{ product_id: 7, condition: 2, owner_type: 1 }] }))
   })
 
   it('asks the factor by the ledger flag the server sent for the picked sub', async () => {

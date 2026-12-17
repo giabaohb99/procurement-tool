@@ -567,7 +567,7 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
     from_scrap = doc_service.needs_scrap_cancel(db, doc)
     if from_scrap and not (user_has_permission(db, user, "stock_scrap", "cancel") and get_scoped(
             db, StockDoc, "stock_scrap", doc.id, user, get_perm_profile(db, user), "cancel") is not None):
-        raise HTTPException(403, "Phiếu đã đưa hàng vào kho Hủy; chỉ người có quyền hủy phiếu chuyển hủy mới hủy được")
+        raise HTTPException(403, "Phiếu đã đưa hàng vào kho Chờ hủy; chỉ người có quyền hủy phiếu chuyển hủy mới hủy được")
     actor_id = user.id           # trước commit (bản rà phần A, C1)
     group_ids = receipt_split_service.group_doc_ids(db, doc)
     db.commit()
@@ -579,7 +579,7 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
     db.commit()
     po_receipt_sync.after_doc_saved(db, po_receipt_sync.doc_po_ids(db, group_ids), user.id)   # bao-CR-810: ĐMH trừ lại
     approval_bridge.close_review(db, doc_id, data.reason, actor_id)     # phase-02 mục 12.4: phiên đang chạy đóng bằng hàm hệ thống
-    text = f"Hủy phiếu bằng phiếu hủy {reversal_no}" + (", đưa hàng ra khỏi kho Hủy" if from_scrap else "")
+    text = f"Hủy phiếu bằng phiếu hủy {reversal_no}" + (", đưa hàng ra khỏi kho Chờ hủy" if from_scrap else "")
     record(db, user.id, ENTITY, doc_id, "cancel", f"{text}: {data.reason}", doc_code=code)
     for member_id in group_ids:
         if member_id != doc_id:
@@ -597,12 +597,14 @@ def cancel_stock_doc(doc_id: int, data: StockDocCancel, background_tasks: Backgr
 def route_receipt_lines(data: ReceiptRouteIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
     """Kho con máy sẽ đưa từng dòng nhập vào, khi phiếu nhập đặt ở kho vật lý (plan 261216 mục 2.2). Không ghi gì.
 
-    Quyền `stock_doc.create` (màn lập phiếu dùng để điền cột *Vào kho con* trước khi lưu). Vào `ReceiptRouteIn {site_id, lines:
-    [{product_id, condition, owner_type}]}`; ra danh sách `ReceiptRouteLineOut` cùng thứ tự dòng gửi lên: `warehouse_id`, tên,
-    `sub_kind`, `uses_stock_ledger`; dòng không xếp được (kho vật lý thiếu kho con Lỗi / Chờ kiểm / Giữ hộ / Dùng được, mã không
+    Quyền `stock_doc.create` (màn lập phiếu dùng để điền cột chỉ xem *Loại mã* và dòng gom trước khi lưu). Vào `ReceiptRouteIn
+    {site_id, lines: [{product_id, condition, owner_type}]}`; ra danh sách `ReceiptRouteLineOut` cùng thứ tự dòng gửi lên:
+    `warehouse_id`, tên, `sub_kind`, `uses_stock_ledger`, cùng `item_role`, `item_role_label`, `item_group` của mã (plan 261216
+    rút gọn kho con mục 3.2: dòng dùng được mọi loại mã vào một ngăn); dòng không xếp được (kho vật lý thiếu kho con Lỗi / Chờ kiểm / Giữ hộ / Dùng được, mã không
     có) mang `error`, các ô kho null. `site_id` không phải kho vật lý (cấp 1, không phải Đang vận chuyển): 400. Phạm vi: grant
     rộng theo `company_id` (không gửi thì công ty của kho vật lý), grant *của mình* chỉ kho mình được giao; ngoài: 403.
     """
+    from app.core.product_codes import ITEM_ROLE_LABELS, ItemRole
     from app.modules.catalog.model import Warehouse
     from app.modules.product.model import Product
 
@@ -623,6 +625,13 @@ def route_receipt_lines(data: ReceiptRouteIn, db: Session = Depends(get_db), use
     for index, line in enumerate(data.lines):
         row = {"index": index, "product_id": line.product_id}
         product = products.get(line.product_id)
+        if product is not None:
+            role = int(product.item_role or 0)
+            try:
+                role_label = ITEM_ROLE_LABELS.get(ItemRole(role), "")
+            except ValueError:
+                role_label = ""
+            row.update({"item_role": role, "item_role_label": role_label, "item_group": (product.item_group or "").strip()})
         if product is None:
             out.append({**row, "error": "Mã hàng không tồn tại"})
             continue

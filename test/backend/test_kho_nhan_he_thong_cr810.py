@@ -90,7 +90,7 @@ def test_dong_bo_dmh_vao_kho_con_huy_nam_lai_kem_loi(env):  # noqa: F811
     receipt_delta.capture(env.db, po, before, 7, ReceiptDeltaCause.PO_SAVE)
     env.db.commit()
     errors = po_receipt_sync.sync_po(env.db, po.id, 7)
-    assert errors and "Giữ hộ hoặc Hủy" in errors[0], errors
+    assert errors and "Giữ hộ hoặc Chờ hủy" in errors[0], errors
     env.db.expire_all()
     assert not env.db.query(StockDoc).filter(StockDoc.source_id == po.id,
                                              StockDoc.status == int(StockDocStatus.POSTED)).count()

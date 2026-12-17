@@ -173,13 +173,23 @@ def list_site_names(db: Session, warehouse_ids) -> dict[int, str]:
 
 def warehouse_labels(db: Session, warehouse_ids) -> dict[int, str]:
     """Tên kho dùng trong câu báo (L7 chạy thử 14/12): kho con của kho vật lý ghi *Kho vật lý › Kho con* (*Kho Lab Dego › Hủy*), vì
-    một công ty có hàng chục kho con cùng tên Hủy, Lỗi, Chờ kiểm. Kho khác giữ tên (luật ở `list_site_names`)."""
+    một công ty có hàng chục kho con cùng tên Hủy, Lỗi. Ngăn Dùng được của kho vật lý thường ghi **tên kho vật lý** (*Dego Cần
+    Thơ*, plan 261216 rút gọn kho con mục 3.4): người dùng gọi đó là tồn của kho. Kho khác giữ tên (luật ở `list_site_names`)."""
+    from app.core.stock_codes import SubWarehouseKind
+
     ids = {i for i in warehouse_ids if i}
     if not ids:
         return {}
     sites = list_site_names(db, ids)
-    return {wid: f"{sites[wid]} › {name}" if wid in sites else name
-            for wid, name in db.query(Warehouse.id, Warehouse.name).filter(Warehouse.id.in_(ids)).all()}
+    out = {}
+    for wid, name, kind in db.query(Warehouse.id, Warehouse.name, Warehouse.sub_kind).filter(Warehouse.id.in_(ids)).all():
+        if wid not in sites:
+            out[wid] = name
+        elif int(kind or 0) == int(SubWarehouseKind.USABLE):
+            out[wid] = sites[wid]
+        else:
+            out[wid] = f"{sites[wid]} › {name}"
+    return out
 
 
 def warehouse_label(db: Session, warehouse) -> str:

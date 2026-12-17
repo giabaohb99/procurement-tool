@@ -133,7 +133,7 @@ describe('screen 8 lookup rows as scrap picks', () => {
   it('blocks system, scrap and held rows, rows without keys, and zero stock', () => {
     expect(getLookupScrapBlock(LOOKUP)).toBeNull()
     expect(getLookupScrapBlock({ ...LOOKUP, site_kind: 'transit' })).toMatch(/kho hệ thống/)
-    expect(getLookupScrapBlock({ ...LOOKUP, sub_kind: 5 })).toMatch(/Hủy/)
+    expect(getLookupScrapBlock({ ...LOOKUP, sub_kind: 5 })).toMatch(/ngăn Chờ hủy/)
     expect(getLookupScrapBlock({ ...LOOKUP, sub_kind: 4 })).toMatch(/giữ hộ/)
     expect(getLookupScrapBlock({ ...LOOKUP, owner_type: undefined })).toMatch(/dòng tồn/)
     expect(getLookupScrapBlock({ ...LOOKUP, sub_id: null })).toMatch(/dòng tồn/)

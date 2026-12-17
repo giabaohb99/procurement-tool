@@ -675,13 +675,14 @@ describe('StockDocDetailPage opened from the move-between-subs dialog (L6)', () 
     renderNew(DIALOG_LINK)
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Loại nhập xuất' })).toHaveTextContent('Xử lý xong'))
     expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent('Lỗi')
-    expect(screen.getByRole('combobox', { name: 'Kho đến' })).toHaveTextContent('Nguyên liệu')
+    //  bao-CR-810 rút gọn kho con: ngăn Dùng được duy nhất của kho ghi bằng tên kho.
+    expect(screen.getByRole('combobox', { name: 'Kho đến' })).toHaveTextContent(/^Dego Cần Thơ$/)
     expect(screen.getAllByText(/NL0001/).length).toBeGreaterThan(0)
   })
 
   it('leaves the reason empty for an unknown code instead of guessing', async () => {
     renderNew(DIALOG_LINK.replace('XU_LY_XONG', 'KHONG_CO'))
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho đến' })).toHaveTextContent('Nguyên liệu'))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho đến' })).toHaveTextContent(/^Dego Cần Thơ$/))
     expect(screen.getByRole('combobox', { name: 'Loại nhập xuất' })).not.toHaveTextContent('Xử lý xong')
   })
 })
@@ -1207,9 +1208,10 @@ describe('StockDocDetailPage, Lưu và xác nhận for defect moves inside one s
       return Promise.resolve({ total: 0, items: [] })
     })
   }
-  async function optionTexts(label: string) {
+  //  `ready`: chữ của ô khi danh mục kho đã về (ngăn Dùng được duy nhất ghi tên kho, không có dấu ›).
+  async function optionTexts(label: string, ready: RegExp = /›/) {
     const box = screen.getByRole('combobox', { name: label })
-    await waitFor(() => expect(box).toHaveTextContent(/›/))
+    await waitFor(() => expect(box).toHaveTextContent(ready))
     const user = userEvent.setup()
     await user.click(box)
     //  SearchSelect bày lựa chọn là nút trong hộp nổi (Radix Popover, role dialog).
@@ -1225,10 +1227,11 @@ describe('StockDocDetailPage, Lưu và xác nhận for defect moves inside one s
     await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/warehouses/mine'))
     const source = await optionTexts('Kho')
     expect(source.some((t) => t.includes('Agama › Lỗi'))).toBe(true)
-    expect(source.some((t) => t.includes('Agama › Hàng DEGO'))).toBe(true)
+    //  bao-CR-810 rút gọn kho con: ngăn Dùng được duy nhất của kho ghi bằng tên kho.
+    expect(source.some((t) => /^Agama(?! ›)/.test(t))).toBe(true)
     expect(source.some((t) => t.includes('AGRI'))).toBe(false)
-    const destination = await optionTexts('Kho đến')
-    expect(destination.some((t) => t.includes('AGRI › Hàng DEGO'))).toBe(true)
+    const destination = await optionTexts('Kho đến', /^Agama$/)
+    expect(destination.some((t) => /^AGRI(?! ›)/.test(t))).toBe(true)
   })
 
   it('does not filter when the server says the grant is wider than own (null)', async () => {
@@ -1236,7 +1239,7 @@ describe('StockDocDetailPage, Lưu và xác nhận for defect moves inside one s
     renderPage()
     await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/warehouses/mine'))
     const source = await optionTexts('Kho')
-    expect(source.some((t) => t.includes('AGRI › Hàng DEGO'))).toBe(true)
+    expect(source.some((t) => /^AGRI(?! ›)/.test(t))).toBe(true)
   })
 
   it('tells a keeper with no warehouse yet why the list is empty, keeping the saved one (L11)', async () => {
@@ -1357,12 +1360,35 @@ describe('StockDocDetailPage, receipt at a physical site (bao-CR-810)', () => {
         : Promise.resolve({ posted: false, errors: [], warnings: [], lines: [] }),
     )
     renderPage()
-    expect((await screen.findAllByText('Nguyên liệu')).length).toBeGreaterThan(0)
+    //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 4): ngăn dùng được duy nhất ghi *Kho Đông Côn Thịnh*.
+    expect((await screen.findAllByText('Kho Đông Côn Thịnh')).length).toBeGreaterThan(0)
     expect(apiPost).toHaveBeenCalledWith(
       '/api/stock/receipt-route',
       { site_id: 30, company_id: 2, lines: [{ product_id: 6356, condition: 1, owner_type: 1 }] },
       expect.anything(),
     )
+  })
+
+  it('keeps the bin name in Vào kho con on an old site that still has two usable bins', async () => {
+    const legacyCatalog = {
+      total: 3,
+      items: [
+        ...siteCatalog.items,
+        { id: 32, code: 'DCT-BB', name: 'Bao bì', level: 2, parent_id: 30, sub_kind: 1, uses_stock_ledger: true, is_group: false, is_active: true, company_id: 2 },
+      ],
+    }
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(draftDoc({ warehouse_id: 30, warehouse_name: 'Đông Côn Thịnh' }))
+      if (url === '/api/warehouses') return Promise.resolve(legacyCatalog)
+      return Promise.resolve({ total: 0, items: [] })
+    })
+    apiPost.mockImplementation((url: string) =>
+      url === '/api/stock/receipt-route'
+        ? Promise.resolve([{ index: 0, product_id: 6356, warehouse_id: 31, warehouse_code: 'DCT-NL', warehouse_name: 'Nguyên liệu', sub_kind: 1, uses_stock_ledger: true, error: '' }])
+        : Promise.resolve({ posted: false, errors: [], warnings: [], lines: [] }),
+    )
+    renderPage()
+    expect((await screen.findAllByText('Kho Đông Côn Thịnh › Nguyên liệu')).length).toBeGreaterThan(0)
   })
 
   it('does not ask the server without stock_doc.create and shows a dash instead of Đang xếp', async () => {

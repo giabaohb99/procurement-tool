@@ -35,6 +35,7 @@ import {
 import { centerHeaders } from '../utils/stock-matrix'
 import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
 import { StockBreadcrumb } from '../components/stock-breadcrumb'
+import { ItemRoleBadge } from '../components/item-role-badge'
 import { SubKindBadge } from '../components/sub-kind-badge'
 import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import { useStockMatrixFilters } from '../hooks/use-stock-matrix-filters'
@@ -88,9 +89,9 @@ export function TotalStockPage() {
 
   const sortKey = allowedSort(sortBy, canSeeValueByRole)
   const companyId = companyFilterId(filters)
-  const matrixParams = buildMatrixParams(filters)
-  //  Lọc Giữ hộ (máy chủ nhận từ 14/12) thì hiện thêm cột số giữ hộ; số này không cộng vào Kho tổng.
-  const showHeld = matrixParams.sub_kind === SUB_KIND.HELD
+  //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 2): Kho tổng không còn ô lọc loại kho con; đường dẫn cũ còn `sub_kind`
+  //  thì bỏ, không lọc ngầm.
+  const matrixParams = buildMatrixParams({ ...filters, subKind: 'all' })
   const siteId = siteFilterId(filters)
   const params = {
     ...matrixParams,
@@ -148,8 +149,8 @@ export function TotalStockPage() {
   }, [data?.items, expanded, expandQueries])
 
   const columns = useMemo<DataTableColumn<MatrixLine>[]>(
-    () => buildColumns({ physicalSites, canSeeValue, expanded, toggle, showHeld, canSeeIncoming }),
-    [physicalSites, canSeeValue, expanded, showHeld, canSeeIncoming],
+    () => buildColumns({ physicalSites, canSeeValue, expanded, toggle, canSeeIncoming }),
+    [physicalSites, canSeeValue, expanded, canSeeIncoming],
   )
 
   const kpi = data?.kpi
@@ -164,7 +165,7 @@ export function TotalStockPage() {
           {
             id: 'value',
             value: formatCompactMoney(kpi?.total_value),
-            label: 'Giá trị tồn (không gồm Hủy)',
+            label: 'Giá trị tồn (không gồm Chờ hủy)',
           },
           {
             id: 'defect',
@@ -201,7 +202,7 @@ export function TotalStockPage() {
             </span>
             <span>
               Kho tổng = mọi kho vật lý + Kho cảng + hàng đang vận chuyển. Hàng lỗi và hàng chờ kiểm
-              vẫn tính. Kho con Hủy và Giữ hộ không tính. Không lập phiếu vào kho tổng.
+              vẫn tính. Ngăn Chờ hủy và Giữ hộ không tính. Không lập phiếu vào kho tổng.
             </span>
           </span>
         }
@@ -270,9 +271,9 @@ export function TotalStockPage() {
         />
         <TableLegend>
           Mỗi kho vật lý một cột, cộng Kho cảng và hàng đang vận chuyển ra cột Kho tổng. Hàng lỗi và
-          chờ kiểm vẫn tính; kho con Hủy và Giữ hộ không tính. <i>ĐMH đang về</i> chỉ ghi lại để
+          chờ kiểm vẫn tính; ngăn Chờ hủy và Giữ hộ không tính. <i>ĐMH đang về</i> chỉ ghi lại để
           theo dõi, chưa cộng vào kho tổng; hàng vào tới kho nào mới tính cho kho đó. Bấm dấu mũi
-          tên để thấy kho con và phiếu chuyển, bấm mã để mở chi tiết mã. Muốn tra cứu theo mã, theo
+          tên để thấy số theo từng kho và phiếu chuyển, bấm mã để mở chi tiết mã. Muốn tra cứu theo mã, theo
           giá trị thì dùng màn{' '}
           <Link to={appRoutes.inventory.stockLookup} className="text-primary hover:underline">
             Tồn kho
@@ -305,14 +306,12 @@ function buildColumns({
   canSeeValue,
   expanded,
   toggle,
-  showHeld,
   canSeeIncoming,
 }: {
   physicalSites: SiteColumn[]
   canSeeValue: boolean
   expanded: string[]
   toggle: (code: string) => void
-  showHeld: boolean
   canSeeIncoming: boolean
 }): DataTableColumn<MatrixLine>[] {
   const item = (fn: (row: TotalMatrixRow) => ReactNode) => (line: MatrixLine) =>
@@ -377,6 +376,9 @@ function buildColumns({
           (line.row.product_name ?? '')
         ),
     },
+    //  bao-CR-810 rút gọn kho con: Loại mã, Phân loại là thuộc tính của mã (cột *Nhóm hàng* cũ đổi tên Phân loại).
+    { key: 'item_role', header: 'Loại mã', width: 130, cell: item((r) => <ItemRoleBadge role={r.item_role} />) },
+    { key: 'group_name', header: 'Phân loại', width: 120, cell: item((r) => r.group_name ?? '') },
     { key: 'brand_name', header: 'Thương hiệu', width: 110, cell: item((r) => formatBrandName(r.brand_name)) },
     { key: 'unit_name', header: 'ĐVT', width: 70, cell: item((r) => r.unit_name ?? '') },
     ...physicalSites.map((site) =>
@@ -396,14 +398,6 @@ function buildColumns({
       sortDescFirst: true,
       cell: item((r) => <QtyCell value={r.total_qty} className={TOTAL_CELL_CLASS} />),
     },
-    ...(showHeld
-      ? [
-          num('held_qty', 'Giữ hộ (không tính)', (r) => r.held_qty, {
-            headerContent: <TwoLineHeader label="Giữ hộ" note="không tính" />,
-            cell: item((r) => <QtyCell value={r.held_qty} className={OFF_CELL_CLASS} />),
-          }),
-        ]
-      : []),
   ]
   if (canSeeValue) {
     cols.push({
@@ -426,8 +420,8 @@ function buildColumns({
     },
     {
       key: 'scrap_qty',
-      header: 'Hủy (không tính)',
-      headerContent: <TwoLineHeader label="Hủy" note="không tính" />,
+      header: 'Chờ hủy (không tính)',
+      headerContent: <TwoLineHeader label="Chờ hủy" note="không tính" />,
       width: 100,
       align: 'right',
       cell: item((r) => <QtyCell value={r.scrap_qty} className={OFF_CELL_CLASS} />),

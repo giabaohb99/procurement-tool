@@ -28,8 +28,9 @@ import { QC_RESULT_MAX, QC_RESULT_SUGGESTIONS } from '../config/receiving-option
 import { useItemReceiptRoute } from '../hooks/use-receipt-route'
 import { useReceivingMutations } from '../hooks/use-receiving'
 import type { ReceivingItem, ReceivingWarehouse } from '../types/receiving'
-import { receivingWarehouseLabel } from '../utils/warehouse-label'
-import { RECEIPT_CONDITION_OPTIONS } from '../utils/receipt-route'
+import { SUB_KIND } from '../config/sub-warehouse-kind-style'
+import { receiptConditionOptions } from '../utils/receipt-route'
+import { receivingWarehouseLabel, usableSubLabel } from '../utils/warehouse-label'
 import { SubKindBadge } from './sub-kind-badge'
 import {
   applyReceiptRoute,
@@ -155,6 +156,8 @@ export function ReceiptRecordDialog({
     routing.failure,
   )
   const ledgerWarehouse = target.ledgerWarehouse
+  //  Kho cũ còn nhiều ngăn dùng được (Nguyên liệu, Bao bì): ô *Vào kho con* giữ tên ngăn để biết máy chọn ngăn nào.
+  const usableSubCount = (warehouse?.subs ?? []).filter((sub) => sub.sub_kind === SUB_KIND.USABLE).length
   const unit = resolveUnitNeed(item, delivery, ledgerWarehouse)
   const errors = validateReceipt(values, unit, warehouses, today, target.error)
   const qcError = qcResultError(values.qcResult)
@@ -281,7 +284,7 @@ export function ReceiptRecordDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {RECEIPT_CONDITION_OPTIONS.map((option) => (
+                    {receiptConditionOptions(values.condition).map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>
@@ -297,7 +300,12 @@ export function ReceiptRecordDialog({
                   ) : routing.isFetching && !routing.route ? (
                     <span className="text-xs text-muted-foreground">Đang xếp</span>
                   ) : target.sub ? (
-                    <SubKindBadge kind={target.sub.sub_kind}>{target.sub.name}</SubKindBadge>
+                    //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 4): ngăn Dùng được ghi tên kho (*Kho Dego Cần Thơ*).
+                    <SubKindBadge kind={target.sub.sub_kind}>
+                      {target.sub.sub_kind === SUB_KIND.USABLE && usableSubCount <= 1
+                        ? usableSubLabel(warehouse?.name) || target.sub.name
+                        : target.sub.name}
+                    </SubKindBadge>
                   ) : (
                     <span className="text-xs">
                       Máy chọn theo loại hàng: {target.choices.map((sub) => sub.name).join(' hoặc ')}

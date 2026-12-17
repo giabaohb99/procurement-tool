@@ -28,6 +28,7 @@ def _system(db):
 @pytest.fixture
 def env(db, client_as):
     from app.modules.catalog.model import Warehouse
+    from test_kho_ba_cap_cr810 import _add_legacy_subs
 
     env = build_stock_env(db)
     env.total = _system(db)
@@ -38,6 +39,7 @@ def env(db, client_as):
                                                                    "company_id": env.company.id})
         assert res.status_code == 200, res.text
         setattr(env, code.lower(), res.json()["data"]["id"])
+        _add_legacy_subs(env, res.json()["data"]["id"])     # dữ liệu chưa gộp ngăn: còn các ngăn của mẫu cũ (NM2..NMQ)
     env.db.expire_all()
     env.subs = {w.code: w for w in env.db.query(Warehouse).filter(Warehouse.parent_id.in_((env.nm, env.tm)))}
     return env

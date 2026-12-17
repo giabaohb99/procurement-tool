@@ -49,7 +49,7 @@ import { isSystemWarehouse } from '../utils/destination-warehouse'
 import { TransitStateBadge } from './transit-state-badge'
 import { displayDocNo, reversalLabel, toNumber } from '../utils/stock-doc-form'
 import { buildScopeNotice } from '../utils/stock-scope'
-import { docWarehouseText, warehouseOptionLabel } from '../utils/warehouse-label'
+import { buildWarehouseOptionLabeler, docWarehouseText } from '../utils/warehouse-label'
 
 /** Mốc "tất cả" của ô chọn id: KHÔNG dùng `0` (id 0 là giá trị thật — bẫy bảng có bộ lọc, duoc-CR-322). */
 const ALL = 'all'
@@ -117,6 +117,7 @@ export function StockDocTable({
   const { data: reasons } = useStockReasons(docType === ALL ? undefined : Number(docType))
   const showWarehouseFilter = !fixedWarehouseId && can('warehouse', 'read')
   const { data: warehouses } = useStockWarehouses({ enabled: showWarehouseFilter })
+  const labelWarehouse = buildWarehouseOptionLabeler(warehouses?.items ?? [])
   const { data: companies } = useStockCompanies({ enabled: can('company', 'read') })
   const showDestSiteFilter = showWarehouseFilter && (transferOnly || status === STATUS_IN_TRANSIT)
   const destSiteId = showDestSiteFilter ? urlDestSiteId : ALL
@@ -411,7 +412,7 @@ export function StockDocTable({
               .filter((w) => w.uses_stock_ledger && !w.is_group)
               .map((w) => (
                 <SelectItem key={w.id} value={String(w.id)}>
-                  {warehouseOptionLabel(w)}
+                  {labelWarehouse(w)}
                 </SelectItem>
               ))}
           </SelectContent>

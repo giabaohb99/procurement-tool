@@ -12,6 +12,7 @@ import {
   mapReceiptRoutes,
   pickReceiptWarehouses,
   receiptConditionOptions,
+  relabelReceiptRoutes,
   summarizeReceiptRoutes,
 } from './receipt-route'
 
@@ -72,15 +73,17 @@ describe('isReceiptSite', () => {
 })
 
 describe('receipt condition options', () => {
-  it('offers the three conditions of the mockup in order, labels taken from the generated catalogue, no scrap', () => {
-    expect(RECEIPT_CONDITION_OPTIONS.map((o) => o.value)).toEqual(['1', '4', '2'])
+  //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 4): Chờ kiểm bỏ khỏi ô tình trạng khi nhập.
+  it('offers only Dùng được and Lỗi in that order, labels taken from the generated catalogue, no pending, no scrap', () => {
+    expect(RECEIPT_CONDITION_OPTIONS.map((o) => o.value)).toEqual(['1', '2'])
     for (const option of RECEIPT_CONDITION_OPTIONS) {
       expect(STOCK_CONDITION.find((o) => o.value === option.value)?.label).toBe(option.label)
     }
   })
 
-  it('keeps an old Thu hồi line pickable so the select does not show blank', () => {
-    expect(receiptConditionOptions(3).map((o) => o.value)).toEqual(['1', '4', '2', '3'])
+  it('keeps an old Thu hồi or Chờ kiểm line pickable so the select shows the old word, not blank', () => {
+    expect(receiptConditionOptions(3).map((o) => o.value)).toEqual(['1', '2', '3'])
+    expect(receiptConditionOptions(4).map((o) => o.value)).toEqual(['1', '2', '4'])
     expect(receiptConditionOptions(1)).toBe(RECEIPT_CONDITION_OPTIONS)
     expect(receiptConditionOptions(99)).toBe(RECEIPT_CONDITION_OPTIONS)
   })
@@ -154,10 +157,82 @@ describe('receipt-route request and result', () => {
     ])
     const summary = summarizeReceiptRoutes(many, routes)
     expect(summary.groups).toEqual([
-      { warehouseId: 11, name: 'Nguyên liệu', subKind: 1, count: 2 },
-      { warehouseId: 12, name: 'Bao bì', subKind: 1, count: 1 },
+      { warehouseId: 11, name: 'Nguyên liệu', subKind: 1, count: 2, roles: [] },
+      { warehouseId: 12, name: 'Bao bì', subKind: 1, count: 1, roles: [] },
     ])
     expect(summary.errors).toBe(1)
     expect(summary.pending).toBe(1)
+  })
+})
+
+describe('receipt routes by item role (bao-CR-810 slim bins, mockup 16/12 frame 4)', () => {
+  const lines = [
+    emptyLine({ key: 'a', product_id: 1 }),
+    emptyLine({ key: 'b', product_id: 2 }),
+    emptyLine({ key: 'c', product_id: 3 }),
+    emptyLine({ key: 'd', product_id: 4, condition: 2 }),
+  ]
+  const usable = (index: number, role?: number, label?: string) =>
+    route(index, { warehouse_id: 41, warehouse_name: 'Dùng được', item_role: role, item_role_label: label })
+
+  it('counts lines per item role inside each destination, in first-seen order', () => {
+    const routes = new Map([
+      ['a', usable(0, 2, 'Nguyên liệu')],
+      ['b', usable(1, 1, 'Vật tư bao bì')],
+      ['c', usable(2, 2, 'Nguyên liệu')],
+      ['d', route(3, { warehouse_id: 42, warehouse_name: 'Lỗi', sub_kind: 3, item_role: 1, item_role_label: 'Vật tư bao bì' })],
+    ])
+    const { groups } = summarizeReceiptRoutes(lines, routes)
+    expect(groups[0]).toMatchObject({ warehouseId: 41, count: 3 })
+    expect(groups[0].roles).toEqual([
+      { role: 2, label: 'Nguyên liệu', count: 2 },
+      { role: 1, label: 'Vật tư bao bì', count: 1 },
+    ])
+    expect(groups[1].roles).toEqual([{ role: 1, label: 'Vật tư bao bì', count: 1 }])
+  })
+
+  it('counts role 0 (unclassified) as a real role and skips lines from an old server without a role', () => {
+    const routes = new Map([
+      ['a', usable(0, 0, 'Chưa phân loại')],
+      ['b', usable(1)],
+    ])
+    const { groups } = summarizeReceiptRoutes(lines.slice(0, 2), routes)
+    expect(groups[0].count).toBe(2)
+    expect(groups[0].roles).toEqual([{ role: 0, label: 'Chưa phân loại', count: 1 }])
+  })
+
+  it('names the usable destination after the site, keeps the defect bin name and leaves errors alone', () => {
+    const routes = new Map([
+      ['a', usable(0)],
+      ['b', route(1, { warehouse_id: 42, warehouse_name: 'Lỗi', sub_kind: 3 })],
+      ['c', route(2, { warehouse_id: null, warehouse_name: '', error: 'Thiếu ngăn' })],
+    ])
+    const named = relabelReceiptRoutes(routes, 'Dego Cần Thơ')
+    expect(named.get('a')?.warehouse_name).toBe('Kho Dego Cần Thơ')
+    expect(named.get('b')?.warehouse_name).toBe('Lỗi')
+    expect(named.get('c')).toBe(routes.get('c'))
+    //  Bản gốc không bị đổi (map của hook còn dùng lại).
+    expect(routes.get('a')?.warehouse_name).toBe('Dùng được')
+  })
+
+  it('does not double the word Kho, and names the bin only on an old site with several usable bins', () => {
+    const routes = new Map([
+      ['a', usable(0)],
+      ['b', route(1, { warehouse_id: 12, warehouse_name: 'Bao bì' })],
+    ])
+    const single = relabelReceiptRoutes(routes, 'Kho Lab Dego')
+    expect(single.get('a')?.warehouse_name).toBe('Kho Lab Dego')
+    //  Một ngăn dùng được còn tên cũ (*Bao bì*) vẫn là ngăn duy nhất: ghi tên kho, như ô chọn kho.
+    expect(single.get('b')?.warehouse_name).toBe('Kho Lab Dego')
+    const legacy = relabelReceiptRoutes(routes, 'Kho Lab Dego', true)
+    expect(legacy.get('b')?.warehouse_name).toBe('Kho Lab Dego › Bao bì')
+    //  Tên ngăn trống thì không ghi đuôi rỗng.
+    expect(relabelReceiptRoutes(new Map([['a', route(0, { warehouse_id: 12, warehouse_name: ' ' })]]), 'Lab', true).get('a')?.warehouse_name).toBe('Kho Lab')
+  })
+
+  it('returns the routes untouched when the site name is unknown or blank', () => {
+    const routes = new Map([['a', usable(0)]])
+    expect(relabelReceiptRoutes(routes, undefined).get('a')?.warehouse_name).toBe('Dùng được')
+    expect(relabelReceiptRoutes(routes, '   ').get('a')?.warehouse_name).toBe('Dùng được')
   })
 })

@@ -24446,3 +24446,22 @@ Commit: duoc-CR-836 lam lai header cac tab chi tiet san pham tren mobile
 
 Mã nguồn: stock/receipt_split_service.py, stock/warehouse_tree.py, stock/posting_service.py, stock/report_service.py, stock/misa_code.py, goods_receipt/receiving_service.py, scripts/kho_dien_ma_misa_kho_vat_ly.py, inventory (phiếu kho, nhận hàng)
 Migration: stock824_nhom_phieu_nhap
+
+## bao-CR-810-rut-gon-kho-con-theo-loai-ma | Kho: rút gọn kho con, chia hàng theo Loại mã của mã hàng
+- status: xong
+- date: 2026-12-17
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** chủ dự án thấy kho con Bao bì, Nguyên liệu, Bán thành phẩm, Thành phẩm chỉ là cách gom số, không phải chỗ để hàng thật. Chủ dự án chốt ngày 16/12: mỗi kho vật lý chỉ còn một ngăn Dùng được (ẩn, tồn ở đó là tồn của kho), bốn nhóm trên thành Loại mã của mã hàng; kho con thật chỉ còn Lỗi, Chờ hủy và Giữ hộ, vào ra phải có phiếu. Bên Misa một kho vật lý một mã.
+
+**Đã làm**
+- Phiếu nhập và nhận hàng theo đơn mua hàng: hàng dùng được vào thẳng kho vật lý, hàng lỗi vào ngăn Lỗi; phiếu vẫn có cột Loại mã chỉ xem và cột Vào kho con. Phiếu nháp do máy sinh của ngăn cũ được dời về ngăn giữ.
+- Màn kho vật lý, kho tổng, tra tồn, thẻ mã: thêm cột và ô lọc Loại mã, dải tổng gom theo Loại mã; danh mục kho chỉ liệt kê các ngăn riêng. Ngăn Hủy đổi tên thành Chờ hủy.
+- Script gộp ngăn Dùng được của mỗi kho vật lý về một ngăn giữ: dời tồn, đổi chỗ trỏ ở phiếu nháp, dòng đơn, mức tối thiểu; đặt tên ngăn giữ bằng tên kho vật lý và giữ tên cũ trong ô tên gọi khác để nạp dữ liệu cũ vẫn tìm được. Kho nào lỗi thì lùi riêng kho đó rồi chạy tiếp, mỗi kho in ghi vết ngay sau khi ghi.
+- Script điền Loại mã theo Phân loại cho mã đang trống (có nhật ký thay đổi từng mã): nhãn, thùng, chai, nắp, hộp, can, túi, bao, ICARE, NDT, cốc, xô, lon, tem, seal, bồn, băng keo, vật tư là Bao bì; NL là Nguyên liệu.
+- Script điền mã Misa nhận thêm lựa chọn mã cho kho có nhiều mã; Dego Cần Thơ dùng mã KHO DEGO CT theo chốt của chủ dự án.
+- Đã chạy thật trên DB local: điền Loại mã 6435 mã (7 mã trống Phân loại để trống), gộp 2 kho (8 ngăn thừa, 1 dòng tồn dời), đổi tên 20 ngăn Chờ hủy, điền mã Misa 13 kho; đối chiếu sổ kho khớp bảng tồn.
+- Bản rà kế hoạch và bản rà mã độc lập đã sửa hết các điểm phải sửa, kèm bài kiểm.
+
+Mã nguồn: stock/warehouse_tree.py, stock/warehouse_admin.py, stock/stock_matrix.py, stock/po_receipt_sync.py, stock/doc_service.py, scripts/kho_gop_ngan_dung_duoc.py, scripts/kho_dien_loai_ma_theo_phan_loai.py, scripts/kho_dien_ma_misa_kho_vat_ly.py, inventory (màn kho, phiếu kho)
+Kế hoạch: doc/erp/kho/plans/261216-rut-gon-kho-con-theo-loai-ma/plan.md

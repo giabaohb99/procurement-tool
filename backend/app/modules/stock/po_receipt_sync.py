@@ -108,11 +108,20 @@ def _unit_label(line: StockDocLine, origin: StockDocLine | None, units: dict[int
 
 
 def normal_warehouse_of(db: Session, warehouse: Warehouse | None) -> Warehouse | None:
-    """Kho thường của một kho: kho lỗi thì lấy kho thường cùng kho tổng, không có thì chính nó."""
+    """Kho thường của một kho: kho lỗi thì lấy ngăn Dùng được đang dùng của cùng kho vật lý (`usable_sub_of`, plan 261216 rút gọn
+    kho con mục 3.2), không có thì chính nó. Ngăn đã gộp đi qua `resolve_active_sub` trước. Kho cũ chưa xếp ba cấp: kho anh em
+    không lỗi, không nhóm, đang dùng."""
+    from .warehouse_tree import parent_site, resolve_active_sub, usable_sub_of
+
+    warehouse = resolve_active_sub(db, warehouse)
     if warehouse is None or not warehouse.is_defect or not warehouse.parent_id:
         return warehouse
+    site = parent_site(db, warehouse)
+    if site is not None and site.id != warehouse.id:
+        return usable_sub_of(db, site.id) or warehouse
     sibling = (db.query(Warehouse).filter(Warehouse.parent_id == warehouse.parent_id, Warehouse.is_defect.is_(False),
-                                          Warehouse.is_group.is_(False)).order_by(Warehouse.id).first())
+                                          Warehouse.is_group.is_(False), Warehouse.is_active.is_(True))
+               .order_by(Warehouse.id).first())
     return sibling or warehouse
 
 
@@ -424,10 +433,14 @@ def _brand_for(db: Session, product, warehouse_id: int) -> int | None:
 
 def _find_received_brand(db: Session, delivery_id: int, warehouse_id: int, product_id: int) -> tuple[bool, int | None]:
     """(có dòng nhập, thương hiệu) của lần nhập gần nhất (đã xác nhận, chưa hủy) của lần giao ở kho này. Bản rà giá vòng 4 N14:
-    phiếu giảm số trừ đúng dòng tồn hàng đã vào, kể cả dòng nhập trước luật DEGO (thương hiệu trống)."""
+    phiếu giảm số trừ đúng dòng tồn hàng đã vào, kể cả dòng nhập trước luật DEGO (thương hiệu trống). Plan 261216 rút gọn kho con
+    mục 3.9: xét cả các ngăn đã gộp vào ngăn giữ (`merged_sub_ids`), vì phiếu nhập trước lần gộp còn trỏ ngăn thừa."""
+    from .warehouse_tree import merged_sub_ids
+
+    places = merged_sub_ids(db, warehouse_id) or {warehouse_id}
     row = (db.query(StockDocLine.brand_id).join(StockDoc, StockDoc.id == StockDocLine.doc_id)
            .filter(StockDoc.doc_type == int(StockDocType.RECEIPT), StockDoc.status == int(StockDocStatus.POSTED),
-                   StockDoc.reverses_doc_id.is_(None), StockDoc.warehouse_id == warehouse_id,
+                   StockDoc.reverses_doc_id.is_(None), StockDoc.warehouse_id.in_(places),
                    StockDocLine.source_line_id == delivery_id, StockDocLine.product_id == product_id)
            .order_by(StockDoc.id.desc(), StockDocLine.id.desc()).first())
     return (row is not None, row[0] if row is not None else None)
@@ -508,14 +521,18 @@ def _load_group_context(db: Session, po_id: int, delivery_id: int, warehouse_cod
     """Đơn, lần giao, dòng hàng, kho, mã, công ty của một nhóm. `allow_gone`: lần giao / dòng hàng đã xóa vẫn dựng được (chỉ dùng
     cho phần chênh âm: hàng đã vào sổ thì phải trừ ra được). `incoming`: phần chênh dương, kho phải nhận được hàng mua theo
     cùng luật màn Nhận hàng (`warehouse_tree.purchase_receipt_block`, bản rà H: kho con Hủy từng lọt); phần chênh âm không
-    kiểm để hàng đã lỡ vào vẫn trừ ra được."""
+    kiểm để hàng đã lỡ vào vẫn trừ ra được. Mã kho của nhóm có thể là ngăn đã gộp (plan 261216 rút gọn kho con mục 3.2): đi qua
+    `resolve_active_sub` để phần chênh vào ngăn giữ."""
     from app.modules.product.model import Product
     from app.modules.purchase_order.model import PODelivery, POItem, PurchaseOrder
 
     po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
     delivery = db.query(PODelivery).filter(PODelivery.id == delivery_id).first()
     item = db.query(POItem).filter(POItem.id == delivery.po_item_id).first() if delivery else None
+    from .warehouse_tree import resolve_active_sub
+
     warehouse = db.query(Warehouse).filter(Warehouse.code == warehouse_code).first() if warehouse_code else None
+    warehouse = resolve_active_sub(db, warehouse)
     if warehouse is None or not warehouse.uses_stock_ledger or warehouse.is_group:
         raise SyncError("Kho đã tắt sổ")
     if incoming:
@@ -581,6 +598,11 @@ def _mark_done(rows: list[PoReceiptDelta], actor_id: int, doc_id: int | None = N
 
 
 def _latest_auto_receipt(db: Session, delivery_id: int, warehouse_id: int):
+    """Phiếu nhập tự sinh gần nhất (chưa hủy) của lần giao ở ĐÚNG kho này, để hủy khi thu mua giảm số nhận.
+
+    Cố ý KHÔNG xét các ngăn đã gộp (plan 261216 mục 3.9): hàng của phiếu nhập ở ngăn thừa đã dời sang ngăn giữ bằng phiếu gộp, nên
+    hủy phiếu nhập đó bị chặn (*hàng của phiếu đã chuyển*). Không thấy phiếu ở ngăn giữ thì máy lập phiếu điều chỉnh giảm ở ngăn giữ,
+    thương hiệu lấy theo lần nhập ở cả các ngăn đã gộp (`_find_received_brand`)."""
     return (db.query(StockDoc, StockDocLine).join(StockDocLine, StockDocLine.doc_id == StockDoc.id)
             .filter(StockDoc.po_sync_mode == int(PoSyncMode.FROM_PO), StockDoc.doc_type == int(StockDocType.RECEIPT),
                     StockDoc.status == int(StockDocStatus.POSTED), StockDoc.reverses_doc_id.is_(None),

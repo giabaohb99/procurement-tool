@@ -49,12 +49,36 @@ def env(db):
     return env
 
 
-def _site(env, client_as, **over):
+#  Kho con của nhà máy theo mẫu CŨ (trước plan 261216 rút gọn kho con): thêm Bao bì, Bán thành phẩm, Thành phẩm (Dùng được) và
+#  Chờ kiểm sau ngăn Dùng được NM1. Dựng thẳng (bỏ qua luật *một ngăn Dùng được* của màn) để các bài cũ dùng NM2, NMQ... vẫn chạy:
+#  đó đúng là trạng thái DB chưa chạy script gộp `kho_gop_ngan_dung_duoc.py`.
+_LEGACY_FACTORY_SUBS = (("NM2", "Bao bì", 1, 2), ("NM3", "Bán thành phẩm", 1, 3), ("NM4", "Thành phẩm", 1, 4),
+                        ("NMQ", "Chờ kiểm", 2, 5))
+
+
+def _add_legacy_subs(env, site_id) -> None:
+    from app.modules.catalog.model import Warehouse
+    from app.modules.stock.warehouse_admin import _new_sub
+
+    site = env.db.get(Warehouse, site_id)
+    base = site.code
+    for code, name, kind, order in _LEGACY_FACTORY_SUBS:
+        _new_sub(env.db, site, code=base + code[2:], name=name, kind=kind, sort_order=order, actor_id=0)
+    for sub in env.db.query(Warehouse).filter(Warehouse.parent_id == site_id, Warehouse.sub_kind.in_((3, 5))):
+        sub.sort_order = int(sub.sort_order or 0) + 4          # Lỗi, Hủy đứng sau như mẫu cũ
+    env.db.commit()
+
+
+def _site(env, client_as, *, legacy_subs: bool = True, **over):
+    """Tạo kho vật lý qua API. Nhà máy tạo theo mẫu mặc định mà `legacy_subs` (mặc định) thì thêm các ngăn của mẫu cũ."""
     body = {"code": "NM", "name": "Nhà máy thử", "warehouse_type": 1, "company_id": env.company.id}
     body.update(over)
     res = client_as(env.admin).post("/api/stock/sites", json=body)
     assert res.status_code == 200, res.text
-    return res.json()["data"]
+    data = res.json()["data"]
+    if legacy_subs and int(body["warehouse_type"]) == 1 and not body.get("subs"):
+        _add_legacy_subs(env, data["id"])
+    return data
 
 
 def _subs(env, site_id):
@@ -76,10 +100,11 @@ def _bal(env, warehouse, qty, value, *, product=None, condition=1, owner_type=1,
 
 
 def test_tao_kho_vat_ly_theo_mau_ma_goi_y_va_co_cu(env, client_as):
-    data = _site(env, client_as)
+    #  Plan 261216 rút gọn kho con mục 2.2: nhà máy chỉ còn ngăn Dùng được, Lỗi, Hủy (không còn bốn ngăn theo loại hàng, Chờ kiểm).
+    data = _site(env, client_as, legacy_subs=False)
     subs = _subs(env, data["id"])
-    assert list(subs) == ["NM1", "NM2", "NM3", "NM4", "NMQ", "NML", "NMH"]
-    assert [int(s.sub_kind) for s in subs.values()] == [1, 1, 1, 1, 2, 3, 5]
+    assert list(subs) == ["NM1", "NML", "NMH"]
+    assert [int(s.sub_kind) for s in subs.values()] == [1, 3, 5]
     for s in subs.values():   # N3 + cờ cũ chép theo cấp
         assert (s.company_id, int(s.warehouse_type), s.level, s.uses_stock_ledger, s.is_group) == (env.company.id, 1, 2, True, False)
     assert subs["NML"].is_defect and not subs["NM1"].is_defect
@@ -97,12 +122,13 @@ def test_tao_kho_vat_ly_theo_mau_ma_goi_y_va_co_cu(env, client_as):
 
 
 def test_kho_con_co_phieu_khoa_ma_loai_va_khong_xoa(env, client_as):
-    data = _site(env, client_as)
+    data = _site(env, client_as, legacy_subs=False)
     subs = _subs(env, data["id"])
     client = client_as(env.admin)
-    res = client.post(f"/api/stock/sites/{data['id']}/subs", json={"name": "Phụ liệu", "sub_kind": 1})
+    #  Plan 261216 rút gọn kho con: không thêm ngăn Dùng được thứ hai; thử khóa mã, loại, xóa bằng ngăn Lỗi thêm mới.
+    res = client.post(f"/api/stock/sites/{data['id']}/subs", json={"name": "Lỗi phụ", "sub_kind": 3})
     assert res.status_code == 200, res.text
-    extra_id = _subs(env, data["id"])["NM5"].id
+    extra_id = _subs(env, data["id"])["NML1"].id
     assert client.delete(f"/api/stock/subs/{extra_id}").status_code == 200
     used = subs["NM1"]
     make_doc(env, 1, "NHAP_KHAC", [{"qty": "5", "unit_cost": "100"}], warehouse_id=used.id)
@@ -179,7 +205,7 @@ def test_kho_tong_cong_cot_he_thong_va_kho_cu(env, client_as):
     look = client_as(env.money).get("/api/stock/lookup", params={"mode": "sub", "site_id": data["id"]}).json()["data"]
     assert [r["sub_id"] for r in look["items"]] == [subs["NM1"].id]
     assert {s["code"] for s in look["sites"]} >= {"NM", "VANCHUYEN", "KHOCANG"}
-    item = client_as(env.money).get("/api/stock/lookup", params={"mode": "item", "product_group": "2"}).json()["data"]
+    item = client_as(env.money).get("/api/stock/lookup", params={"mode": "item", "item_role": "2"}).json()["data"]
     assert item["items"] == [] and item["sites"]   # mã thử chưa xếp loại nên lọc nguyên liệu ra rỗng
 
 

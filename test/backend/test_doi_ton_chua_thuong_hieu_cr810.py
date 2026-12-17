@@ -1,8 +1,8 @@
 """bao-CR-810, kiểm thử lần 2 N3 (chủ dự án chốt 15/12/2026): script dời dòng tồn chưa có thương hiệu
 `scripts/kho_doi_ton_chua_thuong_hieu.py`.
 
-- Mã HH về kho HH, mã khác về kho còn lại; kho con đến là kho con nhận mặc định theo phân loại hàng, không có thì kho con Dùng
-  được đầu tiên; dòng đã ở kho vật lý đích giữ kho con, chỉ đổi thương hiệu.
+- Mã HH về kho HH, mã khác về kho còn lại; kho con đến là ngăn Dùng được đang dùng của kho vật lý (plan 261216 rút gọn kho con:
+  không còn chọn theo phân loại hàng khai ở kho con); dòng đã ở kho vật lý đích giữ kho con, chỉ đổi thương hiệu.
 - Thương hiệu đến DEGO cho mọi mã; ghi bằng phiếu chuyển qua hàm xác nhận chung. Khác kho vật lý thì gửi qua Đang vận chuyển rồi
   nhận ngay (bản rà tích hợp 16/12/2026).
 """
@@ -46,7 +46,7 @@ def _transit(env):
 
 
 def _setup(env):
-    """Nhóm *Bao bì* gắn kho con NM2; mã HH thuộc nhóm đó, mã HH2 không nhóm, mã thường ở TM1 đã ở kho đích TM."""
+    """Nhóm *Bao bì* gắn kho con NM2 (bảng cũ, máy không đọc nữa); mã HH thuộc nhóm đó, mã HH2 không nhóm, mã thường ở TM1 đã ở kho đích TM."""
     from app.modules.catalog.model import ItemGroup, WarehouseItemGroup
     from app.modules.product.model import ProductBrand
 
@@ -64,11 +64,12 @@ def _setup(env):
     return group, hh, hh2
 
 
-def test_kho_con_nhan_mac_dinh_theo_phan_loai_roi_dung_duoc_dau_tien(env):
+def test_kho_con_nhan_mac_dinh_luon_la_ngan_dung_duoc_dau(env):
+    #  Phân loại *Bao bì thử* vẫn gắn NM2 ở bảng cũ nhưng máy không đọc nữa: mọi mã về ngăn Dùng được đứng đầu NM1.
     from app.modules.stock.warehouse_tree import default_receiving_sub
 
     group, _, _ = _setup(env)
-    assert default_receiving_sub(env.db, env.nm, group.id).id == env.subs["NM2"].id
+    assert default_receiving_sub(env.db, env.nm, group.id).id == env.subs["NM1"].id
     assert default_receiving_sub(env.db, env.nm, None).id == env.subs["NM1"].id
     assert default_receiving_sub(env.db, env.nm, 999999).id == env.subs["NM1"].id
 
@@ -80,9 +81,9 @@ def test_chay_thu_chon_kho_den(env):
     _setup(env)
     nm, tm = env.db.get(Warehouse, env.nm), env.db.get(Warehouse, env.tm)
     moves, skipped = script.plan_moves(env.db, nm, tm)
-    assert {m.product_code: m.to_code for m in moves} == {"HH0001": "NM2", "hh0002": "NM1", env.chai.code: "TM1"}
+    assert {m.product_code: m.to_code for m in moves} == {"HH0001": "NM1", "hh0002": "NM1", env.chai.code: "TM1"}
     assert all(m.from_code == "TM1" for m in moves) and skipped == []
-    assert len(script.group_moves(moves)) == 3
+    assert len(script.group_moves(moves)) == 2                  # HH0001 và hh0002 chung một phiếu TM1 -> NM1
     assert script.find_site(env.db, "TM").id == env.tm and script.find_site(env.db, str(env.nm)).id == env.nm
 
 
@@ -97,14 +98,14 @@ def test_apply_ghi_phieu_chuyen_thuong_hieu_dego(env):
     assert script.run(env.db, str(env.nm), "TM", True, env.admin.id) == 0
     dego = find_default_brand_id(env.db)
     rows = {(b.product_code, b.warehouse_id, b.brand_id): b for b in env.db.query(StockBalance).filter(StockBalance.qty != 0)}
-    assert ("HH0001", env.subs["NM2"].id, dego) in rows and rows[("HH0001", env.subs["NM2"].id, dego)].qty == D(4)
-    assert rows[("HH0001", env.subs["NM2"].id, dego)].value == D(400)
+    assert ("HH0001", env.subs["NM1"].id, dego) in rows and rows[("HH0001", env.subs["NM1"].id, dego)].qty == D(4)
+    assert rows[("HH0001", env.subs["NM1"].id, dego)].value == D(400)
     assert ("hh0002", env.subs["NM1"].id, dego) in rows
     assert (env.chai.code, env.subs["TM1"].id, dego) in rows
     assert not any(brand is None for (_, _, brand) in rows)
-    #  Hai nhóm khác kho vật lý đi hai bước (phiếu gửi + phiếu nhận), nhóm cùng kho vật lý một phiếu; không còn hàng đang đi.
+    #  Nhóm khác kho vật lý đi hai bước (phiếu gửi + phiếu nhận), nhóm cùng kho vật lý một phiếu; không còn hàng đang đi.
     docs = env.db.query(StockDoc).filter(StockDoc.doc_type == int(StockDocType.TRANSFER)).all()
-    assert len(docs) == 5 and all(int(d.status) == int(StockDocStatus.POSTED) for d in docs)
+    assert len(docs) == 3 and all(int(d.status) == int(StockDocStatus.POSTED) for d in docs)
     transit_sub = env.db.query(Warehouse).filter(Warehouse.code == "VANCHUYEN1").one()
     assert not env.db.query(StockBalance).filter(StockBalance.warehouse_id == transit_sub.id, StockBalance.qty != 0).all()
     assert script.plan_moves(env.db, env.db.get(Warehouse, env.nm), env.db.get(Warehouse, env.tm)) == ([], [])

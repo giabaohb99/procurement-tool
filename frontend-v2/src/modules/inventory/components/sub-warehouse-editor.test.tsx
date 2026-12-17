@@ -1,151 +1,85 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 
-import type { SubWarehouse } from '../types/warehouse-site'
+import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import { toSubDraft, type SubWarehouseDraft } from '../utils/sub-warehouse-draft'
-import { DEGO_CT } from '../utils/warehouse-site-fixture'
+import { DEGO_CT, SLIM_CT } from '../utils/warehouse-site-fixture'
 import { SubWarehouseEditor } from './sub-warehouse-editor'
-
-const ITEM_GROUPS = [
-  { id: 7, name: 'Vật tư bao bì', code: 'VTBB' },
-  { id: 8, name: 'Nguyên liệu khô', code: 'NLK' },
-]
 
 let latest: SubWarehouseDraft[] = []
 
-function Harness({ subs = DEGO_CT.subs, isNew = false }: { subs?: SubWarehouse[]; isNew?: boolean }) {
-  const [drafts, setDrafts] = useState(() => subs.map(toSubDraft))
+function Harness({ drafts: start = SLIM_CT.subs.map(toSubDraft), canCreate = true }: { drafts?: SubWarehouseDraft[]; canCreate?: boolean }) {
+  const [drafts, setDrafts] = useState(start)
   return (
     <SubWarehouseEditor
-      siteCode="DEGOCT"
-      siteMisaCode="KCT"
-      siteAlias="CT"
       drafts={drafts}
       onChange={(next) => {
         //  Giữ bản nháp mới nhất cho bài kiểm đọc, ghi trong sự kiện chứ không trong lượt vẽ.
         latest = next
         setDrafts(next)
       }}
-      itemGroups={ITEM_GROUPS}
-      isNew={isNew}
+      canCreate={canCreate}
     />
   )
 }
 
-function rowOf(name: string): HTMLElement {
-  const input = screen.getAllByRole('textbox').find((box) => (box as HTMLInputElement).value === name)
-  const row = input?.closest('tr')
-  if (!row) throw new Error(`không thấy dòng ${name}`)
-  return row
-}
-
-describe('SubWarehouseEditor (screen 4)', () => {
-  it('locks the kind of a sub warehouse that already has documents, and lets the others change', () => {
+describe('SubWarehouseEditor (mockup 16/12 frame 3)', () => {
+  it('shows exactly three fixed switches, no usable bin, no table, no item group or accounting code fields', () => {
     render(<Harness />)
-    //  NLDEGO có phiếu: không có ô chọn loại, có dấu khóa.
-    expect(screen.queryByRole('combobox', { name: 'Loại kho con dòng 1' })).toBeNull()
-    expect(within(rowOf('Nguyên liệu')).getByLabelText('Loại đã khóa vì kho con đã có phiếu')).toBeInTheDocument()
-    //  TPDEGO chưa có phiếu: chọn loại được.
-    expect(screen.getByRole('combobox', { name: 'Loại kho con dòng 3' })).toBeInTheDocument()
-  })
-
-  it('shows Counts toward the total as plain read-only text from the server flag', () => {
-    render(<Harness />)
-    expect(within(rowOf('Bao bì')).getByText('Có')).toBeInTheDocument()
-    expect(within(rowOf('Hủy')).getByText('Không')).toBeInTheDocument()
-    //  Không có ô nhập, hộp tick hay công tắc nào cho cột này.
-    expect(screen.queryByRole('checkbox')).toBeNull()
-    expect(screen.queryByRole('switch')).toBeNull()
-  })
-
-  it('has no technical flag columns in the sub warehouse table', () => {
-    render(<Harness />)
-    const headers = screen.getAllByRole('columnheader').map((th) => th.textContent?.trim())
-    expect(headers).toEqual(
-      expect.arrayContaining(['Thứ tự', 'Tên cột', 'Mã kho con', 'Loại', 'Nhận phân loại hàng', 'Tính vào kho tổng']),
-    )
-    for (const banned of ['Thuộc kho tổng', 'Là kho tổng', 'Là kho lỗi', 'Dùng sổ kho']) {
-      expect(screen.queryByText(banned)).toBeNull()
+    expect(screen.getAllByRole('switch')).toHaveLength(3)
+    expect(screen.getByRole('switch', { name: 'Tắt ngăn Lỗi' })).toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Tắt ngăn Chờ hủy' })).toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Bật ngăn Giữ hộ' })).not.toBeChecked()
+    expect(screen.queryByRole('table')).toBeNull()
+    for (const gone of ['Dùng được', 'Nhận phân loại hàng', 'Mã kho kế toán', 'Thứ tự', 'Thêm kho con']) {
+      expect(screen.queryByText(gone)).toBeNull()
     }
   })
 
-  it('picks several item groups by name, shows them as chips and unpicks one', async () => {
+  it('locks the switch of a bin that still holds goods and tells why on hover', () => {
+    render(<Harness />)
+    const locked = screen.getByRole('switch', { name: 'Tắt ngăn Lỗi' })
+    expect(locked).toBeDisabled()
+    expect(locked.parentElement).toHaveAttribute('title', 'Còn 6 mã ở ngăn Lỗi, chuyển hết ra trước khi tắt')
+    expect(screen.getByText('Đang có 6 mã')).toBeInTheDocument()
+  })
+
+  it('switches an empty saved bin off as inactive and back on', async () => {
     const user = userEvent.setup()
     render(<Harness />)
-    const row = rowOf('Thành phẩm')
-    await user.click(within(row).getByRole('button', { name: /Chọn phân loại hàng/ }))
-    //  Dòng Bao bì đã có thẻ Vật tư bao bì trong ô chọn, nên tìm lựa chọn trong khung bật lên.
-    const popup = screen.getByRole('dialog')
-    await user.click(within(popup).getByRole('button', { name: /Vật tư bao bì/ }))
-    await user.click(within(popup).getByRole('button', { name: /Nguyên liệu khô/ }))
-    expect(latest.find((d) => d.id === 13)?.item_group_ids).toEqual([7, 8])
-    await user.keyboard('{Escape}')
-    //  Thẻ hiện TÊN, không hiện id.
-    expect(within(rowOf('Thành phẩm')).getByRole('button', { name: 'Bỏ Vật tư bao bì' })).toBeInTheDocument()
-    expect(within(rowOf('Thành phẩm')).queryByText('7')).toBeNull()
-    await user.click(within(rowOf('Thành phẩm')).getByRole('button', { name: 'Bỏ Vật tư bao bì' }))
-    expect(latest.find((d) => d.id === 13)?.item_group_ids).toEqual([8])
+    await user.click(screen.getByRole('switch', { name: 'Tắt ngăn Chờ hủy' }))
+    expect(latest.find((d) => d.id === 43)?.is_active).toBe(false)
+    expect(screen.getByRole('textbox', { name: 'Tên ngăn Chờ hủy' })).toBeDisabled()
+    await user.click(screen.getByRole('switch', { name: 'Bật ngăn Chờ hủy' }))
+    expect(latest.find((d) => d.id === 43)?.is_active).toBe(true)
   })
 
-  it('keeps the sub accounting code and alias in an expandable row, with the site codes as hint (D8)', async () => {
+  it('turns on a bin the site never had with its kind as default name, and lets the name change', async () => {
     const user = userEvent.setup()
     render(<Harness />)
-    expect(screen.queryByRole('columnheader', { name: 'Mã kho kế toán' })).toBeNull()
-    expect(screen.queryByRole('textbox', { name: 'Mã kho kế toán dòng 1' })).toBeNull()
-    const toggle = screen.getByRole('button', { name: 'Mã kế toán, mã liên kết dòng 1' })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await user.click(toggle)
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('textbox', { name: 'Mã kho kế toán dòng 1' })).toHaveAttribute('placeholder', 'KCT')
-    expect(screen.getByRole('textbox', { name: 'Mã liên kết dòng 1' })).toHaveAttribute('placeholder', 'CT')
-    await user.type(screen.getByRole('textbox', { name: 'Mã kho kế toán dòng 1' }), 'K1')
-    expect(latest.find((d) => d.id === 11)?.misa_code).toBe('K1')
-    await user.click(toggle)
-    expect(screen.queryByRole('textbox', { name: 'Mã kho kế toán dòng 1' })).toBeNull()
+    await user.click(screen.getByRole('switch', { name: 'Bật ngăn Giữ hộ' }))
+    const box = screen.getByRole('textbox', { name: 'Tên ngăn Giữ hộ' })
+    expect(box).toHaveValue('Giữ hộ')
+    expect(screen.getByText('Lưu để tạo')).toBeInTheDocument()
+    await user.clear(box)
+    await user.type(box, 'Hàng gửi{Enter}')
+    expect(latest.find((d) => d.sub_kind === SUB_KIND.HELD)?.name).toBe('Hàng gửi')
   })
 
-  it('opens the expandable row already when the sub has its own codes, so they are not hidden', () => {
-    render(<Harness subs={DEGO_CT.subs.map((sub) => (sub.id === 12 ? { ...sub, alias: 'BAOBI-CU' } : sub))} />)
-    expect(screen.getByRole('textbox', { name: 'Mã liên kết dòng 2' })).toHaveValue('BAOBI-CU')
-    expect(screen.queryByRole('textbox', { name: 'Mã liên kết dòng 1' })).toBeNull()
+  it('cannot turn on a brand-new bin without the right to add warehouses, but can turn an old one back on', () => {
+    const start = SLIM_CT.subs.map(toSubDraft).map((d) => (d.id === 43 ? { ...d, is_active: false } : d))
+    render(<Harness drafts={start} canCreate={false} />)
+    expect(screen.getByRole('switch', { name: 'Bật ngăn Giữ hộ' })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: 'Bật ngăn Chờ hủy' })).toBeEnabled()
   })
 
-  it('shows the item count of each sub, and nothing on an unsaved row', async () => {
-    const user = userEvent.setup()
-    render(<Harness />)
-    expect(within(rowOf('Nguyên liệu')).getByText('40 mã')).toBeInTheDocument()
-    expect(within(rowOf('Chờ kiểm')).getByText('1 mã')).toBeInTheDocument()
-    //  Thành phẩm không có item_count: quay về Có hàng / Trống theo has_stock.
-    expect(within(rowOf('Thành phẩm')).getByText('Có hàng')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /Thêm kho con/ }))
-    expect(screen.getByRole('textbox', { name: 'Mã kho con dòng 7' })).toHaveAttribute('placeholder', 'Máy gợi ý')
-  })
-
-  it('has no stock column and no accounting code row on a new site', () => {
-    render(<Harness isNew />)
-    expect(screen.queryByRole('columnheader', { name: 'Đang có hàng' })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Mã kế toán, mã liên kết/ })).toBeNull()
-  })
-
-  it('cannot delete a documented sub warehouse, can delete one without documents', async () => {
-    const user = userEvent.setup()
-    render(<Harness />)
-    expect(within(rowOf('Nguyên liệu')).queryByRole('button', { name: /Xóa kho con/ })).toBeNull()
-    await user.click(within(rowOf('Lỗi')).getByRole('button', { name: /Xóa kho con/ }))
-    expect(latest.find((d) => d.id === 15)?.removed).toBe(true)
-    expect(screen.getByRole('button', { name: /Lấy lại kho con vừa xóa/ })).toBeInTheDocument()
-  })
-
-  it('adds an unsaved row that is deleted outright and has no stop-using button', async () => {
-    const user = userEvent.setup()
-    render(<Harness />)
-    const before = screen.getAllByRole('button', { name: 'Ngừng dùng' }).length
-    await user.click(screen.getByRole('button', { name: /Thêm kho con/ }))
-    expect(latest.at(-1)?.id).toBeNull()
-    expect(screen.getAllByRole('button', { name: 'Ngừng dùng' })).toHaveLength(before)
-    await user.click(screen.getByRole('button', { name: 'Xóa kho con dòng 7' }))
-    expect(latest).toHaveLength(DEGO_CT.subs.length)
+  it('still shows an old pending bin so it can be switched off once empty, and leaves usable bins out', () => {
+    render(<Harness drafts={DEGO_CT.subs.map(toSubDraft)} />)
+    //  DEGO_CT cũ: ba ngăn Dùng được không hiện; Chờ kiểm còn 1 mã nên hiện, khóa.
+    expect(screen.getByRole('switch', { name: 'Tắt ngăn Chờ kiểm' })).toBeDisabled()
+    expect(screen.queryByDisplayValue('Nguyên liệu')).toBeNull()
+    expect(screen.queryByDisplayValue('Bao bì')).toBeNull()
   })
 })

@@ -1,16 +1,18 @@
 """Mã kho bên phần mềm kế toán (Misa) cho báo cáo kho (bao-CR-810, plan `261216-nhap-tu-xep-kho-con-va-bao-cao` mục 3.3, mục 7
 điểm 14).
 
-- Mã Misa của một kho con là mã của chính nó; trống thì lấy mã của kho vật lý chứa nó (plan gốc mục 2, N9).
+- Plan 261216 rút gọn kho con mục 3.7: **một mã Misa cho một kho vật lý**. Mã của một kho là mã của kho vật lý chứa nó (kho vật lý
+  thì chính nó); mã ghi ở kho con không đọc nữa (giữ cột để nạp tồn tìm kho theo tên cũ). Kho cũ chưa xếp (không cha cấp 1) đọc mã
+  của chính nó.
 - Hai mã **trống không coi là trùng**: kho chưa có mã đứng riêng, không gộp chung với kho chưa có mã khác.
-- Dữ liệu hiện chỉ kho con Dùng được có mã: `plan_site_misa_fill` lập danh sách điền mã cho kho vật lý trống mã từ mã chung của các
-  kho con Dùng được (chỉ khi mọi kho con Dùng được có mã đều cùng một mã); script `scripts/kho_dien_ma_misa_kho_vat_ly.py` gọi.
+- Dữ liệu cũ có mã ở kho con: `plan_site_misa_fill` lập danh sách điền mã cho kho vật lý trống mã từ mã của **mọi kho con** (gồm
+  ngăn đã tắt sau lần gộp); một mã duy nhất thì điền, nhiều mã thì *conflict* để kế toán chọn; script
+  `scripts/kho_dien_ma_misa_kho_vat_ly.py` gọi.
 
 Đặt ở tệp riêng của báo cáo, không đặt trong `warehouse_tree.py` (gói nhập kho tự xếp kho con đang sửa tệp đó).
 """
 from sqlalchemy.orm import Session
 
-from app.core.stock_codes import SubWarehouseKind
 from app.modules.catalog.model import Warehouse
 
 from .warehouse_tree import WarehouseTree, load_tree
@@ -21,16 +23,14 @@ def _clean(code: str | None) -> str:
 
 
 def effective_misa_code(warehouse: Warehouse | None, tree: WarehouseTree) -> str:
-    """Mã Misa dùng cho một kho: mã của chính nó; trống thì mã của kho vật lý chứa nó; không có thì chuỗi rỗng."""
+    """Mã Misa dùng cho một kho: mã của kho vật lý chứa nó (kho vật lý thì mã của chính nó); kho cũ chưa xếp đọc mã của chính
+    nó; không có thì chuỗi rỗng. Mã ghi ở kho con không đọc (plan 261216 rút gọn kho con mục 3.7)."""
     if warehouse is None:
         return ""
-    own = _clean(warehouse.misa_code)
-    if own:
-        return own
     site = tree.site_of(warehouse.id)
-    if site is not None and site.id != warehouse.id:
+    if site is not None:
         return _clean(site.misa_code)
-    return ""
+    return _clean(warehouse.misa_code)
 
 
 def is_same_misa_code(first: str, second: str) -> bool:
@@ -48,18 +48,17 @@ def misa_group_key(warehouse_id: int | None, tree: WarehouseTree) -> tuple:
 def plan_site_misa_fill(db: Session) -> list[dict]:
     """Danh sách kho vật lý trống mã Misa kèm việc sẽ làm, CHƯA ghi.
 
-    Mỗi dòng: `site_id`, `site_code`, `site_name`, `codes` (các mã khác nhau của kho con Dùng được), `action`:
-    *fill* (mọi kho con Dùng được có mã đều cùng một mã: điền mã đó vào `misa_code`), *conflict* (các kho con Dùng được mang
-    nhiều mã khác nhau: để trống, người phụ trách tự chọn), *none* (không kho con Dùng được nào có mã).
+    Mỗi dòng: `site_id`, `site_code`, `site_name`, `codes` (các mã khác nhau của mọi kho con, gồm ngăn đã tắt), `action`:
+    *fill* (mọi kho con có mã đều cùng một mã: điền mã đó vào `misa_code`), *conflict* (kho con mang nhiều mã khác nhau: để
+    trống, kế toán chọn ở màn 4), *none* (không kho con nào có mã).
     """
     tree = load_tree(db)
     out = []
     for site in tree.all_sites():
         if _clean(site.misa_code):
             continue
-        usable = [s for s in tree.subs_of.get(site.id, []) if int(s.sub_kind or 0) == int(SubWarehouseKind.USABLE)]
         codes: dict[str, str] = {}
-        for sub in usable:
+        for sub in tree.subs_of.get(site.id, []):
             code = _clean(sub.misa_code)
             if code:
                 codes.setdefault(code.casefold(), code)

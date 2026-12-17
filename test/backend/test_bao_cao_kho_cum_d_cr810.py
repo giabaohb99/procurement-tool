@@ -39,12 +39,14 @@ def _system(db):
 
 def _site(env, client_as, **over):
     from app.modules.catalog.model import Warehouse
+    from test_kho_ba_cap_cr810 import _add_legacy_subs
 
     body = {"code": "NM", "name": "Nhà máy thử", "warehouse_type": 1, "company_id": env.company.id}
     body.update(over)
     res = client_as(env.admin).post("/api/stock/sites", json=body)
     assert res.status_code == 200, res.text
     site_id = res.json()["data"]["id"]
+    _add_legacy_subs(env, site_id)          # dữ liệu chưa gộp ngăn: còn các ngăn của mẫu cũ (NM2..NMQ)
     env.db.expire_all()
     subs = {w.code: w for w in env.db.query(Warehouse).filter(Warehouse.parent_id == site_id)}
     return env.db.get(Warehouse, site_id), subs
@@ -110,7 +112,7 @@ def test_kb06_can_dat_them_dung_vi_du_o_kho_vat_ly_va_kho_tong(env, client_as, p
     _reorder_world(env, level_place)
     data = _report(client_as(env.viewer), "KB06")
     assert [c["label"] for c in data["columns"]] == [
-        "Kho", "Mã", "Tên hàng", "ĐVT", "Thương hiệu", "Mức tối thiểu", "Dùng được", "Đang tới", "Thiếu so với mức",
+        "Kho", "Mã", "Tên hàng", "Loại mã", "ĐVT", "Thương hiệu", "Mức tối thiểu", "Dùng được", "Đang tới", "Thiếu so với mức",
         "ĐMH đang về", "Cần đặt thêm", "Lượng đặt tối thiểu", "Đặt theo lượng tối thiểu", "Nhà cung cấp phụ trách"]
     [row] = data["items"]
     got = tuple(_n(row[k]) for k in ("min_qty", "usable_qty", "arriving_qty", "short_qty", "incoming_qty", "reorder_qty",
@@ -183,8 +185,8 @@ def test_nap_muc_toi_thieu_dat_o_kho_vat_ly(env):
 
 def _scrap_world(env):
     """NM1 nhận 100, TM1 nhận 20 (giá 1.000) trước kỳ; trong kỳ chuyển 30 sang Hủy (NMH), xuất hủy 10 từ Hủy, gửi 20 sang kho
-    TM (qua Đang vận chuyển, chưa nhận), chuyển 5 từ TM1 sang TM2. NM và các kho con NM1, NMH cùng mã Misa (NMH lấy mã của kho
-    vật lý). TM1, TM2 chưa có mã."""
+    TM (qua Đang vận chuyển, chưa nhận), chuyển 5 từ TM1 sang TM2. Mã Misa đọc ở kho vật lý NM (mã ghi ở NM1 không còn được
+    đọc, plan 261216 rút gọn kho con mục 3.5). TM chưa có mã."""
     nm1, nmh, tm1, tm2 = env.nm_subs["NM1"], env.nm_subs["NMH"], env.tm_subs["TM1"], env.tm_subs["TM2"]
     env.nm.misa_code = "KHO_NM"
     nm1.misa_code = "kho_nm"                     # không phân biệt hoa thường
@@ -218,9 +220,10 @@ def test_kb03_mac_dinh_moi_tinh_trang_va_gop_kho_vat_ly_triet_tieu_chuyen_sang_h
     detail = _report(client, "KB03", **period)
     assert "condition_label" in {c["key"] for c in detail["columns"]}
     by_wh = {r["warehouse_name"]: r for r in detail["items"]}
-    #  Xem chi tiết: chuyển sang Hủy hiện là chuyển đi / chuyển đến giữa hai kho con.
-    assert _parts(by_wh["Nhà máy thử › Nguyên liệu"], "transfer_out", "closing") == (D("50"), D("50"))
-    assert _parts(by_wh["Nhà máy thử › Hủy"], "transfer_in", "out_other", "loss", "closing") == (D("30"), D("10"), D("10"),
+    #  Xem chi tiết: chuyển sang Hủy hiện là chuyển đi / chuyển đến giữa hai kho con. Ngăn Dùng được mang tên kho vật lý
+    #  (plan 261216 rút gọn kho con mục 3.4).
+    assert _parts(by_wh["Nhà máy thử"], "transfer_out", "closing") == (D("50"), D("50"))
+    assert _parts(by_wh["Nhà máy thử › Chờ hủy"], "transfer_in", "out_other", "loss", "closing") == (D("30"), D("10"), D("10"),
                                                                                                     D("20"))
     site = _report(client, "KB03", group_by="site", **period)
     assert "condition_label" not in {c["key"] for c in site["columns"]}
@@ -250,21 +253,22 @@ def test_kb03_gop_theo_ma_misa_hai_ma_trong_khong_gop(env, client_as):
     assert _parts(rows[f"{env.tm_subs['TM1'].name} (chưa có mã Misa)"], "transfer_out", "closing") == (D("5"), D("15"))
 
 
-def test_kb14_bo_phieu_chuyen_cung_ma_misa_giu_khi_ma_trong(env, client_as):
+def test_kb14_bo_phieu_chuyen_trong_cung_kho_vat_ly(env, client_as):
+    #  Plan 261216 rút gọn kho con mục 3.4: luật bỏ phiếu đổi từ *cùng mã Misa* sang *cùng kho vật lý*; TM1 -> TM2 trống mã
+    #  nhưng cùng kho vật lý TM nên cũng ẩn.
     docs = _scrap_world(env)
     client = client_as(env.viewer)
     data = _report(client, "KB14", date_from=str(days_ago(10)))
     keys = {c["key"] for c in data["columns"]}
     assert {"misa_code", "to_misa_code"} <= keys
     seen = {r["doc_id"]: r for r in data["items"]}
-    assert docs.to_scrap.id not in seen                                 # NM1 → NMH cùng mã KHO_NM
-    assert {docs.scrap_out.id, docs.to_tm.id, docs.inside_tm.id} <= set(seen)
-    assert (seen[docs.to_tm.id]["misa_code"], seen[docs.to_tm.id]["to_misa_code"]) == ("kho_nm", "")   # kho đến chưa có mã
-    assert (seen[docs.inside_tm.id]["misa_code"], seen[docs.inside_tm.id]["to_misa_code"]) == ("", "")   # trống không trùng
+    assert docs.to_scrap.id not in seen and docs.inside_tm.id not in seen    # NM1 -> NMH, TM1 -> TM2: cùng kho vật lý
+    assert {docs.scrap_out.id, docs.to_tm.id} <= set(seen)
+    assert (seen[docs.to_tm.id]["misa_code"], seen[docs.to_tm.id]["to_misa_code"]) == ("KHO_NM", "")   # mã đọc ở kho vật lý; kho đến chưa có mã
     assert (seen[docs.scrap_out.id]["misa_code"], seen[docs.scrap_out.id]["to_misa_code"]) == ("KHO_NM", "")
-    assert any("cùng mã Misa" in n for n in data["notes"])
+    assert any("cùng kho vật lý" in n for n in data["notes"])
     every = _report(client, "KB14", date_from=str(days_ago(10)), show_same_misa=1)["items"]
-    assert docs.to_scrap.id in {r["doc_id"] for r in every}
+    assert {docs.to_scrap.id, docs.inside_tm.id} <= {r["doc_id"] for r in every}
 
 
 def test_kb15_hang_loi_va_cho_huy(env, client_as):
@@ -322,7 +326,7 @@ def test_script_dien_ma_misa_kho_vat_ly_chay_thu_khong_ghi(env, monkeypatch, cap
 
     env.nm_subs["NM1"].misa_code = "KHO NL_NM"
     env.nm_subs["NM2"].misa_code = "kho nl_nm"
-    env.nm_subs["NML"].misa_code = "KHO LOI"                   # kho con Lỗi không tính
+    env.nm_subs["NML"].misa_code = "Kho NL_NM"                 # mọi kho con đều tính, kể cả ngăn Lỗi (plan 261216 mục 3.5)
     env.tm_subs["TM1"].misa_code = "KHO A"
     env.tm_subs["TM2"].misa_code = "KHO B"
     env.db.commit()

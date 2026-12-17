@@ -286,11 +286,15 @@ def resolve_receipt_warehouse(db: Session, access: Access, warehouse: Warehouse 
     `uses_stock_ledger` = 0). Trả (kho con nhận hàng, kho con Dùng được ghi lên lần giao mới).
 
     Kho vật lý: `route_receipt_line` theo mã của dòng ĐMH và tình trạng. Kho con (giao diện cũ): giữ đúng kho con; có gửi tình
-    trạng khác Bình thường thì xếp lại trong kho vật lý cha. Kho khác: giữ nguyên. Thiếu kho con cần: 400."""
-    from app.modules.stock.warehouse_tree import is_physical_site, route_receipt_line
+    trạng khác Bình thường thì xếp lại trong kho vật lý cha. Kho khác: giữ nguyên. Thiếu kho con cần: 400.
+
+    Mã kho của lần giao đã nhận có thể trỏ ngăn Dùng được / Chờ kiểm đã gộp (plan 261216 rút gọn kho con mục 3.2): đi qua
+    `resolve_active_sub` trước để lần nhận mới vào ngăn giữ."""
+    from app.modules.stock.warehouse_tree import is_physical_site, resolve_active_sub, route_receipt_line
 
     if warehouse is None:
         return None, None
+    warehouse = resolve_active_sub(db, warehouse)
     site = warehouse if is_physical_site(warehouse) else None
     if site is None and condition is not None and int(condition) != int(StockCondition.NORMAL):
         site = _site_of(access, warehouse)

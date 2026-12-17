@@ -16,15 +16,63 @@ export function sortSubColumns(subs: SubWarehouse[]): SubWarehouse[] {
 }
 
 /**
- * Chia cột kho con thành hai nhóm: nhóm *có tính* đứng trước cột *Tồn tại kho*, nhóm *không tính* (Hủy, Giữ hộ) đứng sau,
- * xám — như bản phác 8. Có tính hay không đọc ở `counted` máy chủ trả (máy suy từ loại), không tự đặt luật.
+ * Trường số gộp của dòng bảng tồn theo loại ngăn (`SiteMatrixRow`): máy chủ đã cộng mọi kho con cùng loại. Loại lạ (ngăn của kho
+ * hệ thống, loại 0) không có trường gộp, đọc thẳng `by_sub`.
  */
-export function splitSubColumns(subs: SubWarehouse[]): { counted: SubWarehouse[]; notCounted: SubWarehouse[] } {
-  const ordered = sortSubColumns(subs)
-  return {
-    counted: ordered.filter((sub) => sub.counted),
-    notCounted: ordered.filter((sub) => !sub.counted),
+export type BucketQtyField = 'usable_qty' | 'pending_qc_qty' | 'defect_qty' | 'scrap_qty' | 'held_qty'
+
+const BUCKET_FIELD: Readonly<Record<number, BucketQtyField>> = {
+  [SUB_KIND.USABLE]: 'usable_qty',
+  [SUB_KIND.PENDING_QC]: 'pending_qc_qty',
+  [SUB_KIND.DEFECT]: 'defect_qty',
+  [SUB_KIND.SCRAP]: 'scrap_qty',
+  [SUB_KIND.HELD]: 'held_qty',
+}
+
+/** Thứ tự cột theo loại ngăn: Dùng được, (Chờ kiểm cũ), Lỗi, Chờ hủy, Giữ hộ; ngăn loại lạ đứng sau cùng theo thứ tự cột. */
+const BUCKET_ORDER: readonly number[] = [SUB_KIND.USABLE, SUB_KIND.PENDING_QC, SUB_KIND.DEFECT, SUB_KIND.SCRAP, SUB_KIND.HELD]
+
+/** Một nhóm cột của bảng tồn kho vật lý: các kho con cùng một loại ngăn (bao-CR-810 rút gọn kho con, bản phác 16/12 khung 1). */
+export interface SubBucket {
+  /** Khóa ổn định: `kind-<loại>` cho loại biết, `sub-<id>` cho ngăn loại lạ. */
+  key: string
+  /** Loại ngăn; loại lạ (kho hệ thống) là `sub_kind` gốc của kho con đó. */
+  kind: number
+  /** Kho con trong nhóm, theo thứ tự cột. */
+  subs: SubWarehouse[]
+  /** Trường số gộp sẵn của máy chủ; `null` với ngăn loại lạ (đọc `by_sub`). */
+  field: BucketQtyField | null
+  /** Có tính vào tồn tại kho (đọc `counted` máy chủ trả của kho con đầu nhóm). */
+  counted: boolean
+}
+
+/**
+ * Gom kho con thành nhóm cột theo loại ngăn. Hàng dùng được mọi Loại mã nằm chung một cột *Tồn*: kho cũ còn nhiều kho con Dùng
+ * được (Nguyên liệu, Bao bì...) cũng gộp vào một cột, máy chủ đã cộng sẵn ở `usable_qty`.
+ *
+ * `columnIds` là danh sách id cột máy chủ trả ở `subs` của bảng tồn: ngăn đã tắt mà còn hàng vẫn có cột, ngăn đã tắt và trống thì
+ * không. Chưa có (đang tải) hoặc rỗng thì lấy các kho con đang dùng.
+ */
+export function groupSubBuckets(subs: SubWarehouse[], columnIds?: readonly number[] | null): SubBucket[] {
+  const ordered = [...subs].sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+  //  Danh sách cột rỗng (máy chủ cũ, bảng chưa có dòng) thì cũng lùi về các ngăn đang dùng, không để bảng mất hết cột ngăn.
+  const shown = columnIds?.length ? ordered.filter((sub) => columnIds.includes(sub.id)) : ordered.filter((sub) => sub.is_active)
+  const buckets: SubBucket[] = []
+  for (const kind of BUCKET_ORDER) {
+    const members = shown.filter((sub) => sub.sub_kind === kind)
+    if (members.length === 0) continue
+    buckets.push({ key: `kind-${kind}`, kind, subs: members, field: BUCKET_FIELD[kind] ?? null, counted: members[0].counted })
   }
+  for (const sub of shown) {
+    if (BUCKET_ORDER.includes(sub.sub_kind)) continue
+    buckets.push({ key: `sub-${sub.id}`, kind: sub.sub_kind, subs: [sub], field: null, counted: sub.counted })
+  }
+  return buckets
+}
+
+/** Số mã đang có hàng của một nhóm: cộng `item_count` các kho con (kho cũ nhiều kho con cùng loại có thể đếm một mã hai lần). */
+export function countBucketItems(bucket: SubBucket): number {
+  return bucket.subs.reduce((sum, sub) => sum + (sub.item_count ?? (sub.has_stock ? 1 : 0)), 0)
 }
 
 export type StockStatusTone = 'short' | 'ok' | 'pending' | 'none'

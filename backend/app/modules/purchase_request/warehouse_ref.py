@@ -27,17 +27,19 @@ class WarehouseCatalog:
         self._by_name: dict[str, str] = {}
 
     def _load(self) -> None:
-        rows = (self._db.query(Warehouse.code, Warehouse.name)
-                .order_by(Warehouse.is_active.desc(), Warehouse.id.asc()).all())
+        from app.modules.stock.warehouse_tree import split_alias, warehouse_lookup_order
+
         self._by_code = {}
-        for code, name in rows:
-            code, name = (code or "").strip(), (name or "").strip()
+        #  Danh mục không chặn trùng tên: kho đang dùng trước, rồi id nhỏ nhất (cùng luật migration). bao-CR-810 plan 261216 mục
+        #  3.2: ngăn đã gộp tính như kho đang dùng và ra mã ngăn giữ của đúng kho vật lý đó; tên cũ trong `alias` cũng tra được.
+        for row, target in warehouse_lookup_order(self._db):
+            code, name = (row.code or "").strip(), (row.name or "").strip()
             if not code:
                 continue
             self._by_code.setdefault(code, name)
-            #  Danh mục không chặn trùng tên: kho đang dùng trước, rồi id nhỏ nhất (cùng luật migration).
-            if name:
-                self._by_name.setdefault(name, code)
+            target_code = (target.code or "").strip() or code
+            for text in ([name] if name else []) + split_alias(row.alias):
+                self._by_name.setdefault(text, target_code)
 
     def name_of(self, code: str) -> str | None:
         if self._by_code is None:

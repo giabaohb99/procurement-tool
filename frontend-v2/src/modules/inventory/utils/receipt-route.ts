@@ -8,6 +8,7 @@ import {
 } from '@/shared/constants/statuses'
 import type { ReceiptRouteLine, ReceiptRouteLineInput, StockDocLineDraft } from '../types/stock-doc'
 import type { Warehouse } from '../types/warehouse'
+import { siteSubLabel, usableSubLabel } from './warehouse-label'
 
 /**
  * Nhập kho tự xếp vào kho con (bao-CR-810, plan `doc/erp/kho/plans/261216-nhap-tu-xep-kho-con-va-bao-cao/plan.md` mục 2):
@@ -16,14 +17,10 @@ import type { Warehouse } from '../types/warehouse'
  */
 
 /**
- * Tình trạng chọn được khi nhập (bản phác 16/12): Dùng được (mặc định), Chờ kiểm, Lỗi. Không có Thu hồi (máy chủ xếp như Chờ
- * kiểm) và không có Hủy: vào kho Hủy phải đi bằng phiếu hủy (*Chuyển chờ hủy*, luật 39).
+ * Tình trạng chọn được khi nhập (bao-CR-810 rút gọn kho con, bản phác 16/12 khung 4): chỉ Dùng được (mặc định) và Lỗi. Chờ kiểm
+ * bỏ; không có Thu hồi; không có Chờ hủy: vào ngăn Chờ hủy phải đi bằng phiếu hủy (*Chuyển chờ hủy*, luật 39).
  */
-const RECEIPT_CONDITION_ORDER: readonly number[] = [
-  STOCK_CONDITION_CODE.NORMAL,
-  STOCK_CONDITION_CODE.PENDING_QC,
-  STOCK_CONDITION_CODE.DEFECT,
-]
+const RECEIPT_CONDITION_ORDER: readonly number[] = [STOCK_CONDITION_CODE.NORMAL, STOCK_CONDITION_CODE.DEFECT]
 
 /** Mục của ô *Tình trạng* khi nhập, nhãn lấy từ bộ mã sinh sẵn `STOCK_CONDITION`, theo thứ tự của bản phác. */
 export const RECEIPT_CONDITION_OPTIONS: readonly StatusOption[] = RECEIPT_CONDITION_ORDER.map((code) =>
@@ -31,8 +28,8 @@ export const RECEIPT_CONDITION_OPTIONS: readonly StatusOption[] = RECEIPT_CONDIT
 ).filter((option): option is StatusOption => option !== undefined)
 
 /**
- * Mục của ô tình trạng một dòng nhập: ba mục của bản phác, cộng giá trị đang lưu nếu nằm ngoài (dòng cũ ghi Thu hồi) để ô
- * không hiện trống.
+ * Mục của ô tình trạng một dòng nhập: hai mục của bản phác, cộng giá trị đang lưu nếu nằm ngoài (phiếu cũ ghi Chờ kiểm, Thu hồi)
+ * để ô hiện đúng chữ cũ; chọn lại thì chỉ còn hai mục.
  */
 export function receiptConditionOptions(current: number): readonly StatusOption[] {
   if (RECEIPT_CONDITION_OPTIONS.some((option) => option.value === String(current))) return RECEIPT_CONDITION_OPTIONS
@@ -140,17 +137,51 @@ export function mapReceiptRoutes(keys: readonly string[], result: readonly Recei
   return map
 }
 
-/** Một nhóm của dòng gom *Máy sẽ xếp*: một kho con và số dòng vào đó. */
+/**
+ * Tên nơi vào của các dòng phiếu nhập ở kho `siteName` (bản phác 16/12 khung 4): ngăn Dùng được ghi *Kho Dego Cần Thơ* thay cho
+ * tên ngăn máy chủ trả (*Dùng được*). Kho cũ còn từ hai ngăn dùng được trở lên (`severalUsable`, *Nguyên liệu*, *Bao bì*) thì ghi
+ * *Kho Dego Cần Thơ › Nguyên liệu* để biết máy chọn ngăn nào; cùng luật với ô chọn kho (`buildWarehouseOptionLabeler`). Ngăn
+ * khác (Lỗi) giữ tên. Không đổi bản gốc; thiếu tên kho thì trả nguyên.
+ */
+export function relabelReceiptRoutes(
+  routes: ReadonlyMap<string, ReceiptRouteLine>,
+  siteName: string | null | undefined,
+  severalUsable = false,
+): Map<string, ReceiptRouteLine> {
+  const site = usableSubLabel(siteName)
+  const next = new Map<string, ReceiptRouteLine>()
+  for (const [key, route] of routes) {
+    if (!site || route.sub_kind !== SUB_WAREHOUSE_KIND_CODE.USABLE || route.warehouse_id === null) {
+      next.set(key, route)
+      continue
+    }
+    const name = route.warehouse_name?.trim() ?? ''
+    next.set(key, { ...route, warehouse_name: severalUsable && name ? siteSubLabel(site, name) : site })
+  }
+  return next
+}
+
+/** Số dòng của một Loại mã trong một nhóm (*Bao bì 2*). */
+export interface ReceiptRouteRoleCount {
+  role: number
+  label: string
+  count: number
+}
+
+/** Một nhóm của dòng gom *Máy sẽ xếp*: một nơi vào (kho hay ngăn Lỗi), số dòng vào đó, chia theo Loại mã. */
 export interface ReceiptRouteGroup {
   warehouseId: number
   name: string
   subKind: number | null
   count: number
+  /** Theo thứ tự Loại mã xuất hiện lần đầu; dòng máy chủ cũ không trả Loại mã thì không đếm ở đây. */
+  roles: ReceiptRouteRoleCount[]
 }
 
 /**
- * Dòng gom trên bảng dòng (bản phác 16/12: *Nguyên liệu · 2 dòng, Bao bì · 2 dòng, Lỗi · 1 dòng*): theo thứ tự kho con xuất
- * hiện lần đầu trên phiếu. `errors` đếm dòng máy không xếp được (thiếu kho con), `pending` dòng đã chọn mã mà chưa có kết quả.
+ * Dòng gom trên bảng dòng (bản phác 16/12 khung 4: *4 dòng vào Kho Dego Cần Thơ (Bao bì 2, Nguyên liệu 2) · 1 dòng vào Lỗi*):
+ * theo thứ tự nơi vào xuất hiện lần đầu trên phiếu. `errors` đếm dòng máy không xếp được (thiếu ngăn), `pending` dòng đã chọn mã
+ * mà chưa có kết quả.
  */
 export function summarizeReceiptRoutes(
   lines: readonly StockDocLineDraft[],
@@ -170,9 +201,17 @@ export function summarizeReceiptRoutes(
       errors += 1
       continue
     }
-    const group = groups.get(route.warehouse_id)
-    if (group) group.count += 1
-    else groups.set(route.warehouse_id, { warehouseId: route.warehouse_id, name: route.warehouse_name, subKind: route.sub_kind, count: 1 })
+    let group = groups.get(route.warehouse_id)
+    if (!group) {
+      group = { warehouseId: route.warehouse_id, name: route.warehouse_name, subKind: route.sub_kind, count: 0, roles: [] }
+      groups.set(route.warehouse_id, group)
+    }
+    group.count += 1
+    if (typeof route.item_role === 'number') {
+      const role = group.roles.find((item) => item.role === route.item_role)
+      if (role) role.count += 1
+      else group.roles.push({ role: route.item_role, label: route.item_role_label ?? '', count: 1 })
+    }
   }
   return { groups: [...groups.values()], errors, pending }
 }

@@ -352,10 +352,11 @@ describe('resolveReceiptTarget', () => {
 })
 
 describe('defaultReceiptTarget', () => {
-  it('maps the sub code of the last receipt back to its site and keeps pending QC as the condition', () => {
+  //  bao-CR-810 rút gọn kho con: Chờ kiểm bỏ khỏi ô tình trạng, lần nhận trước vào ngăn Chờ kiểm cũ thì lần này Dùng được.
+  it('maps the sub code of an old pending-QC receipt back to its site with the usable condition', () => {
     const receipt = { doc_id: 1, doc_no: 'PN1', doc_date: '2026-12-10', status: 2, qty: 5, warehouse_code: 'DCT-CK' } as ReceivingReceipt
     const it7 = item({ deliveries: [delivery({ receipts: [receipt], effective_warehouse_code: 'DCT-NL' })] })
-    expect(defaultReceiptTarget(it7, it7.deliveries[0], [SITE])).toEqual({ warehouseCode: 'DCT', condition: 4 })
+    expect(defaultReceiptTarget(it7, it7.deliveries[0], [SITE])).toEqual({ warehouseCode: 'DCT', condition: 1 })
   })
 
   it('never defaults to defect: a last receipt into the defect sub falls through to the delivery warehouse', () => {

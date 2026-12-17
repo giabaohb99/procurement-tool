@@ -13,6 +13,7 @@ export function useStockMatrixFilters() {
   const { value: keyword, setValue: setKeyword, debouncedValue } = useUrlSearchParam('q')
   const [companyId, setCompanyId] = useUrlParamState('company_id', ALL)
   const [itemRole, setItemRole] = useUrlParamState('item_role', ALL)
+  const [itemGroup, setItemGroup] = useUrlParamState('item_group', ALL)
   const [brandId, setBrandId] = useUrlParamState('brand_id', ALL)
   const [siteId, setSiteId] = useUrlParamState('site_id', ALL)
   const [subKind, setSubKind] = useUrlParamState('sub_kind', ALL)
@@ -23,6 +24,7 @@ export function useStockMatrixFilters() {
     q: debouncedValue,
     companyId,
     itemRole,
+    itemGroup,
     brandId,
     siteId,
     subKind,
@@ -36,6 +38,7 @@ export function useStockMatrixFilters() {
     setKeyword,
     setCompanyId,
     setItemRole,
+    setItemGroup,
     setBrandId,
     setSiteId,
     setSubKind,

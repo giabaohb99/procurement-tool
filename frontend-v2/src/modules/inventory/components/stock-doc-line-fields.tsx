@@ -13,6 +13,7 @@ import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
 import type { ReceiptRouteLine, StockDocLineDraft } from '../types/stock-doc'
 import { receiptConditionOptions } from '../utils/receipt-route'
+import { ItemRoleBadge } from './item-role-badge'
 import {
   countDiff,
   effectiveQty,
@@ -107,6 +108,8 @@ export function getStockDocLineLayout(
 export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTableColumn[] {
   const cols: LinesTableColumn[] = [
     { key: 'product', header: 'Mã hàng *', width: 240, minWidth: 160, hideable: false, defaultPinned: true },
+    //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 4): Loại mã chỉ xem, máy chủ trả kèm kết quả xếp.
+    ...(layout.routeBySite ? [{ key: 'item_role', header: 'Loại mã', width: 130 }] : []),
     { key: 'unit', header: 'Đơn vị', width: 80 },
     { key: 'brand', header: 'Thương hiệu', width: 160 },
     { key: 'condition', header: 'Tình trạng', width: 130 },
@@ -259,8 +262,9 @@ function renderConditionSelect(
 }
 
 /**
- * Ô chỉ xem *Vào kho con*: nhãn tô màu theo loại kho con, tên kho con do máy chủ trả. Máy không xếp được (kho vật lý thiếu kho
- * con Lỗi...) thì câu lỗi đỏ ngay tại dòng; dòng chưa chọn mã để trống; màn không hỏi được máy (thiếu quyền) thì gạch ngang.
+ * Ô chỉ xem *Vào kho con*: nhãn tô màu theo loại ngăn; tên do trang đặt (ngăn Dùng được ghi *Kho Dego Cần Thơ*, ngăn Lỗi ghi
+ * tên ngăn). Máy không xếp được (kho vật lý thiếu ngăn Lỗi...) thì câu lỗi đỏ ngay tại dòng; dòng chưa chọn mã để trống; màn
+ * không hỏi được máy (thiếu quyền) thì gạch ngang.
  */
 function renderTargetSub(line: StockDocLineDraft, route: ReceiptRouteLine | undefined, routing: boolean): ReactNode {
   if (!line.product_id) return ''
@@ -330,6 +334,13 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
         : labelOf(STOCK_CONDITION, String(line.condition))
     case 'target_sub':
       return renderTargetSub(line, ctx.route, ctx.routing ?? true)
+    case 'item_role':
+      //  Máy chủ cũ chưa trả Loại mã, hoặc dòng chưa xếp: để trống.
+      return line.product_id && typeof ctx.route?.item_role === 'number' ? (
+        <ItemRoleBadge role={ctx.route.item_role} label={ctx.route.item_role_label} />
+      ) : (
+        ''
+      )
     case 'to_brand': {
       //  Trống nghĩa là bằng bên giao — hiện đúng giá trị sẽ ghi; khác bên giao thì tô sáng ô đó.
       const effective = line.to_brand_id ?? line.brand_id

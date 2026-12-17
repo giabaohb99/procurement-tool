@@ -15,8 +15,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/shared/ui/switch'
 import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
-import { SUB_KIND_STYLE } from '../config/sub-warehouse-kind-style'
-import { useItemGroupOptions } from '../hooks/use-inventory-catalog'
 import { useStockCompanies, useSupplierById, useSupplierSearch } from '../hooks/use-stock-catalog'
 import { useSaveWarehouseSite } from '../hooks/use-warehouse-sites'
 import type { SiteCreatePayload, SiteUpdatePayload, SubWarehouse, WarehouseSite } from '../types/warehouse-site'
@@ -42,7 +40,7 @@ type SiteForm = SiteCreatePayload & { is_active: boolean }
 /** Cùng mẫu email máy chủ nhận (`OptEmail`): trống hoặc dạng a@b.c. */
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
-/** Hai bảng nháp gửi đi giống hệt nhau (so đúng phần `SiteSubIn` máy chủ nhận, bỏ khóa dòng và dòng đã xóa). */
+/** Hai bản nháp ngăn riêng gửi đi giống hệt nhau (so đúng phần `SiteSubIn` máy chủ nhận, bỏ khóa và ngăn đã tắt). */
 function isSameSubTable(a: SubWarehouseDraft[], b: SubWarehouseDraft[]): boolean {
   return JSON.stringify(toSiteSubPayloads(a)) === JSON.stringify(toSiteSubPayloads(b))
 }
@@ -92,7 +90,7 @@ function buildCommonPayload(form: SiteForm) {
   }
 }
 
-/** `SiteCreate`: mã mới viết hoa; `subs` là bảng kho con trong hộp (điền sẵn theo mẫu, người dùng sửa trước khi lưu). */
+/** `SiteCreate`: mã mới viết hoa; `subs` là ngăn riêng đang bật (điền sẵn theo mẫu). Máy chủ tự thêm ngăn Dùng được. */
 function buildCreatePayload(form: SiteForm, subs: SubWarehouseDraft[]): SiteCreatePayload {
   return {
     ...buildCommonPayload(form),
@@ -116,12 +114,14 @@ interface SiteFormDialogProps {
 }
 
 /**
- * Màn 4 Thêm / sửa kho (bao-CR-810, bản phác 9): thông tin kho, địa chỉ và liên hệ, bảng kho con, mẫu kho con.
+ * Màn 4 Thêm / sửa kho (bao-CR-810, bản phác 9; rút gọn kho con theo bản phác 16/12 khung 3): thông tin kho, địa chỉ và liên hệ,
+ * ngăn riêng.
  *
  * KHÔNG có ô *Thuộc kho tổng*, *Là kho tổng*, *Là kho lỗi*, *Dùng sổ kho*: mọi kho vật lý thuộc Kho tổng, có tính hay không do
- * loại kho con quyết định, sổ kho do máy bật. Không có nút *Xóa kho* (D7): kho vật lý chỉ ngừng dùng. Thêm kho mới thì bảng kho
- * con điền sẵn theo mẫu của loại địa điểm (đổi loại thì điền lại), sửa được rồi gửi cùng lần tạo; sửa kho thì sửa bảng kho con
- * ngay trong hộp, bấm *Lưu* một lần.
+ * loại ngăn quyết định, sổ kho do máy bật. Không có nút *Xóa kho* (D7): kho vật lý chỉ ngừng dùng. Hàng dùng được của mọi Loại
+ * mã nằm chung ở kho, không phải khai; hộp chỉ còn ba công tắc Lỗi, Chờ hủy, Giữ hộ (bật sẵn theo loại địa điểm khi thêm kho,
+ * đổi loại thì điền lại). Mã kế toán (Misa) khai một lần ở kho vật lý. Máy chủ từ chối (ví dụ tắt ngăn còn hàng) thì câu của
+ * máy chủ hiện ngay trong hộp.
  */
 export function SiteFormDialog({ open, site, onOpenChange, onSaved }: SiteFormDialogProps) {
   return (
@@ -175,11 +175,6 @@ function SiteFormBody({
   const { data: suppliers } = useSupplierSearch(debouncedSupplier, { enabled: canReadSupplier && isProcessor })
   const { data: currentSupplier } = useSupplierById(form.supplier_id, { enabled: canReadSupplier && isProcessor })
 
-  //  Ô *Nhận phân loại hàng*: danh mục phân loại (cần `item_group.read`) gộp với tên phân loại máy chủ trả kèm kho con, để
-  //  người thiếu quyền danh mục vẫn thấy đúng tên đang gắn.
-  const { data: groupCatalog } = useItemGroupOptions({ enabled: can('item_group', 'read') })
-  const itemGroups = mergeItemGroups(groupCatalog?.items ?? [], site?.subs ?? [])
-
   const validate = (): string[] => {
     const found: string[] = []
     const code = form.code.trim()
@@ -189,9 +184,6 @@ function SiteFormBody({
     if (isNew && isProcessor && !form.supplier_id) found.push('Nơi gia công phải chọn nhà cung cấp gia công.')
     const email = form.contact_email.trim()
     if (email && !EMAIL_PATTERN.test(email)) found.push('Email chưa đúng dạng, ví dụ kho@dego.vn.')
-    //  Thân tạo gửi bảng rỗng thì máy chủ lặng lẽ tạo theo mẫu: chặn ở đây cho người dùng biết. Kho cũ chưa có kho con vẫn sửa
-    //  được phần thông tin.
-    if (isNew && !subs.some((sub) => !sub.removed)) found.push('Kho phải có ít nhất một kho con.')
     found.push(...validateSubDrafts(subs))
     return found
   }
@@ -232,7 +224,7 @@ function SiteFormBody({
         !siteDone
           ? `Chưa lưu được thông tin kho: ${message}`
           : row
-            ? `Kho con ${row.name.trim() || row.code.trim() || 'mới'}: ${message}`
+            ? `Ngăn ${row.name.trim() || row.code.trim() || 'mới'}: ${message}`
             : message,
       ])
     } finally {
@@ -254,14 +246,14 @@ function SiteFormBody({
     }
   }
 
-  //  Hộp Thêm kho: đổi loại địa điểm thì bảng kho con điền lại theo mẫu của loại mới (tệp 05 mục 4.4). Bảng đã sửa khác mẫu
-  //  thì hỏi trước, mặc định Không (G4 của lượt rà phần B, A1 chốt): chọn nhầm loại không được xóa mất công người dùng sửa.
+  //  Hộp Thêm kho: đổi loại địa điểm thì ngăn riêng điền lại theo mẫu của loại mới (tệp 05 mục 4.4). Đã sửa khác mẫu thì hỏi
+  //  trước, mặc định Không (G4 của lượt rà phần B, A1 chốt): chọn nhầm loại không được xóa mất công người dùng sửa.
   const changeSiteType = async (type: number) => {
     const untouched = isSameSubTable(subs, buildTemplateDrafts(form.warehouse_type))
     if (!untouched) {
       const refill = await confirm({
-        title: 'Điền lại bảng kho con?',
-        message: `Bảng kho con đã sửa. Điền lại theo mẫu ${labelOf(WAREHOUSE_TYPE, String(type))} sẽ bỏ hết chỗ đã sửa.`,
+        title: 'Điền lại ngăn riêng?',
+        message: `Ngăn riêng đã sửa. Điền lại theo mẫu ${labelOf(WAREHOUSE_TYPE, String(type))} sẽ bỏ hết chỗ đã sửa.`,
         confirmLabel: 'Điền lại',
         cancelLabel: 'Không',
       })
@@ -288,7 +280,7 @@ function SiteFormBody({
         <DialogTitle>{isNew ? 'Thêm kho' : `Sửa kho: ${site.name}`}</DialogTitle>
         <DialogDescription>
           {isNew
-            ? 'Kho mới thuộc Kho tổng. Máy tạo sẵn kho con theo mẫu của loại địa điểm; tạo xong đổi tên, thêm, bớt tùy ý.'
+            ? 'Kho mới thuộc Kho tổng. Hàng dùng được của mọi Loại mã nằm chung ở kho; ngăn riêng bật sẵn theo loại địa điểm.'
             : 'Kho có phiếu rồi thì chỉ ngừng dùng, không xóa.'}
         </DialogDescription>
       </DialogHeader>
@@ -325,14 +317,14 @@ function SiteFormBody({
         <RefSelectField
           id="site-company"
           label="Công ty"
-          hint="Kho con dùng công ty của kho này."
+          hint="Các ngăn dùng công ty của kho này."
           value={form.company_id ?? null}
           onChange={(value) => set('company_id', value)}
           options={companyOptions}
           currentLabel={site?.company_name}
           placeholder="Chọn công ty"
         />
-        <Field label="Mã kho kế toán" htmlFor="site-misa" hint="Kho con để trống ô này thì dùng mã của kho vật lý.">
+        <Field label="Mã kho kế toán (Misa)" htmlFor="site-misa" hint="Một mã cho cả kho vật lý.">
           <Input id="site-misa" value={form.misa_code} onChange={(event) => set('misa_code', event.target.value)} />
         </Field>
         <Field label="Mã liên kết" htmlFor="site-alias" hint="Mã cũ, tên gọi khác, cách nhau dấu phẩy.">
@@ -386,51 +378,31 @@ function SiteFormBody({
       </Section>
 
       <div className="space-y-2 border-t pt-3">
-        <h3 className="text-sm font-semibold">Kho con (mỗi kho con là một cột tồn của kho này)</h3>
-        {isNew && (
-          <p className="text-xs text-muted-foreground">
-            Điền sẵn theo mẫu của loại địa điểm; đổi loại địa điểm thì bảng điền lại. Tạo xong đổi tên, thêm, bớt tùy ý.
-          </p>
-        )}
+        <h3 className="text-sm font-semibold">Ngăn riêng của kho</h3>
+        <p className="text-xs text-muted-foreground">
+          Hàng dùng được của mọi Loại mã nằm chung ở kho này, không cần khai. Chỉ bật các ngăn riêng dưới đây khi kho cần; hàng vào
+          ra các ngăn này phải có phiếu.
+        </p>
         <SubWarehouseEditor
-          siteCode={form.code}
-          siteMisaCode={form.misa_code}
-          siteAlias={form.alias}
           drafts={subs}
           onChange={setSubs}
-          itemGroups={itemGroups}
-          isNew={isNew}
-          //  N1: máy chủ đòi `warehouse.create` để thêm, `warehouse.delete` để xóa kho con của kho đã có. Kho mới chưa lưu gì.
+          //  N1: máy chủ đòi `warehouse.create` để thêm kho con của kho đã có. Kho mới chưa lưu gì.
           canCreate={isNew || can('warehouse', 'create')}
-          canDelete={isNew || can('warehouse', 'delete')}
         />
-      </div>
-
-      {/* G9: bảng mẫu chỉ có nghĩa lúc tạo kho. */}
-      {isNew && (
-        <div className="space-y-2 border-t pt-3">
-          <h3 className="text-sm font-semibold">Mẫu kho con khi tạo kho mới</h3>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="py-1 pr-3 font-medium">Loại địa điểm</th>
-                <th className="py-1 font-medium">Kho con máy tạo sẵn</th>
-              </tr>
-            </thead>
-            <tbody>
-              {SUB_TEMPLATES.map((item) => (
-                <tr key={item.siteType} className={cn('border-t', item === template && 'font-semibold')}>
-                  <td className="py-1 pr-3">{labelOf(WAREHOUSE_TYPE, String(item.siteType))}</td>
-                  <td className="py-1">{item.subs.map((sub) => `${sub.name} (${SUB_KIND_STYLE[sub.kind].label})`).join(', ')}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {/* G9: mẫu chỉ có nghĩa lúc tạo kho. */}
+        {isNew && (
           <p className="text-xs text-muted-foreground">
-            Tạo xong người dùng đổi tên, thêm, bớt tùy ý. Kho cảng và Đang vận chuyển là kho hệ thống, không tạo bằng hộp này.
+            Mẫu khi tạo kho mới:{' '}
+            {SUB_TEMPLATES.map((item, index) => (
+              <span key={item.siteType} className={cn(item === template && 'font-semibold text-foreground')}>
+                {index > 0 && '; '}
+                {labelOf(WAREHOUSE_TYPE, String(item.siteType))} bật {item.subs.map((sub) => sub.name).join(', ')}
+              </span>
+            ))}
+            . Kho cảng và Đang vận chuyển là kho hệ thống, không tạo bằng hộp này.
           </p>
-        </div>
-      )}
+        )}
+      </div>
 
       {errors.length > 0 && (
         <ul className="space-y-1 rounded-md border border-destructive/40 bg-red-50 p-3 text-sm text-destructive dark:bg-red-950" role="alert">
@@ -460,20 +432,6 @@ function SiteFormBody({
       </DialogFooter>
     </form>
   )
-}
-
-/** Danh mục phân loại + phân loại đang gắn trên kho con (khi danh mục không nạp được), không trùng id, xếp theo tên. */
-function mergeItemGroups(
-  catalog: { id: number; name: string; code?: string }[],
-  subs: WarehouseSite['subs'],
-): { id: number; name: string; code?: string }[] {
-  const byId = new Map(catalog.map((group) => [group.id, group]))
-  for (const sub of subs) {
-    sub.item_group_ids.forEach((id, index) => {
-      if (!byId.has(id)) byId.set(id, { id, name: sub.item_group_names[index] ?? `Phân loại ${id}` })
-    })
-  }
-  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi'))
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

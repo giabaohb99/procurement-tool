@@ -38,7 +38,11 @@ def warehouse_tree(db: Session = Depends(get_db), user=Depends(require(ENTITY, "
 
 @router.post("/sites")
 def create_site(body: SiteCreate, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
-    """Tạo kho vật lý; không gửi kho con thì máy tạo kho con theo mẫu của loại địa điểm."""
+    """Tạo kho vật lý; không gửi kho con thì máy tạo kho con theo mẫu của loại địa điểm.
+
+    Quyền `warehouse.create`. Plan 261216 rút gọn kho con: mỗi kho vật lý đúng một ngăn Dùng được; gói kho con thiếu ngăn đó thì máy
+    thêm ngăn *Dùng được* đứng đầu, gửi hai ngăn Dùng được trở lên: 400. Phân loại hàng của kho con gửi lên thì bỏ qua.
+    """
     site = warehouse_admin.create_site(db, body.model_dump(), user.id)
     record(db, user.id, ENTITY, site.id, "create", f"Tạo kho vật lý {site.code}")
     db.commit()
@@ -57,7 +61,11 @@ def update_site(site_id: int, body: SiteUpdate, db: Session = Depends(get_db), u
 
 @router.post("/sites/{site_id}/subs")
 def create_sub(site_id: int, body: SubCreate, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
-    """Thêm một kho con vào kho vật lý; mã trống thì máy gợi ý theo mã kho vật lý và loại."""
+    """Thêm một kho con vào kho vật lý; mã trống thì máy gợi ý theo mã kho vật lý và loại.
+
+    Quyền `warehouse.create`. Kho vật lý đã có ngăn Dùng được đang dùng mà thêm ngăn Dùng được nữa: 400 (plan 261216 rút gọn kho
+    con mục 3.4).
+    """
     site = warehouse_admin.load_site(db, site_id)
     sub = warehouse_admin.create_sub(db, site, body.model_dump(), user.id)
     record(db, user.id, ENTITY, sub.id, "create", f"Thêm kho con {sub.code} vào {site.code}")
@@ -67,7 +75,11 @@ def create_sub(site_id: int, body: SubCreate, db: Session = Depends(get_db), use
 
 @router.patch("/subs/{sub_id}")
 def update_sub(sub_id: int, body: SubUpdate, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
-    """Sửa kho con: tên, thứ tự, ngừng dùng, phân loại hàng nhận; mã và loại chỉ đổi khi chưa có phiếu."""
+    """Sửa kho con: tên, thứ tự, ngừng dùng; mã và loại chỉ đổi khi chưa có phiếu.
+
+    Quyền `warehouse.write`. 400 khi tắt hoặc đổi loại ngăn Dùng được đang dùng, khi đổi loại sang Dùng được hay bật lại ngăn Dùng
+    được đã tắt mà kho đã có ngăn Dùng được đang dùng (plan 261216 rút gọn kho con mục 3.4). Phân loại hàng gửi lên thì bỏ qua.
+    """
     sub = warehouse_admin.load_sub(db, sub_id)
     warehouse_admin.update_sub(db, sub, body.model_dump(exclude_unset=True), user.id)
     record(db, user.id, ENTITY, sub.id, "update", f"Sửa kho con {sub.code}")
@@ -77,7 +89,10 @@ def update_sub(sub_id: int, body: SubUpdate, db: Session = Depends(get_db), user
 
 @router.delete("/subs/{sub_id}")
 def delete_sub(sub_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "delete"))):
-    """Xóa kho con chưa có phiếu; có phiếu rồi thì chỉ ngừng dùng."""
+    """Xóa kho con chưa có phiếu; có phiếu rồi thì chỉ ngừng dùng.
+
+    Quyền `warehouse.delete`. Ngăn Dùng được đang dùng không xóa được (400, plan 261216 rút gọn kho con mục 3.4).
+    """
     sub = warehouse_admin.load_sub(db, sub_id)
     code = sub.code
     warehouse_admin.delete_sub(db, sub)
@@ -139,7 +154,12 @@ def remove_site_keeper(site_id: int, keeper_id: int, db: Session = Depends(get_d
 
 @router.get("/sites/{site_id}/matrix")
 def site_matrix(site_id: int, request: Request, db: Session = Depends(get_db), user=Depends(require(STOCK, "read"))):
-    """Tồn một kho vật lý: mỗi mã một dòng, số theo từng kho con; `sub_id` thì tồn riêng một kho con."""
+    """Tồn một kho vật lý: mỗi mã một dòng, số theo từng kho con; `sub_id` thì tồn riêng một kho con.
+
+    Quyền `stock.read`. Lọc `item_role` (Loại mã, 0 là chưa phân loại) và `item_group` (chữ Phân loại, không phân biệt hoa
+    thường); thay tham số cũ `product_group`. Trả thêm `role_summary`: số dùng được cộng theo Loại mã, Phân loại và đơn vị (plan
+    261216 rút gọn kho con mục 3.5). Cột kho con bỏ ngăn đã tắt mà không còn tồn.
+    """
     site = warehouse_admin.load_site(db, site_id)
     return success(stock_matrix.build_site_matrix(_viewer(db, user), site, _params(request)))
 
