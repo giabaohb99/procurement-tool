@@ -22,7 +22,7 @@ const orNull = (v: string) => (v === ALL ? null : v)
 function Pick({ label, value, onChange, options, wide }: { label: string; value: string; onChange: (v: string) => void; options: readonly { value: string; label: string }[]; wide?: boolean }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className={cn('h-9 w-full text-xs md:w-44', wide && 'max-md:col-span-2')}><SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label={label} className={cn('h-9 w-full md:w-44', wide && 'max-md:col-span-2')}><SelectValue /></SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL}>{`${label}: tất cả`}</SelectItem>
         {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
@@ -59,41 +59,46 @@ export function AllowedProcessorPage() {
     <PageContainer>
       <PageHeader title="Nơi được phép" description="Nơi gia công nào được làm tên pháp lý nào theo hồ sơ đang dùng. Chỉ để tra cứu, không chặn việc nào." />
       <Card className="space-y-3 p-4 max-md:p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted-foreground">Xem theo</span>
-          <Button type="button" size="sm" variant={viewByLegal ? 'outline' : 'default'} aria-pressed={!viewByLegal} onClick={() => f.sort.handleSortChange('processor_name', 'asc')}>Nơi gia công</Button>
-          {canLegal && <Button type="button" size="sm" variant={viewByLegal ? 'default' : 'outline'} aria-pressed={viewByLegal} onClick={() => f.sort.handleSortChange('legal_name', 'asc')}>Tên pháp lý</Button>}
-        </div>
-        <div className="grid grid-cols-2 gap-2 md:flex md:flex-row md:flex-wrap md:items-center">
-          <div className="col-span-2 md:w-60">
-            <SearchSelect ariaLabel="Nơi gia công" size="sm" clearable placeholder="Nơi gia công: tất cả" searchPlaceholder="Gõ mã hoặc tên nơi gia công"
-              value={orNull(f.values.processor) ?? ''} options={withCurrent(processors, f.values.processor, processorLabel)}
-              onSearchChange={setProcessorKeyword} onChange={(v) => f.setFilter({ [K.processor]: v || null })} />
-          </div>
-          {canLegal && (
-            <div className="col-span-2 md:w-60">
-              <SearchSelect ariaLabel="Tên pháp lý" size="sm" clearable placeholder="Tên pháp lý: tất cả" searchPlaceholder="Gõ tên hoặc mã tên pháp lý"
-                value={orNull(f.values.legalName) ?? ''} options={withCurrent(legalNames, f.values.legalName, legalLabel)}
-                onSearchChange={setLegalKeyword} onChange={(v) => f.setFilter({ [K.legalName]: v || null })} />
-            </div>
-          )}
-          <Pick label="Quan hệ" value={f.values.relation} onChange={(v) => f.setFilter({ [K.relation]: orNull(v) })} options={LEGAL_RELATION} />
-          {canLegal && <Pick label="Loại tên" value={f.values.nameType} onChange={(v) => f.setFilter({ [K.nameType]: orNull(v) })} options={LEGAL_CATEGORY} />}
-          <Pick wide label="Hiện trạng hồ sơ" value={f.values.status} onChange={(v) => f.setFilter({ [K.status]: orNull(v) })} options={LEGAL_BIZ_STATUS} />
-          {f.activeCount > 0 && <Button type="button" variant="ghost" size="sm" className="max-md:justify-self-start" onClick={f.clearAll}>Xóa lọc</Button>}
-        </div>
-        {unrestricted.length > 0 && (
-          <div className="rounded-md border border-dashed bg-muted/40 px-3 py-2 text-sm" role="note">
-            <p className="font-medium">Hồ sơ không giới hạn nơi làm</p>
-            <p className="text-xs text-muted-foreground">Các hồ sơ này của tên đang lọc chưa ghi nơi gia công nào, nên nơi nào cũng làm được.</p>
-            <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-              {unrestricted.map((u) => (
-                <Link key={u.record_id} to={`${appRoutes.production.legalNameDetail(f.values.legalName)}#record-${u.record_id}`} className="text-primary hover:underline">Hồ sơ số {u.record_no}</Link>
-              ))}
-            </p>
-          </div>
-        )}
         <AllowedProcessorTable
+          // Hai tầng như bảng Định mức (17/12/2026): tầng 1 nút đổi cách gom cùng nhóm nút do bảng vẽ bên phải (Xóa lọc, Tải lại, Cột); tầng 2 các ô lọc
+          // chiếm cả bề ngang; khối hồ sơ không giới hạn (nếu có) nằm ngay dưới hàng lọc như cũ. Nút Xóa lọc chỉ còn MỘT, do bảng vẽ.
+          toolbar={
+            <>
+              <div className="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-2">
+                <span className="text-sm text-muted-foreground">Xem theo</span>
+                <Button type="button" variant={viewByLegal ? 'outline' : 'default'} aria-pressed={!viewByLegal} onClick={() => f.sort.handleSortChange('processor_name', 'asc')}>Nơi gia công</Button>
+                {canLegal && <Button type="button" variant={viewByLegal ? 'default' : 'outline'} aria-pressed={viewByLegal} onClick={() => f.sort.handleSortChange('legal_name', 'asc')}>Tên pháp lý</Button>}
+              </div>
+              <div className="order-last grid basis-full grid-cols-2 gap-2 md:flex md:flex-row md:flex-wrap md:items-center">
+                <div className="col-span-2 md:w-60">
+                  <SearchSelect ariaLabel="Nơi gia công" clearable placeholder="Nơi gia công: tất cả" searchPlaceholder="Gõ mã hoặc tên nơi gia công"
+                    value={orNull(f.values.processor) ?? ''} options={withCurrent(processors, f.values.processor, processorLabel)}
+                    onSearchChange={setProcessorKeyword} onChange={(v) => f.setFilter({ [K.processor]: v || null })} />
+                </div>
+                {canLegal && (
+                  <div className="col-span-2 md:w-60">
+                    <SearchSelect ariaLabel="Tên pháp lý" clearable placeholder="Tên pháp lý: tất cả" searchPlaceholder="Gõ tên hoặc mã tên pháp lý"
+                      value={orNull(f.values.legalName) ?? ''} options={withCurrent(legalNames, f.values.legalName, legalLabel)}
+                      onSearchChange={setLegalKeyword} onChange={(v) => f.setFilter({ [K.legalName]: v || null })} />
+                  </div>
+                )}
+                <Pick label="Quan hệ" value={f.values.relation} onChange={(v) => f.setFilter({ [K.relation]: orNull(v) })} options={LEGAL_RELATION} />
+                {canLegal && <Pick label="Loại tên" value={f.values.nameType} onChange={(v) => f.setFilter({ [K.nameType]: orNull(v) })} options={LEGAL_CATEGORY} />}
+                <Pick wide label="Hiện trạng hồ sơ" value={f.values.status} onChange={(v) => f.setFilter({ [K.status]: orNull(v) })} options={LEGAL_BIZ_STATUS} />
+              </div>
+              {unrestricted.length > 0 && (
+                <div className="order-last basis-full rounded-md border border-dashed bg-muted/40 px-3 py-2 text-sm" role="note">
+                  <p className="font-medium">Hồ sơ không giới hạn nơi làm</p>
+                  <p className="text-xs text-muted-foreground">Các hồ sơ này của tên đang lọc chưa ghi nơi gia công nào, nên nơi nào cũng làm được.</p>
+                  <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                    {unrestricted.map((u) => (
+                      <Link key={u.record_id} to={`${appRoutes.production.legalNameDetail(f.values.legalName)}#record-${u.record_id}`} className="text-primary hover:underline">Hồ sơ số {u.record_no}</Link>
+                    ))}
+                  </p>
+                </div>
+              )}
+            </>
+          }
           rows={data?.items}
           by={f.sortBy}
           sortDir={f.sortDir}

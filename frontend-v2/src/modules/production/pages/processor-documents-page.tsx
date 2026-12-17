@@ -112,6 +112,12 @@ export function ProcessorDocumentsPage() {
 
   //  Đổi bộ lọc thì về trang 1 (cùng MỘT lượt ghi URL), kẻo đứng ở trang 5 của một danh sách giờ chỉ còn hai trang.
   const setFilter = (key: string) => (v: string) => setUrl({ [key]: v === ALL ? null : v, [P.page]: null })
+  //  Nút Xóa lọc của bảng: tính cả tham số đang nằm trên URL mà ô của nó bị ẩn theo quyền, để người xem vẫn có đường dọn đường dẫn.
+  const filtering = Boolean(search.value) || [P.state, P.kind, P.supplier, P.company, P.within].some((k) => searchParams.get(k))
+  const resetFilters = () => {
+    search.setValue('')
+    setUrl({ [P.q]: null, [P.state]: null, [P.kind]: null, [P.supplier]: null, [P.company]: null, [P.within]: null, [P.page]: null })
+  }
 
   const columns = useMemo<DataTableColumn<DueItem>[]>(
     () => [
@@ -181,7 +187,7 @@ export function ProcessorDocumentsPage() {
     width = 'md:w-44',
   ) => (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className={cn('h-9 w-full text-xs', width)} aria-label={label}>
+      <SelectTrigger className={cn('h-9 w-full', width)} aria-label={label}>
         <SelectValue placeholder={label} />
       </SelectTrigger>
       <SelectContent>
@@ -228,38 +234,46 @@ export function ProcessorDocumentsPage() {
       </div>
 
       <Card className="space-y-3 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <SearchField
-            value={search.value}
-            onChange={(v) => {
-              search.setValue(v)
-              if (page !== 1) setUrl({ [P.page]: null })
-            }}
-            placeholder="Tìm mã hợp đồng, số giấy, tên nơi gia công…"
-            className="w-full md:w-72"
-          />
-          {selectBox('Tình trạng', state, setFilter(P.state), STATE_OPTIONS)}
-          {selectBox('Loại', kind, setFilter(P.kind), kindOptions(canContract, canLicense), 'md:w-56')}
-          {/* Thiếu quyền đọc danh mục thì ẩn ô, khỏi hiện một ô chọn rỗng (rà cụm 2 N6). */}
-          {canSupplier &&
-            selectBox('Nơi gia công', supplierId, setFilter(P.supplier), [
-              { value: ALL, label: 'Tất cả nơi gia công' },
-              ...(processors?.items ?? []).map((s) => ({ value: String(s.id), label: s.name || s.code })),
-            ])}
-          {canCompany &&
-            canContract &&
-            selectBox('Công ty ký', companyId, setFilter(P.company), [
-              { value: ALL, label: 'Tất cả công ty ký' },
-              ...(companies ?? []).map((c) => ({ value: String(c.value), label: c.label })),
-            ])}
-          {selectBox('Mốc nhắc', within || ALL, setFilter(P.within), [
-            //  Đã chọn mốc thì máy chủ trả đúng mốc đó ở `warn_days`; chỉ ghi số ngày cấu hình khi đang theo cấu hình (rà cụm 2 G2).
-            { value: ALL, label: within ? 'Mốc nhắc: theo cấu hình' : `Mốc nhắc: theo cấu hình (${warnDays} ngày)` },
-            ...WITHIN_OPTIONS.map((d) => ({ value: String(d), label: `Mốc nhắc: ${d} ngày` })),
-          ], 'md:w-60')}
-        </div>
-
         <DataTable
+          // Hai tầng như bảng Định mức (17/12/2026): tầng 1 ô tìm cùng nhóm nút do bảng vẽ bên phải (Xóa lọc, Tải lại, Cột); tầng 2 các ô lọc
+          // chiếm cả bề ngang. Trước đây hàng lọc nằm ngoài bảng nên nút Tải lại / Cột rớt xuống một hàng riêng.
+          toolbarClassName="gap-2"
+          filtersActive={filtering}
+          onResetFilters={resetFilters}
+          toolbar={
+            <>
+              <SearchField
+                value={search.value}
+                onChange={(v) => {
+                  search.setValue(v)
+                  if (page !== 1) setUrl({ [P.page]: null })
+                }}
+                placeholder="Tìm mã hợp đồng, số giấy, tên nơi gia công…"
+                className="w-full md:max-w-xl md:flex-1 md:basis-64"
+              />
+              <div className="order-last flex basis-full flex-wrap items-center gap-2">
+                {selectBox('Tình trạng', state, setFilter(P.state), STATE_OPTIONS)}
+                {selectBox('Loại', kind, setFilter(P.kind), kindOptions(canContract, canLicense), 'md:w-56')}
+                {/* Thiếu quyền đọc danh mục thì ẩn ô, khỏi hiện một ô chọn rỗng (rà cụm 2 N6). */}
+                {canSupplier &&
+                  selectBox('Nơi gia công', supplierId, setFilter(P.supplier), [
+                    { value: ALL, label: 'Tất cả nơi gia công' },
+                    ...(processors?.items ?? []).map((s) => ({ value: String(s.id), label: s.name || s.code })),
+                  ])}
+                {canCompany &&
+                  canContract &&
+                  selectBox('Công ty ký', companyId, setFilter(P.company), [
+                    { value: ALL, label: 'Tất cả công ty ký' },
+                    ...(companies ?? []).map((c) => ({ value: String(c.value), label: c.label })),
+                  ])}
+                {selectBox('Mốc nhắc', within || ALL, setFilter(P.within), [
+                  //  Đã chọn mốc thì máy chủ trả đúng mốc đó ở `warn_days`; chỉ ghi số ngày cấu hình khi đang theo cấu hình (rà cụm 2 G2).
+                  { value: ALL, label: within ? 'Mốc nhắc: theo cấu hình' : `Mốc nhắc: theo cấu hình (${warnDays} ngày)` },
+                  ...WITHIN_OPTIONS.map((d) => ({ value: String(d), label: `Mốc nhắc: ${d} ngày` })),
+                ], 'md:w-60')}
+              </div>
+            </>
+          }
           columns={columns}
           rows={data?.items}
           getRowId={(r) => `${r.kind}-${r.id}`}

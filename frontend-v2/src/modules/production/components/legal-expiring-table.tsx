@@ -86,73 +86,78 @@ export function LegalExpiringTable() {
   )
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Select value={within || ALL} onValueChange={(v) => setFilter({ [P.within]: v === ALL ? null : v })}>
-          <SelectTrigger className="h-9 w-full text-xs md:w-52" aria-label="Trong số ngày">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{data && !within ? `Theo cấu hình (${data.within_days} ngày)` : 'Theo cấu hình hệ thống'}</SelectItem>
-            {WITHIN_OPTIONS.map((d) => <SelectItem key={d} value={String(d)}>Trong {d} ngày</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={docType} onValueChange={(v) => setFilter({ [P.docType]: v === ALL ? null : v })}>
-          <SelectTrigger className="h-9 w-full text-xs md:w-56" aria-label="Loại giấy">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Mọi loại giấy</SelectItem>
-            {LEGAL_DOC_TYPE.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <div className="flex items-center gap-2">
-          <Switch id="legal-expiring-in-business" checked={!allBiz} onCheckedChange={(on) => setFilter({ [P.allBiz]: on ? null : '1' })} />
-          <Label htmlFor="legal-expiring-in-business" className="text-xs">Chỉ hồ sơ đang kinh doanh</Label>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Tình trạng">
-        <span className="text-xs text-muted-foreground">Tình trạng:</span>
-        {STATE_CHIPS.map((c) => {
-          const on = states.includes(c.value)
-          return (
-            <Button key={c.value} type="button" size="sm" variant={on ? 'default' : 'outline'} aria-pressed={on} className="h-7 text-xs"
-              onClick={() => setFilter({ [P.states]: (on ? states.filter((s) => s !== c.value) : [...states, c.value]).join(',') || null })}>
-              {c.label}
-            </Button>
-          )
-        })}
-        {states.length === 0 && <span className="text-xs text-muted-foreground">(mặc định: sắp hết hạn, đang gia hạn, hết hạn)</span>}
-      </div>
-      <DataTable
-        columns={columns}
-        rows={data?.items}
-        getRowId={(r) => r.id}
-        idColumn={false}
-        isLoading={isLoading}
-        isError={isError}
-        onRefresh={() => void refetch()}
-        onRowClick={(r) => void navigate(targetOf(r))}
-        storageKey="production.legal-expiring"
-        emptyMessage={filtered ? 'Không có giấy pháp lý nào khớp bộ lọc này.' : 'Chưa có giấy pháp lý nào sắp hết hạn, hết hạn hoặc đang gia hạn.'}
-        mobileCard={(r) => (
-          <div className="space-y-1">
-            <div className="font-medium">{r.legal_name}</div>
-            <div className="text-xs text-muted-foreground">{r.doc_type_label}{r.doc_no ? ` · ${r.doc_no}` : ''}</div>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span>{formatDate(r.valid_to ?? '')}</span>
-              <DaysLeftCell days={r.days_left} state={r.state} />
-              <ExpiryStateBadge state={r.state} label={r.state_label} />
-            </div>
+    <DataTable
+      // Hai tầng như bảng Định mức (17/12/2026): tầng 1 hai ô chọn + công tắc bên trái, nhóm nút do bảng vẽ bên phải (Xóa lọc, Tải lại, Cột);
+      // tầng 2 dãy chip tình trạng chiếm cả bề ngang. Trước đây hàng lọc nằm ngoài bảng nên nút Tải lại / Cột rớt xuống một hàng riêng.
+      toolbarClassName="gap-2"
+      filtersActive={filtered}
+      onResetFilters={() => setFilter({ [P.within]: null, [P.states]: null, [P.docType]: null, [P.allBiz]: null })}
+      toolbar={
+        <>
+          <Select value={within || ALL} onValueChange={(v) => setFilter({ [P.within]: v === ALL ? null : v })}>
+            <SelectTrigger className="h-9 w-full md:w-52" aria-label="Trong số ngày">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>{data && !within ? `Theo cấu hình (${data.within_days} ngày)` : 'Theo cấu hình hệ thống'}</SelectItem>
+              {WITHIN_OPTIONS.map((d) => <SelectItem key={d} value={String(d)}>Trong {d} ngày</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={docType} onValueChange={(v) => setFilter({ [P.docType]: v === ALL ? null : v })}>
+            <SelectTrigger className="h-9 w-full md:w-56" aria-label="Loại giấy">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Mọi loại giấy</SelectItem>
+              {LEGAL_DOC_TYPE.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <div className="flex h-9 items-center gap-2">
+            <Switch id="legal-expiring-in-business" checked={!allBiz} onCheckedChange={(on) => setFilter({ [P.allBiz]: on ? null : '1' })} />
+            <Label htmlFor="legal-expiring-in-business" className="text-sm font-normal">Chỉ hồ sơ đang kinh doanh</Label>
           </div>
-        )}
-        pagination={{
-          page, pageSize, total: data?.total ?? 0,
-          onPageChange: (next) => setUrl({ [P.page]: next > 1 ? String(next) : null }),
-          onPageSizeChange: (size) => setUrl({ [P.size]: String(size), [P.page]: null }),
-          unitLabel: 'giấy',
-        }}
-      />
-    </div>
+          <div className="order-last flex basis-full flex-wrap items-center gap-1.5" role="group" aria-label="Tình trạng">
+            <span className="text-xs text-muted-foreground">Tình trạng:</span>
+            {STATE_CHIPS.map((c) => {
+              const on = states.includes(c.value)
+              return (
+                <Button key={c.value} type="button" size="sm" variant={on ? 'default' : 'outline'} aria-pressed={on} className="h-8 px-2.5 text-xs"
+                  onClick={() => setFilter({ [P.states]: (on ? states.filter((s) => s !== c.value) : [...states, c.value]).join(',') || null })}>
+                  {c.label}
+                </Button>
+              )
+            })}
+            {states.length === 0 && <span className="text-xs text-muted-foreground">(mặc định: sắp hết hạn, đang gia hạn, hết hạn)</span>}
+          </div>
+        </>
+      }
+      columns={columns}
+      rows={data?.items}
+      getRowId={(r) => r.id}
+      idColumn={false}
+      isLoading={isLoading}
+      isError={isError}
+      onRefresh={() => void refetch()}
+      onRowClick={(r) => void navigate(targetOf(r))}
+      storageKey="production.legal-expiring"
+      emptyMessage={filtered ? 'Không có giấy pháp lý nào khớp bộ lọc này.' : 'Chưa có giấy pháp lý nào sắp hết hạn, hết hạn hoặc đang gia hạn.'}
+      mobileCard={(r) => (
+        <div className="space-y-1">
+          <div className="font-medium">{r.legal_name}</div>
+          <div className="text-xs text-muted-foreground">{r.doc_type_label}{r.doc_no ? ` · ${r.doc_no}` : ''}</div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span>{formatDate(r.valid_to ?? '')}</span>
+            <DaysLeftCell days={r.days_left} state={r.state} />
+            <ExpiryStateBadge state={r.state} label={r.state_label} />
+          </div>
+        </div>
+      )}
+      pagination={{
+        page, pageSize, total: data?.total ?? 0,
+        onPageChange: (next) => setUrl({ [P.page]: next > 1 ? String(next) : null }),
+        onPageSizeChange: (size) => setUrl({ [P.size]: String(size), [P.page]: null }),
+        unitLabel: 'giấy',
+      }}
+    />
   )
 }

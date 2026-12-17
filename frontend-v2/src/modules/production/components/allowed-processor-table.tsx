@@ -32,11 +32,13 @@ interface Props {
   onRefresh: () => void
   filtersActive: boolean
   onResetFilters: () => void
+  /** Hàng lọc của màn, bảng vẽ chung một dải với nhóm nút Xóa lọc / Tải lại / Cột. */
+  toolbar?: React.ReactNode
   pagination: React.ComponentProps<typeof DataTable<AllowedRow>>['pagination']
 }
 
 /** Bảng ma trận B12 (chỉ đọc) và thẻ ở khổ điện thoại. Nơi gia công và tên pháp lý xếp tại máy chủ; bấm tiêu đề ba cột này để đổi cách gom. */
-export function AllowedProcessorTable({ rows, by, sortDir, onSortChange, isLoading, isError, onRefresh, filtersActive, onResetFilters, pagination }: Props) {
+export function AllowedProcessorTable({ rows, by, sortDir, onSortChange, isLoading, isError, onRefresh, filtersActive, onResetFilters, toolbar, pagination }: Props) {
   const { can } = usePermission()
   const canOpen = can('legal_name', 'read')
   const data = useMemo(() => (rows ? markGroupStarts(rows, by) : undefined), [rows, by])
@@ -64,6 +66,8 @@ export function AllowedProcessorTable({ rows, by, sortDir, onSortChange, isLoadi
 
   return (
     <DataTable
+      toolbar={toolbar}
+      toolbarClassName="gap-2"
       columns={columns}
       rows={data}
       getRowId={(r) => r.scope_id}

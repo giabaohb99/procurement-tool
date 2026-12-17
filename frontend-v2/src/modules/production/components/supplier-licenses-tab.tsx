@@ -120,24 +120,30 @@ export function SupplierLicensesTab({ supplier }: { supplier: Supplier }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="licenses-show-inactive"
-            checked={showInactive}
-            onCheckedChange={(next) => setShowInactive(next === true)}
-          />
-          <Label htmlFor="licenses-show-inactive">Xem cả giấy đã thay</Label>
-        </div>
-        {can('supplier_license', 'create') && (
-          <Button type="button" size="sm" onClick={() => setAdding(true)}>
-            <Plus />
-            Thêm giấy phép
-          </Button>
-        )}
-      </div>
-
       <DataTable
+        // Ô tick và nút Thêm nằm TRONG thanh công cụ của bảng, cùng một hàng với Tải lại / Cột (17/12/2026, đồng bộ theo bảng Định mức).
+        // Bộ lọc là state cục bộ nên tự khai cho nút Xóa lọc của bảng (mặc định nó chỉ biết dọn URL).
+        toolbarClassName="gap-2"
+        filtersActive={showInactive}
+        onResetFilters={() => setShowInactive(false)}
+        toolbar={
+          <div className="flex h-9 min-w-0 flex-1 items-center gap-2">
+            <Checkbox
+              id="licenses-show-inactive"
+              checked={showInactive}
+              onCheckedChange={(next) => setShowInactive(next === true)}
+            />
+            <Label htmlFor="licenses-show-inactive">Xem cả giấy đã thay</Label>
+          </div>
+        }
+        toolbarEnd={
+          can('supplier_license', 'create') && (
+            <Button type="button" onClick={() => setAdding(true)}>
+              <Plus />
+              Thêm giấy phép
+            </Button>
+          )
+        }
         columns={columns}
         rows={data}
         getRowId={(l) => l.id}

@@ -24,7 +24,7 @@ function FilterSelect({ label, allLabel, value, options, onChange }: {
 }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className="h-9 w-full text-xs md:w-44">
+      <SelectTrigger aria-label={label} className="h-9 w-full md:w-44">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
