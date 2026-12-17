@@ -409,7 +409,7 @@ TREE["children"].extend([
 
 <h2>3. Hồ sơ, bên, phạm vi</h2>
 <ol>
-<li>Tab <strong>Hồ sơ</strong>, bấm <strong>Thêm hồ sơ</strong> (cần quyền tạo). Hộp có: <strong>Tình trạng kinh doanh</strong>, <strong>Hình thức sở hữu</strong>, <strong>Cách có hàng</strong>, <strong>Công ty nhận hóa đơn</strong>, <strong>Đường dẫn hồ sơ</strong> (phải bắt đầu bằng http:// hoặc https://).</li>
+<li>Tab <strong>Hồ sơ</strong>, bấm <strong>Thêm hồ sơ</strong> (cần quyền tạo). Hộp có: <strong>Tình trạng kinh doanh</strong>, <strong>Hình thức sở hữu</strong>, <strong>Cách có hàng</strong>, <strong>Công ty nhận hóa đơn</strong>, <strong>Thư mục hồ sơ gốc</strong> (phải bắt đầu bằng http:// hoặc https://).</li>
 <li>Thẻ hồ sơ có <strong>Sửa hồ sơ</strong> và ba khối: <strong>Các bên</strong> (nút <strong>Sửa các bên</strong>: chủ sở hữu, bên cho thuê, bên nhận thuê tên, nơi gia công...; bỏ một dòng là xóa bên đó), <strong>Phạm vi áp dụng</strong> (nút <strong>Sửa phạm vi</strong>: chỉ áp dụng cho những thương hiệu, công ty, nơi gia công, mã liệt kê; để trống hiện <em>Không giới hạn</em>, nghĩa là áp dụng mọi mã mang tên này), và <strong>Giấy tờ</strong>.</li>
 </ol>
 

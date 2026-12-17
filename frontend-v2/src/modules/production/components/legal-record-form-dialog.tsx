@@ -47,7 +47,7 @@ export function LegalRecordFormDialog({ nameId, record, onClose }: LegalRecordFo
 
   const submit = () =>
     once(async () => {
-      if (urlBad) return void toast.error('Đường dẫn hồ sơ phải bắt đầu bằng http:// hoặc https://')
+      if (urlBad) return void toast.error('Link thư mục hồ sơ gốc phải bắt đầu bằng http:// hoặc https://')
       try {
         if (record) {
           const patch: LegalRecordPatch = {}
@@ -116,8 +116,10 @@ export function LegalRecordFormDialog({ nameId, record, onClose }: LegalRecordFo
             )}
           </div>
           <div className="space-y-1 sm:col-span-2">
-            <Label htmlFor="legal-record-url">Đường dẫn hồ sơ</Label>
-            <Input id="legal-record-url" maxLength={500} inputMode="url" value={url} aria-invalid={urlBad} placeholder="https://…" onChange={(e) => setUrl(e.target.value)} onKeyDown={blockEnter} />
+            {/* 17/12/2026 (anh Được: "link ai biết link gì"): nhãn nói rõ đây là THƯ MỤC đang chứa bộ hồ sơ gốc, kèm câu chỉ chỗ tải bản quét. */}
+            <Label htmlFor="legal-record-url">Thư mục hồ sơ gốc</Label>
+            <p className="text-xs text-muted-foreground">Dán link thư mục đang lưu bộ hồ sơ này (Google Drive, máy chủ tệp). Bản quét từng giấy thì tải lên ở mục Giấy tờ sau khi lưu.</p>
+            <Input id="legal-record-url" maxLength={500} inputMode="url" value={url} aria-invalid={urlBad} placeholder="https://drive.google.com/…" onChange={(e) => setUrl(e.target.value)} onKeyDown={blockEnter} />
             {urlBad && <p role="alert" className="text-xs text-destructive">Phải bắt đầu bằng http:// hoặc https://</p>}
           </div>
           {!record && (

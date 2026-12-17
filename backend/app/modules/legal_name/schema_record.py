@@ -21,7 +21,7 @@ def _check_url(value: str | None) -> str | None:
     if value is None or value == "":
         return value
     if not value.lower().startswith(("http://", "https://")):
-        raise ValueError("Đường dẫn hồ sơ phải bắt đầu bằng http:// hoặc https://")
+        raise ValueError("Link thư mục hồ sơ gốc phải bắt đầu bằng http:// hoặc https://")
     return value
 
 

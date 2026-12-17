@@ -43,7 +43,7 @@ export function LegalRecordInfoSection({ record, invoiceCompany }: { record: Leg
       <dl className="grid grid-cols-[9.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
         <InfoRow label="Cách có hàng">{record.supply_mode_label}</InfoRow>
         <InfoRow label="Công ty nhận hóa đơn">{invoiceCompany}</InfoRow>
-        <InfoRow label="Đường dẫn hồ sơ">
+        <InfoRow label="Thư mục hồ sơ gốc">
           {/^https?:\/\//i.test(record.document_url) ? (
             <a href={record.document_url} target="_blank" rel="noopener noreferrer" title={record.document_url} className="inline-flex items-center gap-1 text-primary hover:underline">
               Mở liên kết <ExternalLink className="size-3" />
