@@ -9,7 +9,6 @@ import { useSetUrlParams } from '@/shared/hooks/use-url-param-state'
 import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
 import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import { Badge } from '@/shared/ui/badge'
-import { Button } from '@/shared/ui/button'
 import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { useLegalNameListParams, LEGAL_NAME_LIST_URL_KEYS as P } from '../hooks/use-legal-name-list-params'
@@ -55,54 +54,54 @@ export function LegalNameListTable() {
   )
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchField value={search.value} onChange={(v) => { search.setValue(v); if (page !== 1) setUrl({ [P.page]: null }) }} placeholder="Tìm mã, tên, hoạt chất…" className="w-full md:w-72" />
-        <Select value={category} onValueChange={setFilter(P.category)}>
-          <SelectTrigger className="h-9 w-full text-xs md:w-52" aria-label="Loại tên"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Mọi loại</SelectItem>
-            {LEGAL_CATEGORY.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={active} onValueChange={setFilter(P.active)}>
-          <SelectTrigger className="h-9 w-full text-xs md:w-40" aria-label="Đang dùng"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Tất cả</SelectItem>
-            <SelectItem value="true">Đang dùng</SelectItem>
-            <SelectItem value="false">Ngưng dùng</SelectItem>
-          </SelectContent>
-        </Select>
-        {filtering && (
-          <Button type="button" variant="ghost" size="sm" onClick={() => { search.setValue(''); setUrl({ [P.category]: null, [P.active]: null, [P.page]: null, q: null }) }}>
-            Xóa lọc
-          </Button>
-        )}
-      </div>
-      <DataTable
-        columns={columns}
-        rows={data?.items}
-        getRowId={(r) => r.id}
-        idColumn={false}
-        isLoading={isLoading}
-        isError={isError}
-        onRefresh={() => void refetch()}
-        onRowClick={(r) => void navigate(appRoutes.production.legalNameDetail(r.id))}
-        sortBy={sortBy}
-        sortDir={sortDir}
-        onSortChange={handleSortChange}
-        storageKey="production.legal-names"
-        emptyMessage={filtering ? 'Không có tên pháp lý nào khớp bộ lọc.' : 'Chưa có tên pháp lý nào.'}
-        mobileSort
-        mobileCard={(r) => (
-          <div className="space-y-0.5">
-            <div className="font-medium">{r.name}</div>
-            <div className="text-xs text-muted-foreground">{r.code} · {r.category_label}</div>
-            <div className="text-xs text-muted-foreground">{r.record_count} hồ sơ · {r.product_count} mã{r.is_active ? '' : ' · Ngưng'}</div>
-          </div>
-        )}
-        pagination={{ page, pageSize, total: data?.total ?? 0, onPageChange: (n) => setUrl({ [P.page]: n > 1 ? String(n) : null }), onPageSizeChange: (s) => setUrl({ [P.size]: String(s), [P.page]: null }), unitLabel: 'tên' }}
-      />
-    </div>
+    <DataTable
+      // Một hàng: ô tìm + hai ô lọc bên trái, nhóm nút do bảng vẽ bên phải (Xóa lọc, Tải lại, Cột). 17/12/2026: trước đây hàng lọc
+      // nằm ngoài bảng nên nút Tải lại / Cột rớt xuống một hàng riêng.
+      toolbarClassName="gap-2"
+      filtersActive={filtering}
+      onResetFilters={() => { search.setValue(''); setUrl({ [P.category]: null, [P.active]: null, [P.page]: null, q: null }) }}
+      toolbar={
+        <>
+          <SearchField value={search.value} onChange={(v) => { search.setValue(v); if (page !== 1) setUrl({ [P.page]: null }) }} placeholder="Tìm mã, tên, hoạt chất…" className="w-full md:max-w-md md:flex-1 md:basis-64" />
+          <Select value={category} onValueChange={setFilter(P.category)}>
+            <SelectTrigger className="h-9 w-full md:w-48" aria-label="Loại tên"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Mọi loại</SelectItem>
+              {LEGAL_CATEGORY.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={active} onValueChange={setFilter(P.active)}>
+            <SelectTrigger className="h-9 w-full md:w-36" aria-label="Đang dùng"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Tất cả</SelectItem>
+              <SelectItem value="true">Đang dùng</SelectItem>
+              <SelectItem value="false">Ngưng dùng</SelectItem>
+            </SelectContent>
+          </Select>
+        </>
+      }
+      columns={columns}
+      rows={data?.items}
+      getRowId={(r) => r.id}
+      idColumn={false}
+      isLoading={isLoading}
+      isError={isError}
+      onRefresh={() => void refetch()}
+      onRowClick={(r) => void navigate(appRoutes.production.legalNameDetail(r.id))}
+      sortBy={sortBy}
+      sortDir={sortDir}
+      onSortChange={handleSortChange}
+      storageKey="production.legal-names"
+      emptyMessage={filtering ? 'Không có tên pháp lý nào khớp bộ lọc.' : 'Chưa có tên pháp lý nào.'}
+      mobileSort
+      mobileCard={(r) => (
+        <div className="space-y-0.5">
+          <div className="font-medium">{r.name}</div>
+          <div className="text-xs text-muted-foreground">{r.code} · {r.category_label}</div>
+          <div className="text-xs text-muted-foreground">{r.record_count} hồ sơ · {r.product_count} mã{r.is_active ? '' : ' · Ngưng'}</div>
+        </div>
+      )}
+      pagination={{ page, pageSize, total: data?.total ?? 0, onPageChange: (n) => setUrl({ [P.page]: n > 1 ? String(n) : null }), onPageSizeChange: (s) => setUrl({ [P.size]: String(s), [P.page]: null }), unitLabel: 'tên' }}
+    />
   )
 }
