@@ -24528,6 +24528,7 @@ Migration: stock824_nhom_phieu_nhap
 - Script điền Loại mã theo Phân loại cho mã đang trống (có nhật ký thay đổi từng mã): nhãn, thùng, chai, nắp, hộp, can, túi, bao, ICARE, NDT, cốc, xô, lon, tem, seal, bồn, băng keo, vật tư là Bao bì; NL là Nguyên liệu.
 - Script điền mã Misa nhận thêm lựa chọn mã cho kho có nhiều mã; Dego Cần Thơ dùng mã KHO DEGO CT theo chốt của chủ dự án.
 - Đã chạy thật trên DB local: điền Loại mã 6435 mã (7 mã trống Phân loại để trống), gộp 2 kho (8 ngăn thừa, 1 dòng tồn dời), đổi tên 20 ngăn Chờ hủy, điền mã Misa 13 kho; đối chiếu sổ kho khớp bảng tồn.
+- Đã chạy thật trên dev ngày 17/12: dev có 10 ngăn Hủy, Giữ hộ bị ghi nhầm loại Dùng được nên script gộp thêm bước sửa loại ngăn trước khi gộp; điền Loại mã 6419 mã, gộp 2 kho (10 dòng tồn của Dego Cần Thơ dời về ngăn giữ), đổi tên 20 ngăn Chờ hủy, Dego Cần Thơ nhận mã Misa KHO DEGO CT; sổ kho khớp bảng tồn trước và sau khi chạy.
 - Bản rà kế hoạch và bản rà mã độc lập đã sửa hết các điểm phải sửa, kèm bài kiểm.
 
 Mã nguồn: stock/warehouse_tree.py, stock/warehouse_admin.py, stock/stock_matrix.py, stock/po_receipt_sync.py, stock/doc_service.py, scripts/kho_gop_ngan_dung_duoc.py, scripts/kho_dien_loai_ma_theo_phan_loai.py, scripts/kho_dien_ma_misa_kho_vat_ly.py, inventory (màn kho, phiếu kho)
