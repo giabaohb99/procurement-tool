@@ -10,10 +10,13 @@ import { Button } from '@/shared/ui/button'
 import { useLegalNameProducts } from '../hooks/use-legal-names'
 import type { Product } from '../types/product'
 import { LegalProductLinkDialog } from './legal-product-link-dialog'
+import { PRODUCT_TAB_PRIMARY_BUTTON_CLASS } from './product-tab-header-style'
+import { ProductTabMessage, ProductTabSection } from './product-tab-section'
 
 /**
  * Tab *Mã đang gắn* của trang một tên (phase 03 mục 3.7): bảng phân trang TẠI MÁY CHỦ (`GET /api/products?legal_name_id=`, đủ sáu loại mã).
  * Bấm dòng mở trang mã ở tab Pháp lý. Nút *Gắn thêm mã* gác `legal_name.write`. Tab chỉ tải khi mở (`enabled`).
+ * Khung `ProductTabSection` kiểu tab bảng: nút chính nằm ở `toolbarEnd`, cùng MỘT hàng với Tải lại và Cột (không đứng lẻ một hàng riêng).
  */
 export function LegalNameProductsTable({ legalNameId, legalName, active }: { legalNameId: number; legalName: string; active: boolean }) {
   const { can } = usePermission()
@@ -32,19 +35,17 @@ export function LegalNameProductsTable({ legalNameId, legalName, active }: { leg
     ],
     [],
   )
-  if (!can('product', 'read')) return <p className="py-6 text-center text-sm text-muted-foreground">Bạn chưa được cấp quyền xem danh mục mã.</p>
+  if (!can('product', 'read')) return <ProductTabSection><ProductTabMessage>Bạn chưa được cấp quyền xem danh mục mã.</ProductTabMessage></ProductTabSection>
 
   return (
-    <div className="space-y-3">
-      {can('legal_name', 'write') && (
-        <div className="flex justify-end">
-          <Button type="button" size="sm" onClick={() => setLinking(true)}>
+    <ProductTabSection>
+      <DataTable
+        toolbarEnd={can('legal_name', 'write') && (
+          <Button type="button" size="sm" className={PRODUCT_TAB_PRIMARY_BUTTON_CLASS} onClick={() => setLinking(true)}>
             <Plus className="size-4" />
             Gắn thêm mã
           </Button>
-        </div>
-      )}
-      <DataTable
+        )}
         columns={columns}
         rows={data?.items}
         getRowId={(p) => p.id}
@@ -64,6 +65,6 @@ export function LegalNameProductsTable({ legalNameId, legalName, active }: { leg
         pagination={{ page, pageSize, total: data?.total ?? 0, onPageChange: setPage, onPageSizeChange: (s) => { setPageSize(s); setPage(1) }, unitLabel: 'mã' }}
       />
       {linking && <LegalProductLinkDialog legalNameId={legalNameId} legalName={legalName} onClose={() => setLinking(false)} />}
-    </div>
+    </ProductTabSection>
   )
 }

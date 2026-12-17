@@ -2,6 +2,7 @@ import { Badge } from '@/shared/ui/badge'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
 import { expiryTone, productLegalTone } from '../utils/legal-display'
+import { legalBizStatusTone, legalCategoryTone } from '../utils/legal-tone'
 
 /** Nhãn tình trạng HẠN của giấy hoặc hồ sơ (`LEGAL_EXPIRY_STATE`). Nhãn do máy chủ trả; chưa có thì không vẽ. */
 export function ExpiryStateBadge({ state, label }: { state: number | null | undefined; label: string | undefined }) {
@@ -21,4 +22,38 @@ export function ProductLegalBadge({ display, label }: { display: number | null |
       {label}
     </Badge>
   )
+}
+
+/** Nhãn LOẠI tên pháp lý (`LEGAL_CATEGORY`), cùng bảng màu ở danh sách và trang chi tiết. */
+export function LegalCategoryBadge({ category, label }: { category: number | null | undefined; label: string | undefined }) {
+  if (!label) return null
+  return (
+    <Badge variant="outline" className={cn('border-transparent font-normal', TONE_CLASS[legalCategoryTone(category)])}>
+      {label}
+    </Badge>
+  )
+}
+
+/** Nhãn *Đang dùng* / *Ngưng dùng* của một tên pháp lý. */
+export function LegalActiveBadge({ active }: { active: boolean }) {
+  return (
+    <Badge variant="outline" className={cn('border-transparent', TONE_CLASS[active ? 'done' : 'neutral'])}>
+      {active ? 'Đang dùng' : 'Ngưng dùng'}
+    </Badge>
+  )
+}
+
+/** Nhãn tình trạng KINH DOANH của hồ sơ (`LEGAL_BIZ_STATUS`); chữ do máy chủ trả, màu theo mã. */
+export function LegalBizStatusBadge({ status, label }: { status: number | null | undefined; label: string | undefined }) {
+  if (!label) return null
+  return (
+    <Badge variant="outline" className={cn('border-transparent', TONE_CLASS[legalBizStatusTone(status)])}>
+      {label}
+    </Badge>
+  )
+}
+
+/** Gạch mờ cho ô không có giá trị, thay cho việc lặp chữ *Chưa ghi* ở mọi ô. */
+export function LegalBlank() {
+  return <span className="text-muted-foreground/60">—</span>
 }

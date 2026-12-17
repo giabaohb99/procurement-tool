@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -7,9 +7,7 @@ import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { useUrlParamState } from '@/shared/hooks/use-url-param-state'
-import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { Card } from '@/shared/ui/card'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
@@ -17,16 +15,20 @@ import { ScrollableTabsList } from '@/shared/ui/scrollable-tabs-list'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { TAB_TRIGGER_UNDERLINE } from '@/shared/ui/tab-underline'
 import { Tabs, TabsContent, TabsTrigger } from '@/shared/ui/tabs'
+import { LegalNameHeaderBadges, LegalNameInfoStrip } from '../components/legal-name-detail-summary'
 import { LegalNameFormDialog } from '../components/legal-name-form-dialog'
 import { LegalNameProductsTable } from '../components/legal-name-products-table'
-import { LegalRecordCard } from '../components/legal-record-card'
+import { LegalNameRecordsTab } from '../components/legal-name-records-tab'
 import { LegalRecordFormDialog } from '../components/legal-record-form-dialog'
 import { ProductHistoryTimeline } from '../components/product-history-timeline'
+import { ProductTabMessage, ProductTabSection } from '../components/product-tab-section'
 import { useLegalMutations } from '../hooks/use-legal-mutations'
 import { useLegalName } from '../hooks/use-legal-names'
 
 const TAB_RECORDS = 'records'
 const TABS = [TAB_RECORDS, 'products', 'history']
+/** Số đếm cạnh nhãn tab: chữ số nhỏ trên nền mờ, không tranh chỗ với nhãn. */
+const TAB_COUNT = 'rounded-full bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground'
 
 /** Trang một tên pháp lý. `key` theo `:id`: đổi tên (Quay lại / Tiến của trình duyệt) thì dựng trang mới, hộp đang mở và tab không dính sang tên khác. */
 export function LegalNameDetailPage() {
@@ -100,7 +102,7 @@ function LegalNameDetailContent() {
       <PageHeader
         leading={<Link to={appRoutes.production.legalNames} aria-label="Về danh sách tên pháp lý" className="rounded-md p-1 text-muted-foreground hover:bg-muted"><ArrowLeft className="size-5" /></Link>}
         title={name ? name.name : 'Tên pháp lý'}
-        description={name ? <span>{name.code} · {name.category_label}{name.is_active ? '' : ' · Ngưng dùng'}</span> : undefined}
+        description={name ? <LegalNameHeaderBadges name={name} /> : undefined}
         actions={name && (
           <>
             {can('legal_name', 'write') && <Button type="button" variant="outline" size="sm" onClick={() => setDialog('edit')}><Pencil className="size-4" />Sửa</Button>}
@@ -109,25 +111,27 @@ function LegalNameDetailContent() {
           </>
         )}
       />
-      {body ? <p className="py-6 text-center text-sm text-muted-foreground">{body}</p> : isLoading || !name ? <Skeleton className="h-40 w-full" /> : (
+      {body ? <ProductTabMessage>{body}</ProductTabMessage> : isLoading || !name ? (
+        <div className="space-y-4" aria-busy="true">
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-9 w-72 max-w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      ) : (
         <>
-          <Card className="grid gap-3 p-4 sm:grid-cols-2">
-            <div><div className="text-xs text-muted-foreground">Hoạt chất</div><div className="break-words text-sm">{name.active_ingredient || <span className="text-muted-foreground">Chưa ghi</span>}</div></div>
-            <div><div className="text-xs text-muted-foreground">Ghi chú</div><div className="break-words text-sm">{name.note || <span className="text-muted-foreground">Chưa ghi</span>}</div></div>
-          </Card>
-          <Tabs value={tab} onValueChange={setTab}>
+          <LegalNameInfoStrip name={name} />
+          {/*  Cùng kiểu dải tab với trang chi tiết mã (`CrudDetailPage`): dải tự cuộn ngang, khổ hẹp thành tab gạch chân. */}
+          <Tabs value={tab} onValueChange={setTab} className="mt-4 space-y-4 max-md:space-y-2">
             <ScrollableTabsList value={tab} className="mb-2 max-md:mb-0">
-              <TabsTrigger value={TAB_RECORDS} className={TAB_TRIGGER_UNDERLINE}>Hồ sơ <Badge variant="secondary" className="ml-1">{name.records.length}</Badge></TabsTrigger>
-              <TabsTrigger value="products" className={TAB_TRIGGER_UNDERLINE}>Mã đang gắn <Badge variant="secondary" className="ml-1">{name.product_count}</Badge></TabsTrigger>
+              <TabsTrigger value={TAB_RECORDS} className={TAB_TRIGGER_UNDERLINE}>Hồ sơ <span className={TAB_COUNT}>{name.records.length}</span></TabsTrigger>
+              <TabsTrigger value="products" className={TAB_TRIGGER_UNDERLINE}>Mã đang gắn <span className={TAB_COUNT}>{name.product_count}</span></TabsTrigger>
               <TabsTrigger value="history" className={TAB_TRIGGER_UNDERLINE}>Lịch sử</TabsTrigger>
             </ScrollableTabsList>
-            <TabsContent value={TAB_RECORDS} className="space-y-4">
-              {can('legal_name', 'create') && <div className="flex justify-end"><Button type="button" size="sm" onClick={() => setDialog('record')}><Plus className="size-4" />Thêm hồ sơ</Button></div>}
-              {name.records.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Tên này chưa có hồ sơ nào.</p>}
-              {name.records.map((r) => <LegalRecordCard key={r.id} record={r} highlightDocId={highlightDoc} />)}
+            <TabsContent value={TAB_RECORDS}>
+              <LegalNameRecordsTab records={name.records} highlightDocId={highlightDoc} onAdd={can('legal_name', 'create') ? () => setDialog('record') : undefined} />
             </TabsContent>
             <TabsContent value="products"><LegalNameProductsTable legalNameId={name.id} legalName={name.name} active={tab === 'products'} /></TabsContent>
-            <TabsContent value="history"><ProductHistoryTimeline object="legal_name" id={name.id} enabled={canRead} /></TabsContent>
+            <TabsContent value="history"><ProductTabSection><ProductHistoryTimeline object="legal_name" id={name.id} enabled={canRead} /></ProductTabSection></TabsContent>
           </Tabs>
         </>
       )}

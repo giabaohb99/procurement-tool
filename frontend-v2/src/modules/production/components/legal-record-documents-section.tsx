@@ -70,13 +70,17 @@ export function LegalRecordDocumentsSection({ record, highlightId }: { record: L
   const hiddenCount = record.documents.length - record.documents.filter((d) => d.is_active).length
 
   return (
-    <section className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">Giấy tờ</h4>
-        <div className="flex items-center gap-3">
+    <section className="space-y-3">
+      {/*  MỘT hàng đầu mục: tên + số giấy đang hiện bên trái, công tắc và nút thêm bên phải. Bảng bên dưới không vẽ thêm hàng công cụ nào. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h4 className="flex items-center gap-2 text-sm font-semibold">
+          Giấy tờ
+          <span className="rounded-full bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground">{shown.length}</span>
+        </h4>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
           <div className="flex items-center gap-2">
             <Switch id={`show-inactive-${record.id}`} checked={showInactive} onCheckedChange={setShowInactive} />
-            <Label htmlFor={`show-inactive-${record.id}`} className="text-xs">Hiện giấy đã ngưng{hiddenCount > 0 ? ` (${hiddenCount})` : ''}</Label>
+            <Label htmlFor={`show-inactive-${record.id}`} className="text-xs font-normal text-muted-foreground">Hiện giấy đã ngưng{hiddenCount > 0 ? ` (${hiddenCount})` : ''}</Label>
           </div>
           {canCreate && (
             <Button type="button" size="sm" onClick={() => setDialog({ kind: 'add' })}>

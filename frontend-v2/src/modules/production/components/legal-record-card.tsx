@@ -1,37 +1,30 @@
-import { ExternalLink, MoreHorizontal, Pencil } from 'lucide-react'
+import { MoreHorizontal, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
+import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
+import { cn } from '@/shared/utils/cn'
 import { useLegalMutations } from '../hooks/use-legal-mutations'
 import { useLegalRefOptions } from '../hooks/use-legal-ref-options'
 import type { LegalRecord } from '../types/legal'
 import { LegalPartiesDialog } from './legal-parties-dialog'
 import { LegalRecordDocumentsSection } from './legal-record-documents-section'
 import { LegalRecordFormDialog } from './legal-record-form-dialog'
-import { LegalPartiesSection, LegalScopesSection } from './legal-record-sections'
+import { LegalPartiesSection, LegalRecordInfoSection, LegalScopesSection } from './legal-record-sections'
 import { LegalScopesDialog } from './legal-scopes-dialog'
-import { ExpiryStateBadge } from './legal-state-badge'
+import { ExpiryStateBadge, LegalBizStatusBadge } from './legal-state-badge'
 
 type RecordDialog = 'edit' | 'parties' | 'scopes' | null
 
-function Info({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="break-words text-sm">{children || <span className="text-muted-foreground">Chưa ghi</span>}</dd>
-    </div>
-  )
-}
-
 /**
- * Thẻ một hồ sơ pháp lý (phase 03 mục 3.4, 3.5): đầu thẻ (số hồ sơ, tình trạng kinh doanh, hình thức sở hữu, tình trạng hạn của cả hồ sơ),
- * thông tin, các bên, phạm vi, giấy tờ. Nút Sửa và menu *Ngưng / Xóa* gác theo `legal_name.write` / `delete`. Xóa hỏi lại và nói rõ
+ * Thẻ một hồ sơ pháp lý (phase 03 mục 3.4, 3.5). Ba tầng: dải đầu thẻ (số hồ sơ, nhãn tình trạng hạn của cả hồ sơ, nhãn tình trạng kinh
+ * doanh, hình thức sở hữu chữ mờ, nút bên phải); thân hai cột ở khổ rộng (trái *Thông tin*, phải *Các bên* + *Phạm vi áp dụng*); cuối là *Giấy tờ*. Nút Sửa và menu *Ngưng / Xóa* gác theo `legal_name.write` / `delete`. Xóa hỏi lại và nói rõ
  * số bên, giấy tờ, phạm vi, tệp bản quét đi theo. Có `id="record-<id>"` để màn *Giấy sắp hết hạn* cuộn tới.
  */
 export function LegalRecordCard({ record, highlightDocId }: { record: LegalRecord; highlightDocId?: number | null }) {
@@ -77,15 +70,16 @@ export function LegalRecordCard({ record, highlightDocId }: { record: LegalRecor
   }
 
   return (
-    <Card id={`record-${record.id}`} className={record.is_active ? 'scroll-mt-24 gap-4 p-4' : 'scroll-mt-24 gap-4 p-4 opacity-70'}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h3 className="text-base font-semibold">Hồ sơ số {record.record_no}</h3>
-          <span className="text-sm text-muted-foreground">{record.biz_status_label} · {record.ownership_type_label}</span>
-          {record.is_active ? <ExpiryStateBadge state={record.state} label={record.state_label} /> : <span className="text-xs text-muted-foreground">Hồ sơ ngưng</span>}
+    <Card id={`record-${record.id}`} className={cn('scroll-mt-24 gap-0 overflow-hidden p-0', !record.is_active && 'opacity-70')}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b bg-muted/40 px-4 py-2.5">
+        <div className="flex min-w-0 flex-[1_1_14rem] flex-wrap items-center gap-x-2 gap-y-1">
+          <h3 className="text-sm font-semibold">Hồ sơ số {record.record_no}</h3>
+          {record.is_active ? <ExpiryStateBadge state={record.state} label={record.state_label} /> : <Badge variant="secondary" className="border-0 bg-muted text-muted-foreground">Hồ sơ ngưng</Badge>}
+          <LegalBizStatusBadge status={record.biz_status} label={record.biz_status_label} />
+          <span className="text-xs text-muted-foreground">{record.ownership_type_label}</span>
         </div>
         {(canWrite || canDelete) && (
-          <div className="flex items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             {canWrite && (
               <Button type="button" variant="outline" size="sm" onClick={() => setDialog('edit')}>
                 <Pencil className="size-3.5" />
@@ -94,7 +88,7 @@ export function LegalRecordCard({ record, highlightDocId }: { record: LegalRecor
             )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button type="button" variant="ghost" size="icon" aria-label={`Thao tác hồ sơ số ${record.record_no}`}>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Thao tác hồ sơ số ${record.record_no}`}>
                   <MoreHorizontal className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -111,25 +105,16 @@ export function LegalRecordCard({ record, highlightDocId }: { record: LegalRecor
           </div>
         )}
       </div>
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Info label="Cách có hàng">{record.supply_mode_label}</Info>
-        <Info label="Công ty nhận hóa đơn">{invoiceCompany}</Info>
-        <Info label="Đường dẫn hồ sơ">
-          {/^https?:\/\//i.test(record.document_url) ? (
-            <a href={record.document_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
-              Mở liên kết <ExternalLink className="size-3" />
-            </a>
-          ) : (
-            record.document_url
-          )}
-        </Info>
-        <Info label="Ghi chú">{record.note}</Info>
-      </dl>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <LegalPartiesSection parties={record.parties} onEdit={canWrite ? () => setDialog('parties') : undefined} />
-        <LegalScopesSection scopes={record.scopes} onEdit={canWrite ? () => setDialog('scopes') : undefined} />
+      <div className="grid gap-x-10 gap-y-5 p-4 lg:grid-cols-2">
+        <LegalRecordInfoSection record={record} invoiceCompany={invoiceCompany} />
+        <div className="space-y-5">
+          <LegalPartiesSection parties={record.parties} onEdit={canWrite ? () => setDialog('parties') : undefined} />
+          <LegalScopesSection scopes={record.scopes} onEdit={canWrite ? () => setDialog('scopes') : undefined} />
+        </div>
       </div>
-      <LegalRecordDocumentsSection record={record} highlightId={highlightDocId} />
+      <div className="border-t p-4">
+        <LegalRecordDocumentsSection record={record} highlightId={highlightDocId} />
+      </div>
       {dialog === 'edit' && <LegalRecordFormDialog nameId={record.legal_name_id} record={record} onClose={() => setDialog(null)} />}
       {dialog === 'parties' && <LegalPartiesDialog record={record} onClose={() => setDialog(null)} />}
       {dialog === 'scopes' && <LegalScopesDialog record={record} onClose={() => setDialog(null)} />}

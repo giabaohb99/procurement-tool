@@ -8,19 +8,14 @@ import { LEGAL_CATEGORY } from '@/shared/constants/statuses'
 import { useSetUrlParams } from '@/shared/hooks/use-url-param-state'
 import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
 import { useUrlSort } from '@/shared/hooks/use-url-sort'
-import { Badge } from '@/shared/ui/badge'
 import { SearchField } from '@/shared/ui/search-field'
-import { TONE_CLASS, type StatusTone } from '@/shared/ui/status-tone'
-import { cn } from '@/shared/utils/cn'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { useLegalNameListParams, LEGAL_NAME_LIST_URL_KEYS as P } from '../hooks/use-legal-name-list-params'
 import { useLegalNameList } from '../hooks/use-legal-names'
 import type { LegalNameListItem } from '../types/legal'
+import { LegalActiveBadge, LegalBlank, LegalCategoryBadge } from './legal-state-badge'
 
 const ALL = 'all'
-/** Màu nhãn theo MÃ loại tên (`LEGAL_CATEGORY`): nhìn lướt là tách được thuốc, phân bón, chế phẩm. Mã lạ về xám. */
-const CATEGORY_TONE: Record<number, StatusTone> = { 1: 'progress', 2: 'done', 3: 'handoff', 4: 'partial', 5: 'returned', 9: 'neutral' }
-const BLANK = <span className="text-muted-foreground/60">—</span>
 /** Số nguyên dương từ URL gõ tay (1,5 hay chữ thì về mặc định, khỏi ăn 422). */
 const positiveInt = (raw: string | null, fallback: number) => (Number.isInteger(Number(raw)) && Number(raw) >= 1 ? Number(raw) : fallback)
 
@@ -60,9 +55,9 @@ export function LegalNameListTable() {
       //  Không `sortable`: máy chủ xếp theo MÃ loại, nhãn hiện ra lại xếp theo chữ nên thứ tự sẽ lệch (luật xếp cột #8).
       {
         key: 'category', header: 'Loại', width: 190,
-        cell: (r) => <Badge variant="outline" className={cn('border-transparent font-normal', TONE_CLASS[CATEGORY_TONE[r.category] ?? 'neutral'])}>{r.category_label}</Badge>,
+        cell: (r) => <LegalCategoryBadge category={r.category} label={r.category_label} />,
       },
-      { key: 'active_ingredient', header: 'Hoạt chất', width: 260, wrap: true, sortable: true, cell: (r) => r.active_ingredient || BLANK },
+      { key: 'active_ingredient', header: 'Hoạt chất', width: 260, wrap: true, sortable: true, cell: (r) => r.active_ingredient || <LegalBlank /> },
       {
         key: 'record_count', header: 'Hồ sơ', width: 90, align: 'right', headerAlign: 'right',
         cell: (r) => (r.record_count > 0 ? <span className="tabular-nums">{r.record_count}</span> : <span className="text-xs text-warning">Chưa có</span>),
@@ -73,9 +68,7 @@ export function LegalNameListTable() {
       },
       {
         key: 'is_active', header: 'Trạng thái', width: 120, sortable: true,
-        cell: (r) => (
-          <Badge variant="outline" className={cn('border-transparent', TONE_CLASS[r.is_active ? 'done' : 'neutral'])}>{r.is_active ? 'Đang dùng' : 'Ngưng dùng'}</Badge>
-        ),
+        cell: (r) => <LegalActiveBadge active={r.is_active} />,
       },
     ],
     [],
