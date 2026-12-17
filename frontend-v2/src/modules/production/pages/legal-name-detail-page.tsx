@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -15,7 +15,8 @@ import { ScrollableTabsList } from '@/shared/ui/scrollable-tabs-list'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { TAB_TRIGGER_UNDERLINE } from '@/shared/ui/tab-underline'
 import { Tabs, TabsContent, TabsTrigger } from '@/shared/ui/tabs'
-import { LegalNameHeaderBadges, LegalNameInfoStrip } from '../components/legal-name-detail-summary'
+import { LegalNameHeaderBadges } from '../components/legal-name-detail-summary'
+import { PRODUCT_TAB_PRIMARY_BUTTON_CLASS } from '../components/product-tab-header-style'
 import { LegalNameFormDialog } from '../components/legal-name-form-dialog'
 import { LegalNameProductsTable } from '../components/legal-name-products-table'
 import { LegalNameRecordsTab } from '../components/legal-name-records-tab'
@@ -119,14 +120,19 @@ function LegalNameDetailContent() {
         </div>
       ) : (
         <>
-          <LegalNameInfoStrip name={name} />
           {/*  Cùng kiểu dải tab với trang chi tiết mã (`CrudDetailPage`): dải tự cuộn ngang, khổ hẹp thành tab gạch chân. */}
-          <Tabs value={tab} onValueChange={setTab} className="mt-4 space-y-4 max-md:space-y-2">
-            <ScrollableTabsList value={tab} className="mb-2 max-md:mb-0">
+          <Tabs value={tab} onValueChange={setTab} className="space-y-4 max-md:space-y-2">
+            {/*  Nút *Thêm hồ sơ* đứng cùng hàng với dải tab (chỉ ở tab Hồ sơ, khi đã có hồ sơ; chưa có thì nút nằm trong khối rỗng). */}
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <ScrollableTabsList value={tab} className="min-w-0 max-md:mb-0">
               <TabsTrigger value={TAB_RECORDS} className={TAB_TRIGGER_UNDERLINE}>Hồ sơ <span className={TAB_COUNT}>{name.records.length}</span></TabsTrigger>
               <TabsTrigger value="products" className={TAB_TRIGGER_UNDERLINE}>Mã đang gắn <span className={TAB_COUNT}>{name.product_count}</span></TabsTrigger>
               <TabsTrigger value="history" className={TAB_TRIGGER_UNDERLINE}>Lịch sử</TabsTrigger>
             </ScrollableTabsList>
+            {tab === TAB_RECORDS && name.records.length > 0 && can('legal_name', 'create') && (
+              <Button type="button" size="sm" className={PRODUCT_TAB_PRIMARY_BUTTON_CLASS} onClick={() => setDialog('record')}><Plus className="size-4" />Thêm hồ sơ</Button>
+            )}
+            </div>
             <TabsContent value={TAB_RECORDS}>
               <LegalNameRecordsTab records={name.records} highlightDocId={highlightDoc} onAdd={can('legal_name', 'create') ? () => setDialog('record') : undefined} />
             </TabsContent>

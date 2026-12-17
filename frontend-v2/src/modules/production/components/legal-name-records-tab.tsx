@@ -13,9 +13,8 @@ interface LegalNameRecordsTabProps {
 }
 
 /**
- * Tab *Hồ sơ* của trang một tên: MỘT hàng đầu mục (tên mục + số hồ sơ bên trái, nút *Thêm hồ sơ* bên phải, cùng cỡ chữ và cỡ nút với
- * hàng đầu của `ProductTabSection`), dưới là các thẻ hồ sơ. Không bọc thêm một thẻ ngoài: mỗi hồ sơ đã là một thẻ có bảng giấy tờ bên
- * trong, bọc nữa là ba lớp khung lồng nhau. Chưa có hồ sơ thì một khối giữa có câu báo và nút thêm.
+ * Tab *Hồ sơ* của trang một tên: các thẻ hồ sơ. Không bọc thêm một thẻ ngoài: mỗi hồ sơ đã là một thẻ có bảng giấy tờ bên trong, bọc nữa
+ * là ba lớp khung lồng nhau. Chưa có hồ sơ thì một khối giữa có câu báo và nút thêm (lúc đó trang không vẽ nút ở hàng tab).
  */
 export function LegalNameRecordsTab({ records, highlightDocId, onAdd }: LegalNameRecordsTabProps) {
   const addButton = onAdd && (
@@ -33,16 +32,6 @@ export function LegalNameRecordsTab({ records, highlightDocId, onAdd }: LegalNam
       </div>
     )
   }
-  return (
-    <div className="space-y-3">
-      <div className="flex min-h-8 items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          Hồ sơ pháp lý
-          <span className="rounded-full bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground">{records.length}</span>
-        </h2>
-        {addButton}
-      </div>
-      {records.map((r) => <LegalRecordCard key={r.id} record={r} highlightDocId={highlightDocId} />)}
-    </div>
-  )
+  // Có hồ sơ thì nút *Thêm hồ sơ* nằm cùng hàng với dải tab (trang vẽ), ở đây chỉ còn các thẻ: bỏ hàng đầu mục "Hồ sơ pháp lý N" lặp lại nhãn tab.
+  return <div className="space-y-3">{records.map((r) => <LegalRecordCard key={r.id} record={r} highlightDocId={highlightDocId} />)}</div>
 }
