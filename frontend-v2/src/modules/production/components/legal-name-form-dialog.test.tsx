@@ -31,7 +31,7 @@ describe('LegalNameFormDialog', () => {
   it('create opens the new name page and double-click creates exactly one name', async () => {
     state.create.mockResolvedValue({ id: 31 })
     renderDialog()
-    fireEvent.change(screen.getByLabelText('Tên pháp lý *'), { target: { value: '  Tên mới  ' } })
+    fireEvent.change(screen.getByLabelText(/^Tên pháp lý/), { target: { value: '  Tên mới  ' } })
     const button = screen.getByRole('button', { name: 'Tạo tên' })
     for (let i = 0; i < 5; i++) fireEvent.click(button)
     await waitFor(() => expect(state.navigate).toHaveBeenCalledWith('/production/legal-names/31'))
@@ -41,7 +41,7 @@ describe('LegalNameFormDialog', () => {
 
   it('a blank or whitespace-only name never reaches the server', () => {
     renderDialog()
-    fireEvent.change(screen.getByLabelText('Tên pháp lý *'), { target: { value: '   ' } })
+    fireEvent.change(screen.getByLabelText(/^Tên pháp lý/), { target: { value: '   ' } })
     expect(screen.getByRole('button', { name: 'Tạo tên' })).toBeDisabled()
     expect(state.create).not.toHaveBeenCalled()
   })
@@ -50,7 +50,7 @@ describe('LegalNameFormDialog', () => {
     const sentence = 'Đã có tên pháp lý "Tên mới" (trùng sau khi bỏ dấu, không phân biệt hoa thường)'
     state.create.mockRejectedValue({ response: { status: 400, data: { message: sentence, error: { message: sentence } } } })
     renderDialog()
-    fireEvent.change(screen.getByLabelText('Tên pháp lý *'), { target: { value: 'Tên mới' } })
+    fireEvent.change(screen.getByLabelText(/^Tên pháp lý/), { target: { value: 'Tên mới' } })
     fireEvent.click(screen.getByRole('button', { name: 'Tạo tên' }))
     await waitFor(() => expect(state.error).toHaveBeenCalledWith(sentence))
     expect(state.navigate).not.toHaveBeenCalled()
@@ -58,8 +58,8 @@ describe('LegalNameFormDialog', () => {
 
   it('Enter inside a box does not save', () => {
     renderDialog()
-    fireEvent.change(screen.getByLabelText('Tên pháp lý *'), { target: { value: 'Tên' } })
-    fireEvent.keyDown(screen.getByLabelText('Tên pháp lý *'), { key: 'Enter' })
+    fireEvent.change(screen.getByLabelText(/^Tên pháp lý/), { target: { value: 'Tên' } })
+    fireEvent.keyDown(screen.getByLabelText(/^Tên pháp lý/), { key: 'Enter' })
     expect(state.create).not.toHaveBeenCalled()
   })
 
@@ -77,7 +77,7 @@ describe('LegalNameFormDialog', () => {
     const name = { id: 5, code: 'PL-5', name: 'Tên cũ', category: 2, category_label: 'Phân bón', active_ingredient: 'ABC', note: '', is_active: true, record_count: 0, product_count: 0 }
     state.update.mockResolvedValue({})
     renderDialog({ name })
-    fireEvent.change(screen.getByLabelText('Tên pháp lý *'), { target: { value: 'Tên mới' } })
+    fireEvent.change(screen.getByLabelText(/^Tên pháp lý/), { target: { value: 'Tên mới' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
     await waitFor(() => expect(state.update).toHaveBeenCalledWith(5, { name: 'Tên mới' }))
   })

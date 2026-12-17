@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -10,6 +11,8 @@ import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { ReadOnlyValue } from '@/shared/ui/read-only-value'
+import { RequiredMark } from '@/shared/ui/required-mark'
 import { Textarea } from '@/shared/ui/textarea'
 import { useLegalMutations } from '../hooks/use-legal-mutations'
 import type { LegalNameListItem, LegalNamePatch } from '../types/legal'
@@ -37,6 +40,7 @@ export function LegalNameFormDialog({ name, onClose }: LegalNameFormDialogProps)
   const [ingredient, setIngredient] = useState(name?.active_ingredient ?? '')
   const [note, setNote] = useState(name?.note ?? '')
   const blank = title.trim() === ''
+  const renamed = Boolean(name) && title.trim() !== name?.name
 
   const submit = () =>
     once(async () => {
@@ -64,35 +68,43 @@ export function LegalNameFormDialog({ name, onClose }: LegalNameFormDialogProps)
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{name ? 'Sửa tên pháp lý' : 'Thêm tên pháp lý'}</DialogTitle>
-          <DialogDescription>
-            {name ? 'Đổi tên sẽ đổi luôn chữ tên pháp lý của mọi mã đang gắn tên này.' : 'Hồ sơ và giấy tờ thêm ở trang của tên sau khi tạo.'}
-          </DialogDescription>
+          <DialogDescription>{name ? 'Sửa tên, loại, hoạt chất và ghi chú. Mã không đổi được.' : 'Hồ sơ và giấy tờ thêm ở trang của tên sau khi tạo.'}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1 sm:col-span-2">
-            <Label htmlFor="legal-name-title">Tên pháp lý *</Label>
-            <Input id="legal-name-title" maxLength={255} value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={blockEnter} />
+        {/* 17/12/2026 (anh Được: "form sửa này xấu quá"): ô Loại đứng một mình nửa hàng nên hộp lệch; nay Mã và Loại luôn thành một hàng hai cột
+            (sửa thì Mã là ô chỉ xem), nhãn có dấu bắt buộc chuẩn, ô có chữ gợi ý, lời cảnh báo đổi tên thành khối nổi ngay dưới ô tên. */}
+        <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="legal-name-title">Tên pháp lý<RequiredMark hint="Bắt buộc" /></Label>
+            <Input id="legal-name-title" maxLength={255} placeholder="Tên ghi trên giấy đăng ký, ví dụ ROCKING 500WG" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={blockEnter} />
+            {renamed && (
+              <p className="flex items-start gap-1.5 rounded-md bg-warning/15 px-2.5 py-1.5 text-xs text-foreground">
+                <AlertTriangle className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
+                Đổi tên sẽ đổi luôn chữ tên pháp lý của mọi mã đang gắn tên này.
+              </p>
+            )}
           </div>
-          {!name && (
-            <div className="space-y-1">
-              <Label htmlFor="legal-name-code">Mã (trống = tự sinh)</Label>
-              <Input id="legal-name-code" maxLength={50} value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={blockEnter} />
-            </div>
-          )}
-          <div className="space-y-1">
+          <div className="space-y-1.5">
+            <Label htmlFor="legal-name-code">Mã</Label>
+            {name ? (
+              <ReadOnlyValue className="font-mono text-xs">{name.code}</ReadOnlyValue>
+            ) : (
+              <Input id="legal-name-code" maxLength={50} placeholder="Để trống thì hệ thống tự sinh" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={blockEnter} />
+            )}
+          </div>
+          <div className="space-y-1.5">
             <Label>Loại</Label>
-            <BomOptionSelect ariaLabel="Loại tên pháp lý" value={category} options={LEGAL_CATEGORY} className="h-9" onChange={setCategory} />
+            <BomOptionSelect ariaLabel="Loại tên pháp lý" value={category} options={LEGAL_CATEGORY} className="h-9 w-full" onChange={setCategory} />
           </div>
-          <div className="space-y-1 sm:col-span-2">
+          <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="legal-name-ingredient">Hoạt chất</Label>
-            <Input id="legal-name-ingredient" maxLength={500} value={ingredient} onChange={(e) => setIngredient(e.target.value)} onKeyDown={blockEnter} />
+            <Input id="legal-name-ingredient" maxLength={500} placeholder="Ví dụ: Abamectin 3.6% w/w" value={ingredient} onChange={(e) => setIngredient(e.target.value)} onKeyDown={blockEnter} />
           </div>
-          <div className="space-y-1 sm:col-span-2">
+          <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="legal-name-note">Ghi chú</Label>
-            <Textarea id="legal-name-note" maxLength={500} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+            <Textarea id="legal-name-note" maxLength={500} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
         </div>
         <DialogFooter>
