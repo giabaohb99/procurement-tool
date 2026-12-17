@@ -46,7 +46,7 @@ const CONDITION_OPTIONS = STOCK_CONDITION.filter((o) => Number(o.value) <= 3).ma
 export function ProductSupplierCodeFormDialog({ open, onOpenChange, productId, stockUnitName, pair }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{pair ? 'Sửa cặp mã nhà cung cấp' : 'Thêm cặp mã nhà cung cấp'}</DialogTitle>
           <DialogDescription>
@@ -133,6 +133,8 @@ function FormBody({ productId, stockUnitName, pair, onClose }: Omit<Props, 'open
         void form.handleSubmit((v) => save(v))(event)
       }}
     >
+      {/* Khổ rộng: bốn ô đầu chia hai cột (17/12/2026, anh Được: hộp dài ra, ô nhập hai cột); khổ hẹp về một cột. */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Field label="Nhà cung cấp" required={!pair} error={form.formState.errors.supplier_id?.message}>
         {pair ? (
           <ReadOnlyValue>{pair.supplier_code} · {pair.supplier_name}</ReadOnlyValue>
@@ -157,6 +159,7 @@ function FormBody({ productId, stockUnitName, pair, onClose }: Omit<Props, 'open
       <Field label="Tên bên họ" hint="Tên hàng họ ghi, để đối chiếu cho dễ." error={form.formState.errors.supplier_item_name?.message}>
         <Input maxLength={255} {...form.register('supplier_item_name')} />
       </Field>
+      </div>
       <SupplierCodeConversionField
         control={form.control}
         pair={pair}
@@ -169,7 +172,7 @@ function FormBody({ productId, stockUnitName, pair, onClose }: Omit<Props, 'open
         error={form.formState.errors.conversion_factor?.message}
       />
       <Field label="Ghi chú" error={form.formState.errors.note?.message}>
-        <Textarea rows={3} maxLength={500} {...form.register('note')} />
+        <Textarea rows={2} maxLength={500} {...form.register('note')} />
       </Field>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>Hủy</Button>
@@ -184,10 +187,11 @@ function FormBody({ productId, stockUnitName, pair, onClose }: Omit<Props, 'open
 
 function Field({ label, required, hint, error, children }: { label: string; required?: boolean; hint?: string; error?: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <Label>{label}{required && <RequiredMark hint="Bắt buộc" />}</Label>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       {children}
+      {/* Gợi ý nằm DƯỚI ô để hai ô cùng hàng thẳng nhau dù ô có gợi ý, ô không. */}
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   )
