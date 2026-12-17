@@ -1,4 +1,4 @@
-import { ChevronDown, CircleHelp, Eye, RotateCw } from 'lucide-react'
+import { ChevronDown, CircleHelp, RotateCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Button } from '@/shared/ui/button'
@@ -117,7 +117,6 @@ export function BomViewStatsPanel({ bomId, className }: { bomId: number; classNa
         className="flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold hover:bg-muted/50 sm:px-4"
       >
         <ChevronDown className={cn('size-4 transition-transform', !open && '-rotate-90')} aria-hidden />
-        <Eye className="size-4 text-foreground/60" aria-hidden />
         Ai đã xem bản này
       </button>
       {open && (

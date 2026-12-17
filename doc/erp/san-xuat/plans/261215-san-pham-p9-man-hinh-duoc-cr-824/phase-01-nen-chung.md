@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.2 | 15/12/2026 | anh Được (NSU231) | Nháp; sửa theo rà cổng 2 (B1, B2, B3, B4, B5, điểm 5, 12, 13, 14) | duoc-CR-824-san-pham-p9-man-hinh |
+| 0.3 | 16/12/2026 | anh Được (NSU231) | **Xong** (đợt 1a, rà mã độc lập đã sửa; chờ ca nghiệm thu tay 06-P1, P2, T1, T2) | duoc-CR-824-san-pham-p9-man-hinh |
 
 Thuộc [kế hoạch](plan.md). Ước lượng 2,5 ngày giao diện + 1,5 ngày backend. Làm trước mọi phase khác. Giao được cho **hai agent**: backend (mục 6) và giao diện
 (mục 1 đến 5, 7); khung trang bản (mục 7) cần BE-10 chỉ để hiện tên, thiếu thì hiện id.

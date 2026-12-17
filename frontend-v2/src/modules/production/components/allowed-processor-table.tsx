@@ -7,7 +7,7 @@ import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import type { AllowedProcessorRow, AllowedProcessorSortKey } from '../types/allowed-processor'
 import { markGroupStarts, type AllowedRow } from '../utils/allowed-processor-rows'
 import { ExpiryStateBadge } from './legal-state-badge'
-import { CardField, CardFields } from './product-card-fields'
+import { BomCardChip } from './bom-card-chip'
 
 const dash = <span className="text-muted-foreground">—</span>
 
@@ -79,19 +79,17 @@ export function AllowedProcessorTable({ rows, by, sortDir, onSortChange, isLoadi
       onResetFilters={onResetFilters}
       emptyMessage={filtersActive ? 'Không có nơi gia công nào khớp bộ lọc.' : 'Chưa có nơi gia công nào được gắn với hồ sơ pháp lý.'}
       mobileCard={(r) => (
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="break-words text-[15px] font-semibold leading-snug">{r.processor_name}</p>
-              <p className="break-words text-sm"><LegalNameLink row={r} canOpen={canOpen} /></p>
-            </div>
-            <ExpiryStateBadge state={r.expiry_state} label={r.expiry_label} />
+            <p className="min-w-0 break-words text-[15px] font-semibold leading-snug">{r.processor_name}</p>
+            <span className="shrink-0"><ExpiryStateBadge state={r.expiry_state} label={r.expiry_label} /></span>
           </div>
-          <CardFields className="rounded-md bg-muted/40 px-2.5 py-2">
-            <CardField label="Hồ sơ số"><RecordLink row={r} canOpen={canOpen} /></CardField>
-            <CardField label="Quan hệ">{r.relation_label}</CardField>
-            <CardField label="Ghi chú" wide>{r.note}</CardField>
-          </CardFields>
+          <p className="break-words text-sm"><LegalNameLink row={r} canOpen={canOpen} /></p>
+          <div className="flex flex-wrap gap-1.5">
+            <BomCardChip label="Hồ sơ số"><RecordLink row={r} canOpen={canOpen} /></BomCardChip>
+            {r.relation_label && <BomCardChip>{r.relation_label}</BomCardChip>}
+          </div>
+          {r.note && <p className="break-words text-xs text-foreground/70">{r.note}</p>}
         </div>
       )}
       pagination={pagination}

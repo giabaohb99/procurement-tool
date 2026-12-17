@@ -10,6 +10,7 @@ import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { SearchSelect, type SearchSelectOption } from '@/shared/ui/search-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { cn } from '@/shared/utils/cn'
 import { AllowedProcessorTable } from '../components/allowed-processor-table'
 import { ALL, ALLOWED_KEYS as K, useAllowedProcessorFilters } from '../hooks/use-allowed-processor-filters'
 import { useAllowedLegalNameOptions, useAllowedProcessors } from '../hooks/use-allowed-processors'
@@ -18,10 +19,10 @@ import { useLegalProcessorOptions } from '../hooks/use-legal-ref-options'
 const orNull = (v: string) => (v === ALL ? null : v)
 
 /** Ô chọn nhỏ có mục *tất cả*; tên ô hiện trong mục đầu để người dùng biết đang lọc theo gì. */
-function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: readonly { value: string; label: string }[] }) {
+function Pick({ label, value, onChange, options, wide }: { label: string; value: string; onChange: (v: string) => void; options: readonly { value: string; label: string }[]; wide?: boolean }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className="h-9 w-full text-xs md:w-44"><SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label={label} className={cn('h-9 w-full text-xs md:w-44', wide && 'max-md:col-span-2')}><SelectValue /></SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL}>{`${label}: tất cả`}</SelectItem>
         {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
@@ -63,14 +64,14 @@ export function AllowedProcessorPage() {
           <Button type="button" size="sm" variant={viewByLegal ? 'outline' : 'default'} aria-pressed={!viewByLegal} onClick={() => f.sort.handleSortChange('processor_name', 'asc')}>Nơi gia công</Button>
           {canLegal && <Button type="button" size="sm" variant={viewByLegal ? 'default' : 'outline'} aria-pressed={viewByLegal} onClick={() => f.sort.handleSortChange('legal_name', 'asc')}>Tên pháp lý</Button>}
         </div>
-        <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
-          <div className="md:w-60">
+        <div className="grid grid-cols-2 gap-2 md:flex md:flex-row md:flex-wrap md:items-center">
+          <div className="col-span-2 md:w-60">
             <SearchSelect ariaLabel="Nơi gia công" size="sm" clearable placeholder="Nơi gia công: tất cả" searchPlaceholder="Gõ mã hoặc tên nơi gia công"
               value={orNull(f.values.processor) ?? ''} options={withCurrent(processors, f.values.processor, processorLabel)}
               onSearchChange={setProcessorKeyword} onChange={(v) => f.setFilter({ [K.processor]: v || null })} />
           </div>
           {canLegal && (
-            <div className="md:w-60">
+            <div className="col-span-2 md:w-60">
               <SearchSelect ariaLabel="Tên pháp lý" size="sm" clearable placeholder="Tên pháp lý: tất cả" searchPlaceholder="Gõ tên hoặc mã tên pháp lý"
                 value={orNull(f.values.legalName) ?? ''} options={withCurrent(legalNames, f.values.legalName, legalLabel)}
                 onSearchChange={setLegalKeyword} onChange={(v) => f.setFilter({ [K.legalName]: v || null })} />
@@ -78,8 +79,8 @@ export function AllowedProcessorPage() {
           )}
           <Pick label="Quan hệ" value={f.values.relation} onChange={(v) => f.setFilter({ [K.relation]: orNull(v) })} options={LEGAL_RELATION} />
           {canLegal && <Pick label="Loại tên" value={f.values.nameType} onChange={(v) => f.setFilter({ [K.nameType]: orNull(v) })} options={LEGAL_CATEGORY} />}
-          <Pick label="Hiện trạng hồ sơ" value={f.values.status} onChange={(v) => f.setFilter({ [K.status]: orNull(v) })} options={LEGAL_BIZ_STATUS} />
-          {f.activeCount > 0 && <Button type="button" variant="ghost" size="sm" onClick={f.clearAll}>Xóa lọc</Button>}
+          <Pick wide label="Hiện trạng hồ sơ" value={f.values.status} onChange={(v) => f.setFilter({ [K.status]: orNull(v) })} options={LEGAL_BIZ_STATUS} />
+          {f.activeCount > 0 && <Button type="button" variant="ghost" size="sm" className="max-md:justify-self-start" onClick={f.clearAll}>Xóa lọc</Button>}
         </div>
         {unrestricted.length > 0 && (
           <div className="rounded-md border border-dashed bg-muted/40 px-3 py-2 text-sm" role="note">

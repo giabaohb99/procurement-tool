@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.2 | 15/12/2026 | anh Được (NSU231) | Nháp; sửa theo rà cổng 2 (B3, B6, điểm 3, 4, 10, 11, 18) | duoc-CR-824-san-pham-p9-man-hinh |
+| 0.3 | 16/12/2026 | anh Được (NSU231) | **Xong** (đợt 1c; còn: lọc theo bên và phạm vi chờ BE-3, gia hạn chỉ đòi `legal_name.create` ở máy chủ; chờ ca tay L1 đến L10) | duoc-CR-824-san-pham-p9-man-hinh |
 
 Thuộc [kế hoạch](plan.md). Ước lượng 6,5 ngày. Làm sau [đợt 1a](phase-01-nen-chung.md) (nối tiếp sau 1b theo mặc định, song song được). **Cần BE-9** (tên
 của thương hiệu, công ty, nơi gia công, mã trong API pháp lý). Căn cứ: B10, B11

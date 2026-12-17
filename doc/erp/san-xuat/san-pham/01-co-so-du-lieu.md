@@ -1353,3 +1353,20 @@ liệu), B15 (nhật ký) và các luật kiểm khi ghi ở mục 8, vì ba ph�
 
 **Còn chưa kiểm**, làm ở bước đầu của phần lập trình: `alembic --autogenerate` có im lặng với cột sinh không; nội dung sheet
 đồng bộ mã với nơi gia công.
+
+## 17. Cập nhật theo màn P9 (16/12/2026, duoc-CR-841)
+
+Không đổi bảng hay cột. Ghi lại các quyết định đã chốt khi làm màn (duoc-CR-824 đến 840) để người đọc cơ sở dữ liệu không hiểu ngược:
+
+| # | Quyết | Nguồn |
+|---|---|---|
+| 1 | **Quyền xem công thức là `bom.read`**; người chỉ có khóa Giá nguyên vật liệu không có `bom.read`, đọc vai 1 đến 5 qua đường đọc chung | Q6 (anh Được xác nhận 15/12/2026), duoc-CR-825 |
+| 2 | **Đường đọc chung của Giá nguyên vật liệu không ghi dấu xem công thức**; mọi trang bày dòng định mức của phần Sản phẩm (trang bản, so hai bản, phiếu in) ghi dấu và đo thời lượng | CR-824, CR-825 |
+| 3 | **Hai nhãn pháp lý khác nguồn, giữ cả hai**: *Tình trạng giấy tờ (máy tính)* (chín giá trị) và *Trạng thái pháp lý (người phụ trách đặt)* (cột `legal_status`); không nhãn nào thắng | duoc-CR-829 |
+| 4 | `hh_code`, `hh_name` giữ nguyên, ô gõ tay (đề xuất ô chọn mã thành phẩm thật để sau, cần Thu mua chốt) | duoc-CR-832 |
+| 5 | Trạng thái hoạt động của mã giữ **công tắc hai trạng thái** (Đang dùng, Ngừng / Ẩn) | CR-824 |
+| 6 | Khóa lạc quan của dòng định mức theo **chữ ký dòng**, không thêm cột phiên bản; `PATCH` đầu phiếu không kiểm chữ ký | CR-824 quyết 17 |
+| 7 | Nhãn ô nơi làm là **Làm tại**, giá trị không giao nơi gia công là **Làm trong nhà**; không đổi giá trị lưu | CR-824 đợt 2b |
+
+Tiến độ báo cáo B01 đến B16: xem [mục 8 của tệp 02](02-bao-cao-va-bo-loc.md#8-tiến-độ-làm-màn-cập-nhật-16122026-duoc-cr-841).
+

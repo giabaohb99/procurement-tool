@@ -123,9 +123,9 @@ describe('PRODUCT_CRUD_CONFIG cột định mức, pháp lý', () => {
     expect(PRODUCT_CRUD_CONFIG.renderMobileToolbarExtra).toBeTypeOf('function')
   })
 
-  it('có tab Tệp thiết kế, chứng nhận không nạp trước', () => {
+  it('có tab Tệp đính kèm không nạp trước', () => {
     const tab = PRODUCT_P4_P6_TABS.find((t) => t.key === 'files')
-    expect(tab?.label).toBe('Tệp thiết kế, chứng nhận')
+    expect(tab?.label).toBe('Tệp đính kèm')
     expect(tab?.prefetch).toBeUndefined()
   })
 })

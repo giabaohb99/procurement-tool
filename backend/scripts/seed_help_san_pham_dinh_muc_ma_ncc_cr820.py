@@ -3,11 +3,11 @@
 
 Dựng cây bài viết: 1 thẻ phân hệ (hiện ngoài trang chủ "Các Phân hệ") -> 9 bài chia theo TÁC VỤ: xem định mức của một mã /
 cho bản định mức lên hiệu lực, đặt mặc định, hết hiệu lực / khai cặp mã nhà cung cấp và quy đổi đơn vị / duyệt, ngưng, mở
-lại cặp mã / màn Duyệt mã nhà cung cấp / đọc lịch sử thay đổi / hệ thống ghi thời gian xem công thức (kèm mục dành cho quản
+lại cặp mã / màn Mã nhà cung cấp (trước là màn Duyệt) / đọc lịch sử thay đổi / hệ thống ghi thời gian xem công thức (kèm mục dành cho quản
 trị) / ai thấy gì theo quyền / lỗi thường gặp.
 
 Màn nguồn (đợt giao diện sớm duoc-CR-817, đo thời lượng duoc-CR-818): frontend-v2/src/modules/production, tab Định mức,
-Mã nhà cung cấp, Lịch sử thay đổi của trang chi tiết mã (Sản xuất ▸ Danh mục ▸ Sản phẩm & Vật tư) và màn Duyệt mã nhà cung cấp.
+Mã nhà cung cấp, Lịch sử thay đổi của trang chi tiết mã (Sản xuất ▸ Danh mục ▸ Sản phẩm & Vật tư) và màn Mã nhà cung cấp (CR-824 đợt 3b đổi tên từ Duyệt mã nhà cung cấp).
 Nhãn nút in đậm trong bài lấy đúng từ mã giao diện, đối chiếu bằng grep; chưa soát bằng mắt trên dev (nhánh feature-product
 chưa gộp lên dev tại thời điểm viết, 14/12/2026).
 
@@ -17,14 +17,14 @@ Chạy trong container api (chỉ LOCAL; seed lên dev theo đợt gộp erp-v2,
 
 Idempotent: có thẻ gốc cũ thì xóa nguyên cây con (con trước, cha sau — FK tự tham chiếu không cascade) rồi dựng lại.
 
-Lưu ý: Nội dung ở đây phải KHỚP với `doc/erp/san-xuat/chuc-nang/17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md`.
+Lưu ý: Nội dung ở đây phải KHỚP với `doc/erp/san-xuat/chuc-nang/17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md` (đã cập nhật ở duoc-CR-841).
 Hai nơi lệch nhau thì người dùng đọc một đằng, tài liệu nói một nẻo.
 
 Lưu ý: Tiêu đề bài phải KHÁC mọi bài đang có trong Trung tâm trợ giúp: portal tra ngược slug -> id ngay trên client, hai bài trùng
 tiêu đề là trùng slug và liên kết chéo sẽ nhảy nhầm bài. Hàm `check_unique_titles` chặn trước khi ghi.
 
-Lưu ý: Phạm vi CHƯA CÓ (không hứa trong bài): màn tạo / sửa bản định mức (P9), tra ngược "mã này nằm trong định mức nào", so hai
-bản, phiếu in định mức, đường cho người thường tự xem số đo thời lượng của mình.
+Lưu ý: Phạm vi CHƯA CÓ (không hứa trong bài): đường cho người thường tự xem số đo thời lượng của mình. Màn lập / sửa bản
+định mức, tra ngược, so hai bản, phiếu in nay đã có và nằm ở cây của duoc-CR-841 (`seed_help_san_pham_man_hinh_cr824.py`).
 """
 import re
 import sys
@@ -70,7 +70,7 @@ XEM_DM = "Xem định mức của một mã hàng ở tab Định mức"
 VONG_DOI = "Cho bản định mức lên hiệu lực, đặt mặc định và hết hiệu lực"
 KHAI_MA = "Khai cặp mã nhà cung cấp và quy đổi đơn vị"
 DUYET_TAB = "Duyệt, ngưng và mở lại cặp mã nhà cung cấp"
-MAN_DUYET = "Màn Duyệt mã nhà cung cấp: duyệt cả lô cặp chờ duyệt"
+MAN_DUYET = "Màn Mã nhà cung cấp: xem cặp mã của mọi mã và duyệt cả lô"
 LICH_SU = "Đọc lịch sử thay đổi của một mã hàng và của một bản định mức"
 THOI_GIAN = "Hệ thống ghi thời gian bạn xem công thức định mức"
 QUYEN = "Ai thấy gì ở định mức và mã nhà cung cấp theo quyền"
@@ -78,8 +78,7 @@ LOI = "Lỗi thường gặp ở định mức và mã nhà cung cấp"
 
 CHUA_CO = """<h2>Những gì chưa có (đừng tìm)</h2>
 <ul>
-<li><strong>Màn tạo và sửa bản định mức</strong> (lập bản nháp, sửa đầu phiếu, sửa dòng, lập bản thay, xóa nháp): chưa có, dự kiến ở đợt sau. Hôm nay bản định mức do bên kỹ thuật nạp, bạn chỉ xem và cho lên hiệu lực.</li>
-<li><strong>Tra ngược</strong> (một nguyên liệu nằm trong những định mức nào), <strong>so hai bản</strong>, <strong>phiếu in định mức</strong>: chưa có.</li>
+<li><strong>Màn nhật ký riêng của phần Sản phẩm</strong> (một chỗ xem mọi thay đổi định mức, pháp lý, mã nhà cung cấp): chưa có; xem lịch sử ở tab <strong>Lịch sử thay đổi</strong> của từng mã và từng bản.</li>
 <li><strong>Chỗ cho chính bạn xem số đo thời gian xem công thức của mình</strong>: chưa có trên màn; muốn xem thì liên hệ phòng Nhân sự.</li>
 </ul>"""
 
@@ -94,24 +93,25 @@ TREE = {
 <table>
 <thead><tr><th>Ở đâu</th><th>Dùng để</th><th>Ai thấy</th></tr></thead>
 <tbody>
-<tr><td>Tab <strong>Định mức</strong></td><td>Xem các bản định mức của mã, dòng thành phần, cảnh báo; bung lượng thử; xuất Excel; cho bản lên hiệu lực / đặt mặc định / hết hiệu lực.</td><td>Người có quyền xem định mức</td></tr>
+<tr><td>Tab <strong>Định mức</strong></td><td>Xem các bản định mức của mã, dòng thành phần, cảnh báo; tính vật tư cần dùng; xuất Excel; lập bản mới, sửa nháp; cho bản lên hiệu lực / đặt mặc định / hết hiệu lực.</td><td>Người có quyền xem định mức</td></tr>
 <tr><td>Tab <strong>Mã nhà cung cấp</strong></td><td>Khai và quản các cặp mã: mã bên họ, quy đổi đơn vị, tình trạng hàng; duyệt, ngưng, mở lại.</td><td>Người có quyền xem định mức hoặc xem nhà cung cấp</td></tr>
 <tr><td>Tab <strong>Lịch sử thay đổi</strong></td><td>Dòng thời gian ai đổi gì ở mã này.</td><td>Mọi người mở được trang chi tiết mã (ô nhạy cảm tự bị che theo quyền)</td></tr>
-<tr><td>Màn <strong>Duyệt mã nhà cung cấp</strong></td><td>Cặp mã chờ duyệt của mọi mã, chọn nhiều rồi duyệt một lượt.</td><td>Người có quyền duyệt mã sản phẩm</td></tr>
+<tr><td>Màn <strong>Mã nhà cung cấp</strong></td><td>Cặp mã của mọi mã (mở sẵn ở cặp chờ duyệt); người có quyền duyệt tick nhiều dòng rồi duyệt một lượt.</td><td>Xem: người xem được định mức hoặc nhà cung cấp; duyệt: quyền duyệt mã sản phẩm</td></tr>
 </tbody>
 </table>
 
 <h2>Bốn điều phải nhớ</h2>
 <ol>
 <li><strong>Mở công thức là bị ghi lại.</strong> Hệ thống ghi bạn mở bản nào, lúc nào, trong bao lâu. Đọc kỹ {ref(THOI_GIAN, "bài này")} trước khi dùng tab Định mức.</li>
-<li><strong>Tab Định mức hôm nay chỉ để xem</strong> (cộng ba nút duyệt vòng đời). Chưa có màn tạo hay sửa bản định mức.</li>
+<li><strong>Muốn lập hay sửa bản định mức</strong> thì đọc thẻ <strong>Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu</strong>; bài này chỉ nói về xem định mức và vòng đời bản.</li>
 <li><strong>Cặp mã mới vào trạng thái Chờ duyệt</strong>, duyệt xong mới được dùng để đổi mã bên họ ra mã của mình.</li>
 <li><strong>Mọi nút ở ba tab tự lưu ngay.</strong> Nút <strong>Lưu</strong> ở đầu trang chi tiết chỉ dành cho tab <strong>Thông tin</strong>, không liên quan tới các tab này.</li>
 </ol>
 
 <h2>Đọc theo việc bạn cần làm</h2>
 <p><strong>Xem định mức:</strong> {ref(XEM_DM, "Xem định mức của một mã")} · {ref(VONG_DOI, "lên hiệu lực, đặt mặc định, hết hiệu lực")}.</p>
-<p><strong>Mã nhà cung cấp:</strong> {ref(KHAI_MA, "khai cặp mã và quy đổi đơn vị")} · {ref(DUYET_TAB, "duyệt, ngưng, mở lại")} · {ref(MAN_DUYET, "màn Duyệt cả lô")}.</p>
+<p><strong>Mã nhà cung cấp:</strong> {ref(KHAI_MA, "khai cặp mã và quy đổi đơn vị")} · {ref(DUYET_TAB, "duyệt, ngưng, mở lại")} · {ref(MAN_DUYET, "màn Mã nhà cung cấp")}.</p>
+<p><strong>Lập định mức, tên pháp lý, tra cứu:</strong> thẻ <strong>Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu</strong>.</p>
 <p><strong>Lịch sử và theo dõi:</strong> {ref(LICH_SU, "đọc lịch sử thay đổi")} · {ref(THOI_GIAN, "hệ thống ghi thời gian xem công thức")}.</p>
 <p><strong>Quyền và lỗi:</strong> {ref(QUYEN, "ai thấy gì theo quyền")} · {ref(LOI, "lỗi thường gặp")}.</p>
 
@@ -120,9 +120,9 @@ TREE = {
         {
             "title": XEM_DM,
             "icon": "layers",
-            "summary": "Đọc các bản của mã, dòng thành phần, cảnh báo; bung lượng thử; xuất Excel",
+            "summary": "Đọc các bản của mã, dòng thành phần, cảnh báo; tính vật tư cần dùng; xuất Excel",
             "content": f"""<h2>Xem định mức của một mã hàng ở tab Định mức</h2>
-<p>Định mức là bảng ghi một mã thành phẩm hay bán thành phẩm cần những gì: nguyên liệu, phụ gia, chai, nắp, nhãn, thùng, kèm lượng và bên nào lo từng thứ. Xem ở trang chi tiết của mã.</p>
+<p>Định mức là bảng ghi một mã thành phẩm hay bán thành phẩm cần những gì: nguyên liệu, phụ gia, chai, nắp, nhãn, thùng, kèm lượng và bên nào lo từng thứ. Xem ở trang chi tiết của mã; muốn xem mọi bản của mọi mã thì dùng màn <strong>Định mức</strong> trong menu (bài <em>Màn Định mức: tìm, lọc và xuất Excel danh sách bản</em>).</p>
 
 <h2>1. Mở tab</h2>
 <ol>
@@ -131,31 +131,23 @@ TREE = {
 </ol>
 <p>Tab mở sẵn <strong>bản đang hiệu lực và đang là mặc định</strong>; mã không có bản như vậy thì mở bản có số lớn nhất. Địa chỉ trên thanh địa chỉ của trình duyệt nhớ bản đang chọn, gửi cho đồng nghiệp thì họ mở đúng bản đó. Lưu ý: <strong>Mở tab là hệ thống ghi lại bạn xem công thức</strong> (nếu bản có nguyên liệu hoặc phụ gia): xem {ref(THOI_GIAN, "bài ghi thời gian xem")}.</p>
 
-<h2>2. Bảng các bản của mã</h2>
-<p>Phía trên là danh sách mọi bản của mã, bản mới nhất ở trên. Bấm vào một dòng để mở bản đó ở khung bên dưới.</p>
-<table>
-<thead><tr><th>Cột</th><th>Nghĩa là</th></tr></thead>
-<tbody>
-<tr><td><strong>Bản</strong>, <strong>Mã bản</strong></td><td>Số thứ tự bản và mã của bản. Bản đang mở có dấu ▸.</td></tr>
-<tr><td><strong>Trạng thái</strong></td><td><strong>Nháp</strong> (đang soạn), <strong>Chờ duyệt</strong>, <strong>Hiệu lực</strong> (đang dùng được), <strong>Hết hiệu lực</strong> (chỉ để tra cứu).</td></tr>
-<tr><td><strong>Mặc định</strong></td><td>Hiện <em>có</em> ở bản mà hệ thống chọn khi cần công thức của mã. Mỗi bộ (mã, nơi làm, mục đích, công ty) chỉ có một bản mặc định.</td></tr>
-<tr><td><strong>Nơi làm</strong></td><td>Nơi gia công áp dụng bản này; <em>Dùng chung</em> là không gắn riêng nơi nào.</td></tr>
-<tr><td><strong>Mục đích</strong></td><td><strong>Nội bộ</strong> hoặc <strong>Thuế</strong>.</td></tr>
-<tr><td><strong>Thùng</strong>, <strong>Dòng</strong></td><td>Quy cách thùng và số dòng thành phần.</td></tr>
-<tr><td><strong>Chưa mã</strong></td><td>Số dòng chưa gắn mã thành phần (còn là chữ tự do). Lớn hơn 0 thì hiện màu cam: cần người khai bổ sung mã.</td></tr>
-<tr><td><strong>Hiệu lực</strong></td><td>Khoảng ngày áp dụng, nếu có.</td></tr>
-</tbody>
-</table>
-<p>Mã chưa có bản nào thì bảng báo <em>Mã này chưa có bản định mức nào</em>.</p>
+<h2>2. Dải chọn bản của mã</h2>
+<p>Đầu tab là một dải nút, <strong>mỗi bản một nút</strong>, bản mới nhất ở đầu (nhiều bản thì cuộn ngang). Bấm một nút để mở bản đó ở khung bên dưới.</p>
+<ul>
+<li>Mỗi nút ghi <strong>Bản N</strong>, nhãn <strong>Mặc định</strong> nếu là bản hệ thống chọn khi cần công thức của mã, <strong>trạng thái</strong> (<strong>Nháp</strong>, <strong>Chờ duyệt</strong>, <strong>Hiệu lực</strong>, <strong>Hết hiệu lực</strong>) và số dòng. Mỗi bộ (mã, nơi làm, mục đích, công ty) chỉ có một bản mặc định.</li>
+<li>Bản còn dòng chưa gắn mã thành phần có dấu tam giác vàng.</li>
+<li>Bản làm cho nơi gia công hay mục đích <strong>Thuế</strong> ghi thêm dòng nhỏ nơi làm và mục đích.</li>
+</ul>
+<p>Bên phải dải có nút tải lại các bản và nút <strong>Lập bản mới</strong> (người có quyền lập định mức; cách lập ở thẻ hướng dẫn lập định mức). Mã chưa có bản nào thì báo <em>Mã này chưa có bản định mức nào</em>.</p>
 
 <h2>3. Đọc đầu phiếu và dòng thành phần</h2>
-<p>Khung bên dưới có dòng tiêu đề dạng <em>mã · bản N</em> kèm nhãn trạng thái và nhãn <strong>Mặc định</strong>. Hàng thông tin: <strong>Nơi làm</strong>, <strong>Mục đích</strong>, <strong>Thùng</strong>, <strong>Hộp</strong>, <strong>Đơn vị gốc</strong>, <strong>Tỷ trọng</strong>, <strong>Từ ngày</strong>, <strong>Đến ngày</strong>. Ghi chú của bản (nếu có) nằm ngay dưới.</p>
-<p>Bảng dòng thành phần có các cột:</p>
+<p>Khung chi tiết có tiêu đề <em>mã bản</em>, <em>Bản N</em>, nhãn trạng thái và nhãn <strong>Mặc định</strong>. Hàng thông tin: <strong>Làm tại</strong> (để trống là <em>Làm trong nhà</em>, không giao nơi gia công nào), <strong>Dùng cho</strong> (Nội bộ hay Thuế), <strong>Hiệu lực</strong>, <strong>Công thức cho</strong> (lượng gốc: cả bảng dòng làm ra bao nhiêu), <strong>Quy cách đóng gói</strong>, <strong>Tỷ trọng</strong>, và <strong>Thay cho</strong> khi là bản thay của bản khác. Nút <strong>Giải thích các mục</strong> mở lời giải thích từng mục. Ghi chú của bản nằm ngay dưới.</p>
+<p>Bảng <strong>Dòng thành phần</strong> có các cột:</p>
 <table>
 <thead><tr><th>Cột</th><th>Cách đọc</th></tr></thead>
 <tbody>
 <tr><td><strong>Vai</strong></td><td>Thành phần này là gì trong bản: Bao bì chứa, Nắp, Nhãn, Nhãn dán thùng, Thùng, Hộp, Vật tư khác, Ruột (bán thành phẩm), Nguyên liệu, Phụ gia, Phí phối, Phí đóng gói, Chi phí khác. Dòng có cảnh báo riêng có dấu tam giác vàng đứng trước.</td></tr>
-<tr><td><strong>Mã thành phần</strong>, <strong>Tên</strong></td><td>Mã và tên của thành phần. Mã có mũi tên ↗ (thường là ruột) bấm vào để mở bản ruột của mã đó. Dòng chưa có mã hiện chữ nghiêng kèm <em>(chưa có mã)</em>.</td></tr>
+<tr><td><strong>Mã thành phần</strong>, <strong>Tên</strong></td><td>Mã và tên của thành phần. Mã có mũi tên (thường là ruột) bấm vào để mở bản ruột của mã đó. Dòng chưa có mã hiện chữ nghiêng kèm <em>(chưa có mã)</em>.</td></tr>
 <tr><td><strong>Lượng</strong></td><td>Số lượng kèm đơn vị.</td></tr>
 <tr><td><strong>Cách tính</strong></td><td>Lượng tính <em>theo đơn vị đầu ra</em>, <em>theo một thùng</em> hay <em>theo một hộp</em>.</td></tr>
 <tr><td><strong>Hao hụt %</strong></td><td>Tỷ lệ hao hụt cộng thêm.</td></tr>
@@ -163,27 +155,21 @@ TREE = {
 <tr><td><strong>Ghi chú</strong></td><td>Ghi chú của dòng.</td></tr>
 </tbody>
 </table>
-<p>Ô không có dữ liệu hiện gạch ngang.</p>
+<p>Ô không có dữ liệu hiện gạch ngang. Ở điện thoại mỗi dòng là một thẻ; chỉ hiện chip khi giá trị khác thông thường (cách tính khác <em>theo đơn vị đầu ra</em>, bên lo không phải bên mình, có hao hụt, có ghim bản).</p>
 
 <h2>4. Khung Cảnh báo</h2>
 <p>Nếu bản có điểm đáng ngờ, khung <strong>Cảnh báo</strong> liệt kê từng câu, ví dụ: <em>Thành phẩm chưa có dòng bao bì chứa</em>, <em>Thiếu tỷ trọng để đổi giữa thể tích và khối lượng</em>, <em>Đơn vị của dòng khác nhóm đơn vị tồn của thành phần</em>, <em>Thành phần đã ngưng dùng</em>, <em>Bản ghim đã hết hiệu lực</em>. Cảnh báo chỉ để nhắc: <strong>không chặn việc nào</strong>, máy tính lại mỗi lần mở.</p>
 
-<h2>5. Bung lượng thử</h2>
-<p>Khung <strong>Bung lượng thử</strong> trả lời: <em>muốn làm bao nhiêu thành phẩm thì cần bao nhiêu từng thứ</em>.</p>
-<ol>
-<li>Nhập <strong>Số lượng cần làm</strong> (theo đơn vị ghi cạnh nhãn). Phải lớn hơn 0 và tối đa 1.000.000.000, nếu không ô đỏ báo ngay.</li>
-<li>Chọn <strong>Một tầng</strong> (chỉ các thành phần trực tiếp) hoặc <strong>Mọi tầng</strong> (vào tận ruột và nguyên liệu bên trong).</li>
-<li>Bấm <strong>Bung</strong>. Kết quả hiện bảng <strong>Tầng</strong>, <strong>Mã cha</strong>, <strong>Mã thành phần</strong>, <strong>Vai</strong>, <strong>Lượng</strong>, <strong>Bên lo</strong>, <strong>Cảnh báo</strong> (cột này chỉ là số cảnh báo của dòng; câu đầy đủ nằm ở khung <strong>Cảnh báo khi bung</strong> phía trên bảng).</li>
-</ol>
-<p>Bung chỉ để xem thử, <strong>không ghi gì vào định mức</strong>. Nhưng bấm <strong>Bung</strong> cũng được tính là xem công thức (mục ghi thời gian ở bài kia).</p>
+<h2>5. Tính vật tư cần dùng</h2>
+<p>Khối <strong>Tính vật tư cần dùng</strong> trả lời: <em>muốn làm bao nhiêu thành phẩm thì cần bao nhiêu từng thứ</em>. Nhập <strong>Cần làm</strong>, chọn <strong>Thành phần trực tiếp</strong> hay <strong>Tính tới nguyên liệu gốc</strong>, bấm <strong>Tính</strong>. Từng bước và cách đọc kết quả ở bài <em>Tính vật tư cần dùng cho một bản định mức</em> trong thẻ hướng dẫn lập định mức. Chỉ xem thử, <strong>không ghi gì vào định mức</strong>, nhưng bấm <strong>Tính</strong> được tính là xem công thức (mục ghi thời gian ở bài kia).</p>
 
 <h2>6. Xuất Excel</h2>
-<p>Nút <strong>Xuất Excel</strong> nằm cạnh tiêu đề của bản, tải về một tệp Excel của đúng bản đang mở. Chỉ hiện với người có quyền xuất định mức. Nếu bạn vừa bung <strong>Mọi tầng</strong> với một số lượng thì tệp xuất theo đúng kết quả bung đó; chưa bung thì xuất một tầng. Mỗi lần xuất được ghi vào nhật ký xuất.</p>
+<p>Mục <strong>Xuất Excel</strong> nằm trong nút <strong>Thao tác khác</strong> (ba chấm) cạnh tên bản, tải một tệp Excel của đúng bản đang mở. Chỉ hiện với người có quyền xuất định mức. Nếu bạn vừa tính <strong>Tính tới nguyên liệu gốc</strong> với một số lượng thì tệp xuất theo đúng kết quả đó; chưa tính thì xuất một tầng. Mỗi lần xuất được ghi vào nhật ký xuất.</p>
 
-<h2>7. Hai khối ở cuối</h2>
+<h2>7. Hai khối ở cuối trang</h2>
 <ul>
-<li><strong>Ai đã xem bản này</strong>: chỉ người có quyền duyệt định mức thấy, xem {ref(THOI_GIAN, "bài ghi thời gian")}.</li>
-<li><strong>Lịch sử thay đổi của bản</strong>: gập sẵn, bấm để mở, xem {ref(LICH_SU, "bài đọc lịch sử")}.</li>
+<li><strong>Ai đã xem bản này</strong>: gập sẵn, chỉ người có quyền duyệt định mức thấy, xem {ref(THOI_GIAN, "bài ghi thời gian")}.</li>
+<li><strong>Lịch sử thay đổi</strong> của bản: gập sẵn, bấm để mở, xem {ref(LICH_SU, "bài đọc lịch sử")}.</li>
 </ul>
 <p>Muốn đổi trạng thái bản: {ref(VONG_DOI, "bài Lên hiệu lực, đặt mặc định, hết hiệu lực")}.</p>""",
         },
@@ -192,7 +178,7 @@ TREE = {
             "icon": "badge-check",
             "summary": "Ba nút của người duyệt định mức, bản thay thế và điều gì xảy ra với bản mặc định",
             "content": f"""<h2>Cho bản định mức lên hiệu lực, đặt mặc định và hết hiệu lực</h2>
-<p>Ba nút này nằm ở góc phải tiêu đề của bản trong tab <strong>Định mức</strong> và <strong>chỉ hiện với người có quyền duyệt định mức</strong>. Không thấy nút nào thì bạn chỉ có quyền xem: bình thường, không phải lỗi.</p>
+<p>Các nút này nằm ở hàng thao tác của bản (tab <strong>Định mức</strong> hoặc trang bản) và <strong>chỉ hiện với người có quyền duyệt định mức</strong>. Không thấy nút nào thì bạn chỉ có quyền xem: bình thường, không phải lỗi.</p>
 
 <h2>Nút nào hiện khi nào</h2>
 <table>
@@ -213,7 +199,7 @@ TREE = {
 </ol>
 
 <h2>Bản thay thế</h2>
-<p>Bản thay thế là bản soạn để thay một bản đang hiệu lực (bản cũ chép sang, sửa rồi trình lên). Hôm nay bản thay do bên kỹ thuật lập, chưa có nút lập bản thay trên màn. Khi bạn bấm <strong>Lên hiệu lực</strong> cho một bản thay, hộp xác nhận ghi rõ: <em>Bản N (mã) là bản thay: bản cũ sẽ hết hiệu lực và bản này nhận cờ mặc định</em>. Nghĩa là <strong>một lần bấm đổi cả hai bản</strong>: bản cũ sang <strong>Hết hiệu lực</strong>, bản thay lên <strong>Hiệu lực</strong> và nhận cờ mặc định của bản cũ. Đọc kỹ rồi mới bấm.</p>
+<p>Bản thay thế là bản soạn để thay một bản đang hiệu lực (bản cũ chép sang, sửa rồi trình lên). Bản thay lập bằng nút <strong>Lập bản sửa</strong> ở bản đang hiệu lực (bài <em>Lập bản sửa từ bản đang hiệu lực và xóa bản nháp</em>). Khi bạn bấm <strong>Lên hiệu lực</strong> cho một bản thay, hộp xác nhận ghi rõ: <em>Bản N (mã) là bản thay: bản cũ sẽ hết hiệu lực và bản này nhận cờ mặc định</em>. Nghĩa là <strong>một lần bấm đổi cả hai bản</strong>: bản cũ sang <strong>Hết hiệu lực</strong>, bản thay lên <strong>Hiệu lực</strong> và nhận cờ mặc định của bản cũ. Đọc kỹ rồi mới bấm.</p>
 
 <h2>Đặt mặc định</h2>
 <p>Dùng khi bộ có nhiều bản hiệu lực và bạn muốn đổi bản mà hệ thống chọn khi cần công thức. Hộp xác nhận nhắc: <em>Bản mặc định cũ của cùng bộ sẽ thôi mặc định</em>. Báo <em>Đã đặt mặc định</em>.</p>
@@ -231,7 +217,7 @@ TREE = {
 <li><em>Đang có người sửa định mức, thử lại sau ít giây</em>: người khác đang ghi cùng lúc, chờ vài giây bấm lại.</li>
 <li>Các câu khác là câu của hệ thống nói rõ lý do (bản không còn đúng trạng thái, định mức tạo vòng lặp...): tải lại trang xem trạng thái hiện tại.</li>
 </ul>
-<p>Mọi lần đổi trạng thái đều ghi vào {ref(LICH_SU, "lịch sử của bản")}. Vòng về bài xem: {ref(XEM_DM, "Xem định mức")}.</p>""",
+<p>Muốn bỏ hẳn một bản nháp thì dùng <strong>Thao tác khác ▸ Xóa nháp</strong>. Mọi lần đổi trạng thái đều ghi vào {ref(LICH_SU, "lịch sử của bản")}. Vòng về bài xem: {ref(XEM_DM, "Xem định mức")}.</p>""",
         },
         {
             "title": KHAI_MA,
@@ -259,24 +245,27 @@ TREE = {
 </table>
 <p>Bấm <strong>Lưu</strong>, báo <em>Đã thêm cặp mã, chờ duyệt</em>. Cặp mới ở <strong>Chờ duyệt</strong>: chưa dùng để đổi mã được, phải có người duyệt ({ref(DUYET_TAB, "bài Duyệt")}). Dòng đầu tiên chưa ngưng của một bộ (mã, nhà cung cấp, tình trạng) tự thành <strong>Mặc định</strong>.</p>
 
-<h2>Điền ô Quy đổi đơn vị</h2>
-<p>Ô này viết thành một câu: <strong>1 [đơn vị bên họ] = [số] [đơn vị tồn của mã mình]</strong>. Đơn vị tồn của mình hiện sẵn cuối câu (ví dụ <em>Cái</em>). Bạn chọn <strong>đơn vị bên họ</strong> ở ô chọn đầu câu rồi nhập <strong>số</strong> ở ô giữa.</p>
+<h2>Điền khối Quy đổi đơn vị</h2>
+<p>Khối này là một <strong>phương trình hai vế nối dấu bằng</strong>: <strong>1 [đơn vị bên họ] = [số] [đơn vị tồn của mã mình]</strong>. Bên trái, khối <strong>Bên họ bán</strong>: số 1 và ô chọn <strong>đơn vị bên họ</strong>. Bên phải, khối <strong>Kho của mình</strong>: ô <strong>Hệ số quy đổi</strong> (số bạn nhập) kèm tên đơn vị tồn của mã mình (ví dụ <em>Cái</em>). Trên điện thoại hai khối xếp dọc, dấu bằng nằm giữa.</p>
 <ol>
-<li>Mở <strong>báo giá hoặc phiếu giao hàng của nhà cung cấp</strong> và xem họ <strong>bán theo đơn vị nào</strong> (Bao, Thùng, Kg, Lít...). Đó là đơn vị bên họ.</li>
-<li>Tự hỏi: <em>một đơn vị đó của họ bằng bao nhiêu đơn vị của mình?</em> Ví dụ họ bán theo Bao, mình tính theo Cái, một Bao có 25 Cái: chọn <strong>Bao</strong>, nhập <strong>25</strong>. Câu hiện ra: <em>1 Bao = 25 Cái</em>.</li>
-<li><strong>Đọc lại câu đó thành lời.</strong> Câu đúng thì lưu. Câu ngược (ví dụ <em>1 Cái = 25 Bao</em>) là sai chiều: số lượng nhận hàng sẽ bị đổi sai.</li>
+<li>Mở <strong>báo giá hoặc phiếu giao hàng của nhà cung cấp</strong> và xem họ <strong>bán theo đơn vị nào</strong> (Bao, Thùng, Kg, Lít...). Đó là đơn vị bên họ: chọn ở khối <strong>Bên họ bán</strong>.</li>
+<li>Tự hỏi: <em>một đơn vị đó của họ bằng bao nhiêu đơn vị của mình?</em> Ví dụ họ bán theo Bao, mình tính theo Cái, một Bao có 25 Cái: chọn <strong>Bao</strong>, nhập <strong>25</strong> ở khối <strong>Kho của mình</strong>.</li>
+<li><strong>Đọc dòng kết quả to dưới khung.</strong> Hệ thống viết lại thành câu <em>1 Bao = 25 Cái</em> kèm ví dụ kiểm nhanh <em>Mua 10 Bao, nhập kho 250 Cái</em> (chưa đủ dữ liệu thì ẩn ví dụ). Câu và ví dụ đúng thì lưu. Câu ngược (ví dụ <em>1 Cái = 25 Bao</em>) là sai chiều: số lượng nhận hàng sẽ bị đổi sai.</li>
 </ol>
 <ul>
-<li>Để trống ô số: nếu hai đơn vị cùng loại (ví dụ kg và g, lít và ml) hệ thống <strong>tự tính</strong>; không cùng loại thì lấy bằng 1. Với đơn vị khác loại như Bao, Thùng, <strong>hãy tự nhập số</strong>.</li>
+<li>Nút dấu hỏi cạnh nhãn <strong>Quy đổi đơn vị</strong> mở ví dụ dài hơn.</li>
+<li>Để trống ô hệ số: ô ghi <em>Để trống = tự tính</em> (khi thêm mới) hay <em>Để trống = giữ nguyên</em> (khi sửa). Hai đơn vị cùng loại (kg và g, lít và ml) thì hệ thống <strong>tự tính</strong>; không cùng loại thì lấy bằng 1. Với đơn vị khác loại như Bao, Thùng, <strong>hãy tự nhập số</strong>.</li>
 <li>Số có tối đa 6 chữ số lẻ và phải lớn hơn 0.</li>
 <li>Mã của mình chưa có đơn vị tồn thì hệ số chưa có nghĩa: màn báo vàng, nhờ người giữ danh mục mã bổ sung đơn vị tồn.</li>
+<li>Cặp đã <strong>Ngưng dùng</strong> hiện cùng khung nhưng chỉ xem.</li>
 </ul>
+<p>Ở bảng và thẻ của tab, cột <strong>Quy đổi</strong> hiện chữ đậm và xuống dòng được; cặp chưa khai hệ số hiện nhẹ <em>Chưa khai quy đổi</em>.</p>
 
 <h2>Sửa một cặp</h2>
 <p>Bấm biểu tượng ba chấm ở cột <strong>Thao tác</strong> cuối dòng, chọn <strong>Sửa</strong>. Hộp <strong>Sửa cặp mã nhà cung cấp</strong> chỉ gửi những ô bạn đã đổi. <strong>Nhà cung cấp và tình trạng hàng không sửa được</strong>: sai thì xóa cặp rồi thêm lại.</p>
 <ul>
 <li>Cặp <strong>Đã duyệt</strong> mà bạn đổi <strong>mã bên họ, đơn vị bên họ hoặc số quy đổi</strong> thì hộp hỏi <em>Cặp sẽ về Chờ duyệt, phải duyệt lại. Lưu thay đổi?</em>. Đổi tên bên họ hay ghi chú thì không phải duyệt lại.</li>
-<li>Đổi đơn vị mà để trống ô số thì hệ số được <strong>tính lại</strong> theo đơn vị mới (màn có dòng báo vàng <em>Hệ số sẽ được tính lại theo đơn vị mới</em>). Muốn số cụ thể thì nhập luôn.</li>
+<li>Đổi đơn vị mà để trống ô số thì hệ số được <strong>tính lại</strong> theo đơn vị mới (khung có dải vàng <em>Hệ số sẽ được tính lại theo đơn vị mới</em>). Muốn số cụ thể thì nhập luôn.</li>
 <li>Cặp <strong>Ngưng dùng</strong>: chỉ sửa được tên bên họ và ghi chú; mã bên họ, đơn vị, hệ số chỉ xem. Muốn sửa phải <strong>Mở lại</strong> trước.</li>
 <li>Sau khi lưu, màn có thể báo vàng các cảnh báo, ví dụ <em>Hệ số khác với số tính từ hai đơn vị</em> hay <em>Nhà cung cấp đã ngưng dùng</em>. Chỉ nhắc, vẫn lưu.</li>
 </ul>
@@ -335,17 +324,17 @@ TREE = {
 <li><strong>Ngưng:</strong> ba chấm ▸ <strong>Ngưng</strong>. Hộp <strong>Ngưng cặp mã</strong>: ô <strong>Ghi chú ngưng (tùy chọn)</strong> tối đa 200 ký tự, được ghép vào đầu ghi chú của cặp dưới dạng <em>Ngưng: …</em>. Bấm <strong>Ngưng</strong> để xác nhận. Cặp ngưng không còn đổi được mã bên họ ra mã của mình. Dùng khi nhà cung cấp đổi mã hay thôi bán mặt hàng.</li>
 <li><strong>Mở lại:</strong> ba chấm ▸ <strong>Mở lại</strong>, xác nhận. Cặp về <strong>Chờ duyệt</strong>, phải duyệt lại. Báo <em>Đã mở lại, chờ duyệt</em>.</li>
 </ul>
-<p>Không thích duyệt từng mã? Dùng {ref(MAN_DUYET, "màn Duyệt mã nhà cung cấp")} để duyệt cặp chờ duyệt của mọi mã một lượt.</p>""",
+<p>Không thích duyệt từng mã? Dùng {ref(MAN_DUYET, "màn Mã nhà cung cấp")} để duyệt cặp chờ duyệt của mọi mã một lượt.</p>""",
         },
         {
             "title": MAN_DUYET,
             "icon": "clipboard-check",
             "summary": "Danh sách mọi cặp chờ duyệt, tìm và lọc, tick nhiều dòng rồi duyệt một lượt",
-            "content": f"""<h2>Màn Duyệt mã nhà cung cấp: duyệt cả lô cặp chờ duyệt</h2>
-<p>Khi có nhiều mã cùng được khai cặp mã (ví dụ sau đợt nạp lớn), mở từng mã để duyệt thì rất lâu. Màn này gom <strong>mọi cặp đang Chờ duyệt của mọi mã</strong> vào một bảng.</p>
+            "content": f"""<h2>Màn Mã nhà cung cấp: xem cặp mã của mọi mã và duyệt cả lô</h2>
+<p>Màn này (trước đây tên <em>Duyệt mã nhà cung cấp</em>) gom <strong>cặp mã nhà cung cấp của mọi mã</strong> vào một bảng. Mở sẵn ở các cặp đang <strong>Chờ duyệt</strong>: khi có nhiều mã cùng được khai cặp (ví dụ sau đợt nạp lớn), mở từng mã để duyệt thì rất lâu, ở đây tick nhiều dòng rồi duyệt một lượt. Bỏ lọc trạng thái thì xem được cả cặp đã duyệt và cặp ngưng.</p>
 
 <h2>Vào đâu</h2>
-<p>Menu <strong>Sản xuất ▸ Danh mục ▸ Duyệt mã nhà cung cấp</strong>. Mục này <strong>chỉ có với người có quyền duyệt mã sản phẩm</strong>; thiếu quyền thì không có mục menu, gõ thẳng địa chỉ cũng bị chặn. Ngoài ra bạn cần xem được định mức hoặc nhà cung cấp: thiếu cả hai thì màn báo <em>Bạn chưa được cấp quyền xem danh sách cặp mã nhà cung cấp</em>.</p>
+<p>Menu <strong>Sản xuất ▸ Danh mục ▸ Mã nhà cung cấp</strong>. Mục hiện với người xem được định mức hoặc nhà cung cấp; thiếu cả hai thì màn báo <em>Bạn chưa được cấp quyền xem danh sách cặp mã nhà cung cấp</em>. <strong>Nút duyệt</strong> chỉ hiện với người có quyền duyệt mã sản phẩm. Đường cũ của màn Duyệt vẫn mở được: tự chuyển về màn này với lọc Chờ duyệt.</p>
 
 <h2>Đọc bảng</h2>
 <table>
@@ -354,13 +343,14 @@ TREE = {
 <tr><td><strong>Nhà cung cấp</strong>, <strong>Mã bên họ</strong>, <strong>Tên bên họ</strong></td><td>Phía nhà cung cấp.</td></tr>
 <tr><td><strong>Mã của mình</strong>, <strong>Tên mã của mình</strong></td><td>Mã bên mình mà cặp trỏ tới. Bấm mã để nhảy sang trang chi tiết mã đó.</td></tr>
 <tr><td><strong>Quy đổi</strong></td><td>Câu quy đổi, ví dụ <em>1 Bao = 25 Cái</em>. <strong>Soát kỹ chiều câu này trước khi duyệt.</strong></td></tr>
-<tr><td><strong>Tình trạng</strong></td><td>Dùng được / Lỗi / Thu hồi.</td></tr>
+<tr><td><strong>Tình trạng</strong>, <strong>Trạng thái</strong></td><td>Tình trạng hàng (Dùng được / Lỗi / Thu hồi) và trạng thái cặp (Chờ duyệt / Đã duyệt / Ngưng dùng).</td></tr>
 <tr><td><strong>Ngày sửa</strong></td><td>Lần sửa cuối.</td></tr>
 </tbody>
 </table>
 
 <h2>Tìm và lọc</h2>
 <ul>
+<li>Hai ô chọn <strong>Lọc theo trạng thái</strong> (<strong>Mọi trạng thái</strong>) và <strong>Lọc theo tình trạng hàng</strong> (<strong>Mọi tình trạng hàng</strong>): mở sẵn ở Chờ duyệt.</li>
 <li>Ô <strong>Tìm mã hay tên của mình</strong>: gõ đầu mã hoặc tên mã bên mình (từ 2 ký tự).</li>
 <li>Ô <strong>Mã bên họ</strong>: lọc theo mã nhà cung cấp ghi.</li>
 <li>Ô <strong>Mọi nhà cung cấp</strong>: chọn một nhà cung cấp. Ô này chỉ hiện với người xem được danh mục nhà cung cấp.</li>
@@ -375,7 +365,7 @@ TREE = {
 </ol>
 <p>Lưu ý: <strong>Cả lô hoặc không gì cả.</strong> Một cặp lỗi thì hộp <strong>Chưa duyệt được</strong> liệt kê lỗi, tick giữ nguyên để bạn gỡ dòng sai rồi duyệt lại. Bảng lỗi và cách xử lý: {ref(DUYET_TAB, "bài Duyệt, ngưng và mở lại")}. Mỗi lần tối đa 500 cặp.</p>
 <p>Bảng trống ghi <em>Không có cặp mã nào chờ duyệt</em>: không còn gì để duyệt. Ở khổ điện thoại, mỗi cặp là một thẻ có ô tick.</p>
-<p>Màn này <strong>chỉ để duyệt</strong>: sửa, ngưng, xóa làm ở tab <strong>Mã nhà cung cấp</strong> của từng mã.</p>""",
+<p>Màn này <strong>chỉ để xem và duyệt</strong>: sửa, ngưng, xóa làm ở tab <strong>Mã nhà cung cấp</strong> của từng mã. Nút <strong>Xuất Excel</strong> (người có quyền xuất) tải đúng bộ lọc và thứ tự đang xem, tối đa 5.000 dòng.</p>""",
         },
         {
             "title": LICH_SU,
@@ -422,7 +412,7 @@ TREE = {
 <li><strong>Bản nào</strong>, <strong>lúc bạn mở</strong>, <strong>thời gian bản đó hiện trên màn hình</strong> và <strong>thời gian bạn đang thao tác</strong>.</li>
 <li>Kèm <strong>phiên đăng nhập</strong> của bạn: qua đó biết <strong>thiết bị, trình duyệt và địa chỉ IP</strong> đã ghi khi bạn đăng nhập.</li>
 <li>Hệ thống <strong>không</strong> ghi bạn xem dòng nào, <strong>không</strong> chụp màn hình, <strong>không</strong> ghi nội dung bạn gõ.</li>
-<li>Ngoài ra mỗi lần mở bản, bung lượng thử, xuất Excel... hệ thống ghi một dòng <em>Xem công thức</em> (lúc nào, ai, bản nào), chống lặp trong 10 phút.</li>
+<li>Ngoài ra mỗi lần mở bản, tính vật tư, xuất Excel... hệ thống ghi một dòng <em>Xem công thức</em> (lúc nào, ai, bản nào), chống lặp trong 10 phút.</li>
 </ul>
 
 <h2>Để làm gì</h2>
@@ -443,22 +433,14 @@ TREE = {
 <p>Bạn không cần làm gì: bình thường mở xem, đóng đi là xong. Cách đo chạy ngầm trong lúc tab đang hiện trên màn.</p>
 
 <h2>Dành cho quản trị: bảng &quot;Ai đã xem bản này&quot;</h2>
-<p>Người có quyền duyệt định mức thấy thêm khối <strong>Ai đã xem bản này</strong> (gập sẵn) ở tab <strong>Định mức</strong>, dưới khung bung lượng thử. Bấm tên khối để mở, chưa mở thì hệ thống chưa tải số liệu.</p>
+<p>Người có quyền duyệt định mức thấy thêm khối gập <strong>Ai đã xem bản này</strong> ở trang bản và tab <strong>Định mức</strong>, dưới khối tính vật tư. Bấm tên khối để mở, chưa mở thì hệ thống chưa tải số liệu.</p>
 <ol>
-<li>Ô <strong>Trong</strong> chọn kỳ: <strong>30 ngày gần nhất</strong>, <strong>90 ngày gần nhất</strong> (mặc định) hoặc <strong>365 ngày gần nhất</strong>.</li>
-<li>Bảng mỗi người một dòng, mặc định xếp theo <strong>Khoảng phiên</strong> giảm dần; bấm tiêu đề cột để xếp lại.</li>
+<li>Ô <strong>Kỳ thống kê</strong> chọn kỳ: <strong>30 ngày gần nhất</strong>, <strong>90 ngày gần nhất</strong> hoặc <strong>365 ngày gần nhất</strong>; có nút tải lại.</li>
+<li>Bốn ô tóm tắt: <strong>Số lượt xem</strong>, <strong>Số người xem</strong>, <strong>Tổng thời gian xem (ước tính)</strong>, <strong>Lần xem gần nhất</strong>. Dưới là danh sách mỗi người một dòng (số lượt, khoảng thời gian, lần xem cuối, <em>N lượt không đo được</em> nếu có).</li>
+<li>Bấm <strong>Chi tiết đo</strong> ở một người để xem bốn số kỹ thuật: <strong>Máy chủ ghi nhận</strong> (từ lúc mở tới nhịp cuối, do máy chủ tự thấy; <strong>số duy nhất không do trình duyệt khai</strong>), <strong>Đang mở màn</strong> (lớn hơn số máy chủ nghĩa là nhiều tab cùng hiện), <strong>Thao tác thật</strong> (có cuộn, bấm, gõ), <strong>Phiên dài nhất</strong>. Ba số sau do trình duyệt khai.</li>
 </ol>
-<table>
-<thead><tr><th>Cột</th><th>Cách đọc</th></tr></thead>
-<tbody>
-<tr><td><strong>Người xem</strong>, <strong>Số phiên</strong></td><td>Ai, và mở bản này bao nhiêu phiên trong kỳ.</td></tr>
-<tr><td><strong>Khoảng phiên</strong> (nhóm <em>Máy chủ thấy</em>)</td><td>Từ lúc mở tới lúc kết thúc, do <strong>máy chủ tự thấy</strong>. Đây là số duy nhất không do trình duyệt khai.</td></tr>
-<tr><td><strong>Hiện trên màn</strong>, <strong>Chủ động</strong>, <strong>Phiên dài nhất</strong> (nhóm <em>Trình duyệt khai</em>)</td><td>Số do trình duyệt của người đó khai, máy chủ chỉ chặn số vô lý. <strong>Hiện trên màn</strong> lớn hơn <strong>Khoảng phiên</strong> nghĩa là có nhiều tab cùng hiện.</td></tr>
-<tr><td><strong>Lần xem cuối</strong></td><td>Lần mở gần nhất.</td></tr>
-<tr><td><strong>Không đo được</strong></td><td>Số lượt mở không có số đo: phiên rỗng (đóng ngay), mở qua in, xuất, bung, hoặc trình duyệt chặn đo. <strong>Là tín hiệu để hỏi lại</strong>, không phải kết luận.</td></tr>
-</tbody>
-</table>
-<p>Dưới bảng luôn có câu nhắc: <em>Số tham khảo, không phải bằng chứng</em>. Bảng trống ghi <em>Chưa ai mở công thức của bản này trong kỳ</em>. Thấy <em>Bạn không có quyền xem số liệu của bản này</em> nghĩa là bản ngoài phạm vi duyệt của bạn.</p>
+<p><strong>Là tín hiệu để hỏi lại</strong>, không phải kết luận: lượt <em>không đo được</em> là phiên rỗng (đóng ngay), mở qua in, xuất, tính vật tư, hoặc trình duyệt chặn đo.</p>
+<p>Dưới bảng luôn có câu nhắc: <em>Số liệu tham khảo, không phải bằng chứng</em>. Bảng trống ghi <em>Chưa có ai xem bản này trong N ngày gần nhất</em>. Thấy <em>Bạn không có quyền xem số liệu của bản này</em> nghĩa là bản ngoài phạm vi duyệt của bạn.</p>
 <p><strong>Công tắc tắt / bật:</strong> quản trị hệ thống vào <strong>Quản trị ▸ Cấu hình hệ thống</strong>, tab <strong>Chung</strong>, ô <strong>Ghi thời gian xem công thức định mức</strong>. Tắt thì không đo và không hiện dòng thông báo cho người xem; dòng <em>Xem công thức</em> trong lịch sử vẫn ghi. Hệ thống ghi lại mọi lần xem bảng số liệu này (ai đã xem số liệu).</p>
 <p>Lưu ý: <strong>Cách dùng khuyến nghị:</strong> thấy con số bất thường thì <strong>hỏi lại người đó</strong>, đừng kết luận từ số.</p>""",
         },
@@ -473,12 +455,12 @@ TREE = {
 <table>
 <thead><tr><th>Quyền</th><th>Mở được gì</th></tr></thead>
 <tbody>
-<tr><td>Xem định mức (<code>bom.read</code>)</td><td>Tab <strong>Định mức</strong>; bung lượng thử; xem giá trị công thức trong lịch sử (thiếu thì ô bị che). Cũng đủ để thấy tab <strong>Mã nhà cung cấp</strong>.</td></tr>
+<tr><td>Xem định mức (<code>bom.read</code>)</td><td>Tab <strong>Định mức</strong>; tính vật tư cần dùng; xem giá trị công thức trong lịch sử (thiếu thì ô bị che). Cũng đủ để thấy tab <strong>Mã nhà cung cấp</strong>.</td></tr>
 <tr><td>Xuất định mức (<code>bom.export</code>)</td><td>Nút <strong>Xuất Excel</strong> (cần cả xem).</td></tr>
 <tr><td>Duyệt định mức (<code>bom.approve</code>)</td><td>Ba nút <strong>Lên hiệu lực</strong>, <strong>Đặt mặc định</strong>, <strong>Hết hiệu lực</strong>; khối <strong>Ai đã xem bản này</strong> và thời lượng trong lịch sử; chỉ với bản trong phạm vi duyệt của bạn.</td></tr>
 <tr><td>Xem nhà cung cấp (<code>supplier.read</code>)</td><td>Tab <strong>Mã nhà cung cấp</strong> (một trong hai quyền xem định mức hoặc xem nhà cung cấp là đủ). Quyền này rất phổ biến: trưởng phòng, quản lý công ty, thu mua, kho đều có, nên họ xem được mọi cặp mã (không có giá, không có công thức).</td></tr>
 <tr><td>Sửa mã sản phẩm (<code>product.write</code>)</td><td>Thêm, sửa, đặt mặc định, ngưng, mở lại, xóa cặp mã. Nút <strong>Thêm cặp mã</strong> cần thêm quyền xem nhà cung cấp và xem đơn vị tính (để nạp ô chọn).</td></tr>
-<tr><td>Duyệt mã sản phẩm (<code>product.approve</code>)</td><td>Nút <strong>Duyệt</strong> ở tab; ô tick; mục menu và màn <strong>Duyệt mã nhà cung cấp</strong>.</td></tr>
+<tr><td>Duyệt mã sản phẩm (<code>product.approve</code>)</td><td>Nút <strong>Duyệt</strong> ở tab; ô tick; nút duyệt ở màn <strong>Mã nhà cung cấp</strong>.</td></tr>
 <tr><td>Xem mã sản phẩm (<code>product.read</code>)</td><td>Mở được trang chi tiết mã và tab <strong>Lịch sử thay đổi</strong>.</td></tr>
 </tbody>
 </table>
@@ -508,7 +490,7 @@ TREE = {
 <tr><td><strong>Định mức</strong></td><td>Xem định mức</td></tr>
 <tr><td><strong>Mã nhà cung cấp</strong></td><td>Xem định mức <em>hoặc</em> xem nhà cung cấp</td></tr>
 <tr><td><strong>Lịch sử thay đổi</strong></td><td>Mở được trang mã</td></tr>
-<tr><td><strong>Duyệt mã nhà cung cấp</strong> (menu)</td><td>Duyệt mã sản phẩm, kèm xem định mức hoặc nhà cung cấp</td></tr>
+<tr><td><strong>Mã nhà cung cấp</strong> (menu)</td><td>Xem định mức hoặc xem nhà cung cấp; nút duyệt cần thêm quyền duyệt mã sản phẩm</td></tr>
 </tbody>
 </table>
 <p>Muốn xin quyền: nhờ quản trị gán vai ở <strong>Phân quyền tài khoản</strong>. Sau khi gán, đăng nhập lại để chắc chắn giao diện nhận quyền mới. Quyền ghi thời gian xem công thức: xem {ref(THOI_GIAN, "bài này")}.</p>""",
@@ -530,7 +512,7 @@ TREE = {
 <tr><td>Không có nút <strong>Lên hiệu lực</strong> / <strong>Đặt mặc định</strong> / <strong>Hết hiệu lực</strong></td><td>Chưa có quyền duyệt định mức, hoặc bản ở trạng thái không hợp (ví dụ Hết hiệu lực không có nút nào).</td><td>Xem bảng ở {ref(VONG_DOI, "bài vòng đời bản")}.</td></tr>
 <tr><td>Không có nút <strong>Xuất Excel</strong></td><td>Thiếu quyền xuất định mức.</td><td>Xin quyền xuất.</td></tr>
 <tr><td>Không có nút <strong>Thêm cặp mã</strong></td><td>Thiếu quyền sửa mã sản phẩm, hoặc không xem được danh mục nhà cung cấp / đơn vị tính.</td><td>Xin quyền sửa mã sản phẩm; hỏi quản trị về hai danh mục kia.</td></tr>
-<tr><td>Không có ô tick, không có nút <strong>Duyệt</strong>; không có mục <strong>Duyệt mã nhà cung cấp</strong></td><td>Thiếu quyền duyệt mã sản phẩm; hoặc cặp không còn Chờ duyệt (đã duyệt rồi).</td><td>Xin quyền duyệt; kiểm cột Trạng thái.</td></tr>
+<tr><td>Không có ô tick, không có nút <strong>Duyệt</strong>; không có nút <strong>Duyệt N cặp đã chọn</strong> ở màn <strong>Mã nhà cung cấp</strong></td><td>Thiếu quyền duyệt mã sản phẩm; hoặc cặp không còn Chờ duyệt (đã duyệt rồi).</td><td>Xin quyền duyệt; kiểm cột Trạng thái.</td></tr>
 <tr><td>Ô số trong lịch sử là <em>Không đủ quyền xem</em> / <em>đã che</em></td><td>Bạn chưa có quyền xem định mức.</td><td>Xem {ref(LICH_SU, "bài lịch sử")}; không phải lỗi.</td></tr>
 </tbody>
 </table>
@@ -568,9 +550,9 @@ TREE = {
 <tr><td><em>Không có cặp mã id …</em> khi duyệt</td><td>Cặp đã xóa, hoặc ngoài phạm vi duyệt của bạn.</td><td>Tải lại danh sách; vẫn thế thì nhờ quản trị kiểm phạm vi.</td></tr>
 <tr><td>Báo lỗi 403, <em>không có quyền</em></td><td>Việc bạn bấm cần quyền mà tài khoản chưa có (có thể quyền vừa bị rút).</td><td>Đăng nhập lại; nhờ quản trị gán quyền đúng việc.</td></tr>
 <tr><td>Bấm vào bản báo <em>Không tải được bản định mức</em></td><td>Mạng chập chờn, hoặc bản ngoài phạm vi.</td><td>Bấm <strong>Thử lại</strong>.</td></tr>
-<tr><td>Bấm <strong>Bung</strong> báo lỗi: định mức quá sâu hoặc có vòng lặp, kết quả quá lớn</td><td>Chuỗi bản ruột quá 10 tầng, hoặc hai bản trỏ vòng quanh nhau, hoặc bung ra quá 5.000 dòng.</td><td>Báo bên kỹ thuật kèm mã bản để sửa định mức.</td></tr>
+<tr><td>Bấm <strong>Tính</strong> báo lỗi: định mức quá sâu hoặc có vòng lặp, kết quả quá lớn</td><td>Chuỗi bản ruột quá 10 tầng, hoặc hai bản trỏ vòng quanh nhau, hoặc kết quả quá 5.000 dòng.</td><td>Báo bên kỹ thuật kèm mã bản để sửa định mức.</td></tr>
 <tr><td>Lịch sử báo <em>Bản ghi không còn, không có lịch sử để xem</em></td><td>Mã hay bản đã bị xóa hẳn.</td><td>Không có gì để xem; tra Nhật ký hệ thống nếu có quyền.</td></tr>
-<tr><td>Ô <strong>Không đo được</strong> nhiều ở một người</td><td>Người đó mở qua in, xuất, bung hoặc lướt nhanh; hoặc trình duyệt chặn đo.</td><td>Chỉ là tín hiệu để hỏi lại, xem {ref(THOI_GIAN, "bài ghi thời gian")}.</td></tr>
+<tr><td>Ô <strong>Không đo được</strong> nhiều ở một người</td><td>Người đó mở qua in, xuất, tính vật tư hoặc lướt nhanh; hoặc trình duyệt chặn đo.</td><td>Chỉ là tín hiệu để hỏi lại, xem {ref(THOI_GIAN, "bài ghi thời gian")}.</td></tr>
 </tbody>
 </table>
 <p>Quay lại {ref(ROOT_TITLE, "trang đầu phần Sản phẩm")}.</p>""",

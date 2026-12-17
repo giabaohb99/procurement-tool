@@ -10,7 +10,7 @@ interface BomWhereUsedFiltersProps {
   compact?: boolean
 }
 
-/** Ba bộ lọc của tab *Dùng ở đâu*: chỉ bản đang hiệu lực (mặc định bật), chỉ bản mặc định, nơi làm (gõ để tìm nơi gia công). */
+/** Ba bộ lọc của tab *Thuộc định mức*: chỉ bản đang hiệu lực (mặc định bật), chỉ bản mặc định, nơi làm (gõ để tìm nơi gia công). */
 export function BomWhereUsedFilters({ value, onChange, compact }: BomWhereUsedFiltersProps) {
   const text = compact ? 'text-[13px]' : 'text-sm'
   return (

@@ -84,12 +84,36 @@ describe('ProductSupplierCodeFormDialog', () => {
 
   it('ô hệ số trống: thêm ghi tự tính, sửa ghi giữ nguyên', () => {
     const { unmount } = renderDialog(null)
-    expect(screen.getByPlaceholderText('Tự tính')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Để trống = tự tính')).toBeInTheDocument()
     unmount()
     renderDialog(pair())
-    expect(screen.queryByPlaceholderText('Tự tính')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('Để trống = tự tính')).not.toBeInTheDocument()
     fireEvent.change(screen.getByDisplayValue('24'), { target: { value: '' } })
-    expect(screen.getByPlaceholderText('Giữ nguyên')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Để trống = giữ nguyên')).toBeInTheDocument()
+  })
+
+  it('khung phương trình: hai khối Bên họ bán / Kho của mình, câu kết quả và ví dụ 10 thùng', () => {
+    renderDialog(pair())
+    expect(screen.getByText('Bên họ bán')).toBeInTheDocument()
+    expect(screen.getByText('Kho của mình')).toBeInTheDocument()
+    expect(screen.getByText('1 thùng = 24 chai')).toBeInTheDocument()
+    expect(screen.getByText('Mua 10 thùng → nhập kho 240 chai')).toBeInTheDocument()
+    fireEvent.change(screen.getByDisplayValue('24'), { target: { value: '0,002' } })
+    expect(screen.getByText('Mua 10 thùng → nhập kho 0,02 chai')).toBeInTheDocument()
+  })
+
+  it('thêm mới chưa đủ dữ liệu: ẩn câu kết quả và ví dụ, hiện lời gợi ý', () => {
+    renderDialog(null)
+    expect(screen.queryByText(/Mua 10/)).not.toBeInTheDocument()
+    expect(screen.getByText(/Để trống thì hệ thống tự tính/)).toBeInTheDocument()
+  })
+
+  it('cặp đã ngưng: cùng khung nhưng chỉ xem, không có ô nhập hệ số, không có ví dụ', () => {
+    renderDialog(pair({ status: 3, status_label: 'Ngưng dùng' }))
+    expect(screen.getByText('Bên họ bán')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Hệ số quy đổi')).not.toBeInTheDocument()
+    expect(screen.getByText('1 thùng = 24 chai')).toBeInTheDocument()
+    expect(screen.queryByText(/Mua 10/)).not.toBeInTheDocument()
   })
 
   it('ô tình trạng hàng khi thêm chỉ có 1 đến 3, không có Chờ kiểm', () => {

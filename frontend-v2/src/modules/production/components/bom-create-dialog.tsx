@@ -92,8 +92,8 @@ export function BomCreateDialog({ productId, productLabel, open, onOpenChange }:
           </div>
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Hủy</Button>
-          <Button type="button" disabled={create.isPending || missingCompany} onClick={() => void submit()}>Lập bản</Button>
+          <Button type="button" variant="outline" className="max-md:h-11" onClick={() => onOpenChange(false)}>Hủy</Button>
+          <Button type="button" className="max-md:h-11" disabled={create.isPending || missingCompany} onClick={() => void submit()}>Lập bản</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

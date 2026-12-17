@@ -79,16 +79,19 @@ export function BomPrintPage() {
 
   const landscape = data.mode === 'all'
   return (
-    <main className="bom-print-root min-h-[100dvh] bg-slate-200 p-4 text-slate-950">
+    <main className="bom-print-root min-h-[100dvh] bg-slate-200 p-4 text-slate-950 [@media_screen_and_(max-width:767px)]:p-2">
       <style>{printStyles(landscape)}</style>
       <div className={`mx-auto mb-3 flex flex-wrap items-center gap-2 print:hidden ${landscape ? 'max-w-[297mm]' : 'max-w-[210mm]'}`}>
         <Button onClick={() => window.print()}><Printer /> In / Lưu PDF</Button>
         <Button variant="outline" onClick={() => window.close()}><X /> Đóng</Button>
       </div>
-      <article className={`bom-print-sheet mx-auto bg-white p-[12mm] shadow ${landscape ? 'max-w-[297mm]' : 'max-w-[210mm]'}`}>
+      <article className={`bom-print-sheet mx-auto bg-white p-[12mm] shadow [@media_screen_and_(max-width:767px)]:p-3 ${landscape ? 'max-w-[297mm]' : 'max-w-[210mm]'}`}>
         <h1 className="mb-2 text-center text-lg font-bold uppercase">{options.title}</h1>
         <BomPrintHead bom={data.bom} legalName={legalName} mode={data.mode} qty={data.qty} />
-        <BomPrintTable data={data} showLoss={options.showLoss} />
+        {/*  Điện thoại (duoc-CR-838): tờ giấy giữ nguyên khổ bảng, vuốt ngang để xem hết cột; luật chỉ áp trên màn hình, KHÔNG áp khi in (khổ A4 trừ lề vẫn hẹp hơn 768px). */}
+        <div className="overflow-x-auto">
+          <BomPrintTable data={data} showLoss={options.showLoss} />
+        </div>
         {data.warnings.length > 0 && (
           <ul className="mt-2 list-disc pl-5 text-xs">
             {data.warnings.map((w, i) => <li key={`${w.code}-${i}`}>{w.message}</li>)}

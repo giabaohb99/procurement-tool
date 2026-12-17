@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.2 | 15/12/2026 | anh Được (NSU231) | Nháp; sửa theo rà cổng 2 (điểm 12, 15, 17, gợi ý B08) | duoc-CR-824-san-pham-p9-man-hinh |
+| 0.3 | 16/12/2026 | anh Được (NSU231) | **Xong** (đợt 2a: danh sách, Dùng ở đâu; đợt 2b: so hai bản, phiếu in, nơi được phép; rà mã độc lập đã sửa; chờ ca tay 06-R3 đến R8) | duoc-CR-824-san-pham-p9-man-hinh |
 
 Thuộc [kế hoạch](plan.md). Ước lượng 5 ngày. Đợt 2. Làm sau [phase 02](phase-02-bieu-mau-dinh-muc.md) (trỏ tới trang bản) và [phase 03](phase-03-phap-ly.md)
 (B12 gần rỗng tới khi có hộp *Sửa phạm vi*). Căn cứ: B04, B05, B06, B08,

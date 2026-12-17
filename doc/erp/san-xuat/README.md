@@ -50,8 +50,10 @@ danh mục đó thuộc tài liệu của Thu mua và Mặt hàng, không thuộ
 | Giá: giá vốn, bảng giá nơi gia công, duyệt giá, giá tính thuế | [`chuc-nang/13-gia-von.md`](chuc-nang/13-gia-von.md) |
 | Đơn hàng gia công: lên đơn, duyệt bảy bộ phận, nhận theo lần, hủy, xử lý lại | [`chuc-nang/14-don-hang-gia-cong.md`](chuc-nang/14-don-hang-gia-cong.md) |
 | Sự cố sản xuất: tiếp nhận, nhóm lỗi, phương án, hàng lỗi, chi phí và bên chịu, bảng điểm nơi gia công | [`chuc-nang/15-su-co.md`](chuc-nang/15-su-co.md) |
-| Giá nguyên vật liệu đọc định mức chung (công tắc, dải thông báo, cảnh báo 8 đến 10; duoc-CR-825) | [`chuc-nang/18-gia-nvl-doc-dinh-muc-chung.md`](chuc-nang/18-gia-nvl-doc-dinh-muc-chung.md) |
-| Màn Định mức, Mã nhà cung cấp, Lịch sử, Duyệt mã nhà cung cấp, ghi thời gian xem công thức (đúng như bài hướng dẫn) | [`chuc-nang/17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md`](chuc-nang/17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) |
+| Giá nguyên vật liệu đọc định mức chung (công tắc, dải thông báo, cảnh báo 8 đến 10; duoc-CR-825) | [`chuc-nang/19-huong-dan-san-pham-man-hinh-p9.md`](chuc-nang/19-huong-dan-san-pham-man-hinh-p9.md) | Màn P9 của Sản phẩm: lập và sửa bản định mức, tra cứu định mức, tên pháp lý, nơi được phép, danh sách mã và Xuất Excel; bài Help Center: thẻ **Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu** (`seed_help_san_pham_man_hinh_cr824.py`, duoc-CR-841) | Nháp 0.1 |
+| [`chuc-nang/18-gia-nvl-doc-dinh-muc-chung.md`](chuc-nang/18-gia-nvl-doc-dinh-muc-chung.md) |
+| Màn Định mức, Mã nhà cung cấp (trước là Duyệt mã nhà cung cấp), Lịch sử, ghi thời gian xem công thức (đúng như bài hướng dẫn) | [`chuc-nang/17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md`](chuc-nang/17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) |
+| Màn P9 của Sản phẩm: lập và sửa bản định mức, tra cứu (danh sách, Thuộc định mức, so hai bản, in phiếu, tính vật tư), tên pháp lý, nơi được phép, danh sách mã, ba nút Xuất Excel (duoc-CR-824, duoc-CR-841) | [`chuc-nang/19-huong-dan-san-pham-man-hinh-p9.md`](chuc-nang/19-huong-dan-san-pham-man-hinh-p9.md) |
 | Hợp đồng và giấy phép nơi gia công (đã làm, bao-CR-818): đánh dấu, gia hạn, màn hạn gộp, nhập Excel | [`chuc-nang/16-hop-dong-giay-phep-noi-gia-cong.md`](chuc-nang/16-hop-dong-giay-phep-noi-gia-cong.md) |
 | Chạy tốt cỡ nào, ai được xem gì | [`chuc-nang/02-yeu-cau-phi-chuc-nang.md`](chuc-nang/02-yeu-cau-phi-chuc-nang.md) |
 | Gọi API nào | [`tai-lieu-ky-thuat/api.md`](tai-lieu-ky-thuat/api.md) (chưa có đường nào) |
@@ -61,7 +63,7 @@ danh mục đó thuộc tài liệu của Thu mua và Mặt hàng, không thuộ
 | Làm phần nào trước (lộ trình phase) | [`plans/261126-lo-trinh-san-xuat-gia-cong/plan.md`](plans/261126-lo-trinh-san-xuat-gia-cong/plan.md) |
 | Kế hoạch đang làm / đã xong | [`plans/`](plans/); việc cũ ở [kế hoạch theo module](../../plans/00-ke-hoach-theo-module.md) §12 (SX1-x, SX2-x, SX3-x) |
 | Kịch bản kiểm thử tay | chưa có |
-| Hướng dẫn người dùng | Phần Sản phẩm (tab Định mức, Mã nhà cung cấp, Lịch sử thay đổi, màn Duyệt mã nhà cung cấp): thẻ **Hướng dẫn sử dụng Sản phẩm: định mức và mã nhà cung cấp** (`seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`, duoc-CR-820), tài liệu song song [`chuc-nang/16`](chuc-nang/17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md); phần còn lại chưa có |
+| Hướng dẫn người dùng | Phần Sản phẩm (tab Định mức, Mã nhà cung cấp, Lịch sử thay đổi, màn Mã nhà cung cấp): thẻ **Hướng dẫn sử dụng Sản phẩm: định mức và mã nhà cung cấp** (`seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`, duoc-CR-820), tài liệu song song [`chuc-nang/16`](chuc-nang/17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md); phần còn lại chưa có |
 
 Đọc theo vai:
 

@@ -114,6 +114,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-841-tai-lieu-san-pham-p9 | Sản xuất: cập nhật bài hướng dẫn và tài liệu cho phần Sản phẩm sau P9 và các đợt giao diện CR-826 đến 840
+- status: dang-lam
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** các màn của P9 (lập và sửa định mức, tra cứu định mức, tên pháp lý, danh sách mã, ba nút Xuất Excel) và các đợt làm lại giao diện CR-826 đến 840 đã xong ở nhánh feature-product nhưng chưa có bài hướng dẫn, và các bài với tài liệu cũ còn gọi màn **Duyệt mã nhà cung cấp**, **Bung lượng thử** theo màn đã đổi.
+
+**Đã làm**
+- Viết thẻ hướng dẫn mới **Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu** gồm 15 bài theo việc người dùng làm: lập và sửa bản nháp, gõ số kiểu Việt (dấu chấm là dấu thập phân), lập bản sửa và xóa nháp, màn Định mức (tìm, lọc, xuất Excel), tab Dùng ở đâu, so hai bản, in phiếu, tính vật tư cần dùng, ai đã xem bản và dòng ghi nhận lượt xem công thức, tên pháp lý (hồ sơ, giấy tờ, gia hạn), giấy sắp hết hạn, tab Pháp lý và tab Tệp thiết kế, chứng nhận (kể cả hai nhãn pháp lý khác nguồn), nơi được phép, danh sách Sản phẩm và Vật tư (thẻ điện thoại, Xuất Excel, hộp Thêm sản phẩm), lỗi thường gặp. Nhãn nút lấy từ mã giao diện, không tả kích thước vì CR-839 đang chạy.
+- Sửa cây bài của CR-820 cho khớp màn mới: đổi **Duyệt mã nhà cung cấp** thành **Mã nhà cung cấp**, tab Định mức theo dải chọn bản mới, **Tính vật tư cần dùng** thay **Bung lượng thử**, khối **Quy đổi đơn vị** dạng phương trình, khối **Ai đã xem bản này** theo bản làm lại; bỏ các câu ghi chưa có màn lập định mức. Chạy hai lần ở máy local, tiêu đề không trùng, liên kết chéo đủ, không có khóa thật.
+- Tài liệu: thêm tệp chức năng số 19 song song với bài, sửa tệp 17, mục lục và README của phân hệ, README tài liệu chức năng, mục lục chức năng (dòng 40); sửa api.md (bảng thay đổi), tệp cơ sở dữ liệu và tệp báo cáo của phần Sản phẩm (tiến độ B01 đến B16, quyết định đã chốt), kế hoạch P9 và các phase (trạng thái đúng thực tế, thêm mục Câu hỏi mở: tệp thiết kế và chứng nhận có riêng tư không, ghi chú phạm vi ở Nơi được phép cho người chỉ có quyền xem định mức, phiếu in có phiên đo không).
+
+Chưa làm: seed và nạp lại chỉ mục Trợ lý lên dev (chờ cho phép); nạp chỉ mục ở máy local (dịch vụ vector tắt); soát nhãn bằng mắt trên dev; chạy ca nghiệm thu tay 06-R3 đến R8, B1 đến B6.
+Mã nguồn: backend/scripts/seed_help_san_pham_man_hinh_cr824.py (mới), seed_help_san_pham_dinh_muc_ma_ncc_cr820.py; doc/erp/san-xuat/chuc-nang/19-huong-dan-san-pham-man-hinh-p9.md (mới).
+Commit: duoc-CR-841 cap nhat tai lieu va HDSD phan San pham P9
+
 ## duoc-CR-827-san-pham-dong-bo-style-cac-tab-ma | Sản xuất: thống nhất cách trình bày các tab trên chi tiết mã sản phẩm theo một kiểu chung
 - status: dang-lam
 - date: 2026-12-15
@@ -24394,6 +24410,57 @@ Commit: bao-CR-810 sua bon diem ban ra tich hop san pham va kho
 
 Mã nguồn: backend/scripts/nap_thu_ui_the_mobile_local_cr834*.py, test/backend/test_nap_thu_ui_the_mobile_local_cr835.py
 Commit: duoc-CR-835 du lieu thu UI the mobile cho phan San pham
+
+## duoc-CR-839-nut-chinh-44px-va-thanh-phan-doan-dinh-trang-ban-dinh-muc-mobile | Định mức: nút chính cao 44px và thanh phân đoạn dính ở trang một bản trên điện thoại
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được chốt hai việc cho trang chi tiết bản định mức ở điện thoại: nút ở hàng thao tác phải to hơn để dễ chạm, và trang bản dài cần một thanh để nhảy nhanh giữa các phần.
+
+**Đã làm**
+- Ở trang bản trên điện thoại, mọi nút của hàng thao tác (Lên hiệu lực, Đặt mặc định, Sửa, Lập bản sửa, So với bản trước, In, ba chấm) cao 44px, xuống hai hàng gọn khi chật; trong tab Định mức của trang mã vẫn giữ 32px. Thanh lưu dính đáy, nút Tính vật tư, hộp sửa dòng, hộp in, hộp lập bản, hộp sửa ghi chú, thanh so hai bản cũng cao 44px.
+- Thêm thanh phân đoạn dính ngay dưới thanh đầu trang: Thông tin, Dòng thành phần, Tính vật tư, Ai đã xem, Lịch sử. Chỉ hiện phần có thật (bản không dòng bỏ hai phần dòng; Ai đã xem chỉ cho người có quyền duyệt định mức; dưới ba phần thì không vẽ thanh). Bấm thì cuộn mượt tới phần đó (nhảy thẳng nếu máy bật giảm chuyển động), phần đang xem tự được tô, cuộn ngang được khi hẹp. Từ khổ vừa trở lên thanh ẩn, màn rộng giữ nguyên.
+- Cuộn bằng chính khung cuộn của trang chứ không dùng cuộn tới phần tử, vì cách đó làm cả ứng dụng trượt lên khi hết đường cuộn.
+- Không đổi API, quyền, nghiệp vụ, đường dẫn. Có bài kiểm mới cho thanh phân đoạn (chỉ phần có thật, bấm cuộn tới, tô phần đang xem, vai chỉ xem không có Ai đã xem, tab không có thanh) và cho độ cao nút. Đã thử bằng giả lập iPhone 12 và 360px, sáng và tối, đo không tràn ngang.
+
+Mã nguồn: frontend-v2/src/modules/production/components/bom-section-nav.tsx (mới), bom-detail-panel.tsx, bom-action-bar.tsx, bom-save-bar.tsx, bom-explode-panel.tsx, bom-line-dialog.tsx, bom-print-dialog.tsx, bom-create-dialog.tsx, bom-meta-dialog.tsx, bom-compare-bar.tsx
+Commit: duoc-CR-839 nut chinh 44px va thanh phan doan dinh trang ban dinh muc mobile
+
+## duoc-CR-840-quy-doi-don-vi-ma-nha-cung-cap-de-nhin-hon | Mã nhà cung cấp: làm khối Quy đổi đơn vị dễ nhìn, dễ hiểu hơn
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được muốn phần quy đổi đơn vị của cặp mã nhà cung cấp dễ nhìn hơn; bản cũ nhiều chữ nhỏ và xám, người nhập không hiểu ngay.
+
+**Đã làm**
+- Hộp thêm / sửa cặp mã: khối Quy đổi đơn vị thành khung phương trình. Bên trái là khối Bên họ bán (số 1 lớn và ô chọn đơn vị của họ), dấu bằng ở giữa, bên phải là khối Kho của mình (ô hệ số lớn, canh giữa, kèm tên đơn vị tồn). Trên điện thoại hai khối xếp dọc, dấu bằng nằm giữa; ô cao 44 px.
+- Dưới khung có dòng kết quả to như 1 Bao = 25 Cái và ví dụ kiểm nhanh Mua 10 Bao, nhập kho 250 Cái; chưa đủ dữ liệu thì ẩn ví dụ. Lời hướng dẫn rút còn một câu, ví dụ dài nằm trong nút dấu hỏi. Ô hệ số trống ghi rõ Để trống = tự tính (thêm mới) hoặc Để trống = giữ nguyên (sửa). Cảnh báo tính lại hệ số thành dải vàng có biểu tượng cảnh báo. Cặp đã ngưng hiện cùng khung nhưng chỉ xem.
+- Thẻ trong tab Mã nhà cung cấp có khối Quy đổi nổi bật chữ đậm; cột Quy đổi ở bảng tab và màn Mã nhà cung cấp hiện đậm, xuống dòng được; cặp chưa khai hệ số hiện nhẹ Chưa khai quy đổi.
+- Không đổi API, trường, kiểm tra dữ liệu hay thứ tự lưu. Có bài kiểm mới cho ví dụ quy đổi (số lẻ, 6 chữ thập phân, thiếu dữ liệu, 0, âm), thành phần hiển thị và khung phương trình.
+
+Mã nguồn: frontend-v2/src/modules/production/components/supplier-code-conversion-field.tsx, supplier-code-factor-text.tsx (mới), supplier-code-card.tsx, product-supplier-code-form-dialog.tsx, config/product-supplier-code-columns.tsx, utils/conversion-example.ts (mới)
+Commit: duoc-CR-840 quy doi don vi ma nha cung cap de nhin hon
+
+## duoc-CR-838-responsive-mobile-cac-trang-dinh-muc | Định mức: làm lại các trang cho gọn, dễ dùng trên điện thoại (danh sách, chi tiết bản, so hai bản, phiếu in, nơi được phép, hộp thoại)
+- status: xong
+- date: 2026-12-16
+- pic: NSU231
+- tag: Được
+**Bối cảnh:** anh Được dặn làm các trang Định mức chạy tốt trên điện thoại, và chê thẻ danh sách quá thưa, trang chi tiết lặp thông tin, thẻ dòng quá cao, không muốn biểu tượng ngôi sao ở bản mặc định.
+
+**Đã làm**
+- Thẻ danh sách Định mức làm lại gọn: dòng đầu là mã bản cùng huy hiệu Mặc định và trạng thái, kế đó tên, mã sản phẩm kèm ngày cập nhật, rồi hàng chip loại bản, nơi làm, số bản, số dòng; cảnh báo dòng chưa có mã là chip màu vàng, chỉ hiện khi có. Bỏ khung lồng nhau, thẻ còn khoảng 140 đến 165 px thay vì hơn 250 px. Cùng kiểu cho thẻ so hai bản, thẻ nơi được phép và thẻ Dùng ở đâu.
+- Bản mặc định chỉ còn một huy hiệu chữ Mặc định ở mọi nơi (thẻ, dải chọn bản, trang bản); bỏ ngôi sao. Bỏ thêm các biểu tượng chỉ để trang trí ở lưới thông tin và ô ghi chú.
+- Trang chi tiết bản trên điện thoại: bỏ mã bản lặp trong thẻ (tiêu đề trang đã có), dòng mã thành phẩm thu một dòng màu nhạt; lưới thông tin hai cột chữ nhỏ, các nút (i) gom thành một nút Giải thích các mục; ghi chú một hàng; nút In và So với bản trước chỉ còn biểu tượng để hàng thao tác nằm một dòng; chừa chỗ đáy trang cho nút Trợ lý.
+- Thẻ dòng thành phần gọn hơn: mã và tên chung một đoạn, chip chỉ hiện khi khác thông thường (cách tính khác Theo đơn vị đầu ra, bên lo không phải bên mình, hao hụt, ghim bản).
+- Chế độ sửa: đầu phiếu xếp hai cột, hộp sửa một dòng xếp hai cột và chân hộp dính đáy màn hình với hai nút cao 40 px, thanh lưu dính đáy có nút cao 40 px.
+- Phiếu in trên điện thoại: bớt lề giấy, đầu phiếu một cột, bảng giữ bề rộng và cuộn ngang; khi in giấy A4 không đổi. Trang Nơi được phép: các ô lọc xếp hai cột.
+- Bài kiểm mới cho thẻ danh sách, thẻ so sánh, nút giải thích; sửa bài kiểm thẻ dòng và thẻ Dùng ở đâu. Không đổi API, quyền, nghiệp vụ; màn rộng giữ nguyên trừ bỏ biểu tượng trang trí và ngôi sao.
+
+Mã nguồn: frontend-v2/src/modules/production/components/bom-list-card.tsx, bom-card-chip.tsx (mới), bom-default-badge.tsx (mới), bom-fact-help.tsx (mới), bom-compare-table.tsx, allowed-processor-table.tsx, bom-where-used-card.tsx, bom-line-card.tsx, bom-line-dialog.tsx, bom-header-form.tsx, bom-save-bar.tsx, bom-action-bar.tsx, bom-detail-panel.tsx, bom-fact-grid.tsx, bom-fact-item.tsx, bom-note.tsx, bom-version-chips.tsx, bom-print-*.tsx, pages/bom-detail-page.tsx, bom-print-page.tsx, allowed-processor-page.tsx
+Commit: duoc-CR-838 responsive mobile cac trang dinh muc
 
 ## duoc-CR-837-sap-xep-lai-thanh-cong-cu-danh-sach-dinh-muc | Định mức: sắp xếp lại thanh công cụ và hàng bộ lọc của màn danh sách cho gọn, có thứ bậc
 - status: xong

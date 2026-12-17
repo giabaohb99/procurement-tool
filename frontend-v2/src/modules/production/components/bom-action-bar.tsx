@@ -13,8 +13,10 @@ import { BomMetaDialog } from './bom-meta-dialog'
 import { BomPrintDialog } from './bom-print-dialog'
 import { BomRetireDialog } from './bom-retire-dialog'
 
-/** Nút của hàng thao tác ở điện thoại: cao 32px, chữ 13px, đệm 10px (duoc-CR-836, cùng cỡ thanh công cụ CR-833). */
+/** Nút của hàng thao tác ở điện thoại: chữ 13px, đệm 10px. Trong tab của mã giữ cao 32px (duoc-CR-836, cùng cỡ thanh công cụ CR-833). */
 const MOBILE_BTN = 'max-md:gap-1 max-md:px-2.5 max-md:text-[13px]'
+/** Trang bản (duoc-CR-839): mọi nút của hàng cao 44px để dễ chạm, kể cả nút phụ và ba chấm (cùng chiều cao nên hàng đều, xuống dòng gọn). */
+const PAGE_BTN = `${MOBILE_BTN} max-md:h-11`
 
 interface BomActionBarProps {
   bom: BomDetail
@@ -45,28 +47,30 @@ export function BomActionBar({ bom, mode, onEdit, exportScope }: BomActionBarPro
   const canDelete = edit.actions.includes('delete')
   const hasMenu = canMeta || canExport || canRetire || canDelete
   // Chỉ MỘT nút đặc (việc chính nhất): Lên hiệu lực nếu có, không thì Sửa.
+  const btn = mode === 'page' ? PAGE_BTN : MOBILE_BTN
+  const iconBtn = `${btn} ${mode === 'page' ? 'max-md:size-11' : 'max-md:size-8'} max-md:px-0`
   const editVariant = hasActivate ? 'outline' : 'default'
 
   return (
     <div className="flex flex-wrap items-center gap-2 max-md:gap-1.5">
       {hasActivate && (
-        <Button type="button" size="sm" className={MOBILE_BTN} disabled={life.busy} onClick={() => void life.activate()}>
+        <Button type="button" size="sm" className={btn} disabled={life.busy} onClick={() => void life.activate()}>
           Lên hiệu lực
         </Button>
       )}
       {life.actions.includes('setDefault') && (
-        <Button type="button" size="sm" className={MOBILE_BTN} variant="outline" disabled={life.busy} onClick={() => void life.setDefault()}>
+        <Button type="button" size="sm" className={btn} variant="outline" disabled={life.busy} onClick={() => void life.setDefault()}>
           Đặt mặc định
         </Button>
       )}
       {edit.actions.includes('edit') &&
         (mode === 'page' ? (
-          <Button type="button" size="sm" className={MOBILE_BTN} variant={editVariant} onClick={onEdit}>
+          <Button type="button" size="sm" className={btn} variant={editVariant} onClick={onEdit}>
             <Pencil className="size-4 max-md:size-3.5" />
             Sửa
           </Button>
         ) : (
-          <Button asChild size="sm" variant={editVariant} className={MOBILE_BTN}>
+          <Button asChild size="sm" variant={editVariant} className={btn}>
             <Link to={`${pagePath}?edit=1`}>
               <Pencil className="size-4 max-md:size-3.5" />
               Sửa
@@ -74,13 +78,13 @@ export function BomActionBar({ bom, mode, onEdit, exportScope }: BomActionBarPro
           </Button>
         ))}
       {edit.actions.includes('revise') && (
-        <Button type="button" size="sm" className={MOBILE_BTN} variant="outline" disabled={edit.pending} onClick={() => void edit.doRevise()}>
+        <Button type="button" size="sm" className={btn} variant="outline" disabled={edit.pending} onClick={() => void edit.doRevise()}>
           <FilePlus2 className="size-4 max-md:size-3.5" />
           Lập bản sửa
         </Button>
       )}
       {mode === 'tab' && can('bom', 'read') && (
-        <Button asChild size="sm" variant="ghost" className={MOBILE_BTN}>
+        <Button asChild size="sm" variant="ghost" className={btn}>
           <Link to={pagePath}>
             <ExternalLink className="size-4 max-md:size-3.5" />
             Mở trang bản
@@ -89,23 +93,23 @@ export function BomActionBar({ bom, mode, onEdit, exportScope }: BomActionBarPro
       )}
       {/* duoc-CR-824 (đợt 2b): so với bản trước (cần `bom.read`, có khi bản này là bản thay của bản khác) và in phiếu (cần `bom.print`). */}
       {bom.replaces_bom_id && can('bom', 'read') && (
-        <Button asChild size="sm" variant="outline" className={MOBILE_BTN}>
-          <Link to={appRoutes.production.bomCompareOf(bom.replaces_bom_id, bom.id)}>
-            <GitCompare className="size-4 max-md:size-3.5" />
-            So với bản trước
+        <Button asChild size="sm" variant="outline" className={iconBtn}>
+          <Link to={appRoutes.production.bomCompareOf(bom.replaces_bom_id, bom.id)} title="So với bản trước">
+            <GitCompare className="size-4 max-md:size-4" />
+            <span className="max-md:sr-only">So với bản trước</span>
           </Link>
         </Button>
       )}
       {can('bom', 'print') && (
-        <Button type="button" size="sm" variant="outline" className={MOBILE_BTN} onClick={() => setPrintOpen(true)}>
-          <Printer className="size-4 max-md:size-3.5" />
-          In
+        <Button type="button" size="sm" variant="outline" className={iconBtn} title="In phiếu" onClick={() => setPrintOpen(true)}>
+          <Printer className="size-4 max-md:size-4" />
+          <span className="max-md:sr-only">In</span>
         </Button>
       )}
       {hasMenu && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" size="icon-sm" variant="outline" aria-label="Thao tác khác" title="Thao tác khác">
+            <Button type="button" size="icon-sm" variant="outline" className={mode === 'page' ? 'max-md:size-11' : undefined} aria-label="Thao tác khác" title="Thao tác khác">
               <MoreHorizontal className="size-4" />
             </Button>
           </DropdownMenuTrigger>

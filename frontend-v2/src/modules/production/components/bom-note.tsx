@@ -1,4 +1,3 @@
-import { StickyNote } from 'lucide-react'
 import { useState } from 'react'
 
 import { useIsMobile } from '@/shared/hooks/use-mobile'
@@ -15,12 +14,11 @@ export function BomNote({ text }: { text: string }) {
   if (!text) return null
   const long = text.length > (mobile ? LONG_NOTE_MOBILE : LONG_NOTE) || text.split('\n').length > (mobile ? 2 : 3)
   return (
-    <div className="rounded-md border bg-muted/40 px-3 py-2">
-      <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-foreground/80">
-        <StickyNote className="size-3.5 text-foreground/60" aria-hidden />
-        Ghi chú
-      </p>
-      <p className={cn('whitespace-pre-line break-words text-sm text-foreground', long && !open && (mobile ? 'line-clamp-2' : 'line-clamp-3'))}>{text}</p>
+    <div className="rounded-md border bg-muted/40 px-3 py-2 max-md:px-2.5 max-md:py-1.5">
+      <div className="max-md:flex max-md:items-baseline max-md:gap-1.5">
+      <p className="mb-1 shrink-0 text-xs font-medium text-foreground/80 max-md:mb-0">Ghi chú:</p>
+      <p className={cn('min-w-0 whitespace-pre-line break-words text-sm text-foreground', long && !open && (mobile ? 'line-clamp-2' : 'line-clamp-3'))}>{text}</p>
+      </div>
       {long && (
         <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setOpen((v) => !v)}>
           {open ? 'Thu gọn' : 'Xem thêm'}

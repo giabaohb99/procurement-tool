@@ -2,9 +2,9 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.2 | 15/12/2026 | anh Được (NSU231) | Nháp; đã sửa theo [rà cổng 2](reports/ra-ke-hoach-cong-2.md) (B1 đến B6, 18 điểm nên sửa, gợi ý) | duoc-CR-824-san-pham-p9-man-hinh |
+| 0.3 | 16/12/2026 | anh Được (NSU231) | Mã xong các đợt 1a đến 3b ở nhánh `feature-product` (chưa deploy); còn nghiệm thu tay, HDSD lên dev, và các câu hỏi mở ở mục 13 | duoc-CR-824-san-pham-p9-man-hinh; HDSD và tài liệu: duoc-CR-841 |
 
-Trạng thái kế hoạch: **đang làm**; đợt 3a (phần máy chủ: BE-1, BE-5 xuất, BE-6, BE-7) **xong 16/12/2026**, đợt 3b (giao diện: hai cột và lọc danh sách mã, tab Tệp thiết kế chứng nhận, màn Mã nhà cung cấp gộp màn duyệt, nhãn nhật ký, ẩn khối Hoạt động, ba nút Xuất Excel) **xong 16/12/2026, chờ rà mã**; đợt 2a (B05 danh sách định mức, B06 tab Dùng ở đâu, BE-5 bốn lọc, BE-8) **xong 16/12/2026**, đợt 2b (B08 so hai bản, B04 phiếu in, B12 nơi được phép) **xong 16/12/2026**; trước đó **chưa làm** (nhánh `feature-product`; số CR đã giữ chỗ ở `change-log.md`, commit `c915cdc54`). Anh Được nói ngày 15/12/2026
+Trạng thái kế hoạch: **đang làm** (phần mã xong 16/12/2026: đợt 1a, 1b, 1c, 2a, 2b, 3a, 3b; các đợt giao diện CR-826 đến 840 đã làm lại tab Định mức, thẻ trên điện thoại, khối Quy đổi đơn vị; CR-839 đang chạy). Còn lại: bài hướng dẫn đã viết ở local (duoc-CR-841), **chưa seed lên dev**; ca nghiệm thu tay 06-R3 đến R8 và B1 đến B6 chưa chạy; BE-3, BE-4 chưa giao; menu Nhật ký Sản phẩm cần backend nhiều đối tượng; nhãn *Làm tại* / *Làm trong nhà* đã thống nhất; `product-crud.tsx` còn 309 dòng (nên tách). Trước đó anh Được nói ngày 15/12/2026 *plan xong code luôn*: miễn bản phác HTML cho CR này (quyết 16), thay bằng mốc duyệt ảnh sau khung đợt 1a.
 *plan xong code luôn*: miễn bản phác HTML cho CR này (quyết 16), thay bằng mốc duyệt ảnh sau khung đợt 1a.
 
 Căn cứ: [02 báo cáo và bộ lọc](../../san-pham/02-bao-cao-va-bo-loc.md) B04 đến B13, B15; [api.md](../../tai-lieu-ky-thuat/api.md); việc *để P9* ở phase 02 của
@@ -193,3 +193,17 @@ không quyền thì bị chặn* ở `routes.test.ts`.
 | 17 ước lượng | 26 đến 30 ngày giao diện, đợt 1 khoảng 14 | Mục 2, 3 |
 | 18 tệp quá 200 dòng | Tách `use-bom-save.ts`, hộp gia hạn riêng, ô dòng riêng | Phase 02 mục 6; phase 03 mục 5 |
 | Gợi ý: cột pháp lý tạm, B12 sau 03, so lượng bằng số, chín ca thiếu | Áp dụng hết | Phase 05 mục 1; phase 04; phase 06 |
+
+## 13. Câu hỏi mở (chờ anh Được quyết)
+
+Mỗi câu có mặc định hiện đang làm; không trả lời thì giữ mặc định. Ghi 16/12/2026, từ lượt rà mã đợt 2b, 3a, 3b và việc viết bài hướng dẫn.
+
+| # | Câu hỏi | Mặc định hiện tại | Nếu đổi thì sửa gì |
+|---|---|---|---|
+| 1 | **Tệp thiết kế và tệp chứng nhận có riêng tư không?** Hôm nay ai xem được mã (`product.read`) thì xem và tải được hai thẻ ở tab *Tệp thiết kế, chứng nhận*; tải lên và xóa cần `product.write` | Công khai theo quyền xem mã | Gác loại đối tượng `product_artwork`, `product_certificate` bằng khóa riêng (cần thêm khóa quyền, đủ bảy sổ đăng ký ở skill `them-entity-moi`) hoặc `bom.read`; sửa `product-files-tab.tsx` ẩn tab, bài *Tab Pháp lý và tab Tệp thiết kế, chứng nhận trên trang mã* |
+| 2 | **Người chỉ có `bom.read` có xem được ghi chú phạm vi ở màn *Nơi được phép* không?** Ma trận có số hồ sơ, quan hệ, tình trạng hạn và ghi chú phạm vi; người không có `legal_name.read` hiện cũng thấy | Thấy (cổng *một trong hai* `bom.read`, `legal_name.read`, chốt ở duoc-CR-816) | Ẩn cột *Ghi chú* và khối *Hồ sơ không giới hạn nơi làm* khi thiếu `legal_name.read`; sửa bài *Nơi được phép* |
+| 3 | **Phiếu in định mức có được mở phiên đo thời lượng xem công thức không?** Hôm nay phiếu in mở một phiên đo (không hiện dòng báo trên giấy) vì phiếu bày công thức | Có đo, theo đặc tả (quyết 8) | Bỏ đo ở trang in (`bom-print-page.tsx`), sửa mục *In phiếu định mức* và tài liệu 17 mục 7 |
+| 4 | Dòng định mức bị xóa trắng hết ô có cần hộp hỏi lại trước khi lưu không? Hôm nay dòng cũ xóa trắng bị xóa khi lưu, không hỏi | Không hỏi | Thêm hộp xác nhận ở `use-bom-save.ts` |
+| 5 | Gia hạn giấy pháp lý chỉ đòi `legal_name.create` ở máy chủ dù ngưng giấy cũ (việc của `write`); giao diện đang đòi cả hai | Giao diện đòi cả hai | Hỏi chủ CR-812 sửa máy chủ cho khớp (nợ BE) |
+
+Ba câu đầu là *ba câu quyền chưa chốt* của đợt rà 2b, 3a, 3b. Chưa có câu nào chặn việc đưa bài hướng dẫn lên dev.

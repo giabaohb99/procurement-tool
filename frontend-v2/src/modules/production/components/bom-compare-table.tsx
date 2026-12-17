@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { Badge } from '@/shared/ui/badge'
 import { cn } from '@/shared/utils/cn'
+import { BomCardChip } from './bom-card-chip'
 import type { ChangedField, DiffKind, DiffRow } from '../utils/bom-diff'
 import { componentText, DIFF_KIND_LABEL, DIFF_ROW_CLASS, fieldPair } from '../utils/bom-compare-display'
 
@@ -88,26 +89,35 @@ const CARD_LABEL: Record<ChangedField, string> = {
   qty: 'Lượng', qty_basis: 'Cách tính', unit: 'Đơn vị', density: 'Tỷ trọng', loss_pct: 'Hao hụt %', supplied_by: 'Bên lo', pin: 'Ghim bản', same_as: 'Mã cùng ruột', note: 'Ghi chú',
 }
 
-/** Thẻ một dòng ở khổ điện thoại: dòng Đổi chỉ kể những ô đổi (cũ → mới); dòng Thêm, Bỏ, Giống kể các ô có giá trị. */
+/**
+ * Thẻ một dòng ở khổ điện thoại (duoc-CR-838, cùng ngôn ngữ thẻ danh sách): đầu thẻ là mã thành phần + nhãn Thêm / Bỏ / Đổi / Giống;
+ * dòng Đổi kể từng ô đổi trên một hàng `Nhãn  cũ → mới`; dòng Thêm, Bỏ, Giống gom các ô có giá trị thành chip.
+ */
 export function BomCompareCard({ row }: { row: DiffRow }) {
   const shown = CARD_FIELDS.filter((f) => (row.kind === 'changed' ? row.changed.includes(f) : fieldPair(row, f).after || fieldPair(row, f).before))
+  const role = (row.after ?? row.before)?.line_role_label
   return (
     <div className="space-y-1.5">
       <div className="flex items-start justify-between gap-2">
         <ComponentText row={row} />
-        <KindBadge kind={row.kind} />
+        <span className="shrink-0"><KindBadge kind={row.kind} /></span>
       </div>
-      <p className="text-xs text-muted-foreground">{(row.after ?? row.before)?.line_role_label}</p>
-      {shown.length > 0 && (
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+      {row.kind === 'changed' ? (
+        <ul className="space-y-1 rounded-md bg-amber-500/10 px-2 py-1.5">
           {shown.map((f) => (
-            <div key={f} className="min-w-0">
-              <dt className="text-[11px] text-muted-foreground">{CARD_LABEL[f]}</dt>
-              <dd className="break-words text-sm [overflow-wrap:anywhere]"><PairText row={row} field={f} /></dd>
-            </div>
+            <li key={f} className="flex items-baseline gap-2 text-sm">
+              <span className="w-24 shrink-0 text-xs text-foreground/70">{CARD_LABEL[f]}</span>
+              <span className="min-w-0 break-words [overflow-wrap:anywhere]"><PairText row={row} field={f} /></span>
+            </li>
           ))}
-        </dl>
+        </ul>
+      ) : (
+        <div className="flex flex-wrap gap-1.5">
+          {role && <BomCardChip>{role}</BomCardChip>}
+          {shown.map((f) => <BomCardChip key={f} label={CARD_LABEL[f]}><PairText row={row} field={f} /></BomCardChip>)}
+        </div>
       )}
+      {row.kind === 'changed' && role && <p className="text-xs text-foreground/70">{role}</p>}
     </div>
   )
 }

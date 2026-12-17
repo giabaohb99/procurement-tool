@@ -5,12 +5,14 @@ import { formatDecimal } from '../utils/decimal-format'
 const TH = 'border border-slate-500 bg-slate-100 px-1.5 py-1 text-left font-semibold'
 const TD = 'border border-slate-400 px-1.5 py-0.5 align-top'
 const NUM = 'text-right tabular-nums'
+/** Màn hình điện thoại: bảng không bị ép hẹp từng chữ một, có bề rộng tối thiểu và cuộn ngang trong khung. Không áp khi in. */
+const TABLE = 'w-full border-collapse [@media_screen_and_(max-width:767px)]:min-w-[36rem]'
 
 /** Bảng dòng của phiếu in: một tầng (dòng của bản, cột hao hụt tùy chọn) hoặc mọi tầng (kết quả bung kèm tầng và mã cha). Không có cột giá. */
 export function BomPrintTable({ data, showLoss }: { data: BomPrintData; showLoss: boolean }) {
   if (data.mode === 'all') {
     return (
-      <table className="w-full border-collapse">
+      <table className={TABLE}>
         <thead><tr>{['Tầng', 'Mã cha', 'Mã thành phần', 'Vai', 'Lượng', 'Đơn vị', 'Bên lo'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
         <tbody>
           {data.lines.map((l, i) => (
@@ -32,7 +34,7 @@ export function BomPrintTable({ data, showLoss }: { data: BomPrintData; showLoss
   const heads = ['STT', 'Vai', 'Mã thành phần', 'Thành phần', 'Lượng', 'Đơn vị', ...(showLoss ? ['Hao hụt %'] : []), 'Bên lo', 'Ghi chú']
   const sorted = [...data.lines].sort((a, b) => a.line_no - b.line_no)
   return (
-    <table className="w-full border-collapse">
+    <table className={TABLE}>
       <thead><tr>{heads.map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
       <tbody>
         {sorted.map((l, i) => (

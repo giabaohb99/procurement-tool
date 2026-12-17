@@ -96,6 +96,15 @@ describe('BomActionBar', () => {
     expect(state.navigate).not.toHaveBeenCalled()
   })
 
+  it('page mode: main buttons are 44px high on mobile (CR-839); tab mode keeps 32px', () => {
+    state.perms = new Set(['bom.read', 'bom.write'])
+    const { unmount } = renderBar(bom(1), 'page')
+    expect(screen.getByRole('button', { name: /Sửa$/ }).className).toContain('max-md:h-11')
+    unmount()
+    renderBar(bom(1), 'tab')
+    expect(screen.getByRole('link', { name: /Sửa$/ }).className).not.toContain('max-md:h-11')
+  })
+
   it('in the product tab "Sửa" and "Mở trang bản" are links to the bom page; the page mode has no "Mở trang bản"', () => {
     state.perms = new Set(['bom.write', 'bom.read'])
     const { unmount } = renderBar(bom(1), 'tab')

@@ -17,6 +17,7 @@ import { SearchSelect } from '@/shared/ui/search-select'
 import { Textarea } from '@/shared/ui/textarea'
 import { useSupplierCodeOptions } from '../hooks/use-supplier-code-options'
 import { useSupplierCodeMutations } from '../hooks/use-product-supplier-codes'
+import { conversionExample } from '../utils/conversion-example'
 import { SupplierCodeConversionField } from './supplier-code-conversion-field'
 import { productSupplierCodeSchema, type ProductSupplierCodeFormValues } from '../schemas/product-supplier-code-schema'
 import type { ProductSupplierCode } from '../types/product-supplier-code'
@@ -86,6 +87,7 @@ function FormBody({ productId, stockUnitName, pair, onClose }: Omit<Props, 'open
   const unitName = unitOptions.find((u) => u.value === String(values.supplier_unit_id))?.label ?? pair?.supplier_unit_name ?? ''
   const factor = values.conversion_factor || null
   const sentence = factor ? factorSentence(unitName, factor, stockUnitName) : null
+  const example = conversionExample(unitName, factor, stockUnitName)
   const livePatch = pair ? buildSupplierCodePatch(pair, values) : {}
   const recompute = pair ? willRecomputeFactor(livePatch) : false
 
@@ -162,6 +164,7 @@ function FormBody({ productId, stockUnitName, pair, onClose }: Omit<Props, 'open
         unitOptions={unitOptions}
         stockUnitName={stockUnitName}
         sentence={sentence}
+        example={example}
         recompute={recompute}
         error={form.formState.errors.conversion_factor?.message}
       />

@@ -1,0 +1,676 @@
+# -*- coding: utf-8 -*-
+"""Seed nội dung Trung tâm trợ giúp cho các màn P9 của phần SẢN PHẨM, phân hệ Sản xuất (duoc-CR-841, theo màn của duoc-CR-824).
+
+Dựng cây bài viết: 1 thẻ phân hệ (hiện ngoài trang chủ "Các Phân hệ") -> các bài chia theo TÁC VỤ: lập và sửa bản định mức /
+gõ số kiểu Việt / lập bản sửa và xóa nháp / màn Định mức (tìm, lọc, xuất Excel) / tab Thuộc định mức / so hai bản / in phiếu /
+tính vật tư cần dùng / ai đã xem bản này / tên pháp lý (hồ sơ, giấy tờ, gia hạn) / giấy sắp hết hạn / tab Pháp lý và tab Tệp
+thiết kế, chứng nhận / nơi được phép / danh sách Sản phẩm và Vật tư (lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm) / lỗi
+thường gặp.
+
+Bổ sung cho cây của duoc-CR-820 (`seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`: tab Định mức, mã nhà cung cấp, lịch sử); hai cây
+nối nhau bằng liên kết chéo, tiêu đề KHÔNG trùng. Bài về màn Mã nhà cung cấp và khối Quy đổi đơn vị nằm ở cây của CR-820 (đã sửa).
+
+Màn nguồn: frontend-v2/src/modules/production (trạng thái commit nhánh feature-product ngày 16/12/2026; CR-839 về nút 44px và thanh
+phân đoạn trang bản đang chạy nên bài không tả kích thước, chỉ tả tên nhãn và việc làm). Nhãn nút in đậm lấy từ mã giao diện,
+chưa soát bằng mắt trên dev (nhánh chưa gộp lên dev).
+
+Chạy trong container api (chỉ LOCAL; KHÔNG seed lên dev khi chưa được cho phép; prod theo đợt riêng của điều phối):
+    docker compose exec -T api python scripts/seed_help_san_pham_man_hinh_cr824.py
+    docker compose exec -T api python scripts/seed_help_san_pham_man_hinh_cr824.py --dry-run   (chỉ kiểm tiêu đề, KHÔNG ghi)
+
+Idempotent: có thẻ gốc cũ thì xóa nguyên cây con (con trước, cha sau, FK tự tham chiếu không cascade) rồi dựng lại.
+
+Lưu ý: Nội dung ở đây phải KHỚP với `doc/erp/san-xuat/chuc-nang/19-huong-dan-san-pham-man-hinh-p9.md`.
+Hai nơi lệch nhau thì người dùng đọc một đằng, tài liệu nói một nẻo.
+
+Lưu ý: Tiêu đề bài phải KHÁC mọi bài đang có: portal tra ngược slug -> id ngay trên client, trùng tiêu đề là liên kết chéo nhảy
+nhầm. Hàm `check_unique_titles` chặn trước khi ghi.
+
+Lưu ý: Phạm vi CHƯA CÓ (không hứa trong bài): màn nhật ký Sản phẩm riêng, lọc danh sách tên pháp lý theo bên hoặc phạm vi,
+tra ngược nhiều tầng một lượt, chỗ cho người thường tự xem số đo thời gian xem công thức của mình.
+"""
+import re
+import sys
+import unicodedata
+
+sys.path.insert(0, "/app")
+
+from sqlalchemy import text  # noqa: E402
+
+import app.core.all_models  # noqa: F401,E402 — nạp đủ mapper trước khi query
+from app.core.database import SessionLocal  # noqa: E402
+from app.modules.help_center.model import (  # noqa: E402
+    HelpArticle,
+    HelpHomeItem,
+    HelpHomeSection,
+)
+
+ROOT_TITLE = "Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu"
+
+
+def slugify(value: str) -> str:
+    """Sinh slug y hệt `slugify()` của help-center (help-slug.tsx).
+
+    Portal tra ngược slug -> id ngay trên client, lệch một ký tự là liên kết chết.
+    """
+    value = value.replace("đ", "d").replace("Đ", "D")
+    value = unicodedata.normalize("NFD", value)
+    value = "".join(c for c in value if unicodedata.category(c) != "Mn")
+    value = value.lower()
+    value = re.sub(r"[^a-z0-9]+", "-", value)
+    return re.sub(r"^-+|-+$", "", value)
+
+
+def ref(target_title: str, label: str) -> str:
+    return (
+        f'<a href="/{slugify(target_title)}" '
+        'style="color:var(--primary,#2563eb);font-weight:600;text-decoration:underline">'
+        f"{label}</a>"
+    )
+
+
+# Bài của cây duoc-CR-820 (nối chéo; phải khớp đúng tiêu đề bên đó).
+CR820_XEM_DM = "Xem định mức của một mã hàng ở tab Định mức"
+CR820_VONG_DOI = "Cho bản định mức lên hiệu lực, đặt mặc định và hết hiệu lực"
+CR820_MA_NCC = "Màn Mã nhà cung cấp: xem cặp mã của mọi mã và duyệt cả lô"
+CR820_THOI_GIAN = "Hệ thống ghi thời gian bạn xem công thức định mức"
+CR820_QUYEN = "Ai thấy gì ở định mức và mã nhà cung cấp theo quyền"
+CR820_LICH_SU = "Đọc lịch sử thay đổi của một mã hàng và của một bản định mức"
+
+LAP_BAN = "Lập bản định mức mới và sửa bản nháp"
+GO_SO = "Gõ số trong bảng định mức: dấu chấm và dấu phẩy"
+BAN_SUA = "Lập bản sửa từ bản đang hiệu lực và xóa bản nháp"
+DS_DM = "Màn Định mức: tìm, lọc và xuất Excel danh sách bản"
+DUNG_O_DAU = "Tab Thuộc định mức: mã này nằm trong những định mức nào"
+SO_BAN = "So hai bản định mức trước khi duyệt"
+IN_PHIEU = "In phiếu định mức"
+TINH_VT = "Tính vật tư cần dùng cho một bản định mức"
+AI_XEM = "Ai đã xem bản định mức này và dòng ghi nhận lượt xem công thức"
+PL_TEN = "Tên pháp lý: hồ sơ, giấy tờ và gia hạn"
+PL_HET_HAN = "Giấy pháp lý sắp hết hạn"
+PL_TAB = "Tab Pháp lý và tab Tệp đính kèm trên trang mã"
+NOI_PHEP = "Nơi được phép: nơi gia công nào làm tên pháp lý nào"
+DS_SP = "Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm"
+LOI = "Lỗi thường gặp khi lập định mức và khai pháp lý"
+
+TREE = {
+    "title": ROOT_TITLE,
+    "icon": "package",
+    "summary": "Lập và sửa định mức, tên pháp lý và giấy tờ, tra cứu định mức, danh sách mã và xuất Excel",
+    "content": f"""<h2>Phần này dùng để làm gì?</h2>
+<p>Hướng dẫn các màn của phần <strong>Sản phẩm</strong> trong phân hệ <strong>Sản xuất</strong>: nhập định mức (công thức làm ra một sản phẩm), nhập tên pháp lý kèm hồ sơ và giấy tờ, tra cứu định mức, và xuất danh sách ra Excel. Xem định mức của một mã, khai và duyệt mã nhà cung cấp, đọc lịch sử thay đổi nằm ở thẻ <strong>Hướng dẫn sử dụng Sản phẩm: định mức và mã nhà cung cấp</strong>.</p>
+
+<h2>Các màn và đường vào</h2>
+<table>
+<thead><tr><th>Màn</th><th>Đường vào</th><th>Ai vào được</th></tr></thead>
+<tbody>
+<tr><td><strong>Định mức</strong></td><td>Sản xuất ▸ Danh mục ▸ Định mức</td><td>Có quyền xem định mức</td></tr>
+<tr><td><strong>Tên pháp lý</strong></td><td>Sản xuất ▸ Danh mục ▸ Tên pháp lý</td><td>Có quyền xem tên pháp lý</td></tr>
+<tr><td><strong>Nơi được phép</strong></td><td>Sản xuất ▸ Danh mục ▸ Nơi được phép</td><td>Có quyền xem định mức hoặc xem tên pháp lý</td></tr>
+<tr><td><strong>Sản phẩm &amp; Vật tư</strong></td><td>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư, bấm một mã để mở các tab <strong>Định mức</strong>, <strong>Thuộc định mức</strong>, <strong>Pháp lý</strong>, <strong>Tệp đính kèm</strong></td><td>Mỗi tab theo quyền riêng, xem {ref(CR820_QUYEN, "bài quyền")}</td></tr>
+</tbody>
+</table>
+
+<h2>Bốn điều phải nhớ</h2>
+<ol>
+<li><strong>Mở công thức là bị ghi lại.</strong> Trang bản định mức, trang so hai bản và phiếu in đều ghi lượt xem công thức. Đọc {ref(AI_XEM, "bài này")} và {ref(CR820_THOI_GIAN, "bài ghi thời gian xem")}.</li>
+<li><strong>Chỉ sửa được bản Nháp hoặc Chờ duyệt.</strong> Bản đang Hiệu lực thì lập bản sửa, xem {ref(BAN_SUA, "bài lập bản sửa")}.</li>
+<li><strong>Dấu chấm ở ô số là dấu thập phân.</strong> Muốn gõ một nghìn thì gõ 1000, xem {ref(GO_SO, "bài gõ số")}.</li>
+<li><strong>Mã có hai nhãn pháp lý khác nguồn:</strong> một nhãn máy tính từ giấy tờ, một nhãn do người phụ trách đặt tay. Xem {ref(PL_TAB, "bài tab Pháp lý")}.</li>
+</ol>
+
+<h2>Đọc theo việc bạn cần làm</h2>
+<p><strong>Lập định mức:</strong> {ref(LAP_BAN, "lập bản mới và sửa nháp")} · {ref(GO_SO, "gõ số")} · {ref(BAN_SUA, "lập bản sửa, xóa nháp")}.</p>
+<p><strong>Tra cứu định mức:</strong> {ref(DS_DM, "màn Định mức")} · {ref(DUNG_O_DAU, "tab Thuộc định mức")} · {ref(SO_BAN, "so hai bản")} · {ref(IN_PHIEU, "in phiếu")} · {ref(TINH_VT, "tính vật tư cần dùng")} · {ref(AI_XEM, "ai đã xem bản")}.</p>
+<p><strong>Pháp lý:</strong> {ref(PL_TEN, "tên pháp lý, hồ sơ, giấy tờ")} · {ref(PL_HET_HAN, "giấy sắp hết hạn")} · {ref(PL_TAB, "tab Pháp lý và tab Tệp trên mã")} · {ref(NOI_PHEP, "nơi được phép")}.</p>
+<p><strong>Danh sách mã:</strong> {ref(DS_SP, "lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm")} · {ref(LOI, "lỗi thường gặp")}.</p>""",
+    "children": [
+        {
+            "title": LAP_BAN,
+            "icon": "file-pen-line",
+            "summary": "Lập bản nháp ở tab Định mức, sửa đầu phiếu và dòng thành phần, lưu, hai người cùng sửa",
+            "content": f"""<h2>Lập bản định mức mới và sửa bản nháp</h2>
+<p>Một bản định mức gồm <strong>đầu phiếu</strong> (làm ở đâu, cho mục đích gì, quy cách đóng gói, lượng gốc) và các <strong>dòng thành phần</strong>. Bản mới luôn bắt đầu ở trạng thái <strong>Nháp</strong>; chỉ khi người có quyền duyệt bấm <strong>Lên hiệu lực</strong> ({ref(CR820_VONG_DOI, "bài vòng đời")}) thì bản mới được dùng.</p>
+
+<h2>1. Lập bản mới</h2>
+<ol>
+<li>Vào <strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong>, bấm vào mã cần lập, mở tab <strong>Định mức</strong>.</li>
+<li>Bấm <strong>Lập bản mới</strong> (nút chỉ có với người có quyền lập định mức). Hộp <strong>Lập bản mới</strong> hiện tên mã.</li>
+<li>Điền: <strong>Làm tại</strong> (để trống là <em>Làm trong nhà</em>, chọn một nơi gia công nếu giao cho họ), <strong>Mục đích</strong> (<strong>Nội bộ</strong> hoặc <strong>Thuế</strong>), <strong>Công ty</strong> (hiện khi chọn Thuế, bắt buộc: thiếu thì báo <em>Bản thuế phải chọn công ty</em>), <strong>Quy cách thùng</strong> (số nguyên), <strong>Mã bản</strong> (trống thì hệ thống tự sinh).</li>
+<li>Bấm <strong>Lập bản</strong>. Báo <em>Đã lập bản định mức nháp</em> và mở luôn trang của bản ở chế độ sửa.</li>
+</ol>
+
+<h2>2. Sửa đầu phiếu</h2>
+<p>Ở trang bản (bản <strong>Nháp</strong> hoặc <strong>Chờ duyệt</strong>), bấm <strong>Sửa</strong> nếu chưa ở chế độ sửa. Các ô đầu phiếu: <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Công ty</strong>, <strong>Quy cách thùng</strong>, <strong>Quy cách hộp</strong>, <strong>Lượng gốc</strong>, <strong>Đơn vị gốc</strong>, <strong>Tỷ trọng</strong>, <strong>Hiệu lực từ</strong>, <strong>Hiệu lực đến</strong>, <strong>Ghi chú</strong>. <strong>Lượng gốc</strong> là lượng thành phẩm mà cả bảng dòng bên dưới làm ra (ví dụ làm ra 1 Cái hay 100 Kg), phải lớn hơn 0.</p>
+<p>Với bản là <strong>bản thay</strong> của một bản khác, ba ô <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Công ty</strong> bị khóa (bản thay phải cùng bộ với bản cũ).</p>
+
+<h2>3. Thêm và sửa dòng thành phần</h2>
+<p>Khung <strong>Dòng thành phần</strong> (ghi số dòng đang có trên tối đa 200) có nút <strong>Thêm dòng</strong>. Bản mới rỗng được điền sẵn năm dòng trống ứng với năm vai đầu; dòng nào để trống hết thì bị bỏ khi lưu.</p>
+<table>
+<thead><tr><th>Ô của dòng</th><th>Điền gì</th></tr></thead>
+<tbody>
+<tr><td><strong>Vai</strong></td><td>Thành phần này là gì: Bao bì chứa, Nắp, Nhãn, Thùng, Ruột, Nguyên liệu, Phụ gia, Phí... Chọn đúng vai để cảnh báo và tính giá hoạt động đúng.</td></tr>
+<tr><td><strong>Mã thành phần</strong></td><td>Ô chọn có tìm kiếm: gõ mã hoặc tên rồi chọn trong danh sách; tìm tại máy chủ trên mọi loại mã.</td></tr>
+<tr><td><strong>Mô tả (khi chưa có mã)</strong></td><td>Dòng chưa có mã thì ghi chữ mô tả. Mỗi dòng phải có mã thành phần <em>hoặc</em> mô tả.</td></tr>
+<tr><td><strong>Ghim bản</strong>, <strong>Mã cùng ruột</strong></td><td>Ghim đúng một bản định mức của bán thành phẩm; hoặc báo dòng này cùng ruột với mã khác.</td></tr>
+<tr><td><strong>Lượng</strong>, <strong>Cách tính</strong>, <strong>Đơn vị</strong></td><td>Lượng phải lớn hơn 0 (riêng dòng không mã do nơi gia công lo thì được để trống). Cách tính: theo đơn vị đầu ra, theo một thùng hay theo một hộp.</td></tr>
+<tr><td><strong>Hao hụt %</strong>, <strong>Tỷ trọng</strong></td><td>Hao hụt tối đa 100%. Tỷ trọng lớn hơn 0, dùng để đổi giữa thể tích và khối lượng.</td></tr>
+<tr><td><strong>Bên lo</strong>, <strong>Ghi chú</strong></td><td>Ai chuẩn bị thành phần này; ghi chú của dòng.</td></tr>
+</tbody>
+</table>
+<p>Mỗi dòng có nút <strong>Đưa dòng lên</strong>, <strong>Đưa dòng xuống</strong>, <strong>Mở chi tiết dòng</strong> (hộp <strong>Dòng N</strong> sửa mọi ô, có nút <strong>Xóa dòng</strong>) và <strong>Xóa dòng</strong>. Dòng có lỗi có dấu tam giác đỏ. Ở điện thoại mỗi dòng là một thẻ, chạm thẻ để mở hộp chi tiết dòng.</p>
+<p>Cách gõ số (dấu chấm, dấu phẩy): {ref(GO_SO, "bài gõ số")}.</p>
+
+<h2>4. Lưu</h2>
+<p>Thanh lưu cho biết <em>Có thay đổi chưa lưu</em> hay <em>Chưa có thay đổi</em>. Các nút: <strong>Lưu</strong>, <strong>Hủy thay đổi</strong> (bỏ mọi thay đổi chưa lưu), <strong>Thoát chế độ sửa</strong>.</p>
+<ul>
+<li>Còn ô nhập sai thì thanh báo <em>Còn N ô nhập sai</em>, nút <strong>Lưu</strong> tắt, bấm <strong>Đến ô sai</strong> để nhảy tới ô cần sửa.</li>
+<li>Lưu thành công báo <em>Đã lưu</em>. Không đổi gì thì không có gì để lưu.</li>
+<li>Hệ thống lưu <strong>hai lượt</strong>: đầu phiếu rồi tới các dòng. Lượt hai lỗi thì báo <em>Đã lưu đầu phiếu, dòng chưa lưu</em> kèm hộp <strong>Chưa lưu được</strong> liệt kê từng lỗi; các dòng bạn đang gõ vẫn còn nguyên trên màn, sửa rồi bấm <strong>Lưu</strong> lại. Lỗi có số dòng (ví dụ <em>Dòng 3: lượng phải lớn hơn 0</em>) thì dòng đó được đánh dấu.</li>
+<li>Chưa lưu mà rời trang, đóng tab, bấm quay lại thì hộp <strong>Rời trang khi chưa lưu</strong> hỏi lại: <strong>Ở lại</strong> hay <strong>Rời trang</strong>. Bấm <strong>Thoát chế độ sửa</strong> khi còn thay đổi chưa lưu cũng hỏi tương tự.</li>
+</ul>
+
+<h2>5. Hai người cùng sửa một nháp</h2>
+<p>Người lưu sau sẽ <strong>không</strong> ghi đè lặng lẽ lên dòng của người trước. Hộp <strong>Nháp đã bị sửa</strong> hiện, nêu tên người sửa và giờ, kèm lời nhắn: dòng bạn đang gõ chưa được lưu và vẫn còn trên màn hình. Chọn:</p>
+<ul>
+<li><strong>Mở lại bản mới</strong>: tải bản vừa được người kia lưu (dòng bạn gõ dở sẽ mất, chép ra trước nếu cần).</li>
+<li><strong>Giữ bản đang gõ</strong>: ở lại màn sửa với những gì bạn đang gõ để đối chiếu, chép sang bản mới.</li>
+</ul>
+<p>Bản chưa có chữ ký dòng (màn báo <em>Bản chưa có chữ ký dòng, hãy tải lại trang rồi sửa tiếp</em>) thì tải lại trang rồi sửa tiếp.</p>
+
+<h2>6. Sửa ghi chú của bản đã hiệu lực</h2>
+<p>Bản <strong>Hiệu lực</strong> hay <strong>Hết hiệu lực</strong> không sửa dòng được. Riêng ghi chú (và <strong>Hiệu lực đến</strong> của bản Hiệu lực) sửa qua nút <strong>Thao tác khác</strong> (ba chấm) ▸ <strong>Sửa ghi chú</strong>.</p>
+<p>Lập bản sửa và xóa nháp: {ref(BAN_SUA, "bài tiếp theo")}. Lỗi khi lưu: {ref(LOI, "lỗi thường gặp")}.</p>""",
+        },
+        {
+            "title": GO_SO,
+            "icon": "hash",
+            "summary": "Ô số nhận cả dấu phẩy lẫn dấu chấm; 2,5 và 2.5 đều là hai rưỡi, 1.000 là một chứ không phải một nghìn",
+            "content": f"""<h2>Gõ số trong bảng định mức: dấu chấm và dấu phẩy</h2>
+<p>Các ô số của định mức (<strong>Lượng</strong>, <strong>Tỷ trọng</strong>, <strong>Hao hụt %</strong>, <strong>Lượng gốc</strong>) khác ô tiền: <strong>dấu chấm ở đây là dấu thập phân</strong>, vì hay cần gõ lượng lẻ như 0,25 Kg.</p>
+<table>
+<thead><tr><th>Bạn gõ</th><th>Hệ thống hiểu</th></tr></thead>
+<tbody>
+<tr><td><code>2,5</code> hoặc <code>2.5</code></td><td>Hai phẩy năm.</td></tr>
+<tr><td><code>1000</code></td><td>Một nghìn.</td></tr>
+<tr><td><code>1.000</code></td><td><strong>Một</strong> (1,000), <strong>không phải một nghìn</strong>. Ô hiện dòng nhắc màu vàng <em>Dấu chấm là dấu thập phân: 1.000 là ..., không phải một nghìn</em>.</td></tr>
+<tr><td>Để trống</td><td>Chưa có giá trị. <strong>Trống khác số 0</strong>: gõ <code>0</code> là số không thật.</td></tr>
+</tbody>
+</table>
+
+<h2>Cách tránh nhầm</h2>
+<ul>
+<li>Gõ <strong>1000</strong>, không chấm, khi muốn một nghìn.</li>
+<li>Thấy dòng nhắc vàng khi vừa gõ kiểu <code>1.000</code> thì sửa lại ngay.</li>
+<li>Số lẻ có trần theo cột: <strong>Lượng</strong> tối đa 6 chữ số lẻ, <strong>Tỷ trọng</strong> và <strong>Lượng gốc</strong> 4, <strong>Hao hụt %</strong> 2. Gõ quá thì ô báo đỏ và nút <strong>Lưu</strong> tắt, bấm <strong>Đến ô sai</strong> trên thanh lưu để nhảy tới.</li>
+</ul>
+<p>Số ở bảng, thẻ và lịch sử hiển thị kiểu Việt Nam (dấu phẩy thập phân). Bài lập bản: {ref(LAP_BAN, "Lập bản định mức mới và sửa bản nháp")}.</p>""",
+        },
+        {
+            "title": BAN_SUA,
+            "icon": "files",
+            "summary": "Sửa một bản đang hiệu lực bằng cách lập bản sửa; xóa bản nháp; xử lý khi đã có bản sửa",
+            "content": f"""<h2>Lập bản sửa từ bản đang hiệu lực và xóa bản nháp</h2>
+<p>Bản đang <strong>Hiệu lực</strong> không sửa trực tiếp được: cần đổi công thức thì <strong>lập bản sửa</strong> (bản sao để sửa), sửa xong cho lên hiệu lực thì bản cũ tự hết hiệu lực.</p>
+
+<h2>Lập bản sửa</h2>
+<ol>
+<li>Mở bản đang <strong>Hiệu lực</strong> cần đổi (tab <strong>Định mức</strong> của mã, hoặc từ màn <strong>Định mức</strong>).</li>
+<li>Bấm <strong>Lập bản sửa</strong> (cần quyền lập định mức). Hệ thống chép bản này thành một bản mới trạng thái <strong>Nháp</strong> và mở ở chế độ sửa.</li>
+<li>Sửa đầu phiếu và dòng như {ref(LAP_BAN, "bài lập bản")}. Ba ô <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Công ty</strong> bị khóa vì bản sửa phải cùng bộ với bản cũ.</li>
+<li>Người có quyền duyệt bấm <strong>Lên hiệu lực</strong>: hộp xác nhận ghi <em>là bản thay: bản cũ sẽ hết hiệu lực và bản này nhận cờ mặc định</em>. Xem {ref(CR820_VONG_DOI, "bài vòng đời")}.</li>
+</ol>
+<p>Đã có sẵn một bản sửa chưa lên hiệu lực thì bấm <strong>Lập bản sửa</strong> lần nữa <strong>mở lại bản sửa đó</strong>, không lập thêm; thông báo nêu người sửa lần cuối và giờ. Trước khi duyệt có thể bấm <strong>So với bản trước</strong> để soát từng dòng đổi gì, xem {ref(SO_BAN, "bài so hai bản")}.</p>
+
+<h2>Xóa bản nháp</h2>
+<ol>
+<li>Mở bản đang <strong>Nháp</strong>, bấm <strong>Thao tác khác</strong> (ba chấm) ▸ <strong>Xóa nháp</strong> (cần quyền xóa định mức).</li>
+<li>Hộp <strong>Xóa bản nháp</strong> nhắc <em>Mọi dòng của bản này bị xóa theo</em>. Bấm <strong>Xóa</strong>.</li>
+<li>Báo <em>Đã xóa bản nháp</em> và về tab <strong>Định mức</strong> của mã.</li>
+</ol>
+<p>Chỉ bản Nháp xóa được; bản Chờ duyệt, Hiệu lực, Hết hiệu lực thì không. Bản không còn dùng nữa thì cho <strong>Hết hiệu lực</strong> thay vì xóa.</p>""",
+        },
+        {
+            "title": DS_DM,
+            "icon": "list-filter",
+            "summary": "Danh sách mọi bản định mức: tìm theo mã, lọc trạng thái, làm tại, mục đích, bộ lọc nâng cao; xuất Excel",
+            "content": f"""<h2>Màn Định mức: tìm, lọc và xuất Excel danh sách bản</h2>
+<p>Màn <strong>Sản xuất ▸ Danh mục ▸ Định mức</strong> liệt kê <strong>mọi bản định mức của mọi mã</strong>, thay cho việc lọc tay trên sheet. Cần quyền xem định mức. Bấm một dòng để mở trang của bản.</p>
+
+<h2>Đọc bảng</h2>
+<p>Các cột: <strong>Mã định mức</strong>, <strong>Mã sản phẩm</strong>, <strong>Tên sản phẩm</strong>, <strong>Phiên bản</strong>, <strong>Trạng thái</strong>, <strong>Bản mặc định</strong>, <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Quy cách thùng</strong>, <strong>Số dòng</strong>, <strong>Dòng chưa có mã</strong>, <strong>Hiệu lực từ</strong>, <strong>Hiệu lực đến</strong>. Bấm tiêu đề cột để xếp (xếp tại máy chủ, cả nhiều trang). Nút <strong>Cột</strong> bật tắt cột, <strong>Làm mới</strong> tải lại.</p>
+
+<h2>Tìm và lọc</h2>
+<ul>
+<li>Ô tìm <strong>Tìm mã định mức, mã sản phẩm…</strong>: gõ một phần mã.</li>
+<li>Dải <strong>Trạng thái</strong>: bốn nút <strong>Nháp</strong>, <strong>Chờ duyệt</strong>, <strong>Hiệu lực</strong>, <strong>Hết hiệu lực</strong>, chọn được nhiều.</li>
+<li>Ba ô chọn: <strong>Làm tại</strong> (có <em>Làm trong nhà</em>; gõ để tìm nơi gia công), <strong>Mục đích</strong>, <strong>Bản mặc định</strong>.</li>
+<li>Nút <strong>Lọc thêm</strong> (kèm số bộ lọc đang bật) mở bốn bộ lọc nâng cao: <strong>Loại mã của sản phẩm</strong>, <strong>Dòng chưa có mã</strong> (còn dòng chưa có mã / đã có mã đủ), <strong>Loại bản</strong> (bản thay của bản khác / bản gốc), <strong>Cập nhật trong khoảng ngày</strong>.</li>
+<li>Bộ lọc nào đang bật thì đổi màu. Nút <strong>Xóa lọc</strong> bỏ hết. Bộ lọc nằm trên thanh địa chỉ nên gửi đường dẫn cho đồng nghiệp là họ thấy đúng bộ lọc.</li>
+</ul>
+<p>Ví dụ: muốn biết bản nào còn dòng chưa gắn mã, chọn <strong>Lọc thêm ▸ Dòng chưa có mã ▸ Còn dòng chưa có mã</strong> rồi xếp theo cột <strong>Dòng chưa có mã</strong>.</p>
+
+<h2>Xuất Excel</h2>
+<p>Nút <strong>Xuất Excel</strong> ở thanh công cụ tải tệp đúng <strong>bộ lọc và thứ tự đang xem</strong>, tối đa 5.000 dòng (nhiều hơn thì hệ thống báo, hãy lọc hẹp lại). Nút chỉ hiện với người có quyền xem và xuất định mức; bấm đúp chỉ tải một lần; mỗi lần xuất ghi vào nhật ký xuất.</p>
+
+<h2>Chọn hai bản để so</h2>
+<p>Ở màn rộng, tick hai bản rồi bấm <strong>So hai bản</strong> trên thanh nổi: xem {ref(SO_BAN, "bài so hai bản")}.</p>
+
+<h2>Trên điện thoại</h2>
+<p>Danh sách hiện dạng <strong>thẻ</strong>: mã bản kèm huy hiệu <strong>Mặc định</strong> và trạng thái, tên và mã sản phẩm, rồi các nhãn nhỏ (số bản, số dòng, làm tại); bản có dòng chưa mã có nhãn vàng cảnh báo. Chạm thẻ để mở bản. Thanh công cụ gọn hơn (ô tìm, nút bộ lọc, nút sắp xếp), thẻ không có ô tick nên so hai bản làm bằng nút <strong>So với bản trước</strong> ở trang bản.</p>""",
+        },
+        {
+            "title": DUNG_O_DAU,
+            "icon": "route",
+            "summary": "Tra một vật tư đang nằm trong những bản định mức nào; Tra tiếp lên mã cha; lọc và xem trên điện thoại",
+            "content": f"""<h2>Tab Thuộc định mức: mã này nằm trong những định mức nào</h2>
+<p>Muốn đổi mẫu nhãn, ngưng một vật tư, hay đổi nhà cung cấp một nguyên liệu, trước hết cần biết <strong>mã hàng nào đang dùng nó</strong>. Tab <strong>Thuộc định mức</strong> trả lời đúng câu đó.</p>
+
+<h2>Mở tab</h2>
+<ol>
+<li>Vào <strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong>, bấm vào mã vật tư (nhãn, chai, nguyên liệu...).</li>
+<li>Bấm tab <strong>Thuộc định mức</strong> (cần quyền xem định mức). Câu đầu tab ghi <em>Mã ... đang nằm trong các bản định mức đang hiệu lực</em>.</li>
+</ol>
+<p>Tab <strong>không tải trước</strong>: chỉ khi bạn mở tab mới tra, vì mỗi lượt tra được tính là xem công thức ({ref(AI_XEM, "bài ghi lượt xem")}).</p>
+
+<h2>Đọc bảng</h2>
+<p>Mỗi dòng là một bản định mức có chứa mã: <strong>Mã sản phẩm</strong> và <strong>Tên sản phẩm</strong> (mã thành phẩm hay bán thành phẩm dùng vật tư này), <strong>Mã định mức</strong> (bấm để mở bản), <strong>Trạng thái</strong>, <strong>Vai trong định mức</strong>, <strong>Lượng</strong>, <strong>Đơn vị</strong>, <strong>Làm tại</strong>. Nút <strong>Cột</strong> bật thêm <strong>Phiên bản</strong>, <strong>Bản mặc định</strong>, <strong>Tính lượng theo</strong>, <strong>Bên cấp vật tư</strong>.</p>
+<ul>
+<li>Mặc định chỉ hiện <strong>bản đang hiệu lực</strong>: bỏ tick <strong>Chỉ bản đang hiệu lực</strong> để thấy cả bản nháp và bản cũ.</li>
+<li>Tick <strong>Chỉ bản mặc định</strong> để chỉ giữ bản mà hệ thống chọn khi cần công thức; ô <strong>Làm tại: tất cả</strong> lọc theo nơi làm.</li>
+</ul>
+
+<h2>Tra tiếp lên mã cha</h2>
+<p>Vật tư nằm trong một <strong>bán thành phẩm</strong> (ruột), mà ruột lại nằm trong thành phẩm. Bấm <strong>Tra tiếp</strong> ở cuối dòng để tra <em>mã sản phẩm của dòng đó</em> lại nằm trong những định mức nào, đi lên một tầng. Đường đã tra hiện ở dòng <strong>Đã tra:</strong> (bấm từng chặng để quay lại), tối đa 10 tầng, và nằm trên thanh địa chỉ nên gửi cho đồng nghiệp được. Mã đã có trong đường tra thì nút <strong>Tra tiếp</strong> tắt, tránh đi vòng.</p>
+
+<h2>Trên điện thoại</h2>
+<p>Mỗi bản là một thẻ, chân thẻ có mã định mức (bấm để mở) và nút <strong>Tra tiếp</strong>.</p>""",
+        },
+    ],
+}
+
+TREE["children"].extend([
+        {
+            "title": SO_BAN,
+            "icon": "git-compare",
+            "summary": "Chọn hai bản, xem dòng thêm, bỏ, đổi; đổi chiều; ẩn dòng giống; so với bản trước",
+            "content": f"""<h2>So hai bản định mức trước khi duyệt</h2>
+<p>Trước khi cho một bản lên hiệu lực, người duyệt cần thấy <strong>dòng nào thêm, dòng nào bỏ, ô nào đổi</strong> so với bản cũ. Trang so làm việc đó, thay cho việc đặt hai sheet cạnh nhau.</p>
+
+<h2>Cách mở</h2>
+<ul>
+<li><strong>Từ màn Định mức</strong> (máy tính): tick đúng hai bản ở cột đầu của bảng, thanh nổi hiện <em>So ... (cũ) với ... (mới)</em> và nút <strong>So hai bản</strong>. Tick một bản thì thanh nhắc chọn thêm một bản; nút <strong>Bỏ chọn</strong> xóa lựa chọn.</li>
+<li><strong>Từ trang một bản</strong>: bấm <strong>So với bản trước</strong> (chỉ hiện ở bản là bản thay của bản khác). Cách này dùng được cả trên điện thoại.</li>
+</ul>
+<p>Cần quyền xem định mức. Mở trang so cũng là xem công thức của <strong>cả hai bản</strong> nên được ghi lượt xem ({ref(AI_XEM, "bài ghi lượt xem")}).</p>
+
+<h2>Đọc trang so</h2>
+<ol>
+<li>Đầu trang ghi rõ <strong>Bản cũ</strong> và <strong>Bản mới</strong> (mã, số bản, trạng thái, mã và tên sản phẩm). Hai bản phải khác nhau.</li>
+<li>Khung tóm tắt, ví dụ <em>2 dòng thêm, 1 dòng bỏ, 3 dòng đổi, 10 dòng giữ nguyên</em>, kèm dòng <em>Ô đã đổi: lượng (2), hao hụt % (1)</em>. Hai bản giống hệt thì ghi <em>Hai bản giống hệt nhau, không có dòng nào khác</em>.</li>
+<li>Nếu <strong>đầu phiếu</strong> khác nhau (nơi làm, thùng, tỷ trọng, ghi chú...) thì liệt kê ngay dưới tóm tắt.</li>
+<li>Bảng dòng có cột <strong>Thay đổi</strong> với bốn nhãn: <strong>Thêm</strong> (dòng chỉ có ở bản mới, tô xanh), <strong>Bỏ</strong> (chỉ có ở bản cũ, tô đỏ), <strong>Đổi</strong> (có ở cả hai nhưng khác ô nào đó, tô vàng; ô đổi hiện giá trị cũ gạch ngang rồi giá trị mới) và <strong>Giống</strong>.</li>
+</ol>
+<p>Hai nút phía trên bảng: <strong>Đổi chiều</strong> (hoán đổi bản cũ và bản mới) và ô tick <strong>Ẩn dòng giống</strong> để chỉ còn những dòng có thay đổi.</p>
+<p>Số được so theo giá trị, nên <code>1</code> và <code>1,000000</code> là một (không báo đổi). Ghi chú chỉ khác hoa hay thường vẫn được báo là đổi.</p>
+
+<h2>Trên điện thoại</h2>
+<p>Mỗi dòng là một thẻ, ô đổi hiện giá trị cũ rồi mới. Phía trên có khung tóm tắt như trên máy tính.</p>
+<p>Duyệt xong thì sang {ref(CR820_VONG_DOI, "bài Lên hiệu lực")}.</p>""",
+        },
+        {
+            "title": IN_PHIEU,
+            "icon": "printer",
+            "summary": "In phiếu định mức gửi nơi gia công: chọn tiêu đề, một tầng hay mọi tầng, cột hao hụt",
+            "content": f"""<h2>In phiếu định mức</h2>
+<p>Phiếu định mức là bản giấy gửi nơi gia công hay đưa xuống xưởng: liệt kê vai, mã, tên, lượng, đơn vị, hao hụt, bên lo và ghi chú của từng dòng. <strong>Phiếu không có giá.</strong></p>
+
+<h2>Cách in</h2>
+<ol>
+<li>Mở trang của bản cần in. Bấm nút <strong>In</strong> (biểu tượng máy in; cần quyền in định mức).</li>
+<li>Hộp <strong>In bản ...</strong> hiện ra. Điền:
+<ul>
+<li><strong>Tiêu đề phiếu</strong>: chữ in ở đầu phiếu.</li>
+<li><strong>Phạm vi phiếu</strong>: <strong>Một tầng</strong> (chỉ các dòng của bản này) hoặc <strong>Mọi tầng</strong> (mở cả bán thành phẩm bên trong, tính theo số lượng cần làm; khi chọn thì hiện thêm ô <strong>Số lượng cần làm</strong>).</li>
+<li>Ô tick <strong>In cột hao hụt</strong>.</li>
+</ul></li>
+<li>Bấm <strong>Mở bản in</strong>. Phiếu mở ở <strong>tab mới</strong>, không nằm trong khung ứng dụng; dùng chức năng in của trình duyệt để in hay lưu PDF.</li>
+</ol>
+
+<h2>Điều cần biết</h2>
+<ul>
+<li>Khổ A4 dọc; chọn <strong>Mọi tầng</strong> thì phiếu in ngang cho vừa bảng. Tiêu đề bảng lặp lại khi sang trang.</li>
+<li>Dòng tên pháp lý trên phiếu chỉ hiện nếu người in có quyền xem tên pháp lý; không có thì dòng đó được ẩn.</li>
+<li>Mở phiếu in cũng là xem công thức nên được ghi lượt xem, nhưng trên giấy không có dòng thông báo ({ref(AI_XEM, "bài ghi lượt xem")}).</li>
+<li>Nút <strong>In</strong> không hiện nghĩa là tài khoản chưa có quyền in định mức, xem {ref(CR820_QUYEN, "bài quyền")}.</li>
+</ul>""",
+        },
+        {
+            "title": TINH_VT,
+            "icon": "calculator",
+            "summary": "Nhập số lượng thành phẩm cần làm, xem lượng từng thành phần cần chuẩn bị; một tầng hoặc tận nguyên liệu gốc",
+            "content": f"""<h2>Tính vật tư cần dùng cho một bản định mức</h2>
+<p>Khối <strong>Tính vật tư cần dùng</strong> ở trang một bản (và ở tab <strong>Định mức</strong> của mã) trả lời: <em>muốn làm bao nhiêu thành phẩm thì cần chuẩn bị bao nhiêu từng thứ</em>. Nó thay khối <strong>Bung lượng thử</strong> cũ trong bài {ref(CR820_XEM_DM, "Xem định mức của một mã")}; cách dùng giống nhau.</p>
+
+<h2>Các bước</h2>
+<ol>
+<li>Mở bản cần tính. Trên trang bản có thanh phân đoạn, bấm <strong>Tính vật tư</strong> để nhảy xuống khối này (khối chỉ có khi bản có dòng thành phần).</li>
+<li>Nhập <strong>Cần làm</strong>: số thành phẩm (đơn vị ghi cạnh nhãn). Phải lớn hơn 0 và tối đa 1.000.000.000, nếu không ô báo đỏ <em>Số lượng phải lớn hơn 0 và tối đa 1.000.000.000</em>.</li>
+<li>Chọn <strong>Phạm vi tính</strong>: <strong>Thành phần trực tiếp</strong> (chỉ các dòng của bản này) hoặc <strong>Tính tới nguyên liệu gốc</strong> (mở cả bán thành phẩm bên trong).</li>
+<li>Bấm <strong>Tính</strong>. Kết quả hiện ở mục <strong>Cần chuẩn bị cho N</strong>.</li>
+</ol>
+
+<h2>Đọc kết quả</h2>
+<p>Bảng có các cột <strong>Tầng</strong>, <strong>Mã cha</strong>, <strong>Mã thành phần</strong>, <strong>Lượng</strong>, <strong>Bên lo</strong>, <strong>Cảnh báo</strong> (số cảnh báo của dòng; câu đầy đủ ở khung <strong>Cảnh báo khi tính</strong> phía trên bảng). Bản không có thành phần nào thì báo <em>Bản này không có thành phần nào để tính</em>. Ở điện thoại mỗi dòng là một thẻ.</p>
+<ul>
+<li>Phép tính chỉ để xem thử, <strong>không ghi gì</strong> vào định mức.</li>
+<li>Bấm <strong>Tính</strong> được tính là xem công thức ({ref(AI_XEM, "bài ghi lượt xem")}).</li>
+<li>Tính xong, nút <strong>Thao tác khác ▸ Xuất Excel</strong> (người có quyền xuất) tải tệp theo đúng kết quả vừa tính: tính <em>tới nguyên liệu gốc</em> thì tệp nhiều tầng, chưa tính thì tệp một tầng.</li>
+</ul>""",
+        },
+        {
+            "title": AI_XEM,
+            "icon": "eye",
+            "summary": "Dòng thông báo khi mở công thức; khối Ai đã xem bản này dành cho người có quyền duyệt; cách đọc số đo",
+            "content": f"""<h2>Ai đã xem bản định mức này và dòng ghi nhận lượt xem công thức</h2>
+<p>Công thức định mức là bí mật của công ty, nên hệ thống ghi lại ai mở công thức. Bài này nói hai chỗ bạn sẽ thấy trên màn. Nội dung đầy đủ về cách ghi, thời gian giữ, công tắc tắt bật nằm ở {ref(CR820_THOI_GIAN, "bài Hệ thống ghi thời gian bạn xem công thức định mức")}.</p>
+
+<h2>1. Dòng ghi nhận lượt xem (ai cũng thấy)</h2>
+<p>Khi bạn mở một bản có nguyên liệu hoặc phụ gia, dưới đầu phiếu hiện dòng <em>Lượt xem công thức của bạn được ghi lại (giờ mở, thời gian xem)</em>. Bấm <strong>Chi tiết</strong> để đọc lời giải thích đầy đủ, <strong>Thu gọn</strong> để đóng. Dòng này hiện ở trang bản và ở tab <strong>Định mức</strong> của mã. Không có dòng này nghĩa là bản không có công thức nhạy cảm hoặc công tắc ghi đang tắt.</p>
+<p>Hệ thống không ghi bạn xem dòng nào, không chụp màn hình, không ghi nội dung bạn gõ. Số liệu không dùng để chấm năng suất.</p>
+
+<h2>2. Khối Ai đã xem bản này (chỉ người có quyền duyệt định mức)</h2>
+<p>Ở trang bản, người có quyền duyệt định mức thấy thêm khối gập <strong>Ai đã xem bản này</strong> (trên thanh phân đoạn là <strong>Ai đã xem</strong>). Bấm tên khối để mở; chưa mở thì hệ thống chưa tải số liệu.</p>
+<ul>
+<li>Ô <strong>Kỳ thống kê</strong>: <strong>30 ngày gần nhất</strong>, <strong>90 ngày gần nhất</strong> hoặc <strong>365 ngày gần nhất</strong>; nút tải lại bên cạnh.</li>
+<li>Bốn ô tóm tắt: <strong>Số lượt xem</strong>, <strong>Số người xem</strong>, <strong>Tổng thời gian xem (ước tính)</strong>, <strong>Lần xem gần nhất</strong>.</li>
+<li>Danh sách theo người: số lượt, khoảng thời gian, lần xem cuối, và <em>N lượt không đo được</em> nếu có. Bấm <strong>Chi tiết đo</strong> để xem bốn số kỹ thuật: <strong>Máy chủ ghi nhận</strong> (số duy nhất do máy chủ tự thấy), <strong>Đang mở màn</strong>, <strong>Thao tác thật</strong>, <strong>Phiên dài nhất</strong> (ba số này do trình duyệt khai).</li>
+<li>Chưa ai xem thì ghi <em>Chưa có ai xem bản này trong N ngày gần nhất</em>. Thấy <em>Bạn không có quyền xem số liệu của bản này</em> nghĩa là bản ngoài phạm vi duyệt của bạn.</li>
+</ul>
+<p><strong>Số liệu tham khảo, không phải bằng chứng.</strong> Số đo là cận trên của thời gian hoạt động, 0 phút không có nghĩa là không đọc, và lượt không đo được thường do nhìn qua vai, chụp màn hình hay chép tay. Dùng để hỏi lại người xem, không dùng một mình để kết luận hay xử lý ai.</p>
+
+<h2>3. Trong lịch sử thay đổi</h2>
+<p>Mỗi lần mở công thức còn để lại một dòng <em>Xem công thức</em> trong tab <strong>Lịch sử thay đổi</strong>, ẩn sẵn: bật công tắc <strong>Hiện lượt xem công thức</strong> để thấy. Xem {ref(CR820_LICH_SU, "bài lịch sử")}. Màn Giá nguyên vật liệu đọc định mức chung nhưng <strong>không</strong> ghi lượt xem công thức.</p>""",
+        },
+        {
+            "title": PL_TEN,
+            "icon": "scale",
+            "summary": "Màn Tên pháp lý: thêm tên, hồ sơ, bên, phạm vi, giấy tờ, bản quét, gia hạn, ngưng và xóa",
+            "content": f"""<h2>Tên pháp lý: hồ sơ, giấy tờ và gia hạn</h2>
+<p>Mỗi mã sản phẩm gắn với một <strong>tên pháp lý</strong> (tên theo hồ sơ công bố). Mỗi tên có một hay nhiều <strong>hồ sơ</strong>; mỗi hồ sơ có <strong>các bên</strong>, <strong>phạm vi áp dụng</strong> và <strong>giấy tờ</strong> (có hạn). Màn này thay cho sheet pháp lý sản phẩm.</p>
+
+<h2>1. Danh sách tên</h2>
+<p>Vào <strong>Sản xuất ▸ Danh mục ▸ Tên pháp lý</strong> (cần quyền xem tên pháp lý). Tab <strong>Tên pháp lý</strong> có các cột <strong>Mã</strong>, <strong>Tên pháp lý</strong>, <strong>Loại</strong>, <strong>Hoạt chất</strong>, <strong>Hồ sơ</strong>, <strong>Mã đang gắn</strong>, <strong>Đang dùng</strong>. Tìm bằng ô <strong>Tìm mã, tên, hoạt chất…</strong>; lọc <strong>Loại tên</strong> và <strong>Đang dùng</strong>; bấm tiêu đề cột để xếp. Nút <strong>Xuất Excel</strong> tải đúng bộ lọc đang xem. Bấm một dòng để mở trang của tên.</p>
+<p>Thêm tên: bấm <strong>Thêm tên</strong> (cần quyền tạo). Hộp <strong>Thêm tên pháp lý</strong>: <strong>Tên pháp lý</strong> (bắt buộc), <strong>Mã</strong> (trống thì tự sinh), <strong>Loại</strong>, <strong>Hoạt chất</strong>, <strong>Ghi chú</strong>, rồi <strong>Tạo tên</strong>. Hồ sơ và giấy tờ thêm ở trang của tên sau khi tạo.</p>
+
+<h2>2. Trang một tên</h2>
+<p>Đầu trang: nút <strong>Sửa</strong>, <strong>Ngưng</strong> / <strong>Dùng lại</strong>, <strong>Xóa</strong> (mỗi nút theo quyền sửa hoặc xóa). Đổi tên sẽ đổi luôn chữ tên pháp lý của mọi mã đang gắn. Ngưng thì tên không còn xuất hiện trong ô chọn tên mới nhưng mã đang gắn vẫn giữ. Xóa kéo theo mọi hồ sơ và giấy tờ (kèm bản quét), không hoàn tác được; tên còn mã đang gắn thì hệ thống không cho xóa.</p>
+<p>Ba tab: <strong>Hồ sơ</strong>, <strong>Mã đang gắn</strong> (bảng mã, nút <strong>Gắn thêm mã</strong>: gõ từ 2 ký tự để tìm, chọn nhiều mã rồi bấm <strong>Gắn N mã</strong>; mã đang mang tên khác sẽ chuyển sang tên này), <strong>Lịch sử</strong>.</p>
+
+<h2>3. Hồ sơ, bên, phạm vi</h2>
+<ol>
+<li>Tab <strong>Hồ sơ</strong>, bấm <strong>Thêm hồ sơ</strong> (cần quyền tạo). Hộp có: <strong>Tình trạng kinh doanh</strong>, <strong>Hình thức sở hữu</strong>, <strong>Cách có hàng</strong>, <strong>Công ty nhận hóa đơn</strong>, <strong>Đường dẫn hồ sơ</strong> (phải bắt đầu bằng http:// hoặc https://).</li>
+<li>Thẻ hồ sơ có <strong>Sửa hồ sơ</strong> và ba khối: <strong>Các bên</strong> (nút <strong>Sửa các bên</strong>: chủ sở hữu, bên cho thuê, bên nhận thuê tên, nơi gia công...; bỏ một dòng là xóa bên đó), <strong>Phạm vi áp dụng</strong> (nút <strong>Sửa phạm vi</strong>: chỉ áp dụng cho những thương hiệu, công ty, nơi gia công, mã liệt kê; để trống hiện <em>Không giới hạn</em>, nghĩa là áp dụng mọi mã mang tên này), và <strong>Giấy tờ</strong>.</li>
+</ol>
+
+<h2>4. Giấy tờ và bản quét</h2>
+<p>Trong khối <strong>Giấy tờ</strong> bấm <strong>Thêm giấy</strong>. Các ô: <strong>Loại giấy</strong>, <strong>Số giấy</strong>, <strong>Ngày cấp</strong>, <strong>Hiệu lực từ</strong>, <strong>Hiệu lực đến</strong>, <strong>Vô hạn (không có ngày hết hạn)</strong>, <strong>Đang gia hạn (hết hạn nhưng đã nộp hồ sơ gia hạn)</strong> kèm <strong>Ghi chú gia hạn</strong>, <strong>Nơi gia công liên quan</strong>, <strong>Ghi chú</strong>. Giấy vừa thêm tự mở ngăn <strong>Bản quét</strong> để tải ảnh hay PDF lên; bản quét tải qua đường riêng tư, không lộ địa chỉ kho.</p>
+<p>Menu ba chấm ở cuối dòng giấy: <strong>Bản quét</strong>, <strong>Sửa</strong>, <strong>Gia hạn</strong>, ngưng hoặc dùng lại, xóa. Ô <strong>Hiện giấy đã ngưng</strong> bật để thấy cả giấy đã ngưng. Giấy ngưng thì không còn tính vào tình trạng hạn và không được nhắc hạn (bản quét vẫn giữ).</p>
+
+<h2>5. Gia hạn giấy (hai bước)</h2>
+<ol>
+<li>Ở dòng giấy cũ, chọn <strong>Gia hạn</strong>. Hộp <strong>Gia hạn giấy</strong> hiện thông tin giấy cũ; điền thông tin <strong>giấy mới</strong> (số giấy, ngày hiệu lực mới...).</li>
+<li>Bấm <strong>Lưu giấy mới, ngưng giấy cũ</strong>. Cùng một lúc giấy mới được tạo và giấy cũ chuyển sang <strong>Ngưng</strong>. Báo <em>Đã gia hạn: giấy mới đã lưu, giấy cũ đã ngưng</em>.</li>
+<li>Hộp <strong>Bản quét của giấy mới</strong> hiện ra: tải bản quét ngay, hoặc để sau ở nút <strong>Bản quét</strong> trên dòng giấy. Bản quét của giấy cũ vẫn ở giấy cũ.</li>
+</ol>
+<p>Gia hạn cần cả quyền tạo lẫn quyền sửa (vì giấy cũ bị ngưng); thiếu quyền sửa thì menu ghi <em>Gia hạn (cần thêm quyền sửa vì giấy cũ sẽ ngưng)</em>.</p>
+<p>Theo dõi giấy sắp hết hạn: {ref(PL_HET_HAN, "bài tiếp theo")}. Xem pháp lý ngay trên trang mã: {ref(PL_TAB, "bài tab Pháp lý")}.</p>""",
+        },
+        {
+            "title": PL_HET_HAN,
+            "icon": "hourglass",
+            "summary": "Tab Giấy sắp hết hạn: lọc theo số ngày, tình trạng, loại giấy; bấm dòng mở hồ sơ",
+            "content": f"""<h2>Giấy pháp lý sắp hết hạn</h2>
+<p>Tab <strong>Giấy sắp hết hạn</strong> của màn <strong>Tên pháp lý</strong> liệt kê mọi giấy tờ cần chú ý, thay cho cột cảnh báo bằng công thức của sheet cũ. Hạn do máy tính, bạn không phải tự tính.</p>
+
+<h2>Cách dùng</h2>
+<ol>
+<li>Vào <strong>Sản xuất ▸ Danh mục ▸ Tên pháp lý</strong>, bấm tab <strong>Giấy sắp hết hạn</strong>.</li>
+<li>Chọn <strong>Trong số ngày</strong>: <strong>Theo cấu hình hệ thống</strong> (mặc định) hay <strong>Trong N ngày</strong>.</li>
+<li>Chọn <strong>Loại giấy</strong> (hoặc <strong>Mọi loại giấy</strong>). Bật <strong>Chỉ hồ sơ đang kinh doanh</strong> để bỏ hồ sơ không còn kinh doanh.</li>
+<li>Dải <strong>Tình trạng</strong> chọn nhiều: <strong>Sắp hết hạn</strong>, <strong>Hết hạn</strong>, <strong>Đang gia hạn</strong>, <strong>Thiếu ngày</strong>. Không chọn nhãn nào thì mặc định hiện sắp hết hạn, đang gia hạn và hết hạn.</li>
+</ol>
+<p>Các cột: <strong>Tên pháp lý / hồ sơ</strong>, <strong>Loại giấy</strong>, <strong>Số giấy</strong>, <strong>Ngày hết hạn</strong>, <strong>Còn lại</strong>, <strong>Tình trạng</strong>, <strong>Ghi chú gia hạn</strong>, <strong>Mã bị ảnh hưởng</strong> (số mã đang dùng tên này). <strong>Bấm một dòng</strong> để mở đúng hồ sơ trong trang của tên, giấy đó được tô nổi. Bảng phân trang tại máy chủ.</p>
+<p>Màn <strong>Hạn giấy tờ nơi gia công</strong> trong cùng menu là màn khác (giấy phép của nơi gia công), không bị đổi.</p>
+<p>Cách ghi gia hạn: {ref(PL_TEN, "bài Tên pháp lý")}.</p>""",
+        },
+        {
+            "title": PL_TAB,
+            "icon": "shield-check",
+            "summary": "Gắn tên pháp lý cho mã, hai nhãn pháp lý khác nguồn, đổi trạng thái pháp lý; tab Tệp đính kèm",
+            "content": f"""<h2>Tab Pháp lý và tab Tệp đính kèm trên trang mã</h2>
+<p>Ở trang chi tiết một mã (<strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong>, bấm vào mã) có hai tab liên quan đến giấy tờ.</p>
+
+<h2>1. Tab Pháp lý</h2>
+<p>Cần quyền xem tên pháp lý. Tab cho biết mã này gắn tên pháp lý nào và tình trạng giấy tờ ra sao.</p>
+<ul>
+<li><strong>Tên pháp lý</strong>: bấm tên để mở trang của tên. Chưa gắn thì ghi <em>Chưa gắn tên pháp lý</em> (kèm chữ trên mã nếu có). Nút <strong>Gắn tên</strong> (hoặc <strong>Đổi tên</strong>) mở ô chọn tên; nút <strong>Bỏ tên</strong> hỏi lại rồi gỡ tên khỏi mã (chữ tên pháp lý cũ vẫn giữ trên mã, chỉ là ô chữ).</li>
+<li><strong>Hồ sơ của tên này</strong>: từng hồ sơ kèm nhãn hạn; hồ sơ không áp dụng cho mã này (loại bởi phạm vi) được ghi rõ.</li>
+</ul>
+
+<h2>2. Hai nhãn pháp lý, khác nguồn, đừng nhầm</h2>
+<table>
+<thead><tr><th>Nhãn</th><th>Ai đặt</th><th>Đổi khi nào</th></tr></thead>
+<tbody>
+<tr><td><strong>Tình trạng giấy tờ (máy tính)</strong></td><td>Máy tự suy ra từ tên pháp lý và các giấy còn hạn của mã</td><td>Tự đổi khi giấy hết hạn hoặc được gia hạn; kèm câu cảnh báo nếu có</td></tr>
+<tr><td><strong>Trạng thái pháp lý (người phụ trách đặt)</strong></td><td>Người phụ trách tự đặt tay</td><td>Chỉ đổi khi có người bấm <strong>Đổi trạng thái pháp lý</strong>; có ghi nhật ký</td></tr>
+</tbody>
+</table>
+<p>Hai nhãn có thể khác nhau: ví dụ mã có giấy hết hạn nhưng người phụ trách chưa đổi nhãn tay. <strong>Không nhãn nào thắng nhãn nào.</strong> Danh sách mã có hai chỗ: cột <strong>Pháp lý</strong> (nhãn máy tính từ giấy tờ) và bộ lọc <strong>Trạng thái pháp lý (người phụ trách đặt)</strong> (nhãn tay); lọc theo nhãn tay có thể bỏ sót mã có giấy hết hạn.</p>
+<p>Đổi nhãn tay: bấm <strong>Đổi trạng thái pháp lý</strong> (cần quyền sửa tên pháp lý), chọn <strong>Trạng thái pháp lý (người phụ trách đặt)</strong>, ghi <strong>Ghi chú</strong> (bắt buộc khi chuyển sang trạng thái xấu hơn), bấm <strong>Đổi trạng thái</strong>.</p>
+
+<h2>3. Tab Tệp đính kèm</h2>
+<p>Có hai thẻ: <strong>Tệp thiết kế (file in, bản duyệt mẫu)</strong> và <strong>Tệp chứng nhận</strong>. Ai xem được mã thì xem và tải được tệp; tải lên và xóa tệp cần quyền sửa sản phẩm. Tệp được lưu theo mã, không lẫn sang mã khác.</p>
+<p>Quản lý tên pháp lý ở màn riêng: {ref(PL_TEN, "bài Tên pháp lý")}. Ai thấy tab nào: {ref(CR820_QUYEN, "bài quyền")}.</p>""",
+        },
+        {
+            "title": NOI_PHEP,
+            "icon": "factory",
+            "summary": "Tra nơi gia công nào được làm tên pháp lý nào, xem theo nơi hoặc theo tên",
+            "content": f"""<h2>Nơi được phép: nơi gia công nào làm tên pháp lý nào</h2>
+<p>Màn <strong>Sản xuất ▸ Danh mục ▸ Nơi được phép</strong> trả lời hai câu: <em>nơi gia công này được làm những tên pháp lý nào</em> và <em>tên pháp lý này giao cho những nơi gia công nào</em>, theo các hồ sơ đang dùng. <strong>Chỉ để tra cứu, không chặn việc nào.</strong> Vào được khi có quyền xem định mức hoặc xem tên pháp lý.</p>
+
+<h2>Cách dùng</h2>
+<ol>
+<li>Chọn cách xem: nút <strong>Nơi gia công</strong> (nhóm theo nơi) hoặc nút <strong>Tên pháp lý</strong> (nhóm theo tên; nút này chỉ có với người xem được tên pháp lý).</li>
+<li>Lọc: ô <strong>Nơi gia công</strong> (gõ mã hoặc tên), ô <strong>Tên pháp lý</strong>, <strong>Quan hệ</strong>, <strong>Loại tên</strong>, <strong>Hiện trạng hồ sơ</strong>. Nút <strong>Xóa lọc</strong> bỏ hết. Điện thoại xếp các ô lọc hai cột.</li>
+<li>Đọc bảng: <strong>Nơi gia công</strong>, <strong>Tên pháp lý</strong>, <strong>Hồ sơ số</strong> (bấm để mở hồ sơ), <strong>Quan hệ</strong>, <strong>Tình trạng hạn</strong>, <strong>Ghi chú</strong>.</li>
+</ol>
+<p>Khi lọc theo một tên, nếu có hồ sơ <strong>không giới hạn nơi làm</strong> thì màn hiện khối <em>Hồ sơ không giới hạn nơi làm</em>: các hồ sơ đó chưa ghi nơi gia công nào nên nơi nào cũng làm được; bấm <strong>Hồ sơ số N</strong> để mở.</p>
+<p>Phạm vi do hồ sơ quyết định, sửa ở {ref(PL_TEN, "trang Tên pháp lý")} (khối <strong>Phạm vi áp dụng</strong>).</p>""",
+        },
+        {
+            "title": DS_SP,
+            "icon": "table",
+            "summary": "Lọc theo loại mã, định mức; hai cột Có định mức và Pháp lý; thẻ trên điện thoại; Xuất Excel; hộp Thêm sản phẩm",
+            "content": f"""<h2>Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm</h2>
+<p>Màn <strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong> hiện đủ <strong>sáu loại mã</strong>, kể cả thành phẩm và bán thành phẩm (trước đây bị giấu). Bấm một dòng để mở trang chi tiết của mã.</p>
+
+<h2>1. Tìm và lọc</h2>
+<ul>
+<li>Ô tìm <strong>Tìm theo mã, tên, mã HH…</strong>.</li>
+<li>Các bộ lọc nhanh: <strong>Loại mã</strong>, <strong>Trạng thái</strong>, <strong>Định mức</strong> (<em>Đã có định mức</em> hoặc <em>Chưa có định mức</em>: mã có ít nhất một bản định mức đang hiệu lực), <strong>Thương hiệu</strong>, <strong>Phân loại</strong>, kèm bộ lọc nâng cao.</li>
+<li>Cột mới: <strong>Có định mức</strong> (dấu tích) và <strong>Pháp lý</strong> (nhãn tình trạng giấy tờ máy tính; để trống nếu bạn không có quyền xem tên pháp lý). Hai cột này không bật xếp. Nhãn pháp lý máy tính khác nhãn do người phụ trách đặt, xem {ref(PL_TAB, "bài tab Pháp lý")}.</li>
+</ul>
+
+<h2>2. Xuất Excel</h2>
+<p>Nút <strong>Xuất Excel</strong> (cần quyền xuất sản phẩm) tải tệp đúng <strong>bộ lọc và thứ tự đang xem</strong>, tối đa 5.000 dòng, đủ loại mã; cột <strong>Pháp lý</strong> trong tệp chỉ có khi bạn xem được tên pháp lý. Cùng kiểu nút này có ở màn <strong>Định mức</strong> ({ref(DS_DM, "bài màn Định mức")}) và màn <strong>Mã nhà cung cấp</strong> ({ref(CR820_MA_NCC, "bài màn Mã nhà cung cấp")}): đó là ba nút Xuất Excel của phần Sản phẩm (danh sách mã, danh sách bản định mức, danh sách cặp mã nhà cung cấp); màn <strong>Tên pháp lý</strong> có nút Xuất Excel riêng. Quá 5.000 dòng thì hệ thống báo nguyên câu, hãy lọc hẹp lại. Điện thoại: nút gọn thành biểu tượng.</p>
+
+<h2>3. Thêm sản phẩm</h2>
+<p>Bấm <strong>Thêm sản phẩm</strong> (trên điện thoại là nút <strong>Thêm</strong>). Hộp <strong>Thêm sản phẩm</strong> có các ô: <strong>Mã hàng</strong> (định danh duy nhất, không sửa được sau khi tạo), <strong>Tên hàng</strong>, <strong>Tên trên hóa đơn</strong>, <strong>Tên pháp lý</strong>, <strong>Phân loại</strong>, <strong>Đơn vị tính</strong>, <strong>Mã HH (thành phẩm)</strong>, <strong>Tên Sản phẩm (HH)</strong>, <strong>Thông số kỹ thuật</strong>, <strong>Trạng thái hoạt động</strong>. Bấm <strong>Tạo mới</strong>.</p>
+<ul>
+<li>Các ô chọn như <strong>Phân loại</strong> và <strong>Đơn vị tính</strong> có <strong>ô tìm kiếm</strong>: gõ để lọc (gõ không dấu cũng khớp), có nút xóa lựa chọn, rỗng thì ghi <em>Không có kết quả</em>.</li>
+<li><strong>Mã HH (thành phẩm)</strong> và <strong>Tên Sản phẩm (HH)</strong> không bắt buộc, gõ tay, không liên kết tự động với mã nào; chúng đi theo dòng hàng khi chọn mã trong Đơn mua hàng.</li>
+<li>Mã đã gắn tên pháp lý thì đổi ở tab <strong>Pháp lý</strong>, ô <strong>Tên pháp lý</strong> trên biểu mẫu chỉ là chữ.</li>
+<li><strong>Trạng thái hoạt động</strong> chỉ có hai trạng thái: Đang dùng và Ngừng / Ẩn. Ngừng thì mã bị ẩn khỏi ô chọn khi tạo đơn, dữ liệu cũ giữ nguyên.</li>
+</ul>
+
+<h2>4. Trên điện thoại</h2>
+<p>Danh sách hiện <strong>thẻ</strong> thay bảng nhiều cột: mã in đậm kèm trạng thái, tên, các nhãn loại mã, phân loại, thương hiệu, hai nhãn nhỏ định mức và pháp lý; mục nào trống thì bỏ. Chạm thẻ để mở trang chi tiết. Thanh công cụ có ô tìm, nút <strong>Thêm</strong>, nút <strong>Bộ lọc</strong> (kèm số bộ lọc đang bật), nút sắp xếp và đổi chiều; các bộ lọc đang bật hiện thành dải nhãn, bỏ từng nhãn hoặc bấm <strong>Xóa lọc</strong>. Các tab bảng ở trang chi tiết (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp, Định mức, Pháp lý) cũng hiện dạng thẻ.</p>""",
+        },
+        {
+            "title": LOI,
+            "icon": "circle-alert",
+            "summary": "Bảng hiện tượng, nghĩa là và cách làm cho các lỗi hay gặp ở định mức, pháp lý và xuất Excel",
+            "content": f"""<h2>Lỗi thường gặp khi lập định mức và khai pháp lý</h2>
+<table>
+<thead><tr><th>Hiện tượng</th><th>Nghĩa là</th><th>Làm gì</th></tr></thead>
+<tbody>
+<tr><td>Không có nút <strong>Sửa</strong> ở bản</td><td>Bản không còn Nháp hay Chờ duyệt, hoặc bạn chưa có quyền sửa định mức.</td><td>Bản <strong>Hiệu lực</strong> thì bấm <strong>Lập bản sửa</strong> ({ref(BAN_SUA, "bài lập bản sửa")}).</td></tr>
+<tr><td>Không có nút <strong>Lập bản mới</strong> hay <strong>Lập bản sửa</strong></td><td>Chưa có quyền lập định mức.</td><td>Nhờ quản trị gán vai, xem {ref(CR820_QUYEN, "bài quyền")}.</td></tr>
+<tr><td>Thanh lưu báo <em>Còn N ô nhập sai</em>, nút <strong>Lưu</strong> tắt</td><td>Có ô số quá trần số lẻ, lượng bằng 0, hao hụt quá 100%...</td><td>Bấm <strong>Đến ô sai</strong>, sửa theo dòng báo đỏ ({ref(GO_SO, "bài gõ số")}).</td></tr>
+<tr><td>Ô số báo vàng <em>Dấu chấm là dấu thập phân</em></td><td>Bạn gõ kiểu <code>1.000</code> nhưng ô hiểu là một.</td><td>Gõ <code>1000</code>.</td></tr>
+<tr><td>Hộp <strong>Chưa lưu được</strong> liệt kê lỗi theo dòng</td><td>Máy chủ từ chối một số dòng (thiếu mã hoặc mô tả, vòng lặp định mức...).</td><td>Sửa đúng dòng, bấm <strong>Lưu</strong> lại; dòng đang gõ không mất.</td></tr>
+<tr><td>Hộp <strong>Nháp đã bị sửa</strong></td><td>Người khác vừa lưu bản nháp này.</td><td><strong>Mở lại bản mới</strong> hoặc <strong>Giữ bản đang gõ</strong> ({ref(LAP_BAN, "bài lập bản")}).</td></tr>
+<tr><td>Báo <em>Đang có người sửa định mức, thử lại sau ít giây</em></td><td>Hai thao tác ghi cùng lúc.</td><td>Chờ vài giây rồi bấm lại.</td></tr>
+<tr><td>Không thấy tab <strong>Pháp lý</strong>, <strong>Thuộc định mức</strong>, nút <strong>In</strong></td><td>Thiếu quyền xem tên pháp lý, xem định mức, in định mức.</td><td>Xem {ref(CR820_QUYEN, "bài quyền")}.</td></tr>
+<tr><td>Cột <strong>Pháp lý</strong> ở danh sách mã để trống</td><td>Bạn chưa có quyền xem tên pháp lý (hoặc mã chưa gắn tên).</td><td>Không phải lỗi; nhờ quản trị cấp quyền nếu cần.</td></tr>
+<tr><td>Hai nhãn pháp lý của một mã khác nhau</td><td>Một nhãn máy tính từ giấy tờ, một nhãn người đặt tay.</td><td>Xem {ref(PL_TAB, "bài tab Pháp lý")}; đổi nhãn tay bằng <strong>Đổi trạng thái pháp lý</strong>.</td></tr>
+<tr><td><strong>Xuất Excel</strong> báo quá số dòng</td><td>Kết quả lọc nhiều hơn 5.000 dòng.</td><td>Lọc hẹp lại rồi xuất.</td></tr>
+<tr><td>Không thấy nút <strong>Xuất Excel</strong></td><td>Thiếu quyền xuất của màn đó (xuất định mức, xuất sản phẩm...).</td><td>Nhờ quản trị cấp quyền.</td></tr>
+<tr><td>Báo lỗi 403, <em>không có quyền</em></td><td>Việc bạn bấm cần quyền mà tài khoản chưa có (hoặc quyền vừa bị rút).</td><td>Đăng nhập lại; nhờ quản trị gán quyền.</td></tr>
+</tbody>
+</table>
+<p>Quay lại {ref(ROOT_TITLE, "trang đầu phần Sản phẩm: lập định mức, tên pháp lý và tra cứu")}.</p>""",
+        },
+])
+
+
+def collect_descendants(db, root_id):
+    """Trả [(id, độ sâu)] của cả cây, gồm chính gốc."""
+    found = [(root_id, 0)]
+    frontier = [(root_id, 0)]
+    while frontier:
+        nid, depth = frontier.pop()
+        for (cid,) in db.query(HelpArticle.id).filter(HelpArticle.parent_id == nid).all():
+            found.append((cid, depth + 1))
+            frontier.append((cid, depth + 1))
+    return found
+
+
+def delete_subtree(db, root_id):
+    nodes = collect_descendants(db, root_id)
+    #  Xóa RAW theo thứ tự sâu-trước: FK tự tham chiếu parent_id KHÔNG cascade.
+    for nid, _ in sorted(nodes, key=lambda x: x[1], reverse=True):
+        db.execute(text("DELETE FROM tab_help_home_item WHERE article_id = :id"), {"id": nid})
+        db.execute(text("DELETE FROM tab_help_article WHERE id = :id"), {"id": nid})
+    db.flush()
+    return len(nodes)
+
+
+def insert_node(db, node, parent_id, order):
+    art = HelpArticle(
+        parent_id=parent_id,
+        title=node["title"],
+        content=node.get("content", ""),
+        summary=node.get("summary"),
+        icon=node.get("icon"),
+        sort_order=order,
+    )
+    db.add(art)
+    db.flush()
+    count = 1
+    for i, child in enumerate(node.get("children", [])):
+        child_count, _ = insert_node(db, child, art.id, i)
+        count += child_count
+    return count, art.id
+
+
+def attach_home_card(db, article_id):
+    """Gắn thẻ phân hệ vào khung "Các Phân hệ" trang chủ nếu chưa có."""
+    section = db.query(HelpHomeSection).filter(HelpHomeSection.key == "categories").first()
+    if section is None:
+        print("Không thấy khung categories — bỏ qua gắn thẻ trang chủ.")
+        return
+    existing = (
+        db.query(HelpHomeItem)
+        .filter(HelpHomeItem.section_id == section.id, HelpHomeItem.article_id == article_id)
+        .first()
+    )
+    if existing is not None:
+        return
+    max_order = (
+        db.query(HelpHomeItem.sort_order)
+        .filter(HelpHomeItem.section_id == section.id)
+        .order_by(HelpHomeItem.sort_order.desc())
+        .first()
+    )
+    next_order = (max_order[0] + 1) if max_order and max_order[0] is not None else 0
+    db.add(HelpHomeItem(section_id=section.id, article_id=article_id, sort_order=next_order))
+    print(f"Đã gắn thẻ phân hệ vào trang chủ (sort_order={next_order}).")
+
+
+def iter_titles(node):
+    yield node["title"]
+    for child in node.get("children", []):
+        yield from iter_titles(child)
+
+
+def check_unique_titles(db):
+    """Chặn trước khi ghi: tiêu đề (hay slug) của cây này không được trùng bài nào NGOÀI cây cũ của chính nó."""
+    mine = list(iter_titles(TREE))
+    slugs = [slugify(t) for t in mine]
+    if len(set(slugs)) != len(slugs):
+        raise SystemExit("Hai bài trong cây này trùng slug với nhau.")
+    old = (
+        db.query(HelpArticle.id)
+        .filter(HelpArticle.title == ROOT_TITLE, HelpArticle.parent_id.is_(None))
+        .first()
+    )
+    own_ids = {nid for nid, _ in collect_descendants(db, old[0])} if old else set()
+    clash = []
+    for art_id, title in db.query(HelpArticle.id, HelpArticle.title).all():
+        if art_id not in own_ids and slugify(title) in set(slugs):
+            clash.append(title)
+    if clash:
+        raise SystemExit("Trùng tiêu đề / slug với bài đang có: " + "; ".join(sorted(set(clash))))
+
+
+def main():
+    dry_run = "--dry-run" in sys.argv[1:]
+    db = SessionLocal()
+    try:
+        check_unique_titles(db)
+        if dry_run:
+            print(f"--dry-run: tiêu đề không trùng, cây có {len(list(iter_titles(TREE)))} bài; KHÔNG ghi gì.")
+            return
+        old = (
+            db.query(HelpArticle)
+            .filter(HelpArticle.title == ROOT_TITLE, HelpArticle.parent_id.is_(None))
+            .first()
+        )
+        if old is not None:
+            removed = delete_subtree(db, old.id)
+            print(f"Đã xóa cây cũ: {removed} bài (gốc id={old.id}).")
+
+        max_order = (
+            db.query(HelpArticle.sort_order)
+            .filter(HelpArticle.parent_id.is_(None))
+            .order_by(HelpArticle.sort_order.desc())
+            .first()
+        )
+        next_order = (max_order[0] + 1) if max_order and max_order[0] is not None else 0
+
+        total, root_id = insert_node(db, TREE, None, next_order)
+        attach_home_card(db, root_id)
+        db.commit()
+        print(f"Đã dựng cây Sản phẩm (lập định mức, tên pháp lý và tra cứu): {total} bài (gốc id={root_id}, sort_order={next_order}).")
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    main()

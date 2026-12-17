@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { cn } from '@/shared/utils/cn'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { BOM_PURPOSE, BOM_PURPOSE_CODE } from '@/shared/constants/statuses'
 import { CopyButton } from '@/shared/ui/copy-button'
@@ -27,9 +28,10 @@ interface BomHeaderFormProps {
   disabled: boolean
 }
 
-function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+/** `wide`: ở điện thoại (lưới hai cột) ô chiếm cả hàng; ô ngắn thì xếp đôi để đầu phiếu không dài thành một cột. */
+function Field({ label, children, className, wide }: { label: string; children: React.ReactNode; className?: string; wide?: boolean }) {
   return (
-    <div className={className ?? 'space-y-1'}>
+    <div className={cn('min-w-0', className ?? 'space-y-1', wide && 'max-sm:col-span-2')}>
       <Label>{label}</Label>
       {children}
     </div>
@@ -76,29 +78,29 @@ export function BomHeaderForm({ bom, header, onChange, onInvalid, options, disab
   const tax = header.purpose === BOM_PURPOSE_CODE.TAX
   return (
     <section className="space-y-3 rounded-lg border bg-card p-3 sm:p-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Mã bản">
+      <div className="grid grid-cols-2 gap-x-2.5 gap-y-2.5 sm:gap-3 lg:grid-cols-4">
+        <Field label="Mã bản" wide>
           <div className="flex items-center gap-1"><ReadOnlyValue className="flex-1">{bom.code}</ReadOnlyValue><CopyButton value={bom.code} label="mã bản" /></div>
         </Field>
-        <Field label="Mã sản phẩm" className="space-y-1 lg:col-span-3">
+        <Field label="Mã sản phẩm" className="space-y-1 lg:col-span-3" wide>
           <ReadOnlyValue>
             <Link to={`${appRoutes.production.productDetail(bom.product_id)}?tab=bom`} className="text-primary hover:underline">{bom.product_code} · {bom.product_name}</Link>
           </ReadOnlyValue>
         </Field>
-        <Field label="Làm tại">
+        <Field label="Làm tại" wide>
           {scopeLocked ? <ReadOnlyValue>{bom.processor_name || 'Làm trong nhà'}</ReadOnlyValue> : options.canProcessors ? (
             <SearchSelect ariaLabel="Làm tại" value={header.processor_id ? String(header.processor_id) : ''} options={withCurrent(options.processorOptions, header.processor_id, bom.processor_name)} disabled={disabled} clearable placeholder="Làm trong nhà"
               onChange={(v) => onChange({ processor_id: v === '' ? null : Number(v) })} />
           ) : <NoPermission text={bom.processor_name || 'Làm trong nhà'} />}
         </Field>
-        <Field label="Mục đích">
+        <Field label="Mục đích" wide={tax}>
           {scopeLocked ? <ReadOnlyValue>{bom.purpose_label}</ReadOnlyValue> : (
             <BomOptionSelect ariaLabel="Mục đích" value={header.purpose} options={BOM_PURPOSE} className="h-9" disabled={disabled}
               onChange={(v) => onChange({ purpose: v, company_id: v === BOM_PURPOSE_CODE.TAX ? header.company_id : null })} />
           )}
         </Field>
         {tax && (
-          <Field label="Công ty">
+          <Field label="Công ty" wide>
             {scopeLocked ? <ReadOnlyValue>{bom.company_name || '—'}</ReadOnlyValue> : options.canCompanies ? (
               <SearchSelect ariaLabel="Công ty" value={header.company_id ? String(header.company_id) : ''} options={withCurrent(options.companyOptions, header.company_id, bom.company_name)} disabled={disabled} placeholder="Chọn công ty"
                 onChange={(v) => onChange({ company_id: v === '' ? null : Number(v) })} />
@@ -121,7 +123,7 @@ export function BomHeaderForm({ bom, header, onChange, onInvalid, options, disab
         </Field>
         <Field label="Hiệu lực từ"><DatePicker value={header.valid_from ?? ''} disabled={disabled} onChange={(v) => onChange({ valid_from: v || null })} /></Field>
         <Field label="Hiệu lực đến"><DatePicker value={header.valid_to ?? ''} disabled={disabled} onChange={(v) => onChange({ valid_to: v || null })} /></Field>
-        <Field label="Ghi chú" className="space-y-1 sm:col-span-2 lg:col-span-4">
+        <Field label="Ghi chú" className="space-y-1 col-span-2 lg:col-span-4">
           <Input aria-label="Ghi chú" value={header.note} maxLength={500} disabled={disabled} onChange={(e) => onChange({ note: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
         </Field>
       </div>
