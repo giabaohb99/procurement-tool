@@ -40,8 +40,9 @@ def print_plan(plan: list[dict]) -> None:
 
 def apply_overrides(plan: list[dict], overrides: list[str]) -> None:
     """`--set "MÃ KHO=MÃ MISA"`: kho vật lý mà chủ dự án đã chọn mã (ca nhiều mã khác nhau hay chưa có mã) thì điền đúng mã đó.
-    Kho đã có mã (không nằm trong plan) thì báo, không ghi đè."""
-    by_code = {step["site_code"]: step for step in plan}
+    Bên trái nhận mã kho hoặc tên kho (mã kho mỗi DB một khác: local *Dego Cần Thơ*, dev *DEGOCANTHO*). Kho đã có mã (không nằm
+    trong plan) thì báo, không ghi đè."""
+    by_code = {step["site_name"]: step for step in plan} | {step["site_code"]: step for step in plan}
     for item in overrides:
         site_code, _, misa = item.partition("=")
         site_code, misa = site_code.strip(), misa.strip()

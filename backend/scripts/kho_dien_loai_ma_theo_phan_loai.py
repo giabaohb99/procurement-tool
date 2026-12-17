@@ -39,7 +39,8 @@ ACTOR_ID = 1
 ROLE_BY_GROUP = {
     **{name.casefold(): ItemRole.PACKAGING for name in ("Nhãn", "Nhãn Thùng", "Thùng", "Chai", "Nắp", "Hộp", "Can", "Nhãn Phụ",
                                                         "Bao", "Túi", "ICARE", "NDT", "Cóc", "Xô", "Lon", "Tem", "Seal", "Bồn",
-                                                        "Băng keo", "Vật tư")},
+                                                        "Băng keo", "Vật tư", "Chai Hdpe", "Chai Pet", "Nắp Hdpe",
+                                                        "Nắp Pet")},
     "nl": ItemRole.MATERIAL,
 }
 

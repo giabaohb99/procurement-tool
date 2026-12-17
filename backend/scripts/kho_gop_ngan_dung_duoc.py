@@ -19,6 +19,9 @@ YCMH, phần chênh chưa xử lý; dời mức tối thiểu, gán thủ kho l�
 ngay sau khi kho đó commit, giữa hai dòng `=== GHI VẾT ===`; sau cùng script tự so tổng theo kho vật lý, sổ khớp tồn và chỗ trỏ còn
 sót.
 
+Bước đầu, chạy trước mọi bước khác (17/12/2026): ngăn đang mang loại Dùng được mà tên đúng bằng tên mặc định của ngăn riêng (*Hủy*,
+*Chờ hủy*, *Giữ hộ*, *Lỗi*) được sửa lại đúng loại, để bước gộp không coi đó là ngăn Dùng được thừa.
+
 Bước riêng, chạy trước khi gộp (bản phác duyệt 16/12/2026): kho con loại `SCRAP` có tên đúng bằng chữ mặc định cũ *Hủy* đổi tên
 thành *Chờ hủy*, tên cũ chép vào `alias`; tên người dùng tự đặt giữ nguyên. Một giao dịch, một khối ghi vết (`"site": null`).
 
@@ -390,6 +393,38 @@ def _append_alias(alias: str | None, text: str) -> str | None:
     return joined if len(joined) <= ALIAS_MAX else None
 
 
+#  Tên mặc định của ngăn riêng -> loại đúng. DB dev 17/12/2026 có 8 kho vật lý mà ngăn *Hủy*, *Giữ hộ* bị ghi loại Dùng được (dựng
+#  bằng bản cũ của script ba cấp); để nguyên thì bước gộp coi đó là ngăn Dùng được thừa và đổ hàng hủy vào hàng dùng được.
+KIND_BY_OWN_BIN_NAME = {
+    "hủy": SubWarehouseKind.SCRAP,
+    "chờ hủy": SubWarehouseKind.SCRAP,
+    "giữ hộ": SubWarehouseKind.HELD,
+    "lỗi": SubWarehouseKind.DEFECT,
+}
+
+
+def mislabeled_subs(db, site_ids: set[int]) -> list[tuple[Warehouse, SubWarehouseKind]]:
+    """Ngăn của kho vật lý thường đang mang loại Dùng được mà tên đúng bằng tên mặc định của ngăn riêng (*Hủy*, *Giữ hộ*, *Lỗi*)."""
+    rows = (db.query(Warehouse).filter(Warehouse.level == int(WarehouseLevel.SUB), Warehouse.sub_kind == int(SubWarehouseKind.USABLE),
+                                       Warehouse.parent_id.in_(site_ids)).order_by(Warehouse.id).all()) if site_ids else []
+    out = []
+    for w in rows:
+        kind = KIND_BY_OWN_BIN_NAME.get((w.name or "").strip().casefold())
+        if kind is not None:
+            out.append((w, kind))
+    return out
+
+
+def fix_sub_kinds(db, items: list[tuple[Warehouse, SubWarehouseKind]]) -> dict:
+    """Ghi lại loại đúng cho các ngăn của `mislabeled_subs`. Chưa commit."""
+    trace = {"site": None, "step": "sua_loai_ngan_rieng", "docs": [], "changes": []}
+    for w, kind in items:
+        _change(trace, "tab_warehouse", w.id, "sub_kind", w.sub_kind, int(kind))
+        w.sub_kind, w.updated_by = int(kind), ACTOR_ID
+    db.flush()
+    return trace
+
+
 def scrap_subs_to_rename(db) -> list[Warehouse]:
     """Kho con loại Chờ hủy (`SCRAP`) còn tên mặc định cũ *Hủy* (đúng chữ, bỏ khoảng trắng đầu cuối)."""
     rows = (db.query(Warehouse).filter(Warehouse.level == int(WarehouseLevel.SUB), Warehouse.sub_kind == int(SubWarehouseKind.SCRAP))
@@ -709,6 +744,16 @@ def run(db, apply: bool, site_code: str | None = None) -> int:
     if site_code and not sites:
         print(f"Không thấy kho vật lý thường mã {site_code}")
         return 1
+    #  Sửa loại ngăn riêng bị ghi nhầm TRƯỚC khi lập kế hoạch gộp; chạy thử thì cuối hàm rollback nên không ghi gì.
+    kind_fixes = mislabeled_subs(db, {s.id for s in sites})
+    for w, kind in kind_fixes:
+        print(f"Sửa loại kho con {w.code} \"{w.name}\": Dùng được → {kind.name}")
+    kind_trace = fix_sub_kinds(db, kind_fixes) if kind_fixes else None
+    if apply and kind_trace:
+        db.commit()
+        print(TRACE_MARK)
+        print(json.dumps(kind_trace, ensure_ascii=False, default=str, indent=1))
+        print(TRACE_MARK, flush=True)
     scrap = [w for w in scrap_subs_to_rename(db) if not site_code or w.parent_id in {s.id for s in sites}]
     for w in scrap:
         print(f"Đổi tên kho con {w.code}: \"{w.name}\" → \"Chờ hủy\" (tên cũ vào tên gọi khác)")
@@ -719,7 +764,7 @@ def run(db, apply: bool, site_code: str | None = None) -> int:
     blocked = [p for p in plans if p.blocks]
     print(f"Tổng: {len(sites)} kho vật lý, {len(todo)} kho sẽ gộp, {len(blocked)} kho bị bỏ, "
           f"{sum(len(p.extras) for p in todo)} ngăn thừa, {sum(len(p.moves) for p in todo)} dòng tồn sẽ dời, "
-          f"{len(scrap)} kho con Hủy đổi tên thành Chờ hủy")
+          f"{len(scrap)} kho con Hủy đổi tên thành Chờ hủy, {len(kind_fixes)} ngăn riêng sửa lại loại")
     if not apply:
         db.rollback()
         print("Chỉ in. Thêm --apply để ghi.")

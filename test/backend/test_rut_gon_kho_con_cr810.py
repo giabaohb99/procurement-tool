@@ -657,6 +657,29 @@ def test_script_gop_doi_ten_kho_con_huy_mac_dinh_thanh_cho_huy(env, capsys):
     assert _run(env, capsys)[2] == []                                       # chạy lại: không còn việc
 
 
+def test_script_gop_sua_loai_ngan_huy_giu_ho_bi_ghi_nham_dung_duoc_truoc_khi_gop(env, capsys):
+    """DB dev 17/12: ngăn *Hủy*, *Giữ hộ* mang loại Dùng được. Không sửa trước thì bước gộp đổ hàng hủy vào ngăn giữ."""
+    from app.modules.catalog.model import Warehouse
+    from app.modules.stock.warehouse_admin import _new_sub
+
+    site = env.db.get(Warehouse, env.tm["id"])
+    _new_sub(env.db, site, code="TMHX", name="Hủy", kind=1, sort_order=20, actor_id=0)
+    _new_sub(env.db, site, code="TMGX", name="Giữ hộ", kind=1, sort_order=21, actor_id=0)
+    env.db.commit()
+    _rcv(env, "TMHX", 2)
+    code, out, _ = _run(env, capsys, apply=False)
+    assert "Sửa loại kho con TMHX" in out and "Sửa loại kho con TMGX" in out
+    assert int(_w(env, "TMHX").sub_kind) == 1                               # chạy thử không ghi
+    code, out, trace = _run(env, capsys)
+    assert code == 0, out
+    hx, gx = _w(env, "TMHX"), _w(env, "TMGX")
+    assert (int(hx.sub_kind), int(gx.sub_kind), hx.is_active, gx.is_active) == (5, 4, True, True)
+    assert hx.name == "Chờ hủy"                                             # loại đúng rồi thì đổi tên như ngăn Hủy khác
+    step = next(t for t in trace if t.get("step") == "sua_loai_ngan_rieng")
+    assert {(c["id"], c["old"], c["new"]) for c in step["changes"]} == {(hx.id, 1, 5), (gx.id, 1, 4)}
+    assert all(t.get("site") != "TM" for t in trace)                        # kho TM không có ngăn thừa nào để gộp
+
+
 def test_danh_sach_va_chi_tiet_phieu_tra_loai_kho_con_di_va_den(env, client_as):
     _rcv(env, "TM1", 5)
     doc = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "1"}], warehouse_id=_w(env, "TM1").id, to_warehouse_id=_w(env, "TML").id,
