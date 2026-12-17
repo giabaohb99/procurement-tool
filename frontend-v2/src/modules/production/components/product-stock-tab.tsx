@@ -105,7 +105,7 @@ export function ProductStockTab({ productId }: { productId: number }) {
         }
         toolbarEnd={
           <Button asChild size="sm" variant="outline">
-            <Link to={appRoutes.inventory.stock}>Mở màn Tồn kho</Link>
+            <Link to={appRoutes.inventory.totalStock}>Mở màn Tồn kho</Link>
           </Button>
         }
         //  Khổ điện thoại (thẻ): MỘT hàng gọn thay cho toolbar + toolbarEnd mặc định (duoc-CR-836).
@@ -134,7 +134,7 @@ export function ProductStockTab({ productId }: { productId: number }) {
             refreshing={isFetching}
             actions={
               <Button asChild size="sm" variant="outline" className={PRODUCT_TAB_PRIMARY_BUTTON_CLASS}>
-                <Link to={appRoutes.inventory.stock}>Mở màn Tồn kho</Link>
+                <Link to={appRoutes.inventory.totalStock}>Mở màn Tồn kho</Link>
               </Button>
             }
           />
