@@ -1,4 +1,5 @@
-import { Check, ChevronRight, ImageIcon } from 'lucide-react'
+import { ProductThumbnail } from '../components/product-thumbnail'
+import { Check, ChevronRight } from 'lucide-react'
 
 import { useCrudSourceOptions } from '@/shared/crud/use-crud'
 import { PRODUCT_BIZ_STATUS } from '@/shared/constants/statuses'
@@ -93,11 +94,7 @@ export function ProductListCard({ product }: { product: Product }) {
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-start gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted/60 text-muted-foreground/60">
-            {product.thumbnail_url ? (
-              <img src={product.thumbnail_url} alt="" className="size-full object-cover" />
-            ) : (
-              <ImageIcon className="size-5" aria-hidden />
-            )}
+            <ProductThumbnail product={product} className="size-full" />
           </span>
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex min-w-0 items-center gap-2">

@@ -55,6 +55,8 @@ export interface CrudFormField {
   readonlyOnEdit?: boolean
   /** Chiếm trọn 1 dòng (2 cột) trên form. Dành cho textarea / địa chỉ / ghi chú dài. */
   fullWidth?: boolean
+  /** Giữ ô nhập vừa đúng một cột, kể cả ô số và địa chỉ. */
+  fitColumn?: boolean
   /** Chú thích gợi ý mờ phía dưới ô nhập. */
   hint?: string
   /**
@@ -297,6 +299,8 @@ export interface CrudConfig<T> {
    * nhóm nói bằng từ chuyên môn.
    */
   formSections?: Record<string, string>
+  /** Phân nhóm bằng đường kẻ trong thẻ chung của trang thay vì bọc từng nhóm. */
+  divideFormSections?: boolean
   /** Đường dẫn trang danh sách (vd '/inventory/warehouses'). */
   listRoute?: string
   /** Đường dẫn tới trang chi tiết (vd (id) => `/inventory/warehouses/${id}`). */
@@ -331,6 +335,10 @@ export interface CrudConfig<T> {
   deleteWarning?: string
   /** Tab mở rộng ở trang chi tiết (vd Lịch sử mua hàng, Đơn hàng về kho). */
   tabs?: CrudTab<T>[]
+  /** Nội dung đầu thẻ thông tin của bản ghi đã lưu. */
+  renderFormHeader?: (row: T) => ReactNode
+  renderCreateHeader?: (pending: boolean) => ReactNode
+  afterCreate?: (id: string | number | undefined) => Promise<void>
   /** Khối bổ sung hiển thị dưới form ở trang chi tiết. */
   renderExtra?: (row: T) => ReactNode
   /** Hàm lấy tên bản ghi để hiển thị trong câu hỏi xác nhận Xóa. */

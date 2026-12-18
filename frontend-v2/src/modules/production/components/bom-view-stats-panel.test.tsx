@@ -49,10 +49,10 @@ describe('BomViewStatsPanel', () => {
     expect(screen.getByText(/không phải bằng chứng/)).toBeTruthy()
   })
 
-  it('lượt không đo được là phiên rỗng cộng lượt xem không phiên, hiện thành huy hiệu', () => {
+  it('không hiện huy hiệu cảnh báo dưới tên người xem', () => {
     render(<BomViewStatsPanel bomId={7} />)
     fireEvent.click(screen.getByRole('button', { name: /Ai đã xem bản này/ }))
-    expect(screen.getAllByText('3 lượt không đo được').length).toBe(2)
+    expect(screen.queryAllByText(/lượt không đo được/)).toHaveLength(0)
   })
 
   it('số kỹ thuật nằm trong Chi tiết đo, bấm mới mở, nhãn đời thường', () => {

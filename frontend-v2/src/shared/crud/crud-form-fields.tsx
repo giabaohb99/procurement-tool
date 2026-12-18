@@ -14,6 +14,7 @@ interface CrudFormFieldsProps {
   errors: FieldErrors<CrudRecord>
   watch: UseFormWatch<CrudRecord>
   /** Câu mô tả của từng nhóm, khai ở `CrudConfig.formSections`. */
+  divided?: boolean
   sectionHints?: Record<string, string>
   /** Ô này có bị khóa không — mỗi màn một luật (tạo mới / thiếu quyền / `readonlyOnEdit`). */
   isReadonly: (field: CrudFormField) => boolean
@@ -58,6 +59,7 @@ export function CrudFormFields({
   errors,
   watch,
   sectionHints,
+  divided,
   isReadonly,
 }: CrudFormFieldsProps) {
   //  Theo dõi TOÀN BỘ form: `showWhen` là hàm của người khai config, không khai
@@ -199,14 +201,19 @@ export function CrudFormFields({
         //  riêng đều hợp lý, cái sai chỉ lộ ra khi cộng dồn — nên phải sửa cả ba
         //  chỗ, sửa một chỗ thì không đủ để thấy khác.
         return (
-          <section key={section} className="rounded-lg border bg-card">
-            <header className="border-b bg-muted/30 px-3 py-2.5 sm:px-4">
+          <section
+            key={section}
+            className={divided ? 'border-t pt-5 first:border-0 first:pt-0' : 'rounded-lg border bg-card'}
+          >
+            <header className={divided ? 'mb-4' : 'border-b bg-muted/30 px-3 py-2.5 sm:px-4'}>
               <h3 className="text-sm font-semibold">{section}</h3>
               {sectionHints?.[section] && (
                 <p className="mt-0.5 text-xs text-muted-foreground">{sectionHints[section]}</p>
               )}
             </header>
-            <div className="space-y-4 px-3 py-3.5 sm:px-4 sm:py-4">{renderGroup(group)}</div>
+            <div className={cn('space-y-4', !divided && 'px-3 py-3.5 sm:px-4 sm:py-4')}>
+              {renderGroup(group)}
+            </div>
           </section>
         )
       })}

@@ -124,7 +124,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
     control,
     reset,
     watch,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<Record<string, unknown>>({
     //  ⚠️ Bộ ô dựng theo **bản ghi**, không theo giá trị đang gõ: chỗ này chạy
     //  TRƯỚC khi có form nên chưa có gì để `watch`. Đúng thứ cần — giá trị khởi
@@ -196,6 +196,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
       //  Lùi đưa về danh sách chứ không quay lại form đã gửi.
       if (isCreate) {
         const newId = (saved as CrudRecord | undefined)?.[idKey] as string | number | undefined
+        await config.afterCreate?.(newId)
         navigate(newId && config.detailRoute ? config.detailRoute(newId) : listUrl, {
           replace: true,
         })
@@ -231,8 +232,8 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
     <>
       {item && config.renderDetailActions?.(item, { formDirty: isDirty })}
       {canSave && (
-        <Button type="submit" form="crud-detail-form" disabled={saveMutation.isPending}>
-          {saveMutation.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+        <Button type="submit" form="crud-detail-form" disabled={isSubmitting || saveMutation.isPending}>
+          {isSubmitting || saveMutation.isPending ? <Loader2 className="animate-spin" /> : <Save />}
           {isCreate ? `Tạo ${config.unitLabel}` : 'Lưu'}
         </Button>
       )}
@@ -264,6 +265,8 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
         {/*  Lớp khung NGOÀI CÙNG của ba lớp lồng nhau — xem ghi chú ở
              `crud-form-fields.tsx`. */}
         <Card className="gap-4 p-3 sm:p-5">
+          {isCreate && canSave && config.renderCreateHeader?.(isSubmitting)}
+          {item && config.renderFormHeader?.(item)}
           <CrudFormFields
             fields={config.formFields}
             register={register}
@@ -271,6 +274,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
             errors={errors}
             watch={watch}
             sectionHints={config.formSections}
+            divided={config.divideFormSections}
             //  `readonlyOnEdit` chỉ khóa lúc SỬA — ô "Mã loại nghỉ" phải nhập
             //  được đúng một lần, chính là lần tạo này.
             isReadonly={(field) => !canSave || (!isCreate && Boolean(field.readonlyOnEdit))}

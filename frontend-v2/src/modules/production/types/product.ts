@@ -33,6 +33,7 @@ export type Product = {
   legal_status?: number
   legal_status_label?: string
   thumbnail_url?: string
+  thumbnail_link_id?: number | null
   /** Có ít nhất một bản định mức đang hiệu lực. Chỉ có khi gọi danh sách với `include=bom`. */
   has_active_bom?: boolean
   /** Tình trạng pháp lý TÍNH từ giấy tờ (`PRODUCT_LEGAL_DISPLAY`, chín giá trị) và nhãn. Chỉ có khi `include=legal`; `null` khi người xem thiếu `legal_name.read`. */

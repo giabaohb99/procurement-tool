@@ -125,6 +125,12 @@ export const productionModule: ErpModule = {
       }),
     },
     {
+      path: appRoutes.production.supplierNew,
+      lazy: async () => ({
+        Component: (await import('./pages/supplier-create-page')).SupplierCreatePage,
+      }),
+    },
+    {
       path: `${appRoutes.production.suppliers}/:id`,
       lazy: async () => ({
         Component: (await import('./pages/supplier-detail-page')).SupplierDetailPage,
@@ -134,6 +140,12 @@ export const productionModule: ErpModule = {
       path: appRoutes.production.products,
       lazy: async () => ({
         Component: (await import('./pages/product-list-page')).ProductListPage,
+      }),
+    },
+    {
+      path: appRoutes.production.productNew,
+      lazy: async () => ({
+        Component: (await import('./pages/product-create-page')).ProductCreatePage,
       }),
     },
     {
@@ -218,6 +230,12 @@ export const productionModule: ErpModule = {
       path: appRoutes.production.contracts,
       lazy: async () => ({
         Component: (await import('./pages/contract-list-page')).ContractListPage,
+      }),
+    },
+    {
+      path: appRoutes.production.contractNew,
+      lazy: async () => ({
+        Component: (await import('./pages/contract-create-page')).ContractCreatePage,
       }),
     },
     {

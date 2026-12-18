@@ -61,6 +61,7 @@ export const CONTRACT_CRUD_CONFIG: CrudConfig<Contract> = {
   unitLabel: 'hợp đồng',
   apiPath: '/api/contracts',
   storageKey: 'production.contracts',
+  createRoute: appRoutes.production.contractNew,
   listRoute: appRoutes.production.contracts,
   detailRoute: (id) => appRoutes.production.contractDetail(id),
   searchParam: 'title',

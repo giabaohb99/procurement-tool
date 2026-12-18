@@ -85,6 +85,10 @@ Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `a
 
 ## 2. Dữ liệu vào / ra chính
 
+Danh sách sản phẩm trả thêm `thumbnail_link_id` của ảnh đầu tiên hoặc `null` nếu chưa có ảnh. Giao diện dùng mã này với `GET /api/attachments/{id}/view` khi không đọc được đường dẫn kho.
+
+Phần ảnh trong thẻ Thông tin sản phẩm dùng `GET` và `POST /api/attachments` với `entity=product` và `entity_id` là ID sản phẩm. Khi chọn ảnh đại diện, `PATCH /api/attachments/reorder` đưa mã liên kết được chọn lên đầu `ordered_link_ids`. Gỡ ảnh bằng `DELETE /api/attachments/{id}` với ID liên kết.
+
 - Khóa quyền `legal_name` (PUBLIC ở phạm vi dòng; giấu bằng quyền, chỉ `admin` có sẵn). Chưa có màn: đường API do P4 (yêu cầu sản xuất, thẻ sản phẩm) và P9 (màn pháp lý) gọi.
 - `PUT .../parties`, `PUT .../scopes`: lưu CẢ BỘ theo phần chênh (có `id` thì sửa, không `id` thì thêm, vắng mặt thì xóa); gửi lại y nguyên thì không ghi gì. Tối đa 50 bên, 200 dòng phạm vi. Mỗi dòng phạm vi đúng một trong thương hiệu, công ty, nơi gia công, mã.
 - **Tên đi kèm id (duoc-CR-824, BE-9):** chi tiết tên pháp lý (`GET /api/legal-names/{id}`) và các đường ghi hồ sơ trả thêm `brand_name`, `company_name`, `supplier_name`, `product_code`, `product_name` ở mỗi dòng phạm vi; `company_name`, `supplier_name` ở mỗi bên; `supplier_name` ở mỗi giấy (kể cả thân trả của thêm, sửa giấy). Thiếu tên là chuỗi rỗng. Bốn truy vấn gom cố định bất kể số dòng. Chỉ thêm trường: `/api/legal-documents/expiring` giữ nguyên 18 khóa. Gửi lại thân phạm vi có kèm các trường tên vẫn nhận (trường lạ bị bỏ qua).

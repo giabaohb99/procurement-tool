@@ -129,3 +129,10 @@ describe('PRODUCT_CRUD_CONFIG cột định mức, pháp lý', () => {
     expect(tab?.prefetch).toBeUndefined()
   })
 })
+
+it('đặt ảnh ở đầu thẻ Thông tin và bỏ thẻ ảnh riêng', () => {
+  expect(PRODUCT_CRUD_CONFIG.tabs?.some((tab) => tab.key === 'images')).toBe(false)
+  expect(PRODUCT_CRUD_CONFIG.renderFormHeader?.({ id: 17 } as Product)).toMatchObject({
+    props: { productId: 17 },
+  })
+})

@@ -64,16 +64,16 @@ def list_products(
     # Gắn thumbnail_url = ảnh sort_order nhỏ nhất mỗi SP (batch 1 query/trang, không N+1)
     from app.modules.attachment.model import FileLink, StoredFile
     ids = [r["id"] for r in rows]
-    thumb: dict[int, str] = {}
+    thumb: dict[int, tuple[str, int]] = {}
     if ids:
-        q = (db.query(FileLink.entity_id, StoredFile.url)
+        q = (db.query(FileLink.entity_id, StoredFile.url, FileLink.id)
              .join(StoredFile, StoredFile.id == FileLink.file_id)
              .filter(FileLink.entity == "product", FileLink.entity_id.in_(ids))
              .order_by(FileLink.entity_id, FileLink.sort_order.asc(), FileLink.id.desc()))
-        for eid, url in q:
-            thumb.setdefault(eid, url)   # dòng đầu mỗi SP = ảnh sort_order nhỏ nhất
+        for eid, url, link_id in q:
+            thumb.setdefault(eid, (url, link_id))   # dòng đầu mỗi SP = ảnh sort_order nhỏ nhất
     for r in rows:
-        r["thumbnail_url"] = thumb.get(r["id"], "")
+        r["thumbnail_url"], r["thumbnail_link_id"] = thumb.get(r["id"], ("", None))
     return success({"total": total, "items": rows})
 
 

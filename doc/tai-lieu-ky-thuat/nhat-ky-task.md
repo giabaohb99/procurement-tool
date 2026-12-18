@@ -114,6 +114,78 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-850-sua-pham-vi | Sản xuất: sắp xếp lại hộp Sửa phạm vi áp dụng
+- status: xong
+- date: 2026-12-18
+- pic: NSU231
+- tag: Được
+
+Mỗi dòng có nhãn loại phạm vi và đối tượng tương ứng. Hộp tự chuyển đến dòng mới, giữ nút thao tác ở chân hộp và khóa ghi chú cùng thao tác gỡ đối với dòng chỉ xem.
+
+## duoc-CR-849-sua-cac-ben | Sản xuất: sắp xếp lại hộp Sửa các bên
+- status: xong
+- date: 2026-12-18
+- pic: NSU231
+- tag: Được
+
+Hộp sửa hồ sơ pháp lý chia các ô thành hai cột, dành cả hàng cho ghi chú và gom nút thao tác ở chân hộp. Khi thêm bên, con trỏ chuyển đến ô tên mới. Khi bỏ bên đã lưu, hộp báo số bên sẽ gỡ trước khi lưu.
+
+## duoc-CR-848-bo-canh-bao-luot-xem | Sản xuất: bỏ huy hiệu cảnh báo dưới tên người xem định mức
+- status: xong
+- date: 2026-12-18
+- pic: NSU231
+- tag: Được
+
+Mục Ai đã xem bản này giữ thông tin lượt xem và nút Chi tiết đo, bỏ huy hiệu vàng dưới tên từng người.
+
+## duoc-CR-847-anh-khi-tao-san-pham | Sản xuất: chọn ảnh ngay khi tạo sản phẩm
+- status: xong
+- date: 2026-12-18
+- pic: NSU231
+- tag: Được
+
+Người dùng chọn, xem trước và sắp xếp ảnh ngay trên trang tạo sản phẩm. Khi lưu, hệ thống gắn ảnh vào sản phẩm vừa tạo và cảnh báo nếu tải ảnh hoặc lưu thứ tự chưa thành công.
+
+## duoc-CR-846-trang-tao-san-pham | Sản xuất: tạo sản phẩm trên trang riêng
+- status: xong
+- date: 2026-12-18
+- pic: NSU231
+- tag: Được
+
+Nút Thêm sản phẩm mở trang riêng. Sau khi lưu, người dùng chuyển đến chi tiết sản phẩm để thêm ảnh trong thẻ Thông tin.
+
+## duoc-CR-845-sap-xep-anh-san-pham | Sản xuất: sắp xếp ảnh và hiển thị ảnh đại diện
+- status: xong
+- date: 2026-12-18
+- pic: NSU231
+- tag: Được
+
+Người dùng kéo tay nắm để đổi thứ tự ảnh và dùng nút đỏ trên ảnh để gỡ. Danh sách đọc ảnh đại diện qua mã liên kết khi đường dẫn kho lỗi.
+
+## duoc-CR-844-anh-san-pham | Sản xuất: quản lý ảnh sản phẩm
+- status: xong
+- date: 2026-12-18
+- pic: NSU231
+- tag: Được
+
+Bấm vào cột Ảnh để mở phần ảnh ở đầu thẻ Thông tin. Người có quyền quản lý có thể tải nhiều ảnh, chọn ảnh đại diện và gỡ ảnh sau khi xác nhận.
+
+## duoc-CR-843-trang-tao-hop-dong | Sản xuất: lập hợp đồng trên trang riêng
+- status: xong
+- date: 2026-12-18
+- pic: NSU231
+- tag: Được
+
+Nút Thêm hợp đồng mở trang riêng. Biểu mẫu đặt thông tin hợp đồng, các bên ký kết và thời hạn trong một thẻ. Sau khi tạo, người dùng chuyển đến chi tiết hợp đồng vừa lập.
+
+## duoc-CR-842-trang-tao-nha-cung-cap | Sản xuất: mở trang riêng khi thêm nhà cung cấp
+- status: xong
+- date: 2026-12-18
+- pic: NSU231
+- tag: Được
+
+Nút Thêm nhà cung cấp mở trang riêng với các trường và quyền tạo hiện có. Biểu mẫu nằm trong một thẻ rộng hết trang, dùng đường kẻ phân nhóm và bắt đầu bằng tên pháp lý, tên viết tắt và vai trò cung cấp. Sau thông tin pháp lý và liên hệ là thanh toán và hóa đơn, tài khoản ngân hàng, kiểm tra và đổi trả, cuối cùng là thiết lập giao dịch. Người dùng có thể quay về danh sách hoặc lưu để mở chi tiết nhà cung cấp vừa tạo.
+
 ## duoc-CR-841-tai-lieu-san-pham-p9 | Sản xuất: cập nhật bài hướng dẫn và tài liệu cho phần Sản phẩm sau P9 và các đợt giao diện CR-826 đến 840
 - status: dang-lam
 - date: 2026-12-16

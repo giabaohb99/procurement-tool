@@ -37,7 +37,7 @@ interface CrudFieldProps {
 export function CrudField({ field, register, control, errors, isReadonly }: CrudFieldProps) {
   //  Trong vùng phẳng kiểu ERPNext (`detailLayout: 'flat'`, duoc-CR-716) chú thích thu vào biểu tượng (i) cạnh nhãn.
   const iconHints = useFormSectionContext().hints === 'icon'
-  const isFullWidth = field.fullWidth || field.type === 'textarea'
+  const isFullWidth = !field.fitColumn && (field.fullWidth || field.type === 'textarea')
   //  ⚠️ `getPath`, không phải `errors[field.name]`. react-hook-form dựng cây
   //  lỗi LỒNG theo dấu chấm, nên ô `'extra_fields.so_gp'` có lỗi thì nó nằm ở
   //  `errors.extra_fields.so_gp` — tra bằng khóa trần luôn ra `undefined`. Hậu
@@ -117,7 +117,7 @@ export function CrudField({ field, register, control, errors, isReadonly }: Crud
         <Input
           id={field.name}
           //  Bố cục phẳng (duoc-CR-716) xếp 3 cột đều nhau — ô số rộng hết cột cho thẳng hàng với ô chọn bên cạnh.
-          className={cn(isNumeric && !iconHints && 'max-w-[220px]')}
+          className={cn(isNumeric && !iconHints && !field.fitColumn && 'max-w-[220px]')}
           type={isNumeric ? 'number' : 'text'}
           step={field.type === 'percent' ? '0.1' : undefined}
           placeholder={field.placeholder}

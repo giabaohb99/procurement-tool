@@ -285,6 +285,7 @@ def test_product_thumbnail_reads_only_the_image_kind(fk_db, full):  # noqa: F811
     fk_db.commit()
     item = next(i for i in _ok(full.get("/api/products", params={"search": "THUMB"}))["items"] if i["code"] == "THUMB")
     assert item["thumbnail_url"] == "https://x/photo.png"
+    assert fk_db.get(FileLink, item["thumbnail_link_id"]).file_id == img.id
 
 
 # ── Dây tệp bản quét giấy pháp lý đi theo giấy / hồ sơ / tên ─────────────────────

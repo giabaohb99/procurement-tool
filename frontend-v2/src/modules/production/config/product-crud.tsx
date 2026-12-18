@@ -1,5 +1,8 @@
-import { Boxes, CircleCheck, CircleX, Hash, ImageIcon, Tag } from 'lucide-react'
+import { ProductThumbnail } from '../components/product-thumbnail'
+import { Boxes, CircleCheck, CircleX, Hash, Tag } from 'lucide-react'
 
+import { Link } from 'react-router-dom'
+import { ProductImages } from '../components/product-images'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { ITEM_ROLE, PRODUCT_BIZ_STATUS, PRODUCT_DESIGN_STATUS, PRODUCT_LEGAL_STATUS } from '@/shared/constants/statuses'
 import type { CrudConfig } from '@/shared/crud'
@@ -24,6 +27,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   detailMaxWidth: 'max-w-none',
   //  duoc-CR-831: hộp Thêm / Sửa rộng cho hai cột thoáng; hộp vẫn co theo màn hẹp (`max-w-[calc(100%-2rem)]` của DialogContent).
   dialogMaxWidth: 'sm:max-w-3xl',
+  createRoute: appRoutes.production.productNew,
   listRoute: appRoutes.production.products,
   detailRoute: (id) => appRoutes.production.productDetail(id),
   //  Máy chủ không nhận `item_role` thì chỉ trả loại 0, 1, 2 (giấu 5.390 thành phẩm). Khóa TRẦN nên bộ lọc nâng cao *hoặc* không nối OR vào.
@@ -93,14 +97,17 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       key: 'thumbnail_url',
       header: 'Ảnh',
       width: 60,
-      cell: (p) =>
-        p.thumbnail_url ? (
-          <img src={p.thumbnail_url} alt="" className="size-8 rounded object-cover shadow-xs" />
-        ) : (
-          <div className="flex size-8 items-center justify-center rounded bg-muted/60 text-muted-foreground/60">
-            <ImageIcon className="size-4" />
-          </div>
-        ),
+      cell: (p) => (
+        <Link
+          to={appRoutes.production.productDetail(p.id)}
+          onClick={(event) => event.stopPropagation()}
+          aria-label={`Ảnh sản phẩm ${p.code}`}
+          title="Ảnh sản phẩm"
+          className="inline-flex rounded hover:ring-2 hover:ring-primary"
+        >
+          <ProductThumbnail product={p} className="size-8" />
+        </Link>
+      ),
     },
     {
       key: 'code',
@@ -290,6 +297,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       hint: 'Ngừng dùng sẽ ẩn khỏi ô chọn sản phẩm khi tạo đơn; dữ liệu cũ vẫn giữ nguyên.',
     },
   ],
+  renderFormHeader: (product) => <ProductImages key={product.id} productId={product.id} />,
   tabs: [
     {
       key: 'purchase-history',

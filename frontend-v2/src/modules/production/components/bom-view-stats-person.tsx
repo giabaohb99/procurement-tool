@@ -1,4 +1,4 @@
-import { CircleHelp, TriangleAlert } from 'lucide-react'
+import { CircleHelp } from 'lucide-react'
 import { useState } from 'react'
 
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
@@ -6,7 +6,6 @@ import { cn } from '@/shared/utils/cn'
 import { formatDateTime } from '@/shared/utils/format-date'
 import type { FormulaViewStatsRow } from '../types/formula-view-session'
 import { formatViewDuration } from '../utils/format-view-duration'
-import { SILENT_HINT, silentOf } from './bom-view-stats-silent'
 
 /** Chữ cái đầu của tên (từ cuối, vì tên Việt) cho vòng avatar. */
 const initialOf = (name: string) => (name.trim().split(/\s+/).pop() ?? '?').charAt(0).toUpperCase()
@@ -35,12 +34,11 @@ function Metric({ label, hint, value }: { label: string; hint: string; value: st
 }
 
 /**
- * Một người xem (duoc-CR-836): avatar chữ cái, tên đậm, dòng phụ "N lượt · khoảng X · xem cuối ...", huy hiệu cảnh báo khi có lượt không đo được;
+ * Một người xem (duoc-CR-836): avatar chữ cái, tên đậm, dòng phụ "N lượt · khoảng X · xem cuối ...".
  * bốn số kỹ thuật gom vào *Chi tiết đo*, bấm mới mở, nhãn đời thường kèm nút (i).
  */
 export function BomViewStatsPerson({ row }: { row: FormulaViewStatsRow }) {
   const [open, setOpen] = useState(false)
-  const silent = silentOf(row)
   return (
     <li className="space-y-2 py-2.5">
       <div className="flex items-start gap-2.5">
@@ -52,12 +50,6 @@ export function BomViewStatsPerson({ row }: { row: FormulaViewStatsRow }) {
           <p className="text-xs text-foreground/80">
             {row.sessions} lượt · khoảng {formatViewDuration(row.span_seconds)} · xem cuối {formatDateTime(row.last_viewed_at)}
           </p>
-          {silent > 0 && (
-            <p title={SILENT_HINT} className="mt-1 inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-medium text-foreground">
-              <TriangleAlert className="size-3 text-warning" aria-hidden />
-              {silent} lượt không đo được
-            </p>
-          )}
         </div>
         <button
           type="button"

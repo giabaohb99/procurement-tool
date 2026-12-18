@@ -551,8 +551,10 @@ export const appRoutes = {
     root: '/production',
     /** Danh mục nhà cung cấp / đơn vị vận chuyển — thuộc phân hệ Sản xuất. */
     suppliers: '/production/suppliers',
+    supplierNew: '/production/suppliers/new',
     supplierDetail: (id: number | string) => `/production/suppliers/${id}`,
     /** Danh mục Sản phẩm & Vật tư bao bì. */
+    productNew: '/production/products/new',
     products: '/production/products',
     productDetail: (id: number | string) => `/production/products/${id}`,
     /** Danh mục Đơn vị tính (ĐVT). */
@@ -581,6 +583,7 @@ export const appRoutes = {
     legalNames: '/production/legal-names',
     legalNameDetail: (id: number | string) => `/production/legal-names/${id}`,
     /** Danh mục Hợp đồng. */
+    contractNew: '/production/contracts/new',
     contracts: '/production/contracts',
     contractDetail: (id: number | string) => `/production/contracts/${id}`,
     /** Hạn giấy tờ nơi gia công: hợp đồng gia công và giấy phép (bao-CR-818). */

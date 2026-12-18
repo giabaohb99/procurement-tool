@@ -129,6 +129,12 @@ thay được và báo cáo ở mục 12.
 | SX-SP-53 | Lịch sử thay đổi mã hàng và định mức | Ai sửa gì, khi nào, lý do. | Một phần | Thấp | sau |
 | SX-SP-54 | Chuyển dữ liệu ban đầu từ Google Sheets | Nhập danh mục VTBB, hồ sơ HH, công thức, BĐM hiện có vào ERP một lần, có đối soát. | Một phần | Cao | 1 |
 
+### Ảnh sản phẩm (duoc-CR-844)
+
+Trên trang Thêm sản phẩm, chọn và sắp xếp ảnh trước khi bấm Tạo sản phẩm. Ảnh chỉ được gửi sau khi tạo thành công.
+
+Bấm ảnh hoặc biểu tượng ở cột Ảnh để mở phần ảnh ở đầu thẻ Thông tin của mã đã lưu. Có thể tải nhiều ảnh, chọn ảnh đại diện và xác nhận gỡ từng ảnh. Kéo tay nắm ở góc trái ảnh để đổi thứ tự. Danh sách hiển thị ảnh đứng đầu. Nút đỏ ở góc phải cho phép gỡ ảnh.
+
 ## 3. Kho — 55 tính năng
 
 ERP đã có trọn: 0 · có một phần: 11 · chưa có: 44. Chi tiết ở

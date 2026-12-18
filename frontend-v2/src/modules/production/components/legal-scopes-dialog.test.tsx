@@ -60,6 +60,7 @@ describe('LegalScopesDialog', () => {
   it('a row with a kind but no target is rejected, not dropped silently', async () => {
     wrap(<LegalScopesDialog record={makeRecord({ scopes: [] })} onClose={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: /Thêm dòng phạm vi/ }))
+    expect(screen.getByRole('combobox', { name: 'Loại của dòng 1' })).toHaveFocus()
     fireEvent.click(screen.getByRole('combobox', { name: 'Loại của dòng 1' }))
     fireEvent.click(await screen.findByRole('option', { name: 'Thương hiệu' }))
     fireEvent.click(screen.getByRole('button', { name: 'Lưu phạm vi' }))
@@ -72,6 +73,8 @@ describe('LegalScopesDialog', () => {
     state.setScopes.mockResolvedValue({})
     wrap(<LegalScopesDialog record={makeRecord({ scopes: [scope({ id: 2, brand_id: 3, brand_name: 'Thương hiệu 3' })] })} onClose={vi.fn()} />)
     expect(screen.getByRole('combobox', { name: 'Loại của dòng 1' })).toBeDisabled()
+    expect(screen.getByLabelText('Ghi chú dòng 1')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Bỏ dòng 1' })).toBeNull()
     expect(screen.getByText(/Không đủ quyền đọc danh mục nguồn/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Lưu phạm vi' }))
     await waitFor(() => expect(state.setScopes).toHaveBeenCalledWith(10, [expect.objectContaining({ id: 2, brand_id: 3 })]))

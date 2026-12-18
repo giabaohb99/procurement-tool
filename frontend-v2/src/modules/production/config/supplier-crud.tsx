@@ -49,6 +49,7 @@ export const SUPPLIER_CRUD_CONFIG: CrudConfig<Supplier> = {
   //  Bốn trong năm tab là BẢNG (hợp đồng, công nợ, lịch sử mua hàng, khảo sát).
   detailMaxWidth: 'max-w-none',
   listRoute: appRoutes.production.suppliers,
+  createRoute: appRoutes.production.supplierNew,
   detailRoute: (id) => appRoutes.production.supplierDetail(id),
   // Backend không có tham số `search` cho NCC; whitelist FILTERABLE có `name` nên
   // ô tìm nhanh chạy thẳng vào bộ lọc LIKE của tên pháp lý.
@@ -263,6 +264,7 @@ export const SUPPLIER_CRUD_CONFIG: CrudConfig<Supplier> = {
     },
     {
       name: 'vat',
+      fitColumn: true,
       label: 'VAT mặc định',
       type: 'percent',
       // Khai theo DẠNG LƯU: 0.08 = 8%. Form tự đổi sang phần trăm khi hiển thị.
@@ -281,6 +283,7 @@ export const SUPPLIER_CRUD_CONFIG: CrudConfig<Supplier> = {
     // Để trống thì bản in dùng mặc định cũ; Đơn mua hàng chép ba ô này lúc chọn NCC.
     {
       name: 'inspection_days',
+      fitColumn: true,
       label: 'Số ngày kiểm tra hàng',
       type: 'number',
       defaultValue: 0,
@@ -289,6 +292,7 @@ export const SUPPLIER_CRUD_CONFIG: CrudConfig<Supplier> = {
     },
     {
       name: 'return_days',
+      fitColumn: true,
       label: 'Số ngày thu hồi / đổi trả',
       type: 'number',
       defaultValue: 0,
