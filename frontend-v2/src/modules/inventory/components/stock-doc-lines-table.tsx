@@ -6,6 +6,7 @@ import type { LinesTableColumn } from '@/shared/data-table/types'
 import { STOCK_CONDITION, labelOf } from '@/shared/constants/statuses'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { Button } from '@/shared/ui/button'
+import { HelpHint } from '@/shared/ui/help-hint'
 import { cn } from '@/shared/utils/cn'
 import { formatQuantity } from '@/shared/utils/format-money'
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
@@ -18,6 +19,7 @@ import {
   formatLineBrand,
   getEmptyBrandLabel,
   isLineEntryOpen,
+  LINE_FIELD_HINTS,
   renderStockDocLineField,
 } from './stock-doc-line-fields'
 
@@ -97,7 +99,7 @@ export function StockDocLinesTable({
         countMode,
         hideBook: blind,
         routeBySite: routed,
-      }),
+      }).map(withHeaderHint),
     ]
     cols.push({ key: 'actions', header: 'Hành động', width: editable ? 96 : 64, align: 'center', hideable: false })
     return cols
@@ -216,6 +218,24 @@ export function StockDocLinesTable({
       }}
     />
   )
+}
+
+/**
+ * Cột khó hiểu (đơn vị giao dịch, quy cách thùng...) có dấu (?) cạnh tên, rê chuột ra lời giải thích kèm ví dụ số. Tiêu đề tự
+ * vẽ nên cột đó thôi bấm để xếp; các cột này là cột phụ, xếp theo chúng không ai cần.
+ */
+function withHeaderHint(column: LinesTableColumn): LinesTableColumn {
+  const hint = LINE_FIELD_HINTS[column.key]
+  if (!hint) return column
+  return {
+    ...column,
+    headerContent: (
+      <span className="inline-flex min-w-0 items-center gap-1">
+        <span className="truncate">{column.header}</span>
+        <HelpHint label={`${column.header} nghĩa là gì`}>{hint}</HelpHint>
+      </span>
+    ),
+  }
 }
 
 interface StockDocLineCardProps {

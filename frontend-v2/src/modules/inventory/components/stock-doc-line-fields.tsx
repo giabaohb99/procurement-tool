@@ -1,4 +1,4 @@
-import { Repeat, X } from 'lucide-react'
+import { Repeat, Undo2, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import type { LinesTableColumn } from '@/shared/data-table/types'
@@ -39,6 +39,19 @@ import { SubKindBadge } from './sub-kind-badge'
 
 /** Giá trị mục `brand_id = null` của ô thương hiệu. Radix không nhận chuỗi rỗng làm giá trị mục. */
 const NO_BRAND = 'none'
+
+/**
+ * Lời giải thích (dấu ?) của những ô mà tên gọi không tự nói lên nghĩa, kèm ví dụ số. Dùng ở tiêu đề cột bảng dòng và nhãn ô
+ * trong hộp chi tiết dòng (bao-CR-810, soát dev 19/12/2026: người dùng không hiểu *Đơn vị giao dịch*, *Quy cách thùng*).
+ */
+export const LINE_FIELD_HINTS: Readonly<Record<string, string>> = {
+  entry_unit:
+    'Đơn vị ghi trên chứng từ giao nhận khi khác đơn vị kho (thùng, bao, hộp...). Ví dụ nhận 2 thùng, mỗi thùng 24 chai: chọn Thùng, số theo đơn vị giao dịch 2, hệ số 24, kho ghi 48 chai. Không cần thì bỏ qua, gõ thẳng số theo đơn vị kho.',
+  entry_qty: 'Số đếm theo đơn vị giao dịch. Ví dụ nhận 2 thùng thì gõ 2; máy nhân với hệ số ra số kho ghi.',
+  entry_factor: 'Một đơn vị giao dịch bằng bao nhiêu đơn vị kho. Ví dụ 1 thùng = 24 chai thì hệ số là 24.',
+  pack_qty: 'Số thùng (kiện) in lên phiếu để người bốc xếp đếm, không đổi số tồn. Ví dụ 48 chai xếp thành 2 thùng: ghi 2.',
+  pack_size: 'Mỗi thùng chứa bao nhiêu đơn vị kho, chỉ để ghi nhận, không đổi số tồn. Ví dụ thùng 24 chai: ghi 24.',
+}
 
 export interface StockDocLineLayout {
   /** Phiếu nhập: thương hiệu để trống là *theo mã, chưa có thì DEGO* (máy chủ điền khi lưu). */
@@ -178,6 +191,11 @@ export interface StockDocLineFieldContext {
   /** Kho con máy xếp cho dòng (`receipt-route`), chỉ khi `layout.routeBySite`; vắng là chưa có kết quả. */
   route?: ReceiptRouteLine
   /**
+   * Vẽ cho hộp chi tiết dòng: chữ to hơn một bậc (ô bảng chật nên dùng chữ nhỏ, hộp thì rộng), nút quay lại nhập theo đơn vị
+   * kho ghi rõ bằng chữ thay vì chỉ một dấu X.
+   */
+  inDialog?: boolean
+  /**
    * Màn có hỏi `receipt-route` không. `false` (người xem thiếu `stock_doc.create`, máy chủ từ chối) thì ô hiện gạch ngang thay
    * vì treo *Đang xếp*. Vắng: có hỏi.
    */
@@ -220,10 +238,11 @@ function renderBrandSelect(
   label: string,
   emptyLabel: string,
   highlight = false,
+  textClass = 'text-xs',
 ) {
   return (
     <Select value={value ? String(value) : NO_BRAND} onValueChange={(v) => onPick(v === NO_BRAND ? null : Number(v))}>
-      <SelectTrigger aria-label={label} className={cn('h-8 w-full text-xs', highlight && 'bg-amber-50 dark:bg-amber-950/40')}>
+      <SelectTrigger aria-label={label} className={cn('h-8 w-full', textClass, highlight && 'bg-amber-50 dark:bg-amber-950/40')}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -244,10 +263,11 @@ function renderConditionSelect(
   label: string,
   highlight = false,
   options: readonly StatusOption[] = STOCK_CONDITION,
+  textClass = 'text-xs',
 ) {
   return (
     <Select value={String(value)} onValueChange={(v) => onPick(Number(v))}>
-      <SelectTrigger aria-label={label} className={cn('h-8 w-full text-xs', highlight && 'bg-amber-50 dark:bg-amber-950/40')}>
+      <SelectTrigger aria-label={label} className={cn('h-8 w-full', textClass, highlight && 'bg-amber-50 dark:bg-amber-950/40')}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -266,12 +286,17 @@ function renderConditionSelect(
  * tên ngăn). Máy không xếp được (kho vật lý thiếu ngăn Lỗi...) thì câu lỗi đỏ ngay tại dòng; dòng chưa chọn mã để trống; màn
  * không hỏi được máy (thiếu quyền) thì gạch ngang.
  */
-function renderTargetSub(line: StockDocLineDraft, route: ReceiptRouteLine | undefined, routing: boolean): ReactNode {
+function renderTargetSub(
+  line: StockDocLineDraft,
+  route: ReceiptRouteLine | undefined,
+  routing: boolean,
+  textClass: string,
+): ReactNode {
   if (!line.product_id) return ''
-  if (!route) return <span className="text-xs text-muted-foreground">{routing ? 'Đang xếp' : '—'}</span>
+  if (!route) return <span className={cn(textClass, 'text-muted-foreground')}>{routing ? 'Đang xếp' : '—'}</span>
   if (route.error || route.warehouse_id === null) {
     return (
-      <span role="alert" className="text-xs text-destructive">
+      <span role="alert" className={cn(textClass, 'text-destructive')}>
         {route.error || 'Máy không xếp được kho con'}
       </span>
     )
@@ -284,6 +309,9 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
   const { layout, editable, brands, units, stock, rowLabel, update } = ctx
   //  Dòng theo ĐMH: mã hàng gắn với lần giao, giá do máy điền lúc xác nhận — không cho đổi mã, không cho gõ giá.
   const poLinked = isPoLinkedLine(line)
+  //  Chữ phụ trong ô: bảng chật dùng cỡ nhỏ, hộp chi tiết lên một bậc cho dễ đọc.
+  const noteText = ctx.inDialog ? 'text-sm' : 'text-xs'
+  const subText = ctx.inDialog ? 'text-xs' : 'text-[11px]'
   switch (key) {
     case 'product':
       return editable && !poLinked ? (
@@ -320,6 +348,8 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
             (id) => update({ brand_id: id }),
             `Thương hiệu ${rowLabel}`,
             getEmptyBrandLabel(layout.receipt, editable),
+            false,
+            noteText,
           )
         : formatLineBrand(brands, line.brand_id)
     case 'condition':
@@ -330,10 +360,11 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
             `Tình trạng ${rowLabel}`,
             false,
             layout.routeBySite ? receiptConditionOptions(line.condition) : STOCK_CONDITION,
+            noteText,
           )
         : labelOf(STOCK_CONDITION, String(line.condition))
     case 'target_sub':
-      return renderTargetSub(line, ctx.route, ctx.routing ?? true)
+      return renderTargetSub(line, ctx.route, ctx.routing ?? true, noteText)
     case 'item_role':
       //  Máy chủ cũ chưa trả Loại mã, hoặc dòng chưa xếp: để trống.
       return line.product_id && typeof ctx.route?.item_role === 'number' ? (
@@ -346,7 +377,15 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       const effective = line.to_brand_id ?? line.brand_id
       const changed = effective !== line.brand_id
       return editable ? (
-        renderBrandSelect(brands, effective, (id) => update({ to_brand_id: id }), `Thương hiệu nhận ${rowLabel}`, KEEP_SOURCE_BRAND_LABEL, changed)
+        renderBrandSelect(
+          brands,
+          effective,
+          (id) => update({ to_brand_id: id }),
+          `Thương hiệu nhận ${rowLabel}`,
+          KEEP_SOURCE_BRAND_LABEL,
+          changed,
+          noteText,
+        )
       ) : (
         <span className={cn(changed && 'font-semibold text-amber-700 dark:text-amber-400')}>{formatLineBrand(brands, effective)}</span>
       )
@@ -355,7 +394,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       const effective = line.to_condition ?? line.condition
       const changed = effective !== line.condition
       return editable ? (
-        renderConditionSelect(effective, (v) => update({ to_condition: v }), `Tình trạng nhận ${rowLabel}`, changed)
+        renderConditionSelect(effective, (v) => update({ to_condition: v }), `Tình trạng nhận ${rowLabel}`, changed, STOCK_CONDITION, noteText)
       ) : (
         <span className={cn(changed && 'font-semibold text-amber-700 dark:text-amber-400')}>
           {labelOf(STOCK_CONDITION, String(effective))}
@@ -399,52 +438,68 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
     case 'entry_unit': {
       if (!ctx.entryOpen) {
         return editable ? (
-          <Button type="button" variant="link" size="sm" className="h-auto px-0 text-xs" onClick={ctx.onOpenEntry}>
+          <Button type="button" variant="link" size="sm" className={cn('h-auto px-0', noteText)} onClick={ctx.onOpenEntry}>
             <Repeat className="size-3.5" />
             Nhập theo đơn vị khác
           </Button>
         ) : null
       }
       if (!editable) return line.entry_unit_name
+      //  Quay về gõ thẳng theo đơn vị kho: giữ lại số đã quy đổi làm số thực để người dùng không mất số vừa gõ.
+      const closeEntry = () => {
+        ctx.onCloseEntry()
+        update({
+          qty: effectiveQty(line),
+          entry_unit_id: null,
+          entry_unit_name: '',
+          entry_qty: null,
+          entry_factor: 1,
+          entry_unit_cost: null,
+        })
+      }
+      const unitSelect = (
+        <Select
+          value={line.entry_unit_id ? String(line.entry_unit_id) : undefined}
+          onValueChange={(v) => {
+            const unit = units.find((u) => u.id === Number(v))
+            update({ entry_unit_id: Number(v), entry_unit_name: unit?.name ?? '' })
+          }}
+        >
+          <SelectTrigger aria-label={`Đơn vị giao dịch ${rowLabel}`} className={cn('h-8 w-full', noteText)}>
+            <SelectValue placeholder="Chọn đơn vị" />
+          </SelectTrigger>
+          <SelectContent>
+            {units.map((u) => (
+              <SelectItem key={u.id} value={String(u.id)}>
+                {u.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )
+      //  Hộp chi tiết: nút quay lại ghi rõ bằng chữ (soát dev 19/12/2026: bấm *Nhập theo đơn vị khác* rồi không biết đường về).
+      if (ctx.inDialog) {
+        return (
+          <div className="space-y-1.5">
+            {unitSelect}
+            <Button type="button" variant="link" size="sm" className="h-auto px-0 text-sm" onClick={closeEntry}>
+              <Undo2 className="size-3.5" />
+              {line.unit_name ? `Quay lại nhập theo đơn vị kho (${line.unit_name})` : 'Quay lại nhập theo đơn vị kho'}
+            </Button>
+          </div>
+        )
+      }
       return (
         <div className="flex items-center gap-1">
-          <Select
-            value={line.entry_unit_id ? String(line.entry_unit_id) : undefined}
-            onValueChange={(v) => {
-              const unit = units.find((u) => u.id === Number(v))
-              update({ entry_unit_id: Number(v), entry_unit_name: unit?.name ?? '' })
-            }}
-          >
-            <SelectTrigger aria-label={`Đơn vị giao dịch ${rowLabel}`} className="h-8 w-full text-xs">
-              <SelectValue placeholder="Chọn đơn vị" />
-            </SelectTrigger>
-            <SelectContent>
-              {units.map((u) => (
-                <SelectItem key={u.id} value={String(u.id)}>
-                  {u.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {unitSelect}
           <Button
             type="button"
             variant="ghost"
             size="icon"
             className="size-7 shrink-0"
             aria-label={`Bỏ nhập theo đơn vị khác ${rowLabel}`}
-            title="Bỏ, gõ thẳng theo đơn vị tồn"
-            onClick={() => {
-              ctx.onCloseEntry()
-              //  Giữ lại số đã quy đổi làm số thực để người dùng không mất số vừa gõ.
-              update({
-                qty: effectiveQty(line),
-                entry_unit_id: null,
-                entry_unit_name: '',
-                entry_qty: null,
-                entry_factor: 1,
-                entry_unit_cost: null,
-              })
-            }}
+            title="Quay lại nhập theo đơn vị kho"
+            onClick={closeEntry}
           >
             <X className="size-3.5" />
           </Button>
@@ -532,7 +587,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
         if (diff === null) {
           //  Có số đếm mà chưa có tồn sổ: dòng đếm mới thêm tay, máy chủ tính tồn sổ khi lưu.
           return (
-            <span className="text-xs text-muted-foreground">{line.counted_qty === null ? 'Chưa đếm' : 'Lưu để tính'}</span>
+            <span className={cn(noteText, 'text-muted-foreground')}>{line.counted_qty === null ? 'Chưa đếm' : 'Lưu để tính'}</span>
           )
         }
         return (
@@ -569,16 +624,16 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       const cost = updated ? (line.current_unit_cost ?? null) : receiptCost
       const withVat = cost && line.vat_rate ? cost * (1 + line.vat_rate / 100) : null
       if (poLinked && editable) {
-        return <span className="text-xs text-muted-foreground">Giá ĐMH, máy điền lúc xác nhận</span>
+        return <span className={cn(noteText, 'text-muted-foreground')}>Giá ĐMH, máy điền lúc xác nhận</span>
       }
       return (
         <div className="min-w-0">
           <span className="tabular-nums">{cost !== null ? formatUnitPrice(cost) : ''}</span>
           {updated && receiptCost !== null && (
-            <div className="text-[11px] text-muted-foreground tabular-nums">lúc nhập {formatUnitPrice(receiptCost)}</div>
+            <div className={cn(subText, 'text-muted-foreground tabular-nums')}>lúc nhập {formatUnitPrice(receiptCost)}</div>
           )}
           {withVat !== null && (
-            <div className="text-[11px] text-muted-foreground tabular-nums">giá gồm VAT {formatUnitPrice(withVat)}</div>
+            <div className={cn(subText, 'text-muted-foreground tabular-nums')}>giá gồm VAT {formatUnitPrice(withVat)}</div>
           )}
         </div>
       )
@@ -590,7 +645,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
         return (
           <div className="min-w-0">
             <span className="tabular-nums">{formatMoney(line.current_amount)}</span>
-            <div className="text-[11px] text-muted-foreground tabular-nums">lúc nhập {formatMoney(line.amount)}</div>
+            <div className={cn(subText, 'text-muted-foreground tabular-nums')}>lúc nhập {formatMoney(line.amount)}</div>
           </div>
         )
       }
