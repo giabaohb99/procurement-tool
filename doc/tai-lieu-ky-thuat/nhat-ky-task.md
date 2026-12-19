@@ -114,6 +114,16 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-853-doi-nhan-tab-dung-trong-san-pham | Sản xuất: đổi nhãn tab "Thuộc định mức" thành "Dùng trong sản phẩm"
+- status: xong
+- date: 2026-12-19
+- pic: NSU231
+- tag: Được
+
+Tab ở trang chi tiết một mã trước tên **Thuộc định mức** khó hình dung nên đổi thành **Dùng trong sản phẩm**: tab này liệt kê những sản phẩm đang dùng mã đó làm thành phần, ngược với tab **Định mức** liệt kê những gì cần để làm ra mã. Bài hướng dẫn đổi tiêu đề theo, ghi tên cũ để người quen tên cũ vẫn tìm ra, và thêm ví dụ chai PET 500ml. Tài liệu chức năng của phần Sản phẩm sửa theo. Đường dẫn và cách tra không đổi.
+Mã nguồn: `frontend-v2/src/modules/production/config/product-detail-tabs.tsx`, `frontend-v2/src/modules/production/components/bom-where-used-tab.tsx`, `backend/scripts/seed_help_san_pham_man_hinh_cr824.py`
+Kiểm: bài kiểm phân hệ Sản xuất của giao diện qua 778/778, eslint sạch.
+
 ## duoc-CR-852-hdsd-ai-them-san-pham-anh | Sản xuất: cập nhật hướng dẫn, cẩm nang Trợ lý và công cụ MCP cho trang Thêm sản phẩm và ảnh sản phẩm
 - status: xong
 - date: 2026-12-19

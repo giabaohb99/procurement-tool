@@ -38,7 +38,7 @@ function toParams(componentId: number, f: WhereUsedFilterState, page: number, pa
 }
 
 /**
- * Tab *Thuộc định mức* của trang mã (duoc-CR-824, B06): mã này đang là thành phần của những bản định mức nào, MỘT tầng. Dùng khi
+ * Tab *Dùng trong sản phẩm* của trang mã (duoc-CR-824, B06): mã này đang là thành phần của những bản định mức nào, MỘT tầng. Dùng khi
  * ngưng một vật tư, đổi mẫu nhãn: biết ngay mã hàng nào bị ảnh hưởng. *Tra tiếp* lấy mã sản phẩm của dòng làm mã cần tra
  * (lên một tầng), đường tra giữ trên URL, tối đa 10 tầng. Dòng và thẻ KHÔNG bấm cả khối (thẻ là một `<button>`, không lồng được nút *Tra tiếp*): mở bản định mức bằng liên kết ở mã định mức. Gác quyền `bom.read` ở khai tab; khung tab dựng lười nên chỉ gọi API khi mở tab.
  */
@@ -105,7 +105,7 @@ export function BomWhereUsedTab({ productId, productCode }: BomWhereUsedTabProps
         }
         mobileToolbar={
           <ProductTabHeader
-            title="Thuộc định mức"
+            title="Dùng trong sản phẩm"
             subtitle={total === undefined ? undefined : `${total.toLocaleString('vi-VN')} bản định mức`}
             onRefresh={() => void refetch()}
             refreshing={isFetching}

@@ -1,5 +1,5 @@
 /**
- * Đường tra của tab *Thuộc định mức* (duoc-CR-824, B06): danh sách mã đã tra, mã đầu tiên là mã đang xem, mã cuối là mã đang được tra.
+ * Đường tra của tab *Dùng trong sản phẩm* (duoc-CR-824, B06): danh sách mã đã tra, mã đầu tiên là mã đang xem, mã cuối là mã đang được tra.
  * Giữ trên đường dẫn dạng `?wu=<id>,<id>` để gửi link hay tải lại vẫn giữ nguyên chỗ đang tra.
  */
 

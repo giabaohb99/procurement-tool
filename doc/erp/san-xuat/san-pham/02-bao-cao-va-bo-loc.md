@@ -343,7 +343,7 @@ Báo cáo nào đã có màn ở P9 của duoc-CR-824 (nhánh `feature-product`,
 | B02, B03, B07, B09, B14, B16 | **Chưa làm** | Ngoài P9 (cần yêu cầu sản xuất, P7b hoặc đường backend mới) |
 | B04 Phiếu định mức | **Xong** (đợt 2b) | Nút **In** ở trang bản; phiếu không có giá; câu 4 mục 7 làm theo đặc tả mặc định, chờ phòng xác nhận |
 | B05 Danh sách định mức | **Xong** (đợt 2a, 3a, 3b) | Màn **Định mức**: bốn lọc nâng cao, xếp tại máy chủ, **Xuất Excel** |
-| B06 Vật tư dùng ở đâu | **Xong** (đợt 2a) | Tab **Thuộc định mức**, một tầng, **Tra tiếp** |
+| B06 Vật tư dùng ở đâu | **Xong** (đợt 2a) | Tab **Dùng trong sản phẩm**, một tầng, **Tra tiếp** |
 | B08 Lịch sử phiên bản định mức | **Xong phần so hai bản** (đợt 2b) | Trang **So hai bản định mức**; lịch sử thay đổi của bản đã có ở P6 |
 | B10, B11 Tên pháp lý, giấy sắp hết hạn | **Xong theo tên** (đợt 1c) | Dòng theo hồ sơ và lọc theo bên, phạm vi chờ BE-3; lọc thêm của giấy sắp hết hạn chờ BE-4 (chưa giao) |
 | B12 Nơi được phép | **Xong** (đợt 2b) | Màn **Nơi được phép**, chỉ tra cứu |

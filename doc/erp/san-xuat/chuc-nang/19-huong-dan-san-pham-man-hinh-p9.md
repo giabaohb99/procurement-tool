@@ -6,7 +6,7 @@
 | Ngày | 19/12/2026 (bản 0.1: 16/12/2026) |
 | Người phụ trách | anh Được (NSU231) |
 | Trạng thái | Nháp (viết theo mã giao diện ở trạng thái commit nhánh `feature-product` ngày 16/12/2026; chưa soát bằng mắt trên dev vì nhánh chưa gộp lên dev; CR-839 về nút chính và thanh phân đoạn trang bản đang chạy nên tài liệu không tả kích thước) |
-| CR liên quan | duoc-CR-841 (bài hướng dẫn và tài liệu); duoc-CR-852 (trang Thêm sản phẩm, bài Ảnh sản phẩm); màn do duoc-CR-824 (P9, đợt 1a đến 3b) và các đợt giao diện duoc-CR-826 đến 840 |
+| CR liên quan | duoc-CR-841 (bài hướng dẫn và tài liệu); duoc-CR-852 (trang Thêm sản phẩm, bài Ảnh sản phẩm); duoc-CR-853 (đổi nhãn tab Thuộc định mức thành Dùng trong sản phẩm); màn do duoc-CR-824 (P9, đợt 1a đến 3b) và các đợt giao diện duoc-CR-826 đến 840 |
 
 | Mục | Nội dung |
 |---|---|
@@ -28,7 +28,7 @@
 | **Tên pháp lý** | Sản xuất ▸ Danh mục ▸ Tên pháp lý, `/production/legal-names` | `legal_name.read` |
 | **Nơi được phép** | Sản xuất ▸ Danh mục ▸ Nơi được phép, `/production/allowed-processors` | `bom.read` hoặc `legal_name.read` |
 | **Mã nhà cung cấp** | Sản xuất ▸ Danh mục ▸ Mã nhà cung cấp, `/production/supplier-codes` (đường cũ `/pending` chuyển hướng) | `bom.read` hoặc `supplier.read` (nút duyệt: `product.approve`) |
-| Tab **Định mức**, **Thuộc định mức** | trang một mã | `bom.read` |
+| Tab **Định mức**, **Dùng trong sản phẩm** | trang một mã | `bom.read` |
 | Tab **Pháp lý** | trang một mã | `legal_name.read` |
 | Tab **Tệp đính kèm** | trang một mã | xem được mã; tải lên và xóa: `product.write` |
 
@@ -56,7 +56,7 @@ Tên cũ **Duyệt mã nhà cung cấp** đã đổi thành **Mã nhà cung cấ
 | Bài | Nội dung |
 |---|---|
 | *Màn Định mức: tìm, lọc và xuất Excel danh sách bản* | Ô tìm *Tìm mã định mức, mã sản phẩm…*; dải **Trạng thái** chọn nhiều; ô **Làm tại**, **Mục đích**, **Bản mặc định**; nút **Lọc thêm** (số bộ lọc nâng cao): **Loại mã của sản phẩm**, **Dòng chưa có mã**, **Loại bản**, **Cập nhật trong khoảng ngày**; cột sắp xếp tại máy chủ; bộ lọc nằm trên đường dẫn; **Xuất Excel** (`bom.export`, tối đa 5.000 dòng, đúng lọc và thứ tự); điện thoại là thẻ |
-| *Tab Thuộc định mức* | Mã nằm trong những bản nào (một tầng); mặc định chỉ bản hiệu lực, ô **Chỉ bản đang hiệu lực**, **Chỉ bản mặc định**, **Làm tại: tất cả**; **Tra tiếp** lên mã cha, đường tra trên URL tối đa 10 tầng, dòng **Đã tra:**; không tải trước khi mở tab (mỗi lượt tra ghi dấu xem công thức) |
+| *Tab Dùng trong sản phẩm* (tên cũ *Thuộc định mức*, đổi ở duoc-CR-853) | Mã nằm trong những bản nào (một tầng); mặc định chỉ bản hiệu lực, ô **Chỉ bản đang hiệu lực**, **Chỉ bản mặc định**, **Làm tại: tất cả**; **Tra tiếp** lên mã cha, đường tra trên URL tối đa 10 tầng, dòng **Đã tra:**; không tải trước khi mở tab (mỗi lượt tra ghi dấu xem công thức) |
 | *So hai bản định mức trước khi duyệt* | Tick hai bản ở danh sách (khổ rộng) hoặc **So với bản trước** ở trang bản; tóm tắt số dòng thêm, bỏ, đổi, giữ nguyên; cột **Thay đổi** (**Thêm**, **Bỏ**, **Đổi**, **Giống**); **Đổi chiều**, **Ẩn dòng giống**; so lượng theo số đã chuẩn hóa (`1` bằng `1,000000`); so phía giao diện từ hai lượt chi tiết nên ghi dấu xem công thức cả hai bản |
 | *In phiếu định mức* | Nút **In** (`bom.print`), hộp **In bản …**: **Tiêu đề phiếu**, **Phạm vi phiếu** (**Một tầng** / **Mọi tầng** kèm **Số lượng cần làm**), **In cột hao hụt**, **Mở bản in**; tab mới, A4 dọc (mọi tầng ngang), không có giá, ẩn dòng tên pháp lý nếu người in không xem được; phiếu mở một phiên đo thời lượng nhưng trên giấy không có dòng báo |
 | *Tính vật tư cần dùng cho một bản định mức* | Khối **Tính vật tư cần dùng**: **Cần làm** (lớn hơn 0, tối đa 1.000.000.000), **Phạm vi tính** (**Thành phần trực tiếp** / **Tính tới nguyên liệu gốc**), nút **Tính**; kết quả **Cần chuẩn bị cho N**; **Xuất Excel** theo kết quả vừa tính nằm ở **Thao tác khác** |
@@ -79,7 +79,7 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 - Cột **Ảnh** đầu bảng (ảnh đại diện, chưa có ảnh thì biểu tượng mờ; bấm mở trang mã), thẻ điện thoại cũng có ảnh bên trái (duoc-CR-845).
 - **Thêm sản phẩm** là **trang riêng** `/production/products/new` (`pages/product-create-page.tsx`, duoc-CR-846; nhà cung cấp và hợp đồng cũng thành trang riêng ở duoc-CR-842, 843): khối **Ảnh sản phẩm** trên cùng (ảnh xếp hàng chờ, tải lên sau khi tạo mã, giữ thứ tự), rồi **Mã hàng** (không sửa sau khi tạo), **Tên hàng**, **Tên trên hóa đơn**, **Tên pháp lý**, **Phân loại**, **Đơn vị tính**, **Mã HH (thành phẩm)**, **Tên Sản phẩm (HH)**, **Thông số kỹ thuật**, **Trạng thái hoạt động**; bấm **Tạo sản phẩm**, xong chuyển sang trang mã vừa tạo. Tạo xong mà ảnh lỗi thì báo cảnh báo, mã vẫn giữ. Các ô chọn **Phân loại**, **Đơn vị tính** có ô tìm (gõ không dấu cũng khớp, CR-831). Hai ô HH giữ nguyên theo kế hoạch của anh Bảo, không bắt buộc, gõ tay (CR-832). **Trạng thái hoạt động** giữ công tắc hai trạng thái.
 - **Ảnh sản phẩm** (bài *Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện*, duoc-CR-844, 845): khối trên cùng phần Thông tin của trang mã; tệp đính kèm entity `product`; JPG, PNG, WebP, 5 MB mỗi ảnh, 20 ảnh mỗi lượt; kéo để sắp xếp (`PATCH /api/attachments/reorder`), **Đặt làm đại diện**, gỡ có hỏi lại, bấm ảnh mở ảnh gốc ở thẻ mới; tự lưu; quản lý cần `product.write` hoặc `product.create`. Ảnh đứng đầu là ảnh đại diện (`thumbnail_url` / `thumbnail_link_id` của `GET /api/products`). Khác tab **Tệp đính kèm** (`product_artwork`, `product_certificate`).
-- Điện thoại: danh sách là **thẻ** (CR-833), các tab bảng của trang mã (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp, Định mức, Pháp lý) cũng là thẻ (CR-834); thẻ Định mức, so hai bản, Nơi được phép, Thuộc định mức làm gọn ở CR-838.
+- Điện thoại: danh sách là **thẻ** (CR-833), các tab bảng của trang mã (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp, Định mức, Pháp lý) cũng là thẻ (CR-834); thẻ Định mức, so hai bản, Nơi được phép, Dùng trong sản phẩm làm gọn ở CR-838.
 
 ## 7. Quyết định đã chốt (ghi để bài không nói ngược)
 

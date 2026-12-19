@@ -1,4 +1,4 @@
-/** Giá trị ô chọn nơi sản xuất của tab *Thuộc định mức*: `all` là mọi nơi, `0` là làm trong nhà (nơi làm dùng chung), số khác là mã nơi gia công. */
+/** Giá trị ô chọn nơi sản xuất của tab *Dùng trong sản phẩm*: `all` là mọi nơi, `0` là làm trong nhà (nơi làm dùng chung), số khác là mã nơi gia công. */
 export const WHERE_USED_ALL = 'all'
 export const WHERE_USED_IN_HOUSE = '0'
 
