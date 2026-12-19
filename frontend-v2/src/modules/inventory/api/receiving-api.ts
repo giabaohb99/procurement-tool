@@ -29,6 +29,11 @@ export const receivingApi = {
     apiPost<ReceiptResult>(`${BASE}/purchase-orders/${poId}/receipts`, payload, SILENT),
   cancelReceipt: (docId: number, reason: string) =>
     apiPost<{ doc_id: number; reversal_no: string }>(`${BASE}/receipts/${docId}/cancel`, { reason }),
+  correctReceipt: (docId: number, qty: number, reason: string) =>
+    apiPost<ReceiptResult & { cancelled_doc_no: string; reversal_no: string }>(`${BASE}/receipts/${docId}/correct`, {
+      qty,
+      reason,
+    }),
   updateDelivery: (deliveryId: number, payload: DeliveryPatchInput) =>
     apiPatch<{ delivery_id: number; warnings: string[] }>(`${BASE}/deliveries/${deliveryId}`, payload),
   deleteDelivery: (deliveryId: number) => apiDelete<null>(`${BASE}/deliveries/${deliveryId}`),

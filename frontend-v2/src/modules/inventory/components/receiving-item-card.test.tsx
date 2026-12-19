@@ -87,6 +87,7 @@ function renderCard(target: ReceivingItem, { canOpenDoc = false }: { canOpenDoc?
     onEditQc: vi.fn(),
     onDeleteDelivery: vi.fn(),
     onCancelReceipt: vi.fn(),
+    onCorrectReceipt: vi.fn(),
     onSkipPending: vi.fn(),
   }
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -241,5 +242,28 @@ describe('ReceivingItemCard receipts and delivery log (A1 việc 5, 19/12)', () 
     await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
     await user.click(screen.getByRole('button', { name: 'Xem nhật ký lần giao 1' }))
     expect(await screen.findByText('Chưa có thao tác nào được ghi.')).toBeInTheDocument()
+  })
+})
+
+describe('ReceivingItemCard Sửa số nhận (A1 19/12, PO00385)', () => {
+  it('offers Sửa số nhận on a receipt that may be cancelled and hands it to the page', async () => {
+    const user = userEvent.setup()
+    const handlers = renderCard(item([delivery({ receipts: [receipt({ can_cancel: true })] })]))
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    await user.click(screen.getByRole('button', { name: 'Sửa số nhận PN00020' }))
+    expect(handlers.onCorrectReceipt).toHaveBeenCalledWith(expect.objectContaining({ doc_id: 20 }))
+  })
+
+  it('no Sửa số nhận when the receipt cannot be cancelled or has no quantity in the PO unit', async () => {
+    const user = userEvent.setup()
+    renderCard(
+      item([
+        delivery({
+          receipts: [receipt({ can_cancel: false }), receipt({ doc_id: 21, doc_no: 'PN00021', can_cancel: true, qty: null })],
+        }),
+      ]),
+    )
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    expect(screen.queryByRole('button', { name: /Sửa số nhận/ })).toBeNull()
   })
 })

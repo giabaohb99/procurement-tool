@@ -699,6 +699,64 @@ def cancel_receipt(db: Session, user, doc_id: int, reason: str) -> dict:
     return {"doc_id": doc_id, "reversal_no": reversal_no}
 
 
+def correct_receipt(db: Session, user, doc_id: int, qty, reason: str) -> dict:
+    """Sửa số nhận (A1 giao 19/12): hủy phiếu nhập cũ rồi ghi lần nhận mới cùng lần giao, kho, ngày, hệ số. Dùng lại đúng hai
+    đường hủy và ghi lần nhận nên ĐMH trừ rồi cộng theo luật đồng bộ sẵn có, không thêm luật mới. Hai bước là hai giao dịch: mọi
+    điều kiện ghi được kiểm trước khi hủy; hủy xong mà ghi hỏng thì báo rõ lần cũ đã hủy để người dùng ghi lại."""
+    from .receiving_schema import ReceiptIn
+
+    reason = (reason or "").strip()
+    if not reason:
+        raise HTTPException(400, "Sửa số nhận phải ghi lý do")
+    qty = _dec(qty)
+    doc = _receipt_doc(db, doc_id)
+    if int(doc.status) != int(StockDocStatus.POSTED):
+        raise HTTPException(400, "Chỉ sửa được lần nhận đã xác nhận và chưa bị hủy")
+    lines = db.query(StockDocLine).filter(StockDocLine.doc_id == doc_id).all()
+    if len(lines) != 1 or not lines[0].source_line_id:
+        raise HTTPException(400, "Phiếu này có nhiều dòng hoặc không trỏ lần giao: sửa ở màn phiếu kho")
+    line = lines[0]
+    delivery = db.query(PODelivery).filter(PODelivery.id == line.source_line_id).first()
+    item = db.query(POItem).filter(POItem.id == delivery.po_item_id).first() if delivery else None
+    warehouse = db.query(Warehouse).filter(Warehouse.id == doc.warehouse_id).first()
+    if delivery is None or item is None or warehouse is None:
+        raise HTTPException(400, "Lần giao của phiếu này không còn: sửa ở màn phiếu kho")
+    po_unit = po_receipt_sync.po_unit_of(delivery, item)
+    old = po_receipt_sync.line_qty_in_po_unit(line, None, po_unit, po_receipt_sync._units_by_id(db, {line.unit_id, line.entry_unit_id}))
+    if old is None:
+        raise HTTPException(400, "Không đổi được số của phiếu sang đơn vị ĐMH: sửa ở màn phiếu kho")
+    if abs(qty - old) < Decimal("0.0005"):
+        raise HTTPException(400, "Số mới bằng số đang ghi")
+    factor = _dec(line.entry_factor) if line.entry_unit_id and line.entry_factor else None
+    when = doc.doc_date
+    po_id, code, delivery_id, delivery_no = int(doc.source_id), doc.doc_no or doc.code, delivery.id, delivery.delivery_no
+    #  Kiểm trước khi hủy: lần giao còn ghi được, kho còn nhận được, số hợp lệ. Không khóa: hai đường bên dưới tự khóa lại.
+    access = load_access(db, user)
+    view = build_view(db, access, get_visible_po(db, access, po_id))
+    try:
+        if not view.can_write_any:
+            raise HTTPException(403, "Bạn chỉ có quyền xem")
+        _check_receipt_input(db, access, view, item, delivery, warehouse, qty, when)
+        if qty > MAX_QTY:
+            raise HTTPException(400, QTY_TOO_LARGE)
+    except HTTPException:
+        db.rollback()
+        raise
+    db.rollback()
+    cancelled = cancel_receipt(db, user, doc_id, f"Sửa số nhận {_fmt(old)} thành {_fmt(qty)}: {reason}"[:255])
+    data = ReceiptIn(delivery_id=delivery_id, po_item_id=item.id, warehouse_code=warehouse.code, qty=qty, receipt_date=when,
+                     entry_factor=factor)
+    try:
+        result = record_receipt(db, user, po_id, data)
+    except HTTPException as exc:
+        raise HTTPException(400, f"Đã hủy lần nhận {code} nhưng chưa ghi được số mới: {exc.detail}. Ghi lại lần nhận cho "
+                                 f"lần giao {delivery_no}") from None
+    record(db, user.id, "purchase_order", po_id, "receive",
+           f"Sửa số nhận phiếu {code}: {_fmt(old)} thành {_fmt(qty)} {po_unit}, phiếu mới {result['doc_no']} (lý do: {reason})",
+           parent=(LOG_PARENT, delivery_id))
+    return {**result, "cancelled_doc_no": code, "reversal_no": cancelled["reversal_no"]}
+
+
 #  Nhật ký màn thủ kho ghi ở ĐMH (`purchase_order`, hành động `receive`) và gắn cha là lần giao, để đọc lại theo từng lần giao.
 LOG_PARENT = "po_delivery"
 CHANGE_LABELS = {"qc_result": "kết quả kiểm", "received_qty": "số nhận", "received_date": "ngày nhận"}

@@ -9,6 +9,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { confirm } from '@/shared/ui/confirm-dialog'
+import { IconTooltip } from '@/shared/ui/icon-tooltip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { cn } from '@/shared/utils/cn'
 import { formatDate, formatDateTime } from '@/shared/utils/format-date'
@@ -27,6 +28,8 @@ interface ReceivingItemCardProps {
   onEditQc: (delivery: ReceivingDelivery) => void
   onDeleteDelivery: (delivery: ReceivingDelivery) => void
   onCancelReceipt: (receipt: ReceivingReceipt) => void
+  /** *Sửa số nhận*: máy hủy lần cũ rồi ghi lần mới; hiện cùng điều kiện với *Hủy lần nhận*. */
+  onCorrectReceipt: (receipt: ReceivingReceipt) => void
   onSkipPending: (pending: ReceivingPendingDelta) => void
 }
 
@@ -75,6 +78,7 @@ export function ReceivingItemCard({
   onEditQc,
   onDeleteDelivery,
   onCancelReceipt,
+  onCorrectReceipt,
   onSkipPending,
 }: ReceivingItemCardProps) {
   const [openIds, setOpenIds] = useState<Set<number>>(() => new Set())
@@ -231,18 +235,21 @@ export function ReceivingItemCard({
                       <div className="flex items-center gap-1">
                         <span>{delivery.qc_result ?? ''}</span>
                         {delivery.can_write && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Sửa kết quả kiểm lần giao ${delivery.delivery_no}`}
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              onEditQc(delivery)
-                            }}
-                          >
-                            <Pencil className="size-3.5" />
-                          </Button>
+                          //  Bút chì chỉ sửa kết quả kiểm; chủ dự án từng hiểu là sửa số (A1 19/12). Sửa số ở *Các lần nhận*.
+                          <IconTooltip label="Sửa kết quả kiểm (không đổi số lượng)">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Sửa kết quả kiểm lần giao ${delivery.delivery_no}`}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                onEditQc(delivery)
+                              }}
+                            >
+                              <Pencil className="size-3.5" />
+                            </Button>
+                          </IconTooltip>
                         )}
                       </div>
                     </TableCell>
@@ -263,6 +270,7 @@ export function ReceivingItemCard({
                             unit={delivery.po_unit}
                             canOpenDoc={canOpenDoc}
                             onCancel={onCancelReceipt}
+                            onCorrect={onCorrectReceipt}
                           />
                         )}
                         {delivery.pending.length > 0 && (
@@ -385,11 +393,13 @@ function ReceiptList({
   unit,
   canOpenDoc,
   onCancel,
+  onCorrect,
 }: {
   receipts: ReceivingReceipt[]
   unit: string
   canOpenDoc: boolean
   onCancel: (receipt: ReceivingReceipt) => void
+  onCorrect: (receipt: ReceivingReceipt) => void
 }) {
   return (
     <div className="space-y-1">
@@ -422,8 +432,27 @@ function ReceiptList({
               </Badge>
             )}
             {receipt.status === STOCK_DOC_STATUS_CODE.CANCELLED && <Badge variant="outline">Đã hủy</Badge>}
+            {receipt.can_cancel && receipt.qty !== null && receipt.qty > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="ml-auto"
+                aria-label={`Sửa số nhận ${receipt.doc_no}`}
+                onClick={() => onCorrect(receipt)}
+              >
+                <Pencil className="size-4" />
+                Sửa số nhận
+              </Button>
+            )}
             {receipt.can_cancel && (
-              <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => onCancel(receipt)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className={receipt.qty !== null && receipt.qty > 0 ? undefined : 'ml-auto'}
+                onClick={() => onCancel(receipt)}
+              >
                 <Undo2 className="size-4" />
                 Hủy lần nhận
               </Button>

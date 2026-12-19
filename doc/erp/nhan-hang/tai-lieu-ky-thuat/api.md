@@ -31,6 +31,7 @@ Mã backend: `goods_receipt`
 | POST | `/api/goods-receipt/purchase-orders/{po_id}/stock-sync` | *Thử ghi lại sổ kho*: xác nhận phiếu nháp còn sót của màn thủ kho rồi chạy đồng bộ phần chờ của đơn. | `goods_receipt.write` | Đơn thấy được và ghi được (như ghi lần nhận) | tự dò: v2 `inventory` |
 | POST | `/api/goods-receipt/receipt-deltas/{row_id}/skip` | Bỏ qua một phần chờ giữa ĐMH và sổ kho (người có quyền duyệt phiếu kho), bắt buộc lý do. | `stock_doc.approve` | `is_company_in_scope` theo công ty của đơn với `stock_doc.approve`; ngoài: 404 | tự dò: v2 `inventory` |
 | POST | `/api/goods-receipt/receipts/{doc_id}/cancel` | Hủy một lần nhận: phiếu nhập theo ĐMH (mã 1, 2) ở kho mình; bắt buộc lý do. | `goods_receipt.write` | Phiếu mã 1, 2 loại `NHAP_MUA` ở kho mình hoặc đơn trong phạm vi ghi (kho khác: 400); không phải lần nhận theo ĐMH: 404 | tự dò: v2 `inventory` |
+| POST | `/api/goods-receipt/receipts/{doc_id}/correct` | Sửa số nhận của một lần nhận: máy hủy phiếu nhập cũ rồi ghi lần nhận mới cùng lần giao, kho, ngày, hệ số; bắt buộc lý do. | `goods_receipt.write` |  | tự dò: v2 `inventory` |
 
 ## 2. Dữ liệu vào / ra chính
 
@@ -85,6 +86,7 @@ mới nhất trước.
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 19/12/2026 | bao-CR-810 (A1: sửa số nhận PO00385) | Thêm `POST /api/goods-receipt/receipts/{doc_id}/correct` (`{qty, reason}`, `goods_receipt.write`): máy hủy phiếu nhập cũ rồi ghi lần nhận mới cùng lần giao, kho, ngày, hệ số, dùng lại đúng đường hủy và ghi lần nhận (ĐMH trừ số cũ, cộng số mới; không đổi luật đồng bộ). Kiểm mọi điều kiện ghi trước khi hủy; hủy xong mà ghi hỏng thì 400 nói rõ lần cũ đã hủy. Ra như ghi lần nhận kèm `cancelled_doc_no`, `reversal_no`. Nhật ký lần giao thêm câu *Sửa số nhận phiếu X: a thành b ... (lý do)* |
 | 19/12/2026 | bao-CR-810 (A1 việc 5: nhật ký lần giao) | Thêm `GET /api/goods-receipt/deliveries/{delivery_id}/log` (`goods_receipt.read`, phạm vi như màn thủ kho: không thấy ĐMH / lần giao thì 404) ra `{items: [{id, at, by, message}]}` mới nhất trước, tối đa 200 dòng: ai ghi lần nhận, hủy lần nhận, sửa kết quả kiểm / số nhận / ngày nhận (cũ → mới), xóa lần nhận ngoài kế hoạch, bỏ qua phần chờ. Dòng nhật ký `purchase_order` / `receive` từ nay gắn `parent = (po_delivery, id lần giao)`; dòng cũ chưa gắn được nhận theo câu (*lần giao N mã X*, *Hủy lần nhận phiếu ...*). Câu sửa lần giao liệt kê thay đổi thay cho câu chung. Không đổi khuôn trả của đường cũ |
 | 15/12/2026 | bao-CR-810 phase-02 (rà B9) | Đồng bộ ĐMH sang kho (phần chênh dương) dùng cùng luật kho nhận như màn Nhận hàng (`stock/warehouse_tree.purchase_receipt_block`): ĐMH ghi kho con Hủy, Giữ hộ, Đang vận chuyển hay Kho tổng thì phần chênh nằm lại kèm câu lỗi, không lập phiếu. Câu báo Kho tổng nói đúng là Kho tổng |
 | 15/12/2026 | bao-CR-810 phase-02 (bấm thử lớn lượt 2) | Ghi lần nhận vào kho thuộc kho hệ thống Đang vận chuyển hoặc Kho tổng (Kho cảng vẫn nhận): 400 kèm câu báo; `my_warehouses` không còn các kho đó |

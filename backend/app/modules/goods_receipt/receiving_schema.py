@@ -29,6 +29,12 @@ class ReasonIn(BaseModel):
     reason: Str255 = Field(min_length=1)
 
 
+class CorrectIn(BaseModel):
+    """Sửa số nhận của một lần nhận: số mới theo đơn vị ĐMH và lý do (bắt buộc, vào nhật ký lần giao)."""
+    qty: Decimal = ReceiptQty
+    reason: Str255 = Field(min_length=1)
+
+
 class DeliveryPatch(BaseModel):
     """Sửa lần giao ở màn thủ kho: kết quả kiểm; kho chưa bật sổ thì cả số nhận, ngày nhận (kèm `base`, mục 7.3)."""
     qc_result: Str20 | None = None
