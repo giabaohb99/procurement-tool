@@ -490,28 +490,52 @@ def _describe(key: BalanceKey, names: dict) -> str:
     return f"{text}, công ty {company}" if company else text
 
 
-def _other_company_stock(db: Session, key: BalanceKey) -> list[tuple[str, Decimal]]:
-    """Công ty KHÁC đang có cùng mã, thương hiệu, tình trạng, chủ hàng ở cùng kho: [(tên công ty, tồn)], nhiều trước. Chỉ đọc,
-    dùng làm gợi ý trong câu *Không đủ tồn*; luật chặn tồn âm vẫn xét riêng công ty của phiếu."""
+def _other_company_stock(db: Session, key: BalanceKey) -> list[tuple[int, str, Decimal]]:
+    """Công ty KHÁC đang có cùng mã, thương hiệu, tình trạng, chủ hàng ở cùng kho: [(id, tên công ty, tồn)], nhiều trước. Chỉ
+    đọc, dùng làm gợi ý trong câu *Không đủ tồn*; luật chặn tồn âm vẫn xét riêng công ty của phiếu."""
     from app.modules.company.model import Company
 
     brand = StockBalance.brand_id.is_(None) if key.brand_id is None else StockBalance.brand_id == key.brand_id
     lot = StockBalance.lot_id.is_(None) if key.lot_id is None else StockBalance.lot_id == key.lot_id
-    rows = (db.query(Company.name, func.sum(StockBalance.qty))
+    rows = (db.query(Company.id, Company.name, func.sum(StockBalance.qty))
             .join(Company, Company.id == StockBalance.company_id)
             .filter(StockBalance.warehouse_id == key.warehouse_id, StockBalance.product_id == key.product_id, brand, lot,
                     StockBalance.condition == key.condition, StockBalance.owner_type == key.owner_type,
                     StockBalance.owner_id == key.owner_id, StockBalance.company_id != key.company_id, StockBalance.qty > 0)
             .group_by(Company.id, Company.name).all())
-    return sorted(((name, _dec(qty)) for name, qty in rows), key=lambda r: -r[1])
+    return sorted(((cid, name, _dec(qty)) for cid, name, qty in rows), key=lambda r: -r[2])
 
 
-def _shortage_text(key: BalanceKey, names: dict, have: Decimal, need: Decimal, others: list[tuple[str, Decimal]]) -> str:
-    """Câu *Không đủ tồn* đủ số. Công ty khác có hàng ở cùng kho thì nối gợi ý, ví dụ *...: tồn 0, cần 322; Dego Holding đang
-    có 240 ở kho này (tồn tính riêng từng công ty)*."""
+def _other_stock_hint(db: Session, actor_id: int):
+    """Hàm gợi ý công ty khác cho câu *Không đủ tồn* của người bấm `actor_id`: [(tên công ty, tồn hoặc None)]. Số chỉ ghi khi
+    người bấm có phạm vi `stock.read` trên đúng công ty đó ở kho đó (A1 19/12: làm chặt); không thì None = chỉ ghi tên. Chỉ
+    chạy khi có câu thiếu tồn."""
+    from app.modules.user.model import User
+
+    from .scope_guard import stock_scope_allows
+
+    loaded: dict = {}
+
+    def hint(key: BalanceKey) -> list[tuple[str, Decimal | None]]:
+        if "viewer" not in loaded:      # nạp lười: chỉ khi đã có câu thiếu tồn, không đọc thêm trước khi khóa
+            loaded["viewer"] = db.get(User, actor_id) if actor_id else None
+        viewer = loaded["viewer"]
+        out = []
+        for company_id, name, qty in _other_company_stock(db, key):
+            visible = viewer is not None and stock_scope_allows(db, viewer, company_id, key.warehouse_id)
+            out.append((name, qty if visible else None))
+        return out
+
+    return hint
+
+
+def _shortage_text(key: BalanceKey, names: dict, have: Decimal, need: Decimal,
+                   others: list[tuple[str, Decimal | None]]) -> str:
+    """Câu *Không đủ tồn* đủ số. Công ty khác có hàng ở cùng kho thì nối gợi ý: *...: tồn 0, cần 322; Dego Holding đang có 240
+    ở kho này (tồn tính riêng từng công ty)*; người bấm không xem được tồn công ty đó thì *Dego Holding đang có hàng*."""
     text = f"Không đủ tồn: {_describe(key, names)}: tồn {_fmt(have)}, cần {_fmt(need)}"
     if others:
-        text += "; " + "; ".join(f"{name} đang có {_fmt(qty)}" for name, qty in others)
+        text += "; " + "; ".join(f"{name} đang có {_fmt(qty) if qty is not None else 'hàng'}" for name, qty in others)
         text += " ở kho này (tồn tính riêng từng công ty)"
     return text
 
@@ -716,7 +740,7 @@ def _evaluate(db: Session, doc: StockDoc, lines: list[StockDocLine], legs: list[
 
             ref_extra = {i: total for i, (total, _) in value_adjustments(db, refs).items()}
         ledger, sim_errors, sim_warnings, views = _simulate(doc, legs, state, ctx, refs, names, ref_extra, value_ratio,
-                                                            other_stock=lambda key: _other_company_stock(db, key))
+                                                            other_stock=_other_stock_hint(db, actor_id))
         errors += sim_errors
         warnings += sim_warnings
     if not errors:

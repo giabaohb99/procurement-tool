@@ -24,18 +24,33 @@ def _receive(env, company, qty):
     return doc
 
 
-def test_khong_du_ton_neu_cong_ty_va_goi_y_cong_ty_khac_cung_kho(env):
+def _shortage(env, actor_id):
     from app.modules.stock import posting_service
 
-    _receive(env, env.company_b, "240")                     # hàng ở kho HL thuộc công ty ABA
     issue = make_doc(env, 2, "XUAT_KHAC", [{"qty": "322"}])  # phiếu xuất đứng tên công ty IDA
-    result = posting_service.post_stock_doc(env.db, issue.id, 102, acknowledged=True)
+    result = posting_service.post_stock_doc(env.db, issue.id, actor_id, acknowledged=True)
     assert not result.posted
     (shortage,) = [i for i in result.errors if i.message.startswith("Không đủ tồn")]
+    return shortage
+
+
+def test_khong_du_ton_neu_cong_ty_va_goi_y_so_khi_nguoi_bam_xem_duoc_cong_ty_kia(env):
+    _receive(env, env.company_b, "240")                     # hàng ở kho HL thuộc công ty ABA
+    boss = make_user(env, "quan_ly_kho")
+    grant(env, boss, "stock", "all", ("read",))
+    shortage = _shortage(env, boss.id)
     assert "công ty Công ty IDA: tồn 0, cần 322" in shortage.message, shortage.message
     assert shortage.message.endswith("; Công ty ABA đang có 240 ở kho này (tồn tính riêng từng công ty)")
-    #  Câu không số (người không xem được tồn kho này) không lộ số của công ty khác.
+    #  Câu không số (người không xem được tồn kho này) không có gợi ý, không lộ số.
     assert "240" not in shortage.masked_message and "công ty Công ty IDA" in shortage.masked_message
+
+
+def test_nguoi_bam_khong_xem_duoc_ton_cong_ty_kia_chi_thay_ten(env):
+    _receive(env, env.company_b, "240")
+    clerk = make_user(env, "nguoi_lap_khong_xem_ton")       # không có stock.read nào
+    shortage = _shortage(env, clerk.id)
+    assert shortage.message.endswith("; Công ty ABA đang có hàng ở kho này (tồn tính riêng từng công ty)"), shortage.message
+    assert "240" not in shortage.message
 
 
 def test_khong_du_ton_khong_goi_y_khi_khong_cong_ty_nao_khac_co_hang(env):
@@ -52,8 +67,8 @@ def test_chi_tiet_ma_tach_o_kho_con_theo_cong_ty(env, client_as):  # noqa: F811
     from test_kho_ba_cap_cr810 import _system
 
     _system(env.db)                                          # dòng Kho tổng và hai kho hệ thống của mô hình ba cấp
-    _receive(env, env.company, "80")
-    _receive(env, env.company_b, "240")
+    own = _receive(env, env.company, "80")
+    other = _receive(env, env.company_b, "240")
     viewer = make_user(env, "xem_ton")
     grant(env, viewer, "stock", "all", ("read",))
     res = client_as(viewer).get(f"/api/stock/items/{env.chai.code}")
@@ -61,3 +76,22 @@ def test_chi_tiet_ma_tach_o_kho_con_theo_cong_ty(env, client_as):  # noqa: F811
     rows = [r for r in res.json()["data"]["subs"] if r["sub_id"] == env.kho.id]
     assert sorted((r["company_name"], D(str(r["qty"]))) for r in rows) == [("Công ty ABA", D("240")), ("Công ty IDA", D("80"))]
     assert all(r["company_id"] for r in rows)
+    #  Ô *Vào gần nhất* cũng theo công ty của dòng: phiếu nhập IDA ở dòng IDA, phiếu nhập ABA ở dòng ABA.
+    assert {r["company_name"]: r["last_in_doc_id"] for r in rows} == {"Công ty IDA": own.id, "Công ty ABA": other.id}
+
+
+def test_nguoi_bam_chi_xem_ton_cong_ty_minh_khong_thay_so_cong_ty_kia(env):
+    from app.core.auth import perm_cache_clear
+    from app.modules.employee.model import Employee
+
+    _receive(env, env.company_b, "240")
+    staff = Employee(code="NV_IDA", full_name="Nhan vien IDA", company_id=env.company.id, is_active=True)
+    env.db.add(staff)
+    env.db.flush()
+    keeper = make_user(env, "xem_ton_cong_ty_minh")
+    keeper.employee_id = staff.id
+    env.db.commit()
+    grant(env, keeper, "stock", "company", ("read",))      # xem tồn công ty IDA, không xem được ABA
+    perm_cache_clear(keeper.id)
+    shortage = _shortage(env, keeper.id)
+    assert shortage.message.endswith("; Công ty ABA đang có hàng ở kho này (tồn tính riêng từng công ty)"), shortage.message
