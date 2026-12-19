@@ -115,6 +115,7 @@ export function emptyHeader(docType: number, today: string): StockDocHeaderDraft
     vehicle_no: '',
     note: '',
     print_note: '',
+    source_sub_kind: null,
   }
 }
 
@@ -144,6 +145,7 @@ export function headerFromDoc(doc: StockDoc): StockDocHeaderDraft {
     vehicle_no: doc.vehicle_no ?? '',
     note: doc.note ?? '',
     print_note: doc.print_note ?? '',
+    source_sub_kind: doc.warehouse_kind ?? null,
   }
 }
 
@@ -317,6 +319,8 @@ export function buildDocPayload(
     warehouse_id: header.warehouse_id,
     to_warehouse_id: transfer ? header.to_warehouse_id : null,
     dest_warehouse_id: transfer ? header.dest_warehouse_id : null,
+    //  Ô *Lấy từ* (plan 261219): phiếu nhập không có; máy chủ bỏ qua khi loại nhập xuất đã gắn ngăn đi.
+    ...(header.doc_type !== STOCK_DOC_TYPE_CODE.RECEIPT ? { source_sub_kind: header.source_sub_kind } : {}),
     partner_id: transfer ? null : header.partner_id,
     counter_company_id: header.counter_company_id,
     //  Chỉ gửi chứng từ gốc khi đã có (ô chọn *Theo ĐMH* đặt): phiếu cũ không bị gửi đè số 0 lên.

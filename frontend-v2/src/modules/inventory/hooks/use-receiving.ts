@@ -75,6 +75,12 @@ export function useReceivingMutations() {
     mutationFn: ({ docId, reason }: { docId: number; reason: string }) => receivingApi.cancelReceipt(docId, reason),
     onSuccess: () => void refreshAll(),
   })
+  //  Sửa số nhận: hủy lần cũ rồi ghi lần mới ở máy chủ. Hủy xong mà ghi hỏng thì lần cũ đã mất: lỗi cũng phải nạp lại.
+  const correct = useMutation({
+    mutationFn: ({ docId, qty, reason }: { docId: number; qty: number; reason: string }) =>
+      receivingApi.correctReceipt(docId, qty, reason),
+    onSettled: () => void refreshAll(),
+  })
   const updateDelivery = useMutation({
     mutationFn: ({ deliveryId, payload }: { deliveryId: number; payload: DeliveryPatchInput }) =>
       receivingApi.updateDelivery(deliveryId, payload),
@@ -92,5 +98,5 @@ export function useReceivingMutations() {
     mutationFn: ({ rowId, reason }: { rowId: number; reason: string }) => receivingApi.skipDelta(rowId, reason),
     onSuccess: () => void refreshAll(),
   })
-  return { record, cancel, updateDelivery, removeDelivery, retrySync, skipDelta }
+  return { record, cancel, correct, updateDelivery, removeDelivery, retrySync, skipDelta }
 }

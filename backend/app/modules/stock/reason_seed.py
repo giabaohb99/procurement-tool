@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.stock_codes import StockDocType as T
 from app.core.stock_codes import StockReportGroup as G
+from app.core.stock_codes import SubWarehouseKind as K
 
 from .model import StockReason
 
@@ -54,6 +55,19 @@ SYSTEM_REASONS: tuple[tuple, ...] = (
     ("CHUYEN_HUY", "Chuyển chờ hủy", T.TRANSFER, G.TRANSFER, False, False, False, True),
 )
 
+#  Ngăn đi, ngăn đến của từng loại (plan `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md` mục 5). Loại không có ở
+#  đây để trống cả hai: người lập chọn ngăn ở ô Lấy từ. Chỉ dùng khi CHÈN loại mới; DB đã có loại thì migration `stock825` điền.
+REASON_SUB_KINDS: dict[str, tuple[int | None, int | None]] = {
+    **{code: (int(K.USABLE), None) for code in ("XUAT_SX", "XUAT_TANG", "XUAT_MAU", "XUAT_CP", "XUAT_BAN_NB", "XUAT_BAN_GC",
+                                                 "XUAT_PHOI")},
+    "XUAT_XL_LOI": (int(K.DEFECT), None),
+    "XUAT_HUY": (int(K.SCRAP), None),
+    "KIEM_DAT": (int(K.PENDING_QC), int(K.USABLE)),
+    "PHAT_HIEN_LOI": (int(K.USABLE), int(K.DEFECT)),
+    "XU_LY_XONG": (int(K.DEFECT), int(K.USABLE)),
+    "CHUYEN_HUY": (None, int(K.SCRAP)),
+}
+
 #  Mã các loại mà hàm xác nhận phiếu và các script gọi đích danh.
 REASON_OPENING = "NHAP_DAU"
 REASON_PURCHASE = "NHAP_MUA"
@@ -74,7 +88,8 @@ def ensure_stock_reasons(db: Session) -> int:
         db.add(StockReason(
             code=code, name=name, doc_type=int(doc_type), report_group=int(group), is_loss=is_loss,
             is_zero_cost=is_zero_cost, needs_source=needs_source, is_system=True, sort_order=order * 10,
-            is_active=active))
+            is_active=active, from_sub_kind=REASON_SUB_KINDS.get(code, (None, None))[0],
+            to_sub_kind=REASON_SUB_KINDS.get(code, (None, None))[1]))
         added += 1
     if added:
         db.flush()

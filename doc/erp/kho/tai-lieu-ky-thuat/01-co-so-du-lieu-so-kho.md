@@ -293,6 +293,8 @@ tăng giảm do loại phiếu quyết định (mục 6). Loại nhập xuất c
 | description | VARCHAR(255) | Diễn giải: dùng khi nào |
 | sort_order | INT | |
 | is_active | BOOL | Ngưng dùng thay cho xóa |
+| from_sub_kind | SMALLINT, NULL | Ngăn đi (`SubWarehouseKind`) khi phiếu xuất, chuyển, điều chỉnh chọn kho vật lý; trống = người lập chọn ở ô *Lấy từ* (plan 261219 ô chọn kho theo kho vật lý mục 5, migration `stock825`, 19/12/2026) |
+| to_sub_kind | SMALLINT, NULL | Ngăn đến cùng kho vật lý của loại chuyển trong một kho (Kiểm đạt, Phát hiện lỗi, Xử lý xong, Chuyển chờ hủy); trống = không gắn |
 
 Bộ loại nhập xuất ban đầu (nạp sẵn, lấy từ danh mục loại giao dịch của các sổ đang dùng). Mã và các cờ của từng loại ghi ở
 [tệp 07 mục 1](07-du-lieu-ban-dau-va-trien-khai.md):
@@ -831,6 +833,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 32 | Kiểu phiếu chuyển (`transfer_kind`, bao-CR-810 D15): ghi nhận nội bộ và chuyển lỗi / hủy chỉ giữa hai kho con cùng kho vật lý; ghi nhận nội bộ chỉ đi giữa các kho con không phải Lỗi / Hủy; phiếu chuyển vào hoặc ra khỏi Lỗi / Hủy cùng kho vật lý (hàng sửa xong đưa về dùng) phải là chuyển lỗi / hủy (máy xếp lúc lưu), có ghi lý do ở ô Ghi chú và không xóa được lý do sau khi xác nhận (bản rà vòng 4 N4-1, N4-4). Phiếu hủy được miễn | Chặn |
 | 38 | Phiếu nhập mã đang **ngưng dùng** hoặc **tạm ngưng** ở màn Sản phẩm (bản rà tích hợp N2, 16/12/2026). Xuất, chuyển phần tồn còn lại không cảnh báo | Cảnh báo |
 | 39 | Phiếu nhập, hoặc phiếu điều chỉnh có dòng tăng (không phải dòng đếm), lập vào kho con **Hủy**: hàng vào Hủy chỉ đi bằng phiếu chuyển dạng hủy (*Chuyển chờ hủy*, luật 32). Miễn: phiếu hủy, phiếu máy sinh, loại *Nhập tồn ban đầu*, dòng kiểm kê (plan 261216 mục 2.4, 16/12/2026) | Chặn |
+| 40 | Phiếu xuất, chuyển, điều chỉnh lấy hàng ở ngăn khác ngăn đi của loại nhập xuất (phiếu nháp cũ lập trước khi máy suy ngăn, hoặc gọi thẳng API với một ngăn). Miễn phiếu hủy, phiếu máy sinh, kho cũ chưa xếp loại ngăn (plan 261219 ô chọn kho theo kho vật lý mục 6, 19/12/2026) | Cảnh báo |
 
 ## 8. Báo cáo, truy vấn và chỉ mục
 

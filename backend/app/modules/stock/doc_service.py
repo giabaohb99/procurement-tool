@@ -327,6 +327,7 @@ def create_doc(db: Session, data: dict, actor_id: int, *, from_receive: bool = F
     """
     values = dict(data)
     lines = values.pop("lines", None) or []
+    source_sub_kind = values.pop("source_sub_kind", None)
     _check_header(db, values)
     values["doc_date"] = values.get("doc_date") or vn_today()
     if "po_sync_mode" not in values:
@@ -338,6 +339,8 @@ def create_doc(db: Session, data: dict, actor_id: int, *, from_receive: bool = F
     assign_doc_code(doc)
     _sync_lines(db, doc, lines, actor_id)
     db.flush()
+    if not from_receive:
+        apply_reason_bins(db, doc, values, source_sub_kind=source_sub_kind, previous_warehouse_id=None, reason_changed=False)
     route_via_transit(db, doc, frozenset(values), from_receive=from_receive)
     apply_sub_conditions(db, doc)
     apply_transfer_kind(db, doc)
@@ -354,6 +357,7 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
     """Sửa phiếu: nháp thì ghi các ô gửi lên; đã xác nhận thì chỉ nhận các ô chữ được phép. Nơi gọi tự commit."""
     values = dict(values)
     lines = values.pop("lines", None)
+    source_sub_kind = values.pop("source_sub_kind", None)
     if int(doc.status) == int(StockDocStatus.POSTED) and not doc.is_auto:
         locked = sorted(set(values) - POSTED_EDITABLE_FIELDS)
         if locked or lines is not None:
@@ -373,6 +377,8 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
             raise HTTPException(400, "Công ty, kho và ngày của phiếu không được để trống")
     _check_header(db, values)
     old_key = (int(doc.source_type or 0), int(doc.reason_id or 0))
+    previous_warehouse_id = doc.warehouse_id
+    reason_changed = "reason_id" in values and int(values["reason_id"] or 0) != int(doc.reason_id or 0)
     for key, value in values.items():
         setattr(doc, key, value)
     #  Chỉ tính lại mã theo ĐMH khi chứng từ gốc hoặc loại nhập xuất THẬT SỰ đổi: phiếu nháp cũ mã 0 sửa ghi chú vẫn là mã 0
@@ -384,11 +390,76 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
     if lines is not None:
         _sync_lines(db, doc, lines, actor_id)
     db.flush()
+    apply_reason_bins(db, doc, values, source_sub_kind=source_sub_kind, previous_warehouse_id=previous_warehouse_id,
+                      reason_changed=reason_changed)
     route_via_transit(db, doc, frozenset(values))
     apply_sub_conditions(db, doc)   # đổi kho cũng đổi tình trạng theo loại kho con mới
     apply_transfer_kind(db, doc)
     _refresh_counts(db, doc)     # đổi ngày, kho, công ty cũng làm tồn sổ của dòng đếm đổi theo
     return doc
+
+
+def _is_in_site_choice(db: Session, values: dict, site: Warehouse) -> bool:
+    """Phiếu chuyển của loại có ngăn đến: kho đến GỬI LÊN lần này trống hoặc cùng kho vật lý thì là chuyển trong một kho. Kho
+    đến cũ đang lưu không tính (đổi sang loại chuyển trong một kho thì giao diện ẩn ô Kho đến, máy đặt lại)."""
+    from .warehouse_tree import parent_site
+
+    chosen_id = values.get("dest_warehouse_id") or values.get("to_warehouse_id")
+    if not chosen_id:
+        return True
+    chosen_site = parent_site(db, db.get(Warehouse, chosen_id))
+    return chosen_site is not None and chosen_site.id == site.id
+
+
+def apply_reason_bins(db: Session, doc: StockDoc, values: dict, *, source_sub_kind: int | None,
+                      previous_warehouse_id: int | None, reason_changed: bool) -> None:
+    """Loại nhập xuất quyết định ngăn đi và ngăn đến (plan `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md` mục 4,
+    6). Chạy TRƯỚC `route_via_transit`. Phiếu vẫn lưu ngăn ở `warehouse_id` như trước, nên sổ, xác nhận, hủy, in không đổi.
+
+    Chỉ chạy với phiếu xuất, chuyển, điều chỉnh nháp lập tay: bỏ qua phiếu nhập, phiếu máy sinh (`is_auto`), phiếu hủy, ghi nhận
+    nội bộ (nơi gọi bỏ qua đường *Nhận hàng*). Chạy khi ô Kho gửi lên là kho vật lý, khi loại nhập xuất vừa đổi, khi có
+    `source_sub_kind`, hoặc phiếu chuyển của loại có ngăn đến đang thiếu kho nhận. Các đường đặt sẵn ngăn (chuyển hủy, ghi nhận nội
+    bộ, phiếu tự sinh) gửi ngăn và không gửi `source_sub_kind` nên không bị ghi đè.
+
+    Ngăn đi = ngăn đi của loại; loại để trống thì `source_sub_kind`; không gửi thì giữ ngăn đang lưu nếu cùng kho vật lý, còn lại
+    Dùng được. Loại có ngăn đến (Kiểm đạt, Phát hiện lỗi, Xử lý xong, Chuyển chờ hủy) và kho đến gửi lên trống hoặc cùng kho vật
+    lý: kho nhận = ngăn đến của cùng kho vật lý, một bước. Kho đến là kho vật lý khác: giữ cách cũ (`route_via_transit`).
+    Kho thiếu ngăn cần: 400 (`resolve_doc_bin`).
+    """
+    from app.core.stock_codes import WarehouseType
+
+    from .warehouse_tree import is_physical_site, parent_site, resolve_doc_bin
+
+    doc_type = int(doc.doc_type)
+    if (doc_type == int(StockDocType.RECEIPT) or int(doc.status) != int(StockDocStatus.DRAFT) or doc.is_auto
+            or doc.reverses_doc_id or int(doc.transfer_kind or 0) == int(TransferKind.INTERNAL) or not doc.warehouse_id):
+        return
+    current = db.get(Warehouse, doc.warehouse_id)
+    site = parent_site(db, current)
+    if site is None or int(site.warehouse_type or 0) == int(WarehouseType.TRANSIT):
+        return
+    reason = db.get(StockReason, doc.reason_id) if doc.reason_id else None
+    to_kind = reason.to_sub_kind if reason is not None and doc_type == int(StockDocType.TRANSFER) else None
+    needs_target = bool(to_kind) and not doc.to_warehouse_id
+    if not (("warehouse_id" in values and is_physical_site(current)) or reason_changed or source_sub_kind is not None
+            or needs_target):
+        return
+    previous = db.get(Warehouse, previous_warehouse_id) if previous_warehouse_id else None
+    previous_site = parent_site(db, previous)
+    keep = (previous if previous is not None and previous.id != site.id and previous.is_active
+            and previous_site is not None and previous_site.id == site.id else None)
+    from_kind = (reason.from_sub_kind if reason is not None else None) or source_sub_kind
+    if from_kind is None:
+        from_kind = int(keep.sub_kind or 0) if keep is not None else 0
+        from_kind = from_kind or int(SubWarehouseKind.USABLE)
+    if keep is not None and int(keep.sub_kind or 0) == int(from_kind):
+        source = keep            # kho có hai ngăn cùng loại: giữ đúng ngăn người lập đã chọn trước
+    else:
+        source = resolve_doc_bin(db, site.id, int(from_kind))
+    doc.warehouse_id = source.id
+    if to_kind and _is_in_site_choice(db, values, site):
+        doc.to_warehouse_id, doc.dest_warehouse_id = resolve_doc_bin(db, site.id, int(to_kind)).id, None
+    db.flush()
 
 
 def _derived(db: Session, warehouse: Warehouse | None, current: int | None) -> int | None:
@@ -675,6 +746,22 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
             return None
         return int(kinds.get(warehouse_id) or 0)
 
+    parent_ids = _names(db, Warehouse, warehouse_ids, "parent_id")
+    parent_levels = _names(db, Warehouse, set(parent_ids.values()), "level")
+
+    def site_id_of(warehouse_id):
+        """Id kho vật lý (cấp 1) của kho đi / đến: chính nó nếu là kho vật lý; null khi kho cũ chưa xếp, Kho tổng, trống."""
+        level = levels.get(warehouse_id) if warehouse_id else None
+        if level is None:
+            return None
+        if int(level) == int(WarehouseLevel.SITE):
+            return warehouse_id
+        parent = parent_ids.get(warehouse_id)
+        if int(level) == int(WarehouseLevel.SUB) and parent and parent_levels.get(parent) is not None \
+                and int(parent_levels[parent]) == int(WarehouseLevel.SITE):
+            return parent
+        return None
+
     sites = _site_names(db, {w for d in docs for w in (d.warehouse_id, d.to_warehouse_id)})
     companies = _names(db, Company, {c for d in docs for c in (d.company_id, d.counter_company_id)})
     partners = _names(db, Supplier, {d.partner_id for d in docs})
@@ -718,6 +805,9 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
             #  Plan 261216 (bản phác duyệt): giao diện hiện *Kho X* thay cho *Kho X › Dùng được* khi loại là Dùng được.
             "warehouse_kind": sub_kind_of(d.warehouse_id),
             "to_warehouse_kind": sub_kind_of(d.to_warehouse_id),
+            #  Plan 261219 ô chọn kho theo kho vật lý: ô Kho của phiếu hiện kho vật lý chứa ngăn đã lưu.
+            "warehouse_site_id": site_id_of(d.warehouse_id),
+            "to_warehouse_site_id": site_id_of(d.to_warehouse_id),
             "cancel_needs_scrap": (int(d.doc_type) == int(StockDocType.TRANSFER) and not d.reverses_doc_id
                                    and int(d.status) == int(StockDocStatus.POSTED)
                                    and int(kinds.get(d.to_warehouse_id) or 0) == int(SubWarehouseKind.SCRAP)),

@@ -359,6 +359,23 @@ def route_receipt_line(db: Session, site_id: int, product, condition: int | None
     return sub
 
 
+def resolve_doc_bin(db: Session, site_id: int, sub_kind: int) -> Warehouse:
+    """Ngăn (kho con đang dùng) loại `sub_kind` của kho vật lý `site_id`: chỗ phiếu xuất, chuyển, điều chỉnh lấy hàng ra hay đưa
+    hàng vào khi người lập chỉ chọn kho vật lý (plan `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md` mục 4, 6).
+
+    Dùng được: `usable_sub_of`. Loại khác: ngăn đầu theo thứ tự (`sub_of_kind`), không lùi sang ngăn khác (Kiểm đạt ở kho không
+    còn ngăn Chờ kiểm là lỗi). Thiếu ngăn: 400 *Kho X chưa có ngăn Lỗi; thêm ở Danh mục kho*.
+    """
+    from fastapi import HTTPException
+
+    kind = int(sub_kind)
+    sub = usable_sub_of(db, site_id) if kind == int(SubWarehouseKind.USABLE) else sub_of_kind(db, site_id, kind)
+    if sub is None:
+        site = db.get(Warehouse, site_id)
+        raise HTTPException(400, f"{_site_phrase(site, site_id)} chưa có ngăn {sub_kind_label(kind) or kind}; thêm ở Danh mục kho")
+    return sub
+
+
 # ── Chuyển hai bước (bao-CR-810 phase-02 mục 5.4) ─────────────────────────────────────────────────────
 
 def parent_site(db: Session, warehouse: Warehouse | None) -> Warehouse | None:

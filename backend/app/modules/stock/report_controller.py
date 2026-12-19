@@ -49,6 +49,8 @@ def list_stock_reasons(request: Request, db: Session = Depends(get_db),
     """Danh sách loại nhập xuất (cột Phân loại trên sheet), dùng cho ô chọn của phiếu kho và bộ lọc.
 
     Quyền `stock_doc.read` hoặc `stock.read`. Danh mục dùng chung, không lọc phạm vi. Lọc `doc_type`, `is_active` (1 / 0).
+    Mỗi loại kèm `from_sub_kind` (ngăn đi) và `to_sub_kind` (ngăn đến cùng kho vật lý), số `SubWarehouseKind` hoặc null: null ở
+    ngăn đi là người lập chọn ở ô Lấy từ (gửi `source_sub_kind`), null ở ngăn đến là không chuyển trong một kho.
     """
     query = db.query(StockReason)
     doc_type = _int_param(request, "doc_type")
@@ -63,6 +65,7 @@ def list_stock_reasons(request: Request, db: Session = Depends(get_db),
         "doc_type_label": _DOC_TYPE_LABELS.get(int(r.doc_type), ""), "report_group": r.report_group,
         "is_loss": r.is_loss, "is_zero_cost": r.is_zero_cost, "needs_source": r.needs_source, "is_system": r.is_system,
         "is_active": r.is_active, "sort_order": r.sort_order, "description": r.description,
+        "from_sub_kind": r.from_sub_kind, "to_sub_kind": r.to_sub_kind,
     } for r in rows]
     return success({"total": len(items), "items": items})
 
