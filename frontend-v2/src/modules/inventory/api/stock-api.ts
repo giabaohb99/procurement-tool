@@ -69,6 +69,8 @@ export const stockApi = {
     ),
   listReasons: (docType?: number) =>
     apiGet<PaginatedResult<StockReason>>(`${BASE}/reasons`, { params: { doc_type: docType || undefined } }),
+  updateReasonBins: (id: number, payload: { from_sub_kind: number | null; to_sub_kind: number | null }) =>
+    apiPatch<StockReason>(`${BASE}/reasons/${id}`, payload),
   listBalances: (params: ListParams) => apiGet<WithScopeMessage<PaginatedResult<StockBalance>>>(`${BASE}/balances`, { params }),
   /**
    * Kho con máy sẽ đưa từng dòng nhập vào khi phiếu nhập đặt ở kho vật lý (plan 261216 mục 2.2). Không ghi gì; quyền

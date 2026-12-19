@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/shared/constants/query-keys'
 import { stockApi } from '../api/stock-api'
@@ -60,6 +60,19 @@ export function useStockReasons(docType?: number, { enabled = true }: Enabled = 
     queryFn: () => stockApi.listReasons(docType),
     staleTime: CATALOG_STALE_TIME,
     enabled,
+  })
+}
+
+/**
+ * Sửa ngăn đi / ngăn đến của một loại nhập xuất (`warehouse.write`). Lưu xong dọn mọi khóa `stock-reasons` để ô chọn ở phiếu kho
+ * lấy ngăn mới cho lần lưu sau.
+ */
+export function useUpdateReasonBins() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, from, to }: { id: number; from: number | null; to: number | null }) =>
+      stockApi.updateReasonBins(id, { from_sub_kind: from, to_sub_kind: to }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockReasonsAll() }),
   })
 }
 

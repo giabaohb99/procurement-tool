@@ -24636,3 +24636,17 @@ Tài liệu: doc/erp/kho/tai-lieu-ky-thuat/api.md, doc/erp/nhan-hang/tai-lieu-ky
 Mã nguồn: goods_receipt/receiving_service.py (correct_receipt), goods_receipt/receiving_controller.py, goods_receipt/receiving_schema.py, inventory (receipt-correct-dialog, receiving-item-card, receiving-detail-page, use-receiving, receiving-api)
 Kiểm: test_sua_so_nhan_cr810 3/3, test_nhan_hang_khong_lo_gia_cr810 + test_bo_ma_hanh_dong_cr358 + test_nhan_hang_ghi_lan_nhan_cr810 55/55; vitest inventory 930/930; typecheck, lint 0 lỗi.
 Kiểm thêm (Ghi vào sổ kho): test_ghi_vao_so_kho_cr810 2/2, test_dong_bo_giao_dien_v2 4/4, đồng bộ ĐMH sang kho + nhận hàng 63/63; vitest inventory 949/949.
+
+## bao-CR-810-man-loai-nhap-xuat-sua-ngan | Kho: màn danh mục Loại nhập xuất, sửa ngăn đi và ngăn đến
+- status: xong
+- date: 2026-12-19
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** mỗi loại nhập xuất quyết định phiếu kho lấy hàng ở ngăn nào và đưa vào ngăn nào của cùng kho vật lý (plan 261219 mục 5). Trước đây chưa có chỗ nào sửa được hai ô này. Đã duyệt ngày 19/12.
+
+- Menu **Loại nhập xuất** ở nhóm Thiết lập, cạnh **Danh mục kho**, cùng quyền với Danh mục kho. Bảng có cột **Ngăn đi**, **Ngăn đến**. Ô trống ghi **Người lập chọn** (ngăn đi), **Ra khỏi kho** (ngăn đến của phiếu xuất), **Kho đến người lập chọn** (phiếu chuyển); phiếu nhập ghi **Vào từ ngoài** và **Theo tình trạng dòng**.
+- Bấm dòng mở hộp chi tiết đủ mọi cột. Người có quyền ghi danh mục kho sửa được hai ô ngăn; tên, mã và các cờ chỉ xem. Hộp ghi rõ đổi ngăn chỉ áp cho phiếu lưu sau, phiếu đã lưu giữ nguyên.
+- Luật kiểm ở cả màn và máy chủ: loại phiếu nhập không có ngăn đi, chỉ loại phiếu chuyển có ngăn đến, ngăn đi không trùng ngăn đến. Mỗi lần sửa có nhật ký.
+
+Mã nguồn: stock/report_controller.py (PATCH /api/stock/reasons/{id}), inventory (stock-reason-list-page, stock-reason-dialog, stock-reason-bins, use-stock-catalog, stock-api, routes), shared/constants (app-routes, query-keys)
+Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 2/2, test_ngan_theo_loai_nhap_xuat_cr810 27/27, test_dong_bo_giao_dien_v2 4/4; vitest inventory + router + constants + notifications 1088/1088; typecheck, lint 0 lỗi.

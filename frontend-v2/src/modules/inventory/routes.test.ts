@@ -71,6 +71,7 @@ describe('inventory module menu (bao-CR-810)', () => {
       ['Kiểm soát', 'Báo cáo kho', false],
       ['Kiểm soát', 'Sổ giao dịch', true],
       ['Thiết lập', 'Danh mục kho', false],
+      ['Thiết lập', 'Loại nhập xuất', false],
       ['Tồn theo Thu mua', 'Tổng quan', false],
       ['Tồn theo Thu mua', 'Tồn kho', false],
     ])
@@ -91,7 +92,13 @@ describe('inventory module menu (bao-CR-810)', () => {
     const both = allowRead('inventory', 'stock', 'warehouse')
     const drawn = visibleNavItems(inventoryModule, both).filter((item) => !isNavItemHidden(item, both))
     expect(drawn.some((item) => item.group === 'Tồn theo Thu mua')).toBe(false)
-    expect(drawn.map((item) => item.path)).toEqual(['/inventory/total', '/inventory/lookup', '/inventory/reports', '/inventory/warehouses'])
+    expect(drawn.map((item) => item.path)).toEqual([
+      '/inventory/total',
+      '/inventory/lookup',
+      '/inventory/reports',
+      '/inventory/warehouses',
+      '/inventory/reasons',
+    ])
     expect(canAccessRoute(inventoryModule, '/inventory/stock', both)).toBe(true)
     expect(firstAccessibleNavPath(inventoryModule, both)).toBe('/inventory/total')
   })
