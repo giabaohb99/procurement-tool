@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Bản | 0.1 (bản phác chờ duyệt) |
+| Bản | 0.2 (đã chốt, đang lập trình) |
 | Ngày | 19/12/2026 |
 | Người phụ trách | Agent 5 (A1 Điều phối giao) |
-| Trạng thái | Nháp: chờ chủ dự án duyệt bản phác, duyệt xong mới lập trình |
-| Trạng thái kế hoạch | chờ duyệt |
+| Trạng thái | Đã chốt: chủ dự án giao A1 quyết phần báo cáo; A1 chốt Q1..Q4 ngày 19/12/2026 (mục 8) |
+| Trạng thái kế hoạch | đang làm |
 | CR liên quan | bao-CR-810 (Kho), việc Kho số 6 và số 8 |
 | Bản phác | [mockup-bieu-do-va-bao-cao.html](mockup-bieu-do-va-bao-cao.html) (số liệu giả) |
 | Nguồn | Chủ dự án soát dev, A1 giao ngày 19/12/2026 |
@@ -16,11 +16,11 @@
 1. [Mục đích](#1-mục-đích)
 2. [Đã làm trước (phần A)](#2-đã-làm-trước-phần-a)
 3. [Biểu đồ nhập xuất ở chi tiết một mã](#3-biểu-đồ-nhập-xuất-ở-chi-tiết-một-mã)
-4. [Màn danh sách báo cáo](#4-màn-danh-sách-báo-cáo)
+4. [Màn Báo cáo kho: tổng quan và ô chọn mẫu báo cáo](#4-màn-báo-cáo-kho-tổng-quan-và-ô-chọn-mẫu-báo-cáo)
 5. [Biểu đồ tóm tắt trên từng báo cáo](#5-biểu-đồ-tóm-tắt-trên-từng-báo-cáo)
 6. [Màu và cách vẽ](#6-màu-và-cách-vẽ)
 7. [Ngoài phạm vi](#7-ngoài-phạm-vi)
-8. [Câu chờ chủ dự án chốt](#8-câu-chờ-chủ-dự-án-chốt)
+8. [Câu đã chốt](#8-câu-đã-chốt)
 9. [Chia việc và thứ tự](#9-chia-việc-và-thứ-tự)
 10. [Tiêu chí xong](#10-tiêu-chí-xong)
 
@@ -58,20 +58,21 @@ Phần tên kho bấm được nhờ id kho trong dòng báo cáo. A1 chốt ng�
 
 ### 3.1. Người dùng thấy gì
 
-Màn chi tiết mã thêm một khối **Hàng vào ra** ngay dưới các ô số tồn, trên bảng chi tiết theo kho con. Xem bản phác, mục 1.
+Màn chi tiết mã thêm một khối **Hàng vào ra** ngay dưới các ô số tồn, trên bảng chi tiết theo kho con.
 
 - **Ô chọn khoảng**:
-  - các nút *Quý gần nhất* (mặc định), *6 tháng*, *Năm nay*, *Tự chọn*;
+  - các nút *90 ngày* (mặc định, Q1), *Quý này*, *6 tháng*, *Năm nay*, *Tự chọn*;
   - *Tự chọn* mở hai ô ngày;
-  - khoảng đang chọn nằm trên đường dẫn (`?tu=...&den=...`), gửi đường dẫn cho người khác là họ thấy đúng khoảng đó.
+  - khoảng đang chọn nằm trên đường dẫn (`?vr=quarter`, *Tự chọn* thêm `&vr_tu=...&vr_den=...`), gửi đường dẫn cho người khác
+    là họ thấy đúng khoảng đó. Tên khóa riêng để không đụng `date_from` / `date_to` của khối *Trong kỳ* đang có trên màn.
 - **Kho**: theo kho đang xem ở màn chi tiết mã (kho vật lý hoặc Kho tổng), không thêm ô chọn kho thứ hai.
 - **Hai khung chung trục ngày**:
   - khung trên vẽ **đường tồn cuối mỗi tuần (hoặc tháng)**;
   - khung dưới vẽ **cột nhập hướng lên, cột xuất hướng xuống** quanh vạch 0.
   - Không vẽ chung một khung: tồn thường lớn gấp chục lần lượng vào ra một tuần, vẽ chung thì cột nhập xuất bẹp xuống đáy. Không dùng
     hai trục dọc vì người đọc dễ so nhầm hai thang số.
-- **Một cột là một tuần** khi khoảng ngắn hơn hoặc bằng 92 ngày, **một tháng** khi dài hơn. Ví dụ: Quý gần nhất ra 13 cột tuần; Năm nay
-  vào tháng 12 ra 12 cột tháng.
+- **Một cột là một tuần** khi khoảng ngắn hơn hoặc bằng 92 ngày, **một tháng** khi dài hơn. Ví dụ: 90 ngày ra 13 hoặc 14 cột tuần; Năm
+  nay vào tháng 12 ra 12 cột tháng.
 - **Rê chuột** lên một cột hiện hộp nhỏ:
   - khoảng ngày của cột (*Tuần 02/12 đến 08/12*);
   - nhập, xuất, tồn cuối;
@@ -116,27 +117,35 @@ Kết quả:
   - Công thức: nhập = tổng dòng dương không phải hủy cộng tổng dòng âm là hủy; xuất = tổng trị tuyệt đối dòng âm không phải hủy trừ
     tổng dòng dương là hủy.
 - **Tồn cuối mỗi cột** = tồn đầu cộng dồn số có dấu tới hết cột. Tồn đầu = tổng sổ trước ngày đầu.
-- Chỉ đếm **hàng của mình và mọi tình trạng**, như số tồn đang hiện ở đầu màn chi tiết mã. Số trên hình phải khớp số đầu màn.
+- Chỉ đếm **hàng của mình, mọi tình trạng, mọi kho con** của kho đang xem (gồm Lỗi và Chờ hủy, vì chuyển sang Chờ hủy cùng kho là
+  chuyển nội bộ). Ô tồn đầu màn không gồm Chờ hủy, nên khi kho có hàng chờ hủy thì tồn cuối trên hình lớn hơn ô đó đúng bằng phần
+  chờ hủy.
 
 ### 3.3. Thư viện
 
 `recharts` (đã có trong `package.json`, đang dùng ở phân hệ Báo cáo và Thu mua). Không thêm thư viện mới.
 
-## 4. Màn danh sách báo cáo
+## 4. Màn Báo cáo kho: tổng quan và ô chọn mẫu báo cáo
 
-Xem bản phác, mục 2.
+Xem bản phác (một khung).
 
 ### 4.1. Người dùng thấy gì
 
-- **Ô tìm** ở đầu màn: gõ tên, mã (*KB07*) hay chữ trong mô tả. Gõ *hạn dùng* ra KB05; gõ *kế toán* ra KB14. Tìm không phân biệt hoa
-  thường, không phân biệt dấu (*ton kho* ra *tồn kho*).
-- **Nhóm theo mục đích**, mỗi nhóm một tiêu đề và số báo cáo trong nhóm. Các nút nhóm đặt ngay dưới ô tìm, bấm để chỉ xem một nhóm.
-- **Ghim**: mỗi dòng có nút ghim. Báo cáo đã ghim lên khối *Hay dùng* ở đầu màn.
-- **Dạng danh sách gọn** thay lưới thẻ. Mỗi dòng một báo cáo: mã, tên, mô tả một dòng (dài thì cắt, rê chuột xem đủ), nút ghim. Bấm cả
-  dòng mở báo cáo, không có cột Thao tác.
-- **Không khớp gì**: *Không có báo cáo nào khớp chữ "abc".* kèm nút *Xóa chữ tìm*.
+- **Mở màn** (`/inventory/reports`, chưa chọn báo cáo nào) là trang **tổng quan** kiểu Trang chủ:
+  - hàng ô số: số mã đang tồn, số mã cần đặt thêm, giá trị Lỗi và Chờ hủy (người có quyền xem giá trị), số phiếu nhập và xuất
+    90 ngày;
+  - ba biểu đồ: *Tồn theo kho vật lý* (thanh ngang, số mã đang tồn hoặc giá trị nếu có quyền), *Nhập xuất 90 ngày* (cột số phiếu
+    nhập và xuất mỗi tuần), *Hàng lỗi và chờ hủy theo kho* (thanh ngang);
+  - bấm một ô số hay một hình là mở báo cáo chi tiết tương ứng (ô Cần đặt thêm mở KB06, hình lỗi mở KB15...).
+- **Ô chọn mẫu báo cáo** ở đầu màn, thay lưới thẻ:
+  - bấm mở danh sách thả xuống có ô tìm; gõ tên, mã (*KB07*), chữ trong mô tả hay chữ khóa. Gõ *hạn dùng* ra KB05; gõ *ke toan*
+    ra KB14. Không phân biệt hoa thường, không phân biệt dấu;
+  - chia **nhóm theo mục đích** (bảng dưới), mỗi nhóm một tiêu đề;
+  - mỗi dòng có **ngôi sao ghim**; báo cáo đã ghim lên nhóm *Đã ghim* ở đầu. Ghim **lưu theo tài khoản** (Q2), đổi máy vẫn còn;
+  - chọn một mẫu là mở báo cáo đó (`/inventory/reports/<mã>`). Trên màn báo cáo vẫn có ô chọn này để đổi sang báo cáo khác.
+- **Không khớp gì**: *Không có báo cáo nào khớp.*
 
-Bảng nhóm:
+Bảng nhóm (Q4 đã chốt: KB15 ở *Kiểm soát*):
 
 | Nhóm | Ý nghĩa | Báo cáo hiện có |
 |---|---|---|
@@ -148,23 +157,24 @@ Bảng nhóm:
 
 ### 4.2. Dữ liệu
 
-- Máy chủ thêm hai trường vào mỗi báo cáo trong `GET /api/stock/reports`:
+- `GET /api/stock/reports` thêm hai trường vào mỗi báo cáo, khai ở `ReportDef`:
   - `group`: một trong `stock`, `movement`, `value`, `control`, `accounting`;
   - `keywords`: chữ thêm để tìm, ví dụ KB05 có *hết hạn, date, lô*.
-- Khai ở `ReportDef` của `report_service.py`.
-- Máy chủ cũ chưa gửi `group` thì giao diện xếp theo bảng nhóm ở mục 4.1 (bảng cố định trong mã giao diện). Không có trong bảng thì vào
-  nhóm *Khác*.
-- **Ghim lưu trên máy** (`localStorage`, khóa theo người dùng). Đổi máy là mất ghim; xem câu Q2.
+- Máy chủ cũ chưa gửi `group` thì giao diện xếp vào nhóm *Khác*.
+- Đường mới `GET /api/stock/reports/overview` trả ô số và ba biểu đồ của trang tổng quan, cùng quyền `stock.read` và cùng phạm vi kho
+  với các báo cáo. Ô và hình tiền chỉ trả khi có quyền xem giá trị tồn.
+- **Ghim** lưu ở `GET/PUT /api/me/preferences`, khóa `inventory.report_pins`, giá trị là các mã cách nhau dấu phẩy (*KB07,KB16*).
+  Không thêm bảng.
 - Lọc và tìm chạy trên giao diện. 300 báo cáo vẫn nhẹ (mỗi báo cáo chỉ có tên, mô tả, nhóm), không cần phân trang máy chủ.
 
 ## 5. Biểu đồ tóm tắt trên từng báo cáo
 
-Xem bản phác, mục 3 và 4.
+Xem bản phác (khung báo cáo KB07).
 
 ### 5.1. Nguyên tắc
 
-- Mỗi báo cáo có **một khối tóm tắt** phía trên bảng: vài ô số lớn, cộng **tối đa một biểu đồ**. Khối gập được; trạng thái gập nhớ theo
-  từng báo cáo.
+- Mỗi báo cáo có **một khối tóm tắt** phía trên bảng: vài ô số lớn, cộng **tối đa một biểu đồ**. Khối mặc định mở (Q3), người dùng gập
+  được.
 - **Số trên hình tính trên toàn bộ kết quả lọc**, không chỉ trang đang xem.
   - Vì vậy máy chủ trả sẵn khối `chart` trong kết quả báo cáo, cùng cách đang làm với `columns` và `summary`.
   - Giao diện chỉ vẽ theo bốn dạng dùng chung:
@@ -255,45 +265,51 @@ Luật vẽ:
 - Ghim dùng chung cả phòng.
 - Gửi báo cáo định kỳ qua thư.
 
-## 8. Câu chờ chủ dự án chốt
+## 8. Câu đã chốt
 
-| Số | Câu | Em đề xuất |
+A1 chốt ngày 19/12/2026 (chủ dự án giao A1 quyết phần báo cáo):
+
+| Số | Câu | Đã chốt |
 |---|---|---|
-| Q1 | *Quý gần nhất* là 90 ngày tính tới hôm nay, hay quý lịch (ví dụ quý 4: 01/10 đến hôm nay)? | 90 ngày tới hôm nay: luôn đủ 13 tuần, đầu quý không bị chỉ còn vài ngày |
-| Q2 | Ghim báo cáo lưu trên máy (đổi máy là mất) hay lưu theo tài khoản? | Lưu trên máy trước; khi có hơn 30 báo cáo thì chuyển sang lưu theo tài khoản |
-| Q3 | Khối tóm tắt trên báo cáo mặc định mở hay gập? | Mở; người dùng gập thì nhớ theo từng báo cáo |
-| Q4 | Bảng nhóm ở mục 4.1 có đúng cách chủ dự án nghĩ không (KB15 ở *Kiểm soát* hay *Tồn*)? | Như bảng: KB15 ở *Kiểm soát* vì là hàng cần xử lý |
+| Q1 | Khoảng mặc định của biểu đồ *Hàng vào ra* | **90 ngày gần nhất** tính tới hôm nay; có thêm *Quý này*, *6 tháng*, *Năm nay*, *Tự chọn* |
+| Q2 | Ghim báo cáo lưu ở đâu | **Theo tài khoản** (`/api/me/preferences`, khóa `inventory.report_pins`) |
+| Q3 | Khối tóm tắt trên báo cáo mặc định mở hay gập | **Mở**; người dùng gập được |
+| Q4 | KB15 ở nhóm nào | **Kiểm soát** |
+
+Thêm (A1 chốt cùng lúc): màn Báo cáo kho mặc định là **tổng quan** kiểu Trang chủ; báo cáo chọn bằng **ô chọn mẫu** có tìm, chia
+nhóm, ghim (mục 4). Bản phác chỉ còn một khung đúng phương án này.
 
 ## 9. Chia việc và thứ tự
 
-Lập trình chỉ bắt đầu khi bản phác được duyệt.
+Agent 5 làm trọn, một đợt đẩy erp-v2:
 
-| Bước | Việc | Ai | Tệp | Chờ gì |
-|---|---|---|---|---|
-| 1 | Thêm id kho vào dòng báo cáo (mục 2) | Agent 5 (đã xong 19/12) | `backend/app/modules/stock/report_service.py` | Không |
-| 2 | Màn danh sách báo cáo: tìm, nhóm, ghim, danh sách gọn | Agent 5 | `stock-report-list-page.tsx` và tệp mới `stock-report-*` | Duyệt bản phác |
-| 3 | Máy chủ: `group`, `keywords` trong `ReportDef` | Chủ `report_service.py` | `report_service.py` | Duyệt bản phác |
-| 4 | Đường `items/{mã}/flow` và bài kiểm (chuyển nội bộ, phiếu hủy, tồn khớp đầu màn) | Chủ phần máy chủ Kho | `item_detail.py` hoặc tệp mới cạnh nó, `warehouse_controller.py` | Duyệt bản phác |
-| 5 | Khối *Hàng vào ra* ở chi tiết mã | Agent 5 | `stock-item-page.tsx` và tệp mới `stock-item-flow-*` | Bước 4, và Agent 2 đẩy xong cột Công ty |
-| 6 | Khối `chart` và `tiles` cho KB07, KB16, KB03 trước; các báo cáo khác sau | Chủ `report_service.py` | `report_service.py` | Duyệt bản phác |
-| 7 | Bốn dạng hình dùng chung và khối tóm tắt trên báo cáo | Agent 5 | `stock-report-summary-*` mới, `stock-report-table.tsx` | Bước 6 (giao diện làm trước được với dữ liệu giả trong bài kiểm) |
+| Bước | Việc | Tệp |
+|---|---|---|
+| 1 | Id kho trong dòng báo cáo (mục 2) | `report_service.py` (đã xong 19/12) |
+| 2 | `group`, `keywords`, `tiles`, `chart` trong báo cáo; đường `reports/overview` | `report_service.py`, `report_overview.py` mới, `report_controller.py` |
+| 3 | Đường `items/{mã}/flow` | `item_flow.py` mới, `warehouse_controller.py` |
+| 4 | Trang tổng quan, ô chọn mẫu (tìm, nhóm, ghim), khối tóm tắt | `stock-report-list-page.tsx`, `stock-report-picker.tsx`, `stock-report-overview.tsx`, `stock-report-summary.tsx` mới |
+| 5 | Khối *Hàng vào ra* ở chi tiết mã | `stock-item-page.tsx`, `stock-item-flow-card.tsx` mới |
+
+Đợt này khối tóm tắt có hình ở KB07 (thanh chia phần theo tuổi), KB16 (thanh ngang mỗi kho vật lý), KB03 (thác), KB15 (thanh ngang
+Lỗi và Chờ hủy theo kho); ô số ở KB06, KB12, KB13, KB14. KB02, KB05, KB08 làm đợt sau.
 
 ## 10. Tiêu chí xong
 
 - Chi tiết mã có khối *Hàng vào ra*:
-  - bốn nút khoảng; đổi khoảng thì đường dẫn đổi;
+  - năm nút khoảng; đổi khoảng thì đường dẫn đổi;
   - bấm cột mở KB02 đúng mã, kho, ngày;
-  - tồn cuối khoảng bằng tồn đầu màn khi khoảng tới hôm nay.
+  - tồn cuối khoảng bằng sổ kho của mình ở kho đang xem khi khoảng tới hôm nay (gồm hàng Chờ hủy, mục 3.2).
 - Bài kiểm máy chủ cho đường `flow` có đủ các ca:
   - chuyển kho con trong cùng kho vật lý không tính;
   - hủy phiếu nhập làm giảm cột nhập;
   - khoảng không có dòng sổ;
   - mã không có trong kho.
-- Danh sách báo cáo:
-  - tìm không dấu ra đúng;
-  - lọc theo nhóm;
-  - ghim lên đầu và giữ sau khi tải lại;
-  - bấm dòng mở báo cáo.
+- Màn Báo cáo kho:
+  - mở ra là tổng quan: ô số và ba biểu đồ;
+  - ô chọn mẫu tìm không dấu ra đúng, chia nhóm;
+  - ghim lên nhóm *Đã ghim* và giữ sau khi tải lại (lưu theo tài khoản);
+  - chọn mẫu mở báo cáo.
 - KB07, KB16, KB03 có khối tóm tắt; bấm hình KB07 lọc đúng nhóm.
 - Cổng kiểm:
   - typecheck và lint cả cây 0 lỗi;

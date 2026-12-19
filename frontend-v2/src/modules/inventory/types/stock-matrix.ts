@@ -288,6 +288,8 @@ export type StockItemParams = {
 
 export interface StockItemDetail {
   product: {
+    /** Id mã (máy chủ có gửi); khối Hàng vào ra dùng để mở Sổ giao dịch lọc sẵn mã. */
+    id?: number
     code: string
     name?: string | null
     brand_name?: string | null

@@ -663,6 +663,7 @@ export const queryKeys = {
     stockUnits: () => ['inventory', 'stock-units'] as const,
     /** Báo cáo kho: danh sách báo cáo (kèm ô lọc) và kết quả một báo cáo theo bộ lọc. */
     stockReports: () => ['inventory', 'stock-reports'] as const,
+    stockReportOverview: () => ['inventory', 'stock-report-overview'] as const,
     stockReport: (code: string, params?: Record<string, unknown>) =>
       ['inventory', 'stock-reports', code, params ?? {}] as const,
     stockProduct: (id: number) => ['inventory', 'stock-product', id] as const,
@@ -688,6 +689,8 @@ export const queryKeys = {
       ['inventory', 'stock-lookup', mode, params ?? {}] as const,
     stockItem: (productCode: string, params?: Record<string, unknown>) =>
       ['inventory', 'stock-item', productCode, params ?? {}] as const,
+    stockItemFlow: (productCode: string, params?: Record<string, unknown>) =>
+      ['inventory', 'stock-item-flow', productCode, params ?? {}] as const,
   },
   /** Kế toán › Phân quyền kết nối — bản gương VPN của webvpn (duoc-CR-805). */
   accounting: {

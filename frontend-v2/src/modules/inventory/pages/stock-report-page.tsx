@@ -5,6 +5,8 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
+import { StockReportPicker } from '../components/stock-report-picker'
+import { StockReportSummary } from '../components/stock-report-summary'
 import { StockReportExportButton, StockReportTable } from '../components/stock-report-table'
 import { useStockReportView } from '../hooks/use-stock-report-view'
 import { LEDGER_REPORT_CODE } from '../utils/stock-report-params'
@@ -42,14 +44,16 @@ function StockReportView({ code }: { code: string }) {
               <Button asChild type="button" variant="outline">
                 <Link to={appRoutes.inventory.stockReports}>
                   <ArrowLeft className="size-4" />
-                  <span className="max-md:sr-only">Mọi báo cáo</span>
+                  <span className="max-md:sr-only">Tổng quan</span>
                 </Link>
               </Button>
             )}
+            <StockReportPicker currentCode={code} />
             <StockReportExportButton view={view} />
           </>
         }
       />
+      <StockReportSummary view={view} />
       <StockReportTable view={view} fillHeight />
     </PageContainer>
   )

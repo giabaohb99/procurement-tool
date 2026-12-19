@@ -1,61 +1,98 @@
-import { ChevronRight, FileBarChart } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { AlertTriangle, ArrowLeftRight, ArrowRight, Boxes, ShoppingCart, type LucideIcon } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { extractErrorMessage } from '@/core/api'
+import { usePermission } from '@/core/authorization/use-permission'
+import { appRoutes } from '@/shared/constants/app-routes'
 import { Card } from '@/shared/ui/card'
+import { ChartCard } from '@/shared/ui/chart'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
-import { Skeleton } from '@/shared/ui/skeleton'
-import { useStockReports } from '../hooks/use-stock-reports'
+import { StatCard } from '@/shared/ui/stat-card'
+import { ReportChartView } from '../components/stock-report-charts'
+import { StockReportPicker } from '../components/stock-report-picker'
+import { useStockReportOverview } from '../hooks/use-stock-reports'
+import type { StockReportChartItem, StockReportChartPoint } from '../types/stock-report'
+import { tileText } from '../utils/stock-report-chart'
 import { getStockReportPath } from '../utils/stock-report-params'
 
+const TILE_ICONS: Record<string, LucideIcon> = {
+  items_in_stock: Boxes,
+  reorder: ShoppingCart,
+  defect_scrap: AlertTriangle,
+  docs: ArrowLeftRight,
+}
+
 /**
- * M6. Danh sách báo cáo kho (bao-CR-810, mục 8 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`): mỗi báo cáo một thẻ
- * (tên, mô tả), bấm vào mở báo cáo. Danh sách do máy chủ trả, gồm báo cáo người xem được mở.
+ * M6. Màn Báo cáo kho (bao-CR-810, plan `doc/erp/kho/plans/261219-bieu-do-va-bao-cao-kho/plan.md` mục 4): chưa chọn báo cáo
+ * thì là trang tổng quan kiểu Trang chủ (bốn ô số, ba biểu đồ); chọn mẫu báo cáo ở ô đầu màn (tìm, nhóm, ghim). Bấm ô số, cột
+ * tuần hay kho trên hình là mở báo cáo chi tiết tương ứng.
  */
 export function StockReportListPage() {
-  const { data, isLoading, isError, error } = useStockReports()
-  const items = data?.items ?? []
+  const navigate = useNavigate()
+  const { can } = usePermission()
+  const { data, isLoading, isError, error } = useStockReportOverview()
+  const charts = data?.charts ?? []
+
+  const openWeek = (point: StockReportChartPoint) =>
+    navigate(`${getStockReportPath('KB14')}?date_from=${point.start}&date_to=${point.end}`)
+  const openSite = (_key: string, item?: StockReportChartItem) => {
+    if (item?.site_id && can('warehouse', 'read')) navigate(appRoutes.inventory.warehouseDetail(item.site_id))
+  }
 
   return (
     <PageContainer>
       <PageHeader
         title="Báo cáo kho"
-        description={<span className="max-md:hidden">Báo cáo theo sổ kho sản xuất; mỗi báo cáo lọc được và xuất Excel.</span>}
+        description={<span className="max-md:hidden">Tổng quan kho; chọn mẫu báo cáo để xem chi tiết, lọc và xuất Excel.</span>}
+        actions={<StockReportPicker />}
       />
-      {isLoading && (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-24" />
-          ))}
-        </div>
-      )}
-      {isError && (
-        <Card className="p-4 text-sm text-destructive">{extractErrorMessage(error)}</Card>
-      )}
-      {data && items.length === 0 && (
-        <Card className="p-4 text-sm text-muted-foreground">Chưa có báo cáo kho nào bạn được xem.</Card>
-      )}
-      {items.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((report) => (
-            <Link
-              key={report.code}
-              to={getStockReportPath(report.code)}
-              className="group rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              <Card className="flex h-full flex-row items-start gap-3 p-4 transition-colors group-hover:bg-accent/50">
-                <FileBarChart className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-                <div className="min-w-0 flex-1">
-                  <div className="font-semibold">{report.title}</div>
-                  {report.description && <p className="mt-1 text-sm text-muted-foreground">{report.description}</p>}
-                </div>
-                <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-              </Card>
-            </Link>
-          ))}
-        </div>
-      )}
+      {isError && <Card className="p-4 text-sm text-destructive">{extractErrorMessage(error)}</Card>}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {isLoading &&
+          Array.from({ length: 4 }, (_, index) => <StatCard key={index} icon={Boxes} label="" value="" loading />)}
+        {(data?.tiles ?? []).map((tile) => (
+          <StatCard
+            key={tile.key}
+            icon={TILE_ICONS[tile.key] ?? Boxes}
+            label={tile.label}
+            value={tileText(tile)}
+            hint={tile.hint}
+            tone={tile.tone}
+            to={tile.report ? getStockReportPath(tile.report) : undefined}
+            className={tile.kind === 'money' ? 'max-sm:col-span-2' : undefined}
+          />
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        {isLoading &&
+          Array.from({ length: 3 }, (_, index) => <ChartCard key={index} title="Đang tải" loading>
+              {null}
+            </ChartCard>)}
+        {charts.map((chart) => {
+          const empty = chart.kind === 'columns' ? !(chart.points ?? []).length : !(chart.items ?? []).length
+          return (
+            <ChartCard key={chart.key} title={chart.title} description={chart.hint} isEmpty={empty}>
+              <div className="flex flex-1 flex-col gap-3">
+                <ReportChartView
+                  chart={chart}
+                  onPoint={chart.kind === 'columns' ? openWeek : undefined}
+                  onSelect={chart.kind === 'bar_h' ? openSite : undefined}
+                />
+                {chart.report && (
+                  <Link
+                    to={getStockReportPath(chart.report)}
+                    className="mt-auto inline-flex items-center gap-1 self-end text-xs font-medium text-primary hover:underline"
+                  >
+                    Mở báo cáo {chart.report}
+                    <ArrowRight className="size-3.5" />
+                  </Link>
+                )}
+              </div>
+            </ChartCard>
+          )
+        })}
+      </div>
     </PageContainer>
   )
 }

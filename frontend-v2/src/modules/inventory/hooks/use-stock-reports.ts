@@ -26,3 +26,12 @@ export function useStockReport(code: string, params: ListParams, { enabled = tru
     enabled: enabled && Boolean(code),
   })
 }
+
+/** Trang tổng quan của màn Báo cáo kho (ô số và ba biểu đồ); đọc lại sau 5 phút. */
+export function useStockReportOverview() {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockReportOverview(),
+    queryFn: stockReportApi.getOverview,
+    staleTime: 5 * 60 * 1000,
+  })
+}

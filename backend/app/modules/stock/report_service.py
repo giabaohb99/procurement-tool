@@ -86,6 +86,8 @@ class ReportResult:
     summary: dict | None = None
     notes: list[str] = field(default_factory=list)
     default_sort: tuple[str, str] | None = None     # (cột, asc|desc) khi người xem chưa bấm xếp
+    tiles: list[dict] = field(default_factory=list)  # ô số của khối tóm tắt (`report_charts`)
+    chart: dict | None = None                        # tối đa một biểu đồ của khối tóm tắt
 
 
 @dataclass(frozen=True)
@@ -96,10 +98,17 @@ class ReportDef:
     filters: tuple[Filter, ...]
     build: Callable[["ReportContext"], ReportResult]
     needs_value: bool = False       # chỉ liệt kê cho người giữ `stock_value.read` (KB16)
+    group: str = ""                 # nhóm trong ô chọn mẫu báo cáo, một khóa của REPORT_GROUPS
+    keywords: tuple[str, ...] = ()  # chữ thêm để tìm (ô chọn mẫu tìm cả tên, mã, mô tả)
 
     def as_dict(self) -> dict:
-        return {"code": self.code, "title": self.title, "description": self.description,
-                "filters": [f.as_dict() for f in self.filters]}
+        return {"code": self.code, "title": self.title, "description": self.description, "group": self.group,
+                "keywords": list(self.keywords), "filters": [f.as_dict() for f in self.filters]}
+
+
+#  Nhóm theo mục đích của ô chọn mẫu báo cáo (plan 261219 mục 4.1), theo thứ tự hiện.
+REPORT_GROUPS = (("stock", "Tồn"), ("movement", "Nhập xuất"), ("value", "Tiền"), ("control", "Kiểm soát"),
+                 ("accounting", "Gửi kế toán"))
 
 
 @dataclass
@@ -1177,40 +1186,49 @@ REPORTS: tuple[ReportDef, ...] = (
     ReportDef("KB02", "Sổ giao dịch", "Một mã ở một kho đã vào, ra những lần nào, mỗi lần xong còn bao nhiêu.",
               (F_FROM, F_TO, F_WH, F_PRODUCT, F_BRAND, Filter("condition", "Tình trạng", "condition"),
                Filter("doc_type", "Loại phiếu", "doc_type"), Filter("reason_id", "Loại nhập xuất", "reason"),
-               Filter("q", "Số phiếu, chứng từ gốc", "text")), build_ledger),
+               Filter("q", "Số phiếu, chứng từ gốc", "text")), build_ledger,
+              group="movement", keywords=("sổ kho", "thẻ kho", "lịch sử", "giao dịch", "phiếu")),
     ReportDef("KB03", "Xuất nhập tồn theo kỳ", "Đầu kỳ, nhập, xuất, chuyển, điều chỉnh, cuối kỳ của từng mã; số lượng và giá trị.",
               (F_FROM, F_TO, F_WH, F_BRAND, F_ROLE, F_GROUP, F_PRODUCT,
                Filter("condition_view", "Tình trạng hàng", "select", default="all",
                       options=(("all", "Tất cả, tách riêng"), ("1", "Dùng được"), ("4", "Chờ kiểm"), ("2", "Lỗi"), ("3", "Thu hồi"))),
                Filter("group_by", "Một dòng là", "select", default="detail",
                       options=(("detail", "Kho + thương hiệu + mã"), ("product", "Gộp theo mã"),
-                               ("site", "Gộp theo kho vật lý"), ("misa", "Gộp theo mã kho Misa")))), build_movement),
+                               ("site", "Gộp theo kho vật lý"), ("misa", "Gộp theo mã kho Misa")))), build_movement,
+              group="movement", keywords=("xnt", "nhập xuất tồn", "đầu kỳ", "cuối kỳ", "misa")),
     ReportDef("KB05", "Tồn theo lô và hạn dùng", "Lô còn hàng, hạn dùng, lô sắp hết hạn.",
               (F_WH, F_PRODUCT, F_BRAND, Filter("expiring_days", "Hết hạn trong số ngày tới", "number"),
-               Filter("expired", "Chỉ lô đã hết hạn", "bool"), Filter("unusable", "Chỉ lô không dùng được", "bool")), build_lots),
+               Filter("expired", "Chỉ lô đã hết hạn", "bool"), Filter("unusable", "Chỉ lô không dùng được", "bool")), build_lots,
+              group="stock", keywords=("hết hạn", "date", "lô", "hạn sử dụng")),
     ReportDef("KB06", "Cần đặt thêm", "Mã nào thiếu so với mức tối thiểu sau khi tính hàng đang tới và ĐMH đang về; nên đặt thêm "
               "bao nhiêu.",
               (F_WH, F_SUPPLIER, F_ROLE, F_GROUP, Filter("only_need", "Chỉ dòng cần đặt thêm", "bool", default=True)),
-              build_reorder),
+              build_reorder, group="control", keywords=("mức tối thiểu", "thiếu hàng", "đặt hàng", "mua thêm")),
     ReportDef("KB07", "Tuổi tồn và chi phí lưu kho", "Hàng nằm kho bao lâu, hàng chậm luân chuyển, chi phí lưu kho ước tính.",
-              (F_WH, F_BRAND, F_GROUP, Filter("age_group", "Nhóm", "select", options=AGE_GROUPS)), build_aging),
+              (F_WH, F_BRAND, F_GROUP, Filter("age_group", "Nhóm", "select", options=AGE_GROUPS)), build_aging,
+              group="stock", keywords=("tồn lâu", "chậm luân chuyển", "không động", "lưu kho")),
     ReportDef("KB08", "Tồn tại nơi gia công", "Hàng của mình đang nằm ở các nơi gia công, theo thương hiệu.",
               (F_SUPPLIER, F_BRAND, F_PRODUCT,
                Filter("owner_type", "Chủ hàng", "select", options=((1, "Của mình"), (2, "Của khách"), (3, "Của nơi gia công"))),
                Filter("group_by", "Cách xem", "select", default="processor",
-                      options=(("processor", "Theo nơi gia công"), ("product", "Theo mã")))), build_processor_stock),
+                      options=(("processor", "Theo nơi gia công"), ("product", "Theo mã")))), build_processor_stock,
+              group="stock", keywords=("gia công", "nhà máy ngoài", "giữ hộ")),
     ReportDef("KB12", "So phiếu nhập kho với đơn mua hàng", "Hàng Thu mua đã nhận có được nhập đủ vào kho sản xuất chưa.",
-              (Filter("gap_kind", "Loại lệch", "select", options=GAP_KINDS), F_WH, F_FROM_OPT, F_TO_OPT), build_po_gap),
+              (Filter("gap_kind", "Loại lệch", "select", options=GAP_KINDS), F_WH, F_FROM_OPT, F_TO_OPT), build_po_gap,
+              group="control", keywords=("đơn mua hàng", "đmh", "thu mua", "lệch", "nhận hàng")),
     ReportDef("KB13", "Sổ tổng theo kho tổng", "Tổng các kho con, hàng đang đi đường, và dòng kiểm chuyển kho vào bằng ra.",
               (Filter("warehouse_id", "Kho tổng", "warehouse_group", required=True), F_BRAND, F_PRODUCT,
-               Filter("only_transit", "Chỉ hàng đang đi đường", "bool"), F_FROM_OPT, F_TO_OPT), build_group_book),
+               Filter("only_transit", "Chỉ hàng đang đi đường", "bool"), F_FROM_OPT, F_TO_OPT), build_group_book,
+              group="control", keywords=("đi đường", "chuyển kho", "vận chuyển", "kiểm")),
     ReportDef("KB14", "Bảng kê gửi kế toán", "Phiếu đã xác nhận theo công ty và khoảng ngày, kèm tài khoản gợi ý; xuất Excel gửi kế toán.",
               (F_FROM, F_TO, Filter("company_id", "Công ty", "company"), F_WH, Filter("doc_type", "Loại phiếu", "doc_type"),
                Filter("show_same_misa", "Hiện cả chuyển trong cùng kho vật lý", "bool")),
-              build_accounting),
+              build_accounting, group="accounting", keywords=("kế toán", "misa", "tài khoản", "hóa đơn")),
     ReportDef("KB15", "Hàng lỗi và chờ tiêu hủy", "Hàng đang nằm ở kho con Lỗi và kho con Chờ hủy, giá trị và số ngày nằm.",
-              (F_WH, Filter("sub_kind", "Loại", "select", options=DEFECT_SCRAP_KINDS), F_GROUP), build_defect_scrap),
+              (F_WH, Filter("sub_kind", "Loại", "select", options=DEFECT_SCRAP_KINDS), F_GROUP), build_defect_scrap,
+              group="control", keywords=("hàng lỗi", "hủy", "tiêu hủy", "hỏng")),
     ReportDef("KB16", "Giá trị tồn theo kho", "Giá trị tồn của từng kho vật lý theo loại kho con; tổng sổ sách gồm hàng chờ hủy.",
-              (Filter("company_id", "Công ty", "company"), F_GROUP), build_stock_value, needs_value=True),
+              (Filter("company_id", "Công ty", "company"), F_GROUP), build_stock_value, needs_value=True,
+              group="value", keywords=("giá trị", "tiền", "sổ sách")),
 )
 REPORTS_BY_CODE = {r.code: r for r in REPORTS}

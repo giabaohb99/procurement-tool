@@ -1,6 +1,6 @@
 import { apiGet, downloadFile, extractErrorMessage } from '@/core/api'
 import type { ListParams } from '@/shared/types/api'
-import type { StockReportMeta, StockReportResult } from '../types/stock-report'
+import type { StockReportList, StockReportOverview, StockReportResult } from '../types/stock-report'
 
 /**
  * Báo cáo kho (bao-CR-810): danh sách báo cáo kèm ô lọc, một báo cáo theo bộ lọc, xuất Excel cùng bộ lọc và thứ tự.
@@ -9,7 +9,8 @@ import type { StockReportMeta, StockReportResult } from '../types/stock-report'
 const BASE = '/api/stock/reports'
 
 export const stockReportApi = {
-  listReports: () => apiGet<{ items: StockReportMeta[] }>(BASE),
+  listReports: () => apiGet<StockReportList>(BASE),
+  getOverview: () => apiGet<StockReportOverview>(`${BASE}/overview`),
   getReport: (code: string, params: ListParams) =>
     apiGet<StockReportResult>(`${BASE}/${encodeURIComponent(code)}`, { params }),
   exportReport: async (code: string, params: ListParams) => {

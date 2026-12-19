@@ -211,7 +211,8 @@ def _read_report_params(report, request: Request) -> dict:
     return params
 
 
-def _run_report(code: str, request: Request, db: Session, user):
+def _run_report(code: str, request: Request, db: Session, user, *, with_summary: bool = False):
+    from .report_charts import attach
     from .report_service import REPORTS_BY_CODE, ReportContext
 
     report = REPORTS_BY_CODE.get(code.upper())
@@ -220,6 +221,8 @@ def _run_report(code: str, request: Request, db: Session, user):
     can_value = user_has_permission(db, user, VALUE_ENTITY, "read")
     ctx = ReportContext(db, user, get_perm_profile(db, user), _read_report_params(report, request), can_value)
     result = report.build(ctx)
+    if with_summary:
+        attach(report.code, ctx, result)
     columns = [c for c in result.columns if not c.money or can_value]
     rows = result.rows
     sort_by = (request.query_params.get("sort_by") or "").strip()
@@ -250,10 +253,23 @@ def list_stock_reports(db: Session = Depends(get_db), user=Depends(require(STOCK
     Quyền `stock.read`. KB01 (tồn kho) và KB04 (danh sách phiếu) có màn riêng nên không nằm ở đây. Báo cáo cần quyền xem giá
     (KB16) chỉ liệt kê cho người giữ `stock_value.read`.
     """
-    from .report_service import REPORTS
+    from .report_service import REPORT_GROUPS, REPORTS
 
     can_value = user_has_permission(db, user, VALUE_ENTITY, "read")
-    return success({"items": [r.as_dict() for r in REPORTS if can_value or not r.needs_value]})
+    return success({"items": [r.as_dict() for r in REPORTS if can_value or not r.needs_value],
+                    "groups": [{"key": k, "label": label} for k, label in REPORT_GROUPS]})
+
+
+@router.get("/reports/overview")
+def stock_report_overview(db: Session = Depends(get_db), user=Depends(require(STOCK_ENTITY, "read"))):
+    """Trang tổng quan của màn Báo cáo kho (chưa chọn báo cáo): ô số và ba biểu đồ (tồn theo kho vật lý, nhập xuất 90 ngày, hàng
+    lỗi và chờ hủy). Quyền `stock.read`, cùng phạm vi với các báo cáo; ô và hình tiền chỉ có khi giữ `stock_value.read`.
+    """
+    from .report_overview import build_overview
+    from .report_service import ReportContext
+
+    can_value = user_has_permission(db, user, VALUE_ENTITY, "read")
+    return success(build_overview(ReportContext(db, user, get_perm_profile(db, user), {}, can_value)))
 
 
 @router.get("/reports/{code}")
@@ -264,10 +280,13 @@ def get_stock_report(code: str, request: Request, pg: dict = Depends(pagination)
     Quyền `stock.read`, phạm vi theo pháp nhân. Cột tiền chỉ có khi giữ `stock_value.read`; dòng của công ty ngoài phạm vi
     xem giá thì ô tiền trống. Thiếu ô lọc bắt buộc hoặc giá trị sai kiểu: 400.
     """
-    report, columns, rows, result = _run_report(code, request, db, user)
+    from .report_charts import strip_money
+
+    report, columns, rows, result = _run_report(code, request, db, user, with_summary=True)
     page = rows[pg["offset"]:pg["offset"] + pg["limit"]]
+    tiles, chart = strip_money(result.tiles, result.chart, user_has_permission(db, user, VALUE_ENTITY, "read"))
     return success({"code": report.code, "title": report.title, "columns": [c.as_dict() for c in columns], "total": len(rows),
-                    "items": page, "summary": result.summary, "notes": result.notes})
+                    "items": page, "summary": result.summary, "notes": result.notes, "tiles": tiles, "chart": chart})
 
 
 @router.get("/reports/{code}/export")

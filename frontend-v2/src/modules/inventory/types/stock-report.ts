@@ -45,7 +45,21 @@ export interface StockReportMeta {
   code: string
   title: string
   description?: string
+  /** Nhóm trong ô chọn mẫu báo cáo (stock · movement · value · control · accounting); máy chủ cũ chưa gửi thì vào *Khác*. */
+  group?: string
+  /** Chữ thêm để tìm, ngoài tên, mã, mô tả. */
+  keywords?: string[]
   filters: StockReportFilterSpec[]
+}
+
+export interface StockReportGroup {
+  key: string
+  label: string
+}
+
+export interface StockReportList {
+  items: StockReportMeta[]
+  groups?: StockReportGroup[]
 }
 
 /** Cách hiện một ô: số lượng, tiền, đơn giá, số phiếu (liên kết)... */
@@ -85,4 +99,68 @@ export interface StockReportResult {
   items: StockReportRow[]
   summary: { label: string; items: StockReportSummaryItem[] } | null
   notes?: string[]
+  /** Khối tóm tắt (plan 261219 mục 5): ô số và tối đa một hình, tính trên toàn bộ dòng sau lọc. */
+  tiles?: StockReportTile[]
+  chart?: StockReportChart | null
+}
+
+/** Ô số của khối tóm tắt. `filter` có thì bấm ô là đặt các ô lọc đó. */
+export interface StockReportTile {
+  key: string
+  label: string
+  value: number | string | null
+  kind: 'money' | 'int' | 'days' | 'qty'
+  hint?: string
+  tone?: 'warning'
+  filter?: Record<string, string | number | boolean>
+  /** Chỉ ở trang tổng quan: bấm ô mở báo cáo này. */
+  report?: string
+}
+
+export interface StockReportChartPart {
+  key: string
+  label: string
+  value: number | string
+  /** Thác: phần đứng từ 0 (đầu kỳ, cuối kỳ). */
+  total?: boolean
+}
+
+export interface StockReportChartItem {
+  key: string
+  label: string
+  site_id?: number | null
+  values: Record<string, number | string>
+}
+
+export interface StockReportChartPoint {
+  start: string
+  end: string
+  [series: string]: number | string
+}
+
+/**
+ * Một hình: `stack_100` (một thanh chia phần, `parts`), `bar_h` (thanh ngang theo kho, `series` + `items`), `waterfall` (thác,
+ * `parts`), `columns` (cột theo tuần, `series` + `points`, chỉ ở trang tổng quan). `filter_key` có thì bấm phần / đoạn là đặt ô
+ * lọc đó bằng khóa phần / khóa dãy.
+ */
+export interface StockReportChart {
+  kind: 'stack_100' | 'bar_h' | 'waterfall' | 'columns'
+  title: string
+  unit: 'money' | 'count'
+  filter_key?: string
+  hint?: string
+  parts?: StockReportChartPart[]
+  series?: StockReportGroup[]
+  items?: StockReportChartItem[]
+  points?: StockReportChartPoint[]
+}
+
+/** Trang tổng quan của màn Báo cáo kho (`GET /api/stock/reports/overview`). */
+export interface StockReportOverview {
+  tiles: StockReportTile[]
+  charts: (StockReportChart & { key: string; report?: string })[]
+  flow_days: number
+  date_from: string
+  date_to: string
+  can_see_value: boolean
 }

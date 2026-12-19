@@ -199,3 +199,15 @@ def item_detail_view(product_code: str, request: Request, db: Session = Depends(
                      user=Depends(require(STOCK, "read"))):
     """Chi tiết một mã ở một kho vật lý (`site_id`) hoặc Kho tổng: số theo kho con, tiền trong kỳ, nhập xuất, ĐMH."""
     return success(item_detail.build_item_detail(_viewer(db, user), product_code, _params(request)))
+
+
+@router.get("/items/{product_code}/flow")
+def item_flow_view(product_code: str, request: Request, db: Session = Depends(get_db),
+                   user=Depends(require(STOCK, "read"))):
+    """Hàng vào ra của một mã theo tuần hoặc tháng (`site_id`, `company_id`, `date_from`, `date_to`, `bucket` auto/week/month).
+
+    Cùng quyền và phạm vi với chi tiết mã. Mặc định 90 ngày gần nhất. Chuyển nội bộ không tính; phiếu hủy trừ đúng chiều phiếu gốc.
+    """
+    from . import item_flow
+
+    return success(item_flow.build_item_flow(_viewer(db, user), product_code, _params(request)))

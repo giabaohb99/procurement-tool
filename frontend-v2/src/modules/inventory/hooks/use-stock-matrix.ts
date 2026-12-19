@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/constants/query-keys'
 import type { ListParams } from '@/shared/types/api'
 import { stockMatrixApi } from '../api/stock-matrix-api'
+import type { StockItemFlowParams } from '../types/stock-item-flow'
 import type { LookupMode, StockItemParams } from '../types/stock-matrix'
 import { TRANSIT_LATE_DAYS } from '../utils/stock-matrix'
 
@@ -44,6 +45,16 @@ export function useStockItem(productCode: string, params: StockItemParams) {
   return useQuery({
     queryKey: queryKeys.inventory.stockItem(productCode, params),
     queryFn: () => stockMatrixApi.item(productCode, params),
+    enabled: Boolean(productCode),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Màn 7, khối Hàng vào ra của một mã (plan 261219 mục 3). */
+export function useStockItemFlow(productCode: string, params: StockItemFlowParams) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockItemFlow(productCode, params),
+    queryFn: () => stockMatrixApi.itemFlow(productCode, params),
     enabled: Boolean(productCode),
     placeholderData: keepPreviousData,
   })

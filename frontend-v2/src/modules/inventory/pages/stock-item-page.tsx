@@ -19,6 +19,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { StockBreadcrumb } from '../components/stock-breadcrumb'
 import { StockDocCreateMenu } from '../components/stock-doc-create-menu'
+import { StockItemFlowCard } from '../components/stock-item-flow-card'
 import { StockKpiTiles, type StockKpiTile } from '../components/stock-kpi-tiles'
 import {
   BAD_CELL_CLASS,
@@ -184,6 +185,13 @@ export function StockItemPage() {
             <StockScopeNotice message={data?.scope_message} />
             <StockKpiTiles tiles={buildTiles(data, atSite, canSeeValue)} loading={isLoading} />
           </div>
+
+          <StockItemFlowCard
+            productCode={productCode}
+            productId={data?.product.id}
+            siteId={siteId}
+            companyId={/^\d+$/.test(companyId) ? Number(companyId) : undefined}
+          />
 
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             <Card className="p-4">

@@ -11,6 +11,7 @@ import type {
   TotalMatrixResult,
   TransitDoc,
 } from '../types/stock-matrix'
+import type { StockItemFlow, StockItemFlowParams } from '../types/stock-item-flow'
 
 /**
  * Đường API của ba màn tồn (bao-CR-810 phần C), hợp đồng mục 3.2 tệp `phase-01-chia-viec-va-api.md`. Máy chủ (phần A) lọc,
@@ -47,4 +48,7 @@ export const stockMatrixApi = {
   /** Màn 7: một mã tại một kho vật lý (`siteId`) hoặc Kho tổng (bỏ trống). */
   item: (productCode: string, params: StockItemParams) =>
     apiGet<StockItemDetail>(`${BASE}/items/${encodeURIComponent(productCode)}`, { params }),
+  /** Màn 7, khối Hàng vào ra: nhập, xuất, tồn cuối theo tuần hoặc tháng (plan 261219 mục 3). */
+  itemFlow: (productCode: string, params: StockItemFlowParams) =>
+    apiGet<StockItemFlow>(`${BASE}/items/${encodeURIComponent(productCode)}/flow`, { params }),
 }
