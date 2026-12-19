@@ -36,10 +36,11 @@ describe('sub warehouse columns', () => {
   })
 
   //  L6 (chạy thử phiếu kho 14/12): phiếu chuyển lỗi / hủy mở từ hộp D15 thiếu Loại nhập xuất, phải bấm thêm mấy bước.
+  //  Plan 261219: vào Chờ hủy là Chuyển chờ hủy (loại quyết định ngăn đến), không còn Phát hiện lỗi.
   it('picks the reason of a defect transfer from the two ends', () => {
     expect(pickDefectReasonCode(1, 3)).toBe('PHAT_HIEN_LOI')
-    expect(pickDefectReasonCode(2, 5)).toBe('PHAT_HIEN_LOI')
-    expect(pickDefectReasonCode(3, 5)).toBe('PHAT_HIEN_LOI')
+    expect(pickDefectReasonCode(2, 5)).toBe('CHUYEN_HUY')
+    expect(pickDefectReasonCode(3, 5)).toBe('CHUYEN_HUY')
     expect(pickDefectReasonCode(3, 1)).toBe('XU_LY_XONG')
     expect(pickDefectReasonCode(5, 2)).toBe('XU_LY_XONG')
     expect(pickDefectReasonCode(1, 2)).toBe('')

@@ -1,5 +1,5 @@
 import { Check, ChevronsUpDown, X } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
 
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -19,6 +19,24 @@ export interface SearchSelectOption {
    * (rỗng thì hiện chữ cái đầu); bỏ hẳn thì dòng vẫn thuần chữ như mọi ô đang dùng.
    */
   avatar?: string
+  /**
+   * Tên nhóm (bao-CR-810, ô Kho của phiếu kho chia theo loại kho). Mục liền nhau cùng nhóm đứng dưới một tiêu đề nhóm; danh sách
+   * phải được nơi gọi xếp sẵn theo nhóm. Bỏ trống ở mọi mục thì danh sách như cũ, không có tiêu đề.
+   */
+  group?: string
+  /** Màu vạch đầu dòng và chấm ở tiêu đề nhóm. Chỉ có tác dụng khi khai `group`. */
+  groupTone?: SearchSelectGroupTone
+}
+
+export type SearchSelectGroupTone = 'sky' | 'emerald' | 'amber' | 'violet' | 'slate'
+
+//  Bảng màu cố định (không nhận class tự do từ dữ liệu): vạch trái của mục và chấm ở tiêu đề nhóm.
+const GROUP_TONE_CLASS: Record<SearchSelectGroupTone, { bar: string; dot: string }> = {
+  sky: { bar: 'border-l-sky-500', dot: 'bg-sky-500' },
+  emerald: { bar: 'border-l-emerald-500', dot: 'bg-emerald-500' },
+  amber: { bar: 'border-l-amber-500', dot: 'bg-amber-500' },
+  violet: { bar: 'border-l-violet-500', dot: 'bg-violet-500' },
+  slate: { bar: 'border-l-slate-400', dot: 'bg-slate-400' },
 }
 
 interface SearchSelectProps {
@@ -143,13 +161,27 @@ export function SearchSelect({
       {matches.length === 0 && (
         <p className="px-2 py-4 text-center text-sm text-muted-foreground">{emptyMessage}</p>
       )}
-      {matches.map((option) => (
+      {matches.map((option, index) => {
+        const tone = option.group ? GROUP_TONE_CLASS[option.groupTone ?? 'slate'] : undefined
+        //  Tiêu đề nhóm dựng SAU khi cắt 60 dòng: mục đầu của mỗi nhóm trong phần đang hiện mang tiêu đề.
+        const startsGroup = !!option.group && option.group !== matches[index - 1]?.group
+        return (
+          <Fragment key={option.value}>
+            {startsGroup && tone && (
+              <div
+                role="presentation"
+                className="mt-1 flex items-center gap-2 px-2 pt-1.5 pb-1 text-xs font-semibold text-muted-foreground first:mt-0"
+              >
+                <span className={cn('size-2 rounded-[2px]', tone.dot)} />
+                {option.group}
+              </div>
+            )}
         <button
-          key={option.value}
           type="button"
           onClick={() => pick(option.value)}
           className={cn(
             'flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent',
+            tone && cn('rounded-l-none border-l-2', tone.bar),
             option.value === value && 'bg-accent/50',
           )}
         >
@@ -162,7 +194,9 @@ export function SearchSelect({
             {option.hint && <span className="text-xs text-muted-foreground">{option.hint}</span>}
           </span>
         </button>
-      ))}
+          </Fragment>
+        )
+      })}
 
       {/*  NÓI RA phần bị cắt. Danh sách nhân sự lên tới cả nghìn dòng, cắt còn 60 mà im
            lặng thì người dùng cuộn tới đáy, không thấy tên mình cần, rồi kết luận là hệ

@@ -166,6 +166,8 @@ export function needsDefectTransfer(fromKind: number | null | undefined, toKind:
  * rỗng. Gửi MÃ chứ không gửi id vì id loại khác nhau giữa các máy (mã hệ thống ở `stock/reason_seed.py` không đổi).
  */
 export function pickDefectReasonCode(fromKind: number | null | undefined, toKind: number | null | undefined): string {
+  //  Plan 261219: loại nhập xuất quyết định ngăn đến, nên vào Chờ hủy phải là *Chuyển chờ hủy*; *Phát hiện lỗi* đưa vào Lỗi.
+  if (toKind === SUB_KIND.SCRAP) return 'CHUYEN_HUY'
   if (isDefectOrScrap(toKind)) return 'PHAT_HIEN_LOI'
   if (isDefectOrScrap(fromKind)) return 'XU_LY_XONG'
   return ''

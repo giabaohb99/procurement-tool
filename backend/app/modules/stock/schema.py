@@ -90,6 +90,9 @@ class StockDocCreate(_StockDocText):
     requested_by: RefId | None = None
     counter_company_id: RefId | None = None
     dest_warehouse_id: RefId | None = None
+    #  Ngăn người lập chọn ở ô Lấy từ (`SubWarehouseKind`), chỉ đọc khi loại nhập xuất để trống ngăn đi; không lưu cột riêng: ngăn
+    #  đã nằm trong `warehouse_id` (plan 261219 ô chọn kho theo kho vật lý mục 4.1).
+    source_sub_kind: int | None = Field(None, ge=1, le=5)
     lines: list[StockDocLineIn] = Field(default_factory=list, max_length=MAX_DOC_LINES)
 
 
@@ -122,6 +125,7 @@ class StockDocUpdate(BaseModel):
     receiver_name: Str100 | None = None
     deliverer_name: Str100 | None = None
     delivery_address: Str255 | None = None
+    source_sub_kind: int | None = Field(None, ge=1, le=5)     # như `StockDocCreate.source_sub_kind`
     lines: list[StockDocLineIn] | None = Field(None, max_length=MAX_DOC_LINES)
 
 

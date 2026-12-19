@@ -240,3 +240,40 @@ describe('SearchSelect — dòng có ảnh + chữ phụ (duoc-CR-681)', () => {
     expect(screen.getByRole('combobox')).toHaveTextContent(/^Công văn · CV$/)
   })
 })
+
+describe('SearchSelect — chia nhóm (bao-CR-810, ô Kho của phiếu kho)', () => {
+  const SITES = [
+    { value: '1', label: 'Dego Cần Thơ', hint: 'KHO DEGO CT', group: 'Nhà máy', groupTone: 'sky' as const },
+    { value: '2', label: 'Kho Lab Dego', hint: 'LAB', group: 'Nhà máy', groupTone: 'sky' as const },
+    { value: '3', label: 'Agrifuture', hint: 'AGRIFUTURE', group: 'Nơi gia công', groupTone: 'emerald' as const },
+  ]
+
+  it('shows one heading per group, above the first site of that group', async () => {
+    const nguoi = userEvent.setup()
+    render(<SearchSelect value="" onChange={vi.fn()} options={SITES} searchPlaceholder="Tìm kho" />)
+    await nguoi.click(screen.getByRole('combobox'))
+    expect(screen.getAllByText('Nhà máy')).toHaveLength(1)
+    expect(screen.getAllByText('Nơi gia công')).toHaveLength(1)
+  })
+
+  it('keeps the heading of a group whose first site was filtered out by the search', async () => {
+    //  Tiêu đề dựng trên danh sách ĐÃ lọc: gõ "Lab" thì Dego Cần Thơ biến mất, Kho Lab Dego vẫn đứng dưới tiêu đề Nhà máy.
+    const nguoi = userEvent.setup()
+    render(<SearchSelect value="" onChange={vi.fn()} options={SITES} searchPlaceholder="Tìm kho" />)
+    await nguoi.click(screen.getByRole('combobox'))
+    await nguoi.type(screen.getByPlaceholderText('Tìm kho'), 'lab')
+    expect(screen.getByText('Nhà máy')).toBeInTheDocument()
+    expect(screen.queryByText('Nơi gia công')).not.toBeInTheDocument()
+  })
+
+  it('picking a site under a heading reports its value, not the heading', async () => {
+    const nguoi = userEvent.setup()
+    const onChange = vi.fn()
+    render(<SearchSelect value="" onChange={onChange} options={SITES} searchPlaceholder="Tìm kho" />)
+    await nguoi.click(screen.getByRole('combobox'))
+    await nguoi.click(screen.getByText('Nhà máy'))
+    expect(onChange).not.toHaveBeenCalled()
+    await nguoi.click(screen.getByText('Agrifuture'))
+    expect(onChange).toHaveBeenCalledWith('3')
+  })
+})

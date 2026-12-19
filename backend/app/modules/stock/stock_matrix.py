@@ -955,11 +955,13 @@ def build_lookup(viewer: Viewer, params: dict) -> dict:
             "can_see_incoming": viewer.can_incoming}
 
 
-def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = None, site_id: int | None = None) -> list[dict]:
+def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = None, site_id: int | None = None,
+             by_company: bool = False) -> list[dict]:
     """Mỗi mã, thương hiệu, kho con một dòng (có cả Giữ hộ, Hủy, kho hệ thống, kho cũ chưa xếp).
 
     `by_stock_line=1`: tách tiếp theo khóa dòng tồn (công ty, tình trạng, lô, chủ hàng), mỗi dòng mang đủ khóa để chọn nhiều dòng
-    chuyển hủy (phase-02 mục 11.1, `ScrapDraftIn`); mặc định các ô khóa đó là null."""
+    chuyển hủy (phase-02 mục 11.1, `ScrapDraftIn`); mặc định các ô khóa đó là null. `by_company`: chỉ tách thêm theo công ty
+    (màn 7, A1 19/12: tồn tính riêng từng công ty nên bảng phải nêu công ty), các ô khóa khác vẫn null."""
     from app.modules.stock.model import StockLot
 
     db = viewer.db
@@ -976,8 +978,10 @@ def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = Non
             continue
         col, kind = located
         sub = tree.by_id[b.warehouse_id]
-        line_key = ((b.company_id, int(b.condition or 1), b.lot_id, int(b.owner_type or 1), int(b.owner_id or 0)) if split
-                    else (None,) * 5)
+        if split:
+            line_key = (b.company_id, int(b.condition or 1), b.lot_id, int(b.owner_type or 1), int(b.owner_id or 0))
+        else:
+            line_key = (b.company_id if by_company else None, None, None, None, None)
         key = (b.product_id, b.brand_id, sub.id, *line_key)
         row = groups.setdefault(key, {"product_id": b.product_id, "brand_id": b.brand_id, "site": col, "kind": kind, "sub": sub,
                                       "qty": ZERO, "value": ZERO, "held": ZERO, "defect": ZERO, "pending": ZERO,

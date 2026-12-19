@@ -553,6 +553,21 @@ def _check_scrap_exit(ctx: DocContext) -> list[Issue]:
     return [_block(35, SCRAP_EXIT_ONLY)]
 
 
+def _check_reason_bin(ctx: DocContext) -> list[Issue]:
+    """Luật 40 (cảnh báo, plan 261219 ô chọn kho theo kho vật lý mục 6 ý 4): phiếu xuất, chuyển, điều chỉnh lấy hàng ở ngăn khác
+    ngăn đi của loại nhập xuất (phiếu nháp cũ lập trước khi máy suy ngăn, hoặc gọi thẳng API với một ngăn). Không chặn. Miễn
+    phiếu hủy, phiếu máy sinh, kho cũ chưa xếp loại ngăn."""
+    from .warehouse_tree import sub_kind_label
+
+    doc, reason, source = ctx.doc, ctx.reason, ctx.warehouse
+    if (ctx.is_reversal or doc.is_auto or int(doc.doc_type) == int(StockDocType.RECEIPT) or reason is None
+            or not reason.from_sub_kind or source is None or not int(source.sub_kind or 0)
+            or int(source.sub_kind) == int(reason.from_sub_kind)):
+        return []
+    return [_warn(40, f"Loại {reason.name} lấy hàng ở ngăn {sub_kind_label(int(reason.from_sub_kind))}, phiếu đang lấy ở ngăn "
+                      f"{sub_kind_label(int(source.sub_kind))}; chọn lại Kho hoặc Loại nhập xuất rồi lưu để máy đặt đúng ngăn")]
+
+
 SCRAP_ENTRY_ONLY = "Hàng vào kho Chờ hủy phải đi bằng phiếu hủy (Chuyển chờ hủy)"
 
 
@@ -742,4 +757,5 @@ def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_make
     issues += _check_scrap_attachment(db, ctx)
     issues += _check_scrap_exit(ctx)
     issues += _check_scrap_entry(ctx)
+    issues += _check_reason_bin(ctx)
     return issues
