@@ -4,8 +4,8 @@
 Dựng cây bài viết: 1 thẻ phân hệ (hiện ngoài trang chủ "Các Phân hệ") -> các bài chia theo TÁC VỤ: lập và sửa bản định mức /
 gõ số kiểu Việt / lập bản sửa và xóa nháp / màn Định mức (tìm, lọc, xuất Excel) / tab Thuộc định mức / so hai bản / in phiếu /
 tính vật tư cần dùng / ai đã xem bản này / tên pháp lý (hồ sơ, giấy tờ, gia hạn) / giấy sắp hết hạn / tab Pháp lý và tab Tệp
-thiết kế, chứng nhận / nơi được phép / danh sách Sản phẩm và Vật tư (lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm) / lỗi
-thường gặp.
+thiết kế, chứng nhận / nơi được phép / danh sách Sản phẩm và Vật tư (lọc, thẻ điện thoại, Xuất Excel, trang Thêm sản phẩm) /
+ảnh sản phẩm (tải lên, sắp xếp, ảnh đại diện; duoc-CR-852) / lỗi thường gặp.
 
 Bổ sung cho cây của duoc-CR-820 (`seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`: tab Định mức, mã nhà cung cấp, lịch sử); hai cây
 nối nhau bằng liên kết chéo, tiêu đề KHÔNG trùng. Bài về màn Mã nhà cung cấp và khối Quy đổi đơn vị nằm ở cây của CR-820 (đã sửa).
@@ -91,6 +91,7 @@ PL_HET_HAN = "Giấy pháp lý sắp hết hạn"
 PL_TAB = "Tab Pháp lý và tab Tệp đính kèm trên trang mã"
 NOI_PHEP = "Nơi được phép: nơi gia công nào làm tên pháp lý nào"
 DS_SP = "Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm"
+ANH_SP = "Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện"
 LOI = "Lỗi thường gặp khi lập định mức và khai pháp lý"
 
 TREE = {
@@ -123,7 +124,7 @@ TREE = {
 <p><strong>Lập định mức:</strong> {ref(LAP_BAN, "lập bản mới và sửa nháp")} · {ref(GO_SO, "gõ số")} · {ref(BAN_SUA, "lập bản sửa, xóa nháp")}.</p>
 <p><strong>Tra cứu định mức:</strong> {ref(DS_DM, "màn Định mức")} · {ref(DUNG_O_DAU, "tab Thuộc định mức")} · {ref(SO_BAN, "so hai bản")} · {ref(IN_PHIEU, "in phiếu")} · {ref(TINH_VT, "tính vật tư cần dùng")} · {ref(AI_XEM, "ai đã xem bản")}.</p>
 <p><strong>Pháp lý:</strong> {ref(PL_TEN, "tên pháp lý, hồ sơ, giấy tờ")} · {ref(PL_HET_HAN, "giấy sắp hết hạn")} · {ref(PL_TAB, "tab Pháp lý và tab Tệp trên mã")} · {ref(NOI_PHEP, "nơi được phép")}.</p>
-<p><strong>Danh sách mã:</strong> {ref(DS_SP, "lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm")} · {ref(LOI, "lỗi thường gặp")}.</p>""",
+<p><strong>Danh sách mã:</strong> {ref(DS_SP, "lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm")} · {ref(ANH_SP, "ảnh sản phẩm")} · {ref(LOI, "lỗi thường gặp")}.</p>""",
     "children": [
         {
             "title": LAP_BAN,
@@ -492,7 +493,7 @@ TREE["children"].extend([
         {
             "title": DS_SP,
             "icon": "table",
-            "summary": "Lọc theo loại mã, định mức; hai cột Có định mức và Pháp lý; thẻ trên điện thoại; Xuất Excel; hộp Thêm sản phẩm",
+            "summary": "Lọc theo loại mã, định mức; cột Ảnh, Có định mức và Pháp lý; thẻ trên điện thoại; Xuất Excel; trang Thêm sản phẩm",
             "content": f"""<h2>Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm</h2>
 <p>Màn <strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong> hiện đủ <strong>sáu loại mã</strong>, kể cả thành phẩm và bán thành phẩm (trước đây bị giấu). Bấm một dòng để mở trang chi tiết của mã.</p>
 
@@ -500,6 +501,7 @@ TREE["children"].extend([
 <ul>
 <li>Ô tìm <strong>Tìm theo mã, tên, mã HH…</strong>.</li>
 <li>Các bộ lọc nhanh: <strong>Loại mã</strong>, <strong>Trạng thái</strong>, <strong>Định mức</strong> (<em>Đã có định mức</em> hoặc <em>Chưa có định mức</em>: mã có ít nhất một bản định mức đang hiệu lực), <strong>Thương hiệu</strong>, <strong>Phân loại</strong>, kèm bộ lọc nâng cao.</li>
+<li>Cột <strong>Ảnh</strong> đầu bảng hiện ảnh đại diện của mã (mã chưa có ảnh thì hiện biểu tượng ảnh mờ); bấm ảnh để mở trang chi tiết. Xem {ref(ANH_SP, "bài ảnh sản phẩm")}.</li>
 <li>Cột mới: <strong>Có định mức</strong> (dấu tích) và <strong>Pháp lý</strong> (nhãn tình trạng giấy tờ máy tính; để trống nếu bạn không có quyền xem tên pháp lý). Hai cột này không bật xếp. Nhãn pháp lý máy tính khác nhãn do người phụ trách đặt, xem {ref(PL_TAB, "bài tab Pháp lý")}.</li>
 </ul>
 
@@ -507,16 +509,53 @@ TREE["children"].extend([
 <p>Nút <strong>Xuất Excel</strong> (cần quyền xuất sản phẩm) tải tệp đúng <strong>bộ lọc và thứ tự đang xem</strong>, tối đa 5.000 dòng, đủ loại mã; cột <strong>Pháp lý</strong> trong tệp chỉ có khi bạn xem được tên pháp lý. Cùng kiểu nút này có ở màn <strong>Định mức</strong> ({ref(DS_DM, "bài màn Định mức")}) và màn <strong>Mã nhà cung cấp</strong> ({ref(CR820_MA_NCC, "bài màn Mã nhà cung cấp")}): đó là ba nút Xuất Excel của phần Sản phẩm (danh sách mã, danh sách bản định mức, danh sách cặp mã nhà cung cấp); màn <strong>Tên pháp lý</strong> có nút Xuất Excel riêng. Quá 5.000 dòng thì hệ thống báo nguyên câu, hãy lọc hẹp lại. Điện thoại: nút gọn thành biểu tượng.</p>
 
 <h2>3. Thêm sản phẩm</h2>
-<p>Bấm <strong>Thêm sản phẩm</strong> (trên điện thoại là nút <strong>Thêm</strong>). Hộp <strong>Thêm sản phẩm</strong> có các ô: <strong>Mã hàng</strong> (định danh duy nhất, không sửa được sau khi tạo), <strong>Tên hàng</strong>, <strong>Tên trên hóa đơn</strong>, <strong>Tên pháp lý</strong>, <strong>Phân loại</strong>, <strong>Đơn vị tính</strong>, <strong>Mã HH (thành phẩm)</strong>, <strong>Tên Sản phẩm (HH)</strong>, <strong>Thông số kỹ thuật</strong>, <strong>Trạng thái hoạt động</strong>. Bấm <strong>Tạo mới</strong>.</p>
+<p>Bấm <strong>Thêm sản phẩm</strong> (trên điện thoại là nút <strong>Thêm</strong>, cần quyền tạo sản phẩm). Hệ thống mở <strong>trang riêng</strong> tên <strong>Thêm sản phẩm</strong> (không còn là hộp nổi), nên có chỗ cho ảnh và các ô chia theo nhóm. Trên cùng là khối <strong>Ảnh sản phẩm</strong>, bên dưới là các ô: <strong>Mã hàng</strong> (định danh duy nhất, không sửa được sau khi tạo), <strong>Tên hàng</strong>, <strong>Tên trên hóa đơn</strong>, <strong>Tên pháp lý</strong>, <strong>Phân loại</strong>, <strong>Đơn vị tính</strong>, <strong>Mã HH (thành phẩm)</strong>, <strong>Tên Sản phẩm (HH)</strong>, <strong>Thông số kỹ thuật</strong>, <strong>Trạng thái hoạt động</strong>.</p>
+<ol>
+<li>Điền các ô. Muốn kèm ảnh thì bấm <strong>Tải ảnh lên</strong> trong khối <strong>Ảnh sản phẩm</strong> và chọn ảnh (JPG, PNG hoặc WebP, mỗi ảnh tối đa 5 MB, mỗi lượt tối đa 20 ảnh). Ảnh chỉ <strong>xếp hàng chờ</strong>, dòng chữ ghi <em>Ảnh sẽ được tải lên khi tạo sản phẩm</em>; kéo để đổi thứ tự hoặc gỡ ảnh chọn nhầm ngay tại đây.</li>
+<li>Bấm <strong>Tạo sản phẩm</strong>. Hệ thống tạo mã, tải các ảnh đang chờ theo đúng thứ tự, rồi chuyển thẳng sang trang chi tiết của mã vừa tạo.</li>
+<li>Nếu báo <em>Đã tạo sản phẩm. Hãy kiểm tra và tải lại các ảnh còn thiếu trong phần Thông tin</em> thì mã đã tạo xong nhưng ảnh chưa lên đủ: tải lại ảnh ở trang chi tiết. Báo <em>chưa lưu được thứ tự</em> thì ảnh đã lên, chỉ cần kéo xếp lại.</li>
+</ol>
 <ul>
 <li>Các ô chọn như <strong>Phân loại</strong> và <strong>Đơn vị tính</strong> có <strong>ô tìm kiếm</strong>: gõ để lọc (gõ không dấu cũng khớp), có nút xóa lựa chọn, rỗng thì ghi <em>Không có kết quả</em>.</li>
 <li><strong>Mã HH (thành phẩm)</strong> và <strong>Tên Sản phẩm (HH)</strong> không bắt buộc, gõ tay, không liên kết tự động với mã nào; chúng đi theo dòng hàng khi chọn mã trong Đơn mua hàng.</li>
 <li>Mã đã gắn tên pháp lý thì đổi ở tab <strong>Pháp lý</strong>, ô <strong>Tên pháp lý</strong> trên biểu mẫu chỉ là chữ.</li>
 <li><strong>Trạng thái hoạt động</strong> chỉ có hai trạng thái: Đang dùng và Ngừng / Ẩn. Ngừng thì mã bị ẩn khỏi ô chọn khi tạo đơn, dữ liệu cũ giữ nguyên.</li>
+<li>Thêm nhà cung cấp và thêm hợp đồng trong phân hệ Sản xuất cũng mở trang riêng theo cùng kiểu: điền xong bấm <strong>Tạo nhà cung cấp</strong> hoặc <strong>Tạo hợp đồng</strong>.</li>
 </ul>
+<p>Thêm, sắp xếp, gỡ ảnh sau khi đã tạo mã: {ref(ANH_SP, "bài ảnh sản phẩm")}.</p>
 
 <h2>4. Trên điện thoại</h2>
-<p>Danh sách hiện <strong>thẻ</strong> thay bảng nhiều cột: mã in đậm kèm trạng thái, tên, các nhãn loại mã, phân loại, thương hiệu, hai nhãn nhỏ định mức và pháp lý; mục nào trống thì bỏ. Chạm thẻ để mở trang chi tiết. Thanh công cụ có ô tìm, nút <strong>Thêm</strong>, nút <strong>Bộ lọc</strong> (kèm số bộ lọc đang bật), nút sắp xếp và đổi chiều; các bộ lọc đang bật hiện thành dải nhãn, bỏ từng nhãn hoặc bấm <strong>Xóa lọc</strong>. Các tab bảng ở trang chi tiết (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp, Định mức, Pháp lý) cũng hiện dạng thẻ.</p>""",
+<p>Danh sách hiện <strong>thẻ</strong> thay bảng nhiều cột: ảnh đại diện bên trái, mã in đậm kèm trạng thái, tên, các nhãn loại mã, phân loại, thương hiệu, hai nhãn nhỏ định mức và pháp lý; mục nào trống thì bỏ. Chạm thẻ để mở trang chi tiết. Thanh công cụ có ô tìm, nút <strong>Thêm</strong>, nút <strong>Bộ lọc</strong> (kèm số bộ lọc đang bật), nút sắp xếp và đổi chiều; các bộ lọc đang bật hiện thành dải nhãn, bỏ từng nhãn hoặc bấm <strong>Xóa lọc</strong>. Các tab bảng ở trang chi tiết (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp, Định mức, Pháp lý) cũng hiện dạng thẻ.</p>""",
+        },
+        {
+            "title": ANH_SP,
+            "icon": "image",
+            "summary": "Khối Ảnh sản phẩm ở trang mã: tải ảnh, kéo sắp xếp, đặt ảnh đại diện, gỡ ảnh, xem ảnh gốc",
+            "content": f"""<h2>Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện</h2>
+<p>Mỗi mã có một bộ ảnh. <strong>Ảnh đứng đầu là ảnh đại diện</strong>: ảnh này hiện ở cột <strong>Ảnh</strong> của danh sách Sản phẩm &amp; Vật tư và ở thẻ trên điện thoại. Ảnh sản phẩm khác với tệp ở tab <strong>Tệp đính kèm</strong> (tệp thiết kế, tệp chứng nhận), xem {ref(PL_TAB, "bài tab Tệp đính kèm")}.</p>
+
+<h2>1. Ở đâu</h2>
+<p>Mở trang chi tiết một mã (<strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong>, bấm vào mã). Khối <strong>Ảnh sản phẩm</strong> nằm trên cùng phần <strong>Thông tin</strong>. Ai xem được mã thì xem được ảnh; tải lên, sắp xếp và gỡ ảnh cần quyền sửa hoặc quyền tạo sản phẩm. Khi lập mã mới thì chọn ảnh ngay trên trang Thêm sản phẩm, xem {ref(DS_SP, "bài danh sách, mục Thêm sản phẩm")}.</p>
+
+<h2>2. Các thao tác</h2>
+<table>
+<thead><tr><th>Muốn</th><th>Làm</th></tr></thead>
+<tbody>
+<tr><td>Thêm ảnh</td><td>Bấm <strong>Tải ảnh lên</strong>, chọn một hay nhiều ảnh. Nhận JPG, PNG, WebP; mỗi ảnh tối đa 5 MB; mỗi lượt tối đa 20 ảnh. Ảnh sai loại hay quá cỡ thì hệ thống báo tên ảnh đó và không tải lượt này.</td></tr>
+<tr><td>Đổi thứ tự</td><td>Giữ nút kéo ở góc trên bên trái ảnh rồi kéo sang vị trí mới. Thả ra là lưu ngay.</td></tr>
+<tr><td>Đổi ảnh đại diện</td><td>Bấm <strong>Đặt làm đại diện</strong> dưới ảnh muốn chọn: ảnh đó lên đầu. Ảnh đang đứng đầu mang nhãn <strong>Ảnh đại diện</strong>.</td></tr>
+<tr><td>Gỡ ảnh</td><td>Bấm biểu tượng thùng rác ở góc trên bên phải ảnh, đồng ý ở hộp hỏi lại. Gỡ ảnh đại diện thì ảnh kế tiếp thành ảnh đại diện.</td></tr>
+<tr><td>Xem ảnh gốc</td><td>Bấm vào ảnh: ảnh cỡ gốc mở ở thẻ trình duyệt mới.</td></tr>
+</tbody>
+</table>
+<p>Mọi thay đổi <strong>tự lưu</strong>, không có nút Lưu riêng cho ảnh. Danh sách mã cập nhật ảnh đại diện mới sau khi bạn quay lại.</p>
+
+<h2>3. Khi có trục trặc</h2>
+<ul>
+<li>Báo <em>Không thể cập nhật ảnh sản phẩm</em>: lần đổi vừa rồi không lưu được, ảnh trở về thứ tự cũ; thử lại.</li>
+<li>Khối hiện <em>Không tải được ảnh. Thử lại</em>: bấm nút đó để nạp lại.</li>
+<li>Không thấy nút <strong>Tải ảnh lên</strong>, nút kéo hay thùng rác: bạn chỉ có quyền xem sản phẩm, nhờ quản trị cấp quyền sửa.</li>
+</ul>""",
         },
         {
             "title": LOI,
@@ -538,6 +577,7 @@ TREE["children"].extend([
 <tr><td>Hai nhãn pháp lý của một mã khác nhau</td><td>Một nhãn máy tính từ giấy tờ, một nhãn người đặt tay.</td><td>Xem {ref(PL_TAB, "bài tab Pháp lý")}; đổi nhãn tay bằng <strong>Đổi trạng thái pháp lý</strong>.</td></tr>
 <tr><td><strong>Xuất Excel</strong> báo quá số dòng</td><td>Kết quả lọc nhiều hơn 5.000 dòng.</td><td>Lọc hẹp lại rồi xuất.</td></tr>
 <tr><td>Không thấy nút <strong>Xuất Excel</strong></td><td>Thiếu quyền xuất của màn đó (xuất định mức, xuất sản phẩm...).</td><td>Nhờ quản trị cấp quyền.</td></tr>
+<tr><td>Tạo mã xong báo <em>Hãy kiểm tra và tải lại các ảnh còn thiếu</em></td><td>Mã đã tạo nhưng một số ảnh chờ chưa tải lên được.</td><td>Mở trang mã, tải lại ảnh còn thiếu ({ref(ANH_SP, "bài ảnh sản phẩm")}).</td></tr>
 <tr><td>Báo lỗi 403, <em>không có quyền</em></td><td>Việc bạn bấm cần quyền mà tài khoản chưa có (hoặc quyền vừa bị rút).</td><td>Đăng nhập lại; nhờ quản trị gán quyền.</td></tr>
 </tbody>
 </table>

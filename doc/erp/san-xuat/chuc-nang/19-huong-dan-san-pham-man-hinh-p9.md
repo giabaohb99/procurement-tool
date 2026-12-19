@@ -2,16 +2,16 @@
 
 | | |
 |---|---|
-| Bản | 0.1 |
-| Ngày | 16/12/2026 |
+| Bản | 0.2 |
+| Ngày | 19/12/2026 (bản 0.1: 16/12/2026) |
 | Người phụ trách | anh Được (NSU231) |
 | Trạng thái | Nháp (viết theo mã giao diện ở trạng thái commit nhánh `feature-product` ngày 16/12/2026; chưa soát bằng mắt trên dev vì nhánh chưa gộp lên dev; CR-839 về nút chính và thanh phân đoạn trang bản đang chạy nên tài liệu không tả kích thước) |
-| CR liên quan | duoc-CR-841 (bài hướng dẫn và tài liệu); màn do duoc-CR-824 (P9, đợt 1a đến 3b) và các đợt giao diện duoc-CR-826 đến 840 |
+| CR liên quan | duoc-CR-841 (bài hướng dẫn và tài liệu); duoc-CR-852 (trang Thêm sản phẩm, bài Ảnh sản phẩm); màn do duoc-CR-824 (P9, đợt 1a đến 3b) và các đợt giao diện duoc-CR-826 đến 840 |
 
 | Mục | Nội dung |
 |---|---|
-| Giao diện | `frontend-v2/src/modules/production`: `pages/bom-detail-page.tsx`, `bom-list-page.tsx`, `bom-compare-page.tsx`, `bom-print-page.tsx`, `legal-name-list-page.tsx`, `legal-name-detail-page.tsx`, `allowed-processor-page.tsx`, `supplier-code-list-page.tsx`; `components/bom-*.tsx`, `legal-*.tsx`, `product-legal-tab.tsx`, `product-files-tab.tsx`, `export-excel-button.tsx`; `config/product-detail-tabs.tsx`, `product-crud.tsx` |
-| Bài Help Center | Thẻ **Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu** (`backend/scripts/seed_help_san_pham_man_hinh_cr824.py`, 15 bài con). Cây của duoc-CR-820 (`seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`) được sửa cho khớp màn mới, xem [`17`](17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) |
+| Giao diện | `frontend-v2/src/modules/production`: `pages/bom-detail-page.tsx`, `bom-list-page.tsx`, `bom-compare-page.tsx`, `bom-print-page.tsx`, `legal-name-list-page.tsx`, `legal-name-detail-page.tsx`, `allowed-processor-page.tsx`, `supplier-code-list-page.tsx`; `components/bom-*.tsx`, `legal-*.tsx`, `product-legal-tab.tsx`, `product-files-tab.tsx`, `export-excel-button.tsx`, `product-images.tsx`, `product-thumbnail.tsx`; `pages/product-create-page.tsx`; `config/product-detail-tabs.tsx`, `product-crud.tsx` |
+| Bài Help Center | Thẻ **Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu** (`backend/scripts/seed_help_san_pham_man_hinh_cr824.py`, 16 bài con). Cây của duoc-CR-820 (`seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`) được sửa cho khớp màn mới, xem [`17`](17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) |
 | Hợp đồng kỹ thuật | [`../tai-lieu-ky-thuat/api.md`](../tai-lieu-ky-thuat/api.md) mục *Định mức*, *Tên pháp lý*, *Cặp mã nhà cung cấp*, *Sản phẩm* |
 | Nguồn thiết kế | [`../plans/261215-san-pham-p9-man-hinh-duoc-cr-824/plan.md`](../plans/261215-san-pham-p9-man-hinh-duoc-cr-824/plan.md) và `phase-01` đến `phase-06` |
 
@@ -76,7 +76,9 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 
 - Hiện đủ sáu loại mã (loại 3 và 4, thành phẩm và bán thành phẩm, trước đây bị giấu); bộ lọc nhanh **Loại mã**, **Trạng thái**, **Định mức** (*Đã có định mức* / *Chưa có định mức*), **Thương hiệu**, **Phân loại**; hai cột **Có định mức** và **Pháp lý** (không bật xếp; **Pháp lý** để trống khi thiếu `legal_name.read`).
 - **Xuất Excel** (`product.export`): `GET /api/products/export`, đúng lọc và thứ tự, tối đa 5.000 dòng. Ba nút Xuất Excel của đợt 3b: danh sách mã, danh sách bản định mức, danh sách cặp mã nhà cung cấp; mỗi nút chỉ hiện khi đủ quyền, bấm đúp tải một lần, lỗi quá 5.000 dòng báo nguyên câu máy chủ, điện thoại gọn thành biểu tượng.
-- **Thêm sản phẩm** (hộp `config/product-crud.tsx`): **Mã hàng** (không sửa sau khi tạo), **Tên hàng**, **Tên trên hóa đơn**, **Tên pháp lý**, **Phân loại**, **Đơn vị tính**, **Mã HH (thành phẩm)**, **Tên Sản phẩm (HH)**, **Thông số kỹ thuật**, **Trạng thái hoạt động**; bấm **Tạo mới**. Các ô chọn **Phân loại**, **Đơn vị tính** có ô tìm (gõ không dấu cũng khớp, CR-831). Hai ô HH giữ nguyên theo kế hoạch của anh Bảo, không bắt buộc, gõ tay (CR-832). **Trạng thái hoạt động** giữ công tắc hai trạng thái.
+- Cột **Ảnh** đầu bảng (ảnh đại diện, chưa có ảnh thì biểu tượng mờ; bấm mở trang mã), thẻ điện thoại cũng có ảnh bên trái (duoc-CR-845).
+- **Thêm sản phẩm** là **trang riêng** `/production/products/new` (`pages/product-create-page.tsx`, duoc-CR-846; nhà cung cấp và hợp đồng cũng thành trang riêng ở duoc-CR-842, 843): khối **Ảnh sản phẩm** trên cùng (ảnh xếp hàng chờ, tải lên sau khi tạo mã, giữ thứ tự), rồi **Mã hàng** (không sửa sau khi tạo), **Tên hàng**, **Tên trên hóa đơn**, **Tên pháp lý**, **Phân loại**, **Đơn vị tính**, **Mã HH (thành phẩm)**, **Tên Sản phẩm (HH)**, **Thông số kỹ thuật**, **Trạng thái hoạt động**; bấm **Tạo sản phẩm**, xong chuyển sang trang mã vừa tạo. Tạo xong mà ảnh lỗi thì báo cảnh báo, mã vẫn giữ. Các ô chọn **Phân loại**, **Đơn vị tính** có ô tìm (gõ không dấu cũng khớp, CR-831). Hai ô HH giữ nguyên theo kế hoạch của anh Bảo, không bắt buộc, gõ tay (CR-832). **Trạng thái hoạt động** giữ công tắc hai trạng thái.
+- **Ảnh sản phẩm** (bài *Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện*, duoc-CR-844, 845): khối trên cùng phần Thông tin của trang mã; tệp đính kèm entity `product`; JPG, PNG, WebP, 5 MB mỗi ảnh, 20 ảnh mỗi lượt; kéo để sắp xếp (`PATCH /api/attachments/reorder`), **Đặt làm đại diện**, gỡ có hỏi lại, bấm ảnh mở ảnh gốc ở thẻ mới; tự lưu; quản lý cần `product.write` hoặc `product.create`. Ảnh đứng đầu là ảnh đại diện (`thumbnail_url` / `thumbnail_link_id` của `GET /api/products`). Khác tab **Tệp đính kèm** (`product_artwork`, `product_certificate`).
 - Điện thoại: danh sách là **thẻ** (CR-833), các tab bảng của trang mã (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp, Định mức, Pháp lý) cũng là thẻ (CR-834); thẻ Định mức, so hai bản, Nơi được phép, Thuộc định mức làm gọn ở CR-838.
 
 ## 7. Quyết định đã chốt (ghi để bài không nói ngược)
