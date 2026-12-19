@@ -45,11 +45,14 @@ mở nói điều gì chính trước khi đọc bảng.
 - Mọi báo cáo kho: bấm **mã hàng** mở `/inventory/items/<mã>`.
 - Bấm **tên kho** mở màn kho đó (`/inventory/warehouses/<id>`), với người có quyền xem kho.
 
-Phần tên kho chỉ bấm được khi dòng báo cáo có id kho đi kèm:
+Phần tên kho bấm được nhờ id kho trong dòng báo cáo. A1 chốt ngày 19/12/2026 cho Agent 5 thêm ở `report_service.py`:
 
-- Máy chủ hiện chỉ gửi tên kho. Cần thêm `warehouse_id`, `to_warehouse_id`, `site_id`, `group_id` vào từng dòng ở
-  `report_service.py`; câu này đã hỏi A1.
+- Mỗi dòng có thêm các khóa id kho (`warehouse_id`, `to_warehouse_id`, `site_id`, `to_site_id`, `group_id`). Chỉ thêm khóa,
+  không thêm cột, nên xuất Excel giữ nguyên.
+- Bấm tên kho mở **kho vật lý** (`site_id`), kể cả ngăn Dùng được ẩn, Lỗi, Chờ hủy, Giữ hộ.
+- Dòng gom theo mã Misa, dòng Kho tổng và kho cũ chưa xếp ba cấp không có `site_id`: tên in chữ thường.
 - Giao diện không đoán id theo tên, vì kho con trùng tên giữa các kho vật lý (kho nào cũng có *Bao bì*).
+- Ghi ở `doc/erp/kho/tai-lieu-ky-thuat/api.md` mục 5, dòng 19/12/2026.
 
 ## 3. Biểu đồ nhập xuất ở chi tiết một mã
 
@@ -267,7 +270,7 @@ Lập trình chỉ bắt đầu khi bản phác được duyệt.
 
 | Bước | Việc | Ai | Tệp | Chờ gì |
 |---|---|---|---|---|
-| 1 | Thêm id kho vào dòng báo cáo (mục 2) | Theo A1 trả lời | `backend/app/modules/stock/report_service.py` | A1 chốt người làm |
+| 1 | Thêm id kho vào dòng báo cáo (mục 2) | Agent 5 (đã xong 19/12) | `backend/app/modules/stock/report_service.py` | Không |
 | 2 | Màn danh sách báo cáo: tìm, nhóm, ghim, danh sách gọn | Agent 5 | `stock-report-list-page.tsx` và tệp mới `stock-report-*` | Duyệt bản phác |
 | 3 | Máy chủ: `group`, `keywords` trong `ReportDef` | Chủ `report_service.py` | `report_service.py` | Duyệt bản phác |
 | 4 | Đường `items/{mã}/flow` và bài kiểm (chuyển nội bộ, phiếu hủy, tồn khớp đầu màn) | Chủ phần máy chủ Kho | `item_detail.py` hoặc tệp mới cạnh nó, `warehouse_controller.py` | Duyệt bản phác |

@@ -203,9 +203,10 @@ describe('StockReportPage, bấm mã hàng và tên kho (việc Kho số 6+8)', 
     summary: null,
     total: 3,
     items: [
-      { product_code: 'CHT 01/A', product_name: 'Vỏ chai', warehouse_name: 'KHO DEGO CT › Bao bì', warehouse_id: 7, site_name: 'KHO DEGO CT', site_id: 2, qty: '10' },
-      //  Máy chủ cũ chưa gửi id kho: tên kho in chữ thường, không đoán id theo tên (kho con trùng tên giữa các kho).
-      { product_code: 'CHT0152', product_name: 'Nắp chai', warehouse_name: 'Bao bì', qty: '5' },
+      //  Kho con (ngăn Lỗi) mở KHO VẬT LÝ chứa nó (`site_id`), không mở kho con (`warehouse_id`).
+      { product_code: 'CHT 01/A', product_name: 'Vỏ chai', warehouse_name: 'Kho số 1 › Lỗi', warehouse_id: 7, site_name: 'Kho số 1', site_id: 2, qty: '10' },
+      //  Kho cũ chưa xếp ba cấp hay máy chủ cũ: không có `site_id`, tên in chữ thường, không đoán id theo tên.
+      { product_code: 'CHT0152', product_name: 'Nắp chai', warehouse_name: 'Bao bì', warehouse_id: 9, qty: '5' },
       { product_code: '', product_name: 'Dòng gộp', warehouse_name: '', qty: '0' },
     ],
   }
@@ -216,11 +217,11 @@ describe('StockReportPage, bấm mã hàng và tên kho (việc Kho số 6+8)', 
 
     expect(await screen.findByRole('link', { name: 'CHT 01/A' })).toHaveAttribute('href', '/inventory/items/CHT%2001%2FA')
     expect(screen.getByRole('link', { name: 'CHT0152' })).toHaveAttribute('href', '/inventory/items/CHT0152')
-    expect(screen.getByRole('link', { name: 'KHO DEGO CT › Bao bì' })).toHaveAttribute('href', '/inventory/warehouses/7')
-    expect(screen.getByRole('link', { name: 'KHO DEGO CT' })).toHaveAttribute('href', '/inventory/warehouses/2')
+    expect(screen.getByRole('link', { name: 'Kho số 1 › Lỗi' })).toHaveAttribute('href', '/inventory/warehouses/2')
+    expect(screen.getByRole('link', { name: 'Kho số 1' })).toHaveAttribute('href', '/inventory/warehouses/2')
   })
 
-  it('leaves a warehouse name without an id as plain text', async () => {
+  it('leaves a warehouse name without a physical warehouse id as plain text', async () => {
     routeApi(() => Promise.resolve(AGING_RESULT))
     renderAt('/inventory/reports/KB06')
 
@@ -235,7 +236,7 @@ describe('StockReportPage, bấm mã hàng và tên kho (việc Kho số 6+8)', 
     renderAt('/inventory/reports/KB06')
 
     await screen.findByRole('link', { name: 'CHT 01/A' })
-    expect(screen.queryByRole('link', { name: 'KHO DEGO CT › Bao bì' })).not.toBeInTheDocument()
-    expect(screen.getByText('KHO DEGO CT › Bao bì')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Kho số 1 › Lỗi' })).not.toBeInTheDocument()
+    expect(screen.getByText('Kho số 1 › Lỗi')).toBeInTheDocument()
   })
 })

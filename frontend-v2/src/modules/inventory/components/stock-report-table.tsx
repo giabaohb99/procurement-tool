@@ -166,12 +166,16 @@ function buildReportColumns(
   }))
 }
 
-/** Cột tên kho và khóa id đi kèm trong dòng; máy chủ chưa gửi id thì tên in chữ thường, không đoán id theo tên. */
+/**
+ * Cột tên kho và khóa id KHO VẬT LÝ đi kèm trong dòng (A1 chốt 19/12): bấm tên kho mở kho vật lý, kể cả ngăn Dùng được ẩn, Lỗi,
+ * Chờ hủy, Giữ hộ. Dòng không có id (gom theo mã Misa, Kho tổng, kho cũ chưa xếp, máy chủ cũ) in chữ thường, không đoán id theo
+ * tên vì kho con trùng tên giữa các kho vật lý.
+ */
 const WAREHOUSE_ID_KEYS: Readonly<Record<string, string>> = {
-  warehouse_name: 'warehouse_id',
-  to_warehouse_name: 'to_warehouse_id',
+  warehouse_name: 'site_id',
+  to_warehouse_name: 'to_site_id',
   site_name: 'site_id',
-  group_name: 'group_id',
+  group_name: 'site_id',
 }
 
 function renderReportCell(column: StockReportColumn, item: StockReportRow, canOpenWarehouse: boolean) {

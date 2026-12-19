@@ -27,7 +27,7 @@ from app.core import app_settings
 from app.core.product_codes import ITEM_ROLE_LABELS, STOCK_CONDITION_LABELS, ItemRole, StockCondition
 from app.core.scoping import scope_condition
 from app.core.stock_codes import (STOCK_DOC_TYPE_LABELS, StockDocStatus, StockOwner, StockReportGroup, SubWarehouseKind,
-                                  WarehouseType)
+                                  WarehouseLevel, WarehouseType)
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import get_descendant_ids
@@ -231,6 +231,30 @@ def _warehouse_labels(db: Session, ids) -> dict[int, str]:
     return out
 
 
+def _site_map(db: Session, ids) -> dict[int, int]:
+    """id kho → id kho vật lý chứa nó (chính nó nếu là kho vật lý). Kho tổng, kho cũ chưa xếp ba cấp: không có.
+
+    Dòng báo cáo mang id kho để giao diện bấm tên kho mở màn kho (việc Kho số 6+8, A1 chốt 19/12/2026): bấm mở KHO VẬT LÝ, kể cả
+    ngăn Dùng được ẩn, Lỗi, Chờ hủy, Giữ hộ."""
+    from .warehouse_tree import load_tree
+
+    ids = {i for i in ids if i}
+    if not ids:
+        return {}
+    tree = load_tree(db)
+    out = {}
+    for wid in ids:
+        site = tree.site_of(wid)
+        if site is not None:
+            out[wid] = site.id
+    return out
+
+
+def _place_ids(sites: dict[int, int], warehouse_id, prefix: str = "") -> dict:
+    """Khóa id kho thêm vào dòng (không thành cột): `<prefix>warehouse_id` là kho thật, `<prefix>site_id` là kho vật lý để mở."""
+    return {f"{prefix}warehouse_id": warehouse_id or None, f"{prefix}site_id": sites.get(warehouse_id) if warehouse_id else None}
+
+
 def _brand_label(brand_names: dict, brand_id) -> str:
     return brand_names.get(brand_id, "") if brand_id else NO_BRAND_LABEL
 
@@ -256,6 +280,7 @@ def build_ledger(ctx: ReportContext) -> ReportResult:
     docs = {d.id: d for d in db.query(StockDoc).filter(StockDoc.id.in_({r.doc_id for r in rows})).all()} if rows else {}
     reasons = _names(db, StockReason, {r.reason_id for r in rows})
     warehouses = _names(db, Warehouse, {r.warehouse_id for r in rows})
+    sites = _site_map(db, {r.warehouse_id for r in rows})
     brands = _names(db, ProductBrand, {r.brand_id for r in rows})
     lots = _names(db, StockLot, {r.lot_id for r in rows}, "lot_no")
     products = _products(db, {r.product_id for r in rows})
@@ -281,6 +306,7 @@ def build_ledger(ctx: ReportContext) -> ReportResult:
             "doc_type_label": _DOC_TYPE_LABELS.get(int(r.doc_type), "") + (" (phiếu hủy)" if r.is_reversal else ""),
             "is_reversal": bool(r.is_reversal),
             "reason_name": reasons.get(r.reason_id, ""), "warehouse_name": warehouses.get(r.warehouse_id, ""),
+            **_place_ids(sites, r.warehouse_id),
             "brand_name": _brand_label(brands, r.brand_id), "product_code": r.product_code,
             "product_name": product.name if product else "", "condition_label": _CONDITION_LABELS.get(int(r.condition), ""),
             "lot_no": lots.get(r.lot_id, ""), "qty": r.qty, "balance_after": running[key], "unit_cost": r.unit_cost,
@@ -338,6 +364,19 @@ def _internal_transfer_docs(ctx: ReportContext, group_of, start: date, end: date
                                                      StockLedger.doc_date <= end).distinct())
     docs = db.query(StockDoc.id, StockDoc.warehouse_id, StockDoc.to_warehouse_id).filter(StockDoc.id.in_(in_period)).all()
     return {doc_id for doc_id, src, dst in docs if src and dst and group_of(src)[0] == group_of(dst)[0]}
+
+
+def _movement_place_ids(place, merged: bool, sites: dict[int, int]) -> dict:
+    """Id kho của một dòng KB03. Gộp theo kho vật lý: khóa nhóm `("site", id)`; gộp theo mã Misa và gộp theo mã: không có kho
+    để mở."""
+    if not merged:
+        return _place_ids(sites, place) if place else {"warehouse_id": None, "site_id": None}
+    kind, value = place
+    if kind == "site":
+        return {"warehouse_id": None, "site_id": value}
+    if kind == "warehouse" and value:
+        return {"warehouse_id": value, "site_id": None}
+    return {"warehouse_id": None, "site_id": None}
 
 
 def build_movement(ctx: ReportContext) -> ReportResult:
@@ -417,6 +456,7 @@ def build_movement(ctx: ReportContext) -> ReportResult:
                 side["transfer_out"] -= net
     products = _products(db, {k[0] for k in table})
     warehouses = {} if merged else _warehouse_labels(db, {k[2] for k in table})
+    sites = {} if merged else _site_map(db, {k[2] for k in table})
     brands = _names(db, ProductBrand, {k[1] for k in table})
     out = []
     for (pid, brand, place, cond), data in table.items():
@@ -430,7 +470,7 @@ def build_movement(ctx: ReportContext) -> ReportResult:
         place_name = labels_of_group.get(place, "") if merged else (warehouses.get(place, "") if place else "")
         row = {"product_code": product.code if product else "", "product_name": product.name if product else "",
                "item_group": product.item_group if product else "", "item_role_label": item_role_label(product),
-               "warehouse_name": place_name,
+               "warehouse_name": place_name, **_movement_place_ids(place, merged, sites),
                "brand_name": "" if by_product or mode == "misa" else _brand_label(brands, brand),
                "condition_label": _CONDITION_LABELS.get(int(cond), "") if cond else "",
                "company_id": next(iter(data["companies"])) if len(data["companies"]) == 1 else None}
@@ -488,6 +528,7 @@ def build_lots(ctx: ReportContext) -> ReportResult:
     pairs = query.all()
     products = _products(db, {b.product_id for b, _ in pairs})
     warehouses = _names(db, Warehouse, {b.warehouse_id for b, _ in pairs})
+    sites = _site_map(db, {b.warehouse_id for b, _ in pairs})
     brands = _names(db, ProductBrand, {b.brand_id for b, _ in pairs})
     suppliers = _names(db, Supplier, {lot.supplier_id for _, lot in pairs})
     out = []
@@ -496,7 +537,8 @@ def build_lots(ctx: ReportContext) -> ReportResult:
         out.append({"company_id": b.company_id, "product_code": b.product_code, "product_name": product.name if product else "",
                     "lot_no": lot.lot_no, "maker": suppliers.get(lot.supplier_id, ""), "mfg_date": lot.mfg_date,
                     "exp_date": lot.exp_date, "days_left": (lot.exp_date - today).days if lot.exp_date else None,
-                    "warehouse_name": warehouses.get(b.warehouse_id, ""), "brand_name": _brand_label(brands, b.brand_id),
+                    "warehouse_name": warehouses.get(b.warehouse_id, ""), **_place_ids(sites, b.warehouse_id),
+                    "brand_name": _brand_label(brands, b.brand_id),
                     "condition_label": _CONDITION_LABELS.get(int(b.condition), ""), "qty": b.qty, "value": b.value,
                     "is_usable": lot.is_usable})
     _mask(out, ctx.value_companies(StockBalance), ("value",))
@@ -603,7 +645,9 @@ def build_reorder(ctx: ReportContext) -> ReportResult:
             if ctx.params.get("only_need", True) and reorder <= 0:
                 continue
             moq = level["moq"]
-            out.append({"warehouse_name": place.name, "product_id": r["product_id"], "product_code": r["product_code"],
+            out.append({"warehouse_name": place.name, "warehouse_id": place.id,
+                        "site_id": place.id if int(place.level or 0) == int(WarehouseLevel.SITE) else None,
+                        "product_id": r["product_id"], "product_code": r["product_code"],
                         "product_name": r["product_name"], "unit_name": r["unit_name"],
                         "item_role_label": _role_label_of(r["item_role"]),
                         "brand_name": "Mọi thương hiệu" if r["level_common"] else (r["brand_name"] or NO_BRAND_LABEL),
@@ -653,6 +697,7 @@ def build_aging(ctx: ReportContext) -> ReportResult:
     today = vn_today()
     products = _products(db, {b.product_id for b in rows})
     warehouses = _names(db, Warehouse, {b.warehouse_id for b in rows})
+    sites = _site_map(db, {b.warehouse_id for b in rows})
     brands = _names(db, ProductBrand, {b.brand_id for b in rows})
     labels = dict(AGE_GROUPS)
     out = []
@@ -665,6 +710,7 @@ def build_aging(ctx: ReportContext) -> ReportResult:
             continue
         months = Decimal(days_in or 0) / Decimal(30)
         out.append({"company_id": b.company_id, "warehouse_name": warehouses.get(b.warehouse_id, ""),
+                    **_place_ids(sites, b.warehouse_id),
                     "brand_name": _brand_label(brands, b.brand_id), "product_code": b.product_code,
                     "product_name": products[b.product_id].name if b.product_id in products else "",
                     "condition_label": _CONDITION_LABELS.get(int(b.condition), ""), "qty": b.qty, "value": b.value,
@@ -714,13 +760,15 @@ def build_processor_stock(ctx: ReportContext) -> ReportResult:
         row["companies"].add(b.company_id)
     products = _products(db, {r["product_id"] for r in table.values()})
     brands = _names(db, ProductBrand, {r["brand_id"] for r in table.values()})
+    sites = {} if by_product else _site_map(db, {r["warehouse"].id for r in table.values()})
     out = []
     for row in table.values():
         product = products.get(row["product_id"])
         wh = row["warehouse"]
         out.append({"company_id": next(iter(row["companies"])) if len(row["companies"]) == 1 else None,
                     "processor": "" if by_product else suppliers.get(wh.supplier_id, ""),
-                    "warehouse_name": "" if by_product else wh.name, "brand_name": _brand_label(brands, row["brand_id"]),
+                    "warehouse_name": "" if by_product else wh.name, **_place_ids(sites, None if by_product else wh.id),
+                    "brand_name": _brand_label(brands, row["brand_id"]),
                     "product_code": product.code if product else "", "product_name": product.name if product else "",
                     "normal": row["normal"], "pending": row["pending"], "defect": row["defect"], "value": row["value"],
                     "breakdown": dict(row["where"]) if by_product else None})
@@ -868,7 +916,9 @@ def build_group_book(ctx: ReportContext) -> ReportResult:
     for (pid, brand), row in table.items():
         product = products.get(pid)
         out.append({"company_id": next(iter(row["companies"])) if len(row["companies"]) == 1 else None,
-                    "group_name": group.name, "brand_name": _brand_label(brands, brand),
+                    "group_name": group.name, "group_id": group.id,
+                    "site_id": group.id if int(group.level or 0) == int(WarehouseLevel.SITE) else None,
+                    "brand_name": _brand_label(brands, brand),
                     "product_code": product.code if product else "", "product_name": product.name if product else "",
                     "total": row["total"], "value": row["value"], "breakdown": dict(row["where"]), "transit": row["transit"],
                     "transit_days": (today - row["transit_since"]).days if row["transit_since"] else None})
@@ -936,6 +986,7 @@ def build_accounting(ctx: ReportContext) -> ReportResult:
         pairs = kept
     reasons = {r.id: r for r in db.query(StockReason).all()}
     warehouses = _warehouse_labels(db, {w for _, d in pairs for w in (d.warehouse_id, d.to_warehouse_id)})
+    sites = _site_map(db, {w for _, d in pairs for w in (d.warehouse_id, d.to_warehouse_id)})
     companies = _names(db, Company, {c for _, d in pairs for c in (d.company_id, d.counter_company_id)})
     partners = _names(db, Supplier, {d.partner_id for _, d in pairs})
     products = _products(db, {ln.product_id for ln, _ in pairs})
@@ -952,6 +1003,7 @@ def build_accounting(ctx: ReportContext) -> ReportResult:
                     "doc_type_label": _DOC_TYPE_LABELS.get(int(d.doc_type), ""),
                     "reason_name": reason.name if reason else "", "account_hint": reason.account_hint if reason else "",
                     "warehouse_name": warehouses.get(d.warehouse_id, ""), "to_warehouse_name": warehouses.get(d.to_warehouse_id, ""),
+                    **_place_ids(sites, d.warehouse_id), **_place_ids(sites, d.to_warehouse_id, "to_"),
                     "misa_code": misa.get(d.warehouse_id, ""), "to_misa_code": misa.get(d.to_warehouse_id, "") if d.to_warehouse_id else "",
                     "partner_name": partners.get(d.partner_id, ""), "counter_company": companies.get(d.counter_company_id, ""),
                     "product_code": ln.product_code, "product_name": product.name if product else "",
@@ -1027,7 +1079,7 @@ def build_defect_scrap(ctx: ReportContext) -> ReportResult:
         if wids is not None and r["sub_id"] not in wids:
             continue
         key = (r["site_id"], kind, r["product_id"], r["brand_id"])
-        row = table.setdefault(key, {"site_name": r["site_name"], "subs": [], "kind_label": labels[kind],
+        row = table.setdefault(key, {"site_name": r["site_name"], "site_id": r["site_id"], "subs": [], "kind_label": labels[kind],
                                      "product_code": r["product_code"], "product_name": r["product_name"],
                                      "unit_name": r["unit_name"], "brand_name": r["brand_name"] or NO_BRAND_LABEL,
                                      "qty": ZERO, "value": ZERO, "last_in_date": None, "companies": set()})
@@ -1091,12 +1143,12 @@ def build_stock_value(ctx: ReportContext) -> ReportResult:
                 entry[f"{bucket}_value"] += Decimal(str(r["value"]))
     out = []
     ordered = sorted(sites.items(), key=lambda kv: (order.get(kv[0], len(order)), kv[1]["site_name"]))
-    for _, entry in [*ordered, (None, total)]:
+    for site_id, entry in [*ordered, (None, total)]:
         hidden = entry.pop("hidden")
         held = entry.pop("held")
         values = {f"{p}_value": (None if hidden else entry[f"{p}_value"]) for p, _ in _VALUE_PARTS}
         book = None if hidden else sum((entry[f"{p}_value"] for p, _ in _VALUE_PARTS), ZERO)
-        out.append({"site_name": entry["site_name"], **values, "book_value": book, "held_items": len(held)})
+        out.append({"site_name": entry["site_name"], "site_id": site_id, **values, "book_value": book, "held_items": len(held)})
     columns = [Column("site_name", "Kho", sortable=False)]
     columns += [Column(f"{p}_value", label, "money", sortable=False, money=True) for p, label in _VALUE_PARTS]
     columns += [Column("book_value", "Tổng sổ sách (gồm Chờ hủy)", "money", sortable=False, money=True),
