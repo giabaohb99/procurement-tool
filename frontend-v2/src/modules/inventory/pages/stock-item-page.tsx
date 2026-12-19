@@ -419,6 +419,7 @@ function SiteSubsTable({
           <tr>
             <th>Ngăn</th>
             <th>Loại</th>
+            <th>Công ty</th>
             <th className="!text-right">Số lượng</th>
             {canSeeValue && <th className="!text-right">Giá trị</th>}
             <th>Vào gần nhất</th>
@@ -428,13 +429,14 @@ function SiteSubsTable({
         {subs.map((row) => {
           const has = Boolean(qtyText(row.qty))
           return (
-            <tr key={`${row.sub_id ?? row.sub_name}|${row.brand_id ?? ''}`}>
+            <tr key={`${row.sub_id ?? row.sub_name}|${row.brand_id ?? ''}|${row.company_id ?? ''}`}>
               <td className={cn(has && 'font-semibold')}>
                 <SubNameCell row={row} />
               </td>
               <td>
                 <KindCell row={row} />
               </td>
+              <td>{row.company_name ?? ''}</td>
               <td className="text-right">
                 <QtyCell value={row.qty} className={cn(has && 'font-semibold', qtyClass(row))} />
               </td>
@@ -453,7 +455,7 @@ function SiteSubsTable({
           )
         })}
         <tr className="bg-sky-50 dark:bg-sky-950/40">
-          <td colSpan={2}>
+          <td colSpan={3}>
             <b>Tồn tại kho</b> (không gồm Chờ hủy, Giữ hộ)
           </td>
           <td className="text-right">
@@ -557,6 +559,7 @@ function TotalSubsTable({
             <th>Kho</th>
             <th>Ngăn</th>
             <th>Loại</th>
+            <th>Công ty</th>
             <th className="!text-right">Số lượng</th>
             {canSeeValue && <th className="!text-right">Giá trị</th>}
           </tr>
@@ -565,7 +568,9 @@ function TotalSubsTable({
         {subs.map((row, i) => {
           const firstOfSite = i === 0 || subs[i - 1].site_id !== row.site_id
           return (
-            <Fragment key={`${row.site_id}|${row.sub_id ?? row.sub_name}|${row.brand_id ?? ''}`}>
+            <Fragment
+              key={`${row.site_id}|${row.sub_id ?? row.sub_name}|${row.brand_id ?? ''}|${row.company_id ?? ''}`}
+            >
               <tr>
                 <td>
                   {firstOfSite && (row.site_kind === 'site' || !row.site_kind) && row.site_id ? (
@@ -585,6 +590,7 @@ function TotalSubsTable({
                 <td>
                   <KindCell row={row} />
                 </td>
+                <td>{row.company_name ?? ''}</td>
                 <td className="text-right">
                   <QtyCell value={row.qty} className={qtyClass(row)} />
                 </td>
@@ -609,6 +615,7 @@ function TotalSubsTable({
                       └ <TransitDocName line={t} />
                     </td>
                     <td />
+                    <td />
                     <td className="text-right">({qtyText(t.qty) || '0'})</td>
                     {canSeeValue && <td />}
                   </tr>
@@ -626,6 +633,7 @@ function TotalSubsTable({
               <td>
                 <SubKindBadge kind="system">Đang vận chuyển</SubKindBadge>
               </td>
+              <td />
               <td className="text-right">
                 <QtyCell value={t.qty} />
               </td>
@@ -633,7 +641,7 @@ function TotalSubsTable({
             </tr>
           ))}
         <tr className="bg-sky-50 dark:bg-sky-950/40">
-          <td colSpan={3}>
+          <td colSpan={4}>
             <b>Kho tổng</b> (không gồm Chờ hủy, Giữ hộ)
           </td>
           <td className="text-right">

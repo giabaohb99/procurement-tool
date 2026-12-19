@@ -85,6 +85,14 @@ export interface ReceivingReceipt {
   can_cancel: boolean
 }
 
+/** Một dòng nhật ký của lần giao (`GET /api/goods-receipt/deliveries/{id}/log`): ai làm gì, lúc nào. Câu không có giá. */
+export interface ReceivingDeliveryLogEntry {
+  id: number
+  at: string
+  by: string
+  message: string
+}
+
 /** Một dòng phần chờ giữa ĐMH và sổ kho (mục 8.1). */
 export interface ReceivingPendingDelta {
   id: number

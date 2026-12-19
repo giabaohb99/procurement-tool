@@ -23,6 +23,7 @@ import { toast } from 'sonner'
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { ApprovalActionDialog } from '@/modules/approval/components/approval-action-dialog'
+import { useApprovalAction } from '@/modules/approval/hooks/use-approvals'
 import { DocumentAttachmentsCard } from '@/modules/procurement/components/document-attachments-card'
 import { DocumentComments } from '@/modules/procurement/components/document-comments'
 import { AuditTimeline } from '@/shared/audit'
@@ -295,8 +296,10 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const busyRef = useRef(false)
   const [receiveOpen, setReceiveOpen] = useState(false)
   const [receiveErrors, setReceiveErrors] = useState<StockRuleIssue[]>([])
-  //  Hộp duyệt chung đang mở với thẻ nào (nút Duyệt / Từ chối trên màn phiếu); `null` = đóng.
-  const [approvalKind, setApprovalKind] = useState<'approve' | 'reject' | null>(null)
+  //  Hộp duyệt chung chỉ mở cho nút *Từ chối* (phải ghi lý do); `null` = đóng. Nút *Duyệt* duyệt luôn, không hộp
+  //  (A1 giao 19/12: trên phiếu đã có Từ chối, Hủy riêng; thêm một bước chọn chỉ thêm phiền). Luồng duyệt chưa có đường
+  //  hoàn tác nên thông báo không kèm nút hoàn tác.
+  const [approvalKind, setApprovalKind] = useState<'reject' | null>(null)
   const {
     save,
     remove,
@@ -309,6 +312,13 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     startReview,
   } = useStockDocMutations()
   const myTask = useStockDocTask(doc?.review?.my_task_id)
+  const approveTask = useApprovalAction(myTask?.instance_id ?? 0, 'stock_doc')
+  const approvingRef = useRef(false)
+  const handleApprove = () => {
+    if (!myTask || approvingRef.current) return          // chặn bấm đúp: `disabled` chưa kịp đổi giữa hai cú bấm
+    approvingRef.current = true
+    approveTask.mutate({ kind: 'approve', text: '' }, { onSettled: () => { approvingRef.current = false } })
+  }
 
   const status = doc?.status ?? STOCK_DOC_STATUS_CODE.DRAFT
   const isDraft = status === STOCK_DOC_STATUS_CODE.DRAFT
@@ -792,7 +802,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       key: 'approve',
       primary: !canReceive,
       node: (
-        <Button type="button" onClick={() => setApprovalKind('approve')} disabled={busy}>
+        <Button type="button" onClick={handleApprove} disabled={busy || approveTask.isPending}>
           <ThumbsUp className="size-4" />
           Duyệt
         </Button>

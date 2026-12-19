@@ -101,6 +101,9 @@ export interface SubQtyRow {
   site_kind?: SiteColumnKind | null
   brand_id?: number | null
   brand_name?: string | null
+  /** Màn chi tiết mã: tồn tính riêng từng công ty nên mỗi dòng một công ty; màn khác: null. */
+  company_id?: number | null
+  company_name?: string | null
   qty?: Num
   value?: Num
   last_in_date?: string | null

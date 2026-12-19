@@ -485,6 +485,34 @@ def _describe(key: BalanceKey, names: dict) -> str:
     text = f"mã {names['products'].get(key.product_id, key.product_id)}, {warehouse}, thương hiệu {brand}"
     if key.condition != int(StockCondition.NORMAL):
         text += f", tình trạng {names['conditions'].get(key.condition, key.condition)}"
+    #  Tồn tính riêng từng công ty (A1 chốt 19/12): câu báo nêu công ty để người dùng không hiểu nhầm *kho có hàng mà báo 0*.
+    company = names.get("companies", {}).get(key.company_id)
+    return f"{text}, công ty {company}" if company else text
+
+
+def _other_company_stock(db: Session, key: BalanceKey) -> list[tuple[str, Decimal]]:
+    """Công ty KHÁC đang có cùng mã, thương hiệu, tình trạng, chủ hàng ở cùng kho: [(tên công ty, tồn)], nhiều trước. Chỉ đọc,
+    dùng làm gợi ý trong câu *Không đủ tồn*; luật chặn tồn âm vẫn xét riêng công ty của phiếu."""
+    from app.modules.company.model import Company
+
+    brand = StockBalance.brand_id.is_(None) if key.brand_id is None else StockBalance.brand_id == key.brand_id
+    lot = StockBalance.lot_id.is_(None) if key.lot_id is None else StockBalance.lot_id == key.lot_id
+    rows = (db.query(Company.name, func.sum(StockBalance.qty))
+            .join(Company, Company.id == StockBalance.company_id)
+            .filter(StockBalance.warehouse_id == key.warehouse_id, StockBalance.product_id == key.product_id, brand, lot,
+                    StockBalance.condition == key.condition, StockBalance.owner_type == key.owner_type,
+                    StockBalance.owner_id == key.owner_id, StockBalance.company_id != key.company_id, StockBalance.qty > 0)
+            .group_by(Company.id, Company.name).all())
+    return sorted(((name, _dec(qty)) for name, qty in rows), key=lambda r: -r[1])
+
+
+def _shortage_text(key: BalanceKey, names: dict, have: Decimal, need: Decimal, others: list[tuple[str, Decimal]]) -> str:
+    """Câu *Không đủ tồn* đủ số. Công ty khác có hàng ở cùng kho thì nối gợi ý, ví dụ *...: tồn 0, cần 322; Dego Holding đang
+    có 240 ở kho này (tồn tính riêng từng công ty)*."""
+    text = f"Không đủ tồn: {_describe(key, names)}: tồn {_fmt(have)}, cần {_fmt(need)}"
+    if others:
+        text += "; " + "; ".join(f"{name} đang có {_fmt(qty)}" for name, qty in others)
+        text += " ở kho này (tồn tính riêng từng công ty)"
     return text
 
 
@@ -495,7 +523,8 @@ def _fmt(value: Decimal) -> str:
 
 def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx: DocContext, ref_lines: dict[int, StockDocLine],
               names: dict, ref_extra: dict[int, Decimal] | None = None,
-              value_ratio: dict[int, Decimal] | None = None) -> tuple[list[dict], list[Issue], list[Issue], list[dict]]:
+              value_ratio: dict[int, Decimal] | None = None,
+              other_stock=None) -> tuple[list[dict], list[Issue], list[Issue], list[dict]]:
     """Bước 4: đi từng lần đổi tồn theo thứ tự, tính tiền, kiểm tồn không âm. `state[key] = [tồn, giá trị]` bị sửa tại chỗ.
 
     `ref_extra`: id dòng nhập gốc -> tổng các lần điều chỉnh giá trị đã xác nhận (giá trả nhà cung cấp theo giá hiện tại).
@@ -503,6 +532,7 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
     """
     ref_extra = ref_extra or {}
     value_ratio = value_ratio or {}
+    other_stock = other_stock or (lambda _key: [])
     po_split = (bool(doc.is_auto) and int(doc.doc_type) == _ADJUSTMENT
                 and int(doc.source_type or 0) == int(StockSourceType.PURCHASE_ORDER))
     zero_cost = bool(ctx.reason and ctx.reason.is_zero_cost)
@@ -520,7 +550,7 @@ def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx
         if qty < 0:
             need = -qty
             if need > have_qty:
-                errors.append(Issue(7, BLOCK, f"Không đủ tồn: {_describe(key, names)}: tồn {_fmt(have_qty)}, cần {_fmt(need)}",
+                errors.append(Issue(7, BLOCK, _shortage_text(key, names, have_qty, need, other_stock(key)),
                                     line.line_no, key.warehouse_id, f"Không đủ tồn: {_describe(key, names)}"))
                 continue
             if leg.kind == "issue" and reason_code == rules.REASON_SUPPLIER_RETURN and line.ref_line_id in ref_lines:
@@ -646,10 +676,14 @@ def _check_dates(db: Session, doc: StockDoc, ledger: list[dict], before: dict[Ba
 
 
 def _names(db: Session, keys: list[BalanceKey], ctx: DocContext) -> dict:
+    from app.core.product_codes import STOCK_CONDITION_LABELS
+    from app.modules.company.model import Company
+
     warehouse_ids = {k.warehouse_id for k in keys}
     brand_ids = {k.brand_id for k in keys if k.brand_id}
-    from app.core.product_codes import STOCK_CONDITION_LABELS
+    company_ids = {k.company_id for k in keys if k.company_id}
     return {
+        "companies": dict(db.query(Company.id, Company.name).filter(Company.id.in_(company_ids)).all()) if company_ids else {},
         "products": {pid: p.code for pid, p in ctx.products.items()},
         "warehouses": warehouse_labels(db, warehouse_ids),     # L7: kho con kèm tên kho vật lý
         "brands": dict(db.query(ProductBrand.id, ProductBrand.name).filter(ProductBrand.id.in_(brand_ids)).all()) if brand_ids else {},
@@ -681,7 +715,8 @@ def _evaluate(db: Session, doc: StockDoc, lines: list[StockDocLine], legs: list[
             from .po_price_sync import value_adjustments
 
             ref_extra = {i: total for i, (total, _) in value_adjustments(db, refs).items()}
-        ledger, sim_errors, sim_warnings, views = _simulate(doc, legs, state, ctx, refs, names, ref_extra, value_ratio)
+        ledger, sim_errors, sim_warnings, views = _simulate(doc, legs, state, ctx, refs, names, ref_extra, value_ratio,
+                                                            other_stock=lambda key: _other_company_stock(db, key))
         errors += sim_errors
         warnings += sim_warnings
     if not errors:

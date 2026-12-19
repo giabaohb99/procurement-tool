@@ -772,6 +772,28 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     expect(within(dialog).getByRole('radio', { name: /Từ chối/ })).toBeChecked()
   })
 
+  it('approves at once on Duyệt, without the dialog, and only once on a double click', async () => {
+    const doc = sendDoc({ review: { instance_id: null, state: 1, can_restart: false, my_task_id: 9, changed_after_approval: false } })
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(doc)
+      if (url.endsWith('/my-tasks')) {
+        return Promise.resolve({
+          total: 1,
+          items: [{ id: 9, instance_id: 3, entity: 'stock_doc', entity_id: 5, entity_code: 'PC20140', entity_title: 'Phiếu chuyển' }],
+        })
+      }
+      return Promise.resolve({ total: 0, items: [] })
+    })
+    apiPost.mockImplementation(() => new Promise(() => {}))
+    renderPage()
+    const button = await screen.findByRole('button', { name: 'Duyệt' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/approvals/3/approve', { comment: '', subject: {} }))
+    expect(apiPost.mock.calls.filter(([url]) => url === '/api/approvals/3/approve')).toHaveLength(1)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('offers Gửi kiểm duyệt lại when the review can restart, and calls the endpoint once', async () => {
     mockDoc(sendDoc({ review: { instance_id: null, state: null, can_restart: true, my_task_id: null, changed_after_approval: false } }))
     apiPost.mockImplementation(() => Promise.resolve({ instance_id: 4, state: 1, can_restart: false, my_task_id: null, changed_after_approval: false }))
