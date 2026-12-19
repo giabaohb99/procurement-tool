@@ -1001,7 +1001,8 @@ def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = Non
             row["last_in_date"] = b.last_in_date
     products = _products(db, {k[0] for k in groups})
     brands = _brands(db, {k[1] for k in groups})
-    last_docs = _last_in_docs(viewer, {k[:3] for k in groups}, company_id=param_int(params, "company_id"))
+    last_docs = _last_in_docs(viewer, {k[:3] for k in groups}, company_id=param_int(params, "company_id"),
+                              by_company=by_company and not split)
     lot_ids = {k[5] for k in groups if k[5]}
     lots = dict(db.query(StockLot.id, StockLot.lot_no).filter(StockLot.id.in_(lot_ids)).all()) if lot_ids else {}
     #  Tên chủ hàng như `SubStockRow.owner_name` (A1 15/12): kho không gắn công ty thì màn không còn phải tự ghép *Công ty <id>*.
@@ -1013,7 +1014,8 @@ def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = Non
         money = viewer.sees_money(g["companies"]) and not held_only
         sub = g["sub"]
         system = g["kind"] in ("transit", "port")
-        doc = last_docs.get((product_id, brand_id, sub_id))
+        doc = last_docs.get((product_id, brand_id, sub_id, company_id) if by_company and not split
+                            else (product_id, brand_id, sub_id))
         out.append({**_product_cols(acc, products, brands), "site_id": g["site"].id, "site_name": g["site"].name,
                     "sub_id": sub_id, "sub_name": sub.name,
                     "sub_kind": None if g["kind"] == "transit" else (int(sub.sub_kind or 0) or None),
@@ -1061,15 +1063,19 @@ def _last_in_by_balance(db: Session, sub_id: int) -> dict[tuple, dict]:
     return out
 
 
-def _last_in_docs(viewer: Viewer, keys: set[tuple[int, int | None, int]], *, company_id: int | None = None
-                  ) -> dict[tuple[int, int | None, int], tuple[int, str]]:
+def _last_in_docs(viewer: Viewer, keys: set[tuple[int, int | None, int]], *, company_id: int | None = None,
+                  by_company: bool = False) -> dict[tuple, tuple[int, str]]:
     """Phiếu vào gần nhất (dòng sổ dương, không tính phiếu hủy) của mỗi (mã, thương hiệu, kho con). Chỉ dòng sổ trong phạm vi
-    `stock` của người xem và đúng `company_id` gửi lên (C6 bản rà vòng 2: kho con hệ thống chứa hàng nhiều công ty)."""
+    `stock` của người xem và đúng `company_id` gửi lên (C6 bản rà vòng 2: kho con hệ thống chứa hàng nhiều công ty).
+    `by_company`: tách thêm theo công ty, khóa trả về là (mã, thương hiệu, kho con, công ty) (màn 7, A1 19/12)."""
     from .model import StockDoc, StockLedger
 
     if not keys:
         return {}
-    query = (viewer.db.query(StockLedger.product_id, StockLedger.brand_id, StockLedger.warehouse_id, func.max(StockLedger.id))
+    group = [StockLedger.product_id, StockLedger.brand_id, StockLedger.warehouse_id]
+    if by_company:
+        group.append(StockLedger.company_id)
+    query = (viewer.db.query(*group, func.max(StockLedger.id))
              .filter(StockLedger.product_id.in_({p for p, _, _ in keys}), StockLedger.warehouse_id.in_({w for _, _, w in keys}),
                      StockLedger.qty > 0, StockLedger.is_reversal.is_(False)))
     cond = viewer.scope(StockLedger)
@@ -1077,13 +1083,13 @@ def _last_in_docs(viewer: Viewer, keys: set[tuple[int, int | None, int]], *, com
         query = query.filter(cond)
     if company_id is not None:
         query = query.filter(StockLedger.company_id == company_id)
-    latest = query.group_by(StockLedger.product_id, StockLedger.brand_id, StockLedger.warehouse_id).all()
+    latest = query.group_by(*group).all()
     ledger_ids = {lid for *_, lid in latest}
     if not ledger_ids:
         return {}
     docs = dict(viewer.db.query(StockLedger.id, StockLedger.doc_id).filter(StockLedger.id.in_(ledger_ids)).all())
     codes = {d.id: d.doc_no or d.code for d in viewer.db.query(StockDoc).filter(StockDoc.id.in_(set(docs.values()))).all()}
-    return {(p, b, w): (docs[lid], codes.get(docs[lid], "")) for p, b, w, lid in latest if (p, b, w) in keys}
+    return {tuple(key): (docs[lid], codes.get(docs[lid], "")) for *key, lid in latest if tuple(key[:3]) in keys}
 
 
 def build_expand(viewer: Viewer, product: Product, brand_id: int | None, params: dict) -> dict:
