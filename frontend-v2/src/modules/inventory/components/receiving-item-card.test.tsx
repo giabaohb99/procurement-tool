@@ -88,6 +88,7 @@ function renderCard(target: ReceivingItem, { canOpenDoc = false }: { canOpenDoc?
     onDeleteDelivery: vi.fn(),
     onCancelReceipt: vi.fn(),
     onCorrectReceipt: vi.fn(),
+    onFillStock: vi.fn(),
     onSkipPending: vi.fn(),
   }
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -265,5 +266,32 @@ describe('ReceivingItemCard Sửa số nhận (A1 19/12, PO00385)', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
     expect(screen.queryByRole('button', { name: /Sửa số nhận/ })).toBeNull()
+  })
+})
+
+describe('ReceivingItemCard Ghi vào sổ kho (A1 19/12, phương án A)', () => {
+  it('a Lệch delivery with a stock gap offers Ghi vào sổ kho with the gap and hands it to the page', async () => {
+    const user = userEvent.setup()
+    const handlers = renderCard(
+      item([delivery({ po_received_qty: 4032, received_qty: 4032, is_mismatch: true, stock_gap_qty: 4032, po_unit: 'Kiện' })]),
+    )
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    const button = screen.getByRole('button', { name: 'Ghi vào sổ kho lần giao 1' })
+    expect(button).toHaveTextContent('4.032 Kiện')
+    await user.click(button)
+    expect(handlers.onFillStock).toHaveBeenCalledWith(expect.objectContaining({ id: 11 }))
+  })
+
+  it('no button without a gap, or when the delivery is locked', async () => {
+    const user = userEvent.setup()
+    renderCard(
+      item([
+        delivery({ id: 11, delivery_no: 1, stock_gap_qty: 0 }),
+        delivery({ id: 12, delivery_no: 2, stock_gap_qty: 5, can_write: false, write_reasons: ['Đơn đã hoàn thành'] }),
+      ]),
+    )
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 2' }))
+    expect(screen.queryByRole('button', { name: /Ghi vào sổ kho/ })).toBeNull()
   })
 })

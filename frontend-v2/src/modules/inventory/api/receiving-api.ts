@@ -29,6 +29,8 @@ export const receivingApi = {
     apiPost<ReceiptResult>(`${BASE}/purchase-orders/${poId}/receipts`, payload, SILENT),
   cancelReceipt: (docId: number, reason: string) =>
     apiPost<{ doc_id: number; reversal_no: string }>(`${BASE}/receipts/${docId}/cancel`, { reason }),
+  fillStock: (deliveryId: number, qty: number) =>
+    apiPost<{ delivery_id: number; qty: number; sync_errors: string[] }>(`${BASE}/deliveries/${deliveryId}/stock-fill`, { qty }),
   correctReceipt: (docId: number, qty: number, reason: string) =>
     apiPost<ReceiptResult & { cancelled_doc_no: string; reversal_no: string }>(`${BASE}/receipts/${docId}/correct`, {
       qty,

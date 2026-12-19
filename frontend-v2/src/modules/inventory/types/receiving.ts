@@ -140,6 +140,8 @@ export interface ReceivingDelivery {
   can_write: boolean
   write_reasons: string[]
   can_delete: boolean
+  /** Phần ĐMH đã nhận mà sổ kho chưa có (nút *Ghi vào sổ kho*, A1 19/12); 0 khi kho chưa bật sổ hoặc không ghi được. Máy chủ cũ chưa trả. */
+  stock_gap_qty?: number
 }
 
 /** Đơn vị ĐMH so với đơn vị tồn của mã (mục 8.5). */

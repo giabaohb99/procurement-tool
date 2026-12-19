@@ -29,6 +29,11 @@ class ReasonIn(BaseModel):
     reason: Str255 = Field(min_length=1)
 
 
+class FillIn(BaseModel):
+    """*Ghi vào sổ kho*: số theo đơn vị ĐMH, không vượt phần đang lệch (kiểm ở service)."""
+    qty: Decimal = ReceiptQty
+
+
 class CorrectIn(BaseModel):
     """Sửa số nhận của một lần nhận: số mới theo đơn vị ĐMH và lý do (bắt buộc, vào nhật ký lần giao)."""
     qty: Decimal = ReceiptQty

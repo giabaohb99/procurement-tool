@@ -3,6 +3,8 @@
 Bị loại: mọi ô tiền, thuế, tỷ giá, chi phí thu mua, hóa đơn, điều khoản thanh toán, ghi chú tự do, tệp đính kèm, bình luận. Lần
 nhận chỉ trả số phiếu, id, số lượng, kho, ngày, người lập.
 """
+from decimal import Decimal
+
 from sqlalchemy.orm import Session
 
 from app.core.status_codes import PO_PROGRESS_STATUS
@@ -13,7 +15,7 @@ from app.modules.product.model import Product, ProductBrand
 from app.modules.purchase_order.base_service import PROG_CANCELLED, PROG_NOT_ORDERED
 from app.modules.stock.receipt_brand import NO_BRAND_RECEIPT_LABEL
 
-from .receiving_service import PoView, allowed_warehouses, unit_plan, warehouse_row
+from .receiving_service import PoView, allowed_warehouses, stock_gap, unit_plan, warehouse_row
 
 _RECEIPT_SOURCE_LABELS = {int(PoSyncMode.STOCK_SCREEN): "Kho", int(PoSyncMode.RECEIVING): "Kho",
                           int(PoSyncMode.FROM_PO): "Từ ĐMH"}
@@ -82,7 +84,7 @@ def _receipt(row: dict, mine: set[int], scope_write: bool, po_writable: bool) ->
             "kind": row["reason_code"], "created_by_name": row["created_by_name"], "can_cancel": cancellable}
 
 
-def _delivery(view: PoView, d, item, plan_of) -> dict:
+def _delivery(view: PoView, d, item, plan_of, gap_of) -> dict:
     info = view.summary.get(d.id, {})
     receipts = info.get("receipts", [])
     posted = [r for r in receipts if r["status"] == int(StockDocStatus.POSTED) and r["reason_code"] == "NHAP_MUA"]
@@ -101,7 +103,9 @@ def _delivery(view: PoView, d, item, plan_of) -> dict:
             "pending_qty": info.get("pending_qty", 0.0), "before_ledger_qty": info.get("before_ledger_qty", 0.0),
             "skipped_qty": info.get("skipped_qty", 0.0), "pending": info.get("pending", []),
             "is_mismatch": bool(info.get("is_mismatch")), "can_write": not reasons, "write_reasons": reasons,
-            "can_delete": (source == 2 and _num(d.received_qty) == 0 and not receipts and not reasons)}
+            "can_delete": (source == 2 and _num(d.received_qty) == 0 and not receipts and not reasons),
+            #  Nút *Ghi vào sổ kho* (A1 19/12): phần ĐMH đã nhận mà sổ kho chưa có; 0 khi kho chưa bật sổ hoặc không ghi được.
+            "stock_gap_qty": float(gap_of(d, item, info)) if not reasons else 0.0}
 
 
 def serialize_detail(db: Session, access, view: PoView) -> dict:
@@ -119,6 +123,9 @@ def serialize_detail(db: Session, access, view: PoView) -> dict:
             plans[key] = unit_plan(db, item, po_unit)
         return plans[key]
 
+    def gap_of(d, item, info) -> Decimal:
+        return stock_gap(db, d, item, info)[0] if info.get("is_mismatch") else Decimal(0)
+
     items = []
     for it in view.items:
         if not view.item_visible(it):
@@ -135,7 +142,7 @@ def serialize_detail(db: Session, access, view: PoView) -> dict:
             "qty_remaining": max(_num(it.qty_order) - received, 0.0), "progress_status": it.progress_status,
             "progress_label": PO_PROGRESS_STATUS.label_of(it.progress_status), "is_not_ordered": it.progress_status == PROG_NOT_ORDERED,
             "can_write": not reasons, "write_reasons": reasons, "unit_plan": plan_of(it, it.unit or ""),
-            "deliveries": [_delivery(view, d, it, plan_of) for d in dels]})
+            "deliveries": [_delivery(view, d, it, plan_of, gap_of) for d in dels]})
     companies = _company_names(db, {po.company_id})
     pending = sum(1 for it in items for d in it["deliveries"] for _ in d["pending"])
     drafts = sum(1 for it in items for d in it["deliveries"] for r in d["receipts"]

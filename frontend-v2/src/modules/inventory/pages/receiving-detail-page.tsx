@@ -16,6 +16,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { formatDate } from '@/shared/utils/format-date'
 import { DeliveryQcDialog } from '../components/delivery-qc-dialog'
 import { ReceiptCorrectDialog } from '../components/receipt-correct-dialog'
+import { StockFillDialog } from '../components/stock-fill-dialog'
 import { ReceiptRecordDialog } from '../components/receipt-record-dialog'
 import { ReceivingItemCard } from '../components/receiving-item-card'
 import { RECEIVING_REASON_MAX } from '../config/receiving-options'
@@ -41,6 +42,7 @@ type DialogRequest =
   | { kind: 'qc'; delivery: ReceivingDelivery }
   | { kind: 'cancel'; receipt: ReceivingReceipt }
   | { kind: 'correct'; receipt: ReceivingReceipt; unit: string }
+  | { kind: 'fill'; delivery: ReceivingDelivery }
   | { kind: 'skip'; pending: ReceivingPendingDelta }
 type OpenDialog = (DialogRequest & { seq: number }) | null
 
@@ -186,6 +188,7 @@ export function ReceivingDetailPage() {
               })
             }
             onCancelReceipt={(receipt) => open({ kind: 'cancel', receipt })}
+            onFillStock={(delivery) => open({ kind: 'fill', delivery })}
             onCorrectReceipt={(receipt) => open({ kind: 'correct', receipt, unit: findReceiptUnit(item, receipt) })}
             onSkipPending={(pending) => open({ kind: 'skip', pending })}
           />
@@ -245,6 +248,9 @@ export function ReceivingDetailPage() {
           receipt={dialog.receipt}
           unit={dialog.unit}
         />
+      )}
+      {dialog?.kind === 'fill' && (
+        <StockFillDialog key={dialog.seq} open onOpenChange={(value) => !value && close()} delivery={dialog.delivery} />
       )}
       {dialog?.kind === 'skip' && (
         <ReasonConfirmDialog

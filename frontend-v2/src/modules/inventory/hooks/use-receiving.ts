@@ -81,6 +81,11 @@ export function useReceivingMutations() {
       receivingApi.correctReceipt(docId, qty, reason),
     onSettled: () => void refreshAll(),
   })
+  //  Ghi vào sổ kho phần lệch: máy chủ sinh phiếu Từ ĐMH; đổi sổ kho và phần chờ nên nạp lại cả cụm.
+  const fillStock = useMutation({
+    mutationFn: ({ deliveryId, qty }: { deliveryId: number; qty: number }) => receivingApi.fillStock(deliveryId, qty),
+    onSettled: () => void refreshAll(),
+  })
   const updateDelivery = useMutation({
     mutationFn: ({ deliveryId, payload }: { deliveryId: number; payload: DeliveryPatchInput }) =>
       receivingApi.updateDelivery(deliveryId, payload),
@@ -98,5 +103,5 @@ export function useReceivingMutations() {
     mutationFn: ({ rowId, reason }: { rowId: number; reason: string }) => receivingApi.skipDelta(rowId, reason),
     onSuccess: () => void refreshAll(),
   })
-  return { record, cancel, correct, updateDelivery, removeDelivery, retrySync, skipDelta }
+  return { record, cancel, correct, fillStock, updateDelivery, removeDelivery, retrySync, skipDelta }
 }

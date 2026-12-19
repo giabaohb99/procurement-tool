@@ -24623,7 +24623,7 @@ Kiểm: test_nhat_ky_lan_giao_cr810 2/2, test_va_nhat_ky_thao_tac 14/14, ba bộ
 Tài liệu: doc/erp/kho/tai-lieu-ky-thuat/api.md, doc/erp/nhan-hang/tai-lieu-ky-thuat/api.md
 
 ## bao-CR-810-sua-so-nhan-lan-nhan | Kho: sửa số nhận của lần nhận ở màn Nhận hàng theo ĐMH
-- status: dang-lam
+- status: xong
 - date: 2026-12-19
 - pic: NSU209
 - tag: Kho
@@ -24631,7 +24631,8 @@ Tài liệu: doc/erp/kho/tai-lieu-ky-thuat/api.md, doc/erp/nhan-hang/tai-lieu-ky
 
 - Mỗi dòng ở **Các lần nhận** có nút **Sửa số nhận**: nhập số mới và lý do; máy tự hủy lần nhận cũ rồi ghi lần mới cùng kho, cùng ngày. Người dùng không phải tự làm hai bước. Đơn mua hàng tự trừ số cũ, cộng số mới theo đường đồng bộ có sẵn. Vượt hay thiếu so với kế hoạch chỉ cảnh báo. Lý do vào nhật ký lần giao.
 - Bút chì ở cột Kết quả kiểm có chú thích **Sửa kết quả kiểm (không đổi số lượng)**.
-- Còn lại: nút **Ghi vào sổ kho** cho lần giao Lệch kiểu Đã nhận có số mà Sổ kho 0 và chưa có lần nhận nào. Việc này đụng đồng bộ đơn mua hàng sang kho nên đã gửi cách làm, chờ duyệt.
+- Lần giao Lệch (đơn mua hàng ghi đã nhận mà sổ kho chưa có, thường là số Thu mua ghi trước khi có sổ kho) có nút **Ghi vào sổ kho**: số điền sẵn là phần lệch, sửa được nhưng không vượt. Máy lập phần chênh từ đơn mua hàng sang sổ kho rồi sinh phiếu nhập tự động; số đã nhận trên đơn giữ nguyên, không bị cộng đôi. Cách làm đã được duyệt ngày 19/12 (phương án A).
 
 Mã nguồn: goods_receipt/receiving_service.py (correct_receipt), goods_receipt/receiving_controller.py, goods_receipt/receiving_schema.py, inventory (receipt-correct-dialog, receiving-item-card, receiving-detail-page, use-receiving, receiving-api)
 Kiểm: test_sua_so_nhan_cr810 3/3, test_nhan_hang_khong_lo_gia_cr810 + test_bo_ma_hanh_dong_cr358 + test_nhan_hang_ghi_lan_nhan_cr810 55/55; vitest inventory 930/930; typecheck, lint 0 lỗi.
+Kiểm thêm (Ghi vào sổ kho): test_ghi_vao_so_kho_cr810 2/2, test_dong_bo_giao_dien_v2 4/4, đồng bộ ĐMH sang kho + nhận hàng 63/63; vitest inventory 949/949.
