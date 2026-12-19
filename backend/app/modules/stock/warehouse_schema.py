@@ -344,6 +344,8 @@ class SubQty(BaseModel):
     site_kind: Literal["site", "transit", "port"] = "site"
     brand_id: int | None = None
     brand_name: str = ""
+    company_id: int | None = None               # màn 7: tồn tách theo công ty (A1 19/12); màn 3: null
+    company_name: str = ""
     qty: Qty
     value: Money = None
     last_in_date: date | None = None
