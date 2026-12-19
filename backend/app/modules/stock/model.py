@@ -28,7 +28,13 @@ def _fk(target: str, *, nullable: bool = False, ondelete: str = "RESTRICT", **kw
 
 
 class StockReason(Base, AuditMixin):
-    """Loại nhập xuất (cột Phân loại trên sheet). Chỉ mang nhãn và cờ báo cáo; chiều tăng giảm do loại phiếu quyết định."""
+    """Loại nhập xuất (cột Phân loại trên sheet). Mang nhãn, cờ báo cáo và ngăn đi / ngăn đến; chiều tăng giảm do loại phiếu
+    quyết định.
+
+    `from_sub_kind` / `to_sub_kind` (`SubWarehouseKind`, plan `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md` mục
+    5): phiếu xuất, chuyển, điều chỉnh lập ở kho vật lý thì máy lấy hàng ở ngăn đi và đưa vào ngăn đến cùng kho vật lý. Trống =
+    người lập chọn ở ô Lấy từ (ngăn đi), hoặc ra khỏi kho / vào từ ngoài / kho đến khác quyết định (ngăn đến). Quản trị sửa được.
+    """
 
     __tablename__ = "tab_stock_reason"
 
@@ -44,6 +50,8 @@ class StockReason(Base, AuditMixin):
     description: Mapped[str] = mapped_column(String(255), default="")
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    from_sub_kind: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)   # ngăn đi; trống = chọn ở ô Lấy từ
+    to_sub_kind: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)     # ngăn đến cùng kho vật lý; trống = không gắn
 
 
 class StockLot(Base, AuditMixin):

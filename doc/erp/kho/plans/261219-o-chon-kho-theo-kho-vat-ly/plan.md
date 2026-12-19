@@ -162,3 +162,19 @@ Rà ngày 19/12 (agent khác, đối chiếu mã). Đã đưa vào bản 0.3:
 | Trả hàng giữ hộ thiếu ô chủ hàng ở dòng | nên sửa | để đợt sau, mục 5 |
 | Kho có hai ngăn cùng loại thì chỉ lấy ngăn đầu | nên sửa | dò DB dev trước khi lập trình |
 | Bài kiểm còn thiếu (migration, từng loại, không ghi đè, Kho cảng, luật 33, 35, kiểm kê ngăn Lỗi) | | thêm vào mục 7 khi lập trình |
+
+## 11. Tiến độ lập trình
+
+**Máy chủ xong 19/12/2026** (bao-CR-810): migration `stock825` thêm hai cột và điền theo bảng mục 5; `/stock/reasons` trả hai cột;
+`source_sub_kind` ở `StockDocCreate` / `StockDocUpdate`; `warehouse_tree.resolve_doc_bin`; `doc_service.apply_reason_bins` chạy
+trước `route_via_transit`; phản hồi phiếu thêm `warehouse_site_id`, `to_warehouse_site_id`; luật 40 (cảnh báo) cho ý 4 mục 6. Bài
+kiểm `test/backend/test_ngan_theo_loai_nhap_xuat_cr810.py`. Hợp đồng cho giao diện ở `doc/erp/kho/tai-lieu-ky-thuat/api.md` mục 2.
+
+Điểm tự quyết khi lập trình:
+
+- Ngoài hai điều kiện ở mục 6 ý 3, máy cũng suy ngăn khi giao diện gửi `source_sub_kind` (đổi riêng ô Lấy từ), và khi phiếu chuyển
+  của loại có ngăn đến đang thiếu kho nhận. Lúc tạo phiếu, `reason_id` không tính là *vừa đổi*: phiếu lập sẵn ngăn (chuyển hủy, sao
+  chép) giữ ngăn.
+- Loại có ngăn đến: kho đến GỬI LÊN trống hoặc cùng kho vật lý là chuyển trong một kho; kho đến cũ đang lưu không tính.
+- Giữ ngăn đang lưu khi cùng kho vật lý và cùng loại ngăn (kho có hai ngăn cùng loại thì không nhảy về ngăn đầu).
+- Chưa có màn quản trị sửa hai cột (chưa có đường ghi `tab_stock_reason`); sửa bằng migration hoặc script tới khi có màn.
