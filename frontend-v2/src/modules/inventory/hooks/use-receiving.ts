@@ -36,6 +36,18 @@ export function useReceivingPo(id: number | null) {
 }
 
 /**
+ * Nhật ký một lần giao: ai ghi nhận, hủy lần nhận, sửa kết quả kiểm, lúc nào. Chỉ gọi khi người dùng mở mục *Nhật ký*
+ * (`enabled`); khóa nằm dưới `receivingAll` nên ghi, hủy, sửa xong tự nạp lại.
+ */
+export function useReceivingDeliveryLog(deliveryId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.inventory.receivingDeliveryLog(deliveryId),
+    queryFn: () => receivingApi.deliveryLog(deliveryId),
+    enabled: enabled && deliveryId > 0,
+  })
+}
+
+/**
  * Mọi thao tác ghi của màn thủ kho. Ghi, hủy lần nhận đổi cả tồn sổ kho và số nhận trên ĐMH nên dọn cụm nhận hàng, phiếu
  * kho và tồn; mọi thao tác đều đổi lần giao của ĐMH nên dọn luôn cụm thu mua (màn chi tiết ĐMH đang mở khỏi hiện số cũ
  * rồi lưu đè — lượt rà bao-CR-810).

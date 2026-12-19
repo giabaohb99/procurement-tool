@@ -188,3 +188,54 @@ describe('StockReportPage', () => {
     expect(screen.queryByRole('button', { name: /Xuất Excel/ })).not.toBeInTheDocument()
   })
 })
+
+describe('StockReportPage, bấm mã hàng và tên kho (việc Kho số 6+8)', () => {
+  const AGING_RESULT: StockReportResult = {
+    code: 'KB06',
+    title: 'Tuổi tồn',
+    columns: [
+      { key: 'product_code', label: 'Mã', kind: 'text', sortable: true },
+      { key: 'product_name', label: 'Tên hàng', kind: 'text' },
+      { key: 'warehouse_name', label: 'Kho', kind: 'text' },
+      { key: 'site_name', label: 'Kho vật lý', kind: 'text' },
+      { key: 'qty', label: 'Tồn', kind: 'qty' },
+    ],
+    summary: null,
+    total: 3,
+    items: [
+      { product_code: 'CHT 01/A', product_name: 'Vỏ chai', warehouse_name: 'KHO DEGO CT › Bao bì', warehouse_id: 7, site_name: 'KHO DEGO CT', site_id: 2, qty: '10' },
+      //  Máy chủ cũ chưa gửi id kho: tên kho in chữ thường, không đoán id theo tên (kho con trùng tên giữa các kho).
+      { product_code: 'CHT0152', product_name: 'Nắp chai', warehouse_name: 'Bao bì', qty: '5' },
+      { product_code: '', product_name: 'Dòng gộp', warehouse_name: '', qty: '0' },
+    ],
+  }
+
+  it('links the product code to the item page and the warehouse name to its warehouse page', async () => {
+    routeApi(() => Promise.resolve(AGING_RESULT))
+    renderAt('/inventory/reports/KB06')
+
+    expect(await screen.findByRole('link', { name: 'CHT 01/A' })).toHaveAttribute('href', '/inventory/items/CHT%2001%2FA')
+    expect(screen.getByRole('link', { name: 'CHT0152' })).toHaveAttribute('href', '/inventory/items/CHT0152')
+    expect(screen.getByRole('link', { name: 'KHO DEGO CT › Bao bì' })).toHaveAttribute('href', '/inventory/warehouses/7')
+    expect(screen.getByRole('link', { name: 'KHO DEGO CT' })).toHaveAttribute('href', '/inventory/warehouses/2')
+  })
+
+  it('leaves a warehouse name without an id as plain text', async () => {
+    routeApi(() => Promise.resolve(AGING_RESULT))
+    renderAt('/inventory/reports/KB06')
+
+    await screen.findByRole('link', { name: 'CHT0152' })
+    expect(screen.getByText('Bao bì')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Bao bì' })).not.toBeInTheDocument()
+  })
+
+  it('does not link warehouses for someone who cannot read warehouses, product codes stay linked', async () => {
+    permissions.warehouseRead = false
+    routeApi(() => Promise.resolve(AGING_RESULT))
+    renderAt('/inventory/reports/KB06')
+
+    await screen.findByRole('link', { name: 'CHT 01/A' })
+    expect(screen.queryByRole('link', { name: 'KHO DEGO CT › Bao bì' })).not.toBeInTheDocument()
+    expect(screen.getByText('KHO DEGO CT › Bao bì')).toBeInTheDocument()
+  })
+})

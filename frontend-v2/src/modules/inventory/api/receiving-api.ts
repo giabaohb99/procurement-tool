@@ -5,6 +5,7 @@ import type {
   DeliveryPatchInput,
   ReceiptInput,
   ReceiptResult,
+  ReceivingDeliveryLogEntry,
   ReceivingFilterOptions,
   ReceivingPoDetail,
   ReceivingPoPage,
@@ -31,6 +32,8 @@ export const receivingApi = {
   updateDelivery: (deliveryId: number, payload: DeliveryPatchInput) =>
     apiPatch<{ delivery_id: number; warnings: string[] }>(`${BASE}/deliveries/${deliveryId}`, payload),
   deleteDelivery: (deliveryId: number) => apiDelete<null>(`${BASE}/deliveries/${deliveryId}`),
+  deliveryLog: (deliveryId: number) =>
+    apiGet<{ items: ReceivingDeliveryLogEntry[] }>(`${BASE}/deliveries/${deliveryId}/log`),
   retrySync: (poId: number) => apiPost<RetrySyncResult>(`${BASE}/purchase-orders/${poId}/stock-sync`),
   skipDelta: (rowId: number, reason: string) =>
     apiPost<{ id: number; state: number }>(`${BASE}/receipt-deltas/${rowId}/skip`, { reason }),

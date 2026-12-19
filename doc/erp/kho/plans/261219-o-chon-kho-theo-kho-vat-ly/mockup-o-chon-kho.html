@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bản phác: phiếu kho chọn kho vật lý, loại nhập xuất quyết định ngăn (bao-CR-810, 19/12, bản 0.3)</title>
+<style>
+  /* Phông và cỡ chữ lấy đúng như ERP v2: Tailwind 4 mặc định (font-sans), cỡ text-sm 14px / text-xs 12px,
+     đậm 500 / 600, số dạng tabular-nums, cùng bộ font-feature-settings ở frontend-v2/src/index.css. */
+  :root {
+    --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --fg: #0f172a; --muted: #64748b; --border: #e2e8f0; --input: #cbd5e1; --bg: #f8fafc; --card: #fff;
+    --primary: #0ea5e9; --head: #dbe8f5;
+  }
+  * { box-sizing: border-box }
+  body { font-family: var(--font-sans); font-feature-settings: 'cv02','cv03','cv04','cv11'; font-variant-numeric: tabular-nums;
+         -webkit-font-smoothing: antialiased; background: var(--bg); color: var(--fg); margin: 0; padding: 24px; font-size: 14px; line-height: 20px }
+  h1 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0 0 4px }
+  h2 { font-size: 16px; line-height: 24px; font-weight: 600; margin: 32px 0 12px }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 16px }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 24px; max-width: 1040px }
+  .lbl { font-size: 14px; font-weight: 500; margin-bottom: 6px }
+  .req { color: #dc2626 }
+  .select { min-height: 36px; gap: 8px; border: 1px solid var(--input); border-radius: 6px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; background: #fff }
+  .ro { min-height: 36px; padding-top: 6px; padding-bottom: 6px; border: 1px solid var(--border); border-radius: 6px; padding: 0 12px; display: flex; align-items: center; background: #f1f5f9; color: #334155 }
+  .hint { font-size: 12px; line-height: 16px; color: var(--muted); margin-top: 6px }
+  .chev { color: var(--muted); font-size: 12px }
+  .menu { width: 380px; border: 1px solid var(--input); border-radius: 8px; background: #fff; box-shadow: 0 8px 24px rgba(15,23,42,.12); margin-top: 4px; overflow: hidden }
+  .search { margin: 8px; height: 36px; border: 2px solid var(--primary); border-radius: 6px; padding: 0 10px; display: flex; align-items: center; color: #94a3b8 }
+  .grp { padding: 8px 12px 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: #475569; display: flex; align-items: center; gap: 8px; background: var(--bg); border-top: 1px solid #eef2f7 }
+  .dot { width: 8px; height: 8px; border-radius: 2px }
+  .opt { display: flex; padding: 6px 12px; border-left: 3px solid transparent; justify-content: space-between; gap: 12px }
+  .opt small { color: var(--muted); font-size: 12px }
+  .opt.sel { background: #e0f2fe }
+  .tag { font-size: 12px; line-height: 16px; border-radius: 999px; padding: 0 8px; margin-left: 4px; font-weight: 500 }
+  .t-defect { background: #fef3c7; color: #92400e } .t-held { background: #ede9fe; color: #5b21b6 } .t-ok { background: #dcfce7; color: #166534 } .t-scrap { background: #fee2e2; color: #991b1b }
+  .c1 { border-color: #0ea5e9 } .c2 { border-color: #22c55e } .c3 { border-color: #f59e0b } .c5 { border-color: #a855f7 }
+  table { border-collapse: collapse; width: 100% }
+  th { background: var(--head); text-align: left; padding: 10px 12px; font-weight: 600 } td { padding: 10px 12px; border-top: 1px solid #eef2f7 }
+  .num { text-align: right } .muted { color: var(--muted) }
+  .note { font-size: 12px; line-height: 16px; color: var(--muted); margin-top: 8px; max-width: 900px }
+  .old { opacity: .7 }
+  .flow { display: inline-flex; align-items: center; gap: 8px }
+</style>
+</head>
+<body>
+<h1>Phiếu kho: chọn kho vật lý, loại nhập xuất quyết định ngăn</h1>
+<div class="sub">Bản phác 0.3 cho chủ dự án duyệt. Số liệu là số giả. Kế hoạch: plan.md cùng thư mục.</div>
+
+<h2>Khung 1. Hiện nay: chọn ngăn ở ô Kho</h2>
+<div class="row old">
+  <div class="card">
+    <div class="lbl">Kho <span class="req">*</span></div>
+    <div class="select" style="width:360px"><span>Dego Cần Thơ</span><span class="chev">&#8693;</span></div>
+    <div class="menu">
+      <div class="search">Tìm...</div>
+      <div class="opt">Agrifuture <small>AGRIFUTURE</small></div>
+      <div class="opt">Agrifuture › Lỗi <small>AGRIFUTUREVLL</small></div>
+      <div class="opt">Agrifuture › Giữ hộ <small>AGRIFUTUREVLG</small></div>
+      <div class="opt">Agrifuture › Chờ hủy <small>AGRIFUTUREVLH</small></div>
+      <div class="opt">An Nông <small>ANNONG</small></div>
+      <div class="opt muted">... khoảng 60 dòng xếp liền</div>
+    </div>
+  </div>
+</div>
+
+<h2>Khung 2. Ô Kho mới: chỉ kho vật lý, chia nhóm theo loại kho</h2>
+<div class="row">
+  <div class="card">
+    <div class="lbl">Kho <span class="req">*</span></div>
+    <div class="select" style="width:360px"><span>Dego Cần Thơ</span><span class="chev">&#8693;</span></div>
+    <div class="menu">
+      <div class="search">Tìm theo tên, mã, tên cũ...</div>
+      <div class="grp"><span class="dot" style="background:#0ea5e9"></span>Nhà máy</div>
+      <div class="opt c1 sel"><span>Dego Cần Thơ</span><small>KHO DEGO CT <span class="tag t-defect">Lỗi 12</span></small></div>
+      <div class="opt c1"><span>Kho Lab Dego</span><small>LAB</small></div>
+      <div class="grp"><span class="dot" style="background:#22c55e"></span>Nơi gia công</div>
+      <div class="opt c2"><span>Agrifuture</span><small>AGRIFUTURE <span class="tag t-held">Giữ hộ 3</span></small></div>
+      <div class="opt c2"><span>An Nông</span><small>ANNONG</small></div>
+      <div class="opt c2"><span>Thu Loan</span><small>THULOAN <span class="tag t-defect">Lỗi 40</span></small></div>
+      <div class="grp"><span class="dot" style="background:#f59e0b"></span>Thương mại</div>
+      <div class="opt c3"><span>Agama</span><small>AGAMA</small></div>
+      <div class="grp"><span class="dot" style="background:#a855f7"></span>Kho cảng</div>
+      <div class="opt c5"><span>Cảng Cát Lái</span><small>CATLAI</small></div>
+    </div>
+    <div class="note">Không còn dòng Kho › Lỗi. Chữ phụ cho biết kho đang có hàng lỗi / giữ hộ. Thủ kho chỉ thấy kho mình.</div>
+  </div>
+</div>
+
+<h2>Khung 3. Đầu phiếu: loại nhập xuất quyết định Lấy từ / Đưa vào (một phiếu một ngăn)</h2>
+<div class="card" style="max-width:1080px">
+  <div class="grid">
+    <div><div class="lbl">Loại nhập xuất</div><div class="select"><span>Xuất trả nhà cung cấp</span><span class="chev">&#8693;</span></div></div>
+    <div><div class="lbl">Kho <span class="req">*</span></div><div class="select"><span>Dego Cần Thơ</span><span class="chev">&#8693;</span></div></div>
+    <div><div class="lbl">Lấy từ</div><div class="select"><span><span class="tag t-defect">Lỗi</span>&nbsp; ngăn Lỗi của Dego Cần Thơ</span><span class="chev">&#8693;</span></div>
+      <div class="hint">Loại này cho chọn Dùng được hoặc Lỗi. Mọi dòng của phiếu lấy từ ngăn đã chọn.</div></div>
+  </div>
+  <table style="margin-top:16px">
+    <tr><th>#</th><th>Mã hàng</th><th>Đơn vị</th><th>Tình trạng</th><th class="num">Số thực</th><th class="num">Tồn trước</th><th class="num">Tồn sau</th></tr>
+    <tr><td>1</td><td>NAP0156 Nắp PET cổ 44</td><td>Cái</td><td class="muted">Lỗi</td><td class="num">12</td><td class="num">12</td><td class="num">0</td></tr>
+    <tr><td>2</td><td>CPT0234 Chai PET 500ml</td><td>Cái</td><td class="muted">Lỗi</td><td class="num">30</td><td class="num">45</td><td class="num">15</td></tr>
+  </table>
+  <div class="note">Cột Tình trạng chỉ xem, theo ngăn của phiếu. Muốn trả hàng còn tốt thì lập phiếu khác, Lấy từ Dùng được.</div>
+</div>
+
+<h2>Khung 4. Cùng ô đó với các loại khác</h2>
+<div class="card" style="max-width:1080px">
+  <table>
+    <tr><th>Loại nhập xuất</th><th>Lấy từ</th><th>Đưa vào</th></tr>
+    <tr><td>Xuất sản xuất theo đơn, xuất bán nội bộ, cho tặng</td><td><span class="tag t-ok">Dùng được</span> <span class="muted">(chỉ xem)</span></td><td class="muted">ra khỏi kho</td></tr>
+    <tr><td>Phát hiện lỗi</td><td><span class="tag t-ok">Dùng được</span></td><td><span class="tag t-defect">Lỗi</span> cùng kho</td></tr>
+    <tr><td>Xử lý xong</td><td><span class="tag t-defect">Lỗi</span></td><td><span class="tag t-ok">Dùng được</span> cùng kho</td></tr>
+    <tr><td>Chuyển chờ hủy</td><td><div class="select" style="width:180px;height:32px"><span>Dùng được</span><span class="chev">&#8693;</span></div><div class="hint">Chọn Dùng được hoặc Lỗi</div></td><td><span class="tag t-scrap">Chờ hủy</span> cùng kho</td></tr>
+    <tr><td>Xuất hủy</td><td><span class="tag t-scrap">Chờ hủy</span></td><td class="muted">ra khỏi kho</td></tr>
+    <tr><td>Xuất trả nhà cung cấp, xuất hao hụt, xuất khác</td><td>chọn Dùng được hoặc Lỗi</td><td class="muted">ra khỏi kho</td></tr>
+    <tr><td>Chuyển kho (hai kho vật lý)</td><td>chọn Dùng được hoặc Lỗi</td><td>cùng loại ngăn ở kho đến</td></tr>
+  </table>
+  <div class="note">Bảng này là cấu hình ở màn Loại nhập xuất (cột Ngăn đi, Ngăn đến), quản trị sửa được, không viết cứng trong mã. Cách làm theo SAP (mã nghiệp vụ quyết định loại tồn) và Odoo (loại thao tác điền sẵn nguồn và đích).</div>
+</div>
+</body>
+</html>

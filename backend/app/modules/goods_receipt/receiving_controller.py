@@ -105,6 +105,16 @@ def update_delivery(delivery_id: int, data: DeliveryPatch, db: Session = Depends
     return success(result, "Đã lưu" + (". " + ". ".join(result["warnings"]) if result["warnings"] else ""))
 
 
+@router.get("/deliveries/{delivery_id}/log")
+def get_delivery_log(delivery_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
+    """Nhật ký một lần giao: ai ghi lần nhận, ai hủy lần nhận, ai sửa kết quả kiểm (cũ → mới), ai bỏ qua phần chờ, lúc nào.
+
+    Quyền `goods_receipt.read`; lần giao phải thấy được như ở màn chi tiết ĐMH (thủ kho: lần giao thuộc kho mình), không thì 404.
+    Ra `{"items": [{id, at, by, message}]}`, mới nhất trước, tối đa 200 dòng. Câu không có giá.
+    """
+    return success(service.delivery_log(db, user, delivery_id))
+
+
 @router.delete("/deliveries/{delivery_id}")
 def delete_delivery(delivery_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
     """Xóa lần nhận ngoài kế hoạch (nguồn 2) còn trống: số nhận 0, không còn phiếu kho nào trỏ tới. Không thì 400."""
