@@ -281,6 +281,24 @@ function renderConditionSelect(
   )
 }
 
+/** Câu rê chuột của ô Tình trạng chỉ xem ở phiếu xuất / chuyển / điều chỉnh. */
+export const SOURCE_CONDITION_HINT = 'Theo ô Lấy từ ở đầu phiếu; máy ghi lại tình trạng khi lưu phiếu'
+
+/**
+ * Ô Tình trạng chỉ xem của phiếu không phải phiếu nhập: dòng đã lưu ghi tình trạng máy chủ đặt theo ngăn của phiếu; dòng mới
+ * chưa lưu thì chưa có tình trạng thật, ghi *Theo ô Lấy từ* thay vì đoán *Dùng được*.
+ */
+function renderSourceCondition(line: StockDocLineDraft, editable: boolean, textClass: string): ReactNode {
+  if (editable && !line.id) {
+    return (
+      <span className={cn(textClass, 'text-muted-foreground')} title={SOURCE_CONDITION_HINT}>
+        Theo ô Lấy từ
+      </span>
+    )
+  }
+  return <span title={editable ? SOURCE_CONDITION_HINT : undefined}>{labelOf(STOCK_CONDITION, String(line.condition))}</span>
+}
+
 /**
  * Ô chỉ xem *Vào kho con*: nhãn tô màu theo loại ngăn; tên do trang đặt (ngăn Dùng được ghi *Kho Dego Cần Thơ*, ngăn Lỗi ghi
  * tên ngăn). Máy không xếp được (kho vật lý thiếu ngăn Lỗi...) thì câu lỗi đỏ ngay tại dòng; dòng chưa chọn mã để trống; màn
@@ -353,6 +371,9 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
           )
         : formatLineBrand(brands, line.brand_id)
     case 'condition':
+      //  Plan 261219 (ô Lấy từ ở đầu phiếu): phiếu xuất / chuyển / điều chỉnh lấy hàng từ MỘT ngăn do đầu phiếu quyết, máy chủ ghi
+      //  tình trạng dòng theo ngăn đó lúc lưu (`apply_sub_conditions`); dòng không chọn tình trạng nữa. Phiếu nhập giữ ô chọn.
+      if (!layout.receipt) return renderSourceCondition(line, editable, noteText)
       return editable
         ? renderConditionSelect(
             line.condition,

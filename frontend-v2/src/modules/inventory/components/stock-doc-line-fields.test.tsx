@@ -376,3 +376,29 @@ describe('receipt placed at a physical site (bao-CR-810, plan 261216)', () => {
     expect((await screen.findAllByRole('option')).length).toBe(4)
   })
 })
+
+/**
+ * Plan 261219: phiếu xuất / chuyển / điều chỉnh có ô Lấy từ ở đầu phiếu, cả phiếu một ngăn, máy chủ ghi tình trạng dòng theo
+ * ngăn đó. Ô Tình trạng ở dòng thành chỉ xem; phiếu nhập giữ ô chọn (một lần nhận có cả hàng đạt và hàng lỗi).
+ */
+describe('condition cell follows the doc source bin outside receipts', () => {
+  const others = [STOCK_DOC_TYPE_CODE.ISSUE, STOCK_DOC_TYPE_CODE.TRANSFER, STOCK_DOC_TYPE_CODE.ADJUSTMENT]
+
+  it.each(others)('doc type %i: a saved line shows the server condition as text, no select', (docType) => {
+    renderCell('condition', emptyLine({ id: 5, product_id: 7, condition: 2 }), undefined, { docType })
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.getByText('Lỗi')).toBeInTheDocument()
+  })
+
+  it.each(others)('doc type %i: an unsaved line says it follows Lấy từ instead of guessing Dùng được', (docType) => {
+    renderCell('condition', emptyLine({ product_id: 7 }), undefined, { docType })
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.getByText('Theo ô Lấy từ')).toBeInTheDocument()
+    expect(screen.queryByText('Dùng được')).toBeNull()
+  })
+
+  it('a receipt keeps the condition select', () => {
+    renderCell('condition', emptyLine({ product_id: 7 }))
+    expect(screen.getByRole('combobox', { name: 'Tình trạng dòng 1' })).toBeInTheDocument()
+  })
+})
