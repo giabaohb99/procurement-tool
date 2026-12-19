@@ -398,6 +398,8 @@ export interface StockReason {
   needs_source?: boolean
   is_system?: boolean
   is_active: boolean
+  sort_order?: number
+  description?: string
   /**
    * Ngăn đi / ngăn đến của loại (bao-CR-810 plan 261219, `SUB_WAREHOUSE_KIND`). Trống là người lập chọn ở ô *Lấy từ* (ngăn đi)
    * hoặc hàng ra khỏi kho / vào từ ngoài (ngăn đến). Máy chủ cũ chưa trả thì coi như trống.

@@ -35,6 +35,8 @@ export const appRoutes = {
     stock: '/inventory/stock',
     /** Danh mục Kho. */
     warehouses: '/inventory/warehouses',
+    /** Danh mục Loại nhập xuất: sửa ngăn đi / ngăn đến (bao-CR-810 plan 261219 mục 11). */
+    stockReasons: '/inventory/reasons',
     warehouseDetail: (id: number | string) => `/inventory/warehouses/${id}`,
     /** Kho sản xuất (bao-CR-810): danh sách phiếu kho M1. */
     stockDocs: '/inventory/docs',

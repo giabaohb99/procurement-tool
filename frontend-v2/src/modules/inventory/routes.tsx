@@ -4,6 +4,7 @@ import {
   ClipboardList,
   FileSpreadsheet,
   Layers,
+  ListTree,
   LayoutDashboard,
   PackageCheck,
   PackageSearch,
@@ -22,7 +23,7 @@ import { ProductionStockRedirect } from './components/production-stock-redirect'
  * - *Việc hằng ngày*: nhận hàng theo ĐMH (khóa `goods_receipt`), phiếu kho (khóa `stock_doc`).
  * - *Tồn kho*: kho tổng, tồn kho, mục ẩn chi tiết một mã (khóa `stock`).
  * - *Kiểm soát*: báo cáo kho (khóa `stock`); sổ giao dịch ẩn khỏi menu (D1), mở từ nút ở màn 2.
- * - *Thiết lập*: danh mục kho (khóa `warehouse`).
+ * - *Thiết lập*: danh mục kho, loại nhập xuất (khóa `warehouse`).
  * Nhóm *Tồn theo Thu mua* (khóa `inventory`) chỉ hiện với người không có `stock` (`hiddenWhenReadable`).
  *
  * KHÔNG khai `entity` cấp phân hệ: phân hệ mở cho bốn khóa khác nhau, `canOpenModule` đếm mục menu còn hiện.
@@ -108,6 +109,13 @@ export const inventoryModule: ErpModule = {
       group: 'Thiết lập',
     },
     {
+      label: 'Loại nhập xuất',
+      path: appRoutes.inventory.stockReasons,
+      icon: ListTree,
+      entity: 'warehouse',
+      group: 'Thiết lập',
+    },
+    {
       //  Hai màn tồn theo Thu mua (bao-CR-810 phần B, A1 chốt 14/12/2026): chỉ hiện với người có `inventory` mà KHÔNG có
       //  `stock` (Thu mua trên prod đang xem tồn qua nhóm này); người có `stock` không thấy, đúng bản phác. Gỡ hẳn khi làm
       //  thiết kế 04 (gộp tồn Thu mua vào sổ kho). Route và chốt quyền `inventory` giữ nguyên.
@@ -150,6 +158,13 @@ export const inventoryModule: ErpModule = {
       path: appRoutes.inventory.warehouses,
       lazy: async () => ({
         Component: (await import('./pages/warehouse-site-list-page')).WarehouseSiteListPage,
+      }),
+    },
+    {
+      //  Danh mục Loại nhập xuất (bao-CR-810 plan 261219 mục 11): sửa ngăn đi / ngăn đến trong hộp chi tiết của dòng.
+      path: appRoutes.inventory.stockReasons,
+      lazy: async () => ({
+        Component: (await import('./pages/stock-reason-list-page')).StockReasonListPage,
       }),
     },
     {

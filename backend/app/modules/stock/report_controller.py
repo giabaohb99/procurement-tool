@@ -5,6 +5,7 @@ bình quân) chỉ có ở dòng mà người xem giữ `stock_value.read` TRONG
 diện. Báo cáo đầy đủ (KB02 trở đi), xuất Excel làm ở bước L7.
 """
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -14,7 +15,8 @@ from app.core.database import get_db
 from app.core.product_codes import STOCK_CONDITION_LABELS
 from app.core.response import success
 from app.core.scoping import apply_scope, scope_condition
-from app.core.stock_codes import STOCK_DOC_TYPE_LABELS, STOCK_OWNER_LABELS
+from app.core.audit import record
+from app.core.stock_codes import STOCK_DOC_TYPE_LABELS, STOCK_OWNER_LABELS, SUB_WAREHOUSE_KIND_LABELS, StockDocType
 from app.modules.catalog.model import Unit, Warehouse
 from app.modules.catalog.warehouse_rules import get_descendant_ids, keeper_scope_message
 from app.modules.company.model import Company
@@ -45,10 +47,10 @@ def _int_param(request: Request, key: str) -> int | None:
 
 @router.get("/reasons")
 def list_stock_reasons(request: Request, db: Session = Depends(get_db),
-                       user=Depends(require_any(("stock_doc", "read"), ("stock", "read")))):
+                       user=Depends(require_any(("stock_doc", "read"), ("stock", "read"), ("warehouse", "read")))):
     """Danh sách loại nhập xuất (cột Phân loại trên sheet), dùng cho ô chọn của phiếu kho và bộ lọc.
 
-    Quyền `stock_doc.read` hoặc `stock.read`. Danh mục dùng chung, không lọc phạm vi. Lọc `doc_type`, `is_active` (1 / 0).
+    Quyền `stock_doc.read`, `stock.read` hoặc `warehouse.read` (màn danh mục Loại nhập xuất). Danh mục dùng chung, không lọc phạm vi. Lọc `doc_type`, `is_active` (1 / 0).
     Mỗi loại kèm `from_sub_kind` (ngăn đi) và `to_sub_kind` (ngăn đến cùng kho vật lý), số `SubWarehouseKind` hoặc null: null ở
     ngăn đi là người lập chọn ở ô Lấy từ (gửi `source_sub_kind`), null ở ngăn đến là không chuyển trong một kho.
     """
@@ -60,14 +62,64 @@ def list_stock_reasons(request: Request, db: Session = Depends(get_db),
     if is_active in ("1", "true", "0", "false"):
         query = query.filter(StockReason.is_active == (is_active in ("1", "true")))
     rows = query.order_by(StockReason.sort_order, StockReason.id).all()
-    items = [{
+    items = [_reason_out(r) for r in rows]
+    return success({"total": len(items), "items": items})
+
+
+def _reason_out(r: StockReason) -> dict:
+    return {
         "id": r.id, "code": r.code, "name": r.name, "doc_type": r.doc_type,
         "doc_type_label": _DOC_TYPE_LABELS.get(int(r.doc_type), ""), "report_group": r.report_group,
         "is_loss": r.is_loss, "is_zero_cost": r.is_zero_cost, "needs_source": r.needs_source, "is_system": r.is_system,
         "is_active": r.is_active, "sort_order": r.sort_order, "description": r.description,
         "from_sub_kind": r.from_sub_kind, "to_sub_kind": r.to_sub_kind,
-    } for r in rows]
-    return success({"total": len(items), "items": items})
+    }
+
+
+class ReasonBinsIn(BaseModel):
+    """Chỉ hai ô ngăn; gửi kèm ô khác (tên, mã...) là 422. Ô không gửi giữ nguyên; null là để trống."""
+    model_config = ConfigDict(extra="forbid")
+
+    from_sub_kind: int | None = Field(None, ge=1, le=5)
+    to_sub_kind: int | None = Field(None, ge=1, le=5)
+
+
+def _kind_label(kind: int | None) -> str:
+    return SUB_WAREHOUSE_KIND_LABELS.get(kind, str(kind)) if kind else "trống"
+
+
+@router.patch("/reasons/{reason_id}")
+def update_stock_reason_bins(reason_id: int, data: ReasonBinsIn, db: Session = Depends(get_db),
+                             user=Depends(require("warehouse", "write"))):
+    """Sửa ngăn đi / ngăn đến của một loại nhập xuất (màn danh mục Loại nhập xuất, plan 261219 mục 5 và 11).
+
+    Quyền `warehouse.write` (cùng khóa Danh mục kho). Chỉ nhận `from_sub_kind`, `to_sub_kind` (1..5 theo `SubWarehouseKind` hoặc
+    null); tên, mã không sửa ở đây (ô lạ: 422). 404: không có loại. 400: loại phiếu nhập có ngăn đi; ngăn đến ở loại không phải
+    phiếu chuyển; ngăn đi trùng ngăn đến. Đổi ngăn chỉ áp cho lần lưu phiếu sau, phiếu đã lưu giữ nguyên. Ghi nhật ký thao tác.
+    """
+    reason = db.query(StockReason).filter(StockReason.id == reason_id).first()
+    if reason is None:
+        raise HTTPException(404, "Không tìm thấy loại nhập xuất")
+    values = data.model_dump(exclude_unset=True)
+    new_from = values.get("from_sub_kind", reason.from_sub_kind)
+    new_to = values.get("to_sub_kind", reason.to_sub_kind)
+    doc_type = int(reason.doc_type)
+    if new_from and doc_type == int(StockDocType.RECEIPT):
+        raise HTTPException(400, "Loại phiếu nhập không có ngăn đi: hàng vào từ ngoài")
+    if new_to and doc_type != int(StockDocType.TRANSFER):
+        raise HTTPException(400, "Chỉ loại phiếu chuyển mới có ngăn đến")
+    if new_from and new_from == new_to:
+        raise HTTPException(400, "Ngăn đi và ngăn đến không được trùng nhau")
+    changes = [f"{label} {_kind_label(old)} → {_kind_label(new)}"
+               for label, old, new in (("ngăn đi", reason.from_sub_kind, new_from), ("ngăn đến", reason.to_sub_kind, new_to))
+               if old != new]
+    if changes:
+        reason.from_sub_kind, reason.to_sub_kind = new_from, new_to
+        reason.updated_by = user.id
+        db.commit()
+        record(db, user.id, "stock_reason", reason.id, "update", f"Sửa {reason.code}: " + ", ".join(changes),
+               doc_code=reason.code)
+    return success(_reason_out(reason), "Đã lưu ngăn của loại nhập xuất")
 
 
 def _names(db: Session, model, ids: set, column: str = "name") -> dict:
