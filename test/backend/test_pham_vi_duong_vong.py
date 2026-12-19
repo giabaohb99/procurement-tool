@@ -406,14 +406,22 @@ DB_GET_TRONG_CONTROLLER: dict[str, list[tuple[str, str]]] = {
     ],
     # ── Kho sản xuất (bao-CR-810) ────────────────────────────────────────────
     "stock/controller.py": [
-        (OK_DA_KIEM, "L332 `db.get(Warehouse, data.from_sub_id)` — phase-02 A2 `internal-move`: chỉ đọc loại kho con đi để "
+        (OK_DA_KIEM, "L340 `db.get(Warehouse, data.from_sub_id)` — phase-02 A2 `internal-move`: chỉ đọc loại kho con đi để "
                      "biết có phải lấy hàng ra khỏi Lỗi (cần thêm `stock_doc.approve`); phạm vi kho tra ở `_ensure_in_scope` "
                      "trên phiếu vừa lập, ngoài phạm vi thì 403 và lùi giao dịch. Tên kho là danh mục, không phải số liệu"),
-        (OK_DA_KIEM, "L368 `db.get(StockDoc, doc_id)` — D15 `internal-move`: đọc lại phiếu chính người gọi vừa lập và xác "
+        (OK_DA_KIEM, "L378 `db.get(StockDoc, doc_id)` — D15 `internal-move`: đọc lại phiếu chính người gọi vừa lập và xác "
                      "nhận trong cùng request, sau `_ensure_in_scope(create)` (ngoài phạm vi đã 403 và lùi giao dịch); "
                      "`doc_id` do máy cấp, không lấy từ URL"),
-        (OK_DA_KIEM, "L623 `db.get(StockDoc, doc_id)` — phase-02 phần A `/receive`: đọc lại phiếu gửi sau khi nhận xong để trả "
+        (OK_DA_KIEM, "L716 `db.get(StockDoc, doc_id)` — phase-02 phần A `/receive`: đọc lại phiếu gửi sau khi nhận xong để trả "
                      "khối `transit`; đầu đường đã `_load(..., \"read\")` và `get_receive_error` trên đúng phiếu này"),
+        (OK_DA_KIEM, "L543 `db.get(StockDoc, child_id)` — plan 261216 nhóm phiếu nhập: chỉ đọc mã phiếu con để ghi nhật ký "
+                     "xác nhận; phiếu con do máy tách từ phiếu gốc đã qua `_load(..., \"approve\")`, id lấy từ nhóm của "
+                     "phiếu gốc chứ không từ URL"),
+        (OK_DA_KIEM, "L586 `db.get(StockDoc, member_id)` — plan 261216: hủy cả nhóm phiếu nhập, đọc mã phiếu thành viên để ghi "
+                     "nhật ký; phiếu gốc đã qua `_load(..., \"cancel\")`, id lấy từ nhóm của phiếu gốc"),
+        (OK_DA_KIEM, "L615 `db.get(Warehouse, data.site_id)` — plan 261216 `receipt-route`: đọc kho vật lý để xếp dòng vào "
+                     "kho con; ngay sau đó `is_physical_site` và `is_warehouse_allowed` chặn 400 / 403. Chỉ trả tên kho con "
+                     "(danh mục), không trả số tồn"),
     ],
     # ── Phiên đăng nhập (bao-CR-394/395) + Báo cáo thực hiện YCBG (bao-CR-388) ──
     "login_session/controller.py": [
@@ -558,7 +566,9 @@ def test_a1_bang_65_lan_db_get_trong_controller_da_phan_loai_du():
     #  103 → 104 (bao-CR-810 D15): `stock/controller.py` +1 — `internal-move` đọc lại phiếu vừa lập sau `_ensure_in_scope`.
     #  104 → 106 (bao-CR-810 phase-02): `stock/controller.py` +2 — `internal-move` đọc loại kho con đi (A2), `/receive` đọc lại
     #    phiếu gửi sau khi nhận (phần A).
-    assert sum(that.values()) == 106, f"tổng phải là 106, đang là {sum(that.values())}"
+    #  106 → 109 (bao-CR-810 plan 261216, khai muộn 19/12): `stock/controller.py` +3 — nhóm phiếu nhập đọc phiếu con khi xác
+    #    nhận / hủy cả nhóm (sau `_load` phiếu gốc) và `receipt-route` đọc kho vật lý (sau đó `is_warehouse_allowed`).
+    assert sum(that.values()) == 109, f"tổng phải là 109, đang là {sum(that.values())}"
 
 
 def test_a1b_moi_dong_deu_co_nhan_hop_le_va_ly_do_that():
