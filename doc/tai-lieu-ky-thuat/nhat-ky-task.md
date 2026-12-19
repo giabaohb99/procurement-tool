@@ -114,6 +114,16 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-851-pham-vi-bang-gon | Sản xuất: hộp Sửa phạm vi áp dụng thành bảng gọn
+- status: xong
+- date: 2026-12-19
+- pic: NSU231
+- tag: Được
+
+Hộp Sửa phạm vi áp dụng nay xếp mỗi phạm vi thành một hàng gồm Loại, Đối tượng áp dụng, Ghi chú và nút xóa dạng biểu tượng; tiêu đề cột chỉ hiện một lần, bỏ dòng tiêu đề từng phạm vi và nút chữ Bỏ dòng. Dòng chưa chọn loại hiện khung nét đứt thay cho ô bị khóa. Trên điện thoại mỗi dòng thành một thẻ có nhãn từng ô. Cách lưu, luật chặn dòng có hai loại và dòng chỉ xem khi thiếu quyền giữ nguyên.
+Mã nguồn: `frontend-v2/src/modules/production/components/legal-scopes-dialog.tsx`
+Kiểm: bài kiểm của hộp qua 9/9, eslint sạch.
+
 ## duoc-CR-850-sua-pham-vi | Sản xuất: sắp xếp lại hộp Sửa phạm vi áp dụng
 - status: xong
 - date: 2026-12-18
