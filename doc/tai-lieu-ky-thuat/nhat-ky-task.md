@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-852-hdsd-ai-them-san-pham-anh | Sản xuất: cập nhật hướng dẫn, cẩm nang Trợ lý và công cụ MCP cho trang Thêm sản phẩm và ảnh sản phẩm
+- status: xong
+- date: 2026-12-19
+- pic: NSU231
+- tag: Được
+
+Bài hướng dẫn **Danh sách Sản phẩm và Vật tư** nay tả đúng trang **Thêm sản phẩm** mới thay cho hộp cũ: chọn ảnh chờ ngay lúc lập mã, bấm **Tạo sản phẩm** rồi tự sang trang mã, và cách xử lý khi ảnh chưa tải lên đủ. Thêm bài mới **Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện** và một dòng trong bảng lỗi thường gặp. Tài liệu chức năng của phần Sản phẩm được sửa cho khớp.
+Cẩm nang Trợ lý thêm hai ý về trang Thêm sản phẩm và ảnh sản phẩm. Công cụ tra mã hàng của Trợ lý web, bot và cổng MCP trả thêm số ảnh của từng mã để trả lời được câu hỏi mã nào chưa có ảnh, nhưng không trả đường dẫn ảnh.
+Trên local đã dựng lại cây bài hướng dẫn và xuất bản cẩm nang bản 12; trên dev còn phải chạy seed, xuất bản cẩm nang và nạp lại chỉ mục RAG sau khi deploy.
+Mã nguồn: `backend/scripts/seed_help_san_pham_man_hinh_cr824.py`, `backend/app/modules/ai_skill/seed_handbook/10-quy-trinh-thu-mua.md`, `backend/app/modules/assistant/tools/catalog.py`, `test/backend/test_cong_cu_anh_san_pham_cr852.py`
+Kiểm: bài kiểm mới cùng các tệp kiểm công cụ AI và cổng MCP qua; bốn bài biên bản họp trong `test_agent_hub.py` đỏ sẵn từ trước, không liên quan.
+
 ## duoc-CR-851-pham-vi-bang-gon | Sản xuất: hộp Sửa phạm vi áp dụng thành bảng gọn
 - status: xong
 - date: 2026-12-19

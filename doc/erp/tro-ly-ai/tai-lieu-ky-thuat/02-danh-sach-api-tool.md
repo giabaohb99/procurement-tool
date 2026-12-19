@@ -125,8 +125,10 @@ truy vấn tổng hợp mới (thường là group-by / min-max).
 - Mục đích: người hỏi gõ mô tả ("thùng carton 5 lớp") -> bot tìm ra `product_code` để gọi
   các tool trên.
 - Tham số: `keyword` (bắt buộc), `limit` (mặc định 20).
-- Đầu ra: danh sách sản phẩm khớp (code, name, item_group, unit, hh_code).
-- Nguồn: bảng `product`.
+- Đầu ra: danh sách sản phẩm khớp (code, name, item_group, unit, hh_code, image_count). `image_count` (duoc-CR-852) là số
+  ảnh sản phẩm của mã (tệp đính kèm entity `product`, không đếm tệp thiết kế / chứng nhận), gom một câu cho cả trang;
+  cố ý KHÔNG trả đường dẫn ảnh ra kênh chat.
+- Nguồn: bảng `product`, `tab_file_link` (đếm ảnh).
 - Quyền: `product` + `read`.
 - Tình trạng: TÁI DÙNG (đã có tìm kiếm sản phẩm).
 

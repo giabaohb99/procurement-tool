@@ -16,6 +16,7 @@ from sqlalchemy import func, or_
 
 from app.core.scoping import apply_scope
 from app.core.status_codes import CONTRACT_STATUS
+from app.modules.attachment.model import FileLink
 from app.modules.contract.model import Contract
 from app.modules.product.item_role_filter import purchasing_item_role_condition
 from app.modules.product.model import Product
@@ -91,12 +92,31 @@ def product_search(ctx: ToolContext, args: dict) -> dict:
         .limit(limit + 1)
         .all()
     )
+    page = rows[:limit]
+    image_counts = _count_product_images(ctx.db, [r.id for r in page])
     items = [
         {"code": r.code, "name": r.name, "item_group": r.item_group,
-         "unit": r.unit, "hh_code": r.hh_code}
-        for r in rows[:limit]
+         "unit": r.unit, "hh_code": r.hh_code, "image_count": image_counts.get(r.id, 0)}
+        for r in page
     ]
     return _page(items, len(rows) > limit)
+
+
+def _count_product_images(db, product_ids: list[int]) -> dict[int, int]:
+    """Số ảnh sản phẩm (tệp đính kèm entity `product`) của từng mã, một câu gom cho cả trang (duoc-CR-852).
+
+    Chỉ trả SỐ, không trả đường dẫn ảnh: trợ lý trả lời "mã nào chưa có ảnh" được mà không lộ tệp ra kênh chat.
+    Tệp thiết kế / chứng nhận là entity khác (`product_artwork`, `product_certificate`) nên không bị đếm lẫn.
+    """
+    if not product_ids:
+        return {}
+    rows = (
+        db.query(FileLink.entity_id, func.count(FileLink.id))
+        .filter(FileLink.entity == "product", FileLink.entity_id.in_(product_ids))
+        .group_by(FileLink.entity_id)
+        .all()
+    )
+    return {int(eid): int(n) for eid, n in rows}
 
 
 def supplier_search(ctx: ToolContext, args: dict) -> dict:
@@ -695,7 +715,9 @@ SPECS: list[ToolSpec] = [
     ToolSpec(
         name="product_search",
         description="Tra mã hàng theo mã/tên/mô tả. Dùng khi người hỏi mô tả sản phẩm bằng "
-                    "lời (vd 'thùng carton 5 lớp') để tìm ra product_code trước khi gọi tool khác.",
+                    "lời (vd 'thùng carton 5 lớp') để tìm ra product_code trước khi gọi tool khác. "
+                    "Mỗi dòng có image_count = số ảnh sản phẩm của mã (0 là chưa có ảnh); "
+                    "không trả đường dẫn ảnh.",
         parameters={
             "type": "object",
             "properties": {
