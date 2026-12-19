@@ -4,17 +4,32 @@ import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { STOCK_DOC_TYPE } from '@/shared/constants/statuses'
+import { useClearUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
+import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
+import { QuickFilterField, QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
+import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { StockReasonDialog } from '../components/stock-reason-dialog'
 import { useStockReasons } from '../hooks/use-stock-catalog'
 import type { StockReason } from '../types/stock-doc'
 import { fromBinLabel, toBinLabel } from '../utils/stock-reason-bins'
+import {
+  filterStockReasons,
+  isFilteringStockReasons,
+  REASON_FILTER_ALL as ALL,
+  REASON_LOCK_EDITABLE,
+  REASON_LOCK_SYSTEM,
+  REASON_STATUS_ACTIVE,
+  REASON_STATUS_INACTIVE,
+} from '../utils/stock-reason-filter'
 
-const ALL = 'all'
+const FILTER_KEYS = ['doc_type', 'status', 'lock']
+const selectClass = 'w-full md:w-44'
 
 const COLUMNS: DataTableColumn<StockReason>[] = [
   { key: 'code', header: 'Mã', width: 140, hideable: false, cell: (r) => <span className="font-medium">{r.code}</span> },
@@ -27,7 +42,7 @@ const COLUMNS: DataTableColumn<StockReason>[] = [
       <span className="inline-flex flex-wrap items-center gap-1.5">
         {r.name}
         {r.bins_locked && (
-          <Badge variant="secondary" title="Loại máy dựa vào: ngăn chỉ xem">
+          <Badge className={TONE_CLASS.progress} title="Loại máy dựa vào: ngăn chỉ xem">
             Hệ thống
           </Badge>
         )}
@@ -51,7 +66,13 @@ const COLUMNS: DataTableColumn<StockReason>[] = [
     key: 'status',
     header: 'Trạng thái',
     width: 120,
-    cell: (r) => (r.is_active ? 'Đang dùng' : <Badge variant="outline">Ngừng dùng</Badge>),
+    //  Hai trạng thái phải khác màu hẳn (chủ dự án báo 19/12: chữ trơn cạnh nhãn viền mờ nhìn như nhau).
+    cell: (r) =>
+      r.is_active ? (
+        <Badge className={TONE_CLASS.done}>Đang dùng</Badge>
+      ) : (
+        <Badge className={TONE_CLASS.neutral}>Ngừng dùng</Badge>
+      ),
   },
 ]
 
@@ -62,11 +83,58 @@ const COLUMNS: DataTableColumn<StockReason>[] = [
 export function StockReasonListPage() {
   const { can } = usePermission()
   const canEdit = can('warehouse', 'write')
-  const [docType, setDocType] = useState(ALL)
+  const { value: keyword, setValue: setKeyword, debouncedValue } = useUrlSearchParam('q')
+  const [docType, setDocType] = useUrlParamState('doc_type', ALL)
+  const [status, setStatus] = useUrlParamState('status', ALL)
+  const [lock, setLock] = useUrlParamState('lock', ALL)
+  const clearUrlParams = useClearUrlParams()
   const { data, isLoading, isError, error } = useStockReasons(docType === ALL ? undefined : Number(docType))
   const [openId, setOpenId] = useState<number | null>(null)
-  const rows = data?.items
-  const selected = useMemo(() => rows?.find((r) => r.id === openId) ?? null, [rows, openId])
+  const filters = { q: debouncedValue, status, lock }
+  const rows = filterStockReasons(data?.items, filters)
+  const filtering = isFilteringStockReasons(filters, docType)
+  const selected = useMemo(() => data?.items.find((r) => r.id === openId) ?? null, [data, openId])
+
+  const docTypeSelect = (
+    <Select value={docType} onValueChange={setDocType}>
+      <SelectTrigger className={selectClass} aria-label="Lọc theo loại phiếu">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL}>Loại phiếu: Tất cả</SelectItem>
+        {STOCK_DOC_TYPE.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+  const statusSelect = (
+    <Select value={status} onValueChange={setStatus}>
+      <SelectTrigger className={selectClass} aria-label="Lọc theo trạng thái">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL}>Trạng thái: Tất cả</SelectItem>
+        <SelectItem value={REASON_STATUS_ACTIVE}>Đang dùng</SelectItem>
+        <SelectItem value={REASON_STATUS_INACTIVE}>Ngừng dùng</SelectItem>
+      </SelectContent>
+    </Select>
+  )
+  const lockSelect = (
+    <Select value={lock} onValueChange={setLock}>
+      <SelectTrigger className={selectClass} aria-label="Lọc theo loại hệ thống">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL}>Đổi ngăn: Tất cả</SelectItem>
+        <SelectItem value={REASON_LOCK_SYSTEM}>Hệ thống (khóa ngăn)</SelectItem>
+        <SelectItem value={REASON_LOCK_EDITABLE}>Sửa được ngăn</SelectItem>
+      </SelectContent>
+    </Select>
+  )
+  const activeCount = [docType, status, lock].filter((value) => value !== ALL).length
 
   return (
     <PageContainer fill className="max-md:h-auto">
@@ -74,22 +142,7 @@ export function StockReasonListPage() {
         title="Loại nhập xuất"
         description="Mỗi loại lấy hàng ở ngăn nào và đưa vào ngăn nào của cùng kho vật lý. Đổi ngăn chỉ áp cho phiếu lưu sau."
       />
-      <Card className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={docType} onValueChange={setDocType}>
-            <SelectTrigger className="w-48" aria-label="Lọc theo loại phiếu">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>Loại phiếu: Tất cả</SelectItem>
-              {STOCK_DOC_TYPE.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <Card className="flex min-h-0 flex-1 flex-col p-4">
         <DataTable
           columns={COLUMNS}
           rows={rows}
@@ -97,10 +150,38 @@ export function StockReasonListPage() {
           isLoading={isLoading}
           isError={isError}
           errorMessage={isError ? extractErrorMessage(error) : undefined}
-          emptyMessage="Chưa có loại nhập xuất nào."
+          emptyMessage={filtering ? 'Không có loại nào khớp bộ lọc.' : 'Chưa có loại nhập xuất nào.'}
           storageKey="inventory.stock-reasons"
           onRowClick={(r) => setOpenId(r.id)}
           fillHeight
+          filtersActive={filtering}
+          onResetFilters={() => {
+            setKeyword('')
+            clearUrlParams(FILTER_KEYS)
+          }}
+          toolbar={
+            <>
+              <SearchField
+                value={keyword}
+                onChange={setKeyword}
+                placeholder="Tìm mã, tên loại…"
+                placeholderShort="Tìm loại…"
+                aria-label="Tìm loại nhập xuất"
+                className="md:max-w-xs md:min-w-56"
+              />
+              <div className="hidden md:contents">
+                {docTypeSelect}
+                {statusSelect}
+                {lockSelect}
+              </div>
+              <QuickFilterSheet iconOnly activeCount={activeCount} onClearAll={() => clearUrlParams(FILTER_KEYS)}>
+                <QuickFilterField label="Loại phiếu">{docTypeSelect}</QuickFilterField>
+                <QuickFilterField label="Trạng thái">{statusSelect}</QuickFilterField>
+                <QuickFilterField label="Đổi ngăn">{lockSelect}</QuickFilterField>
+              </QuickFilterSheet>
+              <span className="text-xs text-muted-foreground">{rows.length} loại</span>
+            </>
+          }
         />
       </Card>
       {selected && (

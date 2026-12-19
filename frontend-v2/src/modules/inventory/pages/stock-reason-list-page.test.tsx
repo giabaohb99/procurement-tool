@@ -130,6 +130,27 @@ describe('StockReasonListPage', () => {
     expect(within(dialog).queryByRole('button', { name: 'Lưu' })).toBeNull()
   })
 
+  //  Chủ dự án báo 19/12: không có ô tìm / lọc, và hai trạng thái nhìn như nhau.
+  it('searches by name without diacritics and tells a filtered-empty table apart', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('CHUYEN_TH')
+    await user.type(screen.getByLabelText('Tìm loại nhập xuất'), 'xuat huy')
+    await waitFor(() => expect(screen.queryByText('CHUYEN_TH')).toBeNull())
+    expect(screen.getByText('XUAT_HUY')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Tìm loại nhập xuất'))
+    await user.type(screen.getByLabelText('Tìm loại nhập xuất'), 'khong co loai nay')
+    expect(await screen.findByText('Không có loại nào khớp bộ lọc.')).toBeInTheDocument()
+  })
+
+  it('shows inactive reasons with a different badge from active ones', async () => {
+    apiGet.mockResolvedValue({ total: 2, items: [ROWS[0], reason({ id: 9, code: 'NHAP_MAU', is_active: false })] })
+    renderPage()
+    const active = within((await screen.findByText('XUAT_SX')).closest('tr') as HTMLElement).getByText('Đang dùng')
+    const inactive = within(screen.getByText('NHAP_MAU').closest('tr') as HTMLElement).getByText('Ngừng dùng')
+    expect(active.className).not.toBe(inactive.className)
+  })
+
   it('an issue reason keeps its to-bin read-only even for an editor', async () => {
     const user = userEvent.setup()
     granted = new Set(['warehouse.read', 'warehouse.write'])
