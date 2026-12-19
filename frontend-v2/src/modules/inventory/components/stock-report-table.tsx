@@ -42,11 +42,16 @@ interface StockReportTableProps {
  */
 export function StockReportTable({ view, fillHeight = false, toolbarExtra, storageKey, className }: StockReportTableProps) {
   const { result, filters, values, changeFilters, page } = view
+  const { can } = usePermission()
+  const canOpenWarehouse = can('warehouse', 'read')
   const rows = useMemo<ReportTableRow[] | undefined>(
     () => result?.items.map((item, index) => ({ key: `${page}-${index}`, item })),
     [result, page],
   )
-  const columns = useMemo(() => buildReportColumns(result?.columns ?? []), [result?.columns])
+  const columns = useMemo(
+    () => buildReportColumns(result?.columns ?? [], canOpenWarehouse),
+    [result?.columns, canOpenWarehouse],
+  )
 
   const filterToolbar =
     filters.length > 0 ? (
@@ -87,7 +92,9 @@ export function StockReportTable({ view, fillHeight = false, toolbarExtra, stora
         sortBy={view.sortBy}
         sortDir={view.sortDir}
         onSortChange={view.handleSortChange}
-        mobileCard={(row: ReportTableRow) => <ReportRowCard columns={result?.columns ?? []} item={row.item} />}
+        mobileCard={(row: ReportTableRow) => (
+          <ReportRowCard columns={result?.columns ?? []} item={row.item} canOpenWarehouse={canOpenWarehouse} />
+        )}
         mobileSort
         pagination={{
           page,
@@ -142,7 +149,10 @@ export function StockReportExportButton({ view }: { view: StockReportView }) {
 }
 
 /** Cột của bảng theo `columns` máy chủ trả; cột đầu ghim sẵn để cuộn ngang bảng nhiều cột vẫn thấy dòng là gì. */
-function buildReportColumns(source: readonly StockReportColumn[]): DataTableColumn<ReportTableRow>[] {
+function buildReportColumns(
+  source: readonly StockReportColumn[],
+  canOpenWarehouse: boolean,
+): DataTableColumn<ReportTableRow>[] {
   return source.map((column, index) => ({
     key: column.key,
     header: column.label,
@@ -152,12 +162,28 @@ function buildReportColumns(source: readonly StockReportColumn[]): DataTableColu
     wrap: column.kind === 'text' || column.kind === 'breakdown',
     defaultPinned: index === 0,
     hideable: index !== 0,
-    cell: (row) => renderReportCell(column, row.item),
+    cell: (row) => renderReportCell(column, row.item, canOpenWarehouse),
   }))
 }
 
-function renderReportCell(column: StockReportColumn, item: StockReportRow) {
+/** Cột tên kho và khóa id đi kèm trong dòng; máy chủ chưa gửi id thì tên in chữ thường, không đoán id theo tên. */
+const WAREHOUSE_ID_KEYS: Readonly<Record<string, string>> = {
+  warehouse_name: 'warehouse_id',
+  to_warehouse_name: 'to_warehouse_id',
+  site_name: 'site_id',
+  group_name: 'group_id',
+}
+
+function renderReportCell(column: StockReportColumn, item: StockReportRow, canOpenWarehouse: boolean) {
   const raw = item[column.key]
+  //  Bấm mã hàng mở chi tiết mã; bấm tên kho mở màn kho đó (việc Kho số 6+8, A1 giao 19/12).
+  if (column.key === 'product_code' && typeof raw === 'string' && raw.trim()) {
+    return <RowLink to={appRoutes.inventory.stockItem(raw.trim())}>{raw}</RowLink>
+  }
+  const warehouseId = item[WAREHOUSE_ID_KEYS[column.key] ?? '']
+  if (canOpenWarehouse && typeof raw === 'string' && raw && typeof warehouseId === 'number' && warehouseId > 0) {
+    return <RowLink to={appRoutes.inventory.warehouseDetail(warehouseId)}>{raw}</RowLink>
+  }
   if (column.kind === 'doc') {
     const docNo = raw === null || raw === undefined ? '' : String(raw)
     const docId = item.doc_id
@@ -177,12 +203,20 @@ function renderReportCell(column: StockReportColumn, item: StockReportRow) {
  * Thẻ của một dòng trên điện thoại: cột đầu làm tiêu đề, các cột còn lại thành cặp nhãn: giá trị, bỏ ô trống cho thẻ gọn.
  * Bảng báo cáo nhiều cột, cuộn ngang trên màn hẹp thì mỗi dòng cao gấp mấy lần vì cột chữ xuống dòng.
  */
-function ReportRowCard({ columns, item }: { columns: readonly StockReportColumn[]; item: StockReportRow }) {
+function ReportRowCard({
+  columns,
+  item,
+  canOpenWarehouse,
+}: {
+  columns: readonly StockReportColumn[]
+  item: StockReportRow
+  canOpenWarehouse: boolean
+}) {
   const [first, ...rest] = columns
   if (!first) return null
   return (
     <div className="space-y-1">
-      <div className="font-semibold">{renderReportCell(first, item)}</div>
+      <div className="font-semibold">{renderReportCell(first, item, canOpenWarehouse)}</div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
         {rest.map((column) => {
           const raw = item[column.key]
@@ -191,7 +225,7 @@ function ReportRowCard({ columns, item }: { columns: readonly StockReportColumn[
           return (
             <div key={column.key} className="contents">
               <dt className="text-muted-foreground">{column.label}</dt>
-              <dd className="min-w-0 break-words">{renderReportCell(column, item)}</dd>
+              <dd className="min-w-0 break-words">{renderReportCell(column, item, canOpenWarehouse)}</dd>
             </div>
           )
         })}
