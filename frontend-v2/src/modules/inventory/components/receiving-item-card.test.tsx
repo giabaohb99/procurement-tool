@@ -1,11 +1,26 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ConfirmDialogHost } from '@/shared/ui/confirm-dialog'
 
-import type { ReceivingDelivery, ReceivingItem } from '../types/receiving'
+import type { ReceivingDelivery, ReceivingItem, ReceivingReceipt } from '../types/receiving'
 import { ReceivingItemCard } from './receiving-item-card'
+
+const apiGet = vi.fn()
+vi.mock('@/core/api', () => ({
+  apiGet: (...args: unknown[]) => apiGet(...args),
+  apiPost: vi.fn(),
+  apiPatch: vi.fn(),
+  apiDelete: vi.fn(),
+  extractErrorMessage: (error: unknown) => String(error),
+}))
+
+beforeEach(() => {
+  apiGet.mockReset()
+})
 
 /**
  * Bảng lần giao trong thẻ dòng hàng ở màn Nhận hàng theo ĐMH (bao-CR-810, luật D16): không còn cột Thao tác; bấm dòng mở
@@ -66,7 +81,7 @@ function item(deliveries: ReceivingDelivery[], over: Partial<ReceivingItem> = {}
   }
 }
 
-function renderCard(target: ReceivingItem) {
+function renderCard(target: ReceivingItem, { canOpenDoc = false }: { canOpenDoc?: boolean } = {}) {
   const handlers = {
     onRecord: vi.fn(),
     onEditQc: vi.fn(),
@@ -74,11 +89,14 @@ function renderCard(target: ReceivingItem) {
     onCancelReceipt: vi.fn(),
     onSkipPending: vi.fn(),
   }
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <>
-      <ReceivingItemCard item={target} canSkip={false} {...handlers} />
-      <ConfirmDialogHost />
-    </>,
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <ReceivingItemCard item={target} canSkip={false} canOpenDoc={canOpenDoc} {...handlers} />
+        <ConfirmDialogHost />
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
   return handlers
 }
@@ -160,5 +178,68 @@ describe('ReceivingItemCard delivery table (D16, no action column)', () => {
     await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 2' }))
     expect(screen.getAllByText('Lần giao thuộc kho khác').length).toBeGreaterThanOrEqual(1)
     expect(screen.queryByRole('button', { name: /Ghi lần nhận cho lần giao/ })).toBeNull()
+  })
+})
+
+function receipt(over: Partial<ReceivingReceipt> = {}): ReceivingReceipt {
+  return {
+    doc_id: 20,
+    doc_no: 'PN00020',
+    doc_date: '2026-12-18',
+    status: 2,
+    qty: 5,
+    warehouse_code: 'GCBD',
+    warehouse_name: 'Kho GCBD',
+    is_defect: false,
+    source: 1,
+    source_label: 'Thủ kho ghi',
+    kind: 'NHAP_MUA',
+    created_by_name: 'Thủ kho A',
+    can_cancel: false,
+    ...over,
+  }
+}
+
+describe('ReceivingItemCard receipts and delivery log (A1 việc 5, 19/12)', () => {
+  it('the receipt number opens the stock doc when the user may read stock docs', async () => {
+    const user = userEvent.setup()
+    renderCard(item([delivery({ receipts: [receipt()] })]), { canOpenDoc: true })
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    expect(screen.getByRole('link', { name: 'Mở phiếu kho PN00020' })).toHaveAttribute('href', '/inventory/docs/20')
+  })
+
+  it('without stock_doc.read the receipt number stays plain text', async () => {
+    const user = userEvent.setup()
+    renderCard(item([delivery({ receipts: [receipt()] })]))
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    expect(screen.getByText('PN00020')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /PN00020/ })).toBeNull()
+  })
+
+  it('loads the delivery log only when asked, then lists who did what and when', async () => {
+    const user = userEvent.setup()
+    apiGet.mockResolvedValue({
+      items: [
+        { id: 2, at: '2026-12-19T09:30:00', by: 'Thủ kho B', message: 'Hủy lần nhận phiếu PN00020 (lý do: nhập nhầm)' },
+        { id: 1, at: '2026-12-18T08:00:00', by: 'Thủ kho A', message: 'Ghi nhận lần giao 1 mã 001: 5 Thùng' },
+      ],
+    })
+    renderCard(item([delivery({ id: 11 })]))
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    expect(apiGet).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Xem nhật ký lần giao 1' }))
+    expect(await screen.findByText('Hủy lần nhận phiếu PN00020 (lý do: nhập nhầm)')).toBeInTheDocument()
+    expect(screen.getByText('Thủ kho A')).toBeInTheDocument()
+    expect(apiGet).toHaveBeenCalledTimes(1)
+    expect(apiGet).toHaveBeenCalledWith('/api/goods-receipt/deliveries/11/log')
+  })
+
+  it('an empty log says so instead of showing a blank box', async () => {
+    const user = userEvent.setup()
+    apiGet.mockResolvedValue({ items: [] })
+    renderCard(item([delivery()]))
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    await user.click(screen.getByRole('button', { name: 'Xem nhật ký lần giao 1' }))
+    expect(await screen.findByText('Chưa có thao tác nào được ghi.')).toBeInTheDocument()
   })
 })

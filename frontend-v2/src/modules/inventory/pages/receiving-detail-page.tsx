@@ -169,6 +169,7 @@ export function ReceivingDetailPage() {
             key={item.id}
             item={item}
             canSkip={canSkip}
+            canOpenDoc={can('stock_doc', 'read')}
             onRecord={(target, deliveryKey) => open({ kind: 'record', item: target, deliveryKey })}
             onEditQc={(delivery) => open({ kind: 'qc', delivery })}
             onDeleteDelivery={(delivery) =>

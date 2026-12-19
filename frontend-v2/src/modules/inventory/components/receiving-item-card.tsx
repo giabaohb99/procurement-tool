@@ -1,5 +1,8 @@
-import { ChevronDown, ChevronRight, ClipboardCheck, Lock, PackagePlus, Pencil, Trash2, Undo2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, ClipboardCheck, History, Lock, PackagePlus, Pencil, Trash2, Undo2 } from 'lucide-react'
 import { Fragment, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import { appRoutes } from '@/shared/constants/app-routes'
 
 import { DELIVERY_SOURCE, DELIVERY_SOURCE_CODE, labelOf, RECEIPT_DELTA_CAUSE, STOCK_DOC_STATUS_CODE } from '@/shared/constants/statuses'
 import { Badge } from '@/shared/ui/badge'
@@ -8,8 +11,9 @@ import { Card } from '@/shared/ui/card'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { cn } from '@/shared/utils/cn'
-import { formatDate } from '@/shared/utils/format-date'
+import { formatDate, formatDateTime } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
+import { useReceivingDeliveryLog } from '../hooks/use-receiving'
 import type { ReceivingDelivery, ReceivingItem, ReceivingPendingDelta, ReceivingReceipt } from '../types/receiving'
 import { RECEIPT_NO_BRAND_LABEL } from '../utils/stock-brand'
 
@@ -17,6 +21,8 @@ interface ReceivingItemCardProps {
   item: ReceivingItem
   /** Có `stock_doc.approve`: mới thấy nút *Bỏ qua* phần chờ (chủ dự án chốt mục 13.1 điểm 8). */
   canSkip: boolean
+  /** Có `stock_doc.read`: mã phiếu ở *Các lần nhận* thành đường mở thẳng phiếu kho; không có thì chỉ là chữ. */
+  canOpenDoc: boolean
   onRecord: (item: ReceivingItem, deliveryKey?: string) => void
   onEditQc: (delivery: ReceivingDelivery) => void
   onDeleteDelivery: (delivery: ReceivingDelivery) => void
@@ -64,6 +70,7 @@ function ReconcileCell({ delivery }: { delivery: ReceivingDelivery }) {
 export function ReceivingItemCard({
   item,
   canSkip,
+  canOpenDoc,
   onRecord,
   onEditQc,
   onDeleteDelivery,
@@ -251,7 +258,12 @@ export function ReceivingItemCard({
                           onDelete={() => void deleteDelivery(delivery)}
                         />
                         {delivery.receipts.length > 0 && (
-                          <ReceiptList receipts={delivery.receipts} unit={delivery.po_unit} onCancel={onCancelReceipt} />
+                          <ReceiptList
+                            receipts={delivery.receipts}
+                            unit={delivery.po_unit}
+                            canOpenDoc={canOpenDoc}
+                            onCancel={onCancelReceipt}
+                          />
                         )}
                         {delivery.pending.length > 0 && (
                           <PendingList pending={delivery.pending} unit={delivery.po_unit} canSkip={canSkip} onSkip={onSkipPending} />
@@ -259,6 +271,7 @@ export function ReceivingItemCard({
                         {delivery.receipts.length === 0 && delivery.pending.length === 0 && (
                           <p className="text-sm text-muted-foreground">Lần giao này chưa có lần nhận nào.</p>
                         )}
+                        <DeliveryLog delivery={delivery} />
                       </TableCell>
                     </TableRow>
                   )}
@@ -324,13 +337,58 @@ function DeliveryActions({
   )
 }
 
+/**
+ * Nhật ký của MỘT lần giao: ai ghi nhận, hủy lần nhận, sửa kết quả kiểm / số nhận, lúc nào. Chỉ tải khi bấm mở (đỡ gọi
+ * máy chủ cho mọi lần giao đang mở). Câu nhật ký do máy chủ dựng, không có giá.
+ */
+function DeliveryLog({ delivery }: { delivery: ReceivingDelivery }) {
+  const [shown, setShown] = useState(false)
+  const { data, isLoading, isError } = useReceivingDeliveryLog(delivery.id, shown)
+  const entries = data?.items ?? []
+  return (
+    <div className="space-y-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        aria-expanded={shown}
+        aria-label={`${shown ? 'Ẩn' : 'Xem'} nhật ký lần giao ${delivery.delivery_no}`}
+        onClick={() => setShown((value) => !value)}
+      >
+        <History className="size-4" />
+        {shown ? 'Ẩn nhật ký' : 'Nhật ký'}
+      </Button>
+      {shown &&
+        (isLoading ? (
+          <p className="text-sm text-muted-foreground">Đang tải nhật ký...</p>
+        ) : isError ? (
+          <p className="text-sm text-destructive">Không tải được nhật ký lần giao này.</p>
+        ) : entries.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Chưa có thao tác nào được ghi.</p>
+        ) : (
+          <ul className="divide-y rounded-md border bg-card">
+            {entries.map((entry) => (
+              <li key={entry.id} className="flex flex-wrap gap-x-3 gap-y-0.5 px-3 py-1.5 text-sm">
+                <span className="tabular-nums text-muted-foreground">{formatDateTime(entry.at)}</span>
+                <span className="font-medium">{entry.by}</span>
+                <span className="min-w-0 break-words">{entry.message}</span>
+              </li>
+            ))}
+          </ul>
+        ))}
+    </div>
+  )
+}
+
 function ReceiptList({
   receipts,
   unit,
+  canOpenDoc,
   onCancel,
 }: {
   receipts: ReceivingReceipt[]
   unit: string
+  canOpenDoc: boolean
   onCancel: (receipt: ReceivingReceipt) => void
 }) {
   return (
@@ -339,7 +397,17 @@ function ReceiptList({
       <ul className="divide-y rounded-md border bg-card">
         {receipts.map((receipt) => (
           <li key={receipt.doc_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm">
-            <span className="font-medium">{receipt.doc_no}</span>
+            {canOpenDoc ? (
+              <Link
+                to={appRoutes.inventory.stockDocDetail(receipt.doc_id)}
+                className="font-medium text-primary hover:underline"
+                aria-label={`Mở phiếu kho ${receipt.doc_no}`}
+              >
+                {receipt.doc_no}
+              </Link>
+            ) : (
+              <span className="font-medium">{receipt.doc_no}</span>
+            )}
             <span>{formatDate(receipt.doc_date)}</span>
             <span className="tabular-nums">{qty(receipt.qty, unit)}</span>
             <span className="flex items-center gap-1">
