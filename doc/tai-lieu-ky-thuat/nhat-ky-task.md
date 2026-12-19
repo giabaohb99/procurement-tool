@@ -114,6 +114,16 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## duoc-CR-851-pham-vi-bang-gon | Sản xuất: hộp Sửa phạm vi áp dụng thành bảng gọn
+- status: xong
+- date: 2026-12-19
+- pic: NSU231
+- tag: Được
+
+Hộp Sửa phạm vi áp dụng nay xếp mỗi phạm vi thành một hàng gồm Loại, Đối tượng áp dụng, Ghi chú và nút xóa dạng biểu tượng; tiêu đề cột chỉ hiện một lần, bỏ dòng tiêu đề từng phạm vi và nút chữ Bỏ dòng. Dòng chưa chọn loại hiện khung nét đứt thay cho ô bị khóa. Trên điện thoại mỗi dòng thành một thẻ có nhãn từng ô. Cách lưu, luật chặn dòng có hai loại và dòng chỉ xem khi thiếu quyền giữ nguyên.
+Mã nguồn: `frontend-v2/src/modules/production/components/legal-scopes-dialog.tsx`
+Kiểm: bài kiểm của hộp qua 9/9, eslint sạch.
+
 ## duoc-CR-850-sua-pham-vi | Sản xuất: sắp xếp lại hộp Sửa phạm vi áp dụng
 - status: xong
 - date: 2026-12-18
@@ -24647,6 +24657,7 @@ Kiểm thêm (Ghi vào sổ kho): test_ghi_vao_so_kho_cr810 2/2, test_dong_bo_gi
 - Menu **Loại nhập xuất** ở nhóm Thiết lập, cạnh **Danh mục kho**, cùng quyền với Danh mục kho. Bảng có cột **Ngăn đi**, **Ngăn đến**. Ô trống ghi **Người lập chọn** (ngăn đi), **Ra khỏi kho** (ngăn đến của phiếu xuất), **Kho đến người lập chọn** (phiếu chuyển); phiếu nhập ghi **Vào từ ngoài** và **Theo tình trạng dòng**.
 - Bấm dòng mở hộp chi tiết đủ mọi cột. Người có quyền ghi danh mục kho sửa được hai ô ngăn; tên, mã và các cờ chỉ xem. Hộp ghi rõ đổi ngăn chỉ áp cho phiếu lưu sau, phiếu đã lưu giữ nguyên.
 - Luật kiểm ở cả màn và máy chủ: loại phiếu nhập không có ngăn đi, chỉ loại phiếu chuyển có ngăn đến, ngăn đi không trùng ngăn đến. Mỗi lần sửa có nhật ký.
+- Khóa đổi ngăn của 19 loại mà máy dựa vào (Nhập mua, Xuất trả nhà cung cấp, Xuất hủy, Chuyển chờ hủy, Kiểm đạt, Phát hiện lỗi, Xử lý xong, Chuyển kho, Xuất sản xuất...): danh sách có nhãn **Hệ thống**, hộp chi tiết chỉ xem kèm câu **Loại hệ thống, không đổi ngăn ở đây; cần đổi thì báo quản trị hệ thống.** 19 loại còn lại vẫn sửa được. Có bài canh: mã gọi đích danh một loại mà chưa khóa là bài kiểm đỏ.
 
 Mã nguồn: stock/report_controller.py (PATCH /api/stock/reasons/{id}), inventory (stock-reason-list-page, stock-reason-dialog, stock-reason-bins, use-stock-catalog, stock-api, routes), shared/constants (app-routes, query-keys)
-Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 2/2, test_ngan_theo_loai_nhap_xuat_cr810 27/27, test_dong_bo_giao_dien_v2 4/4; vitest inventory + router + constants + notifications 1088/1088; typecheck, lint 0 lỗi.
+Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 4/4 (có bài canh khóa), test_ngan_theo_loai_nhap_xuat_cr810 27/27, test_dong_bo_giao_dien_v2 4/4; vitest inventory + router + constants 1083/1083; typecheck, lint 0 lỗi.

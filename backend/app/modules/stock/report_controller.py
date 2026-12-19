@@ -23,6 +23,7 @@ from app.modules.company.model import Company
 from app.modules.product.model import Product, ProductBrand
 
 from .model import StockBalance, StockLot, StockReason
+from .reason_seed import BIN_LOCKED_REASONS
 from .receipt_brand import NO_BRAND_LABEL
 from .warehouse_tree import balance_bucket, condition_bucket, load_tree, site_kind
 
@@ -73,6 +74,8 @@ def _reason_out(r: StockReason) -> dict:
         "is_loss": r.is_loss, "is_zero_cost": r.is_zero_cost, "needs_source": r.needs_source, "is_system": r.is_system,
         "is_active": r.is_active, "sort_order": r.sort_order, "description": r.description,
         "from_sub_kind": r.from_sub_kind, "to_sub_kind": r.to_sub_kind,
+        #  Loại máy gọi đích danh: ngăn chỉ xem ở màn (A1 chốt 19/12, phương án B).
+        "bins_locked": r.code in BIN_LOCKED_REASONS,
     }
 
 
@@ -94,12 +97,15 @@ def update_stock_reason_bins(reason_id: int, data: ReasonBinsIn, db: Session = D
     """Sửa ngăn đi / ngăn đến của một loại nhập xuất (màn danh mục Loại nhập xuất, plan 261219 mục 5 và 11).
 
     Quyền `warehouse.write` (cùng khóa Danh mục kho). Chỉ nhận `from_sub_kind`, `to_sub_kind` (1..5 theo `SubWarehouseKind` hoặc
-    null); tên, mã không sửa ở đây (ô lạ: 422). 404: không có loại. 400: loại phiếu nhập có ngăn đi; ngăn đến ở loại không phải
+    null); tên, mã không sửa ở đây (ô lạ: 422). 404: không có loại. 400: loại hệ thống máy gọi đích danh (`bins_locked`,
+    danh sách `reason_seed.BIN_LOCKED_REASONS`); loại phiếu nhập có ngăn đi; ngăn đến ở loại không phải
     phiếu chuyển; ngăn đi trùng ngăn đến. Đổi ngăn chỉ áp cho lần lưu phiếu sau, phiếu đã lưu giữ nguyên. Ghi nhật ký thao tác.
     """
     reason = db.query(StockReason).filter(StockReason.id == reason_id).first()
     if reason is None:
         raise HTTPException(404, "Không tìm thấy loại nhập xuất")
+    if reason.code in BIN_LOCKED_REASONS:
+        raise HTTPException(400, "Loại hệ thống, không đổi ngăn ở đây; cần đổi thì báo quản trị hệ thống.")
     values = data.model_dump(exclude_unset=True)
     new_from = values.get("from_sub_kind", reason.from_sub_kind)
     new_to = values.get("to_sub_kind", reason.to_sub_kind)

@@ -400,6 +400,8 @@ export interface StockReason {
   is_active: boolean
   sort_order?: number
   description?: string
+  /** Loại máy gọi đích danh: ngăn chỉ xem ở màn Loại nhập xuất (A1 chốt 19/12, phương án B). Máy chủ cũ chưa trả. */
+  bins_locked?: boolean
   /**
    * Ngăn đi / ngăn đến của loại (bao-CR-810 plan 261219, `SUB_WAREHOUSE_KIND`). Trống là người lập chọn ở ô *Lấy từ* (ngăn đi)
    * hoặc hàng ra khỏi kho / vào từ ngoài (ngăn đến). Máy chủ cũ chưa trả thì coi như trống.

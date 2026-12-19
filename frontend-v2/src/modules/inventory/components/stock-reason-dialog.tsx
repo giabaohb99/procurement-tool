@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { labelOf, STOCK_REPORT_GROUP } from '@/shared/constants/statuses'
+import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import {
   Dialog,
@@ -51,8 +52,9 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
   const [showErrors, setShowErrors] = useState(false)
   const inFlight = useRef(false)
   const errors = reasonBinErrors(reason.doc_type, from, to)
-  const fromEditable = canEdit && canHaveFromBin(reason.doc_type)
-  const toEditable = canEdit && canHaveToBin(reason.doc_type)
+  const locked = !!reason.bins_locked
+  const fromEditable = canEdit && !locked && canHaveFromBin(reason.doc_type)
+  const toEditable = canEdit && !locked && canHaveToBin(reason.doc_type)
   const changed = from !== (reason.from_sub_kind ?? null) || to !== (reason.to_sub_kind ?? null)
 
   const save = async () => {
@@ -102,7 +104,7 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
     ['Tính hao hụt', yesNo(reason.is_loss)],
     ['Nhập giá 0', yesNo(reason.is_zero_cost)],
     ['Cần chứng từ gốc', yesNo(reason.needs_source)],
-    ['Loại hệ thống', yesNo(reason.is_system)],
+    ['Nạp sẵn', yesNo(reason.is_system)],
     ['Trạng thái', reason.is_active ? 'Đang dùng' : 'Ngừng dùng'],
     ['Thứ tự', reason.sort_order === undefined ? '' : String(reason.sort_order)],
   ]
@@ -111,8 +113,9 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="flex flex-wrap items-center gap-2">
             Loại nhập xuất {reason.code}
+            {locked && <Badge variant="secondary">Loại hệ thống</Badge>}
           </DialogTitle>
           <DialogDescription>{reason.name}</DialogDescription>
         </DialogHeader>
@@ -147,6 +150,12 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
               )}
             </div>
           </div>
+          {locked && (
+            <p className="flex gap-2 text-sm text-muted-foreground">
+              <Info className="mt-0.5 size-4 shrink-0" />
+              Loại hệ thống, không đổi ngăn ở đây; cần đổi thì báo quản trị hệ thống.
+            </p>
+          )}
           <p className="flex gap-2 text-sm text-muted-foreground">
             <Info className="mt-0.5 size-4 shrink-0" />
             Đổi ngăn chỉ áp cho lần lưu phiếu sau; phiếu đã lưu giữ nguyên ngăn cũ.

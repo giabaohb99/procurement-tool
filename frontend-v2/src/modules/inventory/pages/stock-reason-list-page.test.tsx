@@ -50,8 +50,9 @@ function reason(over: Partial<StockReason>): StockReason {
 
 const ROWS = [
   reason({}),
-  reason({ id: 2, code: 'KIEM_DAT', name: 'Kiểm đạt', doc_type: 3, doc_type_label: 'Chuyển', from_sub_kind: 2, to_sub_kind: 1 }),
-  reason({ id: 3, code: 'CHUYEN_KHO', name: 'Chuyển kho', doc_type: 3, doc_type_label: 'Chuyển', from_sub_kind: null }),
+  reason({ id: 2, code: 'DOI_LO', name: 'Đổi lô, gộp lô', doc_type: 3, doc_type_label: 'Chuyển', from_sub_kind: 2, to_sub_kind: 1 }),
+  reason({ id: 3, code: 'CHUYEN_TH', name: 'Chuyển thương hiệu', doc_type: 3, doc_type_label: 'Chuyển', from_sub_kind: null }),
+  reason({ id: 4, code: 'XUAT_HUY', name: 'Xuất hủy', from_sub_kind: 5, bins_locked: true }),
 ]
 
 function renderPage() {
@@ -76,7 +77,7 @@ beforeEach(() => {
 describe('StockReasonListPage', () => {
   it('lists the bins with the empty-bin wording and has no action column', async () => {
     renderPage()
-    const row = (await screen.findByText('CHUYEN_KHO')).closest('tr') as HTMLElement
+    const row = (await screen.findByText('CHUYEN_TH')).closest('tr') as HTMLElement
     expect(within(row).getByText('Người lập chọn')).toBeInTheDocument()
     expect(within(row).getByText('Kho đến người lập chọn')).toBeInTheDocument()
     expect(within(screen.getByText('XUAT_SX').closest('tr') as HTMLElement).getByText('Ra khỏi kho')).toBeInTheDocument()
@@ -86,7 +87,7 @@ describe('StockReasonListPage', () => {
   it('a reader opens the full detail without any editable bin or save button', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(await screen.findByText('KIEM_DAT'))
+    await user.click(await screen.findByText('DOI_LO'))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Chờ kiểm')).toBeInTheDocument()
     expect(within(dialog).getByText('Đổi ngăn chỉ áp cho lần lưu phiếu sau; phiếu đã lưu giữ nguyên ngăn cũ.')).toBeInTheDocument()
@@ -99,7 +100,7 @@ describe('StockReasonListPage', () => {
     granted = new Set(['warehouse.read', 'warehouse.write'])
     apiPatch.mockResolvedValue(ROWS[1])
     renderPage()
-    await user.click(await screen.findByText('KIEM_DAT'))
+    await user.click(await screen.findByText('DOI_LO'))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByLabelText('Ngăn đi'))
     await user.click(screen.getByRole('option', { name: 'Dùng được' }))
@@ -111,6 +112,22 @@ describe('StockReasonListPage', () => {
     await user.dblClick(within(dialog).getByRole('button', { name: 'Lưu' }))
     await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
     expect(apiPatch).toHaveBeenCalledWith('/api/stock/reasons/2', { from_sub_kind: 3, to_sub_kind: 1 })
+  })
+
+  it('a system reason shows the badge and read-only bins even for an editor', async () => {
+    const user = userEvent.setup()
+    granted = new Set(['warehouse.read', 'warehouse.write'])
+    renderPage()
+    const row = (await screen.findByText('XUAT_HUY')).closest('tr') as HTMLElement
+    expect(within(row).getByText('Hệ thống')).toBeInTheDocument()
+    await user.click(within(row).getByText('XUAT_HUY'))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Loại hệ thống')).toBeInTheDocument()
+    expect(
+      within(dialog).getByText('Loại hệ thống, không đổi ngăn ở đây; cần đổi thì báo quản trị hệ thống.'),
+    ).toBeInTheDocument()
+    expect(within(dialog).queryByRole('combobox')).toBeNull()
+    expect(within(dialog).queryByRole('button', { name: 'Lưu' })).toBeNull()
   })
 
   it('an issue reason keeps its to-bin read-only even for an editor', async () => {

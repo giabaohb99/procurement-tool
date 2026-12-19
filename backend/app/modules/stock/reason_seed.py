@@ -75,6 +75,16 @@ REASON_TRANSFER = "CHUYEN_KHO"   # loại nhập xuất máy gắn cho phiếu g
 REASON_SCRAP_TRANSFER = "CHUYEN_HUY"   # loại mặc định của đường `scrap-draft` (phase-02 mục 11.3)
 REASON_DEFECT_DONE = "XU_LY_XONG"      # máy gắn cho ghi nhận nội bộ lấy hàng ra khỏi kho con Lỗi (phase-02 mục 11.6)
 
+#  Loại mà mã gọi đích danh (in phiếu, báo cáo, luật kiểm, đồng bộ ĐMH, phiếu máy sinh): KHÓA đổi ngăn ở màn Loại nhập xuất (A1 chốt
+#  19/12/2026, phương án B). Cờ `is_system` đánh cho cả 38 loại nạp sẵn nên không dùng được. Bài canh
+#  `test/backend/test_ngan_loai_nhap_xuat_sua_cr810.py` dò chuỗi mã loại trong `app/`: thêm chỗ gọi mới mà quên khai ở đây là đỏ.
+BIN_LOCKED_REASONS: frozenset[str] = frozenset({
+    "NHAP_DAU", "NHAP_MUA", "NHAP_MUA_NB",
+    "XUAT_SX", "XUAT_TANG", "XUAT_MAU", "XUAT_CP", "XUAT_HAO", "XUAT_HUY", "XUAT_BAN_NB", "XUAT_BAN_GC", "XUAT_TRA",
+    "CHUYEN_KHO", "CHUYEN_HUY", "KIEM_DAT", "PHAT_HIEN_LOI", "XU_LY_XONG",
+    "DC_GIA_TRI", "DC_DOI_CHIEU",
+})
+
 
 def ensure_stock_reasons(db: Session) -> int:
     """Chèn loại nhập xuất hệ thống chưa có (theo mã); trả số dòng chèn. Nơi gọi tự commit."""
