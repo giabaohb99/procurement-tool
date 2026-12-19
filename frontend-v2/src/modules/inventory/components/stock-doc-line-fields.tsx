@@ -282,7 +282,9 @@ function renderConditionSelect(
 }
 
 /** Câu rê chuột của ô Tình trạng chỉ xem ở phiếu xuất / chuyển / điều chỉnh. */
-export const SOURCE_CONDITION_HINT = 'Theo ô Lấy từ ở đầu phiếu; máy ghi lại tình trạng khi lưu phiếu'
+const SOURCE_CONDITION_HINT = 'Theo ô Lấy từ ở đầu phiếu; máy ghi lại tình trạng khi lưu phiếu'
+/** Câu rê chuột của ô Tình trạng nhận (phiếu chuyển). */
+const TARGET_CONDITION_HINT = 'Theo ngăn đến của phiếu; máy ghi lại tình trạng khi lưu phiếu'
 
 /**
  * Ô Tình trạng chỉ xem của phiếu không phải phiếu nhập: dòng đã lưu ghi tình trạng máy chủ đặt theo ngăn của phiếu; dòng mới
@@ -412,12 +414,23 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       )
     }
     case 'to_condition': {
+      //  Plan 261219: tình trạng bên nhận theo ngăn đến của phiếu, máy chủ ghi đè lúc lưu (`apply_sub_conditions`); để chọn ở
+      //  dòng là đánh lừa người dùng. Dòng đã lưu ghi tình trạng máy chủ đặt (khác bên giao thì tô sáng), dòng mới ghi
+      //  *Theo ngăn đến*.
+      if (editable && !line.id) {
+        return (
+          <span className={cn(noteText, 'text-muted-foreground')} title={TARGET_CONDITION_HINT}>
+            Theo ngăn đến
+          </span>
+        )
+      }
       const effective = line.to_condition ?? line.condition
       const changed = effective !== line.condition
-      return editable ? (
-        renderConditionSelect(effective, (v) => update({ to_condition: v }), `Tình trạng nhận ${rowLabel}`, changed, STOCK_CONDITION, noteText)
-      ) : (
-        <span className={cn(changed && 'font-semibold text-amber-700 dark:text-amber-400')}>
+      return (
+        <span
+          className={cn(changed && 'font-semibold text-amber-700 dark:text-amber-400')}
+          title={editable ? TARGET_CONDITION_HINT : undefined}
+        >
           {labelOf(STOCK_CONDITION, String(effective))}
         </span>
       )

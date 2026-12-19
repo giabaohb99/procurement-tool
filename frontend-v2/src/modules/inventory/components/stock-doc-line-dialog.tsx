@@ -146,7 +146,7 @@ export function StockDocLineDialog({
 
   /**
    * Ô của dòng này có đang chỉ xem không: số thực do máy tính (dòng đếm, nhập theo đơn vị khác), phần đơn vị khác đang đóng,
-   * tình trạng ở phiếu không phải phiếu nhập (theo ô Lấy từ, plan 261219).
+   * tình trạng ở phiếu không phải phiếu nhập (theo ô Lấy từ) và tình trạng nhận (theo ngăn đến), plan 261219.
    */
   const isReadOnly = (key: string): boolean =>
     !editable ||
@@ -154,7 +154,8 @@ export function StockDocLineDialog({
     (ENTRY_KEYS.has(key) && !entryOpen) ||
     (key === 'qty' && (line.is_count_line || usesEntryUnit(line))) ||
     (key === 'counted_qty' && !line.is_count_line) ||
-    (key === 'condition' && !layout.receipt)
+    (key === 'condition' && !layout.receipt) ||
+    key === 'to_condition'
 
   const renderField = (key: string): ReactNode => {
     const column = columnByKey.get(key)

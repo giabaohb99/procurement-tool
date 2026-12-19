@@ -402,3 +402,28 @@ describe('condition cell follows the doc source bin outside receipts', () => {
     expect(screen.getByRole('combobox', { name: 'Tình trạng dòng 1' })).toBeInTheDocument()
   })
 })
+
+/** A1 chốt 19/12/2026 (phương án A): Tình trạng nhận của phiếu chuyển cũng chỉ xem, máy chủ ghi theo ngăn đến. */
+describe('to_condition cell on a transfer follows the target bin', () => {
+  it('a saved line shows the server value as text, no select', () => {
+    renderCell('to_condition', emptyLine({ id: 5, product_id: 7, condition: 1, to_condition: 2 }), undefined, {
+      docType: STOCK_DOC_TYPE_CODE.TRANSFER,
+    })
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.getByText('Lỗi')).toBeInTheDocument()
+  })
+
+  it('an unsaved line says it follows the target bin', () => {
+    renderCell('to_condition', emptyLine({ product_id: 7 }), undefined, { docType: STOCK_DOC_TYPE_CODE.TRANSFER })
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.getByText('Theo ngăn đến')).toBeInTheDocument()
+  })
+
+  it('a saved line with no to_condition reads the sending condition, not blank', () => {
+    renderCell('to_condition', emptyLine({ id: 5, product_id: 7, condition: 2, to_condition: null }), undefined, {
+      docType: STOCK_DOC_TYPE_CODE.TRANSFER,
+      editable: false,
+    })
+    expect(screen.getByText('Lỗi')).toBeInTheDocument()
+  })
+})
