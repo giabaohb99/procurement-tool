@@ -5,6 +5,7 @@ import { useHasChanged } from '@/shared/hooks/use-has-changed'
 import { Button } from '@/shared/ui/button'
 import { CopyButton } from '@/shared/ui/copy-button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { HelpHint } from '@/shared/ui/help-hint'
 import { Label } from '@/shared/ui/label'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { RequiredMark } from '@/shared/ui/required-mark'
@@ -14,32 +15,59 @@ import { formatQuantity } from '@/shared/utils/format-money'
 import { LineAttachments } from '@/modules/procurement/components/line-attachments'
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
 import type { ReceiptRouteLine, StockDocLineDraft } from '../types/stock-doc'
-import { effectiveQty, formatStockQty, HIDDEN_STOCK_HINT, hidesStock, type LineStockView } from '../utils/stock-doc-form'
+import {
+  effectiveQty,
+  formatStockQty,
+  HIDDEN_STOCK_HINT,
+  hidesStock,
+  usesEntryUnit,
+  type LineStockView,
+} from '../utils/stock-doc-form'
 import {
   buildStockDocLineColumns,
   getStockDocLineLayout,
   isLineEntryOpen,
+  LINE_FIELD_HINTS,
   renderStockDocLineField,
 } from './stock-doc-line-fields'
 
 /**
- * Nhóm ô trong hộp, theo thứ tự đọc; nhóm sau ngăn bằng một đường kẻ như hộp dòng ĐMH. Ô không có trong bộ cột của loại
- * phiếu này (hay bị che giá) thì tự rơi, nhóm không còn ô nào thì bỏ cả nhóm.
+ * Nhóm ô trong hộp, theo thứ tự đọc; nhóm sau ngăn bằng một đường kẻ như hộp dòng ĐMH. Hộp phải có ĐỦ mọi cột bảng dòng có
+ * (luật popup dòng, soát dev 19/12/2026: hộp dòng phiếu xuất thiếu Tồn trước / Tồn sau mà bảng có); chỉ ô không có trong
+ * bộ cột của loại phiếu này (hay bị che giá, đếm mù) mới rơi, nhóm không còn ô nào thì bỏ cả nhóm. Thêm cột mới vào
+ * `buildStockDocLineColumns` thì thêm khóa vào đây, bài kiểm của hộp canh việc này.
  */
 const FIELD_GROUPS: { title: string; keys: string[] }[] = [
-  { title: 'Hàng', keys: ['unit', 'brand', 'condition', 'target_sub', 'lot', 'to_brand', 'to_condition'] },
+  { title: 'Hàng', keys: ['item_role', 'unit', 'brand', 'condition', 'target_sub', 'lot', 'to_brand', 'to_condition'] },
   { title: 'Số lượng', keys: ['book_qty', 'counted_qty', 'qty_requested', 'qty', 'entry_unit', 'entry_qty', 'entry_factor', 'qty_before', 'qty_after'] },
-  { title: 'Giá và tiền', keys: ['entry_unit_cost', 'unit_cost', 'vat_rate', 'amount', 'sale_price', 'sale_amount'] },
+  { title: 'Giá và tiền', keys: ['entry_unit_cost', 'unit_cost', 'vat_rate', 'amount', 'expense_amount', 'sale_price', 'sale_amount'] },
   { title: 'Đóng gói', keys: ['pack_qty', 'pack_size'] },
   { title: 'Ghi chú', keys: ['note'] },
 ]
 
-/** Ô của phần nhập theo đơn vị khác: phần đó đóng thì bỏ, không bày ô trống vô nghĩa. */
+/** Ô của phần nhập theo đơn vị khác: phần đó đóng thì vẫn bày (đủ cột như bảng) nhưng chỉ xem, ghi gạch ngang. */
 const ENTRY_KEYS = new Set(['entry_qty', 'entry_factor', 'entry_unit_cost'])
 /** Ô bày cả hàng ngang của lưới hai cột. */
 const WIDE_KEYS = new Set(['note', 'entry_unit'])
-/** Ô luôn chỉ xem (máy chủ điền), kể cả khi phiếu sửa được. */
-const ALWAYS_READ_ONLY = new Set(['unit', 'lot', 'amount', 'sale_amount', 'qty_before', 'qty_after', 'book_qty', 'target_sub'])
+/**
+ * Ô luôn chỉ xem (máy chủ điền hoặc máy tính), kể cả khi phiếu sửa được. Ba ô giá chỉ xem theo D19 (không ai sửa giá trên
+ * phiếu kho).
+ */
+const ALWAYS_READ_ONLY = new Set([
+  'item_role',
+  'unit',
+  'lot',
+  'amount',
+  'expense_amount',
+  'sale_amount',
+  'qty_before',
+  'qty_after',
+  'book_qty',
+  'target_sub',
+  'entry_unit_cost',
+  'unit_cost',
+  'vat_rate',
+])
 
 interface StockDocLineDialogProps {
   /** Dòng đang mở; `null` = hộp đóng. */
@@ -112,19 +140,28 @@ export function StockDocLineDialog({
   //  Dòng đếm: số lượng hiện ở đầu hộp là số đếm (số chênh để lộ tồn sổ khi đếm mù).
   const headlineQty = line.is_count_line ? line.counted_qty : effectiveQty(line)
   const shownStock = layout.hideBook ? undefined : stock
-  const headerByKey = new Map(buildStockDocLineColumns(layout).map((column) => [column.key, column.header]))
+  const columnByKey = new Map(buildStockDocLineColumns(layout).map((column) => [column.key, column]))
   const rowLabel = `dòng ${index + 1}`
   const entryOpen = isLineEntryOpen(line, entryOpened)
 
+  /** Ô của dòng này có đang chỉ xem không: số thực do máy tính (dòng đếm, nhập theo đơn vị khác), phần đơn vị khác đang đóng. */
+  const isReadOnly = (key: string): boolean =>
+    !editable ||
+    ALWAYS_READ_ONLY.has(key) ||
+    (ENTRY_KEYS.has(key) && !entryOpen) ||
+    (key === 'qty' && (line.is_count_line || usesEntryUnit(line))) ||
+    (key === 'counted_qty' && !line.is_count_line)
+
   const renderField = (key: string): ReactNode => {
-    const header = headerByKey.get(key)
-    if (header === undefined) return null
-    if (ENTRY_KEYS.has(key) && !entryOpen) return null
-    if ((key === 'qty_before' || key === 'qty_after') && !shownStock) return null
+    const column = columnByKey.get(key)
+    if (column === undefined) return null
+    const header = column.header
     const required = header.endsWith(' *')
     const label = required ? header.slice(0, -2) : header
-    const fieldEditable = editable && !ALWAYS_READ_ONLY.has(key)
-    const content = renderStockDocLineField(key, line, {
+    const fieldEditable = !isReadOnly(key)
+    const numeric = column.align === 'right'
+    const hint = LINE_FIELD_HINTS[key]
+    const rendered = renderStockDocLineField(key, line, {
       layout,
       editable,
       brands,
@@ -137,14 +174,24 @@ export function StockDocLineDialog({
       onOpenEntry: () => setEntryOpened(true),
       onCloseEntry: () => setEntryOpened(false),
       update: (patch) => onChange({ ...line, ...patch }),
+      inDialog: true,
     })
+    const content = fieldEditable ? rendered : fillReadOnly(key, rendered, Boolean(shownStock))
     return (
       <div key={key} className={cn('min-w-0 space-y-1.5', WIDE_KEYS.has(key) && 'md:col-span-2')}>
-        <Label className={cn(!fieldEditable && 'text-muted-foreground')}>
-          {label}
-          {required && fieldEditable && <RequiredMark />}
-        </Label>
-        {fieldEditable ? content : <ReadOnlyValue className="tabular-nums">{content}</ReadOnlyValue>}
+        <div className="flex items-center gap-1">
+          <Label className={cn(!fieldEditable && 'text-muted-foreground')}>
+            {label}
+            {required && fieldEditable && <RequiredMark />}
+          </Label>
+          {hint && <HelpHint label={`${label} nghĩa là gì`}>{hint}</HelpHint>}
+        </div>
+        {fieldEditable ? (
+          content
+        ) : (
+          //  Số canh phải như cột số của bảng, để mắt dò cột trong hộp cũng như ngoài bảng.
+          <ReadOnlyValue className={cn('tabular-nums', numeric && 'justify-end text-right')}>{content}</ReadOnlyValue>
+        )}
       </div>
     )
   }
@@ -247,7 +294,7 @@ export function StockDocLineDialog({
               title="Tệp đính kèm của dòng"
             />
           ) : (
-            <p className="border-t pt-4 text-xs text-muted-foreground">Lưu phiếu xong mới gắn được tệp cho dòng này.</p>
+            <p className="border-t pt-4 text-sm text-muted-foreground">Lưu phiếu xong mới gắn được tệp cho dòng này.</p>
           )}
         </div>
 
@@ -279,6 +326,22 @@ export function StockDocLineDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+/**
+ * Ô chỉ xem mà không có giá trị: ghi rõ thay vì để khung trống (khung trống nhìn như lỗi tải). Tồn trước / tồn sau chưa có
+ * số (dòng mới, vừa sửa, chưa kiểm tồn) thì nói chưa tính; ô khác ghi gạch ngang.
+ */
+function fillReadOnly(key: string, content: ReactNode, hasStock: boolean): ReactNode {
+  if (content !== null && content !== undefined && content !== '') return content
+  if ((key === 'qty_before' || key === 'qty_after') && !hasStock) {
+    return (
+      <span className="font-normal text-muted-foreground" title="Máy chưa tính tồn cho dòng này: dòng mới hoặc vừa sửa thì lưu phiếu rồi kiểm tồn">
+        Chưa tính
+      </span>
+    )
+  }
+  return <span className="font-normal text-muted-foreground">—</span>
 }
 
 //  Dòng đã lưu thì tải tệp lên ngay, không cần hàng chờ của `LineAttachments`.

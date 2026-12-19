@@ -19,7 +19,8 @@ vi.mock('@/core/api', () => ({
   extractErrorMessage: () => 'lỗi',
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }))
-vi.mock('@/shared/hooks/use-mobile', () => ({ useIsMobile: () => true }))
+const mobile = vi.hoisted(() => ({ value: true }))
+vi.mock('@/shared/hooks/use-mobile', () => ({ useIsMobile: () => mobile.value }))
 
 const HINT = 'Không có quyền xem tồn kho này'
 const HIDDEN: LineStockView = { before: null, after: null, shortage: 0 }
@@ -90,5 +91,34 @@ describe('StockDocLinesTable card (narrow screen), hidden stock', () => {
     unmount()
     wrap(<StockDocLinesTable {...props} editable />)
     expect(screen.getByText(/Theo mã \(chưa có thì DEGO\) ·/)).toBeInTheDocument()
+  })
+})
+
+/** Soát dev 19/12/2026: người dùng không hiểu cột *Đơn vị giao dịch*, *Quy cách thùng*; tiêu đề cột phải có dấu (?) giải thích. */
+describe('StockDocLinesTable headers, hover explanations', () => {
+  it('hard columns carry a (?) next to the header, plain columns do not', () => {
+    mobile.value = false
+    try {
+      wrap(
+        <StockDocLinesTable
+          docType={STOCK_DOC_TYPE_CODE.RECEIPT}
+          lines={[line]}
+          onChange={vi.fn()}
+          onAddLine={vi.fn()}
+          onOpenLine={vi.fn()}
+          editable
+          saleLine={false}
+          brands={[]}
+          units={[]}
+          stockByLine={new Map<number, LineStockView>()}
+        />,
+      )
+      for (const field of ['Đơn vị giao dịch', 'Số theo đơn vị giao dịch', 'Hệ số', 'Số thùng', 'Quy cách thùng']) {
+        expect(screen.getByRole('button', { name: `${field} nghĩa là gì` })).toBeInTheDocument()
+      }
+      expect(screen.queryByRole('button', { name: 'Thương hiệu nghĩa là gì' })).not.toBeInTheDocument()
+    } finally {
+      mobile.value = true
+    }
   })
 })

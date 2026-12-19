@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import type { ComponentProps, ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { STOCK_DOC_TYPE_CODE } from '@/shared/constants/statuses'
+import type { StockDocLineDraft } from '../types/stock-doc'
 import { emptyLine, type LineStockView } from '../utils/stock-doc-form'
 import { StockDocLineDialog } from './stock-doc-line-dialog'
+import { buildStockDocLineColumns, getStockDocLineLayout } from './stock-doc-line-fields'
 
 /** Dòng tiêu đề của hộp sửa dòng phiếu khi tồn bị giấu (aaf2b15b9): dấu gạch kèm câu di chuột, không ghi chữ thiếu. */
 vi.mock('@/core/api', () => ({
@@ -48,5 +50,100 @@ describe('StockDocLineDialog title, hidden stock', () => {
     const marked = screen.getAllByTitle(HINT)
     expect(marked.map((node) => node.textContent?.trim())).toEqual(['· Tồn trước — · Tồn sau —', '—', '—'])
     expect(screen.queryByText(/thiếu/)).not.toBeInTheDocument()
+  })
+})
+
+type DialogProps = ComponentProps<typeof StockDocLineDialog>
+
+function renderDialog(overrides: Partial<DialogProps> & { line: StockDocLineDraft }) {
+  const props: DialogProps = {
+    index: 0,
+    docType: STOCK_DOC_TYPE_CODE.RECEIPT,
+    lines: [overrides.line],
+    editable: true,
+    saleLine: false,
+    brands: [],
+    units: [{ id: 3, name: 'Thùng' }],
+    onOpenChange: vi.fn(),
+    onChange: vi.fn(),
+    onDelete: vi.fn(),
+    ...overrides,
+  }
+  wrap(<StockDocLineDialog {...props} />)
+  return props
+}
+
+/** Chữ của mọi nhãn ô trong hộp (bỏ dấu sao bắt buộc). Hộp mở qua portal nên đọc cả `document.body`. */
+function dialogLabels(): string[] {
+  return Array.from(document.body.querySelectorAll('label')).map((node) => (node.textContent ?? '').replace('*', '').trim())
+}
+
+/**
+ * Luật popup dòng (soát dev 19/12/2026, PX00021 dòng 1): hộp chi tiết thiếu Tồn trước / Tồn sau, Số theo đơn vị giao dịch,
+ * Hệ số mà bảng ngoài có. Hộp phải có ĐỦ mọi cột của bảng, với mọi loại phiếu, cả khi chưa có số tồn và khi phần nhập theo
+ * đơn vị khác đang đóng.
+ */
+describe('StockDocLineDialog shows every column the lines table has', () => {
+  const cases: { name: string; docType: number; editable: boolean; saleLine: boolean; routeBySite: boolean; line: StockDocLineDraft }[] = [
+    {
+      name: 'receipt draft at a site, sale price, expense split',
+      docType: STOCK_DOC_TYPE_CODE.RECEIPT,
+      editable: true,
+      saleLine: true,
+      routeBySite: true,
+      line: { ...line, unit_cost: 10, amount: 40, expense_amount: 5 },
+    },
+    { name: 'posted issue, stock not computed', docType: STOCK_DOC_TYPE_CODE.ISSUE, editable: false, saleLine: false, routeBySite: false, line },
+    { name: 'transfer draft', docType: STOCK_DOC_TYPE_CODE.TRANSFER, editable: true, saleLine: false, routeBySite: false, line },
+    {
+      name: 'adjustment with a count line',
+      docType: STOCK_DOC_TYPE_CODE.ADJUSTMENT,
+      editable: true,
+      saleLine: false,
+      routeBySite: false,
+      line: { ...line, is_count_line: true, book_qty: 5, counted_qty: 3 },
+    },
+  ]
+
+  it.each(cases)('$name', ({ docType, editable, saleLine, routeBySite, line: row }) => {
+    renderDialog({ line: row, docType, editable, saleLine, routeBySite, lines: [row] })
+    const layout = getStockDocLineLayout(docType, [row], editable, saleLine, false, false, routeBySite)
+    const expected = buildStockDocLineColumns(layout)
+      .filter((column) => column.key !== 'product')
+      .map((column) => column.header.replace(/ \*$/, ''))
+    expect(expected.length).toBeGreaterThan(10)
+    const labels = dialogLabels()
+    for (const header of expected) expect(labels).toContain(header)
+  })
+
+  it('stock not computed yet: says so instead of dropping the two fields', () => {
+    renderDialog({ line, docType: STOCK_DOC_TYPE_CODE.ISSUE, editable: false })
+    expect(dialogLabels()).toEqual(expect.arrayContaining(['Tồn trước', 'Tồn sau']))
+    expect(screen.getAllByText('Chưa tính')).toHaveLength(2)
+  })
+})
+
+describe('StockDocLineDialog, entering in another unit', () => {
+  it('a line entered in boxes has a labelled way back to the stock unit, keeping the converted quantity', () => {
+    const boxed = { ...line, unit_name: 'chai', qty: 0, entry_unit_id: 3, entry_unit_name: 'Thùng', entry_qty: 2, entry_factor: 24 }
+    const props = renderDialog({ line: boxed })
+    fireEvent.click(screen.getByRole('button', { name: 'Quay lại nhập theo đơn vị kho (chai)' }))
+    expect(props.onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ qty: 48, entry_unit_id: null, entry_unit_name: '', entry_qty: null, entry_factor: 1 }),
+    )
+  })
+
+  it('opening the other-unit part then going back restores the open button', () => {
+    renderDialog({ line: { ...line, unit_name: 'chai' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Nhập theo đơn vị khác' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quay lại nhập theo đơn vị kho (chai)' }))
+    expect(screen.getByRole('button', { name: 'Nhập theo đơn vị khác' })).toBeInTheDocument()
+  })
+
+  it('hard fields carry a hover explanation with a number example', () => {
+    renderDialog({ line })
+    for (const field of ['Đơn vị giao dịch', 'Số theo đơn vị giao dịch', 'Hệ số', 'Số thùng', 'Quy cách thùng']) {
+      expect(screen.getByRole('button', { name: `${field} nghĩa là gì` })).toBeInTheDocument()
+    }
   })
 })
