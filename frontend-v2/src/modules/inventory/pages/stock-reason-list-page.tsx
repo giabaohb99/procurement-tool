@@ -18,7 +18,22 @@ const ALL = 'all'
 
 const COLUMNS: DataTableColumn<StockReason>[] = [
   { key: 'code', header: 'Mã', width: 140, hideable: false, cell: (r) => <span className="font-medium">{r.code}</span> },
-  { key: 'name', header: 'Tên', width: 220, wrap: true, cell: (r) => r.name },
+  {
+    key: 'name',
+    header: 'Tên',
+    width: 240,
+    wrap: true,
+    cell: (r) => (
+      <span className="inline-flex flex-wrap items-center gap-1.5">
+        {r.name}
+        {r.bins_locked && (
+          <Badge variant="secondary" title="Loại máy dựa vào: ngăn chỉ xem">
+            Hệ thống
+          </Badge>
+        )}
+      </span>
+    ),
+  },
   { key: 'doc_type', header: 'Loại phiếu', width: 120, cell: (r) => r.doc_type_label },
   {
     key: 'from_bin',
