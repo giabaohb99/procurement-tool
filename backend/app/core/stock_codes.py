@@ -182,6 +182,7 @@ class ReceiptDeltaCause(IntEnum):
     REMAINDER = 4    # phần còn lại khi hủy phiếu tự sinh
     DOC_PENDING = 5  # phiếu kho chưa ghi được vào ĐMH
     BEFORE_LEDGER = 6   # số nhận có từ trước khi kho bật sổ
+    KEEPER_FILL = 7     # thủ kho bấm Ghi vào sổ kho cho phần ĐMH đã nhận mà sổ kho chưa có (A1 19/12/2026)
 
 
 class ReceiptDeltaState(IntEnum):
@@ -305,6 +306,7 @@ RECEIPT_DELTA_CAUSE_LABELS = {
     ReceiptDeltaCause.REMAINDER: "Phần còn lại khi hủy phiếu tự sinh",
     ReceiptDeltaCause.DOC_PENDING: "Phiếu kho chưa ghi được vào ĐMH",
     ReceiptDeltaCause.BEFORE_LEDGER: "Trước bật sổ",
+    ReceiptDeltaCause.KEEPER_FILL: "Thủ kho ghi bù vào sổ",
 }
 RECEIPT_DELTA_STATE_LABELS = {
     ReceiptDeltaState.PENDING: "Chờ",

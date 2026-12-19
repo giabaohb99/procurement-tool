@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, ClipboardCheck, History, Lock, PackagePlus, Pencil, Trash2, Undo2 } from 'lucide-react'
+import { BookPlus, ChevronDown, ChevronRight, ClipboardCheck, History, Lock, PackagePlus, Pencil, Trash2, Undo2 } from 'lucide-react'
 import { Fragment, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -30,6 +30,8 @@ interface ReceivingItemCardProps {
   onCancelReceipt: (receipt: ReceivingReceipt) => void
   /** *Sửa số nhận*: máy hủy lần cũ rồi ghi lần mới; hiện cùng điều kiện với *Hủy lần nhận*. */
   onCorrectReceipt: (receipt: ReceivingReceipt) => void
+  /** *Ghi vào sổ kho* phần ĐMH đã nhận mà sổ kho chưa có (`stock_gap_qty` > 0). */
+  onFillStock: (delivery: ReceivingDelivery) => void
   onSkipPending: (pending: ReceivingPendingDelta) => void
 }
 
@@ -79,6 +81,7 @@ export function ReceivingItemCard({
   onDeleteDelivery,
   onCancelReceipt,
   onCorrectReceipt,
+  onFillStock,
   onSkipPending,
 }: ReceivingItemCardProps) {
   const [openIds, setOpenIds] = useState<Set<number>>(() => new Set())
@@ -263,6 +266,7 @@ export function ReceivingItemCard({
                           canRecord={delivery.can_write && item.can_write}
                           onRecord={() => onRecord(item, String(delivery.id))}
                           onDelete={() => void deleteDelivery(delivery)}
+                          onFillStock={() => onFillStock(delivery)}
                         />
                         {delivery.receipts.length > 0 && (
                           <ReceiptList
@@ -299,14 +303,17 @@ function DeliveryActions({
   canRecord,
   onRecord,
   onDelete,
+  onFillStock,
 }: {
   delivery: ReceivingDelivery
   canRecord: boolean
   onRecord: () => void
   onDelete: () => void
+  onFillStock: () => void
 }) {
   const locked = !delivery.can_write && delivery.write_reasons.length > 0
-  if (!locked && !canRecord && !delivery.can_delete) return null
+  const gap = delivery.can_write ? (delivery.stock_gap_qty ?? 0) : 0
+  if (!locked && !canRecord && !delivery.can_delete && gap <= 0) return null
   return (
     <div className="flex flex-wrap items-center gap-2">
       {locked && (
@@ -326,6 +333,20 @@ function DeliveryActions({
         >
           <ClipboardCheck className="size-4" />
           Ghi lần nhận cho lần giao này
+        </Button>
+      )}
+      {gap > 0 && (
+        //  Lần giao Lệch: ĐMH đã nhận mà sổ kho chưa có (thường là số Thu mua ghi trước khi có sổ). Không dùng hộp Ghi lần nhận,
+        //  vì phiếu đó cộng thêm vào ĐMH (A1 chốt 19/12, phương án A).
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={`Ghi vào sổ kho lần giao ${delivery.delivery_no}`}
+          onClick={onFillStock}
+        >
+          <BookPlus className="size-4" />
+          Ghi vào sổ kho {qty(gap, delivery.po_unit)}
         </Button>
       )}
       {delivery.can_delete && (

@@ -12,7 +12,7 @@ from app.core.database import get_db
 from app.core.response import error, success
 
 from . import receiving_service as service
-from .receiving_schema import CorrectIn, DeliveryPatch, ReasonIn, ReceiptIn
+from .receiving_schema import CorrectIn, DeliveryPatch, FillIn, ReasonIn, ReceiptIn
 from .receiving_serializer import serialize_detail
 
 router = APIRouter(prefix="/api/goods-receipt", tags=["goods-receipt"])
@@ -120,6 +120,20 @@ def update_delivery(delivery_id: int, data: DeliveryPatch, db: Session = Depends
     """
     result = service.update_delivery(db, user, delivery_id, data)
     return success(result, "Đã lưu" + (". " + ". ".join(result["warnings"]) if result["warnings"] else ""))
+
+
+@router.post("/deliveries/{delivery_id}/stock-fill")
+def fill_stock_gap(delivery_id: int, data: FillIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
+    """Ghi vào sổ kho phần ĐMH đã nhận mà sổ kho chưa có (lần giao *Lệch*): máy lập phần chênh ĐMH sang sổ kho rồi sinh phiếu
+    nhập *Từ ĐMH*; Đã nhận trên ĐMH giữ nguyên.
+
+    `qty` theo đơn vị ĐMH, lớn hơn 0 và không vượt `stock_gap_qty` của lần giao (= Đã nhận − Sổ kho − Chờ ghi − Trước bật sổ − Đã
+    bỏ qua). Quyền và phạm vi như sửa lần giao. 404: lần giao không thấy. 400: không có phần lệch, kho chưa bật sổ hoặc không nhận
+    hàng mua, số ngoài khoảng, đơn hay dòng bị khóa. Đồng bộ hỏng: 200 kèm `sync_errors`, phần đó nằm ở *Chờ ghi*.
+    """
+    result = service.fill_stock_gap(db, user, delivery_id, data.qty)
+    notes = result["sync_errors"]
+    return success(result, "Đã ghi vào sổ kho" if not notes else "Chưa ghi được vào sổ kho: " + ". ".join(notes))
 
 
 @router.get("/deliveries/{delivery_id}/log")

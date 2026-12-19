@@ -811,6 +811,64 @@ def _delivery_for_write(db: Session, user, delivery_id: int) -> tuple[PoView, PO
     return view, d, item
 
 
+def stock_gap(db: Session, d: PODelivery, item: POItem, info: dict) -> tuple[Decimal, Warehouse | None]:
+    """Phần ĐMH đã nhận mà sổ kho chưa có của một lần giao: Đã nhận − (Sổ kho + Chờ ghi + Trước bật sổ + Đã bỏ qua), theo đơn vị
+    ĐMH; chỉ tính khi kho hiệu lực đã bật sổ và mã có quản tồn. `info` là `view.summary[d.id]`. Trả (phần lệch, kho con nhận)."""
+    from app.modules.stock.receipt_delta import find_non_stock_codes
+    from app.modules.stock.warehouse_tree import resolve_active_sub
+
+    counted = sum((_dec(info.get(k, 0)) for k in ("stock_qty", "pending_qty", "before_ledger_qty", "skipped_qty")), ZERO)
+    gap = (_dec(info.get("po_received_qty", d.received_qty)) - counted).quantize(Decimal("0.001"))
+    if gap <= 0:
+        return ZERO, None
+    code = (d.warehouse_code or "").strip() or (item.warehouse_code or "").strip()
+    warehouse = resolve_active_sub(db, db.query(Warehouse).filter(Warehouse.code == code).first()) if code else None
+    if warehouse is None or not warehouse.uses_stock_ledger or warehouse.is_group:
+        return ZERO, None
+    if find_non_stock_codes(db, {item.product_code or ""}):
+        return ZERO, None
+    return gap, warehouse
+
+
+def fill_stock_gap(db: Session, user, delivery_id: int, qty) -> dict:
+    """*Ghi vào sổ kho* (A1 chốt 19/12, phương án A): lập dòng phần chênh ĐMH → sổ kho (nguyên nhân 7) rồi chạy đồng bộ sẵn có;
+    máy sinh phiếu nhập *Từ ĐMH* (mã 3), loại phiếu này KHÔNG cộng ngược vào ĐMH nên Đã nhận giữ nguyên. Số ghi trong khoảng
+    (0, phần lệch]. Đồng bộ hỏng thì dòng nằm lại ở *Chờ ghi*, có lỗi và nút *Thử ghi lại*."""
+    from app.core.stock_codes import ReceiptDeltaCause, ReceiptDeltaDirection
+    from app.modules.stock.receipt_delta import _parse_date
+    from app.modules.stock.warehouse_tree import purchase_receipt_block, purchase_receipt_message
+
+    view, d, item = _delivery_for_write(db, user, delivery_id)
+    gap, warehouse = stock_gap(db, d, item, view.summary.get(d.id, {}))
+    qty = _dec(qty)
+    try:
+        if gap <= 0 or warehouse is None:
+            raise HTTPException(400, "Lần giao này không có phần đã nhận mà sổ kho chưa có (hoặc kho chưa bật sổ)")
+        if qty <= 0 or qty > gap:
+            raise HTTPException(400, f"Số ghi vào sổ kho phải lớn hơn 0 và không vượt {_fmt(gap)}")
+        block = purchase_receipt_block(warehouse, lambda wid: db.get(Warehouse, wid))
+        if block:
+            from app.modules.catalog.warehouse_rules import warehouse_label
+
+            raise HTTPException(400, purchase_receipt_message(block, warehouse_label(db, warehouse)))
+    except HTTPException:
+        db.rollback()
+        raise
+    po_id, po_code, no, unit = int(d.po_id), view.po.code, d.delivery_no, po_receipt_sync.po_unit_of(d, item)
+    received_date = _parse_date(d.received_date) if (d.received_date or "").strip() else vn_today()
+    db.add(PoReceiptDelta(
+        direction=int(ReceiptDeltaDirection.PO_TO_STOCK), po_id=po_id, po_item_id=item.id, delivery_id=d.id,
+        delivery_no=int(no or 0), product_code=(item.product_code or "")[:50], warehouse_code=warehouse.code[:50],
+        receipt_date=received_date, qty_delta=qty, cause=int(ReceiptDeltaCause.KEEPER_FILL),
+        state=int(ReceiptDeltaState.PENDING), created_by=user.id, updated_by=user.id))
+    db.commit()
+    sync_errors = po_receipt_sync.sync_po(db, po_id, user.id)
+    record(db, user.id, "purchase_order", po_id, "receive",
+           f"Ghi vào sổ kho {_fmt(qty)} {unit} của lần giao {no} mã {item.product_code}, kho {warehouse.code}"
+           + (" (chưa ghi được, nằm ở Chờ ghi)" if sync_errors else ""), doc_code=po_code, parent=(LOG_PARENT, delivery_id))
+    return {"delivery_id": delivery_id, "qty": float(qty), "sync_errors": sync_errors}
+
+
 def update_delivery(db: Session, user, delivery_id: int, data) -> dict:
     """Sửa kết quả kiểm; kho chưa bật sổ (hoặc mã không quản tồn) thì sửa cả số nhận, ngày nhận theo luật số gốc (mục 7.3, 7.4)."""
     from app.modules.purchase_order.delivery_service import RECEIPT_WARNINGS_KEY, _merge_with_base, recompute_effects

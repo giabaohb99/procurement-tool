@@ -559,6 +559,7 @@ export const RECEIPT_DELTA_CAUSE: readonly StatusOption[] = [
   {"value": "4", "label": "Phần còn lại khi hủy phiếu tự sinh", "sort_order": 4, "is_terminal": false, "is_exception": false},
   {"value": "5", "label": "Phiếu kho chưa ghi được vào ĐMH", "sort_order": 5, "is_terminal": false, "is_exception": false},
   {"value": "6", "label": "Trước bật sổ", "sort_order": 6, "is_terminal": false, "is_exception": false},
+  {"value": "7", "label": "Thủ kho ghi bù vào sổ", "sort_order": 7, "is_terminal": false, "is_exception": false},
 ]
 
 /** Chiều phần chênh số nhận */
@@ -1263,6 +1264,7 @@ export const RECEIPT_DELTA_CAUSE_CODE = {
   REMAINDER: 4,
   DOC_PENDING: 5,
   BEFORE_LEDGER: 6,
+  KEEPER_FILL: 7,
 } as const
 
 /** Chiều phần chênh số nhận — khóa → mã gửi lên backend. */
