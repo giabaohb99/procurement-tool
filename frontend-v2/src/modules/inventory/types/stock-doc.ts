@@ -398,6 +398,12 @@ export interface StockReason {
   needs_source?: boolean
   is_system?: boolean
   is_active: boolean
+  /**
+   * Ngăn đi / ngăn đến của loại (bao-CR-810 plan 261219, `SUB_WAREHOUSE_KIND`). Trống là người lập chọn ở ô *Lấy từ* (ngăn đi)
+   * hoặc hàng ra khỏi kho / vào từ ngoài (ngăn đến). Máy chủ cũ chưa trả thì coi như trống.
+   */
+  from_sub_kind?: number | null
+  to_sub_kind?: number | null
 }
 
 export interface StockBalance {
@@ -513,4 +519,9 @@ export interface StockDocHeaderDraft {
   vehicle_no: string
   note: string
   print_note: string
+  /**
+   * Ô *Lấy từ* (bao-CR-810 plan 261219): loại ngăn đi người lập chọn khi loại nhập xuất không gắn sẵn ngăn. Không phải cột của
+   * phiếu: máy chủ đọc để đặt `warehouse_id` = ngăn đó của kho vật lý; phiếu đã lưu thì suy lại từ loại ngăn của `warehouse_id`.
+   */
+  source_sub_kind: number | null
 }
