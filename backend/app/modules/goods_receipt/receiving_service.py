@@ -550,7 +550,8 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
         after_receipt_saved(db, po, user.id)
         record(db, user.id, "purchase_order", po.id, "receive",
                f"Ghi lần nhận {_fmt(qty)} mã {item.product_code} lần giao {delivery.delivery_no}, kho {warehouse.code} "
-               + ("(mã không quản tồn)" if non_stock else "(kho chưa bật sổ)"), doc_code=po.code)
+               + ("(mã không quản tồn)" if non_stock else "(kho chưa bật sổ)"), doc_code=po.code,
+               parent=(LOG_PARENT, delivery.id))
         return {"delivery_id": delivery.id, "doc_id": None, "doc_no": "", "posted": False, "warnings": warnings,
                 "sync_errors": []}
 
@@ -578,7 +579,7 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
     doc = db.query(StockDoc).filter(StockDoc.id == doc_id).first()
     record(db, user.id, "purchase_order", po_id, "receive",
            f"Ghi lần nhận {_fmt(qty)} mã {item.product_code} lần giao {delivery_no}, kho {warehouse.code}, phiếu "
-           f"{doc.doc_no or doc.code}", doc_code=po.code)
+           f"{doc.doc_no or doc.code}", doc_code=po.code, parent=(LOG_PARENT, delivery_id))
     return {"delivery_id": delivery_id, "doc_id": doc_id, "doc_no": doc.doc_no or doc.code, "posted": True,
             "warnings": warnings + _issue_texts(db, user, doc_id, result.warnings), "sync_errors": sync_errors}
 
@@ -679,6 +680,8 @@ def cancel_receipt(db: Session, user, doc_id: int, reason: str) -> dict:
         db.rollback()
         raise HTTPException(400, "Chỉ hủy được lần nhận đã xác nhận và chưa bị hủy")
     code, po_id = doc.doc_no or doc.code, int(doc.source_id)
+    delivery_id = (db.query(StockDocLine.source_line_id).filter(StockDocLine.doc_id == doc_id)
+                   .order_by(StockDocLine.line_no, StockDocLine.id).limit(1).scalar() or 0)
     db.commit()
     result = posting_service.cancel_stock_doc(db, doc_id, user.id, reason)
     if not result.posted:
@@ -691,8 +694,103 @@ def cancel_receipt(db: Session, user, doc_id: int, reason: str) -> dict:
 
     approval_bridge.close_review(db, doc_id, reason, user.id)
     po_receipt_sync.after_doc_saved(db, {po_id}, user.id)
-    record(db, user.id, "purchase_order", po_id, "receive", f"Hủy lần nhận phiếu {code} bằng phiếu hủy {reversal_no}: {reason}")
+    record(db, user.id, "purchase_order", po_id, "receive", f"Hủy lần nhận phiếu {code} bằng phiếu hủy {reversal_no}: {reason}",
+           parent=(LOG_PARENT, int(delivery_id)))
     return {"doc_id": doc_id, "reversal_no": reversal_no}
+
+
+def correct_receipt(db: Session, user, doc_id: int, qty, reason: str) -> dict:
+    """Sửa số nhận (A1 giao 19/12): hủy phiếu nhập cũ rồi ghi lần nhận mới cùng lần giao, kho, ngày, hệ số. Dùng lại đúng hai
+    đường hủy và ghi lần nhận nên ĐMH trừ rồi cộng theo luật đồng bộ sẵn có, không thêm luật mới. Hai bước là hai giao dịch: mọi
+    điều kiện ghi được kiểm trước khi hủy; hủy xong mà ghi hỏng thì báo rõ lần cũ đã hủy để người dùng ghi lại."""
+    from .receiving_schema import ReceiptIn
+
+    reason = (reason or "").strip()
+    if not reason:
+        raise HTTPException(400, "Sửa số nhận phải ghi lý do")
+    qty = _dec(qty)
+    doc = _receipt_doc(db, doc_id)
+    if int(doc.status) != int(StockDocStatus.POSTED):
+        raise HTTPException(400, "Chỉ sửa được lần nhận đã xác nhận và chưa bị hủy")
+    lines = db.query(StockDocLine).filter(StockDocLine.doc_id == doc_id).all()
+    if len(lines) != 1 or not lines[0].source_line_id:
+        raise HTTPException(400, "Phiếu này có nhiều dòng hoặc không trỏ lần giao: sửa ở màn phiếu kho")
+    line = lines[0]
+    delivery = db.query(PODelivery).filter(PODelivery.id == line.source_line_id).first()
+    item = db.query(POItem).filter(POItem.id == delivery.po_item_id).first() if delivery else None
+    warehouse = db.query(Warehouse).filter(Warehouse.id == doc.warehouse_id).first()
+    if delivery is None or item is None or warehouse is None:
+        raise HTTPException(400, "Lần giao của phiếu này không còn: sửa ở màn phiếu kho")
+    po_unit = po_receipt_sync.po_unit_of(delivery, item)
+    old = po_receipt_sync.line_qty_in_po_unit(line, None, po_unit, po_receipt_sync._units_by_id(db, {line.unit_id, line.entry_unit_id}))
+    if old is None:
+        raise HTTPException(400, "Không đổi được số của phiếu sang đơn vị ĐMH: sửa ở màn phiếu kho")
+    if abs(qty - old) < Decimal("0.0005"):
+        raise HTTPException(400, "Số mới bằng số đang ghi")
+    factor = _dec(line.entry_factor) if line.entry_unit_id and line.entry_factor else None
+    when = doc.doc_date
+    po_id, code, delivery_id, delivery_no = int(doc.source_id), doc.doc_no or doc.code, delivery.id, delivery.delivery_no
+    #  Kiểm trước khi hủy: lần giao còn ghi được, kho còn nhận được, số hợp lệ. Không khóa: hai đường bên dưới tự khóa lại.
+    access = load_access(db, user)
+    view = build_view(db, access, get_visible_po(db, access, po_id))
+    try:
+        if not view.can_write_any:
+            raise HTTPException(403, "Bạn chỉ có quyền xem")
+        _check_receipt_input(db, access, view, item, delivery, warehouse, qty, when)
+        if qty > MAX_QTY:
+            raise HTTPException(400, QTY_TOO_LARGE)
+    except HTTPException:
+        db.rollback()
+        raise
+    db.rollback()
+    cancelled = cancel_receipt(db, user, doc_id, f"Sửa số nhận {_fmt(old)} thành {_fmt(qty)}: {reason}"[:255])
+    data = ReceiptIn(delivery_id=delivery_id, po_item_id=item.id, warehouse_code=warehouse.code, qty=qty, receipt_date=when,
+                     entry_factor=factor)
+    try:
+        result = record_receipt(db, user, po_id, data)
+    except HTTPException as exc:
+        raise HTTPException(400, f"Đã hủy lần nhận {code} nhưng chưa ghi được số mới: {exc.detail}. Ghi lại lần nhận cho "
+                                 f"lần giao {delivery_no}") from None
+    record(db, user.id, "purchase_order", po_id, "receive",
+           f"Sửa số nhận phiếu {code}: {_fmt(old)} thành {_fmt(qty)} {po_unit}, phiếu mới {result['doc_no']} (lý do: {reason})",
+           parent=(LOG_PARENT, delivery_id))
+    return {**result, "cancelled_doc_no": code, "reversal_no": cancelled["reversal_no"]}
+
+
+#  Nhật ký màn thủ kho ghi ở ĐMH (`purchase_order`, hành động `receive`) và gắn cha là lần giao, để đọc lại theo từng lần giao.
+LOG_PARENT = "po_delivery"
+CHANGE_LABELS = {"qc_result": "kết quả kiểm", "received_qty": "số nhận", "received_date": "ngày nhận"}
+DELIVERY_LOG_LIMIT = 200
+
+
+def delivery_log(db: Session, user, delivery_id: int) -> dict:
+    """Nhật ký một lần giao ở màn thủ kho: ghi lần nhận, hủy lần nhận, sửa kết quả kiểm, bỏ qua phần chờ; mới nhất trước.
+
+    Dòng ghi từ 19/12/2026 gắn cha `po_delivery`; dòng cũ hơn (không gắn cha) nhận theo câu *lần giao N mã X* hoặc *Hủy lần nhận
+    phiếu <số phiếu của lần giao>*. Không thấy lần giao (đơn ngoài phạm vi, thủ kho kho khác): 404."""
+    from app.core.audit import resolve_actor
+    from app.modules.audit.model import AuditLog
+
+    d = db.query(PODelivery).filter(PODelivery.id == delivery_id).first()
+    if d is None:
+        raise HTTPException(404, "Không tìm thấy lần giao")
+    access = load_access(db, user)
+    po = get_visible_po(db, access, int(d.po_id))
+    view = build_view(db, access, po)
+    item = next((it for it in view.items if it.id == d.po_item_id), None)
+    if item is None or not view.delivery_visible(d, item):
+        raise HTTPException(404, "Không tìm thấy lần giao")
+    legacy = [AuditLog.message.like(f"%lần giao {d.delivery_no} mã {item.product_code}%")]
+    for receipt in view.summary.get(d.id, {}).get("receipts", []):
+        if receipt.get("doc_no"):
+            legacy.append(AuditLog.message.like(f"Hủy lần nhận phiếu {receipt['doc_no']} %"))
+    rows = (db.query(AuditLog)
+            .filter(AuditLog.entity == "purchase_order", AuditLog.entity_id == po.id, AuditLog.action == "receive",
+                    or_(and_(AuditLog.parent_entity == LOG_PARENT, AuditLog.parent_id == d.id),
+                        and_(AuditLog.parent_id == 0, or_(*legacy))))
+            .order_by(AuditLog.id.desc()).limit(DELIVERY_LOG_LIMIT).all())
+    return {"items": [{"id": r.id, "at": r.created_at, "by": resolve_actor(db, r.created_by), "message": r.message or ""}
+                      for r in rows]}
 
 
 def _delivery_for_write(db: Session, user, delivery_id: int) -> tuple[PoView, PODelivery, POItem]:
@@ -748,8 +846,13 @@ def update_delivery(db: Session, user, delivery_id: int, data) -> dict:
         if _dec(values["received_qty"]) > MAX_QTY:
             db.rollback()
             raise HTTPException(400, QTY_TOO_LARGE)
+    changes = []
     for key in ("qc_result", "received_qty", "received_date"):
         if key in values and values[key] is not None:
+            old, new = getattr(d, key), values[key]
+            if str(old if old is not None else "") != str(new):
+                shown = (lambda v: _fmt(_dec(v))) if key == "received_qty" else (lambda v: str(v))
+                changes.append(f"{CHANGE_LABELS[key]} {shown(old) if old not in (None, '') else 'trống'} → {shown(new)}")
             setattr(d, key, values[key])
     d.updated_by = user.id
     db.flush()
@@ -758,8 +861,9 @@ def update_delivery(db: Session, user, delivery_id: int, data) -> dict:
     db.commit()
     if touches_qty:
         after_receipt_saved(db, view.po, user.id)
-    record(db, user.id, "purchase_order", view.po.id, "receive", f"Sửa lần giao {d.delivery_no} mã {item.product_code}",
-           doc_code=view.po.code)
+    record(db, user.id, "purchase_order", view.po.id, "receive",
+           f"Sửa lần giao {d.delivery_no} mã {item.product_code}" + (": " + "; ".join(changes) if changes else ""),
+           doc_code=view.po.code, parent=(LOG_PARENT, delivery_id))
     return {"delivery_id": delivery_id, "warnings": db.info.pop(RECEIPT_WARNINGS_KEY, None) or []}
 
 
@@ -780,14 +884,14 @@ def delete_delivery(db: Session, user, delivery_id: int) -> None:
     if active is not None:
         db.rollback()
         raise HTTPException(400, f"Lần nhận còn phiếu kho {active[0] or active[1]} trỏ tới; hủy hoặc xóa phiếu trước")
-    no = d.delivery_no
+    no, removed_id = d.delivery_no, d.id
     _cleanup_delivery(db, d.id)
     db.delete(d)
     db.flush()
     recompute_effects(db, view.po, user.id)
     db.commit()
     record(db, user.id, "purchase_order", view.po.id, "receive", f"Xóa lần nhận ngoài kế hoạch {no} mã {item.product_code}",
-           doc_code=view.po.code)
+           doc_code=view.po.code, parent=(LOG_PARENT, removed_id))
 
 
 def retry_sync(db: Session, user, po_id: int) -> dict:
@@ -843,5 +947,6 @@ def skip_delta(db: Session, user, row_id: int, reason: str) -> dict:
     po_receipt_sync.skip_delta(db, row, user.id, reason)
     db.commit()
     record(db, user.id, "purchase_order", row.po_id, "receive",
-           f"Bỏ qua phần chờ {_fmt(_dec(row.qty_delta))} lần giao {row.delivery_no} mã {row.product_code}: {reason.strip()}")
+           f"Bỏ qua phần chờ {_fmt(_dec(row.qty_delta))} lần giao {row.delivery_no} mã {row.product_code}: {reason.strip()}",
+           parent=(LOG_PARENT, int(row.delivery_id or 0)))
     return {"id": row.id, "state": int(row.state)}

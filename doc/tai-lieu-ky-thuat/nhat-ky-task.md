@@ -24605,3 +24605,33 @@ Migration: stock824_nhom_phieu_nhap
 
 Mã nguồn: stock/warehouse_tree.py, stock/warehouse_admin.py, stock/stock_matrix.py, stock/po_receipt_sync.py, stock/doc_service.py, scripts/kho_gop_ngan_dung_duoc.py, scripts/kho_dien_loai_ma_theo_phan_loai.py, scripts/kho_dien_ma_misa_kho_vat_ly.py, inventory (màn kho, phiếu kho)
 Kế hoạch: doc/erp/kho/plans/261216-rut-gon-kho-con-theo-loai-ma/plan.md
+
+## bao-CR-810-duyet-ngay-va-nhat-ky-lan-giao | Kho: duyệt phiếu kho không cần hộp, mở phiếu và xem nhật ký từ Các lần nhận
+- status: xong
+- date: 2026-12-19
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** A1 giao ngày 19/12 hai việc Kho số 4 và 5. Bấm **Duyệt** ở phiếu kho phải mở hộp rồi bấm lần nữa; ở màn Nhận hàng theo ĐMH, mã phiếu ở **Các lần nhận** không bấm được và không biết ai ghi, ai hủy, ai sửa kết quả kiểm.
+
+- Phiếu kho: bấm **Duyệt** là duyệt luôn, hiện thông báo nhỏ **Đã duyệt**; bấm đúp chỉ gửi một lần. Luồng duyệt không có bước hoàn tác nên không có nút hoàn tác. **Từ chối** vẫn mở hộp để ghi lý do. Hộp duyệt dùng chung của các phân hệ khác giữ nguyên.
+- Nhận hàng theo ĐMH: mã phiếu (ví dụ PN00020) ở **Các lần nhận** là đường mở thẳng phiếu kho khi người dùng có quyền xem phiếu kho; không có quyền thì vẫn là chữ.
+- Mỗi lần giao có nút **Nhật ký**, bấm mới tải: ai ghi lần nhận, hủy lần nhận, sửa kết quả kiểm / số nhận / ngày nhận (ghi cũ → mới), xóa lần nhận ngoài kế hoạch, bỏ qua phần chờ, lúc nào. Câu nhật ký không có giá.
+- Đường mới `GET /api/goods-receipt/deliveries/{delivery_id}/log` dùng lại nhật ký thao tác có sẵn, cùng phạm vi màn thủ kho. Dòng nhật ký mới gắn với lần giao; dòng cũ nhận theo câu.
+
+Mã nguồn: goods_receipt/receiving_service.py, goods_receipt/receiving_controller.py, inventory (stock-doc-detail-page, receiving-item-card, use-receiving, receiving-api), shared/constants/query-keys.ts
+Kiểm: test_nhat_ky_lan_giao_cr810 2/2, test_va_nhat_ky_thao_tac 14/14, ba bộ nhận hàng cr810 27/27, test_bo_ma_hanh_dong_cr358 41/41; vitest inventory 923/923; typecheck, lint 0 lỗi.
+Tài liệu: doc/erp/kho/tai-lieu-ky-thuat/api.md, doc/erp/nhan-hang/tai-lieu-ky-thuat/api.md
+
+## bao-CR-810-sua-so-nhan-lan-nhan | Kho: sửa số nhận của lần nhận ở màn Nhận hàng theo ĐMH
+- status: dang-lam
+- date: 2026-12-19
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** ở PO00385 trên dev, người dùng không tìm được cách sửa số đã nhận. Bút chì ở cột Kết quả kiểm chỉ mở hộp kết quả kiểm nên bị hiểu là số bị khóa. A1 giao ngày 19/12.
+
+- Mỗi dòng ở **Các lần nhận** có nút **Sửa số nhận**: nhập số mới và lý do; máy tự hủy lần nhận cũ rồi ghi lần mới cùng kho, cùng ngày. Người dùng không phải tự làm hai bước. Đơn mua hàng tự trừ số cũ, cộng số mới theo đường đồng bộ có sẵn. Vượt hay thiếu so với kế hoạch chỉ cảnh báo. Lý do vào nhật ký lần giao.
+- Bút chì ở cột Kết quả kiểm có chú thích **Sửa kết quả kiểm (không đổi số lượng)**.
+- Còn lại: nút **Ghi vào sổ kho** cho lần giao Lệch kiểu Đã nhận có số mà Sổ kho 0 và chưa có lần nhận nào. Việc này đụng đồng bộ đơn mua hàng sang kho nên đã gửi cách làm, chờ duyệt.
+
+Mã nguồn: goods_receipt/receiving_service.py (correct_receipt), goods_receipt/receiving_controller.py, goods_receipt/receiving_schema.py, inventory (receipt-correct-dialog, receiving-item-card, receiving-detail-page, use-receiving, receiving-api)
+Kiểm: test_sua_so_nhan_cr810 3/3, test_nhan_hang_khong_lo_gia_cr810 + test_bo_ma_hanh_dong_cr358 + test_nhan_hang_ghi_lan_nhan_cr810 55/55; vitest inventory 930/930; typecheck, lint 0 lỗi.

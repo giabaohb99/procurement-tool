@@ -772,6 +772,28 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     expect(within(dialog).getByRole('radio', { name: /Từ chối/ })).toBeChecked()
   })
 
+  it('approves at once on Duyệt, without the dialog, and only once on a double click', async () => {
+    const doc = sendDoc({ review: { instance_id: null, state: 1, can_restart: false, my_task_id: 9, changed_after_approval: false } })
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(doc)
+      if (url.endsWith('/my-tasks')) {
+        return Promise.resolve({
+          total: 1,
+          items: [{ id: 9, instance_id: 3, entity: 'stock_doc', entity_id: 5, entity_code: 'PC20140', entity_title: 'Phiếu chuyển' }],
+        })
+      }
+      return Promise.resolve({ total: 0, items: [] })
+    })
+    apiPost.mockImplementation(() => new Promise(() => {}))
+    renderPage()
+    const button = await screen.findByRole('button', { name: 'Duyệt' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/approvals/3/approve', { comment: '', subject: {} }))
+    expect(apiPost.mock.calls.filter(([url]) => url === '/api/approvals/3/approve')).toHaveLength(1)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('offers Gửi kiểm duyệt lại when the review can restart, and calls the endpoint once', async () => {
     mockDoc(sendDoc({ review: { instance_id: null, state: null, can_restart: true, my_task_id: null, changed_after_approval: false } }))
     apiPost.mockImplementation(() => Promise.resolve({ instance_id: 4, state: 1, can_restart: false, my_task_id: null, changed_after_approval: false }))
@@ -1193,10 +1215,13 @@ describe('StockDocDetailPage, Lưu và xác nhận for defect moves inside one s
     }
   })
 
-  it('lists warehouses as site › sub so the many Lỗi and Hủy subs are told apart (N4)', async () => {
+  //  Plan 261219 (thay N4): ô Kho là kho vật lý, ngăn đứng ở ô Lấy từ. Phiếu lưu ở ngăn Lỗi mà máy chủ chưa trả warehouse_kind
+  //  thì ô Lấy từ vẫn đọc Lỗi từ danh mục kho, không lùi về Dùng được (lùi là lưu lại sẽ chuyển nhầm ngăn).
+  it('shows the physical site in Kho and the saved bin in Lấy từ (plan 261219)', async () => {
     mockWith(defectMove(42))
     renderPage()
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent('Agama › Lỗi'))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent(/^Agama$/))
+    expect(screen.getByRole('combobox', { name: 'Lấy từ' })).toHaveTextContent('Lỗi')
   })
 
   //  L11: thủ kho chỉ chọn kho mình ở ô Kho giao (`/api/warehouses/mine`); ô Kho đến vẫn đủ để chuyển sang kho vật lý khác.
@@ -1208,8 +1233,8 @@ describe('StockDocDetailPage, Lưu và xác nhận for defect moves inside one s
       return Promise.resolve({ total: 0, items: [] })
     })
   }
-  //  `ready`: chữ của ô khi danh mục kho đã về (ngăn Dùng được duy nhất ghi tên kho, không có dấu ›).
-  async function optionTexts(label: string, ready: RegExp = /›/) {
+  //  `ready`: chữ của ô khi danh mục kho đã về (ô Kho ghi tên kho vật lý).
+  async function optionTexts(label: string, ready: RegExp = /^Agama$/) {
     const box = screen.getByRole('combobox', { name: label })
     await waitFor(() => expect(box).toHaveTextContent(ready))
     const user = userEvent.setup()
@@ -1226,9 +1251,9 @@ describe('StockDocDetailPage, Lưu và xác nhận for defect moves inside one s
     renderPage()
     await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/warehouses/mine'))
     const source = await optionTexts('Kho')
-    expect(source.some((t) => t.includes('Agama › Lỗi'))).toBe(true)
-    //  bao-CR-810 rút gọn kho con: ngăn Dùng được duy nhất của kho ghi bằng tên kho.
+    //  Plan 261219: ô Kho chỉ có kho vật lý, không còn dòng *kho › ngăn*.
     expect(source.some((t) => /^Agama(?! ›)/.test(t))).toBe(true)
+    expect(source.some((t) => t.includes('›'))).toBe(false)
     expect(source.some((t) => t.includes('AGRI'))).toBe(false)
     const destination = await optionTexts('Kho đến', /^Agama$/)
     expect(destination.some((t) => /^AGRI(?! ›)/.test(t))).toBe(true)
@@ -1246,8 +1271,8 @@ describe('StockDocDetailPage, Lưu và xác nhận for defect moves inside one s
     mockKeeper([])
     renderPage()
     expect(await screen.findByText(/Bạn chưa được giao kho nào/)).toBeInTheDocument()
-    //  Kho đã lưu trên phiếu vẫn hiện (withCurrent, tên kho của phiếu) để không mất giá trị khi mở lại phiếu.
-    expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent(defectMove(42).warehouse_name ?? '')
+    //  Kho đã lưu trên phiếu vẫn hiện (withCurrent, kho vật lý chứa ngăn của phiếu) để không mất giá trị khi mở lại phiếu.
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent(/^Agama$/))
     expect(screen.getByRole('combobox', { name: 'Kho' })).not.toHaveTextContent('Chọn kho')
   })
 })
@@ -1283,22 +1308,22 @@ describe('StockDocDetailPage, Kho đến sends dest_warehouse_id (phần A, 15/1
     return { user, dialog, names: within(dialog).getAllByRole('button').map((b) => b.textContent ?? '') }
   }
 
-  it('offers the other physical site, never its own site, the transit or a Hủy sub', async () => {
+  //  Plan 261219: Kho đến chỉ có kho vật lý khác; vào ngăn Lỗi / Hủy cùng kho đi bằng loại nhập xuất, không chọn ngăn ở đây.
+  it('offers only the other physical sites, never its own site, the transit or any bin', async () => {
     mockDoc(transfer())
     renderPage()
     const { names } = await destinationNames()
-    expect(names.some((t) => t.startsWith('AGRI') && t.includes('cả kho'))).toBe(true)
-    expect(names.some((t) => t.startsWith('Agama') && t.includes('cả kho'))).toBe(false)
+    expect(names.some((t) => t.startsWith('AGRI'))).toBe(true)
+    expect(names.some((t) => t.startsWith('Agama'))).toBe(false)
     expect(names.some((t) => t.includes('Đang vận chuyển'))).toBe(false)
-    expect(names.some((t) => t.includes('AGRI › Hủy'))).toBe(false)
-    expect(names.some((t) => t.includes('Agama › Lỗi'))).toBe(true)
+    expect(names.some((t) => t.includes('›') || t.includes('Hủy') || t.includes('Lỗi'))).toBe(false)
   })
 
   it('sends the picked site as dest_warehouse_id and says the move goes in two steps', async () => {
     mockDoc(transfer())
     renderPage()
     const { user, dialog } = await destinationNames()
-    await user.click(within(dialog).getAllByRole('button').find((b) => b.textContent?.startsWith('AGRI') && b.textContent.includes('cả kho')) as HTMLElement)
+    await user.click(within(dialog).getAllByRole('button').find((b) => b.textContent?.startsWith('AGRI')) as HTMLElement)
     expect(await screen.findByText(/Đi hai bước/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
     await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
@@ -1418,5 +1443,55 @@ describe('StockDocDetailPage, receipt at a physical site (bao-CR-810)', () => {
     expect(screen.getByText(/1 dòng chưa xếp được/)).toBeInTheDocument()
     expect(toastError).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: /Lưu nháp/ })).toBeEnabled()
+  })
+})
+
+describe('StockDocDetailPage, loại nhập xuất quyết định ngăn (plan 261219)', () => {
+  //  Agama (40): Dùng được (42), Lỗi (41); AGRI (50): chỉ Dùng được (51).
+  const WAREHOUSES = [
+    { id: 40, code: 'AGAMA', name: 'Agama', is_active: true, level: 1, warehouse_type: 1 },
+    { id: 41, code: 'AGAMA-LOI', name: 'Lỗi', is_active: true, level: 2, parent_id: 40, parent_name: 'Agama', sub_kind: 3, uses_stock_ledger: true },
+    { id: 42, code: 'AGAMA-DG', name: 'Hàng DEGO', is_active: true, level: 2, parent_id: 40, parent_name: 'Agama', sub_kind: 1, uses_stock_ledger: true },
+    { id: 50, code: 'AGRI', name: 'AGRI', is_active: true, level: 1, warehouse_type: 1 },
+    { id: 51, code: 'AGRI-DG', name: 'Hàng DEGO', is_active: true, level: 2, parent_id: 50, parent_name: 'AGRI', sub_kind: 1, uses_stock_ledger: true },
+  ]
+  const RETURN_DEFECT = { id: 7, code: 'XUAT_XL_LOI', name: 'Xuất xử lý lỗi', doc_type: 2, is_active: true, from_sub_kind: 3, to_sub_kind: null }
+  const FOUND_DEFECT = { id: 8, code: 'PHAT_HIEN_LOI', name: 'Phát hiện lỗi', doc_type: 3, is_active: true, from_sub_kind: 1, to_sub_kind: 3 }
+  function mockDoc(doc: StockDoc, reasons: object[]) {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(doc)
+      if (url === '/api/warehouses') return Promise.resolve({ total: WAREHOUSES.length, items: WAREHOUSES })
+      if (url === '/api/warehouses/mine') return Promise.resolve({ my_warehouse_ids: null })
+      if (url === '/api/stock/reasons') return Promise.resolve({ total: reasons.length, items: reasons })
+      return Promise.resolve({ total: 0, items: [] })
+    })
+  }
+
+  it('fixes Lấy từ by the reason and sends that bin, not the one picked before', async () => {
+    //  Phiếu lưu ở ngăn Dùng được (42) nhưng loại nhập xuất là xuất xử lý lỗi: hàng phải ra từ ngăn Lỗi.
+    mockDoc(draftDoc({ doc_type: 2, reason_id: 7, warehouse_id: 42, warehouse_name: 'Hàng DEGO' }), [RETURN_DEFECT])
+    renderPage()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent(/^Agama$/))
+    await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Lấy từ' })).not.toBeInTheDocument())
+    expect(screen.getByText(/Theo loại nhập xuất/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    expect(apiPatch.mock.calls[0][1]).toMatchObject({ source_sub_kind: 3 })
+  })
+
+  it('warns when the site has no bin of the kind the reason needs', async () => {
+    mockDoc(draftDoc({ doc_type: 2, reason_id: 7, warehouse_id: 51, warehouse_name: 'Hàng DEGO' }), [RETURN_DEFECT])
+    renderPage()
+    expect(await screen.findByText(/Kho AGRI chưa có ngăn Lỗi/)).toBeInTheDocument()
+  })
+
+  it('hides Kho đến for a move inside one site and sends no destination', async () => {
+    mockDoc(draftDoc({ doc_type: 3, reason_id: 8, warehouse_id: 42, warehouse_name: 'Hàng DEGO', to_warehouse_id: 41, note: 'Rách nhãn' }), [FOUND_DEFECT])
+    renderPage()
+    expect(await screen.findByText('Đưa vào')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Kho đến' })).not.toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    expect(apiPatch.mock.calls[0][1]).toMatchObject({ source_sub_kind: 1, to_warehouse_id: null, dest_warehouse_id: null })
   })
 })

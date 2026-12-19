@@ -15,6 +15,7 @@ import { ReasonConfirmDialog } from '@/shared/ui/reason-confirm-dialog'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { formatDate } from '@/shared/utils/format-date'
 import { DeliveryQcDialog } from '../components/delivery-qc-dialog'
+import { ReceiptCorrectDialog } from '../components/receipt-correct-dialog'
 import { ReceiptRecordDialog } from '../components/receipt-record-dialog'
 import { ReceivingItemCard } from '../components/receiving-item-card'
 import { RECEIVING_REASON_MAX } from '../config/receiving-options'
@@ -23,6 +24,11 @@ import { useStockWarehouses } from '../hooks/use-stock-catalog'
 import type { ReceivingDelivery, ReceivingItem, ReceivingPendingDelta, ReceivingReceipt } from '../types/receiving'
 import { canEditReceivedQty, findWarehouse } from '../utils/receipt-form'
 import { arrangeReceivingWarehouses } from '../utils/receiving-warehouses'
+
+/** Đơn vị ĐMH của lần giao chứa lần nhận (số ở *Các lần nhận* theo đơn vị này). */
+function findReceiptUnit(item: ReceivingItem, receipt: ReceivingReceipt): string {
+  return item.deliveries.find((d) => d.receipts.some((r) => r.doc_id === receipt.doc_id))?.po_unit ?? item.unit ?? ''
+}
 
 function parseId(raw: string | undefined): number | null {
   const id = Number(raw)
@@ -34,6 +40,7 @@ type DialogRequest =
   | { kind: 'record'; item: ReceivingItem; deliveryKey?: string }
   | { kind: 'qc'; delivery: ReceivingDelivery }
   | { kind: 'cancel'; receipt: ReceivingReceipt }
+  | { kind: 'correct'; receipt: ReceivingReceipt; unit: string }
   | { kind: 'skip'; pending: ReceivingPendingDelta }
 type OpenDialog = (DialogRequest & { seq: number }) | null
 
@@ -169,6 +176,7 @@ export function ReceivingDetailPage() {
             key={item.id}
             item={item}
             canSkip={canSkip}
+            canOpenDoc={can('stock_doc', 'read')}
             onRecord={(target, deliveryKey) => open({ kind: 'record', item: target, deliveryKey })}
             onEditQc={(delivery) => open({ kind: 'qc', delivery })}
             onDeleteDelivery={(delivery) =>
@@ -178,6 +186,7 @@ export function ReceivingDetailPage() {
               })
             }
             onCancelReceipt={(receipt) => open({ kind: 'cancel', receipt })}
+            onCorrectReceipt={(receipt) => open({ kind: 'correct', receipt, unit: findReceiptUnit(item, receipt) })}
             onSkipPending={(pending) => open({ kind: 'skip', pending })}
           />
         ))
@@ -226,6 +235,15 @@ export function ReceivingDetailPage() {
               close()
             })
           }
+        />
+      )}
+      {dialog?.kind === 'correct' && (
+        <ReceiptCorrectDialog
+          key={dialog.seq}
+          open
+          onOpenChange={(value) => !value && close()}
+          receipt={dialog.receipt}
+          unit={dialog.unit}
         />
       )}
       {dialog?.kind === 'skip' && (

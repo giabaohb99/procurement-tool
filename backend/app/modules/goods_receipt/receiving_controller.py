@@ -12,7 +12,7 @@ from app.core.database import get_db
 from app.core.response import error, success
 
 from . import receiving_service as service
-from .receiving_schema import DeliveryPatch, ReasonIn, ReceiptIn
+from .receiving_schema import CorrectIn, DeliveryPatch, ReasonIn, ReceiptIn
 from .receiving_serializer import serialize_detail
 
 router = APIRouter(prefix="/api/goods-receipt", tags=["goods-receipt"])
@@ -95,6 +95,23 @@ def cancel_receipt(doc_id: int, data: ReasonIn, db: Session = Depends(get_db), u
     return success(service.cancel_receipt(db, user, doc_id, data.reason), "Đã hủy lần nhận")
 
 
+@router.post("/receipts/{doc_id}/correct")
+def correct_receipt(doc_id: int, data: CorrectIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
+    """Sửa số nhận của một lần nhận: máy hủy phiếu nhập cũ rồi ghi lần nhận mới cùng lần giao, kho, ngày, hệ số; bắt buộc lý do.
+
+    Người dùng không phải tự hủy rồi ghi lại. ĐMH trừ số cũ, cộng số mới theo đúng đường hủy và ghi lần nhận. Mọi điều kiện ghi
+    được kiểm TRƯỚC khi hủy. 404: không phải lần nhận theo ĐMH. 400: phiếu chưa xác nhận hoặc đã hủy, phiếu nhiều dòng, số mới bằng
+    số cũ hoặc không dương, kho không được giao, cùng các lỗi của hủy và ghi lần nhận. Hủy xong mà ghi mới hỏng: 400 nói rõ lần cũ
+    đã hủy để ghi lại; hàm xác nhận chặn thì 400 `receipt_blocked` như ghi lần nhận. Vượt SL đặt: chỉ cảnh báo.
+    """
+    result = service.correct_receipt(db, user, doc_id, data.qty, data.reason)
+    if result.get("errors"):
+        return error(f"Đã hủy phiếu {result['cancelled_doc_no']}; phiếu mới {result['doc_no']} chưa xác nhận được: "
+                     f"{result['errors'][0]}", "receipt_blocked", 400, result)
+    notes = result["warnings"] + result["sync_errors"]
+    return success(result, "Đã sửa số nhận" + (". " + ". ".join(notes) if notes else ""))
+
+
 @router.patch("/deliveries/{delivery_id}")
 def update_delivery(delivery_id: int, data: DeliveryPatch, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
     """Sửa kết quả kiểm của lần giao; kho chưa bật sổ thì sửa cả số nhận, ngày nhận (gửi kèm `base` là số gốc lúc tải màn).
@@ -103,6 +120,16 @@ def update_delivery(delivery_id: int, data: DeliveryPatch, db: Session = Depends
     """
     result = service.update_delivery(db, user, delivery_id, data)
     return success(result, "Đã lưu" + (". " + ". ".join(result["warnings"]) if result["warnings"] else ""))
+
+
+@router.get("/deliveries/{delivery_id}/log")
+def get_delivery_log(delivery_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
+    """Nhật ký một lần giao: ai ghi lần nhận, ai hủy lần nhận, ai sửa kết quả kiểm (cũ → mới), ai bỏ qua phần chờ, lúc nào.
+
+    Quyền `goods_receipt.read`; lần giao phải thấy được như ở màn chi tiết ĐMH (thủ kho: lần giao thuộc kho mình), không thì 404.
+    Ra `{"items": [{id, at, by, message}]}`, mới nhất trước, tối đa 200 dòng. Câu không có giá.
+    """
+    return success(service.delivery_log(db, user, delivery_id))
 
 
 @router.delete("/deliveries/{delivery_id}")

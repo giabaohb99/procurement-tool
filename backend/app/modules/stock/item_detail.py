@@ -261,6 +261,21 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
     return out
 
 
+def _with_company_names(db: Session, rows: list[dict]) -> list[dict]:
+    """Ô kho con của màn 7 tách theo công ty (tồn tính riêng từng công ty, A1 19/12): thêm `company_name`, giữ thứ tự kho như
+    cũ, trong một kho con xếp theo tên công ty."""
+    from app.modules.company.model import Company
+
+    ids = {r["company_id"] for r in rows if r["company_id"]}
+    names = dict(db.query(Company.id, Company.name).filter(Company.id.in_(ids)).all()) if ids else {}
+    first: dict[tuple, int] = {}
+    for i, r in enumerate(rows):
+        first.setdefault((r["site_id"], r["sub_id"]), i)
+    for r in rows:
+        r["company_name"] = names.get(r["company_id"], "")
+    return sorted(rows, key=lambda r: (first[(r["site_id"], r["sub_id"])], r["company_name"], r["brand_name"]))
+
+
 def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
     db = viewer.db
     product = db.query(Product).filter(Product.code == product_code).first()
@@ -270,10 +285,11 @@ def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
     site_id = param_int(params, "site_id")
     site = load_site(db, site_id) if site_id is not None else None
     warehouse_ids = tree.sub_ids(site.id) if site is not None else None
-    subs = sub_rows(viewer, params, product_ids={product.id}, site_id=site.id if site is not None else None)
-    sub_out = [{k: r[k] for k in ("site_id", "site_name", "sub_id", "sub_name", "sub_kind", "site_kind", "brand_id",
-                                  "brand_name", "qty", "value", "last_in_date", "last_in_doc_id", "last_in_doc_code")}
-               for r in subs]
+    subs = sub_rows(viewer, params, product_ids={product.id}, site_id=site.id if site is not None else None, by_company=True)
+    sub_out = _with_company_names(db, [
+        {k: r[k] for k in ("site_id", "site_name", "sub_id", "sub_name", "sub_kind", "site_kind", "brand_id", "brand_name",
+                           "company_id", "qty", "value", "last_in_date", "last_in_doc_id", "last_in_doc_code")}
+        for r in subs])
     transit = transit_lines(viewer, tree, product.id, None, param_int(params, "company_id"), site.id if site is not None else None)
     period, moves, moves_total, moves_opening = _period_and_moves(viewer, product, tree, warehouse_ids, params)
     kpi = _kpi(viewer, product, site, params, tree)

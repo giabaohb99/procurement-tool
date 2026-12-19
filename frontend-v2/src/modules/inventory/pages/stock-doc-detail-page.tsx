@@ -23,6 +23,7 @@ import { toast } from 'sonner'
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { ApprovalActionDialog } from '@/modules/approval/components/approval-action-dialog'
+import { useApprovalAction } from '@/modules/approval/hooks/use-approvals'
 import { DocumentAttachmentsCard } from '@/modules/procurement/components/document-attachments-card'
 import { DocumentComments } from '@/modules/procurement/components/document-comments'
 import { AuditTimeline } from '@/shared/audit'
@@ -116,7 +117,17 @@ import {
 import { allowsPoPick } from '../utils/po-line-pick'
 import { isReceiptSite, pickReceiptWarehouses, relabelReceiptRoutes } from '../utils/receipt-route'
 import { readDocPrefill } from '../utils/stock-doc-prefill'
-import { buildWarehouseOptionLabeler, siteSubLabel, sortWarehousesBySite } from '../utils/warehouse-label'
+import { buildWarehouseOptionLabeler, siteSubLabel } from '../utils/warehouse-label'
+import {
+  binKindLabel,
+  buildSiteOptions,
+  effectiveSourceKind,
+  isDefectOrScrapKind,
+  isSameSiteReason,
+  siteHasBin,
+  siteValueOf,
+  sourceBinKinds,
+} from '../utils/doc-bin'
 import { buildCompanyOptions } from '../utils/company-options'
 
 /**
@@ -285,8 +296,10 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const busyRef = useRef(false)
   const [receiveOpen, setReceiveOpen] = useState(false)
   const [receiveErrors, setReceiveErrors] = useState<StockRuleIssue[]>([])
-  //  Hộp duyệt chung đang mở với thẻ nào (nút Duyệt / Từ chối trên màn phiếu); `null` = đóng.
-  const [approvalKind, setApprovalKind] = useState<'approve' | 'reject' | null>(null)
+  //  Hộp duyệt chung chỉ mở cho nút *Từ chối* (phải ghi lý do); `null` = đóng. Nút *Duyệt* duyệt luôn, không hộp
+  //  (A1 giao 19/12: trên phiếu đã có Từ chối, Hủy riêng; thêm một bước chọn chỉ thêm phiền). Luồng duyệt chưa có đường
+  //  hoàn tác nên thông báo không kèm nút hoàn tác.
+  const [approvalKind, setApprovalKind] = useState<'reject' | null>(null)
   const {
     save,
     remove,
@@ -299,6 +312,13 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     startReview,
   } = useStockDocMutations()
   const myTask = useStockDocTask(doc?.review?.my_task_id)
+  const approveTask = useApprovalAction(myTask?.instance_id ?? 0, 'stock_doc')
+  const approvingRef = useRef(false)
+  const handleApprove = () => {
+    if (!myTask || approvingRef.current) return          // chặn bấm đúp: `disabled` chưa kịp đổi giữa hai cú bấm
+    approvingRef.current = true
+    approveTask.mutate({ kind: 'approve', text: '' }, { onSettled: () => { approvingRef.current = false } })
+  }
 
   const status = doc?.status ?? STOCK_DOC_STATUS_CODE.DRAFT
   const isDraft = status === STOCK_DOC_STATUS_CODE.DRAFT
@@ -345,6 +365,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const { data: reasonsData } = useStockReasons(docType)
   const warehouses = useMemo(() => warehousesData?.items ?? [], [warehousesData])
   const warehouseNameById = useMemo(() => new Map(warehouses.map((w) => [w.id, w.name])), [warehouses])
+  //  bao-CR-810 plan 261219: loại nhập xuất quyết định ngăn đi / ngăn đến; một phiếu một ngăn.
+  const currentReason = (reasonsData?.items ?? []).find((r) => r.id === header.reason_id)
   //  Phiếu đã đưa hàng vào kho con Hủy (xét theo KHO NHẬN, không theo mã kiểu, phase-02 mục 11.5): hủy cần thêm quyền riêng
   //  `stock_scrap.cancel`; vai thủ kho không có nên không thấy nút. Máy chủ trả sẵn `cancel_needs_scrap` và `can_cancel` (đã
   //  xét quyền theo công ty của phiếu, rà hợp đồng N1); máy chủ cũ chưa trả thì tự suy từ loại kho nhận.
@@ -381,10 +403,23 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     const kind = id ? warehouses.find((w) => w.id === id)?.sub_kind : undefined
     return kind === SUB_KIND.DEFECT || kind === SUB_KIND.SCRAP
   }
+  const isReceipt = docType === STOCK_DOC_TYPE_CODE.RECEIPT
+  //  Plan 261219: ô Kho là kho vật lý nên đoán chuyển lỗi / hủy theo NGĂN của loại nhập xuất (và ô Lấy từ), không theo ô Kho.
+  const sameSiteReason = isSameSiteReason(currentReason, docType)
+  //  Phiếu đã lưu ở ngăn mà máy chủ chưa trả `warehouse_kind`: lấy loại ngăn từ danh mục kho để ô Lấy từ không lùi về Dùng được.
+  const savedBinKind = header.warehouse_id
+    ? warehouses.find((w) => w.id === header.warehouse_id && w.level === WAREHOUSE_LEVEL_CODE.SUB)?.sub_kind
+    : undefined
+  const sourceKind = isReceipt ? null : effectiveSourceKind(currentReason, header.source_sub_kind ?? savedBinKind ?? null)
+  const targetKind = currentReason?.to_sub_kind ?? null
   const defectTransfer =
     isTransferDoc(docType) &&
     (doc?.transfer_kind === TRANSFER_KIND_CODE.TO_DEFECT ||
-      (isDraft && (isDefectSub(header.warehouse_id) || isDefectSub(destinationId))))
+      (isDraft &&
+        (isDefectOrScrapKind(sourceKind) ||
+          isDefectOrScrapKind(targetKind) ||
+          isDefectSub(header.warehouse_id) ||
+          (!sameSiteReason && isDefectSub(destinationId)))))
   const noteMissing = defectTransfer && !header.note.trim()
   //  Góc người dùng (chạy lại 15/12): đưa hàng lỗi / hủy giữa hai kho con CÙNG kho vật lý là việc hằng ngày; nút *Lưu và xác nhận*
   //  gộp Lưu nháp, Xác nhận, Đồng ý thành một bấm. Có cảnh báo hay lỗi chặn thì vẫn mở hộp xác nhận như thường.
@@ -394,22 +429,26 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     canSaveDraft &&
     can('stock_doc', 'approve') &&
     defectTransfer &&
-    sameSite(header.warehouse_id, destinationId, warehouses)
+    (sameSiteReason || sameSite(header.warehouse_id, destinationId, warehouses))
   //  Chỉ kho bật sổ kho sản xuất, không phải kho tổng, đang dùng mới nhận phiếu (máy chủ cũng chặn lúc xác nhận).
   const ledgerWarehouses = warehouses.filter((w) => w.uses_stock_ledger && !w.is_group && w.is_active)
   //  N4: ghi *Kho vật lý › Kho con*; nhiều kho vật lý cùng có kho con *Hủy*, *Lỗi*, *Hàng DEGO* nên tên kho con đứng một mình
   //  không biết là kho nào.
-  const toOption = (w: Warehouse): SearchSelectOption => ({ value: String(w.id), label: warehouseOptionLabel(w), hint: w.code })
   //  bao-CR-810 plan 261216 mục 2.1: ô *Kho* của phiếu nhập chỉ có kho vật lý (và kho cũ chưa xếp ba cấp); máy tự xếp từng dòng
   //  vào kho con lúc xác nhận. Loại phiếu khác giữ ô kho con như cũ.
-  const isReceipt = docType === STOCK_DOC_TYPE_CODE.RECEIPT
-  const sourceCandidates = isReceipt ? pickReceiptWarehouses(warehouses) : ledgerWarehouses
-  const toSourceOption = (w: Warehouse): SearchSelectOption =>
-    isReceiptSite(w) ? { value: String(w.id), label: w.name, hint: `${w.code} · máy tự xếp vào kho con` } : toOption(w)
+  //  Plan 261219 (chủ dự án duyệt 19/12): MỌI loại phiếu chọn kho vật lý (và kho cũ chưa xếp ba cấp), chia nhóm theo loại kho;
+  //  máy chủ đặt ngăn theo loại nhập xuất. Phiếu đã lưu ở ngăn thì ô hiện kho vật lý chứa ngăn đó.
+  const sourceCandidates = pickReceiptWarehouses(warehouses)
   //  L11: ô *Kho* / *Kho giao* của thủ kho chỉ có kho mình; *Kho đến* giữ đủ để chuyển sang kho vật lý khác.
-  const sourceOptions: SearchSelectOption[] = sortWarehousesBySite(filterKeeperWarehouses(sourceCandidates, myWarehouseIds)).map(
-    toSourceOption,
-  )
+  const sourceOptions: SearchSelectOption[] = buildSiteOptions(filterKeeperWarehouses(sourceCandidates, myWarehouseIds))
+  const sourceSiteId = siteValueOf(header.warehouse_id, warehouses)
+  const sourceSiteName = sourceSiteId ? (warehouseNameById.get(sourceSiteId) ?? doc?.warehouse_site_name ?? '') : ''
+  const sourceBinChoices = sourceBinKinds(sourceSiteId, warehouses, docType)
+  const sourceKindFixed = currentReason?.from_sub_kind !== null && currentReason?.from_sub_kind !== undefined
+  const missingSourceBin =
+    !isReceipt && isDraft && sourceSiteId !== null && sourceKind !== null && isReceiptSite(warehouses.find((w) => w.id === sourceSiteId))
+      ? !siteHasBin(sourceSiteId, sourceKind, warehouses)
+      : false
   //  Phiếu nhập NHÁP đặt ở kho vật lý: ô tình trạng hai mục, cột chỉ xem *Loại mã* và *Vào kho con*, dòng gom *Máy sẽ xếp*.
   const receiptSite = header.warehouse_id ? warehouses.find((w) => w.id === header.warehouse_id) : undefined
   const routeBySite = isReceipt && isDraft && isReceiptSite(receiptSite)
@@ -427,10 +466,10 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const noKeeperWarehouse = Array.isArray(myWarehouseIds) && sourceOptions.length === 0
   //  Ô *Kho đến* (phase-02 mục 3.1, 5.4): kho vật lý khác (thủ kho kho đến chọn kho con lúc nhận) và kho con nhận được; không kho
   //  con Hủy, Giữ hộ, kho hệ thống. Vào Hủy đi đường *Chuyển hủy* (mục 11).
-  const destinationOptions: SearchSelectOption[] = sortWarehousesBySite(pickDestinationWarehouses(warehouses, header.warehouse_id)).map((w) =>
-    w.level === WAREHOUSE_LEVEL_CODE.SITE
-      ? { value: String(w.id), label: w.name, hint: `${w.code} · cả kho, thủ kho kho đến chọn kho con lúc nhận` }
-      : toOption(w),
+  //  Plan 261219: Kho đến chỉ còn kho vật lý khác (chuyển trong một kho đi bằng loại nhập xuất, ô Kho đến ẩn); bên nhận xếp
+  //  ngăn theo tình trạng dòng gửi.
+  const destinationOptions: SearchSelectOption[] = buildSiteOptions(
+    pickDestinationWarehouses(warehouses, header.warehouse_id).filter((w) => w.level === WAREHOUSE_LEVEL_CODE.SITE),
   )
   const companyOptions = buildCompanyOptions(companiesData?.items ?? [])
   const reasonOptions: SearchSelectOption[] = (reasonsData?.items ?? [])
@@ -458,9 +497,13 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const internalSale = INTERNAL_SALE_REASON_CODES.includes(reasonCode) || header.counter_company_id !== null
   //  Ô chọn *Theo ĐMH* (tài liệu Kho 03 mục 5.4): phiếu nháp *Nhập mua* / *Xuất trả nhà cung cấp*, người có quyền lập phiếu.
   const canPickPo = canSaveDraft && can('stock_doc', 'create') && allowsPoPick(reasonCode)
-  const twoSteps = isTransferDoc(docType) && isDraft && goesInTwoSteps(header.warehouse_id, destinationId, warehouses)
+  const twoSteps =
+    isTransferDoc(docType) && isDraft && !sameSiteReason && goesInTwoSteps(header.warehouse_id, destinationId, warehouses)
 
-  const stockByLine = useMemo(() => mapPreviewByLine(dirty ? null : preview, header.warehouse_id), [dirty, preview, header.warehouse_id])
+  const stockByLine = useMemo(
+    () => mapPreviewByLine(dirty ? null : preview, doc?.warehouse_id ?? header.warehouse_id),
+    [dirty, preview, doc?.warehouse_id, header.warehouse_id],
+  )
   const productCodeByLine = useMemo(
     () => new Map(lines.filter((l) => l.id).map((l) => [l.id as number, l.product_code])),
     [lines],
@@ -484,7 +527,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       toast.error('Chọn công ty và kho trước khi lưu phiếu')
       return null
     }
-    if (canSaveDraft && isTransferDoc(docType) && !destinationId) {
+    if (canSaveDraft && isTransferDoc(docType) && !sameSiteReason && !destinationId) {
       toast.error('Chọn kho đến trước khi lưu phiếu chuyển')
       return null
     }
@@ -493,7 +536,14 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       return null
     }
     try {
-      const saved = await save.mutateAsync({ id: doc?.id ?? null, payload: buildDocPayload(header, lines, !isDraft, !hideMoney) })
+      //  Chuyển trong một kho: không gửi kho đến, máy chủ đặt ngăn đến cùng kho vật lý (plan 261219 mục 4.1).
+      //  Gửi loại ngăn ĐANG HIỆN ở ô Lấy từ (kể cả khi lấy từ danh mục kho), không gửi giá trị trống để máy chủ tự đoán.
+      const withBin = { ...header, source_sub_kind: sourceKind }
+      const payloadHeader = sameSiteReason ? { ...withBin, to_warehouse_id: null, dest_warehouse_id: null } : withBin
+      const saved = await save.mutateAsync({
+        id: doc?.id ?? null,
+        payload: buildDocPayload(payloadHeader, lines, !isDraft, !hideMoney),
+      })
       queryClient.setQueryData(queryKeys.inventory.stockDoc(saved.id), saved)
       //  Nạp lại từ phiếu máy chủ trả: dòng mới nhận id (lần lưu sau là sửa, không thêm trùng), số quy đổi đúng như đã ghi.
       setHeader(headerFromDoc(saved))
@@ -752,7 +802,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       key: 'approve',
       primary: !canReceive,
       node: (
-        <Button type="button" onClick={() => setApprovalKind('approve')} disabled={busy}>
+        <Button type="button" onClick={handleApprove} disabled={busy || approveTask.isPending}>
           <ThumbsUp className="size-4" />
           Duyệt
         </Button>
@@ -975,14 +1025,14 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             >
               {fieldEditable('warehouse_id') ? (
                 <SearchSelect
-                  value={header.warehouse_id ? String(header.warehouse_id) : ''}
+                  value={sourceSiteId ? String(sourceSiteId) : ''}
                   onChange={(v) => {
                     const id = v ? Number(v) : null
                     const picked = warehouses.find((w) => w.id === id)
                     //  Kho gắn công ty thì điền sẵn công ty khi ô công ty còn trống.
                     patchHeader({ warehouse_id: id, company_id: header.company_id ?? picked?.company_id ?? null })
                   }}
-                  options={withCurrent(sourceOptions, header.warehouse_id, doc?.warehouse_name)}
+                  options={withCurrent(sourceOptions, sourceSiteId, sourceSiteName || doc?.warehouse_name)}
                   placeholder="Chọn kho"
                   ariaLabel="Kho"
                 />
@@ -991,7 +1041,42 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
                 <ReadOnlyValue>{siteSubLabel(doc?.warehouse_site_name, doc?.warehouse_name, doc?.warehouse_kind)}</ReadOnlyValue>
               )}
             </FieldBox>
-            {show('to_warehouse_id') && (
+            {!isReceipt && (
+              <FieldBox
+                label="Lấy từ"
+                hint={
+                  missingSourceBin
+                    ? `Kho ${sourceSiteName} chưa có ngăn ${binKindLabel(sourceKind)}; thêm ở Danh mục kho.`
+                    : isDraft && sourceKindFixed
+                      ? 'Theo loại nhập xuất. Mọi dòng của phiếu lấy từ ngăn này.'
+                      : undefined
+                }
+              >
+                {isDraft && canSaveDraft && !sourceKindFixed && sourceBinChoices.length > 0 ? (
+                  <SearchSelect
+                    value={sourceKind !== null ? String(sourceKind) : ''}
+                    onChange={(v) => patchHeader({ source_sub_kind: v ? Number(v) : null })}
+                    options={sourceBinChoices.map((kind) => ({ value: String(kind), label: binKindLabel(kind) }))}
+                    placeholder="Chọn ngăn"
+                    ariaLabel="Lấy từ"
+                  />
+                ) : (
+                  <ReadOnlyValue>
+                    {binKindLabel(isDraft ? sourceKind : (doc?.warehouse_kind ?? sourceKind)) || '-'}
+                    {sourceSiteName ? ` · ${sourceSiteName}` : ''}
+                  </ReadOnlyValue>
+                )}
+              </FieldBox>
+            )}
+            {show('to_warehouse_id') && sameSiteReason && (
+              <FieldBox label="Đưa vào" hint="Cùng kho vật lý, theo loại nhập xuất.">
+                <ReadOnlyValue>
+                  {binKindLabel(targetKind)}
+                  {sourceSiteName ? ` · ${sourceSiteName}` : ''}
+                </ReadOnlyValue>
+              </FieldBox>
+            )}
+            {show('to_warehouse_id') && !sameSiteReason && (
               <FieldBox
                 label="Kho đến"
                 required={canSaveDraft}

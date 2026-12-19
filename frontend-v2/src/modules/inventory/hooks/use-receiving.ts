@@ -36,6 +36,18 @@ export function useReceivingPo(id: number | null) {
 }
 
 /**
+ * Nhật ký một lần giao: ai ghi nhận, hủy lần nhận, sửa kết quả kiểm, lúc nào. Chỉ gọi khi người dùng mở mục *Nhật ký*
+ * (`enabled`); khóa nằm dưới `receivingAll` nên ghi, hủy, sửa xong tự nạp lại.
+ */
+export function useReceivingDeliveryLog(deliveryId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.inventory.receivingDeliveryLog(deliveryId),
+    queryFn: () => receivingApi.deliveryLog(deliveryId),
+    enabled: enabled && deliveryId > 0,
+  })
+}
+
+/**
  * Mọi thao tác ghi của màn thủ kho. Ghi, hủy lần nhận đổi cả tồn sổ kho và số nhận trên ĐMH nên dọn cụm nhận hàng, phiếu
  * kho và tồn; mọi thao tác đều đổi lần giao của ĐMH nên dọn luôn cụm thu mua (màn chi tiết ĐMH đang mở khỏi hiện số cũ
  * rồi lưu đè — lượt rà bao-CR-810).
@@ -63,6 +75,12 @@ export function useReceivingMutations() {
     mutationFn: ({ docId, reason }: { docId: number; reason: string }) => receivingApi.cancelReceipt(docId, reason),
     onSuccess: () => void refreshAll(),
   })
+  //  Sửa số nhận: hủy lần cũ rồi ghi lần mới ở máy chủ. Hủy xong mà ghi hỏng thì lần cũ đã mất: lỗi cũng phải nạp lại.
+  const correct = useMutation({
+    mutationFn: ({ docId, qty, reason }: { docId: number; qty: number; reason: string }) =>
+      receivingApi.correctReceipt(docId, qty, reason),
+    onSettled: () => void refreshAll(),
+  })
   const updateDelivery = useMutation({
     mutationFn: ({ deliveryId, payload }: { deliveryId: number; payload: DeliveryPatchInput }) =>
       receivingApi.updateDelivery(deliveryId, payload),
@@ -80,5 +98,5 @@ export function useReceivingMutations() {
     mutationFn: ({ rowId, reason }: { rowId: number; reason: string }) => receivingApi.skipDelta(rowId, reason),
     onSuccess: () => void refreshAll(),
   })
-  return { record, cancel, updateDelivery, removeDelivery, retrySync, skipDelta }
+  return { record, cancel, correct, updateDelivery, removeDelivery, retrySync, skipDelta }
 }
