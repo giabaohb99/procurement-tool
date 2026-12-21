@@ -114,6 +114,27 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-sua-loi-demo-phieu-kho-nhan-hang-2112 | Kho: sửa bốn lỗi từ lượt chạy thử demo (phiếu kho, ô chọn mã hàng, nhận hàng theo ĐMH)
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Bốn lỗi Agent 4 bắt khi chạy thử kịch bản demo trên dev, A1 giao. (1a) Ô **Chứng từ gốc** ở màn chi tiết phiếu có dấu * khi loại
+nhập xuất có cờ `needs_source` (đọc từ danh mục loại, không viết tay). (1b) Hộp **Chưa xác nhận được phiếu** của phiếu có cột
+**Thực xuất** còn hiện nút **Đồng ý xác nhận**: nay có lỗi chặn thì chỉ còn nút **Đóng**, bảng Thực xuất chỉ xem; chỉ có cảnh báo
+mới đồng ý được. (2) Ô chọn mã hàng ở phiếu kho: máy chủ lỗi (502 lúc dev khởi động lại) thì có nút **Thử lại**; gõ vào ô tìm lúc
+đang lỗi gọi lại ngay kể cả gõ lại đúng chữ cũ; không bày danh sách cũ khi đang lỗi. Bộ thử lại chung (hai lần cho lỗi 5xx) giữ
+nguyên; lượt lỗi không có dữ liệu nên luôn được gọi lại khi đổi chữ tìm. (3) Nhận hàng theo ĐMH: đơn ghi kho không chọn được (chưa
+phải kho vật lý) thì ô **Kho nhận** để trống kèm câu *ĐMH ghi kho X, chưa phải kho vật lý; chọn kho nhận thật*, không tự chọn kho
+đầu danh sách; dòng chưa nhận lần nào lấy kho của lần nhận gần nhất của cả đơn; đổi lần giao không xóa kho đã chọn. HDSD Kho 09
+và seed_help_kho.py ghi theo. Mục 1c (ô Khoản mục chi phí theo cờ của loại) đang chờ A1 chốt cách đặt cờ.
+Mã nguồn: frontend-v2/src/modules/inventory (pages/stock-doc-detail-page.tsx, components/stock-confirm-dialog.tsx,
+components/stock-product-picker.tsx, components/receipt-record-dialog.tsx, utils/receipt-form.ts, pages/receiving-detail-page.tsx);
+doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md, backend/scripts/seed_help_kho.py.
+Kiểm: vitest stock-doc-detail-page (dấu * theo cờ, G19 bị chặn không còn nút đồng ý), stock-confirm-dialog, stock-product-picker
+(bài mới: Thử lại, gõ lại chữ cũ), receipt-record-dialog và receipt-form (kho để trống, câu nhắc, kho của cả đơn); tsc, eslint.
+
 ## bao-CR-810-lo-han-dung-so-seri-thiet-ke-03 | Kho: thiết kế lô, hạn dùng, seri bản 0.3 theo chủ dự án
 - status: xong
 - date: 2026-12-21

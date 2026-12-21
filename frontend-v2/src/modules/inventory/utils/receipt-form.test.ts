@@ -10,6 +10,7 @@ import {
   defaultQtyOf,
   defaultReceiptTarget,
   defaultWarehouseCode,
+  lastPoReceiptWarehouseCode,
   lastReceiptWarehouseCode,
   findDefectSibling,
   findWarehouse,
@@ -365,10 +366,34 @@ describe('defaultReceiptTarget', () => {
     expect(defaultReceiptTarget(it7, it7.deliveries[0], [SITE])).toEqual({ warehouseCode: 'DCT', condition: 1 })
   })
 
-  it('falls back to the first non-defect option with a normal condition when no code matches', () => {
+  //  Demo dev 21/12: ĐMH ghi *Kho nhà máy Dego Organic* (không phải kho vật lý) thì ô tự chọn kho đầu danh sách (ADU).
+  it('leaves the warehouse empty and names the PO warehouse when the PO points to a warehouse that cannot be picked', () => {
+    const it7 = item({ warehouse_code: 'KHAC', deliveries: [delivery({ effective_warehouse_code: 'KHAC', effective_warehouse_name: 'Kho nhà máy' })] })
+    expect(defaultReceiptTarget(it7, it7.deliveries[0], [SITE])).toEqual({ warehouseCode: '', condition: 1, unmatchedName: 'Kho nhà máy' })
+    expect(defaultReceiptTarget(it7, null, [])).toEqual({ warehouseCode: '', condition: 1, unmatchedName: 'KHAC' })
+  })
+
+  it('fills the warehouse chosen last time for another line of the same PO', () => {
     const it7 = item({ warehouse_code: 'KHAC', deliveries: [delivery({ effective_warehouse_code: 'KHAC' })] })
+    expect(defaultReceiptTarget(it7, it7.deliveries[0], [SITE], 'DCT-NL')).toEqual({ warehouseCode: 'DCT', condition: 1 })
+    //  Kho của chính dòng ĐMH (chọn được) vẫn đứng trước kho của dòng khác.
+    expect(defaultReceiptTarget(item({ warehouse_code: 'GCBD', deliveries: [] }), null, WAREHOUSES, 'KHOHN').warehouseCode).toBe('GCBD')
+  })
+
+  it('keeps the first non-defect option only when the PO names no warehouse at all', () => {
+    const it7 = item({ warehouse_code: null, deliveries: [delivery({ effective_warehouse_code: '' })] })
     expect(defaultReceiptTarget(it7, it7.deliveries[0], [SITE])).toEqual({ warehouseCode: 'DCT', condition: 1 })
-    expect(defaultReceiptTarget(it7, null, [])).toEqual({ warehouseCode: '', condition: 1 })
+  })
+})
+
+describe('lastPoReceiptWarehouseCode', () => {
+  it('takes the latest receipt across every line of the PO, skipping cancelled ones', () => {
+    const lineA = item({ deliveries: [delivery({ id: 1, receipts: [receipt('GCBD', '2026-12-10', 5)] })] })
+    const lineB = item({
+      deliveries: [delivery({ id: 2, receipts: [receipt('KHOHN', '2026-12-12', 6), receipt('X', '2026-12-13', 7, STOCK_DOC_STATUS_CODE.CANCELLED)] })],
+    })
+    expect(lastPoReceiptWarehouseCode([lineA, lineB])).toBe('KHOHN')
+    expect(lastPoReceiptWarehouseCode([item({ deliveries: [] })])).toBeNull()
   })
 })
 

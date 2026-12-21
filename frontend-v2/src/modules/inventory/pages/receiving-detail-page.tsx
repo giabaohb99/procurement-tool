@@ -23,7 +23,7 @@ import { RECEIVING_REASON_MAX } from '../config/receiving-options'
 import { useReceivingFilterOptions, useReceivingMutations, useReceivingPo } from '../hooks/use-receiving'
 import { useStockWarehouses } from '../hooks/use-stock-catalog'
 import type { ReceivingDelivery, ReceivingItem, ReceivingPendingDelta, ReceivingReceipt } from '../types/receiving'
-import { canEditReceivedQty, findWarehouse } from '../utils/receipt-form'
+import { canEditReceivedQty, findWarehouse, lastPoReceiptWarehouseCode } from '../utils/receipt-form'
 import { arrangeReceivingWarehouses } from '../utils/receiving-warehouses'
 
 /** Đơn vị ĐMH của lần giao chứa lần nhận (số ở *Các lần nhận* theo đơn vị này). */
@@ -205,6 +205,7 @@ export function ReceivingDetailPage() {
           warehouses={arrangeReceivingWarehouses(po.my_warehouses, catalogue?.items)}
           companyId={po.company_id ?? null}
           initialDeliveryKey={dialog.deliveryKey}
+          poLastWarehouseCode={lastPoReceiptWarehouseCode(po.items)}
         />
       )}
       {dialog?.kind === 'qc' && (

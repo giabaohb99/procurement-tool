@@ -73,7 +73,8 @@ def _reason_out(r: StockReason) -> dict:
     return {
         "id": r.id, "code": r.code, "name": r.name, "doc_type": r.doc_type,
         "doc_type_label": _DOC_TYPE_LABELS.get(int(r.doc_type), ""), "report_group": r.report_group,
-        "is_loss": r.is_loss, "is_zero_cost": r.is_zero_cost, "needs_source": r.needs_source, "is_system": r.is_system,
+        "is_loss": r.is_loss, "is_zero_cost": r.is_zero_cost, "needs_source": r.needs_source,
+        "needs_cost_note": bool(r.needs_cost_note), "is_system": r.is_system,
         "is_active": r.is_active, "sort_order": r.sort_order, "description": r.description,
         "from_sub_kind": r.from_sub_kind, "to_sub_kind": r.to_sub_kind,
         #  Loại máy gọi đích danh: ngăn chỉ xem ở màn (A1 chốt 19/12, phương án B).
@@ -91,8 +92,9 @@ class ReasonPatchIn(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)] | None = None
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)] | None = None
     is_active: bool | None = None
+    needs_cost_note: bool | None = None
 
-    @field_validator("name", "is_active")
+    @field_validator("name", "is_active", "needs_cost_note")
     @classmethod
     def _not_null(cls, value):
         if value is None:
@@ -115,8 +117,9 @@ def update_stock_reason(reason_id: int, data: ReasonPatchIn, db: Session = Depen
 
     Quyền `warehouse.write` (cùng khóa Danh mục kho). Nhận `from_sub_kind`, `to_sub_kind` (1..5 theo `SubWarehouseKind` hoặc null),
     `name` (bỏ khoảng trắng hai đầu, không rỗng, tối đa 100, không trùng tên loại khác), `description` (tối đa 255), `is_active`
-    (ngừng dùng / dùng lại; không xóa thật). Mã, loại phiếu và các cờ không sửa ở đây (ô lạ: 422). 404: không có loại.
-    400: loại hệ thống máy gọi đích danh (`bins_locked`, danh sách `reason_seed.BIN_LOCKED_REASONS`) — mọi thay đổi; tên trùng;
+    (ngừng dùng / dùng lại; không xóa thật), `needs_cost_note` (*Hỏi khoản mục chi phí*: phiếu hiện ô Khoản mục chi phí; sửa được
+    cả ở loại `bins_locked` vì mã không gọi cờ này). Mã, loại phiếu và các cờ khác không sửa ở đây (ô lạ: 422). 404: không có loại.
+    400: loại hệ thống máy gọi đích danh (`bins_locked`, danh sách `reason_seed.BIN_LOCKED_REASONS`) — mọi ô trừ `needs_cost_note`; tên trùng;
     loại phiếu nhập có ngăn đi; ngăn đến ở loại không phải phiếu chuyển; ngăn đi trùng ngăn đến. Đổi ngăn chỉ áp cho lần lưu phiếu
     sau, phiếu đã lưu giữ nguyên. Loại ngừng dùng thì ô chọn khi lập phiếu tự ẩn và `rules.py` chặn phiếu mới dùng nó.
     Ghi một dòng nhật ký thao tác liệt kê từng ô đổi.
@@ -124,9 +127,9 @@ def update_stock_reason(reason_id: int, data: ReasonPatchIn, db: Session = Depen
     reason = db.query(StockReason).filter(StockReason.id == reason_id).first()
     if reason is None:
         raise HTTPException(404, "Không tìm thấy loại nhập xuất")
-    if reason.code in BIN_LOCKED_REASONS:
-        raise HTTPException(400, "Loại hệ thống, không sửa ở đây; cần đổi thì báo quản trị hệ thống.")
     values = data.model_dump(exclude_unset=True)
+    if reason.code in BIN_LOCKED_REASONS and set(values) - {"needs_cost_note"}:
+        raise HTTPException(400, "Loại hệ thống, không sửa ở đây; cần đổi thì báo quản trị hệ thống.")
     new_from = values.get("from_sub_kind", reason.from_sub_kind)
     new_to = values.get("to_sub_kind", reason.to_sub_kind)
     if "from_sub_kind" in values or "to_sub_kind" in values:
@@ -154,9 +157,13 @@ def update_stock_reason(reason_id: int, data: ReasonPatchIn, db: Session = Depen
         changes.append(f"mô tả {_text_label(reason.description)} → {_text_label(new_desc)}")
     if bool(new_active) != bool(reason.is_active):
         changes.append("dùng lại" if new_active else "ngừng dùng")
+    new_cost_note = bool(values.get("needs_cost_note", reason.needs_cost_note))
+    if new_cost_note != bool(reason.needs_cost_note):
+        changes.append("bật hỏi khoản mục chi phí" if new_cost_note else "tắt hỏi khoản mục chi phí")
     if changes:
         reason.from_sub_kind, reason.to_sub_kind = new_from, new_to
         reason.name, reason.description, reason.is_active = new_name, new_desc, bool(new_active)
+        reason.needs_cost_note = new_cost_note
         reason.updated_by = user.id
         db.commit()
         record(db, user.id, "stock_reason", reason.id, "update", f"Sửa {reason.code}: " + ", ".join(changes),

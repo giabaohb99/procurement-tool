@@ -648,8 +648,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       if (!doc) return
       try {
         //  Người dùng đã đọc cảnh báo trong hộp (từ lần xem trước) nên gửi `acknowledged: true`: máy chủ chỉ còn trả lỗi
-        //  chặn (400, bắt ở dưới) hoặc xác nhận xong. Ô Thực xuất đã sửa đi kèm MỌI lần bấm (G19): bấm lại sau khi bị
-        //  chặn vẫn gửi đủ số đang hiện trong hộp, không rơi về số trên phiếu.
+        //  chặn (400, bắt ở dưới) hoặc xác nhận xong. Ô Thực xuất đã sửa đi kèm lần bấm (G19). Bị chặn thì hộp không còn nút
+        //  đồng ý (demo dev 21/12): người dùng đóng hộp, sửa phiếu rồi xác nhận lại.
         const result = await confirmMutation.mutateAsync({ id: doc.id, acknowledged: true, lines: actualLines })
         setConfirmOpen(false)
         onConfirmHandoff(null)
@@ -1174,7 +1174,16 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
               />
             </FieldBox>
             {show('source_code') && (
-              <TextField label="Chứng từ gốc" field="source_code" maxLength={50} header={header} editable={fieldEditable('source_code')} onChange={patchHeader} />
+              //  Luật 11: loại nhập xuất có cờ `needs_source` (danh mục loại, không viết tay) thì thiếu chứng từ gốc không xác nhận được.
+              <TextField
+                label="Chứng từ gốc"
+                field="source_code"
+                maxLength={50}
+                header={header}
+                editable={fieldEditable('source_code')}
+                onChange={patchHeader}
+                required={canSaveDraft && !!currentReason?.needs_source}
+              />
             )}
             {show('invoice_no') && (
               <TextField label="Số hóa đơn" field="invoice_no" maxLength={255} header={header} editable={fieldEditable('invoice_no')} onChange={patchHeader} />
