@@ -180,6 +180,17 @@ cấp của đơn, gõ trùng thì điền sẵn hai ngày, gõ ngày khác ngà
 | G1a | Hộp hỏi `/lots` một lần, không gửi `q`, trần 50 lô xếp hạn gần trước. Mã có hơn 50 lô của cùng nhà cung cấp thì các lô hạn xa (thường là lô vừa nhận gần đây, đúng lô hay giao bù) bị cắt: không gợi ý, không nhắc *giữ ngày cũ*, quay lại đúng lỗi G1 | Danh sách trả đủ 50 lô thì hỏi thêm một lần theo số lô đang gõ (`q`, chờ người dùng ngừng gõ) và so trùng trên kết quả đó | Không: dữ liệu lô mới bắt đầu, chưa mã nào gần 50 lô |
 | G1b | Lô do người khác tạo mà chưa có dòng sổ (vd tạo ở phiếu nháp) không hiện trong `/lots` (luật *lô có dòng sổ hoặc do mình tạo*), nhưng `ensure_lots` vẫn tìm thấy và giữ ngày cũ của lô đó | Để vậy: ca hiếm, luật hiện lô là chủ ý (không lộ lô người khác đang nháp) | Không |
 
+**Rà G1a (26ae01959, Agent 2, chỉ giao diện):** danh sách gợi ý đủ 50 lô thì hỏi thêm `/lots?q=` theo số lô vừa gõ (chờ 300 ms),
+gộp bỏ trùng theo id, lô về muộn thì điền ngày cho dòng đang trùng mà còn trống ngày (một lần). **ĐẠT.** Chưa đủ 50 thì không hỏi
+thêm; `fillFromLots` không ghi đè ngày người dùng đã gõ và không chạy lặp (dòng đã mang `filledFrom` thì bỏ qua). Kiểm: typecheck 0,
+eslint các tệp sửa 0, vitest `receipt-lots` + `receipt-record-dialog` 41 đạt.
+
+| # | Điểm | Đề nghị | Trước demo |
+|---|---|---|---|
+| G1c | Chỉ hỏi thêm theo dòng vừa gõ. Gõ sang dòng 2 thì lô hỏi thêm của dòng 1 rơi khỏi danh sách: ngày đã điền giữ nguyên, nhưng câu nhắc *máy giữ ngày cũ* của dòng 1 không còn nếu người dùng gõ khác ngày | Gộp kết quả hỏi thêm theo mọi số lô đang có trên bảng, hoặc giữ lô đã khớp trong `filledFrom` để so | Không: chỉ khi mã có trên 50 lô |
+| G1d | `q` của máy chủ là *chứa chuỗi* (`LIKE`), vẫn trần 50, xếp theo hạn. Gõ `A1` với mã có trên 50 lô chứa `A1` (A10, A11, ... A199) thì lô `A1` vẫn có thể bị cắt | Máy chủ xếp lô trùng đúng số đang gõ lên đầu khi có `q` | Không |
+
+
 ## 8. Cụm C: tồn theo hạn, KB05, giá dòng đếm lô lạ, nạp tồn đầu kỳ
 
 Rà commit 1aa3da41f của Agent 5: `/api/stock/balances` trả `exp_date`, `order=expiry`; KB05 hai lọc *Chưa có hạn dùng*, *Gồm
