@@ -132,6 +132,16 @@ pages/stock-doc-detail-page.tsx, components/site-keepers-field.tsx, utils/site-k
 Kiểm: vitest stock-brand, site-keepers, stock-doc-detail-page (ca mới: tên máy chủ trả và thương hiệu đã xóa, không có `#số`),
 stock-doc-line-*; pytest test_soat_bao_cao_kho_cr810.py 7 ca (ca mới: bộ lọc trỏ thương hiệu đã xóa); tsc, eslint 0 lỗi.
 
+## bao-CR-810-lo-han-dung-so-seri-thiet-ke | Kho: thiết kế lô, hạn dùng và số seri
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Viết thiết kế (chưa lập trình) cho lô, hạn dùng và số seri trong Kho, phần chủ dự án chốt làm đầu tiên trong nhóm chức năng còn thiếu. Tài liệu đi từ góc người dùng: nhận hàng ĐMH có khối Lô (số lô, ngày sản xuất, hạn dùng tự tính từ số ngày hạn dùng của mã), trống số lô thì máy đặt lô theo ngày; xuất không chọn lô thì máy tách theo hạn gần trước; seri nhập bằng dán danh sách, quét mã vạch hoặc dải số, tra được đang ở đâu và đã xuất cho ai; mã không quản lô không bị hỏi thêm. Có luật (chặn chỉ khi một seri ở hai nơi), hai bảng seri mới, đường API, chỗ đụng mã nguồn, kế hoạch hai đợt L1 / L2, việc để sau và ba câu có mặc định. Chờ A1 cho agent khác rà so với mã nguồn.
+Mã nguồn: doc/erp/kho/tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md, doc/erp/kho/plans/261221-lo-han-dung-so-seri/plan.md, doc/erp/kho/README.md
+Kiểm: kiem_tai_lieu 0 lỗi mới
+
 ## bao-CR-810-ton-truoc-sau-phieu-da-xac-nhan | Kho: tồn trước, tồn sau của phiếu kho đã xác nhận tính từ sổ kho
 - status: xong
 - date: 2026-12-21

@@ -119,7 +119,7 @@ function FilterControl({ spec, value, onChange }: FilterControlProps) {
           value={value}
           onChange={onChange}
           options={STOCK_CONDITION.map((o) => ({ value: o.value, label: o.label }))}
-          allLabel="Mọi tình trạng"
+          allLabel="Mọi tình trạng hàng"
         />
       )
     case 'doc_type':
