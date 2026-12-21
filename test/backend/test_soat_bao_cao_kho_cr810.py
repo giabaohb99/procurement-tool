@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
 from kho_factory import CHECKER, days_ago, make_doc, post, receipt
-from test_bao_cao_kho_cum_d_cr810 import _report, env  # noqa: F401 — fixture `env` dùng chung
+from test_bao_cao_kho_cum_d_cr810 import _bal, _report, env  # noqa: F401 — fixture `env` dùng chung
 
 D = Decimal
 
@@ -116,13 +116,19 @@ def test_xuat_excel_kb16_khong_cong_hai_lan_dong_kho_tong(env, client_as):
     assert all(sheet.cell(r, 1).value != "Tổng" for r in range(head, sheet.max_row + 1))
 
 
-def test_xuat_excel_kb14_giu_bang_phang_de_nap_misa(env, client_as):
+def test_xuat_excel_kb14_co_khoi_dau_tep_va_dong_tong(env, client_as):
+    """KB14 như mọi mẫu: khối đầu tệp + dòng Tổng (chủ dự án chốt chưa cần nạp thẳng tệp vào Misa, 21/12/2026)."""
     receipt(env, "100", "1000", warehouse_id=env.nm_subs["NM1"].id, doc_date=days_ago(3))
     sheet = _sheet(client_as(env.viewer).get("/api/stock/reports/KB14/export",
                                              params={"date_from": str(days_ago(10))}))
-    assert sheet.freeze_panes == "A2" and sheet.auto_filter.ref.startswith("A1:")
-    assert all(sheet.cell(r, 1).value != "Tổng" for r in range(1, sheet.max_row + 1))
-    assert not str(sheet.cell(1, 1).value).startswith("KB14")
+    assert str(sheet.cell(1, 1).value).startswith("KB14")
+    head = _head_row(sheet)
+    assert head > 1 and sheet.auto_filter.ref.startswith(f"A{head}:")
+    labels = [sheet.cell(head, c).value for c in range(1, sheet.max_column + 1)]
+    total = [r for r in range(head + 1, sheet.max_row + 1) if "Tổng" in [sheet.cell(r, c).value for c in range(1, 4)]]
+    assert len(total) == 1
+    qty_col = labels.index("Số lượng") + 1
+    assert sheet.cell(total[0], qty_col).value == 100
 
 
 def test_xlsx_response_mac_dinh_giu_nguyen_tep_cu():
@@ -147,3 +153,103 @@ def test_xlsx_response_mac_dinh_giu_nguyen_tep_cu():
     assert sheet.cell(2, 1).data_type == "s"                      # chữ bộ lọc không chạy như công thức
     assert (sheet.cell(7, 1).value, sheet.cell(7, 2).value) == ("Tổng", 101.5)
     assert sheet.cell(5, 2).number_format == "#,##0" and sheet.cell(6, 2).number_format == "#,##0.###"
+
+
+#  Cụm 3 bộ lọc (biên bản mục 3 cột 3): mỗi mẫu có thêm ô lọc người dùng cần.
+
+def test_cum3_moi_mau_co_o_loc_da_hen(env, client_as):
+    items = {r["code"]: r for r in client_as(env.viewer).get("/api/stock/reports").json()["data"]["items"]}
+    keys = {code: {f["key"] for f in r["filters"]} for code, r in items.items()}
+    wanted = {"KB02": {"item_group"}, "KB05": {"item_group"}, "KB06": {"brand_id", "product_id"},
+              "KB07": {"company_id", "item_role"}, "KB08": {"company_id"}, "KB12": {"company_id", "supplier_id"},
+              "KB14": {"reason_id"}, "KB15": {"brand_id"}, "KB16": {"date_to", "warehouse_id"}}
+    assert {code: need - keys[code] for code, need in wanted.items() if need - keys[code]} == {}
+    kb16 = {f["key"]: f for f in items["KB16"]["filters"]}
+    assert (kb16["date_to"]["label"], kb16["warehouse_id"]["type"]) == ("Tính đến ngày", "warehouse_group")
+    assert not any(f["type"] == "date_from" for f in items["KB16"]["filters"])
+    kb13 = items["KB13"]["filters"][0]
+    assert kb13["label"] == "Kho vật lý hoặc Kho tổng"
+
+
+def test_cum3_kb14_loc_loai_nhap_xuat_kb15_loc_thuong_hieu(env, client_as):
+    nm1 = env.nm_subs["NM1"]
+    receipt(env, "10", "1000", warehouse_id=nm1.id, doc_date=days_ago(3))
+    receipt(env, "5", "1000", reason="NHAP_DU", warehouse_id=nm1.id, doc_date=days_ago(3))
+    client = client_as(env.viewer)
+    period = {"date_from": str(days_ago(10))}
+    every = _report(client, "KB14", **period)["items"]
+    only = _report(client, "KB14", reason_id=env.reasons["NHAP_DU"], **period)["items"]
+    assert len(every) == 2 and [D(str(r["qty"])) for r in only] == [D("5")]
+    _bal(env, env.nm_subs["NML"], "4", "400", condition=2)                              # hàng IDA ở ngăn Lỗi
+    kb15 = _report(client, "KB15", brand_id=env.ida.id)
+    assert len(kb15["items"]) == 1
+    #  Bỏ cột *Loại ngăn* (trùng chữ với *Ngăn*); ô lọc Ngăn hai giá trị Lỗi / Chờ hủy.
+    labels = [c["label"] for c in kb15["columns"]]
+    assert "Loại ngăn" not in labels and labels[:2] == ["Kho vật lý", "Ngăn"] and kb15["items"][0]["sub_name"] == "Lỗi"
+    sheet = _sheet(client.get("/api/stock/reports/KB15/export"))
+    assert "Loại ngăn" not in [sheet.cell(_head_row(sheet), c).value for c in range(1, sheet.max_column + 1)]
+    catalog = {r["code"]: r for r in client.get("/api/stock/reports").json()["data"]["items"]}
+    spec = next(f for f in catalog["KB15"]["filters"] if f["key"] == "sub_kind")
+    assert (spec["label"], [o["label"] for o in spec["options"]]) == ("Ngăn", ["Lỗi", "Chờ hủy"])
+    assert _report(client, "KB15", brand_id=env.aba.id)["items"] == []
+
+
+def _kb16(client, **params):
+    data = _report(client, "KB16", **params)
+    return {r["site_name"]: (D(str(r["usable_value"])), D(str(r["scrap_value"]))) for r in data["items"]}, data
+
+
+def test_cum3_kb16_tinh_den_ngay_truoc_va_sau_phieu_lui_ngay(env, client_as):
+    """Giá trị hôm nay trừ biến động sau ngày chọn. Phiếu ngày 15 ngày trước xác nhận SAU phiếu ngày 5 ngày trước (lùi ngày):
+    chọn ngày trước phiếu đó thì không có, chọn ngày sau thì có."""
+    nm1, tm1 = env.nm_subs["NM1"], env.tm_subs["TM1"]
+    receipt(env, "100", "1000", warehouse_id=nm1.id, doc_date=days_ago(20))
+    receipt(env, "50", "1000", warehouse_id=tm1.id, doc_date=days_ago(5))
+    receipt(env, "10", "1000", warehouse_id=nm1.id, doc_date=days_ago(15))            # lùi ngày
+    scrap = make_doc(env, 3, "CHUYEN_HUY", [{"qty": "30"}], warehouse_id=nm1.id, to_warehouse_id=env.nm_subs["NMH"].id,
+                     note="Hàng hỏng", doc_date=days_ago(3))
+    assert post(env, scrap).posted
+    client = client_as(env.viewer)
+    today, data = _kb16(client)
+    assert today == {"Nhà máy thử": (D("80000"), D("30000")), "Kho thương mại": (D("50000"), D("0")),
+                     "Kho tổng": (D("130000"), D("30000"))}
+    assert not any("tính đến hết ngày" in n for n in data["notes"])
+    assert _kb16(client, date_to=str(days_ago(0)))[0] == today
+    before, data = _kb16(client, date_to=str(days_ago(17)))
+    assert before == {"Nhà máy thử": (D("100000"), D("0")), "Kho tổng": (D("100000"), D("0"))}
+    assert any("tính đến hết ngày" in n for n in data["notes"])
+    after, _ = _kb16(client, date_to=str(days_ago(10)))
+    assert after == {"Nhà máy thử": (D("110000"), D("0")), "Kho tổng": (D("110000"), D("0"))}
+    assert _kb16(client, date_to=str(days_ago(4)))[0]["Kho tổng"] == (D("160000"), D("0"))
+    #  Ô Kho vật lý: chỉ kho đó và dòng Kho tổng cộng đúng kho đó.
+    only_tm, _ = _kb16(client, warehouse_id=env.tm.id)
+    assert only_tm == {"Kho thương mại": (D("50000"), D("0")), "Kho tổng": (D("50000"), D("0"))}
+    assert _kb16(client, warehouse_id=env.tm.id, date_to=str(days_ago(10)))[0] == {"Kho tổng": (D("0"), D("0"))}
+
+
+def test_cum3_kb16_tinh_den_ngay_mot_truy_van_so_kho(env, client_as):
+    """A1: tính lùi từ sổ kho bằng MỘT truy vấn, không truy vấn từng kho."""
+    from sqlalchemy import event
+
+    for sub in (env.nm_subs["NM1"], env.tm_subs["TM1"]):
+        receipt(env, "10", "1000", warehouse_id=sub.id, doc_date=days_ago(2))
+    seen = []
+    engine = env.db.get_bind()
+
+    def count(conn, cursor, statement, *args):
+        if "tab_stock_ledger" in statement:
+            seen.append(statement)
+
+    event.listen(engine, "before_cursor_execute", count)
+    try:
+        _report(client_as(env.viewer), "KB16", date_to=str(days_ago(5)))
+    finally:
+        event.remove(engine, "before_cursor_execute", count)
+    assert len([s for s in seen if "doc_date >" in s.replace("\n", " ")]) == 1
+
+
+def test_cum3_xuat_excel_kb16_ghi_tinh_den_ngay(env, client_as):
+    receipt(env, "10", "1000", warehouse_id=env.nm_subs["NM1"].id, doc_date=days_ago(2))
+    sheet = _sheet(client_as(env.viewer).get("/api/stock/reports/KB16/export", params={"date_to": str(days_ago(1))}))
+    texts = [str(sheet.cell(r, 1).value) for r in range(1, _head_row(sheet))]
+    assert f"Tính đến ngày: {days_ago(1):%d/%m/%Y}" in texts and not any(t.startswith("Kỳ:") for t in texts)

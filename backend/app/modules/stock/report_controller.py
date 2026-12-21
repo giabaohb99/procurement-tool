@@ -391,7 +391,7 @@ def export_stock_report(code: str, request: Request, db: Session = Depends(get_d
 
     Quyền `stock.export`; che tiền và lọc công ty như đường xem. Quá trần số dòng của tệp xuất: 400, lọc hẹp lại.
     Đầu tệp có khối chữ (tên báo cáo, kỳ, bộ lọc ghi bằng tên, người xuất, giờ xuất), cuối bảng có dòng Tổng cho cột số lượng
-    và tiền. KB14 giữ bảng phẳng (không khối đầu, không dòng tổng) vì kế toán nạp thẳng tệp vào Misa.
+    và tiền (KB16 đã có dòng Kho tổng nên không thêm).
     """
     from app.core.audit import record
     from app.core.export_xlsx import Col, xlsx_response
@@ -408,16 +408,12 @@ def export_stock_report(code: str, request: Request, db: Session = Depends(get_d
                                         for k, v in item[c.key].items())
         out_rows.append(item)
     record(db, user.id, STOCK_ENTITY, 0, "export", f"Xuất báo cáo {report.code} {report.title}: {len(out_rows)} dòng")
-    if report.code in _FLAT_EXPORTS:
-        return xlsx_response(f"bao-cao-kho-{report.code.lower()}", out_cols, out_rows, report.title[:31], tidy_numbers=True)
     totals = [] if report.code in _OWN_TOTAL_ROW else [c.key for c in columns if c.kind in _TOTAL_KINDS]
     return xlsx_response(f"bao-cao-kho-{report.code.lower()}", out_cols, out_rows, report.title[:31],
                          header_lines=_export_header(report, request, db, user), total_keys=totals, tidy_numbers=True)
 
 
-#  KB14 (Bảng kê gửi kế toán) giữ bảng phẳng: kế toán nạp thẳng tệp vào Misa, dòng đầu phải là tiêu đề cột và không được có
-#  dòng tổng (Misa đọc dòng tổng thành một chứng từ). Mẫu khác có khối đầu tệp và dòng Tổng (soát Báo cáo kho 21/12/2026).
-_FLAT_EXPORTS = {"KB14"}
+#  Mọi mẫu có khối đầu tệp và dòng Tổng (soát Báo cáo kho 21/12/2026). KB14 cũng vậy: chủ dự án chốt chưa cần nạp thẳng tệp vào Misa.
 #  Cột được cộng ở dòng Tổng: số lượng và tiền. Đơn giá, số ngày, phần trăm không cộng.
 _TOTAL_KINDS = {"qty", "money"}
 #  Báo cáo đã có dòng tổng trong bảng (KB16 dòng cuối Kho tổng): không thêm dòng Tổng, kẻo cộng hai lần (mở tệp thật trên dev 21/12).
@@ -440,7 +436,9 @@ def _export_header(report, request: Request, db: Session, user) -> list[str]:
     params = _read_report_params(report, request)
     lines = [f"{report.code} {report.title}"]
     date_from, date_to = params.get("date_from"), params.get("date_to")
-    if date_from or date_to:
+    if date_to and not any(f.type == "date_from" for f in report.filters):
+        lines.append(f"Tính đến ngày: {date_to:%d/%m/%Y}")      # KB16 chỉ có một ô ngày
+    elif date_from or date_to:
         lines.append("Kỳ: " + " đến ".join(d.strftime("%d/%m/%Y") if d else "..." for d in (date_from, date_to)))
     parts = []
     for f in report.filters:

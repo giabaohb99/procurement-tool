@@ -542,10 +542,11 @@ Người không có quyền xem giá thấy số mã, số dòng thay cho tiền
 ### Trang một báo cáo
 
 - Khối **Tóm tắt** mở sẵn ở trên: vài ô số và, khi có ích, một biểu đồ. KB03 có Đầu kỳ, Nhập, Xuất, Cuối kỳ và biểu đồ cột **Nhập** cạnh **Xuất** (giá trị) theo ngày khi kỳ tới 14 ngày, theo tuần khi kỳ tới 92 ngày, theo tháng khi dài hơn. KB16 có Tổng sổ sách, Dùng được, Chờ kiểm, Lỗi, Chờ hủy và thanh ngang theo kho vật lý, mỗi phần một màu, cuối thanh ghi tổng. KB15 chỉ vẽ thanh khi có từ hai kho. Thanh xếp lớn tới nhỏ, tối đa 10 thanh, các kho còn lại gom vào **Khác**. Biểu đồ KB07 ghi mốc ngày của từng nhóm tuổi tồn. Số trên trục và nhãn ghi gọn (*286 tr đ*); rê chuột vào cột hay thanh để xem số đủ. Bấm ô hay thanh biểu đồ để lọc bảng; bấm mũi tên để gập.
-- Thanh lọc: khoảng ngày, kho, công ty, Loại mã, thương hiệu... tùy báo cáo. Ô có chữ *(bắt buộc)* phải chọn mới ra số; chưa chọn thì bảng ghi *Chọn ... để xem báo cáo*.
+- Thanh lọc: khoảng ngày, kho, công ty, Loại mã, thương hiệu... tùy báo cáo. Ô có chữ *(bắt buộc)* phải chọn mới ra số; chưa chọn thì bảng ghi *Chọn ... để xem báo cáo*. Ô **Kho vật lý** (KB13, KB16) chỉ liệt kê kho vật lý và Kho tổng, không liệt kê ngăn.
+- KB16 có ô **Tính đến ngày**: để trống là hôm nay; chọn ngày trước thì giá trị tính tới hết ngày đó theo ngày phiếu. Ví dụ chọn 30/11 để có số cuối tháng 11; phiếu ngày 28/11 mà 02/12 mới xác nhận vẫn được tính.
 - Mục **Cách tính** (gập sẵn, trên thanh lọc) giải thích số của báo cáo, ví dụ KB03 tính phiếu tồn ban đầu vào đầu kỳ. Bấm chữ **Cách tính** để mở.
 - Bảng: bấm mã hàng để mở chi tiết mã, bấm tên kho để mở kho. Tên kho dài tự xuống dòng. Kho chỉ có một ngăn ghi gọn tên kho, ví dụ *Đang vận chuyển*.
-- **Xuất Excel** lấy đúng bộ lọc và thứ tự đang xem. Đầu tệp ghi tên báo cáo, kỳ, bộ lọc đã chọn (ghi bằng tên), người xuất và giờ xuất; cuối bảng có dòng **Tổng** cộng các cột số lượng và tiền (đơn giá, số ngày không cộng). Riêng KB14 là bảng phẳng, không có hai phần đó, để nhập thẳng vào phần mềm kế toán. Người không có quyền xuất không thấy nút.
+- **Xuất Excel** lấy đúng bộ lọc và thứ tự đang xem. Đầu tệp ghi tên báo cáo, kỳ, bộ lọc đã chọn (ghi bằng tên), người xuất và giờ xuất (KB16 ghi *Tính đến ngày* thay cho kỳ); cuối bảng có dòng **Tổng** cộng các cột số lượng và tiền (đơn giá, số ngày không cộng). Người không có quyền xuất không thấy nút.
 - Nút **Tổng quan** để quay lại màn tổng quan; ô chọn mẫu báo cáo có cả ở đây để đổi nhanh.
 
 ### Các mẫu báo cáo
@@ -561,7 +562,7 @@ Người không có quyền xem giá thấy số mã, số dòng thay cho tiền
 | KB12 | So phiếu nhập kho với đơn mua hàng | Kiểm soát | Hàng Thu mua đã nhận có nhập đủ vào kho chưa |
 | KB13 | Sổ tổng theo kho tổng | Kiểm soát | Vào ra của cả công ty, hàng đang đi đường |
 | KB14 | Bảng kê gửi kế toán | Gửi kế toán | Phiếu đã xác nhận theo công ty và khoảng ngày, kèm tài khoản gợi ý |
-| KB15 | Hàng lỗi và chờ tiêu hủy | Kiểm soát | Đang có bao nhiêu hàng lỗi, chờ hủy, ở đâu, nằm bao lâu |
+| KB15 | Hàng lỗi và chờ tiêu hủy | Kiểm soát | Đang có bao nhiêu hàng lỗi, chờ hủy, ở đâu, nằm bao lâu. Cột **Ngăn** ghi Lỗi hoặc Chờ hủy; ô lọc **Ngăn** chọn một trong hai |
 | KB16 | Giá trị tồn theo kho | Tiền | Mỗi kho đang giữ bao nhiêu tiền hàng |
 
 ## 14. Kho — Báo cáo cuối kỳ gửi kế toán
@@ -576,11 +577,11 @@ Kế toán kho (cần quyền xem giá trị tồn mới thấy tiền).
 
 | Bước | Báo cáo | Để làm gì | Bộ lọc nên chọn |
 |---|---|---|---|
-| 1 | **KB14 Bảng kê gửi kế toán** | Danh sách chứng từ trong kỳ kèm mã kho kế toán, để nhập phần mềm kế toán | Khoảng ngày (tháng), Công ty. Mặc định bỏ phiếu chuyển trong cùng một kho vật lý; tick **Hiện cả chuyển trong cùng kho vật lý** nếu cần |
+| 1 | **KB14 Bảng kê gửi kế toán** | Danh sách chứng từ trong kỳ kèm mã kho kế toán, để gửi kế toán | Khoảng ngày (tháng), Công ty; Loại nhập xuất nếu chỉ cần một nghiệp vụ. Mặc định bỏ phiếu chuyển trong cùng một kho vật lý; tick **Hiện cả chuyển trong cùng kho vật lý** nếu cần |
 | 2 | **KB03 Xuất nhập tồn theo kỳ** | Đầu kỳ, nhập, xuất, cuối kỳ để đối chiếu | Khoảng ngày; **Một dòng là**: *Gộp theo mã kho Misa* |
-| 3 | **KB16 Giá trị tồn theo kho** | Mỗi kho đang giữ bao nhiêu tiền | Công ty |
+| 3 | **KB16 Giá trị tồn theo kho** | Mỗi kho đang giữ bao nhiêu tiền | Tính đến ngày (ngày cuối kỳ), Công ty, Kho vật lý |
 | 4 | **KB15 Hàng lỗi và chờ tiêu hủy** | Giá trị hàng lỗi, chờ hủy để xử lý | Công ty, Ngăn (Lỗi / Chờ hủy) |
-| 5 | **KB12 So phiếu nhập kho với đơn mua hàng** | Nhận có khớp đơn không, trước khi thanh toán | Khoảng ngày, nhà cung cấp, Loại lệch |
+| 5 | **KB12 So phiếu nhập kho với đơn mua hàng** | Nhận có khớp đơn không, trước khi thanh toán | Khoảng ngày, Công ty, Nhà cung cấp, Loại lệch |
 
 Bấm **Xuất Excel** ở mỗi báo cáo để lưu. Ở KB14, ô Tóm tắt có Số phiếu, Số dòng, Tổng tiền để soát nhanh trước khi gửi. Ví dụ tháng 11 có 120 phiếu, 860 dòng: so với số dòng bên phần mềm kế toán sau khi nhập.
 

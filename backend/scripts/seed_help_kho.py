@@ -592,10 +592,11 @@ TREE["children"].extend([
 <h2>Trang một báo cáo</h2>
 <ul>
 <li>Khối <strong>Tóm tắt</strong> mở sẵn ở trên: vài ô số và, khi có ích, một biểu đồ. KB03 có Đầu kỳ, Nhập, Xuất, Cuối kỳ và biểu đồ cột <strong>Nhập</strong> cạnh <strong>Xuất</strong> (giá trị) theo ngày khi kỳ tới 14 ngày, theo tuần khi kỳ tới 92 ngày, theo tháng khi dài hơn. KB16 có Tổng sổ sách, Dùng được, Chờ kiểm, Lỗi, Chờ hủy và thanh ngang theo kho vật lý, mỗi phần một màu, cuối thanh ghi tổng. KB15 chỉ vẽ thanh khi có từ hai kho. Thanh xếp lớn tới nhỏ, tối đa 10 thanh, các kho còn lại gom vào <strong>Khác</strong>. Biểu đồ KB07 ghi mốc ngày của từng nhóm tuổi tồn. Số trên trục và nhãn ghi gọn (<em>286 tr đ</em>); rê chuột vào cột hay thanh để xem số đủ. Bấm ô hay thanh biểu đồ để lọc bảng; bấm mũi tên để gập.</li>
-<li>Thanh lọc: khoảng ngày, kho, công ty, Loại mã, thương hiệu... tùy báo cáo. Ô có chữ <em>(bắt buộc)</em> phải chọn mới ra số; chưa chọn thì bảng ghi <em>Chọn ... để xem báo cáo</em>.</li>
+<li>Thanh lọc: khoảng ngày, kho, công ty, Loại mã, thương hiệu... tùy báo cáo. Ô có chữ <em>(bắt buộc)</em> phải chọn mới ra số; chưa chọn thì bảng ghi <em>Chọn ... để xem báo cáo</em>. Ô <strong>Kho vật lý</strong> (KB13, KB16) chỉ liệt kê kho vật lý và Kho tổng, không liệt kê ngăn.</li>
+<li>KB16 có ô <strong>Tính đến ngày</strong>: để trống là hôm nay; chọn ngày trước thì giá trị tính tới hết ngày đó theo ngày phiếu. Ví dụ chọn 30/11 để có số cuối tháng 11; phiếu ngày 28/11 mà 02/12 mới xác nhận vẫn được tính.</li>
 <li>Mục <strong>Cách tính</strong> (gập sẵn, trên thanh lọc) giải thích số của báo cáo, ví dụ KB03 tính phiếu tồn ban đầu vào đầu kỳ. Bấm chữ <strong>Cách tính</strong> để mở.</li>
 <li>Bảng: bấm mã hàng để mở chi tiết mã, bấm tên kho để mở kho. Tên kho dài tự xuống dòng. Kho chỉ có một ngăn ghi gọn tên kho, ví dụ <em>Đang vận chuyển</em>.</li>
-<li><strong>Xuất Excel</strong> lấy đúng bộ lọc và thứ tự đang xem. Đầu tệp ghi tên báo cáo, kỳ, bộ lọc đã chọn (ghi bằng tên), người xuất và giờ xuất; cuối bảng có dòng <strong>Tổng</strong> cộng các cột số lượng và tiền (đơn giá, số ngày không cộng). Riêng KB14 là bảng phẳng, không có hai phần đó, để nhập thẳng vào phần mềm kế toán. Người không có quyền xuất không thấy nút.</li>
+<li><strong>Xuất Excel</strong> lấy đúng bộ lọc và thứ tự đang xem. Đầu tệp ghi tên báo cáo, kỳ, bộ lọc đã chọn (ghi bằng tên), người xuất và giờ xuất (KB16 ghi <em>Tính đến ngày</em> thay cho kỳ); cuối bảng có dòng <strong>Tổng</strong> cộng các cột số lượng và tiền (đơn giá, số ngày không cộng). Người không có quyền xuất không thấy nút.</li>
 <li>Nút <strong>Tổng quan</strong> để quay lại màn tổng quan; ô chọn mẫu báo cáo có cả ở đây để đổi nhanh.</li>
 </ul>
 
@@ -612,7 +613,7 @@ TREE["children"].extend([
 <tr><td>KB12</td><td>So phiếu nhập kho với đơn mua hàng</td><td>Kiểm soát</td><td>Hàng Thu mua đã nhận có nhập đủ vào kho chưa</td></tr>
 <tr><td>KB13</td><td>Sổ tổng theo kho tổng</td><td>Kiểm soát</td><td>Vào ra của cả công ty, hàng đang đi đường</td></tr>
 <tr><td>KB14</td><td>Bảng kê gửi kế toán</td><td>Gửi kế toán</td><td>Phiếu đã xác nhận theo công ty và khoảng ngày, kèm tài khoản gợi ý</td></tr>
-<tr><td>KB15</td><td>Hàng lỗi và chờ tiêu hủy</td><td>Kiểm soát</td><td>Đang có bao nhiêu hàng lỗi, chờ hủy, ở đâu, nằm bao lâu</td></tr>
+<tr><td>KB15</td><td>Hàng lỗi và chờ tiêu hủy</td><td>Kiểm soát</td><td>Đang có bao nhiêu hàng lỗi, chờ hủy, ở đâu, nằm bao lâu. Cột <strong>Ngăn</strong> ghi Lỗi hoặc Chờ hủy; ô lọc <strong>Ngăn</strong> chọn một trong hai</td></tr>
 <tr><td>KB16</td><td>Giá trị tồn theo kho</td><td>Tiền</td><td>Mỗi kho đang giữ bao nhiêu tiền hàng</td></tr>
 </tbody>
 </table>
@@ -629,11 +630,11 @@ TREE["children"].extend([
 <table>
 <thead><tr><th>Bước</th><th>Báo cáo</th><th>Để làm gì</th><th>Bộ lọc nên chọn</th></tr></thead>
 <tbody>
-<tr><td>1</td><td><strong>KB14 Bảng kê gửi kế toán</strong></td><td>Danh sách chứng từ trong kỳ kèm mã kho kế toán, để nhập phần mềm kế toán</td><td>Khoảng ngày (tháng), Công ty. Mặc định bỏ phiếu chuyển trong cùng một kho vật lý; tick <strong>Hiện cả chuyển trong cùng kho vật lý</strong> nếu cần</td></tr>
+<tr><td>1</td><td><strong>KB14 Bảng kê gửi kế toán</strong></td><td>Danh sách chứng từ trong kỳ kèm mã kho kế toán, để gửi kế toán</td><td>Khoảng ngày (tháng), Công ty; Loại nhập xuất nếu chỉ cần một nghiệp vụ. Mặc định bỏ phiếu chuyển trong cùng một kho vật lý; tick <strong>Hiện cả chuyển trong cùng kho vật lý</strong> nếu cần</td></tr>
 <tr><td>2</td><td><strong>KB03 Xuất nhập tồn theo kỳ</strong></td><td>Đầu kỳ, nhập, xuất, cuối kỳ để đối chiếu</td><td>Khoảng ngày; <strong>Một dòng là</strong>: <em>Gộp theo mã kho Misa</em></td></tr>
-<tr><td>3</td><td><strong>KB16 Giá trị tồn theo kho</strong></td><td>Mỗi kho đang giữ bao nhiêu tiền</td><td>Công ty</td></tr>
+<tr><td>3</td><td><strong>KB16 Giá trị tồn theo kho</strong></td><td>Mỗi kho đang giữ bao nhiêu tiền</td><td>Tính đến ngày (ngày cuối kỳ), Công ty, Kho vật lý</td></tr>
 <tr><td>4</td><td><strong>KB15 Hàng lỗi và chờ tiêu hủy</strong></td><td>Giá trị hàng lỗi, chờ hủy để xử lý</td><td>Công ty, Ngăn (Lỗi / Chờ hủy)</td></tr>
-<tr><td>5</td><td><strong>KB12 So phiếu nhập kho với đơn mua hàng</strong></td><td>Nhận có khớp đơn không, trước khi thanh toán</td><td>Khoảng ngày, nhà cung cấp, Loại lệch</td></tr>
+<tr><td>5</td><td><strong>KB12 So phiếu nhập kho với đơn mua hàng</strong></td><td>Nhận có khớp đơn không, trước khi thanh toán</td><td>Khoảng ngày, Công ty, Nhà cung cấp, Loại lệch</td></tr>
 </tbody>
 </table>
 <p>Bấm <strong>Xuất Excel</strong> ở mỗi báo cáo để lưu. Ở KB14, ô Tóm tắt có Số phiếu, Số dòng, Tổng tiền để soát nhanh trước khi gửi. Ví dụ tháng 11 có 120 phiếu, 860 dòng: so với số dòng bên phần mềm kế toán sau khi nhập.</p>
