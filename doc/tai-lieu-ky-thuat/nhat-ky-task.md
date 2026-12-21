@@ -25302,3 +25302,14 @@ Kiểm: bài canh độ dài 54 đạt; test_dong_phien + test_pham_vi_luat_bat_
 - Năm điểm nhỏ ghi ở biên bản, không sửa.
 Mã nguồn: backend/app/modules/stock/lot_service.py, test/backend/test_kho_lo_ra_ma_cum_ab_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: bài R1, R2 đỏ trước khi sửa, xanh sau; R3, R4 đánh dấu xfail strict; test_kho_lo_chon_theo_han_cr810 đạt; bộ bài kho, nhận hàng, cr810 chạy với -n 3; ruff sạch.
+
+## bao-CR-810-ra-ma-lo-cum-c | Rà độc lập mã lô cụm C: thủ kho lập phiếu đếm thì giá lô lạ bị xóa, đã sửa
+- status: done
+- date: 21/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà độc lập từng cụm mã lô khi đẩy. Cụm C của Agent 5 (1aa3da41f): tồn theo hạn, KB05 hai lọc, giá dòng đếm lô lạ, nạp tồn đầu kỳ có lô. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 8.
+- C1 (đã sửa): người lập thiếu quyền xem giá thì đường tạo và đường chép phiếu xóa mọi ô tiền sau khi lưu, xóa luôn giá bình quân máy vừa điền cho dòng đếm lô lạ. Thủ kho lập, kế toán xác nhận ngay thì lô mới vào sổ giá trị 0. Bỏ ô tiền xong nay tính lại dòng đếm để máy điền lại.
+- Trả lời ba câu người viết mã hỏi; ghi hai điểm nhỏ không sửa (giá điền lúc lưu không đổi khi số sổ đổi trước xác nhận; thứ tự gợi ý theo ngày hôm nay, không theo ngày phiếu).
+Mã nguồn: backend/app/modules/stock/controller.py, test/backend/test_kho_lo_ra_ma_cum_c_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài C1 đỏ trước khi sửa, xanh sau; bài cụm C và kiểm kê nhẹ 35 đạt; bộ bài kho, nhận hàng, cr810 chạy với -n 3; ruff sạch.

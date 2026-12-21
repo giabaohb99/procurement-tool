@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.4 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.5 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -12,6 +12,7 @@ Bản 0.4 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phả
 5. [Đã soát, không thấy lỗi](#5-đã-soát-không-thấy-lỗi)
 6. [Việc tiếp theo](#6-việc-tiếp-theo)
 7. [Giao diện nhận hàng nhiều lô](#7-giao-diện-nhận-hàng-nhiều-lô)
+8. [Cụm C: tồn theo hạn, KB05, giá dòng đếm lô lạ, nạp tồn đầu kỳ](#8-cụm-c-tồn-theo-hạn-kb05-giá-dòng-đếm-lô-lạ-nạp-tồn-đầu-kỳ)
 
 ## 1. Phạm vi và cách rà
 
@@ -178,3 +179,49 @@ cấp của đơn, gõ trùng thì điền sẵn hai ngày, gõ ngày khác ngà
 |---|---|---|---|
 | G1a | Hộp hỏi `/lots` một lần, không gửi `q`, trần 50 lô xếp hạn gần trước. Mã có hơn 50 lô của cùng nhà cung cấp thì các lô hạn xa (thường là lô vừa nhận gần đây, đúng lô hay giao bù) bị cắt: không gợi ý, không nhắc *giữ ngày cũ*, quay lại đúng lỗi G1 | Danh sách trả đủ 50 lô thì hỏi thêm một lần theo số lô đang gõ (`q`, chờ người dùng ngừng gõ) và so trùng trên kết quả đó | Không: dữ liệu lô mới bắt đầu, chưa mã nào gần 50 lô |
 | G1b | Lô do người khác tạo mà chưa có dòng sổ (vd tạo ở phiếu nháp) không hiện trong `/lots` (luật *lô có dòng sổ hoặc do mình tạo*), nhưng `ensure_lots` vẫn tìm thấy và giữ ngày cũ của lô đó | Để vậy: ca hiếm, luật hiện lô là chủ ý (không lộ lô người khác đang nháp) | Không |
+
+## 8. Cụm C: tồn theo hạn, KB05, giá dòng đếm lô lạ, nạp tồn đầu kỳ
+
+Rà commit 1aa3da41f của Agent 5: `/api/stock/balances` trả `exp_date`, `order=expiry`; KB05 hai lọc *Chưa có hạn dùng*, *Gồm
+hàng không lô*; dòng đếm lô lạ điền sẵn giá bình quân (08 mục 3.4); nạp tồn đầu kỳ có ba cột lô (mục 3.7). Bài dựng lỗi ở
+`test/backend/test_kho_lo_ra_ma_cum_c_cr810.py`.
+
+**Kết luận:** một lỗi thật, đã sửa. Phần còn lại khớp thiết kế.
+
+### C1. Thủ kho lập phiếu đếm thì giá lô lạ bị xóa (đã sửa)
+
+- **Chỗ:** `stock/controller.create_stock_doc` và `copy_stock_doc` gọi `_clear_money` sau `create_doc` khi người lập thiếu
+  `stock_value.read`. `create_doc` vừa chạy `refresh_count_lines` điền giá bình quân cho dòng lô lạ, `_clear_money` xóa luôn.
+- **Dựng lỗi:** ngăn có lô B1 10 cái giá 1.000, lô B2 30 cái giá 2.000. Thủ kho (không quyền giá) lập phiếu kiểm kê, đếm thấy 5
+  cái lô LA9 chưa có trong sổ. Dòng không có giá. Kế toán xác nhận ngay (không ai lưu lại phiếu): lô LA9 vào sổ giá trị 0, kèm
+  cảnh báo 13. Đúng điều mục 3.4 muốn tránh, và thủ kho chính là người hay lập phiếu đếm. Lưu lại phiếu một lần thì máy điền lại
+  (đường sửa không xóa ô tiền mà bỏ ô khỏi dữ liệu gửi lên), nên lỗi chỉ ở lần tạo và lần chép.
+- **Sửa:** `_clear_money` xóa ô tiền xong thì gọi lại `count_service.refresh_count_lines`: giá máy điền không phải số người
+  thiếu quyền gõ. Phiếu không phải phiếu đếm nháp thì hàm này không làm gì.
+- **Bài:** `test_c1_thu_kho_khong_quyen_gia_lap_phieu_dem_lo_la_van_giu_gia_binh_quan` (đỏ trước khi sửa, xanh sau; xác nhận ra
+  giá trị 5 × 1.750 = 8.750).
+
+### Trả lời ba câu Agent 5 hỏi
+
+| # | Câu | Kết luận |
+|---|---|---|
+| 1 | Giá bình quân: hàng của công ty, số dương, cùng công ty, cùng ngăn, mọi tình trạng | Đúng mục 3.4 (*các dòng tồn khác cùng ngăn*). Hàng lỗi thường ở ngăn Lỗi riêng nên ít khi kéo giá |
+| 2 | Chỉ điền khi `unit_cost` trống; người không quyền giá lưu lại thì máy điền lại | Người không quyền giá **không gửi được** `unit_cost` (`_strip_money` bỏ ô khỏi dữ liệu), dòng đang có giữ số cũ, kể cả giá kế toán đã sửa. Chỉ người có quyền giá xóa trắng ô thì máy điền lại bình quân: chấp nhận được. Lỗ hổng thật nằm ở lần tạo (C1) |
+| 3 | Dòng đếm không lô có số sổ 0 thì không điền giá, giữ cảnh báo 13 | Đúng phạm vi mục 3.4 (chỉ nói lô lạ) |
+
+### Điểm nhỏ, không sửa
+
+| # | Điểm | Vì sao không sửa |
+|---|---|---|
+| C2 | Giá điền lúc lưu. Nếu sau đó có phiếu khác nhập vào chính lô đó ở ngăn này (số sổ không còn 0) trước khi xác nhận, dòng vẫn mang giá bình quân lúc lưu, hàm xác nhận dùng giá đó thay vì giá của dòng tồn | Ca hiếm; giá vẫn hợp lý; lưu lại phiếu không đổi vì ô giá đã có số |
+| C3 | `order=expiry` xếp theo ngày hôm nay, còn máy chọn lô khi xuất xếp theo **ngày phiếu** | Chỉ là thứ tự hộp gợi ý; phiếu ghi lùi ngày mới thấy khác |
+
+### Đã soát, khớp
+
+- `pick_order_sql` cùng thứ tự `lot_pick_order`: hạng (còn hạn, không hạn, không lô, hết hạn), rồi hạn, rồi id lô, rồi id dòng
+  tồn. Bấm xếp theo cột thì cột thắng `order`.
+- KB05 nối ngoài khi bật *Gồm hàng không lô*: lọc *hết hạn*, *không dùng được* vẫn loại dòng không lô (ô lô trống); *Chưa có hạn
+  dùng* chỉ lấy lô thật chưa ghi hạn. Dòng có `lot_id` để mở chi tiết lô.
+- Nạp tồn đầu kỳ: chạy thử không tạo lô; lô tạo sau khi gỡ phiếu nháp cũ và đã commit, trước khi lập phiếu; số lô quá 50 ký tự báo
+  lỗi dòng; cùng số lô khác hoa thường gộp về một lô; tồn đầu kỳ không có nơi làm ra. Tệp mẫu cũ không có ba cột lô vẫn nạp như cũ.
+- Kiểm: bài C1, `test_kho_lo_cum_c_cr810.py`, `test_kho_kiem_ke_nhe.py` 35 đạt; ruff sạch.
