@@ -1,6 +1,7 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.2 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5
+Bản 0.3 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+(giao diện, mục 7)
 
 ## Mục lục
 
@@ -10,6 +11,7 @@ Bản 0.2 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phả
 4. [Điểm nhỏ, ghi lại không sửa](#4-điểm-nhỏ-ghi-lại-không-sửa)
 5. [Đã soát, không thấy lỗi](#5-đã-soát-không-thấy-lỗi)
 6. [Việc tiếp theo](#6-việc-tiếp-theo)
+7. [Giao diện nhận hàng nhiều lô](#7-giao-diện-nhận-hàng-nhiều-lô)
 
 ## 1. Phạm vi và cách rà
 
@@ -86,13 +88,15 @@ Bốn lỗi thật. Hai lỗi đã sửa ngay ở `lot_service.py` (nhỏ, rõ, 
 
 ## 4. Điểm nhỏ, ghi lại không sửa
 
-| # | Điểm | Vì sao không sửa |
-|---|---|---|
-| N1 | `GET /lots?q=` dùng `LIKE '%q%'` không thoát `%`, `_`: gõ `%` ra mọi lô của mã | Chỉ là ô gợi ý, không lộ số tồn, đã khoanh theo mã và luật *lô có dòng sổ hoặc do mình tạo* |
-| N2 | Một lần nhận gõ cùng số lô hai lần với hai ngày khác nhau: lô lấy ngày của lần đầu, ngày lần sau bị bỏ không báo | Đúng luật *lô đã có chỉ điền ngày đang trống* (08 mục 4); giao diện nên chặn trùng số lô trong một hộp |
-| N3 | `ensure_lots` trả 409 ở bước 1b thì lần giao mới (số 0) của bước 1 nằm lại | Cùng kiểu với lỗi bước 2 có sẵn (`SyncError` sau khi commit bước 1); lần giao rỗng không cộng số |
-| N4 | Đổi **ngày** của phiếu không chọn lại lô (chỉ đổi kho, công ty mới chọn lại) | Đúng thiết kế 4.1 dòng *Lưu lại*; lô còn hạn hay hết hạn có thể đổi theo ngày. Lúc xác nhận vẫn có cảnh báo luật 14 |
-| N5 | Số luật 41, 42 (seri) đã giữ chỗ ở sổ `rules.RULE_TITLES` | Cụm C thêm luật nhớ khai vào sổ, bài `test_so_luat_kho_khong_trung.py` canh |
+Cột *Trước demo*: điều phối hỏi điểm nào nên sửa trước buổi demo. Không điểm nào cần; lý do ở từng dòng.
+
+| # | Điểm | Vì sao không sửa | Trước demo |
+|---|---|---|---|
+| N1 | `GET /lots?q=` dùng `LIKE '%q%'` không thoát `%`, `_`: gõ `%` ra mọi lô của mã | Chỉ là ô gợi ý, không lộ số tồn, đã khoanh theo mã và luật *lô có dòng sổ hoặc do mình tạo* | Không: kịch bản demo không gõ `%` |
+| N2 | Một lần nhận gõ cùng số lô hai lần với hai ngày khác nhau: lô lấy ngày của lần đầu, ngày lần sau bị bỏ không báo | Đúng luật *lô đã có chỉ điền ngày đang trống* (08 mục 4); giao diện nên chặn trùng số lô trong một hộp | Đã xong: hộp *Ghi lần nhận* (bd85b7584) báo *Số lô … ghi hai lần* và không cho gửi |
+| N3 | `ensure_lots` trả 409 ở bước 1b thì lần giao mới (số 0) của bước 1 nằm lại | Cùng kiểu với lỗi bước 2 có sẵn (`SyncError` sau khi commit bước 1); lần giao rỗng không cộng số | Không: chỉ xảy ra khi hai người tạo cùng một lô trong cùng tích tắc |
+| N4 | Đổi **ngày** của phiếu không chọn lại lô (chỉ đổi kho, công ty mới chọn lại) | Đúng thiết kế 4.1 dòng *Lưu lại*; lô còn hạn hay hết hạn có thể đổi theo ngày. Lúc xác nhận vẫn có cảnh báo luật 14 | Không: đúng thiết kế |
+| N5 | Số luật 41, 42 (seri) đã giữ chỗ ở sổ `rules.RULE_TITLES` | Cụm C thêm luật nhớ khai vào sổ, bài `test_so_luat_kho_khong_trung.py` canh | Không: chỉ là nhắc |
 
 ## 5. Đã soát, không thấy lỗi
 
@@ -114,3 +118,32 @@ Bốn lỗi thật. Hai lỗi đã sửa ngay ở `lot_service.py` (nhỏ, rõ, 
    Bỏ dấu `xfail` ở bài R3. Hợp đồng đã chốt với Agent 2: chia lại thì trả `posted = false` kèm cảnh báo mới
    (kiểu trả như xem trước); lần bấm hai không cần mã riêng vì phần chia lại đã lưu, máy không chia nữa.
 2. Giao diện ô lô của hộp *Ghi lần nhận* chặn gõ trùng số lô trong một hộp (N2).
+
+## 7. Giao diện nhận hàng nhiều lô
+
+Rà commit bd85b7584 của Agent 2: hộp *Ghi lần nhận* (khối lô), danh sách lần nhận có lô, hộp *Sửa số nhận* từng lô. Đối chiếu
+với tệp 08 mục 3.1 và 5, với mã máy chủ sau f3aa2c048 (`ReceiptIn.lots`, `CorrectIn.lots`, `summarize_deliveries`), và với ảnh
+chụp dev ở `../du-lieu/261221-nhan-hang-nhieu-lo/`.
+
+**Kết luận:** không thấy lỗi sai số hay sai hợp đồng. Bốn chỗ lệch thiết kế hoặc chưa làm, không chặn demo.
+
+| # | Chỗ | Lệch | Đề nghị | Trước demo |
+|---|---|---|---|---|
+| G1 | Ô số lô | Thiết kế 3.1: gõ tới đâu gợi ý lô đã có của mã, chọn lô cũ thì điền sẵn hai ngày. Chưa làm. Gõ trùng số lô đã có mà khác ngày thì máy chủ giữ ngày cũ, không báo (luật *lô đã có chỉ điền ngày đang trống*, mục 4): người nhận tưởng đã ghi ngày mới | Thêm gợi ý từ `GET /api/stock/lots?product_id=&q=`; ít nhất báo *Lô đã có, giữ ngày cũ* | Không. Kịch bản demo dùng lô mới, hoặc gõ đúng ngày cũ |
+| G2 | Hạn dùng trước ngày sản xuất | Thiết kế 3.1: chỉ là chữ nhắc dưới ô, không chặn lưu. Hộp đang đưa vào danh sách lỗi và chặn *Xác nhận* (`lotErrors`). Máy chủ không chặn | Chủ dự án chọn: giữ chặn (sửa thiết kế) hoặc đổi thành chữ nhắc | Không |
+| G3 | Dòng phụ dưới hạn dùng | Thiết kế ghi *tính từ ngày sản xuất + 730 ngày* ở từng dòng; hộp ghi một câu chung dưới bảng | Để vậy được | Không |
+| G4 | Bề rộng 1024 | Dòng mở rộng của lần giao nằm trong bảng cuộn ngang: danh sách lô ở bên trái và hai nút *Sửa số nhận*, *Hủy lần nhận* ở bên phải không cùng hiện, phải cuộn (ảnh `nut-sua-bi-day-phai-1024.jpg`). Ở 1440 đủ | Đưa khối *Các lần nhận* ra ngoài vùng cuộn ngang của bảng | Không: màn chiếu 1440 (kịch bản demo mục điều kiện) |
+
+**Đã soát, khớp:**
+
+- Hợp đồng: `lots` gửi theo đơn vị ĐMH, chỉ dòng có số lô và số dương; trống hết thì không gửi (lần nhận như cũ). Sửa số phiếu
+  nhiều dòng gửi `lots: [{line_id, qty}]` chỉ dòng đã đổi, không gửi `qty`, đúng `CorrectIn`; dòng không gửi máy chủ giữ số cũ
+  chính xác (không qua số lẻ đã làm tròn của giao diện).
+- Phiếu một dòng có lô vẫn sửa bằng một ô; máy chủ giữ đúng lô (R4).
+- Chặn ở hộp trùng điều kiện máy chủ: tổng lô vượt số nhận, quá 50 lô, số lô quá 50 ký tự, số âm, mọi lô về 0 (nhắc *Hủy lần
+  nhận*), số mới bằng số cũ. So trùng số lô không phân biệt hoa thường như `_find_lot`.
+- Kho chưa dùng sổ kho thì không có nút *Thêm lô*; đổi kho qua lại không mất dòng đã gõ, nhưng không gửi khi kho chưa bật sổ.
+- Hạn dùng tự tính theo lịch địa phương, không lệch một ngày; người dùng tự chọn hạn thì máy thôi tự điền.
+- Danh sách lần nhận: một dòng mỗi phiếu, lô liệt kê bên dưới, phần không lô ghi *Không lô*; phiếu một dòng không lô không hiện
+  danh sách lô (như cũ).
+- HDSD (seed_help_kho, tài liệu 09 mục nhận hàng) tả đúng hành vi hộp, kể cả ví dụ số còn chưa gán lô.
