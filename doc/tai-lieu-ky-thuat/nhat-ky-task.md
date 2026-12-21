@@ -114,6 +114,21 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-hop-nhan-chuyen-va-hao-hut-danh-sach | Kho: hộp nhận chuyến ghi Dùng được, danh sách ghi số hao hụt của chuyến (tiếp N3, N9)
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Hai chỗ còn lại sau cụm demo 21/12:
+- Hộp Nhận hàng của phiếu gửi (nhận chuyến) ghi ngăn dùng được là *Dùng được* như hộp ghi nhận hàng, cùng luật: kho còn nhiều ngăn dùng được thì ghi tên ngăn. Câu tóm tắt ghi *vào ngăn Dùng được của AGRI*.
+- Màn danh sách phiếu: máy chủ trả `transit_lost_qty` cho phiếu gửi đã nhận xong; chuyến có hao hụt ghi *Đã nhận xong (hao hụt 20)* thay cho *Đã nhận đủ*, như màn chi tiết.
+
+Mã nguồn: backend/app/modules/stock (transit_service.lost_qty_by_send, doc_service), frontend-v2/src/modules/inventory (transit-receive-dialog, stock-doc-table, transit-state-badge, types), doc/erp/kho/tai-lieu-ky-thuat/api.md.
+Kiểm: ruff đạt; pytest test_chuyen_hai_buoc_cr810, test_hop_dong_phase02_buoc0_cr810 đạt (thêm bài số hao hụt ở danh sách); tsc 0 lỗi; eslint 0 lỗi; vitest src/modules/inventory đạt.
+
+---
+
 ## bao-CR-810-tu-kiem-ton-phieu-dem-n19 | Kho: mở phiếu điều chỉnh nháp có dòng đếm thì tự kiểm tồn (N19 phần giao diện)
 - status: xong
 - date: 2026-12-21

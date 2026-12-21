@@ -264,7 +264,7 @@ export function StockDocTable({
           <div className="flex min-w-0 flex-col items-start gap-0.5">
             <StockDocStatusBadge status={doc.status} label={doc.status_label} />
             {doc.status === STOCK_DOC_STATUS_CODE.POSTED && (
-              <TransitStateBadge state={doc.transit_state} days={doc.transit_days} />
+              <TransitStateBadge state={doc.transit_state} days={doc.transit_days} lost={Number(doc.transit_lost_qty) || 0} />
             )}
             {doc.status === STOCK_DOC_STATUS_CODE.CANCELLED && doc.reversed_by_doc_id ? (
               <Link

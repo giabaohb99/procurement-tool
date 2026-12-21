@@ -27,7 +27,8 @@ import {
   type ReceiveRow,
   type ReceiveRowInput,
 } from '../utils/transit-receive'
-import { siteSubLabel, usableSubLabel } from '../utils/warehouse-label'
+import { USABLE_BIN_LABEL } from '../utils/receipt-route'
+import { siteSubLabel } from '../utils/warehouse-label'
 import { CountedQtyInput } from './counted-qty-input'
 
 interface TransitReceiveDialogProps {
@@ -119,9 +120,11 @@ function ReceiveBody({
     if (formError || toSubId === null) return
     onSubmit(buildReceivePayload(rows, inputs, { docDate, toSubId, note }))
   }
-  //  bao-CR-810 rút gọn kho con: kho chỉ còn một ngăn dùng được thì ghi tên kho; kho cũ còn nhiều ngăn dùng được thì kèm tên ngăn.
-  const usableLabel = (name: string) =>
-    usableSubs.length > 1 ? siteSubLabel(transit?.dest_site_name, name) : usableSubLabel(transit?.dest_site_name) || name
+  //  Cùng luật hộp ghi nhận hàng (demo 21/12, N3): ngăn Dùng được ghi *Dùng được* như mọi ngăn; kho cũ còn nhiều ngăn dùng được
+  //  thì ghi tên ngăn để phân biệt. Tên kho đã có ở tiêu đề hộp.
+  const severalUsable = usableSubs.filter((w) => w.sub_kind === SUB_WAREHOUSE_KIND_CODE.USABLE).length > 1
+  const usableLabel = (sub: { name: string; sub_kind?: number }) =>
+    sub.sub_kind === SUB_WAREHOUSE_KIND_CODE.USABLE && !severalUsable ? USABLE_BIN_LABEL : sub.name
 
   return (
     <>
@@ -162,7 +165,7 @@ function ReceiveBody({
             <SearchSelect
               value={toSubId ? String(toSubId) : ''}
               onChange={(value) => setToSubId(value ? Number(value) : null)}
-              options={usableSubs.map((w) => ({ value: String(w.id), label: usableLabel(w.name) }))}
+              options={usableSubs.map((w) => ({ value: String(w.id), label: usableLabel(w) }))}
               placeholder={usableSubs.length ? 'Chọn ngăn' : `${siteName} chưa có ngăn nhận được`}
               ariaLabel="Ngăn nhận hàng dùng được"
             />
@@ -275,7 +278,7 @@ function ReceiveBody({
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {summary.usable > 0 && (
               <li>
-                Phiếu nhận {formatQuantity(summary.usable)} vào {toSub ? usableLabel(toSub.name) : 'ngăn nhận'},
+                Phiếu nhận {formatQuantity(summary.usable)} vào {toSub ? `ngăn ${usableLabel(toSub)} của ${siteName}` : 'ngăn nhận'},
                 giá theo phiếu gửi.
               </li>
             )}

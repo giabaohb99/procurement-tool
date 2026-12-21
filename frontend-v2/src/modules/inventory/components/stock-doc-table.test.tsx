@@ -182,6 +182,21 @@ describe('Stock doc list (screen 5), transfer kinds (D15)', () => {
     expect(screen.getByText('Chuyển kho')).toBeInTheDocument()
   })
 
+  //  Demo dev 21/12 (N9): chuyến xong có hao hụt không được ghi *Đã nhận đủ* ở danh sách.
+  it('says Đã nhận xong with the loss for a finished trip that lost goods', async () => {
+    const trip = { ...DRAFT, doc_type: 3, doc_type_label: 'Chuyển kho', transfer_kind: 3, status: 2, status_label: 'Đã xác nhận', transit_state: 2, transit_days: 3 }
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/api/stock/docs'
+          ? { items: [{ ...trip, id: 61, transit_lost_qty: '20.000' }, { ...trip, id: 62, transit_lost_qty: '0' }], total: 2 }
+          : { items: [], total: 0 },
+      ),
+    )
+    renderTable()
+    expect(await screen.findByText('Đã nhận xong (hao hụt 20)')).toBeInTheDocument()
+    expect(screen.getAllByText('Đã nhận đủ')).toHaveLength(1)
+  })
+
   it('offers the kind filter only for transfers, and sends nothing by default so the server hides internal moves', async () => {
     const { unmount } = renderTable()
     expect(await screen.findByText('Dego CT')).toBeInTheDocument()

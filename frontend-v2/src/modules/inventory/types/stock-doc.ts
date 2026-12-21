@@ -164,6 +164,8 @@ export interface StockDoc {
   /** Danh sách phiếu (mục 6): trạng thái chuyến và số ngày của phiếu gửi; phiếu khác vắng. */
   transit_state?: number | null
   transit_days?: number | null
+  /** Demo 21/12 (N9): tổng hao hụt của chuyến đã xong (0 khi không hao hụt); null với phiếu khác và chuyến đang đi. */
+  transit_lost_qty?: DecimalValue | null
   /** Rà hợp đồng N1: loại kho con của kho nhận (`SUB_WAREHOUSE_KIND_CODE`), `null` khi kho nhận không phải kho con. */
   to_warehouse_kind?: number | null
   /** N1: máy đã xét `stock_doc.cancel` và (khi kho nhận là kho con Hủy) `stock_scrap.cancel` theo công ty của phiếu. */

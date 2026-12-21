@@ -8,7 +8,7 @@ export const TRANSIT_LATE_DAYS = 7
 
 /**
  * Chữ của nhãn chuyến: *Đang vận chuyển · 3 ngày*, *Đã nhận đủ*. Trạng thái không có thì chuỗi rỗng. Chuyến đã xong mà có hao
- * hụt (`lost` > 0, chỉ màn chi tiết biết) ghi *Đã nhận xong (hao hụt 20)*: *nhận đủ* là sai khi thiếu hàng (demo 21/12, N9).
+ * hụt (`lost` > 0: khối `transit` ở màn chi tiết, `transit_lost_qty` ở danh sách) ghi *Đã nhận xong (hao hụt 20)*: *nhận đủ* là sai khi thiếu hàng (demo 21/12, N9).
  */
 export function transitStateText(state: number | null | undefined, days: number | null | undefined, lost = 0): string {
   if (!state) return ''
@@ -20,7 +20,7 @@ export function transitStateText(state: number | null | undefined, days: number 
 interface TransitStateBadgeProps {
   state: number | null | undefined
   days: number | null | undefined
-  /** Tổng hao hụt của chuyến (khối `transit` của màn chi tiết); màn danh sách không có số này. */
+  /** Tổng hao hụt của chuyến: khối `transit` ở màn chi tiết, `transit_lost_qty` ở màn danh sách. */
   lost?: number
   className?: string
 }

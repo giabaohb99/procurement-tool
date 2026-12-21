@@ -300,6 +300,20 @@ def in_transit_send_ids(db: Session, doc_ids=None):
             .where(and_(sent.c.qty > func.coalesce(got.c.qty, 0))))
 
 
+def lost_qty_by_send(db: Session, send_ids) -> dict[int, Decimal]:
+    """id phiếu gửi -> tổng hao hụt đang hiệu lực (phiếu xuất hao hụt đã xác nhận, chưa hủy, đi ra từ Đang vận chuyển, chứng từ
+    gốc là phiếu gửi). Một câu cho cả trang danh sách (demo 21/12, N9: chuyến xong có hao hụt ghi *Đã nhận xong (hao hụt N)*).
+    Cùng điều kiện `followup_docs` và `send_line_states` tính `lost`; phiếu gửi không có hao hụt thì không có trong kết quả."""
+    ids = list(send_ids)
+    if not ids:
+        return {}
+    rows = (_posted(db.query(StockDoc.source_id, func.sum(StockDocLine.qty)).join(StockDocLine, StockDocLine.doc_id == StockDoc.id))
+            .filter(StockDoc.doc_type == int(StockDocType.ISSUE), StockDoc.source_type == int(StockSourceType.STOCK_DOC),
+                    StockDoc.source_id.in_(ids), StockDoc.warehouse_id.in_(_transit_sub_ids(db) or [-1]))
+            .group_by(StockDoc.source_id).all())
+    return {int(send_id): _dec(qty) for send_id, qty in rows if _dec(qty) > 0}
+
+
 def transit_block(db: Session, doc: StockDoc, user=None) -> dict | None:
     """Khối `transit` của `GET /docs/{id}` (`schema.TransitBlockOut`): phiếu gửi đã xác nhận, hoặc phiếu nhận / hao hụt trỏ về một
     phiếu gửi. Phiếu khác, phiếu nháp, phiếu đã hủy của phiếu gửi, phiếu hủy: None."""
