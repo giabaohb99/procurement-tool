@@ -13,7 +13,7 @@ Bài này viết cho người **chưa biết gì về phân hệ Kho**: phân h�
 làm ra sao. Đọc mục 1 và 2 trước, mục 3 trở đi tra khi cần. Ví dụ dùng tên giả: *Kho Nhà máy A*, *Kho B*, *Công ty A*, mã *NAP-01*.
 
 **Đổi so với bản 0.1 (17/12):** ô Kho của mọi phiếu chỉ chọn kho vật lý, ngăn do loại nhập xuất quyết định (ô **Lấy từ** /
-**Đưa vào**); Tình trạng ở dòng phiếu xuất, chuyển, điều chỉnh chỉ xem; tồn tính riêng từng công ty và câu *Không đủ tồn* nêu công ty;
+**Đưa vào**); Tình trạng hàng ở dòng phiếu xuất, chuyển, điều chỉnh chỉ xem; tồn tính riêng từng công ty và câu *Không đủ tồn* nêu công ty;
 duyệt phiếu bấm là duyệt ngay; nhận hàng có **Sửa số nhận** và **Ghi vào sổ kho**; chi tiết mã có biểu đồ **Hàng vào ra**; màn
 **Báo cáo kho** mở ra là tổng quan và có ô chọn mẫu báo cáo; thêm màn **Loại nhập xuất**; mức tối thiểu chưa đặt được trên màn.
 
@@ -35,7 +35,7 @@ công ty**: hàng của Công ty A không xuất được trên phiếu của C�
 |---|---|---|
 | **Kho vật lý** | Một chỗ để hàng có thật: nhà máy, kho thương mại, nơi gia công, kho cảng | *Kho Nhà máy A*, *Kho B* |
 | **Kho tổng** | Cộng tồn của mọi kho vật lý, Kho cảng và hàng đang đi đường. Chỉ để xem | Tổng nắp NAP-01 của cả công ty |
-| **Ngăn** (vài màn còn ghi *kho con*) | Phần chia trong một kho vật lý theo tình trạng hàng: **Dùng được** (có sẵn), **Lỗi**, **Chờ hủy**, **Giữ hộ**; kho cũ còn **Chờ kiểm**. Hàng vào hay ra ngăn riêng phải có phiếu | 50 chai móp ở ngăn *Lỗi* của Kho Nhà máy A |
+| **Ngăn** | Phần chia trong một kho vật lý theo tình trạng hàng: **Dùng được** (có sẵn), **Lỗi**, **Chờ hủy**, **Giữ hộ**; kho cũ còn **Chờ kiểm**. Hàng vào hay ra ngăn riêng phải có phiếu | 50 chai móp ở ngăn *Lỗi* của Kho Nhà máy A |
 | **Loại nhập xuất** | Lý do của phiếu. **Quyết định ngăn đi và ngăn đến**: người lập chỉ chọn kho và loại | *Xuất sản xuất theo đơn* lấy từ Dùng được |
 | **Loại mã** | Mã hàng thuộc nhóm lớn nào: Vật tư bao bì, Nguyên liệu, Bán thành phẩm, Thành phẩm, Phí, dịch vụ. Gắn với **mã hàng**, không gắn với kho | NHAN-05 là *Vật tư bao bì* |
 | **Phân loại** | Nhóm nhỏ hơn trong Loại mã | Nhãn, Nắp, Chai, Thùng |
@@ -47,7 +47,7 @@ công ty**: hàng của Công ty A không xuất được trên phiếu của C�
 | **Chờ hủy** | Hàng chờ tiêu hủy. **Không tính** vào kho tổng, nhưng vẫn giữ giá trị để biết mất bao nhiêu | |
 | **Giữ hộ** | Hàng của người khác gửi ở kho mình. Không tính vào tồn của mình, không có giá | |
 
-**Vì sao không còn kho con Bao bì, Nguyên liệu, Thành phẩm?** Đó chỉ là cách gom số, không phải chỗ để hàng riêng. Nay nhóm hàng là
+**Vì sao không còn ngăn Bao bì, Nguyên liệu, Thành phẩm?** Đó chỉ là cách gom số, không phải chỗ để hàng riêng. Nay nhóm hàng là
 **Loại mã** của mã hàng: muốn xem riêng bao bì thì lọc theo Loại mã.
 
 ## 3. Các màn trong menu Kho
@@ -72,7 +72,7 @@ Bấm vào một dòng của danh sách là mở màn chi tiết; sửa trong m�
 3. Ô số: mỗi ngăn một ô (bấm để xem riêng ngăn đó), **Mã dưới mức tối thiểu**, **Phiếu chuyển đang tới kho này**, **Giá trị tồn tại
    kho (không gồm Chờ hủy)** (chỉ người có quyền xem giá mới thấy).
 4. Dải **Đang có (dùng được), bấm để lọc** gom theo Loại mã, ví dụ *Vật tư bao bì 26.700 (Nhãn 19.400, Nắp 3.000...)*.
-5. Bảng **Tồn tại kho này**: cột Tồn dùng được, Lỗi, Giá trị tồn, Chờ hủy, Giữ hộ, Đang tới, ĐMH đang về, Mức tối thiểu, Tình trạng.
+5. Bảng **Tồn tại kho này**: cột Tồn dùng được, Lỗi, Giá trị tồn, Chờ hủy, Giữ hộ, Đang tới, ĐMH đang về, Mức tối thiểu, Đủ / thiếu.
    Lọc theo Loại mã, Phân loại, Thương hiệu; tick **Chỉ mã thiếu**, **Chỉ mã có lỗi**, **Chỉ mã đang có hàng về**. Bấm một số để
    mở sổ giao dịch của ô đó.
 
@@ -83,8 +83,8 @@ Muốn biết một mã có ở những kho nào thì dùng màn **Tồn kho** (
 ### 5.1. Hàng về theo đơn mua hàng (cách hay dùng nhất)
 
 1. Vào **Nhận hàng theo ĐMH**, bấm đơn có hàng về.
-2. Ở thẻ mã hàng bấm **Ghi lần nhận**. Chọn **Lần giao**, **Kho nhận** (kho vật lý), **Tình trạng** (*Dùng được* hoặc *Lỗi*);
-   ô **Vào kho con** cho biết máy để hàng vào ngăn nào (chỉ xem).
+2. Ở thẻ mã hàng bấm **Ghi lần nhận**. Chọn **Lần giao**, **Kho nhận** (kho vật lý), **Tình trạng hàng** (*Dùng được* hoặc *Lỗi*);
+   ô **Vào ngăn** cho biết máy để hàng vào ngăn nào (chỉ xem).
 3. Gõ **Số lượng**, **Ngày nhận**; đơn vị trên đơn khác đơn vị tồn thì điền **Hệ số quy đổi**. Ghi **Kết quả kiểm** nếu cần.
 4. Bấm **Xác nhận**. Máy lập phiếu nhập đã xác nhận, mang giá theo đơn.
 
@@ -95,7 +95,7 @@ Ghi sai số thì bấm **Sửa số nhận** ở mục **Các lần nhận** (m
 
 1. Vào **Phiếu kho**, **Tạo phiếu** › **Phiếu nhập**.
 2. Chọn **Loại nhập xuất** (lý do), **Công ty**, **Kho** (kho vật lý), thêm dòng: mã hàng, số lượng, giá.
-3. Mỗi dòng chọn **Tình trạng** *Dùng được* hoặc *Lỗi*. Dòng gom *Máy sẽ xếp: ...* cho biết bao nhiêu dòng vào kho, bao nhiêu vào
+3. Mỗi dòng chọn **Tình trạng hàng** *Dùng được* hoặc *Lỗi*. Dòng gom *Máy sẽ xếp: ...* cho biết bao nhiêu dòng vào kho, bao nhiêu vào
    ngăn Lỗi; có cả hai thì xác nhận xong máy tách thành nhiều phiếu.
 4. **Lưu nháp**, rồi **Xác nhận**. Tồn chỉ đổi sau khi xác nhận.
 
@@ -106,7 +106,7 @@ Không nhập thẳng vào **Chờ hủy** được: hàng muốn hủy đi bằ
 - **Xuất** (sản xuất, bán, trả nhà cung cấp, đưa vào chi phí): **Tạo phiếu** › **Phiếu xuất**, chọn **Loại nhập xuất**, **Kho**.
   Ô **Lấy từ** cho biết lấy hàng ở ngăn nào: loại đã gắn ngăn thì chỉ xem (*Xuất sản xuất theo đơn* luôn lấy *Dùng được*), loại để
   trống thì chọn (*Xuất trả nhà cung cấp* chọn *Dùng được* hoặc *Lỗi*). **Một phiếu một ngăn**: trả cả hàng tốt và hàng lỗi là hai
-  phiếu. Cột Tình trạng ở dòng chỉ xem. Không ghi giá: máy lấy giá bình quân lúc xuất.
+  phiếu. Cột Tình trạng hàng ở dòng chỉ xem. Không ghi giá: máy lấy giá bình quân lúc xuất.
 - **Xác nhận:** hộp xác nhận có cột **Thực xuất** để sửa khi bốc thiếu. Thiếu tồn thì máy báo *Không đủ tồn: mã ..., công ty ...:
   tồn 0, cần 322; Công ty B đang có 240 ở kho này (tồn tính riêng từng công ty)*: hàng ở kho là của công ty khác, sửa ô Công ty của
   phiếu.

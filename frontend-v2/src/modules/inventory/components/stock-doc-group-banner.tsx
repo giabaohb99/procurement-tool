@@ -27,14 +27,14 @@ export function StockDocGroupBanner({ group, currentId }: StockDocGroupBannerPro
       className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm dark:border-emerald-800 dark:bg-emerald-950"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span>Lần nhập này gồm {group.docs.length} phiếu (máy tách theo kho con):</span>
+        <span>Lần nhập này gồm {group.docs.length} phiếu (máy tách theo ngăn):</span>
         {group.docs.map((item) => {
           const label = item.doc_no || `#${item.id}`
           const content = (
             <>
               {label}
               <SubKindBadge kind={item.sub_kind} className="ml-1.5">
-                {item.warehouse_name || 'Kho con'}
+                {item.warehouse_name || 'Ngăn'}
               </SubKindBadge>
             </>
           )
@@ -58,7 +58,7 @@ export function StockDocGroupBanner({ group, currentId }: StockDocGroupBannerPro
           ? 'Cả lần nhập đã hủy.'
           : `Hủy một phiếu thì cả ${group.docs.length} phiếu cùng hủy. Duyệt và in đi theo cả lần nhập${
               root && root.id !== currentId ? `, ở phiếu gốc ${root.doc_no || `#${root.id}`}` : ''
-            } (một tờ in, có cột Kho con nhận).`}
+            } (một tờ in, có cột Ngăn nhận).`}
       </p>
     </div>
   )

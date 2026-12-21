@@ -13,7 +13,7 @@ import { getSubStockRowId } from './sub-stock-row'
  */
 
 /** Rê chuột vào ô chọn mờ vì khác kho con / công ty với dòng đã chọn. */
-export const SCRAP_MISMATCH_HINT = 'Chỉ chọn dòng của cùng một kho con và một công ty'
+export const SCRAP_MISMATCH_HINT = 'Chỉ chọn dòng của cùng một ngăn và một công ty'
 
 /** Một dòng đã tick: khóa dòng (như `getSubStockRowId`), kho con và công ty của nó. */
 export interface ScrapPick {

@@ -295,7 +295,7 @@ describe('ScrapDraftDialog (phase-02 11.1)', () => {
   it('lets the user pick among several scrap subs, the first one by default', async () => {
     const site = { ...DEGO_CT, subs: [...DEGO_CT.subs, makeSub({ id: 17, code: 'DEGOCTH2', name: 'Hủy 2', sub_kind: 5 })] }
     const user = renderDialog({ site })
-    const select = screen.getByRole('combobox', { name: 'Kho con đến' })
+    const select = screen.getByRole('combobox', { name: 'Ngăn đến' })
     expect(select).toHaveTextContent('Dego Cần Thơ › Hủy')
     await user.click(select)
     await user.click(await screen.findByRole('option', { name: 'Dego Cần Thơ › Hủy 2' }))

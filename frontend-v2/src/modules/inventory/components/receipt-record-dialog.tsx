@@ -278,9 +278,9 @@ export function ReceiptRecordDialog({
           {warehouse?.is_site && (
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="receipt-condition">Tình trạng</Label>
+                <Label htmlFor="receipt-condition">Tình trạng hàng</Label>
                 <Select value={String(values.condition)} onValueChange={(value) => patch({ condition: Number(value) })}>
-                  <SelectTrigger id="receipt-condition" aria-label="Tình trạng" className="w-full">
+                  <SelectTrigger id="receipt-condition" aria-label="Tình trạng hàng" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -293,7 +293,7 @@ export function ReceiptRecordDialog({
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-muted-foreground">Vào kho con</Label>
+                <Label className="text-muted-foreground">Vào ngăn</Label>
                 <ReadOnlyValue>
                   {target.error ? (
                     <span className="text-destructive">{target.error}</span>

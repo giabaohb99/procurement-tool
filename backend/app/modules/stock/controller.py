@@ -565,7 +565,7 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: Back
     record(db, user.id, ENTITY, doc.id, "approve", f"Xác nhận phiếu, số chính thức {doc.doc_no}", doc_code=code)
     for child_id in group_ids[1:]:
         child = db.get(StockDoc, child_id)
-        record(db, user.id, ENTITY, child_id, "approve", f"Tách từ phiếu {doc.doc_no} theo kho con và xác nhận",
+        record(db, user.id, ENTITY, child_id, "approve", f"Tách từ phiếu {doc.doc_no} theo ngăn và xác nhận",
                doc_code=child.code if child is not None else "")
     show_value = _can_see_value(db, user, doc.id)
     payload = {**result.as_dict(show_value=show_value), "doc": _serialize(db, doc, user, show_value)}

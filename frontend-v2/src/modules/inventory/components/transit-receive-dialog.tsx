@@ -107,11 +107,11 @@ function ReceiveBody({
 
   const defectMissing = (row: ReceiveRow) => !hasDefectSub && (inputOf(row).defect ?? 0) > 0
   const rowError = (row: ReceiveRow) =>
-    receiveRowError(row, inputOf(row)) ?? (defectMissing(row) ? `${siteName} chưa có kho con Lỗi; thêm ở màn Danh mục kho` : null)
+    receiveRowError(row, inputOf(row)) ?? (defectMissing(row) ? `${siteName} chưa có ngăn Lỗi; thêm ở màn Danh mục kho` : null)
   const formError =
     receiveFormError(rows, inputs) ??
     (rows.some((row) => defectMissing(row)) ? 'Sửa các dòng báo đỏ' : null) ??
-    (toSubId === null ? 'Chọn kho con nhận hàng dùng được' : null)
+    (toSubId === null ? 'Chọn ngăn nhận hàng dùng được' : null)
   const summary = summarizeReceive(rows, inputs)
   const toSub = subs.find((w) => w.id === toSubId)
 
@@ -157,14 +157,14 @@ function ReceiveBody({
           </div>
           <div className="space-y-1.5">
             <Label>
-              Kho con nhận hàng dùng được<span className="text-destructive">*</span>
+              Ngăn nhận hàng dùng được<span className="text-destructive">*</span>
             </Label>
             <SearchSelect
               value={toSubId ? String(toSubId) : ''}
               onChange={(value) => setToSubId(value ? Number(value) : null)}
               options={usableSubs.map((w) => ({ value: String(w.id), label: usableLabel(w.name) }))}
-              placeholder={usableSubs.length ? 'Chọn kho con' : `${siteName} chưa có kho con nhận được`}
-              ariaLabel="Kho con nhận hàng dùng được"
+              placeholder={usableSubs.length ? 'Chọn ngăn' : `${siteName} chưa có ngăn nhận được`}
+              ariaLabel="Ngăn nhận hàng dùng được"
             />
           </div>
           <div className="space-y-1.5">
@@ -266,7 +266,7 @@ function ReceiveBody({
         </table>
         <p className="text-xs text-muted-foreground">
           Còn thiếu = còn phải nhận trừ dùng được trừ lỗi. Còn thiếu lớn hơn 0 thì phải chọn cách: Vẫn còn đang đi (xe sau chở
-          tiếp, lần sau bấm Nhận hàng nhận tiếp) hoặc Hao hụt (mất, vỡ dọc đường; kho tổng giảm). Hàng lỗi vào kho con Lỗi của{' '}
+          tiếp, lần sau bấm Nhận hàng nhận tiếp) hoặc Hao hụt (mất, vỡ dọc đường; kho tổng giảm). Hàng lỗi vào ngăn Lỗi của{' '}
           {siteName}.
         </p>
 
@@ -275,7 +275,7 @@ function ReceiveBody({
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {summary.usable > 0 && (
               <li>
-                Phiếu nhận {formatQuantity(summary.usable)} vào {toSub ? usableLabel(toSub.name) : 'kho con nhận'},
+                Phiếu nhận {formatQuantity(summary.usable)} vào {toSub ? usableLabel(toSub.name) : 'ngăn nhận'},
                 giá theo phiếu gửi.
               </li>
             )}

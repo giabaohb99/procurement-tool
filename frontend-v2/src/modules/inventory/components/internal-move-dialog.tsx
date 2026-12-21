@@ -169,7 +169,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
   const submit = async () => {
     if (sending.current) return
     if (!toSub) {
-      setErrors(['Chọn kho con đến.'])
+      setErrors(['Chọn ngăn đến.'])
       return
     }
     if (viaDoc) {
@@ -229,18 +229,18 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
       }}
     >
       <DialogHeader>
-        <DialogTitle>Chuyển giữa kho con</DialogTitle>
+        <DialogTitle>Chuyển giữa ngăn</DialogTitle>
         <DialogDescription>
-          Chuyển hàng giữa hai kho con của {site.name}. Lưu là sổ ghi ngay, không qua bước duyệt. Hàng ra hoặc vào ngăn Lỗi,
+          Chuyển hàng giữa hai ngăn của {site.name}. Lưu là sổ ghi ngay, không qua bước duyệt. Hàng ra hoặc vào ngăn Lỗi,
           Chờ hủy thì lập phiếu chuyển có ghi lý do.
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="move-from">Kho con đi</Label>
+          <Label htmlFor="move-from">Ngăn đi</Label>
           <Select value={fromId} onValueChange={changeFrom}>
             <SelectTrigger id="move-from" className="w-full">
-              <SelectValue placeholder="Chọn kho con" />
+              <SelectValue placeholder="Chọn ngăn" />
             </SelectTrigger>
             <SelectContent>
               {subs.map((sub) => (
@@ -252,10 +252,10 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="move-to">Kho con đến</Label>
+          <Label htmlFor="move-to">Ngăn đến</Label>
           <Select value={toId} onValueChange={setToId}>
             <SelectTrigger id="move-to" className="w-full">
-              <SelectValue placeholder="Chọn kho con" />
+              <SelectValue placeholder="Chọn ngăn" />
             </SelectTrigger>
             <SelectContent>
               {subs
@@ -277,9 +277,9 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
           onChange={pickLine}
           options={lineOptions}
           onSearchChange={setKeyword}
-          placeholder={balances.isLoading ? 'Đang tải tồn của kho con...' : 'Chọn mã đang có hàng ở kho con đi'}
+          placeholder={balances.isLoading ? 'Đang tải tồn của ngăn...' : 'Chọn mã đang có hàng ở ngăn đi'}
           searchPlaceholder="Gõ mã hoặc tên"
-          emptyMessage="Kho con đi không có mã nào khớp"
+          emptyMessage="Ngăn đi không có mã nào khớp"
           wrap
         />
         {balance && <p className="text-xs text-muted-foreground">{describeBalance(balance, withCompany)}</p>}
@@ -304,7 +304,7 @@ function InternalMoveBody({ site, initialFromId, onClose }: { site: WarehouseSit
       </div>
       {viaDoc ? (
         <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800 dark:bg-amber-950">
-          Hàng vào hoặc ra kho con {subLabel(defectEnd)} cần phiếu chuyển có ghi lý do. Bấm nút dưới để mở phiếu điền sẵn, ghi lý do
+          Hàng vào hoặc ra ngăn {subLabel(defectEnd)} cần phiếu chuyển có ghi lý do. Bấm nút dưới để mở phiếu điền sẵn, ghi lý do
           ở ô Ghi chú, lưu rồi xác nhận.
         </p>
       ) : (

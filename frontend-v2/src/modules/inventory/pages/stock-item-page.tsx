@@ -912,7 +912,7 @@ function buildMoveColumns(canSeeValue: boolean): DataTableColumn<MoveLine>[] {
     { key: 'reason', header: 'Lý do', width: 150, wrap: true, cell: move(renderReasonCell) },
     {
       key: 'sub_label',
-      header: 'Kho con',
+      header: 'Ngăn',
       width: 180,
       wrap: true,
       cell: move((m) => m.sub_label ?? ''),

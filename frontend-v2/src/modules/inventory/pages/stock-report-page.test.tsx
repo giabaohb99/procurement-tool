@@ -116,16 +116,28 @@ describe('StockReportPage', () => {
     expect(screen.getByText('100')).toBeInTheDocument()
   })
 
-  it('shows the server sentence when a required filter is missing', async () => {
+  it('asks to pick a required filter instead of calling the server and showing a red 400', async () => {
+    //  Soát 21/12: mở KB13 là thấy câu lỗi đỏ *Chưa chọn ô bắt buộc*; giờ nhắc chọn, chưa gọi máy chủ, chưa cho xuất.
     routeApi(() =>
       Promise.reject({ response: { status: 400, data: { error: { message: 'Chưa chọn ô bắt buộc: Kho tổng' } } } }),
     )
     renderAt('/inventory/reports/KB13?warehouse_id=0')
 
-    expect(await screen.findByText('Chưa chọn ô bắt buộc: Kho tổng')).toBeInTheDocument()
-    const call = apiGet.mock.calls.find(([url]) => url === '/api/stock/reports/KB13')
-    //  `0` của ô kho là giá trị không tồn tại: không gửi, để máy chủ báo thiếu ô bắt buộc bằng câu dễ hiểu.
-    expect(call?.[1]?.params).not.toHaveProperty('warehouse_id')
+    //  `0` của ô kho là giá trị không tồn tại: tính như chưa chọn.
+    expect(await screen.findByText('Chọn Kho tổng để xem báo cáo.')).toBeInTheDocument()
+    expect(screen.queryByText('Chưa chọn ô bắt buộc: Kho tổng')).not.toBeInTheDocument()
+    expect(apiGet.mock.calls.some(([url]) => url === '/api/stock/reports/KB13')).toBe(false)
+    expect(screen.getByRole('button', { name: /Xuất Excel/ })).toBeDisabled()
+  })
+
+  it('folds the calculation notes under a closed Cách tính section', async () => {
+    routeApi(() => Promise.resolve(LEDGER_RESULT))
+    renderAt('/inventory/ledger')
+
+    const summary = await screen.findByText('Cách tính')
+    const details = summary.closest('details')
+    expect(details).not.toHaveAttribute('open')
+    expect(details).toContainElement(screen.getByText('Số âm là xuất ra.'))
   })
 
   it('says so instead of calling the server for a report code it does not know', async () => {

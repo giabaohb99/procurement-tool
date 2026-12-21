@@ -130,6 +130,39 @@ stock-doc-line-dialog, stock-doc-line-fields, stock-api, use-stock-docs, stock-d
 Kiểm: bài mới test_ton_truoc_sau_phieu_da_xac_nhan_cr810.py 7 ca (có ca ghi lùi ngày, phiếu hủy, che theo quyền); chạy thử câu
 truy vấn trên MySQL local (chỉ đọc); vitest màn phiếu kho; typecheck, lint cả cây.
 
+## bao-CR-810-mot-cach-goi-ngan-u5 | Kho: một cách gọi cho ngăn, tình trạng hàng, đủ / thiếu trên mọi màn Kho
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần 1 của U5 (biên bản đánh giá bộ lọc Kho 21/12, A1 chốt). Chỗ để hàng trong kho vật lý gọi một tên là **Ngăn** (trước lẫn
+*kho con*, *Loại*, *Tình trạng nhận*); dòng phiếu chuyển là **Ngăn nhận**. Dạng hàng (thường, chờ kiểm, lỗi, thu hồi) luôn ghi
+đủ **Tình trạng hàng**. Cột so tồn với mức tối thiểu đổi thành **Đủ / thiếu**; cột chờ xử lý ở ngăn Lỗi, Chờ hủy đổi thành **Xử
+lý**. Đổi ở giao diện Kho (hộp chuyển giữa ngăn, chuyển hủy, nhận hàng đi đường, ghi lần nhận, phiếu in, chi tiết kho, chi tiết
+mã, Tồn kho, Kho tổng, thủ kho), câu báo máy chủ (luật phiếu, chuyển hủy, nhận hàng đi đường, danh mục kho, thủ kho, nhập tồn
+đầu) và nhãn bộ mã (cấp kho *Ngăn*, *Loại ngăn*). HDSD Kho, tài liệu 05–09 và 00-giai-thich-tu-ngu đổi theo; lý do chọn từ ghi
+ở biên bản mục 5. Agent 2 (màn phiếu kho), Agent 3 (báo cáo kho), Agent 4 (`posting_service`) đổi phần chữ của mình trong
+commit riêng theo cùng danh sách từ.
+Mã nguồn: frontend-v2/src/modules/inventory (components, pages, utils), frontend-v2/src/shared/constants/statuses.ts,
+backend/app/modules/stock, backend/app/modules/catalog (keeper_service, warehouse_rules), backend/app/core/stock_codes.py,
+backend/scripts/seed_help_kho.py, doc/erp/kho.
+Kiểm: typecheck 0 lỗi, lint các tệp sửa sạch, vitest inventory (tệp chập chờn chạy riêng đạt), pytest các bài Kho, kiem_tai_lieu 0 lỗi mới.
+
+## bao-CR-810-tien-do-nhan-u5 | Kho: đổi Tình trạng nhận thành Tiến độ nhận ở màn Nhận hàng theo ĐMH
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần 2 của U5 (biên bản đánh giá bộ lọc Kho 21/12): ô lọc ở màn Nhận hàng theo ĐMH đổi tên từ **Tình trạng nhận** thành
+**Tiến độ nhận**, cùng tên với cột đã có; chữ *Tất cả tiến độ nhận*, nhãn đọc màn hình *Lọc theo tiến độ nhận*. Bài HDSD
+Nhận hàng theo ĐMH, tài liệu 03 và 09 đổi theo. *Tình trạng nhận* ở dòng phiếu chuyển là nghĩa khác (ngăn hàng vào), để phần
+1 của U5 xử lý cùng cách gọi ngăn.
+Mã nguồn: frontend-v2/src/modules/inventory (receiving-list-page, receiving-options), backend/scripts/seed_help_kho.py,
+doc/erp/kho/chuc-nang/03, 09.
+Kiểm: typecheck 0 lỗi, lint sạch, vitest receiving-list-page 10 đạt (thêm bài so chuỗi), kiem_tai_lieu 0 lỗi mới.
+
 ## bao-CR-810-sua-man-chi-tiet-phieu-kho-soat-dev-2112 | Kho: sửa các lỗi soát dev 21/12 ở màn chi tiết phiếu kho
 - status: xong
 - date: 2026-12-21

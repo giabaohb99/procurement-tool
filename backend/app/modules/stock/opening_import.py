@@ -131,7 +131,7 @@ def route_opening_warehouse(db: Session, warehouse: Warehouse, defect: bool) -> 
         return warehouse, ""
     target = sub_of_kind(db, site.id, int(SubWarehouseKind.DEFECT)) if defect else usable_sub_of(db, site.id)
     if target is None:
-        return warehouse, f"kho \"{site.name}\" chưa có kho con {'Lỗi' if defect else 'Dùng được'}"
+        return warehouse, f"kho \"{site.name}\" chưa có ngăn {'Lỗi' if defect else 'Dùng được'}"
     return target, ""
 
 
@@ -164,7 +164,7 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
             plan.errors.append((row.source, route_error))
             continue
         if warehouse.is_group:
-            plan.errors.append((row.source, f"kho \"{warehouse.name}\" là kho tổng, chọn kho con"))
+            plan.errors.append((row.source, f"kho \"{warehouse.name}\" là kho tổng, chọn ngăn"))
             continue
         if not warehouse.uses_stock_ledger:
             #  Bản rà giá vòng 4 N16: gọi kho con kèm kho vật lý (*Kho vật lý › Kho con*) như mọi câu báo khác.

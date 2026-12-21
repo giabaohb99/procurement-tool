@@ -50,7 +50,7 @@ export function ReceiptRouteSummary({ lines, routes }: ReceiptRouteSummaryProps)
               </span>
             </Fragment>
           ))}
-          {errors > 0 && <span className="text-destructive">{errors} dòng chưa xếp được, xem cột Vào kho con</span>}
+          {errors > 0 && <span className="text-destructive">{errors} dòng chưa xếp được, xem cột Vào ngăn</span>}
           {pending > 0 && <span className="text-muted-foreground">{pending} dòng đang xếp</span>}
           {groups.length > 1 && (
             <span className="text-xs text-muted-foreground">Xác nhận xong máy tách thành {groups.length} phiếu, mỗi nơi vào một phiếu.</span>
@@ -58,7 +58,7 @@ export function ReceiptRouteSummary({ lines, routes }: ReceiptRouteSummaryProps)
         </div>
       )}
       <p className="text-xs text-muted-foreground">
-        Chỉ chọn kho và tình trạng từng dòng (Dùng được hoặc Lỗi); máy tự đưa dòng vào kho hay ngăn Lỗi. Muốn đưa hàng vào ngăn Chờ
+        Chỉ chọn kho và tình trạng hàng từng dòng (Dùng được hoặc Lỗi); máy tự đưa dòng vào kho hay ngăn Lỗi. Muốn đưa hàng vào ngăn Chờ
         hủy thì dùng Chuyển chờ hủy (phiếu hủy), không nhập thẳng.
       </p>
     </div>

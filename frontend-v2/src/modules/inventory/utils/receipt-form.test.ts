@@ -333,15 +333,15 @@ describe('resolveReceiptTarget', () => {
     const noDefect = { ...SITE, subs: SITE.subs?.filter((w) => w.sub_kind !== 3) }
     const target = resolveReceiptTarget(noDefect, 2)
     expect(target.sub).toBeNull()
-    expect(target.error).toContain('Dego Cần Thơ chưa có kho con Lỗi')
+    expect(target.error).toContain('Dego Cần Thơ chưa có ngăn Lỗi')
     expect(validateReceipt(values({ warehouseCode: 'DCT' }), SAME_UNIT, [noDefect], '2026-12-16', target.error)).toContain(
       target.error,
     )
   })
 
   it('treats a site with no subs at all as missing a usable sub', () => {
-    expect(resolveReceiptTarget({ ...SITE, subs: [] }, 1).error).toContain('chưa có kho con Dùng được')
-    expect(resolveReceiptTarget({ ...SITE, subs: undefined }, 1).error).toContain('chưa có kho con Dùng được')
+    expect(resolveReceiptTarget({ ...SITE, subs: [] }, 1).error).toContain('chưa có ngăn Dùng được')
+    expect(resolveReceiptTarget({ ...SITE, subs: undefined }, 1).error).toContain('chưa có ngăn Dùng được')
   })
 
   it('leaves legacy warehouses (not yet split into three levels) as they are', () => {
@@ -445,7 +445,7 @@ describe('applyReceiptRoute (bao-CR-810: dòng ĐMH mang product_id)', () => {
     expect(same.error).toBe(guess.error)
     expect(same.notice).toBeNull()
     const other = applyReceiptRoute(guess, noDefect, routed({ warehouse_id: null, error: '' }))
-    expect(other.notice).toBe('Máy không xếp được kho con')
+    expect(other.notice).toBe('Máy không xếp được ngăn')
   })
 
   it('keeps the guess without a note while waiting or without a product id, and leaves legacy warehouses alone', () => {

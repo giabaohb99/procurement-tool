@@ -29,22 +29,22 @@ def _fmt(value: Decimal) -> str:
 def _source_and_target(db: Session, data) -> tuple[Warehouse, Warehouse]:
     source = db.get(Warehouse, data.from_sub_id)
     if source is None or int(source.level if source.level is not None else -1) != int(WarehouseLevel.SUB):
-        raise HTTPException(400, "Kho con đi không có hoặc không phải kho con")
+        raise HTTPException(400, "Ngăn đi không có hoặc không phải ngăn")
     site = parent_site(db, source)
     if site is None or int(site.warehouse_type or 0) in _SYSTEM_SITE_TYPES:
-        raise HTTPException(400, "Chuyển hủy chỉ từ kho con của một kho vật lý thường (không từ Đang vận chuyển, Kho cảng, kho cũ "
+        raise HTTPException(400, "Chuyển hủy chỉ từ ngăn của một kho vật lý thường (không từ Đang vận chuyển, Kho cảng, kho cũ "
                                  "chưa xếp)")
     if int(source.sub_kind or 0) in (int(SubWarehouseKind.SCRAP), int(SubWarehouseKind.HELD)):
-        raise HTTPException(400, "Kho con đi là kho con Chờ hủy hoặc Giữ hộ: không chuyển hủy được")
+        raise HTTPException(400, "Ngăn đi là ngăn Chờ hủy hoặc Giữ hộ: không chuyển hủy được")
     if data.to_sub_id:
         target = db.get(Warehouse, data.to_sub_id)
         if (target is None or target.parent_id != site.id or int(target.sub_kind or 0) != int(SubWarehouseKind.SCRAP)
                 or not target.is_active):
-            raise HTTPException(400, f"Kho con đến phải là kho con Chờ hủy đang dùng của {site.name}")
+            raise HTTPException(400, f"Ngăn đến phải là ngăn Chờ hủy đang dùng của {site.name}")
     else:
         target = sub_of_kind(db, site.id, int(SubWarehouseKind.SCRAP))
         if target is None:
-            raise HTTPException(400, f"{site.name} chưa có kho con Chờ hủy; thêm ở màn Danh mục kho")
+            raise HTTPException(400, f"{site.name} chưa có ngăn Chờ hủy; thêm ở màn Danh mục kho")
     return source, target
 
 

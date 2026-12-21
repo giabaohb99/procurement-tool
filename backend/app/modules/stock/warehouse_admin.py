@@ -60,7 +60,7 @@ def suggest_sub_code(db: Session, site: Warehouse, kind: int, taken: set[str] | 
     for code in candidates:
         if len(code) <= 25 and code not in taken and not _code_taken(db, code):
             return code
-    raise HTTPException(400, f"Không gợi ý được mã kho con cho {site.code}; nhập mã")
+    raise HTTPException(400, f"Không gợi ý được mã ngăn cho {site.code}; nhập mã")
 
 
 def _check_refs(db: Session, values: dict) -> None:
@@ -181,7 +181,7 @@ def create_site(db: Session, data: dict, actor_id: int) -> Warehouse:
     for i, item in enumerate(subs):
         code = item.get("code") or suggest_sub_code(db, site, item["sub_kind"], taken)
         if code in taken:
-            raise HTTPException(409, f"Mã kho con {code} bị trùng trong danh sách")
+            raise HTTPException(409, f"Mã ngăn {code} bị trùng trong danh sách")
         _ensure_free_code(db, code)
         taken.add(code)
         _new_sub(db, site, code=code, name=item["name"], kind=item["sub_kind"], sort_order=item["sort_order"], actor_id=actor_id)
@@ -199,10 +199,10 @@ def load_site(db: Session, site_id: int) -> Warehouse:
 def load_sub(db: Session, sub_id: int) -> Warehouse:
     sub = db.get(Warehouse, sub_id)
     if sub is None or int(sub.level or 0) != int(WarehouseLevel.SUB):
-        raise HTTPException(404, "Không thấy kho con")
+        raise HTTPException(404, "Không thấy ngăn")
     parent = db.get(Warehouse, sub.parent_id) if sub.parent_id else None
     if parent is None or int(parent.level or 0) != int(WarehouseLevel.SITE):
-        raise HTTPException(400, "Kho con này chưa xếp vào kho vật lý nào (kho cũ chờ chuyển dữ liệu)")
+        raise HTTPException(400, "Ngăn này chưa xếp vào kho vật lý nào (kho cũ chờ chuyển dữ liệu)")
     return sub
 
 
@@ -223,15 +223,15 @@ def update_site(db: Session, site: Warehouse, values: dict, actor_id: int) -> Wa
     subs = db.query(Warehouse).filter(Warehouse.parent_id == site.id).all()
     changes_owner = any(k in values and values[k] != getattr(site, k) for k in ("company_id", "supplier_id"))
     if "company_id" in values and values["company_id"] != site.company_id and any(sub_used(db, s.id) for s in subs):
-        raise HTTPException(400, "Kho con đã có phiếu nên không đổi công ty của kho vật lý được")
+        raise HTTPException(400, "Ngăn đã có phiếu nên không đổi công ty của kho vật lý được")
     if int(site.warehouse_type or 0) == int(WarehouseType.PROCESSOR) and "supplier_id" in values and not values["supplier_id"]:
         raise HTTPException(400, "Kho tại nơi gia công phải chọn nơi gia công")
     if values.get("is_active") is False and site.is_active:
         for sub in subs:
             if has_stock_on_hand(db, sub.id):
-                raise HTTPException(400, f"Kho con {sub.code} còn hàng nên chưa ngưng dùng kho vật lý được")
+                raise HTTPException(400, f"Ngăn {sub.code} còn hàng nên chưa ngưng dùng kho vật lý được")
             if has_draft_docs(db, sub.id):
-                raise HTTPException(400, f"Kho con {sub.code} còn phiếu nháp; xác nhận hoặc xóa trước khi ngưng dùng")
+                raise HTTPException(400, f"Ngăn {sub.code} còn phiếu nháp; xác nhận hoặc xóa trước khi ngưng dùng")
     for key, value in values.items():
         if value is None and key in ("name", "is_active"):   # G2: cột bắt buộc, `null` gửi lên là bỏ qua
             continue
@@ -281,16 +281,16 @@ def update_sub(db: Session, sub: Warehouse, values: dict, actor_id: int) -> Ware
         _ensure_no_other_usable(db, site, sub.id)
     if "code" in values and values["code"] is not None and values["code"] != sub.code:
         if used:
-            raise HTTPException(400, "Kho con đã có phiếu nên không đổi mã được")
+            raise HTTPException(400, "Ngăn đã có phiếu nên không đổi mã được")
         _ensure_free_code(db, values["code"], sub.id)
     if "sub_kind" in values and values["sub_kind"] is not None and int(values["sub_kind"]) != int(sub.sub_kind or 0):
         if used:
-            raise HTTPException(400, "Kho con đã có phiếu nên không đổi loại được; tạo kho con mới rồi chuyển hàng bằng phiếu")
+            raise HTTPException(400, "Ngăn đã có phiếu nên không đổi loại được; tạo ngăn mới rồi chuyển hàng bằng phiếu")
     if values.get("is_active") is False and sub.is_active:
         if has_stock_on_hand(db, sub.id):
-            raise HTTPException(400, "Kho con còn hàng nên chưa ngưng dùng được")
+            raise HTTPException(400, "Ngăn còn hàng nên chưa ngưng dùng được")
         if has_draft_docs(db, sub.id):
-            raise HTTPException(400, "Kho con còn phiếu kho nháp; xác nhận hoặc xóa phiếu nháp trước khi ngưng dùng")
+            raise HTTPException(400, "Ngăn còn phiếu kho nháp; xác nhận hoặc xóa phiếu nháp trước khi ngưng dùng")
     for key in ("code", "name", "sub_kind", "sort_order", "is_active", "misa_code", "alias"):
         if key in values and values[key] is not None:
             setattr(sub, key, values[key])
@@ -306,7 +306,7 @@ def delete_sub(db: Session, sub: Warehouse) -> None:
     if _is_live_usable(db, sub):
         raise HTTPException(400, keep_usable_message(site))
     if sub_used(db, sub.id) or has_stock_on_hand(db, sub.id):
-        raise HTTPException(400, "Kho con đã có phiếu nên không xóa được; chỉ ngừng dùng")
+        raise HTTPException(400, "Ngăn đã có phiếu nên không xóa được; chỉ ngừng dùng")
     from app.core import reference_guard as rg
     from app.modules.catalog.warehouse_rules import before_delete_warehouse
 

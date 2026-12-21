@@ -239,6 +239,10 @@ def _warehouse_labels(db: Session, ids) -> dict[int, str]:
         elif (int(warehouse.sub_kind or 0) == int(SubWarehouseKind.USABLE)
               and int(site.warehouse_type or 0) not in SYSTEM_SITE_TYPES):
             out[wid] = site.name
+        elif len(tree.sub_ids(site.id)) <= 1:
+            #  Kho chỉ có một ngăn (Đang vận chuyển chỉ có Hàng đang đi đường): ghi tên kho, không ghép tên ngăn cho gọn
+            #  (soát báo cáo kho 21/12: ô dài tràn cột).
+            out[wid] = site.name
         else:
             out[wid] = f"{site.name} › {warehouse.name}"
     return out
@@ -292,7 +296,7 @@ def build_ledger(ctx: ReportContext) -> ReportResult:
         raise HTTPException(400, f"Khoảng xem có {len(rows)} dòng sổ, quá {MAX_REPORT_ROWS}: lọc hẹp lại (kho, mã, ngày)")
     docs = {d.id: d for d in db.query(StockDoc).filter(StockDoc.id.in_({r.doc_id for r in rows})).all()} if rows else {}
     reasons = _names(db, StockReason, {r.reason_id for r in rows})
-    warehouses = _names(db, Warehouse, {r.warehouse_id for r in rows})
+    warehouses = _warehouse_labels(db, {r.warehouse_id for r in rows})
     sites = _site_map(db, {r.warehouse_id for r in rows})
     brands = _names(db, ProductBrand, {r.brand_id for r in rows})
     lots = _names(db, StockLot, {r.lot_id for r in rows}, "lot_no")
@@ -405,11 +409,14 @@ def build_movement(ctx: ReportContext) -> ReportResult:
     if condition != "all":
         keys.append(StockLedger.condition == int(condition))
     reasons = {r.id: r for r in db.query(StockReason).all()}
+    from .warehouse_tree import load_tree
+
+    tree = load_tree(db)
+    #  Kho hệ thống (Đang vận chuyển, Kho cảng) cùng ngăn của chúng: hàng chỉ đi ngang trong kỳ thì ẩn dòng (soát 21/12).
+    system_ids = {w.id for site in tree.system_sites for w in [site, *tree.subs_of.get(site.id, [])]}
     group_of, internal = None, set()
     if merged:
-        from .warehouse_tree import load_tree
-
-        group_of = _movement_group_of(load_tree(db), mode)
+        group_of = _movement_group_of(tree, mode)
         internal = _internal_transfer_docs(ctx, group_of, start, end)
     period = case((StockLedger.doc_date < start, "before"), else_="in")
     group_cols = [StockLedger.company_id, StockLedger.warehouse_id, StockLedger.brand_id, StockLedger.product_id,
@@ -433,8 +440,10 @@ def build_movement(ctx: ReportContext) -> ReportResult:
         else:
             key = (pid, brand if not by_product else None, wid if not by_product else None,
                    cond if split_condition else None)
-        row = table.setdefault(key, {"qty": defaultdict(lambda: ZERO), "value": defaultdict(lambda: ZERO), "companies": set()})
+        row = table.setdefault(key, {"qty": defaultdict(lambda: ZERO), "value": defaultdict(lambda: ZERO), "companies": set(),
+                                     "system": True})
         row["companies"].add(company)
+        row["system"] = row["system"] and wid in system_ids
         qty, amount = Decimal(str(qty or 0)), Decimal(str(amount or 0))
         reason = reasons.get(rid)
         code = reason.code if reason else ""
@@ -472,12 +481,16 @@ def build_movement(ctx: ReportContext) -> ReportResult:
     sites = {} if merged else _site_map(db, {k[2] for k in table})
     brands = _names(db, ProductBrand, {k[1] for k in table})
     out = []
+    passed_through = 0
     for (pid, brand, place, cond), data in table.items():
         q, v = data["qty"], data["value"]
         for side in (q, v):
             side["closing"] = (side["opening"] + side["in_purchase"] + side["in_other"] - side["out_production"]
                                - side["out_other"] + side["transfer_in"] - side["transfer_out"] + side["adjust"])
         if all(q[p] == 0 for p in _XNT_PARTS) and all(v[p] == 0 for p in _XNT_PARTS):
+            continue
+        if data["system"] and all(side[p] == 0 for side in (q, v) for p in ("opening", "closing")):
+            passed_through += 1
             continue
         product = products.get(pid)
         place_name = labels_of_group.get(place, "") if merged else (warehouses.get(place, "") if place else "")
@@ -514,6 +527,9 @@ def build_movement(ctx: ReportContext) -> ReportResult:
              "Giá trị sổ sách gồm cả hàng ở kho con Chờ hủy (chờ tiêu hủy). Chuyển hàng sang kho con Chờ hủy là phiếu chuyển, không phải "
              "xuất; chỉ phiếu xuất hủy mới là xuất (cột Xuất khác, trong đó hao hụt).",
              "Giá trị theo kỳ có thể lệch nhẹ khi có phiếu ghi lùi ngày; số lượng luôn đúng."]
+    if passed_through:
+        notes.append(f"Đã ẩn {passed_through} dòng hàng chỉ đi ngang kho Đang vận chuyển hoặc Kho cảng trong kỳ (đầu kỳ và cuối "
+                     "kỳ bằng 0, chuyển đến bằng chuyển đi).")
     if by_product:
         notes.append("Xem gộp theo mã: chuyển giữa các kho trong phạm vi xem ra vào bằng nhau.")
     if merged:
@@ -540,7 +556,7 @@ def build_lots(ctx: ReportContext) -> ReportResult:
         query = query.filter(StockLot.is_usable.is_(False))
     pairs = query.all()
     products = _products(db, {b.product_id for b, _ in pairs})
-    warehouses = _names(db, Warehouse, {b.warehouse_id for b, _ in pairs})
+    warehouses = _warehouse_labels(db, {b.warehouse_id for b, _ in pairs})
     sites = _site_map(db, {b.warehouse_id for b, _ in pairs})
     brands = _names(db, ProductBrand, {b.brand_id for b, _ in pairs})
     suppliers = _names(db, Supplier, {lot.supplier_id for _, lot in pairs})
@@ -709,7 +725,7 @@ def build_aging(ctx: ReportContext) -> ReportResult:
             .filter(*_key_filters(ctx, StockBalance), StockBalance.qty > 0).all())
     today = vn_today()
     products = _products(db, {b.product_id for b in rows})
-    warehouses = _names(db, Warehouse, {b.warehouse_id for b in rows})
+    warehouses = _warehouse_labels(db, {b.warehouse_id for b in rows})
     sites = _site_map(db, {b.warehouse_id for b in rows})
     brands = _names(db, ProductBrand, {b.brand_id for b in rows})
     labels = dict(AGE_GROUPS)

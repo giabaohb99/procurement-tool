@@ -133,7 +133,7 @@ describe('đầu tờ theo chế độ', () => {
       lines: [{ ...makeSheet().lines[0], condition_label: 'Dùng được', to_condition_label: 'Lỗi' }],
     })
     const columns = buildSheetColumns(sheet, { template: 7, mode: SIGNED, showValue: true, hasBrandChange: false })
-    expect(columns.map((c) => c.label)).toEqual(['STT', 'Tình trạng trước → sau', 'Số lượng', 'Đơn giá bán', 'Thành tiền bán'])
+    expect(columns.map((c) => c.label)).toEqual(['STT', 'Tình trạng hàng trước → sau', 'Số lượng', 'Đơn giá bán', 'Thành tiền bán'])
     expect(readLineValue(sheet.lines[0], 'condition_label')).toBe('Dùng được → Lỗi')
     const noPrice = buildSheetColumns(sheet, { template: 5, mode: SIGNED, showValue: false, hasBrandChange: false })
     expect(noPrice.map((c) => c.key)).toEqual(['no', 'condition_label', 'qty'])
@@ -177,9 +177,9 @@ describe('group receipt print (bao-CR-810, plan 261216 mục 2.3)', () => {
     lines: [],
   })
 
-  it('labels the sub column Kho con nhận in normal mode and reads the line value', () => {
+  it('labels the sub column Ngăn nhận in normal mode and reads the line value', () => {
     const columns = buildSheetColumns(sheet, { template: 1, mode: SIGNED, showValue: false, hasBrandChange: false })
-    expect(columns.find((column) => column.key === 'target_sub_name')?.label).toBe('Kho con nhận')
+    expect(columns.find((column) => column.key === 'target_sub_name')?.label).toBe('Ngăn nhận')
     expect(readLineValue(makeLine({ target_sub_name: 'Bao bì' }), 'target_sub_name')).toBe('Bao bì')
   })
 

@@ -97,7 +97,7 @@ def test_vuot_ton_hang_giu_ho_kho_khong_co_huy_bi_chan(env, client_as):  # noqa:
     scrap.is_active = False
     env.db.commit()
     res = _draft(client, env, [_line(env, env.chai, "1")])
-    assert res.status_code == 400 and "chưa có kho con Chờ hủy" in res.text
+    assert res.status_code == 400 and "chưa có ngăn Chờ hủy" in res.text
 
 
 def test_moi_loi_ra_khoi_huy_bi_chan_tru_xuat_huy_va_dieu_chinh(env, client_as):  # noqa: F811

@@ -102,6 +102,14 @@ describe('ReceivingListPage', () => {
     expect(headers.some((text) => /tiền|giá|thuế/i.test(text))).toBe(false)
   })
 
+  it('names the progress filter like its column, Tiến độ nhận, never the old Tình trạng nhận (U5)', async () => {
+    renderAt()
+    const table = await screen.findByRole('table')
+    expect(within(table).getAllByRole('columnheader').some((cell) => /Tiến độ nhận/.test(cell.textContent ?? ''))).toBe(true)
+    expect(screen.getAllByRole('combobox', { name: 'Lọc theo tiến độ nhận' }).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/tình trạng nhận/i)).toBeNull()
+  })
+
   it('sends every filter from the URL to the server, brand 0 meaning products without a brand', async () => {
     renderAt('/inventory/receiving?q=VT001&warehouse_code=GCBD&company_id=4&brand_id=0&receipt_state=1&sort_by=progress&sort_dir=desc')
     await waitFor(() => expect(lastListParams()).toBeDefined())
