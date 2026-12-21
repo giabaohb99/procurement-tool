@@ -81,6 +81,7 @@ function renderDialog(
   onOpenChange = vi.fn(),
   warehouses: ReceivingWarehouse[] = WAREHOUSES,
   companyId: number | null = null,
+  poLastWarehouseCode: string | null = null,
 ) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   render(
@@ -93,6 +94,7 @@ function renderDialog(
         warehouses={warehouses}
         companyId={companyId}
         today="2026-12-12"
+        poLastWarehouseCode={poLastWarehouseCode}
       />
     </QueryClientProvider>,
   )
@@ -123,6 +125,28 @@ describe('ReceiptRecordDialog', () => {
       receipt_date: '2026-12-12',
     })
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+  })
+
+  //  Demo dev 21/12: ĐMH ghi *Kho nhà máy Dego Organic* (không phải kho vật lý), ô Kho nhận tự chọn kho đầu danh sách.
+  it('leaves Kho nhận empty with a hint when the PO warehouse cannot be picked, and refuses to send until one is chosen', async () => {
+    const factory = item({
+      warehouse_code: 'NM-DEGO',
+      deliveries: [delivery({ warehouse_code: 'NM-DEGO', effective_warehouse_code: 'NM-DEGO', effective_warehouse_name: 'Kho nhà máy Dego Organic' })],
+    })
+    renderDialog(factory)
+    expect(screen.getByText('ĐMH ghi kho Kho nhà máy Dego Organic, chưa phải kho vật lý; chọn kho nhận thật.')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Kho nhận' })).toHaveTextContent('Chọn kho nhận')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    expect(apiPost).not.toHaveBeenCalled()
+    expect(screen.getByText(/Chọn kho nhận trong các kho bạn được giao/)).toBeInTheDocument()
+  })
+
+  it('fills the warehouse chosen last time for the same PO when the PO warehouse cannot be picked', () => {
+    const factory = item({ warehouse_code: 'NM-DEGO', deliveries: [delivery({ warehouse_code: 'NM-DEGO', effective_warehouse_code: 'NM-DEGO' })] })
+    renderDialog(factory, vi.fn(), WAREHOUSES, null, 'GCBD')
+    expect(screen.queryByText(/chưa phải kho vật lý/)).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Kho nhận' })).toHaveTextContent('GC Bình Dương')
   })
 
   it('offers the defect warehouse of the same group in one click', async () => {

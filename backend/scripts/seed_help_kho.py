@@ -185,7 +185,7 @@ TREE["children"].extend([
 <ol>
 <li>Ở thẻ mã hàng bấm <strong>Ghi lần nhận</strong> (hoặc <strong>Ghi lần nhận cho lần giao này</strong> trong phần chi tiết lần giao).</li>
 <li><strong>Lần giao</strong>: chọn lần đang tới, ví dụ <em>Lần 1 (Kế hoạch) · còn thiếu 500 cái</em>. Hàng tới ngoài kế hoạch thì chọn <em>Lần nhận ngoài kế hoạch (thêm mới)</em>.</li>
-<li><strong>Kho nhận</strong>: chọn kho vật lý nhận hàng.</li>
+<li><strong>Kho nhận</strong>: chọn kho vật lý nhận hàng. Máy điền sẵn kho của lần nhận trước của dòng đó (hoặc của dòng khác cùng đơn), không thì kho ghi trên đơn. Đơn ghi kho chưa phải kho vật lý (ví dụ <em>Kho nhà máy Dego Organic</em>) thì ô để trống, kèm câu <em>ĐMH ghi kho …, chưa phải kho vật lý; chọn kho nhận thật</em>: chọn đúng kho hàng về.</li>
 <li><strong>Tình trạng hàng</strong>: <em>Dùng được</em> (mặc định) hoặc <em>Lỗi</em> nếu hàng móp, rách. Ô <strong>Vào ngăn</strong> cho biết máy sẽ để hàng vào ngăn nào, chỉ để xem.</li>
 <li><strong>Số lượng</strong> theo đơn vị trên đơn mua hàng và <strong>Ngày nhận</strong> (không được là ngày tương lai).</li>
 <li>Đơn vị trên đơn khác đơn vị tồn thì điền <strong>Hệ số quy đổi</strong>. Ví dụ đơn ghi thùng, kho tính chai, 1 thùng = 24 chai: gõ 24, nhận 20 thùng thì sổ kho ghi 480 chai.</li>
@@ -288,7 +288,7 @@ TREE["children"].extend([
 
 <h2>Các ô khác theo loại phiếu</h2>
 <ul>
-<li><strong>Phiếu nhập, phiếu xuất:</strong> Nhà cung cấp, nơi gia công; Chứng từ gốc; Số hóa đơn; Mã đơn kế toán; Mã đơn Kinh doanh; thông tin giao nhận (Người giao, Người nhận, Địa chỉ giao, Tài xế, Số xe).</li>
+<li><strong>Phiếu nhập, phiếu xuất:</strong> Nhà cung cấp, nơi gia công; Chứng từ gốc; Số hóa đơn; Mã đơn kế toán; Mã đơn Kinh doanh; thông tin giao nhận (Người giao, Người nhận, Địa chỉ giao, Tài xế, Số xe). Loại nhập xuất bắt buộc chứng từ gốc (ví dụ <em>Nhập mua</em>, <em>Xuất sản xuất theo đơn</em>) thì ô <strong>Chứng từ gốc</strong> có dấu *, gõ số chứng từ là đủ.</li>
 <li><strong>Phiếu xuất:</strong> thêm <strong>Khoản mục chi phí</strong> (loại hao hụt, đưa vào chi phí) và <strong>Công ty mua</strong> (chỉ loại xuất bán nội bộ).</li>
 <li><strong>Mọi phiếu:</strong> Nhân sự yêu cầu, Ghi chú, Ghi chú in trên phiếu.</li>
 </ul>
@@ -335,7 +335,7 @@ TREE["children"].extend([
 <li>Mở phiếu nháp đã lưu, bấm <strong>Xác nhận</strong> (phiếu chuyển sang kho khác là <strong>Xác nhận xuất</strong>).</li>
 <li>Hộp <strong>Xác nhận phiếu kho</strong> hiện từng dòng: Kho, Tồn trước, Thay đổi, Tồn sau, kèm cảnh báo.</li>
 <li>Phiếu xuất và phiếu chuyển có cột <strong>Thực xuất</strong>, điền sẵn bằng số trên phiếu. Bốc được ít hơn thì sửa: lớn hơn 0, không lớn hơn số trên phiếu, không vượt tồn. Ví dụ phiếu ghi 100, bốc được 96: gõ 96, dòng ghi <em>Bốc thiếu 4</em>.</li>
-<li>Bấm <strong>Đồng ý xác nhận</strong>. Phiếu có số chính thức, tồn đổi ngay.</li>
+<li>Bấm <strong>Đồng ý xác nhận</strong>. Phiếu có số chính thức, tồn đổi ngay. Hộp đổi tên thành <strong>Chưa xác nhận được phiếu</strong> khi có lỗi chặn (ví dụ thiếu chứng từ gốc, không đủ tồn): hộp chỉ còn nút <strong>Đóng</strong>, sửa phiếu rồi bấm xác nhận lại. Chỉ có cảnh báo thì vẫn đồng ý được.</li>
 </ol>
 <p>Phiếu chuyển lỗi / hủy trong cùng kho có nút <strong>Lưu và xác nhận</strong>: một lần bấm thay cho Lưu nháp rồi Xác nhận.</p>
 <p>Phiếu đã xác nhận vẫn có cột <strong>Tồn trước</strong>, <strong>Tồn sau</strong> ở bảng dòng và trong hộp chi tiết dòng: máy tính lại từ sổ kho theo đúng thứ tự vào sổ, nên phiếu ghi lùi ngày cũng ra đúng số lúc bấm xác nhận. Ví dụ kho có 10, xác nhận phiếu xuất 4: dòng ghi Tồn trước 10, Tồn sau 6. Phiếu đã hủy giữ số tại lúc xác nhận, có câu ghi chú trên bảng dòng. Kho mình không được xem tồn thì hai ô để gạch ngang.</p>

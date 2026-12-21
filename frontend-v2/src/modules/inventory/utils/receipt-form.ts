@@ -75,12 +75,18 @@ export function defaultQtyOf(item: ReceivingItem, delivery: ReceivingDelivery | 
  *
  * Plan 261216: ô chọn nay là kho VẬT LÝ, còn lần nhận, lần giao vẫn ghi mã KHO CON. Mã kho con khớp một kho con của kho vật lý
  * thì chọn kho vật lý đó, tình trạng Dùng được (bao-CR-810 rút gọn kho con: Chờ kiểm đã bỏ khỏi ô tình trạng).
+ *
+ * Demo dev 21/12: ĐMH ghi kho không phải kho vật lý (vd *Kho nhà máy Dego Organic*) thì trước đây máy tự chọn kho đầu danh sách
+ * (sai kho mà người nhận không để ý). Nay: dòng chưa nhận lần nào thì lấy kho của lần nhận gần nhất của CẢ ĐƠN (`poLastCode`,
+ * lần trước người nhận đã chọn kho thật cho dòng khác); vẫn không có thì để TRỐNG, trả `unmatchedName` để hộp nhắc chọn kho nhận
+ * thật. Chỉ khi ĐMH không ghi kho nào mới lùi về kho thường đầu tiên như cũ.
  */
 export function defaultReceiptTarget(
   item: ReceivingItem,
   delivery: ReceivingDelivery | null,
   warehouses: ReceivingWarehouse[],
-): { warehouseCode: string; condition: number } {
+  poLastCode: string | null = null,
+): { warehouseCode: string; condition: number; unmatchedName?: string } {
   const normal = STOCK_CONDITION_CODE.NORMAL
   const match = (code: string | null | undefined) => {
     const key = (code ?? '').trim()
@@ -93,14 +99,32 @@ export function defaultReceiptTarget(
     }
     return undefined
   }
-  return (
+  const found =
     match(lastReceiptWarehouseCode(item)) ??
     match(delivery?.effective_warehouse_code) ??
-    match(item.warehouse_code) ?? {
-      warehouseCode: warehouses.find((w) => !w.is_defect)?.code ?? warehouses[0]?.code ?? '',
-      condition: normal,
-    }
-  )
+    match(item.warehouse_code) ??
+    match(poLastCode)
+  if (found) return found
+  const poCode = (delivery?.effective_warehouse_code || item.warehouse_code || '').trim()
+  if (poCode) {
+    const name = (delivery?.effective_warehouse_code === poCode && delivery.effective_warehouse_name) || poCode
+    return { warehouseCode: '', condition: normal, unmatchedName: name }
+  }
+  return { warehouseCode: warehouses.find((w) => !w.is_defect)?.code ?? warehouses[0]?.code ?? '', condition: normal }
+}
+
+/**
+ * Kho của lần nhận gần nhất của CẢ ĐƠN (mọi dòng, bỏ phiếu đã hủy): dòng chưa nhận lần nào mà ĐMH ghi kho không chọn được thì
+ * điền kho người nhận vừa chọn cho dòng khác của cùng đơn.
+ */
+export function lastPoReceiptWarehouseCode(items: readonly ReceivingItem[]): string | null {
+  const receipts = items
+    .flatMap((item) => item.deliveries)
+    .flatMap((d) => d.receipts)
+    .filter((r) => r.status !== STOCK_DOC_STATUS_CODE.CANCELLED && r.warehouse_code)
+  if (!receipts.length) return null
+  const latest = receipts.reduce((a, b) => (b.doc_date > a.doc_date || (b.doc_date === a.doc_date && b.doc_id > a.doc_id) ? b : a))
+  return latest.warehouse_code
 }
 
 /** Mã kho nhận mặc định (`defaultReceiptTarget` bỏ phần tình trạng). */
