@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.3 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.4 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -27,13 +27,13 @@ một bài dựng lỗi ở `test/backend/test_kho_lo_ra_ma_cum_ab_cr810.py`; b�
 ## 2. Kết luận
 
 Bốn lỗi thật. Hai lỗi đã sửa ngay ở `lot_service.py` (nhỏ, rõ, không đổi thiết kế). R4 Agent 5 sửa ở f3aa2c048, người rà đã
-đọc lại mã và chạy lại bài. R3 còn chờ: bài kiểm đánh dấu `xfail(strict=True)`, sửa xong bài tự báo xanh bất ngờ và phải bỏ dấu.
+đọc lại mã và chạy lại bài. R3 Agent 5 sửa máy chủ (8be07b690), Agent 2 sửa hộp xác nhận (05a064e4d); người rà đã đọc lại hai đầu và chạy lại bài.
 
 | # | Lỗi | Mức | Trạng thái |
 |---|---|---|---|
 | R1 | Gộp dòng máy chọn giữ đơn vị giao dịch cũ, lần lưu sau mất hàng | Sai số, mất số lặng lẽ | **Đã sửa** |
 | R2 | Chia lại lúc xác nhận không tính dòng người chọn cùng lô | Chặn nhầm luật 7 | **Đã sửa** |
-| R3 | Xác nhận đã đọc cảnh báo mà máy chia lại sang lô hết hạn thì ghi sổ luôn | Bỏ qua cảnh báo luật 14 | Chờ A1 chia việc (máy chủ + hộp xác nhận) |
+| R3 | Xác nhận đã đọc cảnh báo mà máy chia lại sang lô hết hạn thì ghi sổ luôn | Bỏ qua cảnh báo luật 14 | **Đã sửa** (Agent 5 8be07b690, Agent 2 05a064e4d) |
 | R4 | Sửa số nhận tìm lại lô theo số lô + nhà cung cấp của ĐMH | Hàng sang lô mới trùng số | **Đã sửa** (Agent 5, f3aa2c048) |
 
 ## 3. Lỗi tìm được
@@ -59,7 +59,7 @@ Bốn lỗi thật. Hai lỗi đã sửa ngay ở `lot_service.py` (nhỏ, rõ, 
   của lô. Thiếu thì gộp nhóm máy chọn rồi chia lại; `fill_lots_by_expiry` sẵn đã trừ phần các dòng khác đang giữ.
 - **Bài:** `test_r2_chia_lai_luc_xac_nhan_tinh_ca_dong_nguoi_chon_cung_lo`.
 
-### R3. Đã đọc cảnh báo rồi máy mới chia lại sang lô hết hạn (chưa sửa)
+### R3. Đã đọc cảnh báo rồi máy mới chia lại sang lô hết hạn (đã sửa)
 
 - **Chỗ:** `stock/controller.confirm_stock_doc`: `refresh_auto_lots` chạy rồi `post_stock_doc(acknowledged=data.acknowledged)`.
 - **Dựng lỗi:** lô OK1 còn hạn có 50, lô EXP1 hết hạn có 100. Phiếu xuất 50: máy chọn OK1, bản xem trước không có cảnh báo. Phiếu
@@ -70,7 +70,10 @@ Bốn lỗi thật. Hai lỗi đã sửa ngay ở `lot_service.py` (nhỏ, rõ, 
     `acknowledged=False`.
   - Giao diện: `handleAgree` ở `stock-doc-detail-page.tsx` đang coi mọi lần trả 200 là đã xác nhận. Nhận `posted = false` thì phải
     giữ hộp mở với danh sách cảnh báo mới. Tệp này Agent 2 đang sửa (N1..N4).
-- **Bài:** `test_r3_...` (`xfail strict`).
+- **Đã sửa:** máy chủ (8be07b690) chia lại thì không tính `acknowledged`, còn cảnh báo thì trả `posted = false` kèm
+  `lots_reassigned = true`; bấm lần hai thì ghi sổ. Hộp xác nhận (05a064e4d) nhận `posted = false` thì giữ mở, hiện câu *Tồn đã
+  đổi, máy đã chọn lại lô*, nạp lại phiếu.
+- **Bài:** `test_r3_...` (đã bỏ `xfail`, thêm bước bấm lần hai) và ba bài ở `stock-doc-detail-page.test.tsx`.
 
 ### R4. Sửa số nhận tìm lại lô theo số lô (đã sửa)
 
@@ -114,10 +117,10 @@ Cột *Trước demo*: điều phối hỏi điểm nào nên sửa trước bu�
 
 ## 6. Việc tiếp theo
 
-1. A1 chia R3: phần máy chủ (`controller.confirm_stock_doc`) và phần hộp xác nhận (`stock-doc-detail-page.tsx`) làm cùng một đợt.
-   Bỏ dấu `xfail` ở bài R3. Hợp đồng đã chốt với Agent 2: chia lại thì trả `posted = false` kèm cảnh báo mới
-   (kiểu trả như xem trước); lần bấm hai không cần mã riêng vì phần chia lại đã lưu, máy không chia nữa.
-2. Giao diện ô lô của hộp *Ghi lần nhận* chặn gõ trùng số lô trong một hộp (N2).
+1. R3, R4 đã xong. Hợp đồng R3: chia lại thì trả `posted = false` kèm cảnh báo mới (kiểu trả như xem trước); lần bấm hai
+   không cần mã riêng vì phần chia lại đã lưu, máy không chia nữa.
+2. N2 đã xong ở giao diện (bd85b7584 chặn trùng số lô trong một hộp).
+3. Còn lại: chụp G4 ở 1024 khi dev lên 05a064e4d; G1 gợi ý lô cũ sau demo.
 
 ## 7. Giao diện nhận hàng nhiều lô
 
@@ -153,6 +156,6 @@ chụp dev ở `../du-lieu/261221-nhan-hang-nhieu-lo/`.
 | # | Kết luận | Ai làm | Khi nào |
 |---|---|---|---|
 | G1 | Làm gợi ý lô cũ | Agent 2 | Sau demo. Lúc demo gõ số lô mới |
-| G2 | Theo thiết kế: chữ nhắc dưới ô, không chặn *Xác nhận* (luật chung không chặn) | Agent 2 | Cùng đợt R3 |
+| G2 | Theo thiết kế: chữ nhắc dưới ô, không chặn *Xác nhận* (luật chung không chặn) | Agent 2 | **Xong** 05a064e4d; dòng có số mà trống số lô cũng chỉ nhắc |
 | G3 | Để vậy | | |
-| G4 | Đưa khối *Các lần nhận* ra ngoài vùng cuộn ngang | Agent 2 | Cùng đợt R3 |
+| G4 | Đưa khối *Các lần nhận* ra ngoài vùng cuộn ngang | Agent 2 | **Mã xong** 05a064e4d (khối chi tiết dính trái, rộng bằng phần nhìn thấy); chờ ảnh 1024 trên dev |
