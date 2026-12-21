@@ -100,14 +100,14 @@ Thủ kho **không thấy giá**, **không hủy được phiếu đã xác nh�
 - **Ai làm:** quản trị hệ thống (nạp từ tệp). **Màn chưa có ô để đặt hay sửa mức**: cột **Mức tối thiểu** chỉ hiển thị.
 - Cần đặt mới hay đổi: quản lý kho, thu mua gửi danh sách (mã, kho, mức, lượng đặt tối thiểu, thương hiệu nếu tách) cho quản trị.
 
-**Kết quả:** tồn dưới mức thì cột **Tình trạng** ghi *Thiếu N* (thiếu = mức − (dùng được + đang tới)), ô *Mã dưới mức tối thiểu*
+**Kết quả:** tồn dưới mức thì cột **Đủ / thiếu** ghi *Thiếu N* (thiếu = mức − (dùng được + đang tới)), ô *Mã dưới mức tối thiểu*
 ở đầu màn tăng, mã có trong báo cáo **KB06 Cần đặt thêm**. Tick **Chỉ mã thiếu** để xem riêng. Mã chưa có mức ghi *Chưa đặt mức*.
 
 ### A7. Ngăn đi, ngăn đến của loại nhập xuất
 
 - **Ai làm:** quản lý kho, quản trị, ở **Kho › Thiết lập › Loại nhập xuất**.
 - Cột **Hàng đi thế nào** ghi ngăn đi → ngăn đến; ô trống ghi *Người lập chọn* (người lập chọn ở ô **Lấy từ**), *Kho đến người
-  lập chọn*, *Vào từ ngoài*, *Theo tình trạng dòng* hoặc *Ra khỏi kho*. Lọc theo **Loại phiếu**, **Trạng thái**, **Đổi ngăn**.
+  lập chọn*, *Vào từ ngoài*, *Theo tình trạng hàng của dòng* hoặc *Ra khỏi kho*. Lọc theo **Loại phiếu**, **Trạng thái**, **Đổi ngăn**.
 - Bấm dòng mở hộp chi tiết. Loại không có nhãn **Hệ thống**: sửa **Tên** (không trùng), **Mô tả**, **Ngăn đi**, **Ngăn đến** rồi
   **Lưu**; câu ví dụ trong hộp đổi theo ngăn đang chọn. **Ngừng dùng** ẩn loại khỏi ô chọn khi lập phiếu (phiếu cũ giữ nguyên),
   **Dùng lại** để mở lại; không xóa hẳn. Loại **Hệ thống** chỉ xem hết.
@@ -125,7 +125,7 @@ Thủ kho **không thấy giá**, **không hủy được phiếu đã xác nh�
 1. Vào **Kho › Nhận hàng theo ĐMH**. Danh sách chỉ hiện đơn đã duyệt có hàng về kho mình được giao.
 2. Bấm vào đơn có hàng tới. Ở thẻ mã hàng bấm **Ghi lần nhận** (hoặc **Ghi lần nhận cho lần giao này** trong phần chi tiết lần giao).
 3. Hộp **Ghi lần nhận**: chọn **Lần giao** (hoặc *Lần nhận ngoài kế hoạch (thêm mới)*), **Kho nhận** (kho vật lý, ví dụ *Dego Cần
-   Thơ*), **Tình trạng**: *Dùng được* (mặc định) hay *Lỗi* (móp, rách, sai quy cách). Ô **Vào kho con** cho biết ngăn máy xếp, chỉ xem.
+   Thơ*), **Tình trạng hàng**: *Dùng được* (mặc định) hay *Lỗi* (móp, rách, sai quy cách). Ô **Vào ngăn** cho biết ngăn máy xếp, chỉ xem.
 4. Gõ **Số lượng** (đơn vị ĐMH), **Ngày nhận**; đơn vị khác đơn vị tồn thì điền **Hệ số quy đổi**. **Kết quả kiểm**: *Đạt*, *Thiếu*,
    *Lỗi* hoặc ghi ngắn tối đa 20 ký tự.
    - Hàng một lần giao vừa tốt vừa lỗi: ghi hai lần nhận, một *Dùng được*, một *Lỗi*.
@@ -151,7 +151,7 @@ Chi tiết thiết kế: [bài 03](03-thu-kho-nhan-hang-theo-dmh.md).
 
 1. **Kho › Phiếu kho** → **Tạo phiếu** → **Phiếu nhập**.
 2. Chọn **Loại nhập xuất** (lý do nhập), **Ngày phiếu**, **Công ty**, **Kho** (kho vật lý).
-3. Thêm dòng: **mã hàng**, **thương hiệu**, **số lượng**, **đơn giá** (người có quyền giá), **Tình trạng** (*Dùng được* / *Lỗi*).
+3. Thêm dòng: **mã hàng**, **thương hiệu**, **số lượng**, **đơn giá** (người có quyền giá), **Tình trạng hàng** (*Dùng được* / *Lỗi*).
 4. Xem dòng gom phía dưới: máy cho biết bao nhiêu dòng vào kho, bao nhiêu vào ngăn Lỗi.
 5. **Lưu nháp** → kiểm lại → **Xác nhận** (hoặc **Lưu và xác nhận** một lần).
 
@@ -167,7 +167,7 @@ phiếu cho ngăn Lỗi), xác nhận cùng lúc. Hủy một phiếu trong nhó
 3. Ô **Lấy từ**: loại đã gắn ngăn thì chỉ xem (*Xuất sản xuất theo đơn* → *Dùng được*, *Xuất hủy* → *Chờ hủy*, *Xuất xử lý hàng lỗi* →
    *Lỗi*); loại để trống (*Xuất trả nhà cung cấp*, *Xuất hao hụt, đổ bỏ*, *Xuất khác*) thì chọn *Dùng được*, *Chờ kiểm* hoặc *Lỗi*.
    **Một phiếu một ngăn**: trả 50 chai lỗi và 100 chai tốt là hai phiếu.
-4. Thêm dòng hàng và số lượng. Cột Tình trạng chỉ xem (*Theo ô Lấy từ*). Không ghi giá: máy lấy giá bình quân lúc xuất.
+4. Thêm dòng hàng và số lượng. Cột Tình trạng hàng chỉ xem (*Theo ô Lấy từ*). Không ghi giá: máy lấy giá bình quân lúc xuất.
 5. **Lưu nháp**, bấm **Kiểm tồn** để xem tồn trước, tồn sau.
 6. Thủ kho bốc hàng, mở phiếu, bấm **Xác nhận**. Hộp hiện *Số thực trên phiếu · Thực xuất · Tồn trước · Tồn sau*. Bốc được ít hơn
    thì sửa **Thực xuất** (lớn hơn 0, không quá số trên phiếu, không vượt tồn).
@@ -208,7 +208,7 @@ chuyến đang ở đâu. Chi tiết và cách hủy trong chuyến: [bài 06 m�
 | Hàng chờ kiểm đạt (kho cũ còn ngăn Chờ kiểm) | *Kiểm đạt* | Chờ kiểm | Dùng được |
 
 1. **Phiếu kho** → **Tạo phiếu** → **Phiếu chuyển**, chọn loại ở bảng trên, chọn **Kho**. Ô Kho đến ẩn; ô **Đưa vào** chỉ xem, ghi
-   ngăn đến cùng kho vật lý. (Hoặc mở kho ở **Danh mục kho** → **Chuyển giữa kho con**: đầu kia là Lỗi hay Chờ hủy thì hộp có nút
+   ngăn đến cùng kho vật lý. (Hoặc mở kho ở **Danh mục kho** → **Chuyển giữa ngăn**: đầu kia là Lỗi hay Chờ hủy thì hộp có nút
    **Mở phiếu chuyển lỗi / hủy**, mở phiếu điền sẵn loại.)
 2. Chọn mã, số lượng.
 3. Phiếu vào hoặc ra Lỗi: ô **Ghi chú (lý do chuyển lỗi / hủy)** bắt buộc (ví dụ *Chai móp khi bốc xếp*). Thiếu thì báo *Phiếu chuyển
@@ -347,7 +347,7 @@ KB13 Sổ tổng theo kho tổng. Giải thích từng báo cáo: [bài 07 mục
 | Ghi phần lệch đơn / sổ kho | Nhận hàng theo ĐMH › đơn › lần giao | Ghi vào sổ kho | Thủ kho |
 | Xuất kho | Phiếu kho | Tạo phiếu › Phiếu xuất (chọn Lấy từ nếu loại để trống) → Xác nhận | Thủ kho kho đi |
 | Chuyển sang kho khác | Phiếu kho | Tạo phiếu › Phiếu chuyển → Xác nhận xuất → Nhận hàng | Kho đi, kho đến |
-| Đưa hàng sang Lỗi / lấy lại | Phiếu kho (hoặc Danh mục kho › kho › Chuyển giữa kho con) | Phiếu chuyển, loại Phát hiện lỗi / Xử lý xong → Lưu và xác nhận | Thủ kho |
+| Đưa hàng sang Lỗi / lấy lại | Phiếu kho (hoặc Danh mục kho › kho › Chuyển giữa ngăn) | Phiếu chuyển, loại Phát hiện lỗi / Xử lý xong → Lưu và xác nhận | Thủ kho |
 | Đưa hàng chờ hủy | Tồn kho | Chọn để chuyển hủy › Chuyển hủy | Thủ kho |
 | Tiêu hủy thật | Phiếu kho | Phiếu xuất, loại Xuất hủy, kèm biên bản | Thủ kho + người xác nhận khác |
 | Sửa phiếu đã xác nhận | Phiếu kho › phiếu | Hủy phiếu → Lập lại từ phiếu này | Quản lý kho |

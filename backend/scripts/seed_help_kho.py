@@ -137,7 +137,7 @@ TREE["children"].extend([
 <tbody>
 <tr><td><strong>Kho vật lý</strong></td><td>Một chỗ để hàng có thật: nhà máy, kho thương mại, nơi gia công, kho cảng</td><td>Kho Nhà máy A, Kho B</td></tr>
 <tr><td><strong>Kho tổng</strong></td><td>Cộng tồn của mọi kho vật lý, Kho cảng và hàng đang đi đường. Chỉ để xem, không lập phiếu vào Kho tổng</td><td>Tổng nắp NAP-01 của cả công ty</td></tr>
-<tr><td><strong>Ngăn</strong> (trên vài màn còn gọi là <em>kho con</em>)</td><td>Phần chia trong một kho vật lý theo tình trạng hàng. Mỗi kho có ngăn <strong>Dùng được</strong>; thêm <strong>Chờ kiểm</strong>, <strong>Lỗi</strong>, <strong>Chờ hủy</strong>, <strong>Giữ hộ</strong> nếu cần</td><td>50 chai móp ở ngăn Lỗi của Kho Nhà máy A</td></tr>
+<tr><td><strong>Ngăn</strong></td><td>Phần chia trong một kho vật lý theo tình trạng hàng. Mỗi kho có ngăn <strong>Dùng được</strong>; thêm <strong>Chờ kiểm</strong>, <strong>Lỗi</strong>, <strong>Chờ hủy</strong>, <strong>Giữ hộ</strong> nếu cần</td><td>50 chai móp ở ngăn Lỗi của Kho Nhà máy A</td></tr>
 <tr><td><strong>Dùng được</strong></td><td>Hàng bình thường, lấy ra dùng ngay được</td><td>3.000 nắp</td></tr>
 <tr><td><strong>Chờ kiểm</strong></td><td>Hàng đã về nhưng chưa kiểm xong; tính vào kho tổng, chưa dùng được</td><td></td></tr>
 <tr><td><strong>Lỗi</strong></td><td>Hàng hỏng, móp, sai quy cách; tính vào kho tổng và có giá trị, nhưng không xuất cho sản xuất được</td><td></td></tr>
@@ -154,8 +154,8 @@ TREE["children"].extend([
 </tbody>
 </table>
 
-<h2>Vì sao không còn kho con Bao bì, Nguyên liệu, Thành phẩm?</h2>
-<p>Trước đây mỗi kho chia kho con theo nhóm hàng. Đó chỉ là cách gom số chứ không phải chỗ để hàng riêng. Nay nhóm hàng là <strong>Loại mã</strong> của mã hàng: muốn xem riêng bao bì thì lọc theo Loại mã.</p>
+<h2>Vì sao không còn ngăn Bao bì, Nguyên liệu, Thành phẩm?</h2>
+<p>Trước đây mỗi kho chia ngăn theo nhóm hàng. Đó chỉ là cách gom số chứ không phải chỗ để hàng riêng. Nay nhóm hàng là <strong>Loại mã</strong> của mã hàng: muốn xem riêng bao bì thì lọc theo Loại mã.</p>
 
 <h2>Người lập phiếu chỉ trả lời hai câu</h2>
 <p><strong>Hàng ở kho nào</strong> (chọn kho vật lý) và <strong>làm việc gì</strong> (chọn loại nhập xuất). Máy tự biết lấy hàng ở ngăn nào và đưa vào ngăn nào. Một phiếu chỉ đi từ một ngăn: muốn trả nhà cung cấp cả hàng tốt lẫn hàng lỗi thì lập hai phiếu. Xem {ref(LAP, "bài lập phiếu")}.</p>
@@ -164,7 +164,7 @@ TREE["children"].extend([
     {
         "title": NHAN,
         "icon": "package-check",
-        "summary": "Mở đơn, Ghi lần nhận: lần giao, kho nhận, tình trạng, số lượng, ngày nhận, kết quả kiểm; các lỗi hay gặp",
+        "summary": "Mở đơn, Ghi lần nhận: lần giao, kho nhận, tình trạng hàng, số lượng, ngày nhận, kết quả kiểm; các lỗi hay gặp",
         "content": f"""<h2>Ai làm, khi nào</h2>
 <p>Thủ kho của kho nhận, khi xe hàng của nhà cung cấp tới. Danh sách chỉ hiện đơn mua hàng đã duyệt có hàng về kho bạn được giao.</p>
 
@@ -186,7 +186,7 @@ TREE["children"].extend([
 <li>Ở thẻ mã hàng bấm <strong>Ghi lần nhận</strong> (hoặc <strong>Ghi lần nhận cho lần giao này</strong> trong phần chi tiết lần giao).</li>
 <li><strong>Lần giao</strong>: chọn lần đang tới, ví dụ <em>Lần 1 (Kế hoạch) · còn thiếu 500 cái</em>. Hàng tới ngoài kế hoạch thì chọn <em>Lần nhận ngoài kế hoạch (thêm mới)</em>.</li>
 <li><strong>Kho nhận</strong>: chọn kho vật lý nhận hàng.</li>
-<li><strong>Tình trạng</strong>: <em>Dùng được</em> (mặc định) hoặc <em>Lỗi</em> nếu hàng móp, rách. Ô <strong>Vào kho con</strong> cho biết máy sẽ để hàng vào ngăn nào, chỉ để xem.</li>
+<li><strong>Tình trạng hàng</strong>: <em>Dùng được</em> (mặc định) hoặc <em>Lỗi</em> nếu hàng móp, rách. Ô <strong>Vào ngăn</strong> cho biết máy sẽ để hàng vào ngăn nào, chỉ để xem.</li>
 <li><strong>Số lượng</strong> theo đơn vị trên đơn mua hàng và <strong>Ngày nhận</strong> (không được là ngày tương lai).</li>
 <li>Đơn vị trên đơn khác đơn vị tồn thì điền <strong>Hệ số quy đổi</strong>. Ví dụ đơn ghi thùng, kho tính chai, 1 thùng = 24 chai: gõ 24, nhận 20 thùng thì sổ kho ghi 480 chai.</li>
 <li><strong>Kết quả kiểm</strong> (tùy chọn): bấm <em>Đạt</em>, <em>Thiếu</em>, <em>Lỗi</em> hoặc ghi ngắn tối đa 20 ký tự.</li>
@@ -208,7 +208,7 @@ TREE["children"].extend([
 <tr><td><em>Chưa được giao kho nào. Liên hệ quản lý kho để được giao.</em></td><td>Tài khoản có vai thủ kho nhưng chưa được gán vào kho</td><td>Quản trị gán ở {ref(THIET_LAP, "Danh mục kho, tab thủ kho")}</td></tr>
 <tr><td>Không thấy đơn trong danh sách</td><td>Đơn về kho khác, đơn chưa duyệt, hoặc đã nhận đủ</td><td>Hỏi thu mua kho nhận trên đơn; bỏ bớt bộ lọc</td></tr>
 <tr><td>Nút <strong>Ghi lần nhận</strong> mờ, dưới nút ghi lý do</td><td>Ví dụ <em>Đơn đã hoàn thành</em>, <em>Dòng không thuộc kho bạn được giao</em>, <em>Bạn chỉ có quyền xem</em></td><td>Đọc lý do; cần thì báo quản lý kho</td></tr>
-<tr><td><em>… chưa có kho con Lỗi …; thêm ở màn Danh mục kho hoặc chọn tình trạng khác</em></td><td>Kho chưa có ngăn Lỗi</td><td>Nhờ quản lý kho thêm ngăn, xem {ref(THIET_LAP, "bài thiết lập")}</td></tr>
+<tr><td><em>… chưa có ngăn Lỗi …; thêm ở màn Danh mục kho hoặc chọn tình trạng hàng khác</em></td><td>Kho chưa có ngăn Lỗi</td><td>Nhờ quản lý kho thêm ngăn, xem {ref(THIET_LAP, "bài thiết lập")}</td></tr>
 <tr><td><em>Phiếu nháp … nằm lại; sửa chỗ vướng rồi bấm Thử ghi lại sổ kho ở đầu màn</em></td><td>Phiếu nhập chưa xác nhận được (ví dụ thiếu hệ số)</td><td>Sửa chỗ vướng rồi bấm <strong>Thử ghi lại sổ kho</strong>; đừng ghi lại lần nhận</td></tr>
 <tr><td>Ghi sai số đã lưu</td><td></td><td>Bấm <strong>Sửa số nhận</strong>, xem {ref(SUA_NHAN, "bài sửa số nhận")}</td></tr>
 </tbody>
@@ -282,8 +282,8 @@ TREE["children"].extend([
 <p>Kho chưa có ngăn cần dùng thì dưới ô báo <em>Kho … chưa có ngăn …; thêm ở Danh mục kho.</em></p>
 <p>Ngăn của bảng trên là cài đặt sẵn; quản trị đổi được ở {ref(LOAI, "màn Loại nhập xuất")}, nên kho bạn có thể khác đôi chút. Ô chỉ xem luôn ghi đúng ngăn máy sẽ dùng.</p>
 
-<h2>Phiếu nhập: Tình trạng chọn ở từng dòng</h2>
-<p>Phiếu nhập không có ô Lấy từ. Mỗi dòng chọn <strong>Tình trạng</strong> <em>Dùng được</em> hoặc <em>Lỗi</em>; cột <strong>Vào kho con</strong> cho biết máy xếp dòng vào đâu. Dòng gom phía dưới đọc ví dụ <em>Máy sẽ xếp: 3 dòng vào Kho Nhà máy A · 1 dòng vào Lỗi</em>. Có cả dòng tốt và dòng lỗi thì khi xác nhận máy tách thành nhiều phiếu, mỗi nơi vào một phiếu (xem {ref(SUA_SAI, "nhóm phiếu ở bài sửa sai")}).</p>
+<h2>Phiếu nhập: Tình trạng hàng chọn ở từng dòng</h2>
+<p>Phiếu nhập không có ô Lấy từ. Mỗi dòng chọn <strong>Tình trạng hàng</strong> <em>Dùng được</em> hoặc <em>Lỗi</em>; cột <strong>Vào ngăn</strong> cho biết máy xếp dòng vào đâu. Dòng gom phía dưới đọc ví dụ <em>Máy sẽ xếp: 3 dòng vào Kho Nhà máy A · 1 dòng vào Lỗi</em>. Có cả dòng tốt và dòng lỗi thì khi xác nhận máy tách thành nhiều phiếu, mỗi nơi vào một phiếu (xem {ref(SUA_SAI, "nhóm phiếu ở bài sửa sai")}).</p>
 <p>Không nhập thẳng vào ngăn Chờ hủy được: hàng muốn hủy đi bằng <em>Chuyển chờ hủy</em>.</p>
 
 <h2>Các ô khác theo loại phiếu</h2>
@@ -299,9 +299,9 @@ TREE["children"].extend([
     {
         "title": DONG,
         "icon": "list",
-        "summary": "Các cột dòng hàng, hộp chi tiết dòng, nhập theo đơn vị khác, (?) đơn vị giao dịch, hệ số, số thùng; Tình trạng chỉ xem",
+        "summary": "Các cột dòng hàng, hộp chi tiết dòng, nhập theo đơn vị khác, (?) đơn vị giao dịch, hệ số, số thùng; Tình trạng hàng chỉ xem",
         "content": f"""<h2>Bảng Dòng hàng</h2>
-<p>Bảng ngoài màn phiếu chỉ hiện các cột chính. Bấm <strong>Chi tiết dòng</strong> ở cuối dòng để mở hộp có <strong>đủ mọi cột</strong> của dòng: mã, tên, đơn vị, thương hiệu, tình trạng, lô, số yêu cầu, số thực, đơn vị giao dịch, hệ số, giá, thành tiền, số thùng, quy cách thùng, tồn trước, tồn sau, ghi chú, tệp đính kèm của dòng.</p>
+<p>Bảng ngoài màn phiếu chỉ hiện các cột chính. Bấm <strong>Chi tiết dòng</strong> ở cuối dòng để mở hộp có <strong>đủ mọi cột</strong> của dòng: mã, tên, đơn vị, thương hiệu, tình trạng hàng, lô, số yêu cầu, số thực, đơn vị giao dịch, hệ số, giá, thành tiền, số thùng, quy cách thùng, tồn trước, tồn sau, ghi chú, tệp đính kèm của dòng.</p>
 <p>Phiếu còn nháp thì sửa trong hộp, sửa tới đâu ghi vào phiếu tới đó, bấm <strong>Xong</strong>; phiếu chỉ lưu khi bấm <strong>Lưu nháp</strong> của trang. Phiếu đã xác nhận thì hộp chỉ để xem, nút <strong>Đóng</strong>. Ô tồn chưa có số ghi <em>Chưa tính</em> (bấm <strong>Kiểm tồn</strong>).</p>
 
 <h2>Nhập theo đơn vị khác (đơn vị giao dịch)</h2>
@@ -314,11 +314,11 @@ TREE["children"].extend([
 <p>Không cần thì bỏ qua, gõ thẳng số theo đơn vị kho. Muốn bỏ thì bấm <strong>Quay lại nhập theo đơn vị kho</strong>. Dấu <strong>(?)</strong> cạnh mỗi ô và tiêu đề cột giải thích kèm ví dụ số.</p>
 <p><strong>Số thùng</strong> và <strong>Quy cách thùng</strong> chỉ để in lên phiếu cho người bốc xếp đếm, không đổi số tồn. Ví dụ 48 chai xếp 2 thùng: Số thùng 2, Quy cách thùng 24.</p>
 
-<h2>Cột Tình trạng và Tình trạng nhận</h2>
+<h2>Cột Tình trạng hàng và Ngăn nhận</h2>
 <ul>
 <li><strong>Phiếu nhập:</strong> chọn <em>Dùng được</em> hoặc <em>Lỗi</em> ở từng dòng.</li>
-<li><strong>Phiếu xuất, chuyển, điều chỉnh:</strong> cột <strong>Tình trạng</strong> chỉ xem. Dòng mới ghi <em>Theo ô Lấy từ</em>; lưu xong máy ghi tình trạng theo ngăn của ô Lấy từ.</li>
-<li><strong>Phiếu chuyển:</strong> thêm cột <strong>Tình trạng nhận</strong>, chỉ xem, dòng mới ghi <em>Theo ngăn đến</em>. Khác bên giao thì tô sáng.</li>
+<li><strong>Phiếu xuất, chuyển, điều chỉnh:</strong> cột <strong>Tình trạng hàng</strong> chỉ xem. Dòng mới ghi <em>Theo ô Lấy từ</em>; lưu xong máy ghi tình trạng hàng theo ngăn của ô Lấy từ.</li>
+<li><strong>Phiếu chuyển:</strong> thêm cột <strong>Ngăn nhận</strong>, chỉ xem, dòng mới ghi <em>Theo ngăn đến</em>. Khác bên giao thì tô sáng.</li>
 </ul>
 
 <h2>Giá</h2>
@@ -384,7 +384,7 @@ TREE["children"].extend([
 <h2>3. Nhận hàng (thủ kho kho đến)</h2>
 <ol>
 <li>Mở phiếu từ chuông (hoặc danh sách Phiếu kho, bật <strong>Đang vận chuyển</strong>), bấm <strong>Nhận hàng</strong>.</li>
-<li>Hộp <strong>Nhận hàng tại Kho B</strong>: <strong>Ngày nhận</strong>, <strong>Kho con nhận hàng dùng được</strong>, <strong>Ghi chú lúc nhận</strong> (ví dụ biển số xe, 2 thùng móp).</li>
+<li>Hộp <strong>Nhận hàng tại Kho B</strong>: <strong>Ngày nhận</strong>, <strong>Ngăn nhận hàng dùng được</strong>, <strong>Ghi chú lúc nhận</strong> (ví dụ biển số xe, 2 thùng móp).</li>
 <li>Từng dòng gõ <strong>Nhận dùng được</strong> và <strong>Nhận lỗi</strong>. Nhận đủ hết thì bấm <strong>Đủ như phiếu</strong> rồi sửa dòng khác thực tế.</li>
 <li>Còn thiếu thì chọn ở cột <strong>Phần còn thiếu</strong>: <em>Vẫn còn đang đi</em> (hàng tới sau, lần sau nhận tiếp) hoặc <em>Hao hụt</em> (mất trên đường, máy lập phiếu xuất hao hụt).</li>
 <li>Đọc khung <strong>Máy sẽ lập khi bấm Xác nhận nhận hàng</strong>, rồi bấm <strong>Xác nhận nhận hàng</strong>. Chưa chắc thì bấm <strong>Để sau</strong>, chưa có gì được ghi.</li>
@@ -472,7 +472,7 @@ TREE["children"].extend([
 <table>
 <thead><tr><th>Ca đặc biệt</th><th>Làm thế nào</th></tr></thead>
 <tbody>
-<tr><td>Phiếu thuộc <strong>nhóm phiếu nhập</strong> (đầu phiếu ghi <em>Lần nhập này gồm 2 phiếu (máy tách theo kho con)</em>)</td><td>Hủy một phiếu là cả nhóm cùng hủy. Duyệt và in đi theo cả lần nhập, ở phiếu gốc</td></tr>
+<tr><td>Phiếu thuộc <strong>nhóm phiếu nhập</strong> (đầu phiếu ghi <em>Lần nhập này gồm 2 phiếu (máy tách theo ngăn)</em>)</td><td>Hủy một phiếu là cả nhóm cùng hủy. Duyệt và in đi theo cả lần nhập, ở phiếu gốc</td></tr>
 <tr><td>Phiếu gửi giữa hai kho đã có phiếu nhận</td><td>Hủy các phiếu nhận trước, rồi mới hủy phiếu gửi</td></tr>
 <tr><td>Phiếu nhập do Nhận hàng theo ĐMH lập</td><td>Sửa ở màn Nhận hàng bằng <strong>Sửa số nhận</strong>, xem {ref(SUA_NHAN, "bài sửa số nhận")}</td></tr>
 <tr><td>Phiếu do hệ thống sinh từ chứng từ khác</td><td>Không sửa ở phiếu kho; đổi ở chứng từ gốc</td></tr>
@@ -529,9 +529,9 @@ TREE["children"].extend([
 <li>Ba thẻ: <strong>Thông tin chung</strong> (mã, công ty, mã kho kế toán, thủ kho), <strong>Địa chỉ và liên hệ</strong>, <strong>Ngăn riêng của kho</strong>.</li>
 <li>Ô số: mỗi ngăn một ô (bấm để xem riêng ngăn đó), <strong>Mã dưới mức tối thiểu</strong>, <strong>Phiếu chuyển đang tới kho này</strong>, <strong>Giá trị tồn tại kho (không gồm Chờ hủy)</strong>.</li>
 <li>Dải <strong>Đang có (dùng được), bấm để lọc</strong>: gom theo Loại mã, ví dụ <em>Vật tư bao bì 26.700 (Nhãn 19.400, Nắp 3.000…)</em>.</li>
-<li>Bảng <strong>Tồn tại kho này</strong>: cột Tồn dùng được, Lỗi, Giá trị tồn, Chờ hủy, Giữ hộ, Đang tới, ĐMH đang về, Mức tối thiểu, Tình trạng (<em>Thiếu 200</em>, <em>Đủ</em>, <em>Chưa đặt mức</em>). Bấm vào một số để mở sổ giao dịch của ô đó.</li>
+<li>Bảng <strong>Tồn tại kho này</strong>: cột Tồn dùng được, Lỗi, Giá trị tồn, Chờ hủy, Giữ hộ, Đang tới, ĐMH đang về, Mức tối thiểu, Đủ / thiếu (<em>Thiếu 200</em>, <em>Đủ</em>, <em>Chưa đặt mức</em>). Bấm vào một số để mở sổ giao dịch của ô đó.</li>
 <li>Xem riêng ngăn Lỗi có nút <strong>Lấy ra</strong>; ngăn Chờ hủy có nút <strong>Lập phiếu xuất hủy</strong>; mỗi dòng có nút <strong>Sổ giao dịch</strong>.</li>
-<li>Nút <strong>Chuyển giữa kho con</strong>: chuyển nhanh giữa hai ngăn của kho. Đầu kia là Lỗi hay Chờ hủy thì hộp đổi nút thành <strong>Mở phiếu chuyển lỗi / hủy</strong> để mở phiếu điền sẵn loại (Phát hiện lỗi, Xử lý xong hoặc Chuyển chờ hủy), xem {ref(NGAN, "bài chuyển ngăn")}.</li>
+<li>Nút <strong>Chuyển giữa ngăn</strong>: chuyển nhanh giữa hai ngăn của kho. Đầu kia là Lỗi hay Chờ hủy thì hộp đổi nút thành <strong>Mở phiếu chuyển lỗi / hủy</strong> để mở phiếu điền sẵn loại (Phát hiện lỗi, Xử lý xong hoặc Chuyển chờ hủy), xem {ref(NGAN, "bài chuyển ngăn")}.</li>
 </ul>
 <p>Thủ kho chỉ thấy kho mình được giao. Cột giá, giá trị chỉ hiện với người có quyền xem giá.</p>
 {BACK}""",
@@ -631,7 +631,7 @@ TREE["children"].extend([
 <tr><td>1</td><td><strong>KB14 Bảng kê gửi kế toán</strong></td><td>Danh sách chứng từ trong kỳ kèm mã kho kế toán, để nhập phần mềm kế toán</td><td>Khoảng ngày (tháng), Công ty. Mặc định bỏ phiếu chuyển trong cùng một kho vật lý; tick <strong>Hiện cả chuyển trong cùng kho vật lý</strong> nếu cần</td></tr>
 <tr><td>2</td><td><strong>KB03 Xuất nhập tồn theo kỳ</strong></td><td>Đầu kỳ, nhập, xuất, cuối kỳ để đối chiếu</td><td>Khoảng ngày; <strong>Một dòng là</strong>: <em>Gộp theo mã kho Misa</em></td></tr>
 <tr><td>3</td><td><strong>KB16 Giá trị tồn theo kho</strong></td><td>Mỗi kho đang giữ bao nhiêu tiền</td><td>Công ty</td></tr>
-<tr><td>4</td><td><strong>KB15 Hàng lỗi và chờ tiêu hủy</strong></td><td>Giá trị hàng lỗi, chờ hủy để xử lý</td><td>Công ty, Loại (Lỗi / Chờ hủy)</td></tr>
+<tr><td>4</td><td><strong>KB15 Hàng lỗi và chờ tiêu hủy</strong></td><td>Giá trị hàng lỗi, chờ hủy để xử lý</td><td>Công ty, Ngăn (Lỗi / Chờ hủy)</td></tr>
 <tr><td>5</td><td><strong>KB12 So phiếu nhập kho với đơn mua hàng</strong></td><td>Nhận có khớp đơn không, trước khi thanh toán</td><td>Khoảng ngày, nhà cung cấp, Loại lệch</td></tr>
 </tbody>
 </table>
@@ -674,7 +674,7 @@ TREE["children"].extend([
 <p><em>Quản trị ▸ Cấu hình hệ thống</em>, ô <strong>Kho sản xuất: người xác nhận phải khác người lập</strong> (bật sẵn). Áp cho mọi kho; chỉ tắt khi không kho nào cần hai người. Xem {ref(XAC_NHAN, "bài xác nhận")}.</p>
 
 <h2>Mức tối thiểu</h2>
-<p>Mức tối thiểu của một mã ở một kho (và lượng đặt tối thiểu) hiện ở cột <strong>Mức tối thiểu</strong> các màn tồn và dùng cho cảnh báo thiếu, báo cáo KB06. Ví dụ nắp NAP-01 ở Kho Nhà máy A tối thiểu 1.000, đang có 700 dùng được và 100 đang tới: cột Tình trạng ghi <em>Thiếu 200</em>.</p>
+<p>Mức tối thiểu của một mã ở một kho (và lượng đặt tối thiểu) hiện ở cột <strong>Mức tối thiểu</strong> các màn tồn và dùng cho cảnh báo thiếu, báo cáo KB06. Ví dụ nắp NAP-01 ở Kho Nhà máy A tối thiểu 1.000, đang có 700 dùng được và 100 đang tới: cột Đủ / thiếu ghi <em>Thiếu 200</em>.</p>
 <p><strong>Màn chưa có ô để đặt hay sửa mức.</strong> Mức do quản trị nạp từ tệp; cần đặt mới hay đổi thì gửi danh sách (mã, kho, mức, lượng đặt tối thiểu) cho quản trị hệ thống. Mã chưa có mức thì ghi <em>Chưa đặt mức</em>. Mức chung cho mọi thương hiệu ghi kèm <em>(mức chung)</em>.</p>
 {BACK}""",
     },
@@ -703,7 +703,7 @@ TREE["children"].extend([
 <ul>
 <li><em>Chờ kiểm → Dùng được</em>: phiếu loại này trừ ở ngăn Chờ kiểm, cộng vào ngăn Dùng được của cùng kho (loại <em>Kiểm đạt</em>).</li>
 <li><em>Chờ hủy → Ra khỏi kho</em>: lấy ở ngăn Chờ hủy rồi hàng ra khỏi kho (loại <em>Xuất hủy</em>).</li>
-<li><em>Vào từ ngoài → Theo tình trạng dòng</em>: loại nhập; hàng vào ngăn theo tình trạng từng dòng của phiếu.</li>
+<li><em>Vào từ ngoài → Theo tình trạng hàng của dòng</em>: loại nhập; hàng vào ngăn theo tình trạng hàng của từng dòng.</li>
 <li><em>Người lập chọn</em>: loại không cố định ngăn đi; người lập chọn ở ô <strong>Lấy từ</strong> của phiếu.</li>
 <li><em>Kho đến người lập chọn</em>: loại chuyển sang kho khác; người lập chọn kho đến trên phiếu.</li>
 </ul>
@@ -713,7 +713,7 @@ TREE["children"].extend([
 <li>Ô <strong>Tìm mã, tên loại…</strong>: gõ không dấu thì tìm bỏ dấu (<em>xuat huy</em> ra <em>Xuất hủy</em>); gõ có dấu thì so đúng dấu (<em>hủy</em> không ra <em>Chuyển kho</em>).</li>
 <li><strong>Loại phiếu</strong>: Tất cả, hoặc một loại phiếu. Ô ghi kèm tên ô khi đã chọn, ví dụ <em>Loại phiếu: Phiếu xuất</em>.</li>
 <li><strong>Trạng thái</strong>: <em>Trạng thái: Đang dùng</em> / <em>Trạng thái: Ngừng dùng</em>.</li>
-<li><strong>Đổi ngăn</strong>: <em>Đổi ngăn: Hệ thống, khóa</em> (loại máy dựa vào, chỉ xem) / <em>Đổi ngăn: Sửa được</em> (loại có ít nhất một ô ngăn sửa được). Loại phiếu nhập không nằm trong nhóm Sửa được vì không có ô ngăn nào để sửa (hàng vào ngăn theo tình trạng từng dòng).</li>
+<li><strong>Đổi ngăn</strong>: <em>Đổi ngăn: Hệ thống, khóa</em> (loại máy dựa vào, chỉ xem) / <em>Đổi ngăn: Sửa được</em> (loại có ít nhất một ô ngăn sửa được). Loại phiếu nhập không nằm trong nhóm Sửa được vì không có ô ngăn nào để sửa (hàng vào ngăn theo tình trạng hàng của từng dòng).</li>
 </ul>
 <p>Cuối thanh lọc ghi số loại đang hiện, ví dụ <em>38 loại</em>. Trên điện thoại, ba ô lọc gom vào nút lọc cạnh ô tìm.</p>
 
@@ -772,7 +772,7 @@ TREE["children"].extend([
 <p><strong>Một mã đang ghi sai Loại mã?</strong> Sửa ở màn Sản phẩm (phân hệ Sản xuất). Không cần lập phiếu kho.</p>
 <p><strong>Kho tổng có tính hàng chờ hủy không?</strong> Không. Kho tổng tính hàng dùng được, chờ kiểm, lỗi, Kho cảng và đang vận chuyển; không tính Chờ hủy và Giữ hộ.</p>
 <p><strong>Duyệt phiếu kho có chặn hàng đi không?</strong> Không. Phiếu kho xác nhận trước, duyệt sau; duyệt chỉ ghi lịch sử và ô ký bản in.</p>
-<p><strong>Phiếu xuất sao không có ô chọn Tình trạng ở dòng?</strong> Tình trạng theo ô <strong>Lấy từ</strong> ở đầu phiếu; một phiếu một ngăn. Trả cả hàng tốt và hàng lỗi thì lập hai phiếu.</p>
+<p><strong>Phiếu xuất sao không có ô chọn Tình trạng hàng ở dòng?</strong> Tình trạng hàng theo ô <strong>Lấy từ</strong> ở đầu phiếu; một phiếu một ngăn. Trả cả hàng tốt và hàng lỗi thì lập hai phiếu.</p>
 <p><strong>Đặt mức tối thiểu ở đâu?</strong> Màn chưa có ô đặt; gửi danh sách cho quản trị, xem {ref(THIET_LAP, "bài thiết lập")}.</p>
 <p><strong>Chưa có gì?</strong> Chốt sổ tháng, giá tạm khi chưa có hóa đơn, bán nội bộ giữa hai công ty, trả hàng giữ hộ.</p>
 {BACK}""",

@@ -148,7 +148,7 @@ export function resolveReceiptTarget(warehouse: ReceivingWarehouse | undefined, 
     return {
       sub: null,
       choices: [],
-      error: `${warehouse.name} chưa có kho con ${label} nhận được hàng mua; thêm ở màn Danh mục kho hoặc chọn tình trạng khác`,
+      error: `${warehouse.name} chưa có ngăn ${label} nhận được hàng mua; thêm ở màn Danh mục kho hoặc chọn tình trạng hàng khác`,
       ledgerWarehouse: warehouse,
     }
   }
@@ -177,7 +177,7 @@ export function applyReceiptRoute(
   failure: string | null = null,
 ): RoutedReceiptTarget {
   if (!warehouse?.is_site) return { ...target, notice: null }
-  const routeError = failure ?? (route && (route.error || route.warehouse_id === null) ? route.error || 'Máy không xếp được kho con' : null)
+  const routeError = failure ?? (route && (route.error || route.warehouse_id === null) ? route.error || 'Máy không xếp được ngăn' : null)
   if (routeError !== null || !route || route.warehouse_id === null) {
     //  Đường lùi đã có câu chặn cùng ý (thiếu kho con) thì không nhắc lại lần nữa.
     return { ...target, notice: routeError && routeError !== target.error ? routeError : null }

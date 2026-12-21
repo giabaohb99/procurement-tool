@@ -58,8 +58,8 @@ describe('SiteKeepersField', () => {
   it('marks only the old row that still sits on a sub-warehouse', async () => {
     renderField()
     const list = await screen.findByRole('list', { name: 'Thủ kho của kho này' })
-    expect(list).toHaveTextContent('Thủ kho Cũ · Công ty A · đang gán ở kho con Chờ kiểm')
-    expect(screen.getAllByText(/đang gán ở kho con/)).toHaveLength(1)
+    expect(list).toHaveTextContent('Thủ kho Cũ · Công ty A · đang gán ở ngăn Chờ kiểm')
+    expect(screen.getAllByText(/đang gán ở ngăn/)).toHaveLength(1)
     expect(apiGet).toHaveBeenCalledWith('/api/stock/sites/10/keepers')
   })
 

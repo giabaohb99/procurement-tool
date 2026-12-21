@@ -17,7 +17,7 @@ Vai **Kho sản xuất — Thủ kho** là vai mẫu cho người giữ một ha
 
 | Chị Lan làm được (chỉ ở kho được giao) | Chị Lan không làm được |
 |---|---|
-| Xem tồn của kho AGRI và các kho con của nó | Xem tiền: mọi ô giá, thành tiền để trống, kể cả trên bản in |
+| Xem tồn của kho AGRI và các ngăn của nó | Xem tiền: mọi ô giá, thành tiền để trống, kể cả trên bản in |
 | Lập, sửa, xóa phiếu kho nháp | Hủy một phiếu đã xác nhận, kể cả phiếu nhận do chính mình ghi |
 | Xác nhận phiếu xuất, phiếu chuyển đi từ AGRI | Xuất danh sách ra tệp Excel |
 | Nhận hàng chuyển đến AGRI, ghi lần nhận hàng theo đơn mua hàng | Sửa tồn, chốt sổ tháng |
@@ -36,7 +36,7 @@ kho**, chọn tài khoản chị Lan, chọn công ty:
 - Để trống công ty: chị Lan làm việc với hàng của **mọi công ty** trong kho AGRI.
 - Chọn *Dego Organic*: chị chỉ thấy, chỉ ghi phiếu và đơn mua hàng của Dego Organic trong kho AGRI.
 
-Gán ở kho vật lý là gồm **mọi kho con** của nó (Dùng được, Chờ kiểm, Lỗi, Giữ hộ, Hủy). Không gán ở từng kho con.
+Gán ở kho vật lý là gồm **mọi ngăn** của nó (Dùng được, Chờ kiểm, Lỗi, Giữ hộ, Hủy). Không gán ở từng ngăn.
 
 Bước 2 cần quyền phân quyền (`role.write`), thường là quản trị hệ thống.
 
@@ -67,7 +67,7 @@ Khi bật, những việc sau phải do người khác người lập phiếu l�
 
 - Xác nhận phiếu điều chỉnh và phiếu xuất hủy.
 - Hủy một phiếu đã xác nhận (trừ lần nhận hàng ghi từ màn *Nhận hàng theo ĐMH*).
-- Khi phần chuyển hủy lên (phase-02): xác nhận phiếu chuyển hàng vào kho con Hủy.
+- Khi phần chuyển hủy lên (phase-02): xác nhận phiếu chuyển hàng vào ngăn Hủy.
 
 Ví dụ: anh Minh (Điều phối) lập phiếu xuất hủy 300 nhãn in sai. Anh Minh bấm *Xác nhận* bị chặn với câu *Phiếu điều chỉnh và phiếu
 xuất hủy phải do người khác người lập xác nhận*. Chị Lan, thủ kho kho đó, bấm *Xác nhận* thì được.

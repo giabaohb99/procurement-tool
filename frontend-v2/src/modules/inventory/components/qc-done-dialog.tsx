@@ -77,8 +77,8 @@ function QcDoneBody({ siteId, subId, row, onClose }: { siteId: number; subId: nu
       <DialogHeader>
         <DialogTitle>Kiểm xong: {row.product_code}</DialogTitle>
         <DialogDescription>
-          {row.product_name} · đang chờ kiểm {formatQuantity(row.qty)} {row.unit_name}. Phần đạt chuyển sang kho con Dùng được,
-          phần không đạt chuyển sang kho con Lỗi.
+          {row.product_name} · đang chờ kiểm {formatQuantity(row.qty)} {row.unit_name}. Phần đạt chuyển sang ngăn Dùng được,
+          phần không đạt chuyển sang ngăn Lỗi.
         </DialogDescription>
       </DialogHeader>
       <div className="grid grid-cols-2 gap-3">

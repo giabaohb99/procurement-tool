@@ -41,7 +41,7 @@ Từ 19/12 phiếu kho chỉ chọn **kho vật lý**; **loại nhập xuất** 
 4. Ô **Lấy từ**: loại *Chuyển kho* không gắn sẵn ngăn nên chọn ngăn hàng đang nằm, ví dụ **Dùng được**. Muốn chuyển cả hàng tốt
    lẫn hàng lỗi sang BS thì lập **hai phiếu**: phiếu 1 Lấy từ *Dùng được* (100 thùng), phiếu 2 Lấy từ *Lỗi* (8 thùng).
 5. Ô **Kho đến**: chọn kho vật lý *BS*. Ô chỉ có kho vật lý khác, không có ngăn: lúc nhận, anh Minh mới chọn hàng vào ngăn nào.
-6. Thêm dòng hàng, bấm **Lưu nháp**. Cột **Tình trạng** ở dòng chỉ xem, dòng mới ghi *Theo ô Lấy từ*; lưu xong máy ghi tình trạng
+6. Thêm dòng hàng, bấm **Lưu nháp**. Cột **Tình trạng hàng** ở dòng chỉ xem, dòng mới ghi *Theo ô Lấy từ*; lưu xong máy ghi tình trạng hàng
    theo ngăn đã lấy.
 
 Phiếu đã lưu có nhãn **Gửi đi (hai bước)** cạnh số phiếu, và dưới ô Kho đến có dòng nhắc *Đi hai bước: hàng sang Đang vận chuyển
@@ -83,13 +83,13 @@ Người bấm được: thủ kho của kho đến và quản lý kho. Thủ kh
 1. Mở phiếu gửi (từ chuông, hoặc danh sách phiếu kho lọc *Kho đến*), bấm **Nhận hàng**.
 2. Hộp *Nhận hàng tại BS*:
    - **Ngày nhận**: mặc định hôm nay. Chọn sớm hơn ngày phiếu gửi thì máy chặn: *Ngày phiếu không được sớm hơn ngày phiếu gửi*.
-   - **Kho con nhận hàng dùng được**: máy điền sẵn (kho con người lập đã chọn, hoặc kho con lần nhận trước của chuyến, hoặc ngăn
-     Dùng được). Kho đến chỉ có một ngăn Dùng được thì ô ghi tên kho, ví dụ *BS*; kho cũ còn nhiều kho con dùng được thì ghi
-     *BS › tên kho con*. Ô này không có ngăn Lỗi.
+   - **Ngăn nhận hàng dùng được**: máy điền sẵn (ngăn người lập đã chọn, hoặc ngăn lần nhận trước của chuyến, hoặc ngăn
+     Dùng được). Kho đến chỉ có một ngăn Dùng được thì ô ghi tên kho, ví dụ *BS*; kho cũ còn nhiều ngăn dùng được thì ghi
+     *BS › tên ngăn*. Ô này không có ngăn Lỗi.
    - **Ghi chú lúc nhận**: ví dụ *Xe 65C-123.45, 2 thùng móp*.
 3. Mỗi dòng có các cột *Đã gửi · Đã nhận · Còn phải nhận*. Gõ:
-   - **Nhận dùng được**: hàng tốt vào kho con vừa chọn.
-   - **Nhận lỗi**: hàng hỏng, máy tự đưa vào ngăn *Lỗi* của BS. BS chưa có ngăn Lỗi thì dòng báo đỏ *BS chưa có kho con Lỗi;
+   - **Nhận dùng được**: hàng tốt vào ngăn vừa chọn.
+   - **Nhận lỗi**: hàng hỏng, máy tự đưa vào ngăn *Lỗi* của BS. BS chưa có ngăn Lỗi thì dòng báo đỏ *BS chưa có ngăn Lỗi;
      thêm ở màn Danh mục kho*.
    - Ô số để trống lúc mở hộp. Nhận đủ hết thì bấm **Đủ như phiếu**: máy điền *Nhận dùng được* bằng số còn phải nhận ở mọi dòng.
 4. Còn thiếu (còn phải nhận lớn hơn dùng được cộng lỗi) thì phải chọn ở cột **Phần còn thiếu**:
@@ -124,13 +124,13 @@ ngăn Chờ hủy không tính vào giá trị tồn (thẻ *Giá trị chờ ti
 
 ### 2.1. Lập phiếu chuyển hủy từ màn Tồn kho
 
-1. Màn *Kho › Tồn kho*, chọn cách xem **Mỗi mã, mỗi kho con một dòng**.
-2. Bấm **Chọn để chuyển hủy**. Mỗi dòng giờ là một dòng tồn riêng (công ty, lô, tình trạng), có ô tick ở cột *Chọn*.
-3. Tick các dòng của **cùng một kho con và cùng một công ty**. Dải vàng phía trên ghi *Đã chọn 3 dòng · AGRI › Lỗi · Dego Organic*.
+1. Màn *Kho › Tồn kho*, chọn cách xem **Theo kho** (mỗi mã, mỗi kho một dòng).
+2. Bấm **Chọn để chuyển hủy**. Mỗi dòng giờ là một dòng tồn riêng (công ty, lô, tình trạng hàng), có ô tick ở cột *Chọn*.
+3. Tick các dòng của **cùng một ngăn và cùng một công ty**. Dải vàng phía trên ghi *Đã chọn 3 dòng · AGRI › Lỗi · Dego Organic*.
    Không tick được: hàng giữ hộ, hàng ở kho hệ thống, hàng đã ở kho Hủy, dòng tồn 0.
-4. Bấm **Chuyển hủy**. Kho vật lý chưa có kho con Hủy thì nút mờ, rê chuột vào để xem lý do.
+4. Bấm **Chuyển hủy**. Kho vật lý chưa có ngăn Hủy thì nút mờ, rê chuột vào để xem lý do.
 5. Hộp *Lập phiếu chuyển hủy*:
-   - **Kho con đi** điền sẵn; **Kho con đến** là kho con Hủy (có hai kho Hủy thì chọn một).
+   - **Ngăn đi** điền sẵn; **Ngăn đến** là ngăn Hủy (có hai kho Hủy thì chọn một).
    - Cột **Số chuyển hủy** mặc định bằng hết tồn của dòng; sửa nếu chỉ hủy một phần. Tổng số lượng và giá trị hiện dưới bảng để
      soát lại.
    - Ô **Lý do** bắt buộc, ví dụ *Chai móp khi bốc xếp, phát hiện lúc kiểm đầu ca*.
@@ -145,7 +145,7 @@ loại *Chuyển chờ hủy*: loại khác máy báo *Hàng vào kho Chờ hủ
 
 ### 2.2. Hàng đã vào kho Hủy
 
-- **Không chuyển ngược ra được.** Mọi phiếu chuyển, phiếu xuất thường đi từ ngăn Chờ hủy đều bị chặn: *Hàng ở kho con Chờ hủy chỉ
+- **Không chuyển ngược ra được.** Mọi phiếu chuyển, phiếu xuất thường đi từ ngăn Chờ hủy đều bị chặn: *Hàng ở ngăn Chờ hủy chỉ
   ra bằng phiếu xuất hủy kèm biên bản; không chuyển ngược lại được*.
 - Tiêu hủy xong thì lập **Phiếu xuất**, loại **Xuất hủy**, ô **Kho** chọn kho vật lý; ô **Lấy từ** tự là *Chờ hủy* (chỉ xem). Đính
   kèm biên bản tiêu hủy. Quên đính kèm thì máy
@@ -195,7 +195,7 @@ In từ phiếu gửi ra hai tờ: **Phiếu xuất kho** và **Phiếu nhập k
 - **Chưa nhận lần nào**: chân trang ghi *Bản đi đường, in lúc xuất kho; bản lưu là bản in sau khi nhận hàng*. Tờ nhập để trống cột
   nhận để ghi tay khi hàng tới. Bản này đi theo xe.
 - **Đã nhận** (hoặc cả chuyến đã ghi hao hụt): là **bản lưu**. Tờ nhập có số dùng được, số lỗi, chênh lệch, cách xử lý phần thiếu,
-  kho con nhận, ghi chú lúc nhận.
+  ngăn nhận, ghi chú lúc nhận.
 - In từ **một phiếu nhận** chỉ ra tờ nhập của riêng lần nhận đó; nút **In cả bộ của chuyến** mở lại bộ hai tờ.
 
 ### 3.4. Giá trên bản in
@@ -223,6 +223,6 @@ In từ phiếu gửi ra hai tờ: **Phiếu xuất kho** và **Phiếu nhập k
 | Ô Kho không còn *AGRI › Lỗi* để chọn | Từ 19/12 ô Kho chỉ có kho vật lý. Chọn *AGRI*, rồi chọn *Lỗi* ở ô **Lấy từ**; loại đã gắn ngăn thì ô Lấy từ chỉ xem |
 | Dưới ô Lấy từ báo *Kho X chưa có ngăn ...* | Kho vật lý đó chưa có ngăn loại này. Nhờ quản trị thêm ở Danh mục kho, hoặc chọn kho khác |
 | Xác nhận bị cảnh báo *Loại ... lấy hàng ở ngăn ..., phiếu đang lấy ở ngăn ...* (luật 40) | Phiếu nháp lập trước 19/12. Chọn lại Kho hoặc Loại nhập xuất rồi lưu để máy đặt đúng ngăn; cảnh báo không chặn xác nhận |
-| Đã nhận nhầm kho con | Hủy phiếu nhận đó (quản lý kho), rồi bấm Nhận hàng lại |
+| Đã nhận nhầm ngăn | Hủy phiếu nhận đó (quản lý kho), rồi bấm Nhận hàng lại |
 | Bản in không có giá dù đã tick | Người in không có quyền xem giá ở công ty của phiếu |
 | Phiếu bán nội bộ in ô *Kho nhận* trống | Ô này lấy kho của phiếu *Nhập mua nội bộ* bên mua có chứng từ gốc là phiếu xuất này; bên mua chưa lập hoặc chưa xác nhận thì để trống |

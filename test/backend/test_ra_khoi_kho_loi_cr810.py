@@ -86,7 +86,7 @@ def test_ghi_nhan_van_cam_dua_vao_loi(env, client_as):  # noqa: F811
     res = client.post("/api/stock/docs/internal-move", json={
         "company_id": env.company.id, "from_sub_id": env.nms["NM1"].id, "to_sub_id": env.nms["NML"].id,
         "lines": [{"product_id": env.chai.id, "brand_id": env.ida.id, "qty": "1"}]})
-    assert res.status_code == 400 and "Đưa hàng vào kho con Lỗi" in res.text
+    assert res.status_code == 400 and "Đưa hàng vào ngăn Lỗi" in res.text
 
 
 def test_phieu_nhap_ma_2_cu_lay_ra_khoi_loi_bi_chan_toi_khi_luu_lai(env):

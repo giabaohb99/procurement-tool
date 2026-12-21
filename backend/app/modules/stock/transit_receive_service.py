@@ -58,7 +58,7 @@ def _reason_id(db: Session, code: str) -> int:
 def _need_sub(db: Session, site: Warehouse, kind: int) -> Warehouse:
     sub = sub_of_kind(db, site.id, kind)
     if sub is None:
-        raise HTTPException(400, f"{site.name} chưa có kho con {_KIND_NAMES.get(kind, '')}; thêm ở màn Danh mục kho")
+        raise HTTPException(400, f"{site.name} chưa có ngăn {_KIND_NAMES.get(kind, '')}; thêm ở màn Danh mục kho")
     return sub
 
 
@@ -103,15 +103,15 @@ def receive_once(db: Session, send_id: int, data, actor_id: int, *, may_backdate
     site = parent_site(db, dest) if dest is not None else parent_site(db, to_sub)
     if (to_sub is None or site is None or int(to_sub.level if to_sub.level is not None else -1) != int(WarehouseLevel.SUB)
             or to_sub.parent_id != site.id):
-        fail(f"Kho con nhận phải là kho con của kho đến {site.name if site is not None else ''}".strip())
+        fail(f"Ngăn nhận phải là ngăn của kho đến {site.name if site is not None else ''}".strip())
     if int(to_sub.sub_kind or 0) in (int(SubWarehouseKind.SCRAP), int(SubWarehouseKind.HELD)) or not to_sub.is_active:
-        fail("Kho con nhận không được là kho con Chờ hủy, Giữ hộ hoặc kho đang ngưng dùng")
+        fail("Ngăn nhận không được là ngăn Chờ hủy, Giữ hộ hoặc kho đang ngưng dùng")
     if dest is None:
         #  Phiếu gửi cũ chưa có kho đến: kho con nhận phải thuộc một kho vật lý thường khác kho đi (bản rà phần A, N3); không
         #  thì hàng nằm lại Đang vận chuyển / Kho cảng hoặc quay về chính kho đi mà chuyến vẫn tính đã nhận.
         source_site = parent_site(db, db.get(Warehouse, send.warehouse_id)) if send.warehouse_id else None
         if not is_normal_site_sub(db, to_sub) or (source_site is not None and source_site.id == site.id):
-            fail("Kho con nhận phải thuộc một kho vật lý thường, khác kho đi của phiếu gửi")
+            fail("Ngăn nhận phải thuộc một kho vật lý thường, khác kho đi của phiếu gửi")
     doc_date = data.doc_date or vn_today()
     if doc_date < send.doc_date:
         fail(f"Ngày nhận không được sớm hơn ngày phiếu gửi ({send.doc_date:%d/%m/%Y})")

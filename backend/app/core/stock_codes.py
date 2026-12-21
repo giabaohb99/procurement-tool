@@ -203,11 +203,11 @@ WAREHOUSE_TYPE_LABELS = {
 WAREHOUSE_LEVEL_LABELS = {
     WarehouseLevel.TOTAL: "Kho tổng",
     WarehouseLevel.SITE: "Kho vật lý",
-    WarehouseLevel.SUB: "Kho con",
+    WarehouseLevel.SUB: "Ngăn",
 }
 
 SUB_WAREHOUSE_KIND_LABELS = {
-    SubWarehouseKind.NONE: "Không phải kho con",
+    SubWarehouseKind.NONE: "Không phải ngăn",
     SubWarehouseKind.USABLE: "Dùng được",
     SubWarehouseKind.PENDING_QC: "Chờ kiểm",
     SubWarehouseKind.DEFECT: "Lỗi",
@@ -321,7 +321,7 @@ def _set(name: str, title: str, labels: dict) -> CodeSet:
 
 WAREHOUSE_TYPE_SET = _set("warehouse_type", "Loại địa điểm của kho", WAREHOUSE_TYPE_LABELS)
 WAREHOUSE_LEVEL_SET = _set("warehouse_level", "Cấp kho", WAREHOUSE_LEVEL_LABELS)
-SUB_WAREHOUSE_KIND_SET = _set("sub_warehouse_kind", "Loại kho con", SUB_WAREHOUSE_KIND_LABELS)
+SUB_WAREHOUSE_KIND_SET = _set("sub_warehouse_kind", "Loại ngăn", SUB_WAREHOUSE_KIND_LABELS)
 STOCK_DOC_TYPE_SET = _set("stock_doc_type", "Loại phiếu kho", STOCK_DOC_TYPE_LABELS)
 TRANSFER_KIND_SET = _set("transfer_kind", "Kiểu phiếu chuyển", TRANSFER_KIND_LABELS)
 TRANSIT_SHORTAGE_ACTION_SET = _set("transit_shortage_action", "Cách xử lý phần còn thiếu khi nhận hàng",
@@ -335,7 +335,7 @@ STOCK_SOURCE_TYPE_SET = _set("stock_source_type", "Chứng từ gốc của phi�
 STOCK_REPORT_GROUP_SET = _set("stock_report_group", "Nhóm báo cáo xuất nhập tồn", STOCK_REPORT_GROUP_LABELS)
 STOCK_PERIOD_STATUS_SET = _set("stock_period_status", "Trạng thái sổ tháng", STOCK_PERIOD_STATUS_LABELS)
 DELIVERY_SOURCE_SET = _set("delivery_source", "Nguồn lần giao của ĐMH", DELIVERY_SOURCE_LABELS)
-RECEIPT_STATE_SET = _set("receipt_state", "Tình trạng nhận của ĐMH ở màn thủ kho", RECEIPT_STATE_LABELS)
+RECEIPT_STATE_SET = _set("receipt_state", "Tiến độ nhận của ĐMH ở màn thủ kho", RECEIPT_STATE_LABELS)
 PO_SYNC_MODE_SET = _set("po_sync_mode", "Phiếu kho theo ĐMH", PO_SYNC_MODE_LABELS)
 RECEIPT_DELTA_DIRECTION_SET = _set("receipt_delta_direction", "Chiều phần chênh số nhận", RECEIPT_DELTA_DIRECTION_LABELS)
 RECEIPT_DELTA_CAUSE_SET = _set("receipt_delta_cause", "Lý do phần chênh số nhận", RECEIPT_DELTA_CAUSE_LABELS)

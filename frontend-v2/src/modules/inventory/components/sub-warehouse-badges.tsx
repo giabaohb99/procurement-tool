@@ -23,7 +23,7 @@ export function SubWarehouseBadges({ site }: { site: WarehouseSite }) {
         </Badge>
       )}
       {subs.map((sub) => (
-        <span key={sub.id} className="inline-flex items-center gap-1" title={`Mã kho con ${sub.code}`}>
+        <span key={sub.id} className="inline-flex items-center gap-1" title={`Mã ngăn ${sub.code}`}>
           <SubKindBadge kind={!site.is_active ? SUB_KIND.SCRAP : sub.sub_kind === 0 && site.is_system ? 'system' : sub.sub_kind}>
             {sub.name}
           </SubKindBadge>

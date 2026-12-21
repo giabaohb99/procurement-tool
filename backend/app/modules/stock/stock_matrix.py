@@ -577,7 +577,7 @@ def build_site_matrix(viewer: Viewer, site: Warehouse, params: dict) -> dict:
                 "counted": sub_counted(s)} for s in subs if s.is_active or s.id in stocked]
     if sub_id is not None:
         if sub_id not in {s.id for s in subs}:
-            raise HTTPException(404, "Kho con không thuộc kho vật lý này")
+            raise HTTPException(404, "Ngăn không thuộc kho vật lý này")
         return _sub_stock(viewer, site, tree, sub_id, params, columns, names, used, groups)
 
     rows, balances, transits = site_rows(viewer, site, params, tree=tree)

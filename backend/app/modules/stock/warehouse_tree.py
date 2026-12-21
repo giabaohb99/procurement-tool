@@ -355,7 +355,7 @@ def route_receipt_line(db: Session, site_id: int, product, condition: int | None
         sub = sub_of_kind(db, site_id, kind)
     if sub is None:
         site = db.get(Warehouse, site_id)
-        raise HTTPException(400, f"{_site_phrase(site, site_id)} chưa có kho con {sub_kind_label(kind)}; thêm ở màn Danh mục kho")
+        raise HTTPException(400, f"{_site_phrase(site, site_id)} chưa có ngăn {sub_kind_label(kind)}; thêm ở màn Danh mục kho")
     return sub
 
 
