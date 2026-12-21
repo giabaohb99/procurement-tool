@@ -590,7 +590,7 @@ TREE["children"].extend([
 
 <h2>Trang một báo cáo</h2>
 <ul>
-<li>Khối <strong>Tóm tắt</strong> mở sẵn ở trên: vài ô số và một biểu đồ của báo cáo (ví dụ KB03 có Đầu kỳ, Nhập, Xuất, Cuối kỳ; KB16 có Tổng sổ sách, Lỗi, Chờ hủy). Bấm ô hay thanh biểu đồ để lọc bảng; bấm mũi tên để gập.</li>
+<li>Khối <strong>Tóm tắt</strong> mở sẵn ở trên: vài ô số và, khi có ích, một biểu đồ. KB03 có Đầu kỳ, Nhập, Xuất, Cuối kỳ và biểu đồ cột <strong>Nhập</strong> cạnh <strong>Xuất</strong> (giá trị) theo ngày khi kỳ tới 14 ngày, theo tuần khi kỳ tới 92 ngày, theo tháng khi dài hơn. KB16 có Tổng sổ sách, Dùng được, Chờ kiểm, Lỗi, Chờ hủy và thanh ngang theo kho vật lý, mỗi phần một màu, cuối thanh ghi tổng. KB15 chỉ vẽ thanh khi có từ hai kho. Thanh xếp lớn tới nhỏ, tối đa 10 thanh, các kho còn lại gom vào <strong>Khác</strong>. Biểu đồ KB07 ghi mốc ngày của từng nhóm tuổi tồn. Số trên trục và nhãn ghi gọn (<em>286 tr đ</em>); rê chuột vào cột hay thanh để xem số đủ. Bấm ô hay thanh biểu đồ để lọc bảng; bấm mũi tên để gập.</li>
 <li>Thanh lọc: khoảng ngày, kho, công ty, Loại mã, thương hiệu... tùy báo cáo. Ô có chữ <em>(bắt buộc)</em> phải chọn mới ra số; chưa chọn thì bảng ghi <em>Chọn ... để xem báo cáo</em>.</li>
 <li>Mục <strong>Cách tính</strong> (gập sẵn, trên thanh lọc) giải thích số của báo cáo, ví dụ KB03 tính phiếu tồn ban đầu vào đầu kỳ. Bấm chữ <strong>Cách tính</strong> để mở.</li>
 <li>Bảng: bấm mã hàng để mở chi tiết mã, bấm tên kho để mở kho. Tên kho dài tự xuống dòng. Kho chỉ có một ngăn ghi gọn tên kho, ví dụ <em>Đang vận chuyển</em>.</li>

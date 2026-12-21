@@ -122,15 +122,53 @@ def test_kb07_tom_tat_thanh_chia_phan_theo_tuoi_va_bam_loc(env, client_as):
     assert {p["key"]: p["value"] for p in blind["chart"]["parts"]} == {"moving": 1, "slow": 0, "dead": 1}
 
 
-def test_kb03_thac_gia_tri_khop_cuoi_ky(env, client_as):
+def test_kb03_cot_nhap_xuat_theo_ngay_khop_o_so(env, client_as):
+    """Soát Báo cáo kho 21/12/2026: bỏ thác nước, thay bằng cột đôi Nhập / Xuất theo thời gian; tổng cột khớp ô số."""
     _scrap_world(env)
     client = client_as(env.viewer)
     data = _report(client, "KB03", group_by="site", date_from=str(days_ago(10)))
-    parts = {p["key"]: _n(p["value"]) for p in data["chart"]["parts"]}
-    assert (parts["opening"], parts["out"], parts["closing"]) == (D("120000"), D("-10000"), D("110000"))
-    assert parts["opening"] + parts["in"] + parts["out"] + parts["transfer"] + parts["adjust"] == parts["closing"]
+    chart = data["chart"]
+    assert (chart["kind"], chart["unit"], chart["bucket"]) == ("columns", "money", "day")
+    assert [s["key"] for s in chart["series"]] == ["in", "out"]
+    assert len(chart["points"]) == 11                                         # mỗi ngày một cột, kể cả ngày không có phiếu
+    assert chart["points"][0]["start"] == str(days_ago(10)) and chart["points"][-1]["end"] == str(days_ago(0))
+    tiles = {t["key"]: _n(t["value"]) for t in data["tiles"]}
+    assert sum(_n(p["out"]) for p in chart["points"]) == tiles["out"] == D("10000")    # xuất hủy 10 x 1.000
+    assert sum(_n(p["in"]) for p in chart["points"]) == tiles["in"] == D("0")         # chuyển kho không tính là nhập
+    #  Kỳ 30 ngày: theo tuần (bảy ngày từ ngày đầu kỳ); nhập 20 ngày trước nằm trong kỳ.
+    month = _report(client, "KB03", date_from=str(days_ago(29)))["chart"]
+    assert month["bucket"] == "week" and len(month["points"]) == 5
+    assert sum(_n(p["in"]) for p in month["points"]) == D("120000")
+    #  Kỳ dài hơn 92 ngày: theo tháng.
+    assert _report(client, "KB03", date_from=str(days_ago(200)))["chart"]["bucket"] == "month"
     blind = _report(client_as(_blind(env, "khong_gia_03")), "KB03", date_from=str(days_ago(10)))
     assert blind["chart"] is None and [t["key"] for t in blind["tiles"]] == ["codes"]
+
+
+def test_kb03_ky_khong_co_nhap_xuat_khong_ve_hinh(env, client_as):
+    _scrap_world(env)
+    data = _report(client_as(env.viewer), "KB03", date_from=str(days_ago(3)))
+    assert data["chart"] is None and {t["key"] for t in data["tiles"]} >= {"opening", "in", "out", "closing"}
+
+
+def test_chia_khoang_thoi_gian_va_gom_khac():
+    from datetime import date
+
+    from app.modules.stock.report_charts import _buckets, _top_items
+
+    bucket, spans = _buckets(date(2026, 12, 1), date(2026, 12, 7))
+    assert bucket == "day" and len(spans) == 7                                   # kỳ một tuần vẫn bảy cột
+    bucket, spans = _buckets(date(2026, 1, 15), date(2026, 4, 30))
+    assert bucket == "month" and spans[0] == (date(2026, 1, 15), date(2026, 1, 31)) and spans[-1][1] == date(2026, 4, 30)
+    assert len(spans) == 4
+    bucket, spans = _buckets(date(2026, 12, 1), date(2026, 12, 20))
+    assert bucket == "week" and spans[-1] == (date(2026, 12, 15), date(2026, 12, 20))
+    items = [{"key": str(i), "label": f"K{i}", "site_id": i, "values": {"a": D(i), "b": D(1)}} for i in range(1, 13)]
+    top = _top_items(items, ["a", "b"])
+    assert len(top) == 10 and top[0]["label"] == "K12" and top[-1]["label"] == "Khác (3 kho)"
+    assert top[-1]["values"] == {"a": D(6), "b": D(3)} and top[-1]["site_id"] is None
+    assert [i["label"] for i in _top_items(items[:3], ["a"])] == ["K3", "K2", "K1"]
+    assert _top_items([], ["a"]) == []
 
 
 def test_kb15_kb16_thanh_ngang_theo_kho(env, client_as):
@@ -138,16 +176,30 @@ def test_kb15_kb16_thanh_ngang_theo_kho(env, client_as):
     _bal(env, env.nm_subs["NML"], "5", "500", condition=2)
     client = client_as(env.viewer)
     kb15 = _report(client, "KB15")
+    #  Một kho: hình chỉ nhắc lại hai ô số nên bỏ (soát 21/12/2026).
+    assert kb15["chart"] is None
+    assert sorted(_n(t["value"]) for t in kb15["tiles"] if t["key"].startswith("value_")) == [D("500"), D("20000")]
+    _bal(env, env.tm_subs["TML"], "2", "300", condition=2)
+    kb15 = _report(client, "KB15")
     assert kb15["chart"]["filter_key"] == "sub_kind"
-    [nm] = kb15["chart"]["items"]
-    assert (nm["label"], nm["site_id"]) == ("Nhà máy thử", env.nm.id)
+    nm, tm = kb15["chart"]["items"]                                              # xếp lớn tới nhỏ
+    assert (nm["label"], nm["site_id"], tm["label"]) == ("Nhà máy thử", env.nm.id, "Kho thương mại")
     assert sorted(_n(v) for v in nm["values"].values()) == [D("500"), D("20000")]
     kb16 = _report(client, "KB16")
     tiles = {t["key"]: _n(t["value"]) for t in kb16["tiles"]}
-    assert (tiles["book"], tiles["scrap"], tiles["defect"]) == (D("110500"), D("20000"), D("500"))
+    assert (tiles["book"], tiles["scrap"], tiles["defect"]) == (D("110800"), D("20000"), D("800"))
+    assert tiles["usable"] + tiles["pending"] + tiles["defect"] + tiles["scrap"] == tiles["book"]
+    labels = [i["label"] for i in kb16["chart"]["items"]]
+    assert "Kho tổng" not in labels and labels[0] == "Nhà máy thử"
     items = {i["label"]: i for i in kb16["chart"]["items"]}
-    assert "Kho tổng" not in items
     assert _n(items["Nhà máy thử"]["values"]["usable"]) == D("50000") and items["Nhà máy thử"]["site_id"] == env.nm.id
+
+
+def test_kb07_chu_giai_ghi_moc_ngay(env, client_as):
+    _age_world(env)
+    parts = {p["key"]: p for p in _report(client_as(env.viewer), "KB07")["chart"]["parts"]}
+    assert parts["moving"]["hint"].startswith("nhập hoặc xuất dưới 90 ngày (sau ")
+    assert (days_ago(180).strftime("%d/%m/%Y")) in parts["dead"]["hint"]
 
 
 # ── Trang tổng quan ────────────────────────────────────────────────────────────────────────────────────────────────

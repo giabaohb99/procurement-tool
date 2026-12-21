@@ -1,22 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatChartValue, stackShares, tileText, waterfallBars } from './stock-report-chart'
+import { bucketLabel, bucketTitle, formatChartExact, formatChartValue, stackShares, tileText } from './stock-report-chart'
 import { flowRange } from './stock-item-flow'
 
 describe('stock report chart helpers', () => {
-  it('builds a waterfall that ends on the closing total', () => {
-    const bars = waterfallBars([
-      { key: 'opening', label: 'Đầu kỳ', value: '100', total: true },
-      { key: 'in', label: 'Nhập', value: '30' },
-      { key: 'out', label: 'Xuất', value: '-50' },
-      { key: 'closing', label: 'Cuối kỳ', value: '80', total: true },
-    ])
-    expect(bars.map((b) => [b.key, b.base, b.size])).toEqual([
-      ['opening', 0, 100],
-      ['in', 100, 30],
-      ['out', 80, 50],
-      ['closing', 0, 80],
-    ])
+  it('labels time columns by day, week and month without collapsing a one-week period', () => {
+    expect(bucketLabel('2026-12-02', 'day')).toBe('02/12')
+    expect(bucketLabel('2026-12-02', 'week')).toBe('02/12')
+    expect(bucketLabel('2026-12-02', 'month')).toBe('12/2026')
+    expect(bucketLabel('', 'month')).toBe('')
+    expect(bucketTitle('2026-12-02', '2026-12-02', 'day')).toBe('Ngày 02/12')
+    expect(bucketTitle('2026-12-02', '2026-12-08', 'week')).toBe('02/12 đến 08/12')
+    expect(bucketTitle('2026-12-15', '2026-12-21', 'month')).toBe('Tháng 12/2026')
   })
 
   it('splits a stack bar and treats an all-zero bar as empty', () => {
@@ -25,8 +20,13 @@ describe('stock report chart helpers', () => {
   })
 
   it('formats money compactly and tiles by kind', () => {
-    expect(formatChartValue(1_675_469_039, 'money')).toBe('1,7 tỷ')
-    expect(formatChartValue(286_000_000, 'money')).toBe('286 tr')
+    //  Trục và nhãn ghi rõ đơn vị (soát 21/12/2026: chủ dự án không đọc được "286 tr" là tiền hay số lượng).
+    expect(formatChartValue(1_675_469_039, 'money')).toBe('1,7 tỷ đ')
+    expect(formatChartValue(286_000_000, 'money')).toBe('286 tr đ')
+    expect(formatChartValue(0, 'money')).toBe('0 đ')
+    expect(formatChartValue(-2_500_000, 'money')).toBe('-2,5 tr đ')
+    expect(formatChartExact(6_109_047.61, 'money')).toBe('6.109.048 đ')
+    expect(formatChartExact(1200, 'count')).toBe('1.200')
     expect(formatChartValue(1200, 'count')).toBe('1.200')
     expect(tileText({ key: 'v', label: 'Giá trị', value: '1500000', kind: 'money' })).toBe('1.500.000 đ')
     expect(tileText({ key: 'd', label: 'Nằm lâu nhất', value: 12, kind: 'days' })).toBe('12 ngày')
