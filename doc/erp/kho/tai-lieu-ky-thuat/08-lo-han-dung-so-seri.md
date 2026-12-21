@@ -2,12 +2,12 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.3 | 21/12/2026 | NSU209 (Agent 5, A1 Điều phối giao) | Nháp. Theo quyết định của chủ dự án ngày 21/12 (mục 10) và [biên bản rà](../kiem-thu/261221-ra-thiet-ke-lo-han-dung-so-seri.md). Chờ chủ dự án duyệt rồi mới lập trình | bao-CR-810 |
+| 0.4 | 21/12/2026 | NSU209 (Agent 5, A1 Điều phối giao) | Hiệu lực để lập trình. Theo hai quyết định của chủ dự án ngày 21/12 (mục 10) và [biên bản rà](../kiem-thu/261221-ra-thiet-ke-lo-han-dung-so-seri.md). Máy tự chọn lô khi xuất là luật **tạm**, chờ phòng Sản xuất trả lời câu 9.1 vòng 3 | bao-CR-810 |
 
 Tệp này là **thiết kế, chưa lập trình**. Lô, hạn dùng và số seri làm trong **một đợt**.
 
 Tệp đi cùng:
-- [01 cơ sở dữ liệu sổ kho](01-co-so-du-lieu-so-kho.md): mục 4.3 bảng lô; luật 6, 7, 10, 14. **Giữ nguyên, không sửa.**
+- [01 cơ sở dữ liệu sổ kho](01-co-so-du-lieu-so-kho.md): mục 4.3 bảng lô (dòng *Phiếu xuất* đã sửa theo bản 0.4); luật 6, 7, 10, 14.
 - [05 màn hình](05-man-hinh.md)
 - [06 thiết kế phần mềm](06-thiet-ke-phan-mem.md): quyền
 - [07 dữ liệu ban đầu](07-du-lieu-ban-dau-va-trien-khai.md)
@@ -39,8 +39,8 @@ hàng nào cũng có thể có lô và seri; không có thì thôi; chưa cần 
 1. Lúc nhận hàng, thủ kho **gõ được** số lô, ngày sản xuất, hạn dùng, số seri **cho mọi mã**. Ô nào cũng tùy chọn. Mã có khai
    số ngày hạn dùng thì hạn dùng tự điền (NT-59).
 2. Cùng một mã nhập hai lô giá khác nhau thì **mỗi lô giữ giá riêng** (NT-60). KB05 *Tồn theo lô và hạn dùng* có số thật (NT-72).
-3. Lúc xuất, ô Lô **gợi ý** các lô còn tồn, hạn gần trước, kèm số tồn và hạn dùng. Người dùng chọn; không chọn thì dòng không lô
-   như hiện nay.
+3. Lúc xuất, dòng không chọn lô thì **máy tự lấy lô hạn dùng gần nhất**, ghi rõ *máy chọn*; người xuất đổi được (mục 4.1, luật
+   tạm). Ô Lô gợi ý các lô còn tồn, hạn gần trước, kèm số tồn và hạn dùng.
 4. Tra được một số seri **đang ở kho nào, đã xuất cho ai, ngày nào**.
 5. Không ai bị hỏi thêm, không câu cảnh báo nào vì thiếu lô hay thiếu seri.
 
@@ -109,27 +109,31 @@ Xuất 30 kg lô A2612-07 thì giá vốn là 30 × 2.000 = 60.000, không phả
 
 ### 3.3 Phiếu xuất, phiếu chuyển
 
-Thủ kho chọn mã TP0001, gõ 250 chai. Bấm ô **Lô** của dòng: hộp **gợi ý** các dòng tồn còn hàng ở ngăn đi, xếp như sau.
+Thủ kho chọn mã TP0001, gõ 250 chai, **không chọn lô**, bấm **Lưu**. Ngăn đi đang có:
 
-| Lô | Hạn dùng | Còn |
-|---|---|---|
-| B0910 | 10/01/2027 (còn 20 ngày) | 120 |
-| B1015 | 15/06/2027 | 300 |
-| B1120 | 20/11/2027 | 300 |
-| (không lô) | | 40 |
-| B0503 | 03/05/2026 (đã hết hạn, chữ đỏ) | 10 |
+| Lô | Hạn dùng | Còn | Máy lấy |
+|---|---|---|---|
+| B0910 | 10/01/2027 (còn 20 ngày) | 120 | 120 |
+| B1015 | 15/06/2027 | 300 | 130 |
+| B1120 | 20/11/2027 | 300 | 0 |
+| (không lô) | | 40 | 0 |
+| B0503 | 03/05/2026 (đã hết hạn) | 10 | 0 |
 
-- **Thứ tự:** lô còn hạn, hạn gần trước; rồi lô không có hạn (lô cũ trước); rồi dòng không lô; lô hết hạn cuối cùng.
-- **Một dòng phiếu một lô.** Muốn lấy 250 chai từ hai lô thì bấm nút **Chia theo hạn gần trước** ở chân hộp. Giao diện điền sẵn
-  hai dòng 120 lô B0910 + 130 lô B1015; người dùng xem rồi bấm Lưu. Đây là nút người dùng bấm, máy chủ không tự tách: luật tệp 01
-  mục 4.3 *hệ thống không tự chọn lô* giữ nguyên.
-- **Không chọn lô:** dòng không lô như hiện nay. Ngăn đó không đủ hàng không lô thì luật 7 *Không đủ tồn* chặn như mọi lần thiếu
-  tồn. Câu báo thêm gợi ý: *Hàng của mã TP0001 ở ngăn này đang nằm trong lô B0910 (120), B1015 (300), ...: chọn lô ở ô Lô*. Đây
-  là luật thiếu tồn đang có, không phải ràng buộc mới.
-- **Chọn lô đã hết hạn:** vẫn xác nhận được, kèm cảnh báo *Lô B0503 của mã TP0001 đã quá hạn dùng* (luật 14 đang có).
+Phiếu còn hai dòng: 120 chai lô B0910 và 130 chai lô B1015. Ô Lô của hai dòng ghi nhãn *máy chọn*, dưới bảng có câu *Máy lấy lô có
+hạn dùng gần nhất trước; bấm ô Lô để đổi*.
+
+- **Thứ tự máy lấy:** lô còn hạn, hạn gần trước; rồi lô không có hạn (lô cũ trước); rồi dòng không lô; lô hết hạn cuối cùng. Hộp
+  gợi ý khi bấm ô Lô xếp cùng thứ tự đó, mỗi dòng gồm số lô, hạn dùng, còn bao nhiêu ngày, số còn; lô hết hạn chữ đỏ.
+- **Đổi lô:** chọn lô khác trong hộp, dòng thành *người chọn*, máy không đụng nữa. Chọn *Không lô* cũng là người chọn.
+- **Đủ tồn mà phải lấy từ hai lô:** máy **tách thành hai dòng**, mỗi dòng một lô (lý do ở mục 4.1).
+- **Tổng tồn của ngăn không đủ:** máy lấy hết các lô, phần thiếu dồn vào dòng cuối; luật 7 *Không đủ tồn* chặn như mọi lần thiếu
+  tồn. Tổng đủ thì luật 7 không chặn vì máy đã chia đúng số còn từng lô.
+- **Mã không có lô nào ở ngăn đó:** dòng giữ không lô, như hiện nay.
+- **Lô máy lấy đã hết hạn** (chỉ khi các lô khác không đủ): xác nhận được, kèm cảnh báo luật 14 đang có.
 - **Phiếu chuyển thường không đổi lô:** ô *Lô nhận* điền bằng lô đi. Chỉ loại **Đổi lô, gộp lô** mới đổi lô. Loại này dùng để gán
   lô cho tồn không lô, gộp hai lô, đổi lô gõ nhầm. Giá trị giữ nguyên, không sinh giá 0.
-- **Người không có quyền xem tồn** (`stock.read`): hộp chỉ hiện số lô và hạn dùng, không hiện số còn, không có nút chia.
+- **Người không có quyền xem tồn** (`stock.read`): hộp gợi ý chỉ hiện số lô và hạn dùng, không hiện số còn. Việc máy tách dòng vẫn
+  để lộ số còn của lô (dòng 120 cho biết lô B0910 còn đúng 120). Chấp nhận, ghi là giới hạn đã biết.
 
 ### 3.4 Kiểm kê
 
@@ -181,7 +185,32 @@ Mẫu B (tệp 07) thêm cột **số seri** cạnh ba cột lô đã có. Mỗi
 
 ## 4. Lô: dữ liệu và đường API
 
-**Bảng:** `tab_stock_lot` giữ nguyên, không thêm cột.
+**Bảng:** `tab_stock_lot` giữ nguyên. `tab_stock_doc_line` thêm cột `lot_source` SMALLINT, mặc định 0, enum `LotSource` ở
+`app/core/stock_codes.py`: 0 chưa chọn · 1 người chọn (kể cả chọn *không lô*) · 2 máy chọn. Cột trả ra màn để hiện nhãn *máy chọn*.
+
+### 4.1 Máy chọn lô khi xuất (luật tạm)
+
+Chủ dự án chốt 21/12 (mục 10, quyết định 8): luật **tạm**, chờ phòng Sản xuất trả lời câu 9.1
+[vòng 3](../../san-xuat/chuc-nang/cau-hoi/05-cau-hoi-vong-3.md). Phòng trả lời khác thì chỉ đổi **một chỗ**: mọi luật chọn lô nằm
+trong `stock/lot_service.py`. Hàm `lot_pick_order` giữ thứ tự, hàm `fill_lots_by_expiry` giữ phạm vi và cách chia. Không nơi nào
+khác tự xếp lô.
+
+| | |
+|---|---|
+| **Gọi ở đâu** | **Cuối** `create_doc` và `update_doc` (`stock/doc_service.py`): sau `apply_reason_bins`, `route_via_transit`, `apply_sub_conditions`, `apply_transfer_kind`, trước `_refresh_counts`. Lúc này kho của phiếu đã là **ngăn đi** và tình trạng hàng đã đúng; gọi sớm hơn thì kho còn là kho vật lý, hỏi tồn theo lô ra 0 (biên bản rà C1) |
+| **Gọi lại lúc xác nhận** | `post_stock_doc` gọi `fill_lots_by_expiry(..., refresh=True)` trước khi giành phiếu: dòng `lot_source = 2` của cùng một mã, thương hiệu, tình trạng, chủ hàng được gộp lại rồi chia lại theo tồn mới nhất. Phiếu bị chặn thì lùi cả lần chia lại cùng giao dịch |
+| **Loại phiếu** | Phiếu nháp loại xuất, chuyển; dòng giảm tồn gõ tay của phiếu điều chỉnh (`qty < 0`, không phải dòng đếm) |
+| **Dòng được xét** | `lot_id` trống **và** `lot_source = 0` |
+| **Không xét** | Phiếu `is_auto`. Phiếu lập từ đường nhận chuyến (`from_receive`). Dòng đếm (`counted_qty` có số). Dòng `lot_source = 1`. Dòng có `ref_line_id` (trả nhà cung cấp): lấy lô của dòng gốc, `lot_source = 1` |
+| **Điều kiện** | Đúng khóa dòng tồn của dòng (công ty, ngăn đi, mã, thương hiệu, tình trạng hàng, chủ hàng) có **ít nhất một dòng tồn theo lô còn hàng**. Không có thì dòng giữ không lô |
+| **Thứ tự** | `lot_pick_order`: 1) lô còn hạn (hạn ≥ ngày phiếu), hạn gần trước; 2) lô không có hạn, `created_at` cũ trước; 3) dòng tồn không lô; 4) lô hết hạn, hạn gần trước. Cùng hạng thì `lot_id` nhỏ trước |
+| **Chia số** | Lần lượt lấy hết số còn của từng dòng tồn tới khi đủ. Tổng không đủ thì phần thiếu dồn vào dòng tách cuối (luật 7 chặn) |
+| **Một dòng hai lô** | **Tách thành nhiều dòng**, mỗi dòng một lô. Lý do: sổ cái, dòng tồn, giá vốn, luật 7, phiếu hủy, đi đường, mẫu in đều đi theo **một lô một dòng**; một dòng nhiều lô phải thêm bảng con và sửa cả sáu chỗ đó. Tách dòng chỉ dùng cột có sẵn |
+| **Dòng tách** | Dòng đầu giữ `id`, `line_no`; dòng mới chèn ngay sau, các dòng sau đánh số lại. Mọi dòng tách có `lot_source = 2` |
+| **Đơn vị giao dịch** | Dòng có `entry_unit_id` mà tách ra nhiều dòng: bỏ đơn vị giao dịch, ghi theo đơn vị tồn (`entry_unit_id`, `entry_qty` trống, `entry_factor = 1`), ghi chú dòng *đã đổi sang đơn vị tồn khi tách lô*. Chia `entry_qty` theo tỷ lệ cho số lẻ vô hạn. Không tách (một lô đủ) thì giữ nguyên đơn vị giao dịch |
+| **Ô khác** | `qty_requested` chia như `qty`. `sale_amount` chia theo tỷ lệ, làm tròn đồng, dòng cuối nhận phần dư. `reservation_id`, `note`, giá bán giữ ở mọi dòng. Tệp đính kèm theo dòng ở lại dòng đầu |
+| **Lưu lại** | Dòng `lot_source = 1` hay `2` không chia lại lúc lưu. Giao diện đặt về `lot_source = 0`, `lot_id` trống khi người dùng đổi mã, số lượng, thương hiệu hay tình trạng của dòng máy chọn. Máy chủ đặt về 0 mọi dòng `lot_source = 2` khi kho của phiếu đổi |
+| **Đổi luật** | Tệp 01 mục 4.3 dòng *Phiếu xuất sinh từ đơn* đã sửa theo bản này (ghi chú đổi ở đó) |
 
 **Tìm hoặc tạo lô** (`stock/lot_service.py`, hàm `ensure_lots`), làm theo thứ tự:
 1. Chuẩn hóa số lô: cắt khoảng trắng hai đầu, so không phân biệt hoa thường.
@@ -201,7 +230,7 @@ hiện lô đó với người khác.
 | `PATCH /api/stock/lots/{id}` | Sửa số lô, ngày, nơi làm ra, ghi chú Lab, *dùng được*. Trùng khóa thì 409 kèm câu ở 3.5. Ghi nhật ký |
 | `GET /api/stock/balances` (sẵn có) | Hộp gợi ý lô khi xuất: lọc `product_id`, `warehouse_id`, `has_stock=1`. Thêm `exp_date` vào mỗi dòng và tham số `order=expiry` (thứ tự 3.3) |
 | `GET /api/stock/reports/KB05` (sẵn có) | Hai lọc ở 3.5 |
-| Dòng phiếu | `lot_id` đã có trong `_LINE_FIELDS`; thêm `serial_nos` (mục 6) |
+| Dòng phiếu | `lot_id` đã có trong `_LINE_FIELDS`; thêm `lot_source` và `serial_nos` (mục 6); trả `lot_source`, `exp_date` của lô |
 
 ## 5. Nhận hàng ĐMH nhiều lô
 
@@ -288,7 +317,7 @@ Không có luật mới cho lô. Luật seri chỉ **cảnh báo**. Số luật 
 | 42 | Dòng xuất, chuyển có seri không đang ở đúng ngăn, tình trạng hàng của dòng (hoặc chưa từng nhập) | Cảnh báo | *SN-24003 theo sổ seri đang ở Kho cảng* · *SN-24009 chưa có trong sổ seri* |
 | 14 | Xuất lô quá hạn hoặc lô không dùng được | Cảnh báo (đang có) | Giữ nguyên |
 | 6 | Lô không thuộc mã | Chặn (đang có) | Giữ nguyên |
-| 7 | Không đủ tồn | Chặn (đang có) | Thêm gợi ý chọn lô khi hàng của ngăn nằm trong lô (3.3) |
+| 7 | Không đủ tồn | Chặn (đang có) | Chỉ xảy ra khi tổng tồn của ngăn không đủ, vì máy đã chia theo số còn từng lô (4.1) |
 
 Không cảnh báo khi thiếu lô, thiếu seri, hay số seri khác số lượng.
 
@@ -322,18 +351,18 @@ Theo luật `backend-input-limits`:
 
 | Chỗ | Tệp | Đổi gì |
 |---|---|---|
-| Lô | `stock/lot_service.py` (mới) | `ensure_lots`; giá bình quân cho dòng đếm lô lạ |
+| Lô | `stock/lot_service.py` (mới) | `ensure_lots`; `lot_pick_order`, `fill_lots_by_expiry` (mục 4.1, gom một chỗ); giá bình quân cho dòng đếm lô lạ |
 | Seri | `stock/serial_service.py` (mới), `stock/model.py`, migration, `core/stock_codes.py` | Hai bảng, enum, tách chữ dán, sinh dải số, ghi sổ seri, hủy |
 | Đường | `stock/controller.py`, `stock/report_controller.py` | Ba đường `/lots`, ba đường `/serials`; `/balances` thêm `exp_date`, `order=expiry` |
-| Lưu phiếu | `stock/doc_service.py` | `_LINE_FIELDS` thêm `serial_nos`, ghi bảng nối |
-| Xác nhận, hủy | `stock/posting_service.py` | Khóa, cảnh báo, đổi chỗ seri (6.2, 6.3); luật 7 thêm gợi ý lô |
+| Lưu phiếu | `stock/doc_service.py` | `_LINE_FIELDS` thêm `lot_source`, `serial_nos`, ghi bảng nối; gọi `fill_lots_by_expiry` cuối `create_doc`, `update_doc` |
+| Xác nhận, hủy | `stock/posting_service.py` | `post_stock_doc` gọi chia lại dòng máy chọn (4.1); khóa, cảnh báo, đổi chỗ seri (6.2, 6.3) |
 | Luật | `stock/rules.py` | Luật 41, 42 |
 | Đi đường | `transit_receive_service.py` | Chép dòng nối seri |
 | Nhận hàng | `goods_receipt/receiving_schema.py`, `receiving_service.py` (`record_receipt`, `_create_receipt_doc`, `correct_receipt`), `receiving_serializer.py`, `stock/po_receipt_sync.py` (`summarize_deliveries`) | Mục 5 |
 | Kiểm kê | `count_service.py`, màn đếm | Cột Lô; dòng lô lạ có giá bình quân |
 | Nạp tồn đầu kỳ | `stock/opening_import.py` | `OpeningRow` thêm ba cột lô và cột seri. Tạo lô, seri ở `apply_opening`, **không** ở `plan_opening` (chạy thử, chưa ghi) |
 | Báo cáo | `report_service.build_lots` | Hai lọc; nối ngoài khi bật *Gồm hàng không lô*; bấm dòng mở chi tiết lô |
-| Giao diện | `stock-doc-line-fields.tsx`, hộp *Ghi lần nhận*, *Sửa số nhận*, màn sản phẩm (ô sửa `shelf_life_days`), KB05, màn mới *Số seri* | Ô Lô, hộp gợi ý lô, nút *Chia theo hạn gần trước*, hộp seri, chi tiết lô, màn tra seri |
+| Giao diện | `stock-doc-line-fields.tsx`, hộp *Ghi lần nhận*, *Sửa số nhận*, màn sản phẩm (ô sửa `shelf_life_days`), KB05, màn mới *Số seri* | Ô Lô, hộp gợi ý lô, nhãn *máy chọn*, hộp seri, chi tiết lô, màn tra seri |
 | In | Phiếu nhập, xuất (tệp 04) | Cột lô, hạn dùng khi có; trang phụ liệt kê seri khi có |
 | HDSD | `seed_help_kho.py`, tệp 09 | Bài *Lô, hạn dùng khi nhập và xuất*, bài *Số seri* |
 
@@ -344,7 +373,7 @@ Theo luật `backend-input-limits`:
 | Biên bản nghiệm thu | NT-59, NT-60, NT-72 thành bài đạt |
 | Để trống | Nhập, xuất không lô, không seri: hành vi như cũ, không thêm cảnh báo nào. Chạy lại bộ bài phiếu kho đang có |
 | Lô | Tìm hoặc tạo chuẩn hóa hoa thường, khoảng trắng; hai giao dịch cùng tạo một lô: không có lỗi 500. Phiếu chuyển *Đổi lô, gộp lô* giữ giá trị |
-| Xuất | `/balances?order=expiry` đúng thứ tự 3.3. Dòng không lô ở ngăn chỉ có hàng theo lô: luật 7 có câu gợi ý lô. Máy chủ **không** tách dòng |
+| Xuất | Ví dụ 3.3 ra đúng 120 + 130, `lot_source = 2`. Phiếu xuất lập ở kho vật lý tách đúng ngăn đi. Lưu lại không tách lại; đổi kho thì chọn lại. Người đổi lô thì máy không đụng. Dòng có đơn vị giao dịch, `sale_amount` chia đúng tổng. Trả nhà cung cấp lấy lô dòng gốc; phiếu `is_auto`, nhận chuyến, dòng đếm không tách. Tồn đổi giữa lưu và xác nhận thì chia lại, tổng đủ không bị chặn. `/balances?order=expiry` đúng thứ tự |
 | Nhận hàng | Một lần nhận hai lô: một lần nhận, một nút Hủy, *Sửa số nhận* từng lô, lô và seri chép sang lần ghi mới |
 | Kiểm kê | Dòng lô lạ có giá bình quân, không phải 0 |
 | Seri | Nhập, xuất, chuyển, nhận chuyến đổi đúng chỗ đứng. Hủy phiếu trả về `prev_snapshot`. Hủy khi seri đã đi tiếp: không trả, có cảnh báo. Luật 41, 42 là cảnh báo, vẫn xác nhận được. Hai phiếu cùng seri xác nhận đồng thời: chỗ đứng theo phiếu xác nhận sau. Phiếu nhập tách theo ngăn giữ dòng nối |
@@ -359,15 +388,12 @@ ràng buộc.* Áp vào thiết kế:
 |---|---|---|
 | 1 | **Không có cờ theo mã.** `track_lot`, `track_serial` không quyết định có hỏi lô, seri hay không. Mọi mã đều có ô Lô, Ngày sản xuất, Hạn dùng, Số seri, tất cả tùy chọn | 3.1, 3.2, 3.6; không thêm cột `track_serial`; `track_lot` để yên, Kho không đọc |
 | 2 | **Để trống thì để trống.** Không tự đặt số lô theo ngày, không cảnh báo thiếu lô hay thiếu seri, không bắt bấm *đã đọc* | 3.1, 7.1; bỏ cột `is_auto_no` |
-| 3 | **Xuất kho không tự tách dòng theo hạn.** Giữ luật tệp 01 mục 4.3 *hệ thống không tự chọn lô*. Ô chọn lô gợi ý các lô có tồn, hạn gần trước, kèm số tồn và hạn. Không chọn thì dòng không lô như hiện nay | 3.3; bỏ `fill_lots_by_expiry`, cột `lot_source`; không sửa tệp 01 |
+| 3 | ~~Xuất kho không tự tách dòng theo hạn~~. **Thay bằng quyết định 8** cùng ngày | |
 | 4 | **Seri lưu và tra được.** Trùng seri hoặc xuất seri không ở kho đó chỉ cảnh báo. Không bắt số seri khớp số lượng | 3.6, mục 6, luật 41, 42 |
 | 5 | Câu Q1 (mã nào bật quản lô), Q2 (hàng nào cần seri) đóng: mọi mã. Q3 (dạng lô máy đặt) bỏ vì không còn lô máy đặt | Bỏ script in mã ứng viên |
 | 6 | Vẫn giải các lỗi kỹ thuật không phụ thuộc ràng buộc | C2 ở mục 5; N5 (3.3), N7 (3.5), N8, N9 (7.2), N11 (7.3), N12 (mục 5), N13 (3.4), N14 (6.1, 7.1); khóa seri của C3 ở 6.3 |
 | 7 | Seri gọn sau khi bỏ phần chặn nên **gộp lô và seri vào một đợt** | Kế hoạch một đợt, hai cụm việc |
-
-Một hệ quả người dùng cần biết, kèm cách gỡ đã thiết kế: khi hàng của một ngăn đã nằm hết trong các lô, dòng xuất không chọn lô
-sẽ gặp *Không đủ tồn* (luật thiếu tồn đang có). Cách gỡ là câu báo chỉ ra lô nào đang có hàng, và nút *Chia theo hạn gần trước*
-do người dùng bấm (3.3).
+| 8 | **Ngày 21/12/2026, chủ dự án chốt câu lô, chọn A:** xuất kho mà dòng không chọn lô thì **máy tự lấy lô có hạn dùng gần nhất** (còn hạn gần trước, rồi lô không hạn, lô hết hạn cuối), ghi rõ là máy chọn, người xuất đổi được. **Luật tạm**, chờ phòng Sản xuất xác nhận câu 9.1 vòng 3; trả lời khác thì đổi nhanh, nên luật chọn lô gom vào một hàm | 3.3, 4.1, 7.1; cột `lot_source`; tệp 01 mục 4.3 sửa |
 
 ## 11. Để sau, điểm tự quyết
 
@@ -388,13 +414,24 @@ do người dùng bấm (3.3).
 
 | Số | Điểm |
 |---|---|
-| 1 | Nút *Chia theo hạn gần trước* ở hộp gợi ý lô: người dùng bấm mới điền, máy chủ không tách. Đỡ việc khi một lần xuất lấy nhiều lô, mà vẫn giữ luật tệp 01 |
-| 2 | Dòng không lô xếp sau lô còn hạn trong hộp gợi ý: hộp gợi ý ưu tiên hàng có hạn dùng sắp tới |
+| 1 | Một dòng cần hai lô thì tách hai dòng, không làm một dòng nhiều lô (lý do ở 4.1) |
+| 2 | Dòng tồn không lô xếp sau lô không hạn, trước lô hết hạn: ưu tiên hàng có hạn dùng sắp tới, hàng hết hạn chỉ lấy khi không còn gì khác |
 | 3 | Hạn dùng không đoán từ ngày nhận (luật *thiếu thì bỏ qua, không đoán*) |
 | 4 | Không thêm entity; quyền theo tệp 06, mở thêm `goods_receipt.write` cho gợi ý và tạo lô |
 | 5 | Sổ seri vẫn khóa dòng seri lúc xác nhận dù không chặn gì, để chỗ đứng và lịch sử đúng |
 
 ## 12. Thay đổi
+
+### Bản 0.4 (21/12/2026): chủ dự án chốt câu lô, chọn A
+
+| Đổi | Ở đâu |
+|---|---|
+| Khôi phục máy tự chọn lô khi xuất (luật tạm, chờ câu 9.1 vòng 3), gom vào `lot_pick_order` và `fill_lots_by_expiry`; cột `lot_source`; chia lại lúc xác nhận nên luật 7 chỉ chặn khi tổng tồn không đủ | 3.3, 4, 4.1, 7.1, 8, 9 |
+| Thứ tự: còn hạn, không hạn, không lô, hết hạn | 4.1 |
+| Một dòng hai lô tách hai dòng | 4.1 |
+| Bỏ nút *Chia theo hạn gần trước* (máy đã chia) | 3.3, 11.2 |
+| Sửa tệp 01 mục 4.3 dòng *Phiếu xuất sinh từ đơn* | Tệp 01 |
+| Quyết định 3 thay bằng quyết định 8 | 10 |
 
 ### Bản 0.3 (21/12/2026): theo quyết định của chủ dự án
 

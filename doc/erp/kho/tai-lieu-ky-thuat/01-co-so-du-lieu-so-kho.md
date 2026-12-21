@@ -326,10 +326,10 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 
 | Luật | Nội dung |
 |---|---|
-| Mã bật `track_lot` | Dòng **làm tăng tồn** (nhập, bên nhận của phiếu chuyển, điều chỉnh tăng) phải có lô. Dòng làm giảm tồn không bắt buộc, để phần tồn không lô có từ trước khi bật cờ vẫn xuất, chuyển được |
+| Lô tùy chọn | **Đổi 21/12/2026** (chủ dự án chốt, tệp [08](08-lo-han-dung-so-seri.md) mục 10): mã nào cũng có thể có lô, không có thì thôi, không bắt buộc theo cờ `track_lot`. Thay cho luật cũ *mã bật `track_lot` thì dòng làm tăng tồn phải có lô* |
 | Vật tư bao bì | Không theo lô: dòng phiếu để trống lô |
 | Giá theo lô | Lô nằm trong dòng tồn nên giá bình quân tự tách theo từng lô |
-| Phiếu xuất sinh từ đơn | Hệ thống **không tự chọn lô**; người phụ trách chọn, màn gợi ý lô hết hạn trước |
+| Phiếu xuất, chuyển chưa chọn lô | **Đổi 21/12/2026, luật tạm** (chủ dự án chọn A; chờ phòng Sản xuất trả lời câu 9.1 [vòng 3](../../san-xuat/chuc-nang/cau-hoi/05-cau-hoi-vong-3.md)): máy **tự lấy lô có hạn dùng gần nhất** (còn hạn gần trước, rồi lô không hạn, tồn không lô, lô hết hạn cuối), cần hai lô thì tách hai dòng, ghi *máy chọn*; người lập đổi được. Cách làm ở tệp [08](08-lo-han-dung-so-seri.md) mục 4.1. Thay cho luật cũ *hệ thống không tự chọn lô; người phụ trách chọn, màn gợi ý lô hết hạn trước* |
 
 ### 4.4 `tab_stock_doc` (mới): đầu phiếu kho
 
