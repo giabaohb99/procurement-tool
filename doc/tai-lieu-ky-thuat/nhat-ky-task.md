@@ -24857,3 +24857,18 @@ Kiểm: chạy 22 tệp kiểm backend (một bài đỏ, 8 bài MySQL bỏ qua)
 Mã nguồn: test/backend/conftest.py (_isolate_side_sessions), test/backend/test_huy_ghi_lui_ton_am_cr810.py
 Kiểm: test_kho_phieu_nhap_xuat 29/29 (48 giây, trước 168 giây và một bài đỏ); bài mới 2/2; 126 tệp có đụng phiên DB: 23 đỏ và 15 lỗi giống hệt khi chạy với conftest cũ (đỏ sẵn), không bài nào đổi kết quả.
 
+## bao-CR-810-bai-kiem-nt64-72-83-87 | Kiểm thử: thêm bài cho bốn tình huống nghiệm thu Kho đã có chức năng
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** biên bản chấm 122 tình huống nghiệm thu Kho còn bốn tình huống chức năng đã có nhưng chưa có bài kiểm (NT-64, NT-72, NT-83, NT-87).
+
+- NT-64: kho nhận đã chốt sổ tháng cũ thì phiếu chuyển ghi ngày tháng đó bị chặn; cùng phiếu ghi ngày hôm nay thì vào sổ.
+- NT-72: báo cáo lô sắp hết hạn trong 30 ngày xếp lô gần hạn lên đầu, lô không hạn dùng không hiện; lọc hết hạn chỉ ra lô đã quá hạn (lọc sắp hết hạn có kèm cả lô đã quá hạn).
+- NT-83: xác nhận và hủy phiếu mỗi việc để đúng một dòng nhật ký, ghi người làm, giờ làm và lý do.
+- NT-87: hai phiếu xuất cùng một dòng tồn, tổng vượt tồn, xác nhận cùng lúc trên MySQL thật: một phiếu vào sổ, phiếu kia báo thiếu tồn, tồn không âm.
+
+Mã nguồn: test/backend/test_kho_nghiem_thu_bo_sung_cr810.py, test/backend/test_chuyen_hai_buoc_dong_thoi_cr810_mysql.py (bài NT-87)
+Kiểm: ba bài SQLite đạt; tệp MySQL 9/9 đạt (chạy với CR810_MYSQL=1).
+
