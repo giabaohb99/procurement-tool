@@ -96,6 +96,46 @@ def backdate_limit_days() -> int:
         return DEFAULT_BACKDATE_DAYS
 
 
+#  Sổ số luật: MỘT số một luật (bảng đủ ở `doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md` mục 7). Luật mới lấy số kế
+#  tiếp sau số lớn nhất ở đây (41, 42 giữ chỗ cho lô / hạn dùng / seri) và khai vào sổ này; `test_so_luat_kho_khong_trung.py` canh
+#  mọi số dùng trong phân hệ kho phải có ở sổ, sổ không có số trùng. 21/12/2026: luật Giữ hộ từng trùng số 31 với luật kiểm kê.
+RULE_TITLES: dict[int, str] = {
+    2: "Phiếu đủ công ty, kho, loại nhập xuất, dòng",
+    3: "Kho ghi sổ được",
+    4: "Mã quản tồn, có đơn vị",
+    5: "Số lượng hợp lệ",
+    6: "Lô của dòng nhập",
+    7: "Tồn không âm",
+    8: "Tháng đã chốt sổ",
+    9: "Ngày không ở tương lai",
+    10: "Dòng chuyển phải đổi kho, thương hiệu, tình trạng hoặc lô",
+    11: "Chứng từ gốc",
+    12: "Nhập mua không vượt lần giao",
+    13: "Phiếu nhập chưa có giá",
+    14: "Lô quá hạn hoặc không dùng được",
+    18: "Dòng nối phiếu gốc",
+    19: "Ghi lùi",
+    21: "Người xác nhận khác người lập",
+    23: "Kho trung chuyển",
+    24: "Xuất trả không vượt đã nhập",
+    25: "Một phiếu nhập tồn ban đầu",
+    26: "Người nhận, biên bản, kho của phiếu",
+    29: "Dòng đếm chưa có số đếm",
+    30: "Một dòng tồn một dòng đếm",
+    31: "Tồn sổ đổi sau lần lưu phiếu đếm",
+    32: "Kiểu phiếu chuyển",
+    33: "Chuyển giữa hai kho vật lý đi hai bước",
+    34: "Cảnh báo phiếu gửi",
+    35: "Ra khỏi kho con Hủy",
+    36: "Biên bản tiêu hủy",
+    37: "Ô thực xuất lúc xác nhận",
+    38: "Mã ngưng dùng, tạm ngưng",
+    39: "Vào kho con Hủy",
+    40: "Ngăn lệch ngăn đi của loại",
+    43: "Chủ hàng và kho con Giữ hộ",
+}
+
+
 def _block(rule: int, message: str, line_no: int = 0) -> Issue:
     return Issue(rule, BLOCK, message, line_no)
 
@@ -154,7 +194,7 @@ def _check_warehouses(db: Session, ctx: DocContext) -> list[Issue]:
 
 
 def _check_held_owner(db: Session, ctx: DocContext) -> list[Issue]:
-    """Luật 31 (bao-CR-810 phần A, plan mục 2.3, N10): hàng vào kho con Giữ hộ phải chọn chủ hàng (khách hoặc nơi gia công);
+    """Luật 43 (bao-CR-810 phần A, plan mục 2.3, N10; trước 21/12 mang số 31, trùng luật kiểm kê nên đổi): hàng vào kho con Giữ hộ phải chọn chủ hàng (khách hoặc nơi gia công);
     hàng của người khác chỉ vào kho con Giữ hộ (Đang vận chuyển giữ chủ hàng của dòng). Phiếu hủy được miễn."""
     if ctx.is_reversal:
         return []
@@ -175,10 +215,10 @@ def _check_held_owner(db: Session, ctx: DocContext) -> list[Issue]:
             continue
         own = int(line.owner_type or StockOwner.OWN) == StockOwner.OWN
         if kind == SubWarehouseKind.HELD and own:
-            out.append(_block(31, f"Dòng {line.line_no}: kho \"{warehouse_label(db, target)}\" là kho Giữ hộ, chọn chủ hàng (khách hoặc nơi gia "
+            out.append(_block(43, f"Dòng {line.line_no}: kho \"{warehouse_label(db, target)}\" là kho Giữ hộ, chọn chủ hàng (khách hoặc nơi gia "
                                   "công)", line.line_no))
         elif kind != SubWarehouseKind.HELD and not own:
-            out.append(_block(31, f"Dòng {line.line_no}: hàng của người khác chỉ vào ngăn Giữ hộ", line.line_no))
+            out.append(_block(43, f"Dòng {line.line_no}: hàng của người khác chỉ vào ngăn Giữ hộ", line.line_no))
     return out
 
 

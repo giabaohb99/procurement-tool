@@ -335,7 +335,7 @@ def receipt_route_kind(condition: int | None, owner_type: int | None = 1) -> int
 def route_receipt_line(db: Session, site_id: int, product, condition: int | None, owner_type: int | None = 1) -> Warehouse:
     """Kho con nhận một dòng nhập ở kho vật lý `site_id` (plan 261216 rút gọn kho con mục 3.1). MỌI lối nhập gọi đúng hàm này.
 
-    Chủ hàng khác → ngăn Giữ hộ đầu tiên (luật 31). Tình trạng Lỗi → ngăn Lỗi đầu tiên. Chờ kiểm (cả Thu hồi) → ngăn Chờ kiểm
+    Chủ hàng khác → ngăn Giữ hộ đầu tiên (luật 43). Tình trạng Lỗi → ngăn Lỗi đầu tiên. Chờ kiểm (cả Thu hồi) → ngăn Chờ kiểm
     đang dùng nếu kho còn ngăn đó, không có thì vào ngăn Dùng được (máy ghi tình trạng thường). Bình thường → ngăn Dùng được
     (`usable_sub_of`), mọi loại mã vào chung một ngăn. Không bao giờ trả ngăn Hủy. Thiếu ngăn cần: 400 *Kho X chưa có kho con Lỗi*.
     `product` giữ trong chữ ký cho các lối gọi cũ, không còn đọc.

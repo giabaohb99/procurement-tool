@@ -831,9 +831,16 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 30 | Một dòng tồn đã có dòng đếm trên phiếu thì không có thêm dòng nào khác cùng dòng tồn đó | Chặn |
 | 31 | Lúc xác nhận phiếu đếm, tồn sổ ngày của phiếu khác số đã lưu (có phát sinh tới ngày đó ghi sau lần lưu): số đếm sẽ hút phát sinh đó vào chênh; câu báo nêu số dòng, mã, gợi ý lưu lại phiếu để lấy lại tồn sổ | Cảnh báo |
 | 32 | Kiểu phiếu chuyển (`transfer_kind`, bao-CR-810 D15): ghi nhận nội bộ và chuyển lỗi / hủy chỉ giữa hai kho con cùng kho vật lý; ghi nhận nội bộ chỉ đi giữa các kho con không phải Lỗi / Hủy; phiếu chuyển vào hoặc ra khỏi Lỗi / Hủy cùng kho vật lý (hàng sửa xong đưa về dùng) phải là chuyển lỗi / hủy (máy xếp lúc lưu), có ghi lý do ở ô Ghi chú và không xóa được lý do sau khi xác nhận (bản rà vòng 4 N4-1, N4-4). Phiếu hủy được miễn | Chặn |
+| 33 | Phiếu chuyển giữa hai kho con thuộc hai kho vật lý thường khác nhau phải đi qua *Đang vận chuyển* (kho đi là kho con của Kho cảng thì một bước; miễn phiếu hủy) | Chặn |
+| 34 | Phiếu gửi tới kho của công ty khác (bán hàng nội bộ, cần hóa đơn), thủ kho kho đến gán cho công ty khác, kho đến thiếu ngăn Giữ hộ cho hàng giữ hộ. Miễn phiếu hủy | Cảnh báo |
+| 35 | Kho đi là kho con **Hủy** thì chỉ phiếu xuất loại *Xuất hủy* hoặc phiếu điều chỉnh (miễn phiếu hủy) | Chặn |
+| 36 | Phiếu xuất hủy chưa đính kèm biên bản tiêu hủy | Cảnh báo |
+| 37 | Ô *Thực xuất* của hộp xác nhận: chỉ phiếu cho sửa, dòng phải thuộc phiếu, số hợp lệ | Chặn |
 | 38 | Phiếu nhập mã đang **ngưng dùng** hoặc **tạm ngưng** ở màn Sản phẩm (bản rà tích hợp N2, 16/12/2026). Xuất, chuyển phần tồn còn lại không cảnh báo | Cảnh báo |
 | 39 | Phiếu nhập, hoặc phiếu điều chỉnh có dòng tăng (không phải dòng đếm), lập vào kho con **Hủy**: hàng vào Hủy chỉ đi bằng phiếu chuyển dạng hủy (*Chuyển chờ hủy*, luật 32). Miễn: phiếu hủy, phiếu máy sinh, loại *Nhập tồn ban đầu*, dòng kiểm kê (plan 261216 mục 2.4, 16/12/2026) | Chặn |
 | 40 | Phiếu xuất, chuyển, điều chỉnh lấy hàng ở ngăn khác ngăn đi của loại nhập xuất (phiếu nháp cũ lập trước khi máy suy ngăn, hoặc gọi thẳng API với một ngăn). Miễn phiếu hủy, phiếu máy sinh, kho cũ chưa xếp loại ngăn (plan 261219 ô chọn kho theo kho vật lý mục 6, 19/12/2026) | Cảnh báo |
+| 41, 42 | Giữ chỗ cho luật lô, hạn dùng, số seri (`08-lo-han-dung-so-seri.md`) | |
+| 43 | Hàng vào kho con **Giữ hộ** phải chọn chủ hàng (khách hoặc nơi gia công); hàng của người khác chỉ vào kho con Giữ hộ (*Đang vận chuyển* giữ chủ hàng của dòng). Miễn phiếu hủy. Trước 21/12/2026 mang số 31, trùng luật kiểm kê nên đổi số; luật mới lấy số kế tiếp sau số lớn nhất của bảng này, bài `test_so_luat_kho_khong_trung.py` canh | Chặn |
 
 ## 8. Báo cáo, truy vấn và chỉ mục
 

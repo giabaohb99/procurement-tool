@@ -25083,3 +25083,15 @@ Kiểm: kiem_tai_lieu không thêm lỗi mới.
 Mã nguồn: backend/app/modules/stock/posting_service.py, backend/app/modules/stock/item_detail.py, frontend-v2/src/shared/ui/search-select.tsx, frontend-v2/src/modules/inventory/utils/doc-bin.ts, doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md
 Kiểm: test_kho_kiem_ke_nhe.py, test_kho_ba_cap_cr810.py và bốn tệp chi tiết mã (103 đạt); vitest src/modules/inventory + src/shared/ui 1329 đạt; typecheck, lint, ruff sạch.
 
+## bao-CR-810-so-luat-kho-khong-trung | Kho: đổi số luật Giữ hộ 31 sang 43, thêm sổ số luật và bài kiểm canh trùng số
+- status: done
+- date: 21/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** khi sửa N19 của buổi chạy thử demo, thấy số luật 31 dùng cho hai luật: *tồn sổ đổi sau lần lưu phiếu đếm* (kiểm kê bản nhẹ, commit 978b92d10, 12/12 sáng) và *chủ hàng và kho con Giữ hộ* (kho ba cấp, commit 4273aa306, 12/12 chiều). Điều phối giao đổi số luật thêm sau.
+- Luật Giữ hộ đổi sang 43 (41, 42 đã giữ chỗ cho lô, hạn dùng, số seri ở tệp 08). Sửa mã, câu chú, bài kiểm, api.md mục qc-done.
+- Thêm sổ `rules.RULE_TITLES` (một số một tên). Bài `test_so_luat_kho_khong_trung.py` canh: mọi số luật dùng trong phân hệ kho có ở sổ; sổ không khai trùng số, không hai số cùng tên.
+- Bảng luật ở tệp 01 mục 7 thêm các luật 33 đến 37 còn thiếu, dòng giữ chỗ 41 và 42, và luật 43.
+Mã nguồn: backend/app/modules/stock/rules.py, backend/app/modules/stock/warehouse_tree.py, frontend-v2/src/modules/inventory/utils/scrap-selection.ts, test/backend/test_kho_ba_cap_cr810.py, test/backend/test_so_luat_kho_khong_trung.py, doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md, doc/erp/kho/tai-lieu-ky-thuat/api.md
+Kiểm: bài canh mới, test_kho_ba_cap_cr810.py, test_kho_kiem_ke_nhe.py đạt; bộ bài kho, nhận hàng, cr810 chạy với -n 3; ruff sạch.
+

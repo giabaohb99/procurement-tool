@@ -25,7 +25,7 @@ export interface ScrapPick {
 
 /**
  * Kho con này có cho chuyển hủy không (không thì bảng không có cột chọn). Kho hệ thống (Đang vận chuyển, Kho cảng): hàng đang
- * đi xử lý bằng *Nhận hàng*. Kho con Hủy: đã là đích. Kho con Giữ hộ: hàng của người khác (luật 31).
+ * đi xử lý bằng *Nhận hàng*. Kho con Hủy: đã là đích. Kho con Giữ hộ: hàng của người khác (luật 43).
  */
 export function canScrapFromSub(site: Pick<WarehouseSite, 'is_system' | 'kind'>, sub: Pick<SubWarehouse, 'sub_kind'>): boolean {
   if (site.is_system || site.kind !== 'site') return false

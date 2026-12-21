@@ -1,5 +1,5 @@
 """bao-CR-810 phần A cụm (a) — mô hình kho ba cấp: tạo kho vật lý theo mẫu, khóa kho con, bảo vệ kho hệ thống, cây kho,
-bảng tồn một kho vật lý, Kho tổng, tra cứu, tiền ẩn khi thiếu `stock_value.read`, tình trạng theo loại kho con, luật 31.
+bảng tồn một kho vật lý, Kho tổng, tra cứu, tiền ẩn khi thiếu `stock_value.read`, tình trạng theo loại kho con, luật 43 (Giữ hộ; trước 21/12 mang số 31).
 
 Plan: `doc/erp/kho/plans/261212-mo-hinh-kho-va-man-chi-tiet/plan.md` (bản 0.4) mục 2, 3.
 """
@@ -209,7 +209,7 @@ def test_kho_tong_cong_cot_he_thong_va_kho_cu(env, client_as):
     assert item["items"] == [] and item["sites"]   # mã thử chưa xếp loại nên lọc nguyên liệu ra rỗng
 
 
-def test_tinh_trang_dong_theo_loai_kho_con_va_luat_31(env, client_as):
+def test_tinh_trang_dong_theo_loai_kho_con_va_luat_43(env, client_as):
     from app.modules.stock.model import StockDocLine
 
     data = _site(env, client_as, code="GC", name="Gia công", warehouse_type=2, supplier_id=env.supplier.id)
@@ -219,7 +219,7 @@ def test_tinh_trang_dong_theo_loai_kho_con_va_luat_31(env, client_as):
     assert int(line.condition) == 2          # kho con Lỗi: máy ghi tình trạng lỗi
     held = make_doc(env, 1, "NHAP_KHAC", [{"qty": "3", "unit_cost": "10"}], warehouse_id=subs["GCG"].id)
     result = post(env, held)
-    assert not result.posted and any(i.rule == 31 for i in result.errors), [i.message for i in result.errors]
+    assert not result.posted and any(i.rule == 43 for i in result.errors), [i.message for i in result.errors]
 
 
 def test_danh_muc_cu_khoa_dong_he_thong_va_gan_co_chon_khi_mua(env, client_as):
