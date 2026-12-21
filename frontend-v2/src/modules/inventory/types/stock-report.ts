@@ -5,8 +5,9 @@
  */
 
 /**
- * Loại ô lọc. Cặp `date_from` / `date_to` vẽ thành một ô khoảng ngày. `warehouse_group` chỉ chọn kho tổng (ô *Kho tổng* của
- * KB13), `warehouse` chọn được cả kho tổng lẫn kho bật sổ kho.
+ * Loại ô lọc. Cặp `date_from` / `date_to` vẽ thành một ô khoảng ngày; chỉ có `date_to` (KB16 *Tính đến ngày*) thì một ô ngày.
+ * `warehouse_group` chỉ chọn kho gom ngăn (kho vật lý, Kho tổng; ô *Kho vật lý* của KB13, KB16), `warehouse` chọn được cả kho
+ * tổng lẫn kho bật sổ kho.
  */
 export type StockReportFilterType =
   | 'date_from'

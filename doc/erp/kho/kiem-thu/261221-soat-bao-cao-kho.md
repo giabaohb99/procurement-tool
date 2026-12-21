@@ -27,7 +27,7 @@ Luật biểu đồ áp cho cả 11 mẫu (A1 chốt 21/12):
 | C4 | Ở 1440 x 1000, khối Tóm tắt chiếm gần hết chiều cao, bảng còn 1 đến 2 dòng (KB03, KB16). Ở 1024 x 768 gập Tóm tắt vẫn chỉ còn 2 dòng vì ô lọc nhiều | Khung trang cuộn được, bảng giữ chiều cao tối thiểu 30 đến 32 rem | 1, đã sửa |
 | C5 | Hai, ba dòng chữ giải thích nằm trên ô lọc làm rối (KB03, KB06, KB14, KB15, KB16) | Gom vào mục gập sẵn *Cách tính* | 1, đã sửa |
 | C6 | KB13 vừa mở đã hiện câu lỗi đỏ *Chưa chọn ô bắt buộc: Kho tổng* | Chưa gọi máy chủ; bảng ghi *Chọn ... để xem báo cáo*, khóa nút Xuất Excel | 1, đã sửa |
-| C7 | Tệp Excel chỉ có dòng tiêu đề cột rồi tới dữ liệu: không tên báo cáo, kỳ, bộ lọc, người xuất, giờ xuất; không dòng tổng | Khối đầu tệp + dòng Tổng (cột số lượng, tiền); riêng KB14 giữ bảng phẳng để nạp Misa | 4 |
+| C7 | Tệp Excel chỉ có dòng tiêu đề cột rồi tới dữ liệu: không tên báo cáo, kỳ, bộ lọc, người xuất, giờ xuất; không dòng tổng | Khối đầu tệp + dòng Tổng (cột số lượng, tiền) cho mọi mẫu; KB16 đã có dòng *Kho tổng* nên không thêm | 4 |
 
 ## 3. Từng mẫu
 
@@ -42,7 +42,7 @@ Luật biểu đồ áp cho cả 11 mẫu (A1 chốt 21/12):
 | KB12 So phiếu nhập với ĐMH | Không | Thêm *Công ty*, *Nhà cung cấp* (HDSD cuối kỳ đã ghi lọc nhà cung cấp mà màn chưa có) | Không (bốn ô số theo loại lệch đủ) |
 | KB13 Sổ tổng | C6. Ô *Kho tổng (bắt buộc)* liệt kê kho vật lý, trùng tên với *Kho tổng* của màn Kho tổng (cả công ty) | Đổi nhãn theo danh sách từ chốt của Agent 5 (ngăn, kho con) | Không |
 | KB14 Bảng kê gửi kế toán | C5 | Thêm *Loại nhập xuất* (kế toán lọc theo nghiệp vụ) | Không |
-| KB15 Hàng lỗi và chờ hủy | C5. Biểu đồ một kho chỉ nhắc lại ô số | Thêm *Thương hiệu* | Cột ngang theo kho, chồng Lỗi / Chờ hủy, chỉ vẽ khi từ 2 kho, tối đa 10 thanh + *Khác* |
+| KB15 Hàng lỗi và chờ hủy | C5. Biểu đồ một kho chỉ nhắc lại ô số. Soát dev 21/12: cột *Ngăn* và *Loại ngăn* cùng ghi *Lỗi* (thừa một cột, chưa sửa, chờ A1 quyết) | Thêm *Thương hiệu* | Cột ngang theo kho, chồng Lỗi / Chờ hủy, chỉ vẽ khi từ 2 kho, tối đa 10 thanh + *Khác* |
 | KB16 Giá trị tồn theo kho | C4, C5. Thanh ngang tí hon, nhìn như một màu, không thấy chia phần | Thêm *Tính đến ngày* (đọc sổ tới cuối ngày đó) và *Kho* (kho vật lý) | Cột ngang theo kho vật lý xếp lớn tới nhỏ, chồng bốn phần Dùng được / Chờ kiểm / Lỗi / Chờ hủy mỗi phần một màu, nhãn tổng *tr đ*, tối đa 10 thanh + *Khác* |
 
 ## 4. Xuất Excel
@@ -52,7 +52,7 @@ Luật biểu đồ áp cho cả 11 mẫu (A1 chốt 21/12):
 - Khối đầu tệp: tên báo cáo, kỳ, bộ lọc ghi bằng tên (không ghi id), người xuất, giờ xuất; dòng tiêu đề cột ngay dưới, cố định khung
   ở dòng tiêu đề cột, bộ lọc tự động vẫn chạy.
 - Dòng *Tổng* cuối bảng cho cột số lượng và tiền; cột đơn giá, số ngày không cộng.
-- KB14 giữ bảng phẳng, không khối đầu, không dòng tổng: kế toán nạp thẳng vào Misa.
+- KB14 có khối đầu tệp và dòng Tổng như mọi mẫu: chủ dự án chốt chưa cần nạp thẳng tệp vào Misa (đổi 21/12, trước đó định giữ bảng phẳng).
 - Màn khác của hệ thống dùng chung `xlsx_response` giữ nguyên hành vi (tham số mới là tùy chọn).
 - KB03 ẩn dòng đi ngang thì Excel ẩn theo (cùng một hàm dựng dòng).
 
@@ -61,6 +61,6 @@ Luật biểu đồ áp cho cả 11 mẫu (A1 chốt 21/12):
 | Cụm | Nội dung | Trạng thái |
 |---|---|---|
 | 1 | C1 đến C6, ẩn dòng đi ngang KB03 | Đã sửa |
-| 2 | Biểu đồ KB03, KB15, KB16, KB07 theo luật mục 1; đổi từ *ngăn*, *Tình trạng hàng* theo danh sách Agent 5 | Đã sửa, chờ chụp ảnh trên dev |
-| 3 | Bộ lọc thêm theo cột 3 của mục 3, KB16 tính đến ngày | Chưa làm |
+| 2 | Biểu đồ KB03, KB15, KB16, KB07 theo luật mục 1; đổi từ *ngăn*, *Tình trạng hàng* theo danh sách Agent 5 | Đã sửa; tắt hiệu ứng chạy thanh (khung nền, ảnh chụp không chờ hết hiệu ứng nên thanh ngắn, mất nhãn tổng); chờ chụp ảnh trên dev |
+| 3 | Bộ lọc thêm theo cột 3 của mục 3, KB16 tính đến ngày | Đã sửa. KB16 *Tính đến ngày*: giá trị hôm nay trừ biến động có ngày phiếu sau ngày chọn, một truy vấn sổ kho; bài kiểm chọn ngày trước và sau một phiếu lùi ngày. KB13 ô kho đổi nhãn *Kho vật lý hoặc Kho tổng* |
 | 4 | Excel mục 4 | Đã sửa; mở tệp thật trên dev 21/12: KB03, KB14 đúng, KB16 cộng hai lần dòng Kho tổng đã vá |

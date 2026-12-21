@@ -194,8 +194,8 @@ function OptionSelect({ spec, value, onChange, options, allLabel }: OptionSelect
 }
 
 /**
- * Kho: kiểu `warehouse` gồm cả kho tổng (máy chủ cộng kho con) và kho bật sổ kho sản xuất; kiểu `warehouse_group` (ô *Kho tổng*
- * của KB13) chỉ kho tổng. Cần `warehouse.read`.
+ * Kho: kiểu `warehouse` gồm cả kho tổng (máy chủ cộng kho con) và kho bật sổ kho sản xuất; kiểu `warehouse_group` (ô *Kho vật
+ * lý* của KB13, KB16) chỉ kho gom ngăn: các kho vật lý và Kho tổng, không liệt kê ngăn. Cần `warehouse.read`.
  */
 function WarehouseFilter({ spec, value, onChange, groupsOnly = false }: FilterControlProps & { groupsOnly?: boolean }) {
   const { can } = usePermission()
@@ -215,7 +215,7 @@ function WarehouseFilter({ spec, value, onChange, groupsOnly = false }: FilterCo
       value={value}
       onChange={onChange}
       options={options}
-      allLabel={groupsOnly ? 'Mọi kho tổng' : 'Mọi kho'}
+      allLabel={groupsOnly ? 'Mọi kho vật lý' : 'Mọi kho'}
     />
   )
 }

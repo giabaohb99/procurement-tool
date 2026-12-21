@@ -15,7 +15,8 @@ import {
 /**
  * Ba dạng hình dùng chung của báo cáo kho (plan 261219 mục 5.1, 6; soát Báo cáo kho 21/12/2026): thanh chia phần, thanh ngang
  * theo kho, cột đôi theo thời gian. Không thác nước, không cột lơ lửng; trục số đứng từ 0, ghi đơn vị (*tr đ*), rê chuột hiện số
- * đủ. Báo cáo mới chỉ cần khai khối `chart` ở máy chủ. Mọi hình có chú giải ghi số (màu xanh lá, vàng dưới mức tương phản 3:1
+ * đủ. Tắt hiệu ứng mọc dần: nhãn tổng cuối thanh chỉ hiện khi hiệu ứng chạy xong, trang chạy nền (tab ẩn, in, chụp màn) thì
+ * không bao giờ xong nên thanh ngắn và mất nhãn (soát dev 21/12). Báo cáo mới chỉ cần khai khối `chart` ở máy chủ. Mọi hình có chú giải ghi số (màu xanh lá, vàng dưới mức tương phản 3:1
  * nên số không chỉ nằm trong hộp rê chuột), chữ dùng màu chữ.
  */
 interface ReportChartViewProps {
@@ -154,6 +155,7 @@ function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' |
               stroke="var(--card)"
               strokeWidth={1}
               maxBarSize={22}
+              isAnimationActive={false}
               cursor={onSelect ? 'pointer' : undefined}
               onClick={(_data, rowIndex) => onSelect?.(s.key, items[rowIndex])}
             >
@@ -226,6 +228,7 @@ function TimeColumns({ chart, onPoint }: { chart: StockReportChart; onPoint?: (p
               fill={seriesColor(s.label, index)}
               radius={[3, 3, 0, 0]}
               maxBarSize={money ? 28 : 10}
+              isAnimationActive={false}
               cursor={onPoint ? 'pointer' : undefined}
               onClick={(_data, index_) => onPoint?.(points[index_])}
             />
