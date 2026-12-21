@@ -410,7 +410,7 @@ def export_stock_report(code: str, request: Request, db: Session = Depends(get_d
     record(db, user.id, STOCK_ENTITY, 0, "export", f"Xuất báo cáo {report.code} {report.title}: {len(out_rows)} dòng")
     if report.code in _FLAT_EXPORTS:
         return xlsx_response(f"bao-cao-kho-{report.code.lower()}", out_cols, out_rows, report.title[:31], tidy_numbers=True)
-    totals = [c.key for c in columns if c.kind in _TOTAL_KINDS]
+    totals = [] if report.code in _OWN_TOTAL_ROW else [c.key for c in columns if c.kind in _TOTAL_KINDS]
     return xlsx_response(f"bao-cao-kho-{report.code.lower()}", out_cols, out_rows, report.title[:31],
                          header_lines=_export_header(report, request, db, user), total_keys=totals, tidy_numbers=True)
 
@@ -420,6 +420,8 @@ def export_stock_report(code: str, request: Request, db: Session = Depends(get_d
 _FLAT_EXPORTS = {"KB14"}
 #  Cột được cộng ở dòng Tổng: số lượng và tiền. Đơn giá, số ngày, phần trăm không cộng.
 _TOTAL_KINDS = {"qty", "money"}
+#  Báo cáo đã có dòng tổng trong bảng (KB16 dòng cuối Kho tổng): không thêm dòng Tổng, kẻo cộng hai lần (mở tệp thật trên dev 21/12).
+_OWN_TOTAL_ROW = {"KB16"}
 
 
 def _export_header(report, request: Request, db: Session, user) -> list[str]:

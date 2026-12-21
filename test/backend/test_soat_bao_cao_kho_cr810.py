@@ -97,6 +97,15 @@ def test_xuat_excel_kb03_co_khoi_dau_tep_va_dong_tong(env, client_as):
     assert all(sheet.cell(head + 1, c).number_format == "#,##0" for c in qty_cols if sheet.cell(head + 1, c).value)
 
 
+def test_xuat_excel_kb16_khong_cong_hai_lan_dong_kho_tong(env, client_as):
+    """KB16 đã có dòng cuối Kho tổng: tệp không thêm dòng Tổng (bản đầu cộng cả dòng Kho tổng, ra gấp đôi)."""
+    receipt(env, "100", "1000", warehouse_id=env.nm_subs["NM1"].id, doc_date=days_ago(3))
+    sheet = _sheet(client_as(env.viewer).get("/api/stock/reports/KB16/export"))
+    head = _head_row(sheet)
+    assert sheet.cell(head, 1).value == "Kho" and sheet.cell(sheet.max_row, 1).value == "Kho tổng"
+    assert all(sheet.cell(r, 1).value != "Tổng" for r in range(head, sheet.max_row + 1))
+
+
 def test_xuat_excel_kb14_giu_bang_phang_de_nap_misa(env, client_as):
     receipt(env, "100", "1000", warehouse_id=env.nm_subs["NM1"].id, doc_date=days_ago(3))
     sheet = _sheet(client_as(env.viewer).get("/api/stock/reports/KB14/export",
