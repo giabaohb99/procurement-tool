@@ -613,7 +613,7 @@ TREE["children"].extend([
 <tr><td>KB12</td><td>So phiếu nhập kho với đơn mua hàng</td><td>Kiểm soát</td><td>Hàng Thu mua đã nhận có nhập đủ vào kho chưa</td></tr>
 <tr><td>KB13</td><td>Sổ tổng theo kho tổng</td><td>Kiểm soát</td><td>Vào ra của cả công ty, hàng đang đi đường</td></tr>
 <tr><td>KB14</td><td>Bảng kê gửi kế toán</td><td>Gửi kế toán</td><td>Phiếu đã xác nhận theo công ty và khoảng ngày, kèm tài khoản gợi ý</td></tr>
-<tr><td>KB15</td><td>Hàng lỗi và chờ tiêu hủy</td><td>Kiểm soát</td><td>Đang có bao nhiêu hàng lỗi, chờ hủy, ở đâu, nằm bao lâu</td></tr>
+<tr><td>KB15</td><td>Hàng lỗi và chờ tiêu hủy</td><td>Kiểm soát</td><td>Đang có bao nhiêu hàng lỗi, chờ hủy, ở đâu, nằm bao lâu. Cột <strong>Ngăn</strong> ghi Lỗi hoặc Chờ hủy; ô lọc <strong>Ngăn</strong> chọn một trong hai</td></tr>
 <tr><td>KB16</td><td>Giá trị tồn theo kho</td><td>Tiền</td><td>Mỗi kho đang giữ bao nhiêu tiền hàng</td></tr>
 </tbody>
 </table>

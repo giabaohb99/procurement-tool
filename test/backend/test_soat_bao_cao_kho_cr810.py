@@ -181,7 +181,16 @@ def test_cum3_kb14_loc_loai_nhap_xuat_kb15_loc_thuong_hieu(env, client_as):
     only = _report(client, "KB14", reason_id=env.reasons["NHAP_DU"], **period)["items"]
     assert len(every) == 2 and [D(str(r["qty"])) for r in only] == [D("5")]
     _bal(env, env.nm_subs["NML"], "4", "400", condition=2)                              # hàng IDA ở ngăn Lỗi
-    assert len(_report(client, "KB15", brand_id=env.ida.id)["items"]) == 1
+    kb15 = _report(client, "KB15", brand_id=env.ida.id)
+    assert len(kb15["items"]) == 1
+    #  Bỏ cột *Loại ngăn* (trùng chữ với *Ngăn*); ô lọc Ngăn hai giá trị Lỗi / Chờ hủy.
+    labels = [c["label"] for c in kb15["columns"]]
+    assert "Loại ngăn" not in labels and labels[:2] == ["Kho vật lý", "Ngăn"] and kb15["items"][0]["sub_name"] == "Lỗi"
+    sheet = _sheet(client.get("/api/stock/reports/KB15/export"))
+    assert "Loại ngăn" not in [sheet.cell(_head_row(sheet), c).value for c in range(1, sheet.max_column + 1)]
+    catalog = {r["code"]: r for r in client.get("/api/stock/reports").json()["data"]["items"]}
+    spec = next(f for f in catalog["KB15"]["filters"] if f["key"] == "sub_kind")
+    assert (spec["label"], [o["label"] for o in spec["options"]]) == ("Ngăn", ["Lỗi", "Chờ hủy"])
     assert _report(client, "KB15", brand_id=env.aba.id)["items"] == []
 
 
