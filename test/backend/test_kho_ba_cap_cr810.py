@@ -666,3 +666,31 @@ def test_dong_ton_kho_con_tra_ten_chu_hang_theo_loai(env, client_as):
                      (2, 55, env.company.id): "", (3, 999999, env.company.id): ""}
     own = client_as(env.admin).get(url, params={"sub_id": subs["GC1"].id}).json()["data"]["items"]
     assert [(r["owner_type"], r["owner_name"]) for r in own] == [(1, env.company.name)]
+
+
+def test_n12_dmh_ngoai_te_quy_doi_vnd_va_chi_phieu_nhap_cua_ma(env, client_as):
+    """N12 (chạy thử demo 21/12): bảng *Đơn mua hàng có mã này* ghi giá nguyên tệ (0,72 USD hiện thành 1) và liệt kê cả phiếu
+    nhập của mã khác cùng đơn. Giá và thành tiền phải quy ra đồng (giá x tỷ giá, `base_amount`); chỉ phiếu có dòng mã này."""
+    from nhan_hang_factory import make_po
+
+    from app.modules.purchase_order.model import POItem
+    from app.modules.stock.model import StockDoc
+
+    po, item, _ = make_po(env, qty=5000, price=0.72, deliveries=((4000, 4000, None),))
+    item.currency, item.exchange_rate, item.amount, item.base_amount = "USD", 26150, 3600, 94140000
+    env.db.add(POItem(po_id=po.id, product_code=env.nhan.code, product_name=env.nhan.name, unit="Cái", qty_order=3000,
+                      price=0.91, currency="USD", exchange_rate=26150, amount=2730, base_amount=71389500, created_by=999))
+    env.db.commit()
+    own = make_doc(env, 1, "NHAP_MUA", [{"qty": "4000"}], source_type=1, source_id=po.id)
+    other = make_doc(env, 1, "NHAP_MUA", [{"qty": "3000", "product_id": env.nhan.id}], source_type=1, source_id=po.id)
+    for name in ("stock_value", "purchase_order", "payment_request"):
+        grant(env, env.admin, name, "all", ("read",))
+
+    detail = client_as(env.admin).get(f"/api/stock/items/{env.chai.code}").json()["data"]
+
+    (row,) = detail["purchase_orders"]
+    assert (D(str(row["unit_price"])), D(str(row["amount"]))) == (D("18828"), D("94140000")), row
+    codes = {r["code"] for r in row["receipts"]}
+    own_code, other_code = (env.db.get(StockDoc, d.id) for d in (own, other))
+    assert (own_code.doc_no or own_code.code) in codes and (other_code.doc_no or other_code.code) not in codes, row["receipts"]
+

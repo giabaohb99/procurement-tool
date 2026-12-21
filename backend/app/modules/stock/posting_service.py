@@ -338,11 +338,21 @@ def _count_drift_warnings(lines: list[StockDocLine], diffs: dict[int, tuple[Deci
     for line in lines:
         if line.counted_qty is None or line.book_qty is None or _dec(line.book_qty) == diffs[line.id][0]:
             continue
+        #  N19 (demo 21/12): người xác nhận khác người đếm và màn còn ghi số của lần lưu, nên câu báo nêu đủ số cũ, số mới và
+        #  chênh sẽ ghi; chỉ báo chung *tồn sổ đã đổi* thì người xác nhận bấm đã đọc mà không thấy chênh -2 thành +298.
+        saved_book, (book, diff) = _dec(line.book_qty), diffs[line.id]
+        saved_diff = _dec(line.counted_qty) - saved_book
         out.append(Issue(31, rules.WARN, f"Dòng {line.line_no}: mã {line.product_code} có phát sinh tới ngày "
-                                         f"{doc.doc_date:%d/%m/%Y} được ghi sau lần lưu phiếu đếm nên tồn sổ đã đổi; số đếm "
-                                         f"sẽ tính chênh theo tồn sổ mới. Đếm trước phát sinh đó thì lưu lại phiếu để lấy lại "
+                                         f"{doc.doc_date:%d/%m/%Y} được ghi sau lần lưu phiếu đếm: tồn sổ lúc lưu "
+                                         f"{_fmt(saved_book)}, nay {_fmt(book)}; xác nhận sẽ ghi chênh {_signed(diff)} (lúc "
+                                         f"lưu {_signed(saved_diff)}). Đếm trước phát sinh đó thì lưu lại phiếu để lấy lại "
                                          f"tồn sổ rồi soát số đếm", line.line_no))
     return out
+
+
+def _signed(value: Decimal) -> str:
+    """Số chênh có dấu trong câu báo: *+15*, *-5*, *0*."""
+    return f"+{_fmt(value)}" if value > 0 else _fmt(value)
 
 
 # ── Đọc và khóa ──────────────────────────────────────────────────────────────────────────────────────

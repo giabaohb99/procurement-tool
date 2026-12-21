@@ -39,9 +39,22 @@ function groupOf(warehouse: SiteWarehouse): { label: string; tone: SearchSelectG
   return { label, tone: SITE_GROUPS[rank].tone, rank }
 }
 
+//  Tên cũ là tên công ty (Misa đặt kho trùng tên công ty, vd *CÔNG TY TNHH DEGO HOLDING*): bày ra dưới tên kho thì người xem tưởng
+//  là công ty sở hữu kho (N11, chạy thử demo 21/12).
+const COMPANY_NAME = /^(c[oô]ng\s+ty|cty)\b/iu
+
+/** Tên cũ đáng hiện dưới tên kho: các tên trong `alias` (cách nhau dấu phẩy) trừ tên công ty. */
+function shownAliases(alias: string | null | undefined): string {
+  return (alias ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name) => name && !COMPANY_NAME.test(name))
+    .join(', ')
+}
+
 /**
- * Lựa chọn của ô Kho / Kho đến: chia nhóm theo loại kho, trong nhóm xếp theo tên. Chữ phụ là mã kho kèm tên cũ (`alias`) để gõ
- * tên cũ vẫn tìm ra (ô chọn chỉ tìm trên nhãn, giá trị và chữ phụ).
+ * Lựa chọn của ô Kho / Kho đến: chia nhóm theo loại kho, trong nhóm xếp theo tên. Chữ phụ là mã kho kèm tên cũ (`alias`), trừ tên
+ * cũ là tên công ty; cả `alias` vào `keywords` để gõ tên cũ nào cũng ra kho.
  */
 export function buildSiteOptions(warehouses: readonly SiteWarehouse[]): SearchSelectOption[] {
   return [...warehouses]
@@ -50,7 +63,10 @@ export function buildSiteOptions(warehouses: readonly SiteWarehouse[]): SearchSe
     .map(({ warehouse, group }) => ({
       value: String(warehouse.id),
       label: warehouse.name,
-      hint: [warehouse.code, warehouse.alias?.trim() ? `tên cũ: ${warehouse.alias.trim()}` : ''].filter(Boolean).join(' · '),
+      hint: [warehouse.code, shownAliases(warehouse.alias) ? `tên cũ: ${shownAliases(warehouse.alias)}` : '']
+        .filter(Boolean)
+        .join(' · '),
+      keywords: warehouse.alias?.trim() || undefined,
       group: group.label,
       groupTone: group.tone,
     }))
