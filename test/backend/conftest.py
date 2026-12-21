@@ -94,6 +94,28 @@ def _isolate_app_settings():
     app_settings._cache, app_settings._exp = goc_cache, goc_exp
 
 
+def _side_session_unavailable():
+    from sqlalchemy.exc import OperationalError
+
+    raise OperationalError("SessionLocal()", None, ConnectionError("bài kiểm không mở phiên DB thật"))
+
+
+@pytest.fixture(autouse=True)
+def _isolate_side_sessions(monkeypatch):
+    """Phiên phụ `SessionLocal()` mở lúc chạy (nhật ký request, dấu phiên, bộ đệm thay đổi) báo lỗi NGAY, không đi DB thật.
+
+    Đã cắn thật (bao-CR-810, chấm 122 tình huống, 21/12/2026): mỗi lượt POST qua `TestClient` đi qua `RequestContextMiddleware`,
+    và `_write` mở `SessionLocal()` tới máy `db` của `.env`. Chạy bài bằng `docker run` (không nằm trong mạng compose) thì phân
+    giải `db` mất khoảng 4 giây rồi mới hỏng, middleware nuốt lỗi; bài gọi 29 lượt API cộng dồn quá 120 giây và bị báo treo ở
+    bước hủy phiếu, trong khi mã hủy phiếu không sai. Chạy trong mạng compose thì ngược lại: bài kiểm ghi `tab_request_log`
+    vào DB local thật.
+
+    Vá ở `app.core.database` vì middleware nhập `SessionLocal` lúc gọi. Bài cần phiên riêng cứ tự vá đè (vd
+    `monkeypatch.setattr("app.core.database.SessionLocal", ...)` ở bài nhật ký lớp máy, bài MySQL) — lần vá sau thắng.
+    """
+    monkeypatch.setattr("app.core.database.SessionLocal", _side_session_unavailable)
+
+
 class _NoNetworkSMTP:
     """SMTP giả cho MỌI bài kiểm: nhận lời gọi rồi thôi, không mở kết nối mạng nào."""
 

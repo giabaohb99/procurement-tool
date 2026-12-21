@@ -420,6 +420,11 @@ _TOTAL_KINDS = {"qty", "money"}
 _OWN_TOTAL_ROW = {"KB16"}
 
 
+def _gone_label(value) -> str:
+    """Chữ bộ lọc khi mã không còn trong danh mục (đã xóa): không bao giờ ghi id trơn kiểu `#1` (soát dev 21/12)."""
+    return f"đã xóa (mã {value})"
+
+
 def _export_header(report, request: Request, db: Session, user) -> list[str]:
     """Khối chữ đầu tệp Excel: tên báo cáo, kỳ, bộ lọc ghi bằng TÊN (không ghi id), người xuất, giờ xuất (giờ VN)."""
     from datetime import datetime, timedelta
@@ -447,18 +452,18 @@ def _export_header(report, request: Request, db: Session, user) -> list[str]:
         elif f.type == "select":
             text = dict(f.options).get(value, str(value))
         elif f.type in ("warehouse", "warehouse_group"):
-            text = _warehouse_labels(db, [value]).get(value, f"#{value}")
+            text = _warehouse_labels(db, [value]).get(value, _gone_label(value))
         elif f.type == "company":
-            text = (db.query(Company.name).filter(Company.id == value).scalar()) or f"#{value}"
+            text = (db.query(Company.name).filter(Company.id == value).scalar()) or _gone_label(value)
         elif f.type == "brand":
-            text = (db.query(ProductBrand.name).filter(ProductBrand.id == value).scalar()) or f"#{value}"
+            text = (db.query(ProductBrand.name).filter(ProductBrand.id == value).scalar()) or _gone_label(value)
         elif f.type == "product":
             row = db.query(Product.code, Product.name).filter(Product.id == value).first()
-            text = f"{row[0]} {row[1]}" if row else f"#{value}"
+            text = f"{row[0]} {row[1]}" if row else _gone_label(value)
         elif f.type == "supplier":
-            text = (db.query(Supplier.name).filter(Supplier.id == value).scalar()) or f"#{value}"
+            text = (db.query(Supplier.name).filter(Supplier.id == value).scalar()) or _gone_label(value)
         elif f.type == "reason":
-            text = (db.query(StockReason.name).filter(StockReason.id == value).scalar()) or f"#{value}"
+            text = (db.query(StockReason.name).filter(StockReason.id == value).scalar()) or _gone_label(value)
         elif f.type == "doc_type":
             text = _DOC_TYPE_LABELS.get(value, str(value))
         elif f.type == "condition":

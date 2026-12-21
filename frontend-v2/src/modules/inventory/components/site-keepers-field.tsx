@@ -29,12 +29,12 @@ export function SiteKeepersField({ site }: { site: Pick<WarehouseSite, 'id' | 'c
       <ul aria-label="Thủ kho của kho này" className="space-y-0.5">
         {data.map((keeper) => (
           <li key={keeper.id}>
-            {keeper.user_name || `Tài khoản #${keeper.user_id}`}
+            {keeper.user_name || `Tài khoản đã xóa (mã ${keeper.user_id})`}
             <span className="text-xs text-muted-foreground"> · {keeper.company_name}</span>
             {isLegacySubRow(keeper, site.id) && (
               <span className="text-xs text-amber-700 dark:text-amber-400">
                 {' '}
-                · đang gán ở ngăn {keeper.warehouse_name || `#${keeper.warehouse_id}`}
+                · đang gán ở {keeper.warehouse_name ? `ngăn ${keeper.warehouse_name}` : `ngăn đã xóa (mã ${keeper.warehouse_id})`}
               </span>
             )}
           </li>

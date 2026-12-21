@@ -129,6 +129,7 @@ import {
   sourceBinKinds,
 } from '../utils/doc-bin'
 import { buildCompanyOptions } from '../utils/company-options'
+import { withLineBrands } from '../utils/stock-brand'
 
 /**
  * M2. Phiếu kho (bao-CR-810, mục 5 tệp `doc/erp/kho/tai-lieu-ky-thuat/05-man-hinh.md`): một biểu mẫu chung cho bốn loại
@@ -362,6 +363,9 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const { data: unitsData } = useStockUnits({ enabled: canSaveDraft && can('unit', 'read') })
   const { data: companiesData } = useStockCompanies({ enabled: can('company', 'read') })
   const { data: brandsData } = useProductBrands({ enabled: can('product', 'read') })
+  //  Soát dev 21/12: ô thương hiệu của phiếu đã xác nhận hiện `#1` khi mã không có trong danh mục đã nạp. Gộp tên máy chủ trả
+  //  theo dòng để ô chỉ xem luôn ra tên; mã đã xóa khỏi danh mục thì ghi *Thương hiệu đã xóa (mã N)*.
+  const brands = useMemo(() => withLineBrands(brandsData?.items ?? [], doc?.lines ?? []), [brandsData, doc])
   const { data: reasonsData } = useStockReasons(docType)
   const warehouses = useMemo(() => warehousesData?.items ?? [], [warehousesData])
   const warehouseNameById = useMemo(() => new Map(warehouses.map((w) => [w.id, w.name])), [warehouses])
@@ -1264,7 +1268,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             onOpenLine={setOpenLineIndex}
             editable={canSaveDraft}
             saleLine={saleLine}
-            brands={brandsData?.items ?? []}
+            brands={brands}
             units={unitsData?.items ?? []}
             stockByLine={stockByLine}
             hideBook={hideBook}
@@ -1321,7 +1325,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         lines={lines}
         editable={canSaveDraft}
         saleLine={saleLine}
-        brands={brandsData?.items ?? []}
+        brands={brands}
         units={unitsData?.items ?? []}
         stock={(() => {
           const id = openLineIndex !== null ? lines[openLineIndex]?.id : undefined

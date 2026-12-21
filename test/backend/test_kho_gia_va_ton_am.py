@@ -62,7 +62,7 @@ def test_nt45_den_nt52_chuoi_vi_du_gia_binh_quan_cua_thiet_ke(env):
     xuat_qua, result = issue(env, 2000)
     assert not result.posted
     text = _messages(result)
-    assert all(part in text for part in ("CHT9001", "Hà Long", "IDA", "tồn 1302", "cần 2000"))
+    assert all(part in text for part in ("CHT9001", "Hà Long", "IDA", "tồn 1.302", "cần 2.000"))
     env.db.refresh(xuat_qua)
     assert xuat_qua.status == 1 and xuat_qua.doc_no is None and ledger_rows(env, xuat_qua) == []
 

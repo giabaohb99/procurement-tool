@@ -126,7 +126,8 @@ def _check_header(ctx: DocContext) -> list[Issue]:
     if doc.doc_date > vn_today():
         out.append(_block(9, "Ngày của phiếu không được ở tương lai"))
     if ctx.reason is not None and ctx.reason.needs_source and not ctx.is_reversal:
-        has_source = int(doc.source_type or 0) != int(StockSourceType.NONE) and (doc.source_id or (doc.source_code or "").strip())
+        #  Số chứng từ gõ bằng chữ là đủ: màn phiếu kho chỉ có ô chữ *Chứng từ gốc*, không gửi loại chứng từ (chạy thử demo 21/12).
+        has_source = (doc.source_id and int(doc.source_type or 0) != int(StockSourceType.NONE)) or (doc.source_code or "").strip()
         if not has_source:
             out.append(_block(11, f"Loại \"{ctx.reason.name}\" bắt buộc có chứng từ gốc"))
     if int(doc.doc_type) == int(StockDocType.TRANSFER) and not doc.to_warehouse_id:

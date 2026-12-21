@@ -97,6 +97,16 @@ def test_xuat_excel_kb03_co_khoi_dau_tep_va_dong_tong(env, client_as):
     assert all(sheet.cell(head + 1, c).number_format == "#,##0" for c in qty_cols if sheet.cell(head + 1, c).value)
 
 
+def test_xuat_excel_bo_loc_ma_da_xoa_khong_ghi_id_tron(env, client_as):
+    """Soát dev 21/12: bộ lọc trỏ tới thương hiệu không còn trong danh mục ghi *đã xóa (mã N)*, không ghi `#N`."""
+    params = {"date_from": str(days_ago(10)), "date_to": str(days_ago(0)), "company_id": env.company.id,
+              "brand_id": 987654}
+    sheet = _sheet(client_as(env.viewer).get("/api/stock/reports/KB03/export", params=params))
+    top = [sheet.cell(r, 1).value for r in range(1, _head_row(sheet))]
+    filters = next(t for t in top if t and t.startswith("Bộ lọc: "))
+    assert "Thương hiệu: đã xóa (mã 987654)" in filters and "#987654" not in filters
+
+
 def test_xuat_excel_kb16_khong_cong_hai_lan_dong_kho_tong(env, client_as):
     """KB16 đã có dòng cuối Kho tổng: tệp không thêm dòng Tổng (bản đầu cộng cả dòng Kho tổng, ra gấp đôi)."""
     receipt(env, "100", "1000", warehouse_id=env.nm_subs["NM1"].id, doc_date=days_ago(3))

@@ -114,6 +114,44 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-lo-han-dung-so-seri-thiet-ke-02 | Kho: thiết kế lô, hạn dùng bản 0.2 sau rà
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Sửa thiết kế lô, hạn dùng và số seri theo biên bản rà độc lập (kết luận sửa rồi lập trình). Máy chọn lô hết hạn trước thành bước riêng gọi cuối lúc lưu phiếu, sau khi kho đã đổi sang ngăn đi; ghi rõ phạm vi miễn, tồn không lô xuất trước, cách chia số và cột lot_source để không tách lại. Nhận hàng ĐMH nhiều lô giữ một lần nhận một phiếu: gom theo phiếu, sửa số từng lô, tạo lô bằng giao dịch ngắn bắt trùng. Máy đặt lô lúc xác nhận, chỉ là ghi chú; không đoán hạn dùng từ ngày nhận; quyền theo tệp 06; KB05 thay màn Lô. Đợt số seri để sau, ghi ba việc phải giải trước. Hai chỗ đổi luật tệp 01 mục 4.3 ghi rõ để chủ dự án gật.
+Mã nguồn: doc/erp/kho/tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md, doc/erp/kho/plans/261221-lo-han-dung-so-seri/plan.md, doc/erp/kho/README.md
+Kiểm: kiem_tai_lieu 0 lỗi mới
+
+## bao-CR-810-ten-thuong-hieu-khong-hien-ma | Kho: ô thương hiệu của phiếu kho luôn ra tên, không hiện mã kiểu #1
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Soát dev phiếu PX00009 thấy cột **Thương hiệu** của cả bốn dòng hiện *#1*. Gốc: màn chỉ đọc tên từ danh mục thương hiệu đã nạp
+(cần quyền `product.read`); mã không có trong danh mục đó (người xem thiếu quyền, danh mục chưa tải xong, hoặc thương hiệu đã
+xóa) thì rơi về `#id`, dù máy chủ đã trả sẵn `brand_name` theo từng dòng. Nay trang chi tiết gộp tên máy chủ trả theo dòng vào
+danh mục, nên ô chỉ xem lẫn ô chọn đều ra tên; mã thật sự không còn thì ghi *Thương hiệu đã xóa (mã N)*. Rà các màn Kho khác:
+ô thủ kho của kho ghi *Tài khoản đã xóa (mã N)*, *ngăn đã xóa (mã N)*; khối bộ lọc đầu tệp Excel báo cáo kho ghi *đã xóa (mã N)*
+thay cho `#N`. Còn để nguyên (chỉ hiện lúc đang tải hoặc không xảy ra với dữ liệu thật): ô lọc mã hàng, nhà cung cấp ở màn báo
+cáo lúc chưa tải tên; số phiếu ở băng nhóm phiếu và bước chuyển hai chặng (phiếu đã xác nhận luôn có số).
+Mã nguồn: frontend-v2/src/modules/inventory (utils/stock-brand.ts, components/stock-doc-line-fields.tsx,
+pages/stock-doc-detail-page.tsx, components/site-keepers-field.tsx, utils/site-keepers.ts); backend/app/modules/stock/report_controller.py.
+Kiểm: vitest stock-brand, site-keepers, stock-doc-detail-page (ca mới: tên máy chủ trả và thương hiệu đã xóa, không có `#số`),
+stock-doc-line-*; pytest test_soat_bao_cao_kho_cr810.py 7 ca (ca mới: bộ lọc trỏ thương hiệu đã xóa); tsc, eslint 0 lỗi.
+
+## bao-CR-810-lo-han-dung-so-seri-thiet-ke | Kho: thiết kế lô, hạn dùng và số seri
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Viết thiết kế (chưa lập trình) cho lô, hạn dùng và số seri trong Kho, phần chủ dự án chốt làm đầu tiên trong nhóm chức năng còn thiếu. Tài liệu đi từ góc người dùng: nhận hàng ĐMH có khối Lô (số lô, ngày sản xuất, hạn dùng tự tính từ số ngày hạn dùng của mã), trống số lô thì máy đặt lô theo ngày; xuất không chọn lô thì máy tách theo hạn gần trước; seri nhập bằng dán danh sách, quét mã vạch hoặc dải số, tra được đang ở đâu và đã xuất cho ai; mã không quản lô không bị hỏi thêm. Có luật (chặn chỉ khi một seri ở hai nơi), hai bảng seri mới, đường API, chỗ đụng mã nguồn, kế hoạch hai đợt L1 / L2, việc để sau và ba câu có mặc định. Chờ A1 cho agent khác rà so với mã nguồn.
+Mã nguồn: doc/erp/kho/tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md, doc/erp/kho/plans/261221-lo-han-dung-so-seri/plan.md, doc/erp/kho/README.md
+Kiểm: kiem_tai_lieu 0 lỗi mới
+
 ## bao-CR-810-ton-truoc-sau-phieu-da-xac-nhan | Kho: tồn trước, tồn sau của phiếu kho đã xác nhận tính từ sổ kho
 - status: xong
 - date: 2026-12-21
@@ -24908,4 +24946,71 @@ Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 5/5; ruff sạch; vitest inventory 10
 
 Mã nguồn: doc/erp/kho/kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md
 Kiểm: chạy 22 tệp kiểm backend (một bài đỏ, 8 bài MySQL bỏ qua) và vitest inventory 1003/1003; kiem_tai_lieu 0 lỗi mới.
+
+## bao-CR-810-bai-kiem-treo-phien-phu | Kiểm thử: bài kiểm qua API không còn chờ DB thật ở nhật ký request
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** khi chấm 122 tình huống nghiệm thu Kho, một bài treo quá 120 giây ở bước hủy phiếu nhập theo ngày gốc. Cần biết treo do mã thật hay do môi trường kiểm.
+
+- Gốc lỗi: mỗi lượt gọi API trong bài kiểm đi qua lớp ghi nhật ký request, lớp này mở phiên DB riêng tới máy `db` thật. Chạy bài bằng container rời thì mỗi lần chờ khoảng 4 giây rồi mới hỏng; bài 29 lượt gọi cộng dồn quá 120 giây. Mã hủy phiếu không sai, dev và prod không treo.
+- Sửa ở bộ kiểm: phiên DB phụ trong bài kiểm báo lỗi ngay, không đi DB thật (cũng thôi ghi nhật ký request vào DB local khi chạy trong mạng compose).
+- Thêm bài riêng cho ca hủy phiếu nhập theo ngày gốc làm tồn âm: trả 400 ngay, phiếu gốc giữ nguyên.
+
+Mã nguồn: test/backend/conftest.py (_isolate_side_sessions), test/backend/test_huy_ghi_lui_ton_am_cr810.py
+Kiểm: test_kho_phieu_nhap_xuat 29/29 (48 giây, trước 168 giây và một bài đỏ); bài mới 2/2; 126 tệp có đụng phiên DB: 23 đỏ và 15 lỗi giống hệt khi chạy với conftest cũ (đỏ sẵn), không bài nào đổi kết quả.
+
+## bao-CR-810-bai-kiem-nt64-72-83-87 | Kiểm thử: thêm bài cho bốn tình huống nghiệm thu Kho đã có chức năng
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** biên bản chấm 122 tình huống nghiệm thu Kho còn bốn tình huống chức năng đã có nhưng chưa có bài kiểm (NT-64, NT-72, NT-83, NT-87).
+
+- NT-64: kho nhận đã chốt sổ tháng cũ thì phiếu chuyển ghi ngày tháng đó bị chặn; cùng phiếu ghi ngày hôm nay thì vào sổ.
+- NT-72: báo cáo lô sắp hết hạn trong 30 ngày xếp lô gần hạn lên đầu, lô không hạn dùng không hiện; lọc hết hạn chỉ ra lô đã quá hạn (lọc sắp hết hạn có kèm cả lô đã quá hạn).
+- NT-83: xác nhận và hủy phiếu mỗi việc để đúng một dòng nhật ký, ghi người làm, giờ làm và lý do.
+- NT-87: hai phiếu xuất cùng một dòng tồn, tổng vượt tồn, xác nhận cùng lúc trên MySQL thật: một phiếu vào sổ, phiếu kia báo thiếu tồn, tồn không âm.
+
+Mã nguồn: test/backend/test_kho_nghiem_thu_bo_sung_cr810.py, test/backend/test_chuyen_hai_buoc_dong_thoi_cr810_mysql.py (bài NT-87)
+Kiểm: ba bài SQLite đạt; tệp MySQL 9/9 đạt (chạy với CR810_MYSQL=1).
+
+## bao-CR-810-nghiem-thu-ban-02 | Tài liệu: sửa tám tình huống nghiệm thu Kho lệch thiết kế mới
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** khi chấm 122 tình huống, ba tình huống lỗi thời hẳn và năm tình huống lỗi thời một phần vì thiết kế đã đổi sau khi viết bộ nghiệm thu.
+
+- Viết lại NT-78, NT-84, NT-90 theo hành vi hiện tại; sửa phần lệch ở NT-25, NT-27, NT-67, NT-107, NT-109.
+- Tài liệu nghiệm thu lên bản 0.2, có mục Thay đổi; biên bản chấm thêm phần sau khi sửa.
+
+Mã nguồn: doc/erp/kho/tai-lieu-ky-thuat/03-nghiem-thu.md, doc/erp/kho/kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md
+Kiểm: kiem_tai_lieu không thêm lỗi mới.
+
+## bao-CR-810-so-luong-kieu-viet-nam | Kho: câu báo thiếu tồn in số lượng kiểu Việt Nam
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** câu báo thiếu tồn khi vào sổ phiếu kho in số lượng không có dấu ngăn nghìn (vd *cần 9999999*), khó đọc; chữ *tình trạng* trong câu cũng chưa rõ là tình trạng hàng.
+
+- Số lượng trong câu báo dùng dấu chấm ngăn nghìn, dấu phẩy thập phân, bỏ số 0 thừa (vd *9.999.999*, *1.234,5*).
+- Câu báo ghi *tình trạng hàng* thay cho *tình trạng*.
+
+Mã nguồn: backend/app/modules/stock/posting_service.py (_fmt, _describe), test/backend/test_kho_gia_va_ton_am.py
+Kiểm: sáu tệp kiểm phiếu kho 80/80 đạt.
+
+## bao-CR-810-luat-11-chung-tu-go-chu | Kho: phiếu lập tay gõ chữ chứng từ gốc là xác nhận được
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** chạy thử kịch bản demo Kho trên dev, phiếu xuất loại *Xuất sản xuất theo đơn* đã gõ ô *Chứng từ gốc* vẫn bị chặn *bắt buộc có chứng từ gốc*. Máy chủ đòi cả loại chứng từ, mà màn phiếu kho chỉ có ô chữ, không gửi loại, nên các loại cần chứng từ gốc không bao giờ xác nhận được từ phiếu lập tay.
+
+- Luật 11 nhận số chứng từ gõ bằng chữ là đủ; để trống vẫn chặn. Phiếu trỏ id chứng từ (vd từ ĐMH) giữ như cũ.
+
+Mã nguồn: backend/app/modules/stock/rules.py, test/backend/test_kho_nghiem_thu_bo_sung_cr810.py
+Kiểm: bài mới đỏ trước khi sửa, xanh sau; bốn tệp kiểm phiếu kho 63/63.
 

@@ -14,5 +14,5 @@ export function formatKeeperPlace(
   siteId: number,
 ): string {
   if (!isLegacySubRow(keeper, siteId)) return 'Cả kho (mọi ngăn)'
-  return `Ngăn ${keeper.warehouse_name || `#${keeper.warehouse_id}`} (dòng gán cũ)`
+  return `${keeper.warehouse_name ? `Ngăn ${keeper.warehouse_name}` : `Ngăn đã xóa (mã ${keeper.warehouse_id})`} (dòng gán cũ)`
 }
