@@ -17,7 +17,8 @@ import { Textarea } from '@/shared/ui/textarea'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { RECEIVING_REASON_MAX } from '../config/receiving-options'
 import { useReceivingMutations } from '../hooks/use-receiving'
-import type { ReceivingReceipt } from '../types/receiving'
+import type { ReceivingReceipt, ReceivingReceiptLot } from '../types/receiving'
+import { isMultiLotReceipt, lotPartLabel } from '../utils/receipt-lots'
 
 interface ReceiptCorrectDialogProps {
   open: boolean
@@ -30,17 +31,32 @@ interface ReceiptCorrectDialogProps {
 /**
  * *Sửa số nhận* của một lần nhận (A1 giao 19/12, bao-CR-810): người dùng chỉ nhập số mới và lý do; máy chủ hủy phiếu cũ rồi ghi
  * lần mới cùng lần giao, kho, ngày (`POST /api/goods-receipt/receipts/{id}/correct`). Vượt hay thiếu so với kế hoạch chỉ cảnh báo.
+ *
+ * Lần nhận nhiều lô (thiết kế 08 mục 5): sửa số từng lô, 0 là bỏ lô đó; lô giữ nguyên số máy không đổi. Lần nhận một lô sửa một
+ * ô như cũ, lô được giữ.
  */
 export function ReceiptCorrectDialog({ open, onOpenChange, receipt, unit }: ReceiptCorrectDialogProps) {
   const { correct } = useReceivingMutations()
   const oldQty = receipt.qty ?? 0
   const [qty, setQty] = useState(oldQty)
+  const multi = isMultiLotReceipt(receipt)
+  const parts: ReceivingReceiptLot[] = multi ? receipt.lots ?? [] : []
+  const [partQty, setPartQty] = useState<Record<number, number>>(() =>
+    Object.fromEntries(parts.map((part) => [part.line_id, part.qty ?? 0])),
+  )
+  const changed = parts.filter((part) => partQty[part.line_id] !== (part.qty ?? 0))
+  const newTotal = parts.reduce((sum, part) => sum + (partQty[part.line_id] ?? 0), 0)
+  const singleLot = !multi && receipt.lots?.[0]?.lot_no ? receipt.lots[0] : null
   const [reason, setReason] = useState('')
   const [showErrors, setShowErrors] = useState(false)
   const inFlight = useRef(false)
 
   const errors: string[] = []
-  if (!(qty > 0)) errors.push('Số nhận mới phải lớn hơn 0')
+  if (multi) {
+    if (parts.some((part) => !((partQty[part.line_id] ?? 0) >= 0))) errors.push('Số của lô không được âm')
+    else if (!changed.length) errors.push('Số mới bằng số đang ghi')
+    else if (!(newTotal > 0)) errors.push('Tổng số mới phải lớn hơn 0; muốn bỏ cả lần nhận thì bấm Hủy lần nhận')
+  } else if (!(qty > 0)) errors.push('Số nhận mới phải lớn hơn 0')
   else if (qty === oldQty) errors.push('Số mới bằng số đang ghi')
   if (!reason.trim()) errors.push('Phải ghi lý do sửa')
 
@@ -52,7 +68,15 @@ export function ReceiptCorrectDialog({ open, onOpenChange, receipt, unit }: Rece
     }
     inFlight.current = true
     try {
-      const result = await correct.mutateAsync({ docId: receipt.doc_id, qty, reason: reason.trim() })
+      const result = await correct.mutateAsync(
+        multi
+          ? {
+              docId: receipt.doc_id,
+              lots: changed.map((part) => ({ line_id: part.line_id, qty: partQty[part.line_id] ?? 0 })),
+              reason: reason.trim(),
+            }
+          : { docId: receipt.doc_id, qty, reason: reason.trim() },
+      )
       const notes = [...result.warnings, ...result.sync_errors]
       if (notes.length) toast.warning(`Đã sửa số nhận. ${notes.join('. ')}`)
       else toast.success(`Đã sửa số nhận, phiếu mới ${result.doc_no}`)
@@ -70,15 +94,41 @@ export function ReceiptCorrectDialog({ open, onOpenChange, receipt, unit }: Rece
         <DialogHeader>
           <DialogTitle>Sửa số nhận {receipt.doc_no}</DialogTitle>
           <DialogDescription>
-            Đang ghi {formatQuantity(oldQty)} {unit}. Máy hủy phiếu này rồi ghi lần nhận mới cùng kho, cùng ngày với số mới; đơn mua
-            hàng tự cập nhật theo.
+            Đang ghi {formatQuantity(oldQty)} {unit}
+            {singleLot ? `, ${lotPartLabel(singleLot)}` : ''}. Máy hủy phiếu này rồi ghi lần nhận mới cùng kho, cùng ngày với số mới
+            {multi ? ', số từng lô như bảng dưới' : ''}; đơn mua hàng tự cập nhật theo.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="receipt-correct-qty">Số nhận mới ({unit || 'đơn vị ĐMH'})</Label>
-            <NumberInput id="receipt-correct-qty" value={qty} onChange={setQty} />
-          </div>
+          {multi ? (
+            <div className="space-y-2">
+              <div className="text-sm font-medium">Số mới từng lô ({unit || 'đơn vị ĐMH'})</div>
+              <ul className="divide-y rounded-md border">
+                {parts.map((part) => (
+                  <li key={part.line_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
+                    <Label htmlFor={`receipt-correct-lot-${part.line_id}`} className="min-w-0 flex-1 font-normal">
+                      {lotPartLabel(part)}
+                      <span className="ml-2 text-xs text-muted-foreground">đang ghi {formatQuantity(part.qty ?? 0)}</span>
+                    </Label>
+                    <NumberInput
+                      id={`receipt-correct-lot-${part.line_id}`}
+                      className="h-8 w-32"
+                      value={partQty[part.line_id] ?? 0}
+                      onChange={(value) => setPartQty((current) => ({ ...current, [part.line_id]: value }))}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted-foreground">
+                Ghi 0 là bỏ lô đó. Tổng mới {formatQuantity(newTotal)} {unit}.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <Label htmlFor="receipt-correct-qty">Số nhận mới ({unit || 'đơn vị ĐMH'})</Label>
+              <NumberInput id="receipt-correct-qty" value={qty} onChange={setQty} />
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="receipt-correct-reason">Lý do sửa</Label>
             <Textarea

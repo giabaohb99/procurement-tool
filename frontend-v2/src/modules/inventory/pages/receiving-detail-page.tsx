@@ -204,6 +204,7 @@ export function ReceivingDetailPage() {
           item={dialog.item}
           warehouses={arrangeReceivingWarehouses(po.my_warehouses, catalogue?.items)}
           companyId={po.company_id ?? null}
+          supplierCode={po.supplier_code ?? ''}
           initialDeliveryKey={dialog.deliveryKey}
           poLastWarehouseCode={lastPoReceiptWarehouseCode(po.items)}
         />

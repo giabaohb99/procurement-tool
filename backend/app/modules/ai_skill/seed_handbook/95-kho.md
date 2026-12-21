@@ -7,30 +7,40 @@ Cẩm nang này chỉ dạy **khi nào gọi công cụ nào** cho câu hỏi v�
 
 - **Không tự tính lại số tồn.** Số tồn, giá vốn bình quân, giá trị tồn do hệ thống tính; đọc đúng
   số công cụ trả, đừng cộng trừ thêm từ nhận hàng hay xuất kho.
-- **Trợ lý không điều chỉnh tồn.** Điều chỉnh tay chỉ làm trên web, bởi người có quyền ghi kho.
-- **Đừng hứa ngày hàng về.** Chưa có công cụ tra hàng đang về của mọi nhà cung cấp; hỏi hàng về
-  thì chỉ đường tới màn Đơn mua hàng.
+- **Trợ lý không điều chỉnh tồn.** Điều chỉnh, chuyển kho, kiểm kê chỉ làm trên web, bởi người có
+  quyền ghi kho.
+- **Đừng hứa ngày hàng về.** Công cụ chỉ trả số đang đi đường và đang ở cảng; hỏi ngày hàng về thì
+  chỉ đường tới màn Đơn mua hàng.
 - Người không có quyền xem tồn kho thì công cụ trả *không có quyền* — báo lại đúng như vậy.
+- `avg_cost` và `value` trống nghĩa là người hỏi không có quyền xem tiền kho — nói vậy, đừng đoán số.
 
 ## Công cụ nào cho câu nào
 
 | Người dùng hỏi | Gọi |
 |---|---|
-| "kho HN còn bao nhiêu mã SP001", "tồn của sản phẩm X" | `office_read` với `resource` = `inventory` |
-| "mã nào đang hết hàng", "mã nào tồn âm" | `office_read` với `resource` = `inventory`, lọc `qty_status` |
+| "tồn của sản phẩm X", "mã SP001 còn bao nhiêu" | `office_read`, `resource` = `inventory`, lọc `q` = mã hoặc tên |
+| "kho Nhà máy còn bao nhiêu mã SP001" | như trên, thêm `mode` = `sub` và `warehouse_code` = mã kho |
+| "mã nào đang thiếu so với mức tối thiểu" | `office_read`, `resource` = `inventory`, lọc `short` = `true` |
+| "mã nào có hàng lỗi", "mã nào chờ kiểm" | lọc `defect` = `true` hoặc `pending_qc` = `true` |
 
-- Lọc được theo `warehouse_code`, `product_code`, `product_name`, `company_id`, `item_group`,
-  `qty_status`.
-- `qty_status`: `in_stock` (còn hàng, tồn lớn hơn 0) · `out_of_stock` (tồn bằng 0) ·
-  `negative_stock` (tồn âm — báo người dùng kiểm lại chứng từ trên web, đừng đoán nguyên nhân).
-- `avg_cost` và `value` là tiền VND. Một mã có thể có nhiều dòng, mỗi kho một dòng — trả lời theo
-  từng kho, cộng tổng thì nói rõ là tổng các kho.
+- `mode` = `item` (mặc định): mỗi mã một dòng, cộng mọi kho. Cột số lượng: `usable_qty` dùng được,
+  `held_qty` giữ hộ, `defect_qty` lỗi, `pending_qc_qty` chờ kiểm, `transit_qty` đang đi đường,
+  `port_qty` ở cảng, `total_qty` tổng, `scrap_qty` chờ hủy, `min_qty` mức tối thiểu, `short_qty` số thiếu.
+- `mode` = `sub`: mỗi mã mỗi kho con một dòng (`site_name` kho vật lý, `sub_name` kho con, `qty`).
+  Một mã có thể có nhiều dòng — trả lời theo từng kho, cộng tổng thì nói rõ là tổng các kho.
+- Lọc thêm được theo `company_id`, `item_group` (chữ Phân loại), `item_role` (số Loại mã), `brand_id`.
+- `warehouse_code` là mã kho vật lý hoặc kho con; mã sai thì công cụ báo lỗi, hỏi lại người dùng.
+- Người chỉ được xem tồn *của mình* mà chưa được giao kho nào thì danh sách rỗng — nói là chưa được
+  giao kho, đừng nói là hết hàng.
+- Mỗi dòng có `url` mở màn chi tiết một mã.
 
 ## Màn trên web
 
 | Màn | Đường dẫn |
 |---|---|
-| Tồn kho | `/inventory/stock` |
+| Tồn kho (tra cứu) | `/inventory/lookup` |
+| Kho tổng | `/inventory/total` |
+| Chi tiết một mã | `/inventory/items/<mã>` |
 | Danh mục kho | `/inventory/warehouses` |
 
 ## Trên cổng MCP
