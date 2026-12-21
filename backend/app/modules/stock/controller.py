@@ -107,6 +107,9 @@ def _clear_money(db: Session, doc: StockDoc) -> None:
     for line in db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all():
         for key in _MONEY_LINE_INPUT - {"entry_unit_cost"}:
             setattr(line, key, None)
+    #  Rà cụm C lô (C1, 21/12): giá bình quân máy điền cho dòng đếm lô lạ (08 mục 3.4) không phải số người thiếu quyền gõ;
+    #  bỏ ô tiền xong thì tính lại dòng đếm để máy điền lại, kẻo thủ kho lập rồi kế toán xác nhận ngay là lô mới mang giá trị 0.
+    count_service.refresh_count_lines(db, doc)
     db.flush()
 
 

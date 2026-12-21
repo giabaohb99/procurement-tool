@@ -52,6 +52,23 @@ export function endLabelSpace(texts: string[]): number {
   return Math.min(120, Math.max(48, Math.ceil(longest * 6.6) + 12))
 }
 
+/**
+ * Điểm đặt nhãn tổng sau đuôi một phần thanh ngang: cách đuôi 5px, giữa chiều cao. recharts truyền hộp của phần thanh
+ * (x, y, width, height có thể là chuỗi hoặc thiếu); lần đầu dùng thẳng x, y thì nhãn nằm ở ĐẦU thanh, phía trên (dev 21/12).
+ */
+export function endLabelPoint(box: {
+  x?: number | string
+  y?: number | string
+  width?: number | string
+  height?: number | string
+}): { x: number; y: number } {
+  const num = (value: number | string | undefined) => {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : 0
+  }
+  return { x: num(box.x) + Math.max(0, num(box.width)) + 5, y: num(box.y) + num(box.height) / 2 }
+}
+
 /** Khóa ô nhãn tổng gắn vào phần cuối cùng KHÁC 0 của một thanh chồng. */
 export function endLabelKey(seriesKey: string): string {
   return `__end_${seriesKey}`

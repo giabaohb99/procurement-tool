@@ -88,4 +88,11 @@ Lỗi thêm từ kịch bản demo (A1 giao 21/12):
   thẻ một hàng chỉ từ 1280 (768 tới 1279 là hai thẻ), cột tên co theo tên dài nhất (56 đến 150px).
 - N17 (nhỏ): thẻ *Tồn theo kho vật lý* của trang tổng quan, nhãn cuối thanh dài nhất xuống dòng (285,1 tr / đ): recharts đặt bề
   rộng nhãn bằng chỗ còn lại tới mép vùng vẽ, thanh dài nhất gần chạm mép nên nhãn bị bẻ. Sửa: nhãn vẽ bằng chữ trơn không xuống
-  dòng, lề phải co theo nhãn dài nhất (48 đến 120px); số không đổi. Chờ chụp lại thẻ này ở 1440 và 1024 sau khi dev dựng.
+  dòng, lề phải co theo nhãn dài nhất (48 đến 120px); số không đổi. Lượt sửa đầu (dev ee8ee655d) đặt nhãn ở ĐẦU thanh, phía
+  trên, vì nội dung tự vẽ nhận x, y của chính phần thanh; lượt hai đặt chữ sau đuôi thanh (cách 5px, giữa chiều cao). **ĐẠT**
+  trên dev cb04e32a0 (Điều phối kiểm mắt, 1440 và 1024): nhãn ngay sau đuôi thanh, giữa thanh, một dòng; Dego Cần Thơ 285,5 tr đ
+  không cắt, không xuống dòng ở 1024; thẻ Hàng lỗi (4,8 tr đ, 564.840 đ) đúng chỗ; KB16 1024 có nhãn ở mọi kho kể cả Đang vận
+  chuyển 2,1 tr đ, Pesticidex 675.000 đ.
+- N18 (nhỏ, để sau demo): trục ngang thẻ *Tồn theo kho vật lý* ở 1024 chỉ hiện mốc 75 tr đ và 300 tr đ, thiếu 0 và 150. Gốc
+  nhiều khả năng ở `minTickGap` 24px: thẻ hẹp nên recharts bỏ bớt mốc. Hướng sửa: số mốc theo bề rộng (ví dụ 3 mốc đều 0, giữa,
+  cuối ở thẻ hẹp) thay cho để recharts tự bỏ.

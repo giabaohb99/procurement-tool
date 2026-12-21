@@ -5,6 +5,7 @@ import {
   bucketTitle,
   categoryAxisWidth,
   endLabelKey,
+  endLabelPoint,
   endLabelSpace,
   formatChartExact,
   formatChartValue,
@@ -39,6 +40,15 @@ describe('stock report chart helpers', () => {
     expect(endLabelSpace(['5 tr đ'])).toBe(52)
     expect(endLabelSpace(['5 tr đ', '285,1 tr đ'])).toBe(78)
     expect(endLabelSpace(['9'.repeat(40)])).toBe(120)
+  })
+
+  //  N17 lượt đầu trên dev 21/12: dùng thẳng x, y của phần thanh nên nhãn nằm ở đầu thanh, phía trên.
+  it('places the total after the end of the bar part, vertically centred', () => {
+    expect(endLabelPoint({ x: 100, y: 20, width: 185, height: 22 })).toEqual({ x: 290, y: 31 })
+    expect(endLabelPoint({ x: '100', y: '20', width: '0', height: '22' })).toEqual({ x: 105, y: 31 })
+    expect(endLabelPoint({ x: 100, y: 20, width: -3, height: 22 })).toEqual({ x: 105, y: 31 })
+    expect(endLabelPoint({})).toEqual({ x: 5, y: 0 })
+    expect(endLabelPoint({ x: 'abc', y: undefined, width: Number.NaN })).toEqual({ x: 5, y: 0 })
   })
 
   //  Soát Báo cáo kho 21/12: nhãn tổng gắn vào dãy cuối (Chờ hủy) mất hết khi dãy đó bằng 0 ở mọi kho.
