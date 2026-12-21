@@ -1,8 +1,9 @@
 import { CircleAlert, Loader2, TriangleAlert } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { usePermission } from '@/core/authorization/use-permission'
+import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { DatePicker } from '@/shared/ui/date-picker'
@@ -31,7 +32,13 @@ import type { ReceivingItem, ReceivingWarehouse } from '../types/receiving'
 import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import { receiptConditionOptions, USABLE_BIN_LABEL } from '../utils/receipt-route'
 import { receivingWarehouseLabel } from '../utils/warehouse-label'
-import { buildLotsPayload, lotErrors, type ReceiptLotRow } from '../utils/receipt-lots'
+import {
+  buildLotsPayload,
+  lotErrors,
+  lotSearchKeyword,
+  mergeLots,
+  type ReceiptLotRow,
+} from '../utils/receipt-lots'
 import { ReceiptLotsEditor } from './receipt-lots-editor'
 import { SubKindBadge } from './sub-kind-badge'
 import {
@@ -144,6 +151,9 @@ export function ReceiptRecordDialog({
   )
   //  Lô (08 mục 5): tùy chọn, trống là ghi như cũ.
   const [lots, setLots] = useState<ReceiptLotRow[]>([])
+  //  Số lô vừa gõ (G1a): hỏi thêm máy chủ khi danh sách gợi ý đã chạm trần, chờ ngừng gõ 300 ms.
+  const [typedLot, setTypedLot] = useState('')
+  const lotKeyword = useDebouncedValue(typedLot, 300)
   const [showErrors, setShowErrors] = useState(false)
   const [failure, setFailure] = useState<FailureView | null>(null)
   //  `disabled={isPending}` không chặn bấm đúp (bẫy biểu mẫu thứ tư): khóa trong cùng nhịp bằng ref.
@@ -173,7 +183,13 @@ export function ReceiptRecordDialog({
   //  Kho chưa bật sổ (hoặc mã không quản tồn) thì máy chủ bỏ lô: không mời nhập lô ở đó.
   const lotsEnabled = !ledgerWarehouse || ledgerWarehouse.uses_stock_ledger
   const activeLots = lotsEnabled ? lots : []
-  const existingLots = useReceivingLots(item.product_id, supplierCode, activeLots.length > 0).data ?? []
+  const baseLots = useReceivingLots(item.product_id, supplierCode, activeLots.length > 0).data
+  const searchKeyword = lotSearchKeyword(baseLots ?? [], lotKeyword)
+  const moreLots = useReceivingLots(item.product_id, supplierCode, Boolean(searchKeyword), searchKeyword).data
+  const existingLots = useMemo(
+    () => mergeLots(baseLots ?? [], searchKeyword ? (moreLots ?? []) : []),
+    [baseLots, moreLots, searchKeyword],
+  )
   const errors = [
     ...validateReceipt(values, unit, warehouses, today, target.error),
     ...lotErrors(activeLots, values.qty, unit.poUnit),
@@ -371,6 +387,7 @@ export function ReceiptRecordDialog({
               unit={unit.poUnit}
               shelfLifeDays={item.shelf_life_days}
               existingLots={existingLots}
+              onLotTyping={setTypedLot}
             />
           )}
 

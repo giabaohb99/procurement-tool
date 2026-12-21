@@ -4,11 +4,15 @@ import {
   addDaysIso,
   buildLotsPayload,
   existingLotHint,
+  fillFromLots,
   findExistingLot,
   isMultiLotReceipt,
   lotErrors,
   lotPartLabel,
   lotRowHint,
+  lotSearchKeyword,
+  LOT_SUGGEST_LIMIT,
+  mergeLots,
   newLotRow,
   suggestedExpDate,
   unassignedQty,
@@ -116,6 +120,34 @@ describe('receipt lots', () => {
       expect(existingLotHint(withLotNo(row(), 'L01', lots), lots)).toBeNull()
       //  Lô cũ chưa có ngày: máy chủ điền ngày mới vào, không nhắc.
       expect(existingLotHint(row({ lotNo: 'L02', mfgDate: '2026-12-05' }), lots)).toBeNull()
+    })
+
+    //  G1a (biên bản rà G1): mã nhiều lô, danh sách gợi ý chạm trần 50 thì hỏi thêm máy chủ theo số lô đang gõ.
+    it('asks the server again by the typed number only when the suggestion list is full', () => {
+      const full = Array.from({ length: LOT_SUGGEST_LIMIT }, (_, i) => ({ id: 100 + i, lot_no: `A${i}`, mfg_date: null, exp_date: null }))
+      expect(lotSearchKeyword(full, ' Z77 ')).toBe('Z77')
+      expect(lotSearchKeyword(full.slice(1), 'Z77')).toBe('')
+      expect(lotSearchKeyword(full, '  ')).toBe('')
+    })
+
+    it('merges the extra lots without duplicates, the first list first', () => {
+      const extra = [lots[0], { id: 7, lot_no: 'Z77', mfg_date: '2026-11-01', exp_date: null }]
+      expect(mergeLots(lots, extra).map((lot) => lot.id)).toEqual([9, 8, 7])
+      expect(mergeLots(lots, [])).toEqual(lots)
+    })
+
+    it('fills the dates of a row typed before the extra lots arrived, and only once', () => {
+      const late = [{ id: 7, lot_no: 'Z77', mfg_date: '2026-11-01', exp_date: '2027-04-30' }]
+      const rows = [row({ lotNo: 'z77', qty: 5 }), row({ lotNo: 'Z78' }), row({ lotNo: 'Z77', mfgDate: '2026-11-03' })]
+      const filled = fillFromLots(rows, late)
+      expect(filled?.map((r) => [r.mfgDate, r.expDate])).toEqual([
+        ['2026-11-01', '2027-04-30'],
+        ['', ''],
+        ['2026-11-03', ''],
+      ])
+      expect(filled?.[1]).toBe(rows[1])
+      expect(fillFromLots(filled ?? [], late)).toBeNull()
+      expect(fillFromLots(rows, [])).toBeNull()
     })
   })
 
