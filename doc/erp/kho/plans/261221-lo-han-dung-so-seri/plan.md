@@ -2,61 +2,59 @@
 
 | | |
 |---|---|
-| Bản | 0.2 (sửa theo [biên bản rà](../../kiem-thu/261221-ra-thiet-ke-lo-han-dung-so-seri.md)) |
+| Bản | 0.3 (theo quyết định của chủ dự án ngày 21/12/2026) |
 | Ngày | 21/12/2026 |
 | Người phụ trách | Agent 5 (A1 Điều phối giao) |
 | Trạng thái | Nháp thiết kế, chưa lập trình |
-| Trạng thái kế hoạch | Chờ chủ dự án duyệt (A1 trình), rồi lập trình đợt L1 |
+| Trạng thái kế hoạch | Chờ chủ dự án duyệt (A1 trình), rồi lập trình |
 | CR liên quan | bao-CR-810 (Kho) |
-| Thiết kế | [08 Lô, hạn dùng và số seri](../../tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md) bản 0.2 |
-| Nguồn | Chủ dự án chốt lô, hạn dùng, seri là phần làm đầu tiên trong nhóm chức năng còn thiếu. Biên bản [chấm 122 tình huống](../../kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md): NT-59, NT-60, NT-72 |
+| Thiết kế | [08 Lô, hạn dùng và số seri](../../tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md) bản 0.3 |
+| Nguồn | Chủ dự án chốt lô, hạn dùng, seri là phần làm đầu tiên trong nhóm chức năng còn thiếu; ngày 21/12 chốt *mọi mã đều có thể có lô và seri, tùy chọn, chưa ràng buộc*. Biên bản [chấm 122 tình huống](../../kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md) NT-59, NT-60, NT-72; [biên bản rà thiết kế](../../kiem-thu/261221-ra-thiet-ke-lo-han-dung-so-seri.md) |
 
 ## 1. Mục đích
 
-Đợt L1 cho thủ kho làm bốn việc:
-- ghi lô, ngày sản xuất, hạn dùng ngay lúc nhận;
-- khi xuất, để máy chọn lô hết hạn trước (đổi được);
-- giữ giá riêng cho mỗi lô;
-- xem và sửa lô ở KB05.
+Mọi mã hàng có thêm các ô tùy chọn: lô, ngày sản xuất, hạn dùng, số seri. Mỗi lô giữ giá riêng. Lúc xuất, ô Lô gợi ý lô hạn gần
+trước. Tra được seri đang ở đâu, đã xuất cho ai. Để trống thì mọi thứ như hiện nay, không thêm câu hỏi hay cảnh báo nào.
 
-Hàng không quản lô không bị hỏi thêm gì. Đợt L2 (số seri) để sau, đến khi có mã thật cần seri.
+## 2. Một đợt, hai cụm việc
 
-## 2. Đợt L1: lô và hạn dùng
+Lô và seri gộp một đợt (08 mục 10, quyết định 7). Cụm lô làm trước vì cụm seri dùng chung ô dòng phiếu và màn Nhận hàng.
 
 | Bước | Việc | Chủ | Xong khi |
 |---|---|---|---|
-| L1.0 | Sửa tệp 01 mục 4.3 theo 08 mục 11.2 (hai dòng luật). Viết bài kiểm trước theo 08 mục 9 | Backend | Bài đỏ đúng chỗ thiếu |
-| L1.1 | Migration: `tab_stock_lot.is_auto_no`, `tab_stock_doc_line.lot_source`. Thêm enum `LotSource` ở `core/stock_codes.py`, chạy `gen_status_ts` | Backend | `alembic heads` một đầu |
-| L1.2 | `stock/lot_service.py`: `ensure_lots` (chuẩn hóa số lô, giao dịch ngắn, bắt trùng khóa); ba đường `/api/stock/lots` với quyền theo 08 mục 8.4 | Backend | Bài tìm hoặc tạo, bài hai người cùng tạo xanh |
-| L1.3 | Máy đặt lô: `assign_auto_lots` trong `_post_once`, trước `_build_legs`, trùng khóa thì `_Retry`; xem trước chỉ báo. Luật 41, 42; thêm câu cho luật 7 | Backend | Bài máy đặt lô xanh; không cảnh báo phải bấm |
-| L1.4 | Máy chọn lô: `fill_lots_by_expiry` cuối `create_doc`, `update_doc`; `_LINE_FIELDS` thêm `lot_source`; dòng có `ref_line_id` lấy lô dòng gốc | Backend | Ví dụ 40 + 120 + 90 đúng; bộ bài phiếu kho cũ vẫn xanh |
-| L1.5 | Nhận hàng ĐMH: `ReceiptIn.lots`, bước 1b trong `record_receipt`, `_create_receipt_doc` nhiều dòng, `summarize_deliveries` gom theo phiếu, `correct_receipt` sửa từng lô, `receiving_serializer` trả cờ lô | Backend | NT-59, NT-60 và ba bài màn Nhận hàng xanh |
-| L1.6 | `/api/stock/balances` thêm `exp_date`, `is_auto_no`, `order=expiry`. KB05 nối ngoài, ba lọc, dòng *Chưa có lô* | Backend | NT-72 xanh |
-| L1.7 | Kiểm kê: dòng lô lạ điền giá bình quân. Nạp tồn đầu kỳ: ba cột lô, tạo lô ở `apply_opening` | Backend | Bài kiểm kê lô lạ xanh; chạy thử chế độ chỉ in ra đúng lô |
-| L1.8 | Giao diện: ô sửa `track_lot`, `shelf_life_days` ở màn sản phẩm; khối Lô ở hộp *Ghi lần nhận*, *Sửa số nhận*; ô Lô và hộp chọn lô ở dòng phiếu; chi tiết lô từ KB05 | Giao diện | vitest; soát 1440 và 1024 trên dev |
-| L1.9 | Trang in có cột lô, hạn dùng khi có | Giao diện | So mẫu in tệp 04 |
-| L1.10 | Script chỉ in danh sách mã ứng viên bật quản lô (Q1); người quản mã bật cờ **trước** khi nạp tồn đầu kỳ | Backend + A1 | Danh sách gửi người quản mã |
-| L1.11 | HDSD: bài *Nhập và xuất hàng có lô, hạn dùng*; sinh lại tệp 09; ghi sổ | Tài liệu | `kiem_tai_lieu` không lỗi mới |
+| 0 | Viết bài kiểm trước theo 08 mục 9 | Backend | Bài đỏ đúng chỗ thiếu |
+| **Cụm lô** | | | |
+| 1 | `stock/lot_service.py`: `ensure_lots` (chuẩn hóa, giao dịch ngắn, bắt trùng khóa, 409); ba đường `/api/stock/lots`, quyền theo 08 mục 7.2 | Backend | Bài tìm hoặc tạo, hai người cùng tạo, quyền `PATCH` xanh |
+| 2 | Nhận hàng ĐMH: `ReceiptIn.lots`, bước 1b, `_create_receipt_doc` nhiều dòng, `summarize_deliveries` gom theo phiếu, `correct_receipt` sửa từng lô, `receiving_serializer` trả `shelf_life_days` | Backend | NT-59, NT-60 và ba bài màn Nhận hàng xanh |
+| 3 | `/balances` thêm `exp_date`, `order=expiry`; luật 7 thêm gợi ý lô; KB05 hai lọc, nối ngoài, chi tiết lô | Backend | NT-72 và bài thứ tự gợi ý xanh |
+| 4 | Kiểm kê: dòng lô lạ có giá bình quân. Nạp tồn đầu kỳ: ba cột lô, tạo lô ở `apply_opening` | Backend | Bài kiểm kê xanh; chạy thử chế độ chỉ in ra đúng lô |
+| 5 | Giao diện: khối Lô ở *Ghi lần nhận*, *Sửa số nhận*; ô Lô sửa được ở dòng phiếu; hộp gợi ý lô và nút *Chia theo hạn gần trước*; chi tiết lô từ KB05; ô sửa `shelf_life_days` ở màn sản phẩm | Giao diện | vitest; soát 1440 và 1024 trên dev |
+| **Cụm seri** | | | |
+| 6 | Migration hai bảng seri, enum `StockSerialStatus` ở `core/stock_codes.py`, `gen_status_ts`; khai `core/all_models.py` | Backend | `alembic heads` một đầu |
+| 7 | `stock/serial_service.py`: tách chữ dán, sinh dải số (giới hạn 08 mục 7.3); `serial_nos` trên dòng phiếu và `ReceiptIn`; ghi bảng nối lúc lưu nháp | Backend | Bài tách, dải số, giới hạn xanh |
+| 8 | Xác nhận và hủy: khóa seri theo thứ tự, luật 41, 42 cảnh báo, đổi chỗ đứng, `prev_snapshot`, *Chưa nhập*, phiếu hủy chép dòng nối; nhận chuyến chép dòng nối | Backend | Bài seri ở 08 mục 9 xanh; bộ bài phiếu kho cũ vẫn xanh |
+| 9 | Đường `/api/stock/serials` (tìm, lịch sử, parse); nạp tồn đầu kỳ cột seri | Backend | Seri đã ra khỏi kho tra được theo pháp nhân |
+| 10 | Giao diện: hộp seri (dán, quét, dải số), hộp chọn seri khi xuất, màn *Số seri* và lịch sử | Giao diện | Quét thử bằng bàn phím (Enter sau mỗi số) |
+| **Chung** | | | |
+| 11 | Trang in: cột lô, hạn dùng; trang phụ liệt kê seri | Giao diện | So mẫu in tệp 04 |
+| 12 | HDSD: bài *Lô, hạn dùng khi nhập và xuất*, bài *Số seri*; sinh lại tệp 09; ghi sổ | Tài liệu | `kiem_tai_lieu` không lỗi mới |
 
 ## 3. Thứ tự và phụ thuộc
 
-- L1.0 → L1.1 → L1.2 → (L1.3, L1.4, L1.5 song song) → L1.6, L1.7 → L1.8 → L1.9, L1.11.
-- L1.10 làm bất cứ lúc nào trước khi nạp tồn đầu kỳ.
-- Các tệp sau là tệp chung: `doc_service.py`, `posting_service.py`, `rules.py`, `receiving_service.py`, `po_receipt_sync.py`,
+- Bước 0 trước tiên. Bước 1 → bước 2, 3, 4 làm song song → bước 5.
+- Bước 6 làm được ngay sau bước 0. Bước 7 → 8 → 9 → 10.
+- Bước 11, 12 làm cuối.
+- Tệp chung: `doc_service.py`, `posting_service.py`, `rules.py`, `receiving_service.py`, `po_receipt_sync.py`,
   `stock-doc-line-fields.tsx`. Fetch và gộp trước khi sửa; giữ tệp lâu thì báo A1.
 
-## 4. Đợt L2: số seri, để sau
+## 4. Việc để sau
 
-Phác thảo và ba việc phải giải trước (C3, C3b, C3c) ở 08 mục 10. Mở L2 khi có mã cần seri. Lúc đó viết lại kế hoạch L2 theo luật
-bốn cổng.
+08 mục 11.1. Không còn câu chưa chốt (Q1 đến Q3 đóng theo quyết định 21/12).
 
-## 5. Việc để sau, câu chưa chốt
-
-08 mục 11. Ba câu Q1 đến Q3 đều có mặc định, không chặn lập trình.
-
-## 6. Tiến độ
+## 5. Tiến độ
 
 | Ngày | Việc |
 |---|---|
 | 21/12/2026 | Bản 0.1 thiết kế và kế hoạch |
-| 21/12/2026 | Rà độc lập: *sửa rồi lập trình* (3 lỗi chặn, 14 điểm nên sửa). Bản 0.2: sửa đủ, L1 chi tiết, L2 để sau |
+| 21/12/2026 | Rà độc lập: *sửa rồi lập trình*. Bản 0.2 sửa theo biên bản |
+| 21/12/2026 | Chủ dự án chốt *mọi mã đều có thể có lô và seri, tùy chọn, chưa ràng buộc*. Bản 0.3: bỏ cờ, bỏ máy đặt lô và máy chọn lô, seri chỉ cảnh báo, gộp một đợt |
