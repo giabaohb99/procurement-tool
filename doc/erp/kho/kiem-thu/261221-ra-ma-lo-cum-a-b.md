@@ -84,7 +84,7 @@ Bốn lỗi thật. Hai lỗi đã sửa ngay ở `lot_service.py` (nhỏ, rõ, 
   cùng số S1 cùng mã.
 - **Hướng sửa:** lần ghi lại trỏ thẳng id lô của dòng cũ, không tìm lại theo tên. Ví dụ `ReceiptLotIn` thêm thuộc tính riêng
   (`PrivateAttr`, không nhận từ JSON) mang `lot_id`; `_lot_parts` dùng id đó và chỉ gọi `ensure_lots` cho phần không có id.
-  `receiving_service.py` và `ReceiptLotIn` là chỗ cụm C (seri) đang sửa nên để Agent 5 làm.
+  `receiving_service.py` và `ReceiptLotIn` là tệp Agent 5 đang sửa nên để Agent 5 làm.
 - **Đã sửa** (Agent 5, f3aa2c048): đúng hướng trên; `correct_receipt` đặt `_lot_id` của dòng cũ, `_lot_parts` chỉ gọi
   `ensure_lots` cho lô chưa có id. Đã bỏ dấu `xfail`.
 - **Bài:** `test_r4_sua_so_nhan_giu_dung_lo_cu_khi_noi_lam_ra_cua_lo_da_sua`.
@@ -120,7 +120,8 @@ Cột *Trước demo*: điều phối hỏi điểm nào nên sửa trước bu�
 1. R3, R4 đã xong. Hợp đồng R3: chia lại thì trả `posted = false` kèm cảnh báo mới (kiểu trả như xem trước); lần bấm hai
    không cần mã riêng vì phần chia lại đã lưu, máy không chia nữa.
 2. N2 đã xong ở giao diện (bd85b7584 chặn trùng số lô trong một hộp).
-3. G4 đạt trên dev (ảnh 1024 sau sửa). Còn lại: G1 gợi ý lô cũ (Agent 2 đang làm); cụm C seri (Agent 5) rà độc lập khi đẩy.
+3. G4 đạt trên dev (ảnh 1024 sau sửa). Còn lại: G1 gợi ý lô cũ (Agent 2 đang làm); cụm C (Agent 5: `/balances` có hạn dùng, hai lọc KB05, kiểm kê lô lạ, nạp tồn đầu kỳ có lô) và cụm
+   seri (plan bước 6 đến 10, làm sau) rà độc lập khi đẩy.
 
 ## 7. Giao diện nhận hàng nhiều lô
 
