@@ -114,6 +114,16 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-lo-han-dung-so-seri-thiet-ke-03 | Kho: thiết kế lô, hạn dùng, seri bản 0.3 theo chủ dự án
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Sửa thiết kế lô, hạn dùng và số seri theo quyết định chủ dự án ngày 21/12: mã nào cũng có thể có lô và seri, không có thì thôi, chưa cần ràng buộc. Bỏ cờ theo mã, bỏ máy tự đặt số lô, bỏ máy tự tách dòng xuất theo hạn (giữ luật tệp 01 không tự chọn lô; ô Lô chỉ gợi ý lô hạn gần trước, có nút người dùng bấm để chia), seri trùng hoặc không ở kho đó chỉ cảnh báo, không bắt khớp số lượng. Giữ phần sửa kỹ thuật của bản rà: nhận hàng ĐMH nhiều lô (gom theo phiếu, sửa số từng lô, tạo lô bắt trùng), quyền, giới hạn dữ liệu vào, giá dòng đếm lô lạ, khóa seri. Gộp lô và seri thành một đợt.
+Mã nguồn: doc/erp/kho/tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md, doc/erp/kho/plans/261221-lo-han-dung-so-seri/plan.md, doc/erp/kho/README.md
+Kiểm: kiem_tai_lieu 0 lỗi mới
+
 ## bao-CR-810-san-pham-tao-ma | Sản phẩm: tạo mã mới phải chọn loại mã, mã chuẩn hóa, báo trùng có đường mở mã cũ
 - status: xong
 - date: 2026-12-21
@@ -25024,4 +25034,19 @@ Kiểm: sáu tệp kiểm phiếu kho 80/80 đạt.
 
 Mã nguồn: backend/app/modules/stock/rules.py, test/backend/test_kho_nghiem_thu_bo_sung_cr810.py
 Kiểm: bài mới đỏ trước khi sửa, xanh sau; bốn tệp kiểm phiếu kho 63/63.
+
+## bao-CR-810-kich-ban-demo-kho | Kiểm thử: kịch bản demo Kho cho người dùng, đã chạy thử trên dev
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** chủ dự án chốt demo chức năng Kho trên dev trước khi nạp dữ liệu thật. Cần một kịch bản 30 đến 40 phút theo câu chuyện liền mạch của thu mua, thủ kho, kế toán, và chạy thử từng bước trên dev.
+
+- Kịch bản 11 bước: nhận hàng theo ĐMH (nhận thiếu, nhận lỗi vào ngăn Lỗi), ghi sổ, chuyển kho hai bước và nhận hàng đi đường (có lỗi, hao hụt), xuất cho sản xuất, kiểm kê, Kho tổng / Tồn kho / chi tiết mã, Báo cáo kho, hủy phiếu lập nhầm. Mỗi bước ghi ai bấm, màn, bấm gì, người xem thấy gì, câu nói gợi ý.
+- Mười câu hỏi cho người dùng tại buổi demo, có câu gom Kho tổng và Tồn kho.
+- Chạy thử trên dev bằng ĐMH DEMO-DMH-TM01; dữ liệu giả ghi [DEMO], ghi lại số phiếu để buổi demo dùng tiếp; để dành ba ĐMH demo chưa đụng.
+- Kết quả: hai điểm chặn demo (luật 11 chứng từ gốc đã sửa riêng; xác nhận điều chỉnh và hủy phiếu cần tài khoản thứ hai), mười chín điểm nên sửa chia theo khu.
+
+Mã nguồn: doc/erp/kho/kiem-thu/261221-kich-ban-demo-kho.md
+Kiểm: kiem_tai_lieu không thêm lỗi mới.
 
