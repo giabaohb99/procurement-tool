@@ -14,6 +14,7 @@ import {
   LOT_SUGGEST_LIMIT,
   mergeLots,
   newLotRow,
+  receiptSerialsPayload,
   suggestedExpDate,
   unassignedQty,
   withExpDate,
@@ -149,6 +150,21 @@ describe('receipt lots', () => {
       expect(fillFromLots(filled ?? [], late)).toBeNull()
       expect(fillFromLots(rows, [])).toBeNull()
     })
+  })
+
+  //  Cụm seri (hợp đồng seri mục 2): seri của lô đi theo lô; seri của dòng chưa có số lô gộp vào phần không lô.
+  it('sends the serials of each named lot with it, and those of an unnamed row with the part without a lot', () => {
+    const rows = [
+      row({ lotNo: 'L01', qty: 20, serialNos: ['SN-1', 'sn-1', 'SN-2'] }),
+      row({ qty: 5, serialNos: ['SN-9'] }),
+      row({ lotNo: 'L02', qty: 5 }),
+    ]
+    expect(buildLotsPayload(rows)).toEqual([
+      { lot_no: 'L01', mfg_date: null, exp_date: null, qty: 20, serial_nos: ['SN-1', 'SN-2'] },
+      { lot_no: 'L02', mfg_date: null, exp_date: null, qty: 5 },
+    ])
+    expect(receiptSerialsPayload(['SN-8', 'SN-9'], rows)).toEqual(['SN-8', 'SN-9'])
+    expect(receiptSerialsPayload([], [row({ lotNo: 'L01', serialNos: ['SN-1'] })])).toBeUndefined()
   })
 
   it('sends only named lots with a quantity, and nothing when there is none', () => {

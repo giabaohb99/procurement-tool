@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-seri-gd-1 | Seri: hộp nhập seri ở Ghi lần nhận
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần giao diện đầu của cụm seri, theo hợp đồng `doc/erp/kho/plans/261221-lo-han-dung-so-seri/hop-dong-api-seri.md`. Hộp nhập seri dùng chung có ba cách dùng lẫn được: dán danh sách, quét mã vạch (Enter sau mỗi số), dải số. Tách chữ và sinh dải gọi `POST /api/stock/serials/parse`; máy chủ chưa trả lời được thì chữ dán vẫn tách tại chỗ. Đầu hộp đếm *Đã có N seri*, seri trùng ghi *trùng*, seri đang ở kho khác ghi *đang ở …*; chỉ nhắc, vẫn lưu. Hộp *Ghi lần nhận* có nút *Số seri* cho phần không lô và nút seri trên từng dòng lô; gửi `serial_nos` cấp lần nhận và `lots[].serial_nos`, bỏ lặp như máy chủ; quá 20.000 seri một lần nhận thì chặn trước (đề nghị P5 của bản rà hợp đồng). Thẻ dòng nhận hàng hiện seri của từng lô và của phần không lô, dài thì thu gọn. Máy chủ (Agent 5) chưa đẩy cụm 6–7 thì seri gửi đi bị bỏ qua.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/serial-input-dialog.tsx`, `serial-summary.tsx`, `receipt-lots-editor.tsx`, `receipt-record-dialog.tsx`, `receiving-item-card.tsx`, `utils/serial-input.ts`, `utils/receipt-lots.ts`, `api/stock-serial-api.ts`, `types/stock-serial.ts`, `types/receiving.ts` và các bài `*.test.*` cùng tên
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory 81 tệp, 1099 bài đạt; kiem_tai_lieu 0 mới.
+
+---
 ## bao-CR-810-lo-g1a | Nhận hàng: gợi ý lô cũ cho mã nhiều lô
 - status: xong
 - date: 2026-12-21
