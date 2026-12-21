@@ -25196,3 +25196,14 @@ Kiểm: test_kho_kiem_ke_nhe.py, test_kho_ba_cap_cr810.py và bốn tệp chi ti
 Mã nguồn: backend/app/modules/stock/rules.py, backend/app/modules/stock/warehouse_tree.py, frontend-v2/src/modules/inventory/utils/scrap-selection.ts, test/backend/test_kho_ba_cap_cr810.py, test/backend/test_so_luat_kho_khong_trung.py, doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md, doc/erp/kho/tai-lieu-ky-thuat/api.md
 Kiểm: bài canh mới, test_kho_ba_cap_cr810.py, test_kho_kiem_ke_nhe.py đạt; bộ bài kho, nhận hàng, cr810 chạy với -n 3; ruff sạch.
 
+## bao-CR-810-hai-bai-canh-do | Sửa hai bài canh đỏ: khai bảng đích cho năm schema, bỏ hook duyệt rò giữa các bài
+- status: done
+- date: 21/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** Agent 5 báo hai bài canh đỏ khi chạy cả bộ; điều phối giao tìm gốc và sửa, không nới bài canh.
+- `test_canh_do_dai_o_chu_cr538`: năm schema chưa khai bảng đích. Ghi bảng: `stock.ReasonPatchIn` vào `StockReason` (3c4fe1410, tên 100, mô tả 255), `product.ProductCreateRequest` vào `Product` (d588eab17, mã 50). Không ghi bảng: `stock.ReceiptRouteIn`, `stock.ReceiptRouteLineIn` (9813a416f, chỉ hỏi xếp kho con), `stock.UnitTotal` (18d215ec3, lớp trả ra). Trần độ dài đều khớp cột DB, bài canh xanh không cần sửa schema.
+- `test_pham_vi_luat_bat_bien::test_bb1`: `test_dong_phien_he_thong_cr810.py` (69e25b251) đăng ký loại chứng từ giả `thu_dong_phien` vào sổ hook duyệt lúc nạp tệp, không gỡ. Chạy chung tiến trình thì bb1 thấy loại đó thiếu hàm kiểm quyền đọc. Chuyển việc đăng ký vào fixture tự dùng, thay `_HOOKS` và `_NO_RETURN` bằng bản chép cho mỗi bài. Dựng lại được lỗi bằng bản tệp cũ chạy cùng bb1 (đỏ), bản mới xanh.
+Mã nguồn: test/backend/test_canh_do_dai_o_chu_cr538.py, test/backend/test_dong_phien_he_thong_cr810.py
+Kiểm: bài canh độ dài 54 đạt; test_dong_phien + test_pham_vi_luat_bat_bien + test_bo_may_duyet_ca_hiem 75 đạt; ruff sạch.
+
