@@ -250,7 +250,7 @@ Màn thủ kho ở `backend/app/modules/goods_receipt/` (`receiving_controller.p
 
 | Đường | Quyền | Làm gì |
 |---|---|---|
-| `GET /api/goods-receipt/purchase-orders` | `goods_receipt.read` | Danh sách 5.1; lọc `warehouse_code`, `company_id`, `brand_id`, `receipt_state`, `q`; phân trang, xếp tại máy chủ |
+| `GET /api/goods-receipt/purchase-orders` | `goods_receipt.read` | Danh sách 5.1; lọc `warehouse_code`, `company_id`, `brand_id`, `receipt_state` (thêm `not_full`, `stock_gap`), `promised_from` / `promised_to`, `q`; phân trang, xếp tại máy chủ (gồm `next_promised_date`) |
 | `GET /api/goods-receipt/purchase-orders/{po_id}` | `goods_receipt.read` | Chi tiết 5.2. Không thấy theo 4.2 thì 404 |
 | `GET /api/goods-receipt/filter-options` | `goods_receipt.read` | Kho của tôi (kho được gán, gồm kho con, kho lỗi) và giá trị ô lọc kho, công ty, thương hiệu lấy từ chính các đơn thấy được; không đòi `warehouse.read`, `company.read`, `product.read` (thêm khi lập trình) |
 | `POST /api/goods-receipt/purchase-orders/{po_id}/receipts` | `goods_receipt.write` | Ghi một lần nhận: `delivery_id` (trống là lần nhận mới), `po_item_id`, `warehouse_code`, `qty`, `receipt_date`, `qc_result` |

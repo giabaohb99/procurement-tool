@@ -114,6 +114,25 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-loc-nhan-hang-hen-giao | Kho: Nhận hàng theo ĐMH lọc theo ngày hẹn giao, Chưa nhận đủ, Lệch sổ kho
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Làm hai việc U1, U2 trong biên bản đánh giá bộ lọc Kho của Agent 3 (`doc/erp/kho/kiem-thu/261221-danh-gia-bo-loc-kho.md`), chủ dự án gật 21/12.
+
+**U1:** màn Nhận hàng theo ĐMH có ô lọc ngày hẹn giao: *Hẹn hôm nay*, *Hẹn tuần này* (thứ Hai tới Chủ nhật), *Quá hẹn* (hẹn tới hôm qua), *Chọn khoảng ngày…*. Một đơn khớp khi có lần giao CHƯA nhận đủ của dòng còn hiệu lực hẹn trong khoảng. Lựa chọn nằm trên đường dẫn (`hen`, `hen_tu`, `hen_den`), máy chủ nhận `promised_from` / `promised_to`. Cột *Hẹn giao gần nhất* bấm xếp được, xếp tại máy chủ đúng luật hiển thị của cột (hẹn sớm nhất từ hôm nay, không có thì hẹn muộn nhất đã qua), đơn không hẹn xuống cuối cả hai chiều, khóa phụ id.
+
+**U2:** ô tình trạng nhận thêm *Chưa nhận đủ* (Chờ nhận và Nhận một phần) và *Lệch sổ kho* (đơn có lần giao có nút Ghi vào sổ kho, cùng phép tính `stock_gap`, tính trên các đơn đã qua mọi ô lọc khác, không xét quyền ghi của người xem). Tên ô *Tình trạng nhận* giữ nguyên (đổi tên là U5, Agent 3 làm sau).
+
+**Tài liệu:** `api.md` phân hệ nhận hàng mục 4 và bảng thay đổi, tài liệu Kho 03 dòng đường danh sách, bài HDSD Kho *Nhận hàng theo ĐMH* (seed + 09).
+
+Mã nguồn: `backend/app/modules/goods_receipt/receiving_service.py`, `frontend-v2/src/modules/inventory/pages/receiving-list-page.tsx`, `utils/receiving-promise.ts`, `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `doc/erp/nhan-hang/tai-lieu-ky-thuat/api.md`, `doc/erp/kho/chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md`
+Kiểm: bài mới `test/backend/test_loc_nhan_hang_hen_giao_cr810.py` (lọc hẹn, xếp hai chiều ô trống xuống cuối, Chưa nhận đủ, Lệch sổ kho) cùng năm tệp nhận hàng 59 bài đạt; ruff sạch; typecheck 0; lint 0 lỗi; vitest `src/modules/inventory` 79 tệp đạt (thêm `receiving-promise.test.ts` và hai bài ở `receiving-list-page.test.tsx`).
+Commit: (ghi ở tin báo A1)
+Deploy: chờ A1 dựng dev rồi chạy lại `seed_help_kho.py` và `reindex_help_rag.py`.
+
 ## bao-CR-810-soat-dev-2112-bao-cao-nhan-hang | Kho: sửa các điểm soát dev 21/12 ở Báo cáo kho và Nhận hàng theo ĐMH
 - status: xong
 - date: 2026-12-21

@@ -171,9 +171,12 @@ TREE["children"].extend([
 <h2>Tìm đơn</h2>
 <ol>
 <li>Vào <strong>Kho ▸ Nhận hàng theo ĐMH</strong>.</li>
-<li>Gõ vào ô tìm số ĐMH, mã MISA, nhà cung cấp hoặc mã hàng. Lọc thêm theo <strong>Kho nhận</strong>, <strong>Công ty</strong>, <strong>Thương hiệu</strong>, <strong>Tình trạng nhận</strong> (<em>Chờ nhận</em>, <em>Nhận một phần</em>, <em>Đã nhận đủ</em>).</li>
+<li>Gõ vào ô tìm số ĐMH, mã MISA, nhà cung cấp hoặc mã hàng. Lọc thêm theo <strong>Kho nhận</strong>, <strong>Công ty</strong>, <strong>Thương hiệu</strong>, <strong>Tình trạng nhận</strong> và ngày hẹn giao.</li>
 <li>Bấm dòng đơn để mở trang <strong>Nhận hàng</strong> của đơn đó.</li>
 </ol>
+<p>Ô <strong>Tình trạng nhận</strong> có: <em>Chưa nhận đủ</em> (gộp Chờ nhận và Nhận một phần, để xem mọi đơn còn treo), <em>Chờ nhận</em>, <em>Nhận một phần</em>, <em>Đã nhận đủ</em>, và <em>Lệch sổ kho</em> (đơn có lần giao đã nhận bên Thu mua mà sổ kho chưa có, tức lần giao có nút <strong>Ghi vào sổ kho</strong>).</p>
+<p>Ô ngày hẹn giao: <em>Hẹn hôm nay</em>, <em>Hẹn tuần này</em> (thứ Hai tới Chủ nhật), <em>Quá hẹn</em> (hẹn tới hôm qua mà chưa nhận đủ), <em>Chọn khoảng ngày…</em>. Máy chỉ tính lần giao chưa nhận đủ. Ví dụ sáng thứ Hai chọn <em>Hẹn tuần này</em> để biết tuần này đơn nào sẽ về mà chuẩn bị chỗ; chọn <em>Quá hẹn</em> để báo thu mua đôn đốc nhà cung cấp.</p>
+<p>Bấm tiêu đề cột <strong>Hẹn giao gần nhất</strong> để xếp theo ngày hẹn; đơn không có ngày hẹn luôn nằm cuối.</p>
 
 <h2>Đọc trang một đơn</h2>
 <p>Mỗi mã hàng là một thẻ: dòng số <strong>Đặt</strong>, <strong>Đã nhận</strong>, <strong>Còn lại</strong>, và bảng các lần giao (<strong>Lần</strong>, <strong>Kho</strong>, <strong>SL giao</strong>, <strong>Ngày hẹn</strong>, <strong>Đã nhận</strong>, <strong>Số lần nhận</strong>, <strong>Đối chiếu</strong>, <strong>Kết quả kiểm</strong>...). Cột Kho ghi tên kho, cùng tên ở các lần nhận. <strong>Số lần nhận</strong> là số phiếu nhập kho của lần giao; ghi <em>0</em> khi lần giao đã nhận bên Thu mua mà chưa có phiếu kho (ví dụ nhận trước khi dùng sổ kho). Bấm một dòng lần giao để mở phần chi tiết: các lần nhận đã ghi, nút <strong>Nhật ký</strong>.</p>

@@ -110,8 +110,14 @@ Thủ kho của kho nhận, khi xe hàng của nhà cung cấp tới. Danh sách
 ### Tìm đơn
 
 1. Vào **Kho ▸ Nhận hàng theo ĐMH**.
-2. Gõ vào ô tìm số ĐMH, mã MISA, nhà cung cấp hoặc mã hàng. Lọc thêm theo **Kho nhận**, **Công ty**, **Thương hiệu**, **Tình trạng nhận** (*Chờ nhận*, *Nhận một phần*, *Đã nhận đủ*).
+2. Gõ vào ô tìm số ĐMH, mã MISA, nhà cung cấp hoặc mã hàng. Lọc thêm theo **Kho nhận**, **Công ty**, **Thương hiệu**, **Tình trạng nhận** và ngày hẹn giao.
 3. Bấm dòng đơn để mở trang **Nhận hàng** của đơn đó.
+
+Ô **Tình trạng nhận** có: *Chưa nhận đủ* (gộp Chờ nhận và Nhận một phần, để xem mọi đơn còn treo), *Chờ nhận*, *Nhận một phần*, *Đã nhận đủ*, và *Lệch sổ kho* (đơn có lần giao đã nhận bên Thu mua mà sổ kho chưa có, tức lần giao có nút **Ghi vào sổ kho**).
+
+Ô ngày hẹn giao: *Hẹn hôm nay*, *Hẹn tuần này* (thứ Hai tới Chủ nhật), *Quá hẹn* (hẹn tới hôm qua mà chưa nhận đủ), *Chọn khoảng ngày…*. Máy chỉ tính lần giao chưa nhận đủ. Ví dụ sáng thứ Hai chọn *Hẹn tuần này* để biết tuần này đơn nào sẽ về mà chuẩn bị chỗ; chọn *Quá hẹn* để báo thu mua đôn đốc nhà cung cấp.
+
+Bấm tiêu đề cột **Hẹn giao gần nhất** để xếp theo ngày hẹn; đơn không có ngày hẹn luôn nằm cuối.
 
 ### Đọc trang một đơn
 

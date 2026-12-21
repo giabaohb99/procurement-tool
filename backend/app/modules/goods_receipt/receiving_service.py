@@ -7,12 +7,13 @@ cùng giao dịch); việc phụ và đồng bộ. Kho chưa bật sổ thì c�
 Màn này không trả giá: dữ liệu ra dựng ở `receiving_serializer.py` bằng danh sách trắng.
 """
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
 from fastapi import HTTPException
-from sqlalchemy import and_, case, exists, false, func, or_, true
+from sqlalchemy import and_, case, exists, false, func, or_, select, true
 from sqlalchemy.orm import Session
 
 from app.core.audit import record
@@ -320,8 +321,54 @@ def _progress_subquery(db: Session):
             .filter(POItem.progress_status != PROG_CANCELLED).group_by(POItem.po_id).subquery())
 
 
+#  Hai lựa chọn thêm của ô lọc tiến độ nhận (U2, biên bản 261221): không phải mã `ReceiptState` (không lưu, chỉ là ô lọc).
+RECEIPT_FILTER_NOT_FULL = "not_full"      # Chưa nhận đủ = Chờ nhận + Nhận một phần
+RECEIPT_FILTER_STOCK_GAP = "stock_gap"    # Lệch sổ kho: có lần giao ĐMH đã nhận mà sổ kho chưa có (nút Ghi vào sổ kho)
+
+_ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _open_delivery_where(*conds):
+    """Có lần giao CHƯA NHẬN ĐỦ (đã nhận < SL giao) của dòng còn hiệu lực, có ngày hẹn, thỏa thêm `conds`. Cùng luật cột
+    *Hẹn giao gần nhất* (`receiving_serializer._next_promise`)."""
+    return (exists().where(PODelivery.po_id == PurchaseOrder.id, POItem.id == PODelivery.po_item_id,
+                           POItem.progress_status != PROG_CANCELLED, func.coalesce(PODelivery.promised_date, "") != "",
+                           func.coalesce(PODelivery.received_qty, 0) < func.coalesce(PODelivery.ship_qty, 0), *conds))
+
+
+def _next_promise_sql():
+    """Khóa xếp cột *Hẹn giao gần nhất* tính tại máy chủ, khớp `_next_promise`: ngày hẹn sớm nhất từ hôm nay của lần giao chưa
+    nhận đủ; không có thì ngày hẹn muộn nhất đã qua; không lần giao nào có hẹn thì NULL (xuống cuối)."""
+    today = vn_today().isoformat()
+
+    def pick(agg, cond):
+        return (select(agg(PODelivery.promised_date)).join(POItem, POItem.id == PODelivery.po_item_id)
+                .where(PODelivery.po_id == PurchaseOrder.id, POItem.progress_status != PROG_CANCELLED,
+                       func.coalesce(PODelivery.promised_date, "") != "",
+                       func.coalesce(PODelivery.received_qty, 0) < func.coalesce(PODelivery.ship_qty, 0), cond)
+                .correlate(PurchaseOrder).scalar_subquery())
+
+    return func.coalesce(pick(func.min, PODelivery.promised_date >= today), pick(func.max, PODelivery.promised_date < today))
+
+
+def _stock_gap_po_ids(db: Session, po_ids: list[int]) -> set[int]:
+    """Đơn có ít nhất một lần giao lệch sổ kho (`stock_gap` > 0, cùng số nút *Ghi vào sổ kho*), trong các đơn `po_ids` (đã qua các
+    ô lọc khác). Chỉ xét lần giao đã nhận gì đó; không xét quyền ghi của người xem (lọc để xem, không để ghi)."""
+    deliveries = (db.query(PODelivery).filter(PODelivery.po_id.in_(po_ids), func.coalesce(PODelivery.received_qty, 0) > 0)
+                  .all())
+    if not deliveries:
+        return set()
+    items = {it.id: it for it in db.query(POItem).filter(POItem.id.in_({d.po_item_id for d in deliveries}),
+                                                        POItem.progress_status != PROG_CANCELLED).all()}
+    deliveries = [d for d in deliveries if d.po_item_id in items]
+    summary = po_receipt_sync.summarize_deliveries(db, deliveries, items)
+    return {d.po_id for d in deliveries if stock_gap(db, d, items[d.po_item_id], summary.get(d.id, {}))[0] > 0}
+
+
 def list_pos(db: Session, access: Access, params, pg: dict) -> dict:
-    """Danh sách 5.1. Lọc `warehouse_code`, `company_id`, `brand_id` (0 là mã chưa có thương hiệu), `receipt_state`, `q`; xếp tại máy chủ."""
+    """Danh sách 5.1. Lọc `warehouse_code`, `company_id`, `brand_id` (0 là mã chưa có thương hiệu), `receipt_state` (mã
+    `ReceiptState`, hoặc `not_full` Chưa nhận đủ, `stock_gap` Lệch sổ kho), `promised_from` / `promised_to` (có lần giao chưa
+    nhận đủ hẹn trong khoảng; Quá hẹn là `promised_to` = hôm qua), `q`; xếp tại máy chủ (gồm `next_promised_date`)."""
     from app.modules.company.model import Company
 
     progress = _progress_subquery(db)
@@ -348,18 +395,31 @@ def list_pos(db: Session, access: Access, params, pg: dict) -> dict:
         query = query.filter(received > 0, full_lines < active)
     elif state == str(int(ReceiptState.WAITING)):
         query = query.filter(received <= 0)
+    elif state == RECEIPT_FILTER_NOT_FULL:
+        query = query.filter(~and_(active > 0, full_lines >= active))
+    promised_from = (params.get("promised_from") or "").strip()
+    promised_to = (params.get("promised_to") or "").strip()
+    promise_conds = ([PODelivery.promised_date >= promised_from] if _ISO_DAY.match(promised_from) else []) + \
+                    ([PODelivery.promised_date <= promised_to] if _ISO_DAY.match(promised_to) else [])
+    if promise_conds:
+        query = query.filter(_open_delivery_where(*promise_conds))
     keyword = (params.get("q") or "").strip()
     if keyword:
         like = f"%{keyword}%"
         query = query.filter(or_(PurchaseOrder.code.like(like), PurchaseOrder.misa_code.like(like),
                                  PurchaseOrder.supplier_name.like(like), PurchaseOrder.supplier_code.like(like),
                                  exists().where(POItem.po_id == PurchaseOrder.id, POItem.product_code.like(like))))
+    if state == RECEIPT_FILTER_STOCK_GAP:
+        #  Lệch sổ kho tính bằng Python (đơn vị ĐMH, kho bật sổ, mã quản tồn): chỉ trên các đơn đã qua mọi ô lọc khác.
+        ids = [po_id for (po_id,) in query.with_entities(PurchaseOrder.id).all()]
+        query = query.filter(PurchaseOrder.id.in_(_stock_gap_po_ids(db, ids) if ids else []))
     total = query.count()
     company_name = (db.query(Company.name).filter(Company.id == PurchaseOrder.company_id).correlate(PurchaseOrder)
                     .scalar_subquery())
     sort_keys = {"code": PurchaseOrder.code, "misa_code": PurchaseOrder.misa_code, "supplier_name": PurchaseOrder.supplier_name,
                  "company_name": company_name, "order_date": PurchaseOrder.order_date,
-                 "progress": func.coalesce(full_lines * 1.0 / func.nullif(active, 0), 0)}
+                 "progress": func.coalesce(full_lines * 1.0 / func.nullif(active, 0), 0),
+                 "next_promised_date": _next_promise_sql()}
     from app.core.sort_order import build_blank_last_order, with_stable_tiebreak
 
     sort_by = (params.get("sort_by") or "").strip()
