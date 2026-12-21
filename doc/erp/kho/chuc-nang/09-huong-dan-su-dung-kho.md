@@ -541,7 +541,7 @@ Người không có quyền xem giá thấy số mã, số dòng thay cho tiền
 
 ### Trang một báo cáo
 
-- Khối **Tóm tắt** mở sẵn ở trên: vài ô số và một biểu đồ của báo cáo (ví dụ KB03 có Đầu kỳ, Nhập, Xuất, Cuối kỳ; KB16 có Tổng sổ sách, Lỗi, Chờ hủy). Bấm ô hay thanh biểu đồ để lọc bảng; bấm mũi tên để gập.
+- Khối **Tóm tắt** mở sẵn ở trên: vài ô số và, khi có ích, một biểu đồ. KB03 có Đầu kỳ, Nhập, Xuất, Cuối kỳ và biểu đồ cột **Nhập** cạnh **Xuất** (giá trị) theo ngày khi kỳ tới 14 ngày, theo tuần khi kỳ tới 92 ngày, theo tháng khi dài hơn. KB16 có Tổng sổ sách, Dùng được, Chờ kiểm, Lỗi, Chờ hủy và thanh ngang theo kho vật lý, mỗi phần một màu, cuối thanh ghi tổng. KB15 chỉ vẽ thanh khi có từ hai kho. Thanh xếp lớn tới nhỏ, tối đa 10 thanh, các kho còn lại gom vào **Khác**. Biểu đồ KB07 ghi mốc ngày của từng nhóm tuổi tồn. Số trên trục và nhãn ghi gọn (*286 tr đ*); rê chuột vào cột hay thanh để xem số đủ. Bấm ô hay thanh biểu đồ để lọc bảng; bấm mũi tên để gập.
 - Thanh lọc: khoảng ngày, kho, công ty, Loại mã, thương hiệu... tùy báo cáo. Ô có chữ *(bắt buộc)* phải chọn mới ra số; chưa chọn thì bảng ghi *Chọn ... để xem báo cáo*.
 - Mục **Cách tính** (gập sẵn, trên thanh lọc) giải thích số của báo cáo, ví dụ KB03 tính phiếu tồn ban đầu vào đầu kỳ. Bấm chữ **Cách tính** để mở.
 - Bảng: bấm mã hàng để mở chi tiết mã, bấm tên kho để mở kho. Tên kho dài tự xuống dòng. Kho chỉ có một ngăn ghi gọn tên kho, ví dụ *Đang vận chuyển*.

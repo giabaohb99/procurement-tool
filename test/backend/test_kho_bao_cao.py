@@ -137,7 +137,7 @@ def test_kb06_muc_o_kho_cu_chua_xep_khong_tinh_va_bao_lai(env_kb, client_as, wor
     env.db.commit()
     data = _report(_client(world, client_as), "KB06")
     assert data["items"] == []
-    assert any("kho con hoặc kho cũ chưa xếp" in n for n in data["notes"])
+    assert any("ngăn hoặc kho cũ chưa xếp" in n for n in data["notes"])
     #  plan 261216 (rút gọn kho con theo Loại mã): KB06 thêm cột *Loại mã* ngay sau *Tên hàng*
     assert [c["key"] for c in data["columns"]][:7] == ["warehouse_name", "product_code", "product_name", "item_role_label",
                                                        "unit_name", "brand_name", "min_qty"]

@@ -8,15 +8,22 @@ Dạng trả:
 
 - ô số: `{key, label, value, kind (money · int · days), hint?, tone? (warning), filter? {ô lọc: giá trị}}`;
 - hình: `{kind, title, unit (money · count), filter_key?}` cộng
-  - `stack_100`: `parts [{key, label, value}]`, bấm một phần đặt ô lọc `filter_key` bằng `key`;
-  - `bar_h`: `series [{key, label}]`, `items [{key, label, site_id?, values {series: số}}]`, bấm một đoạn đặt `filter_key` bằng
-    khóa dãy;
-  - `waterfall`: `parts [{key, label, value, total}]`, phần `total` đứng từ 0, phần khác cộng trừ nối tiếp.
+  - `stack_100`: `parts [{key, label, value, hint?}]`, bấm một phần đặt ô lọc `filter_key` bằng `key`;
+  - `bar_h`: `series [{key, label}]`, `items [{key, label, site_id?, values {series: số}}]` xếp tổng lớn tới nhỏ, tối đa
+    `MAX_BARS` thanh, còn lại gom một thanh *Khác*; bấm một đoạn đặt `filter_key` bằng khóa dãy;
+  - `columns`: `series [{key, label}]`, `points [{start, end, <dãy>: số}]`, `bucket` (day · week · month): cột đôi theo thời gian.
+
+Luật hình (soát Báo cáo kho 21/12/2026): chỉ vẽ khi hình cho thấy điều ô số chưa cho thấy; không thác nước, không cột lơ lửng.
 """
 from dataclasses import replace
+from datetime import date, timedelta
 from decimal import Decimal
 
 ZERO = Decimal(0)
+MAX_BARS = 10
+#  Kỳ tới 14 ngày vẽ theo ngày, tới 92 ngày theo tuần, dài hơn theo tháng (kỳ một tuần vẫn ra bảy cột, không một cột).
+DAY_BUCKET_MAX_DAYS = 14
+WEEK_BUCKET_MAX_DAYS = 92
 
 
 def _num(value) -> Decimal:
@@ -39,6 +46,49 @@ def tile(key: str, label: str, value, kind: str = "int", *, hint: str | None = N
     return out
 
 
+def _top_items(items: list[dict], series: list[str]) -> list[dict]:
+    """Thanh ngang: xếp tổng lớn tới nhỏ, giữ `MAX_BARS - 1` thanh đầu, phần còn lại gom một thanh *Khác* (không mở được kho)."""
+    ranked = sorted(items, key=lambda i: sum((_num(i["values"].get(k)) for k in series), ZERO), reverse=True)
+    if len(ranked) <= MAX_BARS:
+        return ranked
+    head, rest = ranked[:MAX_BARS - 1], ranked[MAX_BARS - 1:]
+    other = {"key": "_other", "label": f"Khác ({len(rest)} kho)", "site_id": None,
+             "values": {k: sum((_num(i["values"].get(k)) for i in rest), ZERO) for k in series}}
+    return [*head, other]
+
+
+def _buckets(start: date, end: date) -> tuple[str, list[tuple[date, date]]]:
+    """Chia kỳ thành các khoảng liền nhau (ngày, tuần bảy ngày tính từ ngày đầu kỳ, hoặc tháng), cắt theo kỳ."""
+    days = (end - start).days + 1
+    if days <= DAY_BUCKET_MAX_DAYS:
+        return "day", [(start + timedelta(i), start + timedelta(i)) for i in range(days)]
+    if days <= WEEK_BUCKET_MAX_DAYS:
+        return "week", [(start + timedelta(i), min(start + timedelta(i + 6), end)) for i in range(0, days, 7)]
+    out, cursor = [], start
+    while cursor <= end:
+        next_month = (cursor.replace(day=1) + timedelta(days=32)).replace(day=1)
+        out.append((cursor, min(next_month - timedelta(days=1), end)))
+        cursor = next_month
+    return "month", out
+
+
+def _age_hints(ctx) -> dict[str, str]:
+    """Mốc ngày của từng nhóm tuổi tồn, ghi ở chú giải (A1 21/12/2026)."""
+    from app.core import app_settings
+    from app.core.vn_time import vn_today
+
+    slow = int(app_settings.get("stock_age_slow_days") or 90)
+    dead = int(app_settings.get("stock_age_dead_days") or 180)
+    today = vn_today()
+
+    def day(n: int) -> str:
+        return (today - timedelta(days=n)).strftime("%d/%m/%Y")
+
+    return {"moving": f"nhập hoặc xuất dưới {slow} ngày (sau {day(slow)})",
+            "slow": f"lần cuối {slow} tới dưới {dead} ngày (từ {day(dead - 1)} tới {day(slow)})",
+            "dead": f"không nhập, xuất từ {dead} ngày (từ {day(dead)} trở về trước)"}
+
+
 def _aging(ctx, result):
     from .report_service import AGE_GROUPS, build_aging
 
@@ -52,16 +102,19 @@ def _aging(ctx, result):
              tile("storage_cost", "Chi phí lưu kho ước tính", _sum(rows, "storage_cost"), "money"),
              tile("dead", "Dòng không động", dead, tone="warning" if dead else None, filter={"age_group": "dead"})]
     money = ctx.can_value
+    hints = _age_hints(ctx)
     parts = []
     for key, label in AGE_GROUPS:
         group = [r for r in every if key_of.get(r["age_group"]) == key]
-        parts.append({"key": key, "label": label, "value": _sum(group, "value") if money else len(group)})
+        parts.append({"key": key, "label": label, "value": _sum(group, "value") if money else len(group), "hint": hints[key]})
     chart = {"kind": "stack_100", "title": "Giá trị tồn theo tuổi" if money else "Số dòng tồn theo tuổi",
              "unit": "money" if money else "count", "filter_key": "age_group", "parts": parts}
     return tiles, chart
 
 
 def _movement(ctx, result):
+    from .report_service import _date_range, movement_flow_by_date
+
     rows = result.rows
     tiles = [tile("codes", "Số mã có số trong kỳ", len({r["product_code"] for r in rows}))]
     if not ctx.can_value:
@@ -74,14 +127,21 @@ def _movement(ctx, result):
     outflow, closing = value("out_production", "out_other"), value("closing")
     tiles += [tile("opening", "Đầu kỳ", opening, "money"), tile("in", "Nhập", inflow, "money"),
               tile("out", "Xuất", outflow, "money"), tile("closing", "Cuối kỳ", closing, "money")]
-    parts = [{"key": "opening", "label": "Đầu kỳ", "value": opening, "total": True},
-             {"key": "in", "label": "Nhập", "value": inflow, "total": False},
-             {"key": "out", "label": "Xuất", "value": -outflow, "total": False},
-             {"key": "transfer", "label": "Chuyển đến trừ chuyển đi", "value": value("transfer_in") - value("transfer_out"),
-              "total": False},
-             {"key": "adjust", "label": "Điều chỉnh", "value": value("adjust"), "total": False},
-             {"key": "closing", "label": "Cuối kỳ", "value": closing, "total": True}]
-    return tiles, {"kind": "waterfall", "title": "Giá trị từ đầu kỳ tới cuối kỳ", "unit": "money", "parts": parts}
+    #  Thác nước cũ (đầu kỳ, nhập, xuất, chuyển, điều chỉnh, cuối kỳ) chỉ nhắc lại bốn ô số và khó đọc (chủ dự án chê 21/12):
+    #  thay bằng cột đôi Nhập / Xuất theo thời gian trong kỳ.
+    flow = movement_flow_by_date(ctx)
+    if not any(a or b for a, b in flow.values()):
+        return tiles, None
+    start, end = _date_range(ctx)
+    bucket, spans = _buckets(start, end)
+    points = []
+    for first, last in spans:
+        inside = [pair for day, pair in flow.items() if first <= day <= last]
+        points.append({"start": first.isoformat(), "end": last.isoformat(),
+                       "in": sum((a for a, _ in inside), ZERO), "out": sum((b for _, b in inside), ZERO)})
+    unit_word = {"day": "ngày", "week": "tuần", "month": "tháng"}[bucket]
+    return tiles, {"kind": "columns", "title": f"Giá trị nhập và xuất theo {unit_word}", "unit": "money", "bucket": bucket,
+                   "series": [{"key": "in", "label": "Nhập"}, {"key": "out", "label": "Xuất"}], "points": points}
 
 
 def _stock_value(ctx, result):
@@ -91,14 +151,18 @@ def _stock_value(ctx, result):
         return [], None
     *sites, total = result.rows
     tiles = [tile("book", "Tổng sổ sách", total["book_value"], "money"),
+             tile("usable", "Dùng được", total["usable_value"], "money"),
+             tile("pending", "Chờ kiểm", total["pending_value"], "money"),
              tile("defect", "Lỗi", total["defect_value"], "money"),
              tile("scrap", "Chờ hủy", total["scrap_value"], "money", hint="còn trong sổ sách, chờ phiếu xuất hủy")]
     items = [{"key": str(r["site_id"] or r["site_name"]), "label": r["site_name"], "site_id": r["site_id"],
               "values": {p: _num(r[f"{p}_value"]) for p, _ in _VALUE_PARTS}}
              for r in sites if r["book_value"] not in (None, "") and _num(r["book_value"]) != 0]
     chart = {"kind": "bar_h", "title": "Giá trị tồn theo kho vật lý", "unit": "money",
-             "series": [{"key": p, "label": label} for p, label in _VALUE_PARTS], "items": items}
-    return tiles, chart
+             "series": [{"key": p, "label": label} for p, label in _VALUE_PARTS],
+             "items": _top_items(items, [p for p, _ in _VALUE_PARTS])}
+    #  Một kho vật lý thì hình chỉ nhắc lại các ô số: bỏ hình.
+    return tiles, chart if len(items) >= 2 else None
 
 
 def _defect_scrap(ctx, result):
@@ -120,8 +184,10 @@ def _defect_scrap(ctx, result):
         item["values"][key_of[r["kind_label"]]] += _num(r.get("value")) if money else 1
     chart = {"kind": "bar_h", "title": "Giá trị lỗi và chờ hủy theo kho" if money else "Số dòng lỗi và chờ hủy theo kho",
              "unit": "money" if money else "count", "filter_key": "sub_kind",
-             "series": [{"key": key, "label": label} for key, label in DEFECT_SCRAP_KINDS], "items": list(items.values())}
-    return tiles, chart if items else None
+             "series": [{"key": key, "label": label} for key, label in DEFECT_SCRAP_KINDS],
+             "items": _top_items(list(items.values()), [key for key, _ in DEFECT_SCRAP_KINDS])}
+    #  Một kho thì hình chỉ nhắc lại hai ô số: bỏ hình.
+    return tiles, chart if len(items) >= 2 else None
 
 
 def _reorder(ctx, result):

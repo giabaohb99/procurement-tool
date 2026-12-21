@@ -121,8 +121,8 @@ export interface StockReportChartPart {
   key: string
   label: string
   value: number | string
-  /** Thác: phần đứng từ 0 (đầu kỳ, cuối kỳ). */
-  total?: boolean
+  /** Chú giải phụ của phần (KB07: mốc ngày của nhóm tuổi tồn). */
+  hint?: string
 }
 
 export interface StockReportChartItem {
@@ -139,14 +139,16 @@ export interface StockReportChartPoint {
 }
 
 /**
- * Một hình: `stack_100` (một thanh chia phần, `parts`), `bar_h` (thanh ngang theo kho, `series` + `items`), `waterfall` (thác,
- * `parts`), `columns` (cột theo tuần, `series` + `points`, chỉ ở trang tổng quan). `filter_key` có thì bấm phần / đoạn là đặt ô
- * lọc đó bằng khóa phần / khóa dãy.
+ * Một hình: `stack_100` (một thanh chia phần, `parts`), `bar_h` (thanh ngang theo kho xếp lớn tới nhỏ, `series` + `items`),
+ * `columns` (cột đôi theo thời gian, `series` + `points`, `bucket` ngày / tuần / tháng; trang tổng quan và KB03). `filter_key` có
+ * thì bấm phần / đoạn là đặt ô lọc đó bằng khóa phần / khóa dãy. Không còn thác nước (soát Báo cáo kho 21/12/2026).
  */
 export interface StockReportChart {
-  kind: 'stack_100' | 'bar_h' | 'waterfall' | 'columns'
+  kind: 'stack_100' | 'bar_h' | 'columns'
   title: string
   unit: 'money' | 'count'
+  /** Hình `columns`: mỗi cột là một ngày, một tuần hay một tháng (thiếu là tuần, như trang tổng quan). */
+  bucket?: 'day' | 'week' | 'month'
   filter_key?: string
   hint?: string
   parts?: StockReportChartPart[]
