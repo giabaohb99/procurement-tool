@@ -61,6 +61,25 @@ Luật biểu đồ áp cho cả 11 mẫu (A1 chốt 21/12):
 | Cụm | Nội dung | Trạng thái |
 |---|---|---|
 | 1 | C1 đến C6, ẩn dòng đi ngang KB03 | Đã sửa |
-| 2 | Biểu đồ KB03, KB15, KB16, KB07 theo luật mục 1; đổi từ *ngăn*, *Tình trạng hàng* theo danh sách Agent 5 | Đã sửa; tắt hiệu ứng chạy thanh (khung nền, ảnh chụp không chờ hết hiệu ứng nên thanh ngắn, mất nhãn tổng); chờ chụp ảnh trên dev |
+| 2 | Biểu đồ KB03, KB15, KB16, KB07 theo luật mục 1; đổi từ *ngăn*, *Tình trạng hàng* theo danh sách Agent 5 | Đã sửa; tắt hiệu ứng chạy thanh (khung nền, ảnh chụp không chờ hết hiệu ứng nên thanh ngắn, mất nhãn tổng). Ảnh dev mục 6 |
 | 3 | Bộ lọc thêm theo cột 3 của mục 3, KB16 tính đến ngày | Đã sửa. KB16 *Tính đến ngày*: giá trị hôm nay trừ biến động có ngày phiếu sau ngày chọn, một truy vấn sổ kho; bài kiểm chọn ngày trước và sau một phiếu lùi ngày. KB13 ô kho đổi nhãn *Kho vật lý hoặc Kho tổng* |
 | 4 | Excel mục 4 | Đã sửa; mở tệp thật trên dev 21/12: KB03, KB14 đúng, KB16 cộng hai lần dòng Kho tổng đã vá |
+
+## 6. Ảnh trên dev sau cụm 2 và 3
+
+Chụp 21/12/2026 trên deverp bản 42d5212e6, kỳ mặc định 01/12 đến 21/12/2026, khung 1440 và 1024; chỉ cắt phần nội dung (bỏ thanh đầu
+trang có tên tài khoản). KB15 không có hình: dev chỉ một kho có hàng lỗi, đúng luật chỉ vẽ khi từ hai kho.
+
+| Mẫu | 1440 | 1024 | Nhận xét |
+|---|---|---|---|
+| KB03 | [kb03-1440](../du-lieu/261221-soat-bao-cao-kho/kb03-1440.png) | [kb03-1024](../du-lieu/261221-soat-bao-cao-kho/kb03-1024.png) | Cột Nhập, Xuất theo tuần đọc được. Ô Xuất 12,5 tr đ lệch chú giải 12,9 tr đ: do N15, đã sửa |
+| KB07 | [kb07-1440](../du-lieu/261221-soat-bao-cao-kho/kb07-1440.png) | [kb07-1024](../du-lieu/261221-soat-bao-cao-kho/kb07-1024.png) | Thanh chia ba nhóm tuổi kèm mốc ngày; dev toàn hàng mới nên 100% Đang luân chuyển |
+| KB16 | [kb16-1440](../du-lieu/261221-soat-bao-cao-kho/kb16-1440.png) | [kb16-1024](../du-lieu/261221-soat-bao-cao-kho/kb16-1024.png) | Thanh đủ dài. Thiếu nhãn tổng cuối thanh: nhãn gắn vào dãy Chờ hủy, mà dãy này bằng 0 ở mọi kho; đã sửa (nhãn gắn vào phần cuối khác 0) |
+
+Lỗi thêm từ kịch bản demo (A1 giao 21/12):
+
+- N15: KB03 ẩn dòng Đang vận chuyển của chuyến hai bước có hao hụt (đầu, cuối bằng 0), nên 20 thùng hao hụt không ở cột nào, ô
+  Xuất lệch biểu đồ. Sửa: chỉ ẩn dòng mà ngoài chuyển đến / chuyển đi mọi phần bằng 0; hao hụt hiện ở *Xuất khác* và *Trong đó
+  hao hụt*. Có bài kiểm gửi 1.000, nhận 980, hao hụt 20.
+- N16: trang tổng quan ở 1024 mất thanh của hai biểu đồ ngang: ba thẻ một hàng còn khoảng 245px, cột tên giữ cứng 150px. Sửa: ba
+  thẻ một hàng chỉ từ 1280 (768 tới 1279 là hai thẻ), cột tên co theo tên dài nhất (56 đến 150px).
