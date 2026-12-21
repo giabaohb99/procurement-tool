@@ -106,8 +106,12 @@ Thủ kho **không thấy giá**, **không hủy được phiếu đã xác nh�
 ### A7. Ngăn đi, ngăn đến của loại nhập xuất
 
 - **Ai làm:** quản lý kho, quản trị, ở **Kho › Thiết lập › Loại nhập xuất**.
-- Mỗi loại có **Ngăn đi** và **Ngăn đến**; để trống thì người lập chọn ở ô **Lấy từ** (hoặc kho đến). Loại có nhãn **Hệ thống** khóa
-  ngăn. Đổi ngăn chỉ áp cho phiếu lưu sau. Chi tiết: [09 mục 16](09-huong-dan-su-dung-kho.md).
+- Cột **Hàng đi thế nào** ghi ngăn đi → ngăn đến; ô trống ghi *Người lập chọn* (người lập chọn ở ô **Lấy từ**), *Kho đến người
+  lập chọn*, *Vào từ ngoài*, *Theo tình trạng dòng* hoặc *Ra khỏi kho*. Lọc theo **Loại phiếu**, **Trạng thái**, **Đổi ngăn**.
+- Bấm dòng mở hộp chi tiết. Loại không có nhãn **Hệ thống**: sửa **Tên** (không trùng), **Mô tả**, **Ngăn đi**, **Ngăn đến** rồi
+  **Lưu**; câu ví dụ trong hộp đổi theo ngăn đang chọn. **Ngừng dùng** ẩn loại khỏi ô chọn khi lập phiếu (phiếu cũ giữ nguyên),
+  **Dùng lại** để mở lại; không xóa hẳn. Loại **Hệ thống** chỉ xem hết.
+- Đổi ngăn chỉ áp cho phiếu lưu sau. Chi tiết: [09 mục 16](09-huong-dan-su-dung-kho.md).
 
 ---
 
@@ -351,7 +355,8 @@ KB13 Sổ tổng theo kho tổng. Giải thích từng báo cáo: [bài 07 mục
 | Duyệt phiếu | Phiếu kho › phiếu (từ chuông) | Duyệt (không hỏi lại) / Từ chối | Người được khai trong luồng |
 | In phiếu | Phiếu kho › phiếu | In phiếu | Mọi người có quyền in |
 | Đặt mức tối thiểu | (chưa có trên màn) | Gửi danh sách cho quản trị nạp | Quản trị |
-| Sửa ngăn của loại nhập xuất | Loại nhập xuất | Bấm dòng → Ngăn đi / Ngăn đến → Lưu | Quản lý kho, quản trị |
+| Sửa tên, ngăn của loại nhập xuất | Loại nhập xuất | Bấm dòng → Tên / Mô tả / Ngăn đi / Ngăn đến → Lưu | Quản lý kho, quản trị |
+| Ngừng dùng một loại | Loại nhập xuất | Bấm dòng → Ngừng dùng (Dùng lại để mở lại) | Quản lý kho, quản trị |
 | Thêm kho | Danh mục kho | Thêm kho | Quản lý kho, quản trị |
 | Thêm ngăn Lỗi / Chờ hủy / Giữ hộ | Danh mục kho › kho | Sửa ngăn riêng | Quản lý kho, quản trị |
 | Điền mã Misa | Danh mục kho › kho | Sửa kho | Kế toán, quản lý kho |

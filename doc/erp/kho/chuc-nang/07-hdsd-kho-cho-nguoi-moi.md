@@ -161,8 +161,10 @@ khối **Tóm tắt** mở sẵn, thanh lọc, bảng và nút **Xuất Excel**.
 - **Sửa ngăn riêng:** mở kho → **Sửa ngăn riêng**: bật, tắt, đổi tên ngăn Lỗi, Chờ hủy, Giữ hộ. Ngăn còn hàng thì không tắt được.
 - **Mã kho kế toán:** mở kho → **Sửa kho**, ô **Mã kho kế toán (Misa)**.
 - **Giao thủ kho:** gán vai *Kho sản xuất — Thủ kho*, rồi mở kho bấm **Gán thủ kho**. Xem [bài 05](05-hdsd-vai-thu-kho.md).
-- **Loại nhập xuất:** màn **Loại nhập xuất** sửa ngăn đi, ngăn đến của loại không có nhãn *Hệ thống*; đổi ngăn chỉ áp cho phiếu lưu
-  sau.
+- **Loại nhập xuất:** cột **Hàng đi thế nào** cho biết ngăn đi → ngăn đến (ví dụ *Chờ kiểm → Dùng được*). Bấm dòng mở hộp chi
+  tiết: loại không có nhãn *Hệ thống* sửa được **Tên**, **Mô tả**, **Ngăn đi**, **Ngăn đến** (có câu ví dụ đổi theo ngăn đang
+  chọn), bấm **Ngừng dùng** / **Dùng lại** (không xóa; loại ngừng dùng ẩn khỏi ô chọn khi lập phiếu, phiếu đã lập giữ nguyên).
+  Đổi ngăn chỉ áp cho phiếu lưu sau. Loại *Hệ thống* chỉ xem.
 - **Mức tối thiểu:** màn **chưa có ô đặt**; quản trị nạp từ tệp. Cần đặt hay đổi thì gửi danh sách mã, kho, mức cho quản trị.
 
 ## 10. Câu hay hỏi

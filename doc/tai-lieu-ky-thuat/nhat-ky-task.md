@@ -126,11 +126,11 @@ Hướng dẫn sử dụng phân hệ Kho được viết thành một thẻ tr�
 
 **Tài liệu:** thêm tài liệu song song 09 (sinh từ seed nên khớp từng chữ); hướng dẫn 07 và 08 nâng bản 0.2 theo màn mới; thêm dòng ở mục lục tài liệu chức năng, README và README phân hệ Kho.
 
-**Phát hiện:** màn chưa có ô đặt mức tối thiểu (chỉ hiển thị, quản trị nạp từ tệp); bài ghi đúng hiện trạng. Bài Loại nhập xuất viết theo màn hiện tại, sẽ viết lại khi màn Loại nhập xuất bản mới của Agent 4 lên.
+**Phát hiện:** màn chưa có ô đặt mức tối thiểu (chỉ hiển thị, quản trị nạp từ tệp); bài ghi đúng hiện trạng. Bài Loại nhập xuất viết lại theo màn bản mới của Agent 4 (commit `3c4fe1410`, lên dev `cc13022db`): cột Hàng đi thế nào, câu ví dụ trong hộp chi tiết đổi theo ngăn, sửa tên và mô tả, nút Ngừng dùng / Dùng lại, loại Hệ thống chỉ xem; 07 mục 9 và 08 mục A7 sửa theo.
 
 Mã nguồn: `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/07-hdsd-kho-cho-nguoi-moi.md`, `08-cach-thuc-hien-tong-hop.md`, `09-huong-dan-su-dung-kho.md`, `doc/erp/kho/README.md`, `doc/tai-lieu-chuc-nang/00-muc-luc.md`, `README.md`
 Kiểm: seed chạy hai lần ở local (18 bài, lần hai xóa cây cũ dựng lại), `kiem_tai_lieu.py` 0 lỗi mới.
-Commit: (điền khi đẩy)
+Commit: `89ac010f5` (đợt đầu), đợt hai viết lại bài Loại nhập xuất (mã ghi ở tin báo A1)
 Deploy: chưa chạy seed trên dev; A1 dựng dev rồi chạy seed và nạp lại chỉ mục Trợ lý AI.
 
 ## bao-CR-810-ghi-chu-phat-hanh-2340 | Kho: soạn ghi chú phát hành 2.34.0 cho đợt đưa Kho lên prod

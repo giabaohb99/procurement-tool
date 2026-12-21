@@ -674,32 +674,70 @@ TREE["children"].extend([
 <p><strong>Màn chưa có ô để đặt hay sửa mức.</strong> Mức do quản trị nạp từ tệp; cần đặt mới hay đổi thì gửi danh sách (mã, kho, mức, lượng đặt tối thiểu) cho quản trị hệ thống. Mã chưa có mức thì ghi <em>Chưa đặt mức</em>. Mức chung cho mọi thương hiệu ghi kèm <em>(mức chung)</em>.</p>
 {BACK}""",
     },
-    #  Bài Loại nhập xuất: bản theo màn dev c65473e1a. Agent 4 đang đổi màn (cột Hàng đi thế nào, Ngừng dùng / Dùng lại, sửa
-    #  tên) — viết lại khi A1 báo đã đẩy.
+    #  Bài Loại nhập xuất: theo màn mới của Agent 4 (3c4fe1410, lên dev cc13022db): cột Hàng đi thế nào, câu ví dụ trong hộp,
+    #  Ngừng dùng / Dùng lại, sửa tên + mô tả. Nhãn lấy từ stock-reason-list-page.tsx, stock-reason-dialog.tsx, stock-reason-bins.ts.
     {
         "title": LOAI,
         "icon": "list-tree",
-        "summary": "Danh sách loại nhập xuất, cột Ngăn đi / Ngăn đến, nhãn Hệ thống, sửa ngăn của loại, đổi ngăn chỉ áp cho phiếu lưu sau",
+        "summary": "Cột Hàng đi thế nào, lọc, hộp chi tiết có câu ví dụ, sửa tên / mô tả / ngăn, Ngừng dùng và Dùng lại, loại Hệ thống chỉ xem",
         "content": f"""<h2>Màn này dùng để làm gì</h2>
-<p>Mỗi <strong>loại nhập xuất</strong> (lý do của phiếu) quyết định phiếu lấy hàng ở ngăn nào và đưa vào ngăn nào của cùng kho vật lý. Màn ở <strong>Kho ▸ Thiết lập ▸ Loại nhập xuất</strong>, dành cho quản lý kho, quản trị.</p>
+<p>Mỗi <strong>loại nhập xuất</strong> (lý do của phiếu, ví dụ <em>Xuất mẫu thử</em>, <em>Kiểm đạt</em>) quyết định phiếu lấy hàng ở ngăn nào và đưa vào ngăn nào của cùng kho vật lý. Màn ở <strong>Kho ▸ Thiết lập ▸ Loại nhập xuất</strong>. Ai cũng xem được danh sách; người có quyền sửa kho (quản lý kho, quản trị) mới sửa được.</p>
+<p>Màn không có nút thêm loại mới và không xóa loại. Loại không dùng nữa thì bấm <strong>Ngừng dùng</strong>.</p>
 
 <h2>Đọc danh sách</h2>
+<table>
+<thead><tr><th>Cột</th><th>Ý nghĩa</th></tr></thead>
+<tbody>
+<tr><td><strong>Mã</strong></td><td>Mã loại, ví dụ XUAT_MAU</td></tr>
+<tr><td><strong>Tên</strong></td><td>Tên hiện ở ô chọn khi lập phiếu. Nhãn <strong>Hệ thống</strong> cạnh tên: loại máy dựa vào (phiếu nhận hàng theo đơn mua, in phiếu, báo cáo), chỉ xem</td></tr>
+<tr><td><strong>Loại phiếu</strong></td><td>Nhập, xuất, chuyển hay điều chỉnh</td></tr>
+<tr><td><strong>Hàng đi thế nào</strong></td><td>Ngăn đi → ngăn đến trên một dòng, cùng màu nhãn ngăn ở Danh mục kho</td></tr>
+<tr><td><strong>Trạng thái</strong></td><td><em>Đang dùng</em> (xanh) hoặc <em>Ngừng dùng</em> (xám)</td></tr>
+</tbody>
+</table>
+<p>Đọc cột <strong>Hàng đi thế nào</strong> như sau:</p>
 <ul>
-<li>Cột: mã, <strong>Tên</strong>, <strong>Loại phiếu</strong>, <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong>, <strong>Trạng thái</strong> (<em>Đang dùng</em> / <em>Ngừng dùng</em>).</li>
-<li>Ngăn đi để trống ghi <em>Người lập chọn</em> (người lập chọn ở ô Lấy từ) hoặc <em>Vào từ ngoài</em> (loại nhập). Ngăn đến để trống ghi <em>Kho đến người lập chọn</em> (chuyển sang kho khác), <em>Theo tình trạng dòng</em> (loại nhập) hoặc <em>Ra khỏi kho</em> (loại xuất).</li>
-<li>Nhãn <strong>Hệ thống</strong> cạnh tên: loại máy dựa vào (in phiếu, báo cáo, đồng bộ đơn mua hàng, phiếu máy sinh), ngăn chỉ xem.</li>
-<li>Lọc: ô tìm mã, tên; <strong>Loại phiếu</strong>; <strong>Trạng thái</strong>; <strong>Đổi ngăn</strong> (<em>Hệ thống (khóa ngăn)</em> / <em>Sửa được ngăn</em>).</li>
+<li><em>Chờ kiểm → Dùng được</em>: phiếu loại này trừ ở ngăn Chờ kiểm, cộng vào ngăn Dùng được của cùng kho (loại <em>Kiểm đạt</em>).</li>
+<li><em>Chờ hủy → Ra khỏi kho</em>: lấy ở ngăn Chờ hủy rồi hàng ra khỏi kho (loại <em>Xuất hủy</em>).</li>
+<li><em>Vào từ ngoài → Theo tình trạng dòng</em>: loại nhập; hàng vào ngăn theo tình trạng từng dòng của phiếu.</li>
+<li><em>Người lập chọn</em>: loại không cố định ngăn đi; người lập chọn ở ô <strong>Lấy từ</strong> của phiếu.</li>
+<li><em>Kho đến người lập chọn</em>: loại chuyển sang kho khác; người lập chọn kho đến trên phiếu.</li>
 </ul>
 
-<h2>Sửa ngăn của một loại</h2>
+<h2>Tìm và lọc</h2>
+<ul>
+<li>Ô <strong>Tìm mã, tên loại…</strong>.</li>
+<li><strong>Loại phiếu</strong>: Tất cả, hoặc một loại phiếu.</li>
+<li><strong>Trạng thái</strong>: <em>Đang dùng</em> / <em>Ngừng dùng</em>.</li>
+<li><strong>Đổi ngăn</strong>: <em>Hệ thống (khóa ngăn)</em> / <em>Sửa được ngăn</em>.</li>
+</ul>
+<p>Cuối thanh lọc ghi số loại đang hiện, ví dụ <em>38 loại</em>. Trên điện thoại, ba ô lọc gom vào nút lọc cạnh ô tìm.</p>
+
+<h2>Xem chi tiết một loại</h2>
+<p>Bấm dòng để mở hộp <strong>Loại nhập xuất</strong> kèm mã. Hộp có đủ: mã, tên, loại phiếu, nhóm báo cáo, <strong>Tính hao hụt</strong>, <strong>Nhập giá 0</strong>, <strong>Cần chứng từ gốc</strong>, <strong>Nạp sẵn</strong>, <strong>Thứ tự</strong>, <strong>Mô tả</strong>, <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong>.</p>
+<p>Dưới hai ô ngăn có một <strong>câu ví dụ</strong> đổi ngay khi chọn ngăn khác, để biết trước phiếu sẽ trừ, cộng ở đâu. Ví dụ loại xuất có Ngăn đi = Lỗi: hộp ghi <em>lập phiếu 10 chai ở kho … thì trừ 10 ở ngăn Lỗi, 10 chai ra khỏi kho</em>. Đổi Ngăn đi về trống thì câu đổi thành <em>trừ 10 ở ngăn người lập chọn (chưa chọn là Dùng được)</em>.</p>
+
+<h2>Sửa tên, mô tả, ngăn</h2>
+<p>Chỉ loại <strong>không</strong> mang nhãn Hệ thống, và chỉ người có quyền sửa kho.</p>
 <ol>
-<li>Bấm dòng loại cần sửa. Hộp hiện mô tả, loại phiếu, nhóm báo cáo và các cờ của loại.</li>
-<li>Chọn <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong>. Chỉ loại phiếu chuyển mới có ngăn đến; loại phiếu nhập không có ngăn đi; hai ngăn không được trùng nhau.</li>
-<li>Bấm <strong>Lưu</strong>.</li>
+<li>Bấm dòng loại cần sửa.</li>
+<li>Sửa <strong>Tên</strong> (bắt buộc, tối đa 100 ký tự, không trùng tên loại khác) và <strong>Mô tả</strong> (tối đa 255 ký tự) nếu cần.</li>
+<li>Chọn <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong>. Chọn <em>Người lập chọn</em> để bỏ cố định ngăn đi. Luật: loại phiếu nhập không có ngăn đi; chỉ loại phiếu chuyển mới có ngăn đến; hai ngăn không được trùng nhau.</li>
+<li>Đọc lại câu ví dụ, rồi bấm <strong>Lưu</strong>. Nút Lưu chỉ sáng khi có thay đổi.</li>
 </ol>
-<p>Ví dụ: muốn <em>Xuất khác</em> luôn lấy từ ngăn Lỗi thì đặt Ngăn đi = Lỗi; từ đó ô Lấy từ của phiếu loại này thành chỉ xem.</p>
-<p><strong>Đổi ngăn chỉ áp cho lần lưu phiếu sau</strong>; phiếu đã lưu giữ nguyên ngăn cũ. Loại có nhãn Hệ thống không đổi ngăn ở đây; cần đổi thì báo quản trị hệ thống.</p>
-<p>Ngăn của từng loại dùng ra sao khi lập phiếu: xem {ref(LAP, "bài lập phiếu")}.</p>
+<p>Ví dụ: muốn <em>Xuất khác</em> luôn lấy từ ngăn Lỗi thì đặt Ngăn đi = Lỗi; từ đó ô Lấy từ của phiếu loại này thành chỉ xem và ghi Lỗi.</p>
+<p><strong>Đổi ngăn chỉ áp cho lần lưu phiếu sau</strong>; phiếu đã lưu giữ nguyên ngăn cũ. Đổi tên thì ô chọn khi lập phiếu hiện tên mới; phiếu cũ vẫn là loại đó.</p>
+
+<h2>Ngừng dùng, Dùng lại</h2>
+<ul>
+<li>Bấm <strong>Ngừng dùng</strong> trong hộp chi tiết: loại không hiện ở ô chọn khi lập phiếu nữa, máy chặn phiếu mới dùng nó. Phiếu đã lập giữ nguyên.</li>
+<li>Không xóa hẳn: lọc <strong>Trạng thái: Ngừng dùng</strong>, mở loại đó, bấm <strong>Dùng lại</strong> là dùng tiếp được.</li>
+<li>Ví dụ: kho không còn cho tặng hàng thì ngừng dùng <em>Nhập cho tặng</em>; người lập phiếu bớt một dòng thừa trong ô chọn.</li>
+</ul>
+
+<h2>Loại có nhãn Hệ thống</h2>
+<p>Hộp ghi <em>Loại hệ thống</em> và chỉ xem: không đổi ngăn, tên, mô tả hay ngừng dùng. Đó là các loại máy gọi đích danh, như <em>Nhập mua</em> (nhận hàng theo đơn mua), <em>Kiểm đạt</em>, <em>Phát hiện lỗi</em>, <em>Xử lý xong</em>, <em>Chuyển kho</em>, <em>Chuyển chờ hủy</em>, <em>Xuất hủy</em>. Cần đổi thì báo quản trị hệ thống.</p>
+<p>Ngăn của từng loại dùng ra sao khi lập phiếu: xem {ref(LAP, "bài lập phiếu")} và {ref(NGAN, "bài chuyển ngăn trong cùng kho")}.</p>
 {BACK}""",
     },
     {

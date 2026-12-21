@@ -5,7 +5,7 @@
 | Bản | 0.1 |
 | Ngày | 21/12/2026 |
 | Người viết | Agent 5 (A1 Điều phối giao) |
-| Trạng thái | Nháp. Seed đã chạy thử ở local (18 bài, chạy hai lần); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn dev c65473e1a, sẽ viết lại khi màn Loại nhập xuất bản mới lên |
+| Trạng thái | Nháp. Seed đã chạy thử ở local (18 bài, chạy hai lần); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
 | CR liên quan | bao-CR-810 |
 
 | Mục | Nội dung |
@@ -625,30 +625,71 @@ Mức tối thiểu của một mã ở một kho (và lượng đặt tối thi
 
 ## 16. Kho — Màn Loại nhập xuất
 
-*Tóm tắt:* Danh sách loại nhập xuất, cột Ngăn đi / Ngăn đến, nhãn Hệ thống, sửa ngăn của loại, đổi ngăn chỉ áp cho phiếu lưu sau
+*Tóm tắt:* Cột Hàng đi thế nào, lọc, hộp chi tiết có câu ví dụ, sửa tên / mô tả / ngăn, Ngừng dùng và Dùng lại, loại Hệ thống chỉ xem
 
 ### Màn này dùng để làm gì
 
-Mỗi **loại nhập xuất** (lý do của phiếu) quyết định phiếu lấy hàng ở ngăn nào và đưa vào ngăn nào của cùng kho vật lý. Màn ở **Kho ▸ Thiết lập ▸ Loại nhập xuất**, dành cho quản lý kho, quản trị.
+Mỗi **loại nhập xuất** (lý do của phiếu, ví dụ *Xuất mẫu thử*, *Kiểm đạt*) quyết định phiếu lấy hàng ở ngăn nào và đưa vào ngăn nào của cùng kho vật lý. Màn ở **Kho ▸ Thiết lập ▸ Loại nhập xuất**. Ai cũng xem được danh sách; người có quyền sửa kho (quản lý kho, quản trị) mới sửa được.
+
+Màn không có nút thêm loại mới và không xóa loại. Loại không dùng nữa thì bấm **Ngừng dùng**.
 
 ### Đọc danh sách
 
-- Cột: mã, **Tên**, **Loại phiếu**, **Ngăn đi**, **Ngăn đến**, **Trạng thái** (*Đang dùng* / *Ngừng dùng*).
-- Ngăn đi để trống ghi *Người lập chọn* (người lập chọn ở ô Lấy từ) hoặc *Vào từ ngoài* (loại nhập). Ngăn đến để trống ghi *Kho đến người lập chọn* (chuyển sang kho khác), *Theo tình trạng dòng* (loại nhập) hoặc *Ra khỏi kho* (loại xuất).
-- Nhãn **Hệ thống** cạnh tên: loại máy dựa vào (in phiếu, báo cáo, đồng bộ đơn mua hàng, phiếu máy sinh), ngăn chỉ xem.
-- Lọc: ô tìm mã, tên; **Loại phiếu**; **Trạng thái**; **Đổi ngăn** (*Hệ thống (khóa ngăn)* / *Sửa được ngăn*).
+| Cột | Ý nghĩa |
+|---|---|
+| **Mã** | Mã loại, ví dụ XUAT_MAU |
+| **Tên** | Tên hiện ở ô chọn khi lập phiếu. Nhãn **Hệ thống** cạnh tên: loại máy dựa vào (phiếu nhận hàng theo đơn mua, in phiếu, báo cáo), chỉ xem |
+| **Loại phiếu** | Nhập, xuất, chuyển hay điều chỉnh |
+| **Hàng đi thế nào** | Ngăn đi → ngăn đến trên một dòng, cùng màu nhãn ngăn ở Danh mục kho |
+| **Trạng thái** | *Đang dùng* (xanh) hoặc *Ngừng dùng* (xám) |
 
-### Sửa ngăn của một loại
+Đọc cột **Hàng đi thế nào** như sau:
 
-1. Bấm dòng loại cần sửa. Hộp hiện mô tả, loại phiếu, nhóm báo cáo và các cờ của loại.
-2. Chọn **Ngăn đi**, **Ngăn đến**. Chỉ loại phiếu chuyển mới có ngăn đến; loại phiếu nhập không có ngăn đi; hai ngăn không được trùng nhau.
-3. Bấm **Lưu**.
+- *Chờ kiểm → Dùng được*: phiếu loại này trừ ở ngăn Chờ kiểm, cộng vào ngăn Dùng được của cùng kho (loại *Kiểm đạt*).
+- *Chờ hủy → Ra khỏi kho*: lấy ở ngăn Chờ hủy rồi hàng ra khỏi kho (loại *Xuất hủy*).
+- *Vào từ ngoài → Theo tình trạng dòng*: loại nhập; hàng vào ngăn theo tình trạng từng dòng của phiếu.
+- *Người lập chọn*: loại không cố định ngăn đi; người lập chọn ở ô **Lấy từ** của phiếu.
+- *Kho đến người lập chọn*: loại chuyển sang kho khác; người lập chọn kho đến trên phiếu.
 
-Ví dụ: muốn *Xuất khác* luôn lấy từ ngăn Lỗi thì đặt Ngăn đi = Lỗi; từ đó ô Lấy từ của phiếu loại này thành chỉ xem.
+### Tìm và lọc
 
-**Đổi ngăn chỉ áp cho lần lưu phiếu sau**; phiếu đã lưu giữ nguyên ngăn cũ. Loại có nhãn Hệ thống không đổi ngăn ở đây; cần đổi thì báo quản trị hệ thống.
+- Ô **Tìm mã, tên loại…**.
+- **Loại phiếu**: Tất cả, hoặc một loại phiếu.
+- **Trạng thái**: *Đang dùng* / *Ngừng dùng*.
+- **Đổi ngăn**: *Hệ thống (khóa ngăn)* / *Sửa được ngăn*.
 
-Ngăn của từng loại dùng ra sao khi lập phiếu: xem bài lập phiếu (mục 4).
+Cuối thanh lọc ghi số loại đang hiện, ví dụ *38 loại*. Trên điện thoại, ba ô lọc gom vào nút lọc cạnh ô tìm.
+
+### Xem chi tiết một loại
+
+Bấm dòng để mở hộp **Loại nhập xuất** kèm mã. Hộp có đủ: mã, tên, loại phiếu, nhóm báo cáo, **Tính hao hụt**, **Nhập giá 0**, **Cần chứng từ gốc**, **Nạp sẵn**, **Thứ tự**, **Mô tả**, **Ngăn đi**, **Ngăn đến**.
+
+Dưới hai ô ngăn có một **câu ví dụ** đổi ngay khi chọn ngăn khác, để biết trước phiếu sẽ trừ, cộng ở đâu. Ví dụ loại xuất có Ngăn đi = Lỗi: hộp ghi *lập phiếu 10 chai ở kho … thì trừ 10 ở ngăn Lỗi, 10 chai ra khỏi kho*. Đổi Ngăn đi về trống thì câu đổi thành *trừ 10 ở ngăn người lập chọn (chưa chọn là Dùng được)*.
+
+### Sửa tên, mô tả, ngăn
+
+Chỉ loại **không** mang nhãn Hệ thống, và chỉ người có quyền sửa kho.
+
+1. Bấm dòng loại cần sửa.
+2. Sửa **Tên** (bắt buộc, tối đa 100 ký tự, không trùng tên loại khác) và **Mô tả** (tối đa 255 ký tự) nếu cần.
+3. Chọn **Ngăn đi**, **Ngăn đến**. Chọn *Người lập chọn* để bỏ cố định ngăn đi. Luật: loại phiếu nhập không có ngăn đi; chỉ loại phiếu chuyển mới có ngăn đến; hai ngăn không được trùng nhau.
+4. Đọc lại câu ví dụ, rồi bấm **Lưu**. Nút Lưu chỉ sáng khi có thay đổi.
+
+Ví dụ: muốn *Xuất khác* luôn lấy từ ngăn Lỗi thì đặt Ngăn đi = Lỗi; từ đó ô Lấy từ của phiếu loại này thành chỉ xem và ghi Lỗi.
+
+**Đổi ngăn chỉ áp cho lần lưu phiếu sau**; phiếu đã lưu giữ nguyên ngăn cũ. Đổi tên thì ô chọn khi lập phiếu hiện tên mới; phiếu cũ vẫn là loại đó.
+
+### Ngừng dùng, Dùng lại
+
+- Bấm **Ngừng dùng** trong hộp chi tiết: loại không hiện ở ô chọn khi lập phiếu nữa, máy chặn phiếu mới dùng nó. Phiếu đã lập giữ nguyên.
+- Không xóa hẳn: lọc **Trạng thái: Ngừng dùng**, mở loại đó, bấm **Dùng lại** là dùng tiếp được.
+- Ví dụ: kho không còn cho tặng hàng thì ngừng dùng *Nhập cho tặng*; người lập phiếu bớt một dòng thừa trong ô chọn.
+
+### Loại có nhãn Hệ thống
+
+Hộp ghi *Loại hệ thống* và chỉ xem: không đổi ngăn, tên, mô tả hay ngừng dùng. Đó là các loại máy gọi đích danh, như *Nhập mua* (nhận hàng theo đơn mua), *Kiểm đạt*, *Phát hiện lỗi*, *Xử lý xong*, *Chuyển kho*, *Chuyển chờ hủy*, *Xuất hủy*. Cần đổi thì báo quản trị hệ thống.
+
+Ngăn của từng loại dùng ra sao khi lập phiếu: xem bài lập phiếu (mục 4) và bài chuyển ngăn trong cùng kho (mục 8).
 
 ## 17. Kho — Lỗi thường gặp và câu hay hỏi
 
