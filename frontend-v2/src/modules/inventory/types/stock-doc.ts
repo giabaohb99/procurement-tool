@@ -373,6 +373,11 @@ export interface StockPostedStock {
 
 export interface StockPreviewResult {
   posted: boolean
+  /**
+   * Chỉ ở kết quả XÁC NHẬN (R3, 8be07b690): đã bấm Đồng ý mà máy vừa chia lại lô theo tồn mới và có cảnh báo mới, phiếu chưa ghi
+   * sổ; bấm Đồng ý lần nữa mới ghi. Cảnh báo thường là false; máy chủ cũ hay xem trước: vắng.
+   */
+  lots_reassigned?: boolean
   errors: StockRuleIssue[]
   warnings: StockRuleIssue[]
   lines: StockPreviewLine[]

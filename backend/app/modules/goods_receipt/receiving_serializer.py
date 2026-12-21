@@ -84,7 +84,9 @@ def _receipt(row: dict, mine: set[int], scope_write: bool, po_writable: bool, la
             "qty": row["qty"], "warehouse_code": row["warehouse_code"],
             "warehouse_name": labels.get(row["warehouse_id"]) or row["warehouse_name"],
             "is_defect": row["is_defect"], "source": mode, "source_label": _RECEIPT_SOURCE_LABELS.get(mode, ""),
-            "kind": row["reason_code"], "created_by_name": row["created_by_name"], "can_cancel": cancellable}
+            "kind": row["reason_code"], "created_by_name": row["created_by_name"], "can_cancel": cancellable,
+            #  Lô của lần nhận (08 mục 5): mỗi dòng phiếu một phần, `line_id` cho hộp *Sửa số nhận* sửa từng lô.
+            "lots": row.get("lots", [])}
 
 
 def _delivery(view: PoView, d, item, plan_of, gap_of, labels: dict[int, str], code_ids: dict[str, int]) -> dict:
@@ -151,7 +153,9 @@ def serialize_detail(db: Session, access, view: PoView) -> dict:
             "id": it.id, "product_id": product.id if product else None, "product_code": it.product_code,
             "product_name": it.product_name, "spec": it.spec, "brand_id": product.brand_id if product else None,
             "brand_name": (brands.get(product.brand_id, "") if product and product.brand_id else NO_BRAND_RECEIPT_LABEL),
-            "unit": it.unit, "warehouse_code": it.warehouse_code, "qty_order": _num(it.qty_order), "qty_received": received,
+            "unit": it.unit, "warehouse_code": it.warehouse_code,
+            "qty_order": _num(it.qty_order), "qty_received": received,
+            "shelf_life_days": product.shelf_life_days if product else None,   # hộp lô tự tính hạn dùng (08 mục 5)
             "qty_remaining": max(_num(it.qty_order) - received, 0.0), "progress_status": it.progress_status,
             "progress_label": PO_PROGRESS_STATUS.label_of(it.progress_status), "is_not_ordered": it.progress_status == PROG_NOT_ORDERED,
             "can_write": not reasons, "write_reasons": reasons, "unit_plan": plan_of(it, it.unit or ""),

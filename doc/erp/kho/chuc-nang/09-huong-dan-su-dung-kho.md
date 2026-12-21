@@ -101,7 +101,7 @@ Trước đây mỗi kho chia ngăn theo nhóm hàng. Đó chỉ là cách gom s
 
 ## 2. Kho — Nhận hàng theo đơn mua hàng (ĐMH)
 
-*Tóm tắt:* Mở đơn, Ghi lần nhận: lần giao, kho nhận, tình trạng hàng, số lượng, ngày nhận, kết quả kiểm; các lỗi hay gặp
+*Tóm tắt:* Mở đơn, Ghi lần nhận: lần giao, kho nhận, tình trạng hàng, số lượng, ngày nhận, lô, kết quả kiểm; các lỗi hay gặp
 
 ### Ai làm, khi nào
 
@@ -131,10 +131,11 @@ Mỗi mã hàng là một thẻ: dòng số **Đặt**, **Đã nhận**, **Còn 
 4. **Tình trạng hàng**: *Dùng được* (mặc định) hoặc *Lỗi* nếu hàng móp, rách. Ô **Vào ngăn** cho biết máy sẽ để hàng vào ngăn nào, chỉ để xem.
 5. **Số lượng** theo đơn vị trên đơn mua hàng và **Ngày nhận** (không được là ngày tương lai).
 6. Đơn vị trên đơn khác đơn vị tồn thì điền **Hệ số quy đổi**. Ví dụ đơn ghi thùng, kho tính chai, 1 thùng = 24 chai: gõ 24, nhận 20 thùng thì sổ kho ghi 480 chai.
-7. **Kết quả kiểm** (tùy chọn): bấm *Đạt*, *Thiếu*, *Lỗi* hoặc ghi ngắn tối đa 20 ký tự.
-8. Bấm **Xác nhận**.
+7. **Lô** (tùy chọn): hàng có số lô, hạn dùng thì bấm **Thêm lô**, điền **Số lô**, **Ngày sản xuất**, **Hạn dùng**, **Số lượng**. Gõ số lô thì máy gợi ý các lô đã có của mã (cùng nhà cung cấp trên đơn); chọn lô cũ thì hai ngày tự điền. Gõ trùng lô cũ mà ngày khác thì dưới dòng ghi *lô … đã có, ngày cũ là …; máy giữ ngày cũ*. Một lần nhận có nhiều lô thì bấm **Thêm lô** lần nữa. Mã đã khai số ngày hạn dùng thì chọn ngày sản xuất là máy tự điền hạn dùng, sửa lại được. Tổng các lô nhỏ hơn số nhận thì hộp ghi *Còn … chưa gán lô*: phần đó máy ghi thành hàng không lô. Ví dụ nhận 40 thùng, lô L01 25 thùng, lô L02 10 thùng: còn 5 thùng không lô. Không cần lô thì bỏ qua bước này. Kho chưa dùng sổ kho thì không có nút **Thêm lô**.
+8. **Kết quả kiểm** (tùy chọn): bấm *Đạt*, *Thiếu*, *Lỗi* hoặc ghi ngắn tối đa 20 ký tự.
+9. Bấm **Xác nhận**.
 
-**Kết quả:** máy lập phiếu nhập đã xác nhận mang giá theo đơn (thủ kho không thấy giá), tồn tăng ngay, đơn mua hàng cập nhật số đã nhận. Thông báo *Đã ghi lần nhận, phiếu PN…*. Bấm số phiếu ở mục **Các lần nhận** để mở phiếu kho.
+**Kết quả:** máy lập phiếu nhập đã xác nhận mang giá theo đơn (thủ kho không thấy giá), tồn tăng ngay, đơn mua hàng cập nhật số đã nhận. Thông báo *Đã ghi lần nhận, phiếu PN…*. Bấm số phiếu ở mục **Các lần nhận** để mở phiếu kho. Lần nhận có lô thì dưới số phiếu liệt kê từng lô kèm ngày sản xuất, hạn dùng và số lượng; phần không lô ghi *Không lô*.
 
 Một lần giao có cả hàng tốt và hàng lỗi: ghi hai lần nhận, một lần *Dùng được*, một lần *Lỗi*. Ví dụ giao 1.000 nhãn, 980 tốt, 20 rách: lần đầu 980 Dùng được, lần hai 20 Lỗi.
 
@@ -168,7 +169,9 @@ Ví dụ đếm được 980 nhưng gõ nhầm 890.
 
 Kết quả: phiếu cũ thành *Đã hủy*, có phiếu nhập mới với số 980. Lý do ghi vào nhật ký lần giao (nút **Nhật ký**).
 
-Phiếu có nhiều dòng hoặc không trỏ lần giao thì máy báo *sửa ở màn phiếu kho*: mở phiếu, hủy rồi lập lại, xem bài sửa sai (mục 10).
+**Lần nhận nhiều lô**: hộp hiện từng lô (ví dụ *Lô L01 · NSX 01/12/2026*, *Không lô*) kèm số đang ghi. Gõ số mới vào đúng lô cần sửa, lô không đổi để nguyên; gõ 0 là bỏ lô đó. Không để mọi lô về 0: muốn bỏ cả lần nhận thì bấm **Hủy lần nhận**. Lần nhận một lô sửa một ô như trên, lô giữ nguyên.
+
+Phiếu có dòng không trỏ cùng một lần giao thì máy báo *sửa ở màn phiếu kho*: mở phiếu, hủy rồi lập lại, xem bài sửa sai (mục 10).
 
 ### Hủy hẳn một lần nhận
 
