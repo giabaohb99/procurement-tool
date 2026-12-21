@@ -114,6 +114,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-seri-may-chu | Seri: máy chủ bước 6–9 (bảng, lưu nháp, xác nhận và hủy, tra seri)
+- status: dang-lam
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần máy chủ của cụm seri theo plan `261221-lo-han-dung-so-seri` bước 6–9 và hợp đồng `hop-dong-api-seri.md`. Đến hết ngày 21/12 chưa viết mã: hợp đồng đã chốt, chưa bước nào làm. Làm từ 22/12 theo thứ tự đẩy cụm 6–7 (hai bảng, enum `StockSerialStatus` 1 Trong kho · 2 Đã ra khỏi kho · 3 Chưa nhập, `serial_nos` lưu nháp ở dòng phiếu và `ReceiptIn`, đường `parse`), cụm 8 (xác nhận, hủy, luật 41, 42), cụm 9 (`/serials`, lịch sử, nạp tồn đầu kỳ cột seri). Điểm điều phối đã chốt (hợp đồng mục 8.3), áp khi viết mã: P1 dòng xuất có seri thì máy không chọn lô theo hạn, lô lấy theo sổ seri, seri nhiều lô thì tách dòng theo lô của seri, seri không lô vào dòng không lô; P2 nhận chuyến nhiều phần thì phần dùng được của lượt nhận đầu mang mọi seri; P3 luật 41 vế *đang ở chỗ khác* chỉ cho phiếu nhập và dòng điều chỉnh tăng; P4 không gửi `serial_nos` thì giữ, gửi `[]` thì xóa; P5 trần 20.000 số mỗi phiếu và mỗi lần nhận, ngoài trần 5.000 mỗi dòng; N1–N7 nhận hết, giữ trạng thái 3 Chưa nhập.
+Mã nguồn: chưa có.
+
+---
+
 ## bao-CR-810-lo-d1-noi-lam-ra | Phiếu nhập tay: lô tạo mới lấy nơi làm ra từ đối tác của phiếu
 - status: xong
 - date: 2026-12-21

@@ -60,3 +60,4 @@ Lô và seri gộp một đợt (08 mục 10, quyết định 7). Cụm lô làm
 | 21/12/2026 | Rà độc lập: *sửa rồi lập trình*. Bản 0.2 sửa theo biên bản |
 | 21/12/2026 | Chủ dự án chốt *mọi mã đều có thể có lô và seri, tùy chọn, chưa ràng buộc*. Bản 0.3: bỏ cờ, bỏ máy đặt lô và máy chọn lô, seri chỉ cảnh báo, gộp một đợt |
 | 21/12/2026 | Chủ dự án chọn A: máy tự chọn lô hạn gần nhất khi xuất (tạm). Bản 0.4; bắt đầu lập trình cụm lô |
+| 21/12/2026 | Cụm lô xong mã và đã đẩy: A, B, C máy chủ; D giao diện (c0d11d925) và sửa rà D1 (d30071892). Cụm seri: hợp đồng API chốt ở [hop-dong-api-seri.md](hop-dong-api-seri.md) (P1–P5, N1–N7 mục 8.3); giao diện phần 1 (Agent 2, 93e1940cd) đã đẩy; **máy chủ bước 6–9 chưa bắt đầu**, chưa áp điểm nào của P1–P5, làm từ 22/12 theo thứ tự cụm 6–7, 8, 9 |
