@@ -289,6 +289,17 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       placeholder: 'Chọn ĐVT',
       searchable: true,
     },
+    //  bao-CR-810 cụm D lô: máy chủ có sẵn `shelf_life_days` (0..36500, null = không tự tính hạn; duoc-CR-809). Ô trống gửi
+    //  `null` để xóa giá trị; không có `nullWhenEmpty` thì ô trống thành 0 (vẫn là "không tính" nhưng mất phân biệt chưa nhập).
+    {
+      name: 'shelf_life_days',
+      label: 'Số ngày hạn dùng',
+      type: 'number',
+      nullWhenEmpty: true,
+      defaultValue: '',
+      placeholder: 'VD: 730',
+      hint: 'Để trống nếu hàng không có hạn. Khi ghi lần nhận, máy tự tính hạn dùng = ngày sản xuất + số ngày này.',
+    },
     //  bao-CR-810 (N1): hai ô ghi vật tư này DÙNG CHO thành phẩm nào, không phải chỗ tạo mã thành phẩm. Vô nghĩa với chính thành
     //  phẩm nên ẩn khi Loại mã là Thành phẩm (giá trị cũ vẫn gửi lên nguyên, chỉ là ẩn hiển thị).
     {

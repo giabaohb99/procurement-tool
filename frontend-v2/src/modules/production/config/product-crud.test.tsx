@@ -1,6 +1,7 @@
 import { cleanup, render as reactRender, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { toApiPayload } from '@/shared/crud/field-values'
 import { ITEM_ROLE, PRODUCT_BIZ_STATUS } from '@/shared/constants/statuses'
 import { PRODUCT_CRUD_CONFIG } from './product-crud'
 import { PRODUCT_P4_P6_TABS } from './product-detail-tabs'
@@ -182,6 +183,22 @@ describe('PRODUCT_CRUD_CONFIG tạo mã và loại mã', () => {
     expect(texts).toContain('Loại mã: Vật tư bao bì')
     expect(texts).toContain('Phân loại hàng: Nhãn Decal')
     expect(texts.some((t) => t.startsWith('Thành phẩm:'))).toBe(false)
+  })
+
+  //  Cụm D lô: máy chủ nhận shelf_life_days 0..36500 hoặc null (xóa). Ô trống phải gửi null, không gửi 0 hay chuỗi rỗng (422).
+  it('sends shelf life days as a number, and null when the box is empty, so it can be cleared', () => {
+    expect(field('shelf_life_days')).toMatchObject({
+      label: 'Số ngày hạn dùng',
+      type: 'number',
+      nullWhenEmpty: true,
+      defaultValue: '',
+    })
+    const shelf = fields.filter((f) => f.name === 'shelf_life_days')
+    expect(toApiPayload(shelf, { shelf_life_days: '730' })).toEqual({ shelf_life_days: 730 })
+    expect(toApiPayload(shelf, { shelf_life_days: '0' })).toEqual({ shelf_life_days: 0 })
+    expect(toApiPayload(shelf, { shelf_life_days: '' })).toEqual({ shelf_life_days: null })
+    expect(toApiPayload(shelf, { shelf_life_days: null })).toEqual({ shelf_life_days: null })
+    expect(field('shelf_life_days')?.hint).toContain('ngày sản xuất')
   })
 
   it('uses the same catalog name on the quick filter and the column', () => {
