@@ -1339,6 +1339,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             routes={shownRoutes}
             lotWarehouseId={header.warehouse_id}
             canSeeStock={can('stock', 'read')}
+            lotSupplierId={header.partner_id}
           />
         </Card>
 
@@ -1410,6 +1411,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         hideMoney={hideMoney}
         lotWarehouseId={header.warehouse_id}
         canSeeStock={can('stock', 'read')}
+            lotSupplierId={header.partner_id}
         routeBySite={routeBySite}
         route={openLineIndex !== null && lines[openLineIndex] ? routes.get(lines[openLineIndex].key) : undefined}
         routing={canRoute}

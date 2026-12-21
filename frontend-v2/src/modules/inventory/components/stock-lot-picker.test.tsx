@@ -40,7 +40,10 @@ beforeEach(() => {
   })
 })
 
-function renderLot(line: StockDocLineDraft, { docType = STOCK_DOC_TYPE_CODE.ISSUE as number, canSeeStock = true, editable = true } = {}) {
+function renderLot(
+  line: StockDocLineDraft,
+  { docType = STOCK_DOC_TYPE_CODE.ISSUE as number, canSeeStock = true, editable = true, supplierId = null as number | null } = {},
+) {
   const update = vi.fn()
   const ctx: StockDocLineFieldContext = {
     layout: getStockDocLineLayout(docType, [line], editable, false),
@@ -54,6 +57,7 @@ function renderLot(line: StockDocLineDraft, { docType = STOCK_DOC_TYPE_CODE.ISSU
     update,
     lotWarehouseId: 5,
     canSeeStock,
+    lotSupplierId: supplierId,
   }
   render(<QueryClientProvider client={new QueryClient()}>{renderStockDocLineField('lot', line, ctx)}</QueryClientProvider>)
   return update
@@ -116,10 +120,34 @@ describe('ô Lô của dòng phiếu (thiết kế lô 08 mục 3.2, 3.3)', () =
     await waitFor(() => expect(update).toHaveBeenCalled())
     expect(apiPost).toHaveBeenCalledWith(
       '/api/stock/lots',
-      { product_id: 3, lot_no: 'N2612-01', mfg_date: null, exp_date: null },
+      { product_id: 3, supplier_id: null, lot_no: 'N2612-01', mfg_date: null, exp_date: null },
       expect.anything(),
     )
     expect(update).toHaveBeenCalledWith({ lot_id: 30, lot_no: 'N2612-01', lot_source: LOT_SOURCE.USER, exp_date: null })
+  })
+
+  it('phiếu nhập có đối tác: gợi ý chỉ lô của nhà cung cấp đó; cùng số lô của nhà cung cấp khác vẫn tạo được lô mới', async () => {
+    const user = userEvent.setup()
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/api/stock/lots'
+          ? [
+              { id: 21, lot_no: 'A2612-07', exp_date: null, supplier_id: 7 },
+              { id: 22, lot_no: 'N2612-01', exp_date: null, supplier_id: 9 },
+              { id: 23, lot_no: 'K0101', exp_date: null, supplier_id: null },
+            ]
+          : { items: [], total: 0 },
+      ),
+    )
+    apiPost.mockResolvedValue({ id: 30, lot_no: 'N2612-01', exp_date: null })
+    renderLot(emptyLine({ ...product, qty: 10 }), { docType: STOCK_DOC_TYPE_CODE.RECEIPT, supplierId: 7 })
+    await user.click(screen.getByRole('button', { name: 'Lô dòng 1' }))
+    await screen.findByRole('option', { name: /A2612-07/ })
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+    await user.type(screen.getByLabelText('Số lô'), 'N2612-01')
+    await user.click(screen.getByRole('button', { name: /Tạo lô N2612-01/ }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalled())
+    expect(apiPost.mock.calls[0][1]).toMatchObject({ product_id: 3, supplier_id: 7, lot_no: 'N2612-01' })
   })
 
   it('dòng theo ĐMH giữ lô của màn nhận hàng: chỉ xem, kèm hạn dùng', () => {

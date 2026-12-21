@@ -113,6 +113,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-lo-d1-noi-lam-ra | Phiếu nhập tay: lô tạo mới lấy nơi làm ra từ đối tác của phiếu
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Agent 4 rà cụm D ghi D1: hộp chọn lô ở dòng phiếu nhập tạo lô không kèm nơi làm ra, nên cùng số lô, cùng nhà cung cấp, một lần nhận qua ĐMH và một lần nhập tay thành hai lô. Nay ô Lô nhận đối tác của phiếu (`lotSupplierId` = `partner_id`): bấm *Tạo lô* gửi `supplier_id`, gợi ý ở dòng nhập chỉ bày lô của nhà cung cấp đó, nên cùng số lô của nhà cung cấp khác vẫn tạo được lô mới. Phiếu không có đối tác giữ như cũ. Bài `it.fails` của Agent 4 đã bỏ dấu.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-lot-picker.tsx`, `stock-doc-line-fields.tsx`, `stock-doc-lines-table.tsx`, `stock-doc-line-dialog.tsx`, `pages/stock-doc-detail-page.tsx`, `hooks/use-stock-lots.ts`, bài `stock-lot-picker.test.tsx`, `stock-lot-picker.review.test.tsx`.
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest inventory 81 tệp, 1092 bài đạt.
+
+---
+
 ## bao-CR-810-lo-g1a | Nhận hàng: gợi ý lô cũ cho mã nhiều lô
 - status: xong
 - date: 2026-12-21

@@ -223,6 +223,8 @@ export interface StockDocLineFieldContext {
   lotWarehouseId?: number | null
   /** Người xem có `stock.read`: hộp chọn lô hiện số còn của từng lô. */
   canSeeStock?: boolean
+  /** Đối tác (nhà cung cấp) của phiếu: lô tạo ở dòng nhập lấy làm nơi làm ra, gợi ý lô chỉ lấy lô của nhà cung cấp này (08 mục 3.2). */
+  lotSupplierId?: number | null
   /**
    * Màn có hỏi `receipt-route` không. `false` (người xem thiếu `stock_doc.create`, máy chủ từ chối) thì ô hiện gạch ngang thay
    * vì treo *Đang xếp*. Vắng: có hỏi.
@@ -506,6 +508,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
             warehouseId={ctx.lotWarehouseId ?? null}
             outbound={isOutboundLine(layout, line)}
             canSeeStock={Boolean(ctx.canSeeStock)}
+            supplierId={ctx.lotSupplierId ?? null}
             value={choice}
             onPick={(picked) => update(picked)}
             ariaLabel={`Lô ${rowLabel}`}

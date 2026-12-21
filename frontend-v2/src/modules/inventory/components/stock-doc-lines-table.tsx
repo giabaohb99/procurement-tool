@@ -53,6 +53,8 @@ interface StockDocLinesTableProps {
   lotWarehouseId?: number | null
   /** Người xem có `stock.read`: hộp chọn lô hiện số còn. */
   canSeeStock?: boolean
+  /** Đối tác (nhà cung cấp) của phiếu: nơi làm ra của lô tạo ở dòng nhập. */
+  lotSupplierId?: number | null
 }
 
 /**
@@ -83,6 +85,7 @@ export function StockDocLinesTable({
   routes,
   lotWarehouseId = null,
   canSeeStock = false,
+  lotSupplierId = null,
 }: StockDocLinesTableProps) {
   const asCards = useIsMobile()
   const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook, hideMoney, routeBySite)
@@ -165,6 +168,7 @@ export function StockDocLinesTable({
       routing: routes !== undefined,
       lotWarehouseId,
       canSeeStock,
+      lotSupplierId,
       entryOpen: isLineEntryOpen(line, entryOpen.has(line.key)),
       onOpenEntry: () => setEntryOpen((current) => new Set(current).add(line.key)),
       onCloseEntry: () =>
