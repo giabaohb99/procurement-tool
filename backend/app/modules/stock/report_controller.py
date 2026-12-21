@@ -390,6 +390,8 @@ def export_stock_report(code: str, request: Request, db: Session = Depends(get_d
     """Xuất Excel một báo cáo kho theo đúng bộ lọc và thứ tự đang xem.
 
     Quyền `stock.export`; che tiền và lọc công ty như đường xem. Quá trần số dòng của tệp xuất: 400, lọc hẹp lại.
+    Đầu tệp có khối chữ (tên báo cáo, kỳ, bộ lọc ghi bằng tên, người xuất, giờ xuất), cuối bảng có dòng Tổng cho cột số lượng
+    và tiền. KB14 giữ bảng phẳng (không khối đầu, không dòng tổng) vì kế toán nạp thẳng tệp vào Misa.
     """
     from app.core.audit import record
     from app.core.export_xlsx import Col, xlsx_response
@@ -406,4 +408,68 @@ def export_stock_report(code: str, request: Request, db: Session = Depends(get_d
                                         for k, v in item[c.key].items())
         out_rows.append(item)
     record(db, user.id, STOCK_ENTITY, 0, "export", f"Xuất báo cáo {report.code} {report.title}: {len(out_rows)} dòng")
-    return xlsx_response(f"bao-cao-kho-{report.code.lower()}", out_cols, out_rows, report.title[:31])
+    if report.code in _FLAT_EXPORTS:
+        return xlsx_response(f"bao-cao-kho-{report.code.lower()}", out_cols, out_rows, report.title[:31], tidy_numbers=True)
+    totals = [c.key for c in columns if c.kind in _TOTAL_KINDS]
+    return xlsx_response(f"bao-cao-kho-{report.code.lower()}", out_cols, out_rows, report.title[:31],
+                         header_lines=_export_header(report, request, db, user), total_keys=totals, tidy_numbers=True)
+
+
+#  KB14 (Bảng kê gửi kế toán) giữ bảng phẳng: kế toán nạp thẳng tệp vào Misa, dòng đầu phải là tiêu đề cột và không được có
+#  dòng tổng (Misa đọc dòng tổng thành một chứng từ). Mẫu khác có khối đầu tệp và dòng Tổng (soát Báo cáo kho 21/12/2026).
+_FLAT_EXPORTS = {"KB14"}
+#  Cột được cộng ở dòng Tổng: số lượng và tiền. Đơn giá, số ngày, phần trăm không cộng.
+_TOTAL_KINDS = {"qty", "money"}
+
+
+def _export_header(report, request: Request, db: Session, user) -> list[str]:
+    """Khối chữ đầu tệp Excel: tên báo cáo, kỳ, bộ lọc ghi bằng TÊN (không ghi id), người xuất, giờ xuất (giờ VN)."""
+    from datetime import datetime, timedelta
+
+    from app.modules.employee.model import Employee
+    from app.modules.supplier.model import Supplier
+    from .report_service import _warehouse_labels
+
+    params = _read_report_params(report, request)
+    lines = [f"{report.code} {report.title}"]
+    date_from, date_to = params.get("date_from"), params.get("date_to")
+    if date_from or date_to:
+        lines.append("Kỳ: " + " đến ".join(d.strftime("%d/%m/%Y") if d else "..." for d in (date_from, date_to)))
+    parts = []
+    for f in report.filters:
+        if f.type in ("date_from", "date_to") or f.key not in params:
+            continue
+        value = params[f.key]
+        if f.type == "bool":
+            if not value:
+                continue
+            text = "có"
+        elif f.type == "select":
+            text = dict(f.options).get(value, str(value))
+        elif f.type in ("warehouse", "warehouse_group"):
+            text = _warehouse_labels(db, [value]).get(value, f"#{value}")
+        elif f.type == "company":
+            text = (db.query(Company.name).filter(Company.id == value).scalar()) or f"#{value}"
+        elif f.type == "brand":
+            text = (db.query(ProductBrand.name).filter(ProductBrand.id == value).scalar()) or f"#{value}"
+        elif f.type == "product":
+            row = db.query(Product.code, Product.name).filter(Product.id == value).first()
+            text = f"{row[0]} {row[1]}" if row else f"#{value}"
+        elif f.type == "supplier":
+            text = (db.query(Supplier.name).filter(Supplier.id == value).scalar()) or f"#{value}"
+        elif f.type == "reason":
+            text = (db.query(StockReason.name).filter(StockReason.id == value).scalar()) or f"#{value}"
+        elif f.type == "doc_type":
+            text = _DOC_TYPE_LABELS.get(value, str(value))
+        elif f.type == "condition":
+            text = _CONDITION_LABELS.get(value, str(value))
+        else:
+            text = str(value)
+        label = f.label.split(" (", 1)[0]
+        parts.append(f"{label}: {text}")
+    lines.append("Bộ lọc: " + ("; ".join(parts) if parts else "không lọc"))
+    name = (db.query(Employee.full_name).filter(Employee.id == user.employee_id).scalar()
+            if user.employee_id else None)
+    lines.append(f"Người xuất: {name or user.email or f'Tài khoản #{user.id}'}")
+    lines.append(f"Giờ xuất: {(datetime.utcnow() + timedelta(hours=7)).strftime('%d/%m/%Y %H:%M')}")
+    return lines

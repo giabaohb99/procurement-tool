@@ -177,26 +177,53 @@ def response_filename(response: Response) -> str:
     return disposition.split('filename="', 1)[1].rstrip('"') if 'filename="' in disposition else ""
 
 
-def xlsx_response(filename: str, columns: list[Col], rows: list[dict], sheet_title: str = "") -> Response:
+def _number_format(col: Col, val: Any, tidy_numbers: bool) -> str | None:
+    """Định dạng ô. `tidy_numbers`: số lượng / đơn giá tròn thì dùng `#,##0`, vì `#,##0.###` làm Excel hiện `100.` (dấu chấm
+    thừa cuối số)."""
+    fmt = _FORMATS.get(col.kind)
+    if tidy_numbers and col.kind in ("qty", "price") and isinstance(val, (int, float)) and float(val).is_integer():
+        return "#,##0"
+    return fmt
+
+
+def xlsx_response(filename: str, columns: list[Col], rows: list[dict], sheet_title: str = "", *,
+                  header_lines: list[str] | None = None, total_keys: Iterable[str] = (),
+                  tidy_numbers: bool = False) -> Response:
     """Dựng file .xlsx và trả về cho trình duyệt tải xuống.
 
     `filename` chưa gồm đuôi và ngày — hàm tự gắn `-DDMMYYYY.xlsx` theo ngày xuất (giờ VN),
     cùng lối đặt tên với phiếu in (CR-057).
+
+    Ba tham số tùy chọn (bao-CR-810, soát Báo cáo kho 21/12/2026); không truyền thì tệp y như cũ:
+    - `header_lines`: khối chữ đầu tệp (dòng đầu in đậm là tên báo cáo; sau đó kỳ, bộ lọc, người xuất, giờ xuất), cách
+      một dòng trống rồi tới dòng tiêu đề cột. Cố định khung và bộ lọc tự động đặt ở dòng tiêu đề cột.
+    - `total_keys`: các cột được cộng ở dòng *Tổng* cuối bảng (ô chữ đầu tiên ghi *Tổng*); dòng tổng nằm ngoài vùng lọc
+      tự động để sắp xếp trong Excel không kéo nó vào giữa.
+    - `tidy_numbers`: số lượng, đơn giá tròn không hiện dấu chấm thừa.
     """
     wb = Workbook()
     ws = wb.active
     ws.title = (sheet_title or "Du lieu")[:31]
 
+    head_row = 1
+    if header_lines:
+        for r, text in enumerate(header_lines, start=1):
+            c = ws.cell(row=r, column=1, value=text)
+            c.data_type = "s"
+            if r == 1:
+                c.font = Font(bold=True, size=13)
+        head_row = len(header_lines) + 2
+
     head_font = Font(bold=True, color=HEAD_TEXT)
     head_fill = PatternFill("solid", fgColor=HEAD_BG)
     for i, col in enumerate(columns, start=1):
-        c = ws.cell(row=1, column=i, value=col.label)
+        c = ws.cell(row=head_row, column=i, value=col.label)
         c.font = head_font
         c.fill = head_fill
         c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         ws.column_dimensions[get_column_letter(i)].width = col.width
 
-    for r, row in enumerate(rows, start=2):
+    for r, row in enumerate(rows, start=head_row + 1):
         for i, col in enumerate(columns, start=1):
             val = cell_value(col, row)
             c = ws.cell(row=r, column=i, value=val)
@@ -207,14 +234,33 @@ def xlsx_response(filename: str, columns: list[Col], rows: list[dict], sheet_tit
                 #  (không riêng báo cáo) vì tên NCC/phòng ban/nhóm hàng/ghi chú đều do người
                 #  dùng gõ tay — bề mặt CSV/Excel injection kinh điển.
                 c.data_type = "s"
-            fmt = _FORMATS.get(col.kind)
+            fmt = _number_format(col, val, tidy_numbers)
             if fmt:
                 c.number_format = fmt
             if col.kind in _RIGHT:
                 c.alignment = Alignment(horizontal="right")
 
-    ws.freeze_panes = "A2"
-    ws.auto_filter.ref = f"A1:{get_column_letter(max(len(columns), 1))}{max(len(rows) + 1, 1)}"
+    last_row = head_row + len(rows)
+    totals = set(total_keys)
+    if totals and rows:
+        total_row = last_row + 1
+        label_done = False
+        for i, col in enumerate(columns, start=1):
+            if col.key in totals:
+                values = [cell_value(col, row) for row in rows]
+                total = sum(v for v in values if isinstance(v, (int, float)) and not isinstance(v, bool))
+                c = ws.cell(row=total_row, column=i, value=total)
+                c.number_format = _number_format(col, total, tidy_numbers) or "#,##0"
+                c.alignment = Alignment(horizontal="right")
+            elif not label_done:
+                c = ws.cell(row=total_row, column=i, value="Tổng")
+                label_done = True
+            else:
+                continue
+            c.font = Font(bold=True)
+
+    ws.freeze_panes = f"A{head_row + 1}"
+    ws.auto_filter.ref = f"A{head_row}:{get_column_letter(max(len(columns), 1))}{max(last_row, head_row)}"
 
     buf = BytesIO()
     wb.save(buf)

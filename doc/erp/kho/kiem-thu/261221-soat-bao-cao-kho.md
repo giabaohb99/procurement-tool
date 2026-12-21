@@ -61,6 +61,6 @@ Luật biểu đồ áp cho cả 11 mẫu (A1 chốt 21/12):
 | Cụm | Nội dung | Trạng thái |
 |---|---|---|
 | 1 | C1 đến C6, ẩn dòng đi ngang KB03 | Đã sửa |
-| 2 | Biểu đồ KB03, KB15, KB16, KB07 theo luật mục 1 | Chờ A1 xem bảng mục 3 |
+| 2 | Biểu đồ KB03, KB15, KB16, KB07 theo luật mục 1 | A1 duyệt 21/12, đang làm |
 | 3 | Bộ lọc thêm theo cột 3 của mục 3, KB16 tính đến ngày | Chưa làm |
-| 4 | Excel mục 4 | Chưa làm |
+| 4 | Excel mục 4 | Đã sửa, chờ mở tệp thật trên dev (KB03, KB14, KB16) |
