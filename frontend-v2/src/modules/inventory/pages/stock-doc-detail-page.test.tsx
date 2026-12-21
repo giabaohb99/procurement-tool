@@ -1504,8 +1504,11 @@ describe('StockDocDetailPage, receipt at a physical site (bao-CR-810)', () => {
         : Promise.resolve({ posted: false, errors: [], warnings: [], lines: [] }),
     )
     renderPage()
-    //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 4): ngăn dùng được duy nhất ghi *Kho Đông Côn Thịnh*.
-    expect((await screen.findAllByText('Kho Đông Côn Thịnh')).length).toBeGreaterThan(0)
+    //  Demo dev 21/12 (N3): ngăn dùng được duy nhất ghi *Dùng được* như mọi ngăn, không ghi tên kho, không ghi tên ngăn cũ.
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/stock/receipt-route', expect.anything(), expect.anything()))
+    expect((await screen.findAllByText('Dùng được')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Kho Đông Côn Thịnh')).not.toBeInTheDocument()
+    expect(screen.queryByText('Nguyên liệu')).not.toBeInTheDocument()
     expect(apiPost).toHaveBeenCalledWith(
       '/api/stock/receipt-route',
       { site_id: 30, company_id: 2, lines: [{ product_id: 6356, condition: 1, owner_type: 1 }] },
@@ -1532,7 +1535,7 @@ describe('StockDocDetailPage, receipt at a physical site (bao-CR-810)', () => {
         : Promise.resolve({ posted: false, errors: [], warnings: [], lines: [] }),
     )
     renderPage()
-    expect((await screen.findAllByText('Kho Đông Côn Thịnh › Nguyên liệu')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Nguyên liệu')).length).toBeGreaterThan(0)
   })
 
   it('does not ask the server without stock_doc.create and shows a dash instead of Đang xếp', async () => {

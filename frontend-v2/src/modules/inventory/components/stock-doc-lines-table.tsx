@@ -300,7 +300,7 @@ function StockDocLineCard({ line, index, brands, emptyBrandLabel, stock, target,
 function routeText(route: ReceiptRouteLine | undefined): { text: string; error: boolean } {
   if (!route) return { text: 'Vào ngăn: đang xếp', error: false }
   if (route.error || route.warehouse_id === null) return { text: route.error || 'Máy không xếp được ngăn', error: true }
-  //  Loại mã kèm theo khi máy chủ trả (bản phác 16/12 khung 4): *Vào kho con: Kho Dego Cần Thơ · Nguyên liệu*.
+  //  Loại mã kèm theo khi máy chủ trả: *Vào ngăn: Dùng được · Nguyên liệu* (ngăn Dùng được không ghi tên kho, N3 demo 21/12).
   const role = typeof route.item_role === 'number' ? ` · ${itemRoleLabel(route.item_role, route.item_role_label)}` : ''
   return { text: `Vào ngăn: ${route.warehouse_name}${role}`, error: false }
 }

@@ -201,38 +201,31 @@ describe('receipt routes by item role (bao-CR-810 slim bins, mockup 16/12 frame 
     expect(groups[0].roles).toEqual([{ role: 0, label: 'Chưa phân loại', count: 1 }])
   })
 
-  it('names the usable destination after the site, keeps the defect bin name and leaves errors alone', () => {
+  //  Demo dev 21/12 (N3): ngăn Dùng được ghi *Dùng được* như mọi ngăn, không ghi tên kho.
+  it('writes Dùng được for the usable bin like any other bin, keeps the defect bin name and leaves errors alone', () => {
     const routes = new Map([
       ['a', usable(0)],
       ['b', route(1, { warehouse_id: 42, warehouse_name: 'Lỗi', sub_kind: 3 })],
       ['c', route(2, { warehouse_id: null, warehouse_name: '', error: 'Thiếu ngăn' })],
     ])
-    const named = relabelReceiptRoutes(routes, 'Dego Cần Thơ')
-    expect(named.get('a')?.warehouse_name).toBe('Kho Dego Cần Thơ')
+    const named = relabelReceiptRoutes(routes)
+    expect(named.get('a')?.warehouse_name).toBe('Dùng được')
     expect(named.get('b')?.warehouse_name).toBe('Lỗi')
     expect(named.get('c')).toBe(routes.get('c'))
     //  Bản gốc không bị đổi (map của hook còn dùng lại).
     expect(routes.get('a')?.warehouse_name).toBe('Dùng được')
   })
 
-  it('does not double the word Kho, and names the bin only on an old site with several usable bins', () => {
+  it('names the bin only on an old site with several usable bins', () => {
     const routes = new Map([
       ['a', usable(0)],
       ['b', route(1, { warehouse_id: 12, warehouse_name: 'Bao bì' })],
     ])
-    const single = relabelReceiptRoutes(routes, 'Kho Lab Dego')
-    expect(single.get('a')?.warehouse_name).toBe('Kho Lab Dego')
-    //  Một ngăn dùng được còn tên cũ (*Bao bì*) vẫn là ngăn duy nhất: ghi tên kho, như ô chọn kho.
-    expect(single.get('b')?.warehouse_name).toBe('Kho Lab Dego')
-    const legacy = relabelReceiptRoutes(routes, 'Kho Lab Dego', true)
-    expect(legacy.get('b')?.warehouse_name).toBe('Kho Lab Dego › Bao bì')
-    //  Tên ngăn trống thì không ghi đuôi rỗng.
-    expect(relabelReceiptRoutes(new Map([['a', route(0, { warehouse_id: 12, warehouse_name: ' ' })]]), 'Lab', true).get('a')?.warehouse_name).toBe('Kho Lab')
-  })
-
-  it('returns the routes untouched when the site name is unknown or blank', () => {
-    const routes = new Map([['a', usable(0)]])
-    expect(relabelReceiptRoutes(routes, undefined).get('a')?.warehouse_name).toBe('Dùng được')
-    expect(relabelReceiptRoutes(routes, '   ').get('a')?.warehouse_name).toBe('Dùng được')
+    //  Một ngăn dùng được còn tên cũ (*Bao bì*) vẫn là ngăn duy nhất: ghi *Dùng được*.
+    expect(relabelReceiptRoutes(routes).get('b')?.warehouse_name).toBe('Dùng được')
+    const legacy = relabelReceiptRoutes(routes, true)
+    expect(legacy.get('b')?.warehouse_name).toBe('Bao bì')
+    //  Tên ngăn trống thì ghi *Dùng được*.
+    expect(relabelReceiptRoutes(new Map([['a', route(0, { warehouse_id: 12, warehouse_name: ' ' })]]), true).get('a')?.warehouse_name).toBe('Dùng được')
   })
 })

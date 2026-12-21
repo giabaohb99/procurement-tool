@@ -13,9 +13,9 @@ interface ReceiptRouteSummaryProps {
 }
 
 /**
- * Dòng gom trên bảng dòng của phiếu nhập ở kho vật lý (bao-CR-810 rút gọn kho con, bản phác 16/12 khung 4): *Máy sẽ xếp: 4 dòng
- * vào Kho Dego Cần Thơ (Bao bì 2, Nguyên liệu 2) · 1 dòng vào Lỗi*, để người nhập thấy trước máy tách phiếu ra sao khi xác nhận
- * (chỉ tách khi có dòng Lỗi). Tên nơi vào đọc ở `routes` (trang đã đổi ngăn Dùng được thành tên kho). Kèm câu nhắc vào ngăn
+ * Dòng gom trên bảng dòng của phiếu nhập ở kho vật lý (bao-CR-810 rút gọn kho con): *Máy sẽ xếp: 4 dòng vào Dùng được (Bao bì 2,
+ * Nguyên liệu 2) · 1 dòng vào Lỗi*, để người nhập thấy trước máy tách phiếu ra sao khi xác nhận (chỉ tách khi có dòng Lỗi). Tên
+ * ngăn đọc ở `routes` (trang đã đổi tên ngăn Dùng được thành *Dùng được*, N3 demo 21/12). Kèm câu nhắc vào ngăn
  * Chờ hủy phải đi bằng phiếu hủy. Chưa dòng nào chọn mã thì chỉ còn câu nhắc.
  */
 export function ReceiptRouteSummary({ lines, routes }: ReceiptRouteSummaryProps) {

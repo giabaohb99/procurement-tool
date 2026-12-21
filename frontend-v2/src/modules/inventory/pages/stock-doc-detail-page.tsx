@@ -462,11 +462,11 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     enabled: routeBySite && canRoute,
     companyId: header.company_id,
   })
-  //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 4): ngăn Dùng được ghi tên kho (*Kho Dego Cần Thơ*), không ghi *Dùng được*.
+  //  Demo dev 21/12 (N3): cột Vào ngăn ghi *Dùng được* như mọi ngăn; kho cũ còn nhiều ngăn dùng được thì giữ tên ngăn.
   const receiptSiteUsable = receiptSite
     ? warehouses.filter((w) => w.parent_id === receiptSite.id && w.is_active && w.sub_kind === SUB_KIND.USABLE).length
     : 0
-  const shownRoutes = canRoute ? relabelReceiptRoutes(routes, receiptSite?.name, receiptSiteUsable > 1) : undefined
+  const shownRoutes = canRoute ? relabelReceiptRoutes(routes, receiptSiteUsable > 1) : undefined
   const noKeeperWarehouse = Array.isArray(myWarehouseIds) && sourceOptions.length === 0
   //  Ô *Kho đến* (phase-02 mục 3.1, 5.4): kho vật lý khác (thủ kho kho đến chọn kho con lúc nhận) và kho con nhận được; không kho
   //  con Hủy, Giữ hộ, kho hệ thống. Vào Hủy đi đường *Chuyển hủy* (mục 11).

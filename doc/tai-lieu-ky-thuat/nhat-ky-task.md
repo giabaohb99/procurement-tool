@@ -114,6 +114,21 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-vao-ngan-dung-duoc-nhan-du-n3-n4 | Kho: ngăn Dùng được ghi đúng tên, dòng nhận đủ ghi Đã nhận đủ (N3, N4 demo 21/12)
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+N3: ô Vào ngăn của hộp ghi nhận hàng và cột Vào ngăn ở bảng dòng phiếu nhập trước đây ghi tên kho cho ngăn hàng dùng được, khác các ngăn khác. Nay ghi *Dùng được* như mọi ngăn. Kho có nhiều ngăn dùng được thì vẫn ghi tên ngăn để phân biệt. Ô lọc và tiêu đề vẫn giữ tên kho. Hộp nhận hàng chuyển kho giữ cách ghi cũ, chưa đổi. Sửa luôn các chú thích cũ nhắc bản phác 16/12.
+
+N4: ở màn Nhận hàng, dòng đã nhận đủ số đặt vẫn mang nhãn *Đã đặt hàng*. Nay dòng nhận đủ ghi *Đã nhận đủ*. Ô SL giao để trống với đợt kho tự ghi ngoài kế hoạch (không có số giao).
+
+Mã nguồn: frontend-v2/src/modules/inventory (utils/receipt-route.ts, utils/receipt-form.ts, components/receipt-record-dialog.tsx, components/receiving-item-card.tsx, pages/stock-doc-detail-page.tsx cùng bài kiểm).
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest src/modules/inventory đạt.
+
+---
+
 ## bao-CR-810-hoi-khoan-muc-chi-phi-theo-loai | Kho: ô Khoản mục chi phí chỉ hiện ở loại nhập xuất có cờ Hỏi khoản mục chi phí
 - status: xong
 - date: 2026-12-21

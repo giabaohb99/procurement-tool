@@ -29,8 +29,8 @@ import { useItemReceiptRoute } from '../hooks/use-receipt-route'
 import { useReceivingMutations } from '../hooks/use-receiving'
 import type { ReceivingItem, ReceivingWarehouse } from '../types/receiving'
 import { SUB_KIND } from '../config/sub-warehouse-kind-style'
-import { receiptConditionOptions } from '../utils/receipt-route'
-import { receivingWarehouseLabel, usableSubLabel } from '../utils/warehouse-label'
+import { receiptConditionOptions, USABLE_BIN_LABEL } from '../utils/receipt-route'
+import { receivingWarehouseLabel } from '../utils/warehouse-label'
 import { SubKindBadge } from './sub-kind-badge'
 import {
   applyReceiptRoute,
@@ -316,11 +316,10 @@ export function ReceiptRecordDialog({
                   ) : routing.isFetching && !routing.route ? (
                     <span className="text-xs text-muted-foreground">Đang xếp</span>
                   ) : target.sub ? (
-                    //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 4): ngăn Dùng được ghi tên kho (*Kho Dego Cần Thơ*).
+                    //  Demo dev 21/12 (N3): ngăn Dùng được ghi *Dùng được* như mọi ngăn (tên kho đã ở ô Kho nhận); kho cũ còn nhiều
+                    //  ngăn dùng được thì giữ tên ngăn để biết máy chọn ngăn nào.
                     <SubKindBadge kind={target.sub.sub_kind}>
-                      {target.sub.sub_kind === SUB_KIND.USABLE && usableSubCount <= 1
-                        ? usableSubLabel(warehouse?.name) || target.sub.name
-                        : target.sub.name}
+                      {target.sub.sub_kind === SUB_KIND.USABLE && usableSubCount <= 1 ? USABLE_BIN_LABEL : target.sub.name}
                     </SubKindBadge>
                   ) : (
                     <span className="text-xs">

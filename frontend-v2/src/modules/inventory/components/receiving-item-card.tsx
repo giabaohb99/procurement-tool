@@ -16,6 +16,7 @@ import { formatDate, formatDateTime } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { useReceivingDeliveryLog } from '../hooks/use-receiving'
 import type { ReceivingDelivery, ReceivingItem, ReceivingPendingDelta, ReceivingReceipt } from '../types/receiving'
+import { receivingProgressLabel } from '../utils/receipt-form'
 import { RECEIPT_NO_BRAND_LABEL } from '../utils/stock-brand'
 
 interface ReceivingItemCardProps {
@@ -142,7 +143,8 @@ export function ReceivingItemCard({
                 Đơn chưa tới bước Đã đặt hàng
               </Badge>
             )}
-            {item.progress_label && !item.is_not_ordered && <Badge variant="outline">{item.progress_label}</Badge>}
+            {/*  Demo dev 21/12 (N4): dòng đã nhận đủ vẫn mang nhãn tiến độ của Thu mua (*Đã đặt hàng*); kho ghi *Đã nhận đủ*. */}
+            {!item.is_not_ordered && receivingProgressLabel(item) && <Badge variant="outline">{receivingProgressLabel(item)}</Badge>}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {item.spec && <span>Quy cách: {item.spec}</span>}
@@ -247,7 +249,12 @@ export function ReceivingItemCard({
                     </TableCell>
                     <TableCell>{delivery.effective_warehouse_name || delivery.effective_warehouse_code}</TableCell>
                     <TableCell>{delivery.carrier_name ?? ''}</TableCell>
-                    <TableCell className="text-right tabular-nums">{qty(delivery.ship_qty, delivery.po_unit)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {/*  N4: lần nhận ngoài kế hoạch (kho thêm) không có số giao: để trống, không ghi *0 Cái*. */}
+                      {delivery.created_source === DELIVERY_SOURCE_CODE.WAREHOUSE && !delivery.ship_qty
+                        ? ''
+                        : qty(delivery.ship_qty, delivery.po_unit)}
+                    </TableCell>
                     <TableCell>{formatDate(delivery.promised_date)}</TableCell>
                     <TableCell className="text-right tabular-nums">{qty(delivery.received_qty, delivery.po_unit)}</TableCell>
                     <ReceiptCountCell count={delivery.receipt_count} receivedQty={delivery.received_qty} />

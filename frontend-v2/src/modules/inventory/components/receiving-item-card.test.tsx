@@ -109,6 +109,21 @@ function deliveryRow(no: number): HTMLElement {
   return row
 }
 
+//  Demo dev 21/12 (N4): dòng đã nhận đủ vẫn ghi *Đã đặt hàng*; lần nhận ngoài kế hoạch ghi *SL giao 0 Cái*.
+describe('ReceivingItemCard progress and unplanned delivery (N4)', () => {
+  it('labels a fully received line Đã nhận đủ instead of the procurement step', () => {
+    renderCard(item([delivery()], { qty_order: 3000, qty_received: 3000, qty_remaining: 0 }))
+    expect(screen.getByText('Đã nhận đủ')).toBeInTheDocument()
+    expect(screen.queryByText('Đã đặt hàng')).not.toBeInTheDocument()
+  })
+
+  it('leaves SL giao empty for an unplanned delivery the keeper added', () => {
+    renderCard(item([delivery({ created_source: 2, ship_qty: 0 })]))
+    const cells = deliveryRow(1).querySelectorAll('td')
+    expect(cells[4].textContent).toBe('')
+  })
+})
+
 describe('ReceivingItemCard delivery table (D16, no action column)', () => {
   it('has no Thao tác header and keeps the record / delete buttons out of the row', () => {
     renderCard(item([delivery()]))
