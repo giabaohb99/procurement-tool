@@ -17,7 +17,8 @@ import { formatQuantity } from '@/shared/utils/format-money'
 import { useReceivingDeliveryLog } from '../hooks/use-receiving'
 import type { ReceivingDelivery, ReceivingItem, ReceivingPendingDelta, ReceivingReceipt } from '../types/receiving'
 import { receivingProgressLabel } from '../utils/receipt-form'
-import { hasNamedLots, lotPartLabel } from '../utils/receipt-lots'
+import { hasNamedLots, lotPartLabel, partSerials } from '../utils/receipt-lots'
+import { SerialSummary } from './serial-summary'
 import { RECEIPT_NO_BRAND_LABEL } from '../utils/stock-brand'
 
 interface ReceivingItemCardProps {
@@ -537,10 +538,16 @@ function ReceiptList({
                   <li key={part.line_id} className="flex flex-wrap gap-x-3">
                     <span className={part.lot_no ? 'font-medium text-foreground' : undefined}>{lotPartLabel(part)}</span>
                     <span className="tabular-nums">{qty(part.qty, unit)}</span>
+                    <SerialSummary serials={partSerials(receipt, part)} />
                   </li>
                 ))}
               </ul>
             )}
+            {!hasNamedLots(receipt) && (receipt.serial_nos ?? receipt.lots?.[0]?.serial_nos)?.length ? (
+              <p className="basis-full text-xs text-muted-foreground" aria-label={`Seri của ${receipt.doc_no}`}>
+                <SerialSummary serials={receipt.serial_nos ?? receipt.lots?.[0]?.serial_nos} />
+              </p>
+            ) : null}
           </li>
         ))}
       </ul>

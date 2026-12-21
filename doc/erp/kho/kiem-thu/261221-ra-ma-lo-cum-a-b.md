@@ -159,7 +159,7 @@ chụp dev ở `../du-lieu/261221-nhan-hang-nhieu-lo/`.
 | # | Kết luận | Ai làm | Khi nào |
 |---|---|---|---|
 | G1 | Làm gợi ý lô cũ | Agent 2 | **ĐẠT** 1b2b2f920, còn một điểm sau (G1a) |
-| G2 | Theo thiết kế: chữ nhắc dưới ô, không chặn *Xác nhận* (luật chung không chặn) | Agent 2 | **Xong** 05a064e4d; dòng có số mà trống số lô cũng chỉ nhắc |
+| G2 | Theo thiết kế: chữ nhắc dưới ô, không chặn *Xác nhận* (luật chung không chặn). **Chủ dự án xác nhận 21/12: tạm thời chỉ nhắc**, ghi ở 08 quyết định 9 | Agent 2 | **Xong** 05a064e4d; dòng có số mà trống số lô cũng chỉ nhắc |
 | G3 | Để vậy | | |
 | G4 | Đưa khối *Các lần nhận* ra ngoài vùng cuộn ngang | Agent 2 | **ĐẠT** 05a064e4d (khối chi tiết dính trái, rộng bằng phần nhìn thấy). Ảnh dev 1024: `../du-lieu/261221-nhan-hang-nhieu-lo/chi-tiet-lan-nhan-lo-1024-sau-g4.jpg`, lô và hai nút cùng trong tầm nhìn |
 

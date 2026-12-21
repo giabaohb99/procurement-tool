@@ -1,5 +1,5 @@
-import { Plus, Trash2 } from 'lucide-react'
-import { useEffect, useId } from 'react'
+import { Barcode, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
 
 import { Button } from '@/shared/ui/button'
 import { DatePicker } from '@/shared/ui/date-picker'
@@ -23,6 +23,7 @@ import {
   type ReceiptLotRow,
 } from '../utils/receipt-lots'
 import type { ExistingLot } from '../types/receiving'
+import { SerialInputDialog } from './serial-input-dialog'
 
 interface ReceiptLotsEditorProps {
   rows: ReceiptLotRow[]
@@ -36,6 +37,8 @@ interface ReceiptLotsEditorProps {
   existingLots?: ExistingLot[]
   /** Số lô vừa gõ ở một dòng: hộp dùng để hỏi thêm máy chủ khi danh sách gợi ý đã chạm trần (G1a). */
   onLotTyping?: (lotNo: string) => void
+  /** Mã hàng: hộp seri hỏi sổ seri xem số đang ở kho nào. */
+  productId?: number | null
 }
 
 const GRID = 'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_auto]'
@@ -53,8 +56,11 @@ export function ReceiptLotsEditor({
   shelfLifeDays,
   existingLots = [],
   onLotTyping,
+  productId,
 }: ReceiptLotsEditorProps) {
   const listId = useId()
+  const [serialKey, setSerialKey] = useState<number | null>(null)
+  const serialRow = rows.find((row) => row.key === serialKey) ?? null
   //  Lô hỏi thêm về sau khi đã gõ xong (G1a): dòng trùng lô cũ mà còn trống ngày thì điền sẵn như lúc gõ. Chỉ chạy khi danh sách
   //  lô đổi, không theo `rows` (dòng vừa điền đã có `filledFrom` nên lần sau không đổi gì).
   useEffect(() => {
@@ -88,7 +94,7 @@ export function ReceiptLotsEditor({
         <span>Ngày sản xuất</span>
         <span>Hạn dùng</span>
         <span>Số lượng ({unit || 'đơn vị ĐMH'})</span>
-        <span className="w-8" />
+        <span className="w-24" />
       </div>
       {rows.map((row, index) => {
         const n = index + 1
@@ -145,17 +151,31 @@ export function ReceiptLotsEditor({
               value={row.qty}
               onChange={(value) => update(row.key, (r) => ({ ...r, qty: value }))}
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-8 text-muted-foreground"
-              aria-label={`Bỏ dòng lô ${n}`}
-              title="Bỏ dòng lô này"
-              onClick={() => remove(row.key)}
-            >
-              <Trash2 className="size-4" />
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 px-2"
+                aria-label={`Số seri dòng ${n}`}
+                title="Số seri của dòng này (không bắt buộc)"
+                onClick={() => setSerialKey(row.key)}
+              >
+                <Barcode className="size-4" />
+                {row.serialNos?.length ? row.serialNos.length : 'Seri'}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8 text-muted-foreground"
+                aria-label={`Bỏ dòng lô ${n}`}
+                title="Bỏ dòng lô này"
+                onClick={() => remove(row.key)}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            </div>
             {hints.map((hint) => (
               <p key={hint} className="col-span-full text-xs text-warning">
                 Dòng {n}: {hint}.
@@ -189,6 +209,16 @@ export function ReceiptLotsEditor({
             </option>
           ))}
         </datalist>
+      )}
+      {serialRow && (
+        <SerialInputDialog
+          open
+          onOpenChange={(open) => !open && setSerialKey(null)}
+          title={serialRow.lotNo.trim() ? `Số seri của lô ${serialRow.lotNo.trim()}` : 'Số seri của dòng chưa có số lô'}
+          productId={productId}
+          value={serialRow.serialNos ?? []}
+          onSave={(serials) => update(serialRow.key, (r) => ({ ...r, serialNos: serials }))}
+        />
       )}
       {shelfLifeDays ? (
         <p className="text-xs text-muted-foreground">

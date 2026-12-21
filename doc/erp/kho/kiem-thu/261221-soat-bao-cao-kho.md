@@ -95,5 +95,5 @@ Lỗi thêm từ kịch bản demo (A1 giao 21/12):
   chuyển 2,1 tr đ, Pesticidex 675.000 đ.
 - N18 (nhỏ): trục ngang thẻ *Tồn theo kho vật lý* ở 1024 chỉ hiện mốc 75 tr đ và 300 tr đ, thiếu 0 và 150: thẻ hẹp nên recharts
   tự bỏ mốc chạm nhau. Sửa (Điều phối duyệt làm ngay): vùng vẽ dưới 300px thì trục có ba mốc đều 0, giữa, cuối với bước tròn
-  (285,5 tr đ ra 0 / 150 / 300 tr đ); vùng rộng giữ cách chia cũ. Áp cho thanh ngang dùng chung (KB15, KB16, tổng quan). Chờ kiểm
-  mắt trên dev.
+  (285,5 tr đ ra 0 / 150 / 300 tr đ); vùng rộng giữ cách chia cũ. Áp cho thanh ngang dùng chung (KB15, KB16, tổng quan). **ĐẠT**
+  trên dev eb7f245be (Điều phối kiểm mắt): thẻ ở 1024 trục 0 đ / 150 tr đ / 300 tr đ, nhãn 285,5 tr đ vẫn sau đuôi thanh.

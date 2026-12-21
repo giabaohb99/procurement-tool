@@ -88,6 +88,8 @@ export interface ReceivingReceipt {
    * vẫn có một phần. Máy chủ cũ chưa trả: vắng.
    */
   lots?: ReceivingReceiptLot[]
+  /** Số seri của phần không lô (hợp đồng seri mục 2). Máy chủ cũ chưa trả: vắng. */
+  serial_nos?: string[]
 }
 
 /** Một phần (một dòng phiếu) của lần nhận. Số theo đơn vị ĐMH, có dấu như `ReceivingReceipt.qty`. */
@@ -99,6 +101,8 @@ export interface ReceivingReceiptLot {
   mfg_date?: string | null
   exp_date?: string | null
   qty: number | null
+  /** Số seri của phần này (hợp đồng seri mục 2). Máy chủ cũ chưa trả: vắng. */
+  serial_nos?: string[]
 }
 
 /** Một dòng nhật ký của lần giao (`GET /api/goods-receipt/deliveries/{id}/log`): ai làm gì, lúc nào. Câu không có giá. */
@@ -248,6 +252,8 @@ export interface ReceiptInput {
   entry_factor?: number | null
   /** Tùy chọn (08 mục 5): chia lần nhận theo lô, tổng không vượt `qty`; phần còn lại máy ghi thành dòng không lô. */
   lots?: ReceiptLotInput[]
+  /** Số seri của phần không lô (hợp đồng seri mục 2), tùy chọn. */
+  serial_nos?: string[]
 }
 
 /**
@@ -269,6 +275,8 @@ export interface ReceiptLotInput {
   mfg_date: string | null
   exp_date: string | null
   qty: number
+  /** Số seri của lô (hợp đồng seri mục 2), tùy chọn. */
+  serial_nos?: string[]
 }
 
 /** Sửa số nhận: phiếu một dòng gửi `qty`; phiếu nhiều lô gửi `lots` (số mới từng dòng, 0 là bỏ dòng). */

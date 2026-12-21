@@ -1,6 +1,7 @@
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
 import type { ExistingLot, ReceiptLotInput, ReceivingReceipt, ReceivingReceiptLot } from '../types/receiving'
+import { uniqueSerials } from './serial-input'
 
 /**
  * Lô của một lần nhận ĐMH (bao-CR-810, thiết kế 08 mục 5; máy chủ 131a4e2af). Lô, hạn dùng đều TÙY CHỌN (chủ dự án chốt): hộp
@@ -24,6 +25,8 @@ export interface ReceiptLotRow {
   qty: number
   /** Lô cũ đã điền sẵn hai ngày cho dòng này (G1); gõ sang số lô khác mà hai ngày chưa sửa thì xóa lại. */
   filledFrom?: ExistingLot | null
+  /** Số seri của dòng (08 mục 3.6), tùy chọn, không bắt khớp số lượng. Dòng chưa có số lô thì seri tính vào phần không lô. */
+  serialNos?: string[]
 }
 
 let nextKey = 1
@@ -185,13 +188,38 @@ export function lotErrors(rows: readonly ReceiptLotRow[], qty: number, unit: str
 export function buildLotsPayload(rows: readonly ReceiptLotRow[]): ReceiptLotInput[] | undefined {
   const lots = rows
     .filter((row) => row.lotNo.trim() && row.qty > 0)
-    .map((row) => ({
-      lot_no: row.lotNo.trim().normalize('NFC'),
-      mfg_date: row.mfgDate || null,
-      exp_date: row.expDate || null,
-      qty: row.qty,
-    }))
+    .map((row) => {
+      const serials = uniqueSerials(row.serialNos ?? [])
+      return {
+        lot_no: row.lotNo.trim().normalize('NFC'),
+        mfg_date: row.mfgDate || null,
+        exp_date: row.expDate || null,
+        qty: row.qty,
+        ...(serials.length ? { serial_nos: serials } : {}),
+      }
+    })
   return lots.length ? lots : undefined
+}
+
+/**
+ * Seri của phần không lô (`ReceiptIn.serial_nos`, hợp đồng seri mục 2): seri gõ ở hộp chung cộng seri của dòng lô chưa có số lô
+ * (máy ghi dòng đó thành hàng không lô). Bỏ lặp như máy chủ; không có thì `undefined` để payload như cũ.
+ */
+export function receiptSerialsPayload(receiptSerials: readonly string[], rows: readonly ReceiptLotRow[]): string[] | undefined {
+  const unnamed = rows.filter((row) => !row.lotNo.trim()).flatMap((row) => row.serialNos ?? [])
+  const serials = uniqueSerials([...receiptSerials, ...unnamed])
+  return serials.length ? serials : undefined
+}
+
+/**
+ * Seri của một phần lần nhận: phần có số lô đọc `serial_nos` của phần đó; phần không lô đọc seri cấp lần nhận (hợp đồng seri
+ * mục 2), máy chủ chưa trả cấp lần nhận thì đọc của phần.
+ */
+export function partSerials(
+  receipt: Pick<ReceivingReceipt, 'serial_nos'>,
+  part: Pick<ReceivingReceiptLot, 'lot_no' | 'serial_nos'>,
+): string[] {
+  return (part.lot_no ? part.serial_nos : (receipt.serial_nos ?? part.serial_nos)) ?? []
 }
 
 /** Lần nhận có ít nhất một lô có số lô (phiếu nhiều dòng hoặc một dòng có lô). */

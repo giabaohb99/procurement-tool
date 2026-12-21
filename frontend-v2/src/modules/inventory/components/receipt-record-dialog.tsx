@@ -1,4 +1,4 @@
-import { CircleAlert, Loader2, TriangleAlert } from 'lucide-react'
+import { Barcode, CircleAlert, Loader2, TriangleAlert } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -37,9 +37,12 @@ import {
   lotErrors,
   lotSearchKeyword,
   mergeLots,
+  receiptSerialsPayload,
   type ReceiptLotRow,
 } from '../utils/receipt-lots'
 import { ReceiptLotsEditor } from './receipt-lots-editor'
+import { SerialInputDialog } from './serial-input-dialog'
+import { serialCountLabel, serialTotalError } from '../utils/serial-input'
 import { SubKindBadge } from './sub-kind-badge'
 import {
   applyReceiptRoute,
@@ -153,6 +156,9 @@ export function ReceiptRecordDialog({
   const [lots, setLots] = useState<ReceiptLotRow[]>([])
   //  Số lô vừa gõ (G1a): hỏi thêm máy chủ khi danh sách gợi ý đã chạm trần, chờ ngừng gõ 300 ms.
   const [typedLot, setTypedLot] = useState('')
+  //  Seri của phần không lô (hợp đồng seri mục 2): tùy chọn, không bắt khớp số lượng.
+  const [serialNos, setSerialNos] = useState<string[]>([])
+  const [serialOpen, setSerialOpen] = useState(false)
   const lotKeyword = useDebouncedValue(typedLot, 300)
   const [showErrors, setShowErrors] = useState(false)
   const [failure, setFailure] = useState<FailureView | null>(null)
@@ -190,9 +196,11 @@ export function ReceiptRecordDialog({
     () => mergeLots(baseLots ?? [], searchKeyword ? (moreLots ?? []) : []),
     [baseLots, moreLots, searchKeyword],
   )
+  const serialError = lotsEnabled ? serialTotalError([serialNos, ...activeLots.map((row) => row.serialNos)]) : null
   const errors = [
     ...validateReceipt(values, unit, warehouses, today, target.error),
     ...lotErrors(activeLots, values.qty, unit.poUnit),
+    ...(serialError ? [serialError] : []),
   ]
   const qcError = qcResultError(values.qcResult)
   const warnings = [...receiptWarnings(item, values.qty), ...(failure?.warnings ?? [])]
@@ -233,7 +241,11 @@ export function ReceiptRecordDialog({
     try {
       const result = await record.mutateAsync({
         poId,
-        payload: { ...buildReceiptPayload(item, values, unit, Boolean(warehouse?.is_site)), lots: buildLotsPayload(activeLots) },
+        payload: {
+          ...buildReceiptPayload(item, values, unit, Boolean(warehouse?.is_site)),
+          lots: buildLotsPayload(activeLots),
+          serial_nos: lotsEnabled ? receiptSerialsPayload(serialNos, activeLots) : undefined,
+        },
       })
       const notes = [...(result.warnings ?? []), ...(result.sync_errors ?? [])]
       const head = result.doc_no ? `Đã ghi lần nhận, phiếu ${result.doc_no}` : 'Đã ghi lần nhận'
@@ -388,6 +400,30 @@ export function ReceiptRecordDialog({
               shelfLifeDays={item.shelf_life_days}
               existingLots={existingLots}
               onLotTyping={setTypedLot}
+              productId={item.product_id}
+            />
+          )}
+          {lotsEnabled && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setSerialOpen(true)}>
+                <Barcode className="size-4" />
+                {activeLots.length ? 'Seri phần không lô' : 'Số seri'}
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                {serialNos.length
+                  ? serialCountLabel(serialNos)
+                  : 'Không bắt buộc. Dán, quét hoặc gõ dải số; không cần khớp số lượng.'}
+              </span>
+            </div>
+          )}
+          {serialOpen && (
+            <SerialInputDialog
+              open
+              onOpenChange={setSerialOpen}
+              title={activeLots.length ? 'Số seri của phần không lô' : 'Số seri của lần nhận'}
+              productId={item.product_id}
+              value={serialNos}
+              onSave={setSerialNos}
             />
           )}
 

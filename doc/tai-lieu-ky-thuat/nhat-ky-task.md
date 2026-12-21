@@ -113,6 +113,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+
 ## bao-CR-810-lo-d1-noi-lam-ra | Phiếu nhập tay: lô tạo mới lấy nơi làm ra từ đối tác của phiếu
 - status: xong
 - date: 2026-12-21
@@ -122,6 +123,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 Agent 4 rà cụm D ghi D1: hộp chọn lô ở dòng phiếu nhập tạo lô không kèm nơi làm ra, nên cùng số lô, cùng nhà cung cấp, một lần nhận qua ĐMH và một lần nhập tay thành hai lô. Nay ô Lô nhận đối tác của phiếu (`lotSupplierId` = `partner_id`): bấm *Tạo lô* gửi `supplier_id`, gợi ý ở dòng nhập chỉ bày lô của nhà cung cấp đó, nên cùng số lô của nhà cung cấp khác vẫn tạo được lô mới. Phiếu không có đối tác giữ như cũ. Bài `it.fails` của Agent 4 đã bỏ dấu.
 Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-lot-picker.tsx`, `stock-doc-line-fields.tsx`, `stock-doc-lines-table.tsx`, `stock-doc-line-dialog.tsx`, `pages/stock-doc-detail-page.tsx`, `hooks/use-stock-lots.ts`, bài `stock-lot-picker.test.tsx`, `stock-lot-picker.review.test.tsx`.
 Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest inventory 81 tệp, 1092 bài đạt.
+
+---
+
+## bao-CR-810-seri-gd-1 | Seri: hộp nhập seri ở Ghi lần nhận
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần giao diện đầu của cụm seri, theo hợp đồng `doc/erp/kho/plans/261221-lo-han-dung-so-seri/hop-dong-api-seri.md`. Hộp nhập seri dùng chung có ba cách dùng lẫn được: dán danh sách, quét mã vạch (Enter sau mỗi số), dải số. Tách chữ và sinh dải gọi `POST /api/stock/serials/parse`; máy chủ chưa trả lời được thì chữ dán vẫn tách tại chỗ. Đầu hộp đếm *Đã có N seri*, seri trùng ghi *trùng*, seri đang ở kho khác ghi *đang ở …*; chỉ nhắc, vẫn lưu. Hộp *Ghi lần nhận* có nút *Số seri* cho phần không lô và nút seri trên từng dòng lô; gửi `serial_nos` cấp lần nhận và `lots[].serial_nos`, bỏ lặp như máy chủ; quá 20.000 seri một lần nhận thì chặn trước (đề nghị P5 của bản rà hợp đồng). Thẻ dòng nhận hàng hiện seri của từng lô và của phần không lô, dài thì thu gọn. Máy chủ (Agent 5) chưa đẩy cụm 6–7 thì seri gửi đi bị bỏ qua.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/serial-input-dialog.tsx`, `serial-summary.tsx`, `receipt-lots-editor.tsx`, `receipt-record-dialog.tsx`, `receiving-item-card.tsx`, `utils/serial-input.ts`, `utils/receipt-lots.ts`, `api/stock-serial-api.ts`, `types/stock-serial.ts`, `types/receiving.ts` và các bài `*.test.*` cùng tên
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory 81 tệp, 1099 bài đạt; kiem_tai_lieu 0 mới.
 
 ---
 
