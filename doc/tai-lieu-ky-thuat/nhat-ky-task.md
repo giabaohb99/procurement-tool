@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-ke-hoach-len-prod-kho | Kho: kế hoạch đưa phần Kho lên prod, soát hướng dẫn 06 phần xác nhận xuất, nhận hàng, in phiếu
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Soạn bản kế hoạch đưa phần Kho lên prod (chưa chạy, chờ chủ dự án duyệt). Phần Kho không tách riêng được vì chuỗi migration đan xen với phần Sản phẩm, nên kế hoạch đưa nguyên erp-v2 (473 commit, 24 migration, đích `stock825`) và chia hai lần duyệt: **lần A** đẩy mã, mọi kho chưa bật sổ nên Thu mua chạy như cũ; **lần B** chạy từng script dữ liệu (xếp kho ba cấp, rút gọn kho con, mã Misa, Loại mã, đơn vị, tồn ban đầu), mỗi script chạy khô trước. Kế hoạch có bảng công tắc, sao lưu và quay lui, kịch bản thử sau khi lên, chín chỗ chưa chắc. Nhánh riêng của phần quản lý sản xuất không gộp.
+
+Hướng dẫn 06 soát lại mục xác nhận xuất, nhận hàng, in phiếu theo mã: tên cột hộp xác nhận, phiếu không có cột Thực xuất, ô kho con nhận hàng sau rút gọn kho con, bảng mẫu in theo loại nhập xuất mới.
+Mã nguồn: `doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md`, `doc/erp/kho/chuc-nang/06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/README.md`
+Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
+
 ## bao-CR-810-tai-lieu-kho-khop-dev-1912 | Kho: tài liệu phân hệ Kho khớp bản đang chạy trên dev 19/12
 - status: xong
 - date: 2026-12-21
