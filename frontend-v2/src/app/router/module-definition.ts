@@ -94,8 +94,8 @@ export interface ModuleNavItem {
   /**
    * **Không vẽ trên menu khi người dùng ĐỌC ĐƯỢC bất kỳ khóa nào trong danh sách** (bao-CR-810 phần B, A1 chốt 14/12/2026).
    * Giống `hidden` nhưng theo người: mục vẫn giữ khóa quyền cho `canAccessRoute`, chỉ thôi hiện trên menu trái, ô tìm màn
-   * và lựa chọn trang đầu. Sinh ra cho nhóm *Tồn theo Thu mua* của Kho: chỉ hiện với người có `inventory` mà không có
-   * `stock`, để Thu mua trên prod còn đường vào tới khi gộp tồn Thu mua vào sổ kho. Xem `isNavItemHidden`.
+   * và lựa chọn trang đầu. Sinh ra cho nhóm *Tồn theo Thu mua* của Kho (chỉ hiện với người có `inventory` mà không có
+   * `stock`); nhóm đó gỡ 21/12/2026 nên hiện chưa mục nào dùng, cơ chế giữ lại kèm bài kiểm. Xem `isNavItemHidden`.
    */
   hiddenWhenReadable?: PermissionEntity[]
   /**

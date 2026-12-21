@@ -58,6 +58,9 @@ def build_overview(ctx) -> dict:
         if _line_bucket(r) in ("held", "scrap") or _num(r["qty"]) <= 0:
             continue
         codes.add(r["product_id"])
+        if r["site_kind"] == "transit":
+            #  Đang vận chuyển không phải kho vật lý (soát dev 21/12): mã vẫn tính ở ô số, không thành một thanh của hình.
+            continue
         site = by_site.setdefault(str(r["site_id"] or r["site_name"]), {
             "key": str(r["site_id"] or r["site_name"]), "label": r["site_name"], "site_id": r["site_id"], "codes": set(),
             "value": ZERO})
@@ -92,9 +95,10 @@ def build_overview(ctx) -> dict:
     charts = [
         {"key": "stock_by_site", "kind": "bar_h", "report": "KB16" if money else "KB07",
          "title": "Tồn theo kho vật lý", "unit": "money" if money else "count",
-         "hint": "Giá trị tồn, không gồm hàng chờ hủy và hàng giữ hộ" if money else "Số mã đang tồn",
+         "hint": ("Giá trị tồn, không gồm hàng chờ hủy, hàng giữ hộ và hàng đang vận chuyển" if money
+                 else "Số mã đang tồn, không gồm hàng đang vận chuyển"),
          "series": [{"key": "stock", "label": "Giá trị tồn" if money else "Số mã"}], "items": stock_items},
-        {"key": "doc_flow", "kind": "columns", "report": "KB14", "title": f"Nhập xuất {FLOW_DAYS} ngày", "unit": "count",
+        {"key": "doc_flow", "kind": "columns", "report": "KB03", "title": f"Nhập xuất {FLOW_DAYS} ngày", "unit": "count",
          "hint": "Số phiếu nhập, phiếu xuất mỗi tuần (không tính phiếu chuyển kho)",
          "series": [{"key": "in_docs", "label": "Nhập"}, {"key": "out_docs", "label": "Xuất"}], "points": weeks},
         {"key": "defect_scrap", "kind": "bar_h", "report": "KB15", "title": "Hàng lỗi và chờ hủy",

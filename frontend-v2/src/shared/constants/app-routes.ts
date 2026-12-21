@@ -31,7 +31,7 @@ export const appRoutes = {
   },
   inventory: {
     root: '/inventory',
-    /** Tồn hiện tại theo kho — số dư do hệ thống tính, chỉ sửa qua điều chỉnh tay. */
+    /** Đường của màn Tồn kho theo Thu mua cũ (gỡ 21/12/2026, bao-CR-810): chỉ còn chuyển sang `stockLookup`. */
     stock: '/inventory/stock',
     /** Danh mục Kho. */
     warehouses: '/inventory/warehouses',

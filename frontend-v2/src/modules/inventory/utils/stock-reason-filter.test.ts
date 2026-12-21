@@ -60,6 +60,23 @@ describe('filterStockReasons', () => {
     expect(filterStockReasons(ROWS, { ...NONE, lock: REASON_LOCK_SYSTEM }).map((r) => r.id)).toEqual([1])
     expect(filterStockReasons(ROWS, { ...NONE, lock: REASON_LOCK_EDITABLE }).map((r) => r.id)).toEqual([2, 3])
   })
+
+  //  Agent 3 soát dev 21/12 (lỗi 8-1): lọc *Sửa được* gom cả 10 loại nhập, mở ra thì hai ô ngăn đều chỉ xem.
+  it('keeps receipt reasons out of the editable group because they have no bin to edit', () => {
+    const receipt = reason({ id: 7, code: 'NHAP_TANG', name: 'Nhập cho tặng', doc_type: 1, from_sub_kind: null })
+    const transfer = reason({ id: 8, code: 'DOI_LO', name: 'Đổi lô', doc_type: 3, bins_locked: false })
+    const rows = [...ROWS, receipt, transfer]
+    expect(filterStockReasons(rows, { ...NONE, lock: REASON_LOCK_EDITABLE }).map((r) => r.id)).toEqual([2, 3, 8])
+    expect(filterStockReasons(rows, { ...NONE, lock: REASON_LOCK_SYSTEM }).map((r) => r.id)).toEqual([1])
+  })
+
+  //  Agent 3 soát dev 21/12 (gợi ý c): gõ *hủy* ra cả Chuyển kho vì bỏ dấu thì c-huy-en chứa *huy*.
+  it('matches accents exactly when the keyword has accents, loosely when it has none', () => {
+    const rows = [...ROWS, reason({ id: 4, code: 'CHUYEN_KHO', name: 'Chuyển kho' })]
+    expect(filterStockReasons(rows, { ...NONE, q: 'hủy' }).map((r) => r.id)).toEqual([1])
+    expect(filterStockReasons(rows, { ...NONE, q: 'HỦY' }).map((r) => r.id)).toEqual([1])
+    expect(filterStockReasons(rows, { ...NONE, q: 'huy' }).map((r) => r.id)).toEqual([1, 4])
+  })
 })
 
 describe('isFilteringStockReasons', () => {

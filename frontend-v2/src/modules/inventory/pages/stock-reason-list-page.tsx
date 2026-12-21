@@ -100,7 +100,7 @@ export function StockReasonListPage() {
         <SelectItem value={ALL}>Loại phiếu: Tất cả</SelectItem>
         {STOCK_DOC_TYPE.map((option) => (
           <SelectItem key={option.value} value={option.value}>
-            {option.label}
+            Loại phiếu: {option.label}
           </SelectItem>
         ))}
       </SelectContent>
@@ -113,8 +113,8 @@ export function StockReasonListPage() {
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL}>Trạng thái: Tất cả</SelectItem>
-        <SelectItem value={REASON_STATUS_ACTIVE}>Đang dùng</SelectItem>
-        <SelectItem value={REASON_STATUS_INACTIVE}>Ngừng dùng</SelectItem>
+        <SelectItem value={REASON_STATUS_ACTIVE}>Trạng thái: Đang dùng</SelectItem>
+        <SelectItem value={REASON_STATUS_INACTIVE}>Trạng thái: Ngừng dùng</SelectItem>
       </SelectContent>
     </Select>
   )
@@ -125,8 +125,8 @@ export function StockReasonListPage() {
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL}>Đổi ngăn: Tất cả</SelectItem>
-        <SelectItem value={REASON_LOCK_SYSTEM}>Hệ thống (khóa ngăn)</SelectItem>
-        <SelectItem value={REASON_LOCK_EDITABLE}>Sửa được ngăn</SelectItem>
+        <SelectItem value={REASON_LOCK_SYSTEM}>Đổi ngăn: Hệ thống, khóa</SelectItem>
+        <SelectItem value={REASON_LOCK_EDITABLE}>Đổi ngăn: Sửa được</SelectItem>
       </SelectContent>
     </Select>
   )

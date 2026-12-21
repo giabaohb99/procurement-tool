@@ -100,6 +100,11 @@ def _block(rule: int, message: str, line_no: int = 0) -> Issue:
     return Issue(rule, BLOCK, message, line_no)
 
 
+def not_ordered_text(code: str) -> str:
+    """Câu cảnh báo dòng ĐMH chưa tới bước Đã đặt hàng; màn Nhận hàng dùng đúng câu này để không báo hai lần (soát dev 21/12)."""
+    return f"Mã {code}: dòng của đơn chưa tới bước Đã đặt hàng, vẫn ghi được"
+
+
 def _warn(rule: int, message: str, line_no: int = 0) -> Issue:
     return Issue(rule, WARN, message, line_no)
 
@@ -364,7 +369,7 @@ def _check_po_linked(db: Session, ctx: DocContext, first_line: dict[int, StockDo
             out.append(_warn(12, f"Đơn {po.code} {label}: số nhận trên đơn chỉ ghi khi đơn đã duyệt", n))
             warned_po = True
         if (item.progress_status or "") in ("", "not_ordered"):
-            out.append(_warn(12, f"Mã {code}: dòng của đơn chưa ở bước Đã đặt hàng", n))
+            out.append(_warn(12, not_ordered_text(code), n))
         po_unit = po_unit_of(delivery, item)
         qty = sum((line_qty_in_po_unit(ln, None, po_unit, units) or Decimal("0")) for ln in ctx.lines
                   if ln.source_line_id == delivery_id)

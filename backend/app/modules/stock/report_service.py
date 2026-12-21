@@ -187,6 +187,10 @@ def _key_filters(ctx: ReportContext, model) -> list:
     wids = _warehouse_ids(ctx)
     if wids is not None:
         out.append(model.warehouse_id.in_(wids))
+    if ctx.params.get("company_id") and hasattr(model, "company_id"):
+        #  U3 (biên bản 261221 đánh giá bộ lọc): một kho chứa hàng nhiều công ty nên lọc theo kho không thay được lọc công ty.
+        #  Chỉ thu hẹp thêm; phạm vi `stock` của người xem vẫn áp ở `_scoped`.
+        out.append(model.company_id == ctx.params["company_id"])
     if ctx.params.get("product_id"):
         out.append(model.product_id == ctx.params["product_id"])
     brand = ctx.params.get("brand_id")
@@ -1062,6 +1066,11 @@ def _stock_lines(ctx: ReportContext, **extra) -> tuple[object, list[dict]]:
     return viewer, rows
 
 
+def _company_extra(ctx: ReportContext) -> dict:
+    """Tham số lọc công ty chuyển sang `stock_matrix.sub_rows` (KB15, KB16); không chọn thì rỗng."""
+    return {"company_id": ctx.params["company_id"]} if ctx.params.get("company_id") else {}
+
+
 def _line_bucket(row: dict) -> str:
     """Ngăn của một dòng tồn theo luật màn Kho tổng: hàng của người khác là Giữ hộ; kho con chưa xếp loại và Đang vận chuyển theo
     tình trạng; còn lại theo loại kho con."""
@@ -1075,7 +1084,7 @@ def _line_bucket(row: dict) -> str:
 
 def build_defect_scrap(ctx: ReportContext) -> ReportResult:
     """KB15: tồn ở kho con Lỗi và Hủy, gộp theo kho vật lý, loại kho con, mã, thương hiệu (plan 261216 mục 3.2)."""
-    _, rows = _stock_lines(ctx)
+    _, rows = _stock_lines(ctx, **_company_extra(ctx))
     wids = _warehouse_ids(ctx)
     wids = set(wids) if wids is not None else None
     wanted = {int(ctx.params["sub_kind"])} if ctx.params.get("sub_kind") else {int(k) for k, _ in DEFECT_SCRAP_KINDS}
@@ -1129,8 +1138,7 @@ def build_stock_value(ctx: ReportContext) -> ReportResult:
         raise HTTPException(403, "Báo cáo này cần quyền xem giá trị tồn kho")
     from .warehouse_tree import load_tree
 
-    extra = {"company_id": ctx.params["company_id"]} if ctx.params.get("company_id") else {}
-    _, rows = _stock_lines(ctx, **extra)
+    _, rows = _stock_lines(ctx, **_company_extra(ctx))
     order = {s.id: i for i, s in enumerate(load_tree(ctx.db).all_sites())}
 
     def empty(name: str) -> dict:
@@ -1181,15 +1189,16 @@ F_PRODUCT = Filter("product_id", "Mã hàng", "product")
 F_GROUP = Filter("item_group", "Phân loại", "item_group")
 F_ROLE = Filter("item_role", "Loại mã", "select", options=tuple((int(k), v) for k, v in ITEM_ROLE_LABELS.items()))
 F_SUPPLIER = Filter("supplier_id", "Nhà cung cấp, nơi gia công", "supplier")
+F_COMPANY = Filter("company_id", "Công ty", "company")
 
 REPORTS: tuple[ReportDef, ...] = (
     ReportDef("KB02", "Sổ giao dịch", "Một mã ở một kho đã vào, ra những lần nào, mỗi lần xong còn bao nhiêu.",
-              (F_FROM, F_TO, F_WH, F_PRODUCT, F_BRAND, Filter("condition", "Tình trạng", "condition"),
+              (F_FROM, F_TO, F_COMPANY, F_WH, F_PRODUCT, F_BRAND, Filter("condition", "Tình trạng", "condition"),
                Filter("doc_type", "Loại phiếu", "doc_type"), Filter("reason_id", "Loại nhập xuất", "reason"),
                Filter("q", "Số phiếu, chứng từ gốc", "text")), build_ledger,
               group="movement", keywords=("sổ kho", "thẻ kho", "lịch sử", "giao dịch", "phiếu")),
     ReportDef("KB03", "Xuất nhập tồn theo kỳ", "Đầu kỳ, nhập, xuất, chuyển, điều chỉnh, cuối kỳ của từng mã; số lượng và giá trị.",
-              (F_FROM, F_TO, F_WH, F_BRAND, F_ROLE, F_GROUP, F_PRODUCT,
+              (F_FROM, F_TO, F_COMPANY, F_WH, F_BRAND, F_ROLE, F_GROUP, F_PRODUCT,
                Filter("condition_view", "Tình trạng hàng", "select", default="all",
                       options=(("all", "Tất cả, tách riêng"), ("1", "Dùng được"), ("4", "Chờ kiểm"), ("2", "Lỗi"), ("3", "Thu hồi"))),
                Filter("group_by", "Một dòng là", "select", default="detail",
@@ -1197,7 +1206,7 @@ REPORTS: tuple[ReportDef, ...] = (
                                ("site", "Gộp theo kho vật lý"), ("misa", "Gộp theo mã kho Misa")))), build_movement,
               group="movement", keywords=("xnt", "nhập xuất tồn", "đầu kỳ", "cuối kỳ", "misa")),
     ReportDef("KB05", "Tồn theo lô và hạn dùng", "Lô còn hàng, hạn dùng, lô sắp hết hạn.",
-              (F_WH, F_PRODUCT, F_BRAND, Filter("expiring_days", "Hết hạn trong số ngày tới", "number"),
+              (F_COMPANY, F_WH, F_PRODUCT, F_BRAND, Filter("expiring_days", "Hết hạn trong số ngày tới", "number"),
                Filter("expired", "Chỉ lô đã hết hạn", "bool"), Filter("unusable", "Chỉ lô không dùng được", "bool")), build_lots,
               group="stock", keywords=("hết hạn", "date", "lô", "hạn sử dụng")),
     ReportDef("KB06", "Cần đặt thêm", "Mã nào thiếu so với mức tối thiểu sau khi tính hàng đang tới và ĐMH đang về; nên đặt thêm "
@@ -1221,14 +1230,14 @@ REPORTS: tuple[ReportDef, ...] = (
                Filter("only_transit", "Chỉ hàng đang đi đường", "bool"), F_FROM_OPT, F_TO_OPT), build_group_book,
               group="control", keywords=("đi đường", "chuyển kho", "vận chuyển", "kiểm")),
     ReportDef("KB14", "Bảng kê gửi kế toán", "Phiếu đã xác nhận theo công ty và khoảng ngày, kèm tài khoản gợi ý; xuất Excel gửi kế toán.",
-              (F_FROM, F_TO, Filter("company_id", "Công ty", "company"), F_WH, Filter("doc_type", "Loại phiếu", "doc_type"),
+              (F_FROM, F_TO, F_COMPANY, F_WH, Filter("doc_type", "Loại phiếu", "doc_type"),
                Filter("show_same_misa", "Hiện cả chuyển trong cùng kho vật lý", "bool")),
               build_accounting, group="accounting", keywords=("kế toán", "misa", "tài khoản", "hóa đơn")),
     ReportDef("KB15", "Hàng lỗi và chờ tiêu hủy", "Hàng đang nằm ở kho con Lỗi và kho con Chờ hủy, giá trị và số ngày nằm.",
-              (F_WH, Filter("sub_kind", "Loại", "select", options=DEFECT_SCRAP_KINDS), F_GROUP), build_defect_scrap,
+              (F_COMPANY, F_WH, Filter("sub_kind", "Loại", "select", options=DEFECT_SCRAP_KINDS), F_GROUP), build_defect_scrap,
               group="control", keywords=("hàng lỗi", "hủy", "tiêu hủy", "hỏng")),
     ReportDef("KB16", "Giá trị tồn theo kho", "Giá trị tồn của từng kho vật lý theo loại kho con; tổng sổ sách gồm hàng chờ hủy.",
-              (Filter("company_id", "Công ty", "company"), F_GROUP), build_stock_value, needs_value=True,
+              (F_COMPANY, F_GROUP), build_stock_value, needs_value=True,
               group="value", keywords=("giá trị", "tiền", "sổ sách")),
 )
 REPORTS_BY_CODE = {r.code: r for r in REPORTS}

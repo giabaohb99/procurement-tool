@@ -171,12 +171,15 @@ TREE["children"].extend([
 <h2>Tìm đơn</h2>
 <ol>
 <li>Vào <strong>Kho ▸ Nhận hàng theo ĐMH</strong>.</li>
-<li>Gõ vào ô tìm số ĐMH, mã MISA, nhà cung cấp hoặc mã hàng. Lọc thêm theo <strong>Kho nhận</strong>, <strong>Công ty</strong>, <strong>Thương hiệu</strong>, <strong>Tình trạng nhận</strong> (<em>Chờ nhận</em>, <em>Nhận một phần</em>, <em>Đã nhận đủ</em>).</li>
+<li>Gõ vào ô tìm số ĐMH, mã MISA, nhà cung cấp hoặc mã hàng. Lọc thêm theo <strong>Kho nhận</strong>, <strong>Công ty</strong>, <strong>Thương hiệu</strong>, <strong>Tình trạng nhận</strong> và ngày hẹn giao.</li>
 <li>Bấm dòng đơn để mở trang <strong>Nhận hàng</strong> của đơn đó.</li>
 </ol>
+<p>Ô <strong>Tình trạng nhận</strong> có: <em>Chưa nhận đủ</em> (gộp Chờ nhận và Nhận một phần, để xem mọi đơn còn treo), <em>Chờ nhận</em>, <em>Nhận một phần</em>, <em>Đã nhận đủ</em>, và <em>Lệch sổ kho</em> (đơn có lần giao đã nhận bên Thu mua mà sổ kho chưa có, tức lần giao có nút <strong>Ghi vào sổ kho</strong>).</p>
+<p>Ô ngày hẹn giao: <em>Hẹn hôm nay</em>, <em>Hẹn tuần này</em> (thứ Hai tới Chủ nhật), <em>Quá hẹn</em> (hẹn tới hôm qua mà chưa nhận đủ), <em>Chọn khoảng ngày…</em>. Máy chỉ tính lần giao chưa nhận đủ. Ví dụ sáng thứ Hai chọn <em>Hẹn tuần này</em> để biết tuần này đơn nào sẽ về mà chuẩn bị chỗ; chọn <em>Quá hẹn</em> để báo thu mua đôn đốc nhà cung cấp.</p>
+<p>Bấm tiêu đề cột <strong>Hẹn giao gần nhất</strong> để xếp theo ngày hẹn; đơn không có ngày hẹn luôn nằm cuối.</p>
 
 <h2>Đọc trang một đơn</h2>
-<p>Mỗi mã hàng là một thẻ: dòng số <strong>Đặt</strong>, <strong>Đã nhận</strong>, <strong>Còn lại</strong>, và bảng các lần giao (<strong>Lần</strong>, <strong>Kho</strong>, <strong>SL giao</strong>, <strong>Ngày hẹn</strong>, <strong>Đã nhận</strong>, <strong>Đối chiếu</strong>, <strong>Kết quả kiểm</strong>...). Bấm một dòng lần giao để mở phần chi tiết: các lần nhận đã ghi, nút <strong>Nhật ký</strong>.</p>
+<p>Mỗi mã hàng là một thẻ: dòng số <strong>Đặt</strong>, <strong>Đã nhận</strong>, <strong>Còn lại</strong>, và bảng các lần giao (<strong>Lần</strong>, <strong>Kho</strong>, <strong>SL giao</strong>, <strong>Ngày hẹn</strong>, <strong>Đã nhận</strong>, <strong>Số lần nhận</strong>, <strong>Đối chiếu</strong>, <strong>Kết quả kiểm</strong>...). Cột Kho ghi tên kho, cùng tên ở các lần nhận. <strong>Số lần nhận</strong> là số phiếu nhập kho của lần giao; ghi <em>0</em> khi lần giao đã nhận bên Thu mua mà chưa có phiếu kho (ví dụ nhận trước khi dùng sổ kho). Bấm một dòng lần giao để mở phần chi tiết: các lần nhận đã ghi, nút <strong>Nhật ký</strong>.</p>
 
 <h2>Ghi một lần nhận</h2>
 <ol>
@@ -195,7 +198,7 @@ TREE["children"].extend([
 <h2>Cảnh báo không chặn</h2>
 <ul>
 <li><em>Tổng nhận … vượt SL đặt …; vẫn ghi được.</em> Nhận dư vẫn ghi; thu mua xử lý phần chênh.</li>
-<li><em>Dòng chưa tới Đã đặt hàng; vẫn ghi được.</em></li>
+<li><em>Dòng của đơn chưa tới bước Đã đặt hàng; vẫn ghi được.</em> Thẻ mã hàng có nhãn <em>Đơn chưa tới bước Đã đặt hàng</em>: đơn đã duyệt nhưng Thu mua chưa chuyển dòng sang Đã đặt hàng. Hàng tới thì cứ ghi lần nhận.</li>
 </ul>
 
 <h2>Lỗi hay gặp</h2>
@@ -573,7 +576,7 @@ TREE["children"].extend([
 <p>Vào <strong>Kho ▸ Báo cáo kho</strong>. Màn mở ra là tổng quan kho, giống trang chủ:</p>
 <ul>
 <li>Bốn ô số: <strong>Mã đang tồn</strong> (ở bao nhiêu kho vật lý), <strong>Cần đặt thêm</strong>, <strong>Lỗi và chờ hủy</strong> (người không xem được tiền thấy <strong>Mã lỗi và chờ hủy</strong>), <strong>Phiếu 90 ngày</strong>. Bấm một ô để mở báo cáo tương ứng.</li>
-<li>Ba biểu đồ: <strong>Tồn theo kho vật lý</strong> (giá trị tồn, không gồm hàng chờ hủy và giữ hộ; bấm tên kho để mở kho đó), <strong>Nhập xuất 90 ngày</strong> (số phiếu nhập, xuất mỗi tuần, không tính phiếu chuyển kho; bấm cột một tuần để mở bảng kê của tuần đó), <strong>Hàng lỗi và chờ hủy</strong> theo kho. Dưới mỗi biểu đồ có <strong>Mở báo cáo KB…</strong>.</li>
+<li>Ba biểu đồ: <strong>Tồn theo kho vật lý</strong> (giá trị tồn, không gồm hàng chờ hủy, giữ hộ và hàng đang vận chuyển; bấm tên kho để mở kho đó), <strong>Nhập xuất 90 ngày</strong> (số phiếu nhập, xuất mỗi tuần, không tính phiếu chuyển kho; bấm cột một tuần để mở KB03 Xuất nhập tồn của tuần đó), <strong>Hàng lỗi và chờ hủy</strong> theo kho. Dưới mỗi biểu đồ có <strong>Mở báo cáo KB…</strong>.</li>
 </ul>
 <p>Người không có quyền xem giá thấy số mã, số dòng thay cho tiền.</p>
 
@@ -706,15 +709,15 @@ TREE["children"].extend([
 
 <h2>Tìm và lọc</h2>
 <ul>
-<li>Ô <strong>Tìm mã, tên loại…</strong>.</li>
-<li><strong>Loại phiếu</strong>: Tất cả, hoặc một loại phiếu.</li>
-<li><strong>Trạng thái</strong>: <em>Đang dùng</em> / <em>Ngừng dùng</em>.</li>
-<li><strong>Đổi ngăn</strong>: <em>Hệ thống (khóa ngăn)</em> / <em>Sửa được ngăn</em>.</li>
+<li>Ô <strong>Tìm mã, tên loại…</strong>: gõ không dấu thì tìm bỏ dấu (<em>xuat huy</em> ra <em>Xuất hủy</em>); gõ có dấu thì so đúng dấu (<em>hủy</em> không ra <em>Chuyển kho</em>).</li>
+<li><strong>Loại phiếu</strong>: Tất cả, hoặc một loại phiếu. Ô ghi kèm tên ô khi đã chọn, ví dụ <em>Loại phiếu: Phiếu xuất</em>.</li>
+<li><strong>Trạng thái</strong>: <em>Trạng thái: Đang dùng</em> / <em>Trạng thái: Ngừng dùng</em>.</li>
+<li><strong>Đổi ngăn</strong>: <em>Đổi ngăn: Hệ thống, khóa</em> (loại máy dựa vào, chỉ xem) / <em>Đổi ngăn: Sửa được</em> (loại có ít nhất một ô ngăn sửa được). Loại phiếu nhập không nằm trong nhóm Sửa được vì không có ô ngăn nào để sửa (hàng vào ngăn theo tình trạng từng dòng).</li>
 </ul>
 <p>Cuối thanh lọc ghi số loại đang hiện, ví dụ <em>38 loại</em>. Trên điện thoại, ba ô lọc gom vào nút lọc cạnh ô tìm.</p>
 
 <h2>Xem chi tiết một loại</h2>
-<p>Bấm dòng để mở hộp <strong>Loại nhập xuất</strong> kèm mã. Hộp có đủ: mã, tên, loại phiếu, nhóm báo cáo, <strong>Tính hao hụt</strong>, <strong>Nhập giá 0</strong>, <strong>Cần chứng từ gốc</strong>, <strong>Nạp sẵn</strong>, <strong>Thứ tự</strong>, <strong>Mô tả</strong>, <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong>.</p>
+<p>Bấm dòng để mở hộp chi tiết. Tiêu đề hộp là tên loại (ví dụ <em>Xuất mẫu thử</em>), dòng dưới ghi <em>Loại nhập xuất, mã XUAT_MAU</em>. Hộp bày ra ngoài: <strong>Tên</strong>, <strong>Loại phiếu</strong>, <strong>Cần chứng từ gốc</strong>, <strong>Mô tả</strong>, <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong> và câu ví dụ. Các thông tin ít cần nằm trong mục thu gọn <strong>Thông tin kỹ thuật</strong> (bấm để mở): <strong>Mã</strong>, <strong>Nhóm báo cáo</strong>, <strong>Tính vào hao hụt</strong>, <strong>Hàng vào tính giá 0</strong>, <strong>Máy nạp sẵn</strong>, <strong>Thứ tự trong ô chọn</strong>.</p>
 <p>Dưới hai ô ngăn có một <strong>câu ví dụ</strong> đổi ngay khi chọn ngăn khác, để biết trước phiếu sẽ trừ, cộng ở đâu. Ví dụ loại xuất có Ngăn đi = Lỗi: hộp ghi <em>lập phiếu 10 chai ở kho … thì trừ 10 ở ngăn Lỗi, 10 chai ra khỏi kho</em>. Đổi Ngăn đi về trống thì câu đổi thành <em>trừ 10 ở ngăn người lập chọn (chưa chọn là Dùng được)</em>.</p>
 
 <h2>Sửa tên, mô tả, ngăn</h2>
@@ -725,18 +728,19 @@ TREE["children"].extend([
 <li>Chọn <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong>. Chọn <em>Người lập chọn</em> để bỏ cố định ngăn đi. Luật: loại phiếu nhập không có ngăn đi; chỉ loại phiếu chuyển mới có ngăn đến; hai ngăn không được trùng nhau.</li>
 <li>Đọc lại câu ví dụ, rồi bấm <strong>Lưu</strong>. Nút Lưu chỉ sáng khi có thay đổi.</li>
 </ol>
+<p>Lỡ bấm <strong>Đóng</strong> (hoặc Esc, bấm ra ngoài) khi còn thay đổi chưa lưu: hộp hỏi lại, chọn <strong>Ở lại sửa tiếp</strong> để quay lại, hoặc <strong>Bỏ thay đổi</strong> để đóng mà không lưu.</p>
 <p>Ví dụ: muốn <em>Xuất khác</em> luôn lấy từ ngăn Lỗi thì đặt Ngăn đi = Lỗi; từ đó ô Lấy từ của phiếu loại này thành chỉ xem và ghi Lỗi.</p>
 <p><strong>Đổi ngăn chỉ áp cho lần lưu phiếu sau</strong>; phiếu đã lưu giữ nguyên ngăn cũ. Đổi tên thì ô chọn khi lập phiếu hiện tên mới; phiếu cũ vẫn là loại đó.</p>
 
 <h2>Ngừng dùng, Dùng lại</h2>
 <ul>
-<li>Bấm <strong>Ngừng dùng</strong> trong hộp chi tiết: loại không hiện ở ô chọn khi lập phiếu nữa, máy chặn phiếu mới dùng nó. Phiếu đã lập giữ nguyên.</li>
-<li>Không xóa hẳn: lọc <strong>Trạng thái: Ngừng dùng</strong>, mở loại đó, bấm <strong>Dùng lại</strong> là dùng tiếp được.</li>
+<li>Bấm <strong>Ngừng dùng</strong> trong hộp chi tiết: máy báo <em>Đã ngừng dùng loại …</em> kèm tên loại. Loại không hiện ở ô chọn khi lập phiếu nữa, máy chặn phiếu mới dùng nó. Phiếu đã lập giữ nguyên.</li>
+<li>Không xóa hẳn: lọc <strong>Trạng thái: Ngừng dùng</strong>, mở loại đó, bấm <strong>Dùng lại</strong> (máy báo <em>Đã dùng lại loại …</em>) là dùng tiếp được.</li>
 <li>Ví dụ: kho không còn cho tặng hàng thì ngừng dùng <em>Nhập cho tặng</em>; người lập phiếu bớt một dòng thừa trong ô chọn.</li>
 </ul>
 
 <h2>Loại có nhãn Hệ thống</h2>
-<p>Hộp ghi <em>Loại hệ thống</em> và chỉ xem: không đổi ngăn, tên, mô tả hay ngừng dùng. Đó là các loại máy gọi đích danh, như <em>Nhập mua</em> (nhận hàng theo đơn mua), <em>Kiểm đạt</em>, <em>Phát hiện lỗi</em>, <em>Xử lý xong</em>, <em>Chuyển kho</em>, <em>Chuyển chờ hủy</em>, <em>Xuất hủy</em>. Cần đổi thì báo quản trị hệ thống.</p>
+<p>Hộp ghi nhãn <em>Loại hệ thống</em> và chỉ xem: không đổi ngăn, tên, mô tả hay ngừng dùng. Đó là các loại máy gọi đích danh, như <em>Nhập mua</em> (nhận hàng theo đơn mua), <em>Kiểm đạt</em>, <em>Phát hiện lỗi</em>, <em>Xử lý xong</em>, <em>Chuyển kho</em>, <em>Chuyển chờ hủy</em>, <em>Xuất hủy</em>. Cần đổi thì báo quản trị hệ thống.</p>
 <p>Ngăn của từng loại dùng ra sao khi lập phiếu: xem {ref(LAP, "bài lập phiếu")} và {ref(NGAN, "bài chuyển ngăn trong cùng kho")}.</p>
 {BACK}""",
     },

@@ -114,6 +114,77 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-go-man-ton-kho-cu | Kho: gỡ hai màn tồn theo Thu mua cũ ở giao diện v2
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Chủ dự án chốt bỏ hai màn tồn kho cũ của phân hệ Kho trên giao diện v2 (nhóm menu *Tồn theo Thu mua*): trang Tổng quan và màn Tồn kho theo Thu mua. Tồn sẽ nạp lại vào sổ kho mới từ lịch sử nhập kho nên không cần giữ hai màn này.
+
+**Người dùng thấy gì:** menu Kho không còn nhóm *Tồn theo Thu mua*. Link cũ tới màn Tồn kho theo Thu mua (chuông, dấu trang) mở sang màn Tồn kho mới, giữ từ khóa tìm. Bấm thẻ Kho thì đáp xuống màn đầu tiên người đó xem được: thủ kho chỉ nhận hàng vào Nhận hàng theo ĐMH, người chỉ giữ danh mục kho vào Danh mục kho, người xem tồn vào Kho tổng. Người chỉ có quyền tồn theo Thu mua cũ (không quyền Kho nào khác) không còn vào được phân hệ Kho ở giao diện v2; giao diện v1 vẫn còn màn cũ.
+
+**Dọn mã:** xóa hai trang và bài kiểm của chúng, hộp điều chỉnh tồn, hộp sổ phát sinh, ô chọn sản phẩm, bộ lọc, hook, hàm gọi API, kiểu dữ liệu, hàm biểu đồ giá trị theo kho và bốn khóa truy vấn chỉ màn cũ dùng. Không đổi máy chủ. Tài liệu chức năng Kho ghi ba chức năng cũ là đã gỡ ở v2.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/routes.tsx`, `components/stock-lookup-redirect.tsx` (thay `production-stock-redirect.tsx`), `src/app/router/module-landing-redirect.tsx`, `src/shared/constants/query-keys.ts`, `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`
+Kiểm: typecheck 0; lint 0 lỗi (37 cảnh báo có sẵn); vitest `src/modules/inventory` + `src/app` 109 tệp, 1329 bài đạt, cộng bài mới của trang gốc 4 bài; kiểm tài liệu 0 lỗi mới.
+Commit: (ghi ở tin báo A1)
+
+## bao-CR-810-loc-nhan-hang-hen-giao | Kho: Nhận hàng theo ĐMH lọc theo ngày hẹn giao, Chưa nhận đủ, Lệch sổ kho
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Làm hai việc U1, U2 trong biên bản đánh giá bộ lọc Kho của Agent 3 (`doc/erp/kho/kiem-thu/261221-danh-gia-bo-loc-kho.md`), chủ dự án gật 21/12.
+
+**U1:** màn Nhận hàng theo ĐMH có ô lọc ngày hẹn giao: *Hẹn hôm nay*, *Hẹn tuần này* (thứ Hai tới Chủ nhật), *Quá hẹn* (hẹn tới hôm qua), *Chọn khoảng ngày…*. Một đơn khớp khi có lần giao CHƯA nhận đủ của dòng còn hiệu lực hẹn trong khoảng. Lựa chọn nằm trên đường dẫn (`hen`, `hen_tu`, `hen_den`), máy chủ nhận `promised_from` / `promised_to`. Cột *Hẹn giao gần nhất* bấm xếp được, xếp tại máy chủ đúng luật hiển thị của cột (hẹn sớm nhất từ hôm nay, không có thì hẹn muộn nhất đã qua), đơn không hẹn xuống cuối cả hai chiều, khóa phụ id.
+
+**U2:** ô tình trạng nhận thêm *Chưa nhận đủ* (Chờ nhận và Nhận một phần) và *Lệch sổ kho* (đơn có lần giao có nút Ghi vào sổ kho, cùng phép tính `stock_gap`, tính trên các đơn đã qua mọi ô lọc khác, không xét quyền ghi của người xem). Tên ô *Tình trạng nhận* giữ nguyên (đổi tên là U5, Agent 3 làm sau).
+
+**Tài liệu:** `api.md` phân hệ nhận hàng mục 4 và bảng thay đổi, tài liệu Kho 03 dòng đường danh sách, bài HDSD Kho *Nhận hàng theo ĐMH* (seed + 09).
+
+Mã nguồn: `backend/app/modules/goods_receipt/receiving_service.py`, `frontend-v2/src/modules/inventory/pages/receiving-list-page.tsx`, `utils/receiving-promise.ts`, `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `doc/erp/nhan-hang/tai-lieu-ky-thuat/api.md`, `doc/erp/kho/chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md`
+Kiểm: bài mới `test/backend/test_loc_nhan_hang_hen_giao_cr810.py` (lọc hẹn, xếp hai chiều ô trống xuống cuối, Chưa nhận đủ, Lệch sổ kho) cùng năm tệp nhận hàng 59 bài đạt; ruff sạch; typecheck 0; lint 0 lỗi; vitest `src/modules/inventory` 79 tệp đạt (thêm `receiving-promise.test.ts` và hai bài ở `receiving-list-page.test.tsx`).
+Commit: (ghi ở tin báo A1)
+Deploy: chờ A1 dựng dev rồi chạy lại `seed_help_kho.py` và `reindex_help_rag.py`.
+
+## bao-CR-810-soat-dev-2112-bao-cao-nhan-hang | Kho: sửa các điểm soát dev 21/12 ở Báo cáo kho và Nhận hàng theo ĐMH
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Sửa các điểm Agent 3 soát trên dev ngày 21/12 ở màn Báo cáo kho và màn Nhận hàng theo ĐMH.
+
+**Báo cáo kho:** hình *Tồn theo kho vật lý* ở trang tổng quan không còn thanh *Đang vận chuyển* (không phải kho vật lý); mã đang đi đường vẫn tính ở ô Mã đang tồn, câu dưới hình ghi rõ không gồm hàng đang vận chuyển. Hình *Nhập xuất 90 ngày* dẫn KB03 Xuất nhập tồn thay cho KB14 Bảng kê kế toán: liên kết *Mở báo cáo KB03* lọc sẵn đúng 90 ngày của hình, bấm cột một tuần mở KB03 của tuần đó. Ô số *Phiếu 90 ngày* vẫn dẫn KB14 (danh sách phiếu). Hình *Hàng vào ra* ở chi tiết mã: trục dưới số 0 ghi dấu trừ.
+
+**Nhận hàng theo ĐMH:** nhãn *Chưa đặt hàng* trên thẻ mã hàng đổi thành *Đơn chưa tới bước Đã đặt hàng* (kèm giải thích khi rê chuột), để không hiểu là chưa mua. Câu cảnh báo sau khi ghi lần nhận gộp còn một câu *Mã …: dòng của đơn chưa tới bước Đã đặt hàng, vẫn ghi được* (trước báo hai lần, một từ màn nhận hàng, một từ luật 12 của phiếu). Ô Kho nhận ghi tên kho vật lý, không kèm *Kho tổng ›*.
+
+**PO02395 (soi trên DB dev):** mã ADU và tên Hàng DEGO là cùng một kho (kho con Dùng được của một kho vật lý); cột Kho ghi mã, mục lần nhận ghi tên. Nay máy chủ trả tên kho theo cùng luật (`warehouse_labels`) cho cả cột Kho của lần giao và tên kho ở lần nhận, nên hai chỗ ghi giống nhau. Cột *Số lần nhận* trống ở lần giao 2 là đúng số (lần giao nhận bên Thu mua, chưa có phiếu nhập kho) nhưng dễ hiểu nhầm: nay ghi *0* kèm giải thích, chỉ để trống khi chưa nhận gì.
+
+**Bài HDSD:** `seed_help_kho.py` và tài liệu 09 sửa theo chữ mới (cảnh báo chưa tới Đã đặt hàng, cột Số lần nhận, hình tồn bỏ hàng đang vận chuyển, cột tuần mở KB03). Đợt hai: bài Loại nhập xuất sửa theo màn A1 đổi (`05890cd7d`): ô lọc có tiền tố (*Đổi ngăn: Hệ thống, khóa* / *Đổi ngăn: Sửa được*, loại phiếu nhập không vào nhóm Sửa được), ô tìm có dấu so đúng dấu, hộp chi tiết tiêu đề là tên loại và mục thu gọn *Thông tin kỹ thuật*, hỏi *Ở lại sửa tiếp* / *Bỏ thay đổi* khi đóng lúc còn thay đổi, thông báo ghi tên loại.
+
+Mã nguồn: `backend/app/modules/stock/report_overview.py`, `backend/app/modules/stock/rules.py`, `backend/app/modules/goods_receipt/receiving_service.py`, `receiving_serializer.py`, `frontend-v2/src/modules/inventory/pages/stock-report-list-page.tsx`, `components/stock-item-flow-card.tsx`, `components/receiving-item-card.tsx`, `types/receiving.ts`, `utils/receipt-form.ts`, `utils/warehouse-label.ts`, `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`
+Kiểm: typecheck 0, lint 0 lỗi (37 cảnh báo có sẵn); vitest `src/modules/inventory` 78 tệp đạt (hai tệp của màn khác chậm khi chạy chung, chạy riêng đạt); ruff các tệp backend sửa sạch; pytest năm tệp báo cáo kho và nhận hàng 69 bài đạt.
+Commit: (ghi ở tin báo A1)
+Deploy: chờ A1 dựng dev rồi chạy lại `seed_help_kho.py` và `reindex_help_rag.py`.
+
+## bao-CR-810-ke-hoach-prod-kho-ma-kho-co-dau | Kế hoạch lên prod Kho bản 0.2: kết quả đọc prod và mã kho có dấu
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Cập nhật kế hoạch `261221-len-prod-kho-cr810` lên bản 0.2 theo kết quả đọc prod ngày 21/12 (chỉ đọc, chủ dự án cho phép): alembic prod
+đúng `vpnreset805`; prod không có kho mang sáu mã máy tạo nên `stock815` không vướng; prod có 20 kho, mã là tên có dấu, khoảng trắng.
+Thêm mục 10.1 soát mã các bước ghi với mã như vậy: mã kho vật lý mới bỏ dấu và ký tự lạ, không trùng, không vượt 25 ký tự; 12 kho
+chưa có trong bảng đoán loại địa điểm phải đặt loại trên màn trước bước B2; bảng B1 in mã khác mã thật; tham số `--site` phải đặt
+trong nháy. Kèm cách chạy thử trên bản chép DB prod.
+Mã nguồn: doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md (chỉ tài liệu, đọc mã `kho_ba_cap_ghi.py`, `kho_ba_cap_xep_loai.py`,
+`warehouse_admin.py`, `code_format.py`).
+Kiểm: kiem_tai_lieu 0 lỗi mới.
+
 ## bao-CR-810-hdsd-kho-tro-giup | Kho: hướng dẫn sử dụng phân hệ Kho lên Trung tâm trợ giúp
 - status: xong
 - date: 2026-12-21

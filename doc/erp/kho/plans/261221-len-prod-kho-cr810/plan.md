@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.1 |
+| Bản | 0.2 (mục 10 theo kết quả đọc prod 21/12; thêm mục 10.1 mã kho có dấu) |
 | Ngày | 21/12/2026 |
 | Người phụ trách | Agent 2 soạn, A1 Điều phối chạy; chủ dự án duyệt |
 | Trạng thái | Nháp |
@@ -41,8 +41,8 @@ sinh một phiếu nhập kho mã nguồn ĐMH và tồn tính theo sổ kho m�
 | | Prod | erp-v2 | Dev |
 |---|---|---|---|
 | Mã | main `e88686999` (2.33.1, 10/12/2026) | `f7a521fbb` | `c65473e1a` (nhánh `dev-thu-1612`) |
-| Alembic | `vpnreset805` (theo ghi chép 10/12, kiểm lại ngày đẩy) | một đầu `stock825` | `stock825` |
-| Kho | 20 kho phẳng, chưa có kho ba cấp, sổ kho mới trống | | đã xếp ba cấp, rút gọn kho con (16–17/12) |
+| Alembic | `vpnreset805` (A1 đọc prod 21/12, khớp) | một đầu `stock825` | `stock825` |
+| Kho | 20 kho phẳng, mã là tên có dấu, khoảng trắng (vd *Dego Cần Thơ*, *Kho F49 - Icare*); chưa có kho ba cấp, sổ kho mới trống | | đã xếp ba cấp, rút gọn kho con (16–17/12) |
 
 erp-v2 hơn main **473 commit** (không tính merge). Nhánh `giang/quan-ly-san-xuat` **không** nằm trong erp-v2 (kiểm
 `git merge-base --is-ancestor` ngày 21/12): không gộp, không đem lên.
@@ -143,7 +143,7 @@ Không cần thêm biến nào vào `.env` prod: các biến mới đều có m�
 | # | Script | Việc | Ai cần biết | Điều kiện |
 |---|---|---|---|---|
 | B1 | `kho_ba_cap_xep_loai.py` | CHỈ IN bảng xếp loại 20 kho | Chủ dự án duyệt bảng | Sau lần A |
-| B2 | `kho_ba_cap_ghi.py --apply` | Gán loại địa điểm, tạo kho vật lý + kho con, **bật sổ mọi kho con** | Thu mua (từ lúc này nhận hàng ĐMH sinh phiếu kho) | Bảng B1 đã duyệt. Kho chưa có loại địa điểm thì đặt loại trên màn rồi chạy lại |
+| B2 | `kho_ba_cap_ghi.py --apply` | Gán loại địa điểm, tạo kho vật lý + kho con, **bật sổ mọi kho con** | Thu mua (từ lúc này nhận hàng ĐMH sinh phiếu kho) | Bảng B1 đã duyệt. **Trước đó đặt loại địa điểm cho 12 kho** ở màn Danh mục kho (mục 10.1 ý 3); không thì script bỏ qua các kho đó. Chạy thử trên bản chép DB prod trước (mục 10.1) |
 | B3 | `kho_gop_ngan_dung_duoc.py --apply` | Rút gọn: mỗi kho vật lý một ngăn Dùng được; đổi tên Hủy thành Chờ hủy | | Có bước đầu sửa loại ngăn theo tên (bẫy gặp trên dev 17/12) |
 | B4 | `kho_dien_ma_misa_kho_vat_ly.py --apply --set "Dego Cần Thơ=KHO DEGO CT"` | Một mã Misa cho một kho vật lý | Kế toán | Mã Misa của Dego Cần Thơ đã chốt 17/12 |
 | B5 | `kho_dien_loai_ma_theo_phan_loai.py --apply` | Điền Loại mã (`tab_product.item_role`) theo Phân loại cho mã đang trống; có nhật ký từng mã | **Người phụ trách Sản phẩm** (cột thuộc phần Sản phẩm) | Báo trước khi chạy |
@@ -199,12 +199,40 @@ Theo luật *xác nhận một lần trước khi đẩy prod*, mỗi lần mộ
 
 | # | Điểm | Cách gỡ |
 |---|---|---|
-| 1 | Alembic prod có đúng `vpnreset805` không (2.31.0..2.33.0 do người khác đẩy) | Đọc `alembic current` trên prod (chỉ đọc) trước khi gộp main |
+| 1 | Alembic prod có đúng `vpnreset805` không | **Đã gỡ 21/12:** A1 đọc prod (chủ dự án cho phép), đúng `vpnreset805` |
 | 2 | Bài `ke_toan_vpn`, `duyet_dau` có trên prod chưa: hai tệp seed có ở erp-v2 mà không có ở main, dù duoc-CR-805 đã lên prod | Hỏi người phụ trách Sản phẩm, hoặc tra bài trên Help Center prod |
-| 3 | Prod có kho nào mang mã `KHOTONG`, `VANCHUYEN`, `VANCHUYEN1`, `KHOCANG`, `KHOCANG1`, `KHOCANGQ` không (có thì `stock815` dừng); thời gian chạy 24 migration | Đọc mã kho trên prod (chỉ đọc); đo thời gian bằng cách chạy thử trên bản chép DB prod ở máy riêng (như `procurement_rehearsal` trên VPS 2), chủ dự án gật trước vì chép DB prod |
+| 3 | Prod có kho nào mang mã `KHOTONG`, `VANCHUYEN`, `VANCHUYEN1`, `KHOCANG`, `KHOCANG1`, `KHOCANGQ` không (có thì `stock815` dừng); thời gian chạy 24 migration | **Phần mã kho đã gỡ 21/12:** prod không có mã nào trong sáu mã, `stock815` không vướng. **Còn** thời gian chạy 24 migration | Đo thời gian bằng cách chạy thử trên bản chép DB prod ở máy riêng (như `procurement_rehearsal` trên VPS 2), chủ dự án gật trước vì chép DB prod |
 | 4 | `alembic downgrade` qua bốn migration gộp chưa thử | Không dùng; quay lui bằng dump |
 | 5 | Quy trình deploy mục B.4 ghi *prod không có service `erp`*, nhưng script 2.33.1 dựng `erp` | Xem `docker compose -f docker-compose.production.yml config --services` trên prod (chỉ đọc) |
 | 6 | Tài liệu 07 mục 3 bước 5 ghi *prod không tự nạp vai trò mẫu*; mã `seed_prod` lại tạo vai trò chuẩn chưa có (gồm vai trò Kho) | Đọc danh sách vai trò prod sau lần A, sửa tài liệu 07 theo kết quả |
 | 7 | Tài liệu 07 bước 3 (agent chấm 122 tình huống nghiệm thu trên mã thật) chưa thấy biên bản | A1 xác nhận trước lần A |
 | 8 | Bản mới tệp sổ vật tư bao bì cho B8, B9 | Chờ phòng Sản xuất |
 | 9 | Nhãn ô Kho nhận ở màn nhận hàng còn ghi *Kho tổng › Kho X*, ô lọc màn nhận hàng còn danh sách kho phẳng (hở nhỏ ghi 17/12) | Sửa trước lần B hoặc chấp nhận |
+
+### 10.1 Mã kho có dấu, khoảng trắng, gạch ngang, dấu chấm
+
+Prod có 20 kho, mã chính là tên: *Agama, Hà Long, Âu Việt, Basel, Dego Cần Thơ, Niềm Tin Việt, Đại Tâm, Pesticidex, Yamato, ATC,
+Agrifuture, Thu Loan, Thái Nông, An Nông, Kho Dr. Xanh, Kho B18, Kho C1-2, Kho F49 - Icare, Kho Lab Dego, ADU*. Đọc mã các bước có
+ghi (chỉ đọc mã, không chạy):
+
+| # | Chỗ | Kết quả đọc mã | Rủi ro |
+|---|---|---|---|
+| 1 | `stock815` | Chỉ thêm sáu dòng máy tạo theo mã cố định, không dựng mã từ tên kho cũ | Không |
+| 2 | Mã kho vật lý MỚI (`kho_ba_cap_ghi._free_site_code`) | Kho đã dùng ở ĐMH / YCMH / tồn mà không có cha thì tạo kho vật lý mới. Mã dựng bằng `to_plain_code`: bỏ dấu, bỏ mọi ký tự không phải chữ số, viết hoa, cắt 20 ký tự, thêm `VL` / `VL2`.. nếu trùng. Ví dụ *Dego Cần Thơ* thành `DEGOCANTHO`, *Kho F49 - Icare* thành `KHOF49ICARE`, *Kho Dr. Xanh* thành `KHODRXANH`, *ATC* trùng chính nó nên thành `ATCVL`, *Agama* trùng `AGAMA` khi so không phân biệt hoa thường nên thành `AGAMAVL` (như dev). 20 tên prod sau khi bỏ dấu không trùng nhau; dài nhất 13 ký tự, dưới trần `String(25)` | Thấp: mã luôn hợp luật, không vượt độ dài; trùng thì tự thêm đuôi |
+| 3 | Loại địa điểm (`SITE_TYPE_GUESS`) | Bảng đoán chỉ có 8 tên: *Dego Cần Thơ, Kho Lab Dego, Agama, Pesticidex, Kho Dr. Xanh, Kho B18, Kho C1-2, Kho F49 - Icare*. So khớp đúng từng ký tự. 12 kho còn lại (*Hà Long, Âu Việt, Basel, Niềm Tin Việt, Đại Tâm, Yamato, ATC, Agrifuture, Thu Loan, Thái Nông, An Nông, ADU*) không có loại thì script in *BỎ QUA* và không xếp | **Trung bình:** phải đặt loại địa điểm cho 12 kho trên màn trước B2 (dev 16/12 gặp đúng việc này). Nếu chữ có dấu trên prod lưu khác dạng Unicode với bảng đoán thì cả 8 tên kia cũng bị bỏ qua: không hỏng gì, chỉ phải đặt tay |
+| 4 | Mã kho con (`warehouse_admin.suggest_sub_code`) | Mã kho vật lý bỏ dấu, cắt 22 ký tự, thêm đuôi loại ngăn (`L`, `H`, `G`, `Q`) và số; kiểm trùng trên DB và trong lượt chạy; không vượt 25 | Thấp |
+| 5 | Kho chưa dùng, không cha | Thành kho vật lý **giữ nguyên mã cũ** (có dấu, khoảng trắng). Luật mã mới `NewCode` chỉ áp khi TẠO kho; bản đọc ra khai `code: str`; `WarehouseUpdate` và `SiteUpdate` không có ô mã nên sửa kho không bị bắt gõ lại mã | Thấp |
+| 6 | Bảng B1 in mã kho vật lý mới dạng `<mã cũ>VL` (vd *Dego Cần ThơVL*), còn B2 tạo mã bỏ dấu (`DEGOCANTHO`) | Chỉ khác chữ in; khóa nối nội bộ của script dùng cùng một chuỗi nên ghi đúng | Thấp, nhưng dễ làm người duyệt B1 hiểu sai: ghi chú khi gửi bảng |
+| 7 | Nhận biết kho *đã dùng* (`_used_codes`) | So mã kho trên dòng ĐMH / YCMH / tồn với mã danh mục bằng so khớp đúng từng ký tự trong Python | Thấp: lệch hoa thường, khoảng trắng thừa thì kho bị coi là *chưa dùng*, đi nhánh ý 5 (giữ mã, không tạo kho vật lý mới). Không mất dữ liệu; bảng B1 cho thấy trước |
+| 8 | `kho_dien_ma_misa_kho_vat_ly.py --set "Dego Cần Thơ=KHO DEGO CT"` | Bên trái so khớp đúng với tên hoặc mã kho vật lý; mã Misa có khoảng trắng nằm gọn trong `String(50)` | Thấp: không khớp thì in *Bỏ qua --set*, không ghi |
+| 9 | `--site <mã>` của `kho_gop_ngan_dung_duoc.py` | Mã có khoảng trắng phải đặt trong nháy (`--site "Kho B18"`) | Thấp |
+
+**Cách thử trước** (cần chủ dự án cho phép vì chép DB prod):
+
+1. Chép DB prod sang một DB thử ở VPS 2 (như `procurement_rehearsal`), mã ở `stock825`; khởi động api trỏ DB thử để chạy migration và
+   `seed_prod`.
+2. Chạy B1 rồi B2..B4 `--apply` trên DB thử. Soát: mọi kho có kho vật lý; danh sách mã mới; không có câu *BỎ QUA* ngoài 12 kho đã
+   biết; `SELECT code, CHAR_LENGTH(code)` không quá 25; đếm trùng mã khi so không phân biệt hoa thường bằng 0.
+3. Mở màn Danh mục kho và màn nhận hàng trên DB thử: kho giữ mã có dấu sửa được, ô Kho tìm được bằng tên có dấu và tên bỏ dấu; nhận
+   thử một lần giao ĐMH vào một kho mã có khoảng trắng (vd *Kho B18*).
+4. Xong thì xóa DB thử.

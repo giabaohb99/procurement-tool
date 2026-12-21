@@ -67,6 +67,11 @@ describe('docWarehouseText', () => {
 })
 
 describe('receivingWarehouseLabel (N4)', () => {
+  //  Soát dev 21/12: ô Kho nhận ghi *Kho tổng › Dego Cần Thơ*; kho vật lý chỉ ghi tên của nó.
+  it('shows only the site name for a site, not the Kho tổng parent', () => {
+    expect(receivingWarehouseLabel({ name: 'Dego Cần Thơ', parent_name: 'Kho tổng', is_site: true })).toBe('Dego Cần Thơ')
+  })
+
   it('names the site before the sub when the server sends it', () => {
     expect(receivingWarehouseLabel({ name: 'Chờ kiểm', parent_name: 'Kho Lab Dego' })).toBe('Kho Lab Dego › Chờ kiểm')
   })

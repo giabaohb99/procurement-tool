@@ -209,7 +209,7 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
 
     Quyền `stock_doc.read`, trong phạm vi pháp nhân và người lập. Lọc: loại phiếu, trạng thái, công ty, loại nhập xuất, nhà
     cung cấp, người lập (`created_by`), `warehouse_id` (kho xuất, kho nhận hoặc kho đến thật của phiếu gửi qua Đang vận chuyển), `date_from` / `date_to` theo ngày của phiếu, `q` tìm theo số phiếu,
-    số chứng từ gốc, số hóa đơn, `transfer_kind`. Không gửi `transfer_kind` thì ẩn phiếu *ghi nhận nội bộ* (D15), trừ loại *Xử lý xong* (lấy ra khỏi Lỗi, phase-02 mục 11.6); sổ vẫn có dòng.
+    số chứng từ gốc, số hóa đơn, mã hoặc tên hàng ở dòng phiếu, `transfer_kind`. Không gửi `transfer_kind` thì ẩn phiếu *ghi nhận nội bộ* (D15), trừ loại *Xử lý xong* (lấy ra khỏi Lỗi, phase-02 mục 11.6); sổ vẫn có dòng.
     phase-02 (thẻ *Đang vận chuyển*): `dest_site_id` (phiếu có kho đến thuộc kho vật lý này), `transit_state` (`TransitState`,
     chỉ phiếu gửi; phần A mới lọc); `status=2` không kèm `transit_state` thì bỏ phiếu gửi còn hàng trên đường. Mỗi dòng có `transit_state`, `transit_days` (null ngoài phiếu gửi); `counts.in_transit` là số
     phiếu gửi còn hàng trên đường trong phạm vi (null tới khi phần A xong).
@@ -251,8 +251,14 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
     keyword = (params.get("q") or "").strip()
     if keyword:
         like = f"%{keyword}%"
+        from app.modules.product.model import Product
+
+        #  U4 (Agent 3 đánh giá bộ lọc 21/12): thủ kho hỏi *phiếu nháp nào có mã X* nên ô tìm nhận thêm mã hoặc tên hàng ở dòng phiếu.
+        product_ids = db.query(Product.id).filter(or_(Product.code.like(like), Product.name.like(like)))
+        line_doc_ids = db.query(StockDocLine.doc_id).filter(
+            or_(StockDocLine.product_code.like(like), StockDocLine.product_id.in_(product_ids)))
         query = query.filter(or_(StockDoc.code.like(like), StockDoc.doc_no.like(like), StockDoc.source_code.like(like),
-                                 StockDoc.invoice_no.like(like)))
+                                 StockDoc.invoice_no.like(like), StockDoc.id.in_(line_doc_ids)))
     total = query.count()
     default_order = [StockDoc.doc_date.desc(), StockDoc.id.desc()]
     sort_by = (params.get("sort_by") or "").strip()
