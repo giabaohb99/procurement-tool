@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { cn } from '@/shared/utils/cn'
@@ -12,6 +13,7 @@ import {
   endLabelKey,
   formatChartExact,
   formatChartValue,
+  narrowValueTicks,
   seriesColor,
   stackedBarRows,
   stackShares,
@@ -121,6 +123,7 @@ const ROW_HEIGHT = 34
  * cuối thanh ghi tổng, trục số đứng từ 0 có đơn vị; nhiều dãy thì có chú giải ghi tổng từng dãy.
  */
 function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' | 'activeKey'>) {
+  const [chartWidth, setChartWidth] = useState(0)
   const series = chart.series ?? []
   const items = chart.items ?? []
   const rows = stackedBarRows(items, series)
@@ -130,9 +133,16 @@ function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' |
   const rightSpace = endLabelSpace(
     rows.flatMap((row) => series.map((s) => row[endLabelKey(s.key)])).filter((v) => v != null).map(endText),
   )
+  const axisWidth = categoryAxisWidth(items.map((item) => item.label))
+  const maxTotal = Math.max(0, ...rows.map((row) => series.reduce((sum, s) => sum + chartNumber(row[s.key]), 0)))
+  const ticks = narrowValueTicks(maxTotal, chartWidth - axisWidth - rightSpace)
   return (
     <div className="space-y-2">
-      <ResponsiveContainer width="100%" height={rows.length * ROW_HEIGHT + 32}>
+      <ResponsiveContainer
+        width="100%"
+        height={rows.length * ROW_HEIGHT + 32}
+        onResize={(width) => setChartWidth(width)}
+      >
         <BarChart
           data={rows}
           layout="vertical"
@@ -142,7 +152,9 @@ function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' |
           <CartesianGrid horizontal={false} stroke="var(--chart-grid)" />
           <XAxis
             type="number"
-            domain={[0, 'auto']}
+            domain={ticks ? [0, ticks[ticks.length - 1]] : [0, 'auto']}
+            ticks={ticks}
+            interval={ticks ? 0 : undefined}
             tickLine={false}
             axisLine={false}
             tick={AXIS_TICK}
@@ -152,7 +164,7 @@ function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' |
           <YAxis
             type="category"
             dataKey="label"
-            width={categoryAxisWidth(items.map((item) => item.label))}
+            width={axisWidth}
             tickLine={false}
             axisLine={false}
             tick={AXIS_TICK}
