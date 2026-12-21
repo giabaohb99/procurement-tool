@@ -183,6 +183,25 @@ def test_nt117_phieu_khac_ghi_vao_giua_luc_luu_va_luc_xac_nhan(db):
     assert_balance_matches_ledger(env)
 
 
+def test_n19_canh_bao_phat_sinh_neu_so_cu_so_moi_va_chenh_se_ghi(db):
+    """N19 (chạy thử demo 21/12): người xác nhận là người khác người đếm, màn còn ghi tồn sổ và chênh của lần lưu. Cảnh báo
+    phải nêu số để người xác nhận thấy chênh sẽ ghi khác chênh trên màn, không chỉ báo chung *tồn sổ đã đổi*."""
+    env = _env_with_stock(db)
+    doc = make_doc(env, ADJUST, REASON, [])
+    _fill(env, doc)
+    _counted(env, doc, {1: "95", 2: "50"})              # lúc lưu: sổ 100, chênh -5
+    issue(env, 20)                                       # phiếu xuất xen giữa: sổ còn 80
+
+    chua_doc = post(env, doc, ack=False)
+
+    assert not chua_doc.posted
+    text = next(w.message for w in chua_doc.warnings if w.rule == 31)
+    assert "lúc lưu 100" in text and "nay 80" in text, text
+    assert "chênh +15" in text and "lúc lưu -5" in text, text
+    assert "lưu lại phiếu" in text
+    assert balance(env)[0] == Decimal("80")
+
+
 def test_luu_lai_sau_phat_sinh_thi_het_canh_bao_phat_sinh_cung_ngay(db):
     env = _env_with_stock(db)
     doc = make_doc(env, ADJUST, REASON, [])

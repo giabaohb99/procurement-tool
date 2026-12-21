@@ -64,6 +64,8 @@ interface ReceiptRecordDialogProps {
   initialDeliveryKey?: string
   /** Hôm nay, dạng `yyyy-mm-dd` — bài kiểm truyền ngày cố định. */
   today?: string
+  /** Kho của lần nhận gần nhất của cả đơn (`lastPoReceiptWarehouseCode`): điền sẵn khi ĐMH ghi kho không chọn được. */
+  poLastWarehouseCode?: string | null
 }
 
 function initialValues(
@@ -71,9 +73,10 @@ function initialValues(
   warehouses: ReceivingWarehouse[],
   deliveryKey: string,
   today: string,
+  poLastCode: string | null,
 ): ReceiptFormValues {
   const delivery = findDelivery(item, deliveryKey)
-  const { warehouseCode, condition } = defaultReceiptTarget(item, delivery, warehouses)
+  const { warehouseCode, condition } = defaultReceiptTarget(item, delivery, warehouses, poLastCode)
   const target = resolveReceiptTarget(
     warehouses.find((w) => w.code === warehouseCode),
     condition,
@@ -127,11 +130,12 @@ export function ReceiptRecordDialog({
   companyId = null,
   initialDeliveryKey,
   today = todayIso(),
+  poLastWarehouseCode = null,
 }: ReceiptRecordDialogProps) {
   const { record } = useReceivingMutations()
   const { can } = usePermission()
   const [values, setValues] = useState<ReceiptFormValues>(() =>
-    initialValues(item, warehouses, initialDeliveryKey ?? pickDefaultDeliveryKey(item), today),
+    initialValues(item, warehouses, initialDeliveryKey ?? pickDefaultDeliveryKey(item), today, poLastWarehouseCode),
   )
   const [showErrors, setShowErrors] = useState(false)
   const [failure, setFailure] = useState<FailureView | null>(null)
@@ -164,12 +168,19 @@ export function ReceiptRecordDialog({
   const warnings = [...receiptWarnings(item, values.qty), ...(failure?.warnings ?? [])]
   const defectSibling = findDefectSibling(values.warehouseCode, warehouses)
   const selectableDeliveries = item.deliveries.filter((d) => d.can_write)
+  //  ĐMH ghi kho không chọn được (chưa phải kho vật lý): ô để trống, nhắc chọn kho nhận thật.
+  const unmatchedName = values.warehouseCode
+    ? undefined
+    : defaultReceiptTarget(item, delivery, warehouses, poLastWarehouseCode).unmatchedName
 
   const patch = (next: Partial<ReceiptFormValues>) => setValues((current) => ({ ...current, ...next }))
 
   const changeDelivery = (deliveryKey: string) => {
     const nextDelivery = findDelivery(item, deliveryKey)
-    const { warehouseCode, condition } = defaultReceiptTarget(item, nextDelivery, warehouses)
+    const picked = defaultReceiptTarget(item, nextDelivery, warehouses, poLastWarehouseCode)
+    //  Lần giao mới không gợi ý được kho (ĐMH ghi kho không chọn được): giữ kho người nhận đã chọn, không xóa trắng.
+    const warehouseCode = picked.warehouseCode || values.warehouseCode
+    const condition = picked.warehouseCode ? picked.condition : values.condition
     const nextTarget = resolveReceiptTarget(
       warehouses.find((w) => w.code === warehouseCode),
       condition,
@@ -268,6 +279,11 @@ export function ReceiptRecordDialog({
               )}
               {warehouse?.is_defect && <Badge variant="destructive">Kho lỗi</Badge>}
             </div>
+            {unmatchedName && (
+              <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
+                ĐMH ghi kho {unmatchedName}, chưa phải kho vật lý; chọn kho nhận thật.
+              </p>
+            )}
             {ledgerWarehouse && !ledgerWarehouse.uses_stock_ledger && (
               <p className="text-xs text-muted-foreground">
                 Kho này chưa dùng sổ kho sản xuất: số nhận cộng thẳng vào lần giao, không lập phiếu.

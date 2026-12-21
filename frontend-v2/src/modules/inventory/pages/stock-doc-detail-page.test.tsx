@@ -268,6 +268,67 @@ function mockDoc(doc: StockDoc) {
   apiGet.mockImplementation((url: string) => Promise.resolve(url === '/api/stock/docs/5' ? doc : { total: 0, items: [] }))
 }
 
+//  Demo dev 21/12 (luật 11): ô Chứng từ gốc có dấu * khi loại nhập xuất bắt buộc chứng từ gốc, theo cờ của danh mục loại.
+describe('StockDocDetailPage, Chứng từ gốc required by the reason flag', () => {
+  function mockReason(needsSource: boolean) {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(draftDoc())
+      if (url === '/api/stock/reasons') {
+        return Promise.resolve({ total: 1, items: [{ id: 7, code: 'NHAP_X', name: 'Nhập thử', doc_type: 1, is_active: true, needs_source: needsSource }] })
+      }
+      return Promise.resolve({ total: 0, items: [] })
+    })
+  }
+
+  it('stars the field when the reason needs a source document', async () => {
+    mockReason(true)
+    renderPage()
+    expect(await screen.findByLabelText(/^Chứng từ gốc\s*\*$/)).toBeInTheDocument()
+  })
+
+  it('leaves the field unstarred when the reason does not need one', async () => {
+    mockReason(false)
+    renderPage()
+    expect(await screen.findByLabelText('Chứng từ gốc')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Chứng từ gốc\s*\*$/)).not.toBeInTheDocument()
+  })
+})
+
+//  Demo dev 21/12 (A1 chốt B): ô Khoản mục chi phí chỉ hiện ở loại có cờ `needs_cost_note`, không ở Xuất sản xuất theo đơn.
+describe('StockDocDetailPage, Khoản mục chi phí by the reason flag', () => {
+  function mockIssue(needsCostNote: boolean, costNote = '') {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(draftDoc({ doc_type: 2, cost_note: costNote }))
+      if (url === '/api/stock/reasons') {
+        return Promise.resolve({
+          total: 1,
+          items: [{ id: 7, code: 'XUAT_X', name: 'Xuất thử', doc_type: 2, is_active: true, needs_cost_note: needsCostNote }],
+        })
+      }
+      return Promise.resolve({ total: 0, items: [] })
+    })
+  }
+
+  it('asks for the cost item when the reason has the flag', async () => {
+    mockIssue(true)
+    renderPage()
+    expect(await screen.findByLabelText('Khoản mục chi phí')).toBeInTheDocument()
+  })
+
+  it('hides it for a reason without the flag (Xuất sản xuất theo đơn)', async () => {
+    mockIssue(false)
+    renderPage()
+    expect(await screen.findByLabelText('Chứng từ gốc')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Khoản mục chi phí')).not.toBeInTheDocument()
+  })
+
+  it('keeps showing an old doc that already has text there', async () => {
+    mockIssue(false, 'Chi phí sản xuất')
+    renderPage()
+    expect(await screen.findByLabelText('Khoản mục chi phí')).toHaveValue('Chi phí sản xuất')
+  })
+})
+
 //  Soát dev 21/12 (A1 duyệt): phiếu đã vào sổ lấy tồn trước / tồn sau từ sổ kho, không xem trước.
 describe('StockDocDetailPage, stock before / after of a posted doc', () => {
   function mockPosted(doc: StockDoc, cancelled: boolean) {
@@ -1055,7 +1116,7 @@ describe('StockDocDetailPage, Xác nhận xuất with the actual quantity (phase
     expect(screen.getByRole('button', { name: 'Đồng ý xác nhận' })).toBeDisabled()
   })
 
-  it('sends the short pick with the confirmation and keeps it on a second click after a block (G19)', async () => {
+  it('sends the short pick with the confirmation; a block shows the number read-only with no agree button (G19)', async () => {
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận xuất' }))
     //  Tồn kho đi có 8, phiếu ghi 10: bốc 8 là hợp lệ.
@@ -1067,14 +1128,13 @@ describe('StockDocDetailPage, Xác nhận xuất with the actual quantity (phase
     )
     fireEvent.click(screen.getByRole('button', { name: 'Đồng ý xác nhận' }))
     expect(await screen.findByText('Người xác nhận phải khác người lập')).toBeInTheDocument()
-    expect(screen.getByLabelText('Thực xuất dòng 1')).toHaveValue('8')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Đồng ý xác nhận' }))
-    await waitFor(() => {
-      const confirmCalls = apiPost.mock.calls.filter(([url]) => url === '/api/stock/docs/5/confirm')
-      expect(confirmCalls).toHaveLength(2)
-      for (const [, body] of confirmCalls) expect(body).toEqual({ acknowledged: true, lines: [{ line_id: 85, qty: 8 }] })
-    })
+    const confirmCalls = apiPost.mock.calls.filter(([url]) => url === '/api/stock/docs/5/confirm')
+    expect(confirmCalls).toHaveLength(1)
+    expect(confirmCalls[0][1]).toEqual({ acknowledged: true, lines: [{ line_id: 85, qty: 8 }] })
+    //  Demo dev 21/12: bị chặn thì chỉ còn nút Đóng; số đã gõ vẫn hiện (chỉ xem) để biết lần bấm đã gửi gì.
+    expect(screen.queryByRole('button', { name: 'Đồng ý xác nhận' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Thực xuất dòng 1')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Đóng' })).toBeInTheDocument()
   })
 
   it('sends no lines when the keeper keeps the document quantity', async () => {

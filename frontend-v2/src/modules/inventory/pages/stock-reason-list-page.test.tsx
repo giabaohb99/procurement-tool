@@ -130,8 +130,33 @@ describe('StockReasonListPage', () => {
     ).toBeInTheDocument()
     expect(within(dialog).queryByRole('combobox')).toBeNull()
     expect(within(dialog).queryByRole('textbox')).toBeNull()
-    expect(within(dialog).queryByRole('button', { name: 'Lưu' })).toBeNull()
+    //  Còn đúng công tắc Hỏi khoản mục chi phí sửa được (mã không gọi cờ này): nút Lưu mờ tới khi đổi công tắc.
+    expect(within(dialog).getByRole('button', { name: 'Lưu' })).toBeDisabled()
     expect(within(dialog).queryByRole('button', { name: 'Ngừng dùng' })).toBeNull()
+  })
+
+  //  Demo dev 21/12 (A1 chốt): cờ quyết ô Khoản mục chi phí, công tắc nằm trong phần Thông tin kỹ thuật, sửa được cả ở loại hệ thống.
+  it('toggles Hỏi khoản mục chi phí from the technical section, sending only that flag', async () => {
+    const user = userEvent.setup()
+    granted = new Set(['warehouse.read', 'warehouse.write'])
+    apiPatch.mockResolvedValue({ ...ROWS[3], needs_cost_note: true })
+    renderPage()
+    await user.click(await screen.findByText('XUAT_HUY'))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByText('Thông tin kỹ thuật'))
+    const box = within(dialog).getByRole('checkbox', { name: 'Hỏi khoản mục chi phí' })
+    expect(box).not.toBeChecked()
+    await user.click(box)
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith('/api/stock/reasons/4', { needs_cost_note: true }))
+  })
+
+  it('a reader sees the flag but cannot change it', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByText('XUAT_HUY'))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('checkbox', { name: 'Hỏi khoản mục chi phí' })).toBeDisabled()
   })
 
   //  Chủ dự án báo 19/12: không có ô tìm / lọc, và hai trạng thái nhìn như nhau.

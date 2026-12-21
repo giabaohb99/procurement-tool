@@ -21,6 +21,10 @@ interface StockProductPickerProps {
  *
  * Mã chưa khai đơn vị hiện mờ, không chọn được, ghi rõ *chưa có đơn vị* (mục 5 tệp 05: chỉ chọn được mã có đơn vị) — bày ra
  * để người lập biết vì sao, không giấu đi rồi để họ tưởng mã không tồn tại.
+ *
+ * Máy chủ lỗi (vd 502 lúc dev khởi động lại, demo 21/12): bộ thử lại chung của React Query đã gọi lại hai lần; vẫn hỏng thì ô báo
+ * lỗi kèm nút *Thử lại*. Gõ vào ô tìm lúc đang lỗi cũng gọi lại ngay, kể cả gõ lại đúng chữ cũ (khóa tìm không đổi nên không tự
+ * gọi) — trước đây phải xóa một ký tự mới gọi lại.
  */
 export function StockProductPicker({ code, name, onPick, ariaLabel }: StockProductPickerProps) {
   const [open, setOpen] = useState(false)
@@ -66,7 +70,10 @@ export function StockProductPicker({ code, name, onPick, ariaLabel }: StockProdu
           autoFocus
           value={keyword}
           placeholder="Gõ mã hoặc tên hàng…"
-          onChange={(event) => setKeyword(event.target.value)}
+          onChange={(event) => {
+            setKeyword(event.target.value)
+            if (products.isError && !products.isFetching) void products.refetch()
+          }}
           //  Enter trong ô tìm không được đi đâu cả (bẫy biểu mẫu thứ hai).
           onKeyDown={(event) => {
             if (event.key === 'Enter') event.preventDefault()
@@ -79,11 +86,25 @@ export function StockProductPicker({ code, name, onPick, ariaLabel }: StockProdu
               Đang tìm…
             </p>
           )}
-          {products.isError && <p className="p-4 text-center text-sm text-destructive">Không tải được danh mục hàng.</p>}
+          {products.isError && !products.isFetching && (
+            <div role="alert" className="flex flex-col items-center gap-2 p-4 text-center text-sm text-destructive">
+              Không tải được danh mục hàng.
+              <Button type="button" variant="outline" size="sm" onClick={() => void products.refetch()}>
+                Thử lại
+              </Button>
+            </div>
+          )}
+          {products.isError && products.isFetching && (
+            <p className="flex items-center justify-center gap-2 p-4 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+              Đang thử lại…
+            </p>
+          )}
           {!products.isLoading && !products.isError && products.data?.items.length === 0 && (
             <p className="p-4 text-center text-sm text-muted-foreground">Không tìm thấy mã nào.</p>
           )}
-          {products.data?.items.map((product) => {
+          {/*  Đang lỗi thì không bày danh sách cũ của lần tìm trước (keepPreviousData), kẻo tưởng là kết quả của chữ đang gõ. */}
+          {!products.isError && products.data?.items.map((product) => {
             const hasUnit = Boolean(product.unit || product.stock_unit_id)
             return (
             <button

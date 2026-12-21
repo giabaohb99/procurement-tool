@@ -114,6 +114,45 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-hoi-khoan-muc-chi-phi-theo-loai | Kho: ô Khoản mục chi phí chỉ hiện ở loại nhập xuất có cờ Hỏi khoản mục chi phí
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Mục 1c của lượt chạy thử demo (A1 chốt phương án B): ô **Khoản mục chi phí** hiện cả ở *Xuất sản xuất theo đơn*. Thêm cờ
+`needs_cost_note` cho loại nhập xuất (migration `stock826`, mặc định tắt; lần thêm cột bật cho XUAT_CP, XUAT_HAO, XUAT_HUY,
+DC_THIEU, chạy lại không ghi đè; seed chèn loại mới theo cùng danh sách). Màn phiếu kho (phiếu xuất và phiếu điều chỉnh) chỉ hiện ô
+khi loại có cờ, hoặc phiếu đã có chữ ở ô đó. Hộp Loại nhập xuất có công tắc **Hỏi khoản mục chi phí** trong phần **Thông tin kỹ
+thuật**, sửa được cả ở loại hệ thống (mã không gọi cờ này), có nhật ký. api.md Kho, HDSD 09 và seed_help_kho.py ghi theo.
+Mã nguồn: backend/migrations/versions/stock826_hoi_khoan_muc_chi_phi.py, backend/app/modules/stock (model.py, reason_seed.py,
+report_controller.py); frontend-v2/src/modules/inventory (pages/stock-doc-detail-page.tsx, components/stock-reason-dialog.tsx,
+config/stock-doc-fields.ts, types/stock-doc.ts).
+Kiểm: pytest test_ngan_loai_nhap_xuat_sua_cr810.py (ca mới: cờ nạp sẵn, sửa ở loại khóa, migration bật bốn mã một lần) và
+test_cot_model_khop_migration_kho_cr810.py; vitest stock-doc-detail-page (ba ca ô theo cờ), stock-reason-list-page (công tắc);
+alembic một đầu stock826; tsc, eslint.
+
+## bao-CR-810-sua-loi-demo-phieu-kho-nhan-hang-2112 | Kho: sửa bốn lỗi từ lượt chạy thử demo (phiếu kho, ô chọn mã hàng, nhận hàng theo ĐMH)
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Bốn lỗi Agent 4 bắt khi chạy thử kịch bản demo trên dev, A1 giao. (1a) Ô **Chứng từ gốc** ở màn chi tiết phiếu có dấu * khi loại
+nhập xuất có cờ `needs_source` (đọc từ danh mục loại, không viết tay). (1b) Hộp **Chưa xác nhận được phiếu** của phiếu có cột
+**Thực xuất** còn hiện nút **Đồng ý xác nhận**: nay có lỗi chặn thì chỉ còn nút **Đóng**, bảng Thực xuất chỉ xem; chỉ có cảnh báo
+mới đồng ý được. (2) Ô chọn mã hàng ở phiếu kho: máy chủ lỗi (502 lúc dev khởi động lại) thì có nút **Thử lại**; gõ vào ô tìm lúc
+đang lỗi gọi lại ngay kể cả gõ lại đúng chữ cũ; không bày danh sách cũ khi đang lỗi. Bộ thử lại chung (hai lần cho lỗi 5xx) giữ
+nguyên; lượt lỗi không có dữ liệu nên luôn được gọi lại khi đổi chữ tìm. (3) Nhận hàng theo ĐMH: đơn ghi kho không chọn được (chưa
+phải kho vật lý) thì ô **Kho nhận** để trống kèm câu *ĐMH ghi kho X, chưa phải kho vật lý; chọn kho nhận thật*, không tự chọn kho
+đầu danh sách; dòng chưa nhận lần nào lấy kho của lần nhận gần nhất của cả đơn; đổi lần giao không xóa kho đã chọn. HDSD Kho 09
+và seed_help_kho.py ghi theo.
+Mã nguồn: frontend-v2/src/modules/inventory (pages/stock-doc-detail-page.tsx, components/stock-confirm-dialog.tsx,
+components/stock-product-picker.tsx, components/receipt-record-dialog.tsx, utils/receipt-form.ts, pages/receiving-detail-page.tsx);
+doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md, backend/scripts/seed_help_kho.py.
+Kiểm: vitest stock-doc-detail-page (dấu * theo cờ, G19 bị chặn không còn nút đồng ý), stock-confirm-dialog, stock-product-picker
+(bài mới: Thử lại, gõ lại chữ cũ), receipt-record-dialog và receipt-form (kho để trống, câu nhắc, kho của cả đơn); tsc, eslint.
+
 ## bao-CR-810-lo-han-dung-so-seri-thiet-ke-03 | Kho: thiết kế lô, hạn dùng, seri bản 0.3 theo chủ dự án
 - status: xong
 - date: 2026-12-21
@@ -25049,4 +25088,16 @@ Kiểm: bài mới đỏ trước khi sửa, xanh sau; bốn tệp kiểm phiế
 
 Mã nguồn: doc/erp/kho/kiem-thu/261221-kich-ban-demo-kho.md
 Kiểm: kiem_tai_lieu không thêm lỗi mới.
+
+## bao-CR-810-demo-n19-n12-n11 | Kho: sửa ba điểm chạy thử demo (cảnh báo kiểm kê nêu số, giá ĐMH ngoại tệ ở chi tiết mã, tên cũ là tên công ty)
+- status: done
+- date: 21/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** chạy thử kịch bản demo Kho trên dev 21/12 ghi các điểm nên sửa N1..N19; điều phối giao N19, N12, N11 (N3 chờ chọn cách vì vướng bản phác đã duyệt).
+- N19: phiếu kiểm kê lưu xong mà có phiếu khác làm đổi sổ thì lúc xác nhận chênh tính lại theo sổ mới (đúng thiết kế 06 mục 9, giữ vì phiếu ghi trễ thì tính lại mới đúng). Cảnh báo luật 31 cũ chỉ báo chung *tồn sổ đã đổi*, người xác nhận (luôn khác người đếm) không thấy chênh -2 thành +298. Nay câu báo nêu tồn sổ lúc lưu, tồn sổ nay, chênh sẽ ghi và chênh lúc lưu.
+- N12: bảng *Đơn mua hàng có mã này* ở chi tiết mã ghi giá nguyên tệ (0,72 USD hiện thành 1) và liệt kê phiếu nhập của mã khác cùng đơn. Nay đơn giá nhân tỷ giá của dòng (rỗng thì của đơn), thành tiền lấy `base_amount`, tỷ lệ đã trả so với tổng quy đổi; chỉ phiếu nhập có dòng của mã.
+- N11: ô chọn kho ghi *tên cũ: CÔNG TY TNHH DEGO HOLDING*. Tên cũ là tên công ty không hiện nữa, vẫn tìm được nhờ trường `keywords` mới của ô chọn dùng chung (chỉ để tìm, không hiện).
+Mã nguồn: backend/app/modules/stock/posting_service.py, backend/app/modules/stock/item_detail.py, frontend-v2/src/shared/ui/search-select.tsx, frontend-v2/src/modules/inventory/utils/doc-bin.ts, doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md
+Kiểm: test_kho_kiem_ke_nhe.py, test_kho_ba_cap_cr810.py và bốn tệp chi tiết mã (103 đạt); vitest src/modules/inventory + src/shared/ui 1329 đạt; typecheck, lint, ruff sạch.
 

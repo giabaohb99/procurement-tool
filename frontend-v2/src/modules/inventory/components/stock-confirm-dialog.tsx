@@ -40,7 +40,9 @@ interface StockConfirmDialogProps {
 
 /**
  * Hộp thoại XÁC NHẬN phiếu kho (mục 5 tệp 05): tóm tắt tồn trước, thay đổi, tồn sau từng dòng và các cảnh báo; bấm
- * *Đồng ý xác nhận* mới ghi sổ. Có lỗi chặn thì hộp chỉ nêu lỗi, KHÔNG có nút đồng ý — câu lỗi là nguyên văn máy chủ trả.
+ * *Đồng ý xác nhận* mới ghi sổ. Có lỗi chặn thì hộp chỉ nêu lỗi, KHÔNG có nút đồng ý — câu lỗi là nguyên văn máy chủ trả. Kể cả
+ * phiếu có cột *Thực xuất* (demo dev 21/12: hộp *Chưa xác nhận được phiếu* vẫn hiện nút đồng ý): bảng còn đó nhưng chỉ xem, người
+ * dùng đóng hộp, sửa phiếu rồi xác nhận lại. Chỉ có cảnh báo thì mới được đồng ý.
  *
  * Phần thân dựng trong `DialogContent` nên đóng hộp là bỏ hết số *Thực xuất* đã gõ; mở lại điền sẵn bằng số trên phiếu.
  */
@@ -102,11 +104,12 @@ function ConfirmBody({
         <div className="max-h-[60vh] space-y-3 overflow-y-auto">
           <IssueList issues={result.errors} tone="error" />
           <IssueList issues={result.warnings} tone="warning" />
-          {/*  Bị chặn mà phiếu có cột Thực xuất vẫn giữ bảng: lỗi có thể chính là số vừa gõ, người dùng sửa ngay tại đây. */}
+          {/*  Bị chặn mà phiếu có cột Thực xuất vẫn giữ bảng (chỉ xem) để thấy số nào gây lỗi; sửa thì đóng hộp, xác nhận lại. */}
           {actualRows && actualRows.length > 0 ? (
             <ActualQtyTable
               rows={actualRows}
               valueOf={valueOf}
+              readOnly={blocked}
               onChange={(lineId, value) => setActual((current) => new Map(current).set(lineId, value))}
             />
           ) : (
@@ -119,9 +122,9 @@ function ConfirmBody({
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
-          {blocked && !actualRows ? 'Đóng' : 'Hủy'}
+          {blocked ? 'Đóng' : 'Hủy'}
         </Button>
-        {result && (!blocked || actualRows) && (
+        {result && !blocked && (
           <Button type="button" onClick={agree} disabled={pending || actualInvalid}>
             {pending && <Loader2 className="size-4 animate-spin" />}
             Đồng ý xác nhận
@@ -135,10 +138,13 @@ function ConfirmBody({
 function ActualQtyTable({
   rows,
   valueOf,
+  readOnly,
   onChange,
 }: {
   rows: ActualQtyRow[]
   valueOf: (row: ActualQtyRow) => number | null
+  /** Phiếu đang bị chặn: ô Thực xuất chỉ in số, không cho gõ (không có nút đồng ý để gửi số đó đi). */
+  readOnly: boolean
   onChange: (lineId: number, value: number | null) => void
 }) {
   return (
@@ -175,7 +181,10 @@ function ActualQtyTable({
                 <td className="py-1.5 pr-2 text-right tabular-nums">
                   {formatQuantity(row.requested)} <span className="text-xs text-muted-foreground">{row.unitName}</span>
                 </td>
-                <td className="py-1.5 pr-2">
+                <td className={cn('py-1.5 pr-2', readOnly && 'text-right tabular-nums')}>
+                  {readOnly ? (
+                    formatQuantity(value)
+                  ) : (
                   <CountedQtyInput
                     value={value}
                     onChange={(next) => onChange(row.lineId, next)}
@@ -184,6 +193,7 @@ function ActualQtyTable({
                     invalid={Boolean(error)}
                     className={cn('h-8 text-right', error && 'border-destructive')}
                   />
+                  )}
                 </td>
                 <StockQtyCell value={row.before} row={row} className="pr-2" />
                 <StockQtyCell
@@ -196,10 +206,12 @@ function ActualQtyTable({
           })}
         </tbody>
       </table>
+      {!readOnly && (
       <p className="text-xs text-muted-foreground">
         Ô Thực xuất điền sẵn bằng cột Số thực của dòng trên phiếu, sửa được: lớn hơn 0, không lớn hơn số đó, không vượt tồn.
         Bỏ hẳn một dòng thì người lập sửa phiếu.
       </p>
+      )}
     </div>
   )
 }

@@ -648,8 +648,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       if (!doc) return
       try {
         //  Người dùng đã đọc cảnh báo trong hộp (từ lần xem trước) nên gửi `acknowledged: true`: máy chủ chỉ còn trả lỗi
-        //  chặn (400, bắt ở dưới) hoặc xác nhận xong. Ô Thực xuất đã sửa đi kèm MỌI lần bấm (G19): bấm lại sau khi bị
-        //  chặn vẫn gửi đủ số đang hiện trong hộp, không rơi về số trên phiếu.
+        //  chặn (400, bắt ở dưới) hoặc xác nhận xong. Ô Thực xuất đã sửa đi kèm lần bấm (G19). Bị chặn thì hộp không còn nút
+        //  đồng ý (demo dev 21/12): người dùng đóng hộp, sửa phiếu rồi xác nhận lại.
         const result = await confirmMutation.mutateAsync({ id: doc.id, acknowledged: true, lines: actualLines })
         setConfirmOpen(false)
         onConfirmHandoff(null)
@@ -1174,7 +1174,16 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
               />
             </FieldBox>
             {show('source_code') && (
-              <TextField label="Chứng từ gốc" field="source_code" maxLength={50} header={header} editable={fieldEditable('source_code')} onChange={patchHeader} />
+              //  Luật 11: loại nhập xuất có cờ `needs_source` (danh mục loại, không viết tay) thì thiếu chứng từ gốc không xác nhận được.
+              <TextField
+                label="Chứng từ gốc"
+                field="source_code"
+                maxLength={50}
+                header={header}
+                editable={fieldEditable('source_code')}
+                onChange={patchHeader}
+                required={canSaveDraft && !!currentReason?.needs_source}
+              />
             )}
             {show('invoice_no') && (
               <TextField label="Số hóa đơn" field="invoice_no" maxLength={255} header={header} editable={fieldEditable('invoice_no')} onChange={patchHeader} />
@@ -1185,7 +1194,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             {show('sales_order_code') && (
               <TextField label="Mã đơn Kinh doanh" field="sales_order_code" maxLength={50} header={header} editable={fieldEditable('sales_order_code')} onChange={patchHeader} />
             )}
-            {show('cost_note') && (
+            {/*  Demo dev 21/12 (A1 chốt): chỉ loại có cờ *Hỏi khoản mục chi phí* mới hỏi; phiếu đã có chữ ở ô này vẫn hiện, không giấu. */}
+            {show('cost_note') && (!!currentReason?.needs_cost_note || !!header.cost_note.trim()) && (
               <TextField label="Khoản mục chi phí" field="cost_note" maxLength={255} header={header} editable={fieldEditable('cost_note')} onChange={patchHeader} hint="Loại hao hụt, đưa vào chi phí: khoản mục và bên chịu." />
             )}
             {show('delivery') && (

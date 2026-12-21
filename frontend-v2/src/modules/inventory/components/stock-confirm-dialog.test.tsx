@@ -89,12 +89,16 @@ describe('StockConfirmDialog', () => {
       warnings: [],
       lines: [],
     }
-    function renderActual(row: typeof baseRow & { before: number | null; beforeHidden?: boolean }) {
+    const warnOnly: StockPreviewResult = { posted: false, errors: [], warnings: [], lines: [] }
+    function renderActual(
+      row: typeof baseRow & { before: number | null; beforeHidden?: boolean },
+      result: StockPreviewResult = blocked,
+    ) {
       render(
         <StockConfirmDialog
           open
           onOpenChange={() => {}}
-          result={blocked}
+          result={result}
           productCodeByLine={new Map()}
           warehouseNameById={new Map()}
           pending={false}
@@ -121,11 +125,26 @@ describe('StockConfirmDialog', () => {
     })
 
     it('leaves Tồn sau empty, without the hidden hint, while the quantity box is cleared', () => {
-      const cells = renderActual({ ...baseRow, before: 10 })
+      const cells = renderActual({ ...baseRow, before: 10 }, warnOnly)
       fireEvent.change(screen.getByLabelText('Thực xuất dòng 1'), { target: { value: '' } })
       expect(cells[4].textContent).toBe('10')
       expect(cells[5].textContent).toBe('')
       expect(cells[5]).not.toHaveAttribute('title')
+    })
+
+    //  Demo dev 21/12: hộp *Chưa xác nhận được phiếu* của phiếu xuất (có cột Thực xuất) vẫn hiện nút đồng ý.
+    it('offers no agree button and no quantity box when a blocking error comes back', () => {
+      renderActual({ ...baseRow, before: 10 })
+      expect(screen.getByText('Chưa xác nhận được phiếu')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Đồng ý xác nhận' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Đóng' })).toBeInTheDocument()
+      expect(screen.queryByLabelText('Thực xuất dòng 1')).not.toBeInTheDocument()
+    })
+
+    it('still lets the keeper type Thực xuất and agree when there are only warnings', () => {
+      renderActual({ ...baseRow, before: 10 }, warnOnly)
+      expect(screen.getByLabelText('Thực xuất dòng 1')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Đồng ý xác nhận' })).toBeInTheDocument()
     })
 
     //  F4: cột từng tên *SL yêu cầu* mà lấy số ở ô *Số thực*; bảng dòng có cột *Số yêu cầu* là ô khác.

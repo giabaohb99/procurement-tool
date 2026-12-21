@@ -45,6 +45,7 @@ class StockReason(Base, AuditMixin):
     is_loss: Mapped[bool] = mapped_column(Boolean, default=False)          # tính vào hao hụt
     is_zero_cost: Mapped[bool] = mapped_column(Boolean, default=False)     # phiếu nhập loại này mang giá 0
     needs_source: Mapped[bool] = mapped_column(Boolean, default=False)     # thiếu chứng từ gốc thì không xác nhận được
+    needs_cost_note: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")  # phiếu hiện ô Khoản mục chi phí
     is_system: Mapped[bool] = mapped_column(Boolean, default=False)        # loại hệ thống: không ngưng, không đổi loại phiếu
     account_hint: Mapped[str] = mapped_column(String(50), default="")      # tài khoản kế toán gợi ý, kế toán chốt
     description: Mapped[str] = mapped_column(String(255), default="")

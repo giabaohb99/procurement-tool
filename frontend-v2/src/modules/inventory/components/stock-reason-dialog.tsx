@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { labelOf, STOCK_REPORT_GROUP } from '@/shared/constants/statuses'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { Checkbox } from '@/shared/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -51,7 +52,8 @@ function yesNo(value: boolean | undefined): string {
 /**
  * Chi tiết một loại nhập xuất (luật D16: bấm dòng mở chi tiết, sửa trong chi tiết; popup dòng phải đủ cột). Người có
  * `warehouse.write` sửa ngăn đi / ngăn đến, tên, mô tả và bấm Ngừng dùng / Dùng lại (không xóa thật); mã, loại phiếu và các cờ
- * chỉ xem. Loại hệ thống (`bins_locked`) chỉ xem hết. Câu ví dụ đổi theo ngăn đang chọn (A1 giao 21/12).
+ * chỉ xem. Loại hệ thống (`bins_locked`) chỉ xem hết, trừ công tắc *Hỏi khoản mục chi phí* trong phần Thông tin kỹ thuật (mã không
+ * gọi cờ này; demo dev 21/12, A1 chốt). Câu ví dụ đổi theo ngăn đang chọn (A1 giao 21/12).
  */
 export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: StockReasonDialogProps) {
   const update = useUpdateReason()
@@ -59,6 +61,7 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
   const [to, setTo] = useState<number | null>(reason.to_sub_kind ?? null)
   const [name, setName] = useState(reason.name)
   const [description, setDescription] = useState(reason.description ?? '')
+  const [costNote, setCostNote] = useState(!!reason.needs_cost_note)
   const [showErrors, setShowErrors] = useState(false)
   //  Bấm Đóng / Esc / bấm ra ngoài khi còn thay đổi chưa lưu: hỏi trước (Agent 3 soát dev 21/12, gợi ý e).
   const [confirmDiscard, setConfirmDiscard] = useState(false)
@@ -76,6 +79,7 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
   if (to !== (reason.to_sub_kind ?? null)) patch.to_sub_kind = to
   if (name.trim() !== reason.name) patch.name = name.trim()
   if (description.trim() !== (reason.description ?? '')) patch.description = description.trim()
+  if (costNote !== !!reason.needs_cost_note) patch.needs_cost_note = costNote
   const changed = Object.keys(patch).length > 0
 
   const requestOpenChange = (value: boolean) => {
@@ -251,7 +255,23 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
           )}
           <details className="rounded-md border px-3 py-2">
             <summary className="cursor-pointer text-sm text-muted-foreground">Thông tin kỹ thuật</summary>
-            <div className="pt-3">{fieldGrid(technicalFields)}</div>
+            <div className="space-y-3 pt-3">
+              {fieldGrid(technicalFields)}
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="reason-cost-note"
+                    checked={costNote}
+                    disabled={!canEdit}
+                    onCheckedChange={(value) => setCostNote(value === true)}
+                  />
+                  <Label htmlFor="reason-cost-note">Hỏi khoản mục chi phí</Label>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Bật thì phiếu loại này có ô Khoản mục chi phí (hàng hao hụt, đưa vào chi phí: ghi khoản mục và bên chịu).
+                </p>
+              </div>
+            </div>
           </details>
           {confirmDiscard && (
             <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
@@ -294,7 +314,7 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
           <Button type="button" variant="outline" onClick={() => requestOpenChange(false)}>
             Đóng
           </Button>
-          {editable && (
+          {canEdit && (
             <Button type="button" disabled={!changed || update.isPending} onClick={save}>
               {update.isPending && <Loader2 className="size-4 animate-spin" />}
               Lưu

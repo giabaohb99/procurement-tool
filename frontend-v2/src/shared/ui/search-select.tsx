@@ -14,6 +14,8 @@ export interface SearchSelectOption {
   label: string
   /** Chữ phụ mờ sau nhãn (mã nhân viên, MST…). Tìm kiếm khớp cả chữ này. */
   hint?: string
+  /** Chữ chỉ để tìm, không hiện (tên cũ không nên bày ra nhưng gõ vẫn phải ra mục). */
+  keywords?: string
   /**
    * URL ảnh đầu dòng (avatar người, logo công ty). KHAI khóa này — kể cả chuỗi rỗng — là bật cột ảnh
    * (rỗng thì hiện chữ cái đầu); bỏ hẳn thì dòng vẫn thuần chữ như mọi ô đang dùng.
@@ -141,7 +143,7 @@ export function SearchSelect({
     const needle = stripDiacritics(keyword.trim())
     const rows = needle
       ? options.filter((option) =>
-          [option.label, option.value, option.hint ?? ''].some((field) =>
+          [option.label, option.value, option.hint ?? '', option.keywords ?? ''].some((field) =>
             stripDiacritics(field).includes(needle),
           ),
         )

@@ -62,6 +62,15 @@ describe('buildSiteOptions', () => {
     expect(option.hint).toContain('tên cũ: Kho NM Cần Thơ')
   })
 
+  it('hides an old name that is a company name but keeps it searchable (N11, demo 21/12)', () => {
+    const [option] = buildSiteOptions([site(10, 'Dego Cần Thơ', 1, { alias: 'CÔNG TY TNHH DEGO HOLDING' })])
+    expect(option.hint).not.toContain('tên cũ')
+    expect(option.keywords).toContain('CÔNG TY TNHH DEGO HOLDING')
+    const [cty] = buildSiteOptions([site(10, 'Dego Cần Thơ', 1, { alias: 'Kho NM Cần Thơ, Cty Dego Holding' })])
+    expect(cty.hint).toContain('tên cũ: Kho NM Cần Thơ')
+    expect(cty.hint).not.toContain('Cty')
+  })
+
   it('returns an empty list for an empty catalogue', () => {
     expect(buildSiteOptions([])).toEqual([])
   })
