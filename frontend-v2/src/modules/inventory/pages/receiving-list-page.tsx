@@ -240,7 +240,8 @@ export function ReceivingListPage() {
   )
   const stateSelect = (
     <Select value={receiptState} onValueChange={setReceiptState}>
-      <SelectTrigger className="h-9 w-full text-xs md:w-40" aria-label="Lọc theo tình trạng nhận">
+      {/*  Ô rộng đủ chữ *Tất cả tình trạng nhận* ở khổ 1024 (Agent 3 soát dev 21/12: bị cắt ở w-40). */}
+      <SelectTrigger className="h-9 w-full text-xs md:w-52" aria-label="Lọc theo tình trạng nhận">
         <SelectValue placeholder="Tình trạng nhận" />
       </SelectTrigger>
       <SelectContent>

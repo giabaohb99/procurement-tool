@@ -69,3 +69,24 @@ def test_chua_nhan_du_va_lech_so_kho(env, client_as):  # noqa: F811
     assert set(_codes(client, receipt_state="stock_gap")) == {partial.code, full.code}
     #  Lệch sổ kho đi cùng ô lọc khác (ở đây: tìm theo số đơn).
     assert _codes(client, receipt_state="stock_gap", q=partial.code) == [partial.code]
+
+
+def test_lech_so_kho_bang_so_nut_bo_lan_giao_bi_khoa(env, client_as):  # noqa: F811
+    """Agent 3 soát dev 21/12 (A1 chốt A): lần giao lệch nhưng DÒNG hoặc ĐƠN đã hoàn thành không có nút Ghi vào sổ kho, nên
+    không vào ô lọc Lệch sổ kho; số lọc bằng số đơn có nút."""
+    open_po, _, _ = make_po(env, deliveries=((100, 40, None),))
+    line_done, done_item, _ = make_po(env, deliveries=((100, 40, None),))
+    po_done, _, _ = make_po(env, deliveries=((100, 40, None),))
+    done_item.progress_status = "completed"
+    po_done.status = "completed"
+    env.db.commit()
+    client = client_as(keeper_env(env))
+
+    assert _codes(client, receipt_state="stock_gap") == [open_po.code]
+    #  Đối chiếu với nút trên màn chi tiết: chỉ đơn trong lọc có lần giao `stock_gap_qty` > 0.
+    for po in (open_po, line_done, po_done):
+        res = client.get(f"{URL}/{po.id}")
+        if res.status_code != 200:
+            continue
+        gaps = [d["stock_gap_qty"] for it in res.json()["data"]["items"] for d in it["deliveries"]]
+        assert (any(g > 0 for g in gaps)) == (po is open_po)

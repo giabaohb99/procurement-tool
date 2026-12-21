@@ -80,7 +80,7 @@ ra dựng bằng DANH SÁCH TRẮNG ở `goods_receipt/receiving_serializer.py`:
 ## 4. Bộ lọc danh sách
 
 `warehouse_code`, `company_id`, `brand_id` (0 là *Dùng chung*), `receipt_state` (1, 2, 3; hoặc `not_full` Chưa nhận đủ = 1 + 2,
-`stock_gap` Lệch sổ kho = có lần giao `stock_gap_qty` > 0, không xét quyền ghi của người xem), `promised_from` / `promised_to`
+`stock_gap` Lệch sổ kho = có lần giao `stock_gap_qty` > 0 theo cùng luật nút Ghi vào sổ kho: bỏ lần giao khóa vì đơn hoàn thành / chưa duyệt / khóa YCMH, dòng hoàn thành / hủy; không xét quyền ghi của người xem), `promised_from` / `promised_to`
 (`YYYY-MM-DD`, sai dạng thì bỏ qua: đơn có lần giao CHƯA nhận đủ của dòng còn hiệu lực hẹn trong khoảng; Quá hẹn là chỉ
 `promised_to` = hôm qua), `q` (số ĐMH, mã MISA, nhà cung cấp, mã hàng); xếp tại máy chủ `sort_by` = `code`, `misa_code`,
 `supplier_name`, `company_name`, `order_date`, `progress`, `next_promised_date` (cùng luật cột *Hẹn giao gần nhất*: hẹn sớm nhất từ

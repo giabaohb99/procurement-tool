@@ -124,7 +124,7 @@ Làm hai việc U1, U2 trong biên bản đánh giá bộ lọc Kho của Agent 
 
 **U1:** màn Nhận hàng theo ĐMH có ô lọc ngày hẹn giao: *Hẹn hôm nay*, *Hẹn tuần này* (thứ Hai tới Chủ nhật), *Quá hẹn* (hẹn tới hôm qua), *Chọn khoảng ngày…*. Một đơn khớp khi có lần giao CHƯA nhận đủ của dòng còn hiệu lực hẹn trong khoảng. Lựa chọn nằm trên đường dẫn (`hen`, `hen_tu`, `hen_den`), máy chủ nhận `promised_from` / `promised_to`. Cột *Hẹn giao gần nhất* bấm xếp được, xếp tại máy chủ đúng luật hiển thị của cột (hẹn sớm nhất từ hôm nay, không có thì hẹn muộn nhất đã qua), đơn không hẹn xuống cuối cả hai chiều, khóa phụ id.
 
-**U2:** ô tình trạng nhận thêm *Chưa nhận đủ* (Chờ nhận và Nhận một phần) và *Lệch sổ kho* (đơn có lần giao có nút Ghi vào sổ kho, cùng phép tính `stock_gap`, tính trên các đơn đã qua mọi ô lọc khác, không xét quyền ghi của người xem). Tên ô *Tình trạng nhận* giữ nguyên (đổi tên là U5, Agent 3 làm sau).
+**U2:** ô tình trạng nhận thêm *Chưa nhận đủ* (Chờ nhận và Nhận một phần) và *Lệch sổ kho* (đơn có lần giao có nút Ghi vào sổ kho, cùng phép tính `stock_gap`, tính trên các đơn đã qua mọi ô lọc khác, không xét quyền ghi của người xem). Sửa sau soát dev 21/12: bỏ thêm lần giao khóa vì đơn hoàn thành / chưa duyệt / khóa YCMH và dòng hoàn thành / hủy (trước lọc ra 115 đơn mà chỉ 55 đơn có nút); ô lọc Tình trạng nhận nới rộng cho đủ chữ ở khổ 1024. Tên ô *Tình trạng nhận* giữ nguyên (đổi tên là U5, Agent 3 làm sau).
 
 **Tài liệu:** `api.md` phân hệ nhận hàng mục 4 và bảng thay đổi, tài liệu Kho 03 dòng đường danh sách, bài HDSD Kho *Nhận hàng theo ĐMH* (seed + 09).
 
