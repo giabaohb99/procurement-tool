@@ -46,7 +46,7 @@ _THUMUA_TO_V2 = {
     "departments": "hr/departments",
     "employees": "hr/employees",
     # Kho
-    "inventory": "inventory/stock",
+    "inventory": "inventory/lookup",                # bao-CR-810: màn Tồn kho cũ /inventory/stock đã bỏ; số cũ giữ khóa cũ
     "warehouses": "inventory/warehouses",
     # Hệ thống / báo cáo / hỗ trợ
     "backups": "system/backups",

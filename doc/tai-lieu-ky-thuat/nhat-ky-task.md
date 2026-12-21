@@ -127,6 +127,18 @@ Kiểm: vitest src/modules/inventory + production/components 1389 đạt, 1 bài
 
 ---
 
+## bao-CR-810-ai-ton-kho | Công cụ AI đọc tồn kho từ sổ kho mới
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Công cụ `office_read` resource `inventory` (Trợ lý web, bot, cổng MCP) còn gọi màn Tồn kho cũ `/inventory/stock` đã bỏ. Nay gọi đúng route màn Tồn kho mới `GET /api/stock/lookup`: quyền đọc chuyển từ `inventory` sang `stock` như màn web, phạm vi *của mình* theo kho được giao, tiền che khi thiếu `stock_value`. Bộ lọc mới: `mode` (item mỗi mã một dòng, sub mỗi mã mỗi kho con), `q` (nhận cả `product_code`, `product_name` cũ), `warehouse_code` (mã kho vật lý hoặc kho con), `company_id`, `item_group`, `item_role`, `brand_id`, `short`, `defect`, `pending_qc`; bỏ `qty_status`. Link danh sách `/inventory/lookup`, mỗi dòng có `url` tới `/inventory/items/<mã>`. Cẩm nang `95-kho.md` viết lại theo bộ lọc và cột mới; trên hệ đang chạy cần chạy `publish_handbook_update.py --only kho` để trợ lý thấy bản mới.
+Mã nguồn: `backend/app/modules/assistant/tools/erp_read_tool.py`, `backend/app/modules/ai_skill/seed_handbook/95-kho.md`, `doc/agent-hub/06-cong-mcp.md`, `test/backend/test_assistant_doc_phieu_van_phong_kh_ai2_3.py`; lượt 2: bảng quy route thumua `usage_profile/route_pattern.py` đổi `inventory` sang `inventory/lookup` (số thống kê cũ giữ khóa cũ), `test_thu_su_kien_thumua_cr649.py`
+Kiểm: lượt 2 ruff sạch, bốn bài usage_profile 131 đạt 1 bỏ qua; ruff sạch; pytest bài công cụ + cẩm nang + sáu bài canh cửa MCP 133 đạt; kiem_tai_lieu 0 mới.
+
+---
+
 ## bao-CR-810-lo-cum-c | Kho: tồn theo hạn, KB05 hai lọc, giá dòng đếm lô lạ, nạp tồn đầu kỳ có lô
 - status: xong
 - date: 2026-12-21
@@ -25315,3 +25327,14 @@ Kiểm: bài canh độ dài 54 đạt; test_dong_phien + test_pham_vi_luat_bat_
 - Năm điểm nhỏ ghi ở biên bản, không sửa.
 Mã nguồn: backend/app/modules/stock/lot_service.py, test/backend/test_kho_lo_ra_ma_cum_ab_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: bài R1, R2 đỏ trước khi sửa, xanh sau; R3, R4 đánh dấu xfail strict; test_kho_lo_chon_theo_han_cr810 đạt; bộ bài kho, nhận hàng, cr810 chạy với -n 3; ruff sạch.
+
+## bao-CR-810-ra-ma-lo-cum-c | Rà độc lập mã lô cụm C: thủ kho lập phiếu đếm thì giá lô lạ bị xóa, đã sửa
+- status: done
+- date: 21/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà độc lập từng cụm mã lô khi đẩy. Cụm C của Agent 5 (1aa3da41f): tồn theo hạn, KB05 hai lọc, giá dòng đếm lô lạ, nạp tồn đầu kỳ có lô. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 8.
+- C1 (đã sửa): người lập thiếu quyền xem giá thì đường tạo và đường chép phiếu xóa mọi ô tiền sau khi lưu, xóa luôn giá bình quân máy vừa điền cho dòng đếm lô lạ. Thủ kho lập, kế toán xác nhận ngay thì lô mới vào sổ giá trị 0. Bỏ ô tiền xong nay tính lại dòng đếm để máy điền lại.
+- Trả lời ba câu người viết mã hỏi; ghi hai điểm nhỏ không sửa (giá điền lúc lưu không đổi khi số sổ đổi trước xác nhận; thứ tự gợi ý theo ngày hôm nay, không theo ngày phiếu).
+Mã nguồn: backend/app/modules/stock/controller.py, test/backend/test_kho_lo_ra_ma_cum_c_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài C1 đỏ trước khi sửa, xanh sau; bài cụm C và kiểm kê nhẹ 35 đạt; bộ bài kho, nhận hàng, cr810 chạy với -n 3; ruff sạch.
