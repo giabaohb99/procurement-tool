@@ -2,15 +2,16 @@
 
 | | |
 |---|---|
-| Bản | 0.1 |
-| Ngày | 03/11/2026 |
-| Người phụ trách | đại ca và các agent |
+| Bản | 0.2 (thêm PCN-KHO-13..16 cho các chức năng CN-KHO-20..27) |
+| Ngày | 21/12/2026 |
+| Người phụ trách | chủ dự án và các agent |
 | Trạng thái | Nháp |
 | CR liên quan | bao-CR-712 · bao-CR-538 |
 
 Mỗi yêu cầu một mã `PCN-KHO-NN`. Chỉ ghi điều có nguồn; nguồn chính là [nghiên cứu kho lõi](../nghien-cuu/00-nghien-cuu-kho-erpnext.md)
 (mục 3.3 liệt kê bảy điểm yếu p1..p7 thấy khi soát mã) và [thu mua 15](../../thu-mua/chuc-nang/15-ton-kho-cong-no.md). Chưa
-chạy lại bài kiểm nào khi viết bản này.
+chạy lại bài kiểm nào khi viết bản 0.1. Bản 0.2 thêm PCN-KHO-13..16, cột *Cách kiểm* trỏ bài kiểm đã chạy khi làm từng chức
+năng (19/12/2026).
 
 | Mã | Nhóm | Yêu cầu (đo được) | Cách kiểm | Hiện trạng |
 |---|---|---|---|---|
@@ -26,3 +27,7 @@ chạy lại bài kiểm nào khi viết bản này.
 | PCN-KHO-10 | Khả dụng và thiết bị | Chưa có | Chưa có | Chưa đo |
 | PCN-KHO-11 | Pháp lý | Chưa có yêu cầu viết cho phân hệ. Tài liệu nghiên cứu nghiệp vụ kho dựa trên Chuẩn mực kế toán số 02 *Hàng tồn kho* và Thông tư 99/2025; sổ kho chính thức hiện ở MISA, ERP không làm sổ cái (có chủ đích) | [nghien-cuu/10](../nghien-cuu/10-nghiep-vu-kho.md); [nghiên cứu kho lõi mục 5.8](../nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Chưa đo |
 | PCN-KHO-12 | Vận hành | Chưa có việc chạy ngầm nào của kho. Đề xuất: việc đêm đối soát bảng tồn với sổ (KHO-2.16), việc đêm tính tồn dự kiến (KHO-2.14), việc hằng ngày sinh YCMH theo mức đặt hàng lại (KHO-2.15) | `/api/system/jobs` | Chưa làm |
+| PCN-KHO-13 | Dữ liệu nhạy cảm | Tồn của công ty khác chỉ hiện **con số** khi người bấm được xem tồn đúng công ty đó ở kho đó (`scope_guard.stock_scope_allows`); không thì chỉ ghi *đang có hàng*. Câu che (`masked_message`) không có số. Báo cáo kho tổng quan chỉ trả tiền khi có `stock_value.read`, không thì đếm số mã | `test/backend/test_ton_rieng_cong_ty_cr810.py`, `test/backend/test_bieu_do_bao_cao_kho_cr810.py` | Đạt (bài kiểm 19/12/2026) |
+| PCN-KHO-14 | Phân quyền | Màn Loại nhập xuất: xem cần `warehouse.read`, sửa ngăn cần `warehouse.write`; 19 loại trong `reason_seed.BIN_LOCKED_REASONS` trả 400 khi sửa. Bài canh dò mã loại gọi đích danh trong `app/`: thêm chỗ gọi mới mà quên khai khóa là đỏ. Nhật ký lần giao: `goods_receipt.read`, phạm vi màn thủ kho | `test/backend/test_ngan_loai_nhap_xuat_sua_cr810.py`, `test/backend/test_nhat_ky_lan_giao_cr810.py` | Đạt (bài kiểm 19/12/2026) |
+| PCN-KHO-15 | Nhật ký và truy vết | Sửa ngăn của loại ghi nhật ký `stock_reason/update`. *Sửa số nhận* không sửa phiếu cũ: hủy phiếu cũ bằng phiếu đảo rồi ghi phiếu mới, lý do vào nhật ký lần giao. *Ghi vào sổ kho* sinh phiếu nhập *Từ ĐMH* mang nguyên nhân riêng (mã 7), không sửa số ĐMH | `test/backend/test_sua_so_nhan_cr810.py`, `test/backend/test_ghi_vao_so_kho_cr810.py` | Đạt (bài kiểm 19/12/2026) |
+| PCN-KHO-16 | Khả dụng | Nút ghi dữ liệu chặn bấm đúp (Duyệt, Sửa số nhận, Ghi vào sổ kho, sửa ngăn loại). Ô Kho chỉ còn kho vật lý (khoảng 20 dòng thay khoảng 60 dòng ngăn), chia nhóm có màu, gõ tên cũ vẫn tìm ra | `frontend-v2/src/modules/inventory/components/receipt-correct-dialog.test.tsx`, `stock-fill-dialog.test.tsx`, `utils/doc-bin.test.ts` | Đạt (vitest 19/12/2026) |

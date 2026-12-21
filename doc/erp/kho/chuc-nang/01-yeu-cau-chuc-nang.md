@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Bản | 0.1 |
-| Ngày | 03/11/2026 |
-| Người phụ trách | đại ca và các agent |
+| Bản | 0.2 (thêm CN-KHO-20..27 theo bản dev c65473e1a) |
+| Ngày | 21/12/2026 |
+| Người phụ trách | chủ dự án và các agent |
 | Trạng thái | Nháp |
 | CR liên quan | bao-CR-712 · CR-001 (thiết kế lại danh mục kho) |
 
@@ -15,7 +15,8 @@ dòng dưới chỉ tóm tắt và trỏ về đó. Chức năng CN-KHO-08..17 l
 chưa phải yêu cầu đã chốt.
 
 **Cách đọc cột Trạng thái:** *có mã* nghĩa là nghiên cứu kho lõi (soát `erp-v2` ngày 02/11/2026) xác nhận đã có mã, không
-nói đã lên prod hay chưa.
+nói đã lên prod hay chưa. *Có (ngày)* nghĩa là đã có mã ở nhánh `erp-v2` từ ngày đó; CN-KHO-20..27 đã đối chiếu với bản đang
+chạy trên dev (commit `c65473e1a`, 19/12/2026), chưa lên prod.
 
 ## 1. Người dùng và vai trò
 
@@ -49,6 +50,14 @@ nói đã lên prod hay chưa.
 | CN-KHO-17 | Nấc 3: bảng kê nhập xuất theo mẫu MISA, đóng kỳ kho, tuổi tồn, xuất cho sản xuất, giữ chỗ, gửi gia công (KHO-3.1..3.8) | Kế toán kho, sản xuất | Nhiều màn | Chưa | chưa có |
 | CN-KHO-18 | Khung chung của phiếu kho sản xuất: tệp đính kèm ở đầu phiếu và từng dòng, bình luận gọi tên người, nhật ký thao tác — [tham khảo ERPNext, Odoo nhóm C](../nghien-cuu/tham-khao-erpnext-odoo-chuc-nang-phu.md) | Mọi người mở được phiếu | `/inventory/docs/:id` | Có (12/12/2026) | bao-CR-810 |
 | CN-KHO-19 | Chuông thông báo phiếu kho sản xuất (kèm Web Push, không có giá): phiếu nháp do người không tự xác nhận được lập thì báo người có quyền xác nhận cùng công ty, một lần (không có ai ngoài quản trị thì báo quản trị hệ thống); phiếu được người khác xác nhận thì báo người lập; phiếu bị hủy thì báo người lập và người xác nhận phiếu gốc; không báo chính người thao tác, tài khoản đã khóa, nhân sự đã nghỉ — [thiết kế 06 mục 1](../tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md#1-mã-đặt-ở-đâu) | Thủ kho, người xác nhận phiếu | Chuông trên thanh trên cùng, mở `/inventory/docs/:id` | Có (12/12/2026) | bao-CR-810 |
+| CN-KHO-20 | Phiếu xuất, chuyển, điều chỉnh chọn **kho vật lý**; loại nhập xuất quyết định ngăn đi, ngăn đến; ô *Lấy từ* / *Đưa vào*; một phiếu một ngăn — [plan 261219](../plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md) | Người lập phiếu, thủ kho | `/inventory/docs/:id` | Có (19/12/2026) | bao-CR-810 |
+| CN-KHO-21 | Màn **Loại nhập xuất**: xem 38 loại, sửa ngăn đi / ngăn đến; 19 loại máy gọi đích danh bị khóa đổi ngăn | Quản trị kho | `/inventory/reasons` (nhóm Thiết lập) | Có (19/12/2026) | bao-CR-810 |
+| CN-KHO-22 | Hộp chi tiết dòng phiếu kho đủ mọi cột của bảng dòng; ô *Tình trạng* / *Tình trạng nhận* chỉ xem ở phiếu xuất, chuyển, điều chỉnh | Người lập phiếu | Bảng dòng `/inventory/docs/:id` | Có (19/12/2026) | bao-CR-810 |
+| CN-KHO-23 | Tồn tính riêng từng công ty: câu *Không đủ tồn* nêu công ty của phiếu và gợi ý công ty khác đang có hàng ở cùng kho; chi tiết mã tách dòng theo công ty | Người lập, người xác nhận phiếu | Phiếu kho; `/inventory/items/:code` | Có (19/12/2026) | bao-CR-810 |
+| CN-KHO-24 | Duyệt phiếu kho một lần bấm: nút *Duyệt* duyệt ngay, không mở hộp; *Từ chối* vẫn mở hộp ghi lý do | Người duyệt | `/inventory/docs/:id` | Có (19/12/2026) | bao-CR-810 |
+| CN-KHO-25 | Nhận hàng theo ĐMH: nút *Sửa số nhận* ở *Các lần nhận*, nút *Ghi vào sổ kho* cho lần giao *Lệch*, bấm số phiếu mở phiếu kho, *Nhật ký* từng lần giao — [03 thủ kho nhận hàng](03-thu-kho-nhan-hang-theo-dmh.md) | Thủ kho | Chi tiết ĐMH ở màn Nhận hàng | Có (19/12/2026) | bao-CR-810 |
+| CN-KHO-26 | Biểu đồ **Hàng vào ra** ở chi tiết mã: nhập, xuất, tồn cuối theo tuần hoặc tháng | Người xem tồn | `/inventory/items/:code` | Có (19/12/2026) | bao-CR-810 |
+| CN-KHO-27 | **Báo cáo kho tổng quan** (bốn ô số, ba biểu đồ) làm màn mặc định; ô chọn mẫu báo cáo có tìm, chia nhóm, ghim; bấm mã hàng, tên kho trong báo cáo mở màn tương ứng | Quản lý, kế toán kho | Màn Báo cáo kho | Có (19/12/2026) | bao-CR-810 |
 
 Phiếu xuất theo mục đích và giao hàng có tài liệu riêng ở phân hệ [Xuất hàng](../../xuat-hang/chuc-nang/01-yeu-cau-chuc-nang.md);
 phiếu nhập do thủ kho lập ở [Nhận hàng](../../nhan-hang/chuc-nang/01-yeu-cau-chuc-nang.md); lô và hạn dùng ở
@@ -95,6 +104,104 @@ phiếu nhập do thủ kho lập ở [Nhận hàng](../../nhan-hang/chuc-nang/0
 - **Quyền (đề xuất):** entity mới `stock_voucher`, `stock_setting`, `inventory_value`; phạm vi theo kho — mục 5.7.
 - **Ngoại lệ / lỗi người dùng gặp:** chưa có.
 - **Liên quan:** CN-KHO-10, phân hệ Xuất hàng (XG1), Nhận hàng (N2.3).
+
+### CN-KHO-20 — Chọn kho vật lý, loại nhập xuất quyết định ngăn
+
+- **Mục đích:** người lập phiếu chỉ trả lời hai câu: hàng ở **kho nào** và **làm việc gì**. Máy tự biết lấy hàng ở ngăn nào
+  (Dùng được, Chờ kiểm, Lỗi, Chờ hủy) và đưa vào ngăn nào. Không còn chọn được tổ hợp vô lý như *Xuất bán* từ ngăn *Chờ hủy*.
+- **Luồng chính:** chọn **Loại nhập xuất** → ô **Kho** (phiếu chuyển là **Kho giao**) chỉ liệt kê kho vật lý, chia nhóm có màu
+  theo loại kho: *Nhà máy*, *Nơi gia công*, *Thương mại*, *Kho cảng*, *Chưa phân loại*, cuối cùng *Kho chưa xếp ba cấp*. Ô **Lấy
+  từ** hiện ngăn đi: loại đã gắn ngăn thì chỉ xem; loại để trống thì chọn trong các ngăn kho đó đang có. Loại chuyển trong một kho
+  ẩn ô **Kho đến**, hiện ô chỉ xem **Đưa vào**.
+- **Ví dụ:** trả nhà cung cấp 50 chai lỗi và 100 chai còn tốt ở cùng một kho: lập hai phiếu *Xuất trả nhà cung cấp*, phiếu 1
+  Lấy từ = *Lỗi* (50 chai), phiếu 2 Lấy từ = *Dùng được* (100 chai). Phiếu *Xuất sản xuất* thì ô Lấy từ là chỉ xem *Dùng được*.
+- **Luật nghiệp vụ:**
+  - Bảng ngăn mặc định (migration `stock825`, chỉ điền khi cột còn trống):
+
+    | Loại nhập xuất | Ngăn đi | Ngăn đến |
+    |---|---|---|
+    | Xuất sản xuất, cho tặng, mẫu thử, đưa vào chi phí, bán nội bộ, bán cho nơi gia công, xuất đi phối | Dùng được | (ra khỏi kho) |
+    | Xuất xử lý hàng lỗi | Lỗi | (ra khỏi kho) |
+    | Xuất hủy | Chờ hủy | (ra khỏi kho) |
+    | Kiểm đạt | Chờ kiểm | Dùng được |
+    | Phát hiện lỗi | Dùng được | Lỗi |
+    | Xử lý xong | Lỗi | Dùng được |
+    | Chuyển chờ hủy | người lập chọn | Chờ hủy |
+    | Xuất trả nhà cung cấp, xuất hao hụt, xuất khác, chuyển kho, chuyển thương hiệu, đổi lô, điều chỉnh | người lập chọn | (ra, hoặc kho đến người lập chọn) |
+    | Nhập | (vào từ ngoài) | theo tình trạng từng dòng |
+
+  - Ô Lấy từ không có ngăn Giữ hộ (trả hàng giữ hộ cần ô chủ hàng ở dòng, để đợt sau); ngăn Chờ hủy chỉ chọn được ở phiếu điều
+    chỉnh (kiểm kê ngăn Chờ hủy).
+  - Kho chưa có ngăn cần dùng thì báo ngay dưới ô: *Kho X chưa có ngăn Lỗi; thêm ở Danh mục kho.*
+  - Máy chủ đặt ngăn lúc lưu (`doc_service.apply_reason_bins`, chạy trước bước chia hai bước), nên sổ, xác nhận, hủy, in, kiểm kê
+    không đổi. Phiếu máy sinh, phiếu nhận hàng, ghi nhận nội bộ, chuyển hủy lập sẵn ngăn thì giữ ngăn.
+  - Phiếu lưu ở ngăn khác ngăn đi của loại (phiếu nháp cũ, gọi thẳng API): **luật 40** cảnh báo, không chặn.
+  - Phiếu nhập giữ cách cũ: tình trạng Dùng được / Lỗi ở từng dòng, máy xếp ngăn và tự tách phiếu.
+- **Quyền:** như phiếu kho; thủ kho chỉ thấy kho mình ở ô Kho / Kho giao (luật L11), ô Kho đến vẫn đủ kho vật lý khác.
+- **Liên quan:** CN-KHO-21 (sửa bảng ngăn), CN-KHO-22 (ô Tình trạng chỉ xem); hợp đồng ở [api.md](../tai-lieu-ky-thuat/api.md).
+
+### CN-KHO-21 — Màn Loại nhập xuất
+
+- **Mục đích:** quản trị kho xem và sửa *mỗi loại lấy hàng ở ngăn nào, đưa vào ngăn nào*, không phải sửa mã.
+- **Luồng chính:** menu *Loại nhập xuất* (nhóm Thiết lập, cạnh Danh mục kho). Thanh lọc: ô tìm mã / tên (gõ không dấu được),
+  *Loại phiếu*, *Trạng thái* (Đang dùng nền xanh lá, Ngừng dùng nền xám), *Đổi ngăn* (Hệ thống / Sửa được). Bấm dòng mở hộp chi
+  tiết đủ cột; không có cột Thao tác.
+- **Luật nghiệp vụ:**
+  - Loại phiếu nhập không có ngăn đi; chỉ loại phiếu chuyển mới có ngăn đến; ngăn đi và ngăn đến không được trùng.
+  - 19 loại máy gọi đích danh trong mã (ví dụ *Nhập mua*, *Xuất hủy*, *Chuyển chờ hủy*, *Kiểm đạt*) mang nhãn **Hệ thống**, hộp
+    chi tiết chỉ xem kèm câu *Loại hệ thống, không đổi ngăn ở đây; cần đổi thì báo quản trị hệ thống.* Danh sách khóa ở
+    `reason_seed.BIN_LOCKED_REASONS`.
+  - Đổi ngăn chỉ áp cho phiếu lưu sau, phiếu đã lưu giữ ngăn cũ.
+  - Màn chưa có nút thêm loại mới.
+- **Quyền:** xem cần `warehouse.read`; sửa hai ô ngăn cần `warehouse.write`. Mỗi lần sửa ghi nhật ký `stock_reason/update`.
+
+### CN-KHO-22 — Hộp chi tiết dòng đủ cột, Tình trạng chỉ xem
+
+- **Mục đích:** bảng dòng ngoài được ít cột cho gọn, hộp chi tiết dòng phải có đủ.
+- **Luật nghiệp vụ:**
+  - Hộp có mọi cột của bảng dòng: Tồn trước / Tồn sau (chưa tính thì ghi *Chưa tính*), Số theo đơn vị giao dịch, Hệ số, Giá một
+    đơn vị giao dịch, Số thùng, Quy cách thùng. Dấu (?) có ví dụ số, ví dụ *2 thùng, hệ số 24 → 48 chai*.
+  - Phiếu xuất, chuyển, điều chỉnh: ô **Tình trạng** chỉ xem, dòng mới ghi *Theo ô Lấy từ*, dòng đã lưu ghi tình trạng máy đặt.
+    Phiếu chuyển thêm ô **Tình trạng nhận** chỉ xem, dòng mới ghi *Theo ngăn đến*. Phiếu nhập giữ ô chọn như cũ.
+
+### CN-KHO-23 — Tồn tính riêng từng công ty
+
+- **Mục đích:** một kho chứa hàng của nhiều công ty; mỗi công ty có tồn riêng. Người lập phiếu cần biết vì sao báo thiếu dù
+  kho đang có hàng.
+- **Ví dụ:** phiếu của công ty A xuất 8 chai, công ty A còn 5, công ty B có 240 cùng kho. Máy báo *Không đủ tồn: mã ..., kho
+  ..., công ty A: tồn 5, cần 8; Công ty B đang có 240 ở kho này (tồn tính riêng từng công ty)*.
+- **Luật nghiệp vụ:** con số của công ty kia chỉ hiện khi người bấm được xem tồn đúng công ty đó ở kho đó; không thì chỉ ghi
+  *Công ty B đang có hàng ở kho này*. Màn chi tiết mã tách dòng ngăn theo công ty (cột *Công ty*); ô *Vào gần nhất* cũng theo công ty.
+
+### CN-KHO-24 — Duyệt phiếu kho một lần bấm
+
+- Bấm **Duyệt** là duyệt luôn, báo *Đã duyệt*, chặn bấm đúp. **Từ chối** vẫn mở hộp bắt ghi lý do. Hộp duyệt dùng chung của các
+  phân hệ khác không đổi.
+
+### CN-KHO-25 — Sửa số nhận và Ghi vào sổ kho ở nhận hàng theo ĐMH
+
+- **Sửa số nhận:** ở bảng *Các lần nhận*, nhập số mới và lý do. Máy hủy phiếu nhập cũ rồi ghi lần nhận mới cùng lần giao, kho,
+  ngày, hệ số; lý do vào nhật ký lần giao. Ví dụ ghi nhầm 120 thay vì 102: sửa thành 102, phiếu cũ thành *Đã hủy*, phiếu mới ghi
+  102. Vượt hay thiếu kế hoạch chỉ cảnh báo. Hiện cùng điều kiện với nút *Hủy lần nhận*.
+- **Ghi vào sổ kho:** lần giao có nhãn *Lệch* là ĐMH đã ghi nhận mà sổ kho chưa có (thường là số Thu mua ghi trước khi có sổ kho).
+  Nút điền sẵn phần lệch, sửa được nhưng không vượt. Ví dụ ĐMH nhận 300, sổ kho có 250: nút ghi *Ghi vào sổ kho 50*. Máy sinh
+  phiếu nhập *Từ ĐMH*, không cộng ngược vào ĐMH.
+- Bấm số phiếu ở *Các lần nhận* mở thẳng phiếu kho (cần `stock_doc.read`). Nút **Nhật ký** của từng lần giao cho biết ai ghi nhận,
+  hủy, sửa kết quả kiểm, sửa số nhận, lúc nào.
+
+### CN-KHO-26 — Biểu đồ Hàng vào ra ở chi tiết mã
+
+- Khối **Hàng vào ra**: nhập (cột lên), xuất (cột xuống), tồn cuối theo tuần hoặc tháng; chọn *90 ngày* (mặc định), *Quý này*,
+  *6 tháng*, *Năm nay*, *Tự chọn*. Chuyển nội bộ không tính; phiếu hủy trừ đúng chiều phiếu gốc. Bấm một cột mở *Sổ giao dịch*
+  lọc sẵn kỳ đó.
+
+### CN-KHO-27 — Báo cáo kho tổng quan và ô chọn mẫu
+
+- Màn Báo cáo kho mở sẵn **tổng quan**: bốn ô số (*Mã đang tồn*, *Cần đặt thêm*, *Lỗi và chờ hủy*, *Phiếu 90 ngày*) và ba biểu đồ
+  (*Tồn theo kho vật lý*, *Nhập xuất 90 ngày*, *Hàng lỗi và chờ hủy*). Không có quyền `stock_value.read` thì hiện số mã thay số tiền.
+- Ô **Chọn mẫu báo cáo** tìm không dấu, chia nhóm, ghim mẫu hay dùng theo tài khoản. Màn từng báo cáo có khối *Tóm tắt*; bấm hình
+  là lọc bảng.
+- Trong mọi báo cáo kho: bấm mã hàng mở chi tiết mã; bấm tên kho mở màn kho vật lý (dòng chưa có id kho thì in chữ thường).
 
 ## 4. Luồng trạng thái chứng từ
 

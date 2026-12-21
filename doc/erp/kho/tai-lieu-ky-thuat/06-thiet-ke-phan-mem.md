@@ -20,6 +20,7 @@ thứ tự nào, bài kiểm nào ứng với tình huống nghiệm thu nào. B
 8. [Khi gặp điểm tài liệu chưa nói](#8-khi-gặp-điểm-tài-liệu-chưa-nói)
 9. [Kiểm kê bản nhẹ trên phiếu điều chỉnh](#9-kiểm-kê-bản-nhẹ-trên-phiếu-điều-chỉnh)
 10. [Thủ kho nhận hàng theo ĐMH, đồng bộ hai chiều](#10-thủ-kho-nhận-hàng-theo-đmh-đồng-bộ-hai-chiều)
+11. [Loại nhập xuất quyết định ngăn](#11-loại-nhập-xuất-quyết-định-ngăn)
 
 ## 1. Mã đặt ở đâu
 
@@ -351,3 +352,37 @@ Phần máy chủ của [chức năng 03](../chuc-nang/03-thu-kho-nhan-hang-theo
 
 Bài kiểm: `test/backend/test_nhan_hang_*_cr810.py`, `test_dong_bo_*_cr810.py`, `test_gan_thu_kho_cr810.py`,
 `test_noi_goi_dong_bo_so_kho_cr810.py` (canh mọi chỗ ghi số nhận của ĐMH đều gọi chụp phần chênh).
+
+## 11. Loại nhập xuất quyết định ngăn
+
+Rút từ [plan 261219](../plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md) (xong 19/12/2026). Chức năng cho người dùng ở
+[01 CN-KHO-20, 21](../chuc-nang/01-yeu-cau-chuc-nang.md), hợp đồng API ở [api.md](api.md).
+
+| Tệp | Việc |
+|---|---|
+| `stock/model.py`, migration `stock825` | `tab_stock_reason.from_sub_kind`, `to_sub_kind` (SMALLINT, NULL = người lập chọn / ra khỏi kho / vào từ ngoài) |
+| `stock/reason_seed.py` | `REASON_SUB_KINDS` (ngăn của loại mới khi seed chèn), `BIN_LOCKED_REASONS` (19 loại khóa đổi ngăn) |
+| `stock/warehouse_tree.py` | `resolve_doc_bin(db, site_id, sub_kind)`: ngăn đúng loại của một kho vật lý |
+| `stock/doc_service.py` | `apply_reason_bins`: đặt `warehouse_id` = ngăn đi, `to_warehouse_id` / `dest_warehouse_id` theo ngăn đến |
+| `stock/rules.py` | Luật 40: ngăn đã lưu lệch ngăn đi của loại thì cảnh báo, không chặn |
+| `stock/report_controller.py` | `GET /api/stock/reasons` trả hai cột và `bins_locked`; `PATCH /api/stock/reasons/{id}` sửa hai cột |
+| `frontend-v2/.../utils/doc-bin.ts` | Ô Kho chia nhóm theo loại kho, ô Lấy từ, phân biệt chuyển trong một kho |
+
+Luật cho người viết mã:
+
+1. **Seed không cập nhật loại đã có.** `ensure_stock_reasons` chỉ chèn mã mới. Đổi ngăn mặc định của loại cũ thì viết migration
+   chỉ sửa dòng đang NULL (quản trị đã sửa thì giữ); không dựa vào seed.
+2. **Suy ngăn chạy TRƯỚC `route_via_transit`.** Chạy sau thì phiếu chuyển cùng kho bị chặn, Kho cảng rơi sang hai bước, luật 33
+   mất tác dụng.
+3. **Không ghi đè ngăn đã đặt sẵn.** Chỉ suy khi phiếu nháp, không `is_auto`, không lập từ lần nhận hàng, và ô Kho gửi lên là kho
+   vật lý, hoặc loại nhập xuất vừa đổi, hoặc có `source_sub_kind`. Phiếu máy sinh, ghi nhận nội bộ, chuyển hủy, nhận hàng giữ ngăn.
+   Lúc tạo phiếu, `reason_id` không tính là *vừa đổi*.
+4. **Giữ ngăn đang lưu** khi cùng kho vật lý và cùng loại ngăn: kho có hai ngăn cùng loại thì không nhảy về ngăn đầu.
+5. **Loại có ngăn đến:** kho đến GỬI LÊN trống hoặc cùng kho vật lý là chuyển trong một kho; kho đến cũ đang lưu không tính.
+6. **Mã loại gọi đích danh trong `app/` phải nằm trong `BIN_LOCKED_REASONS`.** Bài canh
+   `test/backend/test_ngan_loai_nhap_xuat_sua_cr810.py` dò chuỗi mã loại; thêm chỗ gọi mới mà quên khai là đỏ. Không dùng
+   `is_system` để khóa (cả 38 loại nạp sẵn đều mang cờ).
+7. **Phiếu vẫn lưu ngăn**, không lưu kho vật lý: sổ, xác nhận, hủy, in, kiểm kê, đồng bộ ĐMH không đổi khi sửa phần chọn kho.
+
+Bài kiểm: `test/backend/test_ngan_theo_loai_nhap_xuat_cr810.py`, `test_ngan_loai_nhap_xuat_sua_cr810.py`;
+`frontend-v2/src/modules/inventory/utils/doc-bin.test.ts`.

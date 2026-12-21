@@ -114,6 +114,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-tai-lieu-kho-khop-dev-1912 | Kho: tài liệu phân hệ Kho khớp bản đang chạy trên dev 19/12
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên dev (commit `c65473e1a`, 19/12). Chỉ sửa tài liệu, không sửa mã. Sự thật lấy từ mã giao diện, mã máy chủ và các commit bao-CR-810 từ 17/12.
+
+**Yêu cầu chức năng** thêm tám chức năng CN-KHO-20..27: chọn kho vật lý và ô **Lấy từ** / **Đưa vào**, màn **Loại nhập xuất** khóa 19 loại hệ thống, hộp chi tiết dòng đủ cột và ô **Tình trạng** chỉ xem, tồn tính riêng từng công ty, duyệt phiếu kho một lần bấm, **Sửa số nhận** và **Ghi vào sổ kho** ở nhận hàng theo ĐMH, biểu đồ **Hàng vào ra**, **Báo cáo kho tổng quan** và ô chọn mẫu. Mỗi chức năng có ví dụ số.
+
+**Yêu cầu phi chức năng** thêm bốn dòng PCN-KHO-13..16 (che số tồn công ty khác, quyền màn Loại nhập xuất, nhật ký sửa số nhận, chặn bấm đúp), kèm bài kiểm.
+
+**Hướng dẫn 06** sửa phần lập phiếu chuyển, chuyển trong một kho, chuyển chờ hủy, câu hay hỏi theo ô chọn kho mới. Kế hoạch ô chọn kho theo kho vật lý chuyển trạng thái xong; luật cho người viết mã rút sang thiết kế phần mềm mục 11.
+Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
+Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
+
 ## duoc-CR-853-doi-nhan-tab-dung-trong-san-pham | Sản xuất: đổi nhãn tab "Thuộc định mức" thành "Dùng trong sản phẩm"
 - status: xong
 - date: 2026-12-19
