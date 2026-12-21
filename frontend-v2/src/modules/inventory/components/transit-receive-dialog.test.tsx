@@ -143,8 +143,21 @@ describe('TransitReceiveDialog', () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole('combobox', { name: 'Ngăn nhận hàng dùng được' }))
     //  Mở được danh sách (có Bao bì) thì mới khẳng định thiếu Lỗi, tránh xanh giả khi hộp không mở.
-    const labels = (await screen.findAllByRole('button', { name: /AGRI › / })).map((b) => b.textContent ?? '')
-    expect(labels.some((t) => t.includes('AGRI › Bao bì'))).toBe(true)
-    expect(labels.some((t) => t.includes('AGRI › Lỗi'))).toBe(false)
+    //  Kho còn hai ngăn dùng được (Bao bì, Nguyên liệu) nên ghi tên ngăn để phân biệt (cùng luật hộp ghi nhận hàng).
+    const labels = (await screen.findAllByRole('button', { name: /^(Bao bì|Nguyên liệu|Lỗi)/ })).map((b) => b.textContent ?? '')
+    expect(labels.some((t) => t.startsWith('Bao bì'))).toBe(true)
+    expect(labels.some((t) => t.startsWith('Lỗi'))).toBe(false)
+  })
+
+  //  Demo dev 21/12 (A1 giao sau N3): ngăn Dùng được ghi *Dùng được* như hộp ghi nhận hàng, không ghi tên kho.
+  it('names the only usable bin Dùng được, not the site name', async () => {
+    const oneUsable = warehouses.filter((w) => w.id !== 72)
+    renderDialog(sendDoc({ transit: { ...trip, default_sub_id: 71 } }), oneUsable)
+    fireEvent.change(screen.getByLabelText('Nhận dùng được dòng 1'), { target: { value: '10' } })
+    expect(screen.getByText(/Phiếu nhận 10 vào ngăn Dùng được của AGRI/)).toBeInTheDocument()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('combobox', { name: 'Ngăn nhận hàng dùng được' }))
+    expect(await screen.findByRole('button', { name: /^Dùng được/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^AGRI/ })).not.toBeInTheDocument()
   })
 })

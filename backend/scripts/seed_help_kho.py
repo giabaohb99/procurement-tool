@@ -289,7 +289,7 @@ TREE["children"].extend([
 <h2>Các ô khác theo loại phiếu</h2>
 <ul>
 <li><strong>Phiếu nhập, phiếu xuất:</strong> Nhà cung cấp, nơi gia công; Chứng từ gốc; Số hóa đơn; Mã đơn kế toán; Mã đơn Kinh doanh; thông tin giao nhận (Người giao, Người nhận, Địa chỉ giao, Tài xế, Số xe). Loại nhập xuất bắt buộc chứng từ gốc (ví dụ <em>Nhập mua</em>, <em>Xuất sản xuất theo đơn</em>) thì ô <strong>Chứng từ gốc</strong> có dấu *, gõ số chứng từ là đủ.</li>
-<li><strong>Phiếu xuất:</strong> thêm <strong>Khoản mục chi phí</strong> (loại hao hụt, đưa vào chi phí) và <strong>Công ty mua</strong> (chỉ loại xuất bán nội bộ).</li>
+<li><strong>Phiếu xuất:</strong> thêm <strong>Khoản mục chi phí</strong> và <strong>Công ty mua</strong> (chỉ loại xuất bán nội bộ). Ô Khoản mục chi phí chỉ hiện ở loại có bật <em>Hỏi khoản mục chi phí</em> (nạp sẵn: <em>Xuất đưa vào chi phí</em>, <em>Xuất hao hụt, đổ bỏ</em>, <em>Xuất hủy</em>, và phiếu điều chỉnh <em>Thiếu hụt khi đối chiếu</em>); ví dụ <em>Xuất sản xuất theo đơn</em> không có ô này. Phiếu cũ đã ghi chữ ở ô này thì ô vẫn hiện.</li>
 <li><strong>Mọi phiếu:</strong> Nhân sự yêu cầu, Ghi chú, Ghi chú in trên phiếu.</li>
 </ul>
 <p>Phiếu đã xác nhận vẫn sửa được ghi chú, số hóa đơn, mã đơn, khoản mục chi phí và thông tin giao nhận (nút <strong>Lưu thay đổi</strong>); số lượng thì không.</p>
@@ -351,7 +351,7 @@ TREE["children"].extend([
 <p>Bạn không được xem tồn của công ty kia thì câu chỉ ghi <em>Công ty B đang có hàng ở kho này (tồn tính riêng từng công ty)</em>, không ghi số. Không công ty nào khác có hàng thì câu dừng ở <em>tồn 0, cần 322</em>: kho thật sự thiếu.</p>
 
 <h2>Người xác nhận phải khác người lập</h2>
-<p>Khi quản trị bật ô <strong>Kho sản xuất: người xác nhận phải khác người lập</strong> (bật sẵn), phiếu điều chỉnh, phiếu xuất hủy và phiếu chuyển vào ngăn Chờ hủy phải do người khác người lập xác nhận; hủy phiếu đã xác nhận cũng vậy (<em>Người hủy phiếu phải khác người lập phiếu</em>). Ví dụ quản lý kho lập phiếu xuất hủy thì thủ kho bấm xác nhận.</p>
+<p>Khi quản trị bật ô <strong>Kho sản xuất: người xác nhận phải khác người lập</strong> (bật sẵn), phiếu điều chỉnh, phiếu xuất hủy và phiếu chuyển vào ngăn Chờ hủy phải do người khác người lập xác nhận; hủy phiếu đã xác nhận cũng vậy (<em>Người hủy phiếu phải khác người lập phiếu</em>). Ví dụ quản lý kho lập phiếu xuất hủy thì thủ kho bấm xác nhận. Người lập mở phiếu của mình thì nút <strong>Xác nhận</strong> (hay <strong>Hủy phiếu</strong>) hiện mờ, kèm câu <em>Người lập không tự xác nhận phiếu điều chỉnh; nhờ người khác có quyền xác nhận</em> ở đầu phiếu.</p>
 
 <h2>Duyệt phiếu kho (nếu công ty bật)</h2>
 <p>Phiếu kho <strong>xác nhận trước, duyệt sau</strong>: duyệt không chặn hàng đi, không đổi tồn. Kết quả duyệt ghi vào thẻ <strong>Lịch sử duyệt</strong> của phiếu và lên ô ký của bản in. Phiếu không vào luồng duyệt thì thẻ ghi <em>Phiếu này chưa vào luồng duyệt. Ô kế toán, trưởng bộ phận trên bản in để trống để ký tay.</em></p>
@@ -605,7 +605,7 @@ TREE["children"].extend([
 <thead><tr><th>Mã</th><th>Tên</th><th>Nhóm</th><th>Trả lời câu hỏi</th></tr></thead>
 <tbody>
 <tr><td>KB02</td><td>Sổ giao dịch</td><td>Nhập xuất</td><td>Một mã ở một kho đã vào, ra những lần nào, mỗi lần xong còn bao nhiêu</td></tr>
-<tr><td>KB03</td><td>Xuất nhập tồn theo kỳ</td><td>Nhập xuất</td><td>Đầu kỳ, nhập, xuất, cuối kỳ của từng mã. Ô <strong>Một dòng là</strong>: Kho + thương hiệu + mã, Gộp theo mã, Gộp theo kho vật lý, Gộp theo mã kho Misa. Hàng chỉ đi ngang kho Đang vận chuyển trong kỳ (đầu kỳ, cuối kỳ bằng 0) không hiện dòng</td></tr>
+<tr><td>KB03</td><td>Xuất nhập tồn theo kỳ</td><td>Nhập xuất</td><td>Đầu kỳ, nhập, xuất, cuối kỳ của từng mã. Ô <strong>Một dòng là</strong>: Kho + thương hiệu + mã, Gộp theo mã, Gộp theo kho vật lý, Gộp theo mã kho Misa. Hàng chỉ đi ngang kho Đang vận chuyển trong kỳ (đầu kỳ, cuối kỳ bằng 0) không hiện dòng; chuyến có hao hụt trên đường vẫn hiện, hao hụt ở cột <strong>Trong đó hao hụt</strong></td></tr>
 <tr><td>KB05</td><td>Tồn theo lô và hạn dùng</td><td>Tồn</td><td>Lô nào sắp hết hạn</td></tr>
 <tr><td>KB06</td><td>Cần đặt thêm</td><td>Kiểm soát</td><td>Mã nào dưới mức tối thiểu sau khi tính hàng đang tới và ĐMH đang về, nên đặt thêm bao nhiêu</td></tr>
 <tr><td>KB07</td><td>Tuổi tồn và chi phí lưu kho</td><td>Tồn</td><td>Hàng nằm kho bao lâu, hàng chậm luân chuyển</td></tr>
@@ -720,7 +720,7 @@ TREE["children"].extend([
 <p>Cuối thanh lọc ghi số loại đang hiện, ví dụ <em>38 loại</em>. Trên điện thoại, ba ô lọc gom vào nút lọc cạnh ô tìm.</p>
 
 <h2>Xem chi tiết một loại</h2>
-<p>Bấm dòng để mở hộp chi tiết. Tiêu đề hộp là tên loại (ví dụ <em>Xuất mẫu thử</em>), dòng dưới ghi <em>Loại nhập xuất, mã XUAT_MAU</em>. Hộp bày ra ngoài: <strong>Tên</strong>, <strong>Loại phiếu</strong>, <strong>Cần chứng từ gốc</strong>, <strong>Mô tả</strong>, <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong> và câu ví dụ. Các thông tin ít cần nằm trong mục thu gọn <strong>Thông tin kỹ thuật</strong> (bấm để mở): <strong>Mã</strong>, <strong>Nhóm báo cáo</strong>, <strong>Tính vào hao hụt</strong>, <strong>Hàng vào tính giá 0</strong>, <strong>Máy nạp sẵn</strong>, <strong>Thứ tự trong ô chọn</strong>.</p>
+<p>Bấm dòng để mở hộp chi tiết. Tiêu đề hộp là tên loại (ví dụ <em>Xuất mẫu thử</em>), dòng dưới ghi <em>Loại nhập xuất, mã XUAT_MAU</em>. Hộp bày ra ngoài: <strong>Tên</strong>, <strong>Loại phiếu</strong>, <strong>Cần chứng từ gốc</strong>, <strong>Mô tả</strong>, <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong> và câu ví dụ. Các thông tin ít cần nằm trong mục thu gọn <strong>Thông tin kỹ thuật</strong> (bấm để mở): <strong>Mã</strong>, <strong>Nhóm báo cáo</strong>, <strong>Tính vào hao hụt</strong>, <strong>Hàng vào tính giá 0</strong>, <strong>Máy nạp sẵn</strong>, <strong>Thứ tự trong ô chọn</strong>, và công tắc <strong>Hỏi khoản mục chi phí</strong>: bật thì phiếu loại này có ô Khoản mục chi phí. Người có quyền sửa danh mục kho đổi được công tắc này, kể cả ở loại hệ thống; bấm <strong>Lưu</strong>.</p>
 <p>Dưới hai ô ngăn có một <strong>câu ví dụ</strong> đổi ngay khi chọn ngăn khác, để biết trước phiếu sẽ trừ, cộng ở đâu. Ví dụ loại xuất có Ngăn đi = Lỗi: hộp ghi <em>lập phiếu 10 chai ở kho … thì trừ 10 ở ngăn Lỗi, 10 chai ra khỏi kho</em>. Đổi Ngăn đi về trống thì câu đổi thành <em>trừ 10 ở ngăn người lập chọn (chưa chọn là Dùng được)</em>.</p>
 
 <h2>Sửa tên, mô tả, ngăn</h2>

@@ -489,7 +489,10 @@ def build_movement(ctx: ReportContext) -> ReportResult:
                                - side["out_other"] + side["transfer_in"] - side["transfer_out"] + side["adjust"])
         if all(q[p] == 0 for p in _XNT_PARTS) and all(v[p] == 0 for p in _XNT_PARTS):
             continue
-        if data["system"] and all(side[p] == 0 for side in (q, v) for p in ("opening", "closing")):
+        #  Chỉ ẩn dòng thật sự đi ngang: ngoài chuyển đến / chuyển đi mọi phần bằng 0. Hao hụt trên đường là phiếu xuất XUAT_HAO ở
+        #  Đang vận chuyển: dòng đó đầu, cuối bằng 0 nhưng phải hiện, kẻo mất số hao hụt và ô Xuất lệch biểu đồ (N15, 21/12).
+        if data["system"] and all(side[p] == 0 for side in (q, v) for p in _XNT_PARTS
+                                  if p not in ("transfer_in", "transfer_out")):
             passed_through += 1
             continue
         product = products.get(pid)

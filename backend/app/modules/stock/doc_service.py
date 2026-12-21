@@ -783,10 +783,11 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
                                   .filter(StockDoc.replaces_doc_id.in_(doc_ids)).order_by(StockDoc.id).all()):
         replacements.setdefault(replaced, []).append({"id": i, "doc_no": no or code})
     people = _user_names(db, {u for d in docs for u in (d.created_by, d.posted_by)})
-    from .transit_service import in_transit_send_ids, is_send_doc
+    from .transit_service import in_transit_send_ids, is_send_doc, lost_qty_by_send
 
     send_ids = [d.id for d in docs if is_send_doc(d) and int(d.status) == int(StockDocStatus.POSTED)]
     moving = {i for (i,) in db.execute(in_transit_send_ids(db, send_ids)).all()} if send_ids else set()
+    lost = lost_qty_by_send(db, [i for i in send_ids if i not in moving])
     today = vn_today()
     rows = []
     for d in docs:
@@ -814,6 +815,8 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
             #  phase-02 mục 4 (bản rà hợp đồng N2): trạng thái chuyến và số ngày của phiếu gửi đã xác nhận; phiếu khác null.
             "transit_state": ((1 if d.id in moving else 2) if d.id in send_ids else None),
             "transit_days": (today - d.doc_date).days if d.id in send_ids else None,
+            #  N9 (demo 21/12): tổng hao hụt của chuyến đã xong (0 khi không hao hụt), null với phiếu khác và chuyến đang đi.
+            "transit_lost_qty": (lost.get(d.id, Decimal(0)) if d.id in send_ids and d.id not in moving else None),
             "company_name": companies.get(d.company_id, ""),
             "counter_company_name": companies.get(d.counter_company_id, ""),
             "partner_name": partners.get(d.partner_id, ""),

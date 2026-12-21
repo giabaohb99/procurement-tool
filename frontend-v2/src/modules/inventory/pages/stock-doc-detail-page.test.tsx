@@ -294,6 +294,41 @@ describe('StockDocDetailPage, Chứng từ gốc required by the reason flag', (
   })
 })
 
+//  Demo dev 21/12 (A1 chốt B): ô Khoản mục chi phí chỉ hiện ở loại có cờ `needs_cost_note`, không ở Xuất sản xuất theo đơn.
+describe('StockDocDetailPage, Khoản mục chi phí by the reason flag', () => {
+  function mockIssue(needsCostNote: boolean, costNote = '') {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(draftDoc({ doc_type: 2, cost_note: costNote }))
+      if (url === '/api/stock/reasons') {
+        return Promise.resolve({
+          total: 1,
+          items: [{ id: 7, code: 'XUAT_X', name: 'Xuất thử', doc_type: 2, is_active: true, needs_cost_note: needsCostNote }],
+        })
+      }
+      return Promise.resolve({ total: 0, items: [] })
+    })
+  }
+
+  it('asks for the cost item when the reason has the flag', async () => {
+    mockIssue(true)
+    renderPage()
+    expect(await screen.findByLabelText('Khoản mục chi phí')).toBeInTheDocument()
+  })
+
+  it('hides it for a reason without the flag (Xuất sản xuất theo đơn)', async () => {
+    mockIssue(false)
+    renderPage()
+    expect(await screen.findByLabelText('Chứng từ gốc')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Khoản mục chi phí')).not.toBeInTheDocument()
+  })
+
+  it('keeps showing an old doc that already has text there', async () => {
+    mockIssue(false, 'Chi phí sản xuất')
+    renderPage()
+    expect(await screen.findByLabelText('Khoản mục chi phí')).toHaveValue('Chi phí sản xuất')
+  })
+})
+
 //  Soát dev 21/12 (A1 duyệt): phiếu đã vào sổ lấy tồn trước / tồn sau từ sổ kho, không xem trước.
 describe('StockDocDetailPage, stock before / after of a posted doc', () => {
   function mockPosted(doc: StockDoc, cancelled: boolean) {
@@ -629,6 +664,30 @@ describe('StockDocDetailPage, kiểm kê bản nhẹ', () => {
     expect(screen.getByLabelText('Số đếm dòng 1')).toHaveValue('95')
   })
 
+  //  Demo dev 21/12 (N19): cảnh báo *tồn sổ đã đổi* phải hiện ngay khi mở phiếu, không đợi bấm Kiểm tồn.
+  it('runs Kiểm tồn once on opening a draft with count lines and shows the book-changed warning', async () => {
+    const warning = 'Tồn sổ dòng 1 đã đổi: lúc lưu 100, nay 90'
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs/5' ? adjustDoc({ lines: [countLine] }) : { total: 0, items: [] }),
+    )
+    apiPost.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/api/stock/docs/5/preview'
+          ? { posted: false, errors: [], warnings: [{ rule: 'r31', level: 'warning', message: warning }], lines: [] }
+          : {},
+      ),
+    )
+    renderPage()
+    expect(await screen.findByText(warning)).toBeInTheDocument()
+    expect(apiPost.mock.calls.filter(([url]) => url === '/api/stock/docs/5/preview')).toHaveLength(1)
+  })
+
+  it('does not run Kiểm tồn by itself on a draft without count lines', async () => {
+    renderPage()
+    await screen.findByRole('button', { name: /Lấy tồn sổ của kho/ })
+    expect(apiPost).not.toHaveBeenCalledWith('/api/stock/docs/5/preview', undefined, expect.anything())
+  })
+
   it('offers the fill button only on adjustment drafts', async () => {
     apiGet.mockImplementation((url: string) =>
       Promise.resolve(url === '/api/stock/docs/5' ? draftDoc() : { total: 0, items: [] }),
@@ -810,6 +869,34 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     expect(screen.getByText('4. AGRI đã nhận')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Nhận hàng' }))
     expect(await screen.findByRole('dialog', { name: 'Nhận hàng tại AGRI' })).toBeInTheDocument()
+  })
+
+  //  Demo dev 21/12 (N9): chuyến xong mà hao hụt 20 vẫn ghi *Đã nhận đủ*.
+  it('says Đã nhận xong with the loss when a finished trip lost goods', async () => {
+    mockDoc(
+      sendDoc({
+        transit: {
+          state: 2, days: 2, dest_site_id: 70, dest_site_name: 'AGRI', followups: [], can_receive: false,
+          lines: [{ line_id: 85, sent_qty: '100', received_qty: '80', defect_qty: '0', lost_qty: '20', remaining_qty: '0' }],
+        },
+      }),
+    )
+    renderPage()
+    expect(await screen.findByText('Đã nhận xong (hao hụt 20)')).toBeInTheDocument()
+    expect(screen.queryByText('Đã nhận đủ')).not.toBeInTheDocument()
+  })
+
+  it('keeps Đã nhận đủ when a finished trip lost nothing', async () => {
+    mockDoc(
+      sendDoc({
+        transit: {
+          state: 2, days: 2, dest_site_id: 70, dest_site_name: 'AGRI', followups: [], can_receive: false,
+          lines: [{ line_id: 85, sent_qty: '10', received_qty: '10', defect_qty: '0', lost_qty: '0', remaining_qty: '0' }],
+        },
+      }),
+    )
+    renderPage()
+    expect(await screen.findByText('Đã nhận đủ')).toBeInTheDocument()
   })
 
   it('opens the stock doc print page in a new tab', async () => {
@@ -1033,6 +1120,27 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     } finally {
       deniedPermissions.delete('stock_scrap.cancel')
     }
+  })
+
+  //  Demo dev 21/12 (N18): người lập không thấy nút Hủy phiếu, không biết vì sao.
+  it('shows a disabled Hủy phiếu with the reason when the maker cannot cancel their own doc', async () => {
+    const reason = 'Người lập không tự hủy phiếu này; nhờ người khác có quyền hủy'
+    mockDoc(draftDoc({ doc_type: 3, status: 2, can_cancel: false, cancel_block: reason }))
+    renderPage()
+    const button = await screen.findByRole('button', { name: /Hủy phiếu/ })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('title', reason)
+    expect(screen.getByText(`${reason}.`)).toBeInTheDocument()
+  })
+
+  it('shows a disabled Xác nhận with the reason when the maker cannot confirm their own adjustment', async () => {
+    const reason = 'Người lập không tự xác nhận phiếu điều chỉnh; nhờ người khác có quyền xác nhận'
+    mockDoc(draftDoc({ doc_type: 4, confirm_block: reason }))
+    renderPage()
+    const button = await screen.findByRole('button', { name: 'Xác nhận' })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('title', reason)
+    expect(screen.getByText(`${reason}.`)).toBeInTheDocument()
   })
 
   it('hides cancel when the server says this viewer cannot cancel in the doc company', async () => {
@@ -1469,8 +1577,11 @@ describe('StockDocDetailPage, receipt at a physical site (bao-CR-810)', () => {
         : Promise.resolve({ posted: false, errors: [], warnings: [], lines: [] }),
     )
     renderPage()
-    //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 4): ngăn dùng được duy nhất ghi *Kho Đông Côn Thịnh*.
-    expect((await screen.findAllByText('Kho Đông Côn Thịnh')).length).toBeGreaterThan(0)
+    //  Demo dev 21/12 (N3): ngăn dùng được duy nhất ghi *Dùng được* như mọi ngăn, không ghi tên kho, không ghi tên ngăn cũ.
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/stock/receipt-route', expect.anything(), expect.anything()))
+    expect((await screen.findAllByText('Dùng được')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Kho Đông Côn Thịnh')).not.toBeInTheDocument()
+    expect(screen.queryByText('Nguyên liệu')).not.toBeInTheDocument()
     expect(apiPost).toHaveBeenCalledWith(
       '/api/stock/receipt-route',
       { site_id: 30, company_id: 2, lines: [{ product_id: 6356, condition: 1, owner_type: 1 }] },
@@ -1497,7 +1608,7 @@ describe('StockDocDetailPage, receipt at a physical site (bao-CR-810)', () => {
         : Promise.resolve({ posted: false, errors: [], warnings: [], lines: [] }),
     )
     renderPage()
-    expect((await screen.findAllByText('Kho Đông Côn Thịnh › Nguyên liệu')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Nguyên liệu')).length).toBeGreaterThan(0)
   })
 
   it('does not ask the server without stock_doc.create and shows a dash instead of Đang xếp', async () => {

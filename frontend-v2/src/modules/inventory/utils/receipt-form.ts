@@ -371,3 +371,12 @@ export function buildReceiptPayload(
     ...(unit.needsFactor ? { entry_factor: values.factor } : {}),
   }
 }
+
+/**
+ * Nhãn tiến độ của dòng ở màn Nhận hàng (demo dev 21/12, N4): đã nhận đủ số đặt thì ghi *Đã nhận đủ*, không giữ nhãn tiến độ
+ * của Thu mua (*Đã đặt hàng*) vì Thu mua chưa kịp chuyển bước; còn lại giữ nhãn máy chủ trả.
+ */
+export function receivingProgressLabel(item: Pick<ReceivingItem, 'qty_order' | 'qty_received' | 'progress_label'>): string {
+  if (item.qty_order > 0 && item.qty_received >= item.qty_order) return 'Đã nhận đủ'
+  return item.progress_label ?? ''
+}

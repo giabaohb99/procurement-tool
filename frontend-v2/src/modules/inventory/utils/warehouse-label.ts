@@ -35,8 +35,9 @@ export function siteSubLabelIn(
 }
 
 /**
- * Tên ngăn Dùng được ở phiếu nhập, hộp nhận hàng (bản phác 16/12 khung 4): *Kho Dego Cần Thơ*. Tên kho đã mở đầu bằng *Kho*
- * thì không thêm lần nữa (*Kho Lab Dego*), cùng câu của máy chủ.
+ * Tên kho vật lý ghi kèm chữ *Kho* (*Kho Dego Cần Thơ*) cho câu báo và hộp nhận hàng đi đường. Tên kho đã mở đầu bằng *Kho* thì
+ * không thêm lần nữa (*Kho Lab Dego*), cùng câu của máy chủ. Ô / cột *Vào ngăn* không dùng hàm này nữa: ngăn Dùng được ghi
+ * *Dùng được* như mọi ngăn (N3 demo dev 21/12).
  */
 export function usableSubLabel(siteName: string | null | undefined): string {
   const name = siteName?.trim() ?? ''

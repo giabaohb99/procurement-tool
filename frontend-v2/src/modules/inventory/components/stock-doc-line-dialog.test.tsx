@@ -176,6 +176,23 @@ describe('StockDocLineDialog on a posted doc (dev check 21/12)', () => {
   })
 })
 
+describe('Số yêu cầu column (demo 21/12)', () => {
+  it('N7: a count doc has no Số yêu cầu column', () => {
+    const countLine = { ...line, is_count_line: true, book_qty: 10, counted_qty: null }
+    const headers = buildStockDocLineColumns(getStockDocLineLayout(STOCK_DOC_TYPE_CODE.ADJUSTMENT, [countLine], true, false)).map((c) => c.header)
+    expect(headers).not.toContain('Số yêu cầu')
+    const issue = buildStockDocLineColumns(getStockDocLineLayout(STOCK_DOC_TYPE_CODE.ISSUE, [line], true, false)).map((c) => c.header)
+    expect(issue).toContain('Số yêu cầu')
+  })
+
+  it('N8: an empty Số yêu cầu box reads as equal to Số thực, not 0', () => {
+    renderDialog({ line: { ...line, qty_requested: null }, docType: STOCK_DOC_TYPE_CODE.ISSUE, editable: true })
+    const box = screen.getByLabelText('Số yêu cầu dòng 1')
+    expect(box).toHaveValue('')
+    expect(box).toHaveAttribute('placeholder', 'Bằng số thực')
+  })
+})
+
 describe('line columns of a posted doc (dev check 21/12)', () => {
   const posted = { ...line, unit_cost: 12.5, amount: 50 }
 

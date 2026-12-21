@@ -594,6 +594,25 @@ def test_api_quan_ly_nhan_thay_thu_kho_kho_den_thay_phieu(env, client_as):  # no
     assert data["id"] in [r["id"] for r in listing["items"]]
 
 
+#  Demo 21/12 (N9): danh sách ghi *Đã nhận xong (hao hụt N)* nên máy trả tổng hao hụt của chuyến đã xong.
+def test_api_danh_sach_tra_so_hao_hut_cua_chuyen(env, client_as):  # noqa: F811
+    who = _people(env)
+    _stock(env, 20, 10)
+    boss = client_as(who["boss"])
+    lossy, full, moving = (_api_send(env, boss, "4") for _ in range(3))
+    for data in (lossy, full, moving):
+        assert post(env, _doc(env, data["id"])).posted
+    for data, usable, action in ((lossy, "3", 2), (full, "4", None)):
+        res = boss.post(f"/api/stock/docs/{data['id']}/receive",
+                        json={"to_sub_id": env.tms["TM1"].id, "lines": [{"line_id": data["lines"][0]["id"],
+                                                                        "usable_qty": usable, "shortage_action": action}]})
+        assert res.status_code == 200, res.text
+    rows = {r["id"]: r for r in boss.get("/api/stock/docs", params={"page_size": 50}).json()["data"]["items"]}
+    assert rows[lossy["id"]]["transit_state"] == 2 and float(rows[lossy["id"]]["transit_lost_qty"]) == 1
+    assert rows[full["id"]]["transit_state"] == 2 and float(rows[full["id"]]["transit_lost_qty"]) == 0
+    assert rows[moving["id"]]["transit_state"] == 1 and rows[moving["id"]]["transit_lost_qty"] is None
+
+
 def test_api_nhan_thieu_dong_chi_dong_gui_len(env, client_as):  # noqa: F811
     """A1 chốt 15/12: `lines` có thể thiếu dòng; dòng không gửi lên là lần này chưa nhận, không bắt chọn cách xử lý."""
     who = _people(env)

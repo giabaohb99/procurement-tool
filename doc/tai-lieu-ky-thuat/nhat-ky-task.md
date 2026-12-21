@@ -114,6 +114,86 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-hop-nhan-chuyen-va-hao-hut-danh-sach | Kho: hộp nhận chuyến ghi Dùng được, danh sách ghi số hao hụt của chuyến (tiếp N3, N9)
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Hai chỗ còn lại sau cụm demo 21/12:
+- Hộp Nhận hàng của phiếu gửi (nhận chuyến) ghi ngăn dùng được là *Dùng được* như hộp ghi nhận hàng, cùng luật: kho còn nhiều ngăn dùng được thì ghi tên ngăn. Câu tóm tắt ghi *vào ngăn Dùng được của AGRI*.
+- Màn danh sách phiếu: máy chủ trả `transit_lost_qty` cho phiếu gửi đã nhận xong; chuyến có hao hụt ghi *Đã nhận xong (hao hụt 20)* thay cho *Đã nhận đủ*, như màn chi tiết.
+
+Mã nguồn: backend/app/modules/stock (transit_service.lost_qty_by_send, doc_service), frontend-v2/src/modules/inventory (transit-receive-dialog, stock-doc-table, transit-state-badge, types), doc/erp/kho/tai-lieu-ky-thuat/api.md.
+Kiểm: ruff đạt; pytest test_chuyen_hai_buoc_cr810, test_hop_dong_phase02_buoc0_cr810 đạt (thêm bài số hao hụt ở danh sách); tsc 0 lỗi; eslint 0 lỗi; vitest src/modules/inventory đạt.
+
+---
+
+## bao-CR-810-tu-kiem-ton-phieu-dem-n19 | Kho: mở phiếu điều chỉnh nháp có dòng đếm thì tự kiểm tồn (N19 phần giao diện)
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần máy chủ của N19 (câu cảnh báo nêu tồn sổ lúc lưu và tồn hiện tại) đã có ở e13609553. Phần giao diện: mở phiếu điều chỉnh nháp có dòng đếm thì màn tự chạy Kiểm tồn một lần, nên cảnh báo *tồn sổ đã đổi* hiện ngay, không đợi người dùng bấm. Lần chạy tự động chỉ đọc, không chặn các nút khác; lỗi thì không báo vì nút Kiểm tồn vẫn còn đó.
+
+Mã nguồn: frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.tsx cùng bài kiểm.
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest stock-doc-detail-page đạt (100 bài).
+
+---
+
+## bao-CR-810-chi-tiet-phieu-demo-n6-n18 | Kho: sửa màn chi tiết phiếu theo buổi demo 21/12 (N6, N7, N8, N9, N17, N18)
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Sáu chỗ ở màn chi tiết phiếu kho, phát hiện khi chạy kịch bản demo 21/12 (mục 7.2):
+- N6: ở bề rộng 1024, thanh nút đầu phiếu điều chỉnh tràn ngang, đẩy nút Xác nhận ra ngoài. Cụm nút đầu trang chi tiết nay tự xuống dòng khi dài hơn cả hàng (sửa ở khung đầu trang dùng chung, cụm vừa một hàng thì không đổi).
+- N7: phiếu kiểm kê (có dòng đếm) bỏ cột Số yêu cầu.
+- N8: ô Số yêu cầu không bắt buộc; ô trống hiện chữ mờ *Bằng số thực* thay vì số 0, vì máy chủ tự lấy số thực khi xác nhận.
+- N9: phiếu gửi đã nhận xong mà có hao hụt ghi *Đã nhận xong (hao hụt 20)* thay vì *Đã nhận đủ* (màn chi tiết; màn danh sách chưa có số hao hụt nên giữ nhãn cũ).
+- N17: sao chép phiếu xuất 300, sửa thành 30 rồi bấm Xác nhận: ô Thực xuất trong hộp giữ 300 của phiếu cũ. Hộp nay chỉ giữ số người dùng đã gõ, ô chưa gõ theo số trên phiếu mới nhất.
+- N18: người lập không thấy nút Hủy phiếu mà không biết vì sao. Máy chủ trả thêm `cancel_block` và `confirm_block` (câu giải thích khi người xem đủ quyền nhưng là người lập, luật người xác nhận / người hủy phải khác người lập); màn hiện nút mờ kèm câu ở đầu phiếu. HDSD bài xác nhận thêm một câu.
+
+Mã nguồn: backend/app/modules/stock (controller.py, rules.py), frontend-v2/src/modules/inventory (stock-doc-detail-page, stock-confirm-dialog, stock-doc-line-fields, transit-state-badge, types), frontend-v2/src/shared/ui/detail-page-header.tsx, doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md, backend/scripts/seed_help_kho.py.
+Kiểm: ruff đạt; pytest test_nut_huy_bon_mat_cr810, test_hop_dong_phase02_buoc0_cr810, test_chuyen_huy_cr810, test_kho_ra_soat_tinh_tien, test_ra_lai_phan_a_cr810, test_chuyen_hai_buoc_cr810 đạt; tsc 0 lỗi; eslint 0 lỗi; vitest src/modules/inventory và detail-page-header đạt.
+
+---
+
+## bao-CR-810-vao-ngan-dung-duoc-nhan-du-n3-n4 | Kho: ngăn Dùng được ghi đúng tên, dòng nhận đủ ghi Đã nhận đủ (N3, N4 demo 21/12)
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+N3: ô Vào ngăn của hộp ghi nhận hàng và cột Vào ngăn ở bảng dòng phiếu nhập trước đây ghi tên kho cho ngăn hàng dùng được, khác các ngăn khác. Nay ghi *Dùng được* như mọi ngăn. Kho có nhiều ngăn dùng được thì vẫn ghi tên ngăn để phân biệt. Ô lọc và tiêu đề vẫn giữ tên kho. Hộp nhận hàng chuyển kho giữ cách ghi cũ, chưa đổi. Sửa luôn các chú thích cũ nhắc bản phác 16/12.
+
+N4: ở màn Nhận hàng, dòng đã nhận đủ số đặt vẫn mang nhãn *Đã đặt hàng*. Nay dòng nhận đủ ghi *Đã nhận đủ*. Ô SL giao để trống với đợt kho tự ghi ngoài kế hoạch (không có số giao).
+
+Mã nguồn: frontend-v2/src/modules/inventory (utils/receipt-route.ts, utils/receipt-form.ts, components/receipt-record-dialog.tsx, components/receiving-item-card.tsx, pages/stock-doc-detail-page.tsx cùng bài kiểm).
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest src/modules/inventory đạt.
+
+---
+
+## bao-CR-810-hoi-khoan-muc-chi-phi-theo-loai | Kho: ô Khoản mục chi phí chỉ hiện ở loại nhập xuất có cờ Hỏi khoản mục chi phí
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Mục 1c của lượt chạy thử demo (A1 chốt phương án B): ô **Khoản mục chi phí** hiện cả ở *Xuất sản xuất theo đơn*. Thêm cờ
+`needs_cost_note` cho loại nhập xuất (migration `stock826`, mặc định tắt; lần thêm cột bật cho XUAT_CP, XUAT_HAO, XUAT_HUY,
+DC_THIEU, chạy lại không ghi đè; seed chèn loại mới theo cùng danh sách). Màn phiếu kho (phiếu xuất và phiếu điều chỉnh) chỉ hiện ô
+khi loại có cờ, hoặc phiếu đã có chữ ở ô đó. Hộp Loại nhập xuất có công tắc **Hỏi khoản mục chi phí** trong phần **Thông tin kỹ
+thuật**, sửa được cả ở loại hệ thống (mã không gọi cờ này), có nhật ký. api.md Kho, HDSD 09 và seed_help_kho.py ghi theo.
+Mã nguồn: backend/migrations/versions/stock826_hoi_khoan_muc_chi_phi.py, backend/app/modules/stock (model.py, reason_seed.py,
+report_controller.py); frontend-v2/src/modules/inventory (pages/stock-doc-detail-page.tsx, components/stock-reason-dialog.tsx,
+config/stock-doc-fields.ts, types/stock-doc.ts).
+Kiểm: pytest test_ngan_loai_nhap_xuat_sua_cr810.py (ca mới: cờ nạp sẵn, sửa ở loại khóa, migration bật bốn mã một lần) và
+test_cot_model_khop_migration_kho_cr810.py; vitest stock-doc-detail-page (ba ca ô theo cờ), stock-reason-list-page (công tắc);
+alembic một đầu stock826; tsc, eslint.
+
 ## bao-CR-810-sua-loi-demo-phieu-kho-nhan-hang-2112 | Kho: sửa bốn lỗi từ lượt chạy thử demo (phiếu kho, ô chọn mã hàng, nhận hàng theo ĐMH)
 - status: xong
 - date: 2026-12-21
@@ -128,7 +208,7 @@ mới đồng ý được. (2) Ô chọn mã hàng ở phiếu kho: máy chủ l
 nguyên; lượt lỗi không có dữ liệu nên luôn được gọi lại khi đổi chữ tìm. (3) Nhận hàng theo ĐMH: đơn ghi kho không chọn được (chưa
 phải kho vật lý) thì ô **Kho nhận** để trống kèm câu *ĐMH ghi kho X, chưa phải kho vật lý; chọn kho nhận thật*, không tự chọn kho
 đầu danh sách; dòng chưa nhận lần nào lấy kho của lần nhận gần nhất của cả đơn; đổi lần giao không xóa kho đã chọn. HDSD Kho 09
-và seed_help_kho.py ghi theo. Mục 1c (ô Khoản mục chi phí theo cờ của loại) đang chờ A1 chốt cách đặt cờ.
+và seed_help_kho.py ghi theo.
 Mã nguồn: frontend-v2/src/modules/inventory (pages/stock-doc-detail-page.tsx, components/stock-confirm-dialog.tsx,
 components/stock-product-picker.tsx, components/receipt-record-dialog.tsx, utils/receipt-form.ts, pages/receiving-detail-page.tsx);
 doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md, backend/scripts/seed_help_kho.py.

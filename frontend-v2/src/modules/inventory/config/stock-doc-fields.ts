@@ -31,7 +31,9 @@ const FIELDS_BY_TYPE: Record<number, readonly StockDocHeaderField[]> = {
     'delivery',
   ],
   [TRANSFER]: ['to_warehouse_id', 'dest_warehouse_id', 'source_code', 'delivery'],
-  [ADJUSTMENT]: ['source_code'],
+  //  Khoản mục chi phí ở phiếu xuất và phiếu điều chỉnh (vd *Thiếu hụt khi đối chiếu*) chỉ hiện khi loại nhập xuất có cờ
+  //  `needs_cost_note` (màn phiếu xét thêm cờ, demo dev 21/12).
+  [ADJUSTMENT]: ['source_code', 'cost_note'],
 }
 
 /** Ô `field` có hiện ở phiếu loại `docType` không. Loại lạ: chỉ hiện các ô chung (không ô riêng nào). */

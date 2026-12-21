@@ -12,6 +12,7 @@ import {
   defaultWarehouseCode,
   lastPoReceiptWarehouseCode,
   lastReceiptWarehouseCode,
+  receivingProgressLabel,
   findDefectSibling,
   findWarehouse,
   NEW_DELIVERY,
@@ -479,5 +480,15 @@ describe('applyReceiptRoute (bao-CR-810: dòng ĐMH mang product_id)', () => {
     const kept = applyReceiptRoute(resolveReceiptTarget(legacy, 1), legacy, routed(), 'lỗi')
     expect(kept.ledgerWarehouse?.code).toBe('GCBD')
     expect(kept.notice).toBeNull()
+  })
+})
+
+//  Demo dev 21/12 (N4): dòng đã nhận 3.000 / 3.000 vẫn mang nhãn *Đã đặt hàng*.
+describe('receivingProgressLabel', () => {
+  it('says Đã nhận đủ once the ordered quantity is in, otherwise keeps the procurement label', () => {
+    expect(receivingProgressLabel({ qty_order: 3000, qty_received: 3000, progress_label: 'Đã đặt hàng' })).toBe('Đã nhận đủ')
+    expect(receivingProgressLabel({ qty_order: 3000, qty_received: 3100, progress_label: 'Đã đặt hàng' })).toBe('Đã nhận đủ')
+    expect(receivingProgressLabel({ qty_order: 3000, qty_received: 2000, progress_label: 'Đã đặt hàng' })).toBe('Đã đặt hàng')
+    expect(receivingProgressLabel({ qty_order: 0, qty_received: 0, progress_label: undefined })).toBe('')
   })
 })

@@ -5,10 +5,13 @@ import type { StockReportChart, StockReportChartItem, StockReportChartPoint } fr
 import {
   bucketLabel,
   bucketTitle,
+  categoryAxisWidth,
   chartNumber,
+  endLabelKey,
   formatChartExact,
   formatChartValue,
   seriesColor,
+  stackedBarRows,
   stackShares,
 } from '../utils/stock-report-chart'
 
@@ -110,7 +113,6 @@ function StackBar({ chart, onSelect, activeKey }: Omit<ReportChartViewProps, 'on
 }
 
 const ROW_HEIGHT = 34
-const TOTAL_KEY = '__total'
 
 /**
  * Thanh ngang theo kho (KB15, KB16, trang tổng quan): máy chủ đã xếp lớn tới nhỏ và gom phần dư vào *Khác*. Mỗi phần một màu,
@@ -119,16 +121,13 @@ const TOTAL_KEY = '__total'
 function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' | 'activeKey'>) {
   const series = chart.series ?? []
   const items = chart.items ?? []
-  const rows = items.map((item) => {
-    const values = Object.fromEntries(series.map((s) => [s.key, chartNumber(item.values[s.key])]))
-    return { label: item.label, ...values, [TOTAL_KEY]: series.reduce((sum, s) => sum + values[s.key], 0) }
-  })
-  const totals = series.map((s) => rows.reduce((sum, row) => sum + chartNumber(row[s.key as keyof typeof row]), 0))
+  const rows = stackedBarRows(items, series)
+  const totals = series.map((s) => rows.reduce((sum, row) => sum + chartNumber(row[s.key]), 0))
   if (!items.length) return <p className="py-4 text-sm text-muted-foreground">Chưa có số để vẽ.</p>
   return (
     <div className="space-y-2">
       <ResponsiveContainer width="100%" height={rows.length * ROW_HEIGHT + 32}>
-        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 72, bottom: 4, left: 0 }} barCategoryGap={6}>
+        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 60, bottom: 4, left: 0 }} barCategoryGap={6}>
           <CartesianGrid horizontal={false} stroke="var(--chart-grid)" />
           <XAxis
             type="number"
@@ -139,7 +138,15 @@ function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' |
             tickFormatter={(value: number) => formatChartValue(value, chart.unit)}
             minTickGap={24}
           />
-          <YAxis type="category" dataKey="label" width={150} tickLine={false} axisLine={false} tick={AXIS_TICK} interval={0} />
+          <YAxis
+            type="category"
+            dataKey="label"
+            width={categoryAxisWidth(items.map((item) => item.label))}
+            tickLine={false}
+            axisLine={false}
+            tick={AXIS_TICK}
+            interval={0}
+          />
           <Tooltip
             cursor={{ fill: 'var(--row-hover)' }}
             wrapperStyle={{ outline: 'none' }}
@@ -159,14 +166,14 @@ function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' |
               cursor={onSelect ? 'pointer' : undefined}
               onClick={(_data, rowIndex) => onSelect?.(s.key, items[rowIndex])}
             >
-              {index === series.length - 1 && (
-                <LabelList
-                  dataKey={TOTAL_KEY}
-                  position="right"
-                  className="fill-foreground text-xs tabular-nums"
-                  formatter={(value: unknown) => formatChartValue(chartNumber(value), chart.unit)}
-                />
-              )}
+              <LabelList
+                dataKey={endLabelKey(s.key)}
+                position="right"
+                className="fill-foreground text-xs tabular-nums"
+                formatter={(value: unknown) =>
+                  value === null || value === undefined ? '' : formatChartValue(chartNumber(value), chart.unit)
+                }
+              />
             </Bar>
           ))}
         </BarChart>

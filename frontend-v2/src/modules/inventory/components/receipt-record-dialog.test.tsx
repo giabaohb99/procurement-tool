@@ -293,8 +293,9 @@ describe('ReceiptRecordDialog at a physical site', () => {
     renderDialog(atSite(), vi.fn(), [SITE])
     expect(screen.getByRole('combobox', { name: 'Kho nhận' })).toHaveTextContent('Dego Cần Thơ')
     expect(screen.getByRole('combobox', { name: 'Tình trạng hàng' })).toHaveTextContent('Dùng được')
-    //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 4): ngăn Dùng được ghi tên kho.
-    expect(screen.getByText('Kho Dego Cần Thơ')).toBeInTheDocument()
+    //  Demo dev 21/12 (N3): ô Vào ngăn ghi *Dùng được* như mọi ngăn, không ghi tên kho.
+    expect(screen.queryByText('Kho Dego Cần Thơ')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Dùng được').length).toBeGreaterThan(1)
     //  Ô Tình trạng thay nút cũ: kho vật lý không có nút *Nhận vào kho lỗi*.
     expect(screen.queryByRole('button', { name: /Nhận vào kho lỗi/ })).toBeNull()
 

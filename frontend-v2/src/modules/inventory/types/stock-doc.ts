@@ -164,10 +164,16 @@ export interface StockDoc {
   /** Danh sách phiếu (mục 6): trạng thái chuyến và số ngày của phiếu gửi; phiếu khác vắng. */
   transit_state?: number | null
   transit_days?: number | null
+  /** Demo 21/12 (N9): tổng hao hụt của chuyến đã xong (0 khi không hao hụt); null với phiếu khác và chuyến đang đi. */
+  transit_lost_qty?: DecimalValue | null
   /** Rà hợp đồng N1: loại kho con của kho nhận (`SUB_WAREHOUSE_KIND_CODE`), `null` khi kho nhận không phải kho con. */
   to_warehouse_kind?: number | null
   /** N1: máy đã xét `stock_doc.cancel` và (khi kho nhận là kho con Hủy) `stock_scrap.cancel` theo công ty của phiếu. */
   can_cancel?: boolean
+  /** Demo 21/12 (N18): người xem đủ quyền hủy nhưng là người lập (luật 4 mắt): câu giải thích cho nút *Hủy phiếu* mờ. */
+  cancel_block?: string | null
+  /** N18: người xem là người lập phiếu nháp mà luật 21 bắt người khác xác nhận: câu cho nút *Xác nhận* mờ. */
+  confirm_block?: string | null
   /** N1: hủy phiếu này kéo hàng ra khỏi kho con Hủy, cần thêm quyền `stock_scrap.cancel`. */
   cancel_needs_scrap?: boolean
   /**
@@ -406,6 +412,8 @@ export interface StockReason {
   is_loss?: boolean
   is_zero_cost?: boolean
   needs_source?: boolean
+  /** Phiếu loại này hiện ô *Khoản mục chi phí* (migration stock826). Máy chủ cũ chưa trả thì coi như không. */
+  needs_cost_note?: boolean
   is_system?: boolean
   is_active: boolean
   sort_order?: number
@@ -427,6 +435,7 @@ export interface StockReasonPatch {
   name?: string
   description?: string
   is_active?: boolean
+  needs_cost_note?: boolean
 }
 
 export interface StockBalance {

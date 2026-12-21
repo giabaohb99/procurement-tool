@@ -8,7 +8,9 @@ import {
 } from '@/shared/constants/statuses'
 import type { ReceiptRouteLine, ReceiptRouteLineInput, StockDocLineDraft } from '../types/stock-doc'
 import type { Warehouse } from '../types/warehouse'
-import { siteSubLabel, usableSubLabel } from './warehouse-label'
+
+/** Chữ của ngăn Dùng được ở ô / cột *Vào ngăn* (N3): như mọi ngăn khác, không ghi tên kho. */
+export const USABLE_BIN_LABEL = 'Dùng được'
 
 /**
  * Nhập kho tự xếp vào kho con (bao-CR-810, plan `doc/erp/kho/plans/261216-nhap-tu-xep-kho-con-va-bao-cao/plan.md` mục 2):
@@ -138,25 +140,22 @@ export function mapReceiptRoutes(keys: readonly string[], result: readonly Recei
 }
 
 /**
- * Tên nơi vào của các dòng phiếu nhập ở kho `siteName` (bản phác 16/12 khung 4): ngăn Dùng được ghi *Kho Dego Cần Thơ* thay cho
- * tên ngăn máy chủ trả (*Dùng được*). Kho cũ còn từ hai ngăn dùng được trở lên (`severalUsable`, *Nguyên liệu*, *Bao bì*) thì ghi
- * *Kho Dego Cần Thơ › Nguyên liệu* để biết máy chọn ngăn nào; cùng luật với ô chọn kho (`buildWarehouseOptionLabeler`). Ngăn
- * khác (Lỗi) giữ tên. Không đổi bản gốc; thiếu tên kho thì trả nguyên.
+ * Tên ngăn vào của các dòng phiếu nhập (cột *Vào ngăn*): ngăn Dùng được ghi *Dùng được* như mọi ngăn khác (Lỗi...), không ghi tên
+ * kho (demo dev 21/12, N3: tên kho đã có ở ô Kho và tiêu đề). Kho cũ còn từ hai ngăn dùng được trở lên (`severalUsable`,
+ * *Nguyên liệu*, *Bao bì*) thì giữ tên ngăn để biết máy chọn ngăn nào. Không đổi bản gốc.
  */
 export function relabelReceiptRoutes(
   routes: ReadonlyMap<string, ReceiptRouteLine>,
-  siteName: string | null | undefined,
   severalUsable = false,
 ): Map<string, ReceiptRouteLine> {
-  const site = usableSubLabel(siteName)
   const next = new Map<string, ReceiptRouteLine>()
   for (const [key, route] of routes) {
-    if (!site || route.sub_kind !== SUB_WAREHOUSE_KIND_CODE.USABLE || route.warehouse_id === null) {
+    const name = route.warehouse_name?.trim() ?? ''
+    if (route.sub_kind !== SUB_WAREHOUSE_KIND_CODE.USABLE || route.warehouse_id === null || (severalUsable && name)) {
       next.set(key, route)
       continue
     }
-    const name = route.warehouse_name?.trim() ?? ''
-    next.set(key, { ...route, warehouse_name: severalUsable && name ? siteSubLabel(site, name) : site })
+    next.set(key, { ...route, warehouse_name: USABLE_BIN_LABEL })
   }
   return next
 }
@@ -179,7 +178,7 @@ export interface ReceiptRouteGroup {
 }
 
 /**
- * Dòng gom trên bảng dòng (bản phác 16/12 khung 4: *4 dòng vào Kho Dego Cần Thơ (Bao bì 2, Nguyên liệu 2) · 1 dòng vào Lỗi*):
+ * Dòng gom trên bảng dòng (*4 dòng vào Dùng được (Bao bì 2, Nguyên liệu 2) · 1 dòng vào Lỗi*; ngăn Dùng được không ghi tên kho, N3):
  * theo thứ tự nơi vào xuất hiện lần đầu trên phiếu. `errors` đếm dòng máy không xếp được (thiếu ngăn), `pending` dòng đã chọn mã
  * mà chưa có kết quả.
  */

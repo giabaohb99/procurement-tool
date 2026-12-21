@@ -55,6 +55,36 @@ def test_kb03_hang_con_tren_duong_van_hien_ten_kho_gon(env, client_as):
     assert {r["warehouse_name"] for r in kb02["items"]} == {"Nhà máy thử", "Đang vận chuyển"}
 
 
+def test_kb03_chuyen_hai_buoc_co_hao_hut_hien_o_trong_do_hao_hut(env, client_as):
+    """N15 (kịch bản demo 21/12): gửi 1.000, nhận 980, 20 ghi hao hụt. Dòng Đang vận chuyển đầu, cuối bằng 0 nhưng có xuất hao
+    hụt nên không được ẩn; tổng chuyển đi = chuyển đến + hao hụt, ô Xuất khớp biểu đồ."""
+    from app.core.stock_codes import TransitShortageAction
+    from app.modules.stock.model import StockDocLine
+    from app.modules.stock.schema import TransitReceiveIn
+    from app.modules.stock.transit_receive_service import receive_once
+
+    nm1, tm1 = env.nm_subs["NM1"], env.tm_subs["TM1"]
+    receipt(env, "1000", "1000", warehouse_id=nm1.id, doc_date=days_ago(20))
+    doc = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "1000"}], warehouse_id=nm1.id, to_warehouse_id=env.transit_sub.id,
+                   dest_warehouse_id=tm1.id, doc_date=days_ago(3))
+    assert post(env, doc).posted
+    line = env.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).one()
+    receive_once(env.db, doc.id, TransitReceiveIn(doc_date=days_ago(2), to_sub_id=tm1.id, lines=[
+        {"line_id": line.id, "usable_qty": "980", "shortage_action": int(TransitShortageAction.LOSS)}]), CHECKER)
+    env.db.commit()
+    data = _report(client_as(env.viewer), "KB03", date_from=str(days_ago(10)))
+    rows = {r["warehouse_name"]: r for r in data["items"]}
+    transit = rows["Đang vận chuyển"]
+    assert (D(str(transit["transfer_in_qty"])), D(str(transit["transfer_out_qty"])), D(str(transit["out_other_qty"])),
+            D(str(transit["loss_qty"])), D(str(transit["closing_qty"]))) == (D("1000"), D("980"), D("20"), D("20"), D("0"))
+    assert D(str(rows["Nhà máy thử"]["transfer_out_qty"])) == D("1000")
+    assert D(str(rows["Kho thương mại"]["transfer_in_qty"])) == D("980")
+    assert not any("Đã ẩn" in n for n in data["notes"])
+    tiles = {t["key"]: t for t in data["tiles"]}
+    chart_out = sum(D(str(p["out"])) for p in data["chart"]["points"])
+    assert D(str(tiles["out"]["value"])) == chart_out == D("20000")
+
+
 #  Cụm 4 Excel (A1 giao 21/12/2026): khối đầu tệp ghi bộ lọc bằng tên, dòng Tổng, cố định khung ở dòng tiêu đề cột; KB14 phẳng.
 
 def _sheet(res):

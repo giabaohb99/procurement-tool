@@ -65,7 +65,8 @@ export function StockReportListPage() {
           />
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      {/* Ba thẻ một hàng chỉ từ 1280: ở 1024 mỗi thẻ còn khoảng 245px, thanh ngang không còn chỗ (N16, soát 21/12/2026). */}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {isLoading &&
           Array.from({ length: 3 }, (_, index) => <ChartCard key={index} title="Đang tải" loading>
               {null}

@@ -496,9 +496,7 @@ def _check_people(ctx: DocContext, actor_id: int, enforce_maker_checker: bool) -
     phase-02 mục 5.6 (bản rà G15, lượt 2 N-c): thêm phiếu chuyển có KHO NHẬN là kho con Hủy, xét theo kho nhận chứ không theo
     loại nhập xuất, để phiếu lập tay vào Hủy với loại khác không lọt."""
     doc, out = ctx.doc, []
-    into_scrap = (int(doc.doc_type) == int(StockDocType.TRANSFER) and ctx.to_warehouse is not None
-                  and int(ctx.to_warehouse.sub_kind or 0) == int(SubWarehouseKind.SCRAP))
-    needs_checker = int(doc.doc_type) == int(StockDocType.ADJUSTMENT) or ctx.reason_code == REASON_SCRAP or into_scrap
+    needs_checker = bool(_checked_doc_kind(doc, ctx.reason_code, ctx.to_warehouse))
     if (enforce_maker_checker and needs_checker and not doc.is_auto and not ctx.is_reversal
             and doc.created_by and doc.created_by == actor_id and distinct_confirmer_required()):
         out.append(_block(21, "Phiếu điều chỉnh, phiếu xuất hủy và phiếu chuyển vào kho Chờ hủy phải do người khác người lập xác "
@@ -506,6 +504,30 @@ def _check_people(ctx: DocContext, actor_id: int, enforce_maker_checker: bool) -
     if ctx.reason_code in REASONS_NEED_RECEIVER and not (doc.receiver_name or "").strip() and not ctx.is_reversal:
         out.append(_warn(26, "Phiếu xuất cho tặng, mẫu thử chưa ghi người nhận"))
     return out
+
+
+def _checked_doc_kind(doc: StockDoc, reason_code: str, to_warehouse: Warehouse | None) -> str:
+    """Phiếu nào phải do người khác người lập xác nhận (luật 21): tên loại phiếu để nêu trong câu, chuỗi rỗng = không cần."""
+    if int(doc.doc_type) == int(StockDocType.ADJUSTMENT):
+        return "phiếu điều chỉnh"
+    if reason_code == REASON_SCRAP:
+        return "phiếu xuất hủy"
+    if (int(doc.doc_type) == int(StockDocType.TRANSFER) and to_warehouse is not None
+            and int(to_warehouse.sub_kind or 0) == int(SubWarehouseKind.SCRAP)):
+        return "phiếu chuyển vào kho Chờ hủy"
+    return ""
+
+
+def maker_checker_confirm_error(db: Session, doc: StockDoc, actor_id: int) -> str | None:
+    """Câu cho nút *Xác nhận* mờ ở màn phiếu (demo kho 21/12, N18): người đang xem là người lập phiếu nháp mà luật 21 bắt
+    người khác xác nhận. Cùng điều kiện với `_check_people`; đường xác nhận vẫn tự chặn. None = không chặn."""
+    if (int(doc.status) != int(StockDocStatus.DRAFT) or doc.is_auto or doc.reverses_doc_id
+            or not doc.created_by or doc.created_by != actor_id or not distinct_confirmer_required()):
+        return None
+    reason = db.get(StockReason, doc.reason_id) if doc.reason_id else None
+    to_warehouse = db.get(Warehouse, doc.to_warehouse_id) if doc.to_warehouse_id else None
+    kind = _checked_doc_kind(doc, reason.code if reason else "", to_warehouse)
+    return f"Người lập không tự xác nhận {kind}; nhờ người khác có quyền xác nhận" if kind else None
 
 
 def _check_ref_lines(db: Session, ctx: DocContext) -> list[Issue]:
