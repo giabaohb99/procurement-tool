@@ -3,6 +3,7 @@ import type { ListParams } from '@/shared/types/api'
 import { SILENT } from './request-options'
 import type {
   DeliveryPatchInput,
+  ExistingLot,
   ReceiptCorrectInput,
   ReceiptInput,
   ReceiptResult,
@@ -39,6 +40,12 @@ export const receivingApi = {
   deleteDelivery: (deliveryId: number) => apiDelete<null>(`${BASE}/deliveries/${deliveryId}`),
   deliveryLog: (deliveryId: number) =>
     apiGet<{ items: ReceivingDeliveryLogEntry[] }>(`${BASE}/deliveries/${deliveryId}/log`),
+  /**
+   * Lô đã có của mã, chỉ của NCC trên đơn (`supplier_code`, đúng khóa lô của lần nhận). Gợi ý thôi nên gọi `_silent`: thiếu
+   * quyền hay lỗi mạng thì ô số lô vẫn gõ tay được, không bật toast.
+   */
+  listLots: (productId: number, supplierCode: string) =>
+    apiGet<ExistingLot[]>('/api/stock/lots', { params: { product_id: productId, supplier_code: supplierCode }, ...SILENT }),
   retrySync: (poId: number) => apiPost<RetrySyncResult>(`${BASE}/purchase-orders/${poId}/stock-sync`),
   skipDelta: (rowId: number, reason: string) =>
     apiPost<{ id: number; state: number }>(`${BASE}/receipt-deltas/${rowId}/skip`, { reason }),

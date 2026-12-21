@@ -26,7 +26,7 @@ import { cn } from '@/shared/utils/cn'
 import { readReceiptFailure } from '../api/receiving-api'
 import { QC_RESULT_MAX, QC_RESULT_SUGGESTIONS } from '../config/receiving-options'
 import { useItemReceiptRoute } from '../hooks/use-receipt-route'
-import { useReceivingMutations } from '../hooks/use-receiving'
+import { useReceivingLots, useReceivingMutations } from '../hooks/use-receiving'
 import type { ReceivingItem, ReceivingWarehouse } from '../types/receiving'
 import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import { receiptConditionOptions, USABLE_BIN_LABEL } from '../utils/receipt-route'
@@ -62,6 +62,8 @@ interface ReceiptRecordDialogProps {
   warehouses: ReceivingWarehouse[]
   /** Công ty của ĐMH: gửi kèm `receipt-route` để máy chủ kiểm kho nhận thuộc kho được giao. */
   companyId?: number | null
+  /** Mã NCC của ĐMH: gợi ý lô cũ chỉ lấy lô của NCC này, đúng khóa lô của lần nhận (G1). */
+  supplierCode?: string
   /** Mở từ một lần giao cụ thể; bỏ trống thì máy chọn lần giao kế hoạch còn thiếu đầu tiên. */
   initialDeliveryKey?: string
   /** Hôm nay, dạng `yyyy-mm-dd` — bài kiểm truyền ngày cố định. */
@@ -130,6 +132,7 @@ export function ReceiptRecordDialog({
   item,
   warehouses,
   companyId = null,
+  supplierCode = '',
   initialDeliveryKey,
   today = todayIso(),
   poLastWarehouseCode = null,
@@ -170,6 +173,7 @@ export function ReceiptRecordDialog({
   //  Kho chưa bật sổ (hoặc mã không quản tồn) thì máy chủ bỏ lô: không mời nhập lô ở đó.
   const lotsEnabled = !ledgerWarehouse || ledgerWarehouse.uses_stock_ledger
   const activeLots = lotsEnabled ? lots : []
+  const existingLots = useReceivingLots(item.product_id, supplierCode, activeLots.length > 0).data ?? []
   const errors = [
     ...validateReceipt(values, unit, warehouses, today, target.error),
     ...lotErrors(activeLots, values.qty, unit.poUnit),
@@ -366,6 +370,7 @@ export function ReceiptRecordDialog({
               qty={values.qty}
               unit={unit.poUnit}
               shelfLifeDays={item.shelf_life_days}
+              existingLots={existingLots}
             />
           )}
 

@@ -250,6 +250,19 @@ export interface ReceiptInput {
   lots?: ReceiptLotInput[]
 }
 
+/**
+ * Một lô đã có của mã (`GET /api/stock/lots`, `lot_controller._out`): gợi ý ở ô *Số lô* của hộp ghi lần nhận (G1, thiết kế 08
+ * mục 3.1). Không có số tồn.
+ */
+export interface ExistingLot {
+  id: number
+  lot_no: string
+  supplier_id?: number | null
+  supplier_name?: string
+  mfg_date?: string | null
+  exp_date?: string | null
+}
+
 /** Một lô gửi kèm lần nhận. Số theo đơn vị ĐMH; ngày `yyyy-mm-dd` hoặc trống. */
 export interface ReceiptLotInput {
   lot_no: string

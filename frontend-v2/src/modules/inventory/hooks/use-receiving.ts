@@ -27,6 +27,16 @@ export function useReceivingFilterOptions({ enabled = true }: { enabled?: boolea
   })
 }
 
+/** Lô đã có của mã theo NCC của đơn, cho gợi ý ô *Số lô* (G1). Chỉ hỏi khi hộp đã mở bảng lô. */
+export function useReceivingLots(productId: number | null | undefined, supplierCode: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.inventory.receivingLots(productId ?? 0, supplierCode),
+    queryFn: () => receivingApi.listLots(productId ?? 0, supplierCode),
+    enabled: enabled && Boolean(productId),
+    staleTime: 60_000,
+  })
+}
+
 export function useReceivingPo(id: number | null) {
   return useQuery({
     queryKey: queryKeys.inventory.receivingPo(id ?? 0),

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   addDaysIso,
   buildLotsPayload,
+  existingLotHint,
+  findExistingLot,
   isMultiLotReceipt,
   lotErrors,
   lotPartLabel,
@@ -11,6 +13,7 @@ import {
   suggestedExpDate,
   unassignedQty,
   withExpDate,
+  withLotNo,
   withMfgDate,
   type ReceiptLotRow,
 } from './receipt-lots'
@@ -75,6 +78,45 @@ describe('receipt lots', () => {
     expect(lotErrors([row({ lotNo: 'L01', qty: 25 }), unnamed], 40, 'Thùng')).toEqual([])
     expect(lotRowHint(unnamed)).toBe('chưa có số lô; phần này máy ghi thành hàng không lô')
     expect(lotRowHint(row())).toBeNull()
+  })
+
+  //  G1 (rà lô 21/12): gợi ý lô cũ; trùng lô cũ thì điền sẵn hai ngày; ngày gõ khác thì nhắc máy giữ ngày cũ.
+  describe('existing lots', () => {
+    const lots = [
+      { id: 9, lot_no: 'L01', mfg_date: '2026-12-01', exp_date: '2027-05-30' },
+      { id: 8, lot_no: 'L02', mfg_date: null, exp_date: null },
+    ]
+
+    it('matches like the server: trimmed and case-insensitive', () => {
+      expect(findExistingLot(' l01 ', lots)?.id).toBe(9)
+      expect(findExistingLot('L0', lots)).toBeNull()
+      expect(findExistingLot('', lots)).toBeNull()
+    })
+
+    it('fills both dates of an old lot, and clears them again when typing on to another number', () => {
+      const filled = withLotNo(row(), 'L01', lots)
+      expect([filled.mfgDate, filled.expDate, filled.expAuto]).toEqual(['2026-12-01', '2027-05-30', false])
+      const moved = withLotNo(filled, 'L012', lots)
+      expect([moved.mfgDate, moved.expDate, moved.expAuto, moved.filledFrom]).toEqual(['', '', true, null])
+    })
+
+    it('keeps dates the user typed, and keeps them when the user edited the filled dates', () => {
+      const typed = withLotNo(row({ mfgDate: '2026-12-05' }), 'L01', lots)
+      expect(typed.mfgDate).toBe('2026-12-05')
+      const edited = withMfgDate(withLotNo(row(), 'L01', lots), '2026-12-03', null)
+      expect(withLotNo(edited, 'L019', lots).mfgDate).toBe('2026-12-03')
+      //  Lô cũ không có ngày: không điền gì.
+      expect(withLotNo(row(), 'L02', lots).filledFrom).toBeUndefined()
+    })
+
+    it('warns, without blocking, when the typed dates differ from the saved ones', () => {
+      const differ = row({ lotNo: 'L01', qty: 5, mfgDate: '2026-12-05' })
+      expect(existingLotHint(differ, lots)).toBe('lô L01 đã có, ngày cũ là NSX 01/12/2026 · HSD 30/05/2027; máy giữ ngày cũ')
+      expect(lotErrors([differ], 10, 'Thùng')).toEqual([])
+      expect(existingLotHint(withLotNo(row(), 'L01', lots), lots)).toBeNull()
+      //  Lô cũ chưa có ngày: máy chủ điền ngày mới vào, không nhắc.
+      expect(existingLotHint(row({ lotNo: 'L02', mfgDate: '2026-12-05' }), lots)).toBeNull()
+    })
   })
 
   it('sends only named lots with a quantity, and nothing when there is none', () => {

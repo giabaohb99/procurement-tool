@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react'
+import { useId } from 'react'
 
 import { Button } from '@/shared/ui/button'
 import { DatePicker } from '@/shared/ui/date-picker'
@@ -9,14 +10,18 @@ import { cn } from '@/shared/utils/cn'
 import { formatQuantity } from '@/shared/utils/format-money'
 import {
   LOT_NO_MAX,
+  lotPartLabel,
   lotRowHint,
   MAX_RECEIPT_LOTS,
   newLotRow,
   unassignedQty,
+  existingLotHint,
   withExpDate,
+  withLotNo,
   withMfgDate,
   type ReceiptLotRow,
 } from '../utils/receipt-lots'
+import type { ExistingLot } from '../types/receiving'
 
 interface ReceiptLotsEditorProps {
   rows: ReceiptLotRow[]
@@ -26,6 +31,8 @@ interface ReceiptLotsEditorProps {
   unit: string
   /** Số ngày hạn dùng của mã: có thì hạn dùng tự tính khi chọn ngày sản xuất. */
   shelfLifeDays?: number | null
+  /** Lô đã có của mã (theo NCC của đơn): gợi ý khi gõ số lô, chọn thì điền sẵn hai ngày (G1). */
+  existingLots?: ExistingLot[]
 }
 
 const GRID = 'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_auto]'
@@ -35,7 +42,8 @@ const GRID = 'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)
  * dòng là Số lô / Ngày sản xuất / Hạn dùng / Số lượng; tổng nhỏ hơn số nhận thì báo *Còn N chưa gán lô* (máy ghi phần đó thành
  * dòng không lô). Lỗi của bảng bày ở danh sách lỗi chung của hộp (`lotErrors`).
  */
-export function ReceiptLotsEditor({ rows, onChange, qty, unit, shelfLifeDays }: ReceiptLotsEditorProps) {
+export function ReceiptLotsEditor({ rows, onChange, qty, unit, shelfLifeDays, existingLots = [] }: ReceiptLotsEditorProps) {
+  const listId = useId()
   const rest = unassignedQty(qty, rows)
   const add = () => onChange([...rows, newLotRow(rows.length === 0 ? Math.max(qty, 0) : Math.max(rest, 0))])
   const update = (key: number, next: (row: ReceiptLotRow) => ReceiptLotRow) =>
@@ -67,7 +75,7 @@ export function ReceiptLotsEditor({ rows, onChange, qty, unit, shelfLifeDays }: 
       {rows.map((row, index) => {
         const n = index + 1
         const ids = { lot: `receipt-lot-no-${row.key}`, mfg: `receipt-lot-mfg-${row.key}`, exp: `receipt-lot-exp-${row.key}` }
-        const hint = lotRowHint(row)
+        const hints = [lotRowHint(row), existingLotHint(row, existingLots)].filter(Boolean)
         return (
           <div key={row.key} className={GRID}>
             <div>
@@ -79,8 +87,10 @@ export function ReceiptLotsEditor({ rows, onChange, qty, unit, shelfLifeDays }: 
                 className="h-8"
                 placeholder="Số lô"
                 maxLength={LOT_NO_MAX}
+                autoComplete="off"
+                list={existingLots.length ? listId : undefined}
                 value={row.lotNo}
-                onChange={(event) => update(row.key, (r) => ({ ...r, lotNo: event.target.value }))}
+                onChange={(event) => update(row.key, (r) => withLotNo(r, event.target.value, existingLots))}
               />
             </div>
             <div>
@@ -125,11 +135,11 @@ export function ReceiptLotsEditor({ rows, onChange, qty, unit, shelfLifeDays }: 
             >
               <Trash2 className="size-4" />
             </Button>
-            {hint && (
-              <p className="col-span-full text-xs text-warning">
-                Dòng {n} {hint}.
+            {hints.map((hint) => (
+              <p key={hint} className="col-span-full text-xs text-warning">
+                Dòng {n}: {hint}.
               </p>
-            )}
+            ))}
           </div>
         )
       })}
@@ -149,6 +159,16 @@ export function ReceiptLotsEditor({ rows, onChange, qty, unit, shelfLifeDays }: 
           </span>
         )}
       </div>
+      {existingLots.length > 0 && (
+        //  Gợi ý gốc của trình duyệt: gõ tới đâu lọc tới đó, chọn là điền đúng số lô (rồi `withLotNo` điền hai ngày).
+        <datalist id={listId}>
+          {existingLots.map((lot) => (
+            <option key={lot.id} value={lot.lot_no}>
+              {lotPartLabel(lot)}
+            </option>
+          ))}
+        </datalist>
+      )}
       {shelfLifeDays ? (
         <p className="text-xs text-muted-foreground">
           Mã này hạn dùng {shelfLifeDays} ngày: chọn ngày sản xuất thì máy tự điền hạn dùng, sửa lại được.

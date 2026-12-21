@@ -10,10 +10,11 @@ import type { ReceivingDelivery, ReceivingItem, ReceivingWarehouse } from '../ty
 import { ReceiptRecordDialog } from './receipt-record-dialog'
 
 const apiPost = vi.fn()
+const apiGet = vi.fn()
 
 //  Đọc câu lỗi bằng hàm thật: ca lỗi thường của hộp ghi dùng đúng câu của toast chung.
 vi.mock('@/core/api', async () => ({
-  apiGet: vi.fn(),
+  apiGet: (...args: unknown[]) => apiGet(...args),
   apiPost: (...args: unknown[]) => apiPost(...args),
   apiPatch: vi.fn(),
   apiDelete: vi.fn(),
@@ -93,6 +94,7 @@ function renderDialog(
         item={target}
         warehouses={warehouses}
         companyId={companyId}
+        supplierCode="NCC01"
         today="2026-12-12"
         poLastWarehouseCode={poLastWarehouseCode}
       />
@@ -103,6 +105,8 @@ function renderDialog(
 
 beforeEach(() => {
   apiPost.mockReset()
+  apiGet.mockReset()
+  apiGet.mockResolvedValue([])
 })
 
 describe('ReceiptRecordDialog', () => {
@@ -273,7 +277,7 @@ describe('ReceiptRecordDialog', () => {
     //  Dòng sau điền sẵn phần còn chưa gán.
     await user.click(screen.getByRole('button', { name: 'Thêm lô' }))
     expect(screen.getByLabelText('Số lượng lô dòng 2')).toHaveValue('15')
-    expect(screen.getByText('Dòng 2 chưa có số lô; phần này máy ghi thành hàng không lô.')).toBeInTheDocument()
+    expect(screen.getByText('Dòng 2: chưa có số lô; phần này máy ghi thành hàng không lô.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Bỏ dòng lô 2' }))
     await user.click(screen.getByRole('button', { name: 'Xác nhận' }))
     await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
@@ -281,6 +285,27 @@ describe('ReceiptRecordDialog', () => {
       qty: 40,
       lots: [{ lot_no: 'L01', mfg_date: null, exp_date: null, qty: 25 }],
     })
+  })
+
+  //  G1 (rà lô 21/12, thiết kế 08 mục 3.1): gợi ý lô cũ của mã theo NCC của đơn; trùng lô cũ thì điền sẵn hai ngày.
+  it('suggests the lots of the PO supplier, fills their dates, and warns when typed dates differ', async () => {
+    const user = userEvent.setup()
+    apiGet.mockResolvedValue([{ id: 9, lot_no: 'L01', supplier_id: 4, mfg_date: '2026-12-01', exp_date: '2027-05-30' }])
+    renderDialog(item({ product_id: 7 }))
+    expect(apiGet).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Thêm lô' }))
+    await waitFor(() =>
+      expect(apiGet).toHaveBeenCalledWith('/api/stock/lots', expect.objectContaining({ params: { product_id: 7, supplier_code: 'NCC01' } })),
+    )
+    const lotNo = screen.getByLabelText('Số lô dòng 1')
+    await waitFor(() => expect(lotNo).toHaveAttribute('list'))
+    await user.type(lotNo, 'l01')
+    expect(screen.getByLabelText('Ngày sản xuất dòng 1')).toHaveTextContent('01/12/2026')
+    expect(screen.getByLabelText('Hạn dùng dòng 1')).toHaveTextContent('30/05/2027')
+    //  Gõ tiếp thành lô khác: hai ngày vừa điền bị xóa, lô mới không mang ngày của lô cũ.
+    await user.type(lotNo, '9')
+    expect(screen.getByLabelText('Ngày sản xuất dòng 1')).toHaveTextContent('Ngày sản xuất')
+    expect(screen.queryByText(/đã có, ngày cũ là/)).toBeNull()
   })
 
   it('blocks lots that add up to more than the received quantity', async () => {
