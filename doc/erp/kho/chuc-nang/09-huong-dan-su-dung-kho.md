@@ -554,7 +554,7 @@ Người không có quyền xem giá thấy số mã, số dòng thay cho tiền
 | Mã | Tên | Nhóm | Trả lời câu hỏi |
 |---|---|---|---|
 | KB02 | Sổ giao dịch | Nhập xuất | Một mã ở một kho đã vào, ra những lần nào, mỗi lần xong còn bao nhiêu |
-| KB03 | Xuất nhập tồn theo kỳ | Nhập xuất | Đầu kỳ, nhập, xuất, cuối kỳ của từng mã. Ô **Một dòng là**: Kho + thương hiệu + mã, Gộp theo mã, Gộp theo kho vật lý, Gộp theo mã kho Misa. Hàng chỉ đi ngang kho Đang vận chuyển trong kỳ (đầu kỳ, cuối kỳ bằng 0) không hiện dòng |
+| KB03 | Xuất nhập tồn theo kỳ | Nhập xuất | Đầu kỳ, nhập, xuất, cuối kỳ của từng mã. Ô **Một dòng là**: Kho + thương hiệu + mã, Gộp theo mã, Gộp theo kho vật lý, Gộp theo mã kho Misa. Hàng chỉ đi ngang kho Đang vận chuyển trong kỳ (đầu kỳ, cuối kỳ bằng 0) không hiện dòng; chuyến có hao hụt trên đường vẫn hiện, hao hụt ở cột **Trong đó hao hụt** |
 | KB05 | Tồn theo lô và hạn dùng | Tồn | Lô nào sắp hết hạn |
 | KB06 | Cần đặt thêm | Kiểm soát | Mã nào dưới mức tối thiểu sau khi tính hàng đang tới và ĐMH đang về, nên đặt thêm bao nhiêu |
 | KB07 | Tuổi tồn và chi phí lưu kho | Tồn | Hàng nằm kho bao lâu, hàng chậm luân chuyển |

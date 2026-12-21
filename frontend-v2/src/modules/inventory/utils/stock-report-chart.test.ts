@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { bucketLabel, bucketTitle, formatChartExact, formatChartValue, stackShares, tileText } from './stock-report-chart'
+import {
+  bucketLabel,
+  bucketTitle,
+  categoryAxisWidth,
+  endLabelKey,
+  formatChartExact,
+  formatChartValue,
+  stackedBarRows,
+  stackShares,
+  tileText,
+} from './stock-report-chart'
 import { flowRange } from './stock-item-flow'
 
 describe('stock report chart helpers', () => {
@@ -12,6 +22,31 @@ describe('stock report chart helpers', () => {
     expect(bucketTitle('2026-12-02', '2026-12-02', 'day')).toBe('Ngày 02/12')
     expect(bucketTitle('2026-12-02', '2026-12-08', 'week')).toBe('02/12 đến 08/12')
     expect(bucketTitle('2026-12-15', '2026-12-21', 'month')).toBe('Tháng 12/2026')
+  })
+
+  //  N16 (soát 21/12): cột tên giữ cứng 150px làm thẻ hẹp ở 1024 mất hết thanh.
+  it('sizes the name axis to the longest label within 56 to 150 px', () => {
+    expect(categoryAxisWidth([])).toBe(56)
+    expect(categoryAxisWidth(['ADU'])).toBe(56)
+    expect(categoryAxisWidth(['Đang vận chuyển', 'ADU'])).toBe(113)
+    expect(categoryAxisWidth(['x'.repeat(200)])).toBe(150)
+  })
+
+  //  Soát Báo cáo kho 21/12: nhãn tổng gắn vào dãy cuối (Chờ hủy) mất hết khi dãy đó bằng 0 ở mọi kho.
+  it('puts the bar total on the last non-zero part so a zero last series does not hide every total', () => {
+    const series = [{ key: 'usable' }, { key: 'defect' }, { key: 'scrap' }]
+    const rows = stackedBarRows(
+      [
+        { label: 'Cần Thơ', values: { usable: '280', defect: 5, scrap: 0 } },
+        { label: 'Lab', values: { usable: 14, defect: 0, scrap: '0' } },
+        { label: 'Rỗng', values: { usable: 0, defect: null, scrap: undefined } },
+        { label: 'Hủy', values: { usable: 0, defect: 0, scrap: 7 } },
+      ],
+      series,
+    )
+    const ends = rows.map((row) => series.filter((s) => row[endLabelKey(s.key)] !== null).map((s) => [s.key, row[endLabelKey(s.key)]]))
+    expect(ends).toEqual([[['defect', 285]], [['usable', 14]], [], [['scrap', 7]]])
+    expect(rows[0].usable).toBe(280)
   })
 
   it('splits a stack bar and treats an all-zero bar as empty', () => {

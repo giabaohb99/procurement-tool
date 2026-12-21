@@ -34,6 +34,38 @@ export function seriesColor(label: string, index: number): string {
 }
 
 /** Phần trăm từng phần của thanh chia phần; tổng 0 thì mọi phần 0. */
+/**
+ * Bề rộng cột tên (trục dọc) của thanh ngang theo tên dài nhất, trong khoảng 56 đến 150px (chữ cỡ 12px khoảng 7px một ký tự).
+ * Trước giữ cứng 150px: thẻ hẹp ở trang tổng quan (1024) không còn chỗ vẽ thanh (N16, soát Báo cáo kho 21/12/2026).
+ */
+export function categoryAxisWidth(labels: string[]): number {
+  const longest = labels.reduce((max, label) => Math.max(max, label.length), 0)
+  return Math.min(150, Math.max(56, longest * 7 + 8))
+}
+
+/** Khóa ô nhãn tổng gắn vào phần cuối cùng KHÁC 0 của một thanh chồng. */
+export function endLabelKey(seriesKey: string): string {
+  return `__end_${seriesKey}`
+}
+
+/**
+ * Dòng dữ liệu của thanh ngang chồng: số từng dãy, tổng thanh, và ô `endLabelKey(dãy)` mang tổng ở đúng phần cuối cùng khác 0
+ * (các phần khác là null). recharts không vẽ thanh rộng 0 nên nhãn gắn vào dãy cuối thì mất khi dãy đó bằng 0 ở mọi kho (KB16
+ * trên dev: Chờ hủy 0 đ, cả biểu đồ không có nhãn tổng; soát Báo cáo kho 21/12/2026). Thanh toàn 0 không có nhãn.
+ */
+export function stackedBarRows(
+  items: { label: string; values: Record<string, unknown> }[],
+  series: { key: string }[],
+): Record<string, string | number | null>[] {
+  return items.map((item) => {
+    const values = Object.fromEntries(series.map((s) => [s.key, chartNumber(item.values[s.key])]))
+    const total = series.reduce((sum, s) => sum + values[s.key], 0)
+    const last = [...series].reverse().find((s) => values[s.key] !== 0)
+    const ends = Object.fromEntries(series.map((s) => [endLabelKey(s.key), s.key === last?.key ? total : null]))
+    return { label: item.label, ...values, ...ends }
+  })
+}
+
 export function stackShares(parts: StockReportChartPart[]): { part: StockReportChartPart; value: number; share: number }[] {
   const values = parts.map((part) => Math.max(0, chartNumber(part.value)))
   const total = values.reduce((sum, value) => sum + value, 0)
