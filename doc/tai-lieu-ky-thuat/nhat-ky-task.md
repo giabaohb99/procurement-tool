@@ -25218,3 +25218,17 @@ Kiểm: bài canh mới, test_kho_ba_cap_cr810.py, test_kho_kiem_ke_nhe.py đạ
 Mã nguồn: test/backend/test_canh_do_dai_o_chu_cr538.py, test/backend/test_dong_phien_he_thong_cr810.py
 Kiểm: bài canh độ dài 54 đạt; test_dong_phien + test_pham_vi_luat_bat_bien + test_bo_may_duyet_ca_hiem 75 đạt; ruff sạch.
 
+
+## bao-CR-810-ra-ma-lo-cum-ab | Rà độc lập mã lô cụm A, B: sửa gộp dòng giữ đơn vị cũ và chia lại thiếu dòng người chọn, ghi hai lỗi chờ
+- status: done
+- date: 21/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà độc lập mã lô của Agent 5 (cụm A 0cbc3d3c1 máy chọn lô khi xuất, cụm B 131a4e2af nhận ĐMH nhiều lô) so với tệp 08 bản 0.4. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md.
+- R1 (đã sửa): gộp dòng máy chọn khi đổi kho, công ty giữ đơn vị giao dịch của dòng đầu; lần lưu sau tính lại số theo đơn vị cũ, mất phần các dòng gộp vào. Dòng gộp nay đổi sang đơn vị tồn như lúc tách.
+- R2 (đã sửa): chia lại lúc xác nhận chỉ so phần dòng máy chọn với số còn của lô, bỏ sót dòng người chọn cùng lô, luật 7 chặn nhầm dù lô khác còn đủ. Nay cộng mọi dòng giảm tồn của phiếu theo lô.
+- R3 (chờ chia việc): đã đọc cảnh báo bản xem trước rồi máy mới chia lại sang lô hết hạn thì vẫn ghi sổ, cảnh báo luật 14 không hiện. Cần sửa máy chủ và hộp xác nhận cùng đợt.
+- R4 (chờ Agent 5, cụm C cùng tệp): sửa số nhận tìm lại lô theo số lô và nhà cung cấp của ĐMH; nơi làm ra của lô đã sửa thì tạo lô mới trùng số.
+- Năm điểm nhỏ ghi ở biên bản, không sửa.
+Mã nguồn: backend/app/modules/stock/lot_service.py, test/backend/test_kho_lo_ra_ma_cum_ab_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài R1, R2 đỏ trước khi sửa, xanh sau; R3, R4 đánh dấu xfail strict; test_kho_lo_chon_theo_han_cr810 đạt; bộ bài kho, nhận hàng, cr810 chạy với -n 3; ruff sạch.
