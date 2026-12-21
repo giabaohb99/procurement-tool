@@ -205,15 +205,15 @@ Excel đã soát ở biên bản báo cáo kho.
 | N8 | 5, 7 | Phiếu chuyển, phiếu xuất phải gõ cả *Số yêu cầu* và *Số thực* | Số thực lấy theo số yêu cầu khi còn trống | Chi tiết phiếu (Agent 2) |
 | N9 | 6 | Phiếu gửi đã nhận xong nhưng có hao hụt 20 vẫn mang nhãn **Đã nhận đủ** | *Đã nhận xong (hao hụt 20)* | Chi tiết phiếu (Agent 2) |
 | N10 | 7 | Dev khởi động lại, ô chọn mã hàng báo *Không tải được danh mục hàng*. Gõ lại đúng chữ cũ thì không gọi lại máy chủ; phải xóa bớt một ký tự | Gõ lại hoặc mở lại ô thì thử lại | Ô chọn mã dùng chung |
-| N11 | 5 | Ô chọn kho ghi *tên cũ: CÔNG TY TNHH DEGO HOLDING* dưới *Dego Cần Thơ* | Bỏ dòng tên cũ khi tên cũ là tên công ty | Danh mục kho |
-| N12 | 9 | Chi tiết mã THC0004, bảng *Đơn mua hàng có mã này*: DEMO-DMH-TM01 ghi Đơn giá **1**, Thành tiền **2.880**, trong khi phiếu nhập ghi đơn giá 18.828. Cột *Phiếu nhập kho* liệt kê cả PN00028, PN00029 của mã khác cùng đơn | Soát lại cách đọc giá dòng ĐMH; chỉ liệt kê phiếu nhập của mã này | Chi tiết mã |
+| N11 | 5 | Ô chọn kho ghi *tên cũ: CÔNG TY TNHH DEGO HOLDING* dưới *Dego Cần Thơ* | Bỏ dòng tên cũ khi tên cũ là tên công ty. **Đã sửa 21/12**: tên cũ là tên công ty không hiện, gõ vẫn tìm ra | Danh mục kho |
+| N12 | 9 | Chi tiết mã THC0004, bảng *Đơn mua hàng có mã này*: DEMO-DMH-TM01 ghi Đơn giá **1**, Thành tiền **2.880**, trong khi phiếu nhập ghi đơn giá 18.828. Cột *Phiếu nhập kho* liệt kê cả PN00028, PN00029 của mã khác cùng đơn | Soát lại cách đọc giá dòng ĐMH; chỉ liệt kê phiếu nhập của mã này. **Đã sửa 21/12**: giá ngoại tệ quy ra đồng theo tỷ giá, chỉ phiếu có dòng của mã | Chi tiết mã |
 | N13 | 9 | Kho tổng và Tồn kho trùng năm ô số và gần hết bộ lọc | Hỏi người dùng (Q1) | |
 | N14 | 1 | Người phụ trách ghi *Nhân viên thu mua chung (CR-414)*: mã CR lọt ra giao diện | Bỏ phần trong ngoặc ở dữ liệu tên | Dữ liệu |
 | N15 | 10 | KB03 lọc THC0004: Dego Cần Thơ *Chuyển đi 1.000*, Kho Lab *Chuyển đến 950* + ngăn Lỗi *30*; **20 thùng hao hụt không hiện ở đâu** (dòng Đang vận chuyển bị ẩn), cột *Trong đó hao hụt* bằng 0 ở mọi dòng. Kế toán sẽ hỏi 20 thùng đi đâu | Hiện hao hụt ở dòng kho gửi hoặc thêm một dòng *Đang vận chuyển* khi có hao hụt | Báo cáo (Agent 3) |
 | N16 | 10 | Trang tổng quan Báo cáo kho ở bề rộng 1024: hai biểu đồ cột ngang (*Tồn theo kho vật lý*, *Hàng lỗi và chờ hủy*) chỉ còn tên kho, **không có cột nào** (khung biểu đồ 174 điểm ảnh, trục tên chiếm hết). Ở 1440 hiện đủ | Thu nhỏ trục tên hoặc xếp biểu đồ thành hàng dọc ở màn hẹp | Báo cáo (Agent 3) |
 | N17 | 11 | Sao chép phiếu xuất 300 rồi sửa số thực thành 30, bấm Xác nhận: hộp xác nhận điền sẵn ô **Thực xuất 300** (số của phiếu cũ), báo đỏ *Không lớn hơn số trên phiếu (30)* | Ô Thực xuất lấy số thực của phiếu đang mở | Chi tiết phiếu (Agent 2) |
 | N18 | 11 | Người lập không thấy nút Hủy phiếu, không biết vì sao | Hiện nút mờ kèm câu *Người lập không tự hủy được; nhờ người khác hủy* | Chi tiết phiếu (Agent 2) |
-| N19 | 8 | Phiếu kiểm kê lưu xong, có phiếu khác làm đổi sổ: cột *Tồn sổ* vẫn ghi số cũ (950) và *Số chênh* -2 cho tới khi bấm Kiểm tồn mới thấy cảnh báo; nếu người thứ hai xác nhận luôn thì máy tính chênh theo sổ mới (+298) | Mở phiếu thì đọc lại tồn sổ, hoặc đưa cảnh báo lên đầu phiếu ngay khi mở | Chi tiết phiếu (Agent 2) |
+| N19 | 8 | Phiếu kiểm kê lưu xong, có phiếu khác làm đổi sổ: cột *Tồn sổ* vẫn ghi số cũ (950) và *Số chênh* -2 cho tới khi bấm Kiểm tồn mới thấy cảnh báo; nếu người thứ hai xác nhận luôn thì máy tính chênh theo sổ mới (+298) | Mở phiếu thì đọc lại tồn sổ, hoặc đưa cảnh báo lên đầu phiếu ngay khi mở. **Đã sửa 21/12** phần máy chủ: cảnh báo luật 31 lúc xác nhận nêu tồn sổ lúc lưu, tồn sổ nay, chênh sẽ ghi và chênh lúc lưu | Chi tiết phiếu (Agent 2) |
 
 ### 7.3. Chạy đúng, nên khoe
 

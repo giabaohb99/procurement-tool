@@ -232,8 +232,11 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
     po_ids = {po.id for _, po in items}
     po_codes = {po.code for _, po in items}
     receipts = defaultdict(list)
+    #  Chỉ phiếu có dòng của mã này: một ĐMH nhiều mã thì phiếu nhập của mã khác không thuộc bảng của mã (N12, demo 21/12).
+    has_item = db.query(StockDocLine.id).filter(StockDocLine.doc_id == StockDoc.id,
+                                                StockDocLine.product_id == product.id).exists()
     for doc in (db.query(StockDoc).filter(StockDoc.source_type == int(StockSourceType.PURCHASE_ORDER),
-                                          StockDoc.source_id.in_(po_ids), StockDoc.reverses_doc_id.is_(None))
+                                          StockDoc.source_id.in_(po_ids), StockDoc.reverses_doc_id.is_(None), has_item)
                 .order_by(StockDoc.id)):
         receipts[doc.source_id].append({"id": doc.id, "code": doc.doc_no or doc.code})
     requests, paid = defaultdict(list), defaultdict(lambda: ZERO)
@@ -245,17 +248,19 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
             requests[line.po_code].append({"id": req.id, "code": req.code})
         if req.status == "paid":
             paid[line.po_code] += Decimal(str(line.amount or 0))
-    po_totals = {pid: Decimal(str(t or 0)) for pid, t in db.query(POItem.po_id, func.sum(POItem.amount))
+    po_totals = {pid: Decimal(str(t or 0)) for pid, t in db.query(POItem.po_id, func.sum(POItem.base_amount))
                  .filter(POItem.po_id.in_(po_ids)).group_by(POItem.po_id)}
     out = []
     for item, po in items:
         total = po_totals.get(po.id, ZERO)
+        #  Màn kho ghi tiền bằng đồng: dòng ngoại tệ quy theo tỷ giá của dòng (rỗng thì của đơn), như `opening_import`.
+        rate = Decimal(str(item.exchange_rate or po.exchange_rate or 1)) or Decimal("1")
         share = (paid[po.code] / total * 100).quantize(Decimal("1")) if total > 0 else None
         out.append({"po_id": po.id, "po_code": po.code, "supplier_name": po.supplier_name or "",
                     "order_date": date.fromisoformat(po.order_date) if po.order_date else None,
                     "ordered_qty": Decimal(str(item.qty_order or 0)), "received_qty": Decimal(str(item.qty_received or 0)),
-                    "remaining_qty": Decimal(str(item.qty_remaining or 0)), "unit_price": Decimal(str(item.price or 0)),
-                    "amount": Decimal(str(item.amount or 0)), "receipts": receipts.get(po.id, []),
+                    "remaining_qty": Decimal(str(item.qty_remaining or 0)), "unit_price": (Decimal(str(item.price or 0)) * rate).quantize(Decimal("0.0001")),
+                    "amount": Decimal(str(item.base_amount or 0)) or (Decimal(str(item.amount or 0)) * rate).quantize(Decimal("0.01")), "receipts": receipts.get(po.id, []),
                     "payment_requests": requests.get(po.code, []),
                     "payment_label": "" if share is None else ("Chưa trả" if share == 0 else f"Đã trả {min(share, 100)}%")})
     return out

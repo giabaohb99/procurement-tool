@@ -301,8 +301,12 @@ gọi cùng hàm đó với khóa đọc.
    dịch lùi, dòng phiếu giữ số của lần lưu.
    **Luật 31 (cảnh báo):** tồn sổ tính lại khác tồn sổ đã lưu, tức có phát sinh tới ngày D (cùng ngày hoặc ghi lùi) được ghi
    **sau lần lưu gần nhất** của phiếu đếm. Số đếm hút cả phát sinh đó vào chênh: đúng nếu người đếm đếm sau phát sinh, sai nếu
-   đếm trước (xuất 20 sau khi đã đếm 95 thì hàng thật còn 75). Máy không biết người đếm lúc nào nên cảnh báo, nêu số dòng và mã,
-   gợi ý lưu lại phiếu để lấy lại tồn sổ rồi soát số đếm; bấm đã đọc thì xác nhận theo sổ mới. Lưu lại phiếu thì tồn sổ đã lưu
+   đếm trước (xuất 20 sau khi đã đếm 95 thì hàng thật còn 75). Máy không biết người đếm lúc nào nên cảnh báo, nêu số dòng, mã,
+   **tồn sổ lúc lưu và tồn sổ nay, chênh sẽ ghi và chênh lúc lưu** (*tồn sổ lúc lưu 100, nay 80; xác nhận sẽ ghi chênh +15 (lúc
+   lưu -5)*), gợi ý lưu lại phiếu để lấy lại tồn sổ rồi soát số đếm; bấm đã đọc thì xác nhận theo sổ mới. Nêu số vì người xác
+   nhận luôn khác người đếm (luật 21) và màn còn ghi số của lần lưu: chạy thử demo 21/12 (N19) câu báo chung làm chênh -2 thành
+   +298 mà người xác nhận không thấy. Giữ cách tính lại thay vì chặn: phiếu ghi trễ (hàng đã xuất trước lúc đếm, nhập máy sau)
+   thì tính lại mới đúng. Lưu lại phiếu thì tồn sổ đã lưu
    khớp sổ và cảnh báo hết. So sánh bằng **số** chứ không bằng giờ ghi (`posted_at` theo giờ máy ứng dụng, `updated_at` theo giờ
    máy cơ sở dữ liệu và bị đổi ngay lúc giành phiếu), nên phát sinh vào ra bù trừ nhau bằng 0 thì không cảnh báo, vì kết quả
    đúng dù đếm trước hay sau. Xem trước cũng hiện cảnh báo này.

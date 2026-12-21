@@ -25050,3 +25050,15 @@ Kiểm: bài mới đỏ trước khi sửa, xanh sau; bốn tệp kiểm phiế
 Mã nguồn: doc/erp/kho/kiem-thu/261221-kich-ban-demo-kho.md
 Kiểm: kiem_tai_lieu không thêm lỗi mới.
 
+## bao-CR-810-demo-n19-n12-n11 | Kho: sửa ba điểm chạy thử demo (cảnh báo kiểm kê nêu số, giá ĐMH ngoại tệ ở chi tiết mã, tên cũ là tên công ty)
+- status: done
+- date: 21/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** chạy thử kịch bản demo Kho trên dev 21/12 ghi các điểm nên sửa N1..N19; điều phối giao N19, N12, N11 (N3 chờ chọn cách vì vướng bản phác đã duyệt).
+- N19: phiếu kiểm kê lưu xong mà có phiếu khác làm đổi sổ thì lúc xác nhận chênh tính lại theo sổ mới (đúng thiết kế 06 mục 9, giữ vì phiếu ghi trễ thì tính lại mới đúng). Cảnh báo luật 31 cũ chỉ báo chung *tồn sổ đã đổi*, người xác nhận (luôn khác người đếm) không thấy chênh -2 thành +298. Nay câu báo nêu tồn sổ lúc lưu, tồn sổ nay, chênh sẽ ghi và chênh lúc lưu.
+- N12: bảng *Đơn mua hàng có mã này* ở chi tiết mã ghi giá nguyên tệ (0,72 USD hiện thành 1) và liệt kê phiếu nhập của mã khác cùng đơn. Nay đơn giá nhân tỷ giá của dòng (rỗng thì của đơn), thành tiền lấy `base_amount`, tỷ lệ đã trả so với tổng quy đổi; chỉ phiếu nhập có dòng của mã.
+- N11: ô chọn kho ghi *tên cũ: CÔNG TY TNHH DEGO HOLDING*. Tên cũ là tên công ty không hiện nữa, vẫn tìm được nhờ trường `keywords` mới của ô chọn dùng chung (chỉ để tìm, không hiện).
+Mã nguồn: backend/app/modules/stock/posting_service.py, backend/app/modules/stock/item_detail.py, frontend-v2/src/shared/ui/search-select.tsx, frontend-v2/src/modules/inventory/utils/doc-bin.ts, doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md
+Kiểm: test_kho_kiem_ke_nhe.py, test_kho_ba_cap_cr810.py và bốn tệp chi tiết mã (103 đạt); vitest src/modules/inventory + src/shared/ui 1329 đạt; typecheck, lint, ruff sạch.
+
