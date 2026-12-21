@@ -1,4 +1,4 @@
-import { CircleAlert, Info, Loader2 } from 'lucide-react'
+import { CircleAlert, Info, Lightbulb, Loader2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -13,17 +13,24 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
+import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
-import { useUpdateReasonBins } from '../hooks/use-stock-catalog'
-import type { StockReason } from '../types/stock-doc'
+import { TONE_CLASS } from '@/shared/ui/status-tone'
+import { Textarea } from '@/shared/ui/textarea'
+import { useUpdateReason } from '../hooks/use-stock-catalog'
+import type { StockReason, StockReasonPatch } from '../types/stock-doc'
 import {
   BIN_OPTIONS,
   canHaveFromBin,
   canHaveToBin,
   fromBinLabel,
+  REASON_DESCRIPTION_MAX,
+  REASON_NAME_MAX,
   reasonBinErrors,
+  reasonExample,
+  reasonTextErrors,
   toBinLabel,
 } from '../utils/stock-reason-bins'
 
@@ -33,7 +40,7 @@ interface StockReasonDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   reason: StockReason
-  /** `warehouse.write`: mới sửa được hai ô ngăn. */
+  /** `warehouse.write`: mới sửa được ngăn, tên, mô tả và ngừng dùng. */
   canEdit: boolean
 }
 
@@ -42,37 +49,63 @@ function yesNo(value: boolean | undefined): string {
 }
 
 /**
- * Chi tiết một loại nhập xuất (luật D16: bấm dòng mở chi tiết, sửa trong chi tiết; popup dòng phải đủ cột). Chỉ hai ô ngăn sửa
- * được; tên, mã, loại phiếu và các cờ chỉ xem. Đổi ngăn chỉ áp cho lần lưu phiếu sau.
+ * Chi tiết một loại nhập xuất (luật D16: bấm dòng mở chi tiết, sửa trong chi tiết; popup dòng phải đủ cột). Người có
+ * `warehouse.write` sửa ngăn đi / ngăn đến, tên, mô tả và bấm Ngừng dùng / Dùng lại (không xóa thật); mã, loại phiếu và các cờ
+ * chỉ xem. Loại hệ thống (`bins_locked`) chỉ xem hết. Câu ví dụ đổi theo ngăn đang chọn (A1 giao 21/12).
  */
 export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: StockReasonDialogProps) {
-  const update = useUpdateReasonBins()
+  const update = useUpdateReason()
   const [from, setFrom] = useState<number | null>(reason.from_sub_kind ?? null)
   const [to, setTo] = useState<number | null>(reason.to_sub_kind ?? null)
+  const [name, setName] = useState(reason.name)
+  const [description, setDescription] = useState(reason.description ?? '')
   const [showErrors, setShowErrors] = useState(false)
   const inFlight = useRef(false)
-  const errors = reasonBinErrors(reason.doc_type, from, to)
+  //  Trạng thái lúc vừa bấm Ngừng dùng / Dùng lại xong: chặn cú bấm thứ hai lọt vào trước khi hộp nhận bản mới (bấm đúp).
+  const toggledFrom = useRef<boolean | null>(null)
   const locked = !!reason.bins_locked
-  const fromEditable = canEdit && !locked && canHaveFromBin(reason.doc_type)
-  const toEditable = canEdit && !locked && canHaveToBin(reason.doc_type)
-  const changed = from !== (reason.from_sub_kind ?? null) || to !== (reason.to_sub_kind ?? null)
+  const editable = canEdit && !locked
+  const fromEditable = editable && canHaveFromBin(reason.doc_type)
+  const toEditable = editable && canHaveToBin(reason.doc_type)
+  const errors = [...reasonTextErrors(name, description), ...reasonBinErrors(reason.doc_type, from, to)]
 
-  const save = async () => {
+  const patch: StockReasonPatch = {}
+  if (from !== (reason.from_sub_kind ?? null)) patch.from_sub_kind = from
+  if (to !== (reason.to_sub_kind ?? null)) patch.to_sub_kind = to
+  if (name.trim() !== reason.name) patch.name = name.trim()
+  if (description.trim() !== (reason.description ?? '')) patch.description = description.trim()
+  const changed = Object.keys(patch).length > 0
+
+  const send = async (payload: StockReasonPatch, message: string, close: boolean) => {
     if (inFlight.current) return
+    inFlight.current = true
+    try {
+      await update.mutateAsync({ id: reason.id, ...payload })
+      toast.success(message)
+      if ('is_active' in payload) toggledFrom.current = reason.is_active
+      if (close) onOpenChange(false)
+    } catch {
+      //  Lỗi đã có toast chung (vd tên trùng); hộp giữ nguyên để sửa lại.
+    } finally {
+      inFlight.current = false
+    }
+  }
+
+  const save = () => {
     if (errors.length) {
       setShowErrors(true)
       return
     }
-    inFlight.current = true
-    try {
-      await update.mutateAsync({ id: reason.id, from, to })
-      toast.success('Đã lưu ngăn của loại nhập xuất')
-      onOpenChange(false)
-    } catch {
-      //  Lỗi đã có toast chung; hộp giữ nguyên để sửa lại.
-    } finally {
-      inFlight.current = false
-    }
+    void send(patch, 'Đã lưu loại nhập xuất', true)
+  }
+
+  const toggleActive = () => {
+    if (toggledFrom.current === reason.is_active) return
+    void send(
+      { is_active: !reason.is_active },
+      reason.is_active ? `Đã ngừng dùng ${reason.code}` : `Đã dùng lại ${reason.code}`,
+      false,
+    )
   }
 
   const binSelect = (
@@ -98,14 +131,13 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
 
   const fields: [string, string][] = [
     ['Mã', reason.code],
-    ['Tên', reason.name],
+    ...(editable ? [] : ([['Tên', reason.name]] as [string, string][])),
     ['Loại phiếu', reason.doc_type_label ?? ''],
     ['Nhóm báo cáo', reason.report_group ? labelOf(STOCK_REPORT_GROUP, String(reason.report_group)) : ''],
     ['Tính hao hụt', yesNo(reason.is_loss)],
     ['Nhập giá 0', yesNo(reason.is_zero_cost)],
     ['Cần chứng từ gốc', yesNo(reason.needs_source)],
     ['Nạp sẵn', yesNo(reason.is_system)],
-    ['Trạng thái', reason.is_active ? 'Đang dùng' : 'Ngừng dùng'],
     ['Thứ tự', reason.sort_order === undefined ? '' : String(reason.sort_order)],
   ]
 
@@ -116,10 +148,26 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
           <DialogTitle className="flex flex-wrap items-center gap-2">
             Loại nhập xuất {reason.code}
             {locked && <Badge variant="secondary">Loại hệ thống</Badge>}
+            {reason.is_active ? (
+              <Badge className={TONE_CLASS.done}>Đang dùng</Badge>
+            ) : (
+              <Badge className={TONE_CLASS.neutral}>Ngừng dùng</Badge>
+            )}
           </DialogTitle>
           <DialogDescription>{reason.name}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
+          {editable && (
+            <div className="space-y-1">
+              <Label htmlFor="reason-name">Tên</Label>
+              <Input
+                id="reason-name"
+                value={name}
+                maxLength={REASON_NAME_MAX}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             {fields.map(([label, value]) => (
               <div key={label} className="space-y-1">
@@ -127,10 +175,20 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
                 <ReadOnlyValue>{value}</ReadOnlyValue>
               </div>
             ))}
-            <div className="space-y-1 sm:col-span-2">
-              <Label>Mô tả</Label>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="reason-description">Mô tả</Label>
+            {editable ? (
+              <Textarea
+                id="reason-description"
+                rows={2}
+                value={description}
+                maxLength={REASON_DESCRIPTION_MAX}
+                onChange={(event) => setDescription(event.target.value)}
+              />
+            ) : (
               <ReadOnlyValue multiline>{reason.description ?? ''}</ReadOnlyValue>
-            </div>
+            )}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
@@ -150,16 +208,28 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
               )}
             </div>
           </div>
-          {locked && (
+          <p className="flex gap-2 rounded-md border bg-muted/40 p-3 text-sm" data-testid="reason-example">
+            <Lightbulb className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            {reasonExample(reason.doc_type, from, to)}
+          </p>
+          {locked ? (
             <p className="flex gap-2 text-sm text-muted-foreground">
               <Info className="mt-0.5 size-4 shrink-0" />
-              Loại hệ thống, không đổi ngăn ở đây; cần đổi thì báo quản trị hệ thống.
+              Loại hệ thống, chỉ xem: không đổi ngăn, tên hay ngừng dùng ở đây; cần đổi thì báo quản trị hệ thống.
+            </p>
+          ) : (
+            <p className="flex gap-2 text-sm text-muted-foreground">
+              <Info className="mt-0.5 size-4 shrink-0" />
+              Đổi ngăn chỉ áp cho lần lưu phiếu sau; phiếu đã lưu giữ nguyên ngăn cũ.
             </p>
           )}
-          <p className="flex gap-2 text-sm text-muted-foreground">
-            <Info className="mt-0.5 size-4 shrink-0" />
-            Đổi ngăn chỉ áp cho lần lưu phiếu sau; phiếu đã lưu giữ nguyên ngăn cũ.
-          </p>
+          {editable && (
+            <p className="flex gap-2 text-sm text-muted-foreground">
+              <Info className="mt-0.5 size-4 shrink-0" />
+              Ngừng dùng: loại này không hiện ở ô chọn khi lập phiếu và máy chặn phiếu mới dùng nó; phiếu đã lập giữ nguyên.
+              Không xóa hẳn, bấm Dùng lại là dùng tiếp được.
+            </p>
+          )}
           {showErrors && errors.length > 0 && (
             <ul
               role="alert"
@@ -174,12 +244,23 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
             </ul>
           )}
         </div>
-        <DialogFooter>
+        <DialogFooter className="gap-2">
+          {editable && (
+            <Button
+              type="button"
+              variant="outline"
+              className="sm:mr-auto"
+              disabled={update.isPending}
+              onClick={toggleActive}
+            >
+              {reason.is_active ? 'Ngừng dùng' : 'Dùng lại'}
+            </Button>
+          )}
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Đóng
           </Button>
-          {(fromEditable || toEditable) && (
-            <Button type="button" disabled={!changed || update.isPending} onClick={() => void save()}>
+          {editable && (
+            <Button type="button" disabled={!changed || update.isPending} onClick={save}>
               {update.isPending && <Loader2 className="size-4 animate-spin" />}
               Lưu
             </Button>

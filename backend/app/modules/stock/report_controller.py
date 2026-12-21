@@ -4,9 +4,11 @@ Tồn kho gác hai lớp: `require("stock", "read")` và phạm vi theo pháp nh
 bình quân) chỉ có ở dòng mà người xem giữ `stock_value.read` TRONG PHẠM VI công ty của dòng đó; máy chủ bỏ hẳn, không che ở giao
 diện. Báo cáo đầy đủ (KB02 trở đi), xuất Excel làm ở bước L7.
 """
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import or_
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_perm_profile, require, require_any, user_has_permission
@@ -79,53 +81,87 @@ def _reason_out(r: StockReason) -> dict:
     }
 
 
-class ReasonBinsIn(BaseModel):
-    """Chỉ hai ô ngăn; gửi kèm ô khác (tên, mã...) là 422. Ô không gửi giữ nguyên; null là để trống."""
+class ReasonPatchIn(BaseModel):
+    """Hai ô ngăn + tên, mô tả, đang dùng; gửi kèm ô khác (mã, loại phiếu, cờ...) là 422. Ô không gửi giữ nguyên; ngăn null là để
+    trống, mô tả null là xóa trắng; tên và đang dùng không nhận null."""
     model_config = ConfigDict(extra="forbid")
 
     from_sub_kind: int | None = Field(None, ge=1, le=5)
     to_sub_kind: int | None = Field(None, ge=1, le=5)
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)] | None = None
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)] | None = None
+    is_active: bool | None = None
+
+    @field_validator("name", "is_active")
+    @classmethod
+    def _not_null(cls, value):
+        if value is None:
+            raise ValueError("không được để trống")
+        return value
 
 
 def _kind_label(kind: int | None) -> str:
     return SUB_WAREHOUSE_KIND_LABELS.get(kind, str(kind)) if kind else "trống"
 
 
-@router.patch("/reasons/{reason_id}")
-def update_stock_reason_bins(reason_id: int, data: ReasonBinsIn, db: Session = Depends(get_db),
-                             user=Depends(require("warehouse", "write"))):
-    """Sửa ngăn đi / ngăn đến của một loại nhập xuất (màn danh mục Loại nhập xuất, plan 261219 mục 5 và 11).
+def _text_label(value: str | None) -> str:
+    return f'"{value}"' if value else "trống"
 
-    Quyền `warehouse.write` (cùng khóa Danh mục kho). Chỉ nhận `from_sub_kind`, `to_sub_kind` (1..5 theo `SubWarehouseKind` hoặc
-    null); tên, mã không sửa ở đây (ô lạ: 422). 404: không có loại. 400: loại hệ thống máy gọi đích danh (`bins_locked`,
-    danh sách `reason_seed.BIN_LOCKED_REASONS`); loại phiếu nhập có ngăn đi; ngăn đến ở loại không phải
-    phiếu chuyển; ngăn đi trùng ngăn đến. Đổi ngăn chỉ áp cho lần lưu phiếu sau, phiếu đã lưu giữ nguyên. Ghi nhật ký thao tác.
+
+@router.patch("/reasons/{reason_id}")
+def update_stock_reason(reason_id: int, data: ReasonPatchIn, db: Session = Depends(get_db),
+                        user=Depends(require("warehouse", "write"))):
+    """Sửa một loại nhập xuất ở màn danh mục Loại nhập xuất (plan 261219 mục 5 và 11; A1 giao 21/12 thêm tên, mô tả, ngừng dùng).
+
+    Quyền `warehouse.write` (cùng khóa Danh mục kho). Nhận `from_sub_kind`, `to_sub_kind` (1..5 theo `SubWarehouseKind` hoặc null),
+    `name` (bỏ khoảng trắng hai đầu, không rỗng, tối đa 100, không trùng tên loại khác), `description` (tối đa 255), `is_active`
+    (ngừng dùng / dùng lại; không xóa thật). Mã, loại phiếu và các cờ không sửa ở đây (ô lạ: 422). 404: không có loại.
+    400: loại hệ thống máy gọi đích danh (`bins_locked`, danh sách `reason_seed.BIN_LOCKED_REASONS`) — mọi thay đổi; tên trùng;
+    loại phiếu nhập có ngăn đi; ngăn đến ở loại không phải phiếu chuyển; ngăn đi trùng ngăn đến. Đổi ngăn chỉ áp cho lần lưu phiếu
+    sau, phiếu đã lưu giữ nguyên. Loại ngừng dùng thì ô chọn khi lập phiếu tự ẩn và `rules.py` chặn phiếu mới dùng nó.
+    Ghi một dòng nhật ký thao tác liệt kê từng ô đổi.
     """
     reason = db.query(StockReason).filter(StockReason.id == reason_id).first()
     if reason is None:
         raise HTTPException(404, "Không tìm thấy loại nhập xuất")
     if reason.code in BIN_LOCKED_REASONS:
-        raise HTTPException(400, "Loại hệ thống, không đổi ngăn ở đây; cần đổi thì báo quản trị hệ thống.")
+        raise HTTPException(400, "Loại hệ thống, không sửa ở đây; cần đổi thì báo quản trị hệ thống.")
     values = data.model_dump(exclude_unset=True)
     new_from = values.get("from_sub_kind", reason.from_sub_kind)
     new_to = values.get("to_sub_kind", reason.to_sub_kind)
-    doc_type = int(reason.doc_type)
-    if new_from and doc_type == int(StockDocType.RECEIPT):
-        raise HTTPException(400, "Loại phiếu nhập không có ngăn đi: hàng vào từ ngoài")
-    if new_to and doc_type != int(StockDocType.TRANSFER):
-        raise HTTPException(400, "Chỉ loại phiếu chuyển mới có ngăn đến")
-    if new_from and new_from == new_to:
-        raise HTTPException(400, "Ngăn đi và ngăn đến không được trùng nhau")
+    if "from_sub_kind" in values or "to_sub_kind" in values:
+        doc_type = int(reason.doc_type)
+        if new_from and doc_type == int(StockDocType.RECEIPT):
+            raise HTTPException(400, "Loại phiếu nhập không có ngăn đi: hàng vào từ ngoài")
+        if new_to and doc_type != int(StockDocType.TRANSFER):
+            raise HTTPException(400, "Chỉ loại phiếu chuyển mới có ngăn đến")
+        if new_from and new_from == new_to:
+            raise HTTPException(400, "Ngăn đi và ngăn đến không được trùng nhau")
+    new_name = values.get("name", reason.name)
+    if new_name != reason.name:
+        taken = db.query(StockReason.id).filter(func.lower(StockReason.name) == new_name.lower(),
+                                                StockReason.id != reason.id).first()
+        if taken:
+            raise HTTPException(400, f"Đã có loại nhập xuất tên {new_name}")
+    new_desc = (values["description"] or "") if "description" in values else (reason.description or "")
+    new_active = values.get("is_active", reason.is_active)
     changes = [f"{label} {_kind_label(old)} → {_kind_label(new)}"
                for label, old, new in (("ngăn đi", reason.from_sub_kind, new_from), ("ngăn đến", reason.to_sub_kind, new_to))
                if old != new]
+    if new_name != reason.name:
+        changes.append(f"tên {_text_label(reason.name)} → {_text_label(new_name)}")
+    if new_desc != (reason.description or ""):
+        changes.append(f"mô tả {_text_label(reason.description)} → {_text_label(new_desc)}")
+    if bool(new_active) != bool(reason.is_active):
+        changes.append("dùng lại" if new_active else "ngừng dùng")
     if changes:
         reason.from_sub_kind, reason.to_sub_kind = new_from, new_to
+        reason.name, reason.description, reason.is_active = new_name, new_desc, bool(new_active)
         reason.updated_by = user.id
         db.commit()
         record(db, user.id, "stock_reason", reason.id, "update", f"Sửa {reason.code}: " + ", ".join(changes),
                doc_code=reason.code)
-    return success(_reason_out(reason), "Đã lưu ngăn của loại nhập xuất")
+    return success(_reason_out(reason), "Đã lưu loại nhập xuất")
 
 
 def _names(db: Session, model, ids: set, column: str = "name") -> dict:

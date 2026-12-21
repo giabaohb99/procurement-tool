@@ -24683,3 +24683,19 @@ Kiểm thêm (Ghi vào sổ kho): test_ghi_vao_so_kho_cr810 2/2, test_dong_bo_gi
 
 Mã nguồn: stock/report_controller.py (PATCH /api/stock/reasons/{id}), inventory (stock-reason-list-page, stock-reason-dialog, stock-reason-bins, use-stock-catalog, stock-api, routes), shared/constants (app-routes, query-keys)
 Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 4/4 (có bài canh khóa), test_ngan_theo_loai_nhap_xuat_cr810 27/27, test_dong_bo_giao_dien_v2 4/4; vitest inventory + router + constants 1083/1083; typecheck, lint 0 lỗi.
+
+## bao-CR-810-man-loai-nhap-xuat-ten-ngung-dung | Kho: màn Loại nhập xuất gộp cột hàng đi, câu ví dụ, sửa tên và mô tả, ngừng dùng
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** màn Loại nhập xuất mới chỉ sửa được ngăn; hai cột Ngăn đi, Ngăn đến khó hình dung hàng đi đâu; loại không còn dùng thì không có cách cất đi. Bốn điểm đã được duyệt ngày 21/12.
+
+- Bảng gộp hai cột ngăn thành một cột **Hàng đi thế nào**: nhãn màu ngăn (cùng màu ở Danh mục kho) + mũi tên, vd *Chờ kiểm → Dùng được*, *Chờ hủy → Ra khỏi kho*; ô trống ghi chữ xám **Người lập chọn**.
+- Hộp chi tiết có câu ví dụ tự đổi theo ngăn đang chọn, vd *lập phiếu 10 chai ở kho Agama thì trừ 10 ở ngăn Lỗi, cộng 10 vào ngăn Dùng được cùng kho*.
+- Nút **Ngừng dùng** / **Dùng lại** trong hộp, không xóa thật. Loại ngừng dùng không hiện ở ô chọn khi lập phiếu và bị chặn ở phiếu mới; phiếu đã lập giữ nguyên.
+- Sửa được tên và mô tả: tên không rỗng, tối đa 100 ký tự, không trùng loại khác; mô tả tối đa 255. Mỗi lần lưu ghi một dòng nhật ký liệt kê từng ô đổi.
+- Loại hệ thống (19 loại máy dựa vào) chỉ xem hết: không đổi ngăn, tên, mô tả, không ngừng dùng được. Chưa có nút thêm loại mới.
+
+Mã nguồn: stock/report_controller.py (ReasonPatchIn, update_stock_reason), inventory (stock-reason-flow mới, stock-reason-dialog, stock-reason-list-page, stock-reason-bins, use-stock-catalog, stock-api, types/stock-doc), doc/erp/kho/tai-lieu-ky-thuat/api.md
+Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 5/5; ruff sạch; vitest inventory 1003/1003; typecheck 0, lint 0 lỗi (37 cảnh báo như cũ).

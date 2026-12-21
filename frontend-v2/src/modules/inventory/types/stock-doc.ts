@@ -410,6 +410,15 @@ export interface StockReason {
   to_sub_kind?: number | null
 }
 
+/** Thân `PATCH /api/stock/reasons/{id}`: chỉ gửi ô đổi. Loại `bins_locked` mọi thay đổi bị chặn 400. */
+export interface StockReasonPatch {
+  from_sub_kind?: number | null
+  to_sub_kind?: number | null
+  name?: string
+  description?: string
+  is_active?: boolean
+}
+
 export interface StockBalance {
   id: number
   company_id: number
