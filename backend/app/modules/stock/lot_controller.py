@@ -2,6 +2,7 @@
 
 - `GET /lots`: gợi ý số lô, KHÔNG có số tồn. Chỉ lô đã có dòng sổ kho, hoặc lô do chính người gọi tạo (lô tạo dở của người khác
   không lộ ra). Quyền `stock_doc.read` hoặc `goods_receipt.write` (thủ kho ở màn Nhận hàng).
+- `GET /lots/{id}`: một lô cho hộp chi tiết lô của KB05. Quyền `stock.read`.
 - `POST /lots`: tìm hoặc tạo bằng `lot_service.ensure_lots`. Quyền `stock_doc.create` hoặc `goods_receipt.write`.
 - `PATCH /lots/{id}`: sửa thông tin lô. Quyền `stock.write`, phạm vi phải phủ MỌI pháp nhân đang giữ tồn của lô (lô không có
   cột công ty, biên bản rà N9). Ghi nhật ký thao tác.
@@ -87,6 +88,17 @@ def list_lots(request: Request, db: Session = Depends(get_db),
     lots = (query.order_by(StockLot.exp_date.is_(None), StockLot.exp_date, StockLot.id).limit(LIST_LIMIT).all())
     names = _supplier_names(db, lots)
     return success([_out(lot, names) for lot in lots])
+
+
+@router.get("/lots/{lot_id}")
+def get_lot(lot_id: int, db: Session = Depends(get_db), user=Depends(require("stock", "read"))):
+    """Một lô cho hộp chi tiết lô mở từ KB05 (08 mục 3.5): đủ ô sửa được kèm tên mã, tên nơi làm ra. Quyền `stock.read` như KB05;
+    lô không có công ty nên không lọc phạm vi dòng (phạm vi chặn ở lúc sửa). 404: không có lô."""
+    lot = db.query(StockLot).filter(StockLot.id == lot_id).first()
+    if lot is None:
+        raise HTTPException(404, "Không tìm thấy lô")
+    name = db.query(Product.name).filter(Product.id == lot.product_id).scalar() or ""
+    return success({**_out(lot, _supplier_names(db, [lot])), "product_name": name})
 
 
 @router.post("/lots")

@@ -1,0 +1,34 @@
+import { apiGet, apiPatch, apiPost } from '@/core/api'
+import type { PaginatedResult } from '@/shared/types/api'
+import { SILENT } from './request-options'
+import type { StockBalance } from '../types/stock-doc'
+import type { StockLot, StockLotCreate, StockLotPatch } from '../types/stock-lot'
+
+/** Số dòng tồn tối đa hộp chọn lô hỏi một lần (một mã ở một kho hiếm khi quá con số này). */
+export const LOT_PICK_LIMIT = 50
+
+/**
+ * Đường API lô (bao-CR-810, `backend/app/modules/stock/lot_controller.py`) và tồn theo hạn cho hộp chọn lô
+ * (`GET /api/stock/balances?order=expiry`, thiết kế 08 mục 3.3).
+ */
+export const stockLotApi = {
+  getLot: (id: number) => apiGet<StockLot>(`/api/stock/lots/${id}`),
+  updateLot: (id: number, patch: StockLotPatch) => apiPatch<StockLot>(`/api/stock/lots/${id}`, patch, SILENT),
+  createLot: (body: StockLotCreate) => apiPost<StockLot>('/api/stock/lots', body, SILENT),
+  /** Gợi ý số lô của một mã, không có số tồn (người thiếu `stock.read`, phiếu nhập). Gọi `_silent`: lỗi thì vẫn gõ được. */
+  listLots: (productId: number, q?: string) =>
+    apiGet<StockLot[]>('/api/stock/lots', { params: { product_id: productId, q: q || undefined }, ...SILENT }),
+  /** Dòng tồn còn hàng của một mã ở một kho (gồm kho con), xếp theo thứ tự máy chọn lô. Cần `stock.read`. */
+  listLotStock: (warehouseId: number, productId: number) =>
+    apiGet<PaginatedResult<StockBalance>>('/api/stock/balances', {
+      params: {
+        warehouse_id: warehouseId,
+        product_id: productId,
+        has_stock: 1,
+        order: 'expiry',
+        page: 1,
+        page_size: LOT_PICK_LIMIT,
+      },
+      ...SILENT,
+    }),
+}

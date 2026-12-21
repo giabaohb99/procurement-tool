@@ -31,8 +31,11 @@ import {
   NO_BRAND_LABEL,
   RECEIPT_BRAND_HINT,
 } from '../utils/stock-brand'
+import { LOT_SOURCE } from '../types/stock-lot'
 import { CountedQtyInput } from './counted-qty-input'
+import { ExpiryCell } from './expiry-cell'
 import { SignedNumberInput } from './signed-number-input'
+import { LotValue, StockLotPicker } from './stock-lot-picker'
 import { StockProductPicker } from './stock-product-picker'
 import { SubKindBadge } from './sub-kind-badge'
 
@@ -146,8 +149,8 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
     { key: 'brand', header: 'Thương hiệu', width: 160 },
     { key: 'condition', header: 'Tình trạng hàng', width: 130 },
     ...(layout.routeBySite ? [{ key: 'target_sub', header: 'Vào ngăn', width: 170 }] : []),
-    //  Chưa có đường API danh mục lô: ô chỉ hiện lô đang có trên dòng và giữ nguyên khi lưu (chọn / tạo lô làm ở M10).
-    { key: 'lot', header: 'Lô', width: 110, compactHidden: true },
+    //  Thiết kế lô 08 mục 3.2, 3.3: ô Lô sửa được ở mọi dòng (trừ dòng lô do máy chủ giữ), hộp chọn lô xếp theo hạn dùng.
+    { key: 'lot', header: 'Lô', width: 150, compactHidden: true },
   ]
   if (layout.transfer) {
     cols.push({ key: 'to_brand', header: 'Thương hiệu nhận', width: 160 }, { key: 'to_condition', header: 'Ngăn nhận', width: 130 })
@@ -216,6 +219,10 @@ export interface StockDocLineFieldContext {
    * kho ghi rõ bằng chữ thay vì chỉ một dấu X.
    */
   inDialog?: boolean
+  /** Kho bên giao của phiếu: hộp chọn lô đọc tồn theo hạn ở kho này. Vắng hoặc trống: hộp chỉ gợi ý lô đã có của mã. */
+  lotWarehouseId?: number | null
+  /** Người xem có `stock.read`: hộp chọn lô hiện số còn của từng lô. */
+  canSeeStock?: boolean
   /**
    * Màn có hỏi `receipt-route` không. `false` (người xem thiếu `stock_doc.create`, máy chủ từ chối) thì ô hiện gạch ngang thay
    * vì treo *Đang xếp*. Vắng: có hỏi.
@@ -346,6 +353,25 @@ function renderTargetSub(
   return <SubKindBadge kind={route.sub_kind}>{route.warehouse_name}</SubKindBadge>
 }
 
+/**
+ * Dòng lấy hàng ra (thiết kế lô 08 mục 3.3): phiếu xuất, chuyển, dòng giảm gõ tay của phiếu điều chỉnh. Dòng nhập, dòng tăng và
+ * dòng đếm (lô lạ) chọn trong các lô đã có hoặc tạo lô mới.
+ */
+export function isOutboundLine(layout: StockDocLineLayout, line: StockDocLineDraft): boolean {
+  if (layout.receipt) return false
+  if (layout.signed) return !line.is_count_line && line.qty < 0
+  return true
+}
+
+/**
+ * Lô do máy chủ giữ, không cho đổi ở dòng: dòng theo ĐMH (lô ghi ở màn nhận hàng), dòng trả nhà cung cấp (lấy lô của dòng gốc),
+ * dòng đếm đã có tồn sổ (lô là một phần khóa của dòng tồn đang đếm; chỉ dòng đếm lô lạ, tồn sổ 0, mới chọn lô).
+ */
+export function lotLockedByServer(line: StockDocLineDraft): boolean {
+  if (isPoLinkedLine(line) || line.preserved.ref_line_id) return true
+  return line.is_count_line && line.book_qty !== null && line.book_qty !== 0
+}
+
 /** Vẽ một ô của dòng (ô nhập khi sửa được, chữ khi chỉ xem). Khóa lạ trả `null`. */
 export function renderStockDocLineField(key: string, line: StockDocLineDraft, ctx: StockDocLineFieldContext): ReactNode {
   const { layout, editable, brands, units, stock, rowLabel, update } = ctx
@@ -371,6 +397,11 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
               //  hiệu: phiếu nhập để trống cho máy chủ điền (luật L3); phiếu xuất / chuyển / điều chỉnh lấy DEGO vì mọi tồn của
               //  mã như vậy đã nằm ở dòng DEGO, để trống thì máy chủ báo thiếu tồn. Mục *Chưa có thương hiệu* vẫn chọn tay được.
               brand_id: product.brand_id ?? (layout.receipt ? null : findDefaultBrandId(brands)),
+              //  Lô thuộc mã: đổi mã thì bỏ lô cũ, để máy chọn lại theo mã mới (thiết kế lô 08 mục 4.1).
+              lot_id: null,
+              lot_no: '',
+              lot_source: LOT_SOURCE.NONE,
+              exp_date: null,
             })
           }
         />
@@ -457,8 +488,33 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
         </span>
       )
     }
-    case 'lot':
-      return line.lot_no
+    case 'lot': {
+      const choice = { lot_id: line.lot_id, lot_no: line.lot_no, lot_source: line.lot_source, exp_date: line.exp_date }
+      if (!editable || !line.product_id || lotLockedByServer(line)) {
+        if (!line.lot_id) return ''
+        return (
+          <div className="min-w-0">
+            <LotValue value={choice} />
+            {line.exp_date && <ExpiryCell exp={line.exp_date} className={cn('block', subText)} />}
+          </div>
+        )
+      }
+      return (
+        <div className="min-w-0 space-y-0.5">
+          <StockLotPicker
+            productId={line.product_id}
+            warehouseId={ctx.lotWarehouseId ?? null}
+            outbound={isOutboundLine(layout, line)}
+            canSeeStock={Boolean(ctx.canSeeStock)}
+            value={choice}
+            onPick={(picked) => update(picked)}
+            ariaLabel={`Lô ${rowLabel}`}
+            className={noteText}
+          />
+          {line.lot_id && line.exp_date && <ExpiryCell exp={line.exp_date} className={cn('block', subText)} />}
+        </div>
+      )
+    }
     case 'book_qty':
       if (!line.is_count_line || layout.hideBook) return ''
       return hidesBookQty(line) ? (

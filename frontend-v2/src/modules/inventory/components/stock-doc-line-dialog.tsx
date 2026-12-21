@@ -56,7 +56,6 @@ const WIDE_KEYS = new Set(['note', 'entry_unit'])
 const ALWAYS_READ_ONLY = new Set([
   'item_role',
   'unit',
-  'lot',
   'amount',
   'expense_amount',
   'sale_amount',
@@ -105,6 +104,10 @@ interface StockDocLineDialogProps {
   closed?: boolean
   /** Ghi thêm sau dòng tồn ở đầu hộp (phiếu đã hủy: số tại lúc xác nhận). */
   stockNote?: string
+  /** Kho bên giao của phiếu, cho hộp chọn lô (thiết kế lô 08 mục 3.3). */
+  lotWarehouseId?: number | null
+  /** Người xem có `stock.read`: hộp chọn lô hiện số còn. */
+  canSeeStock?: boolean
 }
 
 /**
@@ -136,6 +139,8 @@ export function StockDocLineDialog({
   routing = true,
   closed = false,
   stockNote,
+  lotWarehouseId = null,
+  canSeeStock = false,
 }: StockDocLineDialogProps) {
   const open = line !== null
   const [entryOpened, setEntryOpened] = useState(false)
@@ -184,6 +189,8 @@ export function StockDocLineDialog({
       rowLabel,
       route,
       routing,
+      lotWarehouseId,
+      canSeeStock,
       entryOpen,
       onOpenEntry: () => setEntryOpened(true),
       onCloseEntry: () => setEntryOpened(false),

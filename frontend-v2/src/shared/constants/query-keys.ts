@@ -644,6 +644,11 @@ export const queryKeys = {
     poLinesAll: () => ['inventory', 'po-lines'] as const,
     poLines: (params?: Record<string, unknown>) => ['inventory', 'po-lines', params ?? {}] as const,
     stockBalancesAll: () => ['inventory', 'stock-balances'] as const,
+    /** Lô (bao-CR-810, thiết kế 08): một lô cho hộp chi tiết của KB05; gợi ý lô và tồn theo hạn cho hộp chọn lô ở dòng phiếu. */
+    stockLotsAll: () => ['inventory', 'stock-lots'] as const,
+    stockLot: (id: number) => ['inventory', 'stock-lots', 'one', id] as const,
+    stockLotOptions: (productId: number, warehouseId: number | null, withStock: boolean) =>
+      ['inventory', 'stock-lots', 'options', productId, warehouseId ?? 0, withStock] as const,
     stockBalances: (params?: Record<string, unknown>) => ['inventory', 'stock-balances', params ?? {}] as const,
     /** Kho đủ mười cột mới (loại kho, kho tổng, sổ kho sản xuất) cho ô chọn kho của phiếu và tồn kho. */
     stockWarehouses: () => ['inventory', 'stock-warehouses'] as const,

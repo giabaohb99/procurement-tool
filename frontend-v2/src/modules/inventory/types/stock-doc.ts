@@ -34,6 +34,10 @@ export interface StockDocLine {
   condition_label?: string
   lot_id: number | null
   lot_no?: string
+  /** Ai chọn lô (`LOT_SOURCE`): 2 là máy chọn theo hạn dùng (thiết kế 08 mục 4.1). Vắng ở máy chủ cũ. */
+  lot_source?: number
+  /** Hạn dùng của lô của dòng. */
+  exp_date?: string | null
   owner_type?: number
   owner_id?: number
   to_brand_id: number | null
@@ -459,6 +463,8 @@ export interface StockBalance {
   condition_label?: string
   lot_id: number | null
   lot_no?: string
+  /** Hạn dùng của lô (`/balances`, thiết kế 08 mục 4). */
+  exp_date?: string | null
   owner_type?: number
   owner_type_label?: string
   owner_id?: number
@@ -500,6 +506,10 @@ export interface StockDocLineDraft {
   expense_amount?: number | null
   lot_id: number | null
   lot_no: string
+  /** Ai chọn lô (`LOT_SOURCE`): người đổi lô thì 1, máy không đụng nữa; 2 là máy chọn; 0 chưa chọn. Gửi lên khi lưu. */
+  lot_source: number
+  /** Hạn dùng của lô đang chọn (chỉ đọc, để ô Lô hiện hạn). */
+  exp_date: string | null
   owner_type: number
   owner_id: number
   qty_requested: number | null
