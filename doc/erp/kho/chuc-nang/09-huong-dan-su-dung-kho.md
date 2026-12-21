@@ -653,16 +653,16 @@ Màn không có nút thêm loại mới và không xóa loại. Loại không d�
 
 ### Tìm và lọc
 
-- Ô **Tìm mã, tên loại…**.
-- **Loại phiếu**: Tất cả, hoặc một loại phiếu.
-- **Trạng thái**: *Đang dùng* / *Ngừng dùng*.
-- **Đổi ngăn**: *Hệ thống (khóa ngăn)* / *Sửa được ngăn*.
+- Ô **Tìm mã, tên loại…**: gõ không dấu thì tìm bỏ dấu (*xuat huy* ra *Xuất hủy*); gõ có dấu thì so đúng dấu (*hủy* không ra *Chuyển kho*).
+- **Loại phiếu**: Tất cả, hoặc một loại phiếu. Ô ghi kèm tên ô khi đã chọn, ví dụ *Loại phiếu: Phiếu xuất*.
+- **Trạng thái**: *Trạng thái: Đang dùng* / *Trạng thái: Ngừng dùng*.
+- **Đổi ngăn**: *Đổi ngăn: Hệ thống, khóa* (loại máy dựa vào, chỉ xem) / *Đổi ngăn: Sửa được* (loại có ít nhất một ô ngăn sửa được). Loại phiếu nhập không nằm trong nhóm Sửa được vì không có ô ngăn nào để sửa (hàng vào ngăn theo tình trạng từng dòng).
 
 Cuối thanh lọc ghi số loại đang hiện, ví dụ *38 loại*. Trên điện thoại, ba ô lọc gom vào nút lọc cạnh ô tìm.
 
 ### Xem chi tiết một loại
 
-Bấm dòng để mở hộp **Loại nhập xuất** kèm mã. Hộp có đủ: mã, tên, loại phiếu, nhóm báo cáo, **Tính hao hụt**, **Nhập giá 0**, **Cần chứng từ gốc**, **Nạp sẵn**, **Thứ tự**, **Mô tả**, **Ngăn đi**, **Ngăn đến**.
+Bấm dòng để mở hộp chi tiết. Tiêu đề hộp là tên loại (ví dụ *Xuất mẫu thử*), dòng dưới ghi *Loại nhập xuất, mã XUAT_MAU*. Hộp bày ra ngoài: **Tên**, **Loại phiếu**, **Cần chứng từ gốc**, **Mô tả**, **Ngăn đi**, **Ngăn đến** và câu ví dụ. Các thông tin ít cần nằm trong mục thu gọn **Thông tin kỹ thuật** (bấm để mở): **Mã**, **Nhóm báo cáo**, **Tính vào hao hụt**, **Hàng vào tính giá 0**, **Máy nạp sẵn**, **Thứ tự trong ô chọn**.
 
 Dưới hai ô ngăn có một **câu ví dụ** đổi ngay khi chọn ngăn khác, để biết trước phiếu sẽ trừ, cộng ở đâu. Ví dụ loại xuất có Ngăn đi = Lỗi: hộp ghi *lập phiếu 10 chai ở kho … thì trừ 10 ở ngăn Lỗi, 10 chai ra khỏi kho*. Đổi Ngăn đi về trống thì câu đổi thành *trừ 10 ở ngăn người lập chọn (chưa chọn là Dùng được)*.
 
@@ -675,19 +675,21 @@ Chỉ loại **không** mang nhãn Hệ thống, và chỉ người có quyền 
 3. Chọn **Ngăn đi**, **Ngăn đến**. Chọn *Người lập chọn* để bỏ cố định ngăn đi. Luật: loại phiếu nhập không có ngăn đi; chỉ loại phiếu chuyển mới có ngăn đến; hai ngăn không được trùng nhau.
 4. Đọc lại câu ví dụ, rồi bấm **Lưu**. Nút Lưu chỉ sáng khi có thay đổi.
 
+Lỡ bấm **Đóng** (hoặc Esc, bấm ra ngoài) khi còn thay đổi chưa lưu: hộp hỏi lại, chọn **Ở lại sửa tiếp** để quay lại, hoặc **Bỏ thay đổi** để đóng mà không lưu.
+
 Ví dụ: muốn *Xuất khác* luôn lấy từ ngăn Lỗi thì đặt Ngăn đi = Lỗi; từ đó ô Lấy từ của phiếu loại này thành chỉ xem và ghi Lỗi.
 
 **Đổi ngăn chỉ áp cho lần lưu phiếu sau**; phiếu đã lưu giữ nguyên ngăn cũ. Đổi tên thì ô chọn khi lập phiếu hiện tên mới; phiếu cũ vẫn là loại đó.
 
 ### Ngừng dùng, Dùng lại
 
-- Bấm **Ngừng dùng** trong hộp chi tiết: loại không hiện ở ô chọn khi lập phiếu nữa, máy chặn phiếu mới dùng nó. Phiếu đã lập giữ nguyên.
-- Không xóa hẳn: lọc **Trạng thái: Ngừng dùng**, mở loại đó, bấm **Dùng lại** là dùng tiếp được.
+- Bấm **Ngừng dùng** trong hộp chi tiết: máy báo *Đã ngừng dùng loại …* kèm tên loại. Loại không hiện ở ô chọn khi lập phiếu nữa, máy chặn phiếu mới dùng nó. Phiếu đã lập giữ nguyên.
+- Không xóa hẳn: lọc **Trạng thái: Ngừng dùng**, mở loại đó, bấm **Dùng lại** (máy báo *Đã dùng lại loại …*) là dùng tiếp được.
 - Ví dụ: kho không còn cho tặng hàng thì ngừng dùng *Nhập cho tặng*; người lập phiếu bớt một dòng thừa trong ô chọn.
 
 ### Loại có nhãn Hệ thống
 
-Hộp ghi *Loại hệ thống* và chỉ xem: không đổi ngăn, tên, mô tả hay ngừng dùng. Đó là các loại máy gọi đích danh, như *Nhập mua* (nhận hàng theo đơn mua), *Kiểm đạt*, *Phát hiện lỗi*, *Xử lý xong*, *Chuyển kho*, *Chuyển chờ hủy*, *Xuất hủy*. Cần đổi thì báo quản trị hệ thống.
+Hộp ghi nhãn *Loại hệ thống* và chỉ xem: không đổi ngăn, tên, mô tả hay ngừng dùng. Đó là các loại máy gọi đích danh, như *Nhập mua* (nhận hàng theo đơn mua), *Kiểm đạt*, *Phát hiện lỗi*, *Xử lý xong*, *Chuyển kho*, *Chuyển chờ hủy*, *Xuất hủy*. Cần đổi thì báo quản trị hệ thống.
 
 Ngăn của từng loại dùng ra sao khi lập phiếu: xem bài lập phiếu (mục 4) và bài chuyển ngăn trong cùng kho (mục 8).
 

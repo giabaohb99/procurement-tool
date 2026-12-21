@@ -706,15 +706,15 @@ TREE["children"].extend([
 
 <h2>Tìm và lọc</h2>
 <ul>
-<li>Ô <strong>Tìm mã, tên loại…</strong>.</li>
-<li><strong>Loại phiếu</strong>: Tất cả, hoặc một loại phiếu.</li>
-<li><strong>Trạng thái</strong>: <em>Đang dùng</em> / <em>Ngừng dùng</em>.</li>
-<li><strong>Đổi ngăn</strong>: <em>Hệ thống (khóa ngăn)</em> / <em>Sửa được ngăn</em>.</li>
+<li>Ô <strong>Tìm mã, tên loại…</strong>: gõ không dấu thì tìm bỏ dấu (<em>xuat huy</em> ra <em>Xuất hủy</em>); gõ có dấu thì so đúng dấu (<em>hủy</em> không ra <em>Chuyển kho</em>).</li>
+<li><strong>Loại phiếu</strong>: Tất cả, hoặc một loại phiếu. Ô ghi kèm tên ô khi đã chọn, ví dụ <em>Loại phiếu: Phiếu xuất</em>.</li>
+<li><strong>Trạng thái</strong>: <em>Trạng thái: Đang dùng</em> / <em>Trạng thái: Ngừng dùng</em>.</li>
+<li><strong>Đổi ngăn</strong>: <em>Đổi ngăn: Hệ thống, khóa</em> (loại máy dựa vào, chỉ xem) / <em>Đổi ngăn: Sửa được</em> (loại có ít nhất một ô ngăn sửa được). Loại phiếu nhập không nằm trong nhóm Sửa được vì không có ô ngăn nào để sửa (hàng vào ngăn theo tình trạng từng dòng).</li>
 </ul>
 <p>Cuối thanh lọc ghi số loại đang hiện, ví dụ <em>38 loại</em>. Trên điện thoại, ba ô lọc gom vào nút lọc cạnh ô tìm.</p>
 
 <h2>Xem chi tiết một loại</h2>
-<p>Bấm dòng để mở hộp <strong>Loại nhập xuất</strong> kèm mã. Hộp có đủ: mã, tên, loại phiếu, nhóm báo cáo, <strong>Tính hao hụt</strong>, <strong>Nhập giá 0</strong>, <strong>Cần chứng từ gốc</strong>, <strong>Nạp sẵn</strong>, <strong>Thứ tự</strong>, <strong>Mô tả</strong>, <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong>.</p>
+<p>Bấm dòng để mở hộp chi tiết. Tiêu đề hộp là tên loại (ví dụ <em>Xuất mẫu thử</em>), dòng dưới ghi <em>Loại nhập xuất, mã XUAT_MAU</em>. Hộp bày ra ngoài: <strong>Tên</strong>, <strong>Loại phiếu</strong>, <strong>Cần chứng từ gốc</strong>, <strong>Mô tả</strong>, <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong> và câu ví dụ. Các thông tin ít cần nằm trong mục thu gọn <strong>Thông tin kỹ thuật</strong> (bấm để mở): <strong>Mã</strong>, <strong>Nhóm báo cáo</strong>, <strong>Tính vào hao hụt</strong>, <strong>Hàng vào tính giá 0</strong>, <strong>Máy nạp sẵn</strong>, <strong>Thứ tự trong ô chọn</strong>.</p>
 <p>Dưới hai ô ngăn có một <strong>câu ví dụ</strong> đổi ngay khi chọn ngăn khác, để biết trước phiếu sẽ trừ, cộng ở đâu. Ví dụ loại xuất có Ngăn đi = Lỗi: hộp ghi <em>lập phiếu 10 chai ở kho … thì trừ 10 ở ngăn Lỗi, 10 chai ra khỏi kho</em>. Đổi Ngăn đi về trống thì câu đổi thành <em>trừ 10 ở ngăn người lập chọn (chưa chọn là Dùng được)</em>.</p>
 
 <h2>Sửa tên, mô tả, ngăn</h2>
@@ -725,18 +725,19 @@ TREE["children"].extend([
 <li>Chọn <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong>. Chọn <em>Người lập chọn</em> để bỏ cố định ngăn đi. Luật: loại phiếu nhập không có ngăn đi; chỉ loại phiếu chuyển mới có ngăn đến; hai ngăn không được trùng nhau.</li>
 <li>Đọc lại câu ví dụ, rồi bấm <strong>Lưu</strong>. Nút Lưu chỉ sáng khi có thay đổi.</li>
 </ol>
+<p>Lỡ bấm <strong>Đóng</strong> (hoặc Esc, bấm ra ngoài) khi còn thay đổi chưa lưu: hộp hỏi lại, chọn <strong>Ở lại sửa tiếp</strong> để quay lại, hoặc <strong>Bỏ thay đổi</strong> để đóng mà không lưu.</p>
 <p>Ví dụ: muốn <em>Xuất khác</em> luôn lấy từ ngăn Lỗi thì đặt Ngăn đi = Lỗi; từ đó ô Lấy từ của phiếu loại này thành chỉ xem và ghi Lỗi.</p>
 <p><strong>Đổi ngăn chỉ áp cho lần lưu phiếu sau</strong>; phiếu đã lưu giữ nguyên ngăn cũ. Đổi tên thì ô chọn khi lập phiếu hiện tên mới; phiếu cũ vẫn là loại đó.</p>
 
 <h2>Ngừng dùng, Dùng lại</h2>
 <ul>
-<li>Bấm <strong>Ngừng dùng</strong> trong hộp chi tiết: loại không hiện ở ô chọn khi lập phiếu nữa, máy chặn phiếu mới dùng nó. Phiếu đã lập giữ nguyên.</li>
-<li>Không xóa hẳn: lọc <strong>Trạng thái: Ngừng dùng</strong>, mở loại đó, bấm <strong>Dùng lại</strong> là dùng tiếp được.</li>
+<li>Bấm <strong>Ngừng dùng</strong> trong hộp chi tiết: máy báo <em>Đã ngừng dùng loại …</em> kèm tên loại. Loại không hiện ở ô chọn khi lập phiếu nữa, máy chặn phiếu mới dùng nó. Phiếu đã lập giữ nguyên.</li>
+<li>Không xóa hẳn: lọc <strong>Trạng thái: Ngừng dùng</strong>, mở loại đó, bấm <strong>Dùng lại</strong> (máy báo <em>Đã dùng lại loại …</em>) là dùng tiếp được.</li>
 <li>Ví dụ: kho không còn cho tặng hàng thì ngừng dùng <em>Nhập cho tặng</em>; người lập phiếu bớt một dòng thừa trong ô chọn.</li>
 </ul>
 
 <h2>Loại có nhãn Hệ thống</h2>
-<p>Hộp ghi <em>Loại hệ thống</em> và chỉ xem: không đổi ngăn, tên, mô tả hay ngừng dùng. Đó là các loại máy gọi đích danh, như <em>Nhập mua</em> (nhận hàng theo đơn mua), <em>Kiểm đạt</em>, <em>Phát hiện lỗi</em>, <em>Xử lý xong</em>, <em>Chuyển kho</em>, <em>Chuyển chờ hủy</em>, <em>Xuất hủy</em>. Cần đổi thì báo quản trị hệ thống.</p>
+<p>Hộp ghi nhãn <em>Loại hệ thống</em> và chỉ xem: không đổi ngăn, tên, mô tả hay ngừng dùng. Đó là các loại máy gọi đích danh, như <em>Nhập mua</em> (nhận hàng theo đơn mua), <em>Kiểm đạt</em>, <em>Phát hiện lỗi</em>, <em>Xử lý xong</em>, <em>Chuyển kho</em>, <em>Chuyển chờ hủy</em>, <em>Xuất hủy</em>. Cần đổi thì báo quản trị hệ thống.</p>
 <p>Ngăn của từng loại dùng ra sao khi lập phiếu: xem {ref(LAP, "bài lập phiếu")} và {ref(NGAN, "bài chuyển ngăn trong cùng kho")}.</p>
 {BACK}""",
     },
