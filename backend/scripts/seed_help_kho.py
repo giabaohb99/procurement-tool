@@ -591,8 +591,9 @@ TREE["children"].extend([
 <h2>Trang một báo cáo</h2>
 <ul>
 <li>Khối <strong>Tóm tắt</strong> mở sẵn ở trên: vài ô số và một biểu đồ của báo cáo (ví dụ KB03 có Đầu kỳ, Nhập, Xuất, Cuối kỳ; KB16 có Tổng sổ sách, Lỗi, Chờ hủy). Bấm ô hay thanh biểu đồ để lọc bảng; bấm mũi tên để gập.</li>
-<li>Thanh lọc: khoảng ngày, kho, công ty, Loại mã, thương hiệu... tùy báo cáo. Ô có chữ <em>(bắt buộc)</em> phải chọn mới ra số.</li>
-<li>Bảng: bấm mã hàng để mở chi tiết mã, bấm tên kho để mở kho.</li>
+<li>Thanh lọc: khoảng ngày, kho, công ty, Loại mã, thương hiệu... tùy báo cáo. Ô có chữ <em>(bắt buộc)</em> phải chọn mới ra số; chưa chọn thì bảng ghi <em>Chọn ... để xem báo cáo</em>.</li>
+<li>Mục <strong>Cách tính</strong> (gập sẵn, trên thanh lọc) giải thích số của báo cáo, ví dụ KB03 tính phiếu tồn ban đầu vào đầu kỳ. Bấm chữ <strong>Cách tính</strong> để mở.</li>
+<li>Bảng: bấm mã hàng để mở chi tiết mã, bấm tên kho để mở kho. Tên kho dài tự xuống dòng. Kho chỉ có một ngăn ghi gọn tên kho, ví dụ <em>Đang vận chuyển</em>.</li>
 <li><strong>Xuất Excel</strong> lấy đúng bộ lọc và thứ tự đang xem. Người không có quyền xuất không thấy nút.</li>
 <li>Nút <strong>Tổng quan</strong> để quay lại màn tổng quan; ô chọn mẫu báo cáo có cả ở đây để đổi nhanh.</li>
 </ul>
@@ -602,7 +603,7 @@ TREE["children"].extend([
 <thead><tr><th>Mã</th><th>Tên</th><th>Nhóm</th><th>Trả lời câu hỏi</th></tr></thead>
 <tbody>
 <tr><td>KB02</td><td>Sổ giao dịch</td><td>Nhập xuất</td><td>Một mã ở một kho đã vào, ra những lần nào, mỗi lần xong còn bao nhiêu</td></tr>
-<tr><td>KB03</td><td>Xuất nhập tồn theo kỳ</td><td>Nhập xuất</td><td>Đầu kỳ, nhập, xuất, cuối kỳ của từng mã. Ô <strong>Một dòng là</strong>: Kho + thương hiệu + mã, Gộp theo mã, Gộp theo kho vật lý, Gộp theo mã kho Misa</td></tr>
+<tr><td>KB03</td><td>Xuất nhập tồn theo kỳ</td><td>Nhập xuất</td><td>Đầu kỳ, nhập, xuất, cuối kỳ của từng mã. Ô <strong>Một dòng là</strong>: Kho + thương hiệu + mã, Gộp theo mã, Gộp theo kho vật lý, Gộp theo mã kho Misa. Hàng chỉ đi ngang kho Đang vận chuyển trong kỳ (đầu kỳ, cuối kỳ bằng 0) không hiện dòng</td></tr>
 <tr><td>KB05</td><td>Tồn theo lô và hạn dùng</td><td>Tồn</td><td>Lô nào sắp hết hạn</td></tr>
 <tr><td>KB06</td><td>Cần đặt thêm</td><td>Kiểm soát</td><td>Mã nào dưới mức tối thiểu sau khi tính hàng đang tới và ĐMH đang về, nên đặt thêm bao nhiêu</td></tr>
 <tr><td>KB07</td><td>Tuổi tồn và chi phí lưu kho</td><td>Tồn</td><td>Hàng nằm kho bao lâu, hàng chậm luân chuyển</td></tr>

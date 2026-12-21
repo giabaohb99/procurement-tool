@@ -1,6 +1,7 @@
 import { FileDown, Loader2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import { DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
@@ -70,11 +71,17 @@ export function StockReportTable({ view, fillHeight = false, toolbarExtra, stora
   return (
     <Card className={cn('flex flex-col gap-2 p-4 max-md:p-3', fillHeight && 'min-h-0 flex-1', className)}>
       {result?.notes && result.notes.length > 0 && (
-        <ul className="shrink-0 space-y-0.5 text-xs text-muted-foreground">
-          {result.notes.map((note) => (
-            <li key={note}>{note}</li>
-          ))}
-        </ul>
+        //  Chữ giải thích cách tính gom vào một mục gập sẵn (soát 21/12: ba dòng chữ kỹ thuật trên ô lọc làm rối).
+        <details className="group shrink-0 text-xs text-muted-foreground">
+          <summary className="w-fit cursor-pointer select-none font-medium text-foreground/80 hover:text-foreground">
+            Cách tính
+          </summary>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
+            {result.notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        </details>
       )}
       <DataTable
         fillHeight={fillHeight}
@@ -87,7 +94,13 @@ export function StockReportTable({ view, fillHeight = false, toolbarExtra, stora
         isLoading={view.isLoading}
         isError={Boolean(view.errorMessage)}
         errorMessage={view.errorMessage}
-        emptyMessage={view.filtering ? 'Không có dòng nào khớp bộ lọc.' : 'Báo cáo chưa có dòng nào.'}
+        emptyMessage={
+          view.missingRequiredLabel
+            ? `Chọn ${view.missingRequiredLabel} để xem báo cáo.`
+            : view.filtering
+              ? 'Không có dòng nào khớp bộ lọc.'
+              : 'Báo cáo chưa có dòng nào.'
+        }
         storageKey={storageKey ?? `inventory.report.${view.code}`}
         sortBy={view.sortBy}
         sortDir={view.sortDir}
@@ -139,7 +152,7 @@ export function StockReportExportButton({ view }: { view: StockReportView }) {
       type="button"
       variant="outline"
       title="Xuất Excel đúng bộ lọc và thứ tự đang xem"
-      disabled={view.exporting || !view.meta}
+      disabled={view.exporting || !view.meta || Boolean(view.missingRequiredLabel)}
       onClick={() => void view.exportExcel()}
     >
       {view.exporting ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
@@ -178,15 +191,49 @@ const WAREHOUSE_ID_KEYS: Readonly<Record<string, string>> = {
   group_name: 'site_id',
 }
 
+/**
+ * Liên kết trong ô của bảng báo cáo. `RowLink` mặc định `truncate` (không xuống dòng) mà thẻ `a` là phần tử nội dòng nên chữ dài
+ * tràn đè cột bên (soát 21/12: *Hàng đangDEGOđường*). Ô cột chữ dùng liên kết riêng, không `truncate`, để xuống dòng; ô khác thì
+ * `block` để `truncate` cắt đúng bằng dấu ba chấm.
+ */
+function CellLink({ to, wrap, children }: { to: string; wrap: boolean; children: ReactNode }) {
+  if (!wrap) {
+    return (
+      <RowLink to={to} className="block">
+        {children}
+      </RowLink>
+    )
+  }
+  return (
+    <Link
+      to={to}
+      className="font-medium break-words text-primary hover:underline"
+      onClick={(event) => event.stopPropagation()}
+      onAuxClick={(event) => event.stopPropagation()}
+    >
+      {children}
+    </Link>
+  )
+}
+
 function renderReportCell(column: StockReportColumn, item: StockReportRow, canOpenWarehouse: boolean) {
   const raw = item[column.key]
+  const wrap = column.kind === 'text' || column.kind === 'breakdown'
   //  Bấm mã hàng mở chi tiết mã; bấm tên kho mở màn kho đó (việc Kho số 6+8, A1 giao 19/12).
   if (column.key === 'product_code' && typeof raw === 'string' && raw.trim()) {
-    return <RowLink to={appRoutes.inventory.stockItem(raw.trim())}>{raw}</RowLink>
+    return (
+      <CellLink to={appRoutes.inventory.stockItem(raw.trim())} wrap={wrap}>
+        {raw}
+      </CellLink>
+    )
   }
   const warehouseId = item[WAREHOUSE_ID_KEYS[column.key] ?? '']
   if (canOpenWarehouse && typeof raw === 'string' && raw && typeof warehouseId === 'number' && warehouseId > 0) {
-    return <RowLink to={appRoutes.inventory.warehouseDetail(warehouseId)}>{raw}</RowLink>
+    return (
+      <CellLink to={appRoutes.inventory.warehouseDetail(warehouseId)} wrap={wrap}>
+        {raw}
+      </CellLink>
+    )
   }
   if (column.kind === 'doc') {
     const docNo = raw === null || raw === undefined ? '' : String(raw)

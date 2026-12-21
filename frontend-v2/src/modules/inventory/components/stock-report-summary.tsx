@@ -43,7 +43,7 @@ export function StockReportSummary({ view }: { view: StockReportView }) {
   const canSelect = Boolean(filterKey) || (chart?.items ?? []).some((item) => item.site_id)
 
   return (
-    <Card className="gap-3 px-4 py-3">
+    <Card className="shrink-0 gap-3 px-4 py-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">Tóm tắt</h2>
         <Button

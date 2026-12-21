@@ -69,7 +69,16 @@ export function useStockReportView(code: string, { paramPrefix = '', fixedWareho
   const [pageSize, setPageSize] = useState(REPORT_PAGE_SIZE)
   const [page, setPage] = usePageResetOnFilterChange([JSON.stringify(filterParams), sortBy, sortDir])
 
-  const report = useStockReport(code, { ...filterParams, ...sortParams, page, page_size: pageSize }, { enabled: Boolean(meta) })
+  //  Ô bắt buộc chưa chọn (KB13 Kho): chưa gọi máy chủ, bảng nhắc chọn thay vì hiện lỗi đỏ 400 (soát báo cáo kho 21/12).
+  //  Đọc trên bộ tham số đã dựng: ô có mặc định (khoảng ngày) không gửi vẫn đủ; `0` của ô kho bị bỏ khi dựng nên tính là trống.
+  const missingRequired = allFilters.find(
+    (spec) => spec.required && (spec.default === undefined || spec.default === null) && !(spec.key in filterParams),
+  )
+  const report = useStockReport(
+    code,
+    { ...filterParams, ...sortParams, page, page_size: pageSize },
+    { enabled: Boolean(meta) && !missingRequired },
+  )
   //  `keepPreviousData` giữ kết quả cũ trong lúc tải trang sau; chỉ dùng khi đúng mã báo cáo đang mở.
   const result: StockReportResult | undefined =
     report.data && (!report.data.code || report.data.code === code) ? report.data : undefined
@@ -119,8 +128,10 @@ export function useStockReportView(code: string, { paramPrefix = '', fixedWareho
     pageSize,
     setPageSize,
     result,
-    isLoading: reports.isLoading || (Boolean(meta) && report.isLoading),
-    hideRows: unknownReport || reports.isError,
+    isLoading: reports.isLoading || (Boolean(meta) && !missingRequired && report.isLoading),
+    hideRows: unknownReport || reports.isError || Boolean(missingRequired),
+    /** Nhãn ô bắt buộc còn trống; có thì bảng nhắc chọn, chưa gọi máy chủ, chưa cho xuất Excel. */
+    missingRequiredLabel: missingRequired?.label,
     errorMessage,
     exporting,
     exportExcel,
